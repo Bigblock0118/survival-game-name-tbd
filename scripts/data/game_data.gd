@@ -310,6 +310,8 @@ static func _validate_guide(db: Dictionary, errors: Array[String]) -> void:
 					ok = entries.has(id)
 				"auto":
 					ok = GUIDE_AUTOS.has(id)
+				"c", "dc", "m":
+					ok = id.is_valid_int()
 			if not ok:
 				errors.append("guide: '{%s:%s}' points at nothing" % [kind, id])
 

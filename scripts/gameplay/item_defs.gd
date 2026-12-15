@@ -47,4 +47,4 @@ static func describe_count(id: String, count: int) -> String:
 	var s: String = d.get("name", id)
 	if count > 1:
 		s += " x%d" % count
-	return "%s (%.0f kg)" % [s, float(d.get("weight", 0.0)) * count]
+	return "%s (%s)" % [s, Units.mass(float(d.get("weight", 0.0)) * count, 0)]
