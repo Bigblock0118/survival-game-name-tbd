@@ -1,6 +1,6 @@
 # Roadmap
 
-This file holds the full plan: the vision, every milestone (done and planned), the features waiting for a milestone, and the decisions still open. `REPORT.md` covers only the current milestone. Rules already decided live in `CLAUDE.md`.
+This file holds the full plan: the vision, every milestone (built so far and planned), the features waiting for a milestone, and the decisions still open. `REPORT.md` covers only the current milestone. Rules already decided live in `CLAUDE.md`.
 
 When a milestone ends or a decision is made, update this file in the same branch. `CLAUDE.md` tells every Claude Code session to plan from this file, to ask about the open questions instead of answering them, and to change the plan only in a reviewed pull request.
 
@@ -22,9 +22,9 @@ Platform: Godot 4.8 stable, pure GDScript. Minimum spec: an RTX 2060 with 16 GB 
 
 | Milestone | What | Status |
 |---|---|---|
-| M0 – M0.2.1 | Voxel technical spike | ✅ Done |
-| M1 – M1.2 | Data foundation, inventory, durability, HUD | ✅ Done |
-| M2 | Gathering, crafting framework, tool stages, curing | ✅ Done (current) |
+| M0 – M0.2.1 | Voxel technical spike | First draft built |
+| M1 – M1.2 | Data foundation, inventory, durability, HUD | First draft built |
+| M2 | Gathering, crafting framework, tool stages, curing | First draft built (latest) |
 | M3 | Survival meters | Next (proposed) |
 | M4 | Fire | Planned |
 | M5 | Shelter | Planned |
@@ -33,9 +33,13 @@ Platform: Godot 4.8 stable, pure GDScript. Minimum spec: an RTX 2060 with 16 GB 
 | M8 | Copper bridge | Planned |
 | Later | Bronze, iron, kinetics, industry | Not started |
 
+"First draft built" means a basic version is in the game, not that it is finished. Every system built so far is a draft that will be updated as development continues.
+
 Milestones M3 to M8 are a proposal: their order and grouping can still change.
 
-## Done
+## Built so far (first drafts)
+
+These are basic first versions, meant to be updated as development continues. The design decisions behind them, listed in `CLAUDE.md`, stand unless they are changed.
 
 - **M0, technical spike.** A custom sparse voxel world in GDScript (no voxel module): 256×64×256 blocks in 16³ chunks, threaded meshing, harvesting, trees as entities, saves and a benchmark. The go/no-go result was go.
 - **M0.1, first playtest fixes.** 0.5 m cells (2×2×2 per block), per-cell hit damage with faster tool timings, placeholder swing, particles and sounds, technique tree felling (notch, then back cut), and a 1 m jump.

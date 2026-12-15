@@ -8,7 +8,9 @@ Read `REPORT.md` first: it describes the current milestone, what changed and wha
 `ROADMAP.md` is the agreed plan for this game. Base every decision about what to build, and how a feature should work, on it. Don't work from a general idea of what a survival game needs.
 
 - **Choose work from the roadmap.** Take the next milestone in its status table, or an item the person you're working with names. Anything the roadmap doesn't list is new scope: propose it before building it.
-- **Settled decisions stay settled.** The milestones marked done, the rules under "Design rules already decided" below and the decisions recorded in the roadmap are fixed. Don't reopen or quietly change them. If one seems wrong, say so and ask.
+- **Built systems are drafts; decisions are settled.**
+  - The systems built so far (M0 to M2) are basic first drafts, meant to be updated as development continues. Improving one is normal work, but propose a large rework before starting it.
+  - The decisions behind those systems are settled: the rules under "Design rules already decided" below and the decisions recorded in the roadmap. They stay as they are unless the person you're working with changes them. Don't reopen or quietly change one. If one seems wrong, say so and ask.
 - **Open questions stay open until someone answers them.** Don't pick an answer for a question listed under "Open questions" in the roadmap. Ask the person you're working with, and offer options with a recommendation. A choice that the roadmap doesn't cover is handled the same way: ask, don't guess.
 - **Change the plan only in the open.** Record an answered question, a new decision, a new feature, or a milestone added, moved or split in `ROADMAP.md` in the same pull request. That way both developers see it and review it. Update the roadmap's status table when a milestone ends.
 - **If they disagree,** `ROADMAP.md` and this file say what is intended. When the code or `REPORT.md` doesn't match them, point out the mismatch instead of silently picking one.
