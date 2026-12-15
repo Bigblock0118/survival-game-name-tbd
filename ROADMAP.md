@@ -263,10 +263,11 @@ M5 is the building update, replacing "Shelter". It is modelled on Vintage Storyâ
 - **Placing processed materials:** logs, cut timber, sod, packed earth and rough stone, placed as full blocks or as 0.5 m cells. Processed blocks are made by crafting; otherwise a placed cell stays the harvested form (loose dirt, rubble, cut sod), as it does now.
 - **Oriented pieces:** slabs, stairs and logs, placed facing a chosen way.
 - **Enclosure and room detection:** a flood-fill check of enclosure, roof coverage, openings and insulation. Shelter classes: windbreak, lean-to, partial and enclosed (or none). Each warms players through `GameAuthority.warmth_sources` (built in M3).
+- **Support rule (decided by Block, kept from the shelter plan):** placed parts need support, and each material can only span so far. Beams are not part of it: their only structural use is underground (see "Beams" below).
 - **Cellars** (moved here from "Deferred features"): player-built, earth-cooled cellars slow spoilage. Spoilage comes with food, before M5 (see "Spoilage and preservation" under "Tool stages").
 - **Materials progress** from wood and earth to stone and metal.
 - **Beams (decided by Block):** mostly cosmetic, plus roof building, where you set the roof's angle and peak. Their only structural use is as mining supports underground, to prevent cave-ins (M8). Build them in M5 so they can work as supports later without being reworked: for example, each beam keeps its position, span, wood species and condition.
-- Still open: whether beams and roofs are entities placed at any angle or cells on the grid, which roof angles and peaks are allowed, and what stays from the old shelter plan (see "Open questions").
+- Still open: whether beams and roofs are entities placed at any angle or cells on the grid, which roof angles and peaks are allowed, and which parts stay from the old shelter plan (see "Open questions").
 
 Chiseling is a later goal, not part of M5 (see "Deferred features").
 
@@ -406,7 +407,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 31. **Beams and roofs:** are beams and roofs entities placed at any angle, or cells on the grid?
 32. **Roof angles and peaks:** which roof angles and peaks are allowed?
 33. **Underground supports:** what counts as supported underground, such as how far apart beams can be, and do the wood species or condition matter?
-34. **The old shelter plan:** it had a support rule with maximum spans, and parts such as poles, bark slabs, bough or thatch bundles and leaf-litter bedding. Now that beams only support mines, does building keep a support rule above ground, and which of those parts stay?
+34. **Old shelter parts:** the shelter plan listed poles, bark slabs, bough or thatch bundles and leaf-litter bedding. Which of them stay as building materials? (Its support rule stays; decided by Block.)
 
 Raised by M3.1 (crafting depth):
 
