@@ -239,8 +239,8 @@ static func auto(name: String) -> String:
 			var names := PackedStringArray()
 			for st in w["stages"]:
 				names.append("%s above %d" % [st["name"], int(st["above"])])
-			lines.append("Wading wets you up to [b]%d[/b] (out of 100); water up to your chest soaks you to 100 within about a game minute. Out of the water you dry by %.0f points an hour, plus %.1f for every °C of warmth you feel, so you dry much faster in the warm afternoon (and by a %s, once there is one). Stages: %s." % [
-				int(w["wade_cap"]), float(w["dry_base_per_hour"]), float(w["dry_per_c_hour"]), link("entry:fire", "fire"), ", ".join(names)])
+			lines.append("Water wets you by how deep it is where you stand: knee-deep (0.5 m) to about [b]%d[/b] out of 100, and [b]%.1f m[/b] (chest height) or deeper soaks you to 100, within about a game minute. Out of the water you dry by %.0f points an hour, plus %.1f for every °C of warmth you feel, so you dry much faster in the warm afternoon (and by a %s, once there is one). Stages: %s." % [
+				roundi(Survival.wet_cap(0.5)), float(w["soaked_depth_m"]), float(w["dry_base_per_hour"]), float(w["dry_per_c_hour"]), link("entry:fire", "fire"), ", ".join(names)])
 		"water":
 			var h := Survival.cfg("hydration")
 			lines.append("You start at %d%%. It drops by %.1f an hour, up to %.1f more while you work, and more slowly asleep. Each sip gives +%d." % [
