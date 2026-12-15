@@ -134,7 +134,7 @@ Where it goes: with fish and small game, wherever those land (M4 for now). It ne
 | M4 | Fire and foraging | Planned |
 | M5 | Shelter | Planned |
 | M6 | Stone Age playtest and tuning | Planned |
-| M7 | Co-op | Planned (position not confirmed) |
+| M7 | Co-op | Planned |
 | M8 | Copper bridge | Planned |
 | Later | Bronze, iron, kinetics, industry | Not started |
 
@@ -225,7 +225,7 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
 
 ### M7: Co-op
 
-Suggested to come before the copper bridge; not yet confirmed.
+Comes once all core systems have been tested and the game works solo (after the M6 Stone Age playtest and tuning). Until then, every system stays co-op ready (the Architecture rules in `CLAUDE.md`), so adding co-op later needs no rewrite.
 
 - 2–8 players. A listen server first, then a dedicated headless server.
 - Chunk sync. Every edit goes through the authority, which is already in place.
@@ -321,14 +321,13 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 5. **Weight display:** kg, or a load bar only?
 6. **Placing from the basket:** should right-click fall back to the basket when the hotbar has none of the item?
 7. **Broken tools:** should they leave parts behind (a haft to reuse, a head to re-haft)?
-8. **Co-op position:** before the copper bridge (M7) or after?
-9. **HUD precision:** answered by Kyle after the M3 playtest: **keep exact numbers.** The meters show °C, %, kcal and hours with the stage name beside each; clothes wetness now shows its % too.
-10. **Start time:** answered by Kyle after the M3 playtest: **keep the 08:00 start** (about 3 °C, so an idle player shivers within the first hour).
-11. **Death penalty:** answered by Kyle after the M3 playtest: **keep it for now** (respawn with 80% water, 1500 kcal and nutrients at 40, items left where you died). Revisit after the M6 playtest if needed.
-12. **Field guide unlocks:** show every page from the start (as now), or unlock pages as things are found or made?
-13. **Cold-hammering:** should cold-hammering also re-edge worn copper tools (like re-edging stone tools in M3.1), and should over-hammering make copper brittle until it's heated to soften it again (annealing)?
+8. **HUD precision:** answered by Kyle after the M3 playtest: **keep exact numbers.** The meters show °C, %, kcal and hours with the stage name beside each; clothes wetness now shows its % too.
+9. **Start time:** answered by Kyle after the M3 playtest: **keep the 08:00 start** (about 3 °C, so an idle player shivers within the first hour).
+10. **Death penalty:** answered by Kyle after the M3 playtest: **keep it for now** (respawn with 80% water, 1500 kcal and nutrients at 40, items left where you died). Revisit after the M6 playtest if needed.
+11. **Field guide unlocks:** show every page from the start (as now), or unlock pages as things are found or made?
+12. **Cold-hammering:** should cold-hammering also re-edge worn copper tools (like re-edging stone tools in M3.1), and should over-hammering make copper brittle until it's heated to soften it again (annealing)?
 
 Raised by M3.1 (crafting depth):
 
-14. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
-15. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90 quality; skill reaches 50 after about 200 strikes. Right for the playtest?
+13. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
+14. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90 quality; skill reaches 50 after about 200 strikes. Right for the playtest?

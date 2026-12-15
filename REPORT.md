@@ -253,4 +253,4 @@ Tests: the smoke test has 10 new checks for this. The boot test now presses the 
 4. **Field guide: everything at once, or by discovery?** It shows every recipe, item and topic from the start. Pages could instead unlock as you find or make things: more discovery, but less of a reference.
 5. **Abandoning half-assembled work:** parts a finished step used (a haft with a socket carved, cordage already wound) are lost if you abandon the piece. Should abandoning give them back?
 6. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90; skill reaches 50 after about 200 strikes. Too harsh, too soft?
-7. **Still open from M2:** curing times, mistake tolerance, bark drying, chert from the ground, weight display, placing from the basket, broken tools leaving parts, and when co-op comes (see `ROADMAP.md`).
+7. **Still open from M2:** curing times, mistake tolerance, bark drying, chert from the ground, weight display, placing from the basket, and broken tools leaving parts (see `ROADMAP.md`). When co-op comes is decided: once the game works solo, after the M6 playtest.
