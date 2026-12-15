@@ -2,8 +2,8 @@ class_name SpawnPanel
 extends PanelContainer
 ## Debug spawn panel (F6): build any item from chosen part materials and
 ## conditions, with an optional process modifier, see its quality breakdown
-## live, and put it in the inventory. Stands in for crafting until
-## Milestone 2 and makes the quality rule easy to test.
+## live, and put it in the inventory. Also gives the old test kit (a new game
+## starts with nothing since Milestone 2).
 
 var authority: GameAuthority
 var pid := 1
@@ -60,6 +60,12 @@ func setup(a: GameAuthority) -> void:
 	give.text = "Put in inventory"
 	give.pressed.connect(_give)
 	left.add_child(give)
+	var kit := Button.new()
+	kit.text = "Give test kit (six tools and a basket)"
+	kit.pressed.connect(func():
+		authority.give_test_kit(pid, authority.players[pid]["pos"])
+		authority.feedback.emit(pid, "Test kit added (anything that didn't fit is at your feet)."))
+	left.add_child(kit)
 	_preview = Label.new()
 	_preview.custom_minimum_size = Vector2(440, 0)
 	_preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

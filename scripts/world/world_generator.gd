@@ -77,9 +77,10 @@ func run(threaded: bool) -> void:
 	var n := _noises()
 	_place_erratics(n)
 	world.generated_entities = _place_trees(n)
+	world.generated_entities.append_array(_place_scatter(n, world.generated_entities))
 	var t2 := Time.get_ticks_usec()
 	world.gen_stats = {"terrain_ms": (t1 - t0) / 1000.0, "features_ms": (t2 - t1) / 1000.0,
-		"trees": world.generated_entities.size()}
+		"entities": world.generated_entities.size()}
 
 
 ## Restore chosen chunk columns (index cx + cz * size_x) to generator output.
@@ -265,4 +266,87 @@ func _place_trees(n: Dictionary) -> Array:
 			var lean_dir := hash3(gx, 16, gz, seed) * TAU
 			var lean := hash3(gx, 17, gz, seed) * 8.0
 			out.append(TreeLogic.make_tree(sp, Vector3(x + 0.5, y + 1, z + 0.5), height, radius, lean_dir, lean))
+	return out
+
+
+## Ground position on top of column (x, z), or Vector3.INF if it's water or
+## not open ground.
+func _ground(x: int, z: int, fx := 0.5, fz := 0.5) -> Vector3:
+	if x < 1 or z < 1 or x >= world.size_blocks.x - 1 or z >= world.size_blocks.z - 1:
+		return Vector3.INF
+	var y := _surface(x, z)
+	var top := world.get_block(x, y, z)
+	if top == VoxelDefs.WATER or world.get_block(x, y + 1, z) != VoxelDefs.AIR:
+		return Vector3.INF
+	return Vector3(x + fx, y + 1, z + fz)
+
+
+static func _item(st: Dictionary, pos: Vector3) -> Dictionary:
+	st["type"] = "item"
+	st["pos"] = pos
+	return st
+
+
+## Milestone 2 gathering: fallen sticks under trees, cobbles (hammerstones)
+## along the stream, chert nodules on the limestone hill, nettle patches in
+## the damp valley. Deterministic from the seed.
+func _place_scatter(n: Dictionary, trees: Array) -> Array:
+	var out: Array = []
+	var k := 0
+	for t in trees:
+		k += 1
+		var h := hash3(k, 30, 0, seed)
+		if h > 0.55:
+			continue
+		var tp: Vector3 = t["pos"]
+		var ang := hash3(k, 31, 0, seed) * TAU
+		var dist := 1.2 + hash3(k, 32, 0, seed) * 2.0
+		var px := tp.x + cos(ang) * dist
+		var pz := tp.z + sin(ang) * dist
+		var g := _ground(int(floor(px)), int(floor(pz)), fposmod(px, 1.0), fposmod(pz, 1.0))
+		if g == Vector3.INF:
+			continue
+		var cond := "punky" if hash3(k, 33, 0, seed) < 0.2 else "deadwood"
+		out.append(_item(Gathering.stack_of("stick", t["species"], cond, 1 + int(h < 0.2)), g))
+	var stream: FastNoiseLite = n["stream"]
+	for z in range(4, world.size_blocks.z - 4, 5):
+		for side in [-1, 1]:
+			var hz := hash3(z, 40 + side, 0, seed)
+			if hz > 0.7:
+				continue
+			var sc := stream_center(z, seed, stream)
+			var x := int(round(sc + side * (3.0 + hash3(z, 42, side, seed) * 2.5)))
+			var g := _ground(x, z, 0.3 + hz * 0.4, 0.5)
+			if g == Vector3.INF:
+				continue
+			var mat := "limestone" if hash3(z, 43, side, seed) < 0.3 else "granite"
+			var cond := "weathered" if hash3(z, 44, side, seed) < 0.3 else "sound"
+			out.append(_item(Gathering.stack_of("hammerstone", mat, cond), g))
+	var outcrop: FastNoiseLite = n["outcrop"]
+	var cell := 5
+	for gz in range(int(OUTCROP_CENTER.y - OUTCROP_RADIUS) / cell, int(OUTCROP_CENTER.y + OUTCROP_RADIUS) / cell + 1):
+		for gx in range(int(OUTCROP_CENTER.x - OUTCROP_RADIUS) / cell, int(OUTCROP_CENTER.x + OUTCROP_RADIUS) / cell + 1):
+			var x := gx * cell + int(hash3(gx, 50, gz, seed) * cell)
+			var z := gz * cell + int(hash3(gx, 51, gz, seed) * cell)
+			if outcrop_r(x, z, outcrop) > 0.95 or hash3(gx, 52, gz, seed) > 0.45:
+				continue
+			var g := _ground(x, z)
+			if g == Vector3.INF:
+				continue
+			var hc := hash3(gx, 53, gz, seed)
+			var cond := "flawed" if hc < 0.15 else ("weathered" if hc < 0.4 else "sound")
+			out.append(_item(Gathering.stack_of("chert_nodule", "chert", cond), g))
+	cell = 7
+	for gz in world.size_blocks.z / cell:
+		for gx in world.size_blocks.x / cell:
+			var x := gx * cell + int(hash3(gx, 60, gz, seed) * cell)
+			var z := gz * cell + int(hash3(gx, 61, gz, seed) * cell)
+			var dist := absf(x - stream_center(z, seed, stream))
+			var p := 0.5 if dist > 5.0 and dist < 14.0 else 0.04
+			if hash3(gx, 62, gz, seed) > p:
+				continue
+			var g := _ground(x, z)
+			if g == Vector3.INF or world.get_block(x, _surface(x, z), z) != VoxelDefs.GRASS:
+				continue
+			out.append(Gathering.make_nettle(g))
 	return out

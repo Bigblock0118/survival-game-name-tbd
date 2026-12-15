@@ -85,6 +85,10 @@ static func aabb_of(e: Dictionary) -> AABB:
 			return TreeLogic.log_aabb(e)
 		"item":
 			return AABB(p - Vector3(0.15, 0, 0.15), Vector3(0.3, 0.25, 0.3))
+		"workpiece":
+			return AABB(p - Vector3(0.25, 0, 0.25), Vector3(0.5, 0.12, 0.5))
+		"plant":
+			return AABB(p - Vector3(0.4, 0, 0.4), Vector3(0.8, 0.7, 0.8))
 	return AABB(p, Vector3.ONE * 0.1)
 
 

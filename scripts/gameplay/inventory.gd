@@ -216,8 +216,7 @@ static func add(inv: Dictionary, st: Dictionary) -> int:
 			continue
 		var n := mini(lim - int(cur["count"]), left)
 		if n > 0:
-			cur["q"] = _avg(cur["q"], int(cur["count"]), st["q"], n)
-			cur["count"] = int(cur["count"]) + n
+			_merge(cur, st, n)
 			left -= n
 			added += n
 	for addr in _auto_order(inv, st["item"]):
@@ -232,6 +231,16 @@ static func add(inv: Dictionary, st: Dictionary) -> int:
 		left -= int(piece["count"])
 		added += int(piece["count"])
 	return added
+
+
+## Add n units of `src`'s kind to `dst`: quality and curing progress average
+## by count.
+static func _merge(dst: Dictionary, src: Dictionary, n: int) -> void:
+	var have := int(dst["count"])
+	dst["q"] = _avg(dst["q"], have, src["q"], n)
+	if dst.has("cure") or src.has("cure"):
+		dst["cure"] = (float(dst.get("cure", 0.0)) * have + float(src.get("cure", 0.0)) * n) / float(have + n)
+	dst["count"] = have + n
 
 
 static func _avg(qa: float, na: int, qb: float, nb: int) -> float:
@@ -303,8 +312,7 @@ static func move(inv: Dictionary, from: String, to: String, count := -1) -> Stri
 		if space <= 0:
 			return "That stack is full."
 		var k := mini(space, n)
-		dst["q"] = _avg(dst["q"], int(dst["count"]), src["q"], k)
-		dst["count"] = int(dst["count"]) + k
+		_merge(dst, src, k)
 		remove(inv, from, k)
 		return ""
 	if n != int(src["count"]):
@@ -357,6 +365,11 @@ static func label(st: Variant) -> String:
 		return "-"
 	var d := GameData.item(st["item"])
 	var s: String = d.get("name", st["item"])
+	if d.get("stage", "") == "raw":
+		var parts: Array = st.get("state", {}).get("parts", [])
+		if not parts.is_empty():
+			var md := GameData.material(parts[0]["material"])
+			s += " (%s %s)" % [parts[0]["condition"], (md.get("name", "") as String).get_slice(" ", 0).to_lower()]
 	if int(st["count"]) > 1:
 		s += " x%d" % int(st["count"])
 	if float(st["q"]) >= 0.0:

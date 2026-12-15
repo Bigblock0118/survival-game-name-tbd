@@ -2,7 +2,8 @@ class_name GameAuthority
 extends Node
 ## The single gateway for world changes. Input/UI code calls request_*; this
 ## node validates (reach, tool, swing rate, inventory room) and applies the
-## change. The tool used is always the item in the player's selected hotbar
+## change. Crafting (Workpieces) and gathering (Gathering) are static helpers
+## that it forwards to. The tool used is always the item in the player's selected hotbar
 ## slot, read here, never claimed by the caller. Tools wear with use.
 ## In solo it runs in-process; for co-op these calls become client->server
 ## messages and this node runs on the host.
@@ -24,6 +25,8 @@ const SETTLE_WAVE_BUDGET := 4000
 const HORIZONTAL := [Vector3i(1, 0, 0), Vector3i(0, 0, 1), Vector3i(-1, 0, 0), Vector3i(0, 0, -1)]
 var _settle_next := {}     # Vector3i -> true, cells to check in the next wave
 var _settle_accum := 0.0
+var _cure_accum := 0.0
+var cured_until := -1.0    # game hour that curing has been applied up to
 ## Milliseconds source for swing-rate validation (tests replace it).
 var now_ms: Callable = func() -> int: return Time.get_ticks_msec()
 
@@ -124,17 +127,20 @@ func held_tool(pid: int) -> Array:
 	return [ToolDefs.HAND, -1.0]
 
 
-## New game: the test kit from data/items.json (tools are granted for testing
-## until crafting arrives). Items marked "ground" are dropped beside `at`.
+## Debug (F6): the test kit from data/items.json, added to what the player
+## has (nothing is overwritten). Items marked "ground" are dropped beside `at`.
 func give_test_kit(pid: int, at: Vector3) -> void:
 	var kit := GameData.test_kit()
 	var inv := inventory(pid)
-	var bar: Array = kit.get("hotbar", [])
-	for i in mini(bar.size(), Inventory.hotbar_size(inv)):
-		inv["hotbar"][i] = Quality.make_stack(bar[i])
-	inv["sel"] = 0
-	if kit.get("back", "") != "":
+	if kit.get("back", "") != "" and inv["back"][0] == null:
 		inv["back"][0] = Quality.make_stack(kit["back"])
+	var bar: Array = kit.get("hotbar", [])
+	for i in bar.size():
+		var st := Quality.make_stack(bar[i])
+		if i < Inventory.hotbar_size(inv) and inv["hotbar"][i] == null:
+			inv["hotbar"][i] = st
+		elif Inventory.add(inv, st) == 0:
+			_spawn_item(st, at)
 	var k := 0
 	for iid in kit.get("ground", []):
 		var p := at + Vector3(1.0 + k * 0.6, 0.0, 0.8)
@@ -214,8 +220,14 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 	var tool_id: String = ht[0]
 	if target.get("kind", "") == "entity":
 		var e := entities.get_entity(target["id"])
-		if e.get("type", "") == "tree" and ToolDefs.can_chop(tool_id):
-			return ToolDefs.chop_time(tool_id, ht[1])
+		match e.get("type", ""):
+			"tree", "log":
+				if Gathering.can_strip(tool_id) and e["species"] == "birch":
+					return Gathering.strip_seconds(tool_id, ht[1])
+				if ToolDefs.can_chop(tool_id):
+					return ToolDefs.chop_time(tool_id, ht[1])
+			"workpiece":
+				return Workpieces.swing_seconds(self, pid, e)
 		return 0.0
 	if target.get("kind", "") == "voxel":
 		var mc: Vector3i = target["micro"]
@@ -240,8 +252,13 @@ func work_progress(pid: int, target: Dictionary) -> float:
 			return float(work.get(work_key("cell", mc), 0.0)) / VoxelDefs.TOUGHNESS[m] if VoxelDefs.SOLID[m] == 1 else 0.0
 		"entity":
 			var e := entities.get_entity(int(target["id"]))
-			if e.get("type", "") == "tree":
-				return float(e["chops"]) / float(e["required"])
+			match e.get("type", ""):
+				"tree":
+					return float(e["chops"]) / float(e["required"])
+				"log":
+					return float(e.get("buck", 0)) / float(Gathering.buck_needed(e))
+				"workpiece":
+					return Crafting.progress(e)
 	return 0.0
 
 
@@ -373,7 +390,19 @@ func settling() -> bool:
 
 
 ## Advance slumping by game time (called every frame by main).
+## Apply curing (seasoning, retting) up to the clock's current time.
+func cure_now() -> void:
+	if cured_until < 0.0:
+		cured_until = clock.hours
+	Gathering.cure_all(self, clock.hours - cured_until)
+	cured_until = clock.hours
+
+
 func tick(delta: float) -> void:
+	_cure_accum += delta
+	if _cure_accum >= Gathering.CURE_INTERVAL:
+		_cure_accum = 0.0
+		cure_now()
 	if _settle_next.is_empty():
 		_settle_accum = 0.0
 		return
@@ -482,8 +511,16 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 		return _fail(pid, "")
 	if not _in_reach(pid, _closest_on(pid, EntityManager.aabb_of(e))):
 		return _fail(pid, "Too far away.")
+	if e["type"] == "workpiece":
+		return Workpieces.swing(self, pid, id)
+	if (e["type"] == "tree" or e["type"] == "log") and Gathering.can_strip(tool_id):
+		return Gathering.strip(self, pid, id, e, tool_id, q)
+	if e["type"] == "log" and ToolDefs.can_chop(tool_id):
+		return Gathering.buck(self, pid, id, e, tool_id, q)
+	if e["type"] == "log":
+		return _fail(pid, "Cut billets from a log with an axe; peel birch bark with a sharp flake.")
 	if e["type"] != "tree":
-		return _fail(pid, "Nothing to do here with %s (press E to inspect)." % ToolDefs.label(tool_id).to_lower())
+		return _fail(pid, "Nothing to do here with %s (press E)." % ToolDefs.label(tool_id).to_lower())
 	if not ToolDefs.can_chop(tool_id):
 		return _fail(pid, "You need an axe to fell a tree.")
 	if not _rate_ok(pid, ToolDefs.chop_time(tool_id, q)):
@@ -504,7 +541,12 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 	var parts := TreeLogic.fell(e, dir)
 	entities.remove(id)
 	var stump_id := entities.add(parts[0], false)
+	parts[1]["bark"] = Gathering.BARK_ON_LOG - (Gathering.BARK_ON_TREE - Gathering.bark_left(e))
 	var log_id := entities.add(parts[1], true)
+	for st in Gathering.crown_sticks(e, dir, float(parts[1]["length"])):
+		var sp_pos: Vector3 = st["pos"]
+		st.erase("pos")
+		_spawn_item(st, Vector3(sp_pos.x, world.ground_height_at(sp_pos.x, sp_pos.z, sp_pos.y + 3.0), sp_pos.z))
 	var sp: Dictionary = TreeLogic.SPECIES[e["species"]]
 	var to_player: Vector3 = (players[pid]["pos"] as Vector3) - (e["pos"] as Vector3)
 	to_player.y = 0.0
@@ -533,8 +575,13 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 				return _fail(pid, "")
 			if not _in_reach(pid, _closest_on(pid, EntityManager.aabb_of(e))):
 				return _fail(pid, "Too far away.")
-			if e["type"] == "item":
-				return _pickup(pid, int(target["id"]), e)
+			match e["type"]:
+				"item":
+					return _pickup(pid, int(target["id"]), e)
+				"plant":
+					return Gathering.gather_plant(self, pid, int(target["id"]), e)
+				"workpiece":
+					return {"ok": true, "action": "workpiece", "id": int(target["id"])}
 			feedback.emit(pid, TreeLogic.describe(e))
 			return {"ok": true, "action": "inspect"}
 		"voxel":
@@ -560,12 +607,14 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 	if addr == "":
 		addr = Inventory.selected_addr(inventory(pid))
-	if target.get("kind", "") != "voxel":
-		return _fail(pid, "Aim at the ground or a block face.")
 	var st = Inventory.get_slot(inventory(pid), addr)
 	if st == null:
 		return _fail(pid, "Nothing selected to place.")
 	var item: String = st["item"]
+	if not GameData.recipes_for_input(item).is_empty():
+		return Workpieces.place(self, pid, addr, target)
+	if target.get("kind", "") != "voxel":
+		return _fail(pid, "Aim at the ground or a block face.")
 	if ItemDefs.places_block(item) >= 0:
 		return _place_block(pid, addr, item, target)
 	if ItemDefs.places_cell(item) >= 0:
@@ -694,6 +743,25 @@ func request_quick_move(pid: int, addr: String) -> Dictionary:
 	return {"ok": true, "action": "move"}
 
 
+# --------------------------------------------------------------------------
+# Crafting requests (Workpieces does the work)
+# --------------------------------------------------------------------------
+
+## Choose what to make from a workpiece (only before work starts).
+func request_craft_choose(pid: int, id: int, recipe_id: String) -> Dictionary:
+	return Workpieces.choose(self, pid, id, recipe_id)
+
+
+## Pattern workpiece: strike/carve away grid cell `cell` with the held tool.
+func request_craft_strike(pid: int, id: int, cell: int) -> Dictionary:
+	return Workpieces.strike(self, pid, id, cell)
+
+
+## Take an untouched workpiece back, or abandon a started one.
+func request_craft_take_back(pid: int, id: int) -> Dictionary:
+	return Workpieces.take_back(self, pid, id)
+
+
 ## Debug only (F6 spawn panel): add a ready-made stack; whatever doesn't fit
 ## is dropped at the player's feet.
 func debug_give_stack(pid: int, st: Dictionary) -> int:
@@ -720,12 +788,13 @@ func _settle_items(near: Vector3) -> void:
 
 func to_save() -> Dictionary:
 	settle_all()
-	return {"players": players.duplicate(true), "work": work.duplicate()}
+	return {"players": players.duplicate(true), "work": work.duplicate(), "cured_until": cured_until}
 
 
 func from_save(d: Dictionary) -> void:
 	players = (d["players"] as Dictionary).duplicate(true)
 	work = (d["work"] as Dictionary).duplicate()
+	cured_until = float(d.get("cured_until", -1.0))
 	_settle_next = {}
 	for pid in players:
 		players[pid]["last_swing"] = -100000

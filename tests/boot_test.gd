@@ -26,6 +26,15 @@ func _run() -> void:
 	for q in [0, 1, 2, 1]:
 		main.apply_quality(q)
 		await _frames(5)
+	var start_inv: Dictionary = main.authority.inventory(1)
+	print("new game carries: ", Inventory.stacks(start_inv).size(), " stacks (M2: starts with nothing)")
+	# F6 test kit through the spawn panel's button.
+	main.spawn_panel.open()
+	for c in main.spawn_panel.find_children("*", "Button", true, false):
+		if (c as Button).text.begins_with("Give test kit"):
+			(c as Button).pressed.emit()
+	main.spawn_panel.close()
+	print("after test kit: ", Inventory.stacks(start_inv).size(), " stacks, back: ", Inventory.label(start_inv["back"][0]))
 	# Look down and dig with the refined stick through the player's own path.
 	player.pitch = -1.4
 	player._apply_look()
@@ -86,6 +95,35 @@ func _run() -> void:
 	main._unhandled_input(_key(KEY_ESCAPE))
 	await _frames(2)
 	print("hud target text: ", main._target_text())
+	# M2: lay a stick down in front of the player and open the craft panel.
+	main.authority.give_stack(1, Gathering.stack_of("stick", "oak", "deadwood", 2))
+	var stick_addr := ""
+	for a2 in Inventory.addresses(inv):
+		var st2 = Inventory.get_slot(inv, a2)
+		if st2 != null and st2["item"] == "stick":
+			stick_addr = a2
+	print("stick to hotbar:4: ", main.authority.request_move(1, stick_addr, "hotbar:4").get("ok", false))
+	player.select_slot(4)
+	player.pitch = -1.2
+	player._apply_look()
+	await _frames(3)
+	print("holding for workpiece: ", Inventory.label(Inventory.held(inv)))
+	var placed: Dictionary = main.authority.request_place(1, "", player.target)
+	print("workpiece placed: ", placed.get("ok", false), " ", placed.get("surface", placed.get("reason", "")))
+	await _frames(3)
+	print("target over workpiece: ", main._target_text())
+	if placed.get("action", "") == "workpiece":
+		player.workpiece_opened.emit(int(placed["id"]))
+		await _frames(3)
+		print("craft panel open: ", main.craft_panel.visible, " input_enabled=", player.input_enabled)
+		main.craft_panel._on_choose("basic_digging_stick")
+		await _frames(2)
+		main.authority.request_select(1, 0)   # refined digging stick: can't carve
+		await _frames(1)
+		print("craft info: ", main.craft_panel._info.text.replace("\n", " | "))
+		main.craft_panel._unhandled_input(_key(KEY_E))
+		await _frames(2)
+		print("after E: craft panel ", main.craft_panel.visible, " input_enabled=", player.input_enabled)
 	main._quicksave()
 	await _frames(5)
 	main._quickload()

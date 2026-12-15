@@ -11,11 +11,11 @@ Read `REPORT.md` first: it describes the current milestone, what changed and wha
   - A ternary such as `var a: Array[String] = [...] if c else [...]` yields an untyped Array. Assign first, then reassign in an `if`.
   - Values read from a `Dictionary` or an untyped `Array` are Variant. Write `var x: int = d["k"]` or use `int(...)`, not `var x := d["k"]`.
   - `Variant` slots (inventory stacks can be `null`) need `var st = ...` or an explicit `Variant`, never `:=` from a function that returns Variant.
-- **Don't name a static function after a built-in `Script` or `Object` method.** For example, `ToolDefs.is_tool()` resolves to `Script.is_tool()` and fails with "Expected 0 arguments". That's why it is `is_tool_item()`.
+- **Don't name a static function after a built-in `Script` or `Object` method.** For example, `ToolDefs.is_tool()` resolves to `Script.is_tool()` and fails with "Expected 0 arguments". That's why it is `is_tool_item()`. The same goes for `Object` virtuals such as `_get`, `_set` and `_init`: a static `_get(a, b, c)` fails to parse ("signature doesn't match the parent").
 - **Static vars on `class_name` scripts can be re-initialised** when another script first touches them. Shared tables live in `Engine` metadata behind accessor functions (see `GameData`).
 - **Worker threads** (WorkerThreadPool mesher and generator): call only static functions and touch only locals and packed arrays. Method calls on script objects, or reading another object's properties, from several threads were measured 8–17× slower.
 - The Godot debugger (editor F5) serialises worker threads. `WorkerThreads.count()` drops to 1 when it's attached. Take real thread numbers via `run_without_debugger.bat`.
-- **Game data lives in `data/*.json`** (materials, items, quality, carrying, durability, test kit) and is validated at startup by `GameData`. Tune numbers there, not in code.
+- **Game data lives in `data/*.json`** (materials, curing, items, quality, carrying, durability, test kit, recipes) and is validated at startup by `GameData`. Tune numbers there, not in code.
 
 ## Architecture (co-op ready; solo first)
 
@@ -40,6 +40,9 @@ Read `REPORT.md` first: it describes the current milestone, what changed and wha
   - Process modifiers are clamped to 0.6–1.1.
   - Stage ceilings: 40 / 70 / 100.
 - Tools wear with use. Durability scales with quality.
+- Crafting (M2) is **pattern-based for now**: lay stock on a surface as a workpiece, choose a recipe, knap or carve grid cells off the edge to match the outline. The user intends to move to action-based crafting once core systems are fleshed out. Assembly jobs are timed steps (hold LMB on the workpiece). Recipes live in `data/recipes.json`.
+- A new game starts with **nothing**; the old tool kit is on the F6 debug panel.
+- Drying and retting take **game time** (green wood seasons in 48 game hours anywhere; fibre rets in 24 hours only while lying on the ground). Green or fresh stock works at lower quality. Crafted items keep the quality they were made with.
 
 ## Workflow
 

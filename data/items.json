@@ -16,7 +16,8 @@
 	"stages": {
 		"improvised": {"name": "Improvised", "ceiling": 40},
 		"basic": {"name": "Basic", "ceiling": 70},
-		"refined": {"name": "Refined", "ceiling": 100}
+		"refined": {"name": "Refined", "ceiling": 100},
+		"raw": {"name": "Raw material", "ceiling": 100}
 	},
 
 	"carry": {
@@ -45,7 +46,7 @@
 		}
 	},
 
-	"_items_about": "category: bulk | block | tool | container. stack: units per slot (full 1 m blocks 16, 0.5 m partial blocks 64). pack: may it go in a worn container (default true; containers never). Weights are game values chosen so slots, not weight, limit carrying: a 0.5 m cell is about 0.5, a full block 8 cells.",
+	"_items_about": "category: bulk | block | tool | container | material (raw crafting stock, stage raw: its quality says how well its material suits its main use) | part (a crafted component). look: shape and colour for the ground model and icon until the art pass. stack: units per slot (full 1 m blocks 16, 0.5 m partial blocks 64). pack: may it go in a worn container (default true; containers never). Weights are game values chosen so slots, not weight, limit carrying: a 0.5 m cell is about 0.5, a full block 8 cells.",
 	"items": {
 		"dirt": {"name": "Loose dirt", "category": "bulk", "material": "soil", "weight": 0.5, "stack": 64, "places_cell": "LOOSE_DIRT"},
 		"sand": {"name": "Sand", "category": "bulk", "material": "sand", "weight": 0.55, "stack": 64, "places_cell": "LOOSE_SAND"},
@@ -72,10 +73,12 @@
 			"tool": {"loosen": {"swing": 0.6, "damage": 1.0}, "scoop": {"swing": 0.45, "damage": 1.5}, "cut": {"swing": 0.8, "swings": 10}}},
 		"hammerstone": {"name": "Hammerstone", "category": "tool", "stage": "improvised", "weight": 1.0, "stack": 1, "durability": 400,
 			"parts": [{"role": "percussor", "weight": 1.0, "default": "granite", "default_condition": "sound"}],
-			"tool": {"loosen": {"swing": 0.8, "damage": 0.3}, "break": {"swing": 0.9, "damage": 0.6}}},
+			"look": {"shape": "rock"},
+			"tool": {"loosen": {"swing": 0.8, "damage": 0.3}, "break": {"swing": 0.9, "damage": 0.6}, "knap": {"speed": 1.0}}},
 		"stone_hand_axe": {"name": "Stone hand axe", "category": "tool", "stage": "basic", "weight": 0.6, "stack": 1, "durability": 250,
 			"parts": [{"role": "cutting_edge", "weight": 1.0, "default": "chert", "default_condition": "sound"}],
-			"tool": {"chop": {"swing": 0.85}}},
+			"look": {"shape": "rock"},
+			"tool": {"chop": {"swing": 0.85}, "carve": {"speed": 0.75}}},
 		"hafted_stone_axe": {"name": "Hafted stone axe", "category": "tool", "stage": "refined", "weight": 1.3, "stack": 1, "durability": 600,
 			"parts": [
 				{"role": "cutting_edge", "label": "Head", "weight": 0.5, "default": "chert", "default_condition": "sound"},
@@ -85,10 +88,40 @@
 
 		"bark_basket": {"name": "Bark basket", "category": "container", "stage": "basic", "weight": 0.8, "stack": 1, "wear": "back",
 			"parts": [{"role": "weave", "weight": 1.0, "default": "birch_bark", "default_condition": "retted"}],
-			"container": {"slots": 6}}
+			"container": {"slots": 6}},
+
+		"stick": {"name": "Stick", "category": "material", "stage": "raw", "weight": 0.4, "stack": 16,
+			"parts": [{"role": "digging_point", "weight": 1.0, "default": "birch", "default_condition": "deadwood"}],
+			"look": {"shape": "rod", "color": [0.55, 0.42, 0.28]}},
+		"billet": {"name": "Wood billet", "category": "material", "stage": "raw", "weight": 3.0, "stack": 4,
+			"parts": [{"role": "spade_blade", "weight": 1.0, "default": "oak", "default_condition": "green"}],
+			"look": {"shape": "log", "color": [0.6, 0.47, 0.3]}},
+		"chert_nodule": {"name": "Chert nodule", "category": "material", "stage": "raw", "weight": 1.2, "stack": 8,
+			"parts": [{"role": "cutting_edge", "weight": 1.0, "default": "chert", "default_condition": "sound"}],
+			"look": {"shape": "rock", "color": [0.42, 0.41, 0.4]}},
+		"nettle_stalks": {"name": "Nettle stalks", "category": "material", "stage": "raw", "weight": 0.1, "stack": 32,
+			"parts": [{"role": "binding", "weight": 1.0, "default": "nettle", "default_condition": "fresh"}],
+			"look": {"shape": "bundle", "color": [0.36, 0.5, 0.26]}},
+		"birch_bark": {"name": "Birch bark", "category": "material", "stage": "raw", "weight": 0.2, "stack": 16,
+			"parts": [{"role": "weave", "weight": 1.0, "default": "birch_bark", "default_condition": "fresh"}],
+			"look": {"shape": "sheet", "color": [0.88, 0.86, 0.8]}},
+
+		"chert_flake": {"name": "Sharp flake", "category": "tool", "stage": "basic", "weight": 0.1, "stack": 1, "durability": 60,
+			"parts": [{"role": "cutting_edge", "weight": 1.0, "default": "chert", "default_condition": "sound"}],
+			"look": {"shape": "flake", "color": [0.45, 0.43, 0.42]},
+			"tool": {"carve": {"speed": 1.0}, "strip": {"swing": 0.6, "swings": 3}}},
+		"stone_axe_head": {"name": "Stone axe head", "category": "part", "stage": "refined", "weight": 0.5, "stack": 1,
+			"parts": [{"role": "cutting_edge", "weight": 1.0, "default": "chert", "default_condition": "sound"}],
+			"look": {"shape": "rock", "color": [0.45, 0.43, 0.42]}},
+		"haft": {"name": "Axe haft", "category": "part", "stage": "refined", "weight": 0.6, "stack": 1,
+			"parts": [{"role": "haft", "weight": 1.0, "default": "birch", "default_condition": "seasoned"}],
+			"look": {"shape": "rod", "color": [0.7, 0.55, 0.36]}},
+		"cordage": {"name": "Cordage", "category": "part", "stage": "basic", "weight": 0.05, "stack": 16,
+			"parts": [{"role": "binding", "weight": 1.0, "default": "nettle", "default_condition": "retted"}],
+			"look": {"shape": "cord", "color": [0.62, 0.6, 0.42]}}
 	},
 
-	"_kit_about": "Test kit given at the start of a new game (tools are granted for testing until crafting arrives in Milestone 2). 'ground' items are dropped next to the player.",
+	"_kit_about": "Debug test kit (F6 panel, 'Give test kit'). A new game starts with nothing. 'ground' items are dropped next to the player.",
 	"test_kit": {
 		"hotbar": ["digging_stick_refined", "wooden_spade", "hammerstone", "stone_hand_axe", "hafted_stone_axe", "digging_stick_basic"],
 		"back": "bark_basket",

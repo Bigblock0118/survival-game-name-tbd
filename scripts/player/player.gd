@@ -5,6 +5,7 @@ extends Node3D
 
 signal target_changed(target: Dictionary)
 signal swing_result(result: Dictionary, target: Dictionary)
+signal workpiece_opened(id: int)
 
 const WALK := 4.3
 const SPRINT := 6.8
@@ -97,7 +98,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			select_slot(event.keycode - KEY_1)
 		elif event.keycode == KEY_E:
 			if not _is_loose_target():
-				authority.request_interact(player_id, target)   # loose: scooped in _process
+				var r := authority.request_interact(player_id, target)   # loose: scooped in _process
+				if r.get("action", "") == "workpiece":
+					workpiece_opened.emit(int(r["id"]))
 				_tool_changed()
 		elif event.keycode == KEY_Q:
 			_drop(event.ctrl_pressed)
@@ -247,11 +250,12 @@ func _box(a: AABB, c: Color) -> void:
 		_hl_mesh.surface_add_vertex(corners[e[1]])
 
 
-## Right click: place one of the selected hotbar item.
+## Right click: place one of the selected hotbar item, or lay craftable
+## stock down as a workpiece.
 func _place() -> void:
 	var st = Inventory.held(authority.inventory(player_id))
-	if st == null or not ItemDefs.placeable(st["item"]):
-		authority.feedback.emit(player_id, "Select a block or material on the hotbar (1-6) to place it.")
+	if st == null or not (ItemDefs.placeable(st["item"]) or not GameData.recipes_for_input(st["item"]).is_empty()):
+		authority.feedback.emit(player_id, "Select a block, material or crafting stock on the hotbar (1-6) to place it.")
 		return
 	var res := authority.request_place(player_id, "", target)
 	if res.get("ok", false):
