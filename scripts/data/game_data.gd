@@ -246,7 +246,7 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 		"climate": ["night_min_c", "day_max_c", "coldest_hour", "warmest_hour"],
 		"body": ["normal_c", "comfort_c", "cool_per_c_hour", "warm_per_hour", "exertion_heat_per_hour", "shiver_below",
 			"shiver_heat_per_hour", "sleep_comfort_penalty_c", "fatal_below", "stages"],
-		"wetness": ["wade_cap", "soak_per_hour", "dry_base_per_hour", "dry_per_c_hour", "comfort_penalty_c", "stages"],
+		"wetness": ["soaked_depth_m", "soak_per_hour", "dry_base_per_hour", "dry_per_c_hour", "comfort_penalty_c", "stages"],
 		"hydration": ["start", "drain_per_hour", "exertion_drain_per_hour", "sleep_mult", "sip_amount", "sip_seconds",
 			"fatal_hours_at_zero", "stages"],
 		"nutrition": ["start_kcal", "max_kcal", "burn_per_hour", "exertion_burn_per_hour", "shiver_burn_per_hour",
