@@ -46,7 +46,7 @@
 		}
 	},
 
-	"_items_about": "category: bulk | block | tool | container | material (raw crafting stock, stage raw: its quality says how well its material suits its main use) | part (a crafted component). look: shape and colour for the ground model and icon until the art pass. stack: units per slot (full 1 m blocks 16, 0.5 m partial blocks 64). pack: may it go in a worn container (default true; containers never). Weights are game values chosen so slots, not weight, limit carrying: a 0.5 m cell is about 0.5, a full block 8 cells.",
+	"_items_about": "category: bulk | block | tool | container | food | material (raw crafting stock, stage raw: its quality says how well its material suits its main use) | part (a crafted component). look: shape and colour for the ground model and icon until the art pass. stack: units per slot (full 1 m blocks 16, 0.5 m partial blocks 64). pack: may it go in a worn container (default true; containers never). Weights are game values chosen so slots, not weight, limit carrying: a 0.5 m cell is about 0.5, a full block 8 cells.",
 	"items": {
 		"dirt": {"name": "Loose dirt", "category": "bulk", "material": "soil", "weight": 0.5, "stack": 64, "places_cell": "LOOSE_DIRT"},
 		"sand": {"name": "Sand", "category": "bulk", "material": "sand", "weight": 0.55, "stack": 64, "places_cell": "LOOSE_SAND"},
@@ -118,8 +118,38 @@
 			"look": {"shape": "rod", "color": [0.7, 0.55, 0.36]}},
 		"cordage": {"name": "Cordage", "category": "part", "stage": "basic", "weight": 0.05, "stack": 16,
 			"parts": [{"role": "binding", "weight": 1.0, "default": "nettle", "default_condition": "retted"}],
-			"look": {"shape": "cord", "color": [0.62, 0.6, 0.42]}}
+			"look": {"shape": "cord", "color": [0.62, 0.6, 0.42]}},
+
+		"cattail_root": {"name": "Cattail root", "category": "food", "weight": 0.15, "stack": 16, "cooks_into": "cattail_root_roasted",
+			"food": {"kcal": 60, "carbs": 10, "greens": 1, "water": 2, "bulk": 14},
+			"look": {"shape": "rod", "color": [0.78, 0.72, 0.58]}},
+		"cattail_root_roasted": {"name": "Roasted cattail root", "category": "food", "weight": 0.12, "stack": 16,
+			"food": {"kcal": 95, "carbs": 14, "greens": 1, "water": 0, "bulk": 12},
+			"look": {"shape": "rod", "color": [0.55, 0.4, 0.25]}},
+		"ramps": {"name": "Ramps (wild leek)", "category": "food", "weight": 0.05, "stack": 32,
+			"food": {"kcal": 12, "greens": 12, "water": 2, "bulk": 6},
+			"look": {"shape": "bundle", "color": [0.35, 0.6, 0.3]}},
+		"dandelion_greens": {"name": "Dandelion greens", "category": "food", "weight": 0.04, "stack": 32,
+			"food": {"kcal": 10, "greens": 10, "protein": 1, "water": 2, "bulk": 6},
+			"look": {"shape": "bundle", "color": [0.45, 0.62, 0.25]}},
+		"fish_raw": {"name": "Raw fish", "category": "food", "weight": 0.3, "stack": 8, "cooks_into": "fish_cooked",
+			"food": {"kcal": 70, "protein": 14, "fat": 4, "water": 3, "bulk": 16},
+			"look": {"shape": "flake", "color": [0.7, 0.72, 0.75]}},
+		"fish_cooked": {"name": "Cooked fish", "category": "food", "weight": 0.25, "stack": 8,
+			"food": {"kcal": 110, "protein": 18, "fat": 5, "water": 1, "bulk": 14},
+			"look": {"shape": "flake", "color": [0.82, 0.7, 0.5]}},
+		"meat_raw": {"name": "Raw meat", "category": "food", "weight": 0.3, "stack": 8, "cooks_into": "meat_cooked",
+			"food": {"kcal": 80, "protein": 16, "fat": 8, "water": 2, "bulk": 16},
+			"look": {"shape": "rock", "color": [0.65, 0.2, 0.2]}},
+		"meat_cooked": {"name": "Cooked meat", "category": "food", "weight": 0.25, "stack": 8,
+			"food": {"kcal": 135, "protein": 20, "fat": 10, "water": 0, "bulk": 14},
+			"look": {"shape": "rock", "color": [0.45, 0.28, 0.18]}},
+		"acorn_meal": {"name": "Acorn meal (leached)", "category": "food", "weight": 0.1, "stack": 16,
+			"food": {"kcal": 160, "fat": 12, "carbs": 14, "protein": 3, "bulk": 16},
+			"look": {"shape": "pile", "color": [0.6, 0.48, 0.3]}}
 	},
+
+	"_food_about": "M3 food (F6 only until foraging is placed in a milestone). food: kcal and nutrient points per portion (protein, fat, carbs, greens are 0-100 meter points), water adds hydration, bulk fills the stomach. cooks_into names what cooking (M4 fire) turns it into; cooked food gives more because it is easier to digest.",
 
 	"_kit_about": "Debug test kit (F6 panel, 'Give test kit'). A new game starts with nothing. 'ground' items are dropped next to the player.",
 	"test_kit": {

@@ -63,7 +63,8 @@ func _start_world() -> void:
 	startup_mesh_stats = renderer.build_all_now()
 	authority = _pausable(GameAuthority.new())
 	authority.setup(world, entities, clock)
-	authority.feedback.connect(func(_pid, text): hud.message(text))
+	authority.feedback.connect(func(_pid, text): hud.message(text, 6.0))
+	authority.player_respawned.connect(_on_respawned)
 	var spawn := _find_spawn()
 	authority.add_player(1, spawn)
 	player = Player.new()
@@ -93,9 +94,19 @@ func _start_world() -> void:
 	hud.message("Early spring, day 1. You have nothing. F1 shows the controls, I opens the inventory.", 10.0)
 	hud.message("Look for fallen sticks under the trees, stones along the stream and chert nodules on the limestone hill to the east.", 14.0)
 	hud.message("Right-click a stick or nodule onto a rock, stump or the ground to craft with it (E on it to choose). F6 has the old test kit.", 16.0)
+	hud.message("Nights are near freezing. Watch your body heat, water, food and rest (top left). Drink at the stream with E; Z sleeps.", 18.0)
 	for e in GameData.errors():
 		hud.message("DATA ERROR: " + e, 30.0)
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+## The authority moved the player back to their spawn point after death.
+func _on_respawned(pid: int, pos: Vector3) -> void:
+	if pid != player.player_id:
+		return
+	player.position = pos
+	player.velocity = Vector3.ZERO
+	_close_panels()
 
 
 func _find_spawn() -> Vector3:
@@ -313,8 +324,12 @@ func _update_lighting() -> void:
 func _update_hud() -> void:
 	var inv := authority.inventory(1)
 	hud.set_clock(clock.label())
+	var v := authority.vitals(1)
+	hud.set_vitals(v, authority.air_c(), authority.felt_c(1), authority.warmth_breakdown(1))
+	hud.set_sleeping(bool(v.get("asleep", false)), "Sleeping...  %s\nTime runs x%.0f.  %.0f h of tiredness left.  Z to get up." % [
+		clock.label(), clock.time_scale, float(v["awake"])])
 	hud.set_inventory(inv)
-	hud.set_load(authority.carry_kg(1), authority.speed_factor(1), authority.can_sprint(1), authority.heavy_kg())
+	hud.set_load(authority.carry_kg(1), authority.load_speed_factor(1), authority.can_sprint_load(1), authority.heavy_kg())
 	var info := _target_info()
 	hud.set_target(info[0], info[1])
 	hud.set_progress(authority.work_progress(1, player.target) if not player.target.is_empty() else 0.0)
@@ -332,6 +347,8 @@ func _target_info() -> Array:
 	var t := player.target
 	if t.is_empty():
 		return ["", ""]
+	if t["kind"] == "water":
+		return ["Water", "Hold E: drink (%d%% now)" % roundi(float(authority.vitals(1)["water"]))]
 	if t["kind"] == "entity":
 		var e := entities.get_entity(t["id"])
 		if e.is_empty():
