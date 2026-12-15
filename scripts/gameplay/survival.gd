@@ -1,0 +1,358 @@
+class_name Survival
+extends RefCounted
+## Survival meters (M3): body temperature, wetness, hydration, nutrition and
+## fatigue. Pure static helpers over a per-player "vitals" Dictionary that the
+## GameAuthority owns, steps and saves. Every number comes from
+## data/survival.json.
+##
+## The authority advances vitals in fixed STEP_HOURS steps of game time, so
+## the result depends only on game time and on what the player did, never on
+## frame rate: a co-op host and a reloaded save get the same numbers.
+##
+## Hooks for later milestones: `warmth_c` in the step context is added to the
+## air temperature you feel. Fire (M4) and shelter (M5) will feed it through
+## GameAuthority.warmth_sources; today only the F6 debug stand-in does.
+
+const STEP_HOURS := 1.0 / 60.0   # one game minute
+const GROUPS := ["protein", "fat", "carbs", "greens"]
+## Water depth at the player, as the authority measures it.
+const DRY := 0
+const WADING := 1
+const SUBMERGED := 2
+
+
+static func cfg(section: String) -> Dictionary:
+	return GameData.survival_cfg(section)
+
+
+# --- climate -------------------------------------------------------------------
+
+## Early-spring air temperature (°C) at a game time. Half-cosine from the
+## coldest hour up to the warmest hour, and another one back down.
+static func air_c(hours: float) -> float:
+	var c := cfg("climate")
+	var lo := float(c["night_min_c"])
+	var hi := float(c["day_max_c"])
+	var cold := float(c["coldest_hour"])
+	var warm := float(c["warmest_hour"])
+	var rise := fposmod(warm - cold, 24.0)
+	var since_cold := fposmod(fmod(hours, 24.0) - cold, 24.0)
+	var f: float   # 0 at the coldest hour, 1 at the warmest
+	if since_cold <= rise:
+		f = (1.0 - cos(PI * since_cold / rise)) * 0.5
+	else:
+		f = (1.0 + cos(PI * (since_cold - rise) / (24.0 - rise))) * 0.5
+	return lerpf(lo, hi, f)
+
+
+# --- state -----------------------------------------------------------------------
+
+static func new_vitals() -> Dictionary:
+	var n := cfg("nutrition")
+	var groups := {}
+	for g in GROUPS:
+		groups[g] = float(n["group_start"])
+	return {"core": float(cfg("body")["normal_c"]), "wet": 0.0, "water": float(cfg("hydration")["start"]),
+		"kcal": float(n["start_kcal"]), "groups": groups, "stomach": 0.0,
+		"awake": float(cfg("fatigue")["start_awake"]), "asleep": false, "zero_water_h": 0.0, "starving_h": 0.0}
+
+
+## Meters after death: fresh warmth and rest, part-filled water and food.
+static func respawn_vitals() -> Dictionary:
+	var v := new_vitals()
+	var r := cfg("respawn")
+	v["water"] = float(r["hydration"])
+	v["kcal"] = float(r["kcal"])
+	v["awake"] = float(r["awake"])
+	for g in GROUPS:
+		v["groups"][g] = float(r["groups"])
+	return v
+
+
+# --- stages and effects ----------------------------------------------------------
+
+## The worst stage whose "below" the value is under, or {}.
+static func _stage_below(stages: Array, value: float) -> Dictionary:
+	var found := {}
+	for st in stages:
+		if value < float(st["below"]):
+			found = st
+	return found
+
+
+static func _stage_above(stages: Array, value: float) -> Dictionary:
+	var found := {}
+	for st in stages:
+		if value > float(st["above"]):
+			found = st
+	return found
+
+
+static func temp_stage(v: Dictionary) -> Dictionary:
+	return _stage_below(cfg("body")["stages"], float(v["core"]))
+
+
+static func water_stage(v: Dictionary) -> Dictionary:
+	return _stage_below(cfg("hydration")["stages"], float(v["water"]))
+
+
+static func food_stage(v: Dictionary) -> Dictionary:
+	return _stage_below(cfg("nutrition")["stages"], float(v["kcal"]))
+
+
+static func rest_stage(v: Dictionary) -> Dictionary:
+	return _stage_above(cfg("fatigue")["stages"], float(v["awake"]))
+
+
+static func wet_stage(v: Dictionary) -> Dictionary:
+	return _stage_above(cfg("wetness")["stages"], float(v["wet"]))
+
+
+## Nutrient groups that are low right now.
+static func low_groups(v: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var low := float(cfg("nutrition")["group_low"])
+	for g in GROUPS:
+		if float(v["groups"][g]) < low:
+			out.append(g)
+	return out
+
+
+## Every effect that applies now: [stage dict, ...] including nutrient groups.
+static func _effects(v: Dictionary) -> Array:
+	var out := [temp_stage(v), water_stage(v), food_stage(v), rest_stage(v)]
+	var groups: Dictionary = cfg("nutrition")["groups"]
+	for g in low_groups(v):
+		out.append(groups[g])
+	return out
+
+
+static func _product(v: Dictionary, key: String) -> float:
+	var m := 1.0
+	for e in _effects(v):
+		m *= float((e as Dictionary).get(key, 1.0))
+	return m
+
+
+## Movement speed multiplier from the body's state.
+static func speed_mult(v: Dictionary) -> float:
+	return _product(v, "speed")
+
+
+static func can_sprint(v: Dictionary) -> bool:
+	for e in _effects(v):
+		if not bool((e as Dictionary).get("sprint", true)):
+			return false
+	return true
+
+
+## Crafting quality multiplier (fatigue, cold hands, hunger...). It joins the
+## recipe's process modifiers, so the 0.6-1.1 clamp still applies.
+static func craft_mult(v: Dictionary) -> float:
+	return _product(v, "craft")
+
+
+static func fatigue_mult(v: Dictionary) -> float:
+	var m := _product(v, "fatigue")
+	if float(v["core"]) < float(cfg("body")["shiver_below"]):
+		m *= 1.2
+	return m
+
+
+## The air temperature you need to be comfortable now (°C).
+static func comfort_c(v: Dictionary) -> float:
+	var b := cfg("body")
+	var c := float(b["comfort_c"])
+	c += float(cfg("wetness")["comfort_penalty_c"]) * float(v["wet"]) / 100.0
+	for e in [food_stage(v)] + _low_group_defs(v):
+		c += float((e as Dictionary).get("comfort_c", 0.0))
+	if v.get("asleep", false):
+		c += float(b["sleep_comfort_penalty_c"])
+	return c
+
+
+static func _low_group_defs(v: Dictionary) -> Array:
+	var out := []
+	var groups: Dictionary = cfg("nutrition")["groups"]
+	for g in low_groups(v):
+		out.append(groups[g])
+	return out
+
+
+# --- stepping ----------------------------------------------------------------------
+
+## Advance one player's vitals by `dt` game hours.
+## ctx: {"air_c", "warmth_c", "activity" (0-1), "water_depth" (DRY/WADING/SUBMERGED)}.
+## Returns events: {"kind": "wake"|"collapse"|"death", "text", "cause"}.
+static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
+	var events := []
+	if dt <= 0.0:
+		return events
+	var b := cfg("body")
+	var hy := cfg("hydration")
+	var nu := cfg("nutrition")
+	var fa := cfg("fatigue")
+	var we := cfg("wetness")
+	var asleep: bool = v.get("asleep", false)
+	var act: float = 0.0 if asleep else clampf(float(ctx.get("activity", 0.0)), 0.0, 1.0)
+	var felt: float = float(ctx.get("air_c", 10.0)) + float(ctx.get("warmth_c", 0.0))
+	var shivering: bool = float(v["core"]) < float(b["shiver_below"])
+
+	# Wetness: water soaks you fast; out of it you dry with felt warmth.
+	var depth := int(ctx.get("water_depth", DRY))
+	if depth != DRY:
+		var cap := 100.0 if depth == SUBMERGED else float(we["wade_cap"])
+		if float(v["wet"]) < cap:
+			v["wet"] = minf(cap, float(v["wet"]) + float(we["soak_per_hour"]) * dt)
+	else:
+		var dry := float(we["dry_base_per_hour"]) + float(we["dry_per_c_hour"]) * maxf(0.0, felt)
+		v["wet"] = maxf(0.0, float(v["wet"]) - dry * dt)
+
+	# Body temperature.
+	var normal := float(b["normal_c"])
+	var heat := act * float(b["exertion_heat_per_hour"])
+	if shivering:
+		heat += float(b["shiver_heat_per_hour"])
+	var comfort := comfort_c(v)
+	var d: float
+	if felt < comfort:
+		d = heat - float(b["cool_per_c_hour"]) * (comfort - felt)
+	else:
+		d = float(b["warm_per_hour"]) + heat
+	v["core"] = minf(normal, float(v["core"]) + d * dt)
+
+	# Hydration.
+	var drain := float(hy["drain_per_hour"]) + act * float(hy["exertion_drain_per_hour"])
+	if asleep:
+		drain *= float(hy["sleep_mult"])
+	v["water"] = maxf(0.0, float(v["water"]) - drain * dt)
+	v["zero_water_h"] = float(v["zero_water_h"]) + dt if float(v["water"]) <= 0.0 else 0.0
+
+	# Nutrition: energy burn, nutrient fade, digestion.
+	var burn := float(nu["burn_per_hour"]) + act * float(nu["exertion_burn_per_hour"])
+	if shivering:
+		burn += float(nu["shiver_burn_per_hour"])
+	v["kcal"] = maxf(0.0, float(v["kcal"]) - burn * dt)
+	v["starving_h"] = float(v["starving_h"]) + dt if float(v["kcal"]) <= 0.0 else 0.0
+	for g in GROUPS:
+		v["groups"][g] = maxf(0.0, float(v["groups"][g]) - float(nu["group_fade_per_hour"]) * dt)
+	v["stomach"] = maxf(0.0, float(v["stomach"]) - float(nu["digest_per_hour"]) * dt)
+
+	# Fatigue.
+	if asleep:
+		v["awake"] = maxf(0.0, float(v["awake"]) - float(fa["recover_per_hour"]) * dt)
+		if float(v["core"]) < float(fa["wake_below_core_c"]):
+			v["asleep"] = false
+			events.append({"kind": "wake", "text": "You wake up shivering: too cold to sleep here. Find warmth (fire and shelter come later; F6 has a stand-in)."})
+		elif float(v["awake"]) <= 0.0:
+			v["asleep"] = false
+			events.append({"kind": "wake", "text": "You wake up rested."})
+	else:
+		v["awake"] = float(v["awake"]) + (1.0 + act * float(fa["exertion_extra_per_hour"])) * fatigue_mult(v) * dt
+		if float(v["awake"]) >= float(fa["collapse_hours"]):
+			v["asleep"] = true
+			events.append({"kind": "collapse", "text": "Exhausted, you collapse and fall asleep where you stand."})
+
+	# Death.
+	var cause := ""
+	if float(v["core"]) <= float(b["fatal_below"]):
+		cause = "hypothermia"
+	elif float(v["zero_water_h"]) >= float(hy["fatal_hours_at_zero"]):
+		cause = "thirst"
+	elif float(v["starving_h"]) >= float(nu["fatal_hours_starving"]):
+		cause = "starvation"
+	if cause != "":
+		events.append({"kind": "death", "cause": cause})
+	return events
+
+
+# --- eating and drinking ----------------------------------------------------------
+
+static func food_of(item_id: String) -> Dictionary:
+	return GameData.item(item_id).get("food", {})
+
+
+static func is_food(item_id: String) -> bool:
+	return not food_of(item_id).is_empty()
+
+
+## "" if one portion fits in the stomach now, otherwise why not.
+static func refuse_eat(v: Dictionary, item_id: String) -> String:
+	var f := food_of(item_id)
+	if f.is_empty():
+		return "You can't eat that."
+	if float(v["stomach"]) + float(f["bulk"]) > float(cfg("nutrition")["stomach_size"]) + 0.001:
+		return "You're full. Wait a while before eating more."
+	return ""
+
+
+## Eat one portion (call refuse_eat first).
+static func eat(v: Dictionary, item_id: String) -> void:
+	var f := food_of(item_id)
+	var nu := cfg("nutrition")
+	v["kcal"] = minf(float(nu["max_kcal"]), float(v["kcal"]) + float(f.get("kcal", 0.0)))
+	for g in GROUPS:
+		v["groups"][g] = minf(100.0, float(v["groups"][g]) + float(f.get(g, 0.0)))
+	v["water"] = minf(100.0, float(v["water"]) + float(f.get("water", 0.0)))
+	v["stomach"] = float(v["stomach"]) + float(f["bulk"])
+
+
+static func drink(v: Dictionary) -> void:
+	v["water"] = minf(100.0, float(v["water"]) + float(cfg("hydration")["sip_amount"]))
+
+
+# --- readability ------------------------------------------------------------------
+
+static func temp_name(v: Dictionary) -> String:
+	var st := temp_stage(v)
+	return cfg("body")["normal_name"] if st.is_empty() else st["name"]
+
+
+static func water_name(v: Dictionary) -> String:
+	var st := water_stage(v)
+	return cfg("hydration")["normal_name"] if st.is_empty() else st["name"]
+
+
+static func food_name(v: Dictionary) -> String:
+	var st := food_stage(v)
+	return cfg("nutrition")["normal_name"] if st.is_empty() else st["name"]
+
+
+static func rest_name(v: Dictionary) -> String:
+	if v.get("asleep", false):
+		return "Asleep"
+	var st := rest_stage(v)
+	return cfg("fatigue")["normal_name"] if st.is_empty() else st["name"]
+
+
+static func wet_name(v: Dictionary) -> String:
+	var st := wet_stage(v)
+	return "Dry" if st.is_empty() else st["name"]
+
+
+## A short key that changes when any visible stage changes (for messages).
+static func status_key(v: Dictionary) -> String:
+	return "|".join([temp_name(v), water_name(v), food_name(v), rest_name(v), wet_name(v), ",".join(low_groups(v))])
+
+
+## Lines for an item's inspect text: what one portion gives.
+static func describe_food(item_id: String) -> PackedStringArray:
+	var lines := PackedStringArray()
+	var f := food_of(item_id)
+	if f.is_empty():
+		return lines
+	var groups: Dictionary = cfg("nutrition")["groups"]
+	var parts := PackedStringArray()
+	for g in GROUPS:
+		if float(f.get(g, 0.0)) > 0.0:
+			parts.append("%s +%d" % [groups[g]["name"].to_lower(), int(f[g])])
+	if float(f.get("water", 0.0)) > 0.0:
+		parts.append("water +%d" % int(f["water"]))
+	lines.append("Food: %d kcal per portion%s; fills %d%% of the stomach" % [int(f["kcal"]),
+		"" if parts.is_empty() else " (" + ", ".join(parts) + ")", int(f["bulk"])])
+	var cooks: String = GameData.item(item_id).get("cooks_into", "")
+	if cooks != "":
+		lines.append("Better cooked: %s gives %d kcal (cooking comes with fire)" % [
+			GameData.item(cooks)["name"].to_lower(), int(food_of(cooks).get("kcal", 0))])
+	lines.append("Right-click it on the hotbar to eat one")
+	return lines

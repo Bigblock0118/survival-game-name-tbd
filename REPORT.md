@@ -1,130 +1,165 @@
-# Milestone 2: Gathering, Crafting Framework, Tool Stages
+# Milestone 3: Survival Meters
 
-**Engine:** Godot 4.8 stable, GDScript only. Older reports are in `docs/` (M1.2 is `docs/REPORT_M1_2.md`).
+**Engine:** Godot 4.8 stable, GDScript only. Older reports are in `docs/` (M2 is `docs/REPORT_M2.md`).
 **Tests:**
-- Smoke test **228 / 228 pass** (172 before M2; 56 new checks for gathering, crafting and curing).
-- The boot test drives the real scene: empty start, the F6 test kit, laying a stick down, the craft panel, save/load and the benchmark.
+- Smoke test **286 / 286 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving).
+- The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop.
 
-**Saves:** the save format is now version 4. Older saves are refused; start a new game.
+**Saves:** the save format is now version 5 (each player's meters are saved). Older saves are refused; start a new game.
 
-## Your decisions, as built
+## Decisions made for this milestone
 
-| You chose | What it does now |
-|---|---|
-| Pattern knapping/carving for now (action-based later) | Lay stock on a surface and choose what to make. Pattern recipes show a grid with the outline to keep; you knock or carve cells off the edge. Assembly jobs (twisting, binding, folding) are timed steps: hold LMB on the workpiece. |
-| Start with nothing; kit on F6 | A new game starts empty-handed. **F6 → "Give test kit"** adds the six tools and the basket without overwriting anything. |
-| Drying and retting in game time | Green wood seasons in **48 game hours** (2 days, about 96 real minutes), in the inventory or on the ground. Fresh nettle and bark ret in **24 game hours**, but only while lying on the ground. Green or fresh stock still works, at lower quality. |
+These weren't covered by the roadmap, so they were asked and answered in the review thread:
 
-## Gathering
-
-| Resource | Where | How |
+| Question | Answer | What it does now |
 |---|---|---|
-| Sticks (dead, sometimes punky) | Under trees (~400 in the map) | E picks them up |
-| Green sticks | Crown of a tree you fell | E |
-| Hammerstones (granite, some limestone) | Along the stream banks (~60) | E: an unworked stone *is* the improvised hammerstone |
-| Chert nodules (sound, weathered or flawed) | On the limestone hill east of the start (~50) | E |
-| Nettle stalks (fresh) | Nettle patches in the damp valley (~90) | E gathers 4 by hand |
-| Birch bark (fresh) | Standing birch (4 sheets) or a birch log (6) | Hold LMB with a **sharp flake**, 3 swings per sheet |
-| Wood billets (0.5 m) | Felled logs | Hold LMB with an **axe**: 4 + 40 × radius swings per billet; the log gets shorter |
+| Can the meters kill you? | **Yes: die, respawn, drop items** | Hypothermia, thirst or starvation kills you. You start again at the spawn point with fresh meters. Everything you carried lies where you fell, and your basket keeps what was in it. |
+| Where does food come from before foraging? | **Food items, F6 only** | Nine early-spring foods exist as items with calories and nutrients, and you can eat them. You get them from the F6 panel for now. Foraging still has no milestone. |
+| Is wetness part of M3? (roadmap open question) | **Yes: wading and swimming soak you** | Standing in the stream wets you. Wet clothes make you feel the cold much more. You dry slowly in the air. |
 
-Lying items are drawn in batches, one draw call per shape, so the extra ~660 objects stay cheap on the minimum-spec GPU.
+## What the player sees
 
-## Crafting
+A new panel sits under the clock (top left). Each meter has a bar, its value and the stage it's in:
 
-**Workflow:**
-1. Select the stock on the hotbar.
-2. **Right-click** it onto a rock, a stump, a log or the ground. It becomes a workpiece lying there.
-3. **Press E** on the workpiece and choose what to make. Stock with only one recipe chooses it automatically.
-4. Work it:
-   - **Pattern** recipes: click cells on the edge to remove them, or hold the mouse to keep striking. Keys 1–6 switch the held tool without closing the panel.
-   - **Steps** recipes: the panel closes; hold LMB on the workpiece in the world.
+```
+Day 1  08:00
+Air 3 °C   need 10 °C
+Body     [#########] 37.0 °C  Warm
+Water    [#######  ] 85%  Hydrated
+Food     [######   ] 2400 kcal  Fed
+Rest     [######## ] 2 h awake  Rested
+Clothes  [#########] Dry
+Diet: Protein 50  Fat 50  Starch 50  Greens 50
+```
 
-**Rules:**
-- Progress is stored on the workpiece, so you can walk away and come back.
-- An untouched workpiece can be picked back up. Once work has started, you can only abandon it.
-- Only cells on the edge can be struck (work from the outside in).
-- **Mistakes:** each outline cell you remove costs ×0.92 quality. One more than the recipe allows ruins the piece.
-- **Fracture** (knapping only): a strike can take off one extra neighbouring cell, sometimes from the outline.
-  - Sound chert strays about 3.5% of the time at hammerstone quality 50; flawed chert about 19%.
-  - It's seeded from the workpiece, so a co-op host computes the same result.
+- The second line shows the air temperature and the temperature you need to be comfortable. "Need" goes up when you're wet, lean or asleep. Once warmth sources exist, it also shows what each one adds ("feels 14 °C (+10 fire)").
+- Bars turn amber when a stage starts and red once it stops you sprinting.
+- A message appears whenever a meter changes stage ("Body: Mild hypothermia.", "Lean (low fat): you feel the cold sooner.").
+- Inspecting food shows its calories, what it gives, how much of your stomach it fills, and what it becomes when cooked.
+- The craft panel's "If finished now" preview includes your state, and says why: "Your state (very tired) costs x0.85 quality."
 
-| Recipe | From | Kind | Tool | Also uses | Gives |
-|---|---|---|---|---|---|
-| Improvised digging stick | stick | 3 steps | hands | | improvised digging stick (ceiling 40) |
-| Sharp flakes | chert nodule | 4 strikes | hammerstone | | 3 sharp flakes (cut, carve, peel bark) |
-| Stone hand axe | chert nodule | pattern, 18 cells | hammerstone | | hand axe (basic; now also carves, slowly) |
-| Stone axe head | chert nodule | pattern, 24 cells, 2 mistakes allowed | hammerstone | | axe head |
-| Digging stick (basic) | stick | pattern, 7 cells | flake / hand axe | | basic digging stick |
-| Digging stick (refined) | stick | pattern, 11 cells, 2 mistakes allowed | flake / hand axe | | refined digging stick |
-| Axe haft | stick | pattern, 6 cells, 2 mistakes allowed | flake / hand axe | | haft |
-| Wooden spade | billet | pattern, 38 cells | flake / hand axe | | wooden spade |
-| Cordage | nettle stalks | 6 steps | hands | 3 more stalks | cordage |
-| Hafted stone axe | axe head | 8 steps | hands | haft, cordage | hafted axe |
-| Bark basket | birch bark | 12 steps | hands | 5 more bark, 2 cordage | bark basket |
+The design doc asks that every hidden variable can be observed. That's why the meters show numbers and not just a vague feeling. If you'd rather the player read only stage names (no °C, no kcal), that's a small HUD change.
 
-**Quality of the result.** The normal M1 rule applies, with these modifiers:
-- **Raw stock** is scored for the part it becomes. For example, a stick is scored as a digging point when it becomes a digging stick, and as a haft when it becomes a haft.
-- **Finished components keep their own quality:** a hafted axe combines its head, haft and cordage.
-- **Process modifiers**, clamped to 0.6–1.1 as before:
-  - **surface:** knapping ×1.0 on stone, ×0.95 on wood, ×0.85 on the ground; carving ×1.0 on wood, ×0.95 on stone, ×0.9 on the ground;
-  - **mistakes:** ×0.92 each;
-  - **tool quality:** ×0.9 at 0 up to ×1.1 at 100.
-- **Stage ceiling:** the output's stage caps it.
+## How each meter works
 
-**Example:** a dead oak stick carved into a basic digging stick on the ground with a quality-50 flake scores 66 for the oak × 0.9 for the ground = **Fair 59**. Carved on a stump, it would be **Good 66**.
+Everything is tuned in `data/survival.json`. Rates are per **game hour** (2 real minutes).
 
-The panel shows a preview line, "If finished now: …", before you finish.
+### Air temperature
+Early spring follows the time of day: **1.5 °C at 05:30**, **12 °C at 14:30**, with a smooth curve between them. Evenings cool slowly and mornings warm faster.
 
-**Tool stages:**
-- Improvised: raw stick, unworked stone.
-- Basic: flakes, hand axe, cordage, basket.
-- Refined: shaped digging stick, spade, haft, axe head, hafted axe.
+### Body temperature
+- Below the comfortable temperature (**10 °C** in your starting clothes), you lose heat in proportion to how much colder it is.
+- Working (swinging a tool) and walking make heat. Shivering starts below 36 °C: it makes some heat, but it burns food and tires you faster.
+- Above the comfortable temperature, you warm back up to 37 °C.
 
-Stage ceilings (40 / 70 / 100) cap what each stage can reach. Better tools also strike faster (×0.8–1.2) and produce better work.
+| Stage | Below | Effect |
+|---|---|---|
+| Cold, shivering | 36 °C | warning only (shivering costs food and rest) |
+| Mild hypothermia | 35 °C | speed x0.92, crafting x0.93 |
+| Moderate hypothermia | 33 °C | speed x0.75, crafting x0.8, no sprint |
+| Severe hypothermia | 30 °C | speed x0.5, crafting x0.65, no sprint |
+| Death | 28 °C | |
 
-All of this is in `data/recipes.json` (patterns, timings, surfaces, penalties) and `data/materials.json` (curing).
+**Hooks for fire and shelter.** `GameAuthority.warmth_sources` is a list of named warmth providers, each adding degrees to the air you feel. Fire (M4) and shelter (M5) plug in there, and nothing else in the meter code needs to change. Until then, F6 has a **"Warmth stand-in"** that goes through the same hook, so nights can be tested.
 
-## A first session, step by step
+### Wetness
+- Standing in water: up to **40** (legs) when wading, **100** when the water reaches your chest. It takes about a game minute.
+- Out of the water you dry by 6 points per game hour, plus 0.8 for every °C of felt warmth. Wet legs dry in about 3 hours on a spring afternoon. A soaking at night takes most of the night to dry.
+- Wet clothes raise the temperature you need, by up to **+10 °C** when soaked.
+- Stages: Damp (> 5), Wet (> 35), Soaked (> 70).
 
-1. Pick up sticks under the trees. A stick laid down → "Improvised digging stick" (3 swings by hand).
-2. Walk down to the stream for a hammerstone, then east to the limestone hill for chert nodules.
-3. Lay a nodule on the rock → **Sharp flakes**. Lay another → **Stone hand axe**, then knap the grid.
-4. With a flake:
-   - carve sticks into a basic or refined digging stick and a haft;
-   - peel birch bark.
-5. Gather nettles and spread the stalks on the ground (drop them) for a day. Then twist cordage from 4 stalks.
-6. Knap an axe head and haft it (head + haft + cordage), or fold a bark basket (6 bark + 2 cordage).
-7. Fell a tree, cut a billet, and carve a wooden spade from it. A stump makes a good bench.
+### Water
+- 0–100, starting at 85. It drops by 1.6 an hour, by up to 1.2 more while working, and more slowly while asleep.
+- **Drink:** look at water and hold **E**. Each sip gives +10, about one sip a second.
+- Thirsty below 60. Dehydrated below 35 (speed x0.9, you tire faster). Severely dehydrated below 15 (speed x0.75, crafting x0.85, no sprint).
+- At 0 you have **12 game hours** before dying of thirst.
+
+### Food
+- **Energy:** 2400 kcal at the start (3000 at most). You burn 80 kcal an hour at rest, up to 70 more while working, and 40 more while shivering. That is about 2000 a day.
+- **Nutrients:** protein, fat, starch and greens, each from 0 to 100. Each fades slowly and food refills it. When one is below 25, it has its own effect:
+  - low protein: crafting x0.95
+  - low fat: you need 2 °C more warmth
+  - low starch: you tire 25% faster
+  - few greens: speed x0.95
+- **Stomach:** each food fills part of it, and it empties at 15% an hour. So you can't eat a day's food in one go.
+- Hungry below 1500 kcal. Very hungry below 500 (crafting x0.95, tire faster). Starving at 0 (speed x0.85, crafting x0.9, no sprint, need 2 °C more warmth).
+- After **72 game hours** starving, you die.
+- **Eat:** select food on the hotbar and right-click.
+
+| Food | kcal | Gives | Cooked |
+|---|---|---|---|
+| Cattail root | 60 | starch | roasted: 95 |
+| Ramps | 12 | greens | |
+| Dandelion greens | 10 | greens | |
+| Raw fish | 70 | protein, fat | cooked: 110 |
+| Raw meat | 80 | protein, fat | cooked: 135 |
+| Acorn meal (leached) | 160 | fat, starch | |
+
+Cooked versions exist as items already. Cooking itself comes with fire in M4.
+
+### Rest (fatigue)
+- Counted as **hours awake**. Work, thirst, hunger, low starch and shivering make it build faster.
+- Tired after 16 h (crafting x0.95). Very tired after 24 h (crafting x0.85, speed x0.9). Exhausted after 36 h (crafting x0.72, speed x0.8, no sprint). At 48 h you collapse asleep where you stand.
+- **Sleep:** press **Z** to lie down anywhere, and Z again to get up. The screen dims, and time runs **x10** while every player is asleep. Each hour asleep removes 2 hours of tiredness, and you wake on your own when rested.
+- You can't sleep in water, when you're not tired (under 4 h awake), or when your body is below 35 °C. You wake up shivering if it drops below 34.5 °C while you sleep.
+- Bedding isn't built yet, so you sleep on the ground. Lying on the ground raises the temperature you need by 3 °C.
+
+### Death and respawn
+When a meter kills you:
+- everything you carried (hotbar and basket) is dropped where you fell;
+- you start again at your spawn point with full body heat and rest, 80% water, 1500 kcal and nutrients at 40;
+- the message names the cause and where your things are.
+
+## Night 1, as tuned
+
+These come from the smoke test, which simulates whole nights:
+
+| From 18:00 to 07:00 in the open, no fire or shelter | Body at dawn |
+|---|---|
+| Standing still all night | **31.2 °C**: moderate hypothermia, close to severe; alive |
+| Walking all night | **34.1 °C**: mild hypothermia |
+| With +10 °C of warmth (what a fire or shelter will give) | **37.0 °C**: fine |
+| Soaked at 20:00 and standing still | **dies around 04:00** |
+
+So night 1 is dangerous but not lethal for a dry player, which fits "lethal only if fire and shelter are ignored". You also can't sleep out in the cold, so tiredness builds up until there's warmth. Fire and shelter will provide that warmth. Final tuning is M6's job.
+
+## Co-op readiness
+
+- The meters are stored per player in `GameAuthority.players[id]["vitals"]` and saved with the player.
+- They are stepped by the authority in fixed **1-game-minute steps**, so the numbers depend only on game time and what the player did. The smoke test checks that ten half-hour updates give exactly the same result as one five-hour update.
+- How hard you are working is read by the authority from your requests (each accepted swing) and from how far you moved. A client never reports it.
+- Eating, drinking, sleeping and waking are `request_*` calls on the authority, like everything else.
+- "Time runs x10" only when **every** player is asleep.
 
 ## Controls added
 
 | Key | Action |
 |---|---|
-| RMB with stock selected | Lay it down as a workpiece (rock, stump, log or ground) |
-| E on a workpiece | Choose what to make / open the grid |
-| Click or hold on grid cells | Knap or carve them away (1–6 switches tools in the panel) |
-| Hold LMB on a workpiece | Work a steps recipe |
-| E on nettles | Gather stalks |
-| Hold LMB on a birch with a flake | Peel bark |
-| Hold LMB on a log with an axe | Cut a billet |
+| Hold E looking at water | Drink |
+| Right mouse with food selected | Eat one portion |
+| Z | Sleep / get up |
+| F6 → Refill meters / Freeze meters / Warmth stand-in | Debug |
 
-F1 lists these too. Hover text under the crosshair says what each target needs.
+## Files
+
+- `data/survival.json` (new): every survival number.
+- `scripts/gameplay/survival.gd` (new): the meter rules as pure static functions.
+- `game_authority.gd`: vitals per player, `survive_now()`, eat, drink, sleep, wake, death and respawn, warmth hooks, and speed, sprint and crafting effects.
+- `data/items.json`: nine food items.
+- `game_data.gd`: loads and validates `survival.json` and the food items.
+- HUD, player, main, craft panel, spawn panel: the meters, keys and debug tools.
 
 ## Known limits (left for later, not built)
 
-- Nettle patches don't regrow yet.
-- A workpiece resting on a log stays where it is if that log is cut up underneath it.
-- Breaking chert in the ground still gives chert fragments (building rubble), not knappable nodules; nodules come only from the surface.
-- There's no animation for knapping or carving beyond the panel and the cell blocks shown on the workpiece in the world.
+- There is no rain, so wetness only comes from water. Weather is deferred.
+- There's no clothing, so everyone has the same comfortable temperature.
+- Stream water is always safe to drink.
+- You can't eat or drink from the inventory panel, only from the hotbar.
+- There is no overheating. Early spring never gets warm enough for it.
 
 ## Open questions for you
 
-1. **Curing times.** Retting takes 1 game day (48 real minutes) lying out, and seasoning takes 2 days. Are those right for the playtest, or should they be shorter for now?
-2. **Mistake tolerance.** Each mistake costs ×0.92, and 2–3 are allowed per recipe. Is that too forgiving or too harsh?
-3. **Bark.** Birch bark currently uses the fibre rule, so it only "rets" (dries) lying on the ground. Should it dry anywhere instead, like wood?
-4. **Chert from the ground.** Should breaking chert cells with a hammerstone also yield nodules?
-5. **Still open from M1.2:** show weight in kg or as a load bar only; should right-click place from the basket when the hotbar has none of an item; should broken tools leave parts.
-
-## Where it lives
-
-M1.2 and M2 are now on `main`, along with a cleaned-up repository: a README, this report, `ROADMAP.md` with the full plan, and `.gitignore` / `.gitattributes` for Godot. From here on, new work branches from `main` and comes back through reviewed pull requests.
+1. **How exact should the HUD be?** It now shows °C, % and kcal. A stricter realism option would show only stage names ("Cold", "Thirsty").
+2. **Morning cold:** the game starts at 08:00 at about 3 °C. A player who stands still starts shivering within the first hour. Is that the right first impression, or should a new game start later in the morning?
+3. **Death penalty:** respawning with 80% water and 1500 kcal, and items left where you died. Is that right?
+4. **Still open from M2:** curing times, mistake tolerance, bark drying, chert from the ground, weight display, placing from the basket, broken tools leaving parts, and when co-op comes (see `ROADMAP.md`).

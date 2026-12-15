@@ -66,6 +66,25 @@ func setup(a: GameAuthority) -> void:
 		authority.give_test_kit(pid, authority.players[pid]["pos"])
 		authority.feedback.emit(pid, "Test kit added (anything that didn't fit is at your feet)."))
 	left.add_child(kit)
+	# Survival debug (M3): until fire (M4) and shelter (M5) exist, a warmth
+	# stand-in lets you test nights; it goes through the same warmth hook.
+	var surv := HBoxContainer.new()
+	left.add_child(surv)
+	var refill := Button.new()
+	refill.text = "Refill meters"
+	refill.pressed.connect(func():
+		authority.debug_refill(pid)
+		authority.feedback.emit(pid, "Meters refilled."))
+	surv.add_child(refill)
+	var freeze := CheckButton.new()
+	freeze.text = "Freeze meters"
+	freeze.toggled.connect(func(on: bool): authority.survival_frozen = on)
+	surv.add_child(freeze)
+	var warm := OptionButton.new()
+	for w in [0, 5, 10, 20]:
+		warm.add_item("Warmth stand-in +%d °C" % w)
+	warm.item_selected.connect(func(i: int): authority.debug_warmth_c = [0.0, 5.0, 10.0, 20.0][i])
+	surv.add_child(warm)
 	_preview = Label.new()
 	_preview.custom_minimum_size = Vector2(440, 0)
 	_preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

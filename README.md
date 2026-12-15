@@ -4,7 +4,7 @@ A hardcore, realism-focused survival crafting game that runs from the Stone Age 
 
 The world is built from voxels. 1 m blocks break into 2×2×2 cells of 0.5 m, which you dig, gather and build with. Every item carries a material, a condition and a quality, and that quality flows into whatever you make from it.
 
-**Status:** first drafts of M0 to M2 are in the game, the latest being gathering, pattern crafting, tool stages and curing. They are basic and will be updated as development continues. It is playable solo; co-op comes later.
+**Status:** first drafts of M0 to M3 are in the game, the latest being survival: body heat, wetness, water, food, rest, death and respawn. They are basic and will be updated as development continues. It is playable solo; co-op comes later.
 
 - [`REPORT.md`](REPORT.md) covers the current milestone: what changed, how to try it, and the questions still open.
 - [`ROADMAP.md`](ROADMAP.md) has the full plan: every milestone, feature and open decision.
