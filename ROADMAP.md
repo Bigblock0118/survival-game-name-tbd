@@ -114,11 +114,13 @@ Suggested to come before the copper bridge; not yet confirmed.
 
 ### M8: Copper bridge
 
-- Pottery and pit firing.
-- Hide processing.
-- A charcoal pit.
-- Fireclay (clay plus grog).
-- Bellows, which work in bursts. Lower quality means more frequent bursts are needed.
+Each step is here because a later one needs it: pottery gives grog for fireclay, fireclay lines the furnace and makes the crucible, hides make the bellows, and charcoal and the bellows together reach smelting heat.
+
+- **Pottery and pit firing.** Late Stone Age work, so the bridge starts before any metal. Fired pottery is needed for grog, and so for fireclay.
+- **Hide processing.** Needed for the bellows bags.
+- **A charcoal pit.** Needed because wood alone doesn't burn hot enough to smelt. How much charcoal you get, and how good it is, depends on the wood type and condition (the same species and conditions as the M4 fuel table).
+- **Fireclay:** clay plus grog. Grog is crushed fired clay, from broken or spare pottery. Needed for the furnace lining and the crucible, which plain clay can't survive.
+- **Bellows,** made from hides, which work in bursts. Lower quality means more frequent bursts are needed. Needed to push enough air into the fire for smelting heat.
 - Geological prospecting from surface signs. Panning, a sluice and a sieve.
 - Smelting: a pit or bowl furnace, a crucible, then a simple furnace.
 - First copper tools: edges on wooden hafts, full-block tools, tongs and hammers.
@@ -126,7 +128,7 @@ Suggested to come before the copper bridge; not yet confirmed.
 ### Later ages
 
 - **Bronze:** alloying.
-- **Iron:** a bloomery, where the airflow has to be balanced.
+- **Iron:** a bloomery, where the airflow has to be balanced: more air means higher heat, but the fuel also burns faster. Too little air never reaches the heat; too much wastes charcoal.
 - **Wooden blowers:** hand-cranked, then belt-driven.
 - **Kinetics and automation** in the spirit of Create.
 - **Industry** (19th–20th century).
