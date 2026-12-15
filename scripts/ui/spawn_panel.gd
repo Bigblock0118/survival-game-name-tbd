@@ -5,6 +5,9 @@ extends PanelContainer
 ## quality breakdown live, and put it in the inventory. Also gives the old
 ## test kit (a new game starts with nothing since Milestone 2).
 
+## The F6 warmth stand-in steps, in °C added to the air.
+const WARMTH_STEPS := [0.0, 5.0, 10.0, 20.0]
+
 var authority: GameAuthority
 var pid := 1
 var _item: OptionButton
@@ -12,6 +15,7 @@ var _parts_box: VBoxContainer
 var _count: SpinBox
 var _mod: SpinBox
 var _preview: Label
+var _warm: OptionButton
 var _item_ids: Array = []
 var _part_opts: Array = []   # [material OptionButton, condition OptionButton, role, materials list]
 
@@ -81,10 +85,11 @@ func setup(a: GameAuthority) -> void:
 	freeze.toggled.connect(func(on: bool): authority.survival_frozen = on)
 	surv.add_child(freeze)
 	var warm := OptionButton.new()
-	for w in [0, 5, 10, 20]:
-		warm.add_item("Warmth stand-in +%d °C" % w)
-	warm.item_selected.connect(func(i: int): authority.debug_warmth_c = [0.0, 5.0, 10.0, 20.0][i])
+	for w in WARMTH_STEPS:
+		warm.add_item(warmth_label(w))
+	warm.item_selected.connect(func(i: int): authority.debug_warmth_c = float(WARMTH_STEPS[i]))
 	surv.add_child(warm)
+	_warm = warm
 	_preview = Label.new()
 	_preview.custom_minimum_size = Vector2(440, 0)
 	_preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -146,3 +151,11 @@ func _give() -> void:
 ## Called when the debug menu opens.
 func refresh() -> void:
 	_update_preview()
+	if _warm != null:   # the units setting may have changed since
+		for i in WARMTH_STEPS.size():
+			_warm.set_item_text(i, warmth_label(WARMTH_STEPS[i]))
+
+
+## "Warmth stand-in +5 °C" (or °F): the label goes through Units.
+static func warmth_label(dc: float) -> String:
+	return "Warmth stand-in %s" % Units.temp_diff(dc, 0, true)

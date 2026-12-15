@@ -17,8 +17,8 @@ Move        WASD, Space jump, Shift sprint, V fly
 Hotbar      1-6 or mouse wheel: choose what you hold
 Use         hold left mouse (empty slot = bare hands)
 Place       right mouse: places the selected block or material
-Craft       right mouse with stock (stick, nodule, billet, stalks, bark,
-            axe head) lays it on a rock, stump, log or the ground;
+Craft       right mouse with stock (stick, nodule, raw timber, stalks,
+            bark, axe head) lays it on a rock, stump, log or the ground;
             E on it: choose what to make, place the outline away from
             flaws, then knap/carve the grid (hover a cell for its risk)
             Assembly: hold left mouse on it, one step after another
@@ -27,7 +27,11 @@ Repair      right mouse with a worn stone tool or digging stick lays it
 Scoop       hold E on loose material (by hand, whatever you hold)
 Pick up     E on an item on the ground; E on nettles gathers them
 Drink       hold E while looking at water
-Eat         right mouse with food selected
+Eat         right mouse with food selected (at a fire it cooks instead)
+Fire        right mouse with a tinder bundle lays a fire on the ground;
+            add sticks (kindling) and raw timber (fuel) the same way,
+            then hold left mouse on it with a fire drill to light it
+Cook        right mouse with raw food at a lit fire; E takes it off
 Sleep       Z to lie down (and Z to get up); time runs x10 asleep
 Drop        Q drops one, Ctrl+Q the whole stack
 Inventory   Tab: drag to move, Ctrl+drag moves one,
@@ -41,7 +45,8 @@ Debug       F6 debug menu (items, test kit, time, saves)
 Digging is two steps: loosen or break the ground, then scoop it up.
 Tools wear out with use; better quality lasts longer.
 Felling: notch the side it should fall toward, then back-cut opposite.
-Logs: hold LMB with an axe to cut billets. Birch: peel bark with a flake.
+Logs: hold LMB with an axe to cut raw timber. Birch: peel bark with a flake.
+Fire: only dry wood (seasoned, or from dead fallen logs) catches from tinder.
 Green wood seasons in 2 days; nettle rets lying on the ground for 1.
 Survival: keep warm, dry, watered, fed and rested (top left). Nights are
 near freezing; wading soaks you and wet clothes chill you fast."""

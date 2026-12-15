@@ -77,6 +77,9 @@ static func choose(wp: Dictionary, rid: String) -> String:
 		return "Work has started on it; finish it or abandon it."
 	if not r["surfaces"].has(wp["surface"]):
 		return "%s can't be made on %s." % [r["name"], GameData.surfaces().get(wp["surface"], wp["surface"]).to_lower()]
+	if bool(r.get("dry_wood", false)) and not Fires.stack_dry(wp["src"]):
+		return "Green or rotten wood won't make an ember: the %s for %s must be dry (seasoned or deadwood)." % [
+			ItemDefs.item_name(wp["src"]["item"]).to_lower(), str(r["name"]).to_lower()]
 	if r["kind"] == "repair" and Durability.fraction(wp["src"]) >= 0.999:
 		return "The %s is still sharp: there's nothing to re-edge yet." % ItemDefs.item_name(wp["src"]["item"]).to_lower()
 	wp["recipe"] = rid

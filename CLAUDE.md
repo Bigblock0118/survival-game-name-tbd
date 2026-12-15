@@ -8,7 +8,7 @@ Read `REPORT.md` first: it describes the current milestone, what changed and wha
 `ROADMAP.md` is the agreed plan for this game. Base every decision about what to build, and how a feature should work, on it. Don't work from a general idea of what a survival game needs.
 
 - **Choose work from the roadmap.** Take the next milestone in its status table, or an item the person you're working with names. Anything the roadmap doesn't list is new scope: propose it before building it.
-- **Every game mechanic is an early draft.** Everything built so far (M0 to M3.2, described under "Current design" below) may be updated as the game progresses. Improve it when the work calls for it, and propose a large rework before starting it. When you change a mechanic, say what changed and why in the pull request, and update "Current design" and `ROADMAP.md` in the same branch.
+- **Every game mechanic is an early draft.** Everything built so far (M0 to M3.2 and M4's fire, described under "Current design" below) may be updated as the game progresses. Improve it when the work calls for it, and propose a large rework before starting it. When you change a mechanic, say what changed and why in the pull request, and update "Current design" and `ROADMAP.md` in the same branch.
 - **Leave alone only what would break the game or is certain to cause conflicts.** Those things are listed under "Leave alone" below. Change one only after both developers agree.
 - **Open questions stay open until someone answers them.** Don't pick an answer for a question listed under "Open questions" in the roadmap. Ask the person you're working with, and offer options with a recommendation. A choice that the roadmap doesn't cover is handled the same way: ask, don't guess.
 - **Change the plan only in the open.** Record an answered question, a new decision, a new feature, or a milestone added, moved or split in `ROADMAP.md` in the same pull request. That way both developers see it and review it. Update the roadmap's status table when a milestone ends.
@@ -41,6 +41,7 @@ Everything else is open to change. Don't change these unless both developers agr
   - Renaming, moving or reformatting whole files.
   - Changing a function that other systems call without updating every caller in the same branch.
   - Large rewrites of the shared files (`game_authority.gd`, `main.gd`, `data/items.json`). Keep edits there small and focused.
+    - `game_authority.gd` is already over 1,150 lines. Put a new system's logic in a focused helper that the authority forwards to, as it does with `Workpieces` and `Fires`, and keep only the `request_*` gateway and the wiring in the authority. Splitting the file up is planned once a milestone stabilizes (see "Code structure" in `ROADMAP.md`).
   - Working on a system the other developer is already changing. Check the open branches and pull requests first.
 
 ## Engine and code
@@ -56,7 +57,7 @@ Everything else is open to change. Don't change these unless both developers agr
 - **Worker threads** (WorkerThreadPool mesher and generator): call only static functions and touch only locals and packed arrays. Method calls on script objects, or reading another object's properties, from several threads were measured 8–17× slower.
 - The Godot debugger (editor F5) serialises worker threads. `WorkerThreads.count()` drops to 1 when it's attached. Take real thread numbers via `run_without_debugger.bat`.
 - **Numbers with units shown to the player go through `Units`** (`Units.temp`, `temp_diff`, `mass`, `length`, `small`), never a hard-coded "°C", "kg" or "m", so the metric/US setting applies. Guide text in `data/guide.json` writes them as `{c:37}`, `{dc:10}` or `{m:5}`.
-- **Game data lives in `data/*.json`** (materials, curing, items, quality, carrying, durability, test kit, recipes) and is validated at startup by `GameData`. Tune numbers there, not in code.
+- **Game data lives in `data/*.json`** (materials, curing, items, quality, carrying, durability, test kit, recipes, survival, fire and the field guide text) and is validated at startup by `GameData`. Tune numbers there, not in code.
 
 ## Architecture (co-op ready; solo first)
 
@@ -92,6 +93,7 @@ This is how the game works right now. All of it may change as the game progresse
   - Knapping, carving and assembly skills grow with practice and are kept through death.
 - A new game starts with **nothing**; the old tool kit is on the F6 debug panel.
 - Survival (M3): meters live per player in the authority and step in fixed game-minute steps; numbers live in `data/survival.json`. Fire and shelter warm players through `GameAuthority.warmth_sources`. Water wets you in proportion to its depth where you stand (soaked at chest height). Death drops everything carried where you died and respawns you at the spawn point. Food comes from F6 until foraging arrives (planned for M4).
+- Fire (M4, first draft): numbers in `data/fire.json`, rules in `Fires`. Lay a tinder bundle on the ground, add sticks (kindling) and raw timber (fuel), and light it by holding LMB with a fire drill or bow drill. Stages: laid → tinder → kindling → fuel → embers → out. Lighting never fails by chance: damp tinder, a poor drill or cold, tired hands only add strokes. Only dry wood (seasoned or deadwood) catches from tinder or kindling, and green wood can't make a drill; dead fallen logs give dry wood from day 1. Burn time and heat come from the wood's species and condition. A fire warms players through `warmth_sources` and roasts food. Raw timber is the fuel until the firewood item exists.
 - Drying and retting take **game time** (green wood seasons in 48 game hours anywhere; fibre rets in 24 hours only while lying on the ground). Green or fresh stock works at lower quality. Crafted items keep the quality they were made with.
 
 ## Workflow

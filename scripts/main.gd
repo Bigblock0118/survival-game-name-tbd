@@ -454,9 +454,9 @@ func _target_info() -> Array:
 			"log":
 				title = "%s log (%s, %s)" % [TreeLogic.SPECIES[e["species"]]["name"], e.get("condition", "green"), Units.length(float(e["length"]))]
 				if ToolDefs.can_chop(tool):
-					acts.append(["Hold LMB", "Cut a billet (%d/%d)" % [int(e.get("buck", 0)), Gathering.buck_needed(e)], true])
+					acts.append(["Hold LMB", "Cut raw timber (%d/%d)" % [int(e.get("buck", 0)), Gathering.buck_needed(e)], true])
 				else:
-					acts.append(["Hold LMB", "Cutting billets needs an axe", false])
+					acts.append(["Hold LMB", "Cutting raw timber needs an axe", false])
 				if e["species"] == "birch":
 					acts.append(_strip_action(e, tool))
 				info = "A work surface: right-click craft stock onto it"
@@ -484,7 +484,7 @@ func _target_info() -> Array:
 						var ss := Crafting.stages(r)
 						var si := int(e.get("stage", 0))
 						info = "%s  ·  step %d of %d (%d/%d)" % [r["name"], si + 1, ss.size(), int(e["hits"]), int(sg["hits"])]
-						var miss := Workpieces.missing(authority, 1, sg.get("uses", {}))
+						var miss := Workpieces.missing(authority, 1, sg.get("uses", {}), bool(r.get("dry_wood", false)))
 						if not Crafting.tool_ok(sg, tool):
 							acts.append(["Hold LMB", "%s: needs %s" % [sg["verb"], Crafting.tool_word(sg)], false])
 						elif miss != "":
@@ -492,6 +492,17 @@ func _target_info() -> Array:
 						else:
 							acts.append(["Hold LMB", str(sg["verb"]), true])
 						acts.append(["E", "Every step", true])
+			"fire":
+				var fl := Fires.describe(e)
+				title = "Fire: " + fl[0].trim_suffix(".")
+				info = "  ".join(fl.slice(1))
+				if e["stage"] == "laid":
+					var need := Fires.strokes_needed(e, tool, _tool_q, Survival.craft_mult(authority.vitals(1)))
+					if need > 0:
+						acts.append(["Hold LMB", "Drill an ember: %d strokes (~%.0f s)" % [need, need * Fires.stroke_seconds(tool, _tool_q)], true])
+					else:
+						acts.append(["Hold LMB", "Light it: needs a fire drill or bow drill", false])
+				acts.append(["E", "Take cooked food" if Fires.cooked_count(e) > 0 else ("Take back the last piece" if e["stage"] in ["laid", "out"] and not ((e["lay"] as Array).is_empty() and (e["tinder"] as Dictionary).is_empty()) else "Inspect"), true])
 			"item":
 				var st := GameAuthority.entity_stack(e)
 				title = Inventory.label(st)
@@ -546,6 +557,19 @@ func _rmb_action(t: Dictionary) -> Array:
 		return []
 	var item: String = st["item"]
 	var name := ItemDefs.item_name(item).to_lower()
+	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "fire":
+		if GameData.item(item).has("cooks_into"):
+			return ["RMB", "Put the %s on to cook" % name, true]
+		if Fires.is_tinder(item):
+			return ["RMB", "Lay the tinder", true]
+		match Fires.piece_kind(item):
+			"kindling":
+				return ["RMB", "Add the %s as kindling" % name, true]
+			"fuel":
+				return ["RMB", "Add the %s as fuel" % name, true]
+		return ["RMB", "The %s won't help the fire" % name, false]
+	if Fires.is_tinder(item):
+		return ["RMB", "Lay the tinder here to start a fire", t.get("kind", "") == "voxel"]
 	if Survival.is_food(item):
 		var why := Survival.refuse_eat(authority.vitals(1), item)
 		return ["RMB", "Eat the %s (%d kcal)" % [name, int(Survival.food_of(item).get("kcal", 0))] if why == "" else why, why == ""]

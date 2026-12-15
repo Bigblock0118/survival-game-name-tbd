@@ -20,12 +20,15 @@ const GUIDE_PATH := "res://data/guide.json"
 ## Generated sections the field guide text may insert with {auto:NAME}.
 const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", "surfaces", "mistakes", "fracture", "carry",
 	"flaws", "salvage", "repair", "skill",
-	"climate", "comfort", "body_stages", "wetness", "water", "energy", "diet", "foods", "rest", "respawn"]
+	"climate", "comfort", "body_stages", "wetness", "water", "energy", "diet", "foods", "rest", "respawn",
+	"fuel", "tinder", "fire_heat"]
 const SURVIVAL_PATH := "res://data/survival.json"
+const FIRE_PATH := "res://data/fire.json"
+const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
 const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn"]
-const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip"]
+const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite"]
 const CRAFT_TOOLS := ["", "knap", "carve"]
 const RECIPE_KINDS := ["pattern", "steps", "repair"]
 
@@ -34,7 +37,7 @@ const META := "survival_game_data"
 
 static func _db() -> Dictionary:
 	if not Engine.has_meta(META):
-		reload()
+		reload_data()
 	return Engine.get_meta(META)
 
 
@@ -42,14 +45,16 @@ static func ensure_loaded() -> void:
 	_db()
 
 
-## (Re)load both files. Returns true when there were no errors.
-static func reload() -> bool:
+## (Re)load the data files. Returns true when there were no errors.
+## Not named reload(): that is a built-in Script method (see CLAUDE.md).
+static func reload_data() -> bool:
 	var errors: Array[String] = []
 	var m := _read(MATERIALS_PATH, errors)
 	var it := _read(ITEMS_PATH, errors)
 	var rc := _read(RECIPES_PATH, errors)
 	var gd := _read(GUIDE_PATH, errors)
 	var sv := _read(SURVIVAL_PATH, errors)
+	var fr := _read(FIRE_PATH, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
 		"conditions": m.get("conditions", {}), "roles": m.get("roles", {}),
@@ -62,6 +67,7 @@ static func reload() -> bool:
 		"skill": rc.get("skill", {}),
 		"guide": gd.get("chapters", []), "sources": gd.get("sources", {}),
 		"survival": sv,
+		"fire": fr,
 		"errors": errors,
 	}
 	Engine.set_meta(META, db)
@@ -153,6 +159,11 @@ static func skill_cfg() -> Dictionary:
 ## One section of data/survival.json ("body", "hydration", ...).
 static func survival_cfg(section: String) -> Dictionary:
 	return _db()["survival"].get(section, {})
+
+
+## data/fire.json (M4).
+static func fire_cfg() -> Dictionary:
+	return _db()["fire"]
 
 
 ## Curing rule for a material category ({} = none).
@@ -297,6 +308,7 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 		_validate_recipe(rid, db["recipes"][rid], db, errors)
 	_validate_guide(db, errors)
 	_validate_survival(db["survival"], errors)
+	_validate_fire(db, errors)
 
 
 ## Every guide token must point at something real, and every item needs a way
@@ -350,6 +362,50 @@ static func _validate_guide(db: Dictionary, errors: Array[String]) -> void:
 			if not ok:
 				errors.append("guide: '{%s:%s}' points at nothing" % [kind, id])
 
+
+
+static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
+	var fr: Dictionary = db["fire"]
+	var items: Dictionary = db["items"]
+	var materials: Dictionary = db["materials"]
+	for k in ["tinder_minutes", "catch_minutes", "embers_hours", "max_pieces", "max_moisture", "max_drill_factor",
+			"hours_per_kg", "ref_burn_rate", "peak_c", "full_radius_m", "radius_m", "ref_heat_value", "heat_min", "heat_max",
+			"cook_minutes", "max_cooking"]:
+		if not fr.has(k) or float(fr[k]) <= 0.0:
+			errors.append("fire.json: '%s' is missing or not above 0" % k)
+	if float(fr.get("full_radius_m", 0.0)) >= float(fr.get("radius_m", 0.0)):
+		errors.append("fire.json: full_radius_m must be smaller than radius_m")
+	# Players find fires through EntityManager.near(), which only looks one
+	# bucket around them, so a larger radius would silently lose the heat.
+	if float(fr.get("radius_m", 0.0)) > EntityManager.BUCKET:
+		errors.append("fire.json: radius_m can be at most %s (EntityManager.BUCKET, the reach of the nearby-fire lookup)" % EntityManager.BUCKET)
+	for st in FIRE_STAGES:
+		if not (fr.get("stage_heat", {}) as Dictionary).has(st):
+			errors.append("fire.json stage_heat: missing '%s'" % st)
+		if not (fr.get("light_m", {}) as Dictionary).has(st):
+			errors.append("fire.json light_m: missing '%s'" % st)
+	for mid in fr.get("tinder", {}):
+		if not materials.has(mid):
+			errors.append("fire.json tinder: unknown material '%s'" % mid)
+			continue
+		var cat: String = materials[mid]["category"]
+		for c in fr["tinder"][mid]:
+			if not (db["conditions"][cat] as Dictionary).has(c):
+				errors.append("fire.json tinder %s: unknown condition '%s'" % [mid, c])
+	for iid in fr.get("pieces", {}):
+		if not items.has(iid):
+			errors.append("fire.json pieces: unknown item '%s'" % iid)
+		elif not ["kindling", "fuel"].has(fr["pieces"][iid]):
+			errors.append("fire.json pieces %s: must be \"kindling\" or \"fuel\"" % iid)
+	for iid in items:
+		var d: Dictionary = items[iid]
+		if d.has("tinder") and not (d.get("parts", []) as Array).is_empty():
+			var dm: String = d["parts"][0].get("default", "")
+			if not (fr.get("tinder", {}) as Dictionary).has(dm):
+				errors.append("item %s: tinder material '%s' has no dryness in fire.json" % [iid, dm])
+		var ig: Dictionary = d.get("tool", {}).get("ignite", {})
+		if not ig.is_empty() and (float(ig.get("swing", 0.0)) <= 0.0 or int(ig.get("strokes", 0)) < 1):
+			errors.append("item %s: ignite needs swing > 0 and strokes >= 1" % iid)
 
 
 static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:

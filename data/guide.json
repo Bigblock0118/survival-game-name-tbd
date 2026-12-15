@@ -17,7 +17,7 @@
 						"[b]4. Carving.[/b] With a {item:chert_flake|sharp flake} selected, carve sticks into a {recipe:basic_digging_stick|basic} or {recipe:refined_digging_stick|refined digging stick} and an {recipe:haft|axe haft}. A flake also peels {item:birch_bark|birch bark} off birches.",
 						"[b]5. Cordage.[/b] Gather {item:nettle_stalks|nettle stalks} (E on a nettle patch). Drop them on the ground for a day to ret, then twist {recipe:cordage|cordage}.",
 						"[b]6. A real axe.[/b] Knap a {recipe:axe_head|stone axe head}, then bind head, haft and cordage into a {recipe:hafted_stone_axe|hafted stone axe}. Or fold a {recipe:bark_basket|bark basket} to carry more.",
-						"[b]7. Wood.[/b] Fell a tree ({entry:felling|how}), cut a {item:billet|billet} from the log and carve a {recipe:wooden_spade|wooden spade}. A stump makes a good bench.",
+						"[b]7. Wood.[/b] Fell a tree ({entry:felling|how}), cut {item:billet|raw timber} from the log and carve a {recipe:wooden_spade|wooden spade}. A stump makes a good bench.",
 						"[b]Stay alive.[/b] Drink at the stream (look at the water and hold E). Watch the meters top left: nights are close to freezing, and the stream soaks you if you wade in. See {entry:temperature|body temperature} and {entry:water|water}. For now, food comes from the debug menu (F6).",
 						"Stuck? The box under the crosshair lists the keys that work on what you're looking at. A grey line says what's missing."
 					]
@@ -53,7 +53,7 @@
 					"id": "workpieces",
 					"title": "Laying stock down (workpieces)",
 					"text": [
-						"Crafting happens in the world. Select craft stock on the hotbar (a stick, nodule, billet, nettle stalks, bark or an axe head) and right-click it onto a rock, a stump, a log or the ground. It becomes a [b]workpiece[/b].",
+						"Crafting happens in the world. Select craft stock on the hotbar (a stick, nodule, raw timber, nettle stalks, bark or an axe head) and right-click it onto a rock, a stump, a log or the ground. It becomes a [b]workpiece[/b].",
 						"Press E on the workpiece and choose what to make. Until you start working it, \"Pick it back up\" returns the stock. Once you start, you can only abandon it.",
 						"[b]The surface matters.[/b] Stone is best for knapping, wood for carving. The ground works for everything, at lower quality.",
 						"{auto:surfaces}"
@@ -94,7 +94,7 @@
 					"title": "When a knap fails (salvage)",
 					"text": [
 						"Too many mistakes ruin the piece, but not all of the stone is lost: the flakes you struck off and what is left of the nodule can still be used. {auto:salvage}",
-						"A ruined carving leaves nothing useful until {entry:fire|fire} arrives (M4)."
+						"A ruined carving leaves nothing useful yet."
 					]
 				},
 				{
@@ -104,7 +104,7 @@
 						"Some jobs aren't shaping but steady work in ordered steps: splitting and twisting cordage, carving a socket in a haft, seating an axe head and binding it, folding and stitching a basket. Choose the recipe, close the panel and hold the left mouse button on the workpiece. Each swing moves the current step on; when it's done, the next one starts.",
 						"Each step names its tool. Most are done by hand, but some need a cutting tool selected (a {item:chert_flake|sharp flake} or {item:stone_hand_axe|hand axe}), for example carving the socket in a haft.",
 						"Parts a step uses (a haft, cordage, bark) must be in your inventory while you do that step. They're taken when the step is done, and their quality counts. E on the workpiece lists every step and what it needs.",
-						"Birch tar to glue the head in place comes with {entry:fire|fire} (M4)."
+						"Birch tar to glue the head in place is planned to follow {entry:fire|fire} (M4)."
 					]
 				},
 				{
@@ -173,7 +173,7 @@
 					"text": [
 						"Trees need an axe: a {item:stone_hand_axe|stone hand axe} or a {item:hafted_stone_axe|hafted stone axe}.",
 						"First cut a [b]notch[/b] on the side you want the tree to fall toward. Then make the [b]back cut[/b] from the opposite side. The box under the crosshair shows which side you're on and how far each cut is.",
-						"The tree comes down as a log. Its crown drops {item:stick|sticks}. Hold LMB on the log with an axe to cut {item:billet|billets}, and peel bark off birch logs with a flake. The stump that's left is a good work surface."
+						"The tree comes down as a log. Its crown drops {item:stick|sticks}. Hold LMB on the log with an axe to cut {item:billet|raw timber}, and peel bark off birch logs with a flake. The stump that's left is a good work surface."
 					]
 				},
 				{
@@ -219,7 +219,7 @@
 						"[b]Hypothermia stages:[/b]",
 						"{auto:body_stages}",
 						"[b]Wetness.[/b] {auto:wetness} Being wet raises the temperature you need, by up to {dc:10} when soaked, so a wet night is far colder than a dry one.",
-						"[b]Staying warm for now:[/b] keep working, stay out of the water after dark, and don't stand still at night. {entry:fire|Fire} (M4) and {entry:shelter|shelter} (M5) will add warmth. F6 has a warmth stand-in for testing."
+						"[b]Staying warm:[/b] sit by a {entry:fire|fire}, keep working, stay out of the water after dark, and don't stand still at night. {entry:shelter|Shelter} (M5) will add more warmth."
 					]
 				},
 				{
@@ -231,7 +231,7 @@
 						"[b]Diet.[/b] Eating only one thing won't keep you well: the Diet line top left shows all four groups, with ! on the low ones. {auto:diet}",
 						"[b]Foods so far:[/b]",
 						"{auto:foods}",
-						"Cooked food gives more, because it's easier to digest. Cooking comes with {entry:fire|fire} (M4).",
+						"Cooked food gives more, because it's easier to digest. Cook it on a {entry:fire|fire}.",
 						"Starving to death sends you back to the start (see {entry:death|death and respawn})."
 					]
 				},
@@ -266,13 +266,17 @@
 				{
 					"id": "fire",
 					"title": "Fire",
-					"status": "planned",
-					"milestone": "M4",
 					"text": [
-						"Fire is lit with a fire drill or a bow drill. The drier the tinder, the easier it catches.",
-						"A fire is built up in stages: tinder, then kindling, then fuel. How long fuel burns depends on the wood species and its condition (seasoned wood burns best).",
-						"A fire gives heat and light within a radius, which keeps your {entry:temperature|body temperature} up, and it's where basic cooking happens.",
-						"Fire spreading to the world around it is left for later."
+						"[b]What you need:[/b] a {item:tinder_bundle} (shred a sheet of {item:birch_bark}), a few dry {item:stick|sticks} for kindling, {item:billet|raw timber} for fuel, and a {item:fire_drill} or {item:bow_drill}.",
+						"[b]Dry wood:[/b] a fire drill must be made from dry wood (seasoned or deadwood). Fresh-felled trees are green and take two game days to season, so look for dead fallen logs in the woods: {item:billet|raw timber} cut from them is dry straight away. Fallen sticks under trees are dry too.",
+						"[b]1. Lay it.[/b] Right-click a tinder bundle onto the ground or a rock. Right-click sticks onto it as kindling, and {item:billet|raw timber} as fuel.",
+						"[b]2. Light it.[/b] Hold the left mouse button on it with a drill selected. Lighting never fails, but damp tinder takes more strokes: {auto:tinder}",
+						"[b]3. Build it up.[/b] Tinder burns only a few minutes: dry kindling on it catches at once. Once the kindling has burned a few minutes, the fuel catches and the fire burns well. Raw timber put straight on burning tinder would smother it. Once a fire burns well, even green wood catches, but it burns cool.",
+						"[b]Fuel:[/b] how long each piece burns, by wood (seasoned): {auto:fuel}",
+						"[b]Heat:[/b] {auto:fire_heat} Being near a fire also dries wet clothes faster, because drying follows the warmth you feel.",
+						"[b]Embers:[/b] when the wood runs out the fire glows for an hour. Dry kindling or fuel put on the embers brings it back without drilling again. After that it's cold ashes: lay new tinder on them.",
+						"[b]Cooking:[/b] right-click raw food onto a burning or glowing fire (up to four portions). It cooks in a few minutes; press E on the fire to take it off. E on an unlit fire takes back the last piece you put on it.",
+						"Rain doesn't affect fires yet (there is no weather), and fire doesn't spread."
 					]
 				},
 				{
@@ -295,7 +299,7 @@
 		"chert_nodule": "Nodules lying on the limestone hill east of the start. Sound ones knap best; flawed ones fracture more often.",
 		"nettle_stalks": "Nettle patches grow on grass about {m:5} to {m:14} from the stream. Press E on a patch to gather 4 fresh stalks.",
 		"birch_bark": "Peel it off a standing birch (4 strips) or a birch log (6) by holding the left mouse button with a sharp flake.",
-		"billet": "Cut from a felled log: hold the left mouse button on the log with an axe.",
+		"billet": "Cut from a log with an axe (hold the left mouse button on it). Logs from trees you fell are green; dead fallen logs in the woods give dry raw timber.",
 		"dirt": "Loosen soil with a digging stick, then scoop it up (hold E, or use a spade).",
 		"sand": "Scoop it straight up (hold E): sand is already loose.",
 		"gravel": "Scoop it straight up (hold E): gravel is already loose.",
@@ -311,9 +315,9 @@
 		"fish_raw": "Not found in the world yet: foraging is planned for M4, with fire. Get it from the debug menu for now (F6 → Items).",
 		"meat_raw": "Not found in the world yet: foraging is planned for M4, with fire. Get it from the debug menu for now (F6 → Items).",
 		"acorn_meal": "Not found in the world yet: foraging is planned for M4, with fire. Get it from the debug menu for now (F6 → Items).",
-		"cattail_root_roasted": "Cooking needs {entry:fire|fire}, planned for M4. Get it from the debug menu for now (F6 → Items).",
-		"fish_cooked": "Cooking needs {entry:fire|fire}, planned for M4. Get it from the debug menu for now (F6 → Items).",
-		"meat_cooked": "Cooking needs {entry:fire|fire}, planned for M4. Get it from the debug menu for now (F6 → Items).",
+		"cattail_root_roasted": "Cook a {item:cattail_root} on a {entry:fire|fire}.",
+		"fish_cooked": "Cook {item:fish_raw} on a {entry:fire|fire}.",
+		"meat_cooked": "Cook {item:meat_raw} on a {entry:fire|fire}.",
 		"chert_core": "Left over when a knap of a chert nodule is ruined with enough stone still on it (see {entry:salvage|salvage}). Strike the last flakes off it."
 	}
 }

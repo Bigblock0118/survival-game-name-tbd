@@ -219,7 +219,7 @@ func _on_changed(id: int) -> void:
 		return
 	if e["type"] in SCATTER_TYPES:
 		_scatter_dirty = true
-	elif _nodes.has(id) and e["type"] in ["log", "workpiece"]:
+	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire"]:
 		_nodes[id].queue_free()
 		_nodes.erase(id)
 		_spawn_node(e, false)
@@ -317,6 +317,8 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			root.position = (e["pos"] as Vector3)
 		"workpiece":
 			_workpiece_mesh(e, root, mat)
+		"fire":
+			_fire_mesh(e, root, mat)
 	mi.material_override = mat
 	root.add_child(mi)
 	add_child(root)
@@ -366,3 +368,83 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 	m3.roughness = 0.8
 	mmi.material_override = m3
 	root.add_child(mmi)
+
+
+## A fire: a ring of stones, the wood laid or burning on it, a flame (or a
+## glow for embers) and a light whose radius follows the stage (fire.json).
+func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
+	mat.albedo_color = Color(0.2, 0.18, 0.16)   # ash bed (the root mesh)
+	var stone := _shape_mesh("rock")
+	var sm := StandardMaterial3D.new()
+	sm.albedo_color = Color(0.45, 0.44, 0.42)
+	sm.roughness = 1.0
+	for k in 7:
+		var r := MeshInstance3D.new()
+		r.mesh = stone
+		r.material_override = sm
+		var ang := k * TAU / 7.0
+		r.position = Vector3(cos(ang) * 0.3, 0.03, sin(ang) * 0.3)
+		r.rotation.y = ang
+		root.add_child(r)
+	var stage: String = e["stage"]
+	var wood := (e.get("lay", []) as Array).size()
+	if stage in ["kindling", "fuel"]:
+		wood += 3
+	var wm := StandardMaterial3D.new()
+	wm.albedo_color = Color(0.32, 0.22, 0.14) if stage in ["kindling", "fuel", "embers"] else Color(0.55, 0.42, 0.28)
+	for k in mini(wood, 8):
+		var w := MeshInstance3D.new()
+		w.mesh = _shape_mesh("rod")
+		w.material_override = wm
+		var ang := k * TAU / maxf(1.0, mini(wood, 8)) + 0.3
+		w.basis = Basis(Vector3.UP, ang) * Basis(Vector3.RIGHT, 1.1)
+		w.position = Vector3(cos(ang) * 0.08, 0.1, sin(ang) * 0.08)
+		root.add_child(w)
+	if not (e.get("tinder", {}) as Dictionary).is_empty():
+		var t := MeshInstance3D.new()
+		t.mesh = _shape_mesh("bundle")
+		var tm := StandardMaterial3D.new()
+		tm.albedo_color = Color(0.82, 0.74, 0.55)
+		t.material_override = tm
+		t.position.y = 0.04
+		root.add_child(t)
+	if not stage in Fires.BURNING and stage != "embers":
+		return
+	var glow := Color(1.0, 0.55, 0.15) if stage != "embers" else Color(0.9, 0.25, 0.05)
+	var fm := StandardMaterial3D.new()
+	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fm.albedo_color = glow
+	fm.emission_enabled = true
+	fm.emission = glow
+	fm.emission_energy_multiplier = 3.0
+	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fm.albedo_color.a = 0.85
+	var flame := MeshInstance3D.new()
+	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	flame.material_override = fm
+	if stage == "embers":
+		var em := SphereMesh.new()
+		em.radius = 0.15
+		em.height = 0.08
+		flame.mesh = em
+		flame.position.y = 0.04
+	else:
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.0
+		var big := {"tinder": 0.35, "kindling": 0.6, "fuel": 1.0}[stage] as float
+		cm.bottom_radius = 0.18 * big
+		cm.height = 0.7 * big
+		cm.radial_segments = 6
+		flame.mesh = cm
+		flame.position.y = 0.06 + cm.height * 0.5
+		var tw := flame.create_tween().set_loops()
+		tw.tween_property(flame, "scale", Vector3(0.9, 1.15, 0.9), 0.25)
+		tw.tween_property(flame, "scale", Vector3(1.05, 0.9, 1.05), 0.3)
+	root.add_child(flame)
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.62, 0.3)
+	light.omni_range = Fires.light_m(e)
+	light.light_energy = 0.6 if stage == "embers" else 1.6
+	light.shadow_enabled = false
+	light.position.y = 0.5
+	root.add_child(light)

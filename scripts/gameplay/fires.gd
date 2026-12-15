@@ -1,0 +1,512 @@
+class_name Fires
+extends RefCounted
+## Fire (Milestone 4), the rules side. GameAuthority's request_* functions
+## forward here; these helpers change state only through the authority they
+## are given (and the fire entity dictionaries it owns), so the one-gateway
+## rule holds. Numbers live in data/fire.json.
+##
+## A fire is an entity {"type": "fire"} with:
+##   stage     "laid" | "tinder" | "kindling" | "fuel" | "embers" | "out"
+##   tinder    {"material", "condition"} of the unlit tinder, or {}
+##   lay       unlit pieces put on it: [{"item", "material", "condition"}]
+##   burn_h    game hours of wood left burning (kindling and fuel that caught)
+##   heat_v    mean heat value of that burning wood (heat_value trait)
+##   stage_h   game hours spent in the current stage
+##   drill     drill strokes done toward an ember
+##   cook      raw food on it: [{"item", "done_h"}], cooked ones have "cooked"
+## It is stepped in the same fixed game-minute steps as the survival meters
+## (GameAuthority.survive_now), so it is deterministic and saves exactly.
+
+const BURNING := ["tinder", "kindling", "fuel"]
+
+
+static func cfg() -> Dictionary:
+	return GameData.fire_cfg()
+
+
+static func make_fire(pos: Vector3) -> Dictionary:
+	return {"type": "fire", "pos": pos, "stage": "out", "tinder": {}, "lay": [], "burn_h": 0.0, "heat_v": 0.0,
+		"stage_h": 0.0, "drill": 0, "cook": []}
+
+
+# --- materials ---------------------------------------------------------------
+
+static func _part(st: Dictionary) -> Dictionary:
+	var parts: Array = st.get("state", {}).get("parts", [])
+	return {} if parts.is_empty() else parts[0]
+
+
+static func is_tinder(item_id: String) -> bool:
+	return bool(GameData.item(item_id).get("tinder", false))
+
+
+## "kindling", "fuel" or "".
+static func piece_kind(item_id: String) -> String:
+	return str(cfg().get("pieces", {}).get(item_id, ""))
+
+
+static func moisture(category: String, condition: String) -> float:
+	return float(GameData.condition(category, condition).get("moisture", 0.0))
+
+
+## Wood dry enough to catch from a small flame or make a fire drill.
+static func wood_dry(condition: String) -> bool:
+	return moisture("wood", condition) <= float(cfg()["max_moisture"])
+
+
+## Every wooden part of this stack is dry (non-wood parts don't count).
+static func stack_dry(st: Dictionary) -> bool:
+	for p in st.get("state", {}).get("parts", []):
+		if GameData.material(p["material"]).get("category", "") == "wood" and not wood_dry(p["condition"]):
+			return false
+	return true
+
+
+static func piece_dry(pc: Dictionary) -> bool:
+	return wood_dry(pc["condition"])
+
+
+## Tinder dryness 0-100 from fire.json.
+static func tinder_dryness(material: String, condition: String) -> float:
+	return float(cfg().get("tinder", {}).get(material, {}).get(condition, 0.0))
+
+
+## Game hours one piece burns: weight x hours_per_kg x ref / burn_rate.
+static func piece_hours(pc: Dictionary) -> float:
+	var c := cfg()
+	var rate := maxf(1.0, Quality.trait_value(pc["material"], pc["condition"], "burn_rate"))
+	return float(GameData.item(pc["item"]).get("weight", 0.0)) * float(c["hours_per_kg"]) * float(c["ref_burn_rate"]) / rate
+
+
+static func piece_heat(pc: Dictionary) -> float:
+	return Quality.trait_value(pc["material"], pc["condition"], "heat_value")
+
+
+# --- drilling ----------------------------------------------------------------
+
+## Drill strokes needed to bring this fire's tinder to flame with a drill of
+## quality q (Kyle's decision: it never fails by chance; damp tinder, a
+## poor drill and cold or tired hands only take more strokes).
+static func strokes_needed(e: Dictionary, tool_id: String, q: float, body_mult := 1.0) -> int:
+	var ig: Dictionary = ToolDefs.tool_data(tool_id).get("ignite", {})
+	if ig.is_empty() or (e.get("tinder", {}) as Dictionary).is_empty():
+		return 0
+	var c := cfg()
+	var dry := tinder_dryness(e["tinder"]["material"], e["tinder"]["condition"]) / 100.0
+	var factor := minf(float(c["max_drill_factor"]), 1.0 / maxf(0.01, dry * clampf(body_mult, 0.5, 1.0)))
+	return maxi(1, ceili(float(ig["strokes"]) * factor - 0.0001))
+
+
+static func stroke_seconds(tool_id: String, q: float) -> float:
+	return float(ToolDefs.tool_data(tool_id).get("ignite", {}).get("swing", 0.0)) / Quality.tool_speed(q)
+
+
+static func can_ignite(tool_id: String) -> bool:
+	return ToolDefs.tool_data(tool_id).has("ignite")
+
+
+## Hold LMB on a laid fire with a drill: one stroke.
+static func drill(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float) -> Dictionary:
+	if not can_ignite(tool_id):
+		return a._fail(pid, "Light a fire with a fire drill or bow drill on the hotbar.")
+	match str(e["stage"]):
+		"tinder", "kindling", "fuel":
+			return a._fail(pid, "It's already burning.")
+		"embers":
+			return a._fail(pid, "It's still glowing: put dry kindling or fuel on it to bring it back.")
+	if (e.get("tinder", {}) as Dictionary).is_empty():
+		return a._fail(pid, "Put a tinder bundle on it first (right-click with tinder).")
+	if not a._rate_ok(pid, stroke_seconds(tool_id, q)):
+		return {"ok": false, "reason": "rate"}
+	var need := strokes_needed(e, tool_id, q, Survival.craft_mult(a.vitals(pid)))
+	e["drill"] = int(e.get("drill", 0)) + 1
+	var res := {"ok": true, "action": "drill", "progress": float(e["drill"]) / need}
+	a._wear_held(pid, tool_id, -1, res)
+	if int(e["drill"]) < need:
+		if int(e["drill"]) == 1:
+			a.feedback.emit(pid, "Drilling: about %d strokes to an ember with this tinder." % need)
+		a.entities.changed(id)
+		return res
+	e["drill"] = 0
+	e["tinder"] = {}
+	_set_stage(e, "tinder")
+	var ev := _catch(e)
+	res["completed"] = true
+	res["lit"] = true
+	a.entities.changed(id)
+	a.feedback.emit(pid, "An ember! You tip it into the tinder and blow it into flame.%s" % (
+		"  The kindling catches." if ev.has("kindling") else "  Put dry kindling (sticks) on it quickly, before the tinder burns out."))
+	return res
+
+
+# --- laying and feeding --------------------------------------------------------
+
+## Right-click a tinder bundle on the ground: start a new fire there.
+static func lay_new(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
+	if target.get("kind", "") != "voxel" or target.get("normal", Vector3i.ZERO) != Vector3i(0, 1, 0):
+		return a._fail(pid, "Lay tinder on top of the ground or a rock.")
+	var mc: Vector3i = target["micro"]
+	var above := mc + Vector3i(0, 1, 0)
+	if a.world.get_micro(above.x, above.y, above.z) != VoxelDefs.AIR:
+		return a._fail(pid, "No room on top.")
+	if a.world.get_micro(mc.x, mc.y, mc.z) == VoxelDefs.WATER:
+		return a._fail(pid, "Not in the water.")
+	var c := GameAuthority.micro_center(mc)
+	var pos := Vector3(c.x, (mc.y + 1) * VoxelDefs.MICRO_SIZE, c.z)
+	if not a._in_reach(pid, pos):
+		return a._fail(pid, "Too far away.")
+	for f in a.entities.near(pos, 1.2, "fire"):
+		return add(a, pid, int(f["id"]), f, addr)
+	for f in a.entities.near(pos, 0.6, "workpiece"):
+		return a._fail(pid, "There's a workpiece there.")
+	var id := a.entities.add(make_fire(pos), true)
+	return add(a, pid, id, a.entities.get_entity(id), addr)
+
+
+## Right-click the held item onto a fire: tinder, kindling, fuel or food.
+static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
+	var inv := a.inventory(pid)
+	var st = Inventory.get_slot(inv, addr)
+	if st == null:
+		return a._fail(pid, "Nothing selected.")
+	if not a._in_reach(pid, e["pos"]):
+		return a._fail(pid, "Too far away.")
+	var item: String = st["item"]
+	var part := _part(st)
+	var c := cfg()
+	if GameData.item(item).has("cooks_into"):
+		if (e["cook"] as Array).size() >= int(c["max_cooking"]):
+			return a._fail(pid, "There's no more room on the fire (%d portions)." % int(c["max_cooking"]))
+		Inventory.remove(inv, addr, 1)
+		(e["cook"] as Array).append({"item": item, "done_h": 0.0})
+		a.inventory_changed.emit(pid)
+		a.entities.changed(id)
+		var warm := "" if e["stage"] in ["kindling", "fuel", "embers"] else "  It won't cook until the fire is going."
+		a.feedback.emit(pid, "You set the %s by the fire to cook (about %d game minutes).%s" % [
+			ItemDefs.item_name(item).to_lower(), roundi(float(c["cook_minutes"])), warm])
+		return {"ok": true, "action": "cook", "id": id, "position": e["pos"]}
+	if is_tinder(item):
+		if not (e["tinder"] as Dictionary).is_empty():
+			return a._fail(pid, "It already has tinder.")
+		if e["stage"] in BURNING:
+			return a._fail(pid, "It's already burning.")
+		Inventory.remove(inv, addr, 1)
+		a.inventory_changed.emit(pid)
+		var dry := tinder_dryness(part["material"], part["condition"])
+		if e["stage"] == "embers":
+			_set_stage(e, "tinder")
+			_catch(e)
+			a.entities.changed(id)
+			a.feedback.emit(pid, "The embers light the tinder.")
+			return {"ok": true, "action": "tinder", "id": id, "position": e["pos"], "lit": true}
+		e["tinder"] = {"material": part["material"], "condition": part["condition"]}
+		e["drill"] = 0
+		_set_stage(e, "laid")
+		a.entities.changed(id)
+		a.feedback.emit(pid, "Tinder laid (%d%% dry). Add dry kindling (sticks), then hold left mouse with a fire drill to light it." % roundi(dry))
+		return {"ok": true, "action": "tinder", "id": id, "position": e["pos"]}
+	var kind := piece_kind(item)
+	if kind == "":
+		return a._fail(pid, "The %s won't help the fire." % ItemDefs.item_name(item).to_lower())
+	if part.is_empty():
+		return a._fail(pid, "")
+	if (e["lay"] as Array).size() >= int(c["max_pieces"]):
+		return a._fail(pid, "That's as much as the fire will hold for now.")
+	var pc := {"item": item, "material": part["material"], "condition": part["condition"]}
+	if kind == "fuel" and e["stage"] == "tinder":
+		return a._fail(pid, "%s would smother the tinder: get kindling going first." % ItemDefs.item_name(item))
+	Inventory.remove(inv, addr, 1)
+	a.inventory_changed.emit(pid)
+	(e["lay"] as Array).append(pc)
+	var was: String = e["stage"]
+	var ev := _catch(e)
+	a.entities.changed(id)
+	var nm := ItemDefs.item_name(item).to_lower()
+	var text := ""
+	if ev.has("relit"):
+		text = "The %s catches on the embers: the fire comes back." % nm
+	elif was in BURNING or was == "embers":
+		if pc in (e["lay"] as Array):
+			if not piece_dry(pc):
+				text = "The %s is %s: it won't catch until the fire is burning well." % [nm, GameData.condition("wood", pc["condition"]).get("name", "damp").to_lower()]
+			else:
+				text = "The %s will catch once the kindling has burned a few minutes." % nm
+		else:
+			text = "The %s catches (%s more burning time)." % [nm, game_time(piece_hours(pc))]
+	else:
+		text = "Laid the %s on the fire%s." % [nm, "" if piece_dry(pc) or kind == "fuel" else " (it's green: it won't catch from tinder)"]
+	a.feedback.emit(pid, text)
+	return {"ok": true, "action": "feed", "id": id, "position": e["pos"]}
+
+
+## E on a fire: take cooked food off it, otherwise take back the last unlit
+## piece (or the tinder) from a fire that isn't burning.
+static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	var cook: Array = e["cook"]
+	var got := 0
+	var left_item := ""   # a cooked portion that didn't fit
+	for i in range(cook.size() - 1, -1, -1):
+		var c: Dictionary = cook[i]
+		var item: String = c["item"]
+		if not bool(c.get("cooked", false)):
+			continue
+		if a.give_stack(pid, Quality.make_stack(item)) > 0:
+			cook.remove_at(i)
+			got += 1
+		else:
+			left_item = item
+	if got > 0:
+		a.entities.changed(id)
+		a.feedback.emit(pid, "You take %d cooked portion%s off the fire.%s" % [got, "" if got == 1 else "s",
+			"  No room for the rest: it stays on the fire." if left_item != "" else ""])
+		return {"ok": true, "action": "take_cooked", "count": got}
+	if left_item != "":
+		return a._fail(pid, a._room_for(pid, left_item) + "  It stays on the fire.")
+	if e["stage"] in ["laid", "out"]:
+		var lay: Array = e["lay"]
+		var st := {}
+		if not lay.is_empty():
+			var pc: Dictionary = lay[lay.size() - 1]
+			st = Gathering.stack_of(pc["item"], pc["material"], pc["condition"])
+		elif not (e["tinder"] as Dictionary).is_empty():
+			st = Gathering.stack_of("tinder_bundle", e["tinder"]["material"], e["tinder"]["condition"])
+		elif not cook.is_empty():
+			st = Quality.make_stack(cook[cook.size() - 1]["item"])
+		if not st.is_empty():
+			if a.give_stack(pid, st) == 0:
+				return a._fail(pid, a._room_for(pid, st["item"]))
+			if not lay.is_empty():
+				lay.remove_at(lay.size() - 1)
+			elif not (e["tinder"] as Dictionary).is_empty():
+				e["tinder"] = {}
+				e["drill"] = 0
+				_set_stage(e, "out")
+			else:
+				cook.remove_at(cook.size() - 1)
+			a.entities.changed(id)
+			return {"ok": true, "action": "take_back", "item": st["item"]}
+	a.feedback.emit(pid, " ".join(describe(e)))
+	return {"ok": true, "action": "inspect"}
+
+
+# --- burning -----------------------------------------------------------------
+
+static func _set_stage(e: Dictionary, s: String) -> void:
+	e["stage"] = s
+	e["stage_h"] = 0.0
+
+
+static func _burn(e: Dictionary, pc: Dictionary) -> void:
+	var h := piece_hours(pc)
+	var total := float(e["burn_h"]) + h
+	e["heat_v"] = (float(e["heat_v"]) * float(e["burn_h"]) + piece_heat(pc) * h) / maxf(total, 0.0001)
+	e["burn_h"] = total
+
+
+## Move the unlit pieces that can catch now into the fire. Returns the events
+## ({"kindling": true} when kindling caught, "fuel", "relit").
+static func _catch(e: Dictionary) -> Dictionary:
+	var ev := {}
+	var lay: Array = e["lay"]
+	var stage: String = e["stage"]
+	if not stage in ["tinder", "kindling", "fuel", "embers"]:
+		return ev
+	var keep := []
+	var caught_fuel := false
+	var caught_any := false
+	for pc in lay:
+		var kind := piece_kind(pc["item"])
+		var dry := piece_dry(pc)
+		var ok := false
+		match stage:
+			"tinder":
+				ok = kind == "kindling" and dry
+			"kindling":
+				ok = dry and (kind == "kindling" or float(e["stage_h"]) * 60.0 >= float(cfg()["catch_minutes"]))
+			"fuel":
+				ok = true
+			"embers":
+				ok = dry
+		if ok:
+			_burn(e, pc)
+			caught_any = true
+			if kind == "fuel":
+				caught_fuel = true
+		else:
+			keep.append(pc)
+	e["lay"] = keep
+	if not caught_any:
+		return ev
+	match stage:
+		"tinder":
+			_set_stage(e, "kindling")
+			ev["kindling"] = true
+		"kindling":
+			if caught_fuel:
+				_set_stage(e, "fuel")
+				ev["fuel"] = true
+		"embers":
+			_set_stage(e, "fuel" if caught_fuel else "kindling")
+			ev["relit"] = true
+	return ev
+
+
+## Advance one fire by dt game hours. Returns player-facing event texts.
+static func step(e: Dictionary, dt: float) -> Array:
+	var out := []
+	var c := cfg()
+	var stage: String = e["stage"]
+	if stage in ["laid", "out"]:
+		return out
+	e["stage_h"] = float(e["stage_h"]) + dt
+	var ev := _catch(e)
+	if ev.has("kindling"):
+		out.append("The kindling catches.")
+	if ev.has("fuel"):
+		out.append("The fuel catches: the fire is going well.")
+	stage = e["stage"]
+	match stage:
+		"tinder":
+			if float(e["stage_h"]) * 60.0 >= float(c["tinder_minutes"]):
+				_set_stage(e, "out")
+				out.append("The tinder burned out before anything caught. Lay dry kindling (sticks) on the tinder before you light it.")
+		"kindling", "fuel":
+			e["burn_h"] = float(e["burn_h"]) - dt
+			if float(e["burn_h"]) <= 0.0:
+				e["burn_h"] = 0.0
+				_set_stage(e, "embers")
+				out.append("The fire has burned down to embers. Put dry wood on it soon to keep it.")
+		"embers":
+			if float(e["stage_h"]) >= float(c["embers_hours"]):
+				_set_stage(e, "out")
+				e["heat_v"] = 0.0
+				out.append("The fire has gone out.")
+	if e["stage"] in ["kindling", "fuel", "embers"]:
+		for ck in e["cook"]:
+			if bool(ck.get("cooked", false)):
+				continue
+			ck["done_h"] = float(ck["done_h"]) + dt
+			if float(ck["done_h"]) * 60.0 >= float(c["cook_minutes"]):
+				ck["cooked"] = true
+				ck["item"] = GameData.item(ck["item"])["cooks_into"]
+				out.append("The %s is cooked: press E on the fire to take it." % ItemDefs.item_name(ck["item"]).to_lower())
+	return out
+
+
+# --- heat ----------------------------------------------------------------------
+
+## Degrees C this fire adds to the air at `pos`.
+static func warmth_at(e: Dictionary, pos: Vector3) -> float:
+	var c := cfg()
+	var sh: Dictionary = c["stage_heat"]
+	if not sh.has(e["stage"]):
+		return 0.0
+	var p: Vector3 = e["pos"]
+	var d := Vector2(pos.x - p.x, pos.z - p.z).length()
+	if absf(pos.y - p.y) > 3.0:
+		return 0.0
+	var full := float(c["full_radius_m"])
+	var r := float(c["radius_m"])
+	if d >= r:
+		return 0.0
+	var fall := 1.0 if d <= full else 1.0 - (d - full) / (r - full)
+	var hv := float(e["heat_v"]) if e["stage"] != "tinder" else float(c["ref_heat_value"])
+	var hm := clampf(hv / float(c["ref_heat_value"]), float(c["heat_min"]), float(c["heat_max"]))
+	return float(c["peak_c"]) * float(sh[e["stage"]]) * hm * fall
+
+
+static func light_m(e: Dictionary) -> float:
+	return float(cfg()["light_m"].get(e["stage"], 0.0))
+
+
+# --- reading ---------------------------------------------------------------------
+
+## "1 h 20 min" / "12 min" of game time.
+static func game_time(h: float) -> String:
+	var m := roundi(maxf(0.0, h) * 60.0)
+	if m < 60:
+		return "%d min" % m
+	return "%d h %02d min" % [m / 60, m % 60]
+
+
+static func stage_name(e: Dictionary) -> String:
+	match str(e["stage"]):
+		"laid":
+			return "Laid, not lit"
+		"tinder":
+			return "Tinder burning"
+		"kindling":
+			return "Kindling burning"
+		"fuel":
+			return "Burning well"
+		"embers":
+			return "Embers"
+	return "Cold ashes" if (e["lay"] as Array).is_empty() else "Fire lay, no tinder"
+
+
+## Player-facing lines: stage, time left, heat, what is on it, tinder dryness.
+static func describe(e: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	var c := cfg()
+	var line := stage_name(e)
+	match str(e["stage"]):
+		"tinder":
+			line += " (%s left: add kindling)" % game_time(maxf(0.0, float(c["tinder_minutes"]) / 60.0 - float(e["stage_h"])))
+		"kindling", "fuel":
+			line += " (%s of wood left)" % game_time(float(e["burn_h"]))
+		"embers":
+			line += " (dying in %s)" % game_time(maxf(0.0, float(c["embers_hours"]) - float(e["stage_h"])))
+	out.append(line + ".")
+	var w := warmth_at(e, e["pos"])
+	if w > 0.05:
+		out.append("Heat: %s beside it, none past %s." % [Units.temp_diff(w, 0), Units.length(float(c["radius_m"]), 0)])
+	if not (e["tinder"] as Dictionary).is_empty():
+		out.append("Tinder: %d%% dry." % roundi(tinder_dryness(e["tinder"]["material"], e["tinder"]["condition"])))
+	var counts := {}
+	for pc in e["lay"]:
+		var k := "%s %s" % [GameData.condition("wood", pc["condition"]).get("name", pc["condition"]).to_lower(), ItemDefs.item_name(pc["item"]).to_lower()]
+		counts[k] = int(counts.get(k, 0)) + 1
+	if not counts.is_empty():
+		var parts := PackedStringArray()
+		for k in counts:
+			parts.append("%d %s" % [counts[k], k])
+		out.append("Not yet burning: %s." % ", ".join(parts))
+	var ck := PackedStringArray()
+	for x in e["cook"]:
+		var nm := ItemDefs.item_name(x["item"]).to_lower()
+		ck.append(nm + (" (ready)" if bool(x.get("cooked", false)) else " (%d%%)" % roundi(100.0 * float(x["done_h"]) * 60.0 / float(c["cook_minutes"]))))
+	if not ck.is_empty():
+		out.append("Cooking: %s." % ", ".join(ck))
+	return out
+
+
+## The warmest fire near a player: degrees C it adds to the air they feel.
+static func warmth_for(a: GameAuthority, pid: int) -> float:
+	var pos: Vector3 = a.players[pid]["pos"]
+	var best := 0.0
+	for e in a.entities.near(pos, float(cfg()["radius_m"]), "fire"):
+		best = maxf(best, warmth_at(e, pos))
+	return best
+
+
+## Step every fire by dt; event texts go to players within 12 m.
+static func step_all(a: GameAuthority, dt: float) -> void:
+	for e in a.entities.typed("fire"):
+		var before: String = e["stage"]
+		var cooked := cooked_count(e)
+		var lay_n := (e["lay"] as Array).size()
+		var texts := step(e, dt)
+		if before != e["stage"] or cooked != cooked_count(e) or lay_n != (e["lay"] as Array).size():
+			a.entities.changed(int(e["id"]))
+		for t in texts:
+			for pid in a.players:
+				if (a.players[pid]["pos"] as Vector3).distance_to(e["pos"]) <= 12.0:
+					a.feedback.emit(pid, t)
+
+
+static func cooked_count(e: Dictionary) -> int:
+	var n := 0
+	for x in e["cook"]:
+		if bool(x.get("cooked", false)):
+			n += 1
+	return n

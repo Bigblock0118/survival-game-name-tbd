@@ -16,12 +16,13 @@ const CATEGORY_NAMES := {"material": "Raw material", "part": "Part", "tool": "To
 	"food": "Food", "bulk": "Loose material", "block": "Block"}
 const TOOL_VERBS := {"loosen": "loosens soil", "break": "breaks rock", "scoop": "scoops loose material",
 	"cut": "cuts out whole blocks", "chop": "fells trees and cuts logs", "knap": "knaps stone",
-	"carve": "carves wood", "strip": "peels bark"}
+	"carve": "carves wood", "strip": "peels bark", "ignite": "lights fires"}
 ## How to use each tool action, for the HUD's held-item line.
 const HUD_HOW := {"loosen": "hold LMB on soil to loosen it", "break": "hold LMB on rock to break it",
 	"scoop": "hold LMB on loose ground to scoop it up", "cut": "hold LMB to cut out a whole block",
 	"chop": "hold LMB on a tree or log", "knap": "knaps stone on the craft grid",
-	"carve": "carves wood on the craft grid", "strip": "hold LMB on a birch to peel its bark"}
+	"carve": "carves wood on the craft grid", "strip": "hold LMB on a birch to peel its bark",
+	"ignite": "hold LMB on laid tinder to drill an ember"}
 const KIND_NAMES := {"knap": "Knapping (hammerstone)", "carve": "Carving (flake or hand axe)", "": "Hand work and assembly"}
 
 
@@ -331,6 +332,34 @@ static func auto(name: String) -> String:
 		"respawn":
 			var r := Survival.cfg("respawn")
 			lines.append("You come back with %d%% water, %d kcal and every nutrient group at %d." % [int(r["hydration"]), int(r["kcal"]), int(r["groups"])])
+		"tinder":
+			var fc := GameData.fire_cfg()
+			for mid in fc["tinder"]:
+				var parts := PackedStringArray()
+				for cnd in fc["tinder"][mid]:
+					parts.append("%s %d%%" % [GameData.condition(GameData.material(mid)["category"], cnd).get("name", cnd).to_lower(), int(fc["tinder"][mid][cnd])])
+				lines.append("  •  %s: %s dry" % [GameData.material(mid).get("name", mid), ", ".join(parts)])
+			for iid in GameData.items():
+				var ig: Dictionary = GameData.item(iid).get("tool", {}).get("ignite", {})
+				if not ig.is_empty():
+					lines.append("  •  %s: %d strokes with bone-dry tinder (%.1f s each at quality 50)" % [link("item:" + iid), int(ig["strokes"]), float(ig["swing"])])
+			lines.append("Lighting never fails, but damp tinder needs more strokes: twice as many at 50%% dry, and never more than %d times as many. Cold or tired hands need more too." % int(fc["max_drill_factor"]))
+		"fuel":
+			var fc2 := GameData.fire_cfg()
+			for iid in fc2["pieces"]:
+				var kind: String = fc2["pieces"][iid]
+				var best := PackedStringArray()
+				for mid in GameData.materials():
+					if GameData.material(mid)["category"] != "wood":
+						continue
+					var pc := {"item": iid, "material": mid, "condition": "seasoned"}
+					best.append("%s %s" % [GameData.material(mid)["name"].to_lower(), Fires.game_time(Fires.piece_hours(pc))])
+				lines.append("  •  %s (%s): %s" % [link("item:" + iid), kind, ", ".join(best)])
+			lines.append("Green wood (moisture over %d%%) won't catch from tinder or kindling and gives half the heat once the fire is going; punky wood gives less still." % int(fc2["max_moisture"]))
+		"fire_heat":
+			var fc3 := GameData.fire_cfg()
+			lines.append("A fire burning well adds up to %s to the air you feel within %s, fading to nothing at %s. Kindling gives half that, embers about a third. Oak and birch burn hotter than pine and spruce." % [
+				Units.temp_diff(float(fc3["peak_c"]), 0), Units.length(float(fc3["full_radius_m"]), 1), Units.length(float(fc3["radius_m"]), 0)])
 		"carry":
 			var cc := GameData.carry_cfg()
 			lines.append("Weight only slows you down: full speed up to %s, then slower, down to x%.1f speed at %s. No sprinting above %s." % [
@@ -514,7 +543,7 @@ static func _item_text(iid: String) -> String:
 		lines.append("[b]One portion:[/b] %s. Select it on the hotbar and right-click to eat. See %s." % [_portion(iid), link("entry:food")])
 		var cooks: String = d.get("cooks_into", "")
 		if cooks != "":
-			lines.append("[b]Cooked:[/b] becomes %s, %d kcal. Cooking needs %s (M4)." % [link("item:" + cooks), int(Survival.food_of(cooks).get("kcal", 0)), link("entry:fire", "fire")])
+			lines.append("[b]Cooked:[/b] becomes %s, %d kcal. Right-click it onto a burning %s to cook it." % [link("item:" + cooks), int(Survival.food_of(cooks).get("kcal", 0)), link("entry:fire", "fire")])
 		for other in GameData.items():
 			if GameData.item(other).get("cooks_into", "") == iid:
 				lines.append("[b]Made by cooking:[/b] %s over a %s." % [link("item:" + other), link("entry:fire", "fire")])

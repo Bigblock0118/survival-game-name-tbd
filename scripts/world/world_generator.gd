@@ -78,6 +78,7 @@ func run(threaded: bool) -> void:
 	_place_erratics(n)
 	world.generated_entities = _place_trees(n)
 	world.generated_entities.append_array(_place_scatter(n, world.generated_entities))
+	world.generated_entities.append_array(_place_deadfall(world.generated_entities))
 	var t2 := Time.get_ticks_usec()
 	world.gen_stats = {"terrain_ms": (t1 - t0) / 1000.0, "features_ms": (t2 - t1) / 1000.0,
 		"entities": world.generated_entities.size()}
@@ -266,6 +267,38 @@ func _place_trees(n: Dictionary) -> Array:
 			var lean_dir := hash3(gx, 16, gz, seed) * TAU
 			var lean := hash3(gx, 17, gz, seed) * 8.0
 			out.append(TreeLogic.make_tree(sp, Vector3(x + 0.5, y + 1, z + 0.5), height, radius, lean_dir, lean))
+	return out
+
+
+## M4 fire (decided by Kyle): dead fallen logs lie in the woods, so dry
+## wood (for a fire drill's hearth board and good fuel) exists on day 1.
+## Fresh-felled wood is green and takes 2 game days to season. Placed after
+## the scatter so the rest of the world stays as it was for the same seed.
+func _place_deadfall(placed: Array) -> Array:
+	var out: Array = []
+	var k := 0
+	for t in placed:
+		if t["type"] != "tree":
+			continue
+		k += 1
+		if hash3(k, 70, 0, seed) > 0.14:
+			continue
+		var tp: Vector3 = t["pos"]
+		var ang := hash3(k, 71, 0, seed) * TAU
+		var start := tp + Vector3(cos(ang), 0.0, sin(ang)) * (2.0 + hash3(k, 72, 0, seed) * 2.0)
+		var dir_ang := hash3(k, 73, 0, seed) * TAU
+		var dir := Vector3(cos(dir_ang), 0.0, sin(dir_ang))
+		var length := snappedf(2.5 + hash3(k, 74, 0, seed) * 2.5, 0.25)
+		var g0 := _ground(int(floor(start.x)), int(floor(start.z)), fposmod(start.x, 1.0), fposmod(start.z, 1.0))
+		var end := start + dir * length
+		var g1 := _ground(int(floor(end.x)), int(floor(end.z)), fposmod(end.x, 1.0), fposmod(end.z, 1.0))
+		if g0 == Vector3.INF or g1 == Vector3.INF or absf(g0.y - g1.y) > 0.6:
+			continue
+		var radius := 0.1 + hash3(k, 75, 0, seed) * 0.08
+		var species: String = t["species"]
+		var cond := "punky" if hash3(k, 76, 0, seed) < 0.25 else "deadwood"
+		out.append({"type": "log", "species": species, "condition": cond, "pos": Vector3(g0.x, maxf(g0.y, g1.y) + radius, g0.z),
+			"dir": dir, "length": length, "radius": radius, "bark": 0})
 	return out
 
 
