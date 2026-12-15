@@ -225,4 +225,4 @@ Tests: the smoke test has 10 new checks for this. The boot test now presses the 
 2. **Morning cold:** Answered (Kyle): **keep the 08:00 start** at about 3 °C.
 3. **Death penalty:** Answered (Kyle): **fine for now.**
 4. **Field guide: everything at once, or by discovery?** It shows every recipe, item and topic from the start. Pages could instead unlock as you find or make things: more discovery, but less of a reference.
-5. **Still open from M2:** curing times, mistake tolerance, bark drying, chert from the ground, weight display, placing from the basket, broken tools leaving parts, and when co-op comes (see `ROADMAP.md`).
+5. **Still open from M2:** curing times, mistake tolerance, bark drying, chert from the ground, weight display, placing from the basket, and broken tools leaving parts (see `ROADMAP.md`). When co-op comes is decided: once the game works solo, after the M6 playtest.
