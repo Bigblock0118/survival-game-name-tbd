@@ -2,10 +2,10 @@
 
 **Engine:** Godot 4.8 stable, GDScript only. Older reports are in `docs/` (M2 is `docs/REPORT_M2.md`).
 **Tests:**
-- Smoke test **383 / 383 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber).
+- Smoke test **425 / 425 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire).
 - The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop. Since patch 2.1 it presses the real keys (right-click, E, Tab, F6, Esc, G) and exits with an error if a check fails; patch 2.2 adds the HUD prompts and the field guide.
 
-**Saves:** the save format is now version 6 (version 5 added each player's meters; M3.1 adds workpiece flaws, outline placement and stages, and each player's crafting skills). Older saves are refused; start a new game.
+**Saves:** the save format is now version 7 (version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires). Older saves are refused; start a new game.
 
 ## Decisions made for this milestone
 
@@ -156,6 +156,26 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - Stream water is always safe to drink.
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
+
+## Also in this build: M4 fire (first draft)
+
+Kyle built most of this and paused it as a draft pull request (#7); it was finished from where he stopped. What a player can do now:
+
+- Make a **tinder bundle** from birch bark, a **fire drill** (a stick plus dry raw timber) or a **bow drill** (two sticks, raw timber and cordage). The drills need dry wood; dead fallen logs near trees give it on day 1.
+- Lay the tinder on the ground (right-click), add sticks and raw timber, and hold LMB on it with a drill. Lighting never fails by chance; damp tinder, a poor drill or cold, tired hands only take more strokes.
+- The fire goes tinder → kindling → fuel → embers → out. Oak burns longest and hottest; green wood catches only on a fire that's already burning, at half the heat. Embers last an hour and relight from dry wood.
+- Stand close to warm up (up to +14 °C within 1.5 m, nothing past 5 m). Wet clothes dry faster. Right-click raw food onto the fire to roast it (12 game minutes); E takes it off.
+- The fire page in the field guide (G) has the tinder, fuel and heat tables.
+
+Kyle's decisions are now in `ROADMAP.md` under M4 Fire: the drills, lighting that never fails by chance, dry wood from dead fallen logs, and raw timber as fuel until firewood exists.
+
+Finished from the draft:
+
+- The failing smoke check: the second test fire was placed off the flat test site. With it moved onto the site, the remaining checks ran, and the night-fire check showed that only 4 pieces of raw timber went on (one stack). The test now reselects for each piece and checks that all 6 went on.
+- Merged the newest branches (crafting depth, raw timber) and changed the fire text to say "raw timber" (the item ID stays `billet`).
+- The boot test passes.
+
+Not done yet, still M4: the firewood item (splitting needs the open questions on yields, offcuts and wedges answered), boiling and drying, rain on fires, fire-hardening, birch tar, and foraging. Fire spread stays deferred.
 
 ## Also in this build: raw timber replaces the billet
 

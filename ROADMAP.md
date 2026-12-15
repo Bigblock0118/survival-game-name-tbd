@@ -135,8 +135,8 @@ Where it goes: with fish and small game, wherever those land (M4 for now). It ne
 | M1 – M1.2 | Data foundation, inventory, durability, HUD | First draft built |
 | M2 | Gathering, crafting framework, tool stages, curing | First draft built |
 | M3 | Survival meters, wetness, death and respawn | First draft built |
-| M3.1 | Crafting depth: flaws, outline placement, risk preview, salvage, staged assembly, repair, skill | First draft built (latest) |
-| M4 | Fire and foraging | Planned |
+| M3.1 | Crafting depth: flaws, outline placement, risk preview, salvage, staged assembly, repair, skill | First draft built |
+| M4 | Fire and foraging | Fire: first draft built (latest). Foraging and the tools that need fire: planned |
 | M5 | Shelter | Planned |
 | M6 | Stone Age playtest and tuning | Planned |
 | M7 | Co-op | Planned |
@@ -184,6 +184,14 @@ These are basic first versions. Any of their mechanics may be updated as the gam
   - Skill: knapping, carving and assembly, 0-100 from practice (fewer fractures, cheaper mistakes, up to x1.05 quality, never above the stage limit). Kept through death.
   - Recipes still describe only the target shape and steps, ready for action-based crafting.
 - **M3.2, display units (asked for by Kyle).** Esc menu → **Units** switches every number the player reads between metric (°C, kg, m, cm) and US customary (°F, lb, ft, in): HUD, inventory, item and tree text, and the field guide (guide text writes `{c:37}`, `{dc:10}`, `{m:5}` for numbers with units). It is a player setting kept in `user://settings.cfg`, not in the save; metric is the default. The game still computes in metric and the data files stay metric.
+- **M4 fire, first draft** (started by Kyle, finished from his draft). All numbers in `data/fire.json`; the rules are in `Fires` (`scripts/gameplay/fires.gd`), reached through the authority.
+  - Lay a fire: right-click a tinder bundle (made from birch bark) onto the ground, then add sticks (kindling) and raw timber (fuel), up to 16 pieces.
+  - Light it by holding LMB on it with a fire drill or bow drill. Stages: laid → tinder → kindling → fuel → embers → out.
+  - Only dry wood (seasoned or deadwood) catches from tinder or kindling. Once the fire is on fuel, anything catches, green wood too, at half the heat. Embers last 1 game hour, and dry wood put on them relights the fire without drilling.
+  - Fuel table: burn time from the wood's weight and burn rate (oak lasts longest), heat from its heat value after condition, ease of lighting by condition (dry or not).
+  - Heat: up to +14 °C within 1.5 m, fading to nothing at 5 m, through `GameAuthority.warmth_sources`. Wet clothes dry faster by a fire. Light radius by stage.
+  - Roasting: up to 4 portions of raw food on a burning or glowing fire turn into their `cooks_into` item after 12 game minutes.
+  - About 50 dead fallen logs (deadwood or punky) lie near trees. Fires are saved as entities and stepped with the meters, minute by minute. Save version 7.
 
 ## Planned
 
@@ -191,20 +199,24 @@ These are basic first versions. Any of their mechanics may be updated as the gam
 
 Fire and foraging come together: foraged food is what you cook, and acorns need water and time before they are worth eating.
 
-**Fire**
+**Fire** (first draft built; see "Built so far". Still to come: firewood, boiling and drying, rain.)
 
-- Ignition with a fire drill or bow drill. Tinder dryness matters.
-- A fire registers in `GameAuthority.warmth_sources` (built in M3) to warm nearby players, and dries wet clothes faster (drying already scales with felt warmth).
-- Cooking methods: roasting first, which turns food into its `cooks_into` item (the cooked items exist since M3). Boiling and drying depend on containers and racks (a drying rack is on the "not yet placed" list; see the open question on boiling).
-- Fire stages: tinder → kindling → fuel.
-- A fuel table by wood species and condition, covering burn time, heat and ease of lighting.
+- Ignition with a fire drill or bow drill. Tinder dryness matters. (Built.)
+- **The drills (decided by Kyle, built):** a fire drill is a stick (the spindle) plus raw timber (the hearth board). A bow drill adds a second stick and cordage. Both need dry wood: green wood can't make a drill.
+- **Lighting never fails by chance (decided by Kyle, built):** damp tinder, a poor drill, or cold or tired hands only add strokes.
+- **Dry wood on day 1 (decided by Kyle, built):** dead fallen logs lie near trees, so dry raw timber exists from the start.
+- **Fuel until firewood exists (decided by Kyle, built):** raw timber (item ID `billet`) stands in as fuel. The firewood item goes into `data/fire.json` (`pieces`) as fuel once splitting is built; firewood scraps can become a tinder item with a dryness entry there.
+- A fire registers in `GameAuthority.warmth_sources` (built in M3) to warm nearby players, and dries wet clothes faster (drying already scales with felt warmth). (Built.)
+- Cooking methods: roasting first, which turns food into its `cooks_into` item (the cooked items exist since M3). Boiling and drying depend on containers and racks (a drying rack is on the "not yet placed" list; see the open question on boiling). (Roasting is built; boiling and drying are not.)
+- Fire stages: tinder → kindling → fuel. (Built, with embers and out after them.)
+- A fuel table by wood species and condition, covering burn time, heat and ease of lighting. (Built: burn time by species and weight, heat by species and condition, ease of lighting by condition only.)
 - **Firewood (decided):** raw timber is split into firewood.
   - Firewood keeps the timber's species and condition (green or seasoned), which feed the fuel table.
   - Split firewood seasons faster than whole raw timber. Green wood takes 48 game hours now; the firewood time is a tuning number for M4.
   - Any of these can split it: a hand axe, a hafted axe, or wedges and a mallet. The tool type changes how much usable firewood you get versus scraps.
   - Scraps can be dried and used as tinder, feeding the tinder → kindling → fuel stages and tinder dryness above.
   - Still open: yields per tool, larger offcuts as kindling, and a recipe for wedges (see "Open questions").
-- Heat and light radius, which feeds body temperature.
+- Heat and light radius, which feeds body temperature. (Built.)
 - Open: how rain affects fire. Fire spread is deferred.
 
 **Tools that need fire** (see "Tool stages")
