@@ -684,7 +684,7 @@ func _place_block(pid: int, addr: String, item: String, target: Dictionary) -> D
 		return _fail(pid, "Out of bounds.")
 	var cur := world.get_block(b.x, b.y, b.z)
 	if cur != VoxelDefs.AIR and cur != VoxelDefs.WATER:
-		return _fail(pid, "An intact block needs a fully clear 1 m space.")
+		return _fail(pid, "An intact block needs a fully clear %s space." % Units.length(1.0, 0))
 	var box := AABB(Vector3(b), Vector3.ONE)
 	if not _in_reach(pid, box.get_center()):
 		return _fail(pid, "Too far away.")

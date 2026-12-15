@@ -44,14 +44,14 @@ The plan for how tools grow from the first stick to iron. Stages 0 to 2 are the 
 
 - **Tools:** a whittled digging stick and spear (pointed, bark off), knapped flakes, simple scrapers and choppers, better cordage (nettle fibre, inner-bark cord, spruce-root lashing).
 - **How they're made:** on a simple surface (a log, a flat rock) by whittling and knapping. Tool quality starts to matter: speed, durability, waste.
-- **What they open up:** faster digging and woodwork; first hunting, butchery and hide scraping; better temporary shelters; the base for hafting; the first farming (see "Farming and husbandry" below).
+- **What they open up:** faster digging and woodwork; first hunting, butchery, hide scraping and rawhide (see "Hide work" below); better temporary shelters; the base for hafting; the first farming (see "Farming and husbandry" below).
 - **Pressure eased:** the player moves from constant tool worry to short-term stability.
 
 ### Stage 2: Refined (late Stone Age, quality up to 100)
 
 - **Tools:** shaped digging sticks and spears, early wooden hoes, refined blades, points and scrapers, hafted tools (a stone head, a wooden handle, cordage or resin), sinew and rawhide cordage, better wooden mallets.
 - **How they're made:** multi-step shaping, careful knapping and hafting. Material choice and condition (dry or green, species) matter a lot. Fire hardens some wooden pieces.
-- **What they open up:** efficient early tools, hide working, better containers, solid semi-permanent shelters, ground cleared with a wooden hoe. Cell-by-cell harvesting stays the default.
+- **What they open up:** efficient early tools, tanned leather, better containers, solid semi-permanent shelters, ground cleared with a wooden hoe. Cell-by-cell harvesting stays the default.
 - **Leads to:** pottery and fireclay.
 
 ### Stage 3: Early copper (M8)
@@ -88,11 +88,11 @@ The forms, by tool stage:
   - **Nettle fibre** (as built: by hand, after retting): general binding, fishing line and nets.
   - **Inner-bark cord:** basswood (linden) or willow bark, stripped with a sharp flake, then soaked or retted. Strong rope and baskets.
   - **Spruce-root lashing:** dug up and split with a flake. Stitching bark containers.
-- **Stage 2, with hunting and hide work:**
-  - **Sinew:** needs butchery and a scraper; it shrinks tight as it dries. Hafting and bowstrings.
-  - **Rawhide thong:** from hide scraping and cutting. Heavy lashing and hafting.
+- **With hunting and hide work:**
+  - **Sinew** (Stage 2): needs butchery and a scraper; it shrinks tight as it dries. Hafting and bowstrings.
+  - **Rawhide thong** (Stages 1–2): cut from a scraped and dried hide (see "Hide work" below). Heavy lashing and hafting.
 
-Where they go: withies, grass twine, inner-bark cord and spruce-root lashing are on the Stone Age "not yet placed" list. Sinew and rawhide go with fish and small game (M4) or with hide scraping, wherever those land.
+Where they go: withies, grass twine, inner-bark cord and spruce-root lashing are on the Stone Age "not yet placed" list. Sinew and rawhide go with fish and small game and their hide work, wherever those land (M4 for now).
 
 ### Farming and husbandry (decided)
 
@@ -109,6 +109,16 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
 - **Iron and later (Stage 5 on):** an ard or plough (with draft animals), fertilizer, crop hydration and irrigation, larger-scale farming.
 
 Where they go: Stone Age farming and husbandry are on the Stone Age "not yet placed" list (farming after M4's foraging and regrowth; husbandry after fish and small game, wherever those land). Copper hoes are among M8's first copper tools. The bronze and iron steps are under "Later ages".
+
+### Hide work (decided)
+
+All hide work is Stone Age and comes with small game. Scraping, rawhide and leather all arrive in the Stone Age; M8 only uses the leather for the bellows.
+
+- **Scraping (fleshing), Stage 1:** clean a fresh hide with a stone scraper.
+- **Rawhide, Stages 1–2:** dry the scraped hide. Stiff and strong; gives rawhide thong cordage.
+- **Leather, Stage 2:** soften and tan the hide (for example brain tanning and smoking over a fire), for soft, airtight leather.
+
+Where it goes: with fish and small game, wherever those land (M4 for now). It needs animals, and smoking needs fire.
 
 ## Status
 
@@ -157,6 +167,7 @@ These are basic first versions. Any of their mechanics may be updated as the gam
   - Fatigue: hours awake lower crafting quality and speed; sleep with Z anywhere; time x10 while every player sleeps; the cold wakes you; collapse at 48 h.
   - Death and respawn (decided in M3): everything carried is dropped where you died; you respawn at the spawn point.
   - Warmth hook (`GameAuthority.warmth_sources`) for fire and shelter; an F6 stand-in uses it until then.
+- **M3.1, display units (asked for by Kyle).** Esc menu → **Units** switches every number the player reads between metric (°C, kg, m, cm) and US customary (°F, lb, ft, in): HUD, inventory, item and tree text, and the field guide (guide text writes `{c:37}`, `{dc:10}`, `{m:5}` for numbers with units). It is a player setting kept in `user://settings.cfg`, not in the save; metric is the default. The game still computes in metric and the data files stay metric.
 
 - **M3.1, crafting depth.** Numbers in `data/recipes.json`.
   - Flaws: nodules have visible flaws (0-1 sound, 1-2 weathered, 2-4 flawed), fixed per workpiece. Before the first strike the outline can be moved, turned or flipped on the stock. A flaw on or next to a strike adds 40% fracture chance, and the break runs into it; each flaw left inside the finished outline costs x0.90.
@@ -195,7 +206,7 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
 - **Cattail roots at the stream edge.** They need digging, and wading in gets you wet under the M3 wetness rules.
 - **Acorns gathered under oaks,** then leached in water over game time (like retting) into the existing acorn meal.
 - **Regrowth:** picked patches come back over game days. Nettle patches don't regrow yet either; they will. Stone Age farming (tending and replanting wild patches) builds on this; see "Farming and husbandry" under "Tool stages".
-- **Fish and small game.** Much bigger than the rest: they need animals, a spear (the fire-hardened spear above) or traps, and AI to go with them. Spears and the first butchery go with them. Sinew and rawhide cordage go with them too, or with hide scraping, wherever those land (see "Cordage" under "Tool stages"). The raw and cooked fish and meat items exist since M3. Husbandry (capturing and penning small animals) comes after them and needs their animal AI.
+- **Fish and small game.** Much bigger than the rest: they need animals, a spear (the fire-hardened spear above) or traps, and AI to go with them. Spears, the first butchery and all hide work go with them: scraping, rawhide, and leather softened, tanned and smoked over a fire (see "Hide work" under "Tool stages"). Sinew and rawhide cordage go with them too (see "Cordage"). The raw and cooked fish and meat items exist since M3. Husbandry (capturing and penning small animals) comes after them and needs their animal AI.
 - Open: fish and small game may be too big for this milestone. Keep them in M4, or split them into their own milestone after it?
 
 ### M5: Shelter
@@ -224,7 +235,7 @@ Suggested to come before the copper bridge; not yet confirmed.
 Each step is here because a later one needs it: pottery gives grog for fireclay, fireclay lines the furnace and makes the crucible, hides make the bellows, and charcoal and the bellows together reach smelting heat.
 
 - **Pottery and pit firing.** Late Stone Age work, so the bridge starts before any metal. Fired pottery is needed for grog, and so for fireclay.
-- **Hide processing.** Needed for the bellows bags.
+- **Leather** (from Stone Age hide work) for the bellows bags.
 - **A charcoal pit.** Needed because wood alone doesn't burn hot enough to smelt. How much charcoal you get, and how good it is, depends on the wood type and condition (the same species and conditions as the M4 fuel table).
 - **Fireclay:** clay plus grog. Grog is crushed fired clay, from broken or spare pottery. Needed for the furnace lining and the crucible, which plain clay can't survive.
 - **Bellows,** made from leather and wood (hides for the bags), which work in bursts. Lower quality means more frequent bursts are needed; intermittent pumping is enough. Needed to push enough air into the fire for smelting heat.
@@ -254,7 +265,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - A hafted knife.
 - A club (Stage 0).
 - Simple scrapers and choppers (Stage 1).
-- Hide scraping (Stage 1; see the open questions about hides). Sinew and rawhide cordage go with it or with fish and small game, wherever those land.
+- Hide work (scraping in Stage 1, rawhide in Stages 1–2, leather in Stage 2; see "Hide work" under "Tool stages"): goes with fish and small game, wherever those land (M4 for now). Sinew and rawhide cordage go with it.
 - Withies: twisted green willow or hazel shoots, for heavy shelter lashing (Stage 0 cordage).
 - Grass or cattail-leaf twine: quick, weak, rots fast (Stage 0 cordage).
 - Inner-bark cord from basswood (linden) or willow, for strong rope and baskets (Stage 1 cordage).
@@ -308,17 +319,16 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 6. **Placing from the basket:** should right-click fall back to the basket when the hotbar has none of the item?
 7. **Broken tools:** should they leave parts behind (a haft to reuse, a head to re-haft)?
 8. **Co-op position:** before the copper bridge (M7) or after?
-9. **HUD precision:** the survival meters show °C, % and kcal. Keep the numbers, or show only stage names for more realism?
-10. **Start time:** a new game starts at 08:00 at about 3 °C, so an idle player shivers within the first hour. Keep it, or start later?
-11. **Death penalty:** respawn with 80% water, 1500 kcal and nutrients at 40, items left where you died. Right for the playtest?
+9. **HUD precision:** answered by Kyle after the M3 playtest: **keep exact numbers.** The meters show °C, %, kcal and hours with the stage name beside each; clothes wetness now shows its % too.
+10. **Start time:** answered by Kyle after the M3 playtest: **keep the 08:00 start** (about 3 °C, so an idle player shivers within the first hour).
+11. **Death penalty:** answered by Kyle after the M3 playtest: **keep it for now** (respawn with 80% water, 1500 kcal and nutrients at 40, items left where you died). Revisit after the M6 playtest if needed.
 12. **Field guide unlocks:** show every page from the start (as now), or unlock pages as things are found or made?
 
-Conflicts between the tool-stage plan and the rest of the roadmap (full-block tools, cordage, hand-held flakes, and farming and husbandry are decided: see "Tool stages"):
+Conflicts between the tool-stage plan and the rest of the roadmap (full-block tools, cordage, hand-held flakes, farming and husbandry, and hide work are decided: see "Tool stages"):
 
-13. **Hides:** Stage 1 has hide scraping in the first days; hide processing is in M8. Split it (scraping early, full processing for bellows in M8)?
-14. **Hammers:** M8 used to list "tongs and hammers" among the first copper tools, but the plan says metal hammers come with bronze and wooden hammers do the work in Stage 3. Which?
+13. **Hammers:** M8 used to list "tongs and hammers" among the first copper tools, but the plan says metal hammers come with bronze and wooden hammers do the work in Stage 3. Which?
 
 Raised by M3.1 (crafting depth):
 
-15. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
-16. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90 quality; skill reaches 50 after about 200 strikes. Right for the playtest?
+14. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
+15. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90 quality; skill reaches 50 after about 200 strikes. Right for the playtest?

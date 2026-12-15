@@ -46,6 +46,7 @@ Everything else is open to change. Don't change these unless both developers agr
 - **Static vars on `class_name` scripts can be re-initialised** when another script first touches them. Shared tables live in `Engine` metadata behind accessor functions (see `GameData`).
 - **Worker threads** (WorkerThreadPool mesher and generator): call only static functions and touch only locals and packed arrays. Method calls on script objects, or reading another object's properties, from several threads were measured 8–17× slower.
 - The Godot debugger (editor F5) serialises worker threads. `WorkerThreads.count()` drops to 1 when it's attached. Take real thread numbers via `run_without_debugger.bat`.
+- **Numbers with units shown to the player go through `Units`** (`Units.temp`, `temp_diff`, `mass`, `length`, `small`), never a hard-coded "°C", "kg" or "m", so the metric/US setting applies. Guide text in `data/guide.json` writes them as `{c:37}`, `{dc:10}` or `{m:5}`.
 - **Game data lives in `data/*.json`** (materials, curing, items, quality, carrying, durability, test kit, recipes) and is validated at startup by `GameData`. Tune numbers there, not in code.
 
 ## Architecture (co-op ready; solo first)

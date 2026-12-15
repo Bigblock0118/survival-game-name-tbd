@@ -137,7 +137,7 @@ static func describe(st: Dictionary) -> PackedStringArray:
 	if q >= 0.0:
 		head += "  -  %s (%d)" % [tier(q), roundi(q)]
 	lines.append(head)
-	lines.append("%s, %s kg each, stacks to %d" % [d["category"].capitalize(), String.num(float(d["weight"]), 2), int(d.get("stack", 1))])
+	lines.append("%s, %s each, stacks to %d" % [d["category"].capitalize(), Units.mass(float(d["weight"]), 2), int(d.get("stack", 1))])
 	var state: Dictionary = st.get("state", {})
 	if state.has("parts"):
 		lines.append("Stage: %s (quality ceiling %d)" % [GameData.stage_name(state["stage"]), int(GameData.stage_ceiling(state["stage"]))])

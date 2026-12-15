@@ -2,7 +2,7 @@
 
 **Engine:** Godot 4.8 stable, GDScript only. Older reports are in `docs/` (M2 is `docs/REPORT_M2.md`).
 **Tests:**
-- Smoke test **373 / 373 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth).
+- Smoke test **380 / 380 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting).
 - The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop. Since patch 2.1 it presses the real keys (right-click, E, Tab, F6, Esc, G) and exits with an error if a check fails; patch 2.2 adds the HUD prompts and the field guide.
 
 **Saves:** the save format is now version 6 (version 5 added each player's meters; M3.1 adds workpiece flaws, outline placement and stages, and each player's crafting skills). Older saves are refused; start a new game.
@@ -247,9 +247,9 @@ Tests: the smoke test has 10 new checks for this. The boot test now presses the 
 
 ## Open questions for you
 
-1. **How exact should the HUD be?** It now shows °C, % and kcal. A stricter realism option would show only stage names ("Cold", "Thirsty").
-2. **Morning cold:** the game starts at 08:00 at about 3 °C. A player who stands still starts shivering within the first hour. Is that the right first impression, or should a new game start later in the morning?
-3. **Death penalty:** respawning with 80% water and 1500 kcal, and items left where you died. Is that right?
+1. **How exact should the HUD be?** Answered (Kyle): **exact numbers.** Clothes wetness now shows its % too.
+2. **Morning cold:** Answered (Kyle): **keep the 08:00 start** at about 3 °C.
+3. **Death penalty:** Answered (Kyle): **fine for now.**
 4. **Field guide: everything at once, or by discovery?** It shows every recipe, item and topic from the start. Pages could instead unlock as you find or make things: more discovery, but less of a reference.
 5. **Abandoning half-assembled work:** parts a finished step used (a haft with a socket carved, cordage already wound) are lost if you abandon the piece. Should abandoning give them back?
 6. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90; skill reaches 50 after about 200 strikes. Too harsh, too soft?

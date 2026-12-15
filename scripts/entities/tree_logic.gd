@@ -148,12 +148,12 @@ static func describe(e: Dictionary) -> String:
 	match e["type"]:
 		"tree":
 			var n: int = e["notch"]
-			return "%s tree (%s) - %.1f m tall, trunk %.0f cm, leans %.0f deg. Chopped %d/%d. %s" % [sp["name"], sp["wood"],
-				e["height"], e["radius"] * 200.0, e["lean"], e["chops"], e["required"],
+			return "%s tree (%s) - %s tall, trunk %s, leans %.0f deg. Chopped %d/%d. %s" % [sp["name"], sp["wood"],
+				Units.length(float(e["height"])), Units.small(float(e["radius"]) * 200.0), e["lean"], e["chops"], e["required"],
 				("Notch faces %s." % SIDES[n]) if n >= 0 else "No notch yet."]
 		"log":
-			return "%s log (%s, %s) - %.2f m long, %.0f cm across." % [sp["name"], sp["wood"],
-				e["condition"], e["length"], e["radius"] * 200.0]
+			return "%s log (%s, %s) - %s long, %s across." % [sp["name"], sp["wood"],
+				e["condition"], Units.length(float(e["length"]), 2), Units.small(float(e["radius"]) * 200.0)]
 		"stump":
 			return "%s stump" % sp["name"]
 	return ""

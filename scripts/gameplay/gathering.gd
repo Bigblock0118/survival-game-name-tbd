@@ -109,7 +109,7 @@ static func buck(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: St
 			a.feedback.emit(pid, "Cut the last billet from the log.")
 		else:
 			e["length"] = length
-			a.feedback.emit(pid, "Cut off a %s billet (%.1f m of log left)." % [TreeLogic.SPECIES[e["species"]]["name"].to_lower(), length])
+			a.feedback.emit(pid, "Cut off a %s billet (%s of log left)." % [TreeLogic.SPECIES[e["species"]]["name"].to_lower(), Units.length(length)])
 	if not res.get("log_used_up", false):
 		a.entities.changed(id)
 	a._wear_held(pid, tool_id, -1, res)

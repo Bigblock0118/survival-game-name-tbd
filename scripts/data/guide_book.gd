@@ -8,6 +8,7 @@ extends RefCounted
 ## [url=PAGE_ID]...[/url].
 
 const RECIPES_CHAPTER := "Recipes"
+const UNIT_KINDS := ["c", "dc", "m"]
 const TOKEN := "\\{(\\w+):(\\w+)(?:\\|([^}]*))?\\}"
 const ITEMS_CHAPTER := "Materials and tools"
 const CATEGORY_ORDER := ["material", "part", "tool", "container", "food", "bulk", "block"]
@@ -128,7 +129,9 @@ static func search(query: String) -> Array[String]:
 
 
 ## {item:ID}, {recipe:ID}, {entry:ID} -> links, named after the page or
-## {item:ID|own text}; {auto:NAME} -> generated text.
+## {item:ID|own text}; {auto:NAME} -> generated text. Numbers with units go
+## through Units so the player's choice applies: {c:37} a temperature,
+## {dc:10} a temperature difference, {m:5} a length in metres.
 static func expand(s: String) -> String:
 	var re := RegEx.new()
 	re.compile(TOKEN)
@@ -140,10 +143,24 @@ static func expand(s: String) -> String:
 		var id := m.get_string(2)
 		if kind == "auto":
 			out += auto(id)
+		elif UNIT_KINDS.has(kind):
+			out += unit(kind, float(id))
 		else:
 			out += link("%s:%s" % [kind, id], m.get_string(3))
 		at = m.get_end()
 	return out + s.substr(at)
+
+
+## A number from guide text in the player's units (see expand()).
+static func unit(kind: String, v: float) -> String:
+	match kind:
+		"c":
+			return Units.temp(v)
+		"dc":
+			return Units.temp_diff(v)
+		"m":
+			return Units.length(v, 0)
+	return str(v)
 
 
 # --- generated sections ------------------------------------------------------
@@ -248,33 +265,34 @@ static func auto(name: String) -> String:
 				Skills.fracture_mult(100.0), Skills.mistake_mult(100.0), Skills.quality_mod(100.0)])
 		"climate":
 			var c := Survival.cfg("climate")
-			lines.append("Coldest about [b]%.1f °C[/b] around %s, warmest about [b]%.0f °C[/b] around %s. Evenings cool slowly; mornings warm up faster." % [
-				float(c["night_min_c"]), _clock(float(c["coldest_hour"])), float(c["day_max_c"]), _clock(float(c["warmest_hour"]))])
+			lines.append("Coldest about [b]%s[/b] around %s, warmest about [b]%s[/b] around %s. Evenings cool slowly; mornings warm up faster." % [
+				Units.temp(float(c["night_min_c"])), _clock(float(c["coldest_hour"])), Units.temp(float(c["day_max_c"])), _clock(float(c["warmest_hour"]))])
 		"comfort":
 			var b := Survival.cfg("body")
-			lines.append("In your starting clothes you need at least [b]%.0f °C[/b]. These raise it:" % float(b["comfort_c"]))
-			lines.append("  •  being wet: up to +%.0f °C when soaked" % float(Survival.cfg("wetness")["comfort_penalty_c"]))
+			lines.append("In your starting clothes you need at least [b]%s[/b]. These raise it:" % Units.temp(float(b["comfort_c"])))
+			lines.append("  •  being wet: up to %s when soaked" % Units.temp_diff(float(Survival.cfg("wetness")["comfort_penalty_c"]), -1, true))
 			var nu := Survival.cfg("nutrition")
 			for g in Survival.GROUPS:
 				var gd: Dictionary = nu["groups"][g]
 				if gd.has("comfort_c"):
-					lines.append("  •  low %s: +%.0f °C" % [str(gd["name"]).to_lower(), float(gd["comfort_c"])])
+					lines.append("  •  low %s: %s" % [str(gd["name"]).to_lower(), Units.temp_diff(float(gd["comfort_c"]), -1, true)])
 			for st in nu["stages"]:
 				if float(st.get("comfort_c", 0.0)) > 0.0:
-					lines.append("  •  %s: +%.0f °C" % [str(st["name"]).to_lower(), float(st["comfort_c"])])
-			lines.append("  •  sleeping on bare ground: +%.0f °C" % float(b["sleep_comfort_penalty_c"]))
+					lines.append("  •  %s: %s" % [str(st["name"]).to_lower(), Units.temp_diff(float(st["comfort_c"]), -1, true)])
+			lines.append("  •  sleeping on bare ground: %s" % Units.temp_diff(float(b["sleep_comfort_penalty_c"]), -1, true))
 		"body_stages":
 			var b := Survival.cfg("body")
 			for st in b["stages"]:
-				lines.append("  •  [b]%s[/b] below %.0f °C: %s" % [st["name"], float(st["below"]), _effects(st, "a warning (shivering burns food and tires you)")])
-			lines.append("  •  [b]Death[/b] below %.0f °C" % float(b["fatal_below"]))
+				lines.append("  •  [b]%s[/b] below %s: %s" % [st["name"], Units.temp(float(st["below"])), _effects(st, "a warning (shivering burns food and tires you)")])
+			lines.append("  •  [b]Death[/b] below %s" % Units.temp(float(b["fatal_below"])))
 		"wetness":
 			var w := Survival.cfg("wetness")
 			var names := PackedStringArray()
 			for st in w["stages"]:
 				names.append("%s above %d" % [st["name"], int(st["above"])])
-			lines.append("Water wets you by how deep it is where you stand: knee-deep (0.5 m) to about [b]%d[/b] out of 100, and [b]%.1f m[/b] (chest height) or deeper soaks you to 100, within about a game minute. Out of the water you dry by %.0f points an hour, plus %.1f for every °C of warmth you feel, so you dry much faster in the warm afternoon (and by a %s, once there is one). Stages: %s." % [
-				roundi(Survival.wet_cap(0.5)), float(w["soaked_depth_m"]), float(w["dry_base_per_hour"]), float(w["dry_per_c_hour"]), link("entry:fire", "fire"), ", ".join(names)])
+			lines.append("Water wets you by how deep it is where you stand: knee-deep (%s) to about [b]%d[/b] out of 100, and [b]%s[/b] (chest height) or deeper soaks you to 100, within about a game minute. Out of the water you dry by %.0f points an hour, plus %.1f for every %s of warmth you feel, so you dry much faster in the warm afternoon (and by a %s, once there is one). Stages: %s." % [
+				Units.length(0.5), roundi(Survival.wet_cap(0.5)), Units.length(float(w["soaked_depth_m"])), float(w["dry_base_per_hour"]),
+				float(w["dry_per_c_hour"]) / (1.8 if Units.imperial() else 1.0), "°F" if Units.imperial() else "°C", link("entry:fire", "fire"), ", ".join(names)])
 		"water":
 			var h := Survival.cfg("hydration")
 			lines.append("You start at %d%%. It drops by %.1f an hour, up to %.1f more while you work, and more slowly asleep. Each sip gives +%d." % [
@@ -308,15 +326,15 @@ static func auto(name: String) -> String:
 			for st in fa["stages"]:
 				lines.append("  •  [b]%s[/b] after %d h awake: %s" % [st["name"], int(st["above"]), _effects(st, "a warning")])
 			lines.append("  •  At [b]%d h[/b] you collapse and fall asleep where you stand." % int(fa["collapse_hours"]))
-			lines.append("Sleep needs at least %d h awake and a body temperature of at least %.0f °C. Each hour asleep takes away %d h of tiredness. You wake when rested, or when you get too cold (below %.1f °C). While every player sleeps, time runs [b]x%d[/b]." % [
-				int(fa["min_to_sleep"]), float(fa["sleep_min_core_c"]), int(fa["recover_per_hour"]), float(fa["wake_below_core_c"]), int(fa["sleep_time_scale"])])
+			lines.append("Sleep needs at least %d h awake and a body temperature of at least %s. Each hour asleep takes away %d h of tiredness. You wake when rested, or when you get too cold (below %s). While every player sleeps, time runs [b]x%d[/b]." % [
+				int(fa["min_to_sleep"]), Units.temp(float(fa["sleep_min_core_c"])), int(fa["recover_per_hour"]), Units.temp(float(fa["wake_below_core_c"])), int(fa["sleep_time_scale"])])
 		"respawn":
 			var r := Survival.cfg("respawn")
 			lines.append("You come back with %d%% water, %d kcal and every nutrient group at %d." % [int(r["hydration"]), int(r["kcal"]), int(r["groups"])])
 		"carry":
 			var cc := GameData.carry_cfg()
-			lines.append("Weight only slows you down: full speed up to %d kg, then slower, down to x%.1f speed at %d kg. No sprinting above %d kg." % [
-				int(cc["comfortable_kg"]), float(cc["slowest_speed"]), int(cc["heavy_kg"]), int(cc["no_sprint_above_kg"])])
+			lines.append("Weight only slows you down: full speed up to %s, then slower, down to x%.1f speed at %s. No sprinting above %s." % [
+				Units.mass(float(cc["comfortable_kg"]), 0), float(cc["slowest_speed"]), Units.mass(float(cc["heavy_kg"]), 0), Units.mass(float(cc["no_sprint_above_kg"]), 0)])
 	return "\n".join(lines)
 
 
@@ -336,7 +354,7 @@ static func _effects(st: Dictionary, none: String) -> String:
 	if float(st.get("fatigue", 1.0)) > 1.0:
 		parts.append("you tire x%s faster" % String.num(float(st["fatigue"]), 2))
 	if float(st.get("comfort_c", 0.0)) > 0.0:
-		parts.append("you need %.0f °C more warmth" % float(st["comfort_c"]))
+		parts.append("you need %s more warmth" % Units.temp_diff(float(st["comfort_c"])))
 	return none if parts.is_empty() else ", ".join(parts)
 
 
@@ -485,7 +503,7 @@ static func _item_text(iid: String) -> String:
 	var stage: String = d.get("stage", "")
 	if stage != "" and stage != "raw":
 		head += "   ·   %s stage (quality up to %d)" % [GameData.stage_name(stage), int(GameData.stage_ceiling(stage))]
-	head += "   ·   %s kg   ·   stacks to %d" % [String.num(float(d.get("weight", 0.0)), 2), int(d.get("stack", 1))]
+	head += "   ·   %s   ·   stacks to %d" % [Units.mass(float(d.get("weight", 0.0)), 2), int(d.get("stack", 1))]
 	lines.append(head)
 	var does := tool_uses(iid)
 	if does != "":

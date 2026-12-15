@@ -214,11 +214,11 @@
 					"id": "temperature",
 					"title": "Body temperature and wetness",
 					"text": [
-						"Your core temperature (Body, top left) is normally 37 °C. When the air you feel is colder than you need (see {entry:climate|climate}), you lose heat: the colder it is, the faster. When it's warmer, you warm back up.",
-						"Working (swinging a tool) and walking make heat. Below 36 °C you shiver: it warms you a little, but it burns {entry:food|food} and tires you faster.",
+						"Your core temperature (Body, top left) is normally {c:37}. When the air you feel is colder than you need (see {entry:climate|climate}), you lose heat: the colder it is, the faster. When it's warmer, you warm back up.",
+						"Working (swinging a tool) and walking make heat. Below {c:36} you shiver: it warms you a little, but it burns {entry:food|food} and tires you faster.",
 						"[b]Hypothermia stages:[/b]",
 						"{auto:body_stages}",
-						"[b]Wetness.[/b] {auto:wetness} Being wet raises the temperature you need, by up to 10 °C when soaked, so a wet night is far colder than a dry one.",
+						"[b]Wetness.[/b] {auto:wetness} Being wet raises the temperature you need, by up to {dc:10} when soaked, so a wet night is far colder than a dry one.",
 						"[b]Staying warm for now:[/b] keep working, stay out of the water after dark, and don't stand still at night. {entry:fire|Fire} (M4) and {entry:shelter|shelter} (M5) will add warmth. F6 has a warmth stand-in for testing."
 					]
 				},
@@ -250,7 +250,7 @@
 					"text": [
 						"The Rest meter counts hours awake. It builds faster while you work, and when you're thirsty, hungry, low on starch or shivering.",
 						"{auto:rest}",
-						"Press [b]Z[/b] to lie down anywhere, and Z again to get up. Sleeping on the bare ground needs 3 °C more warmth (see {entry:climate|climate}); bedding is planned.",
+						"Press [b]Z[/b] to lie down anywhere, and Z again to get up. Sleeping on the bare ground needs {dc:3} more warmth (see {entry:climate|climate}); bedding is planned.",
 						"Tiredness lowers the quality of what you craft. The craft panel says how much your state costs."
 					]
 				},
@@ -293,7 +293,7 @@
 		"stick": "Fallen under trees: look around the trunks. Felling a tree drops more from its crown. Deadwood is sound; punky (half-rotten) sticks score lower.",
 		"hammerstone": "Rounded stones along the stream banks. Granite or limestone; weathered ones score lower.",
 		"chert_nodule": "Nodules lying on the limestone hill east of the start. Sound ones knap best; flawed ones fracture more often.",
-		"nettle_stalks": "Nettle patches grow on grass about 5-14 m from the stream. Press E on a patch to gather 4 fresh stalks.",
+		"nettle_stalks": "Nettle patches grow on grass about {m:5} to {m:14} from the stream. Press E on a patch to gather 4 fresh stalks.",
 		"birch_bark": "Peel it off a standing birch (4 strips) or a birch log (6) by holding the left mouse button with a sharp flake.",
 		"billet": "Cut from a felled log: hold the left mouse button on the log with an axe.",
 		"dirt": "Loosen soil with a digging stick, then scoop it up (hold E, or use a spade).",
