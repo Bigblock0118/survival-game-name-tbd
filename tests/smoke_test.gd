@@ -1492,7 +1492,7 @@ func _test_crafting_depth() -> void:
 
 
 func _test_m2_gathering() -> void:
-	print("-- M2 gathering: sticks, nettles, bark, billets")
+	print("-- M2 gathering: sticks, nettles, bark, raw timber")
 	_clear_inv()
 	var green := 0
 	for e in entities.of_type("item"):
@@ -1531,19 +1531,35 @@ func _test_m2_gathering() -> void:
 		r = authority.request_swing(1, {"kind": "entity", "id": birch["id"]})
 	check(r.get("completed", false) and authority.count_item(1, "birch_bark") == 1, "3 flake swings peel a sheet of birch bark")
 	check(Gathering.bark_left(birch) == Gathering.BARK_ON_TREE - 1, "the tree has less bark left")
-	# Billets from a felled log.
+	# Raw timber (item ID "billet") from a felled log.
 	var lg: Dictionary = entities.of_type("log")[0]
 	var len0: float = lg["length"]
 	_stand(TreeLogic.log_aabb(lg).get_center() + Vector3(0, 0, 0.8))
 	_hold_last("stone_hand_axe")
 	var need := Gathering.buck_needed(lg)
+	var cut_said: Array[String] = []
+	var cut_listen := func(_p: int, t: String): cut_said.append(t)
+	authority.feedback.connect(cut_listen)
 	for i in need:
 		tick(5000)
 		r = authority.request_swing(1, {"kind": "entity", "id": lg["id"]})
-	check(r.get("completed", false) and authority.count_item(1, "billet") == 1, "%d axe swings cut a billet off the log" % need)
+	authority.feedback.disconnect(cut_listen)
+	check(r.get("completed", false) and authority.count_item(1, "billet") == 1, "%d axe swings cut raw timber off the log" % need)
 	check(_approx(float(lg["length"]), len0 - 0.5, 0.01), "the log is 0.5 m shorter")
 	var bil = Inventory.get_slot(authority.inventory(1), _addr_of("billet"))
-	check(bil != null and bil["state"]["parts"][0]["material"] == lg["species"], "the billet is the log's species")
+	check(bil != null and bil["state"]["parts"][0]["material"] == lg["species"], "the raw timber is the log's species")
+	# Raw timber replaced the billet: the player reads "raw timber", never "billet" (the item ID stays "billet").
+	var cut_msg: String = cut_said[-1] if cut_said.size() > 0 else "nothing"
+	check(ItemDefs.item_name("billet") == "Raw timber" and cut_msg.contains("raw timber") and not cut_msg.to_lower().contains("billet"),
+		"the item is called Raw timber, and cutting it says so (\"%s\")" % cut_msg)
+	var help_text: String = (load("res://scripts/ui/hud.gd") as GDScript).get_script_constant_map().get("HELP", "")
+	check(help_text.contains("raw timber") and not help_text.to_lower().contains("billet"), "the F1 help says raw timber, not billet")
+	var billet_pages := []
+	for p in GuideBook.all_pages():
+		if GuideBook.title(p).to_lower().contains("billet") or GuideBook.plain(p).to_lower().contains("billet"):
+			billet_pages.append(p)
+	check(billet_pages.is_empty() and GuideBook.title("item:billet") == "Raw timber",
+		"no field guide page says billet %s; the item page is titled %s" % [str(billet_pages), GuideBook.title("item:billet")])
 
 
 ## The debug menu's time skips (F6 -> Time, and T): forward only, through

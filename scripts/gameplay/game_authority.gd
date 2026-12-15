@@ -560,7 +560,7 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 	if e["type"] == "log" and ToolDefs.can_chop(tool_id):
 		return Gathering.buck(self, pid, id, e, tool_id, q)
 	if e["type"] == "log":
-		return _fail(pid, "Cut billets from a log with an axe; peel birch bark with a sharp flake.")
+		return _fail(pid, "Cut raw timber from a log with an axe; peel birch bark with a sharp flake.")
 	if e["type"] != "tree":
 		return _fail(pid, "Nothing to do here with %s (press E)." % ToolDefs.label(tool_id).to_lower())
 	if not ToolDefs.can_chop(tool_id):

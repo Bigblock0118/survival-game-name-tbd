@@ -17,7 +17,7 @@
 						"[b]4. Carving.[/b] With a {item:chert_flake|sharp flake} selected, carve sticks into a {recipe:basic_digging_stick|basic} or {recipe:refined_digging_stick|refined digging stick} and an {recipe:haft|axe haft}. A flake also peels {item:birch_bark|birch bark} off birches.",
 						"[b]5. Cordage.[/b] Gather {item:nettle_stalks|nettle stalks} (E on a nettle patch). Drop them on the ground for a day to ret, then twist {recipe:cordage|cordage}.",
 						"[b]6. A real axe.[/b] Knap a {recipe:axe_head|stone axe head}, then bind head, haft and cordage into a {recipe:hafted_stone_axe|hafted stone axe}. Or fold a {recipe:bark_basket|bark basket} to carry more.",
-						"[b]7. Wood.[/b] Fell a tree ({entry:felling|how}), cut a {item:billet|billet} from the log and carve a {recipe:wooden_spade|wooden spade}. A stump makes a good bench.",
+						"[b]7. Wood.[/b] Fell a tree ({entry:felling|how}), cut {item:billet|raw timber} from the log and carve a {recipe:wooden_spade|wooden spade}. A stump makes a good bench.",
 						"[b]Stay alive.[/b] Drink at the stream (look at the water and hold E). Watch the meters top left: nights are close to freezing, and the stream soaks you if you wade in. See {entry:temperature|body temperature} and {entry:water|water}. For now, food comes from the debug menu (F6).",
 						"Stuck? The box under the crosshair lists the keys that work on what you're looking at. A grey line says what's missing."
 					]
@@ -53,7 +53,7 @@
 					"id": "workpieces",
 					"title": "Laying stock down (workpieces)",
 					"text": [
-						"Crafting happens in the world. Select craft stock on the hotbar (a stick, nodule, billet, nettle stalks, bark or an axe head) and right-click it onto a rock, a stump, a log or the ground. It becomes a [b]workpiece[/b].",
+						"Crafting happens in the world. Select craft stock on the hotbar (a stick, nodule, raw timber, nettle stalks, bark or an axe head) and right-click it onto a rock, a stump, a log or the ground. It becomes a [b]workpiece[/b].",
 						"Press E on the workpiece and choose what to make. Until you start working it, \"Pick it back up\" returns the stock. Once you start, you can only abandon it.",
 						"[b]The surface matters.[/b] Stone is best for knapping, wood for carving. The ground works for everything, at lower quality.",
 						"{auto:surfaces}"
@@ -173,7 +173,7 @@
 					"text": [
 						"Trees need an axe: a {item:stone_hand_axe|stone hand axe} or a {item:hafted_stone_axe|hafted stone axe}.",
 						"First cut a [b]notch[/b] on the side you want the tree to fall toward. Then make the [b]back cut[/b] from the opposite side. The box under the crosshair shows which side you're on and how far each cut is.",
-						"The tree comes down as a log. Its crown drops {item:stick|sticks}. Hold LMB on the log with an axe to cut {item:billet|billets}, and peel bark off birch logs with a flake. The stump that's left is a good work surface."
+						"The tree comes down as a log. Its crown drops {item:stick|sticks}. Hold LMB on the log with an axe to cut {item:billet|raw timber}, and peel bark off birch logs with a flake. The stump that's left is a good work surface."
 					]
 				},
 				{

@@ -2,7 +2,7 @@
 
 **Engine:** Godot 4.8 stable, GDScript only. Older reports are in `docs/` (M2 is `docs/REPORT_M2.md`).
 **Tests:**
-- Smoke test **380 / 380 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting).
+- Smoke test **383 / 383 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber).
 - The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop. Since patch 2.1 it presses the real keys (right-click, E, Tab, F6, Esc, G) and exits with an error if a check fails; patch 2.2 adds the HUD prompts and the field guide.
 
 **Saves:** the save format is now version 6 (version 5 added each player's meters; M3.1 adds workpiece flaws, outline placement and stages, and each player's crafting skills). Older saves are refused; start a new game.
@@ -156,6 +156,14 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - Stream water is always safe to drink.
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
+
+## Also in this build: raw timber replaces the billet
+
+Decided after M3.1 (see `ROADMAP.md`): felling still leaves a log, and cutting the log now gives **raw timber** instead of billets. Raw timber is used for everything billets were (the wooden spade, a work surface), and is later split into firewood (M4).
+
+- Only the name the player reads changed: the item, the field guide pages and `data/guide.json`, the log's action prompt, the cutting messages and the F1 help.
+- The item ID is still `billet`, so recipes, the F6 kit and saves keep working. The save version doesn't change.
+- Smoke test: 3 new checks (the item's name and the cutting message, the F1 help, and no field guide page saying "billet").
 
 ## Also in this build: M3.1, crafting depth
 

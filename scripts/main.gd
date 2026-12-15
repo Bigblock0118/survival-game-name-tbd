@@ -454,9 +454,9 @@ func _target_info() -> Array:
 			"log":
 				title = "%s log (%s, %s)" % [TreeLogic.SPECIES[e["species"]]["name"], e.get("condition", "green"), Units.length(float(e["length"]))]
 				if ToolDefs.can_chop(tool):
-					acts.append(["Hold LMB", "Cut a billet (%d/%d)" % [int(e.get("buck", 0)), Gathering.buck_needed(e)], true])
+					acts.append(["Hold LMB", "Cut raw timber (%d/%d)" % [int(e.get("buck", 0)), Gathering.buck_needed(e)], true])
 				else:
-					acts.append(["Hold LMB", "Cutting billets needs an axe", false])
+					acts.append(["Hold LMB", "Cutting raw timber needs an axe", false])
 				if e["species"] == "birch":
 					acts.append(_strip_action(e, tool))
 				info = "A work surface: right-click craft stock onto it"
