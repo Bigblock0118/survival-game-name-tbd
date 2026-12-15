@@ -8,7 +8,7 @@ Read `REPORT.md` first: it describes the current milestone, what changed and wha
 `ROADMAP.md` is the agreed plan for this game. Base every decision about what to build, and how a feature should work, on it. Don't work from a general idea of what a survival game needs.
 
 - **Choose work from the roadmap.** Take the next milestone in its status table, or an item the person you're working with names. Anything the roadmap doesn't list is new scope: propose it before building it.
-- **Every game mechanic is an early draft.** Everything built so far (M0 to M3.1, described under "Current design" below) may be updated as the game progresses. Improve it when the work calls for it, and propose a large rework before starting it. When you change a mechanic, say what changed and why in the pull request, and update "Current design" and `ROADMAP.md` in the same branch.
+- **Every game mechanic is an early draft.** Everything built so far (M0 to M3.2, described under "Current design" below) may be updated as the game progresses. Improve it when the work calls for it, and propose a large rework before starting it. When you change a mechanic, say what changed and why in the pull request, and update "Current design" and `ROADMAP.md` in the same branch.
 - **Leave alone only what would break the game or is certain to cause conflicts.** Those things are listed under "Leave alone" below. Change one only after both developers agree.
 - **Open questions stay open until someone answers them.** Don't pick an answer for a question listed under "Open questions" in the roadmap. Ask the person you're working with, and offer options with a recommendation. A choice that the roadmap doesn't cover is handled the same way: ask, don't guess.
 - **Change the plan only in the open.** Record an answered question, a new decision, a new feature, or a milestone added, moved or split in `ROADMAP.md` in the same pull request. That way both developers see it and review it. Update the roadmap's status table when a milestone ends.
@@ -65,6 +65,7 @@ This is how the game works right now. All of it may change as the game progresse
 - Digging takes two steps: loosen or break the material in place, then collect it by hand (hold E) or with a spade. Loose material slumps.
 - Digging cell by cell takes the same time as, or slightly longer than, a whole-block cut with an equal-quality tool (currently 1.05–1.13×).
 - Trees are felled by technique: cut a notch on the side it should fall toward, then a back cut from the opposite side.
+- Felling leaves a log. Cutting the log gives **raw timber**, which replaced the billet (the item ID is still `billet`, so recipes and saves keep working). Raw timber is worked into tools and crafting items, or split into firewood (planned for M4: split firewood seasons faster than whole timber).
 - Inventory:
   - A 6-slot hotbar plus a container worn on the back.
   - Full blocks stack to 16, partial blocks (cells) to 64, tools to 1.

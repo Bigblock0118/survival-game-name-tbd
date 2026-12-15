@@ -17,8 +17,8 @@ Move        WASD, Space jump, Shift sprint, V fly
 Hotbar      1-6 or mouse wheel: choose what you hold
 Use         hold left mouse (empty slot = bare hands)
 Place       right mouse: places the selected block or material
-Craft       right mouse with stock (stick, nodule, billet, stalks, bark,
-            axe head) lays it on a rock, stump, log or the ground;
+Craft       right mouse with stock (stick, nodule, raw timber, stalks,
+            bark, axe head) lays it on a rock, stump, log or the ground;
             E on it: choose what to make, place the outline away from
             flaws, then knap/carve the grid (hover a cell for its risk)
             Assembly: hold left mouse on it, one step after another
@@ -41,7 +41,7 @@ Debug       F6 debug menu (items, test kit, time, saves)
 Digging is two steps: loosen or break the ground, then scoop it up.
 Tools wear out with use; better quality lasts longer.
 Felling: notch the side it should fall toward, then back-cut opposite.
-Logs: hold LMB with an axe to cut billets. Birch: peel bark with a flake.
+Logs: hold LMB with an axe to cut raw timber. Birch: peel bark with a flake.
 Green wood seasons in 2 days; nettle rets lying on the ground for 1.
 Survival: keep warm, dry, watered, fed and rested (top left). Nights are
 near freezing; wading soaks you and wet clothes chill you fast."""

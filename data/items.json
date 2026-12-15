@@ -93,7 +93,7 @@
 		"stick": {"name": "Stick", "category": "material", "stage": "raw", "weight": 0.4, "stack": 16,
 			"parts": [{"role": "digging_point", "weight": 1.0, "default": "birch", "default_condition": "deadwood"}],
 			"look": {"shape": "rod", "color": [0.55, 0.42, 0.28]}},
-		"billet": {"name": "Wood billet", "category": "material", "stage": "raw", "weight": 3.0, "stack": 4,
+		"billet": {"name": "Raw timber", "category": "material", "stage": "raw", "weight": 3.0, "stack": 4,
 			"parts": [{"role": "spade_blade", "weight": 1.0, "default": "oak", "default_condition": "green"}],
 			"look": {"shape": "log", "color": [0.6, 0.47, 0.3]}},
 		"chert_nodule": {"name": "Chert nodule", "category": "material", "stage": "raw", "weight": 1.2, "stack": 8,
