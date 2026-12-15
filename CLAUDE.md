@@ -64,6 +64,7 @@ This is how the game works right now. All of it may change as the game progresse
 - Digging takes two steps: loosen or break the material in place, then collect it by hand (hold E) or with a spade. Loose material slumps.
 - Digging cell by cell takes the same time as, or slightly longer than, a whole-block cut with an equal-quality tool (currently 1.05–1.13×).
 - Trees are felled by technique: cut a notch on the side it should fall toward, then a back cut from the opposite side.
+- Felling leaves a log. Cutting the log gives **raw timber**, which replaced the billet (the item ID is still `billet`, so recipes and saves keep working). Raw timber is worked into tools and crafting items, and later split into firewood (M4; how is an open question).
 - Inventory:
   - A 6-slot hotbar plus a container worn on the back.
   - Full blocks stack to 16, partial blocks (cells) to 64, tools to 1.
