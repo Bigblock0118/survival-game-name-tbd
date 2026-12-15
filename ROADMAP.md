@@ -27,11 +27,13 @@ Platform: Godot 4.8 stable, pure GDScript. Minimum spec: an RTX 2060 with 16 GB 
 
 ## Tool stages
 
-The plan for how tools grow from the first stick to iron. Stages 0 to 2 are the game's quality stages: Improvised (quality up to 40), Basic (up to 70) and Refined (up to 100). Stages 3 to 5 come with the copper bridge (M8) and the later ages. Conflicts between this plan and the rest of the roadmap are listed under "Open questions".
+The plan for how tools grow from the first stick to iron. Stages 0 to 2 are the game's quality stages: Improvised (quality up to 40), Basic (up to 70) and Refined (up to 100). Stages 3 to 5 come with the copper bridge (M8) and the later ages. The conflicts between this plan and the rest of the roadmap are all decided, and recorded here.
 
 **Decided:** the wooden spade keeps cutting whole sod and dirt blocks, as built in M0.2. This list was brainstormed before the spade was built, and the built game wins.
 
 **Decided:** sharp flakes stay as built. They are struck from a chert nodule with a hammerstone; there are no naturally sharp stones to pick up. Striking a flake is quick and teaches knapping in the first hour.
+
+**Decided:** hammers keep the plan, plus cold-hammering. Stage 3 (early copper, M8) has no metal hammers: stone and wooden hammers do the work, the hammerstone for metal and wooden mallets for woodwork and driving chisels. Casting comes first. New in Stage 3 is cold-hammering: copper edges can be hardened or shaped by hammering them with a hammerstone. Metal hammers, and real forging, still come with bronze (Stage 4).
 
 ### Stage 0: Improvised (from the start, quality up to 40)
 
@@ -56,7 +58,7 @@ The plan for how tools grow from the first stick to iron. Stages 0 to 2 are the 
 
 ### Stage 3: Early copper (M8)
 
-- **Tools:** hafted copper-edged axes, adzes, knives, chisels, hoes and basic picks; better scrapers and leather tools; the first metal tongs. Wooden hammers still do most of the work.
+- **Tools:** hafted copper-edged axes, adzes, knives, chisels, hoes and basic picks; better scrapers and leather tools; the first metal tongs. Stone and wooden hammers still do most of the work: the hammerstone for metal, wooden mallets for woodwork and driving chisels. Cold-hammering with a hammerstone hardens or shapes copper edges.
 - **Needs:** charcoal (a pit), fireclay crucibles, basic bellows (leather and wood), ore concentration (panning, a sluice) and smelting (a pit or a crucible). Casting comes first; real forging waits for metal hammers. Intermittent pumping is enough.
 - **What it opens up:** the first practical full-block tools for hard material, and bulk tools; faster woodwork, leather work and building, longer tool life, larger shelters, larger plots and faster clearing, surplus and winter preparation.
 
@@ -228,7 +230,8 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - **Bellows,** made from leather and wood (hides for the bags), which work in bursts. Lower quality means more frequent bursts are needed; intermittent pumping is enough. Needed to push enough air into the fire for smelting heat.
 - Geological prospecting from surface signs. Panning, a sluice and a sieve.
 - Smelting: a pit or bowl furnace, a fireclay crucible, then a simple furnace.
-- **First copper tools (Stage 3):** hafted copper-edged axes, adzes, knives, chisels, hoes and basic picks; better scrapers and leather tools; the first metal tongs. Wooden hammers still do most of the work. These are the first practical full-block tools for hard material, and bulk tools. Copper hoes and cutting tools mean larger plots and faster clearing.
+- **Cold-hammering:** harden or shape cast copper edges with a hammerstone.
+- **First copper tools (Stage 3):** hafted copper-edged axes, adzes, knives, chisels, hoes and basic picks; better scrapers and leather tools; the first metal tongs. Stone and wooden hammers still do most of the work (the hammerstone for metal, wooden mallets for woodwork and driving chisels), and cold-hammering with a hammerstone hardens or shapes the copper edges. These are the first practical full-block tools for hard material, and bulk tools. Copper hoes and cutting tools mean larger plots and faster clearing.
 - Casting comes first; forging waits for metal hammers (bronze).
 
 ### Later ages
@@ -302,7 +305,4 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 9. **HUD precision:** the survival meters show °C, % and kcal. Keep the numbers, or show only stage names for more realism?
 10. **Start time:** a new game starts at 08:00 at about 3 °C, so an idle player shivers within the first hour. Keep it, or start later?
 11. **Death penalty:** respawn with 80% water, 1500 kcal and nutrients at 40, items left where you died. Right for the playtest?
-
-Conflicts between the tool-stage plan and the rest of the roadmap (full-block tools, cordage, hand-held flakes, farming and husbandry, and hide work are decided: see "Tool stages"):
-
-12. **Hammers:** M8 used to list "tongs and hammers" among the first copper tools, but the plan says metal hammers come with bronze and wooden hammers do the work in Stage 3. Which?
+12. **Cold-hammering:** should cold-hammering also re-edge worn copper tools (like re-edging stone tools in M3.1), and should over-hammering make copper brittle until it's heated to soften it again (annealing)?
