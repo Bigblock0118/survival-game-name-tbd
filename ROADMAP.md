@@ -246,9 +246,9 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 6. **Placing from the basket:** should right-click fall back to the basket when the hotbar has none of the item?
 7. **Broken tools:** should they leave parts behind (a haft to reuse, a head to re-haft)?
 8. **Co-op position:** before the copper bridge (M7) or after?
-9. **HUD precision:** the survival meters show °C, % and kcal. Keep the numbers, or show only stage names for more realism?
-10. **Start time:** a new game starts at 08:00 at about 3 °C, so an idle player shivers within the first hour. Keep it, or start later?
-11. **Death penalty:** respawn with 80% water, 1500 kcal and nutrients at 40, items left where you died. Right for the playtest?
+9. **HUD precision:** answered by Kyle after the M3 playtest: **keep exact numbers.** The meters show °C, %, kcal and hours with the stage name beside each; clothes wetness now shows its % too.
+10. **Start time:** answered by Kyle after the M3 playtest: **keep the 08:00 start** (about 3 °C, so an idle player shivers within the first hour).
+11. **Death penalty:** answered by Kyle after the M3 playtest: **keep it for now** (respawn with 80% water, 1500 kcal and nutrients at 40, items left where you died). Revisit after the M6 playtest if needed.
 12. **Field guide unlocks:** show every page from the start (as now), or unlock pages as things are found or made?
 
 Conflicts between the tool-stage plan and the rest of the roadmap (full-block tools is decided: see "Tool stages"):

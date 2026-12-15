@@ -449,7 +449,7 @@ func set_vitals(v: Dictionary, air_c: float, felt_c: float, warmth: Dictionary) 
 	_vital("Rest", 1.0 - float(v["awake"]) / float(fa["collapse_hours"]), "%.0f h awake  %s" % [float(v["awake"]), Survival.rest_name(v)],
 		_stage_color(Survival.rest_stage(v)))
 	var ws := Survival.wet_stage(v)
-	_vital("Clothes", 1.0 - float(v["wet"]) / 100.0, Survival.wet_name(v), GOOD if ws.is_empty() else (Color(0.35, 0.6, 0.95)))
+	_vital("Clothes", 1.0 - float(v["wet"]) / 100.0, "%d%% wet  %s" % [roundi(float(v["wet"])), Survival.wet_name(v)], GOOD if ws.is_empty() else (Color(0.35, 0.6, 0.95)))
 	var groups: Dictionary = nu["groups"]
 	var low := Survival.low_groups(v)
 	var dl := PackedStringArray()
