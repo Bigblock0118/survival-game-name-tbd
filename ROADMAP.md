@@ -369,9 +369,11 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - **Weather.** Rain wets you slowly over time, not all at once like water (decided by Kyle after the M3 playtest); rainproof or water-resistant clothing slows it. Rain puts out fires (decided by Block).
 - **Chiseling (decided by Block):** carving placed blocks into finer shapes. A goal, not needed now. It needs a finer grid than the 0.5 m cells, so it's a large rework: propose it before building it.
 
-## Blocks and materials (brainstormed by Block, not decided)
+## Blocks and materials
 
-Block's brainstorm of blocks to add or improve, from the Stone Age to early copper. None of it is decided: an item becomes a plan when it is placed in a milestone. The notes in brackets say what is already built, or where a matching decision already sits.
+**Room for many block types (decided by Block):** the game's planning leaves room for many block types to be added, each with multiple variants and properties. The block storage has to grow for this (see "Block data" under "Open questions").
+
+The list below is Block's brainstorm of blocks to add or improve, from the Stone Age to early copper. It is not decided: an item becomes a plan when it is placed in a milestone. The notes in brackets say what is already built, or where a matching decision already sits.
 
 - **Approach:**
   - Keep the 1 m block / 0.5 m cell structure. Most placed building pieces are processed or loose forms. Trees, raw logs, fires and workpieces stay entities.
@@ -424,6 +426,7 @@ Block's brainstorm of blocks to add or improve, from the Stone Age to early copp
 
 ## Code structure
 
+- **Block storage that can grow:** Block decided that the plan leaves room for many block types with variants and properties (see "Blocks and materials"), so the world's block storage has to grow. How and when is open (see "Block data" under "Open questions").
 - **Split up `game_authority.gd` (planned by Block, once a milestone stabilizes).** It is the central hub and is already over 1,150 lines, and continued growth makes parallel work and reviews harder. Extract focused helpers that the authority forwards to, the way it already forwards crafting to `Workpieces` and fire rules to `Fires`. Candidates: survival stepping (`survive_now` and the meters), fire integration, and the settling logic (granular slumping and items settling).
   - It is a large rewrite of a shared file, so both developers agree on when (see "Leave alone" in `CLAUDE.md`). Do it between milestones, when no other branch is changing the file.
   - Until then, new systems go in their own helper, not in `game_authority.gd`.
@@ -479,7 +482,7 @@ Block's brainstorm of blocks to add or improve, from the Stone Age to early copp
 25. **Roof angles and peaks:** which roof angles and peaks are allowed?
 26. **Underground supports:** what counts as supported underground, such as how far apart beams can be, and do the wood species or condition matter?
 27. **Old shelter parts:** the shelter plan listed poles, bark slabs, bough or thatch bundles and leaf-litter bedding. Which of them stay as building materials? (Its support rule stays; decided by Block.)
-28. **Block data:** a placed block stores only a material number now (one byte per cell, about 250 kinds at most, nothing else). Carrying species, condition, moisture or fertility on placed blocks needs a new per-block data layer in the world, the save file and the threaded mesher. That is a large rework to propose before building. Is it wanted, and when: with M5's processed blocks, or with farming's soil?
+28. **Block data:** decided by Block: leave room for many block types, each with variants and properties. Today a placed block stores only a material number (one byte: about 250 kinds at most, with no variants or per-block data), and block properties are fixed tables in `voxel_defs.gd`, not data files. Making room means wider block numbers, block types defined in `data/` like items, and a per-block data layer for variants (species, condition, moisture, fertility), across the world, the save file and the threaded mesher. That is a large rework to propose before building. When should it happen: before M5 adds processed blocks, or with them?
 29. **Thin pieces:** the block brainstorm has bark sheets, wattle panels, fences and bedding as thin blocks, but the smallest voxel is a 0.5 m cell. Make them entities, or add thin shapes, as M5 adds slabs and stairs?
 30. **Ash piles:** should a burned-out fire leave an ash pile you can collect (ash is a decided fertilizer)? That would also clear away the cold-ash fires, which now stay in the world for good.
 
