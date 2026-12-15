@@ -126,8 +126,9 @@ All hide work is Stone Age and comes with small game. Scraping, rawhide and leat
 - **Scraping (fleshing), Stage 1:** clean a fresh hide with a stone scraper.
 - **Rawhide, Stages 1–2:** dry the scraped hide. Stiff and strong; gives rawhide thong cordage.
 - **Leather, Stage 2:** soften and tan the hide (for example brain tanning and smoking over a fire), for soft, airtight leather.
+- **Basic hide and fur clothing (decided):** a few items, such as a fur cloak, hide foot wraps and mitts. Each lowers the comfortable temperature through M3's existing comfort hook (`Survival.comfort_c`, which wetness and sleep already adjust). The full clothing system stays deferred (see "Clothing" under "Deferred features").
 
-Where it goes: with fish and small game, wherever those land (M4 for now). It needs animals, and smoking needs fire.
+Where it goes, basic hide and fur clothing included: with fish and small game, wherever those land (M4 for now). It needs animals, and smoking needs fire.
 
 ### Spoilage and preservation (decided)
 
@@ -220,7 +221,7 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
 - **Cattail roots at the stream edge.** They need digging, and wading in gets you wet under the M3 wetness rules.
 - **Acorns gathered under oaks,** then leached in water over game time (like retting) into the existing acorn meal.
 - **Regrowth:** picked patches come back over game days. Nettle patches don't regrow yet either; they will. Stone Age farming (tending and replanting wild patches) builds on this; see "Farming and husbandry" under "Tool stages".
-- **Fish and small game.** Much bigger than the rest: they need animals, a spear (the fire-hardened spear above) or traps, and AI to go with them. Spears, the first butchery and all hide work go with them: scraping, rawhide, and leather softened, tanned and smoked over a fire (see "Hide work" under "Tool stages"). Sinew and rawhide cordage go with them too (see "Cordage"). The raw and cooked fish and meat items exist since M3. Husbandry (capturing and penning small animals) comes after them and needs their animal AI.
+- **Fish and small game.** Much bigger than the rest: they need animals, a spear (the fire-hardened spear above) or traps, and AI to go with them. Spears, the first butchery and all hide work go with them: scraping, rawhide, and leather softened, tanned and smoked over a fire, and basic hide and fur clothing (see "Hide work" under "Tool stages"). Sinew and rawhide cordage go with them too (see "Cordage"). The raw and cooked fish and meat items exist since M3. Husbandry (capturing and penning small animals) comes after them and needs their animal AI.
 - Open: fish and small game may be too big for this milestone. Keep them in M4, or split them into their own milestone after it?
 
 ### M5: Shelter
@@ -280,7 +281,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - A hafted knife.
 - A club (Stage 0).
 - Simple scrapers and choppers (Stage 1).
-- Hide work (scraping in Stage 1, rawhide in Stages 1–2, leather in Stage 2; see "Hide work" under "Tool stages"): goes with fish and small game, wherever those land (M4 for now). Sinew and rawhide cordage go with it.
+- Hide work (scraping in Stage 1, rawhide in Stages 1–2, leather in Stage 2; see "Hide work" under "Tool stages"): goes with fish and small game, wherever those land (M4 for now). Basic hide and fur clothing (such as a fur cloak, hide foot wraps and mitts) and sinew and rawhide cordage go with it.
 - Withies: twisted green willow or hazel shoots, for heavy shelter lashing (Stage 0 cordage).
 - Grass or cattail-leaf twine: quick, weak, rots fast (Stage 0 cordage).
 - Inner-bark cord from basswood (linden) or willow, for strong rope and baskets (Stage 1 cordage).
@@ -297,7 +298,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - **Maps:** physical maps, carved or painted, whose precision depends on the tool.
 - **Food preparation and cleanliness:** any flat surface works; washable boards or polished stone improve results and reduce the risk of spoilage. Spoilage itself is decided for the Stone Age (see "Spoilage and preservation" under "Tool stages").
 - **Storage and preservation:** player-built, earth-cooled cellars slow spoilage, and dedicated smokehouses take smoking further. Smoking over a campfire comes earlier, in the Stone Age (see "Spoilage and preservation" under "Tool stages"). Preservation stacks with container quality and preparation.
-- **Clothing:** leather, fibre and cloth made into wearables. Insulation, durability and mobility come from material quality and crafting care. Clothing works with shelter and fire for body temperature. Includes rainproof or water-resistant layers that slow how fast rain wets you.
+- **Clothing:** leather, fibre and cloth made into wearables. Insulation, durability and mobility come from material quality and crafting care. Clothing works with shelter and fire for body temperature. Includes rainproof or water-resistant layers that slow how fast rain wets you. Basic hide and fur clothing comes earlier, with hide work (see "Hide work" under "Tool stages"); fibre and cloth, layers, mobility and durability stats, and rainproofing stay deferred.
 - **Full seasons and latitude-based climates:** seasons change temperature, food availability and fuel needs. Climates get colder to the north, toward arctic, and hotter to the south, toward desert and tropics. These need a larger world with chunk streaming.
 - **Weather.** Rain wets you slowly over time, not all at once like water (decided after the M3 playtest); rainproof or water-resistant clothing slows it.
 
@@ -312,7 +313,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 ## Follow-ups from M3
 
 - Rain and weather as a source of wetness (weather is deferred): slow, gradual soaking, reduced by rain-resistant clothing.
-- Clothing changes the comfortable temperature (clothing is deferred).
+- Clothing changes the comfortable temperature: first through basic hide and fur clothing, with hide work (see "Hide work" under "Tool stages"); the full clothing system is deferred.
 - Eating and drinking from the inventory panel, not only the hotbar.
 - Water safety (illness from stream water) is not modelled.
 
@@ -332,11 +333,13 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 12. **Firewood yields:** which tool wastes least when splitting raw timber (a hand axe, a hafted axe, or wedges and a mallet), and does tool quality also change the yield, as it does for speed and durability now?
 13. **Firewood scraps:** are scraps only tinder, or can larger offcuts be kindling?
 14. **Wedges:** splitting with wedges needs a mallet, and the wooden mallet is on the Stone Age "not yet placed" list. Do wedges need their own recipe, and where do they go?
-15. **Hide clothing:** hide work and leather are now Stone Age. Should basic hide and fur clothing come with them, with the full clothing system later?
-16. **Boiling:** it needs a container. Stone Age hot-stone boiling in bark or hide containers, or wait for pottery (M8)?
-17. **Sleep:** sleep should be a chosen recovery, not forced, but M3 makes you collapse at 48 h awake. Keep the collapse as a last resort?
-18. **Hydration:** it should be real but secondary, but M3 kills you 12 game hours after water hits 0. Is that secondary enough, or tune it in M6?
-19. **Spoilage placement:** does spoilage come with M4 foraging (food in the world), with fish and small game (raw meat and fish), or as its own Stone Age step on the "not yet placed" list?
-20. **Spoilage rate:** does food spoil faster when it's warm and slower in the cold (using M3's air temperature), or at a fixed rate for now?
-21. **Freshness in stacks:** when the same food at different freshness is stacked, average the freshness or keep separate stacks?
-22. **Spoiled food:** does it become a rotten item, and can that go into compost (now decided as a Stone Age fertilizer)?
+15. **Boiling:** it needs a container. Stone Age hot-stone boiling in bark or hide containers, or wait for pottery (M8)?
+16. **Sleep:** sleep should be a chosen recovery, not forced, but M3 makes you collapse at 48 h awake. Keep the collapse as a last resort?
+17. **Hydration:** it should be real but secondary, but M3 kills you 12 game hours after water hits 0. Is that secondary enough, or tune it in M6?
+18. **Spoilage placement:** does spoilage come with M4 foraging (food in the world), with fish and small game (raw meat and fish), or as its own Stone Age step on the "not yet placed" list?
+19. **Spoilage rate:** does food spoil faster when it's warm and slower in the cold (using M3's air temperature), or at a fixed rate for now?
+20. **Freshness in stacks:** when the same food at different freshness is stacked, average the freshness or keep separate stacks?
+21. **Spoiled food:** does it become a rotten item, and can that go into compost (now decided as a Stone Age fertilizer)?
+22. **Wear slots:** how many (one body slot, or body, feet and hands), and are they separate from the back container?
+23. **Making hide clothing:** tied on with rawhide thong (no sewing), or sewn with a bone awl and sinew thread (which needs butchery)?
+24. **Wet fur:** does wet fur keep you less warm, and does it dry by the fire like the clothes M3 already tracks?
