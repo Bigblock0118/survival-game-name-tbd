@@ -1868,9 +1868,10 @@ func _test_m4_fire(site: Vector3i) -> void:
 	_pass_hours(float(fc["tinder_minutes"]) / 60.0 + 0.02)
 	check(f["stage"] == "out", "with only green kindling, the tinder burns out (%s)" % f["stage"])
 
-	# A proper fire: tinder, 2 dry sticks, 3 seasoned oak billets.
+	# A proper fire: tinder, 2 dry sticks, 3 seasoned oak billets. Inside the flat
+	# site (x -1..5, z -1..2 are level grass), 3 blocks from the first fire.
 	_clear_inv()
-	var b2 := site + Vector3i(-3, 0, 0)
+	var b2 := site + Vector3i(5, 0, 0)
 	_stand(Vector3(b2.x + 0.5, b2.y + 1, b2.z + 1.8))
 	authority.give_stack(1, Gathering.stack_of("tinder_bundle", "birch_bark", "retted"))
 	_select("tinder_bundle")
@@ -1963,9 +1964,10 @@ func _test_m4_fire(site: Vector3i) -> void:
 	authority.request_place(1, "", _fire_at(fid))
 	authority.request_place(1, "", _fire_at(fid))
 	_give_raw("billet", "oak", "seasoned", 6)
-	_select("billet")
 	for i in 6:
+		_select("billet")   # billets stack to 4, so the 6 fill two slots
 		authority.request_place(1, "", _fire_at(fid))
+	check((f["lay"] as Array).size() == 8, "the night fire holds 2 sticks and all 6 billets (%d pieces)" % (f["lay"] as Array).size())
 	for i in Fires.strokes_needed(f, "fire_drill", 50.0):
 		authority.inventory(1)["hotbar"][Inventory.hotbar_size(authority.inventory(1)) - 1] = drill.duplicate(true)
 		authority.inventory(1)["sel"] = Inventory.hotbar_size(authority.inventory(1)) - 1
