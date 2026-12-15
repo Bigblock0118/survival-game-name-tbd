@@ -33,11 +33,11 @@ Platform: Godot 4.8 stable, pure GDScript. Minimum spec: an RTX 2060 with 16 GB 
 
 The plan for how tools grow from the first stick to iron. Stages 0 to 2 are the game's quality stages: Improvised (quality up to 40), Basic (up to 70) and Refined (up to 100). Stages 3 to 5 come with the copper bridge (M8) and the later ages. The conflicts between this plan and the rest of the roadmap are all decided, and recorded here.
 
-**Decided:** the wooden spade keeps cutting whole sod and dirt blocks, as built in M0.2. This list was brainstormed before the spade was built, and the built game wins.
+**Decided by Block:** the wooden spade keeps cutting whole sod and dirt blocks, as built in M0.2. This list was brainstormed before the spade was built, and the built game wins.
 
-**Decided:** sharp flakes stay as built. They are struck from a chert nodule with a hammerstone; there are no naturally sharp stones to pick up. Striking a flake is quick and teaches knapping in the first hour.
+**Decided by Block:** sharp flakes stay as built. They are struck from a chert nodule with a hammerstone; there are no naturally sharp stones to pick up. Striking a flake is quick and teaches knapping in the first hour.
 
-**Decided:** hammers keep the plan, plus cold-hammering. Stage 3 (early copper, M8) has no metal hammers: stone and wooden hammers do the work, the hammerstone for metal and wooden mallets for woodwork and driving chisels. Casting comes first. New in Stage 3 is cold-hammering: copper edges can be hardened or shaped by hammering them with a hammerstone. Metal hammers, and real forging, still come with bronze (Stage 4).
+**Decided by Block:** hammers keep the plan, plus cold-hammering. Stage 3 (early copper, M8) has no metal hammers: stone and wooden hammers do the work, the hammerstone for metal and wooden mallets for woodwork and driving chisels. Casting comes first. New in Stage 3 is cold-hammering: copper edges can be hardened or shaped by hammering them with a hammerstone. Metal hammers, and real forging, still come with bronze (Stage 4).
 
 ### Stage 0: Improvised (from the start, quality up to 40)
 
@@ -78,7 +78,7 @@ The plan for how tools grow from the first stick to iron. Stages 0 to 2 are the 
 - **Needs:** a bloomery first, then larger furnaces, with tighter airflow and heat balance.
 - **What it opens up:** large-scale building, land clearing, larger-scale farming (an ard or plough with draft animals, fertilizing at scale, irrigation) and industrial precursors. Metal makes kinetics and automation worth building. Later come machine tools and steam, on the same material-quality and hands-on rules.
 
-### Cordage (decided)
+### Cordage (decided by Block)
 
 Cordage comes in several realistic forms. Some need more tooling, and they serve different purposes.
 
@@ -100,18 +100,18 @@ The forms, by tool stage:
 
 Where they go: withies, grass twine, inner-bark cord and spruce-root lashing are on the Stone Age "not yet placed" list. Sinew and rawhide go with fish and small game and their hide work, wherever those land (M4 for now).
 
-### Farming and husbandry (decided)
+### Farming and husbandry (decided by Block)
 
 Farming and husbandry begin in the Stone Age, start simple, and grow with technology as the player advances.
 
 - **At every stage:** soil varies in hardness and base nutrients; each crop has its own water needs; weather and season affect crops (weather and seasons are deferred; see "Deferred features").
-- **Soil fertility (decided):** crops use up soil fertility; fertilizer puts it back. Leaving a plot fallow and rotating crops are real choices.
+- **Soil fertility (decided by Block):** crops use up soil fertility; fertilizer puts it back. Leaving a plot fallow and rotating crops are real choices.
 - **Stages 1–2 (Stone Age):**
   - Tend and replant wild patches: roots, tubers and seed from foraged plants. This builds on M4 foraging and regrowth.
   - Clear and loosen ground with a digging stick, then an early wooden hoe.
   - Crops grow over game days.
   - Simple soil traits: moisture and fertility.
-  - **Simple fertilizer (decided):** ash from burned-out fires (after M4 fire); manure once husbandry exists; compost that breaks down over game time, like retting.
+  - **Simple fertilizer (decided by Block):** ash from burned-out fires (after M4 fire); manure once husbandry exists; compost that breaks down over game time, like retting.
   - Simple pens of stakes and withies.
 - **Husbandry** starts once animals exist: capturing and penning small animals, after fish and small game. It needs animal AI. Its long-term reason is a sustainable supply of leather, dairy, eggs, wool and fat, where wild game runs out. Enclosure quality, feed and care matter.
 - **Copper and bronze (Stages 3–4):** better hoes and cutting tools, larger plots, faster clearing.
@@ -119,18 +119,19 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
 
 Where they go: Stone Age farming and husbandry are on the Stone Age "not yet placed" list (farming after M4's foraging and regrowth; husbandry after fish and small game, wherever those land). Copper hoes are among M8's first copper tools. The bronze and iron steps are under "Later ages".
 
-### Hide work (decided)
+### Hide work (decided by Block)
 
 All hide work is Stone Age and comes with small game. Scraping, rawhide and leather all arrive in the Stone Age; M8 only uses the leather for the bellows.
 
 - **Scraping (fleshing), Stage 1:** clean a fresh hide with a stone scraper.
 - **Rawhide, Stages 1–2:** dry the scraped hide. Stiff and strong; gives rawhide thong cordage.
 - **Leather, Stage 2:** soften and tan the hide (for example brain tanning and smoking over a fire), for soft, airtight leather.
-- **Basic hide and fur clothing (decided):** a few items, such as a fur cloak, hide foot wraps and mitts. Each lowers the comfortable temperature through M3's existing comfort hook (`Survival.comfort_c`, which wetness and sleep already adjust). The full clothing system stays deferred (see "Clothing" under "Deferred features").
+- **Hide containers** for hot-stone boiling (and hide-lined pits; see "Boiling" under M4 Fire).
+- **Basic hide and fur clothing (decided by Block):** a few items, such as a fur cloak, hide foot wraps and mitts. Each lowers the comfortable temperature through M3's existing comfort hook (`Survival.comfort_c`, which wetness and sleep already adjust). The full clothing system stays deferred (see "Clothing" under "Deferred features").
 
 Where it goes, basic hide and fur clothing included: with fish and small game, wherever those land (M4 for now). It needs animals, and smoking needs fire.
 
-### Spoilage and preservation (decided)
+### Spoilage and preservation (decided by Block)
 
 Simple spoilage comes in the Stone Age, with preservation right after it.
 
@@ -175,7 +176,7 @@ These are basic first versions. Any of their mechanics may be updated as the gam
 - **M1.2, hotbar and HUD.** A 6-slot hotbar plus a container worn on the back. Blocks stack to 16 and cells to 64. Tools wear with use, and durability scales with quality. A new, clearer HUD. `CLAUDE.md` and the smoke-test CI gate were added.
 - **M2, gathering and crafting.** A new game starts empty-handed (the test kit is on F6).
   - Gathering: sticks under trees, hammerstones by streams, chert nodules on outcrops, nettle patches, birch bark, crown sticks from felled trees, and raw timber cut from logs (first built as "billets").
-  - Raw timber (decided after M3.1): it replaces the billet. Felling still leaves a log; cutting the log gives raw timber. Raw timber is worked into tools and crafting items (everything billets were used for), or split into firewood (M4; see "Firewood" under M4 Fire). The item ID stays `billet`, so recipes and saves don't break.
+  - Raw timber (decided by Block after M3.1): it replaces the billet. Felling still leaves a log; cutting the log gives raw timber. Raw timber is worked into tools and crafting items (everything billets were used for), or split into firewood (M4; see "Firewood" under M4 Fire). The item ID stays `billet`, so recipes and saves don't break.
   - Crafting: lay stock on a stone, wood or ground surface and pick a recipe. Pattern recipes are knapped or carved cell by cell to an outline, with mistakes and fracture risk. Assembly jobs are timed steps.
   - Recipes: digging sticks (3 stages), sharp flakes, a hand axe, an axe head, a haft, a wooden spade, cordage, a hafted stone axe and a bark basket.
   - Curing in game time: green wood seasons in 48 hours, and fibre rets in 24 hours lying on the ground.
@@ -210,10 +211,15 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
 
 - Ignition with a fire drill or bow drill. Tinder dryness matters.
 - A fire registers in `GameAuthority.warmth_sources` (built in M3) to warm nearby players, and dries wet clothes faster (drying already scales with felt warmth).
-- Cooking methods: roasting first, which turns food into its `cooks_into` item (the cooked items exist since M3). Boiling and drying depend on containers and racks (the drying rack comes with spoilage; see "Spoilage and preservation" under "Tool stages", and the open question on boiling).
+- Cooking methods: roasting first, which turns food into its `cooks_into` item (the cooked items exist since M3). Drying depends on racks (the drying rack comes with spoilage; see "Spoilage and preservation" under "Tool stages").
+- **Boiling (decided by Block):** both Stone Age methods, with pottery (M8) later making boiling direct and bigger.
+  - **Bark pot on embers:** a watertight birch-bark container of water set on coals (not open flame). Simple, small and fragile; it burns if it boils dry. Comes with M4 fire, once a watertight bark container exists.
+  - **Hot-stone boiling:** stones heated in the fire, dropped into water in a watertight bark or hide container (or a hide-lined pit). Slower and more work, but bigger batches. Bark containers come with fire; hide containers with hide work.
+  - **Pottery (M8):** direct boiling, bigger and more durable.
+  - Still open: water containers, what boiling unlocks, which stones are safe to heat, and batch sizes and times (see "Open questions").
 - Fire stages: tinder → kindling → fuel.
 - A fuel table by wood species and condition, covering burn time, heat and ease of lighting.
-- **Firewood (decided):** raw timber is split into firewood.
+- **Firewood (decided by Block):** raw timber is split into firewood.
   - Firewood keeps the timber's species and condition (green or seasoned), which feed the fuel table.
   - Split firewood seasons faster than whole raw timber. Green wood takes 48 game hours now; the firewood time is a tuning number for M4.
   - Any of these can split it: a hand axe, a hafted axe, or wedges and a mallet. The tool type changes how much usable firewood you get versus scraps.
@@ -250,7 +256,7 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
 
 ### M7: Co-op
 
-Comes once all core systems have been tested and the game works solo (after the M6 Stone Age playtest and tuning). Until then, every system stays co-op ready (the Architecture rules in `CLAUDE.md`), so adding co-op later needs no rewrite.
+Comes once all core systems have been tested and the game works solo (after the M6 Stone Age playtest and tuning; decided by Block). Until then, every system stays co-op ready (the Architecture rules in `CLAUDE.md`), so adding co-op later needs no rewrite.
 
 - 2–8 players. A listen server first, then a dedicated headless server.
 - Chunk sync. Every edit goes through the authority, which is already in place.
@@ -261,7 +267,7 @@ Comes once all core systems have been tested and the game works solo (after the 
 
 Each step is here because a later one needs it: pottery gives grog for fireclay, fireclay lines the furnace and makes the crucible, hides make the bellows, and charcoal and the bellows together reach smelting heat.
 
-- **Pottery and pit firing.** Late Stone Age work, so the bridge starts before any metal. Fired pottery is needed for grog, and so for fireclay.
+- **Pottery and pit firing.** Late Stone Age work, so the bridge starts before any metal. Fired pottery is needed for grog, and so for fireclay. Pots also make boiling direct, bigger and more durable (see "Boiling" under M4 Fire).
 - **Leather** (from Stone Age hide work) for the bellows bags.
 - **A charcoal pit.** Needed because wood alone doesn't burn hot enough to smelt. Wood is stacked in a pit, covered with earth and lit from outside. The batch size scales with the pit. How much charcoal you get, and how good it is, depends strongly on the wood type and its dryness (the same species and conditions as the M4 fuel table).
 - **Fireclay:** clay plus grog. Grog is crushed fired clay, from broken or spare pottery. Needed for the furnace lining and the crucible, which plain clay can't survive.
@@ -293,7 +299,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - A hafted knife.
 - A club (Stage 0).
 - Simple scrapers and choppers (Stage 1).
-- Hide work (scraping in Stage 1, rawhide in Stages 1–2, leather in Stage 2; see "Hide work" under "Tool stages"): goes with fish and small game, wherever those land (M4 for now). Basic hide and fur clothing (such as a fur cloak, hide foot wraps and mitts) and sinew and rawhide cordage go with it.
+- Hide work (scraping in Stage 1, rawhide in Stages 1–2, leather in Stage 2; see "Hide work" under "Tool stages"): goes with fish and small game, wherever those land (M4 for now). Basic hide and fur clothing (such as a fur cloak, hide foot wraps and mitts), hide containers for hot-stone boiling, and sinew and rawhide cordage go with it.
 - Withies: twisted green willow or hazel shoots, for heavy shelter lashing (Stage 0 cordage).
 - Grass or cattail-leaf twine: quick, weak, rots fast (Stage 0 cordage).
 - Inner-bark cord from basswood (linden) or willow, for strong rope and baskets (Stage 1 cordage).
@@ -316,7 +322,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 
 ## Follow-ups from M2
 
-- Move crafting from pattern-based to action-based once the core systems are fleshed out, as decided for M2.
+- Move crafting from pattern-based to action-based once the core systems are fleshed out, as Block decided for M2.
 - Nettle patches should regrow.
 - Breaking chert in the ground may yield knappable nodules (see the open questions).
 - A workpiece resting on a log stays where it is if the log is cut up underneath it.
@@ -353,18 +359,21 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 13. **Firewood yields:** which tool wastes least when splitting raw timber (a hand axe, a hafted axe, or wedges and a mallet), and does tool quality also change the yield, as it does for speed and durability now?
 14. **Firewood scraps:** are scraps only tinder, or can larger offcuts be kindling?
 15. **Wedges:** splitting with wedges needs a mallet, and the wooden mallet is on the Stone Age "not yet placed" list. Do wedges need their own recipe, and where do they go?
-16. **Boiling:** it needs a container. Stone Age hot-stone boiling in bark or hide containers, or wait for pottery (M8)?
-17. **Sleep:** sleep should be a chosen recovery, not forced, but M3 makes you collapse at 48 h awake. Keep the collapse as a last resort?
-18. **Hydration:** it should be real but secondary, but M3 kills you 12 game hours after water hits 0. Is that secondary enough, or tune it in M6?
-19. **Spoilage placement:** does spoilage come with M4 foraging (food in the world), with fish and small game (raw meat and fish), or as its own Stone Age step on the "not yet placed" list?
-20. **Spoilage rate:** does food spoil faster when it's warm and slower in the cold (using M3's air temperature), or at a fixed rate for now?
-21. **Freshness in stacks:** when the same food at different freshness is stacked, average the freshness or keep separate stacks?
-22. **Spoiled food:** does it become a rotten item, and can that go into compost (now decided as a Stone Age fertilizer)?
-23. **Wear slots:** how many (one body slot, or body, feet and hands), and are they separate from the back container?
-24. **Making hide clothing:** tied on with rawhide thong (no sewing), or sewn with a bone awl and sinew thread (which needs butchery)?
-25. **Wet fur:** does wet fur keep you less warm, and does it dry by the fire like the clothes M3 already tracks?
+16. **Sleep:** sleep should be a chosen recovery, not forced, but M3 makes you collapse at 48 h awake. Keep the collapse as a last resort?
+17. **Hydration:** it should be real but secondary, but M3 kills you 12 game hours after water hits 0. Is that secondary enough, or tune it in M6?
+18. **Spoilage placement:** does spoilage come with M4 foraging (food in the world), with fish and small game (raw meat and fish), or as its own Stone Age step on the "not yet placed" list?
+19. **Spoilage rate:** does food spoil faster when it's warm and slower in the cold (using M3's air temperature), or at a fixed rate for now?
+20. **Freshness in stacks:** when the same food at different freshness is stacked, average the freshness or keep separate stacks?
+21. **Spoiled food:** does it become a rotten item, and can that go into compost (now decided as a Stone Age fertilizer)?
+22. **Wear slots:** how many (one body slot, or body, feet and hands), and are they separate from the back container?
+23. **Making hide clothing:** tied on with rawhide thong (no sewing), or sewn with a bone awl and sinew thread (which needs butchery)?
+24. **Wet fur:** does wet fur keep you less warm, and does it dry by the fire like the clothes M3 already tracks?
+25. **Water containers:** nothing carries water yet. What holds it (a watertight birch-bark container stitched with spruce-root lashing, hide), and does it come before boiling?
+26. **What boiling unlocks:** safe drinking water, faster acorn leaching, stews, rendering fat, hide glue?
+27. **Heating stones:** do some stones crack or burst when heated (wet, layered, chert), and which are safe to use?
+28. **Boiling batches and times:** set them for each method now, or leave them as M6 tuning numbers?
 
 Raised by M3.1 (crafting depth):
 
-26. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
-27. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90 quality; skill reaches 50 after about 200 strikes. Right for the playtest?
+29. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
+30. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90 quality; skill reaches 50 after about 200 strikes. Right for the playtest?
