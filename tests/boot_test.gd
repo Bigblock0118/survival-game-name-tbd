@@ -166,6 +166,7 @@ func _run() -> void:
 		root.push_input(_key(KEY_E))
 		await _frames(2)
 		_expect(not main.craft_panel.visible and player.input_enabled, "E closes the craft panel again")
+	await _test_guide_and_prompts(main, player)
 	main._quicksave()
 	await _frames(5)
 	main._quickload()
@@ -186,6 +187,55 @@ func _run() -> void:
 	print("BOOT CHECKS: %d failed" % failures)
 	print("BOOT TEST DONE")
 	quit(1 if failures > 0 else 0)
+
+
+## HUD action rows, the held-item line, and the field guide (G, links, Back,
+## the craft panel's guide button and the way back to the workpiece).
+func _test_guide_and_prompts(main: Node, player: Node) -> void:
+	await _frames(2)
+	print("target prompts: ", main._target_text())
+	_expect(main.hud._actions.get_child_count() > 0 and main._target_text().contains("[E]"), "the HUD lists what you can do with the workpiece")
+	print("held item line: ", main.hud._held_use.text)
+	_expect(main.hud._held_use.text != "", "the HUD says what the held item is for")
+	root.push_input(_key(KEY_G))
+	await _frames(2)
+	_expect(main.guide_panel.visible and not player.input_enabled and main.guide_panel.current_page() == "entry:first_day",
+		"G opens the field guide on 'Your first day'")
+	main.guide_panel._text.meta_clicked.emit("item:hammerstone")
+	await _frames(1)
+	_expect(main.guide_panel.current_page() == "item:hammerstone", "clicking a link opens that page")
+	main.guide_panel.go_back()
+	_expect(main.guide_panel.current_page() == "entry:first_day", "Back returns to the page before")
+	root.push_input(_key(KEY_G))
+	await _frames(2)
+	_expect(not main.guide_panel.visible and player.input_enabled, "G closes the guide and gives back control")
+	root.push_input(_key(KEY_E))
+	await _frames(3)
+	_expect(main.craft_panel.visible, "E reopens the craft panel")
+	if not main.craft_panel.visible:
+		return
+	var wp: int = main.craft_panel.wp_id
+	var gb := _button(main.craft_panel, "Field guide")
+	_expect(gb != null, "the craft panel has a field guide button")
+	if gb != null:
+		gb.pressed.emit()
+		await _frames(2)
+		print("guide from the craft panel: ", main.guide_panel.current_page())
+		_expect(main.guide_panel.visible and main.guide_panel.current_page() == "recipe:basic_digging_stick",
+			"the craft panel's guide button opens the chosen recipe")
+		root.push_input(_key(KEY_ESCAPE))
+		await _frames(2)
+		_expect(not main.guide_panel.visible and main.craft_panel.visible and main.craft_panel.wp_id == wp and not paused,
+			"Esc closes the guide and goes back to the workpiece")
+	root.push_input(_key(KEY_G))
+	await _frames(2)
+	_expect(main.guide_panel.visible and not main.craft_panel.visible, "G from the craft panel opens the guide too")
+	root.push_input(_key(KEY_G))
+	await _frames(2)
+	_expect(main.craft_panel.visible, "G closes it and goes back to the workpiece")
+	root.push_input(_key(KEY_E))
+	await _frames(2)
+	_expect(not main.craft_panel.visible and player.input_enabled, "E closes the craft panel")
 
 
 ## The first button under `node` whose text starts with `prefix`, or null.

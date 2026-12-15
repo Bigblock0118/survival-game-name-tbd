@@ -32,6 +32,7 @@ A new game starts with nothing. To skip ahead, press **F6** for the debug menu: 
 | Right mouse | Place the selected block, or lay stock on a surface to craft |
 | E | Pick up, gather, open a workpiece; hold E to scoop loose material |
 | Tab | Inventory |
+| G | Field guide: recipes, materials and tools, how each mechanic works, survival topics |
 | Q / Ctrl+Q | Drop one / drop the stack |
 | F5 / F9 | Quicksave / quickload |
 | F6 | Debug menu: spawn items, test kit, time skips, fly, back to spawn, saves, graphics, benchmark |
@@ -41,14 +42,14 @@ A new game starts with nothing. To skip ahead, press **F6** for the debug menu: 
 
 | Path | What's there |
 |---|---|
-| `data/` | Game data in JSON: materials, curing, items, quality, durability, the test kit and recipes. It is validated at startup; tune numbers here, not in code. |
+| `data/` | Game data in JSON: materials, curing, items, quality, durability, the test kit, recipes and the field guide's written text (`guide.json`). It is validated at startup; tune numbers here, not in code. |
 | `scenes/` | `main.tscn`, the only scene. Everything else is built in code. |
 | `scripts/core/` | Game clock and worker-thread helpers. |
 | `scripts/world/` | The sparse voxel world: chunks, meshing, raycasts and world generation. |
 | `scripts/entities/` | Trees, logs, dropped items, plants and workpieces, plus how they are drawn. |
 | `scripts/gameplay/` | `GameAuthority` (the single gateway for every change), inventory, quality, durability, crafting, gathering and curing. |
 | `scripts/player/` | Player controller, voxel movement and hit feedback. |
-| `scripts/ui/` | HUD, inventory, craft panel and debug menu. |
+| `scripts/ui/` | HUD, inventory, craft panel, field guide and debug menu. |
 | `scripts/save/` | Save and load. |
 | `scripts/bench/` | The F10 benchmark. |
 | `tests/` | The headless smoke test (the merge gate) and the boot test. |

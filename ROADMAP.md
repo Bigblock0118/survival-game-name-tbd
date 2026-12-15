@@ -50,6 +50,7 @@ Milestones M3 to M8 are a proposal: their order and grouping can still change.
   - Recipes: digging sticks (3 stages), sharp flakes, a hand axe, an axe head, a haft, a wooden spade, cordage, a hafted stone axe and a bark basket.
   - Curing in game time: green wood seasons in 48 hours, and fibre rets in 24 hours lying on the ground.
 - **M2.1, first playtest fixes.** E on a workpiece opens the craft panel again, laying stock down says what to do next, the inventory moved to Tab, and F6 opens a debug menu (items, test kit, time skips, fly, back to spawn, saves, graphics, benchmark).
+- **M2.2, clearer HUD and a field guide.** The crosshair box lists each possible action with its key, including greyed-out ones that say what's missing. The held item shows how to use it. **G** opens a field guide: written chapters on getting started, crafting mechanics, working the land and survival, plus a page per recipe and per item, generated from the game data. Survival systems not built yet (climate, temperature, food, water, death, fatigue, fire, shelter) already have pages marked as planned.
 
 ## Planned
 
@@ -141,6 +142,7 @@ Suggested to come before the copper bridge; not yet confirmed.
 - Breaking chert in the ground may yield knappable nodules (see the open questions).
 - A workpiece resting on a log stays where it is if the log is cut up underneath it.
 - Knapping and carving have no animation yet.
+- When a planned system is built, fill in its field guide page in `data/guide.json`: remove its `status`, and describe how it really works.
 
 ## Open questions
 
@@ -152,3 +154,4 @@ Suggested to come before the copper bridge; not yet confirmed.
 6. **Placing from the basket:** should right-click fall back to the basket when the hotbar has none of the item?
 7. **Broken tools:** should they leave parts behind (a haft to reuse, a head to re-haft)?
 8. **Co-op position:** before the copper bridge (M7) or after?
+9. **Field guide unlocks:** show every page from the start (as now), or unlock pages as things are found or made?

@@ -43,6 +43,7 @@ func _run() -> void:
 	_test_meshing()
 	report["mesh_thread_scaling"] = Benchmark.thread_scaling(world, 96)
 	_test_data()
+	_test_guide()
 	_test_quality()
 	_test_inventory()
 	_test_durability_rules()
@@ -1300,6 +1301,62 @@ func _test_m2_gathering() -> void:
 
 ## The debug menu's time skips (F6 -> Time, and T): forward only, through
 ## the authority, and "next 06:00" style targets.
+func _test_guide() -> void:
+	print("-- field guide (guide.json + generated pages)")
+	var pages := GuideBook.all_pages()
+	var missing := []
+	for rid in GameData.recipes():
+		if not GuideBook.exists("recipe:" + rid):
+			missing.append(rid)
+	for iid in GameData.items():
+		if not GuideBook.exists("item:" + iid):
+			missing.append(iid)
+	check(missing.is_empty(), "every recipe and every item has a guide page %s" % str(missing))
+	var no_source := []
+	for iid in GameData.items():
+		if GameData.recipes_making(iid).is_empty() and GameData.source(iid) == "":
+			no_source.append(iid)
+	check(no_source.is_empty(), "every item says where it comes from (a recipe or a source line) %s" % str(no_source))
+	var re := RegEx.new()
+	re.compile("\\[url=([^\\]]+)\\]")
+	var broken := []
+	var empty := []
+	var raw := []
+	for p in pages:
+		var t := GuideBook.text(p)
+		if GuideBook.plain(p).strip_edges() == "":
+			empty.append(p)
+		if t.contains("{"):
+			raw.append(p)
+		for m in re.search_all(t):
+			if not GuideBook.exists(m.get_string(1)):
+				broken.append("%s -> %s" % [p, m.get_string(1)])
+	check(broken.is_empty(), "every link in the guide (%d pages) opens a page %s" % [pages.size(), str(broken)])
+	check(empty.is_empty(), "no guide page is empty %s" % str(empty))
+	check(raw.is_empty(), "no guide page shows an unexpanded {token} %s" % str(raw))
+	for id in ["first_day", "workpieces", "quality", "curing", "climate", "temperature", "food", "water", "death"]:
+		check(GuideBook.exists("entry:" + id), "the guide has a page on %s" % id)
+	check(not GuideBook.planned("entry:first_day") and GuideBook.planned("entry:temperature"),
+		"built systems read as built, unbuilt ones as planned")
+	check(GuideBook.plain("entry:temperature").begins_with("Not in the game yet"), "a planned page opens with the 'not in the game yet' banner")
+	check(GuideBook.search("wet").has("entry:temperature"), "searching 'wet' finds the temperature page")
+	var stages := GuideBook.auto("stages")
+	var ok_stages := true
+	for sid in ["improvised", "basic", "refined"]:
+		ok_stages = ok_stages and stages.contains(str(int(GameData.stage_ceiling(sid))))
+	check(ok_stages, "the guide's stage ceilings come from the data")
+	var pat_rid := ""
+	for rid in GameData.recipes():
+		if GameData.recipe(rid)["kind"] == "pattern":
+			pat_rid = rid
+			break
+	check(pat_rid != "" and not (GuideBook.pattern("recipe:" + pat_rid)["pattern"] as Array).is_empty(),
+		"pattern recipes have a pattern preview (%s)" % pat_rid)
+	check(GuideBook.plain("recipe:" + pat_rid).contains("Start with"), "a recipe page says what to start with")
+	check(GuideBook.purpose("hammerstone") != "" and GuideBook.purpose("stick") != "", "the HUD has a purpose line for held items")
+	check(GuideBook.purpose("").contains("scoop"), "the HUD tells empty hands what they can do")
+
+
 func _test_debug_time() -> void:
 	print("-- debug menu: time skips")
 	_clear_inv()

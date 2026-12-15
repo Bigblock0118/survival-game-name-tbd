@@ -16,6 +16,9 @@ extends RefCounted
 const MATERIALS_PATH := "res://data/materials.json"
 const ITEMS_PATH := "res://data/items.json"
 const RECIPES_PATH := "res://data/recipes.json"
+const GUIDE_PATH := "res://data/guide.json"
+## Generated sections the field guide text may insert with {auto:NAME}.
+const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", "surfaces", "mistakes", "fracture", "carry"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "material", "part"]
 const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip"]
 const CRAFT_TOOLS := ["", "knap", "carve"]
@@ -40,6 +43,7 @@ static func reload() -> bool:
 	var m := _read(MATERIALS_PATH, errors)
 	var it := _read(ITEMS_PATH, errors)
 	var rc := _read(RECIPES_PATH, errors)
+	var gd := _read(GUIDE_PATH, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
 		"conditions": m.get("conditions", {}), "roles": m.get("roles", {}),
@@ -49,6 +53,7 @@ static func reload() -> bool:
 		"curing": m.get("curing", {}),
 		"recipes": rc.get("recipes", {}), "blanks": rc.get("blanks", {}), "surfaces": rc.get("surfaces", {}),
 		"craft": rc.get("settings", {}),
+		"guide": gd.get("chapters", []), "sources": gd.get("sources", {}),
 		"errors": errors,
 	}
 	Engine.set_meta(META, db)
@@ -125,6 +130,26 @@ static func craft_cfg() -> Dictionary:
 ## Curing rule for a material category ({} = none).
 static func curing(category: String) -> Dictionary:
 	return _db()["curing"].get(category, {})
+
+
+## Field guide chapters (written entries) from data/guide.json.
+static func guide_chapters() -> Array:
+	return _db()["guide"]
+
+
+## How to get an item that no recipe makes ("" = none written).
+static func source(item_id: String) -> String:
+	return _db()["sources"].get(item_id, "")
+
+
+## Recipe ids that make this item, in file order.
+static func recipes_making(item_id: String) -> Array[String]:
+	var out: Array[String] = []
+	var rs: Dictionary = _db()["recipes"]
+	for rid in rs:
+		if rs[rid].get("output", "") == item_id:
+			out.append(rid)
+	return out
 
 
 ## Recipe ids that start from this item, in file order.
@@ -224,6 +249,57 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 			_err.call("recipes settings", "missing '%s'" % k)
 	for rid in db["recipes"]:
 		_validate_recipe(rid, db["recipes"][rid], db, errors)
+	_validate_guide(db, errors)
+
+
+## Every guide token must point at something real, and every item needs a way
+## to get it: a recipe that makes it or a line under "sources".
+static func _validate_guide(db: Dictionary, errors: Array[String]) -> void:
+	var items: Dictionary = db["items"]
+	var recipes: Dictionary = db["recipes"]
+	var entries := {}
+	var texts: Array[String] = []
+	for ch in db["guide"]:
+		if not (ch is Dictionary) or not ch.has("id") or not ch.has("title"):
+			errors.append("guide: every chapter needs an id and a title")
+			continue
+		for en in ch.get("entries", []):
+			var eid: String = en.get("id", "")
+			if eid == "" or entries.has(eid):
+				errors.append("guide: entry id '%s' is missing or used twice" % eid)
+			entries[eid] = true
+			if not ["", "planned", "building"].has(en.get("status", "")):
+				errors.append("guide entry %s: status must be \"planned\", \"building\" or left out" % eid)
+			for line in en.get("text", []):
+				texts.append(str(line))
+	for iid in db["sources"]:
+		if not items.has(iid):
+			errors.append("guide sources: unknown item '%s'" % iid)
+		texts.append(str(db["sources"][iid]))
+	var made := {}
+	for rid in recipes:
+		made[recipes[rid].get("output", "")] = true
+	for iid in items:
+		if not made.has(iid) and not (db["sources"] as Dictionary).has(iid):
+			errors.append("guide: item '%s' has no recipe and no line under sources (say how to get it)" % iid)
+	var re := RegEx.new()
+	re.compile(GuideBook.TOKEN)
+	for t in texts:
+		for m in re.search_all(t):
+			var kind := m.get_string(1)
+			var id := m.get_string(2)
+			var ok := false
+			match kind:
+				"item":
+					ok = items.has(id)
+				"recipe":
+					ok = recipes.has(id)
+				"entry":
+					ok = entries.has(id)
+				"auto":
+					ok = GUIDE_AUTOS.has(id)
+			if not ok:
+				errors.append("guide: '{%s:%s}' points at nothing" % [kind, id])
 
 
 static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors: Array[String]) -> void:

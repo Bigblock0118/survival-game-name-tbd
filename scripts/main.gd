@@ -25,6 +25,8 @@ var _ready_done := false
 var inv_panel: InventoryPanel
 var debug_menu: DebugMenu
 var craft_panel: CraftPanel
+var guide_panel: GuidePanel
+var _guide_return_wp := -1   # workpiece to reopen when the guide closes
 var _tool_q := -1.0
 var _spawn_point := Vector3.ZERO
 
@@ -91,10 +93,14 @@ func _start_world() -> void:
 	hud.add_child(craft_panel)
 	craft_panel.setup(authority)
 	craft_panel.finished.connect(_close_panels)
+	guide_panel = GuidePanel.new()
+	hud.add_child(guide_panel)
+	guide_panel.setup()
+	craft_panel.guide_requested.connect(func(page): _open_guide(page, craft_panel.wp_id))
 	player.workpiece_opened.connect(_open_workpiece)
 	apply_quality(quality)
-	hud.message("Early spring, day 1. You have nothing. F1 shows the controls, Tab opens the inventory.", 10.0)
-	hud.message("Look for fallen sticks under the trees, stones along the stream and chert nodules on the limestone hill to the east.", 14.0)
+	hud.message("Early spring, day 1. You have nothing. F1 shows the controls, Tab opens the inventory, G the field guide.", 10.0)
+	hud.message("Look for fallen sticks under the trees, stones along the stream and chert nodules on the limestone hill to the east. G → \"Your first day\" walks you through the first tools.", 14.0)
 	hud.message("Right-click a stick or nodule onto a rock, stump or the ground, then press E on it to choose what to make. F6 opens the debug menu (test kit, items, time).", 16.0)
 	for e in GameData.errors():
 		hud.message("DATA ERROR: " + e, 30.0)
@@ -203,10 +209,21 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	match event.keycode:
 		KEY_ESCAPE:
-			if inv_panel.visible or debug_menu.visible or craft_panel.visible:
+			if guide_panel.visible:
+				_close_guide()
+			elif inv_panel.visible or debug_menu.visible or craft_panel.visible:
 				_close_panels()
 			else:
 				_set_paused(not get_tree().paused)
+		KEY_G:
+			if get_tree().paused:
+				pass
+			elif guide_panel.visible:
+				_close_guide()
+			elif craft_panel.visible:
+				_open_guide(craft_panel.guide_page(), craft_panel.wp_id)
+			else:
+				_open_guide("")
 		KEY_F6:
 			if not get_tree().paused:
 				_toggle_panel(debug_menu)
@@ -265,8 +282,26 @@ func _toggle_panel(panel: Control) -> void:
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
 
+## Open the field guide on `page` ("" = where it was). When it was opened
+## from a workpiece, closing it returns to that workpiece.
+func _open_guide(page: String, return_wp := -1) -> void:
+	_close_panels()
+	_guide_return_wp = return_wp
+	guide_panel.open_on(page)
+	player.input_enabled = false
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+func _close_guide() -> void:
+	var back_to := _guide_return_wp
+	_close_panels()
+	if back_to >= 0 and not entities.get_entity(back_to).is_empty():
+		_open_workpiece(back_to)
+
+
 func _close_panels() -> void:
-	for panel in [inv_panel, debug_menu, craft_panel]:
+	_guide_return_wp = -1
+	for panel in [inv_panel, debug_menu, craft_panel, guide_panel]:
 		if panel.visible:
 			panel.call("close")
 	player.input_enabled = true
@@ -354,7 +389,7 @@ func _update_hud() -> void:
 	hud.set_inventory(inv)
 	hud.set_load(authority.carry_kg(1), authority.speed_factor(1), authority.can_sprint(1), authority.heavy_kg())
 	var info := _target_info()
-	hud.set_target(info[0], info[1])
+	hud.set_target(info[0], info[1], info[2])
 	hud.set_progress(authority.work_progress(1, player.target) if not player.target.is_empty() else 0.0)
 	if hud.perf_visible():
 		hud.set_perf(_perf_text())
@@ -362,73 +397,138 @@ func _update_hud() -> void:
 
 func _target_text() -> String:
 	var info := _target_info()
-	return info[0] if info[1] == "" else "%s  -  %s" % [info[0], info[1]]
+	var parts := PackedStringArray([info[0]])
+	if info[1] != "":
+		parts.append(info[1])
+	for act in info[2]:
+		parts.append("[%s] %s%s" % [act[0], act[1], "" if act[2] else " (not possible)"])
+	return "  -  ".join(parts)
 
 
-## [title, detail] for the target box under the crosshair.
+## [title, detail, actions] for the target box under the crosshair. Each
+## action is [key, text, possible]; an impossible one says what's missing.
 func _target_info() -> Array:
 	var t := player.target
 	if t.is_empty():
-		return ["", ""]
-	if t["kind"] == "entity":
-		var e := entities.get_entity(t["id"])
-		if e.is_empty():
-			return ["", ""]
-		match e["type"]:
-			"tree":
-				var sp: Dictionary = TreeLogic.SPECIES[e["species"]]
-				if e["species"] == "birch" and Gathering.can_strip(authority.held_tool(1)[0]):
-					return ["%s (%s)" % [sp["name"], sp["wood"]], "Hold LMB: peel bark (%d left)" % Gathering.bark_left(e)]
-				return ["%s (%s)" % [sp["name"], sp["wood"]], TreeLogic.cut_status(e, player.position)]
-			"log":
-				var lt := "%s log (%s, %.1f m)" % [TreeLogic.SPECIES[e["species"]]["name"], e.get("condition", "green"), float(e["length"])]
-				var hints := PackedStringArray()
-				if ToolDefs.can_chop(authority.held_tool(1)[0]):
-					hints.append("Hold LMB: cut a billet (%d/%d)" % [int(e.get("buck", 0)), Gathering.buck_needed(e)])
-				if e["species"] == "birch" and Gathering.can_strip(authority.held_tool(1)[0]):
-					hints.append("Hold LMB: peel bark (%d left)" % Gathering.bark_left(e))
-				hints.append("RMB with stock: work on it")
-				return [lt, "  ·  ".join(hints)]
-			"stump":
-				return ["%s stump" % TreeLogic.SPECIES[e["species"]]["name"], "A good work surface: right-click stock onto it"]
-			"plant":
-				return ["Nettle patch", "E: gather the stalks by hand"]
-			"workpiece":
-				var wl := Crafting.describe(e)
-				var r := Crafting.recipe_of(e)
-				var how := "E: choose what to make"
-				if not r.is_empty():
-					how = "E: work it" if r["kind"] == "pattern" else "Hold LMB with %s  ·  E: details" % Crafting.tool_word(r)
-				return [wl[0], ("%s  ·  " % wl[1] if wl.size() > 1 and not r.is_empty() else "") + how]
-			"item":
-				var st := GameAuthority.entity_stack(e)
-				return [Inventory.label(st), "E: pick up   (%.1f kg)" % Inventory.stack_weight(st)]
-		return ["", ""]
-	var m: int = t["material"]
+		return ["", "", []]
 	var ht := authority.held_tool(1)
 	var tool: String = ht[0]
 	_tool_q = ht[1]
+	var acts: Array = []
+	var title := ""
+	var info := ""
+	if t["kind"] == "entity":
+		var e := entities.get_entity(t["id"])
+		if e.is_empty():
+			return ["", "", []]
+		match e["type"]:
+			"tree":
+				var sp: Dictionary = TreeLogic.SPECIES[e["species"]]
+				title = "%s tree (%s)" % [sp["name"], sp["wood"]]
+				info = TreeLogic.cut_status(e, player.position)
+				if ToolDefs.can_chop(tool):
+					acts.append(["Hold LMB", "Chop: notch the side it should fall toward first, then back-cut", true])
+				else:
+					acts.append(["Hold LMB", "Felling needs an axe (stone hand axe or hafted stone axe)", false])
+				if e["species"] == "birch":
+					acts.append(_strip_action(e, tool))
+				acts.append(["E", "Inspect", true])
+			"log":
+				title = "%s log (%s, %.1f m)" % [TreeLogic.SPECIES[e["species"]]["name"], e.get("condition", "green"), float(e["length"])]
+				if ToolDefs.can_chop(tool):
+					acts.append(["Hold LMB", "Cut a billet (%d/%d)" % [int(e.get("buck", 0)), Gathering.buck_needed(e)], true])
+				else:
+					acts.append(["Hold LMB", "Cutting billets needs an axe", false])
+				if e["species"] == "birch":
+					acts.append(_strip_action(e, tool))
+				info = "A work surface: right-click craft stock onto it"
+			"stump":
+				title = "%s stump" % TreeLogic.SPECIES[e["species"]]["name"]
+				info = "A good work surface, best for carving: right-click craft stock onto it"
+			"plant":
+				title = "Nettle patch"
+				acts.append(["E", "Gather the stalks by hand", true])
+			"workpiece":
+				var wl := Crafting.describe(e)
+				var r := Crafting.recipe_of(e)
+				title = wl[0]
+				if r.is_empty():
+					info = "Nothing chosen yet"
+					acts.append(["E", "Choose what to make", true])
+				else:
+					info = wl[1] if wl.size() > 1 else ""
+					if wl.size() > 2:
+						info = "%s  ·  %s" % [wl[1], wl[2]]
+					if r["kind"] == "pattern":
+						acts.append(["E", "Open the grid and work it", true])
+					else:
+						var ok := Crafting.tool_ok(r, tool)
+						acts.append(["Hold LMB", str(r.get("verb", "Work it")) if ok else "Needs %s" % Crafting.tool_word(r), ok])
+						acts.append(["E", "Details", true])
+			"item":
+				var st := GameAuthority.entity_stack(e)
+				title = Inventory.label(st)
+				acts.append(["E", "Pick up (%.1f kg)" % Inventory.stack_weight(st), true])
+		var rmb := _rmb_action(t)
+		if not rmb.is_empty():
+			acts.append(rmb)
+		return [title, info, acts]
+	var m: int = t["material"]
 	var mc: Vector3i = t["micro"]
 	var bm := world.get_block(mc.x >> 1, mc.y >> 1, mc.z >> 1)
+	title = VoxelDefs.material_name(m)
 	if ToolDefs.can_cut(tool, bm):
 		var n := ToolDefs.cut_swings(tool, bm)
 		var secs: float = n * ToolDefs.swing_time(tool, bm, true, _tool_q)
-		return [VoxelDefs.material_name(bm), "Hold LMB: cut out an intact block, %d swings (~%.0f s)" % [n, secs]]
-	var mname := VoxelDefs.material_name(m)
-	if VoxelDefs.HARVEST_CLASS[m] == VoxelDefs.CLASS_UNBREAKABLE:
-		return [mname, "Unbreakable"]
-	var action := ToolDefs.action_for(m)
-	if action == "scoop":
-		var hand := "Hold E: scoop by hand, %s" % _step_text(ToolDefs.HAND, m)
-		if ToolDefs.profile_for(tool, m).is_empty() or tool == ToolDefs.HAND:
-			return [mname, hand]
-		return [mname, "Hold LMB: scoop, %s.  %s" % [_step_text(tool, m), hand]]
-	var hits := ToolDefs.hits_per_cell(tool, m)
-	if hits == 0:
-		var need := "Needs a hammerstone" if action == "break" else "Needs a digging tool"
-		return [mname, "%s (holding %s)" % [need, ToolDefs.label(tool).to_lower()]]
-	var into := VoxelDefs.material_name(VoxelDefs.BREAKS_TO[m]).to_lower()
-	return [mname, "Hold LMB: %s into %s, %s" % ["loosen" if action == "loosen" else "break", into, _step_text(tool, m)]]
+		title = VoxelDefs.material_name(bm)
+		acts.append(["Hold LMB", "Cut out an intact block: %d swings (~%.0f s)" % [n, secs], true])
+	elif VoxelDefs.HARVEST_CLASS[m] == VoxelDefs.CLASS_UNBREAKABLE:
+		info = "Unbreakable"
+	else:
+		var action := ToolDefs.action_for(m)
+		if action == "scoop":
+			if not (ToolDefs.profile_for(tool, m).is_empty() or tool == ToolDefs.HAND):
+				acts.append(["Hold LMB", "Scoop it up: %s" % _step_text(tool, m), true])
+			acts.append(["Hold E", "Scoop it up by hand: %s" % _step_text(ToolDefs.HAND, m), true])
+		else:
+			var verb := "Loosen" if action == "loosen" else "Break"
+			if ToolDefs.hits_per_cell(tool, m) == 0:
+				var need := "a hammerstone" if action == "break" else "a digging tool"
+				acts.append(["Hold LMB", "%s it: needs %s (you hold %s)" % [verb, need, ToolDefs.label(tool).to_lower()], false])
+			else:
+				var into := VoxelDefs.material_name(VoxelDefs.BREAKS_TO[m]).to_lower()
+				acts.append(["Hold LMB", "%s into %s: %s" % [verb, into, _step_text(tool, m)], true])
+	var rmb2 := _rmb_action(t)
+	if not rmb2.is_empty():
+		acts.append(rmb2)
+	return [title, info, acts]
+
+
+func _strip_action(e: Dictionary, tool: String) -> Array:
+	if Gathering.bark_left(e) <= 0:
+		return ["Hold LMB", "No bark left to peel", false]
+	if Gathering.can_strip(tool):
+		return ["Hold LMB", "Peel bark (%d left)" % Gathering.bark_left(e), true]
+	return ["Hold LMB", "Peeling bark needs a sharp flake", false]
+
+
+## What right-click would do here with the held item ([] = nothing to say).
+func _rmb_action(t: Dictionary) -> Array:
+	var st = Inventory.held(authority.inventory(1))
+	if st == null:
+		return []
+	var item: String = st["item"]
+	var name := ItemDefs.item_name(item).to_lower()
+	if not GameData.recipes_for_input(item).is_empty():
+		var spot := Workpieces.surface_at(authority, t)
+		if not spot.has("error"):
+			return ["RMB", "Lay the %s here to craft with it" % name, true]
+		if t.get("kind", "") == "voxel":
+			return ["RMB", str(spot["error"]), false]
+		return []
+	if t.get("kind", "") == "voxel" and ItemDefs.placeable(item):
+		return ["RMB", "Place the %s" % name, true]
+	return []
 
 
 func _step_text(tool: String, m: int) -> String:

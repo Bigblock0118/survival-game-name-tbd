@@ -25,6 +25,7 @@ Pick up     E on an item on the ground; E on nettles gathers them
 Drop        Q drops one, Ctrl+Q the whole stack
 Inventory   Tab: drag to move, Ctrl+drag moves one,
             Shift+click sends hotbar <-> basket, right-click splits
+Guide       G: field guide (recipes, materials, how things work)
 Debug       F6 debug menu (items, test kit, time, saves)
             F3 performance   F2 graphics   T +1 hour
             F5 quicksave   F9 quickload   F10 benchmark
@@ -42,11 +43,14 @@ var _clock: Label
 var _target_box: PanelContainer
 var _target: Label
 var _target_sub: Label
+var _actions: VBoxContainer
+var _actions_key := ""
 var _progress: ProgressBar
 var _bottom: HBoxContainer
 var _hotbar: HBoxContainer
 var _slots: Array[ItemSlot] = []
 var _held: Label
+var _held_use: Label
 var _held_time := 0.0
 var _held_key := ""
 var _basket_slot: ItemSlot
@@ -130,7 +134,7 @@ func _build_clock() -> void:
 	p.add_child(box)
 	_clock = _label(box, 17, false)
 	var hint := _label(box, 12, false)
-	hint.text = "F1 controls   Tab inventory   F6 debug menu"
+	hint.text = "F1 controls   Tab inventory   G field guide   F6 debug"
 	hint.modulate = Color(1, 1, 1, 0.6)
 
 
@@ -147,6 +151,10 @@ func _build_target() -> void:
 	_target_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_target_sub.custom_minimum_size = Vector2(360, 0)
 	_target_sub.modulate = Color(1, 1, 1, 0.75)
+	_actions = VBoxContainer.new()
+	_actions.add_theme_constant_override("separation", 3)
+	_actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(_actions)
 	_progress = ProgressBar.new()
 	_progress.custom_minimum_size = Vector2(360, 8)
 	_progress.max_value = 1.0
@@ -186,6 +194,9 @@ func _build_hotbar() -> void:
 	bottom.add_child(mid)
 	_held = _label(mid, 15)
 	_held.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_held_use = _label(mid, 12)
+	_held_use.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_held_use.modulate = Color(1, 1, 1, 0.75)
 	_hotbar = HBoxContainer.new()
 	_hotbar.add_theme_constant_override("separation", 4)
 	_hotbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -272,8 +283,9 @@ func _process(delta: float) -> void:
 	_target_box.position = Vector2(roundf((vs.x - _target_box.size.x) * 0.5), roundf(vs.y * 0.5 + 34.0))
 	_msg_box.size = _msg_box.get_combined_minimum_size()
 	_msg_box.position = Vector2(14, _bottom.position.y - _msg_box.size.y - 16.0)
+	# The held item stays readable; it brightens for a moment when it changes.
 	_held_time = maxf(0.0, _held_time - delta)
-	_held.modulate.a = clampf(_held_time / 0.5, 0.0, 1.0)
+	_held.modulate.a = 0.8 + 0.2 * clampf(_held_time / 0.5, 0.0, 1.0)
 
 
 func message(text: String, seconds := 4.0) -> void:
@@ -326,12 +338,53 @@ func set_clock(text: String) -> void:
 	_clock.text = text
 
 
-## Target box under the crosshair: what you look at, what you can do with it.
-func set_target(title: String, detail := "") -> void:
+## Target box under the crosshair: what you look at (title), its state
+## (detail) and what you can do with it: one row per action, [key, text,
+## possible]. An impossible action is greyed and its text says why.
+func set_target(title: String, detail := "", actions: Array = []) -> void:
 	_target_box.visible = title != ""
 	_target.text = title
 	_target_sub.text = detail
 	_target_sub.visible = detail != ""
+	var key := str(actions)
+	if key == _actions_key:
+		return
+	_actions_key = key
+	for c in _actions.get_children():
+		c.queue_free()
+	for a in actions:
+		_actions.add_child(_action_row(str(a[0]), str(a[1]), bool(a[2])))
+	_actions.visible = not actions.is_empty()
+
+
+## One prompt: a key badge ("E", "Hold LMB", "RMB") and what it does.
+func _action_row(key: String, text: String, possible: bool) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var badge := PanelContainer.new()
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.92, 0.86, 0.62) if possible else Color(0.45, 0.45, 0.42)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 6
+	sb.content_margin_right = 6
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 1
+	badge.add_theme_stylebox_override("panel", sb)
+	badge.custom_minimum_size = Vector2(78, 0)
+	var kl := _label(badge, 12, false)
+	kl.text = key
+	kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	kl.add_theme_color_override("font_color", Color(0.08, 0.07, 0.05))
+	row.add_child(badge)
+	var tl := _label(row, 13, false)
+	tl.text = text
+	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tl.custom_minimum_size = Vector2(300, 0)
+	if not possible:
+		tl.modulate = Color(1, 1, 1, 0.5)
+	return row
 
 
 func set_progress(value: float) -> void:
@@ -355,6 +408,8 @@ func set_inventory(inv: Dictionary) -> void:
 		_held_key = key
 		_held_time = 2.5
 	_held.text = "Bare hands" if held == null else Inventory.label(held)
+	_held_use.text = GuideBook.purpose("" if held == null else str(held["item"]))
+	_held_use.visible = _held_use.text != ""
 	var back = inv["back"][0]
 	_basket_slot.show_stack(back)
 	_basket_label.text = "No basket" if back == null else "Basket %d/%d" % [Inventory.used_slots(back), (back["contents"] as Array).size()]

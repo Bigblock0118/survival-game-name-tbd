@@ -7,6 +7,7 @@ extends PanelContainer
 ## choosing one closes the panel. Every change goes through GameAuthority.
 
 signal finished
+signal guide_requested(page: String)
 
 var authority: GameAuthority
 var pid := 1
@@ -47,6 +48,11 @@ func setup(a: GameAuthority) -> void:
 	_take = Button.new()
 	_take.pressed.connect(_on_take)
 	left.add_child(_take)
+	var guide := Button.new()
+	guide.text = "Field guide for this (G)"
+	guide.tooltip_text = "How this recipe works, what it needs and what it leads to."
+	guide.pressed.connect(func(): guide_requested.emit(guide_page()))
+	left.add_child(guide)
 	_grid = CraftGrid.new()
 	_grid.panel = self
 	cols.add_child(_grid)
@@ -76,6 +82,15 @@ func open() -> void:
 func close() -> void:
 	visible = false
 	_grid.held = false
+
+
+## The guide page for what's on the bench: the chosen recipe, or the stock.
+func guide_page() -> String:
+	var e := workpiece()
+	if e.is_empty():
+		return ""
+	var rid: String = e.get("recipe", "")
+	return "recipe:" + rid if rid != "" else "item:" + str(e["src"]["item"])
 
 
 func workpiece() -> Dictionary:

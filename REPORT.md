@@ -2,10 +2,56 @@
 
 **Engine:** Godot 4.8 stable, GDScript only. Older reports are in `docs/` (M1.2 is `docs/REPORT_M1_2.md`).
 **Tests:**
-- Smoke test **228 / 228 pass** (172 before M2; 56 new checks for gathering, crafting and curing).
-- The boot test drives the real scene: empty start, the F6 test kit, laying a stick down, the craft panel, save/load and the benchmark.
+- Smoke test **260 / 260 pass** (172 before M2; 56 new checks for gathering, crafting and curing, 10 in patch 2.1, 22 in patch 2.2).
+- The boot test drives the real scene with real key presses: empty start, the F6 debug menu and test kit, laying a stick down, the craft panel, the HUD prompts, the field guide, save/load and the benchmark.
 
 **Saves:** the save format is now version 4. Older saves are refused; start a new game.
+
+## Patch 2.2: clearer HUD and a field guide
+
+| You asked | What changed |
+|---|---|
+| Make the HUD more intuitive | The box under the crosshair lists what you can do with the thing you're looking at, one row per key: a gold key badge (**E**, **Hold LMB**, **Hold E**, **RMB**) and what it does. Actions you can't do yet stay in the list, greyed out, and say what's missing, for example "Felling needs an axe (stone hand axe or hafted stone axe)" or "Peeling bark needs a sharp flake". The RMB row says whether the stock you hold can be laid down there, and if not, why. Under the hotbar, the held item's name now stays visible, with a line on how to use it: "Hold LMB on soil to loosen it", "Craft stock: right-click it onto a surface, then E on it". |
+| A crafting recipe guide, so crafting and progression aren't guesswork | **G** opens the **field guide** (below). |
+| Sections for temperature, climate and so on | A **Survival** chapter: day and night (built); climate, temperature, food, water, and death and respawn (being built now for M3); fatigue (M3); fire (M4); shelter (M5). |
+
+**The field guide**
+- **Chapters:**
+  - **Getting started:** your first day, how progression works, reading the HUD.
+  - **How crafting works:** workpieces, pattern work, fracture, timed jobs, quality, curing, wear.
+  - **Working the land:** digging, felling, carrying.
+  - **Survival:** as above.
+  - **Recipes:** one page per recipe.
+  - **Materials and tools:** one page per item.
+- **Generated from the game data.** Recipe and item pages are built from the data files, not written by hand:
+  - A recipe page gives the stock to start with, the tool, the best surfaces, where its quality comes from and what it leads to.
+  - An item page says where to find it or how to make it, what it's used for, what it does as a tool and which materials make the best one.
+  - New recipes and items get pages automatically, and numbers such as stage ceilings and curing times come straight from the data, so tuning keeps the guide correct.
+- **Pattern recipes** show the outline to keep, drawn as on the craft grid.
+- **Navigation:** blue links jump between pages, **< Back** returns, and the search box filters the chapter list (try "bark" or "wet").
+- **From the craft panel:** the **"Field guide for this (G)"** button, or G, opens the page for the chosen recipe, or for the stock if nothing is chosen yet. Closing the guide returns you to the workpiece.
+- **Pages for systems that aren't built yet** carry an orange "Not in the game yet" note and describe the plan. That includes what your friend is building now for M3:
+  - standing in the stream soaks you; being wet chills you much faster, and you dry slowly in the air;
+  - dying of cold, thirst or hunger respawns you at the start, and your items stay where you died;
+  - food comes from F6 for now.
+  When each system is built, its page should be updated to match.
+- **Checked at startup:** every item must have a recipe or a "how to get it" line in `data/guide.json`, and every link must lead to a page. The guide can't quietly fall behind the data.
+
+The written text is in `data/guide.json`. The generated pages are built by `scripts/data/guide_book.gd`, and the panel is `scripts/ui/guide_panel.gd`.
+
+**Tests:**
+- The smoke test has 22 new checks (**260 / 260 pass**):
+  - every recipe and item has a page, and every link in every page opens a page;
+  - no page is empty or shows a raw `{token}`;
+  - planned pages carry the banner, and search finds them;
+  - the stage ceilings come from the data, and pattern recipes have a preview;
+  - every held item has a HUD line.
+- The boot test has 13 new checks:
+  - the HUD rows over a workpiece, and the held-item line;
+  - G opens the guide on "Your first day"; a link opens its page; Back; G closes;
+  - the craft panel's button opens the chosen recipe; Esc and G both return to the workpiece.
+
+**Not seen yet:** the new HUD rows and the guide panel were only tested headless. Their look on screen hasn't been checked.
 
 ## Patch 2.1: first playtest fixes
 
@@ -136,7 +182,8 @@ F1 lists these too. Hover text under the crosshair says what each target needs.
 2. **Mistake tolerance.** Each mistake costs ×0.92, and 2–3 are allowed per recipe. Is that too forgiving or too harsh?
 3. **Bark.** Birch bark currently uses the fibre rule, so it only "rets" (dries) lying on the ground. Should it dry anywhere instead, like wood?
 4. **Chert from the ground.** Should breaking chert cells with a hammerstone also yield nodules?
-5. **Still open from M1.2:** show weight in kg or as a load bar only; should right-click place from the basket when the hotbar has none of an item; should broken tools leave parts.
+5. **Field guide: everything at once, or by discovery?** It currently shows every recipe and item from the start. Pages could instead unlock as you find or make things, which keeps some discovery but makes it less of a reference.
+6. **Still open from M1.2:** show weight in kg or as a load bar only; should right-click place from the basket when the hotbar has none of an item; should broken tools leave parts.
 
 ## Where it lives
 

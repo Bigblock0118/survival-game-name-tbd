@@ -1,0 +1,269 @@
+{
+	"_about": "The field guide (G in game). Chapters of written entries, plus pages built from the game data: one per recipe and one per item. Text is BBCode for a RichTextLabel. Tokens: {item:ID}, {recipe:ID} and {entry:ID} become links named after their target ({item:ID|own text} sets the link text); {auto:NAME} inserts a table built from the data files (stages, tiers, quality, curing, surfaces, mistakes, fracture, carry, tools_by_stage), so numbers stay current. GameData checks every token and every item at startup. An entry can carry \"status\": \"planned\" (not started) or \"building\" (being built now) and \"milestone\": \"M3\" for a system that isn't in the game yet: the page says so. When the milestone lands, rewrite the page and drop the status.",
+	"_sources_about": "How to get each item that no recipe makes. Every item needs either a recipe that outputs it or a line here.",
+	"chapters": [
+		{
+			"id": "start",
+			"title": "Getting started",
+			"entries": [
+				{
+					"id": "first_day",
+					"title": "Your first day",
+					"text": [
+						"You start with nothing. This is one way through the first stone tools. Every step links to its recipe or material.",
+						"[b]1. Sticks.[/b] Pick up {item:stick|sticks} under the trees (E). Right-click one onto the ground, press E on it and make an {recipe:improvised_digging_stick|improvised digging stick} with your bare hands.",
+						"[b]2. Stones.[/b] Find a {item:hammerstone|hammerstone} along the stream banks. Then find {item:chert_nodule|chert nodules} on the limestone hill east of where you started.",
+						"[b]3. First edges.[/b] Lay a nodule on a rock and strike {recipe:sharp_flakes|sharp flakes} off it with the hammerstone. Lay another and knap a {recipe:hand_axe|stone hand axe}.",
+						"[b]4. Carving.[/b] With a {item:chert_flake|sharp flake} selected, carve sticks into a {recipe:basic_digging_stick|basic} or {recipe:refined_digging_stick|refined digging stick} and an {recipe:haft|axe haft}. A flake also peels {item:birch_bark|birch bark} off birches.",
+						"[b]5. Cordage.[/b] Gather {item:nettle_stalks|nettle stalks} (E on a nettle patch). Drop them on the ground for a day to ret, then twist {recipe:cordage|cordage}.",
+						"[b]6. A real axe.[/b] Knap a {recipe:axe_head|stone axe head}, then bind head, haft and cordage into a {recipe:hafted_stone_axe|hafted stone axe}. Or fold a {recipe:bark_basket|bark basket} to carry more.",
+						"[b]7. Wood.[/b] Fell a tree ({entry:felling|how}), cut a {item:billet|billet} from the log and carve a {recipe:wooden_spade|wooden spade}. A stump makes a good bench.",
+						"Stuck? The box under the crosshair lists the keys that work on what you're looking at. A grey line says what's missing."
+					]
+				},
+				{
+					"id": "progression",
+					"title": "Tool stages and progression",
+					"text": [
+						"Every tool belongs to a stage. The stage sets the highest quality the tool can reach, however good its materials are. Better stages also work faster. A refined digging stick loosens twice as much per swing as an improvised one, and only an axe fells trees.",
+						"{auto:stages}",
+						"{auto:tools_by_stage}",
+						"Raw materials (sticks, stones, bark) aren't tools. Their quality comes from their material and condition, and it carries into what you make from them."
+					]
+				},
+				{
+					"id": "reading_hud",
+					"title": "Reading the screen",
+					"text": [
+						"[b]Under the crosshair:[/b] what you're looking at. Below that are the keys that work on it right now, each with a key badge, such as [b]Hold LMB[/b], [b]E[/b] or [b]RMB[/b]. A grey line is an action you can't do yet, and it says why (for example \"needs a hammerstone\").",
+						"[b]Above the hotbar:[/b] what you're holding and what it's for. 1-6 or the mouse wheel changes it.",
+						"[b]Left of the hotbar:[/b] the basket on your back and how full it is. [b]Right:[/b] your load. Weight only slows you down, it never stops you picking things up.",
+						"[b]Top left:[/b] the day and time, and the main keys. F1 lists every control. G opens this guide; Tab opens the inventory."
+					]
+				}
+			]
+		},
+		{
+			"id": "mechanics",
+			"title": "Crafting mechanics",
+			"entries": [
+				{
+					"id": "workpieces",
+					"title": "Laying stock down (workpieces)",
+					"text": [
+						"Crafting happens in the world. Select craft stock on the hotbar (a stick, nodule, billet, nettle stalks, bark or an axe head) and right-click it onto a rock, a stump, a log or the ground. It becomes a [b]workpiece[/b].",
+						"Press E on the workpiece and choose what to make. Until you start working it, \"Pick it back up\" returns the stock. Once you start, you can only abandon it.",
+						"[b]The surface matters.[/b] Stone is best for knapping, wood for carving. The ground works for everything, at lower quality.",
+						"{auto:surfaces}"
+					]
+				},
+				{
+					"id": "pattern_work",
+					"title": "Knapping and carving (pattern work)",
+					"text": [
+						"Shaped tools are knapped from stone or carved from wood on a grid. The grid shows the blank. The outline is the shape to keep; the cells outside it have to come off.",
+						"Click a cell to strike it, or hold the mouse button and move to keep going. You can only strike a cell on the edge: work inward from the outside, like real flaking or whittling.",
+						"Hold the right tool on the hotbar while you work: a {item:hammerstone|hammerstone} knaps stone; a {item:chert_flake|sharp flake} or {item:stone_hand_axe|stone hand axe} carves wood. 1-6 switches tools without closing the grid.",
+						"[b]Mistakes.[/b] Striking a cell inside the outline is a mistake. {auto:mistakes}",
+						"The panel shows \"If finished now\", the quality you'd get if the last cell came off now."
+					]
+				},
+				{
+					"id": "fracture",
+					"title": "Fractures in stone",
+					"text": [
+						"Stone can crack the wrong way. Each strike has a chance to knock off a cell you meant to keep, which counts as a mistake. The chance depends on the nodule's condition and your hammerstone's quality.",
+						"{auto:fracture}",
+						"Pick sound nodules for important pieces such as a {recipe:axe_head|stone axe head}, and keep flawed ones for {recipe:sharp_flakes|sharp flakes}."
+					]
+				},
+				{
+					"id": "timed_jobs",
+					"title": "Timed jobs (assembly)",
+					"text": [
+						"Some jobs aren't shaping but steady work: striking flakes, twisting cordage, binding an axe, folding a basket. Choose the recipe, close the panel and hold the left mouse button on the workpiece. Each swing moves the job on.",
+						"Extra parts (a haft and cordage for an axe, bark for a basket) must be in your inventory. They're taken when the job finishes, and their quality counts.",
+						"The tool needed is on the recipe page. Most assembly needs only your hands."
+					]
+				},
+				{
+					"id": "quality",
+					"title": "How quality works",
+					"text": [
+						"Quality runs from 1 to 100. Every part of an item has a material and a condition. The part's [b]role[/b] (an edge, a haft, a binding) decides which material traits matter. Hard, even stone makes a good edge; tough, springy wood makes a good haft.",
+						"{auto:quality}",
+						"{auto:tiers}",
+						"Better tools work faster and last longer. Quality changes speed by x0.8 to x1.2 and scales durability."
+					]
+				},
+				{
+					"id": "curing",
+					"title": "Seasoning and retting",
+					"text": [
+						"Some materials improve with time. Green wood dries (seasons) and scores higher once seasoned. Fresh fibre has to rot (ret) before it twists into good cordage, and that only happens lying out on the ground.",
+						"{auto:curing}",
+						"Green or fresh stock still works, just at lower quality. Things you've already made keep the quality they were made with."
+					]
+				},
+				{
+					"id": "wear",
+					"title": "Tool wear",
+					"text": [
+						"Every swing that does work wears the tool a little. Stone wears tools faster than soil. The number on a tool's slot is the uses left; better quality means more uses.",
+						"When a tool reaches 0 it breaks and is gone. Keep a spare, or the materials for one."
+					]
+				}
+			]
+		},
+		{
+			"id": "land",
+			"title": "Working the land",
+			"entries": [
+				{
+					"id": "digging",
+					"title": "Digging",
+					"text": [
+						"Digging takes two steps. First loosen soil (or break rock with a {item:hammerstone|hammerstone}) cell by cell; then scoop up the loose material, by hand (hold E) or with a {item:wooden_spade|wooden spade}.",
+						"Better digging tools loosen ground faster: the refined digging stick and the spade do twice the work per swing. Loose material slumps into a slope if it's piled too steep.",
+						"A spade can also cut out a whole intact block (sod or dirt) in one go, which is quicker than digging it cell by cell."
+					]
+				},
+				{
+					"id": "felling",
+					"title": "Felling trees",
+					"text": [
+						"Trees need an axe: a {item:stone_hand_axe|stone hand axe} or a {item:hafted_stone_axe|hafted stone axe}.",
+						"First cut a [b]notch[/b] on the side you want the tree to fall toward. Then make the [b]back cut[/b] from the opposite side. The box under the crosshair shows which side you're on and how far each cut is.",
+						"The tree comes down as a log. Its crown drops {item:stick|sticks}. Hold LMB on the log with an axe to cut {item:billet|billets}, and peel bark off birch logs with a flake. The stump that's left is a good work surface."
+					]
+				},
+				{
+					"id": "carrying",
+					"title": "Carrying",
+					"text": [
+						"You have a 6-slot hotbar and a container on your back, such as a {item:bark_basket|bark basket}. Full blocks stack to 16, loose cells and small items to 64 or less, and tools don't stack.",
+						"{auto:carry}"
+					]
+				}
+			]
+		},
+		{
+			"id": "survival",
+			"title": "Survival",
+			"entries": [
+				{
+					"id": "day_night",
+					"title": "Day, night and time",
+					"text": [
+						"A game day lasts 48 real minutes, so a game hour is 2 real minutes. The day and time are shown top left.",
+						"It's early spring: the sun rises at about 06:20 and sets at about 18:40. Nights are dark; plan your work for daylight.",
+						"Time drives slow processes such as {entry:curing|seasoning and retting}. F6 → Time skips ahead while you're testing."
+					]
+				},
+				{
+					"id": "climate",
+					"title": "Climate and seasons",
+					"status": "building",
+					"milestone": "M3",
+					"text": [
+						"The world is set in early spring. The plan for the first survival milestone is days around 12 °C and nights close to freezing (1-2 °C), so the first night is dangerous but survivable with {entry:fire|fire} and {entry:shelter|shelter}.",
+						"Full seasons and climates that change with latitude come later. They need a larger world that loads in pieces.",
+						"Weather is also planned for later. How rain affects fires is still an open question."
+					]
+				},
+				{
+					"id": "temperature",
+					"title": "Body temperature",
+					"status": "building",
+					"milestone": "M3",
+					"text": [
+						"You'll have a body temperature that follows the air around you. Cold nights pull it down; a {entry:fire|fire} and a {entry:shelter|shelter} hold it up.",
+						"Getting too cold works in stages of hypothermia, each one worse than the last, so you see it coming and can act. If it goes all the way, you die (see {entry:death|death and respawn}).",
+						"[b]Wetness.[/b] Standing in the stream soaks you. Being wet chills you much faster, and you dry only slowly in the air."
+					]
+				},
+				{
+					"id": "food",
+					"title": "Food and nutrition",
+					"status": "building",
+					"milestone": "M3",
+					"text": [
+						"Food will have calories and 3-4 nutrient groups, and its quality matters, like everything else you make or gather. Eating only one thing won't keep you well.",
+						"Cooking changes what a food gives you.",
+						"[b]For now, food comes from the debug menu (F6).[/b] Foraging comes later; the early-spring foods planned are cattail roots, nettles, ramps, dandelion, fish, small game and leached acorns.",
+						"Starving to death sends you back to the start (see {entry:death|death and respawn})."
+					]
+				},
+				{
+					"id": "water",
+					"title": "Water",
+					"status": "building",
+					"milestone": "M3",
+					"text": [
+						"You'll need to drink, with the stream as your first source. Dying of thirst sends you back to the start (see {entry:death|death and respawn})."
+					]
+				},
+				{
+					"id": "fatigue",
+					"title": "Sleep and fatigue",
+					"status": "planned",
+					"milestone": "M3",
+					"text": [
+						"The longer you stay awake, the lower the quality of what you craft.",
+						"Sleeping passes time ten times faster, once every player is in bed."
+					]
+				},
+				{
+					"id": "death",
+					"title": "Death and respawn",
+					"status": "building",
+					"milestone": "M3",
+					"text": [
+						"You can die of cold, thirst or starvation. When you do, you wake up back at the start.",
+						"Everything you carried stays where you died. Go back for it, but think about what killed you before you set off."
+					]
+				},
+				{
+					"id": "fire",
+					"title": "Fire",
+					"status": "planned",
+					"milestone": "M4",
+					"text": [
+						"Fire is lit with a fire drill or a bow drill. The drier the tinder, the easier it catches.",
+						"A fire is built up in stages: tinder, then kindling, then fuel. How long fuel burns depends on the wood species and its condition (seasoned wood burns best).",
+						"A fire gives heat and light within a radius, which keeps your {entry:temperature|body temperature} up, and it's where basic cooking happens.",
+						"Fire spreading to the world around it is left for later."
+					]
+				},
+				{
+					"id": "shelter",
+					"title": "Shelter",
+					"status": "planned",
+					"milestone": "M5",
+					"text": [
+						"Shelters are built from parts in the world: poles, logs, bark slabs, bough or thatch bundles, sod blocks and leaf-litter bedding.",
+						"The game checks how enclosed a space is: its roof coverage, openings and insulation. It rates it as none, windbreak, lean-to, partial or enclosed, and each step keeps you warmer.",
+						"Parts need support, and each material can only span so far."
+					]
+				}
+			]
+		}
+	],
+	"sources": {
+		"stick": "Fallen under trees: look around the trunks. Felling a tree drops more from its crown. Deadwood is sound; punky (half-rotten) sticks score lower.",
+		"hammerstone": "Rounded stones along the stream banks. Granite or limestone; weathered ones score lower.",
+		"chert_nodule": "Nodules lying on the limestone hill east of the start. Sound ones knap best; flawed ones fracture more often.",
+		"nettle_stalks": "Nettle patches grow on grass about 5-14 m from the stream. Press E on a patch to gather 4 fresh stalks.",
+		"birch_bark": "Peel it off a standing birch (4 strips) or a birch log (6) by holding the left mouse button with a sharp flake.",
+		"billet": "Cut from a felled log: hold the left mouse button on the log with an axe.",
+		"dirt": "Loosen soil with a digging stick, then scoop it up (hold E, or use a spade).",
+		"sand": "Scoop it straight up (hold E): sand is already loose.",
+		"gravel": "Scoop it straight up (hold E): gravel is already loose.",
+		"clay": "Loosen clay with a good digging stick, then scoop it up.",
+		"granite_rubble": "Break granite with a hammerstone, then scoop up the rubble.",
+		"limestone_rubble": "Break limestone with a hammerstone, then scoop up the rubble.",
+		"chert": "Break chert rock with a hammerstone, then scoop up the fragments. Knappable nodules only come from the surface for now.",
+		"sod_block": "Cut out an intact grass block with a wooden spade.",
+		"dirt_block": "Cut out an intact dirt block with a wooden spade."
+	}
+}
