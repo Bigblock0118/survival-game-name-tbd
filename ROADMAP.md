@@ -1,6 +1,6 @@
 # Roadmap
 
-This file holds the full plan: the vision, every milestone (done and planned), the features waiting for a milestone, and the decisions still open. `REPORT.md` covers only the current milestone. Rules already decided live in `CLAUDE.md`.
+This file holds the full plan: the vision, the tool stages, every milestone (built so far and planned), the features waiting for a milestone, and the decisions still open. `REPORT.md` covers only the current milestone. `CLAUDE.md` describes the current design and lists the few things that must not change.
 
 When a milestone ends or a decision is made, update this file in the same branch. `CLAUDE.md` tells every Claude Code session to plan from this file, to ask about the open questions instead of answering them, and to change the plan only in a reviewed pull request.
 
@@ -16,26 +16,80 @@ Pillars:
 - **Progress through technology, not levels.** Each age unlocks through processes: firing, smelting, alloying, airflow and, later, mechanical power.
 - **Solo first, co-op ready.** Every change goes through one authority, so co-op can be added without a rewrite.
 
+Rules for tools, across every stage (see "Tool stages" below):
+
+- Most early tools work at the 0.5 m cell scale. Specialised later tools unlock whole blocks and bulk removal.
+- Material quality (species, moisture, processing) and crafting care affect durability and performance at every stage. Poor materials still work, but worse.
+- Wooden tools stay useful in niches after metal arrives.
+- Each stage eases survival enough to try the next scale of project, but never removes the underlying needs.
+
 Platform: Godot 4.8 stable, pure GDScript. Minimum spec: an RTX 2060 with 16 GB RAM.
+
+## Tool stages
+
+The plan for how tools grow from the first stick to iron. Stages 0 to 2 are the game's quality stages: Improvised (quality up to 40), Basic (up to 70) and Refined (up to 100). Stages 3 to 5 come with the copper bridge (M8) and the later ages. Conflicts between this plan and the rest of the roadmap are listed under "Open questions".
+
+### Stage 0: Improvised (from the start, quality up to 40)
+
+- **Tools:** sticks and branches (a digging stick, a club), unmodified stones (a hammerstone, a hand-held flake), basic fibre cordage.
+- **How they're made:** by hand or on the ground, with little shaping. They break often, work slowly and waste material.
+- **What they open up:** gathering, shelter framing, slow soil loosening, and the first night if fire and cover come first.
+- **Pressure:** broken tools and slow work make any long job costly.
+
+### Stage 1: Basic worked (first day or two, quality up to 70)
+
+- **Tools:** a whittled digging stick and spear (pointed, bark off), knapped flakes, simple scrapers and choppers, better cordage.
+- **How they're made:** on a simple surface (a log, a flat rock) by whittling and knapping. Tool quality starts to matter: speed, durability, waste.
+- **What they open up:** faster digging and woodwork; first hunting, butchery and hide scraping; better temporary shelters; the base for hafting.
+- **Pressure eased:** the player moves from constant tool worry to short-term stability.
+
+### Stage 2: Refined (late Stone Age, quality up to 100)
+
+- **Tools:** shaped digging sticks and spears, early wooden hoes, refined blades, points and scrapers, hafted tools (a stone head, a wooden handle, cordage or resin), better wooden mallets.
+- **How they're made:** multi-step shaping, careful knapping and hafting. Material choice and condition (dry or green, species) matter a lot. Fire hardens some wooden pieces.
+- **What they open up:** efficient early tools, hide working, better containers, solid semi-permanent shelters. Cell-by-cell harvesting stays the default.
+- **Leads to:** pottery and fireclay.
+
+### Stage 3: Early copper (M8)
+
+- **Tools:** hafted copper-edged axes, adzes, knives, chisels and basic picks; better scrapers and leather tools; the first metal tongs. Wooden hammers still do most of the work.
+- **Needs:** charcoal (a pit), fireclay crucibles, basic bellows (leather and wood), ore concentration (panning, a sluice) and smelting (a pit or a crucible). Casting comes first; real forging waits for metal hammers. Intermittent pumping is enough.
+- **What it opens up:** the first practical full-block and bulk tools, faster woodwork, leather work and building, longer tool life, larger shelters, surplus and winter preparation.
+
+### Stage 4: Improved copper and early bronze (Later ages: Bronze)
+
+- **Tools:** alloy edges, specialised harvesting tools, metal hammers (forging becomes practical), better tongs and bellows, early belt-driven blowers, finer cutting tools.
+- **Needs:** more controlled smelting, and the first forging.
+- **What it opens up:** efficient bulk collection, better clothing, containers and structures, steady metal production, simple mechanisms.
+
+### Stage 5: Iron and beyond (Later ages: Iron)
+
+- **Tools:** iron and steel tools that hold an edge far longer; specialised tools for mining, forestry, farming and building. Metal hammers are needed for proper forging. Powered blowers (metal bearings, better power transfer).
+- **Needs:** a bloomery first, then larger furnaces, with tighter airflow and heat balance.
+- **What it opens up:** large-scale building, land clearing and industrial precursors. Metal makes kinetics and automation worth building. Later come machine tools and steam, on the same material-quality and hands-on rules.
 
 ## Status
 
 | Milestone | What | Status |
 |---|---|---|
-| M0 – M0.2.1 | Voxel technical spike | ✅ Done |
-| M1 – M1.2 | Data foundation, inventory, durability, HUD | ✅ Done |
-| M2 | Gathering, crafting framework, tool stages, curing | ✅ Done |
-| M3 | Survival meters, wetness, death and respawn | ✅ Done (current, in review) |
-| M4 | Fire | Planned |
+| M0 – M0.2.1 | Voxel technical spike | First draft built |
+| M1 – M1.2 | Data foundation, inventory, durability, HUD | First draft built |
+| M2 | Gathering, crafting framework, tool stages, curing | First draft built |
+| M3 | Survival meters, wetness, death and respawn | First draft built (latest) |
+| M4 | Fire and foraging | Planned |
 | M5 | Shelter | Planned |
 | M6 | Stone Age playtest and tuning | Planned |
 | M7 | Co-op | Planned (position not confirmed) |
 | M8 | Copper bridge | Planned |
 | Later | Bronze, iron, kinetics, industry | Not started |
 
+"First draft built" means a basic version is in the game, not that it is finished. Every system built so far is a draft that will be updated as development continues.
+
 Milestones M4 to M8 are a proposal: their order and grouping can still change.
 
-## Done
+## Built so far (first drafts)
+
+These are basic first versions. Any of their mechanics may be updated as the game progresses. Only what would break the game or is certain to cause conflicts stays fixed (see "Leave alone" in `CLAUDE.md`).
 
 - **M0, technical spike.** A custom sparse voxel world in GDScript (no voxel module): 256×64×256 blocks in 16³ chunks, threaded meshing, harvesting, trees as entities, saves and a benchmark. The go/no-go result was go.
 - **M0.1, first playtest fixes.** 0.5 m cells (2×2×2 per block), per-cell hit damage with faster tool timings, placeholder swing, particles and sounds, technique tree felling (notch, then back cut), and a 1 m jump.
@@ -56,14 +110,18 @@ Milestones M4 to M8 are a proposal: their order and grouping can still change.
   - Body temperature with four hypothermia stages (speed, crafting, sprint), death at 28 °C. Work and walking make heat; shivering burns food.
   - Wetness (decided in M3): wading wets you to 40, chest-deep water to 100; you dry slowly in air; wet clothes raise the warmth you need by up to 10 °C.
   - Hydration: drink at water (hold E); death after 12 game hours at 0.
-  - Nutrition: kcal plus protein, fat, starch and greens, each with its own effect when low; a stomach limits eating; cooked foods give more. Nine food items, F6 only until foraging is placed.
+  - Nutrition: kcal plus protein, fat, starch and greens, each with its own effect when low; a stomach limits eating; cooked foods give more. Nine food items, F6 only until foraging arrives in M4.
   - Fatigue: hours awake lower crafting quality and speed; sleep with Z anywhere; time x10 while every player sleeps; the cold wakes you; collapse at 48 h.
   - Death and respawn (decided in M3): everything carried is dropped where you died; you respawn at the spawn point.
   - Warmth hook (`GameAuthority.warmth_sources`) for fire and shelter; an F6 stand-in uses it until then.
 
 ## Planned
 
-### M4: Fire
+### M4: Fire and foraging
+
+Fire and foraging come together: foraged food is what you cook, and acorns need water and time before they are worth eating.
+
+**Fire**
 
 - Ignition with a fire drill or bow drill. Tinder dryness matters.
 - A fire registers in `GameAuthority.warmth_sources` (built in M3) to warm nearby players, and dries wet clothes faster (drying already scales with felt warmth).
@@ -73,6 +131,20 @@ Milestones M4 to M8 are a proposal: their order and grouping can still change.
 - Heat and light radius, which feeds body temperature.
 - Basic cooking.
 - Open: how rain affects fire. Fire spread is deferred.
+
+**Tools that need fire** (see "Tool stages")
+
+- Fire-hardening wooden tools, starting with a fire-hardened spear (moved here from the unplaced list).
+- Resin or birch tar as a hafting binder.
+
+**Foraging** (the food items and eating exist since M3; this puts them in the world)
+
+- **Plants gathered with E:** ramps, dandelion greens and nettle tops, in the damp valley and the meadows. They work like the existing nettle patches. Nettle patches give fibre today; their tops become food too.
+- **Cattail roots at the stream edge.** They need digging, and wading in gets you wet under the M3 wetness rules.
+- **Acorns gathered under oaks,** then leached in water over game time (like retting) into the existing acorn meal.
+- **Regrowth:** picked patches come back over game days. Nettle patches don't regrow yet either; they will.
+- **Fish and small game.** Much bigger than the rest: they need animals, a spear (the fire-hardened spear above) or traps, and AI to go with them. Spears and the first butchery go with them. The raw and cooked fish and meat items exist since M3.
+- Open: fish and small game may be too big for this milestone. Keep them in M4, or split them into their own milestone after it?
 
 ### M5: Shelter
 
@@ -97,31 +169,41 @@ Suggested to come before the copper bridge; not yet confirmed.
 
 ### M8: Copper bridge
 
-- Pottery and pit firing.
-- Hide processing.
-- A charcoal pit.
-- Fireclay (clay plus grog).
-- Bellows, which work in bursts. Lower quality means more frequent bursts are needed.
+Each step is here because a later one needs it: pottery gives grog for fireclay, fireclay lines the furnace and makes the crucible, hides make the bellows, and charcoal and the bellows together reach smelting heat.
+
+- **Pottery and pit firing.** Late Stone Age work, so the bridge starts before any metal. Fired pottery is needed for grog, and so for fireclay.
+- **Hide processing.** Needed for the bellows bags.
+- **A charcoal pit.** Needed because wood alone doesn't burn hot enough to smelt. How much charcoal you get, and how good it is, depends on the wood type and condition (the same species and conditions as the M4 fuel table).
+- **Fireclay:** clay plus grog. Grog is crushed fired clay, from broken or spare pottery. Needed for the furnace lining and the crucible, which plain clay can't survive.
+- **Bellows,** made from leather and wood (hides for the bags), which work in bursts. Lower quality means more frequent bursts are needed; intermittent pumping is enough. Needed to push enough air into the fire for smelting heat.
 - Geological prospecting from surface signs. Panning, a sluice and a sieve.
-- Smelting: a pit or bowl furnace, a crucible, then a simple furnace.
-- First copper tools: edges on wooden hafts, full-block tools, tongs and hammers.
+- Smelting: a pit or bowl furnace, a fireclay crucible, then a simple furnace.
+- **First copper tools (Stage 3):** hafted copper-edged axes, adzes, knives, chisels and basic picks; better scrapers and leather tools; the first metal tongs. Wooden hammers still do most of the work. These are the first practical full-block and bulk tools.
+- Casting comes first; forging waits for metal hammers (bronze).
 
 ### Later ages
 
-- **Bronze:** alloying.
-- **Iron:** a bloomery, where the airflow has to be balanced.
-- **Wooden blowers:** hand-cranked, then belt-driven.
+- **Bronze (Stage 4):** alloying.
+  - Tools: alloy edges, specialised harvesting tools, metal hammers (forging becomes practical), better tongs and bellows, finer cutting tools.
+  - More controlled smelting, and the first forging.
+  - **Wooden blowers:** hand-cranked, then belt-driven.
+- **Iron (Stage 5):** a bloomery, where the airflow has to be balanced: more air means higher heat, but the fuel also burns faster. Too little air never reaches the heat; too much wastes charcoal.
+  - Tools: iron and steel tools that hold an edge far longer; specialised tools for mining, forestry, farming and building. Metal hammers are needed for proper forging.
+  - Powered blowers (metal bearings, better power transfer).
+  - Then larger furnaces, with tighter airflow and heat balance.
 - **Kinetics and automation** in the spirit of Create.
 - **Industry** (19th–20th century).
 
 ## Stone Age slice features not yet placed in a milestone
 
-- Foraging, with an early-spring food list: cattail roots, nettles, ramps, dandelion, fish, small game and leached acorns. The food items and eating exist since M3 (F6 only); gathering them in the world does not.
-- Fishing.
-- One small game animal.
 - A wolf as pressure at night.
-- A fire-hardened spear.
 - A hafted knife.
+- A club (Stage 0).
+- Simple scrapers and choppers (Stage 1).
+- Hide scraping (Stage 1; see the open questions about hides).
+- Refined blades and points (Stage 2).
+- An early wooden hoe (Stage 2).
+- A wooden mallet (Stage 2).
 - A drying rack.
 - Bedding (M3 sleep is on the bare ground, which needs 3 °C more warmth).
 
@@ -166,3 +248,12 @@ Suggested to come before the copper bridge; not yet confirmed.
 10. **Start time:** a new game starts at 08:00 at about 3 °C, so an idle player shivers within the first hour. Keep it, or start later?
 11. **Death penalty:** respawn with 80% water, 1500 kcal and nutrients at 40, items left where you died. Right for the playtest?
 12. **Field guide unlocks:** show every page from the start (as now), or unlock pages as things are found or made?
+
+Conflicts between the tool-stage plan and the rest of the roadmap:
+
+13. **Full-block tools:** the plan makes copper the first stage with practical full-block tools, but the wooden spade already cuts whole sod and dirt blocks (M0.2). Keep it, slow it down, or restrict it?
+14. **Farming and husbandry:** the tool-stage plan has small-scale farming and pens at Stage 2, but this roadmap defers both with no milestone. A small Stone Age version, or keep them deferred?
+15. **Hides:** Stage 1 has hide scraping in the first days; hide processing is in M8. Split it (scraping early, full processing for bellows in M8)?
+16. **Hammers:** M8 used to list "tongs and hammers" among the first copper tools, but the plan says metal hammers come with bronze and wooden hammers do the work in Stage 3. Which?
+17. **Cordage:** the plan has basic (Stage 0) and better (Stage 1) cordage; the game has one cordage item whose quality depends on retting. Enough, or two items?
+18. **Hand-held flakes:** Stage 0 has unmodified stones as flakes; in the game, sharp flakes are struck from a nodule with a hammerstone. Add naturally sharp stones you can pick up, or keep it as is?
