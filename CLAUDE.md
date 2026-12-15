@@ -1,7 +1,17 @@
 # Survival crafting game: rules for Claude Code sessions
 
 A hardcore, realism-focused survival crafting game: Stone Age → copper/bronze/iron → industrial.
-Read `REPORT.md` first: it describes the current milestone, what changed and what is still open.
+Read `REPORT.md` first: it describes the current milestone, what changed and what is still open. Then read `ROADMAP.md`: it has the full plan, with every milestone, feature and open decision discussed so far.
+
+## Deciding what to do next: follow ROADMAP.md
+
+`ROADMAP.md` is the agreed plan for this game. Base every decision about what to build, and how a feature should work, on it. Don't work from a general idea of what a survival game needs.
+
+- **Choose work from the roadmap.** Take the next milestone in its status table, or an item the person you're working with names. Anything the roadmap doesn't list is new scope: propose it before building it.
+- **Settled decisions stay settled.** The milestones marked done, the rules under "Design rules already decided" below and the decisions recorded in the roadmap are fixed. Don't reopen or quietly change them. If one seems wrong, say so and ask.
+- **Open questions stay open until someone answers them.** Don't pick an answer for a question listed under "Open questions" in the roadmap. Ask the person you're working with, and offer options with a recommendation. A choice that the roadmap doesn't cover is handled the same way: ask, don't guess.
+- **Change the plan only in the open.** Record an answered question, a new decision, a new feature, or a milestone added, moved or split in `ROADMAP.md` in the same pull request. That way both developers see it and review it. Update the roadmap's status table when a milestone ends.
+- **If they disagree,** `ROADMAP.md` and this file say what is intended. When the code or `REPORT.md` doesn't match them, point out the mismatch instead of silently picking one.
 
 ## Engine and code
 
@@ -24,7 +34,7 @@ Read `REPORT.md` first: it describes the current milestone, what changed and wha
 - State is per player and keyed by ID. Entity IDs are stable, timing uses game time only, and the save file is the authoritative state.
 - When the save format changes, bump `SaveSystem.VERSION`.
 
-## Design rules already decided with the user
+## Design rules already decided
 
 - 1 m blocks split into 2×2×2 cells of 0.5 m.
 - A placed cell is always the harvested form (loose dirt, rubble, cut sod), never the parent block, unless crafting makes a full block.
@@ -62,9 +72,9 @@ Two people work on this repository, each possibly with their own Claude session.
 - **One system per branch.** For example: inventory UI on one branch, survival meters on another. Don't mix unrelated systems. Shared files such as `game_authority.gd`, `main.gd` and `data/items.json` change in small, focused edits so parallel branches merge cleanly.
 - **Merge only through pull requests**, reviewed by the other person (or their Claude) before merging. The PR description says what changed, why, and how it was tested. Don't push to `main` directly.
 - **Work in milestones.** At the end of each one:
-  - update `REPORT.md`;
+  - update `REPORT.md` and the status in `ROADMAP.md`;
   - stop for review.
-  - If the user asks for a zip, build it in `dist/`, which is git-ignored (exclude `.godot/`, `dist/`, `*.import`).
+  - If the user asks for a zip, build it in `dist/`, which is git-ignored (exclude `.godot/` and `dist/`).
 - **Don't expand scope unasked.** Raise open design decisions with the user instead of picking for them.
 - Ask before rendering screenshots; prefer headless checks.
 - Minimum spec target is an RTX 2060 with 16 GB RAM; keep performance in mind.

@@ -1,2 +1,71 @@
-# survival-game-name-tbd
-survival crafting game stone age to industrial
+# Survival Crafting (name TBD)
+
+A hardcore, realism-focused survival crafting game that runs from the Stone Age through copper, bronze and iron to early industry. It draws on Vintage Story, TerraFirmaCraft and Create.
+
+The world is built from voxels. 1 m blocks break into 2×2×2 cells of 0.5 m, which you dig, gather and build with. Every item carries a material, a condition and a quality, and that quality flows into whatever you make from it.
+
+**Status:** Milestone 2 is done (gathering, pattern crafting, tool stages, curing). It is playable solo; co-op comes later.
+
+- [`REPORT.md`](REPORT.md) covers the current milestone: what changed, how to try it, and the questions still open.
+- [`ROADMAP.md`](ROADMAP.md) has the full plan: every milestone, feature and open decision.
+- [`CLAUDE.md`](CLAUDE.md) holds the rules for code and workflow. Every contributor, human or Claude, should read it.
+- [`docs/`](docs) keeps the earlier milestone reports.
+
+## Running it
+
+1. Install **Godot 4.8 stable**. No other version is supported.
+2. Open `project.godot` in Godot and press **F5**.
+
+The Godot debugger (editor F5) slows the threaded world builder down to one thread. For real performance numbers, run `run_without_debugger.bat` (Windows). Edit `GODOT` at the top of the file if Godot isn't on your PATH.
+
+A new game starts with nothing. To skip ahead, **F6 → "Give test kit"** gives you six tools and a basket.
+
+## Controls
+
+**F1** in game shows the full list. The main ones:
+
+| Key | Action |
+|---|---|
+| WASD, Space, Shift | Move, jump, sprint (V flies) |
+| 1–6 / mouse wheel | Choose the hotbar slot (what you hold) |
+| Hold left mouse | Use the held tool (empty slot = bare hands) |
+| Right mouse | Place the selected block, or lay stock on a surface to craft |
+| E | Pick up, gather, open a workpiece; hold E to scoop loose material |
+| I | Inventory |
+| Q / Ctrl+Q | Drop one / drop the stack |
+| F5 / F9 | Quicksave / quickload |
+| F3, F6, F10 | Performance overlay, spawn panel, benchmark |
+
+## Layout
+
+| Path | What's there |
+|---|---|
+| `data/` | Game data in JSON: materials, curing, items, quality, durability, the test kit and recipes. It is validated at startup; tune numbers here, not in code. |
+| `scenes/` | `main.tscn`, the only scene. Everything else is built in code. |
+| `scripts/core/` | Game clock and worker-thread helpers. |
+| `scripts/world/` | The sparse voxel world: chunks, meshing, raycasts and world generation. |
+| `scripts/entities/` | Trees, logs, dropped items, plants and workpieces, plus how they are drawn. |
+| `scripts/gameplay/` | `GameAuthority` (the single gateway for every change), inventory, quality, durability, crafting, gathering and curing. |
+| `scripts/player/` | Player controller, voxel movement and hit feedback. |
+| `scripts/ui/` | HUD, inventory, craft panel and debug spawn panel. |
+| `scripts/save/` | Save and load. |
+| `scripts/bench/` | The F10 benchmark. |
+| `tests/` | The headless smoke test (the merge gate) and the boot test. |
+| `.github/workflows/` | CI that runs the smoke test on every pull request and every push to `main`. |
+
+## Tests
+
+```
+godot --headless --path . --import                      # once, and after adding a class_name
+godot --headless --path . -s res://tests/smoke_test.gd  # must exit 0 and end with "0 failed"
+godot --headless --path . -s res://tests/boot_test.gd   # drives the real scene; prints "BOOT TEST DONE"
+```
+
+## Working on it
+
+Two people work on this repository, each possibly with their own Claude session. In short (the full rules are in `CLAUDE.md`):
+
+- Pull `main`, then branch from it. One system per branch.
+- Run the smoke test before every commit. New behaviour gets new checks.
+- Merge only through pull requests that the other person has reviewed. The smoke-test check must be green.
+- Work in milestones. At the end of each one, update `REPORT.md` and the status in `ROADMAP.md`.

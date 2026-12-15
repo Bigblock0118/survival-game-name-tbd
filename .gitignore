@@ -1,3 +1,18 @@
+# Godot 4: editor and import cache (regenerated on open). Keep *.import and
+# *.uid files: Godot 4 needs them committed for imported assets and scripts.
 .godot/
-*.import
+/android/
+
+# Milestone zips and exports (built locally, never committed)
 dist/
+build/
+export_credentials.cfg
+
+# OS and editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.swp
+.vscode/
+.idea/

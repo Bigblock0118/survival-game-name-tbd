@@ -1,0 +1,11 @@
+# Normalise line endings so the Windows and Linux/macOS checkouts agree.
+* text=auto eol=lf
+*.bat text eol=crlf
+
+# Binary assets (for when art and sound arrive)
+*.png binary
+*.jpg binary
+*.wav binary
+*.ogg binary
+*.glb binary
+*.res binary

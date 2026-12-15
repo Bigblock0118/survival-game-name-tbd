@@ -125,6 +125,6 @@ F1 lists these too. Hover text under the crosshair says what each target needs.
 4. **Chert from the ground.** Should breaking chert cells with a hammerstone also yield nodules?
 5. **Still open from M1.2:** show weight in kg or as a load bar only; should right-click place from the basket when the hotbar has none of an item; should broken tools leave parts.
 
-## Branches
+## Where it lives
 
-This work is on **`m2-gathering-crafting`**, built on top of `m1.2-hotbar-durability-hud`, which still isn't merged. Merge the M1.2 pull request first; then the M2 pull request shows only the M2 changes.
+M1.2 and M2 are now on `main`, along with a cleaned-up repository: a README, this report, `ROADMAP.md` with the full plan, and `.gitignore` / `.gitattributes` for Godot. From here on, new work branches from `main` and comes back through reviewed pull requests.
