@@ -1,0 +1,43 @@
+{
+	"_about": "M4 fire. All times are GAME hours (1 game hour = 2 real minutes) unless the key says minutes. The authority steps every fire in the same fixed 1-game-minute steps as the survival meters, so the same inputs always give the same result. Validated at startup by GameData.",
+
+	"_stages_about": "A fire goes laid (tinder and whatever you put on it, not lit) -> tinder (lit) -> kindling -> fuel -> embers -> out. Tinder burns for tinder_minutes: dry kindling on it catches straight away; without kindling the tinder burns out. Kindling must burn for catch_minutes before fuel (billets) catches. Once the fire is on fuel, everything put on it catches, green wood included. When the fuel is gone it falls to embers for embers_hours: dry kindling or fuel put on the embers brings it back without drilling again. After that it is out: cold ashes you can lay a new fire on.",
+	"tinder_minutes": 4.0,
+	"catch_minutes": 6.0,
+	"embers_hours": 1.0,
+	"max_pieces": 16,
+
+	"_dry_about": "Wood counts as dry when its condition's moisture (data/materials.json conditions) is at most max_moisture: seasoned (15) and deadwood (20) are dry; green (60) and punky (45) are not. Only dry wood catches from tinder or kindling, makes kindling, or makes a fire drill.",
+	"max_moisture": 25,
+
+	"_tinder_about": "Tinder dryness 0-100 by material and condition. Lighting always works; damp tinder just needs more drilling: the strokes needed are divided by dryness/100 (never more than max_drill_factor times as many).",
+	"tinder": {
+		"birch_bark": {"fresh": 75, "retted": 95, "rotten": 30},
+		"nettle": {"fresh": 35, "retted": 90, "rotten": 20}
+	},
+	"max_drill_factor": 4.0,
+
+	"_pieces_about": "What each item does on a fire. kindling: catches from tinder (if dry). fuel: catches once the kindling is going. Burn time = item weight (kg) x hours_per_kg x (ref_burn_rate / the wood's burn_rate trait), so dense slow woods (oak) last longest.",
+	"pieces": {
+		"stick": "kindling",
+		"billet": "fuel"
+	},
+	"hours_per_kg": 0.5,
+	"ref_burn_rate": 50.0,
+
+	"_heat_about": "Warmth added to the air a player feels: peak_c within full_radius_m of the fire, falling to 0 at radius_m. It is scaled by the stage (stage_heat) and by the mean heat value of the wood burning (the heat_value trait after condition, so green wood gives half) over ref_heat_value, clamped to heat_min..heat_max. The nearest, hottest fire counts; fires don't add up.",
+	"peak_c": 14.0,
+	"full_radius_m": 1.5,
+	"radius_m": 5.0,
+	"ref_heat_value": 72.0,
+	"heat_min": 0.3,
+	"heat_max": 1.15,
+	"stage_heat": {"tinder": 0.15, "kindling": 0.5, "fuel": 1.0, "embers": 0.35},
+
+	"_light_about": "Light radius in metres by stage (visual only).",
+	"light_m": {"tinder": 3.0, "kindling": 6.0, "fuel": 10.0, "embers": 2.5},
+
+	"_cook_about": "Raw food with a cooks_into item cooks on a fire that is burning or glowing (kindling, fuel or embers) in cook_minutes; at most max_cooking portions at once. Cooking pauses while the fire is out.",
+	"cook_minutes": 12.0,
+	"max_cooking": 4
+}

@@ -484,7 +484,7 @@ func _target_info() -> Array:
 						var ss := Crafting.stages(r)
 						var si := int(e.get("stage", 0))
 						info = "%s  ·  step %d of %d (%d/%d)" % [r["name"], si + 1, ss.size(), int(e["hits"]), int(sg["hits"])]
-						var miss := Workpieces.missing(authority, 1, sg.get("uses", {}))
+						var miss := Workpieces.missing(authority, 1, sg.get("uses", {}), bool(r.get("dry_wood", false)))
 						if not Crafting.tool_ok(sg, tool):
 							acts.append(["Hold LMB", "%s: needs %s" % [sg["verb"], Crafting.tool_word(sg)], false])
 						elif miss != "":

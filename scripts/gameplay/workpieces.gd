@@ -102,7 +102,7 @@ static func choose(a: GameAuthority, pid: int, id: int, rid: String) -> Dictiona
 		return a._fail(pid, why)
 	a.entities.changed(id)
 	var r := Crafting.recipe_of(e)
-	var miss := missing(a, pid, Crafting.all_uses(r))
+	var miss := missing(a, pid, Crafting.all_uses(r), bool(r.get("dry_wood", false)))
 	if miss != "":
 		a.feedback.emit(pid, "%s also needs %s from your inventory as you work." % [r["name"], miss])
 	return {"ok": true, "action": "choose", "recipe": rid}
@@ -191,7 +191,8 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	if not Crafting.tool_ok(sg, ht[0]):
 		return a._fail(pid, "Hold %s on the hotbar to %s." % [Crafting.tool_word(sg), str(sg["verb"]).to_lower()])
 	var uses: Dictionary = sg.get("uses", {})
-	var miss := missing(a, pid, uses)
+	var dry := bool(r.get("dry_wood", false))
+	var miss := missing(a, pid, uses, dry)
 	if miss != "":
 		return a._fail(pid, "You need %s to %s." % [miss, str(sg["verb"]).to_lower()])
 	if not a._rate_ok(pid, Crafting.strike_seconds(sg, ht[0], ht[1])):
@@ -208,7 +209,7 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	var taken: Dictionary = e.get("taken", {})
 	for k in uses:
 		var got: Array = taken.get(k, [])
-		got.append_array(Inventory.take_item(a.inventory(pid), k, int(uses[k])))
+		got.append_array(_take(a, pid, k, int(uses[k]), dry))
 		taken[k] = got
 	e["taken"] = taken
 	if not uses.is_empty():
@@ -259,13 +260,47 @@ static func take_back(a: GameAuthority, pid: int, id: int) -> Dictionary:
 
 
 ## "2 more cordage, 1 more haft" for what the inventory lacks, or "".
-static func missing(a: GameAuthority, pid: int, uses: Dictionary) -> String:
+## dry: wooden items count only when dry (fire drill recipes, "dry_wood").
+static func missing(a: GameAuthority, pid: int, uses: Dictionary, dry := false) -> String:
 	var miss := PackedStringArray()
 	for k in uses:
-		var have := a.count_item(pid, k)
+		var have := _count_dry(a, pid, k) if dry else a.count_item(pid, k)
 		if have < int(uses[k]):
-			miss.append("%d more %s" % [int(uses[k]) - have, ItemDefs.item_name(k).to_lower()])
+			miss.append("%d more %s%s" % [int(uses[k]) - have, "dry " if dry and _is_wood(k) else "", ItemDefs.item_name(k).to_lower()])
 	return ", ".join(miss)
+
+
+static func _is_wood(item_id: String) -> bool:
+	var parts: Array = GameData.item(item_id).get("parts", [])
+	return not parts.is_empty() and GameData.material(parts[0].get("default", "")).get("category", "") == "wood"
+
+
+static func _count_dry(a: GameAuthority, pid: int, item_id: String) -> int:
+	var n := 0
+	for pair in Inventory.stacks(a.inventory(pid)):
+		var st: Dictionary = pair[1]
+		if st["item"] == item_id and Fires.stack_dry(st):
+			n += int(st["count"])
+	return n
+
+
+## Take n of an item from the inventory; with dry, only dry stacks.
+static func _take(a: GameAuthority, pid: int, item_id: String, n: int, dry: bool) -> Array:
+	var inv := a.inventory(pid)
+	if not dry:
+		return Inventory.take_item(inv, item_id, n)
+	var removed := []
+	var addrs := Inventory.addresses(inv)
+	addrs.reverse()
+	for addr in addrs:
+		if n <= 0:
+			break
+		var st = Inventory.get_slot(inv, addr)
+		if st != null and st["item"] == item_id and Fires.stack_dry(st):
+			var p := Inventory.remove(inv, addr, n)
+			n -= int(p["count"])
+			removed.append(p)
+	return removed
 
 
 ## Practice: experience for this kind of work, with a note every 5 levels.
