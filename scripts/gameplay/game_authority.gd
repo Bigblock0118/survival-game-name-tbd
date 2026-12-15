@@ -877,16 +877,19 @@ func felt_c(pid: int) -> float:
 	return air_c() + warmth_c(pid)
 
 
-## How deep the player stands in water: Survival.DRY, WADING or SUBMERGED.
-func water_depth(pid: int) -> int:
+## How deep the water is where the player stands, in metres (0 = dry).
+## The water line is the top of the column of water cells from the feet up.
+func water_depth(pid: int) -> float:
 	var p: Vector3 = players[pid]["pos"]
-	var feet := Vector3i(floori(p.x * 2.0), floori((p.y + 0.1) * 2.0), floori(p.z * 2.0))
-	var chest := Vector3i(feet.x, floori((p.y + 1.3) * 2.0), feet.z)
-	if world.get_micro(chest.x, chest.y, chest.z) == VoxelDefs.WATER:
-		return Survival.SUBMERGED
-	if world.get_micro(feet.x, feet.y, feet.z) == VoxelDefs.WATER:
-		return Survival.WADING
-	return Survival.DRY
+	var x := floori(p.x * 2.0)
+	var z := floori(p.z * 2.0)
+	var y := floori((p.y + 0.05) * 2.0)
+	if world.get_micro(x, y, z) != VoxelDefs.WATER:
+		return 0.0
+	var top := y
+	while top - y < 8 and world.get_micro(x, top + 1, z) == VoxelDefs.WATER:
+		top += 1
+	return maxf(0.0, (top + 1) * 0.5 - p.y)
 
 
 ## Movement exertion over the last `real_s` real seconds, from distance moved.
@@ -926,7 +929,7 @@ func survive_now() -> void:
 		for i in steps:
 			var t := survived_until + (i + 0.5) * step
 			var act := work_level if t < float(p.get("active_until", -1.0)) else move_act
-			var ctx := {"air_c": Survival.air_c(t), "warmth_c": warm, "activity": act, "water_depth": depth}
+			var ctx := {"air_c": Survival.air_c(t), "warmth_c": warm, "activity": act, "water_depth_m": depth}
 			var died := false
 			for ev in Survival.step(v, step, ctx):
 				if ev["kind"] == "death":
@@ -1061,7 +1064,7 @@ func request_sleep(pid: int) -> Dictionary:
 		return _fail(pid, "You're not tired enough to sleep.")
 	if float(v["core"]) < float(fa["sleep_min_core_c"]):
 		return _fail(pid, "Too cold to sleep. Warm up first (fire and shelter come later; F6 has a stand-in).")
-	if water_depth(pid) != Survival.DRY:
+	if water_depth(pid) > 0.0:
 		return _fail(pid, "You can't sleep in the water.")
 	v["asleep"] = true
 	_update_time_scale()

@@ -1355,7 +1355,7 @@ func _sim(start: float, hours: float, activity: float, wet := 0.0, warmth := 0.0
 	for i in int(round(hours / Survival.STEP_HOURS)):
 		var t := start + (i + 0.5) * Survival.STEP_HOURS
 		for ev in Survival.step(v, Survival.STEP_HOURS, {"air_c": Survival.air_c(t), "warmth_c": warmth,
-				"activity": activity, "water_depth": Survival.DRY}):
+				"activity": activity, "water_depth_m": 0.0}):
 			if ev["kind"] == "death" and cause == "":
 				cause = ev["cause"]
 		if cause != "":
@@ -1395,6 +1395,23 @@ func _test_m3_survival() -> void:
 	check(walk[1] == "" and float(walk[0]["core"]) > float(idle[0]["core"]) + 2.0, "keeping moving keeps you warmer (%.1f °C)" % float(walk[0]["core"]))
 	check(float(warm[0]["core"]) > 36.5, "+10 °C of warmth (the fire/shelter hook) keeps you warm all night")
 	check(soaked[1] == "hypothermia", "soaked through on a night in the open, idle: you die of hypothermia")
+	# Wetness follows how much of you is in the water.
+	var soaked_m := float(Survival.cfg("wetness")["soaked_depth_m"])
+	check(Survival.wet_cap(0.0) == 0.0 and Survival.wet_cap(0.25) < 25.0, "ankle-deep water barely wets you (%d)" % roundi(Survival.wet_cap(0.25)))
+	check(Survival.wet_cap(0.5) > Survival.wet_cap(0.25) and Survival.wet_cap(0.5) < 50.0, "knee-deep wets you more (%d)" % roundi(Survival.wet_cap(0.5)))
+	check(_approx(Survival.wet_cap(soaked_m * 0.5), 50.0), "half-way to chest height: half soaked")
+	check(_approx(Survival.wet_cap(soaked_m), 100.0) and _approx(Survival.wet_cap(3.0), 100.0), "chest-deep or over your head: soaked")
+	var vw := Survival.new_vitals()
+	for i in 30:
+		Survival.step(vw, Survival.STEP_HOURS, {"air_c": 10.0, "water_depth_m": 0.25})
+	var ankle := float(vw["wet"])
+	for i in 30:
+		Survival.step(vw, Survival.STEP_HOURS, {"air_c": 10.0, "water_depth_m": 1.0})
+	var waist := float(vw["wet"])
+	for i in 30:
+		Survival.step(vw, Survival.STEP_HOURS, {"air_c": 10.0, "water_depth_m": 0.25})
+	check(_approx(ankle, Survival.wet_cap(0.25), 0.5) and _approx(waist, Survival.wet_cap(1.0), 0.5), "in the water you soak up to the depth's level (ankle %d, waist %d)" % [roundi(ankle), roundi(waist)])
+	check(float(vw["wet"]) < waist and float(vw["wet"]) >= Survival.wet_cap(0.25) - 0.01, "back in shallow water you dry down toward its level, not below")
 	var day_wet := _sim(36.0, 4.0, 0.0, 40.0)
 	check(float(day_wet[0]["wet"]) < 1.0 and float(day_wet[0]["core"]) > 36.0, "wet legs dry in a spring afternoon")
 	var a := _sim(30.0, 10.0, 0.5)
@@ -1502,11 +1519,16 @@ func _test_m3_survival() -> void:
 		tick(5000)
 		check(not authority.request_drink(1, cell).get("ok", false), "too far away to drink")
 		_stand(bank)
-		check(authority.water_depth(1) != Survival.DRY, "standing in the stream counts as in the water")
+		var depth := authority.water_depth(1)
+		check(depth > 0.0 and depth <= 3.0, "standing in the stream: water %.2f m deep at your feet" % depth)
 		authority.vitals(1)["wet"] = 0.0
 		clock.hours += 0.25
 		authority.survive_now()
-		check(float(authority.vitals(1)["wet"]) >= float(Survival.cfg("wetness")["wade_cap"]) - 0.01, "a quarter hour in the stream soaks you (%s)" % Survival.wet_name(authority.vitals(1)))
+		check(_approx(float(authority.vitals(1)["wet"]), Survival.wet_cap(depth), 0.5), "a quarter hour in %.2f m of water wets you to %d (%s)" % [depth, roundi(Survival.wet_cap(depth)), Survival.wet_name(authority.vitals(1))])
+		_stand(bank + Vector3(0, 0.5, 0))
+		check(_approx(authority.water_depth(1), maxf(0.0, depth - 0.5)), "standing 0.5 m higher, the water is 0.5 m shallower")
+		_stand(Vector3(saved_pos.x, saved_pos.y, saved_pos.z))
+		check(authority.water_depth(1) == 0.0, "on dry land: no water")
 		check(not authority.request_sleep(1).get("ok", false), "you can't sleep in the water")
 	_stand(saved_pos)
 
