@@ -129,6 +129,18 @@ All hide work is Stone Age and comes with small game. Scraping, rawhide and leat
 
 Where it goes: with fish and small game, wherever those land (M4 for now). It needs animals, and smoking needs fire.
 
+### Spoilage and preservation (decided)
+
+Simple spoilage comes in the Stone Age, with preservation right after it.
+
+- **Spoilage:** food spoils over game days.
+- **Preservation, in the same stretch:**
+  - A drying rack (moved here from the "not yet placed" list).
+  - Smoking food over a campfire, with racks and suitable fuel (moved here from the deferred "Storage and preservation" entry). It needs M4 fire.
+- **Later (still deferred):** cellars, cleanliness and dedicated smokehouses (see "Deferred features").
+
+Where it goes: not decided yet. Placement, the spoilage rate, freshness in stacks and spoiled food are open questions (see "Open questions").
+
 ## Status
 
 | Milestone | What | Status |
@@ -209,7 +221,7 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
 - **Dry wood on day 1 (decided by Kyle, built):** dead fallen logs lie near trees, so dry raw timber exists from the start.
 - **Fuel until firewood exists (decided by Kyle, built):** raw timber (item ID `billet`) stands in as fuel. The firewood item goes into `data/fire.json` (`pieces`) as fuel once splitting is built; firewood scraps can become a tinder item with a dryness entry there.
 - A fire registers in `GameAuthority.warmth_sources` (built in M3) to warm nearby players, and dries wet clothes faster (drying already scales with felt warmth). (Built.)
-- Cooking methods: roasting first, which turns food into its `cooks_into` item (the cooked items exist since M3). Boiling and drying depend on containers and racks (a drying rack is on the "not yet placed" list; see the open question on boiling). (Roasting is built; boiling and drying are not.)
+- Cooking methods: roasting first, which turns food into its `cooks_into` item (the cooked items exist since M3). Boiling and drying depend on containers and racks (the drying rack comes with spoilage; see "Spoilage and preservation" under "Tool stages", and the open question on boiling). (Roasting is built; boiling and drying are not.)
 - Fire stages: tinder → kindling → fuel. (Built, with embers and out after them.)
 - A fuel table by wood species and condition, covering burn time, heat and ease of lighting. (Built: burn time by species and weight, heat by species and condition, ease of lighting by condition only.)
 - **Firewood (decided):** raw timber is split into firewood.
@@ -302,14 +314,13 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - Stone Age farming (Stages 1–2; see "Farming and husbandry" under "Tool stages"): tending and replanting wild patches (roots, tubers, seed from foraged plants), ground cleared and loosened with a digging stick or wooden hoe, crops that grow over game days, soil moisture and fertility (crops use it up; ash, manure and compost put it back), and simple pens of stakes and withies. Builds on M4's foraging and regrowth.
 - Husbandry: capturing and penning small animals. Comes after fish and small game, wherever those land, and needs animal AI.
 - A wooden mallet (Stage 2). With wedges it also splits raw timber into firewood (M4; see the open question about wedges).
-- A drying rack.
 - Bedding (M3 sleep is on the bare ground, which needs 3 °C more warmth).
 
 ## Deferred features (wanted, no milestone yet)
 
 - **Maps:** physical maps, carved or painted, whose precision depends on the tool.
-- **Food preparation and cleanliness:** any flat surface works; washable boards or polished stone improve results and reduce the risk of spoilage. Spoilage doesn't exist yet (see the open questions).
-- **Storage and preservation:** player-built, earth-cooled cellars slow spoilage. Smoking starts with a campfire, racks and suitable fuel, and later moves to dedicated smokehouses. Preservation stacks with container quality and preparation.
+- **Food preparation and cleanliness:** any flat surface works; washable boards or polished stone improve results and reduce the risk of spoilage. Spoilage itself is decided for the Stone Age (see "Spoilage and preservation" under "Tool stages").
+- **Storage and preservation:** player-built, earth-cooled cellars slow spoilage, and dedicated smokehouses take smoking further. Smoking over a campfire comes earlier, in the Stone Age (see "Spoilage and preservation" under "Tool stages"). Preservation stacks with container quality and preparation.
 - **Clothing:** leather, fibre and cloth made into wearables. Insulation, durability and mobility come from material quality and crafting care. Clothing works with shelter and fire for body temperature. Includes rainproof or water-resistant layers that slow how fast rain wets you.
 - **Full seasons and latitude-based climates:** seasons change temperature, food availability and fuel needs. Climates get colder to the north, toward arctic, and hotter to the south, toward desert and tropics. These need a larger world with chunk streaming.
 - **Weather.** Rain wets you slowly over time, not all at once like water (decided after the M3 playtest); rainproof or water-resistant clothing slows it.
@@ -353,13 +364,16 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 13. **Firewood yields:** which tool wastes least when splitting raw timber (a hand axe, a hafted axe, or wedges and a mallet), and does tool quality also change the yield, as it does for speed and durability now?
 14. **Firewood scraps:** are scraps only tinder, or can larger offcuts be kindling?
 15. **Wedges:** splitting with wedges needs a mallet, and the wooden mallet is on the Stone Age "not yet placed" list. Do wedges need their own recipe, and where do they go?
-16. **Spoilage:** it doesn't exist yet, but food cleanliness, cellars and smoking depend on it. When does it arrive?
-17. **Hide clothing:** hide work and leather are now Stone Age. Should basic hide and fur clothing come with them, with the full clothing system later?
-18. **Boiling:** it needs a container. Stone Age hot-stone boiling in bark or hide containers, or wait for pottery (M8)?
-19. **Sleep:** sleep should be a chosen recovery, not forced, but M3 makes you collapse at 48 h awake. Keep the collapse as a last resort?
-20. **Hydration:** it should be real but secondary, but M3 kills you 12 game hours after water hits 0. Is that secondary enough, or tune it in M6?
+16. **Hide clothing:** hide work and leather are now Stone Age. Should basic hide and fur clothing come with them, with the full clothing system later?
+17. **Boiling:** it needs a container. Stone Age hot-stone boiling in bark or hide containers, or wait for pottery (M8)?
+18. **Sleep:** sleep should be a chosen recovery, not forced, but M3 makes you collapse at 48 h awake. Keep the collapse as a last resort?
+19. **Hydration:** it should be real but secondary, but M3 kills you 12 game hours after water hits 0. Is that secondary enough, or tune it in M6?
+20. **Spoilage placement:** does spoilage come with M4 foraging (food in the world), with fish and small game (raw meat and fish), or as its own Stone Age step on the "not yet placed" list?
+21. **Spoilage rate:** does food spoil faster when it's warm and slower in the cold (using M3's air temperature), or at a fixed rate for now?
+22. **Freshness in stacks:** when the same food at different freshness is stacked, average the freshness or keep separate stacks?
+23. **Spoiled food:** does it become a rotten item, and can that go into compost (now decided as a Stone Age fertilizer)?
 
 Raised by M3.1 (crafting depth):
 
-21. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
-22. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90 quality; skill reaches 50 after about 200 strikes. Right for the playtest?
+24. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
+25. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90 quality; skill reaches 50 after about 200 strikes. Right for the playtest?
