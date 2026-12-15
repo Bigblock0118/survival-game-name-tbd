@@ -93,18 +93,38 @@
 		"stick": {"name": "Stick", "category": "material", "stage": "raw", "weight": 0.4, "stack": 16,
 			"parts": [{"role": "digging_point", "weight": 1.0, "default": "birch", "default_condition": "deadwood"}],
 			"look": {"shape": "rod", "color": [0.55, 0.42, 0.28]}},
-		"billet": {"name": "Wood billet", "category": "material", "stage": "raw", "weight": 3.0, "stack": 4,
+		"billet": {"name": "Raw timber", "category": "material", "stage": "raw", "weight": 3.0, "stack": 4,
 			"parts": [{"role": "spade_blade", "weight": 1.0, "default": "oak", "default_condition": "green"}],
 			"look": {"shape": "log", "color": [0.6, 0.47, 0.3]}},
 		"chert_nodule": {"name": "Chert nodule", "category": "material", "stage": "raw", "weight": 1.2, "stack": 8,
 			"parts": [{"role": "cutting_edge", "weight": 1.0, "default": "chert", "default_condition": "sound"}],
 			"look": {"shape": "rock", "color": [0.42, 0.41, 0.4]}},
+		"chert_core": {"name": "Chert core", "category": "material", "stage": "raw", "weight": 0.5, "stack": 8,
+			"parts": [{"role": "cutting_edge", "weight": 1.0, "default": "chert", "default_condition": "sound"}],
+			"look": {"shape": "rock", "color": [0.38, 0.37, 0.36]}},
 		"nettle_stalks": {"name": "Nettle stalks", "category": "material", "stage": "raw", "weight": 0.1, "stack": 32,
 			"parts": [{"role": "binding", "weight": 1.0, "default": "nettle", "default_condition": "fresh"}],
 			"look": {"shape": "bundle", "color": [0.36, 0.5, 0.26]}},
 		"birch_bark": {"name": "Birch bark", "category": "material", "stage": "raw", "weight": 0.2, "stack": 16,
 			"parts": [{"role": "weave", "weight": 1.0, "default": "birch_bark", "default_condition": "fresh"}],
 			"look": {"shape": "sheet", "color": [0.88, 0.86, 0.8]}},
+
+		"tinder_bundle": {"name": "Tinder bundle", "category": "material", "stage": "raw", "weight": 0.05, "stack": 16, "tinder": true,
+			"parts": [{"role": "tinder", "weight": 1.0, "default": "birch_bark", "default_condition": "fresh"}],
+			"look": {"shape": "bundle", "color": [0.82, 0.74, 0.55]}},
+		"fire_drill": {"name": "Fire drill", "category": "tool", "stage": "basic", "weight": 0.5, "stack": 1, "durability": 150,
+			"parts": [
+				{"role": "friction", "label": "Hearth board", "weight": 0.55, "default": "spruce", "default_condition": "deadwood"},
+				{"role": "friction", "label": "Spindle", "weight": 0.45, "default": "birch", "default_condition": "deadwood"}],
+			"look": {"shape": "rod", "color": [0.62, 0.5, 0.34]},
+			"tool": {"ignite": {"swing": 0.5, "strokes": 24}}},
+		"bow_drill": {"name": "Bow drill", "category": "tool", "stage": "refined", "weight": 0.9, "stack": 1, "durability": 300,
+			"parts": [
+				{"role": "friction", "label": "Hearth board", "weight": 0.4, "default": "spruce", "default_condition": "deadwood"},
+				{"role": "friction", "label": "Spindle", "weight": 0.35, "default": "birch", "default_condition": "deadwood"},
+				{"role": "binding", "label": "Bow string", "weight": 0.25, "default": "nettle", "default_condition": "retted"}],
+			"look": {"shape": "rod", "color": [0.66, 0.53, 0.36]},
+			"tool": {"ignite": {"swing": 0.45, "strokes": 10}}},
 
 		"chert_flake": {"name": "Sharp flake", "category": "tool", "stage": "basic", "weight": 0.1, "stack": 1, "durability": 60,
 			"parts": [{"role": "cutting_edge", "weight": 1.0, "default": "chert", "default_condition": "sound"}],
@@ -149,7 +169,9 @@
 			"look": {"shape": "pile", "color": [0.6, 0.48, 0.3]}}
 	},
 
-	"_food_about": "M3 food (F6 only until foraging is placed in a milestone). food: kcal and nutrient points per portion (protein, fat, carbs, greens are 0-100 meter points), water adds hydration, bulk fills the stomach. cooks_into names what cooking (M4 fire) turns it into; cooked food gives more because it is easier to digest.",
+	"_food_about": "M3 food (F6 only until foraging is placed in a milestone). food: kcal and nutrient points per portion (protein, fat, carbs, greens are 0-100 meter points), water adds hydration, bulk fills the stomach. cooks_into names what cooking on a fire (M4, data/fire.json) turns it into; cooked food gives more because it is easier to digest.",
+
+	"_fire_about": "M4 fire items. tinder: true marks an item that starts a fire (right-click it onto the ground); its dryness comes from data/fire.json by its material and condition. A tool's ignite block: seconds per drill stroke (swing, at quality 50) and the strokes needed with perfectly dry tinder; damp tinder needs more.",
 
 	"_kit_about": "Debug test kit (F6 panel, 'Give test kit'). A new game starts with nothing. 'ground' items are dropped next to the player.",
 	"test_kit": {

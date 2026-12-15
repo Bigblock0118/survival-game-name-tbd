@@ -29,6 +29,13 @@ func hour_of_day() -> float:
 	return fmod(hours, 24.0)
 
 
+## Hours from now until the clock next reads `hour` (0-24). Always ahead:
+## if it reads that hour now, a whole day.
+func hours_until(hour: float) -> float:
+	var d := fmod(hour - hour_of_day() + 24.0, 24.0)
+	return d if d > 0.01 else 24.0
+
+
 func label() -> String:
 	var h := hour_of_day()
 	return "Day %d  %02d:%02d" % [day(), int(h), int(fmod(h, 1.0) * 60.0)]

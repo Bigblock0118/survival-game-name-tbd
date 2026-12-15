@@ -46,6 +46,7 @@ func setup(w: VoxelWorld, e: EntityManager, c: GameClock) -> void:
 	world = w
 	entities = e
 	clock = c
+	warmth_sources["fire"] = func(pid: int) -> float: return Fires.warmth_for(self, pid)
 
 
 func add_player(id: int, pos: Vector3) -> void:
@@ -75,6 +76,11 @@ func inventory(id: int) -> Dictionary:
 
 func count_item(id: int, item: String) -> int:
 	return Inventory.count_item(inventory(id), item)
+
+
+## Crafting skill 0-100 for a kind of work ("knap", "carve", "" = assembly).
+func skill_level(id: int, kind: String) -> float:
+	return Skills.level(players[id], kind) if players.has(id) else 0.0
 
 
 # --------------------------------------------------------------------------
@@ -264,6 +270,8 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 					return ToolDefs.chop_time(tool_id, ht[1])
 			"workpiece":
 				return Workpieces.swing_seconds(self, pid, e)
+			"fire":
+				return Fires.stroke_seconds(tool_id, ht[1]) if Fires.can_ignite(tool_id) else 0.0
 		return 0.0
 	if target.get("kind", "") == "voxel":
 		var mc: Vector3i = target["micro"]
@@ -295,6 +303,10 @@ func work_progress(pid: int, target: Dictionary) -> float:
 					return float(e.get("buck", 0)) / float(Gathering.buck_needed(e))
 				"workpiece":
 					return Crafting.progress(e)
+				"fire":
+					var ht := held_tool(pid)
+					var need := Fires.strokes_needed(e, ht[0], ht[1], Survival.craft_mult(vitals(pid)))
+					return float(e.get("drill", 0)) / need if need > 0 else 0.0
 	return 0.0
 
 
@@ -550,12 +562,14 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 		return _fail(pid, "Too far away.")
 	if e["type"] == "workpiece":
 		return Workpieces.swing(self, pid, id)
+	if e["type"] == "fire":
+		return Fires.drill(self, pid, id, e, tool_id, q)
 	if (e["type"] == "tree" or e["type"] == "log") and Gathering.can_strip(tool_id):
 		return Gathering.strip(self, pid, id, e, tool_id, q)
 	if e["type"] == "log" and ToolDefs.can_chop(tool_id):
 		return Gathering.buck(self, pid, id, e, tool_id, q)
 	if e["type"] == "log":
-		return _fail(pid, "Cut billets from a log with an axe; peel birch bark with a sharp flake.")
+		return _fail(pid, "Cut raw timber from a log with an axe; peel birch bark with a sharp flake.")
 	if e["type"] != "tree":
 		return _fail(pid, "Nothing to do here with %s (press E)." % ToolDefs.label(tool_id).to_lower())
 	if not ToolDefs.can_chop(tool_id):
@@ -619,6 +633,8 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return Gathering.gather_plant(self, pid, int(target["id"]), e)
 				"workpiece":
 					return {"ok": true, "action": "workpiece", "id": int(target["id"])}
+				"fire":
+					return Fires.interact(self, pid, int(target["id"]), e)
 			feedback.emit(pid, TreeLogic.describe(e))
 			return {"ok": true, "action": "inspect"}
 		"voxel":
@@ -648,6 +664,12 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 	if st == null:
 		return _fail(pid, "Nothing selected to place.")
 	var item: String = st["item"]
+	if target.get("kind", "") == "entity":
+		var fe := entities.get_entity(int(target["id"]))
+		if fe.get("type", "") == "fire":
+			return Fires.add(self, pid, int(target["id"]), fe, addr)
+	if Fires.is_tinder(item):
+		return Fires.lay_new(self, pid, addr, target)
 	if Survival.is_food(item):
 		return request_eat(pid, addr)
 	if not GameData.recipes_for_input(item).is_empty():
@@ -679,7 +701,7 @@ func _place_block(pid: int, addr: String, item: String, target: Dictionary) -> D
 		return _fail(pid, "Out of bounds.")
 	var cur := world.get_block(b.x, b.y, b.z)
 	if cur != VoxelDefs.AIR and cur != VoxelDefs.WATER:
-		return _fail(pid, "An intact block needs a fully clear 1 m space.")
+		return _fail(pid, "An intact block needs a fully clear %s space." % Units.length(1.0, 0))
 	var box := AABB(Vector3(b), Vector3.ONE)
 	if not _in_reach(pid, box.get_center()):
 		return _fail(pid, "Too far away.")
@@ -791,6 +813,12 @@ func request_craft_choose(pid: int, id: int, recipe_id: String) -> Dictionary:
 	return Workpieces.choose(self, pid, id, recipe_id)
 
 
+## Pattern workpiece, before the first strike: move ("left", "right", "up",
+## "down"), turn or flip ("flip", "flip_v") the outline on the stock.
+func request_craft_orient(pid: int, id: int, op: String) -> Dictionary:
+	return Workpieces.orient(self, pid, id, op)
+
+
 ## Pattern workpiece: strike/carve away grid cell `cell` with the held tool.
 func request_craft_strike(pid: int, id: int, cell: int) -> Dictionary:
 	return Workpieces.strike(self, pid, id, cell)
@@ -812,6 +840,16 @@ func debug_give_stack(pid: int, st: Dictionary) -> int:
 		_spawn_item(rest, Vector3(p.x, world.ground_height_at(p.x, p.z, p.y + 1.0), p.z))
 	inventory_changed.emit(pid)
 	return n
+
+
+## Debug: move the clock forward (never back), then cure everything for the
+## skipped time at once, so the inventory shows it straight away.
+func debug_skip_hours(pid: int, h: float) -> void:
+	if h <= 0.0:
+		return
+	clock.hours += h
+	cure_now()
+	inventory_changed.emit(pid)
 
 
 ## Items resting near an edit drop onto whatever is below them now.
@@ -903,46 +941,48 @@ func _move_activity(pid: int, real_s: float) -> float:
 	return 0.0
 
 
-## Step every player's meters up to the clock's time, in fixed game-minute
-## steps (deterministic). Called every frame by tick().
+## Step every player's meters, and every fire, up to the clock's time, in
+## fixed game-minute steps (deterministic). Fires step first in each minute,
+## so the warmth a player feels follows the fire as it burns down. Called
+## every frame by tick().
 func survive_now() -> void:
 	if survived_until < 0.0 or clock.hours < survived_until:
 		survived_until = clock.hours
 	var step := Survival.STEP_HOURS
 	if clock.hours - survived_until > MAX_SURVIVAL_HOURS:
+		# Debug jumps: fires burn through the skipped time in one go.
+		Fires.step_all(self, clock.hours - MAX_SURVIVAL_HOURS - survived_until)
 		survived_until = clock.hours - MAX_SURVIVAL_HOURS
 	var steps := int((clock.hours - survived_until) / step)
 	if steps <= 0:
 		return
 	var real_s := steps * step * GameClock.REAL_SECONDS_PER_DAY / 24.0 / maxf(clock.time_scale, 1.0)
 	var work_level := float(Survival.cfg("activity")["work"])
+	var live := {}   # pid -> [move activity, water depth, status before]
 	for pid in players:
 		var p: Dictionary = players[pid]
 		var move_act := _move_activity(pid, real_s)
 		p["move_m"] = 0.0
-		if survival_frozen:
-			continue
-		var v: Dictionary = p["vitals"]
-		var before := Survival.status_key(v)
-		var depth := water_depth(pid)
-		var warm := warmth_c(pid)
-		for i in steps:
-			var t := survived_until + (i + 0.5) * step
-			var act := work_level if t < float(p.get("active_until", -1.0)) else move_act
-			var ctx := {"air_c": Survival.air_c(t), "warmth_c": warm, "activity": act, "water_depth_m": depth}
-			var died := false
+		if not survival_frozen:
+			live[pid] = [move_act, water_depth(pid), Survival.status_key(p["vitals"])]
+	for i in steps:
+		var t := survived_until + (i + 0.5) * step
+		Fires.step_all(self, step)
+		for pid in live.keys():
+			var p: Dictionary = players[pid]
+			var v: Dictionary = p["vitals"]
+			var act := work_level if t < float(p.get("active_until", -1.0)) else float(live[pid][0])
+			var ctx := {"air_c": Survival.air_c(t), "warmth_c": warmth_c(pid), "activity": act, "water_depth_m": live[pid][1]}
 			for ev in Survival.step(v, step, ctx):
 				if ev["kind"] == "death":
 					_die(pid, ev["cause"])
-					died = true
+					live.erase(pid)
 					break
 				feedback.emit(pid, ev["text"])
-			if died:
-				break
-		v = p["vitals"]
-		var after := Survival.status_key(v)
-		if after != before:
-			_announce_status(pid, before, after)
+	for pid in live:
+		var after := Survival.status_key(players[pid]["vitals"])
+		if after != live[pid][2]:
+			_announce_status(pid, live[pid][2], after)
 	survived_until += steps * step
 	_update_time_scale()
 
@@ -1063,7 +1103,7 @@ func request_sleep(pid: int) -> Dictionary:
 	if float(v["awake"]) < float(fa["min_to_sleep"]):
 		return _fail(pid, "You're not tired enough to sleep.")
 	if float(v["core"]) < float(fa["sleep_min_core_c"]):
-		return _fail(pid, "Too cold to sleep. Warm up first (fire and shelter come later; F6 has a stand-in).")
+		return _fail(pid, "Too cold to sleep. Warm up first: sit by a fire.")
 	if water_depth(pid) > 0.0:
 		return _fail(pid, "You can't sleep in the water.")
 	v["asleep"] = true

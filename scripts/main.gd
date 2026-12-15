@@ -23,9 +23,12 @@ var startup_mesh_stats := {}
 var _autosave_timer := 0.0
 var _ready_done := false
 var inv_panel: InventoryPanel
-var spawn_panel: SpawnPanel
+var debug_menu: DebugMenu
 var craft_panel: CraftPanel
+var guide_panel: GuidePanel
+var _guide_return_wp := -1   # workpiece to reopen when the guide closes
 var _tool_q := -1.0
+var _spawn_point := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -66,6 +69,7 @@ func _start_world() -> void:
 	authority.feedback.connect(func(_pid, text): hud.message(text, 6.0))
 	authority.player_respawned.connect(_on_respawned)
 	var spawn := _find_spawn()
+	_spawn_point = spawn
 	authority.add_player(1, spawn)
 	player = Player.new()
 	player.setup(authority, world, entities)
@@ -82,18 +86,23 @@ func _start_world() -> void:
 	inv_panel = InventoryPanel.new()
 	hud.add_child(inv_panel)
 	inv_panel.setup(authority, player)
-	spawn_panel = SpawnPanel.new()
-	hud.add_child(spawn_panel)
-	spawn_panel.setup(authority)
+	debug_menu = DebugMenu.new()
+	hud.add_child(debug_menu)
+	debug_menu.setup(authority, clock)
+	debug_menu.action.connect(_debug_action)
 	craft_panel = CraftPanel.new()
 	hud.add_child(craft_panel)
 	craft_panel.setup(authority)
 	craft_panel.finished.connect(_close_panels)
+	guide_panel = GuidePanel.new()
+	hud.add_child(guide_panel)
+	guide_panel.setup()
+	craft_panel.guide_requested.connect(func(page): _open_guide(page, craft_panel.wp_id))
 	player.workpiece_opened.connect(_open_workpiece)
 	apply_quality(quality)
-	hud.message("Early spring, day 1. You have nothing. F1 shows the controls, I opens the inventory.", 10.0)
-	hud.message("Look for fallen sticks under the trees, stones along the stream and chert nodules on the limestone hill to the east.", 14.0)
-	hud.message("Right-click a stick or nodule onto a rock, stump or the ground to craft with it (E on it to choose). F6 has the old test kit.", 16.0)
+	hud.message("Early spring, day 1. You have nothing. F1 shows the controls, Tab opens the inventory, G the field guide.", 10.0)
+	hud.message("Look for fallen sticks under the trees, stones along the stream and chert nodules on the limestone hill to the east. G → \"Your first day\" walks you through the first tools.", 14.0)
+	hud.message("Right-click a stick or nodule onto a rock, stump or the ground, then press E on it to choose what to make. F6 opens the debug menu (test kit, items, time).", 16.0)
 	hud.message("Nights are near freezing. Watch your body heat, water, food and rest (top left). Drink at the stream with E; Z sleeps.", 18.0)
 	for e in GameData.errors():
 		hud.message("DATA ERROR: " + e, 30.0)
@@ -194,39 +203,85 @@ func apply_quality(q: int) -> void:
 	player.camera.far = renderer.view_distance + 20.0
 
 
+## Tab toggles the inventory. Godot uses Tab to move focus between buttons,
+## so it is caught here, before the GUI sees it (except while typing).
+func _input(event: InputEvent) -> void:
+	if not _ready_done or not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	if event.keycode == KEY_TAB and not get_tree().paused:
+		if get_viewport().gui_get_focus_owner() is LineEdit:
+			return
+		_toggle_panel(inv_panel)
+		get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not _ready_done or not (event is InputEventKey) or not event.pressed or event.echo:
 		return
 	match event.keycode:
 		KEY_ESCAPE:
-			if inv_panel.visible or spawn_panel.visible or craft_panel.visible:
+			if guide_panel.visible:
+				_close_guide()
+			elif inv_panel.visible or debug_menu.visible or craft_panel.visible:
 				_close_panels()
 			else:
 				_set_paused(not get_tree().paused)
-		KEY_I:
-			if not get_tree().paused:
-				_toggle_panel(inv_panel)
+		KEY_G:
+			if get_tree().paused:
+				pass
+			elif guide_panel.visible:
+				_close_guide()
+			elif craft_panel.visible:
+				_open_guide(craft_panel.guide_page(), craft_panel.wp_id)
+			else:
+				_open_guide("")
 		KEY_F6:
 			if not get_tree().paused:
-				_toggle_panel(spawn_panel)
+				_toggle_panel(debug_menu)
 		KEY_F1:
-			hud.toggle_help()
+			_debug_action("help")
 		KEY_F2:
+			_debug_action("quality")
+		KEY_F3:
+			_debug_action("perf")
+		KEY_F5:
+			_debug_action("save")
+		KEY_F9:
+			_debug_action("load")
+		KEY_F10:
+			_debug_action("benchmark")
+		KEY_T:
+			debug_menu.skip_hours(1.0)
+
+
+## Debug and game actions shared by the hotkeys and the debug menu.
+func _debug_action(what: String) -> void:
+	match what:
+		"help":
+			hud.toggle_help()
+		"quality":
 			apply_quality((quality + 1) % 3)
 			hud.message("Quality: %s" % quality_name())
-		KEY_F3:
+		"perf":
 			hud.toggle_perf()
-		KEY_F5:
+		"save":
 			_quicksave()
-		KEY_F9:
+		"load":
 			_quickload()
-		KEY_F10:
+		"benchmark":
 			if not benchmark.running and not get_tree().paused:
+				_close_panels()
 				hud.message("Benchmark running (about 25 s)...", 6.0)
 				benchmark.run(self)
-		KEY_T:
-			clock.hours += 1.0
-			hud.message("Time skipped to %s" % clock.label())
+		"fly":
+			player.flying = not player.flying
+			player.velocity = Vector3.ZERO
+			hud.message("Flying: %s" % ("on (Space up, Ctrl down)" if player.flying else "off"))
+		"to_spawn":
+			player.position = _spawn_point
+			player.velocity = Vector3.ZERO
+			authority.update_player_position(1, _spawn_point)
+			hud.message("Back at the spawn point.")
 
 
 func _toggle_panel(panel: Control) -> void:
@@ -238,8 +293,26 @@ func _toggle_panel(panel: Control) -> void:
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
 
+## Open the field guide on `page` ("" = where it was). When it was opened
+## from a workpiece, closing it returns to that workpiece.
+func _open_guide(page: String, return_wp := -1) -> void:
+	_close_panels()
+	_guide_return_wp = return_wp
+	guide_panel.open_on(page)
+	player.input_enabled = false
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+func _close_guide() -> void:
+	var back_to := _guide_return_wp
+	_close_panels()
+	if back_to >= 0 and not entities.get_entity(back_to).is_empty():
+		_open_workpiece(back_to)
+
+
 func _close_panels() -> void:
-	for panel in [inv_panel, spawn_panel, craft_panel]:
+	_guide_return_wp = -1
+	for panel in [inv_panel, debug_menu, craft_panel, guide_panel]:
 		if panel.visible:
 			panel.call("close")
 	player.input_enabled = true
@@ -331,7 +404,7 @@ func _update_hud() -> void:
 	hud.set_inventory(inv)
 	hud.set_load(authority.carry_kg(1), authority.load_speed_factor(1), authority.can_sprint_load(1), authority.heavy_kg())
 	var info := _target_info()
-	hud.set_target(info[0], info[1])
+	hud.set_target(info[0], info[1], info[2])
 	hud.set_progress(authority.work_progress(1, player.target) if not player.target.is_empty() else 0.0)
 	if hud.perf_visible():
 		hud.set_perf(_perf_text())
@@ -339,75 +412,177 @@ func _update_hud() -> void:
 
 func _target_text() -> String:
 	var info := _target_info()
-	return info[0] if info[1] == "" else "%s  -  %s" % [info[0], info[1]]
+	var parts := PackedStringArray([info[0]])
+	if info[1] != "":
+		parts.append(info[1])
+	for act in info[2]:
+		parts.append("[%s] %s%s" % [act[0], act[1], "" if act[2] else " (not possible)"])
+	return "  -  ".join(parts)
 
 
-## [title, detail] for the target box under the crosshair.
+## [title, detail, actions] for the target box under the crosshair. Each
+## action is [key, text, possible]; an impossible one says what's missing.
 func _target_info() -> Array:
 	var t := player.target
 	if t.is_empty():
-		return ["", ""]
+		return ["", "", []]
 	if t["kind"] == "water":
-		return ["Water", "Hold E: drink (%d%% now)" % roundi(float(authority.vitals(1)["water"]))]
-	if t["kind"] == "entity":
-		var e := entities.get_entity(t["id"])
-		if e.is_empty():
-			return ["", ""]
-		match e["type"]:
-			"tree":
-				var sp: Dictionary = TreeLogic.SPECIES[e["species"]]
-				if e["species"] == "birch" and Gathering.can_strip(authority.held_tool(1)[0]):
-					return ["%s (%s)" % [sp["name"], sp["wood"]], "Hold LMB: peel bark (%d left)" % Gathering.bark_left(e)]
-				return ["%s (%s)" % [sp["name"], sp["wood"]], TreeLogic.cut_status(e, player.position)]
-			"log":
-				var lt := "%s log (%s, %.1f m)" % [TreeLogic.SPECIES[e["species"]]["name"], e.get("condition", "green"), float(e["length"])]
-				var hints := PackedStringArray()
-				if ToolDefs.can_chop(authority.held_tool(1)[0]):
-					hints.append("Hold LMB: cut a billet (%d/%d)" % [int(e.get("buck", 0)), Gathering.buck_needed(e)])
-				if e["species"] == "birch" and Gathering.can_strip(authority.held_tool(1)[0]):
-					hints.append("Hold LMB: peel bark (%d left)" % Gathering.bark_left(e))
-				hints.append("RMB with stock: work on it")
-				return [lt, "  ·  ".join(hints)]
-			"stump":
-				return ["%s stump" % TreeLogic.SPECIES[e["species"]]["name"], "A good work surface: right-click stock onto it"]
-			"plant":
-				return ["Nettle patch", "E: gather the stalks by hand"]
-			"workpiece":
-				var wl := Crafting.describe(e)
-				var r := Crafting.recipe_of(e)
-				var how := "E: choose what to make"
-				if not r.is_empty():
-					how = "E: work it" if r["kind"] == "pattern" else "Hold LMB with %s  ·  E: details" % Crafting.tool_word(r)
-				return [wl[0], ("%s  ·  " % wl[1] if wl.size() > 1 and not r.is_empty() else "") + how]
-			"item":
-				var st := GameAuthority.entity_stack(e)
-				return [Inventory.label(st), "E: pick up   (%.1f kg)" % Inventory.stack_weight(st)]
-		return ["", ""]
-	var m: int = t["material"]
+		var w := roundi(float(authority.vitals(1)["water"]))
+		return ["Water", "You're at %d%% water" % w, [["Hold E", "Drink: a sip about every second", true]]]
 	var ht := authority.held_tool(1)
 	var tool: String = ht[0]
 	_tool_q = ht[1]
+	var acts: Array = []
+	var title := ""
+	var info := ""
+	if t["kind"] == "entity":
+		var e := entities.get_entity(t["id"])
+		if e.is_empty():
+			return ["", "", []]
+		match e["type"]:
+			"tree":
+				var sp: Dictionary = TreeLogic.SPECIES[e["species"]]
+				title = "%s tree (%s)" % [sp["name"], sp["wood"]]
+				info = TreeLogic.cut_status(e, player.position)
+				if ToolDefs.can_chop(tool):
+					acts.append(["Hold LMB", "Chop: notch the side it should fall toward first, then back-cut", true])
+				else:
+					acts.append(["Hold LMB", "Felling needs an axe (stone hand axe or hafted stone axe)", false])
+				if e["species"] == "birch":
+					acts.append(_strip_action(e, tool))
+				acts.append(["E", "Inspect", true])
+			"log":
+				title = "%s log (%s, %s)" % [TreeLogic.SPECIES[e["species"]]["name"], e.get("condition", "green"), Units.length(float(e["length"]))]
+				if ToolDefs.can_chop(tool):
+					acts.append(["Hold LMB", "Cut raw timber (%d/%d)" % [int(e.get("buck", 0)), Gathering.buck_needed(e)], true])
+				else:
+					acts.append(["Hold LMB", "Cutting raw timber needs an axe", false])
+				if e["species"] == "birch":
+					acts.append(_strip_action(e, tool))
+				info = "A work surface: right-click craft stock onto it"
+			"stump":
+				title = "%s stump" % TreeLogic.SPECIES[e["species"]]["name"]
+				info = "A good work surface, best for carving: right-click craft stock onto it"
+			"plant":
+				title = "Nettle patch"
+				acts.append(["E", "Gather the stalks by hand", true])
+			"workpiece":
+				var wl := Crafting.describe(e)
+				var r := Crafting.recipe_of(e)
+				title = wl[0]
+				if r.is_empty():
+					info = "Nothing chosen yet"
+					acts.append(["E", "Choose what to make", true])
+				else:
+					info = wl[1] if wl.size() > 1 else ""
+					if r["kind"] == "pattern":
+						if wl.size() > 2:
+							info = "%s  ·  %s" % [wl[1], wl[2]]
+						acts.append(["E", "Open the grid and work it" if Crafting.started(e) else "Place the outline and work it", true])
+					else:
+						var sg := Crafting.current_stage(e)
+						var ss := Crafting.stages(r)
+						var si := int(e.get("stage", 0))
+						info = "%s  ·  step %d of %d (%d/%d)" % [r["name"], si + 1, ss.size(), int(e["hits"]), int(sg["hits"])]
+						var miss := Workpieces.missing(authority, 1, sg.get("uses", {}), bool(r.get("dry_wood", false)))
+						if not Crafting.tool_ok(sg, tool):
+							acts.append(["Hold LMB", "%s: needs %s" % [sg["verb"], Crafting.tool_word(sg)], false])
+						elif miss != "":
+							acts.append(["Hold LMB", "%s: needs %s" % [sg["verb"], miss], false])
+						else:
+							acts.append(["Hold LMB", str(sg["verb"]), true])
+						acts.append(["E", "Every step", true])
+			"fire":
+				var fl := Fires.describe(e)
+				title = "Fire: " + fl[0].trim_suffix(".")
+				info = "  ".join(fl.slice(1))
+				if e["stage"] == "laid":
+					var need := Fires.strokes_needed(e, tool, _tool_q, Survival.craft_mult(authority.vitals(1)))
+					if need > 0:
+						acts.append(["Hold LMB", "Drill an ember: %d strokes (~%.0f s)" % [need, need * Fires.stroke_seconds(tool, _tool_q)], true])
+					else:
+						acts.append(["Hold LMB", "Light it: needs a fire drill or bow drill", false])
+				acts.append(["E", "Take cooked food" if Fires.cooked_count(e) > 0 else ("Take back the last piece" if e["stage"] in ["laid", "out"] and not ((e["lay"] as Array).is_empty() and (e["tinder"] as Dictionary).is_empty()) else "Inspect"), true])
+			"item":
+				var st := GameAuthority.entity_stack(e)
+				title = Inventory.label(st)
+				acts.append(["E", "Pick up (%s)" % Units.mass(Inventory.stack_weight(st)), true])
+		var rmb := _rmb_action(t)
+		if not rmb.is_empty():
+			acts.append(rmb)
+		return [title, info, acts]
+	var m: int = t["material"]
 	var mc: Vector3i = t["micro"]
 	var bm := world.get_block(mc.x >> 1, mc.y >> 1, mc.z >> 1)
+	title = VoxelDefs.material_name(m)
 	if ToolDefs.can_cut(tool, bm):
 		var n := ToolDefs.cut_swings(tool, bm)
 		var secs: float = n * ToolDefs.swing_time(tool, bm, true, _tool_q)
-		return [VoxelDefs.material_name(bm), "Hold LMB: cut out an intact block, %d swings (~%.0f s)" % [n, secs]]
-	var mname := VoxelDefs.material_name(m)
-	if VoxelDefs.HARVEST_CLASS[m] == VoxelDefs.CLASS_UNBREAKABLE:
-		return [mname, "Unbreakable"]
-	var action := ToolDefs.action_for(m)
-	if action == "scoop":
-		var hand := "Hold E: scoop by hand, %s" % _step_text(ToolDefs.HAND, m)
-		if ToolDefs.profile_for(tool, m).is_empty() or tool == ToolDefs.HAND:
-			return [mname, hand]
-		return [mname, "Hold LMB: scoop, %s.  %s" % [_step_text(tool, m), hand]]
-	var hits := ToolDefs.hits_per_cell(tool, m)
-	if hits == 0:
-		var need := "Needs a hammerstone" if action == "break" else "Needs a digging tool"
-		return [mname, "%s (holding %s)" % [need, ToolDefs.label(tool).to_lower()]]
-	var into := VoxelDefs.material_name(VoxelDefs.BREAKS_TO[m]).to_lower()
-	return [mname, "Hold LMB: %s into %s, %s" % ["loosen" if action == "loosen" else "break", into, _step_text(tool, m)]]
+		title = VoxelDefs.material_name(bm)
+		acts.append(["Hold LMB", "Cut out an intact block: %d swings (~%.0f s)" % [n, secs], true])
+	elif VoxelDefs.HARVEST_CLASS[m] == VoxelDefs.CLASS_UNBREAKABLE:
+		info = "Unbreakable"
+	else:
+		var action := ToolDefs.action_for(m)
+		if action == "scoop":
+			if not (ToolDefs.profile_for(tool, m).is_empty() or tool == ToolDefs.HAND):
+				acts.append(["Hold LMB", "Scoop it up: %s" % _step_text(tool, m), true])
+			acts.append(["Hold E", "Scoop it up by hand: %s" % _step_text(ToolDefs.HAND, m), true])
+		else:
+			var verb := "Loosen" if action == "loosen" else "Break"
+			if ToolDefs.hits_per_cell(tool, m) == 0:
+				var need := "a hammerstone" if action == "break" else "a digging tool"
+				acts.append(["Hold LMB", "%s it: needs %s (you hold %s)" % [verb, need, ToolDefs.label(tool).to_lower()], false])
+			else:
+				var into := VoxelDefs.material_name(VoxelDefs.BREAKS_TO[m]).to_lower()
+				acts.append(["Hold LMB", "%s into %s: %s" % [verb, into, _step_text(tool, m)], true])
+	var rmb2 := _rmb_action(t)
+	if not rmb2.is_empty():
+		acts.append(rmb2)
+	return [title, info, acts]
+
+
+func _strip_action(e: Dictionary, tool: String) -> Array:
+	if Gathering.bark_left(e) <= 0:
+		return ["Hold LMB", "No bark left to peel", false]
+	if Gathering.can_strip(tool):
+		return ["Hold LMB", "Peel bark (%d left)" % Gathering.bark_left(e), true]
+	return ["Hold LMB", "Peeling bark needs a sharp flake", false]
+
+
+## What right-click would do here with the held item ([] = nothing to say).
+func _rmb_action(t: Dictionary) -> Array:
+	var st = Inventory.held(authority.inventory(1))
+	if st == null:
+		return []
+	var item: String = st["item"]
+	var name := ItemDefs.item_name(item).to_lower()
+	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "fire":
+		if GameData.item(item).has("cooks_into"):
+			return ["RMB", "Put the %s on to cook" % name, true]
+		if Fires.is_tinder(item):
+			return ["RMB", "Lay the tinder", true]
+		match Fires.piece_kind(item):
+			"kindling":
+				return ["RMB", "Add the %s as kindling" % name, true]
+			"fuel":
+				return ["RMB", "Add the %s as fuel" % name, true]
+		return ["RMB", "The %s won't help the fire" % name, false]
+	if Fires.is_tinder(item):
+		return ["RMB", "Lay the tinder here to start a fire", t.get("kind", "") == "voxel"]
+	if Survival.is_food(item):
+		var why := Survival.refuse_eat(authority.vitals(1), item)
+		return ["RMB", "Eat the %s (%d kcal)" % [name, int(Survival.food_of(item).get("kcal", 0))] if why == "" else why, why == ""]
+	if not GameData.recipes_for_input(item).is_empty() and Crafting.refuse_lay(st) == "":
+		var spot := Workpieces.surface_at(authority, t)
+		if not spot.has("error"):
+			return ["RMB", "Lay the %s here %s" % [name, "to re-edge it" if Crafting.repair_only(item) else "to craft with it"], true]
+		if t.get("kind", "") == "voxel":
+			return ["RMB", str(spot["error"]), false]
+		return []
+	if t.get("kind", "") == "voxel" and ItemDefs.placeable(item):
+		return ["RMB", "Place the %s" % name, true]
+	return []
 
 
 func _step_text(tool: String, m: int) -> String:
@@ -433,7 +608,7 @@ func _perf_text() -> String:
 		"Chunks drawn %d   terrain tris %d" % [r.chunk_mesh_count(), r.total_tris],
 		"Remesh last %.1f ms  avg %.1f ms   edit->visible %.0f ms" % [r.last_mesh_ms, avg, r.edit_latency_ms],
 		"Remesh queue %d   entities %d" % [r.pending_count(), entities.entities.size()],
-		"Quality %s   view %.0f m" % [quality_name(), r.view_distance],
+		"Quality %s   view %s" % [quality_name(), Units.length(r.view_distance, 0)],
 		"Pos %.1f %.1f %.1f   %s" % [p.x, p.y, p.z, "flying" if player.flying else ("ground" if player.on_floor else "air")],
 		"GPU %s" % RenderingServer.get_video_adapter_name(),
 	])

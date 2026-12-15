@@ -16,20 +16,28 @@ extends RefCounted
 const MATERIALS_PATH := "res://data/materials.json"
 const ITEMS_PATH := "res://data/items.json"
 const RECIPES_PATH := "res://data/recipes.json"
+const GUIDE_PATH := "res://data/guide.json"
+## Generated sections the field guide text may insert with {auto:NAME}.
+const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", "surfaces", "mistakes", "fracture", "carry",
+	"flaws", "salvage", "repair", "skill",
+	"climate", "comfort", "body_stages", "wetness", "water", "energy", "diet", "foods", "rest", "respawn",
+	"fuel", "tinder", "fire_heat"]
 const SURVIVAL_PATH := "res://data/survival.json"
+const FIRE_PATH := "res://data/fire.json"
+const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
 const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn"]
-const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip"]
+const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite"]
 const CRAFT_TOOLS := ["", "knap", "carve"]
-const RECIPE_KINDS := ["pattern", "steps"]
+const RECIPE_KINDS := ["pattern", "steps", "repair"]
 
 const META := "survival_game_data"
 
 
 static func _db() -> Dictionary:
 	if not Engine.has_meta(META):
-		reload()
+		reload_data()
 	return Engine.get_meta(META)
 
 
@@ -37,13 +45,16 @@ static func ensure_loaded() -> void:
 	_db()
 
 
-## (Re)load both files. Returns true when there were no errors.
-static func reload() -> bool:
+## (Re)load the data files. Returns true when there were no errors.
+## Not named reload(): that is a built-in Script method (see CLAUDE.md).
+static func reload_data() -> bool:
 	var errors: Array[String] = []
 	var m := _read(MATERIALS_PATH, errors)
 	var it := _read(ITEMS_PATH, errors)
 	var rc := _read(RECIPES_PATH, errors)
+	var gd := _read(GUIDE_PATH, errors)
 	var sv := _read(SURVIVAL_PATH, errors)
+	var fr := _read(FIRE_PATH, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
 		"conditions": m.get("conditions", {}), "roles": m.get("roles", {}),
@@ -52,8 +63,11 @@ static func reload() -> bool:
 		"bare_hands": it.get("bare_hands", {}), "test_kit": it.get("test_kit", {}),
 		"curing": m.get("curing", {}),
 		"recipes": rc.get("recipes", {}), "blanks": rc.get("blanks", {}), "surfaces": rc.get("surfaces", {}),
-		"craft": rc.get("settings", {}),
+		"craft": rc.get("settings", {}), "flaws": rc.get("flaws", {}), "salvage": rc.get("salvage", {}),
+		"skill": rc.get("skill", {}),
+		"guide": gd.get("chapters", []), "sources": gd.get("sources", {}),
 		"survival": sv,
+		"fire": fr,
 		"errors": errors,
 	}
 	Engine.set_meta(META, db)
@@ -127,14 +141,54 @@ static func craft_cfg() -> Dictionary:
 	return _db()["craft"]
 
 
+## [fewest, most] visible flaws for stock of this material category and
+## condition ([0, 0] when none are defined).
+static func flaw_range(category: String, condition: String) -> Array:
+	return (_db()["flaws"] as Dictionary).get(category, {}).get(condition, [0, 0])
+
+
+## What a ruined pattern piece made from this item leaves ({} = nothing).
+static func salvage(item_id: String) -> Dictionary:
+	return (_db()["salvage"] as Dictionary).get(item_id, {})
+
+
+static func skill_cfg() -> Dictionary:
+	return _db()["skill"]
+
+
 ## One section of data/survival.json ("body", "hydration", ...).
 static func survival_cfg(section: String) -> Dictionary:
 	return _db()["survival"].get(section, {})
 
 
+## data/fire.json (M4).
+static func fire_cfg() -> Dictionary:
+	return _db()["fire"]
+
+
 ## Curing rule for a material category ({} = none).
 static func curing(category: String) -> Dictionary:
 	return _db()["curing"].get(category, {})
+
+
+## Field guide chapters (written entries) from data/guide.json.
+static func guide_chapters() -> Array:
+	return _db()["guide"]
+
+
+## How to get an item that no recipe makes ("" = none written).
+static func source(item_id: String) -> String:
+	return _db()["sources"].get(item_id, "")
+
+
+## Recipe ids that make this item, in file order (repairs don't count).
+static func recipes_making(item_id: String) -> Array[String]:
+	var out: Array[String] = []
+	var rs: Dictionary = _db()["recipes"]
+	for rid in rs:
+		if rs[rid].get("output", "") == item_id and rs[rid].get("kind", "") != "repair":
+			out.append(rid)
+	return out
 
 
 ## Recipe ids that start from this item, in file order.
@@ -229,12 +283,129 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 			_err.call("curing " + cat, "unknown category or condition")
 		if float(cr.get("hours", 0.0)) <= 0.0 or not ["any", "ground"].has(cr.get("where", "")):
 			_err.call("curing " + cat, "needs hours > 0 and where any|ground")
-	for k in ["mistake_penalty", "tool_q0", "tool_q100", "fracture_chance"]:
+	for k in ["mistake_penalty", "tool_q0", "tool_q100", "fracture_chance", "flaw_fracture", "flaw_penalty"]:
 		if not (db["craft"] as Dictionary).has(k):
 			_err.call("recipes settings", "missing '%s'" % k)
+	for cat in db["flaws"]:
+		for cond in db["flaws"][cat]:
+			var fr: Array = db["flaws"][cat][cond]
+			if not conditions.has(cat) or not conditions[cat].has(cond) or fr.size() != 2 or int(fr[0]) > int(fr[1]) or int(fr[0]) < 0:
+				_err.call("recipes flaws", "%s/%s needs a known category and condition and [fewest, most]" % [cat, cond])
+	for iid in db["salvage"]:
+		var sv: Dictionary = db["salvage"][iid]
+		if not items.has(iid) or not items.has(sv.get("flake", "")) or (sv.has("core") and not items.has(sv["core"])):
+			_err.call("recipes salvage", "%s: unknown item" % iid)
+		if int(sv.get("cells_per_flake", 0)) < 1:
+			_err.call("recipes salvage", "%s: cells_per_flake must be at least 1" % iid)
+	var sk: Dictionary = db["skill"]
+	for k in ["names", "xp_per_action", "xp_per_finish", "half_xp", "fracture_cut", "mistake_cut", "quality_bonus"]:
+		if not sk.has(k):
+			_err.call("recipes skill", "missing '%s'" % k)
+	for t in CRAFT_TOOLS:
+		if not (sk.get("names", {}) as Dictionary).has(t):
+			_err.call("recipes skill", "names needs an entry for '%s'" % t)
 	for rid in db["recipes"]:
 		_validate_recipe(rid, db["recipes"][rid], db, errors)
+	_validate_guide(db, errors)
 	_validate_survival(db["survival"], errors)
+	_validate_fire(db, errors)
+
+
+## Every guide token must point at something real, and every item needs a way
+## to get it: a recipe that makes it or a line under "sources".
+static func _validate_guide(db: Dictionary, errors: Array[String]) -> void:
+	var items: Dictionary = db["items"]
+	var recipes: Dictionary = db["recipes"]
+	var entries := {}
+	var texts: Array[String] = []
+	for ch in db["guide"]:
+		if not (ch is Dictionary) or not ch.has("id") or not ch.has("title"):
+			errors.append("guide: every chapter needs an id and a title")
+			continue
+		for en in ch.get("entries", []):
+			var eid: String = en.get("id", "")
+			if eid == "" or entries.has(eid):
+				errors.append("guide: entry id '%s' is missing or used twice" % eid)
+			entries[eid] = true
+			if not ["", "planned", "building"].has(en.get("status", "")):
+				errors.append("guide entry %s: status must be \"planned\", \"building\" or left out" % eid)
+			for line in en.get("text", []):
+				texts.append(str(line))
+	for iid in db["sources"]:
+		if not items.has(iid):
+			errors.append("guide sources: unknown item '%s'" % iid)
+		texts.append(str(db["sources"][iid]))
+	var made := {}
+	for rid in recipes:
+		made[recipes[rid].get("output", "")] = true
+	for iid in items:
+		if not made.has(iid) and not (db["sources"] as Dictionary).has(iid):
+			errors.append("guide: item '%s' has no recipe and no line under sources (say how to get it)" % iid)
+	var re := RegEx.new()
+	re.compile(GuideBook.TOKEN)
+	for t in texts:
+		for m in re.search_all(t):
+			var kind := m.get_string(1)
+			var id := m.get_string(2)
+			var ok := false
+			match kind:
+				"item":
+					ok = items.has(id)
+				"recipe":
+					ok = recipes.has(id)
+				"entry":
+					ok = entries.has(id)
+				"auto":
+					ok = GUIDE_AUTOS.has(id)
+				"c", "dc", "m":
+					ok = id.is_valid_int()
+			if not ok:
+				errors.append("guide: '{%s:%s}' points at nothing" % [kind, id])
+
+
+
+static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
+	var fr: Dictionary = db["fire"]
+	var items: Dictionary = db["items"]
+	var materials: Dictionary = db["materials"]
+	for k in ["tinder_minutes", "catch_minutes", "embers_hours", "max_pieces", "max_moisture", "max_drill_factor",
+			"hours_per_kg", "ref_burn_rate", "peak_c", "full_radius_m", "radius_m", "ref_heat_value", "heat_min", "heat_max",
+			"cook_minutes", "max_cooking"]:
+		if not fr.has(k) or float(fr[k]) <= 0.0:
+			errors.append("fire.json: '%s' is missing or not above 0" % k)
+	if float(fr.get("full_radius_m", 0.0)) >= float(fr.get("radius_m", 0.0)):
+		errors.append("fire.json: full_radius_m must be smaller than radius_m")
+	# Players find fires through EntityManager.near(), which only looks one
+	# bucket around them, so a larger radius would silently lose the heat.
+	if float(fr.get("radius_m", 0.0)) > EntityManager.BUCKET:
+		errors.append("fire.json: radius_m can be at most %s (EntityManager.BUCKET, the reach of the nearby-fire lookup)" % EntityManager.BUCKET)
+	for st in FIRE_STAGES:
+		if not (fr.get("stage_heat", {}) as Dictionary).has(st):
+			errors.append("fire.json stage_heat: missing '%s'" % st)
+		if not (fr.get("light_m", {}) as Dictionary).has(st):
+			errors.append("fire.json light_m: missing '%s'" % st)
+	for mid in fr.get("tinder", {}):
+		if not materials.has(mid):
+			errors.append("fire.json tinder: unknown material '%s'" % mid)
+			continue
+		var cat: String = materials[mid]["category"]
+		for c in fr["tinder"][mid]:
+			if not (db["conditions"][cat] as Dictionary).has(c):
+				errors.append("fire.json tinder %s: unknown condition '%s'" % [mid, c])
+	for iid in fr.get("pieces", {}):
+		if not items.has(iid):
+			errors.append("fire.json pieces: unknown item '%s'" % iid)
+		elif not ["kindling", "fuel"].has(fr["pieces"][iid]):
+			errors.append("fire.json pieces %s: must be \"kindling\" or \"fuel\"" % iid)
+	for iid in items:
+		var d: Dictionary = items[iid]
+		if d.has("tinder") and not (d.get("parts", []) as Array).is_empty():
+			var dm: String = d["parts"][0].get("default", "")
+			if not (fr.get("tinder", {}) as Dictionary).has(dm):
+				errors.append("item %s: tinder material '%s' has no dryness in fire.json" % [iid, dm])
+		var ig: Dictionary = d.get("tool", {}).get("ignite", {})
+		if not ig.is_empty() and (float(ig.get("swing", 0.0)) <= 0.0 or int(ig.get("strokes", 0)) < 1):
+			errors.append("item %s: ignite needs swing > 0 and strokes >= 1" % iid)
 
 
 static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
@@ -287,15 +458,18 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors: Array[String]) -> void:
 	var items: Dictionary = db["items"]
 	var w := "recipe " + rid
-	for k in ["name", "input", "output", "kind", "tool", "seconds", "surfaces", "parts"]:
+	for k in ["name", "input", "output", "kind", "tool", "surfaces", "parts"]:
 		if not r.has(k):
 			errors.append("%s: missing '%s'" % [w, k])
 			return
+	if not r.has("stages") and not r.has("seconds"):
+		errors.append("%s: missing 'seconds'" % w)
+		return
 	if not items.has(r["input"]) or not items.has(r["output"]):
 		errors.append("%s: unknown input or output item" % w)
 		return
 	if not RECIPE_KINDS.has(r["kind"]):
-		errors.append("%s: kind must be pattern or steps" % w)
+		errors.append("%s: kind must be pattern, steps or repair" % w)
 	if not CRAFT_TOOLS.has(r["tool"]):
 		errors.append("%s: tool must be '', knap or carve" % w)
 	for sf in r["surfaces"]:
@@ -304,15 +478,32 @@ static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors:
 	for x in r.get("extras", {}):
 		if not items.has(x):
 			errors.append("%s: unknown extra item '%s'" % [w, x])
+	var used := (r.get("extras", {}) as Dictionary).duplicate()
+	if r.has("stages"):
+		if r["kind"] != "steps" or (r["stages"] as Array).is_empty() or r.has("extras"):
+			errors.append("%s: 'stages' is for steps recipes, needs at least one stage and replaces 'extras'" % w)
+		for i in (r["stages"] as Array).size():
+			var sg: Dictionary = r["stages"][i]
+			if str(sg.get("verb", "")) == "" or not CRAFT_TOOLS.has(sg.get("tool", "?")) or int(sg.get("hits", 0)) < 1 or float(sg.get("seconds", 0.0)) <= 0.0:
+				errors.append("%s: stage %d needs a verb, a tool ('', knap or carve), hits >= 1 and seconds > 0" % [w, i + 1])
+			for x in sg.get("uses", {}):
+				if not items.has(x):
+					errors.append("%s: stage %d uses unknown item '%s'" % [w, i + 1, x])
+				used[x] = int(used.get(x, 0)) + int(sg["uses"][x])
+	if r["kind"] == "repair":
+		if r["input"] != r["output"] or not items[r["input"]].has("durability"):
+			errors.append("%s: a repair recipe's input and output are the same tool, one with durability" % w)
+		if float(r.get("quality_loss", -1.0)) < 0.0 or float(r.get("quality_loss", 1.0)) >= 1.0:
+			errors.append("%s: repair needs quality_loss from 0 to below 1" % w)
 	var out_parts: Array = items[r["output"]].get("parts", [])
-	if (r["parts"] as Array).size() != out_parts.size():
+	if r["kind"] != "repair" and (r["parts"] as Array).size() != out_parts.size():
 		errors.append("%s: needs one 'parts' source per part of %s" % [w, r["output"]])
 	for p in r["parts"]:
 		var src: String = p.get("from", "")
-		if src != "input" and not r.get("extras", {}).has(src):
-			errors.append("%s: part source '%s' is neither input nor an extra" % [w, src])
-	if r["kind"] == "steps" and int(r.get("hits", 0)) < 1:
-		errors.append("%s: steps recipes need hits >= 1" % w)
+		if src != "input" and not used.has(src):
+			errors.append("%s: part source '%s' is neither input nor an item the recipe uses" % [w, src])
+	if r["kind"] != "pattern" and not r.has("stages") and int(r.get("hits", 0)) < 1:
+		errors.append("%s: steps and repair recipes need hits >= 1" % w)
 	if r["kind"] == "pattern":
 		var b: Dictionary = (db["blanks"] as Dictionary).get(r.get("blank", ""), {})
 		if b.is_empty():

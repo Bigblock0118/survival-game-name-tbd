@@ -4,7 +4,7 @@ A hardcore, realism-focused survival crafting game that runs from the Stone Age 
 
 The world is built from voxels. 1 m blocks break into 2×2×2 cells of 0.5 m, which you dig, gather and build with. Every item carries a material, a condition and a quality, and that quality flows into whatever you make from it.
 
-**Status:** Milestone 2 is done (gathering, pattern crafting, tool stages, curing). It is playable solo; co-op comes later.
+**Status:** first drafts of M0 to M3.2 and M4's fire are in the game. The latest is fire (M4: tinder, a fire drill or bow drill, kindling and fuel, heat, embers and roasting food), on top of crafting depth (M3.1: flaws, outline placement, salvage, staged assembly, repair and skill), a metric/US units setting (M3.2) and survival: body heat, wetness, water, food, rest, death and respawn. They are basic and will be updated as development continues. It is playable solo; co-op comes later.
 
 - [`REPORT.md`](REPORT.md) covers the current milestone: what changed, how to try it, and the questions still open.
 - [`ROADMAP.md`](ROADMAP.md) has the full plan: every milestone, feature and open decision.
@@ -18,7 +18,7 @@ The world is built from voxels. 1 m blocks break into 2×2×2 cells of 0.5 m, wh
 
 The Godot debugger (editor F5) slows the threaded world builder down to one thread. For real performance numbers, run `run_without_debugger.bat` (Windows). Edit `GODOT` at the top of the file if Godot isn't on your PATH.
 
-A new game starts with nothing. To skip ahead, **F6 → "Give test kit"** gives you six tools and a basket.
+A new game starts with nothing. To skip ahead, press **F6** for the debug menu: **"Give test kit"** on its Items page gives you six tools and a basket.
 
 ## Controls
 
@@ -29,25 +29,33 @@ A new game starts with nothing. To skip ahead, **F6 → "Give test kit"** gives 
 | WASD, Space, Shift | Move, jump, sprint (V flies) |
 | 1–6 / mouse wheel | Choose the hotbar slot (what you hold) |
 | Hold left mouse | Use the held tool (empty slot = bare hands) |
-| Right mouse | Place the selected block, or lay stock on a surface to craft |
+| Right mouse | Place the selected block, or lay stock (or a worn tool, to re-edge it) on a surface to craft |
 | E | Pick up, gather, open a workpiece; hold E to scoop loose material |
-| I | Inventory |
+| Hold E at water | Drink |
+| Right mouse with food | Eat one portion (at a fire it cooks instead) |
+| Right mouse with a tinder bundle | Lay a fire on the ground; add sticks (kindling) and raw timber (fuel) the same way |
+| Hold left mouse on a fire with a fire drill | Light it |
+| Right mouse with raw food at a fire / E on the fire | Cook it / take it off |
+| Z | Sleep / get up (time runs x10 while asleep) |
+| Tab | Inventory |
+| G | Field guide: recipes, materials and tools, how each mechanic works, survival topics |
 | Q / Ctrl+Q | Drop one / drop the stack |
 | F5 / F9 | Quicksave / quickload |
-| F3, F6, F10 | Performance overlay, spawn panel, benchmark |
+| F6 | Debug menu: spawn items, test kit, time skips, fly, back to spawn, saves, graphics, benchmark |
+| F3, F10, T | Performance overlay, benchmark, skip 1 hour |
 
 ## Layout
 
 | Path | What's there |
 |---|---|
-| `data/` | Game data in JSON: materials, curing, items, quality, durability, the test kit and recipes. It is validated at startup; tune numbers here, not in code. |
+| `data/` | Game data in JSON: materials, curing, items, quality, durability, the test kit, recipes, survival (`survival.json`), fire (`fire.json`) and the field guide's written text (`guide.json`). It is validated at startup; tune numbers here, not in code. |
 | `scenes/` | `main.tscn`, the only scene. Everything else is built in code. |
 | `scripts/core/` | Game clock and worker-thread helpers. |
 | `scripts/world/` | The sparse voxel world: chunks, meshing, raycasts and world generation. |
-| `scripts/entities/` | Trees, logs, dropped items, plants and workpieces, plus how they are drawn. |
-| `scripts/gameplay/` | `GameAuthority` (the single gateway for every change), inventory, quality, durability, crafting, gathering and curing. |
+| `scripts/entities/` | Trees, logs, dropped items, plants, workpieces and fires, plus how they are drawn. |
+| `scripts/gameplay/` | `GameAuthority` (the single gateway for every change), inventory, quality, durability, crafting, gathering, curing, survival meters and fire (`fires.gd`). |
 | `scripts/player/` | Player controller, voxel movement and hit feedback. |
-| `scripts/ui/` | HUD, inventory, craft panel and debug spawn panel. |
+| `scripts/ui/` | HUD, inventory, craft panel, field guide and debug menu. |
 | `scripts/save/` | Save and load. |
 | `scripts/bench/` | The F10 benchmark. |
 | `tests/` | The headless smoke test (the merge gate) and the boot test. |
@@ -58,7 +66,7 @@ A new game starts with nothing. To skip ahead, **F6 → "Give test kit"** gives 
 ```
 godot --headless --path . --import                      # once, and after adding a class_name
 godot --headless --path . -s res://tests/smoke_test.gd  # must exit 0 and end with "0 failed"
-godot --headless --path . -s res://tests/boot_test.gd   # drives the real scene; prints "BOOT TEST DONE"
+godot --headless --path . -s res://tests/boot_test.gd   # drives the real scene with real key presses; exits 1 if a check fails
 ```
 
 ## Working on it

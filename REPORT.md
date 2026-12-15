@@ -2,10 +2,10 @@
 
 **Engine:** Godot 4.8 stable, GDScript only. Older reports are in `docs/` (M2 is `docs/REPORT_M2.md`).
 **Tests:**
-- Smoke test **286 / 286 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving).
-- The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop.
+- Smoke test **435 / 435 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes).
+- The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop. Since patch 2.1 it presses the real keys (right-click, E, Tab, F6, Esc, G) and exits with an error if a check fails; patch 2.2 adds the HUD prompts and the field guide.
 
-**Saves:** the save format is now version 5 (each player's meters are saved). Older saves are refused; start a new game.
+**Saves:** the save format is now version 7 (version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires). Older saves are refused; start a new game.
 
 ## Decisions made for this milestone
 
@@ -14,7 +14,7 @@ These weren't covered by the roadmap, so they were asked and answered in the rev
 | Question | Answer | What it does now |
 |---|---|---|
 | Can the meters kill you? | **Yes: die, respawn, drop items** | Hypothermia, thirst or starvation kills you. You start again at the spawn point with fresh meters. Everything you carried lies where you fell, and your basket keeps what was in it. |
-| Where does food come from before foraging? | **Food items, F6 only** | Nine early-spring foods exist as items with calories and nutrients, and you can eat them. You get them from the F6 panel for now. Foraging still has no milestone. |
+| Where does food come from before foraging? | **Food items, F6 only** | Nine early-spring foods exist as items with calories and nutrients, and you can eat them. You get them from the F6 panel for now. Foraging is planned for M4, alongside fire. |
 | Is wetness part of M3? (roadmap open question) | **Yes: wading and swimming soak you** | Standing in the stream wets you, more the deeper it is. Wet clothes make you feel the cold much more. You dry slowly in the air. |
 
 ## What the player sees
@@ -157,9 +157,138 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
 
+## Also in this build: M4 fire (first draft)
+
+Kyle built most of this and paused it as a draft pull request (#7); it was finished from where he stopped. What a player can do now:
+
+- Make a **tinder bundle** from birch bark, a **fire drill** (a stick plus dry raw timber) or a **bow drill** (two sticks, raw timber and cordage). The drills need dry wood; dead fallen logs near trees give it on day 1.
+- Lay the tinder on the ground (right-click), add sticks and raw timber, and hold LMB on it with a drill. Lighting never fails by chance; damp tinder, a poor drill or cold, tired hands only take more strokes.
+- The fire goes tinder → kindling → fuel → embers → out. Oak burns longest and hottest; green wood catches only on a fire that's already burning, at half the heat. Embers last an hour and relight from dry wood.
+- Stand close to warm up (up to +14 °C within 1.5 m, nothing past 5 m). Wet clothes dry faster. Right-click raw food onto the fire to roast it (12 game minutes); E takes it off.
+- The fire page in the field guide (G) has the tinder, fuel and heat tables.
+
+Kyle's decisions are now in `ROADMAP.md` under M4 Fire: the drills, lighting that never fails by chance, dry wood from dead fallen logs, and raw timber as fuel until firewood exists.
+
+Finished from the draft:
+
+- The failing smoke check: the second test fire was placed off the flat test site. With it moved onto the site, the remaining checks ran, and the night-fire check showed that only 4 pieces of raw timber went on (one stack). The test now reselects for each piece and checks that all 6 went on.
+- Merged the newest branches (crafting depth, raw timber) and changed the fire text to say "raw timber" (the item ID stays `billet`).
+- The boot test passes.
+
+Fixed after a review of the whole repository:
+
+- `GameData.reload()` is now `reload_data()`: `reload()` is a built-in Script method, which CLAUDE.md says not to reuse.
+- `data/fire.json` can't set a heat radius past 8 m any more (`EntityManager.BUCKET`): players find fires through a lookup that only reaches that far, so a larger radius would silently lose the heat.
+- E on a fire with a full inventory says there's no room, and the cooked food stays on the fire (before, it showed the fire's description).
+- Inspecting a log names its condition ("Punky (rotting)", "Dead, sound") instead of the data key.
+- The F6 warmth stand-in and the inventory's help text go through the units setting.
+- The README, the F1 help and CLAUDE.md now cover fire; the roadmap's status table lists M3.2.
+- Still open, for Block and Kyle: a poor drill makes each stroke slower but doesn't add strokes, while the roadmap says it "only adds strokes". Either the code or the wording should change.
+
+Not done yet, still M4: the firewood item (splitting needs the open questions on yields, offcuts and wedges answered), boiling and drying, rain on fires, fire-hardening, birch tar, and foraging. Fire spread stays deferred.
+
+## Also in this build: raw timber replaces the billet
+
+Decided after M3.1 (see `ROADMAP.md`): felling still leaves a log, and cutting the log now gives **raw timber** instead of billets. Raw timber is used for everything billets were (the wooden spade, a work surface), and is later split into firewood (M4).
+
+- Only the name the player reads changed: the item, the field guide pages and `data/guide.json`, the log's action prompt, the cutting messages and the F1 help.
+- The item ID is still `billet`, so recipes, the F6 kit and saves keep working. The save version doesn't change.
+- Smoke test: 3 new checks (the item's name and the cutting message, the F1 help, and no field guide page saying "billet").
+
+## Also in this build: M3.1, crafting depth
+
+Built on top of M3 and patch 2.2. You listed seven ideas and chose an option for four of them; all seven are in.
+
+| You asked | What changed |
+|---|---|
+| 1. Make the stone matter: visible flaws, so where you strike is a choice | Nodules have **visible flaws**, drawn as dark cracks on the grid: sound chert 0-1, weathered 1-2, flawed 2-4. **Before the first strike you place the outline**: buttons above the grid move it a cell, turn it a quarter turn, or mirror it, as long as it still lies whole on the stock. A strike on or next to a flaw is **+40% likelier to fracture** per flaw, and the break runs into the flaw. Each flaw left **inside** the finished outline costs **x0.90** quality. Flaws are fixed per workpiece (seeded from its id), so a co-op host gets the same ones. |
+| 2. Show the consequences before you strike | Every edge cell you could strike is **tinted by risk**: amber when a fracture there has at least a 5% chance of costing part of the outline, red at 20%. **Hovering a cell** says what it risks ("Fracture chance 44%; 22% that it takes part of the outline", "Part of the outline: striking it is a mistake", "A flaw inside the outline..."). The **"If finished now"** line now breaks the quality down: the stock's base, then each factor (surface, mistakes, flaws inside, tool quality, your skill, your state) and the total, with a note when the stage limit holds it back. |
+| 3. Salvage instead of total loss | A ruined knap leaves **1 sharp flake per 8 cells struck off (up to 3), plus a chert core** if at least 16 cells of stone are left. A core is new stock: strike the last **2 sharp flakes** off it (3 hammerstone strikes). A ruined carving leaves nothing until fire arrives (M4). |
+| 4. Give assembly substance: ordered hafting steps | Assembly recipes are now **ordered steps**, each with its own tool, swings and parts. **Hafted axe:** carve a socket in the haft (cutting tool, takes the haft), seat the head (hands), bind it with cordage (hands, takes the cordage). **Cordage:** split and strip the stalks, then twist. **Bark basket:** fold the bark, pierce stitch holes (cutting tool), stitch with cordage. Parts are taken when their step is done, and must be on you while you do it. The crosshair box shows "step 2 of 3" and what that step needs; E on the workpiece lists every step. Birch tar joins hafting with fire in M4. |
+| 5. Repair and resharpening | Lay a **worn** tool on a surface (right-click) and hold left mouse on it: stone edges are re-edged with a hammerstone, wooden points re-cut with a sharp edge (the improvised stick by hand). It comes back at **full durability, with quality x0.90** each time (so fewer uses than before). A tool that's still sharp can't be laid down for this. Seven repair recipes: flake, hand axe, hafted axe, three digging sticks and the spade. |
+| 6. Prepare for action-based crafting | Recipes still describe only the **target**: the outline in `recipes.json`, the steps by verb, tool, swings and parts. How a cell comes off (click today, a real strike later) is code, so the switch won't touch the recipe data. |
+| 7. Skill from repetition | **Knapping, carving and assembly** are separate skills, 0-100. Each strike or swing gives 1 experience, a finished piece 6 (a ruined one 3). Level = 100 x xp / (xp + 200): 50 at 200 xp, 75 at 600. At 100: fractures x0.5, each mistake costs x0.6 as much, quality x1.05, never above the stage limit. Kept through death and saved. The craft panel shows your level and what it does; a message marks every 5 levels. |
+
+**Where the numbers are:** `data/recipes.json` holds `flaw_fracture` and `flaw_penalty` (settings), `flaws` (per condition), `salvage`, `skill`, the stages and the repair recipes. The field guide reads them, so tuning keeps it correct.
+
+**Field guide:** new pages for flaws, salvage, repair and skill; pattern work, fractures, timed jobs and wear rewritten. Recipe pages list each step with its tool and parts, and repair pages say what you lose. The sharp flake page says how to re-edge it.
+
+**Files:** `scripts/gameplay/crafting.gd` (flaws, placement, risk, stages, repair, salvage, quality breakdown), `scripts/gameplay/skills.gd` (new), `scripts/gameplay/workpieces.gd`, `scripts/ui/craft_panel.gd`, `scripts/data/guide_book.gd`, `scripts/data/game_data.gd` (validation), small edits to `game_authority.gd` (`request_craft_orient`, `skill_level`) and `main.gd` (step prompts, re-edge prompt).
+
+**Tests:**
+- The smoke test has 43 new checks: flaw counts per condition, the same flaws for the same workpiece, outline moves that always fit and four turns that come back, fixed after the first strike, +40% fracture next to a flaw and the break running into it, the x0.90 flaw cost, the preview matching the finished piece, the skill curve and effects, the stage limit holding, salvage counts, a ruined knap leaving a core in the world, flakes from a core, repair (refused while sharp; quality 60 to 54, full durability), skills saved and kept through death, and the new guide pages. The M2 assembly checks now go through the hafted axe's three steps.
+- The boot test has 4 new checks: the panel's quality breakdown and skill line, the outline buttons (Flip works, Turn greyed out where it wouldn't fit), and the hover text.
+
+**Not seen yet:** the flaw marks, risk tints and outline buttons were only tested headless; their look on screen hasn't been checked.
+
+## Also in this build: patch 2.2, clearer HUD and a field guide
+
+Built on M2 alongside M3, then brought up to date with M3 after it merged.
+
+| You asked | What changed |
+|---|---|
+| Make the HUD more intuitive | The box under the crosshair lists what you can do with the thing you're looking at, one row per key: a gold key badge (**E**, **Hold LMB**, **Hold E**, **RMB**) and what it does. Actions you can't do yet stay in the list, greyed out, and say what's missing, for example "Felling needs an axe (stone hand axe or hafted stone axe)" or "Peeling bark needs a sharp flake". The RMB row says whether the stock you hold can be laid down there, and if not, why. Looking at water shows **Hold E: drink**; holding food shows **RMB: eat** (or that you're full). Under the hotbar, the held item's name now stays visible, with a line on how to use it: "Hold LMB on soil to loosen it", "Craft stock: right-click it onto a surface, then E on it". |
+| A crafting recipe guide, so crafting and progression aren't guesswork | **G** opens the **field guide** (below). |
+| Sections for temperature, climate and so on | A **Survival** chapter covering M3 as built: climate and air temperature, body temperature and wetness, water, food and nutrition, sleep and fatigue, death and respawn, plus day and night. Fire (M4) and shelter (M5) have pages marked as planned. |
+
+**The field guide**
+- **Chapters:**
+  - **Getting started:** your first day, how progression works, reading the HUD.
+  - **How crafting works:** workpieces, pattern work, fracture, timed jobs, quality, curing, wear.
+  - **Working the land:** digging, felling, carrying.
+  - **Survival:** as above.
+  - **Recipes:** one page per recipe.
+  - **Materials and tools:** one page per item, food included.
+- **Generated from the game data.** Recipe and item pages are built from the data files, not written by hand:
+  - A recipe page gives the stock to start with, the tool, the best surfaces, where its quality comes from and what it leads to.
+  - An item page says where to find it or how to make it, what it's used for, what it does as a tool and which materials make the best one.
+  - New recipes and items get pages automatically, and numbers such as stage ceilings and curing times come straight from the data, so tuning keeps the guide correct.
+- **Pattern recipes** show the outline to keep, drawn as on the craft grid.
+- **Navigation:** blue links jump between pages, **< Back** returns, and the search box filters the chapter list (try "bark" or "wet").
+- **From the craft panel:** the **"Field guide for this (G)"** button, or G, opens the page for the chosen recipe, or for the stock if nothing is chosen yet. Closing the guide returns you to the workpiece.
+- **Survival numbers come from `data/survival.json`:** the hypothermia stages, wetness and drying, water and food stages, diet effects, sleep rules and what you respawn with. Retuning M3 updates the guide by itself.
+- **Food:** every food has a page with what one portion gives, how much of the stomach it fills, and what it cooks into. The food page lists them all.
+- **Pages for systems that aren't built yet** (fire, shelter) carry an orange "Not in the game yet" note and describe the plan. When one is built, its page is rewritten and the note goes.
+- **Checked at startup:** every item must have a recipe or a "how to get it" line in `data/guide.json`, and every link must lead to a page. The guide can't quietly fall behind the data.
+
+The written text is in `data/guide.json`. The generated pages are built by `scripts/data/guide_book.gd`, and the panel is `scripts/ui/guide_panel.gd`.
+
+**Tests:**
+- The smoke test has 26 new checks:
+  - every recipe and item has a page, and every link in every page opens a page;
+  - no page is empty or shows a raw `{token}`;
+  - only planned pages (fire, shelter) carry the banner, and search finds pages;
+  - the stage ceilings, the death temperature and the sip size come from the data, and pattern recipes have a preview;
+  - every food has a page with its kcal and is listed on the food page;
+  - every held item, food included, has a HUD line.
+- The boot test has 15 new checks:
+  - the HUD rows over a workpiece, the held-item line, the drink prompt at water and the eat prompt with food;
+  - G opens the guide on "Your first day"; a link opens its page; Back; G closes;
+  - the craft panel's button opens the chosen recipe; Esc and G both return to the workpiece.
+
+**Not seen yet:** the new HUD rows and the guide panel were only tested headless. Their look on screen hasn't been checked.
+
+## Also in this build: patch 2.1, first M2 playtest fixes
+
+These were made on M2 alongside M3 and merged after it.
+
+| You found / asked | What changed |
+|---|---|
+| E on a laid-down stick or stone did nothing | Fixed. E opened the craft panel, but the same key press then reached the panel, which closes on E, so it shut in the same frame. The player now marks E as used. |
+| Nothing said what to do after laying stock down | Placing now says what it's on and what to press next, for example "Laid the stick on the ground. Press E on it to choose what to make." With only one possible recipe it names it, or says to hold left mouse for timed jobs. The craft panel also says to choose from the list until you have. |
+| Inventory on Tab | **Tab** opens and closes the inventory. I no longer does. |
+| A debug menu | **F6** opens it. Four pages: **Items** (spawn any item, the test kit, and M3's refill, freeze and warmth stand-in), **Time** (skip 1 h, 6 h, 1 or 2 days, or to the next dawn, noon, dusk or midnight; stop the clock), **Player** (fly, back to the spawn point) and **Game** (quicksave and quickload, graphics preset, performance overlay, controls, benchmark). The hotkeys still work on their own. |
+
+Time skips only move forward, and everything cures for the skipped hours at once. Seasoning and retting stay correct.
+
+Tests: the smoke test has 10 new checks for this. The boot test now presses the real keys (right-click, E, Tab, F6, Esc) through the game's input path, so this kind of bug would have shown up. It now also exits with an error if any of its checks fail.
+
 ## Open questions for you
 
-1. **How exact should the HUD be?** It now shows °C, % and kcal. A stricter realism option would show only stage names ("Cold", "Thirsty").
-2. **Morning cold:** the game starts at 08:00 at about 3 °C. A player who stands still starts shivering within the first hour. Is that the right first impression, or should a new game start later in the morning?
-3. **Death penalty:** respawning with 80% water and 1500 kcal, and items left where you died. Is that right?
-4. **Still open from M2:** curing times, mistake tolerance, bark drying, chert from the ground, weight display, placing from the basket, broken tools leaving parts, and when co-op comes (see `ROADMAP.md`).
+1. **How exact should the HUD be?** Answered (Kyle): **exact numbers.** Clothes wetness now shows its % too.
+2. **Morning cold:** Answered (Kyle): **keep the 08:00 start** at about 3 °C.
+3. **Death penalty:** Answered (Kyle): **fine for now.**
+4. **Field guide: everything at once, or by discovery?** It shows every recipe, item and topic from the start. Pages could instead unlock as you find or make things: more discovery, but less of a reference.
+5. **Abandoning half-assembled work:** parts a finished step used (a haft with a socket carved, cordage already wound) are lost if you abandon the piece. Should abandoning give them back?
+6. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90; skill reaches 50 after about 200 strikes. Too harsh, too soft?
+7. **Still open from M2:** curing times, mistake tolerance, bark drying, chert from the ground, weight display, placing from the basket, and broken tools leaving parts (see `ROADMAP.md`). When co-op comes is decided: once the game works solo, after the M6 playtest.

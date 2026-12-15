@@ -3,7 +3,8 @@ extends RefCounted
 ## Gathering (Milestone 2), called through GameAuthority:
 ##   - nettle patches: E gathers the stalks by hand (fresh fibre);
 ##   - birch bark: hold LMB on a birch tree or log with a sharp flake;
-##   - billets: hold LMB on a felled log with an axe to cut a 0.5 m billet;
+##   - raw timber (item ID "billet"): hold LMB on a felled log with an axe to
+##     cut a 0.5 m length;
 ##   - a felled tree drops green sticks from its crown;
 ##   - curing: green wood seasons and fresh fibre rets over game time.
 ## Fallen sticks, stones and chert nodules lying in the world are ordinary
@@ -84,7 +85,8 @@ static func buck_needed(e: Dictionary) -> int:
 	return int(ceil(4.0 + float(e["radius"]) * 40.0))
 
 
-## One axe swing on a felled log. Every buck_needed swings cut off a billet.
+## One axe swing on a felled log. Every buck_needed swings cut off a length of
+## raw timber (item ID "billet").
 static func buck(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float) -> Dictionary:
 	var why := a._room_for(pid, "billet")
 	if not a._rate_ok(pid, ToolDefs.chop_time(tool_id, q)):
@@ -106,10 +108,10 @@ static func buck(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: St
 		if length < BILLET_LENGTH * 0.5:
 			a.entities.remove(id)
 			res["log_used_up"] = true
-			a.feedback.emit(pid, "Cut the last billet from the log.")
+			a.feedback.emit(pid, "Cut the last length of raw timber from the log.")
 		else:
 			e["length"] = length
-			a.feedback.emit(pid, "Cut off a %s billet (%.1f m of log left)." % [TreeLogic.SPECIES[e["species"]]["name"].to_lower(), length])
+			a.feedback.emit(pid, "Cut off a length of %s raw timber (%s of log left)." % [TreeLogic.SPECIES[e["species"]]["name"].to_lower(), Units.length(length)])
 	if not res.get("log_used_up", false):
 		a.entities.changed(id)
 	a._wear_held(pid, tool_id, -1, res)

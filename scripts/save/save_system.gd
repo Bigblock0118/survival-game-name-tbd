@@ -4,7 +4,7 @@ extends RefCounted
 ## authority state (players, workpieces) + clock. A co-op host would persist
 ## exactly this, and a joining player would receive the same data.
 
-const VERSION := 5   # 5 = M3 survival meters (vitals per player)
+const VERSION := 7   # 5 = M3 survival meters (vitals per player); 6 = M3.1 crafting (flaws, stages, skills); 7 = M4 fire (fire entities, dead fallen logs)
 const QUICKSAVE := "user://saves/quicksave.sav"
 const AUTOSAVE := "user://saves/autosave.sav"
 

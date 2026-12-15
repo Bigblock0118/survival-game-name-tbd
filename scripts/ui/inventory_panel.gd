@@ -1,6 +1,6 @@
 class_name InventoryPanel
 extends PanelContainer
-## Inventory screen (I). The world keeps running while it is open.
+## Inventory screen (Tab). The world keeps running while it is open.
 ##   Drag a slot onto another: move, merge or swap. Ctrl+drag: move one.
 ##   Shift+click: send the stack between hotbar and basket.
 ##   Right-click: split the stack in half into a free slot.
@@ -33,7 +33,7 @@ func setup(a: GameAuthority, p: Player) -> void:
 	title.add_theme_font_size_override("font_size", 20)
 	outer.add_child(title)
 	var hint := Label.new()
-	hint.text = "Drag to move  ·  Ctrl+drag moves one  ·  Shift+click: hotbar <-> basket  ·  Right-click splits  ·  I / Esc closes"
+	hint.text = "Drag to move  ·  Ctrl+drag moves one  ·  Shift+click: hotbar <-> basket  ·  Right-click splits  ·  Tab / Esc closes"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.modulate = Color(1, 1, 1, 0.65)
 	outer.add_child(hint)
@@ -138,7 +138,7 @@ func refresh() -> void:
 	for addr in _slots:
 		(_slots[addr] as ItemSlot).show_stack(Inventory.get_slot(inv, addr), addr == sel)
 	var w := authority.carry_kg(pid)
-	_load.text = "Load %.1f kg   speed x%.2f%s" % [w, authority.speed_factor(pid),
+	_load.text = "Load %s   speed x%.2f%s" % [Units.mass(w), authority.speed_factor(pid),
 		"" if authority.can_sprint(pid) else "   (too heavy to sprint)"]
 	_show_details()
 
@@ -187,17 +187,22 @@ func _on_hover(addr: String) -> void:
 	_show_details()
 
 
+## The details text with nothing hovered. The cell size goes through Units.
+static func empty_help() -> String:
+	return "Hover over an item to see its details.\n\nQuality tiers: Poor <25, Crude 25-45, Fair 45-65, Good 65-85, Fine 85+.\n\nFull blocks stack to 16, loose material (%s cells) to 64, tools don't stack. Tools wear with every use; the bar under the slot shows what's left." % Units.length(VoxelDefs.MICRO_SIZE, 1)
+
+
 func _show_details() -> void:
 	var st = Inventory.get_slot(authority.inventory(pid), hovered) if hovered != "" else null
 	if st == null:
-		_details.text = "Hover over an item to see its details.\n\nQuality tiers: Poor <25, Crude 25-45, Fair 45-65, Good 65-85, Fine 85+.\n\nFull blocks stack to 16, loose material (0.5 m cells) to 64, tools don't stack. Tools wear with every use; the bar under the slot shows what's left."
+		_details.text = empty_help()
 		return
 	var lines := Quality.describe(st)
 	if (st as Dictionary).has("contents"):
 		for c in st["contents"]:
 			if c != null:
 				lines.append("  contains: " + Inventory.label(c))
-	lines.append("Weight here: %.1f kg" % Inventory.stack_weight(st))
+	lines.append("Weight here: %s" % Units.mass(Inventory.stack_weight(st)))
 	_details.text = "\n".join(lines)
 
 

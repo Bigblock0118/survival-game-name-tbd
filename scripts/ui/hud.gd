@@ -17,24 +17,36 @@ Move        WASD, Space jump, Shift sprint, V fly
 Hotbar      1-6 or mouse wheel: choose what you hold
 Use         hold left mouse (empty slot = bare hands)
 Place       right mouse: places the selected block or material
-Craft       right mouse with stock (stick, nodule, billet, stalks, bark,
-            axe head) lays it on a rock, stump, log or the ground;
-            E on it: choose what to make and knap/carve the grid
+Craft       right mouse with stock (stick, nodule, raw timber, stalks,
+            bark, axe head) lays it on a rock, stump, log or the ground;
+            E on it: choose what to make, place the outline away from
+            flaws, then knap/carve the grid (hover a cell for its risk)
+            Assembly: hold left mouse on it, one step after another
+Repair      right mouse with a worn stone tool or digging stick lays it
+            down; hold left mouse on it to re-edge (a bit worse each time)
 Scoop       hold E on loose material (by hand, whatever you hold)
 Pick up     E on an item on the ground; E on nettles gathers them
 Drink       hold E while looking at water
-Eat         right mouse with food selected
+Eat         right mouse with food selected (at a fire it cooks instead)
+Fire        right mouse with a tinder bundle lays a fire on the ground;
+            add sticks (kindling) and raw timber (fuel) the same way,
+            then hold left mouse on it with a fire drill to light it
+Cook        right mouse with raw food at a lit fire; E takes it off
 Sleep       Z to lie down (and Z to get up); time runs x10 asleep
 Drop        Q drops one, Ctrl+Q the whole stack
-Inventory   I: drag to move, Ctrl+drag moves one,
+Inventory   Tab: drag to move, Ctrl+drag moves one,
             Shift+click sends hotbar <-> basket, right-click splits
-Debug       F6 spawn any item   F3 performance   F2 graphics preset
-            T +1 hour   F5 quicksave   F9 quickload   F10 benchmark
+Guide       G: field guide (recipes, materials, how things work)
+Units       Esc menu: metric (°C, kg, m) or US (°F, lb, ft)
+Debug       F6 debug menu (items, test kit, time, saves)
+            F3 performance   F2 graphics   T +1 hour
+            F5 quicksave   F9 quickload   F10 benchmark
 
 Digging is two steps: loosen or break the ground, then scoop it up.
 Tools wear out with use; better quality lasts longer.
 Felling: notch the side it should fall toward, then back-cut opposite.
-Logs: hold LMB with an axe to cut billets. Birch: peel bark with a flake.
+Logs: hold LMB with an axe to cut raw timber. Birch: peel bark with a flake.
+Fire: only dry wood (seasoned, or from dead fallen logs) catches from tinder.
 Green wood seasons in 2 days; nettle rets lying on the ground for 1.
 Survival: keep warm, dry, watered, fed and rested (top left). Nights are
 near freezing; wading soaks you and wet clothes chill you fast."""
@@ -46,11 +58,14 @@ var _clock: Label
 var _target_box: PanelContainer
 var _target: Label
 var _target_sub: Label
+var _actions: VBoxContainer
+var _actions_key := ""
 var _progress: ProgressBar
 var _bottom: HBoxContainer
 var _hotbar: HBoxContainer
 var _slots: Array[ItemSlot] = []
 var _held: Label
+var _held_use: Label
 var _held_time := 0.0
 var _held_key := ""
 var _basket_slot: ItemSlot
@@ -145,7 +160,7 @@ func _build_clock() -> void:
 	_clock = _label(box, 17, false)
 	_air = _label(box, 13, false)
 	var hint := _label(box, 12, false)
-	hint.text = "F1 controls   I inventory"
+	hint.text = "F1 controls   Tab inventory   G field guide   F6 debug"
 	hint.modulate = Color(1, 1, 1, 0.6)
 
 
@@ -211,6 +226,10 @@ func _build_target() -> void:
 	_target_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_target_sub.custom_minimum_size = Vector2(360, 0)
 	_target_sub.modulate = Color(1, 1, 1, 0.75)
+	_actions = VBoxContainer.new()
+	_actions.add_theme_constant_override("separation", 3)
+	_actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(_actions)
 	_progress = ProgressBar.new()
 	_progress.custom_minimum_size = Vector2(360, 8)
 	_progress.max_value = 1.0
@@ -250,6 +269,9 @@ func _build_hotbar() -> void:
 	bottom.add_child(mid)
 	_held = _label(mid, 15)
 	_held.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_held_use = _label(mid, 12)
+	_held_use.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_held_use.modulate = Color(1, 1, 1, 0.75)
 	_hotbar = HBoxContainer.new()
 	_hotbar.add_theme_constant_override("separation", 4)
 	_hotbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -297,8 +319,8 @@ func _build_pause() -> void:
 	_pause = PanelContainer.new()
 	_pause.add_theme_stylebox_override("panel", panel_style(Color(0.05, 0.05, 0.04, 0.9)))
 	_pause.set_anchors_preset(Control.PRESET_CENTER)
-	_pause.position = Vector2(-130, -120)
-	_pause.size = Vector2(260, 240)
+	_pause.position = Vector2(-130, -140)
+	_pause.size = Vector2(260, 280)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	_pause.add_child(box)
@@ -312,6 +334,14 @@ func _build_pause() -> void:
 		b.text = pair[0]
 		b.pressed.connect(pair[1].emit)
 		box.add_child(b)
+		if pair[0] == "Resume":
+			# Player setting, kept in user://settings.cfg (see Units).
+			var u := Button.new()
+			u.text = "Units: " + Units.setting_name()
+			u.pressed.connect(func():
+				Units.toggle()
+				u.text = "Units: " + Units.setting_name())
+			box.add_child(u)
 	_pause.visible = false
 	_root.add_child(_pause)
 
@@ -338,8 +368,9 @@ func _process(delta: float) -> void:
 	_vitals_panel.position = Vector2(14, _clock_panel.position.y + _clock_panel.size.y + 6.0)
 	_msg_box.size = _msg_box.get_combined_minimum_size()
 	_msg_box.position = Vector2(14, _bottom.position.y - _msg_box.size.y - 16.0)
+	# The held item stays readable; it brightens for a moment when it changes.
 	_held_time = maxf(0.0, _held_time - delta)
-	_held.modulate.a = clampf(_held_time / 0.5, 0.0, 1.0)
+	_held.modulate.a = 0.8 + 0.2 * clampf(_held_time / 0.5, 0.0, 1.0)
 
 
 func message(text: String, seconds := 4.0) -> void:
@@ -417,15 +448,15 @@ func set_vitals(v: Dictionary, air_c: float, felt_c: float, warmth: Dictionary) 
 	var b := Survival.cfg("body")
 	var lo := float(b["fatal_below"])
 	var hi := float(b["normal_c"])
-	var feel := "Air %.0f °C" % air_c
+	var feel := "Air %s" % Units.temp(air_c, 0)
 	if not warmth.is_empty():
 		var parts := PackedStringArray()
 		for k in warmth:
-			parts.append("%+.0f %s" % [float(warmth[k]), k])
-		feel += ", feels %.0f °C (%s)" % [felt_c, ", ".join(parts)]
-	feel += "   need %.0f °C" % Survival.comfort_c(v)
+			parts.append("%s %s" % [Units.temp_diff(float(warmth[k]), 0, true), k])
+		feel += ", feels %s (%s)" % [Units.temp(felt_c, 0), ", ".join(parts)]
+	feel += "   need %s" % Units.temp(Survival.comfort_c(v), 0)
 	_air.text = feel
-	_vital("Body", (float(v["core"]) - lo) / (hi - lo), "%.1f °C  %s" % [float(v["core"]), Survival.temp_name(v)],
+	_vital("Body", (float(v["core"]) - lo) / (hi - lo), "%s  %s" % [Units.temp(float(v["core"]), 1), Survival.temp_name(v)],
 		_stage_color(Survival.temp_stage(v)))
 	_vital("Water", float(v["water"]) / 100.0, "%d%%  %s" % [roundi(float(v["water"])), Survival.water_name(v)],
 		_stage_color(Survival.water_stage(v)))
@@ -436,7 +467,7 @@ func set_vitals(v: Dictionary, air_c: float, felt_c: float, warmth: Dictionary) 
 	_vital("Rest", 1.0 - float(v["awake"]) / float(fa["collapse_hours"]), "%.0f h awake  %s" % [float(v["awake"]), Survival.rest_name(v)],
 		_stage_color(Survival.rest_stage(v)))
 	var ws := Survival.wet_stage(v)
-	_vital("Clothes", 1.0 - float(v["wet"]) / 100.0, Survival.wet_name(v), GOOD if ws.is_empty() else (Color(0.35, 0.6, 0.95)))
+	_vital("Clothes", 1.0 - float(v["wet"]) / 100.0, "%d%% wet  %s" % [roundi(float(v["wet"])), Survival.wet_name(v)], GOOD if ws.is_empty() else (Color(0.35, 0.6, 0.95)))
 	var groups: Dictionary = nu["groups"]
 	var low := Survival.low_groups(v)
 	var dl := PackedStringArray()
@@ -450,12 +481,53 @@ func set_sleeping(asleep: bool, text := "") -> void:
 	_sleep_label.text = text
 
 
-## Target box under the crosshair: what you look at, what you can do with it.
-func set_target(title: String, detail := "") -> void:
+## Target box under the crosshair: what you look at (title), its state
+## (detail) and what you can do with it: one row per action, [key, text,
+## possible]. An impossible action is greyed and its text says why.
+func set_target(title: String, detail := "", actions: Array = []) -> void:
 	_target_box.visible = title != ""
 	_target.text = title
 	_target_sub.text = detail
 	_target_sub.visible = detail != ""
+	var key := str(actions)
+	if key == _actions_key:
+		return
+	_actions_key = key
+	for c in _actions.get_children():
+		c.queue_free()
+	for a in actions:
+		_actions.add_child(_action_row(str(a[0]), str(a[1]), bool(a[2])))
+	_actions.visible = not actions.is_empty()
+
+
+## One prompt: a key badge ("E", "Hold LMB", "RMB") and what it does.
+func _action_row(key: String, text: String, possible: bool) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var badge := PanelContainer.new()
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.92, 0.86, 0.62) if possible else Color(0.45, 0.45, 0.42)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 6
+	sb.content_margin_right = 6
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 1
+	badge.add_theme_stylebox_override("panel", sb)
+	badge.custom_minimum_size = Vector2(78, 0)
+	var kl := _label(badge, 12, false)
+	kl.text = key
+	kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	kl.add_theme_color_override("font_color", Color(0.08, 0.07, 0.05))
+	row.add_child(badge)
+	var tl := _label(row, 13, false)
+	tl.text = text
+	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tl.custom_minimum_size = Vector2(300, 0)
+	if not possible:
+		tl.modulate = Color(1, 1, 1, 0.5)
+	return row
 
 
 func set_progress(value: float) -> void:
@@ -479,6 +551,8 @@ func set_inventory(inv: Dictionary) -> void:
 		_held_key = key
 		_held_time = 2.5
 	_held.text = "Bare hands" if held == null else Inventory.label(held)
+	_held_use.text = GuideBook.purpose("" if held == null else str(held["item"]))
+	_held_use.visible = _held_use.text != ""
 	var back = inv["back"][0]
 	_basket_slot.show_stack(back)
 	_basket_label.text = "No basket" if back == null else "Basket %d/%d" % [Inventory.used_slots(back), (back["contents"] as Array).size()]
@@ -491,7 +565,7 @@ func set_load(kg: float, speed: float, sprint_ok: bool, heavy_kg: float) -> void
 	var state := "light" if speed >= 0.999 else ("slowed x%.2f" % speed)
 	if not sprint_ok:
 		state += ", no sprint"
-	_load_label.text = "Load %.0f kg  (%s)" % [kg, state]
+	_load_label.text = "Load %s  (%s)" % [Units.mass(kg, 0), state]
 
 
 class Crosshair extends Control:

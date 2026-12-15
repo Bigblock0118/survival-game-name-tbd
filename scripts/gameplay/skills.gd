@@ -1,0 +1,66 @@
+class_name Skills
+extends RefCounted
+## Skill from practice (static, data-driven: data/recipes.json "skill").
+## Each player has experience per kind of work, keyed by the crafting tool
+## the work needs: "knap", "carve", or "" (assembly by hand). The authority
+## keeps it in players[id]["skills"], so it is saved with the player and kept
+## through death. A level from 0 to 100 grows quickly at first and slowly
+## later: 100 x xp / (xp + half_xp).
+
+
+static func cfg() -> Dictionary:
+	return GameData.skill_cfg()
+
+
+## "knap" / "carve" / "" for a recipe or a stage (anything with a "tool").
+static func kind_of(r: Dictionary) -> String:
+	return str(r.get("tool", ""))
+
+
+static func kind_name(kind: String) -> String:
+	return str(cfg()["names"].get(kind, kind))
+
+
+static func xp(player: Dictionary, kind: String) -> float:
+	return float((player.get("skills", {}) as Dictionary).get(kind, 0.0))
+
+
+static func level_for_xp(x: float) -> float:
+	var half := float(cfg()["half_xp"])
+	return 100.0 * x / (x + half) if x > 0.0 else 0.0
+
+
+static func level(player: Dictionary, kind: String) -> float:
+	return level_for_xp(xp(player, kind))
+
+
+static func add(player: Dictionary, kind: String, amount: float) -> void:
+	if not player.has("skills"):
+		player["skills"] = {}
+	player["skills"][kind] = xp(player, kind) + amount
+
+
+## Fracture chance multiplier at this level (fewer slips with practice).
+static func fracture_mult(lv: float) -> float:
+	return 1.0 - float(cfg()["fracture_cut"]) * clampf(lv, 0.0, 100.0) / 100.0
+
+
+## Multiplier on the quality cost of each mistake.
+static func mistake_mult(lv: float) -> float:
+	return 1.0 - float(cfg()["mistake_cut"]) * clampf(lv, 0.0, 100.0) / 100.0
+
+
+## Process modifier on the finished piece's quality.
+static func quality_mod(lv: float) -> float:
+	return 1.0 + float(cfg()["quality_bonus"]) * clampf(lv, 0.0, 100.0) / 100.0
+
+
+## "Knapping 23: fractures x0.89, mistakes cost x0.91, quality x1.01".
+static func summary(kind: String, lv: float) -> String:
+	var bits := PackedStringArray()
+	if kind == "knap":
+		bits.append("fractures x%.2f" % fracture_mult(lv))
+	if kind != "":
+		bits.append("mistakes cost x%.2f" % mistake_mult(lv))
+	bits.append("quality x%.2f" % quality_mod(lv))
+	return "%s %d: %s" % [kind_name(kind), roundi(lv), ", ".join(bits)]

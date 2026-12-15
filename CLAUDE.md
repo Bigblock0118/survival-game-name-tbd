@@ -8,10 +8,41 @@ Read `REPORT.md` first: it describes the current milestone, what changed and wha
 `ROADMAP.md` is the agreed plan for this game. Base every decision about what to build, and how a feature should work, on it. Don't work from a general idea of what a survival game needs.
 
 - **Choose work from the roadmap.** Take the next milestone in its status table, or an item the person you're working with names. Anything the roadmap doesn't list is new scope: propose it before building it.
-- **Settled decisions stay settled.** The milestones marked done, the rules under "Design rules already decided" below and the decisions recorded in the roadmap are fixed. Don't reopen or quietly change them. If one seems wrong, say so and ask.
+- **Every game mechanic is an early draft.** Everything built so far (M0 to M3.2 and M4's fire, described under "Current design" below) may be updated as the game progresses. Improve it when the work calls for it, and propose a large rework before starting it. When you change a mechanic, say what changed and why in the pull request, and update "Current design" and `ROADMAP.md` in the same branch.
+- **Leave alone only what would break the game or is certain to cause conflicts.** Those things are listed under "Leave alone" below. Change one only after both developers agree.
 - **Open questions stay open until someone answers them.** Don't pick an answer for a question listed under "Open questions" in the roadmap. Ask the person you're working with, and offer options with a recommendation. A choice that the roadmap doesn't cover is handled the same way: ask, don't guess.
 - **Change the plan only in the open.** Record an answered question, a new decision, a new feature, or a milestone added, moved or split in `ROADMAP.md` in the same pull request. That way both developers see it and review it. Update the roadmap's status table when a milestone ends.
-- **If they disagree,** `ROADMAP.md` and this file say what is intended. When the code or `REPORT.md` doesn't match them, point out the mismatch instead of silently picking one.
+- **Record every plan and direction you're given in `ROADMAP.md`.** When anyone working on the game (either developer, or anyone else contributing) gives you a decision, a plan for a feature, a change of priority or a rule for how something should work, add it to `ROADMAP.md` on the branch you're working on, in the same pull request as any code that follows from it. That way every contributor, and every Claude session, works from the same direction.
+  - Put it where it belongs (its milestone or section), mark it decided, and close the open question it answers.
+  - Say who it came from, so others know whom to ask about it. In the roadmap the two developers are **Block** and **Kyle**: for example "(decided by Block)" or "(asked for by Kyle)".
+  - A pull request description, commit message, chat or `REPORT.md` is not enough on its own: `REPORT.md` says what was built, `ROADMAP.md` says what is intended.
+  - Rules for how to work on the project, rather than what the game should be, go in this file instead.
+  - Your own suggestions are not direction: list them as open questions until someone agrees to them.
+- **Both developers (Block and Kyle) have equal authority.** Each of them can decide how a feature works and how it is implemented, and their decisions count the same. Treat direction from either one alike, whichever of them you're working with.
+  - Changing or reversing a decision the other developer made (as recorded in `ROADMAP.md`) needs both to agree. Until they do, record it as an open question with both views, and keep building to the recorded decision.
+  - Changes to anything under "Leave alone" already need both to agree (see below).
+- **If the code and the plan disagree,** `ROADMAP.md` and this file say what is intended. When the code or `REPORT.md` doesn't match them, point out the mismatch instead of silently picking one.
+
+## Leave alone: what breaks the game or causes conflicts
+
+Everything else is open to change. Don't change these unless both developers agree first:
+
+- **The engine and language:** Godot 4.8 stable and pure GDScript. Another version or language breaks the project for the other developer.
+- **The rules under "Engine and code" below.** Each one is there because breaking it caused parse errors, broken shared tables or slow threads.
+- **The rules under "Architecture" below.**
+  - All changes go through `GameAuthority.request_*`.
+  - State is keyed by ID, entity IDs are stable, timing uses game time only, and the save file is the authoritative state.
+  - Breaking any of these breaks saves and the path to co-op.
+- **Save compatibility.** When the save format changes, bump `SaveSystem.VERSION`, so that old saves are refused instead of loading wrong.
+- **The structure of the data files.** Tune numbers in `data/*.json` freely. If you rename or remove a key, item ID or recipe ID that other code or data uses, update every place that uses it, and `GameData`'s validation, in the same branch. Otherwise the game fails at startup.
+- **The smoke test and the CI gate.** Keep `tests/smoke_test.gd` and `.github/workflows/smoke-test.yml` working (see "Workflow").
+- **The `.uid` and `.import` files.** Godot needs them committed. Don't delete them.
+- **Changes certain to cause merge conflicts:**
+  - Renaming, moving or reformatting whole files.
+  - Changing a function that other systems call without updating every caller in the same branch.
+  - Large rewrites of the shared files (`game_authority.gd`, `main.gd`, `data/items.json`). Keep edits there small and focused.
+    - `game_authority.gd` is already over 1,150 lines. Put a new system's logic in a focused helper that the authority forwards to, as it does with `Workpieces` and `Fires`, and keep only the `request_*` gateway and the wiring in the authority. Splitting the file up is planned once a milestone stabilizes (see "Code structure" in `ROADMAP.md`).
+  - Working on a system the other developer is already changing. Check the open branches and pull requests first.
 
 ## Engine and code
 
@@ -25,7 +56,8 @@ Read `REPORT.md` first: it describes the current milestone, what changed and wha
 - **Static vars on `class_name` scripts can be re-initialised** when another script first touches them. Shared tables live in `Engine` metadata behind accessor functions (see `GameData`).
 - **Worker threads** (WorkerThreadPool mesher and generator): call only static functions and touch only locals and packed arrays. Method calls on script objects, or reading another object's properties, from several threads were measured 8–17× slower.
 - The Godot debugger (editor F5) serialises worker threads. `WorkerThreads.count()` drops to 1 when it's attached. Take real thread numbers via `run_without_debugger.bat`.
-- **Game data lives in `data/*.json`** (materials, curing, items, quality, carrying, durability, test kit, recipes) and is validated at startup by `GameData`. Tune numbers there, not in code.
+- **Numbers with units shown to the player go through `Units`** (`Units.temp`, `temp_diff`, `mass`, `length`, `small`), never a hard-coded "°C", "kg" or "m", so the metric/US setting applies. Guide text in `data/guide.json` writes them as `{c:37}`, `{dc:10}` or `{m:5}`.
+- **Game data lives in `data/*.json`** (materials, curing, items, quality, carrying, durability, test kit, recipes, survival, fire and the field guide text) and is validated at startup by `GameData`. Tune numbers there, not in code.
 
 ## Architecture (co-op ready; solo first)
 
@@ -34,13 +66,16 @@ Read `REPORT.md` first: it describes the current milestone, what changed and wha
 - State is per player and keyed by ID. Entity IDs are stable, timing uses game time only, and the save file is the authoritative state.
 - When the save format changes, bump `SaveSystem.VERSION`.
 
-## Design rules already decided
+## Current design (early drafts)
+
+This is how the game works right now. All of it may change as the game progresses (see above). When something changes, update this list.
 
 - 1 m blocks split into 2×2×2 cells of 0.5 m.
 - A placed cell is always the harvested form (loose dirt, rubble, cut sod), never the parent block, unless crafting makes a full block.
 - Digging takes two steps: loosen or break the material in place, then collect it by hand (hold E) or with a spade. Loose material slumps.
 - Digging cell by cell takes the same time as, or slightly longer than, a whole-block cut with an equal-quality tool (currently 1.05–1.13×).
 - Trees are felled by technique: cut a notch on the side it should fall toward, then a back cut from the opposite side.
+- Felling leaves a log. Cutting the log gives **raw timber**, which replaced the billet (the item ID is still `billet`, so recipes and saves keep working). Raw timber is worked into tools and crafting items, or split into firewood (planned for M4: split firewood seasons faster than whole timber).
 - Inventory:
   - A 6-slot hotbar plus a container worn on the back.
   - Full blocks stack to 16, partial blocks (cells) to 64, tools to 1.
@@ -50,9 +85,15 @@ Read `REPORT.md` first: it describes the current milestone, what changed and wha
   - Process modifiers are clamped to 0.6–1.1.
   - Stage ceilings: 40 / 70 / 100.
 - Tools wear with use. Durability scales with quality.
-- Crafting (M2) is **pattern-based for now**: lay stock on a surface as a workpiece, choose a recipe, knap or carve grid cells off the edge to match the outline. The user intends to move to action-based crafting once core systems are fleshed out. Assembly jobs are timed steps (hold LMB on the workpiece). Recipes live in `data/recipes.json`.
+- Crafting (M2, deepened in M3.1) is **pattern-based for now**: lay stock on a surface as a workpiece, choose a recipe, knap or carve grid cells off the edge to match the outline. The plan is to move to action-based crafting once the core systems are fleshed out; recipes describe only the target (outline, steps), so that switch changes the input, not the data. Recipes live in `data/recipes.json`.
+  - Stone has visible flaws; the outline can be moved, turned or flipped before the first strike. Flaws near a strike raise the fracture chance; flaws left inside cost quality. The grid tints risky cells and the panel breaks the quality down.
+  - A ruined knap leaves flakes and possibly a core (salvage).
+  - Assembly jobs are ordered steps (hold LMB on the workpiece), each with its own tool and parts.
+  - Worn stone edges and wooden points can be re-edged: full durability, a bit lower quality each time.
+  - Knapping, carving and assembly skills grow with practice and are kept through death.
 - A new game starts with **nothing**; the old tool kit is on the F6 debug panel.
-- Survival (M3): meters live per player in the authority and step in fixed game-minute steps; numbers live in `data/survival.json`. Fire and shelter warm players through `GameAuthority.warmth_sources`. Water wets you in proportion to its depth where you stand (soaked at chest height). Death drops everything carried where you died and respawns you at the spawn point. Food comes from F6 until foraging is placed.
+- Survival (M3): meters live per player in the authority and step in fixed game-minute steps; numbers live in `data/survival.json`. Fire and shelter warm players through `GameAuthority.warmth_sources`. Water wets you in proportion to its depth where you stand (soaked at chest height). Death drops everything carried where you died and respawns you at the spawn point. Food comes from F6 until foraging arrives (planned for M4).
+- Fire (M4, first draft): numbers in `data/fire.json`, rules in `Fires`. Lay a tinder bundle on the ground, add sticks (kindling) and raw timber (fuel), and light it by holding LMB with a fire drill or bow drill. Stages: laid → tinder → kindling → fuel → embers → out. Lighting never fails by chance: damp tinder, a poor drill or cold, tired hands only add strokes. Only dry wood (seasoned or deadwood) catches from tinder or kindling, and green wood can't make a drill; dead fallen logs give dry wood from day 1. Burn time and heat come from the wood's species and condition. A fire warms players through `warmth_sources` and roasts food. Raw timber is the fuel until the firewood item exists.
 - Drying and retting take **game time** (green wood seasons in 48 game hours anywhere; fibre rets in 24 hours only while lying on the ground). Green or fresh stock works at lower quality. Crafted items keep the quality they were made with.
 
 ## Workflow
@@ -61,7 +102,7 @@ Two people work on this repository, each possibly with their own Claude session.
 
 - **The smoke test is the gate.** `godot --headless --path . -s res://tests/smoke_test.gd` must exit 0, and end with "0 failed", before anything is merged.
   - `.github/workflows/smoke-test.yml` runs it on Godot 4.8 for every pull request, whoever wrote the change.
-  - Never merge a red check. Never weaken or delete a check to make it pass unless the design change behind it was agreed.
+  - Never merge a red check. Never weaken or delete a check just to make it pass. When a mechanic changes on purpose, update its checks in the same branch and say so in the pull request.
 - **Run it locally before committing** (and the boot test for UI or input changes):
   ```
   godot --headless --path . --import                    # after adding a class_name
@@ -76,6 +117,6 @@ Two people work on this repository, each possibly with their own Claude session.
   - update `REPORT.md` and the status in `ROADMAP.md`;
   - stop for review.
   - If the user asks for a zip, build it in `dist/`, which is git-ignored (exclude `.godot/` and `dist/`).
-- **Don't expand scope unasked.** Raise open design decisions with the user instead of picking for them.
+- **Don't expand scope unasked.** Raise open design decisions with the person you're working with instead of picking for them.
 - Ask before rendering screenshots; prefer headless checks.
 - Minimum spec target is an RTX 2060 with 16 GB RAM; keep performance in mind.

@@ -14,6 +14,10 @@ var entities := {}       # id -> Dictionary (has "id" and "type")
 var next_id := 1
 var _buckets := {}       # Vector2i -> Array of ids
 var _keys := {}          # id -> Array of bucket keys
+## Index of the few entity types stepped every game minute (fires), so the
+## step doesn't scan thousands of trees and items.
+const INDEXED := ["fire"]
+var _typed := {}         # type -> {id: true}
 
 
 func add(data: Dictionary, animate := false) -> int:
@@ -22,6 +26,7 @@ func add(data: Dictionary, animate := false) -> int:
 	data["id"] = id
 	entities[id] = data
 	_bucket_add(id)
+	_index_add(data)
 	entity_added.emit(id, animate)
 	return id
 
@@ -30,6 +35,7 @@ func remove(id: int) -> void:
 	if not entities.has(id):
 		return
 	_bucket_remove(id)
+	(_typed.get(entities[id]["type"], {}) as Dictionary).erase(id)
 	entities.erase(id)
 	entity_removed.emit(id)
 
@@ -57,13 +63,32 @@ func replace_all(list: Array, p_next_id: int) -> void:
 	entities.clear()
 	_buckets.clear()
 	_keys.clear()
+	_typed.clear()
 	next_id = p_next_id
 	for e in list:
 		var d: Dictionary = (e as Dictionary).duplicate(true)
 		entities[int(d["id"])] = d
 		next_id = maxi(next_id, int(d["id"]) + 1)
 		_bucket_add(int(d["id"]))
+		_index_add(d)
 	entities_reset.emit()
+
+
+func _index_add(e: Dictionary) -> void:
+	if INDEXED.has(e["type"]):
+		if not _typed.has(e["type"]):
+			_typed[e["type"]] = {}
+		_typed[e["type"]][int(e["id"])] = true
+
+
+## Entities of an indexed type (INDEXED), in id order.
+func typed(t: String) -> Array:
+	var ids: Array = (_typed.get(t, {}) as Dictionary).keys()
+	ids.sort()
+	var out := []
+	for id in ids:
+		out.append(entities[id])
+	return out
 
 
 func to_save() -> Dictionary:
@@ -89,6 +114,8 @@ static func aabb_of(e: Dictionary) -> AABB:
 			return AABB(p - Vector3(0.25, 0, 0.25), Vector3(0.5, 0.12, 0.5))
 		"plant":
 			return AABB(p - Vector3(0.4, 0, 0.4), Vector3(0.8, 0.7, 0.8))
+		"fire":
+			return AABB(p - Vector3(0.35, 0, 0.35), Vector3(0.7, 0.3, 0.7))
 	return AABB(p, Vector3.ONE * 0.1)
 
 
@@ -127,6 +154,24 @@ func raycast(origin: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
 						best_d = d
 						best = {"id": id, "distance": d, "position": hit}
 	return best
+
+
+## Entities of type `t` whose position is within `radius` (horizontal and
+## vertical) of `pos`, in id order. Radius up to BUCKET.
+func near(pos: Vector3, radius: float, t: String) -> Array:
+	var ids := []
+	var k := Vector2i(floori(pos.x / BUCKET), floori(pos.z / BUCKET))
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			for id in _buckets.get(k + Vector2i(dx, dz), []):
+				var e: Dictionary = entities[id]
+				if e["type"] == t and not ids.has(id) and (e["pos"] as Vector3).distance_to(pos) <= radius:
+					ids.append(id)
+	ids.sort()
+	var out := []
+	for id in ids:
+		out.append(entities[id])
+	return out
 
 
 func items_near(pos: Vector3, radius: float) -> Array:

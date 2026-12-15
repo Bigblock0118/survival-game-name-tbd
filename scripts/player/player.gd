@@ -103,6 +103,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.keycode >= KEY_1 and event.keycode <= KEY_9 and event.keycode - KEY_1 < Inventory.hotbar_size(authority.inventory(player_id)):
 			select_slot(event.keycode - KEY_1)
 		elif event.keycode == KEY_E:
+			# Mark the press as used before anything opens: otherwise the same
+			# event reaches the craft panel that just opened, which closes on E.
+			get_viewport().set_input_as_handled()
 			if not _is_loose_target() and target.get("kind", "") != "water":
 				var r := authority.request_interact(player_id, target)   # loose: scooped in _process
 				if r.get("action", "") == "workpiece":
@@ -277,10 +280,12 @@ func _box(a: AABB, c: Color) -> void:
 ## stock down as a workpiece.
 func _place() -> void:
 	var st = Inventory.held(authority.inventory(player_id))
-	if st != null and Survival.is_food(st["item"]):
+	var at_fire: bool = target.get("kind", "") == "entity" and entities.get_entity(target["id"]).get("type", "") == "fire"
+	if st != null and Survival.is_food(st["item"]) and not at_fire:
 		authority.request_eat(player_id, "")   # right-click food: eat one
 		return
-	if st == null or not (ItemDefs.placeable(st["item"]) or not GameData.recipes_for_input(st["item"]).is_empty()):
+	if st == null or not (at_fire or Fires.is_tinder(st["item"]) or ItemDefs.placeable(st["item"]) \
+			or not GameData.recipes_for_input(st["item"]).is_empty()):
 		authority.feedback.emit(player_id, "Select a block, material, crafting stock or food on the hotbar (1-6) to use it.")
 		return
 	var res := authority.request_place(player_id, "", target)
