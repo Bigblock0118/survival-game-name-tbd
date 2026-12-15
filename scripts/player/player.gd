@@ -280,10 +280,12 @@ func _box(a: AABB, c: Color) -> void:
 ## stock down as a workpiece.
 func _place() -> void:
 	var st = Inventory.held(authority.inventory(player_id))
-	if st != null and Survival.is_food(st["item"]):
+	var at_fire: bool = target.get("kind", "") == "entity" and entities.get_entity(target["id"]).get("type", "") == "fire"
+	if st != null and Survival.is_food(st["item"]) and not at_fire:
 		authority.request_eat(player_id, "")   # right-click food: eat one
 		return
-	if st == null or not (ItemDefs.placeable(st["item"]) or not GameData.recipes_for_input(st["item"]).is_empty()):
+	if st == null or not (at_fire or Fires.is_tinder(st["item"]) or ItemDefs.placeable(st["item"]) \
+			or not GameData.recipes_for_input(st["item"]).is_empty()):
 		authority.feedback.emit(player_id, "Select a block, material, crafting stock or food on the hotbar (1-6) to use it.")
 		return
 	var res := authority.request_place(player_id, "", target)

@@ -12,12 +12,12 @@
 
 	"_tinder_about": "Tinder dryness 0-100 by material and condition. Lighting always works; damp tinder just needs more drilling: the strokes needed are divided by dryness/100 (never more than max_drill_factor times as many).",
 	"tinder": {
-		"birch_bark": {"fresh": 75, "retted": 95, "rotten": 30},
-		"nettle": {"fresh": 35, "retted": 90, "rotten": 20}
+		"birch_bark": {"fresh": 75, "retted": 95, "rotten": 30}
 	},
 	"max_drill_factor": 4.0,
 
 	"_pieces_about": "What each item does on a fire. kindling: catches from tinder (if dry). fuel: catches once the kindling is going. Burn time = item weight (kg) x hours_per_kg x (ref_burn_rate / the wood's burn_rate trait), so dense slow woods (oak) last longest.",
+	"_fuel_open_about": "Billets stand in as fuel until the planned firewood item lands; add it here as \"fuel\" (or replace billet).",
 	"pieces": {
 		"stick": "kindling",
 		"billet": "fuel"

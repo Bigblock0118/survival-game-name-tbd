@@ -487,10 +487,10 @@ static func warmth_for(a: GameAuthority, pid: int) -> float:
 static func step_all(a: GameAuthority, dt: float) -> void:
 	for e in a.entities.typed("fire"):
 		var before: String = e["stage"]
-		var cooked := _cooked_count(e)
+		var cooked := cooked_count(e)
 		var lay_n := (e["lay"] as Array).size()
 		var texts := step(e, dt)
-		if before != e["stage"] or cooked != _cooked_count(e) or lay_n != (e["lay"] as Array).size():
+		if before != e["stage"] or cooked != cooked_count(e) or lay_n != (e["lay"] as Array).size():
 			a.entities.changed(int(e["id"]))
 		for t in texts:
 			for pid in a.players:
@@ -498,7 +498,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 					a.feedback.emit(pid, t)
 
 
-static func _cooked_count(e: Dictionary) -> int:
+static func cooked_count(e: Dictionary) -> int:
 	var n := 0
 	for x in e["cook"]:
 		if bool(x.get("cooked", false)):
