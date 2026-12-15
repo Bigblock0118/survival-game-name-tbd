@@ -12,7 +12,7 @@ Pillars:
 
 - **A world you can take apart.** 1 m voxel blocks split into 2×2×2 cells of 0.5 m. Digging takes two steps: loosen or break the ground, then scoop it up. Loose material slumps. Trees are felled by technique.
 - **Materials matter.** Every item has a material, a condition (green or seasoned, fresh or retted, sound or flawed) and a quality. Quality flows from the parts into what you make, and better tools work faster and last longer.
-  - Wood species fall into groups (hardwood and softwood), and wood comes in four conditions: green, seasoned, deadwood and punky. Group and condition affect tool durability, flexibility, fire behaviour, charcoal yield and quality, and structural strength. The groups and conditions are built (M1, as trait multipliers in `data/materials.json`); fire (M4), charcoal (M8) and structures (M5) will use them.
+  - Wood species fall into groups (hardwood and softwood), and wood comes in four conditions: green, seasoned, deadwood and punky. Group and condition affect tool durability, flexibility, fire behaviour, charcoal yield and quality, and structural strength. The groups and conditions are built (M1, as trait multipliers in `data/materials.json`); fire (M4), charcoal (M8) and beams (M5 building, used as mine supports in M8) will use them.
   - Poor materials work for most purposes, with clear penalties.
 - **Quality comes from the parts and the process (built in M1, extended in M3 and M3.1).** A crafted item's quality is the weighted mean of its parts, capped at the weakest part + 20. Process modifiers stack and are clamped to 0.6–1.1: the work surface, mistakes, flaws left inside the outline (M3.1), the tool's quality, the crafter's skill (M3.1), and the crafter's fatigue, cold, thirst and hunger (M3). Material enters through the parts, and the tool stage sets the ceiling (40 / 70 / 100).
 - **Every hidden value can be read.** Moisture, dryness, quality, cleanliness and any other hidden value must have a way for the player to observe it.
@@ -140,9 +140,9 @@ Simple spoilage comes in the Stone Age, with preservation right after it.
 - **Preservation, in the same stretch:**
   - A drying rack (moved here from the "not yet placed" list).
   - Smoking food over a campfire, with racks and suitable fuel (moved here from the deferred "Storage and preservation" entry). It needs M4 fire.
-- **Later (still deferred):** cellars, cleanliness and dedicated smokehouses (see "Deferred features").
+- **Later:** cellars come with M5 building (see "M5: Building"). Cleanliness and dedicated smokehouses stay deferred (see "Deferred features").
 
-Where it goes: not decided yet. Placement, the spoilage rate, freshness in stacks and spoiled food are open questions (see "Open questions").
+Where it goes (decided by Block): spoilage comes with food, and so before M5's cellars, which need it. Which food step brings it, the spoilage rate, freshness in stacks and spoiled food are open questions (see "Open questions").
 
 ## Status
 
@@ -155,7 +155,7 @@ Where it goes: not decided yet. Placement, the spoilage rate, freshness in stack
 | M3.1 | Crafting depth: flaws, outline placement, risk preview, salvage, staged assembly, repair, skill | First draft built |
 | M3.2 | Display units: metric or US (asked for by Kyle) | First draft built |
 | M4 | Fire and foraging | Fire: first draft built (latest). Foraging and the tools that need fire: planned |
-| M5 | Shelter | Planned |
+| M5 | Building, shelter included (decided by Block) | Planned |
 | M6 | Stone Age playtest and tuning | Planned |
 | M7 | Co-op | Planned |
 | M8 | Copper bridge | Planned |
@@ -256,12 +256,19 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
 - **Fish and small game.** Much bigger than the rest: they need animals, a spear (the fire-hardened spear above) or traps, and AI to go with them. Spears, the first butchery and all hide work go with them: scraping, rawhide, and leather softened, tanned and smoked over a fire, and basic hide and fur clothing (see "Hide work" under "Tool stages"). Sinew and rawhide cordage go with them too (see "Cordage"). The raw and cooked fish and meat items exist since M3. Husbandry (capturing and penning small animals) comes after them and needs their animal AI.
 - Open: fish and small game may be too big for this milestone. Keep them in M4, or split them into their own milestone after it?
 
-### M5: Shelter
+### M5: Building (decided by Block)
 
-- Components with voxel fill: pole, log, bark slab, bough or thatch bundle, sod block, and leaf-litter bedding.
-- A flood-fill check of enclosure, roof coverage, openings and insulation.
-- Shelter classes: none / windbreak / lean-to / partial / enclosed. Each gives a temperature buffer through `GameAuthority.warmth_sources`.
-- A support rule with maximum spans.
+M5 is the building update, replacing "Shelter". It is modelled on Vintage Story–style building and includes shelter, because shelter can't work without building.
+
+- **Placing processed materials:** logs, cut timber, sod, packed earth and rough stone, placed as full blocks or as 0.5 m cells. Processed blocks are made by crafting; otherwise a placed cell stays the harvested form (loose dirt, rubble, cut sod), as it does now.
+- **Oriented pieces:** slabs, stairs and logs, placed facing a chosen way.
+- **Enclosure and room detection:** a flood-fill check of enclosure, roof coverage, openings and insulation. Shelter classes: windbreak, lean-to, partial and enclosed (or none). Each warms players through `GameAuthority.warmth_sources` (built in M3).
+- **Cellars** (moved here from "Deferred features"): player-built, earth-cooled cellars slow spoilage. Spoilage comes with food, before M5 (see "Spoilage and preservation" under "Tool stages").
+- **Materials progress** from wood and earth to stone and metal.
+- **Beams (decided by Block):** mostly cosmetic, plus roof building, where you set the roof's angle and peak. Their only structural use is as mining supports underground, to prevent cave-ins (M8). Build them in M5 so they can work as supports later without being reworked: for example, each beam keeps its position, span, wood species and condition.
+- Still open: whether beams and roofs are entities placed at any angle or cells on the grid, which roof angles and peaks are allowed, and what stays from the old shelter plan (see "Open questions").
+
+Chiseling is a later goal, not part of M5 (see "Deferred features").
 
 ### M6: Stone Age playtest and tuning
 
@@ -287,6 +294,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - **Fireclay:** clay plus grog. Grog is crushed fired clay, from broken or spare pottery. Needed for the furnace lining and the crucible, which plain clay can't survive.
 - **Bellows,** made from leather and wood (hides for the bags), which work in bursts. Lower quality means more frequent bursts are needed; intermittent pumping is enough. Needed to push enough air into the fire for smelting heat. More air means higher heat and a faster burn; iron needs a tighter balance (see Iron under "Later ages").
 - Geological prospecting from surface signs. Panning, a sluice and a sieve.
+- **Mining and cave-ins (decided by Block):** mining for copper ore brings cave-ins. Beams from M5 building, placed as supports, prevent them. What counts as supported is still open (see "Open questions").
 - Smelting: a pit or bowl furnace, a fireclay crucible, then a simple furnace.
 - **Cold-hammering:** harden or shape cast copper edges with a hammerstone.
 - **First copper tools (Stage 3):** hafted copper-edged axes, adzes, knives, chisels, hoes and basic picks; better scrapers and leather tools; the first metal tongs. Stone and wooden hammers still do most of the work (the hammerstone for metal, wooden mallets for woodwork and driving chisels), and cold-hammering with a hammerstone hardens or shapes the copper edges. These are the first practical full-block tools for hard material, and bulk tools. Copper hoes and cutting tools mean larger plots and faster clearing.
@@ -329,10 +337,11 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 
 - **Maps:** physical maps, carved or painted, whose precision depends on the tool.
 - **Food preparation and cleanliness:** any flat surface works; washable boards or polished stone improve results and reduce the risk of spoilage. Spoilage itself is decided for the Stone Age (see "Spoilage and preservation" under "Tool stages").
-- **Storage and preservation:** player-built, earth-cooled cellars slow spoilage, and dedicated smokehouses take smoking further. Smoking over a campfire comes earlier, in the Stone Age (see "Spoilage and preservation" under "Tool stages"). Preservation stacks with container quality and preparation.
+- **Storage and preservation:** dedicated smokehouses take smoking further. Smoking over a campfire comes earlier, in the Stone Age (see "Spoilage and preservation" under "Tool stages"), and cellars moved to M5 building (decided by Block). Preservation stacks with container quality and preparation.
 - **Clothing:** leather, fibre and cloth made into wearables. Insulation, durability and mobility come from material quality and crafting care. Clothing works with shelter and fire for body temperature. Includes rainproof or water-resistant layers that slow how fast rain wets you. Basic hide and fur clothing comes earlier, with hide work (see "Hide work" under "Tool stages"); fibre and cloth, layers, mobility and durability stats, and rainproofing stay deferred.
 - **Full seasons and latitude-based climates:** seasons change temperature, food availability and fuel needs. Climates get colder to the north, toward arctic, and hotter to the south, toward desert and tropics. These need a larger world with chunk streaming.
 - **Weather.** Rain wets you slowly over time, not all at once like water (decided by Kyle after the M3 playtest); rainproof or water-resistant clothing slows it.
+- **Chiseling (decided by Block):** carving placed blocks into finer shapes. A goal, not needed now. It needs a finer grid than the 0.5 m cells, so it's a large rework: propose it before building it.
 
 ## Code structure
 
@@ -381,7 +390,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 15. **Wedges:** splitting with wedges needs a mallet, and the wooden mallet is on the Stone Age "not yet placed" list. Do wedges need their own recipe, and where do they go?
 16. **Sleep:** sleep should be a chosen recovery, not forced, but M3 makes you collapse at 48 h awake. Keep the collapse as a last resort?
 17. **Hydration:** it should be real but secondary, but M3 kills you 12 game hours after water hits 0. Is that secondary enough, or tune it in M6?
-18. **Spoilage placement:** does spoilage come with M4 foraging (food in the world), with fish and small game (raw meat and fish), or as its own Stone Age step on the "not yet placed" list?
+18. **Which food brings spoilage:** spoilage comes with food (decided by Block). Which food step brings it: M4 foraging (plant food in the world), or fish and small game (raw meat and fish)?
 19. **Spoilage rate:** does food spoil faster when it's warm and slower in the cold (using M3's air temperature), or at a fixed rate for now?
 20. **Freshness in stacks:** when the same food at different freshness is stacked, average the freshness or keep separate stacks?
 21. **Spoiled food:** does it become a rotten item, and can that go into compost (now decided as a Stone Age fertilizer)?
@@ -394,8 +403,12 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 28. **Boiling batches and times:** set them for each method now, or leave them as M6 tuning numbers?
 29. **Seasons and early farming:** weather and season affect crops, but seasons are deferred and the game stays in early spring. Until seasons exist, do Stone Age crops grow all year, or does farming wait for seasons?
 30. **Watering early crops:** crops need water from the Stone Age on, but rain is deferred and nothing carries water yet (see "Water containers"). Do early plots rely on soil moisture (wetter near the stream), on carried water, or on rain once weather exists?
+31. **Beams and roofs:** are beams and roofs entities placed at any angle, or cells on the grid?
+32. **Roof angles and peaks:** which roof angles and peaks are allowed?
+33. **Underground supports:** what counts as supported underground, such as how far apart beams can be, and do the wood species or condition matter?
+34. **The old shelter plan:** it had a support rule with maximum spans, and parts such as poles, bark slabs, bough or thatch bundles and leaf-litter bedding. Now that beams only support mines, does building keep a support rule above ground, and which of those parts stay?
 
 Raised by M3.1 (crafting depth):
 
-31. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
-32. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90 quality; skill reaches 50 after about 200 strikes. Right for the playtest?
+35. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
+36. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90 quality; skill reaches 50 after about 200 strikes. Right for the playtest?

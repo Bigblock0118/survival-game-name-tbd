@@ -285,9 +285,8 @@
 					"status": "planned",
 					"milestone": "M5",
 					"text": [
-						"Shelters are built from parts in the world: poles, logs, bark slabs, bough or thatch bundles, sod blocks and leaf-litter bedding.",
-						"The game checks how enclosed a space is: its roof coverage, openings and insulation. It rates it as none, windbreak, lean-to, partial or enclosed, and each step keeps you warmer.",
-						"Parts need support, and each material can only span so far."
+						"Shelter comes with building: logs, cut timber, sod, packed earth and rough stone placed as full blocks or cells, plus slabs, stairs and logs that face the way you place them.",
+						"The game checks how enclosed a space is: its roof coverage, openings and insulation. It rates it as none, windbreak, lean-to, partial or enclosed, and each step keeps you warmer."
 					]
 				}
 			]
