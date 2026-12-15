@@ -1,0 +1,67 @@
+# Survival crafting game: rules for Claude Code sessions
+
+A hardcore, realism-focused survival crafting game: Stone Age → copper/bronze/iron → industrial.
+Read `REPORT.md` first: it describes the current milestone, what changed and what is still open.
+
+## Engine and code
+
+- **Godot 4.8 stable only.** No other version, and no beta builds.
+- **Pure GDScript.** No engine modules, GDExtensions, C# or plugins. The voxel world is our own sparse implementation.
+- **Declare explicit types where `:=` can't infer them.** Several parse errors came from this. These are the patterns that have broken:
+  - A ternary such as `var a: Array[String] = [...] if c else [...]` yields an untyped Array. Assign first, then reassign in an `if`.
+  - Values read from a `Dictionary` or an untyped `Array` are Variant. Write `var x: int = d["k"]` or use `int(...)`, not `var x := d["k"]`.
+  - `Variant` slots (inventory stacks can be `null`) need `var st = ...` or an explicit `Variant`, never `:=` from a function that returns Variant.
+- **Don't name a static function after a built-in `Script` or `Object` method.** For example, `ToolDefs.is_tool()` resolves to `Script.is_tool()` and fails with "Expected 0 arguments". That's why it is `is_tool_item()`.
+- **Static vars on `class_name` scripts can be re-initialised** when another script first touches them. Shared tables live in `Engine` metadata behind accessor functions (see `GameData`).
+- **Worker threads** (WorkerThreadPool mesher and generator): call only static functions and touch only locals and packed arrays. Method calls on script objects, or reading another object's properties, from several threads were measured 8–17× slower.
+- The Godot debugger (editor F5) serialises worker threads. `WorkerThreads.count()` drops to 1 when it's attached. Take real thread numbers via `run_without_debugger.bat`.
+- **Game data lives in `data/*.json`** (materials, items, quality, carrying, durability, test kit) and is validated at startup by `GameData`. Tune numbers there, not in code.
+
+## Architecture (co-op ready; solo first)
+
+- **All world and inventory changes go through `GameAuthority.request_*`.** UI and player code never edit the world or the inventory directly.
+- The tool used is the one in the selected hotbar slot, read by the authority. A client never claims it.
+- State is per player and keyed by ID. Entity IDs are stable, timing uses game time only, and the save file is the authoritative state.
+- When the save format changes, bump `SaveSystem.VERSION`.
+
+## Design rules already decided with the user
+
+- 1 m blocks split into 2×2×2 cells of 0.5 m.
+- A placed cell is always the harvested form (loose dirt, rubble, cut sod), never the parent block, unless crafting makes a full block.
+- Digging takes two steps: loosen or break the material in place, then collect it by hand (hold E) or with a spade. Loose material slumps.
+- Digging cell by cell takes the same time as, or slightly longer than, a whole-block cut with an equal-quality tool (currently 1.05–1.13×).
+- Trees are felled by technique: cut a notch on the side it should fall toward, then a back cut from the opposite side.
+- Inventory:
+  - A 6-slot hotbar plus a container worn on the back.
+  - Full blocks stack to 16, partial blocks (cells) to 64, tools to 1.
+  - Container size is the main carrying limit. Weight only slows you down.
+- Quality:
+  - Weighted mean of the parts, capped at the weakest part + 20.
+  - Process modifiers are clamped to 0.6–1.1.
+  - Stage ceilings: 40 / 70 / 100.
+- Tools wear with use. Durability scales with quality.
+
+## Workflow
+
+Two people work on this repository, each possibly with their own Claude session.
+
+- **The smoke test is the gate.** `godot --headless --path . -s res://tests/smoke_test.gd` must exit 0, and end with "0 failed", before anything is merged.
+  - `.github/workflows/smoke-test.yml` runs it on Godot 4.8 for every pull request, whoever wrote the change.
+  - Never merge a red check. Never weaken or delete a check to make it pass unless the design change behind it was agreed.
+- **Run it locally before committing** (and the boot test for UI or input changes):
+  ```
+  godot --headless --path . --import                    # after adding a class_name
+  godot --headless --path . -s res://tests/smoke_test.gd  # exit 0, "0 failed"
+  godot --headless --path . -s res://tests/boot_test.gd   # prints "BOOT TEST DONE"
+  ```
+  New behaviour gets new smoke-test checks in the same branch.
+- **Pull before starting** (`git pull` on `main`), then branch from it.
+- **One system per branch.** For example: inventory UI on one branch, survival meters on another. Don't mix unrelated systems. Shared files such as `game_authority.gd`, `main.gd` and `data/items.json` change in small, focused edits so parallel branches merge cleanly.
+- **Merge only through pull requests**, reviewed by the other person (or their Claude) before merging. The PR description says what changed, why, and how it was tested. Don't push to `main` directly.
+- **Work in milestones.** At the end of each one:
+  - update `REPORT.md`;
+  - stop for review.
+  - If the user asks for a zip, build it in `dist/`, which is git-ignored (exclude `.godot/`, `dist/`, `*.import`).
+- **Don't expand scope unasked.** Raise open design decisions with the user instead of picking for them.
+- Ask before rendering screenshots; prefer headless checks.
+- Minimum spec target is an RTX 2060 with 16 GB RAM; keep performance in mind.
