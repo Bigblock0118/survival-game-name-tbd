@@ -4,7 +4,7 @@ A hardcore, realism-focused survival crafting game that runs from the Stone Age 
 
 The world is built from voxels. 1 m blocks break into 2×2×2 cells of 0.5 m, which you dig, gather and build with. Every item carries a material, a condition and a quality, and that quality flows into whatever you make from it.
 
-**Status:** first drafts of M0 to M3.2 are in the game, the latest being crafting depth (M3.1: flaws, outline placement, salvage, staged assembly, repair and skill) and a metric/US units setting (M3.2), on top of survival: body heat, wetness, water, food, rest, death and respawn. They are basic and will be updated as development continues. It is playable solo; co-op comes later.
+**Status:** first drafts of M0 to M3.2 and M4's fire are in the game. The latest is fire (M4: tinder, a fire drill or bow drill, kindling and fuel, heat, embers and roasting food), on top of crafting depth (M3.1: flaws, outline placement, salvage, staged assembly, repair and skill), a metric/US units setting (M3.2) and survival: body heat, wetness, water, food, rest, death and respawn. They are basic and will be updated as development continues. It is playable solo; co-op comes later.
 
 - [`REPORT.md`](REPORT.md) covers the current milestone: what changed, how to try it, and the questions still open.
 - [`ROADMAP.md`](ROADMAP.md) has the full plan: every milestone, feature and open decision.
@@ -32,7 +32,10 @@ A new game starts with nothing. To skip ahead, press **F6** for the debug menu: 
 | Right mouse | Place the selected block, or lay stock (or a worn tool, to re-edge it) on a surface to craft |
 | E | Pick up, gather, open a workpiece; hold E to scoop loose material |
 | Hold E at water | Drink |
-| Right mouse with food | Eat one portion |
+| Right mouse with food | Eat one portion (at a fire it cooks instead) |
+| Right mouse with a tinder bundle | Lay a fire on the ground; add sticks (kindling) and raw timber (fuel) the same way |
+| Hold left mouse on a fire with a fire drill | Light it |
+| Right mouse with raw food at a fire / E on the fire | Cook it / take it off |
 | Z | Sleep / get up (time runs x10 while asleep) |
 | Tab | Inventory |
 | G | Field guide: recipes, materials and tools, how each mechanic works, survival topics |
@@ -45,12 +48,12 @@ A new game starts with nothing. To skip ahead, press **F6** for the debug menu: 
 
 | Path | What's there |
 |---|---|
-| `data/` | Game data in JSON: materials, curing, items, quality, durability, the test kit, recipes and the field guide's written text (`guide.json`). It is validated at startup; tune numbers here, not in code. |
+| `data/` | Game data in JSON: materials, curing, items, quality, durability, the test kit, recipes, survival (`survival.json`), fire (`fire.json`) and the field guide's written text (`guide.json`). It is validated at startup; tune numbers here, not in code. |
 | `scenes/` | `main.tscn`, the only scene. Everything else is built in code. |
 | `scripts/core/` | Game clock and worker-thread helpers. |
 | `scripts/world/` | The sparse voxel world: chunks, meshing, raycasts and world generation. |
-| `scripts/entities/` | Trees, logs, dropped items, plants and workpieces, plus how they are drawn. |
-| `scripts/gameplay/` | `GameAuthority` (the single gateway for every change), inventory, quality, durability, crafting, gathering and curing. |
+| `scripts/entities/` | Trees, logs, dropped items, plants, workpieces and fires, plus how they are drawn. |
+| `scripts/gameplay/` | `GameAuthority` (the single gateway for every change), inventory, quality, durability, crafting, gathering, curing, survival meters and fire (`fires.gd`). |
 | `scripts/player/` | Player controller, voxel movement and hit feedback. |
 | `scripts/ui/` | HUD, inventory, craft panel, field guide and debug menu. |
 | `scripts/save/` | Save and load. |

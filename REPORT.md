@@ -2,7 +2,7 @@
 
 **Engine:** Godot 4.8 stable, GDScript only. Older reports are in `docs/` (M2 is `docs/REPORT_M2.md`).
 **Tests:**
-- Smoke test **425 / 425 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire).
+- Smoke test **435 / 435 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes).
 - The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop. Since patch 2.1 it presses the real keys (right-click, E, Tab, F6, Esc, G) and exits with an error if a check fails; patch 2.2 adds the HUD prompts and the field guide.
 
 **Saves:** the save format is now version 7 (version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires). Older saves are refused; start a new game.
@@ -174,6 +174,16 @@ Finished from the draft:
 - The failing smoke check: the second test fire was placed off the flat test site. With it moved onto the site, the remaining checks ran, and the night-fire check showed that only 4 pieces of raw timber went on (one stack). The test now reselects for each piece and checks that all 6 went on.
 - Merged the newest branches (crafting depth, raw timber) and changed the fire text to say "raw timber" (the item ID stays `billet`).
 - The boot test passes.
+
+Fixed after a review of the whole repository:
+
+- `GameData.reload()` is now `reload_data()`: `reload()` is a built-in Script method, which CLAUDE.md says not to reuse.
+- `data/fire.json` can't set a heat radius past 8 m any more (`EntityManager.BUCKET`): players find fires through a lookup that only reaches that far, so a larger radius would silently lose the heat.
+- E on a fire with a full inventory says there's no room, and the cooked food stays on the fire (before, it showed the fire's description).
+- Inspecting a log names its condition ("Punky (rotting)", "Dead, sound") instead of the data key.
+- The F6 warmth stand-in and the inventory's help text go through the units setting.
+- The README, the F1 help and CLAUDE.md now cover fire; the roadmap's status table lists M3.2.
+- Still open, for Block and Kyle: a poor drill makes each stroke slower but doesn't add strokes, while the roadmap says it "only adds strokes". Either the code or the wording should change.
 
 Not done yet, still M4: the firewood item (splitting needs the open questions on yields, offcuts and wedges answered), boiling and drying, rain on fires, fire-hardening, birch tar, and foraging. Fire spread stays deferred.
 

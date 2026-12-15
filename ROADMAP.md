@@ -152,6 +152,7 @@ Where it goes: not decided yet. Placement, the spoilage rate, freshness in stack
 | M2 | Gathering, crafting framework, tool stages, curing | First draft built |
 | M3 | Survival meters, wetness, death and respawn | First draft built |
 | M3.1 | Crafting depth: flaws, outline placement, risk preview, salvage, staged assembly, repair, skill | First draft built |
+| M3.2 | Display units: metric or US (asked for by Kyle) | First draft built |
 | M4 | Fire and foraging | Fire: first draft built (latest). Foraging and the tools that need fire: planned |
 | M5 | Shelter | Planned |
 | M6 | Stone Age playtest and tuning | Planned |
@@ -331,6 +332,12 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - **Clothing:** leather, fibre and cloth made into wearables. Insulation, durability and mobility come from material quality and crafting care. Clothing works with shelter and fire for body temperature. Includes rainproof or water-resistant layers that slow how fast rain wets you. Basic hide and fur clothing comes earlier, with hide work (see "Hide work" under "Tool stages"); fibre and cloth, layers, mobility and durability stats, and rainproofing stay deferred.
 - **Full seasons and latitude-based climates:** seasons change temperature, food availability and fuel needs. Climates get colder to the north, toward arctic, and hotter to the south, toward desert and tropics. These need a larger world with chunk streaming.
 - **Weather.** Rain wets you slowly over time, not all at once like water (decided after the M3 playtest); rainproof or water-resistant clothing slows it.
+
+## Code structure
+
+- **Split up `game_authority.gd` (planned by Block, once a milestone stabilizes).** It is the central hub and is already over 1,150 lines, and continued growth makes parallel work and reviews harder. Extract focused helpers that the authority forwards to, the way it already forwards crafting to `Workpieces` and fire rules to `Fires`. Candidates: survival stepping (`survive_now` and the meters), fire integration, and the settling logic (granular slumping and items settling).
+  - It is a large rewrite of a shared file, so both developers agree on when (see "Leave alone" in `CLAUDE.md`). Do it between milestones, when no other branch is changing the file.
+  - Until then, new systems go in their own helper, not in `game_authority.gd`.
 
 ## Follow-ups from M2
 
