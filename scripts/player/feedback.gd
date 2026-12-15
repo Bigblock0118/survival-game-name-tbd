@@ -1,0 +1,210 @@
+class_name ActionFeedback
+extends Node3D
+## Placeholder "game feel" so action pacing can be judged: a held-tool model
+## that swings, hit particles in the material's colour, and simple sounds
+## synthesised at startup (no audio files). Real art and audio come later.
+
+const RATE := 22050
+
+var _sounds := {}
+var _players: Array[AudioStreamPlayer3D] = []
+var _next_player := 0
+var _particles: Array[CPUParticles3D] = []
+var _next_particles := 0
+var _tool_root: Node3D
+var _tool_pivot: Node3D
+var _tool_id := ""
+var _tween: Tween
+
+
+func setup(camera: Camera3D) -> void:
+	name = "ActionFeedback"
+	_sounds = {
+		"thud": _synth(0.18, 0.08, 26.0, 95.0, 0.5, false),
+		"chip": _synth(0.10, 0.6, 55.0, 2300.0, 0.35, false),
+		"chop": _synth(0.22, 0.22, 24.0, 300.0, 0.6, false),
+		"crumble": _synth(0.35, 0.15, 9.0, 0.0, 0.0, true),
+		"crash": _synth(1.6, 0.05, 2.2, 48.0, 0.6, true),
+		"place": _synth(0.15, 0.06, 30.0, 120.0, 0.4, false),
+		"whiff": _synth(0.12, 0.3, 30.0, 0.0, 0.0, false),
+	}
+	for i in 8:
+		var p := AudioStreamPlayer3D.new()
+		p.unit_size = 6.0
+		p.max_distance = 60.0
+		add_child(p)
+		_players.append(p)
+	var cube := BoxMesh.new()
+	cube.size = Vector3.ONE * 0.07
+	var pm := StandardMaterial3D.new()
+	pm.vertex_color_use_as_albedo = true
+	pm.vertex_color_is_srgb = true
+	pm.roughness = 1.0
+	cube.material = pm
+	for i in 6:
+		var cp := CPUParticles3D.new()
+		cp.emitting = false
+		cp.one_shot = true
+		cp.amount = 12
+		cp.lifetime = 0.6
+		cp.explosiveness = 0.95
+		cp.mesh = cube
+		cp.spread = 55.0
+		cp.initial_velocity_min = 1.5
+		cp.initial_velocity_max = 3.2
+		cp.gravity = Vector3(0, -9.8, 0)
+		cp.scale_amount_min = 0.6
+		cp.scale_amount_max = 1.3
+		cp.top_level = true
+		add_child(cp)
+		_particles.append(cp)
+	_tool_root = Node3D.new()
+	_tool_root.position = Vector3(0.34, -0.32, -0.55)
+	camera.add_child(_tool_root)
+	_tool_pivot = Node3D.new()
+	_tool_root.add_child(_tool_pivot)
+
+
+## Short mono 16-bit sound: filtered noise with exponential decay, plus an
+## optional decaying sine "body". `grainy` adds crumbly amplitude flutter.
+static func _synth(length: float, lp: float, decay: float, tone_hz: float, tone_amp: float, grainy: bool) -> AudioStreamWAV:
+	var n := int(length * RATE)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(length * 1000.0 + tone_hz)
+	var y := 0.0
+	var grain := 1.0
+	for i in n:
+		var t := float(i) / RATE
+		var env := exp(-decay * t) * minf(1.0, t * 400.0)
+		y += lp * (rng.randf_range(-1.0, 1.0) - y)
+		if grainy and i % 300 == 0:
+			grain = rng.randf_range(0.2, 1.0)
+		var s := y * (grain if grainy else 1.0) * 2.2
+		if tone_hz > 0.0:
+			s += sin(TAU * tone_hz * t) * tone_amp
+		var v := clampf(s * env, -1.0, 1.0)
+		data.encode_s16(i * 2, int(v * 30000.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = RATE
+	w.stereo = false
+	w.data = data
+	return w
+
+
+func play(sound: String, at: Vector3, volume_db := 0.0) -> void:
+	if not _sounds.has(sound):
+		return
+	var p := _players[_next_player]
+	_next_player = (_next_player + 1) % _players.size()
+	p.stream = _sounds[sound]
+	p.global_position = at
+	p.volume_db = volume_db
+	p.pitch_scale = randf_range(0.9, 1.1)
+	p.play()
+
+
+func burst(at: Vector3, normal: Vector3, color: Color, amount := 12) -> void:
+	var cp := _particles[_next_particles]
+	_next_particles = (_next_particles + 1) % _particles.size()
+	cp.global_position = at
+	cp.direction = normal if normal != Vector3.ZERO else Vector3.UP
+	cp.color = color
+	cp.amount = amount
+	cp.restart()
+	cp.emitting = true
+
+
+## Rebuild the held-tool model when the selection changes.
+func set_tool(tool_id: String) -> void:
+	if tool_id == _tool_id:
+		return
+	_tool_id = tool_id
+	for c in _tool_pivot.get_children():
+		c.queue_free()
+	var wood := Color(0.55, 0.40, 0.25)
+	var stone := Color(0.45, 0.44, 0.46)
+	match tool_id:
+		"hands":
+			_part(BoxMesh.new(), Vector3(0.09, 0.09, 0.16), Vector3(0, 0, 0), Vector3.ZERO, Color(0.78, 0.60, 0.48))
+		"digging_stick_improvised", "digging_stick_basic", "digging_stick_refined":
+			_part(CylinderMesh.new(), Vector3(0.025, 0.9, 0.025), Vector3(0, 0.15, -0.1), Vector3(-35, 0, 0), wood)
+		"wooden_spade":
+			_part(CylinderMesh.new(), Vector3(0.025, 0.8, 0.025), Vector3(0, 0.12, -0.05), Vector3(-35, 0, 0), wood)
+			_part(BoxMesh.new(), Vector3(0.16, 0.22, 0.03), Vector3(0, -0.2, 0.17), Vector3(-35, 0, 0), wood.darkened(0.15))
+		"hammerstone":
+			_part(SphereMesh.new(), Vector3(0.11, 0.09, 0.1), Vector3(0, 0, -0.02), Vector3.ZERO, stone)
+		"stone_hand_axe":
+			# A hand axe has no handle: a shaped stone held in the hand.
+			_part(BoxMesh.new(), Vector3(0.05, 0.10, 0.15), Vector3(0, 0.02, -0.06), Vector3(-30, 0, 0), stone.darkened(0.2))
+		"hafted_stone_axe":
+			_part(CylinderMesh.new(), Vector3(0.025, 0.55, 0.025), Vector3(0, 0.08, -0.05), Vector3(-30, 0, 0), wood)
+			_part(BoxMesh.new(), Vector3(0.04, 0.12, 0.16), Vector3(0, 0.3, -0.2), Vector3(-30, 0, 0), stone.darkened(0.2))
+		_:
+			# Held non-tool item: a lump in its own colour.
+			_part(BoxMesh.new(), Vector3(0.16, 0.12, 0.16), Vector3(0, 0, -0.05), Vector3.ZERO, ItemDefs.color(tool_id))
+
+
+func _part(mesh: PrimitiveMesh, size: Vector3, pos: Vector3, rot_deg: Vector3, color: Color) -> void:
+	if mesh is CylinderMesh:
+		(mesh as CylinderMesh).top_radius = 1.0
+		(mesh as CylinderMesh).bottom_radius = 1.0
+		(mesh as CylinderMesh).height = 1.0
+		(mesh as CylinderMesh).radial_segments = 6
+	elif mesh is SphereMesh:
+		(mesh as SphereMesh).radius = 1.0
+		(mesh as SphereMesh).height = 2.0
+		(mesh as SphereMesh).radial_segments = 8
+		(mesh as SphereMesh).rings = 4
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.scale = size
+	mi.position = pos
+	mi.rotation_degrees = rot_deg
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = 1.0
+	mi.material_override = mat
+	_tool_pivot.add_child(mi)
+
+
+## Quick strike: snap down to the impact, then recover over the swing time.
+func swing(duration: float) -> void:
+	if _tween != null and _tween.is_valid():
+		_tween.kill()
+	_tool_pivot.rotation = Vector3.ZERO
+	_tween = create_tween()
+	var strike := minf(0.09, duration * 0.3)
+	_tween.tween_property(_tool_pivot, "rotation", Vector3(deg_to_rad(-70), 0, deg_to_rad(10)), strike)
+	_tween.tween_property(_tool_pivot, "rotation", Vector3.ZERO, maxf(0.1, duration * 0.6)) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+## React to an authority result for a swing at `target`.
+func on_swing(res: Dictionary, target: Dictionary, duration: float) -> void:
+	swing(duration)
+	var at: Vector3 = target.get("position", Vector3.ZERO)
+	var normal := Vector3(target.get("normal", Vector3i.UP))
+	if not res.get("ok", false):
+		if res.get("reason", "") != "rate":
+			play("whiff", at, -8.0)
+		return
+	match res.get("action", ""):
+		"loosen", "break", "scoop", "cut":
+			var m: int = res.get("material", VoxelDefs.DIRT)
+			var stony: bool = VoxelDefs.HARVEST_CLASS[m] == VoxelDefs.CLASS_STONE
+			var col: Color = VoxelDefs.COLORS[m]
+			if res.get("completed", false):
+				play("crumble", at, -2.0)
+				burst(at, normal, col, 24)
+			else:
+				play("chip" if stony else "thud", at, -4.0)
+				burst(at, normal, col, 8)
+		"chop":
+			play("chop", at, -3.0)
+			burst(at, normal, Color(0.82, 0.70, 0.50), 8)
+			if res.get("completed", false):
+				play("crash", at, 0.0)

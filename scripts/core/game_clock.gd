@@ -1,0 +1,40 @@
+class_name GameClock
+extends Node
+## World time in game hours since the start of the save. Only this clock
+## drives timers (spoilage, drying, burning later), never the OS clock.
+## 48 real minutes = 1 game day. Starts at 08:00 on day 1 (early spring).
+
+const REAL_SECONDS_PER_DAY := 48.0 * 60.0
+const START_HOUR := 8.0
+
+var hours := START_HOUR     # total game hours elapsed since day 1 00:00
+var time_scale := 1.0       # >1 while everyone sleeps (later milestone)
+var paused := false
+
+
+func _process(delta: float) -> void:
+	if not paused:
+		advance(delta)
+
+
+func advance(real_seconds: float) -> void:
+	hours += real_seconds * 24.0 / REAL_SECONDS_PER_DAY * time_scale
+
+
+func day() -> int:
+	return int(hours / 24.0) + 1
+
+
+func hour_of_day() -> float:
+	return fmod(hours, 24.0)
+
+
+func label() -> String:
+	var h := hour_of_day()
+	return "Day %d  %02d:%02d" % [day(), int(h), int(fmod(h, 1.0) * 60.0)]
+
+
+## Sun elevation factor: 0 at night, 1 at noon. Early spring: ~06:20 to ~18:40.
+func daylight() -> float:
+	var h := hour_of_day()
+	return clampf(sin((h - 6.33) / 12.33 * PI), 0.0, 1.0) if h > 6.33 and h < 18.66 else 0.0

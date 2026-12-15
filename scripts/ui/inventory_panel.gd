@@ -1,0 +1,221 @@
+class_name InventoryPanel
+extends PanelContainer
+## Inventory screen (I). The world keeps running while it is open.
+##   Drag a slot onto another: move, merge or swap. Ctrl+drag: move one.
+##   Shift+click: send the stack between hotbar and basket.
+##   Right-click: split the stack in half into a free slot.
+##   Drag onto "Drop on the ground" to drop it. Hover for the details.
+## Every change goes through GameAuthority requests.
+
+var authority: GameAuthority
+var player: Player
+var pid := 1
+var hovered := ""
+var _slots := {}            # addr -> ItemSlot
+var _back: ItemSlot
+var _pack_grid: GridContainer
+var _pack_title: Label
+var _hotbar_row: HBoxContainer
+var _load: Label
+var _details: Label
+
+
+func setup(a: GameAuthority, p: Player) -> void:
+	authority = a
+	player = p
+	authority.inventory_changed.connect(_on_inventory_changed)
+	add_theme_stylebox_override("panel", HUD.panel_style(Color(0.07, 0.07, 0.06, 0.92)))
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", 10)
+	add_child(outer)
+	var title := Label.new()
+	title.text = "Inventory"
+	title.add_theme_font_size_override("font_size", 20)
+	outer.add_child(title)
+	var hint := Label.new()
+	hint.text = "Drag to move  ·  Ctrl+drag moves one  ·  Shift+click: hotbar <-> basket  ·  Right-click splits  ·  I / Esc closes"
+	hint.add_theme_font_size_override("font_size", 12)
+	hint.modulate = Color(1, 1, 1, 0.65)
+	outer.add_child(hint)
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 22)
+	outer.add_child(cols)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 8)
+	cols.add_child(left)
+	# Back + basket.
+	var back_row := HBoxContainer.new()
+	back_row.add_theme_constant_override("separation", 12)
+	left.add_child(back_row)
+	var back_col := VBoxContainer.new()
+	back_row.add_child(back_col)
+	back_col.add_child(_caption("Back"))
+	_back = _new_slot("back:0")
+	back_col.add_child(_back)
+	var pack_col := VBoxContainer.new()
+	back_row.add_child(pack_col)
+	_pack_title = _caption("Basket")
+	pack_col.add_child(_pack_title)
+	_pack_grid = GridContainer.new()
+	_pack_grid.columns = 6
+	_pack_grid.add_theme_constant_override("h_separation", 4)
+	_pack_grid.add_theme_constant_override("v_separation", 4)
+	pack_col.add_child(_pack_grid)
+	# Hotbar.
+	left.add_child(_caption("Hotbar (1-6 to hold)"))
+	_hotbar_row = HBoxContainer.new()
+	_hotbar_row.add_theme_constant_override("separation", 4)
+	left.add_child(_hotbar_row)
+	var inv := authority.inventory(pid)
+	for i in Inventory.hotbar_size(inv):
+		_hotbar_row.add_child(_new_slot("hotbar:%d" % i, str(i + 1)))
+	_load = Label.new()
+	_load.add_theme_font_size_override("font_size", 13)
+	left.add_child(_load)
+	var drop := DropZone.new()
+	drop.panel = self
+	left.add_child(drop)
+	# Details.
+	var dp := PanelContainer.new()
+	dp.add_theme_stylebox_override("panel", HUD.panel_style(Color(0, 0, 0, 0.3)))
+	dp.custom_minimum_size = Vector2(380, 300)
+	cols.add_child(dp)
+	_details = Label.new()
+	_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_details.custom_minimum_size = Vector2(360, 0)
+	_details.add_theme_font_size_override("font_size", 13)
+	dp.add_child(_details)
+	visible = false
+
+
+func _caption(t: String) -> Label:
+	var l := Label.new()
+	l.text = t
+	l.add_theme_font_size_override("font_size", 13)
+	l.modulate = Color(1, 1, 1, 0.8)
+	return l
+
+
+func _new_slot(addr: String, hint := "") -> ItemSlot:
+	var s := ItemSlot.new().setup(addr, true, hint)
+	s.slot_dropped.connect(_on_dropped)
+	s.slot_clicked.connect(_on_clicked)
+	s.slot_hovered.connect(_on_hover)
+	_slots[addr] = s
+	return s
+
+
+func _on_inventory_changed(_id: int) -> void:
+	if visible:
+		refresh()
+
+
+func open() -> void:
+	refresh()
+	visible = true
+	size = get_combined_minimum_size()
+	position = ((get_viewport_rect().size - size) * 0.5).round()
+
+
+func close() -> void:
+	visible = false
+	hovered = ""
+
+
+func refresh() -> void:
+	var inv := authority.inventory(pid)
+	# Basket slots depend on what is worn.
+	var n := Inventory.pack(inv).size()
+	var have := _pack_grid.get_child_count()
+	if have != n:
+		for c in _pack_grid.get_children():
+			_slots.erase((c as ItemSlot).addr)
+			c.free()
+		for i in n:
+			_pack_grid.add_child(_new_slot("pack:%d" % i))
+	_pack_title.text = "Basket (%d slots)" % n if n > 0 else "No basket worn: put one on the Back slot"
+	var sel := Inventory.selected_addr(inv)
+	for addr in _slots:
+		(_slots[addr] as ItemSlot).show_stack(Inventory.get_slot(inv, addr), addr == sel)
+	var w := authority.carry_kg(pid)
+	_load.text = "Load %.1f kg   speed x%.2f%s" % [w, authority.speed_factor(pid),
+		"" if authority.can_sprint(pid) else "   (too heavy to sprint)"]
+	_show_details()
+
+
+func _on_dropped(from: String, to: String, count: int) -> void:
+	authority.request_move(pid, from, to, count)
+	refresh()
+
+
+func _on_clicked(addr: String, button: int, shift: bool, _ctrl: bool) -> void:
+	var inv := authority.inventory(pid)
+	var st = Inventory.get_slot(inv, addr)
+	if st == null:
+		return
+	if shift:
+		authority.request_quick_move(pid, addr)
+	elif button == MOUSE_BUTTON_RIGHT and int(st["count"]) > 1:
+		var free := _free_slot(inv, Inventory.area_of(addr))
+		if free == "":
+			authority.feedback.emit(pid, "No free slot to split into.")
+		else:
+			authority.request_move(pid, addr, free, int(st["count"]) / 2)
+	refresh()
+
+
+## First empty slot, preferring the same area.
+func _free_slot(inv: Dictionary, area: String) -> String:
+	var order := Inventory.addresses(inv)
+	order.sort_custom(func(a: String, b: String) -> bool:
+		return int(Inventory.area_of(a) == area) > int(Inventory.area_of(b) == area))
+	for a in order:
+		if a != "back:0" and Inventory.get_slot(inv, a) == null:
+			return a
+	return ""
+
+
+func drop_from(addr: String, count: int) -> void:
+	var fwd := player.look_dir()
+	fwd.y = 0.0
+	authority.request_drop(pid, addr, count, player.position + fwd.normalized() * 1.0)
+	refresh()
+
+
+func _on_hover(addr: String) -> void:
+	hovered = addr
+	_show_details()
+
+
+func _show_details() -> void:
+	var st = Inventory.get_slot(authority.inventory(pid), hovered) if hovered != "" else null
+	if st == null:
+		_details.text = "Hover over an item to see its details.\n\nQuality tiers: Poor <25, Crude 25-45, Fair 45-65, Good 65-85, Fine 85+.\n\nFull blocks stack to 16, loose material (0.5 m cells) to 64, tools don't stack. Tools wear with every use; the bar under the slot shows what's left."
+		return
+	var lines := Quality.describe(st)
+	if (st as Dictionary).has("contents"):
+		for c in st["contents"]:
+			if c != null:
+				lines.append("  contains: " + Inventory.label(c))
+	lines.append("Weight here: %.1f kg" % Inventory.stack_weight(st))
+	_details.text = "\n".join(lines)
+
+
+## Drag a slot here to drop it on the ground in front of you.
+class DropZone extends PanelContainer:
+	var panel: InventoryPanel
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(0, 40)
+		add_theme_stylebox_override("panel", HUD.panel_style(Color(0.35, 0.12, 0.08, 0.45)))
+		var l := Label.new()
+		l.text = "Drag here to drop on the ground"
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_font_size_override("font_size", 13)
+		add_child(l)
+
+	func _can_drop_data(_at: Vector2, data: Variant) -> bool:
+		return data is Dictionary and data.has("slot_from")
+
+	func _drop_data(_at: Vector2, data: Variant) -> void:
+		panel.drop_from(data["slot_from"], int(data["count"]))

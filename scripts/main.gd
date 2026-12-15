@@ -1,0 +1,389 @@
+extends Node3D
+## Milestone 0 entry point: builds the world, systems, player and HUD, and
+## handles global keys (pause, saves, quality presets, benchmark, debug time).
+
+const WORLD_SEED := 20261215
+const AUTOSAVE_SECONDS := 300.0
+const QUALITY_NAMES := ["Low", "Medium", "High"]
+
+var clock: GameClock
+var world: VoxelWorld
+var renderer: ChunkRenderer
+var entities: EntityManager
+var views: EntityViews
+var authority: GameAuthority
+var player: Player
+var hud: HUD
+var benchmark: Benchmark
+var sun: DirectionalLight3D
+var env: Environment
+var sky_mat: ProceduralSkyMaterial
+var quality := 1
+var startup_mesh_stats := {}
+var _autosave_timer := 0.0
+var _ready_done := false
+var inv_panel: InventoryPanel
+var spawn_panel: SpawnPanel
+var _tool_q := -1.0
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_build_environment()
+	hud = HUD.new()
+	add_child(hud)
+	hud.resume_pressed.connect(func(): _set_paused(false))
+	hud.save_pressed.connect(_quicksave)
+	hud.load_pressed.connect(_quickload)
+	hud.quit_pressed.connect(func(): get_tree().quit())
+	hud.show_loading("Generating world...")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_start_world()
+	hud.show_loading("")
+	_ready_done = true
+
+
+func _pausable(n: Node) -> Node:
+	n.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(n)
+	return n
+
+
+func _start_world() -> void:
+	clock = _pausable(GameClock.new())
+	world = _pausable(VoxelWorld.new())
+	world.generate(WORLD_SEED)
+	entities = _pausable(EntityManager.new())
+	views = _pausable(EntityViews.new(entities))
+	for e in world.generated_entities:
+		entities.add(e)
+	renderer = _pausable(ChunkRenderer.new(world))
+	startup_mesh_stats = renderer.build_all_now()
+	authority = _pausable(GameAuthority.new())
+	authority.setup(world, entities, clock)
+	authority.feedback.connect(func(_pid, text): hud.message(text))
+	var spawn := _find_spawn()
+	authority.add_player(1, spawn)
+	authority.give_test_kit(1, spawn)
+	player = Player.new()
+	player.setup(authority, world, entities)
+	player.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(player)
+	player.position = spawn
+	player.yaw = PI * 0.5
+	player._apply_look()
+	benchmark = Benchmark.new()
+	add_child(benchmark)
+	benchmark.finished.connect(func(path, summary):
+		hud.message("Benchmark done: %s" % summary, 10.0)
+		hud.message("Report: %s" % path, 15.0))
+	inv_panel = InventoryPanel.new()
+	hud.add_child(inv_panel)
+	inv_panel.setup(authority, player)
+	spawn_panel = SpawnPanel.new()
+	hud.add_child(spawn_panel)
+	spawn_panel.setup(authority)
+	apply_quality(quality)
+	hud.message("Early spring, day 1. F1 shows the controls, I opens the inventory.", 8.0)
+	hud.message("Test kit: six tools on the hotbar (1-6), a bark basket on your back, a spare digging stick on the ground.", 12.0)
+	for e in GameData.errors():
+		hud.message("DATA ERROR: " + e, 30.0)
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+func _find_spawn() -> Vector3:
+	var c := Vector2i(108, 128)
+	for r in range(0, 60):
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dz)) != r:
+					continue
+				var x := c.x + dx
+				var z := c.y + dz
+				var y := world.surface_block_y(x, z)
+				if world.get_block(x, y, z) != VoxelDefs.GRASS:
+					continue
+				var p := Vector3(x + 0.5, y + 1.0, z + 0.5)
+				var clear := true
+				for a in entities.colliders_near(p):
+					if (a as AABB).grow(1.5).has_point(p + Vector3(0, 0.5, 0)):
+						clear = false
+						break
+				if clear:
+					return p
+	return Vector3(c.x + 0.5, 40, c.y + 0.5)
+
+
+func _build_environment() -> void:
+	sky_mat = ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.38, 0.55, 0.78)
+	sky_mat.sky_horizon_color = Color(0.72, 0.76, 0.80)
+	sky_mat.ground_horizon_color = Color(0.55, 0.55, 0.52)
+	sky_mat.ground_bottom_color = Color(0.25, 0.24, 0.22)
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	env = Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.70, 0.75, 0.80)
+	env.fog_sky_affect = 0.4
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	sun = DirectionalLight3D.new()
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.light_color = Color(1.0, 0.96, 0.88)
+	add_child(sun)
+
+
+func quality_name() -> String:
+	return QUALITY_NAMES[quality]
+
+
+## Low: aimed at old/integrated GPUs. Medium: mid-range. High: your 4070 Ti.
+func apply_quality(q: int) -> void:
+	quality = q
+	var vp := get_viewport()
+	var shadows := q > 0
+	match q:
+		0:
+			renderer.set_view_distance(96.0)
+			vp.msaa_3d = Viewport.MSAA_DISABLED
+			vp.scaling_3d_scale = 0.75
+			env.fog_density = 0.016
+			env.ssao_enabled = false
+		1:
+			renderer.set_view_distance(160.0)
+			vp.msaa_3d = Viewport.MSAA_2X
+			vp.scaling_3d_scale = 1.0
+			env.fog_density = 0.008
+			env.ssao_enabled = false
+			sun.directional_shadow_max_distance = 60.0
+		2:
+			renderer.set_view_distance(300.0)
+			vp.msaa_3d = Viewport.MSAA_4X
+			vp.scaling_3d_scale = 1.0
+			env.fog_density = 0.004
+			env.ssao_enabled = true
+			sun.directional_shadow_max_distance = 100.0
+	sun.shadow_enabled = shadows
+	renderer.set_shadows(shadows)
+	views.set_shadows(shadows)
+	player.camera.far = renderer.view_distance + 20.0
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _ready_done or not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	match event.keycode:
+		KEY_ESCAPE:
+			if inv_panel.visible or spawn_panel.visible:
+				_close_panels()
+			else:
+				_set_paused(not get_tree().paused)
+		KEY_I:
+			if not get_tree().paused:
+				_toggle_panel(inv_panel)
+		KEY_F6:
+			if not get_tree().paused:
+				_toggle_panel(spawn_panel)
+		KEY_F1:
+			hud.toggle_help()
+		KEY_F2:
+			apply_quality((quality + 1) % 3)
+			hud.message("Quality: %s" % quality_name())
+		KEY_F3:
+			hud.toggle_perf()
+		KEY_F5:
+			_quicksave()
+		KEY_F9:
+			_quickload()
+		KEY_F10:
+			if not benchmark.running and not get_tree().paused:
+				hud.message("Benchmark running (about 25 s)...", 6.0)
+				benchmark.run(self)
+		KEY_T:
+			clock.hours += 1.0
+			hud.message("Time skipped to %s" % clock.label())
+
+
+func _toggle_panel(panel: Control) -> void:
+	var opening := not panel.visible
+	_close_panels()
+	if opening:
+		panel.call("open")
+		player.input_enabled = false
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+func _close_panels() -> void:
+	for panel in [inv_panel, spawn_panel]:
+		if panel.visible:
+			panel.call("close")
+	player.input_enabled = true
+	if not get_tree().paused:
+		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+func _set_paused(p: bool) -> void:
+	get_tree().paused = p
+	hud.set_paused(p)
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if p else Input.MOUSE_MODE_CAPTURED)
+
+
+func _player_view() -> Dictionary:
+	return {"pos": player.position, "yaw": player.yaw, "pitch": player.pitch,
+		"flying": player.flying}
+
+
+func _save(path: String, label: String) -> void:
+	var r := SaveSystem.save_game(path, world, entities, authority, clock, _player_view())
+	if r["ok"]:
+		hud.message("%s: %d edited chunks, %.1f KB, %.0f ms" % [label, r["chunks"], r["bytes"] / 1024.0, r["ms"]])
+	else:
+		hud.message(r["error"])
+
+
+func _quicksave() -> void:
+	_save(SaveSystem.QUICKSAVE, "Saved")
+
+
+func _quickload() -> void:
+	var r := SaveSystem.load_game(SaveSystem.QUICKSAVE, world, entities, authority, clock)
+	if not r["ok"]:
+		hud.message(r["error"])
+		return
+	var pv: Dictionary = r["player_view"]
+	player.position = pv["pos"]
+	player.yaw = pv["yaw"]
+	player.pitch = pv["pitch"]
+	player.flying = pv["flying"]
+	player.velocity = Vector3.ZERO
+	player._apply_look()
+	hud.message("Loaded quicksave (%.0f ms)." % r["ms"])
+	if get_tree().paused:
+		_set_paused(false)
+
+
+func _process(delta: float) -> void:
+	if not _ready_done:
+		return
+	if not get_tree().paused:
+		authority.tick(delta)
+		_autosave_timer += delta
+		if _autosave_timer >= AUTOSAVE_SECONDS:
+			_autosave_timer = 0.0
+			_save(SaveSystem.AUTOSAVE, "Autosaved")
+	_update_lighting()
+	_update_hud()
+
+
+func _update_lighting() -> void:
+	var h := clock.hour_of_day()
+	var t := clampf((h - 6.33) / 12.33, 0.0, 1.0)
+	var day := clock.daylight()
+	var elev := sin(t * PI) * deg_to_rad(48.0)
+	sun.rotation = Vector3(-maxf(elev, 0.05), lerpf(PI * 0.5, -PI * 0.5, t), 0.0)
+	sun.light_energy = smoothstep(0.0, 0.15, day) * 1.25
+	env.ambient_light_energy = lerpf(0.10, 0.9, day)
+	env.background_energy_multiplier = lerpf(0.04, 1.0, day)
+	env.fog_light_energy = lerpf(0.05, 1.0, day)
+
+
+func _update_hud() -> void:
+	var inv := authority.inventory(1)
+	hud.set_clock(clock.label())
+	hud.set_inventory(inv)
+	hud.set_load(authority.carry_kg(1), authority.speed_factor(1), authority.can_sprint(1), authority.heavy_kg())
+	var info := _target_info()
+	hud.set_target(info[0], info[1])
+	hud.set_progress(authority.work_progress(1, player.target) if not player.target.is_empty() else 0.0)
+	if hud.perf_visible():
+		hud.set_perf(_perf_text())
+
+
+func _target_text() -> String:
+	var info := _target_info()
+	return info[0] if info[1] == "" else "%s  -  %s" % [info[0], info[1]]
+
+
+## [title, detail] for the target box under the crosshair.
+func _target_info() -> Array:
+	var t := player.target
+	if t.is_empty():
+		return ["", ""]
+	if t["kind"] == "entity":
+		var e := entities.get_entity(t["id"])
+		if e.is_empty():
+			return ["", ""]
+		match e["type"]:
+			"tree":
+				var sp: Dictionary = TreeLogic.SPECIES[e["species"]]
+				return ["%s (%s)" % [sp["name"], sp["wood"]], TreeLogic.cut_status(e, player.position)]
+			"log":
+				return ["%s log (green)" % TreeLogic.SPECIES[e["species"]]["name"], "E: inspect"]
+			"stump":
+				return ["%s stump" % TreeLogic.SPECIES[e["species"]]["name"], ""]
+			"item":
+				var st := GameAuthority.entity_stack(e)
+				return [Inventory.label(st), "E: pick up   (%.1f kg)" % Inventory.stack_weight(st)]
+		return ["", ""]
+	var m: int = t["material"]
+	var ht := authority.held_tool(1)
+	var tool: String = ht[0]
+	_tool_q = ht[1]
+	var mc: Vector3i = t["micro"]
+	var bm := world.get_block(mc.x >> 1, mc.y >> 1, mc.z >> 1)
+	if ToolDefs.can_cut(tool, bm):
+		var n := ToolDefs.cut_swings(tool, bm)
+		var secs: float = n * ToolDefs.swing_time(tool, bm, true, _tool_q)
+		return [VoxelDefs.material_name(bm), "Hold LMB: cut out an intact block, %d swings (~%.0f s)" % [n, secs]]
+	var mname := VoxelDefs.material_name(m)
+	if VoxelDefs.HARVEST_CLASS[m] == VoxelDefs.CLASS_UNBREAKABLE:
+		return [mname, "Unbreakable"]
+	var action := ToolDefs.action_for(m)
+	if action == "scoop":
+		var hand := "Hold E: scoop by hand, %s" % _step_text(ToolDefs.HAND, m)
+		if ToolDefs.profile_for(tool, m).is_empty() or tool == ToolDefs.HAND:
+			return [mname, hand]
+		return [mname, "Hold LMB: scoop, %s.  %s" % [_step_text(tool, m), hand]]
+	var hits := ToolDefs.hits_per_cell(tool, m)
+	if hits == 0:
+		var need := "Needs a hammerstone" if action == "break" else "Needs a digging tool"
+		return [mname, "%s (holding %s)" % [need, ToolDefs.label(tool).to_lower()]]
+	var into := VoxelDefs.material_name(VoxelDefs.BREAKS_TO[m]).to_lower()
+	return [mname, "Hold LMB: %s into %s, %s" % ["loosen" if action == "loosen" else "break", into, _step_text(tool, m)]]
+
+
+func _step_text(tool: String, m: int) -> String:
+	var hits := ToolDefs.hits_per_cell(tool, m)
+	var per_cell: float = hits * ToolDefs.swing_time(tool, m, false, _tool_q if tool != ToolDefs.HAND else -1.0)
+	return "%d swing%s per cell (%.1f s)" % [hits, "" if hits == 1 else "s", per_cell]
+
+
+func _perf_text() -> String:
+	var r := renderer
+	var avg := 0.0
+	for s in r.mesh_ms_samples:
+		avg += s
+	if not r.mesh_ms_samples.is_empty():
+		avg /= r.mesh_ms_samples.size()
+	var p := player.position
+	return "\n".join([
+		"FPS %d   frame %.1f ms" % [Engine.get_frames_per_second(), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0],
+		"Draw calls %d   primitives %d" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+			Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)],
+		"RAM %.0f MB   VRAM %.0f MB" % [Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
+			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0],
+		"Chunks drawn %d   terrain tris %d" % [r.chunk_mesh_count(), r.total_tris],
+		"Remesh last %.1f ms  avg %.1f ms   edit->visible %.0f ms" % [r.last_mesh_ms, avg, r.edit_latency_ms],
+		"Remesh queue %d   entities %d" % [r.pending_count(), entities.entities.size()],
+		"Quality %s   view %.0f m" % [quality_name(), r.view_distance],
+		"Pos %.1f %.1f %.1f   %s" % [p.x, p.y, p.z, "flying" if player.flying else ("ground" if player.on_floor else "air")],
+		"GPU %s" % RenderingServer.get_video_adapter_name(),
+	])

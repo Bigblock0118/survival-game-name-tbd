@@ -1,0 +1,47 @@
+class_name ItemDefs
+extends RefCounted
+## Convenience lookups over the item table in data/items.json (GameData).
+## Bulk material is counted in loads (one 0.5 m cell = one load). Loose items
+## place as single cells of their loose/rubble variant; intact cut blocks
+## place as whole cut blocks.
+
+
+static func item_name(id: String) -> String:
+	return GameData.item(id).get("name", id)
+
+
+static func places_block(id: String) -> int:
+	var d := GameData.item(id)
+	return GameData.voxel_id(d["places_block"]) if d.has("places_block") else -1
+
+
+static func places_cell(id: String) -> int:
+	var d := GameData.item(id)
+	return GameData.voxel_id(d["places_cell"]) if d.has("places_cell") else -1
+
+
+static func placeable(id: String) -> bool:
+	return places_block(id) >= 0 or places_cell(id) >= 0
+
+
+static func color(id: String) -> Color:
+	var v := places_cell(id)
+	if v < 0:
+		v = places_block(id)
+	if v >= 0:
+		return VoxelDefs.COLORS[v]
+	match GameData.item(id).get("category", ""):
+		"tool":
+			return Color(0.55, 0.42, 0.28)
+		"container":
+			return Color(0.72, 0.62, 0.45)
+	return Color.MAGENTA
+
+
+## "Loose dirt x3 (18 kg)"
+static func describe_count(id: String, count: int) -> String:
+	var d := GameData.item(id)
+	var s: String = d.get("name", id)
+	if count > 1:
+		s += " x%d" % count
+	return "%s (%.0f kg)" % [s, float(d.get("weight", 0.0)) * count]

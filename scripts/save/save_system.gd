@@ -1,0 +1,74 @@
+class_name SaveSystem
+extends RefCounted
+## Saves are the authoritative state: world seed + edited chunks + entities +
+## authority state (players, workpieces) + clock. A co-op host would persist
+## exactly this, and a joining player would receive the same data.
+
+const VERSION := 3   # 3 = M1.2 hotbar inventory + durability
+const QUICKSAVE := "user://saves/quicksave.sav"
+const AUTOSAVE := "user://saves/autosave.sav"
+
+
+static func save_game(path: String, world: VoxelWorld, entities: EntityManager,
+		authority: GameAuthority, clock: GameClock, player_view: Dictionary) -> Dictionary:
+	var t0 := Time.get_ticks_usec()
+	var chunks := {}
+	for c in world.chunks:
+		if c.modified:
+			chunks[c.coord] = c.to_save()
+	var data := {
+		"version": VERSION,
+		"seed": world.world_seed,
+		"hours": clock.hours,
+		"chunks": chunks,
+		"entities": entities.to_save(),
+		"authority": authority.to_save(),
+		"player_view": player_view,
+	}
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path).get_base_dir())
+	var f := FileAccess.open_compressed(path, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+	if f == null:
+		return {"ok": false, "error": "Could not write %s" % path}
+	f.store_var(data)
+	f.close()
+	var size := 0
+	var rf := FileAccess.open(path, FileAccess.READ)
+	if rf != null:
+		size = rf.get_length()
+		rf.close()
+	return {"ok": true, "ms": (Time.get_ticks_usec() - t0) / 1000.0, "bytes": size, "chunks": chunks.size()}
+
+
+static func load_game(path: String, world: VoxelWorld, entities: EntityManager,
+		authority: GameAuthority, clock: GameClock) -> Dictionary:
+	var t0 := Time.get_ticks_usec()
+	if not FileAccess.file_exists(path):
+		return {"ok": false, "error": "No save at %s" % path}
+	var f := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	if f == null:
+		return {"ok": false, "error": "Could not read %s" % path}
+	var data = f.get_var()
+	f.close()
+	if typeof(data) != TYPE_DICTIONARY or int(data.get("version", 0)) != VERSION:
+		return {"ok": false, "error": "Save is from an incompatible version."}
+	var saved: Dictionary = data["chunks"]
+	if int(data["seed"]) != world.world_seed:
+		world.generate(int(data["seed"]))
+	else:
+		# Rebuild only columns that are edited now or in the save.
+		var cols := {}
+		for c in world.chunks:
+			if c.modified:
+				cols[Vector2i(c.coord.x, c.coord.z)] = true
+		for cc in saved:
+			cols[Vector2i(cc.x, cc.z)] = true
+		world.regenerate_columns(cols.keys())
+	for cc in saved:
+		var c := world.chunk_at(cc)
+		c.from_save(saved[cc])
+		world._mark_edit(c, cc.x * 16, cc.y * 16, cc.z * 16)
+		world._mark_edit(c, cc.x * 16 + 15, cc.y * 16 + 15, cc.z * 16 + 15)
+	clock.hours = float(data["hours"])
+	entities.replace_all(data["entities"]["list"], int(data["entities"]["next_id"]))
+	authority.from_save(data["authority"])
+	return {"ok": true, "ms": (Time.get_ticks_usec() - t0) / 1000.0, "player_view": data["player_view"]}

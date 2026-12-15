@@ -1,0 +1,170 @@
+class_name Quality
+extends RefCounted
+## The quality model. All constants come from data/items.json ("quality").
+##
+##   part quality = role suitability of its material after condition
+##                  (weighted sum of traits, 0-100)
+##   base         = weighted mean of parts, capped at weakest part + 20
+##   modifier     = product of process modifiers, clamped to 0.6-1.1
+##   final        = min(base x modifier, stage ceiling), clamped to 1-100
+##   tiers        = Poor <25, Crude 25-45, Fair 45-65, Good 65-85, Fine 85+
+##
+## Items stack only within the same tier (and the same material and
+## condition); a stack keeps the count-weighted average quality.
+
+const NONE := -1.0   # items without quality (bulk material, cut blocks)
+
+
+## Trait after the condition multiplier.
+static func trait_value(material_id: String, condition_id: String, trait_id: String) -> float:
+	var md := GameData.material(material_id)
+	if md.is_empty():
+		return 0.0
+	var base := float(md.get("traits", {}).get(trait_id, 0.0))
+	var cd := GameData.condition(md["category"], condition_id)
+	return base * float(cd.get("mult", {}).get(trait_id, 1.0))
+
+
+## How well a material in a condition suits a part role, 0-100. A material of
+## the wrong category scores 0.
+static func suitability(material_id: String, condition_id: String, role_id: String) -> float:
+	var rd := GameData.role(role_id)
+	var md := GameData.material(material_id)
+	if rd.is_empty() or md.is_empty() or md["category"] != rd["category"]:
+		return 0.0
+	var s := 0.0
+	var w: Dictionary = rd["weights"]
+	for t in w:
+		s += float(w[t]) * trait_value(material_id, condition_id, t)
+	return clampf(s, 0.0, 100.0)
+
+
+## parts: [{"q": float, "weight": float}]
+static func combine(parts: Array) -> Dictionary:
+	GameData.ensure_loaded()
+	if parts.is_empty():
+		return {"mean": 0.0, "weakest": 0.0, "cap": 0.0, "base": 0.0, "capped": false}
+	var total := 0.0
+	var wsum := 0.0
+	var weakest := 1000.0
+	for p in parts:
+		total += float(p["q"]) * float(p["weight"])
+		wsum += float(p["weight"])
+		weakest = minf(weakest, float(p["q"]))
+	var mean := total / maxf(wsum, 0.0001)
+	var cap := weakest + float(GameData.quality_cfg()["cap_above_weakest"])
+	return {"mean": mean, "weakest": weakest, "cap": cap, "base": minf(mean, cap), "capped": mean > cap}
+
+
+static func modifier(mods: Array) -> Dictionary:
+	GameData.ensure_loaded()
+	var raw := 1.0
+	for m in mods:
+		raw *= float(m)
+	return {"raw": raw, "value": clampf(raw, float(GameData.quality_cfg()["modifier_min"]), float(GameData.quality_cfg()["modifier_max"]))}
+
+
+## Full calculation with every intermediate value (used by inspect).
+static func compute(parts: Array, mods: Array, stage: String) -> Dictionary:
+	var c := combine(parts)
+	var m := modifier(mods)
+	var ceiling := GameData.stage_ceiling(stage)
+	var v: float = c["base"] * float(m["value"])
+	var final := clampf(minf(v, ceiling), float(GameData.quality_cfg()["min"]), float(GameData.quality_cfg()["max"]))
+	return {"mean": c["mean"], "weakest": c["weakest"], "cap": c["cap"], "base": c["base"], "capped": c["capped"],
+		"mod_raw": m["raw"], "mod": m["value"], "ceiling": ceiling, "limited_by_stage": v > ceiling,
+		"final": final, "tier": tier(final)}
+
+
+static func tier(q: float) -> String:
+	GameData.ensure_loaded()
+	if q < 0.0:
+		return ""
+	var name := ""
+	for t in GameData.quality_cfg()["tiers"]:
+		if q >= float(t[1]):
+			name = t[0]
+	return name
+
+
+## Work speed multiplier for a tool of quality q (50 = x1.0).
+static func tool_speed(q: float) -> float:
+	GameData.ensure_loaded()
+	if q < 0.0:
+		return 1.0
+	return lerpf(float(GameData.quality_cfg()["tool_speed_at_0"]), float(GameData.quality_cfg()["tool_speed_at_100"]), clampf(q, 0.0, 100.0) / 100.0)
+
+
+## Build a stack of `count` items. choices: one {"material", "condition"} per
+## part of the item (missing entries use the item's defaults). mods: process
+## modifiers. Items without parts have no quality.
+static func make_stack(item_id: String, count := 1, choices: Array = [], mods: Array = []) -> Dictionary:
+	var d := GameData.item(item_id)
+	var st := {"item": item_id, "count": count, "q": NONE, "state": {}}
+	var defs: Array = d.get("parts", [])
+	if not defs.is_empty():
+		var parts := []
+		var calc_parts := []
+		for i in defs.size():
+			var pd: Dictionary = defs[i]
+			var ch: Dictionary = choices[i] if i < choices.size() else {}
+			var mat: String = ch.get("material", pd["default"])
+			var cond: String = ch.get("condition", pd["default_condition"])
+			var q := suitability(mat, cond, pd["role"])
+			parts.append({"role": pd["role"], "label": pd.get("label", GameData.role(pd["role"]).get("name", pd["role"])),
+				"material": mat, "condition": cond, "q": q, "weight": float(pd["weight"])})
+			calc_parts.append({"q": q, "weight": float(pd["weight"])})
+		var r := compute(calc_parts, mods, d["stage"])
+		st["q"] = r["final"]
+		st["state"] = {"parts": parts, "mods": mods.duplicate(), "stage": d["stage"]}
+	Durability.init(st)
+	if d.has("container"):
+		var slots := []
+		slots.resize(int(d["container"]["slots"]))
+		st["contents"] = slots
+	return st
+
+
+## Player-facing explanation of a stack's quality (the inspect breakdown).
+static func describe(st: Dictionary) -> PackedStringArray:
+	var lines := PackedStringArray()
+	var d := GameData.item(st.get("item", ""))
+	if d.is_empty():
+		return lines
+	var q: float = st.get("q", NONE)
+	var head: String = d["name"]
+	if q >= 0.0:
+		head += "  -  %s (%d)" % [tier(q), roundi(q)]
+	lines.append(head)
+	lines.append("%s, %s kg each, stacks to %d" % [d["category"].capitalize(), String.num(float(d["weight"]), 2), int(d.get("stack", 1))])
+	var state: Dictionary = st.get("state", {})
+	if state.has("parts"):
+		lines.append("Stage: %s (quality ceiling %d)" % [GameData.stage_name(state["stage"]), int(GameData.stage_ceiling(state["stage"]))])
+		var calc := []
+		for p in state["parts"]:
+			var md := GameData.material(p["material"])
+			var cd := GameData.condition(md.get("category", ""), p["condition"])
+			var moist := ""
+			if cd.has("moisture"):
+				moist = ", %d%% moisture" % int(cd["moisture"])
+			lines.append("  %s: %s, %s%s  ->  %s %d  (weight %.1f)" % [p["label"], md.get("name", p["material"]),
+				cd.get("name", p["condition"]), moist, GameData.role(p["role"]).get("name", p["role"]).to_lower(), roundi(p["q"]), p["weight"]])
+			calc.append({"q": p["q"], "weight": p["weight"]})
+		var r := compute(calc, state.get("mods", []), state["stage"])
+		if calc.size() > 1:
+			lines.append("Weighted mean %.1f; weakest part %d + %d = cap %d%s" % [r["mean"], roundi(r["weakest"]),
+				int(GameData.quality_cfg()["cap_above_weakest"]), roundi(r["cap"]), "  (capped)" if r["capped"] else ""])
+		if not state.get("mods", []).is_empty():
+			lines.append("Process modifiers x%.2f%s" % [r["mod"], "  (clamped from x%.2f)" % r["mod_raw"] if absf(r["mod"] - r["mod_raw"]) > 0.001 else ""])
+		if r["limited_by_stage"]:
+			lines.append("Limited by the %s stage ceiling (%d)" % [GameData.stage_name(state["stage"]).to_lower(), int(r["ceiling"])])
+		if int(st.get("count", 1)) > 1 and absf(r["final"] - q) > 0.5:
+			lines.append("Stack average %d (items of the same tier averaged)" % roundi(q))
+	if d.has("tool") and q >= 0.0:
+		lines.append("Work speed x%.2f from quality" % tool_speed(q))
+	if st.has("dur"):
+		lines.append("Durability %d / %d uses (x%.2f from quality)" % [int(st["dur"]), Durability.max_of(st),
+			float(Durability.max_of(st)) / maxf(1.0, Durability.base_of(st["item"]))])
+	if d.has("container"):
+		lines.append("Holds %d slots when worn on the back" % int(d["container"]["slots"]))
+	return lines

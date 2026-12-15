@@ -1,0 +1,266 @@
+class_name ChunkMesher
+extends RefCounted
+## Dual-resolution face-culled mesher. Pure function of a snapshot, so it runs
+## on worker threads. Full blocks emit 1 m faces; faces next to a subdivided
+## neighbour are split into 0.5 m faces; subdivided blocks emit per-cell faces.
+## Godot treats clockwise triangles as front faces; the corner order is
+## checked by the smoke test.
+##
+## THREADING RULE (measured in M0.2): on worker threads, calling a method on a
+## script object, even one the thread created itself, or reading another
+## object's property becomes 8-17x slower once several threads do it at once.
+## Static functions, local variables and packed arrays scale normally. So this
+## file has no inner classes and no object calls: everything is a static
+## function working on packed arrays (packed arrays are passed by reference).
+
+const P := 18
+const P2 := 324
+const OFF := [1, -1, 324, -324, 18, -18]
+const DX := [1, -1, 0, 0, 0, 0]
+const DY := [0, 0, 1, -1, 0, 0]
+const DZ := [0, 0, 0, 0, 1, -1]
+const NORMALS := [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, -1, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]
+const SHADE := [0.86, 0.86, 1.0, 0.68, 0.92, 0.92]
+const CORNERS := [
+	Vector3(1, 0, 0), Vector3(1, 0, 1), Vector3(1, 1, 1), Vector3(1, 1, 0),
+	Vector3(0, 0, 0), Vector3(0, 1, 0), Vector3(0, 1, 1), Vector3(0, 0, 1),
+	Vector3(0, 1, 0), Vector3(1, 1, 0), Vector3(1, 1, 1), Vector3(0, 1, 1),
+	Vector3(0, 0, 0), Vector3(0, 0, 1), Vector3(1, 0, 1), Vector3(1, 0, 0),
+	Vector3(0, 0, 1), Vector3(0, 1, 1), Vector3(1, 1, 1), Vector3(1, 0, 1),
+	Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(1, 1, 0), Vector3(0, 1, 0),
+]
+const WATER_DROP := 0.12
+const CS := 0.5   # cell size
+const AIR := 0
+const BEDROCK := 1
+const WATER := 10
+const SUBDIV := 255
+
+
+static func _tint(x: int, y: int, z: int, salt: int) -> float:
+	var h: int = (x * 73856093 ^ y * 19349663 ^ z * 83492791 ^ salt * 2654435761) & 0xFFFF
+	return 0.93 + float(h) / 65535.0 * 0.12
+
+
+static func _col(colors: PackedColorArray, side_as: PackedByteArray, shade: PackedFloat32Array, m: int, d: int, tint: float) -> Color:
+	var c: Color = colors[m if d == 2 else side_as[m]]
+	var k: float = shade[d] * tint
+	return Color(c.r * k, c.g * k, c.b * k, 1.0)
+
+
+## Append one quad to the given vertex, normal, colour and index arrays.
+static func _quad(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, ii: PackedInt32Array,
+		corners: PackedVector3Array, normals: PackedVector3Array, origin: Vector3, s: float, d: int, col: Color) -> void:
+	var base := vv.size()
+	var nrm: Vector3 = normals[d]
+	var k0 := d * 4
+	vv.append(origin + corners[k0] * s)
+	vv.append(origin + corners[k0 + 1] * s)
+	vv.append(origin + corners[k0 + 2] * s)
+	vv.append(origin + corners[k0 + 3] * s)
+	nn.append(nrm)
+	nn.append(nrm)
+	nn.append(nrm)
+	nn.append(nrm)
+	cc.append(col)
+	cc.append(col)
+	cc.append(col)
+	cc.append(col)
+	ii.append(base)
+	ii.append(base + 1)
+	ii.append(base + 2)
+	ii.append(base)
+	ii.append(base + 2)
+	ii.append(base + 3)
+
+
+static func _arrays(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, ii: PackedInt32Array) -> Array:
+	if vv.is_empty():
+		return []
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = vv
+	a[Mesh.ARRAY_NORMAL] = nn
+	a[Mesh.ARRAY_COLOR] = cc
+	a[Mesh.ARRAY_INDEX] = ii
+	return a
+
+
+## Source (neighbour chunk) index and padded destination index for face d,
+## at face coordinates (a, b).
+static func _face_indices(d: int, a: int, b: int) -> Vector2i:
+	match d:
+		0: return Vector2i(0 + b * 16 + a * 256, 17 + (b + 1) * P + (a + 1) * P2)
+		1: return Vector2i(15 + b * 16 + a * 256, 0 + (b + 1) * P + (a + 1) * P2)
+		2: return Vector2i(a + b * 16, (a + 1) + (b + 1) * P + 17 * P2)
+		3: return Vector2i(a + b * 16 + 15 * 256, (a + 1) + (b + 1) * P)
+		4: return Vector2i(a + b * 256, (a + 1) + 17 * P + (b + 1) * P2)
+	return Vector2i(a + 15 * 16 + b * 256, (a + 1) + (b + 1) * P2)
+
+
+## Build the padded block array (18^3) plus a flat cell store: coff[p] is the
+## offset of block p's 8 cells in `cells`, or -1.
+static func _pad(snap: Dictionary, pad: PackedByteArray, coff: PackedInt32Array, cells: PackedByteArray) -> void:
+	var center: PackedByteArray = snap["center"]
+	for y in 16:
+		for z in 16:
+			var src := z * 16 + y * 256
+			var dst := 1 + (z + 1) * P + (y + 1) * P2
+			for x in 16:
+				pad[dst + x] = center[src + x]
+	var cm: Dictionary = snap["micro"]
+	for k in cm:
+		var x: int = k & 15
+		var z: int = (k >> 4) & 15
+		var y: int = k >> 8
+		coff[(x + 1) + (z + 1) * P + (y + 1) * P2] = cells.size()
+		cells.append_array(cm[k])
+	var nb: Array = snap["nblocks"]
+	var nm: Array = snap["nmicro"]
+	for d in 6:
+		var blocks = nb[d]
+		if blocks == null:
+			if d == 3 and snap["below_world"]:
+				for a in 16:
+					for b in 16:
+						pad[_face_indices(d, a, b).y] = BEDROCK
+		else:
+			var bl: PackedByteArray = blocks
+			var micro: Dictionary = nm[d]
+			for a in 16:
+				for b in 16:
+					var ix := _face_indices(d, a, b)
+					var m: int = bl[ix.x]
+					pad[ix.y] = m
+					if m == SUBDIV:
+						coff[ix.y] = cells.size()
+						cells.append_array(micro[ix.x])
+
+
+static func build(snap: Dictionary) -> Dictionary:
+	var t0 := Time.get_ticks_usec()
+	# Thread-local tables.
+	var off := PackedInt32Array(OFF)
+	var tdx := PackedInt32Array(DX)
+	var tdy := PackedInt32Array(DY)
+	var tdz := PackedInt32Array(DZ)
+	var normals := PackedVector3Array(NORMALS)
+	var corners := PackedVector3Array(CORNERS)
+	var shade := PackedFloat32Array(SHADE)
+	var colors := PackedColorArray(VoxelDefs.COLORS)
+	var side_as := PackedByteArray(VoxelDefs.SIDE_AS)
+	var op := PackedByteArray()
+	op.resize(256)
+	var solid := PackedByteArray(VoxelDefs.SOLID)
+	for m in solid.size():
+		op[m] = solid[m]
+	var pad := PackedByteArray()
+	pad.resize(P * P * P)
+	var coff := PackedInt32Array()
+	coff.resize(P * P * P)
+	coff.fill(-1)
+	var cells := PackedByteArray()
+	_pad(snap, pad, coff, cells)
+
+	var ov := PackedVector3Array()
+	var on := PackedVector3Array()
+	var oc := PackedColorArray()
+	var oi := PackedInt32Array()
+	var wv := PackedVector3Array()
+	var wn := PackedVector3Array()
+	var wc := PackedColorArray()
+	var wi := PackedInt32Array()
+	var water_col: Color = colors[WATER]
+
+	var cc: Vector3i = snap["coord"]
+	var wx0 := cc.x * 16
+	var wy0 := cc.y * 16
+	var wz0 := cc.z * 16
+	for y in range(1, 17):
+		for z in range(1, 17):
+			var row := z * P + y * P2
+			for x in range(1, 17):
+				var p := row + x
+				var m: int = pad[p]
+				if m == AIR:
+					continue
+				var bpos := Vector3(x - 1, y - 1, z - 1)
+				if m == SUBDIV:
+					# Per-cell faces of a subdivided block.
+					var co: int = coff[p]
+					for ci in 8:
+						var cm: int = cells[co + ci]
+						if op[cm] == 0:
+							continue
+						var cx := ci & 1
+						var cz := (ci >> 1) & 1
+						var cy := ci >> 2
+						var tint := -1.0
+						for d in 6:
+							var nx: int = cx + tdx[d]
+							var ny: int = cy + tdy[d]
+							var nz: int = cz + tdz[d]
+							var open: bool
+							if nx >= 0 and nx < 2 and ny >= 0 and ny < 2 and nz >= 0 and nz < 2:
+								open = op[cells[co + nx + nz * 2 + ny * 4]] == 0
+							else:
+								var q: int = p + off[d]
+								var nmat: int = pad[q]
+								if nmat == SUBDIV:
+									open = op[cells[coff[q] + (nx & 1) + (nz & 1) * 2 + (ny & 1) * 4]] == 0
+								else:
+									open = op[nmat] == 0
+							if open:
+								if tint < 0.0:
+									tint = _tint((wx0 + x) * 2 + cx, (wy0 + y) * 2 + cy, (wz0 + z) * 2 + cz, 1)
+								_quad(ov, on, oc, oi, corners, normals, bpos + Vector3(cx, cy, cz) * CS, CS, d,
+									_col(colors, side_as, shade, cm, d, tint))
+					continue
+				if m == WATER:
+					var top_open := pad[p + P2] == AIR
+					for d in 6:
+						if d == 3 or pad[p + off[d]] != AIR:
+							continue
+						var base := wv.size()
+						_quad(wv, wn, wc, wi, corners, normals, bpos, 1.0, d, water_col)
+						if top_open:
+							# Lower the water surface slightly below the bank.
+							for k in range(base, base + 4):
+								if wv[k].y > bpos.y + 0.5:
+									wv[k] = wv[k] - Vector3(0, WATER_DROP, 0)
+					continue
+				# Fast reject: buried block (all six neighbours opaque full blocks).
+				if (op[pad[p + 1]] & op[pad[p - 1]] & op[pad[p + P2]] & op[pad[p - P2]] & op[pad[p + P]] & op[pad[p - P]]) == 1:
+					continue
+				var btint := _tint(wx0 + x, wy0 + y, wz0 + z, 0)
+				for d in 6:
+					var q: int = p + off[d]
+					var nmat: int = pad[q]
+					if nmat == SUBDIV:
+						# Full face against a subdivided neighbour: 0.5 m quads
+						# where the neighbour's touching cell layer is open.
+						var col := _col(colors, side_as, shade, m, d, btint)
+						var nco: int = coff[q]
+						for a in 2:
+							for b in 2:
+								var fx: int
+								var fy: int
+								var fz: int
+								match d:
+									0: fx = 1; fy = a; fz = b
+									1: fx = 0; fy = a; fz = b
+									2: fx = a; fy = 1; fz = b
+									3: fx = a; fy = 0; fz = b
+									4: fx = a; fy = b; fz = 1
+									_: fx = a; fy = b; fz = 0
+								var nx: int = (fx + tdx[d]) & 1
+								var ny: int = (fy + tdy[d]) & 1
+								var nz: int = (fz + tdz[d]) & 1
+								if op[cells[nco + nx + nz * 2 + ny * 4]] == 0:
+									_quad(ov, on, oc, oi, corners, normals, bpos + Vector3(fx, fy, fz) * CS, CS, d, col)
+					elif op[nmat] == 0:
+						_quad(ov, on, oc, oi, corners, normals, bpos, 1.0, d, _col(colors, side_as, shade, m, d, btint))
+	return {"coord": snap["coord"], "version": snap["version"],
+		"opaque": _arrays(ov, on, oc, oi), "water": _arrays(wv, wn, wc, wi),
+		"tris": (oi.size() + wi.size()) / 3,
+		"ms": (Time.get_ticks_usec() - t0) / 1000.0}
