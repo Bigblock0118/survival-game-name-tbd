@@ -8,10 +8,31 @@ Read `REPORT.md` first: it describes the current milestone, what changed and wha
 `ROADMAP.md` is the agreed plan for this game. Base every decision about what to build, and how a feature should work, on it. Don't work from a general idea of what a survival game needs.
 
 - **Choose work from the roadmap.** Take the next milestone in its status table, or an item the person you're working with names. Anything the roadmap doesn't list is new scope: propose it before building it.
-- **Settled decisions stay settled.** The milestones marked done, the rules under "Design rules already decided" below and the decisions recorded in the roadmap are fixed. Don't reopen or quietly change them. If one seems wrong, say so and ask.
+- **Every game mechanic is an early draft.** Everything built so far (M0 to M3, described under "Current design" below) may be updated as the game progresses. Improve it when the work calls for it, and propose a large rework before starting it. When you change a mechanic, say what changed and why in the pull request, and update "Current design" and `ROADMAP.md` in the same branch.
+- **Leave alone only what would break the game or is certain to cause conflicts.** Those things are listed under "Leave alone" below. Change one only after both developers agree.
 - **Open questions stay open until someone answers them.** Don't pick an answer for a question listed under "Open questions" in the roadmap. Ask the person you're working with, and offer options with a recommendation. A choice that the roadmap doesn't cover is handled the same way: ask, don't guess.
 - **Change the plan only in the open.** Record an answered question, a new decision, a new feature, or a milestone added, moved or split in `ROADMAP.md` in the same pull request. That way both developers see it and review it. Update the roadmap's status table when a milestone ends.
 - **If they disagree,** `ROADMAP.md` and this file say what is intended. When the code or `REPORT.md` doesn't match them, point out the mismatch instead of silently picking one.
+
+## Leave alone: what breaks the game or causes conflicts
+
+Everything else is open to change. Don't change these unless both developers agree first:
+
+- **The engine and language:** Godot 4.8 stable and pure GDScript. Another version or language breaks the project for the other developer.
+- **The rules under "Engine and code" below.** Each one is there because breaking it caused parse errors, broken shared tables or slow threads.
+- **The rules under "Architecture" below.**
+  - All changes go through `GameAuthority.request_*`.
+  - State is keyed by ID, entity IDs are stable, timing uses game time only, and the save file is the authoritative state.
+  - Breaking any of these breaks saves and the path to co-op.
+- **Save compatibility.** When the save format changes, bump `SaveSystem.VERSION`, so that old saves are refused instead of loading wrong.
+- **The structure of the data files.** Tune numbers in `data/*.json` freely. If you rename or remove a key, item ID or recipe ID that other code or data uses, update every place that uses it, and `GameData`'s validation, in the same branch. Otherwise the game fails at startup.
+- **The smoke test and the CI gate.** Keep `tests/smoke_test.gd` and `.github/workflows/smoke-test.yml` working (see "Workflow").
+- **The `.uid` and `.import` files.** Godot needs them committed. Don't delete them.
+- **Changes certain to cause merge conflicts:**
+  - Renaming, moving or reformatting whole files.
+  - Changing a function that other systems call without updating every caller in the same branch.
+  - Large rewrites of the shared files (`game_authority.gd`, `main.gd`, `data/items.json`). Keep edits there small and focused.
+  - Working on a system the other developer is already changing. Check the open branches and pull requests first.
 
 ## Engine and code
 
@@ -34,7 +55,9 @@ Read `REPORT.md` first: it describes the current milestone, what changed and wha
 - State is per player and keyed by ID. Entity IDs are stable, timing uses game time only, and the save file is the authoritative state.
 - When the save format changes, bump `SaveSystem.VERSION`.
 
-## Design rules already decided
+## Current design (early drafts)
+
+This is how the game works right now. All of it may change as the game progresses (see above). When something changes, update this list.
 
 - 1 m blocks split into 2×2×2 cells of 0.5 m.
 - A placed cell is always the harvested form (loose dirt, rubble, cut sod), never the parent block, unless crafting makes a full block.
@@ -50,7 +73,7 @@ Read `REPORT.md` first: it describes the current milestone, what changed and wha
   - Process modifiers are clamped to 0.6–1.1.
   - Stage ceilings: 40 / 70 / 100.
 - Tools wear with use. Durability scales with quality.
-- Crafting (M2) is **pattern-based for now**: lay stock on a surface as a workpiece, choose a recipe, knap or carve grid cells off the edge to match the outline. The user intends to move to action-based crafting once core systems are fleshed out. Assembly jobs are timed steps (hold LMB on the workpiece). Recipes live in `data/recipes.json`.
+- Crafting (M2) is **pattern-based for now**: lay stock on a surface as a workpiece, choose a recipe, knap or carve grid cells off the edge to match the outline. The plan is to move to action-based crafting once the core systems are fleshed out. Assembly jobs are timed steps (hold LMB on the workpiece). Recipes live in `data/recipes.json`.
 - A new game starts with **nothing**; the old tool kit is on the F6 debug panel.
 - Survival (M3): meters live per player in the authority and step in fixed game-minute steps; numbers live in `data/survival.json`. Fire and shelter warm players through `GameAuthority.warmth_sources`. Wading and swimming soak you. Death drops everything carried where you died and respawns you at the spawn point. Food comes from F6 until foraging is placed.
 - Drying and retting take **game time** (green wood seasons in 48 game hours anywhere; fibre rets in 24 hours only while lying on the ground). Green or fresh stock works at lower quality. Crafted items keep the quality they were made with.
@@ -61,7 +84,7 @@ Two people work on this repository, each possibly with their own Claude session.
 
 - **The smoke test is the gate.** `godot --headless --path . -s res://tests/smoke_test.gd` must exit 0, and end with "0 failed", before anything is merged.
   - `.github/workflows/smoke-test.yml` runs it on Godot 4.8 for every pull request, whoever wrote the change.
-  - Never merge a red check. Never weaken or delete a check to make it pass unless the design change behind it was agreed.
+  - Never merge a red check. Never weaken or delete a check just to make it pass. When a mechanic changes on purpose, update its checks in the same branch and say so in the pull request.
 - **Run it locally before committing** (and the boot test for UI or input changes):
   ```
   godot --headless --path . --import                    # after adding a class_name
@@ -76,6 +99,6 @@ Two people work on this repository, each possibly with their own Claude session.
   - update `REPORT.md` and the status in `ROADMAP.md`;
   - stop for review.
   - If the user asks for a zip, build it in `dist/`, which is git-ignored (exclude `.godot/` and `dist/`).
-- **Don't expand scope unasked.** Raise open design decisions with the user instead of picking for them.
+- **Don't expand scope unasked.** Raise open design decisions with the person you're working with instead of picking for them.
 - Ask before rendering screenshots; prefer headless checks.
 - Minimum spec target is an RTX 2060 with 16 GB RAM; keep performance in mind.
