@@ -1,101 +1,123 @@
-# Milestone 1: Data Foundation (materials, quality, items, inventory)
+# Milestone 1.2: Data Foundation, Hotbar Inventory, Durability, New HUD
 
-> **Patch 1.1 (your feedback: weight was too restrictive).** Container slots and stack sizes are now the main limit on what you carry. Weight only slows you down.
-> - **Weight never refuses an item.** The 60 kg hard cap is gone. You pick up whatever fits in a free slot or tops up a stack.
-> - **Weight still matters:** full speed up to **40 kg**, no sprinting above **80 kg**, and speed falls to **×0.5 at 150 kg** and stays there.
-> - **Loads weigh half as much:** dirt 6 kg, sand, granite and limestone rubble 7, gravel and clay 7.5, chert 6.5. A whole dug block (8 loads, 48 kg) now slows you only slightly. A basket full of one material (24 loads, about 150–180 kg) puts you at the slowest speed.
-> - **Capacity in practice:**
->   - Bark basket: 6 slots × 4 loads.
->   - Hands: one load each.
->   - Belt: 4 tools.
->   - Six different materials fit at once, one per slot.
->   - Bigger or better containers (larger baskets, sacks, later carts) are how capacity will grow.
-> - All numbers are in `data/items.json` (`carry`, and each item's `weight` / `stack`).
-> - **Tests:** 155 / 155 pass. New checks:
->   - A basket holds 26 dirt including the hands, and six materials fill its six slots.
->   - Weight never refuses a pickup; full slots do, with partial pickup into a half-full stack.
->   - A full basket hits the slowest speed, while 6 loads still give full speed.
+**Engine:** Godot 4.8 stable, GDScript only. Older reports are in `docs/`.
+**Tests:**
+- Smoke test **167 / 167 pass** (107 in M0.2, 152 in M1, 155 in M1.1).
+- The boot test drives the real scene: hotbar keys, placing from the hotbar, the inventory and spawn panels, save/load and the benchmark. No engine errors.
 
-**Engine:** Godot 4.8 stable, GDScript only. The M0.2 / 0.2.1 report is now in `docs/REPORT_M0_2.md`.
-**Tests:** smoke test **155 / 155 pass** after patch 1.1 (was 107 in M0.2); the boot test drives the real scene, including the new keys and panels, with no engine errors.
-**Saves:** the save format is now version 2. Quicksaves from M0.2 are refused with an "incompatible version" message; start a new game.
+**Saves:** the save format is now version 3. Older quicksaves are refused; start a new game.
 
-## What M1 adds
+## What changed in 1.2 (your feedback)
 
-| System | Where | Summary |
-|---|---|---|
-| Materials and traits | `data/materials.json` | 10 traits (hardness, toughness, flexibility, workability, fracture, tensile, decay resistance, heat value, burn rate, density). 14 materials: 4 woods, 3 stones, 3 fibres, 4 bulk. Conditions per category scale traits: wood is green / seasoned / deadwood / punky; stone is sound / weathered / flawed; fibre is fresh / retted / rotten. 7 part **roles** (digging point, spade blade, haft, cutting edge, percussor, binding, weave) weight the traits. |
-| Items | `data/items.json` | 17 items: 7 bulk loads, 2 cut blocks, 7 tools, 1 bark basket. Each tool's parts, default materials, stage and work profile are data. The test kit is data too. |
-| Loader and validator | `scripts/data/game_data.gd` | Loads and cross-checks both files: unknown materials, roles, conditions or voxel names, wrong-category parts, and similar. Any error shows on the HUD at startup. |
-| Quality rule | `scripts/gameplay/quality.gd` | Explained below. |
-| Slot inventory | `scripts/gameplay/inventory.gd` | Hands (2), belt (4), back (1 basket), and pack (the basket's 6 slots). Explained below. |
-| Authority | `game_authority.gd` | The tool you swing is whatever is in your main hand, read on the authority side. Pick up, drop, place, move, draw, stow and swap all go through requests. This keeps the co-op design intact. |
-| Controls and UI | `player.gd`, `main.gd`, `ui/inventory_panel.gd`, `ui/spawn_panel.gd` | Explained below. |
+| You asked for | What it does now |
+|---|---|
+| Full blocks stack 16, partial blocks 64 | Cut sod and dirt blocks stack to **16**. Loose material and rubble (0.5 m cells) stack to **64**. Tools don't stack. |
+| A 6-slot hotbar plus a container on the back | **6-slot hotbar.** 1–6 or the mouse wheel chooses what you hold, and an empty slot means bare hands. **Back slot** for the bark basket, whose **6 slots** form the storage. Hands and belt are gone. Anything goes in the basket except another container. |
+| No dropping the spade to pick up a block | Two-handed carrying is gone. A spade-cut block goes **straight into your inventory** while you keep holding the spade. If every slot is full, it's left in its hole instead. |
+| A more user-friendly HUD | New HUD and inventory screen; details below. |
+| Item durability | Tools wear with every swing that does work, and break at 0. Details below. |
+| Hammerstone quality | Left as is (Crude 40), to revisit with crafting. |
 
-### The quality rule (all numbers in `items.json` → `quality`)
+**Carrying:** slots and stack sizes are the limit, and weight never refuses an item.
+- Full hotbar plus basket: 12 slots, e.g. 768 cells of dirt.
+- Weight now only slows you:
+  - full speed up to 40 kg
+  - no sprinting above 80 kg
+  - ×0.5 speed at 150 kg and above
+- To make the bigger stacks workable, a 0.5 m cell weighs about 0.5 kg in game terms, and a full block (8 cells) 4 kg. A full stack of 64 dirt (32 kg) is still "light". Several full stacks of earth or stone put you at the slowest speed.
+- All numbers are in `data/items.json`.
 
-1. **Part quality** = how well the material suits the part's role: a weighted sum of traits after the condition multiplier, 0–100. A material of the wrong category scores 0.
-2. **Base** = weighted mean of the parts, **capped at the weakest part + 20**.
-3. **Process modifiers** multiply, **clamped to 0.6–1.1**. For now the debug spawn panel sets them by hand; crafting will set them later.
-4. **Stage ceiling**: improvised 40, basic 70, refined 100.
-5. **Final** is clamped to 1–100. **Tiers:** Poor <25, Crude 25–45, Fair 45–65, Good 65–85, Fine 85+.
-6. **Effect in M1:** work speed ×0.8 at quality 0, ×1.0 at 50, ×1.2 at 100. Durability is not in yet.
+## Durability
 
-Default qualities of the kit: refined digging stick Good 71, basic digging stick Good 70, improvised digging stick Crude 40, wooden spade Good 71, hammerstone Crude 40, stone hand axe Good 70, hafted stone axe Good 78, bark basket Fair 59.
+- Each tool has a number of uses at quality 50 in `data/items.json`.
+- Quality scales it from ×0.5 (quality 0) to ×1.5 (quality 100).
+- A swing that does work costs 1. Against stone it costs ×1.5; scooping loose material costs ×0.5. Missed or refused swings cost nothing.
+- At 0 the tool breaks, its slot empties, and a message tells you.
+- Durability shows as a bar under the slot, as "uses left / max" on the hotbar caption, and in the inventory details.
 
-Here is an example from the tests. A hafted axe with a **punky pine haft** and bad workmanship (modifiers 0.9 and 0.5):
-- The mean is 66, but the weakest part (22) caps it at 42.
-- The modifier 0.45 is clamped to 0.60.
-- The result is **Poor 25**, against **Good 78** for the default axe.
+| Default kit tool | Quality | Uses | Roughly |
+|---|---|---|---|
+| Refined digging stick | Good 71 | 484 | about 60 blocks of dirt loosened |
+| Basic digging stick | Good 70 | 300 | |
+| Improvised digging stick | Crude 40 | 90 | |
+| Wooden spade | Good 71 | 605 | about 50 whole-block cuts |
+| Hammerstone | Crude 40 | 360 | about 27 cells of chert (3–4 blocks) |
+| Stone hand axe | Good 70 | 300 | about 15 small trees |
+| Hafted stone axe | Good 78 | 770 | about 35 small trees |
 
-The inspect text (hover in the inventory panel) shows each of those steps.
+## HUD (placeholder art, final layout)
 
-### Inventory rules
+- **Bottom centre: the hotbar.** Each slot shows:
+  - a simple drawn icon: pile, cube, tool or basket;
+  - the count;
+  - a quality-tier colour strip;
+  - a durability bar;
+  - its key number.
 
-- **Hands.** The main hand is the tool you use, and empty means bare hands. Two-handed items (wooden spade, cut blocks, a carried basket) need both hands. Scooping by hand (hold E) needs a free hand.
-- **Belt.** 4 slots for tools that hang: sticks, stones and axes. The spade, loads and blocks can't go on it.
-- **Back.** One basket. Its 6 slots form the pack, for loads and small stone tools. A basket can't go in a basket. Dropping the basket drops everything in it, and picking it up brings it all back.
-- **Stacks.** Loads stack to 4, and you can hold 1 load per hand. Items stack only with the same item, **same quality tier** and the same materials/conditions; a stack keeps the count-weighted average quality. No M1 item has both quality and a stack size above 1, so this rule only shows up in the tests for now. It is ready for flakes and cordage.
-- **Weight** (patch 1.1). Full speed up to 40 kg, then slowing to ×0.5 at 150 kg. No sprinting above 80 kg. Weight never stops a pickup; free slots and stack room do. If not all of a pile on the ground fits, you pick up what fits and the rest stays.
-- **Cut blocks** (spade) now drop as a 35 kg item in the hole instead of going into the inventory. You need both hands to pick one up.
+  The selected slot is outlined. The held item's name, quality and durability appear above the hotbar for a moment when you switch.
+- **Left of the hotbar:** your basket and how many of its slots are used.
+- **Right of the hotbar:** load meter, green (light) → amber (slowed) → red (no sprint).
+- **Below the crosshair:** a target box with what you're looking at, what the held tool would do ("Hold LMB: loosen into loose dirt, 1 swing per cell (0.5 s)"), and a progress bar.
+- **Top left:** clock and key hints.
+- **Bottom left:** messages, which fade.
+- **F1:** a controls sheet.
 
-## How to test
+**Inventory screen (I):**
+- Back slot, basket grid and hotbar row.
+- **Drag to move, merge or swap.**
+- **Ctrl+drag** moves one.
+- **Shift+click** sends a stack between hotbar and basket.
+- **Right-click** splits a stack in half.
+- Drag onto **"Drop on the ground"** to drop.
+- Hovering shows the full quality and durability breakdown.
 
-On a new game you start with:
-- **In hand:** a refined digging stick.
-- **Belt:** hammerstone, stone hand axe, hafted stone axe, basic digging stick.
-- **On your back:** a bark basket.
-- **On the ground beside you:** a wooden spade and an improvised digging stick.
+**F6 debug spawn** works as before.
+
+## Controls
 
 | Key | Action |
 |---|---|
-| 1–4, or the mouse wheel | Draw a belt tool into your main hand (what you held goes to that belt slot) |
-| B | Stow the main hand (belt, then pack) |
-| X | Swap hands |
-| Q | Drop what you hold (main hand, or the off hand if the main hand is empty) |
-| E | Pick up. Hold E on loose material to scoop by hand. |
-| Tab / RMB | Choose what to place (off hand → pack → main hand), then place it |
-| **I** | Inventory panel. Click a slot, then click another to move it there (merge or swap); right-click moves one; "Drop selected". Hover to see the quality breakdown. |
-| **F6** | Debug spawn. Any item, with any material and condition per part, a count and process modifiers. A live quality preview shows before you put it in the inventory. |
+| 1–6, mouse wheel | Choose the hotbar slot you hold |
+| Hold LMB | Use the held tool (empty slot = bare hands) |
+| RMB | Place the selected block or material |
+| Hold E | Scoop loose material by hand (whatever you hold) |
+| E | Pick up an item, or inspect |
+| Q / Ctrl+Q | Drop one / the whole stack |
+| I | Inventory screen |
+| F6 | Debug spawn |
+| F1 | Controls |
 | Esc | Close a panel, or pause |
 
-Things worth trying:
-- Spawn a hafted axe with a green or punky haft, or a rotten binding, and compare its tier and chopping speed with the default.
-- Dig three blocks, fill the basket, and feel the slowdown (24 loads of dirt ≈ 145 kg).
-- Cut a sod block with the spade, then drop the spade to carry the block.
+**New game:**
+- **Hotbar:** refined digging stick, wooden spade, hammerstone, stone hand axe, hafted stone axe, basic digging stick.
+- **On your back:** a bark basket.
+- **On the ground beside you:** an improvised stick.
 
-## Decisions for you (these are assumptions I made; easy to change in data)
+To place dirt, move it from the basket to the hotbar (Shift+click), select it, and right-click.
 
-1. ~~**How much a load weighs.**~~ Settled in patch 1.1: containers are the limit, and weight only slows you.
-2. **Two-handed spade and blocks.** Cutting a block now goes: cut, drop the spade (Q), pick up the block (E), place it, pick the spade up again. That's realistic but fiddly. One option is to let the spade "hang" on the back alongside the basket, or to add a sling slot later.
-3. **Improvised stage ceiling 40.** This makes every improvised tool Crude at best: the hammerstone and the improvised stick both read Crude 40. If a naturally good hammerstone should be able to reach Fair, the hammerstone could be classed "basic", or the improvised ceiling raised to about 50.
-4. **Quality affects speed only (±20%).** Durability and failure (for example, a punky haft snapping) seem the natural next step, but I left them out because they weren't in M1's scope.
+## Team setup (your notes)
 
-## Notes
+- **`CLAUDE.md`** at the project root holds the rules every Claude Code session reads:
+  - Godot 4.8 only, pure GDScript.
+  - Explicit types where `:=` can't infer, with the patterns that broke for us.
+  - The `is_tool` shadowing and static-var gotchas.
+  - The threading rule.
+  - The authority/co-op architecture.
+  - The design decisions so far.
+  - Milestones and `REPORT.md`.
+  - Smoke test as the merge gate; pull before starting; one system per branch; merge only through reviewed pull requests.
+- **`.github/workflows/smoke-test.yml`** runs on every pull request and every push to `main`. It:
+  - downloads Godot 4.8 stable (cached);
+  - imports the project;
+  - runs `tests/smoke_test.gd`;
+  - fails unless Godot exits 0, the log ends with "0 failed", and there are no script errors;
+  - uploads the log.
 
-- **Godot quirk found:** a static function called `is_tool` on a `class_name` script is shadowed by Godot's built-in `Script.is_tool()`. Calling `ToolDefs.is_tool(x)` fails with "Expected 0 arguments". I renamed it `is_tool_item`.
-- **Godot quirk found:** static variables of a `class_name` script can be re-initialised when another script first touches them. The data tables are therefore kept in engine metadata and read through accessor functions.
-- **Performance is unchanged.** In this container: 1.86 ms CPU per chunk, ×3.6 on 4 threads with no debugger, 20 ms load, 73 MB static memory.
-- The inventory and spawn panels are plain debug UI (buttons and text), with no icons or drag-and-drop. As agreed, the visual pass comes later.
+  It has a 15-minute cap, because a script error can stall a headless test instead of exiting. To make it a hard gate, enable branch protection on `main` and require the "Smoke test" check.
+- `dist/` is now in `.gitignore`, so zips don't end up in the repository.
 
-**Next:** stopping here for your review.
+## Open questions for you
+
+1. **Weights.** A 0.5 m cell weighs about 0.5 kg in game terms, so that 64-stacks are carryable. Do you want weight shown as kg at all, or as an abstract "load" bar only?
+2. **Placing from the basket.** Right-click places only the selected hotbar item. Should it fall back to the basket when the hotbar has none of that item?
+3. **Breakage.** A broken tool simply disappears. Later it could leave parts behind, such as a haft to re-use or a head to re-haft, once crafting exists.

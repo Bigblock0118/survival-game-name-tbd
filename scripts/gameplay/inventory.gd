@@ -1,0 +1,376 @@
+class_name Inventory
+extends RefCounted
+## Slot inventory as plain data (a Dictionary per player), so it saves with
+## var_to_bytes and could be sent to a co-op client as-is. Only GameAuthority
+## changes it; everything here is a static helper.
+##
+## Areas and slot addresses ("area:index"):
+##   hotbar:0-5  what you carry at hand; the selected slot ("sel") is the item
+##               you hold and use (an empty slot = bare hands).
+##   back:0      a worn container (bark basket).
+##   pack:N      the slots of the worn container (its contents travel with it).
+## A stack: {"item", "count", "q", "state", ["dur"] for tools,
+##           ["contents"] for containers}.
+## Capacity comes from slots and stack sizes; weight only slows the carrier.
+
+const AREAS := ["hotbar", "back"]
+
+
+static func create() -> Dictionary:
+	GameData.ensure_loaded()
+	var bar := []
+	bar.resize(int(GameData.inventory_cfg().get("hotbar", 6)))
+	return {"hotbar": bar, "back": [null], "sel": 0}
+
+
+static func area_of(addr: String) -> String:
+	return addr.get_slice(":", 0)
+
+
+static func index_of(addr: String) -> int:
+	return int(addr.get_slice(":", 1))
+
+
+static func hotbar_size(inv: Dictionary) -> int:
+	return (inv["hotbar"] as Array).size()
+
+
+static func selected(inv: Dictionary) -> int:
+	return clampi(int(inv.get("sel", 0)), 0, hotbar_size(inv) - 1)
+
+
+static func selected_addr(inv: Dictionary) -> String:
+	return "hotbar:%d" % selected(inv)
+
+
+## The stack in the selected hotbar slot (null = empty hand).
+static func held(inv: Dictionary) -> Variant:
+	return inv["hotbar"][selected(inv)]
+
+
+static func pack(inv: Dictionary) -> Array:
+	var b = inv["back"][0]
+	if b == null or not b.has("contents"):
+		return []
+	return b["contents"]
+
+
+static func has_pack(inv: Dictionary) -> bool:
+	return inv["back"][0] != null and (inv["back"][0] as Dictionary).has("contents")
+
+
+static func valid_address(inv: Dictionary, addr: String) -> bool:
+	var a := area_of(addr)
+	var i := index_of(addr)
+	match a:
+		"hotbar", "back":
+			return i >= 0 and i < (inv[a] as Array).size()
+		"pack":
+			return i >= 0 and i < pack(inv).size()
+	return false
+
+
+static func addresses(inv: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	for a in AREAS:
+		for i in (inv[a] as Array).size():
+			out.append("%s:%d" % [a, i])
+	for i in pack(inv).size():
+		out.append("pack:%d" % i)
+	return out
+
+
+static func get_slot(inv: Dictionary, addr: String) -> Variant:
+	if not valid_address(inv, addr):
+		return null
+	if area_of(addr) == "pack":
+		return pack(inv)[index_of(addr)]
+	return inv[area_of(addr)][index_of(addr)]
+
+
+static func _put(inv: Dictionary, addr: String, st: Variant) -> void:
+	if area_of(addr) == "pack":
+		pack(inv)[index_of(addr)] = st
+	else:
+		inv[area_of(addr)][index_of(addr)] = st
+
+
+static func stack_limit(item_id: String) -> int:
+	return maxi(1, int(GameData.item(item_id).get("stack", 1)))
+
+
+## Why `st` can't go into `addr` as the only content, or "" if it can.
+static func refuse(inv: Dictionary, addr: String, st: Dictionary) -> String:
+	if not valid_address(inv, addr):
+		return "No such slot."
+	var d := GameData.item(st["item"])
+	var name: String = d.get("name", st["item"])
+	match area_of(addr):
+		"back":
+			if d.get("wear", "") != "back":
+				return "Only a basket can be worn on the back."
+		"pack":
+			if d.has("container"):
+				return "A container doesn't go inside a container."
+			if not d.get("pack", true):
+				return "%s doesn't fit in the basket." % name
+	if int(st["count"]) > stack_limit(st["item"]):
+		return "Only %d fit in one slot." % stack_limit(st["item"])
+	return ""
+
+
+## Stacks merge only with the same item, quality tier and materials; items
+## with durability or contents never merge.
+static func same_kind(a: Dictionary, b: Dictionary) -> bool:
+	if a["item"] != b["item"] or a.has("contents") or b.has("contents") or a.has("dur") or b.has("dur"):
+		return false
+	if Quality.tier(a["q"]) != Quality.tier(b["q"]):
+		return false
+	return _materials_key(a) == _materials_key(b)
+
+
+static func _materials_key(st: Dictionary) -> String:
+	var k := ""
+	for p in st.get("state", {}).get("parts", []):
+		k += "%s/%s;" % [p["material"], p["condition"]]
+	return k
+
+
+static func unit_weight(item_id: String) -> float:
+	return float(GameData.item(item_id).get("weight", 0.0))
+
+
+static func stack_weight(st: Variant) -> float:
+	if st == null:
+		return 0.0
+	var w := unit_weight(st["item"]) * int(st["count"])
+	for c in st.get("contents", []):
+		w += stack_weight(c)
+	return w
+
+
+static func weight(inv: Dictionary) -> float:
+	var w := 0.0
+	for a in AREAS:
+		for st in inv[a]:
+			w += stack_weight(st)
+	return w
+
+
+static func count_item(inv: Dictionary, item_id: String) -> int:
+	var n := 0
+	for addr in addresses(inv):
+		var st = get_slot(inv, addr)
+		if st != null and st["item"] == item_id:
+			n += int(st["count"])
+	return n
+
+
+## Every occupied slot as [addr, stack].
+static func stacks(inv: Dictionary) -> Array:
+	var out := []
+	for addr in addresses(inv):
+		var st = get_slot(inv, addr)
+		if st != null:
+			out.append([addr, st])
+	return out
+
+
+static func _area_addrs(inv: Dictionary, area: String) -> Array[String]:
+	var out: Array[String] = []
+	var n := pack(inv).size() if area == "pack" else (inv[area] as Array).size()
+	for i in n:
+		out.append("%s:%d" % [area, i])
+	return out
+
+
+## Empty-slot order used when something is picked up or gathered: tools go to
+## the hotbar first, materials to the basket first, a basket to the back.
+static func _auto_order(inv: Dictionary, item_id: String) -> Array[String]:
+	var order: Array[String] = []
+	match GameData.item(item_id).get("category", ""):
+		"tool":
+			order.append_array(_area_addrs(inv, "hotbar"))
+			order.append_array(_area_addrs(inv, "pack"))
+		"container":
+			order.append("back:0")
+			order.append_array(_area_addrs(inv, "hotbar"))
+		_:
+			order.append_array(_area_addrs(inv, "pack"))
+			order.append_array(_area_addrs(inv, "hotbar"))
+	return order
+
+
+## Add as much of `st` as fits: first topping up matching stacks (hotbar, then
+## basket), then empty slots. Returns how many units were added; `st` itself
+## is not changed.
+static func add(inv: Dictionary, st: Dictionary) -> int:
+	var left := int(st["count"])
+	if left <= 0:
+		return 0
+	var added := 0
+	var lim := stack_limit(st["item"])
+	for addr in _area_addrs(inv, "hotbar") + _area_addrs(inv, "pack"):
+		var cur = get_slot(inv, addr)
+		if cur == null or left <= 0 or not same_kind(cur, st):
+			continue
+		var n := mini(lim - int(cur["count"]), left)
+		if n > 0:
+			cur["q"] = _avg(cur["q"], int(cur["count"]), st["q"], n)
+			cur["count"] = int(cur["count"]) + n
+			left -= n
+			added += n
+	for addr in _auto_order(inv, st["item"]):
+		if left <= 0:
+			break
+		if get_slot(inv, addr) != null:
+			continue
+		var piece := _piece(st, mini(left, lim))
+		if refuse(inv, addr, piece) != "":
+			continue
+		_put(inv, addr, piece)
+		left -= int(piece["count"])
+		added += int(piece["count"])
+	return added
+
+
+static func _avg(qa: float, na: int, qb: float, nb: int) -> float:
+	if qa < 0.0 or qb < 0.0:
+		return qa
+	return (qa * na + qb * nb) / float(na + nb)
+
+
+static func _piece(st: Dictionary, n: int) -> Dictionary:
+	var p := st.duplicate(true)
+	p["count"] = n
+	return p
+
+
+## Remove n units from a slot; returns the removed piece ({} if nothing).
+static func remove(inv: Dictionary, addr: String, n: int) -> Dictionary:
+	var cur = get_slot(inv, addr)
+	if cur == null or n <= 0:
+		return {}
+	n = mini(n, int(cur["count"]))
+	var piece := _piece(cur, n)
+	cur["count"] = int(cur["count"]) - n
+	if int(cur["count"]) <= 0:
+		_put(inv, addr, null)
+	return piece
+
+
+## Remove n units of an item from anywhere (basket first, hotbar last).
+static func take_item(inv: Dictionary, item_id: String, n: int) -> Array:
+	var removed := []
+	var addrs := addresses(inv)
+	addrs.reverse()
+	for addr in addrs:
+		if n <= 0:
+			break
+		var st = get_slot(inv, addr)
+		if st != null and st["item"] == item_id:
+			var p := remove(inv, addr, n)
+			n -= int(p["count"])
+			removed.append(p)
+	return removed
+
+
+## Move `count` units (-1 = all) from one slot to another: merge into a
+## compatible stack, move into an empty slot, or swap two whole stacks.
+## Returns "" on success or the reason it was refused.
+static func move(inv: Dictionary, from: String, to: String, count := -1) -> String:
+	if from == to:
+		return ""
+	var src = get_slot(inv, from)
+	if src == null:
+		return "Nothing there."
+	if not valid_address(inv, to):
+		return "No such slot."
+	if (from == "back:0" and area_of(to) == "pack") or (to == "back:0" and area_of(from) == "pack"):
+		return "The basket can't go inside itself."
+	var n := int(src["count"]) if count < 0 else mini(count, int(src["count"]))
+	var dst = get_slot(inv, to)
+	if dst == null:
+		var piece := _piece(src, n)
+		var why := refuse(inv, to, piece)
+		if why != "":
+			return why
+		remove(inv, from, n)
+		_put(inv, to, piece)
+		return ""
+	if same_kind(dst, src):
+		var space := stack_limit(src["item"]) - int(dst["count"])
+		if space <= 0:
+			return "That stack is full."
+		var k := mini(space, n)
+		dst["q"] = _avg(dst["q"], int(dst["count"]), src["q"], k)
+		dst["count"] = int(dst["count"]) + k
+		remove(inv, from, k)
+		return ""
+	if n != int(src["count"]):
+		return "Split into an empty slot."
+	# Swap whole stacks.
+	var why_a := refuse(inv, to, src)
+	var why_b := refuse(inv, from, dst)
+	if why_a != "" or why_b != "":
+		return why_a if why_a != "" else why_b
+	_put(inv, to, src)
+	_put(inv, from, dst)
+	return ""
+
+
+## Shift-click: send a whole stack between the hotbar and the basket (or a
+## basket to/from the back), topping up matching stacks first. "" on success.
+static func quick_move(inv: Dictionary, from: String) -> String:
+	var st = get_slot(inv, from)
+	if st == null:
+		return "Nothing there."
+	var targets: Array[String] = []
+	match area_of(from):
+		"hotbar":
+			if GameData.item(st["item"]).get("wear", "") == "back" and inv["back"][0] == null:
+				targets = ["back:0"]
+			else:
+				targets = _area_addrs(inv, "pack")
+		"pack", "back":
+			targets = _area_addrs(inv, "hotbar")
+	if targets.is_empty():
+		return "You have no basket on your back."
+	var moved := false
+	for to in targets:
+		var dst = get_slot(inv, to)
+		if dst != null and same_kind(dst, st) and int(dst["count"]) < stack_limit(st["item"]):
+			move(inv, from, to)
+			moved = true
+			st = get_slot(inv, from)
+			if st == null:
+				return ""
+	for to in targets:
+		if get_slot(inv, to) == null and move(inv, from, to) == "":
+			return ""
+	return "" if moved else "No room there."
+
+
+## Short label for lists and tooltips.
+static func label(st: Variant) -> String:
+	if st == null:
+		return "-"
+	var d := GameData.item(st["item"])
+	var s: String = d.get("name", st["item"])
+	if int(st["count"]) > 1:
+		s += " x%d" % int(st["count"])
+	if float(st["q"]) >= 0.0:
+		s += " (%s %d)" % [Quality.tier(st["q"]), roundi(st["q"])]
+	if st.has("dur"):
+		s += " %d/%d" % [int(st["dur"]), Durability.max_of(st)]
+	if st.has("contents"):
+		s += " [%d/%d]" % [used_slots(st), (st["contents"] as Array).size()]
+	return s
+
+
+static func used_slots(container: Dictionary) -> int:
+	var used := 0
+	for c in container.get("contents", []):
+		if c != null:
+			used += 1
+	return used

@@ -1,0 +1,196 @@
+class_name ItemSlot
+extends Control
+## One inventory slot, drawn by hand: a placeholder icon by item kind, the
+## count, a quality-tier strip and a durability bar. Used by the HUD hotbar
+## (display only) and the inventory screen (drag and drop, clicks, hover).
+
+signal slot_clicked(addr: String, button: int, shift: bool, ctrl: bool)
+signal slot_dropped(from_addr: String, to_addr: String, count: int)
+signal slot_hovered(addr: String)
+
+const SIZE := 64.0
+const TIER_COLORS := {"Poor": Color(0.55, 0.45, 0.4), "Crude": Color(0.75, 0.58, 0.35),
+	"Fair": Color(0.85, 0.85, 0.8), "Good": Color(0.45, 0.8, 0.4), "Fine": Color(0.45, 0.7, 1.0)}
+
+var addr := ""
+var stack: Variant = null
+var selected := false
+var key_hint := ""         # "1".."6" on hotbar slots
+var interactive := false  # inventory screen: drag, drop and click
+var dim := false          # e.g. pack slots when no basket is worn
+
+
+func _init() -> void:
+	custom_minimum_size = Vector2(SIZE, SIZE)
+	size = custom_minimum_size
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func setup(a: String, is_interactive: bool, hint := "") -> ItemSlot:
+	addr = a
+	interactive = is_interactive
+	key_hint = hint
+	mouse_filter = Control.MOUSE_FILTER_STOP if interactive else Control.MOUSE_FILTER_IGNORE
+	if interactive:
+		mouse_entered.connect(_on_enter)
+	return self
+
+
+func show_stack(st: Variant, is_selected := false) -> void:
+	stack = st
+	selected = is_selected
+	tooltip_text = ""
+	queue_redraw()
+
+
+func _on_enter() -> void:
+	slot_hovered.emit(addr)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if not interactive:
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+		if event.button_index == MOUSE_BUTTON_RIGHT or event.shift_pressed:
+			slot_clicked.emit(addr, event.button_index, event.shift_pressed, event.ctrl_pressed)
+			accept_event()
+
+
+func _get_drag_data(_at: Vector2) -> Variant:
+	if not interactive or stack == null:
+		return null
+	var one := Input.is_key_pressed(KEY_CTRL)
+	var preview := ItemSlot.new()
+	var shown: Dictionary = (stack as Dictionary).duplicate()
+	if one:
+		shown["count"] = 1
+	preview.show_stack(shown)
+	preview.modulate = Color(1, 1, 1, 0.8)
+	var holder := Control.new()
+	holder.add_child(preview)
+	preview.position = -Vector2(SIZE, SIZE) * 0.5
+	set_drag_preview(holder)
+	return {"slot_from": addr, "count": 1 if one else -1}
+
+
+func _can_drop_data(_at: Vector2, data: Variant) -> bool:
+	return interactive and data is Dictionary and data.has("slot_from") and data["slot_from"] != addr
+
+
+func _drop_data(_at: Vector2, data: Variant) -> void:
+	slot_dropped.emit(data["slot_from"], addr, int(data["count"]))
+
+
+func _draw() -> void:
+	var r := Rect2(Vector2.ZERO, size)
+	draw_rect(r, Color(0.08, 0.08, 0.07, 0.72 if not dim else 0.35))
+	if selected:
+		draw_rect(r.grow(-1), Color(1.0, 0.85, 0.35), false, 3.0)
+	else:
+		draw_rect(r.grow(-0.5), Color(1, 1, 1, 0.18 if not dim else 0.08), false, 1.0)
+	var font := get_theme_default_font()
+	if key_hint != "":
+		draw_string(font, Vector2(4, 13), key_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.55))
+	if stack == null:
+		return
+	var st: Dictionary = stack
+	var id: String = st["item"]
+	var d := GameData.item(id)
+	_draw_icon(d, id, st, Rect2(Vector2(12, 8), Vector2(SIZE - 24, SIZE - 28)))
+	# Name (small, bottom).
+	var short := String(d.get("name", id))
+	if short.length() > 11:
+		short = short.substr(0, 10) + "."
+	draw_string(font, Vector2(3, SIZE - 8), short, HORIZONTAL_ALIGNMENT_LEFT, SIZE - 6, 10, Color(1, 1, 1, 0.85))
+	# Count.
+	if int(st["count"]) > 1:
+		var c := str(int(st["count"]))
+		draw_string_outline(font, Vector2(SIZE - 4 - 7 * c.length(), 24), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color.BLACK)
+		draw_string(font, Vector2(SIZE - 4 - 7 * c.length(), 24), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+	# Quality tier strip (left edge).
+	var q := float(st.get("q", -1.0))
+	if q >= 0.0:
+		draw_rect(Rect2(1, 16, 3, SIZE - 34), TIER_COLORS.get(Quality.tier(q), Color.WHITE))
+	# Durability bar.
+	var f := Durability.fraction(st)
+	if f >= 0.0:
+		draw_rect(Rect2(4, SIZE - 5, SIZE - 8, 3), Color(0, 0, 0, 0.6))
+		draw_rect(Rect2(4, SIZE - 5, (SIZE - 8) * f, 3), Color(0.9, 0.2, 0.15).lerp(Color(0.3, 0.85, 0.3), f) if f < 0.5 \
+			else Color(0.95, 0.8, 0.2).lerp(Color(0.3, 0.85, 0.3), (f - 0.5) * 2.0))
+	# Container fill.
+	if st.has("contents"):
+		var used := Inventory.used_slots(st)
+		var total := (st["contents"] as Array).size()
+		draw_string(font, Vector2(SIZE - 26, 24), "%d/%d" % [used, total], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1, 1, 1, 0.8))
+
+
+## Placeholder icons until the visual pass: a pile for loose material, a
+## cube for blocks, a hafted shape for tools, a basket for containers.
+func _draw_icon(d: Dictionary, id: String, st: Dictionary, r: Rect2) -> void:
+	var col := ItemDefs.color(id)
+	var c := r.get_center()
+	match d.get("category", ""):
+		"bulk":
+			var pts := PackedVector2Array([c + Vector2(-16, 9), c + Vector2(-9, -3), c + Vector2(-2, -9),
+				c + Vector2(6, -6), c + Vector2(13, 2), c + Vector2(17, 9)])
+			draw_colored_polygon(pts, col)
+			draw_polyline(pts, col.darkened(0.4), 1.5)
+		"block":
+			var s := 13.0
+			var front := PackedVector2Array([c + Vector2(-s, -s * 0.3), c + Vector2(s * 0.4, -s * 0.3),
+				c + Vector2(s * 0.4, s), c + Vector2(-s, s)])
+			var top := PackedVector2Array([c + Vector2(-s, -s * 0.3), c + Vector2(-s * 0.4, -s), c + Vector2(s, -s),
+				c + Vector2(s * 0.4, -s * 0.3)])
+			var side := PackedVector2Array([c + Vector2(s * 0.4, -s * 0.3), c + Vector2(s, -s), c + Vector2(s, s * 0.4),
+				c + Vector2(s * 0.4, s)])
+			draw_colored_polygon(front, col)
+			draw_colored_polygon(top, col.lightened(0.25) if id != "sod_block" else Color(0.3, 0.6, 0.25))
+			draw_colored_polygon(side, col.darkened(0.25))
+		"tool":
+			var head_col := _part_color(st, 0)
+			var shaft_col := Color(0.62, 0.46, 0.28)
+			var parts: Array = st.get("state", {}).get("parts", [])
+			if parts.size() > 1:
+				shaft_col = _part_color(st, 1)
+			if id.begins_with("hammerstone") or id == "stone_hand_axe":
+				var pts := PackedVector2Array([c + Vector2(-10, 8), c + Vector2(-12, -2), c + Vector2(-4, -11),
+					c + Vector2(8, -9), c + Vector2(13, 1), c + Vector2(6, 10)])
+				draw_colored_polygon(pts, head_col)
+				draw_polyline(pts + PackedVector2Array([pts[0]]), head_col.darkened(0.45), 1.5)
+			else:
+				draw_line(c + Vector2(-13, 13), c + Vector2(11, -11), shaft_col, 4.0)
+				if id == "wooden_spade":
+					draw_colored_polygon(PackedVector2Array([c + Vector2(-17, 7), c + Vector2(-7, 17), c + Vector2(-1, 11), c + Vector2(-11, 1)]), head_col.darkened(0.1))
+				elif "axe" in id:
+					draw_colored_polygon(PackedVector2Array([c + Vector2(4, -14), c + Vector2(15, -8), c + Vector2(10, 2), c + Vector2(3, -5)]), head_col)
+				else:
+					draw_line(c + Vector2(-13, 13), c + Vector2(-16, 16), head_col.darkened(0.3), 3.0)
+		"container":
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-15, -8), c + Vector2(15, -8), c + Vector2(11, 12), c + Vector2(-11, 12)]), col)
+			for k in 3:
+				var y := -3.0 + k * 5.0
+				draw_line(c + Vector2(-14 + k, y), c + Vector2(14 - k, y), col.darkened(0.35), 1.0)
+			draw_arc(c + Vector2(0, -8), 10.0, PI, TAU, 12, col.darkened(0.2), 2.0)
+		_:
+			draw_rect(Rect2(c - Vector2(12, 12), Vector2(24, 24)), col)
+
+
+static func _part_color(st: Dictionary, i: int) -> Color:
+	var parts: Array = st.get("state", {}).get("parts", [])
+	if i >= parts.size():
+		return Color(0.55, 0.42, 0.28)
+	var md := GameData.material(parts[i]["material"])
+	match md.get("category", ""):
+		"stone":
+			return {"chert": Color(0.45, 0.43, 0.42), "granite": Color(0.68, 0.62, 0.6), "limestone": Color(0.82, 0.8, 0.72)}.get(parts[i]["material"], Color(0.6, 0.6, 0.6))
+		"wood":
+			var w := Color(0.66, 0.5, 0.32)
+			match parts[i]["condition"]:
+				"green":
+					w = Color(0.6, 0.55, 0.3)
+				"punky":
+					w = Color(0.45, 0.38, 0.3)
+			return w
+		"fibre":
+			return Color(0.6, 0.62, 0.45)
+	return Color(0.55, 0.42, 0.28)

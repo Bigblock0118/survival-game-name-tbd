@@ -1,0 +1,80 @@
+{
+	"_about": "Materials, traits, conditions and part roles. Traits are 0-100 unless noted. Edit freely: the game validates this file at startup and lists problems on screen.",
+
+	"traits": {
+		"hardness": "Resists denting and wear; holds a point or edge.",
+		"toughness": "Absorbs impacts without breaking.",
+		"flexibility": "Bends without cracking.",
+		"workability": "How easily it is carved, split or shaped (affects crafting time later).",
+		"fracture": "Stone: how predictably it breaks when knapped (conchoidal fracture).",
+		"tensile": "Fibre: pulling strength.",
+		"decay_resistance": "Resists rot.",
+		"heat_value": "Wood: heat given when burned.",
+		"burn_rate": "Wood: how fast it burns (high = fast and hot).",
+		"density": "kg per cubic metre (not 0-100)."
+	},
+
+	"materials": {
+		"oak": {"name": "Oak", "category": "wood", "group": "hardwood",
+			"traits": {"hardness": 70, "toughness": 72, "flexibility": 50, "workability": 40, "decay_resistance": 75, "heat_value": 80, "burn_rate": 35, "density": 750}},
+		"birch": {"name": "Birch", "category": "wood", "group": "hardwood",
+			"traits": {"hardness": 58, "toughness": 62, "flexibility": 62, "workability": 55, "decay_resistance": 30, "heat_value": 72, "burn_rate": 50, "density": 650}},
+		"pine": {"name": "Pine", "category": "wood", "group": "softwood",
+			"traits": {"hardness": 35, "toughness": 48, "flexibility": 55, "workability": 75, "decay_resistance": 50, "heat_value": 60, "burn_rate": 70, "density": 520}},
+		"spruce": {"name": "Spruce", "category": "wood", "group": "softwood",
+			"traits": {"hardness": 32, "toughness": 42, "flexibility": 58, "workability": 78, "decay_resistance": 35, "heat_value": 55, "burn_rate": 75, "density": 450}},
+
+		"chert": {"name": "Chert", "category": "stone",
+			"traits": {"hardness": 88, "toughness": 35, "fracture": 90, "workability": 30, "density": 2600}},
+		"limestone": {"name": "Limestone", "category": "stone",
+			"traits": {"hardness": 40, "toughness": 45, "fracture": 25, "workability": 55, "density": 2500}},
+		"granite": {"name": "Granite", "category": "stone",
+			"traits": {"hardness": 75, "toughness": 82, "fracture": 10, "workability": 15, "density": 2700}},
+
+		"nettle": {"name": "Nettle fibre", "category": "fibre",
+			"traits": {"tensile": 72, "flexibility": 85, "decay_resistance": 40, "workability": 60}},
+		"spruce_root": {"name": "Spruce root", "category": "fibre",
+			"traits": {"tensile": 62, "flexibility": 70, "decay_resistance": 60, "workability": 50}},
+		"birch_bark": {"name": "Birch bark strip", "category": "fibre",
+			"traits": {"tensile": 35, "flexibility": 45, "decay_resistance": 85, "workability": 70}},
+
+		"soil": {"name": "Soil", "category": "bulk", "traits": {}},
+		"sand": {"name": "Sand", "category": "bulk", "traits": {}},
+		"gravel": {"name": "Gravel", "category": "bulk", "traits": {}},
+		"clay": {"name": "Clay", "category": "bulk", "traits": {}}
+	},
+
+	"_conditions_about": "Condition multiplies traits. 'moisture' is the typical moisture % shown to the player for wood.",
+	"conditions": {
+		"wood": {
+			"green": {"name": "Green", "moisture": 60, "mult": {"hardness": 0.85, "toughness": 0.9, "flexibility": 1.15, "workability": 1.25, "heat_value": 0.5}},
+			"seasoned": {"name": "Seasoned (dry)", "moisture": 15, "mult": {}},
+			"deadwood": {"name": "Dead, sound", "moisture": 20, "mult": {"toughness": 0.85, "flexibility": 0.8}},
+			"punky": {"name": "Punky (rotting)", "moisture": 45, "mult": {"hardness": 0.4, "toughness": 0.35, "flexibility": 0.5, "heat_value": 0.4}}
+		},
+		"stone": {
+			"sound": {"name": "Sound", "mult": {}},
+			"weathered": {"name": "Weathered", "mult": {"hardness": 0.9, "toughness": 0.8, "fracture": 0.75}},
+			"flawed": {"name": "Flawed (cracked)", "mult": {"toughness": 0.55, "fracture": 0.5}}
+		},
+		"fibre": {
+			"fresh": {"name": "Fresh", "mult": {"tensile": 0.8, "decay_resistance": 0.7}},
+			"retted": {"name": "Retted and dried", "mult": {}},
+			"rotten": {"name": "Rotten", "mult": {"tensile": 0.4, "flexibility": 0.6}}
+		},
+		"bulk": {
+			"normal": {"name": "Normal", "mult": {}}
+		}
+	},
+
+	"_roles_about": "A part role scores a material 0-100 as the weighted sum of its traits (after condition). The weights of a role add up to 1.",
+	"roles": {
+		"digging_point": {"name": "Digging point", "category": "wood", "weights": {"hardness": 0.55, "toughness": 0.45}},
+		"spade_blade": {"name": "Spade blade", "category": "wood", "weights": {"hardness": 0.45, "toughness": 0.55}},
+		"haft": {"name": "Haft", "category": "wood", "weights": {"toughness": 0.55, "flexibility": 0.45}},
+		"cutting_edge": {"name": "Cutting edge", "category": "stone", "weights": {"fracture": 0.55, "hardness": 0.45}},
+		"percussor": {"name": "Striking stone", "category": "stone", "weights": {"toughness": 0.65, "hardness": 0.35}},
+		"binding": {"name": "Binding", "category": "fibre", "weights": {"tensile": 0.7, "flexibility": 0.3}},
+		"weave": {"name": "Woven body", "category": "fibre", "weights": {"flexibility": 0.4, "tensile": 0.2, "decay_resistance": 0.4}}
+	}
+}

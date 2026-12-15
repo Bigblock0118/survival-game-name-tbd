@@ -1,0 +1,156 @@
+class_name EntityManager
+extends Node
+## Server-side entity state: plain dictionaries with stable integer ids.
+## Views listen to the signals; nothing visual lives here.
+
+signal entity_added(id: int, animate: bool)
+signal entity_removed(id: int)
+signal entity_changed(id: int)
+signal entities_reset()
+
+const BUCKET := 8.0
+
+var entities := {}       # id -> Dictionary (has "id" and "type")
+var next_id := 1
+var _buckets := {}       # Vector2i -> Array of ids
+var _keys := {}          # id -> Array of bucket keys
+
+
+func add(data: Dictionary, animate := false) -> int:
+	var id := next_id
+	next_id += 1
+	data["id"] = id
+	entities[id] = data
+	_bucket_add(id)
+	entity_added.emit(id, animate)
+	return id
+
+
+func remove(id: int) -> void:
+	if not entities.has(id):
+		return
+	_bucket_remove(id)
+	entities.erase(id)
+	entity_removed.emit(id)
+
+
+func changed(id: int) -> void:
+	if entities.has(id):
+		_bucket_remove(id)
+		_bucket_add(id)
+		entity_changed.emit(id)
+
+
+func get_entity(id: int) -> Dictionary:
+	return entities.get(id, {})
+
+
+func of_type(t: String) -> Array:
+	var out := []
+	for e in entities.values():
+		if e["type"] == t:
+			out.append(e)
+	return out
+
+
+func replace_all(list: Array, p_next_id: int) -> void:
+	entities.clear()
+	_buckets.clear()
+	_keys.clear()
+	next_id = p_next_id
+	for e in list:
+		var d: Dictionary = (e as Dictionary).duplicate(true)
+		entities[int(d["id"])] = d
+		next_id = maxi(next_id, int(d["id"]) + 1)
+		_bucket_add(int(d["id"]))
+	entities_reset.emit()
+
+
+func to_save() -> Dictionary:
+	var ids := entities.keys()
+	ids.sort()
+	var list := []
+	for id in ids:
+		list.append(entities[id])
+	return {"list": list, "next_id": next_id}
+
+
+static func aabb_of(e: Dictionary) -> AABB:
+	var p: Vector3 = e["pos"]
+	match e["type"]:
+		"tree", "stump":
+			var r: float = e["radius"]
+			return AABB(p - Vector3(r, 0, r), Vector3(2 * r, float(e["height"]), 2 * r))
+		"log":
+			return TreeLogic.log_aabb(e)
+		"item":
+			return AABB(p - Vector3(0.15, 0, 0.15), Vector3(0.3, 0.25, 0.3))
+	return AABB(p, Vector3.ONE * 0.1)
+
+
+## Solid colliders (trunks and stumps) near a position, for the mover.
+func colliders_near(pos: Vector3) -> Array:
+	var out := []
+	var k := Vector2i(floori(pos.x / BUCKET), floori(pos.z / BUCKET))
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			for id in _buckets.get(k + Vector2i(dx, dz), []):
+				var e: Dictionary = entities[id]
+				if e["type"] == "tree" or e["type"] == "stump":
+					out.append(aabb_of(e))
+	return out
+
+
+## Nearest entity hit by a ray, or {}.
+func raycast(origin: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
+	var best := {}
+	var best_d := max_dist
+	var seen := {}
+	var k := Vector2i(floori(origin.x / BUCKET), floori(origin.z / BUCKET))
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			for id in _buckets.get(k + Vector2i(dx, dz), []):
+				if seen.has(id):
+					continue
+				seen[id] = true
+				var box := aabb_of(entities[id])
+				if box.has_point(origin):
+					continue
+				var hit = box.intersects_ray(origin, dir)
+				if hit != null:
+					var d: float = (hit as Vector3).distance_to(origin)
+					if d < best_d:
+						best_d = d
+						best = {"id": id, "distance": d, "position": hit}
+	return best
+
+
+func items_near(pos: Vector3, radius: float) -> Array:
+	var out := []
+	var k := Vector2i(floori(pos.x / BUCKET), floori(pos.z / BUCKET))
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			for id in _buckets.get(k + Vector2i(dx, dz), []):
+				var e: Dictionary = entities[id]
+				if e["type"] == "item" and (e["pos"] as Vector3).distance_to(pos) <= radius:
+					out.append(id)
+	return out
+
+
+func _bucket_add(id: int) -> void:
+	var box := aabb_of(entities[id])
+	var keys := []
+	for bz in range(floori(box.position.z / BUCKET), floori(box.end.z / BUCKET) + 1):
+		for bx in range(floori(box.position.x / BUCKET), floori(box.end.x / BUCKET) + 1):
+			var key := Vector2i(bx, bz)
+			if not _buckets.has(key):
+				_buckets[key] = []
+			_buckets[key].append(id)
+			keys.append(key)
+	_keys[id] = keys
+
+
+func _bucket_remove(id: int) -> void:
+	for key in _keys.get(id, []):
+		(_buckets[key] as Array).erase(id)
+	_keys.erase(id)

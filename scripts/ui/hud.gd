@@ -1,0 +1,376 @@
+class_name HUD
+extends CanvasLayer
+## In-game HUD: crosshair, clock, target box with work progress, hotbar with
+## the held item's name, basket and load meters, message feed, controls help
+## (F1), perf overlay (F3), pause menu (Esc) and loading text.
+## Placeholder art; layout and information are meant to last into the visual
+## pass.
+
+signal resume_pressed
+signal save_pressed
+signal load_pressed
+signal quit_pressed
+
+const HELP := """CONTROLS (F1 to close)
+
+Move        WASD, Space jump, Shift sprint, V fly
+Hotbar      1-6 or mouse wheel: choose what you hold
+Use         hold left mouse (empty slot = bare hands)
+Place       right mouse: places the selected block or material
+Scoop       hold E on loose material (by hand, whatever you hold)
+Pick up     E on an item on the ground
+Drop        Q drops one, Ctrl+Q the whole stack
+Inventory   I: drag to move, Ctrl+drag moves one,
+            Shift+click sends hotbar <-> basket, right-click splits
+Debug       F6 spawn any item   F3 performance   F2 graphics preset
+            T +1 hour   F5 quicksave   F9 quickload   F10 benchmark
+
+Digging is two steps: loosen or break the ground, then scoop it up.
+Tools wear out with use; better quality lasts longer.
+Felling: notch the side it should fall toward, then back-cut opposite."""
+
+const PANEL_BG := Color(0.06, 0.06, 0.05, 0.62)
+
+var _root: Control
+var _clock: Label
+var _target_box: PanelContainer
+var _target: Label
+var _target_sub: Label
+var _progress: ProgressBar
+var _bottom: HBoxContainer
+var _hotbar: HBoxContainer
+var _slots: Array[ItemSlot] = []
+var _held: Label
+var _held_time := 0.0
+var _held_key := ""
+var _basket_slot: ItemSlot
+var _basket_label: Label
+var _load_label: Label
+var _load_bar: ProgressBar
+var _load_fill: StyleBoxFlat
+var _msg_box: VBoxContainer
+var _perf: Label
+var _help: PanelContainer
+var _loading: Label
+var _pause: PanelContainer
+var _messages: Array = []    # [Label, time_left]
+
+
+func _init() -> void:
+	name = "HUD"
+	layer = 10
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_root = Control.new()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
+	var cross := Crosshair.new()
+	cross.set_anchors_preset(Control.PRESET_CENTER)
+	_root.add_child(cross)
+	_build_clock()
+	_build_target()
+	_build_hotbar()
+	_build_messages()
+	_perf = _label(_root, 13)
+	_perf.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_perf.position = Vector2(-420, 12)
+	_perf.size = Vector2(404, 400)
+	_perf.visible = false
+	_build_help()
+	_loading = _label(_root, 28)
+	_loading.set_anchors_preset(Control.PRESET_CENTER)
+	_loading.position = Vector2(-200, -20)
+	_loading.visible = false
+	_build_pause()
+
+
+# --- building ---------------------------------------------------------------
+
+static func panel_style(bg := PANEL_BG) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.set_corner_radius_all(6)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	return sb
+
+
+func _label(parent: Control, size: int, outline := true) -> Label:
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", size)
+	if outline:
+		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+		l.add_theme_constant_override("outline_size", 4)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(l)
+	return l
+
+
+func _panel(parent: Control) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", panel_style())
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(p)
+	return p
+
+
+func _build_clock() -> void:
+	var p := _panel(_root)
+	p.position = Vector2(14, 12)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	p.add_child(box)
+	_clock = _label(box, 17, false)
+	var hint := _label(box, 12, false)
+	hint.text = "F1 controls   I inventory"
+	hint.modulate = Color(1, 1, 1, 0.6)
+
+
+func _build_target() -> void:
+	_target_box = _panel(_root)
+	_target_box.custom_minimum_size = Vector2(380, 0)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 2)
+	_target_box.add_child(box)
+	_target = _label(box, 15, false)
+	_target.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_target_sub = _label(box, 12, false)
+	_target_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_target_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_target_sub.custom_minimum_size = Vector2(360, 0)
+	_target_sub.modulate = Color(1, 1, 1, 0.75)
+	_progress = ProgressBar.new()
+	_progress.custom_minimum_size = Vector2(360, 8)
+	_progress.max_value = 1.0
+	_progress.show_percentage = false
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.95, 0.75, 0.3)
+	fill.set_corner_radius_all(3)
+	_progress.add_theme_stylebox_override("fill", fill)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0, 0, 0, 0.5)
+	bg.set_corner_radius_all(3)
+	_progress.add_theme_stylebox_override("background", bg)
+	box.add_child(_progress)
+	_target_box.visible = false
+
+
+func _build_hotbar() -> void:
+	var bottom := HBoxContainer.new()
+	_bottom = bottom
+	bottom.add_theme_constant_override("separation", 14)
+	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom.alignment = BoxContainer.ALIGNMENT_CENTER
+	_root.add_child(bottom)
+	# Basket (left of the hotbar).
+	var bk := VBoxContainer.new()
+	bk.add_theme_constant_override("separation", 2)
+	bk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom.add_child(bk)
+	_basket_slot = ItemSlot.new().setup("back:0", false)
+	bk.add_child(_basket_slot)
+	_basket_label = _label(bk, 11)
+	_basket_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Hotbar.
+	var mid := VBoxContainer.new()
+	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mid.add_theme_constant_override("separation", 4)
+	bottom.add_child(mid)
+	_held = _label(mid, 15)
+	_held.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hotbar = HBoxContainer.new()
+	_hotbar.add_theme_constant_override("separation", 4)
+	_hotbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mid.add_child(_hotbar)
+	# Load (right of the hotbar).
+	var ld := VBoxContainer.new()
+	ld.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ld.alignment = BoxContainer.ALIGNMENT_END
+	ld.custom_minimum_size = Vector2(130, 0)
+	bottom.add_child(ld)
+	_load_label = _label(ld, 12)
+	_load_bar = ProgressBar.new()
+	_load_bar.custom_minimum_size = Vector2(130, 10)
+	_load_bar.show_percentage = false
+	_load_bar.max_value = 1.0
+	_load_fill = StyleBoxFlat.new()
+	_load_fill.set_corner_radius_all(3)
+	_load_bar.add_theme_stylebox_override("fill", _load_fill)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0, 0, 0, 0.55)
+	bg.set_corner_radius_all(3)
+	_load_bar.add_theme_stylebox_override("background", bg)
+	ld.add_child(_load_bar)
+
+
+func _build_messages() -> void:
+	_msg_box = VBoxContainer.new()
+	_msg_box.custom_minimum_size = Vector2(520, 0)
+	_msg_box.alignment = BoxContainer.ALIGNMENT_END
+	_msg_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_msg_box)
+
+
+func _build_help() -> void:
+	_help = _panel(_root)
+	_help.add_theme_stylebox_override("panel", panel_style(Color(0.05, 0.05, 0.04, 0.85)))
+	_help.set_anchors_preset(Control.PRESET_CENTER)
+	_help.position = Vector2(-300, -230)
+	var l := _label(_help, 14, false)
+	l.text = HELP
+	_help.visible = false
+
+
+func _build_pause() -> void:
+	_pause = PanelContainer.new()
+	_pause.add_theme_stylebox_override("panel", panel_style(Color(0.05, 0.05, 0.04, 0.9)))
+	_pause.set_anchors_preset(Control.PRESET_CENTER)
+	_pause.position = Vector2(-130, -120)
+	_pause.size = Vector2(260, 240)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	_pause.add_child(box)
+	var title := Label.new()
+	title.text = "Paused"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+	for pair in [["Resume", resume_pressed], ["Quicksave (F5)", save_pressed],
+			["Quickload (F9)", load_pressed], ["Quit", quit_pressed]]:
+		var b := Button.new()
+		b.text = pair[0]
+		b.pressed.connect(pair[1].emit)
+		box.add_child(b)
+	_pause.visible = false
+	_root.add_child(_pause)
+
+
+# --- per frame ---------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	var i := 0
+	while i < _messages.size():
+		_messages[i][1] -= delta
+		var l: Label = _messages[i][0]
+		if _messages[i][1] <= 0.0:
+			l.queue_free()
+			_messages.remove_at(i)
+		else:
+			l.modulate.a = clampf(_messages[i][1] / 0.6, 0.0, 1.0)
+			i += 1
+	var vs := _root.get_viewport_rect().size
+	_bottom.size = _bottom.get_combined_minimum_size()
+	_bottom.position = Vector2(roundf((vs.x - _bottom.size.x) * 0.5), vs.y - _bottom.size.y - 12.0)
+	_target_box.size = _target_box.get_combined_minimum_size()
+	_target_box.position = Vector2(roundf((vs.x - _target_box.size.x) * 0.5), roundf(vs.y * 0.5 + 34.0))
+	_msg_box.size = _msg_box.get_combined_minimum_size()
+	_msg_box.position = Vector2(14, _bottom.position.y - _msg_box.size.y - 16.0)
+	_held_time = maxf(0.0, _held_time - delta)
+	_held.modulate.a = clampf(_held_time / 0.5, 0.0, 1.0)
+
+
+func message(text: String, seconds := 4.0) -> void:
+	if text == "":
+		return
+	var l := _label(_msg_box, 14, false)
+	l.text = text
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(520, 0)
+	var sb := panel_style(Color(0.06, 0.06, 0.05, 0.55))
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 3
+	l.add_theme_stylebox_override("normal", sb)
+	_messages.append([l, seconds])
+	while _messages.size() > 5:
+		(_messages[0][0] as Label).queue_free()
+		_messages.remove_at(0)
+
+
+func message_count() -> int:
+	return _messages.size()
+
+
+func show_loading(text: String) -> void:
+	_loading.text = text
+	_loading.visible = text != ""
+
+
+func toggle_help() -> void:
+	_help.visible = not _help.visible
+
+
+func toggle_perf() -> void:
+	_perf.visible = not _perf.visible
+
+
+func perf_visible() -> bool:
+	return _perf.visible
+
+
+func set_perf(text: String) -> void:
+	_perf.text = text
+
+
+func set_paused(p: bool) -> void:
+	_pause.visible = p
+
+
+func set_clock(text: String) -> void:
+	_clock.text = text
+
+
+## Target box under the crosshair: what you look at, what you can do with it.
+func set_target(title: String, detail := "") -> void:
+	_target_box.visible = title != ""
+	_target.text = title
+	_target_sub.text = detail
+	_target_sub.visible = detail != ""
+
+
+func set_progress(value: float) -> void:
+	_progress.visible = value > 0.0 and value < 1.0
+	_progress.value = value
+
+
+## Hotbar, held-item caption and basket from the player's inventory.
+func set_inventory(inv: Dictionary) -> void:
+	var n := Inventory.hotbar_size(inv)
+	while _slots.size() < n:
+		var s := ItemSlot.new().setup("hotbar:%d" % _slots.size(), false, str(_slots.size() + 1))
+		_hotbar.add_child(s)
+		_slots.append(s)
+	var sel := Inventory.selected(inv)
+	for i in n:
+		_slots[i].show_stack(inv["hotbar"][i], i == sel)
+	var held = Inventory.held(inv)
+	var key := "%d:%s" % [sel, "" if held == null else held["item"] + str(held.get("q", ""))]
+	if key != _held_key:
+		_held_key = key
+		_held_time = 2.5
+	_held.text = "Bare hands" if held == null else Inventory.label(held)
+	var back = inv["back"][0]
+	_basket_slot.show_stack(back)
+	_basket_label.text = "No basket" if back == null else "Basket %d/%d" % [Inventory.used_slots(back), (back["contents"] as Array).size()]
+
+
+## Load meter: weight against the slow-down thresholds.
+func set_load(kg: float, speed: float, sprint_ok: bool, heavy_kg: float) -> void:
+	_load_bar.value = clampf(kg / maxf(1.0, heavy_kg), 0.0, 1.0)
+	_load_fill.bg_color = Color(0.4, 0.8, 0.4) if speed >= 0.999 else (Color(0.95, 0.75, 0.3) if sprint_ok else Color(0.9, 0.35, 0.25))
+	var state := "light" if speed >= 0.999 else ("slowed x%.2f" % speed)
+	if not sprint_ok:
+		state += ", no sprint"
+	_load_label.text = "Load %.0f kg  (%s)" % [kg, state]
+
+
+class Crosshair extends Control:
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var c := Color(1, 1, 1, 0.85)
+		var o := Color(0, 0, 0, 0.6)
+		for v in [[Vector2(-7, 0), Vector2(-2, 0)], [Vector2(2, 0), Vector2(7, 0)], [Vector2(0, -7), Vector2(0, -2)], [Vector2(0, 2), Vector2(0, 7)]]:
+			draw_line(v[0], v[1], o, 3.0)
+			draw_line(v[0], v[1], c, 1.5)

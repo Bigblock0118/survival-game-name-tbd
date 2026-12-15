@@ -1,0 +1,130 @@
+class_name SpawnPanel
+extends PanelContainer
+## Debug spawn panel (F6): build any item from chosen part materials and
+## conditions, with an optional process modifier, see its quality breakdown
+## live, and put it in the inventory. Stands in for crafting until
+## Milestone 2 and makes the quality rule easy to test.
+
+var authority: GameAuthority
+var pid := 1
+var _item: OptionButton
+var _parts_box: VBoxContainer
+var _count: SpinBox
+var _mod: SpinBox
+var _preview: Label
+var _item_ids: Array = []
+var _part_opts: Array = []   # [material OptionButton, condition OptionButton, role, materials list]
+
+
+func setup(a: GameAuthority) -> void:
+	authority = a
+	add_theme_stylebox_override("panel", HUD.panel_style(Color(0.07, 0.07, 0.06, 0.92)))
+	custom_minimum_size = Vector2(900, 460)
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 16)
+	add_child(cols)
+	var left := VBoxContainer.new()
+	left.custom_minimum_size = Vector2(420, 0)
+	cols.add_child(left)
+	var title := Label.new()
+	title.text = "DEBUG SPAWN (F6 or Esc to close)"
+	left.add_child(title)
+	_item = OptionButton.new()
+	_item_ids = GameData.items().keys()
+	for id in _item_ids:
+		_item.add_item("%s  [%s]" % [GameData.item(id)["name"], id])
+	_item.item_selected.connect(func(_i): _rebuild_parts())
+	left.add_child(_item)
+	_parts_box = VBoxContainer.new()
+	left.add_child(_parts_box)
+	var row := HBoxContainer.new()
+	left.add_child(row)
+	var lc := Label.new()
+	lc.text = "Count"
+	row.add_child(lc)
+	_count = SpinBox.new()
+	_count.min_value = 1
+	_count.max_value = 99
+	row.add_child(_count)
+	var lm := Label.new()
+	lm.text = "  Process modifier (fatigue, surface...)"
+	row.add_child(lm)
+	_mod = SpinBox.new()
+	_mod.min_value = 0.3
+	_mod.max_value = 1.5
+	_mod.step = 0.05
+	_mod.value = 1.0
+	_mod.value_changed.connect(func(_v): _update_preview())
+	row.add_child(_mod)
+	var give := Button.new()
+	give.text = "Put in inventory"
+	give.pressed.connect(_give)
+	left.add_child(give)
+	_preview = Label.new()
+	_preview.custom_minimum_size = Vector2(440, 0)
+	_preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cols.add_child(_preview)
+	_rebuild_parts()
+	visible = false
+
+
+func _rebuild_parts() -> void:
+	for c in _parts_box.get_children():
+		c.queue_free()
+	_part_opts.clear()
+	var d := GameData.item(_item_ids[_item.selected])
+	_count.max_value = int(d.get("stack", 1)) * 6
+	for p in d.get("parts", []):
+		var row := HBoxContainer.new()
+		_parts_box.add_child(row)
+		var l := Label.new()
+		l.text = "%s:" % p.get("label", GameData.role(p["role"]).get("name", p["role"]))
+		l.custom_minimum_size = Vector2(90, 0)
+		row.add_child(l)
+		var mats := GameData.materials_for_role(p["role"])
+		var mo := OptionButton.new()
+		for mid in mats:
+			mo.add_item(GameData.material(mid)["name"])
+		mo.selected = maxi(0, mats.find(p["default"]))
+		row.add_child(mo)
+		var cat: String = GameData.role(p["role"])["category"]
+		var conds := GameData.conditions_of(cat).keys()
+		var co := OptionButton.new()
+		for cid in conds:
+			co.add_item(GameData.condition(cat, cid)["name"])
+		co.selected = maxi(0, conds.find(p["default_condition"]))
+		row.add_child(co)
+		mo.item_selected.connect(func(_i): _update_preview())
+		co.item_selected.connect(func(_i): _update_preview())
+		_part_opts.append([mo, co, mats, conds])
+	_update_preview()
+
+
+func _stack() -> Dictionary:
+	var choices := []
+	for po in _part_opts:
+		choices.append({"material": po[2][(po[0] as OptionButton).selected], "condition": po[3][(po[1] as OptionButton).selected]})
+	var mods := [] if is_equal_approx(_mod.value, 1.0) else [_mod.value]
+	return Quality.make_stack(_item_ids[_item.selected], int(_count.value), choices, mods)
+
+
+func _update_preview() -> void:
+	_preview.text = "\n".join(Quality.describe(_stack()))
+
+
+func _give() -> void:
+	var st := _stack()
+	var n := authority.debug_give_stack(pid, st)
+	authority.feedback.emit(pid, "Spawned %d x %s%s." % [int(st["count"]), GameData.item(st["item"])["name"],
+		"" if n == int(st["count"]) else " (%d didn't fit and were dropped at your feet)" % (int(st["count"]) - n)])
+
+
+func open() -> void:
+	_update_preview()
+	visible = true
+	size = get_combined_minimum_size()
+	position = ((get_viewport_rect().size - size) * 0.5).round()
+
+
+func close() -> void:
+	visible = false

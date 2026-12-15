@@ -1,0 +1,97 @@
+{
+	"_about": "Items, tools, quality constants and carrying rules. Weights are game kilograms. Validated at startup.",
+
+	"quality": {
+		"_about": "Internal quality is 1-100. Multi-part: weighted mean of parts, capped at the weakest part + cap_above_weakest. Process modifiers multiply, clamped to modifier_min..modifier_max. The tool stage sets a ceiling.",
+		"tiers": [["Poor", 0], ["Crude", 25], ["Fair", 45], ["Good", 65], ["Fine", 85]],
+		"cap_above_weakest": 20,
+		"modifier_min": 0.6,
+		"modifier_max": 1.1,
+		"min": 1,
+		"max": 100,
+		"tool_speed_at_0": 0.8,
+		"tool_speed_at_100": 1.2
+	},
+
+	"stages": {
+		"improvised": {"name": "Improvised", "ceiling": 40},
+		"basic": {"name": "Basic", "ceiling": 70},
+		"refined": {"name": "Refined", "ceiling": 100}
+	},
+
+	"carry": {
+		"_about": "Slots and stack sizes limit how much you carry; weight never stops you picking something up. Up to comfortable_kg: full speed. Then speed falls linearly to slowest_speed at heavy_kg and stays there. No sprinting above no_sprint_above_kg.",
+		"comfortable_kg": 40,
+		"no_sprint_above_kg": 80,
+		"heavy_kg": 150,
+		"slowest_speed": 0.5
+	},
+
+	"inventory": {"hotbar": 6},
+
+	"durability": {
+		"_about": "A tool's 'durability' is its uses at quality 50; quality scales it from at_q0 to at_q100 times that. Each swing that does work costs the tool's 'wear' (default 1), x stone_factor against stone, x loose_factor against loose material. At 0 the tool breaks.",
+		"at_q0": 0.5,
+		"at_q100": 1.5,
+		"stone_factor": 1.5,
+		"loose_factor": 0.5
+	},
+
+	"bare_hands": {
+		"name": "Bare hands",
+		"tool": {
+			"loosen": {"swing": 0.75, "damage": 0.25},
+			"scoop": {"swing": 0.5, "damage": 1.0}
+		}
+	},
+
+	"_items_about": "category: bulk | block | tool | container. stack: units per slot (full 1 m blocks 16, 0.5 m partial blocks 64). pack: may it go in a worn container (default true; containers never). Weights are game values chosen so slots, not weight, limit carrying: a 0.5 m cell is about 0.5, a full block 8 cells.",
+	"items": {
+		"dirt": {"name": "Loose dirt", "category": "bulk", "material": "soil", "weight": 0.5, "stack": 64, "places_cell": "LOOSE_DIRT"},
+		"sand": {"name": "Sand", "category": "bulk", "material": "sand", "weight": 0.55, "stack": 64, "places_cell": "LOOSE_SAND"},
+		"gravel": {"name": "Gravel", "category": "bulk", "material": "gravel", "weight": 0.6, "stack": 64, "places_cell": "LOOSE_GRAVEL"},
+		"clay": {"name": "Raw clay", "category": "bulk", "material": "clay", "weight": 0.6, "stack": 64, "places_cell": "LOOSE_CLAY"},
+		"granite_rubble": {"name": "Granite rubble", "category": "bulk", "material": "granite", "weight": 0.6, "stack": 64, "places_cell": "GRANITE_RUBBLE"},
+		"limestone_rubble": {"name": "Limestone rubble", "category": "bulk", "material": "limestone", "weight": 0.55, "stack": 64, "places_cell": "LIMESTONE_RUBBLE"},
+		"chert": {"name": "Chert fragments", "category": "bulk", "material": "chert", "weight": 0.55, "stack": 64, "places_cell": "CHERT_RUBBLE"},
+
+		"sod_block": {"name": "Sod block", "category": "block", "material": "soil", "weight": 4, "stack": 16, "places_block": "CUT_SOD"},
+		"dirt_block": {"name": "Dirt block", "category": "block", "material": "soil", "weight": 4, "stack": 16, "places_block": "CUT_DIRT"},
+
+		"digging_stick_improvised": {"name": "Digging stick", "category": "tool", "stage": "improvised", "weight": 0.8, "stack": 1, "durability": 100,
+			"parts": [{"role": "digging_point", "weight": 1.0, "default": "birch", "default_condition": "deadwood"}],
+			"tool": {"loosen": {"swing": 0.65, "damage": 0.5}}},
+		"digging_stick_basic": {"name": "Digging stick", "category": "tool", "stage": "basic", "weight": 0.9, "stack": 1, "durability": 250,
+			"parts": [{"role": "digging_point", "weight": 1.0, "default": "oak", "default_condition": "seasoned"}],
+			"tool": {"loosen": {"swing": 0.5, "damage": 0.5}}},
+		"digging_stick_refined": {"name": "Digging stick", "category": "tool", "stage": "refined", "weight": 1.0, "stack": 1, "durability": 400,
+			"parts": [{"role": "digging_point", "weight": 1.0, "default": "oak", "default_condition": "seasoned"}],
+			"tool": {"loosen": {"swing": 0.55, "damage": 1.0}}},
+		"wooden_spade": {"name": "Wooden spade", "category": "tool", "stage": "refined", "weight": 2.2, "stack": 1, "durability": 500,
+			"parts": [{"role": "spade_blade", "weight": 1.0, "default": "oak", "default_condition": "seasoned"}],
+			"tool": {"loosen": {"swing": 0.6, "damage": 1.0}, "scoop": {"swing": 0.45, "damage": 1.5}, "cut": {"swing": 0.8, "swings": 10}}},
+		"hammerstone": {"name": "Hammerstone", "category": "tool", "stage": "improvised", "weight": 1.0, "stack": 1, "durability": 400,
+			"parts": [{"role": "percussor", "weight": 1.0, "default": "granite", "default_condition": "sound"}],
+			"tool": {"loosen": {"swing": 0.8, "damage": 0.3}, "break": {"swing": 0.9, "damage": 0.6}}},
+		"stone_hand_axe": {"name": "Stone hand axe", "category": "tool", "stage": "basic", "weight": 0.6, "stack": 1, "durability": 250,
+			"parts": [{"role": "cutting_edge", "weight": 1.0, "default": "chert", "default_condition": "sound"}],
+			"tool": {"chop": {"swing": 0.85}}},
+		"hafted_stone_axe": {"name": "Hafted stone axe", "category": "tool", "stage": "refined", "weight": 1.3, "stack": 1, "durability": 600,
+			"parts": [
+				{"role": "cutting_edge", "label": "Head", "weight": 0.5, "default": "chert", "default_condition": "sound"},
+				{"role": "haft", "label": "Haft", "weight": 0.3, "default": "birch", "default_condition": "seasoned"},
+				{"role": "binding", "label": "Binding", "weight": 0.2, "default": "nettle", "default_condition": "retted"}],
+			"tool": {"chop": {"swing": 0.65}}},
+
+		"bark_basket": {"name": "Bark basket", "category": "container", "stage": "basic", "weight": 0.8, "stack": 1, "wear": "back",
+			"parts": [{"role": "weave", "weight": 1.0, "default": "birch_bark", "default_condition": "retted"}],
+			"container": {"slots": 6}}
+	},
+
+	"_kit_about": "Test kit given at the start of a new game (tools are granted for testing until crafting arrives in Milestone 2). 'ground' items are dropped next to the player.",
+	"test_kit": {
+		"hotbar": ["digging_stick_refined", "wooden_spade", "hammerstone", "stone_hand_axe", "hafted_stone_axe", "digging_stick_basic"],
+		"back": "bark_basket",
+		"ground": ["digging_stick_improvised"]
+	}
+}

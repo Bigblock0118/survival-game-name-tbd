@@ -1,0 +1,274 @@
+class_name Player
+extends Node3D
+## First-person controller. Reads input, moves with VoxelMover, and turns
+## clicks into requests to GameAuthority. It never edits the world itself.
+
+signal target_changed(target: Dictionary)
+signal swing_result(result: Dictionary, target: Dictionary)
+
+const WALK := 4.3
+const SPRINT := 6.8
+const FLY := 14.0
+const JUMP := 6.2          # apex ~1.2 m: clears a full 1 m block
+const GRAVITY := 16.0
+const EYE := 1.62
+const MOUSE_SENS := 0.0022
+
+var player_id := 1
+var authority: GameAuthority
+var world: VoxelWorld
+var entities: EntityManager
+var mover: VoxelMover
+var camera: Camera3D
+var velocity := Vector3.ZERO
+var on_floor := false
+var flying := false
+var yaw := 0.0
+var pitch := 0.0
+var target := {}
+var input_enabled := true
+var _cooldown := 0.0
+var _highlight: MeshInstance3D
+var _hl_mesh: ImmediateMesh
+var _last_hl_key := ""
+var feedback: ActionFeedback
+
+
+func setup(a: GameAuthority, w: VoxelWorld, e: EntityManager) -> void:
+	authority = a
+	world = w
+	entities = e
+	mover = VoxelMover.new(w, e)
+	name = "Player"
+	camera = Camera3D.new()
+	camera.position = Vector3(0, EYE, 0)
+	camera.fov = 75.0
+	camera.near = 0.05
+	camera.far = 600.0
+	add_child(camera)
+	_hl_mesh = ImmediateMesh.new()
+	_highlight = MeshInstance3D.new()
+	_highlight.mesh = _hl_mesh
+	_highlight.top_level = true
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_highlight.material_override = mat
+	_highlight.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_highlight)
+	feedback = ActionFeedback.new()
+	add_child(feedback)
+	feedback.setup(camera)
+
+
+func tool_id() -> String:
+	return authority.held_tool(player_id)[0]
+
+
+func eye_position() -> Vector3:
+	return global_position + Vector3(0, EYE, 0)
+
+
+func look_dir() -> Vector3:
+	return -camera.global_transform.basis.z
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not input_enabled:
+		return
+	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+		yaw -= event.relative.x * MOUSE_SENS
+		pitch = clampf(pitch - event.relative.y * MOUSE_SENS, -1.55, 1.55)
+		_apply_look()
+	elif event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_LEFT and Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED:
+			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+			get_viewport().set_input_as_handled()
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			_place()
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			select_slot(Inventory.selected(authority.inventory(player_id)) - 1)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			select_slot(Inventory.selected(authority.inventory(player_id)) + 1)
+	elif event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode >= KEY_1 and event.keycode <= KEY_9 and event.keycode - KEY_1 < Inventory.hotbar_size(authority.inventory(player_id)):
+			select_slot(event.keycode - KEY_1)
+		elif event.keycode == KEY_E:
+			if not _is_loose_target():
+				authority.request_interact(player_id, target)   # loose: scooped in _process
+				_tool_changed()
+		elif event.keycode == KEY_Q:
+			_drop(event.ctrl_pressed)
+		elif event.keycode == KEY_V:
+			flying = not flying
+			velocity = Vector3.ZERO
+
+
+func _apply_look() -> void:
+	rotation = Vector3(0, yaw, 0)
+	camera.rotation = Vector3(pitch, 0, 0)
+
+
+func _tool_changed() -> void:
+	_cooldown = 0.0
+	_last_hl_key = ""
+
+
+## Keys 1-6 / mouse wheel: hold another hotbar slot.
+func select_slot(i: int) -> void:
+	authority.request_select(player_id, i)
+	_tool_changed()
+
+
+func _physics_process(delta: float) -> void:
+	if not input_enabled:
+		return
+	var input := Vector2.ZERO
+	if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+		input = Vector2(
+			float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
+			float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
+	var basis_yaw := Basis(Vector3.UP, yaw)
+	var wish := basis_yaw * Vector3(input.x, 0, input.y)
+	if wish.length() > 1.0:
+		wish = wish.normalized()
+	if flying:
+		var vert := float(Input.is_key_pressed(KEY_SPACE)) - float(Input.is_key_pressed(KEY_CTRL))
+		velocity = (wish + Vector3(0, vert, 0)) * FLY * (2.5 if Input.is_key_pressed(KEY_SHIFT) else 1.0)
+		position += velocity * delta
+	else:
+		var sprint := Input.is_key_pressed(KEY_SHIFT) and authority.can_sprint(player_id)
+		var speed := (SPRINT if sprint else WALK) * authority.speed_factor(player_id)
+		var accel := 12.0 if on_floor else 3.0
+		var target_v := wish * speed
+		velocity.x = lerpf(velocity.x, target_v.x, clampf(accel * delta, 0.0, 1.0))
+		velocity.z = lerpf(velocity.z, target_v.z, clampf(accel * delta, 0.0, 1.0))
+		velocity.y -= GRAVITY * delta
+		if on_floor and Input.is_key_pressed(KEY_SPACE) and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+			velocity.y = JUMP
+		var r := mover.move(position, velocity * delta, on_floor)
+		position = r["pos"]
+		on_floor = r["on_floor"]
+		if on_floor and velocity.y < 0.0:
+			velocity.y = 0.0
+		if r["hit_ceiling"] and velocity.y > 0.0:
+			velocity.y = 0.0
+	authority.update_player_position(player_id, position)
+
+
+func _is_loose_target() -> bool:
+	if target.get("kind", "") != "voxel":
+		return false
+	var mc: Vector3i = target["micro"]
+	return VoxelDefs.is_loose(world.get_micro(mc.x, mc.y, mc.z))
+
+
+func _process(delta: float) -> void:
+	feedback.set_tool(tool_id())
+	_update_target()
+	_cooldown = maxf(0.0, _cooldown - delta)
+	var active := input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \
+		and not target.is_empty()
+	if active and Input.is_key_pressed(KEY_E) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) \
+			and _is_loose_target():
+		# Hold E: scoop loose material with the free hand, whatever is held.
+		var wait_h := authority.swing_seconds(player_id, target, true)
+		var th := target
+		var rh := authority.request_scoop(player_id, th)
+		_cooldown = wait_h if wait_h > 0.0 else 0.3
+		feedback.on_swing(rh, th, _cooldown)
+		swing_result.emit(rh, th)
+		_last_hl_key = ""
+	elif active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		var wait := authority.swing_seconds(player_id, target)
+		var t := target
+		var res := authority.request_swing(player_id, t)
+		_cooldown = wait if wait > 0.0 else 0.3
+		feedback.on_swing(res, t, _cooldown)
+		swing_result.emit(res, t)
+		_last_hl_key = ""   # redraw highlight with new damage
+
+
+func _update_target() -> void:
+	var origin := eye_position()
+	var dir := look_dir()
+	var vt := VoxelRaycast.cast(world, origin, dir, ToolDefs.REACH)
+	var et := entities.raycast(origin, dir, ToolDefs.REACH)
+	var t := {}
+	if not et.is_empty() and (not vt.get("hit", false) or et["distance"] < vt["distance"]):
+		t = {"kind": "entity", "id": et["id"], "distance": et["distance"], "position": et["position"],
+			"normal": Vector3i(roundi(-dir.x), 0, roundi(-dir.z))}
+	elif vt.get("hit", false):
+		t = {"kind": "voxel", "micro": vt["micro"], "normal": vt["normal"], "distance": vt["distance"],
+			"material": vt["material"], "position": vt["position"]}
+	var key := str(t.get("kind", "")) + str(t.get("micro", "")) + str(t.get("id", "")) + str(t.get("normal", ""))
+	target = t
+	if key != _last_hl_key:
+		_last_hl_key = key
+		_draw_highlight()
+		target_changed.emit(t)
+
+
+func _draw_highlight() -> void:
+	_hl_mesh.clear_surfaces()
+	if target.is_empty():
+		return
+	_hl_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+	# Yellow -> red as work on the target accumulates.
+	var prog := authority.work_progress(player_id, target)
+	var col := Color(1, 0.9, 0.4, 0.95).lerp(Color(1, 0.25, 0.15, 1.0), clampf(prog, 0.0, 1.0))
+	if target["kind"] == "voxel":
+		var mc: Vector3i = target["micro"]
+		var b := Vector3(mc.x >> 1, mc.y >> 1, mc.z >> 1)
+		_box(AABB(b, Vector3.ONE).grow(0.006), Color(1, 1, 1, 0.25))
+		if ToolDefs.can_cut(tool_id(), world.get_block(mc.x >> 1, mc.y >> 1, mc.z >> 1)):
+			_box(AABB(b, Vector3.ONE).grow(0.012), col)
+		else:
+			_box(AABB(Vector3(mc) * 0.5, Vector3.ONE * 0.5).grow(0.008), col)
+	else:
+		var e := entities.get_entity(target["id"])
+		if not e.is_empty():
+			_box(EntityManager.aabb_of(e).grow(0.02), col)
+	_hl_mesh.surface_end()
+
+
+func _box(a: AABB, c: Color) -> void:
+	var p := a.position
+	var s := a.size
+	var corners := []
+	for i in 8:
+		corners.append(p + Vector3(s.x * (i & 1), s.y * ((i >> 1) & 1), s.z * ((i >> 2) & 1)))
+	for e in [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]:
+		_hl_mesh.surface_set_color(c)
+		_hl_mesh.surface_add_vertex(corners[e[0]])
+		_hl_mesh.surface_set_color(c)
+		_hl_mesh.surface_add_vertex(corners[e[1]])
+
+
+## Right click: place one of the selected hotbar item.
+func _place() -> void:
+	var st = Inventory.held(authority.inventory(player_id))
+	if st == null or not ItemDefs.placeable(st["item"]):
+		authority.feedback.emit(player_id, "Select a block or material on the hotbar (1-6) to place it.")
+		return
+	var res := authority.request_place(player_id, "", target)
+	if res.get("ok", false):
+		feedback.play("place", res["position"], -4.0)
+		feedback.swing(0.3)
+		_last_hl_key = ""
+
+
+## Q: drop one of the selected item; Ctrl+Q: the whole stack.
+func _drop(whole: bool) -> void:
+	var inv := authority.inventory(player_id)
+	var addr := Inventory.selected_addr(inv)
+	if Inventory.get_slot(inv, addr) == null:
+		authority.feedback.emit(player_id, "Nothing selected to drop.")
+		return
+	var fwd := look_dir()
+	fwd.y = 0.0
+	var at := position + fwd.normalized() * 1.0
+	authority.request_drop(player_id, addr, -1 if whole else 1, at)
+	_tool_changed()
