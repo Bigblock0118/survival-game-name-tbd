@@ -369,6 +369,59 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - **Weather.** Rain wets you slowly over time, not all at once like water (decided by Kyle after the M3 playtest); rainproof or water-resistant clothing slows it. Rain puts out fires (decided by Block).
 - **Chiseling (decided by Block):** carving placed blocks into finer shapes. A goal, not needed now. It needs a finer grid than the 0.5 m cells, so it's a large rework: propose it before building it.
 
+## Blocks and materials (brainstormed by Block, not decided)
+
+Block's brainstorm of blocks to add or improve, from the Stone Age to early copper. None of it is decided: an item becomes a plan when it is placed in a milestone. The notes in brackets say what is already built, or where a matching decision already sits.
+
+- **Approach:**
+  - Keep the 1 m block / 0.5 m cell structure. Most placed building pieces are processed or loose forms. Trees, raw logs, fires and workpieces stay entities.
+  - Carry species, condition, moisture and processing as data on the item or block, rather than as dozens of separate block types, where possible (see "Block data" under "Open questions").
+  - Furnaces, bloomeries and charcoal pits work better as structures (player-built assemblies with their own state) than as single block types.
+- **Natural ground and rock** (built: grass and sod, dirt, sand, gravel, clay, granite, limestone, chert and water):
+  - Topsoil, separate from the dirt beneath it, with more organic matter.
+  - Packed earth or trampled dirt, from foot traffic or deliberate tamping (M5 places packed earth).
+  - Mud (wet clay and dirt).
+  - Peat or leaf-mould soil, in limited areas.
+  - More rock for variety and later prospecting: sandstone, basalt or another volcanic rock, and a second knappable stone (flint or obsidian).
+  - Ore-bearing rock later (copper-stained limestone or granite, native copper pockets), starting as visual variants of the existing rock (M8 prospecting).
+  - Loose forms: loose dirt, sand, gravel and clay are built; topsoil piles are new.
+- **Wood products** (trees and raw logs stay entities; these are crafted and placed):
+  - Debarked log sections (full or half), split logs or half-rounds, and cut timber and beams of rectangular section (M5 places logs, cut timber and beams; whether beams are cells or entities is open).
+  - Planks, rough split or sawn.
+  - Wood chips and kindling piles, loose (M4 has firewood scraps and kindling).
+  - Bark sheets, as a thin covering or stacked.
+  - Charcoal, loose or as a block (M8 charcoal pit).
+  - Ash piles (ash is a decided Stone Age fertilizer).
+  - Species and condition travel with the piece, so the same plank block can burn, bear load and rot differently.
+- **Stone products:**
+  - Rubble (built for granite, limestone and chert; extend it to new rocks).
+  - Fieldstone or rough building stone, picked and lightly shaped (M5 places rough stone).
+  - Cut stone blocks, once better tools exist.
+  - Slabs and stairs from rough or cut stone (M5 has oriented slabs and stairs).
+  - Cobbles or rounded river stones (hammerstones from the stream are items now).
+  - Crushed stone or gravel, processed.
+  - Blades and cores stay items; larger worked stone (querns, anvils) may be entities or special blocks.
+- **Clay, ceramics and earth building:**
+  - Raw clay (built) and prepared (wedged) clay.
+  - Mudbrick or cob (clay with fibre or sand, dried).
+  - Fired clay and pottery fragments, loose (M8 grog).
+  - Fireclay, as blocks or special forms (M8).
+  - Simple fired brick: an optional early-copper stretch goal.
+  - Packed or rammed earth walls, made from dirt and effort (M5 places packed earth).
+  - Sod blocks and cut sod (built).
+  - Wattle (stake and withy panels, as thin blocks or entity assemblies) and daub (clay and fibre over the wattle). Withies are on the "not yet placed" list.
+- **Early metal, for the copper bridge (M8) and just after:**
+  - Copper ore in rock or as concentrated pieces, crushed ore or concentrates, and native copper chunks.
+  - Copper ingots or cast blanks: items first; large pieces could be blocks.
+  - Slag.
+  - Fireclay crucibles and tuyeres (often entities or special blocks), and the charcoal pit's contents (a structure, with temporary blocks while it burns).
+- **Farming and utility:**
+  - Tilled or loosened soil that carries moisture and fertility (farming has these soil traits).
+  - Fertilized or amended soil, enriched with ash or compost (fertilizer is decided).
+  - Path or packed-trail blocks.
+  - Simple stake or withy fence segments, thin or as entities (farming has pens of stakes and withies).
+  - Bedding or leaf litter as thin ground cover ("Bedding" is on the "not yet placed" list).
+
 ## Code structure
 
 - **Split up `game_authority.gd` (planned by Block, once a milestone stabilizes).** It is the central hub and is already over 1,150 lines, and continued growth makes parallel work and reviews harder. Extract focused helpers that the authority forwards to, the way it already forwards crafting to `Workpieces` and fire rules to `Fires`. Candidates: survival stepping (`survive_now` and the meters), fire integration, and the settling logic (granular slumping and items settling).
@@ -422,12 +475,15 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 21. **More uses for boiling:** cooking and later crafting processes are decided. Which crafting processes, and can boiling save partly spoiled food from waste (Block's idea, not decided)?
 22. **Seasons and early farming:** weather and season affect crops, but seasons are deferred and the game stays in early spring. Until seasons exist, do Stone Age crops grow all year, or does farming wait for seasons?
 23. **Watering early crops:** crops need water from the Stone Age on, but rain is deferred and nothing carries water yet (see "Water container material"). Do early plots rely on soil moisture (wetter near the stream), on carried water, or on rain once weather exists?
-24. **Beams and roofs:** are beams and roofs entities placed at any angle, or cells on the grid?
+24. **Beams and roofs:** are beams and roofs entities placed at any angle, or cells on the grid? (Block's block brainstorm lists cut timber and beams as blocks.)
 25. **Roof angles and peaks:** which roof angles and peaks are allowed?
 26. **Underground supports:** what counts as supported underground, such as how far apart beams can be, and do the wood species or condition matter?
 27. **Old shelter parts:** the shelter plan listed poles, bark slabs, bough or thatch bundles and leaf-litter bedding. Which of them stay as building materials? (Its support rule stays; decided by Block.)
+28. **Block data:** a placed block stores only a material number now (one byte per cell, about 250 kinds at most, nothing else). Carrying species, condition, moisture or fertility on placed blocks needs a new per-block data layer in the world, the save file and the threaded mesher. That is a large rework to propose before building. Is it wanted, and when: with M5's processed blocks, or with farming's soil?
+29. **Thin pieces:** the block brainstorm has bark sheets, wattle panels, fences and bedding as thin blocks, but the smallest voxel is a 0.5 m cell. Make them entities, or add thin shapes, as M5 adds slabs and stairs?
+30. **Ash piles:** should a burned-out fire leave an ash pile you can collect (ash is a decided fertilizer)? That would also clear away the cold-ash fires, which now stay in the world for good.
 
 Raised by M3.1 (crafting depth):
 
-28. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
-29. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90 quality; skill reaches 50 after about 200 strikes. Right for the playtest?
+31. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
+32. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90 quality; skill reaches 50 after about 200 strikes. Right for the playtest?
