@@ -52,7 +52,7 @@ Milestones M4 to M8 are a proposal: their order and grouping can still change.
 - **M3, survival meters.** All numbers in `data/survival.json`, stepped by the authority in fixed game-minute steps (deterministic).
   - Air temperature from the time of day: 1.5 °C at 05:30, 12 °C at 14:30.
   - Body temperature with four hypothermia stages (speed, crafting, sprint), death at 28 °C. Work and walking make heat; shivering burns food.
-  - Wetness (decided in M3): wading wets you to 40, chest-deep water to 100; you dry slowly in air; wet clothes raise the warmth you need by up to 10 °C.
+  - Wetness (decided in M3): how wet water gets you scales with its depth at your feet (100 at 1.3 m, chest height, or deeper; decided after the first playtest); you dry slowly in air; wet clothes raise the warmth you need by up to 10 °C.
   - Hydration: drink at water (hold E); death after 12 game hours at 0.
   - Nutrition: kcal plus protein, fat, starch and greens, each with its own effect when low; a stomach limits eating; cooked foods give more. Nine food items, F6 only until foraging is placed.
   - Fatigue: hours awake lower crafting quality and speed; sleep with Z anywhere; time x10 while every player sleeps; the cold wakes you; collapse at 48 h.
@@ -130,9 +130,9 @@ Suggested to come before the copper bridge; not yet confirmed.
 - **Animal husbandry.**
 - **Food preparation and cleanliness.**
 - **Storage and preservation:** cellars and smoking.
-- **Clothing.**
+- **Clothing.** Includes rainproof or water-resistant layers that slow how fast rain wets you.
 - **Full seasons and latitude-based climates.** These need a larger world with chunk streaming.
-- **Weather.**
+- **Weather.** Rain wets you slowly over time, not all at once like water (decided after the M3 playtest); rainproof or water-resistant clothing slows it.
 
 ## Follow-ups from M2
 
@@ -144,7 +144,7 @@ Suggested to come before the copper bridge; not yet confirmed.
 
 ## Follow-ups from M3
 
-- Rain and weather as a source of wetness (weather is deferred).
+- Rain and weather as a source of wetness (weather is deferred): slow, gradual soaking, reduced by rain-resistant clothing.
 - Clothing changes the comfortable temperature (clothing is deferred).
 - Eating and drinking from the inventory panel, not only the hotbar.
 - Water safety (illness from stream water) is not modelled.
