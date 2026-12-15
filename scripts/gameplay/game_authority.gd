@@ -775,6 +775,16 @@ func debug_give_stack(pid: int, st: Dictionary) -> int:
 	return n
 
 
+## Debug: move the clock forward (never back), then cure everything for the
+## skipped time at once, so the inventory shows it straight away.
+func debug_skip_hours(pid: int, h: float) -> void:
+	if h <= 0.0:
+		return
+	clock.hours += h
+	cure_now()
+	inventory_changed.emit(pid)
+
+
 ## Items resting near an edit drop onto whatever is below them now.
 func _settle_items(near: Vector3) -> void:
 	for id in entities.items_near(near, 2.5):

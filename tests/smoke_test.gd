@@ -67,6 +67,7 @@ func _run() -> void:
 	report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(site) + Vector3(40, 0, 40), 200)
 	_test_heavy_digging(site)
 	_test_async_remesh(site)
+	_test_debug_time()
 	report["memory_static_mb"] = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 	print("")
 	print("== Measurements ==")
@@ -1085,7 +1086,18 @@ func _test_m2_crafting(site: Vector3i) -> void:
 	# Carving: oak deadwood stick on the ground -> basic digging stick.
 	_give_raw("stick", "oak", "deadwood", 3)
 	_select("stick")
+	var said: Array[String] = []
+	var listen := func(_p: int, t: String): said.append(t)
+	authority.feedback.connect(listen)
 	var r := authority.request_place(1, "", top)
+	authority.feedback.disconnect(listen)
+	var last_said: String = said[-1] if said.size() > 0 else "nothing"
+	check(last_said.contains("on the ground") and last_said.contains("Press E on it to choose what to make"),
+		"laying stock down says what to press next (\"%s\")" % last_said)
+	var t_spade := Workpieces.next_step_text("billet", "on the stump", GameData.recipes_for_input("billet"))
+	check(t_spade.contains("Press E on it to work it into: Wooden spade"), "one pattern recipe: the message names it (\"%s\")" % t_spade)
+	var t_cord := Workpieces.next_step_text("nettle_stalks", "on the ground", GameData.recipes_for_input("nettle_stalks"))
+	check(t_cord.contains("Hold left mouse on it"), "one steps recipe: the message says to hold left mouse (\"%s\")" % t_cord)
 	check(r.get("ok", false) and r.get("surface", "") == "ground", "a stick lays on grass as a workpiece on 'ground'")
 	check(authority.count_item(1, "stick") == 2, "one stick used for it")
 	var id: int = r.get("id", -1)
@@ -1284,6 +1296,34 @@ func _test_m2_gathering() -> void:
 	check(_approx(float(lg["length"]), len0 - 0.5, 0.01), "the log is 0.5 m shorter")
 	var bil = Inventory.get_slot(authority.inventory(1), _addr_of("billet"))
 	check(bil != null and bil["state"]["parts"][0]["material"] == lg["species"], "the billet is the log's species")
+
+
+## The debug menu's time skips (F6 -> Time, and T): forward only, through
+## the authority, and "next 06:00" style targets.
+func _test_debug_time() -> void:
+	print("-- debug menu: time skips")
+	_clear_inv()
+	var h0 := clock.hours
+	authority.debug_skip_hours(1, 5.0)
+	check(_approx(clock.hours, h0 + 5.0), "a debug skip moves the clock forward 5 hours")
+	authority.debug_skip_hours(1, -3.0)
+	check(_approx(clock.hours, h0 + 5.0), "a debug skip never moves the clock back")
+	_give_raw("nettle_stalks", "nettle", "fresh", 4)
+	authority.debug_skip_hours(1, 30.0)
+	var st = Inventory.get_slot(authority.inventory(1), _addr_of("nettle_stalks"))
+	check(st != null and _approx(float(st.get("cure", 0.0)), 0.0), "stalks in the inventory don't ret during a skip (only on the ground)")
+	_give_raw("stick", "pine", "green", 1)
+	authority.debug_skip_hours(1, 48.0)
+	st = Inventory.get_slot(authority.inventory(1), _addr_of("stick"))
+	check(st != null and st["state"]["parts"][0]["condition"] == "seasoned", "green wood carried through a 48-hour skip comes out seasoned")
+	var keep := clock.hours
+	clock.hours = 30.0   # day 2, 06:00
+	check(_approx(clock.hours_until(6.0), 24.0), "at 06:00 the next dawn is a whole day ahead")
+	check(_approx(clock.hours_until(18.0), 12.0), "at 06:00 the next dusk is 12 hours ahead")
+	clock.hours = 47.5   # day 2, 23:30
+	check(_approx(clock.hours_until(0.0), 0.5), "at 23:30 the next midnight is half an hour ahead")
+	clock.hours = keep
+	_clear_inv()
 
 
 func _test_m2_curing() -> void:

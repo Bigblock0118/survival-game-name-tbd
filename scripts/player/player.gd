@@ -97,6 +97,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode >= KEY_1 and event.keycode <= KEY_9 and event.keycode - KEY_1 < Inventory.hotbar_size(authority.inventory(player_id)):
 			select_slot(event.keycode - KEY_1)
 		elif event.keycode == KEY_E:
+			# Mark the press as used before anything opens: otherwise the same
+			# event reaches the craft panel that just opened, which closes on E.
+			get_viewport().set_input_as_handled()
 			if not _is_loose_target():
 				var r := authority.request_interact(player_id, target)   # loose: scooped in _process
 				if r.get("action", "") == "workpiece":

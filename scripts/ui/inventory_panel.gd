@@ -1,6 +1,6 @@
 class_name InventoryPanel
 extends PanelContainer
-## Inventory screen (I). The world keeps running while it is open.
+## Inventory screen (Tab). The world keeps running while it is open.
 ##   Drag a slot onto another: move, merge or swap. Ctrl+drag: move one.
 ##   Shift+click: send the stack between hotbar and basket.
 ##   Right-click: split the stack in half into a free slot.
@@ -33,7 +33,7 @@ func setup(a: GameAuthority, p: Player) -> void:
 	title.add_theme_font_size_override("font_size", 20)
 	outer.add_child(title)
 	var hint := Label.new()
-	hint.text = "Drag to move  ·  Ctrl+drag moves one  ·  Shift+click: hotbar <-> basket  ·  Right-click splits  ·  I / Esc closes"
+	hint.text = "Drag to move  ·  Ctrl+drag moves one  ·  Shift+click: hotbar <-> basket  ·  Right-click splits  ·  Tab / Esc closes"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.modulate = Color(1, 1, 1, 0.65)
 	outer.add_child(hint)

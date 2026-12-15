@@ -108,7 +108,9 @@ func refresh() -> void:
 	var r2 := Crafting.recipe_of(e)
 	lines.append("")
 	lines.append("Holding: %s" % ToolDefs.label(ht[0]))
-	if not r2.is_empty():
+	if r2.is_empty():
+		lines.append("Choose what to make from the list on the left.")
+	else:
 		if Crafting.tool_ok(r2, ht[0]):
 			lines.append("%.2f s per %s" % [Crafting.strike_seconds(r2, ht[0], ht[1]), "strike" if r2["kind"] == "pattern" else "swing"])
 		else:

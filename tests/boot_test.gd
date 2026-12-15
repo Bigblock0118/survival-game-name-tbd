@@ -1,10 +1,21 @@
 extends SceneTree
 ## Boots the real main scene headless and drives it for a few hundred frames:
 ## presets, swings through the player, quicksave/quickload, benchmark.
+## Keys and clicks that open panels go through the viewport (push_input), the
+## same path as real input, so input-order bugs show up here.
 ## Run: godot --headless --path . -s res://tests/boot_test.gd
+## Exits 1 if any "CHECK FAILED" line was printed.
+
+var failures := 0
 
 func _initialize() -> void:
 	_run.call_deferred()
+
+
+func _expect(cond: bool, msg: String) -> void:
+	if not cond:
+		failures += 1
+	print("  CHECK %s: %s" % ["ok" if cond else "FAILED", msg])
 
 
 func _frames(n: int) -> void:
@@ -28,13 +39,19 @@ func _run() -> void:
 		await _frames(5)
 	var start_inv: Dictionary = main.authority.inventory(1)
 	print("new game carries: ", Inventory.stacks(start_inv).size(), " stacks (M2: starts with nothing)")
-	# F6 test kit through the spawn panel's button.
-	main.spawn_panel.open()
-	for c in main.spawn_panel.find_children("*", "Button", true, false):
-		if (c as Button).text.begins_with("Give test kit"):
-			(c as Button).pressed.emit()
-	main.spawn_panel.close()
+	# The test kit through the debug menu (F6), opened by a real key press.
+	root.push_input(_key(KEY_F6))
+	await _frames(2)
+	_expect(main.debug_menu.visible, "F6 opens the debug menu")
+	var kit := _button(main.debug_menu, "Give test kit")
+	_expect(kit != null, "the debug menu has a test kit button")
+	if kit != null:
+		kit.pressed.emit()
+	root.push_input(_key(KEY_F6))
+	await _frames(2)
+	_expect(not main.debug_menu.visible and player.input_enabled, "F6 closes it again and gives back control")
 	print("after test kit: ", Inventory.stacks(start_inv).size(), " stacks, back: ", Inventory.label(start_inv["back"][0]))
+	_expect(start_inv["back"][0] != null, "the test kit includes the basket")
 	# Look down and dig with the refined stick through the player's own path.
 	player.pitch = -1.4
 	player._apply_look()
@@ -81,19 +98,38 @@ func _run() -> void:
 	print("hud held: ", main.hud._held.text, " | ", main.hud._load_label.text, " | ", main.hud._basket_label.text)
 	print("hud target: ", main.hud._target.text, " / ", main.hud._target_sub.text)
 	# Panels: open/refresh/close through the real key path.
-	main._unhandled_input(_key(KEY_I))
+	root.push_input(_key(KEY_TAB))
 	await _frames(3)
-	print("inventory panel open: ", main.inv_panel.visible, " input_enabled=", player.input_enabled)
+	_expect(main.inv_panel.visible and not player.input_enabled, "Tab opens the inventory")
 	main.inv_panel._on_hover("back:0")
 	print("details: ", main.inv_panel._details.text.split("\n")[0])
+	root.push_input(_key(KEY_TAB))
+	await _frames(2)
+	_expect(not main.inv_panel.visible and player.input_enabled, "Tab closes the inventory")
+	root.push_input(_key(KEY_I))
+	await _frames(2)
+	_expect(not main.inv_panel.visible, "I no longer opens the inventory")
+	root.push_input(_key(KEY_TAB))
+	await _frames(2)
 	main._unhandled_input(_key(KEY_ESCAPE))
 	await _frames(2)
-	print("after Esc: panel ", main.inv_panel.visible, " paused=", paused, " input_enabled=", player.input_enabled)
-	main._unhandled_input(_key(KEY_F6))
-	await _frames(3)
-	print("spawn panel open: ", main.spawn_panel.visible)
+	_expect(not main.inv_panel.visible and not paused and player.input_enabled, "Esc closes the inventory without pausing")
+	# Debug menu time skips: forward only, through the authority.
+	root.push_input(_key(KEY_F6))
+	await _frames(2)
+	var h0: float = main.clock.hours
+	var b6 := _button(main.debug_menu, "+6 hours")
+	if b6 != null:
+		b6.pressed.emit()
+	_expect(is_equal_approx(main.clock.hours, h0 + 6.0), "debug menu: +6 hours moves the clock 6 hours")
+	var dawn := _button(main.debug_menu, "Next dawn")
+	if dawn != null:
+		dawn.pressed.emit()
+	_expect(absf(main.clock.hour_of_day() - 6.0) < 0.01 and main.clock.hours > h0 + 6.0, "debug menu: next dawn lands on 06:00, later")
+	print("debug status: ", main.debug_menu._status.text)
 	main._unhandled_input(_key(KEY_ESCAPE))
 	await _frames(2)
+	_expect(not main.debug_menu.visible and not paused, "Esc closes the debug menu")
 	print("hud target text: ", main._target_text())
 	# M2: lay a stick down in front of the player and open the craft panel.
 	main.authority.give_stack(1, Gathering.stack_of("stick", "oak", "deadwood", 2))
@@ -108,22 +144,28 @@ func _run() -> void:
 	player._apply_look()
 	await _frames(3)
 	print("holding for workpiece: ", Inventory.label(Inventory.held(inv)))
-	var placed: Dictionary = main.authority.request_place(1, "", player.target)
-	print("workpiece placed: ", placed.get("ok", false), " ", placed.get("surface", placed.get("reason", "")))
+	var wp_before: int = main.entities.of_type("workpiece").size()
+	var rmb := InputEventMouseButton.new()
+	rmb.button_index = MOUSE_BUTTON_RIGHT
+	rmb.pressed = true
+	root.push_input(rmb)
 	await _frames(3)
+	_expect(main.entities.of_type("workpiece").size() == wp_before + 1, "right-click lays the stick down as a workpiece")
 	print("target over workpiece: ", main._target_text())
-	if placed.get("action", "") == "workpiece":
-		player.workpiece_opened.emit(int(placed["id"]))
-		await _frames(3)
-		print("craft panel open: ", main.craft_panel.visible, " input_enabled=", player.input_enabled)
+	_expect(player.target.get("kind", "") == "entity", "the crosshair is on the new workpiece")
+	root.push_input(_key(KEY_E))
+	await _frames(3)
+	_expect(main.craft_panel.visible and not player.input_enabled, "E on the workpiece opens the craft panel and keeps it open")
+	if main.craft_panel.visible:
+		print("craft info before choosing: ", main.craft_panel._info.text.replace("\n", " | "))
 		main.craft_panel._on_choose("basic_digging_stick")
 		await _frames(2)
 		main.authority.request_select(1, 0)   # refined digging stick: can't carve
 		await _frames(1)
 		print("craft info: ", main.craft_panel._info.text.replace("\n", " | "))
-		main.craft_panel._unhandled_input(_key(KEY_E))
+		root.push_input(_key(KEY_E))
 		await _frames(2)
-		print("after E: craft panel ", main.craft_panel.visible, " input_enabled=", player.input_enabled)
+		_expect(not main.craft_panel.visible and player.input_enabled, "E closes the craft panel again")
 	main._quicksave()
 	await _frames(5)
 	main._quickload()
@@ -141,8 +183,17 @@ func _run() -> void:
 	while main.benchmark.running:
 		await process_frame
 	await _frames(5)
+	print("BOOT CHECKS: %d failed" % failures)
 	print("BOOT TEST DONE")
-	quit(0)
+	quit(1 if failures > 0 else 0)
+
+
+## The first button under `node` whose text starts with `prefix`, or null.
+func _button(node: Node, prefix: String) -> Button:
+	for c in node.find_children("*", "Button", true, false):
+		if (c as Button).text.begins_with(prefix):
+			return c as Button
+	return null
 
 
 func _key(code: Key) -> InputEventKey:

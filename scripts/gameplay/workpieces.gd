@@ -30,7 +30,22 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 	var choices := GameData.recipes_for_input(piece["item"])
 	if choices.size() == 1:
 		choose(a, pid, id, choices[0])
+	a.feedback.emit(pid, next_step_text(piece["item"], spot.get("where", "down"), choices))
 	return {"ok": true, "action": "workpiece", "id": id, "position": pos, "surface": spot["surface"]}
+
+
+## The message after laying stock down: what it is on ("on the stump") and
+## what to do next.
+static func next_step_text(item: String, where: String, choices: Array) -> String:
+	var head := "Laid the %s %s." % [ItemDefs.item_name(item).to_lower(), where]
+	if choices.size() != 1:
+		return head + " Press E on it to choose what to make."
+	var r := GameData.recipe(choices[0])
+	var made: String = r["name"]
+	if r["kind"] == "pattern":
+		return head + " Press E on it to work it into: %s." % made
+	var hand := "with an empty hand or any tool" if r.get("tool", "") == "" else "with %s selected" % Crafting.tool_word(r)
+	return head + " Hold left mouse on it %s to make: %s. E on it shows the details." % [hand, made]
 
 
 ## Where a workpiece would lie: {"pos", "surface"} or {"error"}.
@@ -49,15 +64,16 @@ static func surface_at(a: GameAuthority, target: Dictionary) -> Dictionary:
 			var hit: Vector3 = target.get("position", GameAuthority.micro_center(mc))
 			var c := GameAuthority.micro_center(mc)
 			return {"pos": Vector3(clampf(hit.x, c.x - 0.2, c.x + 0.2), (mc.y + 1) * VoxelDefs.MICRO_SIZE,
-				clampf(hit.z, c.z - 0.2, c.z + 0.2)), "surface": surf}
+				clampf(hit.z, c.z - 0.2, c.z + 0.2)), "surface": surf,
+				"where": "on the rock" if surf == "stone" else "on the ground"}
 		"entity":
 			var e := a.entities.get_entity(int(target["id"]))
 			match e.get("type", ""):
 				"stump":
-					return {"pos": (e["pos"] as Vector3) + Vector3(0, float(e["height"]), 0), "surface": "wood"}
+					return {"pos": (e["pos"] as Vector3) + Vector3(0, float(e["height"]), 0), "surface": "wood", "where": "on the stump"}
 				"log":
 					var hit: Vector3 = target.get("position", e["pos"])
-					return {"pos": Vector3(hit.x, float((e["pos"] as Vector3).y) + float(e["radius"]), hit.z), "surface": "wood"}
+					return {"pos": Vector3(hit.x, float((e["pos"] as Vector3).y) + float(e["radius"]), hit.z), "surface": "wood", "where": "on the log"}
 	return {"error": "Lay it on the ground, a rock, a stump or a log."}
 
 

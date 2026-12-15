@@ -18,7 +18,7 @@ The world is built from voxels. 1 m blocks break into 2×2×2 cells of 0.5 m, wh
 
 The Godot debugger (editor F5) slows the threaded world builder down to one thread. For real performance numbers, run `run_without_debugger.bat` (Windows). Edit `GODOT` at the top of the file if Godot isn't on your PATH.
 
-A new game starts with nothing. To skip ahead, **F6 → "Give test kit"** gives you six tools and a basket.
+A new game starts with nothing. To skip ahead, press **F6** for the debug menu: **"Give test kit"** on its Items page gives you six tools and a basket.
 
 ## Controls
 
@@ -31,10 +31,11 @@ A new game starts with nothing. To skip ahead, **F6 → "Give test kit"** gives 
 | Hold left mouse | Use the held tool (empty slot = bare hands) |
 | Right mouse | Place the selected block, or lay stock on a surface to craft |
 | E | Pick up, gather, open a workpiece; hold E to scoop loose material |
-| I | Inventory |
+| Tab | Inventory |
 | Q / Ctrl+Q | Drop one / drop the stack |
 | F5 / F9 | Quicksave / quickload |
-| F3, F6, F10 | Performance overlay, spawn panel, benchmark |
+| F6 | Debug menu: spawn items, test kit, time skips, fly, back to spawn, saves, graphics, benchmark |
+| F3, F10, T | Performance overlay, benchmark, skip 1 hour |
 
 ## Layout
 
@@ -47,7 +48,7 @@ A new game starts with nothing. To skip ahead, **F6 → "Give test kit"** gives 
 | `scripts/entities/` | Trees, logs, dropped items, plants and workpieces, plus how they are drawn. |
 | `scripts/gameplay/` | `GameAuthority` (the single gateway for every change), inventory, quality, durability, crafting, gathering and curing. |
 | `scripts/player/` | Player controller, voxel movement and hit feedback. |
-| `scripts/ui/` | HUD, inventory, craft panel and debug spawn panel. |
+| `scripts/ui/` | HUD, inventory, craft panel and debug menu. |
 | `scripts/save/` | Save and load. |
 | `scripts/bench/` | The F10 benchmark. |
 | `tests/` | The headless smoke test (the merge gate) and the boot test. |
@@ -58,7 +59,7 @@ A new game starts with nothing. To skip ahead, **F6 → "Give test kit"** gives 
 ```
 godot --headless --path . --import                      # once, and after adding a class_name
 godot --headless --path . -s res://tests/smoke_test.gd  # must exit 0 and end with "0 failed"
-godot --headless --path . -s res://tests/boot_test.gd   # drives the real scene; prints "BOOT TEST DONE"
+godot --headless --path . -s res://tests/boot_test.gd   # drives the real scene with real key presses; exits 1 if a check fails
 ```
 
 ## Working on it

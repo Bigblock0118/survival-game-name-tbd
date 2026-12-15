@@ -23,10 +23,11 @@ Craft       right mouse with stock (stick, nodule, billet, stalks, bark,
 Scoop       hold E on loose material (by hand, whatever you hold)
 Pick up     E on an item on the ground; E on nettles gathers them
 Drop        Q drops one, Ctrl+Q the whole stack
-Inventory   I: drag to move, Ctrl+drag moves one,
+Inventory   Tab: drag to move, Ctrl+drag moves one,
             Shift+click sends hotbar <-> basket, right-click splits
-Debug       F6 spawn any item   F3 performance   F2 graphics preset
-            T +1 hour   F5 quicksave   F9 quickload   F10 benchmark
+Debug       F6 debug menu (items, test kit, time, saves)
+            F3 performance   F2 graphics   T +1 hour
+            F5 quicksave   F9 quickload   F10 benchmark
 
 Digging is two steps: loosen or break the ground, then scoop it up.
 Tools wear out with use; better quality lasts longer.
@@ -129,7 +130,7 @@ func _build_clock() -> void:
 	p.add_child(box)
 	_clock = _label(box, 17, false)
 	var hint := _label(box, 12, false)
-	hint.text = "F1 controls   I inventory"
+	hint.text = "F1 controls   Tab inventory   F6 debug menu"
 	hint.modulate = Color(1, 1, 1, 0.6)
 
 

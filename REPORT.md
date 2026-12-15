@@ -7,6 +7,19 @@
 
 **Saves:** the save format is now version 4. Older saves are refused; start a new game.
 
+## Patch 2.1: first playtest fixes
+
+| You found / asked | What changed |
+|---|---|
+| E on a laid-down stick or stone did nothing | Fixed. E opened the craft panel, but the same key press then reached the panel, which closes on E, so it shut in the same frame. The player now marks E as used. |
+| Nothing said what to do after laying stock down | Placing now says what it's on and what to press next, for example "Laid the stick on the ground. Press E on it to choose what to make." With only one possible recipe it names it, or says to hold left mouse for timed jobs. The craft panel also says to choose from the list until you have. |
+| Inventory on Tab | **Tab** opens and closes the inventory. I no longer does. |
+| A debug menu | **F6** opens it. Four pages: **Items** (spawn any item, the test kit), **Time** (skip 1 h, 6 h, 1 or 2 days, or to the next dawn, noon, dusk or midnight; stop the clock), **Player** (fly, back to the spawn point) and **Game** (quicksave and quickload, graphics preset, performance overlay, controls, benchmark). The hotkeys still work on their own. |
+
+Time skips only move forward, and everything cures for the skipped hours at once. Seasoning and retting stay correct.
+
+Tests: the smoke test has 10 new checks (**238 / 238 pass**). The boot test now presses the real keys (right-click, E, Tab, F6, Esc) through the game's input path, so this kind of bug would have shown up. It now also exits with an error if any of its checks fail.
+
 ## Your decisions, as built
 
 | You chose | What it does now |

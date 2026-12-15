@@ -23,9 +23,10 @@ var startup_mesh_stats := {}
 var _autosave_timer := 0.0
 var _ready_done := false
 var inv_panel: InventoryPanel
-var spawn_panel: SpawnPanel
+var debug_menu: DebugMenu
 var craft_panel: CraftPanel
 var _tool_q := -1.0
+var _spawn_point := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -65,6 +66,7 @@ func _start_world() -> void:
 	authority.setup(world, entities, clock)
 	authority.feedback.connect(func(_pid, text): hud.message(text))
 	var spawn := _find_spawn()
+	_spawn_point = spawn
 	authority.add_player(1, spawn)
 	player = Player.new()
 	player.setup(authority, world, entities)
@@ -81,18 +83,19 @@ func _start_world() -> void:
 	inv_panel = InventoryPanel.new()
 	hud.add_child(inv_panel)
 	inv_panel.setup(authority, player)
-	spawn_panel = SpawnPanel.new()
-	hud.add_child(spawn_panel)
-	spawn_panel.setup(authority)
+	debug_menu = DebugMenu.new()
+	hud.add_child(debug_menu)
+	debug_menu.setup(authority, clock)
+	debug_menu.action.connect(_debug_action)
 	craft_panel = CraftPanel.new()
 	hud.add_child(craft_panel)
 	craft_panel.setup(authority)
 	craft_panel.finished.connect(_close_panels)
 	player.workpiece_opened.connect(_open_workpiece)
 	apply_quality(quality)
-	hud.message("Early spring, day 1. You have nothing. F1 shows the controls, I opens the inventory.", 10.0)
+	hud.message("Early spring, day 1. You have nothing. F1 shows the controls, Tab opens the inventory.", 10.0)
 	hud.message("Look for fallen sticks under the trees, stones along the stream and chert nodules on the limestone hill to the east.", 14.0)
-	hud.message("Right-click a stick or nodule onto a rock, stump or the ground to craft with it (E on it to choose). F6 has the old test kit.", 16.0)
+	hud.message("Right-click a stick or nodule onto a rock, stump or the ground, then press E on it to choose what to make. F6 opens the debug menu (test kit, items, time).", 16.0)
 	for e in GameData.errors():
 		hud.message("DATA ERROR: " + e, 30.0)
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
@@ -183,39 +186,74 @@ func apply_quality(q: int) -> void:
 	player.camera.far = renderer.view_distance + 20.0
 
 
+## Tab toggles the inventory. Godot uses Tab to move focus between buttons,
+## so it is caught here, before the GUI sees it (except while typing).
+func _input(event: InputEvent) -> void:
+	if not _ready_done or not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	if event.keycode == KEY_TAB and not get_tree().paused:
+		if get_viewport().gui_get_focus_owner() is LineEdit:
+			return
+		_toggle_panel(inv_panel)
+		get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not _ready_done or not (event is InputEventKey) or not event.pressed or event.echo:
 		return
 	match event.keycode:
 		KEY_ESCAPE:
-			if inv_panel.visible or spawn_panel.visible or craft_panel.visible:
+			if inv_panel.visible or debug_menu.visible or craft_panel.visible:
 				_close_panels()
 			else:
 				_set_paused(not get_tree().paused)
-		KEY_I:
-			if not get_tree().paused:
-				_toggle_panel(inv_panel)
 		KEY_F6:
 			if not get_tree().paused:
-				_toggle_panel(spawn_panel)
+				_toggle_panel(debug_menu)
 		KEY_F1:
-			hud.toggle_help()
+			_debug_action("help")
 		KEY_F2:
+			_debug_action("quality")
+		KEY_F3:
+			_debug_action("perf")
+		KEY_F5:
+			_debug_action("save")
+		KEY_F9:
+			_debug_action("load")
+		KEY_F10:
+			_debug_action("benchmark")
+		KEY_T:
+			debug_menu.skip_hours(1.0)
+
+
+## Debug and game actions shared by the hotkeys and the debug menu.
+func _debug_action(what: String) -> void:
+	match what:
+		"help":
+			hud.toggle_help()
+		"quality":
 			apply_quality((quality + 1) % 3)
 			hud.message("Quality: %s" % quality_name())
-		KEY_F3:
+		"perf":
 			hud.toggle_perf()
-		KEY_F5:
+		"save":
 			_quicksave()
-		KEY_F9:
+		"load":
 			_quickload()
-		KEY_F10:
+		"benchmark":
 			if not benchmark.running and not get_tree().paused:
+				_close_panels()
 				hud.message("Benchmark running (about 25 s)...", 6.0)
 				benchmark.run(self)
-		KEY_T:
-			clock.hours += 1.0
-			hud.message("Time skipped to %s" % clock.label())
+		"fly":
+			player.flying = not player.flying
+			player.velocity = Vector3.ZERO
+			hud.message("Flying: %s" % ("on (Space up, Ctrl down)" if player.flying else "off"))
+		"to_spawn":
+			player.position = _spawn_point
+			player.velocity = Vector3.ZERO
+			authority.update_player_position(1, _spawn_point)
+			hud.message("Back at the spawn point.")
 
 
 func _toggle_panel(panel: Control) -> void:
@@ -228,7 +266,7 @@ func _toggle_panel(panel: Control) -> void:
 
 
 func _close_panels() -> void:
-	for panel in [inv_panel, spawn_panel, craft_panel]:
+	for panel in [inv_panel, debug_menu, craft_panel]:
 		if panel.visible:
 			panel.call("close")
 	player.input_enabled = true
