@@ -15,7 +15,7 @@ These weren't covered by the roadmap, so they were asked and answered in the rev
 |---|---|---|
 | Can the meters kill you? | **Yes: die, respawn, drop items** | Hypothermia, thirst or starvation kills you. You start again at the spawn point with fresh meters. Everything you carried lies where you fell, and your basket keeps what was in it. |
 | Where does food come from before foraging? | **Food items, F6 only** | Nine early-spring foods exist as items with calories and nutrients, and you can eat them. You get them from the F6 panel for now. Foraging is planned for M4, alongside fire. |
-| Is wetness part of M3? (roadmap open question) | **Yes: wading and swimming soak you** | Standing in the stream wets you. Wet clothes make you feel the cold much more. You dry slowly in the air. |
+| Is wetness part of M3? (roadmap open question) | **Yes: wading and swimming soak you** | Standing in the stream wets you, more the deeper it is. Wet clothes make you feel the cold much more. You dry slowly in the air. |
 
 ## What the player sees
 
@@ -63,7 +63,7 @@ Early spring follows the time of day: **1.5 °C at 05:30**, **12 °C at 14:30**,
 **Hooks for fire and shelter.** `GameAuthority.warmth_sources` is a list of named warmth providers, each adding degrees to the air you feel. Fire (M4) and shelter (M5) plug in there, and nothing else in the meter code needs to change. Until then, F6 has a **"Warmth stand-in"** that goes through the same hook, so nights can be tested.
 
 ### Wetness
-- Standing in water: up to **40** (legs) when wading, **100** when the water reaches your chest. It takes about a game minute.
+- Standing in water wets you **in proportion to how deep it is** (changed after the first playtest). Water at your feet is measured up to its surface. It reaches **100** at 1.3 m (chest height) or deeper, so ankle-deep (0.25 m) gives about 19, knee-deep (0.5 m) about 38 and waist-deep (1 m) about 77. You reach that level within about a game minute. Stepping from deep water into shallow water lets you dry back down to the shallow level, but no further while you stand in it.
 - Out of the water you dry by 6 points per game hour, plus 0.8 for every °C of felt warmth. Wet legs dry in about 3 hours on a spring afternoon. A soaking at night takes most of the night to dry.
 - Wet clothes raise the temperature you need, by up to **+10 °C** when soaked.
 - Stages: Damp (> 5), Wet (> 35), Soaked (> 70).

@@ -15,10 +15,6 @@ extends RefCounted
 
 const STEP_HOURS := 1.0 / 60.0   # one game minute
 const GROUPS := ["protein", "fat", "carbs", "greens"]
-## Water depth at the player, as the authority measures it.
-const DRY := 0
-const WADING := 1
-const SUBMERGED := 2
 
 
 static func cfg(section: String) -> Dictionary:
@@ -182,7 +178,8 @@ static func _low_group_defs(v: Dictionary) -> Array:
 # --- stepping ----------------------------------------------------------------------
 
 ## Advance one player's vitals by `dt` game hours.
-## ctx: {"air_c", "warmth_c", "activity" (0-1), "water_depth" (DRY/WADING/SUBMERGED)}.
+## ctx: {"air_c", "warmth_c", "activity" (0-1), "water_depth_m" (how deep the
+## water is where the player stands, 0 when dry)}.
 ## Returns events: {"kind": "wake"|"collapse"|"death", "text", "cause"}.
 static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	var events := []
@@ -199,12 +196,12 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	var shivering: bool = float(v["core"]) < float(b["shiver_below"])
 
 	# Wetness: water soaks you fast; out of it you dry with felt warmth.
-	var depth := int(ctx.get("water_depth", DRY))
-	if depth != DRY:
-		var cap := 100.0 if depth == SUBMERGED else float(we["wade_cap"])
+	var depth := float(ctx.get("water_depth_m", 0.0))
+	if depth > 0.0:
+		var cap := wet_cap(depth)
 		if float(v["wet"]) < cap:
 			v["wet"] = minf(cap, float(v["wet"]) + float(we["soak_per_hour"]) * dt)
-	else:
+	if depth <= 0.0 or float(v["wet"]) > wet_cap(depth):
 		var dry := float(we["dry_base_per_hour"]) + float(we["dry_per_c_hour"]) * maxf(0.0, felt)
 		v["wet"] = maxf(0.0, float(v["wet"]) - dry * dt)
 
@@ -264,6 +261,12 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	if cause != "":
 		events.append({"kind": "death", "cause": cause})
 	return events
+
+
+## How wet standing in water this deep (metres) gets you: 0 at the surface,
+## 100 at soaked_depth_m (chest height) or deeper.
+static func wet_cap(depth_m: float) -> float:
+	return 100.0 * clampf(depth_m / float(cfg("wetness")["soaked_depth_m"]), 0.0, 1.0)
 
 
 # --- eating and drinking ----------------------------------------------------------
