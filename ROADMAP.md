@@ -26,7 +26,7 @@ Platform: Godot 4.8 stable, pure GDScript. Minimum spec: an RTX 2060 with 16 GB 
 | M1 – M1.2 | Data foundation, inventory, durability, HUD | First draft built |
 | M2 | Gathering, crafting framework, tool stages, curing | First draft built |
 | M3 | Survival meters, wetness, death and respawn | First draft built (latest) |
-| M4 | Fire | Planned |
+| M4 | Fire and foraging | Planned |
 | M5 | Shelter | Planned |
 | M6 | Stone Age playtest and tuning | Planned |
 | M7 | Co-op | Planned (position not confirmed) |
@@ -58,14 +58,18 @@ These are basic first versions. Any of their mechanics may be updated as the gam
   - Body temperature with four hypothermia stages (speed, crafting, sprint), death at 28 °C. Work and walking make heat; shivering burns food.
   - Wetness (decided in M3): wading wets you to 40, chest-deep water to 100; you dry slowly in air; wet clothes raise the warmth you need by up to 10 °C.
   - Hydration: drink at water (hold E); death after 12 game hours at 0.
-  - Nutrition: kcal plus protein, fat, starch and greens, each with its own effect when low; a stomach limits eating; cooked foods give more. Nine food items, F6 only until foraging is placed.
+  - Nutrition: kcal plus protein, fat, starch and greens, each with its own effect when low; a stomach limits eating; cooked foods give more. Nine food items, F6 only until foraging arrives in M4.
   - Fatigue: hours awake lower crafting quality and speed; sleep with Z anywhere; time x10 while every player sleeps; the cold wakes you; collapse at 48 h.
   - Death and respawn (decided in M3): everything carried is dropped where you died; you respawn at the spawn point.
   - Warmth hook (`GameAuthority.warmth_sources`) for fire and shelter; an F6 stand-in uses it until then.
 
 ## Planned
 
-### M4: Fire
+### M4: Fire and foraging
+
+Fire and foraging come together: foraged food is what you cook, and acorns need water and time before they are worth eating.
+
+**Fire**
 
 - Ignition with a fire drill or bow drill. Tinder dryness matters.
 - A fire registers in `GameAuthority.warmth_sources` (built in M3) to warm nearby players, and dries wet clothes faster (drying already scales with felt warmth).
@@ -75,6 +79,15 @@ These are basic first versions. Any of their mechanics may be updated as the gam
 - Heat and light radius, which feeds body temperature.
 - Basic cooking.
 - Open: how rain affects fire. Fire spread is deferred.
+
+**Foraging** (the food items and eating exist since M3; this puts them in the world)
+
+- **Plants gathered with E:** ramps, dandelion greens and nettle tops, in the damp valley and the meadows. They work like the existing nettle patches. Nettle patches give fibre today; their tops become food too.
+- **Cattail roots at the stream edge.** They need digging, and wading in gets you wet under the M3 wetness rules.
+- **Acorns gathered under oaks,** then leached in water over game time (like retting) into the existing acorn meal.
+- **Regrowth:** picked patches come back over game days. Nettle patches don't regrow yet either; they will.
+- **Fish and small game.** Much bigger than the rest: they need animals, a spear (the fire-hardened spear, still unplaced) or traps, and AI to go with them. The raw and cooked fish and meat items exist since M3.
+- Open: fish and small game may be too big for this milestone. Keep them in M4, or split them into their own milestone after it?
 
 ### M5: Shelter
 
@@ -118,11 +131,8 @@ Suggested to come before the copper bridge; not yet confirmed.
 
 ## Stone Age slice features not yet placed in a milestone
 
-- Foraging, with an early-spring food list: cattail roots, nettles, ramps, dandelion, fish, small game and leached acorns. The food items and eating exist since M3 (F6 only); gathering them in the world does not.
-- Fishing.
-- One small game animal.
 - A wolf as pressure at night.
-- A fire-hardened spear.
+- A fire-hardened spear (fish and small game in M4 need a spear or traps).
 - A hafted knife.
 - A drying rack.
 - Bedding (M3 sleep is on the bare ground, which needs 3 °C more warmth).

@@ -14,7 +14,7 @@ These weren't covered by the roadmap, so they were asked and answered in the rev
 | Question | Answer | What it does now |
 |---|---|---|
 | Can the meters kill you? | **Yes: die, respawn, drop items** | Hypothermia, thirst or starvation kills you. You start again at the spawn point with fresh meters. Everything you carried lies where you fell, and your basket keeps what was in it. |
-| Where does food come from before foraging? | **Food items, F6 only** | Nine early-spring foods exist as items with calories and nutrients, and you can eat them. You get them from the F6 panel for now. Foraging still has no milestone. |
+| Where does food come from before foraging? | **Food items, F6 only** | Nine early-spring foods exist as items with calories and nutrients, and you can eat them. You get them from the F6 panel for now. Foraging is planned for M4, alongside fire. |
 | Is wetness part of M3? (roadmap open question) | **Yes: wading and swimming soak you** | Standing in the stream wets you. Wet clothes make you feel the cold much more. You dry slowly in the air. |
 
 ## What the player sees
