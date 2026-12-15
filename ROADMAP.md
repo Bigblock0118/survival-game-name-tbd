@@ -161,7 +161,7 @@ Where it goes (decided by Block): spoilage comes with food, so it arrives with M
 | M3.2 | Display units: metric or US (asked for by Kyle) | First draft built |
 | M4 | Fire and foraging | Fire: first draft built (latest). The rest of fire, plant foraging and spoilage: planned |
 | M4.1 | Fish and small game (decided by Block) | Planned |
-| M5 | Building, shelter included (decided by Block) | Planned |
+| M5 | Building, with shelter and new block types (decided by Block) | Planned |
 | M6 | Stone Age playtest and tuning | Planned |
 | M7 | Co-op | Planned |
 | M8 | Copper bridge | Planned |
@@ -288,6 +288,7 @@ M5 is the building update, replacing "Shelter". It is modelled on Vintage Storyâ
 
 - **Placing processed materials:** logs, cut timber, sod, packed earth and rough stone, placed as full blocks or as 0.5 m cells. Processed blocks are made by crafting; otherwise a placed cell stays the harvested form (loose dirt, rubble, cut sod), as it does now.
 - **Oriented pieces:** slabs, stairs and logs, placed facing a chosen way.
+- **New block types (decided by Block):** a good portion of the new block types come with the building mechanics, from Block's brainstorm under "Blocks and materials". Which ones is still open, and the block storage has to grow for them (see "Open questions").
 - **Enclosure and room detection:** a flood-fill check of enclosure, roof coverage, openings and insulation. Shelter classes: windbreak, lean-to, partial and enclosed (or none). Each warms players through `GameAuthority.warmth_sources` (built in M3).
 - **Support rule (decided by Block, kept from the shelter plan):** placed parts need support, and each material can only span so far. Beams can be that support, but they aren't required (see "Beams" below).
 - **Cellars** (moved here from "Deferred features"): player-built, earth-cooled cellars slow spoilage. Spoilage comes with food, before M5 (see "Spoilage and preservation" under "Tool stages").
@@ -373,7 +374,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 
 **Room for many block types (decided by Block):** the game's planning leaves room for many block types to be added, each with multiple variants and properties. The block storage has to grow for this (see "Block data" under "Open questions").
 
-The list below is Block's brainstorm of blocks to add or improve, from the Stone Age to early copper. It is not decided: an item becomes a plan when it is placed in a milestone. The notes in brackets say what is already built, or where a matching decision already sits.
+The list below is Block's brainstorm of blocks to add or improve, from the Stone Age to early copper. It is not decided: an item becomes a plan when it is placed in a milestone. A good portion of these come with M5 building (decided by Block); which ones is still open. The notes in brackets say what is already built, or where a matching decision already sits.
 
 - **Approach:**
   - Keep the 1 m block / 0.5 m cell structure. Most placed building pieces are processed or loose forms. Trees, raw logs, fires and workpieces stay entities.
@@ -426,7 +427,7 @@ The list below is Block's brainstorm of blocks to add or improve, from the Stone
 
 ## Code structure
 
-- **Block storage that can grow:** Block decided that the plan leaves room for many block types with variants and properties (see "Blocks and materials"), so the world's block storage has to grow. How and when is open (see "Block data" under "Open questions").
+- **Block storage that can grow:** Block decided that the plan leaves room for many block types with variants and properties (see "Blocks and materials"), so the world's block storage has to grow, in time for M5, where a good portion of the new block types arrive (decided by Block). How is open (see "Block data" under "Open questions").
 - **Split up `game_authority.gd` (planned by Block, once a milestone stabilizes).** It is the central hub and is already over 1,150 lines, and continued growth makes parallel work and reviews harder. Extract focused helpers that the authority forwards to, the way it already forwards crafting to `Workpieces` and fire rules to `Fires`. Candidates: survival stepping (`survive_now` and the meters), fire integration, and the settling logic (granular slumping and items settling).
   - It is a large rewrite of a shared file, so both developers agree on when (see "Leave alone" in `CLAUDE.md`). Do it between milestones, when no other branch is changing the file.
   - Until then, new systems go in their own helper, not in `game_authority.gd`.
@@ -482,11 +483,12 @@ The list below is Block's brainstorm of blocks to add or improve, from the Stone
 25. **Roof angles and peaks:** which roof angles and peaks are allowed?
 26. **Underground supports:** what counts as supported underground, such as how far apart beams can be, and do the wood species or condition matter?
 27. **Old shelter parts:** the shelter plan listed poles, bark slabs, bough or thatch bundles and leaf-litter bedding. Which of them stay as building materials? (Its support rule stays; decided by Block.)
-28. **Block data:** decided by Block: leave room for many block types, each with variants and properties. Today a placed block stores only a material number (one byte: about 250 kinds at most, with no variants or per-block data), and block properties are fixed tables in `voxel_defs.gd`, not data files. Making room means wider block numbers, block types defined in `data/` like items, and a per-block data layer for variants (species, condition, moisture, fertility), across the world, the save file and the threaded mesher. That is a large rework to propose before building. When should it happen: before M5 adds processed blocks, or with them?
-29. **Thin pieces:** the block brainstorm has bark sheets, wattle panels, fences and bedding as thin blocks, but the smallest voxel is a 0.5 m cell. Make them entities, or add thin shapes, as M5 adds slabs and stairs?
-30. **Ash piles:** should a burned-out fire leave an ash pile you can collect (ash is a decided fertilizer)? That would also clear away the cold-ash fires, which now stay in the world for good.
+28. **Block data:** decided by Block: leave room for many block types, each with variants and properties. Today a placed block stores only a material number (one byte: about 250 kinds at most, with no variants or per-block data), and block properties are fixed tables in `voxel_defs.gd`, not data files. Making room means wider block numbers, block types defined in `data/` like items, and a per-block data layer for variants (species, condition, moisture, fertility), across the world, the save file and the threaded mesher. It has to be ready for M5, where a good portion of the new block types arrive (decided by Block). Still open: its design, a large rework to propose before building.
+29. **M5 block types:** which of the brainstormed blocks come with M5? M5's plan already has logs, cut timber, sod, packed earth, rough stone, slabs and stairs; which others join them?
+30. **Thin pieces:** the block brainstorm has bark sheets, wattle panels, fences and bedding as thin blocks, but the smallest voxel is a 0.5 m cell. Make them entities, or add thin shapes, as M5 adds slabs and stairs?
+31. **Ash piles:** should a burned-out fire leave an ash pile you can collect (ash is a decided fertilizer)? That would also clear away the cold-ash fires, which now stay in the world for good.
 
 Raised by M3.1 (crafting depth):
 
-31. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
-32. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90 quality; skill reaches 50 after about 200 strikes. Right for the playtest?
+32. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
+33. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90 quality; skill reaches 50 after about 200 strikes. Right for the playtest?
