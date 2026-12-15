@@ -33,21 +33,21 @@ The plan for how tools grow from the first stick to iron. Stages 0 to 2 are the 
 
 ### Stage 0: Improvised (from the start, quality up to 40)
 
-- **Tools:** sticks and branches (a digging stick, a club), unmodified stones (a hammerstone, a hand-held flake), basic fibre cordage.
+- **Tools:** sticks and branches (a digging stick, a club), unmodified stones (a hammerstone, a hand-held flake), basic cordage (withies, grass or cattail-leaf twine).
 - **How they're made:** by hand or on the ground, with little shaping. They break often, work slowly and waste material.
 - **What they open up:** gathering, shelter framing, slow soil loosening, and the first night if fire and cover come first.
 - **Pressure:** broken tools and slow work make any long job costly.
 
 ### Stage 1: Basic worked (first day or two, quality up to 70)
 
-- **Tools:** a whittled digging stick and spear (pointed, bark off), knapped flakes, simple scrapers and choppers, better cordage.
+- **Tools:** a whittled digging stick and spear (pointed, bark off), knapped flakes, simple scrapers and choppers, better cordage (nettle fibre, inner-bark cord, spruce-root lashing).
 - **How they're made:** on a simple surface (a log, a flat rock) by whittling and knapping. Tool quality starts to matter: speed, durability, waste.
 - **What they open up:** faster digging and woodwork; first hunting, butchery and hide scraping; better temporary shelters; the base for hafting.
 - **Pressure eased:** the player moves from constant tool worry to short-term stability.
 
 ### Stage 2: Refined (late Stone Age, quality up to 100)
 
-- **Tools:** shaped digging sticks and spears, early wooden hoes, refined blades, points and scrapers, hafted tools (a stone head, a wooden handle, cordage or resin), better wooden mallets.
+- **Tools:** shaped digging sticks and spears, early wooden hoes, refined blades, points and scrapers, hafted tools (a stone head, a wooden handle, cordage or resin), sinew and rawhide cordage, better wooden mallets.
 - **How they're made:** multi-step shaping, careful knapping and hafting. Material choice and condition (dry or green, species) matter a lot. Fire hardens some wooden pieces.
 - **What they open up:** efficient early tools, hide working, better containers, solid semi-permanent shelters. Cell-by-cell harvesting stays the default.
 - **Leads to:** pottery and fireclay.
@@ -69,6 +69,28 @@ The plan for how tools grow from the first stick to iron. Stages 0 to 2 are the 
 - **Tools:** iron and steel tools that hold an edge far longer; specialised tools for mining, forestry, farming and building. Metal hammers are needed for proper forging. Powered blowers (metal bearings, better power transfer).
 - **Needs:** a bloomery first, then larger furnaces, with tighter airflow and heat balance.
 - **What it opens up:** large-scale building, land clearing and industrial precursors. Metal makes kinetics and automation worth building. Later come machine tools and steam, on the same material-quality and hands-on rules.
+
+### Cordage (decided)
+
+Cordage comes in several realistic forms. Some need more tooling, and they serve different purposes.
+
+- **One item for general binding.** "Cordage" stays one item, with a material part: nettle, inner bark, withy, grass, sinew or rawhide. Each is scored on the binding role by the existing material and quality rules, so recipes such as the hafted axe accept any cordage.
+- **A separate item only where a use needs a specific kind,** for example a bowstring, a net, or root lashing for stitching bark.
+
+The forms, by tool stage:
+
+- **Stage 0, by hand:**
+  - **Withies:** twisted green willow or hazel shoots. Heavy, stiff shelter lashing.
+  - **Grass or cattail-leaf twine:** quick to make, weak, and rots fast.
+- **Stage 1:**
+  - **Nettle fibre** (as built: by hand, after retting): general binding, fishing line and nets.
+  - **Inner-bark cord:** basswood (linden) or willow bark, stripped with a sharp flake, then soaked or retted. Strong rope and baskets.
+  - **Spruce-root lashing:** dug up and split with a flake. Stitching bark containers.
+- **Stage 2, with hunting and hide work:**
+  - **Sinew:** needs butchery and a scraper; it shrinks tight as it dries. Hafting and bowstrings.
+  - **Rawhide thong:** from hide scraping and cutting. Heavy lashing and hafting.
+
+Where they go: withies, grass twine, inner-bark cord and spruce-root lashing are on the Stone Age "not yet placed" list. Sinew and rawhide go with fish and small game (M4) or with hide scraping, wherever those land.
 
 ## Status
 
@@ -145,7 +167,7 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
 - **Cattail roots at the stream edge.** They need digging, and wading in gets you wet under the M3 wetness rules.
 - **Acorns gathered under oaks,** then leached in water over game time (like retting) into the existing acorn meal.
 - **Regrowth:** picked patches come back over game days. Nettle patches don't regrow yet either; they will.
-- **Fish and small game.** Much bigger than the rest: they need animals, a spear (the fire-hardened spear above) or traps, and AI to go with them. Spears and the first butchery go with them. The raw and cooked fish and meat items exist since M3.
+- **Fish and small game.** Much bigger than the rest: they need animals, a spear (the fire-hardened spear above) or traps, and AI to go with them. Spears and the first butchery go with them. Sinew and rawhide cordage go with them too, or with hide scraping, wherever those land (see "Cordage" under "Tool stages"). The raw and cooked fish and meat items exist since M3.
 - Open: fish and small game may be too big for this milestone. Keep them in M4, or split them into their own milestone after it?
 
 ### M5: Shelter
@@ -202,7 +224,11 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - A hafted knife.
 - A club (Stage 0).
 - Simple scrapers and choppers (Stage 1).
-- Hide scraping (Stage 1; see the open questions about hides).
+- Hide scraping (Stage 1; see the open questions about hides). Sinew and rawhide cordage go with it or with fish and small game, wherever those land.
+- Withies: twisted green willow or hazel shoots, for heavy shelter lashing (Stage 0 cordage).
+- Grass or cattail-leaf twine: quick, weak, rots fast (Stage 0 cordage).
+- Inner-bark cord from basswood (linden) or willow, for strong rope and baskets (Stage 1 cordage).
+- Spruce-root lashing, for stitching bark containers (Stage 1 cordage).
 - Refined blades and points (Stage 2).
 - An early wooden hoe (Stage 2).
 - A wooden mallet (Stage 2).
@@ -251,10 +277,9 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 11. **Death penalty:** respawn with 80% water, 1500 kcal and nutrients at 40, items left where you died. Right for the playtest?
 12. **Field guide unlocks:** show every page from the start (as now), or unlock pages as things are found or made?
 
-Conflicts between the tool-stage plan and the rest of the roadmap (full-block tools is decided: see "Tool stages"):
+Conflicts between the tool-stage plan and the rest of the roadmap (full-block tools and cordage are decided: see "Tool stages"):
 
 13. **Farming and husbandry:** the tool-stage plan has small-scale farming and pens at Stage 2, but this roadmap defers both with no milestone. A small Stone Age version, or keep them deferred?
 14. **Hides:** Stage 1 has hide scraping in the first days; hide processing is in M8. Split it (scraping early, full processing for bellows in M8)?
 15. **Hammers:** M8 used to list "tongs and hammers" among the first copper tools, but the plan says metal hammers come with bronze and wooden hammers do the work in Stage 3. Which?
-16. **Cordage:** the plan has basic (Stage 0) and better (Stage 1) cordage; the game has one cordage item whose quality depends on retting. Enough, or two items?
-17. **Hand-held flakes:** Stage 0 has unmodified stones as flakes; in the game, sharp flakes are struck from a nodule with a hammerstone. Add naturally sharp stones you can pick up, or keep it as is?
+16. **Hand-held flakes:** Stage 0 has unmodified stones as flakes; in the game, sharp flakes are struck from a nodule with a hammerstone. Add naturally sharp stones you can pick up, or keep it as is?
