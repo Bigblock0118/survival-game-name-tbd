@@ -18,7 +18,7 @@ Pillars:
 
 Rules for tools, across every stage (see "Tool stages" below):
 
-- Most early tools work at the 0.5 m cell scale. Specialised later tools unlock whole blocks and bulk removal.
+- Most early tools work at the 0.5 m cell scale. The exception is the wooden spade, which cuts whole blocks of soft soil (sod and dirt). Whole blocks of hard material and fast bulk removal come with metal tools.
 - Material quality (species, moisture, processing) and crafting care affect durability and performance at every stage. Poor materials still work, but worse.
 - Wooden tools stay useful in niches after metal arrives.
 - Each stage eases survival enough to try the next scale of project, but never removes the underlying needs.
@@ -28,6 +28,8 @@ Platform: Godot 4.8 stable, pure GDScript. Minimum spec: an RTX 2060 with 16 GB 
 ## Tool stages
 
 The plan for how tools grow from the first stick to iron. Stages 0 to 2 are the game's quality stages: Improvised (quality up to 40), Basic (up to 70) and Refined (up to 100). Stages 3 to 5 come with the copper bridge (M8) and the later ages. Conflicts between this plan and the rest of the roadmap are listed under "Open questions".
+
+**Decided:** the wooden spade keeps cutting whole sod and dirt blocks, as built in M0.2. This list was brainstormed before the spade was built, and the built game wins.
 
 ### Stage 0: Improvised (from the start, quality up to 40)
 
@@ -54,7 +56,7 @@ The plan for how tools grow from the first stick to iron. Stages 0 to 2 are the 
 
 - **Tools:** hafted copper-edged axes, adzes, knives, chisels and basic picks; better scrapers and leather tools; the first metal tongs. Wooden hammers still do most of the work.
 - **Needs:** charcoal (a pit), fireclay crucibles, basic bellows (leather and wood), ore concentration (panning, a sluice) and smelting (a pit or a crucible). Casting comes first; real forging waits for metal hammers. Intermittent pumping is enough.
-- **What it opens up:** the first practical full-block and bulk tools, faster woodwork, leather work and building, longer tool life, larger shelters, surplus and winter preparation.
+- **What it opens up:** the first practical full-block tools for hard material, and bulk tools; faster woodwork, leather work and building, longer tool life, larger shelters, surplus and winter preparation.
 
 ### Stage 4: Improved copper and early bronze (Later ages: Bronze)
 
@@ -188,7 +190,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - **Bellows,** made from leather and wood (hides for the bags), which work in bursts. Lower quality means more frequent bursts are needed; intermittent pumping is enough. Needed to push enough air into the fire for smelting heat.
 - Geological prospecting from surface signs. Panning, a sluice and a sieve.
 - Smelting: a pit or bowl furnace, a fireclay crucible, then a simple furnace.
-- **First copper tools (Stage 3):** hafted copper-edged axes, adzes, knives, chisels and basic picks; better scrapers and leather tools; the first metal tongs. Wooden hammers still do most of the work. These are the first practical full-block and bulk tools.
+- **First copper tools (Stage 3):** hafted copper-edged axes, adzes, knives, chisels and basic picks; better scrapers and leather tools; the first metal tongs. Wooden hammers still do most of the work. These are the first practical full-block tools for hard material, and bulk tools.
 - Casting comes first; forging waits for metal hammers (bronze).
 
 ### Later ages
@@ -265,16 +267,15 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 11. **Death penalty:** respawn with 80% water, 1500 kcal and nutrients at 40, items left where you died. Right for the playtest?
 12. **Field guide unlocks:** show every page from the start (as now), or unlock pages as things are found or made?
 
-Conflicts between the tool-stage plan and the rest of the roadmap:
+Conflicts between the tool-stage plan and the rest of the roadmap (full-block tools is decided: see "Tool stages"):
 
-13. **Full-block tools:** the plan makes copper the first stage with practical full-block tools, but the wooden spade already cuts whole sod and dirt blocks (M0.2). Keep it, slow it down, or restrict it?
-14. **Farming and husbandry:** the tool-stage plan has small-scale farming and pens at Stage 2, but this roadmap defers both with no milestone. A small Stone Age version, or keep them deferred?
-15. **Hides:** Stage 1 has hide scraping in the first days; hide processing is in M8. Split it (scraping early, full processing for bellows in M8)?
-16. **Hammers:** M8 used to list "tongs and hammers" among the first copper tools, but the plan says metal hammers come with bronze and wooden hammers do the work in Stage 3. Which?
-17. **Cordage:** the plan has basic (Stage 0) and better (Stage 1) cordage; the game has one cordage item whose quality depends on retting. Enough, or two items?
-18. **Hand-held flakes:** Stage 0 has unmodified stones as flakes; in the game, sharp flakes are struck from a nodule with a hammerstone. Add naturally sharp stones you can pick up, or keep it as is?
+13. **Farming and husbandry:** the tool-stage plan has small-scale farming and pens at Stage 2, but this roadmap defers both with no milestone. A small Stone Age version, or keep them deferred?
+14. **Hides:** Stage 1 has hide scraping in the first days; hide processing is in M8. Split it (scraping early, full processing for bellows in M8)?
+15. **Hammers:** M8 used to list "tongs and hammers" among the first copper tools, but the plan says metal hammers come with bronze and wooden hammers do the work in Stage 3. Which?
+16. **Cordage:** the plan has basic (Stage 0) and better (Stage 1) cordage; the game has one cordage item whose quality depends on retting. Enough, or two items?
+17. **Hand-held flakes:** Stage 0 has unmodified stones as flakes; in the game, sharp flakes are struck from a nodule with a hammerstone. Add naturally sharp stones you can pick up, or keep it as is?
 
 Raised by M3.1 (crafting depth):
 
-19. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
-20. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90 quality; skill reaches 50 after about 200 strikes. Right for the playtest?
+18. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
+19. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90 quality; skill reaches 50 after about 200 strikes. Right for the playtest?
