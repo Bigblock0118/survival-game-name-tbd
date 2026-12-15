@@ -1,6 +1,6 @@
 # Roadmap
 
-This file holds the full plan: the vision, every milestone (built so far and planned), the features waiting for a milestone, and the decisions still open. `REPORT.md` covers only the current milestone. Rules already decided live in `CLAUDE.md`.
+This file holds the full plan: the vision, every milestone (built so far and planned), the features waiting for a milestone, and the decisions still open. `REPORT.md` covers only the current milestone. `CLAUDE.md` describes the current design and lists the few things that must not change.
 
 When a milestone ends or a decision is made, update this file in the same branch. `CLAUDE.md` tells every Claude Code session to plan from this file, to ask about the open questions instead of answering them, and to change the plan only in a reviewed pull request.
 
@@ -39,7 +39,7 @@ Milestones M3 to M8 are a proposal: their order and grouping can still change.
 
 ## Built so far (first drafts)
 
-These are basic first versions, meant to be updated as development continues. The design decisions behind them, listed in `CLAUDE.md`, stand unless they are changed.
+These are basic first versions. Any of their mechanics may be updated as the game progresses. Only what would break the game or is certain to cause conflicts stays fixed (see "Leave alone" in `CLAUDE.md`).
 
 - **M0, technical spike.** A custom sparse voxel world in GDScript (no voxel module): 256×64×256 blocks in 16³ chunks, threaded meshing, harvesting, trees as entities, saves and a benchmark. The go/no-go result was go.
 - **M0.1, first playtest fixes.** 0.5 m cells (2×2×2 per block), per-cell hit damage with faster tool timings, placeholder swing, particles and sounds, technique tree felling (notch, then back cut), and a 1 m jump.
