@@ -162,4 +162,4 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 1. **How exact should the HUD be?** It now shows °C, % and kcal. A stricter realism option would show only stage names ("Cold", "Thirsty").
 2. **Morning cold:** the game starts at 08:00 at about 3 °C. A player who stands still starts shivering within the first hour. Is that the right first impression, or should a new game start later in the morning?
 3. **Death penalty:** respawning with 80% water and 1500 kcal, and items left where you died. Is that right?
-4. **Still open from M2:** curing times, mistake tolerance, bark drying, chert from the ground, weight display, placing from the basket, broken tools leaving parts, and when co-op comes (see `ROADMAP.md`).
+4. **Still open from M2:** curing times, mistake tolerance, bark drying, chert from the ground, weight display, placing from the basket, and broken tools leaving parts (see `ROADMAP.md`). When co-op comes is decided: once the game works solo, after the M6 playtest.

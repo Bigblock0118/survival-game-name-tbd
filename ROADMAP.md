@@ -133,7 +133,7 @@ Where it goes: with fish and small game, wherever those land (M4 for now). It ne
 | M4 | Fire and foraging | Planned |
 | M5 | Shelter | Planned |
 | M6 | Stone Age playtest and tuning | Planned |
-| M7 | Co-op | Planned (position not confirmed) |
+| M7 | Co-op | Planned |
 | M8 | Copper bridge | Planned |
 | Later | Bronze, iron, kinetics, industry | Not started |
 
@@ -212,7 +212,7 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
 
 ### M7: Co-op
 
-Suggested to come before the copper bridge; not yet confirmed.
+Comes once all core systems have been tested and the game works solo (after the M6 Stone Age playtest and tuning). Until then, every system stays co-op ready (the Architecture rules in `CLAUDE.md`), so adding co-op later needs no rewrite.
 
 - 2–8 players. A listen server first, then a dedicated headless server.
 - Chunk sync. Every edit goes through the authority, which is already in place.
@@ -301,8 +301,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 5. **Weight display:** kg, or a load bar only?
 6. **Placing from the basket:** should right-click fall back to the basket when the hotbar has none of the item?
 7. **Broken tools:** should they leave parts behind (a haft to reuse, a head to re-haft)?
-8. **Co-op position:** before the copper bridge (M7) or after?
-9. **HUD precision:** the survival meters show °C, % and kcal. Keep the numbers, or show only stage names for more realism?
-10. **Start time:** a new game starts at 08:00 at about 3 °C, so an idle player shivers within the first hour. Keep it, or start later?
-11. **Death penalty:** respawn with 80% water, 1500 kcal and nutrients at 40, items left where you died. Right for the playtest?
-12. **Cold-hammering:** should cold-hammering also re-edge worn copper tools (like re-edging stone tools in M3.1), and should over-hammering make copper brittle until it's heated to soften it again (annealing)?
+8. **HUD precision:** the survival meters show °C, % and kcal. Keep the numbers, or show only stage names for more realism?
+9. **Start time:** a new game starts at 08:00 at about 3 °C, so an idle player shivers within the first hour. Keep it, or start later?
+10. **Death penalty:** respawn with 80% water, 1500 kcal and nutrients at 40, items left where you died. Right for the playtest?
+11. **Cold-hammering:** should cold-hammering also re-edge worn copper tools (like re-edging stone tools in M3.1), and should over-hammering make copper brittle until it's heated to soften it again (annealing)?
