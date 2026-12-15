@@ -29,6 +29,7 @@ Drop        Q drops one, Ctrl+Q the whole stack
 Inventory   Tab: drag to move, Ctrl+drag moves one,
             Shift+click sends hotbar <-> basket, right-click splits
 Guide       G: field guide (recipes, materials, how things work)
+Units       Esc menu: metric (°C, kg, m) or US (°F, lb, ft)
 Debug       F6 debug menu (items, test kit, time, saves)
             F3 performance   F2 graphics   T +1 hour
             F5 quicksave   F9 quickload   F10 benchmark
@@ -309,8 +310,8 @@ func _build_pause() -> void:
 	_pause = PanelContainer.new()
 	_pause.add_theme_stylebox_override("panel", panel_style(Color(0.05, 0.05, 0.04, 0.9)))
 	_pause.set_anchors_preset(Control.PRESET_CENTER)
-	_pause.position = Vector2(-130, -120)
-	_pause.size = Vector2(260, 240)
+	_pause.position = Vector2(-130, -140)
+	_pause.size = Vector2(260, 280)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	_pause.add_child(box)
@@ -324,6 +325,14 @@ func _build_pause() -> void:
 		b.text = pair[0]
 		b.pressed.connect(pair[1].emit)
 		box.add_child(b)
+		if pair[0] == "Resume":
+			# Player setting, kept in user://settings.cfg (see Units).
+			var u := Button.new()
+			u.text = "Units: " + Units.setting_name()
+			u.pressed.connect(func():
+				Units.toggle()
+				u.text = "Units: " + Units.setting_name())
+			box.add_child(u)
 	_pause.visible = false
 	_root.add_child(_pause)
 
@@ -430,15 +439,15 @@ func set_vitals(v: Dictionary, air_c: float, felt_c: float, warmth: Dictionary) 
 	var b := Survival.cfg("body")
 	var lo := float(b["fatal_below"])
 	var hi := float(b["normal_c"])
-	var feel := "Air %.0f °C" % air_c
+	var feel := "Air %s" % Units.temp(air_c, 0)
 	if not warmth.is_empty():
 		var parts := PackedStringArray()
 		for k in warmth:
-			parts.append("%+.0f %s" % [float(warmth[k]), k])
-		feel += ", feels %.0f °C (%s)" % [felt_c, ", ".join(parts)]
-	feel += "   need %.0f °C" % Survival.comfort_c(v)
+			parts.append("%s %s" % [Units.temp_diff(float(warmth[k]), 0, true), k])
+		feel += ", feels %s (%s)" % [Units.temp(felt_c, 0), ", ".join(parts)]
+	feel += "   need %s" % Units.temp(Survival.comfort_c(v), 0)
 	_air.text = feel
-	_vital("Body", (float(v["core"]) - lo) / (hi - lo), "%.1f °C  %s" % [float(v["core"]), Survival.temp_name(v)],
+	_vital("Body", (float(v["core"]) - lo) / (hi - lo), "%s  %s" % [Units.temp(float(v["core"]), 1), Survival.temp_name(v)],
 		_stage_color(Survival.temp_stage(v)))
 	_vital("Water", float(v["water"]) / 100.0, "%d%%  %s" % [roundi(float(v["water"])), Survival.water_name(v)],
 		_stage_color(Survival.water_stage(v)))
@@ -547,7 +556,7 @@ func set_load(kg: float, speed: float, sprint_ok: bool, heavy_kg: float) -> void
 	var state := "light" if speed >= 0.999 else ("slowed x%.2f" % speed)
 	if not sprint_ok:
 		state += ", no sprint"
-	_load_label.text = "Load %.0f kg  (%s)" % [kg, state]
+	_load_label.text = "Load %s  (%s)" % [Units.mass(kg, 0), state]
 
 
 class Crosshair extends Control:

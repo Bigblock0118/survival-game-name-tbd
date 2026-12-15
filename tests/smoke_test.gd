@@ -45,6 +45,7 @@ func _run() -> void:
 	report["mesh_thread_scaling"] = Benchmark.thread_scaling(world, 96)
 	_test_data()
 	_test_guide()
+	_test_units()
 	_test_quality()
 	_test_inventory()
 	_test_durability_rules()
@@ -1370,6 +1371,29 @@ func _test_guide() -> void:
 	check(GuideBook.plain("recipe:" + pat_rid).contains("Start with"), "a recipe page says what to start with")
 	check(GuideBook.purpose("hammerstone") != "" and GuideBook.purpose("stick") != "", "the HUD has a purpose line for held items")
 	check(GuideBook.purpose("").contains("scoop"), "the HUD tells empty hands what they can do")
+
+
+func _test_units() -> void:
+	print("-- display units (metric / US)")
+	var was := Units.imperial()
+	Units.set_imperial(false, false)
+	check(Units.temp(37.0, 1) == "37.0 °C" and Units.mass(6.5) == "6.5 kg" and Units.length(1.3) == "1.3 m" and Units.small(24.0) == "24 cm",
+		"metric: %s, %s, %s, %s" % [Units.temp(37.0, 1), Units.mass(6.5), Units.length(1.3), Units.small(24.0)])
+	var body_page := GuideBook.plain("entry:temperature")
+	check(body_page.contains("37 °C") and not body_page.contains("{c:"), "guide text tokens become metric numbers")
+	Units.set_imperial(true, false)
+	check(Units.temp(37.0, 1) == "98.6 °F" and Units.temp(0.0) == "32 °F", "US: 37.0 °C reads %s, 0 °C reads %s" % [Units.temp(37.0, 1), Units.temp(0.0)])
+	check(Units.temp_diff(10.0, 0, true) == "+18 °F", "US: a +10 °C difference reads %s" % Units.temp_diff(10.0, 0, true))
+	check(Units.mass(10.0) == "22.0 lb" and Units.length(1.0, 0) == "3 ft" and Units.small(2.54) == "1 in",
+		"US: %s, %s, %s" % [Units.mass(10.0), Units.length(1.0, 0), Units.small(2.54)])
+	body_page = GuideBook.plain("entry:temperature")
+	check(body_page.contains("98.6 °F") and body_page.contains("96.8 °F") and not body_page.contains("°C"), "guide body page shows only °F in US units")
+	var all_c := []
+	for p in GuideBook.all_pages():
+		if GuideBook.plain(p).contains("°C") or GuideBook.plain(p).contains(" kg"):
+			all_c.append(p)
+	check(all_c.is_empty(), "no guide page shows °C or kg in US units %s" % str(all_c))
+	Units.set_imperial(was, false)
 
 
 func _test_debug_time() -> void:

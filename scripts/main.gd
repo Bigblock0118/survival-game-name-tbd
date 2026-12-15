@@ -452,7 +452,7 @@ func _target_info() -> Array:
 					acts.append(_strip_action(e, tool))
 				acts.append(["E", "Inspect", true])
 			"log":
-				title = "%s log (%s, %.1f m)" % [TreeLogic.SPECIES[e["species"]]["name"], e.get("condition", "green"), float(e["length"])]
+				title = "%s log (%s, %s)" % [TreeLogic.SPECIES[e["species"]]["name"], e.get("condition", "green"), Units.length(float(e["length"]))]
 				if ToolDefs.can_chop(tool):
 					acts.append(["Hold LMB", "Cut a billet (%d/%d)" % [int(e.get("buck", 0)), Gathering.buck_needed(e)], true])
 				else:
@@ -486,7 +486,7 @@ func _target_info() -> Array:
 			"item":
 				var st := GameAuthority.entity_stack(e)
 				title = Inventory.label(st)
-				acts.append(["E", "Pick up (%.1f kg)" % Inventory.stack_weight(st), true])
+				acts.append(["E", "Pick up (%s)" % Units.mass(Inventory.stack_weight(st)), true])
 		var rmb := _rmb_action(t)
 		if not rmb.is_empty():
 			acts.append(rmb)
@@ -575,7 +575,7 @@ func _perf_text() -> String:
 		"Chunks drawn %d   terrain tris %d" % [r.chunk_mesh_count(), r.total_tris],
 		"Remesh last %.1f ms  avg %.1f ms   edit->visible %.0f ms" % [r.last_mesh_ms, avg, r.edit_latency_ms],
 		"Remesh queue %d   entities %d" % [r.pending_count(), entities.entities.size()],
-		"Quality %s   view %.0f m" % [quality_name(), r.view_distance],
+		"Quality %s   view %s" % [quality_name(), Units.length(r.view_distance, 0)],
 		"Pos %.1f %.1f %.1f   %s" % [p.x, p.y, p.z, "flying" if player.flying else ("ground" if player.on_floor else "air")],
 		"GPU %s" % RenderingServer.get_video_adapter_name(),
 	])
