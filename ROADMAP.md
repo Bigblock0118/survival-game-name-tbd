@@ -163,7 +163,7 @@ Where it goes (decided by Block): spoilage comes with food, so it arrives with M
 | M3.2 | Display units: metric or US (asked for by Kyle) | First draft built |
 | M4 | Fire and foraging | Fire: first draft built (latest). The rest of fire, plant foraging and spoilage: planned |
 | M4.1 | Fish and small game (decided by Block) | Planned |
-| M5 | Building, with shelter and new block types (decided by Block) | Planned |
+| M5 | Building, with shelter, new block types and lighting (decided by Block) | Planned |
 | M6 | Stone Age playtest and tuning | Planned |
 | M7 | Co-op | Planned |
 | M8 | Copper bridge | Planned |
@@ -292,6 +292,7 @@ M5 is the building update, replacing "Shelter". It is modelled on Vintage Storyâ
 - **Shelter parts (decided by Block):** poles, bark slabs, bough or thatch bundles and leaf-litter bedding stay as building materials.
 - **Oriented pieces:** slabs, stairs and logs, placed facing a chosen way.
 - **New block types (decided by Block):** a good portion of the new block types come with the building mechanics, from Block's brainstorm under "Blocks and materials". Which ones is decided while working on M4 and M5 (decided by Block), and the block storage has to grow for them (see "Block data" under "Open questions").
+- **Lighting (decided by Block):** comes at the same time as building. Torches first, since they are the only light that fits the current mechanics and items. A lit torch can light fires. Details are still open (see "Open questions").
 - **Enclosure and room detection:** a flood-fill check of enclosure, roof coverage, openings and insulation. Shelter classes: windbreak, lean-to, partial and enclosed (or none). Each warms players through `GameAuthority.warmth_sources` (built in M3).
 - **Support rule (decided by Block, kept from the shelter plan):** placed parts need support, and each material can only span so far. Beams can be that support, but they aren't required (see "Beams" below).
 - **Cellars** (moved here from "Deferred features"): player-built, earth-cooled cellars slow spoilage. Spoilage comes with food, before M5 (see "Spoilage and preservation" under "Tool stages").
@@ -345,6 +346,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
   - Then larger furnaces, with tighter airflow and heat balance.
   - Farming: an ard or plough (with draft animals), fertilizing at scale, irrigation, larger-scale farming.
 - **Kinetics and automation** in the spirit of Create.
+- **Lighting through the ages (decided by Block):** after M5's torches, candles, lanterns and other light sources used in history, changing with each age.
 - **Industry** (19thâ€“20th century).
 
 ## Stone Age slice features not yet placed in a milestone
@@ -476,8 +478,9 @@ The list below is Block's brainstorm of blocks to add or improve, from the Stone
 12. **Underground supports:** what counts as supported underground, such as how far apart beams can be, and do the wood species or condition matter?
 13. **Block data:** decided by Block: the storage must hold many blocks efficiently, with variants and unique IDs, and leave room for many block types with properties. Today a placed block stores only a material number (one byte: about 250 kinds at most, with no variants or per-block data), and block properties are fixed tables in `voxel_defs.gd`, not data files. Block estimates about 200 block types in early development and over 800 by the Iron Age, so block numbers need at least two bytes (up to about 65,000 kinds). Making room means wider block numbers, block types defined in `data/` like items, and a per-block data layer for variants (species, condition, moisture, fertility), across the world, the save file and the threaded mesher. It has to be ready for M5, where a good portion of the new block types arrive (decided by Block). Still open: its design, which needs more brainstorming, and is a large rework to propose before building.
 14. **Thin pieces:** the block brainstorm has bark sheets, wattle panels, fences and bedding as thin blocks, but the smallest voxel is a 0.5 m cell. Make them entities, or add thin shapes, as M5 adds slabs and stairs?
-15. **Drying racks:** is the rack that dries bark the same drying rack that's planned for food (M4)?
+15. **Torches:** what is a torch made from (a stick with birch bark, resin or fat?), how long does it burn, and what puts it out (water, and rain once weather exists)?
+16. **Drying racks:** is the rack that dries bark the same drying rack that's planned for food (M4)?
 
 Raised by M3.1 (crafting depth):
 
-16. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
+17. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
