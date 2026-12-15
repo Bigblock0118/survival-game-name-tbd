@@ -130,6 +130,7 @@ func _run() -> void:
 	main._unhandled_input(_key(KEY_ESCAPE))
 	await _frames(2)
 	_expect(not main.debug_menu.visible and not paused, "Esc closes the debug menu")
+	main.authority.debug_refill(1)   # the skips above ran the survival meters; start the rest fresh
 	print("hud target text: ", main._target_text())
 	# M2: lay a stick down in front of the player and open the craft panel.
 	main.authority.give_stack(1, Gathering.stack_of("stick", "oak", "deadwood", 2))
@@ -167,6 +168,46 @@ func _run() -> void:
 		await _frames(2)
 		_expect(not main.craft_panel.visible and player.input_enabled, "E closes the craft panel again")
 	await _test_guide_and_prompts(main, player)
+	# M3: survival meters through the real HUD and keys.
+	await _frames(2)
+	print("hud air: ", main.hud._air.text)
+	for k in main.hud._vital_rows:
+		print("  hud ", k, ": ", (main.hud._vital_rows[k][2] as Label).text)
+	print("  ", main.hud._diet.text)
+	main.authority.debug_give_stack(1, Quality.make_stack("fish_cooked", 2))
+	for a3 in Inventory.addresses(inv):
+		var st3 = Inventory.get_slot(inv, a3)
+		if st3 != null and st3["item"] == "fish_cooked":
+			main.authority.request_move(1, a3, "hotbar:3")
+	player.select_slot(3)
+	var kcal_before: float = main.authority.vitals(1)["kcal"]
+	await _frames(1)
+	var eat_row: Array = main._rmb_action(player.target)
+	print("eat prompt: ", eat_row, "  held line: ", main.hud._held_use.text)
+	_expect(eat_row.size() == 3 and str(eat_row[1]).begins_with("Eat") and main.hud._held_use.text.contains("eat"),
+		"with food held, the HUD offers RMB: eat")
+	player._place()
+	print("ate with right-click: ", float(main.authority.vitals(1)["kcal"]) > kcal_before, " hud: ", (main.hud._vital_rows["Food"][2] as Label).text)
+	main.authority.vitals(1)["awake"] = 10.0
+	main.authority.debug_warmth_c = 15.0
+	player._unhandled_input(_key(KEY_Z))
+	await _frames(3)
+	print("Z: asleep=", main.authority.vitals(1)["asleep"], " time x", main.clock.time_scale, " shade=", main.hud._sleep_shade.visible)
+	player._unhandled_input(_key(KEY_Z))
+	await _frames(2)
+	print("Z again: asleep=", main.authority.vitals(1)["asleep"], " time x", main.clock.time_scale, " shade=", main.hud._sleep_shade.visible)
+	main.authority.debug_warmth_c = 0.0
+	var before_death: Vector3 = player.position
+	player.position += Vector3(4, 0, 0)
+	await _frames(2)
+	main.authority.vitals(1)["core"] = 28.01
+	main.clock.hours = floorf(main.clock.hours / 24.0) * 24.0 + 26.0
+	await _frames(5)
+	print("died and respawned: deaths=", main.authority.players[1].get("deaths", 0), " at spawn=",
+		player.position.distance_to(main.authority.players[1]["spawn"]) < 0.5, " core=", main.authority.vitals(1)["core"])
+	player.position = before_death
+	main.authority.give_test_kit(1, player.position)
+	main.authority.debug_refill(1)
 	main._quicksave()
 	await _frames(5)
 	main._quickload()
@@ -197,6 +238,11 @@ func _test_guide_and_prompts(main: Node, player: Node) -> void:
 	_expect(main.hud._actions.get_child_count() > 0 and main._target_text().contains("[E]"), "the HUD lists what you can do with the workpiece")
 	print("held item line: ", main.hud._held_use.text)
 	_expect(main.hud._held_use.text != "", "the HUD says what the held item is for")
+	var keep_target: Dictionary = player.target
+	player.target = {"kind": "water", "micro": Vector3i.ZERO, "normal": Vector3i(0, 1, 0), "distance": 1.0, "position": Vector3.ZERO}
+	print("water prompts: ", main._target_text())
+	_expect(main._target_text().contains("[Hold E] Drink"), "looking at water, the HUD says hold E to drink")
+	player.target = keep_target
 	root.push_input(_key(KEY_G))
 	await _frames(2)
 	_expect(main.guide_panel.visible and not player.input_enabled and main.guide_panel.current_page() == "entry:first_day",

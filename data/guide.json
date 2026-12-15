@@ -1,5 +1,5 @@
 {
-	"_about": "The field guide (G in game). Chapters of written entries, plus pages built from the game data: one per recipe and one per item. Text is BBCode for a RichTextLabel. Tokens: {item:ID}, {recipe:ID} and {entry:ID} become links named after their target ({item:ID|own text} sets the link text); {auto:NAME} inserts a table built from the data files (stages, tiers, quality, curing, surfaces, mistakes, fracture, carry, tools_by_stage), so numbers stay current. GameData checks every token and every item at startup. An entry can carry \"status\": \"planned\" (not started) or \"building\" (being built now) and \"milestone\": \"M3\" for a system that isn't in the game yet: the page says so. When the milestone lands, rewrite the page and drop the status.",
+	"_about": "The field guide (G in game). Chapters of written entries, plus pages built from the game data: one per recipe and one per item. Text is BBCode for a RichTextLabel. Tokens: {item:ID}, {recipe:ID} and {entry:ID} become links named after their target ({item:ID|own text} sets the link text); {auto:NAME} inserts a table built from the data files (crafting: stages, tools_by_stage, tiers, quality, curing, surfaces, mistakes, fracture, carry; survival: climate, comfort, body_stages, wetness, water, energy, diet, foods, rest, respawn), so numbers stay current. GameData checks every token and every item at startup. An entry can carry \"status\": \"planned\" (not started) or \"building\" (being built now) and \"milestone\": \"M3\" for a system that isn't in the game yet: the page says so. When the milestone lands, rewrite the page and drop the status.",
 	"_sources_about": "How to get each item that no recipe makes. Every item needs either a recipe that outputs it or a line here.",
 	"chapters": [
 		{
@@ -18,6 +18,7 @@
 						"[b]5. Cordage.[/b] Gather {item:nettle_stalks|nettle stalks} (E on a nettle patch). Drop them on the ground for a day to ret, then twist {recipe:cordage|cordage}.",
 						"[b]6. A real axe.[/b] Knap a {recipe:axe_head|stone axe head}, then bind head, haft and cordage into a {recipe:hafted_stone_axe|hafted stone axe}. Or fold a {recipe:bark_basket|bark basket} to carry more.",
 						"[b]7. Wood.[/b] Fell a tree ({entry:felling|how}), cut a {item:billet|billet} from the log and carve a {recipe:wooden_spade|wooden spade}. A stump makes a good bench.",
+						"[b]Stay alive.[/b] Drink at the stream (look at the water and hold E). Watch the meters top left: nights are close to freezing, and the stream soaks you if you wade in. See {entry:temperature|body temperature} and {entry:water|water}. For now, food comes from the debug menu (F6).",
 						"Stuck? The box under the crosshair lists the keys that work on what you're looking at. A grey line says what's missing."
 					]
 				},
@@ -38,7 +39,8 @@
 						"[b]Under the crosshair:[/b] what you're looking at. Below that are the keys that work on it right now, each with a key badge, such as [b]Hold LMB[/b], [b]E[/b] or [b]RMB[/b]. A grey line is an action you can't do yet, and it says why (for example \"needs a hammerstone\").",
 						"[b]Above the hotbar:[/b] what you're holding and what it's for. 1-6 or the mouse wheel changes it.",
 						"[b]Left of the hotbar:[/b] the basket on your back and how full it is. [b]Right:[/b] your load. Weight only slows you down, it never stops you picking things up.",
-						"[b]Top left:[/b] the day and time, and the main keys. F1 lists every control. G opens this guide; Tab opens the inventory."
+						"[b]Top left:[/b] the day and time, the air temperature and the temperature you need, then your meters: [b]Body[/b] (core temperature), [b]Water[/b], [b]Food[/b] (energy), [b]Rest[/b] (hours awake) and [b]Clothes[/b] (wetness), and a [b]Diet[/b] line with your four nutrient groups. A bar turns amber when a stage starts and red once it stops you sprinting. A message appears whenever a meter changes stage.",
+						"F1 lists every control. G opens this guide; Tab opens the inventory."
 					]
 				}
 			]
@@ -157,70 +159,71 @@
 					"text": [
 						"A game day lasts 48 real minutes, so a game hour is 2 real minutes. The day and time are shown top left.",
 						"It's early spring: the sun rises at about 06:20 and sets at about 18:40. Nights are dark; plan your work for daylight.",
-						"Time drives slow processes such as {entry:curing|seasoning and retting}. F6 → Time skips ahead while you're testing."
+						"Time drives slow processes such as {entry:curing|seasoning and retting} and your survival meters. F6 → Time skips ahead while you're testing, but your meters run through the skipped time too."
 					]
 				},
 				{
 					"id": "climate",
-					"title": "Climate and seasons",
-					"status": "building",
-					"milestone": "M3",
+					"title": "Climate and air temperature",
 					"text": [
-						"The world is set in early spring. The plan for the first survival milestone is days around 12 °C and nights close to freezing (1-2 °C), so the first night is dangerous but survivable with {entry:fire|fire} and {entry:shelter|shelter}.",
-						"Full seasons and climates that change with latitude come later. They need a larger world that loads in pieces.",
-						"Weather is also planned for later. How rain affects fires is still an open question."
+						"It's early spring. The air temperature follows the time of day: {auto:climate}",
+						"The top-left panel shows the air temperature and the temperature you [b]need[/b] to stay comfortable. When the air you feel is colder than that, your {entry:temperature|body temperature} starts to fall.",
+						"{auto:comfort}",
+						"A new game starts at 08:00, when it is still only a few degrees. Keep moving and keep dry. Nights are the dangerous part until there is {entry:fire|fire} and {entry:shelter|shelter}.",
+						"Full seasons, climates that change across a larger world, rain and weather come later. There is no clothing yet, so everyone feels the cold the same."
 					]
 				},
 				{
 					"id": "temperature",
-					"title": "Body temperature",
-					"status": "building",
-					"milestone": "M3",
+					"title": "Body temperature and wetness",
 					"text": [
-						"You'll have a body temperature that follows the air around you. Cold nights pull it down; a {entry:fire|fire} and a {entry:shelter|shelter} hold it up.",
-						"Getting too cold works in stages of hypothermia, each one worse than the last, so you see it coming and can act. If it goes all the way, you die (see {entry:death|death and respawn}).",
-						"[b]Wetness.[/b] Standing in the stream soaks you. Being wet chills you much faster, and you dry only slowly in the air."
+						"Your core temperature (Body, top left) is normally 37 °C. When the air you feel is colder than you need (see {entry:climate|climate}), you lose heat: the colder it is, the faster. When it's warmer, you warm back up.",
+						"Working (swinging a tool) and walking make heat. Below 36 °C you shiver: it warms you a little, but it burns {entry:food|food} and tires you faster.",
+						"[b]Hypothermia stages:[/b]",
+						"{auto:body_stages}",
+						"[b]Wetness.[/b] {auto:wetness} Being wet raises the temperature you need, by up to 10 °C when soaked, so a wet night is far colder than a dry one.",
+						"[b]Staying warm for now:[/b] keep working, stay out of the water after dark, and don't stand still at night. {entry:fire|Fire} (M4) and {entry:shelter|shelter} (M5) will add warmth. F6 has a warmth stand-in for testing."
 					]
 				},
 				{
 					"id": "food",
 					"title": "Food and nutrition",
-					"status": "building",
-					"milestone": "M3",
 					"text": [
-						"Food will have calories and 3-4 nutrient groups, and its quality matters, like everything else you make or gather. Eating only one thing won't keep you well.",
-						"Cooking changes what a food gives you.",
-						"[b]For now, food comes from the debug menu (F6).[/b] Foraging comes later; the early-spring foods planned are cattail roots, nettles, ramps, dandelion, fish, small game and leached acorns.",
+						"[b]For now, food comes from the debug menu (F6 → Items).[/b] Foraging isn't in a milestone yet. Select food on the hotbar and right-click to eat one portion.",
+						"[b]Energy.[/b] {auto:energy}",
+						"[b]Diet.[/b] Eating only one thing won't keep you well: the Diet line top left shows all four groups, with ! on the low ones. {auto:diet}",
+						"[b]Foods so far:[/b]",
+						"{auto:foods}",
+						"Cooked food gives more, because it's easier to digest. Cooking comes with {entry:fire|fire} (M4).",
 						"Starving to death sends you back to the start (see {entry:death|death and respawn})."
 					]
 				},
 				{
 					"id": "water",
 					"title": "Water",
-					"status": "building",
-					"milestone": "M3",
 					"text": [
-						"You'll need to drink, with the stream as your first source. Dying of thirst sends you back to the start (see {entry:death|death and respawn})."
+						"Look at the stream and [b]hold E[/b] to drink, a sip about every second. Some foods give a little water too.",
+						"{auto:water}",
+						"Stream water is always safe for now. Illness from bad water isn't in the game."
 					]
 				},
 				{
 					"id": "fatigue",
 					"title": "Sleep and fatigue",
-					"status": "planned",
-					"milestone": "M3",
 					"text": [
-						"The longer you stay awake, the lower the quality of what you craft.",
-						"Sleeping passes time ten times faster, once every player is in bed."
+						"The Rest meter counts hours awake. It builds faster while you work, and when you're thirsty, hungry, low on starch or shivering.",
+						"{auto:rest}",
+						"Press [b]Z[/b] to lie down anywhere, and Z again to get up. Sleeping on the bare ground needs 3 °C more warmth (see {entry:climate|climate}); bedding is planned.",
+						"Tiredness lowers the quality of what you craft. The craft panel says how much your state costs."
 					]
 				},
 				{
 					"id": "death",
 					"title": "Death and respawn",
-					"status": "building",
-					"milestone": "M3",
 					"text": [
-						"You can die of cold, thirst or starvation. When you do, you wake up back at the start.",
-						"Everything you carried stays where you died. Go back for it, but think about what killed you before you set off."
+						"You die if your body temperature falls too far (see {entry:temperature|body temperature}), if you go too long without {entry:water|water}, or if you starve (see {entry:food|food}).",
+						"You wake up back at the start. {auto:respawn}",
+						"Everything you carried stays where you died, and a basket keeps what was in it. Go back for your things, but deal with what killed you before you set off."
 					]
 				},
 				{
@@ -264,6 +267,15 @@
 		"limestone_rubble": "Break limestone with a hammerstone, then scoop up the rubble.",
 		"chert": "Break chert rock with a hammerstone, then scoop up the fragments. Knappable nodules only come from the surface for now.",
 		"sod_block": "Cut out an intact grass block with a wooden spade.",
-		"dirt_block": "Cut out an intact dirt block with a wooden spade."
+		"dirt_block": "Cut out an intact dirt block with a wooden spade.",
+		"cattail_root": "Not found in the world yet: foraging has no milestone so far. Get it from the debug menu for now (F6 → Items).",
+		"ramps": "Not found in the world yet: foraging has no milestone so far. Get it from the debug menu for now (F6 → Items).",
+		"dandelion_greens": "Not found in the world yet: foraging has no milestone so far. Get it from the debug menu for now (F6 → Items).",
+		"fish_raw": "Not found in the world yet: foraging has no milestone so far. Get it from the debug menu for now (F6 → Items).",
+		"meat_raw": "Not found in the world yet: foraging has no milestone so far. Get it from the debug menu for now (F6 → Items).",
+		"acorn_meal": "Not found in the world yet: foraging has no milestone so far. Get it from the debug menu for now (F6 → Items).",
+		"cattail_root_roasted": "Cooking needs {entry:fire|fire}, planned for M4. Get it from the debug menu for now (F6 → Items).",
+		"fish_cooked": "Cooking needs {entry:fire|fire}, planned for M4. Get it from the debug menu for now (F6 → Items).",
+		"meat_cooked": "Cooking needs {entry:fire|fire}, planned for M4. Get it from the debug menu for now (F6 → Items)."
 	}
 }

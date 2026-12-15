@@ -1,7 +1,7 @@
 class_name GameData
 extends RefCounted
-## Loads and validates data/materials.json, data/items.json and
-## data/recipes.json once, on first
+## Loads and validates data/materials.json, data/items.json,
+## data/recipes.json and data/survival.json once, on first
 ## use. Everything that describes materials, conditions, part roles, items,
 ## tools, quality constants and carrying rules comes from these files, so
 ## tuning needs no code changes. Problems are collected in `errors` (shown on
@@ -18,8 +18,12 @@ const ITEMS_PATH := "res://data/items.json"
 const RECIPES_PATH := "res://data/recipes.json"
 const GUIDE_PATH := "res://data/guide.json"
 ## Generated sections the field guide text may insert with {auto:NAME}.
-const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", "surfaces", "mistakes", "fracture", "carry"]
-const CATEGORIES := ["bulk", "block", "tool", "container", "material", "part"]
+const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", "surfaces", "mistakes", "fracture", "carry",
+	"climate", "comfort", "body_stages", "wetness", "water", "energy", "diet", "foods", "rest", "respawn"]
+const SURVIVAL_PATH := "res://data/survival.json"
+const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part"]
+const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
+const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn"]
 const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip"]
 const CRAFT_TOOLS := ["", "knap", "carve"]
 const RECIPE_KINDS := ["pattern", "steps"]
@@ -44,6 +48,7 @@ static func reload() -> bool:
 	var it := _read(ITEMS_PATH, errors)
 	var rc := _read(RECIPES_PATH, errors)
 	var gd := _read(GUIDE_PATH, errors)
+	var sv := _read(SURVIVAL_PATH, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
 		"conditions": m.get("conditions", {}), "roles": m.get("roles", {}),
@@ -54,6 +59,7 @@ static func reload() -> bool:
 		"recipes": rc.get("recipes", {}), "blanks": rc.get("blanks", {}), "surfaces": rc.get("surfaces", {}),
 		"craft": rc.get("settings", {}),
 		"guide": gd.get("chapters", []), "sources": gd.get("sources", {}),
+		"survival": sv,
 		"errors": errors,
 	}
 	Engine.set_meta(META, db)
@@ -125,6 +131,11 @@ static func surfaces() -> Dictionary:
 
 static func craft_cfg() -> Dictionary:
 	return _db()["craft"]
+
+
+## One section of data/survival.json ("body", "hydration", ...).
+static func survival_cfg(section: String) -> Dictionary:
+	return _db()["survival"].get(section, {})
 
 
 ## Curing rule for a material category ({} = none).
@@ -250,6 +261,7 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	for rid in db["recipes"]:
 		_validate_recipe(rid, db["recipes"][rid], db, errors)
 	_validate_guide(db, errors)
+	_validate_survival(db["survival"], errors)
 
 
 ## Every guide token must point at something real, and every item needs a way
@@ -300,6 +312,54 @@ static func _validate_guide(db: Dictionary, errors: Array[String]) -> void:
 					ok = GUIDE_AUTOS.has(id)
 			if not ok:
 				errors.append("guide: '{%s:%s}' points at nothing" % [kind, id])
+
+
+
+static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
+	for sec in SURVIVAL_SECTIONS:
+		if not sv.has(sec):
+			errors.append("survival: missing section '%s'" % sec)
+			return
+	var need := {
+		"climate": ["night_min_c", "day_max_c", "coldest_hour", "warmest_hour"],
+		"body": ["normal_c", "comfort_c", "cool_per_c_hour", "warm_per_hour", "exertion_heat_per_hour", "shiver_below",
+			"shiver_heat_per_hour", "sleep_comfort_penalty_c", "fatal_below", "stages"],
+		"wetness": ["wade_cap", "soak_per_hour", "dry_base_per_hour", "dry_per_c_hour", "comfort_penalty_c", "stages"],
+		"hydration": ["start", "drain_per_hour", "exertion_drain_per_hour", "sleep_mult", "sip_amount", "sip_seconds",
+			"fatal_hours_at_zero", "stages"],
+		"nutrition": ["start_kcal", "max_kcal", "burn_per_hour", "exertion_burn_per_hour", "shiver_burn_per_hour",
+			"stomach_size", "digest_per_hour", "fatal_hours_starving", "group_start", "group_fade_per_hour", "group_low",
+			"groups", "stages"],
+		"fatigue": ["start_awake", "exertion_extra_per_hour", "recover_per_hour", "min_to_sleep", "sleep_min_core_c",
+			"wake_below_core_c", "collapse_hours", "sleep_time_scale", "stages"],
+		"activity": ["work", "work_minutes", "walk", "sprint", "walk_above_mps", "sprint_above_mps"],
+		"respawn": ["hydration", "kcal", "groups", "awake"],
+	}
+	for sec in need:
+		for k in need[sec]:
+			if not (sv[sec] as Dictionary).has(k):
+				errors.append("survival %s: missing '%s'" % [sec, k])
+	var c: Dictionary = sv["climate"]
+	if float(c.get("night_min_c", 0)) > float(c.get("day_max_c", 0)):
+		errors.append("survival climate: night_min_c is above day_max_c")
+	if absf(float(c.get("warmest_hour", 0)) - float(c.get("coldest_hour", 0))) < 1.0:
+		errors.append("survival climate: warmest_hour and coldest_hour must differ")
+	# Stage lists must be ordered from mild to severe.
+	for sec in ["body", "hydration", "nutrition"]:
+		var last := INF
+		for st in sv[sec].get("stages", []):
+			if float(st.get("below", INF)) >= last:
+				errors.append("survival %s: stages must have falling 'below' values" % sec)
+			last = float(st.get("below", INF))
+	for sec in ["wetness", "fatigue"]:
+		var last := -INF
+		for st in sv[sec].get("stages", []):
+			if float(st.get("above", -INF)) <= last:
+				errors.append("survival %s: stages must have rising 'above' values" % sec)
+			last = float(st.get("above", -INF))
+	for g in sv["nutrition"].get("groups", {}):
+		if not FOOD_KEYS.has(g):
+			errors.append("survival nutrition: group '%s' is not a food key" % g)
 
 
 static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors: Array[String]) -> void:
@@ -408,6 +468,15 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 			_err.call(w, "unknown tool action '%s'" % a)
 	if d.get("category", "") == "container" and int(d.get("container", {}).get("slots", 0)) < 1:
 		_err.call(w, "container needs slots")
+	if d.get("category", "") == "food":
+		var fd: Dictionary = d.get("food", {})
+		if fd.is_empty() or float(fd.get("kcal", -1.0)) < 0.0 or float(fd.get("bulk", 0.0)) <= 0.0:
+			_err.call(w, "food needs a 'food' block with kcal >= 0 and bulk > 0")
+		for k in fd:
+			if not FOOD_KEYS.has(k):
+				_err.call(w, "unknown food key '%s'" % k)
+	if d.has("cooks_into") and not (db["items"] as Dictionary).has(d["cooks_into"]):
+		_err.call(w, "cooks_into '%s' is not an item" % d["cooks_into"])
 
 
 ## "LOOSE_DIRT" -> "Loose dirt" (the VoxelDefs display name).

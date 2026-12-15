@@ -81,7 +81,9 @@ func _button(parent: Control, text: String, f: Callable) -> Button:
 
 func _time_page() -> VBoxContainer:
 	var p := _page("Time", "Time only moves forward, so drying and retting stay correct. "
-		+ "Everything cures for the skipped hours at once. T on its own skips 1 hour.")
+		+ "Everything cures for the skipped hours at once. T on its own skips 1 hour.\n"
+		+ "Your survival meters also run through the skipped time (up to 48 hours), so a long skip "
+		+ "can leave you cold, thirsty or hungry. To skip without that, tick Freeze meters on the Items page first.")
 	var r1 := _row(p, "Skip")
 	for s in SKIPS:
 		_button(r1, s[0], skip_hours.bind(float(s[1])))

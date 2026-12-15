@@ -10,9 +10,9 @@ extends RefCounted
 const RECIPES_CHAPTER := "Recipes"
 const TOKEN := "\\{(\\w+):(\\w+)(?:\\|([^}]*))?\\}"
 const ITEMS_CHAPTER := "Materials and tools"
-const CATEGORY_ORDER := ["material", "part", "tool", "container", "bulk", "block"]
+const CATEGORY_ORDER := ["material", "part", "tool", "container", "food", "bulk", "block"]
 const CATEGORY_NAMES := {"material": "Raw material", "part": "Part", "tool": "Tool", "container": "Container",
-	"bulk": "Loose material", "block": "Block"}
+	"food": "Food", "bulk": "Loose material", "block": "Block"}
 const TOOL_VERBS := {"loosen": "loosens soil", "break": "breaks rock", "scoop": "scoops loose material",
 	"cut": "cuts out whole blocks", "chop": "fells trees and cuts logs", "knap": "knaps stone",
 	"carve": "carves wood", "strip": "peels bark"}
@@ -212,11 +212,111 @@ static func auto(name: String) -> String:
 				var wp := {"src": Gathering.stack_of("chert_nodule", "chert", cond)}
 				lines.append("  •  %s chert: about %.0f%% per strike with an average hammerstone, %.0f%% with a fine one" % [
 					cond.capitalize(), 100.0 * Crafting.fracture_chance(wp, 50.0), 100.0 * Crafting.fracture_chance(wp, 90.0)])
+		"climate":
+			var c := Survival.cfg("climate")
+			lines.append("Coldest about [b]%.1f °C[/b] around %s, warmest about [b]%.0f °C[/b] around %s. Evenings cool slowly; mornings warm up faster." % [
+				float(c["night_min_c"]), _clock(float(c["coldest_hour"])), float(c["day_max_c"]), _clock(float(c["warmest_hour"]))])
+		"comfort":
+			var b := Survival.cfg("body")
+			lines.append("In your starting clothes you need at least [b]%.0f °C[/b]. These raise it:" % float(b["comfort_c"]))
+			lines.append("  •  being wet: up to +%.0f °C when soaked" % float(Survival.cfg("wetness")["comfort_penalty_c"]))
+			var nu := Survival.cfg("nutrition")
+			for g in Survival.GROUPS:
+				var gd: Dictionary = nu["groups"][g]
+				if gd.has("comfort_c"):
+					lines.append("  •  low %s: +%.0f °C" % [str(gd["name"]).to_lower(), float(gd["comfort_c"])])
+			for st in nu["stages"]:
+				if float(st.get("comfort_c", 0.0)) > 0.0:
+					lines.append("  •  %s: +%.0f °C" % [str(st["name"]).to_lower(), float(st["comfort_c"])])
+			lines.append("  •  sleeping on bare ground: +%.0f °C" % float(b["sleep_comfort_penalty_c"]))
+		"body_stages":
+			var b := Survival.cfg("body")
+			for st in b["stages"]:
+				lines.append("  •  [b]%s[/b] below %.0f °C: %s" % [st["name"], float(st["below"]), _effects(st, "a warning (shivering burns food and tires you)")])
+			lines.append("  •  [b]Death[/b] below %.0f °C" % float(b["fatal_below"]))
+		"wetness":
+			var w := Survival.cfg("wetness")
+			var names := PackedStringArray()
+			for st in w["stages"]:
+				names.append("%s above %d" % [st["name"], int(st["above"])])
+			lines.append("Wading wets you up to [b]%d[/b] (out of 100); water up to your chest soaks you to 100 within about a game minute. Out of the water you dry by %.0f points an hour, plus %.1f for every °C of warmth you feel, so you dry much faster in the warm afternoon (and by a %s, once there is one). Stages: %s." % [
+				int(w["wade_cap"]), float(w["dry_base_per_hour"]), float(w["dry_per_c_hour"]), link("entry:fire", "fire"), ", ".join(names)])
+		"water":
+			var h := Survival.cfg("hydration")
+			lines.append("You start at %d%%. It drops by %.1f an hour, up to %.1f more while you work, and more slowly asleep. Each sip gives +%d." % [
+				int(h["start"]), float(h["drain_per_hour"]), float(h["exertion_drain_per_hour"]), int(h["sip_amount"])])
+			for st in h["stages"]:
+				lines.append("  •  [b]%s[/b] below %d%%: %s" % [st["name"], int(st["below"]), _effects(st, "a warning")])
+			lines.append("At 0%% you die after [b]%d game hours[/b]." % int(h["fatal_hours_at_zero"]))
+		"energy":
+			var nu := Survival.cfg("nutrition")
+			lines.append("You start with %d kcal and can hold up to %d. You burn %d an hour at rest, up to %d more while working and %d more while shivering: about %d a day if you take it easy." % [
+				int(nu["start_kcal"]), int(nu["max_kcal"]), int(nu["burn_per_hour"]), int(nu["exertion_burn_per_hour"]),
+				int(nu["shiver_burn_per_hour"]), int(float(nu["burn_per_hour"]) * 24.0)])
+			for st in nu["stages"]:
+				var at := "at 0 kcal" if float(st["below"]) < 1.0 else "below %d kcal" % int(st["below"])
+				lines.append("  •  [b]%s[/b] %s: %s" % [st["name"], at, _effects(st, "a warning")])
+			lines.append("Starving for [b]%d game hours[/b] kills you. Your stomach limits how fast you can eat: each portion fills part of it, and it empties by %d%% an hour." % [
+				int(nu["fatal_hours_starving"]), int(nu["digest_per_hour"])])
+		"diet":
+			var nu := Survival.cfg("nutrition")
+			lines.append("Four nutrient groups, each 0-100, start at %d and fade by %.1f an hour. Below %d, each has its own effect:" % [
+				int(nu["group_start"]), float(nu["group_fade_per_hour"]), int(nu["group_low"])])
+			for g in Survival.GROUPS:
+				var gd: Dictionary = nu["groups"][g]
+				lines.append("  •  [b]%s[/b], low: %s" % [gd["name"], _effects(gd, "no effect yet")])
+		"foods":
+			for iid in GameData.items():
+				if Survival.is_food(iid):
+					lines.append("  •  %s: %s" % [link("item:" + iid), _portion(iid)])
+		"rest":
+			var fa := Survival.cfg("fatigue")
+			for st in fa["stages"]:
+				lines.append("  •  [b]%s[/b] after %d h awake: %s" % [st["name"], int(st["above"]), _effects(st, "a warning")])
+			lines.append("  •  At [b]%d h[/b] you collapse and fall asleep where you stand." % int(fa["collapse_hours"]))
+			lines.append("Sleep needs at least %d h awake and a body temperature of at least %.0f °C. Each hour asleep takes away %d h of tiredness. You wake when rested, or when you get too cold (below %.1f °C). While every player sleeps, time runs [b]x%d[/b]." % [
+				int(fa["min_to_sleep"]), float(fa["sleep_min_core_c"]), int(fa["recover_per_hour"]), float(fa["wake_below_core_c"]), int(fa["sleep_time_scale"])])
+		"respawn":
+			var r := Survival.cfg("respawn")
+			lines.append("You come back with %d%% water, %d kcal and every nutrient group at %d." % [int(r["hydration"]), int(r["kcal"]), int(r["groups"])])
 		"carry":
 			var cc := GameData.carry_cfg()
 			lines.append("Weight only slows you down: full speed up to %d kg, then slower, down to x%.1f speed at %d kg. No sprinting above %d kg." % [
 				int(cc["comfortable_kg"]), float(cc["slowest_speed"]), int(cc["heavy_kg"]), int(cc["no_sprint_above_kg"])])
 	return "\n".join(lines)
+
+
+static func _clock(h: float) -> String:
+	return "%02d:%02d" % [int(h), roundi(fmod(h, 1.0) * 60.0)]
+
+
+## "speed x0.92, crafting x0.93, no sprinting" from a survival stage.
+static func _effects(st: Dictionary, none: String) -> String:
+	var parts := PackedStringArray()
+	if float(st.get("speed", 1.0)) < 1.0:
+		parts.append("speed x%s" % String.num(float(st["speed"]), 2))
+	if float(st.get("craft", 1.0)) < 1.0:
+		parts.append("crafting x%s" % String.num(float(st["craft"]), 2))
+	if not bool(st.get("sprint", true)):
+		parts.append("no sprinting")
+	if float(st.get("fatigue", 1.0)) > 1.0:
+		parts.append("you tire x%s faster" % String.num(float(st["fatigue"]), 2))
+	if float(st.get("comfort_c", 0.0)) > 0.0:
+		parts.append("you need %.0f °C more warmth" % float(st["comfort_c"]))
+	return none if parts.is_empty() else ", ".join(parts)
+
+
+## "60 kcal, starch +10, greens +1, water +2; fills 14% of the stomach".
+static func _portion(iid: String) -> String:
+	var f := Survival.food_of(iid)
+	var groups: Dictionary = Survival.cfg("nutrition")["groups"]
+	var parts := PackedStringArray(["%d kcal" % int(f.get("kcal", 0))])
+	for g in Survival.GROUPS:
+		if float(f.get(g, 0.0)) > 0.0:
+			parts.append("%s +%d" % [str(groups[g]["name"]).to_lower(), int(f[g])])
+	if float(f.get("water", 0.0)) > 0.0:
+		parts.append("water +%d" % int(f["water"]))
+	return "%s; fills %d%% of the stomach" % [", ".join(parts), int(f.get("bulk", 0))]
 
 
 static func _days(h: float) -> String:
@@ -289,8 +389,7 @@ static func _how_to_get(iid: String) -> String:
 		for rid in by:
 			ls.append(link("recipe:" + rid))
 		return "Made by: %s." % ", ".join(ls)
-	var s := GameData.source(iid)
-	return s
+	return expand(GameData.source(iid))
 
 
 ## Links to the recipes that take this item as stock or as an extra part.
@@ -329,13 +428,21 @@ static func _item_text(iid: String) -> String:
 	var stage: String = d.get("stage", "")
 	if stage != "" and stage != "raw":
 		head += "   ·   %s stage (quality up to %d)" % [GameData.stage_name(stage), int(GameData.stage_ceiling(stage))]
-	head += "   ·   %.1f kg   ·   stacks to %d" % [float(d.get("weight", 0.0)), int(d.get("stack", 1))]
+	head += "   ·   %s kg   ·   stacks to %d" % [String.num(float(d.get("weight", 0.0)), 2), int(d.get("stack", 1))]
 	lines.append(head)
 	var does := tool_uses(iid)
 	if does != "":
 		lines.append("[b]What it does:[/b] %s." % does)
 	if d.get("category", "") == "container":
 		lines.append("[b]What it does:[/b] worn on your back for more inventory slots. Put it in the back slot (Tab).")
+	if Survival.is_food(iid):
+		lines.append("[b]One portion:[/b] %s. Select it on the hotbar and right-click to eat. See %s." % [_portion(iid), link("entry:food")])
+		var cooks: String = d.get("cooks_into", "")
+		if cooks != "":
+			lines.append("[b]Cooked:[/b] becomes %s, %d kcal. Cooking needs %s (M4)." % [link("item:" + cooks), int(Survival.food_of(cooks).get("kcal", 0)), link("entry:fire", "fire")])
+		for other in GameData.items():
+			if GameData.item(other).get("cooks_into", "") == iid:
+				lines.append("[b]Made by cooking:[/b] %s over a %s." % [link("item:" + other), link("entry:fire", "fire")])
 	var how := _how_to_get(iid)
 	if how != "":
 		lines.append("[b]How to get it:[/b] " + how)
@@ -404,8 +511,10 @@ static func pattern(page: String) -> Dictionary:
 ## One line on what the held item is for ("" if nothing useful to say).
 static func purpose(iid: String) -> String:
 	if iid == "":
-		return "Hands: hold E to scoop loose ground, E to pick things up and gather"
+		return "Hands: E picks up and gathers; hold E to scoop loose ground or to drink at water"
 	var d := GameData.item(iid)
+	if Survival.is_food(iid):
+		return "Food: right-click to eat one (%d kcal)" % int(Survival.food_of(iid).get("kcal", 0))
 	var how := PackedStringArray()
 	for a in d.get("tool", {}):
 		if HUD_HOW.has(a):

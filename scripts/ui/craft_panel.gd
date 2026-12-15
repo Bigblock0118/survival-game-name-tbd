@@ -133,8 +133,12 @@ func refresh() -> void:
 		if r2["kind"] == "steps":
 			lines.append("Close this and hold LMB on the workpiece to work it.")
 		else:
-			var preview := Crafting.output_stack(e, {}, ht[0], ht[1])
+			var body := authority.craft_mods(pid)
+			var preview := Crafting.output_stack(e, {}, ht[0], ht[1], body)
 			lines.append("If finished now: %s" % Inventory.label(preview))
+			if not body.is_empty():
+				lines.append("Your state (%s) costs x%.2f quality. Rest, eat, drink and warm up to work better." % [
+					authority.body_summary(pid), float(body[0])])
 	_info.text = "\n".join(lines)
 
 

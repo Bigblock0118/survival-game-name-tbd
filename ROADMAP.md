@@ -24,8 +24,8 @@ Platform: Godot 4.8 stable, pure GDScript. Minimum spec: an RTX 2060 with 16 GB 
 |---|---|---|
 | M0 – M0.2.1 | Voxel technical spike | ✅ Done |
 | M1 – M1.2 | Data foundation, inventory, durability, HUD | ✅ Done |
-| M2 | Gathering, crafting framework, tool stages, curing | ✅ Done (current) |
-| M3 | Survival meters | Next (proposed) |
+| M2 | Gathering, crafting framework, tool stages, curing | ✅ Done |
+| M3 | Survival meters, wetness, death and respawn | ✅ Done (current, in review) |
 | M4 | Fire | Planned |
 | M5 | Shelter | Planned |
 | M6 | Stone Age playtest and tuning | Planned |
@@ -33,7 +33,7 @@ Platform: Godot 4.8 stable, pure GDScript. Minimum spec: an RTX 2060 with 16 GB 
 | M8 | Copper bridge | Planned |
 | Later | Bronze, iron, kinetics, industry | Not started |
 
-Milestones M3 to M8 are a proposal: their order and grouping can still change.
+Milestones M4 to M8 are a proposal: their order and grouping can still change.
 
 ## Done
 
@@ -50,22 +50,24 @@ Milestones M3 to M8 are a proposal: their order and grouping can still change.
   - Recipes: digging sticks (3 stages), sharp flakes, a hand axe, an axe head, a haft, a wooden spade, cordage, a hafted stone axe and a bark basket.
   - Curing in game time: green wood seasons in 48 hours, and fibre rets in 24 hours lying on the ground.
 - **M2.1, first playtest fixes.** E on a workpiece opens the craft panel again, laying stock down says what to do next, the inventory moved to Tab, and F6 opens a debug menu (items, test kit, time skips, fly, back to spawn, saves, graphics, benchmark).
-- **M2.2, clearer HUD and a field guide.** The crosshair box lists each possible action with its key, including greyed-out ones that say what's missing. The held item shows how to use it. **G** opens a field guide: written chapters on getting started, crafting mechanics, working the land and survival, plus a page per recipe and per item, generated from the game data. Survival systems not built yet (climate, temperature, food, water, death, fatigue, fire, shelter) already have pages marked as planned.
+- **M2.2, clearer HUD and a field guide.** The crosshair box lists each possible action with its key, including greyed-out ones that say what's missing. The held item shows how to use it. **G** opens a field guide: written chapters on getting started, crafting mechanics, working the land and survival, plus a page per recipe and per item, generated from the game data. The survival chapter covers M3 as built, with its numbers read from `data/survival.json`; fire and shelter have pages marked as planned.
+- **M3, survival meters.** All numbers in `data/survival.json`, stepped by the authority in fixed game-minute steps (deterministic).
+  - Air temperature from the time of day: 1.5 °C at 05:30, 12 °C at 14:30.
+  - Body temperature with four hypothermia stages (speed, crafting, sprint), death at 28 °C. Work and walking make heat; shivering burns food.
+  - Wetness (decided in M3): wading wets you to 40, chest-deep water to 100; you dry slowly in air; wet clothes raise the warmth you need by up to 10 °C.
+  - Hydration: drink at water (hold E); death after 12 game hours at 0.
+  - Nutrition: kcal plus protein, fat, starch and greens, each with its own effect when low; a stomach limits eating; cooked foods give more. Nine food items, F6 only until foraging is placed.
+  - Fatigue: hours awake lower crafting quality and speed; sleep with Z anywhere; time x10 while every player sleeps; the cold wakes you; collapse at 48 h.
+  - Death and respawn (decided in M3): everything carried is dropped where you died; you respawn at the spawn point.
+  - Warmth hook (`GameAuthority.warmth_sources`) for fire and shelter; an F6 stand-in uses it until then.
 
 ## Planned
-
-### M3: Survival meters
-
-- **Ambient temperature** for early spring: about 12 °C by day and 1–2 °C at night.
-- **Body temperature** with staged hypothermia effects.
-- **Hydration.**
-- **Nutrition based on food quality:** calories plus 3–4 nutrient groups. Cooking changes what food gives you.
-- **Fatigue:** time awake lowers crafting quality. Sleep runs time at ×10 once every player is in bed.
-- Open: whether wetness is part of this milestone.
 
 ### M4: Fire
 
 - Ignition with a fire drill or bow drill. Tinder dryness matters.
+- A fire registers in `GameAuthority.warmth_sources` (built in M3) to warm nearby players, and dries wet clothes faster (drying already scales with felt warmth).
+- Cooking turns food into its `cooks_into` item (the cooked items exist since M3).
 - Fire stages: tinder → kindling → fuel.
 - A fuel table by wood species and condition.
 - Heat and light radius, which feeds body temperature.
@@ -76,7 +78,7 @@ Milestones M3 to M8 are a proposal: their order and grouping can still change.
 
 - Components with voxel fill: pole, log, bark slab, bough or thatch bundle, sod block, and leaf-litter bedding.
 - A flood-fill check of enclosure, roof coverage, openings and insulation.
-- Shelter classes: none / windbreak / lean-to / partial / enclosed. Each gives a temperature buffer.
+- Shelter classes: none / windbreak / lean-to / partial / enclosed. Each gives a temperature buffer through `GameAuthority.warmth_sources`.
 - A support rule with maximum spans.
 
 ### M6: Stone Age playtest and tuning
@@ -114,15 +116,14 @@ Suggested to come before the copper bridge; not yet confirmed.
 
 ## Stone Age slice features not yet placed in a milestone
 
-- Foraging, with an early-spring food list: cattail roots, nettles, ramps, dandelion, fish, small game and leached acorns.
+- Foraging, with an early-spring food list: cattail roots, nettles, ramps, dandelion, fish, small game and leached acorns. The food items and eating exist since M3 (F6 only); gathering them in the world does not.
 - Fishing.
 - One small game animal.
 - A wolf as pressure at night.
-- Death and respawn.
 - A fire-hardened spear.
 - A hafted knife.
 - A drying rack.
-- Bedding.
+- Bedding (M3 sleep is on the bare ground, which needs 3 °C more warmth).
 
 ## Deferred features (wanted, no milestone yet)
 
@@ -144,6 +145,13 @@ Suggested to come before the copper bridge; not yet confirmed.
 - Knapping and carving have no animation yet.
 - When a planned system is built, fill in its field guide page in `data/guide.json`: remove its `status`, and describe how it really works.
 
+## Follow-ups from M3
+
+- Rain and weather as a source of wetness (weather is deferred).
+- Clothing changes the comfortable temperature (clothing is deferred).
+- Eating and drinking from the inventory panel, not only the hotbar.
+- Water safety (illness from stream water) is not modelled.
+
 ## Open questions
 
 1. **Curing times:** 1 game day to ret and 2 to season. Right for playtesting, or shorter for now?
@@ -154,4 +162,7 @@ Suggested to come before the copper bridge; not yet confirmed.
 6. **Placing from the basket:** should right-click fall back to the basket when the hotbar has none of the item?
 7. **Broken tools:** should they leave parts behind (a haft to reuse, a head to re-haft)?
 8. **Co-op position:** before the copper bridge (M7) or after?
-9. **Field guide unlocks:** show every page from the start (as now), or unlock pages as things are found or made?
+9. **HUD precision:** the survival meters show °C, % and kcal. Keep the numbers, or show only stage names for more realism?
+10. **Start time:** a new game starts at 08:00 at about 3 °C, so an idle player shivers within the first hour. Keep it, or start later?
+11. **Death penalty:** respawn with 80% water, 1500 kcal and nutrients at 40, items left where you died. Right for the playtest?
+12. **Field guide unlocks:** show every page from the start (as now), or unlock pages as things are found or made?
