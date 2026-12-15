@@ -1818,7 +1818,7 @@ func _test_m4_fire(site: Vector3i) -> void:
 		r = authority.request_swing(1, _fire_at(wid))
 	tick(5000)
 	r = authority.request_swing(1, _fire_at(wid))
-	check(not r.get("ok", true) and str(r.get("reason", "")).contains("dry billet"), "the hearth board needs a dry billet, not a green one (%s)" % r.get("reason", ""))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("dry raw timber"), "the hearth board needs dry raw timber, not green (%s)" % r.get("reason", ""))
 	_give_raw("billet", "spruce", "deadwood", 1)
 	for i in 7:
 		tick(5000)

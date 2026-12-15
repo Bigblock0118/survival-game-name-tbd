@@ -1,7 +1,7 @@
 {
 	"_about": "M4 fire. All times are GAME hours (1 game hour = 2 real minutes) unless the key says minutes. The authority steps every fire in the same fixed 1-game-minute steps as the survival meters, so the same inputs always give the same result. Validated at startup by GameData.",
 
-	"_stages_about": "A fire goes laid (tinder and whatever you put on it, not lit) -> tinder (lit) -> kindling -> fuel -> embers -> out. Tinder burns for tinder_minutes: dry kindling on it catches straight away; without kindling the tinder burns out. Kindling must burn for catch_minutes before fuel (billets) catches. Once the fire is on fuel, everything put on it catches, green wood included. When the fuel is gone it falls to embers for embers_hours: dry kindling or fuel put on the embers brings it back without drilling again. After that it is out: cold ashes you can lay a new fire on.",
+	"_stages_about": "A fire goes laid (tinder and whatever you put on it, not lit) -> tinder (lit) -> kindling -> fuel -> embers -> out. Tinder burns for tinder_minutes: dry kindling on it catches straight away; without kindling the tinder burns out. Kindling must burn for catch_minutes before fuel (raw timber, item ID billet) catches. Once the fire is on fuel, everything put on it catches, green wood included. When the fuel is gone it falls to embers for embers_hours: dry kindling or fuel put on the embers brings it back without drilling again. After that it is out: cold ashes you can lay a new fire on.",
 	"tinder_minutes": 4.0,
 	"catch_minutes": 6.0,
 	"embers_hours": 1.0,
@@ -17,7 +17,7 @@
 	"max_drill_factor": 4.0,
 
 	"_pieces_about": "What each item does on a fire. kindling: catches from tinder (if dry). fuel: catches once the kindling is going. Burn time = item weight (kg) x hours_per_kg x (ref_burn_rate / the wood's burn_rate trait), so dense slow woods (oak) last longest.",
-	"_fuel_open_about": "Billets stand in as fuel until the planned firewood item lands; add it here as \"fuel\" (or replace billet).",
+	"_fuel_open_about": "Raw timber (item ID billet) stands in as fuel until the firewood item lands. Firewood is decided for M4 (split from raw timber, keeps its species and condition, seasons faster; see ROADMAP.md): add it here as \"fuel\".",
 	"pieces": {
 		"stick": "kindling",
 		"billet": "fuel"

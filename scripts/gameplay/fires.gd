@@ -214,7 +214,7 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 		return a._fail(pid, "That's as much as the fire will hold for now.")
 	var pc := {"item": item, "material": part["material"], "condition": part["condition"]}
 	if kind == "fuel" and e["stage"] == "tinder":
-		return a._fail(pid, "A billet would smother the tinder: get kindling going first.")
+		return a._fail(pid, "%s would smother the tinder: get kindling going first." % ItemDefs.item_name(item))
 	Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
 	(e["lay"] as Array).append(pc)

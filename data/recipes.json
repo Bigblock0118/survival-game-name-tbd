@@ -194,20 +194,20 @@
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
 			"parts": [{"from": "input"}]},
 
-		"fire_drill": {"name": "Fire drill (stick + billet, dry wood)", "input": "stick", "output": "fire_drill", "count": 1,
+		"fire_drill": {"name": "Fire drill (stick + raw timber, dry wood)", "input": "stick", "output": "fire_drill", "count": 1,
 			"kind": "steps", "tool": "", "dry_wood": true,
 			"stages": [
 				{"verb": "Shave the stick round and straight for the spindle", "tool": "carve", "hits": 4, "seconds": 0.6},
-				{"verb": "Split a thin hearth board off a dry billet", "tool": "carve", "hits": 4, "seconds": 0.7, "uses": {"billet": 1}},
+				{"verb": "Split a thin hearth board off dry raw timber", "tool": "carve", "hits": 4, "seconds": 0.7, "uses": {"billet": 1}},
 				{"verb": "Cut a socket and a notch in the hearth board", "tool": "carve", "hits": 3, "seconds": 0.6}],
 			"surfaces": {"wood": 1.0, "stone": 0.95, "ground": 0.9},
 			"parts": [{"from": "billet"}, {"from": "input"}]},
 
-		"bow_drill": {"name": "Bow drill (2 sticks, billet, cordage, dry wood)", "input": "stick", "output": "bow_drill", "count": 1,
+		"bow_drill": {"name": "Bow drill (2 sticks, raw timber, cordage, dry wood)", "input": "stick", "output": "bow_drill", "count": 1,
 			"kind": "steps", "tool": "", "dry_wood": true,
 			"stages": [
 				{"verb": "Shave the stick round and straight for the spindle", "tool": "carve", "hits": 4, "seconds": 0.6},
-				{"verb": "Split a thin hearth board off a dry billet", "tool": "carve", "hits": 4, "seconds": 0.7, "uses": {"billet": 1}},
+				{"verb": "Split a thin hearth board off dry raw timber", "tool": "carve", "hits": 4, "seconds": 0.7, "uses": {"billet": 1}},
 				{"verb": "Bend a stick into a bow and string it with cordage", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"stick": 1, "cordage": 1}},
 				{"verb": "Cut a socket and a notch in the hearth board", "tool": "carve", "hits": 3, "seconds": 0.6}],
 			"surfaces": {"wood": 1.0, "stone": 0.95, "ground": 0.9},
