@@ -37,7 +37,7 @@ const META := "survival_game_data"
 
 static func _db() -> Dictionary:
 	if not Engine.has_meta(META):
-		reload()
+		reload_data()
 	return Engine.get_meta(META)
 
 
@@ -45,8 +45,9 @@ static func ensure_loaded() -> void:
 	_db()
 
 
-## (Re)load both files. Returns true when there were no errors.
-static func reload() -> bool:
+## (Re)load the data files. Returns true when there were no errors.
+## Not named reload(): that is a built-in Script method (see CLAUDE.md).
+static func reload_data() -> bool:
 	var errors: Array[String] = []
 	var m := _read(MATERIALS_PATH, errors)
 	var it := _read(ITEMS_PATH, errors)
@@ -374,6 +375,10 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 			errors.append("fire.json: '%s' is missing or not above 0" % k)
 	if float(fr.get("full_radius_m", 0.0)) >= float(fr.get("radius_m", 0.0)):
 		errors.append("fire.json: full_radius_m must be smaller than radius_m")
+	# Players find fires through EntityManager.near(), which only looks one
+	# bucket around them, so a larger radius would silently lose the heat.
+	if float(fr.get("radius_m", 0.0)) > EntityManager.BUCKET:
+		errors.append("fire.json: radius_m can be at most %s (EntityManager.BUCKET, the reach of the nearby-fire lookup)" % EntityManager.BUCKET)
 	for st in FIRE_STAGES:
 		if not (fr.get("stage_heat", {}) as Dictionary).has(st):
 			errors.append("fire.json stage_heat: missing '%s'" % st)

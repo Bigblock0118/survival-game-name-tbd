@@ -74,6 +74,7 @@ func _run() -> void:
 	_test_heavy_digging(site)
 	_test_async_remesh(site)
 	_test_debug_time()
+	_test_review_fixes()
 	report["memory_static_mb"] = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 	print("")
 	print("== Measurements ==")
@@ -1940,6 +1941,26 @@ func _test_m4_fire(site: Vector3i) -> void:
 	_pass_hours(float(fc["cook_minutes"]) / 60.0 + 0.02)
 	r = authority.request_interact(1, _fire_at(fid))
 	check(r.get("action", "") == "take_cooked" and authority.count_item(1, "fish_cooked") == 1, "after %d minutes E takes off cooked fish" % int(fc["cook_minutes"]))
+	_clear_inv()   # no part-filled cooked-fish stack for the next portion to join
+	authority.give(1, "fish_raw", 1)
+	_select("fish_raw")
+	authority.request_place(1, "", _fire_at(fid))
+	_pass_hours(float(fc["cook_minutes"]) / 60.0 + 0.02)
+	var full_inv := authority.inventory(1)
+	for i in Inventory.hotbar_size(full_inv):
+		if full_inv["hotbar"][i] == null:
+			full_inv["hotbar"][i] = Quality.make_stack("wooden_spade")
+	var full_pack := Inventory.pack(full_inv)
+	for i in full_pack.size():
+		if full_pack[i] == null:
+			full_pack[i] = Quality.make_stack("wooden_spade")
+	r = authority.request_interact(1, _fire_at(fid))
+	check(not bool(r.get("ok", true)) and str(r.get("reason", "")).contains("No room") and Fires.cooked_count(f) == 1,
+		"E with a full inventory says there's no room, and the cooked fish stays on the fire")
+	_clear_inv()
+	r = authority.request_interact(1, _fire_at(fid))
+	check(r.get("action", "") == "take_cooked" and Fires.cooked_count(f) == 0, "with room again, E takes it off")
+	_clear_inv()
 
 	# Determinism: minute-by-minute == one jump.
 	var snap := var_to_str(f)
@@ -2005,6 +2026,43 @@ func _test_m4_fire(site: Vector3i) -> void:
 	_stand(saved_pos)
 	clock.hours = maxf(clock.hours, saved_hours)
 	authority.survived_until = clock.hours
+
+
+## Fixes from the repository review (after M4 fire).
+func _test_review_fixes() -> void:
+	print("-- review fixes: data reload, fire radius, log names, units, F1 help")
+	var gd_methods := []
+	for m in (load("res://scripts/data/game_data.gd") as GDScript).get_script_method_list():
+		gd_methods.append(m["name"])
+	check(gd_methods.has("reload_data") and not gd_methods.has("reload"),
+		"GameData loads its files with reload_data(), not reload() (a built-in Script method)")
+	check(GameData.reload_data() and GameData.errors().is_empty(), "reload_data() reads the data files again without errors")
+
+	check(float(GameData.fire_cfg()["radius_m"]) <= EntityManager.BUCKET, "the fire's heat radius fits the nearby-entity lookup")
+	var db: Dictionary = GameData._db().duplicate(true)
+	db["fire"]["radius_m"] = EntityManager.BUCKET + 1.0
+	var errs: Array[String] = []
+	GameData._validate_fire(db, errs)
+	check(errs.any(func(t: String) -> bool: return t.contains("radius_m")), "a fire radius past EntityManager.BUCKET fails validation")
+
+	var lg := {"type": "log", "species": "oak", "condition": "punky", "length": 3.0, "radius": 0.15}
+	var txt := TreeLogic.describe(lg)
+	check(txt.contains("Punky (rotting)") and not txt.contains(", punky"), "a log names its condition (%s)" % txt)
+
+	var was_us := Units.imperial()
+	Units.set_imperial(false, false)
+	var m_warm := SpawnPanel.warmth_label(5.0)
+	var m_help := InventoryPanel.empty_help()
+	Units.set_imperial(true, false)
+	var us_warm := SpawnPanel.warmth_label(5.0)
+	var us_help := InventoryPanel.empty_help()
+	Units.set_imperial(was_us, false)
+	check(m_warm.ends_with("+5 °C") and us_warm.ends_with("+9 °F"), "the F6 warmth stand-in follows the units setting (%s / %s)" % [m_warm, us_warm])
+	check(m_help.contains("(0.5 m cells)") and us_help.contains("(1.6 ft cells)"), "the inventory help gives the cell size in the chosen units")
+
+	var help_text: String = (load("res://scripts/ui/hud.gd") as GDScript).get_script_constant_map().get("HELP", "")
+	check(help_text.contains("tinder bundle") and help_text.contains("fire drill") and help_text.contains("Cook"),
+		"the F1 help explains laying, lighting and cooking on a fire")
 
 
 func _test_m3_survival() -> void:

@@ -152,8 +152,9 @@ static func describe(e: Dictionary) -> String:
 				Units.length(float(e["height"])), Units.small(float(e["radius"]) * 200.0), e["lean"], e["chops"], e["required"],
 				("Notch faces %s." % SIDES[n]) if n >= 0 else "No notch yet."]
 		"log":
-			return "%s log (%s, %s) - %s long, %s across." % [sp["name"], sp["wood"],
-				e["condition"], Units.length(float(e["length"]), 2), Units.small(float(e["radius"]) * 200.0)]
+			var cond: String = GameData.condition("wood", str(e.get("condition", "green"))).get("name", str(e.get("condition", "green")))
+			return "%s log (%s) - %s. %s long, %s across." % [sp["name"], sp["wood"],
+				cond, Units.length(float(e["length"]), 2), Units.small(float(e["radius"]) * 200.0)]
 		"stump":
 			return "%s stump" % sp["name"]
 	return ""

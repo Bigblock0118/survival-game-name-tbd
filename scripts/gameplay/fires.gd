@@ -244,6 +244,7 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
 	var cook: Array = e["cook"]
 	var got := 0
+	var left_item := ""   # a cooked portion that didn't fit
 	for i in range(cook.size() - 1, -1, -1):
 		var c: Dictionary = cook[i]
 		var item: String = c["item"]
@@ -252,10 +253,15 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		if a.give_stack(pid, Quality.make_stack(item)) > 0:
 			cook.remove_at(i)
 			got += 1
+		else:
+			left_item = item
 	if got > 0:
 		a.entities.changed(id)
-		a.feedback.emit(pid, "You take %d cooked portion%s off the fire." % [got, "" if got == 1 else "s"])
+		a.feedback.emit(pid, "You take %d cooked portion%s off the fire.%s" % [got, "" if got == 1 else "s",
+			"  No room for the rest: it stays on the fire." if left_item != "" else ""])
 		return {"ok": true, "action": "take_cooked", "count": got}
+	if left_item != "":
+		return a._fail(pid, a._room_for(pid, left_item) + "  It stays on the fire.")
 	if e["stage"] in ["laid", "out"]:
 		var lay: Array = e["lay"]
 		var st := {}
