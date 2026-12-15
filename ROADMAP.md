@@ -154,7 +154,7 @@ These are basic first versions. Any of their mechanics may be updated as the gam
 - **M1.2, hotbar and HUD.** A 6-slot hotbar plus a container worn on the back. Blocks stack to 16 and cells to 64. Tools wear with use, and durability scales with quality. A new, clearer HUD. `CLAUDE.md` and the smoke-test CI gate were added.
 - **M2, gathering and crafting.** A new game starts empty-handed (the test kit is on F6).
   - Gathering: sticks under trees, hammerstones by streams, chert nodules on outcrops, nettle patches, birch bark, crown sticks from felled trees, and raw timber cut from logs (first built as "billets").
-  - Raw timber (decided after M3.1): it replaces the billet. Felling still leaves a log; cutting the log gives raw timber. Raw timber is worked into tools and crafting items (everything billets were used for), and later split into firewood (M4; see the open questions). The item ID stays `billet`, so recipes and saves don't break.
+  - Raw timber (decided after M3.1): it replaces the billet. Felling still leaves a log; cutting the log gives raw timber. Raw timber is worked into tools and crafting items (everything billets were used for), or split into firewood (M4; see "Firewood" under M4 Fire). The item ID stays `billet`, so recipes and saves don't break.
   - Crafting: lay stock on a stone, wood or ground surface and pick a recipe. Pattern recipes are knapped or carved cell by cell to an outline, with mistakes and fracture risk. Assembly jobs are timed steps.
   - Recipes: digging sticks (3 stages), sharp flakes, a hand axe, an axe head, a haft, a wooden spade, cordage, a hafted stone axe and a bark basket.
   - Curing in game time: green wood seasons in 48 hours, and fibre rets in 24 hours lying on the ground.
@@ -184,7 +184,12 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
 - Cooking turns food into its `cooks_into` item (the cooked items exist since M3).
 - Fire stages: tinder → kindling → fuel.
 - A fuel table by wood species and condition.
-- Firewood: raw timber is split into firewood. How, and whether split firewood seasons faster than whole timber, is an open question (see "Open questions").
+- **Firewood (decided):** raw timber is split into firewood.
+  - Firewood keeps the timber's species and condition (green or seasoned), which feed the fuel table.
+  - Split firewood seasons faster than whole raw timber. Green wood takes 48 game hours now; the firewood time is a tuning number for M4.
+  - Any of these can split it: a hand axe, a hafted axe, or wedges and a mallet. The tool type changes how much usable firewood you get versus scraps.
+  - Scraps can be dried and used as tinder, feeding the tinder → kindling → fuel stages and tinder dryness above.
+  - Still open: yields per tool, larger offcuts as kindling, and a recipe for wedges (see "Open questions").
 - Heat and light radius, which feeds body temperature.
 - Basic cooking.
 - Open: how rain affects fire. Fire spread is deferred.
@@ -269,7 +274,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - An early wooden hoe (Stage 2), for clearing and loosening farm ground.
 - Stone Age farming (Stages 1–2; see "Farming and husbandry" under "Tool stages"): tending and replanting wild patches (roots, tubers, seed from foraged plants), ground cleared and loosened with a digging stick or wooden hoe, crops that grow over game days, soil moisture and fertility, and simple pens of stakes and withies. Builds on M4's foraging and regrowth.
 - Husbandry: capturing and penning small animals. Comes after fish and small game, wherever those land, and needs animal AI.
-- A wooden mallet (Stage 2).
+- A wooden mallet (Stage 2). With wedges it also splits raw timber into firewood (M4; see the open question about wedges).
 - A drying rack.
 - Bedding (M3 sleep is on the bare ground, which needs 3 °C more warmth).
 
@@ -312,4 +317,6 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 10. **Death penalty:** answered by Kyle after the M3 playtest: **keep it for now** (respawn with 80% water, 1500 kcal and nutrients at 40, items left where you died). Revisit after the M6 playtest if needed.
 11. **Field guide unlocks:** show every page from the start (as now), or unlock pages as things are found or made?
 12. **Cold-hammering:** should cold-hammering also re-edge worn copper tools (like re-edging stone tools in M3.1), and should over-hammering make copper brittle until it's heated to soften it again (annealing)?
-13. **Firewood (M4):** how is raw timber split into firewood, and does split firewood season faster than whole timber (green wood takes 48 game hours now)? Ideas raised so far: a hand axe, a hafted axe, or wedges and a mallet can split it, and the tool changes how much usable firewood you get versus scraps (which tool wastes least, and whether tool quality changes it too, as it does for speed and durability); scraps can be dried and used as tinder (only tinder, or can larger offcuts be kindling?); wedges may need their own recipe (the wooden mallet is on the Stone Age "not yet placed" list).
+13. **Firewood yields:** which tool wastes least when splitting raw timber (a hand axe, a hafted axe, or wedges and a mallet), and does tool quality also change the yield, as it does for speed and durability now?
+14. **Firewood scraps:** are scraps only tinder, or can larger offcuts be kindling?
+15. **Wedges:** splitting with wedges needs a mallet, and the wooden mallet is on the Stone Age "not yet placed" list. Do wedges need their own recipe, and where do they go?
