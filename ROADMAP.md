@@ -44,25 +44,25 @@ The plan for how tools grow from the first stick to iron. Stages 0 to 2 are the 
 
 - **Tools:** a whittled digging stick and spear (pointed, bark off), knapped flakes, simple scrapers and choppers, better cordage (nettle fibre, inner-bark cord, spruce-root lashing).
 - **How they're made:** on a simple surface (a log, a flat rock) by whittling and knapping. Tool quality starts to matter: speed, durability, waste.
-- **What they open up:** faster digging and woodwork; first hunting, butchery and hide scraping; better temporary shelters; the base for hafting.
+- **What they open up:** faster digging and woodwork; first hunting, butchery and hide scraping; better temporary shelters; the base for hafting; the first farming (see "Farming and husbandry" below).
 - **Pressure eased:** the player moves from constant tool worry to short-term stability.
 
 ### Stage 2: Refined (late Stone Age, quality up to 100)
 
 - **Tools:** shaped digging sticks and spears, early wooden hoes, refined blades, points and scrapers, hafted tools (a stone head, a wooden handle, cordage or resin), sinew and rawhide cordage, better wooden mallets.
 - **How they're made:** multi-step shaping, careful knapping and hafting. Material choice and condition (dry or green, species) matter a lot. Fire hardens some wooden pieces.
-- **What they open up:** efficient early tools, hide working, better containers, solid semi-permanent shelters. Cell-by-cell harvesting stays the default.
+- **What they open up:** efficient early tools, hide working, better containers, solid semi-permanent shelters, ground cleared with a wooden hoe. Cell-by-cell harvesting stays the default.
 - **Leads to:** pottery and fireclay.
 
 ### Stage 3: Early copper (M8)
 
-- **Tools:** hafted copper-edged axes, adzes, knives, chisels and basic picks; better scrapers and leather tools; the first metal tongs. Wooden hammers still do most of the work.
+- **Tools:** hafted copper-edged axes, adzes, knives, chisels, hoes and basic picks; better scrapers and leather tools; the first metal tongs. Wooden hammers still do most of the work.
 - **Needs:** charcoal (a pit), fireclay crucibles, basic bellows (leather and wood), ore concentration (panning, a sluice) and smelting (a pit or a crucible). Casting comes first; real forging waits for metal hammers. Intermittent pumping is enough.
-- **What it opens up:** the first practical full-block tools for hard material, and bulk tools; faster woodwork, leather work and building, longer tool life, larger shelters, surplus and winter preparation.
+- **What it opens up:** the first practical full-block tools for hard material, and bulk tools; faster woodwork, leather work and building, longer tool life, larger shelters, larger plots and faster clearing, surplus and winter preparation.
 
 ### Stage 4: Improved copper and early bronze (Later ages: Bronze)
 
-- **Tools:** alloy edges, specialised harvesting tools, metal hammers (forging becomes practical), better tongs and bellows, early belt-driven blowers, finer cutting tools.
+- **Tools:** alloy edges, specialised harvesting tools, better hoes, metal hammers (forging becomes practical), better tongs and bellows, early belt-driven blowers, finer cutting tools.
 - **Needs:** more controlled smelting, and the first forging.
 - **What it opens up:** efficient bulk collection, better clothing, containers and structures, steady metal production, simple mechanisms.
 
@@ -70,7 +70,7 @@ The plan for how tools grow from the first stick to iron. Stages 0 to 2 are the 
 
 - **Tools:** iron and steel tools that hold an edge far longer; specialised tools for mining, forestry, farming and building. Metal hammers are needed for proper forging. Powered blowers (metal bearings, better power transfer).
 - **Needs:** a bloomery first, then larger furnaces, with tighter airflow and heat balance.
-- **What it opens up:** large-scale building, land clearing and industrial precursors. Metal makes kinetics and automation worth building. Later come machine tools and steam, on the same material-quality and hands-on rules.
+- **What it opens up:** large-scale building, land clearing, larger-scale farming (an ard or plough with draft animals, fertilizer, irrigation) and industrial precursors. Metal makes kinetics and automation worth building. Later come machine tools and steam, on the same material-quality and hands-on rules.
 
 ### Cordage (decided)
 
@@ -93,6 +93,22 @@ The forms, by tool stage:
   - **Rawhide thong:** from hide scraping and cutting. Heavy lashing and hafting.
 
 Where they go: withies, grass twine, inner-bark cord and spruce-root lashing are on the Stone Age "not yet placed" list. Sinew and rawhide go with fish and small game (M4) or with hide scraping, wherever those land.
+
+### Farming and husbandry (decided)
+
+Farming and husbandry begin in the Stone Age, start simple, and grow with technology as the player advances.
+
+- **Stages 1–2 (Stone Age):**
+  - Tend and replant wild patches: roots, tubers and seed from foraged plants. This builds on M4 foraging and regrowth.
+  - Clear and loosen ground with a digging stick, then an early wooden hoe.
+  - Crops grow over game days.
+  - Simple soil traits: moisture and fertility.
+  - Simple pens of stakes and withies.
+- **Husbandry** starts once animals exist: capturing and penning small animals, after fish and small game. It needs animal AI.
+- **Copper and bronze (Stages 3–4):** better hoes and cutting tools, larger plots, faster clearing.
+- **Iron and later (Stage 5 on):** an ard or plough (with draft animals), fertilizer, crop hydration and irrigation, larger-scale farming.
+
+Where they go: Stone Age farming and husbandry are on the Stone Age "not yet placed" list (farming after M4's foraging and regrowth; husbandry after fish and small game, wherever those land). Copper hoes are among M8's first copper tools. The bronze and iron steps are under "Later ages".
 
 ## Status
 
@@ -178,8 +194,8 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
 - **Plants gathered with E:** ramps, dandelion greens and nettle tops, in the damp valley and the meadows. They work like the existing nettle patches. Nettle patches give fibre today; their tops become food too.
 - **Cattail roots at the stream edge.** They need digging, and wading in gets you wet under the M3 wetness rules.
 - **Acorns gathered under oaks,** then leached in water over game time (like retting) into the existing acorn meal.
-- **Regrowth:** picked patches come back over game days. Nettle patches don't regrow yet either; they will.
-- **Fish and small game.** Much bigger than the rest: they need animals, a spear (the fire-hardened spear above) or traps, and AI to go with them. Spears and the first butchery go with them. Sinew and rawhide cordage go with them too, or with hide scraping, wherever those land (see "Cordage" under "Tool stages"). The raw and cooked fish and meat items exist since M3.
+- **Regrowth:** picked patches come back over game days. Nettle patches don't regrow yet either; they will. Stone Age farming (tending and replanting wild patches) builds on this; see "Farming and husbandry" under "Tool stages".
+- **Fish and small game.** Much bigger than the rest: they need animals, a spear (the fire-hardened spear above) or traps, and AI to go with them. Spears and the first butchery go with them. Sinew and rawhide cordage go with them too, or with hide scraping, wherever those land (see "Cordage" under "Tool stages"). The raw and cooked fish and meat items exist since M3. Husbandry (capturing and penning small animals) comes after them and needs their animal AI.
 - Open: fish and small game may be too big for this milestone. Keep them in M4, or split them into their own milestone after it?
 
 ### M5: Shelter
@@ -214,19 +230,21 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - **Bellows,** made from leather and wood (hides for the bags), which work in bursts. Lower quality means more frequent bursts are needed; intermittent pumping is enough. Needed to push enough air into the fire for smelting heat.
 - Geological prospecting from surface signs. Panning, a sluice and a sieve.
 - Smelting: a pit or bowl furnace, a fireclay crucible, then a simple furnace.
-- **First copper tools (Stage 3):** hafted copper-edged axes, adzes, knives, chisels and basic picks; better scrapers and leather tools; the first metal tongs. Wooden hammers still do most of the work. These are the first practical full-block tools for hard material, and bulk tools.
+- **First copper tools (Stage 3):** hafted copper-edged axes, adzes, knives, chisels, hoes and basic picks; better scrapers and leather tools; the first metal tongs. Wooden hammers still do most of the work. These are the first practical full-block tools for hard material, and bulk tools. Copper hoes and cutting tools mean larger plots and faster clearing.
 - Casting comes first; forging waits for metal hammers (bronze).
 
 ### Later ages
 
 - **Bronze (Stage 4):** alloying.
-  - Tools: alloy edges, specialised harvesting tools, metal hammers (forging becomes practical), better tongs and bellows, finer cutting tools.
+  - Tools: alloy edges, specialised harvesting tools, better hoes, metal hammers (forging becomes practical), better tongs and bellows, finer cutting tools.
+  - Farming: larger plots and faster clearing.
   - More controlled smelting, and the first forging.
   - **Wooden blowers:** hand-cranked, then belt-driven.
 - **Iron (Stage 5):** a bloomery, where the airflow has to be balanced: more air means higher heat, but the fuel also burns faster. Too little air never reaches the heat; too much wastes charcoal.
   - Tools: iron and steel tools that hold an edge far longer; specialised tools for mining, forestry, farming and building. Metal hammers are needed for proper forging.
   - Powered blowers (metal bearings, better power transfer).
   - Then larger furnaces, with tighter airflow and heat balance.
+  - Farming: an ard or plough (with draft animals), fertilizer, crop hydration and irrigation, larger-scale farming.
 - **Kinetics and automation** in the spirit of Create.
 - **Industry** (19th–20th century).
 
@@ -242,7 +260,9 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - Inner-bark cord from basswood (linden) or willow, for strong rope and baskets (Stage 1 cordage).
 - Spruce-root lashing, for stitching bark containers (Stage 1 cordage).
 - Refined blades and points (Stage 2).
-- An early wooden hoe (Stage 2).
+- An early wooden hoe (Stage 2), for clearing and loosening farm ground.
+- Stone Age farming (Stages 1–2; see "Farming and husbandry" under "Tool stages"): tending and replanting wild patches (roots, tubers, seed from foraged plants), ground cleared and loosened with a digging stick or wooden hoe, crops that grow over game days, soil moisture and fertility, and simple pens of stakes and withies. Builds on M4's foraging and regrowth.
+- Husbandry: capturing and penning small animals. Comes after fish and small game, wherever those land, and needs animal AI.
 - A wooden mallet (Stage 2).
 - A drying rack.
 - Bedding (M3 sleep is on the bare ground, which needs 3 °C more warmth).
@@ -250,8 +270,6 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 ## Deferred features (wanted, no milestone yet)
 
 - **Maps:** physical maps, carved or painted, whose precision depends on the tool.
-- **Agriculture:** soil, fertilizer and crop hydration.
-- **Animal husbandry.**
 - **Food preparation and cleanliness.**
 - **Storage and preservation:** cellars and smoking.
 - **Clothing.** Includes rainproof or water-resistant layers that slow how fast rain wets you.
@@ -295,13 +313,12 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 11. **Death penalty:** respawn with 80% water, 1500 kcal and nutrients at 40, items left where you died. Right for the playtest?
 12. **Field guide unlocks:** show every page from the start (as now), or unlock pages as things are found or made?
 
-Conflicts between the tool-stage plan and the rest of the roadmap (full-block tools, cordage and hand-held flakes are decided: see "Tool stages"):
+Conflicts between the tool-stage plan and the rest of the roadmap (full-block tools, cordage, hand-held flakes, and farming and husbandry are decided: see "Tool stages"):
 
-13. **Farming and husbandry:** the tool-stage plan has small-scale farming and pens at Stage 2, but this roadmap defers both with no milestone. A small Stone Age version, or keep them deferred?
-14. **Hides:** Stage 1 has hide scraping in the first days; hide processing is in M8. Split it (scraping early, full processing for bellows in M8)?
-15. **Hammers:** M8 used to list "tongs and hammers" among the first copper tools, but the plan says metal hammers come with bronze and wooden hammers do the work in Stage 3. Which?
+13. **Hides:** Stage 1 has hide scraping in the first days; hide processing is in M8. Split it (scraping early, full processing for bellows in M8)?
+14. **Hammers:** M8 used to list "tongs and hammers" among the first copper tools, but the plan says metal hammers come with bronze and wooden hammers do the work in Stage 3. Which?
 
 Raised by M3.1 (crafting depth):
 
-16. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
-17. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90 quality; skill reaches 50 after about 200 strikes. Right for the playtest?
+15. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
+16. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90 quality; skill reaches 50 after about 200 strikes. Right for the playtest?
