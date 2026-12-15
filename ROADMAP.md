@@ -105,6 +105,7 @@ Where they go: withies, grass twine, inner-bark cord and spruce-root lashing are
 Farming and husbandry begin in the Stone Age, start simple, and grow with technology as the player advances.
 
 - **At every stage:** soil varies in hardness and base nutrients; each crop has its own water needs; weather and season affect crops (weather and seasons are deferred; see "Deferred features").
+- **Crop hydration (decided by Block):** it belongs to crops, not to the Iron Age. Each crop has its own water needs from the first Stone Age plots on. Irrigation stays with Iron, as a way to water larger fields. How early crops get their water is still open (see "Open questions").
 - **Soil fertility (decided by Block):** crops use up soil fertility; fertilizer puts it back. Leaving a plot fallow and rotating crops are real choices.
 - **Stages 1–2 (Stone Age):**
   - Tend and replant wild patches: roots, tubers and seed from foraged plants. This builds on M4 foraging and regrowth.
@@ -115,7 +116,7 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
   - Simple pens of stakes and withies.
 - **Husbandry** starts once animals exist: capturing and penning small animals, after fish and small game. It needs animal AI. Its long-term reason is a sustainable supply of leather, dairy, eggs, wool and fat, where wild game runs out. Enclosure quality, feed and care matter.
 - **Copper and bronze (Stages 3–4):** better hoes and cutting tools, larger plots, faster clearing.
-- **Iron and later (Stage 5 on):** an ard or plough (with draft animals), fertilizing at scale, crop hydration and irrigation, larger-scale farming.
+- **Iron and later (Stage 5 on):** an ard or plough (with draft animals), fertilizing at scale, irrigation, larger-scale farming.
 
 Where they go: Stone Age farming and husbandry are on the Stone Age "not yet placed" list (farming after M4's foraging and regrowth; husbandry after fish and small game, wherever those land). Copper hoes are among M8's first copper tools. The bronze and iron steps are under "Later ages".
 
@@ -186,11 +187,11 @@ These are basic first versions. Any of their mechanics may be updated as the gam
 - **M3, survival meters.** All numbers in `data/survival.json`, stepped by the authority in fixed game-minute steps (deterministic).
   - Start: a new game begins at 08:00 in a temperate early spring. Air temperature follows the time of day: nights just above freezing (1.5 °C at 05:30), days up to 12 °C (14:30).
   - Body temperature with four hypothermia stages (speed, crafting, sprint), death at 28 °C. Work and walking make heat; shivering burns food.
-  - Wetness (decided in M3): how wet water gets you scales with its depth at your feet (100 at 1.3 m, chest height, or deeper; decided after the first playtest); you dry slowly in air; wet clothes raise the warmth you need by up to 10 °C.
+  - Wetness (decided by Kyle in M3): how wet water gets you scales with its depth at your feet (100 at 1.3 m, chest height, or deeper; decided after the first playtest); you dry slowly in air; wet clothes raise the warmth you need by up to 10 °C.
   - Hydration: drink at water (hold E); death after 12 game hours at 0.
   - Nutrition by what the food is made of, not calories alone: kcal plus protein, fat, starch and greens, each with its own effect when low; a stomach limits eating; cooked food gives more than raw. Nine food items, F6 only until foraging arrives in M4.
   - Fatigue: hours awake lower crafting quality and speed; sleep with Z anywhere; time x10 while every player sleeps; the cold wakes you; collapse at 48 h.
-  - Death and respawn (decided in M3): everything carried is dropped where you died; you respawn at the spawn point.
+  - Death and respawn (decided by Kyle in M3): everything carried is dropped where you died; you respawn at the spawn point.
   - Warmth hook (`GameAuthority.warmth_sources`) for fire and shelter; an F6 stand-in uses it until then.
 - **M3.1, crafting depth.** Numbers in `data/recipes.json`.
   - Flaws: nodules have visible flaws (0-1 sound, 1-2 weathered, 2-4 flawed), fixed per workpiece. Before the first strike the outline can be moved, turned or flipped on the stock. A flaw on or next to a strike adds 40% fracture chance, and the break runs into it; each flaw left inside the finished outline costs x0.90.
@@ -302,7 +303,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
   - Tools: iron and steel tools that hold an edge far longer; specialised tools for mining, forestry, farming and building. Metal hammers are needed for proper forging.
   - Powered blowers (metal bearings, better power transfer).
   - Then larger furnaces, with tighter airflow and heat balance.
-  - Farming: an ard or plough (with draft animals), fertilizing at scale, crop hydration and irrigation, larger-scale farming.
+  - Farming: an ard or plough (with draft animals), fertilizing at scale, irrigation, larger-scale farming.
 - **Kinetics and automation** in the spirit of Create.
 - **Industry** (19th–20th century).
 
@@ -331,7 +332,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - **Storage and preservation:** player-built, earth-cooled cellars slow spoilage, and dedicated smokehouses take smoking further. Smoking over a campfire comes earlier, in the Stone Age (see "Spoilage and preservation" under "Tool stages"). Preservation stacks with container quality and preparation.
 - **Clothing:** leather, fibre and cloth made into wearables. Insulation, durability and mobility come from material quality and crafting care. Clothing works with shelter and fire for body temperature. Includes rainproof or water-resistant layers that slow how fast rain wets you. Basic hide and fur clothing comes earlier, with hide work (see "Hide work" under "Tool stages"); fibre and cloth, layers, mobility and durability stats, and rainproofing stay deferred.
 - **Full seasons and latitude-based climates:** seasons change temperature, food availability and fuel needs. Climates get colder to the north, toward arctic, and hotter to the south, toward desert and tropics. These need a larger world with chunk streaming.
-- **Weather.** Rain wets you slowly over time, not all at once like water (decided after the M3 playtest); rainproof or water-resistant clothing slows it.
+- **Weather.** Rain wets you slowly over time, not all at once like water (decided by Kyle after the M3 playtest); rainproof or water-resistant clothing slows it.
 
 ## Code structure
 
@@ -391,8 +392,10 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 26. **What boiling unlocks:** safe drinking water, faster acorn leaching, stews, rendering fat, hide glue?
 27. **Heating stones:** do some stones crack or burst when heated (wet, layered, chert), and which are safe to use?
 28. **Boiling batches and times:** set them for each method now, or leave them as M6 tuning numbers?
+29. **Seasons and early farming:** weather and season affect crops, but seasons are deferred and the game stays in early spring. Until seasons exist, do Stone Age crops grow all year, or does farming wait for seasons?
+30. **Watering early crops:** crops need water from the Stone Age on, but rain is deferred and nothing carries water yet (see "Water containers"). Do early plots rely on soil moisture (wetter near the stream), on carried water, or on rain once weather exists?
 
 Raised by M3.1 (crafting depth):
 
-29. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
-30. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90 quality; skill reaches 50 after about 200 strikes. Right for the playtest?
+31. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
+32. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90 quality; skill reaches 50 after about 200 strikes. Right for the playtest?
