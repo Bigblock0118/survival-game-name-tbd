@@ -124,6 +124,41 @@ func _run() -> void:
 		main.craft_panel._unhandled_input(_key(KEY_E))
 		await _frames(2)
 		print("after E: craft panel ", main.craft_panel.visible, " input_enabled=", player.input_enabled)
+	# M3: survival meters through the real HUD and keys.
+	await _frames(2)
+	print("hud air: ", main.hud._air.text)
+	for k in main.hud._vital_rows:
+		print("  hud ", k, ": ", (main.hud._vital_rows[k][2] as Label).text)
+	print("  ", main.hud._diet.text)
+	main.authority.debug_give_stack(1, Quality.make_stack("fish_cooked", 2))
+	for a3 in Inventory.addresses(inv):
+		var st3 = Inventory.get_slot(inv, a3)
+		if st3 != null and st3["item"] == "fish_cooked":
+			main.authority.request_move(1, a3, "hotbar:3")
+	player.select_slot(3)
+	var kcal_before: float = main.authority.vitals(1)["kcal"]
+	player._place()
+	print("ate with right-click: ", float(main.authority.vitals(1)["kcal"]) > kcal_before, " hud: ", (main.hud._vital_rows["Food"][2] as Label).text)
+	main.authority.vitals(1)["awake"] = 10.0
+	main.authority.debug_warmth_c = 15.0
+	player._unhandled_input(_key(KEY_Z))
+	await _frames(3)
+	print("Z: asleep=", main.authority.vitals(1)["asleep"], " time x", main.clock.time_scale, " shade=", main.hud._sleep_shade.visible)
+	player._unhandled_input(_key(KEY_Z))
+	await _frames(2)
+	print("Z again: asleep=", main.authority.vitals(1)["asleep"], " time x", main.clock.time_scale, " shade=", main.hud._sleep_shade.visible)
+	main.authority.debug_warmth_c = 0.0
+	var before_death: Vector3 = player.position
+	player.position += Vector3(4, 0, 0)
+	await _frames(2)
+	main.authority.vitals(1)["core"] = 28.01
+	main.clock.hours = floorf(main.clock.hours / 24.0) * 24.0 + 26.0
+	await _frames(5)
+	print("died and respawned: deaths=", main.authority.players[1].get("deaths", 0), " at spawn=",
+		player.position.distance_to(main.authority.players[1]["spawn"]) < 0.5, " core=", main.authority.vitals(1)["core"])
+	player.position = before_death
+	main.authority.give_test_kit(1, player.position)
+	main.authority.debug_refill(1)
 	main._quicksave()
 	await _frames(5)
 	main._quickload()
