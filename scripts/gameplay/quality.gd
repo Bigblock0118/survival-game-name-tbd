@@ -168,6 +168,7 @@ static func describe(st: Dictionary) -> PackedStringArray:
 			float(Durability.max_of(st)) / maxf(1.0, Durability.base_of(st["item"]))])
 	if d.has("container"):
 		lines.append("Holds %d slots when worn on the back" % int(d["container"]["slots"]))
+	lines.append_array(Survival.describe_food(st.get("item", "")))
 	var cure := Curing.describe_line(st)
 	if cure != "":
 		lines.append(cure)

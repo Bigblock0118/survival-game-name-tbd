@@ -94,13 +94,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			select_slot(Inventory.selected(authority.inventory(player_id)) + 1)
 	elif event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode >= KEY_1 and event.keycode <= KEY_9 and event.keycode - KEY_1 < Inventory.hotbar_size(authority.inventory(player_id)):
+		if authority.vitals(player_id).get("asleep", false):
+			if event.keycode == KEY_Z:
+				authority.request_wake(player_id)
+			return
+		if event.keycode == KEY_Z:
+			authority.request_sleep(player_id)
+		elif event.keycode >= KEY_1 and event.keycode <= KEY_9 and event.keycode - KEY_1 < Inventory.hotbar_size(authority.inventory(player_id)):
 			select_slot(event.keycode - KEY_1)
 		elif event.keycode == KEY_E:
 			# Mark the press as used before anything opens: otherwise the same
 			# event reaches the craft panel that just opened, which closes on E.
 			get_viewport().set_input_as_handled()
-			if not _is_loose_target():
+			if not _is_loose_target() and target.get("kind", "") != "water":
 				var r := authority.request_interact(player_id, target)   # loose: scooped in _process
 				if r.get("action", "") == "workpiece":
 					workpiece_opened.emit(int(r["id"]))
@@ -132,7 +138,8 @@ func _physics_process(delta: float) -> void:
 	if not input_enabled:
 		return
 	var input := Vector2.ZERO
-	if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+	var asleep: bool = authority.vitals(player_id).get("asleep", false)
+	if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and not asleep:
 		input = Vector2(
 			float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
 			float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
@@ -152,7 +159,7 @@ func _physics_process(delta: float) -> void:
 		velocity.x = lerpf(velocity.x, target_v.x, clampf(accel * delta, 0.0, 1.0))
 		velocity.z = lerpf(velocity.z, target_v.z, clampf(accel * delta, 0.0, 1.0))
 		velocity.y -= GRAVITY * delta
-		if on_floor and Input.is_key_pressed(KEY_SPACE) and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+		if on_floor and not asleep and Input.is_key_pressed(KEY_SPACE) and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
 			velocity.y = JUMP
 		var r := mover.move(position, velocity * delta, on_floor)
 		position = r["pos"]
@@ -175,9 +182,15 @@ func _process(delta: float) -> void:
 	feedback.set_tool(tool_id())
 	_update_target()
 	_cooldown = maxf(0.0, _cooldown - delta)
-	var active := input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \
-		and not target.is_empty()
-	if active and Input.is_key_pressed(KEY_E) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) \
+	var active: bool = input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \
+		and not target.is_empty() and not authority.vitals(player_id).get("asleep", false)
+	if active and Input.is_key_pressed(KEY_E) and target.get("kind", "") == "water":
+		# Hold E at water: drink sip by sip.
+		var rd := authority.request_drink(player_id, target["micro"])
+		_cooldown = float(Survival.cfg("hydration")["sip_seconds"])
+		if rd.get("ok", false):
+			feedback.play("place", target["position"], -10.0)
+	elif active and Input.is_key_pressed(KEY_E) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) \
 			and _is_loose_target():
 		# Hold E: scoop loose material with the free hand, whatever is held.
 		var wait_h := authority.swing_seconds(player_id, target, true)
@@ -202,8 +215,15 @@ func _update_target() -> void:
 	var dir := look_dir()
 	var vt := VoxelRaycast.cast(world, origin, dir, ToolDefs.REACH)
 	var et := entities.raycast(origin, dir, ToolDefs.REACH)
+	var wt := VoxelRaycast.cast(world, origin, dir, ToolDefs.REACH, true)
 	var t := {}
-	if not et.is_empty() and (not vt.get("hit", false) or et["distance"] < vt["distance"]):
+	var water_first: bool = wt.get("hit", false) and wt["material"] == VoxelDefs.WATER \
+		and (not vt.get("hit", false) or wt["distance"] < vt["distance"]) \
+		and (et.is_empty() or wt["distance"] < et["distance"])
+	if water_first:
+		t = {"kind": "water", "micro": wt["micro"], "normal": wt["normal"], "distance": wt["distance"],
+			"position": wt["position"]}
+	elif not et.is_empty() and (not vt.get("hit", false) or et["distance"] < vt["distance"]):
 		t = {"kind": "entity", "id": et["id"], "distance": et["distance"], "position": et["position"],
 			"normal": Vector3i(roundi(-dir.x), 0, roundi(-dir.z))}
 	elif vt.get("hit", false):
@@ -225,7 +245,10 @@ func _draw_highlight() -> void:
 	# Yellow -> red as work on the target accumulates.
 	var prog := authority.work_progress(player_id, target)
 	var col := Color(1, 0.9, 0.4, 0.95).lerp(Color(1, 0.25, 0.15, 1.0), clampf(prog, 0.0, 1.0))
-	if target["kind"] == "voxel":
+	if target["kind"] == "water":
+		var wc: Vector3i = target["micro"]
+		_box(AABB(Vector3(wc) * 0.5, Vector3.ONE * 0.5).grow(0.008), Color(0.5, 0.8, 1.0, 0.8))
+	elif target["kind"] == "voxel":
 		var mc: Vector3i = target["micro"]
 		var b := Vector3(mc.x >> 1, mc.y >> 1, mc.z >> 1)
 		_box(AABB(b, Vector3.ONE).grow(0.006), Color(1, 1, 1, 0.25))
@@ -257,8 +280,11 @@ func _box(a: AABB, c: Color) -> void:
 ## stock down as a workpiece.
 func _place() -> void:
 	var st = Inventory.held(authority.inventory(player_id))
+	if st != null and Survival.is_food(st["item"]):
+		authority.request_eat(player_id, "")   # right-click food: eat one
+		return
 	if st == null or not (ItemDefs.placeable(st["item"]) or not GameData.recipes_for_input(st["item"]).is_empty()):
-		authority.feedback.emit(player_id, "Select a block, material or crafting stock on the hotbar (1-6) to place it.")
+		authority.feedback.emit(player_id, "Select a block, material, crafting stock or food on the hotbar (1-6) to use it.")
 		return
 	var res := authority.request_place(player_id, "", target)
 	if res.get("ok", false):

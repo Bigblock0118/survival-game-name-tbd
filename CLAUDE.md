@@ -52,6 +52,7 @@ Read `REPORT.md` first: it describes the current milestone, what changed and wha
 - Tools wear with use. Durability scales with quality.
 - Crafting (M2) is **pattern-based for now**: lay stock on a surface as a workpiece, choose a recipe, knap or carve grid cells off the edge to match the outline. The user intends to move to action-based crafting once core systems are fleshed out. Assembly jobs are timed steps (hold LMB on the workpiece). Recipes live in `data/recipes.json`.
 - A new game starts with **nothing**; the old tool kit is on the F6 debug panel.
+- Survival (M3): meters live per player in the authority and step in fixed game-minute steps; numbers live in `data/survival.json`. Fire and shelter warm players through `GameAuthority.warmth_sources`. Wading and swimming soak you. Death drops everything carried where you died and respawns you at the spawn point. Food comes from F6 until foraging is placed.
 - Drying and retting take **game time** (green wood seasons in 48 game hours anywhere; fibre rets in 24 hours only while lying on the ground). Green or fresh stock works at lower quality. Crafted items keep the quality they were made with.
 
 ## Workflow

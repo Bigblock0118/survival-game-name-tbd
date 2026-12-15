@@ -204,14 +204,15 @@ static func mods_for(wp: Dictionary, tool_id: String, tool_q: float) -> Array:
 
 
 ## The finished stack. extras: item id -> Array of the stacks taken.
-static func output_stack(wp: Dictionary, extras: Dictionary, tool_id: String, tool_q: float) -> Dictionary:
+## body_mods: the crafter's state (fatigue, cold...) from GameAuthority.craft_mods.
+static func output_stack(wp: Dictionary, extras: Dictionary, tool_id: String, tool_q: float, body_mods: Array = []) -> Dictionary:
 	var r := recipe_of(wp)
 	var choices := []
 	for p in r["parts"]:
 		var src: String = p["from"]
 		var st: Dictionary = wp["src"] if src == "input" else (extras.get(src, [{}]) as Array)[0]
 		choices.append(_choice(st, src == "input", extras.get(src, [])))
-	return Quality.make_stack(r["output"], int(r.get("count", 1)), choices, mods_for(wp, tool_id, tool_q))
+	return Quality.make_stack(r["output"], int(r.get("count", 1)), choices, mods_for(wp, tool_id, tool_q) + body_mods)
 
 
 static func _choice(st: Dictionary, _is_input: bool, pieces: Array) -> Dictionary:

@@ -31,6 +31,9 @@ A new game starts with nothing. To skip ahead, press **F6** for the debug menu: 
 | Hold left mouse | Use the held tool (empty slot = bare hands) |
 | Right mouse | Place the selected block, or lay stock on a surface to craft |
 | E | Pick up, gather, open a workpiece; hold E to scoop loose material |
+| Hold E at water | Drink |
+| Right mouse with food | Eat one portion |
+| Z | Sleep / get up (time runs x10 while asleep) |
 | Tab | Inventory |
 | Q / Ctrl+Q | Drop one / drop the stack |
 | F5 / F9 | Quicksave / quickload |

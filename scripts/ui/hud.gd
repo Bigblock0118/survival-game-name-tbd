@@ -22,6 +22,9 @@ Craft       right mouse with stock (stick, nodule, billet, stalks, bark,
             E on it: choose what to make and knap/carve the grid
 Scoop       hold E on loose material (by hand, whatever you hold)
 Pick up     E on an item on the ground; E on nettles gathers them
+Drink       hold E while looking at water
+Eat         right mouse with food selected
+Sleep       Z to lie down (and Z to get up); time runs x10 asleep
 Drop        Q drops one, Ctrl+Q the whole stack
 Inventory   Tab: drag to move, Ctrl+drag moves one,
             Shift+click sends hotbar <-> basket, right-click splits
@@ -33,7 +36,9 @@ Digging is two steps: loosen or break the ground, then scoop it up.
 Tools wear out with use; better quality lasts longer.
 Felling: notch the side it should fall toward, then back-cut opposite.
 Logs: hold LMB with an axe to cut billets. Birch: peel bark with a flake.
-Green wood seasons in 2 days; nettle rets lying on the ground for 1."""
+Green wood seasons in 2 days; nettle rets lying on the ground for 1.
+Survival: keep warm, dry, watered, fed and rested (top left). Nights are
+near freezing; wading soaks you and wet clothes chill you fast."""
 
 const PANEL_BG := Color(0.06, 0.06, 0.05, 0.62)
 
@@ -60,6 +65,14 @@ var _help: PanelContainer
 var _loading: Label
 var _pause: PanelContainer
 var _messages: Array = []    # [Label, time_left]
+var _air: Label
+var _clock_panel: PanelContainer
+var _vitals_panel: PanelContainer
+var _vitals_box: VBoxContainer
+var _vital_rows := {}        # key -> [ProgressBar, StyleBoxFlat, Label]
+var _diet: Label
+var _sleep_shade: ColorRect
+var _sleep_label: Label
 
 
 func _init() -> void:
@@ -74,6 +87,7 @@ func _init() -> void:
 	cross.set_anchors_preset(Control.PRESET_CENTER)
 	_root.add_child(cross)
 	_build_clock()
+	_build_vitals()
 	_build_target()
 	_build_hotbar()
 	_build_messages()
@@ -125,13 +139,64 @@ func _panel(parent: Control) -> PanelContainer:
 func _build_clock() -> void:
 	var p := _panel(_root)
 	p.position = Vector2(14, 12)
+	_clock_panel = p
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 0)
 	p.add_child(box)
 	_clock = _label(box, 17, false)
+	_air = _label(box, 13, false)
 	var hint := _label(box, 12, false)
 	hint.text = "F1 controls   Tab inventory   F6 debug menu"
 	hint.modulate = Color(1, 1, 1, 0.6)
+
+
+## Survival meters, top left under the clock: a bar and the current stage
+## for each, so every hidden number has a visible reading.
+func _build_vitals() -> void:
+	var p := _panel(_root)
+	p.position = Vector2(14, 86)
+	_vitals_panel = p
+	_vitals_box = VBoxContainer.new()
+	_vitals_box.add_theme_constant_override("separation", 2)
+	p.add_child(_vitals_box)
+	for key in ["Body", "Water", "Food", "Rest", "Clothes"]:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_vitals_box.add_child(row)
+		var name_l := _label(row, 12, false)
+		name_l.text = key
+		name_l.custom_minimum_size = Vector2(52, 0)
+		var bar := ProgressBar.new()
+		bar.custom_minimum_size = Vector2(90, 9)
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		bar.max_value = 1.0
+		bar.show_percentage = false
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var fill := StyleBoxFlat.new()
+		fill.set_corner_radius_all(3)
+		bar.add_theme_stylebox_override("fill", fill)
+		var bg := StyleBoxFlat.new()
+		bg.bg_color = Color(0, 0, 0, 0.55)
+		bg.set_corner_radius_all(3)
+		bar.add_theme_stylebox_override("background", bg)
+		row.add_child(bar)
+		var val := _label(row, 12, false)
+		_vital_rows[key] = [bar, fill, val]
+	_diet = _label(_vitals_box, 11, false)
+	_diet.modulate = Color(1, 1, 1, 0.75)
+	_sleep_shade = ColorRect.new()
+	_sleep_shade.color = Color(0, 0, 0.02, 0.82)
+	_sleep_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_sleep_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sleep_shade.visible = false
+	_root.add_child(_sleep_shade)
+	_sleep_label = _label(_sleep_shade, 22)
+	_sleep_label.set_anchors_preset(Control.PRESET_CENTER)
+	_sleep_label.position = Vector2(-260, -40)
+	_sleep_label.custom_minimum_size = Vector2(520, 0)
+	_sleep_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_sleep_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
 func _build_target() -> void:
@@ -270,6 +335,8 @@ func _process(delta: float) -> void:
 	_bottom.position = Vector2(roundf((vs.x - _bottom.size.x) * 0.5), vs.y - _bottom.size.y - 12.0)
 	_target_box.size = _target_box.get_combined_minimum_size()
 	_target_box.position = Vector2(roundf((vs.x - _target_box.size.x) * 0.5), roundf(vs.y * 0.5 + 34.0))
+	_clock_panel.size = _clock_panel.get_combined_minimum_size()
+	_vitals_panel.position = Vector2(14, _clock_panel.position.y + _clock_panel.size.y + 6.0)
 	_msg_box.size = _msg_box.get_combined_minimum_size()
 	_msg_box.position = Vector2(14, _bottom.position.y - _msg_box.size.y - 16.0)
 	_held_time = maxf(0.0, _held_time - delta)
@@ -324,6 +391,64 @@ func set_paused(p: bool) -> void:
 
 func set_clock(text: String) -> void:
 	_clock.text = text
+
+
+const GOOD := Color(0.45, 0.8, 0.45)
+const WARN := Color(0.95, 0.75, 0.3)
+const BAD := Color(0.9, 0.35, 0.25)
+
+
+func _vital(key: String, frac: float, text: String, col: Color) -> void:
+	var r: Array = _vital_rows[key]
+	(r[0] as ProgressBar).value = clampf(frac, 0.0, 1.0)
+	(r[1] as StyleBoxFlat).bg_color = col
+	(r[2] as Label).text = text
+
+
+## Colour for a stage: green when fine, amber when it has started, red once
+## it holds you back hard (no sprinting).
+static func _stage_color(st: Dictionary) -> Color:
+	if st.is_empty():
+		return GOOD
+	return BAD if not bool(st.get("sprint", true)) else WARN
+
+
+## Survival meters from the player's vitals and the air they feel.
+func set_vitals(v: Dictionary, air_c: float, felt_c: float, warmth: Dictionary) -> void:
+	var b := Survival.cfg("body")
+	var lo := float(b["fatal_below"])
+	var hi := float(b["normal_c"])
+	var feel := "Air %.0f °C" % air_c
+	if not warmth.is_empty():
+		var parts := PackedStringArray()
+		for k in warmth:
+			parts.append("%+.0f %s" % [float(warmth[k]), k])
+		feel += ", feels %.0f °C (%s)" % [felt_c, ", ".join(parts)]
+	feel += "   need %.0f °C" % Survival.comfort_c(v)
+	_air.text = feel
+	_vital("Body", (float(v["core"]) - lo) / (hi - lo), "%.1f °C  %s" % [float(v["core"]), Survival.temp_name(v)],
+		_stage_color(Survival.temp_stage(v)))
+	_vital("Water", float(v["water"]) / 100.0, "%d%%  %s" % [roundi(float(v["water"])), Survival.water_name(v)],
+		_stage_color(Survival.water_stage(v)))
+	var nu := Survival.cfg("nutrition")
+	_vital("Food", float(v["kcal"]) / float(nu["max_kcal"]), "%d kcal  %s%s" % [roundi(float(v["kcal"])), Survival.food_name(v),
+		"  (full)" if float(v["stomach"]) > float(nu["stomach_size"]) - 10.0 else ""], _stage_color(Survival.food_stage(v)))
+	var fa := Survival.cfg("fatigue")
+	_vital("Rest", 1.0 - float(v["awake"]) / float(fa["collapse_hours"]), "%.0f h awake  %s" % [float(v["awake"]), Survival.rest_name(v)],
+		_stage_color(Survival.rest_stage(v)))
+	var ws := Survival.wet_stage(v)
+	_vital("Clothes", 1.0 - float(v["wet"]) / 100.0, Survival.wet_name(v), GOOD if ws.is_empty() else (Color(0.35, 0.6, 0.95)))
+	var groups: Dictionary = nu["groups"]
+	var low := Survival.low_groups(v)
+	var dl := PackedStringArray()
+	for g in Survival.GROUPS:
+		dl.append("%s %d%s" % [groups[g]["name"], roundi(float(v["groups"][g])), "!" if low.has(g) else ""])
+	_diet.text = "Diet: " + "  ".join(dl)
+
+
+func set_sleeping(asleep: bool, text := "") -> void:
+	_sleep_shade.visible = asleep
+	_sleep_label.text = text
 
 
 ## Target box under the crosshair: what you look at, what you can do with it.

@@ -1,6 +1,7 @@
 extends SceneTree
-## Headless smoke test + CPU measurements (Milestone 2: gathering, crafting,
-## curing, on top of the M1 data, quality and inventory checks).
+## Headless smoke test + CPU measurements (Milestone 3: survival meters, on
+## top of the M2 gathering, crafting and curing and the M1 data, quality and
+## inventory checks).
 ## Run:  godot --headless --path . -s res://tests/smoke_test.gd
 ## Exit code 0 = all checks passed.
 
@@ -37,7 +38,7 @@ func tick(ms: int) -> void:
 
 
 func _run() -> void:
-	print("== Milestone 2 smoke test (Godot %s) ==" % Engine.get_version_info()["string"])
+	print("== Milestone 3 smoke test (Godot %s) ==" % Engine.get_version_info()["string"])
 	print("CPU: %s, %d threads" % [OS.get_processor_name(), OS.get_processor_count()])
 	_test_generation()
 	_test_meshing()
@@ -61,6 +62,7 @@ func _run() -> void:
 	_test_m2_crafting(_find_flat_site(150, 60))
 	_test_m2_gathering()
 	_test_m2_curing()
+	_test_m3_survival()
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_save_load(site)
@@ -1378,3 +1380,263 @@ func _test_m2_curing() -> void:
 
 func r_drop(addr: String, at: Vector3) -> void:
 	authority.request_drop(1, addr, -1, at + Vector3(0.5, 0, 0))
+
+
+# --------------------------------------------------------------------------
+# M3: survival meters
+# --------------------------------------------------------------------------
+
+## Step a copy of fresh vitals through `hours` from game hour `start` with a
+## fixed context, the way the authority does. Returns [vitals, death cause].
+func _sim(start: float, hours: float, activity: float, wet := 0.0, warmth := 0.0) -> Array:
+	var v := Survival.new_vitals()
+	v["wet"] = wet
+	var cause := ""
+	for i in int(round(hours / Survival.STEP_HOURS)):
+		var t := start + (i + 0.5) * Survival.STEP_HOURS
+		for ev in Survival.step(v, Survival.STEP_HOURS, {"air_c": Survival.air_c(t), "warmth_c": warmth,
+				"activity": activity, "water_depth": Survival.DRY}):
+			if ev["kind"] == "death" and cause == "":
+				cause = ev["cause"]
+		if cause != "":
+			break
+	return [v, cause]
+
+
+func _find_water_column() -> Vector3i:
+	for z in range(0, 256, 2):
+		for x in range(0, 256, 2):
+			if world.get_block(x, WorldGenerator.WATER_LEVEL - 1, z) == VoxelDefs.WATER:
+				return Vector3i(x, WorldGenerator.WATER_LEVEL - 1, z)
+	return Vector3i(-1, -1, -1)
+
+
+func _test_m3_survival() -> void:
+	print("-- M3 survival meters")
+	var saved_inv: Dictionary = authority.inventory(1).duplicate(true)
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	var saved_hours := clock.hours
+	var sv := Survival.cfg("climate")
+	check(not sv.is_empty() and not Survival.cfg("respawn").is_empty(), "data/survival.json loaded")
+
+	# Climate.
+	check(_approx(Survival.air_c(float(sv["coldest_hour"])), float(sv["night_min_c"])), "coldest at %.1f h: %.1f °C" % [float(sv["coldest_hour"]), Survival.air_c(float(sv["coldest_hour"]))])
+	check(_approx(Survival.air_c(48.0 + float(sv["warmest_hour"])), float(sv["day_max_c"])), "warmest at %.1f h: %.1f °C (any day)" % [float(sv["warmest_hour"]), float(sv["day_max_c"])])
+	check(Survival.air_c(2.0) < 5.0 and Survival.air_c(13.0) > 10.0, "early spring: near freezing at night (%.1f), about 12 by day (%.1f)" % [Survival.air_c(2.0), Survival.air_c(13.0)])
+	check(absf(Survival.air_c(23.999) - Survival.air_c(24.0)) < 0.05, "no jump at midnight")
+
+	# Night 1: dangerous, not lethal, unless you get soaked.
+	var idle := _sim(42.0, 13.0, 0.0)
+	var walk := _sim(42.0, 13.0, 0.35)
+	var warm := _sim(42.0, 13.0, 0.0, 0.0, 10.0)
+	var soaked := _sim(44.0, 11.0, 0.0, 100.0)
+	report["night_core_idle_walk_warm"] = [snappedf(idle[0]["core"], 0.1), snappedf(walk[0]["core"], 0.1), snappedf(warm[0]["core"], 0.1)]
+	check(idle[1] == "" and float(idle[0]["core"]) < 33.0 and float(idle[0]["core"]) > 29.0, "a night in the open, idle: moderate hypothermia by dawn (%.1f °C), not death" % float(idle[0]["core"]))
+	check(walk[1] == "" and float(walk[0]["core"]) > float(idle[0]["core"]) + 2.0, "keeping moving keeps you warmer (%.1f °C)" % float(walk[0]["core"]))
+	check(float(warm[0]["core"]) > 36.5, "+10 °C of warmth (the fire/shelter hook) keeps you warm all night")
+	check(soaked[1] == "hypothermia", "soaked through on a night in the open, idle: you die of hypothermia")
+	var day_wet := _sim(36.0, 4.0, 0.0, 40.0)
+	check(float(day_wet[0]["wet"]) < 1.0 and float(day_wet[0]["core"]) > 36.0, "wet legs dry in a spring afternoon")
+	var a := _sim(30.0, 10.0, 0.5)
+	var b := _sim(30.0, 10.0, 0.5)
+	check(var_to_str(a[0]) == var_to_str(b[0]), "stepping is deterministic")
+
+	# Drain rates.
+	var day := _sim(32.0, 24.0, 0.0, 0.0, 15.0)
+	check(float(day[0]["water"]) < 60.0 and float(day[0]["water"]) > 30.0, "a day without drinking: thirsty (%d%%)" % roundi(float(day[0]["water"])))
+	check(float(day[0]["kcal"]) < 800.0, "a day without eating burns most of your energy (%d kcal left)" % roundi(float(day[0]["kcal"])))
+	check(float(day[0]["awake"]) > 24.0 and Survival.rest_name(day[0]) == "Very tired", "a day awake: very tired")
+
+	# The authority steps in fixed game minutes: chunked == one jump.
+	authority.survival_frozen = false
+	authority.debug_warmth_c = 0.0
+	_stand(saved_pos)
+	authority.debug_refill(1)
+	authority.survived_until = clock.hours
+	authority.survive_now()
+	var v0: Dictionary = authority.vitals(1).duplicate(true)
+	var t0 := authority.survived_until
+	for i in 10:
+		clock.hours += 0.5
+		authority.survive_now()
+	var chunked := var_to_str(authority.vitals(1))
+	authority.players[1]["vitals"] = v0.duplicate(true)
+	authority.survived_until = t0
+	authority.survive_now()   # one 5 h jump
+	check(chunked == var_to_str(authority.vitals(1)), "ten half-hour updates give exactly one five-hour update")
+	check(float(authority.vitals(1)["water"]) < float(v0["water"]), "hydration drained over 5 game hours")
+
+	# Work counts as exertion.
+	authority.debug_refill(1)
+	authority.players[1]["active_until"] = clock.hours + 1.0
+	var kcal0: float = authority.vitals(1)["kcal"]
+	clock.hours += 0.5
+	authority.survive_now()
+	var worked: float = kcal0 - float(authority.vitals(1)["kcal"])
+	authority.debug_refill(1)
+	authority.players[1]["active_until"] = -1.0
+	kcal0 = authority.vitals(1)["kcal"]
+	clock.hours += 0.5
+	authority.survive_now()
+	check(worked > kcal0 - float(authority.vitals(1)["kcal"]) + 20.0, "working burns more food than resting")
+
+	# Effects: speed, sprint, crafting.
+	authority.debug_refill(1)
+	_clear_inv()
+	check(authority.craft_mods(1).is_empty() and _approx(authority.speed_factor(1), 1.0), "rested and warm: no penalties")
+	authority.vitals(1)["awake"] = 30.0
+	var mods := authority.craft_mods(1)
+	check(mods.size() == 1 and _approx(float(mods[0]), 0.85), "30 h awake: crafting quality x0.85 (got %s)" % str(mods))
+	check(authority.body_summary(1).contains("very tired"), "the craft panel names why (%s)" % authority.body_summary(1))
+	var wp := Crafting.make_workpiece(Gathering.stack_of("stick", "oak", "deadwood", 1), Vector3.ZERO, "wood")
+	check(Crafting.choose(wp, "basic_digging_stick") == "", "a stick laid on wood can become a basic digging stick")
+	var fresh_q: float = Crafting.output_stack(wp, {}, "chert_flake", 50.0)["q"]
+	var tired_q: float = Crafting.output_stack(wp, {}, "chert_flake", 50.0, mods)["q"]
+	check(tired_q < fresh_q - 3.0, "a tired crafter makes a worse digging stick (%.0f vs %.0f)" % [tired_q, fresh_q])
+	authority.debug_refill(1)
+	authority.vitals(1)["core"] = 31.5
+	check(authority.speed_factor(1) < 0.8 and not authority.can_sprint(1), "moderate hypothermia: slow (x%.2f), no sprinting" % authority.speed_factor(1))
+	authority.debug_refill(1)
+	for g in Survival.GROUPS:
+		authority.vitals(1)["groups"][g] = 10.0
+	check(Survival.comfort_c(authority.vitals(1)) > float(Survival.cfg("body")["comfort_c"]), "low fat: you feel the cold sooner")
+	check(authority.speed_factor(1) < 1.0, "few greens: a little slower")
+
+	# Eating.
+	authority.debug_refill(1)
+	authority.vitals(1)["kcal"] = 500.0
+	authority.debug_give_stack(1, Quality.make_stack("cattail_root", 10))
+	_select("cattail_root")
+	var r := authority.request_eat(1, "")
+	check(r.get("ok", false) and _approx(float(authority.vitals(1)["kcal"]), 560.0) and _have("cattail_root") == 9, "eating a cattail root: +60 kcal, one fewer")
+	r = authority.request_place(1, "", {})
+	check(r.get("ok", false) and _have("cattail_root") == 8, "right-click with food selected eats it")
+	var ate := 2
+	while authority.request_eat(1, "").get("ok", false):
+		ate += 1
+	check(ate == 7 and _have("cattail_root") == 3, "the stomach holds about 7 roots, then you're full")
+	clock.hours += 2.0
+	authority.survive_now()
+	check(authority.request_eat(1, "").get("ok", false), "after digesting for a while you can eat again")
+	check(float(Survival.food_of("meat_cooked")["kcal"]) > float(Survival.food_of("meat_raw")["kcal"]), "cooked food gives more than raw")
+	check("\n".join(Quality.describe(Quality.make_stack("fish_raw"))).contains("kcal"), "inspecting food shows what it gives")
+	check(not authority.request_eat(1, "back:0").get("ok", false), "you can't eat a basket")
+
+	# Water: drinking and wading.
+	var wc := _find_water_column()
+	check(wc.x >= 0, "found the stream")
+	if wc.x >= 0:
+		var feet_y := world.ground_height_at(wc.x + 0.5, wc.z + 0.5, WorldGenerator.WATER_LEVEL + 2.0)
+		var bank := Vector3(wc.x + 0.5, feet_y, wc.z + 0.5)
+		_stand(bank)
+		var cell := Vector3i(wc.x * 2, wc.y * 2 + 1, wc.z * 2)
+		authority.debug_refill(1)
+		authority.vitals(1)["water"] = 40.0
+		tick(5000)
+		r = authority.request_drink(1, cell)
+		check(r.get("ok", false) and _approx(float(authority.vitals(1)["water"]), 50.0), "a sip of stream water: +10")
+		check(not authority.request_drink(1, cell).get("ok", false), "sips are paced")
+		tick(5000)
+		check(not authority.request_drink(1, Vector3i(cell.x, cell.y + 6, cell.z)).get("ok", false), "you can't drink air")
+		_stand(bank + Vector3(30, 0, 0))
+		tick(5000)
+		check(not authority.request_drink(1, cell).get("ok", false), "too far away to drink")
+		_stand(bank)
+		check(authority.water_depth(1) != Survival.DRY, "standing in the stream counts as in the water")
+		authority.vitals(1)["wet"] = 0.0
+		clock.hours += 0.25
+		authority.survive_now()
+		check(float(authority.vitals(1)["wet"]) >= float(Survival.cfg("wetness")["wade_cap"]) - 0.01, "a quarter hour in the stream soaks you (%s)" % Survival.wet_name(authority.vitals(1)))
+		check(not authority.request_sleep(1).get("ok", false), "you can't sleep in the water")
+	_stand(saved_pos)
+
+	# Sleep.
+	authority.debug_refill(1)
+	check(not authority.request_sleep(1).get("ok", false), "not tired: you can't sleep")
+	authority.vitals(1)["awake"] = 10.0
+	authority.vitals(1)["core"] = 34.0
+	check(not authority.request_sleep(1).get("ok", false), "too cold to sleep")
+	authority.vitals(1)["core"] = 37.0
+	authority.debug_warmth_c = 15.0
+	check(authority.request_sleep(1).get("ok", false) and _approx(clock.time_scale, 10.0), "sleep: time runs x10 while every player sleeps")
+	check(not authority.request_swing(1, {"kind": "voxel", "micro": Vector3i.ZERO}).get("ok", false), "no working in your sleep")
+	clock.hours += 5.5
+	authority.survive_now()
+	check(not authority.vitals(1)["asleep"] and float(authority.vitals(1)["awake"]) < 1.0, "5 h asleep clears 10 h of tiredness; you wake rested")
+	check(_approx(clock.time_scale, 1.0), "awake: time back to normal speed")
+	authority.debug_warmth_c = 0.0
+	authority.vitals(1)["awake"] = 30.0
+	clock.hours = floorf(clock.hours / 24.0) * 24.0 + 24.0 + 20.0   # 20:00
+	authority.survived_until = clock.hours
+	check(authority.request_sleep(1).get("ok", false), "lie down at 20:00 in the open")
+	clock.hours += 6.0   # to 02:00, near freezing
+	authority.survive_now()
+	check(not authority.vitals(1)["asleep"] and float(authority.vitals(1)["core"]) < 35.0, "asleep in the open at night, the cold wakes you")
+	authority.request_wake(1)
+	authority.debug_refill(1)
+	authority.debug_warmth_c = 15.0
+	authority.vitals(1)["awake"] = 47.99
+	clock.hours += 0.1
+	authority.survive_now()
+	check(authority.vitals(1)["asleep"], "48 h awake: you collapse asleep")
+	authority.request_wake(1)
+	authority.debug_warmth_c = 0.0
+
+	# Death and respawn.
+	authority.debug_refill(1)
+	authority.inventory(1)["hotbar"][2] = Quality.make_stack("hammerstone")
+	var spawn: Vector3 = authority.players[1]["spawn"]
+	var death_at := saved_pos + Vector3(3, 0, 3)
+	death_at.y = world.ground_height_at(death_at.x, death_at.z, death_at.y + 3.0)
+	_stand(death_at)
+	var died := []
+	var on_died := func(pid: int, cause: String, at: Vector3) -> void: died.append([pid, cause, at])
+	authority.player_died.connect(on_died)
+	authority.vitals(1)["core"] = 28.05
+	clock.hours = floorf(clock.hours / 24.0) * 24.0 + 24.0 + 2.0
+	authority.survived_until = clock.hours - 0.5
+	authority.survive_now()
+	check(died.size() == 1 and died[0][1] == "hypothermia", "core below 28 °C: death by hypothermia")
+	check(Inventory.stacks(authority.inventory(1)).is_empty() and authority.inventory(1)["back"][0] == null, "you respawn with nothing")
+	var left := {}
+	for id in entities.items_near(death_at, 2.0):
+		left[entities.get_entity(id)["item"]] = true
+	check(left.has("hammerstone") and left.has("bark_basket"), "your things lie where you died (hammerstone, basket with its contents)")
+	check((authority.players[1]["pos"] as Vector3).distance_to(spawn) < 0.01, "back at the spawn point")
+	check(float(authority.vitals(1)["core"]) > 36.9 and int(authority.players[1]["deaths"]) == 1, "fresh body temperature after respawn")
+	authority.vitals(1)["water"] = 0.0
+	authority.vitals(1)["zero_water_h"] = 11.9
+	authority.debug_warmth_c = 15.0
+	clock.hours += 0.5
+	authority.survive_now()
+	check(died.size() == 2 and died[1][1] == "thirst", "12 h without water: death by thirst")
+	authority.vitals(1)["kcal"] = 0.0
+	authority.vitals(1)["starving_h"] = 71.9
+	clock.hours += 0.5
+	authority.survive_now()
+	check(died.size() == 3 and died[2][1] == "starvation", "3 days starving: death by starvation")
+	authority.player_died.disconnect(on_died)
+	for id in entities.items_near(death_at, 2.0):
+		entities.remove(id)
+
+	# Saved with the player, and frozen meters don't move.
+	authority.debug_refill(1)
+	authority.vitals(1)["water"] = 33.0
+	var d := authority.to_save()
+	authority.vitals(1)["water"] = 90.0
+	authority.from_save(d)
+	check(_approx(float(authority.vitals(1)["water"]), 33.0) and d.has("survived_until"), "meters are saved with the player")
+	authority.survival_frozen = true
+	clock.hours += 3.0
+	authority.survive_now()
+	check(_approx(float(authority.vitals(1)["water"]), 33.0), "frozen meters (F6) don't change")
+	authority.survival_frozen = false
+
+	# Restore for the tests that follow.
+	authority.debug_warmth_c = 0.0
+	authority.debug_refill(1)
+	authority.players[1]["inv"] = saved_inv
+	_stand(saved_pos)
+	clock.hours = saved_hours
+	authority.survived_until = clock.hours
+	clock.time_scale = 1.0

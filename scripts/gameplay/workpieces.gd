@@ -207,7 +207,7 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Arra
 	var ex: Dictionary = r.get("extras", {})
 	for k in ex:
 		extras[k] = Inventory.take_item(a.inventory(pid), k, int(ex[k]))
-	var st := Crafting.output_stack(e, extras, ht[0], ht[1])
+	var st := Crafting.output_stack(e, extras, ht[0], ht[1], a.craft_mods(pid))
 	a.entities.remove(id)
 	out["completed"] = true
 	out["output"] = st
