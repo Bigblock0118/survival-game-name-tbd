@@ -2,7 +2,7 @@
 
 This file holds the full plan: the vision, the tool stages, every milestone (built so far and planned), the features waiting for a milestone, and the decisions still open. `REPORT.md` covers only the current milestone. `CLAUDE.md` describes the current design and lists the few things that must not change.
 
-When a milestone ends or a decision is made, update this file in the same branch. `CLAUDE.md` tells every Claude Code session to plan from this file, to ask about the open questions instead of answering them, and to change the plan only in a reviewed pull request.
+When a milestone ends or a decision is made, update this file in the same branch. `CLAUDE.md` tells every Claude Code session to plan from this file, to ask about the open questions instead of answering them, to record here every plan and direction that anyone working on the game gives, and to change the plan only in a reviewed pull request.
 
 ## Vision
 
@@ -12,6 +12,10 @@ Pillars:
 
 - **A world you can take apart.** 1 m voxel blocks split into 2×2×2 cells of 0.5 m. Digging takes two steps: loosen or break the ground, then scoop it up. Loose material slumps. Trees are felled by technique.
 - **Materials matter.** Every item has a material, a condition (green or seasoned, fresh or retted, sound or flawed) and a quality. Quality flows from the parts into what you make, and better tools work faster and last longer.
+  - Wood species fall into groups (hardwood and softwood), and wood comes in four conditions: green, seasoned, deadwood and punky. Group and condition affect tool durability, flexibility, fire behaviour, charcoal yield and quality, and structural strength. The groups and conditions are built (M1, as trait multipliers in `data/materials.json`); fire (M4), charcoal (M8) and structures (M5) will use them.
+  - Poor materials work for most purposes, with clear penalties.
+- **Quality comes from the parts and the process (built in M1, extended in M3).** A crafted item's quality is the weighted mean of its parts, capped at the weakest part + 20. Process modifiers stack and are clamped to 0.6–1.1: the work surface, mistakes, the tool's quality, and the crafter's fatigue, cold, thirst and hunger (M3). Material enters through the parts, and the tool stage sets the ceiling (40 / 70 / 100).
+- **Every hidden value can be read.** Moisture, dryness, quality, cleanliness and any other hidden value must have a way for the player to observe it.
 - **Survival is physical.** Cold, hunger, thirst and fatigue push you to build fire and shelter, and to plan ahead.
 - **Progress through technology, not levels.** Each age unlocks through processes: firing, smelting, alloying, airflow and, later, mechanical power.
 - **Solo first, co-op ready.** Every change goes through one authority, so co-op can be added without a rewrite.
@@ -100,13 +104,14 @@ Where they go: withies, grass twine, inner-bark cord and spruce-root lashing are
 
 Farming and husbandry begin in the Stone Age, start simple, and grow with technology as the player advances.
 
+- **At every stage:** soil varies in hardness and base nutrients; each crop has its own water needs; weather and season affect crops (weather and seasons are deferred; see "Deferred features").
 - **Stages 1–2 (Stone Age):**
   - Tend and replant wild patches: roots, tubers and seed from foraged plants. This builds on M4 foraging and regrowth.
   - Clear and loosen ground with a digging stick, then an early wooden hoe.
   - Crops grow over game days.
   - Simple soil traits: moisture and fertility.
   - Simple pens of stakes and withies.
-- **Husbandry** starts once animals exist: capturing and penning small animals, after fish and small game. It needs animal AI.
+- **Husbandry** starts once animals exist: capturing and penning small animals, after fish and small game. It needs animal AI. Its long-term reason is a sustainable supply of leather, dairy, eggs, wool and fat, where wild game runs out. Enclosure quality, feed and care matter.
 - **Copper and bronze (Stages 3–4):** better hoes and cutting tools, larger plots, faster clearing.
 - **Iron and later (Stage 5 on):** an ard or plough (with draft animals), fertilizer, crop hydration and irrigation, larger-scale farming.
 
@@ -147,7 +152,7 @@ Milestones M4 to M8 are a proposal: their order and grouping can still change.
 These are basic first versions. Any of their mechanics may be updated as the game progresses. Only what would break the game or is certain to cause conflicts stays fixed (see "Leave alone" in `CLAUDE.md`).
 
 - **M0, technical spike.** A custom sparse voxel world in GDScript (no voxel module): 256×64×256 blocks in 16³ chunks, threaded meshing, harvesting, trees as entities, saves and a benchmark. The go/no-go result was go.
-- **M0.1, first playtest fixes.** 0.5 m cells (2×2×2 per block), per-cell hit damage with faster tool timings, placeholder swing, particles and sounds, technique tree felling (notch, then back cut), and a 1 m jump.
+- **M0.1, first playtest fixes.** 0.5 m cells (2×2×2 per block), per-cell hit damage with faster tool timings (this is how per-tool cell removal is built: each tool's damage per swing is tuned in `data/items.json`, against each material's toughness, which is still a table in code), placeholder swing, particles and sounds, technique tree felling (notch, then back cut), and a 1 m jump.
 - **M0.2, two-step digging.** Loosen or break, then collect by hand or spade. Loose material slumps at about 45°. Digging cell by cell takes 1.05–1.13× as long as cutting the whole block. The worker threads no longer contend (static functions and packed arrays only).
 - **M0.2.1, debugger finding.** The attached Godot debugger runs worker threads one at a time, so `run_without_debugger.bat` was added for real numbers.
 - **M1, data foundation.** Materials, traits, conditions and roles in JSON. The quality rule: a weighted mean capped at the weakest part + 20, modifiers clamped to 0.6–1.1, stage ceilings 40 / 70 / 100, tiers Poor to Fine. Item definitions, a slot inventory, the inventory panel (I) and the debug spawn panel (F6).
@@ -162,11 +167,11 @@ These are basic first versions. Any of their mechanics may be updated as the gam
 - **M2.1, first playtest fixes.** E on a workpiece opens the craft panel again, laying stock down says what to do next, the inventory moved to Tab, and F6 opens a debug menu (items, test kit, time skips, fly, back to spawn, saves, graphics, benchmark).
 - **M2.2, clearer HUD and a field guide.** The crosshair box lists each possible action with its key, including greyed-out ones that say what's missing. The held item shows how to use it. **G** opens a field guide: written chapters on getting started, crafting mechanics, working the land and survival, plus a page per recipe and per item, generated from the game data. The survival chapter covers M3 as built, with its numbers read from `data/survival.json`; fire and shelter have pages marked as planned.
 - **M3, survival meters.** All numbers in `data/survival.json`, stepped by the authority in fixed game-minute steps (deterministic).
-  - Air temperature from the time of day: 1.5 °C at 05:30, 12 °C at 14:30.
+  - Start: a new game begins at 08:00 in a temperate early spring. Air temperature follows the time of day: nights just above freezing (1.5 °C at 05:30), days up to 12 °C (14:30).
   - Body temperature with four hypothermia stages (speed, crafting, sprint), death at 28 °C. Work and walking make heat; shivering burns food.
   - Wetness (decided in M3): how wet water gets you scales with its depth at your feet (100 at 1.3 m, chest height, or deeper; decided after the first playtest); you dry slowly in air; wet clothes raise the warmth you need by up to 10 °C.
   - Hydration: drink at water (hold E); death after 12 game hours at 0.
-  - Nutrition: kcal plus protein, fat, starch and greens, each with its own effect when low; a stomach limits eating; cooked foods give more. Nine food items, F6 only until foraging arrives in M4.
+  - Nutrition by what the food is made of, not calories alone: kcal plus protein, fat, starch and greens, each with its own effect when low; a stomach limits eating; cooked food gives more than raw. Nine food items, F6 only until foraging arrives in M4.
   - Fatigue: hours awake lower crafting quality and speed; sleep with Z anywhere; time x10 while every player sleeps; the cold wakes you; collapse at 48 h.
   - Death and respawn (decided in M3): everything carried is dropped where you died; you respawn at the spawn point.
   - Warmth hook (`GameAuthority.warmth_sources`) for fire and shelter; an F6 stand-in uses it until then.
@@ -190,9 +195,9 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
 
 - Ignition with a fire drill or bow drill. Tinder dryness matters.
 - A fire registers in `GameAuthority.warmth_sources` (built in M3) to warm nearby players, and dries wet clothes faster (drying already scales with felt warmth).
-- Cooking turns food into its `cooks_into` item (the cooked items exist since M3).
+- Cooking methods: roasting first, which turns food into its `cooks_into` item (the cooked items exist since M3). Boiling and drying depend on containers and racks (a drying rack is on the "not yet placed" list; see the open question on boiling).
 - Fire stages: tinder → kindling → fuel.
-- A fuel table by wood species and condition.
+- A fuel table by wood species and condition, covering burn time, heat and ease of lighting.
 - **Firewood (decided):** raw timber is split into firewood.
   - Firewood keeps the timber's species and condition (green or seasoned), which feed the fuel table.
   - Split firewood seasons faster than whole raw timber. Green wood takes 48 game hours now; the firewood time is a tuning number for M4.
@@ -200,7 +205,6 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
   - Scraps can be dried and used as tinder, feeding the tinder → kindling → fuel stages and tinder dryness above.
   - Still open: yields per tool, larger offcuts as kindling, and a recipe for wedges (see "Open questions").
 - Heat and light radius, which feeds body temperature.
-- Basic cooking.
 - Open: how rain affects fire. Fire spread is deferred.
 
 **Tools that need fire** (see "Tool stages")
@@ -244,9 +248,9 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 
 - **Pottery and pit firing.** Late Stone Age work, so the bridge starts before any metal. Fired pottery is needed for grog, and so for fireclay.
 - **Leather** (from Stone Age hide work) for the bellows bags.
-- **A charcoal pit.** Needed because wood alone doesn't burn hot enough to smelt. How much charcoal you get, and how good it is, depends on the wood type and condition (the same species and conditions as the M4 fuel table).
+- **A charcoal pit.** Needed because wood alone doesn't burn hot enough to smelt. Wood is stacked in a pit, covered with earth and lit from outside. The batch size scales with the pit. How much charcoal you get, and how good it is, depends strongly on the wood type and its dryness (the same species and conditions as the M4 fuel table).
 - **Fireclay:** clay plus grog. Grog is crushed fired clay, from broken or spare pottery. Needed for the furnace lining and the crucible, which plain clay can't survive.
-- **Bellows,** made from leather and wood (hides for the bags), which work in bursts. Lower quality means more frequent bursts are needed; intermittent pumping is enough. Needed to push enough air into the fire for smelting heat.
+- **Bellows,** made from leather and wood (hides for the bags), which work in bursts. Lower quality means more frequent bursts are needed; intermittent pumping is enough. Needed to push enough air into the fire for smelting heat. More air means higher heat and a faster burn; iron needs a tighter balance (see Iron under "Later ages").
 - Geological prospecting from surface signs. Panning, a sluice and a sieve.
 - Smelting: a pit or bowl furnace, a fireclay crucible, then a simple furnace.
 - **Cold-hammering:** harden or shape cast copper edges with a hammerstone.
@@ -270,7 +274,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 
 ## Stone Age slice features not yet placed in a milestone
 
-- A wolf as pressure at night.
+- **Wildlife,** with a wolf as pressure at night: passive and hostile animals, different activity by day and night, early hazards, and tool quality affecting how safely you deal with them. Fish and small game (M4) need the first animals.
 - A hafted knife.
 - A club (Stage 0).
 - Simple scrapers and choppers (Stage 1).
@@ -290,10 +294,10 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 ## Deferred features (wanted, no milestone yet)
 
 - **Maps:** physical maps, carved or painted, whose precision depends on the tool.
-- **Food preparation and cleanliness.**
-- **Storage and preservation:** cellars and smoking.
-- **Clothing.** Includes rainproof or water-resistant layers that slow how fast rain wets you.
-- **Full seasons and latitude-based climates.** These need a larger world with chunk streaming.
+- **Food preparation and cleanliness:** any flat surface works; washable boards or polished stone improve results and reduce the risk of spoilage. Spoilage doesn't exist yet (see the open questions).
+- **Storage and preservation:** player-built, earth-cooled cellars slow spoilage. Smoking starts with a campfire, racks and suitable fuel, and later moves to dedicated smokehouses. Preservation stacks with container quality and preparation.
+- **Clothing:** leather, fibre and cloth made into wearables. Insulation, durability and mobility come from material quality and crafting care. Clothing works with shelter and fire for body temperature. Includes rainproof or water-resistant layers that slow how fast rain wets you.
+- **Full seasons and latitude-based climates:** seasons change temperature, food availability and fuel needs. Climates get colder to the north, toward arctic, and hotter to the south, toward desert and tropics. These need a larger world with chunk streaming.
 - **Weather.** Rain wets you slowly over time, not all at once like water (decided after the M3 playtest); rainproof or water-resistant clothing slows it.
 
 ## Follow-ups from M2
@@ -335,8 +339,14 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 13. **Firewood yields:** which tool wastes least when splitting raw timber (a hand axe, a hafted axe, or wedges and a mallet), and does tool quality also change the yield, as it does for speed and durability now?
 14. **Firewood scraps:** are scraps only tinder, or can larger offcuts be kindling?
 15. **Wedges:** splitting with wedges needs a mallet, and the wooden mallet is on the Stone Age "not yet placed" list. Do wedges need their own recipe, and where do they go?
+16. **Fertilizer:** the roadmap has fertilizer at iron and later. Should simple fertilizer (ash, manure, compost) come in the Stone Age? And does fertilizer itself deplete the soil, or does farming deplete it and fertilizer restore it?
+17. **Spoilage:** it doesn't exist yet, but food cleanliness, cellars and smoking depend on it. When does it arrive?
+18. **Hide clothing:** hide work and leather are now Stone Age. Should basic hide and fur clothing come with them, with the full clothing system later?
+19. **Boiling:** it needs a container. Stone Age hot-stone boiling in bark or hide containers, or wait for pottery (M8)?
+20. **Sleep:** sleep should be a chosen recovery, not forced, but M3 makes you collapse at 48 h awake. Keep the collapse as a last resort?
+21. **Hydration:** it should be real but secondary, but M3 kills you 12 game hours after water hits 0. Is that secondary enough, or tune it in M6?
 
 Raised by M3.1 (crafting depth):
 
-16. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
-17. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90 quality; skill reaches 50 after about 200 strikes. Right for the playtest?
+22. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
+23. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90 quality; skill reaches 50 after about 200 strikes. Right for the playtest?
