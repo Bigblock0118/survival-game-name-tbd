@@ -76,7 +76,7 @@ The plan for how tools grow from the first stick to iron. Stages 0 to 2 are the 
 
 - **Tools:** iron and steel tools that hold an edge far longer; specialised tools for mining, forestry, farming and building. Metal hammers are needed for proper forging. Powered blowers (metal bearings, better power transfer).
 - **Needs:** a bloomery first, then larger furnaces, with tighter airflow and heat balance.
-- **What it opens up:** large-scale building, land clearing, larger-scale farming (an ard or plough with draft animals, fertilizer, irrigation) and industrial precursors. Metal makes kinetics and automation worth building. Later come machine tools and steam, on the same material-quality and hands-on rules.
+- **What it opens up:** large-scale building, land clearing, larger-scale farming (an ard or plough with draft animals, fertilizing at scale, irrigation) and industrial precursors. Metal makes kinetics and automation worth building. Later come machine tools and steam, on the same material-quality and hands-on rules.
 
 ### Cordage (decided)
 
@@ -105,15 +105,17 @@ Where they go: withies, grass twine, inner-bark cord and spruce-root lashing are
 Farming and husbandry begin in the Stone Age, start simple, and grow with technology as the player advances.
 
 - **At every stage:** soil varies in hardness and base nutrients; each crop has its own water needs; weather and season affect crops (weather and seasons are deferred; see "Deferred features").
+- **Soil fertility (decided):** crops use up soil fertility; fertilizer puts it back. Leaving a plot fallow and rotating crops are real choices.
 - **Stages 1–2 (Stone Age):**
   - Tend and replant wild patches: roots, tubers and seed from foraged plants. This builds on M4 foraging and regrowth.
   - Clear and loosen ground with a digging stick, then an early wooden hoe.
   - Crops grow over game days.
   - Simple soil traits: moisture and fertility.
+  - **Simple fertilizer (decided):** ash from burned-out fires (after M4 fire); manure once husbandry exists; compost that breaks down over game time, like retting.
   - Simple pens of stakes and withies.
 - **Husbandry** starts once animals exist: capturing and penning small animals, after fish and small game. It needs animal AI. Its long-term reason is a sustainable supply of leather, dairy, eggs, wool and fat, where wild game runs out. Enclosure quality, feed and care matter.
 - **Copper and bronze (Stages 3–4):** better hoes and cutting tools, larger plots, faster clearing.
-- **Iron and later (Stage 5 on):** an ard or plough (with draft animals), fertilizer, crop hydration and irrigation, larger-scale farming.
+- **Iron and later (Stage 5 on):** an ard or plough (with draft animals), fertilizing at scale, crop hydration and irrigation, larger-scale farming.
 
 Where they go: Stone Age farming and husbandry are on the Stone Age "not yet placed" list (farming after M4's foraging and regrowth; husbandry after fish and small game, wherever those land). Copper hoes are among M8's first copper tools. The bronze and iron steps are under "Later ages".
 
@@ -280,7 +282,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
   - Tools: iron and steel tools that hold an edge far longer; specialised tools for mining, forestry, farming and building. Metal hammers are needed for proper forging.
   - Powered blowers (metal bearings, better power transfer).
   - Then larger furnaces, with tighter airflow and heat balance.
-  - Farming: an ard or plough (with draft animals), fertilizer, crop hydration and irrigation, larger-scale farming.
+  - Farming: an ard or plough (with draft animals), fertilizing at scale, crop hydration and irrigation, larger-scale farming.
 - **Kinetics and automation** in the spirit of Create.
 - **Industry** (19th–20th century).
 
@@ -297,7 +299,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - Spruce-root lashing, for stitching bark containers (Stage 1 cordage).
 - Refined blades and points (Stage 2).
 - An early wooden hoe (Stage 2), for clearing and loosening farm ground.
-- Stone Age farming (Stages 1–2; see "Farming and husbandry" under "Tool stages"): tending and replanting wild patches (roots, tubers, seed from foraged plants), ground cleared and loosened with a digging stick or wooden hoe, crops that grow over game days, soil moisture and fertility, and simple pens of stakes and withies. Builds on M4's foraging and regrowth.
+- Stone Age farming (Stages 1–2; see "Farming and husbandry" under "Tool stages"): tending and replanting wild patches (roots, tubers, seed from foraged plants), ground cleared and loosened with a digging stick or wooden hoe, crops that grow over game days, soil moisture and fertility (crops use it up; ash, manure and compost put it back), and simple pens of stakes and withies. Builds on M4's foraging and regrowth.
 - Husbandry: capturing and penning small animals. Comes after fish and small game, wherever those land, and needs animal AI.
 - A wooden mallet (Stage 2). With wedges it also splits raw timber into firewood (M4; see the open question about wedges).
 - A drying rack.
@@ -351,14 +353,13 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 13. **Firewood yields:** which tool wastes least when splitting raw timber (a hand axe, a hafted axe, or wedges and a mallet), and does tool quality also change the yield, as it does for speed and durability now?
 14. **Firewood scraps:** are scraps only tinder, or can larger offcuts be kindling?
 15. **Wedges:** splitting with wedges needs a mallet, and the wooden mallet is on the Stone Age "not yet placed" list. Do wedges need their own recipe, and where do they go?
-16. **Fertilizer:** the roadmap has fertilizer at iron and later. Should simple fertilizer (ash, manure, compost) come in the Stone Age? And does fertilizer itself deplete the soil, or does farming deplete it and fertilizer restore it?
-17. **Spoilage:** it doesn't exist yet, but food cleanliness, cellars and smoking depend on it. When does it arrive?
-18. **Hide clothing:** hide work and leather are now Stone Age. Should basic hide and fur clothing come with them, with the full clothing system later?
-19. **Boiling:** it needs a container. Stone Age hot-stone boiling in bark or hide containers, or wait for pottery (M8)?
-20. **Sleep:** sleep should be a chosen recovery, not forced, but M3 makes you collapse at 48 h awake. Keep the collapse as a last resort?
-21. **Hydration:** it should be real but secondary, but M3 kills you 12 game hours after water hits 0. Is that secondary enough, or tune it in M6?
+16. **Spoilage:** it doesn't exist yet, but food cleanliness, cellars and smoking depend on it. When does it arrive?
+17. **Hide clothing:** hide work and leather are now Stone Age. Should basic hide and fur clothing come with them, with the full clothing system later?
+18. **Boiling:** it needs a container. Stone Age hot-stone boiling in bark or hide containers, or wait for pottery (M8)?
+19. **Sleep:** sleep should be a chosen recovery, not forced, but M3 makes you collapse at 48 h awake. Keep the collapse as a last resort?
+20. **Hydration:** it should be real but secondary, but M3 kills you 12 game hours after water hits 0. Is that secondary enough, or tune it in M6?
 
 Raised by M3.1 (crafting depth):
 
-22. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
-23. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90 quality; skill reaches 50 after about 200 strikes. Right for the playtest?
+21. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
+22. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90 quality; skill reaches 50 after about 200 strikes. Right for the playtest?
