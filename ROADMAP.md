@@ -31,9 +31,11 @@ The plan for how tools grow from the first stick to iron. Stages 0 to 2 are the 
 
 **Decided:** the wooden spade keeps cutting whole sod and dirt blocks, as built in M0.2. This list was brainstormed before the spade was built, and the built game wins.
 
+**Decided:** sharp flakes stay as built. They are struck from a chert nodule with a hammerstone; there are no naturally sharp stones to pick up. Striking a flake is quick and teaches knapping in the first hour.
+
 ### Stage 0: Improvised (from the start, quality up to 40)
 
-- **Tools:** sticks and branches (a digging stick, a club), unmodified stones (a hammerstone, a hand-held flake), basic cordage (withies, grass or cattail-leaf twine).
+- **Tools:** sticks and branches (a digging stick, a club); unmodified stones (a hammerstone); a sharp flake struck from a nodule and used in the hand; basic cordage (withies, grass or cattail-leaf twine).
 - **How they're made:** by hand or on the ground, with little shaping. They break often, work slowly and waste material.
 - **What they open up:** gathering, shelter framing, slow soil loosening, and the first night if fire and cover come first.
 - **Pressure:** broken tools and slow work make any long job costly.
@@ -277,9 +279,8 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 11. **Death penalty:** respawn with 80% water, 1500 kcal and nutrients at 40, items left where you died. Right for the playtest?
 12. **Field guide unlocks:** show every page from the start (as now), or unlock pages as things are found or made?
 
-Conflicts between the tool-stage plan and the rest of the roadmap (full-block tools and cordage are decided: see "Tool stages"):
+Conflicts between the tool-stage plan and the rest of the roadmap (full-block tools, cordage and hand-held flakes are decided: see "Tool stages"):
 
 13. **Farming and husbandry:** the tool-stage plan has small-scale farming and pens at Stage 2, but this roadmap defers both with no milestone. A small Stone Age version, or keep them deferred?
 14. **Hides:** Stage 1 has hide scraping in the first days; hide processing is in M8. Split it (scraping early, full processing for bellows in M8)?
 15. **Hammers:** M8 used to list "tongs and hammers" among the first copper tools, but the plan says metal hammers come with bronze and wooden hammers do the work in Stage 3. Which?
-16. **Hand-held flakes:** Stage 0 has unmodified stones as flakes; in the game, sharp flakes are struck from a nodule with a hammerstone. Add naturally sharp stones you can pick up, or keep it as is?
