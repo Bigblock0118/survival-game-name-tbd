@@ -24,6 +24,7 @@ var _autosave_timer := 0.0
 var _ready_done := false
 var inv_panel: InventoryPanel
 var spawn_panel: SpawnPanel
+var craft_panel: CraftPanel
 var _tool_q := -1.0
 
 
@@ -65,7 +66,6 @@ func _start_world() -> void:
 	authority.feedback.connect(func(_pid, text): hud.message(text))
 	var spawn := _find_spawn()
 	authority.add_player(1, spawn)
-	authority.give_test_kit(1, spawn)
 	player = Player.new()
 	player.setup(authority, world, entities)
 	player.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -84,9 +84,15 @@ func _start_world() -> void:
 	spawn_panel = SpawnPanel.new()
 	hud.add_child(spawn_panel)
 	spawn_panel.setup(authority)
+	craft_panel = CraftPanel.new()
+	hud.add_child(craft_panel)
+	craft_panel.setup(authority)
+	craft_panel.finished.connect(_close_panels)
+	player.workpiece_opened.connect(_open_workpiece)
 	apply_quality(quality)
-	hud.message("Early spring, day 1. F1 shows the controls, I opens the inventory.", 8.0)
-	hud.message("Test kit: six tools on the hotbar (1-6), a bark basket on your back, a spare digging stick on the ground.", 12.0)
+	hud.message("Early spring, day 1. You have nothing. F1 shows the controls, I opens the inventory.", 10.0)
+	hud.message("Look for fallen sticks under the trees, stones along the stream and chert nodules on the limestone hill to the east.", 14.0)
+	hud.message("Right-click a stick or nodule onto a rock, stump or the ground to craft with it (E on it to choose). F6 has the old test kit.", 16.0)
 	for e in GameData.errors():
 		hud.message("DATA ERROR: " + e, 30.0)
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
@@ -182,7 +188,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	match event.keycode:
 		KEY_ESCAPE:
-			if inv_panel.visible or spawn_panel.visible:
+			if inv_panel.visible or spawn_panel.visible or craft_panel.visible:
 				_close_panels()
 			else:
 				_set_paused(not get_tree().paused)
@@ -222,12 +228,21 @@ func _toggle_panel(panel: Control) -> void:
 
 
 func _close_panels() -> void:
-	for panel in [inv_panel, spawn_panel]:
+	for panel in [inv_panel, spawn_panel, craft_panel]:
 		if panel.visible:
 			panel.call("close")
 	player.input_enabled = true
 	if not get_tree().paused:
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+func _open_workpiece(id: int) -> void:
+	if get_tree().paused:
+		return
+	_close_panels()
+	craft_panel.open_on(id)
+	player.input_enabled = false
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
 
 func _set_paused(p: bool) -> void:
@@ -324,11 +339,29 @@ func _target_info() -> Array:
 		match e["type"]:
 			"tree":
 				var sp: Dictionary = TreeLogic.SPECIES[e["species"]]
+				if e["species"] == "birch" and Gathering.can_strip(authority.held_tool(1)[0]):
+					return ["%s (%s)" % [sp["name"], sp["wood"]], "Hold LMB: peel bark (%d left)" % Gathering.bark_left(e)]
 				return ["%s (%s)" % [sp["name"], sp["wood"]], TreeLogic.cut_status(e, player.position)]
 			"log":
-				return ["%s log (green)" % TreeLogic.SPECIES[e["species"]]["name"], "E: inspect"]
+				var lt := "%s log (%s, %.1f m)" % [TreeLogic.SPECIES[e["species"]]["name"], e.get("condition", "green"), float(e["length"])]
+				var hints := PackedStringArray()
+				if ToolDefs.can_chop(authority.held_tool(1)[0]):
+					hints.append("Hold LMB: cut a billet (%d/%d)" % [int(e.get("buck", 0)), Gathering.buck_needed(e)])
+				if e["species"] == "birch" and Gathering.can_strip(authority.held_tool(1)[0]):
+					hints.append("Hold LMB: peel bark (%d left)" % Gathering.bark_left(e))
+				hints.append("RMB with stock: work on it")
+				return [lt, "  ·  ".join(hints)]
 			"stump":
-				return ["%s stump" % TreeLogic.SPECIES[e["species"]]["name"], ""]
+				return ["%s stump" % TreeLogic.SPECIES[e["species"]]["name"], "A good work surface: right-click stock onto it"]
+			"plant":
+				return ["Nettle patch", "E: gather the stalks by hand"]
+			"workpiece":
+				var wl := Crafting.describe(e)
+				var r := Crafting.recipe_of(e)
+				var how := "E: choose what to make"
+				if not r.is_empty():
+					how = "E: work it" if r["kind"] == "pattern" else "Hold LMB with %s  ·  E: details" % Crafting.tool_word(r)
+				return [wl[0], ("%s  ·  " % wl[1] if wl.size() > 1 and not r.is_empty() else "") + how]
 			"item":
 				var st := GameAuthority.entity_stack(e)
 				return [Inventory.label(st), "E: pick up   (%.1f kg)" % Inventory.stack_weight(st)]

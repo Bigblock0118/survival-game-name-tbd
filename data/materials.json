@@ -67,6 +67,12 @@
 		}
 	},
 
+	"_curing_about": "Raw stock changes condition over game time (48 real minutes = 1 game day). where: any (in the inventory or lying out) or ground (only while lying on the ground, e.g. retting needs dew). Crafted items keep the quality they were made with.",
+	"curing": {
+		"wood": {"from": "green", "to": "seasoned", "hours": 48, "where": "any", "verb": "Seasoning"},
+		"fibre": {"from": "fresh", "to": "retted", "hours": 24, "where": "ground", "verb": "Retting"}
+	},
+
 	"_roles_about": "A part role scores a material 0-100 as the weighted sum of its traits (after condition). The weights of a role add up to 1.",
 	"roles": {
 		"digging_point": {"name": "Digging point", "category": "wood", "weights": {"hardness": 0.55, "toughness": 0.45}},

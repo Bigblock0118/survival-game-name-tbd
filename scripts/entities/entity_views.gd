@@ -2,7 +2,9 @@ class_name EntityViews
 extends Node3D
 ## Visuals for entities. Standing trees are drawn with a few MultiMeshes (one
 ## draw call per part for the whole forest, which matters on low-end GPUs).
-## Stumps, logs and dropped items are individual nodes (there are few).
+## Items lying on the ground and plants (thousands after M2's scatter) are
+## also MultiMeshes, one per shape. Stumps, logs and workpieces are
+## individual nodes (there are few).
 ## Early spring: oak and birch are bare (trunk + branches), conifers are green.
 
 var entities: EntityManager
@@ -13,6 +15,9 @@ var _branches: MultiMeshInstance3D
 var _cones: MultiMeshInstance3D
 var _material: StandardMaterial3D
 var shadows := true
+var _scatter := {}               # shape -> MultiMeshInstance3D
+var _scatter_dirty := true
+const SCATTER_TYPES := ["item", "plant"]
 
 
 func _init(e: EntityManager) -> void:
@@ -43,6 +48,8 @@ func _init(e: EntityManager) -> void:
 	_trunks = _mmi(trunk_mesh)
 	_branches = _mmi(branch_mesh)
 	_cones = _mmi(cone_mesh)
+	for shape in ["rod", "rock", "flake", "bundle", "sheet", "cord", "log", "box", "pile", "plant"]:
+		_scatter[shape] = _mmi(_shape_mesh(shape))
 	e.entity_added.connect(_on_added)
 	e.entity_removed.connect(_on_removed)
 	e.entity_changed.connect(_on_changed)
@@ -64,6 +71,118 @@ func _mmi(mesh: Mesh) -> MultiMeshInstance3D:
 func _process(_delta: float) -> void:
 	if _trees_dirty:
 		_rebuild_trees()
+	if _scatter_dirty:
+		_rebuild_scatter()
+
+
+static func _shape_mesh(shape: String) -> Mesh:
+	match shape:
+		"rod", "bundle", "log", "cord":
+			var m := CylinderMesh.new()
+			m.radial_segments = 6
+			m.rings = 1
+			m.top_radius = {"rod": 0.025, "bundle": 0.06, "log": 0.12, "cord": 0.06}[shape]
+			m.bottom_radius = m.top_radius
+			m.height = {"rod": 0.9, "bundle": 0.55, "log": 0.5, "cord": 0.05}[shape]
+			return m
+		"rock":
+			var m := SphereMesh.new()
+			m.radius = 0.075
+			m.height = 0.1
+			m.radial_segments = 7
+			m.rings = 4
+			return m
+		"flake":
+			var m := BoxMesh.new()
+			m.size = Vector3(0.07, 0.015, 0.05)
+			return m
+		"sheet":
+			var m := BoxMesh.new()
+			m.size = Vector3(0.3, 0.02, 0.2)
+			return m
+		"pile":
+			var m := CylinderMesh.new()
+			m.top_radius = 0.05
+			m.bottom_radius = 0.16
+			m.height = 0.12
+			m.radial_segments = 7
+			m.rings = 1
+			return m
+		"plant":
+			var m := CylinderMesh.new()
+			m.top_radius = 0.12
+			m.bottom_radius = 0.3
+			m.height = 0.6
+			m.radial_segments = 6
+			m.rings = 1
+			return m
+	var b := BoxMesh.new()
+	b.size = Vector3(0.3, 0.22, 0.3)
+	return b
+
+
+static func shape_of(item_id: String) -> String:
+	var d := GameData.item(item_id)
+	if d.has("look"):
+		return d["look"].get("shape", "box")
+	match d.get("category", ""):
+		"bulk":
+			return "pile"
+		"tool":
+			return "rod"
+	return "box"
+
+
+func _rebuild_scatter() -> void:
+	_scatter_dirty = false
+	var lists := {}
+	for shape in _scatter:
+		lists[shape] = []
+	for e in entities.entities.values():
+		var t: String = e["type"]
+		if not t in SCATTER_TYPES:
+			continue
+		var p: Vector3 = e["pos"]
+		var yaw := float(int(e["id"]) * 2654435761 % 6283) / 1000.0
+		if t == "plant":
+			lists["plant"].append([Transform3D(Basis(Vector3.UP, yaw), p + Vector3(0, 0.3, 0)), Color(0.27, 0.42, 0.2)])
+			continue
+		var shape := shape_of(e["item"])
+		var basis := Basis(Vector3.UP, yaw)
+		var lift := 0.06
+		match shape:
+			"rod", "bundle", "log":
+				basis = basis * Basis(Vector3.FORWARD, PI * 0.5)
+				lift = {"rod": 0.025, "bundle": 0.06, "log": 0.12}[shape]
+			"rock":
+				basis = basis.scaled(Vector3(1.0, 0.7, 0.85))
+				lift = 0.035
+			"flake", "sheet":
+				lift = 0.01
+			"cord":
+				lift = 0.025
+			"box":
+				lift = 0.11
+		lists[shape].append([Transform3D(basis, p + Vector3(0, lift, 0)), item_color(e)])
+	for shape in _scatter:
+		_fill(_scatter[shape], lists[shape])
+
+
+## Colour of a stack on the ground: its look colour, else its material.
+static func item_color(st: Dictionary) -> Color:
+	var d := GameData.item(st.get("item", ""))
+	if d.has("look") and d["look"].has("color"):
+		var c: Array = d["look"]["color"]
+		var col := Color(float(c[0]), float(c[1]), float(c[2]))
+		var parts: Array = st.get("state", {}).get("parts", [])
+		if not parts.is_empty() and parts[0]["condition"] in ["green", "fresh"]:
+			col = col.lerp(Color(0.45, 0.55, 0.25), 0.35)
+		elif not parts.is_empty() and parts[0]["condition"] == "punky":
+			col = col.darkened(0.3)
+		return col
+	if not st.get("state", {}).get("parts", []).is_empty():
+		return ItemSlot._part_color(st, 0)
+	return ItemDefs.color(st.get("item", ""))
 
 
 func set_shadows(on: bool) -> void:
@@ -71,12 +190,16 @@ func set_shadows(on: bool) -> void:
 	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for mi in [_trunks, _branches, _cones]:
 		mi.cast_shadow = mode
+	for mi in _scatter.values():
+		(mi as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _on_added(id: int, animate: bool) -> void:
 	var e := entities.get_entity(id)
 	if e["type"] == "tree":
 		_trees_dirty = true
+	elif e["type"] in SCATTER_TYPES:
+		_scatter_dirty = true
 	else:
 		_spawn_node(e, animate)
 
@@ -87,12 +210,19 @@ func _on_removed(id: int) -> void:
 		_nodes.erase(id)
 	else:
 		_trees_dirty = true
+		_scatter_dirty = true
 
 
 func _on_changed(id: int) -> void:
 	var e := entities.get_entity(id)
-	if _nodes.has(id) and e["type"] == "item":
-		(_nodes[id] as Node3D).position = e["pos"]
+	if e.is_empty():
+		return
+	if e["type"] in SCATTER_TYPES:
+		_scatter_dirty = true
+	elif _nodes.has(id) and e["type"] in ["log", "workpiece"]:
+		_nodes[id].queue_free()
+		_nodes.erase(id)
+		_spawn_node(e, false)
 
 
 func _on_reset() -> void:
@@ -100,9 +230,10 @@ func _on_reset() -> void:
 		n.queue_free()
 	_nodes.clear()
 	for e in entities.entities.values():
-		if e["type"] != "tree":
+		if e["type"] != "tree" and not e["type"] in SCATTER_TYPES:
 			_spawn_node(e, false)
 	_trees_dirty = true
+	_scatter_dirty = true
 
 
 func _rebuild_trees() -> void:
@@ -184,13 +315,54 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 				root.quaternion = lying
 			# Lying logs rest at radius height above the cut.
 			root.position = (e["pos"] as Vector3)
-		"item":
-			var m := BoxMesh.new()
-			m.size = Vector3(0.3, 0.22, 0.3)
-			mi.mesh = m
-			mi.position.y = 0.11
-			mat.albedo_color = ItemDefs.color(e["item"])
+		"workpiece":
+			_workpiece_mesh(e, root, mat)
 	mi.material_override = mat
 	root.add_child(mi)
 	add_child(root)
 	_nodes[e["id"]] = root
+
+
+## A workpiece: its stock as a slab, and for pattern work one small cube per
+## cell still present (so the shape you are making shows in the world).
+func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
+	var col := item_color(e["src"])
+	mat.albedo_color = col
+	var r := Crafting.recipe_of(e)
+	if r.is_empty() or r["kind"] != "pattern":
+		var mi := MeshInstance3D.new()
+		mi.mesh = _shape_mesh(shape_of(e["src"]["item"]))
+		var m2 := StandardMaterial3D.new()
+		m2.albedo_color = col
+		mi.material_override = m2
+		var shape := shape_of(e["src"]["item"])
+		if shape in ["rod", "bundle", "log"]:
+			mi.rotation = Vector3(0, 0, PI * 0.5)
+			mi.position.y = {"rod": 0.025, "bundle": 0.06, "log": 0.12}[shape]
+		else:
+			mi.position.y = 0.04
+		root.add_child(mi)
+		return
+	var w := int(e["w"])
+	var h := int(e["h"])
+	var cs := 0.42 / float(maxi(w, h))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var box := BoxMesh.new()
+	box.size = Vector3.ONE * cs * 0.96
+	mm.mesh = box
+	var cells := []
+	for y in h:
+		for x in w:
+			if Crafting.cell(e, x, y) == "#":
+				cells.append(Vector3((x - w * 0.5 + 0.5) * cs, cs * 0.5, (y - h * 0.5 + 0.5) * cs))
+	mm.instance_count = cells.size()
+	for i in cells.size():
+		mm.set_instance_transform(i, Transform3D(Basis(), cells[i]))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	var m3 := StandardMaterial3D.new()
+	m3.albedo_color = col
+	m3.roughness = 0.8
+	mmi.material_override = m3
+	root.add_child(mmi)

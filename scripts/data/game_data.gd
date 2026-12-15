@@ -1,6 +1,7 @@
 class_name GameData
 extends RefCounted
-## Loads and validates data/materials.json and data/items.json once, on first
+## Loads and validates data/materials.json, data/items.json and
+## data/recipes.json once, on first
 ## use. Everything that describes materials, conditions, part roles, items,
 ## tools, quality constants and carrying rules comes from these files, so
 ## tuning needs no code changes. Problems are collected in `errors` (shown on
@@ -14,8 +15,11 @@ extends RefCounted
 
 const MATERIALS_PATH := "res://data/materials.json"
 const ITEMS_PATH := "res://data/items.json"
-const CATEGORIES := ["bulk", "block", "tool", "container"]
-const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop"]
+const RECIPES_PATH := "res://data/recipes.json"
+const CATEGORIES := ["bulk", "block", "tool", "container", "material", "part"]
+const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip"]
+const CRAFT_TOOLS := ["", "knap", "carve"]
+const RECIPE_KINDS := ["pattern", "steps"]
 
 const META := "survival_game_data"
 
@@ -35,12 +39,16 @@ static func reload() -> bool:
 	var errors: Array[String] = []
 	var m := _read(MATERIALS_PATH, errors)
 	var it := _read(ITEMS_PATH, errors)
+	var rc := _read(RECIPES_PATH, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
 		"conditions": m.get("conditions", {}), "roles": m.get("roles", {}),
 		"items": it.get("items", {}), "stages": it.get("stages", {}), "quality": it.get("quality", {}),
 		"carry": it.get("carry", {}), "inventory": it.get("inventory", {}), "durability": it.get("durability", {}),
 		"bare_hands": it.get("bare_hands", {}), "test_kit": it.get("test_kit", {}),
+		"curing": m.get("curing", {}),
+		"recipes": rc.get("recipes", {}), "blanks": rc.get("blanks", {}), "surfaces": rc.get("surfaces", {}),
+		"craft": rc.get("settings", {}),
 		"errors": errors,
 	}
 	Engine.set_meta(META, db)
@@ -92,6 +100,41 @@ static func bare_hands() -> Dictionary:
 
 static func test_kit() -> Dictionary:
 	return _db()["test_kit"]
+
+
+static func recipes() -> Dictionary:
+	return _db()["recipes"]
+
+
+static func recipe(id: String) -> Dictionary:
+	return _db()["recipes"].get(id, {})
+
+
+static func blank(id: String) -> Dictionary:
+	return _db()["blanks"].get(id, {})
+
+
+static func surfaces() -> Dictionary:
+	return _db()["surfaces"]
+
+
+static func craft_cfg() -> Dictionary:
+	return _db()["craft"]
+
+
+## Curing rule for a material category ({} = none).
+static func curing(category: String) -> Dictionary:
+	return _db()["curing"].get(category, {})
+
+
+## Recipe ids that start from this item, in file order.
+static func recipes_for_input(item_id: String) -> Array[String]:
+	var out: Array[String] = []
+	var rs: Dictionary = _db()["recipes"]
+	for rid in rs:
+		if rs[rid].get("input", "") == item_id:
+			out.append(rid)
+	return out
 
 
 static func _read(path: String, errors: Array[String]) -> Dictionary:
@@ -170,6 +213,75 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	for iid in test_kit.get("ground", []):
 		if not items.has(iid):
 			_err.call("test_kit", "unknown item '%s'" % iid)
+	for cat in db["curing"]:
+		var cr: Dictionary = db["curing"][cat]
+		if not conditions.has(cat) or not conditions[cat].has(cr.get("from", "")) or not conditions[cat].has(cr.get("to", "")):
+			_err.call("curing " + cat, "unknown category or condition")
+		if float(cr.get("hours", 0.0)) <= 0.0 or not ["any", "ground"].has(cr.get("where", "")):
+			_err.call("curing " + cat, "needs hours > 0 and where any|ground")
+	for k in ["mistake_penalty", "tool_q0", "tool_q100", "fracture_chance"]:
+		if not (db["craft"] as Dictionary).has(k):
+			_err.call("recipes settings", "missing '%s'" % k)
+	for rid in db["recipes"]:
+		_validate_recipe(rid, db["recipes"][rid], db, errors)
+
+
+static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors: Array[String]) -> void:
+	var items: Dictionary = db["items"]
+	var w := "recipe " + rid
+	for k in ["name", "input", "output", "kind", "tool", "seconds", "surfaces", "parts"]:
+		if not r.has(k):
+			errors.append("%s: missing '%s'" % [w, k])
+			return
+	if not items.has(r["input"]) or not items.has(r["output"]):
+		errors.append("%s: unknown input or output item" % w)
+		return
+	if not RECIPE_KINDS.has(r["kind"]):
+		errors.append("%s: kind must be pattern or steps" % w)
+	if not CRAFT_TOOLS.has(r["tool"]):
+		errors.append("%s: tool must be '', knap or carve" % w)
+	for sf in r["surfaces"]:
+		if not (db["surfaces"] as Dictionary).has(sf):
+			errors.append("%s: unknown surface '%s'" % [w, sf])
+	for x in r.get("extras", {}):
+		if not items.has(x):
+			errors.append("%s: unknown extra item '%s'" % [w, x])
+	var out_parts: Array = items[r["output"]].get("parts", [])
+	if (r["parts"] as Array).size() != out_parts.size():
+		errors.append("%s: needs one 'parts' source per part of %s" % [w, r["output"]])
+	for p in r["parts"]:
+		var src: String = p.get("from", "")
+		if src != "input" and not r.get("extras", {}).has(src):
+			errors.append("%s: part source '%s' is neither input nor an extra" % [w, src])
+	if r["kind"] == "steps" and int(r.get("hits", 0)) < 1:
+		errors.append("%s: steps recipes need hits >= 1" % w)
+	if r["kind"] == "pattern":
+		var b: Dictionary = (db["blanks"] as Dictionary).get(r.get("blank", ""), {})
+		if b.is_empty():
+			errors.append("%s: unknown blank '%s'" % [w, r.get("blank", "")])
+			return
+		var rows: Array = b["rows"]
+		var pat: Array = r.get("pattern", [])
+		if pat.size() != rows.size():
+			errors.append("%s: pattern has %d rows, blank has %d" % [w, pat.size(), rows.size()])
+			return
+		var keep := 0
+		var remove := 0
+		for y in rows.size():
+			if (pat[y] as String).length() != (rows[y] as String).length():
+				errors.append("%s: pattern row %d length differs from the blank" % [w, y])
+				return
+			for x in (rows[y] as String).length():
+				var pc: String = (pat[y] as String)[x]
+				var bc: String = (rows[y] as String)[x]
+				if pc == "#" and bc != "#":
+					errors.append("%s: outline cell %d,%d is outside the blank" % [w, x, y])
+				elif pc == "#":
+					keep += 1
+				elif bc == "#":
+					remove += 1
+		if keep == 0 or remove == 0:
+			errors.append("%s: pattern must keep some cells and remove some" % w)
 
 
 static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: Array[String]) -> void:

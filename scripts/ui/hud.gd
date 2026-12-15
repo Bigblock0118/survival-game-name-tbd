@@ -17,8 +17,11 @@ Move        WASD, Space jump, Shift sprint, V fly
 Hotbar      1-6 or mouse wheel: choose what you hold
 Use         hold left mouse (empty slot = bare hands)
 Place       right mouse: places the selected block or material
+Craft       right mouse with stock (stick, nodule, billet, stalks, bark,
+            axe head) lays it on a rock, stump, log or the ground;
+            E on it: choose what to make and knap/carve the grid
 Scoop       hold E on loose material (by hand, whatever you hold)
-Pick up     E on an item on the ground
+Pick up     E on an item on the ground; E on nettles gathers them
 Drop        Q drops one, Ctrl+Q the whole stack
 Inventory   I: drag to move, Ctrl+drag moves one,
             Shift+click sends hotbar <-> basket, right-click splits
@@ -27,7 +30,9 @@ Debug       F6 spawn any item   F3 performance   F2 graphics preset
 
 Digging is two steps: loosen or break the ground, then scoop it up.
 Tools wear out with use; better quality lasts longer.
-Felling: notch the side it should fall toward, then back-cut opposite."""
+Felling: notch the side it should fall toward, then back-cut opposite.
+Logs: hold LMB with an axe to cut billets. Birch: peel bark with a flake.
+Green wood seasons in 2 days; nettle rets lying on the ground for 1."""
 
 const PANEL_BG := Color(0.06, 0.06, 0.05, 0.62)
 

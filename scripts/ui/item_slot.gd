@@ -152,7 +152,9 @@ func _draw_icon(d: Dictionary, id: String, st: Dictionary, r: Rect2) -> void:
 			var parts: Array = st.get("state", {}).get("parts", [])
 			if parts.size() > 1:
 				shaft_col = _part_color(st, 1)
-			if id.begins_with("hammerstone") or id == "stone_hand_axe":
+			if id == "chert_flake":
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-12, 6), c + Vector2(4, -12), c + Vector2(12, -4), c + Vector2(-4, 10)]), head_col)
+			elif id.begins_with("hammerstone") or id == "stone_hand_axe":
 				var pts := PackedVector2Array([c + Vector2(-10, 8), c + Vector2(-12, -2), c + Vector2(-4, -11),
 					c + Vector2(8, -9), c + Vector2(13, 1), c + Vector2(6, 10)])
 				draw_colored_polygon(pts, head_col)
@@ -165,6 +167,31 @@ func _draw_icon(d: Dictionary, id: String, st: Dictionary, r: Rect2) -> void:
 					draw_colored_polygon(PackedVector2Array([c + Vector2(4, -14), c + Vector2(15, -8), c + Vector2(10, 2), c + Vector2(3, -5)]), head_col)
 				else:
 					draw_line(c + Vector2(-13, 13), c + Vector2(-16, 16), head_col.darkened(0.3), 3.0)
+		"material", "part":
+			var mc := EntityViews.item_color(st) if not st.is_empty() else col
+			match EntityViews.shape_of(id):
+				"rod":
+					draw_line(c + Vector2(-15, 12), c + Vector2(15, -12), mc, 5.0)
+					draw_line(c + Vector2(4, -3), c + Vector2(9, 4), mc, 2.5)
+				"log":
+					draw_rect(Rect2(c - Vector2(14, 8), Vector2(28, 16)), mc)
+					draw_circle(c + Vector2(14, 0), 8.0, mc.lightened(0.25))
+				"bundle":
+					for k in 5:
+						draw_line(c + Vector2(-14, 10 - k * 2), c + Vector2(14, -10 + k * 3), mc.lightened(k * 0.05), 2.0)
+					draw_line(c + Vector2(-2, -6), c + Vector2(2, 6), Color(0.5, 0.4, 0.25), 3.0)
+				"sheet":
+					draw_colored_polygon(PackedVector2Array([c + Vector2(-15, -8), c + Vector2(13, -11), c + Vector2(15, 8), c + Vector2(-13, 10)]), mc)
+					for k in 3:
+						draw_line(c + Vector2(-10 + k * 9, -6), c + Vector2(-8 + k * 9, -4), Color(0.2, 0.2, 0.2), 2.0)
+				"cord":
+					for k in 3:
+						draw_arc(c, 6.0 + k * 4.0, 0.0, TAU, 16, mc.darkened(k * 0.1), 2.0)
+				_:
+					var pts := PackedVector2Array([c + Vector2(-11, 7), c + Vector2(-12, -3), c + Vector2(-3, -11),
+						c + Vector2(9, -8), c + Vector2(13, 2), c + Vector2(5, 10)])
+					draw_colored_polygon(pts, mc)
+					draw_polyline(pts + PackedVector2Array([pts[0]]), mc.darkened(0.45), 1.5)
 		"container":
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-15, -8), c + Vector2(15, -8), c + Vector2(11, 12), c + Vector2(-11, 12)]), col)
 			for k in 3:

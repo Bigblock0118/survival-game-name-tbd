@@ -110,7 +110,8 @@ static func make_stack(item_id: String, count := 1, choices: Array = [], mods: A
 			var ch: Dictionary = choices[i] if i < choices.size() else {}
 			var mat: String = ch.get("material", pd["default"])
 			var cond: String = ch.get("condition", pd["default_condition"])
-			var q := suitability(mat, cond, pd["role"])
+			# A finished component passes its own quality on ("q" in the choice).
+			var q := float(ch["q"]) if ch.has("q") else suitability(mat, cond, pd["role"])
 			parts.append({"role": pd["role"], "label": pd.get("label", GameData.role(pd["role"]).get("name", pd["role"])),
 				"material": mat, "condition": cond, "q": q, "weight": float(pd["weight"])})
 			calc_parts.append({"q": q, "weight": float(pd["weight"])})
@@ -167,4 +168,13 @@ static func describe(st: Dictionary) -> PackedStringArray:
 			float(Durability.max_of(st)) / maxf(1.0, Durability.base_of(st["item"]))])
 	if d.has("container"):
 		lines.append("Holds %d slots when worn on the back" % int(d["container"]["slots"]))
+	var cure := Curing.describe_line(st)
+	if cure != "":
+		lines.append(cure)
+	var uses := GameData.recipes_for_input(st.get("item", ""))
+	if not uses.is_empty():
+		var names := PackedStringArray()
+		for rid in uses:
+			names.append(GameData.recipe(rid)["name"])
+		lines.append("Right-click it onto a surface to craft: %s" % ", ".join(names))
 	return lines

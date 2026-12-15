@@ -1,5 +1,6 @@
 extends SceneTree
-## Headless smoke test + CPU measurements (Milestone 1: data, quality, inventory).
+## Headless smoke test + CPU measurements (Milestone 2: gathering, crafting,
+## curing, on top of the M1 data, quality and inventory checks).
 ## Run:  godot --headless --path . -s res://tests/smoke_test.gd
 ## Exit code 0 = all checks passed.
 
@@ -36,7 +37,7 @@ func tick(ms: int) -> void:
 
 
 func _run() -> void:
-	print("== Milestone 1 smoke test (Godot %s) ==" % Engine.get_version_info()["string"])
+	print("== Milestone 2 smoke test (Godot %s) ==" % Engine.get_version_info()["string"])
 	print("CPU: %s, %d threads" % [OS.get_processor_name(), OS.get_processor_count()])
 	_test_generation()
 	_test_meshing()
@@ -57,6 +58,9 @@ func _run() -> void:
 	_test_stone()
 	_test_trees()
 	_test_items(site)
+	_test_m2_crafting(_find_flat_site(150, 60))
+	_test_m2_gathering()
+	_test_m2_curing()
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_save_load(site)
@@ -95,8 +99,7 @@ func _test_generation() -> void:
 			same = false
 			break
 	check(same, "threaded and single-thread generation are identical (deterministic)")
-	check(world.generated_entities.size() == w2.generated_entities.size(), "same tree count both runs")
-	w2.free()
+	check(world.generated_entities.size() == w2.generated_entities.size(), "same entity count both runs")
 	var counts := {}
 	for m in VoxelDefs.MATERIAL_COUNT:
 		counts[VoxelDefs.NAMES[m]] = 0
@@ -107,11 +110,27 @@ func _test_generation() -> void:
 	for name in ["Granite", "Limestone", "Chert", "Dirt", "Grass", "Sand", "Gravel", "Clay", "Water"]:
 		check(counts[name] > 0, "world contains %s" % name)
 	check(counts["Loose dirt"] + counts["Cut sod"] == 0, "no harvested materials in a fresh world")
-	check(world.generated_entities.size() > 300, "forest has trees (%d)" % world.generated_entities.size())
 	var species := {}
+	var kinds := {}
 	for e in world.generated_entities:
-		species[e["species"]] = true
+		var k: String = e["type"] if e["type"] != "item" else e["item"]
+		kinds[k] = int(kinds.get(k, 0)) + 1
+		if e["type"] == "tree":
+			species[e["species"]] = true
+	report["scatter"] = kinds
+	check(int(kinds.get("tree", 0)) > 300, "forest has trees (%d)" % int(kinds.get("tree", 0)))
 	check(species.size() == 4, "all four tree species present")
+	check(int(kinds.get("stick", 0)) > 100, "fallen sticks lie under the trees (%d)" % int(kinds.get("stick", 0)))
+	check(int(kinds.get("hammerstone", 0)) > 20, "cobbles (hammerstones) along the stream (%d)" % int(kinds.get("hammerstone", 0)))
+	check(int(kinds.get("chert_nodule", 0)) > 10, "chert nodules on the limestone hill (%d)" % int(kinds.get("chert_nodule", 0)))
+	check(int(kinds.get("plant", 0)) > 20, "nettle patches in the valley (%d)" % int(kinds.get("plant", 0)))
+	var same_scatter := true
+	for i in world.generated_entities.size():
+		if (world.generated_entities[i]["pos"] as Vector3) != (w2.generated_entities[i]["pos"] as Vector3):
+			same_scatter = false
+			break
+	check(same_scatter, "scatter is deterministic")
+	w2.free()
 	entities = EntityManager.new()
 	root.add_child(entities)
 	for e in world.generated_entities:
@@ -997,3 +1016,325 @@ func _test_async_remesh(site: Vector3i) -> void:
 	avg /= lat.size()
 	report["edit_to_mesh_ms_avg"] = avg
 	check(renderer.pending_count() == 0, "worker remesh queue drains (avg %.1f ms per edit incl. neighbours)" % avg)
+
+
+# --- Milestone 2 -------------------------------------------------------------
+
+func _give_raw(item: String, material: String, condition: String, n := 1) -> void:
+	authority.give_stack(1, Gathering.stack_of(item, material, condition, n))
+
+
+## Select the hotbar slot holding `item` (moving it there if needed).
+func _select(item: String) -> void:
+	var inv := authority.inventory(1)
+	var addr := _addr_of(item)
+	if addr.begins_with("pack"):
+		authority.request_quick_move(1, addr)
+		addr = _addr_of(item)
+	authority.request_select(1, Inventory.index_of(addr))
+
+
+## Put `tool` in the last hotbar slot and hold it (keeps slot 1 for stock).
+func _hold_last(tool: String) -> void:
+	var inv := authority.inventory(1)
+	var last := Inventory.hotbar_size(inv) - 1
+	if tool == ToolDefs.HAND:
+		inv["hotbar"][last] = null
+	else:
+		var st := Quality.make_stack(tool)
+		st["q"] = 50.0
+		Durability.init(st)
+		inv["hotbar"][last] = st
+	inv["sel"] = last
+
+
+func _workpieces() -> Array:
+	return entities.of_type("workpiece")
+
+
+## Strike every cell that must go, edge first. Returns the last result.
+func _finish_pattern(id: int) -> Dictionary:
+	var last := {}
+	for guard in 400:
+		var e := entities.get_entity(id)
+		if e.is_empty():
+			break
+		var r := Crafting.recipe_of(e)
+		var hit := -1
+		for y in int(e["h"]):
+			for x in int(e["w"]):
+				if hit < 0 and Crafting.cell(e, x, y) == "#" and Crafting.outline(r, x, y) == "." and Crafting.on_edge(e, x, y):
+					hit = y * int(e["w"]) + x
+		if hit < 0:
+			break
+		tick(5000)
+		last = authority.request_craft_strike(1, id, hit)
+	return last
+
+
+func _test_m2_crafting(site: Vector3i) -> void:
+	print("-- M2 crafting: workpieces, carving, knapping, assembly")
+	check(GameData.recipes().size() >= 11, "recipes loaded (%d)" % GameData.recipes().size())
+	for rid in GameData.recipes():
+		var r := GameData.recipe(rid)
+		if r["kind"] == "pattern":
+			check(Crafting.total_to_remove(r) > 0, "%s: pattern removes %d cells" % [rid, Crafting.total_to_remove(r)])
+	_clear_inv()
+	_stand(Vector3(site.x + 0.5, site.y + 1, site.z + 1.5))
+	var top := _top_target(site)
+	# Carving: oak deadwood stick on the ground -> basic digging stick.
+	_give_raw("stick", "oak", "deadwood", 3)
+	_select("stick")
+	var r := authority.request_place(1, "", top)
+	check(r.get("ok", false) and r.get("surface", "") == "ground", "a stick lays on grass as a workpiece on 'ground'")
+	check(authority.count_item(1, "stick") == 2, "one stick used for it")
+	var id: int = r.get("id", -1)
+	check(entities.get_entity(id).get("recipe", "x") == "", "a stick has several recipes: nothing chosen yet")
+	r = authority.request_place(1, "", top)
+	check(not r.get("ok", true), "no second workpiece on the same spot")
+	r = authority.request_craft_choose(1, id, "hand_axe")
+	check(not r.get("ok", true), "can't choose a stone recipe for a stick")
+	r = authority.request_craft_choose(1, id, "basic_digging_stick")
+	var e := entities.get_entity(id)
+	check(r.get("ok", false) and (e["grid"] as String).length() == 36, "choosing a pattern lays out the 12x3 stick blank")
+	_hold_last(ToolDefs.HAND)
+	tick(5000)
+	r = authority.request_craft_strike(1, id, 11)
+	check(not r.get("ok", true), "carving needs a cutting tool, not bare hands")
+	_hold_last("chert_flake")
+	tick(5000)
+	r = authority.request_craft_strike(1, id, 12 + 5)
+	check(not r.get("ok", true), "an inner cell can't be struck (work from the edge)")
+	r = _finish_pattern(id)
+	check(r.get("completed", false) and authority.count_item(1, "digging_stick_basic") == 1, "carving the outline makes a basic digging stick")
+	var made: Dictionary = r.get("output", {})
+	var expect := Quality.suitability("oak", "deadwood", "digging_point") * 0.9
+	check(_approx(float(made.get("q", 0)), minf(expect, 70.0), 0.1), "quality = oak deadwood digging point x0.9 ground surface (%.1f vs %.1f)" % [float(made.get("q", 0)), expect])
+	check(entities.get_entity(id).is_empty(), "the finished workpiece is gone")
+	# Mistakes: 3 outline cells off a haft (2 allowed) ruins it.
+	_select("stick")
+	r = authority.request_place(1, "", top)
+	id = r.get("id", -1)
+	authority.request_craft_choose(1, id, "haft")
+	_hold_last("chert_flake")
+	var outline_edge := [1, 2, 13]
+	var mistakes := 0
+	for c in outline_edge:
+		tick(5000)
+		r = authority.request_craft_strike(1, id, c)
+		mistakes += int(r.get("mistake", 0))
+	check(mistakes == 3 and r.get("ruined", false) and entities.get_entity(id).is_empty(), "3 outline cells cut off a haft (2 allowed): ruined")
+	# Take back before work starts.
+	_select("stick")
+	r = authority.request_place(1, "", top)
+	id = r.get("id", -1)
+	r = authority.request_craft_take_back(1, id)
+	check(r.get("action", "") == "take" and authority.count_item(1, "stick") == 1, "an untouched workpiece can be picked back up")
+	# Steps by hand: improvised digging stick.
+	_select("stick")
+	r = authority.request_place(1, "", top)
+	id = r.get("id", -1)
+	authority.request_craft_choose(1, id, "improvised_digging_stick")
+	_hold_last(ToolDefs.HAND)
+	var target := {"kind": "entity", "id": id}
+	for i in 3:
+		tick(5000)
+		r = authority.request_swing(1, target)
+	check(r.get("completed", false) and authority.count_item(1, "digging_stick_improvised") == 1, "3 swings by hand snap a stick into an improvised digging stick")
+	check(float(r.get("output", {}).get("q", 100)) <= 40.0, "improvised stage caps it at 40")
+	# Knapping on stone at the outcrop.
+	_clear_inv()
+	var x := int(WorldGenerator.OUTCROP_CENTER.x) + 3
+	var z := int(WorldGenerator.OUTCROP_CENTER.y) + 3
+	var y := world.surface_block_y(x, z)
+	_stand(Vector3(x + 0.5, y + 1, z + 1.8))
+	_give_raw("chert_nodule", "chert", "sound", 3)
+	_select("chert_nodule")
+	r = authority.request_place(1, "", _top_target(Vector3i(x, y, z)))
+	check(r.get("ok", false) and r.get("surface", "") == "stone", "a nodule on the limestone lies on 'stone' (%s)" % r.get("surface", r.get("reason", "")))
+	id = r.get("id", -1)
+	authority.request_craft_choose(1, id, "hand_axe")
+	_hold_last("hammerstone")
+	r = _finish_pattern(id)
+	check(r.get("completed", false) and authority.count_item(1, "stone_hand_axe") == 1, "knapping the outline makes a stone hand axe (mistakes from fracture allowed)")
+	var wp_probe := Crafting.make_workpiece(Gathering.stack_of("chert_nodule", "chert", "sound"), Vector3.ZERO, "stone")
+	var flawed := Crafting.make_workpiece(Gathering.stack_of("chert_nodule", "chert", "flawed"), Vector3.ZERO, "stone")
+	check(Crafting.fracture_chance(flawed, 50.0) > 4.0 * Crafting.fracture_chance(wp_probe, 50.0), "flawed chert strays far more often than sound chert (%.3f vs %.3f)" % [
+		Crafting.fracture_chance(flawed, 50.0), Crafting.fracture_chance(wp_probe, 50.0)])
+	# Steps with a tool: sharp flakes.
+	_select("chert_nodule")
+	r = authority.request_place(1, "", _top_target(Vector3i(x + 1, world.surface_block_y(x + 1, z), z)))
+	id = r.get("id", -1)
+	authority.request_craft_choose(1, id, "sharp_flakes")
+	_hold_last(ToolDefs.HAND)
+	tick(5000)
+	check(not authority.request_swing(1, {"kind": "entity", "id": id}).get("ok", true), "striking flakes needs a hammerstone")
+	_hold_last("hammerstone")
+	for i in 4:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": id})
+	check(r.get("completed", false) and authority.count_item(1, "chert_flake") == 3, "4 hammerstone strikes give 3 sharp flakes")
+	# Cordage from 4 stalks; retted beats fresh.
+	_clear_inv()
+	_stand(Vector3(site.x + 0.5, site.y + 1, site.z + 1.5))
+	var cq := {}
+	for cond in ["fresh", "retted"]:
+		_give_raw("nettle_stalks", "nettle", cond, 4)
+		_select("nettle_stalks")
+		r = authority.request_place(1, "", top)
+		id = r.get("id", -1)
+		check(entities.get_entity(id).get("recipe", "") == "cordage", "stalks have one recipe: chosen automatically")
+		_hold_last(ToolDefs.HAND)
+		for i in 6:
+			tick(5000)
+			r = authority.request_swing(1, {"kind": "entity", "id": id})
+		cq[cond] = float(r.get("output", {}).get("q", 0))
+		check(r.get("completed", false) and authority.count_item(1, "nettle_stalks") == 0, "6 swings twist 4 %s stalks into cordage" % cond)
+	check(cq["retted"] > cq["fresh"], "cordage from retted nettle beats fresh (%.0f vs %.0f)" % [cq["retted"], cq["fresh"]])
+	# Assembly: hafted axe keeps its components' qualities.
+	_clear_inv()
+	var head := Quality.make_stack("stone_axe_head")
+	head["q"] = 80.0
+	var haft := Quality.make_stack("haft")
+	haft["q"] = 60.0
+	authority.give_stack(1, head)
+	authority.give_stack(1, haft)
+	_select("stone_axe_head")
+	r = authority.request_place(1, "", top)
+	id = r.get("id", -1)
+	check(entities.get_entity(id).get("recipe", "") == "hafted_stone_axe", "an axe head goes straight to hafting")
+	_hold_last(ToolDefs.HAND)
+	for i in 7:
+		tick(5000)
+		authority.request_swing(1, {"kind": "entity", "id": id})
+	tick(5000)
+	r = authority.request_swing(1, {"kind": "entity", "id": id})
+	check(not r.get("ok", true) and authority.count_item(1, "haft") == 1, "can't bind it without cordage")
+	var cord := Quality.make_stack("cordage")
+	cord["q"] = 50.0
+	authority.give_stack(1, cord)
+	tick(5000)
+	r = authority.request_swing(1, {"kind": "entity", "id": id})
+	var axe: Dictionary = r.get("output", {})
+	var calc := Quality.compute([{"q": 80.0, "weight": 0.5}, {"q": 60.0, "weight": 0.3}, {"q": 50.0, "weight": 0.2}], [0.95], "refined")
+	check(r.get("completed", false) and _approx(float(axe.get("q", 0)), float(calc["final"]), 0.1),
+		"hafted axe = weighted head 80 / haft 60 / cordage 50, x0.95 on the ground (%.1f vs %.1f)" % [float(axe.get("q", 0)), float(calc["final"])])
+	check(authority.count_item(1, "haft") == 0 and authority.count_item(1, "cordage") == 0, "haft and cordage used up")
+	# Stump is a 'wood' surface.
+	var stumps := entities.of_type("stump")
+	if not stumps.is_empty():
+		var sp: Dictionary = stumps[0]
+		_stand((sp["pos"] as Vector3) + Vector3(1.0, 0, 0))
+		_give_raw("stick", "birch", "seasoned", 1)
+		_select("stick")
+		r = authority.request_place(1, "", {"kind": "entity", "id": sp["id"]})
+		check(r.get("ok", false) and r.get("surface", "") == "wood", "a stump is a 'wood' work surface")
+
+
+func _test_m2_gathering() -> void:
+	print("-- M2 gathering: sticks, nettles, bark, billets")
+	_clear_inv()
+	var green := 0
+	for e in entities.of_type("item"):
+		if e["item"] == "stick" and e["state"]["parts"][0]["condition"] == "green":
+			green += 1
+	check(green > 0, "felled trees dropped green sticks from their crowns (%d piles)" % green)
+	var lying: Dictionary = {}
+	for e in entities.of_type("item"):
+		if e["item"] == "stick" and e["state"]["parts"][0]["condition"] == "deadwood":
+			lying = e
+			break
+	_stand(lying["pos"])
+	var r := authority.request_interact(1, {"kind": "entity", "id": lying["id"]})
+	check(r.get("action", "") == "pickup" and authority.count_item(1, "stick") >= 1, "a fallen stick is picked up with E")
+	var plant: Dictionary = entities.of_type("plant")[0]
+	_stand(plant["pos"])
+	r = authority.request_interact(1, {"kind": "entity", "id": plant["id"]})
+	check(r.get("count", 0) == 4 and entities.get_entity(plant["id"]).is_empty(), "E on a nettle patch gathers 4 stalks")
+	var stalks = Inventory.get_slot(authority.inventory(1), _addr_of("nettle_stalks"))
+	check(stalks != null and stalks["state"]["parts"][0]["condition"] == "fresh", "gathered stalks are fresh")
+	# Bark from a standing birch with a flake.
+	var birch: Dictionary = {}
+	var other: Dictionary = {}
+	for t in entities.of_type("tree"):
+		if birch.is_empty() and t["species"] == "birch":
+			birch = t
+		if other.is_empty() and t["species"] == "oak":
+			other = t
+	_stand((other["pos"] as Vector3) + Vector3(1.0, 0, 0))
+	_hold_last("chert_flake")
+	tick(5000)
+	check(not authority.request_swing(1, {"kind": "entity", "id": other["id"]}).get("ok", true), "oak bark isn't usable")
+	_stand((birch["pos"] as Vector3) + Vector3(1.0, 0, 0))
+	for i in 3:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": birch["id"]})
+	check(r.get("completed", false) and authority.count_item(1, "birch_bark") == 1, "3 flake swings peel a sheet of birch bark")
+	check(Gathering.bark_left(birch) == Gathering.BARK_ON_TREE - 1, "the tree has less bark left")
+	# Billets from a felled log.
+	var lg: Dictionary = entities.of_type("log")[0]
+	var len0: float = lg["length"]
+	_stand(TreeLogic.log_aabb(lg).get_center() + Vector3(0, 0, 0.8))
+	_hold_last("stone_hand_axe")
+	var need := Gathering.buck_needed(lg)
+	for i in need:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": lg["id"]})
+	check(r.get("completed", false) and authority.count_item(1, "billet") == 1, "%d axe swings cut a billet off the log" % need)
+	check(_approx(float(lg["length"]), len0 - 0.5, 0.01), "the log is 0.5 m shorter")
+	var bil = Inventory.get_slot(authority.inventory(1), _addr_of("billet"))
+	check(bil != null and bil["state"]["parts"][0]["material"] == lg["species"], "the billet is the log's species")
+
+
+func _test_m2_curing() -> void:
+	print("-- M2 curing: seasoning and retting in game time")
+	_clear_inv()
+	_give_raw("stick", "pine", "green", 2)
+	var st = Inventory.get_slot(authority.inventory(1), _addr_of("stick"))
+	var q_green: float = st["q"]
+	Gathering.cure_all(authority, 47.0)
+	st = Inventory.get_slot(authority.inventory(1), _addr_of("stick"))
+	check(st["state"]["parts"][0]["condition"] == "green" and _approx(float(st.get("cure", 0)), 47.0), "after 47 game hours the stick is still green")
+	Gathering.cure_all(authority, 2.0)
+	st = Inventory.get_slot(authority.inventory(1), _addr_of("stick"))
+	check(st["state"]["parts"][0]["condition"] == "seasoned" and not st.has("cure"), "after 48 hours it is seasoned")
+	check(float(st["q"]) > q_green, "seasoned pine scores higher as a digging point (%.0f vs %.0f)" % [float(st["q"]), q_green])
+	check(int(st["count"]) == 2, "count kept")
+	_give_raw("nettle_stalks", "nettle", "fresh", 4)
+	Gathering.cure_all(authority, 30.0)
+	st = Inventory.get_slot(authority.inventory(1), _addr_of("nettle_stalks"))
+	check(st["state"]["parts"][0]["condition"] == "fresh", "stalks don't ret in the inventory")
+	var p: Vector3 = authority.players[1]["pos"]
+	r_drop(_addr_of("nettle_stalks"), p)
+	var lying := {}
+	for e in entities.items_near(p, 3.0):
+		if entities.get_entity(e)["item"] == "nettle_stalks":
+			lying = entities.get_entity(e)
+	Gathering.cure_all(authority, 24.0)
+	check(not lying.is_empty() and lying["state"]["parts"][0]["condition"] == "retted", "lying on the ground for a day, they ret")
+	# Merging averages progress.
+	_clear_inv()
+	var a := Gathering.stack_of("stick", "birch", "green", 1)
+	a["cure"] = 10.0
+	var b := Gathering.stack_of("stick", "birch", "green", 1)
+	b["cure"] = 30.0
+	authority.give_stack(1, a)
+	authority.give_stack(1, b)
+	st = Inventory.get_slot(authority.inventory(1), _addr_of("stick"))
+	check(int(st["count"]) == 2 and _approx(float(st["cure"]), 20.0), "merging green sticks averages their seasoning (%.1f h)" % float(st.get("cure", 0)))
+	var logs := entities.of_type("log")
+	if not logs.is_empty():
+		check(logs[0]["condition"] == "seasoned", "logs season too (%s)" % logs[0]["condition"])
+	# Clock-driven: authority.cure_now applies elapsed game time.
+	_clear_inv()
+	_give_raw("stick", "oak", "green", 1)
+	authority.cure_now()
+	clock.hours += 48.0
+	authority.cure_now()
+	st = Inventory.get_slot(authority.inventory(1), _addr_of("stick"))
+	check(st["state"]["parts"][0]["condition"] == "seasoned", "cure_now follows the game clock")
+	_clear_inv()
+
+
+func r_drop(addr: String, at: Vector3) -> void:
+	authority.request_drop(1, addr, -1, at + Vector3(0.5, 0, 0))
