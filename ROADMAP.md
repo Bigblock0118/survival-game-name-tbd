@@ -374,6 +374,8 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 
 **Room for many block types (decided by Block):** the game's planning leaves room for many block types to be added, each with multiple variants and properties. The block storage has to grow for this (see "Block data" under "Open questions").
 
+**Scale (estimated by Block):** about 200 block types in early development and over 800 by the Iron Age; the full game may need more.
+
 The list below is Block's brainstorm of blocks to add or improve, from the Stone Age to early copper. It is not decided: an item becomes a plan when it is placed in a milestone. A good portion of these come with M5 building (decided by Block); which ones is still open. The notes in brackets say what is already built, or where a matching decision already sits.
 
 - **Approach:**
@@ -483,7 +485,7 @@ The list below is Block's brainstorm of blocks to add or improve, from the Stone
 25. **Roof angles and peaks:** which roof angles and peaks are allowed?
 26. **Underground supports:** what counts as supported underground, such as how far apart beams can be, and do the wood species or condition matter?
 27. **Old shelter parts:** the shelter plan listed poles, bark slabs, bough or thatch bundles and leaf-litter bedding. Which of them stay as building materials? (Its support rule stays; decided by Block.)
-28. **Block data:** decided by Block: leave room for many block types, each with variants and properties. Today a placed block stores only a material number (one byte: about 250 kinds at most, with no variants or per-block data), and block properties are fixed tables in `voxel_defs.gd`, not data files. Making room means wider block numbers, block types defined in `data/` like items, and a per-block data layer for variants (species, condition, moisture, fertility), across the world, the save file and the threaded mesher. It has to be ready for M5, where a good portion of the new block types arrive (decided by Block). Still open: its design, a large rework to propose before building.
+28. **Block data:** decided by Block: leave room for many block types, each with variants and properties. Today a placed block stores only a material number (one byte: about 250 kinds at most, with no variants or per-block data), and block properties are fixed tables in `voxel_defs.gd`, not data files. Block estimates about 200 block types in early development and over 800 by the Iron Age, so block numbers need at least two bytes (up to about 65,000 kinds). Making room means wider block numbers, block types defined in `data/` like items, and a per-block data layer for variants (species, condition, moisture, fertility), across the world, the save file and the threaded mesher. It has to be ready for M5, where a good portion of the new block types arrive (decided by Block). Still open: its design, a large rework to propose before building.
 29. **M5 block types:** which of the brainstormed blocks come with M5? M5's plan already has logs, cut timber, sod, packed earth, rough stone, slabs and stairs; which others join them?
 30. **Thin pieces:** the block brainstorm has bark sheets, wattle panels, fences and bedding as thin blocks, but the smallest voxel is a 0.5 m cell. Make them entities, or add thin shapes, as M5 adds slabs and stairs?
 31. **Ash piles:** should a burned-out fire leave an ash pile you can collect (ash is a decided fertilizer)? That would also clear away the cold-ash fires, which now stay in the world for good.
