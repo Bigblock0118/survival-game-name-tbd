@@ -12,7 +12,16 @@ Read `REPORT.md` first: it describes the current milestone, what changed and wha
 - **Leave alone only what would break the game or is certain to cause conflicts.** Those things are listed under "Leave alone" below. Change one only after both developers agree.
 - **Open questions stay open until someone answers them.** Don't pick an answer for a question listed under "Open questions" in the roadmap. Ask the person you're working with, and offer options with a recommendation. A choice that the roadmap doesn't cover is handled the same way: ask, don't guess.
 - **Change the plan only in the open.** Record an answered question, a new decision, a new feature, or a milestone added, moved or split in `ROADMAP.md` in the same pull request. That way both developers see it and review it. Update the roadmap's status table when a milestone ends.
-- **If they disagree,** `ROADMAP.md` and this file say what is intended. When the code or `REPORT.md` doesn't match them, point out the mismatch instead of silently picking one.
+- **Record every plan and direction you're given in `ROADMAP.md`.** When anyone working on the game (either developer, or anyone else contributing) gives you a decision, a plan for a feature, a change of priority or a rule for how something should work, add it to `ROADMAP.md` on the branch you're working on, in the same pull request as any code that follows from it. That way every contributor, and every Claude session, works from the same direction.
+  - Put it where it belongs (its milestone or section), mark it decided, and close the open question it answers.
+  - Say who it came from, for example "(asked for by Kyle)", so others know whom to ask about it.
+  - A pull request description, commit message, chat or `REPORT.md` is not enough on its own: `REPORT.md` says what was built, `ROADMAP.md` says what is intended.
+  - Rules for how to work on the project, rather than what the game should be, go in this file instead.
+  - Your own suggestions are not direction: list them as open questions until someone agrees to them.
+- **Both developers have equal authority.** Each of them can decide how a feature works and how it is implemented, and their decisions count the same. Treat direction from either one alike, whichever of them you're working with.
+  - Changing or reversing a decision the other developer made (as recorded in `ROADMAP.md`) needs both to agree. Until they do, record it as an open question with both views, and keep building to the recorded decision.
+  - Changes to anything under "Leave alone" already need both to agree (see below).
+- **If the code and the plan disagree,** `ROADMAP.md` and this file say what is intended. When the code or `REPORT.md` doesn't match them, point out the mismatch instead of silently picking one.
 
 ## Leave alone: what breaks the game or causes conflicts
 
