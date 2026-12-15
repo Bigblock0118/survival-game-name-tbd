@@ -221,8 +221,8 @@ Tests: the smoke test has 10 new checks for this. The boot test now presses the 
 
 ## Open questions for you
 
-1. **How exact should the HUD be?** It now shows °C, % and kcal. A stricter realism option would show only stage names ("Cold", "Thirsty").
-2. **Morning cold:** the game starts at 08:00 at about 3 °C. A player who stands still starts shivering within the first hour. Is that the right first impression, or should a new game start later in the morning?
-3. **Death penalty:** respawning with 80% water and 1500 kcal, and items left where you died. Is that right?
+1. **How exact should the HUD be?** Answered (Kyle): **exact numbers.** Clothes wetness now shows its % too.
+2. **Morning cold:** Answered (Kyle): **keep the 08:00 start** at about 3 °C.
+3. **Death penalty:** Answered (Kyle): **fine for now.**
 4. **Field guide: everything at once, or by discovery?** It shows every recipe, item and topic from the start. Pages could instead unlock as you find or make things: more discovery, but less of a reference.
 5. **Still open from M2:** curing times, mistake tolerance, bark drying, chert from the ground, weight display, placing from the basket, broken tools leaving parts, and when co-op comes (see `ROADMAP.md`).
