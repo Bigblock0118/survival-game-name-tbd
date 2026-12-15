@@ -2,7 +2,7 @@
 
 **Engine:** Godot 4.8 stable, GDScript only. Older reports are in `docs/` (M2 is `docs/REPORT_M2.md`).
 **Tests:**
-- Smoke test **286 / 286 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving).
+- Smoke test **294 / 294 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 8 for wetness by depth).
 - The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop.
 
 **Saves:** the save format is now version 5 (each player's meters are saved). Older saves are refused; start a new game.
