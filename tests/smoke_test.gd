@@ -61,6 +61,7 @@ func _run() -> void:
 	_test_trees()
 	_test_items(site)
 	_test_m2_crafting(_find_flat_site(150, 60))
+	_test_crafting_depth()
 	_test_m2_gathering()
 	_test_m2_curing()
 	_test_m3_survival()
@@ -1056,19 +1057,24 @@ func _workpieces() -> Array:
 	return entities.of_type("workpiece")
 
 
-## Strike every cell that must go, edge first. Returns the last result.
+## Strike every cell that must go, edge first, picking the cell least likely
+## to cost the outline (as a careful player would). Returns the last result.
 func _finish_pattern(id: int) -> Dictionary:
 	var last := {}
 	for guard in 400:
 		var e := entities.get_entity(id)
 		if e.is_empty():
 			break
-		var r := Crafting.recipe_of(e)
 		var hit := -1
+		var best := 2.0
+		var tq: float = authority.held_tool(1)[1]
 		for y in int(e["h"]):
 			for x in int(e["w"]):
-				if hit < 0 and Crafting.cell(e, x, y) == "#" and Crafting.outline(r, x, y) == "." and Crafting.on_edge(e, x, y):
-					hit = y * int(e["w"]) + x
+				if Crafting.cell(e, x, y) == "#" and Crafting.outline(e, x, y) == "." and Crafting.on_edge(e, x, y):
+					var risk := float(Crafting.strike_risk(e, y * int(e["w"]) + x, tq)["outline"])
+					if risk < best:
+						best = risk
+						hit = y * int(e["w"]) + x
 		if hit < 0:
 			break
 		tick(5000)
@@ -1076,8 +1082,15 @@ func _finish_pattern(id: int) -> Dictionary:
 	return last
 
 
+## The skill level a just-finished piece was made with (the finish bonus
+## comes after the piece is made).
+func _skill_used(kind: String) -> float:
+	return Skills.level_for_xp(Skills.xp(authority.players[1], kind) - float(Skills.cfg()["xp_per_finish"]))
+
+
 func _test_m2_crafting(site: Vector3i) -> void:
 	print("-- M2 crafting: workpieces, carving, knapping, assembly")
+	authority.players[1]["skills"] = {}
 	check(GameData.recipes().size() >= 11, "recipes loaded (%d)" % GameData.recipes().size())
 	for rid in GameData.recipes():
 		var r := GameData.recipe(rid)
@@ -1098,7 +1111,7 @@ func _test_m2_crafting(site: Vector3i) -> void:
 	check(last_said.contains("on the ground") and last_said.contains("Press E on it to choose what to make"),
 		"laying stock down says what to press next (\"%s\")" % last_said)
 	var t_spade := Workpieces.next_step_text("billet", "on the stump", GameData.recipes_for_input("billet"))
-	check(t_spade.contains("Press E on it to work it into: Wooden spade"), "one pattern recipe: the message names it (\"%s\")" % t_spade)
+	check(t_spade.contains("Press E on it to place the outline and work it into: Wooden spade"), "one pattern recipe: the message names it (\"%s\")" % t_spade)
 	var t_cord := Workpieces.next_step_text("nettle_stalks", "on the ground", GameData.recipes_for_input("nettle_stalks"))
 	check(t_cord.contains("Hold left mouse on it"), "one steps recipe: the message says to hold left mouse (\"%s\")" % t_cord)
 	check(r.get("ok", false) and r.get("surface", "") == "ground", "a stick lays on grass as a workpiece on 'ground'")
@@ -1123,8 +1136,8 @@ func _test_m2_crafting(site: Vector3i) -> void:
 	r = _finish_pattern(id)
 	check(r.get("completed", false) and authority.count_item(1, "digging_stick_basic") == 1, "carving the outline makes a basic digging stick")
 	var made: Dictionary = r.get("output", {})
-	var expect := Quality.suitability("oak", "deadwood", "digging_point") * 0.9
-	check(_approx(float(made.get("q", 0)), minf(expect, 70.0), 0.1), "quality = oak deadwood digging point x0.9 ground surface (%.1f vs %.1f)" % [float(made.get("q", 0)), expect])
+	var expect := Quality.suitability("oak", "deadwood", "digging_point") * 0.9 * Skills.quality_mod(_skill_used("carve"))
+	check(_approx(float(made.get("q", 0)), minf(expect, 70.0), 0.1), "quality = oak deadwood digging point x0.9 ground surface x carving skill (%.1f vs %.1f)" % [float(made.get("q", 0)), expect])
 	check(entities.get_entity(id).is_empty(), "the finished workpiece is gone")
 	# Mistakes: 3 outline cells off a haft (2 allowed) ruins it.
 	_select("stick")
@@ -1218,22 +1231,37 @@ func _test_m2_crafting(site: Vector3i) -> void:
 	r = authority.request_place(1, "", top)
 	id = r.get("id", -1)
 	check(entities.get_entity(id).get("recipe", "") == "hafted_stone_axe", "an axe head goes straight to hafting")
+	var hit_axe := {"kind": "entity", "id": id}
 	_hold_last(ToolDefs.HAND)
-	for i in 7:
-		tick(5000)
-		authority.request_swing(1, {"kind": "entity", "id": id})
 	tick(5000)
-	r = authority.request_swing(1, {"kind": "entity", "id": id})
-	check(not r.get("ok", true) and authority.count_item(1, "haft") == 1, "can't bind it without cordage")
+	r = authority.request_swing(1, hit_axe)
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("cutting tool"), "step 1 (carve the socket) needs a cutting tool (%s)" % r.get("reason", ""))
+	_hold_last("chert_flake")
+	for i in 4:
+		tick(5000)
+		r = authority.request_swing(1, hit_axe)
+	var wpa := entities.get_entity(id)
+	check(r.get("stage_done", false) and int(wpa.get("stage", 0)) == 1 and authority.count_item(1, "haft") == 0 and (wpa["taken"] as Dictionary).has("haft"),
+		"4 swings carve the socket; the haft is taken when that step is done")
+	_hold_last(ToolDefs.HAND)
+	for i in 2:
+		tick(5000)
+		r = authority.request_swing(1, hit_axe)
+	check(int(entities.get_entity(id).get("stage", 0)) == 2, "2 swings by hand seat the head")
+	tick(5000)
+	r = authority.request_swing(1, hit_axe)
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("cordage"), "can't bind it without cordage (%s)" % r.get("reason", ""))
 	var cord := Quality.make_stack("cordage")
 	cord["q"] = 50.0
 	authority.give_stack(1, cord)
-	tick(5000)
-	r = authority.request_swing(1, {"kind": "entity", "id": id})
+	for i in 5:
+		tick(5000)
+		r = authority.request_swing(1, hit_axe)
 	var axe: Dictionary = r.get("output", {})
-	var calc := Quality.compute([{"q": 80.0, "weight": 0.5}, {"q": 60.0, "weight": 0.3}, {"q": 50.0, "weight": 0.2}], [0.95], "refined")
+	var calc := Quality.compute([{"q": 80.0, "weight": 0.5}, {"q": 60.0, "weight": 0.3}, {"q": 50.0, "weight": 0.2}],
+		[0.95, 1.0, Skills.quality_mod(_skill_used(""))], "refined")
 	check(r.get("completed", false) and _approx(float(axe.get("q", 0)), float(calc["final"]), 0.1),
-		"hafted axe = weighted head 80 / haft 60 / cordage 50, x0.95 on the ground (%.1f vs %.1f)" % [float(axe.get("q", 0)), float(calc["final"])])
+		"hafted axe = weighted head 80 / haft 60 / cordage 50, x0.95 on the ground, flake q50 x1.0, x assembly skill (%.1f vs %.1f)" % [float(axe.get("q", 0)), float(calc["final"])])
 	check(authority.count_item(1, "haft") == 0 and authority.count_item(1, "cordage") == 0, "haft and cordage used up")
 	# Stump is a 'wood' surface.
 	var stumps := entities.of_type("stump")
@@ -1244,6 +1272,222 @@ func _test_m2_crafting(site: Vector3i) -> void:
 		_select("stick")
 		r = authority.request_place(1, "", {"kind": "entity", "id": sp["id"]})
 		check(r.get("ok", false) and r.get("surface", "") == "wood", "a stump is a 'wood' work surface")
+
+
+## Grid cells covered by the outline (as indices), under the current placement.
+func _outline_cells(wp: Dictionary) -> Array:
+	var out := []
+	for y in int(wp["h"]):
+		for x in int(wp["w"]):
+			if Crafting.outline(wp, x, y) == "#":
+				out.append(y * int(wp["w"]) + x)
+	return out
+
+
+func _nodule_wp(cond: String, rid: String, id: int) -> Dictionary:
+	var wp := Crafting.make_workpiece(Gathering.stack_of("chert_nodule", "chert", cond), Vector3.ZERO, "stone")
+	wp["id"] = id
+	Crafting.choose(wp, rid)
+	return wp
+
+
+func _test_crafting_depth() -> void:
+	print("-- M3.1 crafting depth: flaws, outline placement, risk, salvage, stages, repair, skill")
+	var player_before: Dictionary = authority.players[1].duplicate(true)   # restored at the end
+	check(SaveSystem.VERSION == 6, "save version 6 for crafting depth")
+	# Flaws: how many depends on the stone's condition; where is fixed per workpiece.
+	for cond in ["sound", "weathered", "flawed"]:
+		var fr := GameData.flaw_range("stone", cond)
+		var ok := true
+		for k in 16:
+			var wp := _nodule_wp(cond, "hand_axe", 500 + k)
+			var n := (wp["flaws"] as Array).size()
+			for i in wp["flaws"]:
+				ok = ok and (wp["grid"] as String)[int(i)] == "#"
+			ok = ok and n >= int(fr[0]) and n <= int(fr[1])
+		check(ok, "%s chert has %d-%d visible flaws, all on the stock" % [cond, int(fr[0]), int(fr[1])])
+	var fa := _nodule_wp("flawed", "hand_axe", 4242)
+	var fb := _nodule_wp("flawed", "hand_axe", 4242)
+	check(fa["flaws"] == fb["flaws"], "the same workpiece always has the same flaws (co-op safe)")
+	Crafting.choose(fa, "axe_head")
+	check(fa["flaws"] == fb["flaws"], "changing the recipe on the same blank keeps the flaws")
+	# Placing the outline.
+	var wp := _nodule_wp("sound", "hand_axe", 900)
+	var need := 0
+	for row in GameData.recipe("hand_axe")["pattern"]:
+		need += (row as String).count("#")
+	var start := _outline_cells(wp)
+	var fits := true
+	var moved := 0
+	for op in Crafting.ORIENT_OPS:
+		var c := wp.duplicate(true)
+		if Crafting.orient(c, op) == "":
+			moved += 1
+			var cells := _outline_cells(c)
+			fits = fits and cells.size() == need
+			for i in cells:
+				fits = fits and (c["grid"] as String)[int(i)] == "#"
+	check(moved >= 3 and fits, "the outline can be moved, turned or flipped (%d of %d moves fit), always whole on the stock" % [moved, Crafting.ORIENT_OPS.size()])
+	var lft := wp.duplicate(true)
+	Crafting.orient(lft, "left")
+	check(_outline_cells(lft) != start, "moving the outline changes which cells are kept")
+	var pushes := 0
+	while Crafting.orient(lft, "left") == "" and pushes < 20:
+		pushes += 1
+	check(pushes < 8 and _outline_cells(lft).size() == need, "the outline can't be pushed off the stock (stopped after %d more moves)" % pushes)
+	var spun := wp.duplicate(true)
+	for i in 4:
+		Crafting.orient(spun, "turn")
+	check(_outline_cells(spun) == start, "four turns bring the outline back")
+	var struck := wp.duplicate(true)
+	Crafting.strike(struck, 0 * 8 + 2, 50.0)
+	check(Crafting.orient(struck, "flip") != "", "the outline is fixed after the first strike")
+	# Flaws raise the fracture chance; skill lowers it.
+	var clean := _nodule_wp("sound", "hand_axe", 901)
+	clean["flaws"] = []
+	var nearf := clean.duplicate(true)
+	nearf["flaws"] = [1 * 8 + 3]   # under the top-edge cell (3, 0)
+	var p0 := Crafting.fracture_at(clean, 3, 0, 50.0)
+	var p1 := Crafting.fracture_at(nearf, 3, 0, 50.0)
+	check(_approx(p1 - p0, float(GameData.craft_cfg()["flaw_fracture"]), 0.001), "a flaw next to the struck cell adds %.0f%% fracture chance (%.3f -> %.3f)" % [
+		100.0 * float(GameData.craft_cfg()["flaw_fracture"]), p0, p1])
+	check(_approx(Crafting.fracture_at(nearf, 3, 0, 50.0, 100.0), p1 * Skills.fracture_mult(100.0), 0.001), "knapping skill 100 halves the fracture chance")
+	var rk := Crafting.strike_risk(nearf, 3, 50.0)
+	check(rk["mistake"] and float(rk["outline"]) <= float(rk["fracture"]), "risk preview: (3, 0) is outline, and outline risk <= fracture risk")
+	var off := Crafting.strike_risk(nearf, 2, 50.0)
+	check(not off["mistake"] and float(off["fracture"]) > 0.0, "risk preview: (2, 0) is waste with a fracture chance (%.2f)" % float(off["fracture"]))
+	# A fracture runs into the flaw when one is next to the strike.
+	var into := 0
+	for k in 40:
+		var t := _nodule_wp("flawed", "hand_axe", 1000 + k)
+		t["flaws"] = [1 * 8 + 2]
+		var res := Crafting.strike(t, 2, 0.0)
+		if int(res["extra"]) >= 0:
+			into += 1 if int(res["extra"]) == 1 * 8 + 2 else -100
+	check(into > 0, "fractures break off along the flaw next to the struck cell (%d)" % into)
+	# A flaw left inside the outline costs quality; the preview matches the result.
+	var inside := clean.duplicate(true)
+	inside["flaws"] = [3 * 8 + 3]
+	var mod_clean := 1.0
+	for m in Crafting.mods_for(clean, "hammerstone", 50.0):
+		mod_clean *= float(m)
+	var mod_flaw := 1.0
+	for m in Crafting.mods_for(inside, "hammerstone", 50.0):
+		mod_flaw *= float(m)
+	check(_approx(mod_flaw, mod_clean * (1.0 - float(GameData.craft_cfg()["flaw_penalty"])), 0.001), "a flaw inside the outline costs x%.2f (x%.3f vs x%.3f)" % [
+		1.0 - float(GameData.craft_cfg()["flaw_penalty"]), mod_flaw, mod_clean])
+	var weak := _nodule_wp("flawed", "hand_axe", 902)
+	weak["flaws"] = []
+	var q_clean: float = Crafting.output_stack(weak, {}, "hammerstone", 50.0)["q"]
+	weak["flaws"] = [3 * 8 + 3]
+	var q_flaw: float = Crafting.output_stack(weak, {}, "hammerstone", 50.0)["q"]
+	check(q_flaw < q_clean, "below the stage limit, a flaw left inside lowers the result (%.1f vs %.1f)" % [q_flaw, q_clean])
+	var pv := Crafting.preview(inside, "hammerstone", 50.0, [0.9], 40.0)
+	check(_approx(float(pv["final"]), float(Crafting.output_stack(inside, {}, "hammerstone", 50.0, [0.9], 40.0)["q"]), 0.001)
+		and pv["lines"].size() >= 3, "the quality preview matches the finished piece and lists its causes (%d lines)" % pv["lines"].size())
+	# Skill: the curve, mistake cost and the quality bonus, which never lifts a stage limit.
+	check(_approx(Skills.level_for_xp(float(Skills.cfg()["half_xp"])), 50.0), "skill 50 at half_xp experience")
+	var mis := clean.duplicate(true)
+	mis["mistakes"] = 2
+	var m0: float = Crafting.mods_for(mis, "hammerstone", 50.0, 0.0)[1]
+	var m100: float = Crafting.mods_for(mis, "hammerstone", 50.0, 100.0)[1]
+	check(_approx(1.0 - m100, (1.0 - m0) * Skills.mistake_mult(100.0)), "skill 100 cuts the cost of mistakes (x%.2f -> x%.2f)" % [m0, m100])
+	var imp := Crafting.make_workpiece(Gathering.stack_of("stick", "oak", "seasoned"), Vector3.ZERO, "wood")
+	Crafting.choose(imp, "improvised_digging_stick")
+	check(float(Crafting.output_stack(imp, {}, ToolDefs.HAND, -1.0, [], 100.0)["q"]) <= 40.0, "skill never lifts the improvised limit of 40")
+	# Salvage from a ruined knap.
+	var sv := GameData.salvage("chert_nodule")
+	var ruin := clean.duplicate(true)
+	var g: String = ruin["grid"]
+	var gone := 0
+	for i in g.length():
+		if g[i] == "#" and gone < 17:
+			g = g.substr(0, i) + "." + g.substr(i + 1)
+			gone += 1
+	ruin["grid"] = g
+	var got := Crafting.salvage_stacks(ruin)
+	check(got.size() == 2 and got[0]["item"] == sv["flake"] and int(got[0]["count"]) == 17 / int(sv["cells_per_flake"]) and got[1]["item"] == sv["core"],
+		"17 cells struck: %d flakes plus a core" % (17 / int(sv["cells_per_flake"])))
+	# In the world: ruin an axe head on purpose, keep the core, strike flakes off it.
+	_clear_inv()
+	var x := int(WorldGenerator.OUTCROP_CENTER.x) + 3
+	var z := int(WorldGenerator.OUTCROP_CENTER.y) - 2
+	var y := world.surface_block_y(x, z)
+	_stand(Vector3(x + 0.5, y + 1, z + 1.8))
+	_give_raw("chert_nodule", "chert", "flawed", 1)
+	_select("chert_nodule")
+	var r := authority.request_place(1, "", _top_target(Vector3i(x, y, z)))
+	var id: int = r.get("id", -1)
+	authority.request_craft_choose(1, id, "axe_head")
+	r = authority.request_craft_orient(1, id, "flip_v")
+	check(r.get("ok", false), "request_craft_orient flips the outline before work starts (%s)" % r.get("reason", ""))
+	_hold_last("hammerstone")
+	var xp0 := Skills.xp(authority.players[1], "knap")
+	for guard in 10:
+		var e := entities.get_entity(id)
+		if e.is_empty():
+			break
+		var hit := -1
+		for i in (e["grid"] as String).length():
+			if hit < 0 and Crafting.refuse_strike(e, i) == "" and Crafting.outline(e, i % 8, i / 8) == "#":
+				hit = i
+		tick(5000)
+		r = authority.request_craft_strike(1, id, hit)
+	check(r.get("ruined", false) and authority.count_item(1, "chert_core") == 1, "a ruined knap leaves a chert core (salvage %s)" % str(r.get("salvage", [])).left(60))
+	check(Skills.xp(authority.players[1], "knap") > xp0, "knapping practice counts even when it fails")
+	_select("chert_core")
+	r = authority.request_place(1, "", _top_target(Vector3i(x, y, z)))
+	id = r.get("id", -1)
+	check(entities.get_entity(id).get("recipe", "") == "core_flakes", "a core has one recipe: chosen automatically")
+	_hold_last("hammerstone")
+	var flakes0 := authority.count_item(1, "chert_flake")
+	for i in 3:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": id})
+	check(r.get("completed", false) and authority.count_item(1, "chert_flake") == flakes0 + 2, "3 strikes take 2 sharp flakes off the core")
+	# Repair: a sharp tool can't be laid down; a worn one comes back at full, 10% worse.
+	_clear_inv()
+	var flake := Quality.make_stack("chert_flake")
+	flake["q"] = 60.0
+	Durability.init(flake)
+	authority.give_stack(1, flake)
+	_select("chert_flake")
+	r = authority.request_place(1, "", _top_target(Vector3i(x, y, z)))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("still sharp"), "a sharp flake can't be laid down to re-edge (%s)" % r.get("reason", ""))
+	authority.inventory(1)["hotbar"][Inventory.selected(authority.inventory(1))]["dur"] = 1
+	r = authority.request_place(1, "", _top_target(Vector3i(x, y, z)))
+	id = r.get("id", -1)
+	check(r.get("ok", false) and entities.get_entity(id).get("recipe", "") == "reedge_flake", "a worn flake goes straight to re-edging")
+	_hold_last("hammerstone")
+	for i in 2:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": id})
+	var fixed: Dictionary = r.get("output", {})
+	check(r.get("completed", false) and _approx(float(fixed.get("q", 0)), 54.0) and int(fixed.get("dur", 0)) == Durability.max_of(fixed),
+		"re-edged: quality 60 -> %.1f, durability back to full (%d)" % [float(fixed.get("q", 0)), int(fixed.get("dur", 0))])
+	var stick := Quality.make_stack("digging_stick_basic")
+	var wps := Crafting.make_workpiece(stick, Vector3.ZERO, "wood")
+	check(Crafting.choose(wps, "repoint_basic_stick").contains("still sharp"), "re-pointing a stick that isn't worn is refused")
+	# Skill is kept through death and saved.
+	authority.players[1]["skills"]["carve"] = 123.0
+	var d := authority.to_save()
+	authority.players[1]["skills"]["carve"] = 0.0
+	authority.from_save(d)
+	check(_approx(Skills.xp(authority.players[1], "carve"), 123.0), "skills are saved with the player")
+	var death_at: Vector3 = authority.players[1]["pos"]
+	authority._die(1, "test")
+	check(_approx(Skills.xp(authority.players[1], "carve"), 123.0), "skills are kept through death")
+	for eid in entities.items_near(death_at, 2.0):
+		entities.remove(eid)
+	authority.debug_refill(1)
+	# Guide pages for the new rules.
+	var axe_page := GuideBook.plain("recipe:hafted_stone_axe")
+	check(axe_page.contains("1.  Carve a socket") and axe_page.contains("3.  Bind"), "the hafted axe page lists its steps in order")
+	check(GuideBook.plain("item:chert_flake").contains("When it wears"), "the sharp flake page says how to re-edge it")
+	for entry in ["flaws", "salvage", "repair", "skill"]:
+		check(GuideBook.plain("entry:" + entry).length() > 200, "guide entry '%s' is written" % entry)
+	authority.players[1] = player_before
+	authority.inventory_changed.emit(1)
 
 
 func _test_m2_gathering() -> void:

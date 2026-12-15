@@ -75,7 +75,8 @@ The plan for how tools grow from the first stick to iron. Stages 0 to 2 are the 
 | M0 – M0.2.1 | Voxel technical spike | First draft built |
 | M1 – M1.2 | Data foundation, inventory, durability, HUD | First draft built |
 | M2 | Gathering, crafting framework, tool stages, curing | First draft built |
-| M3 | Survival meters, wetness, death and respawn | First draft built (latest) |
+| M3 | Survival meters, wetness, death and respawn | First draft built |
+| M3.1 | Crafting depth: flaws, outline placement, risk preview, salvage, staged assembly, repair, skill | First draft built (latest) |
 | M4 | Fire and foraging | Planned |
 | M5 | Shelter | Planned |
 | M6 | Stone Age playtest and tuning | Planned |
@@ -115,6 +116,15 @@ These are basic first versions. Any of their mechanics may be updated as the gam
   - Death and respawn (decided in M3): everything carried is dropped where you died; you respawn at the spawn point.
   - Warmth hook (`GameAuthority.warmth_sources`) for fire and shelter; an F6 stand-in uses it until then.
 
+- **M3.1, crafting depth.** Numbers in `data/recipes.json`.
+  - Flaws: nodules have visible flaws (0-1 sound, 1-2 weathered, 2-4 flawed), fixed per workpiece. Before the first strike the outline can be moved, turned or flipped on the stock. A flaw on or next to a strike adds 40% fracture chance, and the break runs into it; each flaw left inside the finished outline costs x0.90.
+  - Risk preview: strikeable cells are tinted amber or red by the chance a fracture costs part of the outline; hovering a cell gives the numbers; "If finished now" breaks the quality down by cause.
+  - Salvage: a ruined knap leaves 1 sharp flake per 8 cells struck (up to 3) and a chert core if 16 cells are left; a core gives 2 more flakes.
+  - Staged assembly: steps recipes are ordered steps, each with its own tool, swings and parts (taken when that step is done). Hafting: carve a socket, seat the head, bind with cordage.
+  - Repair: a worn stone edge or wooden point can be re-edged on a surface: full durability, quality x0.90 each time.
+  - Skill: knapping, carving and assembly, 0-100 from practice (fewer fractures, cheaper mistakes, up to x1.05 quality, never above the stage limit). Kept through death.
+  - Recipes still describe only the target shape and steps, ready for action-based crafting.
+
 ## Planned
 
 ### M4: Fire and foraging
@@ -135,7 +145,7 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
 **Tools that need fire** (see "Tool stages")
 
 - Fire-hardening wooden tools, starting with a fire-hardened spear (moved here from the unplaced list).
-- Resin or birch tar as a hafting binder.
+- Resin or birch tar as a hafting binder: a step added to hafting (M3.1 hafting is carve a socket, seat the head, bind with cordage).
 
 **Foraging** (the food items and eating exist since M3; this puts them in the world)
 
@@ -227,6 +237,12 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - Knapping and carving have no animation yet.
 - When a planned system is built, fill in its field guide page in `data/guide.json`: remove its `status`, and describe how it really works.
 
+## Follow-ups from M3.1
+
+- Flaws exist only in stone. Wood has none yet (knots would be the equivalent).
+- A ruined carving leaves nothing; offcuts could matter once fire arrives (M4).
+- When crafting becomes action-based, the recipes stay as they are: only how a cell comes off changes.
+
 ## Follow-ups from M3
 
 - Rain and weather as a source of wetness (weather is deferred): slow, gradual soaking, reduced by rain-resistant clothing.
@@ -257,3 +273,8 @@ Conflicts between the tool-stage plan and the rest of the roadmap:
 16. **Hammers:** M8 used to list "tongs and hammers" among the first copper tools, but the plan says metal hammers come with bronze and wooden hammers do the work in Stage 3. Which?
 17. **Cordage:** the plan has basic (Stage 0) and better (Stage 1) cordage; the game has one cordage item whose quality depends on retting. Enough, or two items?
 18. **Hand-held flakes:** Stage 0 has unmodified stones as flakes; in the game, sharp flakes are struck from a nodule with a hammerstone. Add naturally sharp stones you can pick up, or keep it as is?
+
+Raised by M3.1 (crafting depth):
+
+19. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
+20. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90 quality; skill reaches 50 after about 200 strikes. Right for the playtest?

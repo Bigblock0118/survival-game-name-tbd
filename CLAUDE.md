@@ -8,7 +8,7 @@ Read `REPORT.md` first: it describes the current milestone, what changed and wha
 `ROADMAP.md` is the agreed plan for this game. Base every decision about what to build, and how a feature should work, on it. Don't work from a general idea of what a survival game needs.
 
 - **Choose work from the roadmap.** Take the next milestone in its status table, or an item the person you're working with names. Anything the roadmap doesn't list is new scope: propose it before building it.
-- **Every game mechanic is an early draft.** Everything built so far (M0 to M3, described under "Current design" below) may be updated as the game progresses. Improve it when the work calls for it, and propose a large rework before starting it. When you change a mechanic, say what changed and why in the pull request, and update "Current design" and `ROADMAP.md` in the same branch.
+- **Every game mechanic is an early draft.** Everything built so far (M0 to M3.1, described under "Current design" below) may be updated as the game progresses. Improve it when the work calls for it, and propose a large rework before starting it. When you change a mechanic, say what changed and why in the pull request, and update "Current design" and `ROADMAP.md` in the same branch.
 - **Leave alone only what would break the game or is certain to cause conflicts.** Those things are listed under "Leave alone" below. Change one only after both developers agree.
 - **Open questions stay open until someone answers them.** Don't pick an answer for a question listed under "Open questions" in the roadmap. Ask the person you're working with, and offer options with a recommendation. A choice that the roadmap doesn't cover is handled the same way: ask, don't guess.
 - **Change the plan only in the open.** Record an answered question, a new decision, a new feature, or a milestone added, moved or split in `ROADMAP.md` in the same pull request. That way both developers see it and review it. Update the roadmap's status table when a milestone ends.
@@ -73,7 +73,12 @@ This is how the game works right now. All of it may change as the game progresse
   - Process modifiers are clamped to 0.6–1.1.
   - Stage ceilings: 40 / 70 / 100.
 - Tools wear with use. Durability scales with quality.
-- Crafting (M2) is **pattern-based for now**: lay stock on a surface as a workpiece, choose a recipe, knap or carve grid cells off the edge to match the outline. The plan is to move to action-based crafting once the core systems are fleshed out. Assembly jobs are timed steps (hold LMB on the workpiece). Recipes live in `data/recipes.json`.
+- Crafting (M2, deepened in M3.1) is **pattern-based for now**: lay stock on a surface as a workpiece, choose a recipe, knap or carve grid cells off the edge to match the outline. The plan is to move to action-based crafting once the core systems are fleshed out; recipes describe only the target (outline, steps), so that switch changes the input, not the data. Recipes live in `data/recipes.json`.
+  - Stone has visible flaws; the outline can be moved, turned or flipped before the first strike. Flaws near a strike raise the fracture chance; flaws left inside cost quality. The grid tints risky cells and the panel breaks the quality down.
+  - A ruined knap leaves flakes and possibly a core (salvage).
+  - Assembly jobs are ordered steps (hold LMB on the workpiece), each with its own tool and parts.
+  - Worn stone edges and wooden points can be re-edged: full durability, a bit lower quality each time.
+  - Knapping, carving and assembly skills grow with practice and are kept through death.
 - A new game starts with **nothing**; the old tool kit is on the F6 debug panel.
 - Survival (M3): meters live per player in the authority and step in fixed game-minute steps; numbers live in `data/survival.json`. Fire and shelter warm players through `GameAuthority.warmth_sources`. Water wets you in proportion to its depth where you stand (soaked at chest height). Death drops everything carried where you died and respawns you at the spawn point. Food comes from F6 until foraging arrives (planned for M4).
 - Drying and retting take **game time** (green wood seasons in 48 game hours anywhere; fibre rets in 24 hours only while lying on the ground). Green or fresh stock works at lower quality. Crafted items keep the quality they were made with.

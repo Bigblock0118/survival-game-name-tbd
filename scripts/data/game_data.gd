@@ -19,6 +19,7 @@ const RECIPES_PATH := "res://data/recipes.json"
 const GUIDE_PATH := "res://data/guide.json"
 ## Generated sections the field guide text may insert with {auto:NAME}.
 const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", "surfaces", "mistakes", "fracture", "carry",
+	"flaws", "salvage", "repair", "skill",
 	"climate", "comfort", "body_stages", "wetness", "water", "energy", "diet", "foods", "rest", "respawn"]
 const SURVIVAL_PATH := "res://data/survival.json"
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part"]
@@ -26,7 +27,7 @@ const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"
 const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn"]
 const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip"]
 const CRAFT_TOOLS := ["", "knap", "carve"]
-const RECIPE_KINDS := ["pattern", "steps"]
+const RECIPE_KINDS := ["pattern", "steps", "repair"]
 
 const META := "survival_game_data"
 
@@ -57,7 +58,8 @@ static func reload() -> bool:
 		"bare_hands": it.get("bare_hands", {}), "test_kit": it.get("test_kit", {}),
 		"curing": m.get("curing", {}),
 		"recipes": rc.get("recipes", {}), "blanks": rc.get("blanks", {}), "surfaces": rc.get("surfaces", {}),
-		"craft": rc.get("settings", {}),
+		"craft": rc.get("settings", {}), "flaws": rc.get("flaws", {}), "salvage": rc.get("salvage", {}),
+		"skill": rc.get("skill", {}),
 		"guide": gd.get("chapters", []), "sources": gd.get("sources", {}),
 		"survival": sv,
 		"errors": errors,
@@ -133,6 +135,21 @@ static func craft_cfg() -> Dictionary:
 	return _db()["craft"]
 
 
+## [fewest, most] visible flaws for stock of this material category and
+## condition ([0, 0] when none are defined).
+static func flaw_range(category: String, condition: String) -> Array:
+	return (_db()["flaws"] as Dictionary).get(category, {}).get(condition, [0, 0])
+
+
+## What a ruined pattern piece made from this item leaves ({} = nothing).
+static func salvage(item_id: String) -> Dictionary:
+	return (_db()["salvage"] as Dictionary).get(item_id, {})
+
+
+static func skill_cfg() -> Dictionary:
+	return _db()["skill"]
+
+
 ## One section of data/survival.json ("body", "hydration", ...).
 static func survival_cfg(section: String) -> Dictionary:
 	return _db()["survival"].get(section, {})
@@ -153,12 +170,12 @@ static func source(item_id: String) -> String:
 	return _db()["sources"].get(item_id, "")
 
 
-## Recipe ids that make this item, in file order.
+## Recipe ids that make this item, in file order (repairs don't count).
 static func recipes_making(item_id: String) -> Array[String]:
 	var out: Array[String] = []
 	var rs: Dictionary = _db()["recipes"]
 	for rid in rs:
-		if rs[rid].get("output", "") == item_id:
+		if rs[rid].get("output", "") == item_id and rs[rid].get("kind", "") != "repair":
 			out.append(rid)
 	return out
 
@@ -255,9 +272,27 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 			_err.call("curing " + cat, "unknown category or condition")
 		if float(cr.get("hours", 0.0)) <= 0.0 or not ["any", "ground"].has(cr.get("where", "")):
 			_err.call("curing " + cat, "needs hours > 0 and where any|ground")
-	for k in ["mistake_penalty", "tool_q0", "tool_q100", "fracture_chance"]:
+	for k in ["mistake_penalty", "tool_q0", "tool_q100", "fracture_chance", "flaw_fracture", "flaw_penalty"]:
 		if not (db["craft"] as Dictionary).has(k):
 			_err.call("recipes settings", "missing '%s'" % k)
+	for cat in db["flaws"]:
+		for cond in db["flaws"][cat]:
+			var fr: Array = db["flaws"][cat][cond]
+			if not conditions.has(cat) or not conditions[cat].has(cond) or fr.size() != 2 or int(fr[0]) > int(fr[1]) or int(fr[0]) < 0:
+				_err.call("recipes flaws", "%s/%s needs a known category and condition and [fewest, most]" % [cat, cond])
+	for iid in db["salvage"]:
+		var sv: Dictionary = db["salvage"][iid]
+		if not items.has(iid) or not items.has(sv.get("flake", "")) or (sv.has("core") and not items.has(sv["core"])):
+			_err.call("recipes salvage", "%s: unknown item" % iid)
+		if int(sv.get("cells_per_flake", 0)) < 1:
+			_err.call("recipes salvage", "%s: cells_per_flake must be at least 1" % iid)
+	var sk: Dictionary = db["skill"]
+	for k in ["names", "xp_per_action", "xp_per_finish", "half_xp", "fracture_cut", "mistake_cut", "quality_bonus"]:
+		if not sk.has(k):
+			_err.call("recipes skill", "missing '%s'" % k)
+	for t in CRAFT_TOOLS:
+		if not (sk.get("names", {}) as Dictionary).has(t):
+			_err.call("recipes skill", "names needs an entry for '%s'" % t)
 	for rid in db["recipes"]:
 		_validate_recipe(rid, db["recipes"][rid], db, errors)
 	_validate_guide(db, errors)
@@ -365,15 +400,18 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors: Array[String]) -> void:
 	var items: Dictionary = db["items"]
 	var w := "recipe " + rid
-	for k in ["name", "input", "output", "kind", "tool", "seconds", "surfaces", "parts"]:
+	for k in ["name", "input", "output", "kind", "tool", "surfaces", "parts"]:
 		if not r.has(k):
 			errors.append("%s: missing '%s'" % [w, k])
 			return
+	if not r.has("stages") and not r.has("seconds"):
+		errors.append("%s: missing 'seconds'" % w)
+		return
 	if not items.has(r["input"]) or not items.has(r["output"]):
 		errors.append("%s: unknown input or output item" % w)
 		return
 	if not RECIPE_KINDS.has(r["kind"]):
-		errors.append("%s: kind must be pattern or steps" % w)
+		errors.append("%s: kind must be pattern, steps or repair" % w)
 	if not CRAFT_TOOLS.has(r["tool"]):
 		errors.append("%s: tool must be '', knap or carve" % w)
 	for sf in r["surfaces"]:
@@ -382,15 +420,32 @@ static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors:
 	for x in r.get("extras", {}):
 		if not items.has(x):
 			errors.append("%s: unknown extra item '%s'" % [w, x])
+	var used := (r.get("extras", {}) as Dictionary).duplicate()
+	if r.has("stages"):
+		if r["kind"] != "steps" or (r["stages"] as Array).is_empty() or r.has("extras"):
+			errors.append("%s: 'stages' is for steps recipes, needs at least one stage and replaces 'extras'" % w)
+		for i in (r["stages"] as Array).size():
+			var sg: Dictionary = r["stages"][i]
+			if str(sg.get("verb", "")) == "" or not CRAFT_TOOLS.has(sg.get("tool", "?")) or int(sg.get("hits", 0)) < 1 or float(sg.get("seconds", 0.0)) <= 0.0:
+				errors.append("%s: stage %d needs a verb, a tool ('', knap or carve), hits >= 1 and seconds > 0" % [w, i + 1])
+			for x in sg.get("uses", {}):
+				if not items.has(x):
+					errors.append("%s: stage %d uses unknown item '%s'" % [w, i + 1, x])
+				used[x] = int(used.get(x, 0)) + int(sg["uses"][x])
+	if r["kind"] == "repair":
+		if r["input"] != r["output"] or not items[r["input"]].has("durability"):
+			errors.append("%s: a repair recipe's input and output are the same tool, one with durability" % w)
+		if float(r.get("quality_loss", -1.0)) < 0.0 or float(r.get("quality_loss", 1.0)) >= 1.0:
+			errors.append("%s: repair needs quality_loss from 0 to below 1" % w)
 	var out_parts: Array = items[r["output"]].get("parts", [])
-	if (r["parts"] as Array).size() != out_parts.size():
+	if r["kind"] != "repair" and (r["parts"] as Array).size() != out_parts.size():
 		errors.append("%s: needs one 'parts' source per part of %s" % [w, r["output"]])
 	for p in r["parts"]:
 		var src: String = p.get("from", "")
-		if src != "input" and not r.get("extras", {}).has(src):
-			errors.append("%s: part source '%s' is neither input nor an extra" % [w, src])
-	if r["kind"] == "steps" and int(r.get("hits", 0)) < 1:
-		errors.append("%s: steps recipes need hits >= 1" % w)
+		if src != "input" and not used.has(src):
+			errors.append("%s: part source '%s' is neither input nor an item the recipe uses" % [w, src])
+	if r["kind"] != "pattern" and not r.has("stages") and int(r.get("hits", 0)) < 1:
+		errors.append("%s: steps and repair recipes need hits >= 1" % w)
 	if r["kind"] == "pattern":
 		var b: Dictionary = (db["blanks"] as Dictionary).get(r.get("blank", ""), {})
 		if b.is_empty():

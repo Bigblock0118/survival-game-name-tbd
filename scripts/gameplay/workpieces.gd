@@ -1,9 +1,9 @@
 class_name Workpieces
 extends RefCounted
-## The crafting side of GameAuthority (Milestone 2). GameAuthority's
-## request_* functions forward here; these helpers validate and change state
-## only through the authority they are given, so the one-gateway rule holds.
-## Rules live in Crafting (static, data-driven).
+## The crafting side of GameAuthority (Milestone 2, deepened in M3.1).
+## GameAuthority's request_* functions forward here; these helpers validate
+## and change state only through the authority they are given, so the
+## one-gateway rule holds. Rules live in Crafting (static, data-driven).
 
 const MIN_GAP := 0.45   # metres between two workpieces
 
@@ -15,6 +15,9 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 	var st = Inventory.get_slot(inv, addr)
 	if st == null:
 		return a._fail(pid, "Nothing selected.")
+	var why := Crafting.refuse_lay(st)
+	if why != "":
+		return a._fail(pid, why)
 	var spot := surface_at(a, target)
 	if spot.has("error"):
 		return a._fail(pid, spot["error"])
@@ -27,7 +30,9 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 	var piece := Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
 	var id := a.entities.add(Crafting.make_workpiece(piece, pos, spot["surface"]), true)
-	var choices := GameData.recipes_for_input(piece["item"])
+	var choices: Array = GameData.recipes_for_input(piece["item"])
+	if Durability.fraction(piece) >= 0.999:
+		choices = choices.filter(func(rid: String): return GameData.recipe(rid)["kind"] != "repair")
 	if choices.size() == 1:
 		choose(a, pid, id, choices[0])
 	a.feedback.emit(pid, next_step_text(piece["item"], spot.get("where", "down"), choices))
@@ -43,9 +48,10 @@ static func next_step_text(item: String, where: String, choices: Array) -> Strin
 	var r := GameData.recipe(choices[0])
 	var made: String = r["name"]
 	if r["kind"] == "pattern":
-		return head + " Press E on it to work it into: %s." % made
-	var hand := "with an empty hand or any tool" if r.get("tool", "") == "" else "with %s selected" % Crafting.tool_word(r)
-	return head + " Hold left mouse on it %s to make: %s. E on it shows the details." % [hand, made]
+		return head + " Press E on it to place the outline and work it into: %s." % made
+	var first: Dictionary = Crafting.stages(r)[0]
+	var hand := "with an empty hand or any tool" if first.get("tool", "") == "" else "with %s selected" % Crafting.tool_word(first)
+	return head + " Hold left mouse on it %s: %s. E on it shows every step." % [hand, str(first["verb"]).to_lower()]
 
 
 ## Where a workpiece would lie: {"pos", "surface"} or {"error"}.
@@ -96,10 +102,22 @@ static func choose(a: GameAuthority, pid: int, id: int, rid: String) -> Dictiona
 		return a._fail(pid, why)
 	a.entities.changed(id)
 	var r := Crafting.recipe_of(e)
-	var miss := _missing_extras(a, pid, r)
+	var miss := missing(a, pid, Crafting.all_uses(r))
 	if miss != "":
-		a.feedback.emit(pid, "%s also needs %s from your inventory when it's finished." % [r["name"], miss])
+		a.feedback.emit(pid, "%s also needs %s from your inventory as you work." % [r["name"], miss])
 	return {"ok": true, "action": "choose", "recipe": rid}
+
+
+## Before the first strike: move, turn or flip the outline on the stock.
+static func orient(a: GameAuthority, pid: int, id: int, op: String) -> Dictionary:
+	var e := _reach_wp(a, pid, id)
+	if e.is_empty():
+		return a._fail(pid, "")
+	var why := Crafting.orient(e, op)
+	if why != "":
+		return a._fail(pid, why)
+	a.entities.changed(id)
+	return {"ok": true, "action": "orient", "op": op, "flaws_inside": Crafting.flaws_in_outline(e)}
 
 
 ## Pattern work: knock or carve away one cell with the held tool.
@@ -116,16 +134,21 @@ static func strike(a: GameAuthority, pid: int, id: int, cell: int) -> Dictionary
 		return a._fail(pid, "Hold %s on the hotbar to do this." % Crafting.tool_word(r))
 	if not a._rate_ok(pid, Crafting.strike_seconds(r, ht[0], ht[1])):
 		return {"ok": false, "reason": "rate"}
-	var res := Crafting.strike(e, cell, ht[1])
+	var kind := Skills.kind_of(r)
+	var lv := a.skill_level(pid, kind)
+	var res := Crafting.strike(e, cell, ht[1], lv)
 	var out := {"ok": true, "action": "strike", "mistake": res["mistake"], "extra": res["extra"],
 		"progress": Crafting.progress(e)}
+	var along := int(res["extra"]) >= 0 and (e.get("flaws", []) as Array).has(int(res["extra"]))
 	if int(res["mistake"]) > 0:
-		a.feedback.emit(pid, "That took off part of the outline (mistakes %d of %d allowed)." % [int(e["mistakes"]), int(r.get("max_mistakes", 3))])
+		a.feedback.emit(pid, "%s took off part of the outline (mistakes %d of %d allowed)." % [
+			"It broke along a flaw and" if along else "That", int(e["mistakes"]), int(r.get("max_mistakes", 3))])
+	elif along:
+		a.feedback.emit(pid, "It broke along a flaw, but clear of the outline.")
 	a._wear_held(pid, ht[0], -1, out)
+	_practice(a, pid, kind, float(Skills.cfg()["xp_per_action"]))
 	if res["ruined"]:
-		a.entities.remove(id)
-		a.feedback.emit(pid, "Too many mistakes: the %s is ruined." % ItemDefs.item_name(e["src"]["item"]).to_lower())
-		out["ruined"] = true
+		_ruin(a, pid, id, e, kind, out)
 		return out
 	if res["done"]:
 		return _finish(a, pid, id, e, ht, out)
@@ -133,7 +156,27 @@ static func strike(a: GameAuthority, pid: int, id: int, cell: int) -> Dictionary
 	return out
 
 
-## Steps work: one swing (hold LMB on the workpiece).
+## Too many mistakes: the piece is gone, but knapping leaves salvage.
+static func _ruin(a: GameAuthority, pid: int, id: int, e: Dictionary, kind: String, out: Dictionary) -> void:
+	var salvage := Crafting.salvage_stacks(e)
+	a.entities.remove(id)
+	_practice(a, pid, kind, float(Skills.cfg()["xp_per_finish"]) * 0.5)
+	out["ruined"] = true
+	out["salvage"] = salvage
+	var nm := ItemDefs.item_name(e["src"]["item"]).to_lower()
+	if salvage.is_empty():
+		a.feedback.emit(pid, "Too many mistakes: the %s is ruined." % nm)
+		return
+	var got := PackedStringArray()
+	for st in salvage:
+		got.append(Inventory.label(st))
+		_give_or_drop(a, pid, st, e["pos"])
+	a.inventory_changed.emit(pid)
+	a.feedback.emit(pid, "Too many mistakes: the %s is ruined. You save %s." % [nm, ", ".join(got)])
+
+
+## Steps and repair work: one swing (hold LMB on the workpiece) on the
+## current stage.
 static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	var e := _reach_wp(a, pid, id)
 	if e.is_empty():
@@ -143,20 +186,47 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 		return a._fail(pid, "Press E to choose what to make from it.")
 	if r["kind"] == "pattern":
 		return a._fail(pid, "Press E to work it.")
+	var sg := Crafting.current_stage(e)
 	var ht := a.held_tool(pid)
-	if not Crafting.tool_ok(r, ht[0]):
-		return a._fail(pid, "Hold %s on the hotbar to do this." % Crafting.tool_word(r))
-	var miss := _missing_extras(a, pid, r)
-	if miss != "" and int(e["hits"]) + 1 >= int(r["hits"]):
-		return a._fail(pid, "You need %s to finish it." % miss)
-	if not a._rate_ok(pid, Crafting.strike_seconds(r, ht[0], ht[1])):
+	if not Crafting.tool_ok(sg, ht[0]):
+		return a._fail(pid, "Hold %s on the hotbar to %s." % [Crafting.tool_word(sg), str(sg["verb"]).to_lower()])
+	var uses: Dictionary = sg.get("uses", {})
+	var miss := missing(a, pid, uses)
+	if miss != "":
+		return a._fail(pid, "You need %s to %s." % [miss, str(sg["verb"]).to_lower()])
+	if not a._rate_ok(pid, Crafting.strike_seconds(sg, ht[0], ht[1])):
 		return {"ok": false, "reason": "rate"}
 	e["hits"] = int(e["hits"]) + 1
-	var out := {"ok": true, "action": "craft", "progress": Crafting.progress(e)}
-	if r["tool"] != "":
+	var out := {"ok": true, "action": "craft", "progress": Crafting.progress(e), "stage": int(e.get("stage", 0))}
+	if sg.get("tool", "") != "":
 		a._wear_held(pid, ht[0], -1, out)
-	if int(e["hits"]) >= int(r["hits"]):
+	_practice(a, pid, Skills.kind_of(sg), float(Skills.cfg()["xp_per_action"]))
+	if int(e["hits"]) < int(sg["hits"]):
+		a.entities.changed(id)
+		return out
+	# The stage is done: take what it uses, then move on or finish.
+	var taken: Dictionary = e.get("taken", {})
+	for k in uses:
+		var got: Array = taken.get(k, [])
+		got.append_array(Inventory.take_item(a.inventory(pid), k, int(uses[k])))
+		taken[k] = got
+	e["taken"] = taken
+	if not uses.is_empty():
+		a.inventory_changed.emit(pid)
+	var ss := Crafting.stages(r)
+	if int(e.get("stage", 0)) + 1 >= ss.size():
 		return _finish(a, pid, id, e, ht, out)
+	if sg.get("tool", "") != "":
+		var tq: Array = e.get("stage_tq", [])
+		tq.append(float(ht[1]))
+		e["stage_tq"] = tq
+	e["stage"] = int(e.get("stage", 0)) + 1
+	e["hits"] = 0
+	var nxt: Dictionary = ss[int(e["stage"])]
+	var need := "" if nxt.get("uses", {}).is_empty() else " (uses %s)" % Crafting._uses_text(nxt["uses"])
+	var tool_txt := "" if nxt.get("tool", "") == "" else ", with %s" % Crafting.tool_word(nxt)
+	a.feedback.emit(pid, "Done: %s. Next: %s%s%s." % [str(sg["verb"]).to_lower(), str(nxt["verb"]).to_lower(), tool_txt, need])
+	out["stage_done"] = true
 	a.entities.changed(id)
 	return out
 
@@ -166,10 +236,11 @@ static func swing_seconds(a: GameAuthority, pid: int, e: Dictionary) -> float:
 	var r := Crafting.recipe_of(e)
 	if r.is_empty():
 		return 0.0
+	var sg: Dictionary = r if r["kind"] == "pattern" else Crafting.current_stage(e)
 	var ht := a.held_tool(pid)
-	if not Crafting.tool_ok(r, ht[0]):
+	if not Crafting.tool_ok(sg, ht[0]):
 		return 0.0
-	return Crafting.strike_seconds(r, ht[0], ht[1])
+	return Crafting.strike_seconds(sg, ht[0], ht[1])
 
 
 ## Pick an untouched workpiece back up, or abandon a started one.
@@ -187,35 +258,57 @@ static func take_back(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	return {"ok": true, "action": "take"}
 
 
-static func _missing_extras(a: GameAuthority, pid: int, r: Dictionary) -> String:
+## "2 more cordage, 1 more haft" for what the inventory lacks, or "".
+static func missing(a: GameAuthority, pid: int, uses: Dictionary) -> String:
 	var miss := PackedStringArray()
-	var ex: Dictionary = r.get("extras", {})
-	for k in ex:
+	for k in uses:
 		var have := a.count_item(pid, k)
-		if have < int(ex[k]):
-			miss.append("%d more %s" % [int(ex[k]) - have, ItemDefs.item_name(k).to_lower()])
+		if have < int(uses[k]):
+			miss.append("%d more %s" % [int(uses[k]) - have, ItemDefs.item_name(k).to_lower()])
 	return ", ".join(miss)
 
 
-static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Array, out: Dictionary) -> Dictionary:
-	var r := Crafting.recipe_of(e)
-	var miss := _missing_extras(a, pid, r)
-	if miss != "":
-		a.entities.changed(id)
-		return a._fail(pid, "You need %s to finish it." % miss)
-	var extras := {}
-	var ex: Dictionary = r.get("extras", {})
-	for k in ex:
-		extras[k] = Inventory.take_item(a.inventory(pid), k, int(ex[k]))
-	var st := Crafting.output_stack(e, extras, ht[0], ht[1], a.craft_mods(pid))
-	a.entities.remove(id)
-	out["completed"] = true
-	out["output"] = st
+## Practice: experience for this kind of work, with a note every 5 levels.
+static func _practice(a: GameAuthority, pid: int, kind: String, amount: float) -> void:
+	if amount <= 0.0 or not a.players.has(pid):
+		return
+	var before := a.skill_level(pid, kind)
+	Skills.add(a.players[pid], kind, amount)
+	var after := a.skill_level(pid, kind)
+	if floori(after / 5.0) > floori(before / 5.0):
+		a.feedback.emit(pid, "Your %s is improving (%d)." % [Skills.kind_name(kind).to_lower(), floori(after / 5.0) * 5])
+
+
+static func _give_or_drop(a: GameAuthority, pid: int, st: Dictionary, pos: Vector3) -> int:
 	var n := a.give_stack(pid, st)
 	if n < int(st["count"]):
 		var rest := st.duplicate(true)
 		rest["count"] = int(st["count"]) - n
-		out["item_entity"] = a._spawn_item(rest, e["pos"])
+		return a._spawn_item(rest, pos)
+	return -1
+
+
+static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Array, out: Dictionary) -> Dictionary:
+	var r := Crafting.recipe_of(e)
+	var extras := {}
+	if r["kind"] == "pattern":
+		var ex: Dictionary = r.get("extras", {})
+		var miss := missing(a, pid, ex)
+		if miss != "":
+			a.entities.changed(id)
+			return a._fail(pid, "You need %s to finish it." % miss)
+		for k in ex:
+			extras[k] = Inventory.take_item(a.inventory(pid), k, int(ex[k]))
+	var kind := Skills.kind_of(r)
+	var st := Crafting.output_stack(e, extras, ht[0], ht[1], a.craft_mods(pid), a.skill_level(pid, kind))
+	a.entities.remove(id)
+	_practice(a, pid, kind, float(Skills.cfg()["xp_per_finish"]))
+	out["completed"] = true
+	out["output"] = st
+	var dropped := _give_or_drop(a, pid, st, e["pos"])
+	if dropped >= 0:
+		out["item_entity"] = dropped
 	a.inventory_changed.emit(pid)
-	a.feedback.emit(pid, "Made: %s.%s" % [Inventory.label(st), "" if n == int(st["count"]) else "  No room: left where you worked."])
+	var verb := "Re-edged" if r["kind"] == "repair" else "Made"
+	a.feedback.emit(pid, "%s: %s.%s" % [verb, Inventory.label(st), "" if dropped < 0 else "  No room: left where you worked."])
 	return out

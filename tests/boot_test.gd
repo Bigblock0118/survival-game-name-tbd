@@ -164,6 +164,17 @@ func _run() -> void:
 		main.authority.request_select(1, 0)   # refined digging stick: can't carve
 		await _frames(1)
 		print("craft info: ", main.craft_panel._info.text.replace("\n", " | "))
+		var cp: CraftPanel = main.craft_panel
+		_expect(cp._info.text.contains("If finished now") and cp._info.text.contains("Skill: Carving"), "the craft panel shows the quality breakdown and the skill line")
+		_expect(cp._place_row.visible and (cp._place_btns["turn"] as Button).disabled and not (cp._place_btns["flip"] as Button).disabled,
+			"before the first cut, Flip can place the stick outline (Turn can't: it wouldn't fit)")
+		var flip_b: Button = cp._place_btns["flip"]
+		flip_b.pressed.emit()
+		await _frames(1)
+		_expect(bool(cp.workpiece().get("fx", false)), "pressing Flip mirrors the outline")
+		cp._grid._set_hover(0)
+		print("cell info: ", cp._cell_info.text)
+		_expect(cp._cell_info.text.contains("Safe to remove"), "hovering a waste cell says what striking it risks")
 		root.push_input(_key(KEY_E))
 		await _frames(2)
 		_expect(not main.craft_panel.visible and player.input_enabled, "E closes the craft panel again")

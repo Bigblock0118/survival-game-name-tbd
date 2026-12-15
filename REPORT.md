@@ -2,10 +2,10 @@
 
 **Engine:** Godot 4.8 stable, GDScript only. Older reports are in `docs/` (M2 is `docs/REPORT_M2.md`).
 **Tests:**
-- Smoke test **322 / 322 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2).
+- Smoke test **373 / 373 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth).
 - The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop. Since patch 2.1 it presses the real keys (right-click, E, Tab, F6, Esc, G) and exits with an error if a check fails; patch 2.2 adds the HUD prompts and the field guide.
 
-**Saves:** the save format is now version 5 (each player's meters are saved). Older saves are refused; start a new game.
+**Saves:** the save format is now version 6 (version 5 added each player's meters; M3.1 adds workpiece flaws, outline placement and stages, and each player's crafting skills). Older saves are refused; start a new game.
 
 ## Decisions made for this milestone
 
@@ -157,6 +157,32 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
 
+## Also in this build: M3.1, crafting depth
+
+Built on top of M3 and patch 2.2. You listed seven ideas and chose an option for four of them; all seven are in.
+
+| You asked | What changed |
+|---|---|
+| 1. Make the stone matter: visible flaws, so where you strike is a choice | Nodules have **visible flaws**, drawn as dark cracks on the grid: sound chert 0-1, weathered 1-2, flawed 2-4. **Before the first strike you place the outline**: buttons above the grid move it a cell, turn it a quarter turn, or mirror it, as long as it still lies whole on the stock. A strike on or next to a flaw is **+40% likelier to fracture** per flaw, and the break runs into the flaw. Each flaw left **inside** the finished outline costs **x0.90** quality. Flaws are fixed per workpiece (seeded from its id), so a co-op host gets the same ones. |
+| 2. Show the consequences before you strike | Every edge cell you could strike is **tinted by risk**: amber when a fracture there has at least a 5% chance of costing part of the outline, red at 20%. **Hovering a cell** says what it risks ("Fracture chance 44%; 22% that it takes part of the outline", "Part of the outline: striking it is a mistake", "A flaw inside the outline..."). The **"If finished now"** line now breaks the quality down: the stock's base, then each factor (surface, mistakes, flaws inside, tool quality, your skill, your state) and the total, with a note when the stage limit holds it back. |
+| 3. Salvage instead of total loss | A ruined knap leaves **1 sharp flake per 8 cells struck off (up to 3), plus a chert core** if at least 16 cells of stone are left. A core is new stock: strike the last **2 sharp flakes** off it (3 hammerstone strikes). A ruined carving leaves nothing until fire arrives (M4). |
+| 4. Give assembly substance: ordered hafting steps | Assembly recipes are now **ordered steps**, each with its own tool, swings and parts. **Hafted axe:** carve a socket in the haft (cutting tool, takes the haft), seat the head (hands), bind it with cordage (hands, takes the cordage). **Cordage:** split and strip the stalks, then twist. **Bark basket:** fold the bark, pierce stitch holes (cutting tool), stitch with cordage. Parts are taken when their step is done, and must be on you while you do it. The crosshair box shows "step 2 of 3" and what that step needs; E on the workpiece lists every step. Birch tar joins hafting with fire in M4. |
+| 5. Repair and resharpening | Lay a **worn** tool on a surface (right-click) and hold left mouse on it: stone edges are re-edged with a hammerstone, wooden points re-cut with a sharp edge (the improvised stick by hand). It comes back at **full durability, with quality x0.90** each time (so fewer uses than before). A tool that's still sharp can't be laid down for this. Seven repair recipes: flake, hand axe, hafted axe, three digging sticks and the spade. |
+| 6. Prepare for action-based crafting | Recipes still describe only the **target**: the outline in `recipes.json`, the steps by verb, tool, swings and parts. How a cell comes off (click today, a real strike later) is code, so the switch won't touch the recipe data. |
+| 7. Skill from repetition | **Knapping, carving and assembly** are separate skills, 0-100. Each strike or swing gives 1 experience, a finished piece 6 (a ruined one 3). Level = 100 x xp / (xp + 200): 50 at 200 xp, 75 at 600. At 100: fractures x0.5, each mistake costs x0.6 as much, quality x1.05, never above the stage limit. Kept through death and saved. The craft panel shows your level and what it does; a message marks every 5 levels. |
+
+**Where the numbers are:** `data/recipes.json` holds `flaw_fracture` and `flaw_penalty` (settings), `flaws` (per condition), `salvage`, `skill`, the stages and the repair recipes. The field guide reads them, so tuning keeps it correct.
+
+**Field guide:** new pages for flaws, salvage, repair and skill; pattern work, fractures, timed jobs and wear rewritten. Recipe pages list each step with its tool and parts, and repair pages say what you lose. The sharp flake page says how to re-edge it.
+
+**Files:** `scripts/gameplay/crafting.gd` (flaws, placement, risk, stages, repair, salvage, quality breakdown), `scripts/gameplay/skills.gd` (new), `scripts/gameplay/workpieces.gd`, `scripts/ui/craft_panel.gd`, `scripts/data/guide_book.gd`, `scripts/data/game_data.gd` (validation), small edits to `game_authority.gd` (`request_craft_orient`, `skill_level`) and `main.gd` (step prompts, re-edge prompt).
+
+**Tests:**
+- The smoke test has 43 new checks: flaw counts per condition, the same flaws for the same workpiece, outline moves that always fit and four turns that come back, fixed after the first strike, +40% fracture next to a flaw and the break running into it, the x0.90 flaw cost, the preview matching the finished piece, the skill curve and effects, the stage limit holding, salvage counts, a ruined knap leaving a core in the world, flakes from a core, repair (refused while sharp; quality 60 to 54, full durability), skills saved and kept through death, and the new guide pages. The M2 assembly checks now go through the hafted axe's three steps.
+- The boot test has 4 new checks: the panel's quality breakdown and skill line, the outline buttons (Flip works, Turn greyed out where it wouldn't fit), and the hover text.
+
+**Not seen yet:** the flaw marks, risk tints and outline buttons were only tested headless; their look on screen hasn't been checked.
+
 ## Also in this build: patch 2.2, clearer HUD and a field guide
 
 Built on M2 alongside M3, then brought up to date with M3 after it merged.
@@ -225,4 +251,6 @@ Tests: the smoke test has 10 new checks for this. The boot test now presses the 
 2. **Morning cold:** the game starts at 08:00 at about 3 °C. A player who stands still starts shivering within the first hour. Is that the right first impression, or should a new game start later in the morning?
 3. **Death penalty:** respawning with 80% water and 1500 kcal, and items left where you died. Is that right?
 4. **Field guide: everything at once, or by discovery?** It shows every recipe, item and topic from the start. Pages could instead unlock as you find or make things: more discovery, but less of a reference.
-5. **Still open from M2:** curing times, mistake tolerance, bark drying, chert from the ground, weight display, placing from the basket, broken tools leaving parts, and when co-op comes (see `ROADMAP.md`).
+5. **Abandoning half-assembled work:** parts a finished step used (a haft with a socket carved, cordage already wound) are lost if you abandon the piece. Should abandoning give them back?
+6. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90; skill reaches 50 after about 200 strikes. Too harsh, too soft?
+7. **Still open from M2:** curing times, mistake tolerance, bark drying, chert from the ground, weight display, placing from the basket, broken tools leaving parts, and when co-op comes (see `ROADMAP.md`).

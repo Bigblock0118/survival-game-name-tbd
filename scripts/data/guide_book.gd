@@ -205,13 +205,47 @@ static func auto(name: String) -> String:
 				if r["kind"] == "pattern":
 					lo = mini(lo, int(r.get("max_mistakes", 3)))
 					hi = maxi(hi, int(r.get("max_mistakes", 3)))
-			lines.append("Each one multiplies the result by x%.2f. A recipe allows %s; one more ruins the piece and the stock is lost." % [
-				1.0 - float(GameData.craft_cfg()["mistake_penalty"]), ("%d" % lo) if lo == hi else "%d to %d" % [lo, hi]])
+			lines.append("Each one multiplies the result by x%.2f (less as your skill grows). A recipe allows %s; one more ruins the piece. Ruined stone leaves some %s." % [
+				1.0 - float(GameData.craft_cfg()["mistake_penalty"]), ("%d" % lo) if lo == hi else "%d to %d" % [lo, hi], link("entry:salvage", "salvage")])
 		"fracture":
 			for cond in ["sound", "weathered", "flawed"]:
 				var wp := {"src": Gathering.stack_of("chert_nodule", "chert", cond)}
 				lines.append("  •  %s chert: about %.0f%% per strike with an average hammerstone, %.0f%% with a fine one" % [
 					cond.capitalize(), 100.0 * Crafting.fracture_chance(wp, 50.0), 100.0 * Crafting.fracture_chance(wp, 90.0)])
+			lines.append("  •  each flaw on or next to the struck cell: +%.0f%%" % (100.0 * float(GameData.craft_cfg()["flaw_fracture"])))
+			lines.append("  •  knapping skill: down to x%.2f at 100" % Skills.fracture_mult(100.0))
+			lines.append("When a fracture happens, the extra cell breaks off along a flaw if one is next to it.")
+		"flaws":
+			var fl := PackedStringArray()
+			for cond in ["sound", "weathered", "flawed"]:
+				var fr := GameData.flaw_range("stone", cond)
+				fl.append("%s %s" % [cond, ("%d" % int(fr[0])) if int(fr[0]) == int(fr[1]) else "%d-%d" % [int(fr[0]), int(fr[1])]])
+			lines.append("Flaws per nodule: %s. A strike on or next to a flaw is %.0f%% more likely to fracture, per flaw. Each flaw left inside the finished outline costs x%.2f quality." % [
+				", ".join(fl), 100.0 * float(GameData.craft_cfg()["flaw_fracture"]), 1.0 - float(GameData.craft_cfg()["flaw_penalty"])])
+		"salvage":
+			for iid in GameData.items():
+				var sv := GameData.salvage(iid)
+				if sv.is_empty():
+					continue
+				var t := "  •  A ruined %s: 1 %s per %d cells struck off (up to %d)" % [link("item:" + iid, ItemDefs.item_name(iid).to_lower()),
+					link("item:" + str(sv["flake"]), ItemDefs.item_name(sv["flake"]).to_lower()), int(sv["cells_per_flake"]), int(sv.get("max_flakes", 3))]
+				if sv.has("core"):
+					t += ", plus a %s if at least %d cells of stone are left" % [link("item:" + str(sv["core"]), ItemDefs.item_name(sv["core"]).to_lower()), int(sv.get("core_min_cells", 16))]
+				lines.append(t + ".")
+		"repair":
+			for rid in GameData.recipes():
+				var r := GameData.recipe(rid)
+				if r["kind"] != "repair":
+					continue
+				var sg: Dictionary = Crafting.stages(r)[0]
+				lines.append("  •  %s: %d swings %s, quality x%.2f each time" % [link("recipe:" + rid), int(sg["hits"]),
+					"by hand" if sg.get("tool", "") == "" else "with " + Crafting.tool_word(sg), 1.0 - float(r["quality_loss"])])
+		"skill":
+			var sk := Skills.cfg()
+			lines.append("Each strike or swing gives %s experience and each finished piece %s (half that for a ruined one). Level = 100 x experience / (experience + %d): level 50 at %d experience, 75 at %d." % [
+				String.num(float(sk["xp_per_action"])), String.num(float(sk["xp_per_finish"])), int(sk["half_xp"]), int(sk["half_xp"]), 3 * int(sk["half_xp"])])
+			lines.append("At level 100: knapping fractures x%.2f, each mistake costs x%.2f as much, and finished pieces get x%.2f quality (never above the stage's limit)." % [
+				Skills.fracture_mult(100.0), Skills.mistake_mult(100.0), Skills.quality_mod(100.0)])
 		"climate":
 			var c := Survival.cfg("climate")
 			lines.append("Coldest about [b]%.1f °C[/b] around %s, warmest about [b]%.0f °C[/b] around %s. Evenings cool slowly; mornings warm up faster." % [
@@ -349,29 +383,52 @@ static func _recipe_text(rid: String) -> String:
 		made += " x%d" % int(r["count"])
 	if stage != "" and stage != "raw":
 		made += "   ·   %s stage, quality up to %d" % [GameData.stage_name(stage), int(GameData.stage_ceiling(stage))]
-	lines.append("[b]Makes:[/b] " + made)
 	var input: String = r["input"]
-	lines.append("[b]Start with:[/b] 1 %s, laid on a surface (%s). %s" % [link("item:" + input), link("entry:workpieces", "how"), _how_to_get(input)])
-	var ex: Dictionary = r.get("extras", {})
+	if r["kind"] == "repair":
+		lines.append("[b]Repairs:[/b] a worn %s. It comes back at full durability, and its quality drops by %d%% each time. See %s." % [
+			link("item:" + input), roundi(100.0 * float(r["quality_loss"])), link("entry:repair")])
+		lines.append("[b]Start with:[/b] the worn %s, laid on a surface (%s). One that is still sharp can't be laid down for this." % [
+			link("item:" + input), link("entry:workpieces", "how")])
+	else:
+		lines.append("[b]Makes:[/b] " + made)
+		lines.append("[b]Start with:[/b] 1 %s, laid on a surface (%s). %s" % [link("item:" + input), link("entry:workpieces", "how"), _how_to_get(input)])
+	var ex := Crafting.all_uses(r)
 	if not ex.is_empty():
 		var parts := PackedStringArray()
 		for k in ex:
 			parts.append("%d %s" % [int(ex[k]), link("item:" + k)])
-		lines.append("[b]Also uses:[/b] %s, from your inventory when it's finished." % ", ".join(parts))
-	lines.append("[b]Tool:[/b] %s." % ("your hands, or anything you hold" if r.get("tool", "") == "" else Crafting.tool_word(r) + ", selected on the hotbar"))
+		lines.append("[b]Also uses:[/b] %s, from your inventory %s." % [", ".join(parts),
+			"when it's finished" if r["kind"] == "pattern" else "as the step that needs it is done"])
 	if r["kind"] == "pattern":
-		lines.append("[b]Method:[/b] %s. Remove %d cells and keep the outline (shown below). Up to %d mistakes. See %s." % [
-			"Knapping" if r.get("tool", "") == "knap" else "Carving", Crafting.total_to_remove(r), int(r.get("max_mistakes", 3)),
-			link("entry:pattern_work")])
+		lines.append("[b]Tool:[/b] %s." % ("your hands, or anything you hold" if r.get("tool", "") == "" else Crafting.tool_word(r) + ", selected on the hotbar"))
+		lines.append("[b]Method:[/b] %s. Place the outline first (move, turn or flip it to keep %s outside), then remove %d cells and keep the outline (shown below). Up to %d mistakes. See %s." % [
+			"Knapping" if r.get("tool", "") == "knap" else "Carving", link("entry:flaws", "flaws"), Crafting.total_to_remove(r),
+			int(r.get("max_mistakes", 3)), link("entry:pattern_work")])
 	else:
-		lines.append("[b]Method:[/b] %s: hold the left mouse button on the workpiece, %d swings of about %.1f s with an average tool. See %s." % [
-			r.get("verb", "Timed work"), int(r["hits"]), float(r["seconds"]), link("entry:timed_jobs")])
+		var sl := PackedStringArray()
+		var ss := Crafting.stages(r)
+		for i in ss.size():
+			var sg: Dictionary = ss[i]
+			var u := ""
+			if not sg.get("uses", {}).is_empty():
+				var us := PackedStringArray()
+				for k in sg["uses"]:
+					us.append("%d %s" % [int(sg["uses"][k]), link("item:" + k)])
+				u = "; uses " + ", ".join(us)
+			sl.append("  %d.  %s: %d swing%s of about %.1f s, %s%s." % [i + 1, sg["verb"], int(sg["hits"]), "" if int(sg["hits"]) == 1 else "s",
+				float(sg["seconds"]), "by hand" if sg.get("tool", "") == "" else "with " + Crafting.tool_word(sg), u])
+		lines.append("[b]Method:[/b] hold the left mouse button on the workpiece, %s. See %s.\n%s" % [
+			"one step after another" if ss.size() > 1 else "in one step", link("entry:timed_jobs"), "\n".join(sl)])
 	lines.append("[b]Surfaces:[/b] " + _surface_line(r))
 	var q_from := "the stock's own quality, the surface, your tool's quality"
-	if r["kind"] == "pattern":
-		q_from += " and any mistakes"
-	if (r.get("parts", []) as Array).size() > 1:
-		q_from += ", and the quality of the parts you add (they're averaged, capped at the weakest + 20)"
+	if r["kind"] == "repair":
+		q_from = "the tool's quality before, less %d%%" % roundi(100.0 * float(r["quality_loss"]))
+	elif r["kind"] == "pattern":
+		q_from += ", any mistakes, flaws left inside the outline"
+	if r["kind"] != "repair":
+		if (r.get("parts", []) as Array).size() > 1:
+			q_from += ", the quality of the parts you add (they're averaged, capped at the weakest + 20)"
+		q_from += " and your %s (see %s)" % [link("entry:skill", Skills.kind_name(Skills.kind_of(r)).to_lower() + " skill"), link("entry:quality", "quality")]
 	lines.append("[b]Quality comes from:[/b] %s." % q_from)
 	var uses := _used_in(out_id)
 	if uses != "":
@@ -397,7 +454,7 @@ static func _used_in(iid: String) -> String:
 	var ls := PackedStringArray()
 	for rid in GameData.recipes():
 		var r := GameData.recipe(rid)
-		if r.get("input", "") == iid or (r.get("extras", {}) as Dictionary).has(iid):
+		if r.get("kind", "") != "repair" and (r.get("input", "") == iid or Crafting.all_uses(r).has(iid)):
 			ls.append(link("recipe:" + rid))
 	return ", ".join(ls)
 
@@ -446,15 +503,21 @@ static func _item_text(iid: String) -> String:
 	var how := _how_to_get(iid)
 	if how != "":
 		lines.append("[b]How to get it:[/b] " + how)
-	var stock := GameData.recipes_for_input(iid)
+	var stock := PackedStringArray()
+	var fixes := PackedStringArray()
+	for rid in GameData.recipes_for_input(iid):
+		if GameData.recipe(rid)["kind"] == "repair":
+			fixes.append(link("recipe:" + rid))
+		else:
+			stock.append(link("recipe:" + rid))
 	if not stock.is_empty():
-		var ls := PackedStringArray()
-		for rid in stock:
-			ls.append(link("recipe:" + rid))
-		lines.append("[b]Craft stock for:[/b] %s. Right-click it onto a rock, stump, log or the ground, then press E on it." % ", ".join(ls))
+		lines.append("[b]Craft stock for:[/b] %s. Right-click it onto a rock, stump, log or the ground, then press E on it." % ", ".join(stock))
+	if not fixes.is_empty():
+		lines.append("[b]When it wears:[/b] %s. Right-click the worn tool onto a surface, then hold the left mouse button on it. See %s." % [
+			", ".join(fixes), link("entry:repair")])
 	var extra := PackedStringArray()
 	for rid in GameData.recipes():
-		if (GameData.recipe(rid).get("extras", {}) as Dictionary).has(iid):
+		if Crafting.all_uses(GameData.recipe(rid)).has(iid):
 			extra.append(link("recipe:" + rid))
 	if not extra.is_empty():
 		lines.append("[b]Also needed for:[/b] %s." % ", ".join(extra))
@@ -522,13 +585,12 @@ static func purpose(iid: String) -> String:
 	if not how.is_empty():
 		var s := "  ·  ".join(how)
 		return s.substr(0, 1).to_upper() + s.substr(1)
-	var stock := GameData.recipes_for_input(iid)
-	if not stock.is_empty():
+	if not GameData.recipes_for_input(iid).is_empty() and not Crafting.repair_only(iid):
 		return "Craft stock: right-click it onto a surface, then E on it (G: what it makes)"
 	if d.get("category", "") == "container":
 		return "Wear it on your back: drag it to the back slot (Tab)"
 	for rid in GameData.recipes():
-		if (GameData.recipe(rid).get("extras", {}) as Dictionary).has(iid):
+		if Crafting.all_uses(GameData.recipe(rid)).has(iid):
 			return "A part for: %s" % GameData.recipe(rid)["name"]
 	if ItemDefs.placeable(iid):
 		return "Right-click to place it"

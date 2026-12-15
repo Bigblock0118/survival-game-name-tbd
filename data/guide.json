@@ -64,28 +64,65 @@
 					"title": "Knapping and carving (pattern work)",
 					"text": [
 						"Shaped tools are knapped from stone or carved from wood on a grid. The grid shows the blank. The outline is the shape to keep; the cells outside it have to come off.",
+						"[b]Place the outline first.[/b] Before the first strike, the arrows above the grid move the outline on the stock, and Turn and Flip turn or mirror it. Use this to keep {entry:flaws|flaws} outside the piece. Once you strike, the outline is fixed.",
 						"Click a cell to strike it, or hold the mouse button and move to keep going. You can only strike a cell on the edge: work inward from the outside, like real flaking or whittling.",
+						"[b]Read the grid before you strike.[/b] Edge cells you could strike are tinted by risk: amber when a {entry:fracture|fracture} there could cost part of the outline, red when that chance is high. Hover over a cell to see the numbers.",
 						"Hold the right tool on the hotbar while you work: a {item:hammerstone|hammerstone} knaps stone; a {item:chert_flake|sharp flake} or {item:stone_hand_axe|stone hand axe} carves wood. 1-6 switches tools without closing the grid.",
 						"[b]Mistakes.[/b] Striking a cell inside the outline is a mistake. {auto:mistakes}",
-						"The panel shows \"If finished now\", the quality you'd get if the last cell came off now."
+						"The panel shows \"If finished now\": the quality you'd get if the last cell came off now, and what pushes it up or down (surface, mistakes, flaws, tool, skill, your state)."
 					]
 				},
 				{
 					"id": "fracture",
 					"title": "Fractures in stone",
 					"text": [
-						"Stone can crack the wrong way. Each strike has a chance to knock off a cell you meant to keep, which counts as a mistake. The chance depends on the nodule's condition and your hammerstone's quality.",
+						"Stone can crack the wrong way. Each strike has a chance to knock off a neighbouring cell as well, and if that cell is part of the outline it counts as a mistake. The chance depends on the nodule's condition and your hammerstone's quality, rises next to {entry:flaws|flaws}, and falls as your {entry:skill|knapping skill} grows.",
 						"{auto:fracture}",
 						"Pick sound nodules for important pieces such as a {recipe:axe_head|stone axe head}, and keep flawed ones for {recipe:sharp_flakes|sharp flakes}."
+					]
+				},
+				{
+					"id": "flaws",
+					"title": "Flaws in the stock",
+					"text": [
+						"Nodules have visible flaws: cracks and inclusions, shown as dark marks on the grid. The poorer the stone, the more there are. {auto:flaws}",
+						"A flaw you strike off is gone. A flaw left inside the outline stays in the finished tool and lowers its quality. Place the outline (move, turn, flip) before your first strike to keep as many as you can outside it, and take care striking next to the rest."
+					]
+				},
+				{
+					"id": "salvage",
+					"title": "When a knap fails (salvage)",
+					"text": [
+						"Too many mistakes ruin the piece, but not all of the stone is lost: the flakes you struck off and what is left of the nodule can still be used. {auto:salvage}",
+						"A ruined carving leaves nothing useful until {entry:fire|fire} arrives (M4)."
 					]
 				},
 				{
 					"id": "timed_jobs",
 					"title": "Timed jobs (assembly)",
 					"text": [
-						"Some jobs aren't shaping but steady work: striking flakes, twisting cordage, binding an axe, folding a basket. Choose the recipe, close the panel and hold the left mouse button on the workpiece. Each swing moves the job on.",
-						"Extra parts (a haft and cordage for an axe, bark for a basket) must be in your inventory. They're taken when the job finishes, and their quality counts.",
-						"The tool needed is on the recipe page. Most assembly needs only your hands."
+						"Some jobs aren't shaping but steady work in ordered steps: splitting and twisting cordage, carving a socket in a haft, seating an axe head and binding it, folding and stitching a basket. Choose the recipe, close the panel and hold the left mouse button on the workpiece. Each swing moves the current step on; when it's done, the next one starts.",
+						"Each step names its tool. Most are done by hand, but some need a cutting tool selected (a {item:chert_flake|sharp flake} or {item:stone_hand_axe|hand axe}), for example carving the socket in a haft.",
+						"Parts a step uses (a haft, cordage, bark) must be in your inventory while you do that step. They're taken when the step is done, and their quality counts. E on the workpiece lists every step and what it needs.",
+						"Birch tar to glue the head in place comes with {entry:fire|fire} (M4)."
+					]
+				},
+				{
+					"id": "repair",
+					"title": "Re-edging and re-pointing (repair)",
+					"text": [
+						"A worn stone edge or wooden point doesn't have to be thrown away. Right-click the worn tool onto a surface, then hold the left mouse button on it: stone is re-edged with a {item:hammerstone|hammerstone}, wooden points are re-cut with a sharp edge (the improvised stick only needs your hands).",
+						"It comes back at full durability, but every re-edge takes material off, so its quality drops each time (and a lower quality means fewer uses). A tool that's still sharp can't be laid down for this.",
+						"{auto:repair}"
+					]
+				},
+				{
+					"id": "skill",
+					"title": "Getting better with practice (skill)",
+					"text": [
+						"You get better at what you do often. Knapping, carving and assembly each have their own skill, from 0 to 100. Every strike or swing counts, and finishing a piece counts more. Skill is kept when you die.",
+						"{auto:skill}",
+						"The craft panel shows your skill for the work in front of you and what it does there."
 					]
 				},
 				{
@@ -112,7 +149,7 @@
 					"title": "Tool wear",
 					"text": [
 						"Every swing that does work wears the tool a little. Stone wears tools faster than soil. The number on a tool's slot is the uses left; better quality means more uses.",
-						"When a tool reaches 0 it breaks and is gone. Keep a spare, or the materials for one."
+						"When a tool reaches 0 it breaks and is gone. Before that, a worn stone edge or wooden point can be {entry:repair|re-edged}: it comes back at full durability, a little worse each time."
 					]
 				}
 			]
@@ -276,6 +313,7 @@
 		"acorn_meal": "Not found in the world yet: foraging is planned for M4, with fire. Get it from the debug menu for now (F6 → Items).",
 		"cattail_root_roasted": "Cooking needs {entry:fire|fire}, planned for M4. Get it from the debug menu for now (F6 → Items).",
 		"fish_cooked": "Cooking needs {entry:fire|fire}, planned for M4. Get it from the debug menu for now (F6 → Items).",
-		"meat_cooked": "Cooking needs {entry:fire|fire}, planned for M4. Get it from the debug menu for now (F6 → Items)."
+		"meat_cooked": "Cooking needs {entry:fire|fire}, planned for M4. Get it from the debug menu for now (F6 → Items).",
+		"chert_core": "Left over when a knap of a chert nodule is ruined with enough stone still on it (see {entry:salvage|salvage}). Strike the last flakes off it."
 	}
 }

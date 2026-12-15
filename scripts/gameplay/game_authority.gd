@@ -77,6 +77,11 @@ func count_item(id: int, item: String) -> int:
 	return Inventory.count_item(inventory(id), item)
 
 
+## Crafting skill 0-100 for a kind of work ("knap", "carve", "" = assembly).
+func skill_level(id: int, kind: String) -> float:
+	return Skills.level(players[id], kind) if players.has(id) else 0.0
+
+
 # --------------------------------------------------------------------------
 # Carrying
 # --------------------------------------------------------------------------
@@ -789,6 +794,12 @@ func request_quick_move(pid: int, addr: String) -> Dictionary:
 ## Choose what to make from a workpiece (only before work starts).
 func request_craft_choose(pid: int, id: int, recipe_id: String) -> Dictionary:
 	return Workpieces.choose(self, pid, id, recipe_id)
+
+
+## Pattern workpiece, before the first strike: move ("left", "right", "up",
+## "down"), turn or flip ("flip", "flip_v") the outline on the stock.
+func request_craft_orient(pid: int, id: int, op: String) -> Dictionary:
+	return Workpieces.orient(self, pid, id, op)
 
 
 ## Pattern workpiece: strike/carve away grid cell `cell` with the held tool.

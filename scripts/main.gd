@@ -475,14 +475,23 @@ func _target_info() -> Array:
 					acts.append(["E", "Choose what to make", true])
 				else:
 					info = wl[1] if wl.size() > 1 else ""
-					if wl.size() > 2:
-						info = "%s  ·  %s" % [wl[1], wl[2]]
 					if r["kind"] == "pattern":
-						acts.append(["E", "Open the grid and work it", true])
+						if wl.size() > 2:
+							info = "%s  ·  %s" % [wl[1], wl[2]]
+						acts.append(["E", "Open the grid and work it" if Crafting.started(e) else "Place the outline and work it", true])
 					else:
-						var ok := Crafting.tool_ok(r, tool)
-						acts.append(["Hold LMB", str(r.get("verb", "Work it")) if ok else "Needs %s" % Crafting.tool_word(r), ok])
-						acts.append(["E", "Details", true])
+						var sg := Crafting.current_stage(e)
+						var ss := Crafting.stages(r)
+						var si := int(e.get("stage", 0))
+						info = "%s  ·  step %d of %d (%d/%d)" % [r["name"], si + 1, ss.size(), int(e["hits"]), int(sg["hits"])]
+						var miss := Workpieces.missing(authority, 1, sg.get("uses", {}))
+						if not Crafting.tool_ok(sg, tool):
+							acts.append(["Hold LMB", "%s: needs %s" % [sg["verb"], Crafting.tool_word(sg)], false])
+						elif miss != "":
+							acts.append(["Hold LMB", "%s: needs %s" % [sg["verb"], miss], false])
+						else:
+							acts.append(["Hold LMB", str(sg["verb"]), true])
+						acts.append(["E", "Every step", true])
 			"item":
 				var st := GameAuthority.entity_stack(e)
 				title = Inventory.label(st)
@@ -540,10 +549,10 @@ func _rmb_action(t: Dictionary) -> Array:
 	if Survival.is_food(item):
 		var why := Survival.refuse_eat(authority.vitals(1), item)
 		return ["RMB", "Eat the %s (%d kcal)" % [name, int(Survival.food_of(item).get("kcal", 0))] if why == "" else why, why == ""]
-	if not GameData.recipes_for_input(item).is_empty():
+	if not GameData.recipes_for_input(item).is_empty() and Crafting.refuse_lay(st) == "":
 		var spot := Workpieces.surface_at(authority, t)
 		if not spot.has("error"):
-			return ["RMB", "Lay the %s here to craft with it" % name, true]
+			return ["RMB", "Lay the %s here %s" % [name, "to re-edge it" if Crafting.repair_only(item) else "to craft with it"], true]
 		if t.get("kind", "") == "voxel":
 			return ["RMB", str(spot["error"]), false]
 		return []

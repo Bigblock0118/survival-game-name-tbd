@@ -19,7 +19,11 @@ Use         hold left mouse (empty slot = bare hands)
 Place       right mouse: places the selected block or material
 Craft       right mouse with stock (stick, nodule, billet, stalks, bark,
             axe head) lays it on a rock, stump, log or the ground;
-            E on it: choose what to make and knap/carve the grid
+            E on it: choose what to make, place the outline away from
+            flaws, then knap/carve the grid (hover a cell for its risk)
+            Assembly: hold left mouse on it, one step after another
+Repair      right mouse with a worn stone tool or digging stick lays it
+            down; hold left mouse on it to re-edge (a bit worse each time)
 Scoop       hold E on loose material (by hand, whatever you hold)
 Pick up     E on an item on the ground; E on nettles gathers them
 Drink       hold E while looking at water

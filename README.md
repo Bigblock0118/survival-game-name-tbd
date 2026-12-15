@@ -4,7 +4,7 @@ A hardcore, realism-focused survival crafting game that runs from the Stone Age 
 
 The world is built from voxels. 1 m blocks break into 2×2×2 cells of 0.5 m, which you dig, gather and build with. Every item carries a material, a condition and a quality, and that quality flows into whatever you make from it.
 
-**Status:** first drafts of M0 to M3 are in the game, the latest being survival: body heat, wetness, water, food, rest, death and respawn. They are basic and will be updated as development continues. It is playable solo; co-op comes later.
+**Status:** first drafts of M0 to M3.1 are in the game, the latest being crafting depth (flaws, outline placement, salvage, staged assembly, repair and skill), on top of survival: body heat, wetness, water, food, rest, death and respawn. They are basic and will be updated as development continues. It is playable solo; co-op comes later.
 
 - [`REPORT.md`](REPORT.md) covers the current milestone: what changed, how to try it, and the questions still open.
 - [`ROADMAP.md`](ROADMAP.md) has the full plan: every milestone, feature and open decision.
@@ -29,7 +29,7 @@ A new game starts with nothing. To skip ahead, press **F6** for the debug menu: 
 | WASD, Space, Shift | Move, jump, sprint (V flies) |
 | 1–6 / mouse wheel | Choose the hotbar slot (what you hold) |
 | Hold left mouse | Use the held tool (empty slot = bare hands) |
-| Right mouse | Place the selected block, or lay stock on a surface to craft |
+| Right mouse | Place the selected block, or lay stock (or a worn tool, to re-edge it) on a surface to craft |
 | E | Pick up, gather, open a workpiece; hold E to scoop loose material |
 | Hold E at water | Drink |
 | Right mouse with food | Eat one portion |
