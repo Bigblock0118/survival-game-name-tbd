@@ -340,7 +340,7 @@ func _on_changed(id: int) -> void:
 		return
 	if e["type"] in SCATTER_TYPES:
 		_scatter_dirty = true
-	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap"]:
+	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive"]:
 		_nodes[id].queue_free()
 		_nodes.erase(id)
 		_spawn_node(e, false)
@@ -517,6 +517,14 @@ func _tree_parts(e: Dictionary, lists: Dictionary) -> void:
 			var core := _crown_tint(part[2], 0.5)
 			cores.append([Transform3D(t.basis.scaled(Vector3(0.45, 0.45, 0.45)), t.origin), (part[1] as Color).darkened(0.3), core])
 		local["clusters"] = cores
+	if Bees.has_hive(e):
+		# The hollow of a wild bee tree: a dark hole low on the trunk with
+		# comb showing inside.
+		var ha := float(int(e["id"]) % 628) / 100.0
+		var hp := Vector3(cos(ha) * r * 0.92, h * 0.14, sin(ha) * r * 0.92)
+		var hb := Basis(Vector3.UP, -ha).scaled(Vector3(r * 0.25, r * 0.55, r * 0.45))
+		local["clusters"].append([Transform3D(hb, hp), Color(0.07, 0.05, 0.04), UNTEXTURED])
+		local["clusters"].append([Transform3D(hb.scaled(Vector3(0.7, 0.75, 0.7)), hp + Vector3(cos(ha), 0, sin(ha)) * r * 0.06), Color(0.62, 0.42, 0.12), UNTEXTURED])
 	# Lean the whole tree by its recorded lean, then move it into place.
 	var lean := deg_to_rad(float(e.get("lean", 0.0)))
 	var ld := float(e.get("lean_dir", 0.0))
@@ -678,6 +686,8 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			root.rotation.y = float(e.get("yaw", 0.0))
 		"trap":
 			_trap_mesh(e, root, mi, mat)
+		"beehive":
+			_hive_mesh(e, root, mi, mat)
 	mi.material_override = wood if wood != null else mat
 	root.add_child(mi)
 	add_child(root)
@@ -887,6 +897,41 @@ func _mortar_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 		heap.position = Vector3(0, 0.2, 0)
 		root.add_child(heap)
 	return _surf("surface.stone", mat.albedo_color, STONE_TINT, 3.0)
+
+
+## A kept hive standing upright: a log or bark cylinder with a cap and a dark
+## entrance at the foot.
+func _hive_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
+	var log_hive := str((e["stack"] as Dictionary)["item"]) == "log_hive"
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.17 if log_hive else 0.14
+	cyl.bottom_radius = cyl.top_radius
+	cyl.height = 0.55 if log_hive else 0.5
+	mi.mesh = cyl
+	mi.position = Vector3(0, cyl.height * 0.5, 0)
+	mat.albedo_color = Color(0.45, 0.35, 0.24) if log_hive else Color(0.86, 0.82, 0.72)
+	var cap := MeshInstance3D.new()
+	var cc := CylinderMesh.new()
+	cc.top_radius = cyl.top_radius * 0.9
+	cc.bottom_radius = cyl.top_radius * 1.15
+	cc.height = 0.05
+	cap.mesh = cc
+	var capm := StandardMaterial3D.new()
+	capm.albedo_color = Color(0.72, 0.66, 0.55)
+	cap.material_override = capm
+	cap.position = Vector3(0, cyl.height + 0.025, 0)
+	root.add_child(cap)
+	var door := MeshInstance3D.new()
+	var dm := BoxMesh.new()
+	dm.size = Vector3(0.07, 0.04, 0.02)
+	door.mesh = dm
+	var doorm := StandardMaterial3D.new()
+	doorm.albedo_color = Color(0.08, 0.06, 0.04)
+	if bool(e.get("bees", false)):
+		doorm.albedo_color = Color(0.35, 0.25, 0.08)   # busy, honey-stained entrance
+	door.material_override = doorm
+	door.position = Vector3(0, 0.07, cyl.top_radius + 0.005)
+	root.add_child(door)
 
 
 ## A set trap (M4.1 first draft, flat colours): a stake and noose, a

@@ -356,6 +356,7 @@
 		}
 	],
 	"sources": {
+		"propolis": "Bees seal their hive with this resin. Each honeycomb you take comes with a lump. Chew it (eat it) to help your health recover, or work it into seams like pitch to seal a container.",
 		"crayfish_cooked": "Cook {item:crayfish_raw} on a {entry:fire|fire}.",
 		"crayfish_boiled": "Boil {item:crayfish_raw} in a bark pot (see {entry:boiling|boiling}).",
 		"mussels_cooked": "Cook {item:mussels_raw} on a {entry:fire|fire}.",
