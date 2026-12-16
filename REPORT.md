@@ -277,6 +277,13 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
 
+## Also in this build: M4.1 batch 4 step 4, the fishing net and pit trap (first draft)
+
+- Fishing net (12 cordage, bark floats, stone sinkers): a water trap that catches twice as often as the basket trap and brings in 1 to 3 trout per catch (new trap `count`).
+- Pit trap: a pit cover (sticks and leaf litter) laid over the floor of a pit at least 1.5 m deep and a block wide (`Traps.pit_refuse`) lies level with the ground and catches wolves or hares for now; deer join with batch 5.
+- The bow and stone-tipped spear are now two-handed (off-hand rule).
+- 2 icons; 11 new smoke checks. Smoke 1252 / 0, boot test clean. Batch 4 is complete.
+
 ## Also in this build: M4.1 batch 4 step 3, bows, arrows and the spear-thrower (first draft)
 
 - Elm and yew trees (Block, question 26): placed by a separate hash so every other tree keeps its place; bark, crown, leaf-card and end-grain art (generator `trees_m41.py`), their own crown shapes, wood traits and tinder rows. The world-gen check now expects every species in `TreeLogic.SPECIES` (intended change).

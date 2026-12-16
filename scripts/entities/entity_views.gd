@@ -1121,6 +1121,19 @@ func _trap_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMa
 			mouth.material_override = dm
 			root.add_child(mouth)
 			root.add_child(_stick_between(Vector3(-0.44, -0.25, 0), Vector3(-0.44, 0.35, 0), 0.02, stick))
+		"fishing_net":
+			var b := BoxMesh.new()
+			b.size = Vector3(1.6, 0.03, 0.12)
+			mi.mesh = b
+			mat.albedo_color = Color(0.62, 0.58, 0.44)
+			body = cord
+		"pit_cover":
+			var b := BoxMesh.new()
+			b.size = Vector3(1.0, 0.06, 1.0)
+			mi.mesh = b
+			mi.position = Vector3(0, -0.03, 0)
+			mat.albedo_color = Color(0.42, 0.33, 0.21)
+			body = stick
 		"deadfall":
 			var b := BoxMesh.new()
 			b.size = Vector3(0.4, 0.08, 0.3)

@@ -218,6 +218,11 @@ A framework so that metal tools slot in later without new tool code. History sup
   - **Ammunition** is its own item category (`ammo`): arrows and darts stack and average their quality, have no durability, and carry their own `ammo.damage`. **Arrowheads** (a new head form) are knapped from a sharp flake (optional pressure flaking) or ground from a bone splinter. An **arrow** is a withy shaft, an arrowhead (optionally glued, birch tar best), feathers and sinew; a **dart** the same, made for the spear-thrower.
   - **Shooting** (`Hunting.shoot`): a launcher's `shoot` action names its ammunition, range, power and draw time. Right click shoots one carried arrow or dart along the aim: damage is the ammunition's times the launcher's power, moved by their mean quality; it lands where it stops (pick it up) or breaks (25% on a hit, 10% on a miss). The bow reaches 45 m, the **spear-thrower** (question 31: carved from a stick, with a hook) 32 m with harder-hitting darts; a thrown spear 12-14 m.
   - Not yet: fewer fractures from a pressure flaker, bow wax or fat (question 9), a quiver, held-item art, and shooting arcs (shots fly straight for now).
+- **Built, fourth step (M4.1 batch 4, net and pit trap, first draft):**
+  - **Fishing net:** 12 cordage knotted into mesh, with 2 birch bark floats and 2 hammerstone sinkers. It is a water trap like the basket trap, but catches twice as often, and each catch brings in 1 to 3 trout (a trap kind's `count`).
+  - **Pit trap:** a pit cover (a light lattice of 6 sticks under 2 leaf litter) laid over the floor of a pit dug at least 1.5 m deep and no wider than a block, so it lies level with the ground. For now it catches wolves and the odd hare; deer and boar join its catch with batch 5. Drive fences wait for the herds.
+  - The bow and stone-tipped spear are marked two-handed, like the wooden spear and leister (Block's off-hand rule, question 50).
+  - Not yet: placed art for set traps (they are still flat-coloured, like the other traps), stakes in the pit floor.
 
 ### Spoilage and preservation (decided by Block)
 
@@ -614,12 +619,11 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
   - Batch 4 is built in steps, each its own PR:
     - Step 1, tool forms, the stone-tipped spear and birch tar: on main (PR 68).
     - Step 2, bone working (bone material, awl, eyed needle for stitched clothing, pressure flaker): on main (PR 73).
-    - Step 3, elm and yew, the bow (staves with knot flaws), arrows and darts (a stacking ammunition category), and the spear-thrower (question 31: added by Block): built on branch `claude/m41-bows`.
-    - Step 4, the net and pit traps.
+    - Step 3, elm and yew, the bow (staves with knot flaws), arrows and darts (a stacking ammunition category), and the spear-thrower (question 31: added by Block): on main (PR 77).
+    - Step 4, the net and pit traps: built on branch `claude/m41-net-pits`. With it, batch 4 is complete.
   - Waiting on other work:
     - Wet fur drying while hung by a fire, and hide-lined boiling pits, are not built yet. The wear slots and equipment screen they waited on are on main (PR 67), and worn clothing already counts through `Clothing.comfort_shift`.
   - Not started:
-    - Batch 4 step 4 (the net and pit traps) is next.
     - Batch 5: the other species, food caches and raiders, rendering fat and marrow, and fur treatment with fat or beeswax (question 9, the `treated` flag `Clothing` already reads).
     - Mats and withy baskets as woven items (the `weave` recipe kind is ready for them).
 

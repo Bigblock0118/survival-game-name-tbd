@@ -107,6 +107,7 @@ func _run() -> void:
 	_test_m41_tool_forms(_find_flat_site(334, 232))
 	_test_m41_bone_working(_find_flat_site(346, 244))
 	_test_m41_bows(_find_flat_site(300, 300))
+	_test_m41_net_and_pit(_find_flat_site(312, 288))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_swimming()
@@ -7021,5 +7022,85 @@ func _test_m41_bows(site: Vector3i) -> void:
 	check(Hunting.shot_damage(th, dart) > Hunting.shot_damage(bow, arrow) and GameData.recipe("dart")["input"] == "withies",
 		"a dart from the spear-thrower hits harder than an arrow")
 	_clear_inv()
+	_put_player(saved_pos)
+	authority.survival_frozen = false
+
+
+func _test_m41_net_and_pit(site: Vector3i) -> void:
+	print("-- M4.1 fishing net and pit trap")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the net and pit tests")
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	var saved_hours := clock.hours
+	authority.survival_frozen = true
+	_put_player(Vector3(site.x + 0.5, site.y + 1, site.z + 2.5))
+	# The net: much cordage, bark floats, stone sinkers.
+	var net := Crafting.output_stack({"src": Quality.make_stack("cordage"), "recipe": "fishing_net", "taken": {}, "surface": "ground"}, {}, "", 50.0)
+	check(net.get("item", "") == "fishing_net" and int(GameData.recipe("fishing_net")["stages"][0]["uses"]["cordage"]) + 1 >= 12 and Traps.in_water("fishing_net"),
+		"12 cordage, bark floats and stone sinkers make a fishing net, set in water")
+	check(float(Traps.kind_cfg("fishing_net")["catch"]["trout"]) > float(Traps.kind_cfg("fish_trap")["catch"]["trout"]), "a net catches more often than a basket trap")
+	var counts := {}
+	for h in 40:
+		counts[Traps.catch_count(77, {"kind": "fishing_net", "caught_h": float(h)})] = true
+	check(counts.has(1) and (counts.has(2) or counts.has(3)) and not counts.has(0) and not counts.has(4), "a net brings in 1 to 3 fish at once (%s)" % str(counts.keys()))
+	var spot = null
+	for z in range(0, world.size_blocks.z, 4):
+		for x in range(0, world.size_blocks.x, 4):
+			spot = Animals.water_spot(authority, x + 0.5, z + 0.5, 0.6)
+			if spot != null:
+				break
+		if spot != null:
+			break
+	_clear_inv()
+	authority.give_stack(1, net)
+	_select("fishing_net")
+	_put_player((spot as Vector3) + Vector3(0.8, 0, 0))
+	var r := authority.request_place(1, "", {"kind": "water", "position": spot, "micro": Vector3i(floori(spot.x * 2), floori(spot.y * 2), floori(spot.z * 2))})
+	var nid := int(r.get("id", -1))
+	var nt := entities.get_entity(nid)
+	var hours := 0
+	while str(nt.get("catch", "")) == "" and hours < 200:
+		clock.hours += 1.0
+		Traps.step(authority, nid, nt)
+		hours += 1
+	r = authority.request_interact(1, {"kind": "entity", "id": nid})
+	var got: Array = r.get("carcasses", [])
+	check(r.get("action", "") == "take_catch" and got.size() >= 1 and got.size() <= 3 and entities.get_entity(int(got[0])).get("type", "") == "carcass",
+		"the set net catches trout within %d game hours and E hauls in %d" % [hours, got.size()])
+	for cid in got:
+		entities.remove(int(cid))
+	entities.remove(nid)
+	# The pit: a pit cover from sticks and leaf litter, laid over a dug pit.
+	_put_player(Vector3(site.x + 0.5, site.y + 1, site.z + 2.5))
+	var cover := Crafting.output_stack({"src": Quality.make_stack("stick"), "recipe": "pit_cover", "taken": {}, "surface": "ground"}, {}, "", 50.0)
+	check(cover.get("item", "") == "pit_cover" and Traps.is_trap_item("pit_cover"), "sticks and leaf litter make a pit cover")
+	_clear_inv()
+	authority.give_stack(1, cover)
+	_select("pit_cover")
+	r = authority.request_place(1, "", _top_target(site))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("deeper"), "a pit cover needs a pit dug first")
+	var top := 2 * (site.y + 1)
+	for dx in 2:
+		for dz in 2:
+			for y in range(top - 3, top):
+				world.set_micro(2 * site.x + dx, y, 2 * site.z + dz, VoxelDefs.AIR)
+	var floor_mc := Vector3i(2 * site.x, top - 4, 2 * site.z)
+	r = authority.request_place(1, "", {"kind": "voxel", "micro": floor_mc, "normal": Vector3i(0, 1, 0), "position": GameAuthority.micro_center(floor_mc)})
+	check(r.get("ok", false) and authority.count_item(1, "pit_cover") == 0, "laid over a 1.5 m pit, the cover sets a pit trap (%s)" % r.get("reason", ""))
+	var pid_ := int(r.get("id", -1))
+	var pt := entities.get_entity(pid_)
+	check(absf(float((pt.get("pos", Vector3.ZERO) as Vector3).y) - float(site.y + 1)) < 0.01, "the cover lies level with the ground, hiding the pit")
+	hours = 0
+	while str(pt.get("catch", "")) == "" and hours < 600:
+		clock.hours += 1.0
+		Traps.step(authority, pid_, pt)
+		hours += 1
+	check(["wolf", "hare"].has(str(pt.get("catch", ""))), "something falls into the pit within %d game hours (%s)" % [hours, pt.get("catch", "")])
+	entities.remove(pid_)
+	for dx in 2:
+		for dz in 2:
+			for y in range(top - 3, top):
+				world.set_micro(2 * site.x + dx, y, 2 * site.z + dz, VoxelDefs.DIRT)
+	_clear_inv()
+	clock.hours = saved_hours
 	_put_player(saved_pos)
 	authority.survival_frozen = false
