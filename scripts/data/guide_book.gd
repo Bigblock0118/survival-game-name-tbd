@@ -11,8 +11,8 @@ const RECIPES_CHAPTER := "Recipes"
 const UNIT_KINDS := ["c", "dc", "m"]
 const TOKEN := "\\{(\\w+):(\\w+)(?:\\|([^}]*))?\\}"
 const ITEMS_CHAPTER := "Materials and tools"
-const CATEGORY_ORDER := ["material", "part", "tool", "container", "food", "waste", "bulk", "block"]
-const CATEGORY_NAMES := {"material": "Raw material", "part": "Part", "tool": "Tool", "container": "Container",
+const CATEGORY_ORDER := ["material", "part", "tool", "container", "clothing", "food", "waste", "bulk", "block"]
+const CATEGORY_NAMES := {"material": "Raw material", "part": "Part", "tool": "Tool", "container": "Container", "clothing": "Clothing",
 	"food": "Food", "waste": "Waste", "bulk": "Loose material", "block": "Block"}
 const TOOL_VERBS := {"loosen": "loosens soil", "break": "breaks rock", "scoop": "scoops loose material",
 	"cut": "cuts out whole blocks", "chop": "fells trees and cuts logs", "knap": "knaps stone",

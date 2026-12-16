@@ -145,10 +145,15 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	var at: Vector3 = p["pos"]
 	var inv := a.inventory(pid)
 	var k := 0
-	for addr in ["back:0"] + hotbar_addrs(inv):
+	var worn: Array[String] = []
+	for i in (inv.get("worn", []) as Array).size():
+		worn.append("worn:%d" % i)
+	for addr in ["back:0"] + hotbar_addrs(inv) + worn:
 		var st = Inventory.get_slot(inv, addr)
 		if st == null:
 			continue
+		if GameData.item(st["item"]).has("starting"):
+			continue   # the rough fibre starting clothes come back with the new start
 		var off := Vector3(cos(k * 1.3) * 0.5, 0.0, sin(k * 1.3) * 0.5)
 		var pos := at + off
 		pos.y = a.world.ground_height_at(pos.x, pos.z, at.y + 1.0)

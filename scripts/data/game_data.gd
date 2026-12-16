@@ -27,7 +27,7 @@ const FIRE_PATH := "res://data/fire.json"
 const PLANTS_PATH := "res://data/plants.json"
 const ANIMALS_PATH := "res://data/animals.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
-const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste"]
+const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste", "clothing"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
 const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage", "water"]
 const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive"]
@@ -796,6 +796,8 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 		_err.call(w, "stack must be at least 1")
 	if d.has("stage") and not stages.has(d["stage"]):
 		_err.call(w, "unknown stage '%s'" % d["stage"])
+	if d.has("wear") and not (str(d["wear"]) == "back" or Inventory.WORN_SLOTS.has(str(d["wear"]))):
+		_err.call(w, "wear '%s' is not a wear slot (back or %s)" % [d["wear"], ", ".join(Inventory.WORN_SLOTS)])
 	if d.has("places_shape") and not VoxelDefs.is_shape(voxel_id(d["places_shape"])):
 		_err.call(w, "places_shape '%s' is not a shape block" % d["places_shape"])
 	for key in ["places_cell", "places_block"]:
