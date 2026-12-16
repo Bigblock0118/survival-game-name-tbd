@@ -104,7 +104,7 @@
 						"Some jobs aren't shaping but steady work in ordered steps: splitting and twisting cordage, carving a socket in a haft, seating an axe head and binding it, folding and stitching a basket. Choose the recipe, close the panel and hold the left mouse button on the workpiece. Each swing moves the current step on; when it's done, the next one starts.",
 						"Each step names its tool. Most are done by hand, but some need a cutting tool selected (a {item:chert_flake|sharp flake} or {item:stone_hand_axe|hand axe}), for example carving the socket in a haft.",
 						"Parts a step uses (a haft, cordage, bark) must be in your inventory while you do that step. They're taken when the step is done, and their quality counts. E on the workpiece lists every step and what it needs.",
-						"Birch tar to glue the head in place is planned to follow {entry:fire|fire} (M4)."
+						"Gluing the head in place with spruce resin is planned to follow {entry:fire|fire} (M4); birch tar comes later."
 					]
 				},
 				{

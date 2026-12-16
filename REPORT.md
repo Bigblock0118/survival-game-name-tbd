@@ -185,7 +185,7 @@ Fixed after a review of the whole repository:
 - The README, the F1 help and CLAUDE.md now cover fire; the roadmap's status table lists M3.2.
 - Still open, for Block and Kyle: a poor drill makes each stroke slower but doesn't add strokes, while the roadmap says it "only adds strokes". Either the code or the wording should change.
 
-Not done yet, still M4: the firewood item (splitting needs the open questions on yields, offcuts and wedges answered), boiling and drying, rain on fires, fire-hardening, birch tar, and foraging. Fire spread stays deferred.
+Not done yet, still M4: the firewood item (its yields, offcuts and wedges are now decided; see `ROADMAP.md`), boiling and drying, rain on fires (with weather), fire-hardening, spruce-resin glue (birch tar comes later), spoilage and preservation, and foraging. Fire spread stays deferred.
 
 ## Also in this build: raw timber replaces the billet
 

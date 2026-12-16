@@ -141,15 +141,18 @@ Where it goes, basic hide and fur clothing included: with fish and small game, i
 Simple spoilage comes in the Stone Age, with preservation right after it.
 
 - **Spoilage:** food spoils over game days.
-  - **Rate (decided by Block):** warmth and direct sunlight both make food spoil faster; cold slows it.
+  - **Rate (decided by Block):** warmth and direct sunlight both make food spoil faster; cold slows it. Sunlight only affects food stored in the world, not food you carry (decided by Block).
   - **Stacks (decided by Block):** food of close freshness stacks on its own; bigger differences go in separate stacks, but you can still stack them by hand. Combining always averages the spoil times.
-  - **Spoiled food (decided by Block):** it becomes a rotten item, which can go into compost; other uses may come later. Boiling makes partly spoiled food usable, at lower quality (see "Boiling" under M4 Fire).
-- **Preservation, in the same stretch:**
-  - A drying rack (moved here from the "not yet placed" list).
+  - **How it shows (decided by Block):** fresh food shows its name and the time until it starts to spoil. Once it starts spoiling it shows as spoiled, with how far along it is (for example "Spoiled cattail root, 40%"), until it is completely spoiled.
+  - **Spoiled food (decided by Block):** completely spoiled food becomes a rotten item, a separate item which can go into compost; other uses may come later. Boiling makes partly spoiled food usable, at lower quality (see "Boiling" under M4 Fire).
+  - **Eating it unboiled (decided by Block):** eating partly spoiled food without boiling it lowers health and increases hunger.
+  - **Health (decided by Block):** a new health meter from 0 to 100 comes with spoilage. Spoiled food lowers it now; animals, falls and injuries can later. It recovers slowly while you're fed, watered, warm and rested. At 0 you die, like the other meters.
+- **Preservation, also in M4 (decided by Block):**
+  - A drying rack (moved here from the "not yet placed" list). The same rack dries bark (decided by Block; see "Drying" under M4 Fire).
   - Smoking food over a campfire, with racks and suitable fuel (moved here from the deferred "Storage and preservation" entry). It needs M4 fire.
 - **Later:** cellars come with M5 building (see "M5: Building"). Cleanliness and dedicated smokehouses stay deferred (see "Deferred features").
 
-Where it goes (decided by Block): spoilage comes with food, so it arrives with M4 foraging, before M5's cellars, which need it. Preservation follows right after it.
+Where it goes (decided by Block): spoilage comes with food, so it arrives with M4 foraging, before M5's cellars, which need it. Preservation follows right after it, within M4 (decided by Block).
 
 ## Status
 
@@ -161,7 +164,7 @@ Where it goes (decided by Block): spoilage comes with food, so it arrives with M
 | M3 | Survival meters, wetness, death and respawn | First draft built |
 | M3.1 | Crafting depth: flaws, outline placement, risk preview, salvage, staged assembly, repair, skill | First draft built |
 | M3.2 | Display units: metric or US (asked for by Kyle) | First draft built |
-| M4 | Fire and foraging | Fire: first draft built (latest). The rest of fire, plant foraging and spoilage: planned |
+| M4 | Fire and foraging | Fire: first draft built (latest). The rest of fire, plant foraging, spoilage and preservation: planned |
 | M4.1 | Fish and small game (decided by Block) | Planned |
 | M5 | Building, with shelter, new block types and lighting (decided by Block) | Planned |
 | M6 | Stone Age playtest and tuning | Planned |
@@ -225,6 +228,8 @@ These are basic first versions. Any of their mechanics may be updated as the gam
 
 Fire and foraging come together: foraged food is what you cook, and acorns need water and time before they are worth eating.
 
+**Who builds what (decided by Block):** who takes each part of M4, and the order beyond the dependencies below, is decided as the work goes.
+
 **Fire** (first draft built; see "Built so far". Still to come: firewood, kindling, the fire pit and ash, water containers, boiling and drying. Rain comes with weather.)
 
 - Ignition with a fire drill or bow drill. Tinder dryness matters. (Built.)
@@ -239,6 +244,8 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
   - **Hot-stone boiling:** stones heated in the fire, dropped into water in a watertight bark or hide container (or a hide-lined pit). Slower and more work, but bigger batches. Bark containers come with fire; hide containers with hide work.
   - **Pottery (M8):** direct boiling, bigger and more durable.
   - **Water containers (decided by Block):** birch bark stitched with spruce-root lashing, so the lashing comes into M4 too. They come in M4, before boiling, which needs them.
+  - **Drinking from them (decided by Block):** you can drink from a filled container anywhere, not only at the stream. A container holds about a litre to start, tuned in playtests.
+  - **Boiled foods (decided by Block):** boiling makes a boiled version of each existing food. Stews that combine several ingredients come later.
   - **What boiling is for (decided by Block):** cooking, and making partly spoiled food usable again, at lower quality. Crafting uses are added as crafting ideas come, each mirroring a real-world use.
   - **Heating stones (decided by Block):** every heating can crack a stone, and the chance grows with each use. Each stone type's heating quality reflects how well it stands up to heat. The ranking was worked out from published heating studies, at Block's request:
     - **Granite, best of the game's stones:** it survives many heatings but weakens a little each time. Its quartz expands suddenly at 573 °C and its minerals expand at different rates, so cracks grow with every heating.
@@ -246,6 +253,8 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
     - **Chert, worst:** boiling stones work best above about 500 °C, but chert crazes and fractures when heated too hot or too fast (above about 450 °C), and it can burst.
     - Weathered or flawed stones crack sooner: heat mainly widens the cracks a stone already has.
     - If soapstone is ever added, it is the best: it doesn't break when heated and holds heat better than other materials, which is why it was prized for cooking stones and pots.
+    - **Which stones (decided by Block):** the stones along the stream (picked up today as hammerstones, granite or limestone) and chert nodules all work as heating stones, as long as they meet the quality and cracking rules above. There's no separate heating-stone item.
+  - **Tongs (decided by Block):** hot stones are moved with tongs made from green sticks, not by hand.
   - **Batch sizes and times (decided by Block):** start with reasonable numbers when boiling is built, then tune them from playtests.
 - Fire stages: tinder → kindling → fuel. (Built, with embers and out after them.)
 - **Fire pit and ash (decided by Block):** a burned-out fire leaves its base, a fire pit, so it's easy to relight. Burning builds up ash, and with too much ash the fire won't burn. The wooden spade clears the ash, which can be collected as fertilizer. Using the spade when no ash is left removes the fire pit. (Built so far: a burned-out fire stays as cold ashes that take new tinder. Ash build-up and the spade are not built.)
@@ -254,22 +263,24 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
   - Firewood keeps the timber's species and condition (green or seasoned), which feed the fuel table.
   - Split firewood seasons faster than whole raw timber. Green wood takes 48 game hours now; the firewood time is a tuning number for M4.
   - In M4 the axes split it: a hand axe or a hafted axe. Wedges and a mallet come with the next batch of tool additions, within the next few milestones (decided by Block).
+  - **Splitting is a swing (decided by Block):** you swing the axe at raw timber lying on the ground, the way bark is stripped, not a recipe in the craft panel.
   - **Yields (decided by Block):** wedges and a mallet give about 90% firewood, a hafted axe about 80%, and a hand axe about 60%, which makes the most scraps; the rest is scraps. Tool quality changes the total by about 5% either way.
   - Scraps (shavings, splinters and the like) are a usable item: dried, they serve at least as tinder or kindling, feeding the tinder → kindling → fuel stages and tinder dryness above, and other uses may come later. Larger offcuts count as kindling (decided by Block).
-  - **Kindling (decided by Block):** shaving with a flake and splitting with an axe both turn firewood and sticks into kindling. Whole sticks still count as kindling, but less efficiently than processed pieces (the built fire counts them fully, so this changes when kindling is built).
+  - **Kindling (decided by Block):** shaving with a flake and splitting with an axe both turn firewood and sticks into kindling. Both are swings at the piece lying on the ground, like splitting firewood (decided by Block). Whole sticks still count as kindling, but less efficiently than processed pieces (the built fire counts them fully, so this changes when kindling is built).
+- **Drying (decided by Block, moved into M4 from "Follow-ups from M2" by Block):** wood dries only when stacked in a woodpile, and bark only on a rack (the same rack that dries food; decided by Block), both in a dry place out of the rain. A roof keeps rain off but isn't required. This changes the built curing: today green wood seasons anywhere, even in your pack, and bark dries only lying on the ground. Once it's built, carried wood stops drying, and the curing code and its tests change with it. The rain check comes with weather.
 - Heat and light radius, which feeds body temperature. (Built.)
 - **Rain puts out fires (decided by Block).** It comes with weather, which is deferred. Fire spread is deferred too.
 
 **Tools that need fire** (see "Tool stages")
 
-- Fire-hardening wooden tools, starting with a fire-hardened spear (moved here from the unplaced list).
-- Resin or birch tar as a hafting binder: a step added to hafting (M3.1 hafting is carve a socket, seat the head, bind with cordage).
+- **Fire-hardening (decided by Block):** stays in M4, for wooden tools such as digging sticks: a harder, longer-lasting point. The fire-hardened spear moved to M4.1, where it's first used, and reuses it (decided by Block).
+- **Hafting glue (decided by Block):** spruce resin first; birch tar later (see "Stone Age slice features not yet placed in a milestone"). Gluing is an optional step added to hafting (M3.1 hafting is carve a socket, seat the head, bind with cordage): a properly glued head raises the tool's quality.
 
 **Foraging** (the food items and eating exist since M3; this puts them in the world)
 
 - **Plants gathered with E:** ramps, dandelion greens and nettle tops, in the damp valley and the meadows. They work like the existing nettle patches. Nettle patches give fibre today; their tops become food too.
 - **Cattail roots at the stream edge.** They need digging, and wading in gets you wet under the M3 wetness rules.
-- **Acorns gathered under oaks,** then leached in water over game time (like retting) into the existing acorn meal.
+- **Acorns gathered under oaks,** then leached in water over game time (like retting) into the existing acorn meal. **Leaching (decided by Block):** in a container set in the stream, or faster by boiling.
 - **Regrowth:** picked patches come back over game days. Nettle patches don't regrow yet either; they will. Stone Age farming (tending and replanting wild patches) builds on this; see "Farming and husbandry" under "Tool stages".
 - **Spoilage** comes with foraging (decided by Block; see "Spoilage and preservation" under "Tool stages").
 - **Fish and small game** moved to their own milestone, M4.1 (decided by Block).
@@ -278,7 +289,7 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
 
 Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger than plant foraging: it needs the first animals and their AI.
 
-- Fish and small game, caught with a spear (the fire-hardened spear from M4's "Tools that need fire") or traps. The raw and cooked fish and meat items exist since M3.
+- Fish and small game, caught with a fire-hardened spear (moved here from M4, where it had nothing to hunt; decided by Block) or traps. The raw and cooked fish and meat items exist since M3.
 - The first butchery and all hide work: scraping, rawhide, and leather softened, tanned and smoked over a fire (see "Hide work" under "Tool stages").
 - Hide containers for hot-stone boiling, and basic hide and fur clothing with its wear slots (see "Hide work").
 - Sinew and rawhide cordage (see "Cordage").
@@ -362,6 +373,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - An early wooden hoe (Stage 2), for clearing and loosening farm ground.
 - Stone Age farming (Stages 1–2; see "Farming and husbandry" under "Tool stages"): tending and replanting wild patches (roots, tubers, seed from foraged plants), ground cleared and loosened with a digging stick or wooden hoe, crops that grow over game days, soil moisture and fertility (crops use it up; ash, manure and compost put it back), and simple pens of stakes and withies. Builds on M4's foraging and regrowth.
 - Husbandry: capturing and penning small animals. Comes after fish and small game (M4.1), and needs animal AI.
+- Birch tar as a hafting glue, after spruce resin (decided by Block; see "Tools that need fire" under M4).
 - A wooden mallet (Stage 2) and wedges, which together split raw timber into firewood: with the next batch of tool additions, within the next few milestones (decided by Block).
 - Bedding (M3 sleep is on the bare ground, which needs 3 °C more warmth). Leaf-litter bedding is one of M5's building materials.
 
@@ -372,7 +384,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - **Storage and preservation:** dedicated smokehouses take smoking further. Smoking over a campfire comes earlier, in the Stone Age (see "Spoilage and preservation" under "Tool stages"), and cellars moved to M5 building (decided by Block). Preservation stacks with container quality and preparation.
 - **Clothing:** leather, fibre and cloth made into wearables. Insulation, durability and mobility come from material quality and crafting care. Clothing works with shelter and fire for body temperature. Includes rainproof or water-resistant layers that slow how fast rain wets you. Basic hide and fur clothing comes earlier, with hide work in M4.1, and its wear slots are decided (see "Hide work" under "Tool stages"); fibre and cloth, layers, mobility and durability stats, and rainproofing stay deferred.
 - **Full seasons and latitude-based climates:** seasons change temperature, food availability and fuel needs. Climates get colder to the north, toward arctic, and hotter to the south, toward desert and tropics. These need a larger world with chunk streaming.
-- **Weather.** Rain wets you slowly over time, not all at once like water (decided by Kyle after the M3 playtest); rainproof or water-resistant clothing slows it. Rain puts out fires (decided by Block).
+- **Weather.** Rain wets you slowly over time, not all at once like water (decided by Kyle after the M3 playtest); rainproof or water-resistant clothing slows it. Rain puts out fires (decided by Block). Drying wood and bark need a place out of the rain (decided by Block; see "Drying" under M4 Fire).
 - **Chiseling (decided by Block):** carving placed blocks into finer shapes. A goal, not needed now. It needs a finer grid than the 0.5 m cells, so it's a large rework: propose it before building it.
 
 ## Blocks and materials
@@ -437,12 +449,13 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
 - **Block storage that can grow:** Block decided that the plan leaves room for many block types with variants and properties (see "Blocks and materials"), so the world's block storage has to grow, in time for M5, where a good portion of the new block types arrive (decided by Block). How is open (see "Block data" under "Open questions").
 - **Split up `game_authority.gd` (planned by Block, once a milestone stabilizes).** It is the central hub and is already over 1,150 lines, and continued growth makes parallel work and reviews harder. Extract focused helpers that the authority forwards to, the way it already forwards crafting to `Workpieces` and fire rules to `Fires`. Candidates: survival stepping (`survive_now` and the meters), fire integration, and the settling logic (granular slumping and items settling).
   - It is a large rewrite of a shared file, so both developers agree on when (see "Leave alone" in `CLAUDE.md`). Do it between milestones, when no other branch is changing the file.
+  - **When (decided by Block, agreed by Kyle):** now, before the rest of M4 is built.
   - Until then, new systems go in their own helper, not in `game_authority.gd`.
 
 ## Follow-ups from M2
 
 - Move crafting from pattern-based to action-based once the core systems are fleshed out, as Block decided for M2.
-- **Drying (decided by Block, not built):** wood must be stacked to dry, and bark placed on a rack, both in a dry place out of the rain. A roof keeps rain off but isn't required. This changes the built curing: today green wood seasons anywhere, even in your pack, and bark dries only lying on the ground. When it's built, carried wood stops drying, and the curing code and its tests change with it. Whether the bark rack is the food drying rack is still open (see "Open questions").
+- **Drying (decided by Block):** moved into M4 (decided by Block); see "Drying" under M4 Fire.
 - Nettle patches should regrow.
 - Breaking chert in the ground may yield knappable nodules (see the open questions).
 - A workpiece resting on a log stays where it is if the log is cut up underneath it.
@@ -479,8 +492,7 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
 13. **Block data:** decided by Block: the storage must hold many blocks efficiently, with variants and unique IDs, and leave room for many block types with properties. Today a placed block stores only a material number (one byte: about 250 kinds at most, with no variants or per-block data), and block properties are fixed tables in `voxel_defs.gd`, not data files. Block estimates about 200 block types in early development and over 800 by the Iron Age, so block numbers need at least two bytes (up to about 65,000 kinds). Making room means wider block numbers, block types defined in `data/` like items, and a per-block data layer for variants (species, condition, moisture, fertility), across the world, the save file and the threaded mesher. It has to be ready for M5, where a good portion of the new block types arrive (decided by Block). Still open: its design, which needs more brainstorming, and is a large rework to propose before building.
 14. **Thin pieces:** the planned block list has bark sheets, wattle panels, fences and bedding as thin blocks, but the smallest voxel is a 0.5 m cell. Make them entities, or add thin shapes, as M5 adds slabs and stairs?
 15. **Torches:** what is a torch made from (a stick with birch bark, resin or fat?), how long does it burn, and what puts it out (water, and rain once weather exists)?
-16. **Drying racks:** is the rack that dries bark the same drying rack that's planned for food (M4)?
 
 Raised by M3.1 (crafting depth):
 
-17. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
+16. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
