@@ -89,7 +89,7 @@ This is how the game works right now. All of it may change as the game progresse
   - Stone has visible flaws; the outline can be moved, turned or flipped before the first strike. Flaws near a strike raise the fracture chance; flaws left inside cost quality. The grid tints risky cells and the panel breaks the quality down.
   - A ruined knap leaves flakes and possibly a core (salvage).
   - Assembly jobs are ordered steps (hold LMB on the workpiece), each with its own tool and parts. A step can be optional (skipped when you lack what it uses; gluing a hafted head with spruce pitch raises quality) or need a fire beside the workpiece (warming resin into pitch).
-  - Worn stone edges and wooden points can be re-edged: full durability, a bit lower quality each time.
+  - Worn stone edges and wooden points can be re-edged: full durability, a bit lower quality each time. A stone knife (a sharp flake in a handle) can instead get a new flake (`replace_part` repair).
   - Knapping, carving and assembly skills grow with practice and are kept through death.
 - A new game starts with **nothing**; the old tool kit is on the F6 debug panel.
 - Survival (M3): meters live per player in the authority and step in fixed game-minute steps; numbers live in `data/survival.json`. Fire and shelter warm players through `GameAuthority.warmth_sources`. Water wets you in proportion to its depth where you stand (soaked at chest height). Death drops everything carried where you died and respawns you at the spawn point. Food comes from F6 until foraging arrives (planned for M4).

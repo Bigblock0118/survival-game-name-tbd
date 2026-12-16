@@ -558,6 +558,12 @@ static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors:
 				if not items.has(x):
 					errors.append("%s: stage %d uses unknown item '%s'" % [w, i + 1, x])
 				used[x] = int(used.get(x, 0)) + int(sg["uses"][x])
+	if r.has("replace_part"):
+		var roles := []
+		for p in items[r["output"]].get("parts", []):
+			roles.append(p["role"])
+		if r["kind"] != "repair" or not roles.has(r["replace_part"]) or (r.get("extras", {}) as Dictionary).is_empty():
+			errors.append("%s: replace_part needs a repair recipe, a role of %s and an extra item to put in" % [w, r["output"]])
 	if r["kind"] == "repair":
 		if r["input"] != r["output"] or not items[r["input"]].has("durability"):
 			errors.append("%s: a repair recipe's input and output are the same tool, one with durability" % w)

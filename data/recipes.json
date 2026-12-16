@@ -227,6 +227,17 @@
 			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.9},
 			"parts": []},
 
+		"stone_knife": {"name": "Stone knife (a sharp flake in a handle)", "input": "stick", "output": "stone_knife", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Carve a short handle from the stick", "tool": "carve", "hits": 3, "seconds": 0.7},
+				{"verb": "Cut a slot in the end of the handle", "tool": "carve", "hits": 2, "seconds": 0.7},
+				{"verb": "Seat a sharp flake in the slot", "tool": "", "hits": 2, "seconds": 1.0, "uses": {"chert_flake": 1}},
+				{"verb": "Glue the flake into the slot with warm pitch", "tool": "", "hits": 2, "seconds": 1.0, "uses": {"spruce_pitch": 1}, "optional": true, "glue": 1.08},
+				{"verb": "Bind the slot tight with cordage", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"cordage": 1}}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95},
+			"parts": [{"from": "chert_flake"}, {"from": "input"}, {"from": "cordage"}]},
+
 		"tongs": {"name": "Wooden tongs (best from a green stick)", "input": "stick", "output": "tongs", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [
@@ -263,6 +274,17 @@
 				{"verb": "Cut a socket and a notch in the hearth board", "tool": "carve", "hits": 3, "seconds": 0.6}],
 			"surfaces": {"wood": 1.0, "stone": 0.95, "ground": 0.9},
 			"parts": [{"from": "billet"}, {"from": "input"}, {"from": "cordage"}]},
+
+		"reedge_stone_knife": {"name": "Retouch the knife's flake in its handle", "input": "stone_knife", "output": "stone_knife", "count": 1,
+			"kind": "repair", "verb": "Press tiny flakes off the edge", "tool": "knap", "hits": 2, "seconds": 0.8, "quality_loss": 0.1,
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.9},
+			"parts": [{"from": "input"}]},
+
+		"reflake_stone_knife": {"name": "Swap in a new flake (uses 1 sharp flake)", "input": "stone_knife", "output": "stone_knife", "count": 1,
+			"kind": "repair", "verb": "Unbind the old flake, seat a new one and bind it again", "tool": "", "hits": 4, "seconds": 1.0, "quality_loss": 0.0,
+			"extras": {"chert_flake": 1}, "replace_part": "cutting_edge",
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95},
+			"parts": [{"from": "input"}]},
 
 		"reedge_flake": {"name": "Retouch a sharp flake", "input": "chert_flake", "output": "chert_flake", "count": 1,
 			"kind": "repair", "verb": "Press tiny flakes off the edge", "tool": "knap", "hits": 2, "seconds": 0.8, "quality_loss": 0.1,

@@ -2,7 +2,7 @@
 
 **Engine:** Godot 4.8 stable, GDScript only. Older reports are in `docs/` (M2 is `docs/REPORT_M2.md`).
 **Tests:**
-- Smoke test **566 / 566 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles; 9 for the fire pit and ash; 12 for water containers; 14 for boiling; 27 for hot stones; 13 for the drying rack; 11 for fire-hardening; 11 for spruce resin glue).
+- Smoke test **578 / 578 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles; 9 for the fire pit and ash; 12 for water containers; 14 for boiling; 27 for hot stones; 13 for the drying rack; 11 for fire-hardening; 11 for spruce resin glue; 12 for the stone knife).
 - The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop. Since patch 2.1 it presses the real keys (right-click, E, Tab, F6, Esc, G) and exits with an error if a check fails; patch 2.2 adds the HUD prompts and the field guide.
 
 **Saves:** the save format is now version 8 (version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
@@ -167,6 +167,15 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 - `player_survival.gd` (`PlayerSurvival`): stepping the meters and fires, warmth, water depth, death and respawn, eating, drinking and sleeping.
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
+
+## Also in this build: M4 stone knife (first draft)
+
+Built to Block's design (a flake with a handle: slot, seat, optional glue, bind; better and longer-lasting than a bare flake; retouch or swap the flake), placed in M4 after the resin glue by Block.
+
+- New tool **stone knife**, a steps recipe on a stick: carve a short handle and cut a slot (with a cutting tool), seat a sharp flake, glue it with spruce pitch (optional), bind with cordage.
+- The blade keeps the flake's quality. It carves 1.3× as fast as a bare flake, peels bark in 2 swings (flake 3), shaves kindling in 3 (flake 4), and has 150 uses at quality 50 (flake 60).
+- A worn knife has two repairs: **retouch** the flake with a hammerstone (-10% quality, like a flake), or **swap in a new flake** (new `replace_part` repair key, `Crafting.replaced`): the blade takes the new flake's quality and durability is full; the old glue is lost.
+- No save change. Smoke test: 12 new checks.
 
 ## Also in this build: M4 spruce resin hafting glue (first draft)
 

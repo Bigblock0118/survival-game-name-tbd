@@ -75,6 +75,7 @@ func _run() -> void:
 	_test_m4_drying_rack(_find_flat_site(212, 152))
 	_test_m4_fire_hardening(_find_flat_site(218, 158))
 	_test_m4_resin_glue(_find_flat_site(224, 164))
+	_test_m4_stone_knife(_find_flat_site(230, 170))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_save_load(site)
@@ -2778,6 +2779,66 @@ func _test_m4_resin_glue(site: Vector3i) -> void:
 			check(authority.count_item(1, "spruce_pitch") == 0, "the glue step uses the pitch")
 	check(qs[0] > 0.0 and qs[1] > qs[0], "a head glued with pitch makes a better axe (%.1f vs %.1f unglued)" % [qs[1], qs[0]])
 	check(qs[0] > 0.0, "without pitch the glue step is skipped and the axe is still made")
+	_clear_inv()
+	authority.survival_frozen = false
+
+
+func _test_m4_stone_knife(site: Vector3i) -> void:
+	print("-- M4 stone knife: a flake in a handle")
+	authority.survival_frozen = true
+	_clear_inv()
+	_stand(Vector3(site.x + 0.5, site.y + 1, site.z - 0.5))
+	var top := _top_target(site)
+	_give_raw("stick", "birch", "seasoned", 1)
+	var fl := Quality.make_stack("chert_flake")
+	fl["q"] = 70.0
+	Durability.init(fl)
+	authority.give_stack(1, fl)
+	var cd := Quality.make_stack("cordage")
+	cd["q"] = 50.0
+	authority.give_stack(1, cd)
+	authority.give(1, "spruce_pitch", 1)
+	_select("stick")
+	var w := authority.request_place(1, "", top)
+	var wid: int = w.get("id", -1)
+	check(authority.request_craft_choose(1, wid, "stone_knife").get("ok", false), "a stick can become a stone knife's handle")
+	_hold_last("stone_hand_axe")   # carve with the hand axe, so the flake to seat is the q70 one
+	var r := _work_until_done(wid, 40)
+	var knife: Dictionary = r.get("output", {})
+	check(r.get("completed", false) and knife.get("item", "") == "stone_knife", "carve a handle, slot it, seat a flake, glue and bind: a stone knife (q %.0f)" % float(knife.get("q", -1)))
+	check(authority.count_item(1, "chert_flake") == 0 and authority.count_item(1, "cordage") == 0 and authority.count_item(1, "spruce_pitch") == 0,
+		"the flake, cordage and pitch are used up")
+	if knife.is_empty():
+		return
+	check(knife["state"]["parts"][0]["material"] == "chert" and _approx(float(knife["state"]["parts"][0]["q"]), 70.0), "the blade keeps the flake's quality")
+	check(Durability.max_of(Quality.make_stack("stone_knife")) > Durability.max_of(Quality.make_stack("chert_flake")), "a knife lasts longer than a bare flake")
+	check(Crafting.strike_seconds({"tool": "carve", "seconds": 1.0}, "stone_knife", 50.0) < Crafting.strike_seconds({"tool": "carve", "seconds": 1.0}, "chert_flake", 50.0),
+		"it carves faster than a bare flake")
+	check(Gathering.can_strip("stone_knife") and Firewood.kindles("stick") and ToolDefs.tool_data("stone_knife").has("kindle"), "it also peels bark and shaves kindling")
+	# Worn: retouch it in the handle, or swap in a new flake.
+	var kst = Inventory.get_slot(authority.inventory(1), _addr_of("stone_knife"))
+	kst["dur"] = 5
+	var q_before := float(kst["q"])
+	var opts := GameData.recipes_for_input("stone_knife")
+	check(opts.has("reedge_stone_knife") and opts.has("reflake_stone_knife"), "a worn knife can be retouched or get a new flake")
+	var fresh := Quality.make_stack("chert_flake")
+	fresh["q"] = 90.0
+	Durability.init(fresh)
+	authority.give_stack(1, fresh)
+	_select("stone_knife")
+	w = authority.request_place(1, "", top)
+	wid = w.get("id", -1)
+	check(authority.request_craft_choose(1, wid, "reflake_stone_knife").get("ok", false), "choose to swap the flake")
+	_hold_last(ToolDefs.HAND)
+	r = _work_until_done(wid, 20)
+	var nk: Dictionary = r.get("output", {})
+	check(r.get("completed", false) and _approx(float(nk["state"]["parts"][0]["q"]), 90.0) and int(nk["dur"]) == Durability.max_of(nk),
+		"a fresh flake (q 90) goes into the old handle, at full durability (q %.1f, was %.1f; the old glue is gone)" % [float(nk.get("q", -1)), q_before])
+	var poor := Quality.make_stack("chert_flake")
+	poor["q"] = 30.0
+	check(float(Crafting.replaced(nk, "cutting_edge", {"chert_flake": [poor]}, [])["q"]) < float(Crafting.replaced(nk, "cutting_edge", {"chert_flake": [fresh]}, [])["q"]),
+		"the new flake's quality sets the blade's: a poor flake makes a poorer knife")
+	check(authority.count_item(1, "chert_flake") == 0, "the new flake is used")
 	_clear_inv()
 	authority.survival_frozen = false
 

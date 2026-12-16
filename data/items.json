@@ -156,6 +156,13 @@
 			"parts": [{"role": "cutting_edge", "weight": 1.0, "default": "chert", "default_condition": "sound"}],
 			"look": {"shape": "flake", "color": [0.45, 0.43, 0.42]},
 			"tool": {"carve": {"speed": 1.0}, "strip": {"swing": 0.6, "swings": 3}, "kindle": {"swing": 0.6, "swings": 4}}},
+		"stone_knife": {"name": "Stone knife", "category": "tool", "stage": "refined", "weight": 0.2, "stack": 1, "durability": 150,
+			"parts": [
+				{"role": "cutting_edge", "label": "Blade (flake)", "weight": 0.6, "default": "chert", "default_condition": "sound"},
+				{"role": "haft", "label": "Handle", "weight": 0.25, "default": "birch", "default_condition": "seasoned"},
+				{"role": "binding", "label": "Binding", "weight": 0.15, "default": "nettle", "default_condition": "retted"}],
+			"look": {"shape": "flake", "color": [0.5, 0.42, 0.32]},
+			"tool": {"carve": {"speed": 1.3}, "strip": {"swing": 0.5, "swings": 2}, "kindle": {"swing": 0.5, "swings": 3}}},
 		"stone_axe_head": {"name": "Stone axe head", "category": "part", "stage": "refined", "weight": 0.5, "stack": 1,
 			"parts": [{"role": "cutting_edge", "weight": 1.0, "default": "chert", "default_condition": "sound"}],
 			"look": {"shape": "rock", "color": [0.45, 0.43, 0.42]}},
