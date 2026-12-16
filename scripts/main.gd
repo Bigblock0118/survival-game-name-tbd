@@ -25,6 +25,7 @@ var _ready_done := false
 var inv_panel: InventoryPanel
 var debug_menu: DebugMenu
 var craft_panel: CraftPanel
+var map_panel: MapPanel
 var guide_panel: GuidePanel
 var _guide_return_wp := -1   # workpiece to reopen when the guide closes
 var _tool_q := -1.0
@@ -97,6 +98,9 @@ func _start_world() -> void:
 	hud.add_child(craft_panel)
 	craft_panel.setup(authority)
 	craft_panel.finished.connect(_close_panels)
+	map_panel = MapPanel.new()
+	hud.add_child(map_panel)
+	map_panel.setup(authority)
 	guide_panel = GuidePanel.new()
 	hud.add_child(guide_panel)
 	guide_panel.setup()
@@ -226,7 +230,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_ESCAPE:
 			if guide_panel.visible:
 				_close_guide()
-			elif inv_panel.visible or debug_menu.visible or craft_panel.visible:
+			elif inv_panel.visible or debug_menu.visible or craft_panel.visible or map_panel.visible:
 				_close_panels()
 			else:
 				_set_paused(not get_tree().paused)
@@ -242,6 +246,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F6:
 			if not get_tree().paused:
 				_toggle_panel(debug_menu)
+		KEY_M:
+			_toggle_map()
 		KEY_F1:
 			_debug_action("help")
 		KEY_F2:
@@ -288,6 +294,19 @@ func _debug_action(what: String) -> void:
 			hud.message("Back at the spawn point.")
 
 
+## M: read the map in hand (or in the off-hand) full-screen (Maps).
+func _toggle_map() -> void:
+	if get_tree().paused or map_panel.visible:
+		_close_panels()
+		return
+	_close_panels()
+	if not map_panel.open():
+		hud.message("Hold a map in your hand or off-hand to read it (M).")
+		return
+	player.input_enabled = false
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
 func _toggle_panel(panel: Control) -> void:
 	var opening := not panel.visible
 	_close_panels()
@@ -316,7 +335,7 @@ func _close_guide() -> void:
 
 func _close_panels() -> void:
 	_guide_return_wp = -1
-	for panel in [inv_panel, debug_menu, craft_panel, guide_panel]:
+	for panel in [inv_panel, debug_menu, craft_panel, guide_panel, map_panel]:
 		if panel.visible:
 			panel.call("close")
 	player.input_enabled = true
@@ -423,7 +442,8 @@ func _update_hud() -> void:
 	hud.set_status(HudStatus.badges(v, authority.felt_c(1), authority.warmth_breakdown(1), authority.load_speed_factor(1), authority.can_sprint_load(1), worn))
 	var info := _target_info()
 	hud.set_target(info[0], info[1], info[2])
-	hud.set_progress(authority.work_progress(1, player.target) if not player.target.is_empty() else 0.0)
+	hud.set_progress(maxf(Maps.work_progress(authority, 1), authority.work_progress(1, player.target) if not player.target.is_empty() else 0.0))
+	hud.set_minimap(Maps.minimap_view(authority, 1))
 	if hud.perf_visible():
 		hud.set_perf(_perf_text())
 
@@ -481,7 +501,11 @@ func _target_info() -> Array:
 						acts.append(["Hold LMB", "No resin left (it weeps more in a couple of days)", false])
 					else:
 						acts.append(["Hold LMB", "Scrape resin (%d left)" % rl, true])
-				if Embers.fungus_left(e) > 0:
+				if Bees.has_hive(e):
+					var bc := Bees.combs(authority, e)
+					info += "  Wild bees in a hollow (%s)." % ("smoked calm" if Bees.smoked(authority, e) else "right-click a smouldering ember to smoke them")
+					acts.append(["E", "Take a honeycomb (%d)" % bc if bc > 0 else "No comb to spare yet", bc > 0])
+				elif Embers.fungus_left(e) > 0:
 					acts.append(["E", "Knock off horse-hoof fungus (%d on it)" % Embers.fungus_left(e), true])
 				else:
 					acts.append(["E", "Inspect", true])
@@ -495,6 +519,8 @@ func _target_info() -> Array:
 					acts.append(_strip_action(e, tool))
 				if Embers.fungus_left(e) > 0:
 					acts.append(["E", "Knock off horse-hoof fungus (%d on it)" % Embers.fungus_left(e), true])
+				elif WildFoods.grubs_left(e) > 0:
+					acts.append(["E", "Break it open for beetle grubs", true])
 				info = "A work surface: right-click craft stock onto it"
 			"stump":
 				title = "%s stump" % TreeLogic.SPECIES[e["species"]]["name"]
@@ -625,6 +651,20 @@ func _target_info() -> Array:
 					acts.append(["Hold LMB", "Pound with the hammerstone" if Mortars.is_pestle(tool) else "Pound it with a hammerstone", Mortars.is_pestle(tool)])
 				var nothing: bool = Mortars.loaded(e) == 0 and (e["done"] as Array).is_empty()
 				acts.append(["E", "Pick up the mortar" if nothing else "Take the food out", true])
+			"beehive":
+				var bl := Bees.describe(authority, e)
+				var bh = Inventory.held(authority.inventory(1))
+				var bhi: String = str(bh["item"]) if bh != null else ""
+				title = bl.get_slice(":", 0)
+				info = bl.get_slice(": ", 1)
+				if bool(e["bees"]):
+					var hc := Bees.combs(authority, e)
+					acts.append(["E", "Take a honeycomb (%d)" % hc if hc > 0 else "No comb to spare yet", hc > 0])
+					if not Bees.smoked(authority, e):
+						acts.append(["RMB", "Smoke the bees with a smouldering ember first", Embers.is_ember(bhi)])
+				else:
+					acts.append(["E", "Pick up the hive", true])
+					acts.append(["RMB", "Rub beeswax inside to draw a swarm", bhi == "beeswax" and not bool(e["baited"])])
 			"animal":
 				title = Animals.describe(authority, e)
 				if Hunting.can_strike(tool):

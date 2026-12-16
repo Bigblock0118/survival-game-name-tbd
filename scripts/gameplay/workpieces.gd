@@ -132,6 +132,9 @@ static func strike(a: GameAuthority, pid: int, id: int, cell: int) -> Dictionary
 		return a._fail(pid, why)
 	var r := Crafting.recipe_of(e)
 	var ht := a.held_tool(pid)
+	var busy := Hands.craft_reason(a, pid, ht[0], str(r.get("tool", "")))
+	if busy != "":
+		return a._fail(pid, busy)
 	if not Crafting.tool_ok(r, ht[0]):
 		return a._fail(pid, "Hold %s on the hotbar to do this." % Crafting.tool_word(r))
 	if not a._rate_ok(pid, Crafting.strike_seconds(r, ht[0], ht[1])):
@@ -169,6 +172,9 @@ static func weave(a: GameAuthority, pid: int, id: int, cell: int, over: bool) ->
 		return a._fail(pid, why)
 	var r := Crafting.recipe_of(e)
 	var ht := a.held_tool(pid)
+	var busy := Hands.busy_reason(a, pid, ht[0], "weaving")
+	if busy != "":
+		return a._fail(pid, busy)
 	if not a._rate_ok(pid, Crafting.strike_seconds(r, ht[0], ht[1])):
 		return {"ok": false, "reason": "rate"}
 	var miss := missing(a, pid, r.get("extras", {}))
@@ -228,6 +234,9 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	_skip_optional(a, pid, id, e)
 	var sg := stage_variant(a, pid, Crafting.current_stage(e))
 	var ht := a.held_tool(pid)
+	var busy := Hands.craft_reason(a, pid, ht[0], str(sg.get("tool", "")))
+	if busy != "":
+		return a._fail(pid, busy)
 	if bool(sg.get("optional", false)) and int(e["hits"]) == 0 and optional_unmet(a, pid, sg) != "":
 		# An optional last stage (sealing with pitch) with nothing to do it: finish without it.
 		a.feedback.emit(pid, "No %s: skipping \"%s\"." % [optional_unmet(a, pid, sg), str(sg["verb"]).to_lower()])

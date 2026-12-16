@@ -34,7 +34,8 @@ static func growth(e: Dictionary, hours: float) -> float:
 	if start == null:
 		g = 1.0 + stand_hash(e) * float(d.get("cycle", 1.0)) + hours / _grow_h(d)
 	else:
-		g = (hours - float(start)) / _grow_h(d)
+		# regrow_mult: bees nearby pollinated it, so it grows back sooner (Bees).
+		g = (hours - float(start)) / (_grow_h(d) * float(e.get("regrow_mult", 1.0)))
 	return maxf(0.0, g)
 
 

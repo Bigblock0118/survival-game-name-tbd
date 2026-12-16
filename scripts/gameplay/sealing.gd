@@ -50,7 +50,7 @@ static func leak_carried(a: GameAuthority, hours: float) -> void:
 # --- sealing at any time (decided by Block) ------------------------------------
 
 static func is_pitch(item_id: String) -> bool:
-	return item_id == "spruce_pitch"
+	return item_id == "spruce_pitch" or bool(GameData.item(item_id).get("sealant", false))
 
 
 static func pitch_needed(item_id: String) -> int:
@@ -102,12 +102,14 @@ static func seal(a: GameAuthority, pid: int, addr: String, target: Dictionary) -
 	if st.is_empty():
 		return a._fail(pid, "Nothing to seal: spruce pitch seals the seams of bark containers (and they're all sealed).")
 	var need := pitch_needed(st["item"])
-	if a.count_item(pid, "spruce_pitch") < need:
-		return a._fail(pid, "Sealing the %s takes %d spruce pitch." % [ItemDefs.item_name(st["item"]).to_lower(), need])
-	Inventory.take_item(inv, "spruce_pitch", need)
+	var held = Inventory.get_slot(inv, addr)
+	var sealant: String = str(held["item"]) if held != null and is_pitch(str(held["item"])) else "spruce_pitch"
+	if a.count_item(pid, sealant) < need:
+		return a._fail(pid, "Sealing the %s takes %d %s." % [ItemDefs.item_name(st["item"]).to_lower(), need, ItemDefs.item_name(sealant).to_lower()])
+	Inventory.take_item(inv, sealant, need)
 	st["sealed"] = true
 	a.inventory_changed.emit(pid)
 	if id >= 0:
 		a.entities.changed(id)
-	a.feedback.emit(pid, "You work spruce pitch into the seams of %s: it won't leak now." % (where % ItemDefs.item_name(st["item"]).to_lower()))
+	a.feedback.emit(pid, "You work %s into the seams of %s: it won't leak now." % [ItemDefs.item_name(sealant).to_lower(), where % ItemDefs.item_name(st["item"]).to_lower()])
 	return {"ok": true, "action": "seal", "item": st["item"]}
