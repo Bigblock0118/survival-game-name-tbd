@@ -168,6 +168,12 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
 
+## Also in this build: M4 heat-treating chert (first draft)
+
+- A new `HeatTreating` helper. Right-click a chert nodule or core onto a bare fire pit (out, or laid with nothing on it) to bury it (up to 4, in the fire's `buried` list). A fire burning over it (kindling or fuel) for 3 game hours treats it, embers at half rate. After 8 game hours with no fire the pit is cool, and E on the bare pit digs the stones out; digging hot is refused.
+- Treated stone gets a new stone condition, `heat_treated` (fracture x1.1, toughness x0.9, flaws 0–1): fewer accidental fractures while knapping and a better cutting edge. 10% craze in the heat and come out flawed.
+- Change: a chert nodule right-clicked onto a bare pit is now buried; on a laid or burning fire it still heats as a hot stone. Ash can't be cleared while stones are buried. HUD hint, field guide paragraph, `heat_treat` numbers in `data/fire.json`. 9 new smoke checks.
+
 ## Also in this build: M4 flint and pyrite sparks (first draft)
 
 - Pyrite nodules are a dug plant species (`pyrite_nodules`) at `outcrop_edge`, rarer than ochre (density 0.15): a digging stick gets 1 nodule, and the spot shows another in 30 game days. `pyrite` is a new stone material.

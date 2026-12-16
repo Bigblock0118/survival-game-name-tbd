@@ -689,6 +689,9 @@ func _rmb_action(t: Dictionary) -> Array:
 			if fe["stage"] != "embers":
 				return ["RMB", "Fire-harden the point once the fire is down to embers", false]
 			return ["RMB", "Lay the point in the embers to fire-harden it", FireHardening.list(fe).size() < int(GameData.fire_cfg()["max_hardening"])]
+		if HeatTreating.would_bury(fe, item):
+			var broom := HeatTreating.buried(fe).size() < int(HeatTreating.cfg()["max_buried"])
+			return ["RMB", "Bury the %s under the pit to heat-treat it" % name if broom else "No room to bury more stones here", broom]
 		if HotStones.is_stone(item):
 			var room := (fe.get("stones", []) as Array).size() < int(GameData.fire_cfg()["max_stones"])
 			return ["RMB", "Lay the %s in the fire to heat (%d%% chance it cracks)" % [name, roundi(100.0 * HotStones.crack_chance(st))] if room

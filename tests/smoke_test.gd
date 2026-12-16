@@ -86,6 +86,7 @@ func _run() -> void:
 	_test_m4_mortar(_find_flat_site(254, 194))
 	_test_m4_ochre_glue()
 	_test_m4_sparks(_find_flat_site(242, 200))
+	_test_m4_heat_treating(_find_flat_site(236, 206))
 	_test_m4_embers(_find_flat_site(236, 176))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
@@ -3966,5 +3967,53 @@ func _test_m4_sparks(site: Vector3i) -> void:
 		if r.get("lit", false) or not r.get("ok", true):
 			break
 	check(r.get("lit", false) and authority.count_item(1, "amadou") == 0, "with amadou, sparks light even fresh tinder")
+	entities.remove(fid)
+	_clear_inv()
+
+
+func _test_m4_heat_treating(site: Vector3i) -> void:
+	print("-- M4 heat-treating chert")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the heat-treating tests")
+	authority.survival_frozen = true
+	_clear_inv()
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	_stand(at + Vector3(0, 0, -1.0))
+	var f := Fires.make_fire(at)
+	f["stage"] = "out"
+	var fid := entities.add(f, true)
+	_give_raw("chert_nodule", "chert", "sound", 2)
+	_select("chert_nodule")
+	var r := authority.request_place(1, "", {"kind": "entity", "id": fid})
+	check(r.get("action", "") == "bury" and HeatTreating.buried(entities.get_entity(fid)).size() == 1, "a chert nodule is buried under a bare fire pit")
+	r = authority.request_place(1, "", {"kind": "entity", "id": fid})
+	check(HeatTreating.buried(entities.get_entity(fid)).size() == 2 and authority.count_item(1, "chert_nodule") == 0, "two nodules buried")
+	# A burning fire over them for the treat hours.
+	f = entities.get_entity(fid)
+	f["stage"] = "fuel"
+	f["lay"] = []
+	f["burning"] = [{"item": "billet", "material": "oak", "condition": "seasoned", "left_h": 20.0}]
+	var hours := float(HeatTreating.cfg()["treat_hours"])
+	for i in int(hours * 4.0) + 1:
+		HeatTreating.step(f, 0.25)
+	check(HeatTreating.treated(HeatTreating.buried(f)[0]), "after %s of fire over them the stones are heated through" % Fires.game_time(hours))
+	f["stage"] = "out"
+	f["burning"] = []
+	r = authority.request_interact(1, {"kind": "entity", "id": fid})
+	check(not r.get("ok", true) and HeatTreating.buried(f).size() == 2, "stones can't be dug out while the pit is hot")
+	HeatTreating.step(f, float(HeatTreating.cfg()["cool_hours"]) + 0.1)
+	var conds := []
+	for i in 2:
+		r = authority.request_interact(1, {"kind": "entity", "id": fid})
+		conds.append(r.get("condition", ""))
+	check(r.get("action", "") == "dig_out" and authority.count_item(1, "chert_nodule") == 2 and HeatTreating.buried(f).is_empty(), "once cool, E digs the stones out")
+	check(conds.has("heat_treated") or conds.has("flawed"), "the dug-out nodules are heat-treated (or crazed): %s" % [conds])
+	check(Quality.trait_value("chert", "heat_treated", "fracture") > Quality.trait_value("chert", "sound", "fracture")
+		and Quality.suitability("chert", "heat_treated", "cutting_edge") > Quality.suitability("chert", "sound", "cutting_edge"),
+		"heat-treated chert fractures more cleanly and makes a better edge")
+	# Stones on a fire that is laid or burning heat as hot stones instead.
+	f["stage"] = "fuel"
+	_select("chert_nodule")
+	r = authority.request_place(1, "", {"kind": "entity", "id": fid})
+	check(r.get("action", "") == "heat_stone", "on a burning fire a nodule heats as a hot stone, not buried")
 	entities.remove(fid)
 	_clear_inv()
