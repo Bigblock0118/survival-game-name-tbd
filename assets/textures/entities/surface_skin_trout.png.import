@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bb0ga3ndnoayg"
+path="res://.godot/imported/surface_skin_trout.png-e36249ed61fb06fff4c92d85a10677e8.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_skin_trout.png"
+dest_files=["res://.godot/imported/surface_skin_trout.png-e36249ed61fb06fff4c92d85a10677e8.image"]
+
+[params]
+

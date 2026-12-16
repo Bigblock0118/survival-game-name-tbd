@@ -378,6 +378,22 @@ func _test_textures() -> void:
 		if body == null or not (body.material_override is ShaderMaterial):
 			flat_pieces.append(pid)
 	check(flat_pieces.is_empty(), "mortar, bark box and storage pit are drawn with textures")
+	# Every species has a jointed, textured wildlife model, alive and as a carcass.
+	var no_model: Array[String] = []
+	for sp in Animals.cfg("species"):
+		var alive := AnimalModels.build({"type": "animal", "species": sp, "id": 1})
+		var dead := AnimalModels.build({"type": "carcass", "species": sp, "step": 1, "spoil": 1.5}, 3)
+		if not (alive is AnimalRig) or dead == null or alive.get_node("Body").get_child_count() < 5:
+			no_model.append(String(sp))
+		for tex_name in ["fur_hare", "fur_wolf", "feathers_grouse", "skin_trout", "flesh"]:
+			if BlockTextures.entity_layer("surface." + tex_name) < 0:
+				no_model.append("surface." + tex_name)
+		if alive != null:
+			alive.free()
+		if dead != null:
+			dead.free()
+	check(no_model.is_empty() and AnimalModels.build({"type": "animal", "species": "unicorn"}) == null,
+		"every animal species has a textured model, alive and as a carcass (missing: %s)" % ", ".join(no_model))
 	ev.free()
 	em.free()
 
