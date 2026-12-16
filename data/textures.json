@@ -24,7 +24,7 @@
 		"LIMESTONE_RUBBLE": {"all": ["limestone_rubble"]},
 		"CHERT_RUBBLE": {"all": ["chert_rubble"]}
 	},
-	"_entities_note": "Trees and plants, drawn by EntityViews: bark.<species> on trunks, branches, stumps and logs; foliage.<species> on conifer crowns; plant.<species> is a cut-out sprite (RGBA) on crossed quads.",
+	"_entities_note": "Trees and plants, drawn by EntityViews: bark.<species> on trunks, branches, stumps and logs; foliage.<species> on crowns (needles or leaves); plant.<species> is a cut-out sprite (RGBA) on crossed quads.",
 	"entities": {
 		"bark.oak": "bark_oak",
 		"bark.birch": "bark_birch",
@@ -32,6 +32,8 @@
 		"bark.spruce": "bark_spruce",
 		"foliage.pine": "needles_pine",
 		"foliage.spruce": "needles_spruce",
+		"foliage.oak": "leaves_oak",
+		"foliage.birch": "leaves_birch",
 		"plant.nettle": "plant_nettle"
 	},
 	"items": {
