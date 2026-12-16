@@ -78,6 +78,7 @@ func _run() -> void:
 	_test_m4_stone_knife(_find_flat_site(230, 170))
 	_test_m4_foraging_plants()
 	_test_m4_cattail()
+	_test_m4_spoilage(_find_flat_site(236, 176))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_save_load(site)
@@ -2881,8 +2882,11 @@ func _test_m4_foraging_plants() -> void:
 	clock.hours += 1.1
 	authority.cure_now()
 	check(not Gathering.plant_picked(rp), "after %d game days it has grown back" % roundi(days))
+	# The first ramps may have spoiled over those days (M4 spoilage), so count
+	# only what this picking adds.
+	var had := authority.count_item(1, "ramps")
 	r = authority.request_interact(1, tgt)
-	check(authority.count_item(1, "ramps") == 6, "and gives ramps again")
+	check(authority.count_item(1, "ramps") == had + 3, "and gives 3 ramps again")
 	# Nettle tops: boil them first.
 	check(Survival.refuse_eat(authority.vitals(1), "nettle_tops").contains("boil"), "raw nettle tops sting: boil them first")
 	check(Survival.refuse_eat(authority.vitals(1), "nettle_tops_boiled") == "" and Boiling.boils("nettle_tops"), "boiled nettle tops are food")
@@ -3215,3 +3219,109 @@ func _test_m3_survival() -> void:
 	clock.hours = saved_hours
 	authority.survived_until = clock.hours
 	clock.time_scale = 1.0
+
+
+func _fish_stacks() -> Array:
+	var out := []
+	for pair in Inventory.stacks(authority.inventory(1)):
+		if pair[1]["item"] == "fish_raw":
+			out.append(pair)
+	return out
+
+
+func _test_m4_spoilage(site: Vector3i) -> void:
+	print("-- M4 spoilage and health")
+	authority.survival_frozen = true
+	_clear_inv()
+	_stand(Vector3(site.x + 0.5, site.y + 1, site.z + 0.5))
+	authority.cure_now()
+	check(is_equal_approx(Spoilage.temp_mult(20.0), 2.0 * Spoilage.temp_mult(10.0)) and Spoilage.temp_mult(-2.0) < 0.1,
+		"warmth speeds spoiling (x%.2f at 20, x%.2f at 10), freezing almost stops it" % [Spoilage.temp_mult(20.0), Spoilage.temp_mult(10.0)])
+	authority.give(1, "fish_raw", 2)
+	var fs := _fish_stacks()
+	check(fs.size() == 1 and Inventory.label(fs[0][1]).contains("(fresh,"), "fresh fish shows how long it keeps: %s" % Inventory.label(fs[0][1]) if fs.size() > 0 else "-")
+	clock.hours += 1.0
+	authority.cure_now()
+	var f1 := Spoilage.frac(_fish_stacks()[0][1])
+	var e1 := Spoilage.temp_mult(Survival.air_c(clock.hours - 0.5)) / float(Spoilage.def_of("fish_raw")["keeps_h"])
+	check(absf(f1 - e1) < 0.003, "carried in a basket for a game hour, it uses %.3f of its fresh life (expected %.3f)" % [f1, e1])
+	clock.hours += 5.0
+	authority.cure_now()
+	var f6 := Spoilage.frac(_fish_stacks()[0][1])
+	check(f6 > 0.0 and f6 < 1.0, "after 6 game hours carried it is still fresh (%.2f of its fresh life used)" % f6)
+	clock.hours += 30.0
+	authority.cure_now()
+	var st: Dictionary = _fish_stacks()[0][1]
+	var lbl := Inventory.label(st)
+	check(Spoilage.is_spoiling(st) and lbl.begins_with("Spoiled raw fish") and lbl.contains("%"), "a day and a half later it is spoiling: %s" % lbl)
+	# Freshness decides stacking: a fresh fish doesn't join a spoiling stack on
+	# its own, but merges by hand, averaging.
+	authority.give(1, "fish_raw", 1)
+	fs = _fish_stacks()
+	check(fs.size() == 2, "a fresh fish goes into its own stack (%d fish stacks)" % fs.size())
+	var avg := (Spoilage.frac(fs[0][1]) * int(fs[0][1]["count"]) + Spoilage.frac(fs[1][1]) * int(fs[1][1]["count"])) / 3.0
+	var why := Inventory.move(authority.inventory(1), fs[1][0], fs[0][0])
+	fs = _fish_stacks()
+	check(why == "" and fs.size() == 1 and int(fs[0][1]["count"]) == 3 and absf(Spoilage.frac(fs[0][1]) - avg) < 0.001,
+		"by hand they merge, and the freshness averages (%.2f)" % avg)
+	# Eating it unboiled: less food, hungrier, and it costs health.
+	var v := authority.vitals(1)
+	v["health"] = 100.0
+	v["stomach"] = 0.0
+	v["kcal"] = 1000.0
+	fs = _fish_stacks()
+	fs[0][1]["spoil"] = 1.5
+	var r := authority.request_eat(1, fs[0][0])
+	var hl := float(Spoilage.cfg()["health_loss"]) * 0.5
+	check(r.get("ok", false) and absf(Survival.health(v) - (100.0 - hl)) < 0.01, "eating fish 50%% spoiled costs %d health (now %d)" % [roundi(hl), roundi(Survival.health(v))])
+	check(float(v["kcal"]) < 1000.0, "and leaves you hungrier than before (%d kcal from 1000)" % roundi(float(v["kcal"])))
+	# Boiling saves it at lower quality; roasting doesn't.
+	var boiled := Spoilage.cooked_stack({"item": "fish_boiled", "spoil": 1.5}, true)
+	var roasted := Spoilage.cooked_stack({"item": "fish_cooked", "spoil": 1.5}, false)
+	check(not Spoilage.is_spoiling(boiled) and float(boiled["q"]) < 100.0 and absf(Spoilage.worth(boiled) - float(boiled["q"]) / 100.0) < 0.001,
+		"boiled, it is safe but lower quality (%d): it gives %d%% of its food value" % [roundi(float(boiled["q"])), roundi(100.0 * Spoilage.worth(boiled))])
+	check(Spoilage.is_spoiling(roasted), "roasted, it is still spoiled")
+	check(Spoilage.cooked_stack({"item": "fish_cooked"}, false).get("spoil", 0.0) == 0.0, "fresh food comes off the fire fresh")
+	var h := Survival.health(v)
+	v["stomach"] = 0.0
+	authority.inventory(1)["hotbar"][5] = boiled
+	r = authority.request_eat(1, "hotbar:5")
+	check(r.get("ok", false) and absf(Survival.health(v) - h) < 0.001, "eating the boiled fish doesn't hurt")
+	# A spoiling portion goes into the pot with its freshness.
+	var e := Spoilage.cook_entry("fish_raw", {"item": "fish_raw", "spoil": 1.3})
+	check(absf(float(e.get("spoil", 0.0)) - 1.3) < 0.001 and absf(float(Spoilage.uncooked_stack(e)["spoil"]) - 1.3) < 0.001,
+		"food on a fire or in a pot keeps its freshness, and comes back the same if taken off raw")
+	# Left long enough, it rots.
+	clock.hours += 24.0 * 5.0
+	authority.cure_now()
+	check(_fish_stacks().is_empty() and authority.count_item(1, "rotten_food") >= 2, "after five more days the fish has rotted into rotten food")
+	r = authority.request_eat(1, "")
+	check(not r.get("ok", true), "rotten food can't be eaten")
+	# Food left in the open spoils faster in daylight.
+	var gx := float(site.x) + 3.5
+	var gz := float(site.z) + 3.5
+	var pos := Vector3(gx, world.ground_height_at(gx, gz, 64.0), gz)
+	var day := {"type": "item", "item": "fish_raw", "count": 1, "q": -1.0, "state": {}, "pos": pos}
+	Spoilage.step_item(authority, day, 0.5, 13.0)
+	var exp := 0.5 / float(Spoilage.def_of("fish_raw")["keeps_h"]) * Spoilage.temp_mult(Survival.air_c(12.75)) * float(Spoilage.cfg()["sun_mult"])
+	check(absf(Spoilage.frac(day) - exp) < 0.0005, "food lying in the sun spoils %.1fx faster (%.4f, expected %.4f)" % [float(Spoilage.cfg()["sun_mult"]), Spoilage.frac(day), exp])
+	# Health: recovers while fed, watered, warm and rested; 0 is death.
+	var hv := Survival.new_vitals()
+	hv["health"] = 50.0
+	Survival.step(hv, 1.0, {"air_c": 15.0, "warmth_c": 0.0, "activity": 0.0, "water_depth_m": 0.0})
+	check(absf(Survival.health(hv) - (50.0 + float(Survival.cfg("health")["recover_per_hour"]))) < 0.01, "health recovers %.1f an hour while fed, watered, warm and rested" % float(Survival.cfg("health")["recover_per_hour"]))
+	hv["kcal"] = 100.0
+	var before := Survival.health(hv)
+	Survival.step(hv, 1.0, {"air_c": 15.0, "warmth_c": 0.0, "activity": 0.0, "water_depth_m": 0.0})
+	check(Survival.health(hv) <= before, "but not while very hungry")
+	hv["health"] = 0.0
+	var evs := Survival.step(hv, Survival.STEP_HOURS, {"air_c": 15.0})
+	var died := false
+	for ev in evs:
+		if ev["kind"] == "death" and ev["cause"] == "illness":
+			died = true
+	check(died, "at 0 health you die")
+	var old := Survival.new_vitals()
+	old.erase("health")
+	check(Survival.health(old) == 100.0, "a save from before health starts healthy")
+	_clear_inv()

@@ -147,6 +147,8 @@ Simple spoilage comes in the Stone Age, with preservation right after it.
   - **Spoiled food (decided by Block):** completely spoiled food becomes a rotten item, a separate item which can go into compost; other uses may come later. Boiling makes partly spoiled food usable, at lower quality (see "Boiling" under M4 Fire).
   - **Eating it unboiled (decided by Block):** eating partly spoiled food without boiling it lowers health and increases hunger.
   - **Health (decided by Block):** a new health meter from 0 to 100 comes with spoilage. Spoiled food lowers it now; animals, falls and injuries can later. It recovers slowly while you're fed, watered, warm and rested. At 0 you die, like the other meters.
+  - **Built (first draft):** each food has a fresh life and a spoiling time in `data/items.json` (raw fish keeps 18 game hours, greens 36, cattail roots a week, leached acorn meal a month, at 10 °C). The rate doubles every 10 °C warmer and halves every 10 °C colder, almost stops at freezing, counts nearby fire as warmth, and is 1.5× in daylight under open sky for food lying in the world. Food merges on its own within 15% of a fresh life of each other. Eating spoiling food unboiled gives less food, costs up to 150 kcal and up to 40 health. Boiling it gives fresh boiled food at quality 100 minus up to 60, which scales its food value; roasting doesn't save it. Rotten food is a new "waste" item. Health recovers 1.5 an hour while fed, watered, warm and rested. All numbers are first-draft tuning in `data/survival.json` and `data/items.json`.
+  - **Open question:** low health has stages in the first draft (Unwell below 70, Sick below 40, Gravely ill below 15) that lower crafting quality and, from Sick, movement speed. That is a Claude suggestion, not a decision: keep these effects, change them, or have health only matter at 0?
 - **Preservation, also in M4 (decided by Block):**
   - A drying rack (moved here from the "not yet placed" list). The same rack dries bark (decided by Block; see "Drying" under M4 Fire).
     - **Order (decided by Block):** the rack is built now for bark; drying food on it is added with spoilage, which gives it a purpose. (Rack built for bark; see "Drying" under M4 Fire.)
@@ -165,7 +167,7 @@ Where it goes (decided by Block): spoilage comes with food, so it arrives with M
 | M3 | Survival meters, wetness, death and respawn | First draft built |
 | M3.1 | Crafting depth: flaws, outline placement, risk preview, salvage, staged assembly, repair, skill | First draft built |
 | M3.2 | Display units: metric or US (asked for by Kyle) | First draft built |
-| M4 | Fire and foraging | Fire, firewood, kindling and woodpiles: first draft built (latest). The rest of fire, plant foraging, spoilage and preservation: planned |
+| M4 | Fire and foraging | Fire, firewood, kindling, woodpiles, boiling, drying rack for bark, fire-hardening, resin glue, stone knife, wild plants, cattail roots, spoilage and health: first draft built. Acorns, food drying, smoking, food storage, mortar and pestle: planned |
 | M4.1 | Fish and small game (decided by Block) | Planned |
 | M5 | Building, with shelter, new block types and lighting (decided by Block) | Planned |
 | M6 | Stone Age playtest and tuning | Planned |

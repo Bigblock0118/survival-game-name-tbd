@@ -26,9 +26,9 @@ const SURVIVAL_PATH := "res://data/survival.json"
 const FIRE_PATH := "res://data/fire.json"
 const PLANTS_PATH := "res://data/plants.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
-const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part"]
+const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
-const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn"]
+const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage"]
 const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs"]
 const CRAFT_TOOLS := ["", "knap", "carve"]
 const RECIPE_KINDS := ["pattern", "steps", "repair"]
@@ -326,6 +326,9 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	_validate_survival(db["survival"], errors)
 	_validate_fire(db, errors)
 	_validate_plant_species(db, errors)
+	var rot: String = db["survival"].get("spoilage", {}).get("rotten_item", "")
+	if rot != "" and not db["items"].has(rot):
+		errors.append("survival spoilage: rotten_item '%s' is not an item" % rot)
 
 
 ## Every guide token must point at something real, and every item needs a way
@@ -530,6 +533,9 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 			"wake_below_core_c", "collapse_hours", "sleep_time_scale", "stages"],
 		"activity": ["work", "work_minutes", "walk", "sprint", "walk_above_mps", "sprint_above_mps"],
 		"respawn": ["hydration", "kcal", "groups", "awake"],
+		"health": ["start", "recover_per_hour", "stages", "normal_name"],
+		"spoilage": ["ref_c", "double_per_c", "freeze_c", "frozen_mult", "min_mult", "max_mult", "sun_mult", "sun_from_hour",
+			"sun_to_hour", "auto_stack_within", "health_loss", "kcal_loss", "boiled_q_loss", "rotten_item"],
 	}
 	for sec in need:
 		for k in need[sec]:
@@ -541,7 +547,7 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 	if absf(float(c.get("warmest_hour", 0)) - float(c.get("coldest_hour", 0))) < 1.0:
 		errors.append("survival climate: warmest_hour and coldest_hour must differ")
 	# Stage lists must be ordered from mild to severe.
-	for sec in ["body", "hydration", "nutrition"]:
+	for sec in ["body", "hydration", "nutrition", "health"]:
 		var last := INF
 		for st in sv[sec].get("stages", []):
 			if float(st.get("below", INF)) >= last:
@@ -701,6 +707,10 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 		for k in fd:
 			if not FOOD_KEYS.has(k):
 				_err.call(w, "unknown food key '%s'" % k)
+	if d.has("spoil"):
+		var sp: Dictionary = d["spoil"]
+		if float(sp.get("keeps_h", 0.0)) <= 0.0 or float(sp.get("rots_h", 0.0)) <= 0.0:
+			_err.call(w, "spoil needs keeps_h > 0 and rots_h > 0 (game hours)")
 	if d.has("dig"):
 		var dg: Dictionary = d["dig"]
 		if not TreeLogic.SPECIES.has(dg.get("near", "")) or float(dg.get("radius_m", 0.0)) <= 0.0 or int(dg.get("per_tree", 0)) < 1 or (d.get("parts", []) as Array).is_empty():

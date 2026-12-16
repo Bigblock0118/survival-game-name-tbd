@@ -274,9 +274,9 @@ static func add_food(a: GameAuthority, pid: int, id: int, v: Dictionary, addr: S
 	if (v["food"] as Array).size() >= cap:
 		return a._fail(pid, "The tub is full (%d portions)." % cap)
 	var item: String = st["item"]
+	(v["food"] as Array).append(Spoilage.cook_entry(item, st))
 	Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
-	(v["food"] as Array).append({"item": item, "done_h": 0.0})
 	a.entities.changed(id)
 	a.feedback.emit(pid, "You put the %s in the tub (%d game minutes of boiling)." % [ItemDefs.item_name(item).to_lower(), roundi(float(cfg()["boil_minutes"]))])
 	return {"ok": true, "action": "boil", "id": id, "position": v["pos"]}
@@ -288,7 +288,7 @@ static func interact(a: GameAuthority, pid: int, id: int, v: Dictionary) -> Dict
 	var food: Array = v["food"]
 	var got := 0
 	for i in range(food.size() - 1, -1, -1):
-		if bool(food[i].get("boiled", false)) and a.give_stack(pid, Quality.make_stack(food[i]["item"])) > 0:
+		if bool(food[i].get("boiled", false)) and a.give_stack(pid, Spoilage.cooked_stack(food[i], true)) > 0:
 			food.remove_at(i)
 			got += 1
 	if got > 0:

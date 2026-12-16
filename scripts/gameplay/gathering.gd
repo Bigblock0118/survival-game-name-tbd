@@ -298,11 +298,13 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 				changed = true
 		if changed:
 			a.inventory_changed.emit(pid)
+	Spoilage.step_players(a, hours, a.clock.hours)
 	for id in a.entities.entities.keys():
 		var e: Dictionary = a.entities.entities[id]
 		match e["type"]:
 			"item":
-				if Curing.advance(e, hours, Curing.GROUND):
+				var cured := Curing.advance(e, hours, Curing.GROUND)
+				if Spoilage.step_item(a, e, hours, a.clock.hours) or cured:
 					a.entities.changed(id)
 			"log":
 				if Curing.advance_log(e, hours):

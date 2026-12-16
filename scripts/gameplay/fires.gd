@@ -270,8 +270,8 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	if GameData.item(item).has("cooks_into"):
 		if (e["cook"] as Array).size() >= int(c["max_cooking"]):
 			return a._fail(pid, "There's no more room on the fire (%d portions)." % int(c["max_cooking"]))
+		(e["cook"] as Array).append(Spoilage.cook_entry(item, st))
 		Inventory.remove(inv, addr, 1)
-		(e["cook"] as Array).append({"item": item, "done_h": 0.0})
 		a.inventory_changed.emit(pid)
 		a.entities.changed(id)
 		var warm := "" if e["stage"] in ["kindling", "fuel", "embers"] else "  It won't cook until the fire is going."
@@ -359,7 +359,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		var item: String = c["item"]
 		if not bool(c.get("cooked", false)):
 			continue
-		if a.give_stack(pid, Quality.make_stack(item)) > 0:
+		if a.give_stack(pid, Spoilage.cooked_stack(c, false)) > 0:
 			cook.remove_at(i)
 			got += 1
 		else:
@@ -380,7 +380,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		elif not (e["tinder"] as Dictionary).is_empty():
 			st = Gathering.stack_of("tinder_bundle", e["tinder"]["material"], e["tinder"]["condition"])
 		elif not cook.is_empty():
-			st = Quality.make_stack(cook[cook.size() - 1]["item"])
+			st = Spoilage.uncooked_stack(cook[cook.size() - 1])
 		if not st.is_empty():
 			if a.give_stack(pid, st) == 0:
 				return a._fail(pid, a._room_for(pid, st["item"]))

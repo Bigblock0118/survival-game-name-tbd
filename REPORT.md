@@ -168,6 +168,21 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
 
+## Also in this build: M4 spoilage and the health meter (first draft)
+
+Built to Block's decisions in ROADMAP "Spoilage and preservation". The numbers are first-draft tuning in `data/survival.json` (`spoilage`, `health`) and `data/items.json` (`spoil` on each food).
+
+- **Spoilage** (`Spoilage`): every food has `keeps_h` (fresh life) and `rots_h` (time to spoil completely), in game hours at 10 °C. A stack's `spoil` is a fraction of its life: 0 to 1 fresh, 1 to 2 spoiling, and at 2 it becomes **rotten food** (a new "waste" item; compost later). Raw fish keeps 18 h, greens 36 h, cattail roots a week, leached acorn meal a month.
+- **Rate:** doubles every 10 degrees above 10 and halves below (clamped 0.1x to 8x), almost stops at 0 or below. Carried food feels the air plus the fire you stand by. Food lying in the world feels the air plus nearby fires, and spoils 1.5x faster in daylight under open sky. It steps with the curing pass (every 5 real seconds) in slices of at most 15 game minutes.
+- **Display:** fresh food shows "Raw fish x2 (fresh, 18 h)". Once it starts spoiling it shows "Spoiled raw fish x2, 58%". The inspect panel says how long it keeps.
+- **Stacks:** food merges on its own only within 0.15 of a fresh life; very different stacks stay apart, and dragging one onto another always merges them, averaging.
+- **Eating spoiling food unboiled:** you get less of its food value, lose up to 150 kcal, and lose up to 40 health (both at 100% spoiled).
+- **Boiling** a spoiling portion (pot or tub) gives fresh boiled food at lower quality (100 minus up to 60), and quality scales its food value. Roasting doesn't save it. Food on a fire or in a pot keeps its freshness.
+- **Health:** a new meter, 0 to 100, at the top of the HUD. It recovers 1.5 an hour while you're fed, watered, warm and rested, and at 0 you die ("illness"). Stages Unwell (below 70), Sick (40) and Gravely ill (15) slow crafting and, lower down, movement. Old saves have no health and start at 100. No save version bump: both new fields default when missing.
+- Field guide: a "Spoilage and health" page, and the food page no longer says foraging is missing.
+- Test changes on purpose: the ramps regrowth check now counts only what the second picking adds, because the first ramps can spoil over those 3 days.
+- Smoke test: 21 new checks (618 passed, 0 failed). Boot test clean.
+
 ## Also in this build: M4 foraging, part 2: cattail roots (first draft)
 
 - Cattail stands grow in the shallows at the stream's edge (`where: stream_edge` in `data/plants.json`, placed on the stream bed under a block of water), so you wade in and get wet under the M3 rules.

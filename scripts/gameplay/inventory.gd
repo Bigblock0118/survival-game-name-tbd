@@ -120,7 +120,8 @@ static func refuse(inv: Dictionary, addr: String, st: Dictionary) -> String:
 
 
 ## Stacks merge only with the same item, quality tier and materials; items
-## with durability or contents never merge.
+## with durability or contents never merge. Food of very different freshness
+## merges only by hand (Inventory.add checks Spoilage.close).
 static func same_kind(a: Dictionary, b: Dictionary) -> bool:
 	if a["item"] != b["item"] or a.has("contents") or b.has("contents") or a.has("dur") or b.has("dur"):
 		return false
@@ -213,7 +214,7 @@ static func add(inv: Dictionary, st: Dictionary) -> int:
 	var lim := stack_limit(st["item"])
 	for addr in _area_addrs(inv, "hotbar") + _area_addrs(inv, "pack"):
 		var cur = get_slot(inv, addr)
-		if cur == null or left <= 0 or not same_kind(cur, st):
+		if cur == null or left <= 0 or not same_kind(cur, st) or not Spoilage.close(cur, st):
 			continue
 		var n := mini(lim - int(cur["count"]), left)
 		if n > 0:
@@ -234,13 +235,16 @@ static func add(inv: Dictionary, st: Dictionary) -> int:
 	return added
 
 
-## Add n units of `src`'s kind to `dst`: quality and curing progress average
-## by count.
+## Add n units of `src`'s kind to `dst`: quality, curing progress and
+## freshness average by count.
 static func _merge(dst: Dictionary, src: Dictionary, n: int) -> void:
 	var have := int(dst["count"])
 	dst["q"] = _avg(dst["q"], have, src["q"], n)
 	if dst.has("cure") or src.has("cure"):
 		dst["cure"] = (float(dst.get("cure", 0.0)) * have + float(src.get("cure", 0.0)) * n) / float(have + n)
+	if dst.has("spoil") or src.has("spoil"):
+		# Food of different freshness averages (decided by Block).
+		dst["spoil"] = (float(dst.get("spoil", 0.0)) * have + float(src.get("spoil", 0.0)) * n) / float(have + n)
 	dst["count"] = have + n
 
 
@@ -365,7 +369,7 @@ static func label(st: Variant) -> String:
 	if st == null:
 		return "-"
 	var d := GameData.item(st["item"])
-	var s: String = d.get("name", st["item"])
+	var s: String = Spoilage.display_name(st, d.get("name", st["item"]))
 	if d.get("stage", "") == "raw":
 		var parts: Array = st.get("state", {}).get("parts", [])
 		if not parts.is_empty():
@@ -373,6 +377,7 @@ static func label(st: Variant) -> String:
 			s += " (%s %s)" % [parts[0]["condition"], (md.get("name", "") as String).get_slice(" ", 0).to_lower()]
 	if int(st["count"]) > 1:
 		s += " x%d" % int(st["count"])
+	s += Spoilage.tag(st)
 	if float(st["q"]) >= 0.0:
 		s += " (%s %d)" % [Quality.tier(st["q"]), roundi(st["q"])]
 	if bool(st.get("hardened", false)):

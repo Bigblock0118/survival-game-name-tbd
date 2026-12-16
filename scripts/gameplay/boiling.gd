@@ -70,9 +70,9 @@ static func add_food(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: S
 	var pot: Dictionary = e["pot"]
 	if (pot["food"] as Array).size() >= max_portions(e):
 		return a._fail(pid, "The pot is full (%d portions)." % max_portions(e))
+	(pot["food"] as Array).append(Spoilage.cook_entry(item, st))
 	Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
-	(pot["food"] as Array).append({"item": item, "done_h": 0.0})
 	a.entities.changed(id)
 	a.feedback.emit(pid, "You put the %s in the pot (about %d game minutes once it boils)." % [
 		ItemDefs.item_name(item).to_lower(), roundi(float(cfg()["boil_minutes"]))])
@@ -89,7 +89,7 @@ static func take(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictiona
 	for i in range(food.size() - 1, -1, -1):
 		if not bool(food[i].get("boiled", false)):
 			continue
-		if a.give_stack(pid, Quality.make_stack(food[i]["item"])) > 0:
+		if a.give_stack(pid, Spoilage.cooked_stack(food[i], true)) > 0:
 			food.remove_at(i)
 			got += 1
 	if got > 0:
