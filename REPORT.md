@@ -274,6 +274,12 @@ Every public function and `request_*` call kept its name, so callers didn't chan
 - Spear-thrower: Block answered question 31 (add it); it comes with the bow.
 - 3 icons; 11 new smoke checks.
 
+## Also in this build: M4.1 weaving (first draft)
+
+- A new recipe kind, `weave` (`Weaving`), built the way Block chose: the withies are laid as a workpiece, and in the crafting panel you work the grid row by row. Left click passes the weft over a crossing and right click passes it under, to match the pattern. A wrong crossing is a mistake, like in knapping. Past `max_mistakes` the weave is unpicked: you get the stock back and nothing else is used. The `extras` are used when the weave is finished. Weaving is its own skill.
+- The basket fish trap is now woven (6 rows of 8, plain weave). Its old steps are gone, and its inputs and outputs are the same.
+- Guide: the recipe page and the pattern-work entry explain weaving. 9 new smoke checks.
+
 ## Also in this build: M4.1 batch 3, hide work, fur clothing and grass uses (first draft)
 
 - Hides are a new material category (`hide`: hare skin and wolf hide, with a `warmth` trait; conditions fresh, scraped, rawhide, tanned, rotten) and pelts now have parts. Fresh pelts spoil into a rotten hide (`spoil.rots_into`, any item can name what it rots into).

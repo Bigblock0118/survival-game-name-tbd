@@ -14,6 +14,8 @@ static func cfg() -> Dictionary:
 
 ## "knap" / "carve" / "" for a recipe or a stage (anything with a "tool").
 static func kind_of(r: Dictionary) -> String:
+	if r.get("kind", "") == "weave":
+		return "weave"
 	var t := str(r.get("tool", ""))
 	return "scrape" if t == "brush" else t   # brushing a hide is hide work too
 
