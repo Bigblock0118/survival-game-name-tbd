@@ -5,7 +5,7 @@
 - Smoke test **597 / 597 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles; 9 for the fire pit and ash; 12 for water containers; 14 for boiling; 27 for hot stones; 13 for the drying rack; 11 for fire-hardening; 11 for spruce resin glue; 12 for the stone knife; 10 for wild plants; 8 for cattail roots).
 - The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop. Since patch 2.1 it presses the real keys (right-click, E, Tab, F6, Esc, G) and exits with an error if a check fails; patch 2.2 adds the HUD prompts and the field guide.
 
-**Saves:** the save format is now version 11 (version 11, moving water, saves pending water flow, floating items' step and breath; version 10, block storage rework, saves chunk palettes as block names; version 9, world generation phase 1, saves generated entities as changes only; version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
+**Saves:** the save format is now version 12 (version 12, world details: springs, fords and marsh plants change the generated entity ids; version 11, moving water, saves pending water flow, floating items' step and breath; version 10, block storage rework, saves chunk palettes as block names; version 9, world generation phase 1, saves generated entities as changes only; version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
 
 ## Decisions made for this milestone
 
@@ -156,6 +156,17 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - Stream water is always safe to drink.
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
+
+## Also in this build: world details (first draft)
+
+Asked for by Block (2026-12-16). Smoke test 861 / 861 after merging main (20 new checks), boot test done.
+
+- **Cold water:** standing or swimming in water cools your core by `cool_per_c_hour` for every degree `skin_c` (33) is above `water_c` (8), scaled by depth (full at chest height). An hour chest-deep at 15 °C air takes you from 37 to about 33 °C (moderate hypothermia); the same hour on land doesn't cool you. `Survival.water_chill_per_hour`.
+- **Fords:** three knee-deep crossings of the river (`gen_stats.ford_z`), gravel bed, dry gravel bars on both banks, 8 cobbles each.
+- **Springs:** each stream starts at a spring pool up in the hills (`VoxelWorld.springs`).
+- **Marsh edges:** reeds, rushes and sphagnum (new items, icons and plant sprites, `where: "marsh"` in `data/plants.json`) ring every pond and spring pool on low grass or clay; cattails also grow in pond shallows.
+- `water_dist` now counts every pond at any distance (it stopped at twice a pond's radius before, so it read far too high beside small pools).
+- **Unsafe water** (Block chose the rule, open question 37): `UnsafeWater`. A pond column is one with no flowing water within 4 blocks and no spring within 5. Each sip from it, or from a container filled there (the stack carries `unsafe`), has a 3% chance (seeded by the player's sip count, so it is decided by the authority) of an upset stomach for 6 game hours: 5 health, 3 water and 60 kcal an hour, and no health recovery meanwhile. A pot or tub reaching the boil clears it; containers show "pond water (boil it)". Death by illness now reads just "illness".
 
 ## Also in this build: moving water and swimming (first draft)
 

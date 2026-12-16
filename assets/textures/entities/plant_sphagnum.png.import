@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dskhp6cpqq01l"
+path="res://.godot/imported/plant_sphagnum.png-97fb567bc868ec7e1473ba24f6a6563b.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_sphagnum.png"
+dest_files=["res://.godot/imported/plant_sphagnum.png-97fb567bc868ec7e1473ba24f6a6563b.image"]
+
+[params]
+

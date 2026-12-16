@@ -161,7 +161,7 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	p["active_until"] = -1.0
 	p["deaths"] = int(p.get("deaths", 0)) + 1
 	var why: String = {"hypothermia": "the cold (hypothermia)", "thirst": "thirst", "starvation": "starvation",
-		"illness": "illness (spoiled food)", "drowning": "drowning"}.get(cause, cause)
+		"illness": "illness", "drowning": "drowning"}.get(cause, cause)
 	a.feedback.emit(pid, "You died of %s. Everything you carried lies where you fell (%d, %d)." % [why, roundi(at.x), roundi(at.z)])
 	a.inventory_changed.emit(pid)
 	a.player_died.emit(pid, cause, at)
@@ -193,7 +193,11 @@ static func drink(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 		return a._fail(pid, "You're not thirsty.")
 	a.players[pid]["last_sip"] = now
 	Survival.drink(v)
-	return {"ok": true, "action": "drink", "water": float(v["water"])}
+	var unsafe := UnsafeWater.is_unsafe(a.world, mc.x >> 1, mc.z >> 1)
+	var ill := UnsafeWater.sip(v, unsafe)
+	if ill != "":
+		a.feedback.emit(pid, ill)
+	return {"ok": true, "action": "drink", "water": float(v["water"]), "unsafe": unsafe, "ill": ill != ""}
 
 
 ## Eat one portion of the food in slot `addr` ("" = the selected hotbar slot).
