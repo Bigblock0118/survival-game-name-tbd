@@ -60,8 +60,7 @@ func _start_world() -> void:
 	world.generate(WORLD_SEED)
 	entities = _pausable(EntityManager.new())
 	views = _pausable(EntityViews.new(entities))
-	for e in world.generated_entities:
-		entities.add(e)
+	GeneratedEntities.spawn_all(world, entities)
 	renderer = _pausable(ChunkRenderer.new(world))
 	startup_mesh_stats = renderer.build_all_now()
 	authority = _pausable(GameAuthority.new())

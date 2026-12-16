@@ -4,7 +4,7 @@ extends RefCounted
 ## authority state (players, workpieces) + clock. A co-op host would persist
 ## exactly this, and a joining player would receive the same data.
 
-const VERSION := 8   # 5 = M3 survival meters (vitals per player); 6 = M3.1 crafting (flaws, stages, skills); 7 = M4 fire (fire entities, dead fallen logs); 8 = M4 firewood (woodpiles; wood seasons only in a woodpile)
+const VERSION := 9   # 9 = world generation phase 1 (512 m map; generated entities saved as changes only); 5 = M3 survival meters (vitals per player); 6 = M3.1 crafting (flaws, stages, skills); 7 = M4 fire (fire entities, dead fallen logs); 8 = M4 firewood (woodpiles; wood seasons only in a woodpile)
 const QUICKSAVE := "user://saves/quicksave.sav"
 const AUTOSAVE := "user://saves/autosave.sav"
 
@@ -21,7 +21,7 @@ static func save_game(path: String, world: VoxelWorld, entities: EntityManager,
 		"seed": world.world_seed,
 		"hours": clock.hours,
 		"chunks": chunks,
-		"entities": entities.to_save(),
+		"entities": GeneratedEntities.to_save(world, entities),
 		"authority": authority.to_save(),
 		"player_view": player_view,
 	}
@@ -69,6 +69,7 @@ static func load_game(path: String, world: VoxelWorld, entities: EntityManager,
 		world._mark_edit(c, cc.x * 16, cc.y * 16, cc.z * 16)
 		world._mark_edit(c, cc.x * 16 + 15, cc.y * 16 + 15, cc.z * 16 + 15)
 	clock.hours = float(data["hours"])
-	entities.replace_all(data["entities"]["list"], int(data["entities"]["next_id"]))
+	if not GeneratedEntities.from_save(world, entities, data["entities"]):
+		return {"ok": false, "error": "Save was made from a different world."}
 	authority.from_save(data["authority"])
 	return {"ok": true, "ms": (Time.get_ticks_usec() - t0) / 1000.0, "player_view": data["player_view"]}

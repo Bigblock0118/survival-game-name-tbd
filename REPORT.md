@@ -5,7 +5,7 @@
 - Smoke test **597 / 597 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles; 9 for the fire pit and ash; 12 for water containers; 14 for boiling; 27 for hot stones; 13 for the drying rack; 11 for fire-hardening; 11 for spruce resin glue; 12 for the stone knife; 10 for wild plants; 8 for cattail roots).
 - The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop. Since patch 2.1 it presses the real keys (right-click, E, Tab, F6, Esc, G) and exits with an error if a check fails; patch 2.2 adds the HUD prompts and the field guide.
 
-**Saves:** the save format is now version 8 (version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
+**Saves:** the save format is now version 9 (version 9, world generation phase 1, saves generated entities as changes only; version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
 
 ## Decisions made for this milestone
 
@@ -156,6 +156,18 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - Stream water is always safe to drink.
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
+
+## Also in this build: world generation phase 1 (first draft)
+
+Built to Block's plan (see "World generation, phase 1" in `ROADMAP.md`).
+
+- **A bigger map:** 512 × 128 × 512 blocks (was 256 × 64 × 256), still generated whole at startup.
+- **Biomes:** lowland forest (oak and birch), open plains with a few lone trees, and hills up to about 66 blocks with thinner soil, bare rock on the highest ridges, and mostly pine and spruce. Four limestone outcrops with chert nodules; the original one is unchanged.
+- **Water:** a river crosses the map from north to south and drops a block every 128 m. Three streams run in from the map edges and join it, rising upstream a block at a time where the ground allows. Seven ponds lie in low hollows with clay or sand beds. Every reach and pond has its own still level (13 on the test seed); the steps between them are small falls. Valleys keep the banks at least a block above the water, so still water never stands beside open air.
+- **Placement:** hammerstones along the river and every stream, cattails in any water a block deep, and the plant rules measure distance to the nearest water of any kind (`VoxelWorld.water_dist`).
+- **Saves:** generated entities get ids 1..N from the generator; a save keeps only those the player changed or removed (`GeneratedEntities`, save version 9). The smoke-test save went from 88 KB to 6.5 KB even though the world has 3 times as many entities.
+- **Cost (4-thread test machine, headless):** generation 1.2 s (was 0.19 s), meshing every chunk at startup 1.1 s (was 0.32 s), static memory 205 MB (was 92 MB), 5,072 generated entities (was 1,635). Fine for the RTX 2060 / 16 GB target; bigger maps need chunk streaming (phase 2).
+- **Tests:** 10 new checks (map size, streams and ponds, water levels, no spills, hill height, conifers on the hills, entity ids and copies, untouched worlds save no generated entities, only changed ones saved, removals saved). Two checks were updated for the new map: the water-column finder no longer assumes one water level, and the water-container test puts its workpieces on flat ground of their own.
 
 ## Also in this build: `game_authority.gd` split into helpers
 

@@ -155,8 +155,64 @@ func _test_generation() -> void:
 	w2.free()
 	entities = EntityManager.new()
 	root.add_child(entities)
+	GeneratedEntities.spawn_all(world, entities)
+	_test_world_layout()
+
+
+## World generation phase 1 (decided by Block): bigger map, biomes, a river,
+## streams joining it and ponds, each at its own still water level.
+func _test_world_layout() -> void:
+	print("-- world layout (generation phase 1)")
+	check(world.size_blocks == Vector3i(512, 128, 512), "the map is 512 x 128 x 512 blocks")
+	var gs: Dictionary = world.gen_stats
+	check(int(gs.get("streams", 0)) >= 3 and int(gs.get("ponds", 0)) >= 3,
+		"%d streams join the river and %d ponds lie in hollows" % [int(gs.get("streams", 0)), int(gs.get("ponds", 0))])
+	# Water surface levels: the river steps down, streams and ponds add more.
+	var levels := {}
+	var spills := 0
+	var hmax := 0
+	var hmin := 999
+	var w := world.size_blocks.x
+	for z in range(0, world.size_blocks.z, 2):
+		for x in range(0, w, 2):
+			var h: int = world.heightmap[x + z * w]
+			hmax = maxi(hmax, h)
+			hmin = mini(hmin, h)
+			if world.get_block(x, h + 1, z) != VoxelDefs.WATER:
+				continue
+			var top := h + 1
+			while world.get_block(x, top + 1, z) == VoxelDefs.WATER:
+				top += 1
+			levels[top] = true
+			# Still water must never stand beside open air (it doesn't flow).
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var nx: int = x + d.x
+				var nz: int = z + d.y
+				# A step down to lower water is a small fall, which is fine.
+				if nx >= 0 and nz >= 0 and nx < w and nz < world.size_blocks.z and world.get_block(nx, top, nz) == VoxelDefs.AIR \
+						and world.get_block(nx, top - 1, nz) != VoxelDefs.WATER:
+					spills += 1
+					if spills <= 5:
+						print("    spill at ", Vector3i(x, top, z), " -> ", Vector2i(nx, nz))
+	check(levels.size() >= 4, "water lies at %d different levels %s" % [levels.size(), str(levels.keys())])
+	check(spills == 0, "no water stands beside open air (%d spots)" % spills)
+	check(hmax - hmin >= 35, "hills rise well above the river (ground %d to %d)" % [hmin, hmax])
+	var trees := 0
+	var conifers := 0
 	for e in world.generated_entities:
-		entities.add(e)
+		if e["type"] == "tree":
+			trees += 1
+			if e["species"] == "pine" or e["species"] == "spruce":
+				conifers += 1
+	check(conifers > trees / 5 and conifers < trees, "pine and spruce on the hills, oak and birch below (%d of %d trees)" % [conifers, trees])
+	var ids_ok := true
+	for k in world.generated_entities.size():
+		if int(world.generated_entities[k]["id"]) != k + 1 or is_same(entities.get_entity(k + 1), world.generated_entities[k]):
+			ids_ok = false
+			break
+	check(ids_ok, "generated entities keep ids 1..N, and the manager holds copies")
+	var sv := GeneratedEntities.to_save(world, entities)
+	check((sv["list"] as Array).is_empty() and (sv["removed"] as PackedInt32Array).is_empty(), "an untouched world saves no generated entities")
 
 
 func _test_meshing() -> void:
@@ -1026,6 +1082,10 @@ func _test_save_load(site: Vector3i) -> void:
 	entities.remove(entities.of_type("tree")[5]["id"])
 	clock.hours += 5.0
 	check(world.checksum() != sum_before, "world changed after save")
+	var gsv := GeneratedEntities.to_save(world, entities)
+	check((gsv["list"] as Array).size() < world.generated_entities.size() / 10,
+		"the save keeps only changed generated entities (%d of %d)" % [(gsv["list"] as Array).size(), world.generated_entities.size()])
+	check((gsv["removed"] as PackedInt32Array).size() >= 1, "a removed generated tree is saved as removed")
 	var l := SaveSystem.load_game(path, world, entities, authority, clock)
 	check(l["ok"], "loaded")
 	report["load_ms"] = l.get("ms", -1)
@@ -1975,11 +2035,17 @@ func _sim(start: float, hours: float, activity: float, wet := 0.0, warmth := 0.0
 	return [v, cause]
 
 
+## A water column at least 2 blocks deep; returns the block just under its
+## surface (world generation phase 1 has many water levels, not one).
 func _find_water_column() -> Vector3i:
-	for z in range(0, 256, 2):
-		for x in range(0, 256, 2):
-			if world.get_block(x, WorldGenerator.WATER_LEVEL - 1, z) == VoxelDefs.WATER:
-				return Vector3i(x, WorldGenerator.WATER_LEVEL - 1, z)
+	for z in range(0, world.size_blocks.z, 2):
+		for x in range(0, world.size_blocks.x, 2):
+			var h := world.surface_block_y(x, z)
+			if world.get_block(x, h + 1, z) == VoxelDefs.WATER and world.get_block(x, h + 2, z) == VoxelDefs.WATER:
+				var top := h + 2
+				while world.get_block(x, top + 1, z) == VoxelDefs.WATER:
+					top += 1
+				return Vector3i(x, top - 1, z)
 	return Vector3i(-1, -1, -1)
 
 
@@ -2505,8 +2571,11 @@ func _test_m4_water_containers(site: Vector3i) -> void:
 		check(r.get("root", "") == "spruce_root" and authority.count_item(1, "spruce_root") == 1, "loosening soil beside a spruce turns up a spruce root")
 		check(int(spruce.get("roots_spruce_root", -1)) == int(GameData.item("spruce_root")["dig"]["per_tree"]) - 1, "each spruce has a few roots to give")
 	# Root lashing and the container, crafted on the ground.
-	var top := _top_target(site + Vector3i(9, 0, 0))
-	_stand(Vector3(site.x + 9.5, site.y + 1, site.z + 1.5))
+	# The workpieces go on flat open ground of their own (the bigger map is
+	# not flat 9 blocks from every site).
+	var ws := _find_flat_site(site.x + 6, site.z)
+	var top := _top_target(ws + Vector3i(3, 0, 0))
+	_stand(Vector3(ws.x + 3.5, ws.y + 1, ws.z + 1.5))
 	_clear_inv()
 	_give_raw("spruce_root", "spruce_root", "fresh", 1)
 	_select("spruce_root")
@@ -2531,7 +2600,7 @@ func _test_m4_water_containers(site: Vector3i) -> void:
 		return
 	# Fill at the stream, drink anywhere.
 	var wc := _find_water_column()
-	var feet_y := world.ground_height_at(wc.x + 0.5, wc.z + 0.5, WorldGenerator.WATER_LEVEL + 2.0)
+	var feet_y := world.ground_height_at(wc.x + 0.5, wc.z + 0.5, wc.y + 3.0)
 	_stand(Vector3(wc.x + 0.5, feet_y, wc.z + 0.5))
 	var cell := Vector3i(wc.x * 2, wc.y * 2 + 1, wc.z * 2)
 	_select("bark_container")
@@ -3409,7 +3478,7 @@ func _test_m3_survival() -> void:
 	var wc := _find_water_column()
 	check(wc.x >= 0, "found the stream")
 	if wc.x >= 0:
-		var feet_y := world.ground_height_at(wc.x + 0.5, wc.z + 0.5, WorldGenerator.WATER_LEVEL + 2.0)
+		var feet_y := world.ground_height_at(wc.x + 0.5, wc.z + 0.5, wc.y + 3.0)
 		var bank := Vector3(wc.x + 0.5, feet_y, wc.z + 0.5)
 		_stand(bank)
 		var cell := Vector3i(wc.x * 2, wc.y * 2 + 1, wc.z * 2)
