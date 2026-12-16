@@ -13,7 +13,9 @@ var _trees_dirty := true
 var _trunks: MultiMeshInstance3D
 var _branches: MultiMeshInstance3D
 var _cones: MultiMeshInstance3D
-var _clusters: MultiMeshInstance3D   # leaf and needle clumps (spheres)
+var _clusters: MultiMeshInstance3D   # dark cores of leaf and needle clumps (spheres)
+var _cards: MultiMeshInstance3D      # the clumps' leaf cards (cut-out sprays)
+var _sprays: MultiMeshInstance3D     # spruce branch cards (one drooping branch each)
 var _material: ShaderMaterial
 var shadows := true
 var _scatter := {}               # shape -> MultiMeshInstance3D
@@ -58,6 +60,8 @@ func _init(e: EntityManager) -> void:
 	cluster_mesh.radial_segments = 10
 	cluster_mesh.rings = 6
 	_clusters = _mmi(cluster_mesh)
+	_cards = _mmi(_card_clump(11, 9))
+	_sprays = _mmi(_branch_card())
 	for shape in ["rod", "rock", "flake", "bundle", "sheet", "cord", "log", "box", "pile", "plant"]:
 		_scatter[shape] = _mmi(_shape_mesh(shape))
 	e.entity_added.connect(_on_added)
@@ -229,7 +233,7 @@ static func item_color(st: Dictionary) -> Color:
 func set_shadows(on: bool) -> void:
 	shadows = on
 	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for mi in [_trunks, _branches, _cones, _clusters]:
+	for mi in [_trunks, _branches, _cones, _clusters, _cards, _sprays]:
 		mi.cast_shadow = mode
 	for mi in _scatter.values():
 		(mi as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -280,13 +284,15 @@ func _on_reset() -> void:
 func _rebuild_trees() -> void:
 	_trees_dirty = false
 	var trees := entities.of_type("tree")
-	var lists := {"trunks": [], "branches": [], "cones": [], "clusters": []}
+	var lists := {"trunks": [], "branches": [], "cones": [], "clusters": [], "cards": [], "sprays": []}
 	for e in trees:
 		_tree_parts(e, lists)
 	_fill(_trunks, lists["trunks"])
 	_fill(_branches, lists["branches"])
 	_fill(_cones, lists["cones"])
 	_fill(_clusters, lists["clusters"])
+	_fill(_cards, lists["cards"])
+	_fill(_sprays, lists["sprays"])
 
 
 ## The parts of one standing tree, by species (shapes follow the real trees):
@@ -311,26 +317,46 @@ func _tree_parts(e: Dictionary, lists: Dictionary) -> void:
 	var green: Color = {"spruce": Color(0.17, 0.29, 0.19), "pine": Color(0.25, 0.36, 0.27),
 		"oak": Color(0.30, 0.40, 0.20), "birch": Color(0.36, 0.45, 0.23)}.get(species, Color(0.27, 0.38, 0.21))
 	# Built upright at the origin, then leaned and moved into place.
-	var local := {"trunks": [], "branches": [], "cones": [], "clusters": []}
+	var local := {"trunks": [], "branches": [], "cones": [], "clusters": [], "cards": [], "sprays": []}
 	var spread := rng.randf_range(0.8, 1.25)          # crown width
 	var side := rng.randf() * TAU                      # the crown's heavy side
 	var lop := Vector3(cos(side), 0, sin(side)) * h * rng.randf_range(0.0, 0.06)
 	match species:
 		"spruce":
+			# Norway spruce: a spire of whorls. Each whorl is a ring of
+			# drooping branch cards round a thin dark core, so the outline is
+			# made of real branches. Without card art the tiers are solid cones.
 			_limb(Vector3.ZERO, Vector3(0, h * 0.9, 0), r, bark, bark_tex, local, true)
-			var n := rng.randi_range(5, 8)
+			var spray_tex := tex_data("card.spruce", 1)
+			var n := rng.randi_range(6, 9)
 			var y0 := h * rng.randf_range(0.1, 0.28)
 			var narrow := rng.randf_range(0.2, 0.29) * spread
 			for i in n:
 				var t := float(i) / float(n - 1)
 				if i > 0 and i < n - 1 and rng.randf() < 0.15:
-					continue   # a gap where a tier died back
-				var w := h * narrow * (1.0 - t * 0.82) * rng.randf_range(0.82, 1.12)
+					continue   # a gap where a whorl died back
+				var w := h * narrow * (1.0 - t * 0.85) * rng.randf_range(0.82, 1.12)
 				var th := h * 0.24 * (1.0 - t * 0.35) * rng.randf_range(0.85, 1.1)
 				var y := y0 + (h * 0.98 - y0 - th) * t
-				var off := lop * (1.0 - t) + Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)) * w * 0.08
-				var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(w * rng.randf_range(0.9, 1.1), th, w))
-				local["cones"].append([Transform3D(basis, off + Vector3(0, y + th * 0.5, 0)), green, _crown_tint(crown_tex, 0.9 + 0.16 * t)])
+				var off := lop * (1.0 - t)
+				var core_w := w if spray_tex == UNTEXTURED else w * 0.6
+				var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(core_w, th, core_w))
+				local["cones"].append([Transform3D(basis, off + Vector3(0, y + th * 0.5, 0)), green,
+					_crown_tint(crown_tex, (0.9 + 0.16 * t) * (1.0 if spray_tex == UNTEXTURED else 0.6))])
+				if spray_tex == UNTEXTURED:
+					continue
+				var count := rng.randi_range(13, 17) - int(t * 5.0)
+				var start := rng.randf() * TAU
+				for k in count:
+					var yaw := start + k * TAU / count + rng.randf_range(-0.25, 0.25)
+					var droop := rng.randf_range(0.15, 0.45)
+					var roll := rng.randf_range(-0.7, 0.7)
+					var length := w * rng.randf_range(1.0, 1.3)
+					var b := Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, -droop) * Basis(Vector3.RIGHT, roll)
+					b = b.scaled(Vector3(length, length * 0.75, length))
+					var tint := spray_tex
+					tint.b = rng.randf_range(0.88, 1.1) * (0.92 + 0.12 * t)
+					local["sprays"].append([Transform3D(b, off * 0.5 + Vector3(0, y + th * 0.85, 0)), green, tint])
 		"pine":
 			# Old pines lose their lower limbs: a long bare trunk, crown on top.
 			var crown_frac := rng.randf_range(0.22, 0.42)
@@ -399,6 +425,21 @@ func _tree_parts(e: Dictionary, lists: Dictionary) -> void:
 					var s := sh * rng.randf_range(0.045, 0.075) * (1.0 - t * 0.3) * spread
 					local["clusters"].append([Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(s, s * rng.randf_range(1.15, 1.5), s)), c),
 						green, _crown_tint(crown_tex, rng.randf_range(0.9, 1.1))])
+	# Leaf and needle clumps are leaf cards (cut-out sprays at many angles,
+	# so the outline is ragged) round a smaller, darker core that hides the
+	# gaps. Without card art a clump stays a plain textured blob.
+	var card_tex := tex_data("card." + species, 1)
+	if card_tex != UNTEXTURED:
+		var cores := []
+		for part in local["clusters"]:
+			var t: Transform3D = part[0]
+			var turn := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.3, 0.3))
+			var tint := card_tex
+			tint.b = rng.randf_range(0.9, 1.1)
+			local["cards"].append([Transform3D(t.basis * turn, t.origin), part[1], tint])
+			var core := _crown_tint(part[2], 0.5)
+			cores.append([Transform3D(t.basis.scaled(Vector3(0.45, 0.45, 0.45)), t.origin), (part[1] as Color).darkened(0.3), core])
+		local["clusters"] = cores
 	# Lean the whole tree by its recorded lean, then move it into place.
 	var lean := deg_to_rad(float(e.get("lean", 0.0)))
 	var ld := float(e.get("lean_dir", 0.0))
@@ -409,6 +450,58 @@ func _tree_parts(e: Dictionary, lists: Dictionary) -> void:
 	for key in local:
 		for part in local[key]:
 			lists[key].append([xf * (part[0] as Transform3D), part[1], part[2]])
+
+
+## One crown clump of leaf cards: `count` quads at fixed pseudo-random
+## angles within a unit sphere. Normals point out from the centre, so the
+## clump shades like a rounded mass while its edges stay ragged.
+static func _card_clump(count: int, seed_n: int) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_n
+	var v := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var n := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for k in count:
+		var basis := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-1.2, 1.2))
+		var c := Vector3(rng.randf_range(-0.3, 0.3), rng.randf_range(-0.2, 0.25), rng.randf_range(-0.3, 0.3))
+		var size := rng.randf_range(0.85, 1.1)
+		var b := v.size()
+		for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			var q: Vector2 = corner
+			var pos := c + basis * Vector3(q.x * size, q.y * size, 0)
+			v.append(pos)
+			n.append((pos + Vector3(0, 0.3, 0)).normalized())
+			uv.append(Vector2((q.x + 1) * 0.5, (1 - q.y) * 0.5))
+		idx.append_array([b, b + 2, b + 1, b, b + 3, b + 2])
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_NORMAL] = n
+	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
+
+
+## One spruce branch card: a quad running out from the trunk (x 0 to 1),
+## its twig near the top edge so the needle sprays hang below it. Normals
+## lean up and out so the whorl lights like a skirt of foliage.
+static func _branch_card() -> ArrayMesh:
+	var v := PackedVector3Array([Vector3(0, -0.75, 0), Vector3(1, -0.75, 0), Vector3(1, 0.25, 0), Vector3(0, 0.25, 0)])
+	var uv := PackedVector2Array([Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)])
+	var nrm := Vector3(0.5, 0.8, 0).normalized()
+	var n := PackedVector3Array([nrm, nrm, nrm, nrm])
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_NORMAL] = n
+	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 2, 1, 0, 3, 2])
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
 
 
 ## A limb from a to b as a tapered branch cylinder.

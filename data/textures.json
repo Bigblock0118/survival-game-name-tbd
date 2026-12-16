@@ -24,7 +24,7 @@
 		"LIMESTONE_RUBBLE": {"all": ["limestone_rubble"]},
 		"CHERT_RUBBLE": {"all": ["chert_rubble"]}
 	},
-	"_entities_note": "Trees and plants, drawn by EntityViews: bark.<species> on trunks, branches, stumps and logs; foliage.<species> on crowns (needles or leaves); plant.<species> is a cut-out sprite (RGBA) on crossed quads.",
+	"_entities_note": "Trees and plants, drawn by EntityViews: bark.<species> on trunks, branches, stumps and logs; foliage.<species> on crowns (needles or leaves); card.<species> is a cut-out leaf spray (RGBA) on the crossed cards that make up crown clumps; plant.<species> is a cut-out sprite (RGBA) on crossed quads.",
 	"entities": {
 		"bark.oak": "bark_oak",
 		"bark.birch": "bark_birch",
@@ -34,6 +34,10 @@
 		"foliage.spruce": "needles_spruce",
 		"foliage.oak": "leaves_oak",
 		"foliage.birch": "leaves_birch",
+		"card.oak": "card_oak",
+		"card.birch": "card_birch",
+		"card.pine": "card_pine",
+		"card.spruce": "spray_spruce",
 		"plant.nettle": "plant_nettle"
 	},
 	"items": {
