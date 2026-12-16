@@ -574,13 +574,12 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
 - **Where M4.1 stands (for picking it up; keep this current):**
   - On main: batch 1 (animals, hunting, butchery), batch 2 (coppice, traps, cords), batch 3 (hide work and clothing) and weaving (`Weaving`, the woven fish trap).
   - Batch 4 is built in steps, each its own PR:
-    - Step 1, tool forms, the stone-tipped spear and birch tar: branch `claude/m41-tool-forms` (PR 68).
-    - Step 2, bone working (bone material, awl, eyed needle for stitched clothing, pressure flaker): built on branch `claude/m41-bone-working`, stacked on step 1 (merge PR 68 first).
+    - Step 1, tool forms, the stone-tipped spear and birch tar: on main (PR 68).
+    - Step 2, bone working (bone material, awl, eyed needle for stitched clothing, pressure flaker): built on branch `claude/m41-bone-working`.
     - Step 3, the bow (staves with knot flaws), arrows (a stacking ammunition category), and the spear-thrower with darts (question 31: added by Block).
     - Step 4, the net and pit traps.
   - Waiting on other work:
-    - Wearing clothing needs the wear slots and equipment screen (HUD thread, PR 60 and after). They call `Clothing.comfort_shift`.
-    - Wet fur drying while hung by a fire, and hide-lined boiling pits, wait for the same worn area.
+    - Wet fur drying while hung by a fire, and hide-lined boiling pits, are not built yet. The wear slots and equipment screen they waited on are on main (PR 67), and worn clothing already counts through `Clothing.comfort_shift`.
   - Not started:
     - Batch 4 steps 3 and 4 (listed above). Step 3 is next.
     - Batch 5: the other species, food caches and raiders, rendering fat and marrow, and fur treatment with fat or beeswax (question 9, the `treated` flag `Clothing` already reads).
