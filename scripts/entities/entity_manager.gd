@@ -16,7 +16,7 @@ var _buckets := {}       # Vector2i -> Array of ids
 var _keys := {}          # id -> Array of bucket keys
 ## Index of the few entity types stepped every game minute (fires), so the
 ## step doesn't scan thousands of trees and items.
-const INDEXED := ["fire", "vessel"]
+const INDEXED := ["fire", "vessel", "animal"]
 var _typed := {}         # type -> {id: true}
 
 
@@ -45,6 +45,14 @@ func changed(id: int) -> void:
 		_bucket_remove(id)
 		_bucket_add(id)
 		entity_changed.emit(id)
+
+
+## An animal moved: re-bucket it without rebuilding its view (views read
+## animal positions every frame).
+func moved(id: int) -> void:
+	if entities.has(id):
+		_bucket_remove(id)
+		_bucket_add(id)
 
 
 func get_entity(id: int) -> Dictionary:
@@ -126,6 +134,14 @@ static func aabb_of(e: Dictionary) -> AABB:
 			return AABB(p - Vector3(0.25, 0, 0.25), Vector3(0.5, 0.25, 0.5))
 		"store":
 			return AABB(p - Vector3(0.22, 0, 0.22), Vector3(0.44, 0.3, 0.44))
+		"animal":
+			return Animals.aabb_of(e)
+		"trap":
+			return AABB(p - Vector3(0.25, 0, 0.25), Vector3(0.5, 0.3, 0.5))
+		"carcass":
+			var s := Animals.size_of({"species": e["species"]})
+			var r := maxf(s.x, s.z) * 0.5
+			return AABB(p - Vector3(r, 0, r), Vector3(2.0 * r, maxf(0.12, s.y * 0.5), 2.0 * r))
 	return AABB(p, Vector3.ONE * 0.1)
 
 

@@ -39,6 +39,9 @@ var survived_until := -1.0  # game hour that survival meters have been stepped t
 var warmth_sources := {}
 var debug_warmth_c := 0.0   # F6 stand-in for fire and shelter
 var survival_frozen := false   # F6 / tests: meters don't change
+## Animals (M4.1): spawn and move them each frame (tests turn this off).
+var wildlife := true
+var _animal_accum := 0.0
 ## Milliseconds source for swing-rate validation (tests replace it).
 var now_ms: Callable = func() -> int: return Time.get_ticks_msec()
 
@@ -281,9 +284,13 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 			"vessel":
 				return HotStones.tong_seconds(tool_id, ht[1]) if HotStones.can_tong(tool_id) else 0.0
 			"plant":
-				return Gathering.dig_plant_seconds(tool_id, ht[1]) if Gathering.plant_dug(e) and Gathering.can_dig_plant(tool_id) else 0.0
+				return Gathering.dig_plant_seconds(tool_id, ht[1], e) if Gathering.plant_dug(e) and Gathering.can_dig_plant(tool_id, e) else 0.0
 			"mortar":
 				return Mortars.SWING_S if Mortars.is_pestle(tool_id) and Mortars.loaded(e) > 0 else 0.0
+			"animal":
+				return Hunting.swing_seconds(tool_id, ht[1]) if Hunting.can_strike(tool_id) else 0.0
+			"carcass":
+				return Butchery.swing_seconds(tool_id, ht[1]) if Butchery.can_butcher(tool_id) else 0.0
 			"item":
 				var act := Firewood.action_for(tool_id, e.get("item", ""))
 				return Firewood.swing_seconds(tool_id, act, ht[1]) if act != "" else 0.0
@@ -323,10 +330,12 @@ func work_progress(pid: int, target: Dictionary) -> float:
 					var need := Fires.strokes_needed(e, ht[0], ht[1], Survival.craft_mult(vitals(pid)))
 					return float(e.get("drill", 0)) / need if need > 0 else 0.0
 				"plant":
-					return float(e.get("dig_work", 0)) / Gathering.dig_plant_swings(e, tool_id) if Gathering.plant_dug(e) and Gathering.can_dig_plant(tool_id) else 0.0
+					return float(e.get("dig_work", 0)) / Gathering.dig_plant_swings(e, tool_id) if Gathering.plant_dug(e) and Gathering.can_dig_plant(tool_id, e) else 0.0
 				"item":
 					var act := Firewood.action_for(tool_id, e.get("item", ""))
 					return float(e.get("split_work", 0)) / Firewood.swings_needed(tool_id, act) if act != "" else 0.0
+				"carcass":
+					return float(e["work"]) / Butchery.swings_needed(e, tool_id) if Butchery.can_butcher(tool_id) else 0.0
 	return 0.0
 
 
@@ -347,6 +356,14 @@ func request_swing(pid: int, target: Dictionary) -> Dictionary:
 				return Shapes.take_down(self, pid, mc)
 			return Digging.swing_voxel(self, pid, ht[0], ht[1], mc)
 	return _fail(pid, "")
+
+
+## Throw the held throwing stick or spear along `dir` (right click with
+## nothing in reach; Hunting).
+func request_throw(pid: int, dir: Vector3) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return Hunting.throw(self, pid, dir)
 
 
 ## Collect a loose cell by hand, whatever is selected (hold E).
@@ -400,6 +417,12 @@ func cure_now() -> void:
 
 
 func tick(delta: float) -> void:
+	if wildlife:
+		_animal_accum += delta
+		if _animal_accum >= float(Animals.cfg("spawn")["check_s"]):
+			_animal_accum = 0.0
+			Animals.keep_population(self)
+		Animals.step_all(self, delta)
 	_cure_accum += delta
 	if _cure_accum >= Gathering.CURE_INTERVAL:
 		_cure_accum = 0.0
@@ -448,10 +471,14 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 		return _fail(pid, "Move hot stones into the tub with tongs.")
 	if e["type"] == "mortar":
 		return Mortars.grind(self, pid, id, e, tool_id, q)
+	if e["type"] == "animal":
+		return Hunting.strike(self, pid, id, e, tool_id, q)
+	if e["type"] == "carcass":
+		return Butchery.swing(self, pid, id, e, tool_id, q)
 	if e["type"] == "plant" and Gathering.plant_dug(e):
-		if Gathering.can_dig_plant(tool_id):
+		if Gathering.can_dig_plant(tool_id, e):
 			return Gathering.dig_plant(self, pid, id, e, tool_id, q)
-		return _fail(pid, "Dig the roots out with a digging stick.")
+		return _fail(pid, Gathering.dig_hint(e))
 	if e["type"] == "item" and tool_id != ToolDefs.HAND:
 		return Firewood.swing(self, pid, id, e, tool_id, q)
 	if Resin.scrapes(e) and Gathering.can_strip(tool_id):
@@ -498,6 +525,8 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return Mortars.interact(self, pid, int(target["id"]), e)
 				"store":
 					return FoodStores.interact(self, pid, int(target["id"]), e)
+				"trap":
+					return Traps.interact(self, pid, int(target["id"]), e)
 			if Embers.fungus_left(e) > 0:
 				return Embers.gather(self, pid, int(target["id"]), e)
 			feedback.emit(pid, TreeLogic.describe(e))
@@ -555,6 +584,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 			return Mortars.add(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "store":
 			return FoodStores.add(self, pid, int(target["id"]), fe, addr)
+	if Traps.is_trap_item(item):
+		return Traps.set_trap(self, pid, addr, target)
 	if FoodStores.is_box_item(item):
 		return FoodStores.set_down_box(self, pid, addr, target)
 	if FoodStores.is_lining(item) and target.get("kind", "") == "voxel" and target.get("normal", Vector3i.ZERO) == Vector3i(0, 1, 0) \
