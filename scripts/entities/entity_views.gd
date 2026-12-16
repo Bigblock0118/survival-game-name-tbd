@@ -25,6 +25,10 @@ var _surfaces := {}            # "key|tint|flat|tiles" -> Material, shared by bu
 var shadows := true
 var _scatter := {}               # shape -> MultiMeshInstance3D
 var _scatter_dirty := true
+## Game clock for plant growth stages (PlantGrowth); plants are redrawn once
+## a game hour so stands move through their stages. Set by main.
+var clock: GameClock
+var _plant_hour := -1
 const SCATTER_TYPES := ["item", "plant"]
 const ENTITY_SHADER := "res://scripts/entities/entity_textured.gdshader"
 const LOG_SHADER := "res://scripts/entities/log_textured.gdshader"
@@ -104,6 +108,9 @@ func _process(delta: float) -> void:
 		n.rotation.y = lerp_angle(n.rotation.y, float(e.get("yaw", 0.0)), minf(1.0, delta * 8.0))
 	if _trees_dirty:
 		_rebuild_trees()
+	if clock != null and floori(clock.hours) != _plant_hour:
+		_plant_hour = floori(clock.hours)
+		_scatter_dirty = true
 	if _scatter_dirty:
 		_rebuild_scatter()
 
@@ -183,6 +190,33 @@ static func tex_data(key: String, mode := 0, bright := 1.0) -> Color:
 	return Color(float(layer), float(mode), bright, 0.0)
 
 
+## A plant patch's sprite: its growth stage's look (a variant per stand) at
+## its height now (PlantGrowth). Species without stage art keep the old
+## single sprite, drawn low and dull while picked.
+func _plant_instance(e: Dictionary, p: Vector3, yaw: float) -> Array:
+	var sp := String(e.get("species", ""))
+	var pc: Array = GameData.plant(sp).get("color", [0.27, 0.42, 0.2])
+	var col := Color(float(pc[0]), float(pc[1]), float(pc[2]))
+	var hours := clock.hours if clock != null else GameClock.START_HOUR
+	var key := "plant.%s_%s" % [sp, PlantGrowth.stage(e, hours)]
+	var nv := BlockTextures.entity_variants(key)
+	if nv > 0:
+		var hm := PlantGrowth.height(e, hours)   # sprite quads are 0.6 m
+		var w := sqrt(hm / 0.6) * (0.9 + 0.2 * PlantGrowth.stand_hash(e, 9))
+		var pb := Basis(Vector3.UP, yaw).scaled(Vector3(w, hm / 0.6, w))
+		var tint := 0.92 + 0.16 * PlantGrowth.stand_hash(e, 11)
+		var layer := BlockTextures.entity_layer(key) + PlantGrowth.variant(e, nv)
+		return [Transform3D(pb, p + Vector3(0, hm * 0.5, 0)), Color(col.r * tint, col.g * tint, col.b * tint),
+			Color(float(layer), 1.0, 1.0, 0.0)]
+	var hm0 := PlantGrowth.full_height(e)
+	var pb0 := Basis(Vector3.UP, yaw).scaled(Vector3(sqrt(hm0 / 0.6), hm0 / 0.6, sqrt(hm0 / 0.6)))
+	var picked := Gathering.plant_picked(e)
+	if picked:   # picked: low and dull until it regrows
+		pb0 = pb0.scaled(Vector3(0.8, 0.35, 0.8))
+		col = col.lerp(Color(0.45, 0.4, 0.28), 0.5)
+	return [Transform3D(pb0, p + Vector3(0, hm0 * (0.175 if picked else 0.5), 0)), col, tex_data("plant." + sp, 1)]
+
+
 static func shape_of(item_id: String) -> String:
 	var d := GameData.item(item_id)
 	if d.has("look"):
@@ -207,16 +241,7 @@ func _rebuild_scatter() -> void:
 		var p: Vector3 = e["pos"]
 		var yaw := float(int(e["id"]) * 2654435761 % 6283) / 1000.0
 		if t == "plant":
-			var pc: Array = GameData.plant(e["species"]).get("color", [0.27, 0.42, 0.2])
-			var col := Color(float(pc[0]), float(pc[1]), float(pc[2]))
-			var hm := float(GameData.plant(e["species"]).get("height_m", 0.6))   # sprite quads are 0.6 m
-			var pb := Basis(Vector3.UP, yaw).scaled(Vector3(sqrt(hm / 0.6), hm / 0.6, sqrt(hm / 0.6)))
-			var picked := Gathering.plant_picked(e)
-			if picked:   # picked: low and dull until it regrows
-				pb = pb.scaled(Vector3(0.8, 0.35, 0.8))
-				col = col.lerp(Color(0.45, 0.4, 0.28), 0.5)
-			lists["plant"].append([Transform3D(pb, p + Vector3(0, hm * (0.175 if picked else 0.5), 0)), col,
-				tex_data("plant." + String(e.get("species", "")), 1)])
+			lists["plant"].append(_plant_instance(e, p, yaw))
 			continue
 		var shape := shape_of(e["item"])
 		var basis := Basis(Vector3.UP, yaw)
