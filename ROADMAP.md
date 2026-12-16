@@ -158,7 +158,7 @@ Block added these to the plan after a research write-up on historically accurate
 **Later Stone Age (Stage 2), on the "not yet placed" list:**
 
 - **Stone-tipped spear:** knap a point, split the shaft for a socket, seat the point, glue it (spruce resin, later birch tar) and bind it with sinew or cordage. The same steps as M3.1 hafting plus the planned glue step. Better penetration on larger animals; the point can snap or come loose. Birch tar on flint flakes at Campitello, Italy, is at least 191,000 years old.
-- **Stone knife** (a sharp flake with a handle; decided by Block, comes in M4 after spruce resin glue, see "Stone knife" under M4): Ötzi's dagger was a flint blade in an ash handle bound with sinew, in a lime-bast sheath.
+- **Stone knife** (a sharp flake with a handle; decided by Block, comes in M4 after spruce resin glue, see the "Stone knife" bullet under "Tools that need fire" in M4): Ötzi's dagger was a flint blade in an ash handle bound with sinew, in a lime-bast sheath.
 - **Eyed bone needle,** for the "proper stitching" that hide clothing does best with (Eurasia, about 40,000–20,000 years ago).
 - **Pressure flaker** (retoucher): a wooden stick with an antler tip, like Ötzi's. Better retouching of flakes and the tool for fine arrowheads: less quality lost and fewer fractures than the hammerstone.
 - **Wattle fish weir:** stakes and hazel wattle set in a V or Z across a current, leading fish into basket traps. Needs upkeep and can be rebuilt for years (one Danish weir was used for at least 43 years). Traps come out for winter.
@@ -368,10 +368,6 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
     - **Acorn bread and pancakes:** acorns cracked with the hammerstone, leached of their bitter tannins (the leaching already decided under Foraging), then pounded to flour in the mortar. Valley oak acorns went into bread and pancakes (same source).
     - **Storage food:** dried flour and whole acorns spoil slowly, so they are winter food. Ground cattail and fern roots made a dried flour that could be stored and cooked later, about 30,000 years ago, and stored acorns kept for up to a decade because their tannins preserve them.
     - **Later, with stews:** meal thickens stews (stews already come later; see "Boiled foods" under M4 Fire). Mesolithic pots show plant foods cooked together with fish ([University of York, 2026](https://www.york.ac.uk/archaeology/about/news/2026/bioarchaeological-research-mesolithic-cuisine/)).
-
-**Stone knife: a sharp flake with a handle (decided by Block; in M4, right after spruce resin glue, decided by Block)**
-
-- Carve a short handle from a stick, split or carve a slot in one end, seat a sharp flake, glue it (optional; spruce resin, later birch tar) and bind it with cordage or sinew. An assembly recipe like the hafted axe. The handle makes the flake safer and more comfortable to work with, so the knife cuts, carves and butchers faster and lasts longer than a bare flake. A worn flake can be retouched in the handle or swapped for a fresh one. Ötzi's dagger was built this way: a flint blade in an ash handle bound with sinew.
 
 ### M4.1: Fish and small game (decided by Block)
 
