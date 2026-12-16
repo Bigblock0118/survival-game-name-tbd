@@ -525,6 +525,15 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 		var ig: Dictionary = d.get("tool", {}).get("ignite", {})
 		if not ig.is_empty() and (float(ig.get("swing", 0.0)) <= 0.0 or int(ig.get("strokes", 0)) < 1):
 			errors.append("item %s: ignite needs swing > 0 and strokes >= 1" % iid)
+		var spk: Dictionary = ig.get("spark", {})
+		if not spk.is_empty():
+			if (spk.get("strikers", []) as Array).is_empty():
+				errors.append("item %s: spark needs strikers" % iid)
+			for sk in spk.get("strikers", []):
+				if not items.has(str(sk)):
+					errors.append("item %s: spark striker '%s' is not an item" % [iid, sk])
+			if float(spk.get("amadou_mult", 0.0)) <= 0.0:
+				errors.append("item %s: spark amadou_mult must be above 0" % iid)
 
 
 static func _validate_plants(db: Dictionary, errors: Array[String]) -> void:

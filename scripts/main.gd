@@ -552,10 +552,17 @@ func _target_info() -> Array:
 						acts.append(["Hold LMB", "No hot stones in it yet", false])
 				elif e["stage"] == "laid":
 					var need := Fires.strokes_needed(e, tool, _tool_q, Survival.craft_mult(authority.vitals(1)))
-					if need > 0:
+					if need > 0 and Sparks.is_spark(tool):
+						var why := Sparks.refusal(authority, 1, e, tool) if not (e.get("tinder", {}) as Dictionary).is_empty() else "Put tinder on it first"
+						need = Sparks.strokes(authority, 1, tool, need)
+						if why == "":
+							acts.append(["Hold LMB", "Strike sparks: %d strikes (~%.0f s)" % [need, need * Fires.stroke_seconds(tool, _tool_q)], true])
+						else:
+							acts.append(["Hold LMB", why, false])
+					elif need > 0:
 						acts.append(["Hold LMB", "Drill an ember: %d strokes (~%.0f s)" % [need, need * Fires.stroke_seconds(tool, _tool_q)], true])
 					else:
-						acts.append(["Hold LMB", "Light it: needs a fire drill or bow drill", false])
+						acts.append(["Hold LMB", "Light it: needs a fire drill, bow drill or pyrite", false])
 				if not FireHardening.list(e).is_empty():
 					var hx: Dictionary = FireHardening.list(e)[FireHardening.list(e).size() - 1]
 					acts.append(["E", {"hardened": "Take the hardened stick off", "charred": "Take the charring stick off"}.get(

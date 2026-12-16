@@ -168,6 +168,13 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
 
+## Also in this build: M4 flint and pyrite sparks (first draft)
+
+- Pyrite nodules are a dug plant species (`pyrite_nodules`) at `outcrop_edge`, rarer than ochre (density 0.15): a digging stick gets 1 nodule, and the spot shows another in 30 game days. `pyrite` is a new stone material.
+- A pyrite nodule is an improvised tool with an `ignite` block that has a new `spark` key. Held on the hotbar, it lights laid tinder through the same hold-LMB path as the drills, in a new `Sparks` helper.
+- It needs a flint or chert striker carried (sharp flake, chert nodule, chert core or hand axe). Without amadou the tinder must be at least 90% dry (dried birch bark or grass), and dry bark takes 11 strikes (about 4 s, against 12 s for a fire drill). Carrying amadou, the sparks are caught on it first: any tinder, half the strikes, and one amadou is used. Lighting never fails by chance.
+- The fire HUD shows strikes, or why the sparks won't catch. The field guide's Fire page has a Sparks paragraph. `GameData` validates the `spark` key. 9 new smoke checks.
+
 ## Also in this build: M4 ochre in hafting glue (first draft)
 
 - Red ochre seams are a dug plant species (`ochre_seam`) at a new place, `outcrop_edge`: the grassy foot of the limestone hill. A digging stick gets 2 lumps, and the seam renews in 20 game days.
