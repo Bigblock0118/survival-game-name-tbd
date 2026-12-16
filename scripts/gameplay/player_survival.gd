@@ -95,7 +95,8 @@ static func step_all(a: GameAuthority) -> void:
 			var p: Dictionary = a.players[pid]
 			var v: Dictionary = p["vitals"]
 			var act := work_level if t < float(p.get("active_until", -1.0)) else float(live[pid][0])
-			var ctx := {"air_c": Survival.air_c(t), "warmth_c": warmth_c(a, pid), "activity": act, "water_depth_m": live[pid][1], "head_under": live[pid][3]}
+			var ctx := {"air_c": Survival.air_c(t), "warmth_c": warmth_c(a, pid), "activity": act, "water_depth_m": live[pid][1], "head_under": live[pid][3],
+				"worn": Inventory.worn_stacks(a.inventory(pid))}
 			for ev in Survival.step(v, step, ctx):
 				if ev["kind"] == "death":
 					die(a, pid, ev["cause"])

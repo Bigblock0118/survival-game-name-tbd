@@ -99,6 +99,7 @@ func _run() -> void:
 	_test_m41_traps(_find_flat_site(320, 260))
 	_test_storage(_find_flat_site(300, 260))
 	_test_planks_and_frames(_find_flat_site(310, 280))
+	_test_m41_hides(_find_flat_site(330, 240))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_swimming()
@@ -2725,6 +2726,17 @@ func _test_wear_slots() -> void:
 	check(Inventory.move(inv, "hotbar:0", "worn:0") != "", "a stick can't be worn")
 	check(Inventory.worn_addr("rough_fibre_wraps") == "worn:%d" % Inventory.WORN_SLOTS.find("shoes") and Inventory.worn_addr("stick") == "",
 		"each piece of clothing has its slot")
+	var same := true
+	for sl in Inventory.WORN_SLOTS:
+		same = same and GameData.WEAR_SLOTS.has(sl)
+	check(same and GameData.WEAR_SLOTS.size() == Inventory.WORN_SLOTS.size() + 1, "the worn area has every wear slot (and back)")
+	var vv := Survival.new_vitals()
+	vv["wet"] = 0.0
+	var inv2 := Inventory.create()
+	var base_need := Survival.comfort_c(vv, Inventory.worn_stacks(inv2))
+	check(_approx(base_need, Survival.comfort_c(vv)), "the starting clothes are the baseline the comfort temperature assumes")
+	inv2["worn"][Inventory.WORN_SLOTS.find("jacket")] = {"item": "fur_cloak", "count": 1, "q": 60.0}
+	check(Survival.comfort_c(vv, Inventory.worn_stacks(inv2)) < base_need - 3.0, "a worn fur cloak lowers the warmth you need")
 	var body := PlayerModel.build(Inventory.worn_ids(Inventory.create()))
 	check(body.get_child_count() > 0 and PlayerModel.has_model("rough_fibre_tunic") and PlayerModel.has_model("rough_fibre_leggings") and PlayerModel.has_model("rough_fibre_wraps"),
 		"the starting clothes are drawn on the body")
@@ -5641,6 +5653,137 @@ func _test_m41_traps(site: Vector3i) -> void:
 	var sin := Crafting.output_stack({"src": Quality.make_stack("sinew"), "recipe": "sinew_cord", "taken": {}, "surface": "ground"}, {}, "hands", -1.0)
 	check(bast.get("item", "") == "cordage" and bast["state"]["parts"][0]["material"] == "willow_bast" and sin["state"]["parts"][0]["material"] == "sinew",
 		"withies twist into inner-bark cord and sinew into sinew cord")
+	_clear_inv()
+	clock.hours = saved_hours
+	_put_player(saved_pos)
+	authority.survival_frozen = false
+
+
+func _scrape_pelt(site: Vector3i, with_brush: bool) -> Dictionary:
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("hare_pelt"))
+	if with_brush:
+		authority.give_stack(1, Quality.make_stack("grass_brush"))
+	_select("hare_pelt")
+	var w := authority.request_place(1, "", _top_target(site))
+	var wid: int = w.get("id", -1)
+	authority.request_craft_choose(1, wid, "scrape_hare")
+	_hold_last("scraper")
+	var r := {}
+	for i in 30:
+		tick(5000)
+		r = authority.request_swing(1, _fire_at(wid))
+		if r.get("completed", false) or r.get("stage_done", false):
+			break
+	if r.get("stage_done", false):
+		_hold_last("grass_brush")
+		r = _work_until_done(wid)
+	return r
+
+
+func _test_m41_hides(site: Vector3i) -> void:
+	print("-- M4.1 hide work: scraping, rawhide, brain tanning, smoke, clothing, grass uses")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the hide tests")
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	var saved_hours := clock.hours
+	authority.survival_frozen = true
+	_stand(Vector3(site.x + 0.5, site.y + 1, site.z + 1.5))
+	check(str(GameData.animals_cfg("carcass")["hare"]).contains("brains") and str(GameData.animals_cfg("carcass")["wolf"]).contains("brains"),
+		"jointing a hare or wolf gives its brains")
+	var rot := Quality.make_stack("hare_pelt")
+	Spoilage.rot(rot)
+	check(Spoilage.perishable("hare_pelt") and rot["item"] == "rotten_hide", "a fresh pelt spoils, into a rotten hide")
+	# Scraping with the stone scraper; the grass brush is an optional step that helps.
+	var plain := _scrape_pelt(site, false)
+	var brushed := _scrape_pelt(site + Vector3i(2, 0, 0), true)
+	var ps: Dictionary = plain.get("output", {})
+	var bs: Dictionary = brushed.get("output", {})
+	check(plain.get("completed", false) and ps.get("item", "") == "hare_pelt_scraped" and ps["state"]["parts"][0]["condition"] == "scraped",
+		"a stone scraper fleshes a fresh hare pelt into a scraped pelt")
+	check(brushed.get("completed", false) and float(bs.get("q", 0)) > float(ps.get("q", 0)),
+		"brushing it clean with a grass brush raises its quality (%d vs %d)" % [roundi(float(bs.get("q", 0))), roundi(float(ps.get("q", 0)))])
+	# Drying on a rack away from a fire: rawhide.
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	var rack := {"type": "rack", "pos": at + Vector3(6.0, 0, 0), "stacks": [ps.duplicate(true)]}
+	check(DryingRacks.hangs("hare_pelt_scraped") and DryingRacks.hangs("hare_pelt_brained") and not DryingRacks.hangs("hare_pelt"),
+		"scraped and brain-tanned pelts hang on a rack; a fresh one must be scraped first")
+	DryingRacks.dry_food(authority, rack, DryingRacks.dry_hours("hare_pelt_scraped") + 0.5, 12.0 + DryingRacks.dry_hours("hare_pelt_scraped"))
+	check(rack["stacks"][0]["item"] == "hare_rawhide", "a scraped pelt dries stiff into rawhide on the rack")
+	var thong := Crafting.output_stack({"src": Quality.make_stack("wolf_rawhide"), "recipe": "thong_wolf", "taken": {}, "surface": "ground"}, {}, "chert_flake", 50.0)
+	check(thong.get("item", "") == "cordage" and int(thong["count"]) == 8 and thong["state"]["parts"][0]["material"] == "rawhide",
+		"wolf rawhide cuts into 8 lengths of rawhide thong")
+	check(WaterContainers.holds_water("rawhide_bag") and HotStones.is_vessel_item("rawhide_bag") and Sealing.leak_rate("rawhide_bag") < Sealing.leak_rate("bark_tub"),
+		"a rawhide boiling bag holds water for hot-stone boiling and leaks less than a bark tub")
+	# Brain tanning, then smoke by a fire; a smudge of green grass speeds it.
+	var brained := Crafting.output_stack({"src": ps.duplicate(true), "recipe": "brain_tan_hare", "taken": {"brains": [Quality.make_stack("brains")]}, "surface": "ground"}, {}, "scraper", 50.0)
+	check(brained.get("item", "") == "hare_pelt_brained", "brains worked into a scraped pelt give a brain-tanned pelt")
+	var cold := {"type": "rack", "pos": at + Vector3(6.0, 0, 2.0), "stacks": [brained.duplicate(true)]}
+	DryingRacks.dry_food(authority, cold, 8.0, 30.0)
+	check(cold["stacks"][0]["item"] == "hare_pelt_brained" and DryingRacks.describe(cold)[1].contains("smoke"),
+		"without smoke a brain-tanned pelt waits: %s" % DryingRacks.describe(cold)[1])
+	var f := Fires.make_fire(at)
+	f["stage"] = "fuel"
+	f["burn_h"] = 100.0
+	f["wood"] = "birch"
+	var fid := entities.add(f, true)
+	var r1 := {"type": "rack", "pos": at + Vector3(1.0, 0, 0), "stacks": [brained.duplicate(true)]}
+	DryingRacks.dry_food(authority, r1, 2.0, 40.0)
+	var plain_smoke := float(r1["stacks"][0].get("smoke", 0.0))
+	clock.hours = 40.0
+	_clear_inv()
+	_give_raw("cut_grass", "grass", "retted", 1)
+	check(not Smudge.wants(f, Inventory.stacks(authority.inventory(1))[0][1]), "dry grass doesn't make a smudge")
+	_clear_inv()
+	_give_raw("cut_grass", "grass", "fresh", 4)
+	_select("cut_grass")
+	_stand(at + Vector3(0, 0, 1.0))
+	var sr := authority.request_place(1, "", {"kind": "entity", "id": fid})
+	check(sr.get("action", "") == "smudge" and Smudge.active(entities.get_entity(fid), 40.1), "green grass on a burning fire makes a smudge")
+	authority.request_place(1, "", {"kind": "entity", "id": fid})
+	authority.request_place(1, "", {"kind": "entity", "id": fid})
+	var r2 := {"type": "rack", "pos": at + Vector3(0, 0, -1.0), "stacks": [brained.duplicate(true)]}
+	DryingRacks.dry_food(authority, r2, 2.0, 42.0)
+	check(float(r2["stacks"][0].get("smoke", 0.0)) > plain_smoke * 1.2, "a smudge smokes hides faster (%.1f vs %.1f h)" % [float(r2["stacks"][0].get("smoke", 0.0)), plain_smoke])
+	DryingRacks.dry_food(authority, r1, Smoking.smoke_hours("hare_pelt_brained"), 50.0)
+	check(r1["stacks"][0]["item"] == "hare_fur" and r1["stacks"][0]["state"]["parts"][0]["condition"] == "tanned", "smoke sets the tan: tanned hare fur")
+	entities.remove(fid)
+	var bare := Crafting.output_stack({"src": Quality.make_stack("wolf_pelt_scraped"), "recipe": "dehair_wolf", "taken": {}, "surface": "ground"}, {}, "scraper", 50.0)
+	check(bare.get("item", "") == "wolf_hide_bare" and GameData.recipe("brain_tan_bare")["output"] == "hide_brained" and GameData.item("hide_brained")["smokes_into"] == "leather",
+		"a dehaired wolf hide brain-tans and smokes into leather")
+	# Clothing: foot wraps stuffed with grass; warmth by quality and wetness.
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("hare_fur", 2))
+	authority.give_stack(1, Quality.make_stack("cordage", 2))
+	_give_raw("cut_grass", "grass", "retted", 4)
+	_select("hare_fur")
+	var w := authority.request_place(1, "", _top_target(site + Vector3i(0, 0, 2)))
+	var wid: int = w.get("id", -1)
+	authority.request_craft_choose(1, wid, "foot_wraps")
+	_hold_last("chert_flake")
+	var fr := _work_until_done(wid)
+	var wraps: Dictionary = fr.get("output", {})
+	check(fr.get("completed", false) and wraps.get("item", "") == "foot_wraps" and bool(wraps.get("stuffed", false)) and authority.count_item(1, "cut_grass") == 0,
+		"fur foot wraps are laced from hare fur and stuffed with grass")
+	var unstuffed := wraps.duplicate(true)
+	unstuffed.erase("stuffed")
+	check(Clothing.warmth(wraps, 0.0) > Clothing.warmth(unstuffed, 0.0), "grass stuffing makes them warmer")
+	check(Clothing.slot_of("fur_cloak") == "jacket" and Clothing.slot_of("foot_wraps") == "shoes" and Clothing.slot_of("fur_mitts") == "gloves",
+		"cloak, foot wraps and mitts go in Block's jacket, shoes and gloves slots")
+	var cloak := Quality.make_stack("fur_cloak")
+	var v := authority.vitals(1)
+	var wet0 := float(v.get("wet", 0.0))
+	v["wet"] = 0.0
+	var bare_c := Survival.comfort_c(v)
+	var dressed := Survival.comfort_c(v, [cloak, wraps])
+	v["wet"] = 100.0
+	var soaked := Survival.comfort_c(v, [cloak, wraps]) - Survival.comfort_c(v)
+	v["wet"] = wet0
+	check(dressed < bare_c - 4.0, "a fur cloak and foot wraps lower the warmth you need (%s)" % Units.temp_diff(dressed - bare_c))
+	check(soaked > dressed - bare_c, "soaked, untreated fur keeps you less warm (%s vs %s)" % [Units.temp_diff(soaked), Units.temp_diff(dressed - bare_c)])
+	var poor := cloak.duplicate(true)
+	poor["q"] = 10.0
+	check(Clothing.warmth(poor, 0.0) < Clothing.warmth(cloak, 0.0), "a poorer cloak is less warm")
+	check(Clothing.comfort_shift([cloak, cloak.duplicate(true)], 0.0) == Clothing.comfort_shift([cloak], 0.0), "only one piece counts per slot")
 	_clear_inv()
 	clock.hours = saved_hours
 	_put_player(saved_pos)
