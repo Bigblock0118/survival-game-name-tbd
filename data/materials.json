@@ -12,7 +12,8 @@
 		"heat_value": "Wood: heat given when burned.",
 		"burn_rate": "Wood: how fast it burns (high = fast and hot).",
 		"density": "kg per cubic metre (not 0-100).",
-		"warmth": "Hide: how warm its fur keeps you (0 for bare hide)."
+		"warmth": "Hide: how warm its fur keeps you (0 for bare hide).",
+		"edge_retention": "Stone (later bone and metal): how long an edge or point stays sharp; scales the durability of tools with that edge (tool_forms.json)."
 	},
 
 	"materials": {
@@ -30,7 +31,7 @@
 			"traits": {"hardness": 32, "toughness": 42, "flexibility": 58, "workability": 78, "decay_resistance": 35, "heat_value": 55, "burn_rate": 75, "density": 450}},
 
 		"chert": {"name": "Chert", "category": "stone",
-			"traits": {"hardness": 88, "toughness": 35, "fracture": 90, "workability": 30, "density": 2600}},
+			"traits": {"hardness": 88, "toughness": 35, "fracture": 90, "workability": 30, "edge_retention": 70, "density": 2600}},
 		"limestone": {"name": "Limestone", "category": "stone",
 			"traits": {"hardness": 40, "toughness": 45, "fracture": 25, "workability": 55, "density": 2500}},
 		"pyrite": {"name": "Pyrite", "category": "stone",

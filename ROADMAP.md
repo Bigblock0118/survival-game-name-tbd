@@ -185,6 +185,14 @@ A framework so that metal tools slot in later without new tool code. History sup
 - **Ammunition is its own category.** Arrows and darts stack (tools stack to 1), and a stack averages quality, like food.
 - **Traps and carcasses are entities** stepped in game time by their own helper (like `Fires`), with outcomes rolled from the entity's stable ID and game time, so they stay deterministic for co-op.
 - **Compatibility:** existing item IDs (`stone_axe_head`, `hafted_stone_axe`, `chert_flake`) are used by saves and recipes. Keep them and add a form field, rather than renaming them (see "Leave alone" in `CLAUDE.md`). When to make the change is open (question 26).
+- **Built, first step (M4.1 batch 4, first draft; `data/tool_forms.json`):**
+  - Every tool and head names its `form`: flake, scraper, hand axe, knife, axe, axe head, point, spear.
+  - A form's `tool` block is shared by every item of that form, and an item's own block overrides it action by action (`ToolDefs.tool_data`).
+  - A form's `edge_role` scales durability by that part's material: the new `edge_retention` trait divided by `edge_ref`, so chert is x1.0 (`ToolDefs.edge_mult`). Bone and metal heads only need materials rows.
+  - The first new head is the **spear point** (knapped from a sharp flake; same item whatever its material). It hafts onto a pole as the **stone-tipped spear**: carve the split, seat the point, glue it (optional), then bind.
+  - **Birch tar** (the slow first rung of Block's birch-tar ladder: 8 dry birch bark burned against a cold stone beside a fire) is the best glue, x1.15. Ochre pitch is x1.12 and spruce pitch x1.08. Every hafting glue step now tries it first.
+  - Hafting methods are listed per form, but they don't yet add steps or cap durability.
+  - Heads and hafts don't wear separately yet (question 4).
 
 ### Spoilage and preservation (decided by Block)
 
@@ -252,7 +260,7 @@ Block asked for proper item storage: early backpacks and placed storage such as 
 | M6 | Stone Age playtest and tuning | Planned |
 | M8 | Copper bridge | Planned |
 | Later | Bronze, iron, kinetics, industry | Not started |
-| Art | Block and item textures (decided by Block; see "Art and textures") | Every block, standing tree (bark, leaves and needles, varied natural shapes), fallen log, stump (bark and end grain), built piece (fire pit, rack, woodpile, vessel, workpiece), item on the ground, held item, every wild plant and the batch 1 wildlife (hare, grouse, trout, wolf) textured, and every current item has an icon. Tall grass art: with the tall grass work |
+| Art | Block and item textures (decided by Block; see "Art and textures") | Every block, standing tree (bark, leaves and needles, varied natural shapes), fallen log, stump (bark and end grain), built piece (fire pit, rack, woodpile, vessel, workpiece), item on the ground, held item, every wild plant and the batch 1 wildlife (hare, grouse, trout, wolf) textured, and every current item has an icon. Tall grass art: with the tall grass work. Plant growth stages: two looks per stage for every plant, four tall grass clump shapes (asked for by Block) |
 | HUD and equipment | A tighter HUD, and a Tab equipment screen with the player model wearing clothes, bags and belts (asked for by Block, 2026-12-16) | HUD pass and player model: first draft built. Wear slots and equipment screen: planned |
 | Co-op | Co-op, last: after the metal ages and industry (moved from M7; decided by Block) | Planned |
 
@@ -427,6 +435,19 @@ Growing grass on top of grass blocks, harvested as a crafting resource. First dr
   - **Later ages:** straw-tempered bloomery linings (Iron); paper-like grass fibre (Industry).
 - **Art:** clumps of blade triangles in the texture style guide's olive, drawn near the player. The textures thread may replace them with textured cards.
 
+**Plant growth stages and natural spread (asked for by Block, 2026-12-16)**
+
+Block asked for grass and the other plants to have several looks and growth stages, and to be spread out the way they grow in nature, for a livelier, more realistic world; and for cattails to grow 2 to 3 m tall and flower only once they pass 2 m. First draft built (rules in `PlantGrowth` and `PlantPlacement`, numbers in `data/plants.json`); the numbers and stage lists are first-draft choices, open to change.
+
+- **Growth stages:** every wild plant patch grows over game time from when it was picked (or sown young by world generation) through its stages: nettle, ramps, reeds and rushes young, grown, flowering; dandelion young, grown, flowering, seeding; cattail shoot, young, grown, flowering; hazel and willow coppice cut, young, grown. It grows taller as it goes. It can be gathered once grown, so regrow times are unchanged. Sphagnum, acorns, ochre and pyrite have looks but no stages.
+- **Until seasons exist:** a grown patch goes round its later stages (flowering, seeding, back to plain leaf) every couple of weeks of game time (`cycle`); seasons will drive this later (see question 47).
+- **A new world** starts with a mix: about a fifth of patches young (not yet ready to gather), the rest grown and at different points of their cycle.
+- **Cattails (decided by Block):** each stand grows to its own height between 2 and 3 m, and flowers (the brown spike) only once it is past 2 m. Its roots can be dug once it is grown, before it reaches full height (about two thirds of it).
+- **Looks (decided by Block: several models):** two look variants per stage for every plant (sprites `plant.<species>_<stage>` in `data/textures.json`, generator `plants_stages.py`), with size and tint varying per stand. Tall grass has four clump shapes (meadow, fine, tussock, short turf), each growing in its own patches, and seed heads on a share of full stands.
+- **Natural spread at generation (decided by Block):** plants grow in colonies and clumps instead of one per 7-block cell: a smooth patch field per species says where its colonies are (`patch_m`, `patch_cover`), and each patch brings a clump of stands around it (`cluster`). Nettles and ramps grow in colonies, cattails, reeds and rushes in dense stands with gaps, dandelions scattered in small groups. The total number of patches stays about the same. Tall grass grows in swaths: about 70% of grass blocks on average, thick in some places and thin in others, with short turf where it's thin (this answers the patchiness part of question 24).
+- **Spreading during play** (patches seeding new stands, grass creeping back onto bare ground) is not built: see question 21.
+- **Status for whoever picks this up:** done and tested (smoke checks under "plant growth stages"): stages, cattail heights, look variants, clumped placement, grass swaths and clump shapes. Not done: spreading during play (question 21, waiting on Block), the answers to questions 47 and 48, and an in-game screenshot check of the new looks (only the sprite sheet and layout map were previewed). Art is redrawn with `plants_stages.py` from the project's texture generator folder (Block has it).
+
 **More wild plants (decided by Block, from a brainstorm with Claude)**
 
 All of these are to be built, each in the milestone below and each tied to a system that is already planned. How each one works is decided when it is built. The plants the roadmap already had (nettle, ramps, dandelion, cattail, acorns, and willow, hazel and basswood for cordage) are unchanged.
@@ -487,15 +508,19 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
 - **Built, batch 2 (first draft, `Traps`, coppice in `data/plants.json`):** hazel coppice in the forest and willow shoots on stream and pond banks, cut with an axe or a sharp flake (hold left click), give green **poles** and **withies** and regrow in a few weeks (poles and species added by Block's answers to questions 26 and 39). The wooden spear is now carved from a pole. Traps: a **snare** (cord on a stake; its cord material sets how often it snaps on a catch, grass worst, sinew best), a **deadfall** (figure-4 trigger, needs a heavy stone kept with it), a **basket fish trap** (withies bound with root lashing, set in water at least half a metre deep) and a **gorge and line** (baited with raw meat, fish or fat; the bait goes with each catch). Each game hour a set trap may catch a species that lives there and is active then (Block's answer to question 28); E takes the catch as a carcass that has been spoiling since it was caught. The **leister** (pole split into three prongs and bound) strikes fish three times as hard. Withies twist into **inner-bark cord** (willow bast) and sinew into **sinew cord**. The fish trap is a steps recipe for now: the weaving pattern system Block placed in M4.1 will replace those steps (the recipe keeps its outputs). Rawhide cord waits for hide work (batch 3). Every number is a first draft.
 - **Built, batch 3 (first draft, `Clothing`, `Smudge`, hide data in `data/materials.json` and `data/items.json`):** fresh pelts spoil and are fleshed with the stone scraper (a new `scrape` craft action), with an optional grass-brush step that raises quality (Block's grass broom or brush for cleaning hides). Scraped pelts dry on a rack into **rawhide**, which cuts into **rawhide thong** cordage and laces into a **rawhide boiling bag** for hot-stone boiling (the hide container). **Brain tanning:** the brains from jointing an animal are worked into a scraped pelt, then smoke beside a fire sets the tan (tanned fur); a dehaired wolf hide gives **leather** the same way. **Smudge:** green cut grass on a burning fire smokes racked hides and fish faster (insects to come). **Fur clothing:** fur cloak (jacket), fur foot wraps (shoes) and fur mitts (gloves), laced with any cordage (stitching waits for the bone needle in batch 4); wraps and mitts can be stuffed with grass. Each lowers the comfort temperature through `Survival.comfort_c` by its quality, and soaked untreated fur keeps less of its warmth. Clothing made by the player is always better than the rough-fibre starting clothes (decided by Block in the HUD thread: they are not craftable and their quality is below anything the player can make), which are the base of `comfort_c`. Wearing needs the wear slots from the equipment screen (HUD thread); worn models are drawn with its player model. Hide-lined boiling pits and the wet-fur drying rule (hung by a fire dries fastest) wait for the worn area too. Every number is a first draft.
 - **Where M4.1 stands (for picking it up; keep this current):**
-  - On main: batch 1 (animals, hunting, butchery), batch 2 (coppice, traps, cords) and batch 3 (hide work, rawhide, brain tanning, fur clothing, grass brush, smudge; PR 62).
-  - Weaving (`Weaving`, the woven fish trap) is on branch `claude/m41-weaving`.
+  - On main: batch 1 (animals, hunting, butchery), batch 2 (coppice, traps, cords), batch 3 (hide work and clothing) and weaving (`Weaving`, the woven fish trap).
+  - Batch 4 is built in steps, each its own PR:
+    - Step 1, tool forms, the stone-tipped spear and birch tar: branch `claude/m41-tool-forms`.
+    - Step 2, bone working (bone material, awl, eyed needle for stitched clothing, pressure flaker): next.
+    - Step 3, the bow (staves with knot flaws), arrows (a stacking ammunition category), and the spear-thrower with darts (question 31: added by Block).
+    - Step 4, the net and pit traps.
   - Waiting on other work:
     - Wearing clothing needs the wear slots and equipment screen (HUD thread, PR 60 and after). They call `Clothing.comfort_shift`.
     - Wet fur drying while hung by a fire, and hide-lined boiling pits, wait for the same worn area.
   - Not started:
-    - Batch 4, the Stage 2 tools. Split tool form from material first (Block's answer to question 29). Then the stone-tipped spear, birch tar, bone working (awl and needle, so clothing can be stitched rather than laced), pressure flaker, net, spear-thrower (question 31 still open), bow with flawed staves (question 30) and pit traps.
+    - Batch 4 steps 2 to 4 (listed above).
     - Batch 5: the other species, food caches and raiders, rendering fat and marrow, and fur treatment with fat or beeswax (question 9, the `treated` flag `Clothing` already reads).
-    - Mats and withy baskets as woven items.
+    - Mats and withy baskets as woven items (the `weave` recipe kind is ready for them).
 
 - Fish and small game, caught with a fire-hardened spear (moved here from M4, where it had nothing to hunt; decided by Block) or traps. The raw and cooked fish and meat items exist since M3.
 - The first butchery and all hide work: scraping, rawhide, and leather softened, tanned and smoked over a fire (see "Hide work" under "Tool stages").
@@ -786,7 +811,7 @@ Raised by tall grass (asked for by Block; the first draft uses the provisional a
 21. **Grass regrowth:** how fast does a pulled stand grow back, and from how short can it be pulled again? (3 game days; pullable at half grown, for fewer handfuls.) Should it ever not regrow, for example after trampling or heavy use, or spread to bare dirt and placed sod?
 22. **Grass yield and tools:** how much does a stand give, and does a tool change it? (3 cut grass by hand; no tools.) A sharp flake could cut more or faster, or later a sickle.
 23. **What grass crafts into:** answered by Block: every use from the brainstorm, each in its milestone (see "Tall grass" under M4). How each one works is decided when it is built.
-24. **Where tall grass grows:** every exposed grass block except a 30% share of bare turf, or patchier meadows, less under trees, more in the valley? And should grass drying use the planned drying rules (a dry place, out of the rain) instead of the built "lying on the ground" fibre rule?
+24. **Where tall grass grows:** patchier meadows answered by Block (2026-12-16): grass grows in swaths, thick in places and thin in others, in four clump shapes (see "Plant growth stages and natural spread" under M4). Still open: less under trees, more in the valley? And should grass drying use the planned drying rules (a dry place, out of the rain) instead of the built "lying on the ground" fibre rule?
 
 Raised by the hunting and tool research (numbered 25 to 31 after the tall grass questions; see "Hunting, trapping, fishing and butchering" and "Tool heads, materials and hafting" under "Tool stages"; suggestions, not decisions):
 
@@ -796,7 +821,7 @@ Raised by the hunting and tool research (numbered 25 to 31 after the tall grass 
 28. **Trap catches:** answered by Block (2026-12-16): a chance per game hour first, real animals walking in through the AI later (see M4.1).
 29. **When to split tool form from material:** answered by Block (2026-12-16): whichever makes coding both aspects better. Chosen: split before M4.1's new heads (points, knife blades, hooks) are built, so they use it from the start and metal reuses it at M8.
 30. **Bow staves:** answered by Block (2026-12-16): staves are a pattern recipe with flaws (knots), like chert nodules.
-31. **Spear-thrower:** worth having, or does the bow cover its role?
+31. **Spear-thrower:** answered by Block (2026-12-16): add it. A carved spear-thrower (atlatl) and light darts come before the bow, throwing further and harder than a hand-thrown spear; built in M4.1 batch 4 with the bow.
 32. **World size for phase 1:** about 512 × 512 m to start (suggested), or larger? Kyle hasn't weighed in yet.
 33. **Water in phase 1:** answered by Block (2026-12-16): simple moving water and swimming, plus water filling dug holes, drowning and floating items (see "Moving water and swimming" under world generation phase 1). Full fluid simulation (water levels dropping, draining) is not planned.
 34. **Later world generation phases:** streaming built on the block storage rework, which lands first, both before M5 (order decided by Block, 2026-12-16; Block chose to build block shapes first, so streaming comes after them; exact placement still open), and caves with M5 lighting and M8 mining (suggested). Not yet placed.
@@ -818,3 +843,8 @@ Raised by storage containers (see "Storage and carrying containers"; suggestions
 44. **Container wear:** should baskets and bags wear out and spill when they break (suggested: yes, grass fastest, then bark, then hide), or last forever? This is how a grass basket would be "less sturdy".
 45. **Belt pouch timing:** bring the belt slot forward with a bark or grass pouch now, or wait for the hide pouch in M4.1 (suggested: wait)?
 46. **Container sizes:** grass basket and bark basket 3 x 2, storage basket 4 x 4 as built; later hide bag 4 x 2, plank box 5 x 4, chests 9 x 3? First-draft tuning.
+
+Raised by plant growth stages (asked for by Block; the first draft uses the provisional answer in brackets):
+
+47. **Plant cycles before seasons:** until seasons exist, should grown plants keep going round flowering and seeding every couple of weeks (built), or stay grown and flower only once seasons come?
+48. **Gathering young plants:** should a young patch give a smaller harvest instead of nothing? (Nothing until grown.) Young nettle tops and dandelion leaves are the best eating in real life, so they could give food but no fibre.

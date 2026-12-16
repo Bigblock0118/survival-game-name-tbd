@@ -109,6 +109,8 @@ static func dig_hint(e: Dictionary) -> String:
 static func dig_plant(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float) -> Dictionary:
 	if plant_picked(e) and not e.has("left"):
 		return a._fail(pid, "Dug out already. It grows back in about %s." % Fires.game_time(regrow_left(a, e)))
+	if not plant_picked(e) and not PlantGrowth.ready(e, a.clock.hours):
+		return a._fail(pid, PlantGrowth.too_young_text(e, a.clock.hours))
 	if not a._rate_ok(pid, dig_plant_seconds(tool_id, q, e)):
 		return {"ok": false, "reason": "rate"}
 	e["dig_work"] = int(e.get("dig_work", 0)) + 1
@@ -134,6 +136,8 @@ static func gather_plant(a: GameAuthority, pid: int, id: int, e: Dictionary) -> 
 	if plant_picked(e) and not e.has("left"):
 		var h := regrow_left(a, e)
 		return a._fail(pid, "%s: picked clean. It grows back in about %s." % [name, Fires.game_time(h)])
+	if not plant_picked(e) and not PlantGrowth.ready(e, a.clock.hours):
+		return a._fail(pid, PlantGrowth.too_young_text(e, a.clock.hours))
 	if plant_dug(e) and not e.has("left"):
 		if dig_action(e) == "cut":
 			return a._fail(pid, "%s: cut the shoots: hold the left mouse button with an axe or a sharp flake." % name)
@@ -175,8 +179,10 @@ static func _gather(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dicti
 
 
 ## Picked patches whose regrow_days have passed come back. Called with curing.
+## The patch keeps growing from when it was picked (PlantGrowth stages).
 static func regrow(a: GameAuthority, id: int, e: Dictionary) -> void:
 	if plant_picked(e) and regrow_left(a, e) <= 0.0:
+		e["sown_h"] = e["picked_h"]
 		e.erase("picked_h")
 		e.erase("left")
 		a.entities.changed(id)
