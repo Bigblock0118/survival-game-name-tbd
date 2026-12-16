@@ -2,7 +2,7 @@
 
 **Engine:** Godot 4.8 stable, GDScript only. Older reports are in `docs/` (M2 is `docs/REPORT_M2.md`).
 **Tests:**
-- Smoke test **478 / 478 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles; 9 for the fire pit and ash).
+- Smoke test **490 / 490 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles; 9 for the fire pit and ash; 12 for water containers).
 - The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop. Since patch 2.1 it presses the real keys (right-click, E, Tab, F6, Esc, G) and exits with an error if a check fails; patch 2.2 adds the HUD prompts and the field guide.
 
 **Saves:** the save format is now version 8 (version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
@@ -167,6 +167,17 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 - `player_survival.gd` (`PlayerSurvival`): stepping the meters and fires, warmth, water depth, death and respawn, eating, drinking and sleeping.
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
+
+## Also in this build: M4 bark water containers and spruce-root lashing (first draft)
+
+Built to Block's decisions (see "Water containers" and "Drinking from them" under M4 Fire, and "Spruce-root lashing" under Cordage, in `ROADMAP.md`). Rules in a new helper, `WaterContainers` (`scripts/gameplay/water_containers.gd`); root digging in `Gathering`.
+
+- **Spruce roots:** loosen dirt or grass within 3 m of a standing spruce and a root turns up (up to 4 per tree).
+- **Root lashing:** lay a spruce root down and pick "Root lashing": peel it, then split it with a flake. One root gives 2 lashing.
+- **Bark water container:** lay birch bark down and pick "Bark water container": fold 2 sheets into a box, pierce stitch holes with a flake, stitch with 2 root lashing.
+- **Use it:** right-click water with it to fill it (1 litre, which adds 1 kg). Right-click anywhere else to drink a sip: 0.25 litre for +10 water, the same as a sip at the stream, so a full container is 4 sips. The label and the crosshair box show what's left (litres or US quarts, through `Units.volume`, new).
+- Field guide source lines for spruce root and root lashing; F1 help has a Container line.
+- Smoke test: 12 new checks. No save change (a container's water is an optional key on its stack).
 
 ## Also in this build: M4 fire pit and ash (first draft)
 

@@ -6,7 +6,8 @@ extends Node
 ## this node so every change still goes through it: Digging (cells, spade
 ## cuts, placing), Felling (trees), Gathering (bark, timber, plants), Settling
 ## (slumping, items settling), Workpieces (crafting), Fires (fire), Firewood
-## (splitting and kindling), Woodpiles (drying wood) and PlayerSurvival (the M3 meters, death, eating, drinking and sleeping).
+## (splitting and kindling), Woodpiles (drying wood), WaterContainers and
+## PlayerSurvival (the M3 meters, death, eating, drinking and sleeping).
 ## The tool used is always the item in the player's selected hotbar slot,
 ## read here, never claimed by the caller. Tools wear with use.
 ## In solo it runs in-process; for co-op these calls become client->server
@@ -491,6 +492,10 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 			return Fires.add(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "woodpile":
 			return Woodpiles.add(self, pid, int(target["id"]), fe, addr)
+	if WaterContainers.holds_water(item):
+		if target.get("kind", "") == "water":
+			return WaterContainers.fill(self, pid, addr, target)
+		return WaterContainers.drink(self, pid, addr)
 	if Woodpiles.starts_pile(item):
 		return Woodpiles.lay_new(self, pid, addr, target)
 	if Fires.is_tinder(item):

@@ -231,7 +231,7 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
 
 **Who builds what (decided by Block):** who takes each part of M4, and the order beyond the dependencies below, is decided as the work goes.
 
-**Fire** (first draft built; see "Built so far". Firewood, kindling, woodpile drying and the fire pit with ash are built too. Still to come: water containers, boiling, and drying bark on the rack. Rain comes with weather.)
+**Fire** (first draft built; see "Built so far". Firewood, kindling, woodpile drying, the fire pit with ash and bark water containers are built too. Still to come: boiling, and drying bark on the rack. Rain comes with weather.)
 
 - Ignition with a fire drill or bow drill. Tinder dryness matters. (Built.)
 - **The drills (decided by Kyle, built):** a fire drill is a stick (the spindle) plus raw timber (the hearth board). A bow drill adds a second stick and cordage. Both need dry wood: green wood can't make a drill.
@@ -246,6 +246,7 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
   - **Pottery (M8):** direct boiling, bigger and more durable.
   - **Water containers (decided by Block):** birch bark stitched with spruce-root lashing, so the lashing comes into M4 too. They come in M4, before boiling, which needs them.
   - **Drinking from them (decided by Block):** you can drink from a filled container anywhere, not only at the stream. A container holds about a litre to start, tuned in playtests.
+  - **Built (first draft):** spruce roots are dug up by loosening dirt or grass within 3 m of a standing spruce (up to 4 per tree), and split into 2 root lashing with a flake (a steps recipe). The bark water container is a steps recipe: fold 2 sheets of birch bark, pierce stitch holes, stitch with 2 root lashing. Right-click water with it to fill it (1 litre); right-click anywhere else to drink a sip (0.25 litre, the same +10 water as a sip at the stream, so 4 sips). The water adds its weight. How roots are found, the recipe amounts and the sip size are first-draft choices, open to change. Leaks, and bark containers wearing out, aren't modelled.
   - **Boiled foods (decided by Block):** boiling makes a boiled version of each existing food. Stews that combine several ingredients come later.
   - **What boiling is for (decided by Block):** cooking, and making partly spoiled food usable again, at lower quality. Crafting uses are added as crafting ideas come, each mirroring a real-world use.
   - **Heating stones (decided by Block):** every heating can crack a stone, and the chance grows with each use. Each stone type's heating quality reflects how well it stands up to heat. The ranking was worked out from published heating studies, at Block's request:

@@ -151,6 +151,18 @@
 		"cordage": {"name": "Cordage", "category": "part", "stage": "basic", "weight": 0.05, "stack": 16,
 			"parts": [{"role": "binding", "weight": 1.0, "default": "nettle", "default_condition": "retted"}],
 			"look": {"shape": "cord", "color": [0.62, 0.6, 0.42]}},
+		"spruce_root": {"name": "Spruce root", "category": "material", "stage": "raw", "weight": 0.15, "stack": 16,
+			"parts": [{"role": "binding", "weight": 1.0, "default": "spruce_root", "default_condition": "fresh"}],
+			"dig": {"_about": "Loosening soil (dirt or grass) within radius_m of a standing spruce turns up a root, up to per_tree per tree.", "near": "spruce", "radius_m": 3.0, "per_tree": 4},
+			"look": {"shape": "cord", "color": [0.55, 0.4, 0.28]}},
+		"root_lashing": {"name": "Root lashing", "category": "part", "stage": "basic", "weight": 0.05, "stack": 16,
+			"parts": [{"role": "binding", "weight": 1.0, "default": "spruce_root", "default_condition": "fresh"}],
+			"look": {"shape": "cord", "color": [0.66, 0.5, 0.36]}},
+		"bark_container": {"name": "Bark water container", "category": "part", "stage": "basic", "weight": 0.3, "stack": 1, "holds_water_l": 1.0,
+			"parts": [
+				{"role": "weave", "label": "Bark", "weight": 0.7, "default": "birch_bark", "default_condition": "fresh"},
+				{"role": "binding", "label": "Stitching", "weight": 0.3, "default": "spruce_root", "default_condition": "fresh"}],
+			"look": {"shape": "bundle", "color": [0.86, 0.84, 0.76]}},
 
 		"cattail_root": {"name": "Cattail root", "category": "food", "weight": 0.15, "stack": 16, "cooks_into": "cattail_root_roasted",
 			"food": {"kcal": 60, "carbs": 10, "greens": 1, "water": 2, "bulk": 14},

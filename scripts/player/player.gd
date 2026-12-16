@@ -285,7 +285,7 @@ func _place() -> void:
 	if st != null and Survival.is_food(st["item"]) and not at_fire:
 		authority.request_eat(player_id, "")   # right-click food: eat one
 		return
-	if st == null or not (at_fire or Fires.is_tinder(st["item"]) or Woodpiles.starts_pile(st["item"]) or ItemDefs.placeable(st["item"]) \
+	if st == null or not (at_fire or Fires.is_tinder(st["item"]) or Woodpiles.starts_pile(st["item"]) or WaterContainers.holds_water(st["item"]) or ItemDefs.placeable(st["item"]) \
 			or not GameData.recipes_for_input(st["item"]).is_empty()):
 		authority.feedback.emit(player_id, "Select a block, material, crafting stock or food on the hotbar (1-6) to use it.")
 		return
