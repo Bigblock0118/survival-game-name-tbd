@@ -168,6 +168,14 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
 
+## Also in this build: M4 food drying on the rack (first draft)
+
+- The drying rack now dries food as well as bark (decided by Block: food drying comes with spoilage). Food with `dries_into` and `dry_h` in `data/items.json` hangs one portion at a time: raw fish (30 game hours), raw meat (36), cattail roots (48) and nettle tops (12) become dried fish, dried meat, dried cattail root and dried nettle.
+- Drying runs 1.5x faster in daylight under open sky and 1.5x within a fire's warmth (`rack_food_*` in `data/fire.json`). While drying, food spoils at 0.35x the usual rate, and sun on a rack dries rather than spoils it. Fresh food comes off fresh; food that had started spoiling stays spoiled.
+- Dried foods keep a month (fish, meat), two months (nettle) or three (cattail root), weigh less, fill less and give no water. Each boils into its boiled version. Dried nettle has lost its sting.
+- The rack's inspect text shows each portion's drying progress. Field-guide source lines for the four dried foods.
+- Smoke test: 9 new checks (627 passed, 0 failed). Boot test clean. No save change.
+
 ## Also in this build: M4 spoilage and the health meter (first draft)
 
 Built to Block's decisions in ROADMAP "Spoilage and preservation". The numbers are first-draft tuning in `data/survival.json` (`spoilage`, `health`) and `data/items.json` (`spoil` on each food).
