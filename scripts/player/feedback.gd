@@ -277,6 +277,13 @@ func swing(duration: float) -> void:
 ## React to an authority result for a swing at `target`.
 func on_swing(res: Dictionary, target: Dictionary, duration: float) -> void:
 	swing(duration)
+	if not res.get("pending", false):   # co-op client: effects come with the host's answer
+		effects(res, target)
+
+
+## Sounds and chips for an authority result (on_swing, or the co-op host's
+## answer to a swing sent from a client).
+func effects(res: Dictionary, target: Dictionary) -> void:
 	var at: Vector3 = target.get("position", Vector3.ZERO)
 	var normal := Vector3(target.get("normal", Vector3i.UP))
 	if not res.get("ok", false):

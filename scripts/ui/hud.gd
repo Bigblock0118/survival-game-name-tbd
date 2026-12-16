@@ -10,6 +10,7 @@ signal resume_pressed
 signal save_pressed
 signal load_pressed
 signal quit_pressed
+signal coop_pressed
 
 const HELP := """## Moving and your kit
 Move        WASD, Space jump, Shift sprint, V fly
@@ -28,6 +29,8 @@ Inventory   Tab: drag to move, Ctrl+drag moves one,
             Shift+click sends hotbar <-> basket, right-click splits
 Guide       G: field guide (recipes, materials, how things work)
 Units       Esc menu: metric (°C, kg, m) or US (°F, lb, ft)
+Co-op       Esc menu → Co-op...: host this game, or join one by
+            address (port 7777); the host saves for everyone
 Debug       F6 debug menu (items, test kit, time, saves)
             F3 performance   F2 graphics   T +1 hour
             F5 quicksave   F9 quickload   F10 benchmark
@@ -415,8 +418,8 @@ func _build_pause() -> void:
 	_pause = PanelContainer.new()
 	_pause.add_theme_stylebox_override("panel", panel_style(Color(0.05, 0.05, 0.04, 0.9)))
 	_pause.set_anchors_preset(Control.PRESET_CENTER)
-	_pause.position = Vector2(-130, -140)
-	_pause.size = Vector2(260, 280)
+	_pause.position = Vector2(-130, -160)
+	_pause.size = Vector2(260, 320)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	_pause.add_child(box)
@@ -424,7 +427,7 @@ func _build_pause() -> void:
 	title.text = "Paused"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
-	for pair in [["Resume", resume_pressed], ["Quicksave (F5)", save_pressed],
+	for pair in [["Resume", resume_pressed], ["Co-op...", coop_pressed], ["Quicksave (F5)", save_pressed],
 			["Quickload (F9)", load_pressed], ["Quit", quit_pressed]]:
 		var b := Button.new()
 		b.text = pair[0]

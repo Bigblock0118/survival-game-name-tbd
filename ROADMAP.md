@@ -325,17 +325,17 @@ From Block's features document. Cleanliness is a value the player can read, and 
 | Storage | Storage containers on a slot grid (asked for by Block; see "Storage and carrying containers") | Grid storage, set-down baskets, woven grass basket, coiled storage basket, wedges, mallet, split planks, plank box and pack frame: first draft built |
 | Block storage | Block storage rework: 16-bit block states from `data/blocks.json`, chunk palettes, per-block data, shapes (decided by Block; see "Code structure") | Step 1 (states, palettes, per-block data, saves by name): first draft built. Step 2, shapes (posts and bedding, support and falling): first draft built. Sloped faces (roofs), facing and the other shapes: planned |
 | M5 | Building, with shelter, new block types and lighting (decided by Block) | Planned |
-| M6 | Stone Age playtest and tuning | Planned |
+| M6 | Stone Age playtest and tuning, with a minimal co-op for 2–4 players (co-op part asked for by Block, 2026-12-16) | Co-op playtest (listen server, join by address, remote players, world and entity sync, rejoin): first draft built on `claude/project-thread-ld30io`. Tuning: planned |
 | M8 | Copper bridge | Planned |
 | Later | Bronze, iron, kinetics, industry | Not started |
 | Art | Block and item textures (decided by Block; see "Art and textures") | Every block, standing tree (bark, leaves and needles, varied natural shapes), fallen log, stump (bark and end grain), built piece (fire pit, rack, woodpile, vessel, workpiece), item on the ground, held item, every wild plant and the batch 1 wildlife (hare, grouse, trout, wolf) textured, and every current item has an icon. Tall grass art: with the tall grass work. Plant growth stages: two looks per stage for every plant, four tall grass clump shapes (asked for by Block) |
 | HUD and equipment | A tighter HUD, and a Tab equipment screen with the player model wearing clothes, bags and belts (asked for by Block, 2026-12-16) | HUD pass, player model, wear slots and equipment screen: first draft built. Still to do: clothing totals on the screen, belt hang points (Q41) |
 | Maps | Stone Age maps and the off-hand slot (decided by Block, 2026-12-16; see "Maps") | Four tiers (crude stone, birch bark, wooden slab, bound wooden map), marking with R, live slab minimap in the off-hand, hand-turned pages: first draft built on `claude/project-thread-1apdpu`. Coverage and two-handed rules: open questions 50 and 70 to 74 |
-| Co-op | Co-op, last: after the metal ages and industry (moved from M7; decided by Block) | Planned |
+| Co-op | Full co-op, last: after the metal ages and industry (moved from M7; decided by Block). A minimal listen-server co-op came forward into M6 for the Stone Age playtest (decided by Block, 2026-12-16) | Full co-op (dedicated server, 2–8 players, streaming): planned |
 
 "First draft built" means a basic version is in the game, not that it is finished. Every system built so far is a draft that will be updated as development continues.
 
-Milestones M4 to M8 are a proposal: their order and grouping can still change. Co-op was M7; Block moved it to the end of the plan, after the metal ages (developed first) and industry. It keeps no number for now, and M8 keeps its number so the references to it stay valid.
+Milestones M4 to M8 are a proposal: their order and grouping can still change. Co-op was M7; Block moved it to the end of the plan, after the metal ages (developed first) and industry. It keeps no number for now, and M8 keeps its number so the references to it stay valid. On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) forward into M6, so the Stone Age playtest can be played together; the rest of co-op stays at the end.
 
 ## Built so far (first drafts)
 
@@ -675,6 +675,7 @@ M5 is the building update, replacing "Shelter". It is modelled on Vintage Story�
 - **Freeform building, evaluated (decided by Block, 2026-12-16, from his features document):** there are no blueprints and no large placeable building pieces. The player builds from individual components (logs, cut timber, sod, packed earth, rough stone and so on), cell by cell or block by block; oriented pieces (slabs, stairs, beams) are allowed, but the player designs the structure. The game evaluates what was built.
   - A room-detection pass (a flood fill with a size cap, like Vintage Story) checks enclosure (walls, roof, openings), the quality and condition of the components, and construction criteria (enough support, no major gaps, materials that suit the climate).
   - The result classifies the structure (for example open lean-to, basic hut, solid shelter). The class and the material quality set how much it buffers temperature and keeps out wet. How these classes line up with the windbreak, lean-to, partial and enclosed classes above is open (question 51).
+  - **Several players in one shelter (asked for by Block, 2026-12-16, with the M6 co-op playtest):** room detection must work correctly with several players inside the same structure. Suggested: evaluate a structure once on the host, keyed by the room, and warm each player by whether they stand inside it.
   - A poor structure of green wood or loose material gives little or no benefit. A well-built one of seasoned timber or stone clearly cuts heat loss and keeps the inside drier.
   - Cellars, smokehouses and storage buildings are made the same way: build the space and meet its criteria. There is no special "cellar" block.
   - The evaluation reuses the warmth hook (`warmth_sources`) and must work correctly with body heat, wetness and fire. Keeping out wet matters once weather exists (deferred).
@@ -707,6 +708,28 @@ Chiseling is a later goal, not part of M5 (see "Deferred features").
 - Success criteria: by night 3 a player can have a hafted tool, a fire that keeps going and an enclosed shelter. Night 1 is dangerous but fair.
 - A friction budget: find the steps that are tedious rather than interesting, and cut or speed them up.
 - **Settled in the playtest (decided by Block):** curing times (1 game day to ret, 2 to season), mistake tolerance (each mistake ×0.92, 2–3 allowed per recipe) and the crafting-depth numbers (a flaw next to a strike adds 40% fracture chance and one left inside costs ×0.90; re-edging costs ×0.90 quality; skill reaches 50 after about 200 strikes).
+
+#### Co-op for the playtest (asked for by Block, 2026-12-16)
+
+Block's brief: a minimal listen-server co-op for 2–4 players, built on the co-op-ready authority, so the Stone Age playtest can be played together. No dedicated server, voice chat, anti-cheat or full animal AI networking in this step. His order: connection and player ids, the request bridge, remote player models, voxel and entity sync, join in progress and disconnects, then checking maps and shared fires, storage and workpieces with 2 and then 3–4 players.
+
+- **Built (first draft, branch `claude/project-thread-ld30io`):**
+  - **Connection:** Godot's high-level multiplayer over ENet (`NetSession`, node `Main/Net`). The host plays as player 1. Esc → Co-op... hosts (port 7777 by default) or joins by address and name; joining restarts into the host's world. Command line: `-- --host` or `-- --join=ADDRESS --name=NAME [--port=N]`.
+  - **Player ids:** not ENet peer ids. The host gives each name the next free id (2, 3, 4) and the same id every time it joins, so a player who drops and rejoins gets their character back. A player who leaves is set aside with everything they carry (the authority's `away`, saved), so nothing steps their meters while they are gone. A second player under a name already playing is refused.
+  - **Request bridge:** a client runs a `ReplicaAuthority` (a `GameAuthority` that simulates nothing). Every `request_*` and the F6 debug calls go to the host, which runs them as the sender's player, only from an explicit allow-list with argument types (`ReplicaAuthority.FORWARDED`). The client gets a pending result at once and the host's answer after (sounds, opening a workpiece or storage). Remote swings get a little more rate slack for network jitter (`rate_slack`).
+  - **Join in progress:** the host sends the joining player a snapshot (the same data as a save: `SaveSystem.snapshot`), and the client loads it into its own copy of the world (generated from the same seed).
+  - **Sync (`NetSync`):** ten times a second the host sends what changed: entities by stable id (added, changed, removed; a rolling hash sweep also catches changes made without a signal), edited chunks (blocks and per-block data, `VoxelWorld.net_dirty`), each player's state (inventory, meters, skills) and the shared state (work in progress, tall grass, trails). Fifteen times a second, unreliably: every player's position and facing, every animal, and the clock.
+  - **Other players:** drawn as their `PlayerModel` with their body and what they wear, their name above them in their map arrow colour, lying down while asleep (`RemotePlayers`).
+  - **Saves:** only the host saves and loads; the autosave every 5 minutes includes every player, those set aside too. The host can't quickload while others are connected. Online, the Esc menu doesn't pause the world.
+  - **Maps:** marking runs on the host, so every player's arrow lands on the page by player id, in their colour (checked with two players in the smoke test).
+- **Tested:** the smoke test runs a host and a client over real ENet on loopback in one process, each with its own world: joining, matching worlds and entities, the client's position and swings reaching the host, dug cells, dropped items, added and removed entities, the sweep, inventories and meters, map arrows by player id, remote models, leaving, the save keeping a player who left, and rejoining. Two game processes (host and client, headless) also join on loopback.
+- **Not built yet / next steps:**
+  - A playtest with 2, then 3–4 real players (step 6 of the brief), on a LAN or a forwarded port.
+  - Sounds and particles of other players' work, their held tool and swing animation (their model stands still).
+  - Animals on clients jump between updates (15 a second, no smoothing).
+  - The whole 512 m world is sent as edits only, so a big save makes a big join snapshot; chunk streaming (world generation phase 2) changes this.
+  - What a player leaves behind: the brief allowed keeping their items in the world; for now they keep them (open question 86).
+- **Open questions from the brief:** two-handed items (50, 74), map coverage, marking and damage (70, 71, 73) were answered by Block on the maps branch (`claude/project-thread-1apdpu`); 72 is still open. None of them changes the co-op work: the host runs the map rules for everyone, so all players see the same result whatever the numbers. Shelter (51): room detection isn't built yet (M5); Block asked that it works with several players inside the same structure (see M5).
 
 ### M8: Copper bridge
 
@@ -749,7 +772,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 
 Comes last, after the metal ages (the M8 copper bridge, then bronze and iron), which are developed first, and after kinetics and industry (decided by Block; it was M7, right after the M6 Stone Age playtest, also decided by Block). It still needs all core systems tested and the game working solo. Until then, every system stays co-op ready (the Architecture rules in `CLAUDE.md`), so adding co-op later needs no rewrite.
 
-- 2–8 players. A listen server first, then a dedicated headless server.
+- 2–8 players. A listen server first (a minimal one for 2–4 players is built for the M6 playtest, see M6), then a dedicated headless server.
 - Chunk sync. Every edit goes through the authority, which is already in place.
 - Autosave every 5 minutes.
 - Any player can continue any workpiece.
@@ -968,6 +991,10 @@ Raised by trails from packed ground (asked for by Block; the first draft uses th
 76. **Game trails:** animals wander at random today, so they rarely wear a trail. Should they keep to habitual routes (between water, food and cover) so game trails form and show where to set snares, and should world generation lay down old game trails to water from the start? (Neither yet.)
 77. **What packed earth does:** should walking on a trail be faster than on grass or through tall grass, and should packed ground turn to mud or puddles once weather exists? Should M5's deliberate tamping make the same block? (None yet; it is only harder to dig and grows nothing.)
 78. **Other ground:** should sand, gravel, clay or snow wear too (sand and snow show tracks, clay packs hard), and should walkers trample wild plant patches and seedlings, not only tall grass? (Only soil tops wear, and only tall grass is trampled.)
+85. **Sleeping in co-op:** time runs faster only while every connected player sleeps (as built, the M3 rule). Keep that, or let a majority (or the host) speed it up?
+86. **A player who leaves:** they are set aside with everything they carry and get it back when they rejoin (as built). Or should what they carry drop where they stood, like a death, so the others can use it?
+87. **Joining:** players join by address and a name, with no password, and the name is their identity. Enough for the playtest, or add a host password?
+88. **Host pause:** online, the Esc menu doesn't pause the world for anyone (as built). Should the host be able to pause everyone?
 
 Raised by Block's features document (2026-12-16; the designs are decided, these details are not):
 

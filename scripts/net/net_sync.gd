@@ -1,0 +1,317 @@
+class_name NetSync
+extends RefCounted
+## Co-op replication without the transport (M6 co-op playtest). On the host,
+## `collect()` gathers what changed since the last call: entities by stable id
+## (added, changed, removed), edited chunks (blocks and per-block data), each
+## player's state and the shared authority state (work in progress, tall grass,
+## trails) and the clock. On a client, `apply()` writes such a delta into the
+## mirror world, entity manager and ReplicaAuthority. NetSession sends them.
+##
+## Changes are found two ways: the entity manager's signals (immediate) and a
+## rolling hash sweep over every entity (catches changes made without a
+## signal, such as fuel burning down). Animals move every frame, so they go
+## on the fast channel (`fast()`) instead of the sweep.
+
+const SWEEP_PER_COLLECT := 700
+## Shared authority state: key -> milliseconds between checks.
+const STATE_EVERY_MS := {"work": 200, "grass": 1000, "trails": 4000}
+## Player keys that change every frame or matter only on the host.
+const PLAYER_SKIP := ["pos", "yaw", "move_m", "last_swing", "last_sip"]
+
+var world: VoxelWorld
+var entities: EntityManager
+var authority: GameAuthority
+var clock: GameClock
+
+var _hash := {}       # entity id -> hash last sent
+var _dirty := {}      # entity id -> true (send it)
+var _removed := {}    # entity id -> true
+var _sweep: Array = []
+var _sweep_i := 0
+var _player_hash := {}   # pid -> hash last sent
+var _state_hash := {}    # key -> hash last sent
+var _state_next := {}    # key -> msec of the next check
+var running := false
+
+
+func _init(w: VoxelWorld, e: EntityManager, a: GameAuthority, c: GameClock) -> void:
+	world = w
+	entities = e
+	authority = a
+	clock = c
+
+
+## Start tracking from the current state (everything up to now is in the
+## snapshot a joining player gets).
+func start() -> void:
+	if running:
+		return
+	running = true
+	world.net_track = true
+	entities.entity_added.connect(_on_added)
+	entities.entity_changed.connect(_on_changed)
+	entities.entity_removed.connect(_on_removed)
+	entities.entities_reset.connect(rebase)
+	rebase()
+
+
+func stop() -> void:
+	if not running:
+		return
+	running = false
+	world.net_track = false
+	entities.entity_added.disconnect(_on_added)
+	entities.entity_changed.disconnect(_on_changed)
+	entities.entity_removed.disconnect(_on_removed)
+	entities.entities_reset.disconnect(rebase)
+
+
+## Forget what was sent: the current state becomes the baseline (after a
+## load the host sends every client a fresh snapshot instead of a delta).
+func rebase() -> void:
+	_hash.clear()
+	_dirty.clear()
+	_removed.clear()
+	for id in entities.entities:
+		_hash[id] = (entities.entities[id] as Dictionary).hash()
+	_sweep = []
+	_sweep_i = 0
+	world.net_dirty.clear()
+	_player_hash.clear()
+	for pid in authority.players:
+		_player_hash[pid] = player_hash(authority.players[pid])
+	_state_hash.clear()
+	var st := shared_state()
+	for k in st:
+		_state_hash[k] = (st[k] as Dictionary).hash()
+
+
+func _on_added(id: int, _animate: bool) -> void:
+	_dirty[id] = true
+	_removed.erase(id)
+
+
+func _on_changed(id: int) -> void:
+	_dirty[id] = true
+
+
+func _on_removed(id: int) -> void:
+	_dirty.erase(id)
+	_hash.erase(id)
+	_removed[id] = true
+
+
+static func player_hash(p: Dictionary) -> int:
+	var d := p.duplicate(false)
+	for k in PLAYER_SKIP:
+		d.erase(k)
+	return d.hash()
+
+
+## The authority state every client mirrors, in its save form.
+func shared_state() -> Dictionary:
+	return {"work": authority.work, "grass": TallGrass.to_save(authority.grass), "trails": Trails.to_save(authority.trails)}
+
+
+## Everything that changed since the last call. `sweep` also checks the next
+## slice of entities for changes made without a signal. Empty when nothing changed
+## except the clock.
+func collect(now_ms: int, sweep := true) -> Dictionary:
+	var out := {}
+	if sweep:
+		_sweep_slice()
+	var put := []
+	for id in _dirty:
+		var e: Dictionary = entities.get_entity(id)
+		if e.is_empty():
+			continue
+		_hash[id] = e.hash()
+		put.append(e)
+	_dirty.clear()
+	if not put.is_empty():
+		out["put"] = put
+	if not _removed.is_empty():
+		out["del"] = _removed.keys()
+		_removed.clear()
+	if not world.net_dirty.is_empty():
+		var chunks := {}
+		for cc in world.net_dirty:
+			var c := world.chunk_at(cc)
+			if c != null:
+				chunks[cc] = c.to_save()
+		world.net_dirty.clear()
+		out["chunks"] = chunks
+	var pl := {}
+	for pid in authority.players:
+		var h := player_hash(authority.players[pid])
+		if int(_player_hash.get(pid, 0)) != h or not _player_hash.has(pid):
+			_player_hash[pid] = h
+			pl[pid] = authority.players[pid]
+	if not pl.is_empty():
+		out["players"] = pl
+	var gone := []
+	for pid in _player_hash.keys():
+		if not authority.players.has(pid):
+			_player_hash.erase(pid)
+			gone.append(pid)
+	if not gone.is_empty():
+		out["gone"] = gone
+	var due := []
+	for k in STATE_EVERY_MS:
+		if now_ms >= int(_state_next.get(k, 0)):
+			_state_next[k] = now_ms + int(STATE_EVERY_MS[k])
+			due.append(k)
+	if not due.is_empty():
+		var st := shared_state()
+		var sv := {}
+		for k in due:
+			var h: int = (st[k] as Dictionary).hash()
+			if int(_state_hash.get(k, 0)) != h:
+				_state_hash[k] = h
+				sv[k] = st[k]
+		if not sv.is_empty():
+			out["state"] = sv
+	return out
+
+
+func _sweep_slice() -> void:
+	if _sweep_i >= _sweep.size():
+		_sweep = entities.entities.keys()
+		_sweep_i = 0
+	var end := mini(_sweep.size(), _sweep_i + SWEEP_PER_COLLECT)
+	for i in range(_sweep_i, end):
+		var id: int = _sweep[i]
+		var e: Dictionary = entities.get_entity(id)
+		if e.is_empty() or e["type"] == "animal":
+			continue
+		if int(_hash.get(id, 0)) != e.hash():
+			_dirty[id] = true
+	_sweep_i = end
+
+
+## The fast, unreliable part sent every net tick: where each player stands
+## and faces, every animal, and the clock.
+func fast() -> Dictionary:
+	var moves := {}
+	for pid in authority.players:
+		var p: Dictionary = authority.players[pid]
+		moves[pid] = [p["pos"], float(p.get("yaw", 0.0))]
+	return {"moves": moves, "animals": entities.typed("animal"), "hours": clock.hours, "scale": clock.time_scale}
+
+
+# --------------------------------------------------------------------------
+# Client side
+# --------------------------------------------------------------------------
+
+## Write a delta from collect() into the client's mirror.
+static func apply(d: Dictionary, world: VoxelWorld, entities: EntityManager, authority: GameAuthority,
+		local_pid: int) -> void:
+	for e in d.get("put", []):
+		entities.put(e)
+	for id in d.get("del", []):
+		entities.remove(int(id))
+	var chunks: Dictionary = d.get("chunks", {})
+	for cc in chunks:
+		var c := world.chunk_at(cc)
+		if c == null:
+			continue
+		c.from_save(chunks[cc])
+		world._mark_edit(c, cc.x * 16, cc.y * 16, cc.z * 16)
+		world._mark_edit(c, cc.x * 16 + 15, cc.y * 16 + 15, cc.z * 16 + 15)
+	var pl: Dictionary = d.get("players", {})
+	for pid in pl:
+		var p: Dictionary = pl[pid]
+		var old: Dictionary = authority.players.get(pid, {})
+		if pid == local_pid and not old.is_empty():
+			# This client moves its own player; the host follows it.
+			p["pos"] = old["pos"]
+			p["yaw"] = old.get("yaw", 0.0)
+		authority.players[pid] = p
+	for pid in d.get("gone", []):
+		authority.players.erase(pid)
+	var st: Dictionary = d.get("state", {})
+	if st.has("work"):
+		authority.work = st["work"]
+	if st.has("grass"):
+		authority.grass = TallGrass.from_save(st["grass"])
+	if st.has("trails"):
+		authority.trails = Trails.from_save(st["trails"])
+	for pid in pl:
+		authority.inventory_changed.emit(pid)
+
+
+## Write the fast part into the mirror. Animals are updated in place, so
+## their views keep following them.
+static func apply_fast(d: Dictionary, entities: EntityManager, authority: GameAuthority, clock: GameClock,
+		local_pid: int) -> void:
+	var moves: Dictionary = d.get("moves", {})
+	for pid in moves:
+		if pid == local_pid or not authority.players.has(pid):
+			continue
+		authority.players[pid]["pos"] = moves[pid][0]
+		authority.players[pid]["yaw"] = moves[pid][1]
+	for a in d.get("animals", []):
+		var e: Dictionary = entities.get_entity(int(a["id"]))
+		if e.is_empty():
+			continue   # added (reliably) with the next delta
+		e.merge(a, true)
+		entities.moved(int(a["id"]))
+	if d.has("hours"):
+		# Never step back more than a moment: the client's clock runs too.
+		var h := float(d["hours"])
+		if absf(h - clock.hours) > 0.02:
+			clock.hours = h
+		clock.time_scale = float(d.get("scale", 1.0))
+
+
+# --------------------------------------------------------------------------
+# Players joining and leaving (host)
+# --------------------------------------------------------------------------
+
+## The player id for `name`: a player who left comes back with everything
+## they had; a new name gets the next free id and starts at `spawn`.
+static func join_player(a: GameAuthority, player_name: String, spawn: Vector3) -> int:
+	for pid in a.away:
+		if str(a.away[pid].get("name", "")) == player_name:
+			a.players[pid] = a.away[pid]
+			a.away.erase(pid)
+			a.add_player(pid, a.players[pid]["pos"])
+			return pid
+	var next := 2
+	for pid in a.players.keys() + a.away.keys():
+		next = maxi(next, int(pid) + 1)
+	a.add_player(next, spawn)
+	a.players[next]["name"] = player_name
+	return next
+
+
+## A player left: they are kept aside (with what they carry) so nothing
+## steps them, until the same name joins again.
+static func leave_player(a: GameAuthority, pid: int) -> void:
+	if pid == 1 or not a.players.has(pid):
+		return
+	var p: Dictionary = a.players[pid]
+	p.erase("open_store")
+	a.away[pid] = p
+	a.players.erase(pid)
+	PlayerSurvival.update_time_scale(a)
+
+
+## Players other than the host who are in the authority but not connected
+## (after loading a save): set them aside until they join.
+static func park_absent(a: GameAuthority, connected: Array) -> void:
+	for pid in a.players.keys():
+		if pid != 1 and not connected.has(pid):
+			leave_player(a, pid)
+
+
+## Bytes for the wire: [uncompressed size, zstd bytes].
+static func pack(v) -> Array:
+	var raw := var_to_bytes(v)
+	return [raw.size(), raw.compress(FileAccess.COMPRESSION_ZSTD)]
+
+
+static func unpack(size: int, data: PackedByteArray) -> Variant:
+	if size <= 0 or size > 256 * 1024 * 1024:
+		return null
+	return bytes_to_var(data.decompress(size, FileAccess.COMPRESSION_ZSTD))
