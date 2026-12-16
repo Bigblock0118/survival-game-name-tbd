@@ -66,6 +66,7 @@ func _run() -> void:
 	_test_crafting_depth()
 	_test_m2_gathering()
 	_test_m2_curing()
+	_test_tall_grass(_find_flat_site(60, 160))
 	_test_m3_survival()
 	_test_m4_fire(_find_flat_site(180, 120))
 	_test_m4_firewood(_find_flat_site(200, 140))
@@ -1766,6 +1767,117 @@ func _test_debug_time() -> void:
 	clock.hours = 47.5   # day 2, 23:30
 	check(_approx(clock.hours_until(0.0), 0.5), "at 23:30 the next midnight is half an hour ahead")
 	clock.hours = keep
+	_clear_inv()
+
+
+## Tall grass (asked for by Block): stands on grass blocks, pulled with E,
+## regrowth over game time, twine and tinder, save round trip.
+func _test_tall_grass(site: Vector3i) -> void:
+	print("-- tall grass: stands, pulling, regrowth, twine and tinder")
+	check(site != Vector3i(-1, -1, -1), "found a flat grass site for the tall grass tests")
+	var grass_cols := 0
+	var stands := 0
+	var wrong := 0
+	for z in range(0, 256, 3):
+		for x in range(0, 256, 3):
+			var y := world.surface_block_y(x, z)
+			var top := world.get_block(x, y, z)
+			var sy := TallGrass.stand_y(world, x, z)
+			if top == VoxelDefs.GRASS and world.get_block(x, y + 1, z) == VoxelDefs.AIR:
+				grass_cols += 1
+				if sy >= 0:
+					stands += 1
+			elif sy >= 0:
+				wrong += 1
+	var share := float(stands) / maxf(1.0, float(grass_cols))
+	report["tall_grass_share"] = share
+	check(wrong == 0, "tall grass grows only on exposed grass blocks")
+	check(absf(share - float(TallGrass.cfg()["density"])) < 0.1, "about the density share of grass blocks carry tall grass (%.2f)" % share)
+	var b := Vector3i(-1, -1, -1)
+	for dz in range(0, 3):
+		for dx in range(0, 6):
+			if b.x < 0 and TallGrass.stand_y(world, site.x + dx, site.z + dz) == site.y:
+				b = Vector3i(site.x + dx, site.y, site.z + dz)
+	check(b.x >= 0, "the grass site has a tall grass stand")
+	if b.x < 0:
+		return
+	_clear_inv()
+	_stand(Vector3(b.x + 0.5, b.y + 1, b.z + 1.5))
+	var t := _top_target(b)
+	check(TallGrass.at_block(authority, b) == 1.0, "an untouched stand is fully grown")
+	var r := authority.request_interact(1, t)
+	var full := int(TallGrass.cfg()["yield"])
+	check(r.get("action", "") == "gather_grass" and authority.count_item(1, "cut_grass") == full, "E on tall grass pulls %d cut grass by hand" % full)
+	var st = Inventory.get_slot(authority.inventory(1), _addr_of("cut_grass"))
+	check(st != null and st["state"]["parts"][0]["material"] == "grass" and st["state"]["parts"][0]["condition"] == "fresh", "pulled grass is fresh grass")
+	check(world.get_block(b.x, b.y, b.z) == VoxelDefs.GRASS, "pulling grass leaves the grass block")
+	r = authority.request_interact(1, t)
+	check(not r.get("ok", true) and authority.count_item(1, "cut_grass") == full, "a pulled stand can't be pulled again straight away")
+	var regrow := float(TallGrass.cfg()["regrow_hours"])
+	clock.hours += regrow * 0.25
+	check(TallGrass.yield_at(TallGrass.at_block(authority, b)) == 0, "a quarter grown back is still too short")
+	clock.hours += regrow * 0.3
+	var g := TallGrass.at_block(authority, b)
+	check(_approx(g, 0.55), "the stand grows back over game time (%.2f)" % g)
+	r = authority.request_interact(1, t)
+	check(r.get("ok", false) and int(r.get("count", 0)) == TallGrass.yield_at(g) and int(r.get("count", 0)) < full, "a half-grown stand gives fewer handfuls (%d)" % int(r.get("count", 0)))
+	# Save round trip, and saves from before tall grass.
+	var saved := authority.to_save()
+	var b2 := Vector3i(b.x + 7, b.y, b.z)
+	authority.grass["cut"][Vector2i(b2.x, b2.z)] = clock.hours
+	authority.from_save(saved)
+	check(authority.grass["cut"].has(Vector2i(b.x, b.z)) and not authority.grass["cut"].has(Vector2i(b2.x, b2.z)), "pulled stands are saved and loaded")
+	saved.erase("grass")
+	authority.from_save(saved)
+	check(authority.grass["cut"].is_empty(), "a save without grass state loads with every stand grown")
+	authority.from_save(authority.to_save())
+	clock.hours += regrow
+	check(TallGrass.at_block(authority, b) == 1.0, "a pulled stand grows back fully")
+	# Digging away the grass top takes the stand with it.
+	world.set_micro(b.x * 2, b.y * 2 + 1, b.z * 2, VoxelDefs.AIR)
+	check(TallGrass.at_block(authority, b) < 0.0, "no tall grass on a dug grass block")
+	world.set_block(b.x, b.y, b.z, VoxelDefs.GRASS)
+	# Crafting: twine (cordage with a grass part) and tinder; dried grass lights easier.
+	_clear_inv()
+	var top := _top_target(site)
+	var cq := {}
+	for cond in ["fresh", "retted"]:
+		_give_raw("cut_grass", "grass", cond, 4)
+		_select("cut_grass")
+		r = authority.request_place(1, "", top)
+		var id: int = r.get("id", -1)
+		authority.request_craft_choose(1, id, "grass_twine")
+		_hold_last(ToolDefs.HAND)
+		for i in 5:
+			tick(5000)
+			r = authority.request_swing(1, {"kind": "entity", "id": id})
+		cq[cond] = float(r.get("output", {}).get("q", 0))
+		check(r.get("completed", false) and authority.count_item(1, "cut_grass") == 0, "5 swings twist 4 %s cut grass into twine" % cond)
+	var cord = Inventory.get_slot(authority.inventory(1), _addr_of("cordage"))
+	check(cord != null and cord["state"]["parts"][0]["material"] == "grass", "grass twine is cordage made of grass")
+	check(cq["retted"] > cq["fresh"], "twine from dried grass beats fresh (%.0f vs %.0f)" % [cq["retted"], cq["fresh"]])
+	_clear_inv()
+	_give_raw("nettle_stalks", "nettle", "retted", 4)
+	_select("nettle_stalks")
+	r = authority.request_place(1, "", top)
+	var nid: int = r.get("id", -1)
+	_hold_last(ToolDefs.HAND)
+	for i in 6:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": nid})
+	check(float(r.get("output", {}).get("q", 0)) > cq["retted"], "nettle cordage beats grass twine (%.0f vs %.0f)" % [float(r.get("output", {}).get("q", 0)), cq["retted"]])
+	_clear_inv()
+	_give_raw("cut_grass", "grass", "retted", 2)
+	_select("cut_grass")
+	r = authority.request_place(1, "", top)
+	var tid: int = r.get("id", -1)
+	authority.request_craft_choose(1, tid, "tinder_from_grass")
+	_hold_last(ToolDefs.HAND)
+	for i in 3:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": tid})
+	check(r.get("completed", false) and authority.count_item(1, "tinder_bundle") == 1 and authority.count_item(1, "cut_grass") == 0, "2 cut grass make a tinder bundle")
+	check(Fires.tinder_dryness("grass", "retted") > Fires.tinder_dryness("grass", "fresh"), "dried grass is drier tinder than fresh")
 	_clear_inv()
 
 

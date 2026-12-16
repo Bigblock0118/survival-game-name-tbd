@@ -98,7 +98,9 @@ The forms, by tool stage:
   - **Sinew** (Stage 2): needs butchery and a scraper; it shrinks tight as it dries. Hafting and bowstrings.
   - **Rawhide thong** (Stages 1–2): cut from a scraped and dried hide (see "Hide work" below). Heavy lashing and hafting.
 
-Where they go: grass twine comes in M4, withies and inner-bark cord in M4.1 (placed by Block, 2026-12-16). Spruce-root lashing comes in M4, to stitch birch-bark water containers (decided by Block). Sinew and rawhide go with fish and small game and their hide work, in M4.1.
+- **Plant fibres added by Block:** dogbane or milkweed (Stages 1–2), the strongest plant cordage; wild flax (Stages 1–2), retted like nettle, which later gives linen (see "More wild plants" under M4).
+
+Where they go: grass twine comes in M4 with tall grass (asked for by Block), withies and inner-bark cord in M4.1 (placed by Block, 2026-12-16). Spruce-root lashing comes in M4, to stitch birch-bark water containers (decided by Block). Sinew and rawhide go with fish and small game and their hide work, in M4.1.
 
 ### Farming and husbandry (decided by Block)
 
@@ -224,7 +226,7 @@ Bowls and sealable food storage come in the Stone Age: in M4, with spoilage and 
 | M3 | Survival meters, wetness, death and respawn | First draft built |
 | M3.1 | Crafting depth: flaws, outline placement, risk preview, salvage, staged assembly, repair, skill | First draft built |
 | M3.2 | Display units: metric or US (asked for by Kyle) | First draft built |
-| M4 | Fire and foraging | Fire, firewood, kindling and woodpiles: first draft built (latest). The rest of fire, plant foraging, spoilage and preservation: planned |
+| M4 | Fire and foraging | Fire, firewood, kindling and woodpiles: first draft built. Tall grass (asked for by Block): first draft built (latest). The rest of fire, plant foraging, spoilage and preservation: planned |
 | M4.1 | Fish, small game and wildlife: the first animals, hunting, trapping, fishing and butchering (decided by Block) | Planned |
 | M5 | Building, with shelter, new block types and lighting (decided by Block) | Planned |
 | M6 | Stone Age playtest and tuning | Planned |
@@ -375,6 +377,39 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
 - **Heat-treating chert (placed by Block, 2026-12-16):** bury nodules under a fire pit, burn a hot fire over them, and dig them out the next day. Treated stone flakes more easily (fewer fractures, higher knapping quality) and turns glossy and red. Builds on the fire pit and knapping. Silcrete was heat-treated this way at Pinnacle Point, South Africa, about 164,000 years ago ([ASU](https://news.asu.edu/content/early-modern-humans-use-fire-engineer-tools)).
 - **Grass or cattail-leaf twine** (Stage 0 cordage): quick, weak, rots fast. (Tall grass, PR 19, makes the first grass twine.)
 
+**Tall grass (asked for by Block)**
+
+Growing grass on top of grass blocks, harvested as a crafting resource. First draft built on its own branch (numbers in `data/plants.json`, rules in `TallGrass`); every choice below that Block hasn't confirmed is provisional and listed under "Open questions".
+
+- **Where it grows (asked for by Block):** on top of grass blocks. As built, on every exposed grass block except a seeded share of bare turf (70% carry it). Not entities: only pulled stands are saved. Digging the grass top away removes the stand.
+- **Harvesting (asked for by Block):** E on the grass block pulls the stand by hand and gives fresh **cut grass** (3 from a full stand). The grass block stays.
+- **Growing back:** a pulled stand grows back over game time (provisionally 3 game days), drawn shorter while it does; it can be pulled again once half grown, for fewer handfuls. This is the first built case of the foraging "Regrowth" bullet above.
+- **What it crafts into (asked for by Block: a crafting resource):**
+  - **Grass twine:** the Stage 0 "grass or cattail-leaf twine" from "Cordage", moved here from the not-yet-placed list. It is cordage with a grass part: weak and quick to rot (low tensile and decay resistance), so nettle cordage beats it.
+  - **Tinder bundle from grass (decided by Block):** dried grass is good tinder, fresh grass poor (dryness in `data/fire.json`).
+  - Fresh grass dries ("retted and dried", the built fibre rule) lying on the ground for a game day, like nettle stalks.
+  - **Wrapping food for cooking (decided by Block):** grass around food roasted on embers or in a pit. Comes with M4's fire cooking. Not built.
+- **Every use of cut grass, by milestone (decided by Block, from a brainstorm with Claude).** Each is also listed in its milestone. How each one works is still open, and is decided when it is built.
+  - **M4:** grass twine (built), tinder (built), wrapping food for cooking.
+  - **M4.1:** stuffing for clothing and footwear (insulation); a grass broom or brush for cleaning hides; green grass for smudge fires that smoke hides and fish and keep insects off.
+  - **M5:** thatch bundles for roofs; grass bedding; woven grass mats for floors, doorways and windbreak panels; chopped grass as temper in mudbrick, cob and daub.
+  - **Stone Age, not yet placed:** coiled or woven grass baskets; mulch, compost, animal feed and hay for farming and husbandry.
+  - **M8:** packing for pottery; quick fuel for pit firing; straw-tempered linings for furnaces.
+  - **Later ages:** straw-tempered bloomery linings (Iron); paper-like grass fibre (Industry).
+- **Art:** clumps of blade triangles in the texture style guide's olive, drawn near the player. The textures thread may replace them with textured cards.
+
+**More wild plants (decided by Block, from a brainstorm with Claude)**
+
+All of these are to be built, each in the milestone below and each tied to a system that is already planned. How each one works is decided when it is built. The plants the roadmap already had (nettle, ramps, dandelion, cattail, acorns, and willow, hazel and basswood for cordage) are unchanged.
+
+- **M4, foraging food:** wild berries (raspberry, blackberry, elderberry) at forest edges, ripening by season once seasons exist and dried on the drying rack; hazelnuts and beechnuts, which keep well against spoilage; wild onion, wild garlic and burdock root, dug with a digging stick like cattail roots; cattail pollen and shoots as more uses of cattail; pine needle tea, brewed by boiling, for the greens nutrient.
+- **M4, fire:** horse-hoof fungus (amadou) from birches, an ember-catching tinder that can also carry an ember to a new fire; milkweed fluff, mullein leaves and shredded cedar or juniper bark as tinder, like birch bark; spruce and pine resin mixed with charcoal and grass into pitch, to waterproof bark containers (resin glue is already in "Tools that need fire").
+- **Cordage, Stages 1–2:** dogbane or milkweed stem fibre, the strongest plant cordage, a step up from nettle; wild flax, retted like nettle, which later leads to linen for the deferred clothing system (see "Cordage").
+- **M4.1, hide work:** oak galls and oak bark tannin for tanning leather, beside brain tanning.
+- **M5, building:** reeds and rushes at the stream, with grass, for thatch, mats and baskets; sphagnum moss to chink gaps between logs in walls; clubmoss and bracken fern as bedding and thatch; mullein stalks dipped in fat or resin as torches, and rush lights (rush pith soaked in fat), for M5 lighting.
+- **Farming:** bracken ash as fertilizer, beside wood ash.
+- **Needs a health system (not yet placed):** willow bark against pain; yarrow, plantain and sphagnum moss to dress wounds; poisonous look-alikes for realism, such as water hemlock beside wild carrot and death camas beside wild onion, told apart through the field guide or a skill.
+
 ### M4.1: Fish and small game (decided by Block)
 
 Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger than plant foraging: it needs the first animals and their AI.
@@ -394,6 +429,8 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
   - **Bone and antler working (placed by Block, 2026-12-16):** a knapped burin cuts grooves to split out blanks (the groove-and-splinter technique), carved into awls, needles, hooks and harpoon points. A carving system for the bone that butchery gives (see "Hunting, trapping, fishing and butchering" under "Tool stages").
   - **Weaving and twining (placed by Block, 2026-12-16):** its own pattern system (over and under on a grid), for mats, baskets and fish traps from withies.
 - Husbandry (capturing and penning small animals) moved to M5, after M4.1's animal AI, beside its pens (placed by Block, 2026-12-16).
+- **Tanning with oak (decided by Block):** oak galls and oak bark tannin, beside brain tanning (see "More wild plants" under M4).
+- **Uses of grass (decided by Block):** grass stuffed into clothing and footwear for insulation; a grass broom or brush for cleaning hides; green grass on a fire as a smudge, to smoke hides and fish and keep insects off (see "Tall grass" under M4).
 
 ### M5: Building (decided by Block)
 
@@ -401,6 +438,8 @@ M5 is the building update, replacing "Shelter". It is modelled on Vintage Story�
 
 - **Placing processed materials:** logs, cut timber, sod, packed earth and rough stone, placed as full blocks or as 0.5 m cells. Processed blocks are made by crafting; otherwise a placed cell stays the harvested form (loose dirt, rubble, cut sod), as it does now.
 - **Shelter parts (decided by Block):** poles, bark slabs, bough or thatch bundles and leaf-litter bedding stay as building materials.
+- **Wild plants for building (decided by Block):** reeds and rushes for thatch, mats and baskets; sphagnum moss to chink log walls; clubmoss and bracken as bedding and thatch; mullein-stalk torches and rush lights for lighting (see "More wild plants" under M4).
+- **Uses of grass (decided by Block):** thatch bundles of cut grass for roofs; grass bedding beside leaf-litter bedding; woven grass mats for floors, doorways and windbreak panels; chopped grass as temper in mudbrick, cob and daub, so they crack less as they dry (see "Tall grass" under M4).
 - **Oriented pieces:** slabs, stairs and logs, placed facing a chosen way.
 - **New block types (decided by Block):** a good portion of the new block types come with the building mechanics, from Block's planned block list under "Blocks and materials". Which ones is decided while working on M4 and M5 (decided by Block), and the block storage has to grow for them (see "Block data" under "Open questions").
 - **Lighting (decided by Block):** comes at the same time as building. Torches first, since they are the only light that fits the current mechanics and items. A lit torch can light fires. Details are still open (see "Open questions").
@@ -451,6 +490,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - **Cold-hammering:** harden or shape cast copper edges with a hammerstone. It also re-edges worn copper tools, and over-hammering makes copper brittle until it's annealed (heated to soften it again) (decided by Block).
 - **First copper tools (Stage 3):** hafted copper-edged axes, adzes, knives, chisels, hoes and basic picks; better scrapers and leather tools; the first metal tongs. Stone and wooden hammers still do most of the work (the hammerstone for metal, wooden mallets for woodwork and driving chisels), and cold-hammering with a hammerstone hardens or shapes the copper edges. These are the first practical full-block tools for hard material, and bulk tools. Copper hoes and cutting tools mean larger plots and faster clearing.
 - Casting comes first; forging waits for metal hammers (bronze).
+- **Uses of grass (decided by Block):** packing that keeps pottery from breaking; quick-burning fuel for pit firing; straw-tempered linings for furnaces (see "Tall grass" under M4).
 
 ### Later ages
 
@@ -464,13 +504,21 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
   - Powered blowers (metal bearings, better power transfer).
   - Then larger furnaces, with tighter airflow and heat balance.
   - Farming: an ard or plough (with draft animals), fertilizing at scale, irrigation, larger-scale farming.
+  - Straw-tempered bloomery linings (decided by Block; see "Tall grass" under M4).
 - **Kinetics and automation** in the spirit of Create.
 - **Lighting through the ages (decided by Block):** after M5's torches, candles, lanterns and other light sources used in history, changing with each age.
 - **Industry** (19th–20th century).
+  - Paper-like grass fibre (decided by Block; see "Tall grass" under M4).
 
 ## Stone Age slice features not yet placed in a milestone
 
 Everything that was on this list now sits in a milestone (Block asked for every unplaced part to go into the fitting existing milestone, 2026-12-16): see M4, M4.1 and M5. New Stone Age ideas without a milestone can be listed here until they are placed.
+
+Added by the tall grass work and not yet placed:
+
+- Coiled or woven grass baskets: lighter than bark baskets but less sturdy (decided by Block; see "Tall grass" under M4).
+- Medicinal plants and poisonous look-alikes (decided by Block; they need a health system): see "More wild plants" under M4.
+- Grass for farming and husbandry (decided by Block): mulch that holds soil moisture, compost that puts fertility back, and feed, hay and bedding for penned animals.
 
 ## Deferred features (wanted, no milestone yet)
 
@@ -595,7 +643,7 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
 12. **Underground supports:** what counts as supported underground, such as how far apart beams can be, and do the wood species or condition matter?
 13. **Block data:** decided by Block: the storage must hold many blocks efficiently, with variants and unique IDs, and leave room for many block types with properties. Today a placed block stores only a material number (one byte: about 250 kinds at most, with no variants or per-block data), and block properties are fixed tables in `voxel_defs.gd`, not data files. Block estimates about 200 block types in early development and over 800 by the Iron Age, so block numbers need at least two bytes (up to about 65,000 kinds). Making room means wider block numbers, block types defined in `data/` like items, and a per-block data layer for variants (species, condition, moisture, fertility), across the world, the save file and the threaded mesher. It has to be ready for M5, where a good portion of the new block types arrive (decided by Block). Still open: its design, which needs more brainstorming, and is a large rework to propose before building.
 14. **Thin pieces:** the planned block list has bark sheets, wattle panels, fences and bedding as thin blocks, but the smallest voxel is a 0.5 m cell. Make them entities, or add thin shapes, as M5 adds slabs and stairs?
-15. **Torches:** what is a torch made from (a stick with birch bark, resin or fat?), how long does it burn, and what puts it out (water, and rain once weather exists)?
+15. **Torches:** what is a torch made from (a stick with birch bark, resin or fat?), how long does it burn, and what puts it out (water, and rain once weather exists)? Mullein stalks dipped in fat or resin are one decided kind (decided by Block); the rest is still open.
 
 Raised by M3.1 (crafting depth):
 
@@ -607,12 +655,19 @@ Raised by the texture work:
 19. **Shader files:** the block textures need a `.gdshader` file (Godot's own shading language). It is not a plugin, module or extension, but the "pure GDScript" rule is under "Leave alone", so both developers should confirm it's fine.
 20. **Where texture data lives:** `data/textures.json` maps block names to images for now. Should it fold into the block definitions when the "Block data" rework (13) moves block types into `data/`?
 
-Raised by the hunting and tool research (numbered from 22 so they don't clash with the questions other open branches add; see "Hunting, trapping, fishing and butchering" and "Tool heads, materials and hafting" under "Tool stages"; suggestions, not decisions):
+Raised by tall grass (asked for by Block; the first draft uses the provisional answer in brackets):
 
-22. **Fire-hardening and brittleness:** Block decided fire-hardening gives a harder, longer-lasting point (built that way). A 2016 materials study (Ennos and Chan) found it makes wood only slightly harder, but about 30% weaker and more brittle, so tips snap off more. Keep it as a straight upgrade, or model the trade-off (a little harder, but a higher chance to snap)? Suggested: model the trade-off. Block's call.
-23. **New wood species:** bows and arrows used yew or elm (staves) and wayfaring tree, dogwood or hazel (shafts); fish traps and weirs used hazel, dogwood and willow withies. Which to add to `materials.json`, and when? Suggested: hazel first (withies, weirs, shafts), yew later for bows.
-24. **Bone and antler as materials:** bone comes from small game in M4.1; antler needs deer. Add bone in M4.1 and antler with wildlife?
-25. **Trap catches:** a simple chance per game hour from how many animals are nearby, or real animals walking into placed traps through the animal AI? Suggested: the chance first, AI later.
-26. **When to split tool form from material:** before M4.1, so new heads (points, knife blades, hooks) use it from the start, or at M8, when metal arrives? Suggested: before M4.1.
-27. **Bow staves:** should staves be a pattern recipe with flaws (knots) like chert nodules?
-28. **Spear-thrower:** worth having, or does the bow cover its role?
+21. **Grass regrowth:** how fast does a pulled stand grow back, and from how short can it be pulled again? (3 game days; pullable at half grown, for fewer handfuls.) Should it ever not regrow, for example after trampling or heavy use, or spread to bare dirt and placed sod?
+22. **Grass yield and tools:** how much does a stand give, and does a tool change it? (3 cut grass by hand; no tools.) A sharp flake could cut more or faster, or later a sickle.
+23. **What grass crafts into:** answered by Block: every use from the brainstorm, each in its milestone (see "Tall grass" under M4). How each one works is decided when it is built.
+24. **Where tall grass grows:** every exposed grass block except a 30% share of bare turf, or patchier meadows, less under trees, more in the valley? And should grass drying use the planned drying rules (a dry place, out of the rain) instead of the built "lying on the ground" fibre rule?
+
+Raised by the hunting and tool research (numbered 25 to 31 after the tall grass questions; see "Hunting, trapping, fishing and butchering" and "Tool heads, materials and hafting" under "Tool stages"; suggestions, not decisions):
+
+25. **Fire-hardening and brittleness:** Block decided fire-hardening gives a harder, longer-lasting point (built that way). A 2016 materials study (Ennos and Chan) found it makes wood only slightly harder, but about 30% weaker and more brittle, so tips snap off more. Keep it as a straight upgrade, or model the trade-off (a little harder, but a higher chance to snap)? Suggested: model the trade-off. Block's call.
+26. **New wood species:** bows and arrows used yew or elm (staves) and wayfaring tree, dogwood or hazel (shafts); fish traps and weirs used hazel, dogwood and willow withies. Which to add to `materials.json`, and when? Suggested: hazel first (withies, weirs, shafts), yew later for bows.
+27. **Bone and antler as materials:** bone comes from small game in M4.1; antler needs deer. Add bone in M4.1 and antler with wildlife?
+28. **Trap catches:** a simple chance per game hour from how many animals are nearby, or real animals walking into placed traps through the animal AI? Suggested: the chance first, AI later.
+29. **When to split tool form from material:** before M4.1, so new heads (points, knife blades, hooks) use it from the start, or at M8, when metal arrives? Suggested: before M4.1.
+30. **Bow staves:** should staves be a pattern recipe with flaws (knots) like chert nodules?
+31. **Spear-thrower:** worth having, or does the bow cover its role?

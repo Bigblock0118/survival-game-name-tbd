@@ -166,6 +166,14 @@
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
 			"parts": [{"from": "input"}]},
 
+		"grass_twine": {"name": "Grass twine (needs 4 cut grass)", "input": "cut_grass", "output": "cordage", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Pick out the longest blades", "tool": "", "hits": 2, "seconds": 1.0, "uses": {"cut_grass": 3}},
+				{"verb": "Roll the blades into a two-ply twine", "tool": "", "hits": 3, "seconds": 1.0}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
+			"parts": [{"from": "input"}]},
+
 		"hafted_stone_axe": {"name": "Hafted stone axe", "input": "stone_axe_head", "output": "hafted_stone_axe", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [
@@ -253,6 +261,11 @@
 
 		"tinder_from_bark": {"name": "Tinder bundle (from bark)", "input": "birch_bark", "output": "tinder_bundle", "count": 1,
 			"kind": "steps", "verb": "Shred the bark into a loose bundle", "tool": "", "hits": 3, "seconds": 0.8,
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
+			"parts": [{"from": "input"}]},
+
+		"tinder_from_grass": {"name": "Tinder bundle (2 cut grass, best dried)", "input": "cut_grass", "output": "tinder_bundle", "count": 1,
+			"kind": "steps", "verb": "Rub the grass between your palms into a loose nest", "tool": "", "hits": 3, "seconds": 0.8, "extras": {"cut_grass": 1},
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
 			"parts": [{"from": "input"}]},
 

@@ -25,7 +25,8 @@ Craft       right mouse with stock (stick, nodule, raw timber, stalks,
 Repair      right mouse with a worn stone tool or digging stick lays it
             down; hold left mouse on it to re-edge (a bit worse each time)
 Scoop       hold E on loose material (by hand, whatever you hold)
-Pick up     E on an item on the ground; E on nettles gathers them
+Pick up     E on an item on the ground; E on nettles or tall grass
+            gathers them
 Drink       hold E while looking at water
 Container   right mouse with a bark water container: at water it fills,
             anywhere else you drink a sip from it

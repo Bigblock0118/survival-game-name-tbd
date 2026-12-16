@@ -78,6 +78,9 @@ func _start_world() -> void:
 	player.position = spawn
 	player.yaw = PI * 0.5
 	player._apply_look()
+	var grass_view := TallGrassView.new()
+	grass_view.setup(world, authority, player)
+	_pausable(grass_view)
 	benchmark = Benchmark.new()
 	add_child(benchmark)
 	benchmark.finished.connect(func(path, summary):
@@ -608,6 +611,14 @@ func _target_info() -> Array:
 	var mc: Vector3i = t["micro"]
 	var bm := world.get_block(mc.x >> 1, mc.y >> 1, mc.z >> 1)
 	title = VoxelDefs.material_name(m)
+	var grass_g := TallGrass.at_block(authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1))
+	if grass_g >= 0.0:
+		title = "Tall grass on %s" % VoxelDefs.material_name(bm).to_lower()
+		var n_grass := TallGrass.yield_at(grass_g)
+		if n_grass > 0:
+			acts.append(["E", "Pull the grass by hand (%d cut grass)" % n_grass, true])
+		else:
+			acts.append(["E", "Pull the grass: still growing back (%d%%)" % roundi(grass_g * 100.0), false])
 	if ToolDefs.can_cut(tool, bm):
 		var n := ToolDefs.cut_swings(tool, bm)
 		var secs: float = n * ToolDefs.swing_time(tool, bm, true, _tool_q)
