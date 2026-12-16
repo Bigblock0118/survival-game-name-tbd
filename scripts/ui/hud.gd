@@ -35,6 +35,8 @@ Fire        right mouse with a tinder bundle lays a fire on the ground;
             raw timber (fuel) the same way,
             then hold left mouse on it with a fire drill to light it
 Cook        right mouse with raw food at a lit fire; E takes it off
+Boil        right mouse a filled bark container onto embers, then raw
+            food into it; E takes the boiled food, then the pot
 Firewood    drop raw timber (Q) and hold left mouse on it with an axe
             to split it; an axe or sharp flake on firewood or a stick
             makes kindling (and scraps: dry scraps are tinder)

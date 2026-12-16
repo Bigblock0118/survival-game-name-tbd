@@ -434,6 +434,16 @@ func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 		t.material_override = tm
 		t.position.y = 0.04
 		root.add_child(t)
+	if Boiling.has_pot(e):
+		var pm := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(0.22, 0.14, 0.16)
+		pm.mesh = box
+		var pmat := StandardMaterial3D.new()
+		pmat.albedo_color = Color(0.86, 0.84, 0.76)
+		pm.material_override = pmat
+		pm.position.y = 0.12
+		root.add_child(pm)
 	if not stage in Fires.BURNING and stage != "embers":
 		return
 	var glow := Color(1.0, 0.55, 0.15) if stage != "embers" else Color(0.9, 0.25, 0.05)

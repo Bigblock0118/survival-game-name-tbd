@@ -515,6 +515,10 @@ func _target_info() -> Array:
 						acts.append(["Hold LMB", "Drill an ember: %d strokes (~%.0f s)" % [need, need * Fires.stroke_seconds(tool, _tool_q)], true])
 					else:
 						acts.append(["Hold LMB", "Light it: needs a fire drill or bow drill", false])
+				if Boiling.boiled_count(e) > 0:
+					acts.append(["E", "Take the boiled food out of the pot", true])
+				elif Boiling.has_pot(e) and (e["pot"]["food"] as Array).is_empty():
+					acts.append(["E", "Take the pot off", true])
 				acts.append(["E", "Take cooked food" if Fires.cooked_count(e) > 0 else ("Take back the last piece" if e["stage"] in ["laid", "out"] and not ((e["lay"] as Array).is_empty() and (e["tinder"] as Dictionary).is_empty()) else "Inspect"), true])
 			"item":
 				var st := GameAuthority.entity_stack(e)
@@ -586,6 +590,15 @@ func _rmb_action(t: Dictionary) -> Array:
 	var item: String = st["item"]
 	var name := ItemDefs.item_name(item).to_lower()
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "fire":
+		var fe := entities.get_entity(t["id"])
+		if WaterContainers.holds_water(item):
+			if Boiling.has_pot(fe):
+				return ["RMB", "There's already a pot on it", false]
+			if fe["stage"] in Fires.BURNING:
+				return ["RMB", "Set it on as a pot once the fire is down to embers", false]
+			return ["RMB", "Set the %s on as a pot" % name, WaterContainers.water_l(st) > 0.0001]
+		if Boiling.has_pot(fe) and Boiling.boils(item):
+			return ["RMB", "Put the %s in the pot to boil" % name, true]
 		if GameData.item(item).has("cooks_into"):
 			return ["RMB", "Put the %s on to cook" % name, true]
 		if Fires.is_tinder(item):
