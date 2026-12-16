@@ -79,6 +79,7 @@ func _run() -> void:
 	_test_m4_foraging_plants()
 	_test_m4_cattail()
 	_test_m4_spoilage(_find_flat_site(236, 176))
+	_test_m4_food_drying(_find_flat_site(242, 182))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_save_load(site)
@@ -3341,4 +3342,60 @@ func _test_m4_spoilage(site: Vector3i) -> void:
 	var old := Survival.new_vitals()
 	old.erase("health")
 	check(Survival.health(old) == 100.0, "a save from before health starts healthy")
+	_clear_inv()
+
+
+func _test_m4_food_drying(site: Vector3i) -> void:
+	print("-- M4 food drying on the rack")
+	authority.survival_frozen = true
+	_clear_inv()
+	authority.cure_now()
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	_stand(at + Vector3(0, 0, -1.2))
+	authority.give_stack(1, Quality.make_stack("drying_rack"))
+	_select("drying_rack")
+	var r := authority.request_place(1, "", _top_target(site))
+	var rid: int = r.get("id", -1)
+	var rk := entities.get_entity(rid)
+	check(not rk.is_empty(), "a rack is set up for food (%s)" % r.get("reason", ""))
+	if rk.is_empty():
+		return
+	authority.give(1, "fish_raw", 2)
+	_select("fish_raw")
+	r = authority.request_place(1, "", _fire_at(rid))
+	check(r.get("action", "") == "hang" and DryingRacks.piece_count(rk) == 1 and str(r.get("reason", "")) == "", "right-click raw fish hangs one portion to dry")
+	var bad := Quality.make_stack("fish_raw")
+	bad["spoil"] = 1.4
+	(rk["stacks"] as Array).append(bad)
+	authority.give(1, "ramps", 1)
+	_select("ramps")
+	r = authority.request_place(1, "", _fire_at(rid))
+	check(not r.get("ok", true), "ramps don't dry on the rack (%s)" % r.get("reason", ""))
+	var need := float(GameData.item("fish_raw")["dry_h"])
+	clock.hours += need / 2.0
+	authority.cure_now()
+	var fresh: Dictionary = rk["stacks"][0]
+	check(fresh["item"] == "fish_raw" and float(fresh.get("dry", 0.0)) > 0.0 and DryingRacks.describe(rk)[1].contains("Drying"),
+		"half a drying time later it is still drying: %s" % DryingRacks.describe(rk)[1])
+	clock.hours += need
+	authority.cure_now()
+	fresh = rk["stacks"][0]
+	check(fresh["item"] == "fish_dried" and not Spoilage.is_spoiling(fresh), "fresh fish dries into dried fish that is still fresh (%s)" % Inventory.label(fresh))
+	var other: Dictionary = rk["stacks"][1]
+	check((other["item"] == "fish_dried" and Spoilage.is_spoiling(other)) or other["item"] == "rotten_food",
+		"fish that had started spoiling stays spoiled when dried (%s)" % Inventory.label(other))
+	var d := Spoilage.def_of("fish_dried")
+	check(float(d["keeps_h"]) > 10.0 * float(Spoilage.def_of("fish_raw")["keeps_h"]) and GameData.item("fish_dried")["weight"] < GameData.item("fish_raw")["weight"],
+		"dried fish keeps %s and weighs less" % Spoilage.hours_text(float(d["keeps_h"])))
+	# Sun and a fire dry it faster.
+	var e := {"type": "rack", "pos": at, "stacks": [Quality.make_stack("cattail_root")]}
+	DryingRacks.dry_food(authority, e, 1.0, 1.0)   # night, no fire
+	var night := float(e["stacks"][0].get("dry", 0.0))
+	e["stacks"] = [Quality.make_stack("cattail_root")]
+	DryingRacks.dry_food(authority, e, 1.0, 13.0)
+	var noon := float(e["stacks"][0].get("dry", 0.0))
+	check(absf(night - 1.0) < 0.001 and noon > night, "an hour in the noon sun dries it more (%.2f h) than an hour at night (%.2f h)" % [noon, night])
+	_clear_inv()
+	r = authority.request_interact(1, _fire_at(rid))
+	check(r.get("action", "") == "take" and r.get("item", "") in ["fish_dried", "rotten_food"], "E takes dried food back (%s)" % r.get("item", ""))
 	_clear_inv()

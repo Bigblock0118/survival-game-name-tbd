@@ -324,5 +324,6 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 			"vessel":
 				Spoilage.step_entries(a, e["food"], e["pos"], hours, a.clock.hours)
 			"rack":
-				if DryingRacks.cure(e, hours):
+				var dried := DryingRacks.dry_food(a, e, hours, a.clock.hours)
+				if DryingRacks.cure(e, hours) or dried:
 					a.entities.changed(id)
