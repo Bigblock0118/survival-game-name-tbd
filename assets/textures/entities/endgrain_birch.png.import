@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ctk8sa5aoteb7"
+path="res://.godot/imported/endgrain_birch.png-f07bdc98c0225a38861765c6c63155fe.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/endgrain_birch.png"
+dest_files=["res://.godot/imported/endgrain_birch.png-f07bdc98c0225a38861765c6c63155fe.image"]
+
+[params]
+
