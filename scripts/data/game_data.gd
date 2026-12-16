@@ -421,6 +421,8 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 			errors.append("%s: dig needs work above 0" % w)
 		if typeof(d.get("color")) != TYPE_ARRAY or (d["color"] as Array).size() != 3:
 			errors.append("%s: color must be [r, g, b]" % w)
+		if d.has("height_m") and float(d["height_m"]) <= 0.0:
+			errors.append("%s: height_m (how tall its sprite stands) must be above 0" % w)
 		if (d.get("gives", []) as Array).is_empty():
 			errors.append("%s: gives nothing" % w)
 		for g in d.get("gives", []):

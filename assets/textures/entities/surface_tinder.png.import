@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cxs4ornp6olfo"
+path="res://.godot/imported/surface_tinder.png-3a07e8ceb617366dc2b0b91e7c5a4600.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_tinder.png"
+dest_files=["res://.godot/imported/surface_tinder.png-3a07e8ceb617366dc2b0b91e7c5a4600.image"]
+
+[params]
+
