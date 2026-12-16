@@ -459,10 +459,18 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - Husbandry: capturing and penning small animals. Comes after fish and small game (M4.1), and needs animal AI.
 - Birch tar as a hafting glue, after spruce resin (decided by Block; see "Tools that need fire" under M4).
 - A wooden mallet (Stage 2) and wedges, which together split raw timber into firewood: with the next batch of tool additions, within the next few milestones (decided by Block).
+- **More Stone Age tools and crafting systems (decided by Block, 2026-12-16; milestones not yet chosen):**
+  - **Heat-treating chert:** bury nodules under a fire pit, burn a hot fire over them, and dig them out the next day. Treated stone flakes more easily (fewer fractures, higher knapping quality) and turns glossy and red. Builds on the fire pit and knapping. Silcrete was heat-treated this way at Pinnacle Point, South Africa, about 164,000 years ago ([ASU](https://news.asu.edu/content/early-modern-humans-use-fire-engineer-tools)).
+  - **Rendering fat:** boil bones and marrow (from butchery) to get fat. A food (the fat nutrient), fuel for fat lamps, and a possible source for fur treatment (open question 9 stays open).
+  - **Fat lamps:** a carved stone bowl of fat with a wick. Steady light for over an hour, about as bright as a candle (about 3 m), with little smoke and no tending. In the same experiments, torches were about 5 times brighter but smoky, needed tending and lasted about 40 minutes ([Inside Science](https://www.aip.org/inside-science/scientists-recreate-stone-age-lamps-and-torches-to-see-how-ancient-artists-illuminated-caves)); that is data for open question 15 (torches), which stays open.
+  - **Bone and antler working:** a knapped burin cuts grooves to split out blanks (the groove-and-splinter technique), carved into awls, needles, hooks and harpoon points. A carving system for the bone that butchery gives (see "Hunting, trapping, fishing and butchering" under "Tool stages").
+  - **Ground and polished stone axes and adzes** (late Stone Age): grind a roughed-out head on a sandstone slab over game hours for a tougher edge that lasts longer. Sandstone is already on the planned block list. A stone adze fills the gap before copper adzes.
+  - **Weaving and twining:** its own pattern system (over and under on a grid), for mats, baskets and fish traps from withies.
 - Bedding (M3 sleep is on the bare ground, which needs 3 °C more warmth). Leaf-litter bedding is one of M5's building materials.
 
 ## Deferred features (wanted, no milestone yet)
 
+- **Dugout canoe (decided by Block):** a log hollowed with fire and an adze, for crossing water and fishing deeper. Waits until world generation has larger bodies of water (decided by Block). The Pesse canoe from the Netherlands (about 8040–7510 BC) is a hollowed Scots pine log about 3 m long ([Wikipedia](https://en.wikipedia.org/wiki/Pesse_canoe)).
 - **Maps:** physical maps, carved or painted, whose precision depends on the tool.
 - **Food preparation and cleanliness:** any flat surface works; washable boards or polished stone improve results and reduce the risk of spoilage. Spoilage itself is decided for the Stone Age (see "Spoilage and preservation" under "Tool stages").
 - **Storage and preservation:** dedicated smokehouses take smoking further. Smoking over a campfire comes earlier, in the Stone Age (see "Spoilage and preservation" under "Tool stages"), and cellars moved to M5 building (decided by Block). Preservation stacks with container quality and preparation.
