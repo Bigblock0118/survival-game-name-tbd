@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://4ijlh67v3be7"
+path="res://.godot/imported/post_side.png-a3c100959cb6fdd297567450992d92c5.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/post_side.png"
+dest_files=["res://.godot/imported/post_side.png-a3c100959cb6fdd297567450992d92c5.image"]
+
+[params]
+
