@@ -11,8 +11,8 @@ const RECIPES_CHAPTER := "Recipes"
 const UNIT_KINDS := ["c", "dc", "m"]
 const TOKEN := "\\{(\\w+):(\\w+)(?:\\|([^}]*))?\\}"
 const ITEMS_CHAPTER := "Materials and tools"
-const CATEGORY_ORDER := ["material", "part", "tool", "container", "food", "waste", "bulk", "block"]
-const CATEGORY_NAMES := {"material": "Raw material", "part": "Part", "tool": "Tool", "container": "Container",
+const CATEGORY_ORDER := ["material", "part", "tool", "container", "clothing", "food", "waste", "bulk", "block"]
+const CATEGORY_NAMES := {"material": "Raw material", "part": "Part", "tool": "Tool", "container": "Container", "clothing": "Clothing",
 	"food": "Food", "waste": "Waste", "bulk": "Loose material", "block": "Block"}
 const TOOL_VERBS := {"loosen": "loosens soil", "break": "breaks rock", "scoop": "scoops loose material",
 	"cut": "cuts out whole blocks", "chop": "fells trees and cuts logs", "knap": "knaps stone",
@@ -233,7 +233,7 @@ static func auto(name: String) -> String:
 			var hi := 0
 			for rid in GameData.recipes():
 				var r := GameData.recipe(rid)
-				if r["kind"] == "pattern":
+				if r["kind"] == "pattern" or r["kind"] == "weave":
 					lo = mini(lo, int(r.get("max_mistakes", 3)))
 					hi = maxi(hi, int(r.get("max_mistakes", 3)))
 			lines.append("Each one multiplies the result by x%.2f (less as your skill grows). A recipe allows %s; one more ruins the piece. Ruined stone leaves some %s." % [
@@ -495,8 +495,11 @@ static func _recipe_text(rid: String) -> String:
 		for k in ex:
 			parts.append("%d %s" % [int(ex[k]), link("item:" + k)])
 		lines.append("[b]Also uses:[/b] %s, from your inventory %s." % [", ".join(parts),
-			"when it's finished" if r["kind"] == "pattern" else "as the step that needs it is done"])
-	if r["kind"] == "pattern":
+			"when it's finished" if r["kind"] == "pattern" or r["kind"] == "weave" else "as the step that needs it is done"])
+	if r["kind"] == "weave":
+		lines.append("[b]Method:[/b] weaving. Press E on the workpiece and work the grid row by row: left click passes the weft over a crossing, right click under it, to match the pattern (%d crossings, about %.1f s each). A wrong crossing is a mistake; more than %d and you unpick it and get the stock back. See %s." % [
+			Weaving.total(r), float(r["seconds"]), int(r.get("max_mistakes", 3)), link("entry:pattern_work")])
+	elif r["kind"] == "pattern":
 		lines.append("[b]Tool:[/b] %s." % ("your hands, or anything you hold" if r.get("tool", "") == "" else Crafting.tool_word(r) + ", selected on the hotbar"))
 		lines.append("[b]Method:[/b] %s. Place the outline first (move, turn or flip it to keep %s outside), then remove %d cells and keep the outline (shown below). Up to %d mistakes. See %s." % [
 			"Knapping" if r.get("tool", "") == "knap" else "Carving", link("entry:flaws", "flaws"), Crafting.total_to_remove(r),
@@ -526,6 +529,8 @@ static func _recipe_text(rid: String) -> String:
 		q_from = "the tool's quality before, less %d%%" % roundi(100.0 * float(r["quality_loss"]))
 	elif r["kind"] == "pattern":
 		q_from += ", any mistakes, flaws left inside the outline"
+	elif r["kind"] == "weave":
+		q_from += ", any wrong crossings"
 	if r["kind"] != "repair":
 		if (r.get("parts", []) as Array).size() > 1:
 			q_from += ", the quality of the parts you add (they're averaged, capped at the weakest + 20)"
@@ -593,6 +598,13 @@ static func _item_text(iid: String) -> String:
 		lines.append("[b]What it does:[/b] %s." % does)
 	if d.get("category", "") == "container":
 		lines.append("[b]What it does:[/b] worn on your back for more inventory slots. Put it in the back slot (Tab).")
+	if Clothing.is_clothing(iid):
+		var cl: Dictionary = d["clothing"]
+		var txt := "worn in the %s slot, it lowers the temperature you need by up to %s (less at lower quality)" % [Clothing.slot_of(iid), Units.temp_diff(float(cl["comfort_c"]))]
+		if float(cl.get("stuffed_c", 0.0)) > 0.0:
+			txt += ", %s more stuffed with grass" % Units.temp_diff(float(cl["stuffed_c"]))
+		txt += ". Soaked, untreated fur keeps only %d%% of its warmth" % roundi(100.0 * float(cl.get("wet_keep", 1.0)))
+		lines.append("[b]What it does:[/b] %s. The wear slots come with the equipment screen." % txt)
 	if Survival.is_food(iid):
 		lines.append("[b]One portion:[/b] %s. Select it on the hotbar and right-click to eat. See %s." % [_portion(iid), link("entry:food")])
 		var cooks: String = d.get("cooks_into", "")

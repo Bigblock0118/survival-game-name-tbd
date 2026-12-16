@@ -69,7 +69,8 @@
 						"[b]Read the grid before you strike.[/b] Edge cells you could strike are tinted by risk: amber when a {entry:fracture|fracture} there could cost part of the outline, red when that chance is high. Hover over a cell to see the numbers.",
 						"Hold the right tool on the hotbar while you work: a {item:hammerstone|hammerstone} knaps stone; a {item:chert_flake|sharp flake} or {item:stone_hand_axe|stone hand axe} carves wood. 1-6 switches tools without closing the grid.",
 						"[b]Mistakes.[/b] Striking a cell inside the outline is a mistake. {auto:mistakes}",
-						"The panel shows \"If finished now\": the quality you'd get if the last cell came off now, and what pushes it up or down (surface, mistakes, flaws, tool, skill, your state)."
+						"The panel shows \"If finished now\": the quality you'd get if the last cell came off now, and what pushes it up or down (surface, mistakes, flaws, tool, skill, your state).",
+						"[b]Weaving[/b] (a {item:fish_trap|fish trap} from {item:withies|withies}) uses its own grid: each cell is a crossing of weft and warp, and the pattern shows which way each one goes. Work row by row: left click passes the weft over a crossing, right click under it. A crossing that doesn't match is a mistake; too many and you unpick the weave and get the withies back. Weaving is its own skill."
 					]
 				},
 				{
@@ -432,7 +433,14 @@
 		"meat_raw": "Butcher a hunted animal: hold the left mouse button on the carcass with a sharp edge to skin, gut and joint it. Hares keep to open ground and run from you, so knock one over with a thrown {item:throwing_stick} (right click); grouse sit tight in the forest until you are close.",
 		"pole": "Cut from a hazel coppice in the forest (2 poles) or willow shoots on a stream bank (1): hold the left mouse button with an axe or a sharp flake. The stools grow new shoots in a few weeks. Poles make spears.",
 		"withies": "Cut with the poles from a hazel coppice or willow shoots (hold the left mouse button with an axe or a sharp flake). Green, bendy shoots for binding, traps and weaving.",
-		"hare_pelt": "Skin a hare carcass (hold the left mouse button with a sharp edge). Hide work comes later in M4.1.",
+		"hare_pelt": "Skin a hare carcass (hold the left mouse button with a sharp edge). It rots in a day or two: lay it down and scrape it with a {item:scraper}.",
+		"hare_rawhide": "Hang a scraped hare pelt on a {item:drying_rack}: it dries stiff into rawhide in about 18 game hours. Cut it into rawhide thong (cordage).",
+		"wolf_rawhide": "Hang a scraped or dehaired wolf hide on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide thong or lace it into a boiling bag.",
+		"hare_fur": "Hang a brain-tanned hare pelt on a {item:drying_rack} right beside a burning or glowing fire: the smoke sets the tan in about 6 game hours (faster over a green-grass smudge).",
+		"wolf_fur": "Hang a brain-tanned wolf pelt on a {item:drying_rack} right beside a fire: the smoke sets the tan in about 10 game hours (faster over a green-grass smudge).",
+		"leather": "Dehair a scraped wolf pelt with a {item:scraper}, brain-tan it, then smoke it on a {item:drying_rack} beside a fire. Soft, and it stays soft after it gets wet.",
+		"rotten_hide": "A fresh or scraped hide left too long rots. Scrape it soon and dry or tan it.",
+		"brains": "Joint a hare or wolf carcass. Every animal has about enough brains to tan its own hide; they spoil within a day.",
 		"wolf_pelt": "Skin a wolf carcass. Wolves hunt some nights: they close in, bite, and keep out of firelight. A few good hits with a {item:wooden_spear} or {item:club} drive one off; enough of them kill it.",
 		"feathers": "Pluck a grouse carcass (hold the left mouse button with a sharp edge).",
 		"sinew": "Joint a hare or wolf carcass: the tendons come away as sinew, a strong cord once dried (later in M4.1).",
