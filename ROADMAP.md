@@ -241,7 +241,7 @@ Bowls and sealable food storage come in the Stone Age: in M4, with spoilage and 
 | M8 | Copper bridge | Planned |
 | Later | Bronze, iron, kinetics, industry | Not started |
 | Art | Block and item textures (decided by Block; see "Art and textures") | Every block, standing tree (bark, leaves and needles, varied natural shapes), fallen log, stump (bark and end grain), built piece (fire pit, rack, woodpile, vessel, workpiece), item on the ground, held item, and every wild plant textured, and every current item has an icon. Tall grass art: with the tall grass work |
-| HUD and equipment | A tighter HUD, and a Tab equipment screen with the player model wearing clothes, bags and belts (asked for by Block, 2026-12-16) | HUD pass: first draft built. Wear slots, equipment screen and player model: planned |
+| HUD and equipment | A tighter HUD, and a Tab equipment screen with the player model wearing clothes, bags and belts (asked for by Block, 2026-12-16) | HUD pass and player model: first draft built. Wear slots and equipment screen: planned |
 | Co-op | Co-op, last: after the metal ages and industry (moved from M7; decided by Block) | Planned |
 
 "First draft built" means a basic version is in the game, not that it is finished. Every system built so far is a draft that will be updated as development continues.
@@ -463,7 +463,7 @@ Block asked for a better HUD and a player inventory and equipment screen that sh
 
 - **HUD pass (first draft built).** Every exact number stays (Kyle, question 5). A meter at its normal stage fades back; one that reaches a stage lights up. Status badges under the meters show what is acting on you now (`HudStatus`): losing heat or warming up, each warmth source with its degrees, a heavy load, a low nutrient group, asleep. A day bar under the clock. The held item's name and use fade out a few seconds after it changes. Food in a slot shows a freshness bar. A repeated message stacks ("x3"). F1 help is split into pages by topic (F1 steps through them, then closes).
 - **Wear slots and equipment screen (planned).** Block's nine wear slots (see "Hide work") become a worn area of the inventory; the back slot moves into it (save format change). Tab opens one screen: the player model, turnable, with the slots around it; the carried containers (PR 52's grids) and the hotbar; item details and clothing totals (comfort temperature through `Survival.comfort_c`, load). Waits for the storage containers PR, which also changes the inventory panel.
-- **Player model (planned).** A `PlayerModel` helper builds a realistic adult of about 1.75 m from joined primitives in real metres, textured with `surface.*` layers like the held tools and built pieces, with each worn item's model on it: baskets, the pack frame, a belt and pouch, and later the M4.1 fur clothing (which ships with its own models, Block's rule). Front, side and back previews go to Block before it is merged. The textures thread agreed this thread builds it.
+- **Player model (first draft built, decided by Block that this thread builds it).** `PlayerModel.build(worn)` builds a realistic adult of about 1.75 m from joined primitives in real metres, textured with `surface.skin`, `surface.hair` and `surface.hide`, with joint pivots (neck, shoulders, elbows, hips, knees) for posing later. It wears plain hide starting clothes (open question 47) and draws worn baskets, the pack frame and a belt with a pouch. The M4.1 fur clothing ships with its own models in `PlayerModel` (Block's rule). Front, three-quarter and back previews went to Block first.
 
 ### M4.1: Fish and small game (decided by Block)
 
@@ -763,7 +763,8 @@ Raised by the hunting and tool research (numbered 25 to 31 after the tall grass 
 
 Raised by the HUD and equipment screen (asked for by Block; suggestions, not decisions):
 
-40. **Who builds the character model:** the HUD and equipment thread (suggested; the textures thread agreed) or the textures thread after the wildlife models.
+40. **Who builds the character model:** answered by Block (2026-12-16): **the HUD and equipment thread builds the body and the worn-item models** (`PlayerModel`), with previews first.
 41. **Belt:** a wear slot with hang points for a pouch, a sheath or a tool loop (suggested), or a plain clothing item?
 42. **Tools on the belt:** should a tool hanging on the belt be usable without a hotbar slot? (Suggested: later; the hotbar stays the only quick-use row for now.)
 43. **HUD scale:** add a HUD size setting to the Esc menu (a player setting, like units)?
+47. **Starting clothes:** the comfort temperature already assumes the player starts dressed. The first body draws that as a plain hide tunic, leggings and foot wraps (suggested). Or a fibre or bark-cloth outfit, or a bare loincloth?

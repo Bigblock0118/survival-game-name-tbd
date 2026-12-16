@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://p7ynw4d72maq"
+path="res://.godot/imported/surface_skin.png-b2be0cba38c0fcfa3d54758dbce05142.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_skin.png"
+dest_files=["res://.godot/imported/surface_skin.png-b2be0cba38c0fcfa3d54758dbce05142.image"]
+
+[params]
+
