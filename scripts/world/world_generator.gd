@@ -43,6 +43,7 @@ var _fords := PackedInt32Array()   # z of each ford's centre
 ## Current speeds (m/s) from data/survival.json "water", read on the main thread.
 var _river_mps := 0.9
 var _stream_mps := 0.6
+var _outcrop_noise: FastNoiseLite   # set while placing scatter (plant habitats)
 
 
 func _init(w: VoxelWorld, p_seed: int) -> void:
@@ -672,6 +673,7 @@ func _place_scatter(n: Dictionary, trees: Array) -> Array:
 			var mat := "limestone" if hash3(fi, 48, j, seed) < 0.3 else "granite"
 			out.append(_item(Gathering.stack_of("hammerstone", mat, "sound"), g))
 	var outcrop: FastNoiseLite = n["outcrop"]
+	_outcrop_noise = outcrop
 	var cell := 5
 	var seen := {}
 	for oc in OUTCROPS:
@@ -694,64 +696,104 @@ func _place_scatter(n: Dictionary, trees: Array) -> Array:
 	var spi := 0
 	var species: Array = GameData.plants_cfg("species").keys()
 	species.sort()
+	# Plants grow in patches and clumps (PlantPlacement); one stand per block.
+	var taken := {}
 	for sp in species:
 		spi += 1
 		var pd := GameData.plant(sp)
 		var where: String = pd["where"]
 		var dens := float(pd["density"])
+		var salt := 100 * spi
 		if where == "stream_edge":
-			out.append_array(_place_pond_shallows(sp, dens, 100 * spi))
+			out.append_array(_place_pond_shallows(sp, dens, salt, taken))
 		if where == "marsh":
-			out.append_array(_place_marsh(sp, dens, 100 * spi))
+			out.append_array(_place_marsh(sp, dens, salt, taken))
 			continue
 		for gz in world.size_blocks.z / cell:
 			for gx in world.size_blocks.x / cell:
-				# Nettle keeps its old hashes, so existing worlds place it as before.
-				var salt := 0 if sp == "nettle" else 100 * spi
 				var x := gx * cell + int(hash3(gx, 60 + salt, gz, seed) * cell)
 				var z := gz * cell + int(hash3(gx, 61 + salt, gz, seed) * cell)
 				if x >= world.size_blocks.x or z >= world.size_blocks.z:
 					continue
-				var dist := _wdist(x, z)
-				var p := dens * 0.08
-				match where:
-					"valley":
-						if dist > 5.0 and dist < 14.0:
-							p = dens
-					"meadow":
-						if dist >= 14.0:
-							p = dens
-					"bank":
-						p = dens if dist >= STREAM_HALF_WIDTH and dist < 6.0 else 0.0
-					"stream_edge":
-						p = dens if dist >= 1.3 and dist < STREAM_HALF_WIDTH - 0.2 else 0.0
-					"forest", "under_oak":
-						p = dens
-					"outcrop_edge":
-						var orr := outcrop_r(x, z, outcrop)
-						p = dens if orr >= 0.95 and orr < 1.4 else 0.0
-				if hash3(gx, 62 + salt, gz, seed) > p:
+				var p := _habitat(where, x, z) * dens
+				if p <= 0.0:
 					continue
-				if where == "stream_edge":
-					var gb := _shallow_bed(x, z)
-					if gb != Vector3.INF:
-						out.append(Gathering.make_plant(sp, gb))
+				if hash3(gx, 62 + salt, gz, seed) > p * PlantPlacement.parent_weight(pd, x, z, salt, seed):
 					continue
-				var g := _ground(x, z)
-				if g == Vector3.INF or world.get_block(x, _surface(x, z), z) != VoxelDefs.GRASS:
+				var g := _plant_site(where, x, z, trees)
+				if g == Vector3.INF:
 					continue
-				if where == "forest" and trees_near(trees, g, 4.0) == 0:
-					continue
-				if where == "under_oak" and not oak_near(trees, g, 3.0):
-					continue
-				out.append(Gathering.make_plant(sp, g))
+				out.append_array(_plant_clump(sp, pd, where, x, z, g, salt, trees, taken))
+	return out
+
+
+## How suitable column (x, z) is for a plant of this `where`: 1 in its
+## habitat, a trickle (0.08) outside it for valley and meadow plants, else 0.
+func _habitat(where: String, x: int, z: int) -> float:
+	var dist := _wdist(x, z)
+	match where:
+		"valley":
+			return 1.0 if dist > 5.0 and dist < 14.0 else 0.08
+		"meadow":
+			return 1.0 if dist >= 14.0 else 0.08
+		"bank":
+			return 1.0 if dist >= STREAM_HALF_WIDTH and dist < 6.0 else 0.0
+		"stream_edge":
+			return 1.0 if dist >= 1.3 and dist < STREAM_HALF_WIDTH - 0.2 else 0.0
+		"forest", "under_oak":
+			return 1.0
+		"outcrop_edge":
+			var orr := outcrop_r(x, z, _outcrop_noise)
+			return 1.0 if orr >= 0.95 and orr < 1.4 else 0.0
+	return 0.0
+
+
+## Where a stand of this `where` goes at column (x, z), or Vector3.INF: the
+## stream bed under shallow water for stream_edge, else a grass block top
+## (near trees for forest, near an oak for under_oak).
+func _plant_site(where: String, x: int, z: int, trees: Array) -> Vector3:
+	if x < 1 or z < 1 or x >= world.size_blocks.x - 1 or z >= world.size_blocks.z - 1:
+		return Vector3.INF
+	if where == "stream_edge":
+		return _shallow_bed(x, z)
+	var g := _ground(x, z)
+	if g == Vector3.INF or world.get_block(x, _surface(x, z), z) != VoxelDefs.GRASS:
+		return Vector3.INF
+	if where == "forest" and trees_near(trees, g, 4.0) == 0:
+		return Vector3.INF
+	if where == "under_oak" and not oak_near(trees, g, 3.0):
+		return Vector3.INF
+	return g
+
+
+## A clump: the first stand at g, more around it on suitable ground that no
+## other plant has taken (PlantPlacement.clump_offsets).
+func _plant_clump(sp: String, pd: Dictionary, where: String, x: int, z: int, g: Vector3, salt: int, trees: Array, taken: Dictionary) -> Array:
+	var out: Array = []
+	if not taken.has(Vector2i(x, z)):
+		taken[Vector2i(x, z)] = true
+		out.append(PlantPlacement.maybe_young(Gathering.make_plant(sp, g), x, z, salt, seed))
+	for o in PlantPlacement.clump_offsets(pd, x, z, salt, seed):
+		var cx: int = x + o.x
+		var cz: int = z + o.y
+		if cx < 1 or cz < 1 or cx >= world.size_blocks.x - 1 or cz >= world.size_blocks.z - 1:
+			continue
+		if taken.has(Vector2i(cx, cz)) or _habitat(where, cx, cz) <= 0.0:
+			continue
+		var cg := _plant_site(where, cx, cz, trees)
+		if cg == Vector3.INF:
+			continue
+		taken[Vector2i(cx, cz)] = true
+		out.append(PlantPlacement.maybe_young(Gathering.make_plant(sp, cg), cx, cz, salt, seed))
 	return out
 
 
 ## Marsh edges (asked for by Block): wet ground in a ring up to MARSH_M
-## beyond the water's edge of every pond and spring pool, on grass or clay.
-func _place_marsh(sp: String, dens: float, salt: int) -> Array:
+## beyond the water's edge of every pond and spring pool, on grass or clay,
+## thicker close to the water and in patches along the shore.
+func _place_marsh(sp: String, dens: float, salt: int, taken: Dictionary) -> Array:
 	var out: Array = []
+	var pd := GameData.plant(sp)
 	for pi in _ponds.size():
 		var p := _ponds[pi]
 		var reach := int(p.z + MARSH_M) + 1
@@ -760,10 +802,11 @@ func _place_marsh(sp: String, dens: float, salt: int) -> Array:
 				var x := int(p.x) + dx + int(hash3(dx, 64 + salt, dz + pi * 97, seed) * 2.0)
 				var z := int(p.y) + dz + int(hash3(dx, 65 + salt, dz + pi * 97, seed) * 2.0)
 				var beyond := Vector2(x + 0.5, z + 0.5).distance_to(Vector2(p.x, p.y)) - p.z
-				if beyond < 0.5 or beyond > MARSH_M:
+				if beyond < 0.5 or beyond > MARSH_M or taken.has(Vector2i(x, z)):
 					continue
-				# Thicker close to the water.
-				if hash3(dx, 66 + salt, dz + pi * 97, seed) > dens * (1.0 - 0.6 * beyond / MARSH_M):
+				# Thicker close to the water, and in patches along the shore.
+				var w := dens * (1.0 - 0.6 * beyond / MARSH_M) * PlantPlacement.parent_weight(pd, x, z, salt, seed) * PlantPlacement.mean_clump(pd)
+				if hash3(dx, 66 + salt, dz + pi * 97, seed) > w:
 					continue
 				var g := _ground(x, z)
 				# Only low, wet ground: not the banks of a spring's ravine.
@@ -772,14 +815,17 @@ func _place_marsh(sp: String, dens: float, salt: int) -> Array:
 				var top := world.get_block(x, _surface(x, z), z)
 				if top != VoxelDefs.GRASS and top != VoxelDefs.CLAY:
 					continue
-				out.append(Gathering.make_plant(sp, g))
+				taken[Vector2i(x, z)] = true
+				out.append(PlantPlacement.maybe_young(Gathering.make_plant(sp, g), x, z, salt, seed))
 	return out
 
 
 ## Cattails and other shallow-water plants also stand in the shallows
-## around every pond (marsh edges, asked for by Block).
-func _place_pond_shallows(sp: String, dens: float, salt: int) -> Array:
+## around every pond (marsh edges, asked for by Block), in dense stands
+## with open water between them.
+func _place_pond_shallows(sp: String, dens: float, salt: int, taken: Dictionary) -> Array:
 	var out: Array = []
+	var pd := GameData.plant(sp)
 	for pi in _ponds.size():
 		var p := _ponds[pi]
 		var reach := int(p.z) + 1
@@ -788,11 +834,15 @@ func _place_pond_shallows(sp: String, dens: float, salt: int) -> Array:
 				var x := int(p.x) + dx
 				var z := int(p.y) + dz
 				var inside := p.z - Vector2(x + 0.5, z + 0.5).distance_to(Vector2(p.x, p.y))
-				if inside < 0.0 or inside > 3.0 or hash3(dx, 67 + salt, dz + pi * 97, seed) > dens:
+				if inside < 0.0 or inside > 3.0 or taken.has(Vector2i(x, z)):
+					continue
+				var w := dens * PlantPlacement.parent_weight(pd, x, z, salt + 7, seed) * PlantPlacement.mean_clump(pd)
+				if hash3(dx, 67 + salt, dz + pi * 97, seed) > w:
 					continue
 				var gb := _shallow_bed(x, z)
 				if gb != Vector3.INF:
-					out.append(Gathering.make_plant(sp, gb))
+					taken[Vector2i(x, z)] = true
+					out.append(PlantPlacement.maybe_young(Gathering.make_plant(sp, gb), x, z, salt, seed))
 	return out
 
 
