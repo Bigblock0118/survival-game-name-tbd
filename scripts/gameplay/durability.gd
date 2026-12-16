@@ -27,6 +27,7 @@ static func max_of(st: Dictionary) -> int:
 	var mult := lerpf(float(cfg["at_q0"]), float(cfg["at_q100"]), clampf(q, 0.0, 100.0) / 100.0)
 	if bool(st.get("hardened", false)):
 		mult *= FireHardening.dur_mult()
+	mult *= ToolDefs.edge_mult(st)   # the edge material (tool forms)
 	return maxi(1, roundi(base * mult))
 
 

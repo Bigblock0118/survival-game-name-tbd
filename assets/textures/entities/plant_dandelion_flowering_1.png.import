@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://buunh0jiyadg"
+path="res://.godot/imported/plant_dandelion_flowering_1.png-ecd7ceb5d30b8232fa36219d2cca2dd6.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_dandelion_flowering_1.png"
+dest_files=["res://.godot/imported/plant_dandelion_flowering_1.png-ecd7ceb5d30b8232fa36219d2cca2dd6.image"]
+
+[params]
+

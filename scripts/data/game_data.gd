@@ -26,6 +26,7 @@ const SURVIVAL_PATH := "res://data/survival.json"
 const FIRE_PATH := "res://data/fire.json"
 const PLANTS_PATH := "res://data/plants.json"
 const ANIMALS_PATH := "res://data/animals.json"
+const FORMS_PATH := "res://data/tool_forms.json"
 const MAPS_PATH := "res://data/maps.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste", "clothing"]
@@ -62,6 +63,7 @@ static func reload_data() -> bool:
 	var fr := _read(FIRE_PATH, errors)
 	var pl := _read(PLANTS_PATH, errors)
 	var an := _read(ANIMALS_PATH, errors)
+	var tf := _read(FORMS_PATH, errors)
 	var mp := _read(MAPS_PATH, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
@@ -78,6 +80,7 @@ static func reload_data() -> bool:
 		"fire": fr,
 		"plants": pl,
 		"animals": an,
+		"forms": tf,
 		"maps": mp,
 		"errors": errors,
 	}
@@ -347,6 +350,7 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	_validate_plant_species(db, errors)
 	_validate_plants(db, errors)
 	_validate_animals(db, errors)
+	_validate_forms(db, errors)
 	_validate_maps(db, errors)
 	var rot: String = db["survival"].get("spoilage", {}).get("rotten_item", "")
 	if rot != "" and not db["items"].has(rot):
@@ -446,8 +450,26 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 			errors.append("%s: dig needs work above 0" % w)
 		if typeof(d.get("color")) != TYPE_ARRAY or (d["color"] as Array).size() != 3:
 			errors.append("%s: color must be [r, g, b]" % w)
-		if d.has("height_m") and float(d["height_m"]) <= 0.0:
+		var hm = d.get("height_m", 0.6)
+		if hm is Array:
+			if (hm as Array).size() != 2 or float(hm[0]) <= 0.0 or float(hm[1]) < float(hm[0]):
+				errors.append("%s: height_m [min, max] needs 0 < min <= max" % w)
+		elif float(hm) <= 0.0:
 			errors.append("%s: height_m (how tall its sprite stands) must be above 0" % w)
+		# Growth stages and clumps (PlantGrowth, PlantPlacement).
+		var last := -1.0
+		for stg in d.get("stages", []):
+			if typeof(stg) != TYPE_ARRAY or (stg as Array).size() != 2 or float(stg[1]) <= last:
+				errors.append("%s: stages must be [name, growth] pairs in rising order, the first at 0" % w)
+				break
+			last = float(stg[1])
+		if d.has("stages") and float(d["stages"][0][1]) != 0.0:
+			errors.append("%s: the first stage must start at growth 0" % w)
+		var cl: Array = d.get("cluster", [1, 1, 0.0])
+		if cl.size() != 3 or int(cl[0]) < 1 or int(cl[1]) < int(cl[0]) or float(cl[2]) < 0.0:
+			errors.append("%s: cluster must be [min >= 1, max >= min, radius_m >= 0]" % w)
+		if float(d.get("patch_cover", 1.0)) <= 0.0 or float(d.get("patch_cover", 1.0)) > 1.0 or float(d.get("young_share", 0.0)) < 0.0 or float(d.get("young_share", 0.0)) > 1.0:
+			errors.append("%s: patch_cover must be in (0, 1] and young_share in [0, 1]" % w)
 		if (d.get("gives", []) as Array).is_empty():
 			errors.append("%s: gives nothing" % w)
 		for g in d.get("gives", []):
@@ -605,6 +627,39 @@ static func _validate_plants(db: Dictionary, errors: Array[String]) -> void:
 		errors.append("plants.json tall_grass: unknown material '%s'" % mat)
 	elif not (db["conditions"].get(db["materials"][mat]["category"], {}) as Dictionary).has(g.get("condition", "")):
 		errors.append("plants.json tall_grass: unknown condition '%s'" % g.get("condition", ""))
+
+
+static func _validate_forms(db: Dictionary, errors: Array[String]) -> void:
+	var tf: Dictionary = db["forms"]
+	var forms: Dictionary = tf.get("forms", {})
+	if float(tf.get("edge_ref", 0.0)) <= 0.0:
+		errors.append("tool_forms.json: edge_ref must be above 0")
+	for f in forms:
+		var d: Dictionary = forms[f]
+		var w := "tool_forms.json %s" % f
+		if d.has("edge_role") and not (db["roles"] as Dictionary).has(d["edge_role"]):
+			errors.append("%s: unknown edge_role '%s'" % [w, d["edge_role"]])
+		for x in d.get("fits", []):
+			if not forms.has(x):
+				errors.append("%s: fits unknown form '%s'" % [w, x])
+		for a in d.get("tool", {}):
+			if not TOOL_ACTIONS.has(a):
+				errors.append("%s: unknown tool action '%s'" % [w, a])
+		for m in d.get("hafting", []):
+			if not ["lashed", "glued", "socketed", "shaft_hole"].has(m):
+				errors.append("%s: unknown hafting method '%s'" % [w, m])
+	for iid in db["items"]:
+		var it: Dictionary = db["items"][iid]
+		if it.has("form") and not forms.has(it["form"]):
+			errors.append("item %s: unknown form '%s'" % [iid, it["form"]])
+
+
+## A tool form from data/tool_forms.json ({} if none), or the file's settings
+## with form "" .
+static func form(id: String) -> Dictionary:
+	if id == "":
+		return _db()["forms"]
+	return (_db()["forms"].get("forms", {}) as Dictionary).get(id, {})
 
 
 static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:

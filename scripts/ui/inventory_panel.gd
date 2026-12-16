@@ -26,6 +26,7 @@ var _store_title: Label
 var _store_grid: GridContainer
 var _store_item := ""
 var _take: Button
+var _you: EquipmentView
 
 
 func setup(a: GameAuthority, p: Player) -> void:
@@ -41,13 +42,20 @@ func setup(a: GameAuthority, p: Player) -> void:
 	title.add_theme_font_size_override("font_size", 20)
 	outer.add_child(title)
 	var hint := Label.new()
-	hint.text = "Drag to move  ·  Ctrl+drag moves one  ·  Shift+click: hotbar <-> basket (or <-> open storage)  ·  Right-click splits  ·  Tab / Esc closes"
+	hint.text = "Drag to move  ·  Ctrl+drag moves one  ·  Shift+click: hotbar <-> basket (or <-> open storage), clothing on and off  ·  Right-click splits  ·  Tab / Esc closes"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.modulate = Color(1, 1, 1, 0.65)
 	outer.add_child(hint)
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 22)
 	outer.add_child(cols)
+	# You: the body with the wear slots beside it (EquipmentView).
+	var you_col := VBoxContainer.new()
+	you_col.add_child(_caption("Worn (drag clothing onto a slot)"))
+	_you = EquipmentView.new()
+	_you.build(_new_slot)
+	you_col.add_child(_you)
+	cols.add_child(you_col)
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 8)
 	cols.add_child(left)
@@ -179,6 +187,7 @@ func refresh() -> void:
 		for i in n:
 			_pack_grid.add_child(_new_slot("pack:%d" % i))
 	_pack_title.text = "Basket (%d slots)" % n if n > 0 else "No basket worn: put one on the Back slot"
+	_you.refresh(inv)
 	var sel := Inventory.selected_addr(inv)
 	for addr in _slots:
 		(_slots[addr] as ItemSlot).show_stack(Inventory.get_slot(inv, addr), addr == sel)

@@ -61,6 +61,7 @@ func _start_world() -> void:
 	world.generate(WORLD_SEED)
 	entities = _pausable(EntityManager.new())
 	views = _pausable(EntityViews.new(entities))
+	views.clock = clock
 	GeneratedEntities.spawn_all(world, entities)
 	renderer = _pausable(ChunkRenderer.new(world))
 	startup_mesh_stats = renderer.build_all_now()
@@ -432,12 +433,13 @@ func _update_hud() -> void:
 	var inv := authority.inventory(1)
 	hud.set_clock(clock.label(), clock.hour_of_day())
 	var v := authority.vitals(1)
-	hud.set_vitals(v, authority.air_c(), authority.felt_c(1), authority.warmth_breakdown(1))
+	var worn := Inventory.worn_stacks(inv)
+	hud.set_vitals(v, authority.air_c(), authority.felt_c(1), authority.warmth_breakdown(1), worn)
 	hud.set_sleeping(bool(v.get("asleep", false)), "Sleeping...  %s\nTime runs x%.0f.  %.0f h of tiredness left.  Z to get up." % [
 		clock.label(), clock.time_scale, float(v["awake"])])
 	hud.set_inventory(inv)
 	hud.set_load(authority.carry_kg(1), authority.load_speed_factor(1), authority.can_sprint_load(1), authority.heavy_kg())
-	hud.set_status(HudStatus.badges(v, authority.felt_c(1), authority.warmth_breakdown(1), authority.load_speed_factor(1), authority.can_sprint_load(1)))
+	hud.set_status(HudStatus.badges(v, authority.felt_c(1), authority.warmth_breakdown(1), authority.load_speed_factor(1), authority.can_sprint_load(1), worn))
 	var info := _target_info()
 	hud.set_target(info[0], info[1], info[2])
 	hud.set_progress(maxf(Maps.work_progress(authority, 1), authority.work_progress(1, player.target) if not player.target.is_empty() else 0.0))
