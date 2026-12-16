@@ -341,6 +341,7 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
   - **Built for bark (first draft):** the drying rack is a steps recipe (4 sticks set up as an A-frame with a crossbar, 2 root lashing). Right-click it onto the ground to set it up; right-click birch bark onto it to hang it (up to 12 pieces). Bark dries in 24 game hours, only on a rack: it no longer rets on the ground or in the pack (nettle still rets on the ground). E takes back the driest piece, then the empty rack. Dry bark makes better tinder (95% dry against 75% fresh); fresh bark is still what containers are made from. The recipe, size and drying time are first-draft choices, open to change. Food drying joins the rack with spoilage (decided by Block).
 - Heat and light radius, which feeds body temperature. (Built.)
 - **Rain puts out fires (decided by Block).** It comes with weather, which is deferred. Fire spread is deferred too.
+- **Flint and pyrite sparks (decided by Block, 2026-12-16):** strike a flint or chert edge against pyrite to throw sparks into tinder or amadou. Faster than a drill but needs pyrite, a rarer find (a new stone, found in outcrops). It pairs with the amadou ember-catcher (tall grass, PR 19). Neanderthals made fire this way about 50,000 years ago: flint hand axes from French sites carry the wear of striking pyrite ([Leiden University](https://www.universiteitleiden.nl/en/news/2018/07/neanderthals-could-make-fire)).
 
 **Tools that need fire** (see "Tool stages")
 
@@ -352,6 +353,8 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
   - **Built (first draft, `Resin`):** hold LMB with a sharp flake on a standing spruce to scrape a lump of resin (4 swings; 3 lumps a tree, and a scraped tree weeps one more every 48 game hours). Spruce pitch is a steps recipe on the resin: warm 2 resin by the embers, then stir in 1 wood ash, both needing a burning fire or embers within 2 m of the workpiece (a new `fire` stage flag); it makes 2 pitch. The hafted axe has a new optional step between seating and binding: glue the head with 1 pitch, a x1.08 quality modifier. Optional steps (a new `optional` stage flag) are skipped when you don't have what they use. The amounts, regrowth and bonus are first-draft choices, open to change.
 - **Stone knife (decided by Block, placed in M4 right after the resin glue by Block):** a sharp flake given a handle. Carve a short handle from a stick, cut a slot, seat the flake, glue it if you like, bind it with cordage (sinew later). It cuts, carves and (later) butchers faster than a bare flake and lasts longer, and a worn flake can be retouched in the handle or swapped for a new one.
   - **Built (first draft):** a steps recipe on a stick: carve the handle, cut the slot (both with a cutting tool), seat a sharp flake, the optional pitch glue step, bind with cordage. The blade keeps the flake's quality (parts: blade 0.6, handle 0.25, binding 0.15). It carves 1.3× as fast as a flake (the flake is 1.0), peels bark and shaves kindling in fewer swings, and has 150 uses at quality 50 (a flake has 60). A worn knife is laid down like any worn tool: retouch the flake with a hammerstone (a repair, -10% quality), or swap in a new sharp flake (a repair with a new `replace_part` key: the blade takes the new flake's quality, durability is full, and the old glue is lost). The speeds and uses are first-draft choices, open to change.
+- **Heat-treating chert (placed by Block, 2026-12-16):** bury nodules under a fire pit, burn a hot fire over them, and dig them out the next day. Treated stone flakes more easily (fewer fractures, higher knapping quality) and turns glossy and red. Builds on the fire pit and knapping. Silcrete was heat-treated this way at Pinnacle Point, South Africa, about 164,000 years ago ([ASU](https://news.asu.edu/content/early-modern-humans-use-fire-engineer-tools)).
+- **Ochre in hafting glue (decided by Block, 2026-12-16):** red ochre, dug from deposits and ground in the mortar, mixed into the resin pitch gives a stronger glue that is less brittle and holds up in damp (a higher quality bonus than plain pitch). Ochre in plant gum made such glue on tools from Sibudu Cave, South Africa, about 70,000 years ago ([Wadley et al. 2009](https://pmc.ncbi.nlm.nih.gov/articles/PMC2700998)). Pigments and painting come in M5.
 
 **Foraging** (the food items and eating exist since M3; this puts them in the world)
 
@@ -371,11 +374,6 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
     - **Acorn bread and pancakes:** acorns cracked with the hammerstone, leached of their bitter tannins (the leaching already decided under Foraging), then pounded to flour in the mortar. Valley oak acorns went into bread and pancakes (same source).
     - **Storage food:** dried flour and whole acorns spoil slowly, so they are winter food. Ground cattail and fern roots made a dried flour that could be stored and cooked later, about 30,000 years ago, and stored acorns kept for up to a decade because their tannins preserve them.
     - **Later, with stews:** meal thickens stews (stews already come later; see "Boiled foods" under M4 Fire). Mesolithic pots show plant foods cooked together with fish ([University of York, 2026](https://www.york.ac.uk/archaeology/about/news/2026/bioarchaeological-research-mesolithic-cuisine/)).
-
-**Moved in from the "not yet placed" list (placed by Block, 2026-12-16)**
-
-- **Heat-treating chert (placed by Block, 2026-12-16):** bury nodules under a fire pit, burn a hot fire over them, and dig them out the next day. Treated stone flakes more easily (fewer fractures, higher knapping quality) and turns glossy and red. Builds on the fire pit and knapping. Silcrete was heat-treated this way at Pinnacle Point, South Africa, about 164,000 years ago ([ASU](https://news.asu.edu/content/early-modern-humans-use-fire-engineer-tools)).
-- **Grass or cattail-leaf twine** (Stage 0 cordage): quick, weak, rots fast. (Tall grass, PR 19, makes the first grass twine.)
 
 **Tall grass (asked for by Block)**
 
@@ -409,11 +407,6 @@ All of these are to be built, each in the milestone below and each tied to a sys
 - **M5, building:** reeds and rushes at the stream, with grass, for thatch, mats and baskets; sphagnum moss to chink gaps between logs in walls; clubmoss and bracken fern as bedding and thatch; mullein stalks dipped in fat or resin as torches, and rush lights (rush pith soaked in fat), for M5 lighting.
 - **Farming:** bracken ash as fertilizer, beside wood ash.
 - **Needs a health system (not yet placed):** willow bark against pain; yarrow, plantain and sphagnum moss to dress wounds; poisonous look-alikes for realism, such as water hemlock beside wild carrot and death camas beside wild onion, told apart through the field guide or a skill.
-
-**Gaps found in the Stone Age plan, added (decided by Block, 2026-12-16)**
-
-- **Flint and pyrite sparks:** strike a flint or chert edge against pyrite to throw sparks into tinder or amadou. Faster than a drill but needs pyrite, a rarer find (a new stone, found in outcrops). It pairs with the amadou ember-catcher (tall grass, PR 19). Neanderthals made fire this way about 50,000 years ago: flint hand axes from French sites carry the wear of striking pyrite ([Leiden University](https://www.universiteitleiden.nl/en/news/2018/07/neanderthals-could-make-fire)).
-- **Ochre in hafting glue:** red ochre, dug from deposits and ground in the mortar, mixed into the resin pitch gives a stronger glue that is less brittle and holds up in damp (a higher quality bonus than plain pitch). Ochre in plant gum made such glue on tools from Sibudu Cave, South Africa, about 70,000 years ago ([Wadley et al. 2009](https://pmc.ncbi.nlm.nih.gov/articles/PMC2700998)). Pigments and painting come in M5.
 
 ### M4.1: Fish and small game (decided by Block)
 
