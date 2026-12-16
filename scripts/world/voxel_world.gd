@@ -4,13 +4,16 @@ extends Node
 ## through GameAuthority, which validates and then calls set_micro/set_block.
 ## Coordinates: block (1 m) and cell ("micro", 0.5 m = block * 2 + local cell).
 
-const SIZE_CHUNKS := Vector3i(16, 4, 16)   # 256 x 64 x 256 blocks
+const SIZE_CHUNKS := Vector3i(32, 8, 32)   # 512 x 128 x 512 blocks (world generation phase 1)
 
 var size_chunks := SIZE_CHUNKS
 var size_blocks := SIZE_CHUNKS * VoxelDefs.CHUNK
 var world_seed := 1
 var chunks: Array[ChunkData] = []
 var heightmap := PackedInt32Array()      # generator surface height per column (for spawning/trees)
+## Generator distance per column to the nearest water channel or pond, scaled so the
+## channel edge reads like the old stream's (2.5 at the bank). Used for placement.
+var water_dist := PackedFloat32Array()
 var generated_entities: Array = []       # entity dictionaries produced by the generator
 var gen_stats := {}
 var _dirty := {}
