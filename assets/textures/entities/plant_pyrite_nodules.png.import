@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://w4tr11k56334"
+path="res://.godot/imported/plant_pyrite_nodules.png-f5de97897b24686ebcb52b17916d99e9.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_pyrite_nodules.png"
+dest_files=["res://.godot/imported/plant_pyrite_nodules.png-f5de97897b24686ebcb52b17916d99e9.image"]
+
+[params]
+

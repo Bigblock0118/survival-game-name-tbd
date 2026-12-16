@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b08pd08bybqml"
+path="res://.godot/imported/plant_dandelion.png-743739e6cfac85c5ceb3705efabdf97a.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_dandelion.png"
+dest_files=["res://.godot/imported/plant_dandelion.png-743739e6cfac85c5ceb3705efabdf97a.image"]
+
+[params]
+

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bs70gxyk5q083"
+path="res://.godot/imported/surface_wood.png-ff33a5dfc734fcde78fafd337f461fba.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_wood.png"
+dest_files=["res://.godot/imported/surface_wood.png-ff33a5dfc734fcde78fafd337f461fba.image"]
+
+[params]
+
