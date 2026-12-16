@@ -436,6 +436,7 @@ Comes after M4 and before M4.1 (decided by Block), so fish, traps and the first 
 - **Later phases (proposed, not yet placed; question 34):**
   - **Phase 2, chunk streaming:** generate, mesh and unload chunks around players, keeping edited ones, for maps of a kilometre or more and the deferred latitude-based climates. Built on the block storage rework, which lands first (decided by Block, 2026-12-16), since both change the chunk, save and mesher code; both before M5. Chunks stay 16³ with `Vector3i` keys, unmodified chunks are regenerated from the seed, and the generator keeps writing raw bytes per chunk column from static worker-thread code (agreed with the world generation plan).
   - **Phase 3, caves and mountains:** caves need light (M5 torches) and belong with M8 mining and cave-ins; true mountains need a taller world.
+- **Fully procedural world generation (decided by Block, 2026-12-16; implementation probably begins with the metal ages, M8):** today's map is seeded but laid out by hand in code: one river along a fixed path, three streams from fixed edges, four outcrops at fixed points and one climate. The plan is a world built entirely from the seed: river networks found by drainage (water running downhill from springs and joining), lakes and ponds where water collects, biomes from temperature and moisture, mountains, ore bodies and rock types from geology (which M8 prospecting needs: surface signs of copper in the right rock). It builds on chunk streaming (phase 2) for a larger or endless map, and makes room for the deferred latitude-based climates. Still open: map size or endless, and how far geology goes (question 35).
 
 ### M4.1: Fish and small game (decided by Block)
 
@@ -510,6 +511,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - **Fireclay:** clay plus grog. Grog is crushed fired clay, from broken or spare pottery. Needed for the furnace lining and the crucible, which plain clay can't survive.
 - **Bellows,** made from leather and wood (hides for the bags), which work in bursts. Lower quality means more frequent bursts are needed; intermittent pumping is enough. Needed to push enough air into the fire for smelting heat. More air means higher heat and a faster burn; iron needs a tighter balance (see Iron under "Later ages").
 - Geological prospecting from surface signs. Panning, a sluice and a sieve.
+- **Fully procedural world generation probably begins here (decided by Block):** ore and rock placed by geology, so prospecting reads real surface signs. See "Fully procedural world generation" under world generation phase 1.
 - **Mining and cave-ins (decided by Block):** mining for copper ore brings cave-ins. Beams from M5 building, placed as supports, prevent them. What counts as supported is still open (see "Open questions").
 - Smelting: a pit or bowl furnace, a fireclay crucible, then a simple furnace.
 - **Cold-hammering:** harden or shape cast copper edges with a hammerstone. It also re-edges worn copper tools, and over-hammering makes copper brittle until it's annealed (heated to soften it again) (decided by Block).
@@ -715,3 +717,4 @@ Raised by the hunting and tool research (numbered 25 to 31 after the tall grass 
 32. **World size for phase 1:** about 512 × 512 m to start (suggested), or larger? Kyle hasn't weighed in yet.
 33. **Water in phase 1:** answered by Block (2026-12-16): simple moving water and swimming, plus water filling dug holes, drowning and floating items (see "Moving water and swimming" under world generation phase 1). Full fluid simulation (water levels dropping, draining) is not planned.
 34. **Later world generation phases:** streaming built on the block storage rework, which lands first, both before M5 (order decided by Block, 2026-12-16; exact placement still open), and caves with M5 lighting and M8 mining (suggested). Not yet placed.
+35. **Procedural world scope:** a large fixed-size map or an endless one, and how deep the geology goes (rock layers and ore bodies only, or faults, folding and erosion too)? Suggested: a large fixed map (a few km) with layered rock and ore bodies, enough for M8 prospecting.
