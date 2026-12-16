@@ -547,6 +547,9 @@ func _target_info() -> Array:
 			"fire":
 				var fl := Fires.describe(e)
 				title = "Fire: " + fl[0].trim_suffix(".")
+				var smg := Smudge.describe(e, clock.hours)
+				if smg != "":
+					fl.append(smg)
 				info = "  ".join(fl.slice(1))
 				if Fires.can_clear(tool):
 					var cr := Fires.clear_refusal(e)

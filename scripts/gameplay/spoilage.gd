@@ -94,9 +94,10 @@ static func advance(st: Dictionary, hours: float, mult: float) -> bool:
 	return rotted
 
 
-## Completely spoiled: the stack becomes rotten food (decided by Block).
+## Completely spoiled: the stack becomes rotten food (decided by Block), or
+## the item's own spoil.rots_into (a hide rots into a rotten hide).
 static func rot(st: Dictionary) -> void:
-	st["item"] = cfg()["rotten_item"]
+	st["item"] = str(def_of(st["item"]).get("rots_into", cfg()["rotten_item"]))
 	st["q"] = Quality.NONE
 	st["state"] = {}
 	st.erase("spoil")
