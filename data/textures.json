@@ -51,7 +51,10 @@
 		"detail.wood": "detail_wood",
 		"detail.fibre": "detail_fibre",
 		"detail.soft": "detail_soft",
-		"plant.nettle": "plant_nettle"
+		"plant.nettle": "plant_nettle",
+		"plant.ramps": "plant_ramps",
+		"plant.cattail": "plant_cattail",
+		"plant.dandelion": "plant_dandelion"
 	},
 	"items": {
 		"dirt": "dirt",

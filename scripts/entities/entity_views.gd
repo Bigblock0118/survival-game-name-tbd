@@ -198,12 +198,13 @@ func _rebuild_scatter() -> void:
 		if t == "plant":
 			var pc: Array = GameData.plant(e["species"]).get("color", [0.27, 0.42, 0.2])
 			var col := Color(float(pc[0]), float(pc[1]), float(pc[2]))
-			var pb := Basis(Vector3.UP, yaw)
+			var hm := float(GameData.plant(e["species"]).get("height_m", 0.6))   # sprite quads are 0.6 m
+			var pb := Basis(Vector3.UP, yaw).scaled(Vector3(sqrt(hm / 0.6), hm / 0.6, sqrt(hm / 0.6)))
 			var picked := Gathering.plant_picked(e)
 			if picked:   # picked: low and dull until it regrows
 				pb = pb.scaled(Vector3(0.8, 0.35, 0.8))
 				col = col.lerp(Color(0.45, 0.4, 0.28), 0.5)
-			lists["plant"].append([Transform3D(pb, p + Vector3(0, 0.1 if picked else 0.3, 0)), col,
+			lists["plant"].append([Transform3D(pb, p + Vector3(0, hm * (0.175 if picked else 0.5), 0)), col,
 				tex_data("plant." + String(e.get("species", "")), 1)])
 			continue
 		var shape := shape_of(e["item"])
