@@ -729,13 +729,18 @@ func _storage_mesh(e: Dictionary, mi: MeshInstance3D, mat: StandardMaterial3D) -
 	var md: Array = Storage.cdef(item).get("model", [0.18, 0.3])
 	var r := float(md[0])
 	var h := float(md[1])
-	var m := CylinderMesh.new()
-	m.top_radius = r
-	m.bottom_radius = r * 0.85
-	m.height = h
-	m.radial_segments = 12
-	m.rings = 1
-	mi.mesh = m
+	if bool(Storage.cdef(item).get("box", false)):
+		var b := BoxMesh.new()
+		b.size = Vector3(r * 2.0, h, r * 1.4)
+		mi.mesh = b
+	else:
+		var m := CylinderMesh.new()
+		m.top_radius = r
+		m.bottom_radius = r * 0.85
+		m.height = h
+		m.radial_segments = 12
+		m.rings = 1
+		mi.mesh = m
 	mi.position.y = h * 0.5
 	mat.albedo_color = item_color(e["item"])
 	var path := "res://assets/textures/storage/%s.png" % item
@@ -743,6 +748,8 @@ func _storage_mesh(e: Dictionary, mi: MeshInstance3D, mat: StandardMaterial3D) -
 		mat.albedo_color = Color.WHITE
 		mat.albedo_texture = load(path)
 		mat.uv1_scale = Vector3(maxf(1.0, roundf(TAU * r / 0.4)), 1.0, 1.0)
+		if bool(Storage.cdef(item).get("box", false)):
+			mat.uv1_scale = Vector3(3.0, 2.0, 1.0)   # BoxMesh lays its six faces out 3 x 2
 
 
 ## A drying rack: two A-frame legs, a crossbar, and the bark hung over it.

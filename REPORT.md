@@ -173,9 +173,21 @@ Asked for by Block: proper item storage, early backpacks and placed containers, 
 
 Code: `Storage` (new helper) holds the rules; the authority only gained `inventory_view`, `request_store_close` and `request_store_take_up` and forwards E and right-click. `Inventory` understands a `store:N` area that exists only in `Storage.view`, so open storage is never saved into the player. Saves: the format only gains a new entity type, so `SaveSystem.VERSION` stays as it is and older saves still load.
 
-Not built yet: container wear, the belt pouch, hide bags, withy baskets, the plank box, the pack frame and chests (see the roadmap). The M4 food stores (PR #49) use their own `store` entity and should fold into this system later.
+**Woodworking for the bigger containers** (brought forward from M5 because Block asked for the containers and the systems to craft them):
 
-Tests: 24 new smoke-test checks (crafting both baskets, setting down, opening, moving, splitting, shift-click, right-click deposit, picking up full and empty, walking away). The boot test still passes.
+| What | How it works now |
+|---|---|
+| Wooden wedges | Carve raw timber into 4 wedges (steps recipe, cutting tool). |
+| Wooden mallet | Carve raw timber into a mallet: a tool with a new "drive" crafting action and its own Splitting skill. |
+| Split planks | Raw timber on the ground, recipe "Split planks": tap a wedge in with the mallet (the wedge is used up), drive it down the length, hew the faces: 2 planks of the timber's species and condition. Green planks season in a woodpile. |
+| Split-plank box | 6 planks and 4 cordage. 5 x 4 slots; placed only, emptied before it is picked up. |
+| Pack frame | A bent stick, 2 planks and 6 cordage, like Ötzi's. Worn on the back: 4 x 3 slots. |
+
+One existing check changed on purpose: "one pattern recipe: the message names it" used raw timber, which now has several recipes, so it passes the spade recipe alone.
+
+Not built yet: container wear, the belt pouch, hide bags, withy baskets and chests (see the roadmap). The M4 food stores (PR #49) use their own `store` entity and should fold into this system later.
+
+Tests: 34 new smoke-test checks (10 for the woodworking chain) (crafting both baskets, setting down, opening, moving, splitting, shift-click, right-click deposit, picking up full and empty, walking away). The boot test still passes.
 
 ## Also in this build: `game_authority.gd` split into helpers
 

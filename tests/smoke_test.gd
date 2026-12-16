@@ -82,6 +82,7 @@ func _run() -> void:
 	_test_m4_cattail()
 	_test_m4_embers(_find_flat_site(236, 176))
 	_test_storage(_find_flat_site(242, 182))
+	_test_planks_and_frames(_find_flat_site(248, 188))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_save_load(site)
@@ -1202,7 +1203,10 @@ func _test_m2_crafting(site: Vector3i) -> void:
 	var last_said: String = said[-1] if said.size() > 0 else "nothing"
 	check(last_said.contains("on the ground") and last_said.contains("Press E on it to choose what to make"),
 		"laying stock down says what to press next (\"%s\")" % last_said)
-	var t_spade := Workpieces.next_step_text("billet", "on the stump", GameData.recipes_for_input("billet"))
+	# Raw timber now has several recipes (wedges, mallet, planks), so check
+	# the one-recipe message with the spade alone.
+	var only_spade: Array[String] = ["wooden_spade"]
+	var t_spade := Workpieces.next_step_text("billet", "on the stump", only_spade)
 	check(t_spade.contains("Press E on it to place the outline and work it into: Wooden spade"), "one pattern recipe: the message names it (\"%s\")" % t_spade)
 	var t_cord := Workpieces.next_step_text("nettle_stalks", "on the ground", GameData.recipes_for_input("nettle_stalks"))
 	check(t_cord.contains("Hold left mouse on it"), "one steps recipe: the message says to hold left mouse (\"%s\")" % t_cord)
@@ -3639,4 +3643,79 @@ func _test_storage(site: Vector3i) -> void:
 	check(r.get("ok", false) and authority.count_item(1, "grass_basket") == 1 and entities.get_entity(gid).is_empty(), "a small basket is picked up full")
 	var gb := Inventory.get_slot(authority.inventory(1), _addr_of("grass_basket")) as Dictionary
 	check(Inventory.used_slots(gb) == 2, "with its contents still inside (%d slots used)" % Inventory.used_slots(gb))
+	authority.survival_frozen = false
+
+
+## Work a steps recipe to the end, holding the tool each stage asks for.
+func _work_steps(wid: int, n := 60) -> Dictionary:
+	var r := {}
+	var tools := {"carve": "chert_flake", "drive": "wooden_mallet", "": "chert_flake"}
+	for i in n:
+		var e := entities.get_entity(wid)
+		if e.is_empty():
+			return r
+		_hold_last(tools.get(str(Crafting.current_stage(e).get("tool", "")), "chert_flake"))
+		tick(5000)
+		r = authority.request_swing(1, _fire_at(wid))
+		if r.get("completed", false):
+			return r
+	return r
+
+
+func _test_planks_and_frames(site: Vector3i) -> void:
+	print("-- Woodworking for storage: wedges, mallet, split planks, plank box, pack frame")
+	authority.survival_frozen = true
+	_clear_inv()
+	authority.inventory(1)["back"][0] = null
+	var top := _top_target(site)
+	_stand(Vector3(site.x + 0.5, site.y + 1, site.z - 0.7))
+	var make := func(item: String, material: String, cond: String, recipe: String) -> Dictionary:
+		_give_raw(item, material, cond, 1)
+		_select(item)
+		var w := authority.request_place(1, "", top)
+		var wid: int = w.get("id", -1)
+		if not authority.request_craft_choose(1, wid, recipe).get("ok", false):
+			return {"chosen": false}
+		return _work_steps(wid)
+	var r: Dictionary = make.call("billet", "oak", "seasoned", "wooden_wedge")
+	check(r.get("completed", false) and authority.count_item(1, "wooden_wedge") == 4, "raw timber carves into 4 wooden wedges")
+	r = make.call("billet", "oak", "seasoned", "wooden_mallet")
+	check(r.get("completed", false) and authority.count_item(1, "wooden_mallet") == 1, "raw timber carves into a wooden mallet")
+	check(ToolDefs.tool_data("wooden_mallet").has("drive"), "the mallet drives wedges")
+	# Without a mallet the split can't start.
+	_give_raw("billet", "oak", "seasoned", 1)
+	_select("billet")
+	var w := authority.request_place(1, "", top)
+	var wid: int = w.get("id", -1)
+	authority.request_craft_choose(1, wid, "plank")
+	_hold_last("chert_flake")
+	tick(5000)
+	var rs := authority.request_swing(1, _fire_at(wid))
+	check(not rs.get("ok", true), "driving the wedge needs a wooden mallet (%s)" % rs.get("reason", ""))
+	r = _work_steps(wid)
+	check(r.get("completed", false) and authority.count_item(1, "plank") == 2 and authority.count_item(1, "wooden_wedge") == 3,
+		"with a mallet the timber splits into 2 planks, using up a wedge")
+	for i in 2:
+		r = make.call("billet", "oak", "seasoned", "plank")
+	check(authority.count_item(1, "plank") == 6, "three timbers give 6 planks")
+	authority.give_stack(1, Quality.make_stack("cordage", 4))
+	_select("plank")
+	w = authority.request_place(1, "", top)
+	wid = w.get("id", -1)
+	check(authority.request_craft_choose(1, wid, "plank_box").get("ok", false), "a plank can become a split-plank box")
+	r = _work_steps(wid)
+	check(r.get("completed", false) and authority.count_item(1, "plank_box") == 1 and authority.count_item(1, "plank") == 0,
+		"6 planks lashed with 4 cordage make a plank box")
+	_select("plank_box")
+	r = authority.request_place(1, "", _top_target(site + Vector3i(2, 0, 0)))
+	var be := entities.get_entity(int(r.get("id", -1)))
+	check(r.get("action", "") == "set_down_storage" and Storage.contents(be).size() == 20 and Storage.grid("plank_box") == Vector2i(5, 4),
+		"set down, the plank box is 5 x 4 storage")
+	# Pack frame: a stick, 2 planks, 6 cordage; worn on the back.
+	r = make.call("billet", "oak", "seasoned", "plank")
+	authority.give_stack(1, Quality.make_stack("cordage", 6))
+	r = make.call("stick", "birch", "green", "pack_frame")
+	var inv := authority.inventory(1)
+	check(r.get("completed", false) and inv["back"][0] != null and inv["back"][0]["item"] == "pack_frame" and Inventory.pack(inv).size() == 12,
+		"the pack frame goes on your back with 12 slots (4 x 3)")
 	authority.survival_frozen = false

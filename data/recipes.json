@@ -32,7 +32,7 @@
 
 	"_skill_about": "Skill from practice, per player and per kind of work (the recipe or stage tool: knap, carve, or '' = assembly by hand). Each strike or swing gives xp_per_action, each finished piece xp_per_finish. Level 0-100 = 100 x xp / (xp + half_xp). At level L: fracture chance x(1 - fracture_cut x L/100), mistake cost x(1 - mistake_cut x L/100), quality x(1 + quality_bonus x L/100). It never lifts a stage ceiling. Kept through death.",
 	"skill": {
-		"names": {"knap": "Knapping", "carve": "Carving", "": "Assembly"},
+		"names": {"knap": "Knapping", "carve": "Carving", "": "Assembly", "drive": "Splitting"},
 		"xp_per_action": 1,
 		"xp_per_finish": 6,
 		"half_xp": 200,
@@ -208,6 +208,49 @@
 				{"verb": "Bundle the grass into one long coil", "tool": "", "hits": 6, "seconds": 1.0, "uses": {"cut_grass": 23}},
 				{"verb": "Pierce each round of the coil", "tool": "carve", "hits": 6, "seconds": 0.6},
 				{"verb": "Stitch each round to the last with grass twine", "tool": "", "hits": 10, "seconds": 1.0, "uses": {"cordage": 6}}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
+			"parts": [{"from": "input"}]},
+
+		"wooden_wedge": {"name": "Wooden wedges (4, from raw timber)", "input": "billet", "output": "wooden_wedge", "count": 4,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Split the timber into short blanks", "tool": "carve", "hits": 4, "seconds": 0.8},
+				{"verb": "Taper each blank to a thin edge", "tool": "carve", "hits": 8, "seconds": 0.6}],
+			"surfaces": {"wood": 1.0, "stone": 0.95, "ground": 0.9},
+			"parts": [{"from": "input"}]},
+
+		"wooden_mallet": {"name": "Wooden mallet (from raw timber)", "input": "billet", "output": "wooden_mallet", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Rough out a heavy head with a handle below it", "tool": "carve", "hits": 8, "seconds": 0.8},
+				{"verb": "Thin and smooth the handle", "tool": "carve", "hits": 6, "seconds": 0.6}],
+			"surfaces": {"wood": 1.0, "stone": 0.95, "ground": 0.9},
+			"parts": [{"from": "input"}]},
+
+		"plank": {"name": "Split planks (2, from raw timber; uses a wedge)", "input": "billet", "output": "plank", "count": 2,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Tap a wedge into the end grain", "tool": "drive", "hits": 3, "seconds": 0.8, "uses": {"wooden_wedge": 1}},
+				{"verb": "Drive the wedge down the length to split off boards", "tool": "drive", "hits": 8, "seconds": 0.8},
+				{"verb": "Hew the split faces flat", "tool": "carve", "hits": 6, "seconds": 0.6}],
+			"surfaces": {"wood": 1.0, "stone": 0.95, "ground": 0.9},
+			"parts": [{"from": "input"}]},
+
+		"plank_box": {"name": "Split-plank box (6 planks, 4 cordage)", "input": "plank", "output": "plank_box", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Pierce lashing holes along the board edges", "tool": "carve", "hits": 8, "seconds": 0.6, "uses": {"plank": 4}},
+				{"verb": "Lash the boards into a bottom and four walls", "tool": "", "hits": 8, "seconds": 1.0, "uses": {"cordage": 4}},
+				{"verb": "Fit a loose lid board", "tool": "", "hits": 2, "seconds": 1.0, "uses": {"plank": 1}}],
+			"surfaces": {"wood": 1.0, "stone": 1.0, "ground": 1.0},
+			"parts": [{"from": "input"}]},
+
+		"pack_frame": {"name": "Pack frame (a stick, 2 planks, 6 cordage)", "input": "stick", "output": "pack_frame", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Bend the stick into a long U", "tool": "", "hits": 4, "seconds": 1.0},
+				{"verb": "Notch two boards to fit across the frame", "tool": "carve", "hits": 6, "seconds": 0.6, "uses": {"plank": 2}},
+				{"verb": "Lash the boards across and add shoulder straps", "tool": "", "hits": 8, "seconds": 1.0, "uses": {"cordage": 6}}],
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
 			"parts": [{"from": "input"}]},
 
