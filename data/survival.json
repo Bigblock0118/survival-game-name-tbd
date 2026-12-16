@@ -122,6 +122,25 @@
 		"groups": 40.0,
 		"awake": 2.0
 	},
+	"water": {
+		"_about": "Moving water and swimming (asked for by Block, first draft). river_mps and stream_mps: the current mid-channel (slower toward the banks; ponds are still). swim_mps: swimming speed before the walking speed factor. swim_up_mps: Space swims up and Ctrl dives at this speed. float_mps: how fast you rise back to float with your chest at the surface. chest_m: height of the chest above the feet. wading_push: share of the current felt while standing on the bottom. climb_out_m: how far above the surface a pull out at a bank lifts your feet; climb_from_m: how close to the surface your chest must be to pull out. fill_minutes: game minutes before water flows into an empty block beside or under it (WaterFlow); max_fills_per_step caps fills per frame. breath_minutes: game minutes of breath with your head under water (1 game minute = 2 real seconds, so 20 is about 40 s); breath_recover_minutes: back to full in the air; drown_minutes: out of breath this long and you drown. float_categories: an item floats when every part is one of these material categories (FloatingItems); others sink. float_step_minutes: how often floating items move with the current.",
+		"river_mps": 0.9,
+		"stream_mps": 0.6,
+		"swim_mps": 2.0,
+		"swim_up_mps": 2.2,
+		"float_mps": 1.2,
+		"chest_m": 1.1,
+		"wading_push": 0.35,
+		"climb_out_m": 1.3,
+		"climb_from_m": 0.4,
+		"fill_minutes": 0.5,
+		"max_fills_per_step": 32,
+		"breath_minutes": 20.0,
+		"breath_recover_minutes": 3.0,
+		"drown_minutes": 4.0,
+		"float_categories": ["wood", "fibre"],
+		"float_step_minutes": 0.25
+	},
 
 	"health": {
 		"_about": "M4 health (decided by Block): 0-100. Spoiled food lowers it now; animals, falls and injuries can later. It recovers by recover_per_hour while you are fed, watered, warm and rested (no hunger, thirst, cold or tiredness stage). At 0 you die. Stage effects are first-draft tuning.",

@@ -14,8 +14,15 @@ var heightmap := PackedInt32Array()      # generator surface height per column (
 ## Generator distance per column to the nearest water channel or pond, scaled so the
 ## channel edge reads like the old stream's (2.5 at the bank). Used for placement.
 var water_dist := PackedFloat32Array()
+## Generator current per column in m/s (x, z): the river and streams flow
+## downhill, ponds and dry ground are still. Read by swimming and the water shader.
+var water_flow := PackedVector2Array()
 var generated_entities: Array = []       # entity dictionaries produced by the generator
 var gen_stats := {}
+## Blocks edited since the authority last looked (water flow reacts to them).
+## Only logged while `log_edits` is on, so generation and loading add nothing.
+var log_edits := false
+var edit_log: Array[Vector3i] = []
 var _dirty := {}
 var _solid := PackedByteArray()          # BlockRegistry solid table (refreshed by generate)
 var _shape := PackedInt32Array()         # BlockRegistry shape index per state (0 = not a shape)
@@ -242,6 +249,13 @@ func set_block(bx: int, by: int, bz: int, m: int) -> bool:
 	return true
 
 
+## Edited blocks since the last call (and clears the log).
+func take_edits() -> Array[Vector3i]:
+	var out := edit_log
+	edit_log = []
+	return out
+
+
 # --- per-block data (see ChunkData.data) -------------------------------------
 # Values that change with game time but not the look, stored with the game
 # hours they were set; readers compute the current value from both. Cleared
@@ -274,6 +288,8 @@ func get_block_data(b: Vector3i, name: String, cell := -1) -> Array:
 
 
 func _mark_edit(c: ChunkData, bx: int, by: int, bz: int) -> void:
+	if log_edits:
+		edit_log.append(Vector3i(bx, by, bz))
 	c.modified = true
 	c.version += 1
 	_dirty[c.coord] = true

@@ -34,6 +34,9 @@ var _solid := VoxelDefs.solid_table()   # read once per column by the workers
 var _streams: Array = []
 ## Each pond: Vector4(x, z, radius, level).
 var _ponds: Array[Vector4] = []
+## Current speeds (m/s) from data/survival.json "water", read on the main thread.
+var _river_mps := 0.9
+var _stream_mps := 0.6
 
 
 func _init(w: VoxelWorld, p_seed: int) -> void:
@@ -127,6 +130,7 @@ func run(threaded: bool) -> void:
 	var t1 := Time.get_ticks_usec()
 	world.heightmap.resize(world.size_blocks.x * world.size_blocks.z)
 	world.water_dist.resize(world.size_blocks.x * world.size_blocks.z)
+	world.water_flow.resize(world.size_blocks.x * world.size_blocks.z)
 	_assemble(range(ncols))
 	var n := _noises()
 	_place_erratics(n)
@@ -173,6 +177,9 @@ func _build_water_network(n: Dictionary) -> void:
 	var stream: FastNoiseLite = n["stream"]
 	var w := world.size_blocks.x
 	var d := world.size_blocks.z
+	var wc := GameData.survival_cfg("water")
+	_river_mps = float(wc.get("river_mps", 0.9))
+	_stream_mps = float(wc.get("stream_mps", 0.6))
 	_streams.clear()
 	for s in STREAMS:
 		var side: int = s[0]
@@ -246,10 +253,12 @@ func _assemble(indices: Array) -> void:
 		var cz: int = i / world.size_chunks.x
 		var hs: PackedInt32Array = _columns[i]["heights"]
 		var wd: PackedFloat32Array = _columns[i]["water_dist"]
+		var fl: PackedVector2Array = _columns[i]["water_flow"]
 		for lz in 16:
 			for lx in 16:
 				world.heightmap[(cx * 16 + lx) + (cz * 16 + lz) * w] = hs[lx + lz * 16]
 				world.water_dist[(cx * 16 + lx) + (cz * 16 + lz) * w] = wd[lx + lz * 16]
+				world.water_flow[(cx * 16 + lx) + (cz * 16 + lz) * w] = fl[lx + lz * 16]
 
 
 func _gen_chunk_column(i: int) -> void:
@@ -265,6 +274,10 @@ func _gen_chunk_column(i: int) -> void:
 	heights.resize(256)
 	var wdists := PackedFloat32Array()
 	wdists.resize(256)
+	var flows := PackedVector2Array()
+	flows.resize(256)
+	var river_mps := _river_mps
+	var stream_mps := _stream_mps
 	var bufs: Array[PackedByteArray] = []
 	var non_air := PackedInt32Array()
 	var opaque := PackedInt32Array()
@@ -293,12 +306,14 @@ func _gen_chunk_column(i: int) -> void:
 	var s_x1 := PackedInt32Array()
 	var s_z0 := PackedFloat32Array()
 	var s_ph := PackedFloat32Array()
+	var s_side := PackedInt32Array()
 	var s_lv: Array[PackedInt32Array] = []
 	for s in _streams:
 		s_x0.append(int(s["x0"]))
 		s_x1.append(int(s["x1"]))
 		s_z0.append(float(s["z0"]))
 		s_ph.append(float(s["phase"]))
+		s_side.append(int(s["side"]))
 		var lv: PackedInt32Array = s["levels"]
 		s_lv.append(lv)
 	var ponds := PackedVector4Array(_ponds)
@@ -306,6 +321,8 @@ func _gen_chunk_column(i: int) -> void:
 		var z := cz * 16 + lz
 		var rc := river_center(z, sd, rivern)
 		var rl := river_level(z)
+		# The river runs south (+z) along its own bends.
+		var rdir := Vector2(river_center(z + 1, sd, rivern) - river_center(z - 1, sd, rivern), 2.0).normalized()
 		for lx in 16:
 			var x := cx * 16 + lx
 			var fh := natural_height(x, z, large, detail, hillsn, ridgen)
@@ -332,6 +349,7 @@ func _gen_chunk_column(i: int) -> void:
 			var ch_level := -1
 			var ch_depth := 0
 			var ch_kind := 0   # 1 river, 2 stream, 3 pond
+			var flow := Vector2.ZERO
 			var dr := absf(float(x) - rc)
 			if dr < RIVER_VALLEY:
 				var t := smoothstep(RIVER_HALF_WIDTH, RIVER_VALLEY, dr)
@@ -341,6 +359,9 @@ func _gen_chunk_column(i: int) -> void:
 				ch_kind = 1
 				ch_level = rl
 				ch_depth = 1 if dr > RIVER_HALF_WIDTH - 1.5 else (2 if dr > RIVER_HALF_WIDTH * 0.4 else 3)
+				# Fastest mid-channel, slower toward the banks.
+				var e := dr / RIVER_HALF_WIDTH
+				flow = rdir * river_mps * (1.0 - 0.6 * e * e)
 			for si in ns:
 				if x < s_x0[si] or x > s_x1[si]:
 					continue
@@ -354,6 +375,10 @@ func _gen_chunk_column(i: int) -> void:
 					ch_kind = 2
 					ch_level = sl
 					ch_depth = 2 if ds < 1.2 else 1
+					# Streams run from their source edge toward the river (-side in x).
+					var sdz := stream_z(x + 1, s_z0[si], s_ph[si], streamn) - stream_z(x - 1, s_z0[si], s_ph[si], streamn)
+					var e := ds / STREAM_HALF_WIDTH
+					flow = Vector2(2.0, sdz).normalized() * (-1.0 if s_side[si] > 0 else 1.0) * stream_mps * (1.0 - 0.6 * e * e)
 			for p in ponds:
 				var dp := Vector2(x, z).distance_to(Vector2(p.x, p.y)) / p.z
 				if dp > 2.0:
@@ -383,6 +408,7 @@ func _gen_chunk_column(i: int) -> void:
 				soil = 3
 			heights[lx + lz * 16] = h
 			wdists[lx + lz * 16] = wd
+			flows[lx + lz * 16] = flow
 			var strata_y := STRATA_Y + int(strata.get_noise_2d(x, z) * 3.0)
 			var top := maxi(h, water_top)
 			for y in range(0, mini(top + 1, max_y)):
@@ -410,6 +436,7 @@ func _gen_chunk_column(i: int) -> void:
 		cols[k].opaque_full = opaque[k]
 	(_columns[i] as Dictionary)["heights"] = heights
 	(_columns[i] as Dictionary)["water_dist"] = wdists
+	(_columns[i] as Dictionary)["water_flow"] = flows
 
 
 func _surface(x: int, z: int) -> int:

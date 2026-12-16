@@ -92,6 +92,8 @@ func _run() -> void:
 	_test_m4_embers(_find_flat_site(236, 176))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
+	_test_swimming()
+	_test_water_world()
 	_test_save_load(site)
 	_test_block_storage(_find_flat_site(90, 200))
 	_test_shapes(_find_flat_site(120, 230))
@@ -1058,6 +1060,238 @@ func _test_tool_wear() -> void:
 	_clear_inv()
 
 
+## Water column top (block y) at (x, z), or -1 if the column is dry.
+func _water_top(x: int, z: int) -> int:
+	var h := world.surface_block_y(x, z)
+	if world.get_block(x, h + 1, z) != VoxelDefs.WATER:
+		return -1
+	var top := h + 1
+	while world.get_block(x, top + 1, z) == VoxelDefs.WATER:
+		top += 1
+	return top
+
+
+## Run Swimming.step for `secs` seconds at 60 steps a second.
+func _swim(mover: VoxelMover, st: Dictionary, wish: Vector3, up: bool, down: bool, secs: float) -> Dictionary:
+	for i in int(secs * 60.0):
+		if Swimming.is_swimming(Swimming.surface_at(world, st["pos"]), st["pos"], st["on_floor"]):
+			st = Swimming.step(mover, world, st["pos"], st["vel"], st["on_floor"], wish, up, down, 1.0, 1.0 / 60.0)
+		else:
+			var v: Vector3 = st["vel"]
+			v.y -= Player.GRAVITY / 60.0
+			if up and st["on_floor"]:
+				var cv := Swimming.climb_velocity(mover, world, st["pos"], wish)
+				v.y = maxf(Player.JUMP, cv)
+				if cv > 0.0:
+					st["climbed"] = true
+			var r := mover.move(st["pos"], v / 60.0 + wish * Player.WALK / 60.0, st["on_floor"])
+			if r["on_floor"] and v.y < 0.0:
+				v.y = 0.0
+			var was_climbed: bool = st.get("climbed", false)
+			st = {"pos": r["pos"], "vel": v, "on_floor": r["on_floor"], "climbed": was_climbed}
+	return st
+
+
+## Moving water and swimming (asked for by Block, first draft).
+func _test_swimming() -> void:
+	print("-- moving water and swimming")
+	var c := Swimming.cfg()
+	var mover := VoxelMover.new(world, entities)
+	var w := world.size_blocks.x
+	# A deep, flowing column (the river) and a still, deep one (a pond).
+	var river := Vector3i(-1, -1, -1)
+	var pond := Vector3i(-1, -1, -1)
+	for z in range(40, world.size_blocks.z - 40, 3):
+		for x in range(20, w - 20, 3):
+			var top := _water_top(x, z)
+			if top < 0 or top - world.surface_block_y(x, z) < 3:
+				continue
+			var f: Vector2 = world.water_flow[x + z * w]
+			if river.x < 0 and f.length() > 0.5:
+				river = Vector3i(x, top, z)
+			elif pond.x < 0 and f == Vector2.ZERO:
+				pond = Vector3i(x, top, z)
+	check(river.x >= 0 and pond.x >= 0, "found deep river water %s and a deep pond %s" % [river, pond])
+	if river.x < 0 or pond.x < 0:
+		return
+	var rf: Vector2 = world.water_flow[river.x + river.z * w]
+	check(rf.y > 0.3, "the river runs south, downhill (%s m/s)" % str(rf))
+	var dry := _find_flat_site(60, 60)
+	check(world.water_flow[dry.x + dry.z * w] == Vector2.ZERO, "dry ground has no current")
+	var stream_ok := false
+	for x in range(2, w - 2):
+		for z in range(0, world.size_blocks.z, 4):
+			var f: Vector2 = world.water_flow[x + z * w]
+			if f.length() > 0.2 and absf(f.x) > absf(f.y) * 2.0:
+				stream_ok = true
+				break
+		if stream_ok:
+			break
+	check(stream_ok, "streams run across the map toward the river")
+	# Floating: from the river bed, with no input, you rise to float.
+	var surf := river.y + 1.0
+	var st := {"pos": Vector3(river.x + 0.5, float(world.surface_block_y(river.x, river.z) + 1), river.z + 0.5),
+		"vel": Vector3.ZERO, "on_floor": true}
+	check(Swimming.is_swimming(Swimming.surface_at(world, st["pos"]), st["pos"], true), "standing on a deep river bed you swim, not walk")
+	var z0: float = (st["pos"] as Vector3).z
+	st = _swim(mover, st, Vector3.ZERO, false, false, 3.0)
+	var chest: float = (st["pos"] as Vector3).y + float(c["chest_m"])
+	check(absf(chest - surf) < 0.35 and not st["on_floor"], "you float up with your chest at the surface (%.2f m off)" % (chest - surf))
+	var moved: float = (st["pos"] as Vector3).z - z0
+	check(moved > 1.0, "the current carries you downstream (%.1f m in 3 s)" % moved)
+	# Diving.
+	var y0: float = (st["pos"] as Vector3).y
+	var dive := _swim(mover, st.duplicate(), Vector3.ZERO, false, true, 0.6)
+	check((dive["pos"] as Vector3).y < y0 - 0.4, "Ctrl dives (%.2f m)" % ((dive["pos"] as Vector3).y - y0))
+	# Swimming in still water: slower than walking.
+	var pst := {"pos": Vector3(pond.x + 0.5, float(pond.y) - 0.6, pond.z + 0.5), "vel": Vector3.ZERO, "on_floor": false}
+	pst = _swim(mover, pst, Vector3.ZERO, false, false, 2.0)
+	var p0: Vector3 = pst["pos"]
+	var still := _swim(mover, pst.duplicate(), Vector3.ZERO, false, false, 2.0)
+	check(Vector2((still["pos"] as Vector3).x - p0.x, (still["pos"] as Vector3).z - p0.z).length() < 0.05, "a pond has no current")
+	# Pull out at the bank: swim toward the nearest dry column in +x/-x/+z/-z.
+	var bank_dir := Vector3.ZERO
+	var best := 99
+	for d in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+		for k in range(1, 20):
+			if _water_top(pond.x + d.x * k, pond.z + d.z * k) < 0:
+				if k < best:
+					best = k
+					bank_dir = Vector3(d)
+				break
+	var t0: Vector3 = pst["pos"]
+	var sw := _swim(mover, pst.duplicate(), bank_dir, false, false, 1.0)
+	var speed := Vector2((sw["pos"] as Vector3).x - t0.x, (sw["pos"] as Vector3).z - t0.z).length() / 1.0
+	check(speed < Player.WALK and speed > 0.8, "swimming (%.1f m/s) is slower than walking (%.1f m/s)" % [speed, Player.WALK])
+	var out := _swim(mover, pst.duplicate(), bank_dir, true, false, float(best) / 1.5 + 3.0)
+	out = _swim(mover, out, Vector3.ZERO, false, false, 1.0)
+	var op: Vector3 = out["pos"]
+	check(out.get("climbed", false) or op.y > float(pond.y) + 1.5, "Space at the bank pulls you out")
+	check(out["on_floor"] and Swimming.surface_at(world, op) == -INF and op.y >= float(pond.y) + 1.5,
+		"standing on the bank, out of the water (feet %.1f, surface %.1f)" % [op.y, pond.y + 1.0])
+	# Wading: a share of the current.
+	var drift := Swimming.wading_drift(world, Vector3(river.x + 0.5, float(river.y), river.z + 0.5), 1.0)
+	check(drift.z > 0.0 and drift.length() < rf.length(), "wading, you feel part of the current")
+	check(Swimming.wading_drift(world, Vector3(dry.x + 0.5, dry.y + 1.0, dry.z + 0.5), 1.0) == Vector3.ZERO, "no drift on dry ground")
+
+
+## Water filling holes, breath and drowning, floating items (asked for by
+## Block with moving water, first drafts).
+func _test_water_world() -> void:
+	print("-- water fills holes, breath, floating items")
+	var w := world.size_blocks.x
+	# A still pond's edge: water at the top level with solid ground beside it.
+	var edge := Vector3i(-1, -1, -1)
+	var out_dir := Vector3i.ZERO
+	for z in range(40, world.size_blocks.z - 40, 2):
+		for x in range(20, w - 20, 2):
+			var top := _water_top(x, z)
+			if top < 0 or world.water_flow[x + z * w] != Vector2.ZERO:
+				continue
+			for d in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+				var dv: Vector3i = d
+				var b: Vector3i = Vector3i(x, top, z) + dv
+				var b2: Vector3i = b + dv
+				if VoxelDefs.solid(world.get_block(b.x, b.y, b.z)) and VoxelDefs.solid(world.get_block(b2.x, b2.y, b2.z)) \
+						and world.get_block(b.x, b.y + 1, b.z) != VoxelDefs.WATER:
+					edge = Vector3i(x, top, z)
+					out_dir = dv
+					break
+			if edge.x >= 0:
+				break
+		if edge.x >= 0:
+			break
+	check(edge.x >= 0, "found a pond's bank at its water level %s" % edge)
+	if edge.x >= 0:
+		var b1 := edge + out_dir
+		var b2 := b1 + out_dir
+		var above := b1 + Vector3i(0, 1, 0)
+		world.set_block(b1.x, b1.y, b1.z, VoxelDefs.AIR)
+		world.set_block(b2.x, b2.y, b2.z, VoxelDefs.AIR)
+		world.set_block(above.x, above.y, above.z, VoxelDefs.AIR)
+		authority.tick(0.0)
+		check(authority.flow.has(b1) and not authority.flow.has(b2) and not authority.flow.has(above),
+			"digging out the bank: water will flow in beside it, not into the hole beyond yet, never above its level")
+		check(world.get_block(b1.x, b1.y, b1.z) == VoxelDefs.AIR, "it takes a moment to flow in")
+		clock.hours += 1.0 / 60.0
+		authority.tick(0.0)
+		check(world.get_block(b1.x, b1.y, b1.z) == VoxelDefs.WATER, "half a game minute later the gap is water")
+		clock.hours += 1.0 / 60.0
+		authority.tick(0.0)
+		authority.tick(0.0)
+		clock.hours += 1.0 / 60.0
+		authority.tick(0.0)
+		check(world.get_block(b2.x, b2.y, b2.z) == VoxelDefs.WATER, "and it keeps flowing along the trench")
+		check(world.get_block(above.x, above.y, above.z) == VoxelDefs.AIR, "water never rises above its level")
+		var sd := authority.to_save()
+		check(sd.has("flow") and sd.has("floated_until"), "pending water flow is saved")
+		# Natural air over lower water (a fall) never fills: only opened ground does.
+		var h0: int = world.heightmap[edge.x + edge.z * w]
+		check(not WaterFlow.feeds(world, Vector3i(edge.x, edge.y + 1, edge.z)) and h0 < edge.y,
+			"air over natural water never fills")
+	# Breath and drowning.
+	var wc := _find_water_column()
+	var v: Dictionary = Survival.new_vitals()
+	check(_approx(float(v["breath"]), 100.0), "you start with full breath")
+	var events := []
+	for i in 19:
+		events.append_array(Survival.step(v, Survival.STEP_HOURS, {"head_under": true, "air_c": 15.0}))
+	check(float(v["breath"]) > 0.0 and float(v["breath"]) < 10.0, "19 game minutes under water: breath almost gone (%.0f%%)" % float(v["breath"]))
+	var warned := false
+	for ev in events:
+		if ev["kind"] == "breath":
+			warned = true
+	check(warned, "you're warned when breath runs low")
+	var cause := ""
+	for i in 10:
+		for ev in Survival.step(v, Survival.STEP_HOURS, {"head_under": true, "air_c": 15.0}):
+			if ev["kind"] == "death":
+				cause = ev["cause"]
+		if cause != "":
+			break
+	check(cause == "drowning", "out of breath for a few minutes, you drown (%s)" % cause)
+	var v2: Dictionary = Survival.new_vitals()
+	v2["breath"] = 10.0
+	for i in 3:
+		Survival.step(v2, Survival.STEP_HOURS, {"head_under": false, "air_c": 15.0})
+	check(float(v2["breath"]) >= 99.9, "a few breaths of air and it's back (%.0f%%)" % float(v2["breath"]))
+	if wc.x >= 0:
+		var bed := float(world.surface_block_y(wc.x, wc.z) + 1)
+		_stand(Vector3(wc.x + 0.5, bed, wc.z + 0.5))
+		var deep := (wc.y + 2.0) - bed >= 2.0   # _find_water_column gives the block under the surface
+		check(not deep or PlayerSurvival.head_under(authority, 1), "standing on a deep bed, your head is under")
+		_stand(Vector3(wc.x + 0.5, float(wc.y) + 2.0 - 1.1, wc.z + 0.5))
+		check(not PlayerSurvival.head_under(authority, 1), "floating with your chest at the surface, you can breathe")
+	# Floating items.
+	var stick := Gathering.stack_of("stick", "pine", "deadwood")
+	var stone := Gathering.stack_of("hammerstone", "granite", "sound")
+	check(FloatingItems.floats(stick) and not FloatingItems.floats(stone), "wood floats, stone sinks")
+	var river := Vector3i(-1, -1, -1)
+	for z in range(60, world.size_blocks.z - 60, 3):
+		for x in range(20, w - 20, 1):
+			var top := _water_top(x, z)
+			if top >= 0 and top - world.surface_block_y(x, z) >= 2 and world.water_flow[x + z * w].length() > 0.5:
+				river = Vector3i(x, top, z)
+				break
+		if river.x >= 0:
+			break
+	if river.x >= 0:
+		var bed := float(world.surface_block_y(river.x, river.z) + 1)
+		var sid := authority._spawn_item(stick, Vector3(river.x + 0.5, bed, river.z + 0.5))
+		var tid := authority._spawn_item(stone, Vector3(river.x + 0.5, bed, river.z + 0.6))
+		var p0: Vector3 = entities.get_entity(sid)["pos"]
+		authority.floated_until = clock.hours
+		for i in 8:
+			clock.hours += 0.25 / 60.0
+			authority.tick(0.0)
+		var p1: Vector3 = entities.get_entity(sid)["pos"]
+		check(absf(p1.y - (river.y + 1.0 - FloatingItems.SINK)) < 0.01, "a dropped stick rises to the surface (%.2f)" % p1.y)
+		check(p1.z - p0.z > 1.0, "and drifts downstream with the current (%.1f m)" % (p1.z - p0.z))
+		check(absf((entities.get_entity(tid)["pos"] as Vector3).y - bed) < 0.01, "a stone stays on the bed")
+		entities.remove(sid)
+		entities.remove(tid)
+
+
 func _test_mover(site: Vector3i) -> void:
 	print("-- movement")
 	var mover := VoxelMover.new(world, entities)
@@ -1320,7 +1554,7 @@ func _test_block_storage(site: Vector3i) -> void:
 		"replacing a cell clears that cell's data only")
 	world.set_block(db.x, db.y, db.z, VoxelDefs.LOOSE_DIRT)
 	check(world.get_block_data(db, "moisture").is_empty(), "replacing a block clears its data")
-	check(SaveSystem.VERSION == 10, "save version bumped for the block storage rework")
+	check(SaveSystem.VERSION >= 10, "save version bumped for the block storage rework (10, or later)")
 
 
 ## Block shapes (M5 step 2): posts and bedding drawn, collided with, aimed
