@@ -234,6 +234,17 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
 
+## Also in this build: M4.1 batch 3, hide work, fur clothing and grass uses (first draft)
+
+- Hides are a new material category (`hide`: hare skin and wolf hide, with a `warmth` trait; conditions fresh, scraped, rawhide, tanned, rotten) and pelts now have parts. Fresh pelts spoil into a rotten hide (`spoil.rots_into`, any item can name what it rots into).
+- New craft action `scrape` (the stone scraper; skill "Hide work"): lay a fresh pelt down and flesh it. An optional last step brushes the fur clean with a **grass brush** (a new `brush` tool) for a little more quality: optional steps can now need a carried tool instead of items, and can add a named quality bonus or set a flag on what they make.
+- A scraped pelt hung on a drying rack dries stiff into **rawhide**; rawhide cuts into **rawhide thong** (cordage, material `rawhide`; the snare's least-breaking cord after sinew). Wolf rawhide laces into a **rawhide boiling bag** (a 5 l vessel for hot-stone boiling, leaks less than a bark tub).
+- Brains (from jointing a hare or wolf) work into a scraped pelt (**brain tanning**); hung on a rack beside a fire the smoke sets the tan in 6 to 10 game hours, giving **tanned fur**. A wolf pelt can be dehaired first, which smokes into **leather**. Racks now take anything that smokes, dries or spoils, one piece at a time, and a dried or smoked piece keeps its material and takes its new condition (`ItemDefs.retype`).
+- **Smudge** (`Smudge`): fresh green cut grass right-clicked onto a burning fire smoulders for half a game hour per bundle (up to 4); racks in its smoke smoke 1.5 times as fast at clean-smoke quality. Biting insects don't exist yet.
+- **Fur clothing** (category `clothing`, slot in `wear`, numbers in `clothing`): fur cloak (wolf fur, jacket slot), fur foot wraps (2 hare furs, shoes) and fur mitts (2 hare furs, gloves), laced with cordage, the wraps and mitts optionally stuffed with grass for more warmth. `Clothing.comfort_shift(worn, wet)` lowers `Survival.comfort_c` by quality, stuffing and wetness (soaked untreated fur keeps 30 to 40% of its warmth). The worn slots and equipment screen come from the HUD thread, which calls it; until then clothing can be made but not worn.
+- No save version change: the new stack and fire keys are additive.
+- 18 new icons (generator `icons_m41.py hides`); 22 new smoke checks.
+
 ## Also in this build: M4.1 batch 2, coppice, traps and cords (first draft)
 
 - Hazel coppice (forest) and willow shoots (banks only, new `where: "bank"`) are wild plants cut with an axe or a sharp flake (`dig.with: "cut"` in `data/plants.json`, handled by `Gathering`): green hazel or willow poles and withies; they regrow. New wood materials hazel and willow, fibre materials willow bast and sinew, role `withy`.

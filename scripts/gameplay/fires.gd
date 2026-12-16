@@ -272,6 +272,8 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	var item: String = st["item"]
 	var part := _part(st)
 	var c := cfg()
+	if Smudge.wants(e, st):
+		return Smudge.add(a, pid, id, e, addr)
 	if HeatTreating.would_bury(e, item):
 		return HeatTreating.bury(a, pid, id, e, addr)
 	if HotStones.is_stone(item):

@@ -171,9 +171,12 @@ static func fatigue_mult(v: Dictionary) -> float:
 
 
 ## The air temperature you need to be comfortable now (°C).
-static func comfort_c(v: Dictionary) -> float:
+## worn: the worn clothing stacks (Clothing; the HUD thread's worn area
+## passes them), each lowering the warmth needed.
+static func comfort_c(v: Dictionary, worn: Array = []) -> float:
 	var b := cfg("body")
 	var c := float(b["comfort_c"])
+	c += Clothing.comfort_shift(worn, float(v.get("wet", 0.0)))
 	c += float(cfg("wetness")["comfort_penalty_c"]) * float(v["wet"]) / 100.0
 	for e in [food_stage(v)] + _low_group_defs(v):
 		c += float((e as Dictionary).get("comfort_c", 0.0))

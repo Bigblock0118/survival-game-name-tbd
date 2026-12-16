@@ -139,6 +139,10 @@ static func tool_word(r: Dictionary) -> String:
 			return "a cutting tool (sharp flake, stone knife or hand axe)"
 		"chop":
 			return "an axe (hand axe or hafted axe)"
+		"scrape":
+			return "a stone scraper"
+		"brush":
+			return "a grass brush"
 	return "your hands"
 
 
@@ -505,6 +509,8 @@ static func mod_lines(wp: Dictionary, tool_id: String, tool_q: float, skill := 0
 	if wp.has("glued"):
 		var gw: String = wp.get("glued_with", "spruce_pitch")
 		out.append(["Glued with %s" % ItemDefs.item_name(gw if gw != "" else "spruce_pitch").to_lower(), float(wp["glued"])])
+	for b in wp.get("bonuses", []):
+		out.append([str(b[0]), float(b[1])])
 	if skill >= 0.5:
 		out.append(["Your %s skill (%d)" % [Skills.kind_name(Skills.kind_of(r)).to_lower(), roundi(skill)], Skills.quality_mod(skill)])
 	return out
@@ -543,6 +549,8 @@ static func output_stack(wp: Dictionary, extras: Dictionary, tool_id: String, to
 		if p.has("material"):
 			ch["material"] = p["material"]
 			ch["condition"] = p.get("condition", ch.get("condition", ""))
+		elif p.has("condition"):
+			ch["condition"] = p["condition"]   # a scraped pelt is still the same hide
 		choices.append(ch)
 	return Quality.make_stack(r["output"], int(r.get("count", 1)), choices, mods_for(wp, tool_id, tool_q, skill) + body_mods)
 

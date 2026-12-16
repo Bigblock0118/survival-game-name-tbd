@@ -49,7 +49,7 @@ static func advance(st: Dictionary, dt: float, q: float) -> bool:
 		return false
 	var f := Spoilage.frac(st)
 	var sq := float(st["smoke_q"])
-	st["item"] = GameData.item(st["item"])["smokes_into"]
+	ItemDefs.retype(st, GameData.item(st["item"])["smokes_into"])
 	for k in ["smoke", "smoke_q", "dry", "spoil"]:
 		st.erase(k)
 	if f >= 1.0:
