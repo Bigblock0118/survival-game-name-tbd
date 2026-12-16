@@ -392,8 +392,8 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 	for sp in species:
 		var d: Dictionary = species[sp]
 		var w := "plants.json %s" % sp
-		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "forest"].has(d.get("where", "")):
-			errors.append("%s: needs a name and where valley|meadow|stream_edge|forest" % w)
+		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "forest", "under_oak"].has(d.get("where", "")):
+			errors.append("%s: needs a name and where valley|meadow|stream_edge|forest|under_oak" % w)
 		if float(d.get("density", 0.0)) <= 0.0 or float(d.get("density", 0.0)) > 1.0 or float(d.get("regrow_days", 0.0)) <= 0.0:
 			errors.append("%s: density must be in (0, 1] and regrow_days above 0" % w)
 		if d.has("dig") and float(d["dig"].get("work", 0.0)) <= 0.0:
@@ -710,6 +710,10 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 		for k in fd:
 			if not FOOD_KEYS.has(k):
 				_err.call(w, "unknown food key '%s'" % k)
+	if d.has("leaches_into") and (not (db["items"] as Dictionary).has(d["leaches_into"]) or float(d.get("leach_h", 0.0)) <= 0.0):
+		_err.call(w, "leaches_into must name an item, with leach_h > 0 (game hours in a tub set in the stream)")
+	if d.has("boil_minutes") and float(d["boil_minutes"]) <= 0.0:
+		_err.call(w, "boil_minutes must be above 0")
 	if d.has("dries_into") and (not (db["items"] as Dictionary).has(d["dries_into"]) or float(d.get("dry_h", 0.0)) <= 0.0):
 		_err.call(w, "dries_into must name an item, with dry_h > 0 (game hours on a drying rack)")
 	if d.has("spoil"):

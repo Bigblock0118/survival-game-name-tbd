@@ -80,6 +80,7 @@ func _run() -> void:
 	_test_m4_cattail()
 	_test_m4_spoilage(_find_flat_site(236, 176))
 	_test_m4_food_drying(_find_flat_site(242, 182))
+	_test_m4_acorns(_find_flat_site(248, 188))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_save_load(site)
@@ -3381,4 +3382,78 @@ func _test_m4_food_drying(site: Vector3i) -> void:
 	_clear_inv()
 	r = authority.request_interact(1, _fire_at(rid))
 	check(r.get("action", "") == "take" and r.get("item", "") in ["fish_dried", "rotten_food"], "E takes dried food back (%s)" % r.get("item", ""))
+	_clear_inv()
+
+
+func _test_m4_acorns(site: Vector3i) -> void:
+	print("-- M4 acorns: gathered under oaks, leached in the stream or by boiling")
+	authority.survival_frozen = true
+	_clear_inv()
+	authority.cure_now()
+	var ac: Dictionary = {}
+	var oak_ok := false
+	for pe in entities.of_type("plant"):
+		if pe["species"] == "oak_acorns":
+			ac = pe
+			for t in entities.of_type("tree"):
+				if t["species"] == "oak" and Vector2(t["pos"].x - pe["pos"].x, t["pos"].z - pe["pos"].z).length() <= 3.01:
+					oak_ok = true
+			break
+	check(not ac.is_empty() and oak_ok, "acorns lie on the ground under oaks")
+	if ac.is_empty():
+		return
+	_stand(ac["pos"])
+	var r := authority.request_interact(1, {"kind": "entity", "id": int(ac["id"])})
+	check(r.get("action", "") == "gather" and authority.count_item(1, "acorns") == 6, "E gathers 6 acorns")
+	_select("acorns")
+	r = authority.request_eat(1, _addr_of("acorns"))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("leach"), "raw acorns are too bitter to eat (%s)" % r.get("reason", ""))
+	# Leaching in the stream: a full tub set in the shallows.
+	var ct: Dictionary = {}
+	for pe in entities.of_type("plant"):
+		if pe["species"] == "cattail":
+			ct = pe
+			break
+	if ct.is_empty():
+		check(false, "found shallow water to set a tub in")
+		return
+	var cp: Vector3 = ct["pos"]
+	var cell := Vector3i(floori(cp.x * 2.0), roundi(cp.y * 2.0) + 1, floori(cp.z * 2.0))
+	_stand(cp)
+	var tub := Quality.make_stack("bark_tub")
+	tub["water_l"] = WaterContainers.capacity("bark_tub")
+	authority.give_stack(1, tub)
+	_select("bark_tub")
+	r = authority.request_place(1, "", {"kind": "water", "micro": cell, "normal": Vector3i(0, 1, 0), "position": GameAuthority.micro_center(cell)})
+	var vid: int = r.get("id", -1)
+	var v := entities.get_entity(vid)
+	check(r.get("action", "") == "set_in_stream" and HotStones.in_stream(v), "right-click the stream with a full tub sets it in the shallows (%s)" % r.get("reason", ""))
+	if v.is_empty():
+		return
+	authority.survive_now()   # catch up on time earlier tests skipped
+	_select("acorns")
+	for i in 3:
+		r = authority.request_place(1, "", {"kind": "entity", "id": vid})
+	check(r.get("action", "") == "boil" and (v["food"] as Array).size() == 3, "acorns go into the tub in the stream")
+	authority.give(1, "fish_raw", 1)
+	_select("fish_raw")
+	r = authority.request_place(1, "", {"kind": "entity", "id": vid})
+	check(not r.get("ok", true), "fish doesn't go in a leaching tub (%s)" % r.get("reason", ""))
+	var lh := float(GameData.item("acorns")["leach_h"])
+	clock.hours += lh - 1.0
+	authority.survive_now()
+	check(v["food"][0]["item"] == "acorns" and HotStones.describe(v).contains("%"), "an hour short of %d game hours they are still leaching (%s)" % [roundi(lh), HotStones.describe(v)])
+	clock.hours += 1.1
+	authority.survive_now()
+	check(v["food"][0]["item"] == "acorn_meal" and bool(v["food"][0].get("boiled", false)), "after %d game hours in the stream they are leached" % roundi(lh))
+	_clear_inv()
+	r = authority.request_interact(1, {"kind": "entity", "id": vid})
+	check(authority.count_item(1, "acorn_meal") == 3, "E takes out leached acorn meal")
+	r = authority.request_eat(1, _addr_of("acorn_meal"))
+	check(r.get("ok", false), "and it can be eaten")
+	r = authority.request_interact(1, {"kind": "entity", "id": vid})
+	check(r.get("action", "") == "pick_up" and entities.get_entity(vid).is_empty(), "the empty tub comes back out of the stream")
+	# Boiling is faster: about an hour, not a day and a half.
+	check(Boiling.boil_minutes("acorns") > Boiling.boil_minutes("fish_raw") and Boiling.boil_minutes("acorns") < lh * 60.0,
+		"boiling leaches them in %d game minutes (cooking fish takes %d)" % [roundi(Boiling.boil_minutes("acorns")), roundi(Boiling.boil_minutes("fish_raw"))])
 	_clear_inv()

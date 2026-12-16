@@ -236,6 +236,11 @@
 		"meat_boiled": {"name": "Boiled meat", "category": "food", "weight": 0.28, "stack": 8,
 			"food": {"kcal": 125, "protein": 20, "fat": 8, "water": 4, "bulk": 14}, "spoil": {"keeps_h": 48, "rots_h": 48},
 			"look": {"shape": "rock", "color": [0.6, 0.45, 0.4]}},
+		"acorns": {"name": "Acorns", "category": "food", "weight": 0.1, "stack": 32, "boils_into": "acorn_meal", "boil_minutes": 60,
+			"leaches_into": "acorn_meal", "leach_h": 36,
+			"eat_refuse": "Raw acorns are bitter with tannin: leach them first (a tub set in the stream, or boiling).",
+			"food": {"kcal": 160, "fat": 12, "carbs": 14, "protein": 3, "bulk": 16}, "spoil": {"keeps_h": 2160, "rots_h": 480},
+			"look": {"shape": "pile", "color": [0.5, 0.38, 0.2]}},
 		"acorn_meal": {"name": "Acorn meal (leached)", "category": "food", "weight": 0.1, "stack": 16,
 			"food": {"kcal": 160, "fat": 12, "carbs": 14, "protein": 3, "bulk": 16}, "spoil": {"keeps_h": 720, "rots_h": 240},
 			"look": {"shape": "pile", "color": [0.6, 0.48, 0.3]}},
@@ -254,6 +259,8 @@
 		"rotten_food": {"name": "Rotten food", "category": "waste", "weight": 0.1, "stack": 32,
 			"look": {"shape": "pile", "color": [0.33, 0.3, 0.2]}}
 	},
+
+	"_acorn_about": "M4 acorns (decided by Block: gathered under oaks, leached in a container set in the stream, or faster by boiling). leaches_into names what they become after leach_h game hours in a bark tub set in the stream; boil_minutes overrides fire.json boil_minutes for this item (boiling with changes of water takes longer than cooking). First-draft numbers.",
 
 	"_dry_about": "M4 food drying on the rack (decided by Block: the rack dries food once spoilage comes). dries_into names what a portion becomes after dry_h game hours hung on a drying rack (data/fire.json rack_food_* numbers: faster in sun and by a fire; it still spoils, more slowly, while it dries). Dried food keeps far longer, weighs less and fills less; it gives no water. First-draft numbers.",
 
