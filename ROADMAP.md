@@ -185,6 +185,14 @@ A framework so that metal tools slot in later without new tool code. History sup
 - **Ammunition is its own category.** Arrows and darts stack (tools stack to 1), and a stack averages quality, like food.
 - **Traps and carcasses are entities** stepped in game time by their own helper (like `Fires`), with outcomes rolled from the entity's stable ID and game time, so they stay deterministic for co-op.
 - **Compatibility:** existing item IDs (`stone_axe_head`, `hafted_stone_axe`, `chert_flake`) are used by saves and recipes. Keep them and add a form field, rather than renaming them (see "Leave alone" in `CLAUDE.md`). When to make the change is open (question 26).
+- **Built, first step (M4.1 batch 4, first draft; `data/tool_forms.json`):**
+  - Every tool and head names its `form`: flake, scraper, hand axe, knife, axe, axe head, point, spear.
+  - A form's `tool` block is shared by every item of that form, and an item's own block overrides it action by action (`ToolDefs.tool_data`).
+  - A form's `edge_role` scales durability by that part's material: the new `edge_retention` trait divided by `edge_ref`, so chert is x1.0 (`ToolDefs.edge_mult`). Bone and metal heads only need materials rows.
+  - The first new head is the **spear point** (knapped from a sharp flake; same item whatever its material). It hafts onto a pole as the **stone-tipped spear**: carve the split, seat the point, glue it (optional), then bind.
+  - **Birch tar** (the slow first rung of Block's birch-tar ladder: 8 dry birch bark burned against a cold stone beside a fire) is the best glue, x1.15. Ochre pitch is x1.12 and spruce pitch x1.08. Every hafting glue step now tries it first.
+  - Hafting methods are listed per form, but they don't yet add steps or cap durability.
+  - Heads and hafts don't wear separately yet (question 4).
 
 ### Spoilage and preservation (decided by Block)
 
@@ -500,15 +508,19 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
 - **Built, batch 2 (first draft, `Traps`, coppice in `data/plants.json`):** hazel coppice in the forest and willow shoots on stream and pond banks, cut with an axe or a sharp flake (hold left click), give green **poles** and **withies** and regrow in a few weeks (poles and species added by Block's answers to questions 26 and 39). The wooden spear is now carved from a pole. Traps: a **snare** (cord on a stake; its cord material sets how often it snaps on a catch, grass worst, sinew best), a **deadfall** (figure-4 trigger, needs a heavy stone kept with it), a **basket fish trap** (withies bound with root lashing, set in water at least half a metre deep) and a **gorge and line** (baited with raw meat, fish or fat; the bait goes with each catch). Each game hour a set trap may catch a species that lives there and is active then (Block's answer to question 28); E takes the catch as a carcass that has been spoiling since it was caught. The **leister** (pole split into three prongs and bound) strikes fish three times as hard. Withies twist into **inner-bark cord** (willow bast) and sinew into **sinew cord**. The fish trap is a steps recipe for now: the weaving pattern system Block placed in M4.1 will replace those steps (the recipe keeps its outputs). Rawhide cord waits for hide work (batch 3). Every number is a first draft.
 - **Built, batch 3 (first draft, `Clothing`, `Smudge`, hide data in `data/materials.json` and `data/items.json`):** fresh pelts spoil and are fleshed with the stone scraper (a new `scrape` craft action), with an optional grass-brush step that raises quality (Block's grass broom or brush for cleaning hides). Scraped pelts dry on a rack into **rawhide**, which cuts into **rawhide thong** cordage and laces into a **rawhide boiling bag** for hot-stone boiling (the hide container). **Brain tanning:** the brains from jointing an animal are worked into a scraped pelt, then smoke beside a fire sets the tan (tanned fur); a dehaired wolf hide gives **leather** the same way. **Smudge:** green cut grass on a burning fire smokes racked hides and fish faster (insects to come). **Fur clothing:** fur cloak (jacket), fur foot wraps (shoes) and fur mitts (gloves), laced with any cordage (stitching waits for the bone needle in batch 4); wraps and mitts can be stuffed with grass. Each lowers the comfort temperature through `Survival.comfort_c` by its quality, and soaked untreated fur keeps less of its warmth. Clothing made by the player is always better than the rough-fibre starting clothes (decided by Block in the HUD thread: they are not craftable and their quality is below anything the player can make), which are the base of `comfort_c`. Wearing needs the wear slots from the equipment screen (HUD thread); worn models are drawn with its player model. Hide-lined boiling pits and the wet-fur drying rule (hung by a fire dries fastest) wait for the worn area too. Every number is a first draft.
 - **Where M4.1 stands (for picking it up; keep this current):**
-  - On main: batch 1 (animals, hunting, butchery), batch 2 (coppice, traps, cords) and batch 3 (hide work, rawhide, brain tanning, fur clothing, grass brush, smudge; PR 62).
-  - Weaving (`Weaving`, the woven fish trap) is on branch `claude/m41-weaving`.
+  - On main: batch 1 (animals, hunting, butchery), batch 2 (coppice, traps, cords), batch 3 (hide work and clothing) and weaving (`Weaving`, the woven fish trap).
+  - Batch 4 is built in steps, each its own PR:
+    - Step 1, tool forms, the stone-tipped spear and birch tar: branch `claude/m41-tool-forms`.
+    - Step 2, bone working (bone material, awl, eyed needle for stitched clothing, pressure flaker): next.
+    - Step 3, the bow (staves with knot flaws), arrows (a stacking ammunition category), and the spear-thrower with darts (question 31: added by Block).
+    - Step 4, the net and pit traps.
   - Waiting on other work:
     - Wearing clothing needs the wear slots and equipment screen (HUD thread, PR 60 and after). They call `Clothing.comfort_shift`.
     - Wet fur drying while hung by a fire, and hide-lined boiling pits, wait for the same worn area.
   - Not started:
-    - Batch 4, the Stage 2 tools. Split tool form from material first (Block's answer to question 29). Then the stone-tipped spear, birch tar, bone working (awl and needle, so clothing can be stitched rather than laced), pressure flaker, net, spear-thrower (question 31 still open), bow with flawed staves (question 30) and pit traps.
+    - Batch 4 steps 2 to 4 (listed above).
     - Batch 5: the other species, food caches and raiders, rendering fat and marrow, and fur treatment with fat or beeswax (question 9, the `treated` flag `Clothing` already reads).
-    - Mats and withy baskets as woven items.
+    - Mats and withy baskets as woven items (the `weave` recipe kind is ready for them).
 
 - Fish and small game, caught with a fire-hardened spear (moved here from M4, where it had nothing to hunt; decided by Block) or traps. The raw and cooked fish and meat items exist since M3.
 - The first butchery and all hide work: scraping, rawhide, and leather softened, tanned and smoked over a fire (see "Hide work" under "Tool stages").
@@ -796,7 +808,7 @@ Raised by the hunting and tool research (numbered 25 to 31 after the tall grass 
 28. **Trap catches:** answered by Block (2026-12-16): a chance per game hour first, real animals walking in through the AI later (see M4.1).
 29. **When to split tool form from material:** answered by Block (2026-12-16): whichever makes coding both aspects better. Chosen: split before M4.1's new heads (points, knife blades, hooks) are built, so they use it from the start and metal reuses it at M8.
 30. **Bow staves:** answered by Block (2026-12-16): staves are a pattern recipe with flaws (knots), like chert nodules.
-31. **Spear-thrower:** worth having, or does the bow cover its role?
+31. **Spear-thrower:** answered by Block (2026-12-16): add it. A carved spear-thrower (atlatl) and light darts come before the bow, throwing further and harder than a hand-thrown spear; built in M4.1 batch 4 with the bow.
 32. **World size for phase 1:** about 512 × 512 m to start (suggested), or larger? Kyle hasn't weighed in yet.
 33. **Water in phase 1:** answered by Block (2026-12-16): simple moving water and swimming, plus water filling dug holes, drowning and floating items (see "Moving water and swimming" under world generation phase 1). Full fluid simulation (water levels dropping, draining) is not planned.
 34. **Later world generation phases:** streaming built on the block storage rework, which lands first, both before M5 (order decided by Block, 2026-12-16; Block chose to build block shapes first, so streaming comes after them; exact placement still open), and caves with M5 lighting and M8 mining (suggested). Not yet placed.
