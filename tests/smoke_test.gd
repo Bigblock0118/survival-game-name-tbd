@@ -106,6 +106,7 @@ func _run() -> void:
 	_test_m41_hides(_find_flat_site(330, 240))
 	_test_m41_tool_forms(_find_flat_site(334, 232))
 	_test_m41_bone_working(_find_flat_site(346, 244))
+	_test_m41_fat_and_marrow(_find_flat_site(346, 244))
 	_test_m41_bows(_find_flat_site(300, 300))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
@@ -6879,6 +6880,43 @@ func _test_m41_bows(site: Vector3i) -> void:
 	var dart := Quality.make_stack("dart")
 	check(Hunting.shot_damage(th, dart) > Hunting.shot_damage(bow, arrow) and GameData.recipe("dart")["input"] == "withies",
 		"a dart from the spear-thrower hits harder than an arrow")
+	_clear_inv()
+	_put_player(saved_pos)
+	authority.survival_frozen = false
+
+
+func _test_m41_fat_and_marrow(site: Vector3i) -> void:
+	print("-- M4.1 marrow, rendered fat and fur treatment")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the fat tests")
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	authority.survival_frozen = true
+	_stand(Vector3(site.x + 0.5, site.y + 1, site.z + 1.5))
+	# Cracking a bone gives marrow with the splinters.
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("bone"))
+	var r := _work_with(_lay_and_choose("bone", "bone_splinters", site), {"knap": "hammerstone"})
+	check(r.get("completed", false) and authority.count_item(1, "bone_splinter") == 3 and authority.count_item(1, "bone_marrow") == 1,
+		"a hammerstone cracks a bone into 3 splinters and its marrow")
+	check(float(Survival.food_of("bone_marrow").get("fat", 0)) > float(Survival.food_of("animal_fat").get("fat", 0)), "marrow is rich in fat")
+	# Rendering: fat, marrow and bones boil down into tallow, which keeps.
+	check(Boiling.boils("animal_fat") and Boiling.boils("bone_marrow") and Boiling.boils("bone") and GameData.item("bone")["boils_into"] == "tallow"
+		and Boiling.boil_minutes("bone") > Boiling.boil_minutes("animal_fat"), "fat, marrow and (slower) bones render into tallow in a boiling pot")
+	check(float(GameData.item("tallow")["spoil"]["keeps_h"]) > 10.0 * float(GameData.item("animal_fat")["spoil"]["keeps_h"]), "tallow keeps for months, raw fat for days")
+	# Fur treatment: right-click fat or wax into the open air with fur on you.
+	_clear_inv()
+	var inv := authority.inventory(1)
+	var mitts := Quality.make_stack("fur_mitts")
+	authority.give_stack(1, mitts)
+	authority.give_stack(1, Quality.make_stack("tallow", 2))
+	_select("tallow")
+	check(not Clothing.wants_treat(inv, "tallow", {"kind": "voxel"}), "aimed at the ground, tallow isn't rubbed into fur")
+	r = authority.request_place(1, "", {})
+	var got = Inventory.stacks(inv).filter(func(pr: Array): return pr[1]["item"] == "fur_mitts")[0][1]
+	check(r.get("action", "") == "treat" and bool(got.get("treated", false)) and authority.count_item(1, "tallow") == 1, "tallow rubbed in treats the fur mitts")
+	check(Clothing.warmth(got, 100.0) > Clothing.warmth(mitts, 100.0), "treated fur keeps more warmth soaked")
+	r = authority.request_place(1, "", {})
+	check(not r.get("ok", true) or r.get("action", "") != "treat", "nothing left to treat")
+	check(Clothing.is_treatment("beeswax") and Clothing.treatable(Quality.make_stack("fur_mitts", 1)), "beeswax treats fur too")
 	_clear_inv()
 	_put_player(saved_pos)
 	authority.survival_frozen = false

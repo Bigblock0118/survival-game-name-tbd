@@ -157,6 +157,13 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
 
+## Also in this build: M4.1 batch 5 part 1, marrow, rendered fat and fur treatment (first draft)
+
+- Cracking a bone into splinters also gives its marrow (new recipe key `also`, byproducts given on finishing; the splinter recipe now works on the ground too).
+- Animal fat, marrow and bones render into tallow by boiling (`boils_into`; bones take 3 hours). Tallow keeps for months.
+- Fur treatment (Block, question 9): tallow or beeswax right-clicked into the open air treats the first untreated fur garment worn or carried (`Clothing.treat`); right-clicking food elsewhere still eats it, and wax on a hive still baits it.
+- 2 icons, guide source lines; 10 new smoke checks. Smoke 1252 / 0, boot test clean.
+
 ## Also in this build: Stone Age maps and the off-hand (first draft)
 
 Asked for by Block (his features document, his four Stone Age tiers and his concept art). The plan and every number still open are in `ROADMAP.md` under "Maps" (questions 50 and 70 to 74).

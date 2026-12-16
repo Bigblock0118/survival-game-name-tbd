@@ -100,3 +100,54 @@ static func describe(st: Dictionary, wet: float) -> PackedStringArray:
 	if Durability.fraction(st) >= 0.0 and Durability.fraction(st) < 0.999:
 		out.append("Worn thin: keeps x%.2f of its warmth" % condition_mult(st))
 	return out
+
+
+# --- fur treatment (M4.1 batch 5; question 9, Block: wax and oils from
+# rendered fat and beeswax) ---------------------------------------------------
+
+static func is_treatment(item_id: String) -> bool:
+	return bool(GameData.item(item_id).get("fur_treatment", false))
+
+
+## Fur clothing that loses warmth when wet and isn't treated yet.
+static func treatable(st: Variant) -> bool:
+	if st == null or not (st is Dictionary) or not is_clothing(str(st.get("item", ""))):
+		return false
+	var d := GameData.item(st["item"])
+	return not d.has("starting") and float(d["clothing"].get("wet_keep", 1.0)) < TREATED_KEEP and not bool(st.get("treated", false))
+
+
+## The first untreated fur piece worn, else carried ({} = none).
+static func untreated(inv: Dictionary) -> Dictionary:
+	for st in Inventory.worn_stacks(inv):
+		if treatable(st):
+			return st
+	for pair in Inventory.stacks(inv):
+		if treatable(pair[1]):
+			return pair[1]
+	return {}
+
+
+## Does a right-click with fat or wax mean treating fur? Yes when aiming at
+## nothing (not the ground, a block or a thing, so wax still baits a hive)
+## and an untreated fur piece is worn or carried.
+static func wants_treat(inv: Dictionary, item_id: String, target: Dictionary) -> bool:
+	return is_treatment(item_id) and str(target.get("kind", "")) in ["", "none"] and not untreated(inv).is_empty()
+
+
+## Rub one rendered fat or beeswax (the selected stack) into the first
+## untreated fur piece: wet, it keeps treated_keep of its warmth.
+static func treat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
+	var inv := a.inventory(pid)
+	var held = Inventory.get_slot(inv, addr)
+	if held == null or not is_treatment(held["item"]):
+		return a._fail(pid, "")
+	var st := untreated(inv)
+	if st.is_empty():
+		return a._fail(pid, "Nothing to treat: fat or beeswax treats fur clothing to shed water.")
+	var with := ItemDefs.item_name(held["item"]).to_lower()
+	Inventory.remove(inv, addr, 1)
+	st["treated"] = true
+	a.inventory_changed.emit(pid)
+	a.feedback.emit(pid, "You warm the %s and rub it into the %s: it sheds water now, and keeps you warmer when wet." % [with, ItemDefs.item_name(st["item"]).to_lower()])
+	return {"ok": true, "action": "treat", "item": st["item"]}

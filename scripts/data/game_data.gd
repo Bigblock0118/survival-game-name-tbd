@@ -890,6 +890,9 @@ static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors:
 		errors.append_array(Weaving.validate(w, r))
 	if r["kind"] != "pattern" and r["kind"] != "weave" and not r.has("stages") and int(r.get("hits", 0)) < 1:
 		errors.append("%s: steps and repair recipes need hits >= 1" % w)
+	for k in r.get("also", {}):
+		if not (db["items"] as Dictionary).has(k) or int(r["also"][k]) < 1:
+			errors.append("%s: 'also' must name items with a count >= 1" % w)
 	if r.has("flaws") and (r["kind"] != "pattern" or (r["flaws"] as Array).size() != 2 or int(r["flaws"][0]) < 0 or int(r["flaws"][1]) < int(r["flaws"][0])):
 		errors.append("%s: flaws must be [fewest, most] on a pattern recipe" % w)
 	if r["kind"] == "pattern":

@@ -617,7 +617,7 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
     - Wet fur drying while hung by a fire, and hide-lined boiling pits, are not built yet. The wear slots and equipment screen they waited on are on main (PR 67), and worn clothing already counts through `Clothing.comfort_shift`.
   - Not started:
     - Batch 4 step 4 (the net and pit traps) is next.
-    - Batch 5: the other species, food caches and raiders, rendering fat and marrow, and fur treatment with fat or beeswax (question 9, the `treated` flag `Clothing` already reads).
+    - Batch 5: the other species, and food caches and raiders. (Rendering fat, marrow and fur treatment are built on branch `claude/m41-fat-marrow`.)
     - Mats and withy baskets as woven items (the `weave` recipe kind is ready for them).
 
 - Fish and small game, caught with a fire-hardened spear (moved here from M4, where it had nothing to hunt; decided by Block) or traps. The raw and cooked fish and meat items exist since M3.
@@ -632,6 +632,7 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
   - Birch tar as a hafting glue, after spruce resin (decided by Block), with the better birch-tar methods.
   - Withies (Stage 0 cordage, twisted green willow or hazel shoots) and inner-bark cord (Stage 1, basswood or willow), for fish traps, snares and nets.
   - **Rendering fat (placed by Block, 2026-12-16):** boil bones and marrow (from butchery) to get fat. A food (the fat nutrient), fuel for fat lamps, and a possible source for fur treatment (open question 9 stays open).
+    - **Built (M4.1 batch 5, first draft):** cracking a bone with a hammerstone gives its **marrow** with the 3 splinters (a recipe's `also` byproducts): a fatty food that spoils in a day or two. Animal fat, marrow and whole bones boil (in a bark pot or a hot-stone tub; bones take 3 hours) into **tallow**, rendered fat that keeps for months. **Fur treatment** (question 9, Block): right-click tallow or beeswax into the open air to rub one into the first untreated fur garment you wear or carry; soaked, it keeps 80% of its warmth (`Clothing.treat`). Fat lamps still to come (with M5 lighting).
   - **Bone and antler working (placed by Block, 2026-12-16):** a knapped burin cuts grooves to split out blanks (the groove-and-splinter technique), carved into awls, needles, hooks and harpoon points. A carving system for the bone that butchery gives (see "Hunting, trapping, fishing and butchering" under "Tool stages").
   - **Weaving and twining (placed by Block, 2026-12-16):** its own pattern system (over and under on a grid), for mats, baskets and fish traps from withies.
     - **How it plays (decided by Block, 2026-12-16):** click each crossing to match. The withies are laid as a workpiece and the grid shows the target weave; the player works it row by row, left click for the weft over a crossing and right click under it. A wrong crossing is a mistake that costs quality, like a knapping mistake.
