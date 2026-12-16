@@ -158,7 +158,7 @@ Block added these to the plan after a research write-up on historically accurate
 **Later Stone Age (Stage 2), on the "not yet placed" list:**
 
 - **Stone-tipped spear:** knap a point, split the shaft for a socket, seat the point, glue it (spruce resin, later birch tar) and bind it with sinew or cordage. The same steps as M3.1 hafting plus the planned glue step. Better penetration on larger animals; the point can snap or come loose. Birch tar on flint flakes at Campitello, Italy, is at least 191,000 years old.
-- **Stone knife** (a sharp flake with a handle; decided by Block, see the "not yet placed" list): Ötzi's dagger was a flint blade in an ash handle bound with sinew, in a lime-bast sheath.
+- **Stone knife** (a sharp flake with a handle; decided by Block, comes in M4 after spruce resin glue, see "Stone knife" under M4): Ötzi's dagger was a flint blade in an ash handle bound with sinew, in a lime-bast sheath.
 - **Eyed bone needle,** for the "proper stitching" that hide clothing does best with (Eurasia, about 40,000–20,000 years ago).
 - **Pressure flaker** (retoucher): a wooden stick with an antler tip, like Ötzi's. Better retouching of flakes and the tool for fine arrowheads: less quality lost and fewer fractures than the hammerstone.
 - **Wattle fish weir:** stakes and hazel wattle set in a V or Z across a current, leading fish into basket traps. Needs upkeep and can be rebuilt for years (one Danish weir was used for at least 43 years). Traps come out for winter.
@@ -351,6 +351,10 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
 - **Spoilage** comes with foraging (decided by Block; see "Spoilage and preservation" under "Tool stages").
 - **Fish and small game** moved to their own milestone, M4.1 (decided by Block).
 
+**Stone knife: a sharp flake with a handle (decided by Block; in M4, right after spruce resin glue, decided by Block)**
+
+- Carve a short handle from a stick, split or carve a slot in one end, seat a sharp flake, glue it (optional; spruce resin, later birch tar) and bind it with cordage or sinew. An assembly recipe like the hafted axe. The handle makes the flake safer and more comfortable to work with, so the knife cuts, carves and butchers faster and lasts longer than a bare flake. A worn flake can be retouched in the handle or swapped for a fresh one. Ötzi's dagger was built this way: a flint blade in an ash handle bound with sinew.
+
 ### M4.1: Fish and small game (decided by Block)
 
 Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger than plant foraging: it needs the first animals and their AI.
@@ -430,7 +434,6 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 ## Stone Age slice features not yet placed in a milestone
 
 - **Wildlife,** with a wolf as pressure at night: passive and hostile animals, different activity by day and night, early hazards, and tool quality affecting how safely you deal with them. Fish and small game (M4.1) need the first animals.
-- **A stone knife: a sharp flake with a handle (decided by Block).** Carve a short handle from a stick, split or carve a slot in one end, seat a sharp flake, glue it (optional; spruce resin, later birch tar) and bind it with cordage or sinew. An assembly recipe like the hafted axe. The handle makes the flake safer and more comfortable to work with, so the knife cuts, carves and butchers faster and lasts longer than a bare flake. A worn flake can be retouched in the handle or swapped for a fresh one. Ötzi's dagger was built this way: a flint blade in an ash handle bound with sinew. Which milestone it goes in is still open.
 - Simple choppers (Stage 1). The scraper and the club moved to M4.1 (decided by Block).
 - **Later Stone Age hunting, fishing and hide tools (decided by Block):** a stone-tipped spear, an eyed bone needle, a pressure flaker, a wattle fish weir, a fishing net, a spear-thrower and darts, the bow and arrows (with wildlife), pit traps and drive fences and barbed antler points (with deer-sized game), and better birch-tar methods. See "Hunting, trapping, fishing and butchering" under "Tool stages".
 - Withies: twisted green willow or hazel shoots, for heavy shelter lashing (Stage 0 cordage).
