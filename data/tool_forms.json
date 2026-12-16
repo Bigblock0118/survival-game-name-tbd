@@ -10,6 +10,9 @@
 		"knife": {"name": "Knife", "edge_role": "cutting_edge", "hafting": ["lashed", "glued"]},
 		"axe": {"name": "Axe", "edge_role": "cutting_edge", "hafting": ["lashed", "glued"]},
 		"axe_head": {"name": "Axe head", "head": true, "edge_role": "cutting_edge", "fits": ["axe"]},
+		"awl": {"name": "Awl", "edge_role": "bone_tool", "tool": {"stitch": {"speed": 0.6}}},
+		"needle": {"name": "Eyed needle", "edge_role": "bone_tool", "tool": {"stitch": {"speed": 1.2}}},
+		"flaker": {"name": "Pressure flaker", "tool": {"flake": {"speed": 1.0}}},
 		"point": {"name": "Point", "head": true, "edge_role": "cutting_edge", "fits": ["spear"]},
 		"spear": {"name": "Spear", "edge_role": "cutting_edge", "hafting": ["lashed", "glued"],
 			"tool": {"strike": {"swing": 1.0, "damage": 14}, "throw": {"damage": 12, "range_m": 12}}}

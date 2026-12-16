@@ -30,7 +30,7 @@ static func trait_value(material_id: String, condition_id: String, trait_id: Str
 static func suitability(material_id: String, condition_id: String, role_id: String) -> float:
 	var rd := GameData.role(role_id)
 	var md := GameData.material(material_id)
-	if rd.is_empty() or md.is_empty() or md["category"] != rd["category"]:
+	if rd.is_empty() or md.is_empty() or not GameData.role_takes(role_id, str(md["category"])):
 		return 0.0
 	var s := 0.0
 	var w: Dictionary = rd["weights"]

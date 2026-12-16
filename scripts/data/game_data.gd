@@ -33,8 +33,8 @@ const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "
 const WEAR_SLOTS := ["hat", "face", "shirt", "jacket", "belt", "pants", "gloves", "shoes", "back"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
 const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage", "water"]
-const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush"]
-const CRAFT_TOOLS := ["", "knap", "carve", "chop", "drive", "scrape", "brush"]
+const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush", "stitch", "flake"]
+const CRAFT_TOOLS := ["", "knap", "carve", "chop", "drive", "scrape", "brush", "stitch", "flake"]
 const RECIPE_KINDS := ["pattern", "steps", "repair", "weave"]
 
 const META := "survival_game_data"
@@ -884,9 +884,9 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 		var dm: String = p.get("default", "")
 		if not materials.has(dm):
 			_err.call(w, "part default material '%s' unknown" % dm)
-		elif materials[dm]["category"] != roles[role]["category"]:
+		elif materials[dm]["category"] != roles[role]["category"] and not (roles[role].get("also", []) as Array).has(materials[dm]["category"]):
 			_err.call(w, "part default '%s' is not %s" % [dm, roles[role]["category"]])
-		elif not conditions[roles[role]["category"]].has(p.get("default_condition", "")):
+		elif not conditions[materials[dm]["category"]].has(p.get("default_condition", "")):
 			_err.call(w, "part default condition '%s' unknown" % p.get("default_condition", ""))
 	if not parts.is_empty() and absf(total - 1.0) > 0.001:
 		_err.call(w, "part weights add up to %.3f, not 1" % total)
@@ -979,8 +979,14 @@ static func stage_name(stage: String) -> String:
 static func materials_for_role(role_id: String) -> Array:
 	var out := []
 	var mats: Dictionary = _db()["materials"]
-	var cat: String = role(role_id).get("category", "")
 	for mid in mats:
-		if mats[mid]["category"] == cat:
+		if role_takes(role_id, str(mats[mid]["category"])):
 			out.append(mid)
 	return out
+
+
+## Whether a part role takes materials of this category: its own, or one it
+## lists under "also" (a cutting edge of stone or bone).
+static func role_takes(role_id: String, category: String) -> bool:
+	var rd := role(role_id)
+	return rd.get("category", "") == category or (rd.get("also", []) as Array).has(category)
