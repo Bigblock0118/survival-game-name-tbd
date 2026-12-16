@@ -46,6 +46,11 @@ Firewood    drop raw timber (Q) and hold left mouse on it with an axe
             makes kindling (and scraps: dry scraps are tinder)
 Woodpile    right mouse with firewood starts one; stack any wood on it.
             Wood dries only in a woodpile; E takes the driest piece
+Harden      right mouse a digging stick onto embers to fire-harden its
+            point; E takes it off after about 10 minutes, before it chars
+Resin       hold left mouse on a spruce with a sharp flake to scrape
+            resin; warm it with wood ash beside a fire into pitch, an
+            optional glue step when hafting that raises quality
 Rack        right mouse with a drying rack sets it up; hang birch bark
             on it to dry (bark dries only on a rack); E takes it back
 Sleep       Z to lie down (and Z to get up); time runs x10 asleep

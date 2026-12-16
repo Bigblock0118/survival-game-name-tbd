@@ -387,6 +387,11 @@ static func auto(name: String) -> String:
 			var fb := GameData.fire_cfg()
 			lines.append("A litre of water takes about %d game minutes on the embers to boil; food then boils in %d minutes. A pot holds %d portions per litre, and about %s of water steams away per game hour." % [
 				roundi(float(fb["heat_minutes_per_l"])), roundi(float(fb["boil_minutes"])), roundi(float(fb["portions_per_l"])), Units.volume(float(fb["boil_off_l_per_hour"]))])
+		"hardening":
+			var fd := GameData.fire_cfg()
+			lines.append("It takes about %d game minutes on the embers; past %d it chars. A hardened point gets +%d quality (up to its stage's ceiling) and lasts %s times as long; a charred one loses %d%% of its quality. An open flame does it %s times as fast, so it chars quickly." % [
+				roundi(float(fd["harden_minutes"])), roundi(float(fd["char_minutes"])), roundi(float(fd["harden_q_bonus"])),
+				str(snappedf(float(fd["harden_dur_mult"]), 0.1)), roundi(100.0 * float(fd["char_q_loss"])), str(snappedf(float(fd["harden_flame_rate"]), 0.1))])
 		"hot_stones":
 			var fh := GameData.fire_cfg()
 			var cl := PackedStringArray()
@@ -509,6 +514,10 @@ static func _recipe_text(rid: String) -> String:
 				u = "; uses " + ", ".join(us)
 			sl.append("  %d.  %s: %d swing%s of about %.1f s, %s%s." % [i + 1, sg["verb"], int(sg["hits"]), "" if int(sg["hits"]) == 1 else "s",
 				float(sg["seconds"]), "by hand" if sg.get("tool", "") == "" else "with " + Crafting.tool_word(sg), u])
+			if bool(sg.get("fire", false)):
+				sl[sl.size() - 1] += " Needs a burning fire or embers beside the workpiece."
+			if bool(sg.get("optional", false)):
+				sl[sl.size() - 1] += " Optional: skipped if you have none%s." % (", and it raises the quality (x%.2f)" % float(sg["glue"]) if sg.has("glue") else "")
 		lines.append("[b]Method:[/b] hold the left mouse button on the workpiece, %s. See %s.\n%s" % [
 			"one step after another" if ss.size() > 1 else "in one step", link("entry:timed_jobs"), "\n".join(sl)])
 	lines.append("[b]Surfaces:[/b] " + _surface_line(r))

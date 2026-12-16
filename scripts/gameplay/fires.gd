@@ -141,7 +141,7 @@ static func clear_ash(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_i
 	if not a._rate_ok(pid, clear_seconds(tool_id, q)):
 		return {"ok": false, "reason": "rate"}
 	var res := {"ok": true, "action": "clear_ash", "completed": true}
-	if ash_kg(e) <= 0.0001 and not (e.get("stones", []) as Array).is_empty():
+	if ash_kg(e) <= 0.0001 and not (FireHardening.list(e).is_empty() and (e.get("stones", []) as Array).is_empty()):
 		return a._fail(pid, "Take the stones out first (press E, or use tongs while it burns).")
 	if ash_kg(e) <= 0.0001:
 		a.entities.remove(id)
@@ -261,6 +261,8 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	var c := cfg()
 	if HotStones.is_stone(item):
 		return HotStones.put_in_fire(a, pid, id, e, addr)
+	if FireHardening.hardenable(item):
+		return FireHardening.put(a, pid, id, e, addr)
 	if WaterContainers.holds_water(item):
 		return Boiling.set_pot(a, pid, id, e, addr)
 	if Boiling.has_pot(e) and Boiling.boils(item):
@@ -346,6 +348,9 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	var stone := HotStones.take_cold(a, pid, id, e)
 	if not stone.is_empty():
 		return stone
+	var hard := FireHardening.take(a, pid, id, e)
+	if not hard.is_empty():
+		return hard
 	var cook: Array = e["cook"]
 	var got := 0
 	var left_item := ""   # a cooked portion that didn't fit
@@ -594,6 +599,9 @@ static func describe(e: Dictionary) -> PackedStringArray:
 	var pl := Boiling.describe(e)
 	if pl != "":
 		out.append(pl)
+	var hd := FireHardening.describe(e)
+	if hd != "":
+		out.append(hd)
 	var ns := (e.get("stones", []) as Array).size()
 	if ns > 0:
 		out.append("Stones in it: %d (%d hot)." % [ns, HotStones.hot_count(e)])
@@ -622,11 +630,12 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		var cooked := cooked_count(e) + Boiling.boiled_count(e)
 		var lay_n := (e["lay"] as Array).size()
 		var had_pot := Boiling.has_pot(e)
-		var stones := [(e.get("stones", []) as Array).size(), HotStones.hot_count(e)]
+		var stones := [(e.get("stones", []) as Array).size(), HotStones.hot_count(e), FireHardening.count_states(e)]
 		var texts := step(e, dt)
 		texts.append_array(HotStones.step_fire(e, dt))
+		texts.append_array(FireHardening.step(e, dt))
 		if before != e["stage"] or cooked != cooked_count(e) + Boiling.boiled_count(e) or lay_n != (e["lay"] as Array).size() \
-				or had_pot != Boiling.has_pot(e) or stones != [(e.get("stones", []) as Array).size(), HotStones.hot_count(e)]:
+				or had_pot != Boiling.has_pot(e) or stones != [(e.get("stones", []) as Array).size(), HotStones.hot_count(e), FireHardening.count_states(e)]:
 			a.entities.changed(int(e["id"]))
 		for t in texts:
 			for pid in a.players:

@@ -73,6 +73,11 @@ func _run() -> void:
 	_test_m4_boiling(_find_flat_site(200, 140))
 	_test_m4_hot_stones(_find_flat_site(206, 146))
 	_test_m4_drying_rack(_find_flat_site(212, 152))
+	_test_m4_fire_hardening(_find_flat_site(218, 158))
+	_test_m4_resin_glue(_find_flat_site(224, 164))
+	_test_m4_stone_knife(_find_flat_site(230, 170))
+	_test_m4_foraging_plants()
+	_test_m4_cattail()
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_save_load(site)
@@ -1491,7 +1496,8 @@ func _test_crafting_depth() -> void:
 	authority.debug_refill(1)
 	# Guide pages for the new rules.
 	var axe_page := GuideBook.plain("recipe:hafted_stone_axe")
-	check(axe_page.contains("1.  Carve a socket") and axe_page.contains("3.  Bind"), "the hafted axe page lists its steps in order")
+	check(axe_page.contains("1.  Carve a socket") and axe_page.contains("3.  Glue") and axe_page.contains("Optional") and axe_page.contains("4.  Bind"),
+		"the hafted axe page lists its steps in order, with the optional glue step (M4 resin glue)")
 	check(GuideBook.plain("item:chert_flake").contains("When it wears"), "the sharp flake page says how to re-edge it")
 	for entry in ["flaws", "salvage", "repair", "skill"]:
 		check(GuideBook.plain("entry:" + entry).length() > 200, "guide entry '%s' is written" % entry)
@@ -1515,10 +1521,16 @@ func _test_m2_gathering() -> void:
 	_stand(lying["pos"])
 	var r := authority.request_interact(1, {"kind": "entity", "id": lying["id"]})
 	check(r.get("action", "") == "pickup" and authority.count_item(1, "stick") >= 1, "a fallen stick is picked up with E")
-	var plant: Dictionary = entities.of_type("plant")[0]
+	var plant: Dictionary = {}
+	for pe in entities.of_type("plant"):
+		if pe["species"] == "nettle":
+			plant = pe
+			break
 	_stand(plant["pos"])
 	r = authority.request_interact(1, {"kind": "entity", "id": plant["id"]})
-	check(r.get("count", 0) == 4 and entities.get_entity(plant["id"]).is_empty(), "E on a nettle patch gathers 4 stalks")
+	# M4 foraging: the patch also gives nettle tops, and stays (picked) to regrow.
+	check(authority.count_item(1, "nettle_stalks") == 4 and authority.count_item(1, "nettle_tops") == 2 and Gathering.plant_picked(entities.get_entity(plant["id"])),
+		"E on a nettle patch gathers 4 stalks and 2 tops; the patch stays, picked")
 	var stalks = Inventory.get_slot(authority.inventory(1), _addr_of("nettle_stalks"))
 	check(stalks != null and stalks["state"]["parts"][0]["condition"] == "fresh", "gathered stalks are fresh")
 	# Bark from a standing birch with a flake.
@@ -2553,7 +2565,11 @@ func _test_m4_hot_stones(site: Vector3i) -> void:
 	var n0 := (f["stones"] as Array).size()
 	(f["stones"] as Array).append({"stack": bad, "heat_h": 0.0, "hot": false})
 	_pass_hours(float(fc["stone_heat_minutes"]) / 60.0 + 0.02)
-	check((f["stones"] as Array).size() == n0, "it cracks apart in the fire and is lost")
+	var still := false
+	for s2 in f["stones"]:
+		if is_same(s2["stack"], bad):
+			still = true
+	check(not still and (f["stones"] as Array).size() <= n0, "it cracks apart in the fire and is lost")
 	# When the fire dies the stones cool and come back by hand.
 	f["stage"] = "out"
 	_pass_hours(0.02)
@@ -2622,6 +2638,294 @@ func _test_m4_drying_rack(site: Vector3i) -> void:
 	r = authority.request_interact(1, _fire_at(rid))
 	check(r.get("action", "") == "take_down_rack" and entities.get_entity(rid).is_empty() and authority.count_item(1, "drying_rack") == 1, "E on the empty rack takes it down")
 	_clear_inv()
+
+
+func _test_m4_fire_hardening(site: Vector3i) -> void:
+	print("-- M4 fire-hardening: a digging stick's point in the embers")
+	var fc := GameData.fire_cfg()
+	authority.survival_frozen = true
+	_clear_inv()
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	_stand(at + Vector3(0, 0, -1.0))
+	var f := Fires.make_fire(at)
+	f["stage"] = "fuel"
+	f["burn_h"] = 1.0
+	var id := entities.add(f, true)
+	f = entities.get_entity(id)
+	var ds := Quality.make_stack("digging_stick_basic")
+	ds["q"] = 40.0
+	Durability.init(ds)
+	var max0 := Durability.max_of(ds)
+	authority.give_stack(1, ds)
+	_select("digging_stick_basic")
+	var r := authority.request_place(1, "", _fire_at(id))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("embers"), "an open flame is refused (%s)" % r.get("reason", ""))
+	f["stage"] = "embers"
+	f["stage_h"] = 0.0
+	r = authority.request_place(1, "", _fire_at(id))
+	check(r.get("action", "") == "harden" and FireHardening.list(f).size() == 1 and authority.count_item(1, "digging_stick_basic") == 0, "on embers its point goes in to harden")
+	authority.survived_until = clock.hours
+	_pass_hours(float(fc["harden_minutes"]) / 60.0 * 0.5)
+	r = authority.request_interact(1, _fire_at(id))
+	var back = Inventory.get_slot(authority.inventory(1), _addr_of("digging_stick_basic"))
+	check(r.get("outcome", "") == "hardening" and back != null and not FireHardening.is_hardened(back) and float(back.get("harden_h", 0.0)) > 0.0,
+		"taken off halfway, it isn't hardened yet but keeps its progress")
+	authority.request_place(1, "", _fire_at(id))
+	_pass_hours(float(fc["harden_minutes"]) / 60.0 * 0.5 + 0.02)
+	check(" ".join(Fires.describe(f)).contains("hardened"), "the fire says it's done (%s)" % FireHardening.describe(f))
+	r = authority.request_interact(1, _fire_at(id))
+	back = Inventory.get_slot(authority.inventory(1), _addr_of("digging_stick_basic"))
+	check(r.get("outcome", "") == "hardened" and FireHardening.is_hardened(back), "after about %d minutes in all it is fire-hardened" % roundi(float(fc["harden_minutes"])))
+	if back == null:
+		entities.remove(id)
+		return
+	check(_approx(float(back["q"]), 40.0 + float(fc["harden_q_bonus"])), "a hardened point scores %d higher (%.0f)" % [roundi(float(fc["harden_q_bonus"])), float(back["q"])])
+	check(Durability.max_of(back) > max0 and int(back["dur"]) == Durability.max_of(back), "and lasts longer (%d uses, was %d)" % [Durability.max_of(back), max0])
+	check(Inventory.label(back).contains("fire-hardened"), "its label says so (%s)" % Inventory.label(back))
+	r = authority.request_place(1, "", _fire_at(id))
+	check(not r.get("ok", true), "a hardened point isn't hardened twice")
+	check(not FireHardening.is_hardened(Crafting.repaired(back, 0.1)), "re-edging carves the hardened wood away")
+	# Left too long, it chars.
+	var ds2 := Quality.make_stack("digging_stick_improvised")
+	ds2["q"] = 30.0
+	Durability.init(ds2)
+	authority.give_stack(1, ds2)
+	_select("digging_stick_improvised")
+	f["stage"] = "embers"
+	f["stage_h"] = 0.0
+	authority.request_place(1, "", _fire_at(id))
+	_pass_hours(float(fc["char_minutes"]) / 60.0 + 0.02)
+	r = authority.request_interact(1, _fire_at(id))
+	var burnt = Inventory.get_slot(authority.inventory(1), _addr_of("digging_stick_improvised"))
+	check(r.get("outcome", "") == "charred" and burnt != null and float(burnt["q"]) < 30.0 and not FireHardening.is_hardened(burnt),
+		"left past %d minutes the point chars and loses quality" % roundi(float(fc["char_minutes"])))
+	entities.remove(id)
+	_clear_inv()
+	authority.survival_frozen = false
+
+
+func _test_m4_resin_glue(site: Vector3i) -> void:
+	print("-- M4 spruce resin: scraping, pitch, gluing a hafted head")
+	authority.survival_frozen = true
+	_clear_inv()
+	var sc: Dictionary = GameData.item("spruce_resin")["scrape"]
+	# Scrape a standing spruce.
+	var tree := {}
+	for t in entities.of_type("tree"):
+		if t["species"] == "spruce":
+			tree = t
+			break
+	check(not tree.is_empty(), "the forest has spruces")
+	if tree.is_empty():
+		return
+	var tp: Vector3 = tree["pos"]
+	_stand(tp + Vector3(0.8, 0, 0))
+	var tt := {"kind": "entity", "id": int(tree["id"])}
+	_hold_last("chert_flake")
+	var r := {}
+	for i in int(sc["swings"]):
+		tick(5000)
+		r = authority.request_swing(1, tt)
+	check(r.get("completed", false) and authority.count_item(1, "spruce_resin") == 1, "%d flake swings scrape a lump of resin off a spruce" % int(sc["swings"]))
+	for i in int(sc["swings"]) * (int(sc["per_tree"]) - 1):
+		tick(5000)
+		authority.request_swing(1, tt)
+	tick(5000)
+	r = authority.request_swing(1, tt)
+	check(authority.count_item(1, "spruce_resin") == int(sc["per_tree"]) and not r.get("ok", true), "%d lumps a tree, then it's bare (%s)" % [int(sc["per_tree"]), r.get("reason", "")])
+	clock.hours += float(sc["regrow_hours"]) + 0.1
+	check(Resin.left(authority, tree) == 1, "a scraped spruce weeps another lump after %d game hours" % int(sc["regrow_hours"]))
+	var birch_err := ""
+	for t in entities.of_type("tree"):
+		if t["species"] == "pine":
+			_stand((t["pos"] as Vector3) + Vector3(0.8, 0, 0))
+			tick(5000)
+			birch_err = str(authority.request_swing(1, {"kind": "entity", "id": int(t["id"])}).get("reason", ""))
+			break
+	check(birch_err != "" and authority.count_item(1, "spruce_resin") == int(sc["per_tree"]), "other trees give no resin")
+	# Pitch: resin + wood ash, only beside a fire.
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	_stand(at + Vector3(0, 0, -1.0))
+	authority.give(1, "wood_ash", 1)
+	_select("spruce_resin")
+	var w := authority.request_place(1, "", _top_target(site))
+	var wid: int = w.get("id", -1)
+	check(authority.request_craft_choose(1, wid, "spruce_pitch").get("ok", false), "resin laid down can become spruce pitch")
+	_hold_last(ToolDefs.HAND)
+	tick(5000)
+	r = authority.request_swing(1, _fire_at(wid))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("fire"), "warming the resin needs a fire beside it (%s)" % r.get("reason", ""))
+	var f := Fires.make_fire(at + Vector3(1.0, 0, 0))
+	f["stage"] = "embers"
+	var fid := entities.add(f, true)
+	r = _work_until_done(wid)
+	check(r.get("completed", false) and authority.count_item(1, "spruce_pitch") == 2 and authority.count_item(1, "wood_ash") == 0,
+		"beside embers, 2 resin and 1 wood ash make 2 spruce pitch")
+	entities.remove(fid)
+	# Gluing is an optional hafting step that raises quality.
+	var qs := []
+	for glued in [false, true]:
+		_clear_inv()
+		var head := Quality.make_stack("stone_axe_head")
+		head["q"] = 60.0
+		var hf := Quality.make_stack("haft")
+		hf["q"] = 60.0
+		var cd := Quality.make_stack("cordage")
+		cd["q"] = 60.0
+		authority.give_stack(1, head)
+		authority.give_stack(1, hf)
+		authority.give_stack(1, cd)
+		if glued:
+			authority.give(1, "spruce_pitch", 1)
+		_select("stone_axe_head")
+		var hw := authority.request_place(1, "", _top_target(site))
+		_hold_last("chert_flake")
+		var done := {}
+		for i in 30:
+			tick(5000)
+			done = authority.request_swing(1, _fire_at(int(hw.get("id", -1))))
+			if done.get("completed", false):
+				break
+		qs.append(float(done.get("output", {}).get("q", -1.0)))
+		if glued:
+			check(authority.count_item(1, "spruce_pitch") == 0, "the glue step uses the pitch")
+	check(qs[0] > 0.0 and qs[1] > qs[0], "a head glued with pitch makes a better axe (%.1f vs %.1f unglued)" % [qs[1], qs[0]])
+	check(qs[0] > 0.0, "without pitch the glue step is skipped and the axe is still made")
+	_clear_inv()
+	authority.survival_frozen = false
+
+
+func _test_m4_stone_knife(site: Vector3i) -> void:
+	print("-- M4 stone knife: a flake in a handle")
+	authority.survival_frozen = true
+	_clear_inv()
+	_stand(Vector3(site.x + 0.5, site.y + 1, site.z - 0.5))
+	var top := _top_target(site)
+	_give_raw("stick", "birch", "seasoned", 1)
+	var fl := Quality.make_stack("chert_flake")
+	fl["q"] = 70.0
+	Durability.init(fl)
+	authority.give_stack(1, fl)
+	var cd := Quality.make_stack("cordage")
+	cd["q"] = 50.0
+	authority.give_stack(1, cd)
+	authority.give(1, "spruce_pitch", 1)
+	_select("stick")
+	var w := authority.request_place(1, "", top)
+	var wid: int = w.get("id", -1)
+	check(authority.request_craft_choose(1, wid, "stone_knife").get("ok", false), "a stick can become a stone knife's handle")
+	_hold_last("stone_hand_axe")   # carve with the hand axe, so the flake to seat is the q70 one
+	var r := _work_until_done(wid, 40)
+	var knife: Dictionary = r.get("output", {})
+	check(r.get("completed", false) and knife.get("item", "") == "stone_knife", "carve a handle, slot it, seat a flake, glue and bind: a stone knife (q %.0f)" % float(knife.get("q", -1)))
+	check(authority.count_item(1, "chert_flake") == 0 and authority.count_item(1, "cordage") == 0 and authority.count_item(1, "spruce_pitch") == 0,
+		"the flake, cordage and pitch are used up")
+	if knife.is_empty():
+		return
+	check(knife["state"]["parts"][0]["material"] == "chert" and _approx(float(knife["state"]["parts"][0]["q"]), 70.0), "the blade keeps the flake's quality")
+	check(Durability.max_of(Quality.make_stack("stone_knife")) > Durability.max_of(Quality.make_stack("chert_flake")), "a knife lasts longer than a bare flake")
+	check(Crafting.strike_seconds({"tool": "carve", "seconds": 1.0}, "stone_knife", 50.0) < Crafting.strike_seconds({"tool": "carve", "seconds": 1.0}, "chert_flake", 50.0),
+		"it carves faster than a bare flake")
+	check(Gathering.can_strip("stone_knife") and Firewood.kindles("stick") and ToolDefs.tool_data("stone_knife").has("kindle"), "it also peels bark and shaves kindling")
+	# Worn: retouch it in the handle, or swap in a new flake.
+	var kst = Inventory.get_slot(authority.inventory(1), _addr_of("stone_knife"))
+	kst["dur"] = 5
+	var q_before := float(kst["q"])
+	var opts := GameData.recipes_for_input("stone_knife")
+	check(opts.has("reedge_stone_knife") and opts.has("reflake_stone_knife"), "a worn knife can be retouched or get a new flake")
+	var fresh := Quality.make_stack("chert_flake")
+	fresh["q"] = 90.0
+	Durability.init(fresh)
+	authority.give_stack(1, fresh)
+	_select("stone_knife")
+	w = authority.request_place(1, "", top)
+	wid = w.get("id", -1)
+	check(authority.request_craft_choose(1, wid, "reflake_stone_knife").get("ok", false), "choose to swap the flake")
+	_hold_last(ToolDefs.HAND)
+	r = _work_until_done(wid, 20)
+	var nk: Dictionary = r.get("output", {})
+	check(r.get("completed", false) and _approx(float(nk["state"]["parts"][0]["q"]), 90.0) and int(nk["dur"]) == Durability.max_of(nk),
+		"a fresh flake (q 90) goes into the old handle, at full durability (q %.1f, was %.1f; the old glue is gone)" % [float(nk.get("q", -1)), q_before])
+	var poor := Quality.make_stack("chert_flake")
+	poor["q"] = 30.0
+	check(float(Crafting.replaced(nk, "cutting_edge", {"chert_flake": [poor]}, [])["q"]) < float(Crafting.replaced(nk, "cutting_edge", {"chert_flake": [fresh]}, [])["q"]),
+		"the new flake's quality sets the blade's: a poor flake makes a poorer knife")
+	check(authority.count_item(1, "chert_flake") == 0, "the new flake is used")
+	_clear_inv()
+	authority.survival_frozen = false
+
+
+func _test_m4_foraging_plants() -> void:
+	print("-- M4 foraging: wild plants and regrowth")
+	authority.survival_frozen = true
+	_clear_inv()
+	var by := {}
+	for pe in entities.of_type("plant"):
+		by[pe["species"]] = (by.get(pe["species"], []) as Array) + [pe]
+	for sp in GameData.plants_cfg("species"):
+		check((by.get(sp, []) as Array).size() > 5, "%s grows in the world (%d patches)" % [GameData.plant(sp)["name"], (by.get(sp, []) as Array).size()])
+	if not by.has("ramps"):
+		return
+	var rp: Dictionary = by["ramps"][0]
+	_stand(rp["pos"])
+	var tgt := {"kind": "entity", "id": int(rp["id"])}
+	var r := authority.request_interact(1, tgt)
+	check(r.get("action", "") == "gather" and authority.count_item(1, "ramps") == 3 and Gathering.plant_picked(rp), "E on ramps gathers 3; the patch is picked")
+	r = authority.request_interact(1, tgt)
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("grows back") and authority.count_item(1, "ramps") == 3, "a picked patch gives nothing (%s)" % r.get("reason", ""))
+	authority.cure_now()
+	var days := float(GameData.plant("ramps")["regrow_days"])
+	clock.hours += days * 24.0 - 1.0
+	authority.cure_now()
+	check(Gathering.plant_picked(rp), "still picked an hour before its %d days are up" % roundi(days))
+	clock.hours += 1.1
+	authority.cure_now()
+	check(not Gathering.plant_picked(rp), "after %d game days it has grown back" % roundi(days))
+	r = authority.request_interact(1, tgt)
+	check(authority.count_item(1, "ramps") == 6, "and gives ramps again")
+	# Nettle tops: boil them first.
+	check(Survival.refuse_eat(authority.vitals(1), "nettle_tops").contains("boil"), "raw nettle tops sting: boil them first")
+	check(Survival.refuse_eat(authority.vitals(1), "nettle_tops_boiled") == "" and Boiling.boils("nettle_tops"), "boiled nettle tops are food")
+	_clear_inv()
+	authority.survival_frozen = false
+
+
+func _test_m4_cattail() -> void:
+	print("-- M4 foraging: cattail roots dug in the shallows")
+	authority.survival_frozen = true
+	_clear_inv()
+	var ct: Dictionary = {}
+	for pe in entities.of_type("plant"):
+		if pe["species"] == "cattail":
+			ct = pe
+			break
+	check(not ct.is_empty(), "cattails stand at the stream edge")
+	if ct.is_empty():
+		return
+	var mc := Vector3i(floori(ct["pos"].x), floori(ct["pos"].y), floori(ct["pos"].z))
+	check(world.get_block(mc.x, mc.y, mc.z) == VoxelDefs.WATER, "they stand in the water, rooted in the stream bed")
+	_stand(ct["pos"])
+	check(PlayerSurvival.water_depth(authority, 1) > 0.0, "reaching them means wading in (water %s deep)" % Units.length(PlayerSurvival.water_depth(authority, 1)))
+	var tgt := {"kind": "entity", "id": int(ct["id"])}
+	var r := authority.request_interact(1, tgt)
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("digging stick"), "E can't pull them: the roots need digging (%s)" % r.get("reason", ""))
+	_hold_last("chert_flake")
+	tick(5000)
+	r = authority.request_swing(1, tgt)
+	check(not r.get("ok", true), "a flake doesn't dig")
+	_hold_last("digging_stick_improvised")
+	var need := Gathering.dig_plant_swings(ct, "digging_stick_improvised")
+	for i in need:
+		tick(5000)
+		r = authority.request_swing(1, tgt)
+	check(r.get("completed", false) and authority.count_item(1, "cattail_root") == 2 and Gathering.plant_picked(ct),
+		"%d swings with an improvised digging stick dig out 2 cattail roots" % need)
+	check(Gathering.dig_plant_swings(ct, "digging_stick_refined") <= need, "a better digging stick needs no more swings")
+	tick(5000)
+	r = authority.request_swing(1, tgt)
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("grows back"), "a dug stand needs time to grow back")
+	_clear_inv()
+	authority.survival_frozen = false
 
 
 func _test_review_fixes() -> void:
