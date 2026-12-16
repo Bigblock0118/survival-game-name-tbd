@@ -176,15 +176,20 @@ func _test_textures() -> void:
 	print("-- block textures (textures.json, texture array, mesh layers)")
 	check(BlockTextures.errors().is_empty(), "textures.json validates with no errors %s" % str(BlockTextures.errors()))
 	var n := BlockTextures.layer_count()
-	check(n >= 10 and BlockTextures.layer_name(0) == "(white)", "%d texture layers, layer 0 is plain white" % n)
+	check(n >= 23 and BlockTextures.layer_name(0) == "(white)", "%d texture layers, layer 0 is plain white" % n)
 	var arr := BlockTextures.texture_array()
 	check(arr.get_layers() == n and arr.get_width() == BlockTextures.tile_size() and arr.get_height() == BlockTextures.tile_size(),
 		"texture array has %d layers of %dx%d" % [arr.get_layers(), arr.get_width(), arr.get_height()])
 	check(BlockTextures.is_textured(VoxelDefs.GRASS, 0) and BlockTextures.is_textured(VoxelDefs.GRASS, 1)
 		and BlockTextures.is_textured(VoxelDefs.DIRT, 1) and BlockTextures.is_textured(VoxelDefs.GRANITE, 0),
 		"grass, dirt and granite are textured")
-	check(not BlockTextures.is_textured(VoxelDefs.LIMESTONE, 0) and not BlockTextures.is_textured(VoxelDefs.SAND, 1),
-		"blocks without art keep their flat colour (limestone, sand)")
+	var missing := []
+	for m in range(1, VoxelDefs.MATERIAL_COUNT):
+		for fi in 3:
+			if m != VoxelDefs.WATER and not BlockTextures.is_textured(m, fi) and not missing.has(VoxelDefs.NAMES[m]):
+				missing.append(VoxelDefs.NAMES[m])
+	check(missing.is_empty() and not BlockTextures.is_textured(VoxelDefs.WATER, 0),
+		"every solid block has art on every face; water is drawn on its own %s" % str(missing))
 	var t := BlockTextures.mesh_table()
 	var s := BlockTextures.STRIDE
 	check(t[VoxelDefs.GRASS * s + 4] == t[VoxelDefs.DIRT * s] and t[VoxelDefs.GRASS * s + 5] == t[VoxelDefs.DIRT * s + 1],
