@@ -197,7 +197,8 @@ static func _low_group_defs(v: Dictionary) -> Array:
 
 ## Advance one player's vitals by `dt` game hours.
 ## ctx: {"air_c", "warmth_c", "activity" (0-1), "water_depth_m" (how deep the
-## water is where the player stands, 0 when dry)}.
+## water is where the player stands, 0 when dry), "worn" (worn clothing
+## stacks, Inventory.worn_stacks)}.
 ## Returns events: {"kind": "wake"|"collapse"|"death", "text", "cause"}.
 static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	var events := []
@@ -228,7 +229,7 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	var heat := act * float(b["exertion_heat_per_hour"])
 	if shivering:
 		heat += float(b["shiver_heat_per_hour"])
-	var comfort := comfort_c(v)
+	var comfort := comfort_c(v, ctx.get("worn", []))
 	var d: float
 	if felt < comfort:
 		d = heat - float(b["cool_per_c_hour"]) * (comfort - felt)
