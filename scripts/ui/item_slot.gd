@@ -117,6 +117,14 @@ func _draw() -> void:
 		draw_rect(Rect2(4, SIZE - 5, SIZE - 8, 3), Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(4, SIZE - 5, (SIZE - 8) * f, 3), Color(0.9, 0.2, 0.15).lerp(Color(0.3, 0.85, 0.3), f) if f < 0.5 \
 			else Color(0.95, 0.8, 0.2).lerp(Color(0.3, 0.85, 0.3), (f - 0.5) * 2.0))
+	# Freshness bar (top edge) for food that spoils: green while fresh,
+	# amber as it nears the turn, red once it is spoiling.
+	if Spoilage.perishable(id):
+		var sp := clampf(Spoilage.frac(st), 0.0, 2.0)
+		var left := 1.0 - sp * 0.5
+		var col := Color(0.3, 0.85, 0.3).lerp(Color(0.95, 0.8, 0.2), clampf(sp, 0.0, 1.0)) if sp < 1.0 else Color(0.9, 0.25, 0.15)
+		draw_rect(Rect2(14, 2, SIZE - 28, 3), Color(0, 0, 0, 0.6))
+		draw_rect(Rect2(14, 2, (SIZE - 28) * left, 3), col)
 	# Container fill.
 	if st.has("contents"):
 		var used := Inventory.used_slots(st)

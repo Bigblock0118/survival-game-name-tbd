@@ -253,6 +253,7 @@ Block asked for proper item storage: early backpacks and placed storage such as 
 | M8 | Copper bridge | Planned |
 | Later | Bronze, iron, kinetics, industry | Not started |
 | Art | Block and item textures (decided by Block; see "Art and textures") | Every block, standing tree (bark, leaves and needles, varied natural shapes), fallen log, stump (bark and end grain), built piece (fire pit, rack, woodpile, vessel, workpiece), item on the ground, held item, and every wild plant textured, and every current item has an icon. Tall grass art: with the tall grass work |
+| HUD and equipment | A tighter HUD, and a Tab equipment screen with the player model wearing clothes, bags and belts (asked for by Block, 2026-12-16) | HUD pass: first draft built. Wear slots, equipment screen and player model: planned |
 | Co-op | Co-op, last: after the metal ages and industry (moved from M7; decided by Block) | Planned |
 
 "First draft built" means a basic version is in the game, not that it is finished. Every system built so far is a draft that will be updated as development continues.
@@ -467,6 +468,14 @@ Comes after M4 and before M4.1 (decided by Block), so fish, traps and the first 
   - **Phase 2, chunk streaming:** generate, mesh and unload chunks around players, keeping edited ones, for maps of a kilometre or more and the deferred latitude-based climates. Built on the block storage rework, which lands first (decided by Block, 2026-12-16), since both change the chunk, save and mesher code; both before M5. Chunks stay 16³ with `Vector3i` keys, unmodified chunks are regenerated from the seed, and the generator keeps writing raw bytes per chunk column from static worker-thread code (agreed with the world generation plan).
   - **Phase 3, caves and mountains:** caves need light (M5 torches) and belong with M8 mining and cave-ins; true mountains need a taller world.
 - **Fully procedural world generation (decided by Block, 2026-12-16; implementation probably begins with the metal ages, M8):** today's map is seeded but laid out by hand in code: one river along a fixed path, three streams from fixed edges, four outcrops at fixed points and one climate. The plan is a world built entirely from the seed: river networks found by drainage (water running downhill from springs and joining), lakes and ponds where water collects, biomes from temperature and moisture, mountains, ore bodies and rock types from geology (which M8 prospecting needs: surface signs of copper in the right rock). It builds on chunk streaming (phase 2) for a larger or endless map, and makes room for the deferred latitude-based climates. Still open: map size or endless, and how far geology goes (question 36).
+
+### HUD and equipment screen (asked for by Block, 2026-12-16)
+
+Block asked for a better HUD and a player inventory and equipment screen that shows the player model with its worn clothes, bags and belts. The plan below is a proposal in three steps; what Block hasn't confirmed is listed under "Open questions" (40–43).
+
+- **HUD pass (first draft built).** Every exact number stays (Kyle, question 5). A meter at its normal stage fades back; one that reaches a stage lights up. Status badges under the meters show what is acting on you now (`HudStatus`): losing heat or warming up, each warmth source with its degrees, a heavy load, a low nutrient group, asleep. A day bar under the clock. The held item's name and use fade out a few seconds after it changes. Food in a slot shows a freshness bar. A repeated message stacks ("x3"). F1 help is split into pages by topic (F1 steps through them, then closes).
+- **Wear slots and equipment screen (planned).** Block's nine wear slots (see "Hide work") become a worn area of the inventory; the back slot moves into it (save format change). Tab opens one screen: the player model, turnable, with the slots around it; the carried containers (PR 52's grids) and the hotbar; item details and clothing totals (comfort temperature through `Survival.comfort_c`, load). Waits for the storage containers PR, which also changes the inventory panel.
+- **Player model (planned).** A `PlayerModel` helper builds a realistic adult of about 1.75 m from joined primitives in real metres, textured with `surface.*` layers like the held tools and built pieces, with each worn item's model on it: baskets, the pack frame, a belt and pouch, and later the M4.1 fur clothing (which ships with its own models, Block's rule). Front, side and back previews go to Block before it is merged. The textures thread agreed this thread builds it.
 
 ### M4.1: Fish and small game (decided by Block)
 
@@ -763,6 +772,13 @@ Raised by the hunting and tool research (numbered 25 to 31 after the tall grass 
 36. **Procedural world scope:** a large fixed-size map or an endless one, and how deep the geology goes (rock layers and ore bodies only, or faults, folding and erosion too)? Suggested: a large fixed map (a few km) with layered rock and ore bodies, enough for M8 prospecting.
 37. **Unsafe water:** answered by Block (2026-12-16): a small chance per sip of still pond water to feel unwell for a few hours (health, water and energy drop); springs, the river, streams and boiled water are safe (see "World details" under world generation phase 1).
 39. **Spear shafts:** answered by Block (2026-12-16): add poles (straight young trees or saplings cut for spear shafts and other long pieces); the spear is made from a pole once they exist.
+
+Raised by the HUD and equipment screen (asked for by Block; suggestions, not decisions):
+
+40. **Who builds the character model:** the HUD and equipment thread (suggested; the textures thread agreed) or the textures thread after the wildlife models.
+41. **Belt:** a wear slot with hang points for a pouch, a sheath or a tool loop (suggested), or a plain clothing item?
+42. **Tools on the belt:** should a tool hanging on the belt be usable without a hotbar slot? (Suggested: later; the hotbar stays the only quick-use row for now.)
+43. **HUD scale:** add a HUD size setting to the Esc menu (a player setting, like units)?
 
 Raised by storage containers (see "Storage and carrying containers"; suggestions, not decisions):
 
