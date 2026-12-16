@@ -47,6 +47,8 @@
 		"endgrain.spruce": "endgrain_spruce",
 		"bark.elm": "bark_elm",
 		"bark.yew": "bark_yew",
+		"bark.birch_base": "bark_birch_base",
+		"bark.pine_upper": "bark_pine_upper",
 		"foliage.elm": "leaves_elm",
 		"foliage.yew": "needles_yew",
 		"card.elm": "card_elm",
