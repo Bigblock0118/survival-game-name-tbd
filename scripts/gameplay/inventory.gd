@@ -8,6 +8,10 @@ extends RefCounted
 ##   hotbar:0-5  what you carry at hand; the selected slot ("sel") is the item
 ##               you hold and use (an empty slot = bare hands).
 ##   back:0      a worn container (bark basket).
+##   worn:0-7    clothing, one per wear slot in WORN_SLOTS (Block's slots; the
+##               back is the ninth). A new player wears the rough fibre
+##               starting clothes (decided by Block). Worn clothing is not in
+##               AREAS, so crafting and auto-pickup never take or fill it.
 ##   pack:N      the slots of the worn container (its contents travel with it).
 ##   store:N     the slots of placed storage the player has open (Storage).
 ##               Only in a view from Storage.view: the authority adds the
@@ -17,13 +21,58 @@ extends RefCounted
 ## Capacity comes from slots and stack sizes; weight only slows the carrier.
 
 const AREAS := ["hotbar", "back"]
+## Wear slots (decided by Block): worn:i holds an item whose "wear" is WORN_SLOTS[i].
+const WORN_SLOTS := ["hat", "face", "shirt", "jacket", "belt", "pants", "gloves", "shoes"]
+const WORN_NAMES := {"hat": "Hat", "face": "Face", "shirt": "Shirt", "jacket": "Jacket or cloak", "belt": "Belt",
+	"pants": "Pants", "gloves": "Gloves", "shoes": "Shoes"}
 
 
 static func create() -> Dictionary:
 	GameData.ensure_loaded()
 	var bar := []
 	bar.resize(int(GameData.inventory_cfg().get("hotbar", 6)))
-	return {"hotbar": bar, "back": [null], "sel": 0}
+	return {"hotbar": bar, "back": [null], "worn": starting_clothes(), "sel": 0}
+
+
+## The rough fibre clothes every player starts in (decided by Block): items
+## marked "starting", not craftable, at their fixed low quality.
+static func starting_clothes() -> Array:
+	var worn := []
+	worn.resize(WORN_SLOTS.size())
+	for id in GameData.items():
+		var d := GameData.item(id)
+		if d.has("starting") and WORN_SLOTS.has(str(d.get("wear", ""))):
+			var st := Quality.make_stack(id)
+			st["q"] = float(d["starting"].get("q", 5.0))
+			worn[WORN_SLOTS.find(str(d["wear"]))] = st
+	return worn
+
+
+## The worn clothing slot for an item ("" if it isn't clothing).
+static func worn_addr(item_id: String) -> String:
+	var i := WORN_SLOTS.find(str(GameData.item(item_id).get("wear", "")))
+	return "" if i < 0 else "worn:%d" % i
+
+
+## Every worn clothing stack (not the back container), for comfort.
+static func worn_stacks(inv: Dictionary) -> Array:
+	var out := []
+	for st in inv.get("worn", []):
+		if st != null:
+			out.append(st)
+	return out
+
+
+## Slot name -> item id of everything worn, the back included (PlayerModel).
+static func worn_ids(inv: Dictionary) -> Dictionary:
+	var out := {}
+	var worn: Array = inv.get("worn", [])
+	for i in worn.size():
+		if worn[i] != null:
+			out[WORN_SLOTS[i]] = worn[i]["item"]
+	if inv["back"][0] != null:
+		out["back"] = inv["back"][0]["item"]
+	return out
 
 
 static func area_of(addr: String) -> String:
@@ -68,6 +117,8 @@ static func valid_address(inv: Dictionary, addr: String) -> bool:
 	match a:
 		"hotbar", "back":
 			return i >= 0 and i < (inv[a] as Array).size()
+		"worn":
+			return inv.has("worn") and i >= 0 and i < (inv["worn"] as Array).size()
 		"pack":
 			return i >= 0 and i < pack(inv).size()
 		"store":
@@ -92,7 +143,7 @@ static func get_slot(inv: Dictionary, addr: String) -> Variant:
 		return null
 	if area_of(addr) == "pack":
 		return pack(inv)[index_of(addr)]
-	return inv[area_of(addr)][index_of(addr)]   # hotbar, back, store
+	return inv[area_of(addr)][index_of(addr)]   # hotbar, back, worn, store
 
 
 static func _put(inv: Dictionary, addr: String, st: Variant) -> void:
@@ -116,6 +167,10 @@ static func refuse(inv: Dictionary, addr: String, st: Dictionary) -> String:
 		"back":
 			if d.get("wear", "") != "back":
 				return "Only a basket can be worn on the back."
+		"worn":
+			var slot: String = WORN_SLOTS[index_of(addr)]
+			if str(d.get("wear", "")) != slot:
+				return "%s isn't worn there (%s)." % [name, WORN_NAMES[slot].to_lower()]
 		"pack":
 			if d.has("container"):
 				return "A container doesn't go inside a container."
@@ -166,6 +221,8 @@ static func weight(inv: Dictionary) -> float:
 	for a in AREAS:
 		for st in inv[a]:
 			w += stack_weight(st)
+	for st in inv.get("worn", []):
+		w += stack_weight(st)
 	return w
 
 
@@ -365,13 +422,20 @@ static func quick_move(inv: Dictionary, from: String) -> String:
 			targets = _area_addrs(inv, "store")
 	else:
 		match area_of(from):
-			"hotbar":
+			"hotbar", "pack":
+				var wa := worn_addr(st["item"])
 				if GameData.item(st["item"]).get("wear", "") == "back" and inv["back"][0] == null:
 					targets = ["back:0"]
-				else:
+				elif wa != "" and get_slot(inv, wa) == null:
+					targets = [wa]   # put clothing on
+				elif area_of(from) == "hotbar":
 					targets = _area_addrs(inv, "pack")
-			"pack", "back":
+				else:
+					targets = _area_addrs(inv, "hotbar")
+			"back":
 				targets = _area_addrs(inv, "hotbar")
+			"worn":
+				targets = _area_addrs(inv, "pack") + _area_addrs(inv, "hotbar")   # take it off
 	if targets.is_empty():
 		return "You have no basket on your back."
 	var moved := false

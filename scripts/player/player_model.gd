@@ -12,8 +12,8 @@ extends RefCounted
 ## worn: slot -> item id (Block's wear slots: hat, face, shirt, jacket, belt,
 ## pants, gloves, shoes, back). Items without a worn model are skipped.
 ## The starting clothes are simple rough fibre (decided by Block): a tunic,
-## leggings and foot wraps, the clothes Survival's comfort_c assumes. They
-## can't be crafted, and their quality is below anything a player can make.
+## leggings and foot wraps, worn items like any other (Inventory.create puts
+## them on). Under everything the body has a plain fibre loincloth.
 ##
 ## look arrays are [texture key, flat colour, tint], as in HeldModels; mat
 ## turns one into a Material (PlayerModel.material by default).
@@ -39,8 +39,10 @@ const GRASS_COIL := ["detail.fibre", Color(0.66, 0.6, 0.38), Color(0.84, 0.76, 0
 const MODELS := {
 	"back": ["bark_basket", "grass_basket", "storage_basket", "pack_frame"],
 	"belt": ["belt"],
+	"shirt": ["rough_fibre_tunic"],
+	"pants": ["rough_fibre_leggings"],
 	"jacket": ["fur_cloak"],
-	"shoes": ["foot_wraps"],
+	"shoes": ["rough_fibre_wraps", "foot_wraps"],
 	"gloves": ["fur_mitts"],
 }
 
@@ -61,12 +63,22 @@ static func build(worn: Dictionary, mat: Callable = Callable()) -> Node3D:
 	var hips := _pivot(root, "hips", Vector3(0, 0.94, 0))
 	var torso := _pivot(hips, "torso", Vector3.ZERO)
 	_body(root, hips, torso, mat)
-	_starting_clothes(hips, torso, root, mat)
-	for slot in worn:
+	_loincloth(hips, mat)
+	# Inner layers first, so the order of `worn` doesn't matter.
+	var order := ["pants", "shirt", "shoes", "gloves", "belt", "jacket", "back", "hat", "face"]
+	for slot in order:
+		if not worn.has(slot):
+			continue
 		var id := str(worn[slot])
 		if id == "":
 			continue
 		match slot:
+			"shirt":
+				if id == "rough_fibre_tunic":
+					_fibre_tunic(hips, torso, mat)
+			"pants":
+				if id == "rough_fibre_leggings":
+					_fibre_leggings(hips, mat)
 			"back":
 				_back_item(torso, id, mat)
 			"belt":
@@ -77,6 +89,8 @@ static func build(worn: Dictionary, mat: Callable = Callable()) -> Node3D:
 			"shoes":
 				if id == "foot_wraps":
 					_fur_foot_wraps(hips, mat)
+				elif id == "rough_fibre_wraps":
+					_fibre_wraps(hips, mat)
 			"gloves":
 				if id == "fur_mitts":
 					_fur_mitts(torso, mat)
@@ -189,28 +203,45 @@ static func _body(root: Node3D, hips: Node3D, torso: Node3D, mat: Callable) -> v
 		_box(kn, Vector3(0, -0.45, 0.04), Vector3(0.08, 0.06, 0.22), skin)   # foot
 
 
-## Rough fibre starting clothes (decided by Block): a tunic to mid-thigh
-## with short sleeves tied at the waist, leggings and foot wraps.
-static func _starting_clothes(hips: Node3D, torso: Node3D, _root: Node3D, mat: Callable) -> void:
+## A plain fibre loincloth: always there, under whatever is worn.
+static func _loincloth(hips: Node3D, mat: Callable) -> void:
+	_flat_seg(hips, Vector3(0, -0.1, 0), Vector3(0, 0.03, 0), 0.172, 0.168, 0.7, mat.call(FIBRE_DARK))
+
+
+## Rough fibre starting tunic (decided by Block): to mid-thigh, short
+## sleeves, a cord tied round the waist.
+static func _fibre_tunic(hips: Node3D, torso: Node3D, mat: Callable) -> void:
 	var cloth: Material = mat.call(FIBRE)
-	var dark: Material = mat.call(FIBRE_DARK)
-	var cord: Material = mat.call(CORD)
 	_flat_seg(torso, Vector3(0, 0.04, 0), Vector3(0, 0.34, 0), 0.158, 0.193, 0.64, cloth)
 	_flat_seg(torso, Vector3(0, 0.34, 0), Vector3(0, 0.465, 0), 0.193, 0.128, 0.64, cloth)
 	_flat_seg(hips, Vector3(0, -0.26, 0), Vector3(0, 0.1, 0), 0.215, 0.172, 0.72, cloth)   # skirt of the tunic
-	var tie := Node3D.new()   # a cord tied round the waist
+	var tie := Node3D.new()
 	tie.scale = Vector3(1, 1, 0.68)
 	hips.add_child(tie)
-	HeldModels.lash(tie, Vector3(0, 0.08, 0), Vector3.UP, 0.172, 0.012, 2, cord)
+	HeldModels.lash(tie, Vector3(0, 0.08, 0), Vector3.UP, 0.172, 0.012, 2, mat.call(CORD))
 	for side in ["l", "r"]:
 		var sh: Node3D = torso.get_node("shoulder_" + side)
 		HeldModels.seg(sh, Vector3(0, 0.01, 0), Vector3(0, -0.17, 0), 0.064, 0.058, cloth, 10)
+
+
+## Rough fibre starting leggings.
+static func _fibre_leggings(hips: Node3D, mat: Callable) -> void:
+	var dark: Material = mat.call(FIBRE_DARK)
+	_flat_seg(hips, Vector3(0, -0.12, 0), Vector3(0, 0.06, 0), 0.176, 0.172, 0.7, dark)
+	for side in ["l", "r"]:
 		var hp: Node3D = hips.get_node("hip_" + side)
-		HeldModels.seg(hp, Vector3(0, -0.2, 0), Vector3(0, -0.43, 0), 0.075, 0.064, dark, 10)
+		HeldModels.seg(hp, Vector3(0, 0.02, 0), Vector3(0, -0.43, 0), 0.087, 0.064, dark, 10)
 		var kn: Node3D = hp.get_node("knee_" + side)
 		HeldModels.seg(kn, Vector3.ZERO, Vector3(0, -0.36, 0), 0.064, 0.046, dark, 10)
-		_box(kn, Vector3(0, -0.445, 0.04), Vector3(0.095, 0.075, 0.235), cloth)   # foot wrap
-		HeldModels.lash(kn, Vector3(0, -0.36, 0), Vector3.UP, 0.046, 0.02, 3, cord)
+
+
+## Rough fibre starting foot wraps, tied at the ankle.
+static func _fibre_wraps(hips: Node3D, mat: Callable) -> void:
+	for side in ["l", "r"]:
+		var kn: Node3D = hips.get_node("hip_%s/knee_%s" % [side, side])
+		_box(kn, Vector3(0, -0.445, 0.04), Vector3(0.095, 0.075, 0.235), mat.call(FIBRE))
+		HeldModels.seg(kn, Vector3(0, -0.41, 0), Vector3(0, -0.34, 0), 0.05, 0.048, mat.call(FIBRE), 10)
+		HeldModels.lash(kn, Vector3(0, -0.36, 0), Vector3.UP, 0.048, 0.02, 3, mat.call(CORD))
 
 
 ## The container on the back, hung from the torso so it leans with it.

@@ -49,10 +49,12 @@ func _run() -> void:
 	_test_units()
 	_test_hud()
 	_test_player_model()
+	_test_wear_slots()
 	_test_quality()
 	_test_inventory()
 	_test_durability_rules()
 	_setup_authority()
+	_test_wear_death()
 	_report_tool_times()
 	var site := _find_flat_site()
 	check(site != Vector3i(-1, -1, -1), "found a flat grass test site")
@@ -2699,6 +2701,76 @@ func _model_xform(n: Node3D) -> Transform3D:
 		t = (p as Node3D).transform * t
 		p = p.get_parent()
 	return t
+
+
+func _test_wear_slots() -> void:
+	print("-- wear slots: starting clothes, putting clothing on and off, death")
+	var inv := Inventory.create()
+	var worn := Inventory.worn_ids(inv)
+	check(worn.get("shirt", "") == "rough_fibre_tunic" and worn.get("pants", "") == "rough_fibre_leggings" and worn.get("shoes", "") == "rough_fibre_wraps",
+		"a new player wears the rough fibre starting clothes (%s)" % str(worn))
+	var low := true
+	for st in Inventory.worn_stacks(inv):
+		if float(st["q"]) > 5.0 or float(st["q"]) < 0.0:
+			low = false
+	check(low and Quality.tier(5.0) == "Poor", "the starting clothes are of the lowest quality (5, Poor)")
+	check(Inventory.count_item(inv, "rough_fibre_tunic") == 0 and Inventory.take_item(inv, "rough_fibre_tunic", 1).is_empty(),
+		"worn clothing is never counted or taken for crafting")
+	check(Inventory.weight(inv) > 0.9, "worn clothing counts toward the load (%s)" % Units.mass(Inventory.weight(inv)))
+	var shirt := "worn:%d" % Inventory.WORN_SLOTS.find("shirt")
+	var pants := "worn:%d" % Inventory.WORN_SLOTS.find("pants")
+	check(Inventory.move(inv, shirt, pants) != "", "a tunic can't be worn as pants")
+	check(Inventory.quick_move(inv, shirt) == "" and Inventory.worn_ids(inv).get("shirt", "") == "" and Inventory.count_item(inv, "rough_fibre_tunic") == 1,
+		"shift-click takes the tunic off into what you carry")
+	var where := ""
+	for pair in Inventory.stacks(inv):
+		if pair[1]["item"] == "rough_fibre_tunic":
+			where = pair[0]
+	check(Inventory.quick_move(inv, where) == "" and Inventory.worn_ids(inv).get("shirt", "") == "rough_fibre_tunic",
+		"shift-click on carried clothing puts it back on")
+	inv["hotbar"][0] = Quality.make_stack("stick")
+	check(Inventory.move(inv, "hotbar:0", "worn:0") != "", "a stick can't be worn")
+	check(Inventory.worn_addr("rough_fibre_wraps") == "worn:%d" % Inventory.WORN_SLOTS.find("shoes") and Inventory.worn_addr("stick") == "",
+		"each piece of clothing has its slot")
+	var same := true
+	for sl in Inventory.WORN_SLOTS:
+		same = same and GameData.WEAR_SLOTS.has(sl)
+	check(same and GameData.WEAR_SLOTS.size() == Inventory.WORN_SLOTS.size() + 1, "the worn area has every wear slot (and back)")
+	var vv := Survival.new_vitals()
+	vv["wet"] = 0.0
+	var inv2 := Inventory.create()
+	var base_need := Survival.comfort_c(vv, Inventory.worn_stacks(inv2))
+	check(_approx(base_need, Survival.comfort_c(vv)), "the starting clothes are the baseline the comfort temperature assumes")
+	inv2["worn"][Inventory.WORN_SLOTS.find("jacket")] = {"item": "fur_cloak", "count": 1, "q": 60.0}
+	check(Survival.comfort_c(vv, Inventory.worn_stacks(inv2)) < base_need - 3.0, "a worn fur cloak lowers the warmth you need")
+	var body := PlayerModel.build(Inventory.worn_ids(Inventory.create()))
+	check(body.get_child_count() > 0 and PlayerModel.has_model("rough_fibre_tunic") and PlayerModel.has_model("rough_fibre_leggings") and PlayerModel.has_model("rough_fibre_wraps"),
+		"the starting clothes are drawn on the body")
+	body.free()
+	var ev := EquipmentView.new()
+	var made := []
+	ev.build(func(addr: String, hint: String) -> ItemSlot:
+		made.append(addr)
+		return ItemSlot.new().setup(addr, true, hint))
+	ev.refresh(Inventory.create())
+	check(made.size() == Inventory.WORN_SLOTS.size() and ev.model() != null, "the equipment view lays out every wear slot and shows the body")
+	ev.free()
+
+
+func _test_wear_death() -> void:
+	print("-- wear slots: death")
+	# Death: the starting clothes come back fresh and aren't left where you fell.
+	var saved_p: Dictionary = authority.players[1].duplicate(true)
+	authority.players[1]["inv"] = Inventory.create()
+	var before: int = authority.entities.entities.size()
+	PlayerSurvival.die(authority, 1, "test")
+	var after_worn := Inventory.worn_ids(authority.inventory(1))
+	check(after_worn.get("shirt", "") == "rough_fibre_tunic" and after_worn.size() >= 3, "after death you wear fresh starting clothes")
+	check(authority.entities.entities.size() == before, "the starting clothes aren't dropped where you died")
+	for k in saved_p:
+		authority.players[1][k] = saved_p[k]
+	authority.inventory_changed.emit(1)
+	PlayerSurvival.update_time_scale(authority)
 
 
 func _test_debug_time() -> void:

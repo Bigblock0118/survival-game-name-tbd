@@ -95,7 +95,8 @@ static func step_all(a: GameAuthority) -> void:
 			var p: Dictionary = a.players[pid]
 			var v: Dictionary = p["vitals"]
 			var act := work_level if t < float(p.get("active_until", -1.0)) else float(live[pid][0])
-			var ctx := {"air_c": Survival.air_c(t), "warmth_c": warmth_c(a, pid), "activity": act, "water_depth_m": live[pid][1], "head_under": live[pid][3]}
+			var ctx := {"air_c": Survival.air_c(t), "warmth_c": warmth_c(a, pid), "activity": act, "water_depth_m": live[pid][1], "head_under": live[pid][3],
+				"worn": Inventory.worn_stacks(a.inventory(pid))}
 			for ev in Survival.step(v, step, ctx):
 				if ev["kind"] == "death":
 					die(a, pid, ev["cause"])
@@ -145,10 +146,15 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	var at: Vector3 = p["pos"]
 	var inv := a.inventory(pid)
 	var k := 0
-	for addr in ["back:0"] + hotbar_addrs(inv):
+	var worn: Array[String] = []
+	for i in (inv.get("worn", []) as Array).size():
+		worn.append("worn:%d" % i)
+	for addr in ["back:0"] + hotbar_addrs(inv) + worn:
 		var st = Inventory.get_slot(inv, addr)
 		if st == null:
 			continue
+		if GameData.item(st["item"]).has("starting"):
+			continue   # the rough fibre starting clothes come back with the new start
 		var off := Vector3(cos(k * 1.3) * 0.5, 0.0, sin(k * 1.3) * 0.5)
 		var pos := at + off
 		pos.y = a.world.ground_height_at(pos.x, pos.z, at.y + 1.0)
