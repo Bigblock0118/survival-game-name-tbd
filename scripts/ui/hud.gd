@@ -124,6 +124,7 @@ var _loading: Label
 var _pause: PanelContainer
 var _messages: Array = []    # [Label, time_left]
 var _air: Label
+var _shelter: Label   # structure class where the player stands (Shelters)
 var _clock_panel: PanelContainer
 var _vitals_panel: PanelContainer
 var _vitals_box: VBoxContainer
@@ -215,6 +216,8 @@ func _build_clock() -> void:
 	_day_bar = DayBar.new()
 	box.add_child(_day_bar)
 	_air = _label(box, 13, false)
+	_shelter = _label(box, 13, false)
+	_shelter.tooltip_text = "Structure class where you stand (Tab shows what the next tier needs)"
 	var hint := _label(box, 12, false)
 	hint.text = "F1 controls   Tab inventory   G field guide   F6 debug"
 	hint.modulate = Color(1, 1, 1, 0.6)
@@ -693,6 +696,16 @@ func set_vitals(v: Dictionary, air_c: float, felt_c: float, warmth: Dictionary, 
 	for g in Survival.GROUPS:
 		dl.append("%s %d%s" % [groups[g]["name"], roundi(float(v["groups"][g])), "!" if low.has(g) else ""])
 	_diet.text = "Diet: " + "  ".join(dl)
+
+
+## The structure class where the player stands (Shelters.evaluate result).
+func set_structure(st: Dictionary) -> void:
+	_shelter.text = "Shelter: %s" % st.get("name", "Open air")
+	_shelter.modulate = Color(1, 1, 1, 0.6) if st.get("class", "none") == "none" else Color(1, 1, 1)
+
+
+func structure_text() -> String:
+	return _shelter.text
 
 
 func set_sleeping(asleep: bool, text := "") -> void:

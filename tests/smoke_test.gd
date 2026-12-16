@@ -2827,6 +2827,7 @@ func _test_wear_death() -> void:
 	GearWear.step(authority, 1, 2.0, 0.0)
 	check(inv["back"][0] == null and authority.entities.entities.size() == n0 + 1, "a worn-out basket breaks and spills what was in it")
 	_test_belt(inv)
+	_test_surroundings()
 	# The body choice is the player's own and goes through the authority.
 	authority.request_set_body(1, "female")
 	check(authority.body_of(1) == "female" and authority.request_set_body(1, "elf").get("ok", false) == false, "you can pick the female body; unknown bodies are refused")
@@ -2898,6 +2899,52 @@ func _test_belt(inv: Dictionary) -> void:
 	check(_approx(UiScale.next_step(), 1.5), "the HUD size button steps to the next size")
 	UiScale.set_value(was, false)
 	UiScale.apply(get_root())
+
+
+## Structure class and the Surroundings panel (Block's shelter decisions,
+## "Player feedback"): a quick roof and wall check, first draft.
+func _test_surroundings() -> void:
+	print("-- surroundings: structure class, weather, date, region")
+	var w: VoxelWorld = authority.world
+	var bx := 300
+	var bz := 300
+	var feet := w.surface_block_y(bx, bz) + 1
+	var pos := Vector3(bx + 0.5, feet, bz + 0.5)
+	var changed: Array = []
+	var put := func(x: int, y: int, z: int, m: int) -> void:
+		changed.append([Vector3i(x, y, z), w.get_block(x, y, z)])
+		w.set_block(x, y, z, m)
+	# Clear the air around the spot first (within the 12 m scan).
+	for dx in range(-13, 14):
+		for dz in range(-13, 14):
+			for dy in range(0, 15):
+				if w.get_block(bx + dx, feet + dy, bz + dz) != VoxelDefs.AIR:
+					put.call(bx + dx, feet + dy, bz + dz, VoxelDefs.AIR)
+	var s0 := Shelters.evaluate(w, pos)
+	check(s0["class"] == "none" and s0["name"] == "Open air" and not (s0["next"] as Array).is_empty(), "standing in the open is open air, and the next tier (a roof) is listed")
+	put.call(bx, feet + 3, bz, VoxelDefs.LIMESTONE)
+	var s1 := Shelters.evaluate(w, pos)
+	check(s1["class"] == "covered" and int(s1["roof_m"]) == 3, "a roof overhead makes it covered")
+	put.call(bx + 2, feet, bz, VoxelDefs.LIMESTONE)
+	put.call(bx - 2, feet + 1, bz, VoxelDefs.LIMESTONE)
+	check(Shelters.evaluate(w, pos)["class"] == "covered", "a roof with two walls is still only covered")
+	put.call(bx, feet, bz + 2, VoxelDefs.LIMESTONE)
+	var s3 := Shelters.evaluate(w, pos, true)
+	check(s3["class"] == "partial" and int(s3["walls"]) == 3 and str(s3["next"][0]).begins_with("Shelter"), "a roof and three walls make a partial shelter; the next tier asks for sealed walls")
+	check(str(s3.get("cellar", "")).begins_with("Cellar") and str(s3["smokehouse"]).begins_with("Smokehouse"), "cellar and smokehouse requirements are listed")
+	check(Shelters.evaluate(w, pos + Vector3(0, 13, 0))["class"] == "none", "a roof more than 12 m up doesn't count")
+	var old: Vector3 = authority.players[1]["pos"]
+	authority.players[1]["pos"] = pos
+	var r := Surroundings.report(authority, 1)
+	var t := Surroundings.text(r)
+	check(r["season"] == "Early spring" and r["weather"] != "" and Surroundings.BIOME_NAMES.has(r["biome"]) and int(r["day"]) >= 1,
+		"the surroundings report gives weather, season, day and biome")
+	check(t.contains("Partial shelter") and t.contains("Weather") and t.contains("Region"), "the surroundings text names the structure, weather and region")
+	authority.players[1]["pos"] = old
+	changed.reverse()
+	for c in changed:
+		var b: Vector3i = c[0]
+		w.set_block(b.x, b.y, b.z, int(c[1]))
 
 
 func _test_debug_time() -> void:
