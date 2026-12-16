@@ -715,7 +715,7 @@ func _rmb_action(t: Dictionary) -> Array:
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "mortar":
 		if Mortars.grinds(item):
 			return ["RMB", "Put the %s in the mortar" % name, Mortars.loaded(entities.get_entity(t["id"])) < Mortars.MAX_LOAD]
-		return ["RMB", "Only acorns and dried cattail roots grind in the mortar", false]
+		return ["RMB", "Only acorns, dried cattail roots and red ochre grind in the mortar", false]
 	if Mortars.is_mortar_item(item):
 		return ["RMB", "Set the mortar down here", t.get("kind", "") == "voxel"]
 	if DryingRacks.is_rack_item(item):

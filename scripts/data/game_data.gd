@@ -393,8 +393,8 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 	for sp in species:
 		var d: Dictionary = species[sp]
 		var w := "plants.json %s" % sp
-		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "forest", "under_oak"].has(d.get("where", "")):
-			errors.append("%s: needs a name and where valley|meadow|stream_edge|forest|under_oak" % w)
+		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "forest", "under_oak", "outcrop_edge"].has(d.get("where", "")):
+			errors.append("%s: needs a name and where valley|meadow|stream_edge|forest|under_oak|outcrop_edge" % w)
 		if float(d.get("density", 0.0)) <= 0.0 or float(d.get("density", 0.0)) > 1.0 or float(d.get("regrow_days", 0.0)) <= 0.0:
 			errors.append("%s: density must be in (0, 1] and regrow_days above 0" % w)
 		if d.has("dig") and float(d["dig"].get("work", 0.0)) <= 0.0:
@@ -629,6 +629,12 @@ static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors:
 				errors.append("%s: stage %d is optional, so it must use something" % [w, i + 1])
 			if sg.has("glue") and (float(sg["glue"]) <= 1.0 or float(sg["glue"]) > 1.2):
 				errors.append("%s: stage %d glue must be a modifier above 1 (at most 1.2)" % [w, i + 1])
+			for alt in sg.get("alt", []):
+				for x in alt.get("uses", {}):
+					if not items.has(x):
+						errors.append("%s: stage %d alt uses unknown item '%s'" % [w, i + 1, x])
+				if alt.has("glue") and (float(alt["glue"]) <= 1.0 or float(alt["glue"]) > 1.2):
+					errors.append("%s: stage %d alt glue must be a modifier above 1 (at most 1.2)" % [w, i + 1])
 			for x in sg.get("uses", {}):
 				if not items.has(x):
 					errors.append("%s: stage %d uses unknown item '%s'" % [w, i + 1, x])

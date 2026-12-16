@@ -57,7 +57,7 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 	var st := Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)
 	var id := a.entities.add({"type": "mortar", "pos": pos, "stack": st, "load": {}, "work": 0.0, "done": []}, true)
-	a.feedback.emit(pid, "You set the mortar down. Put acorns or dried cattail roots in it, then pound them with a hammerstone (hold the left mouse button).")
+	a.feedback.emit(pid, "You set the mortar down. Put acorns, dried cattail roots or red ochre in it, then pound them with a hammerstone (hold the left mouse button).")
 	return {"ok": true, "action": "set_down_mortar", "id": id, "position": pos}
 
 
@@ -71,7 +71,7 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 		return a._fail(pid, "Too far away.")
 	var item: String = st["item"]
 	if not grinds(item):
-		return a._fail(pid, "That doesn't grind in the mortar. Acorns and dried cattail roots do.")
+		return a._fail(pid, "That doesn't grind in the mortar. Acorns, dried cattail roots and red ochre do.")
 	var load: Dictionary = e["load"]
 	if not load.is_empty() and load["item"] != item:
 		return a._fail(pid, "Grind the %s first, or take it out (E)." % ItemDefs.item_name(load["item"]).to_lower())
@@ -96,7 +96,7 @@ static func grind(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 		return a._fail(pid, "Pound it with a hammerstone as the pestle.")
 	var load: Dictionary = e["load"]
 	if load.is_empty():
-		return a._fail(pid, "The mortar is empty. Put acorns or dried cattail roots in it.")
+		return a._fail(pid, "The mortar is empty. Put acorns, dried cattail roots or red ochre in it.")
 	if not a._rate_ok(pid, SWING_S):
 		return {"ok": false, "reason": "rate"}
 	var need := work_needed(load["item"])
