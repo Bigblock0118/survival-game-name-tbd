@@ -2,10 +2,10 @@
 
 **Engine:** Godot 4.8 stable, GDScript only. Older reports are in `docs/` (M2 is `docs/REPORT_M2.md`).
 **Tests:**
-- Smoke test **435 / 435 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes).
+- Smoke test **469 / 469 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles).
 - The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop. Since patch 2.1 it presses the real keys (right-click, E, Tab, F6, Esc, G) and exits with an error if a check fails; patch 2.2 adds the HUD prompts and the field guide.
 
-**Saves:** the save format is now version 7 (version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires). Older saves are refused; start a new game.
+**Saves:** the save format is now version 8 (version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
 
 ## Decisions made for this milestone
 
@@ -168,6 +168,23 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
 
+## Also in this build: M4 firewood, kindling and woodpiles (first draft)
+
+Built to Block's M4 decisions (see "Firewood" and "Drying" under M4 Fire in `ROADMAP.md`). Rules in two new helpers, `Firewood` (`scripts/gameplay/firewood.gd`) and `Woodpiles` (`scripts/gameplay/woodpiles.gd`), reached through the authority; numbers in `data/fire.json` and the tools' `split` and `kindle` entries in `data/items.json`.
+
+- **Splitting is a swing.** Drop raw timber (Q) and hold LMB on it with an axe. One raw timber is 8 pieces' worth of firewood by weight. The axe's yield sets how many come out as firewood: at average quality a **hand axe gives 5** (60%) and a **hafted axe 6** (80%), and tool quality moves the yield 5% either way. Every piece that isn't firewood comes out as one **kindling** and one **wood scraps** (the same weight), so the hand axe makes the most scraps. Hand axe: 3 swings, hafted axe: 2.
+- **Kindling is a swing too.** An axe (splitting) or a sharp flake (shaving) on firewood or a stick lying on the ground gives one kindling and one wood scraps.
+- Every piece keeps the wood's species, condition and seasoning progress, so splitting half-seasoned timber gives half-seasoned firewood.
+- **Wood dries only in a woodpile.** Right-click firewood onto the ground to start a pile; right-click any wood onto it (raw timber, firewood, kindling, scraps, sticks), up to 36 kg. Raw timber and sticks season in 48 game hours there, **firewood in 24**, kindling and scraps in 12. Wood in your pack, lying loose, or still in a log doesn't season any more. E on a pile takes back the driest piece first. The crosshair box lists what's in the pile and how far each kind has dried.
+- **Fire:** firewood is fuel (8 pieces burn as long as the raw timber they came from). Split kindling and scraps get the fuel going in 6 minutes; whole sticks still work but take 12. Dry scraps are tinder (pine catches best); green scraps won't take a spark. On a fire that already has tinder, scraps go on as kindling.
+- The field guide has a new page, "Firewood and woodpiles", and the fire and seasoning pages follow the new rules. The controls help (F1) has Firewood and Woodpile lines.
+
+Changed on purpose, with their checks: seasoning (the old checks seasoned sticks in the pack and logs lying out; they now check that both stay green and that a woodpile seasons them), and the fire's catch check (2 sticks now take 12 minutes to light the fuel, not 6). One fire check that compared a half-hour of fire against thirty one-minute steps restored its snapshot through text, which could lose the last bit of a number; it now restores a deep copy, so the check is unchanged but no longer flaky.
+
+First-draft choices made while building, open to change (they're details the roadmap didn't cover): a pile is started with firewood (raw timber and sticks are craft stock, so right-click lays them as a workpiece), holds 36 kg and gives back the driest piece first; firewood seasons twice as fast as raw timber and kindling four times (the roadmap leaves that number to tuning); whole sticks count half as kindling.
+
+Not done yet: **bark drying on a rack** (Block decided bark dries only on the same rack that dries food: it comes with the drying rack, under preservation; until then bark still rets lying on the ground), and rain on woodpiles (with weather).
+
 ## Also in this build: M4 fire (first draft)
 
 Kyle built most of this and paused it as a draft pull request (#7); it was finished from where he stopped. What a player can do now:
@@ -196,7 +213,7 @@ Fixed after a review of the whole repository:
 - The README, the F1 help and CLAUDE.md now cover fire; the roadmap's status table lists M3.2.
 - Still open, for Block and Kyle: a poor drill makes each stroke slower but doesn't add strokes, while the roadmap says it "only adds strokes". Either the code or the wording should change.
 
-Not done yet, still M4: the firewood item (its yields, offcuts and wedges are now decided; see `ROADMAP.md`), boiling and drying, rain on fires (with weather), fire-hardening, spruce-resin glue (birch tar comes later), spoilage and preservation, and foraging. Fire spread stays deferred.
+Not done yet, still M4: boiling and the drying rack (firewood and woodpiles are now built; see above), rain on fires (with weather), fire-hardening, spruce-resin glue (birch tar comes later), spoilage and preservation, and foraging. Fire spread stays deferred.
 
 ## Also in this build: raw timber replaces the billet
 

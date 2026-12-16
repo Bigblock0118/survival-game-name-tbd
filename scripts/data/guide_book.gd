@@ -202,7 +202,16 @@ static func auto(name: String) -> String:
 				lines.append("  •  [b]%s[/b] (%s): %s → %s after %d game hours (%s), %s." % [c.get("verb", cat), cat,
 					GameData.condition(cat, c["from"]).get("name", c["from"]).to_lower(),
 					GameData.condition(cat, c["to"]).get("name", c["to"]).to_lower(), int(h), _days(h),
-					"anywhere, even in your inventory" if c["where"] == "any" else "only while lying on the ground"])
+					{"any": "anywhere, even in your inventory", "ground": "only while lying on the ground",
+						"woodpile": "only while stacked in a woodpile"}.get(c["where"], c["where"])])
+				if cat == "wood":
+					var fast := PackedStringArray()
+					for iid in GameData.items():
+						var sp := float(GameData.item(iid).get("cure_speed", 1.0))
+						if sp > 1.0:
+							fast.append("%s in %d hours" % [link("item:" + iid), ceili(h / sp)])
+					if not fast.is_empty():
+						lines.append("      Split wood dries faster: %s." % ", ".join(fast))
 			lines.append("One game day is %d real minutes, so a game hour is %.0f real minutes. F6 → Time skips ahead." % [
 				int(GameClock.REAL_SECONDS_PER_DAY / 60.0), GameClock.REAL_SECONDS_PER_DAY / 60.0 / 24.0])
 		"surfaces":
@@ -356,6 +365,22 @@ static func auto(name: String) -> String:
 					best.append("%s %s" % [GameData.material(mid)["name"].to_lower(), Fires.game_time(Fires.piece_hours(pc))])
 				lines.append("  •  %s (%s): %s" % [link("item:" + iid), kind, ", ".join(best)])
 			lines.append("Green wood (moisture over %d%%) won't catch from tinder or kindling and gives half the heat once the fire is going; punky wood gives less still." % int(fc2["max_moisture"]))
+		"kindling":
+			var fk := GameData.fire_cfg()
+			var effs := PackedStringArray()
+			for iid in fk.get("kindling_efficiency", {}):
+				effs.append("%s %d min" % [link("item:" + iid), roundi(float(fk["catch_minutes"]) / float(fk["kindling_efficiency"][iid]))])
+			lines.append("the kindling has to burn about %s first (%s)." % [Fires.game_time(float(fk["catch_minutes"]) / 60.0), ", ".join(effs)])
+		"splitting":
+			var fs := GameData.fire_cfg()
+			var tl := PackedStringArray()
+			for iid in GameData.items():
+				if Firewood.can_split(iid):
+					tl.append("%s: %s" % [link("item:" + iid), Firewood.outputs_text(Firewood.outputs(iid, 50.0, "split", "billet"))])
+			lines.append("One raw timber splits into %d pieces' worth; how many come out as firewood depends on the axe (a better tool gives a little more), and the rest come out as kindling and scraps. At average quality: %s. Wedges and a mallet will split cleaner still." % [
+				int(fs["pieces_per_billet"]), "; ".join(tl)])
+		"woodpile":
+			lines.append("A pile holds up to %s." % Units.mass(Woodpiles.max_kg(), 0))
 		"fire_heat":
 			var fc3 := GameData.fire_cfg()
 			lines.append("A fire burning well adds up to %s to the air you feel within %s, fading to nothing at %s. Kindling gives half that, embers about a third. Oak and birch burn hotter than pine and spruce." % [

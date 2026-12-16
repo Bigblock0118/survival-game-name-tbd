@@ -21,14 +21,14 @@ const GUIDE_PATH := "res://data/guide.json"
 const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", "surfaces", "mistakes", "fracture", "carry",
 	"flaws", "salvage", "repair", "skill",
 	"climate", "comfort", "body_stages", "wetness", "water", "energy", "diet", "foods", "rest", "respawn",
-	"fuel", "tinder", "fire_heat"]
+	"fuel", "tinder", "fire_heat", "kindling", "splitting", "woodpile"]
 const SURVIVAL_PATH := "res://data/survival.json"
 const FIRE_PATH := "res://data/fire.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
 const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn"]
-const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite"]
+const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle"]
 const CRAFT_TOOLS := ["", "knap", "carve"]
 const RECIPE_KINDS := ["pattern", "steps", "repair"]
 
@@ -281,8 +281,8 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 		var cr: Dictionary = db["curing"][cat]
 		if not conditions.has(cat) or not conditions[cat].has(cr.get("from", "")) or not conditions[cat].has(cr.get("to", "")):
 			_err.call("curing " + cat, "unknown category or condition")
-		if float(cr.get("hours", 0.0)) <= 0.0 or not ["any", "ground"].has(cr.get("where", "")):
-			_err.call("curing " + cat, "needs hours > 0 and where any|ground")
+		if float(cr.get("hours", 0.0)) <= 0.0 or not ["any", "ground", "woodpile"].has(cr.get("where", "")):
+			_err.call("curing " + cat, "needs hours > 0 and where any|ground|woodpile")
 	for k in ["mistake_penalty", "tool_q0", "tool_q100", "fracture_chance", "flaw_fracture", "flaw_penalty"]:
 		if not (db["craft"] as Dictionary).has(k):
 			_err.call("recipes settings", "missing '%s'" % k)
@@ -397,8 +397,34 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 			errors.append("fire.json pieces: unknown item '%s'" % iid)
 		elif not ["kindling", "fuel"].has(fr["pieces"][iid]):
 			errors.append("fire.json pieces %s: must be \"kindling\" or \"fuel\"" % iid)
+	for iid in fr.get("kindling_efficiency", {}):
+		if fr.get("pieces", {}).get(iid, "") != "kindling" or float(fr["kindling_efficiency"][iid]) <= 0.0:
+			errors.append("fire.json kindling_efficiency: '%s' must be a kindling piece with efficiency above 0" % iid)
+	for k in ["pieces_per_billet", "quality_spread", "woodpile_max_kg"]:
+		if float(fr.get(k, 0.0)) <= 0.0:
+			errors.append("fire.json: '%s' is missing or not above 0" % k)
+	var outs: Array = [fr.get("offcut", {})]
+	for src in fr.get("kindle_out", {}):
+		if not items.has(src):
+			errors.append("fire.json kindle_out: unknown item '%s'" % src)
+		outs.append(fr["kindle_out"][src])
+	for o in outs:
+		for iid in o:
+			if not items.has(iid) or int(o[iid]) < 1:
+				errors.append("fire.json: offcut/kindle_out item '%s' unknown or count below 1" % iid)
+	for iid in fr.get("woodpile_items", []):
+		if not items.has(iid):
+			errors.append("fire.json woodpile_items: unknown item '%s'" % iid)
 	for iid in items:
 		var d: Dictionary = items[iid]
+		var sp: Dictionary = d.get("tool", {}).get("split", {})
+		if not sp.is_empty() and (float(sp.get("swing", 0.0)) <= 0.0 or int(sp.get("swings", 0)) < 1 or float(sp.get("yield", 0.0)) <= 0.0 or float(sp.get("yield", 0.0)) > 1.0):
+			errors.append("item %s: split needs swing > 0, swings >= 1 and yield in (0, 1]" % iid)
+		var kd: Dictionary = d.get("tool", {}).get("kindle", {})
+		if not kd.is_empty() and (float(kd.get("swing", 0.0)) <= 0.0 or int(kd.get("swings", 0)) < 1):
+			errors.append("item %s: kindle needs swing > 0 and swings >= 1" % iid)
+		if float(d.get("cure_speed", 1.0)) <= 0.0:
+			errors.append("item %s: cure_speed must be above 0" % iid)
 		if d.has("tinder") and not (d.get("parts", []) as Array).is_empty():
 			var dm: String = d["parts"][0].get("default", "")
 			if not (fr.get("tinder", {}) as Dictionary).has(dm):

@@ -6,7 +6,8 @@ extends RefCounted
 ##   - raw timber (item ID "billet"): hold LMB on a felled log with an axe to
 ##     cut a 0.5 m length;
 ##   - a felled tree drops green sticks from its crown;
-##   - curing: green wood seasons and fresh fibre rets over game time.
+##   - curing: green wood seasons (only in a woodpile) and fresh fibre rets
+##     (only on the ground) over game time.
 ## Fallen sticks, stones and chert nodules lying in the world are ordinary
 ## item entities (picked up with E).
 
@@ -144,7 +145,7 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 		var inv := a.inventory(pid)
 		var changed := false
 		for pair in Inventory.stacks(inv):
-			if Curing.advance(pair[1], hours, false):
+			if Curing.advance(pair[1], hours, Curing.CARRIED):
 				changed = true
 		if changed:
 			a.inventory_changed.emit(pid)
@@ -152,11 +153,14 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 		var e: Dictionary = a.entities.entities[id]
 		match e["type"]:
 			"item":
-				if Curing.advance(e, hours, true):
+				if Curing.advance(e, hours, Curing.GROUND):
 					a.entities.changed(id)
 			"log":
 				if Curing.advance_log(e, hours):
 					a.entities.changed(id)
 			"workpiece":
-				if Curing.advance(e["src"], hours, true):
+				if Curing.advance(e["src"], hours, Curing.GROUND):
+					a.entities.changed(id)
+			"woodpile":
+				if Woodpiles.cure(e, hours):
 					a.entities.changed(id)
