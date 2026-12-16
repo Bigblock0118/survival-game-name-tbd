@@ -522,6 +522,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return DryingRacks.set_up(self, pid, addr, target)
 	if WaterContainers.holds_water(item):
 		if target.get("kind", "") == "water":
+			if HotStones.is_vessel_item(item) and WaterContainers.water_l(st) >= WaterContainers.capacity(item) - 0.001:
+				return HotStones.set_in_stream(self, pid, addr, target)
 			return WaterContainers.fill(self, pid, addr, target)
 		if HotStones.is_vessel_item(item) and target.get("kind", "") == "voxel":
 			return HotStones.set_down(self, pid, addr, target)

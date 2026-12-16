@@ -168,6 +168,14 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
 
+## Also in this build: M4 acorns and leaching (first draft)
+
+- Acorns lie on the ground under oaks (`oak_acorns` in `data/plants.json`, a new `under_oak` place). E gathers 6; they come back after 10 game days. Raw acorns are refused: too bitter with tannin.
+- Leaching in the stream (decided by Block): right-click stream water with a full bark tub to set it on the bed in the shallows (at most about 1 m deep). Acorns put in it become acorn meal after 36 game hours (`leach_h`). A tub in the stream takes nothing else; E takes the meal out, then the tub.
+- Boiling leaches them faster (decided by Block): acorns `boils_into` acorn meal after 60 game minutes of boiling (new per-item `boil_minutes`, used by both the bark pot and the hot-stone tub).
+- Field-guide sources for acorns and acorn meal (acorn meal was still marked F6-only).
+- Smoke test: 13 new checks (640 passed, 0 failed). No save change.
+
 ## Also in this build: M4 food drying on the rack (first draft)
 
 - The drying rack now dries food as well as bark (decided by Block: food drying comes with spoilage). Food with `dries_into` and `dry_h` in `data/items.json` hangs one portion at a time: raw fish (30 game hours), raw meat (36), cattail roots (48) and nettle tops (12) become dried fish, dried meat, dried cattail root and dried nettle.
