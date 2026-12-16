@@ -168,7 +168,7 @@
 		"min_mult": 0.1,
 		"max_mult": 8.0,
 		"sun_mult": 1.5,
-		"store": {"_about": "Food stores (decided by Block: set down; bowls are carried). pit_slots portions fit a lined storage pit, and the ground keeps food pit_cool_c cooler than the air. Box rates are on the box item (food_store), lining rates on the lining item (pit_lining).", "pit_slots": 12, "pit_cool_c": 6.0},
+		"store": {"_about": "Placed storage (Storage; decided by Block: set down; bowls are carried). A lined storage pit is a pit_grid [columns, rows] slot grid, and the ground keeps food pit_cool_c cooler than the air. Container rates are on the container item (container.spoil_mult, sealed_mult), lining rates on the lining item (pit_lining).", "pit_grid": [4, 3], "pit_cool_c": 6.0},
 		"sun_from_hour": 6.5,
 		"sun_to_hour": 19.0,
 		"auto_stack_within": 0.15,

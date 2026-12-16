@@ -9,6 +9,9 @@ extends RefCounted
 ##               you hold and use (an empty slot = bare hands).
 ##   back:0      a worn container (bark basket).
 ##   pack:N      the slots of the worn container (its contents travel with it).
+##   store:N     the slots of placed storage the player has open (Storage).
+##               Only in a view from Storage.view: the authority adds the
+##               open container's slot array under "store", never saved.
 ## A stack: {"item", "count", "q", "state", ["dur"] for tools,
 ##           ["contents"] for containers}.
 ## Capacity comes from slots and stack sizes; weight only slows the carrier.
@@ -67,6 +70,8 @@ static func valid_address(inv: Dictionary, addr: String) -> bool:
 			return i >= 0 and i < (inv[a] as Array).size()
 		"pack":
 			return i >= 0 and i < pack(inv).size()
+		"store":
+			return inv.has("store") and i >= 0 and i < (inv["store"] as Array).size()
 	return false
 
 
@@ -77,6 +82,8 @@ static func addresses(inv: Dictionary) -> Array[String]:
 			out.append("%s:%d" % [a, i])
 	for i in pack(inv).size():
 		out.append("pack:%d" % i)
+	for i in (inv.get("store", []) as Array).size():
+		out.append("store:%d" % i)
 	return out
 
 
@@ -85,7 +92,7 @@ static func get_slot(inv: Dictionary, addr: String) -> Variant:
 		return null
 	if area_of(addr) == "pack":
 		return pack(inv)[index_of(addr)]
-	return inv[area_of(addr)][index_of(addr)]
+	return inv[area_of(addr)][index_of(addr)]   # hotbar, back, store
 
 
 static func _put(inv: Dictionary, addr: String, st: Variant) -> void:
@@ -114,6 +121,9 @@ static func refuse(inv: Dictionary, addr: String, st: Dictionary) -> String:
 				return "A container doesn't go inside a container."
 			if not d.get("pack", true):
 				return "%s doesn't fit in the basket." % name
+		"store":
+			if st.has("contents") and used_slots(st) > 0:
+				return "Empty the %s before you store it." % name.to_lower()
 	if int(st["count"]) > stack_limit(st["item"]):
 		return "Only %d fit in one slot." % stack_limit(st["item"])
 	return ""
@@ -180,7 +190,14 @@ static func stacks(inv: Dictionary) -> Array:
 
 static func _area_addrs(inv: Dictionary, area: String) -> Array[String]:
 	var out: Array[String] = []
-	var n := pack(inv).size() if area == "pack" else (inv[area] as Array).size()
+	var n := 0
+	match area:
+		"pack":
+			n = pack(inv).size()
+		"store":
+			n = (inv.get("store", []) as Array).size()
+		_:
+			n = (inv[area] as Array).size()
 	for i in n:
 		out.append("%s:%d" % [area, i])
 	return out
@@ -333,20 +350,28 @@ static func move(inv: Dictionary, from: String, to: String, count := -1) -> Stri
 
 
 ## Shift-click: send a whole stack between the hotbar and the basket (or a
-## basket to/from the back), topping up matching stacks first. "" on success.
+## basket to/from the back), topping up matching stacks first. With storage
+## open (a view with "store"), it goes between your own slots and the
+## storage instead. "" on success.
 static func quick_move(inv: Dictionary, from: String) -> String:
 	var st = get_slot(inv, from)
 	if st == null:
 		return "Nothing there."
 	var targets: Array[String] = []
-	match area_of(from):
-		"hotbar":
-			if GameData.item(st["item"]).get("wear", "") == "back" and inv["back"][0] == null:
-				targets = ["back:0"]
-			else:
-				targets = _area_addrs(inv, "pack")
-		"pack", "back":
-			targets = _area_addrs(inv, "hotbar")
+	if inv.has("store"):
+		if area_of(from) == "store":
+			targets = _area_addrs(inv, "pack") + _area_addrs(inv, "hotbar")
+		else:
+			targets = _area_addrs(inv, "store")
+	else:
+		match area_of(from):
+			"hotbar":
+				if GameData.item(st["item"]).get("wear", "") == "back" and inv["back"][0] == null:
+					targets = ["back:0"]
+				else:
+					targets = _area_addrs(inv, "pack")
+			"pack", "back":
+				targets = _area_addrs(inv, "hotbar")
 	if targets.is_empty():
 		return "You have no basket on your back."
 	var moved := false

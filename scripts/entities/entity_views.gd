@@ -340,7 +340,7 @@ func _on_changed(id: int) -> void:
 		return
 	if e["type"] in SCATTER_TYPES:
 		_scatter_dirty = true
-	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "store", "carcass", "trap"]:
+	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap"]:
 		_nodes[id].queue_free()
 		_nodes.erase(id)
 		_spawn_node(e, false)
@@ -665,10 +665,10 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			wood = _vessel_mesh(e, root, mi, mat)
 		"rack":
 			_rack_mesh(e, root, mat)
+		"storage":
+			wood = _storage_mesh(e, root, mi, mat)
 		"mortar":
 			wood = _mortar_mesh(e, root, mi, mat)
-		"store":
-			wood = _store_mesh(e, root, mi, mat)
 		"animal":
 			_animal_mesh(e, root, mi, mat, false)
 			root.rotation.y = float(e.get("yaw", 0.0))
@@ -805,6 +805,41 @@ func _vessel_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 	return _surf("bark.birch", mat.albedo_color, Color(0.85, 0.85, 0.85), 4.0)
 
 
+## Placed storage: a basket or box sized by its container "model" (radius
+## and height in metres), its surface art from assets/textures/storage/
+## <item>.png wrapped round it (flat colour if there is none).
+func _storage_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
+	# Bark boxes and lined pits have their own built models.
+	if Storage.is_pit(e) or String(e["item"]["item"]) == "bark_box":
+		return _store_mesh(e, root, mi, mat)
+	var item: String = e["item"]["item"]
+	var md: Array = Storage.cdef(item).get("model", [0.18, 0.3])
+	var r := float(md[0])
+	var h := float(md[1])
+	if bool(Storage.cdef(item).get("box", false)):
+		var b := BoxMesh.new()
+		b.size = Vector3(r * 2.0, h, r * 1.4)
+		mi.mesh = b
+	else:
+		var m := CylinderMesh.new()
+		m.top_radius = r
+		m.bottom_radius = r * 0.85
+		m.height = h
+		m.radial_segments = 12
+		m.rings = 1
+		mi.mesh = m
+	mi.position.y = h * 0.5
+	mat.albedo_color = item_color(e["item"])
+	var path := "res://assets/textures/storage/%s.png" % item
+	if ResourceLoader.exists(path):
+		mat.albedo_color = Color.WHITE
+		mat.albedo_texture = load(path)
+		mat.uv1_scale = Vector3(maxf(1.0, roundf(TAU * r / 0.4)), 1.0, 1.0)
+		if bool(Storage.cdef(item).get("box", false)):
+			mat.uv1_scale = Vector3(3.0, 2.0, 1.0)   # BoxMesh lays its six faces out 3 x 2
+	return null
+
+
 ## A stone mortar: a squat, slightly tapered stone with a darker worn
 ## hollow; food in it shows as a heap of meal (coarse while still loaded,
 ## fine and pale once ground).
@@ -927,7 +962,7 @@ func _animal_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 	root.add_child(head)
 
 
-## A food store. Box: a birch-bark box with an overhanging lid tied down by
+## A bark box or a lined storage pit (placed storage). Box: a birch-bark box with an overhanging lid tied down by
 ## two cord bands (a dark pitch line along the lid seam once sealed). Pit: a
 ## lining of overlapping bark sheets or a mat of cut grass on the pit floor,
 ## with a few wrapped bundles of food on it when stocked.
@@ -935,7 +970,7 @@ func _store_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardM
 	var bm := BoxMesh.new()
 	mi.mesh = bm
 	var cord := _surf("surface.tinder", Color(0.5, 0.42, 0.3), Color(0.56, 0.47, 0.36), 8.0)
-	if e["kind"] == "box":
+	if not Storage.is_pit(e):
 		bm.size = Vector3(0.34, 0.2, 0.26)
 		mi.position = Vector3(0, 0.1, 0)
 		mat.albedo_color = Color(0.84, 0.8, 0.7)
@@ -955,7 +990,7 @@ func _store_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardM
 			band.position = Vector3(x, 0.125, 0)
 			band.material_override = cord
 			root.add_child(band)
-		if bool((e.get("box", {}) as Dictionary).get("sealed", false)):
+		if bool((e["item"] as Dictionary).get("sealed", false)):
 			var seam := MeshInstance3D.new()
 			var sm := BoxMesh.new()
 			sm.size = Vector3(0.35, 0.014, 0.27)
@@ -968,9 +1003,10 @@ func _store_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardM
 			root.add_child(seam)
 		return bark
 	# Pit lining on the pit floor.
-	var stocked := not (e["stacks"] as Array).is_empty()
+	var used := Storage.used(e)
+	var stocked := used > 0
 	var lining: Material
-	if e.get("lining", "") == "birch_bark":
+	if e["pit"] == "birch_bark":
 		mat.albedo_color = Color(0.86, 0.84, 0.76)
 		lining = _surf("bark.birch", mat.albedo_color, Color(0.74, 0.71, 0.65), 4.0)
 		bm.size = Vector3(0.44, 0.02, 0.44)
@@ -992,7 +1028,7 @@ func _store_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardM
 		mi.position = Vector3(0, 0.02, 0)
 	if stocked:
 		var wrap := _surf("surface.tinder", Color(0.5, 0.42, 0.3), Color(0.55, 0.48, 0.38), 6.0)
-		for i in mini(4, (e["stacks"] as Array).size() + 1):
+		for i in mini(4, used + 1):
 			var b := MeshInstance3D.new()
 			var sp := SphereMesh.new()
 			sp.radius = 0.07

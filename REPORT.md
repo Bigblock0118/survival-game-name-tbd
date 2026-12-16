@@ -5,7 +5,7 @@
 - Smoke test **597 / 597 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles; 9 for the fire pit and ash; 12 for water containers; 14 for boiling; 27 for hot stones; 13 for the drying rack; 11 for fire-hardening; 11 for spruce resin glue; 12 for the stone knife; 10 for wild plants; 8 for cattail roots).
 - The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop. Since patch 2.1 it presses the real keys (right-click, E, Tab, F6, Esc, G) and exits with an error if a check fails; patch 2.2 adds the HUD prompts and the field guide.
 
-**Saves:** the save format is now version 12 (version 12, world details: springs, fords and marsh plants change the generated entity ids; version 11, moving water, saves pending water flow, floating items' step and breath; version 10, block storage rework, saves chunk palettes as block names; version 9, world generation phase 1, saves generated entities as changes only; version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
+**Saves:** the save format is now version 14 (version 14, storage: the M4 food stores became grid storage entities; version 13, M4.1 coppice shifts generated entity ids; version 12, world details: springs, fords and marsh plants change the generated entity ids; version 11, moving water, saves pending water flow, floating items' step and breath; version 10, block storage rework, saves chunk palettes as block names; version 9, world generation phase 1, saves generated entities as changes only; version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
 
 ## Decisions made for this milestone
 
@@ -179,6 +179,38 @@ Asked for by Block. Numbers in the `water` section of `data/survival.json`.
 - **Floating items** (`scripts/gameplay/floating_items.gd`): items whose parts are all wood or fibre rise to the surface and drift with the current in fixed game-time steps until a bank or the map edge stops them; stone, earth and food sink.
 - **Tests:** 33 new checks (currents, floating, diving, swim speed, pulling out at a bank, wading drift, filling and spreading, never rising, air over natural water never filling, breath, drowning, recovery, wood floats and drifts, stone sinks).
 - Not built: water draining or levels dropping, water spreading over open ground, and items floating in still ponds being blown by wind.
+
+## Also in this build: storage containers on a slot grid (first draft)
+
+Asked for by Block: proper item storage, early backpacks and placed containers, made the way each era made them. Design: [proposal](https://claude.ai/artifact/YTaR1eESKiYwuouYjUdsjq); the plan by era is in `ROADMAP.md` ("Storage and carrying containers").
+
+| What | How it works now |
+|---|---|
+| Slot grids (decided by Block) | Every container is a grid of slots, like Minecraft and Vintage Story: bark and grass baskets 3 x 2, the storage basket 4 x 4. Its shape is data (`container.grid`). |
+| Setting storage down | Right-click a basket onto the ground. It keeps what is in it. E opens it: its grid shows above your basket and hotbar. Drag, Ctrl+drag, right-click split and shift-click all work between the two. Walking away closes it. |
+| Putting things in quickly | Right-click a held stack onto placed storage. |
+| Picking it up | "Pick it up" in the panel. A basket comes back with its contents; the storage basket has to be emptied first. An empty basket can be stored inside another; a full one can't. |
+| Woven grass basket | Twined from 10 cut grass and 3 grass twine (steps recipe). Worn on the back, 6 slots, half the bark basket's weight. |
+| Coiled grass storage basket | 24 cut grass and 6 grass twine, the coils pierced with a flake. 16 slots; too big to wear. |
+| Art | Icons for both new baskets, and woven, coiled and birch-bark surfaces wrapped round placed baskets (`assets/textures/storage/`; generators `storage_tex.py` and `icons_storage.py` in the project's texture folder). |
+
+Code: `Storage` (new helper) holds the rules; the authority only gained `inventory_view`, `request_store_close` and `request_store_take_up` and forwards E and right-click. `Inventory` understands a `store:N` area that exists only in `Storage.view`, so open storage is never saved into the player. Saves: folding the M4 food stores into grid storage changed the entity format, so `SaveSystem.VERSION` is now 14 and older saves are refused.
+
+**Woodworking for the bigger containers** (brought forward from M5 because Block asked for the containers and the systems to craft them):
+
+| What | How it works now |
+|---|---|
+| Wooden wedges | Carve raw timber into 4 wedges (steps recipe, cutting tool). |
+| Wooden mallet | Carve raw timber into a mallet: a tool with a new "drive" crafting action and its own Splitting skill. |
+| Split planks | Raw timber on the ground, recipe "Split planks": tap a wedge in with the mallet (the wedge is used up), drive it down the length, hew the faces: 2 planks of the timber's species and condition. Green planks season in a woodpile. |
+| Split-plank box | 6 planks and 4 cordage. 5 x 4 slots; placed only, emptied before it is picked up. |
+| Pack frame | A bent stick, 2 planks and 6 cordage, like Ötzi's. Worn on the back: 4 x 3 slots. |
+
+One existing check changed on purpose: "one pattern recipe: the message names it" used raw timber, which now has several recipes, so it passes the spade recipe alone.
+
+Not built yet: container wear, the belt pouch, hide bags, withy baskets and chests (see the roadmap, open questions 44 to 46). **Food stores folded in:** the lidded bark box and the lined storage pit from M4 are now grid storage too (`Storage`; `FoodStores` is gone). The box is a 3 x 2 grid, the pit 4 x 3; E opens both, and any item can go in, not only food. Each keeps its spoil rate (box 0.8x, sealed 0.5x, pit by its lining and 6 °C cooler), set by `container.spoil_mult` and `sealed_mult`; the plank box is 0.9x, and open baskets spoil food at the shade rate. Food left in any set-down container now spoils, and placed storage can't share a spot with fires, racks, woodpiles, tubs or mortars. Saves: version 14, because the old `store` entities changed shape.
+
+Tests: 34 new smoke-test checks (10 for the woodworking chain) (crafting both baskets, setting down, opening, moving, splitting, shift-click, right-click deposit, picking up full and empty, walking away). The boot test still passes.
 
 ## Also in this build: block shapes, posts and bedding (step 2 of M5's groundwork)
 

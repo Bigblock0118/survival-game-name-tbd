@@ -94,6 +94,8 @@ func _run() -> void:
 	_test_m41_animals(_find_flat_site(300, 300))
 	_test_m41_coppice()
 	_test_m41_traps(_find_flat_site(320, 260))
+	_test_storage(_find_flat_site(300, 260))
+	_test_planks_and_frames(_find_flat_site(310, 280))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_swimming()
@@ -359,13 +361,13 @@ func _test_textures() -> void:
 		"every hand tool has a jointed held model; other items fall back (missing: %s)" % ", ".join(bad_models))
 	check(load(EntityViews.FLAME_SHADER) is Shader and load(EntityViews.SURFACE_SHADER) is Shader,
 		"the fire flame and built-piece shaders load")
-	# Mortars and food stores are drawn textured (stone, birch bark, grass).
+	# Mortars, bark boxes and lined pits are drawn textured (stone, birch bark, grass).
 	var em := EntityManager.new()
 	var ev := EntityViews.new(em)
 	var placed: Array[int] = [
 		em.add({"type": "mortar", "pos": Vector3.ZERO, "stack": {"item": "stone_mortar"}, "load": {}, "work": 0.0, "done": []}),
-		em.add({"type": "store", "kind": "box", "pos": Vector3.ZERO, "box": {"item": "bark_box", "sealed": true}, "stacks": []}),
-		em.add({"type": "store", "kind": "pit", "pos": Vector3.ZERO, "lining": "cut_grass", "stacks": [{}]})]
+		em.add({"type": "storage", "pos": Vector3.ZERO, "item": {"item": "bark_box", "count": 1, "sealed": true, "contents": [null, null, null, null, null, null]}}),
+		em.add({"type": "storage", "pos": Vector3.ZERO, "pit": "cut_grass", "contents": [{"item": "acorns", "count": 3}, null, null]})]
 	var flat_pieces: Array[int] = []
 	for pid in placed:
 		var node: Node3D = ev._nodes.get(pid)
@@ -4415,6 +4417,184 @@ func _test_m3_survival() -> void:
 	clock.time_scale = 1.0
 
 
+func _test_storage(site: Vector3i) -> void:
+	print("-- Storage: baskets set down as grid storage (asked for by Block)")
+	authority.survival_frozen = true
+	_clear_inv()
+	authority.inventory(1)["back"][0] = null
+	check(SaveSystem.VERSION >= 14, "save version 14: the food stores' entities became grid storage")
+	check(Storage.grid("storage_basket") == Vector2i(4, 4) and Storage.grid("grass_basket") == Vector2i(3, 2) and Storage.grid("bark_basket") == Vector2i(3, 2),
+		"every container is a grid of slots (storage basket 4 x 4, baskets 3 x 2)")
+	var top := _top_target(site)
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	_stand(at + Vector3(0, 0, -1.2))
+	# Woven grass basket: cut grass and grass twine.
+	_give_raw("cut_grass", "grass", "fresh", 10)
+	authority.give_stack(1, Quality.make_stack("cordage", 3))
+	_select("cut_grass")
+	var w := authority.request_place(1, "", top)
+	var wid: int = w.get("id", -1)
+	check(authority.request_craft_choose(1, wid, "grass_basket").get("ok", false), "cut grass can become a woven grass basket")
+	_hold_last("chert_flake")
+	var rr := _work_until_done(wid, 40)
+	var inv := authority.inventory(1)
+	check(rr.get("completed", false) and inv["back"][0] != null and inv["back"][0]["item"] == "grass_basket",
+		"twined from grass and twine, the grass basket goes on your back")
+	check(Inventory.pack(inv).size() == 6 and authority.count_item(1, "cut_grass") == 0 and authority.count_item(1, "cordage") == 0,
+		"it holds 6 slots and used up 10 cut grass and 3 twine")
+	# Coiled grass storage basket: too big to wear.
+	_give_raw("cut_grass", "grass", "fresh", 24)
+	authority.give_stack(1, Quality.make_stack("cordage", 6))
+	_select("cut_grass")
+	w = authority.request_place(1, "", top)
+	wid = w.get("id", -1)
+	check(authority.request_craft_choose(1, wid, "storage_basket").get("ok", false), "cut grass can become a coiled storage basket")
+	_hold_last("chert_flake")
+	rr = _work_until_done(wid, 40)
+	check(rr.get("completed", false) and authority.count_item(1, "storage_basket") == 1, "coiled and stitched, the storage basket is made")
+	var sb := _addr_of("storage_basket")
+	check(authority.request_move(1, sb, "back:0").get("ok", true) == false, "the storage basket can't be worn on the back")
+	# Set it down and open it.
+	_select("storage_basket")
+	var r := authority.request_place(1, "", top)
+	var sid: int = r.get("id", -1)
+	var se := entities.get_entity(sid)
+	check(r.get("action", "") == "set_down_storage" and se.get("type", "") == "storage" and authority.count_item(1, "storage_basket") == 0,
+		"right-click sets the storage basket down (%s)" % r.get("reason", ""))
+	if se.is_empty():
+		return
+	r = authority.request_interact(1, _fire_at(sid))
+	var v := authority.inventory_view(1)
+	check(r.get("action", "") == "open_storage" and (v.get("store", []) as Array).size() == 16, "E opens it: 16 slots as store:0-15")
+	check(not authority.inventory(1).has("store"), "the open storage is never written into the saved inventory")
+	_give_raw("stick", "birch", "seasoned", 5)
+	var from := _addr_of("stick")
+	r = authority.request_move(1, from, "store:5", -1)
+	check(r.get("ok", false) and Storage.contents(se)[5] != null and Storage.contents(se)[5]["count"] == 5 and authority.count_item(1, "stick") == 0,
+		"drag a stack into any slot of the grid")
+	r = authority.request_move(1, "store:5", "store:15", 2)
+	check(r.get("ok", false) and int(Storage.contents(se)[15]["count"]) == 2 and int(Storage.contents(se)[5]["count"]) == 3, "split a stack within the grid")
+	r = authority.request_quick_move(1, "store:15")
+	check(r.get("ok", false) and authority.count_item(1, "stick") == 2 and Storage.contents(se)[15] == null, "shift-click takes a stack out")
+	r = authority.request_quick_move(1, _addr_of("stick"))
+	check(r.get("ok", false) and authority.count_item(1, "stick") == 0 and int(Storage.contents(se)[5]["count"]) == 5, "shift-click puts it back, topping up the stack")
+	# Right-click an item onto the closed basket puts it in.
+	authority.request_store_close(1)
+	check(not authority.inventory_view(1).has("store"), "closing it hides its slots")
+	_give_raw("cut_grass", "grass", "fresh", 4)
+	_select("cut_grass")
+	r = authority.request_place(1, "", _fire_at(sid))
+	check(r.get("action", "") == "store" and authority.count_item(1, "cut_grass") == 0, "right-click puts the held stack in")
+	# A big basket isn't carried full.
+	authority.request_interact(1, _fire_at(sid))
+	r = authority.request_store_take_up(1)
+	check(not r.get("ok", true) and not entities.get_entity(sid).is_empty(), "a full storage basket has to be emptied first (%s)" % r.get("reason", ""))
+	for i in 16:
+		if Storage.contents(se)[i] != null:
+			authority.request_quick_move(1, "store:%d" % i)
+	r = authority.request_store_take_up(1)
+	check(r.get("ok", false) and entities.get_entity(sid).is_empty() and authority.count_item(1, "storage_basket") == 1, "emptied, it is picked up")
+	# The worn basket set down keeps its contents and comes back full.
+	_clear_inv()
+	_give_raw("stick", "birch", "seasoned", 3)
+	r = authority.request_move(1, "back:0", "hotbar:0")
+	check(r.get("ok", false) and Inventory.used_slots(authority.inventory(1)["hotbar"][0]) == 1, "the grass basket comes off your back with the sticks inside")
+	authority.request_select(1, 0)
+	r = authority.request_place(1, "", top)
+	var gid: int = r.get("id", -1)
+	check(r.get("action", "") == "set_down_storage" and Storage.used(entities.get_entity(gid)) == 1, "set down, it keeps what was in it")
+	authority.request_interact(1, _fire_at(gid))
+	_stand(at + Vector3(0, 0, -6.0))
+	check(not authority.inventory_view(1).has("store"), "walking away closes it")
+	_stand(at + Vector3(0, 0, -1.2))
+	authority.request_interact(1, _fire_at(gid))
+	_give_raw("stick", "birch", "seasoned", 2)
+	authority.give_stack(1, Quality.make_stack("bark_basket"))
+	var bb := _addr_of("bark_basket")
+	r = authority.request_move(1, bb, "store:5")
+	check(r.get("ok", false), "an empty basket can be stored inside another")
+	r = authority.request_store_take_up(1)
+	check(r.get("ok", false) and authority.count_item(1, "grass_basket") == 1 and entities.get_entity(gid).is_empty(), "a small basket is picked up full")
+	var gb := Inventory.get_slot(authority.inventory(1), _addr_of("grass_basket")) as Dictionary
+	check(Inventory.used_slots(gb) == 2, "with its contents still inside (%d slots used)" % Inventory.used_slots(gb))
+	authority.survival_frozen = false
+
+
+## Work a steps recipe to the end, holding the tool each stage asks for.
+func _work_steps(wid: int, n := 60) -> Dictionary:
+	var r := {}
+	var tools := {"carve": "chert_flake", "drive": "wooden_mallet", "": "chert_flake"}
+	for i in n:
+		var e := entities.get_entity(wid)
+		if e.is_empty():
+			return r
+		_hold_last(tools.get(str(Crafting.current_stage(e).get("tool", "")), "chert_flake"))
+		tick(5000)
+		r = authority.request_swing(1, _fire_at(wid))
+		if r.get("completed", false):
+			return r
+	return r
+
+
+func _test_planks_and_frames(site: Vector3i) -> void:
+	print("-- Woodworking for storage: wedges, mallet, split planks, plank box, pack frame")
+	authority.survival_frozen = true
+	_clear_inv()
+	authority.inventory(1)["back"][0] = null
+	var top := _top_target(site)
+	_stand(Vector3(site.x + 0.5, site.y + 1, site.z - 0.7))
+	var make := func(item: String, material: String, cond: String, recipe: String) -> Dictionary:
+		_give_raw(item, material, cond, 1)
+		_select(item)
+		var w := authority.request_place(1, "", top)
+		var wid: int = w.get("id", -1)
+		if not authority.request_craft_choose(1, wid, recipe).get("ok", false):
+			return {"chosen": false}
+		return _work_steps(wid)
+	var r: Dictionary = make.call("billet", "oak", "seasoned", "wooden_wedge")
+	check(r.get("completed", false) and authority.count_item(1, "wooden_wedge") == 4, "raw timber carves into 4 wooden wedges")
+	r = make.call("billet", "oak", "seasoned", "wooden_mallet")
+	check(r.get("completed", false) and authority.count_item(1, "wooden_mallet") == 1, "raw timber carves into a wooden mallet")
+	check(ToolDefs.tool_data("wooden_mallet").has("drive"), "the mallet drives wedges")
+	# Without a mallet the split can't start.
+	_give_raw("billet", "oak", "seasoned", 1)
+	_select("billet")
+	var w := authority.request_place(1, "", top)
+	var wid: int = w.get("id", -1)
+	authority.request_craft_choose(1, wid, "plank")
+	_hold_last("chert_flake")
+	tick(5000)
+	var rs := authority.request_swing(1, _fire_at(wid))
+	check(not rs.get("ok", true), "driving the wedge needs a wooden mallet (%s)" % rs.get("reason", ""))
+	r = _work_steps(wid)
+	check(r.get("completed", false) and authority.count_item(1, "plank") == 2 and authority.count_item(1, "wooden_wedge") == 3,
+		"with a mallet the timber splits into 2 planks, using up a wedge")
+	for i in 2:
+		r = make.call("billet", "oak", "seasoned", "plank")
+	check(authority.count_item(1, "plank") == 6, "three timbers give 6 planks")
+	authority.give_stack(1, Quality.make_stack("cordage", 4))
+	_select("plank")
+	w = authority.request_place(1, "", top)
+	wid = w.get("id", -1)
+	check(authority.request_craft_choose(1, wid, "plank_box").get("ok", false), "a plank can become a split-plank box")
+	r = _work_steps(wid)
+	check(r.get("completed", false) and authority.count_item(1, "plank_box") == 1 and authority.count_item(1, "plank") == 0,
+		"6 planks lashed with 4 cordage make a plank box")
+	_select("plank_box")
+	r = authority.request_place(1, "", _top_target(site + Vector3i(2, 0, 0)))
+	var be := entities.get_entity(int(r.get("id", -1)))
+	check(r.get("action", "") == "set_down_storage" and Storage.contents(be).size() == 20 and Storage.grid("plank_box") == Vector2i(5, 4),
+		"set down, the plank box is 5 x 4 storage")
+	# Pack frame: a stick, 2 planks, 6 cordage; worn on the back.
+	r = make.call("billet", "oak", "seasoned", "plank")
+	authority.give_stack(1, Quality.make_stack("cordage", 6))
+	r = make.call("stick", "birch", "green", "pack_frame")
+	var inv := authority.inventory(1)
+	check(r.get("completed", false) and inv["back"][0] != null and inv["back"][0]["item"] == "pack_frame" and Inventory.pack(inv).size() == 12,
+		"the pack frame goes on your back with 12 slots (4 x 3)")
+	authority.survival_frozen = false
+
+
 func _fish_stacks() -> Array:
 	var out := []
 	for pair in Inventory.stacks(authority.inventory(1)):
@@ -4969,7 +5149,7 @@ func _test_m4_bowls_storage(site: Vector3i) -> void:
 	r = authority.request_eat(1, _addr_of("acorn_gruel"))
 	check(authority.count_item(1, "acorn_gruel") == 0, "with a bowl, gruel is eaten")
 	_clear_inv()
-	# Lidded bark box: set down, food keeps longer, sealed longer still.
+	# Lidded bark box: placed grid storage (Storage); food keeps longer, sealed longer still.
 	_stand(at + Vector3(0, 0, -1.0))
 	var plain := Quality.make_stack("bark_box")
 	authority.give_stack(1, plain)
@@ -4977,24 +5157,31 @@ func _test_m4_bowls_storage(site: Vector3i) -> void:
 	r = authority.request_place(1, "", _top_target(site))
 	var bid: int = r.get("id", -1)
 	var box := entities.get_entity(bid)
-	check(r.get("action", "") == "set_down_store" and box.get("kind", "") == "box", "a lidded bark box is set down on the ground")
+	check(r.get("action", "") == "set_down_storage" and box.get("type", "") == "storage" and Storage.grid_of(box) == Vector2i(3, 2),
+		"a lidded bark box is set down on the ground as 3 x 2 grid storage")
 	authority.give(1, "fish_raw", 1)
 	_select("fish_raw")
 	r = authority.request_place(1, "", {"kind": "entity", "id": bid})
-	check(r.get("action", "") == "store_food" and FoodStores.count(box) == 1, "right-click food stores a portion in the box")
-	var sealed_box := {"type": "store", "kind": "box", "pos": at, "box": Quality.make_stack("bark_box"), "stacks": []}
-	sealed_box["box"]["sealed"] = true
-	check(FoodStores.spoil_mult(sealed_box) < FoodStores.spoil_mult(box) and FoodStores.spoil_mult(box) < 1.0, "a box slows spoiling, and a pitch-sealed box slows it more")
+	check(r.get("action", "") == "store" and Storage.used(box) == 1, "right-click food puts it in the box")
+	var sealed_box := {"type": "storage", "pos": at, "item": Quality.make_stack("bark_box")}
+	sealed_box["item"]["sealed"] = true
+	check(Storage.spoil_mult(sealed_box) < Storage.spoil_mult(box) and Storage.spoil_mult(box) < 1.0, "a box slows spoiling, and a pitch-sealed box slows it more")
 	var loose := Quality.make_stack("fish_raw")
-	var tmp := {"type": "store", "kind": "box", "pos": at, "box": Quality.make_stack("bark_box"), "stacks": [Quality.make_stack("fish_raw")]}
-	tmp["box"]["sealed"] = true
+	var tmp := {"type": "storage", "pos": at, "item": Quality.make_stack("bark_box")}
+	tmp["item"]["sealed"] = true
+	tmp["item"]["contents"][0] = Quality.make_stack("fish_raw")
 	Spoilage.advance(loose, 10.0, Spoilage.temp_mult(Survival.air_c(12.0)))
-	FoodStores.step(authority, tmp, 10.0, 22.0)
-	check(Spoilage.frac(tmp["stacks"][0]) < Spoilage.frac(loose), "fish in a sealed box spoils slower than fish left in the shade")
+	Storage.step(authority, tmp, 10.0, 22.0)
+	check(Spoilage.frac(Storage.contents(tmp)[0]) < Spoilage.frac(loose), "fish in a sealed box spoils slower than fish left in the shade")
 	r = authority.request_interact(1, {"kind": "entity", "id": bid})
-	check(r.get("action", "") == "take_stored" and authority.count_item(1, "fish_raw") == 1, "E takes the food back out")
-	r = authority.request_interact(1, {"kind": "entity", "id": bid})
-	check(r.get("action", "") == "take_up_store" and authority.count_item(1, "bark_box") == 1, "E on an empty box picks it up")
+	var fish_at := -1
+	for k in Storage.contents(box).size():
+		if Storage.contents(box)[k] != null:
+			fish_at = k
+	r = authority.request_quick_move(1, "store:%d" % fish_at)
+	check(r.get("ok", false) and authority.count_item(1, "fish_raw") == 1, "E opens it and shift-click takes the food back out")
+	r = authority.request_store_take_up(1)
+	check(r.get("ok", false) and authority.count_item(1, "bark_box") == 1, "the empty box is picked up")
 	_clear_inv()
 	# Storage pit: a hole one cell deep, lined with bark.
 	var b := site + Vector3i(3, 0, 0)
@@ -5002,20 +5189,34 @@ func _test_m4_bowls_storage(site: Vector3i) -> void:
 	world.set_micro(top.x, top.y, top.z, VoxelDefs.AIR)
 	var floor_t := {"kind": "voxel", "micro": top - Vector3i(0, 1, 0), "normal": Vector3i(0, 1, 0)}
 	_stand(Vector3(b.x + 0.5, b.y + 1, b.z - 0.5))
-	check(FoodStores.is_pit_floor(authority, floor_t["micro"]) and not FoodStores.is_pit_floor(authority, _top_target(site + Vector3i(6, 0, 0))["micro"]),
+	check(Storage.is_pit_floor(authority, floor_t["micro"]) and not Storage.is_pit_floor(authority, _top_target(site + Vector3i(6, 0, 0))["micro"]),
 		"a dug hole is a pit floor; flat ground isn't")
 	_give_raw("birch_bark", "birch_bark", "fresh", 4)
 	_select("birch_bark")
 	r = authority.request_place(1, "", floor_t)
 	var pid_: int = r.get("id", -1)
 	var pit := entities.get_entity(pid_)
-	check(r.get("action", "") == "line_pit" and authority.count_item(1, "birch_bark") == 0 and FoodStores.slots(pit) > FoodStores.slots(box),
+	check(r.get("action", "") == "line_pit" and authority.count_item(1, "birch_bark") == 0 and Storage.contents(pit).size() > Storage.contents(box).size(),
 		"4 birch bark line the hole as a storage pit that holds more than a box")
-	var warm := {"type": "store", "kind": "box", "pos": at, "box": Quality.make_stack("bark_box"), "stacks": [Quality.make_stack("acorns")]}
-	var pitf := {"type": "store", "kind": "pit", "pos": at, "lining": "birch_bark", "stacks": [Quality.make_stack("acorns")]}
-	FoodStores.step(authority, warm, 200.0, 212.0)
-	FoodStores.step(authority, pitf, 200.0, 212.0)
-	check(Spoilage.frac(pitf["stacks"][0]) < Spoilage.frac(warm["stacks"][0]), "the cool, bark-lined pit keeps acorns better than a plain box")
+	r = authority.request_interact(1, {"kind": "entity", "id": pid_})
+	check(r.get("action", "") == "open_storage" and (authority.inventory_view(1).get("store", []) as Array).size() == 12, "E opens the pit as a 4 x 3 grid")
+	authority.request_store_close(1)
+	var warm := {"type": "storage", "pos": at, "item": Quality.make_stack("bark_box")}
+	warm["item"]["contents"][0] = Quality.make_stack("acorns")
+	var pit_slots := []
+	pit_slots.resize(12)
+	pit_slots[0] = Quality.make_stack("acorns")
+	var pitf := {"type": "storage", "pos": at, "pit": "birch_bark", "contents": pit_slots}
+	Storage.step(authority, warm, 200.0, 212.0)
+	Storage.step(authority, pitf, 200.0, 212.0)
+	check(Spoilage.frac(Storage.contents(pitf)[0]) < Spoilage.frac(Storage.contents(warm)[0]), "the cool, bark-lined pit keeps acorns better than a plain box")
+	# Food left in a basket set down spoils too (at the shade rate), and a
+	# basket can't share a spot with a box.
+	var basket := {"type": "storage", "pos": at, "item": Quality.make_stack("grass_basket")}
+	basket["item"]["contents"][0] = Quality.make_stack("fish_raw")
+	Storage.step(authority, basket, 10.0, 22.0)
+	check(Spoilage.frac(Storage.contents(basket)[0]) > 0.0, "food in a set-down basket still spoils")
+	check(not Storage.free_spot(authority, pit["pos"]), "nothing else can be set down on the pit")
 	entities.remove(pid_)
 	world.set_micro(top.x, top.y, top.z, VoxelDefs.DIRT)
 	_clear_inv()
