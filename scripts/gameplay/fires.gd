@@ -13,6 +13,7 @@ extends RefCounted
 ##   heat_v    mean heat value of that burning wood (heat_value trait)
 ##   stage_h   game hours spent in the current stage
 ##   drill     drill strokes done toward an ember
+##   ash       kg of ash in the pit; at ash_max_kg nothing new catches
 ##   kindle_eff, kindle_n  mean efficiency and count of the kindling that
 ##             caught since the tinder (sticks count less than split kindling)
 ##   cook      raw food on it: [{"item", "done_h"}], cooked ones have "cooked"
@@ -95,6 +96,66 @@ static func piece_heat(pc: Dictionary) -> float:
 	return Quality.trait_value(pc["material"], pc["condition"], "heat_value")
 
 
+# --- ash -----------------------------------------------------------------------
+
+static func ash_kg(e: Dictionary) -> float:
+	return float(e.get("ash", 0.0))
+
+
+## Too much ash: nothing new catches, and it can't be lit (decided by Block).
+static func choked(e: Dictionary) -> bool:
+	return ash_kg(e) >= float(cfg()["ash_max_kg"]) - 0.0001
+
+
+static func can_clear(tool_id: String) -> bool:
+	return ToolDefs.tool_data(tool_id).has("ash")
+
+
+static func clear_seconds(tool_id: String, q: float) -> float:
+	return float(ToolDefs.tool_data(tool_id).get("ash", {}).get("swing", 0.0)) / Quality.tool_speed(q)
+
+
+## Why a cold pit can't be dug out now, or "".
+static func clear_refusal(e: Dictionary) -> String:
+	if e["stage"] in BURNING:
+		return "Not while it's burning."
+	if e["stage"] == "embers":
+		return "Let the embers go out first."
+	if not ((e["lay"] as Array).is_empty() and (e["tinder"] as Dictionary).is_empty() and (e["cook"] as Array).is_empty()):
+		return "Take what's on it off first (E)."
+	return ""
+
+
+## Swing a wooden spade at a cold fire pit: scoop out ash as wood ash, or,
+## with no ash left, fill the pit in.
+static func clear_ash(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float) -> Dictionary:
+	var why := clear_refusal(e)
+	if why != "":
+		return a._fail(pid, why)
+	var scoop := float(cfg()["ash_per_scoop"])
+	var gives := ash_kg(e) >= scoop * 0.5
+	if gives:
+		var room := a._room_for(pid, "wood_ash")
+		if room != "":
+			return a._fail(pid, room)
+	if not a._rate_ok(pid, clear_seconds(tool_id, q)):
+		return {"ok": false, "reason": "rate"}
+	var res := {"ok": true, "action": "clear_ash", "completed": true}
+	if ash_kg(e) <= 0.0001:
+		a.entities.remove(id)
+		res["action"] = "fill_pit"
+		a.feedback.emit(pid, "You fill in the fire pit.")
+	else:
+		e["ash"] = maxf(0.0, ash_kg(e) - scoop)
+		if gives:
+			a.give_stack(pid, Quality.make_stack("wood_ash"))
+		a.entities.changed(id)
+		a.feedback.emit(pid, ("You scoop out a spadeful of wood ash (%s left)." % Units.mass(ash_kg(e))) if gives
+			else "You scrape out the last of the ash.")
+	a._wear_held(pid, tool_id, -1, res)
+	return res
+
+
 # --- drilling ----------------------------------------------------------------
 
 ## Drill strokes needed to bring this fire's tinder to flame with a drill of
@@ -120,6 +181,8 @@ static func can_ignite(tool_id: String) -> bool:
 
 ## Hold LMB on a laid fire with a drill: one stroke.
 static func drill(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float) -> Dictionary:
+	if can_clear(tool_id):
+		return clear_ash(a, pid, id, e, tool_id, q)
 	if not can_ignite(tool_id):
 		return a._fail(pid, "Light a fire with a fire drill or bow drill on the hotbar.")
 	match str(e["stage"]):
@@ -129,6 +192,8 @@ static func drill(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 			return a._fail(pid, "It's still glowing: put dry kindling or fuel on it to bring it back.")
 	if (e.get("tinder", {}) as Dictionary).is_empty():
 		return a._fail(pid, "Put a tinder bundle on it first (right-click with tinder).")
+	if choked(e):
+		return a._fail(pid, "The pit is choked with ash: clear it with a wooden spade first.")
 	if not a._rate_ok(pid, stroke_seconds(tool_id, q)):
 		return {"ok": false, "reason": "rate"}
 	var need := strokes_needed(e, tool_id, q, Survival.craft_mult(a.vitals(pid)))
@@ -244,7 +309,9 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	a.entities.changed(id)
 	var nm := ItemDefs.item_name(item).to_lower()
 	var text := ""
-	if ev.has("relit"):
+	if choked(e) and (was in BURNING or was == "embers"):
+		text = "The %s won't catch: the fire is choked with ash. Let it go out and clear the ash with a wooden spade." % nm
+	elif ev.has("relit"):
 		text = "The %s catches on the embers: the fire comes back." % nm
 	elif was in BURNING or was == "embers":
 		if pc in (e["lay"] as Array):
@@ -321,6 +388,7 @@ static func _set_stage(e: Dictionary, s: String) -> void:
 
 
 static func _burn(e: Dictionary, pc: Dictionary) -> void:
+	e["ash"] = float(e.get("ash", 0.0)) + float(GameData.item(pc["item"]).get("weight", 0.0)) * float(cfg()["ash_per_kg"])
 	var h := piece_hours(pc)
 	var total := float(e["burn_h"]) + h
 	e["heat_v"] = (float(e["heat_v"]) * float(e["burn_h"]) + piece_heat(pc) * h) / maxf(total, 0.0001)
@@ -333,7 +401,7 @@ static func _catch(e: Dictionary) -> Dictionary:
 	var ev := {}
 	var lay: Array = e["lay"]
 	var stage: String = e["stage"]
-	if not stage in ["tinder", "kindling", "fuel", "embers"]:
+	if not stage in ["tinder", "kindling", "fuel", "embers"] or choked(e):
 		return ev
 	var keep := []
 	var caught_fuel := false
@@ -473,7 +541,7 @@ static func stage_name(e: Dictionary) -> String:
 			return "Burning well"
 		"embers":
 			return "Embers"
-	return "Cold ashes" if (e["lay"] as Array).is_empty() else "Fire lay, no tinder"
+	return "Fire pit" if (e["lay"] as Array).is_empty() else "Fire lay, no tinder"
 
 
 ## Player-facing lines: stage, time left, heat, what is on it, tinder dryness.
@@ -492,6 +560,9 @@ static func describe(e: Dictionary) -> PackedStringArray:
 	var w := warmth_at(e, e["pos"])
 	if w > 0.05:
 		out.append("Heat: %s beside it, none past %s." % [Units.temp_diff(w, 0), Units.length(float(c["radius_m"]), 0)])
+	if ash_kg(e) > 0.0001:
+		out.append("Ash: %s%s." % [Units.mass(ash_kg(e)), ", choked: clear it with a wooden spade" if choked(e) else
+			" (chokes the fire at %s)" % Units.mass(float(c["ash_max_kg"]))])
 	if not (e["tinder"] as Dictionary).is_empty():
 		out.append("Tinder: %d%% dry." % roundi(tinder_dryness(e["tinder"]["material"], e["tinder"]["condition"])))
 	var counts := {}

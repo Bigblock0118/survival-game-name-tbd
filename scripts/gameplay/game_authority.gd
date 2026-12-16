@@ -268,6 +268,8 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 			"workpiece":
 				return Workpieces.swing_seconds(self, pid, e)
 			"fire":
+				if Fires.can_clear(tool_id):
+					return Fires.clear_seconds(tool_id, ht[1])
 				return Fires.stroke_seconds(tool_id, ht[1]) if Fires.can_ignite(tool_id) else 0.0
 			"item":
 				var act := Firewood.action_for(tool_id, e.get("item", ""))

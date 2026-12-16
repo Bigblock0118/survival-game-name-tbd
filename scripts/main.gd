@@ -496,7 +496,15 @@ func _target_info() -> Array:
 				var fl := Fires.describe(e)
 				title = "Fire: " + fl[0].trim_suffix(".")
 				info = "  ".join(fl.slice(1))
-				if e["stage"] == "laid":
+				if Fires.can_clear(tool):
+					var cr := Fires.clear_refusal(e)
+					if cr != "":
+						acts.append(["Hold LMB", "Clear the ash: " + cr.trim_suffix("."), false])
+					elif Fires.ash_kg(e) > 0.0001:
+						acts.append(["Hold LMB", "Scoop out the ash (%s)" % Units.mass(Fires.ash_kg(e)), true])
+					else:
+						acts.append(["Hold LMB", "Fill in the fire pit", true])
+				elif e["stage"] == "laid":
 					var need := Fires.strokes_needed(e, tool, _tool_q, Survival.craft_mult(authority.vitals(1)))
 					if need > 0:
 						acts.append(["Hold LMB", "Drill an ember: %d strokes (~%.0f s)" % [need, need * Fires.stroke_seconds(tool, _tool_q)], true])

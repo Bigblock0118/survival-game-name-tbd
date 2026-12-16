@@ -231,7 +231,7 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
 
 **Who builds what (decided by Block):** who takes each part of M4, and the order beyond the dependencies below, is decided as the work goes.
 
-**Fire** (first draft built; see "Built so far". Firewood, kindling and woodpile drying are built too. Still to come: the fire pit and ash, water containers, boiling, and drying bark on the rack. Rain comes with weather.)
+**Fire** (first draft built; see "Built so far". Firewood, kindling, woodpile drying and the fire pit with ash are built too. Still to come: water containers, boiling, and drying bark on the rack. Rain comes with weather.)
 
 - Ignition with a fire drill or bow drill. Tinder dryness matters. (Built.)
 - **The drills (decided by Kyle, built):** a fire drill is a stick (the spindle) plus raw timber (the hearth board). A bow drill adds a second stick and cordage. Both need dry wood: green wood can't make a drill.
@@ -258,7 +258,7 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
   - **Tongs (decided by Block):** hot stones are moved with tongs made from green sticks, not by hand.
   - **Batch sizes and times (decided by Block):** start with reasonable numbers when boiling is built, then tune them from playtests.
 - Fire stages: tinder → kindling → fuel. (Built, with embers and out after them.)
-- **Fire pit and ash (decided by Block):** a burned-out fire leaves its base, a fire pit, so it's easy to relight. Burning builds up ash, and with too much ash the fire won't burn. The wooden spade clears the ash, which can be collected as fertilizer. Using the spade when no ash is left removes the fire pit. (Built so far: a burned-out fire stays as cold ashes that take new tinder. Ash build-up and the spade are not built.)
+- **Fire pit and ash (decided by Block):** a burned-out fire leaves its base, a fire pit, so it's easy to relight. Burning builds up ash, and with too much ash the fire won't burn. The wooden spade clears the ash, which can be collected as fertilizer. Using the spade when no ash is left removes the fire pit. (Built, first draft: a burned-out fire stays as a fire pit that takes new tinder. Every piece that burns leaves 5% of its weight as ash; at 2 kg the fire is choked (nothing new catches and it can't be lit). A wooden spade swung at a cold pit scoops out 0.25 kg per swing as a wood ash item, and fills the pit in once no ash is left. The amounts are first-draft tuning in `data/fire.json`; ash as fertilizer comes with farming.)
 - A fuel table by wood species and condition, covering burn time, heat and ease of lighting. (Built: burn time by species and weight, heat by species and condition, ease of lighting by condition only.)
 - **Firewood (decided by Block):** raw timber is split into firewood.
   - Firewood keeps the timber's species and condition (green or seasoned), which feed the fuel table.

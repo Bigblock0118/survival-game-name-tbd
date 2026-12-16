@@ -379,6 +379,10 @@ static func auto(name: String) -> String:
 					tl.append("%s: %s" % [link("item:" + iid), Firewood.outputs_text(Firewood.outputs(iid, 50.0, "split", "billet"))])
 			lines.append("One raw timber splits into %d pieces' worth; how many come out as firewood depends on the axe (a better tool gives a little more), and the rest come out as kindling and scraps. At average quality: %s. Wedges and a mallet will split cleaner still." % [
 				int(fs["pieces_per_billet"]), "; ".join(tl)])
+		"ash":
+			var fa := GameData.fire_cfg()
+			lines.append("About %s per %s of wood burned. At %s the fire is choked: nothing new catches and it can't be lit. Once it has gone out, hold the left mouse button on the pit with a %s to scoop out the ash (one %s per spadeful). With no ash left, the spade fills the pit in." % [
+				Units.mass(float(fa["ash_per_kg"]) * 10.0), Units.mass(10.0, 0), Units.mass(float(fa["ash_max_kg"])), link("item:wooden_spade"), link("item:wood_ash")])
 		"woodpile":
 			lines.append("A pile holds up to %s." % Units.mass(Woodpiles.max_kg(), 0))
 		"fire_heat":

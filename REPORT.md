@@ -2,7 +2,7 @@
 
 **Engine:** Godot 4.8 stable, GDScript only. Older reports are in `docs/` (M2 is `docs/REPORT_M2.md`).
 **Tests:**
-- Smoke test **469 / 469 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles).
+- Smoke test **478 / 478 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles; 9 for the fire pit and ash).
 - The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop. Since patch 2.1 it presses the real keys (right-click, E, Tab, F6, Esc, G) and exits with an error if a check fails; patch 2.2 adds the HUD prompts and the field guide.
 
 **Saves:** the save format is now version 8 (version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
@@ -167,6 +167,10 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 - `player_survival.gd` (`PlayerSurvival`): stepping the meters and fires, warmth, water depth, death and respawn, eating, drinking and sleeping.
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
+
+## Also in this build: M4 fire pit and ash (first draft)
+
+Built to Block's decision (see "Fire pit and ash" under M4 Fire in `ROADMAP.md`). A burned-out fire now reads as a **fire pit**: lay new tinder in it to relight. Each piece that burns leaves ash (5% of its weight: a raw timber leaves 0.15 kg). At **2 kg** the fire is choked: new wood won't catch and the pit can't be lit. Once it's cold and empty, hold LMB on it with a **wooden spade**: each swing scoops out 0.25 kg as one **wood ash** (fertilizer once farming arrives), and a swing at a pit with no ash left fills it in. The crosshair box shows the ash and what the spade will do; the fire guide page has an Ash line. Numbers in `data/fire.json`. Smoke test: 9 new checks. No save change (older fires simply have no ash).
 
 ## Also in this build: M4 firewood, kindling and woodpiles (first draft)
 

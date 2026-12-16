@@ -1,7 +1,7 @@
 {
 	"_about": "M4 fire. All times are GAME hours (1 game hour = 2 real minutes) unless the key says minutes. The authority steps every fire in the same fixed 1-game-minute steps as the survival meters, so the same inputs always give the same result. Validated at startup by GameData.",
 
-	"_stages_about": "A fire goes laid (tinder and whatever you put on it, not lit) -> tinder (lit) -> kindling -> fuel -> embers -> out. Tinder burns for tinder_minutes: dry kindling on it catches straight away; without kindling the tinder burns out. Kindling must burn for catch_minutes before fuel (raw timber, item ID billet) catches. Once the fire is on fuel, everything put on it catches, green wood included. When the fuel is gone it falls to embers for embers_hours: dry kindling or fuel put on the embers brings it back without drilling again. After that it is out: cold ashes you can lay a new fire on.",
+	"_stages_about": "A fire goes laid (tinder and whatever you put on it, not lit) -> tinder (lit) -> kindling -> fuel -> embers -> out. Tinder burns for tinder_minutes: dry kindling on it catches straight away; without kindling the tinder burns out. Kindling must burn for catch_minutes before fuel (raw timber, item ID billet) catches. Once the fire is on fuel, everything put on it catches, green wood included. When the fuel is gone it falls to embers for embers_hours: dry kindling or fuel put on the embers brings it back without drilling again. After that it is out: a fire pit you can lay a new fire in (see _ash_about).",
 	"tinder_minutes": 4.0,
 	"catch_minutes": 6.0,
 	"embers_hours": 1.0,
@@ -56,6 +56,11 @@
 	"_woodpile_about": "Wood dries only stacked in a woodpile (decided by Block). Right-click firewood onto the ground to start one; right-click any wood (raw timber, firewood, kindling, scraps, sticks) onto it to stack it; E takes back the driest piece. A pile holds up to woodpile_max_kg. Rain doesn't exist yet: when weather comes, a pile has to be out of the rain.",
 	"woodpile_max_kg": 36.0,
 	"woodpile_items": ["billet", "firewood", "kindling", "wood_scraps", "stick"],
+
+	"_ash_about": "Fire pit and ash (decided by Block). A burned-out fire leaves its pit (cold ashes), so it's easy to relight. Every piece that burns leaves ash_per_kg kg of ash per kg of wood. At ash_max_kg the fire is choked: nothing new catches and it can't be lit until the ash is cleared. Swing a wooden spade (its tool 'ash' entry) at a cold pit: each swing takes up to ash_per_scoop kg, given as one wood ash (fertilizer later). A swing at a pit with no ash left fills it in (the pit is removed).",
+	"ash_per_kg": 0.05,
+	"ash_max_kg": 2.0,
+	"ash_per_scoop": 0.25,
 
 	"_cook_about": "Raw food with a cooks_into item cooks on a fire that is burning or glowing (kindling, fuel or embers) in cook_minutes; at most max_cooking portions at once. Cooking pauses while the fire is out.",
 	"cook_minutes": 12.0,

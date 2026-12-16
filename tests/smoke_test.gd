@@ -68,6 +68,7 @@ func _run() -> void:
 	_test_m3_survival()
 	_test_m4_fire(_find_flat_site(180, 120))
 	_test_m4_firewood(_find_flat_site(200, 140))
+	_test_m4_fire_pit(_find_flat_site(200, 140))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_save_load(site)
@@ -2011,7 +2012,7 @@ func _test_m4_fire(site: Vector3i) -> void:
 	r = authority.request_place(1, "", _fire_at(fid))
 	check(f["stage"] == "kindling", "a dry stick on the embers brings the fire back without drilling")
 	_pass_hours(stick_h + float(fc["embers_hours"]) + 0.05)
-	check(f["stage"] == "out" and Fires.warmth_at(f, at_fire) == 0.0, "an hour after the wood runs out it's cold ashes")
+	check(f["stage"] == "out" and Fires.warmth_at(f, at_fire) == 0.0, "an hour after the wood runs out it's a cold fire pit")
 
 	# A night by the fire: warm, not hypothermic (night 1 is only lethal if you ignore fire).
 	authority.survival_frozen = false
@@ -2215,6 +2216,56 @@ func _test_m4_firewood(site: Vector3i) -> void:
 		== Fires.piece_hours({"item": "billet", "material": "oak", "condition": "seasoned"}), "a raw timber's worth of firewood burns as long as the raw timber")
 	_clear_inv()
 	clock.hours = maxf(clock.hours, saved_hours)
+	authority.survival_frozen = false
+
+
+func _test_m4_fire_pit(site: Vector3i) -> void:
+	print("-- M4 fire pit and ash")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the fire pit tests")
+	var fc := GameData.fire_cfg()
+	authority.survival_frozen = true
+	_clear_inv()
+	var at := Vector3(site.x + 6.5, site.y + 1, site.z + 1.5)
+	_stand(at)
+	# Ash builds up from what burns.
+	var f := Fires.make_fire(at + Vector3(0.6, 0, 0))
+	f["stage"] = "fuel"
+	f["lay"] = [{"item": "billet", "material": "oak", "condition": "seasoned"}]
+	Fires._catch(f)
+	check(_approx(Fires.ash_kg(f), Inventory.unit_weight("billet") * float(fc["ash_per_kg"])), "a burned raw timber leaves %s of ash" % Units.mass(Fires.ash_kg(f), 2))
+	f["ash"] = float(fc["ash_max_kg"])
+	f["lay"] = [{"item": "firewood", "material": "oak", "condition": "seasoned"}]
+	var burn0 := float(f["burn_h"])
+	Fires._catch(f)
+	check(Fires.choked(f) and (f["lay"] as Array).size() == 1 and _approx(float(f["burn_h"]), burn0), "with %s of ash the fire is choked: new wood won't catch" % Units.mass(float(fc["ash_max_kg"])))
+	# A choked pit can't be lit.
+	var id := entities.add(f, true)
+	f = entities.get_entity(id)
+	f["stage"] = "laid"
+	f["lay"] = []
+	f["tinder"] = {"material": "birch_bark", "condition": "retted"}
+	_hold("bow_drill")
+	tick(5000)
+	var r := authority.request_swing(1, _fire_at(id))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("ash"), "a choked pit can't be lit (%s)" % r.get("reason", ""))
+	r = _swing("wooden_spade", _fire_at(id))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("off first"), "the spade won't dig out a pit with tinder on it")
+	f["tinder"] = {}
+	f["stage"] = "embers"
+	r = _swing("wooden_spade", _fire_at(id))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("embers"), "nor glowing embers")
+	f["stage"] = "out"
+	f["ash"] = 0.6
+	var swings := 0
+	while not entities.get_entity(id).is_empty() and swings < 10:
+		r = _swing("wooden_spade", _fire_at(id))
+		swings += 1
+	var scoops := int(floor(0.6 / float(fc["ash_per_scoop"]) + 0.5))
+	check(authority.count_item(1, "wood_ash") == scoops, "the spade scoops %s of ash out as %d wood ash" % [Units.mass(0.6), scoops])
+	check(entities.get_entity(id).is_empty() and r.get("action", "") == "fill_pit", "with no ash left, the spade fills the pit in (%d swings)" % swings)
+	var d := Fires.describe({"pos": Vector3.ZERO, "stage": "out", "lay": [], "tinder": {}, "cook": [], "ash": float(fc["ash_max_kg"]), "burn_h": 0.0, "heat_v": 0.0, "stage_h": 0.0})
+	check(str(d[0]).begins_with("Fire pit") and " ".join(d).contains("choked"), "a cold pit reads as a fire pit and says when it's choked")
+	_clear_inv()
 	authority.survival_frozen = false
 
 

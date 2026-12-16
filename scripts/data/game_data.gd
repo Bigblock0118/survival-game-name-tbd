@@ -21,14 +21,14 @@ const GUIDE_PATH := "res://data/guide.json"
 const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", "surfaces", "mistakes", "fracture", "carry",
 	"flaws", "salvage", "repair", "skill",
 	"climate", "comfort", "body_stages", "wetness", "water", "energy", "diet", "foods", "rest", "respawn",
-	"fuel", "tinder", "fire_heat", "kindling", "splitting", "woodpile"]
+	"fuel", "tinder", "fire_heat", "kindling", "splitting", "woodpile", "ash"]
 const SURVIVAL_PATH := "res://data/survival.json"
 const FIRE_PATH := "res://data/fire.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
 const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn"]
-const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle"]
+const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash"]
 const CRAFT_TOOLS := ["", "knap", "carve"]
 const RECIPE_KINDS := ["pattern", "steps", "repair"]
 
@@ -400,7 +400,7 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 	for iid in fr.get("kindling_efficiency", {}):
 		if fr.get("pieces", {}).get(iid, "") != "kindling" or float(fr["kindling_efficiency"][iid]) <= 0.0:
 			errors.append("fire.json kindling_efficiency: '%s' must be a kindling piece with efficiency above 0" % iid)
-	for k in ["pieces_per_billet", "quality_spread", "woodpile_max_kg"]:
+	for k in ["pieces_per_billet", "quality_spread", "woodpile_max_kg", "ash_per_kg", "ash_max_kg", "ash_per_scoop"]:
 		if float(fr.get(k, 0.0)) <= 0.0:
 			errors.append("fire.json: '%s' is missing or not above 0" % k)
 	var outs: Array = [fr.get("offcut", {})]
