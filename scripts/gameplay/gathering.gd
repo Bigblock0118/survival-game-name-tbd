@@ -331,6 +331,8 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 			"woodpile":
 				if Woodpiles.cure(e, hours):
 					a.entities.changed(id)
+			"mortar":
+				Mortars.step_food(a, e, hours, a.clock.hours)
 			"rack":
 				var dried := DryingRacks.dry_food(a, e, hours, a.clock.hours)
 				if DryingRacks.cure(e, hours) or dried:

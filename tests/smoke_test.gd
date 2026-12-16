@@ -83,6 +83,7 @@ func _run() -> void:
 	_test_m4_spoilage(_find_flat_site(236, 176))
 	_test_m4_food_drying(_find_flat_site(242, 182))
 	_test_m4_acorns(_find_flat_site(248, 188))
+	_test_m4_mortar(_find_flat_site(254, 194))
 	_test_m4_embers(_find_flat_site(236, 176))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
@@ -3864,4 +3865,63 @@ func _test_m4_acorns(site: Vector3i) -> void:
 	# Boiling is faster: about an hour, not a day and a half.
 	check(Boiling.boil_minutes("acorns") > Boiling.boil_minutes("fish_raw") and Boiling.boil_minutes("acorns") < lh * 60.0,
 		"boiling leaches them in %d game minutes (cooking fish takes %d)" % [roundi(Boiling.boil_minutes("acorns")), roundi(Boiling.boil_minutes("fish_raw"))])
+	_clear_inv()
+
+
+func _test_m4_mortar(site: Vector3i) -> void:
+	print("-- M4 mortar and pestle: grinding acorns and dried cattail roots")
+	authority.survival_frozen = true
+	_clear_inv()
+	authority.cure_now()
+	check(not GameData.recipe("mortar_stone").is_empty(), "there is a recipe for a stone mortar (pecked with a hammerstone)")
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	_stand(at + Vector3(0, 0, -1.0))
+	authority.give_stack(1, Quality.make_stack("mortar_stone"))
+	_select("mortar_stone")
+	var r := authority.request_place(1, "", _top_target(site))
+	var mid: int = r.get("id", -1)
+	var m := entities.get_entity(mid)
+	check(r.get("action", "") == "set_down_mortar" and not m.is_empty(), "right-click sets the mortar down (%s)" % r.get("reason", ""))
+	if m.is_empty():
+		return
+	var tgt := {"kind": "entity", "id": mid}
+	authority.give(1, "ramps", 1)
+	_select("ramps")
+	r = authority.request_place(1, "", tgt)
+	check(not r.get("ok", true), "ramps don't grind (%s)" % r.get("reason", ""))
+	authority.give(1, "cattail_root_dried", 2)
+	_select("cattail_root_dried")
+	r = authority.request_place(1, "", tgt)
+	r = authority.request_place(1, "", tgt)
+	check(r.get("action", "") == "fill_mortar" and Mortars.loaded(m) == 2, "dried cattail roots go into the hollow, one portion at a time")
+	_hold_last("chert_flake")
+	tick(5000)
+	r = authority.request_swing(1, tgt)
+	check(not r.get("ok", true), "a flake is no pestle (%s)" % r.get("reason", ""))
+	var hs := Quality.make_stack("hammerstone")
+	hs["q"] = 50.0
+	Durability.init(hs)
+	authority.inventory(1)["hotbar"][0] = hs
+	authority.inventory(1)["sel"] = 0
+	var need := ceili(Mortars.work_needed("cattail_root_dried"))
+	for i in need:
+		tick(5000)
+		r = authority.request_swing(1, tgt)
+	check(r.get("completed", false) and (m["done"] as Array).size() == 1 and m["done"][0]["item"] == "cattail_flour" and Mortars.loaded(m) == 1,
+		"%d pounds with a hammerstone grind one portion into cattail flour" % need)
+	check(int(authority.inventory(1)["hotbar"][0]["dur"]) < Durability.max_of(hs), "pounding wears the hammerstone")
+	r = authority.request_interact(1, tgt)
+	check(r.get("action", "") == "take_ground" and authority.count_item(1, "cattail_flour") == 1, "E takes the flour out")
+	r = authority.request_interact(1, tgt)
+	check(r.get("action", "") == "take_back" and authority.count_item(1, "cattail_root_dried") == 1, "then the unground root")
+	r = authority.request_interact(1, tgt)
+	check(r.get("action", "") == "pick_up_mortar" and entities.get_entity(mid).is_empty(), "then the empty mortar")
+	# What flour and meal are for, and ground acorns leach faster.
+	check(GameData.item("cattail_flour").get("cooks_into", "") == "cattail_flatbread" and GameData.item("cattail_flour").get("boils_into", "") == "cattail_gruel",
+		"cattail flour bakes into flatbread and boils into gruel")
+	check(GameData.item("acorn_meal").get("cooks_into", "") == "acorn_flatbread" and GameData.item("acorn_meal").get("boils_into", "") == "acorn_gruel",
+		"acorn meal bakes into flatbread and boils into gruel")
+	check(float(GameData.item("acorn_grits")["leach_h"]) < float(GameData.item("acorns")["leach_h"]) and Boiling.boil_minutes("acorn_grits") < Boiling.boil_minutes("acorns"),
+		"ground acorns leach faster than whole ones")
+	check(float(Spoilage.def_of("cattail_flour")["keeps_h"]) > float(Spoilage.def_of("cattail_root")["keeps_h"]), "flour keeps longer than fresh roots")
 	_clear_inv()
