@@ -145,7 +145,13 @@ func _rebuild_scatter() -> void:
 		var p: Vector3 = e["pos"]
 		var yaw := float(int(e["id"]) * 2654435761 % 6283) / 1000.0
 		if t == "plant":
-			lists["plant"].append([Transform3D(Basis(Vector3.UP, yaw), p + Vector3(0, 0.3, 0)), Color(0.27, 0.42, 0.2)])
+			var pc: Array = GameData.plant(e["species"]).get("color", [0.27, 0.42, 0.2])
+			var col := Color(float(pc[0]), float(pc[1]), float(pc[2]))
+			var pb := Basis(Vector3.UP, yaw)
+			if Gathering.plant_picked(e):   # picked: low and dull until it regrows
+				pb = pb.scaled(Vector3(0.8, 0.35, 0.8))
+				col = col.lerp(Color(0.45, 0.4, 0.28), 0.5)
+			lists["plant"].append([Transform3D(pb, p + Vector3(0, 0.3 if not Gathering.plant_picked(e) else 0.1, 0)), col])
 			continue
 		var shape := shape_of(e["item"])
 		var basis := Basis(Vector3.UP, yaw)

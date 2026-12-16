@@ -455,6 +455,14 @@ func _target_info() -> Array:
 					acts.append(["Hold LMB", "Felling needs an axe (stone hand axe or hafted stone axe)", false])
 				if e["species"] == "birch":
 					acts.append(_strip_action(e, tool))
+				if Resin.scrapes(e):
+					var rl := Resin.left(authority, e)
+					if not Gathering.can_strip(tool):
+						acts.append(["Hold LMB", "Scraping resin needs a sharp flake", false])
+					elif rl <= 0:
+						acts.append(["Hold LMB", "No resin left (it weeps more in a couple of days)", false])
+					else:
+						acts.append(["Hold LMB", "Scrape resin (%d left)" % rl, true])
 				acts.append(["E", "Inspect", true])
 			"log":
 				title = "%s log (%s, %s)" % [TreeLogic.SPECIES[e["species"]]["name"], e.get("condition", "green"), Units.length(float(e["length"]))]
@@ -469,8 +477,21 @@ func _target_info() -> Array:
 				title = "%s stump" % TreeLogic.SPECIES[e["species"]]["name"]
 				info = "A good work surface, best for carving: right-click craft stock onto it"
 			"plant":
-				title = "Nettle patch"
-				acts.append(["E", "Gather the stalks by hand", true])
+				var pd := GameData.plant(e["species"])
+				title = str(pd.get("name", e["species"]))
+				var pg := PackedStringArray()
+				for g in Gathering.plant_gives(e):
+					pg.append("%d %s" % [int(g["count"]), ItemDefs.item_name(g["item"]).to_lower()])
+				if Gathering.plant_picked(e) and not e.has("left"):
+					info = "Picked clean: grows back in about %s" % Fires.game_time(Gathering.regrow_left(authority, e))
+					acts.append(["E", "Nothing to gather yet", false])
+				elif Gathering.plant_dug(e) and not e.has("left"):
+					if Gathering.can_dig_plant(tool):
+						acts.append(["Hold LMB", "Dig out %s (%d/%d)" % [", ".join(pg), int(e.get("dig_work", 0)), Gathering.dig_plant_swings(e, tool)], true])
+					else:
+						acts.append(["Hold LMB", "Digging the roots out needs a digging stick", false])
+				else:
+					acts.append(["E", "Gather %s by hand" % ", ".join(pg), true])
 			"workpiece":
 				var wl := Crafting.describe(e)
 				var r := Crafting.recipe_of(e)
@@ -490,8 +511,12 @@ func _target_info() -> Array:
 						var si := int(e.get("stage", 0))
 						info = "%s  ·  step %d of %d (%d/%d)" % [r["name"], si + 1, ss.size(), int(e["hits"]), int(sg["hits"])]
 						var miss := Workpieces.missing(authority, 1, sg.get("uses", {}), bool(r.get("dry_wood", false)))
-						if not Crafting.tool_ok(sg, tool):
+						if bool(sg.get("optional", false)) and miss != "" and int(e["hits"]) == 0:
+							acts.append(["Hold LMB", "Skip this optional step (no %s)" % Crafting._uses_text(sg["uses"]), true])
+						elif not Crafting.tool_ok(sg, tool):
 							acts.append(["Hold LMB", "%s: needs %s" % [sg["verb"], Crafting.tool_word(sg)], false])
+						elif bool(sg.get("fire", false)) and not Resin.fire_near(authority, e["pos"]):
+							acts.append(["Hold LMB", "%s: needs a fire right beside it" % sg["verb"], false])
 						elif miss != "":
 							acts.append(["Hold LMB", "%s: needs %s" % [sg["verb"], miss], false])
 						else:

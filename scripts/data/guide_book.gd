@@ -514,6 +514,10 @@ static func _recipe_text(rid: String) -> String:
 				u = "; uses " + ", ".join(us)
 			sl.append("  %d.  %s: %d swing%s of about %.1f s, %s%s." % [i + 1, sg["verb"], int(sg["hits"]), "" if int(sg["hits"]) == 1 else "s",
 				float(sg["seconds"]), "by hand" if sg.get("tool", "") == "" else "with " + Crafting.tool_word(sg), u])
+			if bool(sg.get("fire", false)):
+				sl[sl.size() - 1] += " Needs a burning fire or embers beside the workpiece."
+			if bool(sg.get("optional", false)):
+				sl[sl.size() - 1] += " Optional: skipped if you have none%s." % (", and it raises the quality (x%.2f)" % float(sg["glue"]) if sg.has("glue") else "")
 		lines.append("[b]Method:[/b] hold the left mouse button on the workpiece, %s. See %s.\n%s" % [
 			"one step after another" if ss.size() > 1 else "in one step", link("entry:timed_jobs"), "\n".join(sl)])
 	lines.append("[b]Surfaces:[/b] " + _surface_line(r))
