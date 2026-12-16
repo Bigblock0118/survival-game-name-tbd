@@ -353,6 +353,8 @@
 		}
 	],
 	"sources": {
+		"horse_hoof_fungus": "Hoof-shaped brackets on birches, mostly on dead fallen birch logs. Press E on the birch to knock one off by hand. They take years to grow, so they don't come back.",
+		"smouldering_amadou": "Right-click amadou onto a burning or glowing fire: it catches an ember that keeps for a few game hours. Right-click it onto laid tinder to light the fire without a drill.",
 		"stick": "Fallen under trees: look around the trunks. Felling a tree drops more from its crown. Deadwood is sound; punky (half-rotten) sticks score lower.",
 		"hammerstone": "Rounded stones along the stream banks. Granite or limestone; weathered ones score lower.",
 		"chert_nodule": "Nodules lying on the limestone hill east of the start. Sound ones knap best; flawed ones fracture more often.",
@@ -360,6 +362,7 @@
 		"nettle_tops": "Gathered with the stalks from a nettle patch (E). Raw tops sting: boil them in a bark pot or tub first.",
 		"nettle_tops_boiled": "Boil {item:nettle_tops} in a bark pot or tub (see {entry:boiling|boiling}).",
 		"birch_bark": "Peel it off a standing birch (4 strips) or a birch log (6) by holding the left mouse button with a sharp flake. Fresh bark is best for containers; for tinder, dry it on a {item:drying_rack} first.",
+		"cut_grass": "Tall grass grows on most grass blocks. Press E on the grass to pull a full stand by hand: 3 fresh cut grass. A pulled stand grows back over about 3 days and can be pulled again once it is half grown (fewer handfuls). Fresh grass dries lying on the ground for a day.",
 		"billet": "Cut from a log with an axe (hold the left mouse button on it). Logs from trees you fell are green; dead fallen logs in the woods give dry raw timber.",
 		"spruce_root": "Dig for it near a standing spruce: loosening dirt or grass within {m:3} of the trunk turns up a root, up to four per tree. Split it into {item:root_lashing} with a sharp flake.",
 		"drying_rack": "Set three {item:stick|sticks} up as an A-frame with a crossbar and lash the joints with {item:root_lashing}. Right-click it onto the ground to set it up, then hang {item:birch_bark} on it: bark dries only on a rack, in 24 game hours. Raw fish, meat, cattail roots and nettle tops dry on it too, one portion at a time, into food that keeps far longer (see {entry:spoilage|spoilage}). E takes back the driest piece, then the empty rack.",

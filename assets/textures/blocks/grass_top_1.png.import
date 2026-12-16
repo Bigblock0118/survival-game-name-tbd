@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bm26qjdoo6spg"
+path="res://.godot/imported/grass_top_1.png-145e849e756220473d972cde426dc8e8.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/grass_top_1.png"
+dest_files=["res://.godot/imported/grass_top_1.png-145e849e756220473d972cde426dc8e8.image"]
+
+[params]
+

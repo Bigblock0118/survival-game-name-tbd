@@ -30,6 +30,8 @@ static func chop(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: St
 	a.entities.remove(id)
 	var stump_id := a.entities.add(parts[0], false)
 	parts[1]["bark"] = Gathering.BARK_ON_LOG - (Gathering.BARK_ON_TREE - Gathering.bark_left(e))
+	if Embers.hosts(e):
+		parts[1]["fungus"] = Embers.fungus_left(e)   # the same brackets, not a fresh roll for the log
 	var log_id := a.entities.add(parts[1], true)
 	for st in Gathering.crown_sticks(e, dir, float(parts[1]["length"])):
 		var sp_pos: Vector3 = st["pos"]

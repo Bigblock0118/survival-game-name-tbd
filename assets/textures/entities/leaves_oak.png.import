@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dvrf0cnm77bh7"
+path="res://.godot/imported/leaves_oak.png-eb8fe65da4a15b6fc71c79fcc72325f4.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/leaves_oak.png"
+dest_files=["res://.godot/imported/leaves_oak.png-eb8fe65da4a15b6fc71c79fcc72325f4.image"]
+
+[params]
+
