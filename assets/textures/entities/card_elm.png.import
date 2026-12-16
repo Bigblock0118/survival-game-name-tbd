@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ctmgubdnd8gwh"
+path="res://.godot/imported/card_elm.png-4d422c717afa008ee1b898c0bc509b1b.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/card_elm.png"
+dest_files=["res://.godot/imported/card_elm.png-4d422c717afa008ee1b898c0bc509b1b.image"]
+
+[params]
+

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://d0u3rhllcrngf"
+path="res://.godot/imported/endgrain_elm.png-6e84220a1dc51e6273ef7c5c623beec1.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/endgrain_elm.png"
+dest_files=["res://.godot/imported/endgrain_elm.png-6e84220a1dc51e6273ef7c5c623beec1.image"]
+
+[params]
+

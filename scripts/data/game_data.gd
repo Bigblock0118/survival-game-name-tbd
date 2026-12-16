@@ -28,12 +28,12 @@ const PLANTS_PATH := "res://data/plants.json"
 const ANIMALS_PATH := "res://data/animals.json"
 const FORMS_PATH := "res://data/tool_forms.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
-const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste", "clothing"]
+const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste", "clothing", "ammo"]
 ## Block's wear slots (M4.1 hide work). "back" is the worn container.
 const WEAR_SLOTS := ["hat", "face", "shirt", "jacket", "belt", "pants", "gloves", "shoes", "back"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
 const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage", "water"]
-const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush", "stitch", "flake"]
+const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush", "stitch", "flake", "shoot"]
 const CRAFT_TOOLS := ["", "knap", "carve", "chop", "drive", "scrape", "brush", "stitch", "flake"]
 const RECIPE_KINDS := ["pattern", "steps", "repair", "weave"]
 
@@ -643,6 +643,14 @@ static func _validate_forms(db: Dictionary, errors: Array[String]) -> void:
 		var it: Dictionary = db["items"][iid]
 		if it.has("form") and not forms.has(it["form"]):
 			errors.append("item %s: unknown form '%s'" % [iid, it["form"]])
+		# Ammunition (M4.1): stacks, no durability, its own damage; a launcher
+		# ("shoot") names the ammunition it takes.
+		if it.get("category", "") == "ammo" and (float(it.get("ammo", {}).get("damage", 0.0)) <= 0.0 or it.has("durability")):
+			errors.append("item %s: ammunition needs 'ammo': {damage > 0} and no durability" % iid)
+	for f in forms:
+		var sh: Dictionary = (forms[f] as Dictionary).get("tool", {}).get("shoot", {})
+		if not sh.is_empty() and (db["items"].get(sh.get("ammo", ""), {}).get("category", "") != "ammo" or float(sh.get("range_m", 0.0)) <= 0.0):
+			errors.append("tool_forms.json %s: shoot needs an ammo item and range_m > 0" % f)
 
 
 ## A tool form from data/tool_forms.json ({} if none), or the file's settings
@@ -805,6 +813,8 @@ static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors:
 		errors.append_array(Weaving.validate(w, r))
 	if r["kind"] != "pattern" and r["kind"] != "weave" and not r.has("stages") and int(r.get("hits", 0)) < 1:
 		errors.append("%s: steps and repair recipes need hits >= 1" % w)
+	if r.has("flaws") and (r["kind"] != "pattern" or (r["flaws"] as Array).size() != 2 or int(r["flaws"][0]) < 0 or int(r["flaws"][1]) < int(r["flaws"][0])):
+		errors.append("%s: flaws must be [fewest, most] on a pattern recipe" % w)
 	if r["kind"] == "pattern":
 		var b: Dictionary = (db["blanks"] as Dictionary).get(r.get("blank", ""), {})
 		if b.is_empty():

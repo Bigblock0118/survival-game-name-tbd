@@ -301,8 +301,9 @@ func _place() -> void:
 	if st != null and Survival.is_food(st["item"]) and not at_fire:
 		authority.request_eat(player_id, "")   # right-click food: eat one
 		return
-	if st != null and Hunting.can_throw(st["item"]) and not at_fire:
-		# Right-click a throwing stick or spear: throw it where you look.
+	if st != null and (Hunting.can_throw(st["item"]) or Hunting.can_shoot(st["item"])) and not at_fire:
+		# Right-click a throwing stick or spear: throw it where you look; a bow
+		# or spear-thrower shoots an arrow or dart.
 		var rt := authority.request_throw(player_id, look_dir())
 		if rt.get("ok", false):
 			feedback.swing(0.4)

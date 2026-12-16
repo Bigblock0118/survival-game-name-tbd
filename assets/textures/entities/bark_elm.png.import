@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://7f1nwmf0kohx"
+path="res://.godot/imported/bark_elm.png-75a11fcfecc4dc1142e3b6dcf417844d.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/bark_elm.png"
+dest_files=["res://.godot/imported/bark_elm.png-75a11fcfecc4dc1142e3b6dcf417844d.image"]
+
+[params]
+

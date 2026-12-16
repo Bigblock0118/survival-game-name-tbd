@@ -211,7 +211,13 @@ A framework so that metal tools slot in later without new tool code. History sup
   - **Bone** is a material (category `bone`, `edge_retention` 35, so a bone edge lasts half as long as chert). The `cutting_edge` role also takes bone (a role's `also` list), so the **spear point** can be ground from a bone splinter: same item, bone material.
   - A hammerstone cracks a bone into 3 **bone splinters** (the burin and groove-and-splinter technique is not built yet: a sharp flake grooves and whittles for now). Splinters are whittled and ground on a stone into a **bone awl** and an **eyed bone needle** (new craft action `stitch`; the needle is faster). A whole bone makes a **pressure flaker** (new craft action `flake`; bone for now, the antler tip waits for deer, question 24).
   - **Pressure flaking** is an optional last step of the spear point and the scraper when a flaker is carried (x1.08). **Stitched seams** are an optional step of the fur cloak, foot wraps and mitts when an awl or needle is carried (x1.1). Optional steps that need a tool run only if the tool is already carried.
-  - Not yet: arrowheads (step 3), fewer fractures when pressure flaking, and fishhooks and harpoon points from bone.
+  - Not yet: fewer fractures when pressure flaking, and fishhooks and harpoon points from bone.
+- **Built, third step (M4.1 batch 4, bows and spear-throwers, first draft):**
+  - **Elm and yew trees** (question 26, Block: species added when an item needs them): elms along the lowland waters, the odd yew under the forest canopy and in the hills, with their own bark, crown, leaf-card and end-grain art and shapes (a vase-shaped elm, a low dark dome of yew). Felled, they give elm and yew raw timber. Every other tree kept its place.
+  - **Bow staves** (question 30, Block: a pattern recipe with knots, like chert nodules): wedges split raw timber into 2 staves; any wood works, but the new `bow_limb` role scores yew best, then elm. A stave is carved to the bow's outline on a 16x4 grid; it shows 1 to 3 knots (a recipe's own `flaws` range), which can be kept out of the outline by moving it, and cost quality left inside. Then nocks are cut and a **bowstring** (3 sinew, or 3 cordage twisted together) strings it into a **bow**.
+  - **Ammunition** is its own item category (`ammo`): arrows and darts stack and average their quality, have no durability, and carry their own `ammo.damage`. **Arrowheads** (a new head form) are knapped from a sharp flake (optional pressure flaking) or ground from a bone splinter. An **arrow** is a withy shaft, an arrowhead (optionally glued, birch tar best), feathers and sinew; a **dart** the same, made for the spear-thrower.
+  - **Shooting** (`Hunting.shoot`): a launcher's `shoot` action names its ammunition, range, power and draw time. Right click shoots one carried arrow or dart along the aim: damage is the ammunition's times the launcher's power, moved by their mean quality; it lands where it stops (pick it up) or breaks (25% on a hit, 10% on a miss). The bow reaches 45 m, the **spear-thrower** (question 31: carved from a stick, with a hook) 32 m with harder-hitting darts; a thrown spear 12-14 m.
+  - Not yet: fewer fractures from a pressure flaker, bow wax or fat (question 9), a quiver, held-item art, and shooting arcs (shots fly straight for now).
 
 ### Spoilage and preservation (decided by Block)
 
@@ -575,13 +581,13 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
   - On main: batch 1 (animals, hunting, butchery), batch 2 (coppice, traps, cords), batch 3 (hide work and clothing) and weaving (`Weaving`, the woven fish trap).
   - Batch 4 is built in steps, each its own PR:
     - Step 1, tool forms, the stone-tipped spear and birch tar: on main (PR 68).
-    - Step 2, bone working (bone material, awl, eyed needle for stitched clothing, pressure flaker): built on branch `claude/m41-bone-working`.
-    - Step 3, the bow (staves with knot flaws), arrows (a stacking ammunition category), and the spear-thrower with darts (question 31: added by Block).
+    - Step 2, bone working (bone material, awl, eyed needle for stitched clothing, pressure flaker): branch `claude/m41-bone-working` (PR 73).
+    - Step 3, elm and yew, the bow (staves with knot flaws), arrows and darts (a stacking ammunition category), and the spear-thrower (question 31: added by Block): built on branch `claude/m41-bows`, stacked on step 2 (merge PR 73 first).
     - Step 4, the net and pit traps.
   - Waiting on other work:
     - Wet fur drying while hung by a fire, and hide-lined boiling pits, are not built yet. The wear slots and equipment screen they waited on are on main (PR 67), and worn clothing already counts through `Clothing.comfort_shift`.
   - Not started:
-    - Batch 4 steps 3 and 4 (listed above). Step 3 is next.
+    - Batch 4 step 4 (the net and pit traps) is next.
     - Batch 5: the other species, food caches and raiders, rendering fat and marrow, and fur treatment with fat or beeswax (question 9, the `treated` flag `Clothing` already reads).
     - Mats and withy baskets as woven items (the `weave` recipe kind is ready for them).
 

@@ -11,8 +11,8 @@ const RECIPES_CHAPTER := "Recipes"
 const UNIT_KINDS := ["c", "dc", "m"]
 const TOKEN := "\\{(\\w+):(\\w+)(?:\\|([^}]*))?\\}"
 const ITEMS_CHAPTER := "Materials and tools"
-const CATEGORY_ORDER := ["material", "part", "tool", "container", "clothing", "food", "waste", "bulk", "block"]
-const CATEGORY_NAMES := {"material": "Raw material", "part": "Part", "tool": "Tool", "container": "Container", "clothing": "Clothing",
+const CATEGORY_ORDER := ["material", "part", "tool", "ammo", "container", "clothing", "food", "waste", "bulk", "block"]
+const CATEGORY_NAMES := {"material": "Raw material", "part": "Part", "tool": "Tool", "ammo": "Ammunition", "container": "Container", "clothing": "Clothing",
 	"food": "Food", "waste": "Waste", "bulk": "Loose material", "block": "Block"}
 const TOOL_VERBS := {"loosen": "loosens soil", "break": "breaks rock", "scoop": "scoops loose material",
 	"cut": "cuts out whole blocks", "chop": "fells trees and cuts logs", "knap": "knaps stone",
@@ -596,6 +596,16 @@ static func _item_text(iid: String) -> String:
 	var does := tool_uses(iid)
 	if does != "":
 		lines.append("[b]What it does:[/b] %s." % does)
+	var shoot: Dictionary = ToolDefs.tool_data(iid).get("shoot", {})
+	if not shoot.is_empty():
+		lines.append("[b]What it does:[/b] shoots %s up to %s: select it and right-click where you aim. Each shot uses one %s you carry; it lands where it stops (pick it up with E) unless it breaks." % [
+			link("item:" + str(shoot["ammo"]), ItemDefs.item_name(shoot["ammo"]).to_lower() + "s"), Units.length(float(shoot["range_m"])), ItemDefs.item_name(shoot["ammo"]).to_lower()])
+	if d.get("category", "") == "ammo":
+		var by := PackedStringArray()
+		for other in GameData.items():
+			if str(ToolDefs.tool_data(other).get("shoot", {}).get("ammo", "")) == iid:
+				by.append(link("item:" + other))
+		lines.append("[b]What it does:[/b] shot from a %s (damage %d at full quality). Stacks average their quality." % [" or ".join(by), int(d["ammo"]["damage"])])
 	if d.get("category", "") == "container":
 		lines.append("[b]What it does:[/b] worn on your back for more inventory slots. Put it in the back slot (Tab).")
 	if Clothing.is_clothing(iid):

@@ -104,6 +104,7 @@ func _run() -> void:
 	_test_m41_hides(_find_flat_site(330, 240))
 	_test_m41_tool_forms(_find_flat_site(334, 232))
 	_test_m41_bone_working(_find_flat_site(346, 244))
+	_test_m41_bows(_find_flat_site(300, 300))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_swimming()
@@ -169,7 +170,7 @@ func _test_generation() -> void:
 			species[e["species"]] = true
 	report["scatter"] = kinds
 	check(int(kinds.get("tree", 0)) > 300, "forest has trees (%d)" % int(kinds.get("tree", 0)))
-	check(species.size() == 4, "all four tree species present")
+	check(species.size() == TreeLogic.SPECIES.size(), "every tree species is present, the bow woods elm and yew too (%s)" % ", ".join(species.keys()))
 	check(int(kinds.get("stick", 0)) > 100, "fallen sticks lie under the trees (%d)" % int(kinds.get("stick", 0)))
 	check(int(kinds.get("hammerstone", 0)) > 20, "cobbles (hammerstones) along the stream (%d)" % int(kinds.get("hammerstone", 0)))
 	check(int(kinds.get("chert_nodule", 0)) > 10, "chert nodules on the limestone hill (%d)" % int(kinds.get("chert_nodule", 0)))
@@ -2378,7 +2379,8 @@ func _test_crafting_depth() -> void:
 	_select("chert_flake")
 	# A sharp flake can be laid down only to knap a spear point (M4.1 tool forms), never to re-edge.
 	var sharp_choices := GameData.recipes_for_input("chert_flake").filter(func(rid: String): return GameData.recipe(rid)["kind"] != "repair")
-	check(Crafting.refuse_lay(flake) == "" and sharp_choices == ["spear_point"], "a sharp flake laid down offers only the spear point, not re-edging")
+	sharp_choices.sort()
+	check(Crafting.refuse_lay(flake) == "" and sharp_choices == ["arrowhead", "spear_point"], "a sharp flake laid down offers a spear point or an arrowhead, not re-edging")
 	authority.inventory(1)["hotbar"][Inventory.selected(authority.inventory(1))]["dur"] = 1
 	r = authority.request_place(1, "", _top_target(Vector3i(x, y, z)))
 	id = r.get("id", -1)
@@ -6106,6 +6108,112 @@ func _test_m41_bone_working(site: Vector3i) -> void:
 	var sewn: Dictionary = r.get("output", {})
 	check(r.get("completed", false) and laced.get("item", "") == "fur_mitts" and sewn["state"]["mods"].has(1.1) and not laced["state"]["mods"].has(1.1) and float(sewn["q"]) >= float(laced["q"]),
 		"seams stitched with a bone needle add a quality bonus over lacing alone, up to the stage ceiling (%d vs %d)" % [roundi(float(sewn.get("q", 0))), roundi(float(laced.get("q", 0)))])
+	_clear_inv()
+	_put_player(saved_pos)
+	authority.survival_frozen = false
+
+
+func _test_m41_bows(site: Vector3i) -> void:
+	print("-- M4.1 bows: elm and yew, staves with knots, bowstring, arrows, spear-thrower and darts")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the bow tests")
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	authority.survival_frozen = true
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	_stand(at + Vector3(0, 0, 1.0))
+	# Bow woods: yew and elm suit a bow limb best.
+	var yew := Quality.suitability("yew", "seasoned", "bow_limb")
+	check(yew > Quality.suitability("elm", "seasoned", "bow_limb") and Quality.suitability("elm", "seasoned", "bow_limb") > Quality.suitability("oak", "seasoned", "bow_limb") and yew > Quality.suitability("pine", "seasoned", "bow_limb"),
+		"yew makes the best bow limb, then elm, then oak or pine (%d)" % roundi(yew))
+	var timber := Quality.make_stack("billet")
+	timber["state"]["parts"][0]["material"] = "yew"
+	var staves := Crafting.output_stack({"src": timber, "recipe": "bow_stave", "taken": {}, "surface": "wood"}, {}, "wooden_mallet", 50.0)
+	check(staves.get("item", "") == "bow_stave" and int(staves.get("count", 0)) == 2 and staves["state"]["parts"][0]["material"] == "yew",
+		"wedges split yew timber into 2 bow staves")
+	# Carving the bow: the stave shows knots (flaws) that cost quality left inside.
+	_clear_inv()
+	authority.give_stack(1, staves)
+	var wid := _lay_and_choose("bow_stave", "unstrung_bow", site)
+	var wp := entities.get_entity(wid)
+	var knots: int = (wp.get("flaws", []) as Array).size()
+	check(knots >= 1 and knots <= 3, "a bow stave shows 1 to 3 knots (%d)" % knots)
+	var probe := wp.duplicate(true)
+	var inside := -1
+	for i in int(probe["w"]) * int(probe["h"]):
+		if Crafting.outline(probe, i % int(probe["w"]), i / int(probe["w"])) == "#":
+			inside = i
+			break
+	probe["flaws"] = [inside]
+	var lines := str(Crafting.mod_lines(probe, "chert_flake", 50.0))
+	check(lines.contains("1 flaw inside the outline"), "a knot left inside the bow's outline costs quality")
+	_hold_last("chert_flake")
+	_finish_pattern(wid)
+	check(authority.count_item(1, "unstrung_bow") == 1, "the stave is carved into an unstrung bow")
+	var ub = Inventory.stacks(authority.inventory(1)).filter(func(pr: Array): return pr[1]["item"] == "unstrung_bow")[0][1]
+	var bs := Crafting.output_stack({"src": Quality.make_stack("sinew"), "recipe": "bowstring_sinew", "taken": {"sinew": [Quality.make_stack("sinew", 2)]}, "surface": "wood"}, {}, "", 50.0)
+	check(bs.get("item", "") == "bowstring" and bs["state"]["parts"][0]["material"] == "sinew", "3 sinew twist into a bowstring")
+	var bow := Crafting.output_stack({"src": ub, "recipe": "bow", "taken": {"bowstring": [bs]}, "surface": "wood"}, {}, "chert_flake", 50.0)
+	check(bow.get("item", "") == "bow" and bow["state"]["parts"][0]["material"] == "yew" and Hunting.can_shoot("bow") and ToolDefs.tool_data("bow")["shoot"]["ammo"] == "arrow",
+		"strung, it is a yew bow that shoots arrows")
+	# Arrows: a withy shaft, an arrowhead glued with birch tar, feathers and sinew.
+	var ah := Crafting.output_stack({"src": Quality.make_stack("chert_flake"), "recipe": "arrowhead", "taken": {}, "surface": "stone"}, {}, "hammerstone", 50.0)
+	var bah := Crafting.output_stack({"src": Quality.make_stack("bone_splinter"), "recipe": "bone_arrowhead", "taken": {}, "surface": "stone"}, {}, "chert_flake", 50.0)
+	check(ah.get("item", "") == "arrowhead" and bah.get("item", "") == "arrowhead" and bah["state"]["parts"][0]["material"] == "bone",
+		"arrowheads are knapped from a flake or ground from a bone splinter")
+	_clear_inv()
+	_give_raw("withies", "hazel", "seasoned", 1)
+	authority.give_stack(1, ah)
+	authority.give_stack(1, Quality.make_stack("birch_tar"))
+	authority.give_stack(1, Quality.make_stack("feathers"))
+	authority.give_stack(1, Quality.make_stack("sinew"))
+	var r := _work_with(_lay_and_choose("withies", "arrow", site + Vector3i(2, 0, 0)), {"carve": "chert_flake"})
+	var arrow: Dictionary = r.get("output", {})
+	check(r.get("completed", false) and arrow.get("item", "") == "arrow" and arrow["state"]["mods"].has(1.15) and authority.count_item(1, "feathers") == 0,
+		"a withy, an arrowhead, birch tar, feathers and sinew make an arrow")
+	check(GameData.item("arrow")["category"] == "ammo" and Inventory.stack_limit("arrow") > 1, "arrows are ammunition and stack")
+	var inv := authority.inventory(1)
+	var a2 := arrow.duplicate(true)
+	a2["q"] = float(arrow["q"]) - 2.0
+	authority.give_stack(1, a2)
+	var astacks := Inventory.stacks(inv).filter(func(pr: Array): return pr[1]["item"] == "arrow")
+	check(astacks.size() == 1 and int(astacks[0][1]["count"]) == 2 and absf(float(astacks[0][1]["q"]) - (float(arrow["q"]) - 1.0)) < 0.01,
+		"two arrows stack and average their quality")
+	# Shooting: right click with the bow, one arrow per shot.
+	var bstack := bow.duplicate(true)
+	Durability.init(bstack)
+	var last := Inventory.hotbar_size(inv) - 1
+	inv["hotbar"][last] = bstack
+	inv["sel"] = last
+	var hp := at + Vector3(0, 0, 16)
+	hp.y = world.ground_height_at(hp.x, hp.z, hp.y + 4.0)
+	var hare := Animals.make("hare", hp)
+	hare["hp"] = 100.0
+	var hid := entities.add(hare)
+	var eye := authority._eye(1)
+	tick(5000)
+	r = Hunting.throw(authority, 1, (hare["pos"] as Vector3) + Vector3(0, 0.15, 0) - eye, 0.0)
+	check(r.get("ok", false) and r.get("action", "") == "shoot" and r.get("hit", false) and float(hare["hp"]) < 100.0 and authority.count_item(1, "arrow") == 1,
+		"the bow shoots an arrow 16 m and hits the hare; one arrow is used (%s)" % str(r))
+	check(r.has("landed") or r.has("ammo_broke"), "the arrow lands to be picked up, or breaks")
+	if r.has("landed"):
+		entities.remove(int(r["landed"]))
+	entities.remove(hid)
+	check(Hunting.reach_m("bow") > Hunting.reach_m("stone_tipped_spear") and Hunting.reach_m("spear_thrower") > Hunting.reach_m("stone_tipped_spear"),
+		"the bow and the spear-thrower reach further than a thrown spear")
+	tick(5000)
+	Inventory.take_item(inv, "arrow", 9)
+	r = Hunting.throw(authority, 1, Vector3(0, 0, 1), 0.0)
+	check(not r.get("ok", true) and authority.count_item(1, "bow") == 1, "no arrows, no shot")
+	# The spear-thrower: carved from a stick; it throws darts harder than a bow shoots arrows.
+	_clear_inv()
+	_give_raw("stick", "oak", "seasoned", 1)
+	wid = _lay_and_choose("stick", "spear_thrower", site + Vector3i(0, 0, 2))
+	_hold_last("chert_flake")
+	_finish_pattern(wid)
+	check(authority.count_item(1, "spear_thrower") == 1, "a stick is carved into a spear-thrower")
+	var th := Quality.make_stack("spear_thrower")
+	var dart := Quality.make_stack("dart")
+	check(Hunting.shot_damage(th, dart) > Hunting.shot_damage(bow, arrow) and GameData.recipe("dart")["input"] == "withies",
+		"a dart from the spear-thrower hits harder than an arrow")
 	_clear_inv()
 	_put_player(saved_pos)
 	authority.survival_frozen = false

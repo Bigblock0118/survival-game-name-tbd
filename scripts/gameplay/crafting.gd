@@ -111,6 +111,10 @@ static func _make_flaws(wp: Dictionary) -> Array:
 		return []
 	var cat: String = GameData.material(parts[0]["material"]).get("category", "")
 	var fr: Array = GameData.flaw_range(cat, parts[0]["condition"])
+	# A recipe can name its own flaws: the knots in a bow stave (Block, Q30).
+	var rf: Array = recipe_of(wp).get("flaws", [])
+	if rf.size() == 2:
+		fr = rf
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(wp.get("id", 0)) * 7919 + 101
 	var n := rng.randi_range(int(fr[0]), int(fr[1]))

@@ -15,6 +15,9 @@ const SPECIES := {
 	"birch": {"name": "Birch", "wood": "hardwood", "bark": Color(0.85, 0.83, 0.78), "conifer": false},
 	"pine": {"name": "Pine", "wood": "softwood", "bark": Color(0.45, 0.31, 0.22), "conifer": true},
 	"spruce": {"name": "Spruce", "wood": "softwood", "bark": Color(0.36, 0.28, 0.23), "conifer": true},
+	# M4.1 bow woods (question 26, Block: add species when an item needs them).
+	"elm": {"name": "Elm", "wood": "hardwood", "bark": Color(0.36, 0.31, 0.26), "conifer": false},
+	"yew": {"name": "Yew", "wood": "softwood", "bark": Color(0.5, 0.31, 0.24), "conifer": true},
 }
 const SIDES := ["E", "SE", "S", "SW", "W", "NW", "N", "NE"]   # +x = east, -z = north
 const NOTCH_SHARE := 0.3
