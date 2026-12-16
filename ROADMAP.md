@@ -229,6 +229,7 @@ Bowls and sealable food storage come in the Stone Age: in M4, with spoilage and 
 | M4 | Fire and foraging | Fire, firewood, kindling and woodpiles: first draft built. Tall grass (asked for by Block): first draft built (latest). The rest of fire, plant foraging, spoilage and preservation: planned |
 | World gen 1 | A bigger world: biomes (forest, plains, hills), streams joining a river, ponds (decided by Block) | Planned (after M4, before M4.1) |
 | M4.1 | Fish, small game and wildlife: the first animals, hunting, trapping, fishing and butchering (decided by Block) | Planned |
+| Block storage | Block storage rework: 16-bit block states from `data/blocks.json`, chunk palettes, per-block data, shapes (decided by Block; see "Code structure") | Planned (before M5; chunk streaming builds on it) |
 | M5 | Building, with shelter, new block types and lighting (decided by Block) | Planned |
 | M6 | Stone Age playtest and tuning | Planned |
 | M8 | Copper bridge | Planned |
@@ -424,7 +425,7 @@ Comes after M4 and before M4.1 (decided by Block), so fish, traps and the first 
 - **Saves:** today every generated tree, plant and stick is saved in full, so saves grow with the map. Generated entities are rebuilt from the seed like chunks, and only changed or removed ones are saved. The save format changes, so `SaveSystem.VERSION` is bumped.
 - **Uses today's blocks only.** New ground types (peat, mud, sandstone, river cobbles) wait for the block storage rework (question 13).
 - **Later phases (proposed, not yet placed; question 34):**
-  - **Phase 2, chunk streaming:** generate, mesh and unload chunks around players, keeping edited ones, for maps of a kilometre or more and the deferred latitude-based climates. Done together with the block storage rework, since both change the chunk, save and mesher code, before M5.
+  - **Phase 2, chunk streaming:** generate, mesh and unload chunks around players, keeping edited ones, for maps of a kilometre or more and the deferred latitude-based climates. Built on the block storage rework, which lands first (decided by Block, 2026-12-16), since both change the chunk, save and mesher code; both before M5. Chunks stay 16³ with `Vector3i` keys, unmodified chunks are regenerated from the seed, and the generator keeps writing raw bytes per chunk column from static worker-thread code (agreed with the world generation plan).
   - **Phase 3, caves and mountains:** caves need light (M5 torches) and belong with M8 mining and cave-ins; true mountains need a taller world.
 
 ### M4.1: Fish and small game (decided by Block)
@@ -466,7 +467,11 @@ M5 is the building update, replacing "Shelter". It is modelled on Vintage Story�
 - **Cellars** (moved here from "Deferred features"): player-built, earth-cooled cellars slow spoilage. Spoilage comes with food, before M5 (see "Spoilage and preservation" under "Tool stages").
 - **Materials progress** from wood and earth to stone and metal.
 - **Beams (decided by Block):** for looks and for roof building, where you set the roof's angle and peak. They can support structures, but they are never the only way to: other parts can carry a span too. Underground they are mining supports that prevent cave-ins (M8). Build them in M5 so they can work as mine supports later without being reworked: for example, each beam keeps its position, span, wood species and condition.
-- Still open: whether beams and roofs are entities placed at any angle or cells on the grid, and which roof angles and peaks are allowed (see "Open questions").
+- **Beams and roofs on the grid (decided by Block, 2026-12-16; questions 10 and 11):** beams, roofs and thin pieces are block shapes drawn by the chunk mesher, not free entities, so room detection, rain cover, support and M8 cave-ins are all grid checks.
+  - A beam item (hewn from raw timber) is placed as a run of `beam` blocks along x or z, high, middle or low in the block, or sloped at a roof pitch for rafters. The authority keeps one saved record per beam, keyed by beam ID: start, axis, length (span), species, condition and quality; each block of the run stores that ID in its per-block data. Breaking any block of the run takes down the whole beam and returns the item. Span limits come from the species and condition traits in `data/materials.json`.
+  - Roofs are `roof` shapes in a covering material (thatch, bark, sod, later shingles) at three pitches that land on 0.5 m cells: 1:2 (about 27°), 1:1 (45°) and 2:1 (about 63°; it needs front-half and back-half pieces). The pitch is chosen when placing or taken from the rafter underneath; the piece (straight, outer corner, inner corner, ridge) is picked from the neighbours. Peaks: gable, hip and lean-to. Round huts get a hip roof on a square or octagonal plan.
+  - Each shape state carries "seals" bits (which faces stop air and heat) and a "covers" bit (keeps rain off), for the enclosure flood fill and roof coverage.
+  - Still open (suggested, not decided): a minimum pitch per covering before it leaks, once weather exists.
 - **Moved in from the "not yet placed" list (placed by Block, 2026-12-16):**
   - **Stone Age farming** (Stages 1–2; see "Farming and husbandry" under "Tool stages"): tending and replanting wild patches, ground cleared with a digging stick or an early wooden hoe (Stage 2), crops that grow over game days, soil moisture and fertility, and simple pens of stakes and withies. Builds on M4's foraging and regrowth.
   - **Husbandry:** capturing and penning small animals, with M4.1's animal AI and the pens above.
@@ -573,7 +578,7 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
   - Ore-bearing rock later (copper-stained limestone or granite, native copper pockets), starting as visual variants of the existing rock (M8 prospecting).
   - Loose forms: loose dirt, sand, gravel and clay are built; topsoil piles are new.
 - **Wood products** (trees and raw logs stay entities; these are crafted and placed):
-  - Debarked log sections (full or half), split logs or half-rounds, and cut timber and beams of rectangular section (M5 places logs, cut timber and beams; whether beams are cells or entities is open).
+  - Debarked log sections (full or half), split logs or half-rounds, and cut timber and beams of rectangular section (M5 places logs, cut timber and beams; beams are grid shapes, decided by Block: see "Beams and roofs on the grid" under M5).
   - Planks, rough split or sawn.
   - Wood chips and kindling piles, loose (M4 has firewood scraps and kindling).
   - Bark sheets, as a thin covering or stacked.
@@ -596,7 +601,7 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
   - Simple fired brick: an optional early-copper stretch goal.
   - Packed or rammed earth walls, made from dirt and effort (M5 places packed earth).
   - Sod blocks and cut sod (built).
-  - Wattle (stake and withy panels, as thin blocks or entity assemblies) and daub (clay and fibre over the wattle). Withies come in M4.1.
+  - Wattle (stake and withy panels, as thin `panel` shapes on the grid, decided by Block) and daub (clay and fibre over the wattle). Withies come in M4.1.
 - **Early metal, for the copper bridge (M8) and just after:**
   - Copper ore in rock or as concentrated pieces, crushed ore or concentrates, and native copper chunks.
   - Copper ingots or cast blanks: items first; large pieces could be blocks.
@@ -606,7 +611,7 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
   - Tilled or loosened soil that carries moisture and fertility (farming has these soil traits).
   - Fertilized or amended soil, enriched with ash or compost (fertilizer is decided).
   - Path or packed-trail blocks.
-  - Simple stake or withy fence segments, thin or as entities (farming has pens of stakes and withies).
+  - Simple stake or withy fence segments, as `fence` shapes on the grid (decided by Block) (farming has pens of stakes and withies).
   - Bedding or leaf litter as thin ground cover (bedding comes in M5).
 
 ## Art and textures
@@ -621,7 +626,13 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
 
 ## Code structure
 
-- **Block storage that can grow:** Block decided that the plan leaves room for many block types with variants and properties (see "Blocks and materials"), so the world's block storage has to grow, in time for M5, where a good portion of the new block types arrive (decided by Block). How is open (see "Block data" under "Open questions").
+- **Block storage that can grow:** Block decided that the plan leaves room for many block types with variants and properties (see "Blocks and materials"), so the world's block storage has to grow, in time for M5, where a good portion of the new block types arrive (decided by Block). How (decided by Block, 2026-12-16; question 13; design: [proposal](https://claude.ai/artifact/WdHk3AVJfrvwhCdqsCK2sL)):
+  - **16-bit block states.** A new `data/blocks.json` defines each block type and its properties (species, condition, facing, shape), validated by `GameData`. A registry expands every combination into a numbered state at startup (up to 65,536), with property tables in packed arrays in `Engine` metadata for worker threads. Today's 20 materials come first, in today's order, so their numbers and the `VoxelDefs` constants stay; its fixed arrays become accessors.
+  - **Chunk palettes.** Each chunk keeps its 1-byte block array and 8-byte cell arrays, now holding indices into a per-chunk palette of up to 255 state IDs (255 stays the subdivided marker). Every chunk starts with the identity palette for natural terrain, so the generator keeps writing raw bytes. Uniform chunks (all air, all one stone) store no array.
+  - **Per-block data.** Values that change with game time and don't change the look (moisture, fertility, crop growth, curing) and links to larger objects (beam ID) live in a sparse dictionary per chunk, keyed by block or cell, stored as a value plus the game time it was set and computed when read. Anything the mesher or collision must see is part of the state ID instead.
+  - **Saves.** Palettes are saved as block names, so new block types never break a save; unknown names load as a placeholder block and are reported. The rework bumps `SaveSystem.VERSION` once.
+  - **Shapes.** A shape table (boxes in 1/16 m, plus sloped faces) is drawn by a separate mesher loop for non-full shapes only, and used by the voxel mover and raycast: `floor_cover`, `panel`, `post`, `fence`, `beam`, `roof`, and oriented `slab` and `stairs`. Shapes are 1 m blocks in the first version; cells stay cubes.
+  - **Phasing (decided by Block):** (1) block storage, one branch with no gameplay change; then world generation phase 2 (chunk streaming) builds on it; (2) shapes, with posts and bedding as first users and a benchmark case for a built-up chunk; (3) M5 building content, one system per branch.
 - **Split up `game_authority.gd` (planned by Block; done before the rest of M4, decided by Block and agreed by Kyle).** It had grown past 1,150 lines, which made parallel work and reviews harder. It now keeps only the `request_*` gateway, shared checks and the wiring (about 700 lines), and forwards to focused helpers: `Digging` (cells, spade cuts, placing), `Felling` (trees), `Settling` (slumping, items settling) and `PlayerSurvival` (the M3 meters, death, eating, drinking and sleeping), besides `Gathering`, `Workpieces` and `Fires`.
   - New systems go in their own helper, not in `game_authority.gd`.
 
@@ -659,11 +670,11 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
 7. **Death penalty:** answered by Kyle after the M3 playtest: **keep it for now** (respawn with 80% water, 1500 kcal and nutrients at 40, items left where you died). Revisit after the M6 playtest if needed.
 8. **Field guide unlocks:** show every page from the start (as now), or unlock pages as things are found or made?
 9. **Fur treatment:** fur is treated to shed water with wax or oils (decided by Block). How are they obtained? That needs another mechanic.
-10. **Beams and roofs:** are beams and roofs entities placed at any angle, or cells on the grid? (Block's planned block list has cut timber and beams as blocks.)
-11. **Roof angles and peaks:** which roof angles and peaks are allowed?
+10. **Beams and roofs:** answered by Block (2026-12-16): **cells on the grid,** as block shapes, with one saved record per beam (see "Beams and roofs on the grid" under M5).
+11. **Roof angles and peaks:** answered by Block (2026-12-16): **three pitches, 1:2, 1:1 and 2:1** (about 27°, 45° and 63°), with gable, hip and lean-to peaks (see "Beams and roofs on the grid" under M5).
 12. **Underground supports:** what counts as supported underground, such as how far apart beams can be, and do the wood species or condition matter?
-13. **Block data:** decided by Block: the storage must hold many blocks efficiently, with variants and unique IDs, and leave room for many block types with properties. Today a placed block stores only a material number (one byte: about 250 kinds at most, with no variants or per-block data), and block properties are fixed tables in `voxel_defs.gd`, not data files. Block estimates about 200 block types in early development and over 800 by the Iron Age, so block numbers need at least two bytes (up to about 65,000 kinds). Making room means wider block numbers, block types defined in `data/` like items, and a per-block data layer for variants (species, condition, moisture, fertility), across the world, the save file and the threaded mesher. It has to be ready for M5, where a good portion of the new block types arrive (decided by Block). Still open: its design, which needs more brainstorming, and is a large rework to propose before building.
-14. **Thin pieces:** the planned block list has bark sheets, wattle panels, fences and bedding as thin blocks, but the smallest voxel is a 0.5 m cell. Make them entities, or add thin shapes, as M5 adds slabs and stairs?
+13. **Block data:** answered by Block (2026-12-16): **16-bit block states from `data/blocks.json`, per-chunk palettes over the existing 1-byte arrays, and a sparse per-block data layer,** saved by name (see "Block storage that can grow" under "Code structure"). It lands before chunk streaming and M5.
+14. **Thin pieces:** answered by Block (2026-12-16): **thin shapes on the grid,** not entities: bark sheets and bedding as `floor_cover`, wattle and bark walls as `panel`, stake and withy fences as `fence` (see "Block storage that can grow" under "Code structure").
 15. **Torches:** what is a torch made from (a stick with birch bark, resin or fat?), how long does it burn, and what puts it out (water, and rain once weather exists)? Mullein stalks dipped in fat or resin are one decided kind (decided by Block); the rest is still open.
 
 Raised by M3.1 (crafting depth):
@@ -694,4 +705,4 @@ Raised by the hunting and tool research (numbered 25 to 31 after the tall grass 
 31. **Spear-thrower:** worth having, or does the bow cover its role?
 32. **World size for phase 1:** about 512 × 512 m to start (suggested), or larger? Kyle hasn't weighed in yet.
 33. **Water in phase 1:** still water at stepped levels only (suggested), or some flow (currents that move items, water refilling dug cells)?
-34. **Later world generation phases:** streaming with the block storage rework before M5, and caves with M5 lighting and M8 mining (suggested). Not yet placed.
+34. **Later world generation phases:** streaming built on the block storage rework, which lands first, both before M5 (order decided by Block, 2026-12-16; exact placement still open), and caves with M5 lighting and M8 mining (suggested). Not yet placed.
