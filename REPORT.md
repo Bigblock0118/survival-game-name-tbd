@@ -266,6 +266,14 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
 
+## Also in this build: M4.1 batch 4 step 1, tool forms, stone-tipped spear and birch tar (first draft)
+
+- `data/tool_forms.json` (new, loaded and validated by `GameData`): every tool and head names a `form`. `ToolDefs.tool_data` merges the form's actions under the item's own, and `ToolDefs.edge_mult` scales durability by the edge material's new `edge_retention` trait (chert 70 = x1.0).
+- New items: spear point (knapped from a sharp flake), stone-tipped spear (pole, point, optional glue, cordage; hits harder than the wooden spear and throws further), birch tar (8 dry birch bark burned against a stone beside a fire). Birch tar is the first glue every hafting step tries (x1.15).
+- A sharp flake can now be laid down, to knap a spear point; re-edging still needs a worn one. Its smoke check was updated.
+- Spear-thrower: Block answered question 31 (add it); it comes with the bow.
+- 3 icons; 11 new smoke checks.
+
 ## Also in this build: M4.1 weaving (first draft)
 
 - A new recipe kind, `weave` (`Weaving`), built the way Block chose: the withies are laid as a workpiece, and in the crafting panel you work the grid row by row. Left click passes the weft over a crossing and right click passes it under, to match the pattern. A wrong crossing is a mistake, like in knapping. Past `max_mistakes` the weave is unpicked: you get the stock back and nothing else is used. The `extras` are used when the weave is finished. Weaving is its own skill.

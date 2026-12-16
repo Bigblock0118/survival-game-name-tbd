@@ -28,11 +28,48 @@ const REACH := 3.5   # metres from the eye
 static func tool_data(tool_id: String) -> Dictionary:
 	if tool_id == HAND:
 		return GameData.bare_hands().get("tool", {})
-	return GameData.item(tool_id).get("tool", {})
+	var d := GameData.item(tool_id)
+	var own: Dictionary = d.get("tool", {})
+	var fm: Dictionary = GameData.form(str(d.get("form", ""))).get("tool", {}) if d.has("form") else {}
+	if fm.is_empty():
+		return own
+	var out := fm.duplicate()
+	for k in own:
+		out[k] = own[k]   # the item's own numbers override its form's
+	return out
 
 
 static func is_tool_item(item_id: String) -> bool:
-	return not GameData.item(item_id).get("tool", {}).is_empty()
+	return not tool_data(item_id).is_empty()
+
+
+## The tool form of an item ("" if none): tool_forms.json.
+static func form_of(item_id: String) -> String:
+	return str(GameData.item(item_id).get("form", ""))
+
+
+## Durability multiplier from the material of the form's edge part:
+## edge_retention / edge_ref (chert = 1.0). 1.0 without an edge part.
+static func edge_mult(st: Dictionary) -> float:
+	var fm := GameData.form(form_of(st.get("item", "")))
+	var role := str(fm.get("edge_role", ""))
+	if role == "":
+		return 1.0
+	var mat := ""
+	for p in st.get("state", {}).get("parts", []):
+		if p.get("role", "") == role:
+			mat = str(p.get("material", ""))
+			break
+	if mat == "":
+		for p in GameData.item(st["item"]).get("parts", []):
+			if p.get("role", "") == role:
+				mat = str(p.get("default", ""))
+				break
+	var er := float(GameData.material(mat).get("traits", {}).get("edge_retention", -1.0))
+	if er < 0.0:
+		return 1.0
+	var cfg := GameData.form("")
+	return clampf(er / float(cfg["edge_ref"]), float(cfg.get("edge_mult_min", 0.3)), float(cfg.get("edge_mult_max", 2.0)))
 
 
 static func label(tool_id: String) -> String:
