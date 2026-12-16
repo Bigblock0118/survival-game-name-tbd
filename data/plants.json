@@ -1,0 +1,26 @@
+{
+	"_species_about": "Wild plants (M4 foraging). Each species is a patch entity in the world; E gathers everything in 'gives' (raw stock takes material and condition). A picked patch regrows after regrow_days game days. where: valley (damp ground near the stream), meadow (open grass away from it), stream_edge (in the shallows at the stream's edge, rooted in the bed under the water), forest. dig: the plant has to be dug up (hold LMB with a digging tool) instead of picked with E; work is the total loosening damage needed (a tool's loosen damage per swing). density: chance per scatter cell (7 blocks). color: scatter colour [r, g, b].",
+	"species": {
+		"nettle": {"name": "Nettle patch", "where": "valley", "density": 0.5, "regrow_days": 4, "color": [0.27, 0.42, 0.2],
+			"gives": [{"item": "nettle_stalks", "count": 4, "material": "nettle", "condition": "fresh"}, {"item": "nettle_tops", "count": 2}]},
+		"ramps": {"name": "Ramps (wild leek)", "where": "valley", "density": 0.3, "regrow_days": 3, "color": [0.32, 0.55, 0.28],
+			"gives": [{"item": "ramps", "count": 3}]},
+		"cattail": {"name": "Cattails", "where": "stream_edge", "density": 0.6, "regrow_days": 5, "color": [0.45, 0.5, 0.22],
+			"dig": {"work": 2.0},
+			"gives": [{"item": "cattail_root", "count": 2}]},
+		"dandelion": {"name": "Dandelions", "where": "meadow", "density": 0.12, "regrow_days": 2, "color": [0.55, 0.6, 0.18],
+			"gives": [{"item": "dandelion_greens", "count": 3}]}
+	},
+	"_about": "Wild plants: 'species' are patch entities (M4 foraging); 'tall_grass' grows on blocks rather than as entities (asked for by Block). First draft: every number here is a starting value, and the open questions about grass in ROADMAP.md may change them.",
+	"_tall_grass_about": "Tall grass grows on top of every exposed grass block, except a seeded share of bare turf (density = the share of grass blocks that carry it). E on the block pulls it by hand: a full stand gives 'yield' cut grass. A stand you pulled grows back over 'regrow_hours' of game time; it can be gathered again once it is at least 'min_growth' grown, giving yield x growth (rounded down, at least 1). height_m is how tall a full stand is drawn.",
+	"tall_grass": {
+		"density": 0.7,
+		"yield": 3,
+		"regrow_hours": 72.0,
+		"min_growth": 0.5,
+		"height_m": 0.45,
+		"item": "cut_grass",
+		"material": "grass",
+		"condition": "fresh"
+	}
+}

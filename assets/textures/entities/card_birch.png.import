@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b7osr4kmy86dp"
+path="res://.godot/imported/card_birch.png-d310976a38ba2f8434b83deec5aa0116.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/card_birch.png"
+dest_files=["res://.godot/imported/card_birch.png-d310976a38ba2f8434b83deec5aa0116.image"]
+
+[params]
+

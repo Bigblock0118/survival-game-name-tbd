@@ -1,0 +1,262 @@
+class_name PlayerSurvival
+extends RefCounted
+## Survival meters (M3) applied to the players: stepping every player's
+## meters (and every fire) in game time, warmth, water depth, death and
+## respawn, and eating, drinking and sleeping. Survival does the maths; this
+## applies it per player. Split out of GameAuthority (planned by Block, agreed
+## by Kyle). The authority keeps the request_* gateway and its public helpers
+## (survive_now, warmth_c, water_depth...) and forwards here; changes go only
+## through the authority given, so the one-gateway rule holds.
+
+const MAX_HOURS := 48.0   # longer jumps (debug) skip the excess
+
+
+## Degrees C added to the air this player feels, by source (fire, shelter...).
+static func warmth_breakdown(a: GameAuthority, pid: int) -> Dictionary:
+	var out := {}
+	for k in a.warmth_sources:
+		var c: float = float((a.warmth_sources[k] as Callable).call(pid))
+		if absf(c) > 0.001:
+			out[k] = c
+	if absf(a.debug_warmth_c) > 0.001:
+		out["debug warmth"] = a.debug_warmth_c
+	return out
+
+
+static func warmth_c(a: GameAuthority, pid: int) -> float:
+	var t := 0.0
+	for k in a.warmth_sources:
+		t += float((a.warmth_sources[k] as Callable).call(pid))
+	return t + a.debug_warmth_c
+
+
+## How deep the water is where the player stands, in metres (0 = dry).
+## The water line is the top of the column of water cells from the feet up.
+static func water_depth(a: GameAuthority, pid: int) -> float:
+	var p: Vector3 = a.players[pid]["pos"]
+	var x := floori(p.x * 2.0)
+	var z := floori(p.z * 2.0)
+	var y := floori((p.y + 0.05) * 2.0)
+	if a.world.get_micro(x, y, z) != VoxelDefs.WATER:
+		return 0.0
+	var top := y
+	while top - y < 8 and a.world.get_micro(x, top + 1, z) == VoxelDefs.WATER:
+		top += 1
+	return maxf(0.0, (top + 1) * 0.5 - p.y)
+
+
+## Movement exertion over the last `real_s` real seconds, from distance moved.
+static func move_activity(a: GameAuthority, pid: int, real_s: float) -> float:
+	var act := Survival.cfg("activity")
+	var mps := float(a.players[pid].get("move_m", 0.0)) / maxf(real_s, 0.001)
+	if mps > float(act["sprint_above_mps"]):
+		return float(act["sprint"])
+	if mps > float(act["walk_above_mps"]):
+		return float(act["walk"])
+	return 0.0
+
+
+## Step every player's meters, and every fire, up to the clock's time, in
+## fixed game-minute steps (deterministic). Fires step first in each minute,
+## so the warmth a player feels follows the fire as it burns down.
+static func step_all(a: GameAuthority) -> void:
+	var clock := a.clock
+	if a.survived_until < 0.0 or clock.hours < a.survived_until:
+		a.survived_until = clock.hours
+	var step := Survival.STEP_HOURS
+	if clock.hours - a.survived_until > MAX_HOURS:
+		# Debug jumps: fires burn through the skipped time in one go.
+		Fires.step_all(a, clock.hours - MAX_HOURS - a.survived_until)
+		HotStones.step_all(a, clock.hours - MAX_HOURS - a.survived_until)
+		a.survived_until = clock.hours - MAX_HOURS
+	var steps := int((clock.hours - a.survived_until) / step)
+	if steps <= 0:
+		return
+	var real_s := steps * step * GameClock.REAL_SECONDS_PER_DAY / 24.0 / maxf(clock.time_scale, 1.0)
+	var work_level := float(Survival.cfg("activity")["work"])
+	var live := {}   # pid -> [move activity, water depth, status before]
+	for pid in a.players:
+		var p: Dictionary = a.players[pid]
+		var move_act := move_activity(a, pid, real_s)
+		p["move_m"] = 0.0
+		if not a.survival_frozen:
+			live[pid] = [move_act, water_depth(a, pid), Survival.status_key(p["vitals"])]
+	for i in steps:
+		var t := a.survived_until + (i + 0.5) * step
+		Fires.step_all(a, step)
+		HotStones.step_all(a, step)
+		for pid in live.keys():
+			var p: Dictionary = a.players[pid]
+			var v: Dictionary = p["vitals"]
+			var act := work_level if t < float(p.get("active_until", -1.0)) else float(live[pid][0])
+			var ctx := {"air_c": Survival.air_c(t), "warmth_c": warmth_c(a, pid), "activity": act, "water_depth_m": live[pid][1]}
+			for ev in Survival.step(v, step, ctx):
+				if ev["kind"] == "death":
+					die(a, pid, ev["cause"])
+					live.erase(pid)
+					break
+				a.feedback.emit(pid, ev["text"])
+	for pid in live:
+		var after := Survival.status_key(a.players[pid]["vitals"])
+		if after != live[pid][2]:
+			announce_status(a, pid, live[pid][2], after)
+	a.survived_until += steps * step
+	update_time_scale(a)
+
+
+## Tell the player when a meter crosses into a new stage.
+static func announce_status(a: GameAuthority, pid: int, before: String, after: String) -> void:
+	var b := before.split("|")
+	var af := after.split("|")
+	var labels := ["Body", "Water", "Food", "Rest", "Clothes"]
+	for i in mini(af.size(), labels.size()):
+		if i < b.size() and af[i] != b[i] and af[i] != "Asleep" and b[i] != "Asleep":
+			a.feedback.emit(pid, "%s: %s." % [labels[i], af[i]])
+	if af.size() > 5 and b.size() > 5 and af[5] != b[5] and af[5] != "":
+		var groups: Dictionary = Survival.cfg("nutrition")["groups"]
+		for g in af[5].split(","):
+			if not b[5].split(",").has(g):
+				a.feedback.emit(pid, "%s." % groups[g]["low_name"])
+
+
+## While every player sleeps, time runs faster.
+static func update_time_scale(a: GameAuthority) -> void:
+	if a.clock == null:
+		return
+	var all_asleep := not a.players.is_empty()
+	for pid in a.players:
+		if not bool(a.players[pid]["vitals"].get("asleep", false)):
+			all_asleep = false
+	a.clock.time_scale = float(Survival.cfg("fatigue")["sleep_time_scale"]) if all_asleep else 1.0
+
+
+## Death: everything carried stays where the player fell; they start again
+## at their spawn point with fresh meters.
+static func die(a: GameAuthority, pid: int, cause: String) -> void:
+	var p: Dictionary = a.players[pid]
+	var at: Vector3 = p["pos"]
+	var inv := a.inventory(pid)
+	var k := 0
+	for addr in ["back:0"] + hotbar_addrs(inv):
+		var st = Inventory.get_slot(inv, addr)
+		if st == null:
+			continue
+		var off := Vector3(cos(k * 1.3) * 0.5, 0.0, sin(k * 1.3) * 0.5)
+		var pos := at + off
+		pos.y = a.world.ground_height_at(pos.x, pos.z, at.y + 1.0)
+		a._spawn_item(st, pos)
+		k += 1
+	p["inv"] = Inventory.create()
+	p["vitals"] = Survival.respawn_vitals()
+	p["pos"] = p.get("spawn", at)
+	p["move_m"] = 0.0
+	p["active_until"] = -1.0
+	p["deaths"] = int(p.get("deaths", 0)) + 1
+	var why: String = {"hypothermia": "the cold (hypothermia)", "thirst": "thirst", "starvation": "starvation"}.get(cause, cause)
+	a.feedback.emit(pid, "You died of %s. Everything you carried lies where you fell (%d, %d)." % [why, roundi(at.x), roundi(at.z)])
+	a.inventory_changed.emit(pid)
+	a.player_died.emit(pid, cause, at)
+	a.player_respawned.emit(pid, p["pos"])
+	update_time_scale(a)
+
+
+static func hotbar_addrs(inv: Dictionary) -> Array:
+	var out := []
+	for i in Inventory.hotbar_size(inv):
+		out.append("hotbar:%d" % i)
+	return out
+
+
+## Drink a sip from the water cell `mc` (aimed at with E).
+static func drink(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
+	if not a.players.has(pid) or a._asleep(pid):
+		return a._fail(pid, "")
+	if a.world.get_micro(mc.x, mc.y, mc.z) != VoxelDefs.WATER:
+		return a._fail(pid, "There's no water there.")
+	if not a._in_reach(pid, GameAuthority.micro_center(mc)):
+		return a._fail(pid, "Too far away to drink.")
+	var hy := Survival.cfg("hydration")
+	var now: int = a.now_ms.call()
+	if now - int(a.players[pid]["last_sip"]) < int(float(hy["sip_seconds"]) * 1000.0 * 0.9):
+		return {"ok": false, "reason": "rate"}
+	var v := a.vitals(pid)
+	if float(v["water"]) >= 99.5:
+		return a._fail(pid, "You're not thirsty.")
+	a.players[pid]["last_sip"] = now
+	Survival.drink(v)
+	return {"ok": true, "action": "drink", "water": float(v["water"])}
+
+
+## Eat one portion of the food in slot `addr` ("" = the selected hotbar slot).
+static func eat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
+	if not a.players.has(pid) or a._asleep(pid):
+		return a._fail(pid, "")
+	if addr == "":
+		addr = Inventory.selected_addr(a.inventory(pid))
+	var st = Inventory.get_slot(a.inventory(pid), addr)
+	if st == null or not Survival.is_food(st["item"]):
+		return a._fail(pid, "Select some food to eat it.")
+	var item: String = st["item"]
+	var v := a.vitals(pid)
+	var why := Survival.refuse_eat(v, item)
+	if why != "":
+		return a._fail(pid, why)
+	Inventory.remove(a.inventory(pid), addr, 1)
+	Survival.eat(v, item)
+	a.inventory_changed.emit(pid)
+	a.feedback.emit(pid, "You eat the %s (+%d kcal)." % [ItemDefs.item_name(item).to_lower(), int(Survival.food_of(item)["kcal"])])
+	return {"ok": true, "action": "eat", "item": item}
+
+
+## Lie down and sleep where you are (Z). Time runs faster once every player
+## is asleep. You wake when rested, when too cold, or on request_wake.
+static func sleep(a: GameAuthority, pid: int) -> Dictionary:
+	if not a.players.has(pid):
+		return a._fail(pid, "")
+	var v := a.vitals(pid)
+	if a._asleep(pid):
+		return a._fail(pid, "")
+	var fa := Survival.cfg("fatigue")
+	if float(v["awake"]) < float(fa["min_to_sleep"]):
+		return a._fail(pid, "You're not tired enough to sleep.")
+	if float(v["core"]) < float(fa["sleep_min_core_c"]):
+		return a._fail(pid, "Too cold to sleep. Warm up first: sit by a fire.")
+	if water_depth(a, pid) > 0.0:
+		return a._fail(pid, "You can't sleep in the water.")
+	v["asleep"] = true
+	update_time_scale(a)
+	return {"ok": true, "action": "sleep"}
+
+
+static func wake(a: GameAuthority, pid: int) -> Dictionary:
+	if not a.players.has(pid) or not a._asleep(pid):
+		return a._fail(pid, "")
+	a.vitals(pid)["asleep"] = false
+	update_time_scale(a)
+	a.feedback.emit(pid, "You get up.")
+	return {"ok": true, "action": "wake"}
+
+
+## "Tired, mild hypothermia": the states that hold the player back now.
+static func body_summary(a: GameAuthority, pid: int) -> String:
+	var v := a.vitals(pid)
+	var parts := PackedStringArray()
+	for pair in [[Survival.rest_stage(v), "craft"], [Survival.temp_stage(v), "craft"], [Survival.water_stage(v), "craft"],
+			[Survival.food_stage(v), "craft"]]:
+		var st: Dictionary = pair[0]
+		if not st.is_empty() and float(st.get("craft", 1.0)) < 0.999:
+			parts.append(st["name"])
+	var groups: Dictionary = Survival.cfg("nutrition")["groups"]
+	for g in Survival.low_groups(v):
+		if float(groups[g].get("craft", 1.0)) < 0.999:
+			parts.append(groups[g]["name"].to_lower() + " low")
+	return ", ".join(parts).to_lower()
+
+
+## Debug (F6): fill every meter and warm the player up.
+static func debug_refill(a: GameAuthority, pid: int) -> void:
+	var v := Survival.new_vitals()
+	v["water"] = 100.0
+	v["awake"] = 0.0
+	a.players[pid]["vitals"] = v
+	update_time_scale(a)

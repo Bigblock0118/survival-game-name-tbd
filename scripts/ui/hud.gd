@@ -25,13 +25,35 @@ Craft       right mouse with stock (stick, nodule, raw timber, stalks,
 Repair      right mouse with a worn stone tool or digging stick lays it
             down; hold left mouse on it to re-edge (a bit worse each time)
 Scoop       hold E on loose material (by hand, whatever you hold)
-Pick up     E on an item on the ground; E on nettles gathers them
+Pick up     E on an item on the ground; E on nettles or tall grass
+            gathers them
 Drink       hold E while looking at water
+Container   right mouse with a bark water container: at water it fills,
+            anywhere else you drink a sip from it
 Eat         right mouse with food selected (at a fire it cooks instead)
 Fire        right mouse with a tinder bundle lays a fire on the ground;
-            add sticks (kindling) and raw timber (fuel) the same way,
+            add kindling (sticks or split kindling) and firewood or
+            raw timber (fuel) the same way,
             then hold left mouse on it with a fire drill to light it
 Cook        right mouse with raw food at a lit fire; E takes it off
+Boil        right mouse a filled bark container onto embers, then raw
+            food into it; E takes the boiled food, then the pot
+Stones      right mouse a hammerstone or chert onto a fire to heat it;
+            set a filled bark tub down, add raw food, then with tongs
+            hold left mouse on the fire and then on the tub to move
+            hot stones across until it boils
+Firewood    drop raw timber (Q) and hold left mouse on it with an axe
+            to split it; an axe or sharp flake on firewood or a stick
+            makes kindling (and scraps: dry scraps are tinder)
+Woodpile    right mouse with firewood starts one; stack any wood on it.
+            Wood dries only in a woodpile; E takes the driest piece
+Harden      right mouse a digging stick onto embers to fire-harden its
+            point; E takes it off after about 10 minutes, before it chars
+Resin       hold left mouse on a spruce with a sharp flake to scrape
+            resin; warm it with wood ash beside a fire into pitch, an
+            optional glue step when hafting that raises quality
+Rack        right mouse with a drying rack sets it up; hang birch bark
+            on it to dry (bark dries only on a rack); E takes it back
 Sleep       Z to lie down (and Z to get up); time runs x10 asleep
 Drop        Q drops one, Ctrl+Q the whole stack
 Inventory   Tab: drag to move, Ctrl+drag moves one,

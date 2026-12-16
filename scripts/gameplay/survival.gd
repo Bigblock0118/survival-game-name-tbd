@@ -284,6 +284,8 @@ static func refuse_eat(v: Dictionary, item_id: String) -> String:
 	var f := food_of(item_id)
 	if f.is_empty():
 		return "You can't eat that."
+	if GameData.item(item_id).has("eat_refuse"):
+		return str(GameData.item(item_id)["eat_refuse"])
 	if float(v["stomach"]) + float(f["bulk"]) > float(cfg("nutrition")["stomach_size"]) + 0.001:
 		return "You're full. Wait a while before eating more."
 	return ""

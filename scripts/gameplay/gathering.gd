@@ -6,7 +6,8 @@ extends RefCounted
 ##   - raw timber (item ID "billet"): hold LMB on a felled log with an axe to
 ##     cut a 0.5 m length;
 ##   - a felled tree drops green sticks from its crown;
-##   - curing: green wood seasons and fresh fibre rets over game time.
+##   - curing: green wood seasons (only in a woodpile) and fresh fibre rets
+##     (only on the ground) over game time.
 ## Fallen sticks, stones and chert nodules lying in the world are ordinary
 ## item entities (picked up with E).
 
@@ -24,21 +25,136 @@ static func stack_of(item: String, material: String, condition: String, count :=
 # --- plants ------------------------------------------------------------------
 
 static func make_nettle(pos: Vector3) -> Dictionary:
-	return {"type": "plant", "species": "nettle", "pos": pos, "stalks": NETTLE_STALKS}
+	return make_plant("nettle", pos)
 
 
-static func gather_plant(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
-	var st := stack_of("nettle_stalks", "nettle", "fresh", int(e.get("stalks", NETTLE_STALKS)))
-	var n := a.give_stack(pid, st)
-	if n <= 0:
-		return a._fail(pid, a._room_for(pid, "nettle_stalks"))
-	if n < int(st["count"]):
-		e["stalks"] = int(st["count"]) - n
+## A wild plant patch (data/plants.json). "picked_h" (game hours) marks a
+## picked patch; it regrows regrow_days later (Gathering.regrow).
+static func make_plant(species: String, pos: Vector3) -> Dictionary:
+	return {"type": "plant", "species": species, "pos": pos}
+
+
+static func plant_picked(e: Dictionary) -> bool:
+	return e.has("picked_h")
+
+
+## Game hours until a picked patch is back (0 if it isn't picked).
+static func regrow_left(a: GameAuthority, e: Dictionary) -> float:
+	if not plant_picked(e):
+		return 0.0
+	var d := GameData.plant(e["species"])
+	return maxf(0.0, float(e["picked_h"]) + float(d.get("regrow_days", 3.0)) * 24.0 - a.clock.hours)
+
+
+## What E on the patch gives now: [{item, count, material, condition}],
+## minus anything left behind last time ("left" when the pack was full).
+static func plant_gives(e: Dictionary) -> Array:
+	if e.has("left"):
+		return e["left"]
+	var out := []
+	for g in GameData.plant(e["species"]).get("gives", []):
+		out.append((g as Dictionary).duplicate())
+	if e.has("stalks"):   # saves from before M4 foraging
+		out[0]["count"] = int(e["stalks"])
+	return out
+
+
+static func _give_stack(g: Dictionary) -> Dictionary:
+	if g.has("material"):
+		return stack_of(g["item"], g["material"], g["condition"], int(g["count"]))
+	return Quality.make_stack(g["item"], int(g["count"]))
+
+
+## Plants that are dug up (cattail roots) rather than picked with E.
+static func plant_dug(e: Dictionary) -> bool:
+	return GameData.plant(e.get("species", "")).has("dig")
+
+
+static func can_dig_plant(tool_id: String) -> bool:
+	return ToolDefs.tool_data(tool_id).has("loosen")
+
+
+static func dig_plant_seconds(tool_id: String, q: float) -> float:
+	return float(ToolDefs.tool_data(tool_id)["loosen"]["swing"]) / Quality.tool_speed(q)
+
+
+static func dig_plant_swings(e: Dictionary, tool_id: String) -> int:
+	var dmg := maxf(0.05, float(ToolDefs.tool_data(tool_id).get("loosen", {}).get("damage", 0.5)))
+	return maxi(1, ceili(float(GameData.plant(e["species"])["dig"]["work"]) / dmg - 0.0001))
+
+
+## Hold LMB with a digging tool on a plant that is dug up: loosen the bed
+## around it, then the roots come up (they go in the pack like picking).
+static func dig_plant(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float) -> Dictionary:
+	if plant_picked(e) and not e.has("left"):
+		return a._fail(pid, "Dug out already. It grows back in about %s." % Fires.game_time(regrow_left(a, e)))
+	if not a._rate_ok(pid, dig_plant_seconds(tool_id, q)):
+		return {"ok": false, "reason": "rate"}
+	e["dig_work"] = int(e.get("dig_work", 0)) + 1
+	var need := dig_plant_swings(e, tool_id)
+	var res := {"ok": true, "action": "dig_plant", "progress": float(e["dig_work"]) / need}
+	a._wear_held(pid, tool_id, -1, res)
+	if int(e["dig_work"]) < need:
 		a.entities.changed(id)
+		return res
+	e["dig_work"] = 0
+	var got := _gather(a, pid, id, e)
+	if got.get("ok", false):
+		res["completed"] = true
+		res["count"] = got["count"]
+	return res
+
+
+## E on a wild plant patch: gather everything on it. The patch stays, picked,
+## and regrows over game days; what didn't fit stays on it.
+static func gather_plant(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	var d := GameData.plant(e["species"])
+	var name := str(d.get("name", e["species"]))
+	if plant_picked(e) and not e.has("left"):
+		var h := regrow_left(a, e)
+		return a._fail(pid, "%s: picked clean. It grows back in about %s." % [name, Fires.game_time(h)])
+	if plant_dug(e) and not e.has("left"):
+		return a._fail(pid, "%s: the roots are deep in the mud. Dig them out: hold the left mouse button with a digging stick." % name)
+	return _gather(a, pid, id, e)
+
+
+static func _gather(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	var left := []
+	var got := PackedStringArray()
+	var total := 0
+	for g in plant_gives(e):
+		var st := _give_stack(g)
+		var n := a.give_stack(pid, st)
+		total += n
+		if n > 0:
+			got.append("%d %s" % [n, ItemDefs.item_name(g["item"]).to_lower()])
+		if n < int(g["count"]):
+			var rest := (g as Dictionary).duplicate()
+			rest["count"] = int(g["count"]) - n
+			left.append(rest)
+	if total <= 0:
+		return a._fail(pid, a._room_for(pid, str(plant_gives(e)[0]["item"])))
+	e.erase("stalks")
+	if left.is_empty():
+		e.erase("left")
 	else:
-		a.entities.remove(id)
-	a.feedback.emit(pid, "Gathered %d nettle stalks (fresh). Spread them on the ground for a day to ret before twisting cordage." % n)
-	return {"ok": true, "action": "gather", "count": n}
+		e["left"] = left
+	if not plant_picked(e):
+		e["picked_h"] = a.clock.hours
+	a.entities.changed(id)
+	var tip := ""
+	if e["species"] == "nettle":
+		tip = "  Spread the stalks on the ground for a day to ret before twisting cordage; boil the tops to eat them."
+	a.feedback.emit(pid, "Gathered %s.%s%s" % [", ".join(got), "  No room for the rest: it's still on the plant." if not left.is_empty() else "", tip])
+	return {"ok": true, "action": "gather", "count": total}
+
+
+## Picked patches whose regrow_days have passed come back. Called with curing.
+static func regrow(a: GameAuthority, id: int, e: Dictionary) -> void:
+	if plant_picked(e) and regrow_left(a, e) <= 0.0:
+		e.erase("picked_h")
+		e.erase("left")
+		a.entities.changed(id)
 
 
 # --- bark --------------------------------------------------------------------
@@ -77,6 +193,40 @@ static func strip(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 	a.entities.changed(id)
 	a._wear_held(pid, tool_id, -1, res)
 	return res
+
+
+# --- roots -------------------------------------------------------------------
+
+## Loosening soil near a standing tree whose species an item digs up (the
+## item's "dig" entry, e.g. spruce root near spruce) turns up one, up to
+## per_tree from each tree. Returns the item given, or "".
+static func dig_root(a: GameAuthority, pid: int, mc: Vector3i, m: int) -> String:
+	if m != VoxelDefs.DIRT and m != VoxelDefs.GRASS:
+		return ""
+	var at := GameAuthority.micro_center(mc)
+	for iid in GameData.items():
+		var dg: Dictionary = GameData.item(iid).get("dig", {})
+		if dg.is_empty():
+			continue
+		var r: float = float(dg["radius_m"])
+		for t in a.entities.near(at, r + 1.0, "tree"):
+			if t["species"] != dg["near"] or Vector2(at.x - t["pos"].x, at.z - t["pos"].z).length() > r:
+				continue
+			if absf(at.y - float(t["pos"].y)) > 2.5:
+				continue
+			var key: String = "roots_" + str(iid)
+			var left := int(t.get(key, int(dg["per_tree"])))
+			if left <= 0:
+				continue
+			var part: Dictionary = GameData.item(iid)["parts"][0]
+			var st := stack_of(iid, part["default"], part["default_condition"])
+			if a.give_stack(pid, st) == 0:
+				a._spawn_item(st, at + Vector3(0, 0.3, 0))
+			t[key] = left - 1
+			a.entities.changed(int(t["id"]))
+			a.feedback.emit(pid, "You turn up a %s (%d more near this tree)." % [ItemDefs.item_name(iid).to_lower(), left - 1])
+			return iid
+	return ""
 
 
 # --- logs --------------------------------------------------------------------
@@ -144,7 +294,7 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 		var inv := a.inventory(pid)
 		var changed := false
 		for pair in Inventory.stacks(inv):
-			if Curing.advance(pair[1], hours, false):
+			if Curing.advance(pair[1], hours, Curing.CARRIED):
 				changed = true
 		if changed:
 			a.inventory_changed.emit(pid)
@@ -152,11 +302,29 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 		var e: Dictionary = a.entities.entities[id]
 		match e["type"]:
 			"item":
-				if Curing.advance(e, hours, true):
+				if Embers.burned_out(a, e):
+					a.entities.remove(id)
+					continue
+				var cured := Curing.advance(e, hours, Curing.GROUND)
+				if Sealing.leak(e, hours) or cured:
+					a.entities.changed(id)
+			"vessel":
+				if Sealing.leak(e["stack"], hours):
+					a.entities.changed(id)
+			"fire":
+				if Boiling.has_pot(e) and Sealing.leak(e["pot"]["stack"], hours):
 					a.entities.changed(id)
 			"log":
 				if Curing.advance_log(e, hours):
 					a.entities.changed(id)
 			"workpiece":
-				if Curing.advance(e["src"], hours, true):
+				if Curing.advance(e["src"], hours, Curing.GROUND):
+					a.entities.changed(id)
+			"plant":
+				regrow(a, id, e)
+			"woodpile":
+				if Woodpiles.cure(e, hours):
+					a.entities.changed(id)
+			"rack":
+				if DryingRacks.cure(e, hours):
 					a.entities.changed(id)

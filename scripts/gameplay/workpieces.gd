@@ -186,8 +186,15 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 		return a._fail(pid, "Press E to choose what to make from it.")
 	if r["kind"] == "pattern":
 		return a._fail(pid, "Press E to work it.")
+	_skip_optional(a, pid, id, e)
 	var sg := Crafting.current_stage(e)
 	var ht := a.held_tool(pid)
+	if bool(sg.get("optional", false)) and int(e["hits"]) == 0 and missing(a, pid, sg.get("uses", {})) != "":
+		# An optional last stage (sealing with pitch) with nothing to do it: finish without it.
+		a.feedback.emit(pid, "No %s: skipping \"%s\"." % [Crafting._uses_text(sg["uses"]), str(sg["verb"]).to_lower()])
+		return _finish(a, pid, id, e, ht, {"ok": true, "action": "craft", "progress": 1.0})
+	if bool(sg.get("fire", false)) and not Resin.fire_near(a, e["pos"]):
+		return a._fail(pid, "To %s you need a burning fire or embers right beside the workpiece." % str(sg["verb"]).to_lower())
 	if not Crafting.tool_ok(sg, ht[0]):
 		return a._fail(pid, "Hold %s on the hotbar to %s." % [Crafting.tool_word(sg), str(sg["verb"]).to_lower()])
 	var uses: Dictionary = sg.get("uses", {})
@@ -214,6 +221,10 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	e["taken"] = taken
 	if not uses.is_empty():
 		a.inventory_changed.emit(pid)
+	if sg.has("glue"):
+		e["glued"] = float(sg["glue"])
+	if bool(sg.get("seal", false)):
+		e["sealed"] = true
 	var ss := Crafting.stages(r)
 	if int(e.get("stage", 0)) + 1 >= ss.size():
 		return _finish(a, pid, id, e, ht, out)
@@ -224,12 +235,30 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	e["stage"] = int(e.get("stage", 0)) + 1
 	e["hits"] = 0
 	var nxt: Dictionary = ss[int(e["stage"])]
+	if int(e["stage"]) == ss.size() - 1 and bool(nxt.get("optional", false)) and missing(a, pid, nxt.get("uses", {})) != "":
+		# Nothing for an optional last stage (sealing with pitch): finish without it.
+		return _finish(a, pid, id, e, ht, out)
 	var need := "" if nxt.get("uses", {}).is_empty() else " (uses %s)" % Crafting._uses_text(nxt["uses"])
+	if bool(nxt.get("optional", false)):
+		need = " (optional: uses %s; skipped if you have none)" % Crafting._uses_text(nxt["uses"])
 	var tool_txt := "" if nxt.get("tool", "") == "" else ", with %s" % Crafting.tool_word(nxt)
 	a.feedback.emit(pid, "Done: %s. Next: %s%s%s." % [str(sg["verb"]).to_lower(), str(nxt["verb"]).to_lower(), tool_txt, need])
 	out["stage_done"] = true
 	a.entities.changed(id)
 	return out
+
+
+## An optional stage (gluing with pitch) whose items the player doesn't have
+## is skipped: the job moves on to the next stage.
+static func _skip_optional(a: GameAuthority, pid: int, id: int, e: Dictionary) -> void:
+	var ss := Crafting.stages(Crafting.recipe_of(e))
+	while int(e.get("stage", 0)) < ss.size() - 1 and int(e["hits"]) == 0:
+		var sg: Dictionary = ss[int(e.get("stage", 0))]
+		if not bool(sg.get("optional", false)) or missing(a, pid, sg.get("uses", {})) == "":
+			return
+		e["stage"] = int(e.get("stage", 0)) + 1
+		a.feedback.emit(pid, "No %s: skipping \"%s\"." % [Crafting._uses_text(sg["uses"]), str(sg["verb"]).to_lower()])
+		a.entities.changed(id)
 
 
 ## Seconds between swings or strikes on this workpiece with the held tool.
@@ -336,6 +365,8 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Arra
 			extras[k] = Inventory.take_item(a.inventory(pid), k, int(ex[k]))
 	var kind := Skills.kind_of(r)
 	var st := Crafting.output_stack(e, extras, ht[0], ht[1], a.craft_mods(pid), a.skill_level(pid, kind))
+	if bool(e.get("sealed", false)):
+		st["sealed"] = true
 	a.entities.remove(id)
 	_practice(a, pid, kind, float(Skills.cfg()["xp_per_finish"]))
 	out["completed"] = true

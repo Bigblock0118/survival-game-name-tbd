@@ -127,6 +127,12 @@ func _draw() -> void:
 ## Placeholder icons until the visual pass: a pile for loose material, a
 ## cube for blocks, a hafted shape for tools, a basket for containers.
 func _draw_icon(d: Dictionary, id: String, st: Dictionary, r: Rect2) -> void:
+	# A painted icon from data/textures.json wins; otherwise the drawn placeholder.
+	var tex := BlockTextures.icon(id)
+	if tex != null:
+		var side := minf(r.size.x, r.size.y) + 4.0
+		draw_texture_rect(tex, Rect2(r.get_center() - Vector2(side, side) * 0.5, Vector2(side, side)), false)
+		return
 	var col := ItemDefs.color(id)
 	var c := r.get_center()
 	match d.get("category", ""):

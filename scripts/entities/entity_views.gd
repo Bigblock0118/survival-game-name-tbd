@@ -5,7 +5,7 @@ extends Node3D
 ## Items lying on the ground and plants (thousands after M2's scatter) are
 ## also MultiMeshes, one per shape. Stumps, logs and workpieces are
 ## individual nodes (there are few).
-## Early spring: oak and birch are bare (trunk + branches), conifers are green.
+## Every tree is in leaf or needle (decided by Block); crown shapes follow the species.
 
 var entities: EntityManager
 var _nodes := {}                 # id -> Node3D
@@ -13,20 +13,26 @@ var _trees_dirty := true
 var _trunks: MultiMeshInstance3D
 var _branches: MultiMeshInstance3D
 var _cones: MultiMeshInstance3D
-var _material: StandardMaterial3D
+var _clusters: MultiMeshInstance3D   # dark cores of leaf and needle clumps (spheres)
+var _cards: MultiMeshInstance3D      # the clumps' leaf cards (cut-out sprays)
+var _sprays: MultiMeshInstance3D     # spruce branch cards (one drooping branch each)
+var _material: ShaderMaterial
 var shadows := true
 var _scatter := {}               # shape -> MultiMeshInstance3D
 var _scatter_dirty := true
 const SCATTER_TYPES := ["item", "plant"]
+const ENTITY_SHADER := "res://scripts/entities/entity_textured.gdshader"
+const UNTEXTURED := Color(-1.0, 0.0, 1.0, 0.0)   # instance custom data: no texture
 
 
 func _init(e: EntityManager) -> void:
 	name = "EntityViews"
 	entities = e
-	_material = StandardMaterial3D.new()
-	_material.vertex_color_use_as_albedo = true
-	_material.vertex_color_is_srgb = true
-	_material.roughness = 1.0
+	# Bark, needles and plant sprites from BlockTextures' array; anything
+	# without a texture keeps its flat instance colour (see the shader).
+	_material = ShaderMaterial.new()
+	_material.shader = load(ENTITY_SHADER)
+	_material.set_shader_parameter("textures", BlockTextures.texture_array())
 	var trunk_mesh := CylinderMesh.new()
 	trunk_mesh.top_radius = 0.8
 	trunk_mesh.bottom_radius = 1.0
@@ -43,11 +49,19 @@ func _init(e: EntityManager) -> void:
 	cone_mesh.top_radius = 0.0
 	cone_mesh.bottom_radius = 1.0
 	cone_mesh.height = 1.0
-	cone_mesh.radial_segments = 8
+	cone_mesh.radial_segments = 10
 	cone_mesh.rings = 1
 	_trunks = _mmi(trunk_mesh)
 	_branches = _mmi(branch_mesh)
 	_cones = _mmi(cone_mesh)
+	var cluster_mesh := SphereMesh.new()
+	cluster_mesh.radius = 1.0
+	cluster_mesh.height = 2.0
+	cluster_mesh.radial_segments = 10
+	cluster_mesh.rings = 6
+	_clusters = _mmi(cluster_mesh)
+	_cards = _mmi(_card_clump(11, 9))
+	_sprays = _mmi(_branch_card())
 	for shape in ["rod", "rock", "flake", "bundle", "sheet", "cord", "log", "box", "pile", "plant"]:
 		_scatter[shape] = _mmi(_shape_mesh(shape))
 	e.entity_added.connect(_on_added)
@@ -60,6 +74,7 @@ func _mmi(mesh: Mesh) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
+	mm.use_custom_data = true
 	mm.mesh = mesh
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
@@ -109,16 +124,45 @@ static func _shape_mesh(shape: String) -> Mesh:
 			m.rings = 1
 			return m
 		"plant":
-			var m := CylinderMesh.new()
-			m.top_radius = 0.12
-			m.bottom_radius = 0.3
-			m.height = 0.6
-			m.radial_segments = 6
-			m.rings = 1
-			return m
+			return _cross_quads(0.6, 0.6)
 	var b := BoxMesh.new()
 	b.size = Vector3(0.3, 0.22, 0.3)
 	return b
+
+
+## Two crossed vertical quads (w wide, h tall, centred on the origin) for a
+## cut-out plant sprite. Normals point up so both sides light evenly.
+static func _cross_quads(w: float, h: float) -> ArrayMesh:
+	var v := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var n := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for k in 2:
+		var dir := Vector3(w * 0.5, 0, 0) if k == 0 else Vector3(0, 0, w * 0.5)
+		var b := v.size()
+		v.append_array([-dir + Vector3(0, -h * 0.5, 0), dir + Vector3(0, -h * 0.5, 0), dir + Vector3(0, h * 0.5, 0), -dir + Vector3(0, h * 0.5, 0)])
+		uv.append_array([Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)])
+		for i in 4:
+			n.append(Vector3.UP)
+		idx.append_array([b, b + 2, b + 1, b, b + 3, b + 2])
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_NORMAL] = n
+	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
+
+
+## Instance custom data for an entity texture ("bark.oak"): layer, mode
+## (0 cylinder wrap, 1 sprite), brightness. UNTEXTURED when there is no art.
+static func tex_data(key: String, mode := 0, bright := 1.0) -> Color:
+	var layer := BlockTextures.entity_layer(key)
+	if layer < 0:
+		return UNTEXTURED
+	return Color(float(layer), float(mode), bright, 0.0)
 
 
 static func shape_of(item_id: String) -> String:
@@ -145,7 +189,15 @@ func _rebuild_scatter() -> void:
 		var p: Vector3 = e["pos"]
 		var yaw := float(int(e["id"]) * 2654435761 % 6283) / 1000.0
 		if t == "plant":
-			lists["plant"].append([Transform3D(Basis(Vector3.UP, yaw), p + Vector3(0, 0.3, 0)), Color(0.27, 0.42, 0.2)])
+			var pc: Array = GameData.plant(e["species"]).get("color", [0.27, 0.42, 0.2])
+			var col := Color(float(pc[0]), float(pc[1]), float(pc[2]))
+			var pb := Basis(Vector3.UP, yaw)
+			var picked := Gathering.plant_picked(e)
+			if picked:   # picked: low and dull until it regrows
+				pb = pb.scaled(Vector3(0.8, 0.35, 0.8))
+				col = col.lerp(Color(0.45, 0.4, 0.28), 0.5)
+			lists["plant"].append([Transform3D(pb, p + Vector3(0, 0.1 if picked else 0.3, 0)), col,
+				tex_data("plant." + String(e.get("species", "")), 1)])
 			continue
 		var shape := shape_of(e["item"])
 		var basis := Basis(Vector3.UP, yaw)
@@ -188,7 +240,7 @@ static func item_color(st: Dictionary) -> Color:
 func set_shadows(on: bool) -> void:
 	shadows = on
 	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for mi in [_trunks, _branches, _cones]:
+	for mi in [_trunks, _branches, _cones, _clusters, _cards, _sprays]:
 		mi.cast_shadow = mode
 	for mi in _scatter.values():
 		(mi as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -219,7 +271,7 @@ func _on_changed(id: int) -> void:
 		return
 	if e["type"] in SCATTER_TYPES:
 		_scatter_dirty = true
-	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire"]:
+	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack"]:
 		_nodes[id].queue_free()
 		_nodes.erase(id)
 		_spawn_node(e, false)
@@ -239,36 +291,250 @@ func _on_reset() -> void:
 func _rebuild_trees() -> void:
 	_trees_dirty = false
 	var trees := entities.of_type("tree")
-	var trunks := []
-	var branches := []
-	var cones := []
+	var lists := {"trunks": [], "branches": [], "cones": [], "clusters": [], "cards": [], "sprays": []}
 	for e in trees:
-		var sp: Dictionary = TreeLogic.SPECIES[e["species"]]
-		var p: Vector3 = e["pos"]
-		var h: float = e["height"]
-		var r: float = e["radius"]
-		var bark: Color = sp["bark"]
-		trunks.append([Transform3D(Basis.from_scale(Vector3(r, h, r)), p + Vector3(0, h * 0.5, 0)), bark])
-		var rng := RandomNumberGenerator.new()
-		rng.seed = int(e["id"]) * 7919
-		if sp["conifer"]:
-			var green := Color(0.17, 0.30, 0.19) if e["species"] == "spruce" else Color(0.24, 0.34, 0.20)
-			var w := h * (0.22 if e["species"] == "spruce" else 0.17)
-			cones.append([Transform3D(Basis.from_scale(Vector3(w, h * 0.55, w)), p + Vector3(0, h * 0.55, 0)), green])
-			cones.append([Transform3D(Basis.from_scale(Vector3(w * 0.7, h * 0.4, w * 0.7)), p + Vector3(0, h * 0.82, 0)), green.lightened(0.05)])
-		else:
-			# Bare early-spring crown: 5 angled branches.
-			for k in 5:
-				var yaw := k * TAU / 5.0 + rng.randf() * 0.8
-				var tilt := 0.55 + rng.randf() * 0.35
-				var length := h * (0.28 + rng.randf() * 0.12)
-				var basis := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, tilt)
-				basis = basis * Basis.from_scale(Vector3(r * 0.45, length, r * 0.45))
-				var origin := p + Vector3(0, h * (0.55 + 0.08 * k), 0) + basis.y * 0.5
-				branches.append([Transform3D(basis, origin), bark.darkened(0.05)])
-	_fill(_trunks, trunks)
-	_fill(_branches, branches)
-	_fill(_cones, cones)
+		_tree_parts(e, lists)
+	_fill(_trunks, lists["trunks"])
+	_fill(_branches, lists["branches"])
+	_fill(_cones, lists["cones"])
+	_fill(_clusters, lists["clusters"])
+	_fill(_cards, lists["cards"])
+	_fill(_sprays, lists["sprays"])
+
+
+## The parts of one standing tree, by species (shapes follow the real trees):
+## spruce is a spire of drooping tiers; Scots pine is a tall bare trunk with
+## a flat-topped crown of needle clumps; oak has a short trunk, thick
+## spreading limbs and a broad crown; birch is slender with a narrow oval
+## crown, sometimes in a clump of stems. Every tree is in leaf or needle and
+## grows differently (both decided by Block): the tree's id seeds its limb
+## count, proportions, lopsided crown and forks, and its recorded lean (the
+## one felling uses) tilts the whole tree.
+func _tree_parts(e: Dictionary, lists: Dictionary) -> void:
+	var species := String(e["species"])
+	var sp: Dictionary = TreeLogic.SPECIES[species]
+	var h: float = e["height"]
+	var r: float = e["radius"]
+	var bark: Color = sp["bark"]
+	var bark_tex := tex_data("bark." + species)
+	var branch_tex := tex_data("bark." + species, 0, 0.92)
+	var crown_tex := tex_data("foliage." + species)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(e["id"]) * 7919 + 13
+	var green: Color = {"spruce": Color(0.17, 0.29, 0.19), "pine": Color(0.25, 0.36, 0.27),
+		"oak": Color(0.30, 0.40, 0.20), "birch": Color(0.36, 0.45, 0.23)}.get(species, Color(0.27, 0.38, 0.21))
+	# Built upright at the origin, then leaned and moved into place.
+	var local := {"trunks": [], "branches": [], "cones": [], "clusters": [], "cards": [], "sprays": []}
+	var spread := rng.randf_range(0.8, 1.25)          # crown width
+	var side := rng.randf() * TAU                      # the crown's heavy side
+	var lop := Vector3(cos(side), 0, sin(side)) * h * rng.randf_range(0.0, 0.06)
+	match species:
+		"spruce":
+			# Norway spruce: a spire of whorls. Each whorl is a ring of
+			# drooping branch cards round a thin dark core, so the outline is
+			# made of real branches. Without card art the tiers are solid cones.
+			_limb(Vector3.ZERO, Vector3(0, h * 0.9, 0), r, bark, bark_tex, local, true)
+			var spray_tex := tex_data("card.spruce", 1)
+			var n := rng.randi_range(6, 9)
+			var y0 := h * rng.randf_range(0.1, 0.28)
+			var narrow := rng.randf_range(0.2, 0.29) * spread
+			for i in n:
+				var t := float(i) / float(n - 1)
+				if i > 0 and i < n - 1 and rng.randf() < 0.15:
+					continue   # a gap where a whorl died back
+				var w := h * narrow * (1.0 - t * 0.85) * rng.randf_range(0.82, 1.12)
+				var th := h * 0.24 * (1.0 - t * 0.35) * rng.randf_range(0.85, 1.1)
+				var y := y0 + (h * 0.98 - y0 - th) * t
+				var off := lop * (1.0 - t)
+				var core_w := w if spray_tex == UNTEXTURED else w * 0.6
+				var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(core_w, th, core_w))
+				local["cones"].append([Transform3D(basis, off + Vector3(0, y + th * 0.5, 0)), green,
+					_crown_tint(crown_tex, (0.9 + 0.16 * t) * (1.0 if spray_tex == UNTEXTURED else 0.6))])
+				if spray_tex == UNTEXTURED:
+					continue
+				var count := rng.randi_range(13, 17) - int(t * 5.0)
+				var start := rng.randf() * TAU
+				for k in count:
+					var yaw := start + k * TAU / count + rng.randf_range(-0.25, 0.25)
+					var droop := rng.randf_range(0.15, 0.45)
+					var roll := rng.randf_range(-0.7, 0.7)
+					var length := w * rng.randf_range(1.0, 1.3)
+					var b := Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, -droop) * Basis(Vector3.RIGHT, roll)
+					b = b.scaled(Vector3(length, length * 0.75, length))
+					var tint := spray_tex
+					tint.b = rng.randf_range(0.88, 1.1) * (0.92 + 0.12 * t)
+					local["sprays"].append([Transform3D(b, off * 0.5 + Vector3(0, y + th * 0.85, 0)), green, tint])
+		"pine":
+			# Old pines lose their lower limbs: a long bare trunk, crown on top.
+			var crown_frac := rng.randf_range(0.22, 0.42)
+			var bend := Vector3(cos(side), 0, sin(side)) * h * rng.randf_range(0.0, 0.05)
+			var top := Vector3(0, h * 0.9, 0) + bend
+			_limb(Vector3.ZERO, top, r, bark, bark_tex, local, true)
+			var n := rng.randi_range(4, 8)
+			for k in n:
+				var yaw := rng.randf() * TAU
+				var t := rng.randf()
+				var y := h * (1.0 - crown_frac * (0.9 - 0.8 * t))
+				var out := h * rng.randf_range(0.04, 0.15) * spread * (1.0 - t * 0.5)
+				var c := Vector3(cos(yaw) * out, y, sin(yaw) * out) + bend * (y / h) + lop
+				_limb(Vector3(0, y - h * 0.07, 0) + bend * (y / h), c, r * 0.32, bark, branch_tex, local)
+				var sx := h * rng.randf_range(0.08, 0.13) * spread
+				local["clusters"].append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sx, sx * rng.randf_range(0.4, 0.6), sx * rng.randf_range(0.75, 1.0))), c),
+					green, _crown_tint(crown_tex, rng.randf_range(0.9, 1.08))])
+			var cap := h * rng.randf_range(0.08, 0.12) * spread
+			local["clusters"].append([Transform3D(Basis.from_scale(Vector3(cap, cap * 0.5, cap)), top + Vector3(0, h * 0.06, 0)), green, _crown_tint(crown_tex, 1.04)])
+		"oak":
+			var trunk_top := Vector3(0, h * rng.randf_range(0.45, 0.65), 0)
+			_limb(Vector3.ZERO, trunk_top, r, bark, bark_tex, local, true)
+			var leaders: Array = [trunk_top]
+			if rng.randf() < 0.35:
+				# A forked oak: two leaders from the trunk top.
+				var fy := rng.randf() * TAU
+				for k in 2:
+					var dir := Vector3(cos(fy + k * PI), 0, sin(fy + k * PI))
+					var end := trunk_top + dir * h * 0.1 + Vector3(0, h * 0.14, 0)
+					_limb(trunk_top, end, r * 0.7, bark, branch_tex, local)
+					leaders.append(end)
+			var n := rng.randi_range(4, 8)
+			for k in n:
+				var yaw := k * TAU / n + rng.randf_range(-0.4, 0.4)
+				var reach := h * rng.randf_range(0.16, 0.3) * spread
+				var rise := h * rng.randf_range(0.04, 0.22)
+				var a: Vector3 = leaders[rng.randi() % leaders.size()] - Vector3(0, h * rng.randf_range(0.0, 0.08), 0)
+				var b := a + Vector3(cos(yaw) * reach, rise, sin(yaw) * reach) + lop
+				_limb(a, b, r * rng.randf_range(0.4, 0.6), bark, branch_tex, local)
+				var s := h * rng.randf_range(0.11, 0.18) * spread
+				local["clusters"].append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.6, 0.85), s * rng.randf_range(0.8, 1.0))), b + Vector3(0, s * 0.25, 0)),
+					green, _crown_tint(crown_tex, rng.randf_range(0.88, 1.06))])
+			var cs := h * rng.randf_range(0.17, 0.24) * spread
+			var crown_c := trunk_top + Vector3(0, h * 0.16, 0) + lop
+			local["clusters"].append([Transform3D(Basis.from_scale(Vector3(cs, cs * 0.7, cs)), crown_c), green, _crown_tint(crown_tex, 0.95)])
+			local["clusters"].append([Transform3D(Basis.from_scale(Vector3(cs * 0.7, cs * 0.55, cs * 0.7)), crown_c + Vector3(0, cs * 0.6, 0) - lop * 0.5),
+				green, _crown_tint(crown_tex, 1.05)])
+		_:
+			# Birch: one slender stem, or a clump of two or three from one root.
+			var stems := 1 if rng.randf() < 0.65 else rng.randi_range(2, 3)
+			for st in stems:
+				var sy := rng.randf() * TAU
+				var tilt := 0.0 if stems == 1 else rng.randf_range(0.06, 0.16)
+				var sh := h * (1.0 if st == 0 else rng.randf_range(0.7, 0.92))
+				var top := Vector3(sin(tilt) * cos(sy), cos(tilt), sin(tilt) * sin(sy)) * sh + lop * 0.5
+				_limb(Vector3.ZERO, top, r * (1.0 if st == 0 else 0.75), bark, bark_tex, local, true)
+				var n := rng.randi_range(8, 12)
+				for k in n:
+					var t := float(k) / float(n - 1)
+					var yaw := rng.randf() * TAU
+					var on := top * (0.4 + 0.55 * t)
+					var out := sh * rng.randf_range(0.04, 0.11) * spread * (1.0 - t * 0.6)
+					var c := on + Vector3(cos(yaw) * out, 0, sin(yaw) * out)
+					if k % 2 == 0:
+						_limb(on - Vector3(0, sh * 0.05, 0), c + Vector3(cos(yaw), -0.4, sin(yaw)) * sh * 0.06, r * 0.25, bark, branch_tex, local)
+					var s := sh * rng.randf_range(0.045, 0.075) * (1.0 - t * 0.3) * spread
+					local["clusters"].append([Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(s, s * rng.randf_range(1.15, 1.5), s)), c),
+						green, _crown_tint(crown_tex, rng.randf_range(0.9, 1.1))])
+	# Leaf and needle clumps are leaf cards (cut-out sprays at many angles,
+	# so the outline is ragged) round a smaller, darker core that hides the
+	# gaps. Without card art a clump stays a plain textured blob.
+	var card_tex := tex_data("card." + species, 1)
+	if card_tex != UNTEXTURED:
+		var cores := []
+		for part in local["clusters"]:
+			var t: Transform3D = part[0]
+			var turn := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.3, 0.3))
+			var tint := card_tex
+			tint.b = rng.randf_range(0.9, 1.1)
+			local["cards"].append([Transform3D(t.basis * turn, t.origin), part[1], tint])
+			var core := _crown_tint(part[2], 0.5)
+			cores.append([Transform3D(t.basis.scaled(Vector3(0.45, 0.45, 0.45)), t.origin), (part[1] as Color).darkened(0.3), core])
+		local["clusters"] = cores
+	# Lean the whole tree by its recorded lean, then move it into place.
+	var lean := deg_to_rad(float(e.get("lean", 0.0)))
+	var ld := float(e.get("lean_dir", 0.0))
+	var tilt_basis := Basis.IDENTITY
+	if lean > 0.0:
+		tilt_basis = Basis(Vector3.UP.cross(Vector3(cos(ld), 0, sin(ld))).normalized(), lean)
+	var xf := Transform3D(tilt_basis, e["pos"])
+	for key in local:
+		for part in local[key]:
+			lists[key].append([xf * (part[0] as Transform3D), part[1], part[2]])
+
+
+## One crown clump of leaf cards: `count` quads at fixed pseudo-random
+## angles within a unit sphere. Normals point out from the centre, so the
+## clump shades like a rounded mass while its edges stay ragged.
+static func _card_clump(count: int, seed_n: int) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_n
+	var v := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var n := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for k in count:
+		var basis := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-1.2, 1.2))
+		var c := Vector3(rng.randf_range(-0.3, 0.3), rng.randf_range(-0.2, 0.25), rng.randf_range(-0.3, 0.3))
+		var size := rng.randf_range(0.85, 1.1)
+		var b := v.size()
+		for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			var q: Vector2 = corner
+			var pos := c + basis * Vector3(q.x * size, q.y * size, 0)
+			v.append(pos)
+			n.append((pos + Vector3(0, 0.3, 0)).normalized())
+			uv.append(Vector2((q.x + 1) * 0.5, (1 - q.y) * 0.5))
+		idx.append_array([b, b + 2, b + 1, b, b + 3, b + 2])
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_NORMAL] = n
+	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
+
+
+## One spruce branch card: a quad running out from the trunk (x 0 to 1),
+## its twig near the top edge so the needle sprays hang below it. Normals
+## lean up and out so the whorl lights like a skirt of foliage.
+static func _branch_card() -> ArrayMesh:
+	var v := PackedVector3Array([Vector3(0, -0.75, 0), Vector3(1, -0.75, 0), Vector3(1, 0.25, 0), Vector3(0, 0.25, 0)])
+	var uv := PackedVector2Array([Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)])
+	var nrm := Vector3(0.5, 0.8, 0).normalized()
+	var n := PackedVector3Array([nrm, nrm, nrm, nrm])
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_NORMAL] = n
+	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 2, 1, 0, 3, 2])
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
+
+
+## A limb from a to b as a tapered branch cylinder.
+## Trunks use the trunk mesh (slight taper), limbs the branch mesh (strong taper).
+func _limb(a: Vector3, b: Vector3, thick: float, bark: Color, tex: Color, lists: Dictionary, trunk := false) -> void:
+	var d := b - a
+	var length := d.length()
+	if length < 0.01:
+		return
+	var y := d / length
+	var x := y.cross(Vector3.FORWARD if absf(y.dot(Vector3.FORWARD)) < 0.9 else Vector3.RIGHT).normalized()
+	var z := x.cross(y)
+	var basis := Basis(x * thick, y * length, z * thick)
+	if trunk:
+		lists["trunks"].append([Transform3D(basis, (a + b) * 0.5), bark, tex])
+	else:
+		lists["branches"].append([Transform3D(basis, (a + b) * 0.5), bark.darkened(0.05), tex])
+
+
+## The crown's texture data with its brightness varied a little per clump.
+static func _crown_tint(tex: Color, bright: float) -> Color:
+	if tex == UNTEXTURED:
+		return tex
+	var t := tex
+	t.b = bright
+	return t
 
 
 func _fill(mi: MultiMeshInstance3D, list: Array) -> void:
@@ -277,6 +543,7 @@ func _fill(mi: MultiMeshInstance3D, list: Array) -> void:
 	for i in list.size():
 		mm.set_instance_transform(i, list[i][0])
 		mm.set_instance_color(i, list[i][1])
+		mm.set_instance_custom_data(i, list[i][2] if list[i].size() > 2 else UNTEXTURED)
 
 
 func _spawn_node(e: Dictionary, animate: bool) -> void:
@@ -319,6 +586,12 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			_workpiece_mesh(e, root, mat)
 		"fire":
 			_fire_mesh(e, root, mat)
+		"woodpile":
+			_woodpile_mesh(e, root, mat)
+		"vessel":
+			_vessel_mesh(e, root, mi, mat)
+		"rack":
+			_rack_mesh(e, root, mat)
 	mi.material_override = mat
 	root.add_child(mi)
 	add_child(root)
@@ -370,6 +643,90 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 	root.add_child(mmi)
 
 
+## A woodpile: rows of split wood lying crosswise, as high as the wood in it.
+## Green wood shows paler, seasoned wood greyer and darker.
+func _woodpile_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
+	mat.albedo_color = Color(0.3, 0.24, 0.18)   # bearers on the ground (the root mesh)
+	var rows := maxi(1, roundi(Woodpiles.height(e) / 0.1))
+	var dry := 0
+	var total := 0
+	for st in e.get("stacks", []):
+		total += int(st["count"])
+		if Fires.stack_dry(st):
+			dry += int(st["count"])
+	var wm := StandardMaterial3D.new()
+	wm.albedo_color = Color(0.66, 0.52, 0.34).lerp(Color(0.5, 0.42, 0.33), float(dry) / maxf(1.0, total))
+	var rod := _shape_mesh("bundle")
+	for r in rows:
+		for k in 5:
+			var w := MeshInstance3D.new()
+			w.mesh = rod
+			w.material_override = wm
+			w.rotation = Vector3(PI * 0.5, 0, 0)
+			w.position = Vector3(-0.3 + k * 0.15, 0.06 + r * 0.11, 0.0)
+			root.add_child(w)
+
+
+## A bark tub set down on the ground: pale bark walls, the water surface
+## (steaming white when it boils) and any spent stones in it.
+func _vessel_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
+	var m := CylinderMesh.new()
+	m.top_radius = 0.2
+	m.bottom_radius = 0.17
+	m.height = 0.26
+	m.radial_segments = 10
+	mi.mesh = m
+	mi.position.y = 0.13
+	mat.albedo_color = Color(0.86, 0.84, 0.76)
+	var cap := WaterContainers.capacity(e["stack"]["item"])
+	var fill := WaterContainers.water_l(e["stack"]) / cap if cap > 0.0 else 0.0
+	if fill > 0.01:
+		var w := MeshInstance3D.new()
+		var wm := CylinderMesh.new()
+		wm.top_radius = 0.18
+		wm.bottom_radius = 0.18
+		wm.height = 0.01
+		w.mesh = wm
+		var wmat := StandardMaterial3D.new()
+		wmat.albedo_color = Color(0.85, 0.88, 0.9) if HotStones.boiling(e) else Color(0.2, 0.3, 0.35)
+		w.material_override = wmat
+		w.position.y = 0.02 + 0.22 * fill
+		root.add_child(w)
+
+
+## A drying rack: two A-frame legs, a crossbar, and the bark hung over it.
+func _rack_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
+	mat.albedo_color = Color(0.55, 0.45, 0.32)
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.55, 0.45, 0.32)
+	for side in [-0.45, 0.45]:
+		for lean in [-0.25, 0.25]:
+			var leg := MeshInstance3D.new()
+			leg.mesh = _shape_mesh("rod")
+			leg.material_override = wood
+			leg.rotation = Vector3(lean, 0, 0)
+			leg.position = Vector3(side, 0.43, 0.0)
+			root.add_child(leg)
+	var bar := MeshInstance3D.new()
+	bar.mesh = _shape_mesh("rod")
+	bar.material_override = wood
+	bar.rotation = Vector3(0, 0, PI * 0.5)
+	bar.position = Vector3(0, 0.85, 0)
+	bar.scale = Vector3(1.0, 1.1, 1.0)
+	root.add_child(bar)
+	var n := DryingRacks.piece_count(e)
+	var bark := StandardMaterial3D.new()
+	bark.albedo_color = Color(0.88, 0.86, 0.8)
+	var box := BoxMesh.new()
+	box.size = Vector3(0.06, 0.3, 0.01)
+	for i in n:
+		var b := MeshInstance3D.new()
+		b.mesh = box
+		b.material_override = bark
+		b.position = Vector3(-0.38 + 0.07 * (i % 12), 0.7, 0.0)
+		root.add_child(b)
+
+
 ## A fire: a ring of stones, the wood laid or burning on it, a flame (or a
 ## glow for embers) and a light whose radius follows the stage (fire.json).
 func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
@@ -408,6 +765,34 @@ func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 		t.material_override = tm
 		t.position.y = 0.04
 		root.add_child(t)
+	for i in FireHardening.list(e).size():   # digging sticks with their points in the embers
+		var hs := MeshInstance3D.new()
+		hs.mesh = _shape_mesh("rod")
+		var hmat := StandardMaterial3D.new()
+		hmat.albedo_color = Color(0.5, 0.4, 0.28)
+		hs.material_override = hmat
+		hs.rotation = Vector3(0, i * 1.2, PI * 0.42)
+		hs.position = Vector3(0.3 - 0.1 * i, 0.12, 0.1 * i)
+		root.add_child(hs)
+	if Boiling.has_pot(e):
+		var pm := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(0.22, 0.14, 0.16)
+		pm.mesh = box
+		var pmat := StandardMaterial3D.new()
+		pmat.albedo_color = Color(0.86, 0.84, 0.76)
+		pm.material_override = pmat
+		pm.position.y = 0.12
+		root.add_child(pm)
+	for i in (e.get("stones", []) as Array).size():   # stones heating in it
+		var stm := MeshInstance3D.new()
+		stm.mesh = _shape_mesh("rock")
+		stm.scale = Vector3.ONE * 0.7
+		var stnmat := StandardMaterial3D.new()
+		stnmat.albedo_color = Color(0.75, 0.3, 0.15) if bool(e["stones"][i]["hot"]) else Color(0.45, 0.43, 0.4)
+		stm.material_override = stnmat
+		stm.position = Vector3(-0.12 + 0.08 * (i % 4), 0.05, -0.06 + 0.12 * (i / 4))
+		root.add_child(stm)
 	if not stage in Fires.BURNING and stage != "embers":
 		return
 	var glow := Color(1.0, 0.55, 0.15) if stage != "embers" else Color(0.9, 0.25, 0.05)

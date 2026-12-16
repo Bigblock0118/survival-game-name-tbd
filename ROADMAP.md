@@ -98,7 +98,9 @@ The forms, by tool stage:
   - **Sinew** (Stage 2): needs butchery and a scraper; it shrinks tight as it dries. Hafting and bowstrings.
   - **Rawhide thong** (Stages 1–2): cut from a scraped and dried hide (see "Hide work" below). Heavy lashing and hafting.
 
-Where they go: withies, grass twine and inner-bark cord are on the Stone Age "not yet placed" list. Spruce-root lashing comes in M4, to stitch birch-bark water containers (decided by Block). Sinew and rawhide go with fish and small game and their hide work, in M4.1.
+- **Plant fibres added by Block:** dogbane or milkweed (Stages 1–2), the strongest plant cordage; wild flax (Stages 1–2), retted like nettle, which later gives linen (see "More wild plants" under M4).
+
+Where they go: grass twine comes in M4 with tall grass (asked for by Block), withies and inner-bark cord in M4.1 (placed by Block, 2026-12-16). Spruce-root lashing comes in M4, to stitch birch-bark water containers (decided by Block). Sinew and rawhide go with fish and small game and their hide work, in M4.1.
 
 ### Farming and husbandry (decided by Block)
 
@@ -119,7 +121,7 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
 - **Copper and bronze (Stages 3–4):** better hoes and cutting tools, larger plots, faster clearing.
 - **Iron and later (Stage 5 on):** an ard or plough (with draft animals), fertilizing at scale, irrigation, larger-scale farming.
 
-Where they go: Stone Age farming and husbandry are on the Stone Age "not yet placed" list (farming after M4's foraging and regrowth; husbandry after fish and small game in M4.1). Copper hoes are among M8's first copper tools. The bronze and iron steps are under "Later ages".
+Where they go: Stone Age farming and husbandry come in M5, after M4's foraging and regrowth and M4.1's animals (placed by Block, 2026-12-16). Copper hoes are among M8's first copper tools. The bronze and iron steps are under "Later ages".
 
 ### Hide work (decided by Block)
 
@@ -136,20 +138,83 @@ All hide work is Stone Age and comes with small game. Scraping, rawhide and leat
 
 Where it goes, basic hide and fur clothing included: with fish and small game, in M4.1 (decided by Block). It needs animals, and smoking needs fire.
 
+### Hunting, trapping, fishing and butchering (decided by Block)
+
+Block added these to the plan after a research write-up on historically accurate Stone Age tools (2026-12-16). Each one follows a real tool or find; the main sources are listed at the end of this section. The details are first-draft ideas, and the open choices are under "Open questions" (22–28).
+
+**In M4.1, with fish and small game:**
+
+- **Fire-hardened wooden spear** (Stage 1; already decided). Thrust at fish in shallow water and at trapped or cornered game, or thrown at short range. The Schöningen spears in Germany, found with the remains of more than 50 horses, are about 200,000 years old (redated in 2025). Whether fire-hardening should also make the point more brittle is open (question 22).
+- **Throwing stick** (Stages 0–1): carved from a stick or split raw timber to a flat, slightly curved outline (a pattern recipe, like the haft). The first ranged weapon, for small game and ground birds; you walk over and pick it up. Hardwood hits harder; green wood warps. Double-pointed throwing sticks lie with the Schöningen spears.
+- **Snare** (Stage 1): a cordage noose on a stake, optionally on a bent sapling. Set on animal paths and checked after game hours. The cordage material matters: sinew or nettle holds, grass twine breaks or rots. A placed snare is an entity stepped in game time, like a fire, in its own helper. Snares rarely survive; the best evidence is indirect (small, shy antelope at Panga ya Saidi, Kenya, back to about 78,000 years ago).
+- **Deadfall** (Stage 1, optional): a stone or log propped on a carved stick trigger. Common in ethnography, but no dated Stone Age find, so it is plausible rather than proven.
+- **Basket fish trap** (Stage 1): a funnel basket woven from withies and bound with root lashing (built in M4), set in the stream. The reliable passive fish supply; it catches unselectively. Danish traps go back to about 5900 BC.
+- **Leister** (fish spear, Stages 1–2): a shaft with two or three carved prongs bound on with cordage (an assembly recipe); bone prongs later. Active fishing from the bank or wading (which wets you under the M3 rules). Danish leisters date from about 6000 BC.
+- **Gorge on a line** (Stage 1): a pointed wood or bone sliver on a nettle-cordage line (nettle is already the fishing-line fibre under "Cordage"), baited. Cheap and low-yield, or set overnight. Bone hooks come later; the oldest known hooks are shell, about 23,000 years old, from Okinawa.
+- **Butchery** (Stages 0–1): a new `butcher` action on the sharp flake and the hand axe. A carcass is an entity worked in ordered steps (skin, gut, joint), like assembly; the steps give raw meat, hide, sinew, bone and fat. Tool, quality and skill change time and yield, and carcasses spoil (see "Spoilage and preservation"). In a 2024 roe-deer experiment flake scrapers were fastest and cleanest, hand axes close behind and better on thick skin, but hand axes pierced the hide when scraping.
+- **Scraper** (Stage 1, moved here from the "not yet placed" list): a knapped pattern recipe, the hide-fleshing tool of "Hide work". Scraping with a hand axe works but tears the hide (lower quality).
+- **Bone awl** (Stage 1): pierces hide for lacing hide and fur clothing. Bone comes from butchery.
+- **Club** (Stage 0, moved here from the "not yet placed" list): a plain branch for finishing trapped or wounded animals.
+- **Marrow:** cracking long bones with the hammerstone gives a fat-rich marrow food (fat is one of the M3 nutrients).
+
+**Later Stone Age (Stage 2), also in M4.1 (the weir in M5) (placed by Block, 2026-12-16):**
+
+- **Stone-tipped spear:** knap a point, split the shaft for a socket, seat the point, glue it (spruce resin, later birch tar) and bind it with sinew or cordage. The same steps as M3.1 hafting plus the planned glue step. Better penetration on larger animals; the point can snap or come loose. Birch tar on flint flakes at Campitello, Italy, is at least 191,000 years old.
+- **Stone knife** (a sharp flake with a handle; decided by Block, comes in M4 after spruce resin glue, see the "Stone knife" bullet under "Tools that need fire" in M4): Ötzi's dagger was a flint blade in an ash handle bound with sinew, in a lime-bast sheath.
+- **Eyed bone needle,** for the "proper stitching" that hide clothing does best with (Eurasia, about 40,000–20,000 years ago).
+- **Pressure flaker** (retoucher): a wooden stick with an antler tip, like Ötzi's. Better retouching of flakes and the tool for fine arrowheads: less quality lost and fewer fractures than the hammerstone.
+- **Wattle fish weir:** stakes and hazel wattle set in a V or Z across a current, leading fish into basket traps. Needs upkeep and can be rebuilt for years (one Danish weir was used for at least 43 years). Traps come out for winter.
+- **Fishing net:** much bast or nettle cordage knotted into mesh, with bark floats and stone sinkers; a separate net item (see "Cordage"). Big catches for a big fibre cost. The Antrea net (about 8540 BC) was willow bast, about 6 cm mesh and 27–30 m long.
+- **Spear-thrower and darts:** a carved board with a hook. More range and power than a thrown spear, before the bow. The oldest known hook is reindeer antler from Combe-Saunière, France, about 19,000 years ago.
+- **Bow and arrows:** a seasoned stave carved to an outline, a bowstring (sinew or strong fibre, a separate cordage item), straight shoots for shafts, knapped arrowheads, and fletching set with glue and binding. The best Stone Age ranged weapon. Comes with wildlife. The Holmegaard bows (Denmark, about 7000 BC) are elm; Ötzi carried a yew stave, arrow shafts of wayfaring tree and dogwood, and fletching fixed with birch tar.
+- **Pit traps and drive fences,** for deer-sized game: dig a pit with the existing two-step digging, cover it with sticks and leaf litter, and steer herds with fences, as in the pit systems of Scandinavia.
+- **Barbed antler points and harpoons,** once antler exists (the groove-and-splinter technique).
+- **Birch tar ladder** (birch tar is already planned after spruce resin): the simplest method, condensing tar on a stone, needs about 40 times as much bark as a raised earth structure with a vessel, so a slow, bark-hungry method can come first and a better one later.
+
+Sources: [Schöningen spears redated (Mainz, 2025)](https://press.uni-mainz.de/age-of-schoningen-spears-revised-to-200000-years/); [fire-hardening (Ennos and Chan 2016)](https://pmc.ncbi.nlm.nih.gov/articles/PMC4892246); [Obłazowa boomerang redated (2025)](https://archaeology.org/news/2025/06/30/new-dating-suggests-worlds-oldest-boomerang-was-made-40000-years-ago/); [birch tar (Schmidt et al. 2019)](https://pmc.ncbi.nlm.nih.gov/articles/PMC6825292); [Combe-Saunière spear-thrower hook](https://donsmaps.com/combesauniere.html); [Holmegaard bows](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-mesolithic-period/the-stone-age-hunters-bow-and-arrow/the-worlds-oldest-bows/); [Ötzi's equipment](https://www.iceman.it/en/oetzi/equipment); [Panga ya Saidi trapping](https://www.gea.mpg.de/38631/panga-ya-saidi-small-game-traps); [Norwegian reindeer trapping](https://resolve.cambridge.org/core/journals/antiquity/article/trapping-reindeer-in-south-norway/A231F9EA47AC3A66724A44E83C80623A); [Danish fish traps, weirs and leisters (Syltholm, 2024)](https://www.cambridge.org/core/product/5A369D414D231A844450162B300CD53D); [Sakitari Cave hooks](https://www.smithsonianmag.com/smart-news/worlds-oldest-fish-hooks-discovered-okinawa-180960529/); [Antrea net](https://en.wikipedia.org/wiki/Antrea_Net); [butchery experiment (2024)](https://link.springer.com/article/10.1007/s41982-024-00172-4); [Palaeolithic eyed needles](https://archaeology.org/issues/september-october-2024/artifacts/paleolithic-eyed-needles/); [Old Copper complex](https://en.wikipedia.org/wiki/Old_Copper_complex).
+
+### Tool heads, materials and hafting (decided by Block)
+
+A framework so that metal tools slot in later without new tool code. History supports it: Ötzi's copper axe (about 3300 BC) was a copper blade in a forked yew haft, glued with birch tar and bound with leather, the same steps as stone hafting; native copper was hammered into hooks, awls, knives and points (the Old Copper complex of the Great Lakes, from about 6500 BC); bronze and iron changed the hafting itself (flanged axes and palstaves, then socketed heads, then shaft-hole axes that need no binding).
+
+- **Form and material are separate.** One head item per form (axe head, knife blade, spear point, arrowhead, scraper, fish hook, adze head), with its material in the `cutting_edge` part, as today. Chert is knapped, bone carved, copper cast or hammered, but each makes the same form, so a recipe such as "haft a spear" takes any point. The same idea as one cordage item with a material part.
+- **Actions belong to the form, scaled by the material.** A small table in `data/` says what each form does (a knife butchers and carves; an axe chops and splits). The material's traits (hardness, toughness and a new edge-retention trait) scale speed and durability, so copper, bronze and iron are new rows in `materials.json`, not new tools.
+- **The hafting method is data.** Each form lists the methods it allows: lashed (socket and binding), glued (adds the resin or tar step), socketed and shaft-hole (metal only; no binding). A method adds or skips steps in the assembly recipe and caps durability. Stone and early copper are lashed or glued; bronze adds socketed; iron adds shaft-hole.
+- **Heads and hafts wear separately.** The head loses its edge; the haft can crack. This ties into open question 4 (broken tools leaving parts).
+- **Repair follows the material.** Stone is re-knapped (×0.90, as built); copper is cold-hammered and ground (already decided for M8); bronze and iron are whetted with little quality loss.
+- **Ammunition is its own category.** Arrows and darts stack (tools stack to 1), and a stack averages quality, like food.
+- **Traps and carcasses are entities** stepped in game time by their own helper (like `Fires`), with outcomes rolled from the entity's stable ID and game time, so they stay deterministic for co-op.
+- **Compatibility:** existing item IDs (`stone_axe_head`, `hafted_stone_axe`, `chert_flake`) are used by saves and recipes. Keep them and add a form field, rather than renaming them (see "Leave alone" in `CLAUDE.md`). When to make the change is open (question 26).
+
 ### Spoilage and preservation (decided by Block)
 
 Simple spoilage comes in the Stone Age, with preservation right after it.
 
 - **Spoilage:** food spoils over game days.
-  - **Rate (decided by Block):** warmth and direct sunlight both make food spoil faster; cold slows it.
+  - **Rate (decided by Block):** warmth and direct sunlight both make food spoil faster; cold slows it. Sunlight only affects food stored in the world, not food you carry (decided by Block).
   - **Stacks (decided by Block):** food of close freshness stacks on its own; bigger differences go in separate stacks, but you can still stack them by hand. Combining always averages the spoil times.
-  - **Spoiled food (decided by Block):** it becomes a rotten item, which can go into compost; other uses may come later. Boiling makes partly spoiled food usable, at lower quality (see "Boiling" under M4 Fire).
-- **Preservation, in the same stretch:**
-  - A drying rack (moved here from the "not yet placed" list).
+  - **How it shows (decided by Block):** fresh food shows its name and the time until it starts to spoil. Once it starts spoiling it shows as spoiled, with how far along it is (for example "Spoiled cattail root, 40%"), until it is completely spoiled.
+  - **Spoiled food (decided by Block):** completely spoiled food becomes a rotten item, a separate item which can go into compost; other uses may come later. Boiling makes partly spoiled food usable, at lower quality (see "Boiling" under M4 Fire).
+  - **Eating it unboiled (decided by Block):** eating partly spoiled food without boiling it lowers health and increases hunger.
+  - **Health (decided by Block):** a new health meter from 0 to 100 comes with spoilage. Spoiled food lowers it now; animals, falls and injuries can later. It recovers slowly while you're fed, watered, warm and rested. At 0 you die, like the other meters.
+- **Preservation, also in M4 (decided by Block):**
+  - A drying rack (moved here from the "not yet placed" list). The same rack dries bark (decided by Block; see "Drying" under M4 Fire).
+    - **Order (decided by Block):** the rack is built now for bark; drying food on it is added with spoilage, which gives it a purpose. (Rack built for bark; see "Drying" under M4 Fire.)
   - Smoking food over a campfire, with racks and suitable fuel (moved here from the deferred "Storage and preservation" entry). It needs M4 fire.
 - **Later:** cellars come with M5 building (see "M5: Building"). Cleanliness and dedicated smokehouses stay deferred (see "Deferred features").
 
-Where it goes (decided by Block): spoilage comes with food, so it arrives with M4 foraging, before M5's cellars, which need it. Preservation follows right after it.
+Where it goes (decided by Block): spoilage comes with food, so it arrives with M4 foraging, before M5's cellars, which need it. Preservation follows right after it, within M4 (decided by Block).
+
+### Bowls and food storage (decided by Block)
+
+Bowls and sealable food storage come in the Stone Age: in M4, with spoilage and preservation (decided by Block). Hide bags still wait for M4.1 and pottery jars for M8.
+
+- **Bowls (Stage 1):** a bowl carved from raw timber (a carving pattern recipe, like the wooden spade) or a folded birch-bark bowl. Bowls hold meal and flour, mix dough for flatbread, and hold gruel to eat (see "What flour and meal are for" under M4 Foraging). A folded single-sheet birch-bark container from Friesack, Germany, about 8,950 years old, was watertight with no stitching ([Freie Universität Berlin](https://blogs.fu-berlin.de/interactionlab/2023/05/15/a-birch-bark-container-from-friesack/)).
+- **Sealable storage (Stages 1–2):**
+  - Bark containers with a fitted lid, the seams sealed with spruce resin or birch tar (the same glues planned for hafting). Neolithic potters used birch tar to fix cracks and leaks in their pots ([Archaeology magazine, 2025](https://archaeology.org/news/2025/10/16/neolithic-birch-bark-tar-analyzed/)).
+  - Storage pits dug in the ground (with the existing digging) and lined with bark or grass, for bulk dry food such as roasted nuts and acorns. At Staosnaig, Colonsay, about 9,000 years ago, people roasted hundreds of thousands of hazelnuts in pits ([Dig It! Scotland](https://www.digitscotland.com/top-five-mesolithic-discoveries-in-scotland/)).
+  - Hide bags come with hide work (M4.1), and pottery jars with M8.
+- **What sealing does:** a sealed container slows spoilage and keeps out damp, in line with "preservation stacks with container quality" (see "Storage and preservation" under "Deferred features"). An open bowl or basket gives no protection. How much each container slows spoilage is first-draft tuning.
 
 ## Status
 
@@ -161,12 +226,13 @@ Where it goes (decided by Block): spoilage comes with food, so it arrives with M
 | M3 | Survival meters, wetness, death and respawn | First draft built |
 | M3.1 | Crafting depth: flaws, outline placement, risk preview, salvage, staged assembly, repair, skill | First draft built |
 | M3.2 | Display units: metric or US (asked for by Kyle) | First draft built |
-| M4 | Fire and foraging | Fire: first draft built (latest). The rest of fire, plant foraging and spoilage: planned |
-| M4.1 | Fish and small game (decided by Block) | Planned |
+| M4 | Fire and foraging | Fire, firewood, kindling and woodpiles: first draft built. Tall grass (asked for by Block): first draft built (latest). The rest of fire, plant foraging, spoilage and preservation: planned |
+| M4.1 | Fish, small game and wildlife: the first animals, hunting, trapping, fishing and butchering (decided by Block) | Planned |
 | M5 | Building, with shelter, new block types and lighting (decided by Block) | Planned |
 | M6 | Stone Age playtest and tuning | Planned |
 | M8 | Copper bridge | Planned |
 | Later | Bronze, iron, kinetics, industry | Not started |
+| Art | Block and item textures (decided by Block; see "Art and textures") | Every block, standing tree (bark, leaves and needles, varied natural shapes) and nettle textured, plus one item icon. Logs, stumps, items on the ground and the rest of the icons: planned |
 | Co-op | Co-op, last: after the metal ages and industry (moved from M7; decided by Block) | Planned |
 
 "First draft built" means a basic version is in the game, not that it is finished. Every system built so far is a draft that will be updated as development continues.
@@ -218,6 +284,7 @@ These are basic first versions. Any of their mechanics may be updated as the gam
   - Heat: up to +14 °C within 1.5 m, fading to nothing at 5 m, through `GameAuthority.warmth_sources`. Wet clothes dry faster by a fire. Light radius by stage.
   - Roasting: up to 4 portions of raw food on a burning or glowing fire turn into their `cooks_into` item after 12 game minutes.
   - About 50 dead fallen logs (deadwood or punky) lie near trees. Fires are saved as entities and stepped with the meters, minute by minute. Save version 7.
+- **M4 firewood, kindling and woodpiles, first draft.** Rules in `Firewood` and `Woodpiles`, numbers in `data/fire.json`. Swing an axe at raw timber on the ground to split it into firewood plus kindling and scraps (hand axe 60%, hafted axe 80% firewood); swing an axe or flake at firewood or a stick for kindling. Wood seasons only in a woodpile (raw timber 48 game hours, firewood 24, kindling and scraps 12). Dry scraps are tinder; whole sticks are half as good as split kindling. Save version 8.
 
 ## Planned
 
@@ -225,20 +292,29 @@ These are basic first versions. Any of their mechanics may be updated as the gam
 
 Fire and foraging come together: foraged food is what you cook, and acorns need water and time before they are worth eating.
 
-**Fire** (first draft built; see "Built so far". Still to come: firewood, kindling, the fire pit and ash, water containers, boiling and drying. Rain comes with weather.)
+**Who builds what (decided by Block):** who takes each part of M4, and the order beyond the dependencies below, is decided as the work goes.
+
+**Fire** (first draft built; see "Built so far". Firewood, kindling, woodpile drying, the fire pit with ash, bark water containers and boiling in a bark pot are built too. Hot-stone boiling with tongs in a bark tub and drying bark on a rack are built too. Rain comes with weather.)
 
 - Ignition with a fire drill or bow drill. Tinder dryness matters. (Built.)
 - **The drills (decided by Kyle, built):** a fire drill is a stick (the spindle) plus raw timber (the hearth board). A bow drill adds a second stick and cordage. Both need dry wood: green wood can't make a drill.
 - **Lighting never fails by chance (decided by Kyle, built):** damp tinder, a poor drill, or cold or tired hands only add strokes.
 - **Dry wood on day 1 (decided by Kyle, built):** dead fallen logs lie near trees, so dry raw timber exists from the start.
-- **Fuel until firewood exists (decided by Kyle, built):** raw timber (item ID `billet`) stands in as fuel. The firewood item goes into `data/fire.json` (`pieces`) as fuel once splitting is built; firewood scraps can become a tinder item with a dryness entry there.
+- **Fuel until firewood exists (decided by Kyle, built):** raw timber (item ID `billet`) stood in as fuel. Firewood is now in `data/fire.json` (`pieces`) as fuel, and raw timber still burns too. Wood scraps are a tinder item with dryness entries there (built).
 - A fire registers in `GameAuthority.warmth_sources` (built in M3) to warm nearby players, and dries wet clothes faster (drying already scales with felt warmth). (Built.)
 - Cooking methods: roasting first, which turns food into its `cooks_into` item (the cooked items exist since M3). Drying depends on racks (the drying rack comes with spoilage; see "Spoilage and preservation" under "Tool stages"). (Roasting is built; drying is not.)
 - **Boiling (decided by Block):** both Stone Age methods, with pottery (M8) later making boiling direct and bigger. Not built yet.
   - **Bark pot on embers:** a watertight birch-bark container of water set on coals (not open flame). Simple, small and fragile; it burns if it boils dry. Comes with M4 fire, once a watertight bark container exists.
+    - **Built (first draft):** right-click a filled bark container onto a fire's embers (refused on a burning fire). A litre takes 20 game minutes to boil, only on embers; raw food right-clicked onto the fire then goes into the pot (2 portions per litre) and boils in 15 minutes, while 0.6 litre an hour steams away. If the fire flares up under it, or it boils dry, the bark burns with what's in it. E takes the boiled food, then the pot. The numbers are first-draft tuning in `data/fire.json`.
   - **Hot-stone boiling:** stones heated in the fire, dropped into water in a watertight bark or hide container (or a hide-lined pit). Slower and more work, but bigger batches. Bark containers come with fire; hide containers with hide work.
+    - **The bark container for it (decided by Block):** a new, bigger bark tub (3 litres) that works both ways: set down on the ground for hot stones, or set on embers as a bigger pot.
+    - **Built (first draft):** the bark tub is a steps recipe (4 sheets of birch bark, 4 root lashing) and the tongs one too (split a stick partway with a flake, bend the arms). Right-click a hammerstone or chert nodule onto a burning or glowing fire to heat it (up to 6 stones); it's hot after 30 game minutes. Each heating can crack it: about 3% for sound granite, 12% for limestone and 30% for chert at first, rising with every heating, and 1.6× for weathered or 2.5× for flawed stones; a cracked stone is lost. Right-click a filled tub onto the ground to set it down and raw food into it (2 portions per litre). With tongs, hold the left mouse button on the fire to lift out a hot stone (it stays hot 10 minutes) and on the tub to drop it in. A litre needs 1.5 stones' heat to boil; each stone from then on keeps a litre boiling 10 minutes, and between stones the water cools. Spent stones are lifted out with the tongs and reheated; the tub is picked up with E once the food and stones are out. Stones in a dead fire cool and come back by hand. All numbers are first-draft tuning in `data/fire.json`.
   - **Pottery (M8):** direct boiling, bigger and more durable.
   - **Water containers (decided by Block):** birch bark stitched with spruce-root lashing, so the lashing comes into M4 too. They come in M4, before boiling, which needs them.
+  - **Drinking from them (decided by Block):** you can drink from a filled container anywhere, not only at the stream. A container holds about a litre to start, tuned in playtests.
+  - **Built (first draft):** spruce roots are dug up by loosening dirt or grass within 3 m of a standing spruce (up to 4 per tree), and split into 2 root lashing with a flake (a steps recipe). The bark water container is a steps recipe: fold 2 sheets of birch bark, pierce stitch holes, stitch with 2 root lashing. Right-click water with it to fill it (1 litre); right-click anywhere else to drink a sip (0.25 litre, the same +10 water as a sip at the stream, so 4 sips). The water adds its weight. How roots are found, the recipe amounts and the sip size are first-draft choices, open to change. Bark containers wearing out isn't modelled.
+  - **Sealing with pitch (decided by Block: unsealed ones slowly leak):** stitched bark seams leak; spruce pitch worked into them stops it. **Built (first draft):** the bark container and bark tub recipes end with an optional step, "seal the seams with spruce pitch" (1 pitch for the container, 2 for the tub), skipped when you have none. **Leaking depends on how a container is made (decided by Block, from real examples; replaces "every primitive container leaks"):** stitched birch bark and most woven baskets leak until sealed with pitch; folded single-sheet birch bark, rawhide, paunch and hide bags, wooden bowls carved from one piece, and gourds hold water as made (hide seeps a little); low-fired pottery (M8) seeps slowly unless burnished or coated with pitch or fat. Each container's rate is its own data (`leak_l_per_hour`, 0 for watertight ones). Both built containers are stitched bark, so they leak: an unsealed one loses 0.1 l an hour (the tub 0.15) of game time, carried, lying on the ground, set down as a tub or on the fire as a pot, and its label says it leaks; a sealed one holds water indefinitely (`Sealing`; rates in `data/items.json`). **A container can be sealed at any time (decided by Block):** right-click with spruce pitch selected seals the tub or pot you aim at, otherwise the first unsealed container you carry (1 pitch for a container, 2 for a tub).
+  - **Boiled foods (decided by Block):** boiling makes a boiled version of each existing food. Stews that combine several ingredients come later. (Built: boiled cattail root, ramps, dandelion greens, fish and meat, each about as filling as the roasted version, wetter, with greens losing a little. Acorn meal is already leached and cooked; acorn leaching comes with foraging.)
   - **What boiling is for (decided by Block):** cooking, and making partly spoiled food usable again, at lower quality. Crafting uses are added as crafting ideas come, each mirroring a real-world use.
   - **Heating stones (decided by Block):** every heating can crack a stone, and the chance grows with each use. Each stone type's heating quality reflects how well it stands up to heat. The ranking was worked out from published heating studies, at Block's request:
     - **Granite, best of the game's stones:** it survives many heatings but weakens a little each time. Its quartz expands suddenly at 573 °C and its minerals expand at different rates, so cracks grow with every heating.
@@ -246,43 +322,118 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
     - **Chert, worst:** boiling stones work best above about 500 °C, but chert crazes and fractures when heated too hot or too fast (above about 450 °C), and it can burst.
     - Weathered or flawed stones crack sooner: heat mainly widens the cracks a stone already has.
     - If soapstone is ever added, it is the best: it doesn't break when heated and holds heat better than other materials, which is why it was prized for cooking stones and pots.
+    - **Which stones (decided by Block):** the stones along the stream (picked up today as hammerstones, granite or limestone) and chert nodules all work as heating stones, as long as they meet the quality and cracking rules above. There's no separate heating-stone item.
+  - **Tongs (decided by Block):** hot stones are moved with tongs made from green sticks, not by hand.
   - **Batch sizes and times (decided by Block):** start with reasonable numbers when boiling is built, then tune them from playtests.
 - Fire stages: tinder → kindling → fuel. (Built, with embers and out after them.)
-- **Fire pit and ash (decided by Block):** a burned-out fire leaves its base, a fire pit, so it's easy to relight. Burning builds up ash, and with too much ash the fire won't burn. The wooden spade clears the ash, which can be collected as fertilizer. Using the spade when no ash is left removes the fire pit. (Built so far: a burned-out fire stays as cold ashes that take new tinder. Ash build-up and the spade are not built.)
+- **Fire pit and ash (decided by Block):** a burned-out fire leaves its base, a fire pit, so it's easy to relight. Burning builds up ash, and with too much ash the fire won't burn. The wooden spade clears the ash, which can be collected as fertilizer. Using the spade when no ash is left removes the fire pit. (Built, first draft: a burned-out fire stays as a fire pit that takes new tinder. Every piece that burns leaves 5% of its weight as ash; at 2 kg the fire is choked (nothing new catches and it can't be lit). A wooden spade swung at a cold pit scoops out 0.25 kg per swing as a wood ash item, and fills the pit in once no ash is left. The amounts are first-draft tuning in `data/fire.json`; ash as fertilizer comes with farming.)
 - A fuel table by wood species and condition, covering burn time, heat and ease of lighting. (Built: burn time by species and weight, heat by species and condition, ease of lighting by condition only.)
 - **Firewood (decided by Block):** raw timber is split into firewood.
   - Firewood keeps the timber's species and condition (green or seasoned), which feed the fuel table.
   - Split firewood seasons faster than whole raw timber. Green wood takes 48 game hours now; the firewood time is a tuning number for M4.
   - In M4 the axes split it: a hand axe or a hafted axe. Wedges and a mallet come with the next batch of tool additions, within the next few milestones (decided by Block).
+  - **Splitting is a swing (decided by Block):** you swing the axe at raw timber lying on the ground, the way bark is stripped, not a recipe in the craft panel.
   - **Yields (decided by Block):** wedges and a mallet give about 90% firewood, a hafted axe about 80%, and a hand axe about 60%, which makes the most scraps; the rest is scraps. Tool quality changes the total by about 5% either way.
   - Scraps (shavings, splinters and the like) are a usable item: dried, they serve at least as tinder or kindling, feeding the tinder → kindling → fuel stages and tinder dryness above, and other uses may come later. Larger offcuts count as kindling (decided by Block).
-  - **Kindling (decided by Block):** shaving with a flake and splitting with an axe both turn firewood and sticks into kindling. Whole sticks still count as kindling, but less efficiently than processed pieces (the built fire counts them fully, so this changes when kindling is built).
+  - **Kindling (decided by Block):** shaving with a flake and splitting with an axe both turn firewood and sticks into kindling. Both are swings at the piece lying on the ground, like splitting firewood (decided by Block). Whole sticks still count as kindling, but less efficiently than processed pieces.
+  - **Built (first draft):** splitting, kindling, scraps and the yields above, in the `Firewood` helper. One raw timber is 8 pieces' worth by weight; at average quality a hand axe gives 5 firewood and a hafted axe 6, and each piece that isn't firewood comes out as one kindling and one wood scraps. Dry scraps are tinder (green scraps won't take a spark) and count as kindling on a fire that already has tinder. Whole sticks get fuel going half as fast as split kindling (12 minutes instead of 6). Firewood seasons in 24 game hours, kindling and scraps in 12. These numbers are first-draft tuning, in `data/fire.json` and `data/items.json`.
+- **Drying (decided by Block, moved into M4 from "Follow-ups from M2" by Block):** wood dries only when stacked in a woodpile, and bark only on a rack (the same rack that dries food; decided by Block), both in a dry place out of the rain. A roof keeps rain off but isn't required. The rain check comes with weather.
+  - **Built for wood (first draft):** wood seasons only stacked in a woodpile (the `Woodpiles` helper). Carried wood, loose wood on the ground and logs no longer season. Right-click firewood onto the ground to start a pile (raw timber and sticks are craft stock, so right-click lays them as a workpiece); any wood can then be stacked on it, up to 36 kg; E takes back the driest piece. How a pile is started, its size and the take-back order are first-draft choices, open to change.
+  - **Built for bark (first draft):** the drying rack is a steps recipe (4 sticks set up as an A-frame with a crossbar, 2 root lashing). Right-click it onto the ground to set it up; right-click birch bark onto it to hang it (up to 12 pieces). Bark dries in 24 game hours, only on a rack: it no longer rets on the ground or in the pack (nettle still rets on the ground). E takes back the driest piece, then the empty rack. Dry bark makes better tinder (95% dry against 75% fresh); fresh bark is still what containers are made from. The recipe, size and drying time are first-draft choices, open to change. Food drying joins the rack with spoilage (decided by Block).
 - Heat and light radius, which feeds body temperature. (Built.)
 - **Rain puts out fires (decided by Block).** It comes with weather, which is deferred. Fire spread is deferred too.
+- **Flint and pyrite sparks (decided by Block, 2026-12-16):** strike a flint or chert edge against pyrite to throw sparks into tinder or amadou. Faster than a drill but needs pyrite, a rarer find (a new stone, found in outcrops). It pairs with the amadou ember-catcher (tall grass, PR 19). Neanderthals made fire this way about 50,000 years ago: flint hand axes from French sites carry the wear of striking pyrite ([Leiden University](https://www.universiteitleiden.nl/en/news/2018/07/neanderthals-could-make-fire)).
+
+- **Carrying embers with amadou (from the wild plants Block decided on; see PR #19's "More wild plants"):** horse-hoof fungus grows on birches, mostly dead fallen ones. E knocks a bracket off by hand; it doesn't grow back. A flake and pounding turn one into 2 amadou. Right-click amadou onto a burning or glowing fire and it catches an ember that keeps for 4 game hours in the pack. Right-click that onto laid tinder to light the fire without a drill; after its hours it burns out. (Built, first draft; numbers in `data/items.json`, rules in `Embers`.) Still open: whether water or rain puts a carried ember out, and whether amadou should also be tinder on its own.
 
 **Tools that need fire** (see "Tool stages")
 
-- Fire-hardening wooden tools, starting with a fire-hardened spear (moved here from the unplaced list).
-- Resin or birch tar as a hafting binder: a step added to hafting (M3.1 hafting is carve a socket, seat the head, bind with cordage).
+- **Fire-hardening (decided by Block):** stays in M4, for wooden tools such as digging sticks: a harder, longer-lasting point. The fire-hardened spear moved to M4.1, where it's first used, and reuses it (decided by Block).
+  - **How (decided by Block):** lay the point on a fire's embers and take it off in time, like cooking; left too long it chars.
+  - **Built (first draft, `FireHardening`):** right-click a digging stick onto embers (refused on an open flame; 2 at a time). After 10 game minutes the point is hardened: +5 quality (up to its stage ceiling) and 1.5× the durability, and the label says "fire-hardened". Past 25 minutes it chars and loses a quarter of its quality. If the fire flares up it heats 3× as fast. E takes it off; taking it off early keeps the progress. Re-edging carves the hardened wood away. The numbers are first-draft tuning in `data/fire.json`.
+- **Hafting glue (decided by Block):** spruce resin first; birch tar later (see "Stone Age slice features not yet placed in a milestone"). Gluing is an optional step added to hafting (M3.1 hafting is carve a socket, seat the head, bind with cordage): a properly glued head raises the tool's quality.
+  - **Making the glue (decided by Block):** resin scraped off spruces, warmed with wood ash on embers into pitch.
+  - **Built (first draft, `Resin`):** hold LMB with a sharp flake on a standing spruce to scrape a lump of resin (4 swings; 3 lumps a tree, and a scraped tree weeps one more every 48 game hours). Spruce pitch is a steps recipe on the resin: warm 2 resin by the embers, then stir in 1 wood ash, both needing a burning fire or embers within 2 m of the workpiece (a new `fire` stage flag); it makes 2 pitch. The hafted axe has a new optional step between seating and binding: glue the head with 1 pitch, a x1.08 quality modifier. Optional steps (a new `optional` stage flag) are skipped when you don't have what they use. The amounts, regrowth and bonus are first-draft choices, open to change.
+- **Stone knife (decided by Block, placed in M4 right after the resin glue by Block):** a sharp flake given a handle. Carve a short handle from a stick, cut a slot, seat the flake, glue it if you like, bind it with cordage (sinew later). It cuts, carves and (later) butchers faster than a bare flake and lasts longer, and a worn flake can be retouched in the handle or swapped for a new one.
+  - **Built (first draft):** a steps recipe on a stick: carve the handle, cut the slot (both with a cutting tool), seat a sharp flake, the optional pitch glue step, bind with cordage. The blade keeps the flake's quality (parts: blade 0.6, handle 0.25, binding 0.15). It carves 1.3× as fast as a flake (the flake is 1.0), peels bark and shaves kindling in fewer swings, and has 150 uses at quality 50 (a flake has 60). A worn knife is laid down like any worn tool: retouch the flake with a hammerstone (a repair, -10% quality), or swap in a new sharp flake (a repair with a new `replace_part` key: the blade takes the new flake's quality, durability is full, and the old glue is lost). The speeds and uses are first-draft choices, open to change.
+- **Heat-treating chert (placed by Block, 2026-12-16):** bury nodules under a fire pit, burn a hot fire over them, and dig them out the next day. Treated stone flakes more easily (fewer fractures, higher knapping quality) and turns glossy and red. Builds on the fire pit and knapping. Silcrete was heat-treated this way at Pinnacle Point, South Africa, about 164,000 years ago ([ASU](https://news.asu.edu/content/early-modern-humans-use-fire-engineer-tools)).
+- **Ochre in hafting glue (decided by Block, 2026-12-16):** red ochre, dug from deposits and ground in the mortar, mixed into the resin pitch gives a stronger glue that is less brittle and holds up in damp (a higher quality bonus than plain pitch). Ochre in plant gum made such glue on tools from Sibudu Cave, South Africa, about 70,000 years ago ([Wadley et al. 2009](https://pmc.ncbi.nlm.nih.gov/articles/PMC2700998)). Pigments and painting come in M5.
 
 **Foraging** (the food items and eating exist since M3; this puts them in the world)
 
 - **Plants gathered with E:** ramps, dandelion greens and nettle tops, in the damp valley and the meadows. They work like the existing nettle patches. Nettle patches give fibre today; their tops become food too.
 - **Cattail roots at the stream edge.** They need digging, and wading in gets you wet under the M3 wetness rules.
-- **Acorns gathered under oaks,** then leached in water over game time (like retting) into the existing acorn meal.
-- **Regrowth:** picked patches come back over game days. Nettle patches don't regrow yet either; they will. Stone Age farming (tending and replanting wild patches) builds on this; see "Farming and husbandry" under "Tool stages".
+  - **Built (first draft):** cattail stands grow in the shallows at the stream's edge, rooted in the bed under about a block of water, so reaching them means wading in. E can't pull them: hold LMB with a digging stick (any tool that loosens) to dig out 2 roots (4 swings with an improvised stick). A dug stand grows back in 5 game days. Any species in `data/plants.json` with `"dig"` works the same way, so other root plants plug in as data.
+- **Acorns gathered under oaks,** then leached in water over game time (like retting) into the existing acorn meal. **Leaching (decided by Block):** in a container set in the stream, or faster by boiling.
+  - **Built (first draft):** wild plants are data in `data/plants.json` ("species": name, where it grows, density, regrow days, what E gives), so more species plug in as entries. Ramps grow in the damp valley among the nettles (3 per patch), dandelions in the open meadows (3 greens), and nettle patches now give 2 nettle tops with their 4 stalks. Raw nettle tops sting and must be boiled (new item key `eat_refuse`). Counts and densities are first-draft choices, open to change.
+- **Regrowth:** picked patches come back over game days. Nettle patches don't regrow yet either; they will.
+  - **Built (first draft):** a picked patch stays in the world, low and dull, and grows back after its species' regrow days (nettle 4, ramps 3, dandelion 2), checked with curing. What didn't fit in the pack stays on the plant. Stone Age farming (tending and replanting wild patches) builds on this; see "Farming and husbandry" under "Tool stages".
 - **Spoilage** comes with foraging (decided by Block; see "Spoilage and preservation" under "Tool stages").
 - **Fish and small game** moved to their own milestone, M4.1 (decided by Block).
+- **An early mortar and pestle (Stone Age, decided by Block; in M4 with foraging, decided by Block).** A hollowed stone or a flat grinding stone with a hand-held pounding or rubbing stone, picked to shape or pecked with the hammerstone; a wooden mortar from a hollowed log is another Stone Age form. It grinds foraged food into meal or flour, such as acorns (before leaching into the existing acorn meal) and dried cattail roots. Grinding stones from Bilancino II (Italy), Kostenki 16 (Russia) and Pavlov VI (Czech Republic), about 30,000 years old, carry starch mainly from cattails and ferns ground into flour ([Revedin et al. 2010, PNAS](https://pubmed.ncbi.nlm.nih.gov/20956317/); [CBS News summary](https://www.cbsnews.com/news/stone-age-menu-featured-flour-from-wild-grains)). Dried flour stores longer than fresh roots, which ties into spoilage. What else it grinds (pigments, salt, crushed grog for M8 fireclay), is still open.
+  - **What flour and meal are for (decided by Block),** each after a real use:
+    - **Flatbread:** flour and water make dough, baked on embers or a hot stone. The oldest known bread, from Shubayqa 1 in Jordan, is about 14,400 years old, older than farming: wild barley, einkorn and oat ground, sieved and kneaded before cooking ([UCL](https://www.ucl.ac.uk/news/2018/jul/bread-predates-agriculture-4000-years)).
+    - **Gruel, porridge or mush:** meal boiled in the bark pot or by hot-stone boiling. Filling, wet and starchy (the carbs nutrient). California peoples made coast live oak acorns into gruel ([Bay Nature](https://baynature.org/article/traditional-modern-methods-acorn-preparation/)).
+    - **Acorn bread and pancakes:** acorns cracked with the hammerstone, leached of their bitter tannins (the leaching already decided under Foraging), then pounded to flour in the mortar. Valley oak acorns went into bread and pancakes (same source).
+    - **Storage food:** dried flour and whole acorns spoil slowly, so they are winter food. Ground cattail and fern roots made a dried flour that could be stored and cooked later, about 30,000 years ago, and stored acorns kept for up to a decade because their tannins preserve them.
+    - **Later, with stews:** meal thickens stews (stews already come later; see "Boiled foods" under M4 Fire). Mesolithic pots show plant foods cooked together with fish ([University of York, 2026](https://www.york.ac.uk/archaeology/about/news/2026/bioarchaeological-research-mesolithic-cuisine/)).
+- **Grass or cattail-leaf twine** (Stage 0 cordage; placed in M4 by Block, 2026-12-16): quick, weak, rots fast. (Tall grass, PR 19, makes the first grass twine.)
+
+**Tall grass (asked for by Block)**
+
+Growing grass on top of grass blocks, harvested as a crafting resource. First draft built on its own branch (numbers in `data/plants.json`, rules in `TallGrass`); every choice below that Block hasn't confirmed is provisional and listed under "Open questions".
+
+- **Where it grows (asked for by Block):** on top of grass blocks. As built, on every exposed grass block except a seeded share of bare turf (70% carry it). Not entities: only pulled stands are saved. Digging the grass top away removes the stand.
+- **Harvesting (asked for by Block):** E on the grass block pulls the stand by hand and gives fresh **cut grass** (3 from a full stand). The grass block stays.
+- **Growing back:** a pulled stand grows back over game time (provisionally 3 game days), drawn shorter while it does; it can be pulled again once half grown, for fewer handfuls. This is the first built case of the foraging "Regrowth" bullet above.
+- **What it crafts into (asked for by Block: a crafting resource):**
+  - **Grass twine:** the Stage 0 "grass or cattail-leaf twine" from "Cordage", moved here from the not-yet-placed list. It is cordage with a grass part: weak and quick to rot (low tensile and decay resistance), so nettle cordage beats it.
+  - **Tinder bundle from grass (decided by Block):** dried grass is good tinder, fresh grass poor (dryness in `data/fire.json`).
+  - Fresh grass dries ("retted and dried", the built fibre rule) lying on the ground for a game day, like nettle stalks.
+  - **Wrapping food for cooking (decided by Block):** grass around food roasted on embers or in a pit. Comes with M4's fire cooking. Not built.
+- **Every use of cut grass, by milestone (decided by Block, from a brainstorm with Claude).** Each is also listed in its milestone. How each one works is still open, and is decided when it is built.
+  - **M4:** grass twine (built), tinder (built), wrapping food for cooking.
+  - **M4.1:** stuffing for clothing and footwear (insulation); a grass broom or brush for cleaning hides; green grass for smudge fires that smoke hides and fish and keep insects off.
+  - **M5:** thatch bundles for roofs; grass bedding; woven grass mats for floors, doorways and windbreak panels; chopped grass as temper in mudbrick, cob and daub.
+  - **Stone Age, not yet placed:** coiled or woven grass baskets; mulch, compost, animal feed and hay for farming and husbandry.
+  - **M8:** packing for pottery; quick fuel for pit firing; straw-tempered linings for furnaces.
+  - **Later ages:** straw-tempered bloomery linings (Iron); paper-like grass fibre (Industry).
+- **Art:** clumps of blade triangles in the texture style guide's olive, drawn near the player. The textures thread may replace them with textured cards.
+
+**More wild plants (decided by Block, from a brainstorm with Claude)**
+
+All of these are to be built, each in the milestone below and each tied to a system that is already planned. How each one works is decided when it is built. The plants the roadmap already had (nettle, ramps, dandelion, cattail, acorns, and willow, hazel and basswood for cordage) are unchanged.
+
+- **M4, foraging food:** wild berries (raspberry, blackberry, elderberry) at forest edges, ripening by season once seasons exist and dried on the drying rack; hazelnuts and beechnuts, which keep well against spoilage; wild onion, wild garlic and burdock root, dug with a digging stick like cattail roots; cattail pollen and shoots as more uses of cattail; pine needle tea, brewed by boiling, for the greens nutrient.
+- **M4, fire:** horse-hoof fungus (amadou) from birches, an ember-catching tinder that can also carry an ember to a new fire; milkweed fluff, mullein leaves and shredded cedar or juniper bark as tinder, like birch bark; spruce and pine resin mixed with charcoal and grass into pitch, to waterproof bark containers (resin glue is already in "Tools that need fire").
+- **Cordage, Stages 1–2:** dogbane or milkweed stem fibre, the strongest plant cordage, a step up from nettle; wild flax, retted like nettle, which later leads to linen for the deferred clothing system (see "Cordage").
+- **M4.1, hide work:** oak galls and oak bark tannin for tanning leather, beside brain tanning.
+- **M5, building:** reeds and rushes at the stream, with grass, for thatch, mats and baskets; sphagnum moss to chink gaps between logs in walls; clubmoss and bracken fern as bedding and thatch; mullein stalks dipped in fat or resin as torches, and rush lights (rush pith soaked in fat), for M5 lighting.
+- **Farming:** bracken ash as fertilizer, beside wood ash.
+- **Needs a health system (not yet placed):** willow bark against pain; yarrow, plantain and sphagnum moss to dress wounds; poisonous look-alikes for realism, such as water hemlock beside wild carrot and death camas beside wild onion, told apart through the field guide or a skill.
 
 ### M4.1: Fish and small game (decided by Block)
 
 Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger than plant foraging: it needs the first animals and their AI.
 
-- Fish and small game, caught with a spear (the fire-hardened spear from M4's "Tools that need fire") or traps. The raw and cooked fish and meat items exist since M3.
+- Fish and small game, caught with a fire-hardened spear (moved here from M4, where it had nothing to hunt; decided by Block) or traps. The raw and cooked fish and meat items exist since M3.
 - The first butchery and all hide work: scraping, rawhide, and leather softened, tanned and smoked over a fire (see "Hide work" under "Tool stages").
 - Hide containers for hot-stone boiling, and basic hide and fur clothing with its wear slots (see "Hide work").
 - Sinew and rawhide cordage (see "Cordage").
-- Husbandry (capturing and penning small animals) comes after it and needs its animal AI.
+- **Hunting, trapping, fishing and butchering tools (decided by Block):** the fire-hardened spear, a throwing stick, snares (and maybe a deadfall), a basket fish trap, a leister, a gorge on a line, butchery with the flake and hand axe, a scraper, a bone awl, a club and marrow. See "Hunting, trapping, fishing and butchering" under "Tool stages". Bone comes from butchery here; antler waits for deer (question 24).
+- **Moved in from the "not yet placed" list (placed by Block, 2026-12-16):**
+  - **Wildlife,** with a wolf as pressure at night: passive and hostile animals, different activity by day and night, early hazards, and tool quality affecting how safely you deal with them. This makes M4.1 the animal milestone, not only fish and small game.
+  - The later Stone Age hunting, fishing and hide tools: a stone-tipped spear, refined blades and points (spear points, arrowheads), an eyed bone needle, a pressure flaker, a fishing net, a spear-thrower and darts, the bow and arrows, pit traps and drive fences, and barbed antler points (see "Hunting, trapping, fishing and butchering" under "Tool stages").
+  - Simple choppers (Stage 1), for butchery and cracking bones.
+  - Birch tar as a hafting glue, after spruce resin (decided by Block), with the better birch-tar methods.
+  - Withies (Stage 0 cordage, twisted green willow or hazel shoots) and inner-bark cord (Stage 1, basswood or willow), for fish traps, snares and nets.
+  - **Rendering fat (placed by Block, 2026-12-16):** boil bones and marrow (from butchery) to get fat. A food (the fat nutrient), fuel for fat lamps, and a possible source for fur treatment (open question 9 stays open).
+  - **Bone and antler working (placed by Block, 2026-12-16):** a knapped burin cuts grooves to split out blanks (the groove-and-splinter technique), carved into awls, needles, hooks and harpoon points. A carving system for the bone that butchery gives (see "Hunting, trapping, fishing and butchering" under "Tool stages").
+  - **Weaving and twining (placed by Block, 2026-12-16):** its own pattern system (over and under on a grid), for mats, baskets and fish traps from withies.
+- **Food caches (decided by Block, 2026-12-16):** once wildlife arrives, animals raid stored food. Raised caches out of reach and sealed or covered pits protect it; open storage near camp draws animals. This adds raiders to the spoilage and storage plan (see "Bowls and food storage" under "Tool stages").
+- Husbandry (capturing and penning small animals) moved to M5, after M4.1's animal AI, beside its pens (placed by Block, 2026-12-16).
+- **Tanning with oak (decided by Block):** oak galls and oak bark tannin, beside brain tanning (see "More wild plants" under M4).
+- **Uses of grass (decided by Block):** grass stuffed into clothing and footwear for insulation; a grass broom or brush for cleaning hides; green grass on a fire as a smudge, to smoke hides and fish and keep insects off (see "Tall grass" under M4).
 
 ### M5: Building (decided by Block)
 
@@ -290,6 +441,8 @@ M5 is the building update, replacing "Shelter". It is modelled on Vintage Story�
 
 - **Placing processed materials:** logs, cut timber, sod, packed earth and rough stone, placed as full blocks or as 0.5 m cells. Processed blocks are made by crafting; otherwise a placed cell stays the harvested form (loose dirt, rubble, cut sod), as it does now.
 - **Shelter parts (decided by Block):** poles, bark slabs, bough or thatch bundles and leaf-litter bedding stay as building materials.
+- **Wild plants for building (decided by Block):** reeds and rushes for thatch, mats and baskets; sphagnum moss to chink log walls; clubmoss and bracken as bedding and thatch; mullein-stalk torches and rush lights for lighting (see "More wild plants" under M4).
+- **Uses of grass (decided by Block):** thatch bundles of cut grass for roofs; grass bedding beside leaf-litter bedding; woven grass mats for floors, doorways and windbreak panels; chopped grass as temper in mudbrick, cob and daub, so they crack less as they dry (see "Tall grass" under M4).
 - **Oriented pieces:** slabs, stairs and logs, placed facing a chosen way.
 - **New block types (decided by Block):** a good portion of the new block types come with the building mechanics, from Block's planned block list under "Blocks and materials". Which ones is decided while working on M4 and M5 (decided by Block), and the block storage has to grow for them (see "Block data" under "Open questions").
 - **Lighting (decided by Block):** comes at the same time as building. Torches first, since they are the only light that fits the current mechanics and items. A lit torch can light fires. Details are still open (see "Open questions").
@@ -299,6 +452,16 @@ M5 is the building update, replacing "Shelter". It is modelled on Vintage Story�
 - **Materials progress** from wood and earth to stone and metal.
 - **Beams (decided by Block):** for looks and for roof building, where you set the roof's angle and peak. They can support structures, but they are never the only way to: other parts can carry a span too. Underground they are mining supports that prevent cave-ins (M8). Build them in M5 so they can work as mine supports later without being reworked: for example, each beam keeps its position, span, wood species and condition.
 - Still open: whether beams and roofs are entities placed at any angle or cells on the grid, and which roof angles and peaks are allowed (see "Open questions").
+- **Moved in from the "not yet placed" list (placed by Block, 2026-12-16):**
+  - **Stone Age farming** (Stages 1–2; see "Farming and husbandry" under "Tool stages"): tending and replanting wild patches, ground cleared with a digging stick or an early wooden hoe (Stage 2), crops that grow over game days, soil moisture and fertility, and simple pens of stakes and withies. Builds on M4's foraging and regrowth.
+  - **Husbandry:** capturing and penning small animals, with M4.1's animal AI and the pens above.
+  - **A wooden mallet and wedges** (Stage 2): drive stakes for building, and split raw timber into about 90% firewood.
+  - **A wattle fish weir,** built from the same stakes and wattle as building.
+  - **Bedding:** leaf-litter bedding (M3 sleep on the bare ground needs 3 °C more warmth).
+  - **Fat lamps (placed by Block, 2026-12-16):** a carved stone bowl of fat with a wick. Steady light for over an hour, about as bright as a candle (about 3 m), with little smoke and no tending. In the same experiments, torches were about 5 times brighter but smoky, needed tending and lasted about 40 minutes ([Inside Science](https://www.aip.org/inside-science/scientists-recreate-stone-age-lamps-and-torches-to-see-how-ancient-artists-illuminated-caves)); that is data for open question 15 (torches), which stays open.
+  - **Ground and polished stone axes and adzes** (late Stone Age): grind a roughed-out head on a sandstone slab over game hours for a tougher edge that lasts longer. Sandstone is already on the planned block list. A stone adze fills the gap before copper adzes.
+- **Hauling (decided by Block, 2026-12-16):** a pack frame first (a bent hazel rod and two boards lashed with cordage, like Ötzi's, [South Tyrol Museum of Archaeology](https://www.iceman.it/en/oetzi/equipment)), for more carrying than the basket; then a sledge or travois, dragged, for logs, stone and other building materials.
+- **Pigments and painting (decided by Block, 2026-12-16):** ochre (and charcoal) ground in the mortar and mixed with fat or water, for marking and painting. Ochre in glue comes earlier, in M4. Marking also leads toward the deferred maps.
 
 Chiseling is a later goal, not part of M5 (see "Deferred features").
 
@@ -323,6 +486,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - **Cold-hammering:** harden or shape cast copper edges with a hammerstone. It also re-edges worn copper tools, and over-hammering makes copper brittle until it's annealed (heated to soften it again) (decided by Block).
 - **First copper tools (Stage 3):** hafted copper-edged axes, adzes, knives, chisels, hoes and basic picks; better scrapers and leather tools; the first metal tongs. Stone and wooden hammers still do most of the work (the hammerstone for metal, wooden mallets for woodwork and driving chisels), and cold-hammering with a hammerstone hardens or shapes the copper edges. These are the first practical full-block tools for hard material, and bulk tools. Copper hoes and cutting tools mean larger plots and faster clearing.
 - Casting comes first; forging waits for metal hammers (bronze).
+- **Uses of grass (decided by Block):** packing that keeps pottery from breaking; quick-burning fuel for pit firing; straw-tempered linings for furnaces (see "Tall grass" under M4).
 
 ### Later ages
 
@@ -336,10 +500,12 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
   - Powered blowers (metal bearings, better power transfer).
   - Then larger furnaces, with tighter airflow and heat balance.
   - Farming: an ard or plough (with draft animals), fertilizing at scale, irrigation, larger-scale farming.
+  - Straw-tempered bloomery linings (decided by Block; see "Tall grass" under M4).
 - **Lighting through the ages (decided by Block):** after M5's torches, candles, lanterns and other light sources used in history, changing with each age.
 
 - **Kinetics and automation** in the spirit of Create.
 - **Industry** (19th–20th century).
+  - Paper-like grass fibre (decided by Block; see "Tall grass" under M4).
 
 ### Co-op (moved to the end of the plan; decided by Block)
 
@@ -352,28 +518,23 @@ Comes last, after the metal ages (the M8 copper bridge, then bronze and iron), w
 
 ## Stone Age slice features not yet placed in a milestone
 
-- **Wildlife,** with a wolf as pressure at night: passive and hostile animals, different activity by day and night, early hazards, and tool quality affecting how safely you deal with them. Fish and small game (M4.1) need the first animals.
-- A hafted knife.
-- A club (Stage 0).
-- Simple scrapers and choppers (Stage 1).
-- Withies: twisted green willow or hazel shoots, for heavy shelter lashing (Stage 0 cordage).
-- Grass or cattail-leaf twine: quick, weak, rots fast (Stage 0 cordage).
-- Inner-bark cord from basswood (linden) or willow, for strong rope and baskets (Stage 1 cordage).
-- Refined blades and points (Stage 2).
-- An early wooden hoe (Stage 2), for clearing and loosening farm ground.
-- Stone Age farming (Stages 1–2; see "Farming and husbandry" under "Tool stages"): tending and replanting wild patches (roots, tubers, seed from foraged plants), ground cleared and loosened with a digging stick or wooden hoe, crops that grow over game days, soil moisture and fertility (crops use it up; ash, manure and compost put it back), and simple pens of stakes and withies. Builds on M4's foraging and regrowth.
-- Husbandry: capturing and penning small animals. Comes after fish and small game (M4.1), and needs animal AI.
-- A wooden mallet (Stage 2) and wedges, which together split raw timber into firewood: with the next batch of tool additions, within the next few milestones (decided by Block).
-- Bedding (M3 sleep is on the bare ground, which needs 3 °C more warmth). Leaf-litter bedding is one of M5's building materials.
+Everything that was on this list now sits in a milestone (Block asked for every unplaced part to go into the fitting existing milestone, 2026-12-16): see M4, M4.1 and M5. New Stone Age ideas without a milestone can be listed here until they are placed.
+
+Added by the tall grass work and not yet placed:
+
+- Coiled or woven grass baskets: lighter than bark baskets but less sturdy (decided by Block; see "Tall grass" under M4).
+- Medicinal plants and poisonous look-alikes (decided by Block; they need a health system): see "More wild plants" under M4.
+- Grass for farming and husbandry (decided by Block): mulch that holds soil moisture, compost that puts fertility back, and feed, hay and bedding for penned animals.
 
 ## Deferred features (wanted, no milestone yet)
 
+- **Dugout canoe (decided by Block):** a log hollowed with fire and an adze, for crossing water and fishing deeper. Waits until world generation has larger bodies of water (decided by Block). The Pesse canoe from the Netherlands (about 8040–7510 BC) is a hollowed Scots pine log about 3 m long ([Wikipedia](https://en.wikipedia.org/wiki/Pesse_canoe)).
 - **Maps:** physical maps, carved or painted, whose precision depends on the tool.
 - **Food preparation and cleanliness:** any flat surface works; washable boards or polished stone improve results and reduce the risk of spoilage. Spoilage itself is decided for the Stone Age (see "Spoilage and preservation" under "Tool stages").
 - **Storage and preservation:** dedicated smokehouses take smoking further. Smoking over a campfire comes earlier, in the Stone Age (see "Spoilage and preservation" under "Tool stages"), and cellars moved to M5 building (decided by Block). Preservation stacks with container quality and preparation.
 - **Clothing:** leather, fibre and cloth made into wearables. Insulation, durability and mobility come from material quality and crafting care. Clothing works with shelter and fire for body temperature. Includes rainproof or water-resistant layers that slow how fast rain wets you. Basic hide and fur clothing comes earlier, with hide work in M4.1, and its wear slots are decided (see "Hide work" under "Tool stages"); fibre and cloth, layers, mobility and durability stats, and rainproofing stay deferred.
 - **Full seasons and latitude-based climates:** seasons change temperature, food availability and fuel needs. Climates get colder to the north, toward arctic, and hotter to the south, toward desert and tropics. These need a larger world with chunk streaming.
-- **Weather.** Rain wets you slowly over time, not all at once like water (decided by Kyle after the M3 playtest); rainproof or water-resistant clothing slows it. Rain puts out fires (decided by Block).
+- **Weather.** Rain wets you slowly over time, not all at once like water (decided by Kyle after the M3 playtest); rainproof or water-resistant clothing slows it. Rain puts out fires (decided by Block). Drying wood and bark need a place out of the rain (decided by Block; see "Drying" under M4 Fire).
 - **Chiseling (decided by Block):** carving placed blocks into finer shapes. A goal, not needed now. It needs a finer grid than the 0.5 m cells, so it's a large rework: propose it before building it.
 
 ## Blocks and materials
@@ -420,7 +581,7 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
   - Simple fired brick: an optional early-copper stretch goal.
   - Packed or rammed earth walls, made from dirt and effort (M5 places packed earth).
   - Sod blocks and cut sod (built).
-  - Wattle (stake and withy panels, as thin blocks or entity assemblies) and daub (clay and fibre over the wattle). Withies are on the "not yet placed" list.
+  - Wattle (stake and withy panels, as thin blocks or entity assemblies) and daub (clay and fibre over the wattle). Withies come in M4.1.
 - **Early metal, for the copper bridge (M8) and just after:**
   - Copper ore in rock or as concentrated pieces, crushed ore or concentrates, and native copper chunks.
   - Copper ingots or cast blanks: items first; large pieces could be blocks.
@@ -431,19 +592,28 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
   - Fertilized or amended soil, enriched with ash or compost (fertilizer is decided).
   - Path or packed-trail blocks.
   - Simple stake or withy fence segments, thin or as entities (farming has pens of stakes and withies).
-  - Bedding or leaf litter as thin ground cover ("Bedding" is on the "not yet placed" list).
+  - Bedding or leaf litter as thin ground cover (bedding comes in M5).
+
+## Art and textures
+
+- **Resolution (decided by Block):** 64×64 textures, one per 1 m block face. A 0.5 m cell shows its quarter of the texture.
+- **How they're drawn (decided by Block):** a texture array (one image per layer) sampled with world-position UVs, so cells and whole blocks line up seamlessly. It's still one material and one draw call per chunk. Blocks with no art keep their flat colour, so art can be added a few blocks at a time.
+- **Style guide (written by Block):** `docs/texture_style.md` is the baseline for all block textures: clean stylized realism, flat neutral lighting, seamless tiling, variants that only rearrange detail, matching related faces, subdued olive grass and warm brown dirt.
+- **Who makes it (decided by Block):** Block handed the texture work to Claude. The first set is generated procedurally (no licensing concerns) and approved by Block from preview sheets.
+- **Order (asked for by Block):** first slice (built: grass top and side, dirt, granite, loose dirt, granite rubble, cut sod and cut dirt, and a chert item icon), then the rest of the blocks currently in the game (built and approved by Block: bedrock, limestone with a bedded side, chert, sand, gravel, clay and their loose and rubble forms; water stays as it is), then trees, plants and other objects in the world (built: bark for oak, birch, pine and spruce, pine and spruce crowns, and a cut-out nettle sprite; Block asked for them to be styled on the real species: grey fissured oak, papery silver birch, flaky Scots pine, scaly Norway spruce). Tall grass art belongs to the tall grass work.
+- **Trees (decided by Block):** every tree is in leaf or needle (this replaces the bare early-spring oak and birch), and trees grow in natural ways, each one noticeably different. Built: species shapes (spruce spire of drooping tiers, Scots pine with a long bare trunk and flat-topped crown, oak with a short trunk, spreading limbs and broad crown, slender birch with a narrow crown, sometimes in a clump of stems), varied per tree by its id (limb count, proportions, lopsided crowns, forked oaks), and the tree's recorded lean (the one felling uses) now shows. Crowns are not solid shapes (Block: perfect spheres look wrong): leaf and needle clumps are cut-out leaf cards round a small dark core, and spruce whorls are rings of drooping branch cards.
+- Open questions: see 18–20 under "Open questions".
 
 ## Code structure
 
 - **Block storage that can grow:** Block decided that the plan leaves room for many block types with variants and properties (see "Blocks and materials"), so the world's block storage has to grow, in time for M5, where a good portion of the new block types arrive (decided by Block). How is open (see "Block data" under "Open questions").
-- **Split up `game_authority.gd` (planned by Block, once a milestone stabilizes).** It is the central hub and is already over 1,150 lines, and continued growth makes parallel work and reviews harder. Extract focused helpers that the authority forwards to, the way it already forwards crafting to `Workpieces` and fire rules to `Fires`. Candidates: survival stepping (`survive_now` and the meters), fire integration, and the settling logic (granular slumping and items settling).
-  - It is a large rewrite of a shared file, so both developers agree on when (see "Leave alone" in `CLAUDE.md`). Do it between milestones, when no other branch is changing the file.
-  - Until then, new systems go in their own helper, not in `game_authority.gd`.
+- **Split up `game_authority.gd` (planned by Block; done before the rest of M4, decided by Block and agreed by Kyle).** It had grown past 1,150 lines, which made parallel work and reviews harder. It now keeps only the `request_*` gateway, shared checks and the wiring (about 700 lines), and forwards to focused helpers: `Digging` (cells, spade cuts, placing), `Felling` (trees), `Settling` (slumping, items settling) and `PlayerSurvival` (the M3 meters, death, eating, drinking and sleeping), besides `Gathering`, `Workpieces` and `Fires`.
+  - New systems go in their own helper, not in `game_authority.gd`.
 
 ## Follow-ups from M2
 
 - Move crafting from pattern-based to action-based once the core systems are fleshed out, as Block decided for M2.
-- **Drying (decided by Block, not built):** wood must be stacked to dry, and bark placed on a rack, both in a dry place out of the rain. A roof keeps rain off but isn't required. This changes the built curing: today green wood seasons anywhere, even in your pack, and bark dries only lying on the ground. When it's built, carried wood stops drying, and the curing code and its tests change with it. Whether the bark rack is the food drying rack is still open (see "Open questions").
+- **Drying (decided by Block):** moved into M4 (decided by Block); see "Drying" under M4 Fire.
 - Nettle patches should regrow.
 - Breaking chert in the ground may yield knappable nodules (see the open questions).
 - A workpiece resting on a log stays where it is if the log is cut up underneath it.
@@ -479,9 +649,31 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
 12. **Underground supports:** what counts as supported underground, such as how far apart beams can be, and do the wood species or condition matter?
 13. **Block data:** decided by Block: the storage must hold many blocks efficiently, with variants and unique IDs, and leave room for many block types with properties. Today a placed block stores only a material number (one byte: about 250 kinds at most, with no variants or per-block data), and block properties are fixed tables in `voxel_defs.gd`, not data files. Block estimates about 200 block types in early development and over 800 by the Iron Age, so block numbers need at least two bytes (up to about 65,000 kinds). Making room means wider block numbers, block types defined in `data/` like items, and a per-block data layer for variants (species, condition, moisture, fertility), across the world, the save file and the threaded mesher. It has to be ready for M5, where a good portion of the new block types arrive (decided by Block). Still open: its design, which needs more brainstorming, and is a large rework to propose before building.
 14. **Thin pieces:** the planned block list has bark sheets, wattle panels, fences and bedding as thin blocks, but the smallest voxel is a 0.5 m cell. Make them entities, or add thin shapes, as M5 adds slabs and stairs?
-15. **Torches:** what is a torch made from (a stick with birch bark, resin or fat?), how long does it burn, and what puts it out (water, and rain once weather exists)?
-16. **Drying racks:** is the rack that dries bark the same drying rack that's planned for food (M4)?
+15. **Torches:** what is a torch made from (a stick with birch bark, resin or fat?), how long does it burn, and what puts it out (water, and rain once weather exists)? Mullein stalks dipped in fat or resin are one decided kind (decided by Block); the rest is still open.
 
 Raised by M3.1 (crafting depth):
 
-17. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
+16. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
+
+Raised by the texture work:
+
+18. **Texture filtering:** smooth (linear with mipmaps, as built, which follows "not pure pixel art" in Block's style guide) or crisp nearest-neighbour? One line in `blocks.gdshader` switches it.
+19. **Shader files:** the block textures need a `.gdshader` file (Godot's own shading language). It is not a plugin, module or extension, but the "pure GDScript" rule is under "Leave alone", so both developers should confirm it's fine.
+20. **Where texture data lives:** `data/textures.json` maps block names to images for now. Should it fold into the block definitions when the "Block data" rework (13) moves block types into `data/`?
+
+Raised by tall grass (asked for by Block; the first draft uses the provisional answer in brackets):
+
+21. **Grass regrowth:** how fast does a pulled stand grow back, and from how short can it be pulled again? (3 game days; pullable at half grown, for fewer handfuls.) Should it ever not regrow, for example after trampling or heavy use, or spread to bare dirt and placed sod?
+22. **Grass yield and tools:** how much does a stand give, and does a tool change it? (3 cut grass by hand; no tools.) A sharp flake could cut more or faster, or later a sickle.
+23. **What grass crafts into:** answered by Block: every use from the brainstorm, each in its milestone (see "Tall grass" under M4). How each one works is decided when it is built.
+24. **Where tall grass grows:** every exposed grass block except a 30% share of bare turf, or patchier meadows, less under trees, more in the valley? And should grass drying use the planned drying rules (a dry place, out of the rain) instead of the built "lying on the ground" fibre rule?
+
+Raised by the hunting and tool research (numbered 25 to 31 after the tall grass questions; see "Hunting, trapping, fishing and butchering" and "Tool heads, materials and hafting" under "Tool stages"; suggestions, not decisions):
+
+25. **Fire-hardening and brittleness:** Block decided fire-hardening gives a harder, longer-lasting point (built that way). A 2016 materials study (Ennos and Chan) found it makes wood only slightly harder, but about 30% weaker and more brittle, so tips snap off more. Keep it as a straight upgrade, or model the trade-off (a little harder, but a higher chance to snap)? Suggested: model the trade-off. Block's call.
+26. **New wood species:** bows and arrows used yew or elm (staves) and wayfaring tree, dogwood or hazel (shafts); fish traps and weirs used hazel, dogwood and willow withies. Which to add to `materials.json`, and when? Suggested: hazel first (withies, weirs, shafts), yew later for bows.
+27. **Bone and antler as materials:** bone comes from small game in M4.1; antler needs deer. Add bone in M4.1 and antler with wildlife?
+28. **Trap catches:** a simple chance per game hour from how many animals are nearby, or real animals walking into placed traps through the animal AI? Suggested: the chance first, AI later.
+29. **When to split tool form from material:** before M4.1, so new heads (points, knife blades, hooks) use it from the start, or at M8, when metal arrives? Suggested: before M4.1.
+30. **Bow staves:** should staves be a pattern recipe with flaws (knots) like chert nodules?
+31. **Spear-thrower:** worth having, or does the bow cover its role?

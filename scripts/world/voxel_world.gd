@@ -225,6 +225,7 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	snap["nblocks"] = nb
 	snap["nmicro"] = nm
 	snap["below_world"] = cc.y == 0
+	snap["tex"] = BlockTextures.mesh_table()   # read-only on the worker thread
 	return snap
 
 

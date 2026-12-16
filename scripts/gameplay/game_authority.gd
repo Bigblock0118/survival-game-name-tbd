@@ -2,11 +2,14 @@ class_name GameAuthority
 extends Node
 ## The single gateway for world changes. Input/UI code calls request_*; this
 ## node validates (reach, tool, swing rate, inventory room) and applies the
-## change. Crafting (Workpieces) and gathering (Gathering) are static helpers
-## that it forwards to. The tool used is always the item in the player's selected hotbar
-## slot, read here, never claimed by the caller. Tools wear with use.
-## Survival meters (M3) live here too: each player's "vitals" are stepped in
-## game time by survive_now(), and eating, drinking and sleeping are requests.
+## change. The rules live in static helpers that it forwards to, each given
+## this node so every change still goes through it: Digging (cells, spade
+## cuts, placing), Felling (trees), Gathering (bark, timber, plants), Settling
+## (slumping, items settling), Workpieces (crafting), Fires (fire), Firewood
+## (splitting and kindling), Woodpiles (drying wood), WaterContainers and
+## PlayerSurvival (the M3 meters, death, eating, drinking and sleeping).
+## The tool used is always the item in the player's selected hotbar slot,
+## read here, never claimed by the caller. Tools wear with use.
 ## In solo it runs in-process; for co-op these calls become client->server
 ## messages and this node runs on the host.
 
@@ -22,12 +25,9 @@ var entities: EntityManager
 var clock: GameClock
 var players := {}          # id -> {"pos": Vector3, "inv": Inventory dict, "last_swing": int}
 var work := {}             # persistent world workpieces, e.g. "cut:x,y,z" -> swings done
-## Granular slumping runs in waves so a collapse visibly cascades: each wave
-## checks the cells queued by the previous one.
-const SETTLE_WAVE_SECONDS := 0.06
-const SETTLE_WAVE_BUDGET := 4000
-const HORIZONTAL := [Vector3i(1, 0, 0), Vector3i(0, 0, 1), Vector3i(-1, 0, 0), Vector3i(0, 0, -1)]
-var _settle_next := {}     # Vector3i -> true, cells to check in the next wave
+var grass := TallGrass.new_state()   # pulled tall grass stands (see TallGrass)
+## Granular slumping (Settling): cells to check in the next wave.
+var _settle_next := {}     # Vector3i -> true
 var _settle_accum := 0.0
 var _cure_accum := 0.0
 var cured_until := -1.0    # game hour that curing has been applied up to
@@ -37,7 +37,6 @@ var survived_until := -1.0  # game hour that survival meters have been stepped t
 var warmth_sources := {}
 var debug_warmth_c := 0.0   # F6 stand-in for fire and shelter
 var survival_frozen := false   # F6 / tests: meters don't change
-const MAX_SURVIVAL_HOURS := 48.0   # longer jumps (debug) skip the excess
 ## Milliseconds source for swing-rate validation (tests replace it).
 var now_ms: Callable = func() -> int: return Time.get_ticks_msec()
 
@@ -264,14 +263,25 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 		var e := entities.get_entity(target["id"])
 		match e.get("type", ""):
 			"tree", "log":
-				if Gathering.can_strip(tool_id) and e["species"] == "birch":
+				if Gathering.can_strip(tool_id) and (e["species"] == "birch" or Resin.scrapes(e)):
 					return Gathering.strip_seconds(tool_id, ht[1])
 				if ToolDefs.can_chop(tool_id):
 					return ToolDefs.chop_time(tool_id, ht[1])
 			"workpiece":
 				return Workpieces.swing_seconds(self, pid, e)
 			"fire":
+				if Fires.can_clear(tool_id):
+					return Fires.clear_seconds(tool_id, ht[1])
+				if HotStones.can_tong(tool_id):
+					return HotStones.tong_seconds(tool_id, ht[1])
 				return Fires.stroke_seconds(tool_id, ht[1]) if Fires.can_ignite(tool_id) else 0.0
+			"vessel":
+				return HotStones.tong_seconds(tool_id, ht[1]) if HotStones.can_tong(tool_id) else 0.0
+			"plant":
+				return Gathering.dig_plant_seconds(tool_id, ht[1]) if Gathering.plant_dug(e) and Gathering.can_dig_plant(tool_id) else 0.0
+			"item":
+				var act := Firewood.action_for(tool_id, e.get("item", ""))
+				return Firewood.swing_seconds(tool_id, act, ht[1]) if act != "" else 0.0
 		return 0.0
 	if target.get("kind", "") == "voxel":
 		var mc: Vector3i = target["micro"]
@@ -307,6 +317,11 @@ func work_progress(pid: int, target: Dictionary) -> float:
 					var ht := held_tool(pid)
 					var need := Fires.strokes_needed(e, ht[0], ht[1], Survival.craft_mult(vitals(pid)))
 					return float(e.get("drill", 0)) / need if need > 0 else 0.0
+				"plant":
+					return float(e.get("dig_work", 0)) / Gathering.dig_plant_swings(e, tool_id) if Gathering.plant_dug(e) and Gathering.can_dig_plant(tool_id) else 0.0
+				"item":
+					var act := Firewood.action_for(tool_id, e.get("item", ""))
+					return float(e.get("split_work", 0)) / Firewood.swings_needed(tool_id, act) if act != "" else 0.0
 	return 0.0
 
 
@@ -322,7 +337,7 @@ func request_swing(pid: int, target: Dictionary) -> Dictionary:
 		"entity":
 			return _swing_entity(pid, ht[0], ht[1], int(target["id"]))
 		"voxel":
-			return _swing_voxel(pid, ht[0], ht[1], target["micro"])
+			return Digging.swing_voxel(self, pid, ht[0], ht[1], target["micro"])
 	return _fail(pid, "")
 
 
@@ -333,40 +348,7 @@ func request_scoop(pid: int, target: Dictionary) -> Dictionary:
 	var mc: Vector3i = target["micro"]
 	if not VoxelDefs.is_loose(world.get_micro(mc.x, mc.y, mc.z)):
 		return _fail(pid, "")
-	return _swing_voxel(pid, ToolDefs.HAND, -1.0, mc)
-
-
-func _swing_voxel(pid: int, tool_id: String, q: float, mc: Vector3i) -> Dictionary:
-	var m := world.get_micro(mc.x, mc.y, mc.z)
-	if VoxelDefs.SOLID[m] == 0:
-		return _fail(pid, "")
-	if not _in_reach(pid, micro_center(mc)):
-		return _fail(pid, "Too far away.")
-	if VoxelDefs.HARVEST_CLASS[m] == VoxelDefs.CLASS_UNBREAKABLE:
-		return _fail(pid, "%s cannot be broken." % VoxelDefs.material_name(m))
-	var b := block_of(mc)
-	var bm := world.get_block(b.x, b.y, b.z)
-	var cutting := ToolDefs.can_cut(tool_id, bm)
-	var swing := ToolDefs.swing_time(tool_id, bm if cutting else m, cutting, q)
-	if swing <= 0.0:
-		var tool_name := ToolDefs.label(tool_id).to_lower()
-		match ToolDefs.action_for(m):
-			"scoop":
-				return _fail(pid, "%s is loose: scoop it up by hand (hold E) or with a spade. A %s only breaks ground up." % [
-					VoxelDefs.material_name(m), GameData.item(tool_id).get("name", tool_id).to_lower()])
-			"break":
-				return _fail(pid, "%s is too hard to break with %s." % [VoxelDefs.material_name(m), tool_name])
-		return _fail(pid, "You can't dig %s with %s." % [VoxelDefs.material_name(m).to_lower(), tool_name])
-	if ToolDefs.action_for(m) == "scoop" and not cutting:
-		var why := _room_for(pid, VoxelDefs.CELL_YIELD[m])
-		if why != "":
-			return _fail(pid, why)
-	if not _rate_ok(pid, swing):
-		return {"ok": false, "reason": "rate"}
-	var res := _cut(pid, tool_id, b, bm) if cutting else _hit_cell(pid, tool_id, mc, m)
-	_wear_held(pid, tool_id, m, res)
-	return res
-
+	return Digging.swing_voxel(self, pid, ToolDefs.HAND, -1.0, mc)
 
 ## The tool in the selected slot loses durability for a swing that did work;
 ## at 0 it breaks and the slot empties.
@@ -384,53 +366,14 @@ func _wear_held(pid: int, tool_id: String, m: int, res: Dictionary) -> void:
 	inventory_changed.emit(pid)
 
 
-## One swing damages the aimed cell. When the damage reaches the toughness
-## the cell's step completes: compact soil turns loose in place, stone turns
-## to rubble in place, and a loose cell is collected as an item. Damage is
-## stored on the cell (persists, saved).
-func _hit_cell(pid: int, tool_id: String, mc: Vector3i, m: int) -> Dictionary:
-	var action := ToolDefs.action_for(m)
-	var dmg: float = ToolDefs.profile_for(tool_id, m)["damage"]
-	var key := work_key("cell", mc)
-	var total: float = float(work.get(key, 0.0)) + dmg
-	var tough: float = VoxelDefs.TOUGHNESS[m]
-	if total + 0.0001 < tough:
-		work[key] = total
-		return {"ok": true, "action": action, "material": m, "progress": total / tough, "removed": 0}
-	work.erase(key)
-	if action == "scoop":
-		_remove_cell(mc)
-		give(pid, VoxelDefs.CELL_YIELD[m], 1)   # room was checked before the swing
-		return {"ok": true, "action": action, "material": m, "progress": 1.0, "removed": 1, "completed": true}
-	var into: int = VoxelDefs.BREAKS_TO[m]
-	world.set_micro(mc.x, mc.y, mc.z, into)
-	work.erase(work_key("cut", block_of(mc)))
-	disturb(mc)
-	return {"ok": true, "action": action, "material": m, "into": into, "progress": 1.0, "removed": 0,
-		"completed": true}
-
-
-## Remove a cell, then let granular material around it slump and items settle.
-func _remove_cell(mc: Vector3i) -> void:
-	world.set_micro(mc.x, mc.y, mc.z, VoxelDefs.AIR)
-	work.erase(work_key("cut", block_of(mc)))
-	disturb(mc)
-	_settle_items(micro_center(mc))
-
-
 # --------------------------------------------------------------------------
 # Granular slumping (angle of repose)
 # --------------------------------------------------------------------------
 
 ## Something changed at cell p: queue every cell whose stability could depend
-## on it (p itself, the cell above, the 4 side cells and the 4 above those).
+## on it (Settling.disturb).
 func disturb(p: Vector3i) -> void:
-	_settle_next[p] = true
-	var up := p + Vector3i(0, 1, 0)
-	_settle_next[up] = true
-	for h in HORIZONTAL:
-		_settle_next[p - h] = true
-		_settle_next[up - h] = true
+	Settling.disturb(self, p)
 
 
 func settling() -> bool:
@@ -443,6 +386,8 @@ func cure_now() -> void:
 	if cured_until < 0.0:
 		cured_until = clock.hours
 	Gathering.cure_all(self, clock.hours - cured_until)
+	Embers.burn_out_carried(self)
+	Sealing.leak_carried(self, clock.hours - cured_until)
 	cured_until = clock.hours
 
 
@@ -457,8 +402,8 @@ func tick(delta: float) -> void:
 		return
 	_settle_accum += delta
 	var waves := 0
-	while _settle_accum >= SETTLE_WAVE_SECONDS and waves < 3:
-		_settle_accum -= SETTLE_WAVE_SECONDS
+	while _settle_accum >= Settling.WAVE_SECONDS and waves < 3:
+		_settle_accum -= Settling.WAVE_SECONDS
 		settle_wave()
 		waves += 1
 
@@ -474,84 +419,7 @@ func settle_all(max_waves := 2000) -> int:
 
 ## Check every cell queued by the previous wave. Returns cells moved.
 func settle_wave() -> int:
-	var batch := _settle_next.keys()
-	_settle_next = {}
-	var moved := 0
-	for i in batch.size():
-		if i >= SETTLE_WAVE_BUDGET:
-			_settle_next[batch[i]] = true   # carry over
-			continue
-		if _settle_cell(batch[i]):
-			moved += 1
-	return moved
-
-
-## A granular cell falls straight down through air; if it rests on something
-## but the drop beside it is deeper than its repose, it slides off that side
-## and falls. Water counts as support for now.
-func _settle_cell(c: Vector3i) -> bool:
-	var m := world.get_micro(c.x, c.y, c.z)
-	if m >= VoxelDefs.MATERIAL_COUNT or VoxelDefs.FALLS[m] != 1:
-		return false
-	var dest := c
-	if world.get_micro(c.x, c.y - 1, c.z) != VoxelDefs.AIR:
-		var repose: int = VoxelDefs.REPOSE[m]
-		var start := (c.x * 7 + c.y * 3 + c.z * 13) & 3   # varies the side tried first
-		var found := false
-		for k in 4:
-			var n: Vector3i = c + HORIZONTAL[(start + k) & 3]
-			if not world.in_bounds_block(n.x >> 1, n.y >> 1, n.z >> 1) or world.get_micro(n.x, n.y, n.z) != VoxelDefs.AIR:
-				continue
-			var steep := true
-			for d in range(1, repose + 1):
-				if world.get_micro(n.x, n.y - d, n.z) != VoxelDefs.AIR:
-					steep = false
-					break
-			if steep:
-				dest = n
-				found = true
-				break
-		if not found:
-			return false
-	while dest.y > 0 and world.get_micro(dest.x, dest.y - 1, dest.z) == VoxelDefs.AIR:
-		dest.y -= 1
-	world.set_micro(c.x, c.y, c.z, VoxelDefs.AIR)
-	world.set_micro(dest.x, dest.y, dest.z, m)
-	work.erase(work_key("cell", c))
-	work.erase(work_key("cut", block_of(c)))
-	work.erase(work_key("cut", block_of(dest)))
-	disturb(c)
-	_settle_next[dest] = true
-	_settle_items(micro_center(c))
-	return true
-
-
-## Full-block cut with a spade. Progress is stored on the block, so stopping
-## and coming back keeps it (the world-workpiece rule).
-func _cut(pid: int, tool_id: String, b: Vector3i, bm: int) -> Dictionary:
-	var needed := ToolDefs.cut_swings(tool_id, bm)
-	var key := work_key("cut", b)
-	var done := int(work.get(key, 0)) + 1
-	if done < needed:
-		work[key] = done
-		return {"ok": true, "action": "cut", "material": bm, "progress": float(done) / needed}
-	work.erase(key)
-	world.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
-	for ci in VoxelDefs.MICRO_CELLS:
-		var c := VoxelDefs.cell_coords(ci)
-		work.erase(work_key("cell", b * 2 + c))
-	for ci in VoxelDefs.MICRO_CELLS:
-		disturb(b * 2 + VoxelDefs.cell_coords(ci))
-	var item: String = ToolDefs.CUT_YIELD[bm]
-	var res := {"ok": true, "action": "cut", "material": bm, "progress": 1.0, "completed": true, "removed": 8}
-	if give(pid, item, 1) == 0:
-		# No room: the block is left lying in its hole.
-		var at := Vector3(b) + Vector3(0.5, 0.0, 0.5)
-		at.y = world.ground_height_at(at.x, at.z, at.y + 0.5)
-		res["item_entity"] = _spawn_item(Quality.make_stack(item, 1), at)
-		feedback.emit(pid, "Cut out an intact %s, but you have no room for it: it's left in the hole." % ItemDefs.item_name(item).to_lower())
-	_settle_items(Vector3(b) + Vector3(0.5, 0.5, 0.5))
-	return res
+	return Settling.wave(self)
 
 
 func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
@@ -564,6 +432,18 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 		return Workpieces.swing(self, pid, id)
 	if e["type"] == "fire":
 		return Fires.drill(self, pid, id, e, tool_id, q)
+	if e["type"] == "vessel":
+		if HotStones.can_tong(tool_id):
+			return HotStones.tongs_vessel(self, pid, id, e, tool_id, q)
+		return _fail(pid, "Move hot stones into the tub with tongs.")
+	if e["type"] == "plant" and Gathering.plant_dug(e):
+		if Gathering.can_dig_plant(tool_id):
+			return Gathering.dig_plant(self, pid, id, e, tool_id, q)
+		return _fail(pid, "Dig the roots out with a digging stick.")
+	if e["type"] == "item" and tool_id != ToolDefs.HAND:
+		return Firewood.swing(self, pid, id, e, tool_id, q)
+	if Resin.scrapes(e) and Gathering.can_strip(tool_id):
+		return Resin.scrape(self, pid, id, e, tool_id, q)
 	if (e["type"] == "tree" or e["type"] == "log") and Gathering.can_strip(tool_id):
 		return Gathering.strip(self, pid, id, e, tool_id, q)
 	if e["type"] == "log" and ToolDefs.can_chop(tool_id):
@@ -572,46 +452,7 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 		return _fail(pid, "Cut raw timber from a log with an axe; peel birch bark with a sharp flake.")
 	if e["type"] != "tree":
 		return _fail(pid, "Nothing to do here with %s (press E)." % ToolDefs.label(tool_id).to_lower())
-	if not ToolDefs.can_chop(tool_id):
-		return _fail(pid, "You need an axe to fell a tree.")
-	if not _rate_ok(pid, ToolDefs.chop_time(tool_id, q)):
-		return {"ok": false, "reason": "rate"}
-	var had_notch: bool = int(e["notch"]) >= 0
-	var side := TreeLogic.chop(e, players[pid]["pos"])
-	if not had_notch and int(e["notch"]) >= 0:
-		feedback.emit(pid, "Notch cut on the %s side. Back-cut from the %s side to drop it %s." % [
-			TreeLogic.SIDES[side], TreeLogic.SIDES[(side + 4) % 8], TreeLogic.SIDES[side]])
-	if int(e["chops"]) < int(e["required"]):
-		entities.changed(id)
-		var r := {"ok": true, "action": "chop", "progress": float(e["chops"]) / float(e["required"]), "side": side}
-		_wear_held(pid, tool_id, -1, r)
-		return r
-	var fall := TreeLogic.fall_direction(e)
-	var dir: Vector3 = fall[0]
-	var quality: String = fall[1]
-	var parts := TreeLogic.fell(e, dir)
-	entities.remove(id)
-	var stump_id := entities.add(parts[0], false)
-	parts[1]["bark"] = Gathering.BARK_ON_LOG - (Gathering.BARK_ON_TREE - Gathering.bark_left(e))
-	var log_id := entities.add(parts[1], true)
-	for st in Gathering.crown_sticks(e, dir, float(parts[1]["length"])):
-		var sp_pos: Vector3 = st["pos"]
-		st.erase("pos")
-		_spawn_item(st, Vector3(sp_pos.x, world.ground_height_at(sp_pos.x, sp_pos.z, sp_pos.y + 3.0), sp_pos.z))
-	var sp: Dictionary = TreeLogic.SPECIES[e["species"]]
-	var to_player: Vector3 = (players[pid]["pos"] as Vector3) - (e["pos"] as Vector3)
-	to_player.y = 0.0
-	var toward_you := to_player.length() > 0.01 and dir.dot(to_player.normalized()) > 0.6
-	var how: String = {"clean": "Clean fell: it dropped where you notched it.",
-		"rough": "Rough fell: the back cut was off-line and it twisted.",
-		"one-sided": "Cut from one side only: it fell toward the cut.",
-		"uncontrolled": "No notch: it went with its lean."}[quality]
-	feedback.emit(pid, "The %s falls. %s%s" % [sp["name"].to_lower(), how,
-		"  It came down toward you!" if toward_you else ""])
-	var res := {"ok": true, "action": "chop", "progress": 1.0, "completed": true, "stump": stump_id,
-		"log": log_id, "quality": quality, "dir": dir, "toward_player": toward_you}
-	_wear_held(pid, tool_id, -1, res)
-	return res
+	return Felling.chop(self, pid, id, e, tool_id, q)
 
 
 # --------------------------------------------------------------------------
@@ -635,11 +476,21 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return {"ok": true, "action": "workpiece", "id": int(target["id"])}
 				"fire":
 					return Fires.interact(self, pid, int(target["id"]), e)
+				"woodpile":
+					return Woodpiles.interact(self, pid, int(target["id"]), e)
+				"vessel":
+					return HotStones.interact(self, pid, int(target["id"]), e)
+				"rack":
+					return DryingRacks.interact(self, pid, int(target["id"]), e)
+			if Embers.fungus_left(e) > 0:
+				return Embers.gather(self, pid, int(target["id"]), e)
 			feedback.emit(pid, TreeLogic.describe(e))
 			return {"ok": true, "action": "inspect"}
 		"voxel":
 			var mc: Vector3i = target["micro"]
 			var b := block_of(mc)
+			if TallGrass.at_block(self, b) >= 0.0 and _in_reach(pid, micro_center(mc)):
+				return TallGrass.gather(self, pid, b)
 			var m := world.get_micro(mc.x, mc.y, mc.z)
 			var left := 0
 			for v in world.get_cells(b.x, b.y, b.z):
@@ -664,10 +515,34 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 	if st == null:
 		return _fail(pid, "Nothing selected to place.")
 	var item: String = st["item"]
+	if Sealing.is_pitch(item) and Sealing.wants(self, pid, target):
+		return Sealing.seal(self, pid, addr, target)
 	if target.get("kind", "") == "entity":
 		var fe := entities.get_entity(int(target["id"]))
 		if fe.get("type", "") == "fire":
+			if Embers.is_amadou(item):
+				return Embers.catch_ember(self, pid, int(target["id"]), fe, addr)
+			if Embers.is_ember(item):
+				return Embers.light(self, pid, int(target["id"]), fe, addr)
 			return Fires.add(self, pid, int(target["id"]), fe, addr)
+		if fe.get("type", "") == "woodpile":
+			return Woodpiles.add(self, pid, int(target["id"]), fe, addr)
+		if fe.get("type", "") == "vessel":
+			return HotStones.add_food(self, pid, int(target["id"]), fe, addr)
+		if fe.get("type", "") == "rack":
+			return DryingRacks.add(self, pid, int(target["id"]), fe, addr)
+	if Embers.is_ember(item):
+		return Embers.not_here(self, pid, addr)
+	if DryingRacks.is_rack_item(item):
+		return DryingRacks.set_up(self, pid, addr, target)
+	if WaterContainers.holds_water(item):
+		if target.get("kind", "") == "water":
+			return WaterContainers.fill(self, pid, addr, target)
+		if HotStones.is_vessel_item(item) and target.get("kind", "") == "voxel":
+			return HotStones.set_down(self, pid, addr, target)
+		return WaterContainers.drink(self, pid, addr)
+	if Woodpiles.starts_pile(item):
+		return Woodpiles.lay_new(self, pid, addr, target)
 	if Fires.is_tinder(item):
 		return Fires.lay_new(self, pid, addr, target)
 	if Survival.is_food(item):
@@ -677,70 +552,10 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 	if target.get("kind", "") != "voxel":
 		return _fail(pid, "Aim at the ground or a block face.")
 	if ItemDefs.places_block(item) >= 0:
-		return _place_block(pid, addr, item, target)
+		return Digging.place_block(self, pid, addr, item, target)
 	if ItemDefs.places_cell(item) >= 0:
-		return _place_cell(pid, addr, item, target)
+		return Digging.place_cell(self, pid, addr, item, target)
 	return _fail(pid, "%s can't be placed." % ItemDefs.item_name(item))
-
-
-func _blocked_by_bodies(pid: int, box: AABB) -> String:
-	for p in players.values():
-		var pp: Vector3 = p["pos"]
-		if box.intersects(AABB(pp - Vector3(0.3, 0, 0.3), Vector3(0.6, 1.75, 0.6))):
-			return "You're standing there."
-	for a in entities.colliders_near(box.get_center()):
-		if box.intersects(a):
-			return "Something is in the way."
-	return ""
-
-
-## Intact cut block -> whole 1 m block of its cut material.
-func _place_block(pid: int, addr: String, item: String, target: Dictionary) -> Dictionary:
-	var b := block_of(target["micro"] + target["normal"])
-	if not world.in_bounds_block(b.x, b.y, b.z):
-		return _fail(pid, "Out of bounds.")
-	var cur := world.get_block(b.x, b.y, b.z)
-	if cur != VoxelDefs.AIR and cur != VoxelDefs.WATER:
-		return _fail(pid, "An intact block needs a fully clear %s space." % Units.length(1.0, 0))
-	var box := AABB(Vector3(b), Vector3.ONE)
-	if not _in_reach(pid, box.get_center()):
-		return _fail(pid, "Too far away.")
-	var why := _blocked_by_bodies(pid, box)
-	if why != "":
-		return _fail(pid, why)
-	Inventory.remove(inventory(pid), addr, 1)
-	inventory_changed.emit(pid)
-	world.set_block(b.x, b.y, b.z, ItemDefs.places_block(item))
-	return {"ok": true, "action": "place", "block": b, "position": box.get_center()}
-
-
-## Loose item -> one 0.5 m cell of its loose/rubble form. It drops until it
-## rests on something solid.
-func _place_cell(pid: int, addr: String, item: String, target: Dictionary) -> Dictionary:
-	var c: Vector3i = target["micro"] + target["normal"]
-	var b := block_of(c)
-	if not world.in_bounds_block(b.x, b.y, b.z):
-		return _fail(pid, "Out of bounds.")
-	var cur := world.get_micro(c.x, c.y, c.z)
-	if cur == VoxelDefs.WATER:
-		return _fail(pid, "Can't place into water yet.")
-	if cur != VoxelDefs.AIR:
-		return _fail(pid, "That space is taken.")
-	while c.y > 0 and world.get_micro(c.x, c.y - 1, c.z) == VoxelDefs.AIR:
-		c.y -= 1
-	if world.get_micro(c.x, c.y - 1, c.z) == VoxelDefs.WATER:
-		return _fail(pid, "Can't place into water yet.")
-	var center := micro_center(c)
-	if not _in_reach(pid, center) and not _in_reach(pid, micro_center(target["micro"])):
-		return _fail(pid, "Too far away.")
-	var why := _blocked_by_bodies(pid, AABB(Vector3(c) * 0.5, Vector3.ONE * 0.5))
-	if why != "":
-		return _fail(pid, why)
-	Inventory.remove(inventory(pid), addr, 1)
-	inventory_changed.emit(pid)
-	world.set_micro(c.x, c.y, c.z, ItemDefs.places_cell(item))
-	_settle_next[c] = true   # it may slump off a steep edge
-	return {"ok": true, "action": "place", "cell": c, "position": center}
 
 
 ## Drop `count` units (-1 = all) from a slot onto the ground at `at`.
@@ -852,21 +667,10 @@ func debug_skip_hours(pid: int, h: float) -> void:
 	inventory_changed.emit(pid)
 
 
-## Items resting near an edit drop onto whatever is below them now.
-func _settle_items(near: Vector3) -> void:
-	for id in entities.items_near(near, 2.5):
-		var e := entities.get_entity(id)
-		var p: Vector3 = e["pos"]
-		var y := world.ground_height_at(p.x, p.z, p.y + 0.1)
-		if absf(y - p.y) > 0.001:
-			e["pos"] = Vector3(p.x, y, p.z)
-			entities.changed(id)
-
-
 func to_save() -> Dictionary:
 	settle_all()
 	return {"players": players.duplicate(true), "work": work.duplicate(), "cured_until": cured_until,
-		"survived_until": survived_until}
+		"survived_until": survived_until, "grass": TallGrass.to_save(grass)}
 
 
 func from_save(d: Dictionary) -> void:
@@ -874,6 +678,7 @@ func from_save(d: Dictionary) -> void:
 	work = (d["work"] as Dictionary).duplicate()
 	cured_until = float(d.get("cured_until", -1.0))
 	survived_until = float(d.get("survived_until", -1.0))
+	grass = TallGrass.from_save(d.get("grass"))
 	_settle_next = {}
 	for pid in players:
 		players[pid]["last_swing"] = -100000
@@ -889,21 +694,11 @@ func from_save(d: Dictionary) -> void:
 
 ## Degrees C added to the air this player feels, by source (fire, shelter...).
 func warmth_breakdown(pid: int) -> Dictionary:
-	var out := {}
-	for k in warmth_sources:
-		var c: float = float((warmth_sources[k] as Callable).call(pid))
-		if absf(c) > 0.001:
-			out[k] = c
-	if absf(debug_warmth_c) > 0.001:
-		out["debug warmth"] = debug_warmth_c
-	return out
+	return PlayerSurvival.warmth_breakdown(self, pid)
 
 
 func warmth_c(pid: int) -> float:
-	var t := 0.0
-	for k in warmth_sources:
-		t += float((warmth_sources[k] as Callable).call(pid))
-	return t + debug_warmth_c
+	return PlayerSurvival.warmth_c(self, pid)
 
 
 func air_c() -> float:
@@ -916,208 +711,45 @@ func felt_c(pid: int) -> float:
 
 
 ## How deep the water is where the player stands, in metres (0 = dry).
-## The water line is the top of the column of water cells from the feet up.
 func water_depth(pid: int) -> float:
-	var p: Vector3 = players[pid]["pos"]
-	var x := floori(p.x * 2.0)
-	var z := floori(p.z * 2.0)
-	var y := floori((p.y + 0.05) * 2.0)
-	if world.get_micro(x, y, z) != VoxelDefs.WATER:
-		return 0.0
-	var top := y
-	while top - y < 8 and world.get_micro(x, top + 1, z) == VoxelDefs.WATER:
-		top += 1
-	return maxf(0.0, (top + 1) * 0.5 - p.y)
-
-
-## Movement exertion over the last `real_s` real seconds, from distance moved.
-func _move_activity(pid: int, real_s: float) -> float:
-	var a := Survival.cfg("activity")
-	var mps := float(players[pid].get("move_m", 0.0)) / maxf(real_s, 0.001)
-	if mps > float(a["sprint_above_mps"]):
-		return float(a["sprint"])
-	if mps > float(a["walk_above_mps"]):
-		return float(a["walk"])
-	return 0.0
+	return PlayerSurvival.water_depth(self, pid)
 
 
 ## Step every player's meters, and every fire, up to the clock's time, in
-## fixed game-minute steps (deterministic). Fires step first in each minute,
-## so the warmth a player feels follows the fire as it burns down. Called
-## every frame by tick().
+## fixed game-minute steps (deterministic). Called every frame by tick().
 func survive_now() -> void:
-	if survived_until < 0.0 or clock.hours < survived_until:
-		survived_until = clock.hours
-	var step := Survival.STEP_HOURS
-	if clock.hours - survived_until > MAX_SURVIVAL_HOURS:
-		# Debug jumps: fires burn through the skipped time in one go.
-		Fires.step_all(self, clock.hours - MAX_SURVIVAL_HOURS - survived_until)
-		survived_until = clock.hours - MAX_SURVIVAL_HOURS
-	var steps := int((clock.hours - survived_until) / step)
-	if steps <= 0:
-		return
-	var real_s := steps * step * GameClock.REAL_SECONDS_PER_DAY / 24.0 / maxf(clock.time_scale, 1.0)
-	var work_level := float(Survival.cfg("activity")["work"])
-	var live := {}   # pid -> [move activity, water depth, status before]
-	for pid in players:
-		var p: Dictionary = players[pid]
-		var move_act := _move_activity(pid, real_s)
-		p["move_m"] = 0.0
-		if not survival_frozen:
-			live[pid] = [move_act, water_depth(pid), Survival.status_key(p["vitals"])]
-	for i in steps:
-		var t := survived_until + (i + 0.5) * step
-		Fires.step_all(self, step)
-		for pid in live.keys():
-			var p: Dictionary = players[pid]
-			var v: Dictionary = p["vitals"]
-			var act := work_level if t < float(p.get("active_until", -1.0)) else float(live[pid][0])
-			var ctx := {"air_c": Survival.air_c(t), "warmth_c": warmth_c(pid), "activity": act, "water_depth_m": live[pid][1]}
-			for ev in Survival.step(v, step, ctx):
-				if ev["kind"] == "death":
-					_die(pid, ev["cause"])
-					live.erase(pid)
-					break
-				feedback.emit(pid, ev["text"])
-	for pid in live:
-		var after := Survival.status_key(players[pid]["vitals"])
-		if after != live[pid][2]:
-			_announce_status(pid, live[pid][2], after)
-	survived_until += steps * step
-	_update_time_scale()
-
-
-## Tell the player when a meter crosses into a new stage.
-func _announce_status(pid: int, before: String, after: String) -> void:
-	var b := before.split("|")
-	var a := after.split("|")
-	var labels := ["Body", "Water", "Food", "Rest", "Clothes"]
-	for i in mini(a.size(), labels.size()):
-		if i < b.size() and a[i] != b[i] and a[i] != "Asleep" and b[i] != "Asleep":
-			feedback.emit(pid, "%s: %s." % [labels[i], a[i]])
-	if a.size() > 5 and b.size() > 5 and a[5] != b[5] and a[5] != "":
-		var groups: Dictionary = Survival.cfg("nutrition")["groups"]
-		for g in a[5].split(","):
-			if not b[5].split(",").has(g):
-				feedback.emit(pid, "%s." % groups[g]["low_name"])
+	PlayerSurvival.step_all(self)
 
 
 ## While every player sleeps, time runs faster.
 func _update_time_scale() -> void:
-	if clock == null:
-		return
-	var all_asleep := not players.is_empty()
-	for pid in players:
-		if not bool(players[pid]["vitals"].get("asleep", false)):
-			all_asleep = false
-	clock.time_scale = float(Survival.cfg("fatigue")["sleep_time_scale"]) if all_asleep else 1.0
+	PlayerSurvival.update_time_scale(self)
 
 
 ## Death: everything carried stays where the player fell; they start again
 ## at their spawn point with fresh meters.
 func _die(pid: int, cause: String) -> void:
-	var p: Dictionary = players[pid]
-	var at: Vector3 = p["pos"]
-	var inv := inventory(pid)
-	var k := 0
-	for addr in ["back:0"] + _hotbar_addrs(inv):
-		var st = Inventory.get_slot(inv, addr)
-		if st == null:
-			continue
-		var off := Vector3(cos(k * 1.3) * 0.5, 0.0, sin(k * 1.3) * 0.5)
-		var pos := at + off
-		pos.y = world.ground_height_at(pos.x, pos.z, at.y + 1.0)
-		_spawn_item(st, pos)
-		k += 1
-	p["inv"] = Inventory.create()
-	p["vitals"] = Survival.respawn_vitals()
-	p["pos"] = p.get("spawn", at)
-	p["move_m"] = 0.0
-	p["active_until"] = -1.0
-	p["deaths"] = int(p.get("deaths", 0)) + 1
-	var why: String = {"hypothermia": "the cold (hypothermia)", "thirst": "thirst", "starvation": "starvation"}.get(cause, cause)
-	feedback.emit(pid, "You died of %s. Everything you carried lies where you fell (%d, %d)." % [why, roundi(at.x), roundi(at.z)])
-	inventory_changed.emit(pid)
-	player_died.emit(pid, cause, at)
-	player_respawned.emit(pid, p["pos"])
-	_update_time_scale()
-
-
-func _hotbar_addrs(inv: Dictionary) -> Array:
-	var out := []
-	for i in Inventory.hotbar_size(inv):
-		out.append("hotbar:%d" % i)
-	return out
+	PlayerSurvival.die(self, pid, cause)
 
 
 ## Drink a sip from the water cell `mc` (aimed at with E).
 func request_drink(pid: int, mc: Vector3i) -> Dictionary:
-	if not players.has(pid) or _asleep(pid):
-		return _fail(pid, "")
-	if world.get_micro(mc.x, mc.y, mc.z) != VoxelDefs.WATER:
-		return _fail(pid, "There's no water there.")
-	if not _in_reach(pid, micro_center(mc)):
-		return _fail(pid, "Too far away to drink.")
-	var hy := Survival.cfg("hydration")
-	var now: int = now_ms.call()
-	if now - int(players[pid]["last_sip"]) < int(float(hy["sip_seconds"]) * 1000.0 * 0.9):
-		return {"ok": false, "reason": "rate"}
-	var v := vitals(pid)
-	if float(v["water"]) >= 99.5:
-		return _fail(pid, "You're not thirsty.")
-	players[pid]["last_sip"] = now
-	Survival.drink(v)
-	return {"ok": true, "action": "drink", "water": float(v["water"])}
+	return PlayerSurvival.drink(self, pid, mc)
 
 
 ## Eat one portion of the food in slot `addr` ("" = the selected hotbar slot).
 func request_eat(pid: int, addr: String) -> Dictionary:
-	if not players.has(pid) or _asleep(pid):
-		return _fail(pid, "")
-	if addr == "":
-		addr = Inventory.selected_addr(inventory(pid))
-	var st = Inventory.get_slot(inventory(pid), addr)
-	if st == null or not Survival.is_food(st["item"]):
-		return _fail(pid, "Select some food to eat it.")
-	var item: String = st["item"]
-	var v := vitals(pid)
-	var why := Survival.refuse_eat(v, item)
-	if why != "":
-		return _fail(pid, why)
-	Inventory.remove(inventory(pid), addr, 1)
-	Survival.eat(v, item)
-	inventory_changed.emit(pid)
-	feedback.emit(pid, "You eat the %s (+%d kcal)." % [ItemDefs.item_name(item).to_lower(), int(Survival.food_of(item)["kcal"])])
-	return {"ok": true, "action": "eat", "item": item}
+	return PlayerSurvival.eat(self, pid, addr)
 
 
 ## Lie down and sleep where you are (Z). Time runs faster once every player
 ## is asleep. You wake when rested, when too cold, or on request_wake.
 func request_sleep(pid: int) -> Dictionary:
-	if not players.has(pid):
-		return _fail(pid, "")
-	var v := vitals(pid)
-	if _asleep(pid):
-		return _fail(pid, "")
-	var fa := Survival.cfg("fatigue")
-	if float(v["awake"]) < float(fa["min_to_sleep"]):
-		return _fail(pid, "You're not tired enough to sleep.")
-	if float(v["core"]) < float(fa["sleep_min_core_c"]):
-		return _fail(pid, "Too cold to sleep. Warm up first: sit by a fire.")
-	if water_depth(pid) > 0.0:
-		return _fail(pid, "You can't sleep in the water.")
-	v["asleep"] = true
-	_update_time_scale()
-	return {"ok": true, "action": "sleep"}
+	return PlayerSurvival.sleep(self, pid)
 
 
 func request_wake(pid: int) -> Dictionary:
-	if not players.has(pid) or not _asleep(pid):
-		return _fail(pid, "")
-	vitals(pid)["asleep"] = false
-	_update_time_scale()
-	feedback.emit(pid, "You get up.")
-	return {"ok": true, "action": "wake"}
+	return PlayerSurvival.wake(self, pid)
 
 
 ## Process modifiers the player's state adds to what they craft now
@@ -1129,24 +761,9 @@ func craft_mods(pid: int) -> Array:
 
 ## "Tired, mild hypothermia": the states that hold the player back now.
 func body_summary(pid: int) -> String:
-	var v := vitals(pid)
-	var parts := PackedStringArray()
-	for pair in [[Survival.rest_stage(v), "craft"], [Survival.temp_stage(v), "craft"], [Survival.water_stage(v), "craft"],
-			[Survival.food_stage(v), "craft"]]:
-		var st: Dictionary = pair[0]
-		if not st.is_empty() and float(st.get("craft", 1.0)) < 0.999:
-			parts.append(st["name"])
-	var groups: Dictionary = Survival.cfg("nutrition")["groups"]
-	for g in Survival.low_groups(v):
-		if float(groups[g].get("craft", 1.0)) < 0.999:
-			parts.append(groups[g]["name"].to_lower() + " low")
-	return ", ".join(parts).to_lower()
+	return PlayerSurvival.body_summary(self, pid)
 
 
 ## Debug (F6): fill every meter and warm the player up.
 func debug_refill(pid: int) -> void:
-	var v := Survival.new_vitals()
-	v["water"] = 100.0
-	v["awake"] = 0.0
-	players[pid]["vitals"] = v
-	_update_time_scale()
+	PlayerSurvival.debug_refill(self, pid)

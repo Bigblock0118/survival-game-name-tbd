@@ -73,6 +73,13 @@ static func length(m: float, decimals := 1) -> String:
 	return "%s m" % _fmt(m, decimals)
 
 
+## A volume of liquid: "1.0 l" / "1.1 qt" (US liquid quarts).
+static func volume(litres: float, decimals := 1) -> String:
+	if imperial():
+		return "%s qt" % _fmt(litres * 1.05669, decimals)
+	return "%s l" % _fmt(litres, decimals)
+
+
 ## A short length given in centimetres: "24 cm" / "9 in".
 static func small(cm: float, decimals := 0) -> String:
 	if imperial():
