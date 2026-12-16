@@ -25,6 +25,7 @@ var entities: EntityManager
 var clock: GameClock
 var players := {}          # id -> {"pos": Vector3, "inv": Inventory dict, "last_swing": int}
 var work := {}             # persistent world workpieces, e.g. "cut:x,y,z" -> swings done
+var grass := TallGrass.new_state()   # pulled tall grass stands (see TallGrass)
 ## Granular slumping (Settling): cells to check in the next wave.
 var _settle_next := {}     # Vector3i -> true
 var _settle_accum := 0.0
@@ -387,6 +388,8 @@ func cure_now() -> void:
 	if cured_until < 0.0:
 		cured_until = clock.hours
 	Gathering.cure_all(self, clock.hours - cured_until)
+	Embers.burn_out_carried(self)
+	Sealing.leak_carried(self, clock.hours - cured_until)
 	cured_until = clock.hours
 
 
@@ -485,11 +488,15 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return DryingRacks.interact(self, pid, int(target["id"]), e)
 				"mortar":
 					return Mortars.interact(self, pid, int(target["id"]), e)
+			if Embers.fungus_left(e) > 0:
+				return Embers.gather(self, pid, int(target["id"]), e)
 			feedback.emit(pid, TreeLogic.describe(e))
 			return {"ok": true, "action": "inspect"}
 		"voxel":
 			var mc: Vector3i = target["micro"]
 			var b := block_of(mc)
+			if TallGrass.at_block(self, b) >= 0.0 and _in_reach(pid, micro_center(mc)):
+				return TallGrass.gather(self, pid, b)
 			var m := world.get_micro(mc.x, mc.y, mc.z)
 			var left := 0
 			for v in world.get_cells(b.x, b.y, b.z):
@@ -514,9 +521,15 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 	if st == null:
 		return _fail(pid, "Nothing selected to place.")
 	var item: String = st["item"]
+	if Sealing.is_pitch(item) and Sealing.wants(self, pid, target):
+		return Sealing.seal(self, pid, addr, target)
 	if target.get("kind", "") == "entity":
 		var fe := entities.get_entity(int(target["id"]))
 		if fe.get("type", "") == "fire":
+			if Embers.is_amadou(item):
+				return Embers.catch_ember(self, pid, int(target["id"]), fe, addr)
+			if Embers.is_ember(item):
+				return Embers.light(self, pid, int(target["id"]), fe, addr)
 			return Fires.add(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "woodpile":
 			return Woodpiles.add(self, pid, int(target["id"]), fe, addr)
@@ -528,6 +541,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 			return Mortars.add(self, pid, int(target["id"]), fe, addr)
 	if Mortars.is_mortar_item(item):
 		return Mortars.set_down(self, pid, addr, target)
+	if Embers.is_ember(item):
+		return Embers.not_here(self, pid, addr)
 	if DryingRacks.is_rack_item(item):
 		return DryingRacks.set_up(self, pid, addr, target)
 	if WaterContainers.holds_water(item):
@@ -667,7 +682,7 @@ func debug_skip_hours(pid: int, h: float) -> void:
 func to_save() -> Dictionary:
 	settle_all()
 	return {"players": players.duplicate(true), "work": work.duplicate(), "cured_until": cured_until,
-		"survived_until": survived_until}
+		"survived_until": survived_until, "grass": TallGrass.to_save(grass)}
 
 
 func from_save(d: Dictionary) -> void:
@@ -675,6 +690,7 @@ func from_save(d: Dictionary) -> void:
 	work = (d["work"] as Dictionary).duplicate()
 	cured_until = float(d.get("cured_until", -1.0))
 	survived_until = float(d.get("survived_until", -1.0))
+	grass = TallGrass.from_save(d.get("grass"))
 	_settle_next = {}
 	for pid in players:
 		players[pid]["last_swing"] = -100000

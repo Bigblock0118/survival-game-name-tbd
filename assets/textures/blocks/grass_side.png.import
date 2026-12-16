@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cgjqi5wcu2f3j"
+path="res://.godot/imported/grass_side.png-30ce95e953eed8f638b850d9beddb2dc.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/grass_side.png"
+dest_files=["res://.godot/imported/grass_side.png-30ce95e953eed8f638b850d9beddb2dc.image"]
+
+[params]
+

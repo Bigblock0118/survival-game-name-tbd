@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://chsffelk5unia"
+path="res://.godot/imported/limestone_top.png-96f555798f8e47f63d96c18b1575cb2f.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/limestone_top.png"
+dest_files=["res://.godot/imported/limestone_top.png-96f555798f8e47f63d96c18b1575cb2f.image"]
+
+[params]
+

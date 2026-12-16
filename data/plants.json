@@ -12,5 +12,17 @@
 			"gives": [{"item": "acorns", "count": 6}]},
 		"dandelion": {"name": "Dandelions", "where": "meadow", "density": 0.12, "regrow_days": 2, "color": [0.55, 0.6, 0.18],
 			"gives": [{"item": "dandelion_greens", "count": 3}]}
+	},
+	"_about": "Wild plants: 'species' are patch entities (M4 foraging); 'tall_grass' grows on blocks rather than as entities (asked for by Block). First draft: every number here is a starting value, and the open questions about grass in ROADMAP.md may change them.",
+	"_tall_grass_about": "Tall grass grows on top of every exposed grass block, except a seeded share of bare turf (density = the share of grass blocks that carry it). E on the block pulls it by hand: a full stand gives 'yield' cut grass. A stand you pulled grows back over 'regrow_hours' of game time; it can be gathered again once it is at least 'min_growth' grown, giving yield x growth (rounded down, at least 1). height_m is how tall a full stand is drawn.",
+	"tall_grass": {
+		"density": 0.7,
+		"yield": 3,
+		"regrow_hours": 72.0,
+		"min_growth": 0.5,
+		"height_m": 0.45,
+		"item": "cut_grass",
+		"material": "grass",
+		"condition": "fresh"
 	}
 }
