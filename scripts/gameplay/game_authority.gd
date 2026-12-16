@@ -488,6 +488,8 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return DryingRacks.interact(self, pid, int(target["id"]), e)
 				"mortar":
 					return Mortars.interact(self, pid, int(target["id"]), e)
+				"store":
+					return FoodStores.interact(self, pid, int(target["id"]), e)
 			if Embers.fungus_left(e) > 0:
 				return Embers.gather(self, pid, int(target["id"]), e)
 			feedback.emit(pid, TreeLogic.describe(e))
@@ -539,6 +541,13 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 			return DryingRacks.add(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "mortar":
 			return Mortars.add(self, pid, int(target["id"]), fe, addr)
+		if fe.get("type", "") == "store":
+			return FoodStores.add(self, pid, int(target["id"]), fe, addr)
+	if FoodStores.is_box_item(item):
+		return FoodStores.set_down_box(self, pid, addr, target)
+	if FoodStores.is_lining(item) and target.get("kind", "") == "voxel" and target.get("normal", Vector3i.ZERO) == Vector3i(0, 1, 0) \
+			and FoodStores.is_pit_floor(self, target["micro"]) and count_item(pid, item) >= FoodStores.lining_count(item):
+		return FoodStores.line_pit(self, pid, addr, target)
 	if Mortars.is_mortar_item(item):
 		return Mortars.set_down(self, pid, addr, target)
 	if Embers.is_ember(item):
