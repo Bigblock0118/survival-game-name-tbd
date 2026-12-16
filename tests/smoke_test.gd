@@ -1332,7 +1332,7 @@ func _test_async_remesh(site: Vector3i) -> void:
 		and world.chunk_at(scc).version != int(snap["version"]),
 		"a mesh snapshot is a copy: later edits don't reach the worker's arrays")
 	renderer._in_flight[scc] = true
-	renderer._work({"coord": scc})   # a snapshot the mesher can't read
+	renderer._deliver({"coord": scc}, {})   # what a failed mesher returns
 	renderer._upload(1000)
 	check(not renderer._in_flight.has(scc), "a failed mesh job is re-queued, not left in flight")
 	renderer.build_all_now()

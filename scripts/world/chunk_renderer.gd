@@ -82,7 +82,11 @@ func _dispatch() -> void:
 
 
 func _work(snap: Dictionary) -> void:
-	var res := ChunkMesher.build(snap)
+	_deliver(snap, ChunkMesher.build(snap))
+
+
+## Queue a mesh result for upload (worker thread side).
+func _deliver(snap: Dictionary, res: Dictionary) -> void:
 	if not res.has("coord"):
 		# The mesher failed: hand back a stale result so the chunk is queued
 		# again instead of staying in flight (and never meshed) forever.
