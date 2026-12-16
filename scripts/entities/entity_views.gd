@@ -19,6 +19,7 @@ var _sprays: MultiMeshInstance3D     # spruce branch cards (one drooping branch 
 var _material: ShaderMaterial
 var _log_shader: Shader
 var _surface_shader: Shader
+var _flame_shader: Shader
 var _surfaces := {}            # "key|tint|flat|tiles" -> Material, shared by built pieces
 var shadows := true
 var _scatter := {}               # shape -> MultiMeshInstance3D
@@ -27,6 +28,7 @@ const SCATTER_TYPES := ["item", "plant"]
 const ENTITY_SHADER := "res://scripts/entities/entity_textured.gdshader"
 const LOG_SHADER := "res://scripts/entities/log_textured.gdshader"
 const SURFACE_SHADER := "res://scripts/entities/surface_textured.gdshader"
+const FLAME_SHADER := "res://scripts/entities/fire_flame.gdshader"
 const UNTEXTURED := Color(-1.0, 0.0, 1.0, 0.0)   # instance custom data: no texture
 
 
@@ -824,6 +826,20 @@ static func _stick_between(a: Vector3, b: Vector3, r: float, m: Material) -> Mes
 	return mi
 
 
+## Material for fire_flame.gdshader: kind 0 flame, 1 smoke, 2 glowing coals.
+func _flame_material(kind: int, seed: float, strength: float) -> ShaderMaterial:
+	if _flame_shader == null:
+		_flame_shader = load(FLAME_SHADER)
+	var m := ShaderMaterial.new()
+	m.shader = _flame_shader
+	m.set_shader_parameter("kind", kind)
+	m.set_shader_parameter("seed", seed)
+	m.set_shader_parameter("strength", strength)
+	if kind < 2:
+		m.render_priority = 1
+	return m
+
+
 ## A fire: a ring of stones, the wood laid or burning on it, a flame (or a
 ## glow for embers) and a light whose radius follows the stage (fire.json).
 func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
@@ -922,37 +938,44 @@ func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 		root.add_child(stm)
 	if not stage in Fires.BURNING and stage != "embers":
 		return
-	var glow := Color(1.0, 0.55, 0.15) if stage != "embers" else Color(0.9, 0.25, 0.05)
-	var fm := StandardMaterial3D.new()
-	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fm.albedo_color = glow
-	fm.emission_enabled = true
-	fm.emission = glow
-	fm.emission_energy_multiplier = 3.0
-	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	fm.albedo_color.a = 0.85
-	var flame := MeshInstance3D.new()
-	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	flame.material_override = fm
-	if stage == "embers":
-		var em := SphereMesh.new()
-		em.radius = 0.15
-		em.height = 0.08
-		flame.mesh = em
-		flame.position.y = 0.04
-	else:
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.0
-		var big := {"tinder": 0.35, "kindling": 0.6, "fuel": 1.0}[stage] as float
-		cm.bottom_radius = 0.18 * big
-		cm.height = 0.7 * big
-		cm.radial_segments = 6
-		flame.mesh = cm
-		flame.position.y = 0.06 + cm.height * 0.5
-		var tw := flame.create_tween().set_loops()
-		tw.tween_property(flame, "scale", Vector3(0.9, 1.15, 0.9), 0.25)
-		tw.tween_property(flame, "scale", Vector3(1.05, 0.9, 1.05), 0.3)
-	root.add_child(flame)
+	var big := {"tinder": 0.35, "kindling": 0.6, "fuel": 1.0, "embers": 0.0}.get(stage, 0.0) as float
+	var seed := float(int(e["id"]) % 97)
+	# Glowing coals under the flames (the whole fire once it is down to embers).
+	var coals := MeshInstance3D.new()
+	var dome := SphereMesh.new()
+	dome.radius = 0.13 if stage == "embers" else 0.09
+	dome.height = 0.07 if stage == "embers" else 0.04
+	dome.radial_segments = 12
+	dome.rings = 4
+	coals.mesh = dome
+	coals.material_override = _flame_material(2, seed, 1.0 if stage == "embers" else 0.7)
+	coals.position.y = 0.02
+	coals.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(coals)
+	# Flame tongues: a few camera-facing quads of different heights round the middle.
+	if big > 0.0:
+		var tongues := 2 + roundi(big * 3.0)
+		for k in tongues:
+			var fl := MeshInstance3D.new()
+			var q := QuadMesh.new()
+			var hgt := (0.75 - 0.25 * float(k % 3)) * big
+			q.size = Vector2(0.32 * (0.6 + 0.4 * big), maxf(0.15, hgt))
+			fl.mesh = q
+			fl.material_override = _flame_material(0, seed + k * 7.3, big)
+			fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var ang := k * 2.4
+			var off := 0.0 if k == 0 else 0.06
+			fl.position = Vector3(cos(ang) * off, 0.04 + q.size.y * 0.5, sin(ang) * off)
+			root.add_child(fl)
+	# Smoke rising above it: thin over a full fire, thicker from tinder and embers.
+	var smoke := MeshInstance3D.new()
+	var sq := QuadMesh.new()
+	sq.size = Vector2(0.9, 1.6)
+	smoke.mesh = sq
+	smoke.material_override = _flame_material(1, seed, 0.6 if big >= 1.0 else 0.9)
+	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	smoke.position.y = (0.15 + 0.4 * big) + sq.size.y * 0.5
+	root.add_child(smoke)
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.62, 0.3)
 	light.omni_range = Fires.light_m(e)
@@ -960,3 +983,8 @@ func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	light.shadow_enabled = false
 	light.position.y = 0.5
 	root.add_child(light)
+	# Flicker: a loop of small random changes in brightness (look only).
+	var base := light.light_energy
+	var tw := light.create_tween().set_loops()
+	for i in 6:
+		tw.tween_property(light, "light_energy", base * randf_range(0.75, 1.15), randf_range(0.06, 0.16))

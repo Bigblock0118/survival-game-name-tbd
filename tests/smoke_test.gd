@@ -267,6 +267,8 @@ func _test_textures() -> void:
 		"items on the ground pick a stone, wood, fibre or soft detail texture")
 	var gd := EntityViews.tex_data("detail.wood", 2, 1.25)
 	check(gd.r > 0.0 and is_equal_approx(gd.g, 2.0), "ground items use the tinted three-sided texture mode")
+	check(load(EntityViews.FLAME_SHADER) is Shader and load(EntityViews.SURFACE_SHADER) is Shader,
+		"the fire flame and built-piece shaders load")
 
 
 func _approx(a: float, b: float, eps := 0.01) -> bool:
