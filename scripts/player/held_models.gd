@@ -20,12 +20,14 @@ const CORTEX := ["detail.stone", Color(0.72, 0.66, 0.55), Color(0.9, 0.84, 0.72)
 const STONE := ["surface.stone", Color(0.45, 0.44, 0.46), Color(0.92, 0.9, 0.88)]
 const CORD := ["detail.fibre", Color(0.55, 0.43, 0.3), Color(0.72, 0.58, 0.4)]
 const PITCH := ["surface.char", Color(0.12, 0.09, 0.07), Color(0.9, 0.8, 0.7)]
+const GRASS := ["surface.tinder", Color(0.62, 0.56, 0.36), Color(0.8, 0.76, 0.52)]
 const GREEN_WOOD := ["surface.wood", Color(0.5, 0.58, 0.34), Color(0.72, 0.82, 0.56)]
 
 
 static func has_model(tool_id: String) -> bool:
 	return MapModels.has_model(tool_id) or tool_id in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade",
-		"hammerstone", "stone_hand_axe", "hafted_stone_axe", "stone_knife", "tongs", "fire_drill", "bow_drill"]
+		"hammerstone", "stone_hand_axe", "hafted_stone_axe", "stone_knife", "tongs", "fire_drill", "bow_drill",
+		"wooden_mallet", "club", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush"]
 
 
 ## The model for tool_id, or null when it has none.
@@ -122,6 +124,68 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 			t.add_child(blade)
 			pitch_blob(t, Vector3(0, 0.06, 0), 0.0165, mat.call(PITCH))
 			lash(t, Vector3(0, 0.045, 0), Vector3.UP, 0.018, 0.03, 5, mat.call(CORD))
+		"wooden_mallet":
+			# One piece of hardwood: a thick head left on a carved-down handle.
+			t.rotation_degrees = Vector3(-30, 0, 0)
+			seg(t, Vector3(0, -0.2, 0), Vector3(0, 0.12, 0), 0.016, 0.019, mat.call(PEELED), 10)
+			seg(t, Vector3(0, 0.12, 0), Vector3(0, 0.15, 0), 0.019, 0.04, mat.call(PEELED), 12)
+			seg(t, Vector3(0, 0.15, 0), Vector3(0, 0.3, 0), 0.05, 0.052, mat.call(WOOD), 14)
+			seg(t, Vector3(0, 0.3, 0), Vector3(0, 0.305, 0), 0.052, 0.046, mat.call(WOOD), 14)
+		"club":
+			# A hardwood branch thickening to a root knob, bark left on the grip.
+			seg(t, Vector3(0, -0.2, 0), Vector3(0, 0.08, 0), 0.017, 0.02, mat.call(BIRCH), 9)
+			seg(t, Vector3(0, 0.08, 0), Vector3(0.004, 0.3, 0), 0.02, 0.03, mat.call(PEELED), 10)
+			var knob := MeshInstance3D.new()
+			var km := SphereMesh.new()
+			km.radius = 0.048
+			km.height = 0.11
+			km.radial_segments = 12
+			km.rings = 6
+			knob.mesh = km
+			knob.material_override = mat.call(WOOD)
+			knob.position = Vector3(0.006, 0.34, 0)
+			t.add_child(knob)
+			seg(t, Vector3(0.02, 0.33, 0.02), Vector3(0.05, 0.35, 0.03), 0.012, 0.006, mat.call(WOOD), 6)
+		"throwing_stick":
+			# A flattened, gently bent hardwood stick, thinned to an edge.
+			t.rotation_degrees = Vector3(-30, 0, 25)
+			var bend := [Vector3(0, -0.2, 0), Vector3(0.02, 0.05, 0), Vector3(0.06, 0.28, 0), Vector3(0.13, 0.46, 0)]
+			for i in 3:
+				var piece := seg(t, bend[i], bend[i + 1], 0.016, 0.016, mat.call(PEELED), 8)
+				piece.scale = Vector3(1.0, 1.0, 0.45)
+		"wooden_spear":
+			# A long straight pole, the point carved and fire-hardened.
+			t.rotation_degrees = Vector3(-70, 0, 0)
+			seg(t, Vector3(0, -0.9, 0), Vector3(0, 0.75, 0), 0.017, 0.015, mat.call(PEELED), 10)
+			seg(t, Vector3(0, 0.75, 0), Vector3(0, 0.85, 0), 0.015, 0.009, mat.call(SCORCHED), 10)
+			seg(t, Vector3(0, 0.85, 0), Vector3(0, 0.94, 0), 0.009, 0.001, mat.call(CHAR), 10)
+		"leister":
+			# A pole with two carved prongs bound on either side of a centre
+			# point, the binding wound tight below them.
+			t.rotation_degrees = Vector3(-70, 0, 0)
+			seg(t, Vector3(0, -0.9, 0), Vector3(0, 0.62, 0), 0.016, 0.015, mat.call(PEELED), 10)
+			seg(t, Vector3(0, 0.62, 0), Vector3(0, 0.8, 0), 0.012, 0.002, mat.call(WOOD), 8)
+			for sx: float in [-1.0, 1.0]:
+				seg(t, Vector3(0.017 * sx, 0.5, 0), Vector3(0.022 * sx, 0.7, 0), 0.008, 0.007, mat.call(WOOD), 7)
+				seg(t, Vector3(0.022 * sx, 0.7, 0), Vector3(0.02 * sx, 0.77, 0), 0.007, 0.001, mat.call(WOOD), 6)
+			lash(t, Vector3(0, 0.56, 0), Vector3.UP, 0.024, 0.06, 7, mat.call(CORD))
+		"scraper":
+			# A thick chert flake held in the hand, its end retouched into a
+			# steep rounded scraping edge.
+			t.rotation_degrees = Vector3(-50, 0, 0)
+			var sc := MeshInstance3D.new()
+			sc.mesh = lens(paddle(0.05, 0.075), 0.02, true, 47)
+			sc.material_override = mat.call(CHERT)
+			sc.position = Vector3(0, 0.03, 0)
+			sc.rotation_degrees = Vector3(0, 90, 0)
+			t.add_child(sc)
+		"grass_brush":
+			# A fistful of cut grass bound tight at one end, the other end
+			# left loose as bristles.
+			t.rotation_degrees = Vector3(-45, 0, 0)
+			seg(t, Vector3(0, -0.06, 0), Vector3(0, 0.05, 0), 0.02, 0.022, mat.call(GRASS), 8)
+			seg(t, Vector3(0, 0.05, 0), Vector3(0, 0.13, 0), 0.022, 0.034, mat.call(GRASS), 8)
+			lash(t, Vector3(0, 0.0, 0), Vector3.UP, 0.021, 0.04, 5, mat.call(CORD))
 		"tongs":
 			# A green stick split down most of its length and bent apart,
 			# bound at the hinge so it doesn't split further.

@@ -123,6 +123,18 @@ static func plains_mask(x: float, z: float, plains: FastNoiseLite) -> float:
 	return smoothstep(0.0, 0.3, plains.get_noise_2d(x, z))
 
 
+## The biome layer at a column, for the player's Surroundings panel:
+## "conifer_hills", "open_plains" or "lowland_forest" (the same masks the
+## terrain and tree placement use).
+func biome_at(x: float, z: float) -> String:
+	var n := _noises()
+	if hill_mask(x, z, n["hills"]) > 0.5:
+		return "conifer_hills"
+	if plains_mask(x, z, n["plains"]) > 0.5:
+		return "open_plains"
+	return "lowland_forest"
+
+
 func run(threaded: bool) -> void:
 	var t0 := Time.get_ticks_usec()
 	var ncols := world.size_chunks.x * world.size_chunks.z

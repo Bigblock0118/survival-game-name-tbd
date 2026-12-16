@@ -27,6 +27,10 @@ var _store_grid: GridContainer
 var _store_item := ""
 var _take: Button
 var _you: EquipmentView
+## Weather, temperature, date, season, region and structure status
+## (Surroundings; Block's shelter decisions, "Player feedback").
+var _surround: Label
+var _surround_t := 0.0
 
 
 func setup(a: GameAuthority, p: Player) -> void:
@@ -55,6 +59,13 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_you = EquipmentView.new()
 	_you.build(_new_slot, func(b: String) -> void: authority.request_set_body(pid, b))
 	you_col.add_child(_you)
+	you_col.add_child(HSeparator.new())
+	you_col.add_child(_caption("Surroundings"))
+	_surround = Label.new()
+	_surround.add_theme_font_size_override("font_size", 12)
+	_surround.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_surround.custom_minimum_size = Vector2(340, 0)
+	you_col.add_child(_surround)
 	cols.add_child(you_col)
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 8)
@@ -188,6 +199,7 @@ func refresh() -> void:
 			_pack_grid.add_child(_new_slot("pack:%d" % i))
 	_pack_title.text = "Basket (%d slots)" % n if n > 0 else "No basket worn: put one on the Back slot"
 	_you.refresh(inv, authority.body_of(pid), EquipmentView.totals_text(authority.vitals(pid), Inventory.worn_stacks(inv)))
+	refresh_surroundings()
 	var sel := Inventory.selected_addr(inv)
 	for addr in _slots:
 		(_slots[addr] as ItemSlot).show_stack(Inventory.get_slot(inv, addr), addr == sel)
@@ -307,3 +319,20 @@ class DropZone extends PanelContainer:
 
 	func _drop_data(_at: Vector2, data: Variant) -> void:
 		panel.drop_from(data["slot_from"], int(data["count"]))
+
+
+func refresh_surroundings() -> void:
+	_surround.text = Surroundings.text(Surroundings.report(authority, pid))
+
+
+func surroundings_text() -> String:
+	return _surround.text
+
+
+func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
+	_surround_t += delta
+	if _surround_t >= 1.0:
+		_surround_t = 0.0
+		refresh_surroundings()

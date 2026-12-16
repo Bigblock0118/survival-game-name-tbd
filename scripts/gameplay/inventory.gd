@@ -16,6 +16,9 @@ extends RefCounted
 ##               as a wooden slab map read as a minimap. Not in AREAS, so
 ##               crafting, counting and auto-pickup leave it alone; it still
 ##               weighs and drops on death.
+##   belt:N      the hang points of the worn belt (Belt; Block, Q41): one
+##               tool each, kept on the belt stack under "hangs". Not in
+##               AREAS; X quick-draws from it (Belt.quick_draw).
 ##   pack:N      the slots of the worn container (its contents travel with it).
 ##   store:N     the slots of placed storage the player has open (Storage).
 ##               Only in a view from Storage.view: the authority adds the
@@ -125,6 +128,8 @@ static func valid_address(inv: Dictionary, addr: String) -> bool:
 			return inv.has("worn") and i >= 0 and i < (inv["worn"] as Array).size()
 		"pack":
 			return i >= 0 and i < pack(inv).size()
+		"belt":
+			return i >= 0 and i < Belt.hangs(inv).size()
 		"store":
 			return inv.has("store") and i >= 0 and i < (inv["store"] as Array).size()
 	return false
@@ -147,12 +152,16 @@ static func get_slot(inv: Dictionary, addr: String) -> Variant:
 		return null
 	if area_of(addr) == "pack":
 		return pack(inv)[index_of(addr)]
+	if area_of(addr) == "belt":
+		return Belt.hangs(inv)[index_of(addr)]
 	return inv[area_of(addr)][index_of(addr)]   # hotbar, back, worn, store
 
 
 static func _put(inv: Dictionary, addr: String, st: Variant) -> void:
 	if area_of(addr) == "pack":
 		pack(inv)[index_of(addr)] = st
+	elif area_of(addr) == "belt":
+		Belt.hangs(inv)[index_of(addr)] = st
 	else:
 		inv[area_of(addr)][index_of(addr)] = st
 
@@ -185,6 +194,10 @@ static func refuse(inv: Dictionary, addr: String, st: Dictionary) -> String:
 				return "A container doesn't go inside a container."
 			if not d.get("pack", true):
 				return "%s doesn't fit in the basket." % name
+		"belt":
+			var why := Belt.refuse(inv, st)
+			if why != "":
+				return why
 		"store":
 			if st.has("contents") and used_slots(st) > 0:
 				return "Empty the %s before you store it." % name.to_lower()
@@ -221,6 +234,8 @@ static func stack_weight(st: Variant) -> float:
 	var w := unit_weight(st["item"]) * int(st["count"])
 	w += float(st.get("water_l", 0.0))   # a filled water container: 1 l = 1 kg
 	for c in st.get("contents", []):
+		w += stack_weight(c)
+	for c in st.get("hangs", []):
 		w += stack_weight(c)
 	return w
 

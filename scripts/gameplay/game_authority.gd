@@ -730,6 +730,17 @@ func request_offhand_swap(pid: int) -> Dictionary:
 	return Hands.swap(self, pid)
 
 
+## X: draw the next tool hanging on the belt into your hand (Belt; Block, Q42).
+func request_quick_draw(pid: int) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	var why := Belt.quick_draw(inventory(pid))
+	if why != "":
+		return _fail(pid, why)
+	inventory_changed.emit(pid)
+	return {"ok": true, "action": "draw"}
+
+
 ## Hold R: one stroke of marking the map in hand (Maps).
 func request_map_stroke(pid: int) -> Dictionary:
 	if not players.has(pid) or _asleep(pid):
