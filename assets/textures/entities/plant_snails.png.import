@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://c6767xwb65xcj"
+path="res://.godot/imported/plant_snails.png-adcc5a30495b1536e0bf4ec4d483370b.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_snails.png"
+dest_files=["res://.godot/imported/plant_snails.png-adcc5a30495b1536e0bf4ec4d483370b.image"]
+
+[params]
+

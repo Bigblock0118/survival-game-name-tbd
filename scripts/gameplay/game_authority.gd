@@ -541,8 +541,14 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return Mortars.interact(self, pid, int(target["id"]), e)
 				"trap":
 					return Traps.interact(self, pid, int(target["id"]), e)
+				"beehive":
+					return Bees.interact(self, pid, int(target["id"]), e)
+			if Bees.has_hive(e):
+				return Bees.gather(self, pid, int(target["id"]), e)
 			if Embers.fungus_left(e) > 0:
 				return Embers.gather(self, pid, int(target["id"]), e)
+			if WildFoods.grubs_left(e) > 0:
+				return WildFoods.gather_grubs(self, pid, int(target["id"]), e)
 			feedback.emit(pid, TreeLogic.describe(e))
 			return {"ok": true, "action": "inspect"}
 		"voxel":
@@ -578,6 +584,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 	if st == null:
 		return _fail(pid, "Nothing selected to place.")
 	var item: String = st["item"]
+	if item == "honeycomb" and Bees.wants_mead(self, pid, target):
+		return Bees.start_mead(self, pid, addr)
 	if Sealing.is_pitch(item) and Sealing.wants(self, pid, target):
 		return Sealing.seal(self, pid, addr, target)
 	if target.get("kind", "") == "entity":
@@ -588,6 +596,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 			if Embers.is_ember(item):
 				return Embers.light(self, pid, int(target["id"]), fe, addr)
 			return Fires.add(self, pid, int(target["id"]), fe, addr)
+		if Embers.is_ember(item) and Bees.is_home(fe):
+			return Bees.smoke(self, pid, int(target["id"]), fe)
 		if fe.get("type", "") == "woodpile":
 			return Woodpiles.add(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "vessel":
@@ -598,12 +608,16 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 			return Storage.put(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "mortar":
 			return Mortars.add(self, pid, int(target["id"]), fe, addr)
+		if fe.get("type", "") == "beehive" and item == "beeswax":
+			return Bees.bait(self, pid, int(target["id"]), fe, addr)
 	if Traps.is_trap_item(item):
 		return Traps.set_trap(self, pid, addr, target)
 	if Storage.wants_pit(self, pid, item, target):
 		return Storage.line_pit(self, pid, addr, target)
 	if Mortars.is_mortar_item(item):
 		return Mortars.set_down(self, pid, addr, target)
+	if Bees.is_hive_item(item):
+		return Bees.set_down(self, pid, addr, target)
 	if Embers.is_ember(item):
 		return Embers.not_here(self, pid, addr)
 	if DryingRacks.is_rack_item(item):

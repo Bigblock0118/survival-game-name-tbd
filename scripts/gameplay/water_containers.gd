@@ -30,7 +30,10 @@ static func level_text(st: Dictionary) -> String:
 	var w := water_l(st)
 	if w <= 0.0001:
 		return "empty"
-	return "%s of %s" % [Units.volume(w), "pond water (boil it)" if bool(st.get("unsafe", false)) else "water"]
+	var what := "pond water (boil it)" if bool(st.get("unsafe", false)) else "water"
+	if st.has("brew_h"):
+		what = "honey water, fermenting into mead"
+	return "%s of %s" % [Units.volume(w), what]
 
 
 ## Right-click water with a container selected: fill it.
@@ -47,6 +50,7 @@ static func fill(a: GameAuthority, pid: int, addr: String, target: Dictionary) -
 	if water_l(st) >= cap - 0.0001:
 		return a._fail(pid, "It's already full.")
 	UnsafeWater.on_fill(st, UnsafeWater.is_unsafe(a.world, mc.x >> 1, mc.z >> 1))
+	Bees.clear_brew(st)
 	st["water_l"] = cap
 	a.inventory_changed.emit(pid)
 	a.feedback.emit(pid, "You fill the %s (%s). Right-click it anywhere to drink." % [ItemDefs.item_name(st["item"]).to_lower(), Units.volume(cap)])
@@ -66,11 +70,16 @@ static func drink(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	if float(v["water"]) >= 99.5:
 		return a._fail(pid, "You're not thirsty.")
 	var unsafe := bool(st.get("unsafe", false))
+	var sip := minf(sip_l(), water_l(st))
+	var brew := Bees.sip_extra(a, v, st, sip)
 	st["water_l"] = maxf(0.0, water_l(st) - sip_l())
 	if water_l(st) <= 0.0001:
 		st.erase("water_l")
 		st.erase("unsafe")
+		Bees.clear_brew(st)
 	Survival.drink(v)
+	if brew != "":
+		a.feedback.emit(pid, brew)
 	var ill := UnsafeWater.sip(v, unsafe)
 	if ill != "":
 		a.feedback.emit(pid, ill)

@@ -166,7 +166,7 @@ Asked for by Block (his features document, his four Stone Age tiers and his conc
 - **Marking:** hold R with a map in hand. After a few strokes it marks what's within sight onto the page (water, bare rock, hills; forest from bark up; your fires, storage and traps on the wooden maps) and your arrow in your colour. A page is laid out where you first mark it; quality sets how much it covers. Bark marks fade after 20 game days.
 - **Reading:** M opens the map. The wooden slab in the off-hand is a live minimap at the top right: it marks as you walk and your arrow moves with you. The bound map's four pages turn by hand and can be named.
 - **Art:** icons, held models (main hand and off-hand) and a look per tier on the map screen. Preview: `previews/maps/maps_preview_v1.png` in the project files.
-- **Tests:** 39 new smoke checks (`_test_offhand_and_maps`; 1102 pass in all). Save version 17 (the off-hand slot in every inventory, maps on their stacks).
+- **Tests:** 39 new smoke checks (`_test_offhand_and_maps`; 1164 pass in all). Save version 17 (the off-hand slot in every inventory, maps on their stacks).
 
 ## Also in this build: world details (first draft)
 
