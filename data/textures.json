@@ -1,0 +1,18 @@
+{
+	"_note": "Block and item textures. Style rules: docs/texture_style.md. Every image is tile_size x tile_size and covers one 1 m block face; a 0.5 m cell shows its quarter. A face lists one or more variants (contiguous layers); the variant is picked per block by position. Faces: all, top, side, bottom (top/side/bottom override all). Blocks not listed keep their flat colour from VoxelDefs.COLORS.",
+	"tile_size": 64,
+	"block_dir": "res://assets/textures/blocks/",
+	"item_dir": "res://assets/textures/items/",
+	"blocks": {
+		"DIRT": {"all": ["dirt_1", "dirt_2"]},
+		"GRASS": {"top": ["grass_top_1", "grass_top_2"], "side": ["grass_side"], "bottom": ["dirt_1", "dirt_2"]},
+		"GRANITE": {"all": ["granite_1", "granite_2"]},
+		"LOOSE_DIRT": {"all": ["loose_dirt"]},
+		"GRANITE_RUBBLE": {"all": ["granite_rubble"]},
+		"CUT_SOD": {"top": ["grass_top_1", "grass_top_2"], "side": ["dirt_1", "dirt_2"], "bottom": ["dirt_1", "dirt_2"]},
+		"CUT_DIRT": {"all": ["dirt_1", "dirt_2"]}
+	},
+	"items": {
+		"chert": "chert"
+	}
+}

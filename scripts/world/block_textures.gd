@@ -1,0 +1,170 @@
+class_name BlockTextures
+extends RefCounted
+## Loads data/textures.json and the block images it names into one
+## Texture2DArray (one layer per image), plus a per-material lookup table the
+## mesher reads on worker threads. Item icons are loaded on demand.
+## Main thread only. Tables live in Engine metadata (see GameData for why).
+##
+## Mesh table: PackedInt32Array of 256 * 6 ints per material id:
+## [top_first, top_count, side_first, side_count, bottom_first, bottom_count].
+## Layer 0 is plain white; a face with count 0 is untextured and keeps the
+## material's flat colour from VoxelDefs.COLORS (the fallback for any block
+## that has no art yet).
+
+const PATH := "res://data/textures.json"
+const META := "survival_block_textures"
+const FACES := ["top", "side", "bottom"]
+const STRIDE := 6
+const KEYS := ["all", "top", "side", "bottom"]
+
+
+static func _db() -> Dictionary:
+	if not Engine.has_meta(META):
+		reload_textures()
+	return Engine.get_meta(META)
+
+
+## (Re)load the texture data and images. Returns true when there were no errors.
+static func reload_textures() -> bool:
+	var errors: Array[String] = []
+	var table := PackedInt32Array()
+	table.resize(256 * STRIDE)
+	var images: Array[Image] = []
+	var names: Array[String] = ["(white)"]
+	var icons := {}
+	var tile := 64
+	var data := {}
+	var f := FileAccess.open(PATH, FileAccess.READ)
+	if f == null:
+		errors.append("cannot open %s" % PATH)
+	else:
+		var json := JSON.new()
+		if json.parse(f.get_as_text()) != OK:
+			errors.append("textures.json line %d: %s" % [json.get_error_line(), json.get_error_message()])
+		elif typeof(json.data) != TYPE_DICTIONARY:
+			errors.append("textures.json: top level must be an object")
+		else:
+			data = json.data
+		f.close()
+	tile = int(data.get("tile_size", 64))
+	var white := Image.create(tile, tile, false, Image.FORMAT_RGBA8)
+	white.fill(Color.WHITE)
+	images.append(white)
+	var block_dir := String(data.get("block_dir", "res://assets/textures/blocks/"))
+	var ranges := {}   # "a,b" -> Vector2i(first, count), so shared lists share layers
+	var blocks: Dictionary = data.get("blocks", {})
+	for key in blocks:
+		var m := VoxelDefs.NAMES.find(GameData.voxel_name(key))
+		if m <= 0:
+			errors.append("textures.json: unknown block %s" % key)
+			continue
+		var def: Dictionary = blocks[key]
+		for k in def:
+			if not KEYS.has(k):
+				errors.append("textures.json: %s has unknown face %s" % [key, k])
+		for fi in FACES.size():
+			var face: String = FACES[fi]
+			var list = def.get(face, def.get("all", []))
+			if typeof(list) != TYPE_ARRAY or (list as Array).is_empty():
+				errors.append("textures.json: %s has no %s texture" % [key, face])
+				continue
+			var rk := ",".join(PackedStringArray(list))
+			if not ranges.has(rk):
+				var first := images.size()
+				for n in list:
+					var img := _load_block_image(block_dir + String(n) + ".png", tile, errors)
+					images.append(img if img != null else white)
+					names.append(String(n))
+				ranges[rk] = Vector2i(first, (list as Array).size())
+			var r: Vector2i = ranges[rk]
+			table[m * STRIDE + fi * 2] = r.x
+			table[m * STRIDE + fi * 2 + 1] = r.y
+	var item_dir := String(data.get("item_dir", "res://assets/textures/items/"))
+	var items: Dictionary = data.get("items", {})
+	for iid in items:
+		if not GameData.has_item(iid):
+			errors.append("textures.json: unknown item %s" % iid)
+			continue
+		var p := item_dir + String(items[iid]) + ".png"
+		if not ResourceLoader.exists(p):
+			errors.append("textures.json: missing icon %s" % p)
+			continue
+		icons[iid] = p
+	for im in images:
+		if im.get_format() != Image.FORMAT_RGBA8:
+			im.convert(Image.FORMAT_RGBA8)
+		if not im.has_mipmaps():
+			im.generate_mipmaps()
+	for e in errors:
+		push_warning("BlockTextures: " + e)
+	Engine.set_meta(META, {"table": table, "images": images, "names": names, "icons": icons,
+		"tile": tile, "errors": errors})
+	return errors.is_empty()
+
+
+static func _load_block_image(path: String, tile: int, errors: Array[String]) -> Image:
+	if not ResourceLoader.exists(path):
+		errors.append("textures.json: missing image %s" % path)
+		return null
+	var img = load(path)
+	if not img is Image:
+		errors.append("%s must be imported as Image (see its .import file)" % path)
+		return null
+	var im: Image = (img as Image).duplicate()
+	if im.get_width() != tile or im.get_height() != tile:
+		errors.append("%s is %dx%d, expected %dx%d" % [path, im.get_width(), im.get_height(), tile, tile])
+		im.resize(tile, tile, Image.INTERPOLATE_NEAREST)
+	if im.has_mipmaps():
+		im.clear_mipmaps()
+	return im
+
+
+static func ensure_loaded() -> void:
+	_db()
+
+
+static func errors() -> Array[String]:
+	return _db()["errors"]
+
+
+## Per-material layer table for the mesher (passed in the mesh snapshot).
+static func mesh_table() -> PackedInt32Array:
+	return _db()["table"]
+
+
+## A new GPU texture array of every layer. The caller (ChunkRenderer) owns
+## it; only the images are kept here, so no GPU resource outlives the
+## renderer at exit.
+static func texture_array() -> Texture2DArray:
+	var arr := Texture2DArray.new()
+	var images: Array[Image] = _db()["images"]
+	var err := arr.create_from_images(images)
+	if err != OK:
+		push_warning("BlockTextures: could not build the texture array (error %d)" % err)
+	return arr
+
+
+static func layer_count() -> int:
+	return (_db()["names"] as Array).size()
+
+
+static func layer_name(layer: int) -> String:
+	return _db()["names"][layer]
+
+
+static func tile_size() -> int:
+	return _db()["tile"]
+
+
+## True when face fi (0 top, 1 side, 2 bottom) of material m has art.
+static func is_textured(m: int, fi: int) -> bool:
+	return mesh_table()[m * STRIDE + fi * 2 + 1] > 0
+
+
+## The inventory icon for an item, or null to draw the placeholder.
+## (load() keeps its own cache, so this is cheap to call every redraw.)
+static func icon(item_id: String) -> Texture2D:
+	var p: String = _db()["icons"].get(item_id, "")
+	if p == "":
+		return null
+	return load(p) as Texture2D

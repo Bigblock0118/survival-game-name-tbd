@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://btvlb566ibpa3"
+path="res://.godot/imported/granite_rubble.png-b7a723d51ebf8da1b606ba03b0b13cff.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/granite_rubble.png"
+dest_files=["res://.godot/imported/granite_rubble.png-b7a723d51ebf8da1b606ba03b0b13cff.image"]
+
+[params]
+
