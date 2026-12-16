@@ -3,7 +3,8 @@ extends RefCounted
 ## Hunting (M4.1, first draft; tools decided by Block): strike an animal
 ## within reach with a club, throwing stick or wooden spear (left click), or
 ## throw a throwing stick or spear at one further off (right click with
-## nothing in reach). A kill leaves a carcass for Butchery. Called through
+## nothing in reach). A bow or spear-thrower shoots arrows or darts instead
+## (right click; batch 4). A kill leaves a carcass for Butchery. Called through
 ## GameAuthority. Numbers in data/animals.json "hunting" and the tools'
 ## strike / throw entries in data/items.json.
 
@@ -18,6 +19,17 @@ static func can_strike(tool_id: String) -> bool:
 
 static func can_throw(tool_id: String) -> bool:
 	return ToolDefs.tool_data(tool_id).has("throw")
+
+
+## A launcher (bow, spear-thrower; M4.1 batch 4) shoots its ammunition.
+static func can_shoot(tool_id: String) -> bool:
+	return ToolDefs.tool_data(tool_id).has("shoot")
+
+
+## How far a throwable or launcher reaches.
+static func reach_m(tool_id: String) -> float:
+	var td := ToolDefs.tool_data(tool_id)
+	return float(td.get("shoot", td.get("throw", {})).get("range_m", 0.0))
 
 
 ## A tool's damage, moved by its quality (quality 100 = full damage).
@@ -65,7 +77,7 @@ static func _hit(a: GameAuthority, pid: int, id: int, e: Dictionary, dmg: float,
 ## Chance that a throw at distance d hits (1 close in, far_chance at range).
 static func hit_chance(tool_id: String, d: float, running: bool) -> float:
 	var c := cfg()
-	var rng := float(ToolDefs.tool_data(tool_id)["throw"]["range_m"])
+	var rng := reach_m(tool_id)
 	var sure := rng * float(c["sure_share"])
 	var ch := 1.0
 	if d > sure:
@@ -80,15 +92,88 @@ static func hit_chance(tool_id: String, d: float, running: bool) -> float:
 static func throw(a: GameAuthority, pid: int, dir: Vector3, roll := -1.0) -> Dictionary:
 	var inv := a.inventory(pid)
 	var st = Inventory.held(inv)
+	if st != null and can_shoot(st["item"]):
+		return shoot(a, pid, dir, roll)
 	if st == null or not can_throw(st["item"]):
 		return a._fail(pid, "")
 	var tool_id: String = st["item"]
 	var q := float(st.get("q", -1.0))
 	if not a._rate_ok(pid, swing_seconds(tool_id, q)):
 		return {"ok": false, "reason": "rate"}
+	var res := _fly(a, pid, dir, roll, tool_id, damage(tool_id, "throw", q))
+	# The thrown tool wears, leaves the hand and lands on the ground.
+	a._wear_held(pid, tool_id, -1, res)
+	if res.has("broke"):
+		return res
+	var one := Inventory.remove(inv, Inventory.selected_addr(inv), 1)
+	res["landed"] = a._spawn_item(one, res["land"])
+	a.inventory_changed.emit(pid)
+	return res
+
+
+## Where the first ammunition a launcher takes is carried ("" = none).
+static func ammo_addr(inv: Dictionary, ammo: String) -> String:
+	for addr in Inventory.addresses(inv):
+		var st = Inventory.get_slot(inv, addr)
+		if st != null and st["item"] == ammo:
+			return addr
+	return ""
+
+
+## Damage of one shot: the ammunition's own damage times the launcher's
+## power, moved by the mean quality of launcher and ammunition.
+static func shot_damage(launcher: Dictionary, ammo: Dictionary) -> float:
+	var sh: Dictionary = ToolDefs.tool_data(launcher["item"])["shoot"]
+	var base := float(GameData.item(ammo["item"])["ammo"]["damage"]) * float(sh.get("power", 1.0))
+	var ql := float(launcher.get("q", -1.0))
+	var qa := float(ammo.get("q", -1.0))
+	var qq := 50.0
+	if ql >= 0.0 and qa >= 0.0:
+		qq = (ql + qa) * 0.5
+	elif ql >= 0.0 or qa >= 0.0:
+		qq = maxf(ql, qa)
+	var lo := float(cfg()["damage_q_min"])
+	return base * (lo + qq / 100.0 * (1.0 - lo))
+
+
+## Right click with a bow or spear-thrower: shoot one arrow or dart along
+## `dir`. The shot lands where it stops (to be picked up again) unless it
+## breaks; the launcher wears.
+static func shoot(a: GameAuthority, pid: int, dir: Vector3, roll := -1.0) -> Dictionary:
+	var inv := a.inventory(pid)
+	var st = Inventory.held(inv)
+	var tool_id: String = st["item"]
+	var sh: Dictionary = ToolDefs.tool_data(tool_id)["shoot"]
+	var ammo: String = sh["ammo"]
+	var addr := ammo_addr(inv, ammo)
+	if addr == "":
+		return a._fail(pid, "You have no %ss to shoot with the %s." % [ItemDefs.item_name(ammo).to_lower(), ItemDefs.item_name(tool_id).to_lower()])
+	var q := float(st.get("q", -1.0))
+	if not a._rate_ok(pid, float(sh.get("draw", 1.0)) / Quality.tool_speed(q)):
+		return {"ok": false, "reason": "rate"}
+	var shot := Inventory.remove(inv, addr, 1)
+	var res := _fly(a, pid, dir, roll, tool_id, shot_damage(st, shot))
+	res["action"] = "shoot"
+	a._wear_held(pid, tool_id, -1, res)
+	var c := cfg()
+	var key := "ammo_break_hit" if res.get("hit", false) else "ammo_break_miss"
+	var br := WorldGenerator.hash3(int(a.clock.hours * 3600.0), pid, Inventory.count_item(inv, ammo), 4421)
+	if br < float(c.get(key, 0.0)):
+		res["ammo_broke"] = true
+		a.feedback.emit(pid, "The %s broke." % ItemDefs.item_name(ammo).to_lower())
+	else:
+		res["landed"] = a._spawn_item(shot, res["land"])
+	a.inventory_changed.emit(pid)
+	return res
+
+
+## Fly a thrown or shot missile along `dir` from the eye: hit the first
+## animal on the line (by chance with distance and movement) or land where
+## the line meets the ground. Returns the result with "land" set.
+static func _fly(a: GameAuthority, pid: int, dir: Vector3, roll: float, tool_id: String, dmg: float) -> Dictionary:
 	var d := dir.normalized()
 	var eye := a._eye(pid)
-	var rng := float(ToolDefs.tool_data(tool_id)["throw"]["range_m"])
+	var rng := reach_m(tool_id)
 	var ground := VoxelRaycast.cast(a.world, eye, d, rng)
 	var stop := rng
 	if ground.get("hit", false):
@@ -112,18 +197,12 @@ static func throw(a: GameAuthority, pid: int, dir: Vector3, roll := -1.0) -> Dic
 			roll = WorldGenerator.hash3(int(target["id"]), int(a.clock.hours * 3600.0), pid, 9917)
 		if roll < hit_chance(tool_id, td, str(target["state"]) == "flee" or str(target["state"]) == "hunt"):
 			land = target["pos"]
-			_hit(a, pid, int(target["id"]), target, damage(tool_id, "throw", q), res)
+			_hit(a, pid, int(target["id"]), target, dmg, res)
 		else:
 			res["missed"] = true
 			Animals.hurt(a, target, 0.0)
 			target["hits"] = int(target["hits"]) - 1
 			a.feedback.emit(pid, "You missed the %s." % Animals.name_of(target).to_lower())
-	# The thrown tool wears, leaves the hand and lands on the ground.
-	a._wear_held(pid, tool_id, -1, res)
-	if res.has("broke"):
-		return res
-	var one := Inventory.remove(inv, Inventory.selected_addr(inv), 1)
 	land.y = a.world.ground_height_at(land.x, land.z, land.y + 1.0)
-	res["landed"] = a._spawn_item(one, land)
-	a.inventory_changed.emit(pid)
+	res["land"] = land
 	return res

@@ -277,6 +277,15 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
 
+## Also in this build: M4.1 batch 4 step 3, bows, arrows and the spear-thrower (first draft)
+
+- Elm and yew trees (Block, question 26): placed by a separate hash so every other tree keeps its place; bark, crown, leaf-card and end-grain art (generator `trees_m41.py`), their own crown shapes, wood traits and tinder rows. The world-gen check now expects every species in `TreeLogic.SPECIES` (intended change).
+- Bow staves split with a wedge; the bow is carved on a stave blank with 1 to 3 knots (`flaws` on the recipe, Block's question 30), then nocked and strung with a bowstring (sinew or cordage). New wood roles `bow_limb` and `shaft`.
+- New `ammo` category: arrows and darts stack and average quality. Arrowheads (chert or bone, new head form). Arrows and darts: withy shaft, arrowhead, optional glue, feathers and sinew.
+- `Hunting.shoot`: right click with a bow (45 m) or spear-thrower (32 m) shoots one carried arrow or dart; it lands or breaks. Throws and shots share one flight helper (`_fly`).
+- A sharp flake now offers a spear point or an arrowhead; its check was updated (intended change).
+- 8 icons; 17 new smoke checks. Smoke 1093 / 0, boot test clean.
+
 ## Also in this build: M4.1 batch 4 step 2, bone working (first draft)
 
 - Bone is now a material (`edge_retention` 35, half of chert). A role can list `also` categories (`GameData.role_takes`): `cutting_edge` takes bone, so a spear point ground from a bone splinter is the same item in bone, with half the durability.

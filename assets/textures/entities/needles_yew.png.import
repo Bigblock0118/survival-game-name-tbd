@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dsswcnejrq6ak"
+path="res://.godot/imported/needles_yew.png-5c1f18fdb7c7215d7e567dc73ecd66a7.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/needles_yew.png"
+dest_files=["res://.godot/imported/needles_yew.png-5c1f18fdb7c7215d7e567dc73ecd66a7.image"]
+
+[params]
+

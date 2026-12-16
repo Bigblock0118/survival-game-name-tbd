@@ -14,6 +14,11 @@
 		"needle": {"name": "Eyed needle", "edge_role": "bone_tool", "tool": {"stitch": {"speed": 1.2}}},
 		"flaker": {"name": "Pressure flaker", "tool": {"flake": {"speed": 1.0}}},
 		"point": {"name": "Point", "head": true, "edge_role": "cutting_edge", "fits": ["spear"]},
+		"arrowhead": {"name": "Arrowhead", "head": true, "edge_role": "cutting_edge", "fits": ["arrow", "dart"]},
+		"arrow": {"name": "Arrow", "edge_role": "cutting_edge", "hafting": ["lashed", "glued"]},
+		"dart": {"name": "Dart", "edge_role": "cutting_edge", "hafting": ["lashed", "glued"]},
+		"bow": {"name": "Bow", "tool": {"shoot": {"ammo": "arrow", "range_m": 45, "power": 1.0, "draw": 1.4}}},
+		"spear_thrower": {"name": "Spear-thrower", "tool": {"shoot": {"ammo": "dart", "range_m": 32, "power": 1.0, "draw": 1.1}}},
 		"spear": {"name": "Spear", "edge_role": "cutting_edge", "hafting": ["lashed", "glued"],
 			"tool": {"strike": {"swing": 1.0, "damage": 14}, "throw": {"damage": 12, "range_m": 12}}}
 	}

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://nakbifti4va8"
+path="res://.godot/imported/leaves_elm.png-aa21135b09918d7f8f59d09ae6842357.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/leaves_elm.png"
+dest_files=["res://.godot/imported/leaves_elm.png-aa21135b09918d7f8f59d09ae6842357.image"]
+
+[params]
+

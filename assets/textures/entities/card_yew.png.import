@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://d3atf77gxg72b"
+path="res://.godot/imported/card_yew.png-0d5464f2b8e3b10b86250584b0d30ae1.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/card_yew.png"
+dest_files=["res://.godot/imported/card_yew.png-0d5464f2b8e3b10b86250584b0d30ae1.image"]
+
+[params]
+
