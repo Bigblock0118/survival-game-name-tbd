@@ -75,6 +75,7 @@ static func reload_data() -> bool:
 	}
 	Engine.set_meta(META, db)
 	_validate(db, errors)
+	_validate_blocks(db, errors)
 	for e in errors:
 		push_warning("GameData: " + e)
 	return errors.is_empty()
@@ -331,6 +332,25 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 
 ## Every guide token must point at something real, and every item needs a way
 ## to get it: a recipe that makes it or a line under "sources".
+## data/blocks.json is loaded by BlockRegistry; its errors are reported here
+## with the cross-checks against items and the VoxelDefs constants.
+static func _validate_blocks(db: Dictionary, errors: Array[String]) -> void:
+	BlockRegistry.reload_blocks()
+	var t := BlockRegistry.tables()
+	errors.append_array(t["errors"])
+	var names: PackedStringArray = t["names"]
+	for i in VoxelDefs.BUILTIN.size():
+		if i >= names.size() or names[i] != VoxelDefs.BUILTIN[i]:
+			errors.append("blocks.json: state %d must be '%s' (VoxelDefs constant); keep today's blocks first, in order" % [i, VoxelDefs.BUILTIN[i]])
+	if (t["identity"] as PackedInt32Array).size() < VoxelDefs.BUILTIN.size():
+		errors.append("blocks.json: the VoxelDefs blocks must fit in the identity palette")
+	var items: Dictionary = db["items"]
+	for s in int(t["count"]):
+		var y: String = t["yields"][s]
+		if y != "" and not items.has(y):
+			errors.append("blocks.json: %s yields unknown item '%s'" % [names[s], y])
+
+
 static func _validate_guide(db: Dictionary, errors: Array[String]) -> void:
 	var items: Dictionary = db["items"]
 	var recipes: Dictionary = db["recipes"]
@@ -697,7 +717,7 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 	if d.has("stage") and not stages.has(d["stage"]):
 		_err.call(w, "unknown stage '%s'" % d["stage"])
 	for key in ["places_cell", "places_block"]:
-		if d.has(key) and not VoxelDefs.NAMES.has(voxel_name(d[key])):
+		if d.has(key) and voxel_id(d[key]) < 0:
 			_err.call(w, "%s '%s' is not a voxel material" % [key, d[key]])
 	var parts: Array = d.get("parts", [])
 	var total := 0.0
@@ -742,14 +762,10 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 		_err.call(w, "cooks_into '%s' is not an item" % d["cooks_into"])
 
 
-## "LOOSE_DIRT" -> "Loose dirt" (the VoxelDefs display name).
-static func voxel_name(c: String) -> String:
-	var s := c.to_lower().replace("_", " ")
-	return s.substr(0, 1).to_upper() + s.substr(1)
-
-
+## Block state id for a name as items.json and textures.json write it
+## ("LOOSE_DIRT" = blocks.json "loose_dirt"), or -1.
 static func voxel_id(const_name: String) -> int:
-	return VoxelDefs.NAMES.find(voxel_name(const_name))
+	return BlockRegistry.id(const_name.to_lower())
 
 
 # --- accessors ---------------------------------------------------------------

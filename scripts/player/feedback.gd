@@ -260,8 +260,8 @@ func on_swing(res: Dictionary, target: Dictionary, duration: float) -> void:
 	match res.get("action", ""):
 		"loosen", "break", "scoop", "cut":
 			var m: int = res.get("material", VoxelDefs.DIRT)
-			var stony: bool = VoxelDefs.HARVEST_CLASS[m] == VoxelDefs.CLASS_STONE
-			var col: Color = VoxelDefs.COLORS[m]
+			var stony: bool = VoxelDefs.harvest_class(m) == VoxelDefs.CLASS_STONE
+			var col: Color = VoxelDefs.color(m)
 			if res.get("completed", false):
 				play("crumble", at, -2.0)
 				burst(at, normal, col, 24)
