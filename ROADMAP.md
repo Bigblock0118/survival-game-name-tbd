@@ -205,7 +205,7 @@ Where it goes (decided by Block): spoilage comes with food, so it arrives with M
 
 ### Bowls and food storage (decided by Block)
 
-Bowls and sealable food storage come in the Stone Age, with food and spoilage. Which milestone is still open.
+Bowls and sealable food storage come in the Stone Age: in M4, with spoilage and preservation (decided by Block). Hide bags still wait for M4.1 and pottery jars for M8.
 
 - **Bowls (Stage 1):** a bowl carved from raw timber (a carving pattern recipe, like the wooden spade) or a folded birch-bark bowl. Bowls hold meal and flour, mix dough for flatbread, and hold gruel to eat (see "What flour and meal are for" under M4 Foraging). A folded single-sheet birch-bark container from Friesack, Germany, about 8,950 years old, was watertight with no stitching ([Freie Universität Berlin](https://blogs.fu-berlin.de/interactionlab/2023/05/15/a-birch-bark-container-from-friesack/)).
 - **Sealable storage (Stages 1–2):**
