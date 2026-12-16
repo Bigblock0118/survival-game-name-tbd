@@ -69,7 +69,8 @@
 						"[b]Read the grid before you strike.[/b] Edge cells you could strike are tinted by risk: amber when a {entry:fracture|fracture} there could cost part of the outline, red when that chance is high. Hover over a cell to see the numbers.",
 						"Hold the right tool on the hotbar while you work: a {item:hammerstone|hammerstone} knaps stone; a {item:chert_flake|sharp flake} or {item:stone_hand_axe|stone hand axe} carves wood. 1-6 switches tools without closing the grid.",
 						"[b]Mistakes.[/b] Striking a cell inside the outline is a mistake. {auto:mistakes}",
-						"The panel shows \"If finished now\": the quality you'd get if the last cell came off now, and what pushes it up or down (surface, mistakes, flaws, tool, skill, your state)."
+						"The panel shows \"If finished now\": the quality you'd get if the last cell came off now, and what pushes it up or down (surface, mistakes, flaws, tool, skill, your state).",
+						"[b]Weaving[/b] (a {item:fish_trap|fish trap} from {item:withies|withies}) uses its own grid: each cell is a crossing of weft and warp, and the pattern shows which way each one goes. Work row by row: left click passes the weft over a crossing, right click under it. A crossing that doesn't match is a mistake; too many and you unpick the weave and get the withies back. Weaving is its own skill."
 					]
 				},
 				{

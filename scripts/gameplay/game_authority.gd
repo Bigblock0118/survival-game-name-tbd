@@ -727,6 +727,11 @@ func request_craft_strike(pid: int, id: int, cell: int) -> Dictionary:
 	return Workpieces.strike(self, pid, id, cell)
 
 
+## Weaving: pass the weft over (true) or under (false) one crossing.
+func request_craft_weave(pid: int, id: int, cell: int, over: bool) -> Dictionary:
+	return Workpieces.weave(self, pid, id, cell, over)
+
+
 ## Take an untouched workpiece back, or abandon a started one.
 func request_craft_take_back(pid: int, id: int) -> Dictionary:
 	return Workpieces.take_back(self, pid, id)
