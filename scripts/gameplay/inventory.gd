@@ -383,6 +383,8 @@ static func label(st: Variant) -> String:
 		s += " [%d/%d]" % [used_slots(st), (st["contents"] as Array).size()]
 	if float(st.get("water_l", 0.0)) > 0.0:
 		s += " [%s water]" % Units.volume(float(st["water_l"]))
+	if Sealing.leaks(st):
+		s += " (unsealed: leaks)"
 	return s
 
 

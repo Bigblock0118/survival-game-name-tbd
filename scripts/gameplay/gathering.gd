@@ -302,7 +302,17 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 		var e: Dictionary = a.entities.entities[id]
 		match e["type"]:
 			"item":
-				if Curing.advance(e, hours, Curing.GROUND):
+				if Embers.burned_out(a, e):
+					a.entities.remove(id)
+					continue
+				var cured := Curing.advance(e, hours, Curing.GROUND)
+				if Sealing.leak(e, hours) or cured:
+					a.entities.changed(id)
+			"vessel":
+				if Sealing.leak(e["stack"], hours):
+					a.entities.changed(id)
+			"fire":
+				if Boiling.has_pot(e) and Sealing.leak(e["pot"]["stack"], hours):
 					a.entities.changed(id)
 			"log":
 				if Curing.advance_log(e, hours):
