@@ -363,7 +363,8 @@ func _test_textures() -> void:
 	var bad_models: Array[String] = []
 	var flat := func(_look: Array) -> Material: return StandardMaterial3D.new()
 	for tid in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "hammerstone",
-			"stone_hand_axe", "hafted_stone_axe", "stone_knife", "tongs", "fire_drill", "bow_drill"]:
+			"stone_hand_axe", "hafted_stone_axe", "stone_knife", "tongs", "fire_drill", "bow_drill",
+			"wooden_mallet", "club", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush"]:
 		var hm := HeldModels.build(tid, flat)
 		if hm == null or hm.get_child_count() == 0:
 			bad_models.append(tid)
@@ -390,6 +391,33 @@ func _test_textures() -> void:
 		if body == null or not (body.material_override is ShaderMaterial):
 			flat_pieces.append(pid)
 	check(flat_pieces.is_empty(), "mortar, bark box and storage pit are drawn with textures")
+	# Traps and the food, pelts and hides on a drying rack are textured too.
+	var tex_bad: Array[String] = []
+	for kind in ["snare", "deadfall", "fish_trap", "gorge_line"]:
+		var tid := em.add({"type": "trap", "kind": kind, "pos": Vector3.ZERO, "stack": {"item": kind}, "kept": [], "catch": "hare" if kind == "snare" else ""})
+		var tn: Node3D = ev._nodes.get(tid)
+		var tb: MeshInstance3D = null
+		if tn != null and tn.get_child_count() > 0:
+			tb = tn.get_child(tn.get_child_count() - 1) as MeshInstance3D
+		if tb == null or not (tb.material_override is ShaderMaterial):
+			tex_bad.append(kind)
+		if kind == "snare" and (tn == null or tn.find_child("Animal_hare", true, false) == null):
+			tex_bad.append("snare catch model")
+	for item in ["fish_raw", "meat_smoked", "cattail_root_dried", "nettle_tops", "hare_pelt_scraped", "wolf_pelt_scraped", "wolf_hide_bare", "birch_bark"]:
+		if not (ev._rack_look(item)[1] is ShaderMaterial):
+			tex_bad.append(item)
+	check(tex_bad.is_empty(), "traps, caught game and drying-rack pieces are textured (flat: %s)" % ", ".join(tex_bad))
+	# Kept beehives (log and bark) are textured, with bees about an occupied one.
+	var hive_bad: Array[String] = []
+	for hv in ["log_hive", "bark_hive"]:
+		var hid := em.add({"type": "beehive", "pos": Vector3.ZERO, "stack": Quality.make_stack(hv), "bees": true})
+		var hn: Node3D = ev._nodes.get(hid)
+		var hb: MeshInstance3D = null
+		if hn != null and hn.get_child_count() > 0:
+			hb = hn.get_child(hn.get_child_count() - 1) as MeshInstance3D
+		if hb == null or not (hb.material_override is ShaderMaterial) or hn.get_child_count() < 8:
+			hive_bad.append(hv)
+	check(hive_bad.is_empty(), "kept log and bark hives are drawn with textures (flat: %s)" % ", ".join(hive_bad))
 	# Every species has a jointed, textured wildlife model, alive and as a carcass.
 	var no_model: Array[String] = []
 	for sp in Animals.cfg("species"):

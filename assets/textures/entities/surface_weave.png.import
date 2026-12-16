@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://k3p85kiqlhrm"
+path="res://.godot/imported/surface_weave.png-cefb9d9f474ba41a8d2960b4f7d49dcc.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_weave.png"
+dest_files=["res://.godot/imported/surface_weave.png-cefb9d9f474ba41a8d2960b4f7d49dcc.image"]
+
+[params]
+
