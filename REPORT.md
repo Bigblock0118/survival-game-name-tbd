@@ -266,6 +266,12 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
 
+## Also in this build: M4.1 weaving (first draft)
+
+- A new recipe kind, `weave` (`Weaving`), built the way Block chose: the withies are laid as a workpiece, and in the crafting panel you work the grid row by row. Left click passes the weft over a crossing and right click passes it under, to match the pattern. A wrong crossing is a mistake, like in knapping. Past `max_mistakes` the weave is unpicked: you get the stock back and nothing else is used. The `extras` are used when the weave is finished. Weaving is its own skill.
+- The basket fish trap is now woven (6 rows of 8, plain weave). Its old steps are gone, and its inputs and outputs are the same.
+- Guide: the recipe page and the pattern-work entry explain weaving. 9 new smoke checks.
+
 ## Also in this build: M4.1 batch 2, coppice, traps and cords (first draft)
 
 - Hazel coppice (forest) and willow shoots (banks only, new `where: "bank"`) are wild plants cut with an axe or a sharp flake (`dig.with: "cut"` in `data/plants.json`, handled by `Gathering`): green hazel or willow poles and withies; they regrow. New wood materials hazel and willow, fibre materials willow bast and sinew, role `withy`.

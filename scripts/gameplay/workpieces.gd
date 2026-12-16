@@ -49,6 +49,8 @@ static func next_step_text(item: String, where: String, choices: Array) -> Strin
 	var made: String = r["name"]
 	if r["kind"] == "pattern":
 		return head + " Press E on it to place the outline and work it into: %s." % made
+	if r["kind"] == "weave":
+		return head + " Press E on it to weave it into: %s (left click over, right click under)." % made
 	var first: Dictionary = Crafting.stages(r)[0]
 	var hand := "with an empty hand or any tool" if first.get("tool", "") == "" else "with %s selected" % Crafting.tool_word(first)
 	return head + " Hold left mouse on it %s: %s. E on it shows every step." % [hand, str(first["verb"]).to_lower()]
@@ -156,6 +158,43 @@ static func strike(a: GameAuthority, pid: int, id: int, cell: int) -> Dictionary
 	return out
 
 
+## Weaving: pass the weft over (left click) or under (right click) one
+## crossing of the row being worked.
+static func weave(a: GameAuthority, pid: int, id: int, cell: int, over: bool) -> Dictionary:
+	var e := _reach_wp(a, pid, id)
+	if e.is_empty():
+		return a._fail(pid, "")
+	var why := Weaving.refuse(e, cell)
+	if why != "":
+		return a._fail(pid, why)
+	var r := Crafting.recipe_of(e)
+	var ht := a.held_tool(pid)
+	if not a._rate_ok(pid, Crafting.strike_seconds(r, ht[0], ht[1])):
+		return {"ok": false, "reason": "rate"}
+	var miss := missing(a, pid, r.get("extras", {}))
+	if miss != "" and Weaving.woven_count(e) == 0:
+		return a._fail(pid, "You need %s to weave this." % miss)
+	var res := Weaving.cross(e, cell, over)
+	var out := {"ok": true, "action": "weave", "mistake": res["mistake"], "progress": Weaving.progress(e)}
+	var kind := Skills.kind_of(r)
+	_practice(a, pid, kind, float(Skills.cfg()["xp_per_action"]))
+	if res["mistake"]:
+		a.feedback.emit(pid, "That crossing should go %s (mistakes %d of %d allowed)." % [
+			"over" if not over else "under", int(e["mistakes"]), int(r.get("max_mistakes", 3))])
+	if res["ruined"]:
+		var nm := ItemDefs.item_name(e["src"]["item"]).to_lower()
+		a.entities.remove(id)
+		_give_or_drop(a, pid, (e["src"] as Dictionary).duplicate(true), e["pos"])
+		a.inventory_changed.emit(pid)
+		a.feedback.emit(pid, "Too many mistakes: you unpick the weave and get the %s back." % nm)
+		out["ruined"] = true
+		return out
+	if res["done"]:
+		return _finish(a, pid, id, e, ht, out)
+	a.entities.changed(id)
+	return out
+
+
 ## Too many mistakes: the piece is gone, but knapping leaves salvage.
 static func _ruin(a: GameAuthority, pid: int, id: int, e: Dictionary, kind: String, out: Dictionary) -> void:
 	var salvage := Crafting.salvage_stacks(e)
@@ -184,7 +223,7 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	var r := Crafting.recipe_of(e)
 	if r.is_empty():
 		return a._fail(pid, "Press E to choose what to make from it.")
-	if r["kind"] == "pattern":
+	if r["kind"] == "pattern" or r["kind"] == "weave":
 		return a._fail(pid, "Press E to work it.")
 	_skip_optional(a, pid, id, e)
 	var sg := stage_variant(a, pid, Crafting.current_stage(e))
@@ -281,7 +320,7 @@ static func swing_seconds(a: GameAuthority, pid: int, e: Dictionary) -> float:
 	var r := Crafting.recipe_of(e)
 	if r.is_empty():
 		return 0.0
-	var sg: Dictionary = r if r["kind"] == "pattern" else Crafting.current_stage(e)
+	var sg: Dictionary = r if r["kind"] == "pattern" or r["kind"] == "weave" else Crafting.current_stage(e)
 	var ht := a.held_tool(pid)
 	if not Crafting.tool_ok(sg, ht[0]):
 		return 0.0
@@ -370,7 +409,7 @@ static func _give_or_drop(a: GameAuthority, pid: int, st: Dictionary, pos: Vecto
 static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Array, out: Dictionary) -> Dictionary:
 	var r := Crafting.recipe_of(e)
 	var extras := {}
-	if r["kind"] == "pattern":
+	if r["kind"] == "pattern" or r["kind"] == "weave":
 		var ex: Dictionary = r.get("extras", {})
 		var miss := missing(a, pid, ex)
 		if miss != "":
