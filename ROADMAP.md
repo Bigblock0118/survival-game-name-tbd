@@ -136,6 +136,54 @@ All hide work is Stone Age and comes with small game. Scraping, rawhide and leat
 
 Where it goes, basic hide and fur clothing included: with fish and small game, in M4.1 (decided by Block). It needs animals, and smoking needs fire.
 
+### Hunting, trapping, fishing and butchering (decided by Block)
+
+Block added these to the plan after a research write-up on historically accurate Stone Age tools (2026-12-16). Each one follows a real tool or find; the main sources are listed at the end of this section. The details are first-draft ideas, and the open choices are under "Open questions" (17–23).
+
+**In M4.1, with fish and small game:**
+
+- **Fire-hardened wooden spear** (Stage 1; already decided). Thrust at fish in shallow water and at trapped or cornered game, or thrown at short range. The Schöningen spears in Germany, found with the remains of more than 50 horses, are about 200,000 years old (redated in 2025). Whether fire-hardening should also make the point more brittle is open (question 17).
+- **Throwing stick** (Stages 0–1): carved from a stick or split raw timber to a flat, slightly curved outline (a pattern recipe, like the haft). The first ranged weapon, for small game and ground birds; you walk over and pick it up. Hardwood hits harder; green wood warps. Double-pointed throwing sticks lie with the Schöningen spears.
+- **Snare** (Stage 1): a cordage noose on a stake, optionally on a bent sapling. Set on animal paths and checked after game hours. The cordage material matters: sinew or nettle holds, grass twine breaks or rots. A placed snare is an entity stepped in game time, like a fire, in its own helper. Snares rarely survive; the best evidence is indirect (small, shy antelope at Panga ya Saidi, Kenya, back to about 78,000 years ago).
+- **Deadfall** (Stage 1, optional): a stone or log propped on a carved stick trigger. Common in ethnography, but no dated Stone Age find, so it is plausible rather than proven.
+- **Basket fish trap** (Stage 1): a funnel basket woven from withies and bound with root lashing (built in M4), set in the stream. The reliable passive fish supply; it catches unselectively. Danish traps go back to about 5900 BC.
+- **Leister** (fish spear, Stages 1–2): a shaft with two or three carved prongs bound on with cordage (an assembly recipe); bone prongs later. Active fishing from the bank or wading (which wets you under the M3 rules). Danish leisters date from about 6000 BC.
+- **Gorge on a line** (Stage 1): a pointed wood or bone sliver on a nettle-cordage line (nettle is already the fishing-line fibre under "Cordage"), baited. Cheap and low-yield, or set overnight. Bone hooks come later; the oldest known hooks are shell, about 23,000 years old, from Okinawa.
+- **Butchery** (Stages 0–1): a new `butcher` action on the sharp flake and the hand axe. A carcass is an entity worked in ordered steps (skin, gut, joint), like assembly; the steps give raw meat, hide, sinew, bone and fat. Tool, quality and skill change time and yield, and carcasses spoil (see "Spoilage and preservation"). In a 2024 roe-deer experiment flake scrapers were fastest and cleanest, hand axes close behind and better on thick skin, but hand axes pierced the hide when scraping.
+- **Scraper** (Stage 1, moved here from the "not yet placed" list): a knapped pattern recipe, the hide-fleshing tool of "Hide work". Scraping with a hand axe works but tears the hide (lower quality).
+- **Bone awl** (Stage 1): pierces hide for lacing hide and fur clothing. Bone comes from butchery.
+- **Club** (Stage 0, moved here from the "not yet placed" list): a plain branch for finishing trapped or wounded animals.
+- **Marrow:** cracking long bones with the hammerstone gives a fat-rich marrow food (fat is one of the M3 nutrients).
+
+**Later Stone Age (Stage 2), on the "not yet placed" list:**
+
+- **Stone-tipped spear:** knap a point, split the shaft for a socket, seat the point, glue it (spruce resin, later birch tar) and bind it with sinew or cordage. The same steps as M3.1 hafting plus the planned glue step. Better penetration on larger animals; the point can snap or come loose. Birch tar on flint flakes at Campitello, Italy, is at least 191,000 years old.
+- **Hafted knife** (already on the list): Ötzi's dagger was a flint blade in an ash handle bound with sinew, in a lime-bast sheath.
+- **Eyed bone needle,** for the "proper stitching" that hide clothing does best with (Eurasia, about 40,000–20,000 years ago).
+- **Pressure flaker** (retoucher): a wooden stick with an antler tip, like Ötzi's. Better retouching of flakes and the tool for fine arrowheads: less quality lost and fewer fractures than the hammerstone.
+- **Wattle fish weir:** stakes and hazel wattle set in a V or Z across a current, leading fish into basket traps. Needs upkeep and can be rebuilt for years (one Danish weir was used for at least 43 years). Traps come out for winter.
+- **Fishing net:** much bast or nettle cordage knotted into mesh, with bark floats and stone sinkers; a separate net item (see "Cordage"). Big catches for a big fibre cost. The Antrea net (about 8540 BC) was willow bast, about 6 cm mesh and 27–30 m long.
+- **Spear-thrower and darts:** a carved board with a hook. More range and power than a thrown spear, before the bow. The oldest known hook is reindeer antler from Combe-Saunière, France, about 19,000 years ago.
+- **Bow and arrows:** a seasoned stave carved to an outline, a bowstring (sinew or strong fibre, a separate cordage item), straight shoots for shafts, knapped arrowheads, and fletching set with glue and binding. The best Stone Age ranged weapon. Comes with wildlife. The Holmegaard bows (Denmark, about 7000 BC) are elm; Ötzi carried a yew stave, arrow shafts of wayfaring tree and dogwood, and fletching fixed with birch tar.
+- **Pit traps and drive fences,** for deer-sized game: dig a pit with the existing two-step digging, cover it with sticks and leaf litter, and steer herds with fences, as in the pit systems of Scandinavia.
+- **Barbed antler points and harpoons,** once antler exists (the groove-and-splinter technique).
+- **Birch tar ladder** (birch tar is already planned after spruce resin): the simplest method, condensing tar on a stone, needs about 40 times as much bark as a raised earth structure with a vessel, so a slow, bark-hungry method can come first and a better one later.
+
+Sources: [Schöningen spears redated (Mainz, 2025)](https://press.uni-mainz.de/age-of-schoningen-spears-revised-to-200000-years/); [fire-hardening (Ennos and Chan 2016)](https://pmc.ncbi.nlm.nih.gov/articles/PMC4892246); [Obłazowa boomerang redated (2025)](https://archaeology.org/news/2025/06/30/new-dating-suggests-worlds-oldest-boomerang-was-made-40000-years-ago/); [birch tar (Schmidt et al. 2019)](https://pmc.ncbi.nlm.nih.gov/articles/PMC6825292); [Combe-Saunière spear-thrower hook](https://donsmaps.com/combesauniere.html); [Holmegaard bows](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-mesolithic-period/the-stone-age-hunters-bow-and-arrow/the-worlds-oldest-bows/); [Ötzi's equipment](https://www.iceman.it/en/oetzi/equipment); [Panga ya Saidi trapping](https://www.gea.mpg.de/38631/panga-ya-saidi-small-game-traps); [Norwegian reindeer trapping](https://resolve.cambridge.org/core/journals/antiquity/article/trapping-reindeer-in-south-norway/A231F9EA47AC3A66724A44E83C80623A); [Danish fish traps, weirs and leisters (Syltholm, 2024)](https://www.cambridge.org/core/product/5A369D414D231A844450162B300CD53D); [Sakitari Cave hooks](https://www.smithsonianmag.com/smart-news/worlds-oldest-fish-hooks-discovered-okinawa-180960529/); [Antrea net](https://en.wikipedia.org/wiki/Antrea_Net); [butchery experiment (2024)](https://link.springer.com/article/10.1007/s41982-024-00172-4); [Palaeolithic eyed needles](https://archaeology.org/issues/september-october-2024/artifacts/paleolithic-eyed-needles/); [Old Copper complex](https://en.wikipedia.org/wiki/Old_Copper_complex).
+
+### Tool heads, materials and hafting (decided by Block)
+
+A framework so that metal tools slot in later without new tool code. History supports it: Ötzi's copper axe (about 3300 BC) was a copper blade in a forked yew haft, glued with birch tar and bound with leather, the same steps as stone hafting; native copper was hammered into hooks, awls, knives and points (the Old Copper complex of the Great Lakes, from about 6500 BC); bronze and iron changed the hafting itself (flanged axes and palstaves, then socketed heads, then shaft-hole axes that need no binding).
+
+- **Form and material are separate.** One head item per form (axe head, knife blade, spear point, arrowhead, scraper, fish hook, adze head), with its material in the `cutting_edge` part, as today. Chert is knapped, bone carved, copper cast or hammered, but each makes the same form, so a recipe such as "haft a spear" takes any point. The same idea as one cordage item with a material part.
+- **Actions belong to the form, scaled by the material.** A small table in `data/` says what each form does (a knife butchers and carves; an axe chops and splits). The material's traits (hardness, toughness and a new edge-retention trait) scale speed and durability, so copper, bronze and iron are new rows in `materials.json`, not new tools.
+- **The hafting method is data.** Each form lists the methods it allows: lashed (socket and binding), glued (adds the resin or tar step), socketed and shaft-hole (metal only; no binding). A method adds or skips steps in the assembly recipe and caps durability. Stone and early copper are lashed or glued; bronze adds socketed; iron adds shaft-hole.
+- **Heads and hafts wear separately.** The head loses its edge; the haft can crack. This ties into open question 4 (broken tools leaving parts).
+- **Repair follows the material.** Stone is re-knapped (×0.90, as built); copper is cold-hammered and ground (already decided for M8); bronze and iron are whetted with little quality loss.
+- **Ammunition is its own category.** Arrows and darts stack (tools stack to 1), and a stack averages quality, like food.
+- **Traps and carcasses are entities** stepped in game time by their own helper (like `Fires`), with outcomes rolled from the entity's stable ID and game time, so they stay deterministic for co-op.
+- **Compatibility:** existing item IDs (`stone_axe_head`, `hafted_stone_axe`, `chert_flake`) are used by saves and recipes. Keep them and add a form field, rather than renaming them (see "Leave alone" in `CLAUDE.md`). When to make the change is open (question 21).
+
 ### Spoilage and preservation (decided by Block)
 
 Simple spoilage comes in the Stone Age, with preservation right after it.
@@ -311,6 +359,7 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
 - The first butchery and all hide work: scraping, rawhide, and leather softened, tanned and smoked over a fire (see "Hide work" under "Tool stages").
 - Hide containers for hot-stone boiling, and basic hide and fur clothing with its wear slots (see "Hide work").
 - Sinew and rawhide cordage (see "Cordage").
+- **Hunting, trapping, fishing and butchering tools (decided by Block):** the fire-hardened spear, a throwing stick, snares (and maybe a deadfall), a basket fish trap, a leister, a gorge on a line, butchery with the flake and hand axe, a scraper, a bone awl, a club and marrow. See "Hunting, trapping, fishing and butchering" under "Tool stages". Bone comes from butchery here; antler waits for deer (question 19).
 - Husbandry (capturing and penning small animals) comes after it and needs its animal AI.
 
 ### M5: Building (decided by Block)
@@ -382,8 +431,8 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 
 - **Wildlife,** with a wolf as pressure at night: passive and hostile animals, different activity by day and night, early hazards, and tool quality affecting how safely you deal with them. Fish and small game (M4.1) need the first animals.
 - A hafted knife.
-- A club (Stage 0).
-- Simple scrapers and choppers (Stage 1).
+- Simple choppers (Stage 1). The scraper and the club moved to M4.1 (decided by Block).
+- **Later Stone Age hunting, fishing and hide tools (decided by Block):** a stone-tipped spear, an eyed bone needle, a pressure flaker, a wattle fish weir, a fishing net, a spear-thrower and darts, the bow and arrows (with wildlife), pit traps and drive fences and barbed antler points (with deer-sized game), and better birch-tar methods. See "Hunting, trapping, fishing and butchering" under "Tool stages".
 - Withies: twisted green willow or hazel shoots, for heavy shelter lashing (Stage 0 cordage).
 - Grass or cattail-leaf twine: quick, weak, rots fast (Stage 0 cordage).
 - Inner-bark cord from basswood (linden) or willow, for strong rope and baskets (Stage 1 cordage).
@@ -512,3 +561,13 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
 Raised by M3.1 (crafting depth):
 
 16. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
+
+Raised by the hunting and tool research (see "Hunting, trapping, fishing and butchering" and "Tool heads, materials and hafting" under "Tool stages"; suggestions, not decisions):
+
+17. **Fire-hardening and brittleness:** Block decided fire-hardening gives a harder, longer-lasting point (built that way). A 2016 materials study (Ennos and Chan) found it makes wood only slightly harder, but about 30% weaker and more brittle, so tips snap off more. Keep it as a straight upgrade, or model the trade-off (a little harder, but a higher chance to snap)? Suggested: model the trade-off. Block's call.
+18. **New wood species:** bows and arrows used yew or elm (staves) and wayfaring tree, dogwood or hazel (shafts); fish traps and weirs used hazel, dogwood and willow withies. Which to add to `materials.json`, and when? Suggested: hazel first (withies, weirs, shafts), yew later for bows.
+19. **Bone and antler as materials:** bone comes from small game in M4.1; antler needs deer. Add bone in M4.1 and antler with wildlife?
+20. **Trap catches:** a simple chance per game hour from how many animals are nearby, or real animals walking into placed traps through the animal AI? Suggested: the chance first, AI later.
+21. **When to split tool form from material:** before M4.1, so new heads (points, knife blades, hooks) use it from the start, or at M8, when metal arrives? Suggested: before M4.1.
+22. **Bow staves:** should staves be a pattern recipe with flaws (knots) like chert nodules?
+23. **Spear-thrower:** worth having, or does the bow cover its role?
