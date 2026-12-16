@@ -238,10 +238,10 @@ Block asked for proper item storage: early backpacks and placed storage such as 
 | M3.1 | Crafting depth: flaws, outline placement, risk preview, salvage, staged assembly, repair, skill | First draft built |
 | M3.2 | Display units: metric or US (asked for by Kyle) | First draft built |
 | M4 | Fire and foraging | Fire, firewood, kindling and woodpiles: first draft built. Tall grass (asked for by Block): first draft built (latest). The rest of fire, plant foraging, spoilage and preservation: planned |
-| World gen 1 | A bigger world: biomes (forest, plains, hills), streams joining a river, ponds (decided by Block) | Planned (after M4, before M4.1) |
+| World gen 1 | A bigger world: biomes (forest, plains, hills), streams joining a river, ponds (decided by Block) | First draft built: 512 m map, biome layers, a river with 3 streams and ponds; generated entities saved as changes only |
 | M4.1 | Fish, small game and wildlife: the first animals, hunting, trapping, fishing and butchering (decided by Block) | Planned |
 | Storage | Storage containers on a slot grid (asked for by Block; see "Storage and carrying containers") | Grid storage, set-down baskets, woven grass basket, coiled storage basket, wedges, mallet, split planks, plank box and pack frame: first draft built |
-| Block storage | Block storage rework: 16-bit block states from `data/blocks.json`, chunk palettes, per-block data, shapes (decided by Block; see "Code structure") | Planned (before M5; chunk streaming builds on it) |
+| Block storage | Block storage rework: 16-bit block states from `data/blocks.json`, chunk palettes, per-block data, shapes (decided by Block; see "Code structure") | Step 1 (states, palettes, per-block data, saves by name): first draft built. Shapes: planned (before M5; chunk streaming builds on step 1) |
 | M5 | Building, with shelter, new block types and lighting (decided by Block) | Planned |
 | M6 | Stone Age playtest and tuning | Planned |
 | M8 | Copper bridge | Planned |
@@ -436,6 +436,7 @@ Comes after M4 and before M4.1 (decided by Block), so fish, traps and the first 
 - **Size:** about 512 × 512 m to start, still fully in memory (about 32 MB of blocks at one byte each), which suits the RTX 2060 / 16 GB target. The size is open (question 32).
 - **Saves:** today every generated tree, plant and stick is saved in full, so saves grow with the map. Generated entities are rebuilt from the seed like chunks, and only changed or removed ones are saved. The save format changes, so `SaveSystem.VERSION` is bumped.
 - **Uses today's blocks only.** New ground types (peat, mud, sandstone, river cobbles) wait for the block storage rework (question 13).
+- **Built (first draft, asked for by Block, 2026-12-16):** the map is 512 × 128 × 512 blocks. Hills come from a low-frequency mask, with ridges, thinner soil, bare rock on the highest ridges and mostly pine and spruce; open plains keep only a few lone trees; lowland forest is oak and birch. A river crosses the map from north to south (about 10 m wide, up to 3 deep), dropping a block every 128 m; three streams run in from the map edges and join it, each rising upstream a block at a time where the ground allows, so water always runs downhill and small falls mark the steps. Ponds (seven on the test seed) sit in low hollows away from running water, with clay or sand beds. Valleys keep the ground at least a block above each water level, so still water never stands beside open air. There are four limestone outcrops with chert (the original one is unchanged). Hammerstones lie along the river and every stream, cattails grow in any water a block deep, and the plant `where` rules (valley, meadow, stream edge, forest) now measure distance to the nearest water of any kind (`VoxelWorld.water_dist`). Generated entities get ids 1..N from the generator; saves keep only the ones the player changed or removed (`GeneratedEntities`), save version 9. Sizes, widths and counts are first-draft choices, open to change; questions 32 and 33 stay open for tuning.
 - **Later phases (proposed, not yet placed; question 34):**
   - **Phase 2, chunk streaming:** generate, mesh and unload chunks around players, keeping edited ones, for maps of a kilometre or more and the deferred latitude-based climates. Built on the block storage rework, which lands first (decided by Block, 2026-12-16), since both change the chunk, save and mesher code; both before M5. Chunks stay 16³ with `Vector3i` keys, unmodified chunks are regenerated from the seed, and the generator keeps writing raw bytes per chunk column from static worker-thread code (agreed with the world generation plan).
   - **Phase 3, caves and mountains:** caves need light (M5 torches) and belong with M8 mining and cave-ins; true mountains need a taller world.
@@ -476,6 +477,7 @@ M5 is the building update, replacing "Shelter". It is modelled on Vintage Story�
 - **Lighting (decided by Block):** comes at the same time as building. Torches first, since they are the only light that fits the current mechanics and items. A lit torch can light fires. Details are still open (see "Open questions").
 - **Enclosure and room detection:** a flood-fill check of enclosure, roof coverage, openings and insulation. Shelter classes: windbreak, lean-to, partial and enclosed (or none). Each warms players through `GameAuthority.warmth_sources` (built in M3).
 - **Support rule (decided by Block, kept from the shelter plan):** placed parts need support, and each material can only span so far. Beams can be that support, but they aren't required (see "Beams" below).
+- **Block gravity (asked for by Block, 2026-12-16):** blocks get gravity, tied into the building system and its support rule: what loses its support falls. Loose material already slumps (`Settling`). Which blocks it covers is still open (see question 35).
 - **Cellars** (moved here from "Deferred features"): player-built, earth-cooled cellars slow spoilage. Spoilage comes with food, before M5 (see "Spoilage and preservation" under "Tool stages").
 - **Materials progress** from wood and earth to stone and metal.
 - **Beams (decided by Block):** for looks and for roof building, where you set the roof's angle and peak. They can support structures, but they are never the only way to: other parts can carry a span too. Underground they are mining supports that prevent cave-ins (M8). Build them in M5 so they can work as mine supports later without being reworked: for example, each beam keeps its position, span, wood species and condition.
@@ -554,7 +556,7 @@ Everything that was on this list now sits in a milestone (Block asked for every 
 
 Added by the tall grass work and not yet placed:
 
-- Coiled or woven grass baskets: placed and built (see "Storage and carrying containers" under "Tool stages"). Lighter than bark baskets; "less sturdy" (decided by Block) waits for container wear (open question 35).
+- Coiled or woven grass baskets: placed and built (see "Storage and carrying containers" under "Tool stages"). Lighter than bark baskets; "less sturdy" (decided by Block) waits for container wear (open question 36).
 - Medicinal plants and poisonous look-alikes (decided by Block; they need a health system): see "More wild plants" under M4.
 - Grass for farming and husbandry (decided by Block): mulch that holds soil moisture, compost that puts fertility back, and feed, hay and bedding for penned animals.
 
@@ -718,9 +720,10 @@ Raised by the hunting and tool research (numbered 25 to 31 after the tall grass 
 32. **World size for phase 1:** about 512 × 512 m to start (suggested), or larger? Kyle hasn't weighed in yet.
 33. **Water in phase 1:** still water at stepped levels only (suggested), or some flow (currents that move items, water refilling dug cells)?
 34. **Later world generation phases:** streaming built on the block storage rework, which lands first, both before M5 (order decided by Block, 2026-12-16; exact placement still open), and caves with M5 lighting and M8 mining (suggested). Not yet placed.
+35. **Block gravity:** which blocks does it cover? Suggested: placed building parts need a support path to the ground within each material's span and fall when it is cut, while natural rock stays put until M8 cave-ins (loose material keeps slumping as now). Alternatives: the same rule for natural terrain too (overhangs collapse), or simple falling only (a placed block with nothing under it falls, like sand).
 
 Raised by storage containers (see "Storage and carrying containers"; suggestions, not decisions):
 
-35. **Container wear:** should baskets and bags wear out and spill when they break (suggested: yes, grass fastest, then bark, then hide), or last forever? This is how a grass basket would be "less sturdy".
-36. **Belt pouch timing:** bring the belt slot forward with a bark or grass pouch now, or wait for the hide pouch in M4.1 (suggested: wait)?
-37. **Container sizes:** grass basket and bark basket 3 x 2, storage basket 4 x 4 as built; later hide bag 4 x 2, plank box 5 x 4, chests 9 x 3? First-draft tuning.
+36. **Container wear:** should baskets and bags wear out and spill when they break (suggested: yes, grass fastest, then bark, then hide), or last forever? This is how a grass basket would be "less sturdy".
+37. **Belt pouch timing:** bring the belt slot forward with a bark or grass pouch now, or wait for the hide pouch in M4.1 (suggested: wait)?
+38. **Container sizes:** grass basket and bark basket 3 x 2, storage basket 4 x 4 as built; later hide bag 4 x 2, plank box 5 x 4, chests 9 x 3? First-draft tuning.

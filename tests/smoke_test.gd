@@ -86,6 +86,7 @@ func _run() -> void:
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_save_load(site)
+	_test_block_storage(_find_flat_site(90, 200))
 	report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(site) + Vector3(40, 0, 40), 200)
 	_test_heavy_digging(site)
 	_test_async_remesh(site)
@@ -125,11 +126,11 @@ func _test_generation() -> void:
 	check(same, "threaded and single-thread generation are identical (deterministic)")
 	check(world.generated_entities.size() == w2.generated_entities.size(), "same entity count both runs")
 	var counts := {}
-	for m in VoxelDefs.MATERIAL_COUNT:
-		counts[VoxelDefs.NAMES[m]] = 0
+	for m in VoxelDefs.BUILTIN.size():
+		counts[VoxelDefs.material_name(m)] = 0
 	for c in world.chunks:
-		for m in VoxelDefs.MATERIAL_COUNT:
-			counts[VoxelDefs.NAMES[m]] += c.blocks.count(m)
+		for m in VoxelDefs.BUILTIN.size():
+			counts[VoxelDefs.material_name(m)] += c.blocks.count(m)
 	report["block_counts"] = counts
 	for name in ["Granite", "Limestone", "Chert", "Dirt", "Grass", "Sand", "Gravel", "Clay", "Water"]:
 		check(counts[name] > 0, "world contains %s" % name)
@@ -157,8 +158,64 @@ func _test_generation() -> void:
 	w2.free()
 	entities = EntityManager.new()
 	root.add_child(entities)
+	GeneratedEntities.spawn_all(world, entities)
+	_test_world_layout()
+
+
+## World generation phase 1 (decided by Block): bigger map, biomes, a river,
+## streams joining it and ponds, each at its own still water level.
+func _test_world_layout() -> void:
+	print("-- world layout (generation phase 1)")
+	check(world.size_blocks == Vector3i(512, 128, 512), "the map is 512 x 128 x 512 blocks")
+	var gs: Dictionary = world.gen_stats
+	check(int(gs.get("streams", 0)) >= 3 and int(gs.get("ponds", 0)) >= 3,
+		"%d streams join the river and %d ponds lie in hollows" % [int(gs.get("streams", 0)), int(gs.get("ponds", 0))])
+	# Water surface levels: the river steps down, streams and ponds add more.
+	var levels := {}
+	var spills := 0
+	var hmax := 0
+	var hmin := 999
+	var w := world.size_blocks.x
+	for z in range(0, world.size_blocks.z, 2):
+		for x in range(0, w, 2):
+			var h: int = world.heightmap[x + z * w]
+			hmax = maxi(hmax, h)
+			hmin = mini(hmin, h)
+			if world.get_block(x, h + 1, z) != VoxelDefs.WATER:
+				continue
+			var top := h + 1
+			while world.get_block(x, top + 1, z) == VoxelDefs.WATER:
+				top += 1
+			levels[top] = true
+			# Still water must never stand beside open air (it doesn't flow).
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var nx: int = x + d.x
+				var nz: int = z + d.y
+				# A step down to lower water is a small fall, which is fine.
+				if nx >= 0 and nz >= 0 and nx < w and nz < world.size_blocks.z and world.get_block(nx, top, nz) == VoxelDefs.AIR \
+						and world.get_block(nx, top - 1, nz) != VoxelDefs.WATER:
+					spills += 1
+					if spills <= 5:
+						print("    spill at ", Vector3i(x, top, z), " -> ", Vector2i(nx, nz))
+	check(levels.size() >= 4, "water lies at %d different levels %s" % [levels.size(), str(levels.keys())])
+	check(spills == 0, "no water stands beside open air (%d spots)" % spills)
+	check(hmax - hmin >= 35, "hills rise well above the river (ground %d to %d)" % [hmin, hmax])
+	var trees := 0
+	var conifers := 0
 	for e in world.generated_entities:
-		entities.add(e)
+		if e["type"] == "tree":
+			trees += 1
+			if e["species"] == "pine" or e["species"] == "spruce":
+				conifers += 1
+	check(conifers > trees / 5 and conifers < trees, "pine and spruce on the hills, oak and birch below (%d of %d trees)" % [conifers, trees])
+	var ids_ok := true
+	for k in world.generated_entities.size():
+		if int(world.generated_entities[k]["id"]) != k + 1 or is_same(entities.get_entity(k + 1), world.generated_entities[k]):
+			ids_ok = false
+			break
+	check(ids_ok, "generated entities keep ids 1..N, and the manager holds copies")
+	var sv := GeneratedEntities.to_save(world, entities)
+	check((sv["list"] as Array).is_empty() and (sv["removed"] as PackedInt32Array).is_empty(), "an untouched world saves no generated entities")
 
 
 func _test_meshing() -> void:
@@ -199,10 +256,10 @@ func _test_textures() -> void:
 		and BlockTextures.is_textured(VoxelDefs.DIRT, 1) and BlockTextures.is_textured(VoxelDefs.GRANITE, 0),
 		"grass, dirt and granite are textured")
 	var missing := []
-	for m in range(1, VoxelDefs.MATERIAL_COUNT):
+	for m in range(1, VoxelDefs.BUILTIN.size()):
 		for fi in 3:
-			if m != VoxelDefs.WATER and not BlockTextures.is_textured(m, fi) and not missing.has(VoxelDefs.NAMES[m]):
-				missing.append(VoxelDefs.NAMES[m])
+			if m != VoxelDefs.WATER and not BlockTextures.is_textured(m, fi) and not missing.has(VoxelDefs.material_name(m)):
+				missing.append(VoxelDefs.material_name(m))
 	check(missing.is_empty() and not BlockTextures.is_textured(VoxelDefs.WATER, 0),
 		"every solid block has art on every face; water is drawn on its own %s" % str(missing))
 	var t := BlockTextures.mesh_table()
@@ -420,7 +477,7 @@ func _cell_route_s(tool: String, top: int, bottom: int) -> float:
 	var t := 0.0
 	for m in [top, top, top, top, bottom, bottom, bottom, bottom]:
 		t += _step_s(tool, m)
-		var loose: int = VoxelDefs.BREAKS_TO[m]
+		var loose: int = VoxelDefs.breaks_to(m)
 		t += _step_s(tool if not ToolDefs.profile_for(tool, loose).is_empty() else ToolDefs.HAND, loose)
 	return t
 
@@ -552,7 +609,7 @@ func _top_target(b: Vector3i) -> Dictionary:
 func _solid_cell_target(b: Vector3i) -> Dictionary:
 	var cells := world.get_cells(b.x, b.y, b.z)
 	for ci in range(7, -1, -1):
-		if VoxelDefs.SOLID[cells[ci]] == 1:
+		if VoxelDefs.solid(cells[ci]):
 			return {"kind": "voxel", "micro": b * 2 + VoxelDefs.cell_coords(ci), "normal": Vector3i(0, 1, 0)}
 	return {}
 
@@ -766,7 +823,7 @@ func _test_stone() -> void:
 		r = _swing("hammerstone", _cell(tc))
 		hits += 1
 	check(hits == ToolDefs.hits_per_cell("hammerstone", m), "hammerstone breaks a %s cell in %d hits" % [VoxelDefs.material_name(m), hits])
-	var rubble: int = VoxelDefs.BREAKS_TO[m]
+	var rubble: int = VoxelDefs.breaks_to(m)
 	check(world.get_micro(tc.x, tc.y, tc.z) == rubble, "the cell turns into %s in place" % VoxelDefs.material_name(rubble).to_lower())
 	var item := "chert" if m == VoxelDefs.CHERT else "limestone_rubble"
 	_bank_all()
@@ -1037,6 +1094,10 @@ func _test_save_load(site: Vector3i) -> void:
 	entities.remove(entities.of_type("tree")[5]["id"])
 	clock.hours += 5.0
 	check(world.checksum() != sum_before, "world changed after save")
+	var gsv := GeneratedEntities.to_save(world, entities)
+	check((gsv["list"] as Array).size() < world.generated_entities.size() / 10,
+		"the save keeps only changed generated entities (%d of %d)" % [(gsv["list"] as Array).size(), world.generated_entities.size()])
+	check((gsv["removed"] as PackedInt32Array).size() >= 1, "a removed generated tree is saved as removed")
 	var l := SaveSystem.load_game(path, world, entities, authority, clock)
 	check(l["ok"], "loaded")
 	report["load_ms"] = l.get("ms", -1)
@@ -1059,6 +1120,152 @@ func _test_save_load(site: Vector3i) -> void:
 			mismatch += 1
 	check(mismatch == 0, "every unedited chunk matches a fresh generation")
 	fresh.free()
+
+
+## Block storage rework: block states from data/blocks.json, chunk palettes,
+## uniform chunks, per-block data and saves by block name.
+func _test_block_storage(site: Vector3i) -> void:
+	print("-- block storage (states, palettes, per-block data)")
+	var t := BlockRegistry.tables()
+	var names: PackedStringArray = t["names"]
+	var builtin_ok := true
+	for i in VoxelDefs.BUILTIN.size():
+		builtin_ok = builtin_ok and names[i] == VoxelDefs.BUILTIN[i]
+	check(builtin_ok and BlockRegistry.id("loose_dirt") == VoxelDefs.LOOSE_DIRT and BlockRegistry.errors().is_empty(),
+		"blocks.json keeps today's blocks as states 0-%d, in VoxelDefs order" % (VoxelDefs.BUILTIN.size() - 1))
+	check(BlockRegistry.id("unknown") >= 0 and VoxelDefs.solid(BlockRegistry.id("unknown")), "an 'unknown' placeholder block exists")
+	var gc := VoxelDefs.make_cells(VoxelDefs.GRASS)
+	check(gc[0] == VoxelDefs.DIRT and gc[3] == VoxelDefs.DIRT and gc[4] == VoxelDefs.GRASS and gc[7] == VoxelDefs.GRASS
+		and VoxelDefs.make_cells(VoxelDefs.GRANITE)[5] == VoxelDefs.GRANITE, "subdividing grass gives dirt below and grass on top (blocks.json)")
+	check(VoxelDefs.toughness(VoxelDefs.GRANITE) == 6.0 and VoxelDefs.breaks_to(VoxelDefs.GRANITE) == VoxelDefs.GRANITE_RUBBLE
+		and VoxelDefs.cell_yield(VoxelDefs.CHERT_RUBBLE) == "chert" and VoxelDefs.falls(VoxelDefs.SAND)
+		and VoxelDefs.repose(VoxelDefs.LOOSE_CLAY) == 2 and not VoxelDefs.solid(VoxelDefs.WATER),
+		"block properties come from blocks.json unchanged")
+
+	# Expansion of properties into states, past the reserved 255.
+	var errs: Array[String] = []
+	var test_data := {"properties": {"facing": ["north", "east", "south", "west"], "species": ["oak", "birch", "spruce"], "n": range(300)},
+		"blocks": [{"name": "air", "harvest": "none"}, {"name": "unknown", "solid": true},
+			{"name": "post", "solid": true, "properties": ["facing", "species"]}, {"name": "big", "properties": ["n"]}]}
+	var tt := BlockRegistry.build(test_data, errs)
+	var tn: PackedStringArray = tt["names"]
+	check(errs.is_empty() and int(tt["count"]) == 2 + 12 + 300 + 1 and tn[2] == "post[facing=north,species=oak]"
+		and tn[3] == "post[facing=north,species=birch]" and tn[13] == "post[facing=west,species=spruce]",
+		"block properties expand into numbered states, first property slowest")
+	check(tn[255] == "(subdivided)" and (tt["solid"] as PackedByteArray)[255] == 0 and (tt["identity"] as PackedInt32Array).size() == BlockRegistry.IDENTITY_MAX,
+		"state 255 is reserved for the subdivided marker; identity palette is the first %d states" % BlockRegistry.IDENTITY_MAX)
+
+	# Uniform chunks share one array; an edit copies it first.
+	var shared := 0
+	var air_chunks: Array[ChunkData] = []
+	for c in world.chunks:
+		if c.blocks_shared:
+			shared += 1
+			if c.state_at(0) == VoxelDefs.AIR and air_chunks.size() < 2:
+				air_chunks.append(c)
+	report["uniform_shared_chunks"] = shared
+	check(shared > 0 and air_chunks.size() == 2, "uniform generated chunks share one block array (%d of %d)" % [shared, world.chunks.size()])
+	if air_chunks.size() == 2:
+		var ac := air_chunks[0].coord * 16
+		world.set_block(ac.x + 3, ac.y + 3, ac.z + 3, VoxelDefs.GRANITE)
+		var other := air_chunks[1].coord * 16
+		check(world.get_block(ac.x + 3, ac.y + 3, ac.z + 3) == VoxelDefs.GRANITE and world.get_block(other.x + 3, other.y + 3, other.z + 3) == VoxelDefs.AIR
+			and not air_chunks[0].blocks_shared, "editing a shared chunk copies its array first (other chunks unchanged)")
+		world.set_block(ac.x + 3, ac.y + 3, ac.z + 3, VoxelDefs.AIR)
+
+	# A non-identity palette changes nothing that reads the world.
+	var b := site + Vector3i(0, 2, 0)
+	var cc := Vector3i(b.x >> 4, b.y >> 4, b.z >> 4)
+	var ch := world.chunk_at(cc)
+	var nb := b + Vector3i(-1 if (b.x & 15) == 15 else 1, 0, 0)   # same chunk
+	world.set_block(nb.x, nb.y, nb.z, VoxelDefs.GRANITE)
+	world.set_micro(nb.x * 2, nb.y * 2 + 1, nb.z * 2, VoxelDefs.AIR)   # a subdivided block too
+	var before := PackedInt32Array()
+	for i in 32768:
+		before.append(world.get_micro(cc.x * 32 + (i & 31), cc.y * 32 + ((i >> 5) & 31), cc.z * 32 + (i >> 10)))
+	var tris_before: int = ChunkMesher.build(world.snapshot_for_mesh(cc))["tris"]
+	var sum_before := world.checksum()
+	var rev := PackedInt32Array()
+	for i in range((t["identity"] as PackedInt32Array).size() - 1, -1, -1):
+		rev.append(i)
+	ch.use_palette(rev)
+	var after := PackedInt32Array()
+	for i in 32768:
+		after.append(world.get_micro(cc.x * 32 + (i & 31), cc.y * 32 + ((i >> 5) & 31), cc.z * 32 + (i >> 10)))
+	check(ch.identity == 0 and after == before and int(ChunkMesher.build(world.snapshot_for_mesh(cc))["tris"]) == tris_before
+		and world.get_cells(nb.x, nb.y, nb.z)[7] == VoxelDefs.GRANITE and world.get_cells(nb.x, nb.y, nb.z)[4] == VoxelDefs.AIR,
+		"a reordered chunk palette reads and meshes the same (%d tris)" % tris_before)
+	ch.use_palette(t["identity"])
+	check(ch.identity == (t["identity"] as PackedInt32Array).size() and world.checksum() == sum_before, "back to the identity palette, same blocks")
+
+	# States past the identity range, with a test registry installed.
+	var real := t
+	var f := FileAccess.open(BlockRegistry.PATH, FileAccess.READ)
+	var data: Dictionary = JSON.parse_string(f.get_as_text())
+	f.close()
+	(data["properties"] as Dictionary)["n"] = range(600)
+	(data["blocks"] as Array).append({"name": "test_post", "label": "Test post", "solid": true, "harvest": "stone",
+		"breaks_to": "granite_rubble", "toughness": 1.0, "color": [0.6, 0.4, 0.2], "properties": ["n"]})
+	errs.clear()
+	BlockRegistry.install(BlockRegistry.build(data, errs))
+	world.refresh_tables()
+	var p0 := BlockRegistry.state_of("test_post", {"n": 300})   # past state 255 too
+	var p7 := BlockRegistry.state_of("test_post", {"n": 307})
+	check(errs.is_empty() and p0 > 255 and BlockRegistry.property(p7, "n") == "307" and BlockRegistry.type_name(p7) == "test_post"
+		and BlockRegistry.states_of_type("test_post").size() == 600, "test registry: post states like %d lie past the identity palette" % p0)
+	var pal_before := ch.palette.size()
+	world.set_block(b.x, b.y, b.z, p0)
+	world.set_micro(b.x * 2 + 1, b.y * 2, b.z * 2, p7)
+	check(world.get_block(b.x, b.y, b.z) == VoxelDefs.SUBDIV and world.get_micro(b.x * 2, b.y * 2, b.z * 2) == p0
+		and world.get_micro(b.x * 2 + 1, b.y * 2, b.z * 2) == p7 and world.is_solid_micro(b.x * 2 + 1, b.y * 2, b.z * 2)
+		and ch.palette.size() == pal_before + 2, "16-bit states get chunk palette entries and read back")
+	var mesh := ChunkMesher.build(world.snapshot_for_mesh(cc))
+	check(int(mesh["tris"]) > tris_before, "the mesher draws states past the identity palette")
+	var saved := ch.to_save()
+	var copy := ChunkData.new(cc)
+	var unknown := copy.from_save(saved)
+	var bi := (b.x & 15) + (b.z & 15) * 16 + (b.y & 15) * 256
+	check(unknown.is_empty() and copy.state(copy.micro[bi][0]) == p0 and copy.state(copy.micro[bi][1]) == p7,
+		"a chunk saves its palette as block names and loads back")
+	# Fill a palette to 255 entries; the next new state is refused until some are unused.
+	var full := ChunkData.new(Vector3i.ZERO)
+	for k in 255 - BlockRegistry.IDENTITY_MAX:
+		full.set_state(k, p0 + k)
+	check(full.palette.size() == 255 and full.index_of(p0 + 200) == -1, "a full chunk palette (255 states) refuses a new state")
+	full.set_state(0, VoxelDefs.AIR)
+	check(full.index_of(p0 + 200) >= 0 and full.state_at(1) == p0 + 1, "unused palette entries are dropped to make room")
+	# Clean up while the test states still exist, then put the real registry back.
+	world.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
+	world.set_block(nb.x, nb.y, nb.z, VoxelDefs.AIR)
+	check(ch.compact() >= 2 and ch.palette.size() == pal_before, "compacting drops the palette entries nothing uses")
+	BlockRegistry.install(real)
+	world.refresh_tables()
+	var copy2 := ChunkData.new(cc)
+	var unknown2 := copy2.from_save(saved)
+	check(unknown2.size() == 2 and copy2.state(copy2.micro[bi][0]) == BlockRegistry.id("unknown"),
+		"blocks a save has that blocks.json lacks load as the 'unknown' placeholder and are reported")
+
+	# Per-block data.
+	var db := site + Vector3i(1, 0, 0)
+	world.set_block_data(db, "moisture", 0.4, clock.hours)
+	world.set_block_data(db, "growth", 2, clock.hours, 5)
+	var md := world.get_block_data(db, "moisture")
+	check(md.size() == 2 and is_equal_approx(float(md[0]), 0.4) and is_equal_approx(float(md[1]), clock.hours)
+		and int(world.get_block_data(db, "growth", 5)[0]) == 2 and world.get_block_data(db, "growth").is_empty(),
+		"per-block data keeps a value and the game time it was set, per block or per cell")
+	var path := "user://test_block_storage.sav"
+	var r := SaveSystem.save_game(path, world, entities, authority, clock, {"pos": Vector3.ZERO})
+	world.set_block_data(db, "moisture", 0.9, clock.hours)
+	var l := SaveSystem.load_game(path, world, entities, authority, clock)
+	check(r["ok"] and l["ok"] and (l["unknown_blocks"] as PackedStringArray).is_empty()
+		and is_equal_approx(float(world.get_block_data(db, "moisture")[0]), 0.4), "per-block data is saved and loaded")
+	world.set_micro(db.x * 2 + 1, db.y * 2, db.z * 2 + 1, VoxelDefs.AIR)   # cell (1,0,1) = 3
+	world.set_micro(db.x * 2 + 1, db.y * 2 + 1, db.z * 2, VoxelDefs.AIR)   # cell (1,1,0) = 5
+	check(world.get_block_data(db, "growth", 5).is_empty() and not world.get_block_data(db, "moisture").is_empty(),
+		"replacing a cell clears that cell's data only")
+	world.set_block(db.x, db.y, db.z, VoxelDefs.LOOSE_DIRT)
+	check(world.get_block_data(db, "moisture").is_empty(), "replacing a block clears its data")
+	check(SaveSystem.VERSION == 10, "save version bumped for the block storage rework")
 
 
 func _test_heavy_digging(site: Vector3i) -> void:
@@ -1989,11 +2196,17 @@ func _sim(start: float, hours: float, activity: float, wet := 0.0, warmth := 0.0
 	return [v, cause]
 
 
+## A water column at least 2 blocks deep; returns the block just under its
+## surface (world generation phase 1 has many water levels, not one).
 func _find_water_column() -> Vector3i:
-	for z in range(0, 256, 2):
-		for x in range(0, 256, 2):
-			if world.get_block(x, WorldGenerator.WATER_LEVEL - 1, z) == VoxelDefs.WATER:
-				return Vector3i(x, WorldGenerator.WATER_LEVEL - 1, z)
+	for z in range(0, world.size_blocks.z, 2):
+		for x in range(0, world.size_blocks.x, 2):
+			var h := world.surface_block_y(x, z)
+			if world.get_block(x, h + 1, z) == VoxelDefs.WATER and world.get_block(x, h + 2, z) == VoxelDefs.WATER:
+				var top := h + 2
+				while world.get_block(x, top + 1, z) == VoxelDefs.WATER:
+					top += 1
+				return Vector3i(x, top - 1, z)
 	return Vector3i(-1, -1, -1)
 
 
@@ -2519,8 +2732,11 @@ func _test_m4_water_containers(site: Vector3i) -> void:
 		check(r.get("root", "") == "spruce_root" and authority.count_item(1, "spruce_root") == 1, "loosening soil beside a spruce turns up a spruce root")
 		check(int(spruce.get("roots_spruce_root", -1)) == int(GameData.item("spruce_root")["dig"]["per_tree"]) - 1, "each spruce has a few roots to give")
 	# Root lashing and the container, crafted on the ground.
-	var top := _top_target(site + Vector3i(9, 0, 0))
-	_stand(Vector3(site.x + 9.5, site.y + 1, site.z + 1.5))
+	# The workpieces go on flat open ground of their own (the bigger map is
+	# not flat 9 blocks from every site).
+	var ws := _find_flat_site(site.x + 6, site.z)
+	var top := _top_target(ws + Vector3i(3, 0, 0))
+	_stand(Vector3(ws.x + 3.5, ws.y + 1, ws.z + 1.5))
 	_clear_inv()
 	_give_raw("spruce_root", "spruce_root", "fresh", 1)
 	_select("spruce_root")
@@ -2545,7 +2761,7 @@ func _test_m4_water_containers(site: Vector3i) -> void:
 		return
 	# Fill at the stream, drink anywhere.
 	var wc := _find_water_column()
-	var feet_y := world.ground_height_at(wc.x + 0.5, wc.z + 0.5, WorldGenerator.WATER_LEVEL + 2.0)
+	var feet_y := world.ground_height_at(wc.x + 0.5, wc.z + 0.5, wc.y + 3.0)
 	_stand(Vector3(wc.x + 0.5, feet_y, wc.z + 0.5))
 	var cell := Vector3i(wc.x * 2, wc.y * 2 + 1, wc.z * 2)
 	_select("bark_container")
@@ -3423,7 +3639,7 @@ func _test_m3_survival() -> void:
 	var wc := _find_water_column()
 	check(wc.x >= 0, "found the stream")
 	if wc.x >= 0:
-		var feet_y := world.ground_height_at(wc.x + 0.5, wc.z + 0.5, WorldGenerator.WATER_LEVEL + 2.0)
+		var feet_y := world.ground_height_at(wc.x + 0.5, wc.z + 0.5, wc.y + 3.0)
 		var bank := Vector3(wc.x + 0.5, feet_y, wc.z + 0.5)
 		_stand(bank)
 		var cell := Vector3i(wc.x * 2, wc.y * 2 + 1, wc.z * 2)
