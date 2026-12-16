@@ -97,6 +97,7 @@ func _run() -> void:
 	_test_m41_animals(_find_flat_site(300, 300))
 	_test_m41_coppice()
 	_test_m41_traps(_find_flat_site(320, 260))
+	_test_m41_weaving(_find_flat_site(326, 250))
 	_test_storage(_find_flat_site(300, 260))
 	_test_planks_and_frames(_find_flat_site(310, 280))
 	_test_m41_hides(_find_flat_site(330, 240))
@@ -5655,6 +5656,73 @@ func _test_m41_traps(site: Vector3i) -> void:
 		"withies twist into inner-bark cord and sinew into sinew cord")
 	_clear_inv()
 	clock.hours = saved_hours
+	_put_player(saved_pos)
+	authority.survival_frozen = false
+
+
+func _weave_trap(site: Vector3i, wrong: int) -> Dictionary:
+	_stand(Vector3(site.x + 0.5, site.y + 1, site.z + 1.5))
+	_clear_inv()
+	_give_raw("withies", "willow", "green", 15)
+	authority.give_stack(1, Quality.make_stack("root_lashing", 2))
+	_select("withies")
+	var w := authority.request_place(1, "", _top_target(site))
+	var wid: int = w.get("id", -1)
+	authority.request_craft_choose(1, wid, "fish_trap")
+	var e := entities.get_entity(wid)
+	var r := GameData.recipe("fish_trap")
+	var last := {}
+	for i in Weaving.total(r):
+		tick(5000)
+		var over := Weaving.target(r, e, i) == "X"
+		if i < wrong:
+			over = not over
+		last = authority.request_craft_weave(1, wid, i, over)
+		if last.get("ruined", false) or last.get("completed", false):
+			break
+	last["wid"] = wid
+	return last
+
+
+func _test_m41_weaving(site: Vector3i) -> void:
+	print("-- M4.1 weaving: over and under on a grid")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the weaving tests")
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	authority.survival_frozen = true
+	_stand(Vector3(site.x + 0.5, site.y + 1, site.z + 1.5))
+	var r := GameData.recipe("fish_trap")
+	check(Weaving.is_weave(r) and Skills.kind_of(r) == "weave" and r["output"] == "fish_trap", "the basket fish trap is woven (its own weaving skill)")
+	# Out of order and wrong crossings.
+	_clear_inv()
+	_give_raw("withies", "willow", "green", 15)
+	authority.give_stack(1, Quality.make_stack("root_lashing", 2))
+	_select("withies")
+	var w := authority.request_place(1, "", _top_target(site))
+	var wid: int = w.get("id", -1)
+	authority.request_craft_choose(1, wid, "fish_trap")
+	var e := entities.get_entity(wid)
+	var res := authority.request_craft_weave(1, wid, int(e["w"]) + 1, true)
+	check(not res.get("ok", true) and str(res.get("reason", "")).contains("row"), "weaving goes row by row")
+	tick(5000)
+	res = authority.request_craft_weave(1, wid, 0, Weaving.target(r, e, 0) != "X")
+	check(res.get("ok", false) and res.get("mistake", false) and int(e["mistakes"]) == 1, "a crossing against the pattern is a mistake")
+	tick(5000)
+	res = authority.request_craft_weave(1, wid, 0, true)
+	check(not res.get("ok", true), "a woven crossing can't be woven again")
+	entities.remove(wid)
+	# A clean weave and one with mistakes.
+	var clean := _weave_trap(site, 0)
+	var cs: Dictionary = clean.get("output", {})
+	check(clean.get("completed", false) and cs.get("item", "") == "fish_trap" and authority.count_item(1, "withies") == 0 and authority.count_item(1, "root_lashing") == 0,
+		"every crossing matched: a fish trap, using 15 withies and 2 root lashing")
+	var sloppy := _weave_trap(site + Vector3i(2, 0, 0), 3)
+	check(sloppy.get("completed", false) and float(sloppy["output"]["q"]) < float(cs["q"]),
+		"wrong crossings lower its quality (%d vs %d)" % [roundi(float(sloppy["output"]["q"])), roundi(float(cs["q"]))])
+	var ruined := _weave_trap(site + Vector3i(4, 0, 0), int(r["max_mistakes"]) + 1)
+	check(ruined.get("ruined", false) and entities.get_entity(int(ruined["wid"])).is_empty() and authority.count_item(1, "withies") == 15 and authority.count_item(1, "root_lashing") == 2,
+		"too many mistakes: the weave is unpicked and nothing is used up")
+	check(GuideBook.plain("recipe:fish_trap").contains("right click under"), "the recipe page explains over and under")
+	_clear_inv()
 	_put_player(saved_pos)
 	authority.survival_frozen = false
 
