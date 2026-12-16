@@ -283,8 +283,16 @@ Growing grass on top of grass blocks, harvested as a crafting resource. First dr
 - **Growing back:** a pulled stand grows back over game time (provisionally 3 game days), drawn shorter while it does; it can be pulled again once half grown, for fewer handfuls. This is the first built case of the foraging "Regrowth" bullet above.
 - **What it crafts into (asked for by Block: a crafting resource):**
   - **Grass twine:** the Stage 0 "grass or cattail-leaf twine" from "Cordage", moved here from the not-yet-placed list. It is cordage with a grass part: weak and quick to rot (low tensile and decay resistance), so nettle cordage beats it.
-  - **Tinder bundle from grass:** dried grass is good tinder, fresh grass poor (dryness in `data/fire.json`). Provisional (Claude's suggestion, not yet agreed).
+  - **Tinder bundle from grass (decided by Block):** dried grass is good tinder, fresh grass poor (dryness in `data/fire.json`).
   - Fresh grass dries ("retted and dried", the built fibre rule) lying on the ground for a game day, like nettle stalks.
+  - **Wrapping food for cooking (decided by Block):** grass around food roasted on embers or in a pit. Comes with M4's fire cooking. Not built.
+- **Every use of cut grass, by milestone (decided by Block, from a brainstorm with Claude).** Each is also listed in its milestone. How each one works is still open, and is decided when it is built.
+  - **M4:** grass twine (built), tinder (built), wrapping food for cooking.
+  - **M4.1:** stuffing for clothing and footwear (insulation); a grass broom or brush for cleaning hides; green grass for smudge fires that smoke hides and fish and keep insects off.
+  - **M5:** thatch bundles for roofs; grass bedding; woven grass mats for floors, doorways and windbreak panels; chopped grass as temper in mudbrick, cob and daub.
+  - **Stone Age, not yet placed:** coiled or woven grass baskets; mulch, compost, animal feed and hay for farming and husbandry.
+  - **M8:** packing for pottery; quick fuel for pit firing; straw-tempered linings for furnaces.
+  - **Later ages:** straw-tempered bloomery linings (Iron); paper-like grass fibre (Industry).
 - **Art:** clumps of blade triangles in the texture style guide's olive, drawn near the player. The textures thread may replace them with textured cards.
 
 ### M4.1: Fish and small game (decided by Block)
@@ -296,6 +304,7 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
 - Hide containers for hot-stone boiling, and basic hide and fur clothing with its wear slots (see "Hide work").
 - Sinew and rawhide cordage (see "Cordage").
 - Husbandry (capturing and penning small animals) comes after it and needs its animal AI.
+- **Uses of grass (decided by Block):** grass stuffed into clothing and footwear for insulation; a grass broom or brush for cleaning hides; green grass on a fire as a smudge, to smoke hides and fish and keep insects off (see "Tall grass" under M4).
 
 ### M5: Building (decided by Block)
 
@@ -303,6 +312,7 @@ M5 is the building update, replacing "Shelter". It is modelled on Vintage Story�
 
 - **Placing processed materials:** logs, cut timber, sod, packed earth and rough stone, placed as full blocks or as 0.5 m cells. Processed blocks are made by crafting; otherwise a placed cell stays the harvested form (loose dirt, rubble, cut sod), as it does now.
 - **Shelter parts (decided by Block):** poles, bark slabs, bough or thatch bundles and leaf-litter bedding stay as building materials.
+- **Uses of grass (decided by Block):** thatch bundles of cut grass for roofs; grass bedding beside leaf-litter bedding; woven grass mats for floors, doorways and windbreak panels; chopped grass as temper in mudbrick, cob and daub, so they crack less as they dry (see "Tall grass" under M4).
 - **Oriented pieces:** slabs, stairs and logs, placed facing a chosen way.
 - **New block types (decided by Block):** a good portion of the new block types come with the building mechanics, from Block's planned block list under "Blocks and materials". Which ones is decided while working on M4 and M5 (decided by Block), and the block storage has to grow for them (see "Block data" under "Open questions").
 - **Lighting (decided by Block):** comes at the same time as building. Torches first, since they are the only light that fits the current mechanics and items. A lit torch can light fires. Details are still open (see "Open questions").
@@ -345,6 +355,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - **Cold-hammering:** harden or shape cast copper edges with a hammerstone. It also re-edges worn copper tools, and over-hammering makes copper brittle until it's annealed (heated to soften it again) (decided by Block).
 - **First copper tools (Stage 3):** hafted copper-edged axes, adzes, knives, chisels, hoes and basic picks; better scrapers and leather tools; the first metal tongs. Stone and wooden hammers still do most of the work (the hammerstone for metal, wooden mallets for woodwork and driving chisels), and cold-hammering with a hammerstone hardens or shapes the copper edges. These are the first practical full-block tools for hard material, and bulk tools. Copper hoes and cutting tools mean larger plots and faster clearing.
 - Casting comes first; forging waits for metal hammers (bronze).
+- **Uses of grass (decided by Block):** packing that keeps pottery from breaking; quick-burning fuel for pit firing; straw-tempered linings for furnaces (see "Tall grass" under M4).
 
 ### Later ages
 
@@ -358,9 +369,11 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
   - Powered blowers (metal bearings, better power transfer).
   - Then larger furnaces, with tighter airflow and heat balance.
   - Farming: an ard or plough (with draft animals), fertilizing at scale, irrigation, larger-scale farming.
+  - Straw-tempered bloomery linings (decided by Block; see "Tall grass" under M4).
 - **Kinetics and automation** in the spirit of Create.
 - **Lighting through the ages (decided by Block):** after M5's torches, candles, lanterns and other light sources used in history, changing with each age.
 - **Industry** (19th–20th century).
+  - Paper-like grass fibre (decided by Block; see "Tall grass" under M4).
 
 ## Stone Age slice features not yet placed in a milestone
 
@@ -376,7 +389,9 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - Stone Age farming (Stages 1–2; see "Farming and husbandry" under "Tool stages"): tending and replanting wild patches (roots, tubers, seed from foraged plants), ground cleared and loosened with a digging stick or wooden hoe, crops that grow over game days, soil moisture and fertility (crops use it up; ash, manure and compost put it back), and simple pens of stakes and withies. Builds on M4's foraging and regrowth.
 - Husbandry: capturing and penning small animals. Comes after fish and small game (M4.1), and needs animal AI.
 - A wooden mallet (Stage 2) and wedges, which together split raw timber into firewood: with the next batch of tool additions, within the next few milestones (decided by Block).
-- Bedding (M3 sleep is on the bare ground, which needs 3 °C more warmth). Leaf-litter bedding is one of M5's building materials.
+- Bedding (M3 sleep is on the bare ground, which needs 3 °C more warmth). Leaf-litter bedding and grass bedding are M5 building materials (grass bedding decided by Block).
+- Coiled or woven grass baskets: lighter than bark baskets but less sturdy (decided by Block; see "Tall grass" under M4).
+- Grass for farming and husbandry (decided by Block): mulch that holds soil moisture, compost that puts fertility back, and feed, hay and bedding for penned animals.
 
 ## Deferred features (wanted, no milestone yet)
 
@@ -502,5 +517,5 @@ Raised by tall grass (asked for by Block; the first draft uses the provisional a
 
 18. **Grass regrowth:** how fast does a pulled stand grow back, and from how short can it be pulled again? (3 game days; pullable at half grown, for fewer handfuls.) Should it ever not regrow, for example after trampling or heavy use, or spread to bare dirt and placed sod?
 19. **Grass yield and tools:** how much does a stand give, and does a tool change it? (3 cut grass by hand; no tools.) A sharp flake could cut more or faster, or later a sickle.
-20. **What grass crafts into:** grass twine is from the roadmap. Also tinder from dried grass (built, provisional), thatch bundles and bedding for M5 shelter, grass baskets or mats, or tempering for mudbrick and daub?
+20. **What grass crafts into:** answered by Block: every use from the brainstorm, each in its milestone (see "Tall grass" under M4). How each one works is decided when it is built.
 21. **Where tall grass grows:** every exposed grass block except a 30% share of bare turf, or patchier meadows, less under trees, more in the valley? And should grass drying use the planned drying rules (a dry place, out of the rain) instead of the built "lying on the ground" fibre rule?
