@@ -168,6 +168,21 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
 
+## Also in this build: M4 bowls and food storage (first draft)
+
+- Block chose "mix of both": bowls are carried; food stores are set down.
+- Bowls (`Bowls`): a wooden bowl (carving pattern on raw timber) or a folded birch-bark bowl (steps recipe). A bowl anywhere in the inventory is needed to put flour or meal on the fire as flatbread (`dough` key) and to eat gruel (`eat_from_bowl`).
+- Food stores (`FoodStores`, entity type `store`): a lidded bark box (steps recipe: fold, pierce, stitch, fit a lid, optional pitch seal) set down holds 6 portions; food in it spoils at 0.8x, or 0.5x sealed, out of the sun. A storage pit is lined on the floor of a hole at least one cell deep, walled in on all sides: 4 birch bark (0.5x) or 8 cut grass (0.65x); it holds 12 and the ground is 6 °C cooler. Right-click food in, E takes it out, then the box or the lining back.
+- Change: raw timber now has two pattern recipes (spade and bowl), so the "one pattern recipe names it" check passes the spade on its own, and a new check covers the choice. 15 new smoke checks.
+- The storage thread plans a general `Storage` system with the same entity type; whichever lands second folds into the other, keeping the per-store spoil rates.
+
+## Also in this build: M4 smoking food (first draft)
+
+- A new `Smoking` helper. A drying rack within 1.6 m of a fire that is burning or glowing (kindling, fuel or embers) is in its smoke. Raw fish and raw meat (`smokes_into`, `smoke_h`) hanging there smoke instead of drying: 16 and 24 game hours of smoke, against 30 and 36 to dry. Other rack food still dries, faster by the fire as before.
+- Smoked fish and smoked meat keep about two months (dried: one). In smoke, food spoils at 0.15x.
+- Suitable fuel: the fire remembers the last wood it burned (`wood`). Hardwood smoke gives quality 100; resinous softwood (spruce, pine) gives 75, which lowers the food value. Food already spoiling stays spoiled.
+- Rack HUD hint says "to smoke" beside a fire; rack inspect shows smoking progress; field guide sources; `GameData` validates `smokes_into`. 8 new smoke checks.
+
 ## Also in this build: M4 heat-treating chert (first draft)
 
 - A new `HeatTreating` helper. Right-click a chert nodule or core onto a bare fire pit (out, or laid with nothing on it) to bury it (up to 4, in the fire's `buried` list). A fire burning over it (kindling or fuel) for 3 game hours treats it, embers at half rate. After 8 game hours with no fire the pit is cool, and E on the bare pit digs the stones out; digging hot is refused.

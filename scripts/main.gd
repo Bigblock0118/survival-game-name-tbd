@@ -599,6 +599,12 @@ func _target_info() -> Array:
 					acts.append(["Hold LMB", "Pound with the hammerstone" if Mortars.is_pestle(tool) else "Pound it with a hammerstone", Mortars.is_pestle(tool)])
 				var nothing: bool = Mortars.loaded(e) == 0 and (e["done"] as Array).is_empty()
 				acts.append(["E", "Pick up the mortar" if nothing else "Take the food out", true])
+			"store":
+				var sl := FoodStores.describe(e)
+				title = sl[0].get_slice(":", 0)
+				info = "  ·  ".join([sl[0].get_slice(": ", 1)] + Array(sl.slice(1)))
+				var empty_store: bool = (e["stacks"] as Array).is_empty()
+				acts.append(["E", "Take food out" if not empty_store else ("Pick up the box" if e["kind"] == "box" else "Take up the lining"), true])
 			"rack":
 				var rl := DryingRacks.describe(e)
 				title = rl[0].trim_suffix(".")
@@ -720,12 +726,24 @@ func _rmb_action(t: Dictionary) -> Array:
 		return ["RMB", "Only wood goes on a woodpile", false]
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "rack":
 		if DryingRacks.hangs(item):
-			return ["RMB", "Hang the %s on the rack to dry" % name, DryingRacks.piece_count(entities.get_entity(t["id"])) < DryingRacks.max_pieces()]
+			var rk := entities.get_entity(t["id"])
+			var verb := "smoke" if Smoking.smokes(item) and not Smoking.fire_at(authority, rk["pos"]).is_empty() else "dry"
+			return ["RMB", "Hang the %s on the rack to %s" % [name, verb], DryingRacks.piece_count(rk) < DryingRacks.max_pieces()]
 		return ["RMB", "Only birch bark and raw fish, meat, cattail roots or nettle tops dry on the rack", false]
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "mortar":
 		if Mortars.grinds(item):
 			return ["RMB", "Put the %s in the mortar" % name, Mortars.loaded(entities.get_entity(t["id"])) < Mortars.MAX_LOAD]
 		return ["RMB", "Only acorns, dried cattail roots and red ochre grind in the mortar", false]
+	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "store":
+		var se := entities.get_entity(t["id"])
+		if Spoilage.perishable(item):
+			return ["RMB", "Store the %s" % name, FoodStores.count(se) < FoodStores.slots(se)]
+		return ["RMB", "Only food goes in a food store", false]
+	if FoodStores.is_box_item(item):
+		return ["RMB", "Set the box down here", t.get("kind", "") == "voxel"]
+	if FoodStores.is_lining(item) and t.get("kind", "") == "voxel" and t.get("normal", Vector3i.ZERO) == Vector3i(0, 1, 0) and FoodStores.is_pit_floor(authority, t["micro"]) \
+			and authority.count_item(1, item) >= FoodStores.lining_count(item):
+		return ["RMB", "Line the pit with %d %s to store food" % [FoodStores.lining_count(item), name], true]
 	if Mortars.is_mortar_item(item):
 		return ["RMB", "Set the mortar down here", t.get("kind", "") == "voxel"]
 	if DryingRacks.is_rack_item(item):

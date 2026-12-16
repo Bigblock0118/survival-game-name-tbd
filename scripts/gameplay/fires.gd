@@ -283,6 +283,9 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	if Boiling.has_pot(e) and Boiling.boils(item):
 		return Boiling.add_food(a, pid, id, e, addr)
 	if GameData.item(item).has("cooks_into"):
+		var no_bowl := Bowls.dough_refusal(a, pid, item)
+		if no_bowl != "":
+			return a._fail(pid, no_bowl)
 		if (e["cook"] as Array).size() >= int(c["max_cooking"]):
 			return a._fail(pid, "There's no more room on the fire (%d portions)." % int(c["max_cooking"]))
 		(e["cook"] as Array).append(Spoilage.cook_entry(item, st))
@@ -431,6 +434,8 @@ static func _burn(e: Dictionary, pc: Dictionary) -> void:
 	var total := float(e["burn_h"]) + h
 	e["heat_v"] = (float(e["heat_v"]) * float(e["burn_h"]) + piece_heat(pc) * h) / maxf(total, 0.0001)
 	e["burn_h"] = total
+	if str(pc.get("material", "")) != "":
+		e["wood"] = pc["material"]   # what the fire smokes with (Smoking)
 
 
 ## Move the unlit pieces that can catch now into the fire. Returns the events

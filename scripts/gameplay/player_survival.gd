@@ -202,6 +202,8 @@ static func eat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	var item: String = st["item"]
 	var v := a.vitals(pid)
 	var why := Survival.refuse_eat(v, item)
+	if why == "":
+		why = Bowls.eat_refusal(a, pid, item)
 	if why != "":
 		return a._fail(pid, why)
 	var worth := Spoilage.worth(st)
