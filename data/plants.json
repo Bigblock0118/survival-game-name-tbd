@@ -1,5 +1,5 @@
 {
-	"_species_about": "Wild plants (M4 foraging). Each species is a patch entity in the world; E gathers everything in 'gives' (raw stock takes material and condition). A picked patch regrows after regrow_days game days. where: valley (damp ground near the stream), meadow (open grass away from it), stream_edge (in the shallows at the stream's edge, rooted in the bed under the water), forest. dig: the plant has to be dug up (hold LMB with a digging tool) instead of picked with E; work is the total loosening damage needed (a tool's loosen damage per swing). density: chance per scatter cell (7 blocks). color: scatter colour [r, g, b].",
+	"_species_about": "Wild plants (M4 foraging). Each species is a patch entity in the world; E gathers everything in 'gives' (raw stock takes material and condition). A picked patch regrows after regrow_days game days. where: valley (damp ground near the stream), meadow (open grass away from it), stream_edge (in the shallows at the stream's edge, rooted in the bed under the water), forest, under_oak (on the ground within 3 blocks of an oak), outcrop_edge (the grassy foot of the limestone hill). dig: the plant has to be dug up (hold LMB with a digging tool) instead of picked with E; work is the total loosening damage needed (a tool's loosen damage per swing). density: chance per scatter cell (7 blocks). color: scatter colour [r, g, b].",
 	"species": {
 		"nettle": {"name": "Nettle patch", "where": "valley", "density": 0.5, "regrow_days": 4, "color": [0.27, 0.42, 0.2],
 			"gives": [{"item": "nettle_stalks", "count": 4, "material": "nettle", "condition": "fresh"}, {"item": "nettle_tops", "count": 2}]},
@@ -8,6 +8,14 @@
 		"cattail": {"name": "Cattails", "where": "stream_edge", "density": 0.6, "regrow_days": 5, "color": [0.45, 0.5, 0.22],
 			"dig": {"work": 2.0},
 			"gives": [{"item": "cattail_root", "count": 2}]},
+		"oak_acorns": {"name": "Acorns under an oak", "where": "under_oak", "density": 0.7, "regrow_days": 10, "color": [0.5, 0.38, 0.2],
+			"gives": [{"item": "acorns", "count": 6}]},
+		"ochre_seam": {"name": "Red ochre seam", "where": "outcrop_edge", "density": 0.5, "regrow_days": 20, "color": [0.62, 0.25, 0.15],
+			"dig": {"work": 3.0},
+			"gives": [{"item": "red_ochre", "count": 2}]},
+		"pyrite_nodules": {"name": "Pyrite nodules", "where": "outcrop_edge", "density": 0.15, "regrow_days": 30, "color": [0.72, 0.64, 0.36],
+			"dig": {"work": 4.0},
+			"gives": [{"item": "pyrite", "count": 1}]},
 		"dandelion": {"name": "Dandelions", "where": "meadow", "density": 0.12, "regrow_days": 2, "color": [0.55, 0.6, 0.18],
 			"gives": [{"item": "dandelion_greens", "count": 3}]}
 	},

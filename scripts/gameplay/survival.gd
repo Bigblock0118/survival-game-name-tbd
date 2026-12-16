@@ -51,7 +51,7 @@ static func new_vitals() -> Dictionary:
 	return {"core": float(cfg("body")["normal_c"]), "wet": 0.0, "water": float(cfg("hydration")["start"]),
 		"kcal": float(n["start_kcal"]), "groups": groups, "stomach": 0.0,
 		"awake": float(cfg("fatigue")["start_awake"]), "asleep": false, "zero_water_h": 0.0, "starving_h": 0.0,
-		"breath": 100.0, "drowning_h": 0.0}
+		"health": float(cfg("health")["start"]), "breath": 100.0, "drowning_h": 0.0}
 
 
 ## Meters after death: fresh warmth and rest, part-filled water and food.
@@ -105,6 +105,20 @@ static func wet_stage(v: Dictionary) -> Dictionary:
 	return _stage_above(cfg("wetness")["stages"], float(v["wet"]))
 
 
+## Health (M4, decided by Block). Saves from before M4 spoilage have none:
+## they start healthy.
+static func health(v: Dictionary) -> float:
+	return float(v.get("health", cfg("health")["start"]))
+
+
+static func health_stage(v: Dictionary) -> Dictionary:
+	return _stage_below(cfg("health")["stages"], health(v))
+
+
+static func hurt(v: Dictionary, amount: float) -> void:
+	v["health"] = clampf(health(v) - amount, 0.0, 100.0)
+
+
 ## Nutrient groups that are low right now.
 static func low_groups(v: Dictionary) -> Array[String]:
 	var out: Array[String] = []
@@ -117,7 +131,7 @@ static func low_groups(v: Dictionary) -> Array[String]:
 
 ## Every effect that applies now: [stage dict, ...] including nutrient groups.
 static func _effects(v: Dictionary) -> Array:
-	var out := [temp_stage(v), water_stage(v), food_stage(v), rest_stage(v)]
+	var out := [temp_stage(v), water_stage(v), food_stage(v), rest_stage(v), health_stage(v)]
 	var groups: Dictionary = cfg("nutrition")["groups"]
 	for g in low_groups(v):
 		out.append(groups[g])
@@ -265,10 +279,16 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	v["drowning_h"] = float(v.get("drowning_h", 0.0)) + dt if br <= 0.0 else 0.0
 	if br0 > 30.0 and br <= 30.0:
 		events.append({"kind": "breath", "text": "You're running out of breath. Get to the surface!"})
+	# Health recovers slowly while fed, watered, warm and rested.
+	if food_stage(v).is_empty() and water_stage(v).is_empty() and float(v["core"]) >= float(b["shiver_below"]) \
+			and (asleep or rest_stage(v).is_empty()):
+		v["health"] = minf(100.0, health(v) + float(cfg("health")["recover_per_hour"]) * dt)
 
 	# Death.
 	var cause := ""
-	if float(v["core"]) <= float(b["fatal_below"]):
+	if health(v) <= 0.0:
+		cause = "illness"
+	elif float(v["core"]) <= float(b["fatal_below"]):
 		cause = "hypothermia"
 	elif float(v["zero_water_h"]) >= float(hy["fatal_hours_at_zero"]):
 		cause = "thirst"
@@ -309,13 +329,14 @@ static func refuse_eat(v: Dictionary, item_id: String) -> String:
 	return ""
 
 
-## Eat one portion (call refuse_eat first).
-static func eat(v: Dictionary, item_id: String) -> void:
+## Eat one portion (call refuse_eat first). `worth` (0-1) scales the food
+## value: lower for boiled spoiled food and for spoiled food (Spoilage.worth).
+static func eat(v: Dictionary, item_id: String, worth := 1.0) -> void:
 	var f := food_of(item_id)
 	var nu := cfg("nutrition")
-	v["kcal"] = minf(float(nu["max_kcal"]), float(v["kcal"]) + float(f.get("kcal", 0.0)))
+	v["kcal"] = minf(float(nu["max_kcal"]), float(v["kcal"]) + float(f.get("kcal", 0.0)) * worth)
 	for g in GROUPS:
-		v["groups"][g] = minf(100.0, float(v["groups"][g]) + float(f.get(g, 0.0)))
+		v["groups"][g] = minf(100.0, float(v["groups"][g]) + float(f.get(g, 0.0)) * worth)
 	v["water"] = minf(100.0, float(v["water"]) + float(f.get("water", 0.0)))
 	v["stomach"] = float(v["stomach"]) + float(f["bulk"])
 
@@ -348,6 +369,11 @@ static func rest_name(v: Dictionary) -> String:
 	return cfg("fatigue")["normal_name"] if st.is_empty() else st["name"]
 
 
+static func health_name(v: Dictionary) -> String:
+	var st := health_stage(v)
+	return cfg("health")["normal_name"] if st.is_empty() else st["name"]
+
+
 static func wet_name(v: Dictionary) -> String:
 	var st := wet_stage(v)
 	return "Dry" if st.is_empty() else st["name"]
@@ -355,7 +381,7 @@ static func wet_name(v: Dictionary) -> String:
 
 ## A short key that changes when any visible stage changes (for messages).
 static func status_key(v: Dictionary) -> String:
-	return "|".join([temp_name(v), water_name(v), food_name(v), rest_name(v), wet_name(v), ",".join(low_groups(v))])
+	return "|".join([temp_name(v), water_name(v), food_name(v), rest_name(v), wet_name(v), ",".join(low_groups(v)), health_name(v)])
 
 
 ## Lines for an item's inspect text: what one portion gives.

@@ -195,7 +195,7 @@ func _build_vitals() -> void:
 	_vitals_box = VBoxContainer.new()
 	_vitals_box.add_theme_constant_override("separation", 2)
 	p.add_child(_vitals_box)
-	for key in ["Body", "Water", "Food", "Rest", "Clothes", "Breath"]:
+	for key in ["Health", "Body", "Water", "Food", "Rest", "Clothes", "Breath"]:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -479,6 +479,8 @@ func set_vitals(v: Dictionary, air_c: float, felt_c: float, warmth: Dictionary) 
 		feel += ", feels %s (%s)" % [Units.temp(felt_c, 0), ", ".join(parts)]
 	feel += "   need %s" % Units.temp(Survival.comfort_c(v), 0)
 	_air.text = feel
+	_vital("Health", Survival.health(v) / 100.0, "%d  %s" % [roundi(Survival.health(v)), Survival.health_name(v)],
+		_stage_color(Survival.health_stage(v)))
 	_vital("Body", (float(v["core"]) - lo) / (hi - lo), "%s  %s" % [Units.temp(float(v["core"]), 1), Survival.temp_name(v)],
 		_stage_color(Survival.temp_stage(v)))
 	_vital("Water", float(v["water"]) / 100.0, "%d%%  %s" % [roundi(float(v["water"])), Survival.water_name(v)],

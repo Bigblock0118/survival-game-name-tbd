@@ -28,6 +28,7 @@ const STREAMS := [[-1, 96.0, 0.0], [-1, 372.0, 2.1], [1, 236.0, 4.2]]
 var world: VoxelWorld
 var seed := 1
 var _columns: Array = []   # per chunk column: Dictionary filled by its worker
+var _solid := VoxelDefs.solid_table()   # read once per column by the workers
 ## Water network, built once on the main thread before the workers run.
 ## Each stream: {"side", "z0", "phase", "x0", "x1", "levels": PackedInt32Array per x}.
 var _streams: Array = []
@@ -298,7 +299,7 @@ func _gen_chunk_column(i: int) -> void:
 	var rivern: FastNoiseLite = n["river"]
 	var sd := seed
 	var max_y := world.size_blocks.y
-	var solid := PackedByteArray(VoxelDefs.SOLID)   # thread-local copy (see ChunkMesher)
+	var solid: PackedByteArray = _solid   # block states are written as identity-palette bytes
 	# Thread-local packed copies of the water network (see ChunkMesher's rule).
 	var ns := _streams.size()
 	var s_x0 := PackedInt32Array()
@@ -659,8 +660,11 @@ func _place_scatter(n: Dictionary, trees: Array) -> Array:
 							p = dens
 					"stream_edge":
 						p = dens if dist >= 1.3 and dist < STREAM_HALF_WIDTH - 0.2 else 0.0
-					"forest":
+					"forest", "under_oak":
 						p = dens
+					"outcrop_edge":
+						var orr := outcrop_r(x, z, outcrop)
+						p = dens if orr >= 0.95 and orr < 1.4 else 0.0
 				if hash3(gx, 62 + salt, gz, seed) > p:
 					continue
 				if where == "stream_edge":
@@ -672,6 +676,8 @@ func _place_scatter(n: Dictionary, trees: Array) -> Array:
 				if g == Vector3.INF or world.get_block(x, _surface(x, z), z) != VoxelDefs.GRASS:
 					continue
 				if where == "forest" and trees_near(trees, g, 4.0) == 0:
+					continue
+				if where == "under_oak" and not oak_near(trees, g, 3.0):
 					continue
 				out.append(Gathering.make_plant(sp, g))
 	return out
@@ -694,6 +700,13 @@ func _shallow_bed(x: int, z: int) -> Vector3:
 	if depth < 1 or depth > 1 or world.get_block(x, y, z) == VoxelDefs.AIR:
 		return Vector3.INF
 	return Vector3(x + 0.5, y + 1, z + 0.5)
+
+
+static func oak_near(trees: Array, p: Vector3, r: float) -> bool:
+	for t in trees:
+		if t.get("species", "") == "oak" and Vector2((t["pos"] as Vector3).x - p.x, (t["pos"] as Vector3).z - p.z).length() <= r:
+			return true
+	return false
 
 
 static func trees_near(trees: Array, p: Vector3, r: float) -> int:
