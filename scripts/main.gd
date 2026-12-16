@@ -466,7 +466,10 @@ func _target_info() -> Array:
 						acts.append(["Hold LMB", "No resin left (it weeps more in a couple of days)", false])
 					else:
 						acts.append(["Hold LMB", "Scrape resin (%d left)" % rl, true])
-				acts.append(["E", "Inspect", true])
+				if Embers.fungus_left(e) > 0:
+					acts.append(["E", "Knock off horse-hoof fungus (%d on it)" % Embers.fungus_left(e), true])
+				else:
+					acts.append(["E", "Inspect", true])
 			"log":
 				title = "%s log (%s, %s)" % [TreeLogic.SPECIES[e["species"]]["name"], e.get("condition", "green"), Units.length(float(e["length"]))]
 				if ToolDefs.can_chop(tool):
@@ -475,6 +478,8 @@ func _target_info() -> Array:
 					acts.append(["Hold LMB", "Cutting raw timber needs an axe", false])
 				if e["species"] == "birch":
 					acts.append(_strip_action(e, tool))
+				if Embers.fungus_left(e) > 0:
+					acts.append(["E", "Knock off horse-hoof fungus (%d on it)" % Embers.fungus_left(e), true])
 				info = "A work surface: right-click craft stock onto it"
 			"stump":
 				title = "%s stump" % TreeLogic.SPECIES[e["species"]]["name"]
