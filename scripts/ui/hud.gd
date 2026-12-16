@@ -22,6 +22,8 @@ Pick up     E on an item on the ground; E on nettles or tall grass
 Drop        Q drops one, Ctrl+Q the whole stack
 Off-hand    F swaps what you hold with your off-hand; two-handed work
             (knapping, carving, felling, long tools) needs it empty
+Belt        tools hang on a worn belt (drag them onto its loops in
+            Tab); X draws the next one into your hand
 Maps        hold R with a map in hand to mark what's around you;
             M reads it; a wooden slab map in the off-hand is a minimap
 Inventory   Tab: drag to move, Ctrl+drag moves one,
@@ -106,6 +108,8 @@ var _held_time := 0.0
 var _held_key := ""
 var _basket_slot: ItemSlot
 var _offhand_slot: ItemSlot
+var _belt_box: VBoxContainer
+var _belt_slots: Array[ItemSlot] = []
 var _minimap: PanelContainer
 var _minimap_canvas: MapCanvas
 var _minimap_label: Label
@@ -132,6 +136,10 @@ var _help_label: Label
 var _help_page := -1         # -1 = closed
 var _sleep_shade: ColorRect
 var _sleep_label: Label
+
+
+func _ready() -> void:
+	UiScale.apply(get_tree().root)
 
 
 func _init() -> void:
@@ -343,6 +351,24 @@ func _build_hotbar() -> void:
 	var oh_label := _label(oh, 11)
 	oh_label.text = "Off-hand"
 	oh_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Belt hang points (X draws the next one), shown only with a belt on.
+	_belt_box = VBoxContainer.new()
+	_belt_box.add_theme_constant_override("separation", 2)
+	_belt_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_belt_box.alignment = BoxContainer.ALIGNMENT_END
+	bottom.add_child(_belt_box)
+	var brow := HBoxContainer.new()
+	brow.add_theme_constant_override("separation", 2)
+	brow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_belt_box.add_child(brow)
+	for i in 3:
+		var bs := ItemSlot.new().setup("belt:%d" % i, false, "X" if i == 0 else "")
+		brow.add_child(bs)
+		_belt_slots.append(bs)
+	var b_label := _label(_belt_box, 11)
+	b_label.text = "Belt"
+	b_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_belt_box.visible = false
 	# Load (right of the hotbar).
 	var ld := VBoxContainer.new()
 	ld.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -415,8 +441,8 @@ func _build_pause() -> void:
 	_pause = PanelContainer.new()
 	_pause.add_theme_stylebox_override("panel", panel_style(Color(0.05, 0.05, 0.04, 0.9)))
 	_pause.set_anchors_preset(Control.PRESET_CENTER)
-	_pause.position = Vector2(-130, -140)
-	_pause.size = Vector2(260, 280)
+	_pause.position = Vector2(-130, -160)
+	_pause.size = Vector2(260, 320)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	_pause.add_child(box)
@@ -438,6 +464,14 @@ func _build_pause() -> void:
 				Units.toggle()
 				u.text = "Units: " + Units.setting_name())
 			box.add_child(u)
+			# HUD and panel size (Block, Q43), also a player setting.
+			var hs := Button.new()
+			hs.text = "HUD size: " + UiScale.setting_name()
+			hs.pressed.connect(func():
+				UiScale.set_value(UiScale.next_step())
+				UiScale.apply(get_tree().root if is_inside_tree() else null)
+				hs.text = "HUD size: " + UiScale.setting_name())
+			box.add_child(hs)
 	_pause.visible = false
 	_root.add_child(_pause)
 
@@ -557,6 +591,15 @@ func set_clock(text: String, hour := -1.0) -> void:
 
 
 ## Status badges under the meters (see HudStatus.badges).
+func belt_slots_shown() -> int:
+	var n := 0
+	if _belt_box.visible:
+		for bs in _belt_slots:
+			if bs.visible:
+				n += 1
+	return n
+
+
 func set_status(badges: Array) -> void:
 	var key := str(badges)
 	if key == _status_key:
@@ -732,6 +775,12 @@ func set_inventory(inv: Dictionary) -> void:
 	var back = inv["back"][0]
 	_basket_slot.show_stack(back)
 	_offhand_slot.show_stack(Inventory.get_slot(inv, "offhand:0"))
+	var hangs := Belt.hangs(inv)
+	_belt_box.visible = not hangs.is_empty()
+	for i in _belt_slots.size():
+		_belt_slots[i].visible = i < hangs.size()
+		if i < hangs.size():
+			_belt_slots[i].show_stack(hangs[i])
 	_basket_label.text = "No basket" if back == null else "Basket %d/%d" % [Inventory.used_slots(back), (back["contents"] as Array).size()]
 
 

@@ -44,7 +44,7 @@ const GRASS_COIL := ["detail.fibre", Color(0.66, 0.6, 0.38), Color(0.84, 0.76, 0
 ## Worn items that have a model, by slot.
 const MODELS := {
 	"back": ["bark_basket", "grass_basket", "storage_basket", "pack_frame"],
-	"belt": ["belt"],
+	"belt": ["belt", "cord_belt", "leather_belt"],
 	"shirt": ["rough_fibre_tunic"],
 	"pants": ["rough_fibre_leggings"],
 	"jacket": ["fur_cloak"],
@@ -96,7 +96,8 @@ static func build(worn: Dictionary, mat: Callable = Callable(), body := "male") 
 			"back":
 				_back_item(torso, id, mat)
 			"belt":
-				_belt(hips, mat)
+				var hung: Array = worn.get("hangs", [])
+				_belt(hips, mat, id, hung)
 			"jacket":
 				if id == "fur_cloak":
 					_fur_cloak(torso, mat)
@@ -331,18 +332,37 @@ static func _back_item(torso: Node3D, id: String, mat: Callable) -> void:
 
 
 ## A rawhide belt at the waist with a small hide pouch on the right hip.
-static func _belt(hips: Node3D, mat: Callable) -> void:
-	var dark: Material = mat.call(HIDE_DARK)
+## A belt: a cord or leather band round the waist with a loop per hang
+## point (Belt; Block, Q41), and the tools hanging from them, head down
+## (HeldModels where the tool has one, a simple shape otherwise).
+static func _belt(hips: Node3D, mat: Callable, id := "belt", hung: Array = []) -> void:
+	var band: Material = mat.call(CORD) if id == "cord_belt" else mat.call(HIDE_DARK)
 	var holder := Node3D.new()
 	holder.name = "belt"
 	holder.scale = Vector3(1, 1, 0.72)
 	hips.add_child(holder)
-	HeldModels.seg(holder, Vector3(0, 0.06, 0), Vector3(0, 0.1, 0), 0.178, 0.176, dark, 18)
-	var pouch := _pivot(hips, "pouch", Vector3(-0.17, -0.02, 0.06))
-	pouch.rotation.y = -0.5
-	_ball(pouch, Vector3(0, -0.05, 0), 0.06, Vector3(0.85, 1.0, 0.55), mat.call(HIDE))
-	HeldModels.lash(pouch, Vector3(0, 0.0, 0), Vector3.UP, 0.035, 0.012, 2, mat.call(CORD))
-	HeldModels.seg(pouch, Vector3(0, 0.0, 0), Vector3(0, 0.09, 0), 0.008, 0.008, mat.call(CORD), 5)
+	var r := 0.176 if id == "cord_belt" else 0.178
+	HeldModels.seg(holder, Vector3(0, 0.06, 0), Vector3(0, 0.08 if id == "cord_belt" else 0.1, 0), r + 0.002, r, band, 18)
+	var n := Belt.hang_count(id) if id != "belt" else 0
+	# Hang points: left hip, right hip, then the small of the back.
+	var spots := [Vector3(0.17, 0.05, 0.03), Vector3(-0.17, 0.05, 0.03), Vector3(0.0, 0.05, -0.13)]
+	for i in mini(n, spots.size()):
+		var at: Vector3 = spots[i]
+		var hp := _pivot(hips, "hang_%d" % i, at)
+		HeldModels.lash(hp, Vector3.ZERO, Vector3.UP, 0.018, 0.012, 2, band)
+		if i >= hung.size() or str(hung[i]) == "":
+			continue
+		var tid := str(hung[i])
+		var t := HeldModels.build(tid, mat)
+		if t != null:
+			t.rotation = Vector3(PI, 0, 0.12 if at.x > 0.0 else -0.12)
+			t.position = Vector3(0, -0.02, 0)
+			t.name = "tool"
+			hp.add_child(t)
+		else:
+			var c: Array = GameData.item(tid).get("look", {}).get("color", [0.5, 0.45, 0.4])
+			var box := _box(hp, Vector3(0, -0.09, 0), Vector3(0.04, 0.16, 0.03), mat.call(["", Color(c[0], c[1], c[2]), Color(1, 1, 1)]))
+			box.name = "tool"
 
 
 # --- clothing (M4.1 hide work) ------------------------------------------------------
