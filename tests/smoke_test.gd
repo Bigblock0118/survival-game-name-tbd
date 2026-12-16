@@ -4492,7 +4492,7 @@ func _test_beekeeping(wild: Dictionary) -> void:
 	var hid: int = r.get("id", -1)
 	var e := entities.get_entity(hid)
 	check(r.get("action", "") == "set_down_hive" and e.get("type", "") == "beehive" and not bool(e["bees"]), "a log hive is set down empty")
-	check(Bees.swarm_source_near(authority, e["pos"], hid) == ((e["pos"] as Vector3).distance_to(wp) <= float(Bees.cfg()["swarm_range_m"])), "the wild bee tree nearby can send a swarm")
+	check(r.get("wild_near", false) and Bees.wild_bees_near(authority, e["pos"]), "the wild bee tree nearby can send a swarm")
 	authority.give(1, "beeswax", 1)
 	_select("beeswax")
 	r = authority.request_place(1, "", {"kind": "entity", "id": hid})
@@ -4513,20 +4513,25 @@ func _test_beekeeping(wild: Dictionary) -> void:
 	check(r.get("action", "") == "gather_honey" and r.get("stung", false) and authority.count_item(1, "honeycomb") == 1, "taking comb from a kept hive unsmoked stings")
 	clock.hours += float(Bees.hive_cfg(e)["comb_hours"]) * 4.0
 	check(Bees.combs(authority, e) == int(Bees.hive_cfg(e)["max_combs"]), "a kept hive fills up to its combs")
-	# A full hive swarms into an empty one nearby.
-	var e2_id := entities.add({"type": "beehive", "pos": (e["pos"] as Vector3) + Vector3(1.5, 0, 0), "stack": Quality.make_stack("bark_hive"),
-		"bees": false, "combs": 0, "combs_h": clock.hours, "baited": false, "checked_day": floori(clock.hours / 24.0)}, true)
-	check(Bees.swarm_source_near(authority, (e["pos"] as Vector3) + Vector3(1.5, 0, 0), e2_id), "a full kept hive is a swarm source")
-	# An empty hive with no source nearby never fills.
-	var far := entities.add({"type": "beehive", "pos": Vector3(2, 40, 2), "stack": Quality.make_stack("bark_hive"),
+	# A hive far from wild bees never fills, even beside a full kept hive.
+	var far := entities.add({"type": "beehive", "pos": (e["pos"] as Vector3) + Vector3(1.5, 0, 0), "stack": Quality.make_stack("bark_hive"),
 		"bees": false, "combs": 0, "combs_h": clock.hours, "baited": true, "checked_day": floori(clock.hours / 24.0)}, true)
 	var fe := entities.get_entity(far)
-	var lone := not Bees.swarm_source_near(authority, fe["pos"], far)
-	clock.hours += 24.0 * 20
+	var gone_trees := []
+	for t in entities.of_type("tree"):
+		if Bees.has_hive(t):
+			gone_trees.append([t, t.get("gone_until", null)])
+			t["gone_until"] = clock.hours + 24.0 * 40
+	check(not Bees.wild_bees_near(authority, fe["pos"]), "with the wild colony gone, no wild bees are near")
+	clock.hours += 24.0 * 30
 	Bees.check_swarm(authority, far, fe)
-	check(not lone or not bool(fe["bees"]), "no swarm reaches a hive far from any colony")
+	check(not bool(fe["bees"]), "a hive with no wild bees in range stays empty, even beside a full kept hive")
+	for g in gone_trees:
+		if g[1] == null:
+			g[0].erase("gone_until")
+		else:
+			g[0]["gone_until"] = g[1]
 	entities.remove(far)
-	entities.remove(e2_id)
 	# Empty hives pick up; occupied ones give comb instead.
 	_clear_inv()
 	r = authority.request_interact(1, {"kind": "entity", "id": hid})

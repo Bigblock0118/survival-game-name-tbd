@@ -3,8 +3,8 @@ extends RefCounted
 ## Wild bees and kept hives (M4.1 wild animals and beekeeping, asked for by
 ## Block). Some hollow oaks hold a wild colony. Craftable hives in Stone Age
 ## forms (a hollowed log hive, a stitched birch-bark hive) are set on the
-## ground; a swarm from a wild bee tree or a full kept hive nearby moves in
-## after some game days, sooner when beeswax is rubbed inside as bait.
+## ground within reach of wild bees; a swarm from a wild bee tree nearby
+## moves in after some game days, sooner when beeswax is rubbed inside as bait.
 ## Colonies build comb over game time. Right-click a smouldering ember onto
 ## the tree or hive to smoke the bees calm; then E takes a honeycomb. Unsmoked
 ## bees sting. Taking the last comb leaves the colony nothing: it leaves.
@@ -145,8 +145,12 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 	a.inventory_changed.emit(pid)
 	var id := a.entities.add({"type": "beehive", "pos": pos, "stack": st, "bees": false, "combs": 0,
 		"combs_h": a.clock.hours, "baited": false, "checked_day": floori(a.clock.hours / 24.0)}, true)
-	a.feedback.emit(pid, "You set the hive down. A swarm may move in from a wild bee tree or a full hive nearby. Rub beeswax inside to draw them sooner.")
-	return {"ok": true, "action": "set_down_hive", "id": id, "position": pos}
+	var near := wild_bees_near(a, pos)
+	if near:
+		a.feedback.emit(pid, "You set the hive down. A swarm from the wild bees nearby may move in. Rub beeswax inside to draw them sooner.")
+	else:
+		a.feedback.emit(pid, "You set the hive down, but no wild bees live within about %s: no swarm will find it here. Set it near a wild bee tree." % Units.length(float(cfg()["swarm_range_m"])))
+	return {"ok": true, "action": "set_down_hive", "id": id, "position": pos, "wild_near": near}
 
 
 ## Right-click beeswax onto an empty kept hive: bait it for a swarm.
@@ -175,14 +179,11 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	return {"ok": true, "action": "pick_up_hive"}
 
 
-## Is a swarm source within range: a wild bee tree with its colony, or a
-## full kept hive?
-static func swarm_source_near(a: GameAuthority, pos: Vector3, except_id: int) -> bool:
+## Is a wild colony within swarm range? Kept hives are only found by swarms
+## from wild bees nearby (decided by Block): a hive set far from any wild bee
+## tree stays empty, even beside full kept hives.
+static func wild_bees_near(a: GameAuthority, pos: Vector3) -> bool:
 	var r := float(cfg()["swarm_range_m"])
-	for t in a.entities.of_type("beehive"):
-		if int(t["id"]) != except_id and bool(t["bees"]) and combs(a, t) >= max_combs(t) \
-				and (t["pos"] as Vector3).distance_to(pos) <= r:
-			return true
 	for t in a.entities.of_type("tree"):
 		if has_hive(t) and bees_in(a, t) and (t["pos"] as Vector3).distance_to(pos) <= r:
 			return true
@@ -200,7 +201,7 @@ static func check_swarm(a: GameAuthority, id: int, e: Dictionary) -> void:
 	if from > today:
 		return
 	e["checked_day"] = today
-	if not swarm_source_near(a, e["pos"], id):
+	if not wild_bees_near(a, e["pos"]):
 		return
 	var c := hive_cfg(e)
 	var p := float(c["colonize_chance"]) * (float(c["bait_mult"]) if bool(e["baited"]) else 1.0)
@@ -218,4 +219,4 @@ static func describe(a: GameAuthority, e: Dictionary) -> String:
 	var name := ItemDefs.item_name(str((e["stack"] as Dictionary)["item"]))
 	if bool(e["bees"]):
 		return "%s: bees at work, %d of %d combs%s" % [name, combs(a, e), max_combs(e), " (smoked calm)" if smoked(a, e) else ""]
-	return "%s: empty%s" % [name, ", baited with beeswax" if bool(e["baited"]) else ""]
+	return "%s: empty%s%s" % [name, ", baited with beeswax" if bool(e["baited"]) else "", "" if wild_bees_near(a, e["pos"]) else ", no wild bees nearby"]
