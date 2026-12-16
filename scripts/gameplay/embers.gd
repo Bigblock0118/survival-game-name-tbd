@@ -136,8 +136,14 @@ static func not_here(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	return a._fail(pid, "The amadou has burned out.")
 
 
-## Curing pass: embers that have run out go out, in packs and on the ground.
-static func burn_out_all(a: GameAuthority) -> void:
+## An ember item lying on the ground that has run out (Gathering.cure_all
+## removes it in its one pass over the entities).
+static func burned_out(a: GameAuthority, e: Dictionary) -> bool:
+	return is_ember(e.get("item", "")) and hours_left(a, e) <= 0.0
+
+
+## Curing pass: carried embers that have run out go out.
+static func burn_out_carried(a: GameAuthority) -> void:
 	for pid in a.players:
 		var inv := a.inventory(pid)
 		var gone := false
@@ -149,7 +155,3 @@ static func burn_out_all(a: GameAuthority) -> void:
 		if gone:
 			a.inventory_changed.emit(pid)
 			a.feedback.emit(pid, "Your smouldering amadou has burned out.")
-	for id in a.entities.entities.keys():
-		var e: Dictionary = a.entities.entities[id]
-		if e["type"] == "item" and is_ember(e.get("item", "")) and hours_left(a, e) <= 0.0:
-			a.entities.remove(id)

@@ -2753,6 +2753,8 @@ func _test_m4_embers(site: Vector3i) -> void:
 	authority.give_stack(1, Quality.make_stack("spruce_pitch", 1))
 	_select("spruce_pitch")
 	var sr := authority.request_place(1, "", top)
+	check(sr.get("action", "") != "seal", "aimed at the ground, pitch doesn't seal (it can still be laid as stock)")
+	sr = authority.request_place(1, "", {})
 	var held = Inventory.get_slot(authority.inventory(1), _addr_of("bark_container"))
 	check(sr.get("action", "") == "seal" and held != null and bool(held.get("sealed", false)) and authority.count_item(1, "spruce_pitch") == 0, "pitch seals a container you already made")
 	# Every primitive container leaks until sealed: a tub set down too.

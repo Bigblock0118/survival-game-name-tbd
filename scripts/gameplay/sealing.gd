@@ -33,7 +33,9 @@ static func leak(st: Dictionary, hours: float) -> bool:
 	return true
 
 
-static func leak_all(a: GameAuthority, hours: float) -> void:
+## Carried containers leak here; ones on the ground, tubs set down and pots
+## on a fire leak in Gathering.cure_all's one pass over the entities.
+static func leak_carried(a: GameAuthority, hours: float) -> void:
 	if hours <= 0.0:
 		return
 	for pid in a.players:
@@ -43,18 +45,6 @@ static func leak_all(a: GameAuthority, hours: float) -> void:
 				changed = true
 		if changed:
 			a.inventory_changed.emit(pid)
-	for id in a.entities.entities.keys():
-		var e: Dictionary = a.entities.entities[id]
-		var hit := false
-		match e["type"]:
-			"item":
-				hit = leak(e, hours)
-			"vessel":
-				hit = leak(e["stack"], hours)
-			"fire":
-				hit = Boiling.has_pot(e) and leak(e["pot"]["stack"], hours)
-		if hit:
-			a.entities.changed(id)
 
 
 # --- sealing at any time (decided by Block) ------------------------------------
@@ -65,6 +55,24 @@ static func is_pitch(item_id: String) -> bool:
 
 static func pitch_needed(item_id: String) -> int:
 	return maxi(1, int(GameData.item(item_id).get("seal_pitch", 1)))
+
+
+## Does a right-click with pitch at this target mean sealing? Yes on a leaky
+## tub or pot; otherwise only when you carry a leaky container and aren't
+## aiming at the ground or a block (so pitch can still be laid as stock).
+static func wants(a: GameAuthority, pid: int, target: Dictionary) -> bool:
+	if target.get("kind", "") == "entity":
+		var e := a.entities.get_entity(int(target["id"]))
+		if e.get("type", "") == "vessel" and leaks(e["stack"]):
+			return true
+		if e.get("type", "") == "fire" and Boiling.has_pot(e) and leaks(e["pot"]["stack"]):
+			return true
+	if target.get("kind", "") == "voxel":
+		return false
+	for pair in Inventory.stacks(a.inventory(pid)):
+		if leaks(pair[1]):
+			return true
+	return false
 
 
 ## Right-click with spruce pitch selected: seal a tub set down or a pot on the

@@ -385,8 +385,8 @@ func cure_now() -> void:
 	if cured_until < 0.0:
 		cured_until = clock.hours
 	Gathering.cure_all(self, clock.hours - cured_until)
-	Embers.burn_out_all(self)
-	Sealing.leak_all(self, clock.hours - cured_until)
+	Embers.burn_out_carried(self)
+	Sealing.leak_carried(self, clock.hours - cured_until)
 	cured_until = clock.hours
 
 
@@ -512,7 +512,7 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 	if st == null:
 		return _fail(pid, "Nothing selected to place.")
 	var item: String = st["item"]
-	if Sealing.is_pitch(item):
+	if Sealing.is_pitch(item) and Sealing.wants(self, pid, target):
 		return Sealing.seal(self, pid, addr, target)
 	if target.get("kind", "") == "entity":
 		var fe := entities.get_entity(int(target["id"]))
