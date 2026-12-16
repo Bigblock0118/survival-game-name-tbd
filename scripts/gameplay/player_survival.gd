@@ -151,6 +151,7 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	# Worn clothes never drop (Block, Q60): you respawn wearing them. Carried
 	# starting clothes go back on if their slot is free.
 	var kept: Array = (inv.get("worn", []) as Array).duplicate()
+	Maps.on_death(a, pid)   # maps that don't age are damaged (Block, Q73)
 	for addr in ["back:0", "offhand:0"] + hotbar_addrs(inv):
 		var st = Inventory.get_slot(inv, addr)
 		if st == null:

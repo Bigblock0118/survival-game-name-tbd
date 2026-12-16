@@ -167,6 +167,7 @@ Asked for by Block (his features document, his four Stone Age tiers and his conc
 - **Reading:** M opens the map. The wooden slab in the off-hand is a live minimap at the top right: it marks as you walk and your arrow moves with you. The bound map's four pages turn by hand and can be named.
 - **Art:** icons, held models (main hand and off-hand) and a look per tier on the map screen. Preview: `previews/maps/maps_preview_v1.png` in the project files.
 - **Tests:** 39 new smoke checks (`_test_offhand_and_maps`; 1164 pass in all). Save version 17 (the off-hand slot in every inventory, maps on their stacks).
+- **Block's answers (questions 50, 70, 71, 73, 74), branch `claude/maps-answers`:** carving with a flake or knife now works with the off-hand full (one-handed); the bow joins the two-handed tools, and throwing a spear or shooting a bow with the off-hand full is refused like swinging them. Sight and strokes scale with tier (stone 24 m in 8 strokes, bark 32 m in 6, slab 48 m in 5, bound 64 m in 4). Stone and bark maps lose quality with age (blurred marks, pits, cracks on the map screen) and Shift+R touches them up; the slab and bound maps don't age but lose 15 quality for good when you die carrying them. 18 new smoke checks (`_test_map_answers`; 1256 pass in all). No save version change: the new stack fields (`worn_h`, `q_made`) are optional.
 
 ## Also in this build: world details (first draft)
 

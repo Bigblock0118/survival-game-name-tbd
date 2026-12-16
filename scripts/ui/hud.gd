@@ -21,9 +21,10 @@ Pick up     E on an item on the ground; E on nettles or tall grass
             gathers them
 Drop        Q drops one, Ctrl+Q the whole stack
 Off-hand    F swaps what you hold with your off-hand; two-handed work
-            (knapping, carving, felling, long tools) needs it empty
+            (knapping, felling, bows, long tools) needs it empty
 Maps        hold R with a map in hand to mark what's around you;
-            M reads it; a wooden slab map in the off-hand is a minimap
+            M reads it; a wooden slab map in the off-hand is a minimap;
+            Shift+R touches up a worn stone or bark map
 Inventory   Tab: drag to move, Ctrl+drag moves one,
             Shift+click sends hotbar <-> basket, right-click splits
 Guide       G: field guide (recipes, materials, how things work)

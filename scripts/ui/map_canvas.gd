@@ -38,6 +38,8 @@ func _draw() -> void:
 	var rect := Rect2(Vector2.ZERO, size)
 	var surf: Color = SURFACE.get(tier, SURFACE[3])
 	var ink: Color = INK.get(tier, INK[3])
+	var wear := float(view.get("wear", 0.0))   # age wear (Block, Q73): marks blur into the surface
+	ink = ink.lerp(surf, wear * 0.45)
 	_draw_surface(rect, tier, surf, ink)
 	if not bool(view.get("anchored", false)):
 		var f := get_theme_default_font()
@@ -50,7 +52,7 @@ func _draw() -> void:
 	var h: PackedByteArray = view["h"]
 	var recs: Array = view["records"]
 	var hill_y := int(view["hill_y"])
-	var sloppy := (1.0 - clampf(float(view["q"]) / 100.0, 0.0, 1.0)) * 0.35
+	var sloppy := (1.0 - clampf(float(view["q"]) / 100.0, 0.0, 1.0)) * 0.35 + wear * 0.15
 	var accent := OCHRE if bool(view.get("ochre", false)) else ink
 	var lw := maxf(1.2, cs * (0.12 if tier == 1 else 0.07))
 	for i in g.size():
@@ -112,6 +114,27 @@ func _draw() -> void:
 		draw_colored_polygon(tri, col)
 		tri.append(tri[0])
 		draw_polyline(tri, ink, 1.5)
+
+	_draw_wear(tier, wear, surf)
+
+
+## Age wear on top: bark cracks along its grain, stone pits and chips.
+func _draw_wear(tier: int, wear: float, surf: Color) -> void:
+	if wear <= 0.0:
+		return
+	var n := roundi(wear * 10.0)
+	for i in n:
+		var p := Vector2(_h(i, 61), _h(i, 62)) * size
+		if tier == 2:
+			var ln := (0.15 + _h(i, 63) * 0.3) * size.x
+			var pts := PackedVector2Array([p])
+			for s in 4:
+				pts.append(p + Vector2(ln * (s + 1) / 4.0, (_h(i * 7 + s, 64) - 0.5) * 8.0))
+			draw_polyline(pts, Color(0.18, 0.14, 0.1, 0.75), 1.5)
+		else:
+			for j in 6:
+				var q := p + Vector2(_h(i * 9 + j, 65) - 0.5, _h(i * 9 + j, 66) - 0.5) * 30.0
+				draw_circle(q, 1.5 + _h(i * 9 + j, 67) * 3.0, surf.lightened(0.12))
 
 
 ## The material: speckled stone, bark with dark lenticels and a curl, wood

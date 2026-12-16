@@ -495,7 +495,7 @@
 		"bowstring": {"name": "Bowstring", "category": "part", "stage": "basic", "weight": 0.01, "stack": 4,
 			"parts": [{"role": "binding", "weight": 1.0, "default": "sinew", "default_condition": "retted"}],
 			"look": {"shape": "cord", "color": [0.82, 0.76, 0.62]}},
-		"bow": {"name": "Bow", "form": "bow", "category": "tool", "stage": "refined", "weight": 0.5, "stack": 1, "durability": 300,
+		"bow": {"name": "Bow", "form": "bow", "category": "tool", "stage": "refined", "weight": 0.5, "stack": 1, "two_handed": true, "durability": 300,
 			"parts": [{"role": "bow_limb", "weight": 0.85, "default": "yew", "default_condition": "seasoned"},
 				{"role": "binding", "weight": 0.15, "default": "sinew", "default_condition": "retted"}],
 			"look": {"shape": "rod", "color": [0.6, 0.4, 0.28]}},
