@@ -36,7 +36,7 @@ const WHITE := Color(0.78, 0.76, 0.72)
 const COMB := Color(0.72, 0.16, 0.1)
 const BEAK := Color(0.2, 0.18, 0.16)
 const LEGS := Color(0.45, 0.4, 0.36)
-const PLUCKED := Color(0.55, 0.4, 0.34)
+const PLUCKED := Color(0.44, 0.33, 0.27)
 
 
 static func has_model(species: String) -> bool:
@@ -125,7 +125,7 @@ static func _m(ctx: Dictionary, role: String) -> Material:
 		if sp == "grouse":
 			return _flat(PLUCKED * mul)
 		key = "surface.flesh"
-		tint = Color(0.62, 0.46, 0.45) if role != "dark" else Color(0.5, 0.38, 0.37)
+		tint = Color(0.6, 0.53, 0.5) if role != "dark" else Color(0.48, 0.42, 0.4)
 		tiles = 6.0
 	return _tex(key, look["flat"], tint * mul, tiles)
 
