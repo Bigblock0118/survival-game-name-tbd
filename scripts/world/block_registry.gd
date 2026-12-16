@@ -20,7 +20,8 @@ const SUBDIV := 255
 const IDENTITY_MAX := 64
 const HARVEST := {"none": 0, "soil": 1, "stone": 2, "unbreakable": 3, "loose": 4}
 const TYPE_KEYS := ["name", "label", "solid", "harvest", "breaks_to", "toughness", "yields", "falls", "repose", "side_as",
-	"color", "subdivides", "properties"]
+	"color", "subdivides", "properties", "shape", "drops", "carries"]
+const SHAPE_KEYS := ["boxes"]
 const UNKNOWN := "unknown"
 
 
@@ -64,6 +65,32 @@ static func errors() -> Array[String]:
 static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 	var props: Dictionary = data.get("properties", {})
 	var types: Array = data.get("blocks", [])
+	# Shapes: boxes in 1/16 m inside a 1 m block, [x0, y0, z0, x1, y1, z1].
+	var shapes: Dictionary = data.get("shapes", {})
+	var shape_names := PackedStringArray([""])   # index 0 = no shape (a full cube or nothing)
+	var shape_boxes: Array = [PackedFloat32Array()]
+	for sn in shapes:
+		var sd: Dictionary = shapes[sn] if typeof(shapes[sn]) == TYPE_DICTIONARY else {}
+		for k in sd:
+			if not SHAPE_KEYS.has(k):
+				errors.append("blocks.json: shape %s has unknown key %s" % [sn, k])
+		var bx := PackedFloat32Array()
+		for b in sd.get("boxes", []):
+			var ok := typeof(b) == TYPE_ARRAY and (b as Array).size() == 6
+			if ok:
+				for i in 3:
+					var lo := float(b[i])
+					var hi := float(b[i + 3])
+					ok = ok and lo >= 0.0 and hi <= 16.0 and lo < hi
+			if not ok:
+				errors.append("blocks.json: shape %s box %s must be [x0, y0, z0, x1, y1, z1] in 0..16 with x0 < x1" % [sn, str(b)])
+				continue
+			for i in 6:
+				bx.append(float(b[i]) / 16.0)
+		if bx.is_empty():
+			errors.append("blocks.json: shape %s has no boxes" % sn)
+		shape_names.append(sn)
+		shape_boxes.append(bx)
 	for p in props:
 		if typeof(props[p]) != TYPE_ARRAY or (props[p] as Array).is_empty():
 			errors.append("blocks.json: property %s needs a list of values" % p)
@@ -143,6 +170,12 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 	colors.resize(size)
 	var cells := PackedInt32Array()   # 8 states per state: the cells of a freshly subdivided block
 	cells.resize(size * 8)
+	var shape := PackedInt32Array()   # shape index per state (0 = none)
+	shape.resize(size)
+	var carries := PackedByteArray()  # a shape that holds up a shape placed on it
+	carries.resize(size)
+	var drops := PackedStringArray()  # item a shape comes back as when taken down or when it falls
+	drops.resize(size)
 	for s in size:
 		side_as[s] = s if s < count else 0
 		labels[s] = "?"
@@ -181,6 +214,20 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 		var bottom := _type_state(sub.get("bottom", ""), type_names, type_first, tn, "subdivides bottom", errors, s)
 		for ci in 8:
 			cells[s * 8 + ci] = top if ci >= 4 else bottom
+		var sh := String(bd.get("shape", ""))
+		if sh != "":
+			var si := shape_names.find(sh)
+			if si <= 0:
+				errors.append("blocks.json: %s has unknown shape '%s'" % [tn, sh])
+			else:
+				shape[s] = si
+				if solid[s] == 1:
+					errors.append("blocks.json: %s has a shape, so it can't be solid (shapes are not full cubes)" % tn)
+					solid[s] = 0
+				if String(bd.get("drops", "")) == "":
+					errors.append("blocks.json: %s is a shape but drops no item" % tn)
+		carries[s] = 1 if bool(bd.get("carries", false)) else 0
+		drops[s] = String(bd.get("drops", ""))
 	var identity := PackedInt32Array()
 	for s in mini(count, IDENTITY_MAX):
 		identity.append(s)
@@ -188,7 +235,30 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 		"harvest": harvest, "breaks_to": breaks_to, "toughness": tough, "yields": yields, "falls": falls,
 		"repose": repose, "side_as": side_as, "colors": colors, "cells": cells, "identity": identity,
 		"type_of": type_of, "type_names": type_names, "type_first": type_first, "type_props": type_props,
+		"shape": shape, "carries": carries, "drops": drops, "shape_names": shape_names,
+		"box_first": _box_index(shape, shape_boxes)[0], "box_count": _box_index(shape, shape_boxes)[1],
+		"boxes": _box_index(shape, shape_boxes)[2],
 		"unknown": int(ids.get(UNKNOWN, 0)), "errors": errors}
+
+
+## Flat box tables for the mesher, mover and raycast: per state the first box
+## and the box count, and all boxes as 6 floats (metres inside the block).
+static func _box_index(shape: PackedInt32Array, shape_boxes: Array) -> Array:
+	var first := PackedInt32Array()
+	var count := PackedInt32Array()
+	var flat := PackedFloat32Array()
+	var starts := PackedInt32Array()
+	for bx in shape_boxes:
+		starts.append(flat.size() / 6)
+		flat.append_array(bx)
+	first.resize(shape.size())
+	count.resize(shape.size())
+	for s in shape.size():
+		var si: int = shape[s]
+		if si > 0:
+			first[s] = starts[si]
+			count[s] = (shape_boxes[si] as PackedFloat32Array).size() / 6
+	return [first, count, flat]
 
 
 static func _type_state(v, type_names: PackedStringArray, type_first: PackedInt32Array, owner: String, key: String,

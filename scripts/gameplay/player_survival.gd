@@ -45,6 +45,12 @@ static func water_depth(a: GameAuthority, pid: int) -> float:
 	return maxf(0.0, (top + 1) * 0.5 - p.y)
 
 
+## True when the player's eyes are under water (they can't breathe).
+static func head_under(a: GameAuthority, pid: int) -> bool:
+	var p: Vector3 = a.players[pid]["pos"]
+	return a.world.get_micro(floori(p.x * 2.0), floori((p.y + Player.EYE) * 2.0), floori(p.z * 2.0)) == VoxelDefs.WATER
+
+
 ## Movement exertion over the last `real_s` real seconds, from distance moved.
 static func move_activity(a: GameAuthority, pid: int, real_s: float) -> float:
 	var act := Survival.cfg("activity")
@@ -80,7 +86,7 @@ static func step_all(a: GameAuthority) -> void:
 		var move_act := move_activity(a, pid, real_s)
 		p["move_m"] = 0.0
 		if not a.survival_frozen:
-			live[pid] = [move_act, water_depth(a, pid), Survival.status_key(p["vitals"])]
+			live[pid] = [move_act, water_depth(a, pid), Survival.status_key(p["vitals"]), head_under(a, pid)]
 	for i in steps:
 		var t := a.survived_until + (i + 0.5) * step
 		Fires.step_all(a, step)
@@ -89,7 +95,7 @@ static func step_all(a: GameAuthority) -> void:
 			var p: Dictionary = a.players[pid]
 			var v: Dictionary = p["vitals"]
 			var act := work_level if t < float(p.get("active_until", -1.0)) else float(live[pid][0])
-			var ctx := {"air_c": Survival.air_c(t), "warmth_c": warmth_c(a, pid), "activity": act, "water_depth_m": live[pid][1]}
+			var ctx := {"air_c": Survival.air_c(t), "warmth_c": warmth_c(a, pid), "activity": act, "water_depth_m": live[pid][1], "head_under": live[pid][3]}
 			for ev in Survival.step(v, step, ctx):
 				if ev["kind"] == "death":
 					die(a, pid, ev["cause"])
@@ -155,7 +161,7 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	p["active_until"] = -1.0
 	p["deaths"] = int(p.get("deaths", 0)) + 1
 	var why: String = {"hypothermia": "the cold (hypothermia)", "thirst": "thirst", "starvation": "starvation",
-		"illness": "illness (spoiled food)"}.get(cause, cause)
+		"illness": "illness", "drowning": "drowning"}.get(cause, cause)
 	a.feedback.emit(pid, "You died of %s. Everything you carried lies where you fell (%d, %d)." % [why, roundi(at.x), roundi(at.z)])
 	a.inventory_changed.emit(pid)
 	a.player_died.emit(pid, cause, at)
@@ -187,7 +193,11 @@ static func drink(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 		return a._fail(pid, "You're not thirsty.")
 	a.players[pid]["last_sip"] = now
 	Survival.drink(v)
-	return {"ok": true, "action": "drink", "water": float(v["water"])}
+	var unsafe := UnsafeWater.is_unsafe(a.world, mc.x >> 1, mc.z >> 1)
+	var ill := UnsafeWater.sip(v, unsafe)
+	if ill != "":
+		a.feedback.emit(pid, ill)
+	return {"ok": true, "action": "drink", "water": float(v["water"]), "unsafe": unsafe, "ill": ill != ""}
 
 
 ## Eat one portion of the food in slot `addr` ("" = the selected hotbar slot).
@@ -245,6 +255,7 @@ static func sleep(a: GameAuthority, pid: int) -> Dictionary:
 	if water_depth(a, pid) > 0.0:
 		return a._fail(pid, "You can't sleep in the water.")
 	v["asleep"] = true
+	v["bedding"] = Shapes.on_bedding(a, a.players[pid]["pos"])
 	update_time_scale(a)
 	return {"ok": true, "action": "sleep"}
 
@@ -253,6 +264,7 @@ static func wake(a: GameAuthority, pid: int) -> Dictionary:
 	if not a.players.has(pid) or not a._asleep(pid):
 		return a._fail(pid, "")
 	a.vitals(pid)["asleep"] = false
+	a.vitals(pid).erase("bedding")
 	update_time_scale(a)
 	a.feedback.emit(pid, "You get up.")
 	return {"ok": true, "action": "wake"}

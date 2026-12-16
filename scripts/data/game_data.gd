@@ -25,12 +25,13 @@ const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", 
 const SURVIVAL_PATH := "res://data/survival.json"
 const FIRE_PATH := "res://data/fire.json"
 const PLANTS_PATH := "res://data/plants.json"
+const ANIMALS_PATH := "res://data/animals.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
-const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage"]
-const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs"]
-const CRAFT_TOOLS := ["", "knap", "carve"]
+const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage", "water"]
+const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive"]
+const CRAFT_TOOLS := ["", "knap", "carve", "chop", "drive"]
 const RECIPE_KINDS := ["pattern", "steps", "repair"]
 
 const META := "survival_game_data"
@@ -57,6 +58,7 @@ static func reload_data() -> bool:
 	var sv := _read(SURVIVAL_PATH, errors)
 	var fr := _read(FIRE_PATH, errors)
 	var pl := _read(PLANTS_PATH, errors)
+	var an := _read(ANIMALS_PATH, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
 		"conditions": m.get("conditions", {}), "roles": m.get("roles", {}),
@@ -71,6 +73,7 @@ static func reload_data() -> bool:
 		"survival": sv,
 		"fire": fr,
 		"plants": pl,
+		"animals": an,
 		"errors": errors,
 	}
 	Engine.set_meta(META, db)
@@ -173,6 +176,11 @@ static func fire_cfg() -> Dictionary:
 ## A section of data/plants.json, such as "species" or "tall_grass".
 static func plants_cfg(section: String) -> Dictionary:
 	return _db()["plants"].get(section, {})
+
+
+## A section of data/animals.json, such as "species", "carcass" or "spawn".
+static func animals_cfg(section: String) -> Dictionary:
+	return _db()["animals"].get(section, {})
 
 
 ## Wild plant species (data/plants.json "species"), keyed by species id.
@@ -328,6 +336,7 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	_validate_fire(db, errors)
 	_validate_plant_species(db, errors)
 	_validate_plants(db, errors)
+	_validate_animals(db, errors)
 	var rot: String = db["survival"].get("spoilage", {}).get("rotten_item", "")
 	if rot != "" and not db["items"].has(rot):
 		errors.append("survival spoilage: rotten_item '%s' is not an item" % rot)
@@ -352,6 +361,9 @@ static func _validate_blocks(db: Dictionary, errors: Array[String]) -> void:
 		var y: String = t["yields"][s]
 		if y != "" and not items.has(y):
 			errors.append("blocks.json: %s yields unknown item '%s'" % [names[s], y])
+		var dr: String = t["drops"][s]
+		if dr != "" and not items.has(dr):
+			errors.append("blocks.json: %s drops unknown item '%s'" % [names[s], dr])
 
 
 static func _validate_guide(db: Dictionary, errors: Array[String]) -> void:
@@ -413,14 +425,18 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 	for sp in species:
 		var d: Dictionary = species[sp]
 		var w := "plants.json %s" % sp
-		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "forest", "under_oak", "outcrop_edge"].has(d.get("where", "")):
-			errors.append("%s: needs a name and where valley|meadow|stream_edge|forest|under_oak|outcrop_edge" % w)
+		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "bank", "forest", "under_oak", "outcrop_edge", "marsh"].has(d.get("where", "")):
+			errors.append("%s: needs a name and where valley|meadow|stream_edge|bank|forest|under_oak|outcrop_edge|marsh" % w)
+		if d.has("dig") and not ["loosen", "cut"].has(str(d["dig"].get("with", "loosen"))):
+			errors.append("%s: dig 'with' must be loosen (digging tools) or cut (axes, sharp edges)" % w)
 		if float(d.get("density", 0.0)) <= 0.0 or float(d.get("density", 0.0)) > 1.0 or float(d.get("regrow_days", 0.0)) <= 0.0:
 			errors.append("%s: density must be in (0, 1] and regrow_days above 0" % w)
 		if d.has("dig") and float(d["dig"].get("work", 0.0)) <= 0.0:
 			errors.append("%s: dig needs work above 0" % w)
 		if typeof(d.get("color")) != TYPE_ARRAY or (d["color"] as Array).size() != 3:
 			errors.append("%s: color must be [r, g, b]" % w)
+		if d.has("height_m") and float(d["height_m"]) <= 0.0:
+			errors.append("%s: height_m (how tall its sprite stands) must be above 0" % w)
 		if (d.get("gives", []) as Array).is_empty():
 			errors.append("%s: gives nothing" % w)
 		for g in d.get("gives", []):
@@ -570,6 +586,13 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 
 
 static func _validate_plants(db: Dictionary, errors: Array[String]) -> void:
+	var ll: Dictionary = db["plants"].get("leaf_litter", {})
+	if not db["items"].has(ll.get("item", "")) or float(ll.get("radius_m", 0.0)) <= 0.0 or int(ll.get("yield", 0)) < 1 \
+			or float(ll.get("regrow_days", 0.0)) <= 0.0 or float(ll.get("radius_m", 0.0)) > EntityManager.BUCKET:
+		errors.append("plants.json leaf_litter: needs an item, radius_m in (0, %s], yield >= 1 and regrow_days > 0" % EntityManager.BUCKET)
+	for sp in ll.get("species", []):
+		if not TreeLogic.SPECIES.has(sp):
+			errors.append("plants.json leaf_litter: unknown tree species '%s'" % sp)
 	var g: Dictionary = db["plants"].get("tall_grass", {})
 	for k in ["density", "yield", "regrow_hours", "min_growth", "height_m"]:
 		if not g.has(k) or float(g[k]) <= 0.0:
@@ -584,6 +607,40 @@ static func _validate_plants(db: Dictionary, errors: Array[String]) -> void:
 		errors.append("plants.json tall_grass: unknown material '%s'" % mat)
 	elif not (db["conditions"].get(db["materials"][mat]["category"], {}) as Dictionary).has(g.get("condition", "")):
 		errors.append("plants.json tall_grass: unknown condition '%s'" % g.get("condition", ""))
+
+
+static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
+	var an: Dictionary = db["animals"]
+	var items: Dictionary = db["items"]
+	var carc: Dictionary = an.get("carcass", {})
+	for sp in an.get("species", {}):
+		var d: Dictionary = an["species"][sp]
+		var w := "animals.json %s" % sp
+		for k in ["hp", "walk", "run"]:
+			if float(d.get(k, 0.0)) <= 0.0:
+				errors.append("%s: '%s' must be above 0" % [w, k])
+		if not ["open", "forest", "water", "any"].has(d.get("habitat", "")):
+			errors.append("%s: habitat must be open, forest, water or any" % w)
+		if not carc.has(d.get("carcass", "")):
+			errors.append("%s: unknown carcass '%s'" % [w, d.get("carcass", "")])
+		if (d.get("active", []) as Array).size() != 2 or (d.get("size", []) as Array).size() != 3:
+			errors.append("%s: needs active [from, to] and size [l, h, w]" % w)
+	for c in carc:
+		var w := "animals.json carcass %s" % c
+		if not items.has(carc[c].get("spoils_as", "")):
+			errors.append("%s: spoils_as must be an item" % w)
+		var steps: Array = carc[c].get("steps", [])
+		if steps.is_empty():
+			errors.append("%s: no steps" % w)
+		for stp in steps:
+			if int(stp.get("swings", 0)) < 1 or str(stp.get("verb", "")) == "":
+				errors.append("%s: each step needs a verb and swings >= 1" % w)
+			for g in stp.get("gives", []):
+				if not items.has(str(g[0])) or int(g[1]) < 1:
+					errors.append("%s: gives unknown item or count '%s'" % [w, str(g)])
+	for k in ["damage_q_min", "sure_share", "far_chance", "moving_mult"]:
+		if not an.get("hunting", {}).has(k):
+			errors.append("animals.json hunting: missing '%s'" % k)
 
 
 static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
@@ -605,6 +662,7 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 			"wake_below_core_c", "collapse_hours", "sleep_time_scale", "stages"],
 		"activity": ["work", "work_minutes", "walk", "sprint", "walk_above_mps", "sprint_above_mps"],
 		"respawn": ["hydration", "kcal", "groups", "awake"],
+		"water": ["river_mps", "stream_mps", "swim_mps", "swim_up_mps", "float_mps", "chest_m", "wading_push", "climb_out_m", "climb_from_m", "fill_minutes", "max_fills_per_step", "breath_minutes", "breath_recover_minutes", "drown_minutes", "float_categories", "float_step_minutes", "water_c", "skin_c", "cool_per_c_hour", "unsafe"],
 		"health": ["start", "recover_per_hour", "stages", "normal_name"],
 		"spoilage": ["ref_c", "double_per_c", "freeze_c", "frozen_mult", "min_mult", "max_mult", "sun_mult", "sun_from_hour",
 			"sun_to_hour", "auto_stack_within", "health_loss", "kcal_loss", "boiled_q_loss", "rotten_item"],
@@ -652,7 +710,7 @@ static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors:
 	if not RECIPE_KINDS.has(r["kind"]):
 		errors.append("%s: kind must be pattern, steps or repair" % w)
 	if not CRAFT_TOOLS.has(r["tool"]):
-		errors.append("%s: tool must be '', knap or carve" % w)
+		errors.append("%s: tool must be '', knap, carve or chop" % w)
 	for sf in r["surfaces"]:
 		if not (db["surfaces"] as Dictionary).has(sf):
 			errors.append("%s: unknown surface '%s'" % [w, sf])
@@ -666,7 +724,7 @@ static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors:
 		for i in (r["stages"] as Array).size():
 			var sg: Dictionary = r["stages"][i]
 			if str(sg.get("verb", "")) == "" or not CRAFT_TOOLS.has(sg.get("tool", "?")) or int(sg.get("hits", 0)) < 1 or float(sg.get("seconds", 0.0)) <= 0.0:
-				errors.append("%s: stage %d needs a verb, a tool ('', knap or carve), hits >= 1 and seconds > 0" % [w, i + 1])
+				errors.append("%s: stage %d needs a verb, a tool ('', knap, carve or chop), hits >= 1 and seconds > 0" % [w, i + 1])
 			if bool(sg.get("optional", false)) and (sg.get("uses", {}) as Dictionary).is_empty():
 				errors.append("%s: stage %d is optional, so it must use something" % [w, i + 1])
 			if sg.has("glue") and (float(sg["glue"]) <= 1.0 or float(sg["glue"]) > 1.2):
@@ -751,6 +809,8 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 		_err.call(w, "stack must be at least 1")
 	if d.has("stage") and not stages.has(d["stage"]):
 		_err.call(w, "unknown stage '%s'" % d["stage"])
+	if d.has("places_shape") and not VoxelDefs.is_shape(voxel_id(d["places_shape"])):
+		_err.call(w, "places_shape '%s' is not a shape block" % d["places_shape"])
 	for key in ["places_cell", "places_block"]:
 		if d.has(key) and voxel_id(d[key]) < 0:
 			_err.call(w, "%s '%s' is not a voxel material" % [key, d[key]])
@@ -778,6 +838,9 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 			_err.call(w, "unknown tool action '%s'" % a)
 	if d.get("category", "") == "container" and int(d.get("container", {}).get("slots", 0)) < 1:
 		_err.call(w, "container needs slots")
+	var cg: Array = d.get("container", {}).get("grid", [])
+	if not cg.is_empty() and (cg.size() != 2 or int(cg[0]) * int(cg[1]) != int(d.get("container", {}).get("slots", 0))):
+		_err.call(w, "container grid must be [columns, rows] with columns x rows = slots")
 	if d.get("category", "") == "food":
 		var fd: Dictionary = d.get("food", {})
 		if fd.is_empty() or float(fd.get("kcal", -1.0)) < 0.0 or float(fd.get("bulk", 0.0)) <= 0.0:

@@ -14,10 +14,20 @@ var heightmap := PackedInt32Array()      # generator surface height per column (
 ## Generator distance per column to the nearest water channel or pond, scaled so the
 ## channel edge reads like the old stream's (2.5 at the bank). Used for placement.
 var water_dist := PackedFloat32Array()
+## Generator current per column in m/s (x, z): the river and streams flow
+## downhill, ponds and dry ground are still. Read by swimming and the water shader.
+var water_flow := PackedVector2Array()
+## Springs where streams rise (water surface position), from the generator.
+var springs := PackedVector3Array()
 var generated_entities: Array = []       # entity dictionaries produced by the generator
 var gen_stats := {}
+## Blocks edited since the authority last looked (water flow reacts to them).
+## Only logged while `log_edits` is on, so generation and loading add nothing.
+var log_edits := false
+var edit_log: Array[Vector3i] = []
 var _dirty := {}
 var _solid := PackedByteArray()          # BlockRegistry solid table (refreshed by generate)
+var _shape := PackedInt32Array()         # BlockRegistry shape index per state (0 = not a shape)
 var _uniform := {}                       # block state -> shared PackedByteArray for uniform chunks
 
 
@@ -28,7 +38,7 @@ func generate(p_seed: int, threaded := true) -> void:
 		for cz in size_chunks.z:
 			for cx in size_chunks.x:
 				chunks.append(ChunkData.new(Vector3i(cx, cy, cz)))
-	_solid = VoxelDefs.solid_table()
+	refresh_tables()
 	_uniform.clear()
 	var gen := WorldGenerator.new(self, p_seed)
 	gen.run(threaded)
@@ -62,6 +72,7 @@ func regenerate_columns(cols: Array) -> void:
 ## Re-read the block tables (after BlockRegistry is reloaded).
 func refresh_tables() -> void:
 	_solid = VoxelDefs.solid_table()
+	_shape = BlockRegistry.tables()["shape"]
 
 
 ## A chunk the generator just wrote: identity palette, no data, and a uniform
@@ -127,6 +138,35 @@ func is_solid_micro(mx: int, my: int, mz: int) -> bool:
 	if (my >> 1) >= size_blocks.y:
 		return false
 	return _solid[get_micro(mx, my, mz)] == 1
+
+
+## Movement: does cell (mx, my, mz) block an AABB `box` (world metres)? A
+## solid cell or the map edge always does; a shape only where its boxes
+## overlap the box.
+func cell_blocks_box(mx: int, my: int, mz: int, box: AABB) -> bool:
+	var bx := mx >> 1
+	var bz := mz >> 1
+	if bx < 0 or bz < 0 or bx >= size_blocks.x or bz >= size_blocks.z:
+		return true
+	if (my >> 1) >= size_blocks.y:
+		return false
+	var m := get_micro(mx, my, mz)
+	if _solid[m] == 1:
+		return true
+	if m >= _shape.size() or _shape[m] == 0:
+		return false
+	var origin := Vector3(bx, my >> 1, bz)
+	var cell := AABB(Vector3(mx, my, mz) * 0.5, Vector3.ONE * 0.5)
+	for sb in VoxelDefs.shape_boxes(m):
+		var w := AABB(origin + sb.position, sb.size).intersection(cell)
+		if w.size.x > 0.0 and w.size.y > 0.0 and w.size.z > 0.0 and w.intersects(box):
+			return true
+	return false
+
+
+## True when block state m is a shape (fast: no registry lookup).
+func is_shape_state(m: int) -> bool:
+	return m >= 0 and m < _shape.size() and _shape[m] > 0
 
 
 ## True when block state m is solid (fast: no registry lookup).
@@ -211,6 +251,13 @@ func set_block(bx: int, by: int, bz: int, m: int) -> bool:
 	return true
 
 
+## Edited blocks since the last call (and clears the log).
+func take_edits() -> Array[Vector3i]:
+	var out := edit_log
+	edit_log = []
+	return out
+
+
 # --- per-block data (see ChunkData.data) -------------------------------------
 # Values that change with game time but not the look, stored with the game
 # hours they were set; readers compute the current value from both. Cleared
@@ -243,6 +290,8 @@ func get_block_data(b: Vector3i, name: String, cell := -1) -> Array:
 
 
 func _mark_edit(c: ChunkData, bx: int, by: int, bz: int) -> void:
+	if log_edits:
+		edit_log.append(Vector3i(bx, by, bz))
 	c.modified = true
 	c.version += 1
 	_dirty[c.coord] = true
@@ -302,7 +351,10 @@ func surface_block_y(bx: int, bz: int) -> int:
 ## adding an entry can reallocate one. Block tables come from BlockRegistry.
 func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	var c := chunk_at(cc)
-	var snap := {"coord": cc, "version": c.version, "center": c.blocks, "micro": c.micro.duplicate(),
+	# Copies, not references: packed arrays are shared by reference, so a block
+	# edited on the main thread while a worker meshes would otherwise change
+	# under it (a SUBDIV byte with no cells in the copied micro, a crash).
+	var snap := {"coord": cc, "version": c.version, "center": c.blocks.duplicate(), "micro": c.micro.duplicate(true),
 		"palette": c.palette.duplicate()}
 	var dirs := [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 1, 0), Vector3i(0, -1, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
 	var nb := []
@@ -315,8 +367,8 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 			nm.append({})
 			np.append(PackedInt32Array())
 		else:
-			nb.append(n.blocks)
-			nm.append(n.micro.duplicate())
+			nb.append(n.blocks.duplicate())
+			nm.append(n.micro.duplicate(true))
 			np.append(n.palette.duplicate())
 	snap["nblocks"] = nb
 	snap["nmicro"] = nm
@@ -325,6 +377,10 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	snap["solid"] = t["solid"]
 	snap["colors"] = t["colors"]
 	snap["side_as"] = t["side_as"]
+	snap["shape"] = t["shape"]
+	snap["box_first"] = t["box_first"]
+	snap["box_count"] = t["box_count"]
+	snap["boxes"] = t["boxes"]
 	snap["below_world"] = cc.y == 0
 	snap["tex"] = BlockTextures.mesh_table()   # read-only on the worker thread
 	return snap

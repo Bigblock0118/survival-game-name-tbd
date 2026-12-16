@@ -5,7 +5,7 @@
 - Smoke test **597 / 597 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles; 9 for the fire pit and ash; 12 for water containers; 14 for boiling; 27 for hot stones; 13 for the drying rack; 11 for fire-hardening; 11 for spruce resin glue; 12 for the stone knife; 10 for wild plants; 8 for cattail roots).
 - The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop. Since patch 2.1 it presses the real keys (right-click, E, Tab, F6, Esc, G) and exits with an error if a check fails; patch 2.2 adds the HUD prompts and the field guide.
 
-**Saves:** the save format is now version 9 (version 9, world generation phase 1, saves generated entities as changes only; version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
+**Saves:** the save format is now version 14 (version 14, storage: the M4 food stores became grid storage entities; version 13, M4.1 coppice shifts generated entity ids; version 12, world details: springs, fords and marsh plants change the generated entity ids; version 11, moving water, saves pending water flow, floating items' step and breath; version 10, block storage rework, saves chunk palettes as block names; version 9, world generation phase 1, saves generated entities as changes only; version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
 
 ## Decisions made for this milestone
 
@@ -157,6 +157,77 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
 
+## Also in this build: world details (first draft)
+
+Asked for by Block (2026-12-16). Smoke test 861 / 861 after merging main (20 new checks), boot test done.
+
+- **Cold water:** standing or swimming in water cools your core by `cool_per_c_hour` for every degree `skin_c` (33) is above `water_c` (8), scaled by depth (full at chest height). An hour chest-deep at 15 °C air takes you from 37 to about 33 °C (moderate hypothermia); the same hour on land doesn't cool you. `Survival.water_chill_per_hour`.
+- **Fords:** three knee-deep crossings of the river (`gen_stats.ford_z`), gravel bed, dry gravel bars on both banks, 8 cobbles each.
+- **Springs:** each stream starts at a spring pool up in the hills (`VoxelWorld.springs`).
+- **Marsh edges:** reeds, rushes and sphagnum (new items, icons and plant sprites, `where: "marsh"` in `data/plants.json`) ring every pond and spring pool on low grass or clay; cattails also grow in pond shallows.
+- `water_dist` now counts every pond at any distance (it stopped at twice a pond's radius before, so it read far too high beside small pools).
+- **Unsafe water** (Block chose the rule, open question 37): `UnsafeWater`. A pond column is one with no flowing water within 4 blocks and no spring within 5. Each sip from it, or from a container filled there (the stack carries `unsafe`), has a 3% chance (seeded by the player's sip count, so it is decided by the authority) of an upset stomach for 6 game hours: 5 health, 3 water and 60 kcal an hour, and no health recovery meanwhile. A pot or tub reaching the boil clears it; containers show "pond water (boil it)". Death by illness now reads just "illness".
+
+## Also in this build: moving water and swimming (first draft)
+
+Asked for by Block. Numbers in the `water` section of `data/survival.json`.
+
+- **Currents:** the generator stores a current per column (`VoxelWorld.water_flow`, about 0.9 m/s mid-river and 0.6 m/s in streams, slower near the banks; ponds still). Water surfaces get a new shader (`scripts/world/water.gdshader`) whose ripples drift downstream, fed a 512 × 512 flow map built once by `ChunkRenderer.refresh_flow()`.
+- **Swimming** (`scripts/player/swimming.gd`): float with your chest at the surface, swim at 2 m/s (walking is 4.3), Space up, Ctrl down, carried by the current; Space against a bank pulls you out, from swimming or wading. Wading, you feel 35% of the current.
+- **Water fills holes** (`scripts/gameplay/water_flow.gd`): every world edit is logged (`VoxelWorld.edit_log`, on once the authority is set up); an empty block beside or under water fills half a game minute later, and the new water spreads on. Only ground opened by the player (at or below the generator's surface) fills, so water never climbs banks or floods the falls between river reaches. Pending fills are saved.
+- **Breath and drowning:** a new `breath` meter (100 = full) drains over 20 game minutes with your eyes under water and refills in 3; at 0 for 4 game minutes you drown. A warning appears at 30%, and a Breath bar shows on the HUD while breath is short.
+- **Floating items** (`scripts/gameplay/floating_items.gd`): items whose parts are all wood or fibre rise to the surface and drift with the current in fixed game-time steps until a bank or the map edge stops them; stone, earth and food sink.
+- **Tests:** 33 new checks (currents, floating, diving, swim speed, pulling out at a bank, wading drift, filling and spreading, never rising, air over natural water never filling, breath, drowning, recovery, wood floats and drifts, stone sinks).
+- Not built: water draining or levels dropping, water spreading over open ground, and items floating in still ponds being blown by wind.
+
+## Also in this build: storage containers on a slot grid (first draft)
+
+Asked for by Block: proper item storage, early backpacks and placed containers, made the way each era made them. Design: [proposal](https://claude.ai/artifact/YTaR1eESKiYwuouYjUdsjq); the plan by era is in `ROADMAP.md` ("Storage and carrying containers").
+
+| What | How it works now |
+|---|---|
+| Slot grids (decided by Block) | Every container is a grid of slots, like Minecraft and Vintage Story: bark and grass baskets 3 x 2, the storage basket 4 x 4. Its shape is data (`container.grid`). |
+| Setting storage down | Right-click a basket onto the ground. It keeps what is in it. E opens it: its grid shows above your basket and hotbar. Drag, Ctrl+drag, right-click split and shift-click all work between the two. Walking away closes it. |
+| Putting things in quickly | Right-click a held stack onto placed storage. |
+| Picking it up | "Pick it up" in the panel. A basket comes back with its contents; the storage basket has to be emptied first. An empty basket can be stored inside another; a full one can't. |
+| Woven grass basket | Twined from 10 cut grass and 3 grass twine (steps recipe). Worn on the back, 6 slots, half the bark basket's weight. |
+| Coiled grass storage basket | 24 cut grass and 6 grass twine, the coils pierced with a flake. 16 slots; too big to wear. |
+| Art | Icons for both new baskets, and woven, coiled and birch-bark surfaces wrapped round placed baskets (`assets/textures/storage/`; generators `storage_tex.py` and `icons_storage.py` in the project's texture folder). |
+
+Code: `Storage` (new helper) holds the rules; the authority only gained `inventory_view`, `request_store_close` and `request_store_take_up` and forwards E and right-click. `Inventory` understands a `store:N` area that exists only in `Storage.view`, so open storage is never saved into the player. Saves: folding the M4 food stores into grid storage changed the entity format, so `SaveSystem.VERSION` is now 14 and older saves are refused.
+
+**Woodworking for the bigger containers** (brought forward from M5 because Block asked for the containers and the systems to craft them):
+
+| What | How it works now |
+|---|---|
+| Wooden wedges | Carve raw timber into 4 wedges (steps recipe, cutting tool). |
+| Wooden mallet | Carve raw timber into a mallet: a tool with a new "drive" crafting action and its own Splitting skill. |
+| Split planks | Raw timber on the ground, recipe "Split planks": tap a wedge in with the mallet (the wedge is used up), drive it down the length, hew the faces: 2 planks of the timber's species and condition. Green planks season in a woodpile. |
+| Split-plank box | 6 planks and 4 cordage. 5 x 4 slots; placed only, emptied before it is picked up. |
+| Pack frame | A bent stick, 2 planks and 6 cordage, like Ötzi's. Worn on the back: 4 x 3 slots. |
+
+One existing check changed on purpose: "one pattern recipe: the message names it" used raw timber, which now has several recipes, so it passes the spade recipe alone.
+
+Not built yet: container wear, the belt pouch, hide bags, withy baskets and chests (see the roadmap, open questions 44 to 46). **Food stores folded in:** the lidded bark box and the lined storage pit from M4 are now grid storage too (`Storage`; `FoodStores` is gone). The box is a 3 x 2 grid, the pit 4 x 3; E opens both, and any item can go in, not only food. Each keeps its spoil rate (box 0.8x, sealed 0.5x, pit by its lining and 6 °C cooler), set by `container.spoil_mult` and `sealed_mult`; the plank box is 0.9x, and open baskets spoil food at the shade rate. Food left in any set-down container now spoils, and placed storage can't share a spot with fires, racks, woodpiles, tubs or mortars. Saves: version 14, because the old `store` entities changed shape.
+
+Tests: 34 new smoke-test checks (10 for the woodworking chain) (crafting both baskets, setting down, opening, moving, splitting, shift-click, right-click deposit, picking up full and empty, walking away). The boot test still passes.
+
+## Also in this build: block shapes, posts and bedding (step 2 of M5's groundwork)
+
+Decided by Block: shapes before chunk streaming; gravity for placed building parts only (question 35); posts hewn from raw timber and leaf litter gathered under trees.
+
+- **Shapes** are block states with a `shape` in `data/blocks.json`: boxes in 1/16 m inside a 1 m block. The mesher draws them in their own pass (a box face on the block edge is hidden by an opaque neighbour). The mover collides with the boxes, so you can stand beside a post in its block. The raycast hits the boxes, not the whole block. A shape is never solid and doesn't hide the faces next to it.
+- **Placing and taking down** (`Shapes`): right-click places a shape item into the block in front of the aimed face, if that block is empty and something holds it up. The item (species, condition, quality) is kept in the block's per-block data. A swing, by hand or with any tool, takes it down whole and gives the same item back.
+- **Gravity** (Block's rule): a placed part rests on a solid block top (any solid cell of the top layer) or on a post. When that goes, the part falls and lands as its item, checked in the same waves as slumping, so a stack of posts comes down one after another. Natural ground never falls this way.
+- **Wooden post:** hewn from raw timber with a hand axe or a hafted axe (a two-step recipe; new `chop` craft tool and a Hewing skill). It is 25 cm square and 1 m tall, and posts stack.
+- **Leaf litter:** E on open ground within 4 m of an oak or birch gathers an armful (tall grass there is pulled first). That spot gives none for 3 game days (per-block data). Laid on the ground it is bedding, 12.5 cm deep: sleeping on it needs no extra warmth (the bare ground costs 3 °C).
+- **Textures:** icons for both items, and block faces for the post (hewn side, end-grain top) and the bedding (two leaf-litter variants), made with the same generator as the rest. On the ground, the post uses the wood detail texture from PR 51 and the litter its soft detail, each tinted with the item's colour.
+- **Performance:** a worst-case built-up chunk, with 1,024 posts and beds in every other block of its upper half, meshes in 11.4 ms on one thread (12,288 triangles). That is about the same as the worst-case dug chunk. The other mesh and edit numbers are unchanged.
+- **Saves:** no format change. New block types are saved by name, and the post's item is in per-block data, which is already saved.
+- **Not yet:** facing (oriented shapes), sloped faces for roofs, panels, fences, beams and their spans, and a support check sideways (beams). These come with the next M5 steps.
+
+Smoke test 822 with main merged in (17 new checks). Boot test clean.
+
 ## Also in this build: block storage rework (step 1 of M5's groundwork)
 
 Decided by Block (open question 13, phasing in "Code structure" in `ROADMAP.md`). Nothing changes in play; this makes room for the many block types M5 building brings.
@@ -194,6 +265,24 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 - `player_survival.gd` (`PlayerSurvival`): stepping the meters and fires, warmth, water depth, death and respawn, eating, drinking and sleeping.
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
+
+## Also in this build: M4.1 batch 2, coppice, traps and cords (first draft)
+
+- Hazel coppice (forest) and willow shoots (banks only, new `where: "bank"`) are wild plants cut with an axe or a sharp flake (`dig.with: "cut"` in `data/plants.json`, handled by `Gathering`): green hazel or willow poles and withies; they regrow. New wood materials hazel and willow, fibre materials willow bast and sinew, role `withy`.
+- The wooden spear is carved from a pole (Block's answer to question 39).
+- Traps (`Traps`, entity type `trap`, numbers under `traps` in `data/animals.json`): snare, deadfall (needs a heavy stone), basket fish trap and baited gorge line. A chance per game hour per species living there and active then; E takes the catch as a carcass, then the trap. Snare cords snap by material.
+- Leister (fish spear, `fish_mult`), inner-bark cord from withies (a recipe part can now set its own material) and sinew cord.
+- Save version 13: the new coppice plants shift generated entity ids.
+- Icons for poles, withies, the four traps and the leister; plant sprites for hazel and willow. Traps are drawn as simple flat-coloured shapes. 23 new smoke checks.
+
+## Also in this build: M4.1 batch 1, animals, hunting and butchery (first draft)
+
+- Block put M4.1 next once M4 landed; it is built in five batches (see ROADMAP). Batch 1 adds the first animals: hares, grouse, brown trout and wolves (`Animals`, numbers in `data/animals.json`, entity type `animal`). Animals are spawned out of sight near each player to each species' limit, in its habitat, and removed when every player is far off. Movement uses the frame's real time (capped); every timer uses game time.
+- Hunting (`Hunting`): left click strikes with a club, throwing stick or wooden spear; right click throws a throwing stick or spear (`request_throw`), which lands on the ground to pick up. Damage scales with tool quality; throws are sure close in and chancier far off or at a running animal.
+- Wolves come on some nights from day 2, bite (health), wake a sleeper, keep out of firelight, and run after two hits or half their health; they leave by morning.
+- Butchery (`Butchery`, entity type `carcass`): hold left click with a sharp flake, stone knife, scraper or hand axe to skin (or pluck), gut and joint; outputs are pelts, feathers, raw meat or fish, bone, sinew and animal fat. Carcasses spoil like raw meat and pass their freshness on.
+- New items with icons: club, throwing stick, wooden spear (fire-hardenable), stone scraper (knapped from a nodule), hare and wolf pelts, feathers, sinew, bone, animal fat. Raw fish and meat now have real sources.
+- Animals are drawn as simple flat-coloured shapes until the textures thread's models land. Smoke tests turn wildlife off except in the new animal test (22 new checks).
 
 ## Also in this build: M4 bowls and food storage (first draft)
 

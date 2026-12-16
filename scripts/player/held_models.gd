@@ -1,0 +1,288 @@
+class_name HeldModels
+extends RefCounted
+## First-person models of held tools, built from joined parts: a haft or
+## shaft, a knapped stone head (a faceted biface), lashing wound round the
+## joint, carved or fire-hardened points. Each model is built in its own
+## frame (the grip at the origin, the shaft along +Y) and tilted forward as a
+## whole, so parts stay connected while it swings. ActionFeedback calls
+## build(); a tool with no model here falls back to its simple shape.
+##
+## look arrays are [texture key, flat colour, tint] and become materials
+## through the mat Callable (ActionFeedback._material).
+
+const WOOD := ["surface.wood", Color(0.62, 0.48, 0.32), Color(0.86, 0.76, 0.62)]
+const PEELED := ["surface.wood", Color(0.66, 0.54, 0.38), Color(0.95, 0.86, 0.72)]
+const BIRCH := ["bark.birch", Color(0.82, 0.8, 0.74), Color(0.85, 0.85, 0.85)]
+const SCORCHED := ["surface.wood", Color(0.36, 0.26, 0.17), Color(0.5, 0.4, 0.3)]
+const CHAR := ["surface.char", Color(0.16, 0.12, 0.1), Color(1.3, 1.25, 1.2)]
+const CHERT := ["detail.stone", Color(0.34, 0.33, 0.37), Color(0.46, 0.45, 0.5)]
+const CORTEX := ["detail.stone", Color(0.72, 0.66, 0.55), Color(0.9, 0.84, 0.72)]
+const STONE := ["surface.stone", Color(0.45, 0.44, 0.46), Color(0.92, 0.9, 0.88)]
+const CORD := ["detail.fibre", Color(0.55, 0.43, 0.3), Color(0.72, 0.58, 0.4)]
+const PITCH := ["surface.char", Color(0.12, 0.09, 0.07), Color(0.9, 0.8, 0.7)]
+const GREEN_WOOD := ["surface.wood", Color(0.5, 0.58, 0.34), Color(0.72, 0.82, 0.56)]
+
+
+static func has_model(tool_id: String) -> bool:
+	return tool_id in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade",
+		"hammerstone", "stone_hand_axe", "hafted_stone_axe", "stone_knife", "tongs", "fire_drill", "bow_drill"]
+
+
+## The model for tool_id, or null when it has none.
+static func build(tool_id: String, mat: Callable) -> Node3D:
+	if not has_model(tool_id):
+		return null
+	var t := Node3D.new()
+	t.rotation_degrees = Vector3(-35, 0, 0)
+	match tool_id:
+		"digging_stick_improvised":
+			# A crooked dead branch, bark on, with a knot stub and a broken end.
+			var pts := [Vector3(0, -0.26, 0), Vector3(0.012, 0.1, 0.004), Vector3(-0.01, 0.42, -0.004), Vector3(0.004, 0.64, 0)]
+			for i in 3:
+				seg(t, pts[i], pts[i + 1], 0.022 - i * 0.002, 0.02 - i * 0.002, mat.call(BIRCH))
+			seg(t, Vector3(0.012, 0.1, 0.004), Vector3(0.045, 0.14, 0.006), 0.009, 0.006, mat.call(BIRCH))
+			seg(t, Vector3(0.004, 0.64, 0), Vector3(0.006, 0.665, 0), 0.016, 0.012, mat.call(WOOD), 7)
+		"digging_stick_basic":
+			# Bark left on the shaft; a carved, faceted point of bare wood.
+			seg(t, Vector3(0, -0.26, 0), Vector3(0, 0.48, 0), 0.022, 0.021, mat.call(BIRCH))
+			seg(t, Vector3(0, 0.48, 0), Vector3(0, 0.52, 0), 0.021, 0.019, mat.call(WOOD), 7)
+			seg(t, Vector3(0, 0.52, 0), Vector3(0, 0.68, 0), 0.019, 0.002, mat.call(WOOD), 6)
+		"digging_stick_refined":
+			# Peeled and smoothed; the point fire-hardened, scorched into black.
+			seg(t, Vector3(0, -0.26, 0), Vector3(0, 0.48, 0), 0.02, 0.019, mat.call(PEELED), 12)
+			seg(t, Vector3(0, 0.48, 0), Vector3(0, 0.56, 0), 0.019, 0.013, mat.call(SCORCHED), 12)
+			seg(t, Vector3(0, 0.56, 0), Vector3(0, 0.69, 0), 0.013, 0.001, mat.call(CHAR), 12)
+		"wooden_spade":
+			# One piece: a round shaft swelling into a flat carved blade.
+			seg(t, Vector3(0, -0.26, 0), Vector3(0, 0.46, 0), 0.019, 0.019, mat.call(PEELED), 10)
+			seg(t, Vector3(0, 0.46, 0), Vector3(0, 0.53, 0), 0.019, 0.026, mat.call(PEELED), 10)
+			var blade := MeshInstance3D.new()
+			blade.mesh = lens(paddle(0.13, 0.22), 0.024, false, 0)
+			blade.material_override = mat.call(WOOD)
+			blade.position = Vector3(0, 0.63, 0)
+			t.add_child(blade)
+		"hammerstone":
+			# A rounded river cobble, its striking ends pecked rough and pale.
+			t.rotation_degrees = Vector3(-15, 0, 20)
+			var cob := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 0.05
+			sm.height = 0.09
+			sm.radial_segments = 14
+			sm.rings = 7
+			cob.mesh = sm
+			cob.scale = Vector3(1.0, 1.0, 0.82)
+			cob.position.y = 0.02
+			cob.material_override = mat.call(STONE)
+			t.add_child(cob)
+		"stone_hand_axe":
+			# A bifacial hand axe: flake scars on both faces, cortex left on the butt.
+			t.rotation_degrees = Vector3(-20, 0, 0)
+			var head := MeshInstance3D.new()
+			head.mesh = lens(teardrop(0.15, 0.092), 0.042, true, 11)
+			head.material_override = mat.call(CHERT)
+			head.position.y = 0.05
+			t.add_child(head)
+		"hafted_stone_axe":
+			t.rotation_degrees = Vector3(-30, 55, 0)   # bit turned toward the view
+			# A knapped head set through the split top of a haft, glued with
+			# pitch and bound with lashing above and below it.
+			seg(t, Vector3(0, -0.26, 0), Vector3(0, 0.44, 0), 0.019, 0.017, mat.call(PEELED), 10)
+			var knob := MeshInstance3D.new()
+			var km := SphereMesh.new()
+			km.radius = 0.024
+			km.height = 0.04
+			knob.mesh = km
+			knob.position.y = -0.26
+			knob.material_override = mat.call(PEELED)
+			t.add_child(knob)
+			var head := MeshInstance3D.new()
+			head.mesh = lens(teardrop(0.2, 0.1, true), 0.038, true, 23)
+			head.material_override = mat.call(CHERT)
+			# Outline length forward (the broad bit ahead of the haft, the
+			# narrow butt through it), flat faces to the sides.
+			head.transform = Transform3D(Basis(Vector3.UP, Vector3.FORWARD, Vector3.LEFT), Vector3(0, 0.36, -0.06))
+			t.add_child(head)
+			pitch_blob(t, Vector3(0, 0.36, 0), 0.021, mat.call(PITCH))
+			lash(t, Vector3(0, 0.30, 0), Vector3.UP, 0.021, 0.035, 5, mat.call(CORD))
+			lash(t, Vector3(0, 0.42, 0), Vector3.UP, 0.02, 0.03, 4, mat.call(CORD))
+			lash(t, Vector3(0, 0.36, 0), Vector3(0, 1, 1).normalized(), 0.028, 0.012, 2, mat.call(CORD))
+			lash(t, Vector3(0, 0.36, 0), Vector3(0, 1, -1).normalized(), 0.028, 0.012, 2, mat.call(CORD))
+		"stone_knife":
+			# A sharp flake set in a wooden handle, bound and glued.
+			t.rotation_degrees = Vector3(-60, 0, 0)
+			seg(t, Vector3(0, -0.07, 0), Vector3(0, 0.055, 0), 0.016, 0.017, mat.call(PEELED), 10)
+			var blade := MeshInstance3D.new()
+			blade.mesh = lens(leaf(0.12, 0.034), 0.009, true, 31)
+			blade.material_override = mat.call(CHERT)
+			blade.position = Vector3(0, 0.1, 0)
+			blade.rotation_degrees = Vector3(0, 90, 0)
+			t.add_child(blade)
+			pitch_blob(t, Vector3(0, 0.06, 0), 0.0165, mat.call(PITCH))
+			lash(t, Vector3(0, 0.045, 0), Vector3.UP, 0.018, 0.03, 5, mat.call(CORD))
+		"tongs":
+			# A green stick split down most of its length and bent apart,
+			# bound at the hinge so it doesn't split further.
+			for sx: float in [-1.0, 1.0]:
+				var a := Vector3(0.004 * sx, -0.2, 0)
+				var b := Vector3(0.028 * sx, 0.06, 0)
+				var c := Vector3(0.014 * sx, 0.3, 0)
+				seg(t, a, b, 0.008, 0.008, mat.call(GREEN_WOOD), 7)
+				seg(t, b, c, 0.008, 0.006, mat.call(GREEN_WOOD), 7)
+			seg(t, Vector3(0, -0.26, 0), Vector3(0, -0.19, 0), 0.012, 0.011, mat.call(GREEN_WOOD), 8)
+			lash(t, Vector3(0, -0.2, 0), Vector3.UP, 0.013, 0.03, 4, mat.call(CORD))
+		"fire_drill":
+			# A straight spindle, its tip blackened from drilling.
+			t.rotation_degrees = Vector3(-20, 0, 0)
+			seg(t, Vector3(0, -0.2, 0), Vector3(0, 0.3, 0), 0.009, 0.009, mat.call(PEELED), 8)
+			seg(t, Vector3(0, -0.23, 0), Vector3(0, -0.2, 0), 0.006, 0.009, mat.call(CHAR), 8)
+		"bow_drill":
+			# A bent bow with its cord taken once round the spindle.
+			t.rotation_degrees = Vector3(-10, 0, 0)
+			var bow: Array[Vector3] = []
+			for i in 7:
+				var u := -1.0 + i / 3.0
+				bow.append(Vector3(u * 0.24, 0.05 * (1.0 - u * u), 0))
+			for i in 6:
+				seg(t, bow[i], bow[i + 1], 0.011, 0.011, mat.call(BIRCH), 7)
+			var sp := Vector3(0.03, 0.0, 0.02)
+			seg(t, sp + Vector3(0, -0.14, 0), sp + Vector3(0, 0.16, 0), 0.008, 0.008, mat.call(PEELED), 8)
+			seg(t, bow[0], sp + Vector3(-0.009, 0.0, 0), 0.0018, 0.0018, mat.call(CORD), 4)
+			seg(t, sp + Vector3(0.009, 0.0, 0), bow[6], 0.0018, 0.0018, mat.call(CORD), 4)
+			lash(t, sp, Vector3.UP, 0.0095, 0.006, 1, mat.call(CORD))
+	return t
+
+
+## A tapered round part from a to b (radii r0 at a, r1 at b).
+static func seg(root: Node3D, a: Vector3, b: Vector3, r0: float, r1: float, m: Material, sides := 9) -> MeshInstance3D:
+	var cm := CylinderMesh.new()
+	cm.bottom_radius = r0
+	cm.top_radius = r1
+	cm.height = a.distance_to(b)
+	cm.radial_segments = sides
+	cm.rings = 1
+	var mi := MeshInstance3D.new()
+	mi.mesh = cm
+	mi.material_override = m
+	var y := (b - a).normalized()
+	var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
+	mi.transform = Transform3D(Basis(x, y, x.cross(y)), (a + b) * 0.5)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+	return mi
+
+
+## Lashing: `turns` cord rings wound side by side round a part, over `width`
+## along axis.
+static func lash(root: Node3D, center: Vector3, axis: Vector3, r: float, width: float, turns: int, m: Material) -> void:
+	var cord_r := maxf(0.0018, width / float(maxi(1, turns)) * 0.5)
+	var y := axis.normalized()
+	var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
+	var basis := Basis(x, y, x.cross(y))
+	for i in turns:
+		var tm := TorusMesh.new()
+		tm.inner_radius = r
+		tm.outer_radius = r + cord_r * 2.0
+		tm.rings = 14
+		tm.ring_segments = 5
+		var mi := MeshInstance3D.new()
+		mi.mesh = tm
+		mi.material_override = m
+		var off := (float(i) - float(turns - 1) * 0.5) * cord_r * 2.0
+		mi.transform = Transform3D(basis, center + y * off)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mi)
+
+
+## A lump of pitch glue round a joint.
+static func pitch_blob(root: Node3D, at: Vector3, r: float, m: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = r
+	sm.height = r * 1.2
+	sm.radial_segments = 10
+	sm.rings = 5
+	mi.mesh = sm
+	mi.position = at
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+
+
+## A biconvex slab from a closed outline in the XY plane, thick along Z and
+## thin at the edge. knapped: flat-shaded with a ring of irregular flake
+## scars between edge and ridge (seeded), else smooth.
+static func lens(outline: PackedVector2Array, thick: float, knapped: bool, seed: int) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var n := outline.size()
+	var c := Vector2.ZERO
+	for p in outline:
+		c += p
+	c /= float(n)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1 if knapped else 0)
+	for side: float in [1.0, -1.0]:
+		var mid: Array[Vector3] = []
+		for i in n:
+			var k := 0.55 + (rng.randf_range(-0.12, 0.12) if knapped else 0.0)
+			var p := c + (outline[i] - c) * k
+			var z := thick * 0.5 * (0.72 + (rng.randf_range(-0.12, 0.12) if knapped else 0.0)) * side
+			mid.append(Vector3(p.x, p.y, z))
+		var top := Vector3(c.x, c.y, thick * 0.5 * side)
+		for i in n:
+			var j := (i + 1) % n
+			var e0 := Vector3(outline[i].x, outline[i].y, 0)
+			var e1 := Vector3(outline[j].x, outline[j].y, 0)
+			_tri(st, e0, e1, mid[j], side)
+			_tri(st, e0, mid[j], mid[i], side)
+			_tri(st, mid[i], mid[j], top, side)
+	st.generate_normals()
+	return st.commit()
+
+
+static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, side: float) -> void:
+	# Wind so the front faces outward on both faces of the slab.
+	if side > 0.0:
+		for v in [a, c, b]:
+			st.add_vertex(v)
+	else:
+		for v in [a, b, c]:
+			st.add_vertex(v)
+
+
+## A teardrop outline (point up along +Y), centred on the origin; flipped
+## puts the round end up.
+static func teardrop(length: float, width: float, flipped := false) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in 16:
+		var a := float(i) / 16.0 * TAU
+		var y := -cos(a)
+		var w := sin(a) * width * 0.5 * (0.55 + 0.45 * (1.0 - y) * 0.5) * sqrt(maxf(0.0, 1.0 - 0.15 * y))
+		pts.append(Vector2(w, y * length * 0.5 * (-1.0 if flipped else 1.0)))
+	return pts
+
+
+## A long, narrow flake blade: straight back, curved edge, pointed tip.
+static func leaf(length: float, width: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in 14:
+		var a := float(i) / 14.0 * TAU
+		var y := -cos(a)
+		var w := sin(a) * width * 0.5 * (1.15 - 0.6 * maxf(0.0, y))
+		if w < 0.0:
+			w *= 0.45   # the thick back
+		pts.append(Vector2(w, y * length * 0.5))
+	return pts
+
+
+## A spade blade: rounded shoulders, slightly narrowing to a rounded edge.
+static func paddle(width: float, length: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in 20:
+		var a := float(i) / 20.0 * TAU
+		var y := -cos(a)
+		var w := signf(sin(a)) * pow(absf(sin(a)), 0.6) * width * 0.5 * (0.92 - 0.12 * y)
+		pts.append(Vector2(w, signf(y) * pow(absf(y), 0.8) * length * 0.5))
+	return pts

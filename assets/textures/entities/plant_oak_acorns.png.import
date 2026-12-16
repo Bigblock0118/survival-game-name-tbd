@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b3g45fhmfv68o"
+path="res://.godot/imported/plant_oak_acorns.png-d416f50d9bf41b526af30067bb890c23.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_oak_acorns.png"
+dest_files=["res://.godot/imported/plant_oak_acorns.png-d416f50d9bf41b526af30067bb890c23.image"]
+
+[params]
+

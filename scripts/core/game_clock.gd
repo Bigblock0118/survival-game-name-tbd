@@ -43,5 +43,9 @@ func label() -> String:
 
 ## Sun elevation factor: 0 at night, 1 at noon. Early spring: ~06:20 to ~18:40.
 func daylight() -> float:
-	var h := hour_of_day()
+	return daylight_at(hour_of_day())
+
+
+## Daylight at an hour of the day (0-24): 0 at night, 1 at noon.
+static func daylight_at(h: float) -> float:
 	return clampf(sin((h - 6.33) / 12.33 * PI), 0.0, 1.0) if h > 6.33 and h < 18.66 else 0.0

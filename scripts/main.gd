@@ -101,6 +101,7 @@ func _start_world() -> void:
 	guide_panel.setup()
 	craft_panel.guide_requested.connect(func(page): _open_guide(page, craft_panel.wp_id))
 	player.workpiece_opened.connect(_open_workpiece)
+	player.storage_opened.connect(_open_storage)
 	apply_quality(quality)
 	hud.message("Early spring, day 1. You have nothing. F1 shows the controls, Tab opens the inventory, G the field guide.", 10.0)
 	hud.message("Look for fallen sticks under the trees, stones along the stream and chert nodules on the limestone hill to the east. G → \"Your first day\" walks you through the first tools.", 14.0)
@@ -331,6 +332,16 @@ func _open_workpiece(id: int) -> void:
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
 
+## E on placed storage: the inventory opens with its slot grid on top.
+func _open_storage(_id: int) -> void:
+	if get_tree().paused:
+		return
+	_close_panels()
+	inv_panel.open_store()
+	player.input_enabled = false
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
 func _set_paused(p: bool) -> void:
 	get_tree().paused = p
 	hud.set_paused(p)
@@ -400,13 +411,14 @@ func _update_lighting() -> void:
 
 func _update_hud() -> void:
 	var inv := authority.inventory(1)
-	hud.set_clock(clock.label())
+	hud.set_clock(clock.label(), clock.hour_of_day())
 	var v := authority.vitals(1)
 	hud.set_vitals(v, authority.air_c(), authority.felt_c(1), authority.warmth_breakdown(1))
 	hud.set_sleeping(bool(v.get("asleep", false)), "Sleeping...  %s\nTime runs x%.0f.  %.0f h of tiredness left.  Z to get up." % [
 		clock.label(), clock.time_scale, float(v["awake"])])
 	hud.set_inventory(inv)
 	hud.set_load(authority.carry_kg(1), authority.load_speed_factor(1), authority.can_sprint_load(1), authority.heavy_kg())
+	hud.set_status(HudStatus.badges(v, authority.felt_c(1), authority.warmth_breakdown(1), authority.load_speed_factor(1), authority.can_sprint_load(1)))
 	var info := _target_info()
 	hud.set_target(info[0], info[1], info[2])
 	hud.set_progress(authority.work_progress(1, player.target) if not player.target.is_empty() else 0.0)
@@ -501,10 +513,11 @@ func _target_info() -> Array:
 					info = "Picked clean: grows back in about %s" % Fires.game_time(Gathering.regrow_left(authority, e))
 					acts.append(["E", "Nothing to gather yet", false])
 				elif Gathering.plant_dug(e) and not e.has("left"):
-					if Gathering.can_dig_plant(tool):
-						acts.append(["Hold LMB", "Dig out %s (%d/%d)" % [", ".join(pg), int(e.get("dig_work", 0)), Gathering.dig_plant_swings(e, tool)], true])
+					var verb := "Cut" if Gathering.dig_action(e) == "cut" else "Dig out"
+					if Gathering.can_dig_plant(tool, e):
+						acts.append(["Hold LMB", "%s %s (%d/%d)" % [verb, ", ".join(pg), int(e.get("dig_work", 0)), Gathering.dig_plant_swings(e, tool)], true])
 					else:
-						acts.append(["Hold LMB", "Digging the roots out needs a digging stick", false])
+						acts.append(["Hold LMB", Gathering.dig_hint(e).trim_suffix("."), false])
 				else:
 					acts.append(["E", "Gather %s by hand" % ", ".join(pg), true])
 			"workpiece":
@@ -598,6 +611,11 @@ func _target_info() -> Array:
 				title = wl[0].trim_suffix(".")
 				info = "  ·  ".join(wl.slice(1))
 				acts.append(["E", "Take the driest piece", true])
+			"storage":
+				var sl := Storage.describe(e)
+				title = sl[0].get_slice(":", 0)
+				info = sl[0].get_slice(": ", 1)
+				acts.append(["E", "Open it", true])
 			"mortar":
 				var ml := Mortars.describe(e)
 				title = ml[0].get_slice(":", 0)
@@ -606,12 +624,24 @@ func _target_info() -> Array:
 					acts.append(["Hold LMB", "Pound with the hammerstone" if Mortars.is_pestle(tool) else "Pound it with a hammerstone", Mortars.is_pestle(tool)])
 				var nothing: bool = Mortars.loaded(e) == 0 and (e["done"] as Array).is_empty()
 				acts.append(["E", "Pick up the mortar" if nothing else "Take the food out", true])
-			"store":
-				var sl := FoodStores.describe(e)
-				title = sl[0].get_slice(":", 0)
-				info = "  ·  ".join([sl[0].get_slice(": ", 1)] + Array(sl.slice(1)))
-				var empty_store: bool = (e["stacks"] as Array).is_empty()
-				acts.append(["E", "Take food out" if not empty_store else ("Pick up the box" if e["kind"] == "box" else "Take up the lining"), true])
+			"animal":
+				title = Animals.describe(authority, e)
+				if Hunting.can_strike(tool):
+					acts.append(["LMB", "Strike it", true])
+				else:
+					acts.append(["LMB", "Strike it with a club, throwing stick or spear", false])
+				if Hunting.can_throw(tool):
+					acts.append(["RMB", "Throw the %s" % ItemDefs.item_name(tool).to_lower(), true])
+			"trap":
+				title = Traps.describe(e)
+				acts.append(["E", "Take the catch" if str(e["catch"]) != "" else "Take up the trap", true])
+			"carcass":
+				title = Butchery.describe(e)
+				var cur := Butchery.current(e)
+				if Butchery.can_butcher(tool):
+					acts.append(["Hold LMB", "%s it" % str(cur.get("verb", "Butcher")), true])
+				else:
+					acts.append(["Hold LMB", "Butcher it with a sharp flake, stone knife, scraper or hand axe", false])
 			"rack":
 				var rl := DryingRacks.describe(e)
 				title = rl[0].trim_suffix(".")
@@ -741,20 +771,16 @@ func _rmb_action(t: Dictionary) -> Array:
 		if Mortars.grinds(item):
 			return ["RMB", "Put the %s in the mortar" % name, Mortars.loaded(entities.get_entity(t["id"])) < Mortars.MAX_LOAD]
 		return ["RMB", "Only acorns, dried cattail roots and red ochre grind in the mortar", false]
-	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "store":
-		var se := entities.get_entity(t["id"])
-		if Spoilage.perishable(item):
-			return ["RMB", "Store the %s" % name, FoodStores.count(se) < FoodStores.slots(se)]
-		return ["RMB", "Only food goes in a food store", false]
-	if FoodStores.is_box_item(item):
-		return ["RMB", "Set the box down here", t.get("kind", "") == "voxel"]
-	if FoodStores.is_lining(item) and t.get("kind", "") == "voxel" and t.get("normal", Vector3i.ZERO) == Vector3i(0, 1, 0) and FoodStores.is_pit_floor(authority, t["micro"]) \
-			and authority.count_item(1, item) >= FoodStores.lining_count(item):
-		return ["RMB", "Line the pit with %d %s to store food" % [FoodStores.lining_count(item), name], true]
+	if Storage.wants_pit(authority, 1, item, t):
+		return ["RMB", "Line the pit with %d %s to store food" % [Storage.lining_count(item), name], true]
 	if Mortars.is_mortar_item(item):
 		return ["RMB", "Set the mortar down here", t.get("kind", "") == "voxel"]
 	if DryingRacks.is_rack_item(item):
 		return ["RMB", "Set up the drying rack here", t.get("kind", "") == "voxel"]
+	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "storage":
+		return ["RMB", "Put the %s in" % name, true]
+	if Storage.is_placeable(item):
+		return ["RMB", "Set the %s down here as storage" % name, t.get("kind", "") == "voxel"]
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "vessel":
 		if Boiling.boils(item):
 			return ["RMB", "Put the %s in the tub to boil" % name, true]

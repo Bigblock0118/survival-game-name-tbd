@@ -133,6 +133,36 @@ static func color(m: int) -> Color:
 	return (_t()["colors"] as PackedColorArray)[m] if m >= 0 and m < state_count() else Color(1, 0, 1)
 
 
+## True when block state m is a shape (post, bedding...): not a full cube,
+## never solid, placed and taken down as a whole 1 m block.
+static func is_shape(m: int) -> bool:
+	return m >= 0 and m < state_count() and (_t()["shape"] as PackedInt32Array)[m] > 0
+
+
+## Item a shape comes back as ("" for other blocks).
+static func drops(m: int) -> String:
+	return (_t()["drops"] as PackedStringArray)[m] if m >= 0 and m < state_count() else ""
+
+
+## A shape that holds up a shape placed on it (a post).
+static func carries(m: int) -> bool:
+	return m >= 0 and m < state_count() and (_t()["carries"] as PackedByteArray)[m] == 1
+
+
+## The boxes of shape state m, as AABBs inside a block at the origin.
+static func shape_boxes(m: int) -> Array[AABB]:
+	var out: Array[AABB] = []
+	if not is_shape(m):
+		return out
+	var t := _t()
+	var bx: PackedFloat32Array = t["boxes"]
+	var f: int = (t["box_first"] as PackedInt32Array)[m]
+	for k in (t["box_count"] as PackedInt32Array)[m]:
+		var i := (f + k) * 6
+		out.append(AABB(Vector3(bx[i], bx[i + 1], bx[i + 2]), Vector3(bx[i + 3] - bx[i], bx[i + 4] - bx[i + 1], bx[i + 5] - bx[i + 2])))
+	return out
+
+
 static func material_name(m: int) -> String:
 	return (_t()["labels"] as PackedStringArray)[m] if m >= 0 and m < state_count() else "?"
 

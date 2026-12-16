@@ -47,6 +47,7 @@ func _run() -> void:
 	_test_data()
 	_test_guide()
 	_test_units()
+	_test_hud()
 	_test_quality()
 	_test_inventory()
 	_test_durability_rules()
@@ -90,11 +91,20 @@ func _run() -> void:
 	_test_m4_smoking(_find_flat_site(230, 212))
 	_test_m4_bowls_storage(_find_flat_site(224, 218))
 	_test_m4_embers(_find_flat_site(236, 176))
+	_test_m41_animals(_find_flat_site(300, 300))
+	_test_m41_coppice()
+	_test_m41_traps(_find_flat_site(320, 260))
+	_test_storage(_find_flat_site(300, 260))
+	_test_planks_and_frames(_find_flat_site(310, 280))
 	_test_wild_foods()
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
+	_test_swimming()
+	_test_water_world()
+	_test_world_details()
 	_test_save_load(site)
 	_test_block_storage(_find_flat_site(90, 200))
+	_test_shapes(_find_flat_site(120, 230))
 	report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(site) + Vector3(40, 0, 40), 200)
 	_test_heavy_digging(site)
 	_test_async_remesh(site)
@@ -324,6 +334,69 @@ func _test_textures() -> void:
 		if BlockTextures.entity_layer("bark." + sp) <= 0 or BlockTextures.entity_layer("endgrain." + sp) <= 0:
 			no_wood.append(String(sp))
 	check(no_wood.is_empty(), "every tree species has bark and end grain for logs and stumps (missing: %s)" % ", ".join(no_wood))
+	var no_surf: Array[String] = []
+	for k in ["surface.wood", "surface.char", "surface.ash", "surface.tinder", "surface.stone", "detail.stone", "detail.wood", "detail.fibre", "detail.soft"]:
+		if BlockTextures.entity_layer(k) <= 0:
+			no_surf.append(k)
+	check(no_surf.is_empty(), "built pieces and items on the ground have their surface and detail textures (missing: %s)" % ", ".join(no_surf))
+	check(EntityViews.ground_detail("chert_nodule") == "stone" and EntityViews.ground_detail("stick") == "wood"
+		and EntityViews.ground_detail("cordage") == "fibre" and EntityViews.ground_detail("meat_raw") == "soft",
+		"items on the ground pick a stone, wood, fibre or soft detail texture")
+	var gd := EntityViews.tex_data("detail.wood", 2, 1.25)
+	check(gd.r > 0.0 and is_equal_approx(gd.g, 2.0), "ground items use the tinted three-sided texture mode")
+	var no_sprite: Array[String] = []
+	for sp in GameData.plants_cfg("species"):
+		if BlockTextures.entity_layer("plant." + String(sp)) <= 0:
+			no_sprite.append(String(sp))
+	check(no_sprite.is_empty(), "every wild plant species has a sprite (missing: %s)" % ", ".join(no_sprite))
+	var bad_models: Array[String] = []
+	var flat := func(_look: Array) -> Material: return StandardMaterial3D.new()
+	for tid in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "hammerstone",
+			"stone_hand_axe", "hafted_stone_axe", "stone_knife", "tongs", "fire_drill", "bow_drill"]:
+		var hm := HeldModels.build(tid, flat)
+		if hm == null or hm.get_child_count() == 0:
+			bad_models.append(tid)
+		if hm != null:
+			hm.free()
+	check(bad_models.is_empty() and HeldModels.build("stick", flat) == null,
+		"every hand tool has a jointed held model; other items fall back (missing: %s)" % ", ".join(bad_models))
+	check(load(EntityViews.FLAME_SHADER) is Shader and load(EntityViews.SURFACE_SHADER) is Shader,
+		"the fire flame and built-piece shaders load")
+	# Mortars, bark boxes and lined pits are drawn textured (stone, birch bark, grass).
+	var em := EntityManager.new()
+	var ev := EntityViews.new(em)
+	var placed: Array[int] = [
+		em.add({"type": "mortar", "pos": Vector3.ZERO, "stack": {"item": "stone_mortar"}, "load": {}, "work": 0.0, "done": []}),
+		em.add({"type": "storage", "pos": Vector3.ZERO, "item": {"item": "bark_box", "count": 1, "sealed": true, "contents": [null, null, null, null, null, null]}}),
+		em.add({"type": "storage", "pos": Vector3.ZERO, "pit": "cut_grass", "contents": [{"item": "acorns", "count": 3}, null, null]})]
+	var flat_pieces: Array[int] = []
+	for pid in placed:
+		var node: Node3D = ev._nodes.get(pid)
+		# The body mesh is added last, after its parts.
+		var body: MeshInstance3D = null
+		if node != null and node.get_child_count() > 0:
+			body = node.get_child(node.get_child_count() - 1) as MeshInstance3D
+		if body == null or not (body.material_override is ShaderMaterial):
+			flat_pieces.append(pid)
+	check(flat_pieces.is_empty(), "mortar, bark box and storage pit are drawn with textures")
+	# Every species has a jointed, textured wildlife model, alive and as a carcass.
+	var no_model: Array[String] = []
+	for sp in Animals.cfg("species"):
+		var alive := AnimalModels.build({"type": "animal", "species": sp, "id": 1})
+		var dead := AnimalModels.build({"type": "carcass", "species": sp, "step": 1, "spoil": 1.5}, 3)
+		if not (alive is AnimalRig) or dead == null or alive.get_node("Body").get_child_count() < 5:
+			no_model.append(String(sp))
+		for tex_name in ["fur_hare", "fur_wolf", "feathers_grouse", "skin_trout", "flesh"]:
+			if BlockTextures.entity_layer("surface." + tex_name) < 0:
+				no_model.append("surface." + tex_name)
+		if alive != null:
+			alive.free()
+		if dead != null:
+			dead.free()
+	check(no_model.is_empty() and AnimalModels.build({"type": "animal", "species": "unicorn"}) == null,
+		"every animal species has a textured model, alive and as a carcass (missing: %s)" % ", ".join(no_model))
+	ev.free()
+	em.free()
 
 
 func _approx(a: float, b: float, eps := 0.01) -> bool:
@@ -467,6 +540,7 @@ func _setup_authority() -> void:
 	authority = GameAuthority.new()
 	root.add_child(authority)
 	authority.setup(world, entities, clock)
+	authority.wildlife = false   # animals spawn only where a test asks (M4.1)
 	authority.now_ms = func() -> int: return fake_ms[0]
 	authority.add_player(1, Vector3.ZERO)
 	authority.debug_give_stack(1, Quality.make_stack("bark_basket"))
@@ -1011,6 +1085,364 @@ func _test_tool_wear() -> void:
 	_clear_inv()
 
 
+## Water column top (block y) at (x, z), or -1 if the column is dry.
+func _water_top(x: int, z: int) -> int:
+	var h := world.surface_block_y(x, z)
+	if world.get_block(x, h + 1, z) != VoxelDefs.WATER:
+		return -1
+	var top := h + 1
+	while world.get_block(x, top + 1, z) == VoxelDefs.WATER:
+		top += 1
+	return top
+
+
+## Run Swimming.step for `secs` seconds at 60 steps a second.
+func _swim(mover: VoxelMover, st: Dictionary, wish: Vector3, up: bool, down: bool, secs: float) -> Dictionary:
+	for i in int(secs * 60.0):
+		if Swimming.is_swimming(Swimming.surface_at(world, st["pos"]), st["pos"], st["on_floor"]):
+			st = Swimming.step(mover, world, st["pos"], st["vel"], st["on_floor"], wish, up, down, 1.0, 1.0 / 60.0)
+		else:
+			var v: Vector3 = st["vel"]
+			v.y -= Player.GRAVITY / 60.0
+			if up and st["on_floor"]:
+				var cv := Swimming.climb_velocity(mover, world, st["pos"], wish)
+				v.y = maxf(Player.JUMP, cv)
+				if cv > 0.0:
+					st["climbed"] = true
+			var r := mover.move(st["pos"], v / 60.0 + wish * Player.WALK / 60.0, st["on_floor"])
+			if r["on_floor"] and v.y < 0.0:
+				v.y = 0.0
+			var was_climbed: bool = st.get("climbed", false)
+			st = {"pos": r["pos"], "vel": v, "on_floor": r["on_floor"], "climbed": was_climbed}
+	return st
+
+
+## Moving water and swimming (asked for by Block, first draft).
+func _test_swimming() -> void:
+	print("-- moving water and swimming")
+	var c := Swimming.cfg()
+	var mover := VoxelMover.new(world, entities)
+	var w := world.size_blocks.x
+	# A deep, flowing column (the river) and a still, deep one (a pond).
+	var river := Vector3i(-1, -1, -1)
+	var pond := Vector3i(-1, -1, -1)
+	for z in range(40, world.size_blocks.z - 40, 3):
+		for x in range(20, w - 20, 3):
+			var top := _water_top(x, z)
+			if top < 0 or top - world.surface_block_y(x, z) < 3:
+				continue
+			var f: Vector2 = world.water_flow[x + z * w]
+			if river.x < 0 and f.length() > 0.5:
+				river = Vector3i(x, top, z)
+			elif pond.x < 0 and f == Vector2.ZERO:
+				pond = Vector3i(x, top, z)
+	check(river.x >= 0 and pond.x >= 0, "found deep river water %s and a deep pond %s" % [river, pond])
+	if river.x < 0 or pond.x < 0:
+		return
+	var rf: Vector2 = world.water_flow[river.x + river.z * w]
+	check(rf.y > 0.3, "the river runs south, downhill (%s m/s)" % str(rf))
+	var dry := _find_flat_site(60, 60)
+	check(world.water_flow[dry.x + dry.z * w] == Vector2.ZERO, "dry ground has no current")
+	var stream_ok := false
+	for x in range(2, w - 2):
+		for z in range(0, world.size_blocks.z, 4):
+			var f: Vector2 = world.water_flow[x + z * w]
+			if f.length() > 0.2 and absf(f.x) > absf(f.y) * 2.0:
+				stream_ok = true
+				break
+		if stream_ok:
+			break
+	check(stream_ok, "streams run across the map toward the river")
+	# Floating: from the river bed, with no input, you rise to float.
+	var surf := river.y + 1.0
+	var st := {"pos": Vector3(river.x + 0.5, float(world.surface_block_y(river.x, river.z) + 1), river.z + 0.5),
+		"vel": Vector3.ZERO, "on_floor": true}
+	check(Swimming.is_swimming(Swimming.surface_at(world, st["pos"]), st["pos"], true), "standing on a deep river bed you swim, not walk")
+	var z0: float = (st["pos"] as Vector3).z
+	st = _swim(mover, st, Vector3.ZERO, false, false, 3.0)
+	var chest: float = (st["pos"] as Vector3).y + float(c["chest_m"])
+	check(absf(chest - surf) < 0.35 and not st["on_floor"], "you float up with your chest at the surface (%.2f m off)" % (chest - surf))
+	var moved: float = (st["pos"] as Vector3).z - z0
+	check(moved > 1.0, "the current carries you downstream (%.1f m in 3 s)" % moved)
+	# Diving.
+	var y0: float = (st["pos"] as Vector3).y
+	var dive := _swim(mover, st.duplicate(), Vector3.ZERO, false, true, 0.6)
+	check((dive["pos"] as Vector3).y < y0 - 0.4, "Ctrl dives (%.2f m)" % ((dive["pos"] as Vector3).y - y0))
+	# Swimming in still water: slower than walking.
+	var pst := {"pos": Vector3(pond.x + 0.5, float(pond.y) - 0.6, pond.z + 0.5), "vel": Vector3.ZERO, "on_floor": false}
+	pst = _swim(mover, pst, Vector3.ZERO, false, false, 2.0)
+	var p0: Vector3 = pst["pos"]
+	var still := _swim(mover, pst.duplicate(), Vector3.ZERO, false, false, 2.0)
+	check(Vector2((still["pos"] as Vector3).x - p0.x, (still["pos"] as Vector3).z - p0.z).length() < 0.05, "a pond has no current")
+	# Pull out at the bank: swim toward the nearest dry column in +x/-x/+z/-z.
+	var bank_dir := Vector3.ZERO
+	var best := 99
+	for d in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+		for k in range(1, 20):
+			if _water_top(pond.x + d.x * k, pond.z + d.z * k) < 0:
+				if k < best:
+					best = k
+					bank_dir = Vector3(d)
+				break
+	var t0: Vector3 = pst["pos"]
+	var sw := _swim(mover, pst.duplicate(), bank_dir, false, false, 1.0)
+	var speed := Vector2((sw["pos"] as Vector3).x - t0.x, (sw["pos"] as Vector3).z - t0.z).length() / 1.0
+	check(speed < Player.WALK and speed > 0.8, "swimming (%.1f m/s) is slower than walking (%.1f m/s)" % [speed, Player.WALK])
+	var out := _swim(mover, pst.duplicate(), bank_dir, true, false, float(best) / 1.5 + 3.0)
+	out = _swim(mover, out, Vector3.ZERO, false, false, 1.0)
+	var op: Vector3 = out["pos"]
+	check(out.get("climbed", false) or op.y > float(pond.y) + 1.5, "Space at the bank pulls you out")
+	check(out["on_floor"] and Swimming.surface_at(world, op) == -INF and op.y >= float(pond.y) + 1.5,
+		"standing on the bank, out of the water (feet %.1f, surface %.1f)" % [op.y, pond.y + 1.0])
+	# Wading: a share of the current.
+	var drift := Swimming.wading_drift(world, Vector3(river.x + 0.5, float(river.y), river.z + 0.5), 1.0)
+	check(drift.z > 0.0 and drift.length() < rf.length(), "wading, you feel part of the current")
+	check(Swimming.wading_drift(world, Vector3(dry.x + 0.5, dry.y + 1.0, dry.z + 0.5), 1.0) == Vector3.ZERO, "no drift on dry ground")
+
+
+## Water filling holes, breath and drowning, floating items (asked for by
+## Block with moving water, first drafts).
+func _test_world_details() -> void:
+	print("-- world details: fords, springs, marsh edges, cold water")
+	var w := world.size_blocks.x
+	var gs: Dictionary = world.gen_stats
+	# Fords: wide shallow crossings with gravel bars beside the channel.
+	var ford_z: Array = gs.get("ford_z", [])
+	check(ford_z.size() >= 2, "the river has %d fords" % ford_z.size())
+	for fz in ford_z:
+		var z: int = fz
+		var shallow := 0
+		var deep := 0
+		var bars := 0
+		for x in range(1, w - 1):
+			if world.water_flow[x + z * w].length() < 0.05:
+				var h := world.surface_block_y(x, z)
+				if world.get_block(x, h, z) == VoxelDefs.GRAVEL and world.get_block(x, h + 1, z) == VoxelDefs.AIR \
+						and world.water_dist[x + z * w] <= 4.0:
+					bars += 1
+				continue
+			var top := _water_top(x, z)
+			if top < 0:
+				continue
+			var depth := top - world.surface_block_y(x, z)
+			if depth <= 1:
+				shallow += 1
+			else:
+				deep += 1
+		check(shallow >= 6 and deep == 0 and bars >= 2,
+			"ford at z %d: knee-deep all the way across (%d shallow, %d deep columns) with %d gravel bar blocks" % [z, shallow, deep, bars])
+	var cobbles := 0
+	for e in world.generated_entities:
+		if e["type"] == "item" and e["item"] == "hammerstone":
+			var p: Vector3 = e["pos"]
+			for fz in ford_z:
+				if absf(p.z - float(fz)) <= 6.0 and world.get_block(int(floor(p.x)), int(floor(p.y)) - 1, int(floor(p.z))) == VoxelDefs.GRAVEL:
+					cobbles += 1
+	check(cobbles >= 4, "cobbles lie on the gravel bars at the fords (%d)" % cobbles)
+	# Springs: a pool at the head of every stream, up in the hills.
+	check(world.springs.size() == int(gs.get("streams", 0)), "every stream starts at a spring (%d springs)" % world.springs.size())
+	var springs_ok := 0
+	for sp in world.springs:
+		var wet := false
+		for dz in range(-2, 3):
+			for dx in range(-2, 3):
+				if _water_top(int(sp.x) + dx, int(sp.z) + dz) >= 0:
+					wet = true
+		var river_y := WorldGenerator.river_level(clampi(int(sp.z), 0, world.size_blocks.z - 1))
+		if wet and sp.y > river_y + 3.0:
+			springs_ok += 1
+	check(springs_ok == world.springs.size() and springs_ok > 0, "springs hold water well above the river (%d of %d)" % [springs_ok, world.springs.size()])
+	# Marsh edges: reeds, rushes and sphagnum in a ring around ponds, cattails in their shallows.
+	var marsh := {"reeds": 0, "rushes": 0, "sphagnum": 0}
+	var far := 0
+	var pond_cattails := 0
+	for e in world.generated_entities:
+		if e["type"] != "plant":
+			continue
+		var p: Vector3 = e["pos"]
+		var i := int(floor(p.x)) + int(floor(p.z)) * w
+		if marsh.has(e["species"]):
+			marsh[e["species"]] += 1
+			if world.water_dist[i] > WorldGenerator.MARSH_M + WorldGenerator.STREAM_HALF_WIDTH + 1.5:
+				far += 1
+		elif e["species"] == "cattail" and world.water_flow[i] == Vector2.ZERO:
+			pond_cattails += 1
+	check(int(marsh["reeds"]) >= 10 and int(marsh["rushes"]) >= 10 and int(marsh["sphagnum"]) >= 10,
+		"marsh plants ring the ponds %s" % str(marsh))
+	check(far == 0, "marsh plants stay near the water (%d too far of %s)" % [far, str(marsh)])
+	check(pond_cattails >= 5, "cattails stand in pond shallows (%d)" % pond_cattails)
+	for id in ["reeds", "rushes", "sphagnum"]:
+		check(GameData.item(id).size() > 0 and BlockTextures.icon(id) != null and BlockTextures.entity_layer("plant." + id) >= 0, "%s is an item with an icon and a plant sprite" % id)
+	# Cold water: an hour chest-deep cools you far faster than the same air.
+	var dry := Survival.new_vitals()
+	var wet_v := Survival.new_vitals()
+	for k in 60:
+		Survival.step(dry, Survival.STEP_HOURS, {"air_c": 15.0})
+		Survival.step(wet_v, Survival.STEP_HOURS, {"air_c": 15.0, "water_depth_m": 1.4})
+	check(float(dry["core"]) > 36.9 and float(wet_v["core"]) < 35.0,
+		"an hour in cold water brings on hypothermia (core %.1f wet vs %.1f dry)" % [float(wet_v["core"]), float(dry["core"])])
+	check(Survival.water_chill_per_hour(0.3) < Survival.water_chill_per_hour(1.0), "wading shallow chills less than standing deep")
+	# Unsafe water: still pond water can make you ill; springs, river and streams can't.
+	var w2 := world.size_blocks.x
+	var pond_col := Vector2i(-1, -1)
+	var river_col := Vector2i(-1, -1)
+	for z in range(8, world.size_blocks.z - 8, 3):
+		for x in range(8, w2 - 8, 3):
+			if _water_top(x, z) < 0:
+				continue
+			if world.water_flow[x + z * w2].length() > 0.3 and river_col.x < 0:
+				river_col = Vector2i(x, z)
+			elif pond_col.x < 0 and UnsafeWater.is_unsafe(world, x, z):
+				pond_col = Vector2i(x, z)
+	check(pond_col.x >= 0 and river_col.x >= 0 and not UnsafeWater.is_unsafe(world, river_col.x, river_col.y),
+		"pond water %s is unsafe, running water %s is safe" % [pond_col, river_col])
+	var spring_safe := true
+	for sp in world.springs:
+		if UnsafeWater.is_unsafe(world, int(sp.x), int(sp.z)):
+			spring_safe = false
+	check(spring_safe, "spring water is safe")
+	var safe_v := Survival.new_vitals()
+	var pond_v := Survival.new_vitals()
+	var ill_at := -1
+	for k in 400:
+		UnsafeWater.sip(safe_v, false)
+		if UnsafeWater.sip(pond_v, true) != "" and ill_at < 0:
+			ill_at = k
+	check(not UnsafeWater.is_ill(safe_v) and ill_at >= 0, "safe sips never make you ill; pond sips sometimes do (first at sip %d)" % ill_at)
+	var ill_v := Survival.new_vitals()
+	ill_v["gut_h"] = 6.0
+	var h0 := Survival.health(ill_v)
+	var settled := false
+	for k in 60 * 7:
+		for ev in Survival.step(ill_v, Survival.STEP_HOURS, {"air_c": 15.0}):
+			if ev.get("kind", "") == "gut":
+				settled = true
+	check(settled and not UnsafeWater.is_ill(ill_v) and Survival.health(ill_v) < h0 - 20.0 and Survival.health(ill_v) > 30.0,
+		"an upset stomach costs health over its hours, then settles (health %.0f -> %.0f)" % [h0, Survival.health(ill_v)])
+	var pot := {"item": "bark_container", "water_l": 0.5}
+	UnsafeWater.on_fill(pot, true)
+	var marked := bool(pot.get("unsafe", false))
+	UnsafeWater.on_fill(pot, false)
+	var still_marked := bool(pot.get("unsafe", false))
+	UnsafeWater.on_boil(pot)
+	check(marked and still_marked and not pot.has("unsafe"), "pond water in a container stays unsafe when topped up, and boiling makes it safe")
+
+
+func _test_water_world() -> void:
+	print("-- water fills holes, breath, floating items")
+	var w := world.size_blocks.x
+	# A still pond's edge: water at the top level with solid ground beside it.
+	var edge := Vector3i(-1, -1, -1)
+	var out_dir := Vector3i.ZERO
+	for z in range(40, world.size_blocks.z - 40, 2):
+		for x in range(20, w - 20, 2):
+			var top := _water_top(x, z)
+			if top < 0 or world.water_flow[x + z * w] != Vector2.ZERO:
+				continue
+			for d in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+				var dv: Vector3i = d
+				var b: Vector3i = Vector3i(x, top, z) + dv
+				var b2: Vector3i = b + dv
+				if VoxelDefs.solid(world.get_block(b.x, b.y, b.z)) and VoxelDefs.solid(world.get_block(b2.x, b2.y, b2.z)) \
+						and world.get_block(b.x, b.y + 1, b.z) != VoxelDefs.WATER:
+					edge = Vector3i(x, top, z)
+					out_dir = dv
+					break
+			if edge.x >= 0:
+				break
+		if edge.x >= 0:
+			break
+	check(edge.x >= 0, "found a pond's bank at its water level %s" % edge)
+	if edge.x >= 0:
+		var b1 := edge + out_dir
+		var b2 := b1 + out_dir
+		var above := b1 + Vector3i(0, 1, 0)
+		world.set_block(b1.x, b1.y, b1.z, VoxelDefs.AIR)
+		world.set_block(b2.x, b2.y, b2.z, VoxelDefs.AIR)
+		world.set_block(above.x, above.y, above.z, VoxelDefs.AIR)
+		authority.tick(0.0)
+		check(authority.flow.has(b1) and not authority.flow.has(b2) and not authority.flow.has(above),
+			"digging out the bank: water will flow in beside it, not into the hole beyond yet, never above its level")
+		check(world.get_block(b1.x, b1.y, b1.z) == VoxelDefs.AIR, "it takes a moment to flow in")
+		clock.hours += 1.0 / 60.0
+		authority.tick(0.0)
+		check(world.get_block(b1.x, b1.y, b1.z) == VoxelDefs.WATER, "half a game minute later the gap is water")
+		clock.hours += 1.0 / 60.0
+		authority.tick(0.0)
+		authority.tick(0.0)
+		clock.hours += 1.0 / 60.0
+		authority.tick(0.0)
+		check(world.get_block(b2.x, b2.y, b2.z) == VoxelDefs.WATER, "and it keeps flowing along the trench")
+		check(world.get_block(above.x, above.y, above.z) == VoxelDefs.AIR, "water never rises above its level")
+		var sd := authority.to_save()
+		check(sd.has("flow") and sd.has("floated_until"), "pending water flow is saved")
+		# Natural air over lower water (a fall) never fills: only opened ground does.
+		var h0: int = world.heightmap[edge.x + edge.z * w]
+		check(not WaterFlow.feeds(world, Vector3i(edge.x, edge.y + 1, edge.z)) and h0 < edge.y,
+			"air over natural water never fills")
+	# Breath and drowning.
+	var wc := _find_water_column()
+	var v: Dictionary = Survival.new_vitals()
+	check(_approx(float(v["breath"]), 100.0), "you start with full breath")
+	var events := []
+	for i in 19:
+		events.append_array(Survival.step(v, Survival.STEP_HOURS, {"head_under": true, "air_c": 15.0}))
+	check(float(v["breath"]) > 0.0 and float(v["breath"]) < 10.0, "19 game minutes under water: breath almost gone (%.0f%%)" % float(v["breath"]))
+	var warned := false
+	for ev in events:
+		if ev["kind"] == "breath":
+			warned = true
+	check(warned, "you're warned when breath runs low")
+	var cause := ""
+	for i in 10:
+		for ev in Survival.step(v, Survival.STEP_HOURS, {"head_under": true, "air_c": 15.0}):
+			if ev["kind"] == "death":
+				cause = ev["cause"]
+		if cause != "":
+			break
+	check(cause == "drowning", "out of breath for a few minutes, you drown (%s)" % cause)
+	var v2: Dictionary = Survival.new_vitals()
+	v2["breath"] = 10.0
+	for i in 3:
+		Survival.step(v2, Survival.STEP_HOURS, {"head_under": false, "air_c": 15.0})
+	check(float(v2["breath"]) >= 99.9, "a few breaths of air and it's back (%.0f%%)" % float(v2["breath"]))
+	if wc.x >= 0:
+		var bed := float(world.surface_block_y(wc.x, wc.z) + 1)
+		_stand(Vector3(wc.x + 0.5, bed, wc.z + 0.5))
+		var deep := (wc.y + 2.0) - bed >= 2.0   # _find_water_column gives the block under the surface
+		check(not deep or PlayerSurvival.head_under(authority, 1), "standing on a deep bed, your head is under")
+		_stand(Vector3(wc.x + 0.5, float(wc.y) + 2.0 - 1.1, wc.z + 0.5))
+		check(not PlayerSurvival.head_under(authority, 1), "floating with your chest at the surface, you can breathe")
+	# Floating items.
+	var stick := Gathering.stack_of("stick", "pine", "deadwood")
+	var stone := Gathering.stack_of("hammerstone", "granite", "sound")
+	check(FloatingItems.floats(stick) and not FloatingItems.floats(stone), "wood floats, stone sinks")
+	var river := Vector3i(-1, -1, -1)
+	for z in range(60, world.size_blocks.z - 60, 3):
+		for x in range(20, w - 20, 1):
+			var top := _water_top(x, z)
+			if top >= 0 and top - world.surface_block_y(x, z) >= 2 and world.water_flow[x + z * w].length() > 0.5:
+				river = Vector3i(x, top, z)
+				break
+		if river.x >= 0:
+			break
+	if river.x >= 0:
+		var bed := float(world.surface_block_y(river.x, river.z) + 1)
+		var sid := authority._spawn_item(stick, Vector3(river.x + 0.5, bed, river.z + 0.5))
+		var tid := authority._spawn_item(stone, Vector3(river.x + 0.5, bed, river.z + 0.6))
+		var p0: Vector3 = entities.get_entity(sid)["pos"]
+		authority.floated_until = clock.hours
+		for i in 8:
+			clock.hours += 0.25 / 60.0
+			authority.tick(0.0)
+		var p1: Vector3 = entities.get_entity(sid)["pos"]
+		check(absf(p1.y - (river.y + 1.0 - FloatingItems.SINK)) < 0.01, "a dropped stick rises to the surface (%.2f)" % p1.y)
+		check(p1.z - p0.z > 1.0, "and drifts downstream with the current (%.1f m)" % (p1.z - p0.z))
+		check(absf((entities.get_entity(tid)["pos"] as Vector3).y - bed) < 0.01, "a stone stays on the bed")
+		entities.remove(sid)
+		entities.remove(tid)
+
+
 func _test_mover(site: Vector3i) -> void:
 	print("-- movement")
 	var mover := VoxelMover.new(world, entities)
@@ -1273,7 +1705,164 @@ func _test_block_storage(site: Vector3i) -> void:
 		"replacing a cell clears that cell's data only")
 	world.set_block(db.x, db.y, db.z, VoxelDefs.LOOSE_DIRT)
 	check(world.get_block_data(db, "moisture").is_empty(), "replacing a block clears its data")
-	check(SaveSystem.VERSION == 10, "save version bumped for the block storage rework")
+	check(SaveSystem.VERSION >= 10, "save version bumped for the block storage rework (10, or later)")
+
+
+## Block shapes (M5 step 2): posts and bedding drawn, collided with, aimed
+## at, placed, taken down, and falling when their support goes.
+func _test_shapes(site: Vector3i) -> void:
+	print("-- block shapes (posts, bedding, support)")
+	var post := BlockRegistry.id("post")
+	var bed := BlockRegistry.id("leaf_bedding")
+	check(VoxelDefs.is_shape(post) and not VoxelDefs.solid(post) and VoxelDefs.carries(post) and VoxelDefs.drops(post) == "wooden_post"
+		and VoxelDefs.is_shape(bed) and not VoxelDefs.carries(bed) and VoxelDefs.shape_boxes(post).size() == 1
+		and is_equal_approx(VoxelDefs.shape_boxes(bed)[0].size.y, 0.125), "posts and bedding are shapes from blocks.json (boxes in 1/16 m)")
+	_clear_inv()
+	_stand(Vector3(site.x + 2.5, site.y + 1, site.z + 0.5))
+	var b := site + Vector3i(0, 1, 0)
+	var st := Quality.make_stack("wooden_post", 1)
+	st["q"] = 37.0
+	authority.give_stack(1, st)
+	var r := authority.request_place(1, _addr_of("wooden_post"), _top_target(site))
+	check(r.get("ok", false) and world.get_block(b.x, b.y, b.z) == post and _have("wooden_post") == 0,
+		"a post is placed on the ground as a 1 m shape block %s" % str(r.get("reason", "")))
+	# Mesh: the post adds faces; the ground under it stays hidden only where covered.
+	var cc := Vector3i(b.x >> 4, b.y >> 4, b.z >> 4)
+	var mesh := ChunkMesher.build(world.snapshot_for_mesh(cc))
+	check(int(mesh["tris"]) > 0, "the mesher draws shapes")
+	# Collision: you can stand beside the post in the same block, not in it.
+	var mover := VoxelMover.new(world, entities)
+	check(mover.collides(Vector3(b.x + 0.5, b.y, b.z + 0.5)) and not mover.collides(Vector3(b.x + 0.07, b.y, b.z + 0.5)),
+		"a post blocks movement only where it stands, not in the rest of its block")
+	var p := Vector3(b.x - 1.5, b.y, b.z + 0.5)
+	for i in 90:
+		p = mover.move(p, Vector3(3.0 / 60.0, -0.1, 0), true)["pos"]
+	check(absf(p.x - (b.x + 6.0 / 16.0 - 0.3)) < 0.02, "walking into a post stops at its side (x=%.3f)" % p.x)
+	# Aim: a ray past the post's side misses it; one at it hits its face.
+	var miss := VoxelRaycast.cast(world, Vector3(b.x + 0.1, b.y + 0.5, b.z - 2.0), Vector3(0, 0, 1), 4.0)
+	var hit := VoxelRaycast.cast(world, Vector3(b.x + 0.5, b.y + 0.5, b.z - 2.0), Vector3(0, 0, 1), 4.0)
+	check(not (miss.get("hit", false) and miss.get("material", -1) == post) and hit.get("hit", false) and hit["material"] == post
+		and hit["normal"] == Vector3i(0, 0, -1) and absf(float(hit["distance"]) - (2.0 + 6.0 / 16.0)) < 0.01,
+		"a ray hits the post's face, and passes beside it")
+	# A second post stacks on the first (posts carry); bedding needs ground.
+	var b2 := b + Vector3i(0, 1, 0)
+	authority.give(1, "wooden_post", 1)
+	r = authority.request_place(1, _addr_of("wooden_post"), {"kind": "voxel", "micro": b * 2 + Vector3i(1, 1, 1), "normal": Vector3i(0, 1, 0)})
+	check(r.get("ok", false) and world.get_block(b2.x, b2.y, b2.z) == post, "a post stands on a post")
+	authority.give(1, "leaf_litter", 1)
+	var air := site + Vector3i(4, 3, 0)
+	r = authority.request_place(1, _addr_of("leaf_litter"), {"kind": "voxel", "micro": air * 2, "normal": Vector3i(0, 1, 0)})
+	check(not r.get("ok", false) and world.get_block(air.x, air.y, air.z) == VoxelDefs.AIR, "bedding can't float in the air (%s)" % r.get("reason", ""))
+	var bb := site + Vector3i(1, 0, 1)
+	_stand(Vector3(bb.x + 0.5, bb.y + 1, bb.z + 2.5))
+	r = authority.request_place(1, _addr_of("leaf_litter"), _top_target(bb))
+	check(r.get("ok", false) and world.get_block(bb.x, bb.y + 1, bb.z) == bed, "leaf-litter bedding is laid on the ground")
+	# Sleeping on it spares the bare-ground warmth penalty.
+	var v := authority.vitals(1)
+	v["asleep"] = true
+	var bare := Survival.comfort_c(v)
+	v["bedding"] = Shapes.on_bedding(authority, Vector3(bb.x + 0.5, bb.y + 1.125, bb.z + 0.5))
+	var bedded := Survival.comfort_c(v)
+	v["asleep"] = false
+	v.erase("bedding")
+	check(is_equal_approx(bare - bedded, float(Survival.cfg("body")["sleep_comfort_penalty_c"])),
+		"sleeping on bedding needs %s less warmth than the bare ground" % Units.temp_diff(bare - bedded))
+	# Gravity: dig out the ground under the posts; both fall as items.
+	authority.settle_all()
+	var ents_before := entities.items_near(Vector3(b) + Vector3(0.5, 0, 0.5), 3.0).size()
+	world.set_block(site.x, site.y, site.z, VoxelDefs.AIR)
+	for ci in VoxelDefs.MICRO_CELLS:
+		authority.disturb(site * 2 + VoxelDefs.cell_coords(ci))
+	authority.settle_all()
+	var near := entities.items_near(Vector3(b) + Vector3(0.5, 0, 0.5), 3.0)
+	var posts := 0
+	var kept_q := false
+	for id in near:
+		var e := entities.get_entity(id)
+		if e.get("item", "") == "wooden_post":
+			posts += 1
+			kept_q = kept_q or is_equal_approx(float(e.get("q", 0.0)), 37.0)
+	check(world.get_block(b.x, b.y, b.z) == VoxelDefs.AIR and world.get_block(b2.x, b2.y, b2.z) == VoxelDefs.AIR and posts == 2
+		and near.size() - ents_before == 2 and kept_q, "with the ground dug away both posts fall and land as items (quality kept)")
+	# Natural terrain doesn't fall: the dirt beside the hole stays.
+	check(VoxelDefs.solid(world.get_block(site.x + 1, site.y, site.z)), "natural ground beside the hole stays put")
+	# Taking bedding down by hand gives it back.
+	_hold(ToolDefs.HAND)
+	tick(5000)
+	r = authority.request_swing(1, {"kind": "voxel", "micro": (bb + Vector3i(0, 1, 0)) * 2, "normal": Vector3i(0, 1, 0)})
+	check(r.get("ok", false) and r.get("action", "") == "take_down" and world.get_block(bb.x, bb.y + 1, bb.z) == VoxelDefs.AIR
+		and _have("leaf_litter") == 1, "a swing takes bedding down whole and gives it back")
+	world.set_block(site.x, site.y, site.z, VoxelDefs.DIRT)
+	for id in near:
+		if entities.get_entity(id).get("item", "") == "wooden_post":
+			entities.remove(id)
+	_clear_inv()
+	# Getting them: a post is hewn from raw timber with an axe; litter is
+	# gathered under broadleaf trees and builds up again over game days.
+	var rp := GameData.recipe("wooden_post")
+	var stg: Array = Crafting.stages(rp)
+	check(rp.get("input", "") == "billet" and stg.size() == 2 and Crafting.tool_ok(stg[0], "stone_hand_axe")
+		and Crafting.tool_ok(stg[0], "hafted_stone_axe") and not Crafting.tool_ok(stg[0], "chert_flake"),
+		"a post is hewn from raw timber with a hand axe or hafted axe (not a flake)")
+	var oak := {}
+	for id in entities.entities:
+		var e: Dictionary = entities.entities[id]
+		if e["type"] == "tree" and e.get("species", "") == "oak":
+			oak = e
+			break
+	var got := false
+	var raked := Vector3i.ZERO
+	if not oak.is_empty():
+		var tp: Vector3 = oak["pos"]
+		for off in [Vector3i(2, 0, 0), Vector3i(-2, 0, 0), Vector3i(0, 0, 2), Vector3i(0, 0, -2)]:
+			var gx: int = floori(tp.x) + off.x
+			var gz: int = floori(tp.z) + off.z
+			var g := Vector3i(gx, world.surface_block_y(gx, gz), gz)
+			if not LeafLitter.under_trees(authority, g):
+				continue
+			_stand(Vector3(g.x + 0.5, g.y + 1, g.z + 1.5))
+			for k in 2:   # the first E may pull tall grass
+				var rr := authority.request_interact(1, _top_target(g))
+				if rr.get("item", "") == "leaf_litter":
+					got = true
+					raked = g
+					break
+			if got:
+				break
+	check(got and _have("leaf_litter") == 1, "E on the ground under an oak gathers leaf litter")
+	if got:
+		var again := authority.request_interact(1, _top_target(raked))
+		world.set_block_data(raked, LeafLitter.DATA_KEY, true, clock.hours - float(LeafLitter.cfg()["regrow_days"]) * 24.0 - 1.0)
+		var later := authority.request_interact(1, _top_target(raked))
+		check(not again.get("ok", false) and later.get("item", "") == "leaf_litter", "raked ground gives litter again only after it builds up (%s)" % again.get("reason", ""))
+	_clear_inv()
+	# Benchmark: a built-up chunk (posts and bedding in every other block of
+	# the upper half, a worst case for the shape pass).
+	var bc := Vector3i(site.x >> 4, (site.y >> 4) + 1, site.z >> 4)
+	var o := bc * 16
+	var placed := 0
+	for y in range(8, 16):
+		for z in 16:
+			for x in 16:
+				if (x + y + z) % 2 == 0 and world.get_block(o.x + x, o.y + y, o.z + z) == VoxelDefs.AIR:
+					world.set_block(o.x + x, o.y + y, o.z + z, post if (x + z) % 4 == 0 else bed)
+					placed += 1
+	var times := []
+	for k in 5:
+		var t0 := Time.get_ticks_usec()
+		var res := ChunkMesher.build(world.snapshot_for_mesh(bc))
+		times.append((Time.get_ticks_usec() - t0) / 1000.0)
+		if k == 0:
+			report["built_up_chunk_tris"] = res["tris"]
+	times.sort()
+	report["built_up_chunk_mesh_ms"] = times[2]
+	check(placed > 900 and float(times[2]) < 60.0, "a built-up chunk (%d shapes) meshes in %.1f ms (median of 5, one thread)" % [placed, times[2]])
+	for y in range(8, 16):
+		for z in 16:
+			for x in 16:
+				var cur := world.get_block(o.x + x, o.y + y, o.z + z)
+				if cur == post or cur == bed:
+					world.set_block(o.x + x, o.y + y, o.z + z, VoxelDefs.AIR)
 
 
 func _test_heavy_digging(site: Vector3i) -> void:
@@ -1329,6 +1918,23 @@ func _test_async_remesh(site: Vector3i) -> void:
 	avg /= lat.size()
 	report["edit_to_mesh_ms_avg"] = avg
 	check(renderer.pending_count() == 0, "worker remesh queue drains (avg %.1f ms per edit incl. neighbours)" % avg)
+	# A mesh snapshot owns its block arrays: an edit made while a worker is
+	# meshing must not change what the worker reads.
+	var sb := site + Vector3i(0, 0, 3)
+	var scc := Vector3i(floori(sb.x / 16.0), floori(sb.y / 16.0), floori(sb.z / 16.0))
+	var snap := world.snapshot_for_mesh(scc)
+	var center_before: PackedByteArray = (snap["center"] as PackedByteArray).duplicate()
+	var micro_before: int = (snap["micro"] as Dictionary).size()
+	_swing("digging_stick_refined", _solid_cell_target(sb))
+	_swing("digging_stick_refined", _solid_cell_target(sb))
+	check(snap["center"] == center_before and (snap["micro"] as Dictionary).size() == micro_before
+		and world.chunk_at(scc).version != int(snap["version"]),
+		"a mesh snapshot is a copy: later edits don't reach the worker's arrays")
+	renderer._in_flight[scc] = true
+	renderer._deliver({"coord": scc}, {})   # what a failed mesher returns
+	renderer._upload(1000)
+	check(not renderer._in_flight.has(scc), "a failed mesh job is re-queued, not left in flight")
+	renderer.build_all_now()
 
 
 # --- Milestone 2 -------------------------------------------------------------
@@ -1970,6 +2576,63 @@ func _test_units() -> void:
 		if GuideBook.plain(p).contains("°C") or GuideBook.plain(p).contains(" kg"):
 			all_c.append(p)
 	check(all_c.is_empty(), "no guide page shows °C or kg in US units %s" % str(all_c))
+	Units.set_imperial(was, false)
+
+
+func _test_hud() -> void:
+	print("-- HUD: status badges, faded meters, help pages, stacked messages")
+	var was := Units.imperial()
+	Units.set_imperial(false, false)
+	var v := Survival.new_vitals()
+	var need := Survival.comfort_c(v)
+	var cold := HudStatus.badges(v, need - 5.0, {})
+	check(cold.size() == 1 and str(cold[0][0]) == "Losing heat" and str(cold[0][2]).contains(Units.temp(need, 0)),
+		"felt air below what you need shows a Losing heat badge with the needed temperature (%s)" % str(cold))
+	var by_fire := HudStatus.badges(v, need + 5.0, {"fire": 8.0}, 0.8, false)
+	var texts := []
+	for b in by_fire:
+		texts.append(str(b[0]))
+	check(texts.has("Fire +8 °C") and texts.has("Heavy load") and not texts.has("Losing heat"),
+		"a fire's warmth and a heavy load show as badges (%s)" % str(texts))
+	Units.set_imperial(true, false)
+	var us := HudStatus.badges(v, need + 5.0, {"fire": 10.0})
+	check(str(us[0][0]) == "Fire +18 °F", "badges follow the units setting (%s)" % str(us[0][0]))
+	Units.set_imperial(false, false)
+	var low := v.duplicate(true)
+	low["groups"]["fat"] = 0.0
+	var low_texts := []
+	for b in HudStatus.badges(low, need + 1.0, {}):
+		low_texts.append(str(b[0]))
+	check(low_texts.has("Low fat"), "a low nutrient group shows a badge (%s)" % str(low_texts))
+	check(HudStatus.badges(v, need + 1.0, {}).is_empty(), "nothing acting on you: no badges")
+	var hud := HUD.new()
+	get_root().add_child(hud)
+	hud.set_vitals(v, need + 1.0, need + 1.0, {})
+	check(hud.vital_faded("Water") and hud.vital_faded("Health"), "meters at their normal stage fade back")
+	var thirsty := v.duplicate(true)
+	thirsty["water"] = 5.0
+	hud.set_vitals(thirsty, need + 1.0, need + 1.0, {})
+	check(not hud.vital_faded("Water") and hud.vital_faded("Health"), "a meter that reaches a stage lights up; the others stay faded")
+	hud.set_status(cold)
+	check(hud.status_count() == 1, "the HUD shows the badges it is given")
+	var pages := HUD.help_pages()
+	var all_text := ""
+	for pg in pages:
+		all_text += str(pg[1])
+	check(pages.size() >= 4 and all_text.contains("tinder bundle") and all_text.contains("Inventory"),
+		"the F1 help splits into %d pages and keeps every topic" % pages.size())
+	for i in pages.size():
+		hud.toggle_help()
+	check(hud.help_page() == pages.size() - 1, "F1 steps through the pages")
+	hud.toggle_help()
+	check(hud.help_page() == -1, "F1 after the last page closes the help")
+	var before := hud.message_count()
+	hud.message("Too heavy to lift.")
+	hud.message("Too heavy to lift.")
+	hud.message("Too heavy to lift.")
+	check(hud.message_count() == before + 1, "the same message three times stacks into one line")
+	check(GameClock.daylight_at(12.5) > 0.95 and GameClock.daylight_at(2.0) == 0.0, "the day bar's daylight is bright at noon and dark at night")
+	hud.queue_free()
 	Units.set_imperial(was, false)
 
 
@@ -3771,6 +4434,184 @@ func _test_m3_survival() -> void:
 	clock.time_scale = 1.0
 
 
+func _test_storage(site: Vector3i) -> void:
+	print("-- Storage: baskets set down as grid storage (asked for by Block)")
+	authority.survival_frozen = true
+	_clear_inv()
+	authority.inventory(1)["back"][0] = null
+	check(SaveSystem.VERSION >= 14, "save version 14: the food stores' entities became grid storage")
+	check(Storage.grid("storage_basket") == Vector2i(4, 4) and Storage.grid("grass_basket") == Vector2i(3, 2) and Storage.grid("bark_basket") == Vector2i(3, 2),
+		"every container is a grid of slots (storage basket 4 x 4, baskets 3 x 2)")
+	var top := _top_target(site)
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	_stand(at + Vector3(0, 0, -1.2))
+	# Woven grass basket: cut grass and grass twine.
+	_give_raw("cut_grass", "grass", "fresh", 10)
+	authority.give_stack(1, Quality.make_stack("cordage", 3))
+	_select("cut_grass")
+	var w := authority.request_place(1, "", top)
+	var wid: int = w.get("id", -1)
+	check(authority.request_craft_choose(1, wid, "grass_basket").get("ok", false), "cut grass can become a woven grass basket")
+	_hold_last("chert_flake")
+	var rr := _work_until_done(wid, 40)
+	var inv := authority.inventory(1)
+	check(rr.get("completed", false) and inv["back"][0] != null and inv["back"][0]["item"] == "grass_basket",
+		"twined from grass and twine, the grass basket goes on your back")
+	check(Inventory.pack(inv).size() == 6 and authority.count_item(1, "cut_grass") == 0 and authority.count_item(1, "cordage") == 0,
+		"it holds 6 slots and used up 10 cut grass and 3 twine")
+	# Coiled grass storage basket: too big to wear.
+	_give_raw("cut_grass", "grass", "fresh", 24)
+	authority.give_stack(1, Quality.make_stack("cordage", 6))
+	_select("cut_grass")
+	w = authority.request_place(1, "", top)
+	wid = w.get("id", -1)
+	check(authority.request_craft_choose(1, wid, "storage_basket").get("ok", false), "cut grass can become a coiled storage basket")
+	_hold_last("chert_flake")
+	rr = _work_until_done(wid, 40)
+	check(rr.get("completed", false) and authority.count_item(1, "storage_basket") == 1, "coiled and stitched, the storage basket is made")
+	var sb := _addr_of("storage_basket")
+	check(authority.request_move(1, sb, "back:0").get("ok", true) == false, "the storage basket can't be worn on the back")
+	# Set it down and open it.
+	_select("storage_basket")
+	var r := authority.request_place(1, "", top)
+	var sid: int = r.get("id", -1)
+	var se := entities.get_entity(sid)
+	check(r.get("action", "") == "set_down_storage" and se.get("type", "") == "storage" and authority.count_item(1, "storage_basket") == 0,
+		"right-click sets the storage basket down (%s)" % r.get("reason", ""))
+	if se.is_empty():
+		return
+	r = authority.request_interact(1, _fire_at(sid))
+	var v := authority.inventory_view(1)
+	check(r.get("action", "") == "open_storage" and (v.get("store", []) as Array).size() == 16, "E opens it: 16 slots as store:0-15")
+	check(not authority.inventory(1).has("store"), "the open storage is never written into the saved inventory")
+	_give_raw("stick", "birch", "seasoned", 5)
+	var from := _addr_of("stick")
+	r = authority.request_move(1, from, "store:5", -1)
+	check(r.get("ok", false) and Storage.contents(se)[5] != null and Storage.contents(se)[5]["count"] == 5 and authority.count_item(1, "stick") == 0,
+		"drag a stack into any slot of the grid")
+	r = authority.request_move(1, "store:5", "store:15", 2)
+	check(r.get("ok", false) and int(Storage.contents(se)[15]["count"]) == 2 and int(Storage.contents(se)[5]["count"]) == 3, "split a stack within the grid")
+	r = authority.request_quick_move(1, "store:15")
+	check(r.get("ok", false) and authority.count_item(1, "stick") == 2 and Storage.contents(se)[15] == null, "shift-click takes a stack out")
+	r = authority.request_quick_move(1, _addr_of("stick"))
+	check(r.get("ok", false) and authority.count_item(1, "stick") == 0 and int(Storage.contents(se)[5]["count"]) == 5, "shift-click puts it back, topping up the stack")
+	# Right-click an item onto the closed basket puts it in.
+	authority.request_store_close(1)
+	check(not authority.inventory_view(1).has("store"), "closing it hides its slots")
+	_give_raw("cut_grass", "grass", "fresh", 4)
+	_select("cut_grass")
+	r = authority.request_place(1, "", _fire_at(sid))
+	check(r.get("action", "") == "store" and authority.count_item(1, "cut_grass") == 0, "right-click puts the held stack in")
+	# A big basket isn't carried full.
+	authority.request_interact(1, _fire_at(sid))
+	r = authority.request_store_take_up(1)
+	check(not r.get("ok", true) and not entities.get_entity(sid).is_empty(), "a full storage basket has to be emptied first (%s)" % r.get("reason", ""))
+	for i in 16:
+		if Storage.contents(se)[i] != null:
+			authority.request_quick_move(1, "store:%d" % i)
+	r = authority.request_store_take_up(1)
+	check(r.get("ok", false) and entities.get_entity(sid).is_empty() and authority.count_item(1, "storage_basket") == 1, "emptied, it is picked up")
+	# The worn basket set down keeps its contents and comes back full.
+	_clear_inv()
+	_give_raw("stick", "birch", "seasoned", 3)
+	r = authority.request_move(1, "back:0", "hotbar:0")
+	check(r.get("ok", false) and Inventory.used_slots(authority.inventory(1)["hotbar"][0]) == 1, "the grass basket comes off your back with the sticks inside")
+	authority.request_select(1, 0)
+	r = authority.request_place(1, "", top)
+	var gid: int = r.get("id", -1)
+	check(r.get("action", "") == "set_down_storage" and Storage.used(entities.get_entity(gid)) == 1, "set down, it keeps what was in it")
+	authority.request_interact(1, _fire_at(gid))
+	_stand(at + Vector3(0, 0, -6.0))
+	check(not authority.inventory_view(1).has("store"), "walking away closes it")
+	_stand(at + Vector3(0, 0, -1.2))
+	authority.request_interact(1, _fire_at(gid))
+	_give_raw("stick", "birch", "seasoned", 2)
+	authority.give_stack(1, Quality.make_stack("bark_basket"))
+	var bb := _addr_of("bark_basket")
+	r = authority.request_move(1, bb, "store:5")
+	check(r.get("ok", false), "an empty basket can be stored inside another")
+	r = authority.request_store_take_up(1)
+	check(r.get("ok", false) and authority.count_item(1, "grass_basket") == 1 and entities.get_entity(gid).is_empty(), "a small basket is picked up full")
+	var gb := Inventory.get_slot(authority.inventory(1), _addr_of("grass_basket")) as Dictionary
+	check(Inventory.used_slots(gb) == 2, "with its contents still inside (%d slots used)" % Inventory.used_slots(gb))
+	authority.survival_frozen = false
+
+
+## Work a steps recipe to the end, holding the tool each stage asks for.
+func _work_steps(wid: int, n := 60) -> Dictionary:
+	var r := {}
+	var tools := {"carve": "chert_flake", "drive": "wooden_mallet", "": "chert_flake"}
+	for i in n:
+		var e := entities.get_entity(wid)
+		if e.is_empty():
+			return r
+		_hold_last(tools.get(str(Crafting.current_stage(e).get("tool", "")), "chert_flake"))
+		tick(5000)
+		r = authority.request_swing(1, _fire_at(wid))
+		if r.get("completed", false):
+			return r
+	return r
+
+
+func _test_planks_and_frames(site: Vector3i) -> void:
+	print("-- Woodworking for storage: wedges, mallet, split planks, plank box, pack frame")
+	authority.survival_frozen = true
+	_clear_inv()
+	authority.inventory(1)["back"][0] = null
+	var top := _top_target(site)
+	_stand(Vector3(site.x + 0.5, site.y + 1, site.z - 0.7))
+	var make := func(item: String, material: String, cond: String, recipe: String) -> Dictionary:
+		_give_raw(item, material, cond, 1)
+		_select(item)
+		var w := authority.request_place(1, "", top)
+		var wid: int = w.get("id", -1)
+		if not authority.request_craft_choose(1, wid, recipe).get("ok", false):
+			return {"chosen": false}
+		return _work_steps(wid)
+	var r: Dictionary = make.call("billet", "oak", "seasoned", "wooden_wedge")
+	check(r.get("completed", false) and authority.count_item(1, "wooden_wedge") == 4, "raw timber carves into 4 wooden wedges")
+	r = make.call("billet", "oak", "seasoned", "wooden_mallet")
+	check(r.get("completed", false) and authority.count_item(1, "wooden_mallet") == 1, "raw timber carves into a wooden mallet")
+	check(ToolDefs.tool_data("wooden_mallet").has("drive"), "the mallet drives wedges")
+	# Without a mallet the split can't start.
+	_give_raw("billet", "oak", "seasoned", 1)
+	_select("billet")
+	var w := authority.request_place(1, "", top)
+	var wid: int = w.get("id", -1)
+	authority.request_craft_choose(1, wid, "plank")
+	_hold_last("chert_flake")
+	tick(5000)
+	var rs := authority.request_swing(1, _fire_at(wid))
+	check(not rs.get("ok", true), "driving the wedge needs a wooden mallet (%s)" % rs.get("reason", ""))
+	r = _work_steps(wid)
+	check(r.get("completed", false) and authority.count_item(1, "plank") == 2 and authority.count_item(1, "wooden_wedge") == 3,
+		"with a mallet the timber splits into 2 planks, using up a wedge")
+	for i in 2:
+		r = make.call("billet", "oak", "seasoned", "plank")
+	check(authority.count_item(1, "plank") == 6, "three timbers give 6 planks")
+	authority.give_stack(1, Quality.make_stack("cordage", 4))
+	_select("plank")
+	w = authority.request_place(1, "", top)
+	wid = w.get("id", -1)
+	check(authority.request_craft_choose(1, wid, "plank_box").get("ok", false), "a plank can become a split-plank box")
+	r = _work_steps(wid)
+	check(r.get("completed", false) and authority.count_item(1, "plank_box") == 1 and authority.count_item(1, "plank") == 0,
+		"6 planks lashed with 4 cordage make a plank box")
+	_select("plank_box")
+	r = authority.request_place(1, "", _top_target(site + Vector3i(2, 0, 0)))
+	var be := entities.get_entity(int(r.get("id", -1)))
+	check(r.get("action", "") == "set_down_storage" and Storage.contents(be).size() == 20 and Storage.grid("plank_box") == Vector2i(5, 4),
+		"set down, the plank box is 5 x 4 storage")
+	# Pack frame: a stick, 2 planks, 6 cordage; worn on the back.
+	r = make.call("billet", "oak", "seasoned", "plank")
+	authority.give_stack(1, Quality.make_stack("cordage", 6))
+	r = make.call("stick", "birch", "green", "pack_frame")
+	var inv := authority.inventory(1)
+	check(r.get("completed", false) and inv["back"][0] != null and inv["back"][0]["item"] == "pack_frame" and Inventory.pack(inv).size() == 12,
+		"the pack frame goes on your back with 12 slots (4 x 3)")
+	authority.survival_frozen = false
+
+
 func _fish_stacks() -> Array:
 	var out := []
 	for pair in Inventory.stacks(authority.inventory(1)):
@@ -4325,7 +5166,7 @@ func _test_m4_bowls_storage(site: Vector3i) -> void:
 	r = authority.request_eat(1, _addr_of("acorn_gruel"))
 	check(authority.count_item(1, "acorn_gruel") == 0, "with a bowl, gruel is eaten")
 	_clear_inv()
-	# Lidded bark box: set down, food keeps longer, sealed longer still.
+	# Lidded bark box: placed grid storage (Storage); food keeps longer, sealed longer still.
 	_stand(at + Vector3(0, 0, -1.0))
 	var plain := Quality.make_stack("bark_box")
 	authority.give_stack(1, plain)
@@ -4333,24 +5174,31 @@ func _test_m4_bowls_storage(site: Vector3i) -> void:
 	r = authority.request_place(1, "", _top_target(site))
 	var bid: int = r.get("id", -1)
 	var box := entities.get_entity(bid)
-	check(r.get("action", "") == "set_down_store" and box.get("kind", "") == "box", "a lidded bark box is set down on the ground")
+	check(r.get("action", "") == "set_down_storage" and box.get("type", "") == "storage" and Storage.grid_of(box) == Vector2i(3, 2),
+		"a lidded bark box is set down on the ground as 3 x 2 grid storage")
 	authority.give(1, "fish_raw", 1)
 	_select("fish_raw")
 	r = authority.request_place(1, "", {"kind": "entity", "id": bid})
-	check(r.get("action", "") == "store_food" and FoodStores.count(box) == 1, "right-click food stores a portion in the box")
-	var sealed_box := {"type": "store", "kind": "box", "pos": at, "box": Quality.make_stack("bark_box"), "stacks": []}
-	sealed_box["box"]["sealed"] = true
-	check(FoodStores.spoil_mult(sealed_box) < FoodStores.spoil_mult(box) and FoodStores.spoil_mult(box) < 1.0, "a box slows spoiling, and a pitch-sealed box slows it more")
+	check(r.get("action", "") == "store" and Storage.used(box) == 1, "right-click food puts it in the box")
+	var sealed_box := {"type": "storage", "pos": at, "item": Quality.make_stack("bark_box")}
+	sealed_box["item"]["sealed"] = true
+	check(Storage.spoil_mult(sealed_box) < Storage.spoil_mult(box) and Storage.spoil_mult(box) < 1.0, "a box slows spoiling, and a pitch-sealed box slows it more")
 	var loose := Quality.make_stack("fish_raw")
-	var tmp := {"type": "store", "kind": "box", "pos": at, "box": Quality.make_stack("bark_box"), "stacks": [Quality.make_stack("fish_raw")]}
-	tmp["box"]["sealed"] = true
+	var tmp := {"type": "storage", "pos": at, "item": Quality.make_stack("bark_box")}
+	tmp["item"]["sealed"] = true
+	tmp["item"]["contents"][0] = Quality.make_stack("fish_raw")
 	Spoilage.advance(loose, 10.0, Spoilage.temp_mult(Survival.air_c(12.0)))
-	FoodStores.step(authority, tmp, 10.0, 22.0)
-	check(Spoilage.frac(tmp["stacks"][0]) < Spoilage.frac(loose), "fish in a sealed box spoils slower than fish left in the shade")
+	Storage.step(authority, tmp, 10.0, 22.0)
+	check(Spoilage.frac(Storage.contents(tmp)[0]) < Spoilage.frac(loose), "fish in a sealed box spoils slower than fish left in the shade")
 	r = authority.request_interact(1, {"kind": "entity", "id": bid})
-	check(r.get("action", "") == "take_stored" and authority.count_item(1, "fish_raw") == 1, "E takes the food back out")
-	r = authority.request_interact(1, {"kind": "entity", "id": bid})
-	check(r.get("action", "") == "take_up_store" and authority.count_item(1, "bark_box") == 1, "E on an empty box picks it up")
+	var fish_at := -1
+	for k in Storage.contents(box).size():
+		if Storage.contents(box)[k] != null:
+			fish_at = k
+	r = authority.request_quick_move(1, "store:%d" % fish_at)
+	check(r.get("ok", false) and authority.count_item(1, "fish_raw") == 1, "E opens it and shift-click takes the food back out")
+	r = authority.request_store_take_up(1)
+	check(r.get("ok", false) and authority.count_item(1, "bark_box") == 1, "the empty box is picked up")
 	_clear_inv()
 	# Storage pit: a hole one cell deep, lined with bark.
 	var b := site + Vector3i(3, 0, 0)
@@ -4358,20 +5206,34 @@ func _test_m4_bowls_storage(site: Vector3i) -> void:
 	world.set_micro(top.x, top.y, top.z, VoxelDefs.AIR)
 	var floor_t := {"kind": "voxel", "micro": top - Vector3i(0, 1, 0), "normal": Vector3i(0, 1, 0)}
 	_stand(Vector3(b.x + 0.5, b.y + 1, b.z - 0.5))
-	check(FoodStores.is_pit_floor(authority, floor_t["micro"]) and not FoodStores.is_pit_floor(authority, _top_target(site + Vector3i(6, 0, 0))["micro"]),
+	check(Storage.is_pit_floor(authority, floor_t["micro"]) and not Storage.is_pit_floor(authority, _top_target(site + Vector3i(6, 0, 0))["micro"]),
 		"a dug hole is a pit floor; flat ground isn't")
 	_give_raw("birch_bark", "birch_bark", "fresh", 4)
 	_select("birch_bark")
 	r = authority.request_place(1, "", floor_t)
 	var pid_: int = r.get("id", -1)
 	var pit := entities.get_entity(pid_)
-	check(r.get("action", "") == "line_pit" and authority.count_item(1, "birch_bark") == 0 and FoodStores.slots(pit) > FoodStores.slots(box),
+	check(r.get("action", "") == "line_pit" and authority.count_item(1, "birch_bark") == 0 and Storage.contents(pit).size() > Storage.contents(box).size(),
 		"4 birch bark line the hole as a storage pit that holds more than a box")
-	var warm := {"type": "store", "kind": "box", "pos": at, "box": Quality.make_stack("bark_box"), "stacks": [Quality.make_stack("acorns")]}
-	var pitf := {"type": "store", "kind": "pit", "pos": at, "lining": "birch_bark", "stacks": [Quality.make_stack("acorns")]}
-	FoodStores.step(authority, warm, 200.0, 212.0)
-	FoodStores.step(authority, pitf, 200.0, 212.0)
-	check(Spoilage.frac(pitf["stacks"][0]) < Spoilage.frac(warm["stacks"][0]), "the cool, bark-lined pit keeps acorns better than a plain box")
+	r = authority.request_interact(1, {"kind": "entity", "id": pid_})
+	check(r.get("action", "") == "open_storage" and (authority.inventory_view(1).get("store", []) as Array).size() == 12, "E opens the pit as a 4 x 3 grid")
+	authority.request_store_close(1)
+	var warm := {"type": "storage", "pos": at, "item": Quality.make_stack("bark_box")}
+	warm["item"]["contents"][0] = Quality.make_stack("acorns")
+	var pit_slots := []
+	pit_slots.resize(12)
+	pit_slots[0] = Quality.make_stack("acorns")
+	var pitf := {"type": "storage", "pos": at, "pit": "birch_bark", "contents": pit_slots}
+	Storage.step(authority, warm, 200.0, 212.0)
+	Storage.step(authority, pitf, 200.0, 212.0)
+	check(Spoilage.frac(Storage.contents(pitf)[0]) < Spoilage.frac(Storage.contents(warm)[0]), "the cool, bark-lined pit keeps acorns better than a plain box")
+	# Food left in a basket set down spoils too (at the shade rate), and a
+	# basket can't share a spot with a box.
+	var basket := {"type": "storage", "pos": at, "item": Quality.make_stack("grass_basket")}
+	basket["item"]["contents"][0] = Quality.make_stack("fish_raw")
+	Storage.step(authority, basket, 10.0, 22.0)
+	check(Spoilage.frac(Storage.contents(basket)[0]) > 0.0, "food in a set-down basket still spoils")
+	check(not Storage.free_spot(authority, pit["pos"]), "nothing else can be set down on the pit")
 	entities.remove(pid_)
 	world.set_micro(top.x, top.y, top.z, VoxelDefs.DIRT)
 	_clear_inv()
@@ -4466,3 +5328,290 @@ func _test_wild_foods() -> void:
 	_clear_inv()
 	authority.survival_frozen = false
 
+func _put_player(at: Vector3) -> void:
+	authority.players[1]["pos"] = at
+
+
+func _test_m41_animals(site: Vector3i) -> void:
+	print("-- M4.1 animals: spawning, fleeing, hunting, throwing, butchery, wolves")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the animal tests")
+	var saved_hours := clock.hours
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	authority.survival_frozen = true
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	clock.hours = 48.0 + 12.0   # day 3, noon
+	# Spawning keeps animals near the player, in their habitats.
+	_put_player(at)
+	for i in 6:
+		clock.hours += 0.05
+		Animals.keep_population(authority)
+	var spawned := entities.typed("animal")
+	var hab_ok := not spawned.is_empty()
+	for e in spawned:
+		var hab: String = Animals.spec(e["species"])["habitat"]
+		if e["species"] == "wolf" or (hab == "water" and not Animals._water_at(authority, e["pos"])):
+			hab_ok = false
+		if (e["pos"] as Vector3).distance_to(at) > float(Animals.cfg("spawn")["despawn_m"]):
+			hab_ok = false
+	check(hab_ok, "animals spawn near the player by day, fish in water, no wolves at noon (%d: %s)" % [spawned.size(), ", ".join(spawned.map(func(e): return e["species"]))])
+	_put_player(at + Vector3(500, 0, 0))
+	Animals.keep_population(authority)
+	_put_player(at)
+	check(entities.typed("animal").is_empty(), "animals far from every player leave the world")
+	# A hare runs from a player who comes close.
+	clock.hours = 48.0 + 19.0   # dusk: hares are active
+	var hare := Animals.make("hare", at + Vector3(4, 0, 0))
+	var hid := entities.add(hare)
+	for i in 10:
+		Animals.step(authority, hare, 0.1)
+	check(hare["state"] == "flee" and (hare["pos"] as Vector3).distance_to(at) > 5.0,
+		"a hare within %s runs away (now %s off)" % [Units.length(Animals.flee_distance(authority, hare)), Units.length((hare["pos"] as Vector3).distance_to(at))])
+	entities.remove(hid)
+	# Strike with a club until it dies: a carcass is left.
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("club"))
+	_select("club")
+	hare = Animals.make("hare", at + Vector3(1.2, 0, 0))
+	hid = entities.add(hare)
+	var r := {}
+	var hits := 0
+	while entities.get_entity(hid).size() > 0 and hits < 10:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": hid})
+		hits += 1
+	check(r.get("killed", false) and entities.get_entity(int(r.get("carcass", -1))).get("type", "") == "carcass",
+		"a club kills a hare in %d hits and leaves a carcass" % hits)
+	var cid := int(r.get("carcass", -1))
+	var tool_wore: bool = float(Inventory.held(authority.inventory(1)).get("dur", 0)) < float(Durability.max_of(Inventory.held(authority.inventory(1))))
+	check(tool_wore, "striking wears the club")
+	# Butcher it: skin, gut, joint.
+	tick(5000)
+	r = authority.request_swing(1, {"kind": "entity", "id": cid})
+	check(not r.get("ok", true), "a club can't butcher")
+	authority.give_stack(1, Quality.make_stack("chert_flake"))
+	_select("chert_flake")
+	var swings := 0
+	while entities.get_entity(cid).size() > 0 and swings < 40:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": cid})
+		swings += 1
+	check(authority.count_item(1, "hare_pelt") == 1 and authority.count_item(1, "meat_raw") == 2 and authority.count_item(1, "bone") == 2 and authority.count_item(1, "sinew") == 1,
+		"butchering a hare with a sharp flake (%d swings) gives a pelt, 2 raw meat, 2 bones and sinew" % swings)
+	var stone_axe := Butchery.swings_needed({"kind": "wolf", "step": 0}, "stone_hand_axe")
+	check(stone_axe > Butchery.swings_needed({"kind": "wolf", "step": 0}, "chert_flake"), "a hand axe skins slower than a sharp flake")
+	# A carcass left out spoils, and so does what it gives.
+	var old := Butchery.make(Animals.make("trout", at))
+	Butchery.spoil(authority, old, 400.0)
+	check(float(old["spoil"]) >= 2.0 and Butchery.describe(old).contains("rotten"), "a carcass left out for days rots")
+	var oid := entities.add(old)
+	for i in Butchery.swings_needed(old, "chert_flake"):
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": oid})
+	check(authority.count_item(1, "rotten_food") == 1 and authority.count_item(1, "fish_raw") == 0, "a rotten trout guts into rotten food")
+	# Throw a throwing stick at a hare 6 m off.
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("throwing_stick"))
+	_select("throwing_stick")
+	hare = Animals.make("hare", at + Vector3(0, 0, 6))
+	hare["hp"] = 100.0
+	hid = entities.add(hare)
+	var eye := at + Vector3(0, GameAuthority.EYE_HEIGHT, 0)
+	tick(5000)
+	r = Hunting.throw(authority, 1, (hare["pos"] as Vector3) + Vector3(0, 0.15, 0) - eye, 0.99)
+	check(r.get("ok", false) and r.get("hit", false) and float(hare["hp"]) < 100.0 and hare["state"] == "flee",
+		"a thrown stick close in always hits and the hare runs")
+	var landed := entities.get_entity(int(r.get("landed", -1)))
+	check(authority.count_item(1, "throwing_stick") == 0 and landed.get("item", "") == "throwing_stick",
+		"the thrown stick lands on the ground to pick up again")
+	check(Hunting.hit_chance("throwing_stick", 19.0, true) < 0.5 and Hunting.hit_chance("throwing_stick", 4.0, false) == 1.0,
+		"far throws at a running animal mostly miss")
+	entities.remove(hid)
+	entities.remove(int(r.get("landed", -1)))
+	# Better tools hit harder.
+	check(Hunting.damage("wooden_spear", "strike", 90.0) > Hunting.damage("wooden_spear", "strike", 30.0) and Hunting.damage("wooden_spear", "strike", 50.0) > Hunting.damage("club", "strike", 50.0),
+		"a better-made weapon hits harder; a spear harder than a club")
+	check(FireHardening.hardenable("wooden_spear"), "a wooden spear can be fire-hardened")
+	# Wolves: night only, bite, keep away from fire, give up when hurt.
+	clock.hours = 48.0 + 12.0
+	check(not Animals.night_on(authority, "wolf"), "no wolves by day")
+	var any_night := false
+	for d in range(1, 12):
+		clock.hours = d * 24.0 + 23.0
+		if Animals.night_on(authority, "wolf"):
+			any_night = true
+	check(any_night, "wolves come on some nights")
+	clock.hours = 48.0 + 23.0
+	var v := authority.vitals(1)
+	v["health"] = 100.0
+	var wolf := Animals.make("wolf", at + Vector3(1.0, 0, 0))
+	var wid := entities.add(wolf)
+	for i in 3:
+		clock.hours += Animals.bite_hours(Animals.spec("wolf")) * 1.1
+		Animals.step(authority, wolf, 0.1)
+	check(Survival.health(v) < 100.0 and wolf["state"] == "hunt", "a wolf at night bites (health %d)" % roundi(Survival.health(v)))
+	var f := Fires.make_fire(at + Vector3(0, 0, 0.5))
+	f["stage"] = "fuel"
+	f["burn_h"] = 100.0
+	var fid := entities.add(f)
+	var h0 := Survival.health(v)
+	for i in 40:
+		clock.hours += 0.001
+		Animals.step(authority, wolf, 0.1)
+	check(Survival.health(v) == h0 and (wolf["pos"] as Vector3).distance_to(f["pos"]) > float(Animals.spec("wolf")["fire_fear_m"]) - 0.5,
+		"a wolf keeps out of the firelight (%s from the fire)" % Units.length((wolf["pos"] as Vector3).distance_to(f["pos"])))
+	entities.remove(fid)
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("wooden_spear"))
+	_select("wooden_spear")
+	wolf["pos"] = at + Vector3(1.0, 0, 0)
+	entities.moved(wid)
+	for i in 2:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": wid})
+	check(wolf["state"] == "flee" and float(wolf["hp"]) > 0.0, "two spear hits drive a wolf off")
+	clock.hours = 72.0 + 8.0
+	Animals.step(authority, wolf, 0.1)
+	check(wolf["state"] == "flee" or wolf["state"] == "leave", "wolves leave by morning")
+	entities.remove(wid)
+	for e in entities.typed("animal"):
+		entities.remove(int(e["id"]))
+	_clear_inv()
+	clock.hours = saved_hours
+	_put_player(saved_pos)
+	authority.survival_frozen = false
+
+
+func _test_m41_coppice() -> void:
+	print("-- M4.1 coppice: hazel and willow give poles and withies")
+	var hz := []
+	var wl := []
+	for e in entities.of_type("plant"):
+		if e["species"] == "hazel_coppice":
+			hz.append(e)
+		elif e["species"] == "willow":
+			wl.append(e)
+	check(hz.size() > 5 and wl.size() > 5, "the world has hazel coppice in the forest and willow on the banks (%d, %d)" % [hz.size(), wl.size()])
+	var ok_bank := true
+	var maxd := 0.0
+	for e in wl:
+		var p: Vector3 = e["pos"]
+		var wd: float = world.water_dist[floori(p.x) + floori(p.z) * world.size_blocks.x]
+		maxd = maxf(maxd, wd)
+		if wd > 6.5:
+			ok_bank = false
+	check(ok_bank, "willow grows only near water (furthest %s)" % Units.length(maxd))
+	var e: Dictionary = hz[0]
+	var id := int(e["id"])
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	_put_player((e["pos"] as Vector3) + Vector3(1, 0, 0))
+	_clear_inv()
+	var r := authority.request_interact(1, {"kind": "entity", "id": id})
+	check(not r.get("ok", true), "coppice shoots can't be pulled by hand")
+	authority.give_stack(1, Quality.make_stack("stone_hand_axe"))
+	_select("stone_hand_axe")
+	var swings := 0
+	while not Gathering.plant_picked(e) and swings < 20:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": id})
+		swings += 1
+	var pole = Inventory.get_slot(authority.inventory(1), _addr_of("pole"))
+	check(authority.count_item(1, "pole") == 2 and authority.count_item(1, "withies") == 4 and pole != null and pole["state"]["parts"][0]["material"] == "hazel",
+		"a hand axe cuts a hazel coppice (%d swings) into 2 green hazel poles and 4 withies" % swings)
+	check(Gathering.dig_plant_swings(e, "chert_flake") > Gathering.dig_plant_swings(e, "stone_hand_axe"), "a sharp flake cuts shoots slower than an axe")
+	check(GameData.recipe("wooden_spear")["input"] == "pole", "a wooden spear is carved from a pole (decided by Block)")
+	_clear_inv()
+	_put_player(saved_pos)
+
+
+func _test_m41_traps(site: Vector3i) -> void:
+	print("-- M4.1 traps: snares, deadfalls, fish traps, gorges; leister, bast and sinew cord")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the trap tests")
+	var saved_hours := clock.hours
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	authority.survival_frozen = true
+	_put_player(Vector3(site.x + 0.5, site.y + 1, site.z + 0.5))
+	_clear_inv()
+	# A snare from grass twine on open ground catches a hare some game hours later.
+	var snare := Quality.make_stack("snare", 1, [{"material": "grass", "condition": "retted"}])
+	authority.give_stack(1, snare)
+	_select("snare")
+	var r := authority.request_place(1, "", _top_target(Vector3i(site.x + 1, site.y, site.z)))
+	check(r.get("ok", false) and authority.count_item(1, "snare") == 0, "a snare is set on the ground")
+	var tid := int(r.get("id", -1))
+	var t := entities.get_entity(tid)
+	var hours := 0
+	while str(t["catch"]) == "" and hours < 400:
+		clock.hours += 1.0
+		Traps.step(authority, tid, t)
+		hours += 1
+	check(str(t["catch"]) != "", "a set snare catches something within %d game hours (%s)" % [hours, t["catch"]])
+	r = authority.request_interact(1, {"kind": "entity", "id": tid})
+	var carc := entities.get_entity(int(r.get("carcass", -1)))
+	check(r.get("action", "") == "take_catch" and carc.get("type", "") == "carcass", "E takes the catch as a carcass to butcher")
+	check(Traps.break_chance(t) > Traps.break_chance({"kind": "snare", "stack": Quality.make_stack("snare", 1, [{"material": "sinew", "condition": "retted"}])}),
+		"grass twine snaps more often than sinew")
+	entities.remove(int(r.get("carcass", -1)))
+	if entities.get_entity(tid).size() > 0:
+		r = authority.request_interact(1, {"kind": "entity", "id": tid})
+		check(r.get("action", "") == "take_trap" and authority.count_item(1, "snare") == 1, "an empty snare is taken back up with E")
+	else:
+		check(r.get("broke", false), "the snare snapped on the catch and is gone")
+	# A deadfall needs a heavy stone, kept with it.
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("deadfall"))
+	_select("deadfall")
+	r = authority.request_place(1, "", _top_target(Vector3i(site.x + 3, site.y, site.z)))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("stone"), "a deadfall needs a heavy stone")
+	authority.give_stack(1, Quality.make_stack("granite_rubble"))
+	r = authority.request_place(1, "", _top_target(Vector3i(site.x + 3, site.y, site.z)))
+	check(r.get("ok", false) and authority.count_item(1, "granite_rubble") == 0, "with a stone it is set, the stone propped over it")
+	r = authority.request_interact(1, {"kind": "entity", "id": int(r.get("id", -1))})
+	check(authority.count_item(1, "deadfall") == 1 and authority.count_item(1, "granite_rubble") == 1, "taking it up gives back the trigger and the stone")
+	# Water traps go in water deep enough.
+	var spot = null
+	for z in range(0, world.size_blocks.z, 4):
+		for x in range(0, world.size_blocks.x, 4):
+			spot = Animals.water_spot(authority, x + 0.5, z + 0.5, 0.6)
+			if spot != null:
+				break
+		if spot != null:
+			break
+	check(spot != null, "found water deep enough for a fish trap")
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("fish_trap"))
+	_select("fish_trap")
+	r = authority.request_place(1, "", _top_target(Vector3i(site.x + 1, site.y, site.z)))
+	check(not r.get("ok", true), "a fish trap can't be set on dry ground")
+	_put_player((spot as Vector3) + Vector3(0.8, 0, 0))
+	r = authority.request_place(1, "", {"kind": "water", "position": spot, "micro": Vector3i(floori(spot.x * 2), floori(spot.y * 2), floori(spot.z * 2))})
+	check(r.get("ok", false), "a fish trap is set in the water")
+	var fid := int(r.get("id", -1))
+	var ft := entities.get_entity(fid)
+	hours = 0
+	while str(ft["catch"]) == "" and hours < 400:
+		clock.hours += 1.0
+		Traps.step(authority, fid, ft)
+		hours += 1
+	check(str(ft["catch"]) == "trout", "the fish trap catches a trout within %d game hours" % hours)
+	entities.remove(fid)
+	# A gorge line needs bait.
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("gorge_line"))
+	_select("gorge_line")
+	r = authority.request_place(1, "", {"kind": "water", "position": spot})
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("bait"), "a gorge line needs bait")
+	authority.give_stack(1, Quality.make_stack("meat_raw"))
+	r = authority.request_place(1, "", {"kind": "water", "position": spot})
+	check(r.get("ok", false) and authority.count_item(1, "meat_raw") == 0, "baited with raw meat, it is set")
+	entities.remove(int(r.get("id", -1)))
+	# The leister is made for fish.
+	check(Hunting.damage("leister", "strike", 50.0) * 3.0 > Hunting.damage("wooden_spear", "strike", 50.0), "a leister strikes fish far harder than its plain damage")
+	# Inner-bark and sinew cord.
+	var bast := Crafting.output_stack({"src": Quality.make_stack("withies"), "recipe": "bast_cord", "taken": {}, "surface": "ground"}, {}, "hands", -1.0)
+	var sin := Crafting.output_stack({"src": Quality.make_stack("sinew"), "recipe": "sinew_cord", "taken": {}, "surface": "ground"}, {}, "hands", -1.0)
+	check(bast.get("item", "") == "cordage" and bast["state"]["parts"][0]["material"] == "willow_bast" and sin["state"]["parts"][0]["material"] == "sinew",
+		"withies twist into inner-bark cord and sinew into sinew cord")
+	_clear_inv()
+	clock.hours = saved_hours
+	_put_player(saved_pos)
+	authority.survival_frozen = false
