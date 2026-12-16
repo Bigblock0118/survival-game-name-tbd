@@ -590,7 +590,7 @@ Everything that was on this list now sits in a milestone (Block asked for every 
 
 Added by the tall grass work and not yet placed:
 
-- Coiled or woven grass baskets: placed and built (see "Storage and carrying containers" under "Tool stages"). Lighter than bark baskets; "less sturdy" (decided by Block) waits for container wear (open question 40).
+- Coiled or woven grass baskets: placed and built (see "Storage and carrying containers" under "Tool stages"). Lighter than bark baskets; "less sturdy" (decided by Block) waits for container wear (open question 44).
 - Medicinal plants and poisonous look-alikes (decided by Block; they need a health system): see "More wild plants" under M4.
 - Grass for farming and husbandry (decided by Block): mulch that holds soil moisture, compost that puts fertility back, and feed, hay and bedding for penned animals.
 
@@ -766,6 +766,6 @@ Raised by the hunting and tool research (numbered 25 to 31 after the tall grass 
 
 Raised by storage containers (see "Storage and carrying containers"; suggestions, not decisions):
 
-40. **Container wear:** should baskets and bags wear out and spill when they break (suggested: yes, grass fastest, then bark, then hide), or last forever? This is how a grass basket would be "less sturdy".
-41. **Belt pouch timing:** bring the belt slot forward with a bark or grass pouch now, or wait for the hide pouch in M4.1 (suggested: wait)?
-42. **Container sizes:** grass basket and bark basket 3 x 2, storage basket 4 x 4 as built; later hide bag 4 x 2, plank box 5 x 4, chests 9 x 3? First-draft tuning.
+44. **Container wear:** should baskets and bags wear out and spill when they break (suggested: yes, grass fastest, then bark, then hide), or last forever? This is how a grass basket would be "less sturdy".
+45. **Belt pouch timing:** bring the belt slot forward with a bark or grass pouch now, or wait for the hide pouch in M4.1 (suggested: wait)?
+46. **Container sizes:** grass basket and bark basket 3 x 2, storage basket 4 x 4 as built; later hide bag 4 x 2, plank box 5 x 4, chests 9 x 3? First-draft tuning.
