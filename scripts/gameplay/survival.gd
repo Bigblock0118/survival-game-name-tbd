@@ -171,12 +171,14 @@ static func fatigue_mult(v: Dictionary) -> float:
 
 
 ## The air temperature you need to be comfortable now (°C).
-## worn: the worn clothing stacks (Clothing; the HUD thread's worn area
-## passes them), each lowering the warmth needed.
-static func comfort_c(v: Dictionary, worn: Array = []) -> float:
+## worn: the worn clothing stacks (Inventory.worn_stacks), each lowering the
+## warmth needed. null means the rough fibre starting clothes; body.comfort_c
+## is the comfort temperature with nothing on (Block, Q61).
+static func comfort_c(v: Dictionary, worn: Variant = null) -> float:
 	var b := cfg("body")
 	var c := float(b["comfort_c"])
-	c += Clothing.comfort_shift(worn, float(v.get("wet", 0.0)))
+	var on: Array = Inventory.starting_clothes() if worn == null else worn
+	c += Clothing.comfort_shift(on, float(v.get("wet", 0.0)))
 	c += float(cfg("wetness")["comfort_penalty_c"]) * float(v["wet"]) / 100.0
 	for e in [food_stage(v)] + _low_group_defs(v):
 		c += float((e as Dictionary).get("comfort_c", 0.0))
@@ -229,7 +231,7 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	var heat := act * float(b["exertion_heat_per_hour"])
 	if shivering:
 		heat += float(b["shiver_heat_per_hour"])
-	var comfort := comfort_c(v, ctx.get("worn", []))
+	var comfort := comfort_c(v, ctx.get("worn"))
 	var d: float
 	if felt < comfort:
 		d = heat - float(b["cool_per_c_hour"]) * (comfort - felt)
