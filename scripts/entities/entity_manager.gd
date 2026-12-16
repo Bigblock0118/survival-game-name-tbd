@@ -55,6 +55,27 @@ func moved(id: int) -> void:
 		_bucket_add(id)
 
 
+## Co-op client (NetSync): add or update an entity under the host's id. An
+## existing dictionary is updated in place, so views holding it stay valid.
+func put(data: Dictionary) -> void:
+	var id := int(data["id"])
+	if entities.has(id):
+		var e: Dictionary = entities[id]
+		var was: String = e["type"]
+		e.clear()
+		e.merge(data)
+		if was != e["type"]:
+			(_typed.get(was, {}) as Dictionary).erase(id)
+			_index_add(e)
+		changed(id)
+		return
+	entities[id] = data
+	next_id = maxi(next_id, id + 1)
+	_bucket_add(id)
+	_index_add(data)
+	entity_added.emit(id, false)
+
+
 func get_entity(id: int) -> Dictionary:
 	return entities.get(id, {})
 

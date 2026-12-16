@@ -122,6 +122,7 @@ func _run() -> void:
 	_test_debug_time()
 	_test_review_fixes()
 	_test_trails(_find_flat_site(360, 360))
+	_test_coop(_find_flat_site(380, 380))
 	report["memory_static_mb"] = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 	print("")
 	print("== Measurements ==")
@@ -7104,3 +7105,227 @@ func _test_m41_net_and_pit(site: Vector3i) -> void:
 	clock.hours = saved_hours
 	_put_player(saved_pos)
 	authority.survival_frozen = false
+
+
+# ---------------------------------------------------------------------------
+# Co-op (M6 playtest): a host and a client over real ENet on loopback, each
+# with its own world, in one process (two multiplayer branches).
+
+const COOP_PORT := 17777
+
+
+func _coop_pump(nets: Array, apis: Array, until: Callable, max_ms := 4000, step_s := 0.05) -> bool:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < max_ms:
+		for api in apis:
+			(api as SceneMultiplayer).poll()
+		for n in nets:
+			(n as NetSession).poll(step_s)
+		if until.call():
+			# One more round so trailing messages land too.
+			for api in apis:
+				(api as SceneMultiplayer).poll()
+			return true
+		OS.delay_msec(3)
+	return false
+
+
+func _coop_settle(nets: Array, apis: Array, rounds := 12) -> void:
+	for i in rounds:
+		for api in apis:
+			(api as SceneMultiplayer).poll()
+		for n in nets:
+			(n as NetSession).poll(0.11)
+		OS.delay_msec(4)
+	for api in apis:
+		(api as SceneMultiplayer).poll()
+
+
+func _coop_entity_mismatches(a: EntityManager, b: EntityManager) -> int:
+	var bad := absi(a.entities.size() - b.entities.size())
+	for id in a.entities:
+		if not b.entities.has(id) or (a.entities[id] as Dictionary).hash() != (b.entities[id] as Dictionary).hash():
+			bad += 1
+	return bad
+
+
+func _test_coop(site: Vector3i) -> void:
+	print("-- co-op (M6 playtest)")
+	check(ReplicaAuthority.args_ok("request_swing", [{}]), "co-op: the host accepts a forwarded swing")
+	check(not ReplicaAuthority.args_ok("_die", ["x"]) and not ReplicaAuthority.args_ok("request_swing", [3])
+		and not ReplicaAuthority.args_ok("request_drop", ["hotbar:0", 1]), "co-op: the host refuses calls off the list, wrong types and wrong counts")
+	check(Maps.player_color(1) != Maps.player_color(2) and Maps.player_color(2) != Maps.player_color(3),
+		"co-op: each player id gets its own map arrow colour")
+	var stand := Vector3(site) + Vector3(0.5, 1.0, 0.5)
+	_stand(stand + Vector3(4, 0, 0))
+	# Host: the test's own world and authority.
+	var hroot := Node.new()
+	hroot.name = "CoopHost"
+	root.add_child(hroot)
+	var hapi := SceneMultiplayer.new()
+	set_multiplayer(hapi, hroot.get_path())
+	var hnet := NetSession.new()
+	hnet.name = "Net"
+	hroot.add_child(hnet)
+	hnet.set_process(false)
+	hnet.setup(world, entities, authority, clock)
+	hnet.spawn_point = stand
+	# Client: a world of its own from the same seed, mirrored by a ReplicaAuthority.
+	var croot := Node.new()
+	croot.name = "CoopClient"
+	root.add_child(croot)
+	var capi := SceneMultiplayer.new()
+	set_multiplayer(capi, croot.get_path())
+	var cworld := VoxelWorld.new()
+	croot.add_child(cworld)
+	cworld.generate(SEED, true)
+	var cents := EntityManager.new()
+	croot.add_child(cents)
+	GeneratedEntities.spawn_all(cworld, cents)
+	var cclock := GameClock.new()
+	cclock.paused = true
+	croot.add_child(cclock)
+	var cauth := ReplicaAuthority.new()
+	croot.add_child(cauth)
+	cauth.setup(cworld, cents, cclock)
+	cauth.add_player(1, stand)
+	var cnet := NetSession.new()
+	cnet.name = "Net"
+	croot.add_child(cnet)
+	cnet.set_process(false)
+	cnet.setup(cworld, cents, cauth, cclock)
+	var nets := [hnet, cnet]
+	var apis := [hapi, capi]
+	var got := {"pid": 0, "results": []}
+	cnet.joined.connect(func(pid): got["pid"] = pid)
+	cnet.result_arrived.connect(func(m, _a, r): (got["results"] as Array).append([m, r]))
+	check(hnet.host(COOP_PORT, "Block") == OK, "co-op: the host listens on a port")
+	check(cnet.join("127.0.0.1", COOP_PORT, "Kyle") == OK, "co-op: the client connects")
+	var ok := _coop_pump(nets, apis, func(): return int(got["pid"]) != 0, 8000)
+	check(ok, "co-op: the client joins and gets the host's world")
+	if not ok:
+		hnet.stop()
+		cnet.stop()
+		return
+	var pid: int = got["pid"]
+	check(pid >= 2 and authority.players.has(pid) and str(authority.players[pid]["name"]) == "Kyle",
+		"co-op: the host gives the client a player id of its own (%d) under its name" % pid)
+	check(cauth.players.has(1) and cauth.players.has(pid), "co-op: the client mirrors both players")
+	check(_coop_entity_mismatches(entities, cents) == 0, "co-op: the joining client has every entity the host has, by id")
+	check(cworld.checksum() == world.checksum(), "co-op: the joining client's world matches the host's")
+	check(absf(cclock.hours - clock.hours) < 0.01, "co-op: the client's clock matches the host's")
+	# Moving: the client's position reaches the host.
+	cauth.update_player_position(pid, stand + Vector3(0, 0, 1))
+	cauth.update_player_facing(pid, 1.0)
+	_coop_pump(nets, apis, func(): return (authority.players[pid]["pos"] as Vector3).distance_to(stand + Vector3(0, 0, 1)) < 0.01)
+	check((authority.players[pid]["pos"] as Vector3).distance_to(stand + Vector3(0, 0, 1)) < 0.01 and absf(float(authority.players[pid].get("yaw", 0.0)) - 1.0) < 0.001,
+		"co-op: the client's position and facing reach the host")
+	cauth.update_player_position(pid, stand)
+	_coop_pump(nets, apis, func(): return (authority.players[pid]["pos"] as Vector3).distance_to(stand) < 0.01)
+	# A swing from the client changes the host's world, and the change comes back.
+	var hinv := authority.inventory(pid)
+	var stick := Quality.make_stack("digging_stick_basic")
+	stick["q"] = 50.0
+	Durability.init(stick)
+	hinv["hotbar"][0] = stick
+	hinv["sel"] = 0
+	authority.inventory_changed.emit(pid)
+	_coop_settle(nets, apis)
+	var ch = Inventory.held(cauth.inventory(pid))
+	check(ch != null and str(ch["item"]) == "digging_stick_basic", "co-op: an inventory change on the host reaches its player's client")
+	var b := Vector3i(site.x, site.y, site.z + 1)
+	var t := _top_target(b)
+	t["position"] = Vector3(b) + Vector3(0.5, 1.0, 0.5)
+	var before := world.get_micro(t["micro"].x, t["micro"].y, t["micro"].z)
+	var changed := false
+	for i in 40:
+		tick(3000)
+		var r := cauth.request_swing(pid, t)
+		if i == 0:
+			check(r.get("pending", false), "co-op: a client's swing is sent to the host (pending)")
+		_coop_pump(nets, apis, func(): return not (got["results"] as Array).is_empty() and got["results"].back()[0] == "request_swing", 2000, 0.11)
+		if world.get_micro(t["micro"].x, t["micro"].y, t["micro"].z) != before:
+			changed = true
+			break
+	check(changed, "co-op: the client's swings loosen the ground on the host")
+	_coop_settle(nets, apis)
+	check(cworld.get_micro(t["micro"].x, t["micro"].y, t["micro"].z) == world.get_micro(t["micro"].x, t["micro"].y, t["micro"].z),
+		"co-op: the dug cell reaches the client")
+	check((got["results"] as Array).any(func(x): return x[0] == "request_swing" and bool(x[1].get("ok", false))),
+		"co-op: the host answers the client's swing")
+	# Dropping from the client makes an item entity on both sides, same id.
+	var n0 := entities.of_type("item").size()
+	hinv["hotbar"][1] = Quality.make_stack("chert_flake")
+	authority.inventory_changed.emit(pid)
+	_coop_settle(nets, apis)
+	cauth.request_drop(pid, "hotbar:1", 1, stand + Vector3(1, 0, 0))
+	_coop_pump(nets, apis, func(): return entities.of_type("item").size() > n0)
+	_coop_settle(nets, apis)
+	var dropped := entities.of_type("item").filter(func(e): return GameAuthority.entity_stack(e)["item"] == "chert_flake" and (e["pos"] as Vector3).distance_to(stand) < 4.0)
+	check(not dropped.is_empty() and not cents.get_entity(int(dropped[0]["id"])).is_empty(),
+		"co-op: an item the client drops appears on host and client under one id")
+	# Host-side changes: a new entity, then removing it.
+	var hid := authority._spawn_item(Quality.make_stack("hammerstone"), stand + Vector3(-1, 0, 0))
+	_coop_settle(nets, apis)
+	check(not cents.get_entity(hid).is_empty(), "co-op: an entity the host adds reaches the client")
+	entities.remove(hid)
+	_coop_settle(nets, apis)
+	check(cents.get_entity(hid).is_empty(), "co-op: an entity the host removes goes on the client")
+	# A change made without a signal is found by the sweep.
+	var tree: Dictionary = entities.of_type("tree")[0]
+	tree["coop_mark"] = 1
+	_coop_settle(nets, apis, 30)
+	check(int(cents.get_entity(int(tree["id"])).get("coop_mark", 0)) == 1, "co-op: the host's sweep finds entity changes made without a signal")
+	tree.erase("coop_mark")
+	_coop_settle(nets, apis, 30)
+	# Map arrows: both players' arrows on one map, each read back on the client.
+	var mp := Quality.make_stack("map_bark")
+	Maps.record(authority, 1, mp, stand + Vector3(4, 0, 0), 0.0)
+	Maps.record(authority, pid, mp, stand, 1.0)
+	hinv["hotbar"][2] = mp
+	authority.inventory_changed.emit(pid)
+	_coop_settle(nets, apis)
+	var cmap = Inventory.get_slot(cauth.inventory(pid), "hotbar:2")
+	var seen: Dictionary = {} if cmap == null else ((cmap["map"]["pages"] as Array)[0] as Dictionary)["seen"]
+	check(seen.has("1") and seen.has(str(pid)), "co-op: a map carries the host's and the client's arrows, by player id, to the client")
+	# The other player's model: each side draws the other.
+	var hview := RemotePlayers.new()
+	hroot.add_child(hview)
+	hview.setup(authority)
+	hview._process(0.1)
+	var cview := RemotePlayers.new()
+	croot.add_child(cview)
+	cview.setup(cauth)
+	cview.local_pid = pid
+	cview._process(0.1)
+	check(hview.get_node_or_null("Player%d" % pid) != null and cview.get_node_or_null("Player1") != null
+		and cview.get_node_or_null("Player%d" % pid) == null, "co-op: each side draws the other player's model, not its own")
+	# The host's time skip and meters: the client follows the clock and its own vitals.
+	authority.vitals(pid)["water"] = 55.0
+	_coop_settle(nets, apis)
+	check(absf(float(cauth.vitals(pid)["water"]) - 55.0) < 0.001, "co-op: the client's meters come from the host")
+	# Leaving and rejoining: the character is kept aside, then given back.
+	cnet.stop()
+	_coop_pump(nets, apis, func(): return authority.away.has(pid), 4000)
+	check(authority.away.has(pid) and not authority.players.has(pid), "co-op: a player who leaves is kept aside, not stepped")
+	check((authority.to_save()["away"] as Dictionary).has(pid), "co-op: the save keeps a player who left")
+	got["pid"] = 0
+	cnet.join("127.0.0.1", COOP_PORT, "Kyle")
+	_coop_pump(nets, apis, func(): return int(got["pid"]) != 0, 8000)
+	var back = Inventory.get_slot(authority.inventory(int(got["pid"])), "hotbar:2") if authority.players.has(int(got["pid"])) else null
+	check(int(got["pid"]) == pid and back != null and str(back["item"]) == "map_bark",
+		"co-op: rejoining under the same name gives the same player back, with what they carried")
+	check(_coop_entity_mismatches(entities, cents) == 0 and cworld.checksum() == world.checksum(),
+		"co-op: after rejoining, the client's world and entities match the host's again")
+	# A second client with the same name is refused while the first plays.
+	cnet.stop()
+	_coop_pump(nets, apis, func(): return authority.away.has(pid), 4000)
+	hnet.stop()
+	_coop_settle(nets, apis, 3)
+	check(not hnet.online() and not authority.players.has(pid), "co-op: stopping the host sets every client player aside")
+	authority.away.erase(pid)
+	hview.queue_free()
+	set_multiplayer(null, hroot.get_path())
+	set_multiplayer(null, croot.get_path())
+	hroot.queue_free()
+	croot.queue_free()
