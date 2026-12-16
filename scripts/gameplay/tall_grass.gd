@@ -17,8 +17,10 @@ static func cfg() -> Dictionary:
 
 ## A fresh grass state for GameAuthority.grass. "version" goes up on every
 ## change, so views know when to redraw.
+## "bare" and "spread_h" belong to PlantSpread (ground waiting for grass to
+## creep back, and when plants last spread).
 static func new_state() -> Dictionary:
-	return {"cut": {}, "version": 0}
+	return {"cut": {}, "version": 0, "bare": {}, "spread_h": -1.0}
 
 
 ## 0-1 hash for column (x, z) of this seed. Stands use it for whether the
@@ -134,11 +136,13 @@ static func _prune(a: GameAuthority) -> void:
 
 
 static func to_save(state: Dictionary) -> Dictionary:
-	return {"cut": (state["cut"] as Dictionary).duplicate(), "version": int(state["version"])}
+	return {"cut": (state["cut"] as Dictionary).duplicate(), "version": int(state["version"]),
+		"bare": (state.get("bare", {}) as Dictionary).duplicate(), "spread_h": float(state.get("spread_h", -1.0))}
 
 
 ## Saves made before tall grass have no grass state: every stand is grown.
 static func from_save(d) -> Dictionary:
 	if typeof(d) != TYPE_DICTIONARY:
 		return new_state()
-	return {"cut": (d.get("cut", {}) as Dictionary).duplicate(), "version": int(d.get("version", 0)) + 1}
+	return {"cut": (d.get("cut", {}) as Dictionary).duplicate(), "version": int(d.get("version", 0)) + 1,
+		"bare": (d.get("bare", {}) as Dictionary).duplicate(), "spread_h": float(d.get("spread_h", -1.0))}

@@ -144,6 +144,8 @@ static func aabb_of(e: Dictionary) -> AABB:
 			var s := Animals.size_of({"species": e["species"]})
 			var r := maxf(s.x, s.z) * 0.5
 			return AABB(p - Vector3(r, 0, r), Vector3(2.0 * r, maxf(0.12, s.y * 0.5), 2.0 * r))
+		"beehive":
+			return AABB(p - Vector3(0.2, 0, 0.2), Vector3(0.4, 0.6, 0.4))
 	return AABB(p, Vector3.ONE * 0.1)
 
 
@@ -198,6 +200,29 @@ func near(pos: Vector3, radius: float, t: String) -> Array:
 	ids.sort()
 	var out := []
 	for id in ids:
+		out.append(entities[id])
+	return out
+
+
+## Entities of the given types within `radius` metres of `pos` measured
+## across the ground (any height), in id order. Any radius (Maps).
+func within_xz(pos: Vector3, radius: float, types: Array) -> Array:
+	var ids := {}
+	var r := ceili(radius / BUCKET)
+	var k := Vector2i(floori(pos.x / BUCKET), floori(pos.z / BUCKET))
+	var p2 := Vector2(pos.x, pos.z)
+	for dz in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			for id in _buckets.get(k + Vector2i(dx, dz), []):
+				var e: Dictionary = entities[id]
+				if types.has(e["type"]) and not ids.has(id):
+					var ep: Vector3 = e["pos"]
+					if Vector2(ep.x, ep.z).distance_to(p2) <= radius:
+						ids[id] = true
+	var keys := ids.keys()
+	keys.sort()
+	var out := []
+	for id in keys:
 		out.append(entities[id])
 	return out
 

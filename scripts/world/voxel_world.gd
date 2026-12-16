@@ -25,6 +25,7 @@ var gen_stats := {}
 ## Only logged while `log_edits` is on, so generation and loading add nothing.
 var log_edits := false
 var edit_log: Array[Vector3i] = []
+var growth_log: Array[Vector3i] = []   # the same edits, for grass creeping back (PlantSpread)
 var _dirty := {}
 var _solid := PackedByteArray()          # BlockRegistry solid table (refreshed by generate)
 var _shape := PackedInt32Array()         # BlockRegistry shape index per state (0 = not a shape)
@@ -258,6 +259,13 @@ func take_edits() -> Array[Vector3i]:
 	return out
 
 
+## Edited blocks since PlantSpread last looked (and clears that log).
+func take_growth_edits() -> Array[Vector3i]:
+	var out := growth_log
+	growth_log = []
+	return out
+
+
 # --- per-block data (see ChunkData.data) -------------------------------------
 # Values that change with game time but not the look, stored with the game
 # hours they were set; readers compute the current value from both. Cleared
@@ -292,6 +300,7 @@ func get_block_data(b: Vector3i, name: String, cell := -1) -> Array:
 func _mark_edit(c: ChunkData, bx: int, by: int, bz: int) -> void:
 	if log_edits:
 		edit_log.append(Vector3i(bx, by, bz))
+		growth_log.append(Vector3i(bx, by, bz))
 	c.modified = true
 	c.version += 1
 	_dirty[c.coord] = true

@@ -12,13 +12,19 @@ extends RefCounted
 ## worn: slot -> item id (Block's wear slots: hat, face, shirt, jacket, belt,
 ## pants, gloves, shoes, back). Items without a worn model are skipped.
 ## The starting clothes are simple rough fibre (decided by Block): a tunic,
-## leggings and foot wraps, the clothes Survival's comfort_c assumes. They
-## can't be crafted, and their quality is below anything a player can make.
+## leggings and foot wraps, worn items like any other (Inventory.create puts
+## them on). Under everything the body has a plain fibre loincloth.
 ##
 ## look arrays are [texture key, flat colour, tint], as in HeldModels; mat
 ## turns one into a Material (PlayerModel.material by default).
+##
+## body: "male" or "female" (Block, Q62). The female body is a little
+## shorter (FEMALE_SCALE), with narrower shoulders, wider hips, a chest, long
+## hair, and a fibre bra under everything as well as the loincloth.
 
 const HEIGHT := 1.75
+const BODIES := ["male", "female"]
+const FEMALE_SCALE := 0.945   ## about 1.65 m
 
 const SKIN := ["surface.skin", Color(0.77, 0.59, 0.46), Color(1, 1, 1)]
 const HAIR := ["surface.hair", Color(0.24, 0.18, 0.13), Color(1, 1, 1)]
@@ -39,8 +45,10 @@ const GRASS_COIL := ["detail.fibre", Color(0.66, 0.6, 0.38), Color(0.84, 0.76, 0
 const MODELS := {
 	"back": ["bark_basket", "grass_basket", "storage_basket", "pack_frame"],
 	"belt": ["belt"],
+	"shirt": ["rough_fibre_tunic"],
+	"pants": ["rough_fibre_leggings"],
 	"jacket": ["fur_cloak"],
-	"shoes": ["foot_wraps"],
+	"shoes": ["rough_fibre_wraps", "foot_wraps"],
 	"gloves": ["fur_mitts"],
 }
 
@@ -53,20 +61,38 @@ static func has_model(item_id: String) -> bool:
 
 
 ## The body with everything in `worn` on it.
-static func build(worn: Dictionary, mat: Callable = Callable()) -> Node3D:
+static func build(worn: Dictionary, mat: Callable = Callable(), body := "male") -> Node3D:
 	if not mat.is_valid():
 		mat = material
+	var female := body == "female"
 	var root := Node3D.new()
 	root.name = "PlayerModel"
+	root.set_meta("body", "female" if female else "male")
 	var hips := _pivot(root, "hips", Vector3(0, 0.94, 0))
+	if female:
+		# The same rig scaled down about the hips, feet kept on the ground.
+		hips.position.y = 0.94 * FEMALE_SCALE
+		hips.scale = Vector3.ONE * FEMALE_SCALE
 	var torso := _pivot(hips, "torso", Vector3.ZERO)
-	_body(root, hips, torso, mat)
-	_starting_clothes(hips, torso, root, mat)
-	for slot in worn:
+	_body(root, hips, torso, mat, female)
+	_loincloth(hips, mat, female)
+	if female:
+		_bra(torso, mat)
+	# Inner layers first, so the order of `worn` doesn't matter.
+	var order := ["pants", "shirt", "shoes", "gloves", "belt", "jacket", "back", "hat", "face"]
+	for slot in order:
+		if not worn.has(slot):
+			continue
 		var id := str(worn[slot])
 		if id == "":
 			continue
 		match slot:
+			"shirt":
+				if id == "rough_fibre_tunic":
+					_fibre_tunic(hips, torso, mat, female)
+			"pants":
+				if id == "rough_fibre_leggings":
+					_fibre_leggings(hips, mat)
 			"back":
 				_back_item(torso, id, mat)
 			"belt":
@@ -77,6 +103,8 @@ static func build(worn: Dictionary, mat: Callable = Callable()) -> Node3D:
 			"shoes":
 				if id == "foot_wraps":
 					_fur_foot_wraps(hips, mat)
+				elif id == "rough_fibre_wraps":
+					_fibre_wraps(hips, mat)
 			"gloves":
 				if id == "fur_mitts":
 					_fur_mitts(torso, mat)
@@ -148,12 +176,20 @@ static func _flat_seg(parent: Node3D, a: Vector3, b: Vector3, r0: float, r1: flo
 	HeldModels.seg(holder, a, b, r0, r1, m, 14)
 
 
-static func _body(root: Node3D, hips: Node3D, torso: Node3D, mat: Callable) -> void:
+static func _body(root: Node3D, hips: Node3D, torso: Node3D, mat: Callable, female := false) -> void:
 	var skin: Material = mat.call(SKIN)
 	# Pelvis and torso (hips pivot at 0.94 m).
-	_flat_seg(hips, Vector3(0, -0.06, 0), Vector3(0, 0.08, 0), 0.165, 0.15, 0.68, skin)
-	_flat_seg(torso, Vector3(0, 0.06, 0), Vector3(0, 0.34, 0), 0.15, 0.185, 0.62, skin)
-	_flat_seg(torso, Vector3(0, 0.34, 0), Vector3(0, 0.47, 0), 0.185, 0.12, 0.62, skin)
+	if female:
+		_flat_seg(hips, Vector3(0, -0.06, 0), Vector3(0, 0.08, 0), 0.178, 0.15, 0.7, skin)
+		_flat_seg(torso, Vector3(0, 0.06, 0), Vector3(0, 0.2, 0), 0.15, 0.138, 0.62, skin)   # waist
+		_flat_seg(torso, Vector3(0, 0.2, 0), Vector3(0, 0.34, 0), 0.138, 0.168, 0.62, skin)
+		_flat_seg(torso, Vector3(0, 0.34, 0), Vector3(0, 0.47, 0), 0.168, 0.112, 0.62, skin)
+		for sx in [-1.0, 1.0]:
+			_ball(torso, Vector3(sx * 0.068, 0.315, 0.072), 0.062, Vector3(1.0, 0.92, 0.85), skin)
+	else:
+		_flat_seg(hips, Vector3(0, -0.06, 0), Vector3(0, 0.08, 0), 0.165, 0.15, 0.68, skin)
+		_flat_seg(torso, Vector3(0, 0.06, 0), Vector3(0, 0.34, 0), 0.15, 0.185, 0.62, skin)
+		_flat_seg(torso, Vector3(0, 0.34, 0), Vector3(0, 0.47, 0), 0.185, 0.12, 0.62, skin)
 	# Neck and head.
 	var neck := _pivot(torso, "neck", Vector3(0, 0.48, 0))
 	HeldModels.seg(neck, Vector3(0, -0.03, 0), Vector3(0, 0.1, 0), 0.052, 0.048, skin, 10)
@@ -168,10 +204,19 @@ static func _body(root: Node3D, hips: Node3D, torso: Node3D, mat: Callable) -> v
 	var hair: Material = mat.call(HAIR)
 	_ball(neck, Vector3(0, 0.235, -0.008), 0.112, Vector3(0.88, 0.84, 0.98), hair)
 	_ball(neck, Vector3(0, 0.17, -0.045), 0.1, Vector3(0.86, 0.9, 0.7), hair)
+	if female:
+		# Long hair: falls behind the neck to between the shoulder blades.
+		var long := Node3D.new()
+		long.name = "long_hair"
+		long.scale = Vector3(1, 1, 0.45)
+		neck.add_child(long)
+		HeldModels.seg(long, Vector3(0, 0.17, -0.12), Vector3(0, -0.2, -0.22), 0.098, 0.085, hair, 12)
+		for sx in [-1.0, 1.0]:
+			HeldModels.seg(neck, Vector3(sx * 0.085, 0.2, -0.01), Vector3(sx * 0.09, 0.07, -0.04), 0.03, 0.026, hair, 8)
 	# Arms: shoulder pivots, elbows below.
 	for side in [["l", 1.0], ["r", -1.0]]:
 		var sx: float = side[1]
-		var sh := _pivot(torso, "shoulder_" + str(side[0]), Vector3(sx * 0.205, 0.42, 0))
+		var sh := _pivot(torso, "shoulder_" + str(side[0]), Vector3(sx * (0.188 if female else 0.205), 0.42, 0))
 		sh.rotation.z = sx * 0.09
 		_ball(sh, Vector3.ZERO, 0.058, Vector3.ONE, skin)
 		HeldModels.seg(sh, Vector3.ZERO, Vector3(0, -0.29, 0), 0.052, 0.043, skin, 10)
@@ -182,35 +227,68 @@ static func _body(root: Node3D, hips: Node3D, torso: Node3D, mat: Callable) -> v
 	# Legs: hip pivots, knees below; feet at the origin.
 	for side in [["l", 1.0], ["r", -1.0]]:
 		var sx: float = side[1]
-		var hp := _pivot(hips, "hip_" + str(side[0]), Vector3(sx * 0.095, -0.03, 0))
+		var hp := _pivot(hips, "hip_" + str(side[0]), Vector3(sx * (0.1 if female else 0.095), -0.03, 0))
 		HeldModels.seg(hp, Vector3.ZERO, Vector3(0, -0.43, 0), 0.082, 0.058, skin, 10)
 		var kn := _pivot(hp, "knee_" + str(side[0]), Vector3(0, -0.43, 0))
 		HeldModels.seg(kn, Vector3.ZERO, Vector3(0, -0.4, 0), 0.056, 0.038, skin, 10)
 		_box(kn, Vector3(0, -0.45, 0.04), Vector3(0.08, 0.06, 0.22), skin)   # foot
 
 
-## Rough fibre starting clothes (decided by Block): a tunic to mid-thigh
-## with short sleeves tied at the waist, leggings and foot wraps.
-static func _starting_clothes(hips: Node3D, torso: Node3D, _root: Node3D, mat: Callable) -> void:
+## A plain fibre loincloth: always there, under whatever is worn.
+static func _loincloth(hips: Node3D, mat: Callable, female := false) -> void:
+	var r := 0.185 if female else 0.172
+	_flat_seg(hips, Vector3(0, -0.1, 0), Vector3(0, 0.03, 0), r, r - 0.004, 0.72 if female else 0.7, mat.call(FIBRE_DARK))
+
+
+## The female body's fibre bra (Block, Q62): a band round the chest that
+## covers the breasts, with straps over the shoulders.
+static func _bra(torso: Node3D, mat: Callable) -> void:
+	var cloth: Material = mat.call(FIBRE_DARK)
+	var bra := _pivot(torso, "bra", Vector3.ZERO)
+	_flat_seg(bra, Vector3(0, 0.27, 0), Vector3(0, 0.33, 0), 0.153, 0.163, 0.66, cloth)
+	for sx in [-1.0, 1.0]:
+		_ball(bra, Vector3(sx * 0.068, 0.315, 0.074), 0.066, Vector3(1.0, 0.9, 0.85), cloth)
+		HeldModels.seg(bra, Vector3(sx * 0.075, 0.35, 0.09), Vector3(sx * 0.1, 0.47, -0.02), 0.009, 0.009, cloth, 5)
+		HeldModels.seg(bra, Vector3(sx * 0.1, 0.47, -0.02), Vector3(sx * 0.08, 0.33, -0.09), 0.009, 0.009, cloth, 5)
+
+
+## Rough fibre starting tunic (decided by Block): to mid-thigh, short
+## sleeves, a cord tied round the waist.
+static func _fibre_tunic(hips: Node3D, torso: Node3D, mat: Callable, female := false) -> void:
 	var cloth: Material = mat.call(FIBRE)
-	var dark: Material = mat.call(FIBRE_DARK)
-	var cord: Material = mat.call(CORD)
+	if female:
+		for sx in [-1.0, 1.0]:
+			_ball(torso, Vector3(sx * 0.068, 0.315, 0.077), 0.07, Vector3(1.0, 0.92, 0.85), cloth)
 	_flat_seg(torso, Vector3(0, 0.04, 0), Vector3(0, 0.34, 0), 0.158, 0.193, 0.64, cloth)
 	_flat_seg(torso, Vector3(0, 0.34, 0), Vector3(0, 0.465, 0), 0.193, 0.128, 0.64, cloth)
 	_flat_seg(hips, Vector3(0, -0.26, 0), Vector3(0, 0.1, 0), 0.215, 0.172, 0.72, cloth)   # skirt of the tunic
-	var tie := Node3D.new()   # a cord tied round the waist
+	var tie := Node3D.new()
 	tie.scale = Vector3(1, 1, 0.68)
 	hips.add_child(tie)
-	HeldModels.lash(tie, Vector3(0, 0.08, 0), Vector3.UP, 0.172, 0.012, 2, cord)
+	HeldModels.lash(tie, Vector3(0, 0.08, 0), Vector3.UP, 0.172, 0.012, 2, mat.call(CORD))
 	for side in ["l", "r"]:
 		var sh: Node3D = torso.get_node("shoulder_" + side)
 		HeldModels.seg(sh, Vector3(0, 0.01, 0), Vector3(0, -0.17, 0), 0.064, 0.058, cloth, 10)
+
+
+## Rough fibre starting leggings.
+static func _fibre_leggings(hips: Node3D, mat: Callable) -> void:
+	var dark: Material = mat.call(FIBRE_DARK)
+	_flat_seg(hips, Vector3(0, -0.12, 0), Vector3(0, 0.06, 0), 0.176, 0.172, 0.7, dark)
+	for side in ["l", "r"]:
 		var hp: Node3D = hips.get_node("hip_" + side)
-		HeldModels.seg(hp, Vector3(0, -0.2, 0), Vector3(0, -0.43, 0), 0.075, 0.064, dark, 10)
+		HeldModels.seg(hp, Vector3(0, 0.02, 0), Vector3(0, -0.43, 0), 0.087, 0.064, dark, 10)
 		var kn: Node3D = hp.get_node("knee_" + side)
 		HeldModels.seg(kn, Vector3.ZERO, Vector3(0, -0.36, 0), 0.064, 0.046, dark, 10)
-		_box(kn, Vector3(0, -0.445, 0.04), Vector3(0.095, 0.075, 0.235), cloth)   # foot wrap
-		HeldModels.lash(kn, Vector3(0, -0.36, 0), Vector3.UP, 0.046, 0.02, 3, cord)
+
+
+## Rough fibre starting foot wraps, tied at the ankle.
+static func _fibre_wraps(hips: Node3D, mat: Callable) -> void:
+	for side in ["l", "r"]:
+		var kn: Node3D = hips.get_node("hip_%s/knee_%s" % [side, side])
+		_box(kn, Vector3(0, -0.445, 0.04), Vector3(0.095, 0.075, 0.235), mat.call(FIBRE))
+		HeldModels.seg(kn, Vector3(0, -0.41, 0), Vector3(0, -0.34, 0), 0.05, 0.048, mat.call(FIBRE), 10)
+		HeldModels.lash(kn, Vector3(0, -0.36, 0), Vector3.UP, 0.048, 0.02, 3, mat.call(CORD))
 
 
 ## The container on the back, hung from the torso so it leans with it.

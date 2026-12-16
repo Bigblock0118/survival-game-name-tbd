@@ -552,6 +552,20 @@ func _place_trees(n: Dictionary) -> Array:
 			else:
 				sp = "oak" if hs < 0.55 else "birch"
 				height = 9.0 + hash3(gx, 14, gz, seed) * 5.0
+			# Bow woods (M4.1): elms along the lowland waters, the odd yew
+			# under the forest canopy. A separate hash, so every other tree
+			# keeps its place and size.
+			var hb := hash3(gx, 18, gz, seed)
+			if sp == "oak" or sp == "birch":
+				if hb < 0.3 and _wdist(x, z) < 40.0:
+					sp = "elm"
+					height = 12.0 + hash3(gx, 14, gz, seed) * 5.0
+				elif hb > 0.93:
+					sp = "yew"
+					height = 6.0 + hash3(gx, 14, gz, seed) * 4.0
+			elif hb > 0.95:
+				sp = "yew"
+				height = 6.0 + hash3(gx, 14, gz, seed) * 4.0
 			var radius := 0.14 + hash3(gx, 15, gz, seed) * 0.16
 			var lean_dir := hash3(gx, 16, gz, seed) * TAU
 			var lean := hash3(gx, 17, gz, seed) * 8.0

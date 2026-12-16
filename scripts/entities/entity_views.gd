@@ -365,7 +365,7 @@ func _on_changed(id: int) -> void:
 		return
 	if e["type"] in SCATTER_TYPES:
 		_scatter_dirty = true
-	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap"]:
+	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive"]:
 		_nodes[id].queue_free()
 		_nodes.erase(id)
 		_spawn_node(e, false)
@@ -417,7 +417,8 @@ func _tree_parts(e: Dictionary, lists: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(e["id"]) * 7919 + 13
 	var green: Color = {"spruce": Color(0.17, 0.29, 0.19), "pine": Color(0.25, 0.36, 0.27),
-		"oak": Color(0.30, 0.40, 0.20), "birch": Color(0.36, 0.45, 0.23)}.get(species, Color(0.27, 0.38, 0.21))
+		"oak": Color(0.30, 0.40, 0.20), "birch": Color(0.36, 0.45, 0.23), "elm": Color(0.29, 0.38, 0.19),
+		"yew": Color(0.13, 0.22, 0.14)}.get(species, Color(0.27, 0.38, 0.21))
 	# Built upright at the origin, then leaned and moved into place.
 	var local := {"trunks": [], "branches": [], "cones": [], "clusters": [], "cards": [], "sprays": []}
 	var spread := rng.randf_range(0.8, 1.25)          # crown width
@@ -506,6 +507,51 @@ func _tree_parts(e: Dictionary, lists: Dictionary) -> void:
 			local["clusters"].append([Transform3D(Basis.from_scale(Vector3(cs, cs * 0.7, cs)), crown_c), green, _crown_tint(crown_tex, 0.95)])
 			local["clusters"].append([Transform3D(Basis.from_scale(Vector3(cs * 0.7, cs * 0.55, cs * 0.7)), crown_c + Vector3(0, cs * 0.6, 0) - lop * 0.5),
 				green, _crown_tint(crown_tex, 1.05)])
+		"elm":
+			# Elm: a tall clean trunk that splits into rising limbs, a vase
+			# shape with a broad, high crown.
+			var fork := Vector3(0, h * rng.randf_range(0.4, 0.55), 0)
+			_limb(Vector3.ZERO, fork, r, bark, bark_tex, local, true)
+			var n := rng.randi_range(4, 6)
+			for k in n:
+				var yaw := k * TAU / n + rng.randf_range(-0.35, 0.35)
+				var reach := h * rng.randf_range(0.14, 0.24) * spread
+				var b := fork + Vector3(cos(yaw) * reach, h * rng.randf_range(0.28, 0.4), sin(yaw) * reach) + lop
+				_limb(fork, b, r * rng.randf_range(0.45, 0.6), bark, branch_tex, local)
+				var s := h * rng.randf_range(0.11, 0.16) * spread
+				local["clusters"].append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.55, 0.75), s)), b),
+					green, _crown_tint(crown_tex, rng.randf_range(0.88, 1.06))])
+				var mid := fork.lerp(b, 0.55)
+				var s2 := s * 0.75
+				local["clusters"].append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s2, s2 * 0.7, s2)), mid + Vector3(cos(yaw), 0, sin(yaw)) * s2 * 0.6),
+					green, _crown_tint(crown_tex, rng.randf_range(0.85, 1.0))])
+			var cs := h * rng.randf_range(0.15, 0.2) * spread
+			local["clusters"].append([Transform3D(Basis.from_scale(Vector3(cs, cs * 0.55, cs)), fork + Vector3(0, h * 0.42, 0) + lop), green, _crown_tint(crown_tex, 1.0)])
+		"yew":
+			# Yew: a short, thick, often fluted trunk (sometimes two or three
+			# stems) under a dense, dark, broad dome that starts low down.
+			var stems := 1 if rng.randf() < 0.6 else rng.randi_range(2, 3)
+			var tops: Array = []
+			for st in stems:
+				var sy := rng.randf() * TAU
+				var tilt := 0.0 if stems == 1 else rng.randf_range(0.12, 0.25)
+				var top := Vector3(sin(tilt) * cos(sy), cos(tilt), sin(tilt) * sin(sy)) * h * rng.randf_range(0.55, 0.7)
+				_limb(Vector3.ZERO, top, r * (1.0 if st == 0 else 0.7), bark, bark_tex, local, true)
+				tops.append(top)
+			var n := rng.randi_range(7, 10)
+			for k in n:
+				var yaw := k * TAU / n + rng.randf_range(-0.3, 0.3)
+				var t := rng.randf()
+				var y := h * lerpf(0.25, 0.85, t)
+				var out := h * rng.randf_range(0.18, 0.3) * spread * (1.0 - t * 0.55)
+				var c := Vector3(cos(yaw) * out, y, sin(yaw) * out) + lop * t
+				var base: Vector3 = tops[k % tops.size()] * (y / h)
+				_limb(base, c, r * 0.3, bark, branch_tex, local)
+				var s := h * rng.randf_range(0.13, 0.19) * spread
+				local["clusters"].append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.6, 0.8), s)), c),
+					green, _crown_tint(crown_tex, rng.randf_range(0.85, 1.05))])
+			var cap := h * rng.randf_range(0.2, 0.26) * spread
+			local["clusters"].append([Transform3D(Basis.from_scale(Vector3(cap, cap * 0.8, cap)), Vector3(0, h * 0.7, 0) + lop), green, _crown_tint(crown_tex, 0.95)])
 		_:
 			# Birch: one slender stem, or a clump of two or three from one root.
 			var stems := 1 if rng.randf() < 0.65 else rng.randi_range(2, 3)
@@ -542,6 +588,14 @@ func _tree_parts(e: Dictionary, lists: Dictionary) -> void:
 			var core := _crown_tint(part[2], 0.5)
 			cores.append([Transform3D(t.basis.scaled(Vector3(0.45, 0.45, 0.45)), t.origin), (part[1] as Color).darkened(0.3), core])
 		local["clusters"] = cores
+	if Bees.has_hive(e):
+		# The hollow of a wild bee tree: a dark hole low on the trunk with
+		# comb showing inside.
+		var ha := float(int(e["id"]) % 628) / 100.0
+		var hp := Vector3(cos(ha) * r * 0.92, h * 0.14, sin(ha) * r * 0.92)
+		var hb := Basis(Vector3.UP, -ha).scaled(Vector3(r * 0.25, r * 0.55, r * 0.45))
+		local["clusters"].append([Transform3D(hb, hp), Color(0.07, 0.05, 0.04), UNTEXTURED])
+		local["clusters"].append([Transform3D(hb.scaled(Vector3(0.7, 0.75, 0.7)), hp + Vector3(cos(ha), 0, sin(ha)) * r * 0.06), Color(0.62, 0.42, 0.12), UNTEXTURED])
 	# Lean the whole tree by its recorded lean, then move it into place.
 	var lean := deg_to_rad(float(e.get("lean", 0.0)))
 	var ld := float(e.get("lean_dir", 0.0))
@@ -703,6 +757,8 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			root.rotation.y = float(e.get("yaw", 0.0))
 		"trap":
 			wood = _trap_mesh(e, root, mi, mat)
+		"beehive":
+			_hive_mesh(e, root, mi, mat)
 	mi.material_override = wood if wood != null else mat
 	root.add_child(mi)
 	add_child(root)
@@ -912,6 +968,41 @@ func _mortar_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 		heap.position = Vector3(0, 0.2, 0)
 		root.add_child(heap)
 	return _surf("surface.stone", mat.albedo_color, STONE_TINT, 3.0)
+
+
+## A kept hive standing upright: a log or bark cylinder with a cap and a dark
+## entrance at the foot.
+func _hive_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
+	var log_hive := str((e["stack"] as Dictionary)["item"]) == "log_hive"
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.17 if log_hive else 0.14
+	cyl.bottom_radius = cyl.top_radius
+	cyl.height = 0.55 if log_hive else 0.5
+	mi.mesh = cyl
+	mi.position = Vector3(0, cyl.height * 0.5, 0)
+	mat.albedo_color = Color(0.45, 0.35, 0.24) if log_hive else Color(0.86, 0.82, 0.72)
+	var cap := MeshInstance3D.new()
+	var cc := CylinderMesh.new()
+	cc.top_radius = cyl.top_radius * 0.9
+	cc.bottom_radius = cyl.top_radius * 1.15
+	cc.height = 0.05
+	cap.mesh = cc
+	var capm := StandardMaterial3D.new()
+	capm.albedo_color = Color(0.72, 0.66, 0.55)
+	cap.material_override = capm
+	cap.position = Vector3(0, cyl.height + 0.025, 0)
+	root.add_child(cap)
+	var door := MeshInstance3D.new()
+	var dm := BoxMesh.new()
+	dm.size = Vector3(0.07, 0.04, 0.02)
+	door.mesh = dm
+	var doorm := StandardMaterial3D.new()
+	doorm.albedo_color = Color(0.08, 0.06, 0.04)
+	if bool(e.get("bees", false)):
+		doorm.albedo_color = Color(0.35, 0.25, 0.08)   # busy, honey-stained entrance
+	door.material_override = doorm
+	door.position = Vector3(0, 0.07, cyl.top_radius + 0.005)
+	root.add_child(door)
 
 
 ## A set trap: a snare (stake and cord noose), a deadfall (a flat stone

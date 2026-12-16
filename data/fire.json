@@ -17,6 +17,8 @@
 		"spruce": {"green": 0, "seasoned": 90, "deadwood": 85, "punky": 40},
 		"birch": {"green": 0, "seasoned": 90, "deadwood": 85, "punky": 40},
 		"oak": {"green": 0, "seasoned": 75, "deadwood": 70, "punky": 35},
+		"elm": {"green": 0, "seasoned": 70, "deadwood": 65, "punky": 35},
+		"yew": {"green": 0, "seasoned": 75, "deadwood": 70, "punky": 35},
 		"grass": {"fresh": 30, "retted": 90, "rotten": 25}
 	},
 	"_wood_tinder_about": "Wood scraps (shavings and splinters from splitting) are tinder by their wood. Green scraps won't take a spark at all (0): season them in a woodpile first. Resinous pine catches best.",

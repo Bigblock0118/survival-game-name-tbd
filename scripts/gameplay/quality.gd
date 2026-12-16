@@ -30,7 +30,7 @@ static func trait_value(material_id: String, condition_id: String, trait_id: Str
 static func suitability(material_id: String, condition_id: String, role_id: String) -> float:
 	var rd := GameData.role(role_id)
 	var md := GameData.material(material_id)
-	if rd.is_empty() or md.is_empty() or md["category"] != rd["category"]:
+	if rd.is_empty() or md.is_empty() or not GameData.role_takes(role_id, str(md["category"])):
 		return 0.0
 	var s := 0.0
 	var w: Dictionary = rd["weights"]
@@ -163,7 +163,11 @@ static func describe(st: Dictionary) -> PackedStringArray:
 			lines.append("Stack average %d (items of the same tier averaged)" % roundi(q))
 	if d.has("tool") and q >= 0.0:
 		lines.append("Work speed x%.2f from quality" % tool_speed(q))
-	if st.has("dur"):
+	if st.has("dur") and d.has("wear"):
+		# Worn things count game hours of wear (GearWear), not uses.
+		lines.append("Condition %d%%: about %d game hours of wear left (x%.2f from quality)" % [roundi(Durability.fraction(st) * 100.0),
+			int(st["dur"]), float(Durability.max_of(st)) / maxf(1.0, Durability.base_of(st["item"]))])
+	elif st.has("dur"):
 		lines.append("Durability %d / %d uses (x%.2f from quality)" % [int(st["dur"]), Durability.max_of(st),
 			float(Durability.max_of(st)) / maxf(1.0, Durability.base_of(st["item"]))])
 	if d.has("container"):

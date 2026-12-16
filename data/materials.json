@@ -25,6 +25,10 @@
 			"traits": {"hardness": 50, "toughness": 70, "flexibility": 80, "workability": 70, "decay_resistance": 30, "heat_value": 70, "burn_rate": 55, "density": 600}},
 		"willow": {"name": "Willow", "category": "wood", "group": "hardwood",
 			"traits": {"hardness": 35, "toughness": 55, "flexibility": 90, "workability": 75, "decay_resistance": 20, "heat_value": 55, "burn_rate": 65, "density": 450}},
+		"elm": {"name": "Elm", "category": "wood", "group": "hardwood",
+			"traits": {"hardness": 60, "toughness": 78, "flexibility": 72, "workability": 45, "decay_resistance": 55, "heat_value": 70, "burn_rate": 45, "density": 650}},
+		"yew": {"name": "Yew", "category": "wood", "group": "softwood",
+			"traits": {"hardness": 65, "toughness": 80, "flexibility": 88, "workability": 50, "decay_resistance": 85, "heat_value": 70, "burn_rate": 45, "density": 670}},
 		"pine": {"name": "Pine", "category": "wood", "group": "softwood",
 			"traits": {"hardness": 35, "toughness": 48, "flexibility": 55, "workability": 75, "decay_resistance": 50, "heat_value": 60, "burn_rate": 70, "density": 520}},
 		"spruce": {"name": "Spruce", "category": "wood", "group": "softwood",
@@ -49,6 +53,8 @@
 			"traits": {"tensile": 35, "flexibility": 45, "decay_resistance": 85, "workability": 70}},
 		"grass": {"name": "Grass", "category": "fibre",
 			"traits": {"tensile": 30, "flexibility": 75, "decay_resistance": 15, "workability": 85}},
+		"mussel_shell": {"name": "Mussel shell", "category": "stone",
+			"traits": {"hardness": 35, "toughness": 20, "fracture": 40, "workability": 20, "density": 2700}},
 		"reed": {"name": "Reed", "category": "fibre", "traits": {"tensile": 40, "flexibility": 45, "decay_resistance": 55, "workability": 70}},
 		"rush": {"name": "Rush", "category": "fibre", "traits": {"tensile": 35, "flexibility": 80, "decay_resistance": 30, "workability": 85}},
 		"rawhide": {"name": "Rawhide thong", "category": "fibre", "traits": {"tensile": 85, "flexibility": 45, "decay_resistance": 50, "workability": 50}},
@@ -56,6 +62,8 @@
 
 		"hare_hide": {"name": "Hare skin", "category": "hide", "traits": {"toughness": 25, "flexibility": 85, "tensile": 30, "decay_resistance": 30, "warmth": 70}},
 		"wolf_hide": {"name": "Wolf hide", "category": "hide", "traits": {"toughness": 70, "flexibility": 70, "tensile": 70, "decay_resistance": 40, "warmth": 85}},
+
+		"bone": {"name": "Bone", "category": "bone", "traits": {"hardness": 55, "toughness": 60, "flexibility": 25, "fracture": 15, "workability": 45, "decay_resistance": 70, "edge_retention": 35, "density": 1900}},
 
 		"soil": {"name": "Soil", "category": "bulk", "traits": {}},
 		"sand": {"name": "Sand", "category": "bulk", "traits": {}},
@@ -89,6 +97,9 @@
 			"tanned": {"name": "Tanned and smoked", "mult": {"flexibility": 1.1, "decay_resistance": 1.5}},
 			"rotten": {"name": "Rotten", "mult": {"toughness": 0.3, "tensile": 0.3, "warmth": 0.4}}
 		},
+		"bone": {
+			"sound": {"name": "Sound", "mult": {}}
+		},
 		"bulk": {
 			"normal": {"name": "Normal", "mult": {}}
 		}
@@ -107,7 +118,10 @@
 		"haft": {"name": "Haft", "category": "wood", "weights": {"toughness": 0.55, "flexibility": 0.45}},
 		"club": {"name": "Club wood", "category": "wood", "weights": {"hardness": 0.4, "toughness": 0.6}},
 		"withy": {"name": "Withy", "category": "wood", "weights": {"flexibility": 0.7, "toughness": 0.3}},
-		"cutting_edge": {"name": "Cutting edge", "category": "stone", "weights": {"fracture": 0.55, "hardness": 0.45}},
+		"bow_limb": {"name": "Bow limb", "category": "wood", "weights": {"flexibility": 0.5, "toughness": 0.35, "hardness": 0.15}},
+		"shaft": {"name": "Shaft", "category": "wood", "weights": {"toughness": 0.5, "flexibility": 0.3, "hardness": 0.2}},
+		"cutting_edge": {"name": "Cutting edge", "category": "stone", "also": ["bone"], "weights": {"fracture": 0.55, "hardness": 0.45}},
+		"bone_tool": {"name": "Bone tool", "category": "bone", "weights": {"hardness": 0.5, "toughness": 0.5}},
 		"percussor": {"name": "Striking stone", "category": "stone", "weights": {"toughness": 0.65, "hardness": 0.35}},
 		"binding": {"name": "Binding", "category": "fibre", "weights": {"tensile": 0.7, "flexibility": 0.3}},
 		"weave": {"name": "Woven body", "category": "fibre", "weights": {"flexibility": 0.4, "tensile": 0.2, "decay_resistance": 0.4}},

@@ -25,7 +25,7 @@ const GREEN_WOOD := ["surface.wood", Color(0.5, 0.58, 0.34), Color(0.72, 0.82, 0
 
 
 static func has_model(tool_id: String) -> bool:
-	return tool_id in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade",
+	return MapModels.has_model(tool_id) or tool_id in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade",
 		"hammerstone", "stone_hand_axe", "hafted_stone_axe", "stone_knife", "tongs", "fire_drill", "bow_drill",
 		"wooden_mallet", "club", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush"]
 
@@ -34,6 +34,8 @@ static func has_model(tool_id: String) -> bool:
 static func build(tool_id: String, mat: Callable) -> Node3D:
 	if not has_model(tool_id):
 		return null
+	if MapModels.has_model(tool_id):
+		return MapModels.build(tool_id, mat)
 	var t := Node3D.new()
 	t.rotation_degrees = Vector3(-35, 0, 0)
 	match tool_id:

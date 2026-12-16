@@ -95,13 +95,16 @@ static func step_all(a: GameAuthority) -> void:
 			var p: Dictionary = a.players[pid]
 			var v: Dictionary = p["vitals"]
 			var act := work_level if t < float(p.get("active_until", -1.0)) else float(live[pid][0])
-			var ctx := {"air_c": Survival.air_c(t), "warmth_c": warmth_c(a, pid), "activity": act, "water_depth_m": live[pid][1], "head_under": live[pid][3]}
+			var ctx := {"air_c": Survival.air_c(t), "warmth_c": warmth_c(a, pid), "activity": act, "water_depth_m": live[pid][1], "head_under": live[pid][3],
+				"worn": Inventory.worn_stacks(a.inventory(pid))}
 			for ev in Survival.step(v, step, ctx):
 				if ev["kind"] == "death":
 					die(a, pid, ev["cause"])
 					live.erase(pid)
 					break
 				a.feedback.emit(pid, ev["text"])
+			if live.has(pid):
+				GearWear.step(a, pid, step, act)
 	for pid in live:
 		var after := Survival.status_key(a.players[pid]["vitals"])
 		if after != live[pid][2]:
@@ -145,16 +148,27 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	var at: Vector3 = p["pos"]
 	var inv := a.inventory(pid)
 	var k := 0
-	for addr in ["back:0"] + hotbar_addrs(inv):
+	# Worn clothes never drop (Block, Q60): you respawn wearing them. Carried
+	# starting clothes go back on if their slot is free.
+	var kept: Array = (inv.get("worn", []) as Array).duplicate()
+	for addr in ["back:0", "offhand:0"] + hotbar_addrs(inv):
 		var st = Inventory.get_slot(inv, addr)
 		if st == null:
+			continue
+		if GameData.item(st["item"]).has("starting"):
+			var wi := Inventory.WORN_SLOTS.find(str(GameData.item(st["item"]).get("wear", "")))
+			if wi >= 0 and wi < kept.size() and kept[wi] == null:
+				kept[wi] = st
 			continue
 		var off := Vector3(cos(k * 1.3) * 0.5, 0.0, sin(k * 1.3) * 0.5)
 		var pos := at + off
 		pos.y = a.world.ground_height_at(pos.x, pos.z, at.y + 1.0)
 		a._spawn_item(st, pos)
 		k += 1
-	p["inv"] = Inventory.create()
+	var fresh := Inventory.create()
+	if not kept.is_empty():
+		fresh["worn"] = kept
+	p["inv"] = fresh
 	p["vitals"] = Survival.respawn_vitals()
 	p["pos"] = p.get("spawn", at)
 	p["move_m"] = 0.0
@@ -162,7 +176,7 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	p["deaths"] = int(p.get("deaths", 0)) + 1
 	var why: String = {"hypothermia": "the cold (hypothermia)", "thirst": "thirst", "starvation": "starvation",
 		"illness": "illness", "drowning": "drowning"}.get(cause, cause)
-	a.feedback.emit(pid, "You died of %s. Everything you carried lies where you fell (%d, %d)." % [why, roundi(at.x), roundi(at.z)])
+	a.feedback.emit(pid, "You died of %s. Your clothes stay on you; everything you carried lies where you fell (%d, %d)." % [why, roundi(at.x), roundi(at.z)])
 	a.inventory_changed.emit(pid)
 	a.player_died.emit(pid, cause, at)
 	a.player_respawned.emit(pid, p["pos"])
@@ -234,6 +248,7 @@ static func eat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	var msg := "You eat the %s (%+d kcal)." % [name, roundi(kcal)]
 	if bad > 0.0:
 		msg += "  It was going off: your stomach turns (health %d). Boil spoiling food to make it safe." % roundi(Survival.health(v))
+	msg += WildFoods.after_eating(a, pid, v, item)
 	a.feedback.emit(pid, msg)
 	return {"ok": true, "action": "eat", "item": item, "spoiled": bad}
 

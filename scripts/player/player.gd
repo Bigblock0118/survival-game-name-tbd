@@ -116,6 +116,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				_tool_changed()
 		elif event.keycode == KEY_Q:
 			_drop(event.ctrl_pressed)
+		elif event.keycode == KEY_F:
+			authority.request_offhand_swap(player_id)
+			_tool_changed()
 		elif event.keycode == KEY_V:
 			flying = not flying
 			velocity = Vector3.ZERO
@@ -124,6 +127,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _apply_look() -> void:
 	rotation = Vector3(0, yaw, 0)
 	camera.rotation = Vector3(pitch, 0, 0)
+	if authority != null:
+		authority.update_player_facing(player_id, yaw)
 
 
 func _tool_changed() -> void:
@@ -193,11 +198,24 @@ func _is_loose_target() -> bool:
 
 
 func _process(delta: float) -> void:
-	feedback.set_tool(tool_id())
+	var inv := authority.inventory(player_id)
+	var held = Inventory.held(inv)
+	feedback.set_tool(str(held["item"]) if held != null and Maps.is_map(str(held["item"])) else tool_id())
+	var off = Inventory.get_slot(inv, "offhand:0")
+	feedback.set_offhand("" if off == null else str(off["item"]))
 	_update_target()
 	_cooldown = maxf(0.0, _cooldown - delta)
 	var active: bool = input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \
 		and not target.is_empty() and not authority.vitals(player_id).get("asleep", false)
+	if input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 and Input.is_key_pressed(KEY_R) \
+			and not authority.vitals(player_id).get("asleep", false):
+		# Hold R: mark the map in hand, stroke by stroke (Maps).
+		if held != null and Maps.is_map(str(held["item"])):
+			var rm := authority.request_map_stroke(player_id)
+			_cooldown = float(Maps.settings()["stroke_s"]) if rm.get("ok", false) else 1.5
+			if rm.get("ok", false):
+				feedback.swing(0.25)
+			return
 	if active and Input.is_key_pressed(KEY_E) and target.get("kind", "") == "water":
 		# Hold E at water: drink sip by sip.
 		var rd := authority.request_drink(player_id, target["micro"])
@@ -301,8 +319,9 @@ func _place() -> void:
 	if st != null and Survival.is_food(st["item"]) and not at_fire:
 		authority.request_eat(player_id, "")   # right-click food: eat one
 		return
-	if st != null and Hunting.can_throw(st["item"]) and not at_fire:
-		# Right-click a throwing stick or spear: throw it where you look.
+	if st != null and (Hunting.can_throw(st["item"]) or Hunting.can_shoot(st["item"])) and not at_fire:
+		# Right-click a throwing stick or spear: throw it where you look; a bow
+		# or spear-thrower shoots an arrow or dart.
 		var rt := authority.request_throw(player_id, look_dir())
 		if rt.get("ok", false):
 			feedback.swing(0.4)

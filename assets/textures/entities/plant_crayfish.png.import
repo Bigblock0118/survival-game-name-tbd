@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b1yii6gsk4tk7"
+path="res://.godot/imported/plant_crayfish.png-88114d9e3d7ffc569d552f9cfd70c164.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_crayfish.png"
+dest_files=["res://.godot/imported/plant_crayfish.png-88114d9e3d7ffc569d552f9cfd70c164.image"]
+
+[params]
+
