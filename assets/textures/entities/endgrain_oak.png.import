@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ctdepkro320a"
+path="res://.godot/imported/endgrain_oak.png-6a680d9b44079863c88d4829e9668586.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/endgrain_oak.png"
+dest_files=["res://.godot/imported/endgrain_oak.png-6a680d9b44079863c88d4829e9668586.image"]
+
+[params]
+

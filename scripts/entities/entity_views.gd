@@ -17,11 +17,13 @@ var _clusters: MultiMeshInstance3D   # dark cores of leaf and needle clumps (sph
 var _cards: MultiMeshInstance3D      # the clumps' leaf cards (cut-out sprays)
 var _sprays: MultiMeshInstance3D     # spruce branch cards (one drooping branch each)
 var _material: ShaderMaterial
+var _log_shader: Shader
 var shadows := true
 var _scatter := {}               # shape -> MultiMeshInstance3D
 var _scatter_dirty := true
 const SCATTER_TYPES := ["item", "plant"]
 const ENTITY_SHADER := "res://scripts/entities/entity_textured.gdshader"
+const LOG_SHADER := "res://scripts/entities/log_textured.gdshader"
 const UNTEXTURED := Color(-1.0, 0.0, 1.0, 0.0)   # instance custom data: no texture
 
 
@@ -552,6 +554,7 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 	var mi := MeshInstance3D.new()
 	var mat := StandardMaterial3D.new()
 	mat.roughness = 1.0
+	var wood: Material = null   # textured bark and end grain for logs and stumps
 	match e["type"]:
 		"stump":
 			var m := CylinderMesh.new()
@@ -562,6 +565,7 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			mi.mesh = m
 			mi.position.y = e["height"] * 0.5
 			mat.albedo_color = (TreeLogic.SPECIES[e["species"]]["bark"] as Color).lerp(Color(0.8, 0.7, 0.5), 0.3)
+			wood = _wood_material(e["species"], m, mat.albedo_color)
 		"log":
 			var m := CylinderMesh.new()
 			m.top_radius = e["radius"] * 0.85
@@ -571,6 +575,7 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			mi.mesh = m
 			mi.position.y = e["length"] * 0.5
 			mat.albedo_color = TreeLogic.SPECIES[e["species"]]["bark"]
+			wood = _wood_material(e["species"], m, mat.albedo_color)
 			var dir: Vector3 = e["dir"]
 			var axis := Vector3.UP.cross(dir).normalized()
 			var lying := Quaternion(axis, PI * 0.5)
@@ -592,10 +597,30 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			_vessel_mesh(e, root, mi, mat)
 		"rack":
 			_rack_mesh(e, root, mat)
-	mi.material_override = mat
+	mi.material_override = wood if wood != null else mat
 	root.add_child(mi)
 	add_child(root)
 	_nodes[e["id"]] = root
+
+
+## Bark round the sides and end grain on the cut faces of a log or stump
+## (log_textured.gdshader); null when the species has no bark art, so the
+## flat colour stays.
+func _wood_material(species: String, m: CylinderMesh, flat: Color) -> Material:
+	var bark := BlockTextures.entity_layer("bark." + species)
+	if bark < 0:
+		return null
+	if _log_shader == null:
+		_log_shader = load(LOG_SHADER)
+	var w := ShaderMaterial.new()
+	w.shader = _log_shader
+	w.set_shader_parameter("textures", _material.get_shader_parameter("textures"))
+	w.set_shader_parameter("bark_layer", float(bark))
+	w.set_shader_parameter("end_layer", float(BlockTextures.entity_layer("endgrain." + species)))
+	w.set_shader_parameter("top_radius", m.top_radius)
+	w.set_shader_parameter("bottom_radius", m.bottom_radius)
+	w.set_shader_parameter("flat_colour", flat)
+	return w
 
 
 ## A workpiece: its stock as a slab, and for pattern work one small cube per
