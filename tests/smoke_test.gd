@@ -329,6 +329,17 @@ func _test_textures() -> void:
 		if BlockTextures.entity_layer("plant." + String(sp)) <= 0:
 			no_sprite.append(String(sp))
 	check(no_sprite.is_empty(), "every wild plant species has a sprite (missing: %s)" % ", ".join(no_sprite))
+	var bad_models: Array[String] = []
+	var flat := func(_look: Array) -> Material: return StandardMaterial3D.new()
+	for tid in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "hammerstone",
+			"stone_hand_axe", "hafted_stone_axe", "stone_knife", "tongs", "fire_drill", "bow_drill"]:
+		var hm := HeldModels.build(tid, flat)
+		if hm == null or hm.get_child_count() == 0:
+			bad_models.append(tid)
+		if hm != null:
+			hm.free()
+	check(bad_models.is_empty() and HeldModels.build("stick", flat) == null,
+		"every hand tool has a jointed held model; other items fall back (missing: %s)" % ", ".join(bad_models))
 	check(load(EntityViews.FLAME_SHADER) is Shader and load(EntityViews.SURFACE_SHADER) is Shader,
 		"the fire flame and built-piece shaders load")
 

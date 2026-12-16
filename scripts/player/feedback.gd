@@ -135,6 +135,10 @@ func set_tool(tool_id: String) -> void:
 	var stone := ["surface.stone", Color(0.45, 0.44, 0.46), Color(0.9, 0.9, 0.9)]
 	var cord := ["detail.fibre", Color(0.6, 0.5, 0.36), Color(0.78, 0.66, 0.48)]
 	var skin := ["detail.soft", Color(0.78, 0.60, 0.48), Color(0.98, 0.76, 0.62)]
+	var model := HeldModels.build(tool_id, _material)   # tools: jointed, textured models
+	if model != null:
+		_tool_pivot.add_child(model)
+		return
 	match tool_id:
 		"hands":
 			_part(BoxMesh.new(), Vector3(0.09, 0.09, 0.16), Vector3(0, 0, 0), Vector3.ZERO, skin)
