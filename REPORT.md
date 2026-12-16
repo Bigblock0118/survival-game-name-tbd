@@ -266,6 +266,13 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
 
+## Also in this build: M4.1 batch 4 step 2, bone working (first draft)
+
+- Bone is now a material (`edge_retention` 35, half of chert). A role can list `also` categories (`GameData.role_takes`): `cutting_edge` takes bone, so a spear point ground from a bone splinter is the same item in bone, with half the durability.
+- New items: bone splinter (a hammerstone cracks a bone into 3), bone awl, eyed bone needle (both `stitch` tools; the needle is faster) and pressure flaker (`flake`). Bone is ground on a stone surface.
+- The spear point and scraper recipes are now steps, with an optional "pressure-flake the edges" step (x1.08) when a flaker is carried. The fur cloak, foot wraps and mitts have an optional "stitch the seams" step (x1.1) when an awl or needle is carried.
+- 4 icons (generator `icons_m41.py bone`); 9 new smoke checks. Smoke 1041 / 0, boot test clean.
+
 ## Also in this build: M4.1 batch 4 step 1, tool forms, stone-tipped spear and birch tar (first draft)
 
 - `data/tool_forms.json` (new, loaded and validated by `GameData`): every tool and head names a `form`. `ToolDefs.tool_data` merges the form's actions under the item's own, and `ToolDefs.edge_mult` scales durability by the edge material's new `edge_retention` trait (chert 70 = x1.0).

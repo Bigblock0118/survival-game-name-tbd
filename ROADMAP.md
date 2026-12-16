@@ -193,6 +193,11 @@ A framework so that metal tools slot in later without new tool code. History sup
   - **Birch tar** (the slow first rung of Block's birch-tar ladder: 8 dry birch bark burned against a cold stone beside a fire) is the best glue, x1.15. Ochre pitch is x1.12 and spruce pitch x1.08. Every hafting glue step now tries it first.
   - Hafting methods are listed per form, but they don't yet add steps or cap durability.
   - Heads and hafts don't wear separately yet (question 4).
+- **Built, second step (M4.1 batch 4, bone working, first draft):**
+  - **Bone** is a material (category `bone`, `edge_retention` 35, so a bone edge lasts half as long as chert). The `cutting_edge` role also takes bone (a role's `also` list), so the **spear point** can be ground from a bone splinter: same item, bone material.
+  - A hammerstone cracks a bone into 3 **bone splinters** (the burin and groove-and-splinter technique is not built yet: a sharp flake grooves and whittles for now). Splinters are whittled and ground on a stone into a **bone awl** and an **eyed bone needle** (new craft action `stitch`; the needle is faster). A whole bone makes a **pressure flaker** (new craft action `flake`; bone for now, the antler tip waits for deer, question 24).
+  - **Pressure flaking** is an optional last step of the spear point and the scraper when a flaker is carried (x1.08). **Stitched seams** are an optional step of the fur cloak, foot wraps and mitts when an awl or needle is carried (x1.1). Optional steps that need a tool run only if the tool is already carried.
+  - Not yet: arrowheads (step 3), fewer fractures when pressure flaking, and fishhooks and harpoon points from bone.
 
 ### Spoilage and preservation (decided by Block)
 
@@ -497,15 +502,15 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
 - **Where M4.1 stands (for picking it up; keep this current):**
   - On main: batch 1 (animals, hunting, butchery), batch 2 (coppice, traps, cords), batch 3 (hide work and clothing) and weaving (`Weaving`, the woven fish trap).
   - Batch 4 is built in steps, each its own PR:
-    - Step 1, tool forms, the stone-tipped spear and birch tar: branch `claude/m41-tool-forms`.
-    - Step 2, bone working (bone material, awl, eyed needle for stitched clothing, pressure flaker): next.
+    - Step 1, tool forms, the stone-tipped spear and birch tar: branch `claude/m41-tool-forms` (PR 68).
+    - Step 2, bone working (bone material, awl, eyed needle for stitched clothing, pressure flaker): built on branch `claude/m41-bone-working`, stacked on step 1 (merge PR 68 first).
     - Step 3, the bow (staves with knot flaws), arrows (a stacking ammunition category), and the spear-thrower with darts (question 31: added by Block).
     - Step 4, the net and pit traps.
   - Waiting on other work:
     - Wearing clothing needs the wear slots and equipment screen (HUD thread, PR 60 and after). They call `Clothing.comfort_shift`.
     - Wet fur drying while hung by a fire, and hide-lined boiling pits, wait for the same worn area.
   - Not started:
-    - Batch 4 steps 2 to 4 (listed above).
+    - Batch 4 steps 3 and 4 (listed above). Step 3 is next.
     - Batch 5: the other species, food caches and raiders, rendering fat and marrow, and fur treatment with fat or beeswax (question 9, the `treated` flag `Clothing` already reads).
     - Mats and withy baskets as woven items (the `weave` recipe kind is ready for them).
 

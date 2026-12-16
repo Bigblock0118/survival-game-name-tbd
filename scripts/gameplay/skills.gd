@@ -17,7 +17,12 @@ static func kind_of(r: Dictionary) -> String:
 	if r.get("kind", "") == "weave":
 		return "weave"
 	var t := str(r.get("tool", ""))
-	return "scrape" if t == "brush" else t   # brushing a hide is hide work too
+	match t:
+		"brush", "stitch":
+			return "scrape"   # brushing and stitching hides are hide work too
+		"flake":
+			return "knap"     # pressure flaking is knapping
+	return t
 
 
 static func kind_name(kind: String) -> String:

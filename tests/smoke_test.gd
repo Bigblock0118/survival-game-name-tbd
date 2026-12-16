@@ -100,6 +100,7 @@ func _run() -> void:
 	_test_planks_and_frames(_find_flat_site(310, 280))
 	_test_m41_hides(_find_flat_site(330, 240))
 	_test_m41_tool_forms(_find_flat_site(334, 232))
+	_test_m41_bone_working(_find_flat_site(346, 244))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_swimming()
@@ -5846,6 +5847,90 @@ func _test_m41_tool_forms(site: Vector3i) -> void:
 	r = _work_until_done(wid, 20)
 	check(r.get("completed", false) and authority.count_item(1, "birch_tar") == 1 and authority.count_item(1, "birch_bark") == 0, "8 birch bark by a fire give 1 birch tar")
 	entities.remove(fid)
+	_clear_inv()
+	_put_player(saved_pos)
+	authority.survival_frozen = false
+
+
+func _work_with(wid: int, tools: Dictionary, n := 60) -> Dictionary:
+	var r := {}
+	for i in n:
+		var e := entities.get_entity(wid)
+		if e.is_empty():
+			return r
+		var sg := Crafting.current_stage(e)
+		var t: String = tools.get(str(sg.get("tool", "")), "chert_flake")
+		if bool(sg.get("optional", false)) and authority.count_item(1, t) == 0:
+			t = "chert_flake"   # an optional step's tool must already be carried
+		_hold_last(t)
+		tick(5000)
+		r = authority.request_swing(1, _fire_at(wid))
+		if r.get("completed", false):
+			return r
+	return r
+
+
+func _lay_and_choose(item: String, recipe: String, at: Vector3i) -> int:
+	_select(item)
+	var w := authority.request_place(1, "", _top_target(at))
+	var wid: int = w.get("id", -1)
+	authority.request_craft_choose(1, wid, recipe)
+	return wid
+
+
+func _test_m41_bone_working(site: Vector3i) -> void:
+	print("-- M4.1 bone working: splinters, awl, needle, bone point, pressure flaking, stitching")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the bone working tests")
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	authority.survival_frozen = true
+	_stand(Vector3(site.x + 0.5, site.y + 1, site.z + 1.5))
+	var spl := Crafting.output_stack({"src": Quality.make_stack("bone"), "recipe": "bone_splinters", "taken": {}, "surface": "stone"}, {}, "hammerstone", 50.0)
+	check(spl.get("item", "") == "bone_splinter" and int(spl.get("count", 0)) == 3, "a hammerstone cracks a bone into 3 splinters")
+	var awl := Crafting.output_stack({"src": Quality.make_stack("bone_splinter"), "recipe": "bone_awl", "taken": {}, "surface": "stone"}, {}, "chert_flake", 50.0)
+	var needle := Crafting.output_stack({"src": Quality.make_stack("bone_splinter"), "recipe": "bone_needle", "taken": {}, "surface": "stone"}, {}, "chert_flake", 50.0)
+	var flaker := Crafting.output_stack({"src": Quality.make_stack("bone"), "recipe": "pressure_flaker", "taken": {}, "surface": "stone"}, {}, "chert_flake", 50.0)
+	check(awl.get("item", "") == "bone_awl" and needle.get("item", "") == "bone_needle" and flaker.get("item", "") == "pressure_flaker",
+		"splinters are whittled and ground into an awl and an eyed needle; a bone into a pressure flaker")
+	check(ToolDefs.tool_data("bone_awl").has("stitch") and ToolDefs.tool_data("bone_needle")["stitch"]["speed"] > ToolDefs.tool_data("bone_awl")["stitch"]["speed"] and ToolDefs.tool_data("pressure_flaker").has("flake"),
+		"awl and needle stitch (the needle faster); the flaker pressure-flakes")
+	check(GameData.recipe("bone_needle")["surfaces"].keys() == ["stone"], "bone is ground on a stone surface")
+	var bp := Crafting.output_stack({"src": Quality.make_stack("bone_splinter"), "recipe": "bone_point", "taken": {}, "surface": "stone"}, {}, "chert_flake", 50.0)
+	check(bp.get("item", "") == "spear_point" and bp["state"]["parts"][0]["material"] == "bone" and absf(ToolDefs.edge_mult(bp) - 0.5) < 0.01,
+		"a bone spear point is the same head, in bone: its edge lasts half as long as chert (x%.2f)" % ToolDefs.edge_mult(bp))
+	# Pressure flaking: an optional last step when a flaker is carried.
+	var knap := {"knap": "hammerstone", "flake": "pressure_flaker"}
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("chert_flake"))
+	var r := _work_with(_lay_and_choose("chert_flake", "spear_point", site), knap)
+	var plain: Dictionary = r.get("output", {})
+	check(r.get("completed", false) and plain.get("item", "") == "spear_point" and not plain["state"]["mods"].has(1.08),
+		"without a flaker the point is finished after knapping")
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("chert_flake"))
+	var fl := Quality.make_stack("pressure_flaker")
+	Durability.init(fl)
+	authority.give_stack(1, fl)
+	r = _work_with(_lay_and_choose("chert_flake", "spear_point", site + Vector3i(2, 0, 0)), knap)
+	var flaked: Dictionary = r.get("output", {})
+	check(r.get("completed", false) and flaked["state"]["mods"].has(1.08) and float(flaked["q"]) > float(plain["q"]),
+		"pressure-flaking the edges raises the point's quality (%d vs %d)" % [roundi(float(flaked.get("q", 0))), roundi(float(plain.get("q", 0)))])
+	# Stitching clothing with a needle.
+	var sew := {"carve": "chert_flake", "": "chert_flake", "stitch": "bone_needle"}
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("hare_fur", 2))
+	authority.give_stack(1, Quality.make_stack("cordage", 2))
+	r = _work_with(_lay_and_choose("hare_fur", "fur_mitts", site + Vector3i(0, 0, 2)), sew)
+	var laced: Dictionary = r.get("output", {})
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("hare_fur", 2))
+	authority.give_stack(1, Quality.make_stack("cordage", 2))
+	var nd := Quality.make_stack("bone_needle")
+	Durability.init(nd)
+	authority.give_stack(1, nd)
+	r = _work_with(_lay_and_choose("hare_fur", "fur_mitts", site + Vector3i(2, 0, 2)), sew)
+	var sewn: Dictionary = r.get("output", {})
+	check(r.get("completed", false) and laced.get("item", "") == "fur_mitts" and sewn["state"]["mods"].has(1.1) and not laced["state"]["mods"].has(1.1) and float(sewn["q"]) >= float(laced["q"]),
+		"seams stitched with a bone needle add a quality bonus over lacing alone, up to the stage ceiling (%d vs %d)" % [roundi(float(sewn.get("q", 0))), roundi(float(laced.get("q", 0)))])
 	_clear_inv()
 	_put_player(saved_pos)
 	authority.survival_frozen = false
