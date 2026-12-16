@@ -2,7 +2,7 @@
 
 **Engine:** Godot 4.8 stable, GDScript only. Older reports are in `docs/` (M2 is `docs/REPORT_M2.md`).
 **Tests:**
-- Smoke test **588 / 588 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles; 9 for the fire pit and ash; 12 for water containers; 14 for boiling; 27 for hot stones; 13 for the drying rack; 11 for fire-hardening; 11 for spruce resin glue; 12 for the stone knife; 10 for wild plants).
+- Smoke test **597 / 597 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles; 9 for the fire pit and ash; 12 for water containers; 14 for boiling; 27 for hot stones; 13 for the drying rack; 11 for fire-hardening; 11 for spruce resin glue; 12 for the stone knife; 10 for wild plants; 8 for cattail roots).
 - The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop. Since patch 2.1 it presses the real keys (right-click, E, Tab, F6, Esc, G) and exits with an error if a check fails; patch 2.2 adds the HUD prompts and the field guide.
 
 **Saves:** the save format is now version 8 (version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
@@ -167,6 +167,13 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 - `player_survival.gd` (`PlayerSurvival`): stepping the meters and fires, warmth, water depth, death and respawn, eating, drinking and sleeping.
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
+
+## Also in this build: M4 foraging, part 2: cattail roots (first draft)
+
+- Cattail stands grow in the shallows at the stream's edge (`where: stream_edge` in `data/plants.json`, placed on the stream bed under a block of water), so you wade in and get wet under the M3 rules.
+- They're dug, not picked: a species with `"dig": {"work": N}` refuses E; hold LMB with a tool that loosens (digging sticks) and each swing adds its loosen damage. Cattails give 2 roots (4 swings with an improvised stick) and grow back in 5 game days.
+- One existing check made robust: the hot-stone cracking check now looks for the cracked stone itself instead of counting stones (other stones in the same fire can crack too, and new world entities changed the seeds).
+- Smoke test: 8 new checks. No save change.
 
 ## Also in this build: M4 foraging, part 1: wild plants and regrowth (first draft)
 

@@ -485,6 +485,11 @@ func _target_info() -> Array:
 				if Gathering.plant_picked(e) and not e.has("left"):
 					info = "Picked clean: grows back in about %s" % Fires.game_time(Gathering.regrow_left(authority, e))
 					acts.append(["E", "Nothing to gather yet", false])
+				elif Gathering.plant_dug(e) and not e.has("left"):
+					if Gathering.can_dig_plant(tool):
+						acts.append(["Hold LMB", "Dig out %s (%d/%d)" % [", ".join(pg), int(e.get("dig_work", 0)), Gathering.dig_plant_swings(e, tool)], true])
+					else:
+						acts.append(["Hold LMB", "Digging the roots out needs a digging stick", false])
 				else:
 					acts.append(["E", "Gather %s by hand" % ", ".join(pg), true])
 			"workpiece":
