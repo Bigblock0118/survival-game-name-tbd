@@ -593,8 +593,8 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
   - On main: batch 1 (animals, hunting, butchery), batch 2 (coppice, traps, cords), batch 3 (hide work and clothing) and weaving (`Weaving`, the woven fish trap).
   - Batch 4 is built in steps, each its own PR:
     - Step 1, tool forms, the stone-tipped spear and birch tar: on main (PR 68).
-    - Step 2, bone working (bone material, awl, eyed needle for stitched clothing, pressure flaker): branch `claude/m41-bone-working` (PR 73).
-    - Step 3, elm and yew, the bow (staves with knot flaws), arrows and darts (a stacking ammunition category), and the spear-thrower (question 31: added by Block): built on branch `claude/m41-bows`, stacked on step 2 (merge PR 73 first).
+    - Step 2, bone working (bone material, awl, eyed needle for stitched clothing, pressure flaker): on main (PR 73).
+    - Step 3, elm and yew, the bow (staves with knot flaws), arrows and darts (a stacking ammunition category), and the spear-thrower (question 31: added by Block): built on branch `claude/m41-bows`.
     - Step 4, the net and pit traps.
   - Waiting on other work:
     - Wet fur drying while hung by a fire, and hide-lined boiling pits, are not built yet. The wear slots and equipment screen they waited on are on main (PR 67), and worn clothing already counts through `Clothing.comfort_shift`.
