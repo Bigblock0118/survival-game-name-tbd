@@ -2,7 +2,8 @@
 // INSTANCE_CUSTOM: r = texture-array layer (BlockTextures.entity_layer), or
 // below 0 for no texture (flat instance colour, as before); g = mode
 // (0 wraps the texture round a cylinder, 1 m per tile; 1 maps a cut-out
-// sprite by UV); b = brightness.
+// sprite by UV; 2 projects it from three sides in object space, tinted by the
+// instance colour, for items lying on the ground); b = brightness.
 shader_type spatial;
 render_mode cull_disabled;
 
@@ -12,11 +13,15 @@ varying flat float layer;
 varying flat float mode;
 varying flat float bright;
 varying vec2 tex_uv;
+varying vec3 obj;
+varying vec3 obj_n;
 
 void vertex() {
 	layer = INSTANCE_CUSTOM.r;
 	mode = INSTANCE_CUSTOM.g;
 	bright = INSTANCE_CUSTOM.b;
+	obj = VERTEX * 4.0;
+	obj_n = NORMAL;
 	if (mode > 0.5) {
 		tex_uv = UV;
 	} else {
@@ -37,11 +42,20 @@ void fragment() {
 	if (layer < 0.0) {
 		ALBEDO = srgb_to_linear(COLOR.rgb);
 	} else {
-		vec4 t = texture(textures, vec3(tex_uv, layer));
-		if (mode > 0.5 && t.a < 0.5) {
-			discard;
+		if (mode > 1.5) {
+			vec3 w = pow(abs(normalize(obj_n)), vec3(4.0));
+			w /= (w.x + w.y + w.z);
+			vec3 c = texture(textures, vec3(obj.yz, layer)).rgb * w.x
+				+ texture(textures, vec3(obj.xz, layer)).rgb * w.y
+				+ texture(textures, vec3(obj.yx, layer)).rgb * w.z;
+			ALBEDO = c * srgb_to_linear(COLOR.rgb) * bright;
+		} else {
+			vec4 t = texture(textures, vec3(tex_uv, layer));
+			if (mode > 0.5 && t.a < 0.5) {
+				discard;
+			}
+			ALBEDO = t.rgb * bright;
 		}
-		ALBEDO = t.rgb * bright;
 	}
 	ROUGHNESS = 1.0;
 }

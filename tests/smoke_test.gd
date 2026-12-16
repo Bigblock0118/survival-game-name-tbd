@@ -257,6 +257,16 @@ func _test_textures() -> void:
 		if BlockTextures.entity_layer("bark." + sp) <= 0 or BlockTextures.entity_layer("endgrain." + sp) <= 0:
 			no_wood.append(String(sp))
 	check(no_wood.is_empty(), "every tree species has bark and end grain for logs and stumps (missing: %s)" % ", ".join(no_wood))
+	var no_surf: Array[String] = []
+	for k in ["surface.wood", "surface.char", "surface.ash", "surface.tinder", "surface.stone", "detail.stone", "detail.wood", "detail.fibre", "detail.soft"]:
+		if BlockTextures.entity_layer(k) <= 0:
+			no_surf.append(k)
+	check(no_surf.is_empty(), "built pieces and items on the ground have their surface and detail textures (missing: %s)" % ", ".join(no_surf))
+	check(EntityViews.ground_detail("chert_nodule") == "stone" and EntityViews.ground_detail("stick") == "wood"
+		and EntityViews.ground_detail("cordage") == "fibre" and EntityViews.ground_detail("meat_raw") == "soft",
+		"items on the ground pick a stone, wood, fibre or soft detail texture")
+	var gd := EntityViews.tex_data("detail.wood", 2, 1.25)
+	check(gd.r > 0.0 and is_equal_approx(gd.g, 2.0), "ground items use the tinted three-sided texture mode")
 
 
 func _approx(a: float, b: float, eps := 0.01) -> bool:

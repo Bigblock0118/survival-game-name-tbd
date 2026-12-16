@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://3ae4s0iiqvo2"
+path="res://.godot/imported/detail_fibre.png-192c6cf0ec5c6fcba862ff0447cc1a95.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/detail_fibre.png"
+dest_files=["res://.godot/imported/detail_fibre.png-192c6cf0ec5c6fcba862ff0447cc1a95.image"]
+
+[params]
+

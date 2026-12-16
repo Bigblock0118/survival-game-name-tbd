@@ -24,7 +24,7 @@
 		"LIMESTONE_RUBBLE": {"all": ["limestone_rubble"]},
 		"CHERT_RUBBLE": {"all": ["chert_rubble"]}
 	},
-	"_entities_note": "Trees and plants, drawn by EntityViews: bark.<species> on trunks, branches, stumps and logs; foliage.<species> on crowns (needles or leaves); card.<species> is a cut-out leaf spray (RGBA) on the crossed cards that make up crown clumps; plant.<species> is a cut-out sprite (RGBA) on crossed quads; endgrain.<species> is the cut face of logs and stumps (a disc filling the tile, bark rim at the edge).",
+	"_entities_note": "Trees and plants, drawn by EntityViews: bark.<species> on trunks, branches, stumps and logs; foliage.<species> on crowns (needles or leaves); card.<species> is a cut-out leaf spray (RGBA) on the crossed cards that make up crown clumps; plant.<species> is a cut-out sprite (RGBA) on crossed quads; endgrain.<species> is the cut face of logs and stumps (a disc filling the tile, bark rim at the edge); surface.<name> is a coloured surface for built pieces (fire pits, racks, woodpiles, vessels, workpieces), and detail.<name> a neutral grey (mean about 0.8) that the item colour tints on items lying on the ground.",
 	"entities": {
 		"bark.oak": "bark_oak",
 		"bark.birch": "bark_birch",
@@ -42,6 +42,15 @@
 		"endgrain.birch": "endgrain_birch",
 		"endgrain.pine": "endgrain_pine",
 		"endgrain.spruce": "endgrain_spruce",
+		"surface.wood": "surface_wood",
+		"surface.char": "surface_char",
+		"surface.ash": "surface_ash",
+		"surface.tinder": "surface_tinder",
+		"surface.stone": "surface_stone",
+		"detail.stone": "detail_stone",
+		"detail.wood": "detail_wood",
+		"detail.fibre": "detail_fibre",
+		"detail.soft": "detail_soft",
 		"plant.nettle": "plant_nettle"
 	},
 	"items": {

@@ -18,12 +18,15 @@ var _cards: MultiMeshInstance3D      # the clumps' leaf cards (cut-out sprays)
 var _sprays: MultiMeshInstance3D     # spruce branch cards (one drooping branch each)
 var _material: ShaderMaterial
 var _log_shader: Shader
+var _surface_shader: Shader
+var _surfaces := {}            # "key|tint|flat|tiles" -> Material, shared by built pieces
 var shadows := true
 var _scatter := {}               # shape -> MultiMeshInstance3D
 var _scatter_dirty := true
 const SCATTER_TYPES := ["item", "plant"]
 const ENTITY_SHADER := "res://scripts/entities/entity_textured.gdshader"
 const LOG_SHADER := "res://scripts/entities/log_textured.gdshader"
+const SURFACE_SHADER := "res://scripts/entities/surface_textured.gdshader"
 const UNTEXTURED := Color(-1.0, 0.0, 1.0, 0.0)   # instance custom data: no texture
 
 
@@ -217,9 +220,58 @@ func _rebuild_scatter() -> void:
 				lift = 0.025
 			"box":
 				lift = 0.11
-		lists[shape].append([Transform3D(basis, p + Vector3(0, lift, 0)), item_color(e)])
+		lists[shape].append([Transform3D(basis, p + Vector3(0, lift, 0)), item_color(e),
+			tex_data("detail." + ground_detail(e["item"]), 2, 1.25)])
 	for shape in _scatter:
 		_fill(_scatter[shape], lists[shape])
+
+
+## Which neutral detail texture (detail.<name>) an item lying on the ground
+## gets under its own colour: stone, wood, fibre or soft (food, soil, sheets).
+static func ground_detail(item_id: String) -> String:
+	var d := GameData.item(item_id)
+	if String(d.get("category", "")) == "food":
+		return "soft"
+	var mat := String(d.get("material", ""))
+	if mat in ["chert", "granite", "limestone", "stone", "flint"]:
+		return "stone"
+	var shape := shape_of(item_id)
+	if shape in ["rock", "flake"]:
+		return "stone"
+	if shape in ["rod", "log"]:
+		return "wood"
+	if shape in ["bundle", "cord"]:
+		return "fibre"
+	return "soft"
+
+
+## A shared material for a built piece: the texture layer `key`
+## (surface.wood, bark.birch, ...) projected from three sides and multiplied
+## by tint, or the flat colour when there is no art for it.
+func _surf(key: String, flat: Color, tint := Color.WHITE, tiles := 3.0) -> Material:
+	var ck := "%s|%s|%s|%s" % [key, tint.to_html(), flat.to_html(), tiles]
+	if _surfaces.has(ck):
+		return _surfaces[ck]
+	var layer := BlockTextures.entity_layer(key)
+	var m: Material
+	if layer < 0:
+		var sm := StandardMaterial3D.new()
+		sm.albedo_color = flat
+		sm.roughness = 1.0
+		m = sm
+	else:
+		if _surface_shader == null:
+			_surface_shader = load(SURFACE_SHADER)
+		var w := ShaderMaterial.new()
+		w.shader = _surface_shader
+		w.set_shader_parameter("textures", _material.get_shader_parameter("textures"))
+		w.set_shader_parameter("layer", float(layer))
+		w.set_shader_parameter("tint", tint)
+		w.set_shader_parameter("flat_colour", flat)
+		w.set_shader_parameter("tiles", tiles)
+		m = w
+	_surfaces[ck] = m
+	return m
 
 
 ## Colour of a stack on the ground: its look colour, else its material.
@@ -594,7 +646,7 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 		"woodpile":
 			_woodpile_mesh(e, root, mat)
 		"vessel":
-			_vessel_mesh(e, root, mi, mat)
+			wood = _vessel_mesh(e, root, mi, mat)
 		"rack":
 			_rack_mesh(e, root, mat)
 	mi.material_override = wood if wood != null else mat
@@ -632,9 +684,7 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 	if r.is_empty() or r["kind"] != "pattern":
 		var mi := MeshInstance3D.new()
 		mi.mesh = _shape_mesh(shape_of(e["src"]["item"]))
-		var m2 := StandardMaterial3D.new()
-		m2.albedo_color = col
-		mi.material_override = m2
+		mi.material_override = _surf("detail." + ground_detail(e["src"]["item"]), col, col * 1.25, 4.0)
 		var shape := shape_of(e["src"]["item"])
 		if shape in ["rod", "bundle", "log"]:
 			mi.rotation = Vector3(0, 0, PI * 0.5)
@@ -661,10 +711,7 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 		mm.set_instance_transform(i, Transform3D(Basis(), cells[i]))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
-	var m3 := StandardMaterial3D.new()
-	m3.albedo_color = col
-	m3.roughness = 0.8
-	mmi.material_override = m3
+	mmi.material_override = _surf("detail." + ground_detail(e["src"]["item"]), col, col * 1.25, 4.0)
 	root.add_child(mmi)
 
 
@@ -672,6 +719,14 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 ## Green wood shows paler, seasoned wood greyer and darker.
 func _woodpile_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	mat.albedo_color = Color(0.3, 0.24, 0.18)   # bearers on the ground (the root mesh)
+	var bark := _surf("bark.pine", Color(0.3, 0.24, 0.18), Color.WHITE, 4.0)
+	for z in [-0.18, 0.18]:   # two poles laid on the ground under the wood
+		var bearer := MeshInstance3D.new()
+		bearer.mesh = _shape_mesh("rod")
+		bearer.material_override = bark
+		bearer.rotation = Vector3(0, 0, PI * 0.5)
+		bearer.position = Vector3(0, 0.02, z)
+		root.add_child(bearer)
 	var rows := maxi(1, roundi(Woodpiles.height(e) / 0.1))
 	var dry := 0
 	var total := 0
@@ -679,8 +734,9 @@ func _woodpile_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> voi
 		total += int(st["count"])
 		if Fires.stack_dry(st):
 			dry += int(st["count"])
-	var wm := StandardMaterial3D.new()
-	wm.albedo_color = Color(0.66, 0.52, 0.34).lerp(Color(0.5, 0.42, 0.33), float(dry) / maxf(1.0, total))
+	var seasoned := snappedf(float(dry) / maxf(1.0, total), 0.25)   # few shared materials
+	var flat := Color(0.66, 0.52, 0.34).lerp(Color(0.5, 0.42, 0.33), seasoned)
+	var wm := _surf("surface.wood", flat, Color(0.85, 0.82, 0.78).lerp(Color(0.66, 0.64, 0.63), seasoned))
 	var rod := _shape_mesh("bundle")
 	for r in rows:
 		for k in 5:
@@ -694,7 +750,7 @@ func _woodpile_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> voi
 
 ## A bark tub set down on the ground: pale bark walls, the water surface
 ## (steaming white when it boils) and any spent stones in it.
-func _vessel_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
+func _vessel_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
 	var m := CylinderMesh.new()
 	m.top_radius = 0.2
 	m.bottom_radius = 0.17
@@ -717,13 +773,13 @@ func _vessel_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 		w.material_override = wmat
 		w.position.y = 0.02 + 0.22 * fill
 		root.add_child(w)
+	return _surf("bark.birch", mat.albedo_color, Color(0.85, 0.85, 0.85), 4.0)
 
 
 ## A drying rack: two A-frame legs, a crossbar, and the bark hung over it.
 func _rack_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	mat.albedo_color = Color(0.55, 0.45, 0.32)
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.55, 0.45, 0.32)
+	var wood := _surf("bark.pine", Color(0.55, 0.45, 0.32), Color.WHITE, 4.0)
 	for side in [-0.45, 0.45]:
 		for lean in [-0.25, 0.25]:
 			var leg := MeshInstance3D.new()
@@ -740,8 +796,7 @@ func _rack_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	bar.scale = Vector3(1.0, 1.1, 1.0)
 	root.add_child(bar)
 	var n := DryingRacks.piece_count(e)
-	var bark := StandardMaterial3D.new()
-	bark.albedo_color = Color(0.88, 0.86, 0.8)
+	var bark := _surf("bark.birch", Color(0.88, 0.86, 0.8), Color(0.85, 0.85, 0.85), 4.0)
 	var box := BoxMesh.new()
 	box.size = Vector3(0.06, 0.3, 0.01)
 	for i in n:
@@ -757,9 +812,17 @@ func _rack_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	mat.albedo_color = Color(0.2, 0.18, 0.16)   # ash bed (the root mesh)
 	var stone := _shape_mesh("rock")
-	var sm := StandardMaterial3D.new()
-	sm.albedo_color = Color(0.45, 0.44, 0.42)
-	sm.roughness = 1.0
+	var sm := _surf("surface.stone", Color(0.45, 0.44, 0.42), Color(0.85, 0.85, 0.85), 4.0)
+	var bed := MeshInstance3D.new()   # the ash bed inside the ring
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.27
+	bm.bottom_radius = 0.29
+	bm.height = 0.02
+	bm.radial_segments = 12
+	bed.mesh = bm
+	bed.material_override = _surf("surface.ash", Color(0.2, 0.18, 0.16), Color(0.55, 0.53, 0.5), 3.0)
+	bed.position.y = 0.01
+	root.add_child(bed)
 	for k in 7:
 		var r := MeshInstance3D.new()
 		r.mesh = stone
@@ -772,8 +835,11 @@ func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	var wood := (e.get("lay", []) as Array).size()
 	if stage in ["kindling", "fuel"]:
 		wood += 3
-	var wm := StandardMaterial3D.new()
-	wm.albedo_color = Color(0.32, 0.22, 0.14) if stage in ["kindling", "fuel", "embers"] else Color(0.55, 0.42, 0.28)
+	var wm: Material
+	if stage in ["kindling", "fuel", "embers"]:
+		wm = _surf("surface.char", Color(0.32, 0.22, 0.14), Color.WHITE, 6.0)
+	else:
+		wm = _surf("bark.pine", Color(0.55, 0.42, 0.28), Color.WHITE, 6.0)
 	for k in mini(wood, 8):
 		var w := MeshInstance3D.new()
 		w.mesh = _shape_mesh("rod")
@@ -785,17 +851,13 @@ func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	if not (e.get("tinder", {}) as Dictionary).is_empty():
 		var t := MeshInstance3D.new()
 		t.mesh = _shape_mesh("bundle")
-		var tm := StandardMaterial3D.new()
-		tm.albedo_color = Color(0.82, 0.74, 0.55)
-		t.material_override = tm
+		t.material_override = _surf("surface.tinder", Color(0.82, 0.74, 0.55), Color(0.85, 0.85, 0.85), 4.0)
 		t.position.y = 0.04
 		root.add_child(t)
 	for i in FireHardening.list(e).size():   # digging sticks with their points in the embers
 		var hs := MeshInstance3D.new()
 		hs.mesh = _shape_mesh("rod")
-		var hmat := StandardMaterial3D.new()
-		hmat.albedo_color = Color(0.5, 0.4, 0.28)
-		hs.material_override = hmat
+		hs.material_override = _surf("surface.wood", Color(0.5, 0.4, 0.28), Color(0.8, 0.72, 0.62), 6.0)
 		hs.rotation = Vector3(0, i * 1.2, PI * 0.42)
 		hs.position = Vector3(0.3 - 0.1 * i, 0.12, 0.1 * i)
 		root.add_child(hs)
@@ -804,18 +866,17 @@ func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 		var box := BoxMesh.new()
 		box.size = Vector3(0.22, 0.14, 0.16)
 		pm.mesh = box
-		var pmat := StandardMaterial3D.new()
-		pmat.albedo_color = Color(0.86, 0.84, 0.76)
-		pm.material_override = pmat
+		pm.material_override = _surf("bark.birch", Color(0.86, 0.84, 0.76), Color(0.85, 0.85, 0.85), 4.0)
 		pm.position.y = 0.12
 		root.add_child(pm)
 	for i in (e.get("stones", []) as Array).size():   # stones heating in it
 		var stm := MeshInstance3D.new()
 		stm.mesh = _shape_mesh("rock")
 		stm.scale = Vector3.ONE * 0.7
-		var stnmat := StandardMaterial3D.new()
-		stnmat.albedo_color = Color(0.75, 0.3, 0.15) if bool(e["stones"][i]["hot"]) else Color(0.45, 0.43, 0.4)
-		stm.material_override = stnmat
+		if bool(e["stones"][i]["hot"]):
+			stm.material_override = _surf("surface.stone", Color(0.75, 0.3, 0.15), Color(1.0, 0.45, 0.3), 4.0)
+		else:
+			stm.material_override = sm
 		stm.position = Vector3(-0.12 + 0.08 * (i % 4), 0.05, -0.06 + 0.12 * (i / 4))
 		root.add_child(stm)
 	if not stage in Fires.BURNING and stage != "embers":
