@@ -229,7 +229,7 @@ Bowls and sealable food storage come in the Stone Age: in M4, with spoilage and 
 | M4 | Fire and foraging | Fire, firewood, kindling and woodpiles: first draft built. Tall grass (asked for by Block): first draft built (latest). The rest of fire, plant foraging, spoilage and preservation: planned |
 | World gen 1 | A bigger world: biomes (forest, plains, hills), streams joining a river, ponds (decided by Block) | Planned (after M4, before M4.1) |
 | M4.1 | Fish, small game and wildlife: the first animals, hunting, trapping, fishing and butchering (decided by Block) | Planned |
-| Block storage | Block storage rework: 16-bit block states from `data/blocks.json`, chunk palettes, per-block data, shapes (decided by Block; see "Code structure") | Planned (before M5; chunk streaming builds on it) |
+| Block storage | Block storage rework: 16-bit block states from `data/blocks.json`, chunk palettes, per-block data, shapes (decided by Block; see "Code structure") | Step 1 (states, palettes, per-block data, saves by name): first draft built. Shapes: planned (before M5; chunk streaming builds on step 1) |
 | M5 | Building, with shelter, new block types and lighting (decided by Block) | Planned |
 | M6 | Stone Age playtest and tuning | Planned |
 | M8 | Copper bridge | Planned |
@@ -464,6 +464,7 @@ M5 is the building update, replacing "Shelter". It is modelled on Vintage Storyâ
 - **Lighting (decided by Block):** comes at the same time as building. Torches first, since they are the only light that fits the current mechanics and items. A lit torch can light fires. Details are still open (see "Open questions").
 - **Enclosure and room detection:** a flood-fill check of enclosure, roof coverage, openings and insulation. Shelter classes: windbreak, lean-to, partial and enclosed (or none). Each warms players through `GameAuthority.warmth_sources` (built in M3).
 - **Support rule (decided by Block, kept from the shelter plan):** placed parts need support, and each material can only span so far. Beams can be that support, but they aren't required (see "Beams" below).
+- **Block gravity (asked for by Block, 2026-12-16):** blocks get gravity, tied into the building system and its support rule: what loses its support falls. Loose material already slumps (`Settling`). Which blocks it covers is still open (see question 35).
 - **Cellars** (moved here from "Deferred features"): player-built, earth-cooled cellars slow spoilage. Spoilage comes with food, before M5 (see "Spoilage and preservation" under "Tool stages").
 - **Materials progress** from wood and earth to stone and metal.
 - **Beams (decided by Block):** for looks and for roof building, where you set the roof's angle and peak. They can support structures, but they are never the only way to: other parts can carry a span too. Underground they are mining supports that prevent cave-ins (M8). Build them in M5 so they can work as mine supports later without being reworked: for example, each beam keeps its position, span, wood species and condition.
@@ -706,3 +707,4 @@ Raised by the hunting and tool research (numbered 25 to 31 after the tall grass 
 32. **World size for phase 1:** about 512 Ã— 512 m to start (suggested), or larger? Kyle hasn't weighed in yet.
 33. **Water in phase 1:** still water at stepped levels only (suggested), or some flow (currents that move items, water refilling dug cells)?
 34. **Later world generation phases:** streaming built on the block storage rework, which lands first, both before M5 (order decided by Block, 2026-12-16; exact placement still open), and caves with M5 lighting and M8 mining (suggested). Not yet placed.
+35. **Block gravity:** which blocks does it cover? Suggested: placed building parts need a support path to the ground within each material's span and fall when it is cut, while natural rock stays put until M8 cave-ins (loose material keeps slumping as now). Alternatives: the same rule for natural terrain too (overhangs collapse), or simple falling only (a placed block with nothing under it falls, like sand).

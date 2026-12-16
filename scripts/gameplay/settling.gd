@@ -44,11 +44,11 @@ static func wave(a: GameAuthority) -> int:
 static func settle_cell(a: GameAuthority, c: Vector3i) -> bool:
 	var world := a.world
 	var m := world.get_micro(c.x, c.y, c.z)
-	if m >= VoxelDefs.MATERIAL_COUNT or VoxelDefs.FALLS[m] != 1:
+	if not VoxelDefs.falls(m):
 		return false
 	var dest := c
 	if world.get_micro(c.x, c.y - 1, c.z) != VoxelDefs.AIR:
-		var repose: int = VoxelDefs.REPOSE[m]
+		var repose: int = VoxelDefs.repose(m)
 		var start := (c.x * 7 + c.y * 3 + c.z * 13) & 3   # varies the side tried first
 		var found := false
 		for k in 4:

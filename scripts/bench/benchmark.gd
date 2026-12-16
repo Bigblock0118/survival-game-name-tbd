@@ -93,7 +93,7 @@ static func edit_test(world: VoxelWorld, around: Vector3, samples: int) -> Dicti
 		var mz := bz * 2 + rng.randi_range(0, 1)
 		var my := by * 2 + 1
 		var original := world.get_micro(mx, my, mz)
-		if VoxelDefs.SOLID[original] == 0:
+		if not VoxelDefs.solid(original):
 			continue
 		var was_modified := world.chunk_at(Vector3i(bx >> 4, by >> 4, bz >> 4)).modified
 		var block_before := world.get_block(bx, by, bz)

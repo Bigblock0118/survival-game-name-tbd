@@ -15,6 +15,7 @@ const OUTCROP_RADIUS := 30.0
 var world: VoxelWorld
 var seed := 1
 var _columns: Array = []   # per chunk column: Dictionary filled by its worker
+var _solid := VoxelDefs.solid_table()   # read once per column by the workers
 
 
 func _init(w: VoxelWorld, p_seed: int) -> void:
@@ -140,7 +141,7 @@ func _gen_chunk_column(i: int) -> void:
 	var outn: FastNoiseLite = n["outcrop"]
 	var sd := seed
 	var max_y := world.size_blocks.y
-	var solid := PackedByteArray(VoxelDefs.SOLID)   # thread-local copy (see ChunkMesher)
+	var solid: PackedByteArray = _solid   # block states are written as identity-palette bytes
 	for lz in 16:
 		var z := cz * 16 + lz
 		var sc := stream_center(z, sd, streamn)

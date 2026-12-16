@@ -66,7 +66,7 @@ static func surface_at(a: GameAuthority, target: Dictionary) -> Dictionary:
 			if a.world.get_micro(above.x, above.y, above.z) != VoxelDefs.AIR:
 				return {"error": "No room on top."}
 			var m := a.world.get_micro(mc.x, mc.y, mc.z)
-			var surf := "stone" if VoxelDefs.HARVEST_CLASS[m] == VoxelDefs.CLASS_STONE else "ground"
+			var surf := "stone" if VoxelDefs.harvest_class(m) == VoxelDefs.CLASS_STONE else "ground"
 			var hit: Vector3 = target.get("position", GameAuthority.micro_center(mc))
 			var c := GameAuthority.micro_center(mc)
 			return {"pos": Vector3(clampf(hit.x, c.x - 0.2, c.x + 0.2), (mc.y + 1) * VoxelDefs.MICRO_SIZE,

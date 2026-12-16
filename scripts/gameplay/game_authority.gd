@@ -303,7 +303,7 @@ func work_progress(pid: int, target: Dictionary) -> float:
 			if ToolDefs.can_cut(tool_id, world.get_block(b.x, b.y, b.z)):
 				return float(work.get(work_key("cut", b), 0)) / ToolDefs.cut_swings(tool_id, world.get_block(b.x, b.y, b.z))
 			var m := world.get_micro(mc.x, mc.y, mc.z)
-			return float(work.get(work_key("cell", mc), 0.0)) / VoxelDefs.TOUGHNESS[m] if VoxelDefs.SOLID[m] == 1 else 0.0
+			return float(work.get(work_key("cell", mc), 0.0)) / VoxelDefs.toughness(m) if VoxelDefs.solid(m) else 0.0
 		"entity":
 			var e := entities.get_entity(int(target["id"]))
 			match e.get("type", ""):
@@ -494,11 +494,11 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 			var m := world.get_micro(mc.x, mc.y, mc.z)
 			var left := 0
 			for v in world.get_cells(b.x, b.y, b.z):
-				if VoxelDefs.SOLID[v] == 1:
+				if VoxelDefs.solid(v):
 					left += 1
 			var extra := ""
 			if work.has(work_key("cell", mc)):
-				extra += "  Cell %.0f%% worked." % (100.0 * float(work[work_key("cell", mc)]) / VoxelDefs.TOUGHNESS[m])
+				extra += "  Cell %.0f%% worked." % (100.0 * float(work[work_key("cell", mc)]) / VoxelDefs.toughness(m))
 			if work.has(work_key("cut", b)):
 				extra += "  Spade cut in progress."
 			feedback.emit(pid, "%s. Block has %d/8 cells.%s" % [VoxelDefs.material_name(m), left, extra])

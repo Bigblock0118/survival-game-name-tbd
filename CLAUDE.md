@@ -57,7 +57,7 @@ Everything else is open to change. Don't change these unless both developers agr
 - **Worker threads** (WorkerThreadPool mesher and generator): call only static functions and touch only locals and packed arrays. Method calls on script objects, or reading another object's properties, from several threads were measured 8–17× slower.
 - The Godot debugger (editor F5) serialises worker threads. `WorkerThreads.count()` drops to 1 when it's attached. Take real thread numbers via `run_without_debugger.bat`.
 - **Numbers with units shown to the player go through `Units`** (`Units.temp`, `temp_diff`, `mass`, `length`, `small`, `volume`), never a hard-coded "°C", "kg" or "m", so the metric/US setting applies. Guide text in `data/guide.json` writes them as `{c:37}`, `{dc:10}` or `{m:5}`.
-- **Game data lives in `data/*.json`** (materials, curing, items, quality, carrying, durability, test kit, recipes, survival, fire and the field guide text) and is validated at startup by `GameData`. Tune numbers there, not in code.
+- **Game data lives in `data/*.json`** (blocks, materials, curing, items, quality, carrying, durability, test kit, recipes, survival, fire and the field guide text) and is validated at startup by `GameData`. Tune numbers there, not in code.
 
 ## Architecture (co-op ready; solo first)
 
@@ -71,6 +71,7 @@ Everything else is open to change. Don't change these unless both developers agr
 This is how the game works right now. All of it may change as the game progresses (see above). When something changes, update this list.
 
 - 1 m blocks split into 2×2×2 cells of 0.5 m.
+- Blocks are 16-bit **block states** from `data/blocks.json` (`BlockRegistry`; one state per combination of a type's properties, state 255 reserved). Chunks store 1-byte indices into a per-chunk palette (the first 64 states are every chunk's identity palette, so the generator writes raw bytes); uniform chunks share one array. Read block properties through `VoxelDefs.solid(m)`, `harvest_class(m)` and friends, or a table fetched once in hot loops; worker threads get tables through snapshots. A sparse per-block data layer (`VoxelWorld.set_block_data`) holds values with the game time they were set. Saves store palettes as block names; unknown names load as the `unknown` block. Today's 20 blocks must stay first in `blocks.json`, in `VoxelDefs` order.
 - A placed cell is always the harvested form (loose dirt, rubble, cut sod), never the parent block, unless crafting makes a full block.
 - Digging takes two steps: loosen or break the material in place, then collect it by hand (hold E) or with a spade. Loose material slumps.
 - Digging cell by cell takes the same time as, or slightly longer than, a whole-block cut with an equal-quality tool (currently 1.05–1.13×).

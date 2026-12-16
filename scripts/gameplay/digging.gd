@@ -13,11 +13,11 @@ extends RefCounted
 static func swing_voxel(a: GameAuthority, pid: int, tool_id: String, q: float, mc: Vector3i) -> Dictionary:
 	var world := a.world
 	var m := world.get_micro(mc.x, mc.y, mc.z)
-	if VoxelDefs.SOLID[m] == 0:
+	if not VoxelDefs.solid(m):
 		return a._fail(pid, "")
 	if not a._in_reach(pid, GameAuthority.micro_center(mc)):
 		return a._fail(pid, "Too far away.")
-	if VoxelDefs.HARVEST_CLASS[m] == VoxelDefs.CLASS_UNBREAKABLE:
+	if VoxelDefs.harvest_class(m) == VoxelDefs.CLASS_UNBREAKABLE:
 		return a._fail(pid, "%s cannot be broken." % VoxelDefs.material_name(m))
 	var b := GameAuthority.block_of(mc)
 	var bm := world.get_block(b.x, b.y, b.z)
@@ -33,7 +33,7 @@ static func swing_voxel(a: GameAuthority, pid: int, tool_id: String, q: float, m
 				return a._fail(pid, "%s is too hard to break with %s." % [VoxelDefs.material_name(m), tool_name])
 		return a._fail(pid, "You can't dig %s with %s." % [VoxelDefs.material_name(m).to_lower(), tool_name])
 	if ToolDefs.action_for(m) == "scoop" and not cutting:
-		var why := a._room_for(pid, VoxelDefs.CELL_YIELD[m])
+		var why := a._room_for(pid, VoxelDefs.cell_yield(m))
 		if why != "":
 			return a._fail(pid, why)
 	if not a._rate_ok(pid, swing):
@@ -52,16 +52,16 @@ static func hit_cell(a: GameAuthority, pid: int, tool_id: String, mc: Vector3i, 
 	var dmg: float = ToolDefs.profile_for(tool_id, m)["damage"]
 	var key := GameAuthority.work_key("cell", mc)
 	var total: float = float(a.work.get(key, 0.0)) + dmg
-	var tough: float = VoxelDefs.TOUGHNESS[m]
+	var tough: float = VoxelDefs.toughness(m)
 	if total + 0.0001 < tough:
 		a.work[key] = total
 		return {"ok": true, "action": action, "material": m, "progress": total / tough, "removed": 0}
 	a.work.erase(key)
 	if action == "scoop":
 		remove_cell(a, mc)
-		a.give(pid, VoxelDefs.CELL_YIELD[m], 1)   # room was checked before the swing
+		a.give(pid, VoxelDefs.cell_yield(m), 1)   # room was checked before the swing
 		return {"ok": true, "action": action, "material": m, "progress": 1.0, "removed": 1, "completed": true}
-	var into: int = VoxelDefs.BREAKS_TO[m]
+	var into: int = VoxelDefs.breaks_to(m)
 	a.world.set_micro(mc.x, mc.y, mc.z, into)
 	var root := Gathering.dig_root(a, pid, mc, m)
 	a.work.erase(GameAuthority.work_key("cut", GameAuthority.block_of(mc)))
