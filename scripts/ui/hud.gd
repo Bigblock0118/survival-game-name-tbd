@@ -195,7 +195,7 @@ func _build_vitals() -> void:
 	_vitals_box = VBoxContainer.new()
 	_vitals_box.add_theme_constant_override("separation", 2)
 	p.add_child(_vitals_box)
-	for key in ["Health", "Body", "Water", "Food", "Rest", "Clothes"]:
+	for key in ["Health", "Body", "Water", "Food", "Rest", "Clothes", "Breath"]:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -218,7 +218,8 @@ func _build_vitals() -> void:
 		bar.add_theme_stylebox_override("background", bg)
 		row.add_child(bar)
 		var val := _label(row, 12, false)
-		_vital_rows[key] = [bar, fill, val]
+		_vital_rows[key] = [bar, fill, val, row]
+		row.visible = key != "Breath"   # Breath shows only while it's short
 	_diet = _label(_vitals_box, 11, false)
 	_diet.modulate = Color(1, 1, 1, 0.75)
 	_sleep_shade = ColorRect.new()
@@ -492,6 +493,9 @@ func set_vitals(v: Dictionary, air_c: float, felt_c: float, warmth: Dictionary) 
 		_stage_color(Survival.rest_stage(v)))
 	var ws := Survival.wet_stage(v)
 	_vital("Clothes", 1.0 - float(v["wet"]) / 100.0, "%d%% wet  %s" % [roundi(float(v["wet"])), Survival.wet_name(v)], GOOD if ws.is_empty() else (Color(0.35, 0.6, 0.95)))
+	var br := float(v.get("breath", 100.0))
+	(_vital_rows["Breath"][3] as Control).visible = br < 99.5
+	_vital("Breath", br / 100.0, "%d%%%s" % [roundi(br), "  drowning!" if br <= 0.0 else ""], GOOD if br > 30.0 else BAD)
 	var groups: Dictionary = nu["groups"]
 	var low := Survival.low_groups(v)
 	var dl := PackedStringArray()

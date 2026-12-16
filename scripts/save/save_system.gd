@@ -4,7 +4,7 @@ extends RefCounted
 ## authority state (players, workpieces) + clock. A co-op host would persist
 ## exactly this, and a joining player would receive the same data.
 
-const VERSION := 11   # 11 = M4.1 hazel and willow coppice (new generated plants shift generated entity ids); 10 = block storage rework (chunk palettes saved as block names, per-block data); 9 = world generation phase 1 (512 m map; generated entities saved as changes only); 5 = M3 survival meters (vitals per player); 6 = M3.1 crafting (flaws, stages, skills); 7 = M4 fire (fire entities, dead fallen logs); 8 = M4 firewood (woodpiles; wood seasons only in a woodpile)
+const VERSION := 13   # 13 = M4.1 hazel and willow coppice (new generated plants shift generated entity ids); 12 = world details (springs, fords, marsh plants change the generated entity ids); 11 = moving water (pending water flow, breath); 10 = block storage rework (chunk palettes saved as block names, per-block data); 9 = world generation phase 1 (512 m map; generated entities saved as changes only); 5 = M3 survival meters (vitals per player); 6 = M3.1 crafting (flaws, stages, skills); 7 = M4 fire (fire entities, dead fallen logs); 8 = M4 firewood (woodpiles; wood seasons only in a woodpile)
 const QUICKSAVE := "user://saves/quicksave.sav"
 const AUTOSAVE := "user://saves/autosave.sav"
 

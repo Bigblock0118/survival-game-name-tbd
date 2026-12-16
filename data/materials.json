@@ -45,6 +45,9 @@
 			"traits": {"tensile": 35, "flexibility": 45, "decay_resistance": 85, "workability": 70}},
 		"grass": {"name": "Grass", "category": "fibre",
 			"traits": {"tensile": 30, "flexibility": 75, "decay_resistance": 15, "workability": 85}},
+		"reed": {"name": "Reed", "category": "fibre", "traits": {"tensile": 40, "flexibility": 45, "decay_resistance": 55, "workability": 70}},
+		"rush": {"name": "Rush", "category": "fibre", "traits": {"tensile": 35, "flexibility": 80, "decay_resistance": 30, "workability": 85}},
+		"sphagnum": {"name": "Sphagnum moss", "category": "fibre", "traits": {"tensile": 5, "flexibility": 90, "decay_resistance": 80, "workability": 90}},
 
 		"soil": {"name": "Soil", "category": "bulk", "traits": {}},
 		"sand": {"name": "Sand", "category": "bulk", "traits": {}},
