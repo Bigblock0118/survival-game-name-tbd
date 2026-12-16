@@ -98,7 +98,7 @@ The forms, by tool stage:
   - **Sinew** (Stage 2): needs butchery and a scraper; it shrinks tight as it dries. Hafting and bowstrings.
   - **Rawhide thong** (Stages 1–2): cut from a scraped and dried hide (see "Hide work" below). Heavy lashing and hafting.
 
-Where they go: withies, grass twine and inner-bark cord are on the Stone Age "not yet placed" list. Spruce-root lashing comes in M4, to stitch birch-bark water containers (decided by Block). Sinew and rawhide go with fish and small game and their hide work, in M4.1.
+Where they go: grass twine comes in M4, withies and inner-bark cord in M4.1 (placed by Block, 2026-12-16). Spruce-root lashing comes in M4, to stitch birch-bark water containers (decided by Block). Sinew and rawhide go with fish and small game and their hide work, in M4.1.
 
 ### Farming and husbandry (decided by Block)
 
@@ -119,7 +119,7 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
 - **Copper and bronze (Stages 3–4):** better hoes and cutting tools, larger plots, faster clearing.
 - **Iron and later (Stage 5 on):** an ard or plough (with draft animals), fertilizing at scale, irrigation, larger-scale farming.
 
-Where they go: Stone Age farming and husbandry are on the Stone Age "not yet placed" list (farming after M4's foraging and regrowth; husbandry after fish and small game in M4.1). Copper hoes are among M8's first copper tools. The bronze and iron steps are under "Later ages".
+Where they go: Stone Age farming and husbandry come in M5, after M4's foraging and regrowth and M4.1's animals (placed by Block, 2026-12-16). Copper hoes are among M8's first copper tools. The bronze and iron steps are under "Later ages".
 
 ### Hide work (decided by Block)
 
@@ -155,7 +155,7 @@ Block added these to the plan after a research write-up on historically accurate
 - **Club** (Stage 0, moved here from the "not yet placed" list): a plain branch for finishing trapped or wounded animals.
 - **Marrow:** cracking long bones with the hammerstone gives a fat-rich marrow food (fat is one of the M3 nutrients).
 
-**Later Stone Age (Stage 2), on the "not yet placed" list:**
+**Later Stone Age (Stage 2), also in M4.1 (the weir in M5) (placed by Block, 2026-12-16):**
 
 - **Stone-tipped spear:** knap a point, split the shaft for a socket, seat the point, glue it (spruce resin, later birch tar) and bind it with sinew or cordage. The same steps as M3.1 hafting plus the planned glue step. Better penetration on larger animals; the point can snap or come loose. Birch tar on flint flakes at Campitello, Italy, is at least 191,000 years old.
 - **Stone knife** (a sharp flake with a handle; decided by Block, comes in M4 after spruce resin glue, see the "Stone knife" bullet under "Tools that need fire" in M4): Ötzi's dagger was a flint blade in an ash handle bound with sinew, in a lime-bast sheath.
@@ -225,7 +225,7 @@ Bowls and sealable food storage come in the Stone Age: in M4, with spoilage and 
 | M3.1 | Crafting depth: flaws, outline placement, risk preview, salvage, staged assembly, repair, skill | First draft built |
 | M3.2 | Display units: metric or US (asked for by Kyle) | First draft built |
 | M4 | Fire and foraging | Fire, firewood, kindling and woodpiles: first draft built (latest). The rest of fire, plant foraging, spoilage and preservation: planned |
-| M4.1 | Fish and small game (decided by Block) | Planned |
+| M4.1 | Fish, small game and wildlife: the first animals, hunting, trapping, fishing and butchering (decided by Block) | Planned |
 | M5 | Building, with shelter, new block types and lighting (decided by Block) | Planned |
 | M6 | Stone Age playtest and tuning | Planned |
 | M7 | Co-op | Planned |
@@ -369,6 +369,11 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
     - **Storage food:** dried flour and whole acorns spoil slowly, so they are winter food. Ground cattail and fern roots made a dried flour that could be stored and cooked later, about 30,000 years ago, and stored acorns kept for up to a decade because their tannins preserve them.
     - **Later, with stews:** meal thickens stews (stews already come later; see "Boiled foods" under M4 Fire). Mesolithic pots show plant foods cooked together with fish ([University of York, 2026](https://www.york.ac.uk/archaeology/about/news/2026/bioarchaeological-research-mesolithic-cuisine/)).
 
+**Moved in from the "not yet placed" list (placed by Block, 2026-12-16)**
+
+- **Heat-treating chert (placed by Block, 2026-12-16):** bury nodules under a fire pit, burn a hot fire over them, and dig them out the next day. Treated stone flakes more easily (fewer fractures, higher knapping quality) and turns glossy and red. Builds on the fire pit and knapping. Silcrete was heat-treated this way at Pinnacle Point, South Africa, about 164,000 years ago ([ASU](https://news.asu.edu/content/early-modern-humans-use-fire-engineer-tools)).
+- **Grass or cattail-leaf twine** (Stage 0 cordage): quick, weak, rots fast. (Tall grass, PR 19, makes the first grass twine.)
+
 ### M4.1: Fish and small game (decided by Block)
 
 Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger than plant foraging: it needs the first animals and their AI.
@@ -378,7 +383,16 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
 - Hide containers for hot-stone boiling, and basic hide and fur clothing with its wear slots (see "Hide work").
 - Sinew and rawhide cordage (see "Cordage").
 - **Hunting, trapping, fishing and butchering tools (decided by Block):** the fire-hardened spear, a throwing stick, snares (and maybe a deadfall), a basket fish trap, a leister, a gorge on a line, butchery with the flake and hand axe, a scraper, a bone awl, a club and marrow. See "Hunting, trapping, fishing and butchering" under "Tool stages". Bone comes from butchery here; antler waits for deer (question 24).
-- Husbandry (capturing and penning small animals) comes after it and needs its animal AI.
+- **Moved in from the "not yet placed" list (placed by Block, 2026-12-16):**
+  - **Wildlife,** with a wolf as pressure at night: passive and hostile animals, different activity by day and night, early hazards, and tool quality affecting how safely you deal with them. This makes M4.1 the animal milestone, not only fish and small game.
+  - The later Stone Age hunting, fishing and hide tools: a stone-tipped spear, refined blades and points (spear points, arrowheads), an eyed bone needle, a pressure flaker, a fishing net, a spear-thrower and darts, the bow and arrows, pit traps and drive fences, and barbed antler points (see "Hunting, trapping, fishing and butchering" under "Tool stages").
+  - Simple choppers (Stage 1), for butchery and cracking bones.
+  - Birch tar as a hafting glue, after spruce resin (decided by Block), with the better birch-tar methods.
+  - Withies (Stage 0 cordage, twisted green willow or hazel shoots) and inner-bark cord (Stage 1, basswood or willow), for fish traps, snares and nets.
+  - **Rendering fat (placed by Block, 2026-12-16):** boil bones and marrow (from butchery) to get fat. A food (the fat nutrient), fuel for fat lamps, and a possible source for fur treatment (open question 9 stays open).
+  - **Bone and antler working (placed by Block, 2026-12-16):** a knapped burin cuts grooves to split out blanks (the groove-and-splinter technique), carved into awls, needles, hooks and harpoon points. A carving system for the bone that butchery gives (see "Hunting, trapping, fishing and butchering" under "Tool stages").
+  - **Weaving and twining (placed by Block, 2026-12-16):** its own pattern system (over and under on a grid), for mats, baskets and fish traps from withies.
+- Husbandry (capturing and penning small animals) moved to M5, after M4.1's animal AI, beside its pens (placed by Block, 2026-12-16).
 
 ### M5: Building (decided by Block)
 
@@ -395,6 +409,14 @@ M5 is the building update, replacing "Shelter". It is modelled on Vintage Story�
 - **Materials progress** from wood and earth to stone and metal.
 - **Beams (decided by Block):** for looks and for roof building, where you set the roof's angle and peak. They can support structures, but they are never the only way to: other parts can carry a span too. Underground they are mining supports that prevent cave-ins (M8). Build them in M5 so they can work as mine supports later without being reworked: for example, each beam keeps its position, span, wood species and condition.
 - Still open: whether beams and roofs are entities placed at any angle or cells on the grid, and which roof angles and peaks are allowed (see "Open questions").
+- **Moved in from the "not yet placed" list (placed by Block, 2026-12-16):**
+  - **Stone Age farming** (Stages 1–2; see "Farming and husbandry" under "Tool stages"): tending and replanting wild patches, ground cleared with a digging stick or an early wooden hoe (Stage 2), crops that grow over game days, soil moisture and fertility, and simple pens of stakes and withies. Builds on M4's foraging and regrowth.
+  - **Husbandry:** capturing and penning small animals, with M4.1's animal AI and the pens above.
+  - **A wooden mallet and wedges** (Stage 2): drive stakes for building, and split raw timber into about 90% firewood.
+  - **A wattle fish weir,** built from the same stakes and wattle as building.
+  - **Bedding:** leaf-litter bedding (M3 sleep on the bare ground needs 3 °C more warmth).
+  - **Fat lamps (placed by Block, 2026-12-16):** a carved stone bowl of fat with a wick. Steady light for over an hour, about as bright as a candle (about 3 m), with little smoke and no tending. In the same experiments, torches were about 5 times brighter but smoky, needed tending and lasted about 40 minutes ([Inside Science](https://www.aip.org/inside-science/scientists-recreate-stone-age-lamps-and-torches-to-see-how-ancient-artists-illuminated-caves)); that is data for open question 15 (torches), which stays open.
+  - **Ground and polished stone axes and adzes** (late Stone Age): grind a roughed-out head on a sandstone slab over game hours for a tougher edge that lasts longer. Sandstone is already on the planned block list. A stone adze fills the gap before copper adzes.
 
 Chiseling is a later goal, not part of M5 (see "Deferred features").
 
@@ -447,26 +469,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 
 ## Stone Age slice features not yet placed in a milestone
 
-- **Wildlife,** with a wolf as pressure at night: passive and hostile animals, different activity by day and night, early hazards, and tool quality affecting how safely you deal with them. Fish and small game (M4.1) need the first animals.
-- Simple choppers (Stage 1). The scraper and the club moved to M4.1 (decided by Block).
-- **Later Stone Age hunting, fishing and hide tools (decided by Block):** a stone-tipped spear, an eyed bone needle, a pressure flaker, a wattle fish weir, a fishing net, a spear-thrower and darts, the bow and arrows (with wildlife), pit traps and drive fences and barbed antler points (with deer-sized game), and better birch-tar methods. See "Hunting, trapping, fishing and butchering" under "Tool stages".
-- Withies: twisted green willow or hazel shoots, for heavy shelter lashing (Stage 0 cordage).
-- Grass or cattail-leaf twine: quick, weak, rots fast (Stage 0 cordage).
-- Inner-bark cord from basswood (linden) or willow, for strong rope and baskets (Stage 1 cordage).
-- Refined blades and points (Stage 2).
-- An early wooden hoe (Stage 2), for clearing and loosening farm ground.
-- Stone Age farming (Stages 1–2; see "Farming and husbandry" under "Tool stages"): tending and replanting wild patches (roots, tubers, seed from foraged plants), ground cleared and loosened with a digging stick or wooden hoe, crops that grow over game days, soil moisture and fertility (crops use it up; ash, manure and compost put it back), and simple pens of stakes and withies. Builds on M4's foraging and regrowth.
-- Husbandry: capturing and penning small animals. Comes after fish and small game (M4.1), and needs animal AI.
-- Birch tar as a hafting glue, after spruce resin (decided by Block; see "Tools that need fire" under M4).
-- A wooden mallet (Stage 2) and wedges, which together split raw timber into firewood: with the next batch of tool additions, within the next few milestones (decided by Block).
-- **More Stone Age tools and crafting systems (decided by Block, 2026-12-16; milestones not yet chosen):**
-  - **Heat-treating chert:** bury nodules under a fire pit, burn a hot fire over them, and dig them out the next day. Treated stone flakes more easily (fewer fractures, higher knapping quality) and turns glossy and red. Builds on the fire pit and knapping. Silcrete was heat-treated this way at Pinnacle Point, South Africa, about 164,000 years ago ([ASU](https://news.asu.edu/content/early-modern-humans-use-fire-engineer-tools)).
-  - **Rendering fat:** boil bones and marrow (from butchery) to get fat. A food (the fat nutrient), fuel for fat lamps, and a possible source for fur treatment (open question 9 stays open).
-  - **Fat lamps:** a carved stone bowl of fat with a wick. Steady light for over an hour, about as bright as a candle (about 3 m), with little smoke and no tending. In the same experiments, torches were about 5 times brighter but smoky, needed tending and lasted about 40 minutes ([Inside Science](https://www.aip.org/inside-science/scientists-recreate-stone-age-lamps-and-torches-to-see-how-ancient-artists-illuminated-caves)); that is data for open question 15 (torches), which stays open.
-  - **Bone and antler working:** a knapped burin cuts grooves to split out blanks (the groove-and-splinter technique), carved into awls, needles, hooks and harpoon points. A carving system for the bone that butchery gives (see "Hunting, trapping, fishing and butchering" under "Tool stages").
-  - **Ground and polished stone axes and adzes** (late Stone Age): grind a roughed-out head on a sandstone slab over game hours for a tougher edge that lasts longer. Sandstone is already on the planned block list. A stone adze fills the gap before copper adzes.
-  - **Weaving and twining:** its own pattern system (over and under on a grid), for mats, baskets and fish traps from withies.
-- Bedding (M3 sleep is on the bare ground, which needs 3 °C more warmth). Leaf-litter bedding is one of M5's building materials.
+Everything that was on this list now sits in a milestone (Block asked for every unplaced part to go into the fitting existing milestone, 2026-12-16): see M4, M4.1 and M5. New Stone Age ideas without a milestone can be listed here until they are placed.
 
 ## Deferred features (wanted, no milestone yet)
 
@@ -523,7 +526,7 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
   - Simple fired brick: an optional early-copper stretch goal.
   - Packed or rammed earth walls, made from dirt and effort (M5 places packed earth).
   - Sod blocks and cut sod (built).
-  - Wattle (stake and withy panels, as thin blocks or entity assemblies) and daub (clay and fibre over the wattle). Withies are on the "not yet placed" list.
+  - Wattle (stake and withy panels, as thin blocks or entity assemblies) and daub (clay and fibre over the wattle). Withies come in M4.1.
 - **Early metal, for the copper bridge (M8) and just after:**
   - Copper ore in rock or as concentrated pieces, crushed ore or concentrates, and native copper chunks.
   - Copper ingots or cast blanks: items first; large pieces could be blocks.
@@ -534,7 +537,7 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
   - Fertilized or amended soil, enriched with ash or compost (fertilizer is decided).
   - Path or packed-trail blocks.
   - Simple stake or withy fence segments, thin or as entities (farming has pens of stakes and withies).
-  - Bedding or leaf litter as thin ground cover ("Bedding" is on the "not yet placed" list).
+  - Bedding or leaf litter as thin ground cover (bedding comes in M5).
 
 ## Code structure
 
