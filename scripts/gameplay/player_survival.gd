@@ -240,6 +240,7 @@ static func eat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	var msg := "You eat the %s (%+d kcal)." % [name, roundi(kcal)]
 	if bad > 0.0:
 		msg += "  It was going off: your stomach turns (health %d). Boil spoiling food to make it safe." % roundi(Survival.health(v))
+	msg += WildFoods.after_eating(a, pid, v, item)
 	a.feedback.emit(pid, msg)
 	return {"ok": true, "action": "eat", "item": item, "spoiled": bad}
 

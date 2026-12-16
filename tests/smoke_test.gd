@@ -101,6 +101,7 @@ func _run() -> void:
 	_test_m41_weaving(_find_flat_site(326, 250))
 	_test_storage(_find_flat_site(300, 260))
 	_test_planks_and_frames(_find_flat_site(310, 280))
+	_test_wild_foods()
 	_test_m41_hides(_find_flat_site(330, 240))
 	_test_m41_tool_forms(_find_flat_site(334, 232))
 	_test_tool_wear()
@@ -5477,6 +5478,172 @@ func _test_m4_bowls_storage(site: Vector3i) -> void:
 	_clear_inv()
 
 
+func _test_wild_foods() -> void:
+	print("-- M4.1 wild foods: shellfish, snails, nests, grubs, wild bees")
+	authority.survival_frozen = true
+	_clear_inv()
+	var placed := {}
+	for e in entities.of_type("plant"):
+		placed[e["species"]] = int(placed.get(e["species"], 0)) + 1
+	report["wild_food_patches"] = placed
+	for sp in ["crayfish", "mussel_bed", "snails", "duck_nest", "goose_nest", "grouse_nest"]:
+		check(int(placed.get(sp, 0)) > 0, "%s patches are placed in the world (%d)" % [sp, int(placed.get(sp, 0))])
+	# A mussel bed gives mussels and an empty shell.
+	var bed: Dictionary = {}
+	for e in entities.of_type("plant"):
+		if e["species"] == "mussel_bed":
+			bed = e
+			break
+	_stand((bed["pos"] as Vector3) + Vector3(0.6, 0.5, 0))
+	var r := authority.request_interact(1, {"kind": "entity", "id": bed["id"]})
+	check(r.get("action", "") == "gather" and authority.count_item(1, "mussels_raw") == 3 and authority.count_item(1, "mussel_shell") == 1, "E on a mussel bed gives 3 mussels and a shell")
+	check(Gathering.can_strip("mussel_shell") and Fires.can_clear("mussel_shell"), "a mussel shell scrapes resin and bark, and scoops ash")
+	# Raw shellfish makes you ill; cooked doesn't.
+	var v := authority.vitals(1)
+	v["health"] = 100.0
+	v["kcal"] = 500.0
+	_select("mussels_raw")
+	r = authority.request_eat(1, "")
+	check(r.get("ok", false) and is_equal_approx(Survival.health(v), 90.0), "raw mussels cost 10 health (%.1f)" % Survival.health(v))
+	authority.give(1, "mussels_cooked", 1)
+	_select("mussels_cooked")
+	authority.request_eat(1, "")
+	check(is_equal_approx(Survival.health(v), 90.0), "roasted mussels are safe")
+	# Eating a honeycomb leaves its beeswax, which makes pitch.
+	authority.give(1, "honeycomb", 1)
+	_select("honeycomb")
+	authority.request_eat(1, "")
+	check(authority.count_item(1, "beeswax") == 1 and authority.count_item(1, "honeycomb") == 0, "eating a honeycomb leaves a lump of beeswax")
+	var wp: Dictionary = GameData.recipe("wax_pitch")
+	check(wp.get("output", "") == "spruce_pitch" and (wp["stages"][1]["uses"] as Dictionary).has("beeswax"), "beeswax stirred into warm resin makes spruce pitch")
+	# Grubs in a punky log.
+	var log_e: Dictionary = {}
+	for e in entities.of_type("log"):
+		if WildFoods.grubs_left(e) > 0:
+			log_e = e
+			break
+	check(not log_e.is_empty(), "some dead fallen logs hold beetle grubs")
+	if not log_e.is_empty():
+		var n := WildFoods.grubs_left(log_e)
+		_stand((log_e["pos"] as Vector3) + Vector3(0.8, 0, 0))
+		r = authority.request_interact(1, {"kind": "entity", "id": log_e["id"]})
+		if r.get("action", "") == "gather_fungus":
+			while Embers.fungus_left(log_e) > 0:
+				authority.request_interact(1, {"kind": "entity", "id": log_e["id"]})
+			r = authority.request_interact(1, {"kind": "entity", "id": log_e["id"]})
+		check(r.get("action", "") == "gather_grubs" and authority.count_item(1, "beetle_grubs") == n and WildFoods.grubs_left(log_e) == 0, "E on the log picks out all %d grubs" % n)
+	var green := {"type": "log", "id": 1, "condition": "green"}
+	check(WildFoods.grubs_left(green) == 0, "green logs have no grubs")
+	# Wild bees: unsmoked they sting, smoked they don't; combs come back.
+	var hive: Dictionary = {}
+	var oaks := 0
+	for e in entities.of_type("tree"):
+		if e["species"] == "oak":
+			oaks += 1
+			if hive.is_empty() and Bees.has_hive(e):
+				hive = e
+	check(not hive.is_empty(), "some oaks hold wild bees (%d oaks)" % oaks)
+	if not hive.is_empty():
+		_clear_inv()
+		v["health"] = 100.0
+		_stand((hive["pos"] as Vector3) + Vector3(0.8, 0, 0))
+		r = authority.request_interact(1, {"kind": "entity", "id": hive["id"]})
+		check(r.get("action", "") == "gather_honey" and r.get("stung", false) and Survival.health(v) < 100.0 and authority.count_item(1, "honeycomb") == 1, "taking comb from unsmoked bees stings")
+		var hp := Survival.health(v)
+		var ember := Quality.make_stack("smouldering_amadou")
+		ember["ember_until"] = clock.hours + 4.0
+		authority.give_stack(1, ember)
+		_select("smouldering_amadou")
+		r = authority.request_place(1, "", {"kind": "entity", "id": hive["id"]})
+		check(r.get("action", "") == "smoke_bees" and authority.count_item(1, "smouldering_amadou") == 1, "a smouldering ember smokes the bees calm and keeps burning")
+		r = authority.request_interact(1, {"kind": "entity", "id": hive["id"]})
+		check(r.get("action", "") == "gather_honey" and not r.get("stung", true) and is_equal_approx(Survival.health(v), hp), "smoked bees don't sting")
+		clock.hours += float(Bees.cfg()["regrow_hours"]) + 0.1
+		check(Bees.combs(authority, hive) == 2, "the bees build a comb back over game days")
+		authority.request_interact(1, {"kind": "entity", "id": hive["id"]})
+		r = authority.request_interact(1, {"kind": "entity", "id": hive["id"]})
+		check(r.get("absconded", false) and not Bees.bees_in(authority, hive), "taking the last comb drives the colony out")
+		r = authority.request_interact(1, {"kind": "entity", "id": hive["id"]})
+		check(not r.get("ok", true) and Bees.combs(authority, hive) == 0, "an abandoned hive has no comb")
+		clock.hours += float(Bees.cfg()["abscond_hours"]) + 0.1
+		check(Bees.bees_in(authority, hive) and Bees.combs(authority, hive) == 0, "a wild colony comes back after a while, starting with no comb")
+		_test_beekeeping(hive)
+		clock.hours -= float(Bees.cfg()["regrow_hours"]) + float(Bees.cfg()["abscond_hours"]) + 0.2
+	_clear_inv()
+	authority.survival_frozen = false
+
+
+## Kept hives: craft, set down, swarm in (baited), comb, harvest, swarm on.
+func _test_beekeeping(wild: Dictionary) -> void:
+	print("-- M4.1 beekeeping: log and bark hives, swarms, bait, harvest")
+	var saved_hours := clock.hours
+	check(GameData.recipe("log_hive").get("output", "") == "log_hive" and GameData.recipe("bark_hive").get("output", "") == "bark_hive", "log and bark hives are craftable")
+	_clear_inv()
+	var wp := wild["pos"] as Vector3
+	var site := _find_flat_site(int(wp.x) + 6, int(wp.z))
+	check(site != Vector3i(-1, -1, -1), "found ground for a hive near the bee tree")
+	if site == Vector3i(-1, -1, -1):
+		clock.hours = saved_hours
+		return
+	authority.give(1, "log_hive", 1)
+	_select("log_hive")
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	_stand(at + Vector3(0, 0, -1.0))
+	var r := authority.request_place(1, "", _top_target(site))
+	var hid: int = r.get("id", -1)
+	var e := entities.get_entity(hid)
+	check(r.get("action", "") == "set_down_hive" and e.get("type", "") == "beehive" and not bool(e["bees"]), "a log hive is set down empty")
+	check(r.get("wild_near", false) and Bees.wild_bees_near(authority, e["pos"]), "the wild bee tree nearby can send a swarm")
+	authority.give(1, "beeswax", 1)
+	_select("beeswax")
+	r = authority.request_place(1, "", {"kind": "entity", "id": hid})
+	check(r.get("action", "") == "bait_hive" and bool(e["baited"]) and authority.count_item(1, "beeswax") == 0, "beeswax rubbed inside baits the hive")
+	var days := 0
+	while not bool(e["bees"]) and days < 60:
+		clock.hours += 24.0
+		days += 1
+		Bees.check_swarm(authority, hid, e)
+	report["hive_days_to_swarm"] = days
+	check(bool(e["bees"]) and not bool(e["baited"]), "a swarm moves into the baited hive (%d game days)" % days)
+	check(Bees.combs(authority, e) == 0, "a new colony starts with no comb")
+	clock.hours += float(Bees.hive_cfg(e)["comb_hours"]) * 2.0 + 0.1
+	check(Bees.combs(authority, e) == 2, "the colony builds a comb every few game days")
+	var v := authority.vitals(1)
+	v["health"] = 100.0
+	r = authority.request_interact(1, {"kind": "entity", "id": hid})
+	check(r.get("action", "") == "gather_honey" and r.get("stung", false) and authority.count_item(1, "honeycomb") == 1, "taking comb from a kept hive unsmoked stings")
+	clock.hours += float(Bees.hive_cfg(e)["comb_hours"]) * 4.0
+	check(Bees.combs(authority, e) == int(Bees.hive_cfg(e)["max_combs"]), "a kept hive fills up to its combs")
+	# A hive far from wild bees never fills, even beside a full kept hive.
+	var far := entities.add({"type": "beehive", "pos": (e["pos"] as Vector3) + Vector3(1.5, 0, 0), "stack": Quality.make_stack("bark_hive"),
+		"bees": false, "combs": 0, "combs_h": clock.hours, "baited": true, "checked_day": floori(clock.hours / 24.0)}, true)
+	var fe := entities.get_entity(far)
+	var gone_trees := []
+	for t in entities.of_type("tree"):
+		if Bees.has_hive(t):
+			gone_trees.append([t, t.get("gone_until", null)])
+			t["gone_until"] = clock.hours + 24.0 * 40
+	check(not Bees.wild_bees_near(authority, fe["pos"]), "with the wild colony gone, no wild bees are near")
+	clock.hours += 24.0 * 30
+	Bees.check_swarm(authority, far, fe)
+	check(not bool(fe["bees"]), "a hive with no wild bees in range stays empty, even beside a full kept hive")
+	for g in gone_trees:
+		if g[1] == null:
+			g[0].erase("gone_until")
+		else:
+			g[0]["gone_until"] = g[1]
+	entities.remove(far)
+	_test_bee_tie_ins(e)
+	# Empty hives pick up; occupied ones give comb instead.
+	_clear_inv()
+	r = authority.request_interact(1, {"kind": "entity", "id": hid})
+	check(r.get("action", "") == "gather_honey", "E on an occupied hive takes comb, not the hive")
+	e["bees"] = false
+	r = authority.request_interact(1, {"kind": "entity", "id": hid})
+	check(r.get("action", "") == "pick_up_hive" and authority.count_item(1, "log_hive") == 1 and entities.get_entity(hid).is_empty(), "E picks up an empty hive")
+	_clear_inv()
+	clock.hours = saved_hours
+
 func _put_player(at: Vector3) -> void:
 	authority.players[1]["pos"] = at
 
@@ -5765,6 +5932,86 @@ func _test_m41_traps(site: Vector3i) -> void:
 	_put_player(saved_pos)
 	authority.survival_frozen = false
 
+
+## Beekeeping tie-ins (asked for by Block): flowers, pollination, propolis,
+## healing, sealing, mead, honey preserving and honey flatbread.
+func _test_bee_tie_ins(hive: Dictionary) -> void:
+	print("-- M4.1 beekeeping tie-ins: flowers, pollination, propolis, mead, honey foods")
+	_clear_inv()
+	var fc := Bees.forage_cfg()
+	var fm := Bees.forage_mult(authority, hive["pos"])
+	check(fm in [float(fc["rich_mult"]), 1.0, float(fc["poor_mult"])], "a kept hive counts the flowers around it (x%.2f comb time)" % fm)
+	check(is_equal_approx(Bees.forage_mult(authority, Vector3(-500, 40, -500)), float(fc["poor_mult"])), "no flowers nearby means slower comb")
+	# Pollination: a dandelion patch near a colony grows back sooner.
+	var dand: Dictionary = {}
+	for p in entities.of_type("plant"):
+		if p["species"] == "dandelion" and not Gathering.plant_picked(p):
+			dand = p
+			break
+	check(not dand.is_empty(), "found a dandelion patch")
+	if not dand.is_empty():
+		var saved_pos: Vector3 = hive["pos"]
+		var saved_bees: bool = hive["bees"]
+		hive["pos"] = (dand["pos"] as Vector3) + Vector3(2, 0, 0)
+		hive["bees"] = true
+		check(Bees.pollinated(authority, dand), "a colony near a flowering patch pollinates it")
+		_stand((dand["pos"] as Vector3) + Vector3(0.6, 0.3, 0))
+		authority.request_interact(1, {"kind": "entity", "id": dand["id"]})
+		var days := float(GameData.plant("dandelion")["regrow_days"])
+		check(Gathering.plant_picked(dand) and Gathering.regrow_left(authority, dand) <= days * 24.0 * float(fc["pollinated_regrow"]) + 0.01, "a pollinated patch grows back sooner")
+		var back_h := float(dand.get("picked_h", 0.0)) + days * 24.0 * float(fc["pollinated_regrow"]) + 0.1
+		var regrown := dand.duplicate()
+		regrown["sown_h"] = regrown.get("picked_h", 0.0)
+		regrown.erase("picked_h")
+		check(PlantGrowth.ready(regrown, back_h), "a pollinated patch is grown and gatherable once its shorter regrow time has passed")
+		hive["pos"] = saved_pos
+		hive["bees"] = saved_bees
+		dand.erase("picked_h")
+		dand.erase("regrow_mult")
+	check(not Bees.pollinated(authority, {"species": "nettle", "pos": hive["pos"]}), "wind-pollinated nettles don't count")
+	# Propolis comes with each comb; it heals and seals.
+	_clear_inv()
+	hive["bees"] = true
+	hive["combs"] = 2
+	hive["combs_h"] = clock.hours
+	_stand((hive["pos"] as Vector3) + Vector3(0, 0, -1.0))
+	var r := authority.request_interact(1, {"kind": "entity", "id": hive["id"]})
+	check(r.get("action", "") == "gather_honey" and authority.count_item(1, "propolis") == 1, "each comb comes with a lump of propolis")
+	var v := authority.vitals(1)
+	v["health"] = 50.0
+	_select("propolis")
+	authority.request_eat(1, "")
+	check(is_equal_approx(Survival.health(v), 50.0 + float(GameData.item("propolis")["heal"])), "chewing propolis heals (health %.0f)" % Survival.health(v))
+	_clear_inv()
+	authority.give(1, "propolis", 1)
+	authority.give_stack(1, Quality.make_stack("bark_container"))
+	_select("propolis")
+	r = authority.request_place(1, "", {})
+	check(r.get("action", "") == "seal" and authority.count_item(1, "propolis") == 0, "propolis seals a bark container like pitch")
+	# Mead: honey dissolved in a full watertight container ferments.
+	var cont: Dictionary = {}
+	for pair in Inventory.stacks(authority.inventory(1)):
+		if pair[1]["item"] == "bark_container":
+			cont = pair[1]
+	cont["water_l"] = WaterContainers.capacity("bark_container")
+	authority.give(1, "honeycomb", 1)
+	_select("honeycomb")
+	r = authority.request_place(1, "", {})
+	check(r.get("action", "") == "start_mead" and authority.count_item(1, "honeycomb") == 0 and authority.count_item(1, "beeswax") == 1, "honey dissolves into a full sealed container; the wax is kept")
+	check(not Bees.is_mead(authority, cont), "it isn't mead straight away")
+	clock.hours += float(Bees.mead_cfg()["ferment_hours"]) + 0.1
+	check(Bees.is_mead(authority, cont), "it ferments into mead in about a week")
+	v["water"] = 50.0
+	var k0 := float(v["kcal"])
+	_select("bark_container")
+	r = authority.request_place(1, "", {})
+	check(r.get("action", "") == "drink" and float(v["kcal"]) > k0, "a sip of mead gives water and food energy")
+	# Honey foods.
+	for rid in ["honeyed_meat", "honeyed_fish", "honey_flatbread_acorn", "honey_flatbread_cattail"]:
+		var rc := GameData.recipe(rid)
+		check((rc["stages"][0]["uses"] as Dictionary).has("honeycomb"), "%s uses honeycomb" % rid)
+	check(float(GameData.item("honeyed_meat")["spoil"]["keeps_h"]) > float(GameData.item("meat_cooked")["spoil"]["keeps_h"]) * 10.0, "meat sealed in honey keeps for months")
+	_clear_inv()
 
 func _weave_trap(site: Vector3i, wrong: int) -> Dictionary:
 	_stand(Vector3(site.x + 0.5, site.y + 1, site.z + 1.5))

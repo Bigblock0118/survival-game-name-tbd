@@ -481,7 +481,11 @@ func _target_info() -> Array:
 						acts.append(["Hold LMB", "No resin left (it weeps more in a couple of days)", false])
 					else:
 						acts.append(["Hold LMB", "Scrape resin (%d left)" % rl, true])
-				if Embers.fungus_left(e) > 0:
+				if Bees.has_hive(e):
+					var bc := Bees.combs(authority, e)
+					info += "  Wild bees in a hollow (%s)." % ("smoked calm" if Bees.smoked(authority, e) else "right-click a smouldering ember to smoke them")
+					acts.append(["E", "Take a honeycomb (%d)" % bc if bc > 0 else "No comb to spare yet", bc > 0])
+				elif Embers.fungus_left(e) > 0:
 					acts.append(["E", "Knock off horse-hoof fungus (%d on it)" % Embers.fungus_left(e), true])
 				else:
 					acts.append(["E", "Inspect", true])
@@ -495,6 +499,8 @@ func _target_info() -> Array:
 					acts.append(_strip_action(e, tool))
 				if Embers.fungus_left(e) > 0:
 					acts.append(["E", "Knock off horse-hoof fungus (%d on it)" % Embers.fungus_left(e), true])
+				elif WildFoods.grubs_left(e) > 0:
+					acts.append(["E", "Break it open for beetle grubs", true])
 				info = "A work surface: right-click craft stock onto it"
 			"stump":
 				title = "%s stump" % TreeLogic.SPECIES[e["species"]]["name"]
@@ -625,6 +631,20 @@ func _target_info() -> Array:
 					acts.append(["Hold LMB", "Pound with the hammerstone" if Mortars.is_pestle(tool) else "Pound it with a hammerstone", Mortars.is_pestle(tool)])
 				var nothing: bool = Mortars.loaded(e) == 0 and (e["done"] as Array).is_empty()
 				acts.append(["E", "Pick up the mortar" if nothing else "Take the food out", true])
+			"beehive":
+				var bl := Bees.describe(authority, e)
+				var bh = Inventory.held(authority.inventory(1))
+				var bhi: String = str(bh["item"]) if bh != null else ""
+				title = bl.get_slice(":", 0)
+				info = bl.get_slice(": ", 1)
+				if bool(e["bees"]):
+					var hc := Bees.combs(authority, e)
+					acts.append(["E", "Take a honeycomb (%d)" % hc if hc > 0 else "No comb to spare yet", hc > 0])
+					if not Bees.smoked(authority, e):
+						acts.append(["RMB", "Smoke the bees with a smouldering ember first", Embers.is_ember(bhi)])
+				else:
+					acts.append(["E", "Pick up the hive", true])
+					acts.append(["RMB", "Rub beeswax inside to draw a swarm", bhi == "beeswax" and not bool(e["baited"])])
 			"animal":
 				title = Animals.describe(authority, e)
 				if Hunting.can_strike(tool):
