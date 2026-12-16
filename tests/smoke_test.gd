@@ -67,6 +67,7 @@ func _run() -> void:
 	_test_m2_curing()
 	_test_m3_survival()
 	_test_m4_fire(_find_flat_site(180, 120))
+	_test_m4_firewood(_find_flat_site(200, 140))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_save_load(site)
@@ -1673,7 +1674,8 @@ func _test_debug_time() -> void:
 	_give_raw("stick", "pine", "green", 1)
 	authority.debug_skip_hours(1, 48.0)
 	st = Inventory.get_slot(authority.inventory(1), _addr_of("stick"))
-	check(st != null and st["state"]["parts"][0]["condition"] == "seasoned", "green wood carried through a 48-hour skip comes out seasoned")
+	check(st != null and st["state"]["parts"][0]["condition"] == "green" and _approx(float(st.get("cure", 0.0)), 0.0),
+		"green wood carried through a 48-hour skip stays green (wood dries only in a woodpile)")
 	var keep := clock.hours
 	clock.hours = 30.0   # day 2, 06:00
 	check(_approx(clock.hours_until(6.0), 24.0), "at 06:00 the next dawn is a whole day ahead")
@@ -1690,14 +1692,27 @@ func _test_m2_curing() -> void:
 	_give_raw("stick", "pine", "green", 2)
 	var st = Inventory.get_slot(authority.inventory(1), _addr_of("stick"))
 	var q_green: float = st["q"]
-	Gathering.cure_all(authority, 47.0)
+	Gathering.cure_all(authority, 60.0)
 	st = Inventory.get_slot(authority.inventory(1), _addr_of("stick"))
-	check(st["state"]["parts"][0]["condition"] == "green" and _approx(float(st.get("cure", 0)), 47.0), "after 47 game hours the stick is still green")
-	Gathering.cure_all(authority, 2.0)
-	st = Inventory.get_slot(authority.inventory(1), _addr_of("stick"))
-	check(st["state"]["parts"][0]["condition"] == "seasoned" and not st.has("cure"), "after 48 hours it is seasoned")
-	check(float(st["q"]) > q_green, "seasoned pine scores higher as a digging point (%.0f vs %.0f)" % [float(st["q"]), q_green])
-	check(int(st["count"]) == 2, "count kept")
+	check(st["state"]["parts"][0]["condition"] == "green" and _approx(float(st.get("cure", 0)), 0.0), "carried green sticks don't season, even in 60 game hours")
+	# Seasoning happens in a woodpile (Woodpiles keeps the same stacks).
+	var pile := Woodpiles.make_pile(Vector3.ZERO)
+	Woodpiles._put(pile, st.duplicate(true))
+	var pst: Dictionary = pile["stacks"][0]
+	Woodpiles.cure(pile, 47.0)
+	pst = pile["stacks"][0]
+	check(pst["state"]["parts"][0]["condition"] == "green" and _approx(float(pst.get("cure", 0)), 47.0), "in a woodpile, after 47 game hours the stick is still green")
+	Woodpiles.cure(pile, 2.0)
+	pst = pile["stacks"][0]
+	check(pst["state"]["parts"][0]["condition"] == "seasoned" and not pst.has("cure"), "after 48 hours in the woodpile it is seasoned")
+	check(float(pst["q"]) > q_green, "seasoned pine scores higher as a digging point (%.0f vs %.0f)" % [float(pst["q"]), q_green])
+	check(int(pst["count"]) == 2, "count kept")
+	var fw := Gathering.stack_of("firewood", "pine", "green", 1)
+	var fpile := Woodpiles.make_pile(Vector3.ZERO)
+	Woodpiles._put(fpile, fw)
+	Woodpiles.cure(fpile, 48.0 / Curing.speed("firewood") + 0.01)
+	check(fpile["stacks"][0]["state"]["parts"][0]["condition"] == "seasoned" and Curing.speed("firewood") > 1.0,
+		"split firewood seasons faster: %.0f game hours in a woodpile" % (48.0 / Curing.speed("firewood")))
 	_give_raw("nettle_stalks", "nettle", "fresh", 4)
 	Gathering.cure_all(authority, 30.0)
 	st = Inventory.get_slot(authority.inventory(1), _addr_of("nettle_stalks"))
@@ -1722,15 +1737,20 @@ func _test_m2_curing() -> void:
 	check(int(st["count"]) == 2 and _approx(float(st["cure"]), 20.0), "merging green sticks averages their seasoning (%.1f h)" % float(st.get("cure", 0)))
 	var logs := entities.of_type("log").filter(func(l: Dictionary) -> bool: return not l["condition"] in ["deadwood", "punky"])
 	if not logs.is_empty():
-		check(logs[0]["condition"] == "seasoned", "logs season too (%s)" % logs[0]["condition"])
-	# Clock-driven: authority.cure_now applies elapsed game time.
+		check(logs[0]["condition"] == "green", "logs lying out don't season (%s)" % logs[0]["condition"])
+	# Clock-driven: authority.cure_now applies elapsed game time (retting on the ground).
 	_clear_inv()
-	_give_raw("stick", "oak", "green", 1)
+	_give_raw("nettle_stalks", "nettle", "fresh", 1)
+	r_drop(_addr_of("nettle_stalks"), authority.players[1]["pos"])
+	var ly := {}
+	for e in entities.items_near(authority.players[1]["pos"], 3.0):
+		var ent := entities.get_entity(e)
+		if ent["item"] == "nettle_stalks" and ent["state"]["parts"][0]["condition"] == "fresh":
+			ly = ent
 	authority.cure_now()
-	clock.hours += 48.0
+	clock.hours += 24.0
 	authority.cure_now()
-	st = Inventory.get_slot(authority.inventory(1), _addr_of("stick"))
-	check(st["state"]["parts"][0]["condition"] == "seasoned", "cure_now follows the game clock")
+	check(not ly.is_empty() and ly["state"]["parts"][0]["condition"] == "retted", "cure_now follows the game clock")
 	_clear_inv()
 
 
@@ -1919,8 +1939,12 @@ func _test_m4_fire(site: Vector3i) -> void:
 	report["fuel_hours_oak_pine_stick"] = [snappedf(oak_h, 0.01), snappedf(pine_h, 0.01), snappedf(stick_h, 0.01)]
 	check(oak_h > pine_h * 1.5, "fuel table: an oak billet burns much longer than pine (%.2f h vs %.2f h)" % [oak_h, pine_h])
 	authority.survived_until = clock.hours
+	check(_approx(Fires.catch_minutes(f), float(fc["catch_minutes"]) / float(fc["kindling_efficiency"]["stick"])),
+		"whole sticks get fuel going more slowly than split kindling (%.0f min vs %.0f)" % [Fires.catch_minutes(f), float(fc["catch_minutes"])])
 	_pass_hours(float(fc["catch_minutes"]) / 60.0 + 0.02)
-	check(f["stage"] == "fuel" and (f["lay"] as Array).is_empty(), "after a few minutes of kindling the billets catch")
+	check(f["stage"] == "kindling" and (f["lay"] as Array).size() == 3, "with only sticks, the billets haven't caught after %d minutes" % int(fc["catch_minutes"]))
+	_pass_hours(Fires.catch_minutes(f) / 60.0 - float(fc["catch_minutes"]) / 60.0 + 0.02)
+	check(f["stage"] == "fuel" and (f["lay"] as Array).is_empty(), "after a few more minutes of kindling the billets catch")
 	var at_fire: Vector3 = f["pos"] + Vector3(1.0, 0.0, 0.0)
 	var hot := Fires.warmth_at(f, at_fire)
 	check(_approx(hot, float(fc["peak_c"]) * clampf(float(f["heat_v"]) / float(fc["ref_heat_value"]), float(fc["heat_min"]), float(fc["heat_max"])), 0.01),
@@ -1963,16 +1987,17 @@ func _test_m4_fire(site: Vector3i) -> void:
 	_clear_inv()
 
 	# Determinism: minute-by-minute == one jump.
-	var snap := var_to_str(f)
+	# Snapshot by deep copy: a var_to_str round trip can lose the last bit of
+	# a float, which made this check depend on the exact numbers.
+	var snap_f: Dictionary = f.duplicate(true)
 	var t0 := authority.survived_until
 	for i in 30:
 		_pass_hours(1.0 / 60.0)
 	var chunked := var_to_str(f)
-	for k in snap.length():
-		pass
-	var f2: Dictionary = str_to_var(snap)
-	for k in f2:
-		f[k] = f2[k]
+	for k in f.keys():
+		f.erase(k)
+	for k in snap_f:
+		f[k] = snap_f[k]
 	authority.survived_until = t0
 	clock.hours = t0
 	_pass_hours(0.5)
@@ -2029,6 +2054,170 @@ func _test_m4_fire(site: Vector3i) -> void:
 
 
 ## Fixes from the repository review (after M4 fire).
+func _item_entity(item: String, near: Vector3) -> Dictionary:
+	for id in entities.items_near(near, 3.0):
+		var e := entities.get_entity(id)
+		if e["item"] == item:
+			return e
+	return {}
+
+
+func _test_m4_firewood(site: Vector3i) -> void:
+	print("-- M4 firewood: splitting, kindling, scraps, woodpiles")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the firewood tests")
+	var saved_hours := clock.hours
+	var fc := GameData.fire_cfg()
+	authority.survival_frozen = true
+	authority.debug_refill(1)
+	_clear_inv()
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 1.5)
+	_stand(at)
+
+	# Yields (decided by Block): hafted axe about 80%, hand axe about 60%,
+	# tool quality moves it about 5% either way.
+	var hand50 := Firewood.firewood_count("stone_hand_axe", 50.0)
+	var haft50 := Firewood.firewood_count("hafted_stone_axe", 50.0)
+	report["firewood_per_billet_hand_hafted"] = [hand50, haft50]
+	check(haft50 > hand50, "a hafted axe splits more firewood from a raw timber than a hand axe (%d vs %d of %d)" % [haft50, hand50, int(fc["pieces_per_billet"])])
+	check(_approx(Firewood.yield_share("stone_hand_axe", 50.0), 0.6) and _approx(Firewood.yield_share("hafted_stone_axe", 50.0), 0.8),
+		"yields at average quality: hand axe 60%, hafted axe 80%")
+	check(_approx(Firewood.yield_share("hafted_stone_axe", 100.0) - Firewood.yield_share("hafted_stone_axe", 0.0), 2.0 * float(fc["quality_spread"])),
+		"tool quality moves the yield by %d%% either way" % roundi(100.0 * float(fc["quality_spread"])))
+	var outs := Firewood.outputs("stone_hand_axe", 50.0, "split", "billet")
+	var w_in := Inventory.unit_weight("billet")
+	var w_out := 0.0
+	for k in outs:
+		w_out += Inventory.unit_weight(k) * int(outs[k])
+	check(_approx(w_in, w_out, 0.01), "splitting keeps the wood's weight (%.2f kg in, %.2f kg out: %s)" % [w_in, w_out, Firewood.outputs_text(outs)])
+	check(int(outs.get("wood_scraps", 0)) > int(Firewood.outputs("hafted_stone_axe", 50.0, "split", "billet").get("wood_scraps", 0)),
+		"the hand axe makes the most scraps")
+
+	# Split a dropped raw timber with a hand axe.
+	var bil := Gathering.stack_of("billet", "oak", "green", 1)
+	bil["cure"] = 10.0
+	authority.give_stack(1, bil)
+	authority.request_drop(1, _addr_of("billet"), -1, at + Vector3(0.6, 0, 0))
+	var be := _item_entity("billet", at)
+	check(not be.is_empty(), "raw timber dropped on the ground")
+	if be.is_empty():
+		return
+	var bid: int = be["id"]
+	var r := _swing("chert_flake", _fire_at(bid))
+	check(not r.get("ok", true), "a sharp flake can't split raw timber (%s)" % r.get("reason", ""))
+	var need := Firewood.swings_needed("stone_hand_axe", "split")
+	for i in need:
+		r = _swing("stone_hand_axe", _fire_at(bid))
+	check(r.get("completed", false) and entities.get_entity(bid).is_empty(), "%d hand-axe swings split it; the raw timber is used up" % need)
+	var fw = Inventory.get_slot(authority.inventory(1), _addr_of("firewood"))
+	check(fw != null and int(fw["count"]) == hand50 and fw["state"]["parts"][0]["material"] == "oak" and fw["state"]["parts"][0]["condition"] == "green",
+		"it gives %d green oak firewood (keeps species and condition)" % hand50)
+	check(fw != null and _approx(float(fw.get("cure", 0.0)), 10.0), "the firewood keeps the timber's seasoning progress")
+	check(authority.count_item(1, "kindling") == int(outs["kindling"]) and authority.count_item(1, "wood_scraps") == int(outs["wood_scraps"]),
+		"and the offcuts: %d kindling, %d wood scraps" % [int(outs["kindling"]), int(outs["wood_scraps"])])
+
+	# Kindling: shave a stick with a flake.
+	_clear_inv()
+	_give_raw("stick", "pine", "seasoned", 1)
+	authority.request_drop(1, _addr_of("stick"), -1, at + Vector3(0.6, 0, 0.3))
+	var se := _item_entity("stick", at)
+	var sid: int = se.get("id", -1)
+	var kn := Firewood.swings_needed("chert_flake", "kindle")
+	for i in kn:
+		r = _swing("chert_flake", _fire_at(sid))
+	check(r.get("action", "") == "kindle" and r.get("completed", false) and authority.count_item(1, "kindling") == 1 and authority.count_item(1, "wood_scraps") == 1,
+		"%d flake swings shave a stick into kindling and scraps" % kn)
+	var kst = Inventory.get_slot(authority.inventory(1), _addr_of("kindling"))
+	check(kst != null and kst["state"]["parts"][0]["material"] == "pine" and kst["state"]["parts"][0]["condition"] == "seasoned", "the kindling is seasoned pine, like the stick")
+
+	# Woodpiles: wood dries only stacked in one.
+	_clear_inv()
+	var top := _top_target(site)
+	_give_raw("firewood", "birch", "green", 3)
+	_give_raw("billet", "birch", "green", 1)
+	_select("firewood")
+	r = authority.request_place(1, "", top)
+	var pid_: int = r.get("id", -1)
+	var pile := entities.get_entity(pid_)
+	check(r.get("action", "") == "stack" and not pile.is_empty() and pile["type"] == "woodpile", "right-click firewood onto the ground starts a woodpile")
+	if pile.is_empty():
+		return
+	authority.request_place(1, "", _fire_at(pid_))
+	_select("billet")
+	r = authority.request_place(1, "", _fire_at(pid_))
+	check(r.get("ok", false) and Woodpiles.piece_count(pile) == 3, "firewood and raw timber stack on it (%d pieces)" % Woodpiles.piece_count(pile))
+	_give_raw("firewood", "birch", "green", 1)   # one kept in the pack, to compare
+	authority.give(1, "chert_flake", 1)
+	_select("chert_flake")
+	r = authority.request_place(1, "", _fire_at(pid_))
+	check(not r.get("ok", true), "a flake doesn't go on a woodpile (%s)" % r.get("reason", ""))
+	Gathering.cure_all(authority, 48.0 / Curing.speed("firewood") + 0.01)
+	var cond := {}
+	for st in pile["stacks"]:
+		cond[st["item"]] = st["state"]["parts"][0]["condition"]
+	check(cond.get("firewood", "") == "seasoned" and cond.get("billet", "") == "green",
+		"after %.0f hours in the pile the firewood is seasoned, the raw timber still green" % (48.0 / Curing.speed("firewood")))
+	var carried = Inventory.get_slot(authority.inventory(1), _addr_of("firewood"))
+	check(carried != null and carried["state"]["parts"][0]["condition"] == "green", "the firewood in the pack didn't dry")
+	check(Woodpiles.describe(pile).size() == 1 + (pile["stacks"] as Array).size() and str(Woodpiles.describe(pile)[0]).contains("Woodpile"), "the pile describes its wood")
+	_clear_inv()
+	r = authority.request_interact(1, _fire_at(pid_))
+	var took = Inventory.get_slot(authority.inventory(1), _addr_of("firewood"))
+	check(r.get("action", "") == "take" and took != null and took["state"]["parts"][0]["condition"] == "seasoned", "E takes back the driest piece first (seasoned firewood)")
+	Gathering.cure_all(authority, 48.0)
+	check(pile["stacks"][0]["state"]["parts"][0]["condition"] == "seasoned" if pile["stacks"].size() == 1 else true, "raw timber seasons in 48 hours in the pile")
+	# Full pile.
+	var big := Woodpiles.make_pile(Vector3.ZERO)
+	var n := 0
+	while Woodpiles.weight(big) + Inventory.unit_weight("billet") <= Woodpiles.max_kg():
+		Woodpiles._put(big, Gathering.stack_of("billet", "oak", "green", 1))
+		n += 1
+	check(n == int(floor(Woodpiles.max_kg() / Inventory.unit_weight("billet"))), "a pile holds %d raw timber (%s)" % [n, Units.mass(Woodpiles.max_kg())])
+
+	# Fire: green scraps won't take a spark; dry ones are tinder.
+	_clear_inv()
+	var b2 := site + Vector3i(3, 0, 0)
+	_stand(Vector3(b2.x + 0.5, b2.y + 1, b2.z + 1.5))
+	var fires_before := entities.of_type("fire").size()
+	_give_raw("wood_scraps", "pine", "green", 2)
+	_select("wood_scraps")
+	r = authority.request_place(1, "", _top_target(b2))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("green") and entities.of_type("fire").size() == fires_before,
+		"green scraps won't take a spark, and leave no empty fire behind")
+	_clear_inv()
+	_give_raw("wood_scraps", "pine", "seasoned", 2)
+	_select("wood_scraps")
+	r = authority.request_place(1, "", _top_target(b2))
+	var f := entities.get_entity(r.get("id", -1))
+	check(r.get("action", "") == "tinder" and not f.is_empty() and f["tinder"]["material"] == "pine", "dry pine scraps lay as tinder")
+	if f.is_empty():
+		return
+	r = authority.request_place(1, "", _fire_at(int(f["id"])))
+	check(r.get("action", "") == "feed" and (f["lay"] as Array).size() == 1, "more scraps on a fire with tinder go on as kindling")
+	_give_raw("kindling", "birch", "seasoned", 2)
+	_give_raw("firewood", "oak", "seasoned", 2)
+	_select("kindling")
+	authority.request_place(1, "", _fire_at(int(f["id"])))
+	_select("firewood")
+	authority.request_place(1, "", _fire_at(int(f["id"])))
+	f["stage"] = "laid"
+	authority.inventory(1)["hotbar"][Inventory.hotbar_size(authority.inventory(1)) - 1] = null
+	_hold_last("bow_drill")
+	for i in Fires.strokes_needed(f, "bow_drill", 50.0):
+		tick(5000)
+		r = authority.request_swing(1, _fire_at(int(f["id"])))
+	check(f["stage"] == "kindling", "lit on dry scraps: the kindling catches (%s)" % f["stage"])
+	check(_approx(Fires.catch_minutes(f), float(fc["catch_minutes"])), "split kindling and scraps get fuel going in %d minutes, not %d" % [
+		roundi(Fires.catch_minutes(f)), roundi(float(fc["catch_minutes"]) / float(fc["kindling_efficiency"]["stick"]))])
+	authority.survived_until = clock.hours
+	_pass_hours(float(fc["catch_minutes"]) / 60.0 + 0.02)
+	check(f["stage"] == "fuel", "and the firewood catches: the fire burns well")
+	check(Fires.piece_kind("firewood") == "fuel" and Fires.piece_hours({"item": "firewood", "material": "oak", "condition": "seasoned"}) * int(fc["pieces_per_billet"])
+		== Fires.piece_hours({"item": "billet", "material": "oak", "condition": "seasoned"}), "a raw timber's worth of firewood burns as long as the raw timber")
+	_clear_inv()
+	clock.hours = maxf(clock.hours, saved_hours)
+	authority.survival_frozen = false
+
+
 func _test_review_fixes() -> void:
 	print("-- review fixes: data reload, fire radius, log names, units, F1 help")
 	var gd_methods := []

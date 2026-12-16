@@ -164,7 +164,7 @@ Where it goes (decided by Block): spoilage comes with food, so it arrives with M
 | M3 | Survival meters, wetness, death and respawn | First draft built |
 | M3.1 | Crafting depth: flaws, outline placement, risk preview, salvage, staged assembly, repair, skill | First draft built |
 | M3.2 | Display units: metric or US (asked for by Kyle) | First draft built |
-| M4 | Fire and foraging | Fire: first draft built (latest). The rest of fire, plant foraging, spoilage and preservation: planned |
+| M4 | Fire and foraging | Fire, firewood, kindling and woodpiles: first draft built (latest). The rest of fire, plant foraging, spoilage and preservation: planned |
 | M4.1 | Fish and small game (decided by Block) | Planned |
 | M5 | Building, with shelter, new block types and lighting (decided by Block) | Planned |
 | M6 | Stone Age playtest and tuning | Planned |
@@ -221,6 +221,7 @@ These are basic first versions. Any of their mechanics may be updated as the gam
   - Heat: up to +14 °C within 1.5 m, fading to nothing at 5 m, through `GameAuthority.warmth_sources`. Wet clothes dry faster by a fire. Light radius by stage.
   - Roasting: up to 4 portions of raw food on a burning or glowing fire turn into their `cooks_into` item after 12 game minutes.
   - About 50 dead fallen logs (deadwood or punky) lie near trees. Fires are saved as entities and stepped with the meters, minute by minute. Save version 7.
+- **M4 firewood, kindling and woodpiles, first draft.** Rules in `Firewood` and `Woodpiles`, numbers in `data/fire.json`. Swing an axe at raw timber on the ground to split it into firewood plus kindling and scraps (hand axe 60%, hafted axe 80% firewood); swing an axe or flake at firewood or a stick for kindling. Wood seasons only in a woodpile (raw timber 48 game hours, firewood 24, kindling and scraps 12). Dry scraps are tinder; whole sticks are half as good as split kindling. Save version 8.
 
 ## Planned
 
@@ -230,13 +231,13 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
 
 **Who builds what (decided by Block):** who takes each part of M4, and the order beyond the dependencies below, is decided as the work goes.
 
-**Fire** (first draft built; see "Built so far". Still to come: firewood, kindling, the fire pit and ash, water containers, boiling and drying. Rain comes with weather.)
+**Fire** (first draft built; see "Built so far". Firewood, kindling and woodpile drying are built too. Still to come: the fire pit and ash, water containers, boiling, and drying bark on the rack. Rain comes with weather.)
 
 - Ignition with a fire drill or bow drill. Tinder dryness matters. (Built.)
 - **The drills (decided by Kyle, built):** a fire drill is a stick (the spindle) plus raw timber (the hearth board). A bow drill adds a second stick and cordage. Both need dry wood: green wood can't make a drill.
 - **Lighting never fails by chance (decided by Kyle, built):** damp tinder, a poor drill, or cold or tired hands only add strokes.
 - **Dry wood on day 1 (decided by Kyle, built):** dead fallen logs lie near trees, so dry raw timber exists from the start.
-- **Fuel until firewood exists (decided by Kyle, built):** raw timber (item ID `billet`) stands in as fuel. The firewood item goes into `data/fire.json` (`pieces`) as fuel once splitting is built; firewood scraps can become a tinder item with a dryness entry there.
+- **Fuel until firewood exists (decided by Kyle, built):** raw timber (item ID `billet`) stood in as fuel. Firewood is now in `data/fire.json` (`pieces`) as fuel, and raw timber still burns too. Wood scraps are a tinder item with dryness entries there (built).
 - A fire registers in `GameAuthority.warmth_sources` (built in M3) to warm nearby players, and dries wet clothes faster (drying already scales with felt warmth). (Built.)
 - Cooking methods: roasting first, which turns food into its `cooks_into` item (the cooked items exist since M3). Drying depends on racks (the drying rack comes with spoilage; see "Spoilage and preservation" under "Tool stages"). (Roasting is built; drying is not.)
 - **Boiling (decided by Block):** both Stone Age methods, with pottery (M8) later making boiling direct and bigger. Not built yet.
@@ -266,8 +267,11 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
   - **Splitting is a swing (decided by Block):** you swing the axe at raw timber lying on the ground, the way bark is stripped, not a recipe in the craft panel.
   - **Yields (decided by Block):** wedges and a mallet give about 90% firewood, a hafted axe about 80%, and a hand axe about 60%, which makes the most scraps; the rest is scraps. Tool quality changes the total by about 5% either way.
   - Scraps (shavings, splinters and the like) are a usable item: dried, they serve at least as tinder or kindling, feeding the tinder → kindling → fuel stages and tinder dryness above, and other uses may come later. Larger offcuts count as kindling (decided by Block).
-  - **Kindling (decided by Block):** shaving with a flake and splitting with an axe both turn firewood and sticks into kindling. Both are swings at the piece lying on the ground, like splitting firewood (decided by Block). Whole sticks still count as kindling, but less efficiently than processed pieces (the built fire counts them fully, so this changes when kindling is built).
-- **Drying (decided by Block, moved into M4 from "Follow-ups from M2" by Block):** wood dries only when stacked in a woodpile, and bark only on a rack (the same rack that dries food; decided by Block), both in a dry place out of the rain. A roof keeps rain off but isn't required. This changes the built curing: today green wood seasons anywhere, even in your pack, and bark dries only lying on the ground. Once it's built, carried wood stops drying, and the curing code and its tests change with it. The rain check comes with weather.
+  - **Kindling (decided by Block):** shaving with a flake and splitting with an axe both turn firewood and sticks into kindling. Both are swings at the piece lying on the ground, like splitting firewood (decided by Block). Whole sticks still count as kindling, but less efficiently than processed pieces.
+  - **Built (first draft):** splitting, kindling, scraps and the yields above, in the `Firewood` helper. One raw timber is 8 pieces' worth by weight; at average quality a hand axe gives 5 firewood and a hafted axe 6, and each piece that isn't firewood comes out as one kindling and one wood scraps. Dry scraps are tinder (green scraps won't take a spark) and count as kindling on a fire that already has tinder. Whole sticks get fuel going half as fast as split kindling (12 minutes instead of 6). Firewood seasons in 24 game hours, kindling and scraps in 12. These numbers are first-draft tuning, in `data/fire.json` and `data/items.json`.
+- **Drying (decided by Block, moved into M4 from "Follow-ups from M2" by Block):** wood dries only when stacked in a woodpile, and bark only on a rack (the same rack that dries food; decided by Block), both in a dry place out of the rain. A roof keeps rain off but isn't required. The rain check comes with weather.
+  - **Built for wood (first draft):** wood seasons only stacked in a woodpile (the `Woodpiles` helper). Carried wood, loose wood on the ground and logs no longer season. Right-click firewood onto the ground to start a pile (raw timber and sticks are craft stock, so right-click lays them as a workpiece); any wood can then be stacked on it, up to 36 kg; E takes back the driest piece. How a pile is started, its size and the take-back order are first-draft choices, open to change.
+  - **Not built yet:** bark on the rack. It comes with the drying rack (see "Spoilage and preservation"); until then bark still rets lying on the ground.
 - Heat and light radius, which feeds body temperature. (Built.)
 - **Rain puts out fires (decided by Block).** It comes with weather, which is deferred. Fire spread is deferred too.
 

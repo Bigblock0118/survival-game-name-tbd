@@ -12,16 +12,26 @@
 
 	"_tinder_about": "Tinder dryness 0-100 by material and condition. Lighting always works; damp tinder just needs more drilling: the strokes needed are divided by dryness/100 (never more than max_drill_factor times as many).",
 	"tinder": {
-		"birch_bark": {"fresh": 75, "retted": 95, "rotten": 30}
+		"birch_bark": {"fresh": 75, "retted": 95, "rotten": 30},
+		"pine": {"green": 0, "seasoned": 95, "deadwood": 90, "punky": 40},
+		"spruce": {"green": 0, "seasoned": 90, "deadwood": 85, "punky": 40},
+		"birch": {"green": 0, "seasoned": 90, "deadwood": 85, "punky": 40},
+		"oak": {"green": 0, "seasoned": 75, "deadwood": 70, "punky": 35}
 	},
+	"_wood_tinder_about": "Wood scraps (shavings and splinters from splitting) are tinder by their wood. Green scraps won't take a spark at all (0): season them in a woodpile first. Resinous pine catches best.",
 	"max_drill_factor": 4.0,
 
 	"_pieces_about": "What each item does on a fire. kindling: catches from tinder (if dry). fuel: catches once the kindling is going. Burn time = item weight (kg) x hours_per_kg x (ref_burn_rate / the wood's burn_rate trait), so dense slow woods (oak) last longest.",
-	"_fuel_open_about": "Raw timber (item ID billet) stands in as fuel until the firewood item lands. Firewood is decided for M4 (split from raw timber, keeps its species and condition, seasons faster; see ROADMAP.md): add it here as \"fuel\".",
+	"_fuel_split_about": "Firewood is split from raw timber (Firewood helper): it keeps the timber's species and condition and seasons faster. Raw timber still burns as fuel. Kindling (split or shaved) and wood scraps are processed kindling; a whole stick still works as kindling, but less well (decided by Block).",
 	"pieces": {
 		"stick": "kindling",
-		"billet": "fuel"
+		"kindling": "kindling",
+		"wood_scraps": "kindling",
+		"billet": "fuel",
+		"firewood": "fuel"
 	},
+	"_kindling_about": "How well each kindling piece gets the fuel going: the kindling has to burn catch_minutes / efficiency (mean of the kindling that caught) before fuel catches. Missing = 1.",
+	"kindling_efficiency": {"stick": 0.5, "kindling": 1.0, "wood_scraps": 1.0},
 	"hours_per_kg": 0.5,
 	"ref_burn_rate": 50.0,
 
@@ -36,6 +46,16 @@
 
 	"_light_about": "Light radius in metres by stage (visual only).",
 	"light_m": {"tinder": 3.0, "kindling": 6.0, "fuel": 10.0, "embers": 2.5},
+
+	"_split_about": "Splitting (decided by Block): swing an axe at raw timber lying on the ground. The tool's split.yield (data/items.json: hand axe 0.6, hafted axe 0.8; wedges and a mallet will be 0.9) is the share that comes out as firewood, moved by quality_spread either way between tool quality 0 and 100. One raw timber is pieces_per_billet pieces of firewood by weight; every piece that isn't firewood comes out as offcut (one kindling and one wood scraps: the same weight). Kindling: swing an axe (split) or a sharp flake (shave) at firewood or a stick on the ground: each gives kindle_out.",
+	"pieces_per_billet": 8,
+	"quality_spread": 0.05,
+	"offcut": {"kindling": 1, "wood_scraps": 1},
+	"kindle_out": {"firewood": {"kindling": 1, "wood_scraps": 1}, "stick": {"kindling": 1, "wood_scraps": 1}},
+
+	"_woodpile_about": "Wood dries only stacked in a woodpile (decided by Block). Right-click firewood onto the ground to start one; right-click any wood (raw timber, firewood, kindling, scraps, sticks) onto it to stack it; E takes back the driest piece. A pile holds up to woodpile_max_kg. Rain doesn't exist yet: when weather comes, a pile has to be out of the rain.",
+	"woodpile_max_kg": 36.0,
+	"woodpile_items": ["billet", "firewood", "kindling", "wood_scraps", "stick"],
 
 	"_cook_about": "Raw food with a cooks_into item cooks on a fire that is burning or glowing (kindling, fuel or embers) in cook_minutes; at most max_cooking portions at once. Cooking pauses while the fire is out.",
 	"cook_minutes": 12.0,

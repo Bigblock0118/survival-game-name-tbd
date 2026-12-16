@@ -29,9 +29,15 @@ Pick up     E on an item on the ground; E on nettles gathers them
 Drink       hold E while looking at water
 Eat         right mouse with food selected (at a fire it cooks instead)
 Fire        right mouse with a tinder bundle lays a fire on the ground;
-            add sticks (kindling) and raw timber (fuel) the same way,
+            add kindling (sticks or split kindling) and firewood or
+            raw timber (fuel) the same way,
             then hold left mouse on it with a fire drill to light it
 Cook        right mouse with raw food at a lit fire; E takes it off
+Firewood    drop raw timber (Q) and hold left mouse on it with an axe
+            to split it; an axe or sharp flake on firewood or a stick
+            makes kindling (and scraps: dry scraps are tinder)
+Woodpile    right mouse with firewood starts one; stack any wood on it.
+            Wood dries only in a woodpile; E takes the driest piece
 Sleep       Z to lie down (and Z to get up); time runs x10 asleep
 Drop        Q drops one, Ctrl+Q the whole stack
 Inventory   Tab: drag to move, Ctrl+drag moves one,

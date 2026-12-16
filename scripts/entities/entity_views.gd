@@ -219,7 +219,7 @@ func _on_changed(id: int) -> void:
 		return
 	if e["type"] in SCATTER_TYPES:
 		_scatter_dirty = true
-	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire"]:
+	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile"]:
 		_nodes[id].queue_free()
 		_nodes.erase(id)
 		_spawn_node(e, false)
@@ -319,6 +319,8 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			_workpiece_mesh(e, root, mat)
 		"fire":
 			_fire_mesh(e, root, mat)
+		"woodpile":
+			_woodpile_mesh(e, root, mat)
 	mi.material_override = mat
 	root.add_child(mi)
 	add_child(root)
@@ -368,6 +370,30 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 	m3.roughness = 0.8
 	mmi.material_override = m3
 	root.add_child(mmi)
+
+
+## A woodpile: rows of split wood lying crosswise, as high as the wood in it.
+## Green wood shows paler, seasoned wood greyer and darker.
+func _woodpile_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
+	mat.albedo_color = Color(0.3, 0.24, 0.18)   # bearers on the ground (the root mesh)
+	var rows := maxi(1, roundi(Woodpiles.height(e) / 0.1))
+	var dry := 0
+	var total := 0
+	for st in e.get("stacks", []):
+		total += int(st["count"])
+		if Fires.stack_dry(st):
+			dry += int(st["count"])
+	var wm := StandardMaterial3D.new()
+	wm.albedo_color = Color(0.66, 0.52, 0.34).lerp(Color(0.5, 0.42, 0.33), float(dry) / maxf(1.0, total))
+	var rod := _shape_mesh("bundle")
+	for r in rows:
+		for k in 5:
+			var w := MeshInstance3D.new()
+			w.mesh = rod
+			w.material_override = wm
+			w.rotation = Vector3(PI * 0.5, 0, 0)
+			w.position = Vector3(-0.3 + k * 0.15, 0.06 + r * 0.11, 0.0)
+			root.add_child(w)
 
 
 ## A fire: a ring of stones, the wood laid or burning on it, a flame (or a

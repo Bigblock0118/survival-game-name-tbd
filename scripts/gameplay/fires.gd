@@ -13,6 +13,8 @@ extends RefCounted
 ##   heat_v    mean heat value of that burning wood (heat_value trait)
 ##   stage_h   game hours spent in the current stage
 ##   drill     drill strokes done toward an ember
+##   kindle_eff, kindle_n  mean efficiency and count of the kindling that
+##             caught since the tinder (sticks count less than split kindling)
 ##   cook      raw food on it: [{"item", "done_h"}], cooked ones have "cooked"
 ## It is stepped in the same fixed game-minute steps as the survival meters
 ## (GameAuthority.survive_now), so it is deterministic and saves exactly.
@@ -76,6 +78,17 @@ static func piece_hours(pc: Dictionary) -> float:
 	var c := cfg()
 	var rate := maxf(1.0, Quality.trait_value(pc["material"], pc["condition"], "burn_rate"))
 	return float(GameData.item(pc["item"]).get("weight", 0.0)) * float(c["hours_per_kg"]) * float(c["ref_burn_rate"]) / rate
+
+
+## How well a kindling piece gets fuel going (fire.json kindling_efficiency):
+## split kindling and scraps 1, a whole stick less (decided by Block).
+static func kindling_eff(item_id: String) -> float:
+	return float(cfg().get("kindling_efficiency", {}).get(item_id, 1.0))
+
+
+## Minutes the kindling must burn before fuel catches on this fire.
+static func catch_minutes(e: Dictionary) -> float:
+	return float(cfg()["catch_minutes"]) / clampf(float(e.get("kindle_eff", 1.0)), 0.05, 1.0)
 
 
 static func piece_heat(pc: Dictionary) -> float:
@@ -160,7 +173,10 @@ static func lay_new(a: GameAuthority, pid: int, addr: String, target: Dictionary
 	for f in a.entities.near(pos, 0.6, "workpiece"):
 		return a._fail(pid, "There's a workpiece there.")
 	var id := a.entities.add(make_fire(pos), true)
-	return add(a, pid, id, a.entities.get_entity(id), addr)
+	var res := add(a, pid, id, a.entities.get_entity(id), addr)
+	if not res.get("ok", false):
+		a.entities.remove(id)   # e.g. green scraps: no empty fire left behind
+	return res
 
 
 ## Right-click the held item onto a fire: tinder, kindling, fuel or food.
@@ -185,14 +201,19 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 		a.feedback.emit(pid, "You set the %s by the fire to cook (about %d game minutes).%s" % [
 			ItemDefs.item_name(item).to_lower(), roundi(float(c["cook_minutes"])), warm])
 		return {"ok": true, "action": "cook", "id": id, "position": e["pos"]}
-	if is_tinder(item):
+	var as_tinder := is_tinder(item)
+	if as_tinder and piece_kind(item) != "" and (not (e["tinder"] as Dictionary).is_empty() or e["stage"] in BURNING or e["stage"] == "embers"):
+		as_tinder = false   # wood scraps: tinder on a bare lay, kindling otherwise
+	if as_tinder:
 		if not (e["tinder"] as Dictionary).is_empty():
 			return a._fail(pid, "It already has tinder.")
 		if e["stage"] in BURNING:
 			return a._fail(pid, "It's already burning.")
+		var dry := tinder_dryness(part["material"], part["condition"])
+		if dry <= 0.0:
+			return a._fail(pid, "The %s is too green to take a spark: season it in a woodpile first." % ItemDefs.item_name(item).to_lower())
 		Inventory.remove(inv, addr, 1)
 		a.inventory_changed.emit(pid)
-		var dry := tinder_dryness(part["material"], part["condition"])
 		if e["stage"] == "embers":
 			_set_stage(e, "tinder")
 			_catch(e)
@@ -294,6 +315,9 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 static func _set_stage(e: Dictionary, s: String) -> void:
 	e["stage"] = s
 	e["stage_h"] = 0.0
+	if s in ["tinder", "embers", "out"]:
+		e.erase("kindle_eff")   # the kindling that gets fuel going is counted afresh
+		e.erase("kindle_n")
 
 
 static func _burn(e: Dictionary, pc: Dictionary) -> void:
@@ -314,6 +338,8 @@ static func _catch(e: Dictionary) -> Dictionary:
 	var keep := []
 	var caught_fuel := false
 	var caught_any := false
+	var k_sum := float(e.get("kindle_eff", 1.0)) * int(e.get("kindle_n", 0))
+	var k_n := int(e.get("kindle_n", 0))
 	for pc in lay:
 		var kind := piece_kind(pc["item"])
 		var dry := piece_dry(pc)
@@ -322,7 +348,7 @@ static func _catch(e: Dictionary) -> Dictionary:
 			"tinder":
 				ok = kind == "kindling" and dry
 			"kindling":
-				ok = dry and (kind == "kindling" or float(e["stage_h"]) * 60.0 >= float(cfg()["catch_minutes"]))
+				ok = dry and (kind == "kindling" or float(e["stage_h"]) * 60.0 >= catch_minutes(e))
 			"fuel":
 				ok = true
 			"embers":
@@ -330,11 +356,17 @@ static func _catch(e: Dictionary) -> Dictionary:
 		if ok:
 			_burn(e, pc)
 			caught_any = true
+			if kind == "kindling" and stage in ["tinder", "kindling", "embers"]:
+				k_sum += kindling_eff(pc["item"])
+				k_n += 1
 			if kind == "fuel":
 				caught_fuel = true
 		else:
 			keep.append(pc)
 	e["lay"] = keep
+	if k_n > 0:
+		e["kindle_eff"] = k_sum / k_n
+		e["kindle_n"] = k_n
 	if not caught_any:
 		return ev
 	match stage:

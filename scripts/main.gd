@@ -506,7 +506,22 @@ func _target_info() -> Array:
 			"item":
 				var st := GameAuthority.entity_stack(e)
 				title = Inventory.label(st)
+				var wact := Firewood.action_for(tool, st["item"])
+				if wact != "":
+					var outs := Firewood.outputs(tool, _tool_q, wact, st["item"])
+					var verb := "Split it" if wact == "split" or Firewood.can_split(tool) else "Shave it"
+					acts.append(["Hold LMB", "%s into %s (%d/%d)" % [verb, Firewood.outputs_text(outs), int(e.get("split_work", 0)),
+						Firewood.swings_needed(tool, wact)], true])
+				elif st["item"] == "billet":
+					acts.append(["Hold LMB", "Splitting into firewood needs an axe", false])
+				elif Firewood.kindles(st["item"]):
+					acts.append(["Hold LMB", "Kindling needs an axe or a sharp flake", false])
 				acts.append(["E", "Pick up (%s)" % Units.mass(Inventory.stack_weight(st)), true])
+			"woodpile":
+				var wl := Woodpiles.describe(e)
+				title = wl[0].trim_suffix(".")
+				info = "  ·  ".join(wl.slice(1))
+				acts.append(["E", "Take the driest piece", true])
 		var rmb := _rmb_action(t)
 		if not rmb.is_empty():
 			acts.append(rmb)
@@ -568,6 +583,12 @@ func _rmb_action(t: Dictionary) -> Array:
 			"fuel":
 				return ["RMB", "Add the %s as fuel" % name, true]
 		return ["RMB", "The %s won't help the fire" % name, false]
+	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "woodpile":
+		if Woodpiles.stackable(item):
+			return ["RMB", "Stack the %s on the woodpile to dry" % name, true]
+		return ["RMB", "Only wood goes on a woodpile", false]
+	if Woodpiles.starts_pile(item):
+		return ["RMB", "Start a woodpile here (wood dries only in a woodpile)", t.get("kind", "") == "voxel"]
 	if Fires.is_tinder(item):
 		return ["RMB", "Lay the tinder here to start a fire", t.get("kind", "") == "voxel"]
 	if Survival.is_food(item):

@@ -116,6 +116,8 @@ static func aabb_of(e: Dictionary) -> AABB:
 			return AABB(p - Vector3(0.4, 0, 0.4), Vector3(0.8, 0.7, 0.8))
 		"fire":
 			return AABB(p - Vector3(0.35, 0, 0.35), Vector3(0.7, 0.3, 0.7))
+		"woodpile":
+			return AABB(p - Vector3(0.45, 0, 0.3), Vector3(0.9, Woodpiles.height(e), 0.6))
 	return AABB(p, Vector3.ONE * 0.1)
 
 

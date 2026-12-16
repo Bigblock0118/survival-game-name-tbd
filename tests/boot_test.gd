@@ -179,6 +179,7 @@ func _run() -> void:
 		await _frames(2)
 		_expect(not main.craft_panel.visible and player.input_enabled, "E closes the craft panel again")
 	await _test_guide_and_prompts(main, player)
+	await _test_firewood_prompts(main, player)
 	# M3: survival meters through the real HUD and keys.
 	await _frames(2)
 	print("hud air: ", main.hud._air.text)
@@ -293,6 +294,43 @@ func _test_guide_and_prompts(main: Node, player: Node) -> void:
 	root.push_input(_key(KEY_E))
 	await _frames(2)
 	_expect(not main.craft_panel.visible and player.input_enabled, "E closes the craft panel")
+
+
+## M4 firewood: the crosshair box offers splitting, kindling and the
+## woodpile, and the guide has the woodpile page.
+func _test_firewood_prompts(main: Node, player: Node) -> void:
+	var a: GameAuthority = main.authority
+	var inv: Dictionary = a.inventory(1)
+	var keep_target: Dictionary = player.target
+	var keep_slot = inv["hotbar"][0]
+	var keep_sel: int = inv["sel"]
+	await _frames(1)
+	var at: Vector3 = a.players[1]["pos"] + Vector3(0.8, 0.0, 0.0)
+	var bil := Gathering.stack_of("billet", "oak", "green", 1)
+	bil["type"] = "item"
+	bil["pos"] = at
+	var bid: int = main.entities.add(bil, true)
+	var axe := Quality.make_stack("hafted_stone_axe")
+	Durability.init(axe)
+	inv["hotbar"][0] = axe
+	inv["sel"] = 0
+	player.target = {"kind": "entity", "id": bid, "distance": 1.0, "position": at, "normal": Vector3i(1, 0, 0)}
+	print("raw timber prompts: ", main._target_text())
+	_expect(main._target_text().contains("Split it into"), "with an axe, the HUD offers to split raw timber into firewood")
+	var pile := Woodpiles.make_pile(at + Vector3(0.0, 0.0, 1.0))
+	Woodpiles._put(pile, Gathering.stack_of("firewood", "birch", "green", 3))
+	var pid_: int = main.entities.add(pile, true)
+	inv["hotbar"][0] = Gathering.stack_of("firewood", "oak", "green", 1)
+	player.target = {"kind": "entity", "id": pid_, "distance": 1.0, "position": pile["pos"], "normal": Vector3i(1, 0, 0)}
+	print("woodpile prompts: ", main._target_text())
+	_expect(main._target_text().contains("Take the driest") and main._target_text().contains("Stack the firewood"),
+		"looking at a woodpile, the HUD offers to stack wood and take the driest piece")
+	main.entities.remove(bid)
+	main.entities.remove(pid_)
+	inv["hotbar"][0] = keep_slot
+	inv["sel"] = keep_sel
+	player.target = keep_target
+	await _frames(1)
 
 
 ## The first button under `node` whose text starts with `prefix`, or null.

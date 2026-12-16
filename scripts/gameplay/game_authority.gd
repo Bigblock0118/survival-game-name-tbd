@@ -5,8 +5,8 @@ extends Node
 ## change. The rules live in static helpers that it forwards to, each given
 ## this node so every change still goes through it: Digging (cells, spade
 ## cuts, placing), Felling (trees), Gathering (bark, timber, plants), Settling
-## (slumping, items settling), Workpieces (crafting), Fires (fire) and
-## PlayerSurvival (the M3 meters, death, eating, drinking and sleeping).
+## (slumping, items settling), Workpieces (crafting), Fires (fire), Firewood
+## (splitting and kindling), Woodpiles (drying wood) and PlayerSurvival (the M3 meters, death, eating, drinking and sleeping).
 ## The tool used is always the item in the player's selected hotbar slot,
 ## read here, never claimed by the caller. Tools wear with use.
 ## In solo it runs in-process; for co-op these calls become client->server
@@ -269,6 +269,9 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 				return Workpieces.swing_seconds(self, pid, e)
 			"fire":
 				return Fires.stroke_seconds(tool_id, ht[1]) if Fires.can_ignite(tool_id) else 0.0
+			"item":
+				var act := Firewood.action_for(tool_id, e.get("item", ""))
+				return Firewood.swing_seconds(tool_id, act, ht[1]) if act != "" else 0.0
 		return 0.0
 	if target.get("kind", "") == "voxel":
 		var mc: Vector3i = target["micro"]
@@ -304,6 +307,9 @@ func work_progress(pid: int, target: Dictionary) -> float:
 					var ht := held_tool(pid)
 					var need := Fires.strokes_needed(e, ht[0], ht[1], Survival.craft_mult(vitals(pid)))
 					return float(e.get("drill", 0)) / need if need > 0 else 0.0
+				"item":
+					var act := Firewood.action_for(tool_id, e.get("item", ""))
+					return float(e.get("split_work", 0)) / Firewood.swings_needed(tool_id, act) if act != "" else 0.0
 	return 0.0
 
 
@@ -412,6 +418,8 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 		return Workpieces.swing(self, pid, id)
 	if e["type"] == "fire":
 		return Fires.drill(self, pid, id, e, tool_id, q)
+	if e["type"] == "item" and tool_id != ToolDefs.HAND:
+		return Firewood.swing(self, pid, id, e, tool_id, q)
 	if (e["type"] == "tree" or e["type"] == "log") and Gathering.can_strip(tool_id):
 		return Gathering.strip(self, pid, id, e, tool_id, q)
 	if e["type"] == "log" and ToolDefs.can_chop(tool_id):
@@ -444,6 +452,8 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return {"ok": true, "action": "workpiece", "id": int(target["id"])}
 				"fire":
 					return Fires.interact(self, pid, int(target["id"]), e)
+				"woodpile":
+					return Woodpiles.interact(self, pid, int(target["id"]), e)
 			feedback.emit(pid, TreeLogic.describe(e))
 			return {"ok": true, "action": "inspect"}
 		"voxel":
@@ -477,6 +487,10 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		var fe := entities.get_entity(int(target["id"]))
 		if fe.get("type", "") == "fire":
 			return Fires.add(self, pid, int(target["id"]), fe, addr)
+		if fe.get("type", "") == "woodpile":
+			return Woodpiles.add(self, pid, int(target["id"]), fe, addr)
+	if Woodpiles.starts_pile(item):
+		return Woodpiles.lay_new(self, pid, addr, target)
 	if Fires.is_tinder(item):
 		return Fires.lay_new(self, pid, addr, target)
 	if Survival.is_food(item):

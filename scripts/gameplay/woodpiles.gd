@@ -1,0 +1,180 @@
+class_name Woodpiles
+extends RefCounted
+## Woodpiles (Milestone 4, decided by Block): wood dries only stacked in a
+## woodpile. Carried wood and logs lying out don't season. Called through
+## GameAuthority, so every change still goes through it.
+##
+## A woodpile is an entity {"type": "woodpile", "pos", "stacks": [stack]},
+## each stack an ordinary inventory stack (item, count, q, state, cure).
+## Right-click firewood onto the ground to start one; right-click any wood
+## (data/fire.json woodpile_items) onto it to stack it; E takes back the
+## driest piece. Rain doesn't exist yet: when weather comes, a pile has to be
+## out of the rain to dry (a roof helps but isn't required).
+
+
+static func cfg() -> Dictionary:
+	return GameData.fire_cfg()
+
+
+static func make_pile(pos: Vector3) -> Dictionary:
+	return {"type": "woodpile", "pos": pos, "stacks": []}
+
+
+static func stackable(item_id: String) -> bool:
+	return (cfg().get("woodpile_items", []) as Array).has(item_id)
+
+
+## Firewood starts a pile when right-clicked onto the ground (raw timber and
+## sticks are craft stock, so right-click lays them as a workpiece instead).
+static func starts_pile(item_id: String) -> bool:
+	return item_id == "firewood"
+
+
+static func max_kg() -> float:
+	return float(cfg()["woodpile_max_kg"])
+
+
+static func weight(e: Dictionary) -> float:
+	var w := 0.0
+	for st in e["stacks"]:
+		w += Inventory.stack_weight(st)
+	return w
+
+
+## Visual and pick height: grows with the wood stacked, up to about 0.8 m.
+static func height(e: Dictionary) -> float:
+	return clampf(0.12 + 0.68 * weight(e) / maxf(max_kg(), 0.001), 0.12, 0.8)
+
+
+static func piece_count(e: Dictionary) -> int:
+	var n := 0
+	for st in e["stacks"]:
+		n += int(st["count"])
+	return n
+
+
+## Right-click firewood on top of the ground: start a pile there.
+static func lay_new(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
+	if target.get("kind", "") != "voxel" or target.get("normal", Vector3i.ZERO) != Vector3i(0, 1, 0):
+		return a._fail(pid, "Stack firewood on top of the ground.")
+	var mc: Vector3i = target["micro"]
+	var above := mc + Vector3i(0, 1, 0)
+	if a.world.get_micro(above.x, above.y, above.z) != VoxelDefs.AIR:
+		return a._fail(pid, "No room on top.")
+	if a.world.get_micro(mc.x, mc.y, mc.z) == VoxelDefs.WATER:
+		return a._fail(pid, "Not in the water.")
+	var c := GameAuthority.micro_center(mc)
+	var pos := Vector3(c.x, (mc.y + 1) * VoxelDefs.MICRO_SIZE, c.z)
+	if not a._in_reach(pid, pos):
+		return a._fail(pid, "Too far away.")
+	for p in a.entities.near(pos, 0.9, "woodpile"):
+		return add(a, pid, int(p["id"]), p, addr)
+	for t in ["fire", "workpiece"]:
+		for _x in a.entities.near(pos, 0.8, t):
+			return a._fail(pid, "There's a %s there." % t)
+	var id := a.entities.add(make_pile(pos), true)
+	var res := add(a, pid, id, a.entities.get_entity(id), addr)
+	if not res.get("ok", false):
+		a.entities.remove(id)
+	return res
+
+
+## Right-click wood onto a pile: one piece goes on.
+static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
+	var inv := a.inventory(pid)
+	var st = Inventory.get_slot(inv, addr)
+	if st == null:
+		return a._fail(pid, "Nothing selected.")
+	if not a._in_reach(pid, e["pos"]):
+		return a._fail(pid, "Too far away.")
+	var item: String = st["item"]
+	if not stackable(item):
+		return a._fail(pid, "Only wood goes on a woodpile (raw timber, firewood, kindling, scraps or sticks).")
+	if weight(e) + Inventory.unit_weight(item) > max_kg() + 0.0001:
+		return a._fail(pid, "The woodpile is full (%s). Start another one." % Units.mass(max_kg()))
+	var piece := Inventory.remove(inv, addr, 1)
+	a.inventory_changed.emit(pid)
+	_put(e, piece)
+	a.entities.changed(id)
+	var line := Curing.describe_line(piece)
+	a.feedback.emit(pid, "Stacked the %s on the woodpile (%d pieces).%s" % [ItemDefs.item_name(item).to_lower(), piece_count(e),
+		"  It dries here: %s." % line if line != "" else ""])
+	return {"ok": true, "action": "stack", "id": id, "position": e["pos"]}
+
+
+## Merge a piece into the pile's stacks (same item, wood and condition merge;
+## seasoning progress averages, as in the inventory).
+static func _put(e: Dictionary, piece: Dictionary) -> void:
+	for st in e["stacks"]:
+		if Inventory.same_kind(st, piece):
+			var have := int(st["count"])
+			var n := int(piece["count"])
+			if st.has("cure") or piece.has("cure"):
+				st["cure"] = (float(st.get("cure", 0.0)) * have + float(piece.get("cure", 0.0)) * n) / float(have + n)
+			st["q"] = (float(st["q"]) * have + float(piece["q"]) * n) / float(have + n)
+			st["count"] = have + n
+			return
+	(e["stacks"] as Array).append(piece.duplicate(true))
+
+
+## Index of the driest stack: seasoned or dead wood first, then the green
+## stack furthest along.
+static func _driest(e: Dictionary) -> int:
+	var best := -1
+	var best_v := -1.0
+	var stacks: Array = e["stacks"]
+	for i in stacks.size():
+		var st: Dictionary = stacks[i]
+		var v := 1000.0 if Fires.stack_dry(st) else float(st.get("cure", 0.0))
+		if v > best_v:
+			best_v = v
+			best = i
+	return best
+
+
+## E on a pile: take back one piece of the driest wood. An empty pile goes.
+static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	var i := _driest(e)
+	if i < 0:
+		a.entities.remove(id)
+		return {"ok": true, "action": "inspect"}
+	var st: Dictionary = e["stacks"][i]
+	var one := st.duplicate(true)
+	one["count"] = 1
+	if a.give_stack(pid, one) == 0:
+		return a._fail(pid, a._room_for(pid, st["item"]))
+	st["count"] = int(st["count"]) - 1
+	if int(st["count"]) <= 0:
+		(e["stacks"] as Array).remove_at(i)
+	if (e["stacks"] as Array).is_empty():
+		a.entities.remove(id)
+	else:
+		a.entities.changed(id)
+	return {"ok": true, "action": "take", "item": one["item"]}
+
+
+## Season everything in the pile by `hours`. True if anything changed condition.
+static func cure(e: Dictionary, hours: float) -> bool:
+	var changed := false
+	for st in e["stacks"]:
+		if Curing.advance(st, hours, Curing.WOODPILE):
+			changed = true
+	if changed:
+		# Freshly seasoned stacks may now match a stack already there.
+		var old: Array = e["stacks"]
+		e["stacks"] = []
+		for st in old:
+			_put(e, st)
+	return changed
+
+
+## Player-facing lines: what's in the pile and how dry it is.
+static func describe(e: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	out.append("Woodpile: %d pieces, %s of %s." % [piece_count(e), Units.mass(weight(e)), Units.mass(max_kg())])
+	for st in e["stacks"]:
+		var line := Curing.describe_line(st)
+		var cond: String = st["state"]["parts"][0]["condition"] if not (st.get("state", {}).get("parts", []) as Array).is_empty() else ""
+		out.append("%d %s %s%s" % [int(st["count"]), GameData.condition("wood", cond).get("name", cond).to_lower(),
+			ItemDefs.item_name(st["item"]).to_lower(), (": " + line) if line != "" else " (dry)"])
+	return out
