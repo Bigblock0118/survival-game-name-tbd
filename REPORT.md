@@ -166,12 +166,12 @@ Decided by Block: shapes before chunk streaming; gravity for placed building par
 - **Gravity** (Block's rule): a placed part rests on a solid block top (any solid cell of the top layer) or on a post. When that goes, the part falls and lands as its item, checked in the same waves as slumping, so a stack of posts comes down one after another. Natural ground never falls this way.
 - **Wooden post:** hewn from raw timber with a hand axe or a hafted axe (a two-step recipe; new `chop` craft tool and a Hewing skill). It is 25 cm square and 1 m tall, and posts stack.
 - **Leaf litter:** E on open ground within 4 m of an oak or birch gathers an armful (tall grass there is pulled first). That spot gives none for 3 game days (per-block data). Laid on the ground it is bedding, 12.5 cm deep: sleeping on it needs no extra warmth (the bare ground costs 3 °C).
-- **Textures:** icons for both items, and block faces for the post (hewn side, end-grain top) and the bedding (two leaf-litter variants), made with the same generator as the rest. Items lying on the ground still use the generic look; the ground-item textures from the textures thread (PR 51) will cover them once merged.
+- **Textures:** icons for both items, and block faces for the post (hewn side, end-grain top) and the bedding (two leaf-litter variants), made with the same generator as the rest. On the ground, the post uses the wood detail texture from PR 51 and the litter its soft detail, each tinted with the item's colour.
 - **Performance:** a worst-case built-up chunk, with 1,024 posts and beds in every other block of its upper half, meshes in 11.4 ms on one thread (12,288 triangles). That is about the same as the worst-case dug chunk. The other mesh and edit numbers are unchanged.
 - **Saves:** no format change. New block types are saved by name, and the post's item is in per-block data, which is already saved.
 - **Not yet:** facing (oriented shapes), sloped faces for roofs, panels, fences, beams and their spans, and a support check sideways (beams). These come with the next M5 steps.
 
-Smoke test 816 (17 new checks). Boot test clean.
+Smoke test 822 with main merged in (17 new checks). Boot test clean.
 
 ## Also in this build: block storage rework (step 1 of M5's groundwork)
 
