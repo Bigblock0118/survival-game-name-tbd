@@ -82,6 +82,7 @@ func _run() -> void:
 	_test_m4_food_drying(_find_flat_site(242, 182))
 	_test_m4_acorns(_find_flat_site(248, 188))
 	_test_m4_mortar(_find_flat_site(254, 194))
+	_test_m4_ochre_glue()
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_save_load(site)
@@ -3533,4 +3534,45 @@ func _test_m4_mortar(site: Vector3i) -> void:
 	check(float(GameData.item("acorn_grits")["leach_h"]) < float(GameData.item("acorns")["leach_h"]) and Boiling.boil_minutes("acorn_grits") < Boiling.boil_minutes("acorns"),
 		"ground acorns leach faster than whole ones")
 	check(float(Spoilage.def_of("cattail_flour")["keeps_h"]) > float(Spoilage.def_of("cattail_root")["keeps_h"]), "flour keeps longer than fresh roots")
+	_clear_inv()
+
+
+func _test_m4_ochre_glue() -> void:
+	print("-- M4 ochre in hafting glue")
+	authority.survival_frozen = true
+	_clear_inv()
+	var seam: Dictionary = {}
+	for pe in entities.of_type("plant"):
+		if pe["species"] == "ochre_seam":
+			seam = pe
+			break
+	check(not seam.is_empty() and Gathering.plant_dug(seam), "red ochre seams lie at the foot of the limestone hill, dug like roots")
+	if seam.is_empty():
+		return
+	_stand(seam["pos"])
+	_hold_last("digging_stick_improvised")
+	var tgt := {"kind": "entity", "id": int(seam["id"])}
+	var r := {}
+	for i in Gathering.dig_plant_swings(seam, "digging_stick_improvised"):
+		tick(5000)
+		r = authority.request_swing(1, tgt)
+	check(r.get("completed", false) and authority.count_item(1, "red_ochre") == 2, "a digging stick digs out 2 lumps of red ochre")
+	check(Mortars.grinds("red_ochre") and GameData.item("red_ochre")["grinds_into"] == "ochre_powder", "red ochre grinds to powder in the mortar")
+	var rp := GameData.recipe("ochre_pitch")
+	check(not rp.is_empty() and Crafting.all_uses(rp).has("ochre_powder") and Crafting.all_uses(rp).has("spruce_resin"), "ochre pitch is resin warmed with ground ochre")
+	# A glue step takes ochre pitch first, for a bigger bonus than plain pitch.
+	var glue_sg: Dictionary = {}
+	for sg in Crafting.stages(GameData.recipe("hafted_stone_axe")):
+		if sg.has("glue"):
+			glue_sg = sg
+	_clear_inv()
+	authority.give(1, "spruce_pitch", 1)
+	var plain := Workpieces.stage_variant(authority, 1, glue_sg)
+	authority.give(1, "ochre_pitch", 1)
+	var ochre := Workpieces.stage_variant(authority, 1, glue_sg)
+	check((plain["uses"] as Dictionary).has("spruce_pitch") and (ochre["uses"] as Dictionary).has("ochre_pitch") and float(ochre["glue"]) > float(plain["glue"]),
+		"with ochre pitch at hand the glue step uses it, for x%.2f instead of x%.2f" % [float(ochre.get("glue", 0.0)), float(plain.get("glue", 0.0))])
+	_clear_inv()
+	var none := Workpieces.stage_variant(authority, 1, glue_sg)
+	check(Workpieces.missing(authority, 1, none.get("uses", {})) != "", "with no pitch of either kind the step can still be skipped")
 	_clear_inv()

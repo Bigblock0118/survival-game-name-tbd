@@ -88,7 +88,7 @@ This is how the game works right now. All of it may change as the game progresse
 - Crafting (M2, deepened in M3.1) is **pattern-based for now**: lay stock on a surface as a workpiece, choose a recipe, knap or carve grid cells off the edge to match the outline. The plan is to move to action-based crafting once the core systems are fleshed out; recipes describe only the target (outline, steps), so that switch changes the input, not the data. Recipes live in `data/recipes.json`.
   - Stone has visible flaws; the outline can be moved, turned or flipped before the first strike. Flaws near a strike raise the fracture chance; flaws left inside cost quality. The grid tints risky cells and the panel breaks the quality down.
   - A ruined knap leaves flakes and possibly a core (salvage).
-  - Assembly jobs are ordered steps (hold LMB on the workpiece), each with its own tool and parts. A step can be optional (skipped when you lack what it uses; gluing a hafted head with spruce pitch raises quality) or need a fire beside the workpiece (warming resin into pitch).
+  - Assembly jobs are ordered steps (hold LMB on the workpiece), each with its own tool and parts. A step can be optional (skipped when you lack what it uses; gluing a hafted head with spruce pitch raises quality, and an `alt` lets it use ochre pitch first for more) or need a fire beside the workpiece (warming resin into pitch).
   - Worn stone edges and wooden points can be re-edged: full durability, a bit lower quality each time. A stone knife (a sharp flake in a handle) can instead get a new flake (`replace_part` repair).
   - Knapping, carving and assembly skills grow with practice and are kept through death.
 - A new game starts with **nothing**; the old tool kit is on the F6 debug panel.

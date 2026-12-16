@@ -168,6 +168,13 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
 
+## Also in this build: M4 ochre in hafting glue (first draft)
+
+- Red ochre seams are a dug plant species (`ochre_seam`) at a new place, `outcrop_edge`: the grassy foot of the limestone hill. A digging stick gets 2 lumps, and the seam renews in 20 game days.
+- Red ochre grinds in the mortar to ochre powder. Ochre pitch is a steps recipe beside a fire: warm resin, stir in powder, and it makes 2.
+- Glue steps get alternatives. A new stage key, `alt: [{uses, glue}]`, makes the hafted axe and stone knife glue steps use ochre pitch first (x1.12), otherwise spruce pitch (x1.08), and they are skipped with neither. The quality breakdown names the glue used. `GameData` validates `alt`.
+- Smoke test: 6 new checks (665 passed, 0 failed).
+
 ## Also in this build: M4 mortar and pestle (first draft)
 
 - A new `Mortars` helper and `mortar` entity. A stone mortar is a steps recipe on a hammerstone: peck a hollow with another hammerstone (10 strikes), then grind it smooth. Right-click it onto the ground to set it down.
