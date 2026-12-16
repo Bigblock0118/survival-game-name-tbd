@@ -1274,7 +1274,7 @@ func _test_block_storage(site: Vector3i) -> void:
 		"replacing a cell clears that cell's data only")
 	world.set_block(db.x, db.y, db.z, VoxelDefs.LOOSE_DIRT)
 	check(world.get_block_data(db, "moisture").is_empty(), "replacing a block clears its data")
-	check(SaveSystem.VERSION == 10, "save version bumped for the block storage rework")
+	check(SaveSystem.VERSION >= 10, "save version bumped for the block storage rework (10; 11 for the storage fold)")
 
 
 func _test_heavy_digging(site: Vector3i) -> void:
@@ -3777,6 +3777,7 @@ func _test_storage(site: Vector3i) -> void:
 	authority.survival_frozen = true
 	_clear_inv()
 	authority.inventory(1)["back"][0] = null
+	check(SaveSystem.VERSION == 11, "save version 11: the food stores' entities became grid storage")
 	check(Storage.grid("storage_basket") == Vector2i(4, 4) and Storage.grid("grass_basket") == Vector2i(3, 2) and Storage.grid("bark_basket") == Vector2i(3, 2),
 		"every container is a grid of slots (storage basket 4 x 4, baskets 3 x 2)")
 	var top := _top_target(site)
