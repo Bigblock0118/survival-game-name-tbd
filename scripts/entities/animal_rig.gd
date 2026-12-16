@@ -1,0 +1,66 @@
+class_name AnimalRig
+extends Node3D
+
+## Motion for a wildlife model built by AnimalModels. EntityViews only moves
+## the model's root (position and yaw), so the rig works out its own speed
+## from how far it moved each frame and swings the legs, bobs the head and
+## beats the tail to match. Visual only: nothing here touches game state, and
+## the clock is the render clock, never game time.
+
+var gait := "quad"           # quad (wolf), bound (hare), bird, fish
+var legs: Array[Node3D] = []  # hip pivots; swing about X
+var leg_phase: PackedFloat32Array = PackedFloat32Array()
+var head: Node3D = null
+var tail: Node3D = null
+var ears: Array[Node3D] = []
+var stride_m := 0.5          # metres per full gait cycle at a walk
+var jitter := 0.0
+
+var _last := Vector3.ZERO
+var _have_last := false
+var _speed := 0.0
+var _phase := 0.0
+var _t := 0.0
+
+
+func _process(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	_t += delta
+	var gp := global_position
+	if _have_last:
+		var v := Vector2(gp.x - _last.x, gp.z - _last.z).length() / delta
+		_speed = lerpf(_speed, minf(v, 15.0), clampf(delta * 8.0, 0.0, 1.0))
+	_last = gp
+	_have_last = true
+	var moving := clampf(_speed / 0.4, 0.0, 1.0)
+	_phase += delta * (_speed / stride_m) * TAU
+	match gait:
+		"fish":
+			# The tail always beats; faster and wider when swimming.
+			if tail != null:
+				tail.rotation.y = sin(_t * (4.0 + _speed * 6.0) + jitter) * (0.25 + 0.2 * moving)
+			if head != null:
+				head.rotation.y = -sin(_t * (4.0 + _speed * 6.0) + jitter) * 0.06
+		_:
+			var amp := 0.55 if gait != "bird" else 0.7
+			if gait == "bound" and _speed > 2.0:
+				amp = 0.9
+			for i in legs.size():
+				legs[i].rotation.x = sin(_phase + leg_phase[i]) * amp * moving
+			if head != null:
+				if moving > 0.05:
+					# Head bob with the stride (birds jerk the head forward).
+					var bob := sin(_phase * 2.0) * (0.12 if gait == "bird" else 0.04)
+					head.rotation = Vector3(bob * moving, 0.0, 0.0)
+				else:
+					# Idle: look about slowly, now and then lower the head.
+					var look := sin(_t * 0.37 + jitter) * 0.5 + sin(_t * 0.11 + jitter * 2.0) * 0.3
+					var dip := maxf(0.0, sin(_t * 0.23 + jitter * 3.0) - 0.6) * 1.2
+					head.rotation = Vector3(dip, look * 0.6, 0.0)
+			if tail != null:
+				tail.rotation.x = -moving * 0.25 + sin(_t * 1.3 + jitter) * 0.05
+			for i in ears.size():
+				# Ears flick now and then, and lie back when running fast.
+				var flick := maxf(0.0, sin(_t * 0.9 + jitter + float(i) * 1.7) - 0.92) * 6.0
+				ears[i].rotation.x = -clampf((_speed - 2.0) / 4.0, 0.0, 1.0) * 0.9 + flick * 0.3

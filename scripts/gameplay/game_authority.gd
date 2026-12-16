@@ -6,8 +6,8 @@ extends Node
 ## this node so every change still goes through it: Digging (cells, spade
 ## cuts, placing), Felling (trees), Gathering (bark, timber, plants), Settling
 ## (slumping, items settling), Workpieces (crafting), Fires (fire), Firewood
-## (splitting and kindling), Woodpiles (drying wood), WaterContainers and
-## PlayerSurvival (the M3 meters, death, eating, drinking and sleeping).
+## (splitting and kindling), Woodpiles (drying wood), WaterContainers, Storage
+## (placed baskets and boxes) and PlayerSurvival (the M3 meters, death, eating, drinking and sleeping).
 ## The tool used is always the item in the player's selected hotbar slot,
 ## read here, never claimed by the caller. Tools wear with use.
 ## In solo it runs in-process; for co-op these calls become client->server
@@ -521,10 +521,10 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return HotStones.interact(self, pid, int(target["id"]), e)
 				"rack":
 					return DryingRacks.interact(self, pid, int(target["id"]), e)
+				"storage":
+					return Storage.open(self, pid, int(target["id"]), e)
 				"mortar":
 					return Mortars.interact(self, pid, int(target["id"]), e)
-				"store":
-					return FoodStores.interact(self, pid, int(target["id"]), e)
 				"trap":
 					return Traps.interact(self, pid, int(target["id"]), e)
 			if Embers.fungus_left(e) > 0:
@@ -580,23 +580,22 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 			return HotStones.add_food(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "rack":
 			return DryingRacks.add(self, pid, int(target["id"]), fe, addr)
+		if fe.get("type", "") == "storage":
+			return Storage.put(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "mortar":
 			return Mortars.add(self, pid, int(target["id"]), fe, addr)
-		if fe.get("type", "") == "store":
-			return FoodStores.add(self, pid, int(target["id"]), fe, addr)
 	if Traps.is_trap_item(item):
 		return Traps.set_trap(self, pid, addr, target)
-	if FoodStores.is_box_item(item):
-		return FoodStores.set_down_box(self, pid, addr, target)
-	if FoodStores.is_lining(item) and target.get("kind", "") == "voxel" and target.get("normal", Vector3i.ZERO) == Vector3i(0, 1, 0) \
-			and FoodStores.is_pit_floor(self, target["micro"]) and count_item(pid, item) >= FoodStores.lining_count(item):
-		return FoodStores.line_pit(self, pid, addr, target)
+	if Storage.wants_pit(self, pid, item, target):
+		return Storage.line_pit(self, pid, addr, target)
 	if Mortars.is_mortar_item(item):
 		return Mortars.set_down(self, pid, addr, target)
 	if Embers.is_ember(item):
 		return Embers.not_here(self, pid, addr)
 	if DryingRacks.is_rack_item(item):
 		return DryingRacks.set_up(self, pid, addr, target)
+	if Storage.is_placeable(item):
+		return Storage.set_down(self, pid, addr, target)
 	if WaterContainers.holds_water(item):
 		if target.get("kind", "") == "water":
 			if HotStones.is_vessel_item(item) and WaterContainers.water_l(st) >= WaterContainers.capacity(item) - 0.001:
@@ -661,9 +660,10 @@ func _pickup(pid: int, id: int, e: Dictionary) -> Dictionary:
 
 ## Move units between slots (merge, move into an empty slot, or swap).
 func request_move(pid: int, from: String, to: String, count := -1) -> Dictionary:
-	var why := Inventory.move(inventory(pid), from, to, count)
+	var why := Inventory.move(Storage.view(self, pid), from, to, count)
 	if why != "":
 		return _fail(pid, why)
+	Storage.touched(self, pid, from, to)
 	inventory_changed.emit(pid)
 	return {"ok": true, "action": "move"}
 
@@ -678,11 +678,33 @@ func request_select(pid: int, index: int) -> Dictionary:
 
 ## Shift-click: send a stack between the hotbar and the basket.
 func request_quick_move(pid: int, addr: String) -> Dictionary:
-	var why := Inventory.quick_move(inventory(pid), addr)
+	var v := Storage.view(self, pid)
+	var why := Inventory.quick_move(v, addr)
 	if why != "":
 		return _fail(pid, why)
+	Storage.touched(self, pid, addr, "store:0" if v.has("store") else addr)
 	inventory_changed.emit(pid)
 	return {"ok": true, "action": "move"}
+
+
+## The inventory as the inventory panel sees it: with the open storage's
+## slots as "store:N" (see Storage.view). Read-only for callers.
+func inventory_view(pid: int) -> Dictionary:
+	return Storage.view(self, pid)
+
+
+## Close the open storage (the panel was closed).
+func request_store_close(pid: int) -> Dictionary:
+	Storage.close(self, pid)
+	return {"ok": true, "action": "close_storage"}
+
+
+## Pick the open storage back up (with its contents if it is small enough).
+func request_store_take_up(pid: int) -> Dictionary:
+	var r := Storage.take_up(self, pid)
+	if r.get("ok", false):
+		inventory_changed.emit(pid)
+	return r
 
 
 # --------------------------------------------------------------------------
@@ -754,6 +776,7 @@ func from_save(d: Dictionary) -> void:
 		players[pid]["last_swing"] = -100000
 		players[pid]["last_sip"] = -100000
 		players[pid]["move_m"] = 0.0
+		players[pid].erase("open_store")
 		inventory_changed.emit(pid)
 	_update_time_scale()
 

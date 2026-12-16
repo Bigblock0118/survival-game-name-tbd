@@ -255,7 +255,7 @@ static func set_in_stream(a: GameAuthority, pid: int, addr: String, target: Dict
 	var pos := Vector3(c.x, (y + 1) * VoxelDefs.MICRO_SIZE, c.z)
 	if not a._in_reach(pid, pos):
 		return a._fail(pid, "Too far away.")
-	for t in ["fire", "workpiece", "woodpile", "vessel", "rack"]:
+	for t in ["fire", "workpiece", "woodpile", "vessel", "rack", "storage"]:
 		for _x in a.entities.near(pos, 0.6, t):
 			return a._fail(pid, "There's something there already.")
 	var st := Inventory.remove(a.inventory(pid), addr, 1)
@@ -294,7 +294,7 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 	var pos := Vector3(c.x, (mc.y + 1) * VoxelDefs.MICRO_SIZE, c.z)
 	if not a._in_reach(pid, pos):
 		return a._fail(pid, "Too far away.")
-	for t in ["fire", "workpiece", "woodpile", "vessel"]:
+	for t in ["fire", "workpiece", "woodpile", "vessel", "storage"]:
 		for _x in a.entities.near(pos, 0.6, t):
 			return a._fail(pid, "There's something there already.")
 	var inv := a.inventory(pid)

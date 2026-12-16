@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://qn3qqy418uao"
+path="res://.godot/imported/surface_flesh.png-f41f68b2c4d6a2c56adcb701991e3303.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_flesh.png"
+dest_files=["res://.godot/imported/surface_flesh.png-f41f68b2c4d6a2c56adcb701991e3303.image"]
+
+[params]
+

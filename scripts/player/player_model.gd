@@ -26,6 +26,8 @@ const HIDE := ["surface.hide", Color(0.52, 0.4, 0.28), Color(0.86, 0.78, 0.7)]
 const HIDE_DARK := ["surface.hide", Color(0.4, 0.3, 0.21), Color(0.68, 0.6, 0.52)]
 const FIBRE := ["surface.rough_fibre", Color(0.54, 0.49, 0.38), Color(1, 1, 1)]
 const FIBRE_DARK := ["surface.rough_fibre", Color(0.45, 0.4, 0.31), Color(0.84, 0.82, 0.78)]
+const FUR_WOLF := ["surface.fur_wolf", Color(0.46, 0.43, 0.38), Color(1, 1, 1)]
+const FUR_HARE := ["surface.fur_hare", Color(0.6, 0.52, 0.42), Color(1, 1, 1)]
 const EYES := ["", Color(0.12, 0.1, 0.09), Color(1, 1, 1)]
 const CORD := HeldModels.CORD
 const WOOD := HeldModels.PEELED
@@ -37,6 +39,9 @@ const GRASS_COIL := ["detail.fibre", Color(0.66, 0.6, 0.38), Color(0.84, 0.76, 0
 const MODELS := {
 	"back": ["bark_basket", "grass_basket", "storage_basket", "pack_frame"],
 	"belt": ["belt"],
+	"jacket": ["fur_cloak"],
+	"shoes": ["foot_wraps"],
+	"gloves": ["fur_mitts"],
 }
 
 
@@ -66,6 +71,15 @@ static func build(worn: Dictionary, mat: Callable = Callable()) -> Node3D:
 				_back_item(torso, id, mat)
 			"belt":
 				_belt(hips, mat)
+			"jacket":
+				if id == "fur_cloak":
+					_fur_cloak(torso, mat)
+			"shoes":
+				if id == "foot_wraps":
+					_fur_foot_wraps(hips, mat)
+			"gloves":
+				if id == "fur_mitts":
+					_fur_mitts(torso, mat)
 	return root
 
 
@@ -85,7 +99,8 @@ static func material(look: Array) -> Material:
 	m.set_shader_parameter("layer", float(layer))
 	m.set_shader_parameter("flat_colour", look[1])
 	m.set_shader_parameter("tint", look[2])
-	m.set_shader_parameter("tiles", 6.0)
+	# Fur reads as clumps rather than noise at a coarser scale.
+	m.set_shader_parameter("tiles", 2.5 if String(look[0]).begins_with("surface.fur") else 6.0)
 	return m
 
 
@@ -250,3 +265,75 @@ static func _belt(hips: Node3D, mat: Callable) -> void:
 	_ball(pouch, Vector3(0, -0.05, 0), 0.06, Vector3(0.85, 1.0, 0.55), mat.call(HIDE))
 	HeldModels.lash(pouch, Vector3(0, 0.0, 0), Vector3.UP, 0.035, 0.012, 2, mat.call(CORD))
 	HeldModels.seg(pouch, Vector3(0, 0.0, 0), Vector3(0, 0.09, 0), 0.008, 0.008, mat.call(CORD), 5)
+
+
+# --- clothing (M4.1 hide work) ------------------------------------------------------
+
+## A tube open at the front: `arc` radians of a tapered cylinder round +Y,
+## centred on the back (-Z), drawn from both sides. depth flattens it front
+## to back like the torso.
+static func _open_tube(parent: Node3D, y0: float, y1: float, r0: float, r1: float, arc: float, depth: float, m: Material) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 16
+	for side in [1.0, -1.0]:
+		for i in n:
+			var a0 := PI - arc * 0.5 + arc * float(i) / float(n)
+			var a1 := PI - arc * 0.5 + arc * float(i + 1) / float(n)
+			var p00 := Vector3(sin(a0) * r0, y0, cos(a0) * r0 * depth)
+			var p01 := Vector3(sin(a1) * r0, y0, cos(a1) * r0 * depth)
+			var p10 := Vector3(sin(a0) * r1, y1, cos(a0) * r1 * depth)
+			var p11 := Vector3(sin(a1) * r1, y1, cos(a1) * r1 * depth)
+			var quad: Array = [p00, p10, p11, p00, p11, p01] if side > 0.0 else [p00, p11, p10, p00, p01, p11]
+			for vv in quad:
+				var v: Vector3 = vv
+				var nrm: Vector3 = Vector3(v.x, 0, v.z / maxf(depth, 0.01)).normalized() * -side
+				st.set_normal(nrm)
+				st.set_uv(Vector2(atan2(v.x, v.z), v.y))
+				st.add_vertex(v)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	parent.add_child(mi)
+	return mi
+
+
+## Fur cloak: a wolf-fur cape from the shoulders to mid-thigh, open at the
+## front, tied at the neck with a thong.
+static func _fur_cloak(torso: Node3D, mat: Callable) -> void:
+	var fur: Material = mat.call(FUR_WOLF)
+	var cloak := _pivot(torso, "cloak", Vector3.ZERO)
+	_open_tube(cloak, 0.47, -0.36, 0.15, 0.27, PI * 1.45, 0.78, fur)
+	# Shoulders: a fur collar over the top of the cape.
+	var collar := Node3D.new()
+	collar.scale = Vector3(1, 1, 0.7)
+	cloak.add_child(collar)
+	HeldModels.seg(collar, Vector3(0, 0.38, 0), Vector3(0, 0.5, 0), 0.23, 0.11, fur, 16)
+	# The thong at the throat.
+	var thong: Material = mat.call(HIDE_DARK)
+	HeldModels.seg(cloak, Vector3(-0.06, 0.47, 0.085), Vector3(0.06, 0.47, 0.085), 0.008, 0.008, thong, 5)
+	_ball(cloak, Vector3(0, 0.465, 0.09), 0.016, Vector3.ONE, thong)
+	HeldModels.seg(cloak, Vector3(0, 0.46, 0.09), Vector3(0.01, 0.38, 0.1), 0.006, 0.005, thong, 5)
+
+
+## Foot wraps: bulky hare-fur bundles round each foot and ankle, laced.
+static func _fur_foot_wraps(hips: Node3D, mat: Callable) -> void:
+	var fur: Material = mat.call(FUR_HARE)
+	var lace: Material = mat.call(HIDE_DARK)
+	for side in ["l", "r"]:
+		var kn: Node3D = hips.get_node("hip_%s/knee_%s" % [side, side])
+		var wrap := _pivot(kn, "foot_wrap", Vector3.ZERO)
+		_ball(wrap, Vector3(0, -0.43, 0.045), 0.085, Vector3(0.78, 0.62, 1.55), fur)
+		HeldModels.seg(wrap, Vector3(0, -0.43, 0), Vector3(0, -0.3, 0), 0.07, 0.06, fur, 10)
+		HeldModels.lash(wrap, Vector3(0, -0.36, 0), Vector3.UP, 0.066, 0.03, 3, lace)
+
+
+## Mitts: hare-fur mittens with a separate thumb and a fur cuff at the wrist.
+static func _fur_mitts(torso: Node3D, mat: Callable) -> void:
+	var fur: Material = mat.call(FUR_HARE)
+	for side in ["l", "r"]:
+		var el: Node3D = torso.get_node("shoulder_%s/elbow_%s" % [side, side])
+		var mitt := _pivot(el, "mitt", Vector3.ZERO)
+		HeldModels.seg(mitt, Vector3(0, -0.2, 0), Vector3(0, -0.26, 0), 0.05, 0.052, fur, 10)   # cuff
+		_ball(mitt, Vector3(0, -0.315, 0.005), 0.054, Vector3(0.72, 1.2, 1.0), fur)
+		_ball(mitt, Vector3(0, -0.29, 0.045), 0.022, Vector3(1.0, 1.5, 1.0), fur)   # thumb

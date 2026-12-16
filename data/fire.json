@@ -74,7 +74,7 @@
 	"rack_food_sun_mult": 1.5,
 	"rack_food_fire_mult": 1.5,
 	"rack_food_spoil_mult": 0.35,
-	"woodpile_items": ["billet", "firewood", "kindling", "wood_scraps", "stick"],
+	"woodpile_items": ["billet", "firewood", "kindling", "wood_scraps", "stick", "plank"],
 
 	"_ash_about": "Fire pit and ash (decided by Block). A burned-out fire leaves its pit (cold ashes), so it's easy to relight. Every piece that burns leaves ash_per_kg kg of ash per kg of wood. At ash_max_kg the fire is choked: nothing new catches and it can't be lit until the ash is cleared. Swing a wooden spade (its tool 'ash' entry) at a cold pit: each swing takes up to ash_per_scoop kg, given as one wood ash (fertilizer later). A swing at a pit with no ash left fills it in (the pit is removed).",
 	"ash_per_kg": 0.05,

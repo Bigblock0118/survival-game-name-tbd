@@ -130,10 +130,12 @@ static func aabb_of(e: Dictionary) -> AABB:
 			return AABB(p - Vector3(0.22, 0, 0.22), Vector3(0.44, 0.3, 0.44))
 		"rack":
 			return AABB(p - Vector3(0.5, 0, 0.2), Vector3(1.0, 1.0, 0.4))
+		"storage":
+			var g := Storage.grid_of(e)
+			var w := 0.3 + 0.07 * g.x
+			return AABB(p - Vector3(w * 0.5, 0, w * 0.5), Vector3(w, 0.2 + 0.06 * g.y, w))
 		"mortar":
 			return AABB(p - Vector3(0.25, 0, 0.25), Vector3(0.5, 0.25, 0.5))
-		"store":
-			return AABB(p - Vector3(0.22, 0, 0.22), Vector3(0.44, 0.3, 0.44))
 		"animal":
 			return Animals.aabb_of(e)
 		"trap":
