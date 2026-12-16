@@ -570,6 +570,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 	if st == null:
 		return _fail(pid, "Nothing selected to place.")
 	var item: String = st["item"]
+	if item == "honeycomb" and Bees.wants_mead(self, pid, target):
+		return Bees.start_mead(self, pid, addr)
 	if Sealing.is_pitch(item) and Sealing.wants(self, pid, target):
 		return Sealing.seal(self, pid, addr, target)
 	if target.get("kind", "") == "entity":

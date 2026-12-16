@@ -391,8 +391,8 @@
 			"look": {"shape": "rock", "color": [0.78, 0.7, 0.55]}},
 		"bird_egg_boiled": {"name": "Boiled egg", "category": "food", "weight": 0.06, "stack": 16, "food": {"kcal": 80, "protein": 6, "fat": 5, "water": 1, "bulk": 5}, "spoil": {"keeps_h": 96, "rots_h": 48},
 			"look": {"shape": "rock", "color": [0.9, 0.88, 0.8]}},
-		"honeycomb": {"name": "Wild honeycomb", "category": "food", "weight": 0.25, "stack": 8, "eat_leaves": "beeswax", "food": {"kcal": 280, "carbs": 40, "water": 1, "bulk": 6}, "spoil": {"keeps_h": 4320, "rots_h": 720},
-			"hive": {"_about": "Wild bees nest in hollow oaks: a standing oak holds a hive with chance. A hive gives up to per_hive combs and builds one back per regrow_hours. Right-click a smouldering ember onto the tree (or a kept hive) to smoke the bees calm for smoke_hours; taking comb from bees that aren't smoked stings for sting_health. Taking the last comb leaves the colony nothing to live on: it leaves, and a wild tree stays empty for abscond_hours. Empty kept hives are found only by swarms from a wild bee tree within swarm_range_m (checked once a game day; decided by Block).", "species": "oak", "chance": 0.1, "per_hive": 3, "regrow_hours": 240, "smoke_hours": 0.5, "sting_health": 15, "abscond_hours": 480, "swarm_range_m": 50},
+		"honeycomb": {"name": "Wild honeycomb", "category": "food", "weight": 0.25, "stack": 8, "eat_leaves": "beeswax", "heal": 3, "food": {"kcal": 280, "carbs": 40, "water": 1, "bulk": 6}, "spoil": {"keeps_h": 4320, "rots_h": 720},
+			"hive": {"_about": "Wild bees nest in hollow oaks: a standing oak holds a hive with chance. A hive gives up to per_hive combs and builds one back per regrow_hours. Right-click a smouldering ember onto the tree (or a kept hive) to smoke the bees calm for smoke_hours; taking comb from bees that aren't smoked stings for sting_health. Taking the last comb leaves the colony nothing to live on: it leaves, and a wild tree stays empty for abscond_hours. Empty kept hives are found only by swarms from a wild bee tree within swarm_range_m (checked once a game day; decided by Block).", "species": "oak", "chance": 0.1, "per_hive": 3, "regrow_hours": 240, "smoke_hours": 0.5, "sting_health": 15, "abscond_hours": 480, "swarm_range_m": 50, "forage": {"_about": "Flowering patches (plants.json bee_forage) within range_m of a kept hive: rich_count or more makes comb in comb_hours x rich_mult, none in comb_hours x poor_mult. A colony within range_m pollinates picked bee_forage patches: they grow back in regrow_days x pollinated_regrow.", "range_m": 30, "rich_count": 4, "rich_mult": 0.75, "poor_mult": 1.5, "pollinated_regrow": 0.7}, "propolis_per_comb": 1, "mead": {"_about": "Right-click a honeycomb while carrying a full, watertight container (and not aiming at anything): the honey dissolves into the water (the wax is kept). It ferments into mead in ferment_hours. Each sip then also gives the honey's food energy, shared across the container's sips.", "ferment_hours": 168, "max_combs": 2}},
 			"look": {"shape": "box", "color": [0.85, 0.62, 0.2]}},
 		"beeswax": {"name": "Beeswax", "category": "material", "weight": 0.03, "stack": 32,
 			"look": {"shape": "rock", "color": [0.88, 0.74, 0.38]}},
@@ -460,7 +460,16 @@
 			"look": {"shape": "box", "color": [0.45, 0.35, 0.24]}},
 		"bark_hive": {"name": "Bark hive", "category": "material", "weight": 1.5, "stack": 1,
 			"beehive": {"_about": "See log_hive. Thin bark keeps the colony less warm: fewer combs, built more slowly.", "max_combs": 3, "comb_hours": 240, "colonize_chance": 0.12, "bait_mult": 3},
-			"look": {"shape": "box", "color": [0.86, 0.82, 0.72]}}
+			"look": {"shape": "box", "color": [0.86, 0.82, 0.72]}},
+		"honeyed_meat": {"name": "Meat sealed in honey", "category": "food", "weight": 0.3, "stack": 8, "food": {"kcal": 200, "protein": 20, "fat": 10, "carbs": 16, "bulk": 14}, "spoil": {"keeps_h": 2160, "rots_h": 480},
+			"look": {"shape": "rock", "color": [0.62, 0.4, 0.16]}},
+		"honeyed_fish": {"name": "Fish sealed in honey", "category": "food", "weight": 0.3, "stack": 8, "food": {"kcal": 175, "protein": 18, "fat": 5, "carbs": 16, "bulk": 14}, "spoil": {"keeps_h": 2160, "rots_h": 480},
+			"look": {"shape": "flake", "color": [0.8, 0.6, 0.28]}},
+		"honey_flatbread": {"name": "Honey flatbread", "category": "food", "weight": 0.12, "stack": 16, "food": {"kcal": 250, "carbs": 30, "fat": 6, "protein": 2, "water": 1, "bulk": 12}, "spoil": {"keeps_h": 168, "rots_h": 96},
+			"look": {"shape": "flake", "color": [0.74, 0.5, 0.22]}},
+		"propolis": {"name": "Propolis", "category": "food", "weight": 0.02, "stack": 32, "sealant": true, "heal": 10,
+			"food": {"kcal": 0, "bulk": 1},
+			"look": {"shape": "rock", "color": [0.45, 0.3, 0.14]}}
 	},
 
 	"_acorn_about": "M4 acorns (decided by Block: gathered under oaks, leached in a container set in the stream, or faster by boiling). leaches_into names what they become after leach_h game hours in a bark tub set in the stream; boil_minutes overrides fire.json boil_minutes for this item (boiling with changes of water takes longer than cooking). First-draft numbers.",

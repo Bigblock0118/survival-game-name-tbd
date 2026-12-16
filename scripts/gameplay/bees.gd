@@ -46,7 +46,47 @@ static func max_combs(e: Dictionary) -> int:
 
 
 static func comb_hours(e: Dictionary) -> float:
-	return float(hive_cfg(e)["comb_hours"]) if e["type"] == "beehive" else float(cfg()["regrow_hours"])
+	if e["type"] == "beehive":
+		return float(hive_cfg(e)["comb_hours"]) * float(e.get("forage_mult", 1.0))
+	return float(cfg()["regrow_hours"])
+
+
+static func forage_cfg() -> Dictionary:
+	return cfg().get("forage", {})
+
+
+## Flowering patches near a kept hive set how fast it makes comb: rich_mult
+## with rich_count or more in range, poor_mult with none. Stored on the hive
+## (recomputed once a game day) so it isn't counted every frame.
+static func forage_mult(a: GameAuthority, pos: Vector3) -> float:
+	var c := forage_cfg()
+	var r := float(c["range_m"])
+	var n := 0
+	for p in a.entities.of_type("plant"):
+		if bool(GameData.plant(p["species"]).get("bee_forage", false)) and not Gathering.plant_picked(p) \
+				and (p["pos"] as Vector3).distance_to(pos) <= r:
+			n += 1
+	if n >= int(c["rich_count"]):
+		return float(c["rich_mult"])
+	if n == 0:
+		return float(c["poor_mult"])
+	return 1.0
+
+
+## A colony (wild or kept) within forage range of this flowering patch: it
+## gets pollinated and grows back sooner after picking.
+static func pollinated(a: GameAuthority, e: Dictionary) -> bool:
+	if not bool(GameData.plant(e["species"]).get("bee_forage", false)):
+		return false
+	var r := float(forage_cfg()["range_m"])
+	var pos: Vector3 = e["pos"]
+	for h in a.entities.of_type("beehive"):
+		if bool(h["bees"]) and (h["pos"] as Vector3).distance_to(pos) <= r:
+			return true
+	for t in a.entities.of_type("tree"):
+		if has_hive(t) and bees_in(a, t) and (t["pos"] as Vector3).distance_to(pos) <= r:
+			return true
+	return false
 
 
 ## Is a colony living there now? A wild colony that left comes back after
@@ -95,9 +135,14 @@ static func gather(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictio
 	if why != "":
 		return a._fail(pid, why)
 	a.give_stack(pid, Quality.make_stack("honeycomb"))
+	var pp := int(cfg().get("propolis_per_comb", 0))
+	if pp > 0:
+		var ps := Quality.make_stack("propolis", pp)
+		if a.give_stack(pid, ps) <= 0:
+			a._spawn_item(ps, a.players[pid]["pos"])
 	e["combs"] = n - 1
 	e["combs_h"] = a.clock.hours
-	var msg := "You break off a honeycomb (%d left)." % (n - 1)
+	var msg := "You break off a honeycomb and a lump of propolis (%d combs left)." % (n - 1)
 	var stung := false
 	if not smoked(a, e):
 		var v := a.vitals(pid)
@@ -144,7 +189,7 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 	var st := Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)
 	var id := a.entities.add({"type": "beehive", "pos": pos, "stack": st, "bees": false, "combs": 0,
-		"combs_h": a.clock.hours, "baited": false, "checked_day": floori(a.clock.hours / 24.0)}, true)
+		"combs_h": a.clock.hours, "baited": false, "checked_day": floori(a.clock.hours / 24.0), "forage_mult": forage_mult(a, pos)}, true)
 	var near := wild_bees_near(a, pos)
 	if near:
 		a.feedback.emit(pid, "You set the hive down. A swarm from the wild bees nearby may move in. Rub beeswax inside to draw them sooner.")
@@ -194,13 +239,19 @@ static func wild_bees_near(a: GameAuthority, pos: Vector3) -> bool:
 ## per hive and day, so it doesn't depend on when the pass runs. Called
 ## from the curing pass.
 static func check_swarm(a: GameAuthority, id: int, e: Dictionary) -> void:
-	if bool(e["bees"]):
-		return
 	var today := floori(a.clock.hours / 24.0)
 	var from := int(e["checked_day"]) + 1
 	if from > today:
 		return
 	e["checked_day"] = today
+	if bool(e["bees"]):
+		# Re-count the flowers once a day; keep the combs already made.
+		var fm := forage_mult(a, e["pos"])
+		if not is_equal_approx(fm, float(e.get("forage_mult", 1.0))):
+			e["combs"] = combs(a, e)
+			e["combs_h"] = a.clock.hours
+			e["forage_mult"] = fm
+		return
 	if not wild_bees_near(a, e["pos"]):
 		return
 	var c := hive_cfg(e)
@@ -217,6 +268,69 @@ static func check_swarm(a: GameAuthority, id: int, e: Dictionary) -> void:
 
 static func describe(a: GameAuthority, e: Dictionary) -> String:
 	var name := ItemDefs.item_name(str((e["stack"] as Dictionary)["item"]))
+	var fm := float(e.get("forage_mult", 1.0))
+	var flowers := "  ·  " + ("plenty of flowers nearby" if fm < 1.0 else ("no flowers nearby: slow" if fm > 1.0 else "some flowers nearby"))
 	if bool(e["bees"]):
-		return "%s: bees at work, %d of %d combs%s" % [name, combs(a, e), max_combs(e), " (smoked calm)" if smoked(a, e) else ""]
+		return "%s: bees at work, %d of %d combs%s%s" % [name, combs(a, e), max_combs(e), " (smoked calm)" if smoked(a, e) else "", flowers]
 	return "%s: empty%s%s" % [name, ", baited with beeswax" if bool(e["baited"]) else "", "" if wild_bees_near(a, e["pos"]) else ", no wild bees nearby"]
+
+
+# --- mead ------------------------------------------------------------------------------
+
+static func mead_cfg() -> Dictionary:
+	return cfg().get("mead", {})
+
+
+## A full, watertight container the player carries, for honey water.
+static func mead_vessel(a: GameAuthority, pid: int) -> Dictionary:
+	for pair in Inventory.stacks(a.inventory(pid)):
+		var st: Dictionary = pair[1]
+		if WaterContainers.holds_water(st["item"]) and not Sealing.leaks(st) \
+				and WaterContainers.water_l(st) >= WaterContainers.capacity(st["item"]) - 0.001 \
+				and int(st.get("brew_combs", 0)) < int(mead_cfg()["max_combs"]):
+			return st
+	return {}
+
+
+## Right-click with a honeycomb, not aimed at anything, while carrying a full
+## watertight container: dissolve the honey into it (the wax is kept).
+static func wants_mead(a: GameAuthority, pid: int, target: Dictionary) -> bool:
+	return target.get("kind", "") == "" and not mead_vessel(a, pid).is_empty()
+
+
+static func start_mead(a: GameAuthority, pid: int, addr: String) -> Dictionary:
+	var st := mead_vessel(a, pid)
+	if st.is_empty():
+		return a._fail(pid, "Fill a watertight container to the brim first.")
+	Inventory.remove(a.inventory(pid), addr, 1)
+	var wax := Quality.make_stack("beeswax")
+	if a.give_stack(pid, wax) <= 0:
+		a._spawn_item(wax, a.players[pid]["pos"])
+	st["brew_combs"] = int(st.get("brew_combs", 0)) + 1
+	st["brew_kcal"] = float(st.get("brew_kcal", 0.0)) + float(Survival.food_of("honeycomb").get("kcal", 0.0))
+	st["brew_h"] = a.clock.hours
+	a.inventory_changed.emit(pid)
+	a.feedback.emit(pid, "You squeeze the honey into the %s and keep the wax. Leave it sealed for about %s and it ferments into mead." % [
+		ItemDefs.item_name(st["item"]).to_lower(), Fires.game_time(float(mead_cfg()["ferment_hours"]))])
+	return {"ok": true, "action": "start_mead"}
+
+
+static func is_mead(a: GameAuthority, st: Dictionary) -> bool:
+	return st.has("brew_h") and a.clock.hours - float(st["brew_h"]) >= float(mead_cfg()["ferment_hours"])
+
+
+## Called for each sip from a container: honey water and mead feed you too.
+static func sip_extra(a: GameAuthority, v: Dictionary, st: Dictionary, sip: float) -> String:
+	if not st.has("brew_h"):
+		return ""
+	var cap := WaterContainers.capacity(st["item"])
+	var kcal := float(st["brew_kcal"]) * sip / maxf(cap, 0.001)
+	v["kcal"] = minf(float(Survival.cfg("nutrition")["max_kcal"]), float(v["kcal"]) + kcal)
+	return "Mead: sweet and warming (%+d kcal)." % roundi(kcal) if is_mead(a, st) else "Honey water (%+d kcal). It isn't mead yet." % roundi(kcal)
+
+
+## Emptied or refilled: the brew is gone.
+static func clear_brew(st: Dictionary) -> void:
+	st.erase("brew_h")
+	st.erase("brew_kcal")
+	st.erase("brew_combs")
