@@ -383,6 +383,14 @@ static func auto(name: String) -> String:
 			var fb := GameData.fire_cfg()
 			lines.append("A litre of water takes about %d game minutes on the embers to boil; food then boils in %d minutes. A pot holds %d portions per litre, and about %s of water steams away per game hour." % [
 				roundi(float(fb["heat_minutes_per_l"])), roundi(float(fb["boil_minutes"])), roundi(float(fb["portions_per_l"])), Units.volume(float(fb["boil_off_l_per_hour"]))])
+		"hot_stones":
+			var fh := GameData.fire_cfg()
+			var cl := PackedStringArray()
+			for m in fh["crack"]:
+				cl.append("%s %d%%" % [GameData.material(m).get("name", m), roundi(100.0 * float(fh["crack"][m][0]))])
+			lines.append("A stone is hot after about %d game minutes in a burning or glowing fire, and stays hot in the tongs for about %d. A litre of water needs about %s hot stones to boil; after that each stone keeps a litre boiling for about %d minutes. A fire holds %d stones. Chance a sound stone cracks on its first heating: %s; it rises with every heating, and weathered or flawed stones crack sooner." % [
+				roundi(float(fh["stone_heat_minutes"])), roundi(float(fh["stone_hot_minutes"])), str(snappedf(float(fh["stones_per_l"]), 0.1)),
+				roundi(float(fh["keep_minutes_l"])), int(fh["max_stones"]), ", ".join(cl)])
 		"ash":
 			var fa := GameData.fire_cfg()
 			lines.append("About %s per %s of wood burned. At %s the fire is choked: nothing new catches and it can't be lit. Once it has gone out, hold the left mouse button on the pit with a %s to scoop out the ash (one %s per spadeful). With no ash left, the spade fills the pit in." % [

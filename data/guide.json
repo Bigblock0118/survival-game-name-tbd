@@ -289,7 +289,20 @@
 						"[b]2. Add food.[/b] Right-click raw food onto the fire: with a pot on it, food goes into the pot instead of roasting. {auto:boiling}",
 						"[b]3. Take it out.[/b] E on the fire takes out the boiled food, then the pot itself with whatever water is left.",
 						"[b]Careful:[/b] if you put wood on the embers and the fire flares up, the bark catches and the pot burns, with anything in it. If it boils dry, it burns through. Embers only last about an hour, so don't wait too long.",
-						"Boiled food is about as filling as roasted, keeps more water, and greens lose a little. Boiling stones in a bigger container comes next."
+						"Boiled food is about as filling as roasted, keeps more water, and greens lose a little. For more at once, boil with hot stones in a {item:bark_tub} (see {entry:hot_stones|hot-stone boiling})."
+					]
+				},
+				{
+					"id": "hot_stones",
+					"title": "Boiling with hot stones",
+					"text": [
+						"[b]What you need:[/b] a {item:bark_tub} of water, {item:tongs}, a burning fire, and stones: {item:hammerstone|hammerstones} or {item:chert_nodule|chert nodules}.",
+						"[b]1. Heat the stones.[/b] Right-click stones onto the fire. They heat while it burns or glows.",
+						"[b]2. Set the tub down.[/b] Fill it at water, then right-click it onto the ground near the fire. Right-click raw food into it.",
+						"[b]3. Move the stones.[/b] With tongs, hold the left mouse button on the fire to lift out a hot stone, then on the tub to drop it in. Be quick: it cools in the tongs.",
+						"[b]4. Keep it boiling.[/b] Once it boils, each more stone keeps it going a while. Lift spent stones out with the tongs and put them back in the fire. E on the tub takes out the boiled food; with no food or stones in it, E picks the tub up.",
+						"{auto:hot_stones}",
+						"Stones crack in the heat. Granite lasts longest; limestone less; chert shatters soonest. A cracked stone is lost. A {item:bark_tub} also works as a bigger pot on embers."
 					]
 				},
 				{
@@ -325,6 +338,8 @@
 		"birch_bark": "Peel it off a standing birch (4 strips) or a birch log (6) by holding the left mouse button with a sharp flake.",
 		"billet": "Cut from a log with an axe (hold the left mouse button on it). Logs from trees you fell are green; dead fallen logs in the woods give dry raw timber.",
 		"spruce_root": "Dig for it near a standing spruce: loosening dirt or grass within {m:3} of the trunk turns up a root, up to four per tree. Split it into {item:root_lashing} with a sharp flake.",
+		"bark_tub": "Fold four {item:birch_bark} strips into a tub and lash the seams with {item:root_lashing}. It holds three times what a {item:bark_container} does: boil in it with hot stones on the ground, or set it on embers as a pot.",
+		"tongs": "Split a green {item:stick} partway with a sharp flake and bend the arms back: they grip a hot stone.",
 		"wood_ash": "Scoop it out of a cold fire pit with a {item:wooden_spade} (hold the left mouse button on the pit). It will be fertilizer once farming arrives.",
 		"firewood": "Split from {item:billet|raw timber}: drop it on the ground (Q) and hold the left mouse button on it with an axe. A hafted axe gives more firewood than a hand axe, which leaves more offcuts. Firewood keeps the timber's wood and dryness, and seasons twice as fast in a {entry:woodpile|woodpile}.",
 		"kindling": "Offcuts from splitting {item:billet|raw timber}, or made from {item:firewood} or a {item:stick} lying on the ground: hold the left mouse button on it with an axe (split it) or a {item:chert_flake} (shave it). Split kindling gets fuel going twice as fast as whole sticks.",

@@ -21,14 +21,14 @@ const GUIDE_PATH := "res://data/guide.json"
 const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", "surfaces", "mistakes", "fracture", "carry",
 	"flaws", "salvage", "repair", "skill",
 	"climate", "comfort", "body_stages", "wetness", "water", "energy", "diet", "foods", "rest", "respawn",
-	"fuel", "tinder", "fire_heat", "kindling", "splitting", "woodpile", "ash", "boiling"]
+	"fuel", "tinder", "fire_heat", "kindling", "splitting", "woodpile", "ash", "boiling", "hot_stones"]
 const SURVIVAL_PATH := "res://data/survival.json"
 const FIRE_PATH := "res://data/fire.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
 const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn"]
-const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash"]
+const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs"]
 const CRAFT_TOOLS := ["", "knap", "carve"]
 const RECIPE_KINDS := ["pattern", "steps", "repair"]
 
@@ -416,6 +416,20 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 	for iid in fr.get("woodpile_items", []):
 		if not items.has(iid):
 			errors.append("fire.json woodpile_items: unknown item '%s'" % iid)
+	# Hot stones (HotStones).
+	for k in ["stone_heat_minutes", "stone_hot_minutes", "max_stones", "stones_per_l", "keep_minutes_l", "cool_per_hour"]:
+		if not fr.has(k) or float(fr[k]) <= 0.0:
+			errors.append("fire.json: '%s' is missing or not above 0" % k)
+	for iid in fr.get("stone_items", []):
+		if not items.has(iid):
+			errors.append("fire.json stone_items: unknown item '%s'" % iid)
+	for m in fr.get("crack", {}):
+		var cr = fr["crack"][m]
+		if not materials.has(m) or typeof(cr) != TYPE_ARRAY or (cr as Array).size() != 2:
+			errors.append("fire.json crack: '%s' needs a known material and [base, per_use]" % m)
+	for iid in items:
+		if bool(items[iid].get("vessel", false)) and float(items[iid].get("holds_water_l", 0.0)) <= 0.0:
+			errors.append("item %s: a vessel must hold water (holds_water_l)" % iid)
 	for iid in items:
 		var d: Dictionary = items[iid]
 		var sp: Dictionary = d.get("tool", {}).get("split", {})

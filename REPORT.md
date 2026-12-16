@@ -2,7 +2,7 @@
 
 **Engine:** Godot 4.8 stable, GDScript only. Older reports are in `docs/` (M2 is `docs/REPORT_M2.md`).
 **Tests:**
-- Smoke test **504 / 504 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles; 9 for the fire pit and ash; 12 for water containers; 14 for boiling).
+- Smoke test **531 / 531 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles; 9 for the fire pit and ash; 12 for water containers; 14 for boiling; 27 for hot stones).
 - The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop. Since patch 2.1 it presses the real keys (right-click, E, Tab, F6, Esc, G) and exits with an error if a check fails; patch 2.2 adds the HUD prompts and the field guide.
 
 **Saves:** the save format is now version 8 (version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
@@ -168,6 +168,21 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
 
+## Also in this build: M4 hot-stone boiling in a bark tub (first draft)
+
+Built to Block's decisions ("Boiling" under M4 Fire in `ROADMAP.md`, including his choice of a 3-litre bark tub that works with hot stones or on embers). Rules in a new helper, `HotStones` (`scripts/gameplay/hot_stones.gd`); `Fires` and the authority forward to it. Numbers in `data/fire.json`.
+
+- Two new recipes: the **bark tub** (3 litres; 4 birch bark, 4 root lashing) and **wooden tongs** (from a stick).
+- Right-click a hammerstone or chert nodule onto a burning or glowing fire: it's hot after 30 game minutes. Every heating can crack it, granite least and chert most, more often with each heating and for weathered or flawed stones. A cracked stone is lost.
+- Right-click a filled tub onto the ground to set it down, then raw food into it. With tongs, hold left mouse on the fire to lift out a hot stone and on the tub to drop it in. A stone left in the tongs cools after 10 minutes.
+- A litre needs 1.5 hot stones to boil; each stone after that keeps a litre boiling 10 minutes. Spent stones go back to the fire with the tongs. E takes out the boiled food, then the tub once it's empty of food and stones.
+- The tub also works as a 6-portion pot on embers (the bark pot rules).
+- A set-down tub is a new entity (`vessel`); stones lying in a fire are stored on the fire. Old saves have neither, so they still load: no save version change.
+- Stones show in the fire (glowing when hot) and the tub shows its water (white when boiling). The crosshair box offers the actions; F1 help has a Stones line; the field guide has a "Boiling with hot stones" page.
+- Smoke test: 27 new checks.
+
+Not done yet: boiling partly spoiled food (with spoilage), and hide containers (with hide work).
+
 ## Also in this build: M4 boiling in a bark pot (first draft)
 
 Built to Block's decisions ("Boiling" under M4 Fire in `ROADMAP.md`). Rules in a new helper, `Boiling` (`scripts/gameplay/boiling.gd`), which `Fires` forwards to; numbers in `data/fire.json`.
@@ -180,7 +195,7 @@ Built to Block's decisions ("Boiling" under M4 Fire in `ROADMAP.md`). Rules in a
 - The fire shows the pot, its water and what's in it; the crosshair box offers the right actions; F1 help has a Boil line; the field guide has a "Boiling in a bark pot" page, and each food page says what it boils into.
 - Smoke test: 14 new checks. No save change.
 
-Not done yet: hot-stone boiling (stones heated in the fire, moved with tongs, cracking by stone type), and boiling partly spoiled food (with spoilage).
+Hot-stone boiling followed (see above).
 
 ## Also in this build: M4 bark water containers and spruce-root lashing (first draft)
 

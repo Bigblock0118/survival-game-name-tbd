@@ -201,6 +201,23 @@
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
 			"parts": [{"from": "input"}, {"from": "root_lashing"}]},
 
+		"bark_tub": {"name": "Bark tub (4 bark, 4 root lashing)", "input": "birch_bark", "output": "bark_tub", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Fold the bark sheets into a deep tub, white side in", "tool": "", "hits": 5, "seconds": 1.0, "uses": {"birch_bark": 3}},
+				{"verb": "Pierce stitch holes along the seams", "tool": "carve", "hits": 5, "seconds": 0.6},
+				{"verb": "Stitch the seams tight with root lashing", "tool": "", "hits": 6, "seconds": 1.0, "uses": {"root_lashing": 4}}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
+			"parts": [{"from": "input"}, {"from": "root_lashing"}]},
+
+		"tongs": {"name": "Wooden tongs (best from a green stick)", "input": "stick", "output": "tongs", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Split the stick partway down its length", "tool": "carve", "hits": 3, "seconds": 0.7},
+				{"verb": "Bend the arms apart and shape the jaws", "tool": "", "hits": 2, "seconds": 1.0}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95},
+			"parts": [{"from": "input"}]},
+
 		"core_flakes": {"name": "Sharp flakes from a core (2)", "input": "chert_core", "output": "chert_flake", "count": 2,
 			"kind": "steps", "verb": "Strike the last flakes off the core", "tool": "knap", "hits": 3, "seconds": 0.9,
 			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.85},

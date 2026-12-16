@@ -71,6 +71,7 @@ func _run() -> void:
 	_test_m4_fire_pit(_find_flat_site(200, 140))
 	_test_m4_water_containers(_find_flat_site(200, 140))
 	_test_m4_boiling(_find_flat_site(200, 140))
+	_test_m4_hot_stones(_find_flat_site(206, 146))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_save_load(site)
@@ -2431,6 +2432,136 @@ func _test_m4_boiling(site: Vector3i) -> void:
 	_select("bark_container")
 	r = authority.request_place(1, "", _fire_at(id))
 	check(not r.get("ok", true) and str(r.get("reason", "")).contains("Fill"), "an empty bark container won't go on the fire")
+	entities.remove(id)
+	_clear_inv()
+	authority.survival_frozen = false
+
+
+func _test_m4_hot_stones(site: Vector3i) -> void:
+	print("-- M4 hot stones: tongs, a bark tub, stones that crack")
+	var fc := GameData.fire_cfg()
+	authority.survival_frozen = true
+	_clear_inv()
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	_stand(at + Vector3(0, 0, -1.0))
+	# Cracking odds.
+	var gr := Quality.make_stack("hammerstone")
+	var ch := Quality.make_stack("chert_nodule")
+	check(HotStones.crack_chance(gr) < HotStones.crack_chance(ch), "granite cracks less often than chert (%.2f vs %.2f)" % [HotStones.crack_chance(gr), HotStones.crack_chance(ch)])
+	var used := gr.duplicate(true)
+	used["heatings"] = 3
+	var flawed := gr.duplicate(true)
+	flawed["state"]["parts"][0]["condition"] = "flawed"
+	check(HotStones.crack_chance(used) > HotStones.crack_chance(gr) and HotStones.crack_chance(flawed) > HotStones.crack_chance(gr),
+		"every heating, and a flaw, make a crack more likely")
+	# A burning fire beside the spot for the tub.
+	var f := Fires.make_fire(at + Vector3(1.0, 0, 0))
+	f["stage"] = "fuel"
+	f["burn_h"] = 5.0
+	var id := entities.add(f, true)
+	f = entities.get_entity(id)
+	for i in 4:
+		authority.give_stack(1, Quality.make_stack("hammerstone"))
+	for i in 4:
+		_select("hammerstone")
+		var rs := authority.request_place(1, "", _fire_at(id))
+		check(i > 0 or rs.get("action", "") == "heat_stone", "right-click a hammerstone onto the fire to heat it (%s)" % rs.get("reason", rs.get("action", "")))
+	check((f["stones"] as Array).size() == 4 and authority.count_item(1, "hammerstone") == 0, "four stones lie in the fire")
+	authority.survived_until = clock.hours
+	_pass_hours(float(fc["stone_heat_minutes"]) / 60.0 - 0.05)
+	check(HotStones.hot_count(f) == 0, "not hot yet after %d minutes" % roundi(float(fc["stone_heat_minutes"]) - 3.0))
+	_pass_hours(0.07)
+	var hot := HotStones.hot_count(f)
+	check(hot >= 3, "after about %d minutes they're hot (%d hot, %d cracked)" % [roundi(float(fc["stone_heat_minutes"])), hot, 4 - (f["stones"] as Array).size()])
+	check(" ".join(Fires.describe(f)).contains("Stones in it"), "the fire lists its stones")
+	# The tub: set it down with a litre in it, add food.
+	var tub := Quality.make_stack("bark_tub")
+	tub["water_l"] = 1.0
+	authority.give_stack(1, tub)
+	_select("bark_tub")
+	var r := authority.request_place(1, "", _top_target(site))
+	var vid: int = r.get("id", -1)
+	var v := entities.get_entity(vid)
+	check(r.get("action", "") == "set_down" and not v.is_empty() and v["type"] == "vessel" and authority.count_item(1, "bark_tub") == 0,
+		"right-click a filled bark tub onto the ground sets it down (%s)" % r.get("reason", ""))
+	if v.is_empty():
+		entities.remove(id)
+		return
+	authority.give(1, "fish_raw", 1)
+	_select("fish_raw")
+	r = authority.request_place(1, "", _fire_at(vid))
+	check(r.get("action", "") == "boil" and (v["food"] as Array).size() == 1, "raw fish goes into the tub")
+	# Without tongs nothing moves.
+	_hold_last(ToolDefs.HAND)
+	tick(5000)
+	r = authority.request_swing(1, _fire_at(vid))
+	check(not r.get("ok", true), "bare hands can't move hot stones")
+	# Tongs: fire -> tub, until it boils.
+	_hold_last("tongs")
+	var moved := 0
+	for i in hot:
+		tick(5000)
+		r = authority.request_swing(1, _fire_at(id))
+		if r.get("action", "") != "take_stone":
+			break
+		tick(5000)
+		r = authority.request_swing(1, _fire_at(vid))
+		if r.get("action", "") == "drop_stone" and bool(r.get("hot", false)):
+			moved += 1
+	var need := ceili(float(fc["stones_per_l"]))
+	check(moved == hot and HotStones.boiling(v), "%d hot stones bring a litre to the boil (%d moved)" % [need, moved])
+	var boil_min := float(v["boil_h"]) * 60.0
+	check(absf(boil_min - float(fc["keep_minutes_l"]) * (moved - need + 1)) < 0.01,
+		"each stone from the boil on keeps a litre boiling %d minutes (%d min)" % [roundi(float(fc["keep_minutes_l"])), roundi(boil_min)])
+	_pass_hours(float(fc["boil_minutes"]) / 60.0 + 0.02)
+	var ready := (v["food"] as Array).filter(func(x): return bool(x.get("boiled", false))).size()
+	check(ready == 1, "the fish boils in the tub (%d min of boiling)" % roundi(boil_min))
+	r = authority.request_interact(1, _fire_at(vid))
+	check(r.get("action", "") == "take_boiled" and authority.count_item(1, "fish_boiled") == 1, "E takes out the boiled fish")
+	r = authority.request_interact(1, _fire_at(vid))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("stones"), "the tub can't be picked up with stones in it")
+	# A spent stone goes back to the fire; a stone that sat in the tongs too long is cold.
+	tick(5000)
+	r = authority.request_swing(1, _fire_at(vid))
+	check(r.get("action", "") == "take_spent" and not HotStones.held_stone(Inventory.held(authority.inventory(1))).is_empty(), "tongs lift a spent stone out of the tub")
+	tick(5000)
+	r = authority.request_swing(1, _fire_at(id))
+	check(r.get("action", "") == "heat_stone", "and put it back in the fire to heat again")
+	_pass_hours(float(fc["stone_heat_minutes"]) / 60.0 + 0.02)
+	tick(5000)
+	r = authority.request_swing(1, _fire_at(id))
+	_pass_hours(float(fc["stone_hot_minutes"]) / 60.0 + 0.05)
+	tick(5000)
+	r = authority.request_swing(1, _fire_at(vid))
+	check(r.get("action", "") == "drop_stone" and not bool(r.get("hot", true)), "a stone held too long has gone cold and does nothing")
+	# Empty the tub of stones and pick it up.
+	for i in 8:
+		if (v["stones"] as Array).is_empty():
+			break
+		tick(5000)
+		authority.request_swing(1, _fire_at(vid))
+		tick(5000)
+		authority.request_swing(1, _fire_at(id))
+	r = authority.request_interact(1, _fire_at(vid))
+	check(r.get("action", "") == "pick_up" and entities.get_entity(vid).is_empty() and authority.count_item(1, "bark_tub") == 1, "with the stones out, E picks the tub up")
+	# Cracking: a worn-out flawed chert nodule is sure to split.
+	var bad := Quality.make_stack("chert_nodule")
+	bad["state"]["parts"][0]["condition"] = "flawed"
+	bad["heatings"] = 10
+	check(_approx(HotStones.crack_chance(bad), 1.0), "a flawed chert nodule heated many times is sure to crack")
+	var n0 := (f["stones"] as Array).size()
+	(f["stones"] as Array).append({"stack": bad, "heat_h": 0.0, "hot": false})
+	_pass_hours(float(fc["stone_heat_minutes"]) / 60.0 + 0.02)
+	check((f["stones"] as Array).size() == n0, "it cracks apart in the fire and is lost")
+	# When the fire dies the stones cool and come back by hand.
+	f["stage"] = "out"
+	_pass_hours(0.02)
+	check(HotStones.hot_count(f) == 0, "stones in a dead fire cool")
+	var had := (f["stones"] as Array).size()
+	r = authority.request_interact(1, _fire_at(id))
+	check(had == 0 or (r.get("action", "") == "take_stone_hand" and (f["stones"] as Array).size() == had - 1), "E on a dead fire takes a cooled stone back")
+	# The tub works as a bigger pot on embers too.
+	check(Boiling.max_portions({"pot": {"stack": Quality.make_stack("bark_tub")}}) == roundi(float(fc["portions_per_l"]) * 3.0), "on embers the tub is a pot for %d portions" % roundi(float(fc["portions_per_l"]) * 3.0))
 	entities.remove(id)
 	_clear_inv()
 	authority.survival_frozen = false

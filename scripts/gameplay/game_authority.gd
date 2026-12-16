@@ -271,7 +271,11 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 			"fire":
 				if Fires.can_clear(tool_id):
 					return Fires.clear_seconds(tool_id, ht[1])
+				if HotStones.can_tong(tool_id):
+					return HotStones.tong_seconds(tool_id, ht[1])
 				return Fires.stroke_seconds(tool_id, ht[1]) if Fires.can_ignite(tool_id) else 0.0
+			"vessel":
+				return HotStones.tong_seconds(tool_id, ht[1]) if HotStones.can_tong(tool_id) else 0.0
 			"item":
 				var act := Firewood.action_for(tool_id, e.get("item", ""))
 				return Firewood.swing_seconds(tool_id, act, ht[1]) if act != "" else 0.0
@@ -421,6 +425,10 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 		return Workpieces.swing(self, pid, id)
 	if e["type"] == "fire":
 		return Fires.drill(self, pid, id, e, tool_id, q)
+	if e["type"] == "vessel":
+		if HotStones.can_tong(tool_id):
+			return HotStones.tongs_vessel(self, pid, id, e, tool_id, q)
+		return _fail(pid, "Move hot stones into the tub with tongs.")
 	if e["type"] == "item" and tool_id != ToolDefs.HAND:
 		return Firewood.swing(self, pid, id, e, tool_id, q)
 	if (e["type"] == "tree" or e["type"] == "log") and Gathering.can_strip(tool_id):
@@ -457,6 +465,8 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return Fires.interact(self, pid, int(target["id"]), e)
 				"woodpile":
 					return Woodpiles.interact(self, pid, int(target["id"]), e)
+				"vessel":
+					return HotStones.interact(self, pid, int(target["id"]), e)
 			feedback.emit(pid, TreeLogic.describe(e))
 			return {"ok": true, "action": "inspect"}
 		"voxel":
@@ -492,9 +502,13 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 			return Fires.add(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "woodpile":
 			return Woodpiles.add(self, pid, int(target["id"]), fe, addr)
+		if fe.get("type", "") == "vessel":
+			return HotStones.add_food(self, pid, int(target["id"]), fe, addr)
 	if WaterContainers.holds_water(item):
 		if target.get("kind", "") == "water":
 			return WaterContainers.fill(self, pid, addr, target)
+		if HotStones.is_vessel_item(item) and target.get("kind", "") == "voxel":
+			return HotStones.set_down(self, pid, addr, target)
 		return WaterContainers.drink(self, pid, addr)
 	if Woodpiles.starts_pile(item):
 		return Woodpiles.lay_new(self, pid, addr, target)

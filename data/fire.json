@@ -68,6 +68,17 @@
 	"portions_per_l": 2.0,
 	"boil_off_l_per_hour": 0.6,
 
+	"_stones_about": "Hot-stone boiling (decided by Block). Right-click a stone (stone_items: stream hammerstones of granite or limestone, chert nodules) onto a burning or glowing fire: it is hot after stone_heat_minutes. Every heating can crack it: chance = (base + per_use x earlier heatings) x the condition's factor, from crack (granite best, limestone fair, chert worst; ranked from published heating studies at Block's request). A cracked stone falls apart and is lost. Hot stones are moved with tongs (hold LMB with tongs on the fire to take one, on a bark tub to drop it in); a held stone cools after stone_hot_minutes. A set-down tub of water comes to the boil after stones_per_l hot stones per litre; each further stone keeps it boiling for keep_minutes_l / litres minutes; between stones it cools by cool_per_hour (share of the way to boiling). Food boils in the pot's boil_minutes of boiling time. Spent stones stay in the tub: take them out with tongs to reheat them.",
+	"stone_items": ["hammerstone", "chert_nodule"],
+	"stone_heat_minutes": 30.0,
+	"stone_hot_minutes": 10.0,
+	"max_stones": 6,
+	"crack": {"granite": [0.03, 0.02], "limestone": [0.12, 0.1], "chert": [0.3, 0.15]},
+	"crack_condition": {"sound": 1.0, "weathered": 1.6, "flawed": 2.5},
+	"stones_per_l": 1.5,
+	"keep_minutes_l": 10.0,
+	"cool_per_hour": 1.0,
+
 	"_cook_about": "Raw food with a cooks_into item cooks on a fire that is burning or glowing (kindling, fuel or embers) in cook_minutes; at most max_cooking portions at once. Cooking pauses while the fire is out.",
 	"cook_minutes": 12.0,
 	"max_cooking": 4

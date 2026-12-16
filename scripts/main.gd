@@ -509,6 +509,14 @@ func _target_info() -> Array:
 						acts.append(["Hold LMB", "Scoop out the ash (%s)" % Units.mass(Fires.ash_kg(e)), true])
 					else:
 						acts.append(["Hold LMB", "Fill in the fire pit", true])
+				elif HotStones.can_tong(tool):
+					var held := HotStones.held_stone(Inventory.held(authority.inventory(1)))
+					if not held.is_empty():
+						acts.append(["Hold LMB", "Put the stone back in the fire to heat", true])
+					elif HotStones.hot_count(e) > 0:
+						acts.append(["Hold LMB", "Lift out a hot stone (%d hot)" % HotStones.hot_count(e), true])
+					else:
+						acts.append(["Hold LMB", "No hot stones in it yet", false])
 				elif e["stage"] == "laid":
 					var need := Fires.strokes_needed(e, tool, _tool_q, Survival.craft_mult(authority.vitals(1)))
 					if need > 0:
@@ -539,6 +547,25 @@ func _target_info() -> Array:
 				title = wl[0].trim_suffix(".")
 				info = "  ·  ".join(wl.slice(1))
 				acts.append(["E", "Take the driest piece", true])
+			"vessel":
+				title = ItemDefs.item_name(e["stack"]["item"])
+				info = HotStones.describe(e).trim_prefix(title + ": ")
+				if HotStones.can_tong(tool):
+					var hs := HotStones.held_stone(Inventory.held(authority.inventory(1)))
+					if not hs.is_empty():
+						acts.append(["Hold LMB", "Drop the stone in" + ("" if HotStones.stone_hot(authority, hs) else " (it has gone cold)"), true])
+					elif not (e["stones"] as Array).is_empty():
+						acts.append(["Hold LMB", "Lift out a spent stone", true])
+				else:
+					acts.append(["Hold LMB", "Move hot stones into it with tongs", false])
+				var vfood: Array = e["food"]
+				var ready := vfood.filter(func(f): return bool(f.get("boiled", false))).size()
+				if ready > 0:
+					acts.append(["E", "Take the boiled food (%d)" % ready, true])
+				elif vfood.is_empty() and (e["stones"] as Array).is_empty():
+					acts.append(["E", "Pick it up", true])
+				else:
+					acts.append(["E", "Inspect", true])
 		var rmb := _rmb_action(t)
 		if not rmb.is_empty():
 			acts.append(rmb)
@@ -591,6 +618,10 @@ func _rmb_action(t: Dictionary) -> Array:
 	var name := ItemDefs.item_name(item).to_lower()
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "fire":
 		var fe := entities.get_entity(t["id"])
+		if HotStones.is_stone(item):
+			var room := (fe.get("stones", []) as Array).size() < int(GameData.fire_cfg()["max_stones"])
+			return ["RMB", "Lay the %s in the fire to heat (%d%% chance it cracks)" % [name, roundi(100.0 * HotStones.crack_chance(st))] if room
+				else "No room for more stones in the fire", room]
 		if WaterContainers.holds_water(item):
 			if Boiling.has_pot(fe):
 				return ["RMB", "There's already a pot on it", false]
@@ -613,7 +644,13 @@ func _rmb_action(t: Dictionary) -> Array:
 		if Woodpiles.stackable(item):
 			return ["RMB", "Stack the %s on the woodpile to dry" % name, true]
 		return ["RMB", "Only wood goes on a woodpile", false]
+	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "vessel":
+		if Boiling.boils(item):
+			return ["RMB", "Put the %s in the tub to boil" % name, true]
+		return []
 	if WaterContainers.holds_water(item):
+		if HotStones.is_vessel_item(item) and t.get("kind", "") == "voxel":
+			return ["RMB", "Set the %s down here (%s)" % [name, WaterContainers.level_text(st)], true]
 		if t.get("kind", "") == "water":
 			return ["RMB", "Fill the %s" % name, WaterContainers.water_l(st) < WaterContainers.capacity(item) - 0.0001]
 		if WaterContainers.water_l(st) > 0.0001:
