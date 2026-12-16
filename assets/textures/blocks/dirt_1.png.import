@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://0fgt46hu0ebj"
+path="res://.godot/imported/dirt_1.png-99b23d1fd8c6dc78c7b7884372087a76.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/dirt_1.png"
+dest_files=["res://.godot/imported/dirt_1.png-99b23d1fd8c6dc78c7b7884372087a76.image"]
+
+[params]
+

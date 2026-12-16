@@ -1,0 +1,42 @@
+{
+	"_note": "Block and item textures. Style rules: docs/texture_style.md. Every image is tile_size x tile_size and covers one 1 m block face; a 0.5 m cell shows its quarter. A face lists one or more variants (contiguous layers); the variant is picked per block by position. Faces: all, top, side, bottom (top/side/bottom override all). Blocks not listed keep their flat colour from VoxelDefs.COLORS (water is drawn separately).",
+	"tile_size": 64,
+	"block_dir": "res://assets/textures/blocks/",
+	"item_dir": "res://assets/textures/items/",
+	"entity_dir": "res://assets/textures/entities/",
+	"blocks": {
+		"DIRT": {"all": ["dirt_1", "dirt_2"]},
+		"GRASS": {"top": ["grass_top_1", "grass_top_2"], "side": ["grass_side"], "bottom": ["dirt_1", "dirt_2"]},
+		"GRANITE": {"all": ["granite_1", "granite_2"]},
+		"LOOSE_DIRT": {"all": ["loose_dirt"]},
+		"GRANITE_RUBBLE": {"all": ["granite_rubble"]},
+		"CUT_SOD": {"top": ["grass_top_1", "grass_top_2"], "side": ["dirt_1", "dirt_2"], "bottom": ["dirt_1", "dirt_2"]},
+		"CUT_DIRT": {"all": ["dirt_1", "dirt_2"]},
+		"BEDROCK": {"all": ["bedrock"]},
+		"LIMESTONE": {"top": ["limestone_top"], "side": ["limestone_side"], "bottom": ["limestone_top"]},
+		"CHERT": {"all": ["chert_rock"]},
+		"SAND": {"all": ["sand_1", "sand_2"]},
+		"GRAVEL": {"all": ["gravel"]},
+		"CLAY": {"all": ["clay"]},
+		"LOOSE_SAND": {"all": ["loose_sand"]},
+		"LOOSE_GRAVEL": {"all": ["loose_gravel"]},
+		"LOOSE_CLAY": {"all": ["loose_clay"]},
+		"LIMESTONE_RUBBLE": {"all": ["limestone_rubble"]},
+		"CHERT_RUBBLE": {"all": ["chert_rubble"]}
+	},
+	"_entities_note": "Trees and plants, drawn by EntityViews: bark.<species> on trunks, branches, stumps and logs; foliage.<species> on crowns (needles or leaves); plant.<species> is a cut-out sprite (RGBA) on crossed quads.",
+	"entities": {
+		"bark.oak": "bark_oak",
+		"bark.birch": "bark_birch",
+		"bark.pine": "bark_pine",
+		"bark.spruce": "bark_spruce",
+		"foliage.pine": "needles_pine",
+		"foliage.spruce": "needles_spruce",
+		"foliage.oak": "leaves_oak",
+		"foliage.birch": "leaves_birch",
+		"plant.nettle": "plant_nettle"
+	},
+	"items": {
+		"chert": "chert"
+	}
+}

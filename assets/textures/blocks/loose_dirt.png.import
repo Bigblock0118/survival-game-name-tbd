@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b711eudu4ch1q"
+path="res://.godot/imported/loose_dirt.png-4a87b11c921c91d7363c3ebb8aa25832.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/loose_dirt.png"
+dest_files=["res://.godot/imported/loose_dirt.png-4a87b11c921c91d7363c3ebb8aa25832.image"]
+
+[params]
+
