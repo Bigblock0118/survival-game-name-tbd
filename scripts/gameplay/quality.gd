@@ -167,7 +167,14 @@ static func describe(st: Dictionary) -> PackedStringArray:
 		lines.append("Durability %d / %d uses (x%.2f from quality)" % [int(st["dur"]), Durability.max_of(st),
 			float(Durability.max_of(st)) / maxf(1.0, Durability.base_of(st["item"]))])
 	if d.has("container"):
-		lines.append("Holds %d slots when worn on the back" % int(d["container"]["slots"]))
+		var g := Storage.grid(st.get("item", ""))
+		var ways: Array[String] = []
+		if d.get("wear", "") == "back":
+			ways.append("worn on the back")
+		if Storage.is_placeable(st.get("item", "")):
+			ways.append("set down as storage")
+		lines.append("Holds %d slots (%d x %d)%s" % [int(d["container"]["slots"]), g.x, g.y,
+			(" " + " or ".join(ways)) if not ways.is_empty() else ""])
 	lines.append_array(Survival.describe_food(st.get("item", "")))
 	var cure := Curing.describe_line(st)
 	if cure != "":

@@ -721,6 +721,9 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 			_err.call(w, "unknown tool action '%s'" % a)
 	if d.get("category", "") == "container" and int(d.get("container", {}).get("slots", 0)) < 1:
 		_err.call(w, "container needs slots")
+	var cg: Array = d.get("container", {}).get("grid", [])
+	if not cg.is_empty() and (cg.size() != 2 or int(cg[0]) * int(cg[1]) != int(d.get("container", {}).get("slots", 0))):
+		_err.call(w, "container grid must be [columns, rows] with columns x rows = slots")
 	if d.get("category", "") == "food":
 		var fd: Dictionary = d.get("food", {})
 		if fd.is_empty() or float(fd.get("kcal", -1.0)) < 0.0 or float(fd.get("bulk", 0.0)) <= 0.0:

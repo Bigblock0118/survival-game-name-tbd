@@ -216,6 +216,16 @@ Bowls and sealable food storage come in the Stone Age: in M4, with spoilage and 
   - Hide bags come with hide work (M4.1), and pottery jars with M8.
 - **What sealing does:** a sealed container slows spoilage and keeps out damp, in line with "preservation stacks with container quality" (see "Storage and preservation" under "Deferred features"). An open bowl or basket gives no protection. How much each container slows spoilage is first-draft tuning.
 
+### Storage and carrying containers (asked for by Block, 2026-12-16)
+
+Block asked for proper item storage: early backpacks and placed storage such as baskets and chests, made the way each era made them, and asked for them and the systems needed to craft them to be built (2026-12-16). Design: [proposal](https://claude.ai/artifact/YTaR1eESKiYwuouYjUdsjq).
+
+- **A slot grid like Minecraft and Vintage Story (decided by Block, 2026-12-16):** every container is a grid of slots, one stack per slot, with its shape in data (`container.grid: [columns, rows]`). Opening placed storage shows its grid above your backpack and hotbar; drag, split and shift-click work across them.
+- **One system (first draft, `Storage`):** a placeable container is set down with right-click and becomes placed storage that keeps its contents; E opens it, right-click with an item puts the stack in, "Pick it up" in the panel takes it back. Small baskets are picked up full (`carry_full`); big storage must be emptied first. An empty container can be stored inside another; a full one can't. The M4 food stores (bark boxes, lined pits, PR #49) should fold into this system later, keeping their spoilage multipliers.
+- **Stone Age, built (first draft):** the bark basket (6 slots, 3 x 2, worn or set down), a woven grass basket (twined from cut grass and grass twine: 6 slots, 3 x 2, half the bark basket's weight; this places Block's "coiled or woven grass baskets") and a coiled grass storage basket (4 x 4, too big to wear).
+- **Stone Age, with later milestones (suggested, not yet decided):** a belt pouch (belt slot, small items) and hide bag with hide work in M4.1; a withy pack basket and large withy storage basket with M4.1's withies and weaving; a hide bag hung from a branch or tripod as the raised food cache; a split-plank box and the pack frame (already decided for M5) once planks can be split with wedges.
+- **Metal ages and later (suggested):** carved wooden chests with a lid (Copper and Bronze Age, chisel joints), leather satchels, iron-bound chests with a lock (Iron Age; the lock matters for co-op), and crates, barrels and a framed canvas knapsack (industrial). Pottery jars stay in M8.
+
 ## Status
 
 | Milestone | What | Status |
@@ -229,6 +239,7 @@ Bowls and sealable food storage come in the Stone Age: in M4, with spoilage and 
 | M4 | Fire and foraging | Fire, firewood, kindling and woodpiles: first draft built. Tall grass (asked for by Block): first draft built (latest). The rest of fire, plant foraging, spoilage and preservation: planned |
 | World gen 1 | A bigger world: biomes (forest, plains, hills), streams joining a river, ponds (decided by Block) | Planned (after M4, before M4.1) |
 | M4.1 | Fish, small game and wildlife: the first animals, hunting, trapping, fishing and butchering (decided by Block) | Planned |
+| Storage | Storage containers on a slot grid (asked for by Block; see "Storage and carrying containers") | Grid storage, set-down baskets, woven grass basket and coiled storage basket: first draft built |
 | Block storage | Block storage rework: 16-bit block states from `data/blocks.json`, chunk palettes, per-block data, shapes (decided by Block; see "Code structure") | Planned (before M5; chunk streaming builds on it) |
 | M5 | Building, with shelter, new block types and lighting (decided by Block) | Planned |
 | M6 | Stone Age playtest and tuning | Planned |
@@ -542,7 +553,7 @@ Everything that was on this list now sits in a milestone (Block asked for every 
 
 Added by the tall grass work and not yet placed:
 
-- Coiled or woven grass baskets: lighter than bark baskets but less sturdy (decided by Block; see "Tall grass" under M4).
+- Coiled or woven grass baskets: placed and built (see "Storage and carrying containers" under "Tool stages"). Lighter than bark baskets; "less sturdy" (decided by Block) waits for container wear (open question 35).
 - Medicinal plants and poisonous look-alikes (decided by Block; they need a health system): see "More wild plants" under M4.
 - Grass for farming and husbandry (decided by Block): mulch that holds soil moisture, compost that puts fertility back, and feed, hay and bedding for penned animals.
 
@@ -706,3 +717,9 @@ Raised by the hunting and tool research (numbered 25 to 31 after the tall grass 
 32. **World size for phase 1:** about 512 × 512 m to start (suggested), or larger? Kyle hasn't weighed in yet.
 33. **Water in phase 1:** still water at stepped levels only (suggested), or some flow (currents that move items, water refilling dug cells)?
 34. **Later world generation phases:** streaming built on the block storage rework, which lands first, both before M5 (order decided by Block, 2026-12-16; exact placement still open), and caves with M5 lighting and M8 mining (suggested). Not yet placed.
+
+Raised by storage containers (see "Storage and carrying containers"; suggestions, not decisions):
+
+35. **Container wear:** should baskets and bags wear out and spill when they break (suggested: yes, grass fastest, then bark, then hide), or last forever? This is how a grass basket would be "less sturdy".
+36. **Belt pouch timing:** bring the belt slot forward with a bark or grass pouch now, or wait for the hide pouch in M4.1 (suggested: wait)?
+37. **Container sizes:** grass basket and bark basket 3 x 2, storage basket 4 x 4 as built; later hide bag 4 x 2, plank box 5 x 4, chests 9 x 3? First-draft tuning.

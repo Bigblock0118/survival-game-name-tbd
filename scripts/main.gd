@@ -102,6 +102,7 @@ func _start_world() -> void:
 	guide_panel.setup()
 	craft_panel.guide_requested.connect(func(page): _open_guide(page, craft_panel.wp_id))
 	player.workpiece_opened.connect(_open_workpiece)
+	player.storage_opened.connect(_open_storage)
 	apply_quality(quality)
 	hud.message("Early spring, day 1. You have nothing. F1 shows the controls, Tab opens the inventory, G the field guide.", 10.0)
 	hud.message("Look for fallen sticks under the trees, stones along the stream and chert nodules on the limestone hill to the east. G → \"Your first day\" walks you through the first tools.", 14.0)
@@ -328,6 +329,16 @@ func _open_workpiece(id: int) -> void:
 		return
 	_close_panels()
 	craft_panel.open_on(id)
+	player.input_enabled = false
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+## E on placed storage: the inventory opens with its slot grid on top.
+func _open_storage(_id: int) -> void:
+	if get_tree().paused:
+		return
+	_close_panels()
+	inv_panel.open_store()
 	player.input_enabled = false
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
@@ -584,6 +595,11 @@ func _target_info() -> Array:
 				title = wl[0].trim_suffix(".")
 				info = "  ·  ".join(wl.slice(1))
 				acts.append(["E", "Take the driest piece", true])
+			"storage":
+				var sl := Storage.describe(e)
+				title = sl[0].get_slice(":", 0)
+				info = sl[0].get_slice(": ", 1)
+				acts.append(["E", "Open it", true])
 			"rack":
 				var rl := DryingRacks.describe(e)
 				title = rl[0].trim_suffix(".")
@@ -706,6 +722,10 @@ func _rmb_action(t: Dictionary) -> Array:
 		return ["RMB", "Only birch bark dries on the rack for now", false]
 	if DryingRacks.is_rack_item(item):
 		return ["RMB", "Set up the drying rack here", t.get("kind", "") == "voxel"]
+	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "storage":
+		return ["RMB", "Put the %s in" % name, true]
+	if Storage.is_placeable(item):
+		return ["RMB", "Set the %s down here as storage" % name, t.get("kind", "") == "voxel"]
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "vessel":
 		if Boiling.boils(item):
 			return ["RMB", "Put the %s in the tub to boil" % name, true]

@@ -597,6 +597,8 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			_vessel_mesh(e, root, mi, mat)
 		"rack":
 			_rack_mesh(e, root, mat)
+		"storage":
+			_storage_mesh(e, mi, mat)
 	mi.material_override = wood if wood != null else mat
 	root.add_child(mi)
 	add_child(root)
@@ -717,6 +719,30 @@ func _vessel_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 		w.material_override = wmat
 		w.position.y = 0.02 + 0.22 * fill
 		root.add_child(w)
+
+
+## Placed storage: a basket or box sized by its container "model" (radius
+## and height in metres), its surface art from assets/textures/storage/
+## <item>.png wrapped round it (flat colour if there is none).
+func _storage_mesh(e: Dictionary, mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
+	var item: String = e["item"]["item"]
+	var md: Array = Storage.cdef(item).get("model", [0.18, 0.3])
+	var r := float(md[0])
+	var h := float(md[1])
+	var m := CylinderMesh.new()
+	m.top_radius = r
+	m.bottom_radius = r * 0.85
+	m.height = h
+	m.radial_segments = 12
+	m.rings = 1
+	mi.mesh = m
+	mi.position.y = h * 0.5
+	mat.albedo_color = item_color(e["item"])
+	var path := "res://assets/textures/storage/%s.png" % item
+	if ResourceLoader.exists(path):
+		mat.albedo_color = Color.WHITE
+		mat.albedo_texture = load(path)
+		mat.uv1_scale = Vector3(maxf(1.0, roundf(TAU * r / 0.4)), 1.0, 1.0)
 
 
 ## A drying rack: two A-frame legs, a crossbar, and the bark hung over it.

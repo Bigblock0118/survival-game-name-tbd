@@ -157,6 +157,26 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
 
+## Also in this build: storage containers on a slot grid (first draft)
+
+Asked for by Block: proper item storage, early backpacks and placed containers, made the way each era made them. Design: [proposal](https://claude.ai/artifact/YTaR1eESKiYwuouYjUdsjq); the plan by era is in `ROADMAP.md` ("Storage and carrying containers").
+
+| What | How it works now |
+|---|---|
+| Slot grids (decided by Block) | Every container is a grid of slots, like Minecraft and Vintage Story: bark and grass baskets 3 x 2, the storage basket 4 x 4. Its shape is data (`container.grid`). |
+| Setting storage down | Right-click a basket onto the ground. It keeps what is in it. E opens it: its grid shows above your basket and hotbar. Drag, Ctrl+drag, right-click split and shift-click all work between the two. Walking away closes it. |
+| Putting things in quickly | Right-click a held stack onto placed storage. |
+| Picking it up | "Pick it up" in the panel. A basket comes back with its contents; the storage basket has to be emptied first. An empty basket can be stored inside another; a full one can't. |
+| Woven grass basket | Twined from 10 cut grass and 3 grass twine (steps recipe). Worn on the back, 6 slots, half the bark basket's weight. |
+| Coiled grass storage basket | 24 cut grass and 6 grass twine, the coils pierced with a flake. 16 slots; too big to wear. |
+| Art | Icons for both new baskets, and woven, coiled and birch-bark surfaces wrapped round placed baskets (`assets/textures/storage/`; generators `storage_tex.py` and `icons_storage.py` in the project's texture folder). |
+
+Code: `Storage` (new helper) holds the rules; the authority only gained `inventory_view`, `request_store_close` and `request_store_take_up` and forwards E and right-click. `Inventory` understands a `store:N` area that exists only in `Storage.view`, so open storage is never saved into the player. Saves: the format only gains a new entity type, so `SaveSystem.VERSION` stays as it is and older saves still load.
+
+Not built yet: container wear, the belt pouch, hide bags, withy baskets, the plank box, the pack frame and chests (see the roadmap). The M4 food stores (PR #49) use their own `store` entity and should fold into this system later.
+
+Tests: 24 new smoke-test checks (crafting both baskets, setting down, opening, moving, splitting, shift-click, right-click deposit, picking up full and empty, walking away). The boot test still passes.
+
 ## Also in this build: `game_authority.gd` split into helpers
 
 Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes in play: it is the same code, moved. `game_authority.gd` went from 1,152 to about 700 lines and keeps only the `request_*` gateway, the shared checks (reach, swing rate, room, wear) and the wiring. The rules moved into four new static helpers, each given the authority so every change still goes through it:

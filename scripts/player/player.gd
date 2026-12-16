@@ -6,6 +6,7 @@ extends Node3D
 signal target_changed(target: Dictionary)
 signal swing_result(result: Dictionary, target: Dictionary)
 signal workpiece_opened(id: int)
+signal storage_opened(id: int)
 
 const WALK := 4.3
 const SPRINT := 6.8
@@ -110,6 +111,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				var r := authority.request_interact(player_id, target)   # loose: scooped in _process
 				if r.get("action", "") == "workpiece":
 					workpiece_opened.emit(int(r["id"]))
+				elif r.get("action", "") == "open_storage":
+					storage_opened.emit(int(r["id"]))
 				_tool_changed()
 		elif event.keycode == KEY_Q:
 			_drop(event.ctrl_pressed)
