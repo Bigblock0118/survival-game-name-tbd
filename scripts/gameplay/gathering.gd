@@ -317,6 +317,12 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 			"woodpile":
 				if Woodpiles.cure(e, hours):
 					a.entities.changed(id)
+			"fire":
+				Spoilage.step_entries(a, e["cook"], e["pos"], hours, a.clock.hours, e)
+				if Boiling.has_pot(e):
+					Spoilage.step_entries(a, e["pot"]["food"], e["pos"], hours, a.clock.hours, e)
+			"vessel":
+				Spoilage.step_entries(a, e["food"], e["pos"], hours, a.clock.hours)
 			"rack":
 				if DryingRacks.cure(e, hours):
 					a.entities.changed(id)
