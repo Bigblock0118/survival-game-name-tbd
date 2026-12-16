@@ -143,5 +143,36 @@
 		"water_c": 8.0,
 		"skin_c": 33.0,
 		"cool_per_c_hour": 0.15
+	},
+
+	"health": {
+		"_about": "M4 health (decided by Block): 0-100. Spoiled food lowers it now; animals, falls and injuries can later. It recovers by recover_per_hour while you are fed, watered, warm and rested (no hunger, thirst, cold or tiredness stage). At 0 you die. Stage effects are first-draft tuning.",
+		"start": 100.0,
+		"recover_per_hour": 1.5,
+		"stages": [
+			{"below": 70.0, "name": "Unwell", "speed": 1.0, "craft": 0.97, "sprint": true},
+			{"below": 40.0, "name": "Sick", "speed": 0.9, "craft": 0.9, "sprint": true},
+			{"below": 15.0, "name": "Gravely ill", "speed": 0.75, "craft": 0.8, "sprint": false}
+		],
+		"normal_name": "Healthy"
+	},
+
+	"spoilage": {
+		"_about": "M4 spoilage (decided by Block). Food spoils over game time (data/items.json spoil: keeps_h fresh, then rots_h until completely spoiled, at ref_c). Warmth speeds it up: the rate doubles every double_per_c degrees above ref_c and halves every double_per_c below, clamped to min_mult..max_mult; at or below freeze_c it almost stops (frozen_mult). Carried food feels the air plus any fire you stand by; food lying in the world feels the air plus nearby fires, and in daylight (sun_from_hour to sun_to_hour) under open sky it spoils sun_mult times faster. Stacks merge on their own only within auto_stack_within of each other's freshness (1.0 = a whole fresh life); by hand they always merge, averaging. Eating partly spoiled food that wasn't boiled costs up to health_loss health and kcal_loss kcal (at 100% spoiled) and gives less food. Boiling partly spoiled food makes it safe, but its quality drops by up to boiled_q_loss (food value scales with quality). Completely spoiled food becomes rotten_item. First-draft numbers.",
+		"ref_c": 10.0,
+		"double_per_c": 10.0,
+		"freeze_c": 0.0,
+		"frozen_mult": 0.05,
+		"min_mult": 0.1,
+		"max_mult": 8.0,
+		"sun_mult": 1.5,
+		"store": {"_about": "Food stores (decided by Block: set down; bowls are carried). pit_slots portions fit a lined storage pit, and the ground keeps food pit_cool_c cooler than the air. Box rates are on the box item (food_store), lining rates on the lining item (pit_lining).", "pit_slots": 12, "pit_cool_c": 6.0},
+		"sun_from_hour": 6.5,
+		"sun_to_hour": 19.0,
+		"auto_stack_within": 0.15,
+		"health_loss": 40.0,
+		"kcal_loss": 150.0,
+		"boiled_q_loss": 60.0,
+		"rotten_item": "rotten_food"
 	}
 }

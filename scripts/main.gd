@@ -367,6 +367,8 @@ func _quickload() -> void:
 	player.velocity = Vector3.ZERO
 	player._apply_look()
 	hud.message("Loaded quicksave (%.0f ms)." % r["ms"])
+	if not (r["unknown_blocks"] as PackedStringArray).is_empty():
+		hud.message("Unknown blocks in the save became placeholders: %s" % ", ".join(r["unknown_blocks"]))
 	if get_tree().paused:
 		_set_paused(false)
 
@@ -551,10 +553,17 @@ func _target_info() -> Array:
 						acts.append(["Hold LMB", "No hot stones in it yet", false])
 				elif e["stage"] == "laid":
 					var need := Fires.strokes_needed(e, tool, _tool_q, Survival.craft_mult(authority.vitals(1)))
-					if need > 0:
+					if need > 0 and Sparks.is_spark(tool):
+						var why := Sparks.refusal(authority, 1, e, tool) if not (e.get("tinder", {}) as Dictionary).is_empty() else "Put tinder on it first"
+						need = Sparks.strokes(authority, 1, tool, need)
+						if why == "":
+							acts.append(["Hold LMB", "Strike sparks: %d strikes (~%.0f s)" % [need, need * Fires.stroke_seconds(tool, _tool_q)], true])
+						else:
+							acts.append(["Hold LMB", why, false])
+					elif need > 0:
 						acts.append(["Hold LMB", "Drill an ember: %d strokes (~%.0f s)" % [need, need * Fires.stroke_seconds(tool, _tool_q)], true])
 					else:
-						acts.append(["Hold LMB", "Light it: needs a fire drill or bow drill", false])
+						acts.append(["Hold LMB", "Light it: needs a fire drill, bow drill or pyrite", false])
 				if not FireHardening.list(e).is_empty():
 					var hx: Dictionary = FireHardening.list(e)[FireHardening.list(e).size() - 1]
 					acts.append(["E", {"hardened": "Take the hardened stick off", "charred": "Take the charring stick off"}.get(
@@ -583,6 +592,20 @@ func _target_info() -> Array:
 				title = wl[0].trim_suffix(".")
 				info = "  ·  ".join(wl.slice(1))
 				acts.append(["E", "Take the driest piece", true])
+			"mortar":
+				var ml := Mortars.describe(e)
+				title = ml[0].get_slice(":", 0)
+				info = "  ·  ".join([ml[0].get_slice(": ", 1)] + Array(ml.slice(1)))
+				if Mortars.loaded(e) > 0:
+					acts.append(["Hold LMB", "Pound with the hammerstone" if Mortars.is_pestle(tool) else "Pound it with a hammerstone", Mortars.is_pestle(tool)])
+				var nothing: bool = Mortars.loaded(e) == 0 and (e["done"] as Array).is_empty()
+				acts.append(["E", "Pick up the mortar" if nothing else "Take the food out", true])
+			"store":
+				var sl := FoodStores.describe(e)
+				title = sl[0].get_slice(":", 0)
+				info = "  ·  ".join([sl[0].get_slice(": ", 1)] + Array(sl.slice(1)))
+				var empty_store: bool = (e["stacks"] as Array).is_empty()
+				acts.append(["E", "Take food out" if not empty_store else ("Pick up the box" if e["kind"] == "box" else "Take up the lining"), true])
 			"rack":
 				var rl := DryingRacks.describe(e)
 				title = rl[0].trim_suffix(".")
@@ -628,7 +651,7 @@ func _target_info() -> Array:
 		var secs: float = n * ToolDefs.swing_time(tool, bm, true, _tool_q)
 		title = VoxelDefs.material_name(bm)
 		acts.append(["Hold LMB", "Cut out an intact block: %d swings (~%.0f s)" % [n, secs], true])
-	elif VoxelDefs.HARVEST_CLASS[m] == VoxelDefs.CLASS_UNBREAKABLE:
+	elif VoxelDefs.harvest_class(m) == VoxelDefs.CLASS_UNBREAKABLE:
 		info = "Unbreakable"
 	else:
 		var action := ToolDefs.action_for(m)
@@ -642,7 +665,7 @@ func _target_info() -> Array:
 				var need := "a hammerstone" if action == "break" else "a digging tool"
 				acts.append(["Hold LMB", "%s it: needs %s (you hold %s)" % [verb, need, ToolDefs.label(tool).to_lower()], false])
 			else:
-				var into := VoxelDefs.material_name(VoxelDefs.BREAKS_TO[m]).to_lower()
+				var into := VoxelDefs.material_name(VoxelDefs.breaks_to(m)).to_lower()
 				acts.append(["Hold LMB", "%s into %s: %s" % [verb, into, _step_text(tool, m)], true])
 	var rmb2 := _rmb_action(t)
 	if not rmb2.is_empty():
@@ -673,6 +696,9 @@ func _rmb_action(t: Dictionary) -> Array:
 			if fe["stage"] != "embers":
 				return ["RMB", "Fire-harden the point once the fire is down to embers", false]
 			return ["RMB", "Lay the point in the embers to fire-harden it", FireHardening.list(fe).size() < int(GameData.fire_cfg()["max_hardening"])]
+		if HeatTreating.would_bury(fe, item):
+			var broom := HeatTreating.buried(fe).size() < int(HeatTreating.cfg()["max_buried"])
+			return ["RMB", "Bury the %s under the pit to heat-treat it" % name if broom else "No room to bury more stones here", broom]
 		if HotStones.is_stone(item):
 			var room := (fe.get("stones", []) as Array).size() < int(GameData.fire_cfg()["max_stones"])
 			return ["RMB", "Lay the %s in the fire to heat (%d%% chance it cracks)" % [name, roundi(100.0 * HotStones.crack_chance(st))] if room
@@ -701,8 +727,26 @@ func _rmb_action(t: Dictionary) -> Array:
 		return ["RMB", "Only wood goes on a woodpile", false]
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "rack":
 		if DryingRacks.hangs(item):
-			return ["RMB", "Hang the %s on the rack to dry" % name, DryingRacks.piece_count(entities.get_entity(t["id"])) < DryingRacks.max_pieces()]
-		return ["RMB", "Only birch bark dries on the rack for now", false]
+			var rk := entities.get_entity(t["id"])
+			var verb := "smoke" if Smoking.smokes(item) and not Smoking.fire_at(authority, rk["pos"]).is_empty() else "dry"
+			return ["RMB", "Hang the %s on the rack to %s" % [name, verb], DryingRacks.piece_count(rk) < DryingRacks.max_pieces()]
+		return ["RMB", "Only birch bark and raw fish, meat, cattail roots or nettle tops dry on the rack", false]
+	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "mortar":
+		if Mortars.grinds(item):
+			return ["RMB", "Put the %s in the mortar" % name, Mortars.loaded(entities.get_entity(t["id"])) < Mortars.MAX_LOAD]
+		return ["RMB", "Only acorns, dried cattail roots and red ochre grind in the mortar", false]
+	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "store":
+		var se := entities.get_entity(t["id"])
+		if Spoilage.perishable(item):
+			return ["RMB", "Store the %s" % name, FoodStores.count(se) < FoodStores.slots(se)]
+		return ["RMB", "Only food goes in a food store", false]
+	if FoodStores.is_box_item(item):
+		return ["RMB", "Set the box down here", t.get("kind", "") == "voxel"]
+	if FoodStores.is_lining(item) and t.get("kind", "") == "voxel" and t.get("normal", Vector3i.ZERO) == Vector3i(0, 1, 0) and FoodStores.is_pit_floor(authority, t["micro"]) \
+			and authority.count_item(1, item) >= FoodStores.lining_count(item):
+		return ["RMB", "Line the pit with %d %s to store food" % [FoodStores.lining_count(item), name], true]
+	if Mortars.is_mortar_item(item):
+		return ["RMB", "Set the mortar down here", t.get("kind", "") == "voxel"]
 	if DryingRacks.is_rack_item(item):
 		return ["RMB", "Set up the drying rack here", t.get("kind", "") == "voxel"]
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "vessel":
@@ -713,6 +757,8 @@ func _rmb_action(t: Dictionary) -> Array:
 		if HotStones.is_vessel_item(item) and t.get("kind", "") == "voxel":
 			return ["RMB", "Set the %s down here (%s)" % [name, WaterContainers.level_text(st)], true]
 		if t.get("kind", "") == "water":
+			if HotStones.is_vessel_item(item) and WaterContainers.water_l(st) >= WaterContainers.capacity(item) - 0.001:
+				return ["RMB", "Set the %s in the stream (for leaching acorns)" % name, true]
 			return ["RMB", "Fill the %s" % name, WaterContainers.water_l(st) < WaterContainers.capacity(item) - 0.0001]
 		if WaterContainers.water_l(st) > 0.0001:
 			return ["RMB", "Drink from the %s (%s left)" % [name, Units.volume(WaterContainers.water_l(st))], true]

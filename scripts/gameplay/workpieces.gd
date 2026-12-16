@@ -66,7 +66,7 @@ static func surface_at(a: GameAuthority, target: Dictionary) -> Dictionary:
 			if a.world.get_micro(above.x, above.y, above.z) != VoxelDefs.AIR:
 				return {"error": "No room on top."}
 			var m := a.world.get_micro(mc.x, mc.y, mc.z)
-			var surf := "stone" if VoxelDefs.HARVEST_CLASS[m] == VoxelDefs.CLASS_STONE else "ground"
+			var surf := "stone" if VoxelDefs.harvest_class(m) == VoxelDefs.CLASS_STONE else "ground"
 			var hit: Vector3 = target.get("position", GameAuthority.micro_center(mc))
 			var c := GameAuthority.micro_center(mc)
 			return {"pos": Vector3(clampf(hit.x, c.x - 0.2, c.x + 0.2), (mc.y + 1) * VoxelDefs.MICRO_SIZE,
@@ -187,7 +187,7 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	if r["kind"] == "pattern":
 		return a._fail(pid, "Press E to work it.")
 	_skip_optional(a, pid, id, e)
-	var sg := Crafting.current_stage(e)
+	var sg := stage_variant(a, pid, Crafting.current_stage(e))
 	var ht := a.held_tool(pid)
 	if bool(sg.get("optional", false)) and int(e["hits"]) == 0 and missing(a, pid, sg.get("uses", {})) != "":
 		# An optional last stage (sealing with pitch) with nothing to do it: finish without it.
@@ -223,6 +223,7 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 		a.inventory_changed.emit(pid)
 	if sg.has("glue"):
 		e["glued"] = float(sg["glue"])
+		e["glued_with"] = (sg["uses"] as Dictionary).keys()[0] if not (sg.get("uses", {}) as Dictionary).is_empty() else ""
 	if bool(sg.get("seal", false)):
 		e["sealed"] = true
 	var ss := Crafting.stages(r)
@@ -248,13 +249,27 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	return out
 
 
+## A stage with alternatives ("alt": [{"uses", "glue"}], such as ochre pitch
+## instead of plain pitch): the first alternative the player has everything
+## for replaces the stage's uses and glue; otherwise the stage as written.
+static func stage_variant(a: GameAuthority, pid: int, sg: Dictionary) -> Dictionary:
+	for alt in sg.get("alt", []):
+		if missing(a, pid, alt.get("uses", {})) == "":
+			var v := sg.duplicate()
+			v["uses"] = alt["uses"]
+			if alt.has("glue"):
+				v["glue"] = alt["glue"]
+			return v
+	return sg
+
+
 ## An optional stage (gluing with pitch) whose items the player doesn't have
 ## is skipped: the job moves on to the next stage.
 static func _skip_optional(a: GameAuthority, pid: int, id: int, e: Dictionary) -> void:
 	var ss := Crafting.stages(Crafting.recipe_of(e))
 	while int(e.get("stage", 0)) < ss.size() - 1 and int(e["hits"]) == 0:
 		var sg: Dictionary = ss[int(e.get("stage", 0))]
-		if not bool(sg.get("optional", false)) or missing(a, pid, sg.get("uses", {})) == "":
+		if not bool(sg.get("optional", false)) or missing(a, pid, stage_variant(a, pid, sg).get("uses", {})) == "":
 			return
 		e["stage"] = int(e.get("stage", 0)) + 1
 		a.feedback.emit(pid, "No %s: skipping \"%s\"." % [Crafting._uses_text(sg["uses"]), str(sg["verb"]).to_lower()])

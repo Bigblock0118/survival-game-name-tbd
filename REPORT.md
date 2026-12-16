@@ -5,7 +5,7 @@
 - Smoke test **597 / 597 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles; 9 for the fire pit and ash; 12 for water containers; 14 for boiling; 27 for hot stones; 13 for the drying rack; 11 for fire-hardening; 11 for spruce resin glue; 12 for the stone knife; 10 for wild plants; 8 for cattail roots).
 - The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop. Since patch 2.1 it presses the real keys (right-click, E, Tab, F6, Esc, G) and exits with an error if a check fails; patch 2.2 adds the HUD prompts and the field guide.
 
-**Saves:** the save format is now version 11 (version 11, world details: springs, fords and marsh plants change the generated entity ids; version 10, moving water, saves pending water flow, floating items' step and breath; version 9, world generation phase 1, saves generated entities as changes only; version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
+**Saves:** the save format is now version 12 (version 12, world details: springs, fords and marsh plants change the generated entity ids; version 11, moving water, saves pending water flow, floating items' step and breath; version 10, block storage rework, saves chunk palettes as block names; version 9, world generation phase 1, saves generated entities as changes only; version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
 
 ## Decisions made for this milestone
 
@@ -159,14 +159,14 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 
 ## Also in this build: world details (first draft)
 
-Asked for by Block (2026-12-16). Smoke test 715 / 715 (15 new checks), boot test done.
+Asked for by Block (2026-12-16). Smoke test 850 / 850 after merging main (15 new checks), boot test done.
 
 - **Cold water:** standing or swimming in water cools your core by `cool_per_c_hour` for every degree `skin_c` (33) is above `water_c` (8), scaled by depth (full at chest height). An hour chest-deep at 15 °C air takes you from 37 to about 33 °C (moderate hypothermia); the same hour on land doesn't cool you. `Survival.water_chill_per_hour`.
 - **Fords:** three knee-deep crossings of the river (`gen_stats.ford_z`), gravel bed, dry gravel bars on both banks, 8 cobbles each.
 - **Springs:** each stream starts at a spring pool up in the hills (`VoxelWorld.springs`).
 - **Marsh edges:** reeds, rushes and sphagnum (new items, icons and plant sprites, `where: "marsh"` in `data/plants.json`) ring every pond and spring pool on low grass or clay; cattails also grow in pond shallows.
 - `water_dist` now counts every pond at any distance (it stopped at twice a pond's radius before, so it read far too high beside small pools).
-- **Not built yet:** unsafe pond water, which needs the health meter from the M4 spoilage and health PR (open question 36).
+- **Not built yet:** unsafe pond water, which is built once open question 37 is answered (the health meter it needs is on main now).
 
 ## Also in this build: moving water and swimming (first draft)
 
@@ -179,6 +179,21 @@ Asked for by Block. Numbers in the `water` section of `data/survival.json`.
 - **Floating items** (`scripts/gameplay/floating_items.gd`): items whose parts are all wood or fibre rise to the surface and drift with the current in fixed game-time steps until a bank or the map edge stops them; stone, earth and food sink.
 - **Tests:** 33 new checks (currents, floating, diving, swim speed, pulling out at a bank, wading drift, filling and spreading, never rising, air over natural water never filling, breath, drowning, recovery, wood floats and drifts, stone sinks).
 - Not built: water draining or levels dropping, water spreading over open ground, and items floating in still ponds being blown by wind.
+
+## Also in this build: block storage rework (step 1 of M5's groundwork)
+
+Decided by Block (open question 13, phasing in "Code structure" in `ROADMAP.md`). Nothing changes in play; this makes room for the many block types M5 building brings.
+
+- **Blocks come from `data/blocks.json`.** Each block type lists its properties there (solid, how it is dug, what it breaks into, toughness, what it yields, slumping, colour, the cells it splits into). `BlockRegistry` expands each type into numbered **block states**, one per combination of its properties (facing, species and so on, none used yet), up to 65,536. State 255 is kept free as the "subdivided" marker. Today's 20 blocks are states 0-19 in their old order, so the `VoxelDefs` constants stay; `GameData` checks this. The fixed arrays in `VoxelDefs` (`SOLID`, `HARVEST_CLASS`, `TOUGHNESS` and the rest) became functions (`VoxelDefs.solid(m)`, `harvest_class(m)`, `toughness(m)`, ...).
+- **Chunk palettes.** Chunks still store one byte per block and per cell, now an index into the chunk's own palette of up to 255 states. Every chunk starts with the shared identity palette (the first 64 states), so the world generator still writes state ids as raw bytes. A new state gets a palette entry when first placed, and entries nothing uses are dropped when the palette fills.
+- **Uniform chunks share one array.** Generated chunks that are all air (or all one block) share a single block array; a chunk copies it before its first edit. In the 512 m world that is 5,165 of 8,192 chunks, which brings static memory down from 205 MB to 188 MB.
+- **Per-block data.** A sparse layer per chunk for values that change with game time but not the look (moisture, fertility, crop growth, a beam's ID): each value is kept with the game time it was set. Replacing a block clears its data, and replacing a cell clears that cell's. Nothing uses it yet; farming and beams will.
+- **Saves.** Chunk palettes are saved as block names, so adding, removing or reordering block types never breaks a save again: a block the game no longer knows loads as an "unknown" placeholder and the load reports it. The save format is now **version 10** (world generation phase 1 took 9); older saves are refused.
+- **The mesher** translates each chunk's palette (and its neighbours') into states when it pads the chunk, so it draws any state. Its block tables (solid, colours, side faces) come with the snapshot.
+- **Performance** (measured on the old 256 m map against main at the time) is unchanged within noise: full mesh 1.98 ms per chunk (1.95 before), worst-case remesh 10.8 ms (10.6), world generation 212 ms (211), static memory 91.8 MB (92.6). Applying 5,000 random dig edits takes 132 ms (117 before).
+- **Next:** world generation phase 2 (chunk streaming) builds on this; then block shapes (posts, bedding, beams, roofs); then M5 content.
+
+Smoke test 687 / 687 with world generation phase 1 merged in (23 new checks: the registry and its order, state expansion past 255, shared uniform chunks, a reordered palette reading and meshing the same, states past the identity palette placed, meshed, saved and loaded, a full palette, compaction, unknown blocks on load, per-block data and its save). Boot test clean.
 
 ## Also in this build: world generation phase 1 (first draft)
 
@@ -202,6 +217,80 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 - `player_survival.gd` (`PlayerSurvival`): stepping the meters and fires, warmth, water depth, death and respawn, eating, drinking and sleeping.
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
+
+## Also in this build: M4 bowls and food storage (first draft)
+
+- Block chose "mix of both": bowls are carried; food stores are set down.
+- Bowls (`Bowls`): a wooden bowl (carving pattern on raw timber) or a folded birch-bark bowl (steps recipe). A bowl anywhere in the inventory is needed to put flour or meal on the fire as flatbread (`dough` key) and to eat gruel (`eat_from_bowl`).
+- Food stores (`FoodStores`, entity type `store`): a lidded bark box (steps recipe: fold, pierce, stitch, fit a lid, optional pitch seal) set down holds 6 portions; food in it spoils at 0.8x, or 0.5x sealed, out of the sun. A storage pit is lined on the floor of a hole at least one cell deep, walled in on all sides: 4 birch bark (0.5x) or 8 cut grass (0.65x); it holds 12 and the ground is 6 °C cooler. Right-click food in, E takes it out, then the box or the lining back.
+- Change: raw timber now has two pattern recipes (spade and bowl), so the "one pattern recipe names it" check passes the spade on its own, and a new check covers the choice. 15 new smoke checks.
+- The storage thread plans a general `Storage` system with the same entity type; whichever lands second folds into the other, keeping the per-store spoil rates.
+
+## Also in this build: M4 smoking food (first draft)
+
+- A new `Smoking` helper. A drying rack within 1.6 m of a fire that is burning or glowing (kindling, fuel or embers) is in its smoke. Raw fish and raw meat (`smokes_into`, `smoke_h`) hanging there smoke instead of drying: 16 and 24 game hours of smoke, against 30 and 36 to dry. Other rack food still dries, faster by the fire as before.
+- Smoked fish and smoked meat keep about two months (dried: one). In smoke, food spoils at 0.15x.
+- Suitable fuel: the fire remembers the last wood it burned (`wood`). Hardwood smoke gives quality 100; resinous softwood (spruce, pine) gives 75, which lowers the food value. Food already spoiling stays spoiled.
+- Rack HUD hint says "to smoke" beside a fire; rack inspect shows smoking progress; field guide sources; `GameData` validates `smokes_into`. 8 new smoke checks.
+
+## Also in this build: M4 heat-treating chert (first draft)
+
+- A new `HeatTreating` helper. Right-click a chert nodule or core onto a bare fire pit (out, or laid with nothing on it) to bury it (up to 4, in the fire's `buried` list). A fire burning over it (kindling or fuel) for 3 game hours treats it, embers at half rate. After 8 game hours with no fire the pit is cool, and E on the bare pit digs the stones out; digging hot is refused.
+- Treated stone gets a new stone condition, `heat_treated` (fracture x1.1, toughness x0.9, flaws 0–1): fewer accidental fractures while knapping and a better cutting edge. 10% craze in the heat and come out flawed.
+- Change: a chert nodule right-clicked onto a bare pit is now buried; on a laid or burning fire it still heats as a hot stone. Ash can't be cleared while stones are buried. HUD hint, field guide paragraph, `heat_treat` numbers in `data/fire.json`. 9 new smoke checks.
+
+## Also in this build: M4 flint and pyrite sparks (first draft)
+
+- Pyrite nodules are a dug plant species (`pyrite_nodules`) at `outcrop_edge`, rarer than ochre (density 0.15): a digging stick gets 1 nodule, and the spot shows another in 30 game days. `pyrite` is a new stone material.
+- A pyrite nodule is an improvised tool with an `ignite` block that has a new `spark` key. Held on the hotbar, it lights laid tinder through the same hold-LMB path as the drills, in a new `Sparks` helper.
+- It needs a flint or chert striker carried (sharp flake, chert nodule, chert core or hand axe). Without amadou the tinder must be at least 90% dry (dried birch bark or grass), and dry bark takes 11 strikes (about 4 s, against 12 s for a fire drill). Carrying amadou, the sparks are caught on it first: any tinder, half the strikes, and one amadou is used. Lighting never fails by chance.
+- The fire HUD shows strikes, or why the sparks won't catch. The field guide's Fire page has a Sparks paragraph. `GameData` validates the `spark` key. 9 new smoke checks.
+
+## Also in this build: M4 ochre in hafting glue (first draft)
+
+- Red ochre seams are a dug plant species (`ochre_seam`) at a new place, `outcrop_edge`: the grassy foot of the limestone hill. A digging stick gets 2 lumps, and the seam renews in 20 game days.
+- Red ochre grinds in the mortar to ochre powder. Ochre pitch is a steps recipe beside a fire: warm resin, stir in powder, and it makes 2.
+- Glue steps get alternatives. A new stage key, `alt: [{uses, glue}]`, makes the hafted axe and stone knife glue steps use ochre pitch first (x1.12), otherwise spruce pitch (x1.08), and they are skipped with neither. The quality breakdown names the glue used. `GameData` validates `alt`.
+- Smoke test: 6 new checks (665 passed, 0 failed).
+
+## Also in this build: M4 mortar and pestle (first draft)
+
+- A new `Mortars` helper and `mortar` entity. A stone mortar is a steps recipe on a hammerstone: peck a hollow with another hammerstone (10 strikes), then grind it smooth. Right-click it onto the ground to set it down.
+- Up to 4 portions of one grindable food go in the hollow (`grinds_into`, `grind_work` in `data/items.json`). Hold LMB with a hammerstone, which is the pestle and wears, to pound. Acorns grind into ground acorns, which leach in 12 game hours in the stream or 30 minutes of boiling. Dried cattail roots grind into cattail flour, which keeps about three months.
+- What flour and meal are for, after Block's list: cattail flour and acorn meal bake into flatbread on a fire (`cooks_into`) and boil into gruel (`boils_into`). Mixing dough with water waits for bowls.
+- E takes the ground food out first, then whatever is left unground, then the mortar. Food in a mortar keeps spoiling like food left out. The HUD and field guide are updated, and the rack hint now names the foods that dry.
+- Smoke test: 14 new checks (658 passed, 0 failed). Boot test clean. No save change.
+
+## Also in this build: M4 acorns and leaching (first draft)
+
+- Acorns lie on the ground under oaks (`oak_acorns` in `data/plants.json`, a new `under_oak` place). E gathers 6; they come back after 10 game days. Raw acorns are refused: too bitter with tannin.
+- Leaching in the stream (decided by Block): right-click stream water with a full bark tub to set it on the bed in the shallows (at most about 1 m deep). Acorns put in it become acorn meal after 36 game hours (`leach_h`). A tub in the stream takes nothing else; E takes the meal out, then the tub.
+- Boiling leaches them faster (decided by Block): acorns `boils_into` acorn meal after 60 game minutes of boiling (new per-item `boil_minutes`, used by both the bark pot and the hot-stone tub).
+- Field-guide sources for acorns and acorn meal (acorn meal was still marked F6-only).
+- Smoke test: 13 new checks (640 passed, 0 failed). No save change.
+
+## Also in this build: M4 food drying on the rack (first draft)
+
+- The drying rack now dries food as well as bark (decided by Block: food drying comes with spoilage). Food with `dries_into` and `dry_h` in `data/items.json` hangs one portion at a time: raw fish (30 game hours), raw meat (36), cattail roots (48) and nettle tops (12) become dried fish, dried meat, dried cattail root and dried nettle.
+- Drying runs 1.5x faster in daylight under open sky and 1.5x within a fire's warmth (`rack_food_*` in `data/fire.json`). While drying, food spoils at 0.35x the usual rate, and sun on a rack dries rather than spoils it. Fresh food comes off fresh; food that had started spoiling stays spoiled.
+- Dried foods keep a month (fish, meat), two months (nettle) or three (cattail root), weigh less, fill less and give no water. Each boils into its boiled version. Dried nettle has lost its sting.
+- The rack's inspect text shows each portion's drying progress. Field-guide source lines for the four dried foods.
+- Smoke test: 9 new checks (627 passed, 0 failed). Boot test clean. No save change.
+
+## Also in this build: M4 spoilage and the health meter (first draft)
+
+Built to Block's decisions in ROADMAP "Spoilage and preservation". The numbers are first-draft tuning in `data/survival.json` (`spoilage`, `health`) and `data/items.json` (`spoil` on each food).
+
+- **Spoilage** (`Spoilage`): every food has `keeps_h` (fresh life) and `rots_h` (time to spoil completely), in game hours at 10 °C. A stack's `spoil` is a fraction of its life: 0 to 1 fresh, 1 to 2 spoiling, and at 2 it becomes **rotten food** (a new "waste" item; compost later). Raw fish keeps 18 h, greens 36 h, cattail roots a week, leached acorn meal a month.
+- **Rate:** doubles every 10 degrees above 10 and halves below (clamped 0.1x to 8x), almost stops at 0 or below. Carried food feels the air plus the fire you stand by. Food lying in the world feels the air plus nearby fires, and spoils 1.5x faster in daylight under open sky. It steps with the curing pass (every 5 real seconds) in slices of at most 15 game minutes.
+- **Display:** fresh food shows "Raw fish x2 (fresh, 18 h)". Once it starts spoiling it shows "Spoiled raw fish x2, 58%". The inspect panel says how long it keeps.
+- **Stacks:** food merges on its own only within 0.15 of a fresh life; very different stacks stay apart, and dragging one onto another always merges them, averaging.
+- **Eating spoiling food unboiled:** you get less of its food value, lose up to 150 kcal, and lose up to 40 health (both at 100% spoiled).
+- **Boiling** a spoiling portion (pot or tub) gives fresh boiled food at lower quality (100 minus up to 60), and quality scales its food value. Roasting doesn't save it. Food on a fire or in a pot keeps its freshness.
+- **Health:** a new meter, 0 to 100, at the top of the HUD. It recovers 1.5 an hour while you're fed, watered, warm and rested, and at 0 you die ("illness"). Stages Unwell (below 70), Sick (40) and Gravely ill (15) slow crafting and, lower down, movement. Old saves have no health and start at 100. No save version bump: both new fields default when missing.
+- Field guide: a "Spoilage and health" page, and the food page no longer says foraging is missing.
+- Test changes on purpose: the ramps regrowth check now counts only what the second picking adds, because the first ramps can spoil over those 3 days.
+- Smoke test: 21 new checks (618 passed, 0 failed). Boot test clean.
 
 ## Also in this build: M4 foraging, part 2: cattail roots (first draft)
 

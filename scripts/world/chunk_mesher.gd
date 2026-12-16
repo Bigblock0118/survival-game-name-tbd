@@ -12,6 +12,10 @@ extends RefCounted
 ## Static functions, local variables and packed arrays scale normally. So this
 ## file has no inner classes and no object calls: everything is a static
 ## function working on packed arrays (packed arrays are passed by reference).
+##
+## Chunk bytes are palette indices; _pad translates them into block states
+## (16-bit) through each chunk's palette, so the rest works on state ids and
+## the block tables (solid, colours, side_as) that come with the snapshot.
 
 const P := 18
 const P2 := 324
@@ -53,7 +57,7 @@ static func _face(d: int) -> int:
 
 ## Vertex colour: shade and tint only on a textured face (the texture carries
 ## the colour); the material's flat colour on an untextured one.
-static func _col(colors: PackedColorArray, side_as: PackedByteArray, shade: PackedFloat32Array, tex: PackedInt32Array,
+static func _col(colors: PackedColorArray, side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array,
 		m: int, d: int, tint: float) -> Color:
 	var k: float = shade[d] * tint
 	if tex[m * BlockTextures.STRIDE + _face(d) * 2 + 1] > 0:
@@ -129,25 +133,43 @@ static func _face_indices(d: int, a: int, b: int) -> Vector2i:
 	return Vector2i(a + 15 * 16 + b * 256, (a + 1) + (b + 1) * P2)
 
 
-## Build the padded block array (18^3) plus a flat cell store: coff[p] is the
-## offset of block p's 8 cells in `cells`, or -1.
-static func _pad(snap: Dictionary, pad: PackedByteArray, coff: PackedInt32Array, cells: PackedByteArray) -> void:
+## A 256-entry lookup from palette index to block state (SUBDIV stays SUBDIV).
+static func _lut(palette: PackedInt32Array) -> PackedInt32Array:
+	var lut := PackedInt32Array()
+	lut.resize(256)
+	for i in palette.size():
+		lut[i] = palette[i]
+	lut[SUBDIV] = SUBDIV
+	return lut
+
+
+## Append a block's 8 cells as block states.
+static func _add_cells(cells: PackedInt32Array, raw: PackedByteArray, lut: PackedInt32Array) -> void:
+	for ci in 8:
+		cells.append(lut[raw[ci]])
+
+
+## Build the padded block-state array (18^3) plus a flat cell store: coff[p]
+## is the offset of block p's 8 cells in `cells`, or -1.
+static func _pad(snap: Dictionary, pad: PackedInt32Array, coff: PackedInt32Array, cells: PackedInt32Array) -> void:
 	var center: PackedByteArray = snap["center"]
+	var lut := _lut(snap["palette"])
 	for y in 16:
 		for z in 16:
 			var src := z * 16 + y * 256
 			var dst := 1 + (z + 1) * P + (y + 1) * P2
 			for x in 16:
-				pad[dst + x] = center[src + x]
+				pad[dst + x] = lut[center[src + x]]
 	var cm: Dictionary = snap["micro"]
 	for k in cm:
 		var x: int = k & 15
 		var z: int = (k >> 4) & 15
 		var y: int = k >> 8
 		coff[(x + 1) + (z + 1) * P + (y + 1) * P2] = cells.size()
-		cells.append_array(cm[k])
+		_add_cells(cells, cm[k], lut)
 	var nb: Array = snap["nblocks"]
 	var nm: Array = snap["nmicro"]
+	var npal: Array = snap["npalette"]
 	for d in 6:
 		var blocks = nb[d]
 		if blocks == null:
@@ -158,14 +180,15 @@ static func _pad(snap: Dictionary, pad: PackedByteArray, coff: PackedInt32Array,
 		else:
 			var bl: PackedByteArray = blocks
 			var micro: Dictionary = nm[d]
+			var nlut := _lut(npal[d])
 			for a in 16:
 				for b in 16:
 					var ix := _face_indices(d, a, b)
-					var m: int = bl[ix.x]
+					var m: int = nlut[bl[ix.x]]
 					pad[ix.y] = m
 					if m == SUBDIV:
 						coff[ix.y] = cells.size()
-						cells.append_array(micro[ix.x])
+						_add_cells(cells, micro[ix.x], nlut)
 
 
 static func build(snap: Dictionary) -> Dictionary:
@@ -178,25 +201,23 @@ static func build(snap: Dictionary) -> Dictionary:
 	var normals := PackedVector3Array(NORMALS)
 	var corners := PackedVector3Array(CORNERS)
 	var shade := PackedFloat32Array(SHADE)
-	var colors := PackedColorArray(VoxelDefs.COLORS)
-	var side_as := PackedByteArray(VoxelDefs.SIDE_AS)
-	# Texture layer table (BlockTextures.mesh_table, put in the snapshot on the
-	# main thread). Without one every face keeps its flat colour.
+	# Block tables (BlockRegistry, sized at least 256 so SUBDIV can be looked
+	# up), put in the snapshot on the main thread.
+	var colors: PackedColorArray = snap["colors"]
+	var side_as: PackedInt32Array = snap["side_as"]
+	var op: PackedByteArray = snap["solid"]
+	# Texture layer table (BlockTextures.mesh_table). Without one every face
+	# keeps its flat colour.
 	var tex: PackedInt32Array = snap.get("tex", PackedInt32Array())
-	if tex.size() < 256 * BlockTextures.STRIDE:
+	if tex.size() < op.size() * BlockTextures.STRIDE:
 		tex = PackedInt32Array()
-		tex.resize(256 * BlockTextures.STRIDE)
-	var op := PackedByteArray()
-	op.resize(256)
-	var solid := PackedByteArray(VoxelDefs.SOLID)
-	for m in solid.size():
-		op[m] = solid[m]
-	var pad := PackedByteArray()
+		tex.resize(op.size() * BlockTextures.STRIDE)
+	var pad := PackedInt32Array()
 	pad.resize(P * P * P)
 	var coff := PackedInt32Array()
 	coff.resize(P * P * P)
 	coff.fill(-1)
-	var cells := PackedByteArray()
+	var cells := PackedInt32Array()
 	_pad(snap, pad, coff, cells)
 
 	var ov := PackedVector3Array()

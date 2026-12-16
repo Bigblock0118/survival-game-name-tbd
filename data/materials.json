@@ -28,6 +28,8 @@
 			"traits": {"hardness": 88, "toughness": 35, "fracture": 90, "workability": 30, "density": 2600}},
 		"limestone": {"name": "Limestone", "category": "stone",
 			"traits": {"hardness": 40, "toughness": 45, "fracture": 25, "workability": 55, "density": 2500}},
+		"pyrite": {"name": "Pyrite", "category": "stone",
+			"traits": {"hardness": 65, "toughness": 40, "fracture": 30, "workability": 10, "density": 5000}},
 		"granite": {"name": "Granite", "category": "stone",
 			"traits": {"hardness": 75, "toughness": 82, "fracture": 10, "workability": 15, "density": 2700}},
 
@@ -60,7 +62,8 @@
 		"stone": {
 			"sound": {"name": "Sound", "mult": {}},
 			"weathered": {"name": "Weathered", "mult": {"hardness": 0.9, "toughness": 0.8, "fracture": 0.75}},
-			"flawed": {"name": "Flawed (cracked)", "mult": {"toughness": 0.55, "fracture": 0.5}}
+			"flawed": {"name": "Flawed (cracked)", "mult": {"toughness": 0.55, "fracture": 0.5}},
+			"heat_treated": {"name": "Heat-treated", "mult": {"fracture": 1.1, "toughness": 0.9}}
 		},
 		"fibre": {
 			"fresh": {"name": "Fresh", "mult": {"tensile": 0.8, "decay_resistance": 0.7}},
@@ -87,6 +90,7 @@
 		"percussor": {"name": "Striking stone", "category": "stone", "weights": {"toughness": 0.65, "hardness": 0.35}},
 		"binding": {"name": "Binding", "category": "fibre", "weights": {"tensile": 0.7, "flexibility": 0.3}},
 		"weave": {"name": "Woven body", "category": "fibre", "weights": {"flexibility": 0.4, "tensile": 0.2, "decay_resistance": 0.4}},
+		"vessel_wall": {"name": "Vessel wall", "category": "wood", "weights": {"toughness": 0.5, "decay_resistance": 0.5}},
 		"fuel": {"name": "Fuel", "category": "wood", "weights": {"heat_value": 1.0}},
 		"friction": {"name": "Fire drill wood", "category": "wood", "weights": {"workability": 0.7, "toughness": 0.3}},
 		"tinder": {"name": "Tinder", "category": "fibre", "weights": {"flexibility": 0.5, "decay_resistance": 0.5}}

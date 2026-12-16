@@ -1,8 +1,8 @@
 class_name DryingRacks
 extends RefCounted
 ## Drying racks (Milestone 4, decided by Block): bark dries only hung on a
-## rack, the same rack that will dry food once spoilage comes (decided by
-## Block). Called through GameAuthority, so every change still goes through it.
+## rack, and the same rack dries food now that spoilage exists (decided by
+## Block). Food portions hang one by one with "dry" (game hours done). Called through GameAuthority, so every change still goes through it.
 ##
 ## A rack is an entity {"type": "rack", "pos", "rack": the rack item's stack,
 ## "stacks": [stack]}, each stack an ordinary inventory stack (item, count, q,
@@ -22,7 +22,12 @@ static func is_rack_item(item_id: String) -> bool:
 
 
 static func hangs(item_id: String) -> bool:
-	return (cfg().get("rack_items", []) as Array).has(item_id)
+	return (cfg().get("rack_items", []) as Array).has(item_id) or dries(item_id)
+
+
+## Food that dries on the rack (M4: items.json dries_into).
+static func dries(item_id: String) -> bool:
+	return GameData.item(item_id).has("dries_into")
 
 
 static func max_pieces() -> int:
@@ -72,14 +77,17 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 		return a._fail(pid, "Too far away.")
 	var item: String = st["item"]
 	if not hangs(item):
-		return a._fail(pid, "Only birch bark dries on the rack for now.")
+		return a._fail(pid, "That doesn't dry on a rack. Birch bark and raw fish, meat, cattail roots or nettle tops do.")
 	if piece_count(e) >= max_pieces():
 		return a._fail(pid, "The rack is full (%d pieces)." % max_pieces())
 	var piece := Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
-	Woodpiles._put(e, piece)
+	if dries(item):
+		(e["stacks"] as Array).append(piece)   # each portion dries on its own
+	else:
+		Woodpiles._put(e, piece)
 	a.entities.changed(id)
-	var line := Curing.describe_line(piece)
+	var line := food_line(piece) if dries(item) else Curing.describe_line(piece)
 	a.feedback.emit(pid, "You hang the %s on the rack (%d of %d).%s" % [ItemDefs.item_name(item).to_lower(), piece_count(e), max_pieces(),
 		"  %s." % line if line != "" else "  It's already dry."])
 	return {"ok": true, "action": "hang", "id": id, "position": e["pos"]}
@@ -92,7 +100,9 @@ static func _driest(e: Dictionary) -> int:
 	var stacks: Array = e["stacks"]
 	for i in stacks.size():
 		var st: Dictionary = stacks[i]
-		var v := 1000.0 if Curing.rule_for(st).is_empty() else float(st.get("cure", 0.0))
+		var v := 1000.0 if Curing.rule_for(st).is_empty() and not dries(st["item"]) else float(st.get("cure", 0.0))
+		if dries(st["item"]):
+			v = float(st.get("dry", 0.0)) / dry_hours(st["item"]) * 48.0
 		if v > best_v:
 			best_v = v
 			best = i
@@ -131,8 +141,83 @@ static func cure(e: Dictionary, hours: float) -> bool:
 		var old: Array = e["stacks"]
 		e["stacks"] = []
 		for st in old:
-			Woodpiles._put(e, st)
+			if Spoilage.perishable(st["item"]) or dries(st["item"]):
+				(e["stacks"] as Array).append(st)
+			else:
+				Woodpiles._put(e, st)
 	return changed
+
+
+# --- food -------------------------------------------------------------------------
+
+static func dry_hours(item_id: String) -> float:
+	return maxf(0.01, float(GameData.item(item_id).get("dry_h", 24.0)))
+
+
+## Dry and spoil the food on a rack by `hours` ending at `now_h`. Drying is
+## faster in daylight under open sky and by a fire; it still spoils, more
+## slowly (sunlight doesn't add to spoiling on a rack: it dries). True if anything finished drying or rotted.
+static func dry_food(a: GameAuthority, e: Dictionary, hours: float, now_h: float) -> bool:
+	var food := []
+	for st in e["stacks"]:
+		if dries(st["item"]) or Spoilage.perishable(st["item"]):
+			food.append(st)
+	if food.is_empty() or hours <= 0.0:
+		return false
+	var c := cfg()
+	var pos: Vector3 = e["pos"]
+	var warm := 0.0
+	for f in a.entities.near(pos, float(c["radius_m"]), "fire"):
+		warm = maxf(warm, Fires.warmth_at(f, pos))
+	var fire := warm > 0.0
+	var smoke_f := Smoking.fire_at(a, pos)
+	var smoke_q := Smoking.smoke_quality(smoke_f) if not smoke_f.is_empty() else 0.0
+	var open_sky := a.world == null or a.world.ground_height_at(pos.x, pos.z, 64.0) <= pos.y + 1.5
+	var slices := maxi(1, ceili(hours / Spoilage.STEP_H))
+	var dt := hours / slices
+	var changed := false
+	for i in slices:
+		var t := now_h - hours + (i + 0.5) * dt
+		var sunny := open_sky and Spoilage.daylight(t)
+		var dry_m := (float(c["rack_food_sun_mult"]) if sunny else 1.0) * (float(c["rack_food_fire_mult"]) if fire else 1.0)
+		# On a rack the sun dries food rather than spoiling it.
+		var spoil_m := Spoilage.temp_mult(Survival.air_c(t) + warm) * float(c["rack_food_spoil_mult"])
+		for st in food:
+			var in_smoke := not smoke_f.is_empty() and Smoking.smokes(st["item"])
+			if Spoilage.advance(st, dt, spoil_m * (float(Smoking.cfg()["spoil_mult"]) if in_smoke else 1.0)):
+				changed = true
+				continue
+			if in_smoke:
+				if Smoking.advance(st, dt, smoke_q):
+					changed = true
+				continue
+			if dries(st["item"]):
+				st["dry"] = float(st.get("dry", 0.0)) + dt * dry_m
+				if float(st["dry"]) >= dry_hours(st["item"]):
+					_finish_drying(st)
+					changed = true
+	return changed
+
+
+## A portion that has dried: it becomes its dried item. Still fresh, it comes
+## off fresh; already spoiling, it stays spoiled (drying doesn't save it).
+static func _finish_drying(st: Dictionary) -> void:
+	var f := Spoilage.frac(st)
+	st["item"] = GameData.item(st["item"])["dries_into"]
+	st.erase("dry")
+	st.erase("spoil")
+	if f >= 1.0:
+		st["spoil"] = f
+
+
+## "Drying 40% (about 18 game hours left in shade, faster in sun or by a fire)"
+static func food_line(st: Dictionary) -> String:
+	if not dries(st["item"]):
+		return ""
+	var done := float(st.get("dry", 0.0))
+	var need := dry_hours(st["item"])
+	return "Drying %d%% (about %d game hours left in shade, faster in sun or by a fire); becomes %s" % [
+		int(100.0 * done / need), ceili(maxf(0.0, need - done)), ItemDefs.item_name(GameData.item(st["item"])["dries_into"]).to_lower()]
 
 
 ## Player-facing lines: what hangs on the rack and how dry it is.
@@ -140,6 +225,11 @@ static func describe(e: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	out.append("Drying rack: %d of %d pieces." % [piece_count(e), max_pieces()])
 	for st in e["stacks"]:
-		var line := Curing.describe_line(st)
+		var line := Smoking.line(st)
+		if line == "":
+			line = food_line(st) if dries(st["item"]) else Curing.describe_line(st)
+		if line == "" and Spoilage.perishable(st["item"]):
+			out.append("%d %s (dried)" % [int(st["count"]), Inventory.label(st).to_lower()])
+			continue
 		out.append("%d %s%s" % [int(st["count"]), Inventory.label(st).to_lower(), (": " + line) if line != "" else " (dry)"])
 	return out

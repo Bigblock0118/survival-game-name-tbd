@@ -118,6 +118,8 @@ static func announce_status(a: GameAuthority, pid: int, before: String, after: S
 	for i in mini(af.size(), labels.size()):
 		if i < b.size() and af[i] != b[i] and af[i] != "Asleep" and b[i] != "Asleep":
 			a.feedback.emit(pid, "%s: %s." % [labels[i], af[i]])
+	if af.size() > 6 and b.size() > 6 and af[6] != b[6]:
+		a.feedback.emit(pid, "Health: %s." % af[6])
 	if af.size() > 5 and b.size() > 5 and af[5] != b[5] and af[5] != "":
 		var groups: Dictionary = Survival.cfg("nutrition")["groups"]
 		for g in af[5].split(","):
@@ -158,7 +160,8 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	p["move_m"] = 0.0
 	p["active_until"] = -1.0
 	p["deaths"] = int(p.get("deaths", 0)) + 1
-	var why: String = {"hypothermia": "the cold (hypothermia)", "thirst": "thirst", "starvation": "starvation", "drowning": "drowning"}.get(cause, cause)
+	var why: String = {"hypothermia": "the cold (hypothermia)", "thirst": "thirst", "starvation": "starvation",
+		"illness": "illness (spoiled food)", "drowning": "drowning"}.get(cause, cause)
 	a.feedback.emit(pid, "You died of %s. Everything you carried lies where you fell (%d, %d)." % [why, roundi(at.x), roundi(at.z)])
 	a.inventory_changed.emit(pid)
 	a.player_died.emit(pid, cause, at)
@@ -205,13 +208,30 @@ static func eat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	var item: String = st["item"]
 	var v := a.vitals(pid)
 	var why := Survival.refuse_eat(v, item)
+	if why == "":
+		why = Bowls.eat_refusal(a, pid, item)
 	if why != "":
 		return a._fail(pid, why)
+	var worth := Spoilage.worth(st)
+	var bad := Spoilage.spoiled(st)
+	var name := Spoilage.display_name(st, ItemDefs.item_name(item)).to_lower()
 	Inventory.remove(a.inventory(pid), addr, 1)
-	Survival.eat(v, item)
+	Survival.eat(v, item, worth)
+	var kcal := float(Survival.food_of(item)["kcal"]) * worth
+	if bad > 0.0:
+		# Partly spoiled and not boiled: it makes you ill and leaves you
+		# hungrier (decided by Block).
+		var sp := Spoilage.cfg()
+		Survival.hurt(v, float(sp["health_loss"]) * bad)
+		var lost := float(sp["kcal_loss"]) * bad
+		v["kcal"] = maxf(0.0, float(v["kcal"]) - lost)
+		kcal -= lost
 	a.inventory_changed.emit(pid)
-	a.feedback.emit(pid, "You eat the %s (+%d kcal)." % [ItemDefs.item_name(item).to_lower(), int(Survival.food_of(item)["kcal"])])
-	return {"ok": true, "action": "eat", "item": item}
+	var msg := "You eat the %s (%+d kcal)." % [name, roundi(kcal)]
+	if bad > 0.0:
+		msg += "  It was going off: your stomach turns (health %d). Boil spoiling food to make it safe." % roundi(Survival.health(v))
+	a.feedback.emit(pid, msg)
+	return {"ok": true, "action": "eat", "item": item, "spoiled": bad}
 
 
 ## Lie down and sleep where you are (Z). Time runs faster once every player

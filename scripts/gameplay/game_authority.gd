@@ -282,6 +282,8 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 				return HotStones.tong_seconds(tool_id, ht[1]) if HotStones.can_tong(tool_id) else 0.0
 			"plant":
 				return Gathering.dig_plant_seconds(tool_id, ht[1]) if Gathering.plant_dug(e) and Gathering.can_dig_plant(tool_id) else 0.0
+			"mortar":
+				return Mortars.SWING_S if Mortars.is_pestle(tool_id) and Mortars.loaded(e) > 0 else 0.0
 			"item":
 				var act := Firewood.action_for(tool_id, e.get("item", ""))
 				return Firewood.swing_seconds(tool_id, act, ht[1]) if act != "" else 0.0
@@ -306,7 +308,7 @@ func work_progress(pid: int, target: Dictionary) -> float:
 			if ToolDefs.can_cut(tool_id, world.get_block(b.x, b.y, b.z)):
 				return float(work.get(work_key("cut", b), 0)) / ToolDefs.cut_swings(tool_id, world.get_block(b.x, b.y, b.z))
 			var m := world.get_micro(mc.x, mc.y, mc.z)
-			return float(work.get(work_key("cell", mc), 0.0)) / VoxelDefs.TOUGHNESS[m] if VoxelDefs.SOLID[m] == 1 else 0.0
+			return float(work.get(work_key("cell", mc), 0.0)) / VoxelDefs.toughness(m) if VoxelDefs.solid(m) else 0.0
 		"entity":
 			var e := entities.get_entity(int(target["id"]))
 			match e.get("type", ""):
@@ -441,6 +443,8 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 		if HotStones.can_tong(tool_id):
 			return HotStones.tongs_vessel(self, pid, id, e, tool_id, q)
 		return _fail(pid, "Move hot stones into the tub with tongs.")
+	if e["type"] == "mortar":
+		return Mortars.grind(self, pid, id, e, tool_id, q)
 	if e["type"] == "plant" and Gathering.plant_dug(e):
 		if Gathering.can_dig_plant(tool_id):
 			return Gathering.dig_plant(self, pid, id, e, tool_id, q)
@@ -487,6 +491,10 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return HotStones.interact(self, pid, int(target["id"]), e)
 				"rack":
 					return DryingRacks.interact(self, pid, int(target["id"]), e)
+				"mortar":
+					return Mortars.interact(self, pid, int(target["id"]), e)
+				"store":
+					return FoodStores.interact(self, pid, int(target["id"]), e)
 			if Embers.fungus_left(e) > 0:
 				return Embers.gather(self, pid, int(target["id"]), e)
 			feedback.emit(pid, TreeLogic.describe(e))
@@ -499,11 +507,11 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 			var m := world.get_micro(mc.x, mc.y, mc.z)
 			var left := 0
 			for v in world.get_cells(b.x, b.y, b.z):
-				if VoxelDefs.SOLID[v] == 1:
+				if VoxelDefs.solid(v):
 					left += 1
 			var extra := ""
 			if work.has(work_key("cell", mc)):
-				extra += "  Cell %.0f%% worked." % (100.0 * float(work[work_key("cell", mc)]) / VoxelDefs.TOUGHNESS[m])
+				extra += "  Cell %.0f%% worked." % (100.0 * float(work[work_key("cell", mc)]) / VoxelDefs.toughness(m))
 			if work.has(work_key("cut", b)):
 				extra += "  Spade cut in progress."
 			feedback.emit(pid, "%s. Block has %d/8 cells.%s" % [VoxelDefs.material_name(m), left, extra])
@@ -536,12 +544,25 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 			return HotStones.add_food(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "rack":
 			return DryingRacks.add(self, pid, int(target["id"]), fe, addr)
+		if fe.get("type", "") == "mortar":
+			return Mortars.add(self, pid, int(target["id"]), fe, addr)
+		if fe.get("type", "") == "store":
+			return FoodStores.add(self, pid, int(target["id"]), fe, addr)
+	if FoodStores.is_box_item(item):
+		return FoodStores.set_down_box(self, pid, addr, target)
+	if FoodStores.is_lining(item) and target.get("kind", "") == "voxel" and target.get("normal", Vector3i.ZERO) == Vector3i(0, 1, 0) \
+			and FoodStores.is_pit_floor(self, target["micro"]) and count_item(pid, item) >= FoodStores.lining_count(item):
+		return FoodStores.line_pit(self, pid, addr, target)
+	if Mortars.is_mortar_item(item):
+		return Mortars.set_down(self, pid, addr, target)
 	if Embers.is_ember(item):
 		return Embers.not_here(self, pid, addr)
 	if DryingRacks.is_rack_item(item):
 		return DryingRacks.set_up(self, pid, addr, target)
 	if WaterContainers.holds_water(item):
 		if target.get("kind", "") == "water":
+			if HotStones.is_vessel_item(item) and WaterContainers.water_l(st) >= WaterContainers.capacity(item) - 0.001:
+				return HotStones.set_in_stream(self, pid, addr, target)
 			return WaterContainers.fill(self, pid, addr, target)
 		if HotStones.is_vessel_item(item) and target.get("kind", "") == "voxel":
 			return HotStones.set_down(self, pid, addr, target)
