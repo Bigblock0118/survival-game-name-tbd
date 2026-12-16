@@ -141,7 +141,7 @@ static func clear_ash(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_i
 	if not a._rate_ok(pid, clear_seconds(tool_id, q)):
 		return {"ok": false, "reason": "rate"}
 	var res := {"ok": true, "action": "clear_ash", "completed": true}
-	if ash_kg(e) <= 0.0001 and not (FireHardening.list(e).is_empty() and (e.get("stones", []) as Array).is_empty()):
+	if ash_kg(e) <= 0.0001 and not (FireHardening.list(e).is_empty() and (e.get("stones", []) as Array).is_empty() and HeatTreating.buried(e).is_empty()):
 		return a._fail(pid, "Take the stones out first (press E, or use tongs while it burns).")
 	if ash_kg(e) <= 0.0001:
 		a.entities.remove(id)
@@ -188,7 +188,7 @@ static func drill(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 	if HotStones.can_tong(tool_id):
 		return HotStones.tongs_fire(a, pid, id, e, tool_id, q)
 	if not can_ignite(tool_id):
-		return a._fail(pid, "Light a fire with a fire drill or bow drill on the hotbar.")
+		return a._fail(pid, "Light a fire with a fire drill, bow drill or pyrite nodule on the hotbar.")
 	match str(e["stage"]):
 		"tinder", "kindling", "fuel":
 			return a._fail(pid, "It's already burning.")
@@ -198,15 +198,25 @@ static func drill(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 		return a._fail(pid, "Put a tinder bundle on it first (right-click with tinder).")
 	if choked(e):
 		return a._fail(pid, "The pit is choked with ash: clear it with a wooden spade first.")
+	var spark := Sparks.is_spark(tool_id)
+	if spark:
+		var why := Sparks.refusal(a, pid, e, tool_id)
+		if why != "":
+			return a._fail(pid, why)
 	if not a._rate_ok(pid, stroke_seconds(tool_id, q)):
 		return {"ok": false, "reason": "rate"}
 	var need := strokes_needed(e, tool_id, q, Survival.craft_mult(a.vitals(pid)))
+	if spark:
+		need = Sparks.strokes(a, pid, tool_id, need)
 	e["drill"] = int(e.get("drill", 0)) + 1
 	var res := {"ok": true, "action": "drill", "progress": float(e["drill"]) / need}
 	a._wear_held(pid, tool_id, -1, res)
 	if int(e["drill"]) < need:
 		if int(e["drill"]) == 1:
-			a.feedback.emit(pid, "Drilling: about %d strokes to an ember with this tinder." % need)
+			if spark:
+				a.feedback.emit(pid, "Striking sparks%s: about %d strikes." % [" onto amadou" if Sparks.has_amadou(a, pid) else " into the tinder", need])
+			else:
+				a.feedback.emit(pid, "Drilling: about %d strokes to an ember with this tinder." % need)
 		a.entities.changed(id)
 		return res
 	e["drill"] = 0
@@ -216,8 +226,11 @@ static func drill(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 	res["completed"] = true
 	res["lit"] = true
 	a.entities.changed(id)
-	a.feedback.emit(pid, "An ember! You tip it into the tinder and blow it into flame.%s" % (
-		"  The kindling catches." if ev.has("kindling") else "  Put dry kindling (sticks) on it quickly, before the tinder burns out."))
+	var how := "An ember! You tip it into the tinder and blow it into flame."
+	if spark:
+		how = "A spark takes in the amadou; you fold it into the tinder and blow it into flame." if Sparks.on_lit(a, pid) else "A spark catches in the dry tinder and you blow it into flame."
+	a.feedback.emit(pid, "%s%s" % [how,
+		"  The kindling catches." if ev.has("kindling") else "  Put dry kindling (sticks) on it quickly, before the tinder burns out."])
 	return res
 
 
@@ -259,6 +272,8 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	var item: String = st["item"]
 	var part := _part(st)
 	var c := cfg()
+	if HeatTreating.would_bury(e, item):
+		return HeatTreating.bury(a, pid, id, e, addr)
 	if HotStones.is_stone(item):
 		return HotStones.put_in_fire(a, pid, id, e, addr)
 	if FireHardening.hardenable(item):
@@ -268,6 +283,9 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	if Boiling.has_pot(e) and Boiling.boils(item):
 		return Boiling.add_food(a, pid, id, e, addr)
 	if GameData.item(item).has("cooks_into"):
+		var no_bowl := Bowls.dough_refusal(a, pid, item)
+		if no_bowl != "":
+			return a._fail(pid, no_bowl)
 		if (e["cook"] as Array).size() >= int(c["max_cooking"]):
 			return a._fail(pid, "There's no more room on the fire (%d portions)." % int(c["max_cooking"]))
 		(e["cook"] as Array).append(Spoilage.cook_entry(item, st))
@@ -394,6 +412,8 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 				cook.remove_at(cook.size() - 1)
 			a.entities.changed(id)
 			return {"ok": true, "action": "take_back", "item": st["item"]}
+		if not HeatTreating.buried(e).is_empty():
+			return HeatTreating.dig_out(a, pid, id, e)
 	a.feedback.emit(pid, " ".join(describe(e)))
 	return {"ok": true, "action": "inspect"}
 
@@ -414,6 +434,8 @@ static func _burn(e: Dictionary, pc: Dictionary) -> void:
 	var total := float(e["burn_h"]) + h
 	e["heat_v"] = (float(e["heat_v"]) * float(e["burn_h"]) + piece_heat(pc) * h) / maxf(total, 0.0001)
 	e["burn_h"] = total
+	if str(pc.get("material", "")) != "":
+		e["wood"] = pc["material"]   # what the fire smokes with (Smoking)
 
 
 ## Move the unlit pieces that can catch now into the fire. Returns the events
@@ -603,6 +625,9 @@ static func describe(e: Dictionary) -> PackedStringArray:
 	var hd := FireHardening.describe(e)
 	if hd != "":
 		out.append(hd)
+	var bt := HeatTreating.describe(e)
+	if bt != "":
+		out.append(bt)
 	var ns := (e.get("stones", []) as Array).size()
 	if ns > 0:
 		out.append("Stones in it: %d (%d hot)." % [ns, HotStones.hot_count(e)])
@@ -635,6 +660,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		var texts := step(e, dt)
 		texts.append_array(HotStones.step_fire(e, dt))
 		texts.append_array(FireHardening.step(e, dt))
+		texts.append_array(HeatTreating.step(e, dt))
 		if before != e["stage"] or cooked != cooked_count(e) + Boiling.boiled_count(e) or lay_n != (e["lay"] as Array).size() \
 				or had_pot != Boiling.has_pot(e) or stones != [(e.get("stones", []) as Array).size(), HotStones.hot_count(e), FireHardening.count_states(e)]:
 			a.entities.changed(int(e["id"]))

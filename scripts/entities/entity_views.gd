@@ -273,7 +273,7 @@ func _on_changed(id: int) -> void:
 		return
 	if e["type"] in SCATTER_TYPES:
 		_scatter_dirty = true
-	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar"]:
+	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "store"]:
 		_nodes[id].queue_free()
 		_nodes.erase(id)
 		_spawn_node(e, false)
@@ -599,6 +599,8 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			_rack_mesh(e, root, mat)
 		"mortar":
 			_mortar_mesh(e, root, mi, mat)
+		"store":
+			_store_mesh(e, mi, mat)
 	mi.material_override = wood if wood != null else mat
 	root.add_child(mi)
 	add_child(root)
@@ -745,6 +747,22 @@ func _mortar_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 	hollow.material_override = hm
 	hollow.position = Vector3(0, 0.205, 0)
 	root.add_child(hollow)
+
+
+func _store_mesh(e: Dictionary, mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
+	var bm := BoxMesh.new()
+	if e["kind"] == "box":
+		bm.size = Vector3(0.36, 0.24, 0.28)
+		mi.position = Vector3(0, 0.12, 0)
+		mat.albedo_color = Color(0.84, 0.8, 0.7)
+	else:
+		# Pit: a thin lining mat on the pit floor.
+		bm.size = Vector3(0.44, 0.03, 0.44)
+		mi.position = Vector3(0, 0.015, 0)
+		mat.albedo_color = Color(0.86, 0.84, 0.76) if e.get("lining", "") == "birch_bark" else Color(0.6, 0.62, 0.36)
+		if not (e["stacks"] as Array).is_empty():
+			mat.albedo_color = mat.albedo_color.darkened(0.25)
+	mi.mesh = bm
 
 
 func _rack_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:

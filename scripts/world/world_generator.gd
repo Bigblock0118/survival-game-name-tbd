@@ -634,6 +634,9 @@ func _place_scatter(n: Dictionary, trees: Array) -> Array:
 						p = dens if dist >= 1.3 and dist < STREAM_HALF_WIDTH - 0.2 else 0.0
 					"forest", "under_oak":
 						p = dens
+					"outcrop_edge":
+						var orr := outcrop_r(x, z, outcrop)
+						p = dens if orr >= 0.95 and orr < 1.4 else 0.0
 				if hash3(gx, 62 + salt, gz, seed) > p:
 					continue
 				if where == "stream_edge":

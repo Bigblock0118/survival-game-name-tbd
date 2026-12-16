@@ -239,7 +239,7 @@ static func auto(name: String) -> String:
 			lines.append("Each one multiplies the result by x%.2f (less as your skill grows). A recipe allows %s; one more ruins the piece. Ruined stone leaves some %s." % [
 				1.0 - float(GameData.craft_cfg()["mistake_penalty"]), ("%d" % lo) if lo == hi else "%d to %d" % [lo, hi], link("entry:salvage", "salvage")])
 		"fracture":
-			for cond in ["sound", "weathered", "flawed"]:
+			for cond in ["sound", "weathered", "flawed", "heat_treated"]:
 				var wp := {"src": Gathering.stack_of("chert_nodule", "chert", cond)}
 				lines.append("  •  %s chert: about %.0f%% per strike with an average hammerstone, %.0f%% with a fine one" % [
 					cond.capitalize(), 100.0 * Crafting.fracture_chance(wp, 50.0), 100.0 * Crafting.fracture_chance(wp, 90.0)])
@@ -248,7 +248,7 @@ static func auto(name: String) -> String:
 			lines.append("When a fracture happens, the extra cell breaks off along a flaw if one is next to it.")
 		"flaws":
 			var fl := PackedStringArray()
-			for cond in ["sound", "weathered", "flawed"]:
+			for cond in ["sound", "weathered", "flawed", "heat_treated"]:
 				var fr := GameData.flaw_range("stone", cond)
 				fl.append("%s %s" % [cond, ("%d" % int(fr[0])) if int(fr[0]) == int(fr[1]) else "%d-%d" % [int(fr[0]), int(fr[1])]])
 			lines.append("Flaws per nodule: %s. A strike on or next to a flaw is %.0f%% more likely to fracture, per flaw. Each flaw left inside the finished outline costs x%.2f quality." % [

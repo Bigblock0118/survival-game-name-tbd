@@ -170,6 +170,8 @@ static func dry_food(a: GameAuthority, e: Dictionary, hours: float, now_h: float
 	for f in a.entities.near(pos, float(c["radius_m"]), "fire"):
 		warm = maxf(warm, Fires.warmth_at(f, pos))
 	var fire := warm > 0.0
+	var smoke_f := Smoking.fire_at(a, pos)
+	var smoke_q := Smoking.smoke_quality(smoke_f) if not smoke_f.is_empty() else 0.0
 	var open_sky := a.world == null or a.world.ground_height_at(pos.x, pos.z, 64.0) <= pos.y + 1.5
 	var slices := maxi(1, ceili(hours / Spoilage.STEP_H))
 	var dt := hours / slices
@@ -181,8 +183,13 @@ static func dry_food(a: GameAuthority, e: Dictionary, hours: float, now_h: float
 		# On a rack the sun dries food rather than spoiling it.
 		var spoil_m := Spoilage.temp_mult(Survival.air_c(t) + warm) * float(c["rack_food_spoil_mult"])
 		for st in food:
-			if Spoilage.advance(st, dt, spoil_m):
+			var in_smoke := not smoke_f.is_empty() and Smoking.smokes(st["item"])
+			if Spoilage.advance(st, dt, spoil_m * (float(Smoking.cfg()["spoil_mult"]) if in_smoke else 1.0)):
 				changed = true
+				continue
+			if in_smoke:
+				if Smoking.advance(st, dt, smoke_q):
+					changed = true
 				continue
 			if dries(st["item"]):
 				st["dry"] = float(st.get("dry", 0.0)) + dt * dry_m
@@ -218,7 +225,9 @@ static func describe(e: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	out.append("Drying rack: %d of %d pieces." % [piece_count(e), max_pieces()])
 	for st in e["stacks"]:
-		var line := food_line(st) if dries(st["item"]) else Curing.describe_line(st)
+		var line := Smoking.line(st)
+		if line == "":
+			line = food_line(st) if dries(st["item"]) else Curing.describe_line(st)
 		if line == "" and Spoilage.perishable(st["item"]):
 			out.append("%d %s (dried)" % [int(st["count"]), Inventory.label(st).to_lower()])
 			continue
