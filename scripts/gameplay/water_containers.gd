@@ -1,0 +1,72 @@
+class_name WaterContainers
+extends RefCounted
+## Water containers (Milestone 4, decided by Block): birch bark stitched with
+## spruce-root lashing. Called through GameAuthority. A container is an
+## ordinary stack (stack size 1) whose "water_l" says how much it holds, up
+## to its item's holds_water_l. Right-click water with it to fill it;
+## right-click anywhere else to drink a sip from it. One sip is
+## survival.json hydration litres_per_sip and gives sip_amount water, the
+## same as a sip at the stream.
+
+
+static func holds_water(item_id: String) -> bool:
+	return float(GameData.item(item_id).get("holds_water_l", 0.0)) > 0.0
+
+
+static func capacity(item_id: String) -> float:
+	return float(GameData.item(item_id).get("holds_water_l", 0.0))
+
+
+static func water_l(st: Dictionary) -> float:
+	return float(st.get("water_l", 0.0))
+
+
+static func sip_l() -> float:
+	return float(Survival.cfg("hydration")["litres_per_sip"])
+
+
+## "Full", "Half full (0.5 l)" etc. through Units for the amount.
+static func level_text(st: Dictionary) -> String:
+	var w := water_l(st)
+	if w <= 0.0001:
+		return "empty"
+	return "%s of water" % Units.volume(w)
+
+
+## Right-click water with a container selected: fill it.
+static func fill(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
+	var st = Inventory.get_slot(a.inventory(pid), addr)
+	if st == null or not holds_water(st["item"]):
+		return a._fail(pid, "")
+	var mc: Vector3i = target.get("micro", Vector3i.ZERO)
+	if a.world.get_micro(mc.x, mc.y, mc.z) != VoxelDefs.WATER:
+		return a._fail(pid, "There's no water there.")
+	if not a._in_reach(pid, GameAuthority.micro_center(mc)):
+		return a._fail(pid, "Too far away.")
+	var cap := capacity(st["item"])
+	if water_l(st) >= cap - 0.0001:
+		return a._fail(pid, "It's already full.")
+	st["water_l"] = cap
+	a.inventory_changed.emit(pid)
+	a.feedback.emit(pid, "You fill the %s (%s). Right-click it anywhere to drink." % [ItemDefs.item_name(st["item"]).to_lower(), Units.volume(cap)])
+	return {"ok": true, "action": "fill", "position": target.get("position", Vector3.ZERO)}
+
+
+## Right-click with a container selected, not at water: drink one sip.
+static func drink(a: GameAuthority, pid: int, addr: String) -> Dictionary:
+	if not a.players.has(pid) or a._asleep(pid):
+		return a._fail(pid, "")
+	var st = Inventory.get_slot(a.inventory(pid), addr)
+	if st == null or not holds_water(st["item"]):
+		return a._fail(pid, "")
+	if water_l(st) <= 0.0001:
+		return a._fail(pid, "It's empty: right-click water with it to fill it.")
+	var v := a.vitals(pid)
+	if float(v["water"]) >= 99.5:
+		return a._fail(pid, "You're not thirsty.")
+	st["water_l"] = maxf(0.0, water_l(st) - sip_l())
+	if water_l(st) <= 0.0001:
+		st.erase("water_l")
+	Survival.drink(v)
+	a.inventory_changed.emit(pid)
+	return {"ok": true, "action": "drink", "water": float(v["water"]), "left_l": water_l(st), "position": a.players[pid]["pos"]}

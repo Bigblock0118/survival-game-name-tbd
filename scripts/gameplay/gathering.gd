@@ -80,6 +80,40 @@ static func strip(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 	return res
 
 
+# --- roots -------------------------------------------------------------------
+
+## Loosening soil near a standing tree whose species an item digs up (the
+## item's "dig" entry, e.g. spruce root near spruce) turns up one, up to
+## per_tree from each tree. Returns the item given, or "".
+static func dig_root(a: GameAuthority, pid: int, mc: Vector3i, m: int) -> String:
+	if m != VoxelDefs.DIRT and m != VoxelDefs.GRASS:
+		return ""
+	var at := GameAuthority.micro_center(mc)
+	for iid in GameData.items():
+		var dg: Dictionary = GameData.item(iid).get("dig", {})
+		if dg.is_empty():
+			continue
+		var r: float = float(dg["radius_m"])
+		for t in a.entities.near(at, r + 1.0, "tree"):
+			if t["species"] != dg["near"] or Vector2(at.x - t["pos"].x, at.z - t["pos"].z).length() > r:
+				continue
+			if absf(at.y - float(t["pos"].y)) > 2.5:
+				continue
+			var key: String = "roots_" + str(iid)
+			var left := int(t.get(key, int(dg["per_tree"])))
+			if left <= 0:
+				continue
+			var part: Dictionary = GameData.item(iid)["parts"][0]
+			var st := stack_of(iid, part["default"], part["default_condition"])
+			if a.give_stack(pid, st) == 0:
+				a._spawn_item(st, at + Vector3(0, 0.3, 0))
+			t[key] = left - 1
+			a.entities.changed(int(t["id"]))
+			a.feedback.emit(pid, "You turn up a %s (%d more near this tree)." % [ItemDefs.item_name(iid).to_lower(), left - 1])
+			return iid
+	return ""
+
+
 # --- logs --------------------------------------------------------------------
 
 static func buck_needed(e: Dictionary) -> int:

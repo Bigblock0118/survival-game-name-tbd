@@ -27,6 +27,8 @@ Repair      right mouse with a worn stone tool or digging stick lays it
 Scoop       hold E on loose material (by hand, whatever you hold)
 Pick up     E on an item on the ground; E on nettles gathers them
 Drink       hold E while looking at water
+Container   right mouse with a bark water container: at water it fills,
+            anywhere else you drink a sip from it
 Eat         right mouse with food selected (at a fire it cooks instead)
 Fire        right mouse with a tinder bundle lays a fire on the ground;
             add kindling (sticks or split kindling) and firewood or

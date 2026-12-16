@@ -49,7 +49,7 @@
 		"drain_per_hour": 1.6,
 		"exertion_drain_per_hour": 1.2,
 		"sleep_mult": 0.6,
-		"sip_amount": 10.0,
+		"sip_amount": 10.0, "litres_per_sip": 0.25,
 		"sip_seconds": 1.2,
 		"fatal_hours_at_zero": 12.0,
 		"stages": [

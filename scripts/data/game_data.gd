@@ -614,6 +614,12 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 		for k in fd:
 			if not FOOD_KEYS.has(k):
 				_err.call(w, "unknown food key '%s'" % k)
+	if d.has("dig"):
+		var dg: Dictionary = d["dig"]
+		if not TreeLogic.SPECIES.has(dg.get("near", "")) or float(dg.get("radius_m", 0.0)) <= 0.0 or int(dg.get("per_tree", 0)) < 1 or (d.get("parts", []) as Array).is_empty():
+			_err.call(w, "dig needs a tree species 'near', radius_m > 0, per_tree >= 1 and parts")
+	if float(d.get("holds_water_l", 0.0)) < 0.0 or (d.has("holds_water_l") and int(d.get("stack", 1)) != 1):
+		_err.call(w, "holds_water_l must be above 0, on an item that stacks to 1")
 	if d.has("cooks_into") and not (db["items"] as Dictionary).has(d["cooks_into"]):
 		_err.call(w, "cooks_into '%s' is not an item" % d["cooks_into"])
 

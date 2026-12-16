@@ -428,7 +428,12 @@ func _target_info() -> Array:
 		return ["", "", []]
 	if t["kind"] == "water":
 		var w := roundi(float(authority.vitals(1)["water"]))
-		return ["Water", "You're at %d%% water" % w, [["Hold E", "Drink: a sip about every second", true]]]
+		var wacts: Array = [["Hold E", "Drink: a sip about every second", true]]
+		var held = Inventory.held(authority.inventory(1))
+		var wrmb: Array = _rmb_action(t) if held != null and WaterContainers.holds_water(held["item"]) else []
+		if not wrmb.is_empty():
+			wacts.append(wrmb)
+		return ["Water", "You're at %d%% water" % w, wacts]
 	var ht := authority.held_tool(1)
 	var tool: String = ht[0]
 	_tool_q = ht[1]
@@ -595,6 +600,12 @@ func _rmb_action(t: Dictionary) -> Array:
 		if Woodpiles.stackable(item):
 			return ["RMB", "Stack the %s on the woodpile to dry" % name, true]
 		return ["RMB", "Only wood goes on a woodpile", false]
+	if WaterContainers.holds_water(item):
+		if t.get("kind", "") == "water":
+			return ["RMB", "Fill the %s" % name, WaterContainers.water_l(st) < WaterContainers.capacity(item) - 0.0001]
+		if WaterContainers.water_l(st) > 0.0001:
+			return ["RMB", "Drink from the %s (%s left)" % [name, Units.volume(WaterContainers.water_l(st))], true]
+		return ["RMB", "The %s is empty: fill it at water" % name, false]
 	if Woodpiles.starts_pile(item):
 		return ["RMB", "Start a woodpile here (wood dries only in a woodpile)", t.get("kind", "") == "voxel"]
 	if Fires.is_tinder(item):

@@ -69,6 +69,7 @@ func _run() -> void:
 	_test_m4_fire(_find_flat_site(180, 120))
 	_test_m4_firewood(_find_flat_site(200, 140))
 	_test_m4_fire_pit(_find_flat_site(200, 140))
+	_test_m4_water_containers(_find_flat_site(200, 140))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_save_load(site)
@@ -2265,6 +2266,101 @@ func _test_m4_fire_pit(site: Vector3i) -> void:
 	check(entities.get_entity(id).is_empty() and r.get("action", "") == "fill_pit", "with no ash left, the spade fills the pit in (%d swings)" % swings)
 	var d := Fires.describe({"pos": Vector3.ZERO, "stage": "out", "lay": [], "tinder": {}, "cook": [], "ash": float(fc["ash_max_kg"]), "burn_h": 0.0, "heat_v": 0.0, "stage_h": 0.0})
 	check(str(d[0]).begins_with("Fire pit") and " ".join(d).contains("choked"), "a cold pit reads as a fire pit and says when it's choked")
+	_clear_inv()
+	authority.survival_frozen = false
+
+
+## Swing at a workpiece until its recipe completes (at most n swings).
+func _work_until_done(wid: int, n := 30) -> Dictionary:
+	var r := {}
+	for i in n:
+		tick(5000)
+		r = authority.request_swing(1, _fire_at(wid))
+		if r.get("completed", false):
+			return r
+	return r
+
+
+func _test_m4_water_containers(site: Vector3i) -> void:
+	print("-- M4 water containers and spruce-root lashing")
+	authority.survival_frozen = true
+	authority.debug_refill(1)
+	_clear_inv()
+	# Spruce roots: dug up near a standing spruce.
+	var spruce := {}
+	for t in entities.of_type("tree"):
+		if t["species"] == "spruce":
+			var tp: Vector3 = t["pos"]
+			var gy := world.ground_height_at(tp.x + 1.25, tp.z, tp.y + 3.0)
+			var mc := Vector3i(floori((tp.x + 1.25) * 2.0), floori(gy * 2.0) - 1, floori(tp.z * 2.0))
+			var m := world.get_micro(mc.x, mc.y, mc.z)
+			if (m == VoxelDefs.GRASS or m == VoxelDefs.DIRT) and absf(gy - tp.y) < 1.0:
+				spruce = t
+				spruce["_cell"] = mc
+				break
+	check(not spruce.is_empty(), "found a spruce with soil beside it")
+	if not spruce.is_empty():
+		var mc: Vector3i = spruce["_cell"]
+		spruce.erase("_cell")
+		_stand(GameAuthority.micro_center(mc) + Vector3(0.0, 0.6, 1.0))
+		var r := {}
+		for i in 20:
+			r = _swing("digging_stick_refined", {"kind": "voxel", "micro": mc})
+			if r.get("completed", false):
+				break
+		check(r.get("root", "") == "spruce_root" and authority.count_item(1, "spruce_root") == 1, "loosening soil beside a spruce turns up a spruce root")
+		check(int(spruce.get("roots_spruce_root", -1)) == int(GameData.item("spruce_root")["dig"]["per_tree"]) - 1, "each spruce has a few roots to give")
+	# Root lashing and the container, crafted on the ground.
+	var top := _top_target(site + Vector3i(9, 0, 0))
+	_stand(Vector3(site.x + 9.5, site.y + 1, site.z + 1.5))
+	_clear_inv()
+	_give_raw("spruce_root", "spruce_root", "fresh", 1)
+	_select("spruce_root")
+	var w := authority.request_place(1, "", top)
+	var wid: int = w.get("id", -1)
+	check(authority.request_craft_choose(1, wid, "root_lashing").get("ok", false), "a spruce root on the ground can become root lashing")
+	_hold_last("chert_flake")
+	var rr := _work_until_done(wid)
+	check(rr.get("completed", false) and authority.count_item(1, "root_lashing") == 2, "split with a flake: 2 root lashing")
+	_give_raw("birch_bark", "birch_bark", "fresh", 2)
+	_select("birch_bark")
+	w = authority.request_place(1, "", top)
+	wid = w.get("id", -1)
+	check(authority.request_craft_choose(1, wid, "bark_container").get("ok", false), "birch bark can become a water container")
+	_hold_last("chert_flake")
+	rr = _work_until_done(wid)
+	var cont = Inventory.get_slot(authority.inventory(1), _addr_of("bark_container"))
+	check(rr.get("completed", false) and cont != null and authority.count_item(1, "root_lashing") == 0 and authority.count_item(1, "birch_bark") == 0,
+		"folded, pierced and stitched with root lashing: a bark water container (q %.0f)" % (float(cont["q"]) if cont != null else -1.0))
+	if cont == null:
+		authority.survival_frozen = false
+		return
+	# Fill at the stream, drink anywhere.
+	var wc := _find_water_column()
+	var feet_y := world.ground_height_at(wc.x + 0.5, wc.z + 0.5, WorldGenerator.WATER_LEVEL + 2.0)
+	_stand(Vector3(wc.x + 0.5, feet_y, wc.z + 0.5))
+	var cell := Vector3i(wc.x * 2, wc.y * 2 + 1, wc.z * 2)
+	_select("bark_container")
+	var kg0 := authority.carry_kg(1)
+	var r2 := authority.request_place(1, "", {"kind": "water", "micro": cell, "normal": Vector3i(0, 1, 0), "position": GameAuthority.micro_center(cell)})
+	cont = Inventory.get_slot(authority.inventory(1), _addr_of("bark_container"))
+	var cap := WaterContainers.capacity("bark_container")
+	check(r2.get("action", "") == "fill" and _approx(WaterContainers.water_l(cont), cap), "right-click water: the container fills (%s)" % Units.volume(cap))
+	check(_approx(authority.carry_kg(1) - kg0, cap), "the water weighs what it should (+%s)" % Units.mass(authority.carry_kg(1) - kg0))
+	check(Inventory.label(cont).contains("water"), "its label shows the water (%s)" % Inventory.label(cont))
+	_stand(Vector3(site.x + 9.5, site.y + 1, site.z + 1.5))
+	authority.vitals(1)["water"] = 40.0
+	var sips := 0
+	while sips < 10:
+		var d := authority.request_place(1, "", top)
+		if not d.get("ok", false):
+			break
+		sips += 1
+	var per := int(round(cap / WaterContainers.sip_l()))
+	check(sips == per and _approx(float(authority.vitals(1)["water"]), 40.0 + per * float(Survival.cfg("hydration")["sip_amount"])),
+		"away from water, right-click drinks it: %d sips, +%d water" % [sips, roundi(float(authority.vitals(1)["water"]) - 40.0)])
+	var d2 := authority.request_place(1, "", top)
+	check(not d2.get("ok", true) and str(d2.get("reason", "")).contains("empty"), "then it's empty (%s)" % d2.get("reason", ""))
 	_clear_inv()
 	authority.survival_frozen = false
 
