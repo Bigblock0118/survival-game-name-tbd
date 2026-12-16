@@ -37,6 +37,8 @@
 			"traits": {"tensile": 62, "flexibility": 70, "decay_resistance": 60, "workability": 50}},
 		"birch_bark": {"name": "Birch bark strip", "category": "fibre",
 			"traits": {"tensile": 35, "flexibility": 45, "decay_resistance": 85, "workability": 70}},
+		"grass": {"name": "Grass", "category": "fibre",
+			"traits": {"tensile": 30, "flexibility": 75, "decay_resistance": 15, "workability": 85}},
 
 		"soil": {"name": "Soil", "category": "bulk", "traits": {}},
 		"sand": {"name": "Sand", "category": "bulk", "traits": {}},
