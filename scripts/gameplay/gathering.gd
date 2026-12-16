@@ -65,6 +65,46 @@ static func _give_stack(g: Dictionary) -> Dictionary:
 	return Quality.make_stack(g["item"], int(g["count"]))
 
 
+## Plants that are dug up (cattail roots) rather than picked with E.
+static func plant_dug(e: Dictionary) -> bool:
+	return GameData.plant(e.get("species", "")).has("dig")
+
+
+static func can_dig_plant(tool_id: String) -> bool:
+	return ToolDefs.tool_data(tool_id).has("loosen")
+
+
+static func dig_plant_seconds(tool_id: String, q: float) -> float:
+	return float(ToolDefs.tool_data(tool_id)["loosen"]["swing"]) / Quality.tool_speed(q)
+
+
+static func dig_plant_swings(e: Dictionary, tool_id: String) -> int:
+	var dmg := maxf(0.05, float(ToolDefs.tool_data(tool_id).get("loosen", {}).get("damage", 0.5)))
+	return maxi(1, ceili(float(GameData.plant(e["species"])["dig"]["work"]) / dmg - 0.0001))
+
+
+## Hold LMB with a digging tool on a plant that is dug up: loosen the bed
+## around it, then the roots come up (they go in the pack like picking).
+static func dig_plant(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float) -> Dictionary:
+	if plant_picked(e) and not e.has("left"):
+		return a._fail(pid, "Dug out already. It grows back in about %s." % Fires.game_time(regrow_left(a, e)))
+	if not a._rate_ok(pid, dig_plant_seconds(tool_id, q)):
+		return {"ok": false, "reason": "rate"}
+	e["dig_work"] = int(e.get("dig_work", 0)) + 1
+	var need := dig_plant_swings(e, tool_id)
+	var res := {"ok": true, "action": "dig_plant", "progress": float(e["dig_work"]) / need}
+	a._wear_held(pid, tool_id, -1, res)
+	if int(e["dig_work"]) < need:
+		a.entities.changed(id)
+		return res
+	e["dig_work"] = 0
+	var got := _gather(a, pid, id, e)
+	if got.get("ok", false):
+		res["completed"] = true
+		res["count"] = got["count"]
+	return res
+
+
 ## E on a wild plant patch: gather everything on it. The patch stays, picked,
 ## and regrows over game days; what didn't fit stays on it.
 static func gather_plant(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
@@ -73,6 +113,12 @@ static func gather_plant(a: GameAuthority, pid: int, id: int, e: Dictionary) -> 
 	if plant_picked(e) and not e.has("left"):
 		var h := regrow_left(a, e)
 		return a._fail(pid, "%s: picked clean. It grows back in about %s." % [name, Fires.game_time(h)])
+	if plant_dug(e) and not e.has("left"):
+		return a._fail(pid, "%s: the roots are deep in the mud. Dig them out: hold the left mouse button with a digging stick." % name)
+	return _gather(a, pid, id, e)
+
+
+static func _gather(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
 	var left := []
 	var got := PackedStringArray()
 	var total := 0

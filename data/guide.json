@@ -369,7 +369,7 @@
 		"chert": "Break chert rock with a hammerstone, then scoop up the fragments. Knappable nodules only come from the surface for now.",
 		"sod_block": "Cut out an intact grass block with a wooden spade.",
 		"dirt_block": "Cut out an intact dirt block with a wooden spade.",
-		"cattail_root": "Not found in the world yet: foraging is planned for M4, with fire. Get it from the debug menu for now (F6 → Items).",
+		"cattail_root": "Cattails stand in the shallows at the stream's edge. Wade in (you get wet) and dig the roots out of the mud by holding the left mouse button with a digging stick: 2 roots a stand, which grows back in about five game days. Cook or boil them.",
 		"ramps": "Ramps grow in patches on the damp ground of the valley, {m:5} to {m:14} from the stream, among the nettles. E gathers 3; a picked patch grows back in about three game days.",
 		"dandelion_greens": "Dandelions grow scattered in the open meadows further from the stream. E gathers 3 greens; a picked patch grows back in about two game days.",
 		"fish_raw": "Not found in the world yet: fishing and small game are planned for M4.1, after foraging. Get it from the debug menu for now (F6 → Items).",

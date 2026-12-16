@@ -394,10 +394,15 @@ func _place_scatter(n: Dictionary, trees: Array) -> Array:
 						if dist >= 14.0:
 							p = dens
 					"stream_edge":
-						p = dens if dist >= 2.0 and dist <= 4.0 else 0.0
+						p = dens if dist >= 1.3 and dist < STREAM_HALF_WIDTH - 0.2 else 0.0
 					"forest":
 						p = dens
 				if hash3(gx, 62 + salt, gz, seed) > p:
+					continue
+				if where == "stream_edge":
+					var gb := _shallow_bed(x, z)
+					if gb != Vector3.INF:
+						out.append(Gathering.make_plant(sp, gb))
 					continue
 				var g := _ground(x, z)
 				if g == Vector3.INF or world.get_block(x, _surface(x, z), z) != VoxelDefs.GRASS:
@@ -406,6 +411,21 @@ func _place_scatter(n: Dictionary, trees: Array) -> Array:
 					continue
 				out.append(Gathering.make_plant(sp, g))
 	return out
+
+
+## Top of the stream bed at column (x, z) under shallow water (at most a
+## block deep), or Vector3.INF.
+func _shallow_bed(x: int, z: int) -> Vector3:
+	if x < 1 or z < 1 or x >= world.size_blocks.x - 1 or z >= world.size_blocks.z - 1:
+		return Vector3.INF
+	var y := WATER_LEVEL
+	var depth := 0
+	while y > 0 and world.get_block(x, y, z) == VoxelDefs.WATER:
+		y -= 1
+		depth += 1
+	if depth < 1 or depth > 1 or world.get_block(x, y, z) == VoxelDefs.AIR:
+		return Vector3.INF
+	return Vector3(x + 0.5, y + 1, z + 0.5)
 
 
 static func trees_near(trees: Array, p: Vector3, r: float) -> int:

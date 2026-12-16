@@ -393,6 +393,8 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 			errors.append("%s: needs a name and where valley|meadow|stream_edge|forest" % w)
 		if float(d.get("density", 0.0)) <= 0.0 or float(d.get("density", 0.0)) > 1.0 or float(d.get("regrow_days", 0.0)) <= 0.0:
 			errors.append("%s: density must be in (0, 1] and regrow_days above 0" % w)
+		if d.has("dig") and float(d["dig"].get("work", 0.0)) <= 0.0:
+			errors.append("%s: dig needs work above 0" % w)
 		if typeof(d.get("color")) != TYPE_ARRAY or (d["color"] as Array).size() != 3:
 			errors.append("%s: color must be [r, g, b]" % w)
 		if (d.get("gives", []) as Array).is_empty():
