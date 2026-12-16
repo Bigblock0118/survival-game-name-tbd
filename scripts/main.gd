@@ -609,6 +609,9 @@ func _target_info() -> Array:
 					acts.append(["LMB", "Strike it with a club, throwing stick or spear", false])
 				if Hunting.can_throw(tool):
 					acts.append(["RMB", "Throw the %s" % ItemDefs.item_name(tool).to_lower(), true])
+			"trap":
+				title = Traps.describe(e)
+				acts.append(["E", "Take the catch" if str(e["catch"]) != "" else "Take up the trap", true])
 			"carcass":
 				title = Butchery.describe(e)
 				var cur := Butchery.current(e)

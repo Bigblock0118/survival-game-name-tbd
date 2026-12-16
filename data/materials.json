@@ -39,6 +39,8 @@
 
 		"nettle": {"name": "Nettle fibre", "category": "fibre",
 			"traits": {"tensile": 72, "flexibility": 85, "decay_resistance": 40, "workability": 60}},
+		"willow_bast": {"name": "Willow bast (inner bark)", "category": "fibre", "traits": {"tensile": 60, "flexibility": 80, "decay_resistance": 45, "workability": 65}},
+		"sinew": {"name": "Sinew", "category": "fibre", "traits": {"tensile": 90, "flexibility": 80, "decay_resistance": 35, "workability": 55}},
 		"spruce_root": {"name": "Spruce root", "category": "fibre",
 			"traits": {"tensile": 62, "flexibility": 70, "decay_resistance": 60, "workability": 50}},
 		"birch_bark": {"name": "Birch bark strip", "category": "fibre",

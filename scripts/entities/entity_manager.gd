@@ -136,6 +136,8 @@ static func aabb_of(e: Dictionary) -> AABB:
 			return AABB(p - Vector3(0.22, 0, 0.22), Vector3(0.44, 0.3, 0.44))
 		"animal":
 			return Animals.aabb_of(e)
+		"trap":
+			return AABB(p - Vector3(0.25, 0, 0.25), Vector3(0.5, 0.3, 0.5))
 		"carcass":
 			var s := Animals.size_of({"species": e["species"]})
 			var r := maxf(s.x, s.z) * 0.5

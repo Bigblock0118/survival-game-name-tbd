@@ -525,6 +525,8 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return Mortars.interact(self, pid, int(target["id"]), e)
 				"store":
 					return FoodStores.interact(self, pid, int(target["id"]), e)
+				"trap":
+					return Traps.interact(self, pid, int(target["id"]), e)
 			if Embers.fungus_left(e) > 0:
 				return Embers.gather(self, pid, int(target["id"]), e)
 			feedback.emit(pid, TreeLogic.describe(e))
@@ -582,6 +584,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 			return Mortars.add(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "store":
 			return FoodStores.add(self, pid, int(target["id"]), fe, addr)
+	if Traps.is_trap_item(item):
+		return Traps.set_trap(self, pid, addr, target)
 	if FoodStores.is_box_item(item):
 		return FoodStores.set_down_box(self, pid, addr, target)
 	if FoodStores.is_lining(item) and target.get("kind", "") == "voxel" and target.get("normal", Vector3i.ZERO) == Vector3i(0, 1, 0) \

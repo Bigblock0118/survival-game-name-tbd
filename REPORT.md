@@ -234,6 +234,15 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
 
+## Also in this build: M4.1 batch 2, coppice, traps and cords (first draft)
+
+- Hazel coppice (forest) and willow shoots (banks only, new `where: "bank"`) are wild plants cut with an axe or a sharp flake (`dig.with: "cut"` in `data/plants.json`, handled by `Gathering`): green hazel or willow poles and withies; they regrow. New wood materials hazel and willow, fibre materials willow bast and sinew, role `withy`.
+- The wooden spear is carved from a pole (Block's answer to question 39).
+- Traps (`Traps`, entity type `trap`, numbers under `traps` in `data/animals.json`): snare, deadfall (needs a heavy stone), basket fish trap and baited gorge line. A chance per game hour per species living there and active then; E takes the catch as a carcass, then the trap. Snare cords snap by material.
+- Leister (fish spear, `fish_mult`), inner-bark cord from withies (a recipe part can now set its own material) and sinew cord.
+- Save version 13: the new coppice plants shift generated entity ids.
+- Icons for poles, withies, the four traps and the leister; plant sprites for hazel and willow. Traps are drawn as simple flat-coloured shapes. 23 new smoke checks.
+
 ## Also in this build: M4.1 batch 1, animals, hunting and butchery (first draft)
 
 - Block put M4.1 next once M4 landed; it is built in five batches (see ROADMAP). Batch 1 adds the first animals: hares, grouse, brown trout and wolves (`Animals`, numbers in `data/animals.json`, entity type `animal`). Animals are spawned out of sight near each player to each species' limit, in its habitat, and removed when every player is far off. Movement uses the frame's real time (capped); every timer uses game time.

@@ -33,5 +33,12 @@
 			{"verb": "Joint", "swings": 10, "gives": [["meat_raw", 6], ["bone", 4], ["sinew", 2], ["animal_fat", 1]]}]}
 	},
 	"_hunting_about": "Hits: a strike or throw does the tool's damage x (damage_q_min + quality / 100 x (1 - damage_q_min)) to an animal; an animal hit and not killed runs. Throws: hit chance is 1 out to sure_share of the tool's range, then falls to far_chance at full range, times moving_mult if the animal is running. A thrown tool lands where it hit or stopped, and is picked up with E.",
-	"hunting": {"damage_q_min": 0.6, "sure_share": 0.4, "far_chance": 0.35, "moving_mult": 0.6, "aim_slack_m": 0.25}
+	"hunting": {"damage_q_min": 0.6, "sure_share": 0.4, "far_chance": 0.35, "moving_mult": 0.6, "aim_slack_m": 0.25},
+	"_traps_about": "Traps (M4.1 batch 2; catches decided by Block: a chance per game hour first). Right-click a trap item onto the ground (land traps) or onto water at least min_water_depth_m deep (water traps) to set it. Each game hour it may catch one of the species in 'catch' (chance per hour), if that species lives there (habitat) and is active then. A caught animal waits as a carcass that starts spoiling when caught; E takes it (and lets you take the trap). 'needs' items are used up when set (bait) or kept with the trap and given back ('keeps', the deadfall's stone). A snare's cord can break on a catch: break_chance by the cord's material.",
+	"traps": {
+		"snare": {"water": false, "catch": {"hare": 0.05, "grouse": 0.03}, "break_chance": {"grass": 0.5, "nettle": 0.15, "spruce_root": 0.1, "willow_bast": 0.12, "sinew": 0.05, "default": 0.2}},
+		"deadfall": {"water": false, "catch": {"hare": 0.04, "grouse": 0.04}, "keeps": ["granite_rubble", "limestone_rubble"]},
+		"fish_trap": {"water": true, "catch": {"trout": 0.06}},
+		"gorge_line": {"water": true, "catch": {"trout": 0.08}, "bait": ["meat_raw", "fish_raw", "animal_fat"], "single_use_bait": true}
+	}
 }

@@ -39,7 +39,11 @@ static func strike(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: 
 	if not a._rate_ok(pid, swing_seconds(tool_id, q)):
 		return {"ok": false, "reason": "rate"}
 	var res := {"ok": true, "action": "strike"}
-	_hit(a, pid, id, e, damage(tool_id, "strike", q), res)
+	var dmg := damage(tool_id, "strike", q)
+	# A leister's prongs are made for fish.
+	if Animals.spec(e["species"]).get("habitat", "") == "water":
+		dmg *= float(ToolDefs.tool_data(tool_id)["strike"].get("fish_mult", 1.0))
+	_hit(a, pid, id, e, dmg, res)
 	a._wear_held(pid, tool_id, -1, res)
 	return res
 

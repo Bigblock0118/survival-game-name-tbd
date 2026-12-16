@@ -340,7 +340,7 @@ func _on_changed(id: int) -> void:
 		return
 	if e["type"] in SCATTER_TYPES:
 		_scatter_dirty = true
-	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "store", "carcass"]:
+	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "store", "carcass", "trap"]:
 		_nodes[id].queue_free()
 		_nodes.erase(id)
 		_spawn_node(e, false)
@@ -676,6 +676,8 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 		"carcass":
 			_animal_mesh(e, root, mi, mat, true)
 			root.rotation.y = float(e.get("yaw", 0.0))
+		"trap":
+			_trap_mesh(e, root, mi, mat)
 	mi.material_override = wood if wood != null else mat
 	root.add_child(mi)
 	add_child(root)
@@ -850,6 +852,49 @@ func _mortar_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 		heap.position = Vector3(0, 0.2, 0)
 		root.add_child(heap)
 	return _surf("surface.stone", mat.albedo_color, STONE_TINT, 3.0)
+
+
+## A set trap (M4.1 first draft, flat colours): a stake and noose, a
+## propped stone, a long basket, or a line on a stake; a catch shows beside it.
+func _trap_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
+	match str(e["kind"]):
+		"fish_trap":
+			var c := CylinderMesh.new()
+			c.top_radius = 0.12
+			c.bottom_radius = 0.22
+			c.height = 0.8
+			mi.mesh = c
+			mi.rotation.z = PI * 0.5
+			mat.albedo_color = Color(0.55, 0.5, 0.32)
+		"deadfall":
+			var b := BoxMesh.new()
+			b.size = Vector3(0.4, 0.08, 0.3)
+			mi.mesh = b
+			mi.position = Vector3(0, 0.22, 0)
+			mi.rotation.x = 0.35
+			mat.albedo_color = Color(0.55, 0.53, 0.5)
+		_:
+			var c := CylinderMesh.new()
+			c.top_radius = 0.015
+			c.bottom_radius = 0.02
+			c.height = 0.35
+			mi.mesh = c
+			mi.position = Vector3(0, 0.17, 0)
+			mat.albedo_color = Color(0.55, 0.44, 0.3)
+	if str(e.get("catch", "")) != "":
+		var cm := MeshInstance3D.new()
+		var cap := CapsuleMesh.new()
+		var sz := Animals.size_of({"species": e["catch"]})
+		cap.radius = sz.z * 0.5
+		cap.height = maxf(sz.x, sz.z + 0.01)
+		cm.mesh = cap
+		cm.rotation.z = PI * 0.5
+		cm.position = Vector3(0.3, sz.z * 0.5, 0)
+		var cmat := StandardMaterial3D.new()
+		var col: Array = Animals.spec(e["catch"]).get("color", [0.5, 0.45, 0.4])
+		cmat.albedo_color = Color(float(col[0]), float(col[1]), float(col[2]))
+		cm.material_override = cmat
+		root.add_child(cm)
 
 
 ## A simple body and head per animal (M4.1 first draft, flat colour);

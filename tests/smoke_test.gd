@@ -92,6 +92,7 @@ func _run() -> void:
 	_test_m4_embers(_find_flat_site(236, 176))
 	_test_m41_animals(_find_flat_site(300, 300))
 	_test_m41_coppice()
+	_test_m41_traps(_find_flat_site(320, 260))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_swimming()
@@ -5155,3 +5156,97 @@ func _test_m41_coppice() -> void:
 	check(GameData.recipe("wooden_spear")["input"] == "pole", "a wooden spear is carved from a pole (decided by Block)")
 	_clear_inv()
 	_put_player(saved_pos)
+
+
+func _test_m41_traps(site: Vector3i) -> void:
+	print("-- M4.1 traps: snares, deadfalls, fish traps, gorges; leister, bast and sinew cord")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the trap tests")
+	var saved_hours := clock.hours
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	authority.survival_frozen = true
+	_put_player(Vector3(site.x + 0.5, site.y + 1, site.z + 0.5))
+	_clear_inv()
+	# A snare from grass twine on open ground catches a hare some game hours later.
+	var snare := Quality.make_stack("snare", 1, [{"material": "grass", "condition": "retted"}])
+	authority.give_stack(1, snare)
+	_select("snare")
+	var r := authority.request_place(1, "", _top_target(Vector3i(site.x + 1, site.y, site.z)))
+	check(r.get("ok", false) and authority.count_item(1, "snare") == 0, "a snare is set on the ground")
+	var tid := int(r.get("id", -1))
+	var t := entities.get_entity(tid)
+	var hours := 0
+	while str(t["catch"]) == "" and hours < 400:
+		clock.hours += 1.0
+		Traps.step(authority, tid, t)
+		hours += 1
+	check(str(t["catch"]) != "", "a set snare catches something within %d game hours (%s)" % [hours, t["catch"]])
+	r = authority.request_interact(1, {"kind": "entity", "id": tid})
+	var carc := entities.get_entity(int(r.get("carcass", -1)))
+	check(r.get("action", "") == "take_catch" and carc.get("type", "") == "carcass", "E takes the catch as a carcass to butcher")
+	check(Traps.break_chance(t) > Traps.break_chance({"kind": "snare", "stack": Quality.make_stack("snare", 1, [{"material": "sinew", "condition": "retted"}])}),
+		"grass twine snaps more often than sinew")
+	entities.remove(int(r.get("carcass", -1)))
+	if entities.get_entity(tid).size() > 0:
+		r = authority.request_interact(1, {"kind": "entity", "id": tid})
+		check(r.get("action", "") == "take_trap" and authority.count_item(1, "snare") == 1, "an empty snare is taken back up with E")
+	else:
+		check(r.get("broke", false), "the snare snapped on the catch and is gone")
+	# A deadfall needs a heavy stone, kept with it.
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("deadfall"))
+	_select("deadfall")
+	r = authority.request_place(1, "", _top_target(Vector3i(site.x + 3, site.y, site.z)))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("stone"), "a deadfall needs a heavy stone")
+	authority.give_stack(1, Quality.make_stack("granite_rubble"))
+	r = authority.request_place(1, "", _top_target(Vector3i(site.x + 3, site.y, site.z)))
+	check(r.get("ok", false) and authority.count_item(1, "granite_rubble") == 0, "with a stone it is set, the stone propped over it")
+	r = authority.request_interact(1, {"kind": "entity", "id": int(r.get("id", -1))})
+	check(authority.count_item(1, "deadfall") == 1 and authority.count_item(1, "granite_rubble") == 1, "taking it up gives back the trigger and the stone")
+	# Water traps go in water deep enough.
+	var spot = null
+	for z in range(0, world.size_blocks.z, 4):
+		for x in range(0, world.size_blocks.x, 4):
+			spot = Animals.water_spot(authority, x + 0.5, z + 0.5, 0.6)
+			if spot != null:
+				break
+		if spot != null:
+			break
+	check(spot != null, "found water deep enough for a fish trap")
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("fish_trap"))
+	_select("fish_trap")
+	r = authority.request_place(1, "", _top_target(Vector3i(site.x + 1, site.y, site.z)))
+	check(not r.get("ok", true), "a fish trap can't be set on dry ground")
+	_put_player((spot as Vector3) + Vector3(0.8, 0, 0))
+	r = authority.request_place(1, "", {"kind": "water", "position": spot, "micro": Vector3i(floori(spot.x * 2), floori(spot.y * 2), floori(spot.z * 2))})
+	check(r.get("ok", false), "a fish trap is set in the water")
+	var fid := int(r.get("id", -1))
+	var ft := entities.get_entity(fid)
+	hours = 0
+	while str(ft["catch"]) == "" and hours < 400:
+		clock.hours += 1.0
+		Traps.step(authority, fid, ft)
+		hours += 1
+	check(str(ft["catch"]) == "trout", "the fish trap catches a trout within %d game hours" % hours)
+	entities.remove(fid)
+	# A gorge line needs bait.
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("gorge_line"))
+	_select("gorge_line")
+	r = authority.request_place(1, "", {"kind": "water", "position": spot})
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("bait"), "a gorge line needs bait")
+	authority.give_stack(1, Quality.make_stack("meat_raw"))
+	r = authority.request_place(1, "", {"kind": "water", "position": spot})
+	check(r.get("ok", false) and authority.count_item(1, "meat_raw") == 0, "baited with raw meat, it is set")
+	entities.remove(int(r.get("id", -1)))
+	# The leister is made for fish.
+	check(Hunting.damage("leister", "strike", 50.0) * 3.0 > Hunting.damage("wooden_spear", "strike", 50.0), "a leister strikes fish far harder than its plain damage")
+	# Inner-bark and sinew cord.
+	var bast := Crafting.output_stack({"src": Quality.make_stack("withies"), "recipe": "bast_cord", "taken": {}, "surface": "ground"}, {}, "hands", -1.0)
+	var sin := Crafting.output_stack({"src": Quality.make_stack("sinew"), "recipe": "sinew_cord", "taken": {}, "surface": "ground"}, {}, "hands", -1.0)
+	check(bast.get("item", "") == "cordage" and bast["state"]["parts"][0]["material"] == "willow_bast" and sin["state"]["parts"][0]["material"] == "sinew",
+		"withies twist into inner-bark cord and sinew into sinew cord")
+	_clear_inv()
+	clock.hours = saved_hours
+	_put_player(saved_pos)
+	authority.survival_frozen = false
