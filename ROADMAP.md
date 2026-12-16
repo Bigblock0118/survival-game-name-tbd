@@ -447,10 +447,8 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
 ## Code structure
 
 - **Block storage that can grow:** Block decided that the plan leaves room for many block types with variants and properties (see "Blocks and materials"), so the world's block storage has to grow, in time for M5, where a good portion of the new block types arrive (decided by Block). How is open (see "Block data" under "Open questions").
-- **Split up `game_authority.gd` (planned by Block, once a milestone stabilizes).** It is the central hub and is already over 1,150 lines, and continued growth makes parallel work and reviews harder. Extract focused helpers that the authority forwards to, the way it already forwards crafting to `Workpieces` and fire rules to `Fires`. Candidates: survival stepping (`survive_now` and the meters), fire integration, and the settling logic (granular slumping and items settling).
-  - It is a large rewrite of a shared file, so both developers agree on when (see "Leave alone" in `CLAUDE.md`). Do it between milestones, when no other branch is changing the file.
-  - **When (decided by Block, agreed by Kyle):** now, before the rest of M4 is built.
-  - Until then, new systems go in their own helper, not in `game_authority.gd`.
+- **Split up `game_authority.gd` (planned by Block; done before the rest of M4, decided by Block and agreed by Kyle).** It had grown past 1,150 lines, which made parallel work and reviews harder. It now keeps only the `request_*` gateway, shared checks and the wiring (about 700 lines), and forwards to focused helpers: `Digging` (cells, spade cuts, placing), `Felling` (trees), `Settling` (slumping, items settling) and `PlayerSurvival` (the M3 meters, death, eating, drinking and sleeping), besides `Gathering`, `Workpieces` and `Fires`.
+  - New systems go in their own helper, not in `game_authority.gd`.
 
 ## Follow-ups from M2
 

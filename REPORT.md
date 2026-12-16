@@ -144,7 +144,7 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 
 - `data/survival.json` (new): every survival number.
 - `scripts/gameplay/survival.gd` (new): the meter rules as pure static functions.
-- `game_authority.gd`: vitals per player, `survive_now()`, eat, drink, sleep, wake, death and respawn, warmth hooks, and speed, sprint and crafting effects.
+- `game_authority.gd`: vitals per player, warmth hooks, and speed, sprint and crafting effects. Stepping the meters, eat, drink, sleep, wake, death and respawn moved to `player_survival.gd` when the authority was split (see below).
 - `data/items.json`: nine food items.
 - `game_data.gd`: loads and validates `survival.json` and the food items.
 - HUD, player, main, craft panel, spawn panel: the meters, keys and debug tools.
@@ -156,6 +156,17 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - Stream water is always safe to drink.
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
+
+## Also in this build: `game_authority.gd` split into helpers
+
+Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes in play: it is the same code, moved. `game_authority.gd` went from 1,152 to about 700 lines and keeps only the `request_*` gateway, the shared checks (reach, swing rate, room, wear) and the wiring. The rules moved into four new static helpers, each given the authority so every change still goes through it:
+
+- `digging.gd` (`Digging`): swings at cells, spade cuts, placing blocks and cells.
+- `felling.gd` (`Felling`): chopping and felling trees.
+- `settling.gd` (`Settling`): granular slumping and items settling.
+- `player_survival.gd` (`PlayerSurvival`): stepping the meters and fires, warmth, water depth, death and respawn, eating, drinking and sleeping.
+
+Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
 
 ## Also in this build: M4 fire (first draft)
 

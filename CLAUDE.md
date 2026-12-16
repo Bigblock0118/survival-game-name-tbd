@@ -41,7 +41,7 @@ Everything else is open to change. Don't change these unless both developers agr
   - Renaming, moving or reformatting whole files.
   - Changing a function that other systems call without updating every caller in the same branch.
   - Large rewrites of the shared files (`game_authority.gd`, `main.gd`, `data/items.json`). Keep edits there small and focused.
-    - `game_authority.gd` is already over 1,150 lines. Put a new system's logic in a focused helper that the authority forwards to, as it does with `Workpieces` and `Fires`, and keep only the `request_*` gateway and the wiring in the authority. Splitting the file up is planned once a milestone stabilizes (see "Code structure" in `ROADMAP.md`).
+    - `game_authority.gd` was split into focused helpers before the rest of M4 (planned by Block, agreed by Kyle): `Digging`, `Felling`, `Settling` and `PlayerSurvival`, besides `Gathering`, `Workpieces` and `Fires`. Keep it that way: put a new system's logic in a focused helper that the authority forwards to, and keep only the `request_*` gateway and the wiring in the authority.
   - Working on a system the other developer is already changing. Check the open branches and pull requests first.
 
 ## Engine and code

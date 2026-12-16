@@ -576,7 +576,7 @@ func _test_loose_placement(site: Vector3i) -> void:
 	check(world.get_micro(c.x, c.y, c.z) == VoxelDefs.LOOSE_DIRT, "loose cell still resting on the loosened support")
 	_scoop(support)
 	check(world.get_micro(c.x, c.y, c.z) == VoxelDefs.LOOSE_DIRT, "nothing moves until the next slump wave")
-	authority.tick(GameAuthority.SETTLE_WAVE_SECONDS)
+	authority.tick(Settling.WAVE_SECONDS)
 	check(world.get_micro(c.x, c.y, c.z) == VoxelDefs.AIR and world.get_micro(c.x, c.y - 1, c.z) == VoxelDefs.LOOSE_DIRT,
 		"one wave later the loose cell has fallen into the gap")
 	authority.settle_all()
