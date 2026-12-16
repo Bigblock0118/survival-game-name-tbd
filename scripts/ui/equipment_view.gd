@@ -13,6 +13,9 @@ const LEFT := ["hat", "face", "shirt", "jacket"]
 const RIGHT := ["belt", "pants", "gloves", "shoes"]
 
 var _viewport: SubViewport
+var _body_pick: OptionButton
+var _totals: Label
+var _body := "male"
 var _turntable: Node3D
 var _model: Node3D
 var _worn_key := "-"
@@ -20,16 +23,34 @@ var _drag := false
 
 
 ## new_slot: the inventory panel's slot factory (addr, hint) -> ItemSlot.
-func build(new_slot: Callable) -> void:
+## on_body: called with "male" or "female" when the player picks a body.
+func build(new_slot: Callable, on_body: Callable = Callable()) -> void:
 	add_theme_constant_override("separation", 8)
 	add_child(_slot_column(LEFT, new_slot))
+	var mid := VBoxContainer.new()
+	mid.add_theme_constant_override("separation", 4)
+	add_child(mid)
 	var view := SubViewportContainer.new()
 	view.stretch = true
 	view.custom_minimum_size = Vector2(190, 300)
 	view.mouse_filter = Control.MOUSE_FILTER_STOP
 	view.tooltip_text = "Drag to turn"
 	view.gui_input.connect(_on_view_input)
-	add_child(view)
+	mid.add_child(view)
+	_body_pick = OptionButton.new()
+	_body_pick.add_item("Male body")
+	_body_pick.add_item("Female body")
+	_body_pick.tooltip_text = "How your character looks"
+	_body_pick.focus_mode = Control.FOCUS_NONE
+	if on_body.is_valid():
+		_body_pick.item_selected.connect(func(i: int) -> void: on_body.call(PlayerModel.BODIES[i]))
+	mid.add_child(_body_pick)
+	_totals = Label.new()
+	_totals.add_theme_font_size_override("font_size", 12)
+	_totals.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_totals.custom_minimum_size = Vector2(190, 0)
+	_totals.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mid.add_child(_totals)
 	_viewport = SubViewport.new()
 	_viewport.own_world_3d = true
 	_viewport.transparent_bg = true
@@ -69,17 +90,42 @@ func _slot_column(slots: Array, new_slot: Callable) -> VBoxContainer:
 	return col
 
 
-## Redraw the body when what is worn changes (inv: the player's inventory).
-func refresh(inv: Dictionary) -> void:
+## Redraw the body when what is worn or the body changes (inv: the player's
+## inventory); totals: the clothing totals line under it.
+func refresh(inv: Dictionary, body := "male", totals := "") -> void:
+	_totals.text = totals
+	var bi := PlayerModel.BODIES.find(body)
+	if bi >= 0 and _body_pick.selected != bi:
+		_body_pick.select(bi)
 	var worn := Inventory.worn_ids(inv)
-	var key := str(worn)
+	var key := str(worn) + body
 	if key == _worn_key:
 		return
 	_worn_key = key
+	_body = body
 	if _model != null:
 		_model.queue_free()
-	_model = PlayerModel.build(worn)
+	_model = PlayerModel.build(worn, Callable(), body)
 	_turntable.add_child(_model)
+
+
+## The clothing totals line: warmth from clothing, the comfort temperature
+## it leaves you needing, and mobility. worn: Inventory.worn_stacks.
+static func totals_text(v: Dictionary, worn: Array) -> String:
+	var wet := float(v.get("wet", 0.0))
+	var t := "Clothes: warmth %s, you need %s" % [Units.temp_diff(-Clothing.comfort_shift(worn, wet), 1, true),
+		Units.temp(Survival.comfort_c(v, worn), 0)]
+	var mob := Clothing.mobility(worn)
+	t += "\nMobility %d%%" % roundi(mob * 100.0)
+	return t
+
+
+func body_pick() -> OptionButton:
+	return _body_pick
+
+
+func totals() -> String:
+	return _totals.text
 
 
 func model() -> Node3D:
