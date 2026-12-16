@@ -1514,6 +1514,23 @@ func _test_async_remesh(site: Vector3i) -> void:
 	avg /= lat.size()
 	report["edit_to_mesh_ms_avg"] = avg
 	check(renderer.pending_count() == 0, "worker remesh queue drains (avg %.1f ms per edit incl. neighbours)" % avg)
+	# A mesh snapshot owns its block arrays: an edit made while a worker is
+	# meshing must not change what the worker reads.
+	var sb := site + Vector3i(0, 0, 3)
+	var scc := Vector3i(floori(sb.x / 16.0), floori(sb.y / 16.0), floori(sb.z / 16.0))
+	var snap := world.snapshot_for_mesh(scc)
+	var center_before: PackedByteArray = (snap["center"] as PackedByteArray).duplicate()
+	var micro_before: int = (snap["micro"] as Dictionary).size()
+	_swing("digging_stick_refined", _solid_cell_target(sb))
+	_swing("digging_stick_refined", _solid_cell_target(sb))
+	check(snap["center"] == center_before and (snap["micro"] as Dictionary).size() == micro_before
+		and world.chunk_at(scc).version != int(snap["version"]),
+		"a mesh snapshot is a copy: later edits don't reach the worker's arrays")
+	renderer._in_flight[scc] = true
+	renderer._deliver({"coord": scc}, {})   # what a failed mesher returns
+	renderer._upload(1000)
+	check(not renderer._in_flight.has(scc), "a failed mesh job is re-queued, not left in flight")
+	renderer.build_all_now()
 
 
 # --- Milestone 2 -------------------------------------------------------------
