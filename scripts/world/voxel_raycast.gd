@@ -21,7 +21,7 @@ static func cast(world: VoxelWorld, origin: Vector3, dir: Vector3, max_dist: flo
 	var t := 0.0
 	for _i in 512:
 		var m := world.get_micro(cell.x, cell.y, cell.z)
-		if VoxelDefs.SOLID[m] == 1 or (hit_water and m == VoxelDefs.WATER):
+		if world.is_solid_state(m) or (hit_water and m == VoxelDefs.WATER):
 			return {"hit": true, "micro": cell, "normal": normal, "distance": t / 2.0,
 				"material": m, "position": origin + d * (t / 2.0)}
 		if t_max.x < t_max.y and t_max.x < t_max.z:

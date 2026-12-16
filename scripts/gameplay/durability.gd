@@ -46,7 +46,7 @@ static func fraction(st: Variant) -> float:
 static func wear_cost(item_id: String, m: int) -> float:
 	var w := float(GameData.item(item_id).get("wear", 1.0))
 	if m >= 0:
-		match VoxelDefs.HARVEST_CLASS[m]:
+		match VoxelDefs.harvest_class(m):
 			VoxelDefs.CLASS_STONE:
 				w *= float(GameData.durability_cfg().get("stone_factor", 2.0))
 			VoxelDefs.CLASS_LOOSE:

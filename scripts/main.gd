@@ -367,6 +367,8 @@ func _quickload() -> void:
 	player.velocity = Vector3.ZERO
 	player._apply_look()
 	hud.message("Loaded quicksave (%.0f ms)." % r["ms"])
+	if not (r["unknown_blocks"] as PackedStringArray).is_empty():
+		hud.message("Unknown blocks in the save became placeholders: %s" % ", ".join(r["unknown_blocks"]))
 	if get_tree().paused:
 		_set_paused(false)
 
@@ -649,7 +651,7 @@ func _target_info() -> Array:
 		var secs: float = n * ToolDefs.swing_time(tool, bm, true, _tool_q)
 		title = VoxelDefs.material_name(bm)
 		acts.append(["Hold LMB", "Cut out an intact block: %d swings (~%.0f s)" % [n, secs], true])
-	elif VoxelDefs.HARVEST_CLASS[m] == VoxelDefs.CLASS_UNBREAKABLE:
+	elif VoxelDefs.harvest_class(m) == VoxelDefs.CLASS_UNBREAKABLE:
 		info = "Unbreakable"
 	else:
 		var action := ToolDefs.action_for(m)
@@ -663,7 +665,7 @@ func _target_info() -> Array:
 				var need := "a hammerstone" if action == "break" else "a digging tool"
 				acts.append(["Hold LMB", "%s it: needs %s (you hold %s)" % [verb, need, ToolDefs.label(tool).to_lower()], false])
 			else:
-				var into := VoxelDefs.material_name(VoxelDefs.BREAKS_TO[m]).to_lower()
+				var into := VoxelDefs.material_name(VoxelDefs.breaks_to(m)).to_lower()
 				acts.append(["Hold LMB", "%s into %s: %s" % [verb, into, _step_text(tool, m)], true])
 	var rmb2 := _rmb_action(t)
 	if not rmb2.is_empty():
