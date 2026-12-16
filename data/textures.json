@@ -98,6 +98,8 @@
 		"plant.grouse_nest_mature": ["plant_grouse_nest_mature_1", "plant_grouse_nest_mature_2"]
 	},
 	"items": {
+		"bark_hive": "bark_hive",
+		"log_hive": "log_hive",
 		"beeswax": "beeswax",
 		"beetle_grubs": "beetle_grubs",
 		"beetle_grubs_roasted": "beetle_grubs_roasted",
@@ -108,6 +110,10 @@
 		"crayfish_cooked": "crayfish_cooked",
 		"crayfish_raw": "crayfish_raw",
 		"honeycomb": "honeycomb",
+		"honeyed_meat": "honeyed_meat",
+		"honeyed_fish": "honeyed_fish",
+		"honey_flatbread": "honey_flatbread",
+		"propolis": "propolis",
 		"mussel_shell": "mussel_shell",
 		"mussels_boiled": "mussels_boiled",
 		"mussels_cooked": "mussels_cooked",

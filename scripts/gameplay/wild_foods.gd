@@ -18,6 +18,9 @@ static func after_eating(a: GameAuthority, pid: int, v: Dictionary, item_id: Str
 	if not risk.is_empty():
 		Survival.hurt(v, float(risk["health"]))
 		msg += "  %s (health %d)" % [str(risk["text"]), roundi(Survival.health(v))]
+	if float(d.get("heal", 0.0)) > 0.0:
+		Survival.hurt(v, -float(d["heal"]))
+		msg += "  It soothes you (health %d)." % roundi(Survival.health(v))
 	var left: String = d.get("eat_leaves", "")
 	if left != "":
 		var st := Quality.make_stack(left)
