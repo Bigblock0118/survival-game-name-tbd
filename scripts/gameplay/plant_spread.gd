@@ -172,6 +172,8 @@ static func creep_grass(a: GameAuthority, hours: float) -> int:
 		if not b in BARE_BLOCKS or w.get_block(k.x, y + 1, k.y) != VoxelDefs.AIR:
 			bare.erase(k)
 			continue
+		if Trails.holds(a, k):
+			continue   # a trail in use: walkers keep it bare
 		var turn := false
 		if b == VoxelDefs.CUT_SOD:
 			turn = a.clock.hours - float(bare[k]) >= float(c["sod_root_hours"])

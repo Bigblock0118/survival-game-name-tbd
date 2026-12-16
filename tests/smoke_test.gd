@@ -114,6 +114,7 @@ func _run() -> void:
 	_test_async_remesh(site)
 	_test_debug_time()
 	_test_review_fixes()
+	_test_trails(_find_flat_site(360, 360))
 	report["memory_static_mb"] = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 	print("")
 	print("== Measurements ==")
@@ -6022,3 +6023,73 @@ func _test_m41_tool_forms(site: Vector3i) -> void:
 	_clear_inv()
 	_put_player(saved_pos)
 	authority.survival_frozen = false
+
+
+func _test_trails(gs: Vector3i) -> void:
+	print("-- trails from packed ground")
+	var c := Trails.cfg()
+	var pk := Trails.packed()
+	check(pk > 0 and VoxelDefs.solid(pk), "packed earth is a solid block")
+	check(VoxelDefs.toughness(pk) > VoxelDefs.toughness(VoxelDefs.GRASS), "packed earth is harder to loosen than grass")
+	check(BlockTextures.is_textured(pk, 0) and BlockTextures.is_textured(pk, 2), "packed earth has its textures")
+	check(gs != Vector3i(-1, -1, -1), "found a grass site for a trail")
+	if gs == Vector3i(-1, -1, -1):
+		return
+	var pid: int = authority.players.keys()[0]
+	var keep_pos: Vector3 = authority.players[pid]["pos"]
+	var y := float(gs.y + 1)
+	var a_pos := Vector3(gs.x + 0.5, y, gs.z + 0.5)
+	var b_pos := Vector3(gs.x + 1.5, y, gs.z + 0.5)
+	var ka := Vector2i(gs.x, gs.z)
+	var kb := Vector2i(gs.x + 1, gs.z)
+	authority.update_player_position(pid, a_pos + Vector3(0, 0, 10))   # a teleport leaves no wear
+	authority.update_player_position(pid, a_pos)
+	check(Trails.wear_at(authority, ka) == 0.0, "arriving by teleport wears nothing")
+	# Walk back and forth between two blocks.
+	var passes := 0
+	while Trails.wear_at(authority, kb) < float(c["trample_at"]):
+		authority.update_player_position(pid, b_pos)
+		authority.update_player_position(pid, a_pos)
+		passes += 1
+	check(passes == ceili(float(c["trample_at"]) / float(c["walkers"]["player"])), "each step onto a block adds the walker's wear")
+	check(Trails.holds(authority, kb), "a trodden column holds against grass creeping back")
+	if TallGrass.stand_y(world, kb.x, kb.y) >= 0:
+		check(TallGrass.growth(authority.grass, kb.x, kb.y, clock.hours) < 0.1, "trodden tall grass is flattened")
+	check(world.get_block(gs.x + 1, gs.y, gs.z) == VoxelDefs.GRASS, "trodden ground is still grass before it packs")
+	while Trails.wear_at(authority, kb) < float(c["pack_at"]):
+		authority.update_player_position(pid, b_pos)
+		authority.update_player_position(pid, a_pos)
+	check(world.get_block(gs.x + 1, gs.y, gs.z) == pk and world.get_block(gs.x, gs.y, gs.z) == pk, "a well-walked path packs into packed earth")
+	for i in 40:
+		authority.update_player_position(pid, b_pos)
+		authority.update_player_position(pid, a_pos)
+	check(Trails.wear_at(authority, kb) <= float(c["max_wear"]), "wear stops at max_wear")
+	# A jump (no ground under the feet) and a step on stone leave nothing.
+	var kc := Vector2i(gs.x + 2, gs.z)
+	authority.update_player_position(pid, Vector3(gs.x + 2.5, y + 1.5, gs.z + 0.5))
+	check(Trails.wear_at(authority, kc) == 0.0, "a jump over a block leaves no wear")
+	authority.update_player_position(pid, a_pos + Vector3(0, 0, 10))
+	# Animals wear ground too, by their weight.
+	Trails.step(authority, "hare", Vector3(gs.x + 3.5, y, gs.z + 1.5), Vector3(gs.x + 3.5, y, gs.z + 0.5))
+	check(_approx(Trails.wear_at(authority, Vector2i(gs.x + 3, gs.z)), float(c["walkers"]["hare"])), "a hare wears the ground by its weight")
+	Trails.step(authority, "trout", Vector3(gs.x + 4.5, y, gs.z + 1.5), Vector3(gs.x + 4.5, y, gs.z + 0.5))
+	check(Trails.wear_at(authority, Vector2i(gs.x + 4, gs.z)) == 0.0, "a walker with no weight wears nothing")
+	# Bare dirt on a used trail stays bare; grass creeps back once it's left.
+	world.take_growth_edits()
+	world.set_block(gs.x + 2, gs.y, gs.z, VoxelDefs.DIRT)
+	Trails.tread(authority, Vector3i(gs.x + 2, gs.y, gs.z), float(c["trample_at"]))
+	PlantSpread.note_edits(authority)
+	PlantSpread.creep_grass(authority, 24.0 * 30.0)
+	check(world.get_block(gs.x + 2, gs.y, gs.z) == VoxelDefs.DIRT, "grass doesn't creep onto a trail in use")
+	var saved := Trails.from_save(Trails.to_save(authority.trails))
+	check(saved["wear"].has(kb) and float(saved["fade_h"]) == float(authority.trails["fade_h"]), "trail wear survives a save")
+	# Left alone, wear fades: the trail loosens back into dirt and grass returns.
+	clock.hours += float(c["max_wear"]) / float(c["fade_per_day"]) * 24.0 + 1.0
+	check(not Trails.holds(authority, kb), "an unused trail stops holding")
+	Trails.fade(authority)
+	check(world.get_block(gs.x + 1, gs.y, gs.z) == VoxelDefs.DIRT and not authority.trails["wear"].has(kb), "a faded trail loosens back into dirt")
+	PlantSpread.note_edits(authority)
+	PlantSpread.creep_grass(authority, 24.0 * 365.0)
+	check(world.get_block(gs.x + 2, gs.y, gs.z) == VoxelDefs.GRASS, "grass creeps back over an abandoned trail")
+	check(Trails.fade(authority) == 0, "fading runs at most once a game hour")
+	authority.update_player_position(pid, keep_pos)

@@ -74,6 +74,14 @@
 		"creep_per_day": 0.25,
 		"sod_root_hours": 72.0
 	},
+	"_trails_about": "Trails from packed ground (asked for by Block, 2026-12-16; first draft, numbers open: question 68). Each time a walker steps onto another block of soil (grass, dirt, cut dirt, cut sod), that column gains its walkers weight of wear (the player 1). Wear fades by fade_per_day each game day and never passes max_wear. At trample_at the tall grass there is trodden flat and kept short, and grass does not creep back onto bare ground; at pack_at the top block is pressed into packed earth. A packed column whose wear has faded to nothing loosens back into dirt. Rules in Trails.",
+	"trails": {
+		"walkers": {"player": 1.0, "hare": 0.1, "grouse": 0.05, "wolf": 0.4},
+		"trample_at": 4.0,
+		"pack_at": 20.0,
+		"max_wear": 40.0,
+		"fade_per_day": 2.0
+	},
 	"_leaf_litter_about": "Leaf litter (M5, first draft): E on open ground within radius_m of a standing tree of one of 'species' gathers 'yield' leaf litter. That block then gives none until regrow_days of game time have passed (kept in the block's per-block data).",
 	"leaf_litter": {
 		"item": "leaf_litter",

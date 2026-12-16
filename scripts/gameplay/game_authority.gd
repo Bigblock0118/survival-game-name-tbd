@@ -26,6 +26,7 @@ var clock: GameClock
 var players := {}          # id -> {"pos": Vector3, "inv": Inventory dict, "last_swing": int}
 var work := {}             # persistent world workpieces, e.g. "cut:x,y,z" -> swings done
 var grass := TallGrass.new_state()   # pulled tall grass stands (see TallGrass)
+var trails := Trails.new_state()   # ground worn by walkers (see Trails)
 ## Granular slumping (Settling): cells to check in the next wave.
 var _settle_next := {}     # Vector3i -> true
 var flow := {}             # Vector3i block -> game hour water flows into it (WaterFlow)
@@ -68,6 +69,7 @@ func update_player_position(id: int, pos: Vector3) -> void:
 	var d := (players[id]["pos"] as Vector3).distance_to(pos)
 	if d < 3.0:   # larger jumps are teleports (respawn, load), not walking
 		players[id]["move_m"] = float(players[id].get("move_m", 0.0)) + d
+		Trails.step(self, "player", players[id]["pos"], pos)
 	players[id]["pos"] = pos
 
 
@@ -414,6 +416,7 @@ func cure_now() -> void:
 	Embers.burn_out_carried(self)
 	Sealing.leak_carried(self, clock.hours - cured_until)
 	PlantSpread.step(self)
+	Trails.fade(self)
 	cured_until = clock.hours
 
 
@@ -764,7 +767,7 @@ func debug_skip_hours(pid: int, h: float) -> void:
 func to_save() -> Dictionary:
 	settle_all()
 	return {"players": players.duplicate(true), "work": work.duplicate(), "cured_until": cured_until,
-		"survived_until": survived_until, "grass": TallGrass.to_save(grass), "flow": WaterFlow.to_save(flow),
+		"survived_until": survived_until, "grass": TallGrass.to_save(grass), "trails": Trails.to_save(trails), "flow": WaterFlow.to_save(flow),
 		"floated_until": floated_until}
 
 
@@ -774,6 +777,7 @@ func from_save(d: Dictionary) -> void:
 	cured_until = float(d.get("cured_until", -1.0))
 	survived_until = float(d.get("survived_until", -1.0))
 	grass = TallGrass.from_save(d.get("grass"))
+	trails = Trails.from_save(d.get("trails"))
 	flow = WaterFlow.from_save(d.get("flow"))
 	floated_until = float(d.get("floated_until", -1.0))
 	world.take_edits()

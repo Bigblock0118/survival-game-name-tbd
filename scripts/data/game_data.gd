@@ -479,6 +479,19 @@ static func _validate_plant_spread(db: Dictionary, errors: Array[String]) -> voi
 	for k in ["check_hours", "near_player_m", "max_new_stands", "creep_per_day", "sod_root_hours"]:
 		if float(sp.get(k, -1.0)) <= 0.0:
 			errors.append("plants.json spread: %s must be above 0" % k)
+	var tr: Dictionary = db["plants"].get("trails", {})
+	for k in ["trample_at", "pack_at", "max_wear", "fade_per_day"]:
+		if float(tr.get(k, -1.0)) <= 0.0:
+			errors.append("plants.json trails: %s must be above 0" % k)
+	if float(tr.get("trample_at", 0.0)) > float(tr.get("pack_at", 0.0)) or float(tr.get("pack_at", 0.0)) > float(tr.get("max_wear", 0.0)):
+		errors.append("plants.json trails: needs trample_at <= pack_at <= max_wear")
+	var walkers = tr.get("walkers", null)
+	if typeof(walkers) != TYPE_DICTIONARY or not (walkers as Dictionary).has("player"):
+		errors.append("plants.json trails: walkers needs at least the player")
+	else:
+		for wk in walkers:
+			if wk != "player" and not (db["animals"].get("species", {}) as Dictionary).has(wk):
+				errors.append("plants.json trails: unknown walker '%s'" % wk)
 
 
 static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
