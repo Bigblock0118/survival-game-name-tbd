@@ -1,0 +1,17 @@
+{
+	"_about": "Tool forms (M4.1 batch 4; Block's 'Tool heads, materials and hafting' framework, timing from his answer to question 29). An item's 'form' names one of these. A form's 'tool' block is what every item of that form does; an item's own 'tool' block overrides it action by action. A form with 'edge_role' scales durability by that part's material: edge_retention / edge_ref (chert = 1.0), so a new head material is a new materials.json row, not a new tool. 'head' marks a head made to be hafted; 'fits' lists the forms it is hafted into. 'hafting' lists the methods the form allows (lashed, glued; socketed and shaft-hole come with metal). First draft.",
+	"edge_ref": 70,
+	"edge_mult_min": 0.3,
+	"edge_mult_max": 2.0,
+	"forms": {
+		"flake": {"name": "Flake", "edge_role": "cutting_edge"},
+		"scraper": {"name": "Scraper", "edge_role": "cutting_edge"},
+		"hand_axe": {"name": "Hand axe", "edge_role": "cutting_edge"},
+		"knife": {"name": "Knife", "edge_role": "cutting_edge", "hafting": ["lashed", "glued"]},
+		"axe": {"name": "Axe", "edge_role": "cutting_edge", "hafting": ["lashed", "glued"]},
+		"axe_head": {"name": "Axe head", "head": true, "edge_role": "cutting_edge", "fits": ["axe"]},
+		"point": {"name": "Point", "head": true, "edge_role": "cutting_edge", "fits": ["spear"]},
+		"spear": {"name": "Spear", "edge_role": "cutting_edge", "hafting": ["lashed", "glued"],
+			"tool": {"strike": {"swing": 1.0, "damage": 14}, "throw": {"damage": 12, "range_m": 12}}}
+	}
+}

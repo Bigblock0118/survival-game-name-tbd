@@ -117,7 +117,21 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
   - Simple soil traits: moisture and fertility.
   - **Simple fertilizer (decided by Block):** ash cleared from fire pits with the wooden spade (see "Fire pit and ash" under M4); manure once husbandry exists; compost that breaks down over game time, like retting.
   - Simple pens of stakes and withies.
+- **Soil traits (decided by Block, 2026-12-16, from his features document):** soil is not uniform. Quality, nutrients and moisture matter, and the player can improve them at a cost.
+  - Base soil quality varies across the world. Some ground is too hard to till well; some is too poor in nutrients for good yields without amendment.
+  - Fertilizer (ash, compost, manure and the like) raises yields but runs down over time on every soil tier. It is never a permanent upgrade.
+  - Each crop has its own hydration needs. Soil moisture is tracked, and weather, watering and drainage change it.
+  - Moisture and fertility can be read by inspecting the plot, so the player can see why it does well or badly ("every hidden value can be read").
+  - Tilling, fertilizing and watering are player actions, not push-button crafts.
+  - The soil data shape should be defined early, even though full farming comes later. When, and where it lives, is open (question 54).
+  - Builds on the world and loose-material systems, the survival food loop and the material and condition data pattern.
 - **Husbandry** starts once animals exist: capturing and penning small animals, after fish and small game. It needs animal AI. Its long-term reason is a sustainable supply of leather, dairy, eggs, wool and fat, where wild game runs out. Enclosure quality, feed and care matter.
+  - **How it works (decided by Block, 2026-12-16, from his features document):** husbandry is available fairly early but gives little until the player has the tools and structures to do it properly. Without proper enclosures, feed and tools, returns are low and animals are hard to keep.
+  - With suitable pens and the right tools, livestock is kept for a purpose: dairy, meat, eggs, wool or fat.
+  - Animals have needs (food, water, shelter). Meeting them improves health and output; neglect loses animals.
+  - It becomes the reliable source of leather, hides and other animal materials, instead of hunting alone.
+  - Quality and condition rules apply to the animals and to what is taken from them.
+  - Builds on M4.1's animals, hunting and butchery, M5's pens, farming (feed) and the material and quality system. Which species, and which products come in the Stone Age, is open (question 55).
 - **Copper and bronze (Stages 3–4):** better hoes and cutting tools, larger plots, faster clearing.
 - **Iron and later (Stage 5 on):** an ard or plough (with draft animals), fertilizing at scale, irrigation, larger-scale farming.
 
@@ -185,6 +199,14 @@ A framework so that metal tools slot in later without new tool code. History sup
 - **Ammunition is its own category.** Arrows and darts stack (tools stack to 1), and a stack averages quality, like food.
 - **Traps and carcasses are entities** stepped in game time by their own helper (like `Fires`), with outcomes rolled from the entity's stable ID and game time, so they stay deterministic for co-op.
 - **Compatibility:** existing item IDs (`stone_axe_head`, `hafted_stone_axe`, `chert_flake`) are used by saves and recipes. Keep them and add a form field, rather than renaming them (see "Leave alone" in `CLAUDE.md`). When to make the change is open (question 26).
+- **Built, first step (M4.1 batch 4, first draft; `data/tool_forms.json`):**
+  - Every tool and head names its `form`: flake, scraper, hand axe, knife, axe, axe head, point, spear.
+  - A form's `tool` block is shared by every item of that form, and an item's own block overrides it action by action (`ToolDefs.tool_data`).
+  - A form's `edge_role` scales durability by that part's material: the new `edge_retention` trait divided by `edge_ref`, so chert is x1.0 (`ToolDefs.edge_mult`). Bone and metal heads only need materials rows.
+  - The first new head is the **spear point** (knapped from a sharp flake; same item whatever its material). It hafts onto a pole as the **stone-tipped spear**: carve the split, seat the point, glue it (optional), then bind.
+  - **Birch tar** (the slow first rung of Block's birch-tar ladder: 8 dry birch bark burned against a cold stone beside a fire) is the best glue, x1.15. Ochre pitch is x1.12 and spruce pitch x1.08. Every hafting glue step now tries it first.
+  - Hafting methods are listed per form, but they don't yet add steps or cap durability.
+  - Heads and hafts don't wear separately yet (question 4).
 
 ### Spoilage and preservation (decided by Block)
 
@@ -205,7 +227,7 @@ Simple spoilage comes in the Stone Age, with preservation right after it.
     - **Food drying built (first draft):** raw fish, raw meat, cattail roots and nettle tops hang on the rack one portion at a time and dry into dried fish, dried meat, dried cattail root and dried nettle (30, 36, 48 and 12 game hours; 1.5× faster in daylight under open sky and 1.5× by a fire). While drying they spoil at 0.35× the usual rate, and sunlight on a rack doesn't add to spoiling. Fresh food dries into fresh dried food; food already spoiling stays spoiled. Dried food keeps a month or more (dried cattail root about three months), weighs less, fills less and gives no water; it boils into the boiled version. Which foods dry, and all the numbers, are a first draft open to change.
   - Smoking food over a campfire, with racks and suitable fuel (moved here from the deferred "Storage and preservation" entry). It needs M4 fire.
     - **Built (first draft, `Smoking`):** a drying rack within 1.6 m of a burning or glowing fire smokes raw fish (16 game hours) and raw meat (24) into smoked fish and meat, which keep about two months (dried keeps one). Food spoils at 0.15x while in smoke. The fuel matters: the fire's last wood sets the quality, hardwood 100 and resinous softwood 75 (bitter, less food value). Other rack food still dries. Which foods smoke, the hours and the qualities are first-draft choices, open to change. Green-grass smudge smoke stays with M4.1 (grass uses).
-- **Later:** cellars come with M5 building (see "M5: Building"). Cleanliness and dedicated smokehouses stay deferred (see "Deferred features").
+- **Later:** cellars come with M5 building (see "M5: Building"), built as rooms that meet a cellar's criteria; smokehouses are built the same way (decided by Block, 2026-12-16). Cleanliness is designed (see "Food cleanliness") but not yet placed.
 
 Where it goes (decided by Block): spoilage comes with food, so it arrives with M4 foraging, before M5's cellars, which need it. Preservation follows right after it, within M4 (decided by Block).
 
@@ -232,6 +254,37 @@ Block asked for proper item storage: early backpacks and placed storage such as 
 - **Stone Age woodworking for storage, built (first draft; brought forward from M5 because Block asked for the containers and the systems to craft them, 2026-12-16):** wooden wedges (4 carved from raw timber) and a wooden mallet (carved from raw timber; a new "drive" crafting tool with its own Splitting skill). Split planks: lay raw timber down, tap a wedge into the end grain and drive it down with the mallet (the wedge is used up), then hew the faces: 2 planks, which keep the timber's species and condition and season in a woodpile. A split-plank box (6 planks, 4 cordage; 5 x 4, placed only) and the pack frame (a bent stick, 2 planks, 6 cordage, like Ötzi's; worn, 4 x 3). Neolithic people split oak planks with wedges for well linings and houses.
 - **Stone Age, with later milestones (suggested, not yet decided):** a belt pouch (belt slot, small items) and hide bag with hide work in M4.1; a withy pack basket and large withy storage basket with M4.1's withies and weaving; a hide bag hung from a branch or tripod as the raised food cache. The pack frame's lashed load (one log or a stack of full blocks) waits for the sledge and travois.
 - **Metal ages and later (suggested):** carved wooden chests with a lid (Copper and Bronze Age, chisel joints), leather satchels, iron-bound chests with a lock (Iron Age; the lock matters for co-op), and crates, barrels and a framed canvas knapsack (industrial). Pottery jars stay in M8.
+
+### Maps (decided by Block, 2026-12-16)
+
+From Block's features document. Maps are physical items the player makes and improves. They are never automatic or free.
+
+- **Position arrow:** a simple directional arrow, in the map's art style, shows where the player is and which way they face, updating in real time. Each player's arrow has its own colour, and the system is ready to show every player's arrow once co-op exists.
+- **Held in the off-hand:** a map works as a minimap only while held in the off-hand. That limits actions that need both hands and gives carried weight a purpose. The game has no off-hand yet; Block decided it gets one (2026-12-16, see question 50).
+- **Updating:** a map held in the off-hand updates the arrow and its data in real time. A map that isn't held needs a short action (an animation) to update its area and the player's recorded position.
+- **Coverage in real distances:** the test world is 512 × 512 m. The first one or two tiers cover less (for example 128–256 m on a side); good-quality higher Stone Age maps cover up to about 1024 × 1024 m; later tiers cover very large areas, so a few pages serve tens of thousands of blocks or long journeys.
+- **Pages:** players can carry several maps. Early maps are switched by hand; later, better maps stack their pages and show the right one for where the player is. Regions can be named to keep them organised (optional).
+- **What gets recorded:** the player doesn't have to mark every detail. Significant places visited or marked are recorded; higher quality fills in more useful information.
+- **Materials and quality:** early maps are carved or painted on wood, bark or stone. Better tools, materials and crafting quality improve clarity, durability, precision and coverage. Maps are items: carried, dropped, stored, damaged or destroyed.
+- **Stone Age tiers (decided by Block, 2026-12-16):**
+  - **Crude stone** (pecked or scratched limestone or fieldstone): the least detail; can't be used in the off-hand.
+  - **Birch bark:** simple scratched marks; cracks and fades over time; can't be used in the off-hand.
+  - **Thin wooden slab:** clearer carved or ochre detail; the first practical portable minimap tier.
+  - **Larger bound or multi-page wooden maps:** bigger coverage, but too large and heavy for the off-hand.
+  - **Look (Block's concept art, 2026-12-16):** [`docs/concepts/map_tiers_stone_age.jpg`](docs/concepts/map_tiers_stone_age.jpg) shows the four tiers: a pecked stone slab, a curling bark sheet that rolls up, a wooden slab with a cord through a hole and ochre accents, and a book of wooden boards bound to a rod with cord. Map art follows it and `docs/texture_style.md`. The symbols on it (peaks, trees, rivers, a sun) suggest the map's own art style, which the position arrow matches.
+- **Connections:** the quality, material condition and tool-stage rules; pigments and painting (M5); co-op player markers.
+- **Where it goes:** not yet placed (question 49).
+
+### Food cleanliness (decided by Block, 2026-12-16)
+
+From Block's features document. Cleanliness is a value the player can read, and it affects food safety and the quality of prepared food.
+
+- Food can be cut or prepared on any solid flat surface. A dirty or unsuitable surface works, but worse.
+- A cutting board, a polished stone surface or, later, a washable metal surface gives cleaner results.
+- Surfaces get dirtier with use and can be cleaned (washed with water, scraped and so on). Some materials are easier to keep clean than others.
+- Poor cleanliness raises the chance of faster spoilage or lowers the quality of the finished food; good cleanliness keeps its quality.
+- Cleanliness shows when inspecting the surface or the food ("every hidden value can be read").
+- Builds on spoilage (`Spoilage`), cooking and preparation, and the material and quality rules. Where it goes is open (question 53).
 
 ## Status
 
@@ -479,6 +532,12 @@ Comes after M4 and before M4.1 (decided by Block), so fish, traps and the first 
   - **Unsafe water (decided by Block; built, first draft; question 37 answered by Block, 2026-12-16):** each sip of still pond water, straight from the pond or from a container filled there, has a small chance (3%) to upset your stomach for 6 game hours, costing health (about 30 in all, down to Unwell), water and food, and health doesn't recover meanwhile. Springs, the river and streams are safe, and water near running water counts as running. Boiling a pot or tub of pond water makes it safe; topping up pond water with clean water doesn't. Rules in `UnsafeWater`, numbers in `survival.json` `water.unsafe`.
 - **Later phases (proposed, not yet placed; question 34):**
   - **Phase 2, chunk streaming:** generate, mesh and unload chunks around players, keeping edited ones, for maps of a kilometre or more and the deferred latitude-based climates. Built on the block storage rework, which lands first (decided by Block, 2026-12-16), since both change the chunk, save and mesher code; both before M5. Chunks stay 16³ with `Vector3i` keys, unmodified chunks are regenerated from the seed, and the generator keeps writing raw bytes per chunk column from static worker-thread code (agreed with the world generation plan).
+  - **Seasons and latitude climates (decided by Block, 2026-12-16, from his features document):** they arrive with phase 2 (chunk streaming and latitude climates); the current build stays early spring only.
+    - Seasons cycle spring, summer, autumn, winter. The start is a temperate region in early spring: nights above freezing but still cold enough to be dangerous.
+    - Latitude matters: winters get colder going north, up to arctic conditions; going south gets hotter, up to desert or tropics.
+    - Temperature, precipitation, day length, plant growth, animal activity and available resources all follow the season and the player's latitude.
+    - The survival meters (body heat, wetness, food needs) are driven by these values, so shelter and fire matter more or less by season and region.
+    - Builds on the survival meters, plant regrowth (and the plant cycles in question 47 of the plant growth work), animals, fire and fuel needs, and the world generation upgrades. Season length and whether weather comes with it are open (question 52).
   - **Phase 3, caves and mountains:** caves need light (M5 torches) and belong with M8 mining and cave-ins; true mountains need a taller world.
 - **Fully procedural world generation (decided by Block, 2026-12-16; implementation probably begins with the metal ages, M8):** today's map is seeded but laid out by hand in code: one river along a fixed path, three streams from fixed edges, four outcrops at fixed points and one climate. The plan is a world built entirely from the seed: river networks found by drainage (water running downhill from springs and joining), lakes and ponds where water collects, biomes from temperature and moisture, mountains, ore bodies and rock types from geology (which M8 prospecting needs: surface signs of copper in the right rock). It builds on chunk streaming (phase 2) for a larger or endless map, and makes room for the deferred latitude-based climates. Still open: map size or endless, and how far geology goes (question 36).
 
@@ -488,6 +547,11 @@ Block asked for a better HUD and a player inventory and equipment screen that sh
 
 - **HUD pass (first draft built).** Every exact number stays (Kyle, question 5). A meter at its normal stage fades back; one that reaches a stage lights up. Status badges under the meters show what is acting on you now (`HudStatus`): losing heat or warming up, each warmth source with its degrees, a heavy load, a low nutrient group, asleep. A day bar under the clock. The held item's name and use fade out a few seconds after it changes. Food in a slot shows a freshness bar. A repeated message stacks ("x3"). F1 help is split into pages by topic (F1 steps through them, then closes).
 - **Wear slots and equipment screen (planned).** Block's nine wear slots (see "Hide work") become a worn area of the inventory; the back slot moves into it (save format change). Tab opens one screen: the player model, turnable, with the slots around it; the carried containers (PR 52's grids) and the hotbar; item details and clothing totals (comfort temperature through `Survival.comfort_c`, load). Waits for the storage containers PR, which also changes the inventory panel.
+- **Equipment depth (decided by Block, 2026-12-16, from his features document):** clothing and equipment change the survival meters in clear, readable ways, with the same quality and condition rules as tools.
+  - The Tab equipment screen shows the player model with worn items (Block's document lists hat, shirt, jacket or cloak, belt, pants, gloves, shoes or boots and backpack; the decided nine slots also have face or scarf, question 56).
+  - Material, condition and quality of clothing change warmth, wetness protection and mobility. Untreated fur loses more warmth when wet; treated materials shed water better (as in "Wet fur" under "Hide work").
+  - The effects show in the survival meters and when inspecting the clothing.
+  - The weight slowdown and the container system stay as they are; the new layer is how worn items change the meters. When mobility and clothing condition (wear) are built is open (question 57).
 - **Player model (first draft built, decided by Block that this thread builds it).** `PlayerModel.build(worn)` builds a realistic adult of about 1.75 m from joined primitives in real metres, textured with `surface.skin`, `surface.hair` and `surface.hide`, with joint pivots (neck, shoulders, elbows, hips, knees) for posing later. It wears rough fibre starting clothes (decided by Block: not craftable, and lower quality than anything a player can make; they become worn items with the wear slots) and draws worn baskets, the pack frame and a belt with a pouch. The M4.1 fur clothing ships with its own models in `PlayerModel` (Block's rule). Front, three-quarter and back previews went to Block first.
 
 ### M4.1: Fish and small game (decided by Block)
@@ -500,15 +564,19 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
 - **Built, batch 2 (first draft, `Traps`, coppice in `data/plants.json`):** hazel coppice in the forest and willow shoots on stream and pond banks, cut with an axe or a sharp flake (hold left click), give green **poles** and **withies** and regrow in a few weeks (poles and species added by Block's answers to questions 26 and 39). The wooden spear is now carved from a pole. Traps: a **snare** (cord on a stake; its cord material sets how often it snaps on a catch, grass worst, sinew best), a **deadfall** (figure-4 trigger, needs a heavy stone kept with it), a **basket fish trap** (withies bound with root lashing, set in water at least half a metre deep) and a **gorge and line** (baited with raw meat, fish or fat; the bait goes with each catch). Each game hour a set trap may catch a species that lives there and is active then (Block's answer to question 28); E takes the catch as a carcass that has been spoiling since it was caught. The **leister** (pole split into three prongs and bound) strikes fish three times as hard. Withies twist into **inner-bark cord** (willow bast) and sinew into **sinew cord**. The fish trap is a steps recipe for now: the weaving pattern system Block placed in M4.1 will replace those steps (the recipe keeps its outputs). Rawhide cord waits for hide work (batch 3). Every number is a first draft.
 - **Built, batch 3 (first draft, `Clothing`, `Smudge`, hide data in `data/materials.json` and `data/items.json`):** fresh pelts spoil and are fleshed with the stone scraper (a new `scrape` craft action), with an optional grass-brush step that raises quality (Block's grass broom or brush for cleaning hides). Scraped pelts dry on a rack into **rawhide**, which cuts into **rawhide thong** cordage and laces into a **rawhide boiling bag** for hot-stone boiling (the hide container). **Brain tanning:** the brains from jointing an animal are worked into a scraped pelt, then smoke beside a fire sets the tan (tanned fur); a dehaired wolf hide gives **leather** the same way. **Smudge:** green cut grass on a burning fire smokes racked hides and fish faster (insects to come). **Fur clothing:** fur cloak (jacket), fur foot wraps (shoes) and fur mitts (gloves), laced with any cordage (stitching waits for the bone needle in batch 4); wraps and mitts can be stuffed with grass. Each lowers the comfort temperature through `Survival.comfort_c` by its quality, and soaked untreated fur keeps less of its warmth. Clothing made by the player is always better than the rough-fibre starting clothes (decided by Block in the HUD thread: they are not craftable and their quality is below anything the player can make), which are the base of `comfort_c`. Wearing needs the wear slots from the equipment screen (HUD thread); worn models are drawn with its player model. Hide-lined boiling pits and the wet-fur drying rule (hung by a fire dries fastest) wait for the worn area too. Every number is a first draft.
 - **Where M4.1 stands (for picking it up; keep this current):**
-  - On main: batch 1 (animals, hunting, butchery), batch 2 (coppice, traps, cords) and batch 3 (hide work, rawhide, brain tanning, fur clothing, grass brush, smudge; PR 62).
-  - Weaving (`Weaving`, the woven fish trap) is on branch `claude/m41-weaving`.
+  - On main: batch 1 (animals, hunting, butchery), batch 2 (coppice, traps, cords), batch 3 (hide work and clothing) and weaving (`Weaving`, the woven fish trap).
+  - Batch 4 is built in steps, each its own PR:
+    - Step 1, tool forms, the stone-tipped spear and birch tar: branch `claude/m41-tool-forms`.
+    - Step 2, bone working (bone material, awl, eyed needle for stitched clothing, pressure flaker): next.
+    - Step 3, the bow (staves with knot flaws), arrows (a stacking ammunition category), and the spear-thrower with darts (question 31: added by Block).
+    - Step 4, the net and pit traps.
   - Waiting on other work:
     - Wearing clothing needs the wear slots and equipment screen (HUD thread, PR 60 and after). They call `Clothing.comfort_shift`.
     - Wet fur drying while hung by a fire, and hide-lined boiling pits, wait for the same worn area.
   - Not started:
-    - Batch 4, the Stage 2 tools. Split tool form from material first (Block's answer to question 29). Then the stone-tipped spear, birch tar, bone working (awl and needle, so clothing can be stitched rather than laced), pressure flaker, net, spear-thrower (question 31 still open), bow with flawed staves (question 30) and pit traps.
+    - Batch 4 steps 2 to 4 (listed above).
     - Batch 5: the other species, food caches and raiders, rendering fat and marrow, and fur treatment with fat or beeswax (question 9, the `treated` flag `Clothing` already reads).
-    - Mats and withy baskets as woven items.
+    - Mats and withy baskets as woven items (the `weave` recipe kind is ready for them).
 
 - Fish and small game, caught with a fire-hardened spear (moved here from M4, where it had nothing to hunt; decided by Block) or traps. The raw and cooked fish and meat items exist since M3.
 - The first butchery and all hide work: scraping, rawhide, and leather softened, tanned and smoked over a fire (see "Hide work" under "Tool stages").
@@ -543,9 +611,15 @@ M5 is the building update, replacing "Shelter". It is modelled on Vintage Story�
 - **New block types (decided by Block):** a good portion of the new block types come with the building mechanics, from Block's planned block list under "Blocks and materials". Which ones is decided while working on M4 and M5 (decided by Block), and the block storage has to grow for them (see "Block data" under "Open questions").
 - **Lighting (decided by Block):** comes at the same time as building. Torches first, since they are the only light that fits the current mechanics and items. A lit torch can light fires. Details are still open (see "Open questions").
 - **Enclosure and room detection:** a flood-fill check of enclosure, roof coverage, openings and insulation. Shelter classes: windbreak, lean-to, partial and enclosed (or none). Each warms players through `GameAuthority.warmth_sources` (built in M3).
+- **Freeform building, evaluated (decided by Block, 2026-12-16, from his features document):** there are no blueprints and no large placeable building pieces. The player builds from individual components (logs, cut timber, sod, packed earth, rough stone and so on), cell by cell or block by block; oriented pieces (slabs, stairs, beams) are allowed, but the player designs the structure. The game evaluates what was built.
+  - A room-detection pass (a flood fill with a size cap, like Vintage Story) checks enclosure (walls, roof, openings), the quality and condition of the components, and construction criteria (enough support, no major gaps, materials that suit the climate).
+  - The result classifies the structure (for example open lean-to, basic hut, solid shelter). The class and the material quality set how much it buffers temperature and keeps out wet. How these classes line up with the windbreak, lean-to, partial and enclosed classes above is open (question 51).
+  - A poor structure of green wood or loose material gives little or no benefit. A well-built one of seasoned timber or stone clearly cuts heat loss and keeps the inside drier.
+  - Cellars, smokehouses and storage buildings are made the same way: build the space and meet its criteria. There is no special "cellar" block.
+  - The evaluation reuses the warmth hook (`warmth_sources`) and must work correctly with body heat, wetness and fire. Keeping out wet matters once weather exists (deferred).
 - **Support rule (decided by Block, kept from the shelter plan):** placed parts need support, and each material can only span so far. Beams can be that support, but they aren't required (see "Beams" below).
 - **Block gravity (asked for by Block, 2026-12-16; question 35 answered by Block, 2026-12-16):** gravity is tied into the building system and its support rule, and covers **placed building parts only**. Placed blocks, shapes, beams and roofs need a support path to the ground within each material's span; when a cut breaks that path, the unsupported part falls. Natural terrain stays put (cave-ins come with M8 mining), and loose material keeps slumping as it does now (`Settling`).
-- **Cellars** (moved here from "Deferred features"): player-built, earth-cooled cellars slow spoilage. Spoilage comes with food, before M5 (see "Spoilage and preservation" under "Tool stages").
+- **Cellars** (moved here from "Deferred features"): player-built, earth-cooled cellars slow spoilage. They are rooms that meet a cellar's criteria, not a special block (see "Freeform building, evaluated" above). Spoilage comes with food, before M5 (see "Spoilage and preservation" under "Tool stages").
 - **Materials progress** from wood and earth to stone and metal.
 - **Beams (decided by Block):** for looks and for roof building, where you set the roof's angle and peak. They can support structures, but they are never the only way to: other parts can carry a span too. Underground they are mining supports that prevent cave-ins (M8). Build them in M5 so they can work as mine supports later without being reworked: for example, each beam keeps its position, span, wood species and condition.
 - **Beams and roofs on the grid (decided by Block, 2026-12-16; questions 10 and 11):** beams, roofs and thin pieces are block shapes drawn by the chunk mesher, not free entities, so room detection, rain cover, support and M8 cave-ins are all grid checks.
@@ -632,11 +706,11 @@ Added by the tall grass work and not yet placed:
 ## Deferred features (wanted, no milestone yet)
 
 - **Dugout canoe (decided by Block):** a log hollowed with fire and an adze, for crossing water and fishing deeper. Waits until world generation has larger bodies of water (decided by Block); world generation phase 1 adds a river and ponds (see "World generation, phase 1"). The Pesse canoe from the Netherlands (about 8040–7510 BC) is a hollowed Scots pine log about 3 m long ([Wikipedia](https://en.wikipedia.org/wiki/Pesse_canoe)).
-- **Maps:** physical maps, carved or painted, whose precision depends on the tool.
-- **Food preparation and cleanliness:** any flat surface works; washable boards or polished stone improve results and reduce the risk of spoilage. Spoilage itself is decided for the Stone Age (see "Spoilage and preservation" under "Tool stages").
+- **Maps:** now designed by Block (see "Maps" under "Tool stages"); still without a milestone (question 49).
+- **Food preparation and cleanliness:** now designed by Block (see "Food cleanliness" under "Tool stages"); still without a milestone (question 53).
 - **Storage and preservation:** dedicated smokehouses take smoking further. Smoking over a campfire comes earlier, in the Stone Age (see "Spoilage and preservation" under "Tool stages"), and cellars moved to M5 building (decided by Block). Preservation stacks with container quality and preparation.
-- **Clothing:** leather, fibre and cloth made into wearables. Insulation, durability and mobility come from material quality and crafting care. Clothing works with shelter and fire for body temperature. Includes rainproof or water-resistant layers that slow how fast rain wets you. Basic hide and fur clothing comes earlier, with hide work in M4.1, and its wear slots are decided (see "Hide work" under "Tool stages"); fibre and cloth, layers, mobility and durability stats, and rainproofing stay deferred.
-- **Full seasons and latitude-based climates:** seasons change temperature, food availability and fuel needs. Climates get colder to the north, toward arctic, and hotter to the south, toward desert and tropics. These need a larger world with chunk streaming.
+- **Clothing:** leather, fibre and cloth made into wearables. Insulation, durability and mobility come from material quality and crafting care. Clothing works with shelter and fire for body temperature. Includes rainproof or water-resistant layers that slow how fast rain wets you. Basic hide and fur clothing comes earlier, with hide work in M4.1, and its wear slots are decided (see "Hide work" under "Tool stages"); fibre and cloth, layers and rainproofing stay deferred. How condition and mobility work is decided by Block (see "Equipment depth" under "HUD and equipment screen"); when is question 57.
+- **Full seasons and latitude-based climates:** placed by Block with world generation phase 2 (see "Seasons and latitude climates" under world generation phase 1, "Later phases"). Phase 2 itself is not yet placed (question 34).
 - **Weather.** Rain wets you slowly over time, not all at once like water (decided by Kyle after the M3 playtest); rainproof or water-resistant clothing slows it. Rain puts out fires (decided by Block). Drying wood and bark need a place out of the rain (decided by Block; see "Drying" under M4 Fire).
 - **Chiseling (decided by Block):** carving placed blocks into finer shapes. A goal, not needed now. It needs a finer grid than the 0.5 m cells, so it's a large rework: propose it before building it.
 
@@ -796,7 +870,7 @@ Raised by the hunting and tool research (numbered 25 to 31 after the tall grass 
 28. **Trap catches:** answered by Block (2026-12-16): a chance per game hour first, real animals walking in through the AI later (see M4.1).
 29. **When to split tool form from material:** answered by Block (2026-12-16): whichever makes coding both aspects better. Chosen: split before M4.1's new heads (points, knife blades, hooks) are built, so they use it from the start and metal reuses it at M8.
 30. **Bow staves:** answered by Block (2026-12-16): staves are a pattern recipe with flaws (knots), like chert nodules.
-31. **Spear-thrower:** worth having, or does the bow cover its role?
+31. **Spear-thrower:** answered by Block (2026-12-16): add it. A carved spear-thrower (atlatl) and light darts come before the bow, throwing further and harder than a hand-thrown spear; built in M4.1 batch 4 with the bow.
 32. **World size for phase 1:** about 512 × 512 m to start (suggested), or larger? Kyle hasn't weighed in yet.
 33. **Water in phase 1:** answered by Block (2026-12-16): simple moving water and swimming, plus water filling dug holes, drowning and floating items (see "Moving water and swimming" under world generation phase 1). Full fluid simulation (water levels dropping, draining) is not planned.
 34. **Later world generation phases:** streaming built on the block storage rework, which lands first, both before M5 (order decided by Block, 2026-12-16; Block chose to build block shapes first, so streaming comes after them; exact placement still open), and caves with M5 lighting and M8 mining (suggested). Not yet placed.
@@ -823,3 +897,15 @@ Raised by plant growth stages (asked for by Block; the first draft uses the prov
 
 47. **Plant cycles before seasons:** until seasons exist, should grown plants keep going round flowering and seeding every couple of weeks (built), or stay grown and flower only once seasons come?
 48. **Gathering young plants:** should a young patch give a smaller harvest instead of nothing? (Nothing until grown.) Young nettle tops and dandelion leaves are the best eating in real life, so they could give food but no fibre.
+
+Raised by Block's features document (2026-12-16; the designs are decided, these details are not):
+
+49. **When maps come:** which milestone? Suggested: the crude stone, bark and wooden slab tiers in M5 with pigments and painting (marking already leads toward maps there), the bound multi-page Stone Age maps in M6 or with M8 travel, and better tiers in each later age.
+50. **The off-hand:** partly answered by Block (2026-12-16): **an off-hand slot is added** (the game has none yet; the tool used is still the one in the selected hotbar slot, and the authority reads the off-hand the same way). Still open: which items can go in it besides maps, which actions need both hands, and are they blocked or only slowed while the off-hand is full? Block noted that some actions are already thought of as one- or two-handed; the code has no such list yet. Suggested: one-handed items only; knapping, carving, felling and splitting with an axe, carrying a log and swimming need both hands.
+51. **Shelter classes:** M5 lists windbreak, lean-to, partial and enclosed; Block's document gives open lean-to, basic hut and solid shelter as examples. Suggested: none, windbreak, open lean-to, basic hut, solid shelter, with material quality and condition scaling each. Also: the planned posts, beams, roof pieces and wattle or bark panels are one-block shapes the player places one at a time, so they read as components under the "no large placeable pieces" rule. Is that right?
+52. **Season details:** how many game days a season lasts (suggested: about 28, so a year is under four months of play time), and does weather (rain, snow) come with phase 2 too, since precipitation follows the season, or stay a separate deferred feature?
+53. **When food cleanliness comes:** suggested M5, where split-plank cutting boards and ground and polished stone both exist, with butchering on the bare ground counting as a dirty surface. Or with M4.1 batch 5?
+54. **Soil data, how early:** define the soil traits (base quality, hardness, nutrients, moisture, drainage) now, so world generation writes a base soil value per column, or at the start of M5 farming? Suggested: the data shape in `data/` and a generator field with M5 farming, kept in per-block data for tilled plots.
+55. **Husbandry species and products:** which animals can be kept, and which products come in the Stone Age? In Europe dogs came first, then Neolithic sheep, goats, cattle and pigs; milking came with them, and woolly sheep only around the Bronze Age. Suggested: capture and pen small game and wild boar or goat young in M5 (meat, fat, hides), dairy with Neolithic goats or cattle, eggs from penned fowl, and wool with Bronze.
+56. **Wear slots:** Block's features document lists eight (no face or scarf slot); the decided list has nine. Keep the face or scarf slot? Suggested: keep it.
+57. **When clothing condition and mobility arrive:** with the equipment screen now (clothing wears with use like tools, and heavy or stiff clothing slows you), or later with the full clothing system? Suggested: show warmth and wetness effects with the equipment screen; add wear and mobility with fibre clothing.
