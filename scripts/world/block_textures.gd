@@ -84,6 +84,7 @@ static func reload_textures() -> bool:
 				table[st * STRIDE + fi * 2 + 1] = r.y
 	# Entity textures (bark, foliage, plant sprites) share the same array.
 	var entity_layers := {}
+	var entity_variants := {}
 	var entity_dir := String(data.get("entity_dir", "res://assets/textures/entities/"))
 	var ents: Dictionary = data.get("entities", {})
 	for key in ents:
@@ -91,12 +92,18 @@ static func reload_textures() -> bool:
 		if parts.size() != 2 or not ENTITY_KINDS.has(parts[0]):
 			errors.append("textures.json: entity texture %s must be named kind.species (kinds: %s)" % [key, ", ".join(ENTITY_KINDS)])
 			continue
-		var img := _load_block_image(entity_dir + String(ents[key]) + ".png", tile, errors)
-		if img == null:
-			continue
-		entity_layers[key] = images.size()
-		images.append(img)
-		names.append(String(ents[key]))
+		# A list of files gives look variants on consecutive layers.
+		var files: Array = ents[key] if ents[key] is Array else [ents[key]]
+		var first := images.size()
+		for fname in files:
+			var img := _load_block_image(entity_dir + String(fname) + ".png", tile, errors)
+			if img == null:
+				continue
+			images.append(img)
+			names.append(String(fname))
+		if images.size() > first:
+			entity_layers[key] = first
+			entity_variants[key] = images.size() - first
 	var item_dir := String(data.get("item_dir", "res://assets/textures/items/"))
 	var items: Dictionary = data.get("items", {})
 	for iid in items:
@@ -115,7 +122,7 @@ static func reload_textures() -> bool:
 			im.generate_mipmaps()
 	for e in errors:
 		push_warning("BlockTextures: " + e)
-	Engine.set_meta(META, {"table": table, "images": images, "entity_layers": entity_layers, "names": names, "icons": icons,
+	Engine.set_meta(META, {"table": table, "images": images, "entity_layers": entity_layers, "entity_variants": entity_variants, "names": names, "icons": icons,
 		"tile": tile, "errors": errors})
 	return errors.is_empty()
 
@@ -183,6 +190,12 @@ static func is_textured(m: int, fi: int) -> bool:
 ## it has none (the entity then keeps its flat colour).
 static func entity_layer(key: String) -> int:
 	return int(_db()["entity_layers"].get(key, -1))
+
+
+## How many look variants an entity texture has (consecutive layers from
+## entity_layer), 0 when it has none.
+static func entity_variants(key: String) -> int:
+	return int(_db().get("entity_variants", {}).get(key, 0))
 
 
 ## The inventory icon for an item, or null to draw the placeholder.

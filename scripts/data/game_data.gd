@@ -437,8 +437,26 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 			errors.append("%s: dig needs work above 0" % w)
 		if typeof(d.get("color")) != TYPE_ARRAY or (d["color"] as Array).size() != 3:
 			errors.append("%s: color must be [r, g, b]" % w)
-		if d.has("height_m") and float(d["height_m"]) <= 0.0:
+		var hm = d.get("height_m", 0.6)
+		if hm is Array:
+			if (hm as Array).size() != 2 or float(hm[0]) <= 0.0 or float(hm[1]) < float(hm[0]):
+				errors.append("%s: height_m [min, max] needs 0 < min <= max" % w)
+		elif float(hm) <= 0.0:
 			errors.append("%s: height_m (how tall its sprite stands) must be above 0" % w)
+		# Growth stages and clumps (PlantGrowth, PlantPlacement).
+		var last := -1.0
+		for stg in d.get("stages", []):
+			if typeof(stg) != TYPE_ARRAY or (stg as Array).size() != 2 or float(stg[1]) <= last:
+				errors.append("%s: stages must be [name, growth] pairs in rising order, the first at 0" % w)
+				break
+			last = float(stg[1])
+		if d.has("stages") and float(d["stages"][0][1]) != 0.0:
+			errors.append("%s: the first stage must start at growth 0" % w)
+		var cl: Array = d.get("cluster", [1, 1, 0.0])
+		if cl.size() != 3 or int(cl[0]) < 1 or int(cl[1]) < int(cl[0]) or float(cl[2]) < 0.0:
+			errors.append("%s: cluster must be [min >= 1, max >= min, radius_m >= 0]" % w)
+		if float(d.get("patch_cover", 1.0)) <= 0.0 or float(d.get("patch_cover", 1.0)) > 1.0 or float(d.get("young_share", 0.0)) < 0.0 or float(d.get("young_share", 0.0)) > 1.0:
+			errors.append("%s: patch_cover must be in (0, 1] and young_share in [0, 1]" % w)
 		if (d.get("gives", []) as Array).is_empty():
 			errors.append("%s: gives nothing" % w)
 		for g in d.get("gives", []):

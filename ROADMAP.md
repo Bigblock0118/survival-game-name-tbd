@@ -252,7 +252,7 @@ Block asked for proper item storage: early backpacks and placed storage such as 
 | M6 | Stone Age playtest and tuning | Planned |
 | M8 | Copper bridge | Planned |
 | Later | Bronze, iron, kinetics, industry | Not started |
-| Art | Block and item textures (decided by Block; see "Art and textures") | Every block, standing tree (bark, leaves and needles, varied natural shapes), fallen log, stump (bark and end grain), built piece (fire pit, rack, woodpile, vessel, workpiece), item on the ground, held item, every wild plant and the batch 1 wildlife (hare, grouse, trout, wolf) textured, and every current item has an icon. Tall grass art: with the tall grass work |
+| Art | Block and item textures (decided by Block; see "Art and textures") | Every block, standing tree (bark, leaves and needles, varied natural shapes), fallen log, stump (bark and end grain), built piece (fire pit, rack, woodpile, vessel, workpiece), item on the ground, held item, every wild plant and the batch 1 wildlife (hare, grouse, trout, wolf) textured, and every current item has an icon. Tall grass art: with the tall grass work. Plant growth stages: two looks per stage for every plant, four tall grass clump shapes (asked for by Block) |
 | HUD and equipment | A tighter HUD, and a Tab equipment screen with the player model wearing clothes, bags and belts (asked for by Block, 2026-12-16) | HUD pass and player model: first draft built. Wear slots and equipment screen: planned |
 | Co-op | Co-op, last: after the metal ages and industry (moved from M7; decided by Block) | Planned |
 
@@ -426,6 +426,19 @@ Growing grass on top of grass blocks, harvested as a crafting resource. First dr
   - **M8:** packing for pottery; quick fuel for pit firing; straw-tempered linings for furnaces.
   - **Later ages:** straw-tempered bloomery linings (Iron); paper-like grass fibre (Industry).
 - **Art:** clumps of blade triangles in the texture style guide's olive, drawn near the player. The textures thread may replace them with textured cards.
+
+**Plant growth stages and natural spread (asked for by Block, 2026-12-16)**
+
+Block asked for grass and the other plants to have several looks and growth stages, and to be spread out the way they grow in nature, for a livelier, more realistic world; and for cattails to grow 2 to 3 m tall and flower only once they pass 2 m. First draft built (rules in `PlantGrowth` and `PlantPlacement`, numbers in `data/plants.json`); the numbers and stage lists are first-draft choices, open to change.
+
+- **Growth stages:** every wild plant patch grows over game time from when it was picked (or sown young by world generation) through its stages: nettle, ramps, reeds and rushes young, grown, flowering; dandelion young, grown, flowering, seeding; cattail shoot, young, grown, flowering; hazel and willow coppice cut, young, grown. It grows taller as it goes. It can be gathered once grown, so regrow times are unchanged. Sphagnum, acorns, ochre and pyrite have looks but no stages.
+- **Until seasons exist:** a grown patch goes round its later stages (flowering, seeding, back to plain leaf) every couple of weeks of game time (`cycle`); seasons will drive this later (see question 47).
+- **A new world** starts with a mix: about a fifth of patches young (not yet ready to gather), the rest grown and at different points of their cycle.
+- **Cattails (decided by Block):** each stand grows to its own height between 2 and 3 m, and flowers (the brown spike) only once it is past 2 m. Its roots can be dug once it is grown, before it reaches full height (about two thirds of it).
+- **Looks (decided by Block: several models):** two look variants per stage for every plant (sprites `plant.<species>_<stage>` in `data/textures.json`, generator `plants_stages.py`), with size and tint varying per stand. Tall grass has four clump shapes (meadow, fine, tussock, short turf), each growing in its own patches, and seed heads on a share of full stands.
+- **Natural spread at generation (decided by Block):** plants grow in colonies and clumps instead of one per 7-block cell: a smooth patch field per species says where its colonies are (`patch_m`, `patch_cover`), and each patch brings a clump of stands around it (`cluster`). Nettles and ramps grow in colonies, cattails, reeds and rushes in dense stands with gaps, dandelions scattered in small groups. The total number of patches stays about the same. Tall grass grows in swaths: about 70% of grass blocks on average, thick in some places and thin in others, with short turf where it's thin (this answers the patchiness part of question 24).
+- **Spreading during play** (patches seeding new stands, grass creeping back onto bare ground) is not built: see question 21.
+- **Status for whoever picks this up:** done and tested (smoke checks under "plant growth stages"): stages, cattail heights, look variants, clumped placement, grass swaths and clump shapes. Not done: spreading during play (question 21, waiting on Block), the answers to questions 47 and 48, and an in-game screenshot check of the new looks (only the sprite sheet and layout map were previewed). Art is redrawn with `plants_stages.py` from the project's texture generator folder (Block has it).
 
 **More wild plants (decided by Block, from a brainstorm with Claude)**
 
@@ -773,7 +786,7 @@ Raised by tall grass (asked for by Block; the first draft uses the provisional a
 21. **Grass regrowth:** how fast does a pulled stand grow back, and from how short can it be pulled again? (3 game days; pullable at half grown, for fewer handfuls.) Should it ever not regrow, for example after trampling or heavy use, or spread to bare dirt and placed sod?
 22. **Grass yield and tools:** how much does a stand give, and does a tool change it? (3 cut grass by hand; no tools.) A sharp flake could cut more or faster, or later a sickle.
 23. **What grass crafts into:** answered by Block: every use from the brainstorm, each in its milestone (see "Tall grass" under M4). How each one works is decided when it is built.
-24. **Where tall grass grows:** every exposed grass block except a 30% share of bare turf, or patchier meadows, less under trees, more in the valley? And should grass drying use the planned drying rules (a dry place, out of the rain) instead of the built "lying on the ground" fibre rule?
+24. **Where tall grass grows:** patchier meadows answered by Block (2026-12-16): grass grows in swaths, thick in places and thin in others, in four clump shapes (see "Plant growth stages and natural spread" under M4). Still open: less under trees, more in the valley? And should grass drying use the planned drying rules (a dry place, out of the rain) instead of the built "lying on the ground" fibre rule?
 
 Raised by the hunting and tool research (numbered 25 to 31 after the tall grass questions; see "Hunting, trapping, fishing and butchering" and "Tool heads, materials and hafting" under "Tool stages"; suggestions, not decisions):
 
@@ -805,3 +818,8 @@ Raised by storage containers (see "Storage and carrying containers"; suggestions
 44. **Container wear:** should baskets and bags wear out and spill when they break (suggested: yes, grass fastest, then bark, then hide), or last forever? This is how a grass basket would be "less sturdy".
 45. **Belt pouch timing:** bring the belt slot forward with a bark or grass pouch now, or wait for the hide pouch in M4.1 (suggested: wait)?
 46. **Container sizes:** grass basket and bark basket 3 x 2, storage basket 4 x 4 as built; later hide bag 4 x 2, plank box 5 x 4, chests 9 x 3? First-draft tuning.
+
+Raised by plant growth stages (asked for by Block; the first draft uses the provisional answer in brackets):
+
+47. **Plant cycles before seasons:** until seasons exist, should grown plants keep going round flowering and seeding every couple of weeks (built), or stay grown and flower only once seasons come?
+48. **Gathering young plants:** should a young patch give a smaller harvest instead of nothing? (Nothing until grown.) Young nettle tops and dandelion leaves are the best eating in real life, so they could give food but no fibre.

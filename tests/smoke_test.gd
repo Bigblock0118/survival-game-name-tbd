@@ -82,6 +82,7 @@ func _run() -> void:
 	_test_m4_stone_knife(_find_flat_site(230, 170))
 	_test_m4_foraging_plants()
 	_test_m4_cattail()
+	_test_plant_growth()
 	_test_m4_spoilage(_find_flat_site(236, 176))
 	_test_m4_food_drying(_find_flat_site(242, 182))
 	_test_m4_acorns(_find_flat_site(248, 188))
@@ -2428,7 +2429,7 @@ func _test_m2_gathering() -> void:
 	check(r.get("action", "") == "pickup" and authority.count_item(1, "stick") >= 1, "a fallen stick is picked up with E")
 	var plant: Dictionary = {}
 	for pe in entities.of_type("plant"):
-		if pe["species"] == "nettle":
+		if pe["species"] == "nettle" and PlantGrowth.ready(pe, clock.hours):
 			plant = pe
 			break
 	_stand(plant["pos"])
@@ -4135,7 +4136,8 @@ func _test_m4_foraging_plants() -> void:
 	_clear_inv()
 	var by := {}
 	for pe in entities.of_type("plant"):
-		by[pe["species"]] = (by.get(pe["species"], []) as Array) + [pe]
+		if PlantGrowth.ready(pe, clock.hours):
+			by[pe["species"]] = (by.get(pe["species"], []) as Array) + [pe]
 	for sp in GameData.plants_cfg("species"):
 		check((by.get(sp, []) as Array).size() > 5, "%s grows in the world (%d patches)" % [GameData.plant(sp)["name"], (by.get(sp, []) as Array).size()])
 	if not by.has("ramps"):
@@ -4173,7 +4175,7 @@ func _test_m4_cattail() -> void:
 	_clear_inv()
 	var ct: Dictionary = {}
 	for pe in entities.of_type("plant"):
-		if pe["species"] == "cattail":
+		if pe["species"] == "cattail" and PlantGrowth.ready(pe, clock.hours):
 			ct = pe
 			break
 	check(not ct.is_empty(), "cattails stand at the stream edge")
@@ -4201,6 +4203,107 @@ func _test_m4_cattail() -> void:
 	tick(5000)
 	r = authority.request_swing(1, tgt)
 	check(not r.get("ok", true) and str(r.get("reason", "")).contains("grows back"), "a dug stand needs time to grow back")
+	_clear_inv()
+	authority.survival_frozen = false
+
+
+func _test_plant_growth() -> void:
+	print("-- plant growth stages, cattail heights, natural spread, grass looks")
+	authority.survival_frozen = true
+	_clear_inv()
+	var hours := clock.hours
+	var by := {}
+	for pe in entities.of_type("plant"):
+		by[pe["species"]] = (by.get(pe["species"], []) as Array) + [pe]
+	var sown := 0
+	for ge in world.generated_entities:
+		if ge["type"] == "plant" and ge.has("sown_h"):
+			sown += 1
+	check(sown > 100, "part of a new world's plants start young (%d)" % sown)
+	# Every stage of every species has its look, in two variants.
+	var missing := PackedStringArray()
+	for sp in GameData.plants_cfg("species"):
+		for stg in GameData.plant(sp).get("stages", PlantGrowth.DEFAULT_STAGES):
+			if BlockTextures.entity_variants("plant.%s_%s" % [sp, stg[0]]) < 2:
+				missing.append("%s_%s" % [sp, stg[0]])
+	check(missing.is_empty(), "every plant stage has two look variants (missing: %s)" % ", ".join(missing))
+	# A young patch can't be gathered yet, and is ready once it has grown.
+	var yp: Dictionary = {}
+	for pe in by.get("nettle", []):
+		if PlantGrowth.ready(pe, hours) and not Gathering.plant_picked(pe):
+			yp = pe
+			break
+	if not yp.is_empty():
+		yp["sown_h"] = hours - 10.0   # sown as a young patch 10 game hours ago
+		check(PlantGrowth.stage(yp, hours) == "young", "a young patch shows a young stage (%s)" % PlantGrowth.stage(yp, hours))
+		_stand(yp["pos"])
+		var r := authority.request_interact(1, {"kind": "entity", "id": int(yp["id"])})
+		check(not r.get("ok", true) and str(r.get("reason", "")).contains("still young") and authority.count_item(1, "nettle_stalks") == 0,
+			"a young nettle patch can't be picked yet (%s)" % r.get("reason", ""))
+		var left := (1.0 - PlantGrowth.growth(yp, hours)) * float(GameData.plant("nettle")["regrow_days"]) * 24.0
+		check(PlantGrowth.ready(yp, hours + left + 0.1), "it's ready once it has grown (%.0f game hours)" % left)
+		yp.erase("sown_h")
+	# Picking starts the patch over; it passes through its stages to flowering.
+	var np: Dictionary = {}
+	for pe in by.get("nettle", []):
+		if PlantGrowth.ready(pe, hours) and not Gathering.plant_picked(pe):
+			np = pe
+			break
+	if not np.is_empty():
+		var e: Dictionary = np.duplicate()
+		e["picked_h"] = hours
+		var grow := float(GameData.plant("nettle")["regrow_days"]) * 24.0
+		check(PlantGrowth.stage(e, hours + 1.0) == "young" and PlantGrowth.stage(e, hours + grow * 0.8) == "mature"
+			and PlantGrowth.stage(e, hours + grow * 1.5) == "flowering", "a picked nettle grows back young, then grown, then flowers")
+		check(PlantGrowth.height(e, hours + 1.0) < PlantGrowth.height(e, hours + grow), "it grows taller as it regrows")
+	# Cattails: each stand grows to 2-3 m and flowers only past 2 m.
+	var lo := 9.0
+	var hi := 0.0
+	var early_flower := 0
+	for pe in by.get("cattail", []):
+		var fh := PlantGrowth.full_height(pe)
+		lo = minf(lo, fh)
+		hi = maxf(hi, fh)
+		for t in [0.0, 12.0, 48.0, 96.0, 160.0, 240.0]:
+			if PlantGrowth.stage(pe, hours + t) == "flowering" and PlantGrowth.height(pe, hours + t) < 2.0:
+				early_flower += 1
+	check(lo >= 2.0 and hi <= 3.0 and hi - lo > 0.5, "cattails grow to between %s and %s (each stand its own height)" % [Units.length(lo), Units.length(hi)])
+	check(early_flower == 0, "no cattail flowers before it passes 2 m")
+	if not (by.get("cattail", []) as Array).is_empty():
+		var c: Dictionary = (by["cattail"][0] as Dictionary).duplicate()
+		c["picked_h"] = hours
+		var grow := float(GameData.plant("cattail")["regrow_days"]) * 24.0
+		check(PlantGrowth.stage(c, hours + 1.0) == "shoot" and PlantGrowth.height(c, hours + 1.0) < 1.0, "a dug cattail comes back as a low shoot")
+		check(PlantGrowth.ready(c, hours + grow) and PlantGrowth.height(c, hours + grow) < PlantGrowth.full_height(c),
+			"its roots can be dug again before it reaches full height")
+		check(PlantGrowth.stage(c, hours + grow * 3.0) == "flowering" and PlantGrowth.height(c, hours + grow * 3.0) >= 2.0, "a full-grown cattail flowers")
+	# Natural spread: nettles grow in colonies, not one to a 7-block cell.
+	var near := 0
+	var nets: Array = by.get("nettle", [])
+	for a in nets:
+		for b in nets:
+			if a != b and (a["pos"] as Vector3).distance_to(b["pos"]) < 3.5:
+				near += 1
+				break
+	check(float(near) / maxf(1.0, nets.size()) > 0.6, "most nettles have another within %s: they grow in colonies (%d of %d)" % [Units.length(3.5), near, nets.size()])
+	# Tall grass grows in swaths, in four clump shapes, some with seed heads.
+	var dmin := 1.0
+	var dmax := 0.0
+	var models := {}
+	var seeds := 0
+	for z in range(0, 256, 4):
+		for x in range(0, 256, 4):
+			var ld := TallGrass.local_density(world.world_seed, x, z)
+			dmin = minf(dmin, ld)
+			dmax = maxf(dmax, ld)
+			if TallGrass.stand_y(world, x, z) >= 0:
+				models[TallGrass.model_at(world.world_seed, x, z)] = true
+				if TallGrass.seeds_at(world.world_seed, x, z):
+					seeds += 1
+	check(dmax - dmin > 0.3, "tall grass is thick in places and thin in others (%.2f-%.2f)" % [dmin, dmax])
+	var nm := (TallGrass.cfg()["models"] as Array).size()
+	check(models.size() == nm and seeds > 20, "all %d grass clump shapes grow (%d), and some stands carry seed heads (%d)" % [nm, models.size(), seeds])
+	check(TallGrassView.make_meshes().size() == nm + 1, "one clump mesh per grass shape, plus seed heads")
 	_clear_inv()
 	authority.survival_frozen = false
 
