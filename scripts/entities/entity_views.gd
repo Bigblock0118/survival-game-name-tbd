@@ -807,6 +807,23 @@ func _rack_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 		root.add_child(b)
 
 
+## A stick from a to b (local positions) with radius r.
+static func _stick_between(a: Vector3, b: Vector3, r: float, m: Material) -> MeshInstance3D:
+	var cm := CylinderMesh.new()
+	cm.top_radius = r * 0.85
+	cm.bottom_radius = r
+	cm.height = a.distance_to(b)
+	cm.radial_segments = 6
+	cm.rings = 1
+	var mi := MeshInstance3D.new()
+	mi.mesh = cm
+	mi.material_override = m
+	var y := (b - a).normalized()
+	var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
+	mi.transform = Transform3D(Basis(x, y, x.cross(y)), (a + b) * 0.5)
+	return mi
+
+
 ## A fire: a ring of stones, the wood laid or burning on it, a flame (or a
 ## glow for embers) and a light whose radius follows the stage (fire.json).
 func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
@@ -832,27 +849,51 @@ func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 		r.rotation.y = ang
 		root.add_child(r)
 	var stage: String = e["stage"]
-	var wood := (e.get("lay", []) as Array).size()
-	if stage in ["kindling", "fuel"]:
-		wood += 3
+	# The lay: each piece of wood as a short stick leaning into a small teepee
+	# inside the ring (kindling thin, fuel thicker). Burning wood is charred,
+	# and by the embers stage it has collapsed into a low heap of coals.
+	var radii: Array[float] = []
+	for st in e.get("lay", []):
+		var iid := String((st as Dictionary).get("item", ""))
+		radii.append(0.012 if iid in ["kindling", "stick", "wood_scraps"] else 0.024)
+	if stage in ["kindling", "fuel"] and radii.size() < 3:
+		radii.append_array([0.014, 0.014, 0.014])
+	radii.sort()   # alternate thin and thick round the circle so the teepee stays even
+	var mixed: Array[float] = []
+	while not radii.is_empty():
+		mixed.append(radii.pop_front())
+		if not radii.is_empty():
+			mixed.append(radii.pop_back())
+	radii = mixed
+	var n := mini(radii.size(), 9)
 	var wm: Material
 	if stage in ["kindling", "fuel", "embers"]:
 		wm = _surf("surface.char", Color(0.32, 0.22, 0.14), Color.WHITE, 6.0)
 	else:
-		wm = _surf("bark.pine", Color(0.55, 0.42, 0.28), Color.WHITE, 6.0)
-	for k in mini(wood, 8):
-		var w := MeshInstance3D.new()
-		w.mesh = _shape_mesh("rod")
-		w.material_override = wm
-		var ang := k * TAU / maxf(1.0, mini(wood, 8)) + 0.3
-		w.basis = Basis(Vector3.UP, ang) * Basis(Vector3.RIGHT, 1.1)
-		w.position = Vector3(cos(ang) * 0.08, 0.1, sin(ang) * 0.08)
-		root.add_child(w)
-	if not (e.get("tinder", {}) as Dictionary).is_empty():
+		wm = _surf("surface.wood", Color(0.55, 0.42, 0.28), Color(0.75, 0.68, 0.6), 6.0)
+	for k in n:
+		var ang := k * TAU / maxf(1.0, n) + 0.3 + 0.25 * float(k % 2)
+		var dir := Vector3(cos(ang), 0, sin(ang))
+		var a: Vector3
+		var b: Vector3
+		if stage == "embers":   # collapsed: short charred pieces lying in the middle
+			a = dir * 0.15 + Vector3(0, 0.03, 0)
+			b = -dir.rotated(Vector3.UP, 0.6) * 0.05 + Vector3(0, 0.03 + 0.012 * (k % 3), 0)
+		else:
+			var spread := 0.2 if radii[k] > 0.02 else 0.15
+			a = dir * spread + Vector3(0, radii[k], 0)
+			b = dir * 0.015 + Vector3(0, 0.32 if radii[k] > 0.02 else 0.25, 0)
+		root.add_child(_stick_between(a, b, radii[k], wm))
+	if not (e.get("tinder", {}) as Dictionary).is_empty():   # a loose nest of tinder in the middle
 		var t := MeshInstance3D.new()
-		t.mesh = _shape_mesh("bundle")
+		var nest := SphereMesh.new()
+		nest.radius = 0.08
+		nest.height = 0.07
+		nest.radial_segments = 8
+		nest.rings = 4
+		t.mesh = nest
 		t.material_override = _surf("surface.tinder", Color(0.82, 0.74, 0.55), Color(0.85, 0.85, 0.85), 4.0)
-		t.position.y = 0.04
+		t.position.y = 0.03
 		root.add_child(t)
 	for i in FireHardening.list(e).size():   # digging sticks with their points in the embers
 		var hs := MeshInstance3D.new()
