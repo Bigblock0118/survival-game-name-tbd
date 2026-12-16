@@ -136,7 +136,7 @@ static func tool_word(r: Dictionary) -> String:
 		"knap":
 			return "a hammerstone"
 		"carve":
-			return "a cutting tool (sharp flake or hand axe)"
+			return "a cutting tool (sharp flake, stone knife or hand axe)"
 	return "your hands"
 
 
@@ -520,6 +520,11 @@ static func mods_for(wp: Dictionary, tool_id: String, tool_q: float, skill := 0.
 ## (fatigue, cold...) from GameAuthority.craft_mods. skill: 0-100.
 static func output_stack(wp: Dictionary, extras: Dictionary, tool_id: String, tool_q: float, body_mods: Array = [], skill := 0.0) -> Dictionary:
 	var r := recipe_of(wp)
+	if r["kind"] == "repair" and r.has("replace_part"):
+		var taken_all: Dictionary = (wp.get("taken", {}) as Dictionary).duplicate()
+		for k in extras:
+			taken_all[k] = extras[k]
+		return replaced(wp["src"], str(r["replace_part"]), taken_all, mods_for(wp, tool_id, tool_q, skill) + body_mods)
 	if r["kind"] == "repair":
 		return repaired(wp["src"], float(r["quality_loss"]))
 	var have: Dictionary = (wp.get("taken", {}) as Dictionary).duplicate()
@@ -531,6 +536,28 @@ static func output_stack(wp: Dictionary, extras: Dictionary, tool_id: String, to
 		var st: Dictionary = wp["src"] if src == "input" else (have.get(src, [{}]) as Array)[0]
 		choices.append(_choice(st, src == "input", have.get(src, [])))
 	return Quality.make_stack(r["output"], int(r.get("count", 1)), choices, mods_for(wp, tool_id, tool_q, skill) + body_mods)
+
+
+## A tool with one part swapped for a new one (a stone knife's flake): the
+## part with that role takes the new stack's material, condition and quality,
+## the rest keep theirs; quality is worked out again and durability is full.
+static func replaced(st: Dictionary, role: String, taken: Dictionary, mods: Array) -> Dictionary:
+	var choices := []
+	var parts: Array = st.get("state", {}).get("parts", [])
+	for p in parts:
+		var ch := {"material": p["material"], "condition": p["condition"], "q": float(p["q"])}
+		if p["role"] == role:
+			for k in taken:
+				var got: Array = taken[k]
+				if not got.is_empty():
+					ch = _choice(got[0], false, got)
+					break
+		choices.append(ch)
+	var out := Quality.make_stack(st["item"], 1, choices, mods)
+	if bool(st.get("hardened", false)):
+		out["hardened"] = true
+		Durability.init(out)
+	return out
 
 
 ## A re-edged tool: full durability for its new quality, quality x(1 - loss).
