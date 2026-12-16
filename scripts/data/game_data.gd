@@ -21,9 +21,10 @@ const GUIDE_PATH := "res://data/guide.json"
 const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", "surfaces", "mistakes", "fracture", "carry",
 	"flaws", "salvage", "repair", "skill",
 	"climate", "comfort", "body_stages", "wetness", "water", "energy", "diet", "foods", "rest", "respawn",
-	"fuel", "tinder", "fire_heat", "kindling", "splitting", "woodpile", "ash", "boiling", "hot_stones"]
+	"fuel", "tinder", "fire_heat", "kindling", "splitting", "woodpile", "ash", "boiling", "hot_stones", "hardening"]
 const SURVIVAL_PATH := "res://data/survival.json"
 const FIRE_PATH := "res://data/fire.json"
+const PLANTS_PATH := "res://data/plants.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
@@ -55,6 +56,7 @@ static func reload_data() -> bool:
 	var gd := _read(GUIDE_PATH, errors)
 	var sv := _read(SURVIVAL_PATH, errors)
 	var fr := _read(FIRE_PATH, errors)
+	var pl := _read(PLANTS_PATH, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
 		"conditions": m.get("conditions", {}), "roles": m.get("roles", {}),
@@ -68,6 +70,7 @@ static func reload_data() -> bool:
 		"guide": gd.get("chapters", []), "sources": gd.get("sources", {}),
 		"survival": sv,
 		"fire": fr,
+		"plants": pl,
 		"errors": errors,
 	}
 	Engine.set_meta(META, db)
@@ -164,6 +167,16 @@ static func survival_cfg(section: String) -> Dictionary:
 ## data/fire.json (M4).
 static func fire_cfg() -> Dictionary:
 	return _db()["fire"]
+
+
+## A section of data/plants.json, such as "species".
+static func plants_cfg(section: String) -> Dictionary:
+	return _db()["plants"].get(section, {})
+
+
+## Wild plant species (data/plants.json "species"), keyed by species id.
+static func plant(species: String) -> Dictionary:
+	return plants_cfg("species").get(species, {})
 
 
 ## Curing rule for a material category ({} = none).
@@ -281,8 +294,11 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 		var cr: Dictionary = db["curing"][cat]
 		if not conditions.has(cat) or not conditions[cat].has(cr.get("from", "")) or not conditions[cat].has(cr.get("to", "")):
 			_err.call("curing " + cat, "unknown category or condition")
-		if float(cr.get("hours", 0.0)) <= 0.0 or not ["any", "ground", "woodpile"].has(cr.get("where", "")):
-			_err.call("curing " + cat, "needs hours > 0 and where any|ground|woodpile")
+		if float(cr.get("hours", 0.0)) <= 0.0 or not ["any", "ground", "woodpile", "rack"].has(cr.get("where", "")):
+			_err.call("curing " + cat, "needs hours > 0 and where any|ground|woodpile|rack")
+	for iid in items:
+		if items[iid].has("cure_where") and not ["any", "ground", "woodpile", "rack"].has(items[iid]["cure_where"]):
+			_err.call("item " + iid, "cure_where must be any|ground|woodpile|rack")
 	for k in ["mistake_penalty", "tool_q0", "tool_q100", "fracture_chance", "flaw_fracture", "flaw_penalty"]:
 		if not (db["craft"] as Dictionary).has(k):
 			_err.call("recipes settings", "missing '%s'" % k)
@@ -309,6 +325,7 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	_validate_guide(db, errors)
 	_validate_survival(db["survival"], errors)
 	_validate_fire(db, errors)
+	_validate_plant_species(db, errors)
 
 
 ## Every guide token must point at something real, and every item needs a way
@@ -364,6 +381,31 @@ static func _validate_guide(db: Dictionary, errors: Array[String]) -> void:
 
 
 
+static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> void:
+	var items: Dictionary = db["items"]
+	var species: Dictionary = db["plants"].get("species", {})
+	if species.is_empty():
+		errors.append("plants.json: no species")
+	for sp in species:
+		var d: Dictionary = species[sp]
+		var w := "plants.json %s" % sp
+		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "forest"].has(d.get("where", "")):
+			errors.append("%s: needs a name and where valley|meadow|stream_edge|forest" % w)
+		if float(d.get("density", 0.0)) <= 0.0 or float(d.get("density", 0.0)) > 1.0 or float(d.get("regrow_days", 0.0)) <= 0.0:
+			errors.append("%s: density must be in (0, 1] and regrow_days above 0" % w)
+		if d.has("dig") and float(d["dig"].get("work", 0.0)) <= 0.0:
+			errors.append("%s: dig needs work above 0" % w)
+		if typeof(d.get("color")) != TYPE_ARRAY or (d["color"] as Array).size() != 3:
+			errors.append("%s: color must be [r, g, b]" % w)
+		if (d.get("gives", []) as Array).is_empty():
+			errors.append("%s: gives nothing" % w)
+		for g in d.get("gives", []):
+			if not items.has(g.get("item", "")) or int(g.get("count", 0)) < 1:
+				errors.append("%s: gives unknown item '%s' or a count below 1" % [w, g.get("item", "")])
+			elif items[g["item"]].get("stage", "") == "raw" and not (db["materials"].has(g.get("material", "")) and db["conditions"].has(db["materials"][g["material"]].get("category", ""))):
+				errors.append("%s: raw stock '%s' needs a known material and condition" % [w, g["item"]])
+
+
 static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 	var fr: Dictionary = db["fire"]
 	var items: Dictionary = db["items"]
@@ -413,6 +455,26 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 		for iid in o:
 			if not items.has(iid) or int(o[iid]) < 1:
 				errors.append("fire.json: offcut/kindle_out item '%s' unknown or count below 1" % iid)
+	for k in ["harden_minutes", "char_minutes", "harden_flame_rate", "max_hardening", "harden_dur_mult"]:
+		if not fr.has(k) or float(fr[k]) <= 0.0:
+			errors.append("fire.json: '%s' is missing or not above 0" % k)
+	if float(fr.get("char_minutes", 0.0)) <= float(fr.get("harden_minutes", 0.0)):
+		errors.append("fire.json: char_minutes must be longer than harden_minutes")
+	if float(fr.get("char_q_loss", -1.0)) < 0.0 or float(fr.get("char_q_loss", 1.0)) >= 1.0 or float(fr.get("harden_q_bonus", -1.0)) < 0.0:
+		errors.append("fire.json: char_q_loss must be in [0, 1) and harden_q_bonus at least 0")
+	for iid in fr.get("harden_items", []):
+		if not items.has(iid) or int(items[iid].get("durability", 0)) <= 0:
+			errors.append("fire.json harden_items: '%s' must be a known tool with durability" % iid)
+	if float(fr.get("work_fire_m", 0.0)) <= 0.0:
+		errors.append("fire.json: work_fire_m must be above 0")
+	var sc: Dictionary = items.get("spruce_resin", {}).get("scrape", {})
+	if int(sc.get("per_tree", 0)) < 1 or int(sc.get("swings", 0)) < 1 or float(sc.get("regrow_hours", 0.0)) <= 0.0:
+		errors.append("items.json spruce_resin: scrape needs per_tree, swings and regrow_hours above 0")
+	if int(fr.get("rack_max", 0)) < 1:
+		errors.append("fire.json: rack_max must be at least 1")
+	for iid in fr.get("rack_items", []):
+		if not items.has(iid):
+			errors.append("fire.json rack_items: unknown item '%s'" % iid)
 	for iid in fr.get("woodpile_items", []):
 		if not items.has(iid):
 			errors.append("fire.json woodpile_items: unknown item '%s'" % iid)
@@ -527,10 +589,20 @@ static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors:
 			var sg: Dictionary = r["stages"][i]
 			if str(sg.get("verb", "")) == "" or not CRAFT_TOOLS.has(sg.get("tool", "?")) or int(sg.get("hits", 0)) < 1 or float(sg.get("seconds", 0.0)) <= 0.0:
 				errors.append("%s: stage %d needs a verb, a tool ('', knap or carve), hits >= 1 and seconds > 0" % [w, i + 1])
+			if bool(sg.get("optional", false)) and (i == (r["stages"] as Array).size() - 1 or (sg.get("uses", {}) as Dictionary).is_empty()):
+				errors.append("%s: stage %d is optional, so it must use something and can't be the last stage" % [w, i + 1])
+			if sg.has("glue") and (float(sg["glue"]) <= 1.0 or float(sg["glue"]) > 1.2):
+				errors.append("%s: stage %d glue must be a modifier above 1 (at most 1.2)" % [w, i + 1])
 			for x in sg.get("uses", {}):
 				if not items.has(x):
 					errors.append("%s: stage %d uses unknown item '%s'" % [w, i + 1, x])
 				used[x] = int(used.get(x, 0)) + int(sg["uses"][x])
+	if r.has("replace_part"):
+		var roles := []
+		for p in items[r["output"]].get("parts", []):
+			roles.append(p["role"])
+		if r["kind"] != "repair" or not roles.has(r["replace_part"]) or (r.get("extras", {}) as Dictionary).is_empty():
+			errors.append("%s: replace_part needs a repair recipe, a role of %s and an extra item to put in" % [w, r["output"]])
 	if r["kind"] == "repair":
 		if r["input"] != r["output"] or not items[r["input"]].has("durability"):
 			errors.append("%s: a repair recipe's input and output are the same tool, one with durability" % w)

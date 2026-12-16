@@ -145,7 +145,13 @@ func _rebuild_scatter() -> void:
 		var p: Vector3 = e["pos"]
 		var yaw := float(int(e["id"]) * 2654435761 % 6283) / 1000.0
 		if t == "plant":
-			lists["plant"].append([Transform3D(Basis(Vector3.UP, yaw), p + Vector3(0, 0.3, 0)), Color(0.27, 0.42, 0.2)])
+			var pc: Array = GameData.plant(e["species"]).get("color", [0.27, 0.42, 0.2])
+			var col := Color(float(pc[0]), float(pc[1]), float(pc[2]))
+			var pb := Basis(Vector3.UP, yaw)
+			if Gathering.plant_picked(e):   # picked: low and dull until it regrows
+				pb = pb.scaled(Vector3(0.8, 0.35, 0.8))
+				col = col.lerp(Color(0.45, 0.4, 0.28), 0.5)
+			lists["plant"].append([Transform3D(pb, p + Vector3(0, 0.3 if not Gathering.plant_picked(e) else 0.1, 0)), col])
 			continue
 		var shape := shape_of(e["item"])
 		var basis := Basis(Vector3.UP, yaw)
@@ -219,7 +225,7 @@ func _on_changed(id: int) -> void:
 		return
 	if e["type"] in SCATTER_TYPES:
 		_scatter_dirty = true
-	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel"]:
+	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack"]:
 		_nodes[id].queue_free()
 		_nodes.erase(id)
 		_spawn_node(e, false)
@@ -323,6 +329,8 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			_woodpile_mesh(e, root, mat)
 		"vessel":
 			_vessel_mesh(e, root, mi, mat)
+		"rack":
+			_rack_mesh(e, root, mat)
 	mi.material_override = mat
 	root.add_child(mi)
 	add_child(root)
@@ -425,6 +433,39 @@ func _vessel_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 		root.add_child(w)
 
 
+## A drying rack: two A-frame legs, a crossbar, and the bark hung over it.
+func _rack_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
+	mat.albedo_color = Color(0.55, 0.45, 0.32)
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.55, 0.45, 0.32)
+	for side in [-0.45, 0.45]:
+		for lean in [-0.25, 0.25]:
+			var leg := MeshInstance3D.new()
+			leg.mesh = _shape_mesh("rod")
+			leg.material_override = wood
+			leg.rotation = Vector3(lean, 0, 0)
+			leg.position = Vector3(side, 0.43, 0.0)
+			root.add_child(leg)
+	var bar := MeshInstance3D.new()
+	bar.mesh = _shape_mesh("rod")
+	bar.material_override = wood
+	bar.rotation = Vector3(0, 0, PI * 0.5)
+	bar.position = Vector3(0, 0.85, 0)
+	bar.scale = Vector3(1.0, 1.1, 1.0)
+	root.add_child(bar)
+	var n := DryingRacks.piece_count(e)
+	var bark := StandardMaterial3D.new()
+	bark.albedo_color = Color(0.88, 0.86, 0.8)
+	var box := BoxMesh.new()
+	box.size = Vector3(0.06, 0.3, 0.01)
+	for i in n:
+		var b := MeshInstance3D.new()
+		b.mesh = box
+		b.material_override = bark
+		b.position = Vector3(-0.38 + 0.07 * (i % 12), 0.7, 0.0)
+		root.add_child(b)
+
+
 ## A fire: a ring of stones, the wood laid or burning on it, a flame (or a
 ## glow for embers) and a light whose radius follows the stage (fire.json).
 func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
@@ -463,6 +504,15 @@ func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 		t.material_override = tm
 		t.position.y = 0.04
 		root.add_child(t)
+	for i in FireHardening.list(e).size():   # digging sticks with their points in the embers
+		var hs := MeshInstance3D.new()
+		hs.mesh = _shape_mesh("rod")
+		var hmat := StandardMaterial3D.new()
+		hmat.albedo_color = Color(0.5, 0.4, 0.28)
+		hs.material_override = hmat
+		hs.rotation = Vector3(0, i * 1.2, PI * 0.42)
+		hs.position = Vector3(0.3 - 0.1 * i, 0.12, 0.1 * i)
+		root.add_child(hs)
 	if Boiling.has_pot(e):
 		var pm := MeshInstance3D.new()
 		var box := BoxMesh.new()

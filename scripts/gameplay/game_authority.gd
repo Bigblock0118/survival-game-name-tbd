@@ -262,7 +262,7 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 		var e := entities.get_entity(target["id"])
 		match e.get("type", ""):
 			"tree", "log":
-				if Gathering.can_strip(tool_id) and e["species"] == "birch":
+				if Gathering.can_strip(tool_id) and (e["species"] == "birch" or Resin.scrapes(e)):
 					return Gathering.strip_seconds(tool_id, ht[1])
 				if ToolDefs.can_chop(tool_id):
 					return ToolDefs.chop_time(tool_id, ht[1])
@@ -276,6 +276,8 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 				return Fires.stroke_seconds(tool_id, ht[1]) if Fires.can_ignite(tool_id) else 0.0
 			"vessel":
 				return HotStones.tong_seconds(tool_id, ht[1]) if HotStones.can_tong(tool_id) else 0.0
+			"plant":
+				return Gathering.dig_plant_seconds(tool_id, ht[1]) if Gathering.plant_dug(e) and Gathering.can_dig_plant(tool_id) else 0.0
 			"item":
 				var act := Firewood.action_for(tool_id, e.get("item", ""))
 				return Firewood.swing_seconds(tool_id, act, ht[1]) if act != "" else 0.0
@@ -314,6 +316,8 @@ func work_progress(pid: int, target: Dictionary) -> float:
 					var ht := held_tool(pid)
 					var need := Fires.strokes_needed(e, ht[0], ht[1], Survival.craft_mult(vitals(pid)))
 					return float(e.get("drill", 0)) / need if need > 0 else 0.0
+				"plant":
+					return float(e.get("dig_work", 0)) / Gathering.dig_plant_swings(e, tool_id) if Gathering.plant_dug(e) and Gathering.can_dig_plant(tool_id) else 0.0
 				"item":
 					var act := Firewood.action_for(tool_id, e.get("item", ""))
 					return float(e.get("split_work", 0)) / Firewood.swings_needed(tool_id, act) if act != "" else 0.0
@@ -429,8 +433,14 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 		if HotStones.can_tong(tool_id):
 			return HotStones.tongs_vessel(self, pid, id, e, tool_id, q)
 		return _fail(pid, "Move hot stones into the tub with tongs.")
+	if e["type"] == "plant" and Gathering.plant_dug(e):
+		if Gathering.can_dig_plant(tool_id):
+			return Gathering.dig_plant(self, pid, id, e, tool_id, q)
+		return _fail(pid, "Dig the roots out with a digging stick.")
 	if e["type"] == "item" and tool_id != ToolDefs.HAND:
 		return Firewood.swing(self, pid, id, e, tool_id, q)
+	if Resin.scrapes(e) and Gathering.can_strip(tool_id):
+		return Resin.scrape(self, pid, id, e, tool_id, q)
 	if (e["type"] == "tree" or e["type"] == "log") and Gathering.can_strip(tool_id):
 		return Gathering.strip(self, pid, id, e, tool_id, q)
 	if e["type"] == "log" and ToolDefs.can_chop(tool_id):
@@ -467,6 +477,8 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return Woodpiles.interact(self, pid, int(target["id"]), e)
 				"vessel":
 					return HotStones.interact(self, pid, int(target["id"]), e)
+				"rack":
+					return DryingRacks.interact(self, pid, int(target["id"]), e)
 			feedback.emit(pid, TreeLogic.describe(e))
 			return {"ok": true, "action": "inspect"}
 		"voxel":
@@ -504,6 +516,10 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 			return Woodpiles.add(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "vessel":
 			return HotStones.add_food(self, pid, int(target["id"]), fe, addr)
+		if fe.get("type", "") == "rack":
+			return DryingRacks.add(self, pid, int(target["id"]), fe, addr)
+	if DryingRacks.is_rack_item(item):
+		return DryingRacks.set_up(self, pid, addr, target)
 	if WaterContainers.holds_water(item):
 		if target.get("kind", "") == "water":
 			return WaterContainers.fill(self, pid, addr, target)

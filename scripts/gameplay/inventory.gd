@@ -375,6 +375,8 @@ static func label(st: Variant) -> String:
 		s += " x%d" % int(st["count"])
 	if float(st["q"]) >= 0.0:
 		s += " (%s %d)" % [Quality.tier(st["q"]), roundi(st["q"])]
+	if bool(st.get("hardened", false)):
+		s += " [fire-hardened]"
 	if st.has("dur"):
 		s += " %d/%d" % [int(st["dur"]), Durability.max_of(st)]
 	if st.has("contents"):
