@@ -900,6 +900,11 @@ func _trap_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMa
 ## A simple body and head per animal (M4.1 first draft, flat colour);
 ## a carcass lies on its side, darker, smaller as it is butchered.
 func _animal_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D, dead: bool) -> void:
+	# Jointed, textured model (AnimalModels) when the species has one.
+	var model := AnimalModels.build(e, Butchery.steps(e).size() if dead else 0)
+	if model != null:
+		root.add_child(model)
+		return
 	var sp := Animals.spec(e["species"])
 	var size := Animals.size_of({"species": e["species"]})
 	var c: Array = sp.get("color", [0.5, 0.45, 0.4])
