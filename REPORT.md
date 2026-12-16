@@ -159,14 +159,14 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 
 ## Also in this build: world details (first draft)
 
-Asked for by Block (2026-12-16). Smoke test 850 / 850 after merging main (15 new checks), boot test done.
+Asked for by Block (2026-12-16). Smoke test 855 / 855 after merging main (20 new checks), boot test done.
 
 - **Cold water:** standing or swimming in water cools your core by `cool_per_c_hour` for every degree `skin_c` (33) is above `water_c` (8), scaled by depth (full at chest height). An hour chest-deep at 15 °C air takes you from 37 to about 33 °C (moderate hypothermia); the same hour on land doesn't cool you. `Survival.water_chill_per_hour`.
 - **Fords:** three knee-deep crossings of the river (`gen_stats.ford_z`), gravel bed, dry gravel bars on both banks, 8 cobbles each.
 - **Springs:** each stream starts at a spring pool up in the hills (`VoxelWorld.springs`).
 - **Marsh edges:** reeds, rushes and sphagnum (new items, icons and plant sprites, `where: "marsh"` in `data/plants.json`) ring every pond and spring pool on low grass or clay; cattails also grow in pond shallows.
 - `water_dist` now counts every pond at any distance (it stopped at twice a pond's radius before, so it read far too high beside small pools).
-- **Not built yet:** unsafe pond water, which is built once open question 37 is answered (the health meter it needs is on main now).
+- **Unsafe water** (Block chose the rule, open question 37): `UnsafeWater`. A pond column is one with no flowing water within 4 blocks and no spring within 5. Each sip from it, or from a container filled there (the stack carries `unsafe`), has a 3% chance (seeded by the player's sip count, so it is decided by the authority) of an upset stomach for 6 game hours: 5 health, 3 water and 60 kcal an hour, and no health recovery meanwhile. A pot or tub reaching the boil clears it; containers show "pond water (boil it)". Death by illness now reads just "illness".
 
 ## Also in this build: moving water and swimming (first draft)
 

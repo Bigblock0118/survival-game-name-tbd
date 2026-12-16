@@ -1210,6 +1210,50 @@ func _test_world_details() -> void:
 	check(float(dry["core"]) > 36.9 and float(wet_v["core"]) < 35.0,
 		"an hour in cold water brings on hypothermia (core %.1f wet vs %.1f dry)" % [float(wet_v["core"]), float(dry["core"])])
 	check(Survival.water_chill_per_hour(0.3) < Survival.water_chill_per_hour(1.0), "wading shallow chills less than standing deep")
+	# Unsafe water: still pond water can make you ill; springs, river and streams can't.
+	var w2 := world.size_blocks.x
+	var pond_col := Vector2i(-1, -1)
+	var river_col := Vector2i(-1, -1)
+	for z in range(8, world.size_blocks.z - 8, 3):
+		for x in range(8, w2 - 8, 3):
+			if _water_top(x, z) < 0:
+				continue
+			if world.water_flow[x + z * w2].length() > 0.3 and river_col.x < 0:
+				river_col = Vector2i(x, z)
+			elif pond_col.x < 0 and UnsafeWater.is_unsafe(world, x, z):
+				pond_col = Vector2i(x, z)
+	check(pond_col.x >= 0 and river_col.x >= 0 and not UnsafeWater.is_unsafe(world, river_col.x, river_col.y),
+		"pond water %s is unsafe, running water %s is safe" % [pond_col, river_col])
+	var spring_safe := true
+	for sp in world.springs:
+		if UnsafeWater.is_unsafe(world, int(sp.x), int(sp.z)):
+			spring_safe = false
+	check(spring_safe, "spring water is safe")
+	var safe_v := Survival.new_vitals()
+	var pond_v := Survival.new_vitals()
+	var ill_at := -1
+	for k in 400:
+		UnsafeWater.sip(safe_v, false)
+		if UnsafeWater.sip(pond_v, true) != "" and ill_at < 0:
+			ill_at = k
+	check(not UnsafeWater.is_ill(safe_v) and ill_at >= 0, "safe sips never make you ill; pond sips sometimes do (first at sip %d)" % ill_at)
+	var ill_v := Survival.new_vitals()
+	ill_v["gut_h"] = 6.0
+	var h0 := Survival.health(ill_v)
+	var settled := false
+	for k in 60 * 7:
+		for ev in Survival.step(ill_v, Survival.STEP_HOURS, {"air_c": 15.0}):
+			if ev.get("kind", "") == "gut":
+				settled = true
+	check(settled and not UnsafeWater.is_ill(ill_v) and Survival.health(ill_v) < h0 - 20.0 and Survival.health(ill_v) > 30.0,
+		"an upset stomach costs health over its hours, then settles (health %.0f -> %.0f)" % [h0, Survival.health(ill_v)])
+	var pot := {"item": "bark_container", "water_l": 0.5}
+	UnsafeWater.on_fill(pot, true)
+	var marked := bool(pot.get("unsafe", false))
+	UnsafeWater.on_fill(pot, false)
+	var still_marked := bool(pot.get("unsafe", false))
+	UnsafeWater.on_boil(pot)
+	check(marked and still_marked and not pot.has("unsafe"), "pond water in a container stays unsafe when topped up, and boiling makes it safe")
 
 
 func _test_water_world() -> void:

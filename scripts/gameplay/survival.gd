@@ -280,8 +280,9 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	v["drowning_h"] = float(v.get("drowning_h", 0.0)) + dt if br <= 0.0 else 0.0
 	if br0 > 30.0 and br <= 30.0:
 		events.append({"kind": "breath", "text": "You're running out of breath. Get to the surface!"})
+	events.append_array(UnsafeWater.step(v, dt))
 	# Health recovers slowly while fed, watered, warm and rested.
-	if food_stage(v).is_empty() and water_stage(v).is_empty() and float(v["core"]) >= float(b["shiver_below"]) \
+	if not UnsafeWater.is_ill(v) and food_stage(v).is_empty() and water_stage(v).is_empty() and float(v["core"]) >= float(b["shiver_below"]) \
 			and (asleep or rest_stage(v).is_empty()):
 		v["health"] = minf(100.0, health(v) + float(cfg("health")["recover_per_hour"]) * dt)
 

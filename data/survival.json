@@ -142,7 +142,9 @@
 		"float_step_minutes": 0.25,
 		"water_c": 8.0,
 		"skin_c": 33.0,
-		"cool_per_c_hour": 0.15
+		"cool_per_c_hour": 0.15,
+		"unsafe": {"_about": "Unsafe water (decided by Block): each sip of still pond water (no flowing water within safe_flow_within blocks, no spring within spring_within) has chance to upset your stomach for hours game hours, losing health_per_hour health, water_per_hour water and kcal_per_hour food each hour. Springs, the river, streams and boiled water are safe.",
+			"chance": 0.03, "hours": 6.0, "health_per_hour": 5.0, "water_per_hour": 3.0, "kcal_per_hour": 60.0, "safe_flow_within": 4, "spring_within": 5.0}
 	},
 
 	"health": {
