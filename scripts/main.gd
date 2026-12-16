@@ -576,6 +576,14 @@ func _target_info() -> Array:
 				title = wl[0].trim_suffix(".")
 				info = "  ·  ".join(wl.slice(1))
 				acts.append(["E", "Take the driest piece", true])
+			"mortar":
+				var ml := Mortars.describe(e)
+				title = ml[0].get_slice(":", 0)
+				info = "  ·  ".join([ml[0].get_slice(": ", 1)] + Array(ml.slice(1)))
+				if Mortars.loaded(e) > 0:
+					acts.append(["Hold LMB", "Pound with the hammerstone" if Mortars.is_pestle(tool) else "Pound it with a hammerstone", Mortars.is_pestle(tool)])
+				var nothing: bool = Mortars.loaded(e) == 0 and (e["done"] as Array).is_empty()
+				acts.append(["E", "Pick up the mortar" if nothing else "Take the food out", true])
 			"rack":
 				var rl := DryingRacks.describe(e)
 				title = rl[0].trim_suffix(".")
@@ -687,7 +695,13 @@ func _rmb_action(t: Dictionary) -> Array:
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "rack":
 		if DryingRacks.hangs(item):
 			return ["RMB", "Hang the %s on the rack to dry" % name, DryingRacks.piece_count(entities.get_entity(t["id"])) < DryingRacks.max_pieces()]
-		return ["RMB", "Only birch bark dries on the rack for now", false]
+		return ["RMB", "Only birch bark and raw fish, meat, cattail roots or nettle tops dry on the rack", false]
+	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "mortar":
+		if Mortars.grinds(item):
+			return ["RMB", "Put the %s in the mortar" % name, Mortars.loaded(entities.get_entity(t["id"])) < Mortars.MAX_LOAD]
+		return ["RMB", "Only acorns and dried cattail roots grind in the mortar", false]
+	if Mortars.is_mortar_item(item):
+		return ["RMB", "Set the mortar down here", t.get("kind", "") == "voxel"]
 	if DryingRacks.is_rack_item(item):
 		return ["RMB", "Set up the drying rack here", t.get("kind", "") == "voxel"]
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "vessel":
@@ -698,6 +712,8 @@ func _rmb_action(t: Dictionary) -> Array:
 		if HotStones.is_vessel_item(item) and t.get("kind", "") == "voxel":
 			return ["RMB", "Set the %s down here (%s)" % [name, WaterContainers.level_text(st)], true]
 		if t.get("kind", "") == "water":
+			if HotStones.is_vessel_item(item) and WaterContainers.water_l(st) >= WaterContainers.capacity(item) - 0.001:
+				return ["RMB", "Set the %s in the stream (for leaching acorns)" % name, true]
 			return ["RMB", "Fill the %s" % name, WaterContainers.water_l(st) < WaterContainers.capacity(item) - 0.0001]
 		if WaterContainers.water_l(st) > 0.0001:
 			return ["RMB", "Drink from the %s (%s left)" % [name, Units.volume(WaterContainers.water_l(st))], true]

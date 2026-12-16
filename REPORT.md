@@ -168,6 +168,14 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
 
+## Also in this build: M4 mortar and pestle (first draft)
+
+- A new `Mortars` helper and `mortar` entity. A stone mortar is a steps recipe on a hammerstone: peck a hollow with another hammerstone (10 strikes), then grind it smooth. Right-click it onto the ground to set it down.
+- Up to 4 portions of one grindable food go in the hollow (`grinds_into`, `grind_work` in `data/items.json`). Hold LMB with a hammerstone, which is the pestle and wears, to pound. Acorns grind into ground acorns, which leach in 12 game hours in the stream or 30 minutes of boiling. Dried cattail roots grind into cattail flour, which keeps about three months.
+- What flour and meal are for, after Block's list: cattail flour and acorn meal bake into flatbread on a fire (`cooks_into`) and boil into gruel (`boils_into`). Mixing dough with water waits for bowls.
+- E takes the ground food out first, then whatever is left unground, then the mortar. Food in a mortar keeps spoiling like food left out. The HUD and field guide are updated, and the rack hint now names the foods that dry.
+- Smoke test: 14 new checks (658 passed, 0 failed). Boot test clean. No save change.
+
 ## Also in this build: M4 acorns and leaching (first draft)
 
 - Acorns lie on the ground under oaks (`oak_acorns` in `data/plants.json`, a new `under_oak` place). E gathers 6; they come back after 10 game days. Raw acorns are refused: too bitter with tannin.

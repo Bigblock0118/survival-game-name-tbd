@@ -278,6 +278,8 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 				return HotStones.tong_seconds(tool_id, ht[1]) if HotStones.can_tong(tool_id) else 0.0
 			"plant":
 				return Gathering.dig_plant_seconds(tool_id, ht[1]) if Gathering.plant_dug(e) and Gathering.can_dig_plant(tool_id) else 0.0
+			"mortar":
+				return Mortars.SWING_S if Mortars.is_pestle(tool_id) and Mortars.loaded(e) > 0 else 0.0
 			"item":
 				var act := Firewood.action_for(tool_id, e.get("item", ""))
 				return Firewood.swing_seconds(tool_id, act, ht[1]) if act != "" else 0.0
@@ -433,6 +435,8 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 		if HotStones.can_tong(tool_id):
 			return HotStones.tongs_vessel(self, pid, id, e, tool_id, q)
 		return _fail(pid, "Move hot stones into the tub with tongs.")
+	if e["type"] == "mortar":
+		return Mortars.grind(self, pid, id, e, tool_id, q)
 	if e["type"] == "plant" and Gathering.plant_dug(e):
 		if Gathering.can_dig_plant(tool_id):
 			return Gathering.dig_plant(self, pid, id, e, tool_id, q)
@@ -479,6 +483,8 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return HotStones.interact(self, pid, int(target["id"]), e)
 				"rack":
 					return DryingRacks.interact(self, pid, int(target["id"]), e)
+				"mortar":
+					return Mortars.interact(self, pid, int(target["id"]), e)
 			feedback.emit(pid, TreeLogic.describe(e))
 			return {"ok": true, "action": "inspect"}
 		"voxel":
@@ -518,6 +524,10 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 			return HotStones.add_food(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "rack":
 			return DryingRacks.add(self, pid, int(target["id"]), fe, addr)
+		if fe.get("type", "") == "mortar":
+			return Mortars.add(self, pid, int(target["id"]), fe, addr)
+	if Mortars.is_mortar_item(item):
+		return Mortars.set_down(self, pid, addr, target)
 	if DryingRacks.is_rack_item(item):
 		return DryingRacks.set_up(self, pid, addr, target)
 	if WaterContainers.holds_water(item):

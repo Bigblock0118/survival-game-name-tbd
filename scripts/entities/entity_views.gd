@@ -225,7 +225,7 @@ func _on_changed(id: int) -> void:
 		return
 	if e["type"] in SCATTER_TYPES:
 		_scatter_dirty = true
-	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack"]:
+	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar"]:
 		_nodes[id].queue_free()
 		_nodes.erase(id)
 		_spawn_node(e, false)
@@ -331,6 +331,8 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			_vessel_mesh(e, root, mi, mat)
 		"rack":
 			_rack_mesh(e, root, mat)
+		"mortar":
+			_mortar_mesh(e, root, mi, mat)
 	mi.material_override = mat
 	root.add_child(mi)
 	add_child(root)
@@ -434,6 +436,31 @@ func _vessel_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 
 
 ## A drying rack: two A-frame legs, a crossbar, and the bark hung over it.
+## A stone mortar: a squat stone with a darker hollow; ground food shows as
+## a pale heap in it.
+func _mortar_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.22
+	cyl.bottom_radius = 0.25
+	cyl.height = 0.2
+	mi.mesh = cyl
+	mi.position = Vector3(0, 0.1, 0)
+	mat.albedo_color = Color(0.58, 0.56, 0.53)
+	var hollow := MeshInstance3D.new()
+	var hc := CylinderMesh.new()
+	hc.top_radius = 0.13
+	hc.bottom_radius = 0.1
+	hc.height = 0.02
+	hollow.mesh = hc
+	var hm := StandardMaterial3D.new()
+	hm.albedo_color = Color(0.35, 0.34, 0.32)
+	if Mortars.loaded(e) > 0 or not (e["done"] as Array).is_empty():
+		hm.albedo_color = Color(0.78, 0.7, 0.55)
+	hollow.material_override = hm
+	hollow.position = Vector3(0, 0.205, 0)
+	root.add_child(hollow)
+
+
 func _rack_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	mat.albedo_color = Color(0.55, 0.45, 0.32)
 	var wood := StandardMaterial3D.new()
