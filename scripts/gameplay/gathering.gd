@@ -368,8 +368,8 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 					a.entities.changed(id)
 			"mortar":
 				Mortars.step_food(a, e, hours, a.clock.hours)
-			"store":
-				if FoodStores.step(a, e, hours, a.clock.hours):
+			"storage":
+				if Storage.step(a, e, hours, a.clock.hours):
 					a.entities.changed(id)
 			"rack":
 				var dried := DryingRacks.dry_food(a, e, hours, a.clock.hours)

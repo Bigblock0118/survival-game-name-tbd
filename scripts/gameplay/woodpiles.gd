@@ -69,7 +69,7 @@ static func lay_new(a: GameAuthority, pid: int, addr: String, target: Dictionary
 		return a._fail(pid, "Too far away.")
 	for p in a.entities.near(pos, 0.9, "woodpile"):
 		return add(a, pid, int(p["id"]), p, addr)
-	for t in ["fire", "workpiece"]:
+	for t in ["fire", "workpiece", "storage"]:
 		for _x in a.entities.near(pos, 0.8, t):
 			return a._fail(pid, "There's a %s there." % t)
 	var id := a.entities.add(make_pile(pos), true)

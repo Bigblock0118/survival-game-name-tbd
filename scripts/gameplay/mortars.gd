@@ -51,7 +51,7 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 	var pos := Vector3(c.x, (mc.y + 1) * VoxelDefs.MICRO_SIZE, c.z)
 	if not a._in_reach(pid, pos):
 		return a._fail(pid, "Too far away.")
-	for t in ["fire", "workpiece", "woodpile", "vessel", "rack", "mortar"]:
+	for t in ["fire", "workpiece", "woodpile", "vessel", "rack", "mortar", "storage"]:
 		for _x in a.entities.near(pos, 0.6, t):
 			return a._fail(pid, "There's something there already.")
 	var st := Inventory.remove(a.inventory(pid), addr, 1)

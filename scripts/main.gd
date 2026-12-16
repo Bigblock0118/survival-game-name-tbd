@@ -102,6 +102,7 @@ func _start_world() -> void:
 	guide_panel.setup()
 	craft_panel.guide_requested.connect(func(page): _open_guide(page, craft_panel.wp_id))
 	player.workpiece_opened.connect(_open_workpiece)
+	player.storage_opened.connect(_open_storage)
 	apply_quality(quality)
 	hud.message("Early spring, day 1. You have nothing. F1 shows the controls, Tab opens the inventory, G the field guide.", 10.0)
 	hud.message("Look for fallen sticks under the trees, stones along the stream and chert nodules on the limestone hill to the east. G → \"Your first day\" walks you through the first tools.", 14.0)
@@ -328,6 +329,16 @@ func _open_workpiece(id: int) -> void:
 		return
 	_close_panels()
 	craft_panel.open_on(id)
+	player.input_enabled = false
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+## E on placed storage: the inventory opens with its slot grid on top.
+func _open_storage(_id: int) -> void:
+	if get_tree().paused:
+		return
+	_close_panels()
+	inv_panel.open_store()
 	player.input_enabled = false
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
@@ -595,6 +606,11 @@ func _target_info() -> Array:
 				title = wl[0].trim_suffix(".")
 				info = "  ·  ".join(wl.slice(1))
 				acts.append(["E", "Take the driest piece", true])
+			"storage":
+				var sl := Storage.describe(e)
+				title = sl[0].get_slice(":", 0)
+				info = sl[0].get_slice(": ", 1)
+				acts.append(["E", "Open it", true])
 			"mortar":
 				var ml := Mortars.describe(e)
 				title = ml[0].get_slice(":", 0)
@@ -621,12 +637,6 @@ func _target_info() -> Array:
 					acts.append(["Hold LMB", "%s it" % str(cur.get("verb", "Butcher")), true])
 				else:
 					acts.append(["Hold LMB", "Butcher it with a sharp flake, stone knife, scraper or hand axe", false])
-			"store":
-				var sl := FoodStores.describe(e)
-				title = sl[0].get_slice(":", 0)
-				info = "  ·  ".join([sl[0].get_slice(": ", 1)] + Array(sl.slice(1)))
-				var empty_store: bool = (e["stacks"] as Array).is_empty()
-				acts.append(["E", "Take food out" if not empty_store else ("Pick up the box" if e["kind"] == "box" else "Take up the lining"), true])
 			"rack":
 				var rl := DryingRacks.describe(e)
 				title = rl[0].trim_suffix(".")
@@ -756,20 +766,16 @@ func _rmb_action(t: Dictionary) -> Array:
 		if Mortars.grinds(item):
 			return ["RMB", "Put the %s in the mortar" % name, Mortars.loaded(entities.get_entity(t["id"])) < Mortars.MAX_LOAD]
 		return ["RMB", "Only acorns, dried cattail roots and red ochre grind in the mortar", false]
-	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "store":
-		var se := entities.get_entity(t["id"])
-		if Spoilage.perishable(item):
-			return ["RMB", "Store the %s" % name, FoodStores.count(se) < FoodStores.slots(se)]
-		return ["RMB", "Only food goes in a food store", false]
-	if FoodStores.is_box_item(item):
-		return ["RMB", "Set the box down here", t.get("kind", "") == "voxel"]
-	if FoodStores.is_lining(item) and t.get("kind", "") == "voxel" and t.get("normal", Vector3i.ZERO) == Vector3i(0, 1, 0) and FoodStores.is_pit_floor(authority, t["micro"]) \
-			and authority.count_item(1, item) >= FoodStores.lining_count(item):
-		return ["RMB", "Line the pit with %d %s to store food" % [FoodStores.lining_count(item), name], true]
+	if Storage.wants_pit(authority, 1, item, t):
+		return ["RMB", "Line the pit with %d %s to store food" % [Storage.lining_count(item), name], true]
 	if Mortars.is_mortar_item(item):
 		return ["RMB", "Set the mortar down here", t.get("kind", "") == "voxel"]
 	if DryingRacks.is_rack_item(item):
 		return ["RMB", "Set up the drying rack here", t.get("kind", "") == "voxel"]
+	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "storage":
+		return ["RMB", "Put the %s in" % name, true]
+	if Storage.is_placeable(item):
+		return ["RMB", "Set the %s down here as storage" % name, t.get("kind", "") == "voxel"]
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "vessel":
 		if Boiling.boils(item):
 			return ["RMB", "Put the %s in the tub to boil" % name, true]
