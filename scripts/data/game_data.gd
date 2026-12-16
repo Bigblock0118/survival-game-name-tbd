@@ -27,11 +27,13 @@ const FIRE_PATH := "res://data/fire.json"
 const PLANTS_PATH := "res://data/plants.json"
 const ANIMALS_PATH := "res://data/animals.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
-const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste"]
+const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste", "clothing"]
+## Block's wear slots (M4.1 hide work). "back" is the worn container.
+const WEAR_SLOTS := ["hat", "face", "shirt", "jacket", "belt", "pants", "gloves", "shoes", "back"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
 const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage", "water"]
-const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive"]
-const CRAFT_TOOLS := ["", "knap", "carve", "chop", "drive"]
+const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush"]
+const CRAFT_TOOLS := ["", "knap", "carve", "chop", "drive", "scrape", "brush"]
 const RECIPE_KINDS := ["pattern", "steps", "repair", "weave"]
 
 const META := "survival_game_data"
@@ -697,7 +699,7 @@ static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors:
 	if not RECIPE_KINDS.has(r["kind"]):
 		errors.append("%s: kind must be pattern, steps or repair" % w)
 	if not CRAFT_TOOLS.has(r["tool"]):
-		errors.append("%s: tool must be '', knap, carve or chop" % w)
+		errors.append("%s: tool must be one of %s" % [w, str(CRAFT_TOOLS)])
 	for sf in r["surfaces"]:
 		if not (db["surfaces"] as Dictionary).has(sf):
 			errors.append("%s: unknown surface '%s'" % [w, sf])
@@ -711,9 +713,9 @@ static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors:
 		for i in (r["stages"] as Array).size():
 			var sg: Dictionary = r["stages"][i]
 			if str(sg.get("verb", "")) == "" or not CRAFT_TOOLS.has(sg.get("tool", "?")) or int(sg.get("hits", 0)) < 1 or float(sg.get("seconds", 0.0)) <= 0.0:
-				errors.append("%s: stage %d needs a verb, a tool ('', knap, carve or chop), hits >= 1 and seconds > 0" % [w, i + 1])
-			if bool(sg.get("optional", false)) and (sg.get("uses", {}) as Dictionary).is_empty():
-				errors.append("%s: stage %d is optional, so it must use something" % [w, i + 1])
+				errors.append("%s: stage %d needs a verb, a tool (one of %s), hits >= 1 and seconds > 0" % [w, i + 1, str(CRAFT_TOOLS)])
+			if bool(sg.get("optional", false)) and (sg.get("uses", {}) as Dictionary).is_empty() and str(sg.get("tool", "")) == "":
+				errors.append("%s: stage %d is optional, so it must use something or a tool" % [w, i + 1])
 			if sg.has("glue") and (float(sg["glue"]) <= 1.0 or float(sg["glue"]) > 1.2):
 				errors.append("%s: stage %d glue must be a modifier above 1 (at most 1.2)" % [w, i + 1])
 			for alt in sg.get("alt", []):
@@ -843,12 +845,20 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 		_err.call(w, "boil_minutes must be above 0")
 	if d.has("dries_into") and (not (db["items"] as Dictionary).has(d["dries_into"]) or float(d.get("dry_h", 0.0)) <= 0.0):
 		_err.call(w, "dries_into must name an item, with dry_h > 0 (game hours on a drying rack)")
-	if d.has("smokes_into") and (not (db["items"] as Dictionary).has(d["smokes_into"]) or float(d.get("smoke_h", 0.0)) <= 0.0 or not d.has("dries_into")):
-		_err.call(w, "smokes_into must name an item, with smoke_h > 0, on an item that hangs on the rack (dries_into)")
+	if d.has("smokes_into") and (not (db["items"] as Dictionary).has(d["smokes_into"]) or float(d.get("smoke_h", 0.0)) <= 0.0 or not (d.has("dries_into") or d.has("spoil"))):
+		_err.call(w, "smokes_into must name an item, with smoke_h > 0, on an item that hangs on the rack (dries_into or spoil)")
 	if d.has("spoil"):
 		var sp: Dictionary = d["spoil"]
 		if float(sp.get("keeps_h", 0.0)) <= 0.0 or float(sp.get("rots_h", 0.0)) <= 0.0:
 			_err.call(w, "spoil needs keeps_h > 0 and rots_h > 0 (game hours)")
+		if sp.has("rots_into") and not (db["items"] as Dictionary).has(sp["rots_into"]):
+			_err.call(w, "spoil.rots_into '%s' is not an item" % sp["rots_into"])
+	if d.has("wear") and not WEAR_SLOTS.has(d["wear"]):
+		_err.call(w, "wear '%s' is not a wear slot %s" % [d["wear"], str(WEAR_SLOTS)])
+	if d.get("category", "") == "clothing":
+		var cl: Dictionary = d.get("clothing", {})
+		if not d.has("wear") or float(cl.get("comfort_c", -1.0)) < 0.0 or not (float(cl.get("wet_keep", -1.0)) >= 0.0 and float(cl.get("wet_keep", -1.0)) <= 1.0):
+			_err.call(w, "clothing needs a wear slot and clothing {comfort_c >= 0, wet_keep 0-1}")
 	if d.has("dig"):
 		var dg: Dictionary = d["dig"]
 		if not TreeLogic.SPECIES.has(dg.get("near", "")) or float(dg.get("radius_m", 0.0)) <= 0.0 or int(dg.get("per_tree", 0)) < 1 or (d.get("parts", []) as Array).is_empty():

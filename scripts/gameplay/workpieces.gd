@@ -228,9 +228,9 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	_skip_optional(a, pid, id, e)
 	var sg := stage_variant(a, pid, Crafting.current_stage(e))
 	var ht := a.held_tool(pid)
-	if bool(sg.get("optional", false)) and int(e["hits"]) == 0 and missing(a, pid, sg.get("uses", {})) != "":
+	if bool(sg.get("optional", false)) and int(e["hits"]) == 0 and optional_unmet(a, pid, sg) != "":
 		# An optional last stage (sealing with pitch) with nothing to do it: finish without it.
-		a.feedback.emit(pid, "No %s: skipping \"%s\"." % [Crafting._uses_text(sg["uses"]), str(sg["verb"]).to_lower()])
+		a.feedback.emit(pid, "No %s: skipping \"%s\"." % [optional_unmet(a, pid, sg), str(sg["verb"]).to_lower()])
 		return _finish(a, pid, id, e, ht, {"ok": true, "action": "craft", "progress": 1.0})
 	if bool(sg.get("fire", false)) and not Resin.fire_near(a, e["pos"]):
 		return a._fail(pid, "To %s you need a burning fire or embers right beside the workpiece." % str(sg["verb"]).to_lower())
@@ -265,6 +265,15 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 		e["glued_with"] = (sg["uses"] as Dictionary).keys()[0] if not (sg.get("uses", {}) as Dictionary).is_empty() else ""
 	if bool(sg.get("seal", false)):
 		e["sealed"] = true
+	if sg.has("bonus"):
+		# An optional step that improves the piece (brushing a pelt clean).
+		var bs: Array = e.get("bonuses", [])
+		bs.append([str(sg["bonus"][0]), float(sg["bonus"][1])])
+		e["bonuses"] = bs
+	if sg.has("flag"):
+		var fl: Array = e.get("flags", [])
+		fl.append(str(sg["flag"]))   # carried onto the finished stack (stuffed with grass)
+		e["flags"] = fl
 	var ss := Crafting.stages(r)
 	if int(e.get("stage", 0)) + 1 >= ss.size():
 		return _finish(a, pid, id, e, ht, out)
@@ -275,12 +284,13 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	e["stage"] = int(e.get("stage", 0)) + 1
 	e["hits"] = 0
 	var nxt: Dictionary = ss[int(e["stage"])]
-	if int(e["stage"]) == ss.size() - 1 and bool(nxt.get("optional", false)) and missing(a, pid, nxt.get("uses", {})) != "":
+	if int(e["stage"]) == ss.size() - 1 and bool(nxt.get("optional", false)) and optional_unmet(a, pid, nxt) != "":
 		# Nothing for an optional last stage (sealing with pitch): finish without it.
 		return _finish(a, pid, id, e, ht, out)
 	var need := "" if nxt.get("uses", {}).is_empty() else " (uses %s)" % Crafting._uses_text(nxt["uses"])
 	if bool(nxt.get("optional", false)):
-		need = " (optional: uses %s; skipped if you have none)" % Crafting._uses_text(nxt["uses"])
+		need = " (optional: uses %s; skipped if you have none)" % Crafting._uses_text(nxt["uses"]) if not (nxt.get("uses", {}) as Dictionary).is_empty() \
+			else " (optional: skipped if you carry no %s)" % Crafting.tool_word(nxt)
 	var tool_txt := "" if nxt.get("tool", "") == "" else ", with %s" % Crafting.tool_word(nxt)
 	a.feedback.emit(pid, "Done: %s. Next: %s%s%s." % [str(sg["verb"]).to_lower(), str(nxt["verb"]).to_lower(), tool_txt, need])
 	out["stage_done"] = true
@@ -308,10 +318,10 @@ static func _skip_optional(a: GameAuthority, pid: int, id: int, e: Dictionary) -
 	var ss := Crafting.stages(Crafting.recipe_of(e))
 	while int(e.get("stage", 0)) < ss.size() - 1 and int(e["hits"]) == 0:
 		var sg: Dictionary = ss[int(e.get("stage", 0))]
-		if not bool(sg.get("optional", false)) or missing(a, pid, stage_variant(a, pid, sg).get("uses", {})) == "":
+		if not bool(sg.get("optional", false)) or optional_unmet(a, pid, stage_variant(a, pid, sg)) == "":
 			return
 		e["stage"] = int(e.get("stage", 0)) + 1
-		a.feedback.emit(pid, "No %s: skipping \"%s\"." % [Crafting._uses_text(sg["uses"]), str(sg["verb"]).to_lower()])
+		a.feedback.emit(pid, "No %s: skipping \"%s\"." % [optional_unmet(a, pid, stage_variant(a, pid, sg)), str(sg["verb"]).to_lower()])
 		a.entities.changed(id)
 
 
@@ -344,6 +354,22 @@ static func take_back(a: GameAuthority, pid: int, id: int) -> Dictionary:
 
 ## "2 more cordage, 1 more haft" for what the inventory lacks, or "".
 ## dry: wooden items count only when dry (fire drill recipes, "dry_wood").
+## What an optional stage lacks, or "": the items it uses, or (a stage done
+## with a tool, such as brushing with a grass brush) any carried tool for it.
+static func optional_unmet(a: GameAuthority, pid: int, sg: Dictionary) -> String:
+	var uses: Dictionary = sg.get("uses", {})
+	if not uses.is_empty():
+		var m := missing(a, pid, uses)
+		return Crafting._uses_text(uses) if m != "" else ""
+	var need := str(sg.get("tool", ""))
+	if need == "":
+		return ""
+	for pair in Inventory.stacks(a.inventory(pid)):
+		if ToolDefs.tool_data(pair[1]["item"]).has(need):
+			return ""
+	return Crafting.tool_word(sg).trim_prefix("a ").trim_prefix("an ")
+
+
 static func missing(a: GameAuthority, pid: int, uses: Dictionary, dry := false) -> String:
 	var miss := PackedStringArray()
 	for k in uses:
@@ -421,6 +447,8 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Arra
 	var st := Crafting.output_stack(e, extras, ht[0], ht[1], a.craft_mods(pid), a.skill_level(pid, kind))
 	if bool(e.get("sealed", false)):
 		st["sealed"] = true
+	for f in e.get("flags", []):
+		st[str(f)] = true
 	a.entities.remove(id)
 	_practice(a, pid, kind, float(Skills.cfg()["xp_per_finish"]))
 	out["completed"] = true

@@ -16,7 +16,8 @@ static func cfg() -> Dictionary:
 static func kind_of(r: Dictionary) -> String:
 	if r.get("kind", "") == "weave":
 		return "weave"
-	return str(r.get("tool", ""))
+	var t := str(r.get("tool", ""))
+	return "scrape" if t == "brush" else t   # brushing a hide is hide work too
 
 
 static func kind_name(kind: String) -> String:

@@ -11,7 +11,8 @@
 		"decay_resistance": "Resists rot.",
 		"heat_value": "Wood: heat given when burned.",
 		"burn_rate": "Wood: how fast it burns (high = fast and hot).",
-		"density": "kg per cubic metre (not 0-100)."
+		"density": "kg per cubic metre (not 0-100).",
+		"warmth": "Hide: how warm its fur keeps you (0 for bare hide)."
 	},
 
 	"materials": {
@@ -49,7 +50,11 @@
 			"traits": {"tensile": 30, "flexibility": 75, "decay_resistance": 15, "workability": 85}},
 		"reed": {"name": "Reed", "category": "fibre", "traits": {"tensile": 40, "flexibility": 45, "decay_resistance": 55, "workability": 70}},
 		"rush": {"name": "Rush", "category": "fibre", "traits": {"tensile": 35, "flexibility": 80, "decay_resistance": 30, "workability": 85}},
+		"rawhide": {"name": "Rawhide thong", "category": "fibre", "traits": {"tensile": 85, "flexibility": 45, "decay_resistance": 50, "workability": 50}},
 		"sphagnum": {"name": "Sphagnum moss", "category": "fibre", "traits": {"tensile": 5, "flexibility": 90, "decay_resistance": 80, "workability": 90}},
+
+		"hare_hide": {"name": "Hare skin", "category": "hide", "traits": {"toughness": 25, "flexibility": 85, "tensile": 30, "decay_resistance": 30, "warmth": 70}},
+		"wolf_hide": {"name": "Wolf hide", "category": "hide", "traits": {"toughness": 70, "flexibility": 70, "tensile": 70, "decay_resistance": 40, "warmth": 85}},
 
 		"soil": {"name": "Soil", "category": "bulk", "traits": {}},
 		"sand": {"name": "Sand", "category": "bulk", "traits": {}},
@@ -76,6 +81,13 @@
 			"retted": {"name": "Retted and dried", "mult": {}},
 			"rotten": {"name": "Rotten", "mult": {"tensile": 0.4, "flexibility": 0.6}}
 		},
+		"hide": {
+			"fresh": {"name": "Fresh", "mult": {"decay_resistance": 0.3, "flexibility": 0.9}},
+			"scraped": {"name": "Scraped", "mult": {"decay_resistance": 0.4}},
+			"rawhide": {"name": "Rawhide (dried stiff)", "mult": {"flexibility": 0.3, "toughness": 1.15, "decay_resistance": 1.2}},
+			"tanned": {"name": "Tanned and smoked", "mult": {"flexibility": 1.1, "decay_resistance": 1.5}},
+			"rotten": {"name": "Rotten", "mult": {"toughness": 0.3, "tensile": 0.3, "warmth": 0.4}}
+		},
 		"bulk": {
 			"normal": {"name": "Normal", "mult": {}}
 		}
@@ -101,6 +113,9 @@
 		"vessel_wall": {"name": "Vessel wall", "category": "wood", "weights": {"toughness": 0.5, "decay_resistance": 0.5}},
 		"fuel": {"name": "Fuel", "category": "wood", "weights": {"heat_value": 1.0}},
 		"friction": {"name": "Fire drill wood", "category": "wood", "weights": {"workability": 0.7, "toughness": 0.3}},
+		"hide": {"name": "Hide", "category": "hide", "weights": {"toughness": 0.4, "flexibility": 0.35, "decay_resistance": 0.25}},
+		"fur": {"name": "Fur", "category": "hide", "weights": {"warmth": 0.6, "flexibility": 0.25, "decay_resistance": 0.15}},
+		"hide_wall": {"name": "Hide wall", "category": "hide", "weights": {"toughness": 0.5, "tensile": 0.2, "decay_resistance": 0.3}},
 		"tinder": {"name": "Tinder", "category": "fibre", "weights": {"flexibility": 0.5, "decay_resistance": 0.5}}
 	}
 }
