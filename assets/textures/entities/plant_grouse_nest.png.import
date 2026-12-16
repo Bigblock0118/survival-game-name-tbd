@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dxb055hkkkiay"
+path="res://.godot/imported/plant_grouse_nest.png-ff29749d87eb11c33b01445ceb32f792.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_grouse_nest.png"
+dest_files=["res://.godot/imported/plant_grouse_nest.png-ff29749d87eb11c33b01445ceb32f792.image"]
+
+[params]
+
