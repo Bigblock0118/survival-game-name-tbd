@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ctqx4d6gedmno"
+path="res://.godot/imported/leaves_birch.png-eb1d3a79c7ded88b32696c3ec68fba73.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/leaves_birch.png"
+dest_files=["res://.godot/imported/leaves_birch.png-eb1d3a79c7ded88b32696c3ec68fba73.image"]
+
+[params]
+

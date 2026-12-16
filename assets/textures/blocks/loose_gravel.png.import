@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://yr2mhart0a0n"
+path="res://.godot/imported/loose_gravel.png-ec3b14d2693d1d8ee87da43f994e8b90.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/loose_gravel.png"
+dest_files=["res://.godot/imported/loose_gravel.png-ec3b14d2693d1d8ee87da43f994e8b90.image"]
+
+[params]
+

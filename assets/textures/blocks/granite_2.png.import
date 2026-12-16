@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bgoqr66e0kulh"
+path="res://.godot/imported/granite_2.png-f5f74986bef535ff2a6723e97f7411ed.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/granite_2.png"
+dest_files=["res://.godot/imported/granite_2.png-f5f74986bef535ff2a6723e97f7411ed.image"]
+
+[params]
+

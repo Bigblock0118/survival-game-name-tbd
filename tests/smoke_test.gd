@@ -42,6 +42,7 @@ func _run() -> void:
 	print("CPU: %s, %d threads" % [OS.get_processor_name(), OS.get_processor_count()])
 	_test_generation()
 	_test_meshing()
+	_test_textures()
 	report["mesh_thread_scaling"] = Benchmark.thread_scaling(world, 96)
 	_test_data()
 	_test_guide()
@@ -170,6 +171,71 @@ func _test_meshing() -> void:
 			if cr.dot(n[idx[t]]) >= 0.0:
 				bad += 1
 	check(total > 0 and bad == 0, "all %d sampled triangles wound clockwise for their normal" % total)
+
+
+func _test_textures() -> void:
+	print("-- block textures (textures.json, texture array, mesh layers)")
+	check(BlockTextures.errors().is_empty(), "textures.json validates with no errors %s" % str(BlockTextures.errors()))
+	var n := BlockTextures.layer_count()
+	check(n >= 23 and BlockTextures.layer_name(0) == "(white)", "%d texture layers, layer 0 is plain white" % n)
+	var arr := BlockTextures.texture_array()
+	check(arr.get_layers() == n and arr.get_width() == BlockTextures.tile_size() and arr.get_height() == BlockTextures.tile_size(),
+		"texture array has %d layers of %dx%d" % [arr.get_layers(), arr.get_width(), arr.get_height()])
+	check(BlockTextures.is_textured(VoxelDefs.GRASS, 0) and BlockTextures.is_textured(VoxelDefs.GRASS, 1)
+		and BlockTextures.is_textured(VoxelDefs.DIRT, 1) and BlockTextures.is_textured(VoxelDefs.GRANITE, 0),
+		"grass, dirt and granite are textured")
+	var missing := []
+	for m in range(1, VoxelDefs.MATERIAL_COUNT):
+		for fi in 3:
+			if m != VoxelDefs.WATER and not BlockTextures.is_textured(m, fi) and not missing.has(VoxelDefs.NAMES[m]):
+				missing.append(VoxelDefs.NAMES[m])
+	check(missing.is_empty() and not BlockTextures.is_textured(VoxelDefs.WATER, 0),
+		"every solid block has art on every face; water is drawn on its own %s" % str(missing))
+	var t := BlockTextures.mesh_table()
+	var s := BlockTextures.STRIDE
+	check(t[VoxelDefs.GRASS * s + 4] == t[VoxelDefs.DIRT * s] and t[VoxelDefs.GRASS * s + 5] == t[VoxelDefs.DIRT * s + 1],
+		"grass bottom shares the dirt layers (one copy per image list)")
+	# Meshes carry a valid layer per vertex; upward grass faces use grass-top layers.
+	var top0: int = t[VoxelDefs.GRASS * s]
+	var top1: int = top0 + t[VoxelDefs.GRASS * s + 1]
+	var bad := 0
+	var verts := 0
+	var grass_up := 0
+	for cc in [Vector3i(6, 1, 8), Vector3i(10, 1, 10), Vector3i(4, 1, 4)]:
+		var a: Array = ChunkMesher.build(world.snapshot_for_mesh(cc))["opaque"]
+		if a.is_empty():
+			continue
+		var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var nrm: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		if uv.size() != v.size():
+			bad += 1
+			continue
+		for i in uv.size():
+			verts += 1
+			var l := int(uv[i].x)
+			if l < 0 or l >= n or float(l) != uv[i].x:
+				bad += 1
+			if nrm[i].y > 0.5 and l >= top0 and l < top1:
+				grass_up += 1
+	check(verts > 0 and bad == 0, "all %d sampled vertices carry a whole layer index in 0-%d" % [verts, n - 1])
+	check(grass_up > 0, "upward grass faces use the grass-top layers (%d vertices)" % grass_up)
+	# Without a table (old snapshot) the mesher falls back to flat colours.
+	var snap := world.snapshot_for_mesh(Vector3i(6, 1, 8))
+	snap.erase("tex")
+	var plain: Array = ChunkMesher.build(snap)["opaque"]
+	var all_zero := true
+	if not plain.is_empty():
+		for u in (plain[Mesh.ARRAY_TEX_UV] as PackedVector2Array):
+			if u.x != 0.0:
+				all_zero = false
+				break
+	check(all_zero, "a snapshot without a texture table meshes untextured")
+	check(BlockTextures.entity_layer("bark.oak") > 0 and BlockTextures.entity_layer("foliage.spruce") > 0
+		and BlockTextures.entity_layer("plant.nettle") > 0 and BlockTextures.entity_layer("bark.nothing") == -1,
+		"trees and nettles have texture layers; unknown species fall back to flat colour")
+	check(BlockTextures.icon("chert") != null and BlockTextures.icon("stick") == null,
+		"chert has a painted icon; items without one keep the drawn placeholder")
 
 
 func _approx(a: float, b: float, eps := 0.01) -> bool:

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b8iivk6v0knuu"
+path="res://.godot/imported/limestone_side.png-ad06a1ed0ed63209108d523d3a1106f9.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/limestone_side.png"
+dest_files=["res://.godot/imported/limestone_side.png-ad06a1ed0ed63209108d523d3a1106f9.image"]
+
+[params]
+
