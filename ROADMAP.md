@@ -374,6 +374,11 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
 - **Heat-treating chert (placed by Block, 2026-12-16):** bury nodules under a fire pit, burn a hot fire over them, and dig them out the next day. Treated stone flakes more easily (fewer fractures, higher knapping quality) and turns glossy and red. Builds on the fire pit and knapping. Silcrete was heat-treated this way at Pinnacle Point, South Africa, about 164,000 years ago ([ASU](https://news.asu.edu/content/early-modern-humans-use-fire-engineer-tools)).
 - **Grass or cattail-leaf twine** (Stage 0 cordage): quick, weak, rots fast. (Tall grass, PR 19, makes the first grass twine.)
 
+**Gaps found in the Stone Age plan, added (decided by Block, 2026-12-16)**
+
+- **Flint and pyrite sparks:** strike a flint or chert edge against pyrite to throw sparks into tinder or amadou. Faster than a drill but needs pyrite, a rarer find (a new stone, found in outcrops). It pairs with the amadou ember-catcher (tall grass, PR 19). Neanderthals made fire this way about 50,000 years ago: flint hand axes from French sites carry the wear of striking pyrite ([Leiden University](https://www.universiteitleiden.nl/en/news/2018/07/neanderthals-could-make-fire)).
+- **Ochre in hafting glue:** red ochre, dug from deposits and ground in the mortar, mixed into the resin pitch gives a stronger glue that is less brittle and holds up in damp (a higher quality bonus than plain pitch). Ochre in plant gum made such glue on tools from Sibudu Cave, South Africa, about 70,000 years ago ([Wadley et al. 2009](https://pmc.ncbi.nlm.nih.gov/articles/PMC2700998)). Pigments and painting come in M5.
+
 ### M4.1: Fish and small game (decided by Block)
 
 Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger than plant foraging: it needs the first animals and their AI.
@@ -392,6 +397,7 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
   - **Rendering fat (placed by Block, 2026-12-16):** boil bones and marrow (from butchery) to get fat. A food (the fat nutrient), fuel for fat lamps, and a possible source for fur treatment (open question 9 stays open).
   - **Bone and antler working (placed by Block, 2026-12-16):** a knapped burin cuts grooves to split out blanks (the groove-and-splinter technique), carved into awls, needles, hooks and harpoon points. A carving system for the bone that butchery gives (see "Hunting, trapping, fishing and butchering" under "Tool stages").
   - **Weaving and twining (placed by Block, 2026-12-16):** its own pattern system (over and under on a grid), for mats, baskets and fish traps from withies.
+- **Food caches (decided by Block, 2026-12-16):** once wildlife arrives, animals raid stored food. Raised caches out of reach and sealed or covered pits protect it; open storage near camp draws animals. This adds raiders to the spoilage and storage plan (see "Bowls and food storage" under "Tool stages").
 - Husbandry (capturing and penning small animals) moved to M5, after M4.1's animal AI, beside its pens (placed by Block, 2026-12-16).
 
 ### M5: Building (decided by Block)
@@ -417,6 +423,8 @@ M5 is the building update, replacing "Shelter". It is modelled on Vintage Story�
   - **Bedding:** leaf-litter bedding (M3 sleep on the bare ground needs 3 °C more warmth).
   - **Fat lamps (placed by Block, 2026-12-16):** a carved stone bowl of fat with a wick. Steady light for over an hour, about as bright as a candle (about 3 m), with little smoke and no tending. In the same experiments, torches were about 5 times brighter but smoky, needed tending and lasted about 40 minutes ([Inside Science](https://www.aip.org/inside-science/scientists-recreate-stone-age-lamps-and-torches-to-see-how-ancient-artists-illuminated-caves)); that is data for open question 15 (torches), which stays open.
   - **Ground and polished stone axes and adzes** (late Stone Age): grind a roughed-out head on a sandstone slab over game hours for a tougher edge that lasts longer. Sandstone is already on the planned block list. A stone adze fills the gap before copper adzes.
+- **Hauling (decided by Block, 2026-12-16):** a pack frame first (a bent hazel rod and two boards lashed with cordage, like Ötzi's, [South Tyrol Museum of Archaeology](https://www.iceman.it/en/oetzi/equipment)), for more carrying than the basket; then a sledge or travois, dragged, for logs, stone and other building materials.
+- **Pigments and painting (decided by Block, 2026-12-16):** ochre (and charcoal) ground in the mortar and mixed with fat or water, for marking and painting. Ochre in glue comes earlier, in M4. Marking also leads toward the deferred maps.
 
 Chiseling is a later goal, not part of M5 (see "Deferred features").
 
