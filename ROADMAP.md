@@ -234,7 +234,7 @@ Bowls and sealable food storage come in the Stone Age: in M4, with spoilage and 
 | M6 | Stone Age playtest and tuning | Planned |
 | M8 | Copper bridge | Planned |
 | Later | Bronze, iron, kinetics, industry | Not started |
-| Art | Block and item textures (decided by Block; see "Art and textures") | Every block, standing tree (bark, leaves and needles, varied natural shapes), fallen log, stump (bark and end grain), built piece (fire pit, rack, woodpile, vessel, workpiece), item on the ground and nettle textured, and every current item has an icon. Held tool in hand: planned |
+| Art | Block and item textures (decided by Block; see "Art and textures") | Every block, standing tree (bark, leaves and needles, varied natural shapes), fallen log, stump (bark and end grain), built piece (fire pit, rack, woodpile, vessel, workpiece), item on the ground, held item, and every wild plant textured, and every current item has an icon. Tall grass art: with the tall grass work |
 | Co-op | Co-op, last: after the metal ages and industry (moved from M7; decided by Block) | Planned |
 
 "First draft built" means a basic version is in the game, not that it is finished. Every system built so far is a draft that will be updated as development continues.
@@ -624,7 +624,8 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
 - **Trees (decided by Block):** every tree is in leaf or needle (this replaces the bare early-spring oak and birch), and trees grow in natural ways, each one noticeably different. Built: species shapes (spruce spire of drooping tiers, Scots pine with a long bare trunk and flat-topped crown, oak with a short trunk, spreading limbs and broad crown, slender birch with a narrow crown, sometimes in a clump of stems), varied per tree by its id (limb count, proportions, lopsided crowns, forked oaks), and the tree's recorded lean (the one felling uses) now shows. Crowns are not solid shapes (Block: perfect spheres look wrong): leaf and needle clumps are cut-out leaf cards round a small dark core, and spruce whorls are rings of drooping branch cards.
 - **Icons, logs and built pieces (built):** every item has a painted inventory icon; fallen logs and stumps have bark and end grain; fire pits (stone ring, ash bed, charred wood, tinder), drying racks, woodpiles, bark tubs and pots, and workpieces are textured; items lying on the ground keep their colour over a stone, wood, fibre or soft detail texture.
 - **New items ship with textures (decided by Block):** once every current item is textured, each new item, placed piece or world object is designed with its textures (inventory icon, and its look in the world) in the same pull request that adds it. The smoke test already fails when an item has no icon.
-- **Held tools (asked for by Block):** the game doesn't draw the tool in your hand yet. Block chose to texture the built pieces first, then to have a held-tool view proposed and built. How it looks and works is still open.
+- **Held tools (asked for by Block):** the first-person held view (in `ActionFeedback`) now uses the same textures: wood, bark, stone and chert parts sized in metres, new models for the stone knife, tongs and drills, and any other item held as its ground shape over its detail texture. Block chose to texture the built pieces first, then the held view. Better held models and animation are still open.
+- **Wild plants (built):** ramps, cattail and dandelion sprites join nettle, and each species has a `height_m` in `data/plants.json`.
 - Open questions: see 18–20 under "Open questions".
 
 ## Code structure
