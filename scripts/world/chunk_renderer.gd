@@ -83,6 +83,10 @@ func _dispatch() -> void:
 
 func _work(snap: Dictionary) -> void:
 	var res := ChunkMesher.build(snap)
+	if not res.has("coord"):
+		# The mesher failed: hand back a stale result so the chunk is queued
+		# again instead of staying in flight (and never meshed) forever.
+		res = {"coord": snap["coord"], "version": -1}
 	_mutex.lock()
 	_results.append(res)
 	_mutex.unlock()

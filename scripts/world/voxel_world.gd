@@ -302,7 +302,10 @@ func surface_block_y(bx: int, bz: int) -> int:
 ## adding an entry can reallocate one. Block tables come from BlockRegistry.
 func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	var c := chunk_at(cc)
-	var snap := {"coord": cc, "version": c.version, "center": c.blocks, "micro": c.micro.duplicate(),
+	# Copies, not references: packed arrays are shared by reference, so a block
+	# edited on the main thread while a worker meshes would otherwise change
+	# under it (a SUBDIV byte with no cells in the copied micro, a crash).
+	var snap := {"coord": cc, "version": c.version, "center": c.blocks.duplicate(), "micro": c.micro.duplicate(true),
 		"palette": c.palette.duplicate()}
 	var dirs := [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 1, 0), Vector3i(0, -1, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
 	var nb := []
@@ -315,8 +318,8 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 			nm.append({})
 			np.append(PackedInt32Array())
 		else:
-			nb.append(n.blocks)
-			nm.append(n.micro.duplicate())
+			nb.append(n.blocks.duplicate())
+			nm.append(n.micro.duplicate(true))
 			np.append(n.palette.duplicate())
 	snap["nblocks"] = nb
 	snap["nmicro"] = nm
