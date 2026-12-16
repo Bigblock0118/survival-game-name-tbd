@@ -236,7 +236,7 @@ Block asked to begin implementing M5. It is split into six small pull requests (
 - **Saves:** no format change; facing and open state are part of the block name.
 - **Open:** questions 81 (what counts as an opening) and 82 (panel in the middle of its block or flush with a face).
 
-Smoke test 1,259 (18 new checks). Boot test clean.
+Smoke test 1,259 (17 new checks). Boot test clean.
 
 ## Also in this build: block shapes, posts and bedding (step 2 of M5's groundwork)
 
