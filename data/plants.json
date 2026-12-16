@@ -17,7 +17,13 @@
 			"dig": {"work": 4.0},
 			"gives": [{"item": "pyrite", "count": 1}]},
 		"dandelion": {"name": "Dandelions", "where": "meadow", "density": 0.12, "regrow_days": 2, "color": [0.55, 0.6, 0.18], "height_m": 0.45,
-			"gives": [{"item": "dandelion_greens", "count": 3}]}
+			"gives": [{"item": "dandelion_greens", "count": 3}]},
+		"hazel_coppice": {"name": "Hazel coppice", "where": "forest", "density": 0.2, "regrow_days": 20, "color": [0.36, 0.44, 0.24], "height_m": 2.2,
+			"dig": {"work": 4.0, "with": "cut"},
+			"gives": [{"item": "pole", "count": 2, "material": "hazel", "condition": "green"}, {"item": "withies", "count": 4, "material": "hazel", "condition": "green"}]},
+		"willow": {"name": "Willow shoots", "where": "bank", "density": 0.3, "regrow_days": 15, "color": [0.45, 0.52, 0.3], "height_m": 2.0,
+			"dig": {"work": 3.0, "with": "cut"},
+			"gives": [{"item": "pole", "count": 1, "material": "willow", "condition": "green"}, {"item": "withies", "count": 6, "material": "willow", "condition": "green"}]}
 	},
 	"_about": "Wild plants: 'species' are patch entities (M4 foraging); 'tall_grass' grows on blocks rather than as entities (asked for by Block). First draft: every number here is a starting value, and the open questions about grass in ROADMAP.md may change them.",
 	"_tall_grass_about": "Tall grass grows on top of every exposed grass block, except a seeded share of bare turf (density = the share of grass blocks that carry it). E on the block pulls it by hand: a full stand gives 'yield' cut grass. A stand you pulled grows back over 'regrow_hours' of game time; it can be gathered again once it is at least 'min_growth' grown, giving yield x growth (rounded down, at least 1). height_m is how tall a full stand is drawn.",

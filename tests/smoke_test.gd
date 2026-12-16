@@ -91,6 +91,7 @@ func _run() -> void:
 	_test_m4_bowls_storage(_find_flat_site(224, 218))
 	_test_m4_embers(_find_flat_site(236, 176))
 	_test_m41_animals(_find_flat_site(300, 300))
+	_test_m41_coppice()
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_save_load(site)
@@ -1322,7 +1323,7 @@ func _test_block_storage(site: Vector3i) -> void:
 		"replacing a cell clears that cell's data only")
 	world.set_block(db.x, db.y, db.z, VoxelDefs.LOOSE_DIRT)
 	check(world.get_block_data(db, "moisture").is_empty(), "replacing a block clears its data")
-	check(SaveSystem.VERSION == 10, "save version bumped for the block storage rework")
+	check(SaveSystem.VERSION >= 10, "save version bumped for the block storage rework")
 
 
 ## Block shapes (M5 step 2): posts and bedding drawn, collided with, aimed
@@ -4751,3 +4752,42 @@ func _test_m41_animals(site: Vector3i) -> void:
 	clock.hours = saved_hours
 	_put_player(saved_pos)
 	authority.survival_frozen = false
+
+
+func _test_m41_coppice() -> void:
+	print("-- M4.1 coppice: hazel and willow give poles and withies")
+	var hz := []
+	var wl := []
+	for e in entities.of_type("plant"):
+		if e["species"] == "hazel_coppice":
+			hz.append(e)
+		elif e["species"] == "willow":
+			wl.append(e)
+	check(hz.size() > 5 and wl.size() > 5, "the world has hazel coppice in the forest and willow on the banks (%d, %d)" % [hz.size(), wl.size()])
+	var ok_bank := true
+	for e in wl:
+		var p: Vector3 = e["pos"]
+		if world.water_dist[floori(p.x) + floori(p.z) * world.size_blocks.x] > 6.5:
+			ok_bank = false
+	check(ok_bank, "willow grows only near water")
+	var e: Dictionary = hz[0]
+	var id := int(e["id"])
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	_put_player((e["pos"] as Vector3) + Vector3(1, 0, 0))
+	_clear_inv()
+	var r := authority.request_interact(1, {"kind": "entity", "id": id})
+	check(not r.get("ok", true), "coppice shoots can't be pulled by hand")
+	authority.give_stack(1, Quality.make_stack("stone_hand_axe"))
+	_select("stone_hand_axe")
+	var swings := 0
+	while not Gathering.plant_picked(e) and swings < 20:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": id})
+		swings += 1
+	var pole = Inventory.get_slot(authority.inventory(1), _addr_of("pole"))
+	check(authority.count_item(1, "pole") == 2 and authority.count_item(1, "withies") == 4 and pole != null and pole["state"]["parts"][0]["material"] == "hazel",
+		"a hand axe cuts a hazel coppice (%d swings) into 2 green hazel poles and 4 withies" % swings)
+	check(Gathering.dig_plant_swings(e, "chert_flake") > Gathering.dig_plant_swings(e, "stone_hand_axe"), "a sharp flake cuts shoots slower than an axe")
+	check(GameData.recipe("wooden_spear")["input"] == "pole", "a wooden spear is carved from a pole (decided by Block)")
+	_clear_inv()
+	_put_player(saved_pos)

@@ -149,7 +149,7 @@
 				"..########..",
 				".##########.",
 				"............"]},
-		"wooden_spear": {"name": "Wooden spear", "input": "stick", "output": "wooden_spear", "count": 1,
+		"wooden_spear": {"name": "Wooden spear", "input": "pole", "output": "wooden_spear", "count": 1,
 			"kind": "pattern", "blank": "stick", "tool": "carve", "seconds": 0.5, "max_mistakes": 2,
 			"surfaces": {"wood": 1.0, "stone": 0.95, "ground": 0.9},
 			"parts": [{"from": "input"}],
