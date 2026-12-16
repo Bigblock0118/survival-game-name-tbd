@@ -126,7 +126,7 @@
 		"nettle_stalks": {"name": "Nettle stalks", "category": "material", "stage": "raw", "weight": 0.1, "stack": 32,
 			"parts": [{"role": "binding", "weight": 1.0, "default": "nettle", "default_condition": "fresh"}],
 			"look": {"shape": "bundle", "color": [0.36, 0.5, 0.26]}},
-		"birch_bark": {"name": "Birch bark", "category": "material", "stage": "raw", "weight": 0.2, "stack": 16,
+		"birch_bark": {"name": "Birch bark", "category": "material", "stage": "raw", "weight": 0.2, "stack": 16, "cure_where": "rack", "cure_verb": "Drying", "cure_to_name": "dry",
 			"parts": [{"role": "weave", "weight": 1.0, "default": "birch_bark", "default_condition": "fresh"}],
 			"look": {"shape": "sheet", "color": [0.88, 0.86, 0.8]}},
 
@@ -167,6 +167,11 @@
 		"root_lashing": {"name": "Root lashing", "category": "part", "stage": "basic", "weight": 0.05, "stack": 16,
 			"parts": [{"role": "binding", "weight": 1.0, "default": "spruce_root", "default_condition": "fresh"}],
 			"look": {"shape": "cord", "color": [0.66, 0.5, 0.36]}},
+		"drying_rack": {"name": "Drying rack", "category": "part", "stage": "basic", "weight": 2.0, "stack": 1,
+			"parts": [
+				{"role": "haft", "label": "Frame", "weight": 0.7, "default": "birch", "default_condition": "deadwood"},
+				{"role": "binding", "label": "Lashing", "weight": 0.3, "default": "spruce_root", "default_condition": "fresh"}],
+			"look": {"shape": "rod", "color": [0.55, 0.45, 0.32]}},
 		"bark_container": {"name": "Bark water container", "category": "part", "stage": "basic", "weight": 0.3, "stack": 1, "holds_water_l": 1.0,
 			"parts": [
 				{"role": "weave", "label": "Bark", "weight": 0.7, "default": "birch_bark", "default_condition": "fresh"},

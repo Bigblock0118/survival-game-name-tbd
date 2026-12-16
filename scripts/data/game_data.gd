@@ -281,8 +281,11 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 		var cr: Dictionary = db["curing"][cat]
 		if not conditions.has(cat) or not conditions[cat].has(cr.get("from", "")) or not conditions[cat].has(cr.get("to", "")):
 			_err.call("curing " + cat, "unknown category or condition")
-		if float(cr.get("hours", 0.0)) <= 0.0 or not ["any", "ground", "woodpile"].has(cr.get("where", "")):
-			_err.call("curing " + cat, "needs hours > 0 and where any|ground|woodpile")
+		if float(cr.get("hours", 0.0)) <= 0.0 or not ["any", "ground", "woodpile", "rack"].has(cr.get("where", "")):
+			_err.call("curing " + cat, "needs hours > 0 and where any|ground|woodpile|rack")
+	for iid in items:
+		if items[iid].has("cure_where") and not ["any", "ground", "woodpile", "rack"].has(items[iid]["cure_where"]):
+			_err.call("item " + iid, "cure_where must be any|ground|woodpile|rack")
 	for k in ["mistake_penalty", "tool_q0", "tool_q100", "fracture_chance", "flaw_fracture", "flaw_penalty"]:
 		if not (db["craft"] as Dictionary).has(k):
 			_err.call("recipes settings", "missing '%s'" % k)
@@ -413,6 +416,11 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 		for iid in o:
 			if not items.has(iid) or int(o[iid]) < 1:
 				errors.append("fire.json: offcut/kindle_out item '%s' unknown or count below 1" % iid)
+	if int(fr.get("rack_max", 0)) < 1:
+		errors.append("fire.json: rack_max must be at least 1")
+	for iid in fr.get("rack_items", []):
+		if not items.has(iid):
+			errors.append("fire.json rack_items: unknown item '%s'" % iid)
 	for iid in fr.get("woodpile_items", []):
 		if not items.has(iid):
 			errors.append("fire.json woodpile_items: unknown item '%s'" % iid)

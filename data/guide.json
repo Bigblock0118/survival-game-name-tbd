@@ -139,7 +139,7 @@
 					"id": "curing",
 					"title": "Seasoning and retting",
 					"text": [
-						"Some materials improve with time. Green wood dries (seasons) and scores higher once seasoned, but only stacked in a {entry:woodpile|woodpile}: wood in your pack or lying out (logs included) stays as it is. Fresh fibre has to rot (ret) before it twists into good cordage, and that only happens lying out on the ground.",
+						"Some materials improve with time. Green wood dries (seasons) and scores higher once seasoned, but only stacked in a {entry:woodpile|woodpile}: wood in your pack or lying out (logs included) stays as it is. Fresh fibre has to rot (ret) before it twists into good cordage, and that only happens lying out on the ground. {item:birch_bark|Birch bark} doesn't ret: it dries, and only hung on a {item:drying_rack}.",
 						"{auto:curing}",
 						"Green or fresh stock still works, just at lower quality. Things you've already made keep the quality they were made with."
 					]
@@ -335,9 +335,10 @@
 		"hammerstone": "Rounded stones along the stream banks. Granite or limestone; weathered ones score lower.",
 		"chert_nodule": "Nodules lying on the limestone hill east of the start. Sound ones knap best; flawed ones fracture more often.",
 		"nettle_stalks": "Nettle patches grow on grass about {m:5} to {m:14} from the stream. Press E on a patch to gather 4 fresh stalks.",
-		"birch_bark": "Peel it off a standing birch (4 strips) or a birch log (6) by holding the left mouse button with a sharp flake.",
+		"birch_bark": "Peel it off a standing birch (4 strips) or a birch log (6) by holding the left mouse button with a sharp flake. Fresh bark is best for containers; for tinder, dry it on a {item:drying_rack} first.",
 		"billet": "Cut from a log with an axe (hold the left mouse button on it). Logs from trees you fell are green; dead fallen logs in the woods give dry raw timber.",
 		"spruce_root": "Dig for it near a standing spruce: loosening dirt or grass within {m:3} of the trunk turns up a root, up to four per tree. Split it into {item:root_lashing} with a sharp flake.",
+		"drying_rack": "Set three {item:stick|sticks} up as an A-frame with a crossbar and lash the joints with {item:root_lashing}. Right-click it onto the ground to set it up, then hang {item:birch_bark} on it: bark dries only on a rack, in 24 game hours. E takes back the driest piece, then the empty rack. Drying food on it comes with spoilage.",
 		"bark_tub": "Fold four {item:birch_bark} strips into a tub and lash the seams with {item:root_lashing}. It holds three times what a {item:bark_container} does: boil in it with hot stones on the ground, or set it on embers as a pot.",
 		"tongs": "Split a green {item:stick} partway with a sharp flake and bend the arms back: they grip a hot stone.",
 		"wood_ash": "Scoop it out of a cold fire pit with a {item:wooden_spade} (hold the left mouse button on the pit). It will be fertilizer once farming arrives.",

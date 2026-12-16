@@ -210,6 +210,14 @@
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
 			"parts": [{"from": "input"}, {"from": "root_lashing"}]},
 
+		"drying_rack": {"name": "Drying rack (4 sticks, 2 root lashing)", "input": "stick", "output": "drying_rack", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Set the sticks up as an A-frame with a crossbar", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"stick": 3}},
+				{"verb": "Lash the joints with root lashing", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"root_lashing": 2}}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
+			"parts": [{"from": "input"}, {"from": "root_lashing"}]},
+
 		"tongs": {"name": "Wooden tongs (best from a green stick)", "input": "stick", "output": "tongs", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [

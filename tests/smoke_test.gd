@@ -72,6 +72,7 @@ func _run() -> void:
 	_test_m4_water_containers(_find_flat_site(200, 140))
 	_test_m4_boiling(_find_flat_site(200, 140))
 	_test_m4_hot_stones(_find_flat_site(206, 146))
+	_test_m4_drying_rack(_find_flat_site(212, 152))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_save_load(site)
@@ -2565,6 +2566,62 @@ func _test_m4_hot_stones(site: Vector3i) -> void:
 	entities.remove(id)
 	_clear_inv()
 	authority.survival_frozen = false
+
+
+func _test_m4_drying_rack(site: Vector3i) -> void:
+	print("-- M4 drying rack: bark dries only on a rack")
+	_clear_inv()
+	authority.cure_now()
+	var hours := float(GameData.curing("fibre")["hours"])
+	var bark := Gathering.stack_of("birch_bark", "birch_bark", "fresh", 1)
+	check(not Curing.advance(bark.duplicate(true), hours + 6.0, Curing.GROUND) and not Curing.advance(bark.duplicate(true), hours + 6.0, Curing.CARRIED),
+		"birch bark no longer dries lying on the ground or carried")
+	var nettle := Gathering.stack_of("nettle_stalks", "nettle", "fresh", 1)
+	check(Curing.advance(nettle, hours + 0.1, Curing.GROUND), "nettle still rets on the ground")
+	check(Curing.describe_line(bark).begins_with("Drying") and Curing.describe_line(bark).contains("drying rack"), "bark says it dries on a rack (%s)" % Curing.describe_line(bark))
+	check(not GameData.recipe("drying_rack").is_empty(), "there is a recipe for the drying rack")
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	_stand(at + Vector3(0, 0, -1.2))
+	authority.give_stack(1, Quality.make_stack("drying_rack"))
+	_select("drying_rack")
+	var r := authority.request_place(1, "", _top_target(site))
+	var rid: int = r.get("id", -1)
+	var rk := entities.get_entity(rid)
+	check(r.get("action", "") == "set_up_rack" and not rk.is_empty() and authority.count_item(1, "drying_rack") == 0,
+		"right-click a drying rack onto the ground sets it up (%s)" % r.get("reason", ""))
+	if rk.is_empty():
+		return
+	_give_raw("birch_bark", "birch_bark", "fresh", 2)
+	_select("birch_bark")
+	r = authority.request_place(1, "", _fire_at(rid))
+	r = authority.request_place(1, "", _fire_at(rid))
+	check(r.get("action", "") == "hang" and DryingRacks.piece_count(rk) == 2 and authority.count_item(1, "birch_bark") == 0, "right-click hangs bark on it, one piece at a time")
+	authority.give(1, "stick", 1)
+	_select("stick")
+	r = authority.request_place(1, "", _fire_at(rid))
+	check(not r.get("ok", true) and DryingRacks.piece_count(rk) == 2, "a stick doesn't go on the rack (%s)" % r.get("reason", ""))
+	clock.hours += hours - 1.0
+	authority.cure_now()
+	var hung: Dictionary = rk["stacks"][0]
+	check(hung["state"]["parts"][0]["condition"] == "fresh", "after %d game hours on the rack the bark is still drying" % roundi(hours - 1.0))
+	clock.hours += 1.1
+	authority.cure_now()
+	hung = rk["stacks"][0]
+	check(hung["state"]["parts"][0]["condition"] == "retted" and int(hung["count"]) == 2, "after %d hours the bark is dry" % roundi(hours))
+	check(Fires.tinder_dryness("birch_bark", "retted") > Fires.tinder_dryness("birch_bark", "fresh"), "dried bark makes drier tinder than fresh")
+	(rk["stacks"][0] as Dictionary)["count"] = DryingRacks.max_pieces()
+	_give_raw("birch_bark", "birch_bark", "fresh", 1)
+	_select("birch_bark")
+	r = authority.request_place(1, "", _fire_at(rid))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("full"), "a full rack takes no more (%d pieces)" % DryingRacks.max_pieces())
+	(rk["stacks"][0] as Dictionary)["count"] = 1
+	_clear_inv()
+	r = authority.request_interact(1, _fire_at(rid))
+	var got = Inventory.get_slot(authority.inventory(1), _addr_of("birch_bark"))
+	check(r.get("action", "") == "take" and got != null and got["state"]["parts"][0]["condition"] == "retted", "E takes the dry bark back")
+	r = authority.request_interact(1, _fire_at(rid))
+	check(r.get("action", "") == "take_down_rack" and entities.get_entity(rid).is_empty() and authority.count_item(1, "drying_rack") == 1, "E on the empty rack takes it down")
+	_clear_inv()
 
 
 func _test_review_fixes() -> void:

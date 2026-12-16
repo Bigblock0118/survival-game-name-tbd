@@ -55,6 +55,9 @@
 
 	"_woodpile_about": "Wood dries only stacked in a woodpile (decided by Block). Right-click firewood onto the ground to start one; right-click any wood (raw timber, firewood, kindling, scraps, sticks) onto it to stack it; E takes back the driest piece. A pile holds up to woodpile_max_kg. Rain doesn't exist yet: when weather comes, a pile has to be out of the rain.",
 	"woodpile_max_kg": 36.0,
+	"_rack_about": "Bark dries only hung on a drying rack (decided by Block; items with cure_where rack in items.json). Right-click a drying rack onto the ground to set it up; right-click rack_items onto it to hang them, up to rack_max pieces; E takes back the driest piece, then the empty rack. Food drying joins the rack when spoilage comes (decided by Block). Rain doesn't exist yet: when weather comes, a rack has to be out of the rain.",
+	"rack_max": 12,
+	"rack_items": ["birch_bark"],
 	"woodpile_items": ["billet", "firewood", "kindling", "wood_scraps", "stick"],
 
 	"_ash_about": "Fire pit and ash (decided by Block). A burned-out fire leaves its pit (cold ashes), so it's easy to relight. Every piece that burns leaves ash_per_kg kg of ash per kg of wood. At ash_max_kg the fire is choked: nothing new catches and it can't be lit until the ash is cleared. Swing a wooden spade (its tool 'ash' entry) at a cold pit: each swing takes up to ash_per_scoop kg, given as one wood ash (fertilizer later). A swing at a pit with no ash left fills it in (the pit is removed).",

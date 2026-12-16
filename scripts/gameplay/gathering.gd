@@ -198,3 +198,6 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 			"woodpile":
 				if Woodpiles.cure(e, hours):
 					a.entities.changed(id)
+			"rack":
+				if DryingRacks.cure(e, hours):
+					a.entities.changed(id)

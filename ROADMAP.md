@@ -149,6 +149,7 @@ Simple spoilage comes in the Stone Age, with preservation right after it.
   - **Health (decided by Block):** a new health meter from 0 to 100 comes with spoilage. Spoiled food lowers it now; animals, falls and injuries can later. It recovers slowly while you're fed, watered, warm and rested. At 0 you die, like the other meters.
 - **Preservation, also in M4 (decided by Block):**
   - A drying rack (moved here from the "not yet placed" list). The same rack dries bark (decided by Block; see "Drying" under M4 Fire).
+    - **Order (decided by Block):** the rack is built now for bark; drying food on it is added with spoilage, which gives it a purpose. (Rack built for bark; see "Drying" under M4 Fire.)
   - Smoking food over a campfire, with racks and suitable fuel (moved here from the deferred "Storage and preservation" entry). It needs M4 fire.
 - **Later:** cellars come with M5 building (see "M5: Building"). Cleanliness and dedicated smokehouses stay deferred (see "Deferred features").
 
@@ -231,7 +232,7 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
 
 **Who builds what (decided by Block):** who takes each part of M4, and the order beyond the dependencies below, is decided as the work goes.
 
-**Fire** (first draft built; see "Built so far". Firewood, kindling, woodpile drying, the fire pit with ash, bark water containers and boiling in a bark pot are built too. Hot-stone boiling with tongs in a bark tub is built too. Still to come: drying bark on the rack. Rain comes with weather.)
+**Fire** (first draft built; see "Built so far". Firewood, kindling, woodpile drying, the fire pit with ash, bark water containers and boiling in a bark pot are built too. Hot-stone boiling with tongs in a bark tub and drying bark on a rack are built too. Rain comes with weather.)
 
 - Ignition with a fire drill or bow drill. Tinder dryness matters. (Built.)
 - **The drills (decided by Kyle, built):** a fire drill is a stick (the spindle) plus raw timber (the hearth board). A bow drill adds a second stick and cordage. Both need dry wood: green wood can't make a drill.
@@ -275,7 +276,7 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
   - **Built (first draft):** splitting, kindling, scraps and the yields above, in the `Firewood` helper. One raw timber is 8 pieces' worth by weight; at average quality a hand axe gives 5 firewood and a hafted axe 6, and each piece that isn't firewood comes out as one kindling and one wood scraps. Dry scraps are tinder (green scraps won't take a spark) and count as kindling on a fire that already has tinder. Whole sticks get fuel going half as fast as split kindling (12 minutes instead of 6). Firewood seasons in 24 game hours, kindling and scraps in 12. These numbers are first-draft tuning, in `data/fire.json` and `data/items.json`.
 - **Drying (decided by Block, moved into M4 from "Follow-ups from M2" by Block):** wood dries only when stacked in a woodpile, and bark only on a rack (the same rack that dries food; decided by Block), both in a dry place out of the rain. A roof keeps rain off but isn't required. The rain check comes with weather.
   - **Built for wood (first draft):** wood seasons only stacked in a woodpile (the `Woodpiles` helper). Carried wood, loose wood on the ground and logs no longer season. Right-click firewood onto the ground to start a pile (raw timber and sticks are craft stock, so right-click lays them as a workpiece); any wood can then be stacked on it, up to 36 kg; E takes back the driest piece. How a pile is started, its size and the take-back order are first-draft choices, open to change.
-  - **Not built yet:** bark on the rack. It comes with the drying rack (see "Spoilage and preservation"); until then bark still rets lying on the ground.
+  - **Built for bark (first draft):** the drying rack is a steps recipe (4 sticks set up as an A-frame with a crossbar, 2 root lashing). Right-click it onto the ground to set it up; right-click birch bark onto it to hang it (up to 12 pieces). Bark dries in 24 game hours, only on a rack: it no longer rets on the ground or in the pack (nettle still rets on the ground). E takes back the driest piece, then the empty rack. Dry bark makes better tinder (95% dry against 75% fresh); fresh bark is still what containers are made from. The recipe, size and drying time are first-draft choices, open to change. Food drying joins the rack with spoilage (decided by Block).
 - Heat and light radius, which feeds body temperature. (Built.)
 - **Rain puts out fires (decided by Block).** It comes with weather, which is deferred. Fire spread is deferred too.
 

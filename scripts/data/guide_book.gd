@@ -203,7 +203,7 @@ static func auto(name: String) -> String:
 					GameData.condition(cat, c["from"]).get("name", c["from"]).to_lower(),
 					GameData.condition(cat, c["to"]).get("name", c["to"]).to_lower(), int(h), _days(h),
 					{"any": "anywhere, even in your inventory", "ground": "only while lying on the ground",
-						"woodpile": "only while stacked in a woodpile"}.get(c["where"], c["where"])])
+						"woodpile": "only while stacked in a woodpile", "rack": "only while hung on a drying rack"}.get(c["where"], c["where"])])
 				if cat == "wood":
 					var fast := PackedStringArray()
 					for iid in GameData.items():
@@ -212,6 +212,10 @@ static func auto(name: String) -> String:
 							fast.append("%s in %d hours" % [link("item:" + iid), ceili(h / sp)])
 					if not fast.is_empty():
 						lines.append("      Split wood dries faster: %s." % ", ".join(fast))
+				else:
+					for iid in GameData.items():
+						if GameData.item(iid).get("cure_where", "") == "rack":
+							lines.append("      %s dries instead, in the same %d hours, only hung on a %s." % [link("item:" + iid), int(h), link("item:drying_rack")])
 			lines.append("One game day is %d real minutes, so a game hour is %.0f real minutes. F6 → Time skips ahead." % [
 				int(GameClock.REAL_SECONDS_PER_DAY / 60.0), GameClock.REAL_SECONDS_PER_DAY / 60.0 / 24.0])
 		"surfaces":

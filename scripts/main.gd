@@ -547,6 +547,11 @@ func _target_info() -> Array:
 				title = wl[0].trim_suffix(".")
 				info = "  ·  ".join(wl.slice(1))
 				acts.append(["E", "Take the driest piece", true])
+			"rack":
+				var rl := DryingRacks.describe(e)
+				title = rl[0].trim_suffix(".")
+				info = "  ·  ".join(rl.slice(1))
+				acts.append(["E", "Take the driest piece" if DryingRacks.piece_count(e) > 0 else "Take the rack down", true])
 			"vessel":
 				title = ItemDefs.item_name(e["stack"]["item"])
 				info = HotStones.describe(e).trim_prefix(title + ": ")
@@ -644,6 +649,12 @@ func _rmb_action(t: Dictionary) -> Array:
 		if Woodpiles.stackable(item):
 			return ["RMB", "Stack the %s on the woodpile to dry" % name, true]
 		return ["RMB", "Only wood goes on a woodpile", false]
+	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "rack":
+		if DryingRacks.hangs(item):
+			return ["RMB", "Hang the %s on the rack to dry" % name, DryingRacks.piece_count(entities.get_entity(t["id"])) < DryingRacks.max_pieces()]
+		return ["RMB", "Only birch bark dries on the rack for now", false]
+	if DryingRacks.is_rack_item(item):
+		return ["RMB", "Set up the drying rack here", t.get("kind", "") == "voxel"]
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "vessel":
 		if Boiling.boils(item):
 			return ["RMB", "Put the %s in the tub to boil" % name, true]

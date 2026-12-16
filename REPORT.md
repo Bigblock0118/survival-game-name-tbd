@@ -2,7 +2,7 @@
 
 **Engine:** Godot 4.8 stable, GDScript only. Older reports are in `docs/` (M2 is `docs/REPORT_M2.md`).
 **Tests:**
-- Smoke test **531 / 531 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles; 9 for the fire pit and ash; 12 for water containers; 14 for boiling; 27 for hot stones).
+- Smoke test **544 / 544 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles; 9 for the fire pit and ash; 12 for water containers; 14 for boiling; 27 for hot stones; 13 for the drying rack).
 - The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop. Since patch 2.1 it presses the real keys (right-click, E, Tab, F6, Esc, G) and exits with an error if a check fails; patch 2.2 adds the HUD prompts and the field guide.
 
 **Saves:** the save format is now version 8 (version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
@@ -167,6 +167,19 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 - `player_survival.gd` (`PlayerSurvival`): stepping the meters and fires, warmth, water depth, death and respawn, eating, drinking and sleeping.
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
+
+## Also in this build: M4 drying rack for bark (first draft)
+
+Built to Block's decisions: bark dries only on a rack, the same rack that will dry food, and the rack comes now for bark with food drying added once spoilage exists ("Drying" under M4 Fire and "Spoilage and preservation" in `ROADMAP.md`). Rules in a new helper, `DryingRacks` (`scripts/gameplay/drying_racks.gd`); numbers in `data/fire.json`.
+
+- New recipe: the **drying rack** (4 sticks, 2 root lashing). Right-click it onto the ground to set it up (it needs about a metre of clear space).
+- Right-click birch bark onto it to hang it, up to 12 pieces. Bark dries in 24 game hours, only on a rack. It no longer rets on the ground or in the pack. Nettle still rets on the ground.
+- `Curing` lets an item override its material's rule (`cure_where`, `cure_verb`, `cure_to_name` in `data/items.json`). That is how bark, which is a fibre, dries on a rack.
+- E takes back the driest piece, then the empty rack. The rack shows the bark hanging on it; the crosshair box, F1 help (Rack line) and field guide cover it.
+- A rack is a new entity (`rack`). Old saves have none, so they still load: no save version change. Bark that was half retted on the ground in an old save now waits for a rack.
+- Smoke test: 13 new checks.
+
+Not done yet: drying food on the rack (with spoilage).
 
 ## Also in this build: M4 hot-stone boiling in a bark tub (first draft)
 

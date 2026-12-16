@@ -19,6 +19,14 @@ static func rule_for(st: Dictionary) -> Dictionary:
 	var r := GameData.curing(cat)
 	if r.is_empty() or parts[0]["condition"] != r["from"]:
 		return {}
+	# An item can cure somewhere else than its material's rule says: birch
+	# bark is fibre, but dries only on a drying rack (decided by Block).
+	var d := GameData.item(st["item"])
+	if d.has("cure_where") or d.has("cure_verb"):
+		r = r.duplicate()
+		r["where"] = d.get("cure_where", r["where"])
+		r["verb"] = d.get("cure_verb", r["verb"])
+		r["to_name"] = d.get("cure_to_name", r["to"])
 	return r
 
 
@@ -27,6 +35,7 @@ static func rule_for(st: Dictionary) -> Dictionary:
 const CARRIED := "carried"
 const GROUND := "ground"
 const WOODPILE := "woodpile"
+const RACK := "rack"
 
 
 ## Does the rule's place match where the stack is?
@@ -83,6 +92,6 @@ static func describe_line(st: Dictionary) -> String:
 	var done := float(st.get("cure", 0.0))
 	var left := maxf(0.0, float(r["hours"]) - done) / speed(st["item"])
 	var where: String = {"any": "anywhere", "ground": "only while it lies on the ground",
-		"woodpile": "only while stacked in a woodpile"}.get(r["where"], r["where"])
+		"woodpile": "only while stacked in a woodpile", "rack": "only while hung on a drying rack"}.get(r["where"], r["where"])
 	return "%s %d%% (about %d game hours left, %s); becomes %s" % [r["verb"], int(100.0 * done / float(r["hours"])),
-		ceili(left), where, r["to"]]
+		ceili(left), where, r.get("to_name", r["to"])]

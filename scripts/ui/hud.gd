@@ -46,6 +46,8 @@ Firewood    drop raw timber (Q) and hold left mouse on it with an axe
             makes kindling (and scraps: dry scraps are tinder)
 Woodpile    right mouse with firewood starts one; stack any wood on it.
             Wood dries only in a woodpile; E takes the driest piece
+Rack        right mouse with a drying rack sets it up; hang birch bark
+            on it to dry (bark dries only on a rack); E takes it back
 Sleep       Z to lie down (and Z to get up); time runs x10 asleep
 Drop        Q drops one, Ctrl+Q the whole stack
 Inventory   Tab: drag to move, Ctrl+drag moves one,

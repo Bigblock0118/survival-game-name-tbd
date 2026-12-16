@@ -467,6 +467,8 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return Woodpiles.interact(self, pid, int(target["id"]), e)
 				"vessel":
 					return HotStones.interact(self, pid, int(target["id"]), e)
+				"rack":
+					return DryingRacks.interact(self, pid, int(target["id"]), e)
 			feedback.emit(pid, TreeLogic.describe(e))
 			return {"ok": true, "action": "inspect"}
 		"voxel":
@@ -504,6 +506,10 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 			return Woodpiles.add(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "vessel":
 			return HotStones.add_food(self, pid, int(target["id"]), fe, addr)
+		if fe.get("type", "") == "rack":
+			return DryingRacks.add(self, pid, int(target["id"]), fe, addr)
+	if DryingRacks.is_rack_item(item):
+		return DryingRacks.set_up(self, pid, addr, target)
 	if WaterContainers.holds_water(item):
 		if target.get("kind", "") == "water":
 			return WaterContainers.fill(self, pid, addr, target)
