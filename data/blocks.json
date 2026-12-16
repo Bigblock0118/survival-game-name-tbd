@@ -1,6 +1,10 @@
 {
-	"_doc": "Block types. Each type expands into numbered block states, one per combination of its properties (none yet), in file order; state 255 is reserved as the subdivided marker. Keep today's types first and in this order: their state numbers are the VoxelDefs constants. The first 64 states are every chunk's identity palette, so blocks the world generator writes must come within them. 'unknown' stands in for block names a save has that this file lacks. harvest: none, soil (loosen first), stone (break into rubble first), loose (collect by hand or spade), unbreakable. breaks_to: what a soil or stone cell becomes when worked. yields: item from collecting a loose cell. falls/repose: granular slumping (repose = drop in 0.5 m cells it can't sit beside). side_as: block whose colour the sides use. subdivides: the cells a full block turns into when first chipped (top layer / bottom layer).",
+	"_doc": "Block types. Each type expands into numbered block states, one per combination of its properties (none yet), in file order; state 255 is reserved as the subdivided marker. Keep today's types first and in this order: their state numbers are the VoxelDefs constants. The first 64 states are every chunk's identity palette, so blocks the world generator writes must come within them. 'unknown' stands in for block names a save has that this file lacks. harvest: none, soil (loosen first), stone (break into rubble first), loose (collect by hand or spade), unbreakable. breaks_to: what a soil or stone cell becomes when worked. yields: item from collecting a loose cell. falls/repose: granular slumping (repose = drop in 0.5 m cells it can't sit beside). side_as: block whose colour the sides use. subdivides: the cells a full block turns into when first chipped (top layer / bottom layer). shape: a non-cube shape from 'shapes' (boxes in 1/16 m inside the block); a shape is never solid, is placed as a whole 1 m block, comes back as its 'drops' item and falls when nothing holds it up ('carries': a shape others can stand on).",
 	"properties": {},
+	"shapes": {
+		"post": {"boxes": [[6, 0, 6, 10, 16, 10]]},
+		"floor_cover": {"boxes": [[0, 0, 0, 16, 2, 16]]}
+	},
 	"blocks": [
 		{"name": "air", "label": "Air", "solid": false, "harvest": "none", "toughness": 1.0, "color": [0, 0, 0, 0]},
 		{"name": "bedrock", "label": "Bedrock", "solid": true, "harvest": "unbreakable", "toughness": 1.0, "color": [0.2, 0.2, 0.22]},
@@ -22,6 +26,8 @@
 		{"name": "chert_rubble", "label": "Chert rubble", "solid": true, "harvest": "loose", "toughness": 1.0, "yields": "chert", "falls": true, "repose": 1, "color": [0.4, 0.39, 0.43]},
 		{"name": "cut_sod", "label": "Cut sod", "solid": true, "harvest": "soil", "breaks_to": "loose_dirt", "toughness": 1.0, "side_as": "cut_dirt", "color": [0.4, 0.46, 0.25], "subdivides": {"top": "cut_sod", "bottom": "cut_dirt"}},
 		{"name": "cut_dirt", "label": "Cut dirt", "solid": true, "harvest": "soil", "breaks_to": "loose_dirt", "toughness": 0.9, "color": [0.44, 0.33, 0.22]},
-		{"name": "unknown", "label": "Unknown block", "solid": true, "harvest": "stone", "breaks_to": "granite_rubble", "toughness": 2.0, "color": [0.75, 0.2, 0.65]}
+		{"name": "unknown", "label": "Unknown block", "solid": true, "harvest": "stone", "breaks_to": "granite_rubble", "toughness": 2.0, "color": [0.75, 0.2, 0.65]},
+		{"name": "post", "label": "Wooden post", "shape": "post", "drops": "wooden_post", "carries": true, "color": [0.55, 0.42, 0.28]},
+		{"name": "leaf_bedding", "label": "Leaf-litter bedding", "shape": "floor_cover", "drops": "leaf_litter", "color": [0.47, 0.34, 0.18]}
 	]
 }

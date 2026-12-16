@@ -355,6 +355,7 @@
 		}
 	],
 	"sources": {
+		"leaf_litter": "Dry leaves on the ground under oaks and birches (within {m:4} of the trunk). Press E on the ground to gather an armful; that spot builds up again over about 3 game days. Right-click to lay it as bedding: sleeping on it needs no extra warmth.",
 		"horse_hoof_fungus": "Hoof-shaped brackets on birches, mostly on dead fallen birch logs. Press E on the birch to knock one off by hand. They take years to grow, so they don't come back.",
 		"smouldering_amadou": "Right-click amadou onto a burning or glowing fire: it catches an ember that keeps for a few game hours. Right-click it onto laid tinder to light the fire without a drill.",
 		"stick": "Fallen under trees: look around the trunks. Felling a tree drops more from its crown. Deadwood is sound; punky (half-rotten) sticks score lower.",

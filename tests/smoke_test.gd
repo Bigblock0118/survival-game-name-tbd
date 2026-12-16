@@ -96,6 +96,7 @@ func _run() -> void:
 	_test_water_world()
 	_test_save_load(site)
 	_test_block_storage(_find_flat_site(90, 200))
+	_test_shapes(_find_flat_site(120, 230))
 	report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(site) + Vector3(40, 0, 40), 200)
 	_test_heavy_digging(site)
 	_test_async_remesh(site)
@@ -1537,6 +1538,163 @@ func _test_block_storage(site: Vector3i) -> void:
 	check(SaveSystem.VERSION >= 10, "save version bumped for the block storage rework (10, or later)")
 
 
+## Block shapes (M5 step 2): posts and bedding drawn, collided with, aimed
+## at, placed, taken down, and falling when their support goes.
+func _test_shapes(site: Vector3i) -> void:
+	print("-- block shapes (posts, bedding, support)")
+	var post := BlockRegistry.id("post")
+	var bed := BlockRegistry.id("leaf_bedding")
+	check(VoxelDefs.is_shape(post) and not VoxelDefs.solid(post) and VoxelDefs.carries(post) and VoxelDefs.drops(post) == "wooden_post"
+		and VoxelDefs.is_shape(bed) and not VoxelDefs.carries(bed) and VoxelDefs.shape_boxes(post).size() == 1
+		and is_equal_approx(VoxelDefs.shape_boxes(bed)[0].size.y, 0.125), "posts and bedding are shapes from blocks.json (boxes in 1/16 m)")
+	_clear_inv()
+	_stand(Vector3(site.x + 2.5, site.y + 1, site.z + 0.5))
+	var b := site + Vector3i(0, 1, 0)
+	var st := Quality.make_stack("wooden_post", 1)
+	st["q"] = 37.0
+	authority.give_stack(1, st)
+	var r := authority.request_place(1, _addr_of("wooden_post"), _top_target(site))
+	check(r.get("ok", false) and world.get_block(b.x, b.y, b.z) == post and _have("wooden_post") == 0,
+		"a post is placed on the ground as a 1 m shape block %s" % str(r.get("reason", "")))
+	# Mesh: the post adds faces; the ground under it stays hidden only where covered.
+	var cc := Vector3i(b.x >> 4, b.y >> 4, b.z >> 4)
+	var mesh := ChunkMesher.build(world.snapshot_for_mesh(cc))
+	check(int(mesh["tris"]) > 0, "the mesher draws shapes")
+	# Collision: you can stand beside the post in the same block, not in it.
+	var mover := VoxelMover.new(world, entities)
+	check(mover.collides(Vector3(b.x + 0.5, b.y, b.z + 0.5)) and not mover.collides(Vector3(b.x + 0.07, b.y, b.z + 0.5)),
+		"a post blocks movement only where it stands, not in the rest of its block")
+	var p := Vector3(b.x - 1.5, b.y, b.z + 0.5)
+	for i in 90:
+		p = mover.move(p, Vector3(3.0 / 60.0, -0.1, 0), true)["pos"]
+	check(absf(p.x - (b.x + 6.0 / 16.0 - 0.3)) < 0.02, "walking into a post stops at its side (x=%.3f)" % p.x)
+	# Aim: a ray past the post's side misses it; one at it hits its face.
+	var miss := VoxelRaycast.cast(world, Vector3(b.x + 0.1, b.y + 0.5, b.z - 2.0), Vector3(0, 0, 1), 4.0)
+	var hit := VoxelRaycast.cast(world, Vector3(b.x + 0.5, b.y + 0.5, b.z - 2.0), Vector3(0, 0, 1), 4.0)
+	check(not (miss.get("hit", false) and miss.get("material", -1) == post) and hit.get("hit", false) and hit["material"] == post
+		and hit["normal"] == Vector3i(0, 0, -1) and absf(float(hit["distance"]) - (2.0 + 6.0 / 16.0)) < 0.01,
+		"a ray hits the post's face, and passes beside it")
+	# A second post stacks on the first (posts carry); bedding needs ground.
+	var b2 := b + Vector3i(0, 1, 0)
+	authority.give(1, "wooden_post", 1)
+	r = authority.request_place(1, _addr_of("wooden_post"), {"kind": "voxel", "micro": b * 2 + Vector3i(1, 1, 1), "normal": Vector3i(0, 1, 0)})
+	check(r.get("ok", false) and world.get_block(b2.x, b2.y, b2.z) == post, "a post stands on a post")
+	authority.give(1, "leaf_litter", 1)
+	var air := site + Vector3i(4, 3, 0)
+	r = authority.request_place(1, _addr_of("leaf_litter"), {"kind": "voxel", "micro": air * 2, "normal": Vector3i(0, 1, 0)})
+	check(not r.get("ok", false) and world.get_block(air.x, air.y, air.z) == VoxelDefs.AIR, "bedding can't float in the air (%s)" % r.get("reason", ""))
+	var bb := site + Vector3i(1, 0, 1)
+	_stand(Vector3(bb.x + 0.5, bb.y + 1, bb.z + 2.5))
+	r = authority.request_place(1, _addr_of("leaf_litter"), _top_target(bb))
+	check(r.get("ok", false) and world.get_block(bb.x, bb.y + 1, bb.z) == bed, "leaf-litter bedding is laid on the ground")
+	# Sleeping on it spares the bare-ground warmth penalty.
+	var v := authority.vitals(1)
+	v["asleep"] = true
+	var bare := Survival.comfort_c(v)
+	v["bedding"] = Shapes.on_bedding(authority, Vector3(bb.x + 0.5, bb.y + 1.125, bb.z + 0.5))
+	var bedded := Survival.comfort_c(v)
+	v["asleep"] = false
+	v.erase("bedding")
+	check(is_equal_approx(bare - bedded, float(Survival.cfg("body")["sleep_comfort_penalty_c"])),
+		"sleeping on bedding needs %s less warmth than the bare ground" % Units.temp_diff(bare - bedded))
+	# Gravity: dig out the ground under the posts; both fall as items.
+	authority.settle_all()
+	var ents_before := entities.items_near(Vector3(b) + Vector3(0.5, 0, 0.5), 3.0).size()
+	world.set_block(site.x, site.y, site.z, VoxelDefs.AIR)
+	for ci in VoxelDefs.MICRO_CELLS:
+		authority.disturb(site * 2 + VoxelDefs.cell_coords(ci))
+	authority.settle_all()
+	var near := entities.items_near(Vector3(b) + Vector3(0.5, 0, 0.5), 3.0)
+	var posts := 0
+	var kept_q := false
+	for id in near:
+		var e := entities.get_entity(id)
+		if e.get("item", "") == "wooden_post":
+			posts += 1
+			kept_q = kept_q or is_equal_approx(float(e.get("q", 0.0)), 37.0)
+	check(world.get_block(b.x, b.y, b.z) == VoxelDefs.AIR and world.get_block(b2.x, b2.y, b2.z) == VoxelDefs.AIR and posts == 2
+		and near.size() - ents_before == 2 and kept_q, "with the ground dug away both posts fall and land as items (quality kept)")
+	# Natural terrain doesn't fall: the dirt beside the hole stays.
+	check(VoxelDefs.solid(world.get_block(site.x + 1, site.y, site.z)), "natural ground beside the hole stays put")
+	# Taking bedding down by hand gives it back.
+	_hold(ToolDefs.HAND)
+	tick(5000)
+	r = authority.request_swing(1, {"kind": "voxel", "micro": (bb + Vector3i(0, 1, 0)) * 2, "normal": Vector3i(0, 1, 0)})
+	check(r.get("ok", false) and r.get("action", "") == "take_down" and world.get_block(bb.x, bb.y + 1, bb.z) == VoxelDefs.AIR
+		and _have("leaf_litter") == 1, "a swing takes bedding down whole and gives it back")
+	world.set_block(site.x, site.y, site.z, VoxelDefs.DIRT)
+	for id in near:
+		if entities.get_entity(id).get("item", "") == "wooden_post":
+			entities.remove(id)
+	_clear_inv()
+	# Getting them: a post is hewn from raw timber with an axe; litter is
+	# gathered under broadleaf trees and builds up again over game days.
+	var rp := GameData.recipe("wooden_post")
+	var stg: Array = Crafting.stages(rp)
+	check(rp.get("input", "") == "billet" and stg.size() == 2 and Crafting.tool_ok(stg[0], "stone_hand_axe")
+		and Crafting.tool_ok(stg[0], "hafted_stone_axe") and not Crafting.tool_ok(stg[0], "chert_flake"),
+		"a post is hewn from raw timber with a hand axe or hafted axe (not a flake)")
+	var oak := {}
+	for id in entities.entities:
+		var e: Dictionary = entities.entities[id]
+		if e["type"] == "tree" and e.get("species", "") == "oak":
+			oak = e
+			break
+	var got := false
+	var raked := Vector3i.ZERO
+	if not oak.is_empty():
+		var tp: Vector3 = oak["pos"]
+		for off in [Vector3i(2, 0, 0), Vector3i(-2, 0, 0), Vector3i(0, 0, 2), Vector3i(0, 0, -2)]:
+			var gx: int = floori(tp.x) + off.x
+			var gz: int = floori(tp.z) + off.z
+			var g := Vector3i(gx, world.surface_block_y(gx, gz), gz)
+			if not LeafLitter.under_trees(authority, g):
+				continue
+			_stand(Vector3(g.x + 0.5, g.y + 1, g.z + 1.5))
+			for k in 2:   # the first E may pull tall grass
+				var rr := authority.request_interact(1, _top_target(g))
+				if rr.get("item", "") == "leaf_litter":
+					got = true
+					raked = g
+					break
+			if got:
+				break
+	check(got and _have("leaf_litter") == 1, "E on the ground under an oak gathers leaf litter")
+	if got:
+		var again := authority.request_interact(1, _top_target(raked))
+		world.set_block_data(raked, LeafLitter.DATA_KEY, true, clock.hours - float(LeafLitter.cfg()["regrow_days"]) * 24.0 - 1.0)
+		var later := authority.request_interact(1, _top_target(raked))
+		check(not again.get("ok", false) and later.get("item", "") == "leaf_litter", "raked ground gives litter again only after it builds up (%s)" % again.get("reason", ""))
+	_clear_inv()
+	# Benchmark: a built-up chunk (posts and bedding in every other block of
+	# the upper half, a worst case for the shape pass).
+	var bc := Vector3i(site.x >> 4, (site.y >> 4) + 1, site.z >> 4)
+	var o := bc * 16
+	var placed := 0
+	for y in range(8, 16):
+		for z in 16:
+			for x in 16:
+				if (x + y + z) % 2 == 0 and world.get_block(o.x + x, o.y + y, o.z + z) == VoxelDefs.AIR:
+					world.set_block(o.x + x, o.y + y, o.z + z, post if (x + z) % 4 == 0 else bed)
+					placed += 1
+	var times := []
+	for k in 5:
+		var t0 := Time.get_ticks_usec()
+		var res := ChunkMesher.build(world.snapshot_for_mesh(bc))
+		times.append((Time.get_ticks_usec() - t0) / 1000.0)
+		if k == 0:
+			report["built_up_chunk_tris"] = res["tris"]
+	times.sort()
+	report["built_up_chunk_mesh_ms"] = times[2]
+	check(placed > 900 and float(times[2]) < 60.0, "a built-up chunk (%d shapes) meshes in %.1f ms (median of 5, one thread)" % [placed, times[2]])
+	for y in range(8, 16):
+		for z in 16:
+			for x in 16:
+				var cur := world.get_block(o.x + x, o.y + y, o.z + z)
+				if cur == post or cur == bed:
+					world.set_block(o.x + x, o.y + y, o.z + z, VoxelDefs.AIR)
+
+
 func _test_heavy_digging(site: Vector3i) -> void:
 	print("-- heavy digging stress")
 	var rng := RandomNumberGenerator.new()
@@ -1590,6 +1748,23 @@ func _test_async_remesh(site: Vector3i) -> void:
 	avg /= lat.size()
 	report["edit_to_mesh_ms_avg"] = avg
 	check(renderer.pending_count() == 0, "worker remesh queue drains (avg %.1f ms per edit incl. neighbours)" % avg)
+	# A mesh snapshot owns its block arrays: an edit made while a worker is
+	# meshing must not change what the worker reads.
+	var sb := site + Vector3i(0, 0, 3)
+	var scc := Vector3i(floori(sb.x / 16.0), floori(sb.y / 16.0), floori(sb.z / 16.0))
+	var snap := world.snapshot_for_mesh(scc)
+	var center_before: PackedByteArray = (snap["center"] as PackedByteArray).duplicate()
+	var micro_before: int = (snap["micro"] as Dictionary).size()
+	_swing("digging_stick_refined", _solid_cell_target(sb))
+	_swing("digging_stick_refined", _solid_cell_target(sb))
+	check(snap["center"] == center_before and (snap["micro"] as Dictionary).size() == micro_before
+		and world.chunk_at(scc).version != int(snap["version"]),
+		"a mesh snapshot is a copy: later edits don't reach the worker's arrays")
+	renderer._in_flight[scc] = true
+	renderer._deliver({"coord": scc}, {})   # what a failed mesher returns
+	renderer._upload(1000)
+	check(not renderer._in_flight.has(scc), "a failed mesh job is re-queued, not left in flight")
+	renderer.build_all_now()
 
 
 # --- Milestone 2 -------------------------------------------------------------
