@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://co0p3x7lum3t0"
+path="res://.godot/imported/card_oak.png-4fc97fd9bd8b6d06536e6a7cbaff095b.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/card_oak.png"
+dest_files=["res://.godot/imported/card_oak.png-4fc97fd9bd8b6d06536e6a7cbaff095b.image"]
+
+[params]
+

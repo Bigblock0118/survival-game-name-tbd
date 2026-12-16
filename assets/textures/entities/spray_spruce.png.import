@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b0kpybso3ve4l"
+path="res://.godot/imported/spray_spruce.png-56e99ffd34ae2cb1ab4ed88f1a8d675d.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/spray_spruce.png"
+dest_files=["res://.godot/imported/spray_spruce.png-56e99ffd34ae2cb1ab4ed88f1a8d675d.image"]
+
+[params]
+
