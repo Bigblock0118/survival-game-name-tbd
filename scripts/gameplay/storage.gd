@@ -11,9 +11,16 @@ extends RefCounted
 ## basket set down and picked up again keeps what is in it.
 ##
 ## Placed storage is an entity {"type": "storage", "pos", "item": the
-## container's stack with its "contents"}. E opens it; while it is open the
-## player's moves see its slots as "store:N" (see view()). Which storage a
-## player has open is transient ("open_store" on the player), not saved.
+## container's stack with its "contents"}, or for a lined storage pit
+## {"type": "storage", "pos", "pit": the lining item, "contents": slots}.
+## E opens it; while it is open the player's moves see its slots as
+## "store:N" (see view()). Which storage a player has open is transient
+## ("open_store" on the player), not saved.
+##
+## Food spoils inside at the container's spoil_mult (sealed_mult once sealed
+## with pitch; the M4 lidded bark box, decided by Block), out of the sun; a
+## pit's lining sets its rate and the ground keeps it cooler. Numbers in
+## data/items.json and data/survival.json spoilage.store.
 
 const REACH_M := 3.5
 
@@ -40,12 +47,73 @@ static func grid(item_id: String) -> Vector2i:
 	return Vector2i(maxi(1, int(c.get("slots", 1))), 1)
 
 
+static func pit_cfg() -> Dictionary:
+	return Spoilage.cfg().get("store", {})
+
+
+static func is_pit(e: Dictionary) -> bool:
+	return e.has("pit")
+
+
 static func contents(e: Dictionary) -> Array:
+	if is_pit(e):
+		return e["contents"]
 	return e["item"].get("contents", [])
 
 
 static func used(e: Dictionary) -> int:
-	return Inventory.used_slots(e["item"])
+	var n := 0
+	for c in contents(e):
+		if c != null:
+			n += 1
+	return n
+
+
+## Columns and rows of placed storage (a pit's from spoilage.store.pit_grid).
+static func grid_of(e: Dictionary) -> Vector2i:
+	if is_pit(e):
+		var g: Array = pit_cfg().get("pit_grid", [4, 3])
+		return Vector2i(int(g[0]), int(g[1]))
+	return grid(e["item"]["item"])
+
+
+static func name_of(e: Dictionary) -> String:
+	if is_pit(e):
+		return "Storage pit lined with %s" % ItemDefs.item_name(e["pit"]).to_lower()
+	var st: Dictionary = e["item"]
+	return ("Sealed " + ItemDefs.item_name(st["item"]).to_lower()) if bool(st.get("sealed", false)) else ItemDefs.item_name(st["item"])
+
+
+## How fast food spoils in this storage, against food left out in the shade.
+static func spoil_mult(e: Dictionary) -> float:
+	if is_pit(e):
+		return float(GameData.item(e["pit"])["pit_lining"]["spoil_mult"])
+	var st: Dictionary = e["item"]
+	var c := cdef(st["item"])
+	if bool(st.get("sealed", false)) and c.has("sealed_mult"):
+		return float(c["sealed_mult"])
+	return float(c.get("spoil_mult", 1.0))
+
+
+static func is_lining(item_id: String) -> bool:
+	return GameData.item(item_id).has("pit_lining")
+
+
+static func lining_count(item_id: String) -> int:
+	return int(GameData.item(item_id).get("pit_lining", {}).get("count", 0))
+
+
+## Nothing else placed on this spot (fires, racks, other storage...).
+static func free_spot(a: GameAuthority, pos: Vector3) -> bool:
+	for t in ["fire", "workpiece", "woodpile", "vessel", "rack", "mortar", "storage"]:
+		for _x in a.entities.near(pos, 0.5, t):
+			return false
+	return true
+
+
+static func _top_pos(mc: Vector3i) -> Vector3:
+	var c := GameAuthority.micro_center(mc)
+	return Vector3(c.x, (mc.y + 1) * VoxelDefs.MICRO_SIZE, c.z)
 
 
 ## Right-click a placeable container on top of the ground: set it down there.
@@ -58,13 +126,11 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		return a._fail(pid, "No room above.")
 	if a.world.get_micro(mc.x, mc.y, mc.z) == VoxelDefs.WATER:
 		return a._fail(pid, "Not in the water.")
-	var c := GameAuthority.micro_center(mc)
-	var pos := Vector3(c.x, (mc.y + 1) * VoxelDefs.MICRO_SIZE, c.z)
+	var pos := _top_pos(mc)
 	if not a._in_reach(pid, pos):
 		return a._fail(pid, "Too far away.")
-	for t in ["fire", "workpiece", "woodpile", "vessel", "rack", "storage"]:
-		for _x in a.entities.near(pos, 0.5, t):
-			return a._fail(pid, "There's something there already.")
+	if not free_spot(a, pos):
+		return a._fail(pid, "There's something there already.")
 	var st := Inventory.remove(a.inventory(pid), addr, 1)
 	if not st.has("contents"):
 		var slots := []
@@ -72,8 +138,59 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		st["contents"] = slots
 	a.inventory_changed.emit(pid)
 	var id := a.entities.add({"type": "storage", "pos": pos, "item": st}, true)
-	a.feedback.emit(pid, "You set the %s down. Press E on it to open it." % ItemDefs.item_name(st["item"]).to_lower())
+	var keep := ""
+	if spoil_mult(a.entities.get_entity(id)) < 1.0:
+		keep = "  Food keeps longer in it" + ("; its sealed seams keep it much longer." if bool(st.get("sealed", false)) else (
+			"; sealing the seams with pitch would keep it longer." if cdef(st["item"]).has("sealed_mult") else "."))
+	a.feedback.emit(pid, "You set the %s down. Press E on it to open it.%s" % [ItemDefs.item_name(st["item"]).to_lower(), keep])
 	return {"ok": true, "action": "set_down_storage", "id": id, "position": pos}
+
+
+## A pit floor: the top of a solid cell, with the cell above it open and
+## walled in on all four sides (a hole at least one cell deep).
+static func is_pit_floor(a: GameAuthority, mc: Vector3i) -> bool:
+	var above := mc + Vector3i(0, 1, 0)
+	if a.world.get_micro(above.x, above.y, above.z) != VoxelDefs.AIR:
+		return false
+	for d in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+		var w: Vector3i = above + d
+		if not a.world.is_solid_micro(w.x, w.y, w.z):
+			return false
+	return true
+
+
+## Would right-clicking this item here line a storage pit?
+static func wants_pit(a: GameAuthority, pid: int, item: String, target: Dictionary) -> bool:
+	return is_lining(item) and target.get("kind", "") == "voxel" and target.get("normal", Vector3i.ZERO) == Vector3i(0, 1, 0) \
+		and is_pit_floor(a, target["micro"]) and a.count_item(pid, item) >= lining_count(item)
+
+
+## Right-click lining (birch bark or cut grass, pit_lining in items.json)
+## onto the floor of a dug hole: it becomes a storage pit.
+static func line_pit(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
+	var inv := a.inventory(pid)
+	var st = Inventory.get_slot(inv, addr)
+	if st == null:
+		return a._fail(pid, "")
+	var item: String = st["item"]
+	var need := lining_count(item)
+	if target.get("kind", "") != "voxel" or target.get("normal", Vector3i.ZERO) != Vector3i(0, 1, 0) or not is_pit_floor(a, target["micro"]):
+		return a._fail(pid, "Line a storage pit on the floor of a hole at least half a block deep, walled in on every side.")
+	var pos := _top_pos(target["micro"])
+	if not a._in_reach(pid, pos):
+		return a._fail(pid, "Too far away.")
+	if not free_spot(a, pos):
+		return a._fail(pid, "There's something there already.")
+	if a.count_item(pid, item) < need:
+		return a._fail(pid, "Lining a pit takes %d %s." % [need, ItemDefs.item_name(item).to_lower()])
+	Inventory.take_item(inv, item, need)
+	a.inventory_changed.emit(pid)
+	var g: Array = pit_cfg().get("pit_grid", [4, 3])
+	var slots := []
+	slots.resize(int(g[0]) * int(g[1]))
+	var id := a.entities.add({"type": "storage", "pos": pos, "pit": item, "contents": slots}, true)
+	a.feedback.emit(pid, "You line the pit with %s. Press E on it to open it: the cool ground keeps food longer." % ItemDefs.item_name(item).to_lower())
+	return {"ok": true, "action": "line_pit", "id": id, "position": pos}
 
 
 ## E on placed storage: open it (the inventory panel shows its grid).
@@ -139,7 +256,7 @@ static func put(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	var left = Inventory.get_slot(inv, addr)
 	var moved := n - (0 if left == null else int(left["count"]))
 	if moved <= 0:
-		return a._fail(pid, why if why != "" else "The %s is full." % ItemDefs.item_name(e["item"]["item"]).to_lower())
+		return a._fail(pid, why if why != "" else "The %s is full." % name_of(e).to_lower())
 	a.inventory_changed.emit(pid)
 	a.entities.changed(id)
 	return {"ok": true, "action": "store", "id": id, "count": moved}
@@ -151,6 +268,14 @@ static func take_up(a: GameAuthority, pid: int) -> Dictionary:
 	var e := open_entity(a, pid)
 	if e.is_empty():
 		return a._fail(pid, "Nothing open to pick up.")
+	if is_pit(e):
+		if used(e) > 0:
+			return a._fail(pid, "Empty the pit before you take up its lining.")
+		# The lining comes back as one piece; the rest has packed down.
+		a.give_stack(pid, Quality.make_stack(e["pit"], 1))
+		close(a, pid)
+		a.entities.remove(int(e["id"]))
+		return {"ok": true, "action": "take_up_storage"}
 	var st: Dictionary = e["item"]
 	var name := ItemDefs.item_name(st["item"]).to_lower()
 	if used(e) > 0 and not carry_full(st["item"]):
@@ -162,9 +287,38 @@ static func take_up(a: GameAuthority, pid: int) -> Dictionary:
 	return {"ok": true, "action": "take_up_storage"}
 
 
+## Food inside spoils at the storage's rate, out of the sun; a pit is
+## cooler. Everything else cures as if carried. True if what shows changed.
+static func step(a: GameAuthority, e: Dictionary, hours: float, now_h: float) -> bool:
+	if hours <= 0.0 or used(e) == 0:
+		return false
+	var stacks := []
+	for c in contents(e):
+		if c != null:
+			stacks.append(c)
+	var changed := false
+	for st in stacks:
+		if Curing.advance(st, hours, Curing.CARRIED):
+			changed = true
+	var cool := float(pit_cfg().get("pit_cool_c", 0.0)) if is_pit(e) else 0.0
+	var slices := maxi(1, ceili(hours / Spoilage.STEP_H))
+	var dt := hours / slices
+	var before := Spoilage._tags(stacks)
+	var mult := spoil_mult(e)
+	for i in slices:
+		var t := now_h - hours + (i + 0.5) * dt
+		var m := Spoilage.temp_mult(Survival.air_c(t) - cool) * mult
+		for st in stacks:
+			if Spoilage.advance(st, dt, m):
+				changed = true
+	return changed or Spoilage._tags(stacks) != before
+
+
 ## Player-facing lines for the HUD.
 static func describe(e: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
-	var item: String = e["item"]["item"]
-	out.append("%s: %d of %d slots used." % [ItemDefs.item_name(item), used(e), contents(e).size()])
+	var keep := ""
+	if spoil_mult(e) < 1.0:
+		keep = " Food keeps about %.1fx as long as left out." % (1.0 / maxf(0.01, spoil_mult(e)))
+	out.append("%s: %d of %d slots used.%s" % [name_of(e), used(e), contents(e).size(), keep])
 	return out

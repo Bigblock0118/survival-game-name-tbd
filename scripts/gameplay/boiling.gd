@@ -24,6 +24,12 @@ static func boils(item_id: String) -> bool:
 	return GameData.item(item_id).has("boils_into")
 
 
+## Game minutes of boiling an item needs (items.json boil_minutes, else
+## fire.json): leaching acorns takes longer than cooking.
+static func boil_minutes(item_id: String) -> float:
+	return float(GameData.item(item_id).get("boil_minutes", cfg()["boil_minutes"]))
+
+
 static func water(e: Dictionary) -> float:
 	return WaterContainers.water_l(e["pot"]["stack"])
 
@@ -70,12 +76,12 @@ static func add_food(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: S
 	var pot: Dictionary = e["pot"]
 	if (pot["food"] as Array).size() >= max_portions(e):
 		return a._fail(pid, "The pot is full (%d portions)." % max_portions(e))
+	(pot["food"] as Array).append(Spoilage.cook_entry(item, st))
 	Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
-	(pot["food"] as Array).append({"item": item, "done_h": 0.0})
 	a.entities.changed(id)
 	a.feedback.emit(pid, "You put the %s in the pot (about %d game minutes once it boils)." % [
-		ItemDefs.item_name(item).to_lower(), roundi(float(cfg()["boil_minutes"]))])
+		ItemDefs.item_name(item).to_lower(), roundi(boil_minutes(item))])
 	return {"ok": true, "action": "boil", "id": id, "position": e["pos"]}
 
 
@@ -89,7 +95,7 @@ static func take(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictiona
 	for i in range(food.size() - 1, -1, -1):
 		if not bool(food[i].get("boiled", false)):
 			continue
-		if a.give_stack(pid, Quality.make_stack(food[i]["item"])) > 0:
+		if a.give_stack(pid, Spoilage.entry_stack(food[i])) > 0:
 			food.remove_at(i)
 			got += 1
 	if got > 0:
@@ -134,9 +140,10 @@ static func step(e: Dictionary, dt: float) -> Array:
 		if bool(f.get("boiled", false)):
 			continue
 		f["done_h"] = float(f["done_h"]) + dt
-		if float(f["done_h"]) * 60.0 >= float(cfg()["boil_minutes"]):
+		if float(f["done_h"]) * 60.0 >= boil_minutes(f["item"]):
 			f["boiled"] = true
 			f["item"] = GameData.item(f["item"])["boils_into"]
+			Spoilage.on_cooked(f, true)
 			out.append("The %s is boiled: press E on the fire to take it out." % ItemDefs.item_name(f["item"]).to_lower())
 	return out
 
@@ -160,7 +167,7 @@ static func describe(e: Dictionary) -> String:
 	var parts := PackedStringArray()
 	for f in pot["food"]:
 		var fn := ItemDefs.item_name(f["item"]).to_lower()
-		parts.append(fn + (" (ready)" if bool(f.get("boiled", false)) else " (%d%%)" % roundi(100.0 * float(f["done_h"]) * 60.0 / float(cfg()["boil_minutes"]))))
+		parts.append(fn + (" (ready)" if bool(f.get("boiled", false)) else " (%d%%)" % roundi(100.0 * float(f["done_h"]) * 60.0 / boil_minutes(f["item"]))))
 	if not parts.is_empty():
 		line += " In it: %s." % ", ".join(parts)
 	return line

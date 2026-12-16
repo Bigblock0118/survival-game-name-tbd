@@ -279,6 +279,8 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 				return HotStones.tong_seconds(tool_id, ht[1]) if HotStones.can_tong(tool_id) else 0.0
 			"plant":
 				return Gathering.dig_plant_seconds(tool_id, ht[1]) if Gathering.plant_dug(e) and Gathering.can_dig_plant(tool_id) else 0.0
+			"mortar":
+				return Mortars.SWING_S if Mortars.is_pestle(tool_id) and Mortars.loaded(e) > 0 else 0.0
 			"item":
 				var act := Firewood.action_for(tool_id, e.get("item", ""))
 				return Firewood.swing_seconds(tool_id, act, ht[1]) if act != "" else 0.0
@@ -436,6 +438,8 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 		if HotStones.can_tong(tool_id):
 			return HotStones.tongs_vessel(self, pid, id, e, tool_id, q)
 		return _fail(pid, "Move hot stones into the tub with tongs.")
+	if e["type"] == "mortar":
+		return Mortars.grind(self, pid, id, e, tool_id, q)
 	if e["type"] == "plant" and Gathering.plant_dug(e):
 		if Gathering.can_dig_plant(tool_id):
 			return Gathering.dig_plant(self, pid, id, e, tool_id, q)
@@ -484,6 +488,8 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return DryingRacks.interact(self, pid, int(target["id"]), e)
 				"storage":
 					return Storage.open(self, pid, int(target["id"]), e)
+				"mortar":
+					return Mortars.interact(self, pid, int(target["id"]), e)
 			if Embers.fungus_left(e) > 0:
 				return Embers.gather(self, pid, int(target["id"]), e)
 			feedback.emit(pid, TreeLogic.describe(e))
@@ -535,6 +541,12 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 			return DryingRacks.add(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "storage":
 			return Storage.put(self, pid, int(target["id"]), fe, addr)
+		if fe.get("type", "") == "mortar":
+			return Mortars.add(self, pid, int(target["id"]), fe, addr)
+	if Storage.wants_pit(self, pid, item, target):
+		return Storage.line_pit(self, pid, addr, target)
+	if Mortars.is_mortar_item(item):
+		return Mortars.set_down(self, pid, addr, target)
 	if Embers.is_ember(item):
 		return Embers.not_here(self, pid, addr)
 	if DryingRacks.is_rack_item(item):
@@ -543,6 +555,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Storage.set_down(self, pid, addr, target)
 	if WaterContainers.holds_water(item):
 		if target.get("kind", "") == "water":
+			if HotStones.is_vessel_item(item) and WaterContainers.water_l(st) >= WaterContainers.capacity(item) - 0.001:
+				return HotStones.set_in_stream(self, pid, addr, target)
 			return WaterContainers.fill(self, pid, addr, target)
 		if HotStones.is_vessel_item(item) and target.get("kind", "") == "voxel":
 			return HotStones.set_down(self, pid, addr, target)

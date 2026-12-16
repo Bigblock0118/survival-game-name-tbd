@@ -133,7 +133,7 @@ static func describe(st: Dictionary) -> PackedStringArray:
 	if d.is_empty():
 		return lines
 	var q: float = st.get("q", NONE)
-	var head: String = d["name"]
+	var head: String = Spoilage.display_name(st, d["name"])
 	if q >= 0.0:
 		head += "  -  %s (%d)" % [tier(q), roundi(q)]
 	lines.append(head)
@@ -176,6 +176,11 @@ static func describe(st: Dictionary) -> PackedStringArray:
 		lines.append("Holds %d slots (%d x %d)%s" % [int(d["container"]["slots"]), g.x, g.y,
 			(" " + " or ".join(ways)) if not ways.is_empty() else ""])
 	lines.append_array(Survival.describe_food(st.get("item", "")))
+	var spoil := Spoilage.describe_line(st)
+	if spoil != "":
+		lines.append(spoil)
+	if d.get("category", "") == "food" and q >= 0.0:
+		lines.append("Boiled from spoiled food: gives %d%% of its food value" % roundi(q))
 	var cure := Curing.describe_line(st)
 	if cure != "":
 		lines.append(cure)

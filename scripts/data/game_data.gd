@@ -26,9 +26,9 @@ const SURVIVAL_PATH := "res://data/survival.json"
 const FIRE_PATH := "res://data/fire.json"
 const PLANTS_PATH := "res://data/plants.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
-const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part"]
+const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
-const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn"]
+const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage"]
 const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "drive"]
 const CRAFT_TOOLS := ["", "knap", "carve", "drive"]
 const RECIPE_KINDS := ["pattern", "steps", "repair"]
@@ -328,6 +328,9 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	_validate_fire(db, errors)
 	_validate_plant_species(db, errors)
 	_validate_plants(db, errors)
+	var rot: String = db["survival"].get("spoilage", {}).get("rotten_item", "")
+	if rot != "" and not db["items"].has(rot):
+		errors.append("survival spoilage: rotten_item '%s' is not an item" % rot)
 
 
 ## Every guide token must point at something real, and every item needs a way
@@ -410,8 +413,8 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 	for sp in species:
 		var d: Dictionary = species[sp]
 		var w := "plants.json %s" % sp
-		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "forest"].has(d.get("where", "")):
-			errors.append("%s: needs a name and where valley|meadow|stream_edge|forest" % w)
+		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "forest", "under_oak", "outcrop_edge"].has(d.get("where", "")):
+			errors.append("%s: needs a name and where valley|meadow|stream_edge|forest|under_oak|outcrop_edge" % w)
 		if float(d.get("density", 0.0)) <= 0.0 or float(d.get("density", 0.0)) > 1.0 or float(d.get("regrow_days", 0.0)) <= 0.0:
 			errors.append("%s: density must be in (0, 1] and regrow_days above 0" % w)
 		if d.has("dig") and float(d["dig"].get("work", 0.0)) <= 0.0:
@@ -502,6 +505,9 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 		errors.append("items.json amadou: ember hours must be above 0")
 	if int(fr.get("rack_max", 0)) < 1:
 		errors.append("fire.json: rack_max must be at least 1")
+	for k in ["rack_food_sun_mult", "rack_food_fire_mult", "rack_food_spoil_mult"]:
+		if float(fr.get(k, -1.0)) < 0.0:
+			errors.append("fire.json: %s must be 0 or more" % k)
 	for iid in fr.get("rack_items", []):
 		if not items.has(iid):
 			errors.append("fire.json rack_items: unknown item '%s'" % iid)
@@ -539,6 +545,15 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 		var ig: Dictionary = d.get("tool", {}).get("ignite", {})
 		if not ig.is_empty() and (float(ig.get("swing", 0.0)) <= 0.0 or int(ig.get("strokes", 0)) < 1):
 			errors.append("item %s: ignite needs swing > 0 and strokes >= 1" % iid)
+		var spk: Dictionary = ig.get("spark", {})
+		if not spk.is_empty():
+			if (spk.get("strikers", []) as Array).is_empty():
+				errors.append("item %s: spark needs strikers" % iid)
+			for sk in spk.get("strikers", []):
+				if not items.has(str(sk)):
+					errors.append("item %s: spark striker '%s' is not an item" % [iid, sk])
+			if float(spk.get("amadou_mult", 0.0)) <= 0.0:
+				errors.append("item %s: spark amadou_mult must be above 0" % iid)
 
 
 static func _validate_plants(db: Dictionary, errors: Array[String]) -> void:
@@ -577,6 +592,9 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 			"wake_below_core_c", "collapse_hours", "sleep_time_scale", "stages"],
 		"activity": ["work", "work_minutes", "walk", "sprint", "walk_above_mps", "sprint_above_mps"],
 		"respawn": ["hydration", "kcal", "groups", "awake"],
+		"health": ["start", "recover_per_hour", "stages", "normal_name"],
+		"spoilage": ["ref_c", "double_per_c", "freeze_c", "frozen_mult", "min_mult", "max_mult", "sun_mult", "sun_from_hour",
+			"sun_to_hour", "auto_stack_within", "health_loss", "kcal_loss", "boiled_q_loss", "rotten_item"],
 	}
 	for sec in need:
 		for k in need[sec]:
@@ -588,7 +606,7 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 	if absf(float(c.get("warmest_hour", 0)) - float(c.get("coldest_hour", 0))) < 1.0:
 		errors.append("survival climate: warmest_hour and coldest_hour must differ")
 	# Stage lists must be ordered from mild to severe.
-	for sec in ["body", "hydration", "nutrition"]:
+	for sec in ["body", "hydration", "nutrition", "health"]:
 		var last := INF
 		for st in sv[sec].get("stages", []):
 			if float(st.get("below", INF)) >= last:
@@ -640,6 +658,12 @@ static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors:
 				errors.append("%s: stage %d is optional, so it must use something" % [w, i + 1])
 			if sg.has("glue") and (float(sg["glue"]) <= 1.0 or float(sg["glue"]) > 1.2):
 				errors.append("%s: stage %d glue must be a modifier above 1 (at most 1.2)" % [w, i + 1])
+			for alt in sg.get("alt", []):
+				for x in alt.get("uses", {}):
+					if not items.has(x):
+						errors.append("%s: stage %d alt uses unknown item '%s'" % [w, i + 1, x])
+				if alt.has("glue") and (float(alt["glue"]) <= 1.0 or float(alt["glue"]) > 1.2):
+					errors.append("%s: stage %d alt glue must be a modifier above 1 (at most 1.2)" % [w, i + 1])
 			for x in sg.get("uses", {}):
 				if not items.has(x):
 					errors.append("%s: stage %d uses unknown item '%s'" % [w, i + 1, x])
@@ -751,6 +775,18 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 		for k in fd:
 			if not FOOD_KEYS.has(k):
 				_err.call(w, "unknown food key '%s'" % k)
+	if d.has("leaches_into") and (not (db["items"] as Dictionary).has(d["leaches_into"]) or float(d.get("leach_h", 0.0)) <= 0.0):
+		_err.call(w, "leaches_into must name an item, with leach_h > 0 (game hours in a tub set in the stream)")
+	if d.has("boil_minutes") and float(d["boil_minutes"]) <= 0.0:
+		_err.call(w, "boil_minutes must be above 0")
+	if d.has("dries_into") and (not (db["items"] as Dictionary).has(d["dries_into"]) or float(d.get("dry_h", 0.0)) <= 0.0):
+		_err.call(w, "dries_into must name an item, with dry_h > 0 (game hours on a drying rack)")
+	if d.has("smokes_into") and (not (db["items"] as Dictionary).has(d["smokes_into"]) or float(d.get("smoke_h", 0.0)) <= 0.0 or not d.has("dries_into")):
+		_err.call(w, "smokes_into must name an item, with smoke_h > 0, on an item that hangs on the rack (dries_into)")
+	if d.has("spoil"):
+		var sp: Dictionary = d["spoil"]
+		if float(sp.get("keeps_h", 0.0)) <= 0.0 or float(sp.get("rots_h", 0.0)) <= 0.0:
+			_err.call(w, "spoil needs keeps_h > 0 and rots_h > 0 (game hours)")
 	if d.has("dig"):
 		var dg: Dictionary = d["dig"]
 		if not TreeLogic.SPECIES.has(dg.get("near", "")) or float(dg.get("radius_m", 0.0)) <= 0.0 or int(dg.get("per_tree", 0)) < 1 or (d.get("parts", []) as Array).is_empty():

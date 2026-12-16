@@ -70,6 +70,10 @@
 	"_rack_about": "Bark dries only hung on a drying rack (decided by Block; items with cure_where rack in items.json). Right-click a drying rack onto the ground to set it up; right-click rack_items onto it to hang them, up to rack_max pieces; E takes back the driest piece, then the empty rack. Food drying joins the rack when spoilage comes (decided by Block). Rain doesn't exist yet: when weather comes, a rack has to be out of the rain.",
 	"rack_max": 12,
 	"rack_items": ["birch_bark"],
+	"_rack_food_about": "Food drying on the rack (M4). Food with dries_into in items.json hangs one portion at a time and dries in its dry_h game hours, rack_food_sun_mult faster in daylight under open sky and rack_food_fire_mult faster within the fire's warmth radius (smoking proper comes later). While it dries it still spoils, at rack_food_spoil_mult of the usual rate, since air moves all round it; on a rack sunlight dries food rather than spoiling it. Dried while still fresh it comes off fresh; dried after it started spoiling it stays spoiled.",
+	"rack_food_sun_mult": 1.5,
+	"rack_food_fire_mult": 1.5,
+	"rack_food_spoil_mult": 0.35,
 	"woodpile_items": ["billet", "firewood", "kindling", "wood_scraps", "stick", "plank"],
 
 	"_ash_about": "Fire pit and ash (decided by Block). A burned-out fire leaves its pit (cold ashes), so it's easy to relight. Every piece that burns leaves ash_per_kg kg of ash per kg of wood. At ash_max_kg the fire is choked: nothing new catches and it can't be lit until the ash is cleared. Swing a wooden spade (its tool 'ash' entry) at a cold pit: each swing takes up to ash_per_scoop kg, given as one wood ash (fertilizer later). A swing at a pit with no ash left fills it in (the pit is removed).",
@@ -89,12 +93,16 @@
 	"stone_hot_minutes": 10.0,
 	"max_stones": 6,
 	"crack": {"granite": [0.03, 0.02], "limestone": [0.12, 0.1], "chert": [0.3, 0.15]},
-	"crack_condition": {"sound": 1.0, "weathered": 1.6, "flawed": 2.5},
+	"crack_condition": {"sound": 1.0, "weathered": 1.6, "flawed": 2.5, "heat_treated": 1.3},
 	"stones_per_l": 1.5,
 	"keep_minutes_l": 10.0,
 	"cool_per_hour": 1.0,
 
 	"_cook_about": "Raw food with a cooks_into item cooks on a fire that is burning or glowing (kindling, fuel or embers) in cook_minutes; at most max_cooking portions at once. Cooking pauses while the fire is out.",
 	"cook_minutes": 12.0,
-	"max_cooking": 4
+	"max_cooking": 4,
+	"_heat_treat_about": "Heat-treating chert (placed by Block): right-click a stone in 'items' onto a bare fire pit (out, or laid with nothing on it) to bury it, up to max_buried. Each game hour a fire burns over it (kindling or fuel) adds 1 to its heat, embers add embers_mult. At treat_hours it is treated (heat_treated condition), or with crack_chance it crazes and comes out flawed. Dig it out with E on the bare pit after cool_hours with no fire.",
+	"heat_treat": {"items": ["chert_nodule", "chert_core"], "max_buried": 4, "treat_hours": 3.0, "embers_mult": 0.5, "crack_chance": 0.1, "cool_hours": 8.0},
+	"_smoke_about": "Smoking (decided by Block: over a campfire, with racks and suitable fuel). A drying rack within radius_m of a fire burning or glowing (kindling, fuel or embers) smokes food that has smokes_into, in place of drying it, over the item's smoke_h game hours of smoke; it spoils at spoil_mult meanwhile. The smoked food's quality (its food value) comes from the fire's last wood group: wood_quality (resinous softwood gives bitter, sooty smoke).",
+	"smoke": {"radius_m": 1.6, "spoil_mult": 0.15, "wood_quality": {"hardwood": 100, "softwood": 75, "default": 80}}
 }

@@ -25,6 +25,7 @@ var _store_box: VBoxContainer
 var _store_title: Label
 var _store_grid: GridContainer
 var _store_item := ""
+var _take: Button
 
 
 func setup(a: GameAuthority, p: Player) -> void:
@@ -59,7 +60,8 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_store_box.add_child(store_head)
 	_store_title = _caption("")
 	store_head.add_child(_store_title)
-	var take := Button.new()
+	_take = Button.new()
+	var take := _take
 	take.text = "Pick it up"
 	take.focus_mode = Control.FOCUS_NONE
 	take.pressed.connect(_on_take_up)
@@ -187,20 +189,23 @@ func refresh() -> void:
 func _refresh_store(inv: Dictionary) -> void:
 	var store: Array = inv.get("store", [])
 	var e := authority.entities.get_entity(Storage.open_id(authority, pid)) if inv.has("store") else {}
-	var item: String = e["item"]["item"] if not e.is_empty() else ""
+	var item := ""
+	if not e.is_empty():
+		item = ("pit:" + str(e["pit"])) if Storage.is_pit(e) else str(e["item"]["item"])
 	if item != _store_item or _store_grid.get_child_count() != store.size():
 		for c in _store_grid.get_children():
 			_slots.erase((c as ItemSlot).addr)
 			c.free()
 		_store_item = item
 		if item != "":
-			_store_grid.columns = Storage.grid(item).x
+			_store_grid.columns = Storage.grid_of(e).x
 			for i in store.size():
 				_store_grid.add_child(_new_slot("store:%d" % i))
 	_store_box.visible = item != ""
 	if item != "":
-		var g := Storage.grid(item)
-		_store_title.text = "%s (%d x %d, %d of %d used)" % [ItemDefs.item_name(item), g.x, g.y, Inventory.used_slots(e["item"]), store.size()]
+		var g := Storage.grid_of(e)
+		_store_title.text = "%s (%d x %d, %d of %d used)" % [Storage.name_of(e), g.x, g.y, Storage.used(e), store.size()]
+		_take.text = "Take up the lining" if Storage.is_pit(e) else "Pick it up"
 
 
 func _on_dropped(from: String, to: String, count: int) -> void:

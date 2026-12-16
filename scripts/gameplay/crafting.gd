@@ -503,7 +503,8 @@ static func mod_lines(wp: Dictionary, tool_id: String, tool_q: float, skill := 0
 		mean /= tqs.size()
 		out.append(["Tool quality (%d)" % roundi(mean), lerpf(float(cfg["tool_q0"]), float(cfg["tool_q100"]), clampf(mean, 0.0, 100.0) / 100.0)])
 	if wp.has("glued"):
-		out.append(["Glued with spruce pitch", float(wp["glued"])])
+		var gw: String = wp.get("glued_with", "spruce_pitch")
+		out.append(["Glued with %s" % ItemDefs.item_name(gw if gw != "" else "spruce_pitch").to_lower(), float(wp["glued"])])
 	if skill >= 0.5:
 		out.append(["Your %s skill (%d)" % [Skills.kind_name(Skills.kind_of(r)).to_lower(), roundi(skill)], Skills.quality_mod(skill)])
 	return out

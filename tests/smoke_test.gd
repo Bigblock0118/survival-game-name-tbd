@@ -80,9 +80,18 @@ func _run() -> void:
 	_test_m4_stone_knife(_find_flat_site(230, 170))
 	_test_m4_foraging_plants()
 	_test_m4_cattail()
+	_test_m4_spoilage(_find_flat_site(236, 176))
+	_test_m4_food_drying(_find_flat_site(242, 182))
+	_test_m4_acorns(_find_flat_site(248, 188))
+	_test_m4_mortar(_find_flat_site(254, 194))
+	_test_m4_ochre_glue()
+	_test_m4_sparks(_find_flat_site(242, 200))
+	_test_m4_heat_treating(_find_flat_site(236, 206))
+	_test_m4_smoking(_find_flat_site(230, 212))
+	_test_m4_bowls_storage(_find_flat_site(224, 218))
 	_test_m4_embers(_find_flat_site(236, 176))
-	_test_storage(_find_flat_site(242, 182))
-	_test_planks_and_frames(_find_flat_site(248, 188))
+	_test_storage(_find_flat_site(300, 260))
+	_test_planks_and_frames(_find_flat_site(310, 280))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_save_load(site)
@@ -1410,11 +1419,11 @@ func _test_m2_crafting(site: Vector3i) -> void:
 	var last_said: String = said[-1] if said.size() > 0 else "nothing"
 	check(last_said.contains("on the ground") and last_said.contains("Press E on it to choose what to make"),
 		"laying stock down says what to press next (\"%s\")" % last_said)
-	# Raw timber now has several recipes (wedges, mallet, planks), so check
-	# the one-recipe message with the spade alone.
-	var only_spade: Array[String] = ["wooden_spade"]
-	var t_spade := Workpieces.next_step_text("billet", "on the stump", only_spade)
+	# Raw timber now has two pattern recipes (spade, bowl), so the one-recipe message is checked with the spade alone.
+	var t_spade := Workpieces.next_step_text("billet", "on the stump", ["wooden_spade"])
 	check(t_spade.contains("Press E on it to place the outline and work it into: Wooden spade"), "one pattern recipe: the message names it (\"%s\")" % t_spade)
+	var t_two := Workpieces.next_step_text("billet", "on the stump", GameData.recipes_for_input("billet"))
+	check(t_two.contains("Press E on it to choose what to make"), "raw timber (spade, bowl) asks which to make (\"%s\")" % t_two)
 	var t_cord := Workpieces.next_step_text("nettle_stalks", "on the ground", GameData.recipes_for_input("nettle_stalks"))
 	check(t_cord.contains("Hold left mouse on it"), "one steps recipe: the message says to hold left mouse (\"%s\")" % t_cord)
 	check(r.get("ok", false) and r.get("surface", "") == "ground", "a stick lays on grass as a workpiece on 'ground'")
@@ -3424,8 +3433,11 @@ func _test_m4_foraging_plants() -> void:
 	clock.hours += 1.1
 	authority.cure_now()
 	check(not Gathering.plant_picked(rp), "after %d game days it has grown back" % roundi(days))
+	# The first ramps may have spoiled over those days (M4 spoilage), so count
+	# only what this picking adds.
+	var had := authority.count_item(1, "ramps")
 	r = authority.request_interact(1, tgt)
-	check(authority.count_item(1, "ramps") == 6, "and gives ramps again")
+	check(authority.count_item(1, "ramps") == had + 3, "and gives 3 ramps again")
 	# Nettle tops: boil them first.
 	check(Survival.refuse_eat(authority.vitals(1), "nettle_tops").contains("boil"), "raw nettle tops sting: boil them first")
 	check(Survival.refuse_eat(authority.vitals(1), "nettle_tops_boiled") == "" and Boiling.boils("nettle_tops"), "boiled nettle tops are food")
@@ -3935,3 +3947,630 @@ func _test_planks_and_frames(site: Vector3i) -> void:
 	check(r.get("completed", false) and inv["back"][0] != null and inv["back"][0]["item"] == "pack_frame" and Inventory.pack(inv).size() == 12,
 		"the pack frame goes on your back with 12 slots (4 x 3)")
 	authority.survival_frozen = false
+
+
+func _fish_stacks() -> Array:
+	var out := []
+	for pair in Inventory.stacks(authority.inventory(1)):
+		if pair[1]["item"] == "fish_raw":
+			out.append(pair)
+	return out
+
+
+func _test_m4_spoilage(site: Vector3i) -> void:
+	print("-- M4 spoilage and health")
+	authority.survival_frozen = true
+	_clear_inv()
+	_stand(Vector3(site.x + 0.5, site.y + 1, site.z + 0.5))
+	authority.cure_now()
+	check(is_equal_approx(Spoilage.temp_mult(20.0), 2.0 * Spoilage.temp_mult(10.0)) and Spoilage.temp_mult(-2.0) < 0.1,
+		"warmth speeds spoiling (x%.2f at 20, x%.2f at 10), freezing almost stops it" % [Spoilage.temp_mult(20.0), Spoilage.temp_mult(10.0)])
+	authority.give(1, "fish_raw", 2)
+	var fs := _fish_stacks()
+	check(fs.size() == 1 and Inventory.label(fs[0][1]).contains("(fresh,"), "fresh fish shows how long it keeps: %s" % Inventory.label(fs[0][1]) if fs.size() > 0 else "-")
+	clock.hours += 1.0
+	authority.cure_now()
+	var f1 := Spoilage.frac(_fish_stacks()[0][1])
+	var e1 := Spoilage.temp_mult(Survival.air_c(clock.hours - 0.5)) / float(Spoilage.def_of("fish_raw")["keeps_h"])
+	check(absf(f1 - e1) < 0.003, "carried in a basket for a game hour, it uses %.3f of its fresh life (expected %.3f)" % [f1, e1])
+	clock.hours += 5.0
+	authority.cure_now()
+	var f6 := Spoilage.frac(_fish_stacks()[0][1])
+	check(f6 > 0.0 and f6 < 1.0, "after 6 game hours carried it is still fresh (%.2f of its fresh life used)" % f6)
+	clock.hours += 30.0
+	authority.cure_now()
+	var st: Dictionary = _fish_stacks()[0][1]
+	var lbl := Inventory.label(st)
+	check(Spoilage.is_spoiling(st) and lbl.begins_with("Spoiled raw fish") and lbl.contains("%"), "a day and a half later it is spoiling: %s" % lbl)
+	# Freshness decides stacking: a fresh fish doesn't join a spoiling stack on
+	# its own, but merges by hand, averaging.
+	authority.give(1, "fish_raw", 1)
+	fs = _fish_stacks()
+	check(fs.size() == 2, "a fresh fish goes into its own stack (%d fish stacks)" % fs.size())
+	var avg := (Spoilage.frac(fs[0][1]) * int(fs[0][1]["count"]) + Spoilage.frac(fs[1][1]) * int(fs[1][1]["count"])) / 3.0
+	var why := Inventory.move(authority.inventory(1), fs[1][0], fs[0][0])
+	fs = _fish_stacks()
+	check(why == "" and fs.size() == 1 and int(fs[0][1]["count"]) == 3 and absf(Spoilage.frac(fs[0][1]) - avg) < 0.001,
+		"by hand they merge, and the freshness averages (%.2f)" % avg)
+	# Eating it unboiled: less food, hungrier, and it costs health.
+	var v := authority.vitals(1)
+	v["health"] = 100.0
+	v["stomach"] = 0.0
+	v["kcal"] = 1000.0
+	fs = _fish_stacks()
+	fs[0][1]["spoil"] = 1.5
+	var r := authority.request_eat(1, fs[0][0])
+	var hl := float(Spoilage.cfg()["health_loss"]) * 0.5
+	check(r.get("ok", false) and absf(Survival.health(v) - (100.0 - hl)) < 0.01, "eating fish 50%% spoiled costs %d health (now %d)" % [roundi(hl), roundi(Survival.health(v))])
+	check(float(v["kcal"]) < 1000.0, "and leaves you hungrier than before (%d kcal from 1000)" % roundi(float(v["kcal"])))
+	# Boiling saves it at lower quality; roasting doesn't.
+	var be := {"item": "fish_boiled", "spoil": 1.5}
+	Spoilage.on_cooked(be, true)
+	var boiled := Spoilage.entry_stack(be)
+	var re := {"item": "fish_cooked", "spoil": 1.5}
+	Spoilage.on_cooked(re, false)
+	var roasted := Spoilage.entry_stack(re)
+	check(not Spoilage.is_spoiling(boiled) and float(boiled["q"]) < 100.0 and absf(Spoilage.worth(boiled) - float(boiled["q"]) / 100.0) < 0.001,
+		"boiled, it is safe but lower quality (%d): it gives %d%% of its food value" % [roundi(float(boiled["q"])), roundi(100.0 * Spoilage.worth(boiled))])
+	check(Spoilage.is_spoiling(roasted), "roasted, it is still spoiled")
+	var fe := {"item": "fish_cooked", "spoil": 0.8}
+	Spoilage.on_cooked(fe, false)
+	check(Spoilage.entry_stack(fe).get("spoil", 0.0) == 0.0, "fresh food comes off the fire fresh")
+	var h := Survival.health(v)
+	v["stomach"] = 0.0
+	authority.inventory(1)["hotbar"][5] = boiled
+	r = authority.request_eat(1, "hotbar:5")
+	check(r.get("ok", false) and absf(Survival.health(v) - h) < 0.001, "eating the boiled fish doesn't hurt")
+	# A spoiling portion goes into the pot with its freshness.
+	var e := Spoilage.cook_entry("fish_raw", {"item": "fish_raw", "spoil": 1.3})
+	check(absf(float(e.get("spoil", 0.0)) - 1.3) < 0.001 and absf(float(Spoilage.entry_stack(e)["spoil"]) - 1.3) < 0.001,
+		"food on a fire or in a pot keeps its freshness, and comes back the same if taken off raw")
+	# Food waiting in a pot or by a fire keeps spoiling (review fix).
+	var waiting := [{"item": "fish_cooked", "done_h": 0.0, "cooked": true}]
+	Spoilage.step_entries(authority, waiting, Vector3(site.x + 0.5, site.y + 1, site.z + 0.5), 10.0, clock.hours)
+	check(float(waiting[0].get("spoil", 0.0)) > 0.0 and Spoilage.entry_stack(waiting[0]).has("spoil"),
+		"cooked food left on the fire keeps spoiling, and comes off as fresh as it is (%.2f)" % float(waiting[0].get("spoil", 0.0)))
+	Spoilage.step_entries(authority, waiting, Vector3(site.x + 0.5, site.y + 1, site.z + 0.5), 24.0 * 10.0, clock.hours)
+	check(waiting[0]["item"] == "rotten_food" and bool(waiting[0].get("cooked", false)), "left for days it rots there, and can only be taken off")
+	# Left long enough, it rots.
+	clock.hours += 24.0 * 5.0
+	authority.cure_now()
+	check(_fish_stacks().is_empty() and authority.count_item(1, "rotten_food") >= 2, "after five more days the fish has rotted into rotten food")
+	r = authority.request_eat(1, "")
+	check(not r.get("ok", true), "rotten food can't be eaten")
+	# Food left in the open spoils faster in daylight.
+	var gx := float(site.x) + 3.5
+	var gz := float(site.z) + 3.5
+	var pos := Vector3(gx, world.ground_height_at(gx, gz, 64.0), gz)
+	var day := {"type": "item", "item": "fish_raw", "count": 1, "q": -1.0, "state": {}, "pos": pos}
+	Spoilage.step_item(authority, day, 0.5, 13.0)
+	var exp := 0.5 / float(Spoilage.def_of("fish_raw")["keeps_h"]) * Spoilage.temp_mult(Survival.air_c(12.75)) * float(Spoilage.cfg()["sun_mult"])
+	var night := {"type": "item", "item": "fish_raw", "count": 1, "q": -1.0, "state": {}, "pos": pos}
+	check(not Spoilage.step_item(authority, night, 1.0, 1.0), "an hour of spoiling that doesn't show on the ground doesn't redraw it")
+	night["spoil"] = 0.999
+	check(Spoilage.step_item(authority, night, 1.0, 1.0), "but starting to spoil does")
+	check(absf(Spoilage.frac(day) - exp) < 0.0005, "food lying in the sun spoils %.1fx faster (%.4f, expected %.4f)" % [float(Spoilage.cfg()["sun_mult"]), Spoilage.frac(day), exp])
+	# Health: recovers while fed, watered, warm and rested; 0 is death.
+	var hv := Survival.new_vitals()
+	hv["health"] = 50.0
+	Survival.step(hv, 1.0, {"air_c": 15.0, "warmth_c": 0.0, "activity": 0.0, "water_depth_m": 0.0})
+	check(absf(Survival.health(hv) - (50.0 + float(Survival.cfg("health")["recover_per_hour"]))) < 0.01, "health recovers %.1f an hour while fed, watered, warm and rested" % float(Survival.cfg("health")["recover_per_hour"]))
+	hv["kcal"] = 100.0
+	var before := Survival.health(hv)
+	Survival.step(hv, 1.0, {"air_c": 15.0, "warmth_c": 0.0, "activity": 0.0, "water_depth_m": 0.0})
+	check(Survival.health(hv) <= before, "but not while very hungry")
+	hv["health"] = 0.0
+	var evs := Survival.step(hv, Survival.STEP_HOURS, {"air_c": 15.0})
+	var died := false
+	for ev in evs:
+		if ev["kind"] == "death" and ev["cause"] == "illness":
+			died = true
+	check(died, "at 0 health you die")
+	var old := Survival.new_vitals()
+	old.erase("health")
+	check(Survival.health(old) == 100.0, "a save from before health starts healthy")
+	_clear_inv()
+
+
+func _test_m4_food_drying(site: Vector3i) -> void:
+	print("-- M4 food drying on the rack")
+	authority.survival_frozen = true
+	_clear_inv()
+	authority.cure_now()
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	_stand(at + Vector3(0, 0, -1.2))
+	authority.give_stack(1, Quality.make_stack("drying_rack"))
+	_select("drying_rack")
+	var r := authority.request_place(1, "", _top_target(site))
+	var rid: int = r.get("id", -1)
+	var rk := entities.get_entity(rid)
+	check(not rk.is_empty(), "a rack is set up for food (%s)" % r.get("reason", ""))
+	if rk.is_empty():
+		return
+	authority.give(1, "fish_raw", 2)
+	_select("fish_raw")
+	r = authority.request_place(1, "", _fire_at(rid))
+	check(r.get("action", "") == "hang" and DryingRacks.piece_count(rk) == 1 and str(r.get("reason", "")) == "", "right-click raw fish hangs one portion to dry")
+	var bad := Quality.make_stack("fish_raw")
+	bad["spoil"] = 1.4
+	(rk["stacks"] as Array).append(bad)
+	authority.give(1, "ramps", 1)
+	_select("ramps")
+	r = authority.request_place(1, "", _fire_at(rid))
+	check(not r.get("ok", true), "ramps don't dry on the rack (%s)" % r.get("reason", ""))
+	var need := float(GameData.item("fish_raw")["dry_h"])
+	clock.hours += need / 2.0
+	authority.cure_now()
+	var fresh: Dictionary = rk["stacks"][0]
+	check(fresh["item"] == "fish_raw" and float(fresh.get("dry", 0.0)) > 0.0 and DryingRacks.describe(rk)[1].contains("Drying"),
+		"half a drying time later it is still drying: %s" % DryingRacks.describe(rk)[1])
+	clock.hours += need
+	authority.cure_now()
+	fresh = rk["stacks"][0]
+	check(fresh["item"] == "fish_dried" and not Spoilage.is_spoiling(fresh), "fresh fish dries into dried fish that is still fresh (%s)" % Inventory.label(fresh))
+	var other: Dictionary = rk["stacks"][1]
+	check((other["item"] == "fish_dried" and Spoilage.is_spoiling(other)) or other["item"] == "rotten_food",
+		"fish that had started spoiling stays spoiled when dried (%s)" % Inventory.label(other))
+	var d := Spoilage.def_of("fish_dried")
+	check(float(d["keeps_h"]) > 10.0 * float(Spoilage.def_of("fish_raw")["keeps_h"]) and GameData.item("fish_dried")["weight"] < GameData.item("fish_raw")["weight"],
+		"dried fish keeps %s and weighs less" % Spoilage.hours_text(float(d["keeps_h"])))
+	# Sun and a fire dry it faster.
+	var e := {"type": "rack", "pos": at, "stacks": [Quality.make_stack("cattail_root")]}
+	DryingRacks.dry_food(authority, e, 1.0, 1.0)   # night, no fire
+	var night := float(e["stacks"][0].get("dry", 0.0))
+	e["stacks"] = [Quality.make_stack("cattail_root")]
+	DryingRacks.dry_food(authority, e, 1.0, 13.0)
+	var noon := float(e["stacks"][0].get("dry", 0.0))
+	check(absf(night - 1.0) < 0.001 and noon > night, "an hour in the noon sun dries it more (%.2f h) than an hour at night (%.2f h)" % [noon, night])
+	_clear_inv()
+	r = authority.request_interact(1, _fire_at(rid))
+	check(r.get("action", "") == "take" and r.get("item", "") in ["fish_dried", "rotten_food"], "E takes dried food back (%s)" % r.get("item", ""))
+	_clear_inv()
+
+
+func _test_m4_acorns(site: Vector3i) -> void:
+	print("-- M4 acorns: gathered under oaks, leached in the stream or by boiling")
+	authority.survival_frozen = true
+	_clear_inv()
+	authority.cure_now()
+	var ac: Dictionary = {}
+	var oak_ok := false
+	for pe in entities.of_type("plant"):
+		if pe["species"] == "oak_acorns":
+			ac = pe
+			for t in entities.of_type("tree"):
+				if t["species"] == "oak" and Vector2(t["pos"].x - pe["pos"].x, t["pos"].z - pe["pos"].z).length() <= 3.01:
+					oak_ok = true
+			break
+	check(not ac.is_empty() and oak_ok, "acorns lie on the ground under oaks")
+	if ac.is_empty():
+		return
+	_stand(ac["pos"])
+	var r := authority.request_interact(1, {"kind": "entity", "id": int(ac["id"])})
+	check(r.get("action", "") == "gather" and authority.count_item(1, "acorns") == 6, "E gathers 6 acorns")
+	_select("acorns")
+	r = authority.request_eat(1, _addr_of("acorns"))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("leach"), "raw acorns are too bitter to eat (%s)" % r.get("reason", ""))
+	# Leaching in the stream: a full tub set in the shallows.
+	var ct: Dictionary = {}
+	for pe in entities.of_type("plant"):
+		if pe["species"] == "cattail":
+			ct = pe
+			break
+	if ct.is_empty():
+		check(false, "found shallow water to set a tub in")
+		return
+	var cp: Vector3 = ct["pos"]
+	var cell := Vector3i(floori(cp.x * 2.0), roundi(cp.y * 2.0) + 1, floori(cp.z * 2.0))
+	_stand(cp)
+	var tub := Quality.make_stack("bark_tub")
+	tub["water_l"] = WaterContainers.capacity("bark_tub")
+	authority.give_stack(1, tub)
+	_select("bark_tub")
+	r = authority.request_place(1, "", {"kind": "water", "micro": cell, "normal": Vector3i(0, 1, 0), "position": GameAuthority.micro_center(cell)})
+	var vid: int = r.get("id", -1)
+	var v := entities.get_entity(vid)
+	check(r.get("action", "") == "set_in_stream" and HotStones.in_stream(v), "right-click the stream with a full tub sets it in the shallows (%s)" % r.get("reason", ""))
+	if v.is_empty():
+		return
+	authority.survive_now()   # catch up on time earlier tests skipped
+	_select("acorns")
+	for i in 3:
+		r = authority.request_place(1, "", {"kind": "entity", "id": vid})
+	check(r.get("action", "") == "boil" and (v["food"] as Array).size() == 3, "acorns go into the tub in the stream")
+	authority.give(1, "fish_raw", 1)
+	_select("fish_raw")
+	r = authority.request_place(1, "", {"kind": "entity", "id": vid})
+	check(not r.get("ok", true), "fish doesn't go in a leaching tub (%s)" % r.get("reason", ""))
+	var lh := float(GameData.item("acorns")["leach_h"])
+	clock.hours += lh - 1.0
+	authority.survive_now()
+	check(v["food"][0]["item"] == "acorns" and HotStones.describe(v).contains("%"), "an hour short of %d game hours they are still leaching (%s)" % [roundi(lh), HotStones.describe(v)])
+	clock.hours += 1.1
+	authority.survive_now()
+	check(v["food"][0]["item"] == "acorn_meal" and bool(v["food"][0].get("boiled", false)), "after %d game hours in the stream they are leached" % roundi(lh))
+	_clear_inv()
+	r = authority.request_interact(1, {"kind": "entity", "id": vid})
+	check(authority.count_item(1, "acorn_meal") == 3, "E takes out leached acorn meal")
+	r = authority.request_eat(1, _addr_of("acorn_meal"))
+	check(r.get("ok", false), "and it can be eaten")
+	r = authority.request_interact(1, {"kind": "entity", "id": vid})
+	check(r.get("action", "") == "pick_up" and entities.get_entity(vid).is_empty(), "the empty tub comes back out of the stream")
+	# Boiling is faster: about an hour, not a day and a half.
+	check(Boiling.boil_minutes("acorns") > Boiling.boil_minutes("fish_raw") and Boiling.boil_minutes("acorns") < lh * 60.0,
+		"boiling leaches them in %d game minutes (cooking fish takes %d)" % [roundi(Boiling.boil_minutes("acorns")), roundi(Boiling.boil_minutes("fish_raw"))])
+	_clear_inv()
+
+
+func _test_m4_mortar(site: Vector3i) -> void:
+	print("-- M4 mortar and pestle: grinding acorns and dried cattail roots")
+	authority.survival_frozen = true
+	_clear_inv()
+	authority.cure_now()
+	check(not GameData.recipe("mortar_stone").is_empty(), "there is a recipe for a stone mortar (pecked with a hammerstone)")
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	_stand(at + Vector3(0, 0, -1.0))
+	authority.give_stack(1, Quality.make_stack("mortar_stone"))
+	_select("mortar_stone")
+	var r := authority.request_place(1, "", _top_target(site))
+	var mid: int = r.get("id", -1)
+	var m := entities.get_entity(mid)
+	check(r.get("action", "") == "set_down_mortar" and not m.is_empty(), "right-click sets the mortar down (%s)" % r.get("reason", ""))
+	if m.is_empty():
+		return
+	var tgt := {"kind": "entity", "id": mid}
+	authority.give(1, "ramps", 1)
+	_select("ramps")
+	r = authority.request_place(1, "", tgt)
+	check(not r.get("ok", true), "ramps don't grind (%s)" % r.get("reason", ""))
+	authority.give(1, "cattail_root_dried", 2)
+	_select("cattail_root_dried")
+	r = authority.request_place(1, "", tgt)
+	r = authority.request_place(1, "", tgt)
+	check(r.get("action", "") == "fill_mortar" and Mortars.loaded(m) == 2, "dried cattail roots go into the hollow, one portion at a time")
+	_hold_last("chert_flake")
+	tick(5000)
+	r = authority.request_swing(1, tgt)
+	check(not r.get("ok", true), "a flake is no pestle (%s)" % r.get("reason", ""))
+	var hs := Quality.make_stack("hammerstone")
+	hs["q"] = 50.0
+	Durability.init(hs)
+	authority.inventory(1)["hotbar"][0] = hs
+	authority.inventory(1)["sel"] = 0
+	var need := ceili(Mortars.work_needed("cattail_root_dried"))
+	for i in need:
+		tick(5000)
+		r = authority.request_swing(1, tgt)
+	check(r.get("completed", false) and (m["done"] as Array).size() == 1 and m["done"][0]["item"] == "cattail_flour" and Mortars.loaded(m) == 1,
+		"%d pounds with a hammerstone grind one portion into cattail flour" % need)
+	check(int(authority.inventory(1)["hotbar"][0]["dur"]) < Durability.max_of(hs), "pounding wears the hammerstone")
+	r = authority.request_interact(1, tgt)
+	check(r.get("action", "") == "take_ground" and authority.count_item(1, "cattail_flour") == 1, "E takes the flour out")
+	r = authority.request_interact(1, tgt)
+	check(r.get("action", "") == "take_back" and authority.count_item(1, "cattail_root_dried") == 1, "then the unground root")
+	r = authority.request_interact(1, tgt)
+	check(r.get("action", "") == "pick_up_mortar" and entities.get_entity(mid).is_empty(), "then the empty mortar")
+	# What flour and meal are for, and ground acorns leach faster.
+	check(GameData.item("cattail_flour").get("cooks_into", "") == "cattail_flatbread" and GameData.item("cattail_flour").get("boils_into", "") == "cattail_gruel",
+		"cattail flour bakes into flatbread and boils into gruel")
+	check(GameData.item("acorn_meal").get("cooks_into", "") == "acorn_flatbread" and GameData.item("acorn_meal").get("boils_into", "") == "acorn_gruel",
+		"acorn meal bakes into flatbread and boils into gruel")
+	check(float(GameData.item("acorn_grits")["leach_h"]) < float(GameData.item("acorns")["leach_h"]) and Boiling.boil_minutes("acorn_grits") < Boiling.boil_minutes("acorns"),
+		"ground acorns leach faster than whole ones")
+	check(float(Spoilage.def_of("cattail_flour")["keeps_h"]) > float(Spoilage.def_of("cattail_root")["keeps_h"]), "flour keeps longer than fresh roots")
+	_clear_inv()
+
+
+func _test_m4_ochre_glue() -> void:
+	print("-- M4 ochre in hafting glue")
+	authority.survival_frozen = true
+	_clear_inv()
+	var seam: Dictionary = {}
+	for pe in entities.of_type("plant"):
+		if pe["species"] == "ochre_seam":
+			seam = pe
+			break
+	check(not seam.is_empty() and Gathering.plant_dug(seam), "red ochre seams lie at the foot of the limestone hill, dug like roots")
+	if seam.is_empty():
+		return
+	_stand(seam["pos"])
+	_hold_last("digging_stick_improvised")
+	var tgt := {"kind": "entity", "id": int(seam["id"])}
+	var r := {}
+	for i in Gathering.dig_plant_swings(seam, "digging_stick_improvised"):
+		tick(5000)
+		r = authority.request_swing(1, tgt)
+	check(r.get("completed", false) and authority.count_item(1, "red_ochre") == 2, "a digging stick digs out 2 lumps of red ochre")
+	check(Mortars.grinds("red_ochre") and GameData.item("red_ochre")["grinds_into"] == "ochre_powder", "red ochre grinds to powder in the mortar")
+	var rp := GameData.recipe("ochre_pitch")
+	check(not rp.is_empty() and Crafting.all_uses(rp).has("ochre_powder") and Crafting.all_uses(rp).has("spruce_resin"), "ochre pitch is resin warmed with ground ochre")
+	# A glue step takes ochre pitch first, for a bigger bonus than plain pitch.
+	var glue_sg: Dictionary = {}
+	for sg in Crafting.stages(GameData.recipe("hafted_stone_axe")):
+		if sg.has("glue"):
+			glue_sg = sg
+	_clear_inv()
+	authority.give(1, "spruce_pitch", 1)
+	var plain := Workpieces.stage_variant(authority, 1, glue_sg)
+	authority.give(1, "ochre_pitch", 1)
+	var ochre := Workpieces.stage_variant(authority, 1, glue_sg)
+	check((plain["uses"] as Dictionary).has("spruce_pitch") and (ochre["uses"] as Dictionary).has("ochre_pitch") and float(ochre["glue"]) > float(plain["glue"]),
+		"with ochre pitch at hand the glue step uses it, for x%.2f instead of x%.2f" % [float(ochre.get("glue", 0.0)), float(plain.get("glue", 0.0))])
+	_clear_inv()
+	var none := Workpieces.stage_variant(authority, 1, glue_sg)
+	check(Workpieces.missing(authority, 1, none.get("uses", {})) != "", "with no pitch of either kind the step can still be skipped")
+	_clear_inv()
+
+
+func _test_m4_sparks(site: Vector3i) -> void:
+	print("-- M4 flint and pyrite sparks")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the spark tests")
+	authority.survival_frozen = true
+	_clear_inv()
+	var spot: Dictionary = {}
+	for pe in entities.of_type("plant"):
+		if pe["species"] == "pyrite_nodules":
+			spot = pe
+			break
+	check(not spot.is_empty() and Gathering.plant_dug(spot), "pyrite nodules lie at the foot of the limestone hill, dug like roots")
+	if spot.is_empty():
+		return
+	_stand(spot["pos"])
+	_hold_last("digging_stick_improvised")
+	var tgt := {"kind": "entity", "id": int(spot["id"])}
+	var r := {}
+	for i in Gathering.dig_plant_swings(spot, "digging_stick_improvised"):
+		tick(5000)
+		r = authority.request_swing(1, tgt)
+	check(r.get("completed", false) and authority.count_item(1, "pyrite") == 1, "a digging stick digs out a pyrite nodule")
+	check(Fires.can_ignite("pyrite") and Sparks.is_spark("pyrite"), "pyrite is a spark fire-lighter")
+	_clear_inv()
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	_stand(at + Vector3(0, 0, -1.0))
+	var f := Fires.make_fire(at)
+	f["stage"] = "laid"
+	f["tinder"] = {"material": "birch_bark", "condition": "fresh"}
+	var fid := entities.add(f, true)
+	_hold_last("pyrite")
+	tick(5000)
+	r = authority.request_swing(1, _fire_at(fid))
+	check(not r.get("ok", true) and int(entities.get_entity(fid).get("drill", 0)) == 0, "no sparks without a flint or chert striker carried")
+	_give_raw("chert_nodule", "chert", "sound")
+	tick(5000)
+	r = authority.request_swing(1, _fire_at(fid))
+	check(not r.get("ok", true), "pyrite sparks die in fresh (damp) tinder without amadou")
+	# Dry tinder: sparks alone light it, faster than a fire drill.
+	entities.get_entity(fid)["tinder"] = {"material": "birch_bark", "condition": "retted"}
+	var plain := 0
+	for i in 40:
+		tick(5000)
+		r = authority.request_swing(1, _fire_at(fid))
+		plain += 1
+		if r.get("lit", false):
+			break
+	var drill_s := Fires.strokes_needed({"tinder": {"material": "birch_bark", "condition": "retted"}}, "fire_drill", 50.0) * Fires.stroke_seconds("fire_drill", 50.0)
+	check(r.get("lit", false) and plain * Fires.stroke_seconds("pyrite", 50.0) < drill_s, "sparks light dry tinder, quicker than a fire drill (%d strikes)" % plain)
+	entities.remove(fid)
+	# With amadou: any tinder, half the strikes, one amadou used.
+	f = Fires.make_fire(at)
+	f["stage"] = "laid"
+	f["tinder"] = {"material": "birch_bark", "condition": "retted"}
+	fid = entities.add(f, true)
+	authority.give_stack(1, Quality.make_stack("amadou", 2))
+	var with_amadou := 0
+	for i in 40:
+		tick(5000)
+		r = authority.request_swing(1, _fire_at(fid))
+		with_amadou += 1
+		if r.get("lit", false):
+			break
+	check(r.get("lit", false) and with_amadou < plain and authority.count_item(1, "amadou") == 1, "caught on amadou the sparks take fewer strikes (%d) and use one amadou" % with_amadou)
+	entities.remove(fid)
+	f = Fires.make_fire(at)
+	f["stage"] = "laid"
+	f["tinder"] = {"material": "birch_bark", "condition": "fresh"}
+	fid = entities.add(f, true)
+	for i in 40:
+		tick(5000)
+		r = authority.request_swing(1, _fire_at(fid))
+		if r.get("lit", false) or not r.get("ok", true):
+			break
+	check(r.get("lit", false) and authority.count_item(1, "amadou") == 0, "with amadou, sparks light even fresh tinder")
+	entities.remove(fid)
+	_clear_inv()
+
+
+func _test_m4_heat_treating(site: Vector3i) -> void:
+	print("-- M4 heat-treating chert")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the heat-treating tests")
+	authority.survival_frozen = true
+	_clear_inv()
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	_stand(at + Vector3(0, 0, -1.0))
+	var f := Fires.make_fire(at)
+	f["stage"] = "out"
+	var fid := entities.add(f, true)
+	_give_raw("chert_nodule", "chert", "sound", 2)
+	_select("chert_nodule")
+	var r := authority.request_place(1, "", {"kind": "entity", "id": fid})
+	check(r.get("action", "") == "bury" and HeatTreating.buried(entities.get_entity(fid)).size() == 1, "a chert nodule is buried under a bare fire pit")
+	r = authority.request_place(1, "", {"kind": "entity", "id": fid})
+	check(HeatTreating.buried(entities.get_entity(fid)).size() == 2 and authority.count_item(1, "chert_nodule") == 0, "two nodules buried")
+	# A burning fire over them for the treat hours.
+	f = entities.get_entity(fid)
+	f["stage"] = "fuel"
+	f["lay"] = []
+	f["burning"] = [{"item": "billet", "material": "oak", "condition": "seasoned", "left_h": 20.0}]
+	var hours := float(HeatTreating.cfg()["treat_hours"])
+	for i in int(hours * 4.0) + 1:
+		HeatTreating.step(f, 0.25)
+	check(HeatTreating.treated(HeatTreating.buried(f)[0]), "after %s of fire over them the stones are heated through" % Fires.game_time(hours))
+	f["stage"] = "out"
+	f["burning"] = []
+	r = authority.request_interact(1, {"kind": "entity", "id": fid})
+	check(not r.get("ok", true) and HeatTreating.buried(f).size() == 2, "stones can't be dug out while the pit is hot")
+	HeatTreating.step(f, float(HeatTreating.cfg()["cool_hours"]) + 0.1)
+	var conds := []
+	for i in 2:
+		r = authority.request_interact(1, {"kind": "entity", "id": fid})
+		conds.append(r.get("condition", ""))
+	check(r.get("action", "") == "dig_out" and authority.count_item(1, "chert_nodule") == 2 and HeatTreating.buried(f).is_empty(), "once cool, E digs the stones out")
+	check(conds.has("heat_treated") or conds.has("flawed"), "the dug-out nodules are heat-treated (or crazed): %s" % [conds])
+	check(Quality.trait_value("chert", "heat_treated", "fracture") > Quality.trait_value("chert", "sound", "fracture")
+		and Quality.suitability("chert", "heat_treated", "cutting_edge") > Quality.suitability("chert", "sound", "cutting_edge"),
+		"heat-treated chert fractures more cleanly and makes a better edge")
+	# Stones on a fire that is laid or burning heat as hot stones instead.
+	f["stage"] = "fuel"
+	_select("chert_nodule")
+	r = authority.request_place(1, "", {"kind": "entity", "id": fid})
+	check(r.get("action", "") == "heat_stone", "on a burning fire a nodule heats as a hot stone, not buried")
+	entities.remove(fid)
+	_clear_inv()
+
+
+func _test_m4_smoking(site: Vector3i) -> void:
+	print("-- M4 smoking food over a fire")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the smoking tests")
+	authority.survival_frozen = true
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	var f := Fires.make_fire(at)
+	f["stage"] = "fuel"
+	f["burn_h"] = 100.0
+	f["wood"] = "birch"
+	var fid := entities.add(f, true)
+	var rack := {"type": "rack", "pos": at + Vector3(1.0, 0, 0), "stacks": [Quality.make_stack("fish_raw"), Quality.make_stack("cattail_root")]}
+	var far := {"type": "rack", "pos": at + Vector3(4.0, 0, 0), "stacks": [Quality.make_stack("fish_raw")]}
+	var need := Smoking.smoke_hours("fish_raw")
+	DryingRacks.dry_food(authority, rack, need / 2.0, 12.0)
+	DryingRacks.dry_food(authority, far, need / 2.0, 12.0)
+	var fish: Dictionary = rack["stacks"][0]
+	check(float(fish.get("smoke", 0.0)) > 0.0 and float(fish.get("dry", 0.0)) == 0.0 and DryingRacks.describe(rack)[1].contains("Smoking"),
+		"raw fish on a rack beside a burning fire smokes rather than dries: %s" % DryingRacks.describe(rack)[1])
+	check(float(rack["stacks"][1].get("dry", 0.0)) > 0.0, "cattail root (no smoked form) still dries in the smoke")
+	check(float(far["stacks"][0].get("smoke", 0.0)) == 0.0 and float(far["stacks"][0].get("dry", 0.0)) > 0.0, "a rack away from the fire only dries")
+	DryingRacks.dry_food(authority, rack, need / 2.0 + 0.5, 12.0 + need)
+	fish = rack["stacks"][0]
+	check(fish["item"] == "fish_smoked" and not Spoilage.is_spoiling(fish) and is_equal_approx(float(fish["q"]), 100.0),
+		"after %d game hours of hardwood smoke it is smoked fish, fresh, full value" % roundi(need))
+	check(float(Spoilage.def_of("fish_smoked")["keeps_h"]) > float(Spoilage.def_of("fish_dried")["keeps_h"]) and need < float(GameData.item("fish_raw")["dry_h"]),
+		"smoking is quicker than drying and keeps longer")
+	# Resinous softwood smoke: bitter, less food value.
+	f = entities.get_entity(fid)
+	f["wood"] = "spruce"
+	var soft := {"type": "rack", "pos": at + Vector3(0, 0, 1.0), "stacks": [Quality.make_stack("meat_raw")]}
+	DryingRacks.dry_food(authority, soft, Smoking.smoke_hours("meat_raw") + 0.5, 40.0)
+	var meat: Dictionary = soft["stacks"][0]
+	check(meat["item"] == "meat_smoked" and float(meat["q"]) < 100.0 and Spoilage.worth(meat) < 1.0,
+		"spruce smoke leaves smoked meat bitter (quality %d)" % roundi(float(meat.get("q", -1))))
+	# A dead fire gives no smoke.
+	f["stage"] = "out"
+	var cold := {"type": "rack", "pos": at + Vector3(1.0, 0, 0), "stacks": [Quality.make_stack("fish_raw")]}
+	DryingRacks.dry_food(authority, cold, 2.0, 60.0)
+	check(float(cold["stacks"][0].get("smoke", 0.0)) == 0.0, "a dead fire gives no smoke")
+	entities.remove(fid)
+
+
+func _test_m4_bowls_storage(site: Vector3i) -> void:
+	print("-- M4 bowls and food storage")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the storage tests")
+	authority.survival_frozen = true
+	_clear_inv()
+	authority.cure_now()
+	# Bowls: carried, they let you mix dough and eat gruel.
+	check(GameData.recipes_for_input("billet").has("wooden_bowl") and GameData.recipes_for_input("birch_bark").has("bark_bowl"),
+		"a wooden bowl is carved from raw timber; a bark bowl is folded from birch bark")
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	_stand(at + Vector3(0, 0, -1.0))
+	var f := Fires.make_fire(at + Vector3(2, 0, 0))
+	f["stage"] = "fuel"
+	f["burn_h"] = 10.0
+	var fid := entities.add(f, true)
+	_stand(at + Vector3(2, 0, -1.0))
+	authority.give(1, "cattail_flour", 1)
+	_select("cattail_flour")
+	var r := authority.request_place(1, "", {"kind": "entity", "id": fid})
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("bowl"), "flour won't bake without a bowl to mix the dough (%s)" % r.get("reason", ""))
+	authority.give_stack(1, Quality.make_stack("bark_bowl"))
+	_select("cattail_flour")
+	r = authority.request_place(1, "", {"kind": "entity", "id": fid})
+	check(r.get("ok", false) and (entities.get_entity(fid)["cook"] as Array).size() == 1, "carrying a bowl, the dough goes on the fire as flatbread")
+	entities.remove(fid)
+	_clear_inv()
+	authority.give(1, "acorn_gruel", 1)
+	r = authority.request_eat(1, _addr_of("acorn_gruel"))
+	check(not r.get("ok", true) and authority.count_item(1, "acorn_gruel") == 1, "gruel can't be eaten without a bowl")
+	authority.give_stack(1, Quality.make_stack("wooden_bowl"))
+	r = authority.request_eat(1, _addr_of("acorn_gruel"))
+	check(authority.count_item(1, "acorn_gruel") == 0, "with a bowl, gruel is eaten")
+	_clear_inv()
+	# Lidded bark box: placed grid storage (Storage); food keeps longer, sealed longer still.
+	_stand(at + Vector3(0, 0, -1.0))
+	var plain := Quality.make_stack("bark_box")
+	authority.give_stack(1, plain)
+	_select("bark_box")
+	r = authority.request_place(1, "", _top_target(site))
+	var bid: int = r.get("id", -1)
+	var box := entities.get_entity(bid)
+	check(r.get("action", "") == "set_down_storage" and box.get("type", "") == "storage" and Storage.grid_of(box) == Vector2i(3, 2),
+		"a lidded bark box is set down on the ground as 3 x 2 grid storage")
+	authority.give(1, "fish_raw", 1)
+	_select("fish_raw")
+	r = authority.request_place(1, "", {"kind": "entity", "id": bid})
+	check(r.get("action", "") == "store" and Storage.used(box) == 1, "right-click food puts it in the box")
+	var sealed_box := {"type": "storage", "pos": at, "item": Quality.make_stack("bark_box")}
+	sealed_box["item"]["sealed"] = true
+	check(Storage.spoil_mult(sealed_box) < Storage.spoil_mult(box) and Storage.spoil_mult(box) < 1.0, "a box slows spoiling, and a pitch-sealed box slows it more")
+	var loose := Quality.make_stack("fish_raw")
+	var tmp := {"type": "storage", "pos": at, "item": Quality.make_stack("bark_box")}
+	tmp["item"]["sealed"] = true
+	tmp["item"]["contents"][0] = Quality.make_stack("fish_raw")
+	Spoilage.advance(loose, 10.0, Spoilage.temp_mult(Survival.air_c(12.0)))
+	Storage.step(authority, tmp, 10.0, 22.0)
+	check(Spoilage.frac(Storage.contents(tmp)[0]) < Spoilage.frac(loose), "fish in a sealed box spoils slower than fish left in the shade")
+	r = authority.request_interact(1, {"kind": "entity", "id": bid})
+	var fish_at := -1
+	for k in Storage.contents(box).size():
+		if Storage.contents(box)[k] != null:
+			fish_at = k
+	r = authority.request_quick_move(1, "store:%d" % fish_at)
+	check(r.get("ok", false) and authority.count_item(1, "fish_raw") == 1, "E opens it and shift-click takes the food back out")
+	r = authority.request_store_take_up(1)
+	check(r.get("ok", false) and authority.count_item(1, "bark_box") == 1, "the empty box is picked up")
+	_clear_inv()
+	# Storage pit: a hole one cell deep, lined with bark.
+	var b := site + Vector3i(3, 0, 0)
+	var top := Vector3i(b.x * 2, b.y * 2 + 1, b.z * 2)
+	world.set_micro(top.x, top.y, top.z, VoxelDefs.AIR)
+	var floor_t := {"kind": "voxel", "micro": top - Vector3i(0, 1, 0), "normal": Vector3i(0, 1, 0)}
+	_stand(Vector3(b.x + 0.5, b.y + 1, b.z - 0.5))
+	check(Storage.is_pit_floor(authority, floor_t["micro"]) and not Storage.is_pit_floor(authority, _top_target(site + Vector3i(6, 0, 0))["micro"]),
+		"a dug hole is a pit floor; flat ground isn't")
+	_give_raw("birch_bark", "birch_bark", "fresh", 4)
+	_select("birch_bark")
+	r = authority.request_place(1, "", floor_t)
+	var pid_: int = r.get("id", -1)
+	var pit := entities.get_entity(pid_)
+	check(r.get("action", "") == "line_pit" and authority.count_item(1, "birch_bark") == 0 and Storage.contents(pit).size() > Storage.contents(box).size(),
+		"4 birch bark line the hole as a storage pit that holds more than a box")
+	r = authority.request_interact(1, {"kind": "entity", "id": pid_})
+	check(r.get("action", "") == "open_storage" and (authority.inventory_view(1).get("store", []) as Array).size() == 12, "E opens the pit as a 4 x 3 grid")
+	authority.request_store_close(1)
+	var warm := {"type": "storage", "pos": at, "item": Quality.make_stack("bark_box")}
+	warm["item"]["contents"][0] = Quality.make_stack("acorns")
+	var pit_slots := []
+	pit_slots.resize(12)
+	pit_slots[0] = Quality.make_stack("acorns")
+	var pitf := {"type": "storage", "pos": at, "pit": "birch_bark", "contents": pit_slots}
+	Storage.step(authority, warm, 200.0, 212.0)
+	Storage.step(authority, pitf, 200.0, 212.0)
+	check(Spoilage.frac(Storage.contents(pitf)[0]) < Spoilage.frac(Storage.contents(warm)[0]), "the cool, bark-lined pit keeps acorns better than a plain box")
+	# Food left in a basket set down spoils too (at the shade rate), and a
+	# basket can't share a spot with a box.
+	var basket := {"type": "storage", "pos": at, "item": Quality.make_stack("grass_basket")}
+	basket["item"]["contents"][0] = Quality.make_stack("fish_raw")
+	Storage.step(authority, basket, 10.0, 22.0)
+	check(Spoilage.frac(Storage.contents(basket)[0]) > 0.0, "food in a set-down basket still spoils")
+	check(not Storage.free_spot(authority, pit["pos"]), "nothing else can be set down on the pit")
+	entities.remove(pid_)
+	world.set_micro(top.x, top.y, top.z, VoxelDefs.DIRT)
+	_clear_inv()

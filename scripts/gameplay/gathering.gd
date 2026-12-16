@@ -298,6 +298,7 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 				changed = true
 		if changed:
 			a.inventory_changed.emit(pid)
+	Spoilage.step_players(a, hours, a.clock.hours)
 	for id in a.entities.entities.keys():
 		var e: Dictionary = a.entities.entities[id]
 		match e["type"]:
@@ -306,12 +307,17 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 					a.entities.remove(id)
 					continue
 				var cured := Curing.advance(e, hours, Curing.GROUND)
-				if Sealing.leak(e, hours) or cured:
+				var spoiled := Spoilage.step_item(a, e, hours, a.clock.hours)
+				if Sealing.leak(e, hours) or cured or spoiled:
 					a.entities.changed(id)
 			"vessel":
+				Spoilage.step_entries(a, e["food"], e["pos"], hours, a.clock.hours)
 				if Sealing.leak(e["stack"], hours):
 					a.entities.changed(id)
 			"fire":
+				Spoilage.step_entries(a, e["cook"], e["pos"], hours, a.clock.hours, e)
+				if Boiling.has_pot(e):
+					Spoilage.step_entries(a, e["pot"]["food"], e["pos"], hours, a.clock.hours, e)
 				if Boiling.has_pot(e) and Sealing.leak(e["pot"]["stack"], hours):
 					a.entities.changed(id)
 			"log":
@@ -325,6 +331,12 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 			"woodpile":
 				if Woodpiles.cure(e, hours):
 					a.entities.changed(id)
+			"mortar":
+				Mortars.step_food(a, e, hours, a.clock.hours)
+			"storage":
+				if Storage.step(a, e, hours, a.clock.hours):
+					a.entities.changed(id)
 			"rack":
-				if DryingRacks.cure(e, hours):
+				var dried := DryingRacks.dry_food(a, e, hours, a.clock.hours)
+				if DryingRacks.cure(e, hours) or dried:
 					a.entities.changed(id)

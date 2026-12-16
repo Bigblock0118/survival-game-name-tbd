@@ -273,7 +273,7 @@ func _on_changed(id: int) -> void:
 		return
 	if e["type"] in SCATTER_TYPES:
 		_scatter_dirty = true
-	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack"]:
+	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage"]:
 		_nodes[id].queue_free()
 		_nodes.erase(id)
 		_spawn_node(e, false)
@@ -599,6 +599,8 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			_rack_mesh(e, root, mat)
 		"storage":
 			_storage_mesh(e, mi, mat)
+		"mortar":
+			_mortar_mesh(e, root, mi, mat)
 	mi.material_override = wood if wood != null else mat
 	root.add_child(mi)
 	add_child(root)
@@ -725,6 +727,20 @@ func _vessel_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 ## and height in metres), its surface art from assets/textures/storage/
 ## <item>.png wrapped round it (flat colour if there is none).
 func _storage_mesh(e: Dictionary, mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
+	if Storage.is_pit(e):
+		# A lined storage pit: a thin mat of its lining on the pit floor.
+		var pm := BoxMesh.new()
+		pm.size = Vector3(0.44, 0.03, 0.44)
+		mi.mesh = pm
+		mi.position.y = 0.015
+		mat.albedo_color = Color(0.86, 0.84, 0.76) if e["pit"] == "birch_bark" else Color(0.6, 0.62, 0.36)
+		var lp := "res://assets/textures/storage/%s.png" % ("bark_basket" if e["pit"] == "birch_bark" else "grass_basket")
+		if ResourceLoader.exists(lp):
+			mat.albedo_color = Color.WHITE
+			mat.albedo_texture = load(lp)
+		if Storage.used(e) > 0:
+			mat.albedo_color = mat.albedo_color.darkened(0.25)
+		return
 	var item: String = e["item"]["item"]
 	var md: Array = Storage.cdef(item).get("model", [0.18, 0.3])
 	var r := float(md[0])
@@ -753,6 +769,31 @@ func _storage_mesh(e: Dictionary, mi: MeshInstance3D, mat: StandardMaterial3D) -
 
 
 ## A drying rack: two A-frame legs, a crossbar, and the bark hung over it.
+## A stone mortar: a squat stone with a darker hollow; ground food shows as
+## a pale heap in it.
+func _mortar_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.22
+	cyl.bottom_radius = 0.25
+	cyl.height = 0.2
+	mi.mesh = cyl
+	mi.position = Vector3(0, 0.1, 0)
+	mat.albedo_color = Color(0.58, 0.56, 0.53)
+	var hollow := MeshInstance3D.new()
+	var hc := CylinderMesh.new()
+	hc.top_radius = 0.13
+	hc.bottom_radius = 0.1
+	hc.height = 0.02
+	hollow.mesh = hc
+	var hm := StandardMaterial3D.new()
+	hm.albedo_color = Color(0.35, 0.34, 0.32)
+	if Mortars.loaded(e) > 0 or not (e["done"] as Array).is_empty():
+		hm.albedo_color = Color(0.78, 0.7, 0.55)
+	hollow.material_override = hm
+	hollow.position = Vector3(0, 0.205, 0)
+	root.add_child(hollow)
+
+
 func _rack_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	mat.albedo_color = Color(0.55, 0.45, 0.32)
 	var wood := StandardMaterial3D.new()
