@@ -26,7 +26,7 @@
 		"LIMESTONE_RUBBLE": {"all": ["limestone_rubble"]},
 		"CHERT_RUBBLE": {"all": ["chert_rubble"]}
 	},
-	"_entities_note": "Trees and plants, drawn by EntityViews: bark.<species> on trunks, branches, stumps and logs; foliage.<species> on crowns (needles or leaves); card.<species> is a cut-out leaf spray (RGBA) on the crossed cards that make up crown clumps; plant.<species> is a cut-out sprite (RGBA) on crossed quads; endgrain.<species> is the cut face of logs and stumps (a disc filling the tile, bark rim at the edge); surface.<name> is a coloured surface for built pieces (fire pits, racks, woodpiles, vessels, workpieces), and detail.<name> a neutral grey (mean about 0.8) that the item colour tints on items lying on the ground.",
+	"_entities_note": "Trees and plants, drawn by EntityViews: bark.<species> on trunks, branches, stumps and logs; foliage.<species> on crowns (needles or leaves); card.<species> is a cut-out leaf spray (RGBA) on the crossed cards that make up crown clumps; plant.<species> is a cut-out sprite (RGBA) on crossed quads, and plant.<species>_<stage> a list of look variants for one growth stage (PlantGrowth; drawn instead when present); endgrain.<species> is the cut face of logs and stumps (a disc filling the tile, bark rim at the edge); surface.<name> is a coloured surface for built pieces (fire pits, racks, woodpiles, vessels, workpieces), and detail.<name> a neutral grey (mean about 0.8) that the item colour tints on items lying on the ground.",
 	"entities": {
 		"bark.oak": "bark_oak",
 		"bark.birch": "bark_birch",
@@ -71,7 +71,19 @@
 		"plant.pyrite_nodules": "plant_pyrite_nodules",
 		"plant.hazel_coppice": "plant_hazel_coppice",
 		"plant.willow": "plant_willow",
-		"plant.reeds": "plant_reeds", "plant.rushes": "plant_rushes", "plant.sphagnum": "plant_sphagnum"
+		"plant.reeds": "plant_reeds", "plant.rushes": "plant_rushes", "plant.sphagnum": "plant_sphagnum",
+		"plant.nettle_young": ["plant_nettle_young_1", "plant_nettle_young_2"], "plant.nettle_mature": ["plant_nettle_mature_1", "plant_nettle_mature_2"], "plant.nettle_flowering": ["plant_nettle_flowering_1", "plant_nettle_flowering_2"],
+		"plant.ramps_young": ["plant_ramps_young_1", "plant_ramps_young_2"], "plant.ramps_mature": ["plant_ramps_mature_1", "plant_ramps_mature_2"], "plant.ramps_flowering": ["plant_ramps_flowering_1", "plant_ramps_flowering_2"],
+		"plant.dandelion_young": ["plant_dandelion_young_1", "plant_dandelion_young_2"], "plant.dandelion_mature": ["plant_dandelion_mature_1", "plant_dandelion_mature_2"], "plant.dandelion_flowering": ["plant_dandelion_flowering_1", "plant_dandelion_flowering_2"], "plant.dandelion_seeding": ["plant_dandelion_seeding_1", "plant_dandelion_seeding_2"],
+		"plant.cattail_shoot": ["plant_cattail_shoot_1", "plant_cattail_shoot_2"], "plant.cattail_young": ["plant_cattail_young_1", "plant_cattail_young_2"], "plant.cattail_mature": ["plant_cattail_mature_1", "plant_cattail_mature_2"], "plant.cattail_flowering": ["plant_cattail_flowering_1", "plant_cattail_flowering_2"],
+		"plant.reeds_young": ["plant_reeds_young_1", "plant_reeds_young_2"], "plant.reeds_mature": ["plant_reeds_mature_1", "plant_reeds_mature_2"], "plant.reeds_flowering": ["plant_reeds_flowering_1", "plant_reeds_flowering_2"],
+		"plant.rushes_young": ["plant_rushes_young_1", "plant_rushes_young_2"], "plant.rushes_mature": ["plant_rushes_mature_1", "plant_rushes_mature_2"], "plant.rushes_flowering": ["plant_rushes_flowering_1", "plant_rushes_flowering_2"],
+		"plant.sphagnum_mature": ["plant_sphagnum_mature_1", "plant_sphagnum_mature_2"],
+		"plant.hazel_coppice_cut": ["plant_hazel_coppice_cut_1", "plant_hazel_coppice_cut_2"], "plant.hazel_coppice_young": ["plant_hazel_coppice_young_1", "plant_hazel_coppice_young_2"], "plant.hazel_coppice_mature": ["plant_hazel_coppice_mature_1", "plant_hazel_coppice_mature_2"],
+		"plant.willow_cut": ["plant_willow_cut_1", "plant_willow_cut_2"], "plant.willow_young": ["plant_willow_young_1", "plant_willow_young_2"], "plant.willow_mature": ["plant_willow_mature_1", "plant_willow_mature_2"],
+		"plant.oak_acorns_mature": ["plant_oak_acorns_mature_1", "plant_oak_acorns_mature_2"],
+		"plant.ochre_seam_mature": ["plant_ochre_seam_mature_1", "plant_ochre_seam_mature_2"],
+		"plant.pyrite_nodules_mature": ["plant_pyrite_nodules_mature_1", "plant_pyrite_nodules_mature_2"]
 	},
 	"items": {
 		"mortar_stone": "mortar_stone",
@@ -157,6 +169,7 @@
 		"stone_hand_axe": "stone_hand_axe",
 		"hafted_stone_axe": "hafted_stone_axe",
 		"bark_basket": "bark_basket", "grass_basket": "grass_basket", "storage_basket": "storage_basket", "wooden_wedge": "wooden_wedge", "wooden_mallet": "wooden_mallet", "plank": "plank", "plank_box": "plank_box", "pack_frame": "pack_frame",
+		"rough_fibre_tunic": "rough_fibre_tunic", "rough_fibre_leggings": "rough_fibre_leggings", "rough_fibre_wraps": "rough_fibre_wraps",
 		"stick": "stick",
 		"billet": "billet",
 		"spruce_resin": "spruce_resin",

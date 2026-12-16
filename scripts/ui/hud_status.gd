@@ -13,10 +13,11 @@ const WARM := Color(0.98, 0.62, 0.3)
 
 
 ## v: the player's vitals; felt_c: air plus warmth; warmth: source -> °C;
-## load_speed: carry speed factor (1 = unhindered); sprint_ok: load allows sprinting.
-static func badges(v: Dictionary, felt_c: float, warmth: Dictionary, load_speed := 1.0, sprint_ok := true) -> Array:
+## load_speed: carry speed factor (1 = unhindered); sprint_ok: load allows sprinting;
+## worn: worn clothing stacks (Inventory.worn_stacks).
+static func badges(v: Dictionary, felt_c: float, warmth: Dictionary, load_speed := 1.0, sprint_ok := true, worn: Array = []) -> Array:
 	var out := []
-	var need := Survival.comfort_c(v)
+	var need := Survival.comfort_c(v, worn)
 	var core := float(v["core"])
 	var normal := float(Survival.cfg("body")["normal_c"])
 	if felt_c < need - 0.05:

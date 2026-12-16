@@ -28,8 +28,41 @@ static func column_hash(world_seed: int, x: int, z: int) -> float:
 
 
 ## Whether column (x, z) carries tall grass when its top is a grass block.
+## Grass grows in swaths (asked for by Block): the share is "density" on
+## average, thicker in some places and thin in others ("patch_m" wide,
+## "patchiness" how much the share swings).
 static func grows_at(world_seed: int, x: int, z: int) -> bool:
-	return column_hash(world_seed, x, z) < float(cfg()["density"])
+	return column_hash(world_seed, x, z) < local_density(world_seed, x, z)
+
+
+static func local_density(world_seed: int, x: int, z: int) -> float:
+	var c := cfg()
+	var f := PlantPlacement.field(x + 0.5, z + 0.5, float(c.get("patch_m", 18.0)), SALT + 1, world_seed)
+	return clampf(float(c["density"]) + (f - 0.5) * 2.0 * float(c.get("patchiness", 0.0)), 0.03, 0.98)
+
+
+## Which clump model grows at (x, z): an index into "models". Each model
+## grows in its own patches; thin ground grows short turf.
+static func model_at(world_seed: int, x: int, z: int) -> int:
+	var models: Array = cfg().get("models", [])
+	if models.size() <= 1:
+		return 0
+	if local_density(world_seed, x, z) < 0.5:
+		return models.size() - 1   # the last model is short turf
+	var f := PlantPlacement.field(x + 0.5, z + 0.5, float(cfg().get("model_patch_m", 26.0)), SALT + 2, world_seed)
+	var j := fposmod(f * 2.6 + column_hash(world_seed, x, z) * 0.35, 1.0)
+	return mini(models.size() - 1, int(j * float(models.size())))
+
+
+## Whether a fully grown stand at (x, z) carries seed heads: in patches
+## ("seeding_share" of stands), and never on short turf.
+static func seeds_at(world_seed: int, x: int, z: int) -> bool:
+	var models: Array = cfg().get("models", [])
+	var m := model_at(world_seed, x, z)
+	if m < models.size() and not bool((models[m] as Dictionary).get("seeds", true)):
+		return false
+	var f := PlantPlacement.field(x + 0.5, z + 0.5, 14.0, SALT + 3, world_seed)
+	return f > PlantPlacement.cut_for(float(cfg().get("seeding_share", 0.0)))
 
 
 ## The y of the grass block that carries a stand at column (x, z), or -1:

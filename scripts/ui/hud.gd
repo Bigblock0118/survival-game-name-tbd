@@ -565,7 +565,7 @@ static func _stage_color(st: Dictionary) -> Color:
 
 
 ## Survival meters from the player's vitals and the air they feel.
-func set_vitals(v: Dictionary, air_c: float, felt_c: float, warmth: Dictionary) -> void:
+func set_vitals(v: Dictionary, air_c: float, felt_c: float, warmth: Dictionary, worn: Array = []) -> void:
 	var b := Survival.cfg("body")
 	var lo := float(b["fatal_below"])
 	var hi := float(b["normal_c"])
@@ -574,7 +574,7 @@ func set_vitals(v: Dictionary, air_c: float, felt_c: float, warmth: Dictionary) 
 	var feel := "Air %s" % Units.temp(air_c, 0)
 	if not warmth.is_empty():
 		feel += ", feels %s" % Units.temp(felt_c, 0)
-	feel += "   need %s" % Units.temp(Survival.comfort_c(v), 0)
+	feel += "   need %s" % Units.temp(Survival.comfort_c(v, worn), 0)
 	_air.text = feel
 	_vital("Health", Survival.health(v) / 100.0, "%d  %s" % [roundi(Survival.health(v)), Survival.health_name(v)],
 		_stage_color(Survival.health_stage(v)), Survival.health_stage(v).is_empty())
