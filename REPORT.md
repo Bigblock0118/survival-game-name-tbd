@@ -159,7 +159,7 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 
 ## Also in this build: world details (first draft)
 
-Asked for by Block (2026-12-16). Smoke test 855 / 855 after merging main (20 new checks), boot test done.
+Asked for by Block (2026-12-16). Smoke test 861 / 861 after merging main (20 new checks), boot test done.
 
 - **Cold water:** standing or swimming in water cools your core by `cool_per_c_hour` for every degree `skin_c` (33) is above `water_c` (8), scaled by depth (full at chest height). An hour chest-deep at 15 °C air takes you from 37 to about 33 °C (moderate hypothermia); the same hour on land doesn't cool you. `Survival.water_chill_per_hour`.
 - **Fords:** three knee-deep crossings of the river (`gen_stats.ford_z`), gravel bed, dry gravel bars on both banks, 8 cobbles each.
