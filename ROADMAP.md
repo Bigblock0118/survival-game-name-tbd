@@ -152,6 +152,7 @@ Simple spoilage comes in the Stone Age, with preservation right after it.
 - **Preservation, also in M4 (decided by Block):**
   - A drying rack (moved here from the "not yet placed" list). The same rack dries bark (decided by Block; see "Drying" under M4 Fire).
     - **Order (decided by Block):** the rack is built now for bark; drying food on it is added with spoilage, which gives it a purpose. (Rack built for bark; see "Drying" under M4 Fire.)
+    - **Food drying built (first draft):** raw fish, raw meat, cattail roots and nettle tops hang on the rack one portion at a time and dry into dried fish, dried meat, dried cattail root and dried nettle (30, 36, 48 and 12 game hours; 1.5× faster in daylight under open sky and 1.5× by a fire). While drying they spoil at 0.35× the usual rate, and sunlight on a rack doesn't add to spoiling. Fresh food dries into fresh dried food; food already spoiling stays spoiled. Dried food keeps a month or more (dried cattail root about three months), weighs less, fills less and gives no water; it boils into the boiled version. Which foods dry, and all the numbers, are a first draft open to change.
   - Smoking food over a campfire, with racks and suitable fuel (moved here from the deferred "Storage and preservation" entry). It needs M4 fire.
 - **Later:** cellars come with M5 building (see "M5: Building"). Cleanliness and dedicated smokehouses stay deferred (see "Deferred features").
 
@@ -167,7 +168,7 @@ Where it goes (decided by Block): spoilage comes with food, so it arrives with M
 | M3 | Survival meters, wetness, death and respawn | First draft built |
 | M3.1 | Crafting depth: flaws, outline placement, risk preview, salvage, staged assembly, repair, skill | First draft built |
 | M3.2 | Display units: metric or US (asked for by Kyle) | First draft built |
-| M4 | Fire and foraging | Fire, firewood, kindling, woodpiles, boiling, drying rack for bark, fire-hardening, resin glue, stone knife, wild plants, cattail roots, spoilage and health: first draft built. Acorns, food drying, smoking, food storage, mortar and pestle: planned |
+| M4 | Fire and foraging | Fire, firewood, kindling, woodpiles, boiling, drying rack for bark, fire-hardening, resin glue, stone knife, wild plants, cattail roots, spoilage and health, food drying: first draft built. Acorns, smoking, food storage, mortar and pestle: planned |
 | M4.1 | Fish and small game (decided by Block) | Planned |
 | M5 | Building, with shelter, new block types and lighting (decided by Block) | Planned |
 | M6 | Stone Age playtest and tuning | Planned |

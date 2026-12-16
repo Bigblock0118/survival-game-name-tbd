@@ -475,6 +475,9 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 		errors.append("items.json spruce_resin: scrape needs per_tree, swings and regrow_hours above 0")
 	if int(fr.get("rack_max", 0)) < 1:
 		errors.append("fire.json: rack_max must be at least 1")
+	for k in ["rack_food_sun_mult", "rack_food_fire_mult", "rack_food_spoil_mult"]:
+		if float(fr.get(k, -1.0)) < 0.0:
+			errors.append("fire.json: %s must be 0 or more" % k)
 	for iid in fr.get("rack_items", []):
 		if not items.has(iid):
 			errors.append("fire.json rack_items: unknown item '%s'" % iid)
@@ -707,6 +710,8 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 		for k in fd:
 			if not FOOD_KEYS.has(k):
 				_err.call(w, "unknown food key '%s'" % k)
+	if d.has("dries_into") and (not (db["items"] as Dictionary).has(d["dries_into"]) or float(d.get("dry_h", 0.0)) <= 0.0):
+		_err.call(w, "dries_into must name an item, with dry_h > 0 (game hours on a drying rack)")
 	if d.has("spoil"):
 		var sp: Dictionary = d["spoil"]
 		if float(sp.get("keeps_h", 0.0)) <= 0.0 or float(sp.get("rots_h", 0.0)) <= 0.0:
