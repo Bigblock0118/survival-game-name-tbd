@@ -6,13 +6,15 @@ extends Node3D
 ## reads the world and GameAuthority.grass, never changes them.
 ##
 ## Stand positions per chunk column are cached and found again only when a
-## chunk in that column is edited (ChunkData.version). Columns with pulled
+## chunk in that column is edited (ChunkData.version, compared every
+## EDIT_CHECK_SECONDS rather than every frame). Columns with pulled
 ## stands redraw when the grass state changes, and every REGROW_SECONDS while
 ## they grow back. A few columns are built per frame, nearest first.
 
 const RADIUS_CHUNKS := 3
 const COLUMNS_PER_FRAME := 2
 const REGROW_SECONDS := 4.0
+const EDIT_CHECK_SECONDS := 0.5   # how often chunk edit versions are compared
 const BLADES := 7
 ## Subdued olive from docs/texture_style.md (about RGB 88, 102, 56), darker
 ## at the base so clumps read against the grass block top.
@@ -26,6 +28,7 @@ var _mesh: ArrayMesh
 var _cols := {}               # Vector2i chunk column -> {"node", "sig", "stands", "drawn_grass", "growing"}
 var _seen_grass := -1
 var _regrow_timer := 0.0
+var _edit_timer := 0.0
 
 
 func setup(w: VoxelWorld, a: GameAuthority, follow: Node3D) -> void:
@@ -59,10 +62,14 @@ func _process(delta: float) -> void:
 	var regrow := _regrow_timer >= REGROW_SECONDS
 	if regrow:
 		_regrow_timer = 0.0
+	_edit_timer += delta
+	var check_edits := _edit_timer >= EDIT_CHECK_SECONDS
+	if check_edits:
+		_edit_timer = 0.0
 	var todo: Array = []
 	for cc in want:
 		var col: Dictionary = _cols.get(cc, {})
-		if col.is_empty() or int(col["sig"]) != _signature(cc):
+		if col.is_empty() or (check_edits and int(col["sig"]) != _signature(cc)):
 			todo.append([Vector2(cc - center).length(), cc, true])
 		elif (grass_changed or regrow) and (col["growing"] or _has_cut(cc)):
 			todo.append([Vector2(cc - center).length(), cc, false])
