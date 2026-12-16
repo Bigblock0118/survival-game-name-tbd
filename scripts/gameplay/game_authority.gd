@@ -28,6 +28,8 @@ var work := {}             # persistent world workpieces, e.g. "cut:x,y,z" -> sw
 var grass := TallGrass.new_state()   # pulled tall grass stands (see TallGrass)
 ## Granular slumping (Settling): cells to check in the next wave.
 var _settle_next := {}     # Vector3i -> true
+var flow := {}             # Vector3i block -> game hour water flows into it (WaterFlow)
+var floated_until := -1.0  # game hour floating items were last stepped (FloatingItems)
 var _settle_accum := 0.0
 var _cure_accum := 0.0
 var cured_until := -1.0    # game hour that curing has been applied up to
@@ -45,6 +47,7 @@ func setup(w: VoxelWorld, e: EntityManager, c: GameClock) -> void:
 	world = w
 	entities = e
 	clock = c
+	world.log_edits = true
 	warmth_sources["fire"] = func(pid: int) -> float: return Fires.warmth_for(self, pid)
 
 
@@ -397,6 +400,8 @@ func tick(delta: float) -> void:
 		_cure_accum = 0.0
 		cure_now()
 	survive_now()
+	WaterFlow.step(self)
+	FloatingItems.step_all(self)
 	if _settle_next.is_empty():
 		_settle_accum = 0.0
 		return
@@ -670,7 +675,8 @@ func debug_skip_hours(pid: int, h: float) -> void:
 func to_save() -> Dictionary:
 	settle_all()
 	return {"players": players.duplicate(true), "work": work.duplicate(), "cured_until": cured_until,
-		"survived_until": survived_until, "grass": TallGrass.to_save(grass)}
+		"survived_until": survived_until, "grass": TallGrass.to_save(grass), "flow": WaterFlow.to_save(flow),
+		"floated_until": floated_until}
 
 
 func from_save(d: Dictionary) -> void:
@@ -679,6 +685,9 @@ func from_save(d: Dictionary) -> void:
 	cured_until = float(d.get("cured_until", -1.0))
 	survived_until = float(d.get("survived_until", -1.0))
 	grass = TallGrass.from_save(d.get("grass"))
+	flow = WaterFlow.from_save(d.get("flow"))
+	floated_until = float(d.get("floated_until", -1.0))
+	world.take_edits()
 	_settle_next = {}
 	for pid in players:
 		players[pid]["last_swing"] = -100000

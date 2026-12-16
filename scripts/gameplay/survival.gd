@@ -50,7 +50,8 @@ static func new_vitals() -> Dictionary:
 		groups[g] = float(n["group_start"])
 	return {"core": float(cfg("body")["normal_c"]), "wet": 0.0, "water": float(cfg("hydration")["start"]),
 		"kcal": float(n["start_kcal"]), "groups": groups, "stomach": 0.0,
-		"awake": float(cfg("fatigue")["start_awake"]), "asleep": false, "zero_water_h": 0.0, "starving_h": 0.0}
+		"awake": float(cfg("fatigue")["start_awake"]), "asleep": false, "zero_water_h": 0.0, "starving_h": 0.0,
+		"breath": 100.0, "drowning_h": 0.0}
 
 
 ## Meters after death: fresh warmth and rest, part-filled water and food.
@@ -250,6 +251,21 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 			v["asleep"] = true
 			events.append({"kind": "collapse", "text": "Exhausted, you collapse and fall asleep where you stand."})
 
+	# Breath (asked for by Block with swimming): it runs down while your head
+	# is under water and comes back in the air; with none left you drown.
+	var wa := cfg("water")
+	var br0 := float(v.get("breath", 100.0))
+	var br := br0
+	if bool(ctx.get("head_under", false)):
+		br -= 100.0 * dt * 60.0 / float(wa["breath_minutes"])
+	else:
+		br += 100.0 * dt * 60.0 / float(wa["breath_recover_minutes"])
+	br = clampf(br, 0.0, 100.0)
+	v["breath"] = br
+	v["drowning_h"] = float(v.get("drowning_h", 0.0)) + dt if br <= 0.0 else 0.0
+	if br0 > 30.0 and br <= 30.0:
+		events.append({"kind": "breath", "text": "You're running out of breath. Get to the surface!"})
+
 	# Death.
 	var cause := ""
 	if float(v["core"]) <= float(b["fatal_below"]):
@@ -258,6 +274,8 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 		cause = "thirst"
 	elif float(v["starving_h"]) >= float(nu["fatal_hours_starving"]):
 		cause = "starvation"
+	elif float(v.get("drowning_h", 0.0)) * 60.0 >= float(wa["drown_minutes"]):
+		cause = "drowning"
 	if cause != "":
 		events.append({"kind": "death", "cause": cause})
 	return events
