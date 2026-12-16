@@ -165,13 +165,13 @@ Where it goes (decided by Block): spoilage comes with food, so it arrives with M
 | M4.1 | Fish and small game (decided by Block) | Planned |
 | M5 | Building, with shelter, new block types and lighting (decided by Block) | Planned |
 | M6 | Stone Age playtest and tuning | Planned |
-| M7 | Co-op | Planned |
 | M8 | Copper bridge | Planned |
 | Later | Bronze, iron, kinetics, industry | Not started |
+| Co-op | Co-op, last: after the metal ages and industry (moved from M7; decided by Block) | Planned |
 
 "First draft built" means a basic version is in the game, not that it is finished. Every system built so far is a draft that will be updated as development continues.
 
-Milestones M4 to M8 are a proposal: their order and grouping can still change.
+Milestones M4 to M8 are a proposal: their order and grouping can still change. Co-op was M7; Block moved it to the end of the plan, after the metal ages (developed first) and industry. It keeps no number for now, and M8 keeps its number so the references to it stay valid.
 
 ## Built so far (first drafts)
 
@@ -308,15 +308,6 @@ Chiseling is a later goal, not part of M5 (see "Deferred features").
 - A friction budget: find the steps that are tedious rather than interesting, and cut or speed them up.
 - **Settled in the playtest (decided by Block):** curing times (1 game day to ret, 2 to season), mistake tolerance (each mistake ×0.92, 2–3 allowed per recipe) and the crafting-depth numbers (a flaw next to a strike adds 40% fracture chance and one left inside costs ×0.90; re-edging costs ×0.90 quality; skill reaches 50 after about 200 strikes).
 
-### M7: Co-op
-
-Comes once all core systems have been tested and the game works solo (after the M6 Stone Age playtest and tuning; decided by Block). Until then, every system stays co-op ready (the Architecture rules in `CLAUDE.md`), so adding co-op later needs no rewrite.
-
-- 2–8 players. A listen server first, then a dedicated headless server.
-- Chunk sync. Every edit goes through the authority, which is already in place.
-- Autosave every 5 minutes.
-- Any player can continue any workpiece.
-
 ### M8: Copper bridge
 
 Each step is here because a later one needs it: pottery gives grog for fireclay, fireclay lines the furnace and makes the crucible, hides make the bellows, and charcoal and the bellows together reach smelting heat.
@@ -345,9 +336,19 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
   - Powered blowers (metal bearings, better power transfer).
   - Then larger furnaces, with tighter airflow and heat balance.
   - Farming: an ard or plough (with draft animals), fertilizing at scale, irrigation, larger-scale farming.
-- **Kinetics and automation** in the spirit of Create.
 - **Lighting through the ages (decided by Block):** after M5's torches, candles, lanterns and other light sources used in history, changing with each age.
+
+- **Kinetics and automation** in the spirit of Create.
 - **Industry** (19th–20th century).
+
+### Co-op (moved to the end of the plan; decided by Block)
+
+Comes last, after the metal ages (the M8 copper bridge, then bronze and iron), which are developed first, and after kinetics and industry (decided by Block; it was M7, right after the M6 Stone Age playtest, also decided by Block). It still needs all core systems tested and the game working solo. Until then, every system stays co-op ready (the Architecture rules in `CLAUDE.md`), so adding co-op later needs no rewrite.
+
+- 2–8 players. A listen server first, then a dedicated headless server.
+- Chunk sync. Every edit goes through the authority, which is already in place.
+- Autosave every 5 minutes.
+- Any player can continue any workpiece.
 
 ## Stone Age slice features not yet placed in a milestone
 
