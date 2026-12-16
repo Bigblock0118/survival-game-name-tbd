@@ -198,7 +198,8 @@
 			"stages": [
 				{"verb": "Fold the bark into a box, white side in", "tool": "", "hits": 3, "seconds": 1.0, "uses": {"birch_bark": 1}},
 				{"verb": "Pierce stitch holes along the seams", "tool": "carve", "hits": 3, "seconds": 0.6},
-				{"verb": "Stitch the seams tight with root lashing", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"root_lashing": 2}}],
+				{"verb": "Stitch the seams tight with root lashing", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"root_lashing": 2}},
+				{"verb": "Seal the seams with spruce pitch so it doesn't leak", "tool": "", "hits": 3, "seconds": 1.0, "uses": {"spruce_pitch": 1}, "optional": true, "seal": true}],
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
 			"parts": [{"from": "input"}, {"from": "root_lashing"}]},
 
@@ -207,7 +208,8 @@
 			"stages": [
 				{"verb": "Fold the bark sheets into a deep tub, white side in", "tool": "", "hits": 5, "seconds": 1.0, "uses": {"birch_bark": 3}},
 				{"verb": "Pierce stitch holes along the seams", "tool": "carve", "hits": 5, "seconds": 0.6},
-				{"verb": "Stitch the seams tight with root lashing", "tool": "", "hits": 6, "seconds": 1.0, "uses": {"root_lashing": 4}}],
+				{"verb": "Stitch the seams tight with root lashing", "tool": "", "hits": 6, "seconds": 1.0, "uses": {"root_lashing": 4}},
+				{"verb": "Seal the seams with spruce pitch so it doesn't leak", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"spruce_pitch": 2}, "optional": true, "seal": true}],
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
 			"parts": [{"from": "input"}, {"from": "root_lashing"}]},
 

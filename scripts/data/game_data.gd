@@ -474,6 +474,9 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 	if not TreeLogic.SPECIES.has(fg.get("species", "")) or int(fg.get("per_host", 0)) < 1 \
 			or float(fg.get("chance_log", -1.0)) < 0.0 or float(fg.get("chance_tree", -1.0)) < 0.0:
 		errors.append("items.json horse_hoof_fungus: fungus needs a tree species, per_host >= 1 and chances of at least 0")
+	for iid in items:
+		if float(items[iid].get("leak_l_per_hour", 0.0)) < 0.0:
+			errors.append("items.json %s: leak_l_per_hour can't be below 0" % iid)
 	if float(items.get("amadou", {}).get("ember", {}).get("hours", 0.0)) <= 0.0:
 		errors.append("items.json amadou: ember hours must be above 0")
 	if int(fr.get("rack_max", 0)) < 1:
@@ -595,8 +598,8 @@ static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors:
 			var sg: Dictionary = r["stages"][i]
 			if str(sg.get("verb", "")) == "" or not CRAFT_TOOLS.has(sg.get("tool", "?")) or int(sg.get("hits", 0)) < 1 or float(sg.get("seconds", 0.0)) <= 0.0:
 				errors.append("%s: stage %d needs a verb, a tool ('', knap or carve), hits >= 1 and seconds > 0" % [w, i + 1])
-			if bool(sg.get("optional", false)) and (i == (r["stages"] as Array).size() - 1 or (sg.get("uses", {}) as Dictionary).is_empty()):
-				errors.append("%s: stage %d is optional, so it must use something and can't be the last stage" % [w, i + 1])
+			if bool(sg.get("optional", false)) and (sg.get("uses", {}) as Dictionary).is_empty():
+				errors.append("%s: stage %d is optional, so it must use something" % [w, i + 1])
 			if sg.has("glue") and (float(sg["glue"]) <= 1.0 or float(sg["glue"]) > 1.2):
 				errors.append("%s: stage %d glue must be a modifier above 1 (at most 1.2)" % [w, i + 1])
 			for x in sg.get("uses", {}):

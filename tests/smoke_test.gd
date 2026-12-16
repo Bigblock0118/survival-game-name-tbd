@@ -2714,6 +2714,37 @@ func _test_m4_embers(site: Vector3i) -> void:
 	check(authority.count_item(1, "smouldering_amadou") == 0, "a carried ember burns out after its hours")
 	entities.remove(burning)
 	entities.remove(cold_id)
+	# Sealing (Block's decision): unsealed bark containers leak; pitch seals them.
+	var top := _top_target(site + Vector3i(4, 0, 0))
+	_stand(Vector3(site.x + 4.5, site.y + 1, site.z + 1.5))
+	var made := {}
+	for with_pitch in [false, true]:
+		_clear_inv()
+		_give_raw("birch_bark", "birch_bark", "retted", 2)
+		authority.give_stack(1, Quality.make_stack("root_lashing", 2))
+		if with_pitch:
+			authority.give_stack(1, Quality.make_stack("spruce_pitch", 1))
+		_select("birch_bark")
+		var w := authority.request_place(1, "", top)
+		var cwid: int = w.get("id", -1)
+		authority.request_craft_choose(1, cwid, "bark_container")
+		_hold_last("chert_flake")
+		var rr := _work_until_done(cwid)
+		var cst: Dictionary = rr.get("output", {})
+		made[with_pitch] = cst
+		check(rr.get("completed", false) and cst.get("item", "") == "bark_container" and authority.count_item(1, "spruce_pitch") == 0,
+			"a bark container %s" % ("sealed with pitch" if with_pitch else "without pitch skips the sealing step"))
+	check(not bool(made[false].get("sealed", false)) and bool(made[true].get("sealed", false)), "only the pitched container is sealed")
+	var leaky: Dictionary = made[false].duplicate(true)
+	var tight: Dictionary = made[true].duplicate(true)
+	leaky["water_l"] = 1.0
+	tight["water_l"] = 1.0
+	Sealing.leak(leaky, 5.0)
+	Sealing.leak(tight, 5.0)
+	check(_approx(float(leaky.get("water_l", 0.0)), 1.0 - 5.0 * Sealing.leak_rate("bark_container")) and _approx(float(tight["water_l"]), 1.0), "an unsealed container leaks over game hours; a sealed one doesn't")
+	Sealing.leak(leaky, 100.0)
+	check(not leaky.has("water_l"), "left long enough, an unsealed container runs dry")
+	check(Inventory.label(made[false]).contains("leaks") and not Inventory.label(made[true]).contains("leaks"), "the label says which ones leak")
 	authority.survival_frozen = false
 	_clear_inv()
 

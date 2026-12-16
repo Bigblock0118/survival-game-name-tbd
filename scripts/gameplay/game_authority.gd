@@ -386,6 +386,7 @@ func cure_now() -> void:
 		cured_until = clock.hours
 	Gathering.cure_all(self, clock.hours - cured_until)
 	Embers.burn_out_all(self)
+	Sealing.leak_all(self, clock.hours - cured_until)
 	cured_until = clock.hours
 
 
