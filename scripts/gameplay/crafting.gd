@@ -147,6 +147,10 @@ static func tool_word(r: Dictionary) -> String:
 			return "a stone scraper"
 		"brush":
 			return "a grass brush"
+		"stitch":
+			return "a bone needle or awl"
+		"flake":
+			return "a pressure flaker"
 	return "your hands"
 
 

@@ -1,0 +1,87 @@
+class_name Hands
+extends RefCounted
+## The off-hand (asked for by Block, 2026-12-16). The selected hotbar slot is
+## the main hand; "offhand:0" holds one more item in the other hand. Any
+## one-handed item can go there; items marked "two_handed" in data/items.json
+## can't (Inventory.refuse). While the off-hand holds something, work that
+## takes both hands is refused until it is put away (F swaps it with the
+## hotbar): using a two-handed tool, knapping, carving, hewing and driving
+## wedges at a workpiece, weaving, and felling or splitting with an axe.
+## Whether that work is blocked or only slowed is ROADMAP question 50.
+## Called through the authority.
+
+const OFFHAND := "offhand:0"
+## Crafting actions at a workpiece that take both hands.
+const TWO_HAND_CRAFT := ["knap", "carve", "chop", "drive"]
+
+
+static func offhand(a: GameAuthority, pid: int) -> Variant:
+	return Inventory.get_slot(a.inventory(pid), OFFHAND)
+
+
+static func two_handed(item_id: String) -> bool:
+	return bool(GameData.item(item_id).get("two_handed", false))
+
+
+## "" when both hands are free for this, otherwise why not. `what` names the
+## work for the message ("felling", "knapping"...); `tool_id` is what the main
+## hand holds (a two-handed tool needs the off-hand empty for any use).
+static func busy_reason(a: GameAuthority, pid: int, tool_id: String, what := "") -> String:
+	var off = offhand(a, pid)
+	if off == null:
+		return ""
+	var held_name := ItemDefs.item_name(str(off["item"])).to_lower()
+	if tool_id != ToolDefs.HAND and two_handed(tool_id):
+		return "The %s takes both hands: put the %s away first (F)." % [ItemDefs.item_name(tool_id).to_lower(), held_name]
+	if what != "":
+		return "%s takes both hands: put the %s away first (F)." % [what.left(1).to_upper() + what.substr(1), held_name]
+	return ""
+
+
+## A swing at an entity: felling and splitting with an axe take both hands.
+static func swing_reason(a: GameAuthority, pid: int, tool_id: String, e: Dictionary) -> String:
+	var what := ""
+	if ToolDefs.can_chop(tool_id):
+		match str(e.get("type", "")):
+			"tree", "log", "stump":
+				what = "felling and cutting timber"
+			"item":
+				what = "splitting wood"
+	return busy_reason(a, pid, tool_id, what)
+
+
+## Work at a workpiece stage or pattern with this crafting action.
+static func craft_reason(a: GameAuthority, pid: int, tool_id: String, action: String) -> String:
+	var what := ""
+	if action in TWO_HAND_CRAFT:
+		what = {"knap": "knapping", "carve": "carving", "chop": "hewing", "drive": "driving wedges"}[action]
+	return busy_reason(a, pid, tool_id, what)
+
+
+## F: swap the selected hotbar slot with the off-hand (either may be empty).
+static func swap(a: GameAuthority, pid: int) -> Dictionary:
+	var inv := a.inventory(pid)
+	if not inv.has("offhand"):
+		inv["offhand"] = [null]
+	var sel := Inventory.selected_addr(inv)
+	var held = Inventory.get_slot(inv, sel)
+	var off = Inventory.get_slot(inv, OFFHAND)
+	if held == null and off == null:
+		return a._fail(pid, "Nothing in either hand. Select something on the hotbar, then F holds it in your off-hand.")
+	var why := ""
+	if held == null:
+		why = Inventory.move(inv, OFFHAND, sel)
+	else:
+		why = Inventory.move(inv, sel, OFFHAND)
+	if why != "":
+		return a._fail(pid, why)
+	a.inventory_changed.emit(pid)
+	var now = Inventory.get_slot(inv, OFFHAND)
+	if now == null:
+		a.feedback.emit(pid, "Your off-hand is free.")
+	else:
+		var tail := ""
+		if Maps.is_live(str(now["item"])):
+			tail = " It shows as a minimap while you hold it."
+		a.feedback.emit(pid, "You hold the %s in your off-hand.%s" % [ItemDefs.item_name(str(now["item"])).to_lower(), tail])
+	return {"ok": true, "action": "offhand_swap"}

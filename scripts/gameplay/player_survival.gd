@@ -151,7 +151,7 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	# Worn clothes never drop (Block, Q60): you respawn wearing them. Carried
 	# starting clothes go back on if their slot is free.
 	var kept: Array = (inv.get("worn", []) as Array).duplicate()
-	for addr in ["back:0"] + hotbar_addrs(inv):
+	for addr in ["back:0", "offhand:0"] + hotbar_addrs(inv):
 		var st = Inventory.get_slot(inv, addr)
 		if st == null:
 			continue
@@ -248,6 +248,7 @@ static func eat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	var msg := "You eat the %s (%+d kcal)." % [name, roundi(kcal)]
 	if bad > 0.0:
 		msg += "  It was going off: your stomach turns (health %d). Boil spoiling food to make it safe." % roundi(Survival.health(v))
+	msg += WildFoods.after_eating(a, pid, v, item)
 	a.feedback.emit(pid, msg)
 	return {"ok": true, "action": "eat", "item": item, "spoiled": bad}
 

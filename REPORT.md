@@ -5,7 +5,7 @@
 - Smoke test **597 / 597 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles; 9 for the fire pit and ash; 12 for water containers; 14 for boiling; 27 for hot stones; 13 for the drying rack; 11 for fire-hardening; 11 for spruce resin glue; 12 for the stone knife; 10 for wild plants; 8 for cattail roots).
 - The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop. Since patch 2.1 it presses the real keys (right-click, E, Tab, F6, Esc, G) and exits with an error if a check fails; patch 2.2 adds the HUD prompts and the field guide.
 
-**Saves:** the save format is now version 14 (version 14, storage: the M4 food stores became grid storage entities; version 13, M4.1 coppice shifts generated entity ids; version 12, world details: springs, fords and marsh plants change the generated entity ids; version 11, moving water, saves pending water flow, floating items' step and breath; version 10, block storage rework, saves chunk palettes as block names; version 9, world generation phase 1, saves generated entities as changes only; version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
+**Saves:** the save format is now version 17 (version 17, the off-hand slot and maps; version 16, wear slots; version 15, plant growth stages; version 14, storage: the M4 food stores became grid storage entities; version 13, M4.1 coppice shifts generated entity ids; version 12, world details: springs, fords and marsh plants change the generated entity ids; version 11, moving water, saves pending water flow, floating items' step and breath; version 10, block storage rework, saves chunk palettes as block names; version 9, world generation phase 1, saves generated entities as changes only; version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
 
 ## Decisions made for this milestone
 
@@ -157,6 +157,17 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
 
+## Also in this build: Stone Age maps and the off-hand (first draft)
+
+Asked for by Block (his features document, his four Stone Age tiers and his concept art). The plan and every number still open are in `ROADMAP.md` under "Maps" (questions 50 and 70 to 74).
+
+- **Off-hand slot:** F swaps the held hotbar item into the off-hand (`Hands`). It shows right of the hotbar and on the Tab screen beside the Back slot. Two-handed items can't go there, and while it holds something, two-handed work (two-handed tools, knapping, carving, hewing, wedges, weaving, felling and splitting, marking a map) is refused with a message saying to put it away.
+- **Four maps:** crude stone (from a fieldstone and a hammerstone), birch bark, a thin wooden slab with a cord (optional ochre), and a bound book of four wooden leaves on a pole spine (optional ochre).
+- **Marking:** hold R with a map in hand. After a few strokes it marks what's within sight onto the page (water, bare rock, hills; forest from bark up; your fires, storage and traps on the wooden maps) and your arrow in your colour. A page is laid out where you first mark it; quality sets how much it covers. Bark marks fade after 20 game days.
+- **Reading:** M opens the map. The wooden slab in the off-hand is a live minimap at the top right: it marks as you walk and your arrow moves with you. The bound map's four pages turn by hand and can be named.
+- **Art:** icons, held models (main hand and off-hand) and a look per tier on the map screen. Preview: `previews/maps/maps_preview_v1.png` in the project files.
+- **Tests:** 39 new smoke checks (`_test_offhand_and_maps`; 1164 pass in all). Save version 17 (the off-hand slot in every inventory, maps on their stacks).
+
 ## Also in this build: world details (first draft)
 
 Asked for by Block (2026-12-16). Smoke test 861 / 861 after merging main (20 new checks), boot test done.
@@ -265,6 +276,13 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 - `player_survival.gd` (`PlayerSurvival`): stepping the meters and fires, warmth, water depth, death and respawn, eating, drinking and sleeping.
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
+
+## Also in this build: M4.1 batch 4 step 2, bone working (first draft)
+
+- Bone is now a material (`edge_retention` 35, half of chert). A role can list `also` categories (`GameData.role_takes`): `cutting_edge` takes bone, so a spear point ground from a bone splinter is the same item in bone, with half the durability.
+- New items: bone splinter (a hammerstone cracks a bone into 3), bone awl, eyed bone needle (both `stitch` tools; the needle is faster) and pressure flaker (`flake`). Bone is ground on a stone surface.
+- The spear point and scraper recipes are now steps, with an optional "pressure-flake the edges" step (x1.08) when a flaker is carried. The fur cloak, foot wraps and mitts have an optional "stitch the seams" step (x1.1) when an awl or needle is carried.
+- 4 icons (generator `icons_m41.py bone`); 9 new smoke checks. Smoke 1041 / 0, boot test clean.
 
 ## Also in this build: M4.1 batch 4 step 1, tool forms, stone-tipped spear and birch tar (first draft)
 

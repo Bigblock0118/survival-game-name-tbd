@@ -7,7 +7,7 @@ extends Node
 ## cuts, placing), Felling (trees), Gathering (bark, timber, plants), Settling
 ## (slumping, items settling), Workpieces (crafting), Fires (fire), Firewood
 ## (splitting and kindling), Woodpiles (drying wood), WaterContainers, Storage
-## (placed baskets and boxes) and PlayerSurvival (the M3 meters, death, eating, drinking and sleeping).
+## (placed baskets and boxes), Hands (the off-hand), Maps and PlayerSurvival (the M3 meters, death, eating, drinking and sleeping).
 ## The tool used is always the item in the player's selected hotbar slot,
 ## read here, never claimed by the caller. Tools wear with use.
 ## In solo it runs in-process; for co-op these calls become client->server
@@ -69,6 +69,13 @@ func update_player_position(id: int, pos: Vector3) -> void:
 	if d < 3.0:   # larger jumps are teleports (respawn, load), not walking
 		players[id]["move_m"] = float(players[id].get("move_m", 0.0)) + d
 	players[id]["pos"] = pos
+
+
+## Which way the player faces (radians about +Y, the camera yaw), for the
+## position arrow on maps.
+func update_player_facing(id: int, yaw: float) -> void:
+	if players.has(id):
+		players[id]["yaw"] = yaw
 
 
 func vitals(id: int) -> Dictionary:
@@ -364,8 +371,14 @@ func request_swing(pid: int, target: Dictionary) -> Dictionary:
 	var ht := held_tool(pid)
 	match target.get("kind", ""):
 		"entity":
+			var busy := Hands.swing_reason(self, pid, ht[0], entities.get_entity(int(target["id"])))
+			if busy != "":
+				return _fail(pid, busy)
 			return _swing_entity(pid, ht[0], ht[1], int(target["id"]))
 		"voxel":
+			var busy_v := Hands.busy_reason(self, pid, ht[0])
+			if busy_v != "":
+				return _fail(pid, busy_v)
 			var mc: Vector3i = target["micro"]
 			if world.is_shape_state(world.get_micro(mc.x, mc.y, mc.z)):
 				return Shapes.take_down(self, pid, mc)
@@ -445,6 +458,7 @@ func tick(delta: float) -> void:
 	survive_now()
 	WaterFlow.step(self)
 	FloatingItems.step_all(self)
+	Maps.step_live(self)
 	if _settle_next.is_empty():
 		_settle_accum = 0.0
 		return
@@ -542,8 +556,14 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return Mortars.interact(self, pid, int(target["id"]), e)
 				"trap":
 					return Traps.interact(self, pid, int(target["id"]), e)
+				"beehive":
+					return Bees.interact(self, pid, int(target["id"]), e)
+			if Bees.has_hive(e):
+				return Bees.gather(self, pid, int(target["id"]), e)
 			if Embers.fungus_left(e) > 0:
 				return Embers.gather(self, pid, int(target["id"]), e)
+			if WildFoods.grubs_left(e) > 0:
+				return WildFoods.gather_grubs(self, pid, int(target["id"]), e)
 			feedback.emit(pid, TreeLogic.describe(e))
 			return {"ok": true, "action": "inspect"}
 		"voxel":
@@ -579,6 +599,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 	if st == null:
 		return _fail(pid, "Nothing selected to place.")
 	var item: String = st["item"]
+	if item == "honeycomb" and Bees.wants_mead(self, pid, target):
+		return Bees.start_mead(self, pid, addr)
 	if Sealing.is_pitch(item) and Sealing.wants(self, pid, target):
 		return Sealing.seal(self, pid, addr, target)
 	if target.get("kind", "") == "entity":
@@ -589,6 +611,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 			if Embers.is_ember(item):
 				return Embers.light(self, pid, int(target["id"]), fe, addr)
 			return Fires.add(self, pid, int(target["id"]), fe, addr)
+		if Embers.is_ember(item) and Bees.is_home(fe):
+			return Bees.smoke(self, pid, int(target["id"]), fe)
 		if fe.get("type", "") == "woodpile":
 			return Woodpiles.add(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "vessel":
@@ -599,12 +623,16 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 			return Storage.put(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "mortar":
 			return Mortars.add(self, pid, int(target["id"]), fe, addr)
+		if fe.get("type", "") == "beehive" and item == "beeswax":
+			return Bees.bait(self, pid, int(target["id"]), fe, addr)
 	if Traps.is_trap_item(item):
 		return Traps.set_trap(self, pid, addr, target)
 	if Storage.wants_pit(self, pid, item, target):
 		return Storage.line_pit(self, pid, addr, target)
 	if Mortars.is_mortar_item(item):
 		return Mortars.set_down(self, pid, addr, target)
+	if Bees.is_hive_item(item):
+		return Bees.set_down(self, pid, addr, target)
 	if Embers.is_ember(item):
 		return Embers.not_here(self, pid, addr)
 	if DryingRacks.is_rack_item(item):
@@ -689,6 +717,28 @@ func request_select(pid: int, index: int) -> Dictionary:
 	inv["sel"] = posmod(index, Inventory.hotbar_size(inv))
 	inventory_changed.emit(pid)
 	return {"ok": true, "action": "select", "sel": inv["sel"]}
+
+
+## F: swap the held hotbar item with the off-hand (Hands).
+func request_offhand_swap(pid: int) -> Dictionary:
+	return Hands.swap(self, pid)
+
+
+## Hold R: one stroke of marking the map in hand (Maps).
+func request_map_stroke(pid: int) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return Maps.stroke(self, pid)
+
+
+## Turn the map in slot `addr` forward (+1) or back (-1) a page.
+func request_map_page(pid: int, addr: String, delta: int) -> Dictionary:
+	return Maps.turn_page(self, pid, addr, delta)
+
+
+## Name the page the map in slot `addr` is open at ("" clears it).
+func request_map_name(pid: int, addr: String, text: String) -> Dictionary:
+	return Maps.name_page(self, pid, addr, text)
 
 
 ## Shift-click: send a stack between the hotbar and the basket.

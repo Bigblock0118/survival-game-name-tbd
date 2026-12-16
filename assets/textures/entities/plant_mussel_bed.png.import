@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://c2c531wbow2jm"
+path="res://.godot/imported/plant_mussel_bed.png-1ca0b0ac6fe6869948a64e59b7016dab.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_mussel_bed.png"
+dest_files=["res://.godot/imported/plant_mussel_bed.png-1ca0b0ac6fe6869948a64e59b7016dab.image"]
+
+[params]
+

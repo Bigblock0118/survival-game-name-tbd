@@ -43,7 +43,7 @@ static func regrow_left(a: GameAuthority, e: Dictionary) -> float:
 	if not plant_picked(e):
 		return 0.0
 	var d := GameData.plant(e["species"])
-	return maxf(0.0, float(e["picked_h"]) + float(d.get("regrow_days", 3.0)) * 24.0 - a.clock.hours)
+	return maxf(0.0, float(e["picked_h"]) + float(d.get("regrow_days", 3.0)) * 24.0 * float(e.get("regrow_mult", 1.0)) - a.clock.hours)
 
 
 ## What E on the patch gives now: [{item, count, material, condition}],
@@ -168,8 +168,14 @@ static func _gather(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dicti
 		e["left"] = left
 	if not plant_picked(e):
 		e["picked_h"] = a.clock.hours
+		if Bees.pollinated(a, e):
+			e["regrow_mult"] = float(Bees.forage_cfg()["pollinated_regrow"])
+		else:
+			e.erase("regrow_mult")
 	a.entities.changed(id)
 	var tip := ""
+	if str(GameData.plant(e["species"]).get("tip", "")) != "":
+		tip = "  " + str(GameData.plant(e["species"])["tip"])
 	if e["species"] == "nettle":
 		tip = "  Spread the stalks on the ground for a day to ret before twisting cordage; boil the tops to eat them."
 	a.feedback.emit(pid, "Gathered %s.%s%s" % [", ".join(got), "  No room for the rest: it's still on the plant." if not left.is_empty() else "", tip])
@@ -368,6 +374,8 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 					a.entities.changed(id)
 			"mortar":
 				Mortars.step_food(a, e, hours, a.clock.hours)
+			"beehive":
+				Bees.check_swarm(a, id, e)
 			"storage":
 				if Storage.step(a, e, hours, a.clock.hours):
 					a.entities.changed(id)
