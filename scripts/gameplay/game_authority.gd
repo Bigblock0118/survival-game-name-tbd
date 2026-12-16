@@ -113,9 +113,24 @@ func load_speed_factor(pid: int) -> float:
 	return lerpf(1.0, float(c["slowest_speed"]), clampf((w - lo) / maxf(hi - lo, 0.001), 0.0, 1.0))
 
 
-## Movement speed multiplier: carried weight times the body's state.
+## Movement speed multiplier: carried weight times the body's state times
+## worn clothing (Clothing.mobility).
 func speed_factor(pid: int) -> float:
-	return load_speed_factor(pid) * Survival.speed_mult(vitals(pid))
+	return load_speed_factor(pid) * Survival.speed_mult(vitals(pid)) * Clothing.mobility(Inventory.worn_stacks(inventory(pid)))
+
+
+## The player's body ("male" or "female", PlayerModel.BODIES; Block, Q62).
+func body_of(pid: int) -> String:
+	return str(players[pid].get("body", "male")) if players.has(pid) else "male"
+
+
+## Choose the body shown on the equipment screen (and to others in co-op).
+func request_set_body(pid: int, body: String) -> Dictionary:
+	if not players.has(pid) or not body in PlayerModel.BODIES:
+		return _fail(pid, "Unknown body.")
+	players[pid]["body"] = body
+	inventory_changed.emit(pid)
+	return {"ok": true, "action": "body"}
 
 
 func can_sprint_load(pid: int) -> bool:

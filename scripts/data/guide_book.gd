@@ -283,7 +283,8 @@ static func auto(name: String) -> String:
 				Units.temp(float(c["night_min_c"])), _clock(float(c["coldest_hour"])), Units.temp(float(c["day_max_c"])), _clock(float(c["warmest_hour"]))])
 		"comfort":
 			var b := Survival.cfg("body")
-			lines.append("In your starting clothes you need at least [b]%s[/b]. These raise it:" % Units.temp(float(b["comfort_c"])))
+			var dressed := float(b["comfort_c"]) + Clothing.comfort_shift(Inventory.starting_clothes(), 0.0)
+			lines.append("In your starting clothes you need at least [b]%s[/b] (%s with nothing on). Warmer clothes lower it. These raise it:" % [Units.temp(dressed, 0), Units.temp(float(b["comfort_c"]), 0)])
 			lines.append("  •  being wet: up to %s when soaked" % Units.temp_diff(float(Survival.cfg("wetness")["comfort_penalty_c"]), -1, true))
 			var nu := Survival.cfg("nutrition")
 			for g in Survival.GROUPS:

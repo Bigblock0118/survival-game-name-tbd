@@ -53,7 +53,7 @@ func setup(a: GameAuthority, p: Player) -> void:
 	var you_col := VBoxContainer.new()
 	you_col.add_child(_caption("Worn (drag clothing onto a slot)"))
 	_you = EquipmentView.new()
-	_you.build(_new_slot)
+	_you.build(_new_slot, func(b: String) -> void: authority.request_set_body(pid, b))
 	you_col.add_child(_you)
 	cols.add_child(you_col)
 	var left := VBoxContainer.new()
@@ -183,7 +183,7 @@ func refresh() -> void:
 		for i in n:
 			_pack_grid.add_child(_new_slot("pack:%d" % i))
 	_pack_title.text = "Basket (%d slots)" % n if n > 0 else "No basket worn: put one on the Back slot"
-	_you.refresh(inv)
+	_you.refresh(inv, authority.body_of(pid), EquipmentView.totals_text(authority.vitals(pid), Inventory.worn_stacks(inv)))
 	var sel := Inventory.selected_addr(inv)
 	for addr in _slots:
 		(_slots[addr] as ItemSlot).show_stack(Inventory.get_slot(inv, addr), addr == sel)
@@ -276,6 +276,7 @@ func _show_details() -> void:
 		for c in st["contents"]:
 			if c != null:
 				lines.append("  contains: " + Inventory.label(c))
+	lines.append_array(Clothing.describe(st, float(authority.vitals(pid).get("wet", 0.0))))
 	lines.append("Weight here: %s" % Units.mass(Inventory.stack_weight(st)))
 	_details.text = "\n".join(lines)
 

@@ -2739,7 +2739,9 @@ func _test_wear_slots() -> void:
 	vv["wet"] = 0.0
 	var inv2 := Inventory.create()
 	var base_need := Survival.comfort_c(vv, Inventory.worn_stacks(inv2))
-	check(_approx(base_need, Survival.comfort_c(vv)), "the starting clothes are the baseline the comfort temperature assumes")
+	check(_approx(base_need, Survival.comfort_c(vv)), "with no clothes given, the comfort temperature assumes the starting clothes")
+	var naked := Survival.comfort_c(vv, [])
+	check(naked > base_need and naked - base_need <= 1.5, "the starting clothes give a very small amount of warmth (%s)" % Units.temp_diff(naked - base_need, 1))
 	inv2["worn"][Inventory.WORN_SLOTS.find("jacket")] = {"item": "fur_cloak", "count": 1, "q": 60.0}
 	check(Survival.comfort_c(vv, Inventory.worn_stacks(inv2)) < base_need - 3.0, "a worn fur cloak lowers the warmth you need")
 	var body := PlayerModel.build(Inventory.worn_ids(Inventory.create()))
@@ -2751,21 +2753,73 @@ func _test_wear_slots() -> void:
 	ev.build(func(addr: String, hint: String) -> ItemSlot:
 		made.append(addr)
 		return ItemSlot.new().setup(addr, true, hint))
-	ev.refresh(Inventory.create())
+	ev.refresh(Inventory.create(), "male", EquipmentView.totals_text(vv, Inventory.worn_stacks(Inventory.create())))
 	check(made.size() == Inventory.WORN_SLOTS.size() and ev.model() != null, "the equipment view lays out every wear slot and shows the body")
+	check(ev.totals().contains("Mobility") and ev.totals().contains("warmth"), "the equipment view shows the clothing totals (%s)" % ev.totals().replace("\n", " / "))
+	ev.refresh(Inventory.create(), "female")
+	check(ev.model() != null and str(ev.model().get_meta("body", "")) == "female" and ev.body_pick().selected == 1, "picking the female body redraws it")
 	ev.free()
+	# The female body (Block, Q62): loincloth, bra and long hair, a little shorter.
+	var fem := PlayerModel.build({}, Callable(), "female")
+	var fhi := -INF
+	for mi in _meshes(fem):
+		fhi = maxf(fhi, (_model_xform(mi) * mi.get_aabb()).end.y)
+	check(fem.has_node("hips/torso/bra") and fem.has_node("hips/torso/neck/long_hair") and fhi < PlayerModel.HEIGHT - 0.05 and fhi > 1.55,
+		"the female body wears a bra, has long hair and is about %s tall" % Units.length(fhi))
+	check(fem.has_node("hips/torso/shoulder_l/elbow_l") and fem.has_node("hips/hip_r/knee_r"), "the female body has the same joints")
+	fem.free()
+	# Clothing condition and mobility (Block, Q57).
+	var cloak := Quality.make_stack("fur_cloak")
+	check(cloak.has("dur") and Clothing.mobility([cloak]) < 1.0 and Clothing.mobility(Inventory.worn_stacks(Inventory.create())) == 1.0,
+		"a fur cloak has a condition and slows you a little; the starting clothes don't")
+	var thin := cloak.duplicate(true)
+	thin["dur"] = maxi(1, int(Durability.max_of(thin) / 5))
+	check(Clothing.warmth(thin, 0.0) < Clothing.warmth(cloak, 0.0), "worn-thin clothing keeps less warmth")
+	var lines := Clothing.describe(cloak, 0.0)
+	check(lines.size() >= 2 and " ".join(lines).contains("Mobility"), "clothing details show its warmth and mobility")
 
 
 func _test_wear_death() -> void:
-	print("-- wear slots: death")
-	# Death: the starting clothes come back fresh and aren't left where you fell.
+	print("-- wear slots: death, wear and spilling, body choice")
+	# Death (Block, Q60): worn clothes never drop; you respawn wearing them.
 	var saved_p: Dictionary = authority.players[1].duplicate(true)
 	authority.players[1]["inv"] = Inventory.create()
+	authority.players[1]["inv"]["worn"][Inventory.WORN_SLOTS.find("jacket")] = Quality.make_stack("fur_cloak")
 	var before: int = authority.entities.entities.size()
 	PlayerSurvival.die(authority, 1, "test")
 	var after_worn := Inventory.worn_ids(authority.inventory(1))
-	check(after_worn.get("shirt", "") == "rough_fibre_tunic" and after_worn.size() >= 3, "after death you wear fresh starting clothes")
-	check(authority.entities.entities.size() == before, "the starting clothes aren't dropped where you died")
+	check(after_worn.get("shirt", "") == "rough_fibre_tunic" and after_worn.get("jacket", "") == "fur_cloak", "after death you still wear your clothes, the fur cloak too")
+	check(authority.entities.entities.size() == before, "worn clothes aren't dropped where you died")
+	# Clothing wears with time worn, faster when working; at 0 it falls apart.
+	var inv := authority.inventory(1)
+	var ji := Inventory.WORN_SLOTS.find("jacket")
+	var full := int(inv["worn"][ji]["dur"])
+	GearWear.step(authority, 1, 10.0, 0.0)
+	var idle := full - int(inv["worn"][ji]["dur"])
+	GearWear.step(authority, 1, 10.0, 1.0)
+	var busy := full - idle - int(inv["worn"][ji]["dur"])
+	check(idle >= 9 and busy > idle, "a worn cloak wears with time, faster while you work (%d vs %d hours)" % [busy, idle])
+	inv["worn"][ji]["dur"] = 1
+	GearWear.step(authority, 1, 2.0, 0.0)
+	check(inv["worn"][ji] == null, "worn-out clothing falls apart")
+	check(inv["worn"][Inventory.WORN_SLOTS.find("shirt")] != null and not inv["worn"][Inventory.WORN_SLOTS.find("shirt")].has("dur"),
+		"the starting clothes never wear out")
+	# A worn basket wears too, and spills when it breaks (Block, Q44).
+	var basket := Quality.make_stack("grass_basket")
+	basket["contents"] = []
+	basket["contents"].resize(int(GameData.item("grass_basket")["container"]["slots"]))
+	basket["contents"][0] = Quality.make_stack("stick")
+	inv["back"][0] = basket
+	var grass_life := Durability.max_of(basket)
+	check(grass_life < Durability.max_of(Quality.make_stack("bark_basket")) and Durability.max_of(Quality.make_stack("bark_basket")) < Durability.max_of(Quality.make_stack("pack_frame")),
+		"a grass basket wears out before a bark basket, and that before a pack frame")
+	var n0: int = authority.entities.entities.size()
+	basket["dur"] = 1
+	GearWear.step(authority, 1, 2.0, 0.0)
+	check(inv["back"][0] == null and authority.entities.entities.size() == n0 + 1, "a worn-out basket breaks and spills what was in it")
+	# The body choice is the player's own and goes through the authority.
+	authority.request_set_body(1, "female")
+	check(authority.body_of(1) == "female" and authority.request_set_body(1, "elf").get("ok", false) == false, "you can pick the female body; unknown bodies are refused")
 	for k in saved_p:
 		authority.players[1][k] = saved_p[k]
 	authority.inventory_changed.emit(1)

@@ -163,7 +163,11 @@ static func describe(st: Dictionary) -> PackedStringArray:
 			lines.append("Stack average %d (items of the same tier averaged)" % roundi(q))
 	if d.has("tool") and q >= 0.0:
 		lines.append("Work speed x%.2f from quality" % tool_speed(q))
-	if st.has("dur"):
+	if st.has("dur") and d.has("wear"):
+		# Worn things count game hours of wear (GearWear), not uses.
+		lines.append("Condition %d%%: about %d game hours of wear left (x%.2f from quality)" % [roundi(Durability.fraction(st) * 100.0),
+			int(st["dur"]), float(Durability.max_of(st)) / maxf(1.0, Durability.base_of(st["item"]))])
+	elif st.has("dur"):
 		lines.append("Durability %d / %d uses (x%.2f from quality)" % [int(st["dur"]), Durability.max_of(st),
 			float(Durability.max_of(st)) / maxf(1.0, Durability.base_of(st["item"]))])
 	if d.has("container"):
