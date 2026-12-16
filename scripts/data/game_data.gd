@@ -337,6 +337,7 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	_validate_survival(db["survival"], errors)
 	_validate_fire(db, errors)
 	_validate_plant_species(db, errors)
+	_validate_plant_spread(db, errors)
 	_validate_plants(db, errors)
 	_validate_animals(db, errors)
 	var rot: String = db["survival"].get("spoilage", {}).get("rotten_item", "")
@@ -455,6 +456,9 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 		var cl: Array = d.get("cluster", [1, 1, 0.0])
 		if cl.size() != 3 or int(cl[0]) < 1 or int(cl[1]) < int(cl[0]) or float(cl[2]) < 0.0:
 			errors.append("%s: cluster must be [min >= 1, max >= min, radius_m >= 0]" % w)
+		var spr: Dictionary = d.get("spread", {})
+		if not spr.is_empty() and (float(spr.get("per_day", -1.0)) < 0.0 or float(spr.get("radius_m", 0.0)) <= 0.0 or float(spr.get("crowd_m", 0.0)) <= 0.0 or int(spr.get("crowd", 0)) < 1):
+			errors.append("%s: spread needs per_day >= 0, radius_m and crowd_m above 0, crowd >= 1" % w)
 		if float(d.get("patch_cover", 1.0)) <= 0.0 or float(d.get("patch_cover", 1.0)) > 1.0 or float(d.get("young_share", 0.0)) < 0.0 or float(d.get("young_share", 0.0)) > 1.0:
 			errors.append("%s: patch_cover must be in (0, 1] and young_share in [0, 1]" % w)
 		if (d.get("gives", []) as Array).is_empty():
@@ -464,6 +468,13 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 				errors.append("%s: gives unknown item '%s' or a count below 1" % [w, g.get("item", "")])
 			elif items[g["item"]].get("stage", "") == "raw" and not (db["materials"].has(g.get("material", "")) and db["conditions"].has(db["materials"][g["material"]].get("category", ""))):
 				errors.append("%s: raw stock '%s' needs a known material and condition" % [w, g["item"]])
+
+
+static func _validate_plant_spread(db: Dictionary, errors: Array[String]) -> void:
+	var sp: Dictionary = db["plants"].get("spread", {})
+	for k in ["check_hours", "near_player_m", "max_new_stands", "creep_per_day", "sod_root_hours"]:
+		if float(sp.get(k, -1.0)) <= 0.0:
+			errors.append("plants.json spread: %s must be above 0" % k)
 
 
 static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:

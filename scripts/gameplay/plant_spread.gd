@@ -1,0 +1,199 @@
+class_name PlantSpread
+extends RefCounted
+## Plants spreading over time (decided by Block, 2026-12-16; first draft).
+## Every "check_hours" of game time, grown wild plant patches near a player
+## may seed a new young stand close by, on the same kind of ground, unless
+## that species is already crowded there; and bare dirt the player has
+## opened up next to grass, or cut sod laid down, slowly turns back into a
+## grass block (tall grass then grows in on it). Numbers live in
+## data/plants.json "spread" and in each species' "spread". State lives in
+## GameAuthority.grass: "bare" (Vector2i column -> game hour first seen) and
+## "spread_h" (when plants last spread). Called by GameAuthority.cure_now.
+
+const SIDES := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+const SALT := 977
+
+
+static func cfg() -> Dictionary:
+	return GameData.plants_cfg("spread")
+
+
+## Run whatever spreading is due. Cheap when nothing is.
+static func step(a: GameAuthority) -> void:
+	note_edits(a)
+	var c := cfg()
+	var every := float(c["check_hours"])
+	var last := float(a.grass.get("spread_h", -1.0))
+	if last < 0.0:
+		a.grass["spread_h"] = a.clock.hours
+		return
+	var due := floori((a.clock.hours - last) / every)
+	if due <= 0:
+		return
+	var hours := float(mini(due, 8)) * every   # long sleeps catch up a little, not forever
+	a.grass["spread_h"] = last + float(due) * every
+	seed_plants(a, hours)
+	creep_grass(a, hours)
+
+
+# --- plants seeding new stands ----------------------------------------------
+
+## Each grown patch near a player seeds a new young stand with its species'
+## chance per game day, scaled to `hours`.
+static func seed_plants(a: GameAuthority, hours: float) -> int:
+	var c := cfg()
+	var near_m := float(c["near_player_m"])
+	var made := 0
+	var born := 0
+	for e in a.entities.of_type("plant"):
+		if e.has("spread_born"):
+			born += 1
+	var cap := int(c["max_new_stands"])
+	var parents: Array = []
+	for e in a.entities.of_type("plant"):
+		var sp: Dictionary = GameData.plant(e["species"]).get("spread", {})
+		if sp.is_empty() or Gathering.plant_picked(e) or not PlantGrowth.ready(e, a.clock.hours):
+			continue
+		if not _near_player(a, e["pos"], near_m):
+			continue
+		parents.append(e)
+	for e in parents:
+		if born + made >= cap:
+			break
+		var sp: Dictionary = GameData.plant(e["species"])["spread"]
+		var chance := float(sp["per_day"]) * hours / 24.0
+		if _roll(e, a.clock.hours, 1) >= chance:
+			continue
+		var at := _site_near(a, e, float(sp["radius_m"]))
+		if at == Vector3.INF:
+			continue
+		if a.entities.near(at, float(sp["crowd_m"]), "plant").filter(func(o): return o["species"] == e["species"]).size() >= int(sp["crowd"]):
+			continue
+		var n := Gathering.make_plant(e["species"], at)
+		n["sown_h"] = a.clock.hours
+		n["spread_born"] = true
+		a.entities.add(n)
+		made += 1
+	return made
+
+
+static func _near_player(a: GameAuthority, p: Vector3, r: float) -> bool:
+	for pid in a.players:
+		var pp: Vector3 = a.players[pid]["pos"]
+		if Vector2(pp.x - p.x, pp.z - p.z).length() <= r:
+			return true
+	return false
+
+
+## 0-1 roll for a patch at a moment: deterministic, so a save reloaded at the
+## same hour spreads the same way.
+static func _roll(e: Dictionary, hours: float, k: int) -> float:
+	var p: Vector3 = e["pos"]
+	return WorldGenerator.hash3(floori(p.x * 2.0) + k * 31, SALT + floori(hours), floori(p.z * 2.0), 4099)
+
+
+## A free spot for a new stand within r of the parent, on the same kind of
+## ground (the same top block, under water for plants rooted in the shallows,
+## and about as far from water for plants that keep to the shore), with no
+## plant already on that block. Vector3.INF if the try finds none.
+static func _site_near(a: GameAuthority, e: Dictionary, r: float) -> Vector3:
+	var w := a.world
+	var p: Vector3 = e["pos"]
+	var where := String(GameData.plant(e["species"]).get("where", ""))
+	var px := floori(p.x)
+	var pz := floori(p.z)
+	var ptop := _top(w, px, pz)
+	for t in 3:
+		var ang := _roll(e, a.clock.hours, 2 + t) * TAU
+		var d := 0.8 + _roll(e, a.clock.hours, 7 + t) * maxf(0.0, r - 0.8)
+		var x := floori(p.x + cos(ang) * d)
+		var z := floori(p.z + sin(ang) * d)
+		if Vector2i(x, z) == Vector2i(px, pz) or x < 1 or z < 1 or x >= w.size_blocks.x - 1 or z >= w.size_blocks.z - 1:
+			continue
+		var top := _top(w, x, z)
+		if top.is_empty() or ptop.is_empty() or int(top["block"]) != int(ptop["block"]) or bool(top["wet"]) != bool(ptop["wet"]):
+			continue
+		if where in ["marsh", "stream_edge", "bank", "valley"]:
+			var wd := w.water_dist[x + z * w.size_blocks.x]
+			var pd := w.water_dist[px + pz * w.size_blocks.x]
+			if absf(wd - pd) > 2.0:
+				continue
+		var at := Vector3(x + 0.5, int(top["y"]) + 1, z + 0.5)
+		if not a.entities.near(at, 0.75, "plant").is_empty():
+			continue
+		return at
+	return Vector3.INF
+
+
+## The ground a plant would root in at column (x, z): its top solid block,
+## whether a block of water stands on it (exactly one: deeper water roots
+## nothing), and its y. Empty when nothing can root there.
+static func _top(w: VoxelWorld, x: int, z: int) -> Dictionary:
+	var y := w.surface_block_y(x, z)
+	var b := w.get_block(x, y, z)
+	if b == VoxelDefs.SUBDIV:
+		return {}
+	var above := w.get_block(x, y + 1, z)
+	var wet := above == VoxelDefs.WATER
+	if wet and w.get_block(x, y + 2, z) == VoxelDefs.WATER:
+		return {}
+	if not wet and above != VoxelDefs.AIR:
+		return {}
+	return {"block": b, "y": y, "wet": wet}
+
+
+# --- grass creeping back -----------------------------------------------------
+
+const BARE_BLOCKS := [VoxelDefs.DIRT, VoxelDefs.CUT_DIRT, VoxelDefs.CUT_SOD]
+
+
+## Columns the player edited (and their neighbours) become candidates for
+## grass to creep back onto.
+static func note_edits(a: GameAuthority) -> void:
+	var bare: Dictionary = a.grass["bare"]
+	for b in a.world.take_growth_edits():
+		for d in [Vector2i.ZERO] + SIDES:
+			var k: Vector2i = Vector2i(b.x, b.z) + d
+			if not bare.has(k) and a.world.in_bounds_block(k.x, 0, k.y):
+				bare[k] = a.clock.hours
+
+
+## Turn bare candidates back into grass: laid cut sod roots in after
+## "sod_root_hours"; open dirt next to a grass block turns with chance
+## "creep_per_day". Candidates that aren't bare dirt or sod are dropped.
+static func creep_grass(a: GameAuthority, hours: float) -> int:
+	var c := cfg()
+	var bare: Dictionary = a.grass["bare"]
+	var w := a.world
+	var turned := 0
+	for k in bare.keys():
+		var y := w.surface_block_y(k.x, k.y)
+		var b := w.get_block(k.x, y, k.y)
+		if not b in BARE_BLOCKS or w.get_block(k.x, y + 1, k.y) != VoxelDefs.AIR:
+			bare.erase(k)
+			continue
+		var turn := false
+		if b == VoxelDefs.CUT_SOD:
+			turn = a.clock.hours - float(bare[k]) >= float(c["sod_root_hours"])
+		elif _grass_beside(w, k, y):
+			var chance := float(c["creep_per_day"]) * hours / 24.0
+			turn = WorldGenerator.hash3(k.x, SALT + floori(a.clock.hours), k.y, 8191) < chance
+		if turn:
+			w.set_block(k.x, y, k.y, VoxelDefs.GRASS)
+			bare.erase(k)
+			# The new grass grows a stand in from nothing (TallGrass growth).
+			a.grass["cut"][k] = a.clock.hours
+			a.grass["version"] = int(a.grass["version"]) + 1
+			turned += 1
+	return turned
+
+
+static func _grass_beside(w: VoxelWorld, k: Vector2i, y: int) -> bool:
+	for d in SIDES:
+		var n: Vector2i = k + d
+		if not w.in_bounds_block(n.x, 0, n.y):
+			continue
+		for dy in [-1, 0, 1]:
+			if w.get_block(n.x, y + dy, n.y) == VoxelDefs.GRASS and w.get_block(n.x, y + dy + 1, n.y) == VoxelDefs.AIR:
+				return true
+	return false

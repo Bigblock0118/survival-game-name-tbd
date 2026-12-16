@@ -4304,6 +4304,76 @@ func _test_plant_growth() -> void:
 	var nm := (TallGrass.cfg()["models"] as Array).size()
 	check(models.size() == nm and seeds > 20, "all %d grass clump shapes grow (%d), and some stands carry seed heads (%d)" % [nm, models.size(), seeds])
 	check(TallGrassView.make_meshes().size() == nm + 1, "one clump mesh per grass shape, plus seed heads")
+	# Spreading over time (decided by Block): grown patches near a player seed
+	# young stands close by, up to a crowding limit.
+	var parent: Dictionary = {}
+	for pe in by.get("nettle", []):
+		if PlantGrowth.ready(pe, hours) and not Gathering.plant_picked(pe):
+			parent = pe
+			break
+	if not parent.is_empty():
+		_stand(parent["pos"])
+		var old_ids := {}
+		for o in entities.of_type("plant"):
+			old_ids[int(o["id"])] = true
+		var before := entities.of_type("plant").size()
+		var made := 0
+		var rounds: Array = []
+		for i in 40:
+			clock.hours += 0.1
+			var m := PlantSpread.seed_plants(authority, 24.0 * 30.0)
+			rounds.append(m)
+			made += m
+		var kids: Array = entities.of_type("plant").filter(func(o): return o.has("spread_born") and not old_ids.has(int(o["id"])))
+		check(made > 0 and kids.size() == made and entities.of_type("plant").size() == before + made, "grown plants near the player seed new stands (%d)" % made)
+		var kid: Dictionary = kids[0] if not kids.is_empty() else {}
+		check(not kid.is_empty() and not PlantGrowth.ready(kid, clock.hours) and kid.has("sown_h"),
+			"a new stand starts young and can't be picked yet (%s)" % (PlantGrowth.stage(kid, clock.hours) if not kid.is_empty() else "none"))
+		var early := int(rounds[0]) + int(rounds[1]) + int(rounds[2])
+		var late := int(rounds[37]) + int(rounds[38]) + int(rounds[39])
+		check(late < early, "seeding slows as the ground fills up and gets crowded (%d at first, %d later)" % [early, late])
+		var same := 0
+		for k in kids:
+			var kp: Vector3 = k["pos"]
+			var top := world.get_block(floori(kp.x), floori(kp.y) - 1, floori(kp.z))
+			var wet := world.get_block(floori(kp.x), floori(kp.y), floori(kp.z)) == VoxelDefs.WATER
+			if (top == VoxelDefs.GRASS or top == VoxelDefs.CLAY or top == VoxelDefs.SAND or top == VoxelDefs.GRAVEL or wet):
+				same += 1
+		check(same == kids.size(), "new stands root on ground like their parents' (%d of %d)" % [same, kids.size()])
+		var far := 0
+		for k in kids:
+			var near_p := false
+			for pid in authority.players:
+				if Vector2((k["pos"] as Vector3).x - authority.players[pid]["pos"].x, (k["pos"] as Vector3).z - authority.players[pid]["pos"].z).length() <= float(PlantSpread.cfg()["near_player_m"]) + 8.0:
+					near_p = true
+			if not near_p:
+				far += 1
+		check(far == 0, "plants only spread near a player")
+		for k in kids:
+			entities.remove(int(k["id"]))
+	# Grass creeps back onto bare dirt beside it; laid sod roots into grass.
+	var gs := _find_flat_site(150, 60)
+	check(gs != Vector3i(-1, -1, -1), "found a grass site for creeping grass")
+	if gs != Vector3i(-1, -1, -1):
+		world.take_growth_edits()
+		world.set_block(gs.x, gs.y, gs.z, VoxelDefs.DIRT)
+		world.set_block(gs.x + 2, gs.y, gs.z, VoxelDefs.CUT_SOD)
+		PlantSpread.note_edits(authority)
+		check(authority.grass["bare"].has(Vector2i(gs.x, gs.z)), "opened ground is noted for grass to creep back")
+		PlantSpread.creep_grass(authority, 1.0)
+		check(world.get_block(gs.x + 2, gs.y, gs.z) == VoxelDefs.CUT_SOD, "fresh sod is still cut sod")
+		clock.hours += float(PlantSpread.cfg()["sod_root_hours"]) + 1.0
+		PlantSpread.creep_grass(authority, 24.0 * 30.0)
+		check(world.get_block(gs.x, gs.y, gs.z) == VoxelDefs.GRASS and world.get_block(gs.x + 2, gs.y, gs.z) == VoxelDefs.GRASS,
+			"bare dirt beside grass turns to grass, and laid sod roots in")
+		check(TallGrass.at_block(authority, Vector3i(gs.x, gs.y, gs.z)) < 0.2 or TallGrass.stand_y(world, gs.x, gs.z) < 0,
+			"tall grass grows in from nothing on the new grass")
+
+		authority.grass["spread_h"] = clock.hours - float(PlantSpread.cfg()["check_hours"]) * 2.0
+		PlantSpread.step(authority)
+		check(float(authority.grass["spread_h"]) > clock.hours - float(PlantSpread.cfg()["check_hours"]), "spreading runs on its game-time schedule")
+		var saved := TallGrass.from_save(TallGrass.to_save(authority.grass))
+		check(saved.has("bare") and float(saved["spread_h"]) == float(authority.grass["spread_h"]), "spreading state survives a save")
 	_clear_inv()
 	authority.survival_frozen = false
 

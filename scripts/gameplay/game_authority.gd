@@ -413,6 +413,7 @@ func cure_now() -> void:
 	Gathering.cure_all(self, clock.hours - cured_until)
 	Embers.burn_out_carried(self)
 	Sealing.leak_carried(self, clock.hours - cured_until)
+	PlantSpread.step(self)
 	cured_until = clock.hours
 
 
