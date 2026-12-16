@@ -5,8 +5,10 @@ extends RefCounted
 ## through their seams at the item's leak_l_per_hour of game time; an optional
 ## last crafting stage ("seal": true) works spruce pitch into the seams, and
 ## the finished container is marked "sealed" and holds water indefinitely.
-## Every primitive container leaks until sealed (decided by Block): carried,
-## lying on the ground, a tub set down, or a pot on the fire. Leaking runs on
+## Leaking depends on how a container is made (decided by Block): its item's
+## leak_l_per_hour, 0 for watertight builds (folded bark, hide, carved wood).
+## A leaky one leaks until sealed: carried, lying on the ground, a tub set
+## down, or a pot on the fire. Leaking runs on
 ## the curing pass. A container can be sealed at any time (decided by Block):
 ## right-click with spruce pitch selected. Called through the authority.
 
