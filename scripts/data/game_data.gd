@@ -758,6 +758,8 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 		_err.call(w, "boil_minutes must be above 0")
 	if d.has("dries_into") and (not (db["items"] as Dictionary).has(d["dries_into"]) or float(d.get("dry_h", 0.0)) <= 0.0):
 		_err.call(w, "dries_into must name an item, with dry_h > 0 (game hours on a drying rack)")
+	if d.has("smokes_into") and (not (db["items"] as Dictionary).has(d["smokes_into"]) or float(d.get("smoke_h", 0.0)) <= 0.0 or not d.has("dries_into")):
+		_err.call(w, "smokes_into must name an item, with smoke_h > 0, on an item that hangs on the rack (dries_into)")
 	if d.has("spoil"):
 		var sp: Dictionary = d["spoil"]
 		if float(sp.get("keeps_h", 0.0)) <= 0.0 or float(sp.get("rots_h", 0.0)) <= 0.0:

@@ -431,6 +431,8 @@ static func _burn(e: Dictionary, pc: Dictionary) -> void:
 	var total := float(e["burn_h"]) + h
 	e["heat_v"] = (float(e["heat_v"]) * float(e["burn_h"]) + piece_heat(pc) * h) / maxf(total, 0.0001)
 	e["burn_h"] = total
+	if str(pc.get("material", "")) != "":
+		e["wood"] = pc["material"]   # what the fire smokes with (Smoking)
 
 
 ## Move the unlit pieces that can catch now into the fire. Returns the events

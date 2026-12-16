@@ -385,6 +385,8 @@
 		"chert": "Break chert rock with a hammerstone, then scoop up the fragments. Knappable nodules only come from the surface for now.",
 		"sod_block": "Cut out an intact grass block with a wooden spade.",
 		"dirt_block": "Cut out an intact dirt block with a wooden spade.",
+		"fish_smoked": "Hang {item:fish_raw} on a {item:drying_rack} set up beside a burning or glowing fire (right next to it): it smokes instead of drying, in about 16 game hours of smoke, and then keeps about two months. Hardwood smoke (birch, oak) gives the best fish; resinous spruce or pine leaves it bitter, with less food value.",
+		"meat_smoked": "Hang {item:meat_raw} on a {item:drying_rack} set up beside a burning or glowing fire (right next to it): it smokes in about 24 game hours of smoke, and then keeps about two months. Hardwood smoke gives the best meat; resinous spruce or pine leaves it bitter.",
 		"fish_dried": "Hang {item:fish_raw} on a {item:drying_rack} (right-click it onto the rack). It dries in about 30 game hours, faster in the sun or by a fire, and then keeps about a month. Boil it to cook it.",
 		"meat_dried": "Hang {item:meat_raw} on a {item:drying_rack}. It dries in about 36 game hours, faster in the sun or by a fire, and then keeps about a month.",
 		"cattail_root_dried": "Hang {item:cattail_root} on a {item:drying_rack}. It dries in about 48 game hours, faster in the sun or by a fire, and then keeps for months. Later it can be ground into flour.",

@@ -87,6 +87,7 @@ func _run() -> void:
 	_test_m4_ochre_glue()
 	_test_m4_sparks(_find_flat_site(242, 200))
 	_test_m4_heat_treating(_find_flat_site(236, 206))
+	_test_m4_smoking(_find_flat_site(230, 212))
 	_test_m4_embers(_find_flat_site(236, 176))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
@@ -4017,3 +4018,45 @@ func _test_m4_heat_treating(site: Vector3i) -> void:
 	check(r.get("action", "") == "heat_stone", "on a burning fire a nodule heats as a hot stone, not buried")
 	entities.remove(fid)
 	_clear_inv()
+
+
+func _test_m4_smoking(site: Vector3i) -> void:
+	print("-- M4 smoking food over a fire")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the smoking tests")
+	authority.survival_frozen = true
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	var f := Fires.make_fire(at)
+	f["stage"] = "fuel"
+	f["burn_h"] = 100.0
+	f["wood"] = "birch"
+	var fid := entities.add(f, true)
+	var rack := {"type": "rack", "pos": at + Vector3(1.0, 0, 0), "stacks": [Quality.make_stack("fish_raw"), Quality.make_stack("cattail_root")]}
+	var far := {"type": "rack", "pos": at + Vector3(4.0, 0, 0), "stacks": [Quality.make_stack("fish_raw")]}
+	var need := Smoking.smoke_hours("fish_raw")
+	DryingRacks.dry_food(authority, rack, need / 2.0, 12.0)
+	DryingRacks.dry_food(authority, far, need / 2.0, 12.0)
+	var fish: Dictionary = rack["stacks"][0]
+	check(float(fish.get("smoke", 0.0)) > 0.0 and float(fish.get("dry", 0.0)) == 0.0 and DryingRacks.describe(rack)[1].contains("Smoking"),
+		"raw fish on a rack beside a burning fire smokes rather than dries: %s" % DryingRacks.describe(rack)[1])
+	check(float(rack["stacks"][1].get("dry", 0.0)) > 0.0, "cattail root (no smoked form) still dries in the smoke")
+	check(float(far["stacks"][0].get("smoke", 0.0)) == 0.0 and float(far["stacks"][0].get("dry", 0.0)) > 0.0, "a rack away from the fire only dries")
+	DryingRacks.dry_food(authority, rack, need / 2.0 + 0.5, 12.0 + need)
+	fish = rack["stacks"][0]
+	check(fish["item"] == "fish_smoked" and not Spoilage.is_spoiling(fish) and is_equal_approx(float(fish["q"]), 100.0),
+		"after %d game hours of hardwood smoke it is smoked fish, fresh, full value" % roundi(need))
+	check(float(Spoilage.def_of("fish_smoked")["keeps_h"]) > float(Spoilage.def_of("fish_dried")["keeps_h"]) and need < float(GameData.item("fish_raw")["dry_h"]),
+		"smoking is quicker than drying and keeps longer")
+	# Resinous softwood smoke: bitter, less food value.
+	f = entities.get_entity(fid)
+	f["wood"] = "spruce"
+	var soft := {"type": "rack", "pos": at + Vector3(0, 0, 1.0), "stacks": [Quality.make_stack("meat_raw")]}
+	DryingRacks.dry_food(authority, soft, Smoking.smoke_hours("meat_raw") + 0.5, 40.0)
+	var meat: Dictionary = soft["stacks"][0]
+	check(meat["item"] == "meat_smoked" and float(meat["q"]) < 100.0 and Spoilage.worth(meat) < 1.0,
+		"spruce smoke leaves smoked meat bitter (quality %d)" % roundi(float(meat.get("q", -1))))
+	# A dead fire gives no smoke.
+	f["stage"] = "out"
+	var cold := {"type": "rack", "pos": at + Vector3(1.0, 0, 0), "stacks": [Quality.make_stack("fish_raw")]}
+	DryingRacks.dry_food(authority, cold, 2.0, 60.0)
+	check(float(cold["stacks"][0].get("smoke", 0.0)) == 0.0, "a dead fire gives no smoke")
+	entities.remove(fid)

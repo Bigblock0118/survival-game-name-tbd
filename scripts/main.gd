@@ -720,7 +720,9 @@ func _rmb_action(t: Dictionary) -> Array:
 		return ["RMB", "Only wood goes on a woodpile", false]
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "rack":
 		if DryingRacks.hangs(item):
-			return ["RMB", "Hang the %s on the rack to dry" % name, DryingRacks.piece_count(entities.get_entity(t["id"])) < DryingRacks.max_pieces()]
+			var rk := entities.get_entity(t["id"])
+			var verb := "smoke" if Smoking.smokes(item) and not Smoking.fire_at(authority, rk["pos"]).is_empty() else "dry"
+			return ["RMB", "Hang the %s on the rack to %s" % [name, verb], DryingRacks.piece_count(rk) < DryingRacks.max_pieces()]
 		return ["RMB", "Only birch bark and raw fish, meat, cattail roots or nettle tops dry on the rack", false]
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "mortar":
 		if Mortars.grinds(item):
