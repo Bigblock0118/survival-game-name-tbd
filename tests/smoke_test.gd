@@ -85,6 +85,7 @@ func _run() -> void:
 	_test_mover(_find_flat_site(20, 150))
 	_test_swimming()
 	_test_water_world()
+	_test_world_details()
 	_test_save_load(site)
 	report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(site) + Vector3(40, 0, 40), 200)
 	_test_heavy_digging(site)
@@ -1119,6 +1120,88 @@ func _test_swimming() -> void:
 
 ## Water filling holes, breath and drowning, floating items (asked for by
 ## Block with moving water, first drafts).
+func _test_world_details() -> void:
+	print("-- world details: fords, springs, marsh edges, cold water")
+	var w := world.size_blocks.x
+	var gs: Dictionary = world.gen_stats
+	# Fords: wide shallow crossings with gravel bars beside the channel.
+	var ford_z: Array = gs.get("ford_z", [])
+	check(ford_z.size() >= 2, "the river has %d fords" % ford_z.size())
+	for fz in ford_z:
+		var z: int = fz
+		var shallow := 0
+		var deep := 0
+		var bars := 0
+		for x in range(1, w - 1):
+			if world.water_flow[x + z * w].length() < 0.05:
+				var h := world.surface_block_y(x, z)
+				if world.get_block(x, h, z) == VoxelDefs.GRAVEL and world.get_block(x, h + 1, z) == VoxelDefs.AIR \
+						and world.water_dist[x + z * w] <= 4.0:
+					bars += 1
+				continue
+			var top := _water_top(x, z)
+			if top < 0:
+				continue
+			var depth := top - world.surface_block_y(x, z)
+			if depth <= 1:
+				shallow += 1
+			else:
+				deep += 1
+		check(shallow >= 6 and deep == 0 and bars >= 2,
+			"ford at z %d: knee-deep all the way across (%d shallow, %d deep columns) with %d gravel bar blocks" % [z, shallow, deep, bars])
+	var cobbles := 0
+	for e in world.generated_entities:
+		if e["type"] == "item" and e["item"] == "hammerstone":
+			var p: Vector3 = e["pos"]
+			for fz in ford_z:
+				if absf(p.z - float(fz)) <= 6.0 and world.get_block(int(floor(p.x)), int(floor(p.y)) - 1, int(floor(p.z))) == VoxelDefs.GRAVEL:
+					cobbles += 1
+	check(cobbles >= 4, "cobbles lie on the gravel bars at the fords (%d)" % cobbles)
+	# Springs: a pool at the head of every stream, up in the hills.
+	check(world.springs.size() == int(gs.get("streams", 0)), "every stream starts at a spring (%d springs)" % world.springs.size())
+	var springs_ok := 0
+	for sp in world.springs:
+		var wet := false
+		for dz in range(-2, 3):
+			for dx in range(-2, 3):
+				if _water_top(int(sp.x) + dx, int(sp.z) + dz) >= 0:
+					wet = true
+		var river_y := WorldGenerator.river_level(clampi(int(sp.z), 0, world.size_blocks.z - 1))
+		if wet and sp.y > river_y + 3.0:
+			springs_ok += 1
+	check(springs_ok == world.springs.size() and springs_ok > 0, "springs hold water well above the river (%d of %d)" % [springs_ok, world.springs.size()])
+	# Marsh edges: reeds, rushes and sphagnum in a ring around ponds, cattails in their shallows.
+	var marsh := {"reeds": 0, "rushes": 0, "sphagnum": 0}
+	var far := 0
+	var pond_cattails := 0
+	for e in world.generated_entities:
+		if e["type"] != "plant":
+			continue
+		var p: Vector3 = e["pos"]
+		var i := int(floor(p.x)) + int(floor(p.z)) * w
+		if marsh.has(e["species"]):
+			marsh[e["species"]] += 1
+			if world.water_dist[i] > WorldGenerator.MARSH_M + WorldGenerator.STREAM_HALF_WIDTH + 1.5:
+				far += 1
+		elif e["species"] == "cattail" and world.water_flow[i] == Vector2.ZERO:
+			pond_cattails += 1
+	check(int(marsh["reeds"]) >= 10 and int(marsh["rushes"]) >= 10 and int(marsh["sphagnum"]) >= 10,
+		"marsh plants ring the ponds %s" % str(marsh))
+	check(far == 0, "marsh plants stay near the water (%d too far of %s)" % [far, str(marsh)])
+	check(pond_cattails >= 5, "cattails stand in pond shallows (%d)" % pond_cattails)
+	for id in ["reeds", "rushes", "sphagnum"]:
+		check(GameData.item(id).size() > 0 and BlockTextures.icon(id) != null and BlockTextures.entity_layer("plant." + id) >= 0, "%s is an item with an icon and a plant sprite" % id)
+	# Cold water: an hour chest-deep cools you far faster than the same air.
+	var dry := Survival.new_vitals()
+	var wet_v := Survival.new_vitals()
+	for k in 60:
+		Survival.step(dry, Survival.STEP_HOURS, {"air_c": 15.0})
+		Survival.step(wet_v, Survival.STEP_HOURS, {"air_c": 15.0, "water_depth_m": 1.4})
+	check(float(dry["core"]) > 36.9 and float(wet_v["core"]) < 35.0,
+		"an hour in cold water brings on hypothermia (core %.1f wet vs %.1f dry)" % [float(wet_v["core"]), float(dry["core"])])
+	check(Survival.water_chill_per_hour(0.3) < Survival.water_chill_per_hour(1.0), "wading shallow chills less than standing deep")
+
+
 func _test_water_world() -> void:
 	print("-- water fills holes, breath, floating items")
 	var w := world.size_blocks.x

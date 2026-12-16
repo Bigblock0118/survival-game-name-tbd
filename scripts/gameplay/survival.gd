@@ -217,6 +217,7 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 		d = heat - float(b["cool_per_c_hour"]) * (comfort - felt)
 	else:
 		d = float(b["warm_per_hour"]) + heat
+	d -= water_chill_per_hour(depth)
 	v["core"] = minf(normal, float(v["core"]) + d * dt)
 
 	# Hydration.
@@ -282,6 +283,16 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 
 
 ## How wet standing in water this deep (metres) gets you: 0 at the surface,
+## Extra core cooling per game hour from standing or swimming in cold water
+## (asked for by Block): full at soaked_depth_m, less the shallower you stand.
+static func water_chill_per_hour(depth_m: float) -> float:
+	if depth_m <= 0.0:
+		return 0.0
+	var w: Dictionary = cfg("water")
+	var s := clampf(depth_m / float(cfg("wetness")["soaked_depth_m"]), 0.0, 1.0)
+	return s * float(w["cool_per_c_hour"]) * maxf(0.0, float(w["skin_c"]) - float(w["water_c"]))
+
+
 ## 100 at soaked_depth_m (chest height) or deeper.
 static func wet_cap(depth_m: float) -> float:
 	return 100.0 * clampf(depth_m / float(cfg("wetness")["soaked_depth_m"]), 0.0, 1.0)
