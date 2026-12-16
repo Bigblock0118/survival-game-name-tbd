@@ -352,6 +352,25 @@ func _test_textures() -> void:
 		"every hand tool has a jointed held model; other items fall back (missing: %s)" % ", ".join(bad_models))
 	check(load(EntityViews.FLAME_SHADER) is Shader and load(EntityViews.SURFACE_SHADER) is Shader,
 		"the fire flame and built-piece shaders load")
+	# Mortars and food stores are drawn textured (stone, birch bark, grass).
+	var em := EntityManager.new()
+	var ev := EntityViews.new(em)
+	var placed: Array[int] = [
+		em.add({"type": "mortar", "pos": Vector3.ZERO, "stack": {"item": "stone_mortar"}, "load": {}, "work": 0.0, "done": []}),
+		em.add({"type": "store", "kind": "box", "pos": Vector3.ZERO, "box": {"item": "bark_box", "sealed": true}, "stacks": []}),
+		em.add({"type": "store", "kind": "pit", "pos": Vector3.ZERO, "lining": "cut_grass", "stacks": [{}]})]
+	var flat_pieces: Array[int] = []
+	for pid in placed:
+		var node: Node3D = ev._nodes.get(pid)
+		# The body mesh is added last, after its parts.
+		var body: MeshInstance3D = null
+		if node != null and node.get_child_count() > 0:
+			body = node.get_child(node.get_child_count() - 1) as MeshInstance3D
+		if body == null or not (body.material_override is ShaderMaterial):
+			flat_pieces.append(pid)
+	check(flat_pieces.is_empty(), "mortar, bark box and storage pit are drawn with textures")
+	ev.free()
+	em.free()
 
 
 func _approx(a: float, b: float, eps := 0.01) -> bool:
