@@ -14,6 +14,9 @@ var heightmap := PackedInt32Array()      # generator surface height per column (
 ## Generator distance per column to the nearest water channel or pond, scaled so the
 ## channel edge reads like the old stream's (2.5 at the bank). Used for placement.
 var water_dist := PackedFloat32Array()
+## Generator current per column in m/s (x, z): the river and streams flow
+## downhill, ponds and dry ground are still. Read by swimming and the water shader.
+var water_flow := PackedVector2Array()
 var generated_entities: Array = []       # entity dictionaries produced by the generator
 var gen_stats := {}
 var _dirty := {}
