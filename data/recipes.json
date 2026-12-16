@@ -221,6 +221,14 @@
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
 			"parts": [{"from": "input"}, {"from": "root_lashing"}]},
 
+		"mortar_stone": {"name": "Stone mortar (peck a hollow into a stone)", "input": "hammerstone", "output": "mortar_stone", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Peck a hollow into the stone with a hammerstone", "tool": "knap", "hits": 10, "seconds": 0.9},
+				{"verb": "Grind the hollow smooth with sand and water", "tool": "", "hits": 4, "seconds": 1.0}],
+			"surfaces": {"stone": 1.0, "ground": 1.0},
+			"parts": [{"from": "input"}]},
+
 		"drying_rack": {"name": "Drying rack (4 sticks, 2 root lashing)", "input": "stick", "output": "drying_rack", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [
