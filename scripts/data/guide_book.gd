@@ -562,7 +562,7 @@ static func _used_in(iid: String) -> String:
 
 ## "loosens soil, breaks rock and knaps stone" ("" if not a tool).
 static func tool_uses(iid: String) -> String:
-	var t: Dictionary = GameData.item(iid).get("tool", {})
+	var t: Dictionary = ToolDefs.tool_data(iid)
 	var verbs := PackedStringArray()
 	for a in t:
 		if TOOL_VERBS.has(a):
@@ -636,7 +636,7 @@ static func _item_text(iid: String) -> String:
 	if not extra.is_empty():
 		lines.append("[b]Also needed for:[/b] %s." % ", ".join(extra))
 	var tool_for := PackedStringArray()
-	var t: Dictionary = d.get("tool", {})
+	var t: Dictionary = ToolDefs.tool_data(iid)
 	for rid in GameData.recipes():
 		var need: String = GameData.recipe(rid).get("tool", "")
 		if need != "" and t.has(need):
@@ -693,7 +693,7 @@ static func purpose(iid: String) -> String:
 	if Survival.is_food(iid):
 		return "Food: right-click to eat one (%d kcal)" % int(Survival.food_of(iid).get("kcal", 0))
 	var how := PackedStringArray()
-	for a in d.get("tool", {}):
+	for a in ToolDefs.tool_data(iid):
 		if HUD_HOW.has(a):
 			how.append(HUD_HOW[a])
 	if not how.is_empty():

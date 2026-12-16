@@ -98,6 +98,7 @@ func _run() -> void:
 	_test_storage(_find_flat_site(300, 260))
 	_test_planks_and_frames(_find_flat_site(310, 280))
 	_test_m41_hides(_find_flat_site(330, 240))
+	_test_m41_tool_forms(_find_flat_site(334, 232))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_swimming()
@@ -2370,12 +2371,14 @@ func _test_crafting_depth() -> void:
 	Durability.init(flake)
 	authority.give_stack(1, flake)
 	_select("chert_flake")
-	r = authority.request_place(1, "", _top_target(Vector3i(x, y, z)))
-	check(not r.get("ok", true) and str(r.get("reason", "")).contains("still sharp"), "a sharp flake can't be laid down to re-edge (%s)" % r.get("reason", ""))
+	# A sharp flake can be laid down only to knap a spear point (M4.1 tool forms), never to re-edge.
+	var sharp_choices := GameData.recipes_for_input("chert_flake").filter(func(rid: String): return GameData.recipe(rid)["kind"] != "repair")
+	check(Crafting.refuse_lay(flake) == "" and sharp_choices == ["spear_point"], "a sharp flake laid down offers only the spear point, not re-edging")
 	authority.inventory(1)["hotbar"][Inventory.selected(authority.inventory(1))]["dur"] = 1
 	r = authority.request_place(1, "", _top_target(Vector3i(x, y, z)))
 	id = r.get("id", -1)
-	check(r.get("ok", false) and entities.get_entity(id).get("recipe", "") == "reedge_flake", "a worn flake goes straight to re-edging")
+	authority.request_craft_choose(1, id, "reedge_flake")
+	check(r.get("ok", false) and entities.get_entity(id).get("recipe", "") == "reedge_flake", "a worn flake can be re-edged")
 	_hold_last("hammerstone")
 	for i in 2:
 		tick(5000)
@@ -5714,5 +5717,67 @@ func _test_m41_hides(site: Vector3i) -> void:
 	check(Clothing.comfort_shift([cloak, cloak.duplicate(true)], 0.0) == Clothing.comfort_shift([cloak], 0.0), "only one piece counts per slot")
 	_clear_inv()
 	clock.hours = saved_hours
+	_put_player(saved_pos)
+	authority.survival_frozen = false
+
+
+func _test_m41_tool_forms(site: Vector3i) -> void:
+	print("-- M4.1 tool forms: form actions, edge material, stone-tipped spear, birch tar")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the tool form tests")
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	authority.survival_frozen = true
+	_stand(Vector3(site.x + 0.5, site.y + 1, site.z + 1.5))
+	check(ToolDefs.form_of("stone_knife") == "knife" and ToolDefs.form_of("stone_tipped_spear") == "spear" and ToolDefs.form_of("spear_point") == "point",
+		"tools and heads name their form")
+	check(ToolDefs.tool_data("wooden_spear").has("throw") and ToolDefs.tool_data("stone_tipped_spear")["strike"]["damage"] > ToolDefs.tool_data("wooden_spear")["strike"]["damage"],
+		"spears share the spear form's actions; a stone point hits harder")
+	# The edge material scales durability: chert is the reference.
+	var knife := Quality.make_stack("stone_knife")
+	check(is_equal_approx(ToolDefs.edge_mult(knife), 1.0), "a chert edge is the reference (x1.0)")
+	var soft := knife.duplicate(true)
+	soft["state"]["parts"][0]["material"] = "limestone"
+	check(is_equal_approx(ToolDefs.edge_mult(soft), 1.0), "a material without edge_retention leaves durability alone")
+	var mats: Dictionary = GameData.material("chert")["traits"]
+	var saved_er: float = mats["edge_retention"]
+	mats["edge_retention"] = saved_er * 0.5
+	check(Durability.max_of(Quality.make_stack("stone_knife")) < Durability.max_of(knife) * 0.6 or ToolDefs.edge_mult(Quality.make_stack("stone_knife")) < 0.6,
+		"a material that holds its edge half as long halves the tool's durability")
+	mats["edge_retention"] = saved_er
+	# Knap a point, haft it on a pole with birch tar.
+	var pt := Crafting.output_stack({"src": Quality.make_stack("chert_flake"), "recipe": "spear_point", "taken": {}, "surface": "stone"}, {}, "hammerstone", 50.0)
+	check(pt.get("item", "") == "spear_point" and pt["state"]["parts"][0]["material"] == "chert", "a flake is knapped into a chert spear point")
+	_clear_inv()
+	_give_raw("pole", "hazel", "seasoned", 1)
+	authority.give_stack(1, pt)
+	authority.give_stack(1, Quality.make_stack("cordage", 1))
+	authority.give_stack(1, Quality.make_stack("birch_tar", 1))
+	_select("pole")
+	var w := authority.request_place(1, "", _top_target(site))
+	var wid: int = w.get("id", -1)
+	authority.request_craft_choose(1, wid, "stone_tipped_spear")
+	_hold_last("chert_flake")
+	var r := _work_until_done(wid)
+	var sp: Dictionary = r.get("output", {})
+	check(r.get("completed", false) and sp.get("item", "") == "stone_tipped_spear" and authority.count_item(1, "birch_tar") == 0 and authority.count_item(1, "spear_point") == 0,
+		"a pole, a point, birch tar and cordage make a stone-tipped spear")
+	check(sp.get("state", {}).get("mods", []).has(1.15), "birch tar glues best (x1.15)")
+	# Birch tar needs a fire beside the work.
+	_clear_inv()
+	_give_raw("birch_bark", "birch_bark", "retted", 8)
+	_select("birch_bark")
+	w = authority.request_place(1, "", _top_target(site + Vector3i(2, 0, 0)))
+	wid = w.get("id", -1)
+	authority.request_craft_choose(1, wid, "birch_tar")
+	_hold_last(ToolDefs.HAND)
+	r = _work_until_done(wid, 8)
+	check(not r.get("completed", false) and str(r.get("reason", "")).contains("fire"), "condensing birch tar needs a fire beside the work")
+	var f := Fires.make_fire(Vector3(site.x + 2.5, site.y + 1, site.z + 1.2))
+	f["stage"] = "fuel"
+	f["burn_h"] = 100.0
+	var fid := entities.add(f, true)
+	r = _work_until_done(wid, 20)
+	check(r.get("completed", false) and authority.count_item(1, "birch_tar") == 1 and authority.count_item(1, "birch_bark") == 0, "8 birch bark by a fire give 1 birch tar")
+	entities.remove(fid)
+	_clear_inv()
 	_put_player(saved_pos)
 	authority.survival_frozen = false

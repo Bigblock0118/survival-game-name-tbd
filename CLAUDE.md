@@ -57,7 +57,7 @@ Everything else is open to change. Don't change these unless both developers agr
 - **Worker threads** (WorkerThreadPool mesher and generator): call only static functions and touch only locals and packed arrays. Method calls on script objects, or reading another object's properties, from several threads were measured 8–17× slower.
 - The Godot debugger (editor F5) serialises worker threads. `WorkerThreads.count()` drops to 1 when it's attached. Take real thread numbers via `run_without_debugger.bat`.
 - **Numbers with units shown to the player go through `Units`** (`Units.temp`, `temp_diff`, `mass`, `length`, `small`, `volume`), never a hard-coded "°C", "kg" or "m", so the metric/US setting applies. Guide text in `data/guide.json` writes them as `{c:37}`, `{dc:10}` or `{m:5}`.
-- **Game data lives in `data/*.json`** (blocks, materials, curing, items, quality, carrying, durability, test kit, recipes, survival, fire and the field guide text) and is validated at startup by `GameData`. Tune numbers there, not in code.
+- **Game data lives in `data/*.json`** (blocks, materials, curing, items, quality, carrying, durability, test kit, recipes, survival, fire, animals, tool forms and the field guide text) and is validated at startup by `GameData`. Tune numbers there, not in code.
 
 ## Architecture (co-op ready; solo first)
 
@@ -92,6 +92,7 @@ This is how the game works right now. All of it may change as the game progresse
   - A ruined knap leaves flakes and possibly a core (salvage).
   - Assembly jobs are ordered steps (hold LMB on the workpiece), each with its own tool and parts. A step can be optional (skipped when you lack what it uses, the last step too; gluing a hafted head with spruce pitch raises quality, and an `alt` lets it use ochre pitch first for more) or need a fire beside the workpiece (warming resin into pitch).
   - Worn stone edges and wooden points can be re-edged: full durability, a bit lower quality each time. A stone knife (a sharp flake in a handle) can instead get a new flake (`replace_part` repair).
+  - Tool forms (M4.1 batch 4, Block's framework): each tool or head names a `form` in `data/tool_forms.json`. The form's actions are shared and the item's own `tool` block overrides them (`ToolDefs.tool_data`), and the edge material's `edge_retention` scales durability (`ToolDefs.edge_mult`). A head such as the spear point is one item whatever its material. Hafting glue steps try birch tar first, then ochre pitch, then spruce pitch.
   - Knapping, carving and assembly skills grow with practice and are kept through death.
 - HUD (pass asked for by Block, first draft): exact numbers on every meter (Kyle, Q5); meters at their normal stage fade back. Status badges under the meters come from `HudStatus.badges` (losing heat, warmth sources, heavy load, low nutrients). F1 help is the `HELP` text split into pages at `## ` lines. The player body is `PlayerModel.build(worn)` (joined primitives in metres, joint pivots, faces +Z; worn items drawn per slot). An equipment screen with it is planned (ROADMAP, "HUD and equipment screen").
 - A new game starts with **nothing**; the old tool kit is on the F6 debug panel.
