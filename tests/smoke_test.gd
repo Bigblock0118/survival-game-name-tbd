@@ -42,6 +42,7 @@ func _run() -> void:
 	print("CPU: %s, %d threads" % [OS.get_processor_name(), OS.get_processor_count()])
 	_test_generation()
 	_test_meshing()
+	_test_textures()
 	report["mesh_thread_scaling"] = Benchmark.thread_scaling(world, 96)
 	_test_data()
 	_test_guide()
@@ -65,6 +66,7 @@ func _run() -> void:
 	_test_crafting_depth()
 	_test_m2_gathering()
 	_test_m2_curing()
+	_test_tall_grass(_find_flat_site(60, 160))
 	_test_m3_survival()
 	_test_m4_fire(_find_flat_site(180, 120))
 	_test_m4_firewood(_find_flat_site(200, 140))
@@ -83,6 +85,7 @@ func _run() -> void:
 	_test_m4_acorns(_find_flat_site(248, 188))
 	_test_m4_mortar(_find_flat_site(254, 194))
 	_test_m4_ochre_glue()
+	_test_m4_embers(_find_flat_site(236, 176))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_save_load(site)
@@ -185,6 +188,71 @@ func _test_meshing() -> void:
 			if cr.dot(n[idx[t]]) >= 0.0:
 				bad += 1
 	check(total > 0 and bad == 0, "all %d sampled triangles wound clockwise for their normal" % total)
+
+
+func _test_textures() -> void:
+	print("-- block textures (textures.json, texture array, mesh layers)")
+	check(BlockTextures.errors().is_empty(), "textures.json validates with no errors %s" % str(BlockTextures.errors()))
+	var n := BlockTextures.layer_count()
+	check(n >= 23 and BlockTextures.layer_name(0) == "(white)", "%d texture layers, layer 0 is plain white" % n)
+	var arr := BlockTextures.texture_array()
+	check(arr.get_layers() == n and arr.get_width() == BlockTextures.tile_size() and arr.get_height() == BlockTextures.tile_size(),
+		"texture array has %d layers of %dx%d" % [arr.get_layers(), arr.get_width(), arr.get_height()])
+	check(BlockTextures.is_textured(VoxelDefs.GRASS, 0) and BlockTextures.is_textured(VoxelDefs.GRASS, 1)
+		and BlockTextures.is_textured(VoxelDefs.DIRT, 1) and BlockTextures.is_textured(VoxelDefs.GRANITE, 0),
+		"grass, dirt and granite are textured")
+	var missing := []
+	for m in range(1, VoxelDefs.MATERIAL_COUNT):
+		for fi in 3:
+			if m != VoxelDefs.WATER and not BlockTextures.is_textured(m, fi) and not missing.has(VoxelDefs.NAMES[m]):
+				missing.append(VoxelDefs.NAMES[m])
+	check(missing.is_empty() and not BlockTextures.is_textured(VoxelDefs.WATER, 0),
+		"every solid block has art on every face; water is drawn on its own %s" % str(missing))
+	var t := BlockTextures.mesh_table()
+	var s := BlockTextures.STRIDE
+	check(t[VoxelDefs.GRASS * s + 4] == t[VoxelDefs.DIRT * s] and t[VoxelDefs.GRASS * s + 5] == t[VoxelDefs.DIRT * s + 1],
+		"grass bottom shares the dirt layers (one copy per image list)")
+	# Meshes carry a valid layer per vertex; upward grass faces use grass-top layers.
+	var top0: int = t[VoxelDefs.GRASS * s]
+	var top1: int = top0 + t[VoxelDefs.GRASS * s + 1]
+	var bad := 0
+	var verts := 0
+	var grass_up := 0
+	for cc in [Vector3i(6, 1, 8), Vector3i(10, 1, 10), Vector3i(4, 1, 4)]:
+		var a: Array = ChunkMesher.build(world.snapshot_for_mesh(cc))["opaque"]
+		if a.is_empty():
+			continue
+		var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var nrm: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		if uv.size() != v.size():
+			bad += 1
+			continue
+		for i in uv.size():
+			verts += 1
+			var l := int(uv[i].x)
+			if l < 0 or l >= n or float(l) != uv[i].x:
+				bad += 1
+			if nrm[i].y > 0.5 and l >= top0 and l < top1:
+				grass_up += 1
+	check(verts > 0 and bad == 0, "all %d sampled vertices carry a whole layer index in 0-%d" % [verts, n - 1])
+	check(grass_up > 0, "upward grass faces use the grass-top layers (%d vertices)" % grass_up)
+	# Without a table (old snapshot) the mesher falls back to flat colours.
+	var snap := world.snapshot_for_mesh(Vector3i(6, 1, 8))
+	snap.erase("tex")
+	var plain: Array = ChunkMesher.build(snap)["opaque"]
+	var all_zero := true
+	if not plain.is_empty():
+		for u in (plain[Mesh.ARRAY_TEX_UV] as PackedVector2Array):
+			if u.x != 0.0:
+				all_zero = false
+				break
+	check(all_zero, "a snapshot without a texture table meshes untextured")
+	check(BlockTextures.entity_layer("bark.oak") > 0 and BlockTextures.entity_layer("foliage.spruce") > 0
+		and BlockTextures.entity_layer("plant.nettle") > 0 and BlockTextures.entity_layer("bark.nothing") == -1,
+		"trees and nettles have texture layers; unknown species fall back to flat colour")
+	check(BlockTextures.icon("chert") != null and BlockTextures.icon("stick") == null,
+		"chert has a painted icon; items without one keep the drawn placeholder")
 
 
 func _approx(a: float, b: float, eps := 0.01) -> bool:
@@ -1708,6 +1776,117 @@ func _test_debug_time() -> void:
 	_clear_inv()
 
 
+## Tall grass (asked for by Block): stands on grass blocks, pulled with E,
+## regrowth over game time, twine and tinder, save round trip.
+func _test_tall_grass(site: Vector3i) -> void:
+	print("-- tall grass: stands, pulling, regrowth, twine and tinder")
+	check(site != Vector3i(-1, -1, -1), "found a flat grass site for the tall grass tests")
+	var grass_cols := 0
+	var stands := 0
+	var wrong := 0
+	for z in range(0, 256, 3):
+		for x in range(0, 256, 3):
+			var y := world.surface_block_y(x, z)
+			var top := world.get_block(x, y, z)
+			var sy := TallGrass.stand_y(world, x, z)
+			if top == VoxelDefs.GRASS and world.get_block(x, y + 1, z) == VoxelDefs.AIR:
+				grass_cols += 1
+				if sy >= 0:
+					stands += 1
+			elif sy >= 0:
+				wrong += 1
+	var share := float(stands) / maxf(1.0, float(grass_cols))
+	report["tall_grass_share"] = share
+	check(wrong == 0, "tall grass grows only on exposed grass blocks")
+	check(absf(share - float(TallGrass.cfg()["density"])) < 0.1, "about the density share of grass blocks carry tall grass (%.2f)" % share)
+	var b := Vector3i(-1, -1, -1)
+	for dz in range(0, 3):
+		for dx in range(0, 6):
+			if b.x < 0 and TallGrass.stand_y(world, site.x + dx, site.z + dz) == site.y:
+				b = Vector3i(site.x + dx, site.y, site.z + dz)
+	check(b.x >= 0, "the grass site has a tall grass stand")
+	if b.x < 0:
+		return
+	_clear_inv()
+	_stand(Vector3(b.x + 0.5, b.y + 1, b.z + 1.5))
+	var t := _top_target(b)
+	check(TallGrass.at_block(authority, b) == 1.0, "an untouched stand is fully grown")
+	var r := authority.request_interact(1, t)
+	var full := int(TallGrass.cfg()["yield"])
+	check(r.get("action", "") == "gather_grass" and authority.count_item(1, "cut_grass") == full, "E on tall grass pulls %d cut grass by hand" % full)
+	var st = Inventory.get_slot(authority.inventory(1), _addr_of("cut_grass"))
+	check(st != null and st["state"]["parts"][0]["material"] == "grass" and st["state"]["parts"][0]["condition"] == "fresh", "pulled grass is fresh grass")
+	check(world.get_block(b.x, b.y, b.z) == VoxelDefs.GRASS, "pulling grass leaves the grass block")
+	r = authority.request_interact(1, t)
+	check(not r.get("ok", true) and authority.count_item(1, "cut_grass") == full, "a pulled stand can't be pulled again straight away")
+	var regrow := float(TallGrass.cfg()["regrow_hours"])
+	clock.hours += regrow * 0.25
+	check(TallGrass.yield_at(TallGrass.at_block(authority, b)) == 0, "a quarter grown back is still too short")
+	clock.hours += regrow * 0.3
+	var g := TallGrass.at_block(authority, b)
+	check(_approx(g, 0.55), "the stand grows back over game time (%.2f)" % g)
+	r = authority.request_interact(1, t)
+	check(r.get("ok", false) and int(r.get("count", 0)) == TallGrass.yield_at(g) and int(r.get("count", 0)) < full, "a half-grown stand gives fewer handfuls (%d)" % int(r.get("count", 0)))
+	# Save round trip, and saves from before tall grass.
+	var saved := authority.to_save()
+	var b2 := Vector3i(b.x + 7, b.y, b.z)
+	authority.grass["cut"][Vector2i(b2.x, b2.z)] = clock.hours
+	authority.from_save(saved)
+	check(authority.grass["cut"].has(Vector2i(b.x, b.z)) and not authority.grass["cut"].has(Vector2i(b2.x, b2.z)), "pulled stands are saved and loaded")
+	saved.erase("grass")
+	authority.from_save(saved)
+	check(authority.grass["cut"].is_empty(), "a save without grass state loads with every stand grown")
+	authority.from_save(authority.to_save())
+	clock.hours += regrow
+	check(TallGrass.at_block(authority, b) == 1.0, "a pulled stand grows back fully")
+	# Digging away the grass top takes the stand with it.
+	world.set_micro(b.x * 2, b.y * 2 + 1, b.z * 2, VoxelDefs.AIR)
+	check(TallGrass.at_block(authority, b) < 0.0, "no tall grass on a dug grass block")
+	world.set_block(b.x, b.y, b.z, VoxelDefs.GRASS)
+	# Crafting: twine (cordage with a grass part) and tinder; dried grass lights easier.
+	_clear_inv()
+	var top := _top_target(site)
+	var cq := {}
+	for cond in ["fresh", "retted"]:
+		_give_raw("cut_grass", "grass", cond, 4)
+		_select("cut_grass")
+		r = authority.request_place(1, "", top)
+		var id: int = r.get("id", -1)
+		authority.request_craft_choose(1, id, "grass_twine")
+		_hold_last(ToolDefs.HAND)
+		for i in 5:
+			tick(5000)
+			r = authority.request_swing(1, {"kind": "entity", "id": id})
+		cq[cond] = float(r.get("output", {}).get("q", 0))
+		check(r.get("completed", false) and authority.count_item(1, "cut_grass") == 0, "5 swings twist 4 %s cut grass into twine" % cond)
+	var cord = Inventory.get_slot(authority.inventory(1), _addr_of("cordage"))
+	check(cord != null and cord["state"]["parts"][0]["material"] == "grass", "grass twine is cordage made of grass")
+	check(cq["retted"] > cq["fresh"], "twine from dried grass beats fresh (%.0f vs %.0f)" % [cq["retted"], cq["fresh"]])
+	_clear_inv()
+	_give_raw("nettle_stalks", "nettle", "retted", 4)
+	_select("nettle_stalks")
+	r = authority.request_place(1, "", top)
+	var nid: int = r.get("id", -1)
+	_hold_last(ToolDefs.HAND)
+	for i in 6:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": nid})
+	check(float(r.get("output", {}).get("q", 0)) > cq["retted"], "nettle cordage beats grass twine (%.0f vs %.0f)" % [float(r.get("output", {}).get("q", 0)), cq["retted"]])
+	_clear_inv()
+	_give_raw("cut_grass", "grass", "retted", 2)
+	_select("cut_grass")
+	r = authority.request_place(1, "", top)
+	var tid: int = r.get("id", -1)
+	authority.request_craft_choose(1, tid, "tinder_from_grass")
+	_hold_last(ToolDefs.HAND)
+	for i in 3:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": tid})
+	check(r.get("completed", false) and authority.count_item(1, "tinder_bundle") == 1 and authority.count_item(1, "cut_grass") == 0, "2 cut grass make a tinder bundle")
+	check(Fires.tinder_dryness("grass", "retted") > Fires.tinder_dryness("grass", "fresh"), "dried grass is drier tinder than fresh")
+	_clear_inv()
+
+
 func _test_m2_curing() -> void:
 	print("-- M2 curing: seasoning and retting in game time")
 	_clear_inv()
@@ -2642,6 +2821,140 @@ func _test_m4_drying_rack(site: Vector3i) -> void:
 	check(r.get("action", "") == "take" and got != null and got["state"]["parts"][0]["condition"] == "retted", "E takes the dry bark back")
 	r = authority.request_interact(1, _fire_at(rid))
 	check(r.get("action", "") == "take_down_rack" and entities.get_entity(rid).is_empty() and authority.count_item(1, "drying_rack") == 1, "E on the empty rack takes it down")
+	_clear_inv()
+
+
+## Carrying embers: horse-hoof fungus on birches, amadou, a smouldering ember
+## that lights laid tinder without a drill and burns out over game time.
+func _test_m4_embers(site: Vector3i) -> void:
+	print("-- M4 embers: horse-hoof fungus, amadou, carrying an ember")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the ember tests")
+	authority.survival_frozen = true
+	_clear_inv()
+	var on_logs := 0
+	var on_trees := 0
+	var host: Dictionary = {}
+	for e in entities.entities.values():
+		if Embers.fungus_left(e) > 0:
+			if e["type"] == "log":
+				on_logs += 1
+			else:
+				on_trees += 1
+			if host.is_empty():
+				host = e
+	report["fungus_hosts"] = [on_logs, on_trees]
+	check(on_logs > 0 and on_trees > 0, "horse-hoof fungus grows on dead birch logs (%d) and some standing birches (%d)" % [on_logs, on_trees])
+	var oak: Dictionary = {}
+	for e in entities.of_type("tree"):
+		if e["species"] == "oak":
+			oak = e
+			break
+	check(Embers.fungus_left(oak) == 0, "no horse-hoof fungus on oaks")
+	_stand((host["pos"] as Vector3) + Vector3(0.8, 0, 0))
+	var n := Embers.fungus_left(host)
+	var r := authority.request_interact(1, {"kind": "entity", "id": host["id"]})
+	check(r.get("action", "") == "gather_fungus" and authority.count_item(1, "horse_hoof_fungus") == 1 and Embers.fungus_left(host) == n - 1, "E knocks a fungus off the birch")
+	# Amadou from the fungus.
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	_stand(at + Vector3(0, 0, -1.0))
+	_select("horse_hoof_fungus")
+	r = authority.request_place(1, "", _top_target(site))
+	var wid: int = r.get("id", -1)
+	check(entities.get_entity(wid).get("recipe", "") == "amadou", "the fungus has one recipe: amadou")
+	_hold_last("chert_flake")
+	for i in 7:
+		tick(5000)
+		r = authority.request_swing(1, _fire_at(wid))
+	check(r.get("completed", false) and authority.count_item(1, "amadou") == 2, "a flake and pounding make 2 amadou from one fungus")
+	# Catch an ember from a burning fire.
+	var f := Fires.make_fire(at + Vector3(2, 0, 0))
+	f["stage"] = "fuel"
+	f["burn_h"] = 1.0
+	var burning := entities.add(f, true)
+	_stand(at + Vector3(2, 0, -1.0))
+	var cold := Fires.make_fire(at + Vector3(2, 0, -2.0))
+	var cold_id := entities.add(cold, true)
+	_select("amadou")
+	r = authority.request_place(1, "", {"kind": "entity", "id": cold_id})
+	check(not r.get("ok", true), "an unlit fire gives no ember")
+	r = authority.request_place(1, "", {"kind": "entity", "id": burning})
+	check(r.get("action", "") == "catch_ember" and authority.count_item(1, "smouldering_amadou") == 1 and authority.count_item(1, "amadou") == 1, "amadou catches an ember from a burning fire")
+	# Light laid tinder with it, no drill.
+	_select("smouldering_amadou")
+	r = authority.request_place(1, "", {"kind": "entity", "id": cold_id})
+	check(not r.get("ok", true) and authority.count_item(1, "smouldering_amadou") == 1, "the ember needs tinder laid first")
+	cold = entities.get_entity(cold_id)
+	cold["tinder"] = {"material": "birch_bark", "condition": "retted"}
+	cold["stage"] = "laid"
+	r = authority.request_place(1, "", {"kind": "entity", "id": cold_id})
+	check(r.get("lit", false) and str(entities.get_entity(cold_id)["stage"]) != "laid" and authority.count_item(1, "smouldering_amadou") == 0, "smouldering amadou lights laid tinder without a drill")
+	# Embers go out over game time.
+	_select("amadou")
+	authority.request_place(1, "", {"kind": "entity", "id": burning})
+	check(authority.count_item(1, "smouldering_amadou") == 1, "a second ember caught")
+	clock.hours += float(Embers.ember_cfg()["hours"]) + 0.1
+	authority.cure_now()
+	check(authority.count_item(1, "smouldering_amadou") == 0, "a carried ember burns out after its hours")
+	entities.remove(burning)
+	entities.remove(cold_id)
+	# Sealing (Block's decision): unsealed bark containers leak; pitch seals them.
+	var top := _top_target(site + Vector3i(4, 0, 0))
+	_stand(Vector3(site.x + 4.5, site.y + 1, site.z + 1.5))
+	var made := {}
+	for with_pitch in [false, true]:
+		_clear_inv()
+		_give_raw("birch_bark", "birch_bark", "retted", 2)
+		authority.give_stack(1, Quality.make_stack("root_lashing", 2))
+		if with_pitch:
+			authority.give_stack(1, Quality.make_stack("spruce_pitch", 1))
+		_select("birch_bark")
+		var w := authority.request_place(1, "", top)
+		var cwid: int = w.get("id", -1)
+		authority.request_craft_choose(1, cwid, "bark_container")
+		_hold_last("chert_flake")
+		var rr := _work_until_done(cwid)
+		var cst: Dictionary = rr.get("output", {})
+		made[with_pitch] = cst
+		check(rr.get("completed", false) and cst.get("item", "") == "bark_container" and authority.count_item(1, "spruce_pitch") == 0,
+			"a bark container %s" % ("sealed with pitch" if with_pitch else "without pitch skips the sealing step"))
+	check(not bool(made[false].get("sealed", false)) and bool(made[true].get("sealed", false)), "only the pitched container is sealed")
+	var leaky: Dictionary = made[false].duplicate(true)
+	var tight: Dictionary = made[true].duplicate(true)
+	leaky["water_l"] = 1.0
+	tight["water_l"] = 1.0
+	Sealing.leak(leaky, 5.0)
+	Sealing.leak(tight, 5.0)
+	check(_approx(float(leaky.get("water_l", 0.0)), 1.0 - 5.0 * Sealing.leak_rate("bark_container")) and _approx(float(tight["water_l"]), 1.0), "an unsealed container leaks over game hours; a sealed one doesn't")
+	Sealing.leak(leaky, 100.0)
+	check(not leaky.has("water_l"), "left long enough, an unsealed container runs dry")
+	check(Inventory.label(made[false]).contains("leaks") and not Inventory.label(made[true]).contains("leaks"), "the label says which ones leak")
+	# Sealing at any time (Block): right-click with pitch seals a carried container.
+	_clear_inv()
+	var unsealed: Dictionary = made[false].duplicate(true)
+	unsealed["water_l"] = 1.0
+	authority.give_stack(1, unsealed)
+	authority.give_stack(1, Quality.make_stack("spruce_pitch", 1))
+	_select("spruce_pitch")
+	var sr := authority.request_place(1, "", top)
+	check(sr.get("action", "") != "seal", "aimed at the ground, pitch doesn't seal (it can still be laid as stock)")
+	sr = authority.request_place(1, "", {})
+	var held = Inventory.get_slot(authority.inventory(1), _addr_of("bark_container"))
+	check(sr.get("action", "") == "seal" and held != null and bool(held.get("sealed", false)) and authority.count_item(1, "spruce_pitch") == 0, "pitch seals a container you already made")
+	# Every primitive container leaks until sealed: a tub set down too.
+	var tub := Quality.make_stack("bark_tub")
+	tub["water_l"] = 3.0
+	var vid := entities.add({"type": "vessel", "pos": at + Vector3(4, 0, 0), "stack": tub, "heat": 0.0, "boil_h": 0.0, "food": [], "stones": []}, true)
+	clock.hours += 2.0
+	authority.cure_now()
+	var vst: Dictionary = entities.get_entity(vid)["stack"]
+	check(_approx(WaterContainers.water_l(vst), 3.0 - 2.0 * Sealing.leak_rate("bark_tub")), "a bark tub set down leaks too (%s left)" % Units.volume(WaterContainers.water_l(vst)))
+	authority.give_stack(1, Quality.make_stack("spruce_pitch", 2))
+	_select("spruce_pitch")
+	_stand(at + Vector3(4, 0, -1.0))
+	sr = authority.request_place(1, "", {"kind": "entity", "id": vid})
+	check(sr.get("action", "") == "seal" and bool(entities.get_entity(vid)["stack"].get("sealed", false)) and authority.count_item(1, "spruce_pitch") == 0, "pitch seals a tub where it stands (2 pitch)")
+	entities.remove(vid)
+	authority.survival_frozen = false
 	_clear_inv()
 
 

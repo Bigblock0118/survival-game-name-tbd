@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://c6m1b0urlg3b1"
+path="res://.godot/imported/limestone_rubble.png-7c5593ae8757ba7216f590bf1eabaea2.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/limestone_rubble.png"
+dest_files=["res://.godot/imported/limestone_rubble.png-7c5593ae8757ba7216f590bf1eabaea2.image"]
+
+[params]
+

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://blwq81y4s6meg"
+path="res://.godot/imported/bedrock.png-8ad120933b69f8c5bb058a3134abdddb.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/bedrock.png"
+dest_files=["res://.godot/imported/bedrock.png-8ad120933b69f8c5bb058a3134abdddb.image"]
+
+[params]
+

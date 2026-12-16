@@ -1,6 +1,6 @@
 class_name GameData
 extends RefCounted
-## Loads and validates data/materials.json, data/items.json,
+## Loads and validates data/materials.json, data/items.json, data/plants.json,
 ## data/recipes.json and data/survival.json once, on first
 ## use. Everything that describes materials, conditions, part roles, items,
 ## tools, quality constants and carrying rules comes from these files, so
@@ -169,7 +169,7 @@ static func fire_cfg() -> Dictionary:
 	return _db()["fire"]
 
 
-## A section of data/plants.json, such as "species".
+## A section of data/plants.json, such as "species" or "tall_grass".
 static func plants_cfg(section: String) -> Dictionary:
 	return _db()["plants"].get(section, {})
 
@@ -326,6 +326,7 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	_validate_survival(db["survival"], errors)
 	_validate_fire(db, errors)
 	_validate_plant_species(db, errors)
+	_validate_plants(db, errors)
 	var rot: String = db["survival"].get("spoilage", {}).get("rotten_item", "")
 	if rot != "" and not db["items"].has(rot):
 		errors.append("survival spoilage: rotten_item '%s' is not an item" % rot)
@@ -473,6 +474,15 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 	var sc: Dictionary = items.get("spruce_resin", {}).get("scrape", {})
 	if int(sc.get("per_tree", 0)) < 1 or int(sc.get("swings", 0)) < 1 or float(sc.get("regrow_hours", 0.0)) <= 0.0:
 		errors.append("items.json spruce_resin: scrape needs per_tree, swings and regrow_hours above 0")
+	var fg: Dictionary = items.get("horse_hoof_fungus", {}).get("fungus", {})
+	if not TreeLogic.SPECIES.has(fg.get("species", "")) or int(fg.get("per_host", 0)) < 1 \
+			or float(fg.get("chance_log", -1.0)) < 0.0 or float(fg.get("chance_tree", -1.0)) < 0.0:
+		errors.append("items.json horse_hoof_fungus: fungus needs a tree species, per_host >= 1 and chances of at least 0")
+	for iid in items:
+		if float(items[iid].get("leak_l_per_hour", 0.0)) < 0.0:
+			errors.append("items.json %s: leak_l_per_hour can't be below 0" % iid)
+	if float(items.get("amadou", {}).get("ember", {}).get("hours", 0.0)) <= 0.0:
+		errors.append("items.json amadou: ember hours must be above 0")
 	if int(fr.get("rack_max", 0)) < 1:
 		errors.append("fire.json: rack_max must be at least 1")
 	for k in ["rack_food_sun_mult", "rack_food_fire_mult", "rack_food_spoil_mult"]:
@@ -515,6 +525,23 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 		var ig: Dictionary = d.get("tool", {}).get("ignite", {})
 		if not ig.is_empty() and (float(ig.get("swing", 0.0)) <= 0.0 or int(ig.get("strokes", 0)) < 1):
 			errors.append("item %s: ignite needs swing > 0 and strokes >= 1" % iid)
+
+
+static func _validate_plants(db: Dictionary, errors: Array[String]) -> void:
+	var g: Dictionary = db["plants"].get("tall_grass", {})
+	for k in ["density", "yield", "regrow_hours", "min_growth", "height_m"]:
+		if not g.has(k) or float(g[k]) <= 0.0:
+			errors.append("plants.json tall_grass: '%s' is missing or not above 0" % k)
+	if float(g.get("density", 0.0)) > 1.0 or float(g.get("min_growth", 0.0)) > 1.0:
+		errors.append("plants.json tall_grass: density and min_growth must be at most 1")
+	var item: String = g.get("item", "")
+	var mat: String = g.get("material", "")
+	if not db["items"].has(item):
+		errors.append("plants.json tall_grass: unknown item '%s'" % item)
+	if not db["materials"].has(mat):
+		errors.append("plants.json tall_grass: unknown material '%s'" % mat)
+	elif not (db["conditions"].get(db["materials"][mat]["category"], {}) as Dictionary).has(g.get("condition", "")):
+		errors.append("plants.json tall_grass: unknown condition '%s'" % g.get("condition", ""))
 
 
 static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
@@ -598,8 +625,8 @@ static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors:
 			var sg: Dictionary = r["stages"][i]
 			if str(sg.get("verb", "")) == "" or not CRAFT_TOOLS.has(sg.get("tool", "?")) or int(sg.get("hits", 0)) < 1 or float(sg.get("seconds", 0.0)) <= 0.0:
 				errors.append("%s: stage %d needs a verb, a tool ('', knap or carve), hits >= 1 and seconds > 0" % [w, i + 1])
-			if bool(sg.get("optional", false)) and (i == (r["stages"] as Array).size() - 1 or (sg.get("uses", {}) as Dictionary).is_empty()):
-				errors.append("%s: stage %d is optional, so it must use something and can't be the last stage" % [w, i + 1])
+			if bool(sg.get("optional", false)) and (sg.get("uses", {}) as Dictionary).is_empty():
+				errors.append("%s: stage %d is optional, so it must use something" % [w, i + 1])
 			if sg.has("glue") and (float(sg["glue"]) <= 1.0 or float(sg["glue"]) > 1.2):
 				errors.append("%s: stage %d glue must be a modifier above 1 (at most 1.2)" % [w, i + 1])
 			for alt in sg.get("alt", []):
