@@ -59,7 +59,8 @@
 		"stone": {
 			"sound": {"name": "Sound", "mult": {}},
 			"weathered": {"name": "Weathered", "mult": {"hardness": 0.9, "toughness": 0.8, "fracture": 0.75}},
-			"flawed": {"name": "Flawed (cracked)", "mult": {"toughness": 0.55, "fracture": 0.5}}
+			"flawed": {"name": "Flawed (cracked)", "mult": {"toughness": 0.55, "fracture": 0.5}},
+			"heat_treated": {"name": "Heat-treated", "mult": {"fracture": 1.1, "toughness": 0.9}}
 		},
 		"fibre": {
 			"fresh": {"name": "Fresh", "mult": {"tensile": 0.8, "decay_resistance": 0.7}},

@@ -22,7 +22,7 @@
 
 	"_flaws_about": "Visible flaws (inclusions, cracks) in a pattern blank, by the stock's material category and condition: [fewest, most], placed at random but the same for the same workpiece. Before the first strike the outline can be shifted, flipped or turned to keep flaws out of it. A strike on or next to a flaw adds flaw_fracture to the fracture chance per flaw, and the break runs into the flaw. Each flaw left inside the finished outline costs x(1 - flaw_penalty) quality.",
 	"flaws": {
-		"stone": {"sound": [0, 1], "weathered": [1, 2], "flawed": [2, 4]}
+		"stone": {"sound": [0, 1], "weathered": [1, 2], "flawed": [2, 4], "heat_treated": [0, 1]}
 	},
 
 	"_salvage_about": "What a ruined pattern piece leaves, by input item: one 'flake' per cells_per_flake cells struck off (up to max_flakes), plus a 'core' if at least core_min_cells cells are still on it.",

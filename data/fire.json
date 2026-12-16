@@ -93,12 +93,14 @@
 	"stone_hot_minutes": 10.0,
 	"max_stones": 6,
 	"crack": {"granite": [0.03, 0.02], "limestone": [0.12, 0.1], "chert": [0.3, 0.15]},
-	"crack_condition": {"sound": 1.0, "weathered": 1.6, "flawed": 2.5},
+	"crack_condition": {"sound": 1.0, "weathered": 1.6, "flawed": 2.5, "heat_treated": 1.3},
 	"stones_per_l": 1.5,
 	"keep_minutes_l": 10.0,
 	"cool_per_hour": 1.0,
 
 	"_cook_about": "Raw food with a cooks_into item cooks on a fire that is burning or glowing (kindling, fuel or embers) in cook_minutes; at most max_cooking portions at once. Cooking pauses while the fire is out.",
 	"cook_minutes": 12.0,
-	"max_cooking": 4
+	"max_cooking": 4,
+	"_heat_treat_about": "Heat-treating chert (placed by Block): right-click a stone in 'items' onto a bare fire pit (out, or laid with nothing on it) to bury it, up to max_buried. Each game hour a fire burns over it (kindling or fuel) adds 1 to its heat, embers add embers_mult. At treat_hours it is treated (heat_treated condition), or with crack_chance it crazes and comes out flawed. Dig it out with E on the bare pit after cool_hours with no fire.",
+	"heat_treat": {"items": ["chert_nodule", "chert_core"], "max_buried": 4, "treat_hours": 3.0, "embers_mult": 0.5, "crack_chance": 0.1, "cool_hours": 8.0}
 }
