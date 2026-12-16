@@ -324,6 +324,34 @@ func _test_textures() -> void:
 		if BlockTextures.entity_layer("bark." + sp) <= 0 or BlockTextures.entity_layer("endgrain." + sp) <= 0:
 			no_wood.append(String(sp))
 	check(no_wood.is_empty(), "every tree species has bark and end grain for logs and stumps (missing: %s)" % ", ".join(no_wood))
+	var no_surf: Array[String] = []
+	for k in ["surface.wood", "surface.char", "surface.ash", "surface.tinder", "surface.stone", "detail.stone", "detail.wood", "detail.fibre", "detail.soft"]:
+		if BlockTextures.entity_layer(k) <= 0:
+			no_surf.append(k)
+	check(no_surf.is_empty(), "built pieces and items on the ground have their surface and detail textures (missing: %s)" % ", ".join(no_surf))
+	check(EntityViews.ground_detail("chert_nodule") == "stone" and EntityViews.ground_detail("stick") == "wood"
+		and EntityViews.ground_detail("cordage") == "fibre" and EntityViews.ground_detail("meat_raw") == "soft",
+		"items on the ground pick a stone, wood, fibre or soft detail texture")
+	var gd := EntityViews.tex_data("detail.wood", 2, 1.25)
+	check(gd.r > 0.0 and is_equal_approx(gd.g, 2.0), "ground items use the tinted three-sided texture mode")
+	var no_sprite: Array[String] = []
+	for sp in GameData.plants_cfg("species"):
+		if BlockTextures.entity_layer("plant." + String(sp)) <= 0:
+			no_sprite.append(String(sp))
+	check(no_sprite.is_empty(), "every wild plant species has a sprite (missing: %s)" % ", ".join(no_sprite))
+	var bad_models: Array[String] = []
+	var flat := func(_look: Array) -> Material: return StandardMaterial3D.new()
+	for tid in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "hammerstone",
+			"stone_hand_axe", "hafted_stone_axe", "stone_knife", "tongs", "fire_drill", "bow_drill"]:
+		var hm := HeldModels.build(tid, flat)
+		if hm == null or hm.get_child_count() == 0:
+			bad_models.append(tid)
+		if hm != null:
+			hm.free()
+	check(bad_models.is_empty() and HeldModels.build("stick", flat) == null,
+		"every hand tool has a jointed held model; other items fall back (missing: %s)" % ", ".join(bad_models))
+	check(load(EntityViews.FLAME_SHADER) is Shader and load(EntityViews.SURFACE_SHADER) is Shader,
+		"the fire flame and built-piece shaders load")
 
 
 func _approx(a: float, b: float, eps := 0.01) -> bool:
