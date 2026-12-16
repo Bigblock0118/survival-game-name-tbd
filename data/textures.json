@@ -51,6 +51,8 @@
 		"plant.grouse_nest": "plant_grouse_nest"
 	},
 	"items": {
+		"bark_hive": "bark_hive",
+		"log_hive": "log_hive",
 		"beeswax": "beeswax",
 		"beetle_grubs": "beetle_grubs",
 		"beetle_grubs_roasted": "beetle_grubs_roasted",

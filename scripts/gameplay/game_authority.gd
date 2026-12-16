@@ -490,6 +490,8 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return Mortars.interact(self, pid, int(target["id"]), e)
 				"store":
 					return FoodStores.interact(self, pid, int(target["id"]), e)
+				"beehive":
+					return Bees.interact(self, pid, int(target["id"]), e)
 			if Bees.has_hive(e):
 				return Bees.gather(self, pid, int(target["id"]), e)
 			if Embers.fungus_left(e) > 0:
@@ -537,7 +539,7 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 			if Embers.is_ember(item):
 				return Embers.light(self, pid, int(target["id"]), fe, addr)
 			return Fires.add(self, pid, int(target["id"]), fe, addr)
-		if Embers.is_ember(item) and Bees.has_hive(fe):
+		if Embers.is_ember(item) and Bees.is_home(fe):
 			return Bees.smoke(self, pid, int(target["id"]), fe)
 		if fe.get("type", "") == "woodpile":
 			return Woodpiles.add(self, pid, int(target["id"]), fe, addr)
@@ -549,6 +551,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 			return Mortars.add(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "store":
 			return FoodStores.add(self, pid, int(target["id"]), fe, addr)
+		if fe.get("type", "") == "beehive" and item == "beeswax":
+			return Bees.bait(self, pid, int(target["id"]), fe, addr)
 	if FoodStores.is_box_item(item):
 		return FoodStores.set_down_box(self, pid, addr, target)
 	if FoodStores.is_lining(item) and target.get("kind", "") == "voxel" and target.get("normal", Vector3i.ZERO) == Vector3i(0, 1, 0) \
@@ -556,6 +560,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return FoodStores.line_pit(self, pid, addr, target)
 	if Mortars.is_mortar_item(item):
 		return Mortars.set_down(self, pid, addr, target)
+	if Bees.is_hive_item(item):
+		return Bees.set_down(self, pid, addr, target)
 	if Embers.is_ember(item):
 		return Embers.not_here(self, pid, addr)
 	if DryingRacks.is_rack_item(item):

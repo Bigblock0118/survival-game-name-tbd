@@ -355,14 +355,20 @@
 		"bird_egg_boiled": {"name": "Boiled egg", "category": "food", "weight": 0.06, "stack": 16, "food": {"kcal": 80, "protein": 6, "fat": 5, "water": 1, "bulk": 5}, "spoil": {"keeps_h": 96, "rots_h": 48},
 			"look": {"shape": "rock", "color": [0.9, 0.88, 0.8]}},
 		"honeycomb": {"name": "Wild honeycomb", "category": "food", "weight": 0.25, "stack": 8, "eat_leaves": "beeswax", "food": {"kcal": 280, "carbs": 40, "water": 1, "bulk": 6}, "spoil": {"keeps_h": 4320, "rots_h": 720},
-			"hive": {"_about": "Wild bees nest in hollow oaks: a standing oak holds a hive with chance. A hive gives up to per_hive combs; a robbed hive builds one back per regrow_hours. Right-click a smouldering ember onto the tree to smoke the bees calm for smoke_hours; taking comb from bees that aren't smoked stings for sting_health.", "species": "oak", "chance": 0.1, "per_hive": 3, "regrow_hours": 240, "smoke_hours": 0.5, "sting_health": 15},
+			"hive": {"_about": "Wild bees nest in hollow oaks: a standing oak holds a hive with chance. A hive gives up to per_hive combs and builds one back per regrow_hours. Right-click a smouldering ember onto the tree (or a kept hive) to smoke the bees calm for smoke_hours; taking comb from bees that aren't smoked stings for sting_health. Taking the last comb leaves the colony nothing to live on: it leaves, and a wild tree stays empty for abscond_hours. Empty kept hives are found by swarms from a wild bee tree or a full kept hive within swarm_range_m (checked once a game day).", "species": "oak", "chance": 0.1, "per_hive": 3, "regrow_hours": 240, "smoke_hours": 0.5, "sting_health": 15, "abscond_hours": 480, "swarm_range_m": 50},
 			"look": {"shape": "box", "color": [0.85, 0.62, 0.2]}},
 		"beeswax": {"name": "Beeswax", "category": "material", "weight": 0.03, "stack": 32,
 			"look": {"shape": "rock", "color": [0.88, 0.74, 0.38]}},
 		"mussel_shell": {"name": "Mussel shell", "category": "tool", "stage": "improvised", "weight": 0.03, "stack": 1, "durability": 30,
 			"tool": {"strip": {"swing": 0.75, "swings": 4}, "ash": {"swing": 0.8}},
 			"parts": [{"role": "cutting_edge", "weight": 1.0, "default": "mussel_shell", "default_condition": "sound"}],
-			"look": {"shape": "flake", "color": [0.3, 0.3, 0.36]}}
+			"look": {"shape": "flake", "color": [0.3, 0.3, 0.36]}},
+		"log_hive": {"name": "Log hive", "category": "material", "weight": 8.0, "stack": 1,
+			"beehive": {"_about": "A kept hive (asked for by Block). Set it on the ground; a swarm moves in from a wild bee tree or a full hive nearby with colonize_chance a game day (x bait_mult when beeswax is rubbed inside). Bees build a comb per comb_hours, up to max_combs.", "max_combs": 4, "comb_hours": 192, "colonize_chance": 0.15, "bait_mult": 3},
+			"look": {"shape": "box", "color": [0.45, 0.35, 0.24]}},
+		"bark_hive": {"name": "Bark hive", "category": "material", "weight": 1.5, "stack": 1,
+			"beehive": {"_about": "See log_hive. Thin bark keeps the colony less warm: fewer combs, built more slowly.", "max_combs": 3, "comb_hours": 240, "colonize_chance": 0.12, "bait_mult": 3},
+			"look": {"shape": "box", "color": [0.86, 0.82, 0.72]}}
 	},
 
 	"_acorn_about": "M4 acorns (decided by Block: gathered under oaks, leached in a container set in the stream, or faster by boiling). leaches_into names what they become after leach_h game hours in a bark tub set in the stream; boil_minutes overrides fire.json boil_minutes for this item (boiling with changes of water takes longer than cooking). First-draft numbers.",

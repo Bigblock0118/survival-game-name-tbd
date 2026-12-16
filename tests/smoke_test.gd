@@ -4457,12 +4457,83 @@ func _test_wild_foods() -> void:
 		check(r.get("action", "") == "smoke_bees" and authority.count_item(1, "smouldering_amadou") == 1, "a smouldering ember smokes the bees calm and keeps burning")
 		r = authority.request_interact(1, {"kind": "entity", "id": hive["id"]})
 		check(r.get("action", "") == "gather_honey" and not r.get("stung", true) and is_equal_approx(Survival.health(v), hp), "smoked bees don't sting")
+		clock.hours += float(Bees.cfg()["regrow_hours"]) + 0.1
+		check(Bees.combs(authority, hive) == 2, "the bees build a comb back over game days")
 		authority.request_interact(1, {"kind": "entity", "id": hive["id"]})
 		r = authority.request_interact(1, {"kind": "entity", "id": hive["id"]})
-		check(not r.get("ok", true) and Bees.combs(authority, hive) == 0, "a robbed hive has no comb to spare")
-		clock.hours += float(Bees.cfg()["regrow_hours"]) + 0.1
-		check(Bees.combs(authority, hive) == 1, "the bees build a comb back over game days")
-		clock.hours -= float(Bees.cfg()["regrow_hours"]) + 0.1
+		check(r.get("absconded", false) and not Bees.bees_in(authority, hive), "taking the last comb drives the colony out")
+		r = authority.request_interact(1, {"kind": "entity", "id": hive["id"]})
+		check(not r.get("ok", true) and Bees.combs(authority, hive) == 0, "an abandoned hive has no comb")
+		clock.hours += float(Bees.cfg()["abscond_hours"]) + 0.1
+		check(Bees.bees_in(authority, hive) and Bees.combs(authority, hive) == 0, "a wild colony comes back after a while, starting with no comb")
+		_test_beekeeping(hive)
+		clock.hours -= float(Bees.cfg()["regrow_hours"]) + float(Bees.cfg()["abscond_hours"]) + 0.2
 	_clear_inv()
 	authority.survival_frozen = false
+
+
+## Kept hives: craft, set down, swarm in (baited), comb, harvest, swarm on.
+func _test_beekeeping(wild: Dictionary) -> void:
+	print("-- M4.1 beekeeping: log and bark hives, swarms, bait, harvest")
+	var saved_hours := clock.hours
+	check(GameData.recipe("log_hive").get("output", "") == "log_hive" and GameData.recipe("bark_hive").get("output", "") == "bark_hive", "log and bark hives are craftable")
+	_clear_inv()
+	var wp := wild["pos"] as Vector3
+	var site := _find_flat_site(int(wp.x) + 6, int(wp.z))
+	check(site != Vector3i(-1, -1, -1), "found ground for a hive near the bee tree")
+	if site == Vector3i(-1, -1, -1):
+		clock.hours = saved_hours
+		return
+	authority.give(1, "log_hive", 1)
+	_select("log_hive")
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	_stand(at + Vector3(0, 0, -1.0))
+	var r := authority.request_place(1, "", _top_target(site))
+	var hid: int = r.get("id", -1)
+	var e := entities.get_entity(hid)
+	check(r.get("action", "") == "set_down_hive" and e.get("type", "") == "beehive" and not bool(e["bees"]), "a log hive is set down empty")
+	check(Bees.swarm_source_near(authority, e["pos"], hid) == ((e["pos"] as Vector3).distance_to(wp) <= float(Bees.cfg()["swarm_range_m"])), "the wild bee tree nearby can send a swarm")
+	authority.give(1, "beeswax", 1)
+	_select("beeswax")
+	r = authority.request_place(1, "", {"kind": "entity", "id": hid})
+	check(r.get("action", "") == "bait_hive" and bool(e["baited"]) and authority.count_item(1, "beeswax") == 0, "beeswax rubbed inside baits the hive")
+	var days := 0
+	while not bool(e["bees"]) and days < 60:
+		clock.hours += 24.0
+		days += 1
+		Bees.check_swarm(authority, hid, e)
+	report["hive_days_to_swarm"] = days
+	check(bool(e["bees"]) and not bool(e["baited"]), "a swarm moves into the baited hive (%d game days)" % days)
+	check(Bees.combs(authority, e) == 0, "a new colony starts with no comb")
+	clock.hours += float(Bees.hive_cfg(e)["comb_hours"]) * 2.0 + 0.1
+	check(Bees.combs(authority, e) == 2, "the colony builds a comb every few game days")
+	var v := authority.vitals(1)
+	v["health"] = 100.0
+	r = authority.request_interact(1, {"kind": "entity", "id": hid})
+	check(r.get("action", "") == "gather_honey" and r.get("stung", false) and authority.count_item(1, "honeycomb") == 1, "taking comb from a kept hive unsmoked stings")
+	clock.hours += float(Bees.hive_cfg(e)["comb_hours"]) * 4.0
+	check(Bees.combs(authority, e) == int(Bees.hive_cfg(e)["max_combs"]), "a kept hive fills up to its combs")
+	# A full hive swarms into an empty one nearby.
+	var e2_id := entities.add({"type": "beehive", "pos": (e["pos"] as Vector3) + Vector3(1.5, 0, 0), "stack": Quality.make_stack("bark_hive"),
+		"bees": false, "combs": 0, "combs_h": clock.hours, "baited": false, "checked_day": floori(clock.hours / 24.0)}, true)
+	check(Bees.swarm_source_near(authority, (e["pos"] as Vector3) + Vector3(1.5, 0, 0), e2_id), "a full kept hive is a swarm source")
+	# An empty hive with no source nearby never fills.
+	var far := entities.add({"type": "beehive", "pos": Vector3(2, 40, 2), "stack": Quality.make_stack("bark_hive"),
+		"bees": false, "combs": 0, "combs_h": clock.hours, "baited": true, "checked_day": floori(clock.hours / 24.0)}, true)
+	var fe := entities.get_entity(far)
+	var lone := not Bees.swarm_source_near(authority, fe["pos"], far)
+	clock.hours += 24.0 * 20
+	Bees.check_swarm(authority, far, fe)
+	check(not lone or not bool(fe["bees"]), "no swarm reaches a hive far from any colony")
+	entities.remove(far)
+	entities.remove(e2_id)
+	# Empty hives pick up; occupied ones give comb instead.
+	_clear_inv()
+	r = authority.request_interact(1, {"kind": "entity", "id": hid})
+	check(r.get("action", "") == "gather_honey", "E on an occupied hive takes comb, not the hive")
+	e["bees"] = false
+	r = authority.request_interact(1, {"kind": "entity", "id": hid})
+	check(r.get("action", "") == "pick_up_hive" and authority.count_item(1, "log_hive") == 1 and entities.get_entity(hid).is_empty(), "E picks up an empty hive")
+	_clear_inv()
+	clock.hours = saved_hours
 

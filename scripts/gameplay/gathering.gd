@@ -335,6 +335,8 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 					a.entities.changed(id)
 			"mortar":
 				Mortars.step_food(a, e, hours, a.clock.hours)
+			"beehive":
+				Bees.check_swarm(a, id, e)
 			"store":
 				if FoodStores.step(a, e, hours, a.clock.hours):
 					a.entities.changed(id)

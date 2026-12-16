@@ -297,6 +297,25 @@
 			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.9},
 			"parts": []},
 
+		"log_hive": {"name": "Log hive (raw timber, 1 bark, 2 root lashing; beside a fire)", "input": "billet", "output": "log_hive", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Char the heart of the timber by the fire and scrape it hollow", "tool": "carve", "hits": 10, "seconds": 0.8, "fire": true},
+				{"verb": "Cut a small entrance near the bottom", "tool": "carve", "hits": 3, "seconds": 0.7},
+				{"verb": "Cap the top with birch bark, lashed on", "tool": "", "hits": 3, "seconds": 1.0, "uses": {"birch_bark": 1, "root_lashing": 2}}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95},
+			"parts": []},
+
+		"bark_hive": {"name": "Bark hive (4 bark, 2 root lashing)", "input": "birch_bark", "output": "bark_hive", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Roll the bark into a thick tube, two layers deep", "tool": "", "hits": 3, "seconds": 1.0, "uses": {"birch_bark": 2}},
+				{"verb": "Pierce stitch holes down the seam", "tool": "carve", "hits": 3, "seconds": 0.6},
+				{"verb": "Stitch the seam with root lashing", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"root_lashing": 2}},
+				{"verb": "Fit a bark cap and cut an entrance at the foot", "tool": "carve", "hits": 3, "seconds": 0.8, "uses": {"birch_bark": 1}}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
+			"parts": []},
+
 		"amadou": {"name": "Amadou (from a horse-hoof fungus)", "input": "horse_hoof_fungus", "output": "amadou", "count": 2,
 			"kind": "steps", "tool": "",
 			"stages": [

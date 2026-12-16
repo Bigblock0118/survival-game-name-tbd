@@ -606,6 +606,20 @@ func _target_info() -> Array:
 					acts.append(["Hold LMB", "Pound with the hammerstone" if Mortars.is_pestle(tool) else "Pound it with a hammerstone", Mortars.is_pestle(tool)])
 				var nothing: bool = Mortars.loaded(e) == 0 and (e["done"] as Array).is_empty()
 				acts.append(["E", "Pick up the mortar" if nothing else "Take the food out", true])
+			"beehive":
+				var bl := Bees.describe(authority, e)
+				var bh = Inventory.held(authority.inventory(1))
+				var bhi: String = str(bh["item"]) if bh != null else ""
+				title = bl.get_slice(":", 0)
+				info = bl.get_slice(": ", 1)
+				if bool(e["bees"]):
+					var hc := Bees.combs(authority, e)
+					acts.append(["E", "Take a honeycomb (%d)" % hc if hc > 0 else "No comb to spare yet", hc > 0])
+					if not Bees.smoked(authority, e):
+						acts.append(["RMB", "Smoke the bees with a smouldering ember first", Embers.is_ember(bhi)])
+				else:
+					acts.append(["E", "Pick up the hive", true])
+					acts.append(["RMB", "Rub beeswax inside to draw a swarm", bhi == "beeswax" and not bool(e["baited"])])
 			"store":
 				var sl := FoodStores.describe(e)
 				title = sl[0].get_slice(":", 0)
