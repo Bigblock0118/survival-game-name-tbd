@@ -26,6 +26,7 @@ const SURVIVAL_PATH := "res://data/survival.json"
 const FIRE_PATH := "res://data/fire.json"
 const PLANTS_PATH := "res://data/plants.json"
 const ANIMALS_PATH := "res://data/animals.json"
+const MAPS_PATH := "res://data/maps.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste", "clothing"]
 ## Block's wear slots (M4.1 hide work). "back" is the worn container.
@@ -61,6 +62,7 @@ static func reload_data() -> bool:
 	var fr := _read(FIRE_PATH, errors)
 	var pl := _read(PLANTS_PATH, errors)
 	var an := _read(ANIMALS_PATH, errors)
+	var mp := _read(MAPS_PATH, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
 		"conditions": m.get("conditions", {}), "roles": m.get("roles", {}),
@@ -76,6 +78,7 @@ static func reload_data() -> bool:
 		"fire": fr,
 		"plants": pl,
 		"animals": an,
+		"maps": mp,
 		"errors": errors,
 	}
 	Engine.set_meta(META, db)
@@ -183,6 +186,11 @@ static func plants_cfg(section: String) -> Dictionary:
 ## A section of data/animals.json, such as "species", "carcass" or "spawn".
 static func animals_cfg(section: String) -> Dictionary:
 	return _db()["animals"].get(section, {})
+
+
+## A section of data/maps.json: "settings", "tiers", "marks" or "player_colors".
+static func maps_cfg(section: String) -> Variant:
+	return _db()["maps"].get(section, {})
 
 
 ## Wild plant species (data/plants.json "species"), keyed by species id.
@@ -339,6 +347,7 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	_validate_plant_species(db, errors)
 	_validate_plants(db, errors)
 	_validate_animals(db, errors)
+	_validate_maps(db, errors)
 	var rot: String = db["survival"].get("spoilage", {}).get("rotten_item", "")
 	if rot != "" and not db["items"].has(rot):
 		errors.append("survival spoilage: rotten_item '%s' is not an item" % rot)
@@ -630,6 +639,34 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	for k in ["damage_q_min", "sure_share", "far_chance", "moving_mult"]:
 		if not an.get("hunting", {}).has(k):
 			errors.append("animals.json hunting: missing '%s'" % k)
+
+
+## Maps (data/maps.json): every tier names an item that stacks to 1.
+static func _validate_maps(db: Dictionary, errors: Array[String]) -> void:
+	var mp: Dictionary = db["maps"]
+	var items: Dictionary = db["items"]
+	for k in ["stroke_s", "move_cancel_m", "live_step_m", "hill_y", "forest_trees", "forest_radius_m"]:
+		if float(mp.get("settings", {}).get(k, 0.0)) <= 0.0:
+			errors.append("maps.json settings: '%s' must be above 0" % k)
+	if (mp.get("player_colors", []) as Array).is_empty():
+		errors.append("maps.json: player_colors is empty")
+	for iid in mp.get("tiers", {}):
+		var d: Dictionary = mp["tiers"][iid]
+		var w := "maps.json tiers %s" % iid
+		if not items.has(iid) or int(items[iid].get("stack", 1)) != 1:
+			errors.append("%s: must be an item that stacks to 1" % w)
+		var sm: Array = d.get("side_m", [])
+		if sm.size() != 2 or float(sm[0]) <= 0.0 or float(sm[1]) < float(sm[0]):
+			errors.append("%s: side_m must be [low, high] metres, low > 0" % w)
+		for k in ["cells", "pages", "sight_m", "strokes", "tier"]:
+			if float(d.get(k, 0.0)) <= 0.0:
+				errors.append("%s: '%s' must be above 0" % [w, k])
+		for r in d.get("records", []):
+			if not r in ["water", "rock", "hills", "forest", "marks"]:
+				errors.append("%s: unknown record '%s'" % [w, r])
+		for n in d.get("needs", []):
+			if not CRAFT_TOOLS.has(n):
+				errors.append("%s: needs '%s' is not a crafting action" % [w, n])
 
 
 static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:

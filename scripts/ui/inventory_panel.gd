@@ -81,6 +81,10 @@ func setup(a: GameAuthority, p: Player) -> void:
 	back_col.add_child(_caption("Back"))
 	_back = _new_slot("back:0")
 	back_col.add_child(_back)
+	var off_col := VBoxContainer.new()
+	back_row.add_child(off_col)
+	off_col.add_child(_caption("Off-hand (F)"))
+	off_col.add_child(_new_slot("offhand:0"))
 	var pack_col := VBoxContainer.new()
 	back_row.add_child(pack_col)
 	_pack_title = _caption("Basket")
@@ -267,6 +271,10 @@ func _show_details() -> void:
 		for c in st["contents"]:
 			if c != null:
 				lines.append("  contains: " + Inventory.label(c))
+	if Maps.is_map(str(st["item"])):
+		lines.append(Maps.describe(st))
+	elif Hands.two_handed(str(st["item"])):
+		lines.append("Takes both hands: it can't go in the off-hand.")
 	lines.append("Weight here: %s" % Units.mass(Inventory.stack_weight(st)))
 	_details.text = "\n".join(lines)
 

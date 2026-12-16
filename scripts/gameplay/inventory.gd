@@ -8,6 +8,10 @@ extends RefCounted
 ##   hotbar:0-5  what you carry at hand; the selected slot ("sel") is the item
 ##               you hold and use (an empty slot = bare hands).
 ##   back:0      a worn container (bark basket).
+##   offhand:0   what the other hand holds (Hands): any one-handed item, such
+##               as a wooden slab map read as a minimap. Not in AREAS, so
+##               crafting, counting and auto-pickup leave it alone; it still
+##               weighs and drops on death.
 ##   pack:N      the slots of the worn container (its contents travel with it).
 ##   store:N     the slots of placed storage the player has open (Storage).
 ##               Only in a view from Storage.view: the authority adds the
@@ -23,7 +27,7 @@ static func create() -> Dictionary:
 	GameData.ensure_loaded()
 	var bar := []
 	bar.resize(int(GameData.inventory_cfg().get("hotbar", 6)))
-	return {"hotbar": bar, "back": [null], "sel": 0}
+	return {"hotbar": bar, "back": [null], "offhand": [null], "sel": 0}
 
 
 static func area_of(addr: String) -> String:
@@ -66,8 +70,8 @@ static func valid_address(inv: Dictionary, addr: String) -> bool:
 	var a := area_of(addr)
 	var i := index_of(addr)
 	match a:
-		"hotbar", "back":
-			return i >= 0 and i < (inv[a] as Array).size()
+		"hotbar", "back", "offhand":
+			return inv.has(a) and i >= 0 and i < (inv[a] as Array).size()
 		"pack":
 			return i >= 0 and i < pack(inv).size()
 		"store":
@@ -116,6 +120,11 @@ static func refuse(inv: Dictionary, addr: String, st: Dictionary) -> String:
 		"back":
 			if d.get("wear", "") != "back":
 				return "Only a basket can be worn on the back."
+		"offhand":
+			if bool(d.get("two_handed", false)):
+				return "%s takes both hands: it can't be held in the off-hand." % name
+			if d.has("container"):
+				return "Wear a basket on your back, not in your hand."
 		"pack":
 			if d.has("container"):
 				return "A container doesn't go inside a container."
@@ -163,8 +172,8 @@ static func stack_weight(st: Variant) -> float:
 
 static func weight(inv: Dictionary) -> float:
 	var w := 0.0
-	for a in AREAS:
-		for st in inv[a]:
+	for a in AREAS + ["offhand"]:
+		for st in inv.get(a, []):
 			w += stack_weight(st)
 	return w
 
@@ -370,7 +379,7 @@ static func quick_move(inv: Dictionary, from: String) -> String:
 					targets = ["back:0"]
 				else:
 					targets = _area_addrs(inv, "pack")
-			"pack", "back":
+			"pack", "back", "offhand":
 				targets = _area_addrs(inv, "hotbar")
 	if targets.is_empty():
 		return "You have no basket on your back."

@@ -25,6 +25,7 @@ var _ready_done := false
 var inv_panel: InventoryPanel
 var debug_menu: DebugMenu
 var craft_panel: CraftPanel
+var map_panel: MapPanel
 var guide_panel: GuidePanel
 var _guide_return_wp := -1   # workpiece to reopen when the guide closes
 var _tool_q := -1.0
@@ -96,6 +97,9 @@ func _start_world() -> void:
 	hud.add_child(craft_panel)
 	craft_panel.setup(authority)
 	craft_panel.finished.connect(_close_panels)
+	map_panel = MapPanel.new()
+	hud.add_child(map_panel)
+	map_panel.setup(authority)
 	guide_panel = GuidePanel.new()
 	hud.add_child(guide_panel)
 	guide_panel.setup()
@@ -225,7 +229,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_ESCAPE:
 			if guide_panel.visible:
 				_close_guide()
-			elif inv_panel.visible or debug_menu.visible or craft_panel.visible:
+			elif inv_panel.visible or debug_menu.visible or craft_panel.visible or map_panel.visible:
 				_close_panels()
 			else:
 				_set_paused(not get_tree().paused)
@@ -241,6 +245,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F6:
 			if not get_tree().paused:
 				_toggle_panel(debug_menu)
+		KEY_M:
+			_toggle_map()
 		KEY_F1:
 			_debug_action("help")
 		KEY_F2:
@@ -287,6 +293,19 @@ func _debug_action(what: String) -> void:
 			hud.message("Back at the spawn point.")
 
 
+## M: read the map in hand (or in the off-hand) full-screen (Maps).
+func _toggle_map() -> void:
+	if get_tree().paused or map_panel.visible:
+		_close_panels()
+		return
+	_close_panels()
+	if not map_panel.open():
+		hud.message("Hold a map in your hand or off-hand to read it (M).")
+		return
+	player.input_enabled = false
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
 func _toggle_panel(panel: Control) -> void:
 	var opening := not panel.visible
 	_close_panels()
@@ -315,7 +334,7 @@ func _close_guide() -> void:
 
 func _close_panels() -> void:
 	_guide_return_wp = -1
-	for panel in [inv_panel, debug_menu, craft_panel, guide_panel]:
+	for panel in [inv_panel, debug_menu, craft_panel, guide_panel, map_panel]:
 		if panel.visible:
 			panel.call("close")
 	player.input_enabled = true
@@ -421,7 +440,8 @@ func _update_hud() -> void:
 	hud.set_status(HudStatus.badges(v, authority.felt_c(1), authority.warmth_breakdown(1), authority.load_speed_factor(1), authority.can_sprint_load(1)))
 	var info := _target_info()
 	hud.set_target(info[0], info[1], info[2])
-	hud.set_progress(authority.work_progress(1, player.target) if not player.target.is_empty() else 0.0)
+	hud.set_progress(maxf(Maps.work_progress(authority, 1), authority.work_progress(1, player.target) if not player.target.is_empty() else 0.0))
+	hud.set_minimap(Maps.minimap_view(authority, 1))
 	if hud.perf_visible():
 		hud.set_perf(_perf_text())
 

@@ -202,6 +202,29 @@ func near(pos: Vector3, radius: float, t: String) -> Array:
 	return out
 
 
+## Entities of the given types within `radius` metres of `pos` measured
+## across the ground (any height), in id order. Any radius (Maps).
+func within_xz(pos: Vector3, radius: float, types: Array) -> Array:
+	var ids := {}
+	var r := ceili(radius / BUCKET)
+	var k := Vector2i(floori(pos.x / BUCKET), floori(pos.z / BUCKET))
+	var p2 := Vector2(pos.x, pos.z)
+	for dz in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			for id in _buckets.get(k + Vector2i(dx, dz), []):
+				var e: Dictionary = entities[id]
+				if types.has(e["type"]) and not ids.has(id):
+					var ep: Vector3 = e["pos"]
+					if Vector2(ep.x, ep.z).distance_to(p2) <= radius:
+						ids[id] = true
+	var keys := ids.keys()
+	keys.sort()
+	var out := []
+	for id in keys:
+		out.append(entities[id])
+	return out
+
+
 func items_near(pos: Vector3, radius: float) -> Array:
 	var out := []
 	var k := Vector2i(floori(pos.x / BUCKET), floori(pos.z / BUCKET))

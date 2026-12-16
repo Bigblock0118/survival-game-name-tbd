@@ -14,6 +14,8 @@ var _next_particles := 0
 var _tool_root: Node3D
 var _tool_pivot: Node3D
 var _tool_id := ""
+var _off_root: Node3D
+var _off_id := "-"
 var _tween: Tween
 var _textures: Texture2DArray   # built once, on the first textured held part
 
@@ -64,6 +66,11 @@ func setup(camera: Camera3D) -> void:
 	camera.add_child(_tool_root)
 	_tool_pivot = Node3D.new()
 	_tool_root.add_child(_tool_pivot)
+	# The off-hand (Hands): what the left hand holds, lower left.
+	_off_root = Node3D.new()
+	_off_root.position = Vector3(-0.3, -0.36, -0.5)
+	_off_root.rotation_degrees = Vector3(0, 12, 0)
+	camera.add_child(_off_root)
 
 
 ## Short mono 16-bit sound: filtered noise with exponential decay, plus an
@@ -116,6 +123,21 @@ func burst(at: Vector3, normal: Vector3, color: Color, amount := 12) -> void:
 	cp.amount = amount
 	cp.restart()
 	cp.emitting = true
+
+
+## Rebuild the off-hand model when what it holds changes ("" = empty).
+## Tools and maps have models; anything else isn't drawn yet.
+func set_offhand(item_id: String) -> void:
+	if item_id == _off_id or _off_root == null:
+		return
+	_off_id = item_id
+	for c in _off_root.get_children():
+		c.queue_free()
+	if item_id == "":
+		return
+	var model := HeldModels.build(item_id, _material)
+	if model != null:
+		_off_root.add_child(model)
 
 
 ## Rebuild the held-tool model when the selection changes.

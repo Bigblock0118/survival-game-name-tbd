@@ -145,7 +145,7 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	var at: Vector3 = p["pos"]
 	var inv := a.inventory(pid)
 	var k := 0
-	for addr in ["back:0"] + hotbar_addrs(inv):
+	for addr in ["back:0", "offhand:0"] + hotbar_addrs(inv):
 		var st = Inventory.get_slot(inv, addr)
 		if st == null:
 			continue

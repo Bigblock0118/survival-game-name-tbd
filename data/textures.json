@@ -74,7 +74,7 @@
 		"plant.reeds": "plant_reeds", "plant.rushes": "plant_rushes", "plant.sphagnum": "plant_sphagnum"
 	},
 	"items": {
-		"mortar_stone": "mortar_stone",
+		"mortar_stone": "mortar_stone", "map_stone": "map_stone", "map_bark": "map_bark", "map_slab": "map_slab", "map_bound": "map_bound",
 		"acorn_grits": "acorn_grits",
 		"cattail_flour": "cattail_flour",
 		"cattail_flatbread": "cattail_flatbread",
