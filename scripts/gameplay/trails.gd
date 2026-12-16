@@ -1,16 +1,17 @@
 class_name Trails
 extends RefCounted
 ## Trails from packed ground (asked for by Block, 2026-12-16; first draft).
-## Every time the player or a land animal steps onto a new block of soil, that
-## column gains wear ("walkers" in data/plants.json "trails": the player 1,
-## lighter animals less). Wear fades by "fade_per_day" every game day it isn't
-## walked. At "trample_at" the tall grass there is trodden flat and kept short;
-## at "pack_at" the top block (grass, dirt, cut dirt or cut sod) is pressed
-## into packed earth: a bare trail that is harder to dig and where nothing
-## roots. While a column holds wear, grass doesn't creep back onto it
-## (PlantSpread asks `holds`). When a packed column's wear has faded to
-## nothing, the trail loosens back into dirt, and grass creeps back over it
-## as it does onto any bare ground.
+## A slow mechanic (Block): the first stages come quickly, each later one
+## takes far more walking. Every time the player or a land animal steps onto a
+## new block of soil, that column gains wear ("walkers" in data/plants.json
+## "trails": the player 1, lighter animals less). Wear fades by "fade_per_day"
+## every game day. Stages ("stages"): at "trodden" the tall grass there is
+## trodden flat and kept short, and grass doesn't creep back onto bare ground
+## (PlantSpread asks `holds`); at "bare" the grass is worn off and the top
+## becomes dirt; at "packed" it is pressed into packed earth, harder to dig
+## and where nothing roots. Fading runs the other way: packed earth whose
+## wear falls below "bare" loosens into dirt, and once wear falls below
+## "trodden" grass creeps back over it as it does onto any bare ground.
 ## State lives in GameAuthority.trails: "wear" (Vector2i column -> [wear,
 ## game hour it was set]; the current wear is computed from both), "fade_h"
 ## (when fading last ran). Called through GameAuthority (walkers moving,
@@ -41,9 +42,14 @@ static func wear_at(a: GameAuthority, k: Vector2i) -> float:
 	return maxf(0.0, float(w[0]) - faded)
 
 
+## The wear at which a stage ("trodden", "bare", "packed") begins.
+static func stage_at(stage: String) -> float:
+	return float(cfg()["stages"][stage])
+
+
 ## Whether column k is walked enough to keep grass from creeping back.
 static func holds(a: GameAuthority, k: Vector2i) -> bool:
-	return wear_at(a, k) >= float(cfg()["trample_at"])
+	return wear_at(a, k) >= stage_at("trodden")
 
 
 ## A walker moved from `from` to `to` (feet positions). When it crossed onto
@@ -68,22 +74,25 @@ static func tread(a: GameAuthority, b: Vector3i, add: float) -> void:
 	var pk := packed()
 	if not (m in WEARS or m == pk):
 		return
-	var c := cfg()
 	var k := Vector2i(b.x, b.z)
-	var now := minf(wear_at(a, k) + add, float(c["max_wear"]))
+	var now := minf(wear_at(a, k) + add, float(cfg()["max_wear"]))
 	a.trails["wear"][k] = [now, a.clock.hours]
-	if now >= float(c["trample_at"]) and m == VoxelDefs.GRASS:
+	if now >= stage_at("trodden") and m == VoxelDefs.GRASS:
 		# Trodden flat: the stand starts over, and stays short while walked.
 		if TallGrass.growth(a.grass, k.x, k.y, a.clock.hours) > 0.1:
 			a.grass["cut"][k] = a.clock.hours
 			a.grass["version"] = int(a.grass["version"]) + 1
-	if now >= float(c["pack_at"]) and m != pk:
-		w.set_block(b.x, b.y, b.z, pk)
+	if now >= stage_at("packed"):
+		if m != pk:
+			w.set_block(b.x, b.y, b.z, pk)
+	elif now >= stage_at("bare") and (m == VoxelDefs.GRASS or m == VoxelDefs.CUT_SOD):
+		w.set_block(b.x, b.y, b.z, VoxelDefs.DIRT)   # the grass is worn off
 
 
-## Fade every walked column by game time, at most once a game hour. Wear that
-## has faded to nothing is forgotten; a packed column whose wear is gone
-## loosens back into dirt (PlantSpread then sees it as bare ground).
+## Fade every walked column by game time, at most once a game hour. A packed
+## column whose wear has fallen below "bare" loosens back into dirt
+## (PlantSpread then sees it as bare ground); wear that has faded to nothing
+## is forgotten.
 static func fade(a: GameAuthority) -> int:
 	var last := float(a.trails.get("fade_h", -1.0))
 	if last >= 0.0 and a.clock.hours - last < 1.0:
@@ -92,15 +101,17 @@ static func fade(a: GameAuthority) -> int:
 	var w := a.world
 	var pk := packed()
 	var wear: Dictionary = a.trails["wear"]
+	var bare := stage_at("bare")
 	var loosened := 0
 	for k in wear.keys():
-		if wear_at(a, k) > 0.0:
-			continue
-		wear.erase(k)
-		var y := w.surface_block_y(k.x, k.y)
-		if w.get_block(k.x, y, k.y) == pk:
-			w.set_block(k.x, y, k.y, VoxelDefs.DIRT)
-			loosened += 1
+		var now := wear_at(a, k)
+		if now < bare:
+			var y := w.surface_block_y(k.x, k.y)
+			if w.get_block(k.x, y, k.y) == pk:
+				w.set_block(k.x, y, k.y, VoxelDefs.DIRT)
+				loosened += 1
+		if now <= 0.0:
+			wear.erase(k)
 	return loosened
 
 

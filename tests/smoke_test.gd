@@ -6119,20 +6119,27 @@ func _test_trails(gs: Vector3i) -> void:
 	check(Trails.wear_at(authority, ka) == 0.0, "arriving by teleport wears nothing")
 	# Walk back and forth between two blocks.
 	var passes := 0
-	while Trails.wear_at(authority, kb) < float(c["trample_at"]):
+	var stg: Dictionary = c["stages"]
+	check(float(stg["bare"]) / float(stg["trodden"]) >= 4.0 and float(stg["packed"]) / float(stg["bare"]) >= 4.0,
+		"each trail stage takes several times the walking of the one before (Block: slow, first stages quick)")
+	while Trails.wear_at(authority, kb) < float(stg["trodden"]):
 		authority.update_player_position(pid, b_pos)
 		authority.update_player_position(pid, a_pos)
 		passes += 1
-	check(passes == ceili(float(c["trample_at"]) / float(c["walkers"]["player"])), "each step onto a block adds the walker's wear")
+	check(passes == ceili(float(stg["trodden"]) / float(c["walkers"]["player"])), "each step onto a block adds the walker's wear")
 	check(Trails.holds(authority, kb), "a trodden column holds against grass creeping back")
 	if TallGrass.stand_y(world, kb.x, kb.y) >= 0:
 		check(TallGrass.growth(authority.grass, kb.x, kb.y, clock.hours) < 0.1, "trodden tall grass is flattened")
-	check(world.get_block(gs.x + 1, gs.y, gs.z) == VoxelDefs.GRASS, "trodden ground is still grass before it packs")
-	while Trails.wear_at(authority, kb) < float(c["pack_at"]):
+	check(world.get_block(gs.x + 1, gs.y, gs.z) == VoxelDefs.GRASS, "trodden ground is still grass")
+	while Trails.wear_at(authority, kb) < float(stg["bare"]):
+		authority.update_player_position(pid, b_pos)
+		authority.update_player_position(pid, a_pos)
+	check(world.get_block(gs.x + 1, gs.y, gs.z) == VoxelDefs.DIRT, "a well-walked path wears down to bare dirt")
+	while Trails.wear_at(authority, kb) < float(stg["packed"]):
 		authority.update_player_position(pid, b_pos)
 		authority.update_player_position(pid, a_pos)
 	check(world.get_block(gs.x + 1, gs.y, gs.z) == pk and world.get_block(gs.x, gs.y, gs.z) == pk, "a well-walked path packs into packed earth")
-	for i in 40:
+	for i in int(float(c["max_wear"]) - float(stg["packed"])) + 5:
 		authority.update_player_position(pid, b_pos)
 		authority.update_player_position(pid, a_pos)
 	check(Trails.wear_at(authority, kb) <= float(c["max_wear"]), "wear stops at max_wear")
@@ -6149,17 +6156,22 @@ func _test_trails(gs: Vector3i) -> void:
 	# Bare dirt on a used trail stays bare; grass creeps back once it's left.
 	world.take_growth_edits()
 	world.set_block(gs.x + 2, gs.y, gs.z, VoxelDefs.DIRT)
-	Trails.tread(authority, Vector3i(gs.x + 2, gs.y, gs.z), float(c["trample_at"]))
+	Trails.tread(authority, Vector3i(gs.x + 2, gs.y, gs.z), float(stg["trodden"]))
 	PlantSpread.note_edits(authority)
 	PlantSpread.creep_grass(authority, 24.0 * 30.0)
 	check(world.get_block(gs.x + 2, gs.y, gs.z) == VoxelDefs.DIRT, "grass doesn't creep onto a trail in use")
 	var saved := Trails.from_save(Trails.to_save(authority.trails))
 	check(saved["wear"].has(kb) and float(saved["fade_h"]) == float(authority.trails["fade_h"]), "trail wear survives a save")
-	# Left alone, wear fades: the trail loosens back into dirt and grass returns.
+	# Left alone, wear fades: packed earth loosens back into dirt, then grass returns.
+	var to_unpack := (Trails.wear_at(authority, kb) - float(stg["bare"])) / float(c["fade_per_day"]) * 24.0 + 1.0
+	clock.hours += to_unpack
+	Trails.fade(authority)
+	check(world.get_block(gs.x + 1, gs.y, gs.z) == VoxelDefs.DIRT and Trails.holds(authority, kb),
+		"a trail used less loosens from packed earth to dirt, still kept bare")
 	clock.hours += float(c["max_wear"]) / float(c["fade_per_day"]) * 24.0 + 1.0
 	check(not Trails.holds(authority, kb), "an unused trail stops holding")
 	Trails.fade(authority)
-	check(world.get_block(gs.x + 1, gs.y, gs.z) == VoxelDefs.DIRT and not authority.trails["wear"].has(kb), "a faded trail loosens back into dirt")
+	check(world.get_block(gs.x + 1, gs.y, gs.z) == VoxelDefs.DIRT and not authority.trails["wear"].has(kb), "a faded trail is dirt again and forgotten")
 	PlantSpread.note_edits(authority)
 	PlantSpread.creep_grass(authority, 24.0 * 365.0)
 	check(world.get_block(gs.x + 2, gs.y, gs.z) == VoxelDefs.GRASS, "grass creeps back over an abandoned trail")

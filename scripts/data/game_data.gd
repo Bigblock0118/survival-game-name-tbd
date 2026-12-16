@@ -480,11 +480,14 @@ static func _validate_plant_spread(db: Dictionary, errors: Array[String]) -> voi
 		if float(sp.get(k, -1.0)) <= 0.0:
 			errors.append("plants.json spread: %s must be above 0" % k)
 	var tr: Dictionary = db["plants"].get("trails", {})
-	for k in ["trample_at", "pack_at", "max_wear", "fade_per_day"]:
+	for k in ["max_wear", "fade_per_day"]:
 		if float(tr.get(k, -1.0)) <= 0.0:
 			errors.append("plants.json trails: %s must be above 0" % k)
-	if float(tr.get("trample_at", 0.0)) > float(tr.get("pack_at", 0.0)) or float(tr.get("pack_at", 0.0)) > float(tr.get("max_wear", 0.0)):
-		errors.append("plants.json trails: needs trample_at <= pack_at <= max_wear")
+	var stg = tr.get("stages", null)
+	if typeof(stg) != TYPE_DICTIONARY or not (stg as Dictionary).has_all(["trodden", "bare", "packed"]):
+		errors.append("plants.json trails: stages needs trodden, bare and packed")
+	elif not (0.0 < float(stg["trodden"]) and float(stg["trodden"]) < float(stg["bare"]) and float(stg["bare"]) < float(stg["packed"]) and float(stg["packed"]) <= float(tr.get("max_wear", 0.0))):
+		errors.append("plants.json trails: needs 0 < trodden < bare < packed <= max_wear")
 	var walkers = tr.get("walkers", null)
 	if typeof(walkers) != TYPE_DICTIONARY or not (walkers as Dictionary).has("player"):
 		errors.append("plants.json trails: walkers needs at least the player")
