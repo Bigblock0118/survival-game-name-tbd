@@ -321,4 +321,7 @@ static func describe(e: Dictionary) -> PackedStringArray:
 	if spoil_mult(e) < 1.0:
 		keep = " Food keeps about %.1fx as long as left out." % (1.0 / maxf(0.01, spoil_mult(e)))
 	out.append("%s: %d of %d slots used.%s" % [name_of(e), used(e), contents(e).size(), keep])
+	var r := Raiders.describe(e)
+	if r != "":
+		out.append(r)
 	return out

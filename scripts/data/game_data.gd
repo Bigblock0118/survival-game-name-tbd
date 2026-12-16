@@ -742,6 +742,17 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	for k in ["damage_q_min", "sure_share", "far_chance", "moving_mult"]:
 		if not an.get("hunting", {}).has(k):
 			errors.append("animals.json hunting: missing '%s'" % k)
+	var rd: Dictionary = an.get("raiders", {})
+	for k in ["base_chance", "fire_m", "fire_mult", "player_m"]:
+		if not rd.has(k):
+			errors.append("animals.json raiders: missing '%s'" % k)
+	if (rd.get("take", []) as Array).size() != 2:
+		errors.append("animals.json raiders: take must be [min, max]")
+	for it in items:
+		var c: Dictionary = items[it].get("container", {})
+		for k in ["raid_mult", "sealed_raid_mult"]:
+			if c.has(k) and (float(c[k]) < 0.0 or float(c[k]) > 1.5):
+				errors.append("items.json %s: container %s must be 0 to 1.5" % [it, k])
 
 
 ## Maps (data/maps.json): every tier names an item that stacks to 1.

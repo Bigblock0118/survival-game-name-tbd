@@ -444,6 +444,15 @@
 			"surfaces": {"wood": 1.0, "stone": 1.0, "ground": 1.0},
 			"parts": [{"from": "input"}]},
 
+		"raised_cache": {"name": "Raised food cache (3 poles, 8 withies, 4 cordage)", "input": "pole", "output": "raised_cache", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Lash three poles together at the top into a tripod", "tool": "", "hits": 6, "seconds": 1.0, "uses": {"pole": 2, "cordage": 2}},
+				{"verb": "Weave a withy platform", "tool": "", "hits": 8, "seconds": 1.0, "uses": {"withies": 8}},
+				{"verb": "Hoist the platform high and tie it off", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"cordage": 2}}],
+			"surfaces": {"ground": 1.0, "wood": 1.0, "stone": 1.0},
+			"parts": [{"from": "input"}]},
+
 		"pack_frame": {"name": "Pack frame (a stick, 2 planks, 6 cordage)", "input": "stick", "output": "pack_frame", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [

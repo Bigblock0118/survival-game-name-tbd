@@ -164,6 +164,13 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - Fur treatment (Block, question 9): tallow or beeswax right-clicked into the open air treats the first untreated fur garment worn or carried (`Clothing.treat`); right-clicking food elsewhere still eats it, and wax on a hive still baits it.
 - 2 icons, guide source lines; 10 new smoke checks. Smoke 1252 / 0, boot test clean.
 
+## Also in this build: M4.1 batch 5 part 2, raiders and the raised food cache (first draft)
+
+- Block decided animals raid stored food, and that raised caches and sealed or covered pits protect it. `Raiders` rolls each game hour for placed storage that holds food while no player is within 12 m: an active raider (the wolf on its night hours; the fox once built) takes 1 to 3 portions, and the storage's lines say so.
+- The chance per hour scales with each container's new `raid_mult` (`sealed_raid_mult`, and a pit lining's `raid_mult`): an open basket 1, a plank box 0.5, a bark box 0.6 (0.15 sealed), a grass-lined pit 0.5, a bark-lined pit 0.35. A burning fire within 8 m cuts it to 0.4x. Numbers in `data/animals.json` "raiders", validated by `GameData`.
+- New item: the raised food cache (3 poles, 8 withies, 4 cordage), a pole tripod with a withy platform hung high: out of reach, a 3 x 3 grid, placed only. Icon and its own model (poles, platform, a bundle while food is in it).
+- 13 new smoke checks (`_test_m41_raiders`). Smoke 1265 / 0, boot test clean. No save version change (new entity keys `raid_h` and `raided` are optional).
+
 ## Also in this build: Stone Age maps and the off-hand (first draft)
 
 Asked for by Block (his features document, his four Stone Age tiers and his concept art). The plan and every number still open are in `ROADMAP.md` under "Maps" (questions 50 and 70 to 74).

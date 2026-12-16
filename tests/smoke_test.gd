@@ -107,6 +107,7 @@ func _run() -> void:
 	_test_m41_tool_forms(_find_flat_site(334, 232))
 	_test_m41_bone_working(_find_flat_site(346, 244))
 	_test_m41_fat_and_marrow(_find_flat_site(346, 244))
+	_test_m41_raiders(_find_flat_site(346, 244))
 	_test_m41_bows(_find_flat_site(300, 300))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
@@ -6920,3 +6921,69 @@ func _test_m41_fat_and_marrow(site: Vector3i) -> void:
 	_clear_inv()
 	_put_player(saved_pos)
 	authority.survival_frozen = false
+
+
+func _test_m41_raiders(site: Vector3i) -> void:
+	print("-- M4.1 raiders and the raised food cache")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the raider tests")
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	_put_player(Vector3(site.x + 0.5, site.y + 1, site.z + 0.5))
+	var cfg := GameData.animals_cfg("raiders")
+	var base := float(cfg["base_chance"])
+	cfg["base_chance"] = 0.5   # so a two-day roll surely sees a raid
+	var far := Vector3(site.x + 40.5, site.y + 1, site.z + 0.5)
+	var mk := func(item: String, pos: Vector3) -> Dictionary:
+		var e := {"type": "storage", "pos": pos, "item": Quality.make_stack(item)}
+		e["item"]["contents"][0] = Quality.make_stack("acorns", 6)
+		return e
+	var basket: Dictionary = mk.call("grass_basket", far)
+	var bid := entities.add(basket)
+	basket["raid_h"] = clock.hours - 48.0
+	check(Raiders.step(authority, bid, basket), "food in a basket left out of sight for two nights is raided")
+	var left := int(Storage.contents(basket)[0]["count"]) if Storage.contents(basket)[0] != null else 0
+	check(left < 6 and Raiders.describe(basket).contains("wolf"), "a wolf took some of the acorns, and the storage says so")
+	check(Array(Storage.describe(basket)).any(func(l: String): return l.begins_with("Raided")), "the storage's lines tell of the raid")
+	var cache: Dictionary = mk.call("raised_cache", far + Vector3(2, 0, 0))
+	var cid := entities.add(cache)
+	cache["raid_h"] = clock.hours - 48.0
+	check(not Raiders.step(authority, cid, cache) and int(Storage.contents(cache)[0]["count"]) == 6, "a raised cache is out of reach: nothing is taken")
+	var near: Dictionary = mk.call("grass_basket", Vector3(site.x + 2.5, site.y + 1, site.z + 0.5))
+	var nid := entities.add(near)
+	near["raid_h"] = clock.hours - 48.0
+	check(not Raiders.step(authority, nid, near), "nothing raids storage with a player standing close by")
+	# Sealed boxes and covered pits are safer than an open basket.
+	var box: Dictionary = mk.call("bark_box", far)
+	var sealed: Dictionary = mk.call("bark_box", far)
+	sealed["item"]["sealed"] = true
+	var pit_grass := {"type": "storage", "pos": far, "pit": "cut_grass", "contents": [Quality.make_stack("acorns", 2)]}
+	var pit_bark := {"type": "storage", "pos": far, "pit": "birch_bark", "contents": [Quality.make_stack("acorns", 2)]}
+	check(Raiders.raid_mult(sealed) < Raiders.raid_mult(box) and Raiders.raid_mult(box) < Raiders.raid_mult(basket),
+		"a sealed bark box draws fewer raiders than an open box, and that fewer than a basket")
+	check(Raiders.raid_mult(pit_bark) < Raiders.raid_mult(pit_grass) and Raiders.raid_mult(pit_grass) < Raiders.raid_mult(basket),
+		"a lined pit is safer than a basket, more so lined with bark")
+	var open_chance := Raiders.hour_chance(authority, box)
+	var f := Fires.make_fire(far + Vector3(1, 0, 0))
+	f["stage"] = "fuel"
+	var fid := entities.add(f)
+	check(open_chance > 0.0 and Raiders.hour_chance(authority, box) < open_chance, "a burning fire close by keeps raiders off")
+	var empty: Dictionary = mk.call("grass_basket", far)
+	empty["item"]["contents"][0] = null
+	check(Raiders.hour_chance(authority, empty) == 0.0, "storage with no food draws no raiders")
+	check(Raiders._about("wolf", 23.0) and not Raiders._about("wolf", 12.0) and not Raiders._about("not_built_yet", 23.0),
+		"wolves raid only at night; species not built yet never raid")
+	_clear_inv()
+	authority.survival_frozen = true
+	authority.give_stack(1, Quality.make_stack("pole", 3))
+	authority.give_stack(1, Quality.make_stack("withies", 8))
+	authority.give_stack(1, Quality.make_stack("cordage", 4))
+	var r := _work_with(_lay_and_choose("pole", "raised_cache", site), {})
+	check(r.get("completed", false) and authority.count_item(1, "raised_cache") == 1 and authority.count_item(1, "pole") == 0
+		and authority.count_item(1, "withies") == 0, "three poles, eight withies and four cordage lash into a raised food cache")
+	check(not Storage.carry_full("raised_cache"), "the raised cache stays put once its food is in")
+	_clear_inv()
+	authority.survival_frozen = false
+	for id in [bid, cid, nid, fid]:
+		entities.remove(id)
+	cfg["base_chance"] = base
+	_put_player(saved_pos)
+
