@@ -503,13 +503,26 @@ Growing grass on top of grass blocks, harvested as a crafting resource. First dr
 Block asked for grass and the other plants to have several looks and growth stages, and to be spread out the way they grow in nature, for a livelier, more realistic world; and for cattails to grow 2 to 3 m tall and flower only once they pass 2 m. First draft built (rules in `PlantGrowth` and `PlantPlacement`, numbers in `data/plants.json`); the numbers and stage lists are first-draft choices, open to change.
 
 - **Growth stages:** every wild plant patch grows over game time from when it was picked (or sown young by world generation) through its stages: nettle, ramps, reeds and rushes young, grown, flowering; dandelion young, grown, flowering, seeding; cattail shoot, young, grown, flowering; hazel and willow coppice cut, young, grown. It grows taller as it goes. It can be gathered once grown, so regrow times are unchanged. Sphagnum, acorns, ochre and pyrite have looks but no stages.
-- **Until seasons exist:** a grown patch goes round its later stages (flowering, seeding, back to plain leaf) every couple of weeks of game time (`cycle`); seasons will drive this later (see question 47).
+- **Until seasons exist:** a grown patch goes round its later stages (flowering, seeding, back to plain leaf) every couple of weeks of game time (`cycle`); seasons will drive this later (see question 66).
 - **A new world** starts with a mix: about a fifth of patches young (not yet ready to gather), the rest grown and at different points of their cycle.
 - **Cattails (decided by Block):** each stand grows to its own height between 2 and 3 m, and flowers (the brown spike) only once it is past 2 m. Its roots can be dug once it is grown, before it reaches full height (about two thirds of it).
 - **Looks (decided by Block: several models):** two look variants per stage for every plant (sprites `plant.<species>_<stage>` in `data/textures.json`, generator `plants_stages.py`), with size and tint varying per stand. Tall grass has four clump shapes (meadow, fine, tussock, short turf), each growing in its own patches, and seed heads on a share of full stands.
 - **Natural spread at generation (decided by Block):** plants grow in colonies and clumps instead of one per 7-block cell: a smooth patch field per species says where its colonies are (`patch_m`, `patch_cover`), and each patch brings a clump of stands around it (`cluster`). Nettles and ramps grow in colonies, cattails, reeds and rushes in dense stands with gaps, dandelions scattered in small groups. The total number of patches stays about the same. Tall grass grows in swaths: about 70% of grass blocks on average, thick in some places and thin in others, with short turf where it's thin (this answers the patchiness part of question 24).
-- **Spreading during play** (patches seeding new stands, grass creeping back onto bare ground) is not built: see question 21.
-- **Status for whoever picks this up:** done and tested (smoke checks under "plant growth stages"): stages, cattail heights, look variants, clumped placement, grass swaths and clump shapes. Not done: spreading during play (question 21, waiting on Block), the answers to questions 47 and 48, and an in-game screenshot check of the new looks (only the sprite sheet and layout map were previewed). Art is redrawn with `plants_stages.py` from the project's texture generator folder (Block has it).
+- **Spreading during play (decided by Block, 2026-12-16; first draft, `PlantSpread`):** every 6 game hours, grown patches within 96 m of a player may seed a new young stand nearby (each species' `spread`: chance per game day, reach, and a crowding limit), on the same kind of ground as the parent (grass, clay, or the shallows a block deep for cattails, at about the same distance from water for shore plants). Nettles, cattails and reeds spread fastest; ramps, rushes, sphagnum and willow slower; hazel very slowly; acorns, ochre and pyrite don't spread. At most 1,500 spread-born stands exist, so saves stay small. Bare dirt the player opened up next to grass turns back into grass (a quarter chance per game day), and laid cut sod roots into grass after 3 game days; tall grass then grows in from nothing. Only ground the player has edited is watched, so the generated world doesn't change by itself. The numbers are first-draft tuning in `data/plants.json`.
+- **Status for whoever picks this up:** done and tested (smoke checks under "plant growth stages"): stages (merged in PR 63), cattail heights, look variants, clumped placement, grass swaths and clump shapes. Spreading during play is built too, in the follow-up pull request after PR 63 (smoke checks "grown plants near the player seed new stands" and "bare dirt beside grass turns to grass"). Not done: the answers to questions 66 and 67, and an in-game screenshot check of the new looks (only the sprite sheet and layout map were previewed). Art is redrawn with `plants_stages.py` from the project's texture generator folder (Block has it).
+
+**Trails from packed ground (asked for by Block, 2026-12-16)**
+
+Block asked for ground that packs down into trails where the player or animals pass again and again. **Block's rule (2026-12-16): wearing a trail is a very slow mechanic; the first couple of stages come relatively quickly, and each later stage takes far longer (exponentially slower).** First draft, `Trails` (numbers in the `trails` section of `data/plants.json`, all open: question 75):
+
+- **Wear:** each time a walker steps onto another block whose top is soil (grass, dirt, cut dirt or cut sod) with open air above, that column gains the walker's wear: the player 1, a wolf 0.4, a hare 0.1, a grouse 0.05 (fish none). Jumps, swimming and steps on stone, sand, gravel or placed pieces leave nothing. Wear fades by 1 a game day and stops at 300, so a path walked once a day holds its stage.
+- **Stages, each about seven times the walking of the one before:**
+  - **Trodden (3 passes; the trampling part of question 21):** the tall grass on the column is trodden flat (its stand starts regrowing from nothing) and kept short while the path is used; grass doesn't creep back onto bare dirt there either (`PlantSpread` asks `Trails.holds`).
+  - **Bare (20 passes):** the grass is worn off and the top block becomes dirt.
+  - **Packed (150 passes):** the top becomes **packed earth**, a new block: harder to loosen than grass (toughness 1.6 against 1.2) and loosened into ordinary loose dirt; nothing roots on it, since plants spread only onto the same kind of ground. Texture: `packed_earth_1` and `_2` on top, dirt on the sides, made by `packed_earth.py` in the project's texture generator folder.
+- **Fading:** checked at most once a game hour from `cure_now`. Packed earth whose wear falls below the bare stage loosens back into dirt; once wear is below the trodden stage, grass creeps back over the dirt from the edges as it does onto any bare ground. A trail walked to the cap takes about nine game months unused to lose its packed earth, and close to a year before grass starts creeping back.
+- **State:** the authority's `trails` dict (`wear`: column to [wear, game hour], `fade_h`), saved (save version 18). The player's moves reach it through `update_player_position`, animals' through `Animals._move`.
+- **Status for whoever picks this up:** built on branch `claude/project-thread-765j5h`, on top of the plant spread branch (PR 71), so PR 71 merges first. Smoke checks under "trails from packed ground". Not done: the answers to questions 75 to 78, and an in-game look at a real trail (only the texture sheet was previewed). Animals wander at random today, so they wear trails only where they happen to cross the same ground; game trails wait on question 76.
 
 **More wild plants (decided by Block, from a brainstorm with Claude)**
 
@@ -555,7 +568,7 @@ Comes after M4 and before M4.1 (decided by Block), so fish, traps and the first 
     - Latitude matters: winters get colder going north, up to arctic conditions; going south gets hotter, up to desert or tropics.
     - Temperature, precipitation, day length, plant growth, animal activity and available resources all follow the season and the player's latitude.
     - The survival meters (body heat, wetness, food needs) are driven by these values, so shelter and fire matter more or less by season and region.
-    - Builds on the survival meters, plant regrowth (and the plant cycles in question 47 of the plant growth work), animals, fire and fuel needs, and the world generation upgrades. Season length and whether weather comes with it are open (question 52).
+    - Builds on the survival meters, plant regrowth (and the plant cycles in question 66 of the plant growth work), animals, fire and fuel needs, and the world generation upgrades. Season length and whether weather comes with it are open (question 52).
   - **Phase 3, caves and mountains:** caves need light (M5 torches) and belong with M8 mining and cave-ins; true mountains need a taller world.
 - **Fully procedural world generation (decided by Block, 2026-12-16; implementation probably begins with the metal ages, M8):** today's map is seeded but laid out by hand in code: one river along a fixed path, three streams from fixed edges, four outcrops at fixed points and one climate. The plan is a world built entirely from the seed: river networks found by drainage (water running downhill from springs and joining), lakes and ponds where water collects, biomes from temperature and moisture, mountains, ore bodies and rock types from geology (which M8 prospecting needs: surface signs of copper in the right rock). It builds on chunk streaming (phase 2) for a larger or endless map, and makes room for the deferred latitude-based climates. Still open: map size or endless, and how far geology goes (question 36).
 
@@ -770,7 +783,7 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
   - Furnaces, bloomeries and charcoal pits work better as structures (player-built assemblies with their own state) than as single block types.
 - **Natural ground and rock** (built: grass and sod, dirt, sand, gravel, clay, granite, limestone, chert and water):
   - Topsoil, separate from the dirt beneath it, with more organic matter.
-  - Packed earth or trampled dirt, from foot traffic or deliberate tamping (M5 places packed earth).
+  - Packed earth or trampled dirt, from foot traffic or deliberate tamping (M5 places packed earth). [Packed earth from foot traffic is built: see "Trails from packed ground" under M4. Tamping it on purpose is still to come.]
   - Mud (wet clay and dirt).
   - Peat or leaf-mould soil, in limited areas.
   - More rock for variety and later prospecting: sandstone, basalt or another volcanic rock, and a second knappable stone (flint or obsidian).
@@ -809,7 +822,7 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
 - **Farming and utility:**
   - Tilled or loosened soil that carries moisture and fertility (farming has these soil traits).
   - Fertilized or amended soil, enriched with ash or compost (fertilizer is decided).
-  - Path or packed-trail blocks.
+  - Path or packed-trail blocks. [Packed earth trails worn by walking are built: see "Trails from packed ground" under M4.]
   - Simple stake or withy fence segments, as `fence` shapes on the grid (decided by Block) (farming has pens of stakes and withies).
   - Bedding or leaf litter as thin ground cover (bedding comes in M5).
 
@@ -899,7 +912,7 @@ Raised by the texture work:
 
 Raised by tall grass (asked for by Block; the first draft uses the provisional answer in brackets):
 
-21. **Grass regrowth:** how fast does a pulled stand grow back, and from how short can it be pulled again? (3 game days; pullable at half grown, for fewer handfuls.) Should it ever not regrow, for example after trampling or heavy use, or spread to bare dirt and placed sod?
+21. **Grass regrowth:** how fast does a pulled stand grow back, and from how short can it be pulled again? (3 game days; pullable at half grown, for fewer handfuls.) Should it ever not regrow, for example after heavy use? Trampling: asked for by Block (2026-12-16), built as a first draft: walked grass is trodden flat and kept short, and heavily walked ground packs into packed earth (see "Trails from packed ground" under M4; its numbers are question 75). Spreading to bare dirt and placed sod: answered by Block (2026-12-16): yes, built (see "Plant growth stages and natural spread" under M4).
 22. **Grass yield and tools:** how much does a stand give, and does a tool change it? (3 cut grass by hand; no tools.) A sharp flake could cut more or faster, or later a sickle.
 23. **What grass crafts into:** answered by Block: every use from the brainstorm, each in its milestone (see "Tall grass" under M4). How each one works is decided when it is built.
 24. **Where tall grass grows:** patchier meadows answered by Block (2026-12-16): grass grows in swaths, thick in places and thin in others, in four clump shapes (see "Plant growth stages and natural spread" under M4). Still open: less under trees, more in the valley? And should grass drying use the planned drying rules (a dry place, out of the rain) instead of the built "lying on the ground" fibre rule?
@@ -938,10 +951,17 @@ Raised by storage containers (see "Storage and carrying containers"; suggestions
 45. **Belt pouch timing:** bring the belt slot forward with a bark or grass pouch now, or wait for the hide pouch in M4.1 (suggested: wait)?
 46. **Container sizes:** grass basket and bark basket 3 x 2, storage basket 4 x 4 as built; later hide bag 4 x 2, plank box 5 x 4, chests 9 x 3? First-draft tuning.
 
-Raised by plant growth stages (asked for by Block; the first draft uses the provisional answer in brackets):
+Raised by plant growth stages (asked for by Block; the first draft uses the provisional answer in brackets; numbered 66 and 67 because 47 was taken twice and 58 to 65 are in use on other branches):
 
-47. **Plant cycles before seasons:** until seasons exist, should grown plants keep going round flowering and seeding every couple of weeks (built), or stay grown and flower only once seasons come?
-48. **Gathering young plants:** should a young patch give a smaller harvest instead of nothing? (Nothing until grown.) Young nettle tops and dandelion leaves are the best eating in real life, so they could give food but no fibre.
+66. **Plant cycles before seasons:** until seasons exist, should grown plants keep going round flowering and seeding every couple of weeks (built), or stay grown and flower only once seasons come?
+67. **Gathering young plants:** should a young patch give a smaller harvest instead of nothing? (Nothing until grown.) Young nettle tops and dandelion leaves are the best eating in real life, so they could give food but no fibre.
+
+Raised by trails from packed ground (asked for by Block; the first draft uses the provisional answer in brackets):
+
+75. **Trail numbers:** how many passes each stage takes and how fast an unused trail fades. Block decided the shape (slow, the first stages quick, each later one far slower); the numbers are open. (Trodden after 3 passes, bare after 20, packed after 150; wear fades by 1 a game day and stops at 300; a player step counts 1, a wolf 0.4, a hare 0.1, a grouse 0.05.) Real trampling studies find most ground cover gone after a few hundred passes.
+76. **Game trails:** animals wander at random today, so they rarely wear a trail. Should they keep to habitual routes (between water, food and cover) so game trails form and show where to set snares, and should world generation lay down old game trails to water from the start? (Neither yet.)
+77. **What packed earth does:** should walking on a trail be faster than on grass or through tall grass, and should packed ground turn to mud or puddles once weather exists? Should M5's deliberate tamping make the same block? (None yet; it is only harder to dig and grows nothing.)
+78. **Other ground:** should sand, gravel, clay or snow wear too (sand and snow show tracks, clay packs hard), and should walkers trample wild plant patches and seedlings, not only tall grass? (Only soil tops wear, and only tall grass is trampled.)
 
 Raised by Block's features document (2026-12-16; the designs are decided, these details are not):
 

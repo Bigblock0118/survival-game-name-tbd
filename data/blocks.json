@@ -28,6 +28,7 @@
 		{"name": "cut_dirt", "label": "Cut dirt", "solid": true, "harvest": "soil", "breaks_to": "loose_dirt", "toughness": 0.9, "color": [0.44, 0.33, 0.22]},
 		{"name": "unknown", "label": "Unknown block", "solid": true, "harvest": "stone", "breaks_to": "granite_rubble", "toughness": 2.0, "color": [0.75, 0.2, 0.65]},
 		{"name": "post", "label": "Wooden post", "shape": "post", "drops": "wooden_post", "carries": true, "color": [0.55, 0.42, 0.28]},
-		{"name": "leaf_bedding", "label": "Leaf-litter bedding", "shape": "floor_cover", "drops": "leaf_litter", "color": [0.47, 0.34, 0.18]}
+		{"name": "leaf_bedding", "label": "Leaf-litter bedding", "shape": "floor_cover", "drops": "leaf_litter", "color": [0.47, 0.34, 0.18]},
+		{"name": "packed_earth", "label": "Packed earth", "solid": true, "harvest": "soil", "breaks_to": "loose_dirt", "toughness": 1.6, "side_as": "dirt", "color": [0.37, 0.29, 0.21]}
 	]
 }

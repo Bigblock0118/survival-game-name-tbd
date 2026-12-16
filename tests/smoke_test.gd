@@ -119,6 +119,7 @@ func _run() -> void:
 	_test_async_remesh(site)
 	_test_debug_time()
 	_test_review_fixes()
+	_test_trails(_find_flat_site(360, 360))
 	report["memory_static_mb"] = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 	print("")
 	print("== Measurements ==")
@@ -4438,6 +4439,76 @@ func _test_plant_growth() -> void:
 	var nm := (TallGrass.cfg()["models"] as Array).size()
 	check(models.size() == nm and seeds > 20, "all %d grass clump shapes grow (%d), and some stands carry seed heads (%d)" % [nm, models.size(), seeds])
 	check(TallGrassView.make_meshes().size() == nm + 1, "one clump mesh per grass shape, plus seed heads")
+	# Spreading over time (decided by Block): grown patches near a player seed
+	# young stands close by, up to a crowding limit.
+	var parent: Dictionary = {}
+	for pe in by.get("nettle", []):
+		if PlantGrowth.ready(pe, hours) and not Gathering.plant_picked(pe):
+			parent = pe
+			break
+	if not parent.is_empty():
+		_stand(parent["pos"])
+		var old_ids := {}
+		for o in entities.of_type("plant"):
+			old_ids[int(o["id"])] = true
+		var before := entities.of_type("plant").size()
+		var made := 0
+		var rounds: Array = []
+		for i in 40:
+			clock.hours += 0.1
+			var m := PlantSpread.seed_plants(authority, 24.0 * 30.0)
+			rounds.append(m)
+			made += m
+		var kids: Array = entities.of_type("plant").filter(func(o): return o.has("spread_born") and not old_ids.has(int(o["id"])))
+		check(made > 0 and kids.size() == made and entities.of_type("plant").size() == before + made, "grown plants near the player seed new stands (%d)" % made)
+		var kid: Dictionary = kids[0] if not kids.is_empty() else {}
+		check(not kid.is_empty() and not PlantGrowth.ready(kid, clock.hours) and kid.has("sown_h"),
+			"a new stand starts young and can't be picked yet (%s)" % (PlantGrowth.stage(kid, clock.hours) if not kid.is_empty() else "none"))
+		var early := int(rounds[0]) + int(rounds[1]) + int(rounds[2])
+		var late := int(rounds[37]) + int(rounds[38]) + int(rounds[39])
+		check(late < early, "seeding slows as the ground fills up and gets crowded (%d at first, %d later)" % [early, late])
+		var same := 0
+		for k in kids:
+			var kp: Vector3 = k["pos"]
+			var top := world.get_block(floori(kp.x), floori(kp.y) - 1, floori(kp.z))
+			var wet := world.get_block(floori(kp.x), floori(kp.y), floori(kp.z)) == VoxelDefs.WATER
+			if (top == VoxelDefs.GRASS or top == VoxelDefs.CLAY or top == VoxelDefs.SAND or top == VoxelDefs.GRAVEL or wet):
+				same += 1
+		check(same == kids.size(), "new stands root on ground like their parents' (%d of %d)" % [same, kids.size()])
+		var far := 0
+		for k in kids:
+			var near_p := false
+			for pid in authority.players:
+				if Vector2((k["pos"] as Vector3).x - authority.players[pid]["pos"].x, (k["pos"] as Vector3).z - authority.players[pid]["pos"].z).length() <= float(PlantSpread.cfg()["near_player_m"]) + 8.0:
+					near_p = true
+			if not near_p:
+				far += 1
+		check(far == 0, "plants only spread near a player")
+		for k in kids:
+			entities.remove(int(k["id"]))
+	# Grass creeps back onto bare dirt beside it; laid sod roots into grass.
+	var gs := _find_flat_site(150, 60)
+	check(gs != Vector3i(-1, -1, -1), "found a grass site for creeping grass")
+	if gs != Vector3i(-1, -1, -1):
+		world.take_growth_edits()
+		world.set_block(gs.x, gs.y, gs.z, VoxelDefs.DIRT)
+		world.set_block(gs.x + 2, gs.y, gs.z, VoxelDefs.CUT_SOD)
+		PlantSpread.note_edits(authority)
+		check(authority.grass["bare"].has(Vector2i(gs.x, gs.z)), "opened ground is noted for grass to creep back")
+		PlantSpread.creep_grass(authority, 1.0)
+		check(world.get_block(gs.x + 2, gs.y, gs.z) == VoxelDefs.CUT_SOD, "fresh sod is still cut sod")
+		clock.hours += float(PlantSpread.cfg()["sod_root_hours"]) + 1.0
+		PlantSpread.creep_grass(authority, 24.0 * 30.0)
+		check(world.get_block(gs.x, gs.y, gs.z) == VoxelDefs.GRASS and world.get_block(gs.x + 2, gs.y, gs.z) == VoxelDefs.GRASS,
+			"bare dirt beside grass turns to grass, and laid sod roots in")
+		check(TallGrass.at_block(authority, Vector3i(gs.x, gs.y, gs.z)) < 0.2 or TallGrass.stand_y(world, gs.x, gs.z) < 0,
+			"tall grass grows in from nothing on the new grass")
+
+		authority.grass["spread_h"] = clock.hours - float(PlantSpread.cfg()["check_hours"]) * 2.0
+		PlantSpread.step(authority)
+		check(float(authority.grass["spread_h"]) > clock.hours - float(PlantSpread.cfg()["check_hours"]), "spreading runs on its game-time schedule")
+		var saved := TallGrass.from_save(TallGrass.to_save(authority.grass))
+		check(saved.has("bare") and float(saved["spread_h"]) == float(authority.grass["spread_h"]), "spreading state survives a save")
 	_clear_inv()
 	authority.survival_frozen = false
 
@@ -6537,6 +6608,88 @@ func _test_m41_tool_forms(site: Vector3i) -> void:
 	_clear_inv()
 	_put_player(saved_pos)
 	authority.survival_frozen = false
+
+
+func _test_trails(gs: Vector3i) -> void:
+	print("-- trails from packed ground")
+	var c := Trails.cfg()
+	var pk := Trails.packed()
+	check(pk > 0 and VoxelDefs.solid(pk), "packed earth is a solid block")
+	check(VoxelDefs.toughness(pk) > VoxelDefs.toughness(VoxelDefs.GRASS), "packed earth is harder to loosen than grass")
+	check(BlockTextures.is_textured(pk, 0) and BlockTextures.is_textured(pk, 2), "packed earth has its textures")
+	check(gs != Vector3i(-1, -1, -1), "found a grass site for a trail")
+	if gs == Vector3i(-1, -1, -1):
+		return
+	var pid: int = authority.players.keys()[0]
+	var keep_pos: Vector3 = authority.players[pid]["pos"]
+	var y := float(gs.y + 1)
+	var a_pos := Vector3(gs.x + 0.5, y, gs.z + 0.5)
+	var b_pos := Vector3(gs.x + 1.5, y, gs.z + 0.5)
+	var ka := Vector2i(gs.x, gs.z)
+	var kb := Vector2i(gs.x + 1, gs.z)
+	authority.update_player_position(pid, a_pos + Vector3(0, 0, 10))   # a teleport leaves no wear
+	authority.update_player_position(pid, a_pos)
+	check(Trails.wear_at(authority, ka) == 0.0, "arriving by teleport wears nothing")
+	# Walk back and forth between two blocks.
+	var passes := 0
+	var stg: Dictionary = c["stages"]
+	check(float(stg["bare"]) / float(stg["trodden"]) >= 4.0 and float(stg["packed"]) / float(stg["bare"]) >= 4.0,
+		"each trail stage takes several times the walking of the one before (Block: slow, first stages quick)")
+	while Trails.wear_at(authority, kb) < float(stg["trodden"]):
+		authority.update_player_position(pid, b_pos)
+		authority.update_player_position(pid, a_pos)
+		passes += 1
+	check(passes == ceili(float(stg["trodden"]) / float(c["walkers"]["player"])), "each step onto a block adds the walker's wear")
+	check(Trails.holds(authority, kb), "a trodden column holds against grass creeping back")
+	if TallGrass.stand_y(world, kb.x, kb.y) >= 0:
+		check(TallGrass.growth(authority.grass, kb.x, kb.y, clock.hours) < 0.1, "trodden tall grass is flattened")
+	check(world.get_block(gs.x + 1, gs.y, gs.z) == VoxelDefs.GRASS, "trodden ground is still grass")
+	while Trails.wear_at(authority, kb) < float(stg["bare"]):
+		authority.update_player_position(pid, b_pos)
+		authority.update_player_position(pid, a_pos)
+	check(world.get_block(gs.x + 1, gs.y, gs.z) == VoxelDefs.DIRT, "a well-walked path wears down to bare dirt")
+	while Trails.wear_at(authority, kb) < float(stg["packed"]):
+		authority.update_player_position(pid, b_pos)
+		authority.update_player_position(pid, a_pos)
+	check(world.get_block(gs.x + 1, gs.y, gs.z) == pk and world.get_block(gs.x, gs.y, gs.z) == pk, "a well-walked path packs into packed earth")
+	for i in int(float(c["max_wear"]) - float(stg["packed"])) + 5:
+		authority.update_player_position(pid, b_pos)
+		authority.update_player_position(pid, a_pos)
+	check(Trails.wear_at(authority, kb) <= float(c["max_wear"]), "wear stops at max_wear")
+	# A jump (no ground under the feet) and a step on stone leave nothing.
+	var kc := Vector2i(gs.x + 2, gs.z)
+	authority.update_player_position(pid, Vector3(gs.x + 2.5, y + 1.5, gs.z + 0.5))
+	check(Trails.wear_at(authority, kc) == 0.0, "a jump over a block leaves no wear")
+	authority.update_player_position(pid, a_pos + Vector3(0, 0, 10))
+	# Animals wear ground too, by their weight.
+	Trails.step(authority, "hare", Vector3(gs.x + 3.5, y, gs.z + 1.5), Vector3(gs.x + 3.5, y, gs.z + 0.5))
+	check(_approx(Trails.wear_at(authority, Vector2i(gs.x + 3, gs.z)), float(c["walkers"]["hare"])), "a hare wears the ground by its weight")
+	Trails.step(authority, "trout", Vector3(gs.x + 4.5, y, gs.z + 1.5), Vector3(gs.x + 4.5, y, gs.z + 0.5))
+	check(Trails.wear_at(authority, Vector2i(gs.x + 4, gs.z)) == 0.0, "a walker with no weight wears nothing")
+	# Bare dirt on a used trail stays bare; grass creeps back once it's left.
+	world.take_growth_edits()
+	world.set_block(gs.x + 2, gs.y, gs.z, VoxelDefs.DIRT)
+	Trails.tread(authority, Vector3i(gs.x + 2, gs.y, gs.z), float(stg["trodden"]))
+	PlantSpread.note_edits(authority)
+	PlantSpread.creep_grass(authority, 24.0 * 30.0)
+	check(world.get_block(gs.x + 2, gs.y, gs.z) == VoxelDefs.DIRT, "grass doesn't creep onto a trail in use")
+	var saved := Trails.from_save(Trails.to_save(authority.trails))
+	check(saved["wear"].has(kb) and float(saved["fade_h"]) == float(authority.trails["fade_h"]), "trail wear survives a save")
+	# Left alone, wear fades: packed earth loosens back into dirt, then grass returns.
+	var to_unpack := (Trails.wear_at(authority, kb) - float(stg["bare"])) / float(c["fade_per_day"]) * 24.0 + 1.0
+	clock.hours += to_unpack
+	Trails.fade(authority)
+	check(world.get_block(gs.x + 1, gs.y, gs.z) == VoxelDefs.DIRT and Trails.holds(authority, kb),
+		"a trail used less loosens from packed earth to dirt, still kept bare")
+	clock.hours += float(c["max_wear"]) / float(c["fade_per_day"]) * 24.0 + 1.0
+	check(not Trails.holds(authority, kb), "an unused trail stops holding")
+	Trails.fade(authority)
+	check(world.get_block(gs.x + 1, gs.y, gs.z) == VoxelDefs.DIRT and not authority.trails["wear"].has(kb), "a faded trail is dirt again and forgotten")
+	PlantSpread.note_edits(authority)
+	PlantSpread.creep_grass(authority, 24.0 * 365.0)
+	check(world.get_block(gs.x + 2, gs.y, gs.z) == VoxelDefs.GRASS, "grass creeps back over an abandoned trail")
+	check(Trails.fade(authority) == 0, "fading runs at most once a game hour")
+	authority.update_player_position(pid, keep_pos)
 
 
 func _work_with(wid: int, tools: Dictionary, n := 60) -> Dictionary:

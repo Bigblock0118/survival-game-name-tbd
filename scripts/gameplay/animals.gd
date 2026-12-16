@@ -256,6 +256,7 @@ static func _move(a: GameAuthority, e: Dictionary, speed: float, dt: float) -> b
 		return false
 	e["pos"] = nxt
 	e["yaw"] = atan2(stepv.x, stepv.z)
+	Trails.step(a, e["species"], pos, nxt)
 	a.entities.moved(int(e["id"]))
 	return true
 
