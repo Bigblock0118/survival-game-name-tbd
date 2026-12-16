@@ -171,14 +171,21 @@ static func _flat(c: Color, gloss := false) -> Material:
 ## its density.
 static func blob(parent: Node3D, c: Vector3, r: Vector3, m: Material, rot := Vector3.ZERO) -> MeshInstance3D:
 	var sm := SphereMesh.new()
-	sm.radius = r.x
-	sm.height = r.y * 2.0
 	sm.radial_segments = 14
 	sm.rings = 8
+	var shape := Basis.from_scale(Vector3(1, 1, r.z / r.x))
+	sm.radius = r.x
+	sm.height = r.y * 2.0
+	if r.z > r.y * 1.5:
+		# Long along Z: build the length into the mesh (its Y turned onto Z)
+		# so the fur isn't stretched, and squash only the cross-section.
+		sm.radius = r.y
+		sm.height = r.z * 2.0
+		shape = Basis.from_scale(Vector3(r.x / r.y, 1, 1)) * Basis(Vector3.RIGHT, PI * 0.5)
 	var mi := MeshInstance3D.new()
 	mi.mesh = sm
 	mi.material_override = m
-	mi.transform = Transform3D(Basis.from_euler(rot) * Basis.from_scale(Vector3(1, 1, r.z / r.x)), c)
+	mi.transform = Transform3D(Basis.from_euler(rot) * shape, c)
 	parent.add_child(mi)
 	return mi
 
@@ -305,48 +312,39 @@ static func _trout(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 		rig.tail = tail
 
 
-## Grey wolf: deep chest, pale muzzle, throat and belly, upright ears, long
-## legs, bushy dark-tipped tail.
+## Grey wolf, kept simple: one long torso, a neck, a wedge head with a pale
+## muzzle and upright ears, four straight legs, a bushy dark-tipped tail.
 static func _wolf(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 	var fur := _m(ctx, "fur")
 	var pale := _m(ctx, "pale")
 	var dark := _m(ctx, "dark")
-	blob(b, Vector3(0, 0.56, 0.17), Vector3(0.14, 0.17, 0.23), fur)
-	blob(b, Vector3(0, 0.55, -0.13), Vector3(0.12, 0.13, 0.26), fur)
-	blob(b, Vector3(0, 0.47, 0.04), Vector3(0.1, 0.075, 0.28), pale)
-	blob(b, Vector3(0, 0.57, -0.33), Vector3(0.115, 0.12, 0.12), fur)
-	blob(b, Vector3(0, 0.52, 0.33), Vector3(0.09, 0.12, 0.08), pale)
-	blob(b, Vector3(0, 0.64, 0.1), Vector3(0.11, 0.06, 0.26), dark)
-	HeldModels.seg(b, Vector3(0, 0.6, 0.3), Vector3(0, 0.72, 0.44), 0.1, 0.075, fur, 10)
-	var head := _pivot(b, Vector3(0, 0.73, 0.44), "Head")
-	blob(head, Vector3(0, 0.03, 0.05), Vector3(0.078, 0.075, 0.095), fur)
-	for s: float in [-1.0, 1.0]:
-		blob(head, Vector3(0.06 * s, 0.0, 0.03), Vector3(0.03, 0.05, 0.06), pale)
-	HeldModels.seg(head, Vector3(0, 0.005, 0.1), Vector3(0, -0.012, 0.235), 0.048, 0.026, pale, 9)
-	blob(head, Vector3(0, -0.008, 0.24), Vector3(0.017, 0.014, 0.014), _flat(NOSE * ctx["mul"], true))
-	_eyes(head, 0.043, 0.055, 0.115, 0.01)
+	blob(b, Vector3(0, 0.56, -0.02), Vector3(0.13, 0.16, 0.42), fur, Vector3(0.04, 0, 0))
+	HeldModels.seg(b, Vector3(0, 0.6, 0.3), Vector3(0, 0.71, 0.45), 0.1, 0.075, fur, 10)
+	var head := _pivot(b, Vector3(0, 0.73, 0.46), "Head")
+	blob(head, Vector3(0, 0.02, 0.04), Vector3(0.075, 0.07, 0.09), fur)
+	HeldModels.seg(head, Vector3(0, 0.0, 0.08), Vector3(0, -0.015, 0.22), 0.045, 0.024, pale, 9)
+	blob(head, Vector3(0, -0.012, 0.225), Vector3(0.016, 0.013, 0.013), _flat(NOSE * ctx["mul"], true))
+	_eyes(head, 0.04, 0.045, 0.1, 0.009)
 	var ears: Array[Node3D] = []
 	for s: float in [-1.0, 1.0]:
-		var ear := _pivot(head, Vector3(0.045 * s, 0.09, 0.03), "Ear")
-		ear.rotation = Vector3(-0.15, 0, -0.2 * s)
-		HeldModels.seg(ear, Vector3(0, 0, 0), Vector3(0, 0.085, -0.01), 0.03, 0.003, fur, 6)
+		var ear := _pivot(head, Vector3(0.042 * s, 0.075, 0.02), "Ear")
+		ear.rotation = Vector3(-0.15, 0, -0.18 * s)
+		HeldModels.seg(ear, Vector3(0, 0, 0), Vector3(0, 0.08, -0.01), 0.028, 0.003, fur, 6)
 		ears.append(ear)
 	var tail := _pivot(b, Vector3(0, 0.6, -0.42), "Tail")
-	HeldModels.seg(tail, Vector3(0, 0, 0), Vector3(0, -0.15, -0.13), 0.045, 0.06, fur, 9)
-	HeldModels.seg(tail, Vector3(0, -0.15, -0.13), Vector3(0, -0.3, -0.19), 0.06, 0.025, dark, 9)
+	HeldModels.seg(tail, Vector3(0, 0, 0), Vector3(0, -0.16, -0.14), 0.04, 0.055, fur, 9)
+	HeldModels.seg(tail, Vector3(0, -0.16, -0.14), Vector3(0, -0.29, -0.19), 0.055, 0.02, dark, 9)
 	var legs: Array[Node3D] = []
 	for s: float in [-1.0, 1.0]:
-		var fl := _pivot(b, Vector3(0.08 * s, 0.5, 0.24), "LegF")
-		HeldModels.seg(fl, Vector3(0, 0.02, 0), Vector3(0, -0.22, -0.02), 0.06, 0.038, fur, 8)
-		HeldModels.seg(fl, Vector3(0, -0.22, -0.02), Vector3(0, -0.46, 0.0), 0.034, 0.026, pale, 8)
-		blob(fl, Vector3(0, -0.475, 0.02), Vector3(0.028, 0.02, 0.04), pale)
+		var fl := _pivot(b, Vector3(0.068 * s, 0.48, 0.25), "LegF")
+		HeldModels.seg(fl, Vector3(0, 0.0, 0), Vector3(0, -0.45, 0.0), 0.045, 0.026, fur, 8)
+		blob(fl, Vector3(0, -0.46, 0.02), Vector3(0.028, 0.018, 0.04), pale)
 		legs.append(fl)
 	for s: float in [-1.0, 1.0]:
-		var hl := _pivot(b, Vector3(0.08 * s, 0.52, -0.32), "LegH")
-		HeldModels.seg(hl, Vector3(0, 0.02, 0), Vector3(0, -0.18, 0.08), 0.08, 0.048, fur, 8)
-		HeldModels.seg(hl, Vector3(0, -0.18, 0.08), Vector3(0, -0.33, -0.06), 0.044, 0.03, fur, 8)
-		HeldModels.seg(hl, Vector3(0, -0.33, -0.06), Vector3(0, -0.48, -0.03), 0.028, 0.024, pale, 8)
-		blob(hl, Vector3(0, -0.495, -0.01), Vector3(0.028, 0.02, 0.04), pale)
+		var hl := _pivot(b, Vector3(0.068 * s, 0.5, -0.3), "LegH")
+		HeldModels.seg(hl, Vector3(0, 0.0, 0), Vector3(0, -0.24, -0.04), 0.06, 0.035, fur, 8)
+		HeldModels.seg(hl, Vector3(0, -0.24, -0.04), Vector3(0, -0.47, 0.0), 0.032, 0.024, fur, 8)
+		blob(hl, Vector3(0, -0.48, 0.02), Vector3(0.028, 0.018, 0.04), pale)
 		legs.append(hl)
 	_legs(rig, legs, [0.0, PI, PI, 0.0], 0.9, "quad")
 	if rig != null:
