@@ -67,6 +67,7 @@ static func step_all(a: GameAuthority) -> void:
 	if clock.hours - a.survived_until > MAX_HOURS:
 		# Debug jumps: fires burn through the skipped time in one go.
 		Fires.step_all(a, clock.hours - MAX_HOURS - a.survived_until)
+		HotStones.step_all(a, clock.hours - MAX_HOURS - a.survived_until)
 		a.survived_until = clock.hours - MAX_HOURS
 	var steps := int((clock.hours - a.survived_until) / step)
 	if steps <= 0:
@@ -83,6 +84,7 @@ static func step_all(a: GameAuthority) -> void:
 	for i in steps:
 		var t := a.survived_until + (i + 0.5) * step
 		Fires.step_all(a, step)
+		HotStones.step_all(a, step)
 		for pid in live.keys():
 			var p: Dictionary = a.players[pid]
 			var v: Dictionary = p["vitals"]

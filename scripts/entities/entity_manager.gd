@@ -16,7 +16,7 @@ var _buckets := {}       # Vector2i -> Array of ids
 var _keys := {}          # id -> Array of bucket keys
 ## Index of the few entity types stepped every game minute (fires), so the
 ## step doesn't scan thousands of trees and items.
-const INDEXED := ["fire"]
+const INDEXED := ["fire", "vessel"]
 var _typed := {}         # type -> {id: true}
 
 
@@ -118,6 +118,10 @@ static func aabb_of(e: Dictionary) -> AABB:
 			return AABB(p - Vector3(0.35, 0, 0.35), Vector3(0.7, 0.3, 0.7))
 		"woodpile":
 			return AABB(p - Vector3(0.45, 0, 0.3), Vector3(0.9, Woodpiles.height(e), 0.6))
+		"vessel":
+			return AABB(p - Vector3(0.22, 0, 0.22), Vector3(0.44, 0.3, 0.44))
+		"rack":
+			return AABB(p - Vector3(0.5, 0, 0.2), Vector3(1.0, 1.0, 0.4))
 	return AABB(p, Vector3.ONE * 0.1)
 
 

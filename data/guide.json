@@ -139,7 +139,7 @@
 					"id": "curing",
 					"title": "Seasoning and retting",
 					"text": [
-						"Some materials improve with time. Green wood dries (seasons) and scores higher once seasoned, but only stacked in a {entry:woodpile|woodpile}: wood in your pack or lying out (logs included) stays as it is. Fresh fibre has to rot (ret) before it twists into good cordage, and that only happens lying out on the ground.",
+						"Some materials improve with time. Green wood dries (seasons) and scores higher once seasoned, but only stacked in a {entry:woodpile|woodpile}: wood in your pack or lying out (logs included) stays as it is. Fresh fibre has to rot (ret) before it twists into good cordage, and that only happens lying out on the ground. {item:birch_bark|Birch bark} doesn't ret: it dries, and only hung on a {item:drying_rack}.",
 						"{auto:curing}",
 						"Green or fresh stock still works, just at lower quality. Things you've already made keep the quality they were made with."
 					]
@@ -289,7 +289,31 @@
 						"[b]2. Add food.[/b] Right-click raw food onto the fire: with a pot on it, food goes into the pot instead of roasting. {auto:boiling}",
 						"[b]3. Take it out.[/b] E on the fire takes out the boiled food, then the pot itself with whatever water is left.",
 						"[b]Careful:[/b] if you put wood on the embers and the fire flares up, the bark catches and the pot burns, with anything in it. If it boils dry, it burns through. Embers only last about an hour, so don't wait too long.",
-						"Boiled food is about as filling as roasted, keeps more water, and greens lose a little. Boiling stones in a bigger container comes next."
+						"Boiled food is about as filling as roasted, keeps more water, and greens lose a little. For more at once, boil with hot stones in a {item:bark_tub} (see {entry:hot_stones|hot-stone boiling})."
+					]
+				},
+				{
+					"id": "hot_stones",
+					"title": "Boiling with hot stones",
+					"text": [
+						"[b]What you need:[/b] a {item:bark_tub} of water, {item:tongs}, a burning fire, and stones: {item:hammerstone|hammerstones} or {item:chert_nodule|chert nodules}.",
+						"[b]1. Heat the stones.[/b] Right-click stones onto the fire. They heat while it burns or glows.",
+						"[b]2. Set the tub down.[/b] Fill it at water, then right-click it onto the ground near the fire. Right-click raw food into it.",
+						"[b]3. Move the stones.[/b] With tongs, hold the left mouse button on the fire to lift out a hot stone, then on the tub to drop it in. Be quick: it cools in the tongs.",
+						"[b]4. Keep it boiling.[/b] Once it boils, each more stone keeps it going a while. Lift spent stones out with the tongs and put them back in the fire. E on the tub takes out the boiled food; with no food or stones in it, E picks the tub up.",
+						"{auto:hot_stones}",
+						"Stones crack in the heat. Granite lasts longest; limestone less; chert shatters soonest. A cracked stone is lost. A {item:bark_tub} also works as a bigger pot on embers."
+					]
+				},
+				{
+					"id": "fire_hardening",
+					"title": "Fire-hardening a point",
+					"text": [
+						"Heat drives the water out of the wood at a digging stick's point and hardens it, so it lasts longer.",
+						"[b]1.[/b] Let a {entry:fire|fire} burn down to embers. An open flame chars the point instead.",
+						"[b]2.[/b] Right-click a {item:digging_stick_basic|digging stick} onto the embers to lay its point in them.",
+						"[b]3.[/b] Take it off with E when it's done, before it chars. {auto:hardening}",
+						"Taking it off early keeps the progress: put it back to finish. Re-edging a point carves the hardened wood away, so harden it again after."
 					]
 				},
 				{
@@ -321,11 +345,18 @@
 		"stick": "Fallen under trees: look around the trunks. Felling a tree drops more from its crown. Deadwood is sound; punky (half-rotten) sticks score lower.",
 		"hammerstone": "Rounded stones along the stream banks. Granite or limestone; weathered ones score lower.",
 		"chert_nodule": "Nodules lying on the limestone hill east of the start. Sound ones knap best; flawed ones fracture more often.",
-		"nettle_stalks": "Nettle patches grow on grass about {m:5} to {m:14} from the stream. Press E on a patch to gather 4 fresh stalks.",
-		"birch_bark": "Peel it off a standing birch (4 strips) or a birch log (6) by holding the left mouse button with a sharp flake.",
+		"nettle_stalks": "Nettle patches grow on grass about {m:5} to {m:14} from the stream. Press E on a patch to gather 4 fresh stalks (and 2 {item:nettle_tops}). A picked patch grows back in about four game days.",
+		"nettle_tops": "Gathered with the stalks from a nettle patch (E). Raw tops sting: boil them in a bark pot or tub first.",
+		"nettle_tops_boiled": "Boil {item:nettle_tops} in a bark pot or tub (see {entry:boiling|boiling}).",
+		"birch_bark": "Peel it off a standing birch (4 strips) or a birch log (6) by holding the left mouse button with a sharp flake. Fresh bark is best for containers; for tinder, dry it on a {item:drying_rack} first.",
 		"billet": "Cut from a log with an axe (hold the left mouse button on it). Logs from trees you fell are green; dead fallen logs in the woods give dry raw timber.",
 		"spruce_root": "Dig for it near a standing spruce: loosening dirt or grass within {m:3} of the trunk turns up a root, up to four per tree. Split it into {item:root_lashing} with a sharp flake.",
-		"wood_ash": "Scoop it out of a cold fire pit with a {item:wooden_spade} (hold the left mouse button on the pit). It will be fertilizer once farming arrives.",
+		"drying_rack": "Set three {item:stick|sticks} up as an A-frame with a crossbar and lash the joints with {item:root_lashing}. Right-click it onto the ground to set it up, then hang {item:birch_bark} on it: bark dries only on a rack, in 24 game hours. E takes back the driest piece, then the empty rack. Drying food on it comes with spoilage.",
+		"bark_tub": "Fold four {item:birch_bark} strips into a tub and lash the seams with {item:root_lashing}. It holds three times what a {item:bark_container} does: boil in it with hot stones on the ground, or set it on embers as a pot.",
+		"tongs": "Split a green {item:stick} partway with a sharp flake and bend the arms back: they grip a hot stone.",
+		"spruce_resin": "Scrape it off a standing spruce by holding the left mouse button with a sharp flake: about three lumps a tree, and a scraped tree weeps one more every two game days. Warm it with {item:wood_ash} beside a fire into {item:spruce_pitch}.",
+		"spruce_pitch": "Lay {item:spruce_resin} down as a workpiece beside a burning fire or embers and choose the pitch recipe: warm two lumps until they run, then stir in a scoop of {item:wood_ash} so it sets hard instead of brittle. Makes two. Hafting uses one as an optional glue step: a glued head gives a better tool.",
+		"wood_ash": "Scoop it out of a cold fire pit with a {item:wooden_spade} (hold the left mouse button on the pit). It tempers {item:spruce_pitch}, and will be fertilizer once farming arrives.",
 		"firewood": "Split from {item:billet|raw timber}: drop it on the ground (Q) and hold the left mouse button on it with an axe. A hafted axe gives more firewood than a hand axe, which leaves more offcuts. Firewood keeps the timber's wood and dryness, and seasons twice as fast in a {entry:woodpile|woodpile}.",
 		"kindling": "Offcuts from splitting {item:billet|raw timber}, or made from {item:firewood} or a {item:stick} lying on the ground: hold the left mouse button on it with an axe (split it) or a {item:chert_flake} (shave it). Split kindling gets fuel going twice as fast as whole sticks.",
 		"wood_scraps": "Shavings and splinters left over whenever you split wood or make kindling. Dry scraps are tinder: right-click them onto the ground to start a fire. Green scraps won't take a spark until they've seasoned in a {entry:woodpile|woodpile}. On a fire that already has tinder, they count as kindling.",
@@ -338,9 +369,9 @@
 		"chert": "Break chert rock with a hammerstone, then scoop up the fragments. Knappable nodules only come from the surface for now.",
 		"sod_block": "Cut out an intact grass block with a wooden spade.",
 		"dirt_block": "Cut out an intact dirt block with a wooden spade.",
-		"cattail_root": "Not found in the world yet: foraging is planned for M4, with fire. Get it from the debug menu for now (F6 → Items).",
-		"ramps": "Not found in the world yet: foraging is planned for M4, with fire. Get it from the debug menu for now (F6 → Items).",
-		"dandelion_greens": "Not found in the world yet: foraging is planned for M4, with fire. Get it from the debug menu for now (F6 → Items).",
+		"cattail_root": "Cattails stand in the shallows at the stream's edge. Wade in (you get wet) and dig the roots out of the mud by holding the left mouse button with a digging stick: 2 roots a stand, which grows back in about five game days. Cook or boil them.",
+		"ramps": "Ramps grow in patches on the damp ground of the valley, {m:5} to {m:14} from the stream, among the nettles. E gathers 3; a picked patch grows back in about three game days.",
+		"dandelion_greens": "Dandelions grow scattered in the open meadows further from the stream. E gathers 3 greens; a picked patch grows back in about two game days.",
 		"fish_raw": "Not found in the world yet: fishing and small game are planned for M4.1, after foraging. Get it from the debug menu for now (F6 → Items).",
 		"meat_raw": "Not found in the world yet: fishing and small game are planned for M4.1, after foraging. Get it from the debug menu for now (F6 → Items).",
 		"acorn_meal": "Not found in the world yet: foraging is planned for M4, with fire. Get it from the debug menu for now (F6 → Items).",
