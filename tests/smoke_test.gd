@@ -74,6 +74,7 @@ func _run() -> void:
 	_test_m4_hot_stones(_find_flat_site(206, 146))
 	_test_m4_drying_rack(_find_flat_site(212, 152))
 	_test_m4_fire_hardening(_find_flat_site(218, 158))
+	_test_m4_resin_glue(_find_flat_site(224, 164))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_save_load(site)
@@ -1492,7 +1493,8 @@ func _test_crafting_depth() -> void:
 	authority.debug_refill(1)
 	# Guide pages for the new rules.
 	var axe_page := GuideBook.plain("recipe:hafted_stone_axe")
-	check(axe_page.contains("1.  Carve a socket") and axe_page.contains("3.  Bind"), "the hafted axe page lists its steps in order")
+	check(axe_page.contains("1.  Carve a socket") and axe_page.contains("3.  Glue") and axe_page.contains("Optional") and axe_page.contains("4.  Bind"),
+		"the hafted axe page lists its steps in order, with the optional glue step (M4 resin glue)")
 	check(GuideBook.plain("item:chert_flake").contains("When it wears"), "the sharp flake page says how to re-edge it")
 	for entry in ["flaws", "salvage", "repair", "skill"]:
 		check(GuideBook.plain("entry:" + entry).length() > 200, "guide entry '%s' is written" % entry)
@@ -2685,6 +2687,97 @@ func _test_m4_fire_hardening(site: Vector3i) -> void:
 	check(r.get("outcome", "") == "charred" and burnt != null and float(burnt["q"]) < 30.0 and not FireHardening.is_hardened(burnt),
 		"left past %d minutes the point chars and loses quality" % roundi(float(fc["char_minutes"])))
 	entities.remove(id)
+	_clear_inv()
+	authority.survival_frozen = false
+
+
+func _test_m4_resin_glue(site: Vector3i) -> void:
+	print("-- M4 spruce resin: scraping, pitch, gluing a hafted head")
+	authority.survival_frozen = true
+	_clear_inv()
+	var sc: Dictionary = GameData.item("spruce_resin")["scrape"]
+	# Scrape a standing spruce.
+	var tree := {}
+	for t in entities.of_type("tree"):
+		if t["species"] == "spruce":
+			tree = t
+			break
+	check(not tree.is_empty(), "the forest has spruces")
+	if tree.is_empty():
+		return
+	var tp: Vector3 = tree["pos"]
+	_stand(tp + Vector3(0.8, 0, 0))
+	var tt := {"kind": "entity", "id": int(tree["id"])}
+	_hold_last("chert_flake")
+	var r := {}
+	for i in int(sc["swings"]):
+		tick(5000)
+		r = authority.request_swing(1, tt)
+	check(r.get("completed", false) and authority.count_item(1, "spruce_resin") == 1, "%d flake swings scrape a lump of resin off a spruce" % int(sc["swings"]))
+	for i in int(sc["swings"]) * (int(sc["per_tree"]) - 1):
+		tick(5000)
+		authority.request_swing(1, tt)
+	tick(5000)
+	r = authority.request_swing(1, tt)
+	check(authority.count_item(1, "spruce_resin") == int(sc["per_tree"]) and not r.get("ok", true), "%d lumps a tree, then it's bare (%s)" % [int(sc["per_tree"]), r.get("reason", "")])
+	clock.hours += float(sc["regrow_hours"]) + 0.1
+	check(Resin.left(authority, tree) == 1, "a scraped spruce weeps another lump after %d game hours" % int(sc["regrow_hours"]))
+	var birch_err := ""
+	for t in entities.of_type("tree"):
+		if t["species"] == "pine":
+			_stand((t["pos"] as Vector3) + Vector3(0.8, 0, 0))
+			tick(5000)
+			birch_err = str(authority.request_swing(1, {"kind": "entity", "id": int(t["id"])}).get("reason", ""))
+			break
+	check(birch_err != "" and authority.count_item(1, "spruce_resin") == int(sc["per_tree"]), "other trees give no resin")
+	# Pitch: resin + wood ash, only beside a fire.
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	_stand(at + Vector3(0, 0, -1.0))
+	authority.give(1, "wood_ash", 1)
+	_select("spruce_resin")
+	var w := authority.request_place(1, "", _top_target(site))
+	var wid: int = w.get("id", -1)
+	check(authority.request_craft_choose(1, wid, "spruce_pitch").get("ok", false), "resin laid down can become spruce pitch")
+	_hold_last(ToolDefs.HAND)
+	tick(5000)
+	r = authority.request_swing(1, _fire_at(wid))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("fire"), "warming the resin needs a fire beside it (%s)" % r.get("reason", ""))
+	var f := Fires.make_fire(at + Vector3(1.0, 0, 0))
+	f["stage"] = "embers"
+	var fid := entities.add(f, true)
+	r = _work_until_done(wid)
+	check(r.get("completed", false) and authority.count_item(1, "spruce_pitch") == 2 and authority.count_item(1, "wood_ash") == 0,
+		"beside embers, 2 resin and 1 wood ash make 2 spruce pitch")
+	entities.remove(fid)
+	# Gluing is an optional hafting step that raises quality.
+	var qs := []
+	for glued in [false, true]:
+		_clear_inv()
+		var head := Quality.make_stack("stone_axe_head")
+		head["q"] = 60.0
+		var hf := Quality.make_stack("haft")
+		hf["q"] = 60.0
+		var cd := Quality.make_stack("cordage")
+		cd["q"] = 60.0
+		authority.give_stack(1, head)
+		authority.give_stack(1, hf)
+		authority.give_stack(1, cd)
+		if glued:
+			authority.give(1, "spruce_pitch", 1)
+		_select("stone_axe_head")
+		var hw := authority.request_place(1, "", _top_target(site))
+		_hold_last("chert_flake")
+		var done := {}
+		for i in 30:
+			tick(5000)
+			done = authority.request_swing(1, _fire_at(int(hw.get("id", -1))))
+			if done.get("completed", false):
+				break
+		qs.append(float(done.get("output", {}).get("q", -1.0)))
+		if glued:
+			check(authority.count_item(1, "spruce_pitch") == 0, "the glue step uses the pitch")
+	check(qs[0] > 0.0 and qs[1] > qs[0], "a head glued with pitch makes a better axe (%.1f vs %.1f unglued)" % [qs[1], qs[0]])
+	check(qs[0] > 0.0, "without pitch the glue step is skipped and the axe is still made")
 	_clear_inv()
 	authority.survival_frozen = false
 

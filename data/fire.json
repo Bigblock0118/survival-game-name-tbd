@@ -64,6 +64,8 @@
 	"harden_q_bonus": 5,
 	"harden_dur_mult": 1.5,
 	"char_q_loss": 0.25,
+	"_work_fire_about": "A crafting stage marked fire (warming resin into pitch) needs a burning or glowing fire within work_fire_m of the workpiece.",
+	"work_fire_m": 2.0,
 	"_rack_about": "Bark dries only hung on a drying rack (decided by Block; items with cure_where rack in items.json). Right-click a drying rack onto the ground to set it up; right-click rack_items onto it to hang them, up to rack_max pieces; E takes back the driest piece, then the empty rack. Food drying joins the rack when spoilage comes (decided by Block). Rain doesn't exist yet: when weather comes, a rack has to be out of the rain.",
 	"rack_max": 12,
 	"rack_items": ["birch_bark"],

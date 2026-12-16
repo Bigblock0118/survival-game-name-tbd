@@ -41,7 +41,7 @@ Everything else is open to change. Don't change these unless both developers agr
   - Renaming, moving or reformatting whole files.
   - Changing a function that other systems call without updating every caller in the same branch.
   - Large rewrites of the shared files (`game_authority.gd`, `main.gd`, `data/items.json`). Keep edits there small and focused.
-    - `game_authority.gd` was split into focused helpers before the rest of M4 (planned by Block, agreed by Kyle): `Digging`, `Felling`, `Settling` and `PlayerSurvival`, besides `Gathering`, `Workpieces`, `Fires`, `Firewood`, `Woodpiles`, `WaterContainers`, `Boiling`, `HotStones`, `DryingRacks` and `FireHardening`. Keep it that way: put a new system's logic in a focused helper that the authority forwards to, and keep only the `request_*` gateway and the wiring in the authority.
+    - `game_authority.gd` was split into focused helpers before the rest of M4 (planned by Block, agreed by Kyle): `Digging`, `Felling`, `Settling` and `PlayerSurvival`, besides `Gathering`, `Workpieces`, `Fires`, `Firewood`, `Woodpiles`, `WaterContainers`, `Boiling`, `HotStones`, `DryingRacks`, `FireHardening` and `Resin`. Keep it that way: put a new system's logic in a focused helper that the authority forwards to, and keep only the `request_*` gateway and the wiring in the authority.
   - Working on a system the other developer is already changing. Check the open branches and pull requests first.
 
 ## Engine and code
@@ -88,7 +88,7 @@ This is how the game works right now. All of it may change as the game progresse
 - Crafting (M2, deepened in M3.1) is **pattern-based for now**: lay stock on a surface as a workpiece, choose a recipe, knap or carve grid cells off the edge to match the outline. The plan is to move to action-based crafting once the core systems are fleshed out; recipes describe only the target (outline, steps), so that switch changes the input, not the data. Recipes live in `data/recipes.json`.
   - Stone has visible flaws; the outline can be moved, turned or flipped before the first strike. Flaws near a strike raise the fracture chance; flaws left inside cost quality. The grid tints risky cells and the panel breaks the quality down.
   - A ruined knap leaves flakes and possibly a core (salvage).
-  - Assembly jobs are ordered steps (hold LMB on the workpiece), each with its own tool and parts.
+  - Assembly jobs are ordered steps (hold LMB on the workpiece), each with its own tool and parts. A step can be optional (skipped when you lack what it uses; gluing a hafted head with spruce pitch raises quality) or need a fire beside the workpiece (warming resin into pitch).
   - Worn stone edges and wooden points can be re-edged: full durability, a bit lower quality each time.
   - Knapping, carving and assembly skills grow with practice and are kept through death.
 - A new game starts with **nothing**; the old tool kit is on the F6 debug panel.

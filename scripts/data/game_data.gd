@@ -426,6 +426,11 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 	for iid in fr.get("harden_items", []):
 		if not items.has(iid) or int(items[iid].get("durability", 0)) <= 0:
 			errors.append("fire.json harden_items: '%s' must be a known tool with durability" % iid)
+	if float(fr.get("work_fire_m", 0.0)) <= 0.0:
+		errors.append("fire.json: work_fire_m must be above 0")
+	var sc: Dictionary = items.get("spruce_resin", {}).get("scrape", {})
+	if int(sc.get("per_tree", 0)) < 1 or int(sc.get("swings", 0)) < 1 or float(sc.get("regrow_hours", 0.0)) <= 0.0:
+		errors.append("items.json spruce_resin: scrape needs per_tree, swings and regrow_hours above 0")
 	if int(fr.get("rack_max", 0)) < 1:
 		errors.append("fire.json: rack_max must be at least 1")
 	for iid in fr.get("rack_items", []):
@@ -545,6 +550,10 @@ static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors:
 			var sg: Dictionary = r["stages"][i]
 			if str(sg.get("verb", "")) == "" or not CRAFT_TOOLS.has(sg.get("tool", "?")) or int(sg.get("hits", 0)) < 1 or float(sg.get("seconds", 0.0)) <= 0.0:
 				errors.append("%s: stage %d needs a verb, a tool ('', knap or carve), hits >= 1 and seconds > 0" % [w, i + 1])
+			if bool(sg.get("optional", false)) and (i == (r["stages"] as Array).size() - 1 or (sg.get("uses", {}) as Dictionary).is_empty()):
+				errors.append("%s: stage %d is optional, so it must use something and can't be the last stage" % [w, i + 1])
+			if sg.has("glue") and (float(sg["glue"]) <= 1.0 or float(sg["glue"]) > 1.2):
+				errors.append("%s: stage %d glue must be a modifier above 1 (at most 1.2)" % [w, i + 1])
 			for x in sg.get("uses", {}):
 				if not items.has(x):
 					errors.append("%s: stage %d uses unknown item '%s'" % [w, i + 1, x])

@@ -175,6 +175,8 @@ static func all_uses(r: Dictionary) -> Dictionary:
 		return r.get("extras", {})
 	var out := {}
 	for sg in stages(r):
+		if bool(sg.get("optional", false)):
+			continue
 		for k in sg.get("uses", {}):
 			out[k] = int(out.get(k, 0)) + int(sg["uses"][k])
 	return out
@@ -498,6 +500,8 @@ static func mod_lines(wp: Dictionary, tool_id: String, tool_q: float, skill := 0
 			mean += float(q)
 		mean /= tqs.size()
 		out.append(["Tool quality (%d)" % roundi(mean), lerpf(float(cfg["tool_q0"]), float(cfg["tool_q100"]), clampf(mean, 0.0, 100.0) / 100.0)])
+	if wp.has("glued"):
+		out.append(["Glued with spruce pitch", float(wp["glued"])])
 	if skill >= 0.5:
 		out.append(["Your %s skill (%d)" % [Skills.kind_name(Skills.kind_of(r)).to_lower(), roundi(skill)], Skills.quality_mod(skill)])
 	return out

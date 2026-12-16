@@ -262,7 +262,7 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 		var e := entities.get_entity(target["id"])
 		match e.get("type", ""):
 			"tree", "log":
-				if Gathering.can_strip(tool_id) and e["species"] == "birch":
+				if Gathering.can_strip(tool_id) and (e["species"] == "birch" or Resin.scrapes(e)):
 					return Gathering.strip_seconds(tool_id, ht[1])
 				if ToolDefs.can_chop(tool_id):
 					return ToolDefs.chop_time(tool_id, ht[1])
@@ -431,6 +431,8 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 		return _fail(pid, "Move hot stones into the tub with tongs.")
 	if e["type"] == "item" and tool_id != ToolDefs.HAND:
 		return Firewood.swing(self, pid, id, e, tool_id, q)
+	if Resin.scrapes(e) and Gathering.can_strip(tool_id):
+		return Resin.scrape(self, pid, id, e, tool_id, q)
 	if (e["type"] == "tree" or e["type"] == "log") and Gathering.can_strip(tool_id):
 		return Gathering.strip(self, pid, id, e, tool_id, q)
 	if e["type"] == "log" and ToolDefs.can_chop(tool_id):
