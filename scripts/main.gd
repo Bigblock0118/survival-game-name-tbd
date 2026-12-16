@@ -529,7 +529,9 @@ func _target_info() -> Array:
 					acts.append(["E", "Choose what to make", true])
 				else:
 					info = wl[1] if wl.size() > 1 else ""
-					if r["kind"] == "pattern":
+					if r["kind"] == "weave":
+						acts.append(["E", "Open the weave and work it", true])
+					elif r["kind"] == "pattern":
 						if wl.size() > 2:
 							info = "%s  ·  %s" % [wl[1], wl[2]]
 						acts.append(["E", "Open the grid and work it" if Crafting.started(e) else "Place the outline and work it", true])
@@ -553,6 +555,9 @@ func _target_info() -> Array:
 			"fire":
 				var fl := Fires.describe(e)
 				title = "Fire: " + fl[0].trim_suffix(".")
+				var smg := Smudge.describe(e, clock.hours)
+				if smg != "":
+					fl.append(smg)
 				info = "  ".join(fl.slice(1))
 				if Fires.can_clear(tool):
 					var cr := Fires.clear_refusal(e)

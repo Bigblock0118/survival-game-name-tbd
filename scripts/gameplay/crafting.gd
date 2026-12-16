@@ -47,7 +47,7 @@ static func started(wp: Dictionary) -> bool:
 
 ## Worked by holding LMB in the world (steps and repair), not on a grid.
 static func is_steps(r: Dictionary) -> bool:
-	return not r.is_empty() and r["kind"] != "pattern"
+	return not r.is_empty() and r["kind"] != "pattern" and r["kind"] != "weave"
 
 
 ## True when every recipe for this item is a repair (a tool, not stock).
@@ -83,6 +83,8 @@ static func choose(wp: Dictionary, rid: String) -> String:
 	if r["kind"] == "repair" and Durability.fraction(wp["src"]) >= 0.999:
 		return "The %s is still sharp: there's nothing to re-edge yet." % ItemDefs.item_name(wp["src"]["item"]).to_lower()
 	wp["recipe"] = rid
+	if Weaving.is_weave(r) and not started(wp):
+		Weaving.start(wp, r)
 	if r["kind"] == "pattern" and not started(wp):
 		var rows: Array = GameData.blank(r["blank"])["rows"]
 		wp["h"] = rows.size()
@@ -141,6 +143,10 @@ static func tool_word(r: Dictionary) -> String:
 			return "a wooden mallet"
 		"chop":
 			return "an axe (hand axe or hafted axe)"
+		"scrape":
+			return "a stone scraper"
+		"brush":
+			return "a grass brush"
 	return "your hands"
 
 
@@ -159,7 +165,7 @@ static func strike_seconds(r: Dictionary, tool_id: String, q: float) -> float:
 ## The ordered stages of a steps or repair recipe. A recipe without "stages"
 ## is one stage, and its "extras" are used when it is done.
 static func stages(r: Dictionary) -> Array:
-	if r.is_empty() or r["kind"] == "pattern":
+	if r.is_empty() or r["kind"] == "pattern" or r["kind"] == "weave":
 		return []
 	if r.has("stages"):
 		return r["stages"]
@@ -175,7 +181,7 @@ static func current_stage(wp: Dictionary) -> Dictionary:
 
 ## Every item the recipe takes from the inventory, over all stages.
 static func all_uses(r: Dictionary) -> Dictionary:
-	if r.get("kind", "") == "pattern":
+	if r.get("kind", "") == "pattern" or r.get("kind", "") == "weave":
 		return r.get("extras", {})
 	var out := {}
 	for sg in stages(r):
@@ -462,6 +468,8 @@ static func progress(wp: Dictionary) -> float:
 	var r := recipe_of(wp)
 	if r.is_empty():
 		return 0.0
+	if Weaving.is_weave(r):
+		return Weaving.progress(wp)
 	if is_steps(r):
 		var ss := stages(r)
 		var total := 0
@@ -507,6 +515,8 @@ static func mod_lines(wp: Dictionary, tool_id: String, tool_q: float, skill := 0
 	if wp.has("glued"):
 		var gw: String = wp.get("glued_with", "spruce_pitch")
 		out.append(["Glued with %s" % ItemDefs.item_name(gw if gw != "" else "spruce_pitch").to_lower(), float(wp["glued"])])
+	for b in wp.get("bonuses", []):
+		out.append([str(b[0]), float(b[1])])
 	if skill >= 0.5:
 		out.append(["Your %s skill (%d)" % [Skills.kind_name(Skills.kind_of(r)).to_lower(), roundi(skill)], Skills.quality_mod(skill)])
 	return out
@@ -545,6 +555,8 @@ static func output_stack(wp: Dictionary, extras: Dictionary, tool_id: String, to
 		if p.has("material"):
 			ch["material"] = p["material"]
 			ch["condition"] = p.get("condition", ch.get("condition", ""))
+		elif p.has("condition"):
+			ch["condition"] = p["condition"]   # a scraped pelt is still the same hide
 		choices.append(ch)
 	return Quality.make_stack(r["output"], int(r.get("count", 1)), choices, mods_for(wp, tool_id, tool_q, skill) + body_mods)
 
@@ -607,6 +619,8 @@ static func preview(wp: Dictionary, tool_id: String, tool_q: float, body_mods: A
 ## What a ruined piece leaves: flakes for the work done, and a core if
 ## enough stone is left (data: recipes.json "salvage").
 static func salvage_stacks(wp: Dictionary) -> Array:
+	if Weaving.is_weave(recipe_of(wp)):
+		return [(wp["src"] as Dictionary).duplicate(true)]   # unpicked: the stock comes back
 	var sv := GameData.salvage(wp["src"]["item"])
 	if sv.is_empty():
 		return []
@@ -652,6 +666,8 @@ static func describe(wp: Dictionary) -> PackedStringArray:
 		lines.append("Nothing chosen yet.")
 		return lines
 	lines.append("Making: %s" % r["name"])
+	if Weaving.is_weave(r):
+		lines.append(Weaving.describe_line(wp))
 	if r["kind"] == "pattern":
 		lines.append("%d of %d cells left to remove.  Mistakes %d (more than %d ruins it)." % [remaining(wp), total_to_remove(r),
 			int(wp["mistakes"]), int(r.get("max_mistakes", 3))])

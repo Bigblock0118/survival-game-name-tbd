@@ -34,6 +34,10 @@ var _take: Button
 var _cooldown := 0.0
 
 
+const LEGEND_PATTERN := "Gold border: the outline to keep.  Dark cracks: flaws.\nAmber / red tint: a fracture there could cost part of the outline."
+const LEGEND_WEAVE := "Left click: weft over the crossing.  Right click: under.  Work the lit row.\nFaint marks show the pattern; red: a wrong crossing."
+
+
 func setup(a: GameAuthority) -> void:
 	authority = a
 	add_theme_stylebox_override("panel", HUD.panel_style(Color(0.07, 0.07, 0.06, 0.94)))
@@ -93,7 +97,7 @@ func setup(a: GameAuthority) -> void:
 	_cell_info.custom_minimum_size = Vector2(260, 34)
 	mid.add_child(_cell_info)
 	_legend = Label.new()
-	_legend.text = "Gold border: the outline to keep.  Dark cracks: flaws.\nAmber / red tint: a fracture there could cost part of the outline."
+	_legend.text = LEGEND_PATTERN
 	_legend.add_theme_font_size_override("font_size", 11)
 	_legend.modulate = Color(1, 1, 1, 0.6)
 	mid.add_child(_legend)
@@ -158,20 +162,24 @@ func refresh() -> void:
 		b.text = ("> " if e["recipe"] == rid else "   ") + r["name"]
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.disabled = (started and e["recipe"] != rid) or (r["kind"] == "repair" and not worn)
-		var first: Dictionary = r if r["kind"] == "pattern" else Crafting.stages(r)[0]
+		var first: Dictionary = r if r["kind"] == "pattern" or r["kind"] == "weave" else Crafting.stages(r)[0]
 		b.tooltip_text = "%s  ·  %s" % ["knapping/carving grid" if r["kind"] == "pattern" else "%d steps, first: %s" % [
 			Crafting.stages(r).size(), str(first["verb"]).to_lower()], Crafting.tool_word(first)]
+		if r["kind"] == "weave":
+			b.tooltip_text = "weaving grid: %d crossings, left click over, right click under" % Weaving.total(r)
 		if r["kind"] == "repair" and not worn:
 			b.tooltip_text = "Still sharp: nothing to re-edge yet."
 		b.pressed.connect(_on_choose.bind(rid))
 		_recipes.add_child(b)
 	_take.text = "Abandon it" if started else "Pick it back up"
 	var r2 := Crafting.recipe_of(e)
-	var pattern: bool = r2.get("kind", "") == "pattern"
+	var weave := Weaving.is_weave(r2)
+	var pattern: bool = r2.get("kind", "") == "pattern" or weave
 	_grid.visible = pattern
 	_cell_info.visible = pattern
 	_legend.visible = pattern
-	_place_row.visible = pattern and not started
+	_legend.text = LEGEND_WEAVE if weave else LEGEND_PATTERN
+	_place_row.visible = pattern and not weave and not started
 	if _place_row.visible:
 		for op in _place_btns:
 			(_place_btns[op] as Button).disabled = not Crafting.can_orient(e, op)
@@ -188,7 +196,7 @@ func refresh() -> void:
 		return
 	var work: Dictionary = r2 if pattern else Crafting.current_stage(e)
 	if Crafting.tool_ok(work, ht[0]):
-		lines.append("%.2f s per %s" % [Crafting.strike_seconds(work, ht[0], ht[1]), "strike" if pattern else "swing"])
+		lines.append("%.2f s per %s" % [Crafting.strike_seconds(work, ht[0], ht[1]), "crossing" if weave else ("strike" if pattern else "swing")])
 	else:
 		lines.append("Select %s on the hotbar (1-6)." % Crafting.tool_word(work))
 	var kind := Skills.kind_of(r2)
@@ -229,6 +237,12 @@ func _update_cell_info() -> void:
 		return
 	if i < 0 or i >= (e.get("grid", "") as String).length():
 		_cell_info.text = "Hover over a cell to see what striking it risks."
+		return
+	if Weaving.is_weave(Crafting.recipe_of(e)):
+		var wy := Weaving.refuse(e, i)
+		_cell_info.text = wy if wy != "" else "The pattern takes the weft %s here: %s click." % [
+			"over" if Weaving.target(Crafting.recipe_of(e), e, i) == "X" else "under",
+			"left" if Weaving.target(Crafting.recipe_of(e), e, i) == "X" else "right"]
 		return
 	var w := int(e["w"])
 	var bits := PackedStringArray()
@@ -272,13 +286,31 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_cooldown = maxf(0.0, _cooldown - delta)
-	if _grid.held and _cooldown <= 0.0 and _grid.hover >= 0:
+	if _grid.held and _cooldown <= 0.0 and _grid.hover >= 0 and not Weaving.is_weave(Crafting.recipe_of(workpiece())):
 		strike(_grid.hover)
+
+
+## Weaving: one crossing over (left click) or under (right click).
+func weave(cell: int, over: bool) -> void:
+	var e := workpiece()
+	if e.is_empty() or _cooldown > 0.0 or Weaving.refuse(e, cell) != "":
+		return
+	var r := Crafting.recipe_of(e)
+	var ht := authority.held_tool(pid)
+	var res := authority.request_craft_weave(pid, wp_id, cell, over)
+	if res.get("reason", "") == "rate":
+		_cooldown = 0.05
+		return
+	_cooldown = Crafting.strike_seconds(r, ht[0], ht[1]) if res.get("ok", false) else 0.4
+	refresh()
 
 
 func strike(cell: int) -> void:
 	var e := workpiece()
 	if e.is_empty() or _cooldown > 0.0:
+		return
+	if Weaving.is_weave(Crafting.recipe_of(e)):
+		weave(cell, true)
 		return
 	if Crafting.refuse_strike(e, cell) != "":
 		return
@@ -337,6 +369,11 @@ class CraftGrid extends Control:
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseMotion:
 			_set_hover(_cell_at(event.position))
+		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed \
+				and Weaving.is_weave(Crafting.recipe_of(panel.workpiece())):
+			_set_hover(_cell_at(event.position))
+			panel.weave(hover, false)
+			accept_event()
 		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 			held = event.pressed
 			if event.pressed:
@@ -351,6 +388,9 @@ class CraftGrid extends Control:
 	func _draw() -> void:
 		var e := panel.workpiece()
 		var r := Crafting.recipe_of(e)
+		if Weaving.is_weave(r):
+			_draw_weave(e, r)
+			return
 		if e.is_empty() or r.is_empty() or r["kind"] != "pattern":
 			return
 		var col := EntityViews.item_color(e["src"])
@@ -386,6 +426,43 @@ class CraftGrid extends Control:
 				if i == hover and c == "#":
 					var ok := Crafting.on_edge(e, x, y)
 					draw_rect(rect.grow(1), Color(1, 1, 1, 0.95) if ok else Color(1, 1, 1, 0.25), false, 2.0)
+
+	## Weaving: warp stakes run down, the weft across. A woven crossing shows
+	## which strand lies on top; the lit row is the one to work; the pattern
+	## shows faintly where nothing is woven yet; wrong crossings are red.
+	func _draw_weave(e: Dictionary, r: Dictionary) -> void:
+		var col := EntityViews.item_color(e["src"])
+		var w := int(e["w"])
+		var row := Weaving.current_row(e)
+		var woven: String = e.get("woven", "")
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.03, 0.03, 0.03, 0.6))
+		if row >= 0:
+			draw_rect(Rect2(0, row * CELL, w * CELL, CELL), Color(1, 0.92, 0.55, 0.12))
+		for y in int(e["h"]):
+			for x in w:
+				var i := y * w + x
+				var rect := Rect2(x * CELL + 1, y * CELL + 1, CELL - 2, CELL - 2)
+				var c := rect.get_center()
+				var warp := Rect2(c.x - 4, rect.position.y, 8, rect.size.y)
+				var weft := Rect2(rect.position.x, c.y - 5, rect.size.x, 10)
+				var ch := woven[i] if i < woven.length() else " "
+				if ch == " ":
+					draw_rect(warp, col.darkened(0.35))
+					var t := Weaving.target(r, e, i)
+					draw_string(ThemeDB.fallback_font, rect.position + Vector2(4, 13), "over" if t == "X" else "under",
+						HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(1, 1, 1, 0.35 if y == row else 0.15))
+				else:
+					var over := ch.to_upper() == "X"
+					if over:
+						draw_rect(warp, col.darkened(0.35))
+						draw_rect(weft, col)
+					else:
+						draw_rect(weft, col.darkened(0.15))
+						draw_rect(warp, col.darkened(0.35))
+					if ch != ch.to_upper():
+						draw_rect(rect, Color(0.9, 0.2, 0.15, 0.4))
+				if i == hover and ch == " " and y == row:
+					draw_rect(rect.grow(1), Color(1, 1, 1, 0.95), false, 2.0)
 
 	## A dark crack across the cell, so flaws read at a glance.
 	func _draw_flaw(rect: Rect2) -> void:
