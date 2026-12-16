@@ -203,6 +203,17 @@ Simple spoilage comes in the Stone Age, with preservation right after it.
 
 Where it goes (decided by Block): spoilage comes with food, so it arrives with M4 foraging, before M5's cellars, which need it. Preservation follows right after it, within M4 (decided by Block).
 
+### Bowls and food storage (decided by Block)
+
+Bowls and sealable food storage come in the Stone Age, with food and spoilage. Which milestone is still open.
+
+- **Bowls (Stage 1):** a bowl carved from raw timber (a carving pattern recipe, like the wooden spade) or a folded birch-bark bowl. Bowls hold meal and flour, mix dough for flatbread, and hold gruel to eat (see "What flour and meal are for" under M4 Foraging). A folded single-sheet birch-bark container from Friesack, Germany, about 8,950 years old, was watertight with no stitching ([Freie Universität Berlin](https://blogs.fu-berlin.de/interactionlab/2023/05/15/a-birch-bark-container-from-friesack/)).
+- **Sealable storage (Stages 1–2):**
+  - Bark containers with a fitted lid, the seams sealed with spruce resin or birch tar (the same glues planned for hafting). Neolithic potters used birch tar to fix cracks and leaks in their pots ([Archaeology magazine, 2025](https://archaeology.org/news/2025/10/16/neolithic-birch-bark-tar-analyzed/)).
+  - Storage pits dug in the ground (with the existing digging) and lined with bark or grass, for bulk dry food such as roasted nuts and acorns. At Staosnaig, Colonsay, about 9,000 years ago, people roasted hundreds of thousands of hazelnuts in pits ([Dig It! Scotland](https://www.digitscotland.com/top-five-mesolithic-discoveries-in-scotland/)).
+  - Hide bags come with hide work (M4.1), and pottery jars with M8.
+- **What sealing does:** a sealed container slows spoilage and keeps out damp, in line with "preservation stacks with container quality" (see "Storage and preservation" under "Deferred features"). An open bowl or basket gives no protection. How much each container slows spoilage is first-draft tuning.
+
 ## Status
 
 | Milestone | What | Status |
