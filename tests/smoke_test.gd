@@ -47,6 +47,7 @@ func _run() -> void:
 	_test_data()
 	_test_guide()
 	_test_units()
+	_test_hud()
 	_test_quality()
 	_test_inventory()
 	_test_durability_rules()
@@ -2191,6 +2192,63 @@ func _test_units() -> void:
 		if GuideBook.plain(p).contains("°C") or GuideBook.plain(p).contains(" kg"):
 			all_c.append(p)
 	check(all_c.is_empty(), "no guide page shows °C or kg in US units %s" % str(all_c))
+	Units.set_imperial(was, false)
+
+
+func _test_hud() -> void:
+	print("-- HUD: status badges, faded meters, help pages, stacked messages")
+	var was := Units.imperial()
+	Units.set_imperial(false, false)
+	var v := Survival.new_vitals()
+	var need := Survival.comfort_c(v)
+	var cold := HudStatus.badges(v, need - 5.0, {})
+	check(cold.size() == 1 and str(cold[0][0]) == "Losing heat" and str(cold[0][2]).contains(Units.temp(need, 0)),
+		"felt air below what you need shows a Losing heat badge with the needed temperature (%s)" % str(cold))
+	var by_fire := HudStatus.badges(v, need + 5.0, {"fire": 8.0}, 0.8, false)
+	var texts := []
+	for b in by_fire:
+		texts.append(str(b[0]))
+	check(texts.has("Fire +8 °C") and texts.has("Heavy load") and not texts.has("Losing heat"),
+		"a fire's warmth and a heavy load show as badges (%s)" % str(texts))
+	Units.set_imperial(true, false)
+	var us := HudStatus.badges(v, need + 5.0, {"fire": 10.0})
+	check(str(us[0][0]) == "Fire +18 °F", "badges follow the units setting (%s)" % str(us[0][0]))
+	Units.set_imperial(false, false)
+	var low := v.duplicate(true)
+	low["groups"]["fat"] = 0.0
+	var low_texts := []
+	for b in HudStatus.badges(low, need + 1.0, {}):
+		low_texts.append(str(b[0]))
+	check(low_texts.has("Low fat"), "a low nutrient group shows a badge (%s)" % str(low_texts))
+	check(HudStatus.badges(v, need + 1.0, {}).is_empty(), "nothing acting on you: no badges")
+	var hud := HUD.new()
+	get_root().add_child(hud)
+	hud.set_vitals(v, need + 1.0, need + 1.0, {})
+	check(hud.vital_faded("Water") and hud.vital_faded("Health"), "meters at their normal stage fade back")
+	var thirsty := v.duplicate(true)
+	thirsty["water"] = 5.0
+	hud.set_vitals(thirsty, need + 1.0, need + 1.0, {})
+	check(not hud.vital_faded("Water") and hud.vital_faded("Health"), "a meter that reaches a stage lights up; the others stay faded")
+	hud.set_status(cold)
+	check(hud.status_count() == 1, "the HUD shows the badges it is given")
+	var pages := HUD.help_pages()
+	var all_text := ""
+	for pg in pages:
+		all_text += str(pg[1])
+	check(pages.size() >= 4 and all_text.contains("tinder bundle") and all_text.contains("Inventory"),
+		"the F1 help splits into %d pages and keeps every topic" % pages.size())
+	for i in pages.size():
+		hud.toggle_help()
+	check(hud.help_page() == pages.size() - 1, "F1 steps through the pages")
+	hud.toggle_help()
+	check(hud.help_page() == -1, "F1 after the last page closes the help")
+	var before := hud.message_count()
+	hud.message("Too heavy to lift.")
+	hud.message("Too heavy to lift.")
+	hud.message("Too heavy to lift.")
+	check(hud.message_count() == before + 1, "the same message three times stacks into one line")
+	check(GameClock.daylight_at(12.5) > 0.95 and GameClock.daylight_at(2.0) == 0.0, "the day bar's daylight is bright at noon and dark at night")
+	hud.queue_free()
 	Units.set_imperial(was, false)
 
 

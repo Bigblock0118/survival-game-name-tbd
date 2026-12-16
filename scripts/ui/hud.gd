@@ -11,50 +11,14 @@ signal save_pressed
 signal load_pressed
 signal quit_pressed
 
-const HELP := """CONTROLS (F1 to close)
-
+const HELP := """## Moving and your kit
 Move        WASD, Space jump, Shift sprint, V fly
 Hotbar      1-6 or mouse wheel: choose what you hold
 Use         hold left mouse (empty slot = bare hands)
 Place       right mouse: places the selected block or material
-Craft       right mouse with stock (stick, nodule, raw timber, stalks,
-            bark, axe head) lays it on a rock, stump, log or the ground;
-            E on it: choose what to make, place the outline away from
-            flaws, then knap/carve the grid (hover a cell for its risk)
-            Assembly: hold left mouse on it, one step after another
-Repair      right mouse with a worn stone tool or digging stick lays it
-            down; hold left mouse on it to re-edge (a bit worse each time)
 Scoop       hold E on loose material (by hand, whatever you hold)
 Pick up     E on an item on the ground; E on nettles or tall grass
             gathers them
-Drink       hold E while looking at water
-Container   right mouse with a bark water container: at water it fills,
-            anywhere else you drink a sip from it
-Eat         right mouse with food selected (at a fire it cooks instead)
-Fire        right mouse with a tinder bundle lays a fire on the ground;
-            add kindling (sticks or split kindling) and firewood or
-            raw timber (fuel) the same way,
-            then hold left mouse on it with a fire drill to light it
-Cook        right mouse with raw food at a lit fire; E takes it off
-Boil        right mouse a filled bark container onto embers, then raw
-            food into it; E takes the boiled food, then the pot
-Stones      right mouse a hammerstone or chert onto a fire to heat it;
-            set a filled bark tub down, add raw food, then with tongs
-            hold left mouse on the fire and then on the tub to move
-            hot stones across until it boils
-Firewood    drop raw timber (Q) and hold left mouse on it with an axe
-            to split it; an axe or sharp flake on firewood or a stick
-            makes kindling (and scraps: dry scraps are tinder)
-Woodpile    right mouse with firewood starts one; stack any wood on it.
-            Wood dries only in a woodpile; E takes the driest piece
-Harden      right mouse a digging stick onto embers to fire-harden its
-            point; E takes it off after about 10 minutes, before it chars
-Resin       hold left mouse on a spruce with a sharp flake to scrape
-            resin; warm it with wood ash beside a fire into pitch, an
-            optional glue step when hafting that raises quality
-Rack        right mouse with a drying rack sets it up; hang birch bark
-            on it to dry (bark dries only on a rack); E takes it back
-Sleep       Z to lie down (and Z to get up); time runs x10 asleep
 Drop        Q drops one, Ctrl+Q the whole stack
 Inventory   Tab: drag to move, Ctrl+drag moves one,
             Shift+click sends hotbar <-> basket, right-click splits
@@ -66,12 +30,58 @@ Debug       F6 debug menu (items, test kit, time, saves)
 
 Digging is two steps: loosen or break the ground, then scoop it up.
 Tools wear out with use; better quality lasts longer.
+## Crafting
+Craft       right mouse with stock (stick, nodule, raw timber, stalks,
+            bark, axe head) lays it on a rock, stump, log or the ground;
+            E on it: choose what to make, place the outline away from
+            flaws, then knap/carve the grid (hover a cell for its risk)
+            Assembly: hold left mouse on it, one step after another
+Repair      right mouse with a worn stone tool or digging stick lays it
+            down; hold left mouse on it to re-edge (a bit worse each time)
+Resin       hold left mouse on a spruce with a sharp flake to scrape
+            resin; warm it with wood ash beside a fire into pitch, an
+            optional glue step when hafting that raises quality
+
 Felling: notch the side it should fall toward, then back-cut opposite.
 Logs: hold LMB with an axe to cut raw timber. Birch: peel bark with a flake.
-Fire: only dry wood (seasoned, or from dead fallen logs) catches from tinder.
+## Wood and drying
+Firewood    drop raw timber (Q) and hold left mouse on it with an axe
+            to split it; an axe or sharp flake on firewood or a stick
+            makes kindling (and scraps: dry scraps are tinder)
+Woodpile    right mouse with firewood starts one; stack any wood on it.
+            Wood dries only in a woodpile; E takes the driest piece
+Rack        right mouse with a drying rack sets it up; hang birch bark
+            on it to dry (bark dries only on a rack); E takes it back
+Harden      right mouse a digging stick onto embers to fire-harden its
+            point; E takes it off after about 10 minutes, before it chars
+
 Green wood seasons in 2 days; nettle rets lying on the ground for 1.
+## Fire, water and food
+Fire        right mouse with a tinder bundle lays a fire on the ground;
+            add kindling (sticks or split kindling) and firewood or
+            raw timber (fuel) the same way,
+            then hold left mouse on it with a fire drill to light it
+Cook        right mouse with raw food at a lit fire; E takes it off
+Eat         right mouse with food selected (at a fire it cooks instead)
+Drink       hold E while looking at water
+Container   right mouse with a bark water container: at water it fills,
+            anywhere else you drink a sip from it
+Boil        right mouse a filled bark container onto embers, then raw
+            food into it; E takes the boiled food, then the pot
+Stones      right mouse a hammerstone or chert onto a fire to heat it;
+            set a filled bark tub down, add raw food, then with tongs
+            hold left mouse on the fire and then on the tub to move
+            hot stones across until it boils
+
+Fire: only dry wood (seasoned, or from dead fallen logs) catches from tinder.
+## Staying alive
+Sleep       Z to lie down (and Z to get up); time runs x10 asleep
+
 Survival: keep warm, dry, watered, fed and rested (top left). Nights are
-near freezing; wading soaks you and wet clothes chill you fast."""
+near freezing; wading soaks you and wet clothes chill you fast.
+A meter that is fine fades back; one that has reached a stage lights up.
+The badges under the meters say what is acting on you now: losing heat,
+a fire's warmth, a heavy load, a nutrient running low."""
 
 const PANEL_BG := Color(0.06, 0.06, 0.05, 0.62)
 
@@ -107,6 +117,11 @@ var _vitals_panel: PanelContainer
 var _vitals_box: VBoxContainer
 var _vital_rows := {}        # key -> [ProgressBar, StyleBoxFlat, Label]
 var _diet: Label
+var _status_box: HFlowContainer
+var _status_key := ""
+var _day_bar: DayBar
+var _help_label: Label
+var _help_page := -1         # -1 = closed
 var _sleep_shade: ColorRect
 var _sleep_label: Label
 
@@ -180,6 +195,8 @@ func _build_clock() -> void:
 	box.add_theme_constant_override("separation", 0)
 	p.add_child(box)
 	_clock = _label(box, 17, false)
+	_day_bar = DayBar.new()
+	box.add_child(_day_bar)
 	_air = _label(box, 13, false)
 	var hint := _label(box, 12, false)
 	hint.text = "F1 controls   Tab inventory   G field guide   F6 debug"
@@ -218,9 +235,16 @@ func _build_vitals() -> void:
 		bar.add_theme_stylebox_override("background", bg)
 		row.add_child(bar)
 		var val := _label(row, 12, false)
-		_vital_rows[key] = [bar, fill, val]
+		_vital_rows[key] = [bar, fill, val, row]
 	_diet = _label(_vitals_box, 11, false)
 	_diet.modulate = Color(1, 1, 1, 0.75)
+	# Status badges: what is acting on you now (HudStatus).
+	_status_box = HFlowContainer.new()
+	_status_box.add_theme_constant_override("h_separation", 4)
+	_status_box.add_theme_constant_override("v_separation", 3)
+	_status_box.custom_minimum_size = Vector2(250, 0)
+	_status_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vitals_box.add_child(_status_box)
 	_sleep_shade = ColorRect.new()
 	_sleep_shade.color = Color(0, 0, 0.02, 0.82)
 	_sleep_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -332,8 +356,7 @@ func _build_help() -> void:
 	_help.add_theme_stylebox_override("panel", panel_style(Color(0.05, 0.05, 0.04, 0.85)))
 	_help.set_anchors_preset(Control.PRESET_CENTER)
 	_help.position = Vector2(-300, -230)
-	var l := _label(_help, 14, false)
-	l.text = HELP
+	_help_label = _label(_help, 14, false)
 	_help.visible = false
 
 
@@ -392,11 +415,21 @@ func _process(delta: float) -> void:
 	_msg_box.position = Vector2(14, _bottom.position.y - _msg_box.size.y - 16.0)
 	# The held item stays readable; it brightens for a moment when it changes.
 	_held_time = maxf(0.0, _held_time - delta)
-	_held.modulate.a = 0.8 + 0.2 * clampf(_held_time / 0.5, 0.0, 1.0)
+	# The held item's name and use show when it changes, then fade out (the
+	# selected slot stays highlighted).
+	_held.modulate.a = clampf(_held_time / 0.8, 0.0, 1.0)
+	_held_use.modulate.a = 0.75 * _held.modulate.a
 
 
 func message(text: String, seconds := 4.0) -> void:
 	if text == "":
+		return
+	# The same message again while it is still showing stacks ("x3").
+	if not _messages.is_empty() and _messages[-1][2] == text:
+		var last: Array = _messages[-1]
+		last[3] = int(last[3]) + 1
+		last[1] = maxf(float(last[1]), seconds)
+		(last[0] as Label).text = "%s  x%d" % [text, int(last[3])]
 		return
 	var l := _label(_msg_box, 14, false)
 	l.text = text
@@ -406,7 +439,7 @@ func message(text: String, seconds := 4.0) -> void:
 	sb.content_margin_top = 3
 	sb.content_margin_bottom = 3
 	l.add_theme_stylebox_override("normal", sb)
-	_messages.append([l, seconds])
+	_messages.append([l, seconds, text, 1])
 	while _messages.size() > 5:
 		(_messages[0][0] as Label).queue_free()
 		_messages.remove_at(0)
@@ -421,8 +454,30 @@ func show_loading(text: String) -> void:
 	_loading.visible = text != ""
 
 
+## F1 steps through the help pages, then closes.
 func toggle_help() -> void:
-	_help.visible = not _help.visible
+	var pages := help_pages()
+	_help_page += 1
+	if _help_page >= pages.size():
+		_help_page = -1
+	_help.visible = _help_page >= 0
+	if _help.visible:
+		var pg: Array = pages[_help_page]
+		_help_label.text = "%s   (page %d of %d, F1 next)\n\n%s" % [str(pg[0]).to_upper(), _help_page + 1, pages.size(), pg[1]]
+		_help.size = Vector2.ZERO
+
+
+func help_page() -> int:
+	return _help_page
+
+
+## The F1 help split into pages: [[title, text], ...] at each "## " line.
+static func help_pages() -> Array:
+	var out := []
+	for chunk in HELP.split("## ", false):
+		var nl := chunk.find("\n")
+		out.append([chunk.substr(0, nl).strip_edges(), chunk.substr(nl + 1).strip_edges()])
+	return out
 
 
 func toggle_perf() -> void:
@@ -441,8 +496,44 @@ func set_paused(p: bool) -> void:
 	_pause.visible = p
 
 
-func set_clock(text: String) -> void:
+## Clock text, and the hour of day (0-24) for the day bar under it.
+func set_clock(text: String, hour := -1.0) -> void:
 	_clock.text = text
+	_day_bar.visible = hour >= 0.0
+	if hour >= 0.0 and absf(hour - _day_bar.hour) > 0.01:
+		_day_bar.hour = hour
+		_day_bar.queue_redraw()
+
+
+## Status badges under the meters (see HudStatus.badges).
+func set_status(badges: Array) -> void:
+	var key := str(badges)
+	if key == _status_key:
+		return
+	_status_key = key
+	for c in _status_box.get_children():
+		c.queue_free()
+	for b in badges:
+		var chip := PanelContainer.new()
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0, 0, 0, 0.45)
+		sb.border_color = b[1]
+		sb.border_width_left = 3
+		sb.set_corner_radius_all(3)
+		sb.content_margin_left = 6
+		sb.content_margin_right = 5
+		chip.add_theme_stylebox_override("panel", sb)
+		var l := _label(chip, 11, false)
+		l.text = str(b[0])
+		l.add_theme_color_override("font_color", (b[1] as Color).lerp(Color.WHITE, 0.45))
+		chip.tooltip_text = str(b[2])
+		_status_box.add_child(chip)
+	_status_box.visible = not badges.is_empty()
+
+
+func status_count() -> int:
+	return _status_box.get_child_count()
 
 
 const GOOD := Color(0.45, 0.8, 0.45)
@@ -450,11 +541,18 @@ const WARN := Color(0.95, 0.75, 0.3)
 const BAD := Color(0.9, 0.35, 0.25)
 
 
-func _vital(key: String, frac: float, text: String, col: Color) -> void:
+## One meter row. A meter at its normal stage fades back so the ones that
+## matter stand out; the exact value always stays (Kyle, question 5).
+func _vital(key: String, frac: float, text: String, col: Color, fine := false) -> void:
 	var r: Array = _vital_rows[key]
 	(r[0] as ProgressBar).value = clampf(frac, 0.0, 1.0)
 	(r[1] as StyleBoxFlat).bg_color = col
 	(r[2] as Label).text = text
+	(r[3] as Control).modulate.a = 0.55 if fine else 1.0
+
+
+func vital_faded(key: String) -> bool:
+	return ((_vital_rows[key] as Array)[3] as Control).modulate.a < 0.99
 
 
 ## Colour for a stage: green when fine, amber when it has started, red once
@@ -470,28 +568,28 @@ func set_vitals(v: Dictionary, air_c: float, felt_c: float, warmth: Dictionary) 
 	var b := Survival.cfg("body")
 	var lo := float(b["fatal_below"])
 	var hi := float(b["normal_c"])
+	# Each warmth source shows as a status badge (HudStatus), so this line
+	# keeps only the totals.
 	var feel := "Air %s" % Units.temp(air_c, 0)
 	if not warmth.is_empty():
-		var parts := PackedStringArray()
-		for k in warmth:
-			parts.append("%s %s" % [Units.temp_diff(float(warmth[k]), 0, true), k])
-		feel += ", feels %s (%s)" % [Units.temp(felt_c, 0), ", ".join(parts)]
+		feel += ", feels %s" % Units.temp(felt_c, 0)
 	feel += "   need %s" % Units.temp(Survival.comfort_c(v), 0)
 	_air.text = feel
 	_vital("Health", Survival.health(v) / 100.0, "%d  %s" % [roundi(Survival.health(v)), Survival.health_name(v)],
-		_stage_color(Survival.health_stage(v)))
+		_stage_color(Survival.health_stage(v)), Survival.health_stage(v).is_empty())
 	_vital("Body", (float(v["core"]) - lo) / (hi - lo), "%s  %s" % [Units.temp(float(v["core"]), 1), Survival.temp_name(v)],
-		_stage_color(Survival.temp_stage(v)))
+		_stage_color(Survival.temp_stage(v)), Survival.temp_stage(v).is_empty())
 	_vital("Water", float(v["water"]) / 100.0, "%d%%  %s" % [roundi(float(v["water"])), Survival.water_name(v)],
-		_stage_color(Survival.water_stage(v)))
+		_stage_color(Survival.water_stage(v)), Survival.water_stage(v).is_empty())
 	var nu := Survival.cfg("nutrition")
 	_vital("Food", float(v["kcal"]) / float(nu["max_kcal"]), "%d kcal  %s%s" % [roundi(float(v["kcal"])), Survival.food_name(v),
-		"  (full)" if float(v["stomach"]) > float(nu["stomach_size"]) - 10.0 else ""], _stage_color(Survival.food_stage(v)))
+		"  (full)" if float(v["stomach"]) > float(nu["stomach_size"]) - 10.0 else ""], _stage_color(Survival.food_stage(v)),
+		Survival.food_stage(v).is_empty())
 	var fa := Survival.cfg("fatigue")
 	_vital("Rest", 1.0 - float(v["awake"]) / float(fa["collapse_hours"]), "%.0f h awake  %s" % [float(v["awake"]), Survival.rest_name(v)],
-		_stage_color(Survival.rest_stage(v)))
+		_stage_color(Survival.rest_stage(v)), Survival.rest_stage(v).is_empty() and not v.get("asleep", false))
 	var ws := Survival.wet_stage(v)
-	_vital("Clothes", 1.0 - float(v["wet"]) / 100.0, "%d%% wet  %s" % [roundi(float(v["wet"])), Survival.wet_name(v)], GOOD if ws.is_empty() else (Color(0.35, 0.6, 0.95)))
+	_vital("Clothes", 1.0 - float(v["wet"]) / 100.0, "%d%% wet  %s" % [roundi(float(v["wet"])), Survival.wet_name(v)], GOOD if ws.is_empty() else (Color(0.35, 0.6, 0.95)), ws.is_empty())
 	var groups: Dictionary = nu["groups"]
 	var low := Survival.low_groups(v)
 	var dl := PackedStringArray()
@@ -573,7 +671,7 @@ func set_inventory(inv: Dictionary) -> void:
 	var key := "%d:%s" % [sel, "" if held == null else held["item"] + str(held.get("q", ""))]
 	if key != _held_key:
 		_held_key = key
-		_held_time = 2.5
+		_held_time = 3.5
 	_held.text = "Bare hands" if held == null else Inventory.label(held)
 	_held_use.text = GuideBook.purpose("" if held == null else str(held["item"]))
 	_held_use.visible = _held_use.text != ""
@@ -602,3 +700,24 @@ class Crosshair extends Control:
 		for v in [[Vector2(-7, 0), Vector2(-2, 0)], [Vector2(2, 0), Vector2(7, 0)], [Vector2(0, -7), Vector2(0, -2)], [Vector2(0, 2), Vector2(0, 7)]]:
 			draw_line(v[0], v[1], o, 3.0)
 			draw_line(v[0], v[1], c, 1.5)
+
+
+## A strip for the time of day under the clock: night, dawn, day and dusk
+## shading with a marker at the current hour.
+class DayBar extends Control:
+	var hour := 12.0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(150, 6)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var w := size.x
+		var n := 48
+		for i in n:
+			var h := 24.0 * (float(i) + 0.5) / float(n)
+			var light := GameClock.daylight_at(h)
+			var col := Color(0.12, 0.14, 0.28).lerp(Color(0.95, 0.85, 0.5), light)
+			draw_rect(Rect2(w * float(i) / float(n), 1, w / float(n) + 0.5, size.y - 2), Color(col, 0.8))
+		var x := w * fposmod(hour, 24.0) / 24.0
+		draw_rect(Rect2(x - 1.5, 0, 3, size.y), Color.WHITE)
