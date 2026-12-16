@@ -136,6 +136,54 @@ All hide work is Stone Age and comes with small game. Scraping, rawhide and leat
 
 Where it goes, basic hide and fur clothing included: with fish and small game, in M4.1 (decided by Block). It needs animals, and smoking needs fire.
 
+### Hunting, trapping, fishing and butchering (decided by Block)
+
+Block added these to the plan after a research write-up on historically accurate Stone Age tools (2026-12-16). Each one follows a real tool or find; the main sources are listed at the end of this section. The details are first-draft ideas, and the open choices are under "Open questions" (22–28).
+
+**In M4.1, with fish and small game:**
+
+- **Fire-hardened wooden spear** (Stage 1; already decided). Thrust at fish in shallow water and at trapped or cornered game, or thrown at short range. The Schöningen spears in Germany, found with the remains of more than 50 horses, are about 200,000 years old (redated in 2025). Whether fire-hardening should also make the point more brittle is open (question 22).
+- **Throwing stick** (Stages 0–1): carved from a stick or split raw timber to a flat, slightly curved outline (a pattern recipe, like the haft). The first ranged weapon, for small game and ground birds; you walk over and pick it up. Hardwood hits harder; green wood warps. Double-pointed throwing sticks lie with the Schöningen spears.
+- **Snare** (Stage 1): a cordage noose on a stake, optionally on a bent sapling. Set on animal paths and checked after game hours. The cordage material matters: sinew or nettle holds, grass twine breaks or rots. A placed snare is an entity stepped in game time, like a fire, in its own helper. Snares rarely survive; the best evidence is indirect (small, shy antelope at Panga ya Saidi, Kenya, back to about 78,000 years ago).
+- **Deadfall** (Stage 1, optional): a stone or log propped on a carved stick trigger. Common in ethnography, but no dated Stone Age find, so it is plausible rather than proven.
+- **Basket fish trap** (Stage 1): a funnel basket woven from withies and bound with root lashing (built in M4), set in the stream. The reliable passive fish supply; it catches unselectively. Danish traps go back to about 5900 BC.
+- **Leister** (fish spear, Stages 1–2): a shaft with two or three carved prongs bound on with cordage (an assembly recipe); bone prongs later. Active fishing from the bank or wading (which wets you under the M3 rules). Danish leisters date from about 6000 BC.
+- **Gorge on a line** (Stage 1): a pointed wood or bone sliver on a nettle-cordage line (nettle is already the fishing-line fibre under "Cordage"), baited. Cheap and low-yield, or set overnight. Bone hooks come later; the oldest known hooks are shell, about 23,000 years old, from Okinawa.
+- **Butchery** (Stages 0–1): a new `butcher` action on the sharp flake and the hand axe. A carcass is an entity worked in ordered steps (skin, gut, joint), like assembly; the steps give raw meat, hide, sinew, bone and fat. Tool, quality and skill change time and yield, and carcasses spoil (see "Spoilage and preservation"). In a 2024 roe-deer experiment flake scrapers were fastest and cleanest, hand axes close behind and better on thick skin, but hand axes pierced the hide when scraping.
+- **Scraper** (Stage 1, moved here from the "not yet placed" list): a knapped pattern recipe, the hide-fleshing tool of "Hide work". Scraping with a hand axe works but tears the hide (lower quality).
+- **Bone awl** (Stage 1): pierces hide for lacing hide and fur clothing. Bone comes from butchery.
+- **Club** (Stage 0, moved here from the "not yet placed" list): a plain branch for finishing trapped or wounded animals.
+- **Marrow:** cracking long bones with the hammerstone gives a fat-rich marrow food (fat is one of the M3 nutrients).
+
+**Later Stone Age (Stage 2), on the "not yet placed" list:**
+
+- **Stone-tipped spear:** knap a point, split the shaft for a socket, seat the point, glue it (spruce resin, later birch tar) and bind it with sinew or cordage. The same steps as M3.1 hafting plus the planned glue step. Better penetration on larger animals; the point can snap or come loose. Birch tar on flint flakes at Campitello, Italy, is at least 191,000 years old.
+- **Stone knife** (a sharp flake with a handle; decided by Block, comes in M4 after spruce resin glue, see the "Stone knife" bullet under "Tools that need fire" in M4): Ötzi's dagger was a flint blade in an ash handle bound with sinew, in a lime-bast sheath.
+- **Eyed bone needle,** for the "proper stitching" that hide clothing does best with (Eurasia, about 40,000–20,000 years ago).
+- **Pressure flaker** (retoucher): a wooden stick with an antler tip, like Ötzi's. Better retouching of flakes and the tool for fine arrowheads: less quality lost and fewer fractures than the hammerstone.
+- **Wattle fish weir:** stakes and hazel wattle set in a V or Z across a current, leading fish into basket traps. Needs upkeep and can be rebuilt for years (one Danish weir was used for at least 43 years). Traps come out for winter.
+- **Fishing net:** much bast or nettle cordage knotted into mesh, with bark floats and stone sinkers; a separate net item (see "Cordage"). Big catches for a big fibre cost. The Antrea net (about 8540 BC) was willow bast, about 6 cm mesh and 27–30 m long.
+- **Spear-thrower and darts:** a carved board with a hook. More range and power than a thrown spear, before the bow. The oldest known hook is reindeer antler from Combe-Saunière, France, about 19,000 years ago.
+- **Bow and arrows:** a seasoned stave carved to an outline, a bowstring (sinew or strong fibre, a separate cordage item), straight shoots for shafts, knapped arrowheads, and fletching set with glue and binding. The best Stone Age ranged weapon. Comes with wildlife. The Holmegaard bows (Denmark, about 7000 BC) are elm; Ötzi carried a yew stave, arrow shafts of wayfaring tree and dogwood, and fletching fixed with birch tar.
+- **Pit traps and drive fences,** for deer-sized game: dig a pit with the existing two-step digging, cover it with sticks and leaf litter, and steer herds with fences, as in the pit systems of Scandinavia.
+- **Barbed antler points and harpoons,** once antler exists (the groove-and-splinter technique).
+- **Birch tar ladder** (birch tar is already planned after spruce resin): the simplest method, condensing tar on a stone, needs about 40 times as much bark as a raised earth structure with a vessel, so a slow, bark-hungry method can come first and a better one later.
+
+Sources: [Schöningen spears redated (Mainz, 2025)](https://press.uni-mainz.de/age-of-schoningen-spears-revised-to-200000-years/); [fire-hardening (Ennos and Chan 2016)](https://pmc.ncbi.nlm.nih.gov/articles/PMC4892246); [Obłazowa boomerang redated (2025)](https://archaeology.org/news/2025/06/30/new-dating-suggests-worlds-oldest-boomerang-was-made-40000-years-ago/); [birch tar (Schmidt et al. 2019)](https://pmc.ncbi.nlm.nih.gov/articles/PMC6825292); [Combe-Saunière spear-thrower hook](https://donsmaps.com/combesauniere.html); [Holmegaard bows](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-mesolithic-period/the-stone-age-hunters-bow-and-arrow/the-worlds-oldest-bows/); [Ötzi's equipment](https://www.iceman.it/en/oetzi/equipment); [Panga ya Saidi trapping](https://www.gea.mpg.de/38631/panga-ya-saidi-small-game-traps); [Norwegian reindeer trapping](https://resolve.cambridge.org/core/journals/antiquity/article/trapping-reindeer-in-south-norway/A231F9EA47AC3A66724A44E83C80623A); [Danish fish traps, weirs and leisters (Syltholm, 2024)](https://www.cambridge.org/core/product/5A369D414D231A844450162B300CD53D); [Sakitari Cave hooks](https://www.smithsonianmag.com/smart-news/worlds-oldest-fish-hooks-discovered-okinawa-180960529/); [Antrea net](https://en.wikipedia.org/wiki/Antrea_Net); [butchery experiment (2024)](https://link.springer.com/article/10.1007/s41982-024-00172-4); [Palaeolithic eyed needles](https://archaeology.org/issues/september-october-2024/artifacts/paleolithic-eyed-needles/); [Old Copper complex](https://en.wikipedia.org/wiki/Old_Copper_complex).
+
+### Tool heads, materials and hafting (decided by Block)
+
+A framework so that metal tools slot in later without new tool code. History supports it: Ötzi's copper axe (about 3300 BC) was a copper blade in a forked yew haft, glued with birch tar and bound with leather, the same steps as stone hafting; native copper was hammered into hooks, awls, knives and points (the Old Copper complex of the Great Lakes, from about 6500 BC); bronze and iron changed the hafting itself (flanged axes and palstaves, then socketed heads, then shaft-hole axes that need no binding).
+
+- **Form and material are separate.** One head item per form (axe head, knife blade, spear point, arrowhead, scraper, fish hook, adze head), with its material in the `cutting_edge` part, as today. Chert is knapped, bone carved, copper cast or hammered, but each makes the same form, so a recipe such as "haft a spear" takes any point. The same idea as one cordage item with a material part.
+- **Actions belong to the form, scaled by the material.** A small table in `data/` says what each form does (a knife butchers and carves; an axe chops and splits). The material's traits (hardness, toughness and a new edge-retention trait) scale speed and durability, so copper, bronze and iron are new rows in `materials.json`, not new tools.
+- **The hafting method is data.** Each form lists the methods it allows: lashed (socket and binding), glued (adds the resin or tar step), socketed and shaft-hole (metal only; no binding). A method adds or skips steps in the assembly recipe and caps durability. Stone and early copper are lashed or glued; bronze adds socketed; iron adds shaft-hole.
+- **Heads and hafts wear separately.** The head loses its edge; the haft can crack. This ties into open question 4 (broken tools leaving parts).
+- **Repair follows the material.** Stone is re-knapped (×0.90, as built); copper is cold-hammered and ground (already decided for M8); bronze and iron are whetted with little quality loss.
+- **Ammunition is its own category.** Arrows and darts stack (tools stack to 1), and a stack averages quality, like food.
+- **Traps and carcasses are entities** stepped in game time by their own helper (like `Fires`), with outcomes rolled from the entity's stable ID and game time, so they stay deterministic for co-op.
+- **Compatibility:** existing item IDs (`stone_axe_head`, `hafted_stone_axe`, `chert_flake`) are used by saves and recipes. Keep them and add a form field, rather than renaming them (see "Leave alone" in `CLAUDE.md`). When to make the change is open (question 26).
+
 ### Spoilage and preservation (decided by Block)
 
 Simple spoilage comes in the Stone Age, with preservation right after it.
@@ -154,6 +202,17 @@ Simple spoilage comes in the Stone Age, with preservation right after it.
 - **Later:** cellars come with M5 building (see "M5: Building"). Cleanliness and dedicated smokehouses stay deferred (see "Deferred features").
 
 Where it goes (decided by Block): spoilage comes with food, so it arrives with M4 foraging, before M5's cellars, which need it. Preservation follows right after it, within M4 (decided by Block).
+
+### Bowls and food storage (decided by Block)
+
+Bowls and sealable food storage come in the Stone Age: in M4, with spoilage and preservation (decided by Block). Hide bags still wait for M4.1 and pottery jars for M8.
+
+- **Bowls (Stage 1):** a bowl carved from raw timber (a carving pattern recipe, like the wooden spade) or a folded birch-bark bowl. Bowls hold meal and flour, mix dough for flatbread, and hold gruel to eat (see "What flour and meal are for" under M4 Foraging). A folded single-sheet birch-bark container from Friesack, Germany, about 8,950 years old, was watertight with no stitching ([Freie Universität Berlin](https://blogs.fu-berlin.de/interactionlab/2023/05/15/a-birch-bark-container-from-friesack/)).
+- **Sealable storage (Stages 1–2):**
+  - Bark containers with a fitted lid, the seams sealed with spruce resin or birch tar (the same glues planned for hafting). Neolithic potters used birch tar to fix cracks and leaks in their pots ([Archaeology magazine, 2025](https://archaeology.org/news/2025/10/16/neolithic-birch-bark-tar-analyzed/)).
+  - Storage pits dug in the ground (with the existing digging) and lined with bark or grass, for bulk dry food such as roasted nuts and acorns. At Staosnaig, Colonsay, about 9,000 years ago, people roasted hundreds of thousands of hazelnuts in pits ([Dig It! Scotland](https://www.digitscotland.com/top-five-mesolithic-discoveries-in-scotland/)).
+  - Hide bags come with hide work (M4.1), and pottery jars with M8.
+- **What sealing does:** a sealed container slows spoilage and keeps out damp, in line with "preservation stacks with container quality" (see "Storage and preservation" under "Deferred features"). An open bowl or basket gives no protection. How much each container slows spoilage is first-draft tuning.
 
 ## Status
 
@@ -295,10 +354,20 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
 
 - **Plants gathered with E:** ramps, dandelion greens and nettle tops, in the damp valley and the meadows. They work like the existing nettle patches. Nettle patches give fibre today; their tops become food too.
 - **Cattail roots at the stream edge.** They need digging, and wading in gets you wet under the M3 wetness rules.
+  - **Built (first draft):** cattail stands grow in the shallows at the stream's edge, rooted in the bed under about a block of water, so reaching them means wading in. E can't pull them: hold LMB with a digging stick (any tool that loosens) to dig out 2 roots (4 swings with an improvised stick). A dug stand grows back in 5 game days. Any species in `data/plants.json` with `"dig"` works the same way, so other root plants plug in as data.
 - **Acorns gathered under oaks,** then leached in water over game time (like retting) into the existing acorn meal. **Leaching (decided by Block):** in a container set in the stream, or faster by boiling.
-- **Regrowth:** picked patches come back over game days. Nettle patches don't regrow yet either; they will. Stone Age farming (tending and replanting wild patches) builds on this; see "Farming and husbandry" under "Tool stages".
+  - **Built (first draft):** wild plants are data in `data/plants.json` ("species": name, where it grows, density, regrow days, what E gives), so more species plug in as entries. Ramps grow in the damp valley among the nettles (3 per patch), dandelions in the open meadows (3 greens), and nettle patches now give 2 nettle tops with their 4 stalks. Raw nettle tops sting and must be boiled (new item key `eat_refuse`). Counts and densities are first-draft choices, open to change.
+- **Regrowth:** picked patches come back over game days. Nettle patches don't regrow yet either; they will.
+  - **Built (first draft):** a picked patch stays in the world, low and dull, and grows back after its species' regrow days (nettle 4, ramps 3, dandelion 2), checked with curing. What didn't fit in the pack stays on the plant. Stone Age farming (tending and replanting wild patches) builds on this; see "Farming and husbandry" under "Tool stages".
 - **Spoilage** comes with foraging (decided by Block; see "Spoilage and preservation" under "Tool stages").
 - **Fish and small game** moved to their own milestone, M4.1 (decided by Block).
+- **An early mortar and pestle (Stone Age, decided by Block; in M4 with foraging, decided by Block).** A hollowed stone or a flat grinding stone with a hand-held pounding or rubbing stone, picked to shape or pecked with the hammerstone; a wooden mortar from a hollowed log is another Stone Age form. It grinds foraged food into meal or flour, such as acorns (before leaching into the existing acorn meal) and dried cattail roots. Grinding stones from Bilancino II (Italy), Kostenki 16 (Russia) and Pavlov VI (Czech Republic), about 30,000 years old, carry starch mainly from cattails and ferns ground into flour ([Revedin et al. 2010, PNAS](https://pubmed.ncbi.nlm.nih.gov/20956317/); [CBS News summary](https://www.cbsnews.com/news/stone-age-menu-featured-flour-from-wild-grains)). Dried flour stores longer than fresh roots, which ties into spoilage. What else it grinds (pigments, salt, crushed grog for M8 fireclay), is still open.
+  - **What flour and meal are for (decided by Block),** each after a real use:
+    - **Flatbread:** flour and water make dough, baked on embers or a hot stone. The oldest known bread, from Shubayqa 1 in Jordan, is about 14,400 years old, older than farming: wild barley, einkorn and oat ground, sieved and kneaded before cooking ([UCL](https://www.ucl.ac.uk/news/2018/jul/bread-predates-agriculture-4000-years)).
+    - **Gruel, porridge or mush:** meal boiled in the bark pot or by hot-stone boiling. Filling, wet and starchy (the carbs nutrient). California peoples made coast live oak acorns into gruel ([Bay Nature](https://baynature.org/article/traditional-modern-methods-acorn-preparation/)).
+    - **Acorn bread and pancakes:** acorns cracked with the hammerstone, leached of their bitter tannins (the leaching already decided under Foraging), then pounded to flour in the mortar. Valley oak acorns went into bread and pancakes (same source).
+    - **Storage food:** dried flour and whole acorns spoil slowly, so they are winter food. Ground cattail and fern roots made a dried flour that could be stored and cooked later, about 30,000 years ago, and stored acorns kept for up to a decade because their tannins preserve them.
+    - **Later, with stews:** meal thickens stews (stews already come later; see "Boiled foods" under M4 Fire). Mesolithic pots show plant foods cooked together with fish ([University of York, 2026](https://www.york.ac.uk/archaeology/about/news/2026/bioarchaeological-research-mesolithic-cuisine/)).
 
 ### M4.1: Fish and small game (decided by Block)
 
@@ -308,6 +377,7 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
 - The first butchery and all hide work: scraping, rawhide, and leather softened, tanned and smoked over a fire (see "Hide work" under "Tool stages").
 - Hide containers for hot-stone boiling, and basic hide and fur clothing with its wear slots (see "Hide work").
 - Sinew and rawhide cordage (see "Cordage").
+- **Hunting, trapping, fishing and butchering tools (decided by Block):** the fire-hardened spear, a throwing stick, snares (and maybe a deadfall), a basket fish trap, a leister, a gorge on a line, butchery with the flake and hand axe, a scraper, a bone awl, a club and marrow. See "Hunting, trapping, fishing and butchering" under "Tool stages". Bone comes from butchery here; antler waits for deer (question 24).
 - Husbandry (capturing and penning small animals) comes after it and needs its animal AI.
 
 ### M5: Building (decided by Block)
@@ -378,9 +448,8 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 ## Stone Age slice features not yet placed in a milestone
 
 - **Wildlife,** with a wolf as pressure at night: passive and hostile animals, different activity by day and night, early hazards, and tool quality affecting how safely you deal with them. Fish and small game (M4.1) need the first animals.
-- A hafted knife.
-- A club (Stage 0).
-- Simple scrapers and choppers (Stage 1).
+- Simple choppers (Stage 1). The scraper and the club moved to M4.1 (decided by Block).
+- **Later Stone Age hunting, fishing and hide tools (decided by Block):** a stone-tipped spear, an eyed bone needle, a pressure flaker, a wattle fish weir, a fishing net, a spear-thrower and darts, the bow and arrows (with wildlife), pit traps and drive fences and barbed antler points (with deer-sized game), and better birch-tar methods. See "Hunting, trapping, fishing and butchering" under "Tool stages".
 - Withies: twisted green willow or hazel shoots, for heavy shelter lashing (Stage 0 cordage).
 - Grass or cattail-leaf twine: quick, weak, rots fast (Stage 0 cordage).
 - Inner-bark cord from basswood (linden) or willow, for strong rope and baskets (Stage 1 cordage).
@@ -390,10 +459,18 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - Husbandry: capturing and penning small animals. Comes after fish and small game (M4.1), and needs animal AI.
 - Birch tar as a hafting glue, after spruce resin (decided by Block; see "Tools that need fire" under M4).
 - A wooden mallet (Stage 2) and wedges, which together split raw timber into firewood: with the next batch of tool additions, within the next few milestones (decided by Block).
+- **More Stone Age tools and crafting systems (decided by Block, 2026-12-16; milestones not yet chosen):**
+  - **Heat-treating chert:** bury nodules under a fire pit, burn a hot fire over them, and dig them out the next day. Treated stone flakes more easily (fewer fractures, higher knapping quality) and turns glossy and red. Builds on the fire pit and knapping. Silcrete was heat-treated this way at Pinnacle Point, South Africa, about 164,000 years ago ([ASU](https://news.asu.edu/content/early-modern-humans-use-fire-engineer-tools)).
+  - **Rendering fat:** boil bones and marrow (from butchery) to get fat. A food (the fat nutrient), fuel for fat lamps, and a possible source for fur treatment (open question 9 stays open).
+  - **Fat lamps:** a carved stone bowl of fat with a wick. Steady light for over an hour, about as bright as a candle (about 3 m), with little smoke and no tending. In the same experiments, torches were about 5 times brighter but smoky, needed tending and lasted about 40 minutes ([Inside Science](https://www.aip.org/inside-science/scientists-recreate-stone-age-lamps-and-torches-to-see-how-ancient-artists-illuminated-caves)); that is data for open question 15 (torches), which stays open.
+  - **Bone and antler working:** a knapped burin cuts grooves to split out blanks (the groove-and-splinter technique), carved into awls, needles, hooks and harpoon points. A carving system for the bone that butchery gives (see "Hunting, trapping, fishing and butchering" under "Tool stages").
+  - **Ground and polished stone axes and adzes** (late Stone Age): grind a roughed-out head on a sandstone slab over game hours for a tougher edge that lasts longer. Sandstone is already on the planned block list. A stone adze fills the gap before copper adzes.
+  - **Weaving and twining:** its own pattern system (over and under on a grid), for mats, baskets and fish traps from withies.
 - Bedding (M3 sleep is on the bare ground, which needs 3 °C more warmth). Leaf-litter bedding is one of M5's building materials.
 
 ## Deferred features (wanted, no milestone yet)
 
+- **Dugout canoe (decided by Block):** a log hollowed with fire and an adze, for crossing water and fishing deeper. Waits until world generation has larger bodies of water (decided by Block). The Pesse canoe from the Netherlands (about 8040–7510 BC) is a hollowed Scots pine log about 3 m long ([Wikipedia](https://en.wikipedia.org/wiki/Pesse_canoe)).
 - **Maps:** physical maps, carved or painted, whose precision depends on the tool.
 - **Food preparation and cleanliness:** any flat surface works; washable boards or polished stone improve results and reduce the risk of spoilage. Spoilage itself is decided for the Stone Age (see "Spoilage and preservation" under "Tool stages").
 - **Storage and preservation:** dedicated smokehouses take smoking further. Smoking over a campfire comes earlier, in the Stone Age (see "Spoilage and preservation" under "Tool stages"), and cellars moved to M5 building (decided by Block). Preservation stacks with container quality and preparation.
@@ -509,3 +586,13 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
 Raised by M3.1 (crafting depth):
 
 16. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
+
+Raised by the hunting and tool research (numbered from 22 so they don't clash with the questions other open branches add; see "Hunting, trapping, fishing and butchering" and "Tool heads, materials and hafting" under "Tool stages"; suggestions, not decisions):
+
+22. **Fire-hardening and brittleness:** Block decided fire-hardening gives a harder, longer-lasting point (built that way). A 2016 materials study (Ennos and Chan) found it makes wood only slightly harder, but about 30% weaker and more brittle, so tips snap off more. Keep it as a straight upgrade, or model the trade-off (a little harder, but a higher chance to snap)? Suggested: model the trade-off. Block's call.
+23. **New wood species:** bows and arrows used yew or elm (staves) and wayfaring tree, dogwood or hazel (shafts); fish traps and weirs used hazel, dogwood and willow withies. Which to add to `materials.json`, and when? Suggested: hazel first (withies, weirs, shafts), yew later for bows.
+24. **Bone and antler as materials:** bone comes from small game in M4.1; antler needs deer. Add bone in M4.1 and antler with wildlife?
+25. **Trap catches:** a simple chance per game hour from how many animals are nearby, or real animals walking into placed traps through the animal AI? Suggested: the chance first, AI later.
+26. **When to split tool form from material:** before M4.1, so new heads (points, knife blades, hooks) use it from the start, or at M8, when metal arrives? Suggested: before M4.1.
+27. **Bow staves:** should staves be a pattern recipe with flaws (knots) like chert nodules?
+28. **Spear-thrower:** worth having, or does the bow cover its role?

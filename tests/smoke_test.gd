@@ -76,6 +76,8 @@ func _run() -> void:
 	_test_m4_fire_hardening(_find_flat_site(218, 158))
 	_test_m4_resin_glue(_find_flat_site(224, 164))
 	_test_m4_stone_knife(_find_flat_site(230, 170))
+	_test_m4_foraging_plants()
+	_test_m4_cattail()
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_save_load(site)
@@ -1519,10 +1521,16 @@ func _test_m2_gathering() -> void:
 	_stand(lying["pos"])
 	var r := authority.request_interact(1, {"kind": "entity", "id": lying["id"]})
 	check(r.get("action", "") == "pickup" and authority.count_item(1, "stick") >= 1, "a fallen stick is picked up with E")
-	var plant: Dictionary = entities.of_type("plant")[0]
+	var plant: Dictionary = {}
+	for pe in entities.of_type("plant"):
+		if pe["species"] == "nettle":
+			plant = pe
+			break
 	_stand(plant["pos"])
 	r = authority.request_interact(1, {"kind": "entity", "id": plant["id"]})
-	check(r.get("count", 0) == 4 and entities.get_entity(plant["id"]).is_empty(), "E on a nettle patch gathers 4 stalks")
+	# M4 foraging: the patch also gives nettle tops, and stays (picked) to regrow.
+	check(authority.count_item(1, "nettle_stalks") == 4 and authority.count_item(1, "nettle_tops") == 2 and Gathering.plant_picked(entities.get_entity(plant["id"])),
+		"E on a nettle patch gathers 4 stalks and 2 tops; the patch stays, picked")
 	var stalks = Inventory.get_slot(authority.inventory(1), _addr_of("nettle_stalks"))
 	check(stalks != null and stalks["state"]["parts"][0]["condition"] == "fresh", "gathered stalks are fresh")
 	# Bark from a standing birch with a flake.
@@ -2557,7 +2565,11 @@ func _test_m4_hot_stones(site: Vector3i) -> void:
 	var n0 := (f["stones"] as Array).size()
 	(f["stones"] as Array).append({"stack": bad, "heat_h": 0.0, "hot": false})
 	_pass_hours(float(fc["stone_heat_minutes"]) / 60.0 + 0.02)
-	check((f["stones"] as Array).size() == n0, "it cracks apart in the fire and is lost")
+	var still := false
+	for s2 in f["stones"]:
+		if is_same(s2["stack"], bad):
+			still = true
+	check(not still and (f["stones"] as Array).size() <= n0, "it cracks apart in the fire and is lost")
 	# When the fire dies the stones cool and come back by hand.
 	f["stage"] = "out"
 	_pass_hours(0.02)
@@ -2839,6 +2851,79 @@ func _test_m4_stone_knife(site: Vector3i) -> void:
 	check(float(Crafting.replaced(nk, "cutting_edge", {"chert_flake": [poor]}, [])["q"]) < float(Crafting.replaced(nk, "cutting_edge", {"chert_flake": [fresh]}, [])["q"]),
 		"the new flake's quality sets the blade's: a poor flake makes a poorer knife")
 	check(authority.count_item(1, "chert_flake") == 0, "the new flake is used")
+	_clear_inv()
+	authority.survival_frozen = false
+
+
+func _test_m4_foraging_plants() -> void:
+	print("-- M4 foraging: wild plants and regrowth")
+	authority.survival_frozen = true
+	_clear_inv()
+	var by := {}
+	for pe in entities.of_type("plant"):
+		by[pe["species"]] = (by.get(pe["species"], []) as Array) + [pe]
+	for sp in GameData.plants_cfg("species"):
+		check((by.get(sp, []) as Array).size() > 5, "%s grows in the world (%d patches)" % [GameData.plant(sp)["name"], (by.get(sp, []) as Array).size()])
+	if not by.has("ramps"):
+		return
+	var rp: Dictionary = by["ramps"][0]
+	_stand(rp["pos"])
+	var tgt := {"kind": "entity", "id": int(rp["id"])}
+	var r := authority.request_interact(1, tgt)
+	check(r.get("action", "") == "gather" and authority.count_item(1, "ramps") == 3 and Gathering.plant_picked(rp), "E on ramps gathers 3; the patch is picked")
+	r = authority.request_interact(1, tgt)
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("grows back") and authority.count_item(1, "ramps") == 3, "a picked patch gives nothing (%s)" % r.get("reason", ""))
+	authority.cure_now()
+	var days := float(GameData.plant("ramps")["regrow_days"])
+	clock.hours += days * 24.0 - 1.0
+	authority.cure_now()
+	check(Gathering.plant_picked(rp), "still picked an hour before its %d days are up" % roundi(days))
+	clock.hours += 1.1
+	authority.cure_now()
+	check(not Gathering.plant_picked(rp), "after %d game days it has grown back" % roundi(days))
+	r = authority.request_interact(1, tgt)
+	check(authority.count_item(1, "ramps") == 6, "and gives ramps again")
+	# Nettle tops: boil them first.
+	check(Survival.refuse_eat(authority.vitals(1), "nettle_tops").contains("boil"), "raw nettle tops sting: boil them first")
+	check(Survival.refuse_eat(authority.vitals(1), "nettle_tops_boiled") == "" and Boiling.boils("nettle_tops"), "boiled nettle tops are food")
+	_clear_inv()
+	authority.survival_frozen = false
+
+
+func _test_m4_cattail() -> void:
+	print("-- M4 foraging: cattail roots dug in the shallows")
+	authority.survival_frozen = true
+	_clear_inv()
+	var ct: Dictionary = {}
+	for pe in entities.of_type("plant"):
+		if pe["species"] == "cattail":
+			ct = pe
+			break
+	check(not ct.is_empty(), "cattails stand at the stream edge")
+	if ct.is_empty():
+		return
+	var mc := Vector3i(floori(ct["pos"].x), floori(ct["pos"].y), floori(ct["pos"].z))
+	check(world.get_block(mc.x, mc.y, mc.z) == VoxelDefs.WATER, "they stand in the water, rooted in the stream bed")
+	_stand(ct["pos"])
+	check(PlayerSurvival.water_depth(authority, 1) > 0.0, "reaching them means wading in (water %s deep)" % Units.length(PlayerSurvival.water_depth(authority, 1)))
+	var tgt := {"kind": "entity", "id": int(ct["id"])}
+	var r := authority.request_interact(1, tgt)
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("digging stick"), "E can't pull them: the roots need digging (%s)" % r.get("reason", ""))
+	_hold_last("chert_flake")
+	tick(5000)
+	r = authority.request_swing(1, tgt)
+	check(not r.get("ok", true), "a flake doesn't dig")
+	_hold_last("digging_stick_improvised")
+	var need := Gathering.dig_plant_swings(ct, "digging_stick_improvised")
+	for i in need:
+		tick(5000)
+		r = authority.request_swing(1, tgt)
+	check(r.get("completed", false) and authority.count_item(1, "cattail_root") == 2 and Gathering.plant_picked(ct),
+		"%d swings with an improvised digging stick dig out 2 cattail roots" % need)
+	check(Gathering.dig_plant_swings(ct, "digging_stick_refined") <= need, "a better digging stick needs no more swings")
+	tick(5000)
+	r = authority.request_swing(1, tgt)
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("grows back"), "a dug stand needs time to grow back")
 	_clear_inv()
 	authority.survival_frozen = false
 
