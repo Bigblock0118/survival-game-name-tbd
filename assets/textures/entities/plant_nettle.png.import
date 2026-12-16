@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bc4tsung1ygwj"
+path="res://.godot/imported/plant_nettle.png-16ec609713f92cae3ca3e36a1f92ba67.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_nettle.png"
+dest_files=["res://.godot/imported/plant_nettle.png-16ec609713f92cae3ca3e36a1f92ba67.image"]
+
+[params]
+

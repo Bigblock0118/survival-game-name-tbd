@@ -5,7 +5,9 @@ extends Node3D
 ## per frame. Results older than the chunk's current version are re-queued.
 
 var world: VoxelWorld
-var opaque_material: StandardMaterial3D
+const BLOCK_SHADER := "res://scripts/world/blocks.gdshader"
+
+var opaque_material: ShaderMaterial
 var water_material: StandardMaterial3D
 var view_distance := 160.0
 var upload_budget := 24          # meshes uploaded per frame
@@ -29,10 +31,11 @@ var _dirty_time := {}            # Vector3i -> ticks usec when first queued
 func _init(w: VoxelWorld) -> void:
 	world = w
 	name = "ChunkRenderer"
-	opaque_material = StandardMaterial3D.new()
-	opaque_material.vertex_color_use_as_albedo = true
-	opaque_material.vertex_color_is_srgb = true
-	opaque_material.roughness = 0.95
+	# Block faces sample the texture array (BlockTextures); untextured
+	# materials use layer 0 (white) times their flat vertex colour.
+	opaque_material = ShaderMaterial.new()
+	opaque_material.shader = load(BLOCK_SHADER)
+	opaque_material.set_shader_parameter("blocks", BlockTextures.texture_array())
 	water_material = StandardMaterial3D.new()
 	water_material.vertex_color_use_as_albedo = true
 	water_material.vertex_color_is_srgb = true

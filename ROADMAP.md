@@ -168,6 +168,7 @@ Where it goes (decided by Block): spoilage comes with food, so it arrives with M
 | M7 | Co-op | Planned |
 | M8 | Copper bridge | Planned |
 | Later | Bronze, iron, kinetics, industry | Not started |
+| Art | Block and item textures (decided by Block; see "Art and textures") | Every block, standing tree (bark, leaves and needles, varied natural shapes) and nettle textured, plus one item icon. Logs, stumps, items on the ground and the rest of the icons: planned |
 
 "First draft built" means a basic version is in the game, not that it is finished. Every system built so far is a draft that will be updated as development continues.
 
@@ -432,6 +433,16 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
   - Simple stake or withy fence segments, thin or as entities (farming has pens of stakes and withies).
   - Bedding or leaf litter as thin ground cover ("Bedding" is on the "not yet placed" list).
 
+## Art and textures
+
+- **Resolution (decided by Block):** 64×64 textures, one per 1 m block face. A 0.5 m cell shows its quarter of the texture.
+- **How they're drawn (decided by Block):** a texture array (one image per layer) sampled with world-position UVs, so cells and whole blocks line up seamlessly. It's still one material and one draw call per chunk. Blocks with no art keep their flat colour, so art can be added a few blocks at a time.
+- **Style guide (written by Block):** `docs/texture_style.md` is the baseline for all block textures: clean stylized realism, flat neutral lighting, seamless tiling, variants that only rearrange detail, matching related faces, subdued olive grass and warm brown dirt.
+- **Who makes it (decided by Block):** Block handed the texture work to Claude. The first set is generated procedurally (no licensing concerns) and approved by Block from preview sheets.
+- **Order (asked for by Block):** first slice (built: grass top and side, dirt, granite, loose dirt, granite rubble, cut sod and cut dirt, and a chert item icon), then the rest of the blocks currently in the game (built and approved by Block: bedrock, limestone with a bedded side, chert, sand, gravel, clay and their loose and rubble forms; water stays as it is), then trees, plants and other objects in the world (built: bark for oak, birch, pine and spruce, pine and spruce crowns, and a cut-out nettle sprite; Block asked for them to be styled on the real species: grey fissured oak, papery silver birch, flaky Scots pine, scaly Norway spruce). Tall grass art belongs to the tall grass work.
+- **Trees (decided by Block):** every tree is in leaf or needle (this replaces the bare early-spring oak and birch), and trees grow in natural ways, each one noticeably different. Built: species shapes (spruce spire of drooping tiers, Scots pine with a long bare trunk and flat-topped crown, oak with a short trunk, spreading limbs and broad crown, slender birch with a narrow crown, sometimes in a clump of stems), varied per tree by its id (limb count, proportions, lopsided crowns, forked oaks), and the tree's recorded lean (the one felling uses) now shows.
+- Open questions: see 18–20 under "Open questions".
+
 ## Code structure
 
 - **Block storage that can grow:** Block decided that the plan leaves room for many block types with variants and properties (see "Blocks and materials"), so the world's block storage has to grow, in time for M5, where a good portion of the new block types arrive (decided by Block). How is open (see "Block data" under "Open questions").
@@ -484,3 +495,9 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
 Raised by M3.1 (crafting depth):
 
 17. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
+
+Raised by the texture work:
+
+18. **Texture filtering:** smooth (linear with mipmaps, as built, which follows "not pure pixel art" in Block's style guide) or crisp nearest-neighbour? One line in `blocks.gdshader` switches it.
+19. **Shader files:** the block textures need a `.gdshader` file (Godot's own shading language). It is not a plugin, module or extension, but the "pure GDScript" rule is under "Leave alone", so both developers should confirm it's fine.
+20. **Where texture data lives:** `data/textures.json` maps block names to images for now. Should it fold into the block definitions when the "Block data" rework (13) moves block types into `data/`?

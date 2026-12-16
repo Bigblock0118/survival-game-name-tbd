@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://csn3shyxh6mtf"
+path="res://.godot/imported/sand_2.png-8e1917914c29aaba159869ccab690960.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/sand_2.png"
+dest_files=["res://.godot/imported/sand_2.png-8e1917914c29aaba159869ccab690960.image"]
+
+[params]
+

@@ -42,15 +42,40 @@ static func _tint(x: int, y: int, z: int, salt: int) -> float:
 	return 0.93 + float(h) / 65535.0 * 0.12
 
 
-static func _col(colors: PackedColorArray, side_as: PackedByteArray, shade: PackedFloat32Array, m: int, d: int, tint: float) -> Color:
-	var c: Color = colors[m if d == 2 else side_as[m]]
+static func _hash(x: int, y: int, z: int) -> int:
+	return ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) & 0x7FFFFFFF
+
+
+## Texture face slot for direction d: 0 top, 1 side, 2 bottom.
+static func _face(d: int) -> int:
+	return 0 if d == 2 else (2 if d == 3 else 1)
+
+
+## Vertex colour: shade and tint only on a textured face (the texture carries
+## the colour); the material's flat colour on an untextured one.
+static func _col(colors: PackedColorArray, side_as: PackedByteArray, shade: PackedFloat32Array, tex: PackedInt32Array,
+		m: int, d: int, tint: float) -> Color:
 	var k: float = shade[d] * tint
+	if tex[m * BlockTextures.STRIDE + _face(d) * 2 + 1] > 0:
+		return Color(k, k, k, 1.0)
+	var c: Color = colors[m if d == 2 else side_as[m]]
 	return Color(c.r * k, c.g * k, c.b * k, 1.0)
 
 
+## Texture-array layer for face d of material m; h picks the variant (per block).
+static func _layer(tex: PackedInt32Array, m: int, d: int, h: int) -> float:
+	var i: int = m * BlockTextures.STRIDE + _face(d) * 2
+	var n: int = tex[i + 1]
+	if n <= 0:
+		return 0.0
+	return float(tex[i] + h % n)
+
+
 ## Append one quad to the given vertex, normal, colour and index arrays.
-static func _quad(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, ii: PackedInt32Array,
-		corners: PackedVector3Array, normals: PackedVector3Array, origin: Vector3, s: float, d: int, col: Color) -> void:
+## uu carries the texture layer in UV.x; the shader derives texture
+## coordinates from the world position, so 0.5 m cells line up with blocks.
+static func _quad(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array, ii: PackedInt32Array,
+		corners: PackedVector3Array, normals: PackedVector3Array, origin: Vector3, s: float, d: int, col: Color, layer: float) -> void:
 	var base := vv.size()
 	var nrm: Vector3 = normals[d]
 	var k0 := d * 4
@@ -66,6 +91,11 @@ static func _quad(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColo
 	cc.append(col)
 	cc.append(col)
 	cc.append(col)
+	var uv := Vector2(layer, 0.0)
+	uu.append(uv)
+	uu.append(uv)
+	uu.append(uv)
+	uu.append(uv)
 	ii.append(base)
 	ii.append(base + 1)
 	ii.append(base + 2)
@@ -74,7 +104,7 @@ static func _quad(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColo
 	ii.append(base + 3)
 
 
-static func _arrays(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, ii: PackedInt32Array) -> Array:
+static func _arrays(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array, ii: PackedInt32Array) -> Array:
 	if vv.is_empty():
 		return []
 	var a := []
@@ -82,6 +112,7 @@ static func _arrays(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedCo
 	a[Mesh.ARRAY_VERTEX] = vv
 	a[Mesh.ARRAY_NORMAL] = nn
 	a[Mesh.ARRAY_COLOR] = cc
+	a[Mesh.ARRAY_TEX_UV] = uu
 	a[Mesh.ARRAY_INDEX] = ii
 	return a
 
@@ -149,6 +180,12 @@ static func build(snap: Dictionary) -> Dictionary:
 	var shade := PackedFloat32Array(SHADE)
 	var colors := PackedColorArray(VoxelDefs.COLORS)
 	var side_as := PackedByteArray(VoxelDefs.SIDE_AS)
+	# Texture layer table (BlockTextures.mesh_table, put in the snapshot on the
+	# main thread). Without one every face keeps its flat colour.
+	var tex: PackedInt32Array = snap.get("tex", PackedInt32Array())
+	if tex.size() < 256 * BlockTextures.STRIDE:
+		tex = PackedInt32Array()
+		tex.resize(256 * BlockTextures.STRIDE)
 	var op := PackedByteArray()
 	op.resize(256)
 	var solid := PackedByteArray(VoxelDefs.SOLID)
@@ -165,10 +202,12 @@ static func build(snap: Dictionary) -> Dictionary:
 	var ov := PackedVector3Array()
 	var on := PackedVector3Array()
 	var oc := PackedColorArray()
+	var ou := PackedVector2Array()
 	var oi := PackedInt32Array()
 	var wv := PackedVector3Array()
 	var wn := PackedVector3Array()
 	var wc := PackedColorArray()
+	var wu := PackedVector2Array()
 	var wi := PackedInt32Array()
 	var water_col: Color = colors[WATER]
 
@@ -196,6 +235,7 @@ static func build(snap: Dictionary) -> Dictionary:
 						var cz := (ci >> 1) & 1
 						var cy := ci >> 2
 						var tint := -1.0
+						var bh := _hash(wx0 + x, wy0 + y, wz0 + z)
 						for d in 6:
 							var nx: int = cx + tdx[d]
 							var ny: int = cy + tdy[d]
@@ -213,8 +253,8 @@ static func build(snap: Dictionary) -> Dictionary:
 							if open:
 								if tint < 0.0:
 									tint = _tint((wx0 + x) * 2 + cx, (wy0 + y) * 2 + cy, (wz0 + z) * 2 + cz, 1)
-								_quad(ov, on, oc, oi, corners, normals, bpos + Vector3(cx, cy, cz) * CS, CS, d,
-									_col(colors, side_as, shade, cm, d, tint))
+								_quad(ov, on, oc, ou, oi, corners, normals, bpos + Vector3(cx, cy, cz) * CS, CS, d,
+									_col(colors, side_as, shade, tex, cm, d, tint), _layer(tex, cm, d, bh))
 					continue
 				if m == WATER:
 					var top_open := pad[p + P2] == AIR
@@ -222,7 +262,7 @@ static func build(snap: Dictionary) -> Dictionary:
 						if d == 3 or pad[p + off[d]] != AIR:
 							continue
 						var base := wv.size()
-						_quad(wv, wn, wc, wi, corners, normals, bpos, 1.0, d, water_col)
+						_quad(wv, wn, wc, wu, wi, corners, normals, bpos, 1.0, d, water_col, 0.0)
 						if top_open:
 							# Lower the water surface slightly below the bank.
 							for k in range(base, base + 4):
@@ -233,13 +273,15 @@ static func build(snap: Dictionary) -> Dictionary:
 				if (op[pad[p + 1]] & op[pad[p - 1]] & op[pad[p + P2]] & op[pad[p - P2]] & op[pad[p + P]] & op[pad[p - P]]) == 1:
 					continue
 				var btint := _tint(wx0 + x, wy0 + y, wz0 + z, 0)
+				var bh := _hash(wx0 + x, wy0 + y, wz0 + z)
 				for d in 6:
 					var q: int = p + off[d]
 					var nmat: int = pad[q]
 					if nmat == SUBDIV:
 						# Full face against a subdivided neighbour: 0.5 m quads
 						# where the neighbour's touching cell layer is open.
-						var col := _col(colors, side_as, shade, m, d, btint)
+						var col := _col(colors, side_as, shade, tex, m, d, btint)
+						var lay := _layer(tex, m, d, bh)
 						var nco: int = coff[q]
 						for a in 2:
 							for b in 2:
@@ -257,10 +299,11 @@ static func build(snap: Dictionary) -> Dictionary:
 								var ny: int = (fy + tdy[d]) & 1
 								var nz: int = (fz + tdz[d]) & 1
 								if op[cells[nco + nx + nz * 2 + ny * 4]] == 0:
-									_quad(ov, on, oc, oi, corners, normals, bpos + Vector3(fx, fy, fz) * CS, CS, d, col)
+									_quad(ov, on, oc, ou, oi, corners, normals, bpos + Vector3(fx, fy, fz) * CS, CS, d, col, lay)
 					elif op[nmat] == 0:
-						_quad(ov, on, oc, oi, corners, normals, bpos, 1.0, d, _col(colors, side_as, shade, m, d, btint))
+						_quad(ov, on, oc, ou, oi, corners, normals, bpos, 1.0, d, _col(colors, side_as, shade, tex, m, d, btint),
+							_layer(tex, m, d, bh))
 	return {"coord": snap["coord"], "version": snap["version"],
-		"opaque": _arrays(ov, on, oc, oi), "water": _arrays(wv, wn, wc, wi),
+		"opaque": _arrays(ov, on, oc, ou, oi), "water": _arrays(wv, wn, wc, wu, wi),
 		"tris": (oi.size() + wi.size()) / 3,
 		"ms": (Time.get_ticks_usec() - t0) / 1000.0}
