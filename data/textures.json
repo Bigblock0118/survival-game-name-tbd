@@ -59,7 +59,8 @@
 		"plant.dandelion": "plant_dandelion",
 		"plant.oak_acorns": "plant_oak_acorns",
 		"plant.ochre_seam": "plant_ochre_seam",
-		"plant.pyrite_nodules": "plant_pyrite_nodules"
+		"plant.pyrite_nodules": "plant_pyrite_nodules",
+		"plant.reeds": "plant_reeds", "plant.rushes": "plant_rushes", "plant.sphagnum": "plant_sphagnum"
 	},
 	"items": {
 		"mortar_stone": "mortar_stone",
@@ -119,7 +120,7 @@
 		"chert_nodule": "chert_nodule",
 		"chert_core": "chert_core",
 		"nettle_stalks": "nettle_stalks",
-		"cut_grass": "cut_grass",
+		"cut_grass": "cut_grass", "reeds": "reeds", "rushes": "rushes", "sphagnum": "sphagnum",
 		"birch_bark": "birch_bark",
 		"tinder_bundle": "tinder_bundle",
 		"fire_drill": "fire_drill",

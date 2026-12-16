@@ -30,7 +30,7 @@ static func level_text(st: Dictionary) -> String:
 	var w := water_l(st)
 	if w <= 0.0001:
 		return "empty"
-	return "%s of water" % Units.volume(w)
+	return "%s of %s" % [Units.volume(w), "pond water (boil it)" if bool(st.get("unsafe", false)) else "water"]
 
 
 ## Right-click water with a container selected: fill it.
@@ -46,6 +46,7 @@ static func fill(a: GameAuthority, pid: int, addr: String, target: Dictionary) -
 	var cap := capacity(st["item"])
 	if water_l(st) >= cap - 0.0001:
 		return a._fail(pid, "It's already full.")
+	UnsafeWater.on_fill(st, UnsafeWater.is_unsafe(a.world, mc.x >> 1, mc.z >> 1))
 	st["water_l"] = cap
 	a.inventory_changed.emit(pid)
 	a.feedback.emit(pid, "You fill the %s (%s). Right-click it anywhere to drink." % [ItemDefs.item_name(st["item"]).to_lower(), Units.volume(cap)])
@@ -64,9 +65,14 @@ static func drink(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	var v := a.vitals(pid)
 	if float(v["water"]) >= 99.5:
 		return a._fail(pid, "You're not thirsty.")
+	var unsafe := bool(st.get("unsafe", false))
 	st["water_l"] = maxf(0.0, water_l(st) - sip_l())
 	if water_l(st) <= 0.0001:
 		st.erase("water_l")
+		st.erase("unsafe")
 	Survival.drink(v)
+	var ill := UnsafeWater.sip(v, unsafe)
+	if ill != "":
+		a.feedback.emit(pid, ill)
 	a.inventory_changed.emit(pid)
 	return {"ok": true, "action": "drink", "water": float(v["water"]), "left_l": water_l(st), "position": a.players[pid]["pos"]}
