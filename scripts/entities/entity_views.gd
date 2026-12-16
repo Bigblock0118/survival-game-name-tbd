@@ -1017,6 +1017,17 @@ func _trap_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMa
 			mi.mesh = c
 			mi.rotation.z = PI * 0.5
 			mat.albedo_color = Color(0.55, 0.5, 0.32)
+		"fishing_net":
+			var b := BoxMesh.new()
+			b.size = Vector3(1.6, 0.03, 0.12)
+			mi.mesh = b
+			mat.albedo_color = Color(0.62, 0.58, 0.44)
+		"pit_cover":
+			var b := BoxMesh.new()
+			b.size = Vector3(1.0, 0.06, 1.0)
+			mi.mesh = b
+			mi.position = Vector3(0, -0.03, 0)
+			mat.albedo_color = Color(0.42, 0.33, 0.21)
 		"deadfall":
 			var b := BoxMesh.new()
 			b.size = Vector3(0.4, 0.08, 0.3)
