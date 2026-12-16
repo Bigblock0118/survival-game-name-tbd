@@ -359,7 +359,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		var item: String = c["item"]
 		if not bool(c.get("cooked", false)):
 			continue
-		if a.give_stack(pid, Spoilage.cooked_stack(c, false)) > 0:
+		if a.give_stack(pid, Spoilage.entry_stack(c)) > 0:
 			cook.remove_at(i)
 			got += 1
 		else:
@@ -380,7 +380,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		elif not (e["tinder"] as Dictionary).is_empty():
 			st = Gathering.stack_of("tinder_bundle", e["tinder"]["material"], e["tinder"]["condition"])
 		elif not cook.is_empty():
-			st = Spoilage.uncooked_stack(cook[cook.size() - 1])
+			st = Spoilage.entry_stack(cook[cook.size() - 1])
 		if not st.is_empty():
 			if a.give_stack(pid, st) == 0:
 				return a._fail(pid, a._room_for(pid, st["item"]))
@@ -511,6 +511,7 @@ static func step(e: Dictionary, dt: float) -> Array:
 			if float(ck["done_h"]) * 60.0 >= float(c["cook_minutes"]):
 				ck["cooked"] = true
 				ck["item"] = GameData.item(ck["item"])["cooks_into"]
+				Spoilage.on_cooked(ck, false)
 				out.append("The %s is cooked: press E on the fire to take it." % ItemDefs.item_name(ck["item"]).to_lower())
 	return out
 

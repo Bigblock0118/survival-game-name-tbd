@@ -133,7 +133,8 @@ static func step_players(a: GameAuthority, hours: float, now_h: float) -> void:
 
 
 ## Step a dropped item lying in the world: the air plus nearby fires, and
-## faster in daylight under open sky. Returns true if its look changed.
+## faster in daylight under open sky. Returns true if what shows of it on
+## the ground changed (it started spoiling or rotted).
 static func step_item(a: GameAuthority, e: Dictionary, hours: float, now_h: float) -> bool:
 	if hours <= 0.0 or not _has_food(e):
 		return false
@@ -145,7 +146,7 @@ static func step_item(a: GameAuthority, e: Dictionary, hours: float, now_h: floa
 		warm = maxf(warm, Fires.warmth_at(f, pos))
 	var open_sky := a.world == null or a.world.ground_height_at(pos.x, pos.z, 64.0) <= pos.y + 0.3
 	var sun := float(cfg()["sun_mult"])
-	var before := _tags([e])
+	var before := is_spoiling(e)
 	var rotted := false
 	for i in slices:
 		var t := now_h - hours + (i + 0.5) * dt
@@ -154,7 +155,9 @@ static func step_item(a: GameAuthority, e: Dictionary, hours: float, now_h: floa
 			m *= sun
 		if advance(e, dt, m):
 			rotted = true
-	return rotted or _tags([e]) != before
+	# Only what shows on the ground counts (spoiling or not, rotten), so the
+	# world scatter isn't rebuilt every time the hours text changes.
+	return rotted or is_spoiling(e) != before
 
 
 ## What the player can see of these stacks' freshness (to skip UI updates
@@ -188,27 +191,60 @@ static func cook_entry(item_id: String, st: Dictionary) -> Dictionary:
 	return e
 
 
-## The stack that comes off the fire. Roasting gives fresh roasted food, but
-## roasting doesn't save spoiled food: it stays as spoiled. Boiling makes
-## partly spoiled food safe, at lower quality (decided by Block).
-static func cooked_stack(entry: Dictionary, boiled: bool) -> Dictionary:
-	var st := Quality.make_stack(entry["item"])
+## When a portion on a fire, in a pot or in a tub turns into its cooked
+## version. Fresh food comes out fresh. Roasting doesn't save spoiled food:
+## it stays as spoiled. Boiling makes partly spoiled food safe, at lower
+## quality (decided by Block).
+static func on_cooked(entry: Dictionary, boiled: bool) -> void:
 	var f := float(entry.get("spoil", 0.0))
 	if f < 1.0:
-		return st
-	if boiled:
-		st["q"] = maxf(1.0, 100.0 - float(cfg()["boiled_q_loss"]) * clampf(f - 1.0, 0.0, 1.0))
-	else:
-		st["spoil"] = f
-	return st
+		entry.erase("spoil")
+	elif boiled:
+		entry.erase("spoil")
+		entry["q"] = maxf(1.0, 100.0 - float(cfg()["boiled_q_loss"]) * clampf(f - 1.0, 0.0, 1.0))
 
 
-## A portion taken back before it cooked: as fresh as it went in.
-static func uncooked_stack(entry: Dictionary) -> Dictionary:
+## The stack for a portion taken off a fire or out of a pot or tub, cooked
+## or not: it keeps the entry's freshness and quality.
+static func entry_stack(entry: Dictionary) -> Dictionary:
 	var st := Quality.make_stack(entry["item"])
 	if float(entry.get("spoil", 0.0)) > 0.0:
 		st["spoil"] = float(entry["spoil"])
+	if entry.has("q"):
+		st["q"] = float(entry["q"])
 	return st
+
+
+## Food waiting on a fire or in a pot or tub keeps spoiling, at the air plus
+## the fire's warmth. A portion that rots is marked done, so it can only be
+## taken out (as rotten food).
+static func step_entries(a: GameAuthority, entries: Array, pos: Vector3, hours: float, now_h: float, own_fire: Dictionary = {}) -> void:
+	if hours <= 0.0 or entries.is_empty():
+		return
+	var warm := 0.0
+	if not own_fire.is_empty():
+		warm = Fires.warmth_at(own_fire, pos)
+	for f in a.entities.near(pos, float(Fires.cfg()["radius_m"]), "fire"):
+		warm = maxf(warm, Fires.warmth_at(f, pos))
+	var slices := maxi(1, ceili(hours / STEP_H))
+	var dt := hours / slices
+	for en in entries:
+		if not perishable(en["item"]):
+			continue
+		var st := {"item": en["item"], "spoil": float(en.get("spoil", 0.0))}
+		var rotted := false
+		for i in slices:
+			if advance(st, dt, temp_mult(Survival.air_c(now_h - hours + (i + 0.5) * dt) + warm)):
+				rotted = true
+				break
+		if rotted:
+			en["item"] = st["item"]
+			en.erase("spoil")
+			en.erase("q")
+			en["cooked"] = true
+			en["boiled"] = true
+		else:
+			en["spoil"] = st["spoil"]
 
 
 # --- eating ----------------------------------------------------------------------
