@@ -254,6 +254,7 @@ static func sleep(a: GameAuthority, pid: int) -> Dictionary:
 	if water_depth(a, pid) > 0.0:
 		return a._fail(pid, "You can't sleep in the water.")
 	v["asleep"] = true
+	v["bedding"] = Shapes.on_bedding(a, a.players[pid]["pos"])
 	update_time_scale(a)
 	return {"ok": true, "action": "sleep"}
 
@@ -262,6 +263,7 @@ static func wake(a: GameAuthority, pid: int) -> Dictionary:
 	if not a.players.has(pid) or not a._asleep(pid):
 		return a._fail(pid, "")
 	a.vitals(pid)["asleep"] = false
+	a.vitals(pid).erase("bedding")
 	update_time_scale(a)
 	a.feedback.emit(pid, "You get up.")
 	return {"ok": true, "action": "wake"}

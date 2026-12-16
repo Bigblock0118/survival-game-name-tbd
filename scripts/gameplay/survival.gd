@@ -177,8 +177,8 @@ static func comfort_c(v: Dictionary) -> float:
 	c += float(cfg("wetness")["comfort_penalty_c"]) * float(v["wet"]) / 100.0
 	for e in [food_stage(v)] + _low_group_defs(v):
 		c += float((e as Dictionary).get("comfort_c", 0.0))
-	if v.get("asleep", false):
-		c += float(b["sleep_comfort_penalty_c"])
+	if v.get("asleep", false) and not v.get("bedding", false):
+		c += float(b["sleep_comfort_penalty_c"])   # bare ground; bedding (Shapes) spares it
 	return c
 
 

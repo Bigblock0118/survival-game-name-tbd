@@ -36,5 +36,13 @@
 		"item": "cut_grass",
 		"material": "grass",
 		"condition": "fresh"
+	},
+	"_leaf_litter_about": "Leaf litter (M5, first draft): E on open ground within radius_m of a standing tree of one of 'species' gathers 'yield' leaf litter. That block then gives none until regrow_days of game time have passed (kept in the block's per-block data).",
+	"leaf_litter": {
+		"item": "leaf_litter",
+		"species": ["oak", "birch"],
+		"radius_m": 4.0,
+		"yield": 1,
+		"regrow_days": 3.0
 	}
 }
