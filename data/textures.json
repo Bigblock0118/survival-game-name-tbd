@@ -121,7 +121,7 @@
 		"snails_boiled": "snails_boiled",
 		"snails_cooked": "snails_cooked",
 		"snails_raw": "snails_raw",
-		"mortar_stone": "mortar_stone",
+		"mortar_stone": "mortar_stone", "map_stone": "map_stone", "map_bark": "map_bark", "map_slab": "map_slab", "map_bound": "map_bound",
 		"acorn_grits": "acorn_grits",
 		"cattail_flour": "cattail_flour",
 		"cattail_flatbread": "cattail_flatbread",

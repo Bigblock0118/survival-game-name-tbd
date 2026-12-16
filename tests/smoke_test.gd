@@ -101,6 +101,7 @@ func _run() -> void:
 	_test_m41_weaving(_find_flat_site(326, 250))
 	_test_storage(_find_flat_site(300, 260))
 	_test_planks_and_frames(_find_flat_site(310, 280))
+	_test_offhand_and_maps(_find_flat_site(340, 300))
 	_test_wild_foods()
 	_test_m41_hides(_find_flat_site(330, 240))
 	_test_m41_tool_forms(_find_flat_site(334, 232))
@@ -644,6 +645,8 @@ func _clear_inv() -> void:
 	var pk := Inventory.pack(inv)
 	for i in pk.size():
 		pk[i] = null
+	if inv.has("offhand"):
+		inv["offhand"][0] = null
 
 
 func _swing(tool: String, target: Dictionary) -> Dictionary:
@@ -4791,6 +4794,214 @@ func _work_steps(wid: int, n := 60) -> Dictionary:
 		if r.get("completed", false):
 			return r
 	return r
+
+
+## Work a steps workpiece to the end with the right tool for each stage.
+func _work_any(wid: int, n := 80) -> Dictionary:
+	var r := {}
+	var tools := {"carve": "chert_flake", "drive": "wooden_mallet", "knap": "hammerstone", "chop": "stone_hand_axe", "": "chert_flake"}
+	for i in n:
+		var e := entities.get_entity(wid)
+		if e.is_empty():
+			return r
+		_hold_last(tools.get(str(Crafting.current_stage(e).get("tool", "")), "chert_flake"))
+		tick(5000)
+		r = authority.request_swing(1, _fire_at(wid))
+		if r.get("completed", false):
+			return r
+	return r
+
+
+## Hold R: stroke the map in hand until it is marked (or a stroke fails).
+func _mark_map() -> Dictionary:
+	var r := {}
+	for i in 20:
+		tick(1000)
+		r = authority.request_map_stroke(1)
+		if not r.get("ok", false) or r.get("action", "") == "map_update":
+			return r
+	return r
+
+
+func _test_offhand_and_maps(site: Vector3i) -> void:
+	print("-- Off-hand slot, two-handed work and Stone Age maps")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the map tests")
+	authority.survival_frozen = true
+	_clear_inv()
+	var inv := authority.inventory(1)
+	authority.inventory(1)["back"][0] = Quality.make_stack("bark_basket")
+	_stand(Vector3(site.x + 0.5, site.y + 1, site.z - 0.7))
+	# --- data
+	var tiers: Dictionary = GameData.maps_cfg("tiers")
+	check(tiers.keys().size() == 4 and GameData.errors().is_empty(), "four Stone Age map tiers load from data/maps.json with no data errors")
+	var all_made := true
+	for iid in tiers:
+		if not GameData.recipes().has(iid) or str(GameData.recipe(iid)["output"]) != iid:
+			all_made = false
+	check(all_made, "every map tier has a recipe")
+	check(Maps.side_for("map_bark", 90.0) > Maps.side_for("map_bark", 20.0) and Maps.side_for("map_stone", 100.0) < Maps.side_for("map_bound", 0.0) + 1.0,
+		"a better map covers more, and higher tiers cover more (bark q20 %s, q90 %s)" % [Maps.side_for("map_bark", 20.0), Maps.side_for("map_bark", 90.0)])
+	check(Maps.is_live("map_slab") and not Maps.is_live("map_stone") and not Maps.is_live("map_bark") and not Maps.is_live("map_bound"),
+		"only the thin wooden slab works as a live minimap")
+	check(Hands.two_handed("map_stone") and Hands.two_handed("map_bark") and Hands.two_handed("map_bound") and not Hands.two_handed("map_slab"),
+		"stone, bark and bound maps take both hands; the slab doesn't")
+	check(Maps.player_color(1) != Maps.player_color(2), "each player's arrow has its own colour")
+	# --- the off-hand slot
+	check(inv.has("offhand") and Inventory.valid_address(inv, "offhand:0") and not Inventory.addresses(inv).has("offhand:0"),
+		"every inventory has an off-hand slot, kept out of crafting's areas")
+	authority.give_stack(1, Quality.make_stack("chert_flake"))
+	_select("chert_flake")
+	var w0 := authority.carry_kg(1)
+	var r := authority.request_offhand_swap(1)
+	check(r.get("ok", false) and Hands.offhand(authority, 1) != null and Hands.offhand(authority, 1)["item"] == "chert_flake" and Inventory.held(inv) == null,
+		"F moves the held flake into the off-hand")
+	check(_approx(authority.carry_kg(1), w0), "what the off-hand holds still weighs")
+	authority.give_stack(1, Quality.make_stack("wooden_spade"))
+	_select("wooden_spade")
+	r = Hands.swap(authority, 1)
+	check(not r.get("ok", true) and Hands.offhand(authority, 1)["item"] == "chert_flake", "a two-handed spade can't go in the off-hand (%s)" % r.get("reason", ""))
+	check(Inventory.move(inv, Inventory.selected_addr(inv), "offhand:0") != "", "a drag can't put a two-handed tool in the off-hand either")
+	# Two-handed work is refused while the off-hand is full.
+	_hold("digging_stick_basic")
+	inv["offhand"][0] = Quality.make_stack("chert_flake")
+	tick(5000)
+	r = authority.request_swing(1, _top_target(site))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("both hands"), "digging with a digging stick needs the off-hand empty (%s)" % r.get("reason", ""))
+	var trees := entities.within_xz(Vector3(site), 60.0, ["tree"])
+	if not trees.is_empty():
+		var tr: Dictionary = trees[0]
+		_stand((tr["pos"] as Vector3) + Vector3(0.9, 0, 0))
+		_hold("stone_hand_axe")
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": int(tr["id"]), "position": tr["pos"]})
+		check(not r.get("ok", true) and str(r.get("reason", "")).contains("both hands"), "felling with a hand axe needs the off-hand empty (%s)" % r.get("reason", ""))
+		_stand(Vector3(site.x + 0.5, site.y + 1, site.z - 0.7))
+	inv["offhand"][0] = null
+	_hold("digging_stick_basic")
+	tick(5000)
+	r = authority.request_swing(1, _top_target(site))
+	check(r.get("ok", false), "with the off-hand empty the digging stick works again (%s)" % r.get("reason", ""))
+	# --- crafting the four maps
+	_clear_inv()
+	var top := _top_target(site)
+	var make := func(item: String, material: String, cond: String, recipe: String) -> Dictionary:
+		if material == "":
+			authority.give_stack(1, Quality.make_stack(item))
+		else:
+			_give_raw(item, material, cond, 1)
+		_select(item)
+		var wp := authority.request_place(1, "", top)
+		var wid: int = wp.get("id", -1)
+		if not authority.request_craft_choose(1, wid, recipe).get("ok", false):
+			return {"chosen": false}
+		return _work_any(wid)
+	r = make.call("hammerstone", "", "", "map_stone")
+	check(r.get("completed", false) and authority.count_item(1, "map_stone") == 1, "a flat fieldstone pecked with a hammerstone becomes a crude stone map")
+	r = make.call("birch_bark", "birch_bark", "dry", "map_bark")
+	check(r.get("completed", false) and authority.count_item(1, "map_bark") == 1, "a sheet of birch bark becomes a bark map")
+	authority.give_stack(1, Quality.make_stack("cordage", 4))
+	authority.give_stack(1, Quality.make_stack("ochre_powder", 1))
+	r = make.call("plank", "oak", "seasoned", "map_slab")
+	var slab_q := float(r.get("output", {}).get("q", 0.0))
+	check(r.get("completed", false) and authority.count_item(1, "map_slab") == 1 and bool(r.get("output", {}).get("ochre", false)),
+		"a plank, a cord and ochre make a wooden slab map with ochre accents (q %.0f)" % slab_q)
+	_give_raw("plank", "oak", "seasoned", 3)
+	authority.give_stack(1, Quality.make_stack("pole", 1))
+	r = make.call("plank", "oak", "seasoned", "map_bound")
+	check(r.get("completed", false) and authority.count_item(1, "map_bound") == 1 and authority.count_item(1, "plank") == 0,
+		"four planks bound to a pole spine with cord make a bound wooden map")
+	# --- marking a map by hand (hold R)
+	var me := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	_stand(me)
+	authority.update_player_facing(1, 0.7)
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("map_bark"))
+	_select("map_bark")
+	tick(5000)
+	r = authority.request_map_stroke(1)
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("sharp edge"), "marking bark needs a sharp edge carried (%s)" % r.get("reason", ""))
+	authority.give_stack(1, Quality.make_stack("chert_flake"))
+	_select("map_bark")
+	inv["offhand"][0] = Quality.make_stack("chert_flake")
+	tick(5000)
+	r = authority.request_map_stroke(1)
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("both hands"), "marking a map needs the off-hand free (%s)" % r.get("reason", ""))
+	inv["offhand"][0] = null
+	r = authority.request_map_stroke(1)
+	check(r.get("ok", false) and r.get("action", "") == "map_stroke" and Maps.work_progress(authority, 1) > 0.0, "holding R starts marking, stroke by stroke")
+	r = _mark_map()
+	var st: Dictionary = Inventory.held(inv)
+	var pg := Maps.current_page(st)
+	check(r.get("action", "") == "map_update" and int(r.get("cells", 0)) > 10 and bool(pg["anchored"]),
+		"after its strokes the bark map is marked round you (%d cells)" % int(r.get("cells", 0)))
+	check(_approx(float(pg["side"]), Maps.side_for("map_bark", float(st["q"]))) and _approx(float(pg["c"][0]), roundf(me.x)),
+		"the page is laid out round where you first mark it, sized by quality (%s)" % Units.length(float(pg["side"]), 0))
+	var v := Maps.view(authority, 1, Inventory.selected_addr(inv))
+	var arrows: Array = v.get("arrows", [])
+	check(arrows.size() == 1 and _approx(float(arrows[0]["yaw"]), 0.7) and arrows[0]["color"] == Maps.player_color(1) and not bool(arrows[0]["now"]),
+		"your arrow is recorded where you stood, facing your way, in your colour")
+	check(int(v.get("known", 0)) == int(r.get("cells", -1)) and (v["grid"] as PackedByteArray).size() == 16 * 16, "the view shows every marked cell on a 16 x 16 page")
+	# Moving more than a step restarts the action; off the page it fails.
+	r = authority.request_map_stroke(1)
+	_stand(me + Vector3(400, 0, 0))
+	tick(1000)
+	r = authority.request_map_stroke(1)
+	check(r.get("action", "") == "map_stroke" and _approx(Maps.work_progress(authority, 1), 1.0 / 5.0), "walking off mid-way starts the marking again")
+	r = _mark_map()
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("edge"), "far away you're off the page's edge (%s)" % r.get("reason", ""))
+	_stand(me)
+	# Bark fades; stone doesn't.
+	var hours0 := clock.hours
+	clock.hours += 21.0 * 24.0
+	v = Maps.view(authority, 1, Inventory.selected_addr(inv))
+	check(int(v["faded"]) > 0 and int(v["known"]) == 0, "after three weeks the scratches on bark have faded away")
+	clock.hours = hours0
+	# --- the live slab in the off-hand
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("map_slab"))
+	_select("map_slab")
+	r = authority.request_offhand_swap(1)
+	check(r.get("ok", false) and Maps.minimap_view(authority, 1).is_empty() == false, "the slab map in the off-hand shows as a minimap")
+	var trap_id := entities.add({"type": "trap", "item": "snare", "pos": me + Vector3(3, 0, 2)})
+	authority.players[1].erase("map_live_at")
+	Maps.step_live(authority)
+	v = Maps.minimap_view(authority, 1)
+	var live_arrow := false
+	for ar in v.get("arrows", []):
+		if int(ar["pid"]) == 1 and bool(ar["now"]):
+			live_arrow = true
+	check(bool(v["live"]) and live_arrow and int(v["known"]) > 10, "it marks the ground by itself and your arrow is live (%d cells)" % int(v.get("known", 0)))
+	var found_trap := false
+	for m in v.get("marks", []):
+		if str(m[2]) == "trap":
+			found_trap = true
+	check(found_trap, "a slab map marks your traps (and fires and storage) in sight")
+	var k0 := int(v["known"])
+	_stand(me + Vector3(30, 0, 0))
+	Maps.step_live(authority)
+	v = Maps.minimap_view(authority, 1)
+	check(int(v["known"]) > k0 and _approx(float(v["arrows"][0]["x"]), me.x + 30.0), "walking on, it marks more and the arrow follows you")
+	entities.remove(trap_id)
+	# --- the bound map's pages turn by hand
+	_clear_inv()
+	_stand(me)
+	authority.give_stack(1, Quality.make_stack("map_bound"))
+	authority.give_stack(1, Quality.make_stack("chert_flake"))
+	_select("map_bound")
+	var addr := Inventory.selected_addr(inv)
+	r = _mark_map()
+	check(r.get("action", "") == "map_update", "the bound map's first page is marked")
+	r = authority.request_map_page(1, addr, 1)
+	st = Inventory.held(inv)
+	check(r.get("ok", false) and int(Maps.data(st)["page"]) == 1 and not bool(Maps.current_page(st)["anchored"]), "turning to page 2 shows a blank page")
+	_stand(me + Vector3(300, 0, 0))
+	r = _mark_map()
+	check(r.get("action", "") == "map_update" and Maps.page_count(st) == 4, "page 2 is laid out round the new place")
+	authority.request_map_name(1, addr, "  East river  ")
+	check(str(Maps.current_page(st)["name"]) == "East river", "a page can be named")
+	r = authority.request_map_page(1, addr, -1)
+	check(int(Maps.data(st)["page"]) == 0 and bool(Maps.current_page(st)["anchored"]), "and turned back to page 1, still marked")
+	_clear_inv()
 
 
 func _test_planks_and_frames(site: Vector3i) -> void:

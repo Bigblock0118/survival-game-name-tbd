@@ -7,7 +7,7 @@ extends Node
 ## cuts, placing), Felling (trees), Gathering (bark, timber, plants), Settling
 ## (slumping, items settling), Workpieces (crafting), Fires (fire), Firewood
 ## (splitting and kindling), Woodpiles (drying wood), WaterContainers, Storage
-## (placed baskets and boxes) and PlayerSurvival (the M3 meters, death, eating, drinking and sleeping).
+## (placed baskets and boxes), Hands (the off-hand), Maps and PlayerSurvival (the M3 meters, death, eating, drinking and sleeping).
 ## The tool used is always the item in the player's selected hotbar slot,
 ## read here, never claimed by the caller. Tools wear with use.
 ## In solo it runs in-process; for co-op these calls become client->server
@@ -69,6 +69,13 @@ func update_player_position(id: int, pos: Vector3) -> void:
 	if d < 3.0:   # larger jumps are teleports (respawn, load), not walking
 		players[id]["move_m"] = float(players[id].get("move_m", 0.0)) + d
 	players[id]["pos"] = pos
+
+
+## Which way the player faces (radians about +Y, the camera yaw), for the
+## position arrow on maps.
+func update_player_facing(id: int, yaw: float) -> void:
+	if players.has(id):
+		players[id]["yaw"] = yaw
 
 
 func vitals(id: int) -> Dictionary:
@@ -349,8 +356,14 @@ func request_swing(pid: int, target: Dictionary) -> Dictionary:
 	var ht := held_tool(pid)
 	match target.get("kind", ""):
 		"entity":
+			var busy := Hands.swing_reason(self, pid, ht[0], entities.get_entity(int(target["id"])))
+			if busy != "":
+				return _fail(pid, busy)
 			return _swing_entity(pid, ht[0], ht[1], int(target["id"]))
 		"voxel":
+			var busy_v := Hands.busy_reason(self, pid, ht[0])
+			if busy_v != "":
+				return _fail(pid, busy_v)
 			var mc: Vector3i = target["micro"]
 			if world.is_shape_state(world.get_micro(mc.x, mc.y, mc.z)):
 				return Shapes.take_down(self, pid, mc)
@@ -430,6 +443,7 @@ func tick(delta: float) -> void:
 	survive_now()
 	WaterFlow.step(self)
 	FloatingItems.step_all(self)
+	Maps.step_live(self)
 	if _settle_next.is_empty():
 		_settle_accum = 0.0
 		return
@@ -688,6 +702,28 @@ func request_select(pid: int, index: int) -> Dictionary:
 	inv["sel"] = posmod(index, Inventory.hotbar_size(inv))
 	inventory_changed.emit(pid)
 	return {"ok": true, "action": "select", "sel": inv["sel"]}
+
+
+## F: swap the held hotbar item with the off-hand (Hands).
+func request_offhand_swap(pid: int) -> Dictionary:
+	return Hands.swap(self, pid)
+
+
+## Hold R: one stroke of marking the map in hand (Maps).
+func request_map_stroke(pid: int) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return Maps.stroke(self, pid)
+
+
+## Turn the map in slot `addr` forward (+1) or back (-1) a page.
+func request_map_page(pid: int, addr: String, delta: int) -> Dictionary:
+	return Maps.turn_page(self, pid, addr, delta)
+
+
+## Name the page the map in slot `addr` is open at ("" clears it).
+func request_map_name(pid: int, addr: String, text: String) -> Dictionary:
+	return Maps.name_page(self, pid, addr, text)
 
 
 ## Shift-click: send a stack between the hotbar and the basket.

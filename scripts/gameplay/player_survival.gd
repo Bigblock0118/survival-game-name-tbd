@@ -149,7 +149,7 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	var worn: Array[String] = []
 	for i in (inv.get("worn", []) as Array).size():
 		worn.append("worn:%d" % i)
-	for addr in ["back:0"] + hotbar_addrs(inv) + worn:
+	for addr in ["back:0", "offhand:0"] + hotbar_addrs(inv) + worn:
 		var st = Inventory.get_slot(inv, addr)
 		if st == null:
 			continue
