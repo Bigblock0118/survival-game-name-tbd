@@ -2745,6 +2745,30 @@ func _test_m4_embers(site: Vector3i) -> void:
 	Sealing.leak(leaky, 100.0)
 	check(not leaky.has("water_l"), "left long enough, an unsealed container runs dry")
 	check(Inventory.label(made[false]).contains("leaks") and not Inventory.label(made[true]).contains("leaks"), "the label says which ones leak")
+	# Sealing at any time (Block): right-click with pitch seals a carried container.
+	_clear_inv()
+	var unsealed: Dictionary = made[false].duplicate(true)
+	unsealed["water_l"] = 1.0
+	authority.give_stack(1, unsealed)
+	authority.give_stack(1, Quality.make_stack("spruce_pitch", 1))
+	_select("spruce_pitch")
+	var sr := authority.request_place(1, "", top)
+	var held = Inventory.get_slot(authority.inventory(1), _addr_of("bark_container"))
+	check(sr.get("action", "") == "seal" and held != null and bool(held.get("sealed", false)) and authority.count_item(1, "spruce_pitch") == 0, "pitch seals a container you already made")
+	# Every primitive container leaks until sealed: a tub set down too.
+	var tub := Quality.make_stack("bark_tub")
+	tub["water_l"] = 3.0
+	var vid := entities.add({"type": "vessel", "pos": at + Vector3(4, 0, 0), "stack": tub, "heat": 0.0, "boil_h": 0.0, "food": [], "stones": []}, true)
+	clock.hours += 2.0
+	authority.cure_now()
+	var vst: Dictionary = entities.get_entity(vid)["stack"]
+	check(_approx(WaterContainers.water_l(vst), 3.0 - 2.0 * Sealing.leak_rate("bark_tub")), "a bark tub set down leaks too (%s left)" % Units.volume(WaterContainers.water_l(vst)))
+	authority.give_stack(1, Quality.make_stack("spruce_pitch", 2))
+	_select("spruce_pitch")
+	_stand(at + Vector3(4, 0, -1.0))
+	sr = authority.request_place(1, "", {"kind": "entity", "id": vid})
+	check(sr.get("action", "") == "seal" and bool(entities.get_entity(vid)["stack"].get("sealed", false)) and authority.count_item(1, "spruce_pitch") == 0, "pitch seals a tub where it stands (2 pitch)")
+	entities.remove(vid)
 	authority.survival_frozen = false
 	_clear_inv()
 
