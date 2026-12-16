@@ -151,6 +151,16 @@ func _physics_process(delta: float) -> void:
 		var vert := float(Input.is_key_pressed(KEY_SPACE)) - float(Input.is_key_pressed(KEY_CTRL))
 		velocity = (wish + Vector3(0, vert, 0)) * FLY * (2.5 if Input.is_key_pressed(KEY_SHIFT) else 1.0)
 		position += velocity * delta
+	elif Swimming.is_swimming(Swimming.surface_at(world, position), position, on_floor):
+		# Moving water and swimming (asked for by Block): float, Space swims up,
+		# Ctrl dives, the current carries you, and Space at a bank pulls you out.
+		var keys := Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and not asleep
+		var sr := Swimming.step(mover, world, position, velocity, on_floor, wish,
+			keys and Input.is_key_pressed(KEY_SPACE), keys and Input.is_key_pressed(KEY_CTRL),
+			authority.speed_factor(player_id), delta)
+		position = sr["pos"]
+		velocity = sr["vel"]
+		on_floor = sr["on_floor"]
 	else:
 		var sprint := Input.is_key_pressed(KEY_SHIFT) and authority.can_sprint(player_id)
 		var speed := (SPRINT if sprint else WALK) * authority.speed_factor(player_id)
@@ -160,8 +170,9 @@ func _physics_process(delta: float) -> void:
 		velocity.z = lerpf(velocity.z, target_v.z, clampf(accel * delta, 0.0, 1.0))
 		velocity.y -= GRAVITY * delta
 		if on_floor and not asleep and Input.is_key_pressed(KEY_SPACE) and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
-			velocity.y = JUMP
-		var r := mover.move(position, velocity * delta, on_floor)
+			# Wading at a high bank, Space pulls you out; elsewhere it's a jump.
+			velocity.y = maxf(JUMP, Swimming.climb_velocity(mover, world, position, wish))
+		var r := mover.move(position, velocity * delta + Swimming.wading_drift(world, position, delta), on_floor)
 		position = r["pos"]
 		on_floor = r["on_floor"]
 		if on_floor and velocity.y < 0.0:

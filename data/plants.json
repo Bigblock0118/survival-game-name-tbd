@@ -1,5 +1,5 @@
 {
-	"_species_about": "Wild plants (M4 foraging). Each species is a patch entity in the world; E gathers everything in 'gives' (raw stock takes material and condition). A picked patch regrows after regrow_days game days. where: valley (damp ground near the stream), meadow (open grass away from it), stream_edge (in the shallows at the stream's edge, rooted in the bed under the water), forest, under_oak (on the ground within 3 blocks of an oak), outcrop_edge (the grassy foot of the limestone hill). dig: the plant has to be dug up (hold LMB with a digging tool) instead of picked with E; work is the total loosening damage needed (a tool's loosen damage per swing). density: chance per scatter cell (7 blocks). color: scatter colour [r, g, b].",
+	"_species_about": "Wild plants (M4 foraging). Each species is a patch entity in the world; E gathers everything in 'gives' (raw stock takes material and condition). A picked patch regrows after regrow_days game days. where: valley (damp ground near the stream), meadow (open grass away from it), stream_edge (in the shallows at the stream's edge, rooted in the bed under the water), forest, marsh (wet ground around ponds, world generation phase 1), under_oak (on the ground within 3 blocks of an oak), outcrop_edge (the grassy foot of the limestone hill). dig: the plant has to be dug up (hold LMB with a digging tool) instead of picked with E; work is the total loosening damage needed (a tool's loosen damage per swing). density: chance per scatter cell (7 blocks). color: scatter colour [r, g, b].",
 	"species": {
 		"nettle": {"name": "Nettle patch", "where": "valley", "density": 0.5, "regrow_days": 4, "color": [0.27, 0.42, 0.2], "height_m": 0.6,
 			"gives": [{"item": "nettle_stalks", "count": 4, "material": "nettle", "condition": "fresh"}, {"item": "nettle_tops", "count": 2}]},
@@ -17,7 +17,13 @@
 			"dig": {"work": 4.0},
 			"gives": [{"item": "pyrite", "count": 1}]},
 		"dandelion": {"name": "Dandelions", "where": "meadow", "density": 0.12, "regrow_days": 2, "color": [0.55, 0.6, 0.18], "height_m": 0.45,
-			"gives": [{"item": "dandelion_greens", "count": 3}]}
+			"gives": [{"item": "dandelion_greens", "count": 3}]},
+		"reeds": {"name": "Reeds", "where": "marsh", "density": 0.7, "regrow_days": 6, "color": [0.55, 0.53, 0.34], "height_m": 1.8,
+			"gives": [{"item": "reeds", "count": 4, "material": "reed", "condition": "fresh"}]},
+		"rushes": {"name": "Rushes", "where": "marsh", "density": 0.6, "regrow_days": 4, "color": [0.27, 0.39, 0.2], "height_m": 0.9,
+			"gives": [{"item": "rushes", "count": 4, "material": "rush", "condition": "fresh"}]},
+		"sphagnum": {"name": "Sphagnum moss", "where": "marsh", "density": 0.5, "regrow_days": 8, "color": [0.58, 0.62, 0.34], "height_m": 0.15,
+			"gives": [{"item": "sphagnum", "count": 2, "material": "sphagnum", "condition": "fresh"}]}
 	},
 	"_about": "Wild plants: 'species' are patch entities (M4 foraging); 'tall_grass' grows on blocks rather than as entities (asked for by Block). First draft: every number here is a starting value, and the open questions about grass in ROADMAP.md may change them.",
 	"_tall_grass_about": "Tall grass grows on top of every exposed grass block, except a seeded share of bare turf (density = the share of grass blocks that carry it). E on the block pulls it by hand: a full stand gives 'yield' cut grass. A stand you pulled grows back over 'regrow_hours' of game time; it can be gathered again once it is at least 'min_growth' grown, giving yield x growth (rounded down, at least 1). height_m is how tall a full stand is drawn.",
