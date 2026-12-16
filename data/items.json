@@ -169,6 +169,11 @@
 			"look": {"shape": "rod", "color": [0.66, 0.53, 0.36]},
 			"tool": {"ignite": {"swing": 0.45, "strokes": 10}}},
 
+		"pyrite": {"name": "Pyrite nodule", "category": "tool", "stage": "improvised", "weight": 0.3, "stack": 1, "durability": 120,
+			"parts": [{"role": "percussor", "weight": 1.0, "default": "pyrite", "default_condition": "sound"}],
+			"look": {"shape": "rock", "color": [0.72, 0.64, 0.36]},
+			"tool": {"ignite": {"swing": 0.35, "strokes": 10,
+				"spark": {"_about": "Flint and pyrite sparks (decided by Block): hold the nodule, carry a striker. Without amadou, tinder must be at least min_dryness dry; carrying amadou takes amadou_mult as many strikes and uses one amadou.", "strikers": ["chert_flake", "chert_nodule", "chert_core", "stone_hand_axe"], "min_dryness": 90, "amadou_mult": 0.5}}}},
 		"chert_flake": {"name": "Sharp flake", "category": "tool", "stage": "basic", "weight": 0.1, "stack": 1, "durability": 60,
 			"parts": [{"role": "cutting_edge", "weight": 1.0, "default": "chert", "default_condition": "sound"}],
 			"look": {"shape": "flake", "color": [0.45, 0.43, 0.42]},

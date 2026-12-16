@@ -85,6 +85,7 @@ func _run() -> void:
 	_test_m4_acorns(_find_flat_site(248, 188))
 	_test_m4_mortar(_find_flat_site(254, 194))
 	_test_m4_ochre_glue()
+	_test_m4_sparks(_find_flat_site(242, 200))
 	_test_m4_embers(_find_flat_site(236, 176))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
@@ -3888,4 +3889,82 @@ func _test_m4_ochre_glue() -> void:
 	_clear_inv()
 	var none := Workpieces.stage_variant(authority, 1, glue_sg)
 	check(Workpieces.missing(authority, 1, none.get("uses", {})) != "", "with no pitch of either kind the step can still be skipped")
+	_clear_inv()
+
+
+func _test_m4_sparks(site: Vector3i) -> void:
+	print("-- M4 flint and pyrite sparks")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the spark tests")
+	authority.survival_frozen = true
+	_clear_inv()
+	var spot: Dictionary = {}
+	for pe in entities.of_type("plant"):
+		if pe["species"] == "pyrite_nodules":
+			spot = pe
+			break
+	check(not spot.is_empty() and Gathering.plant_dug(spot), "pyrite nodules lie at the foot of the limestone hill, dug like roots")
+	if spot.is_empty():
+		return
+	_stand(spot["pos"])
+	_hold_last("digging_stick_improvised")
+	var tgt := {"kind": "entity", "id": int(spot["id"])}
+	var r := {}
+	for i in Gathering.dig_plant_swings(spot, "digging_stick_improvised"):
+		tick(5000)
+		r = authority.request_swing(1, tgt)
+	check(r.get("completed", false) and authority.count_item(1, "pyrite") == 1, "a digging stick digs out a pyrite nodule")
+	check(Fires.can_ignite("pyrite") and Sparks.is_spark("pyrite"), "pyrite is a spark fire-lighter")
+	_clear_inv()
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	_stand(at + Vector3(0, 0, -1.0))
+	var f := Fires.make_fire(at)
+	f["stage"] = "laid"
+	f["tinder"] = {"material": "birch_bark", "condition": "fresh"}
+	var fid := entities.add(f, true)
+	_hold_last("pyrite")
+	tick(5000)
+	r = authority.request_swing(1, _fire_at(fid))
+	check(not r.get("ok", true) and int(entities.get_entity(fid).get("drill", 0)) == 0, "no sparks without a flint or chert striker carried")
+	_give_raw("chert_nodule", "chert", "sound")
+	tick(5000)
+	r = authority.request_swing(1, _fire_at(fid))
+	check(not r.get("ok", true), "pyrite sparks die in fresh (damp) tinder without amadou")
+	# Dry tinder: sparks alone light it, faster than a fire drill.
+	entities.get_entity(fid)["tinder"] = {"material": "birch_bark", "condition": "retted"}
+	var plain := 0
+	for i in 40:
+		tick(5000)
+		r = authority.request_swing(1, _fire_at(fid))
+		plain += 1
+		if r.get("lit", false):
+			break
+	var drill_s := Fires.strokes_needed({"tinder": {"material": "birch_bark", "condition": "retted"}}, "fire_drill", 50.0) * Fires.stroke_seconds("fire_drill", 50.0)
+	check(r.get("lit", false) and plain * Fires.stroke_seconds("pyrite", 50.0) < drill_s, "sparks light dry tinder, quicker than a fire drill (%d strikes)" % plain)
+	entities.remove(fid)
+	# With amadou: any tinder, half the strikes, one amadou used.
+	f = Fires.make_fire(at)
+	f["stage"] = "laid"
+	f["tinder"] = {"material": "birch_bark", "condition": "retted"}
+	fid = entities.add(f, true)
+	authority.give_stack(1, Quality.make_stack("amadou", 2))
+	var with_amadou := 0
+	for i in 40:
+		tick(5000)
+		r = authority.request_swing(1, _fire_at(fid))
+		with_amadou += 1
+		if r.get("lit", false):
+			break
+	check(r.get("lit", false) and with_amadou < plain and authority.count_item(1, "amadou") == 1, "caught on amadou the sparks take fewer strikes (%d) and use one amadou" % with_amadou)
+	entities.remove(fid)
+	f = Fires.make_fire(at)
+	f["stage"] = "laid"
+	f["tinder"] = {"material": "birch_bark", "condition": "fresh"}
+	fid = entities.add(f, true)
+	for i in 40:
+		tick(5000)
+		r = authority.request_swing(1, _fire_at(fid))
+		if r.get("lit", false) or not r.get("ok", true):
+			break
+	check(r.get("lit", false) and authority.count_item(1, "amadou") == 0, "with amadou, sparks light even fresh tinder")
+	entities.remove(fid)
 	_clear_inv()

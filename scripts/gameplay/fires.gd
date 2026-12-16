@@ -188,7 +188,7 @@ static func drill(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 	if HotStones.can_tong(tool_id):
 		return HotStones.tongs_fire(a, pid, id, e, tool_id, q)
 	if not can_ignite(tool_id):
-		return a._fail(pid, "Light a fire with a fire drill or bow drill on the hotbar.")
+		return a._fail(pid, "Light a fire with a fire drill, bow drill or pyrite nodule on the hotbar.")
 	match str(e["stage"]):
 		"tinder", "kindling", "fuel":
 			return a._fail(pid, "It's already burning.")
@@ -198,15 +198,25 @@ static func drill(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 		return a._fail(pid, "Put a tinder bundle on it first (right-click with tinder).")
 	if choked(e):
 		return a._fail(pid, "The pit is choked with ash: clear it with a wooden spade first.")
+	var spark := Sparks.is_spark(tool_id)
+	if spark:
+		var why := Sparks.refusal(a, pid, e, tool_id)
+		if why != "":
+			return a._fail(pid, why)
 	if not a._rate_ok(pid, stroke_seconds(tool_id, q)):
 		return {"ok": false, "reason": "rate"}
 	var need := strokes_needed(e, tool_id, q, Survival.craft_mult(a.vitals(pid)))
+	if spark:
+		need = Sparks.strokes(a, pid, tool_id, need)
 	e["drill"] = int(e.get("drill", 0)) + 1
 	var res := {"ok": true, "action": "drill", "progress": float(e["drill"]) / need}
 	a._wear_held(pid, tool_id, -1, res)
 	if int(e["drill"]) < need:
 		if int(e["drill"]) == 1:
-			a.feedback.emit(pid, "Drilling: about %d strokes to an ember with this tinder." % need)
+			if spark:
+				a.feedback.emit(pid, "Striking sparks%s: about %d strikes." % [" onto amadou" if Sparks.has_amadou(a, pid) else " into the tinder", need])
+			else:
+				a.feedback.emit(pid, "Drilling: about %d strokes to an ember with this tinder." % need)
 		a.entities.changed(id)
 		return res
 	e["drill"] = 0
@@ -216,8 +226,11 @@ static func drill(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 	res["completed"] = true
 	res["lit"] = true
 	a.entities.changed(id)
-	a.feedback.emit(pid, "An ember! You tip it into the tinder and blow it into flame.%s" % (
-		"  The kindling catches." if ev.has("kindling") else "  Put dry kindling (sticks) on it quickly, before the tinder burns out."))
+	var how := "An ember! You tip it into the tinder and blow it into flame."
+	if spark:
+		how = "A spark takes in the amadou; you fold it into the tinder and blow it into flame." if Sparks.on_lit(a, pid) else "A spark catches in the dry tinder and you blow it into flame."
+	a.feedback.emit(pid, "%s%s" % [how,
+		"  The kindling catches." if ev.has("kindling") else "  Put dry kindling (sticks) on it quickly, before the tinder burns out."])
 	return res
 
 

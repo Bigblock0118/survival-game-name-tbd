@@ -13,6 +13,9 @@
 		"ochre_seam": {"name": "Red ochre seam", "where": "outcrop_edge", "density": 0.5, "regrow_days": 20, "color": [0.62, 0.25, 0.15],
 			"dig": {"work": 3.0},
 			"gives": [{"item": "red_ochre", "count": 2}]},
+		"pyrite_nodules": {"name": "Pyrite nodules", "where": "outcrop_edge", "density": 0.15, "regrow_days": 30, "color": [0.72, 0.64, 0.36],
+			"dig": {"work": 4.0},
+			"gives": [{"item": "pyrite", "count": 1}]},
 		"dandelion": {"name": "Dandelions", "where": "meadow", "density": 0.12, "regrow_days": 2, "color": [0.55, 0.6, 0.18],
 			"gives": [{"item": "dandelion_greens", "count": 3}]}
 	},
