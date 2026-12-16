@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://d1gm8iscnrko7"
+path="res://.godot/imported/surface_fur_wolf.png-995795cb874d43c6794357640e1e0483.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_fur_wolf.png"
+dest_files=["res://.godot/imported/surface_fur_wolf.png-995795cb874d43c6794357640e1e0483.image"]
+
+[params]
+

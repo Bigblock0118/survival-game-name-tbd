@@ -255,7 +255,7 @@ static func set_in_stream(a: GameAuthority, pid: int, addr: String, target: Dict
 	var pos := Vector3(c.x, (y + 1) * VoxelDefs.MICRO_SIZE, c.z)
 	if not a._in_reach(pid, pos):
 		return a._fail(pid, "Too far away.")
-	for t in ["fire", "workpiece", "woodpile", "vessel", "rack"]:
+	for t in ["fire", "workpiece", "woodpile", "vessel", "rack", "storage"]:
 		for _x in a.entities.near(pos, 0.6, t):
 			return a._fail(pid, "There's something there already.")
 	var st := Inventory.remove(a.inventory(pid), addr, 1)
@@ -294,7 +294,7 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 	var pos := Vector3(c.x, (mc.y + 1) * VoxelDefs.MICRO_SIZE, c.z)
 	if not a._in_reach(pid, pos):
 		return a._fail(pid, "Too far away.")
-	for t in ["fire", "workpiece", "woodpile", "vessel"]:
+	for t in ["fire", "workpiece", "woodpile", "vessel", "storage"]:
 		for _x in a.entities.near(pos, 0.6, t):
 			return a._fail(pid, "There's something there already.")
 	var inv := a.inventory(pid)
@@ -362,6 +362,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		if boiling(v):
 			v["boil_h"] = maxf(0.0, float(v["boil_h"]) - dt)
 			var st: Dictionary = v["stack"]
+			UnsafeWater.on_boil(st)
 			st["water_l"] = maxf(0.0, WaterContainers.water_l(st) - float(c["boil_off_l_per_hour"]) * dt)
 			for f in v["food"]:
 				if bool(f.get("boiled", false)):

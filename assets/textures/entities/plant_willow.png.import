@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://budq76s4l72c1"
+path="res://.godot/imported/plant_willow.png-ca1fe6588a4834d8f27ed652862d92d4.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_willow.png"
+dest_files=["res://.godot/imported/plant_willow.png-ca1fe6588a4834d8f27ed652862d92d4.image"]
+
+[params]
+

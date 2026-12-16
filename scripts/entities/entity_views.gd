@@ -9,6 +9,7 @@ extends Node3D
 
 var entities: EntityManager
 var _nodes := {}                 # id -> Node3D
+var _animals := {}               # ids of animal nodes moved every frame
 var _trees_dirty := true
 var _trunks: MultiMeshInstance3D
 var _branches: MultiMeshInstance3D
@@ -18,12 +19,19 @@ var _cards: MultiMeshInstance3D      # the clumps' leaf cards (cut-out sprays)
 var _sprays: MultiMeshInstance3D     # spruce branch cards (one drooping branch each)
 var _material: ShaderMaterial
 var _log_shader: Shader
+var _surface_shader: Shader
+var _flame_shader: Shader
+var _surfaces := {}            # "key|tint|flat|tiles" -> Material, shared by built pieces
 var shadows := true
 var _scatter := {}               # shape -> MultiMeshInstance3D
 var _scatter_dirty := true
 const SCATTER_TYPES := ["item", "plant"]
 const ENTITY_SHADER := "res://scripts/entities/entity_textured.gdshader"
 const LOG_SHADER := "res://scripts/entities/log_textured.gdshader"
+const SURFACE_SHADER := "res://scripts/entities/surface_textured.gdshader"
+const FLAME_SHADER := "res://scripts/entities/fire_flame.gdshader"
+## Weathered grey for stone pieces drawn with surface.stone.
+const STONE_TINT := Color(0.66, 0.64, 0.61)
 const UNTEXTURED := Color(-1.0, 0.0, 1.0, 0.0)   # instance custom data: no texture
 
 
@@ -85,7 +93,15 @@ func _mmi(mesh: Mesh) -> MultiMeshInstance3D:
 	return mi
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	# Animals move every frame: ease their nodes toward the authority's state.
+	for id in _animals:
+		var e := entities.get_entity(id)
+		if e.is_empty() or not _nodes.has(id):
+			continue
+		var n: Node3D = _nodes[id]
+		n.position = n.position.lerp(e["pos"], minf(1.0, delta * 12.0))
+		n.rotation.y = lerp_angle(n.rotation.y, float(e.get("yaw", 0.0)), minf(1.0, delta * 8.0))
 	if _trees_dirty:
 		_rebuild_trees()
 	if _scatter_dirty:
@@ -193,12 +209,13 @@ func _rebuild_scatter() -> void:
 		if t == "plant":
 			var pc: Array = GameData.plant(e["species"]).get("color", [0.27, 0.42, 0.2])
 			var col := Color(float(pc[0]), float(pc[1]), float(pc[2]))
-			var pb := Basis(Vector3.UP, yaw)
+			var hm := float(GameData.plant(e["species"]).get("height_m", 0.6))   # sprite quads are 0.6 m
+			var pb := Basis(Vector3.UP, yaw).scaled(Vector3(sqrt(hm / 0.6), hm / 0.6, sqrt(hm / 0.6)))
 			var picked := Gathering.plant_picked(e)
 			if picked:   # picked: low and dull until it regrows
 				pb = pb.scaled(Vector3(0.8, 0.35, 0.8))
 				col = col.lerp(Color(0.45, 0.4, 0.28), 0.5)
-			lists["plant"].append([Transform3D(pb, p + Vector3(0, 0.1 if picked else 0.3, 0)), col,
+			lists["plant"].append([Transform3D(pb, p + Vector3(0, hm * (0.175 if picked else 0.5), 0)), col,
 				tex_data("plant." + String(e.get("species", "")), 1)])
 			continue
 		var shape := shape_of(e["item"])
@@ -217,9 +234,58 @@ func _rebuild_scatter() -> void:
 				lift = 0.025
 			"box":
 				lift = 0.11
-		lists[shape].append([Transform3D(basis, p + Vector3(0, lift, 0)), item_color(e)])
+		lists[shape].append([Transform3D(basis, p + Vector3(0, lift, 0)), item_color(e),
+			tex_data("detail." + ground_detail(e["item"]), 2, 1.25)])
 	for shape in _scatter:
 		_fill(_scatter[shape], lists[shape])
+
+
+## Which neutral detail texture (detail.<name>) an item lying on the ground
+## gets under its own colour: stone, wood, fibre or soft (food, soil, sheets).
+static func ground_detail(item_id: String) -> String:
+	var d := GameData.item(item_id)
+	if String(d.get("category", "")) == "food":
+		return "soft"
+	var mat := String(d.get("material", ""))
+	if mat in ["chert", "granite", "limestone", "stone", "flint"]:
+		return "stone"
+	var shape := shape_of(item_id)
+	if shape in ["rock", "flake"]:
+		return "stone"
+	if shape in ["rod", "log"]:
+		return "wood"
+	if shape in ["bundle", "cord"]:
+		return "fibre"
+	return "soft"
+
+
+## A shared material for a built piece: the texture layer `key`
+## (surface.wood, bark.birch, ...) projected from three sides and multiplied
+## by tint, or the flat colour when there is no art for it.
+func _surf(key: String, flat: Color, tint := Color.WHITE, tiles := 3.0) -> Material:
+	var ck := "%s|%s|%s|%s" % [key, tint.to_html(), flat.to_html(), tiles]
+	if _surfaces.has(ck):
+		return _surfaces[ck]
+	var layer := BlockTextures.entity_layer(key)
+	var m: Material
+	if layer < 0:
+		var sm := StandardMaterial3D.new()
+		sm.albedo_color = flat
+		sm.roughness = 1.0
+		m = sm
+	else:
+		if _surface_shader == null:
+			_surface_shader = load(SURFACE_SHADER)
+		var w := ShaderMaterial.new()
+		w.shader = _surface_shader
+		w.set_shader_parameter("textures", _material.get_shader_parameter("textures"))
+		w.set_shader_parameter("layer", float(layer))
+		w.set_shader_parameter("tint", tint)
+		w.set_shader_parameter("flat_colour", flat)
+		w.set_shader_parameter("tiles", tiles)
+		m = w
+	_surfaces[ck] = m
+	return m
 
 
 ## Colour of a stack on the ground: its look colour, else its material.
@@ -259,6 +325,7 @@ func _on_added(id: int, animate: bool) -> void:
 
 
 func _on_removed(id: int) -> void:
+	_animals.erase(id)
 	if _nodes.has(id):
 		_nodes[id].queue_free()
 		_nodes.erase(id)
@@ -273,7 +340,7 @@ func _on_changed(id: int) -> void:
 		return
 	if e["type"] in SCATTER_TYPES:
 		_scatter_dirty = true
-	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "store", "beehive"]:
+	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive"]:
 		_nodes[id].queue_free()
 		_nodes.erase(id)
 		_spawn_node(e, false)
@@ -283,6 +350,7 @@ func _on_reset() -> void:
 	for n in _nodes.values():
 		n.queue_free()
 	_nodes.clear()
+	_animals.clear()
 	for e in entities.entities.values():
 		if e["type"] != "tree" and not e["type"] in SCATTER_TYPES:
 			_spawn_node(e, false)
@@ -602,13 +670,22 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 		"woodpile":
 			_woodpile_mesh(e, root, mat)
 		"vessel":
-			_vessel_mesh(e, root, mi, mat)
+			wood = _vessel_mesh(e, root, mi, mat)
 		"rack":
 			_rack_mesh(e, root, mat)
+		"storage":
+			wood = _storage_mesh(e, root, mi, mat)
 		"mortar":
-			_mortar_mesh(e, root, mi, mat)
-		"store":
-			_store_mesh(e, mi, mat)
+			wood = _mortar_mesh(e, root, mi, mat)
+		"animal":
+			_animal_mesh(e, root, mi, mat, false)
+			root.rotation.y = float(e.get("yaw", 0.0))
+			_animals[e["id"]] = true
+		"carcass":
+			_animal_mesh(e, root, mi, mat, true)
+			root.rotation.y = float(e.get("yaw", 0.0))
+		"trap":
+			_trap_mesh(e, root, mi, mat)
 		"beehive":
 			_hive_mesh(e, root, mi, mat)
 	mi.material_override = wood if wood != null else mat
@@ -646,9 +723,7 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 	if r.is_empty() or r["kind"] != "pattern":
 		var mi := MeshInstance3D.new()
 		mi.mesh = _shape_mesh(shape_of(e["src"]["item"]))
-		var m2 := StandardMaterial3D.new()
-		m2.albedo_color = col
-		mi.material_override = m2
+		mi.material_override = _surf("detail." + ground_detail(e["src"]["item"]), col, col * 1.25, 4.0)
 		var shape := shape_of(e["src"]["item"])
 		if shape in ["rod", "bundle", "log"]:
 			mi.rotation = Vector3(0, 0, PI * 0.5)
@@ -675,10 +750,7 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 		mm.set_instance_transform(i, Transform3D(Basis(), cells[i]))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
-	var m3 := StandardMaterial3D.new()
-	m3.albedo_color = col
-	m3.roughness = 0.8
-	mmi.material_override = m3
+	mmi.material_override = _surf("detail." + ground_detail(e["src"]["item"]), col, col * 1.25, 4.0)
 	root.add_child(mmi)
 
 
@@ -686,6 +758,14 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 ## Green wood shows paler, seasoned wood greyer and darker.
 func _woodpile_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	mat.albedo_color = Color(0.3, 0.24, 0.18)   # bearers on the ground (the root mesh)
+	var bark := _surf("bark.pine", Color(0.3, 0.24, 0.18), Color.WHITE, 4.0)
+	for z in [-0.18, 0.18]:   # two poles laid on the ground under the wood
+		var bearer := MeshInstance3D.new()
+		bearer.mesh = _shape_mesh("rod")
+		bearer.material_override = bark
+		bearer.rotation = Vector3(0, 0, PI * 0.5)
+		bearer.position = Vector3(0, 0.02, z)
+		root.add_child(bearer)
 	var rows := maxi(1, roundi(Woodpiles.height(e) / 0.1))
 	var dry := 0
 	var total := 0
@@ -693,8 +773,9 @@ func _woodpile_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> voi
 		total += int(st["count"])
 		if Fires.stack_dry(st):
 			dry += int(st["count"])
-	var wm := StandardMaterial3D.new()
-	wm.albedo_color = Color(0.66, 0.52, 0.34).lerp(Color(0.5, 0.42, 0.33), float(dry) / maxf(1.0, total))
+	var seasoned := snappedf(float(dry) / maxf(1.0, total), 0.25)   # few shared materials
+	var flat := Color(0.66, 0.52, 0.34).lerp(Color(0.5, 0.42, 0.33), seasoned)
+	var wm := _surf("surface.wood", flat, Color(0.85, 0.82, 0.78).lerp(Color(0.66, 0.64, 0.63), seasoned))
 	var rod := _shape_mesh("bundle")
 	for r in rows:
 		for k in 5:
@@ -708,7 +789,7 @@ func _woodpile_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> voi
 
 ## A bark tub set down on the ground: pale bark walls, the water surface
 ## (steaming white when it boils) and any spent stones in it.
-func _vessel_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
+func _vessel_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
 	var m := CylinderMesh.new()
 	m.top_radius = 0.2
 	m.bottom_radius = 0.17
@@ -731,32 +812,91 @@ func _vessel_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 		w.material_override = wmat
 		w.position.y = 0.02 + 0.22 * fill
 		root.add_child(w)
+	return _surf("bark.birch", mat.albedo_color, Color(0.85, 0.85, 0.85), 4.0)
 
 
-## A drying rack: two A-frame legs, a crossbar, and the bark hung over it.
-## A stone mortar: a squat stone with a darker hollow; ground food shows as
-## a pale heap in it.
-func _mortar_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
+## Placed storage: a basket or box sized by its container "model" (radius
+## and height in metres), its surface art from assets/textures/storage/
+## <item>.png wrapped round it (flat colour if there is none).
+func _storage_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
+	# Bark boxes and lined pits have their own built models.
+	if Storage.is_pit(e) or String(e["item"]["item"]) == "bark_box":
+		return _store_mesh(e, root, mi, mat)
+	var item: String = e["item"]["item"]
+	var md: Array = Storage.cdef(item).get("model", [0.18, 0.3])
+	var r := float(md[0])
+	var h := float(md[1])
+	if bool(Storage.cdef(item).get("box", false)):
+		var b := BoxMesh.new()
+		b.size = Vector3(r * 2.0, h, r * 1.4)
+		mi.mesh = b
+	else:
+		var m := CylinderMesh.new()
+		m.top_radius = r
+		m.bottom_radius = r * 0.85
+		m.height = h
+		m.radial_segments = 12
+		m.rings = 1
+		mi.mesh = m
+	mi.position.y = h * 0.5
+	mat.albedo_color = item_color(e["item"])
+	var path := "res://assets/textures/storage/%s.png" % item
+	if ResourceLoader.exists(path):
+		mat.albedo_color = Color.WHITE
+		mat.albedo_texture = load(path)
+		mat.uv1_scale = Vector3(maxf(1.0, roundf(TAU * r / 0.4)), 1.0, 1.0)
+		if bool(Storage.cdef(item).get("box", false)):
+			mat.uv1_scale = Vector3(3.0, 2.0, 1.0)   # BoxMesh lays its six faces out 3 x 2
+	return null
+
+
+## A stone mortar: a squat, slightly tapered stone with a darker worn
+## hollow; food in it shows as a heap of meal (coarse while still loaded,
+## fine and pale once ground).
+func _mortar_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
 	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.22
+	cyl.top_radius = 0.21
 	cyl.bottom_radius = 0.25
 	cyl.height = 0.2
+	cyl.radial_segments = 14
 	mi.mesh = cyl
 	mi.position = Vector3(0, 0.1, 0)
 	mat.albedo_color = Color(0.58, 0.56, 0.53)
+	# Rounded rim so the top doesn't read as a sawn disc.
+	var rim := MeshInstance3D.new()
+	var rm := TorusMesh.new()
+	rm.inner_radius = 0.15
+	rm.outer_radius = 0.215
+	rm.rings = 16
+	rm.ring_segments = 8
+	rim.mesh = rm
+	rim.scale = Vector3(1, 0.55, 1)
+	rim.position = Vector3(0, 0.2, 0)
+	rim.material_override = _surf("surface.stone", mat.albedo_color, STONE_TINT, 4.0)
+	root.add_child(rim)
+	# The ground-down hollow: smoother and darker than the outside.
 	var hollow := MeshInstance3D.new()
 	var hc := CylinderMesh.new()
-	hc.top_radius = 0.13
-	hc.bottom_radius = 0.1
-	hc.height = 0.02
+	hc.top_radius = 0.155
+	hc.bottom_radius = 0.155
+	hc.height = 0.01
+	hc.radial_segments = 16
 	hollow.mesh = hc
-	var hm := StandardMaterial3D.new()
-	hm.albedo_color = Color(0.35, 0.34, 0.32)
-	if Mortars.loaded(e) > 0 or not (e["done"] as Array).is_empty():
-		hm.albedo_color = Color(0.78, 0.7, 0.55)
-	hollow.material_override = hm
-	hollow.position = Vector3(0, 0.205, 0)
+	hollow.material_override = _surf("surface.stone", Color(0.3, 0.29, 0.28), STONE_TINT.darkened(0.45), 6.0)
+	hollow.position = Vector3(0, 0.198, 0)
 	root.add_child(hollow)
+	var ground := not (e["done"] as Array).is_empty()
+	if Mortars.loaded(e) > 0 or ground:
+		var heap := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.11
+		sm.height = 0.06
+		heap.mesh = sm
+		var tint := Color(0.8, 0.74, 0.6) if ground else Color(0.5, 0.38, 0.24)
+		heap.material_override = _surf("detail.soft" if ground else "detail.stone", tint, tint, 3.0)
+		heap.position = Vector3(0, 0.2, 0)
+		root.add_child(heap)
+	return _surf("surface.stone", mat.albedo_color, STONE_TINT, 3.0)
 
 
 ## A kept hive standing upright: a log or bark cylinder with a cap and a dark
@@ -794,26 +934,166 @@ func _hive_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMa
 	root.add_child(door)
 
 
-func _store_mesh(e: Dictionary, mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
+## A set trap (M4.1 first draft, flat colours): a stake and noose, a
+## propped stone, a long basket, or a line on a stake; a catch shows beside it.
+func _trap_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
+	match str(e["kind"]):
+		"fish_trap":
+			var c := CylinderMesh.new()
+			c.top_radius = 0.12
+			c.bottom_radius = 0.22
+			c.height = 0.8
+			mi.mesh = c
+			mi.rotation.z = PI * 0.5
+			mat.albedo_color = Color(0.55, 0.5, 0.32)
+		"deadfall":
+			var b := BoxMesh.new()
+			b.size = Vector3(0.4, 0.08, 0.3)
+			mi.mesh = b
+			mi.position = Vector3(0, 0.22, 0)
+			mi.rotation.x = 0.35
+			mat.albedo_color = Color(0.55, 0.53, 0.5)
+		_:
+			var c := CylinderMesh.new()
+			c.top_radius = 0.015
+			c.bottom_radius = 0.02
+			c.height = 0.35
+			mi.mesh = c
+			mi.position = Vector3(0, 0.17, 0)
+			mat.albedo_color = Color(0.55, 0.44, 0.3)
+	if str(e.get("catch", "")) != "":
+		var cm := MeshInstance3D.new()
+		var cap := CapsuleMesh.new()
+		var sz := Animals.size_of({"species": e["catch"]})
+		cap.radius = sz.z * 0.5
+		cap.height = maxf(sz.x, sz.z + 0.01)
+		cm.mesh = cap
+		cm.rotation.z = PI * 0.5
+		cm.position = Vector3(0.3, sz.z * 0.5, 0)
+		var cmat := StandardMaterial3D.new()
+		var col: Array = Animals.spec(e["catch"]).get("color", [0.5, 0.45, 0.4])
+		cmat.albedo_color = Color(float(col[0]), float(col[1]), float(col[2]))
+		cm.material_override = cmat
+		root.add_child(cm)
+
+
+## A simple body and head per animal (M4.1 first draft, flat colour);
+## a carcass lies on its side, darker, smaller as it is butchered.
+func _animal_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D, dead: bool) -> void:
+	# Jointed, textured model (AnimalModels) when the species has one.
+	var model := AnimalModels.build(e, Butchery.steps(e).size() if dead else 0)
+	if model != null:
+		root.add_child(model)
+		return
+	var sp := Animals.spec(e["species"])
+	var size := Animals.size_of({"species": e["species"]})
+	var c: Array = sp.get("color", [0.5, 0.45, 0.4])
+	mat.albedo_color = Color(float(c[0]), float(c[1]), float(c[2]))
+	var body := CapsuleMesh.new()
+	body.radius = size.z * 0.5
+	body.height = maxf(size.x, size.z + 0.01)
+	mi.mesh = body
+	mi.rotation.x = PI * 0.5
+	mi.position = Vector3(0, size.y * 0.55, 0)
+	if dead:
+		mat.albedo_color = mat.albedo_color.darkened(0.25)
+		mi.position.y = size.z * 0.5
+		mi.rotation.z = PI * 0.5 * 0.3
+		var left := 1.0 - float(e.get("step", 0)) / maxf(1.0, float(Butchery.steps(e).size()))
+		mi.scale = Vector3.ONE * lerpf(0.6, 1.0, left)
+		return
+	var head := MeshInstance3D.new()
+	var hm := SphereMesh.new()
+	hm.radius = size.z * 0.45
+	hm.height = size.z * 0.9
+	head.mesh = hm
+	head.material_override = mat
+	head.position = Vector3(0, size.y * 0.75, size.x * 0.5)
+	root.add_child(head)
+
+
+## A bark box or a lined storage pit (placed storage). Box: a birch-bark box with an overhanging lid tied down by
+## two cord bands (a dark pitch line along the lid seam once sealed). Pit: a
+## lining of overlapping bark sheets or a mat of cut grass on the pit floor,
+## with a few wrapped bundles of food on it when stocked.
+func _store_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
 	var bm := BoxMesh.new()
-	if e["kind"] == "box":
-		bm.size = Vector3(0.36, 0.24, 0.28)
-		mi.position = Vector3(0, 0.12, 0)
-		mat.albedo_color = Color(0.84, 0.8, 0.7)
-	else:
-		# Pit: a thin lining mat on the pit floor.
-		bm.size = Vector3(0.44, 0.03, 0.44)
-		mi.position = Vector3(0, 0.015, 0)
-		mat.albedo_color = Color(0.86, 0.84, 0.76) if e.get("lining", "") == "birch_bark" else Color(0.6, 0.62, 0.36)
-		if not (e["stacks"] as Array).is_empty():
-			mat.albedo_color = mat.albedo_color.darkened(0.25)
 	mi.mesh = bm
+	var cord := _surf("surface.tinder", Color(0.5, 0.42, 0.3), Color(0.56, 0.47, 0.36), 8.0)
+	if not Storage.is_pit(e):
+		bm.size = Vector3(0.34, 0.2, 0.26)
+		mi.position = Vector3(0, 0.1, 0)
+		mat.albedo_color = Color(0.84, 0.8, 0.7)
+		var bark := _surf("bark.birch", mat.albedo_color, Color(0.76, 0.73, 0.67), 4.0)
+		var lid := MeshInstance3D.new()
+		var lm := BoxMesh.new()
+		lm.size = Vector3(0.37, 0.045, 0.29)
+		lid.mesh = lm
+		lid.position = Vector3(0, 0.222, 0)
+		lid.material_override = bark
+		root.add_child(lid)
+		for x: float in [-0.1, 0.1]:
+			var band := MeshInstance3D.new()
+			var cm := BoxMesh.new()
+			cm.size = Vector3(0.018, 0.255, 0.3)
+			band.mesh = cm
+			band.position = Vector3(x, 0.125, 0)
+			band.material_override = cord
+			root.add_child(band)
+		if bool((e["item"] as Dictionary).get("sealed", false)):
+			var seam := MeshInstance3D.new()
+			var sm := BoxMesh.new()
+			sm.size = Vector3(0.35, 0.014, 0.27)
+			seam.mesh = sm
+			seam.position = Vector3(0, 0.193, 0)
+			var pm := StandardMaterial3D.new()
+			pm.albedo_color = Color(0.22, 0.14, 0.07)
+			pm.roughness = 0.35
+			seam.material_override = pm
+			root.add_child(seam)
+		return bark
+	# Pit lining on the pit floor.
+	var used := Storage.used(e)
+	var stocked := used > 0
+	var lining: Material
+	if e["pit"] == "birch_bark":
+		mat.albedo_color = Color(0.86, 0.84, 0.76)
+		lining = _surf("bark.birch", mat.albedo_color, Color(0.74, 0.71, 0.65), 4.0)
+		bm.size = Vector3(0.44, 0.02, 0.44)
+		mi.position = Vector3(0, 0.01, 0)
+		# Overlapping sheets, each a little turned.
+		for i in 3:
+			var sh := MeshInstance3D.new()
+			var shm := BoxMesh.new()
+			shm.size = Vector3(0.3, 0.012, 0.2)
+			sh.mesh = shm
+			sh.position = Vector3(-0.07 + 0.07 * i, 0.024 + 0.006 * i, -0.11 + 0.11 * i)
+			sh.rotation.y = [0.3, -0.2, 0.15][i]
+			sh.material_override = lining
+			root.add_child(sh)
+	else:
+		mat.albedo_color = Color(0.6, 0.62, 0.36)
+		lining = _surf("surface.tinder", mat.albedo_color, Color(0.5, 0.56, 0.34), 6.0)
+		bm.size = Vector3(0.46, 0.04, 0.46)
+		mi.position = Vector3(0, 0.02, 0)
+	if stocked:
+		var wrap := _surf("surface.tinder", Color(0.5, 0.42, 0.3), Color(0.55, 0.48, 0.38), 6.0)
+		for i in mini(4, used + 1):
+			var b := MeshInstance3D.new()
+			var sp := SphereMesh.new()
+			sp.radius = 0.07
+			sp.height = 0.08
+			b.mesh = sp
+			b.position = Vector3([-0.1, 0.09, -0.06, 0.1][i], 0.07, [-0.08, -0.06, 0.1, 0.09][i])
+			b.material_override = wrap
+			root.add_child(b)
+	return lining
 
 
+## A drying rack: two A-frame legs, a crossbar, and the bark hung over it.
 func _rack_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	mat.albedo_color = Color(0.55, 0.45, 0.32)
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.55, 0.45, 0.32)
+	var wood := _surf("bark.pine", Color(0.55, 0.45, 0.32), Color.WHITE, 4.0)
 	for side in [-0.45, 0.45]:
 		for lean in [-0.25, 0.25]:
 			var leg := MeshInstance3D.new()
@@ -830,8 +1110,7 @@ func _rack_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	bar.scale = Vector3(1.0, 1.1, 1.0)
 	root.add_child(bar)
 	var n := DryingRacks.piece_count(e)
-	var bark := StandardMaterial3D.new()
-	bark.albedo_color = Color(0.88, 0.86, 0.8)
+	var bark := _surf("bark.birch", Color(0.88, 0.86, 0.8), Color(0.85, 0.85, 0.85), 4.0)
 	var box := BoxMesh.new()
 	box.size = Vector3(0.06, 0.3, 0.01)
 	for i in n:
@@ -842,14 +1121,53 @@ func _rack_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 		root.add_child(b)
 
 
+## A stick from a to b (local positions) with radius r.
+static func _stick_between(a: Vector3, b: Vector3, r: float, m: Material) -> MeshInstance3D:
+	var cm := CylinderMesh.new()
+	cm.top_radius = r * 0.85
+	cm.bottom_radius = r
+	cm.height = a.distance_to(b)
+	cm.radial_segments = 6
+	cm.rings = 1
+	var mi := MeshInstance3D.new()
+	mi.mesh = cm
+	mi.material_override = m
+	var y := (b - a).normalized()
+	var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
+	mi.transform = Transform3D(Basis(x, y, x.cross(y)), (a + b) * 0.5)
+	return mi
+
+
+## Material for fire_flame.gdshader: kind 0 flame, 1 smoke, 2 glowing coals.
+func _flame_material(kind: int, seed: float, strength: float) -> ShaderMaterial:
+	if _flame_shader == null:
+		_flame_shader = load(FLAME_SHADER)
+	var m := ShaderMaterial.new()
+	m.shader = _flame_shader
+	m.set_shader_parameter("kind", kind)
+	m.set_shader_parameter("seed", seed)
+	m.set_shader_parameter("strength", strength)
+	if kind < 2:
+		m.render_priority = 1
+	return m
+
+
 ## A fire: a ring of stones, the wood laid or burning on it, a flame (or a
 ## glow for embers) and a light whose radius follows the stage (fire.json).
 func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	mat.albedo_color = Color(0.2, 0.18, 0.16)   # ash bed (the root mesh)
 	var stone := _shape_mesh("rock")
-	var sm := StandardMaterial3D.new()
-	sm.albedo_color = Color(0.45, 0.44, 0.42)
-	sm.roughness = 1.0
+	var sm := _surf("surface.stone", Color(0.45, 0.44, 0.42), Color(0.85, 0.85, 0.85), 4.0)
+	var bed := MeshInstance3D.new()   # the ash bed inside the ring
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.27
+	bm.bottom_radius = 0.29
+	bm.height = 0.02
+	bm.radial_segments = 12
+	bed.mesh = bm
+	bed.material_override = _surf("surface.ash", Color(0.2, 0.18, 0.16), Color(0.55, 0.53, 0.5), 3.0)
+	bed.position.y = 0.01
+	root.add_child(bed)
 	for k in 7:
 		var r := MeshInstance3D.new()
 		r.mesh = stone
@@ -859,33 +1177,56 @@ func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 		r.rotation.y = ang
 		root.add_child(r)
 	var stage: String = e["stage"]
-	var wood := (e.get("lay", []) as Array).size()
-	if stage in ["kindling", "fuel"]:
-		wood += 3
-	var wm := StandardMaterial3D.new()
-	wm.albedo_color = Color(0.32, 0.22, 0.14) if stage in ["kindling", "fuel", "embers"] else Color(0.55, 0.42, 0.28)
-	for k in mini(wood, 8):
-		var w := MeshInstance3D.new()
-		w.mesh = _shape_mesh("rod")
-		w.material_override = wm
-		var ang := k * TAU / maxf(1.0, mini(wood, 8)) + 0.3
-		w.basis = Basis(Vector3.UP, ang) * Basis(Vector3.RIGHT, 1.1)
-		w.position = Vector3(cos(ang) * 0.08, 0.1, sin(ang) * 0.08)
-		root.add_child(w)
-	if not (e.get("tinder", {}) as Dictionary).is_empty():
+	# The lay: each piece of wood as a short stick leaning into a small teepee
+	# inside the ring (kindling thin, fuel thicker). Burning wood is charred,
+	# and by the embers stage it has collapsed into a low heap of coals.
+	var radii: Array[float] = []
+	for st in e.get("lay", []):
+		var iid := String((st as Dictionary).get("item", ""))
+		radii.append(0.012 if iid in ["kindling", "stick", "wood_scraps"] else 0.024)
+	if stage in ["kindling", "fuel"] and radii.size() < 3:
+		radii.append_array([0.014, 0.014, 0.014])
+	radii.sort()   # alternate thin and thick round the circle so the teepee stays even
+	var mixed: Array[float] = []
+	while not radii.is_empty():
+		mixed.append(radii.pop_front())
+		if not radii.is_empty():
+			mixed.append(radii.pop_back())
+	radii = mixed
+	var n := mini(radii.size(), 9)
+	var wm: Material
+	if stage in ["kindling", "fuel", "embers"]:
+		wm = _surf("surface.char", Color(0.32, 0.22, 0.14), Color.WHITE, 6.0)
+	else:
+		wm = _surf("surface.wood", Color(0.55, 0.42, 0.28), Color(0.75, 0.68, 0.6), 6.0)
+	for k in n:
+		var ang := k * TAU / maxf(1.0, n) + 0.3 + 0.25 * float(k % 2)
+		var dir := Vector3(cos(ang), 0, sin(ang))
+		var a: Vector3
+		var b: Vector3
+		if stage == "embers":   # collapsed: short charred pieces lying in the middle
+			a = dir * 0.15 + Vector3(0, 0.03, 0)
+			b = -dir.rotated(Vector3.UP, 0.6) * 0.05 + Vector3(0, 0.03 + 0.012 * (k % 3), 0)
+		else:
+			var spread := 0.2 if radii[k] > 0.02 else 0.15
+			a = dir * spread + Vector3(0, radii[k], 0)
+			b = dir * 0.015 + Vector3(0, 0.32 if radii[k] > 0.02 else 0.25, 0)
+		root.add_child(_stick_between(a, b, radii[k], wm))
+	if not (e.get("tinder", {}) as Dictionary).is_empty():   # a loose nest of tinder in the middle
 		var t := MeshInstance3D.new()
-		t.mesh = _shape_mesh("bundle")
-		var tm := StandardMaterial3D.new()
-		tm.albedo_color = Color(0.82, 0.74, 0.55)
-		t.material_override = tm
-		t.position.y = 0.04
+		var nest := SphereMesh.new()
+		nest.radius = 0.08
+		nest.height = 0.07
+		nest.radial_segments = 8
+		nest.rings = 4
+		t.mesh = nest
+		t.material_override = _surf("surface.tinder", Color(0.82, 0.74, 0.55), Color(0.85, 0.85, 0.85), 4.0)
+		t.position.y = 0.03
 		root.add_child(t)
 	for i in FireHardening.list(e).size():   # digging sticks with their points in the embers
 		var hs := MeshInstance3D.new()
 		hs.mesh = _shape_mesh("rod")
-		var hmat := StandardMaterial3D.new()
-		hmat.albedo_color = Color(0.5, 0.4, 0.28)
-		hs.material_override = hmat
+		hs.material_override = _surf("surface.wood", Color(0.5, 0.4, 0.28), Color(0.8, 0.72, 0.62), 6.0)
 		hs.rotation = Vector3(0, i * 1.2, PI * 0.42)
 		hs.position = Vector3(0.3 - 0.1 * i, 0.12, 0.1 * i)
 		root.add_child(hs)
@@ -894,53 +1235,59 @@ func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 		var box := BoxMesh.new()
 		box.size = Vector3(0.22, 0.14, 0.16)
 		pm.mesh = box
-		var pmat := StandardMaterial3D.new()
-		pmat.albedo_color = Color(0.86, 0.84, 0.76)
-		pm.material_override = pmat
+		pm.material_override = _surf("bark.birch", Color(0.86, 0.84, 0.76), Color(0.85, 0.85, 0.85), 4.0)
 		pm.position.y = 0.12
 		root.add_child(pm)
 	for i in (e.get("stones", []) as Array).size():   # stones heating in it
 		var stm := MeshInstance3D.new()
 		stm.mesh = _shape_mesh("rock")
 		stm.scale = Vector3.ONE * 0.7
-		var stnmat := StandardMaterial3D.new()
-		stnmat.albedo_color = Color(0.75, 0.3, 0.15) if bool(e["stones"][i]["hot"]) else Color(0.45, 0.43, 0.4)
-		stm.material_override = stnmat
+		if bool(e["stones"][i]["hot"]):
+			stm.material_override = _surf("surface.stone", Color(0.75, 0.3, 0.15), Color(1.0, 0.45, 0.3), 4.0)
+		else:
+			stm.material_override = sm
 		stm.position = Vector3(-0.12 + 0.08 * (i % 4), 0.05, -0.06 + 0.12 * (i / 4))
 		root.add_child(stm)
 	if not stage in Fires.BURNING and stage != "embers":
 		return
-	var glow := Color(1.0, 0.55, 0.15) if stage != "embers" else Color(0.9, 0.25, 0.05)
-	var fm := StandardMaterial3D.new()
-	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fm.albedo_color = glow
-	fm.emission_enabled = true
-	fm.emission = glow
-	fm.emission_energy_multiplier = 3.0
-	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	fm.albedo_color.a = 0.85
-	var flame := MeshInstance3D.new()
-	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	flame.material_override = fm
-	if stage == "embers":
-		var em := SphereMesh.new()
-		em.radius = 0.15
-		em.height = 0.08
-		flame.mesh = em
-		flame.position.y = 0.04
-	else:
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.0
-		var big := {"tinder": 0.35, "kindling": 0.6, "fuel": 1.0}[stage] as float
-		cm.bottom_radius = 0.18 * big
-		cm.height = 0.7 * big
-		cm.radial_segments = 6
-		flame.mesh = cm
-		flame.position.y = 0.06 + cm.height * 0.5
-		var tw := flame.create_tween().set_loops()
-		tw.tween_property(flame, "scale", Vector3(0.9, 1.15, 0.9), 0.25)
-		tw.tween_property(flame, "scale", Vector3(1.05, 0.9, 1.05), 0.3)
-	root.add_child(flame)
+	var big := {"tinder": 0.35, "kindling": 0.6, "fuel": 1.0, "embers": 0.0}.get(stage, 0.0) as float
+	var seed := float(int(e["id"]) % 97)
+	# Glowing coals under the flames (the whole fire once it is down to embers).
+	var coals := MeshInstance3D.new()
+	var dome := SphereMesh.new()
+	dome.radius = 0.13 if stage == "embers" else 0.09
+	dome.height = 0.07 if stage == "embers" else 0.04
+	dome.radial_segments = 12
+	dome.rings = 4
+	coals.mesh = dome
+	coals.material_override = _flame_material(2, seed, 1.0 if stage == "embers" else 0.7)
+	coals.position.y = 0.02
+	coals.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(coals)
+	# Flame tongues: a few camera-facing quads of different heights round the middle.
+	if big > 0.0:
+		var tongues := 2 + roundi(big * 3.0)
+		for k in tongues:
+			var fl := MeshInstance3D.new()
+			var q := QuadMesh.new()
+			var hgt := (0.75 - 0.25 * float(k % 3)) * big
+			q.size = Vector2(0.32 * (0.6 + 0.4 * big), maxf(0.15, hgt))
+			fl.mesh = q
+			fl.material_override = _flame_material(0, seed + k * 7.3, big)
+			fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var ang := k * 2.4
+			var off := 0.0 if k == 0 else 0.06
+			fl.position = Vector3(cos(ang) * off, 0.04 + q.size.y * 0.5, sin(ang) * off)
+			root.add_child(fl)
+	# Smoke rising above it: thin over a full fire, thicker from tinder and embers.
+	var smoke := MeshInstance3D.new()
+	var sq := QuadMesh.new()
+	sq.size = Vector2(0.9, 1.6)
+	smoke.mesh = sq
+	smoke.material_override = _flame_material(1, seed, 0.6 if big >= 1.0 else 0.9)
+	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	smoke.position.y = (0.15 + 0.4 * big) + sq.size.y * 0.5
+	root.add_child(smoke)
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.62, 0.3)
 	light.omni_range = Fires.light_m(e)
@@ -948,3 +1295,8 @@ func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	light.shadow_enabled = false
 	light.position.y = 0.5
 	root.add_child(light)
+	# Flicker: a loop of small random changes in brightness (look only).
+	var base := light.light_energy
+	var tw := light.create_tween().set_loops()
+	for i in 6:
+		tw.tween_property(light, "light_energy", base * randf_range(0.75, 1.15), randf_range(0.06, 0.16))

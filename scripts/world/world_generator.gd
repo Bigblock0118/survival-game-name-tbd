@@ -18,6 +18,11 @@ const RIVER_TOP := 24           # river level at the north edge (z = 0)
 const RIVER_STEP := 128         # the river drops a block every this many blocks
 const STREAM_RISE := 22         # a stream may rise a block every this many blocks upstream
 const POND_CELL := 128
+const SPRING_RADIUS := 2.5      # the pool a stream rises from
+const FORD_Z := [150, 310, 450]  # rough ford positions down the river (+/- 12)
+const FORD_HALF := 5.0           # a ford is this many blocks either side of its z
+const BAR_WIDTH := 3.0           # gravel bar beside the channel at a ford
+const MARSH_M := 6.0             # marsh plants grow this far beyond a pond's edge
 ## The first outcrop is the original one (tests and saves know it).
 const OUTCROP_CENTER := Vector2(176, 160)
 const OUTCROPS: Array[Vector2] = [Vector2(176, 160), Vector2(460, 90), Vector2(96, 455), Vector2(452, 392)]
@@ -32,8 +37,12 @@ var _solid := VoxelDefs.solid_table()   # read once per column by the workers
 ## Water network, built once on the main thread before the workers run.
 ## Each stream: {"side", "z0", "phase", "x0", "x1", "levels": PackedInt32Array per x}.
 var _streams: Array = []
-## Each pond: Vector4(x, z, radius, level).
+## Each pond: Vector4(x, z, radius, level). Spring pools are in here too.
 var _ponds: Array[Vector4] = []
+var _fords := PackedInt32Array()   # z of each ford's centre
+## Current speeds (m/s) from data/survival.json "water", read on the main thread.
+var _river_mps := 0.9
+var _stream_mps := 0.6
 
 
 func _init(w: VoxelWorld, p_seed: int) -> void:
@@ -127,6 +136,7 @@ func run(threaded: bool) -> void:
 	var t1 := Time.get_ticks_usec()
 	world.heightmap.resize(world.size_blocks.x * world.size_blocks.z)
 	world.water_dist.resize(world.size_blocks.x * world.size_blocks.z)
+	world.water_flow.resize(world.size_blocks.x * world.size_blocks.z)
 	_assemble(range(ncols))
 	var n := _noises()
 	_place_erratics(n)
@@ -139,7 +149,8 @@ func run(threaded: bool) -> void:
 		(world.generated_entities[k] as Dictionary)["id"] = k + 1
 	var t2 := Time.get_ticks_usec()
 	world.gen_stats = {"terrain_ms": (t1 - t0) / 1000.0, "features_ms": (t2 - t1) / 1000.0,
-		"entities": world.generated_entities.size(), "streams": _streams.size(), "ponds": _ponds.size()}
+		"entities": world.generated_entities.size(), "streams": _streams.size(), "ponds": _ponds.size() - _streams.size(),
+		"springs": world.springs.size(), "fords": _fords.size(), "ford_z": Array(_fords)}
 
 
 ## Restore chosen chunk columns (index cx + cz * size_x) to generator output.
@@ -173,6 +184,9 @@ func _build_water_network(n: Dictionary) -> void:
 	var stream: FastNoiseLite = n["stream"]
 	var w := world.size_blocks.x
 	var d := world.size_blocks.z
+	var wc := GameData.survival_cfg("water")
+	_river_mps = float(wc.get("river_mps", 0.9))
+	_stream_mps = float(wc.get("stream_mps", 0.6))
 	_streams.clear()
 	for s in STREAMS:
 		var side: int = s[0]
@@ -181,8 +195,12 @@ func _build_water_network(n: Dictionary) -> void:
 		var levels := PackedInt32Array()
 		levels.resize(w)
 		levels.fill(-1)
-		# Walk from the source edge toward the river to find the junction.
-		var x := 0 if side < 0 else w - 1
+		# The stream rises from a spring a little way in from the map edge
+		# (world generation phase 1 details, asked for by Block).
+		var inset := 24 + int(hash3(int(z0), 90, 0, seed) * 32.0)
+		var x_src := inset if side < 0 else w - 1 - inset
+		# Walk from the spring toward the river to find the junction.
+		var x := x_src
 		var x_end := x
 		while x >= 0 and x < w:
 			var zc := stream_z(x, z0, phase, stream)
@@ -195,7 +213,7 @@ func _build_water_network(n: Dictionary) -> void:
 		var lev := river_level(clampi(int(stream_z(x_end, z0, phase, stream)), 0, d - 1))
 		var run_len := 0
 		x = x_end
-		while x >= 0 and x < w:
+		while (side < 0 and x >= x_src) or (side > 0 and x <= x_src):
 			var zc := stream_z(x, z0, phase, stream)
 			run_len += 1
 			if run_len >= STREAM_RISE and natural_height(x, zc, large, detail, hills, ridge) - 3.0 > lev:
@@ -203,10 +221,22 @@ func _build_water_network(n: Dictionary) -> void:
 				run_len = 0
 			levels[x] = lev
 			x += side
-		var x0 := mini(x_end, 0 if side < 0 else w - 1)
-		var x1 := maxi(x_end, 0 if side < 0 else w - 1)
-		_streams.append({"side": side, "z0": z0, "phase": phase, "x0": x0, "x1": x1, "levels": levels})
+		var x0 := mini(x_end, x_src)
+		var x1 := maxi(x_end, x_src)
+		_streams.append({"side": side, "z0": z0, "phase": phase, "x0": x0, "x1": x1, "levels": levels,
+			"spring": Vector3(x_src + 0.5, float(levels[x_src]), stream_z(x_src, z0, phase, stream))})
 	_ponds.clear()
+	world.springs = PackedVector3Array()
+	for s in _streams:
+		var sp: Vector3 = s["spring"]
+		_ponds.append(Vector4(sp.x, sp.z, SPRING_RADIUS, sp.y))
+		world.springs.append(Vector3(sp.x, sp.y + 1.0, sp.z))
+	# Fords: shallow, wide crossings with gravel bars, away from the river's steps.
+	_fords = PackedInt32Array()
+	for k in FORD_Z.size():
+		var fz: int = FORD_Z[k] + int(hash3(k, 91, 0, seed) * 24.0) - 12
+		if fz > 8 and fz < d - 8 and fz % RIVER_STEP > 8 and fz % RIVER_STEP < RIVER_STEP - 8:
+			_fords.append(fz)
 	var outcrop: FastNoiseLite = n["outcrop"]
 	for gz in d / POND_CELL:
 		for gx in w / POND_CELL:
@@ -221,6 +251,9 @@ func _build_water_network(n: Dictionary) -> void:
 				if _channel_dist(px, pz, river, stream) < r + 24.0:
 					continue
 				var clash := false
+				for sp in world.springs:
+					if Vector2(sp.x, sp.z).distance_to(Vector2(px, pz)) < r + 20.0:
+						clash = true
 				for p in _ponds:
 					if Vector2(p.x, p.y).distance_to(Vector2(px, pz)) < p.z + r + 12.0:
 						clash = true
@@ -246,10 +279,12 @@ func _assemble(indices: Array) -> void:
 		var cz: int = i / world.size_chunks.x
 		var hs: PackedInt32Array = _columns[i]["heights"]
 		var wd: PackedFloat32Array = _columns[i]["water_dist"]
+		var fl: PackedVector2Array = _columns[i]["water_flow"]
 		for lz in 16:
 			for lx in 16:
 				world.heightmap[(cx * 16 + lx) + (cz * 16 + lz) * w] = hs[lx + lz * 16]
 				world.water_dist[(cx * 16 + lx) + (cz * 16 + lz) * w] = wd[lx + lz * 16]
+				world.water_flow[(cx * 16 + lx) + (cz * 16 + lz) * w] = fl[lx + lz * 16]
 
 
 func _gen_chunk_column(i: int) -> void:
@@ -265,6 +300,10 @@ func _gen_chunk_column(i: int) -> void:
 	heights.resize(256)
 	var wdists := PackedFloat32Array()
 	wdists.resize(256)
+	var flows := PackedVector2Array()
+	flows.resize(256)
+	var river_mps := _river_mps
+	var stream_mps := _stream_mps
 	var bufs: Array[PackedByteArray] = []
 	var non_air := PackedInt32Array()
 	var opaque := PackedInt32Array()
@@ -293,19 +332,28 @@ func _gen_chunk_column(i: int) -> void:
 	var s_x1 := PackedInt32Array()
 	var s_z0 := PackedFloat32Array()
 	var s_ph := PackedFloat32Array()
+	var s_side := PackedInt32Array()
 	var s_lv: Array[PackedInt32Array] = []
 	for s in _streams:
 		s_x0.append(int(s["x0"]))
 		s_x1.append(int(s["x1"]))
 		s_z0.append(float(s["z0"]))
 		s_ph.append(float(s["phase"]))
+		s_side.append(int(s["side"]))
 		var lv: PackedInt32Array = s["levels"]
 		s_lv.append(lv)
 	var ponds := PackedVector4Array(_ponds)
+	var fords := _fords
 	for lz in 16:
 		var z := cz * 16 + lz
 		var rc := river_center(z, sd, rivern)
 		var rl := river_level(z)
+		# The river runs south (+z) along its own bends.
+		var rdir := Vector2(river_center(z + 1, sd, rivern) - river_center(z - 1, sd, rivern), 2.0).normalized()
+		var at_ford := false
+		for fz in fords:
+			if absf(float(z - fz)) <= FORD_HALF:
+				at_ford = true
 		for lx in 16:
 			var x := cx * 16 + lx
 			var fh := natural_height(x, z, large, detail, hillsn, ridgen)
@@ -332,6 +380,7 @@ func _gen_chunk_column(i: int) -> void:
 			var ch_level := -1
 			var ch_depth := 0
 			var ch_kind := 0   # 1 river, 2 stream, 3 pond
+			var flow := Vector2.ZERO
 			var dr := absf(float(x) - rc)
 			if dr < RIVER_VALLEY:
 				var t := smoothstep(RIVER_HALF_WIDTH, RIVER_VALLEY, dr)
@@ -341,6 +390,11 @@ func _gen_chunk_column(i: int) -> void:
 				ch_kind = 1
 				ch_level = rl
 				ch_depth = 1 if dr > RIVER_HALF_WIDTH - 1.5 else (2 if dr > RIVER_HALF_WIDTH * 0.4 else 3)
+				if at_ford:
+					ch_depth = 1   # knee to waist deep all the way across
+				# Fastest mid-channel, slower toward the banks.
+				var e := dr / RIVER_HALF_WIDTH
+				flow = rdir * river_mps * (1.0 - 0.6 * e * e)
 			for si in ns:
 				if x < s_x0[si] or x > s_x1[si]:
 					continue
@@ -354,35 +408,53 @@ func _gen_chunk_column(i: int) -> void:
 					ch_kind = 2
 					ch_level = sl
 					ch_depth = 2 if ds < 1.2 else 1
+					# Streams run from their source edge toward the river (-side in x).
+					var sdz := stream_z(x + 1, s_z0[si], s_ph[si], streamn) - stream_z(x - 1, s_z0[si], s_ph[si], streamn)
+					var e := ds / STREAM_HALF_WIDTH
+					flow = Vector2(2.0, sdz).normalized() * (-1.0 if s_side[si] > 0 else 1.0) * stream_mps * (1.0 - 0.6 * e * e)
 			for p in ponds:
 				var dp := Vector2(x, z).distance_to(Vector2(p.x, p.y)) / p.z
+				# Distance to water counts every pond, near or far (small spring
+				# pools too), so marsh and other placement read it right.
+				wd = minf(wd, (dp - 1.0) * p.z + STREAM_HALF_WIDTH)
 				if dp > 2.0:
 					continue
 				var pl := int(p.w)
 				var t := smoothstep(1.0, 2.0, dp)
 				fh = maxf(lerpf(pl + 1.0, fh, t), pl + 1.0)
-				wd = minf(wd, (dp - 1.0) * p.z + STREAM_HALF_WIDTH)
 				if dp < 1.0 and ch_kind == 0:
 					ch_kind = 3
 					ch_level = pl
 					ch_depth = 1 if dp > 0.7 else (2 if dp > 0.4 else 3)
 			var h := int(round(fh))
 			var water_top := -1
+			var bar := at_ford and ch_kind == 0 and dr >= RIVER_HALF_WIDTH and dr < RIVER_HALF_WIDTH + BAR_WIDTH
+			if bar:
+				# A gravel bar flush with the water, a step down from the bank.
+				h = rl
+				surface = VoxelDefs.GRAVEL
+				sub = VoxelDefs.GRAVEL
+				soil = 2
 			if ch_kind != 0:
 				h = ch_level - ch_depth
 				water_top = ch_level
 				if ch_kind == 3:
 					surface = VoxelDefs.CLAY if clayn.get_noise_2d(x, z) > -0.1 else VoxelDefs.SAND
+				elif ch_kind == 1 and at_ford:
+					surface = VoxelDefs.GRAVEL
 				else:
 					surface = VoxelDefs.SAND if bedn.get_noise_2d(x, z) > 0.0 else VoxelDefs.GRAVEL
 				sub = surface
 				soil = 2
+			elif bar:
+				pass
 			elif wd < 6.0 and clayn.get_noise_2d(x, z) > -0.25:
 				surface = VoxelDefs.CLAY
 				sub = VoxelDefs.CLAY
 				soil = 3
 			heights[lx + lz * 16] = h
 			wdists[lx + lz * 16] = wd
+			flows[lx + lz * 16] = flow
 			var strata_y := STRATA_Y + int(strata.get_noise_2d(x, z) * 3.0)
 			var top := maxi(h, water_top)
 			for y in range(0, mini(top + 1, max_y)):
@@ -410,6 +482,7 @@ func _gen_chunk_column(i: int) -> void:
 		cols[k].opaque_full = opaque[k]
 	(_columns[i] as Dictionary)["heights"] = heights
 	(_columns[i] as Dictionary)["water_dist"] = wdists
+	(_columns[i] as Dictionary)["water_flow"] = flows
 
 
 func _surface(x: int, z: int) -> int:
@@ -586,6 +659,18 @@ func _place_scatter(n: Dictionary, trees: Array) -> Array:
 			var mat := "limestone" if hash3(key + salt, 43, side, seed) < 0.3 else "granite"
 			var cond := "weathered" if hash3(key + salt, 44, side, seed) < 0.3 else "sound"
 			out.append(_item(Gathering.stack_of("hammerstone", mat, cond), g))
+	# Cobbles pile up on the gravel bars at the fords.
+	for fi in _fords.size():
+		var fz: int = _fords[fi]
+		for j in 8:
+			var side := -1 if j % 2 == 0 else 1
+			var z := fz - 4 + int(hash3(fi, 45, j, seed) * 9.0)
+			var x := int(floor(river_center(z, seed, river) + side * (RIVER_HALF_WIDTH + 0.3 + hash3(fi, 46, j, seed) * (BAR_WIDTH - 0.6))))
+			var g := _ground(x, z, 0.2 + hash3(fi, 47, j, seed) * 0.6, 0.5)
+			if g == Vector3.INF:
+				continue
+			var mat := "limestone" if hash3(fi, 48, j, seed) < 0.3 else "granite"
+			out.append(_item(Gathering.stack_of("hammerstone", mat, "sound"), g))
 	var outcrop: FastNoiseLite = n["outcrop"]
 	var cell := 5
 	var seen := {}
@@ -614,6 +699,11 @@ func _place_scatter(n: Dictionary, trees: Array) -> Array:
 		var pd := GameData.plant(sp)
 		var where: String = pd["where"]
 		var dens := float(pd["density"])
+		if where == "stream_edge":
+			out.append_array(_place_pond_shallows(sp, dens, 100 * spi))
+		if where == "marsh":
+			out.append_array(_place_marsh(sp, dens, 100 * spi))
+			continue
 		for gz in world.size_blocks.z / cell:
 			for gx in world.size_blocks.x / cell:
 				# Nettle keeps its old hashes, so existing worlds place it as before.
@@ -631,6 +721,8 @@ func _place_scatter(n: Dictionary, trees: Array) -> Array:
 					"meadow":
 						if dist >= 14.0:
 							p = dens
+					"bank":
+						p = dens if dist >= STREAM_HALF_WIDTH and dist < 6.0 else 0.0
 					"stream_edge":
 						p = dens if dist >= 1.3 and dist < STREAM_HALF_WIDTH - 0.2 else 0.0
 					"forest", "under_oak":
@@ -653,6 +745,54 @@ func _place_scatter(n: Dictionary, trees: Array) -> Array:
 				if where == "under_oak" and not oak_near(trees, g, 3.0):
 					continue
 				out.append(Gathering.make_plant(sp, g))
+	return out
+
+
+## Marsh edges (asked for by Block): wet ground in a ring up to MARSH_M
+## beyond the water's edge of every pond and spring pool, on grass or clay.
+func _place_marsh(sp: String, dens: float, salt: int) -> Array:
+	var out: Array = []
+	for pi in _ponds.size():
+		var p := _ponds[pi]
+		var reach := int(p.z + MARSH_M) + 1
+		for dz in range(-reach, reach + 1, 2):
+			for dx in range(-reach, reach + 1, 2):
+				var x := int(p.x) + dx + int(hash3(dx, 64 + salt, dz + pi * 97, seed) * 2.0)
+				var z := int(p.y) + dz + int(hash3(dx, 65 + salt, dz + pi * 97, seed) * 2.0)
+				var beyond := Vector2(x + 0.5, z + 0.5).distance_to(Vector2(p.x, p.y)) - p.z
+				if beyond < 0.5 or beyond > MARSH_M:
+					continue
+				# Thicker close to the water.
+				if hash3(dx, 66 + salt, dz + pi * 97, seed) > dens * (1.0 - 0.6 * beyond / MARSH_M):
+					continue
+				var g := _ground(x, z)
+				# Only low, wet ground: not the banks of a spring's ravine.
+				if g == Vector3.INF or g.y > p.w + 3.0:
+					continue
+				var top := world.get_block(x, _surface(x, z), z)
+				if top != VoxelDefs.GRASS and top != VoxelDefs.CLAY:
+					continue
+				out.append(Gathering.make_plant(sp, g))
+	return out
+
+
+## Cattails and other shallow-water plants also stand in the shallows
+## around every pond (marsh edges, asked for by Block).
+func _place_pond_shallows(sp: String, dens: float, salt: int) -> Array:
+	var out: Array = []
+	for pi in _ponds.size():
+		var p := _ponds[pi]
+		var reach := int(p.z) + 1
+		for dz in range(-reach, reach + 1, 2):
+			for dx in range(-reach, reach + 1, 2):
+				var x := int(p.x) + dx
+				var z := int(p.y) + dz
+				var inside := p.z - Vector2(x + 0.5, z + 0.5).distance_to(Vector2(p.x, p.y))
+				if inside < 0.0 or inside > 3.0 or hash3(dx, 67 + salt, dz + pi * 97, seed) > dens:
+					continue
+				var gb := _shallow_bed(x, z)
+				if gb != Vector3.INF:
+					out.append(Gathering.make_plant(sp, gb))
 	return out
 
 

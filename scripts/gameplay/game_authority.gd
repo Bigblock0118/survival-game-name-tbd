@@ -6,8 +6,8 @@ extends Node
 ## this node so every change still goes through it: Digging (cells, spade
 ## cuts, placing), Felling (trees), Gathering (bark, timber, plants), Settling
 ## (slumping, items settling), Workpieces (crafting), Fires (fire), Firewood
-## (splitting and kindling), Woodpiles (drying wood), WaterContainers and
-## PlayerSurvival (the M3 meters, death, eating, drinking and sleeping).
+## (splitting and kindling), Woodpiles (drying wood), WaterContainers, Storage
+## (placed baskets and boxes) and PlayerSurvival (the M3 meters, death, eating, drinking and sleeping).
 ## The tool used is always the item in the player's selected hotbar slot,
 ## read here, never claimed by the caller. Tools wear with use.
 ## In solo it runs in-process; for co-op these calls become client->server
@@ -28,6 +28,8 @@ var work := {}             # persistent world workpieces, e.g. "cut:x,y,z" -> sw
 var grass := TallGrass.new_state()   # pulled tall grass stands (see TallGrass)
 ## Granular slumping (Settling): cells to check in the next wave.
 var _settle_next := {}     # Vector3i -> true
+var flow := {}             # Vector3i block -> game hour water flows into it (WaterFlow)
+var floated_until := -1.0  # game hour floating items were last stepped (FloatingItems)
 var _settle_accum := 0.0
 var _cure_accum := 0.0
 var cured_until := -1.0    # game hour that curing has been applied up to
@@ -37,6 +39,9 @@ var survived_until := -1.0  # game hour that survival meters have been stepped t
 var warmth_sources := {}
 var debug_warmth_c := 0.0   # F6 stand-in for fire and shelter
 var survival_frozen := false   # F6 / tests: meters don't change
+## Animals (M4.1): spawn and move them each frame (tests turn this off).
+var wildlife := true
+var _animal_accum := 0.0
 ## Milliseconds source for swing-rate validation (tests replace it).
 var now_ms: Callable = func() -> int: return Time.get_ticks_msec()
 
@@ -45,6 +50,7 @@ func setup(w: VoxelWorld, e: EntityManager, c: GameClock) -> void:
 	world = w
 	entities = e
 	clock = c
+	world.log_edits = true
 	warmth_sources["fire"] = func(pid: int) -> float: return Fires.warmth_for(self, pid)
 
 
@@ -278,9 +284,13 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 			"vessel":
 				return HotStones.tong_seconds(tool_id, ht[1]) if HotStones.can_tong(tool_id) else 0.0
 			"plant":
-				return Gathering.dig_plant_seconds(tool_id, ht[1]) if Gathering.plant_dug(e) and Gathering.can_dig_plant(tool_id) else 0.0
+				return Gathering.dig_plant_seconds(tool_id, ht[1], e) if Gathering.plant_dug(e) and Gathering.can_dig_plant(tool_id, e) else 0.0
 			"mortar":
 				return Mortars.SWING_S if Mortars.is_pestle(tool_id) and Mortars.loaded(e) > 0 else 0.0
+			"animal":
+				return Hunting.swing_seconds(tool_id, ht[1]) if Hunting.can_strike(tool_id) else 0.0
+			"carcass":
+				return Butchery.swing_seconds(tool_id, ht[1]) if Butchery.can_butcher(tool_id) else 0.0
 			"item":
 				var act := Firewood.action_for(tool_id, e.get("item", ""))
 				return Firewood.swing_seconds(tool_id, act, ht[1]) if act != "" else 0.0
@@ -320,10 +330,12 @@ func work_progress(pid: int, target: Dictionary) -> float:
 					var need := Fires.strokes_needed(e, ht[0], ht[1], Survival.craft_mult(vitals(pid)))
 					return float(e.get("drill", 0)) / need if need > 0 else 0.0
 				"plant":
-					return float(e.get("dig_work", 0)) / Gathering.dig_plant_swings(e, tool_id) if Gathering.plant_dug(e) and Gathering.can_dig_plant(tool_id) else 0.0
+					return float(e.get("dig_work", 0)) / Gathering.dig_plant_swings(e, tool_id) if Gathering.plant_dug(e) and Gathering.can_dig_plant(tool_id, e) else 0.0
 				"item":
 					var act := Firewood.action_for(tool_id, e.get("item", ""))
 					return float(e.get("split_work", 0)) / Firewood.swings_needed(tool_id, act) if act != "" else 0.0
+				"carcass":
+					return float(e["work"]) / Butchery.swings_needed(e, tool_id) if Butchery.can_butcher(tool_id) else 0.0
 	return 0.0
 
 
@@ -339,8 +351,19 @@ func request_swing(pid: int, target: Dictionary) -> Dictionary:
 		"entity":
 			return _swing_entity(pid, ht[0], ht[1], int(target["id"]))
 		"voxel":
-			return Digging.swing_voxel(self, pid, ht[0], ht[1], target["micro"])
+			var mc: Vector3i = target["micro"]
+			if world.is_shape_state(world.get_micro(mc.x, mc.y, mc.z)):
+				return Shapes.take_down(self, pid, mc)
+			return Digging.swing_voxel(self, pid, ht[0], ht[1], mc)
 	return _fail(pid, "")
+
+
+## Throw the held throwing stick or spear along `dir` (right click with
+## nothing in reach; Hunting).
+func request_throw(pid: int, dir: Vector3) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return Hunting.throw(self, pid, dir)
 
 
 ## Collect a loose cell by hand, whatever is selected (hold E).
@@ -394,11 +417,19 @@ func cure_now() -> void:
 
 
 func tick(delta: float) -> void:
+	if wildlife:
+		_animal_accum += delta
+		if _animal_accum >= float(Animals.cfg("spawn")["check_s"]):
+			_animal_accum = 0.0
+			Animals.keep_population(self)
+		Animals.step_all(self, delta)
 	_cure_accum += delta
 	if _cure_accum >= Gathering.CURE_INTERVAL:
 		_cure_accum = 0.0
 		cure_now()
 	survive_now()
+	WaterFlow.step(self)
+	FloatingItems.step_all(self)
 	if _settle_next.is_empty():
 		_settle_accum = 0.0
 		return
@@ -440,10 +471,14 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 		return _fail(pid, "Move hot stones into the tub with tongs.")
 	if e["type"] == "mortar":
 		return Mortars.grind(self, pid, id, e, tool_id, q)
+	if e["type"] == "animal":
+		return Hunting.strike(self, pid, id, e, tool_id, q)
+	if e["type"] == "carcass":
+		return Butchery.swing(self, pid, id, e, tool_id, q)
 	if e["type"] == "plant" and Gathering.plant_dug(e):
-		if Gathering.can_dig_plant(tool_id):
+		if Gathering.can_dig_plant(tool_id, e):
 			return Gathering.dig_plant(self, pid, id, e, tool_id, q)
-		return _fail(pid, "Dig the roots out with a digging stick.")
+		return _fail(pid, Gathering.dig_hint(e))
 	if e["type"] == "item" and tool_id != ToolDefs.HAND:
 		return Firewood.swing(self, pid, id, e, tool_id, q)
 	if Resin.scrapes(e) and Gathering.can_strip(tool_id):
@@ -486,10 +521,12 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return HotStones.interact(self, pid, int(target["id"]), e)
 				"rack":
 					return DryingRacks.interact(self, pid, int(target["id"]), e)
+				"storage":
+					return Storage.open(self, pid, int(target["id"]), e)
 				"mortar":
 					return Mortars.interact(self, pid, int(target["id"]), e)
-				"store":
-					return FoodStores.interact(self, pid, int(target["id"]), e)
+				"trap":
+					return Traps.interact(self, pid, int(target["id"]), e)
 				"beehive":
 					return Bees.interact(self, pid, int(target["id"]), e)
 			if Bees.has_hive(e):
@@ -503,8 +540,12 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 		"voxel":
 			var mc: Vector3i = target["micro"]
 			var b := block_of(mc)
-			if TallGrass.at_block(self, b) >= 0.0 and _in_reach(pid, micro_center(mc)):
+			var grass := TallGrass.at_block(self, b)
+			var litter := LeafLitter.under_trees(self, b) and _in_reach(pid, micro_center(mc))
+			if grass >= 0.0 and _in_reach(pid, micro_center(mc)) and (TallGrass.yield_at(grass) > 0 or not litter):
 				return TallGrass.gather(self, pid, b)
+			if litter:
+				return LeafLitter.gather(self, pid, b)
 			var m := world.get_micro(mc.x, mc.y, mc.z)
 			var left := 0
 			for v in world.get_cells(b.x, b.y, b.z):
@@ -547,17 +588,16 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 			return HotStones.add_food(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "rack":
 			return DryingRacks.add(self, pid, int(target["id"]), fe, addr)
+		if fe.get("type", "") == "storage":
+			return Storage.put(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "mortar":
 			return Mortars.add(self, pid, int(target["id"]), fe, addr)
-		if fe.get("type", "") == "store":
-			return FoodStores.add(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "beehive" and item == "beeswax":
 			return Bees.bait(self, pid, int(target["id"]), fe, addr)
-	if FoodStores.is_box_item(item):
-		return FoodStores.set_down_box(self, pid, addr, target)
-	if FoodStores.is_lining(item) and target.get("kind", "") == "voxel" and target.get("normal", Vector3i.ZERO) == Vector3i(0, 1, 0) \
-			and FoodStores.is_pit_floor(self, target["micro"]) and count_item(pid, item) >= FoodStores.lining_count(item):
-		return FoodStores.line_pit(self, pid, addr, target)
+	if Traps.is_trap_item(item):
+		return Traps.set_trap(self, pid, addr, target)
+	if Storage.wants_pit(self, pid, item, target):
+		return Storage.line_pit(self, pid, addr, target)
 	if Mortars.is_mortar_item(item):
 		return Mortars.set_down(self, pid, addr, target)
 	if Bees.is_hive_item(item):
@@ -566,6 +606,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Embers.not_here(self, pid, addr)
 	if DryingRacks.is_rack_item(item):
 		return DryingRacks.set_up(self, pid, addr, target)
+	if Storage.is_placeable(item):
+		return Storage.set_down(self, pid, addr, target)
 	if WaterContainers.holds_water(item):
 		if target.get("kind", "") == "water":
 			if HotStones.is_vessel_item(item) and WaterContainers.water_l(st) >= WaterContainers.capacity(item) - 0.001:
@@ -584,6 +626,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Workpieces.place(self, pid, addr, target)
 	if target.get("kind", "") != "voxel":
 		return _fail(pid, "Aim at the ground or a block face.")
+	if Shapes.is_shape_item(item):
+		return Shapes.place(self, pid, addr, item, target)
 	if ItemDefs.places_block(item) >= 0:
 		return Digging.place_block(self, pid, addr, item, target)
 	if ItemDefs.places_cell(item) >= 0:
@@ -628,9 +672,10 @@ func _pickup(pid: int, id: int, e: Dictionary) -> Dictionary:
 
 ## Move units between slots (merge, move into an empty slot, or swap).
 func request_move(pid: int, from: String, to: String, count := -1) -> Dictionary:
-	var why := Inventory.move(inventory(pid), from, to, count)
+	var why := Inventory.move(Storage.view(self, pid), from, to, count)
 	if why != "":
 		return _fail(pid, why)
+	Storage.touched(self, pid, from, to)
 	inventory_changed.emit(pid)
 	return {"ok": true, "action": "move"}
 
@@ -645,11 +690,33 @@ func request_select(pid: int, index: int) -> Dictionary:
 
 ## Shift-click: send a stack between the hotbar and the basket.
 func request_quick_move(pid: int, addr: String) -> Dictionary:
-	var why := Inventory.quick_move(inventory(pid), addr)
+	var v := Storage.view(self, pid)
+	var why := Inventory.quick_move(v, addr)
 	if why != "":
 		return _fail(pid, why)
+	Storage.touched(self, pid, addr, "store:0" if v.has("store") else addr)
 	inventory_changed.emit(pid)
 	return {"ok": true, "action": "move"}
+
+
+## The inventory as the inventory panel sees it: with the open storage's
+## slots as "store:N" (see Storage.view). Read-only for callers.
+func inventory_view(pid: int) -> Dictionary:
+	return Storage.view(self, pid)
+
+
+## Close the open storage (the panel was closed).
+func request_store_close(pid: int) -> Dictionary:
+	Storage.close(self, pid)
+	return {"ok": true, "action": "close_storage"}
+
+
+## Pick the open storage back up (with its contents if it is small enough).
+func request_store_take_up(pid: int) -> Dictionary:
+	var r := Storage.take_up(self, pid)
+	if r.get("ok", false):
+		inventory_changed.emit(pid)
+	return r
 
 
 # --------------------------------------------------------------------------
@@ -703,7 +770,8 @@ func debug_skip_hours(pid: int, h: float) -> void:
 func to_save() -> Dictionary:
 	settle_all()
 	return {"players": players.duplicate(true), "work": work.duplicate(), "cured_until": cured_until,
-		"survived_until": survived_until, "grass": TallGrass.to_save(grass)}
+		"survived_until": survived_until, "grass": TallGrass.to_save(grass), "flow": WaterFlow.to_save(flow),
+		"floated_until": floated_until}
 
 
 func from_save(d: Dictionary) -> void:
@@ -712,11 +780,15 @@ func from_save(d: Dictionary) -> void:
 	cured_until = float(d.get("cured_until", -1.0))
 	survived_until = float(d.get("survived_until", -1.0))
 	grass = TallGrass.from_save(d.get("grass"))
+	flow = WaterFlow.from_save(d.get("flow"))
+	floated_until = float(d.get("floated_until", -1.0))
+	world.take_edits()
 	_settle_next = {}
 	for pid in players:
 		players[pid]["last_swing"] = -100000
 		players[pid]["last_sip"] = -100000
 		players[pid]["move_m"] = 0.0
+		players[pid].erase("open_store")
 		inventory_changed.emit(pid)
 	_update_time_scale()
 

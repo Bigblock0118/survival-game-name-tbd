@@ -5,6 +5,9 @@ extends PanelContainer
 ##   Shift+click: send the stack between hotbar and basket.
 ##   Right-click: split the stack in half into a free slot.
 ##   Drag onto "Drop on the ground" to drop it. Hover for the details.
+##   Opened from placed storage (E on a basket or box), it also shows the
+##   storage's slot grid on top ("store:N"); shift-click moves stacks between
+##   the storage and what you carry.
 ## Every change goes through GameAuthority requests.
 
 var authority: GameAuthority
@@ -18,6 +21,11 @@ var _pack_title: Label
 var _hotbar_row: HBoxContainer
 var _load: Label
 var _details: Label
+var _store_box: VBoxContainer
+var _store_title: Label
+var _store_grid: GridContainer
+var _store_item := ""
+var _take: Button
 
 
 func setup(a: GameAuthority, p: Player) -> void:
@@ -33,7 +41,7 @@ func setup(a: GameAuthority, p: Player) -> void:
 	title.add_theme_font_size_override("font_size", 20)
 	outer.add_child(title)
 	var hint := Label.new()
-	hint.text = "Drag to move  ·  Ctrl+drag moves one  ·  Shift+click: hotbar <-> basket  ·  Right-click splits  ·  Tab / Esc closes"
+	hint.text = "Drag to move  ·  Ctrl+drag moves one  ·  Shift+click: hotbar <-> basket (or <-> open storage)  ·  Right-click splits  ·  Tab / Esc closes"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.modulate = Color(1, 1, 1, 0.65)
 	outer.add_child(hint)
@@ -43,6 +51,27 @@ func setup(a: GameAuthority, p: Player) -> void:
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 8)
 	cols.add_child(left)
+	# Open storage (a placed basket or box): its slot grid on top.
+	_store_box = VBoxContainer.new()
+	_store_box.add_theme_constant_override("separation", 4)
+	left.add_child(_store_box)
+	var store_head := HBoxContainer.new()
+	store_head.add_theme_constant_override("separation", 12)
+	_store_box.add_child(store_head)
+	_store_title = _caption("")
+	store_head.add_child(_store_title)
+	_take = Button.new()
+	var take := _take
+	take.text = "Pick it up"
+	take.focus_mode = Control.FOCUS_NONE
+	take.pressed.connect(_on_take_up)
+	store_head.add_child(take)
+	_store_grid = GridContainer.new()
+	_store_grid.add_theme_constant_override("h_separation", 4)
+	_store_grid.add_theme_constant_override("v_separation", 4)
+	_store_box.add_child(_store_grid)
+	_store_box.add_child(HSeparator.new())
+	_store_box.visible = false
 	# Back + basket.
 	var back_row := HBoxContainer.new()
 	back_row.add_theme_constant_override("separation", 12)
@@ -117,13 +146,25 @@ func open() -> void:
 	position = ((get_viewport_rect().size - size) * 0.5).round()
 
 
+## Open on placed storage (E on it): its grid shows above your own.
+func open_store() -> void:
+	open()
+
+
 func close() -> void:
 	visible = false
 	hovered = ""
+	authority.request_store_close(pid)
+
+
+func _on_take_up() -> void:
+	authority.request_store_take_up(pid)
+	refresh()
 
 
 func refresh() -> void:
-	var inv := authority.inventory(pid)
+	var inv := authority.inventory_view(pid)
+	_refresh_store(inv)
 	# Basket slots depend on what is worn.
 	var n := Inventory.pack(inv).size()
 	var have := _pack_grid.get_child_count()
@@ -141,6 +182,30 @@ func refresh() -> void:
 	_load.text = "Load %s   speed x%.2f%s" % [Units.mass(w), authority.speed_factor(pid),
 		"" if authority.can_sprint(pid) else "   (too heavy to sprint)"]
 	_show_details()
+	size = get_combined_minimum_size()
+
+
+## Rebuild the storage grid when what is open changes.
+func _refresh_store(inv: Dictionary) -> void:
+	var store: Array = inv.get("store", [])
+	var e := authority.entities.get_entity(Storage.open_id(authority, pid)) if inv.has("store") else {}
+	var item := ""
+	if not e.is_empty():
+		item = ("pit:" + str(e["pit"])) if Storage.is_pit(e) else str(e["item"]["item"])
+	if item != _store_item or _store_grid.get_child_count() != store.size():
+		for c in _store_grid.get_children():
+			_slots.erase((c as ItemSlot).addr)
+			c.free()
+		_store_item = item
+		if item != "":
+			_store_grid.columns = Storage.grid_of(e).x
+			for i in store.size():
+				_store_grid.add_child(_new_slot("store:%d" % i))
+	_store_box.visible = item != ""
+	if item != "":
+		var g := Storage.grid_of(e)
+		_store_title.text = "%s (%d x %d, %d of %d used)" % [Storage.name_of(e), g.x, g.y, Storage.used(e), store.size()]
+		_take.text = "Take up the lining" if Storage.is_pit(e) else "Pick it up"
 
 
 func _on_dropped(from: String, to: String, count: int) -> void:
@@ -149,7 +214,7 @@ func _on_dropped(from: String, to: String, count: int) -> void:
 
 
 func _on_clicked(addr: String, button: int, shift: bool, _ctrl: bool) -> void:
-	var inv := authority.inventory(pid)
+	var inv := authority.inventory_view(pid)
 	var st = Inventory.get_slot(inv, addr)
 	if st == null:
 		return
@@ -193,7 +258,7 @@ static func empty_help() -> String:
 
 
 func _show_details() -> void:
-	var st = Inventory.get_slot(authority.inventory(pid), hovered) if hovered != "" else null
+	var st = Inventory.get_slot(authority.inventory_view(pid), hovered) if hovered != "" else null
 	if st == null:
 		_details.text = empty_help()
 		return

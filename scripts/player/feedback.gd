@@ -1,7 +1,7 @@
 class_name ActionFeedback
 extends Node3D
-## Placeholder "game feel" so action pacing can be judged: a held-tool model
-## that swings, hit particles in the material's colour, and simple sounds
+## Placeholder "game feel" so action pacing can be judged: a textured held
+## tool or item that swings, hit particles in the material's colour, and simple sounds
 ## synthesised at startup (no audio files). Real art and audio come later.
 
 const RATE := 22050
@@ -15,6 +15,7 @@ var _tool_root: Node3D
 var _tool_pivot: Node3D
 var _tool_id := ""
 var _tween: Tween
+var _textures: Texture2DArray   # built once, on the first textured held part
 
 
 func setup(camera: Camera3D) -> void:
@@ -124,51 +125,119 @@ func set_tool(tool_id: String) -> void:
 	_tool_id = tool_id
 	for c in _tool_pivot.get_children():
 		c.queue_free()
-	var wood := Color(0.55, 0.40, 0.25)
-	var stone := Color(0.45, 0.44, 0.46)
+	# Parts are sized in metres and textured from the shared texture array
+	# (surface_textured.gdshader, projected from three sides), like the
+	# built pieces in the world.
+	var wood := ["surface.wood", Color(0.55, 0.40, 0.25), Color(0.82, 0.74, 0.64)]
+	var bark := ["bark.birch", Color(0.8, 0.78, 0.72), Color(0.9, 0.9, 0.9)]
+	var haft := ["surface.wood", Color(0.5, 0.38, 0.26), Color(0.66, 0.55, 0.44)]
+	var chert := ["detail.stone", Color(0.34, 0.33, 0.37), Color(0.42, 0.41, 0.46)]
+	var stone := ["surface.stone", Color(0.45, 0.44, 0.46), Color(0.9, 0.9, 0.9)]
+	var cord := ["detail.fibre", Color(0.6, 0.5, 0.36), Color(0.78, 0.66, 0.48)]
+	var skin := ["detail.soft", Color(0.78, 0.60, 0.48), Color(0.98, 0.76, 0.62)]
+	var model := HeldModels.build(tool_id, _material)   # tools: jointed, textured models
+	if model != null:
+		_tool_pivot.add_child(model)
+		return
 	match tool_id:
 		"hands":
-			_part(BoxMesh.new(), Vector3(0.09, 0.09, 0.16), Vector3(0, 0, 0), Vector3.ZERO, Color(0.78, 0.60, 0.48))
+			_part(BoxMesh.new(), Vector3(0.09, 0.09, 0.16), Vector3(0, 0, 0), Vector3.ZERO, skin)
 		"digging_stick_improvised", "digging_stick_basic", "digging_stick_refined":
-			_part(CylinderMesh.new(), Vector3(0.025, 0.9, 0.025), Vector3(0, 0.15, -0.1), Vector3(-35, 0, 0), wood)
+			_part(CylinderMesh.new(), Vector3(0.022, 0.9, 0.022), Vector3(0, 0.15, -0.1), Vector3(-35, 0, 0), haft)
+			if tool_id != "digging_stick_improvised":   # a carved point (fire-hardened: dark)
+				var tip := wood if tool_id == "digging_stick_basic" else ["surface.char", Color(0.25, 0.18, 0.12), Color(1.4, 1.3, 1.2)]
+				_part(CylinderMesh.new(), Vector3(0.022, 0.12, 0.0), Vector3(0, 0.51 * 0.82 + 0.15, -0.1 - 0.51 * 0.57), Vector3(-35, 0, 0), tip)
 		"wooden_spade":
-			_part(CylinderMesh.new(), Vector3(0.025, 0.8, 0.025), Vector3(0, 0.12, -0.05), Vector3(-35, 0, 0), wood)
-			_part(BoxMesh.new(), Vector3(0.16, 0.22, 0.03), Vector3(0, -0.2, 0.17), Vector3(-35, 0, 0), wood.darkened(0.15))
+			_part(CylinderMesh.new(), Vector3(0.022, 0.8, 0.022), Vector3(0, 0.12, -0.05), Vector3(-35, 0, 0), haft)
+			_part(BoxMesh.new(), Vector3(0.16, 0.22, 0.03), Vector3(0, -0.2, 0.17), Vector3(-35, 0, 0), wood)
 		"hammerstone":
-			_part(SphereMesh.new(), Vector3(0.11, 0.09, 0.1), Vector3(0, 0, -0.02), Vector3.ZERO, stone)
+			_part(SphereMesh.new(), Vector3(0.055, 0.045, 0.05), Vector3(0, 0, -0.02), Vector3.ZERO, stone)
 		"stone_hand_axe":
 			# A hand axe has no handle: a shaped stone held in the hand.
-			_part(BoxMesh.new(), Vector3(0.05, 0.10, 0.15), Vector3(0, 0.02, -0.06), Vector3(-30, 0, 0), stone.darkened(0.2))
+			_part(BoxMesh.new(), Vector3(0.05, 0.10, 0.15), Vector3(0, 0.02, -0.06), Vector3(-30, 0, 0), chert)
 		"hafted_stone_axe":
-			_part(CylinderMesh.new(), Vector3(0.025, 0.55, 0.025), Vector3(0, 0.08, -0.05), Vector3(-30, 0, 0), wood)
-			_part(BoxMesh.new(), Vector3(0.04, 0.12, 0.16), Vector3(0, 0.3, -0.2), Vector3(-30, 0, 0), stone.darkened(0.2))
+			_part(CylinderMesh.new(), Vector3(0.02, 0.55, 0.02), Vector3(0, 0.08, -0.05), Vector3(-30, 0, 0), haft)
+			_part(BoxMesh.new(), Vector3(0.04, 0.12, 0.16), Vector3(0, 0.3, -0.2), Vector3(-30, 0, 0), chert)
+			_part(CylinderMesh.new(), Vector3(0.026, 0.06, 0.026), Vector3(0, 0.3, -0.12), Vector3(-30, 0, 0), cord)
+		"stone_knife":
+			_part(CylinderMesh.new(), Vector3(0.018, 0.12, 0.018), Vector3(0, -0.02, 0), Vector3(-60, 0, 0), haft)
+			_part(BoxMesh.new(), Vector3(0.012, 0.03, 0.1), Vector3(0, 0.03, -0.1), Vector3(-60, 0, 0), chert)
+		"tongs":
+			for sx in [-0.012, 0.012]:
+				_part(CylinderMesh.new(), Vector3(0.01, 0.45, 0.01), Vector3(sx, 0.08, -0.12), Vector3(-40, 0, sx * 300.0), ["surface.wood", Color(0.5, 0.6, 0.35), Color(0.7, 0.85, 0.6)])
+		"fire_drill":
+			_part(CylinderMesh.new(), Vector3(0.012, 0.45, 0.012), Vector3(0, 0.1, -0.08), Vector3(-25, 0, 0), wood)
+		"bow_drill":
+			_part(CylinderMesh.new(), Vector3(0.014, 0.6, 0.014), Vector3(0, 0.05, -0.12), Vector3(0, 0, 80), haft)
+			_part(CylinderMesh.new(), Vector3(0.012, 0.35, 0.012), Vector3(0, 0.1, -0.12), Vector3(-20, 0, 0), wood)
 		_:
-			# Held non-tool item: a lump in its own colour.
-			_part(BoxMesh.new(), Vector3(0.16, 0.12, 0.16), Vector3(0, 0, -0.05), Vector3.ZERO, ItemDefs.color(tool_id))
+			# Any other item: its ground shape, scaled to the hand, with its
+			# colour over the matching detail texture.
+			var shape := EntityViews.shape_of(tool_id)
+			var mesh := EntityViews._shape_mesh(shape)
+			var col := ItemDefs.color(tool_id)
+			var d := GameData.item(tool_id)
+			if d.has("look") and d["look"].has("color"):
+				var c: Array = d["look"]["color"]
+				col = Color(float(c[0]), float(c[1]), float(c[2]))
+			var mi := MeshInstance3D.new()
+			mi.mesh = mesh
+			mi.material_override = _material(["detail." + EntityViews.ground_detail(tool_id), col, col * 1.25])
+			var fit := 0.16 / maxf(0.05, mesh.get_aabb().get_longest_axis_size())
+			mi.scale = Vector3.ONE * minf(1.0, fit) if not shape in ["rod", "bundle", "log"] else Vector3.ONE * minf(1.0, 0.35 / mesh.get_aabb().size.y)
+			mi.position = Vector3(0, 0, -0.05)
+			mi.rotation_degrees = Vector3(-30, 0, 0) if shape in ["rod", "bundle", "log"] else Vector3.ZERO
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_tool_pivot.add_child(mi)
 
 
-func _part(mesh: PrimitiveMesh, size: Vector3, pos: Vector3, rot_deg: Vector3, color: Color) -> void:
-	if mesh is CylinderMesh:
-		(mesh as CylinderMesh).top_radius = 1.0
-		(mesh as CylinderMesh).bottom_radius = 1.0
-		(mesh as CylinderMesh).height = 1.0
-		(mesh as CylinderMesh).radial_segments = 6
-	elif mesh is SphereMesh:
-		(mesh as SphereMesh).radius = 1.0
-		(mesh as SphereMesh).height = 2.0
-		(mesh as SphereMesh).radial_segments = 8
-		(mesh as SphereMesh).rings = 4
+## One part of a held model, sized in metres: a box (size), a cylinder
+## (radius, height; a zero third value makes it a cone tip) or a sphere
+## (radii). look = [texture key, flat colour, tint].
+func _part(mesh: PrimitiveMesh, size: Vector3, pos: Vector3, rot_deg: Vector3, look: Array) -> void:
 	var mi := MeshInstance3D.new()
+	if mesh is CylinderMesh:
+		var cm := mesh as CylinderMesh
+		cm.bottom_radius = size.x
+		cm.top_radius = size.z
+		cm.height = size.y
+		cm.radial_segments = 8
+	elif mesh is SphereMesh:
+		var sm := mesh as SphereMesh
+		sm.radius = size.x
+		sm.height = size.y * 2.0
+		sm.radial_segments = 10
+		sm.rings = 5
+		mi.scale = Vector3(1, 1, size.z / size.x)
+	elif mesh is BoxMesh:
+		(mesh as BoxMesh).size = size
 	mi.mesh = mesh
-	mi.scale = size
 	mi.position = pos
 	mi.rotation_degrees = rot_deg
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.roughness = 1.0
-	mi.material_override = mat
+	mi.material_override = _material(look)
 	_tool_pivot.add_child(mi)
+
+
+## A textured material for a held part, or the flat colour when the texture
+## has no art. Close to the eye, so the texture repeats every 12.5 cm.
+func _material(look: Array) -> Material:
+	var layer := BlockTextures.entity_layer(String(look[0]))
+	if layer < 0:
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = look[1]
+		mat.roughness = 1.0
+		return mat
+	if _textures == null:
+		_textures = BlockTextures.texture_array()
+	var m := ShaderMaterial.new()
+	m.shader = load(EntityViews.SURFACE_SHADER)
+	m.set_shader_parameter("textures", _textures)
+	m.set_shader_parameter("layer", float(layer))
+	m.set_shader_parameter("flat_colour", look[1])
+	m.set_shader_parameter("tint", look[2])
+	m.set_shader_parameter("tiles", 8.0)
+	return m
 
 
 ## Quick strike: snap down to the impact, then recover over the swing time.

@@ -1,0 +1,121 @@
+class_name Butchery
+extends RefCounted
+## Butchery (M4.1, first draft; decided by Block: a butcher action on the
+## sharp flake and the hand axe, a carcass worked in ordered steps such as
+## skin, gut, joint). Hold left click on a carcass with a butcher tool; each
+## step takes its swings (divided by the tool's butcher speed) and gives its
+## items. The carcass spoils like raw meat, and the meat and fat taken from
+## it keep its freshness. Called through GameAuthority. Numbers in
+## data/animals.json "carcass" and the tools' butcher entries.
+##
+## Entity: {"type": "carcass", "species", "kind" (carcass key), "pos", "yaw",
+## "step", "work", "spoil"}.
+
+
+static func carcass_cfg(kind: String) -> Dictionary:
+	return GameData.animals_cfg("carcass").get(kind, {})
+
+
+static func make(animal: Dictionary) -> Dictionary:
+	var kind: String = Animals.spec(animal["species"])["carcass"]
+	var pos: Vector3 = animal["pos"]
+	return {"type": "carcass", "species": animal["species"], "kind": kind, "pos": pos,
+		"yaw": float(animal.get("yaw", 0.0)), "step": 0, "work": 0, "spoil": 0.0}
+
+
+static func steps(e: Dictionary) -> Array:
+	return carcass_cfg(e["kind"]).get("steps", [])
+
+
+static func current(e: Dictionary) -> Dictionary:
+	var s := steps(e)
+	var i := int(e["step"])
+	return s[i] if i < s.size() else {}
+
+
+static func can_butcher(tool_id: String) -> bool:
+	return ToolDefs.tool_data(tool_id).has("butcher")
+
+
+static func _spec(tool_id: String) -> Dictionary:
+	return ToolDefs.tool_data(tool_id).get("butcher", {})
+
+
+static func swing_seconds(tool_id: String, q: float) -> float:
+	return float(_spec(tool_id).get("swing", 0.7)) / Quality.tool_speed(q)
+
+
+static func swings_needed(e: Dictionary, tool_id: String) -> int:
+	var st := current(e)
+	return maxi(1, ceili(float(st.get("swings", 1)) / maxf(0.1, float(_spec(tool_id).get("speed", 1.0))) - 0.0001))
+
+
+static func swing(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float) -> Dictionary:
+	if not can_butcher(tool_id):
+		return a._fail(pid, "Butcher it with a sharp edge: a sharp flake, stone knife, scraper or hand axe.")
+	var st := current(e)
+	if st.is_empty():
+		return a._fail(pid, "")
+	if not a._rate_ok(pid, swing_seconds(tool_id, q)):
+		return {"ok": false, "reason": "rate"}
+	var need := swings_needed(e, tool_id)
+	e["work"] = int(e["work"]) + 1
+	var res := {"ok": true, "action": "butcher", "verb": st["verb"], "progress": float(e["work"]) / need}
+	if int(e["work"]) < need:
+		a.entities.changed(id)
+		a._wear_held(pid, tool_id, -1, res)
+		return res
+	e["work"] = 0
+	e["step"] = int(e["step"]) + 1
+	var got := PackedStringArray()
+	var dropped := false
+	for g in st.get("gives", []):
+		var out := Quality.make_stack(str(g[0]), int(g[1]))
+		if Spoilage.perishable(out["item"]):
+			out["spoil"] = float(e["spoil"])
+			if Spoilage.frac(out) >= 2.0:
+				Spoilage.rot(out)
+		got.append("%d %s" % [int(g[1]), ItemDefs.item_name(out["item"]).to_lower()])
+		var n := a.give_stack(pid, out)
+		if n < int(out["count"]):
+			var rest := out.duplicate(true)
+			rest["count"] = int(out["count"]) - n
+			a._spawn_item(rest, e["pos"])
+			dropped = true
+	res["completed"] = st["verb"]
+	if int(e["step"]) >= steps(e).size():
+		a.entities.remove(id)
+		res["used_up"] = true
+	else:
+		a.entities.changed(id)
+	var msg := "%s: done." % st["verb"]
+	if not got.is_empty():
+		msg = "%s: you get %s." % [st["verb"], ", ".join(got)]
+	if not current(e).is_empty():
+		msg += "  Next: %s." % str(current(e)["verb"]).to_lower()
+	if dropped:
+		msg += "  What didn't fit is on the ground."
+	a.feedback.emit(pid, msg)
+	a._wear_held(pid, tool_id, -1, res)
+	return res
+
+
+## Spoil a carcass lying out by `hours` (air temperature only).
+static func spoil(a: GameAuthority, e: Dictionary, hours: float) -> bool:
+	var before := float(e["spoil"])
+	var st := {"item": carcass_cfg(e["kind"])["spoils_as"], "count": 1, "spoil": before}
+	Spoilage.advance(st, hours, Spoilage.temp_mult(Survival.air_c(a.clock.hours)))
+	e["spoil"] = float(st.get("spoil", 2.0)) if st["item"] != Spoilage.cfg()["rotten_item"] else 2.0
+	return int(before) != int(e["spoil"])
+
+
+static func describe(e: Dictionary) -> String:
+	var t := "%s carcass" % str(Animals.spec(e["species"]).get("name", e["species"]))
+	var st := current(e)
+	if not st.is_empty():
+		t += " (next: %s)" % str(st["verb"]).to_lower()
+	if float(e["spoil"]) >= 2.0:
+		t += ", rotten"
+	elif float(e["spoil"]) >= 1.0:
+		t += ", going off"
+	return t

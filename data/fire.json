@@ -57,7 +57,7 @@
 	"_woodpile_about": "Wood dries only stacked in a woodpile (decided by Block). Right-click firewood onto the ground to start one; right-click any wood (raw timber, firewood, kindling, scraps, sticks) onto it to stack it; E takes back the driest piece. A pile holds up to woodpile_max_kg. Rain doesn't exist yet: when weather comes, a pile has to be out of the rain.",
 	"woodpile_max_kg": 36.0,
 	"_harden_about": "Fire-hardening (decided by Block): right-click a digging stick (harden_items) onto a fire's embers to lay its point in them (up to max_hardening at once; refused on an open flame). After harden_minutes on the embers it is hardened: quality + harden_q_bonus (up to its stage ceiling) and harden_dur_mult times the durability. Past char_minutes it chars instead: quality x (1 - char_q_loss). If the fire flares up, it heats harden_flame_rate times as fast. E takes it off; unfinished progress is kept on the stick. Re-edging carves the hardened wood away.",
-	"harden_items": ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined"],
+	"harden_items": ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spear"],
 	"harden_minutes": 10,
 	"char_minutes": 25,
 	"harden_flame_rate": 3.0,
@@ -74,7 +74,7 @@
 	"rack_food_sun_mult": 1.5,
 	"rack_food_fire_mult": 1.5,
 	"rack_food_spoil_mult": 0.35,
-	"woodpile_items": ["billet", "firewood", "kindling", "wood_scraps", "stick"],
+	"woodpile_items": ["billet", "firewood", "kindling", "wood_scraps", "stick", "plank"],
 
 	"_ash_about": "Fire pit and ash (decided by Block). A burned-out fire leaves its pit (cold ashes), so it's easy to relight. Every piece that burns leaves ash_per_kg kg of ash per kg of wood. At ash_max_kg the fire is choked: nothing new catches and it can't be lit until the ash is cleared. Swing a wooden spade (its tool 'ash' entry) at a cold pit: each swing takes up to ash_per_scoop kg, given as one wood ash (fertilizer later). A swing at a pit with no ash left fills it in (the pit is removed).",
 	"ash_per_kg": 0.05,

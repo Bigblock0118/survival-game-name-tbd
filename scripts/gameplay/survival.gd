@@ -51,7 +51,7 @@ static func new_vitals() -> Dictionary:
 	return {"core": float(cfg("body")["normal_c"]), "wet": 0.0, "water": float(cfg("hydration")["start"]),
 		"kcal": float(n["start_kcal"]), "groups": groups, "stomach": 0.0,
 		"awake": float(cfg("fatigue")["start_awake"]), "asleep": false, "zero_water_h": 0.0, "starving_h": 0.0,
-		"health": float(cfg("health")["start"])}
+		"health": float(cfg("health")["start"]), "breath": 100.0, "drowning_h": 0.0}
 
 
 ## Meters after death: fresh warmth and rest, part-filled water and food.
@@ -177,8 +177,8 @@ static func comfort_c(v: Dictionary) -> float:
 	c += float(cfg("wetness")["comfort_penalty_c"]) * float(v["wet"]) / 100.0
 	for e in [food_stage(v)] + _low_group_defs(v):
 		c += float((e as Dictionary).get("comfort_c", 0.0))
-	if v.get("asleep", false):
-		c += float(b["sleep_comfort_penalty_c"])
+	if v.get("asleep", false) and not v.get("bedding", false):
+		c += float(b["sleep_comfort_penalty_c"])   # bare ground; bedding (Shapes) spares it
 	return c
 
 
@@ -231,6 +231,7 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 		d = heat - float(b["cool_per_c_hour"]) * (comfort - felt)
 	else:
 		d = float(b["warm_per_hour"]) + heat
+	d -= water_chill_per_hour(depth)
 	v["core"] = minf(normal, float(v["core"]) + d * dt)
 
 	# Hydration.
@@ -265,8 +266,23 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 			v["asleep"] = true
 			events.append({"kind": "collapse", "text": "Exhausted, you collapse and fall asleep where you stand."})
 
+	# Breath (asked for by Block with swimming): it runs down while your head
+	# is under water and comes back in the air; with none left you drown.
+	var wa := cfg("water")
+	var br0 := float(v.get("breath", 100.0))
+	var br := br0
+	if bool(ctx.get("head_under", false)):
+		br -= 100.0 * dt * 60.0 / float(wa["breath_minutes"])
+	else:
+		br += 100.0 * dt * 60.0 / float(wa["breath_recover_minutes"])
+	br = clampf(br, 0.0, 100.0)
+	v["breath"] = br
+	v["drowning_h"] = float(v.get("drowning_h", 0.0)) + dt if br <= 0.0 else 0.0
+	if br0 > 30.0 and br <= 30.0:
+		events.append({"kind": "breath", "text": "You're running out of breath. Get to the surface!"})
+	events.append_array(UnsafeWater.step(v, dt))
 	# Health recovers slowly while fed, watered, warm and rested.
-	if food_stage(v).is_empty() and water_stage(v).is_empty() and float(v["core"]) >= float(b["shiver_below"]) \
+	if not UnsafeWater.is_ill(v) and food_stage(v).is_empty() and water_stage(v).is_empty() and float(v["core"]) >= float(b["shiver_below"]) \
 			and (asleep or rest_stage(v).is_empty()):
 		v["health"] = minf(100.0, health(v) + float(cfg("health")["recover_per_hour"]) * dt)
 
@@ -280,12 +296,24 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 		cause = "thirst"
 	elif float(v["starving_h"]) >= float(nu["fatal_hours_starving"]):
 		cause = "starvation"
+	elif float(v.get("drowning_h", 0.0)) * 60.0 >= float(wa["drown_minutes"]):
+		cause = "drowning"
 	if cause != "":
 		events.append({"kind": "death", "cause": cause})
 	return events
 
 
 ## How wet standing in water this deep (metres) gets you: 0 at the surface,
+## Extra core cooling per game hour from standing or swimming in cold water
+## (asked for by Block): full at soaked_depth_m, less the shallower you stand.
+static func water_chill_per_hour(depth_m: float) -> float:
+	if depth_m <= 0.0:
+		return 0.0
+	var w: Dictionary = cfg("water")
+	var s := clampf(depth_m / float(cfg("wetness")["soaked_depth_m"]), 0.0, 1.0)
+	return s * float(w["cool_per_c_hour"]) * maxf(0.0, float(w["skin_c"]) - float(w["water_c"]))
+
+
 ## 100 at soaked_depth_m (chest height) or deeper.
 static func wet_cap(depth_m: float) -> float:
 	return 100.0 * clampf(depth_m / float(cfg("wetness")["soaked_depth_m"]), 0.0, 1.0)

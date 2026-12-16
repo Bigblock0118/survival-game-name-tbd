@@ -1,0 +1,44 @@
+{
+	"_about": "Animals (M4.1, first draft; the animal milestone decided by Block). Rules in Animals (spawning, moving, fleeing, wolves), Hunting (hits and throws) and Butchery (carcasses). Every number here is a first-draft choice, open to change.",
+	"_spawn_about": "Animals are kept near each player: every check_s seconds, a species with fewer than max_near alive within despawn_m of a player gets one new animal radius_min_m..radius_max_m away, on a spot that suits its habitat (open: few trees within 6 m; forest: trees within 6 m; water: a water cell at least min_water_depth_m deep; any). Animals further than despawn_m from every player leave the world. Species with 'night' only appear between night_from and night_to (hours of day), on nights that roll under night_chance, from first_day on.",
+	"spawn": {"radius_min_m": 24, "radius_max_m": 48, "despawn_m": 80, "check_s": 4.0, "tries": 8, "min_water_depth_m": 0.5},
+	"_species_about": "hp: hit points. walk/run: m per second. flee_m: a player this close makes it run (rest_flee_mult times as close while resting outside active hours). active: [from, to] hours of day it moves about. size: [length, height, width] m. carcass: butchery steps when killed. Wolves: sense_m (finds a player), bite_damage health every bite_s within bite_m, fire_fear_m (keeps that far from a burning fire), gives up after taking flee_after_hits hits or below flee_hp share of hp.",
+	"species": {
+		"hare": {"name": "Hare", "habitat": "open", "max_near": 3, "hp": 8, "walk": 1.0, "run": 9.0, "flee_m": 10.0, "rest_flee_mult": 0.4,
+			"active": [17, 9], "size": [0.5, 0.3, 0.22], "color": [0.55, 0.47, 0.36], "carcass": "hare"},
+		"grouse": {"name": "Grouse", "habitat": "forest", "max_near": 2, "hp": 5, "walk": 0.6, "run": 8.0, "flee_m": 4.0, "rest_flee_mult": 0.75,
+			"active": [5, 20], "size": [0.4, 0.3, 0.2], "color": [0.4, 0.32, 0.24], "carcass": "grouse"},
+		"trout": {"name": "Brown trout", "habitat": "water", "max_near": 4, "hp": 4, "walk": 0.5, "run": 3.0, "flee_m": 3.0, "rest_flee_mult": 0.7,
+			"active": [0, 24], "size": [0.35, 0.1, 0.08], "color": [0.48, 0.5, 0.42], "carcass": "trout"},
+		"wolf": {"name": "Wolf", "habitat": "any", "max_near": 1, "hp": 45, "walk": 1.4, "run": 6.5, "flee_m": 0.0, "rest_flee_mult": 1.0,
+			"active": [0, 24], "size": [1.1, 0.8, 0.35], "color": [0.42, 0.4, 0.37], "carcass": "wolf",
+			"night": true, "night_from": 21, "night_to": 5, "night_chance": 0.4, "first_day": 2,
+			"sense_m": 40.0, "bite_m": 1.3, "bite_s": 2.0, "bite_damage": 9.0, "fire_fear_m": 6.0, "flee_after_hits": 2, "flee_hp": 0.5}
+	},
+	"_carcass_about": "Butchery (decided by Block: an ordered skin, gut, joint job on the sharp flake and hand axe). Each step takes 'swings' swings with a butcher tool (fewer with a better tool: swings / tool speed); 'gives' lists [item, count]. A carcass spoils like raw meat ('spoils_as'); meat and fat taken from it keep its freshness.",
+	"carcass": {
+		"hare": {"spoils_as": "meat_raw", "steps": [
+			{"verb": "Skin", "swings": 4, "gives": [["hare_pelt", 1]]},
+			{"verb": "Gut", "swings": 2, "gives": []},
+			{"verb": "Joint", "swings": 4, "gives": [["meat_raw", 2], ["bone", 2], ["sinew", 1]]}]},
+		"grouse": {"spoils_as": "meat_raw", "steps": [
+			{"verb": "Pluck", "swings": 3, "gives": [["feathers", 12]]},
+			{"verb": "Gut", "swings": 2, "gives": []},
+			{"verb": "Joint", "swings": 2, "gives": [["meat_raw", 1], ["bone", 1]]}]},
+		"trout": {"spoils_as": "fish_raw", "steps": [
+			{"verb": "Gut", "swings": 2, "gives": [["fish_raw", 1]]}]},
+		"wolf": {"spoils_as": "meat_raw", "steps": [
+			{"verb": "Skin", "swings": 10, "gives": [["wolf_pelt", 1]]},
+			{"verb": "Gut", "swings": 4, "gives": [["animal_fat", 1]]},
+			{"verb": "Joint", "swings": 10, "gives": [["meat_raw", 6], ["bone", 4], ["sinew", 2], ["animal_fat", 1]]}]}
+	},
+	"_hunting_about": "Hits: a strike or throw does the tool's damage x (damage_q_min + quality / 100 x (1 - damage_q_min)) to an animal; an animal hit and not killed runs. Throws: hit chance is 1 out to sure_share of the tool's range, then falls to far_chance at full range, times moving_mult if the animal is running. A thrown tool lands where it hit or stopped, and is picked up with E.",
+	"hunting": {"damage_q_min": 0.6, "sure_share": 0.4, "far_chance": 0.35, "moving_mult": 0.6, "aim_slack_m": 0.25},
+	"_traps_about": "Traps (M4.1 batch 2; catches decided by Block: a chance per game hour first). Right-click a trap item onto the ground (land traps) or onto water at least min_water_depth_m deep (water traps) to set it. Each game hour it may catch one of the species in 'catch' (chance per hour), if that species lives there (habitat) and is active then. A caught animal waits as a carcass that starts spoiling when caught; E takes it (and lets you take the trap). 'needs' items are used up when set (bait) or kept with the trap and given back ('keeps', the deadfall's stone). A snare's cord can break on a catch: break_chance by the cord's material.",
+	"traps": {
+		"snare": {"water": false, "catch": {"hare": 0.05, "grouse": 0.03}, "break_chance": {"grass": 0.5, "nettle": 0.15, "spruce_root": 0.1, "willow_bast": 0.12, "sinew": 0.05, "default": 0.2}},
+		"deadfall": {"water": false, "catch": {"hare": 0.04, "grouse": 0.04}, "keeps": ["granite_rubble", "limestone_rubble"]},
+		"fish_trap": {"water": true, "catch": {"trout": 0.06}},
+		"gorge_line": {"water": true, "catch": {"trout": 0.08}, "bait": ["meat_raw", "fish_raw", "animal_fat"], "single_use_bait": true}
+	}
+}
