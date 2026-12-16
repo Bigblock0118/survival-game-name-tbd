@@ -281,6 +281,18 @@
 					]
 				},
 				{
+					"id": "boiling",
+					"title": "Boiling in a bark pot",
+					"text": [
+						"[b]What you need:[/b] a {item:bark_container} full of water, and a {entry:fire|fire} that has burned down to embers. Bark survives on glowing coals as long as there's water in it, but it burns in an open flame.",
+						"[b]1. Set it on.[/b] Let the fire burn down to embers, then right-click the filled container onto it. It won't go on a fire that's still burning.",
+						"[b]2. Add food.[/b] Right-click raw food onto the fire: with a pot on it, food goes into the pot instead of roasting. {auto:boiling}",
+						"[b]3. Take it out.[/b] E on the fire takes out the boiled food, then the pot itself with whatever water is left.",
+						"[b]Careful:[/b] if you put wood on the embers and the fire flares up, the bark catches and the pot burns, with anything in it. If it boils dry, it burns through. Embers only last about an hour, so don't wait too long.",
+						"Boiled food is about as filling as roasted, keeps more water, and greens lose a little. Boiling stones in a bigger container comes next."
+					]
+				},
+				{
 					"id": "woodpile",
 					"title": "Firewood and woodpiles",
 					"text": [
@@ -334,6 +346,11 @@
 		"acorn_meal": "Not found in the world yet: foraging is planned for M4, with fire. Get it from the debug menu for now (F6 → Items).",
 		"cattail_root_roasted": "Cook a {item:cattail_root} on a {entry:fire|fire}.",
 		"fish_cooked": "Cook {item:fish_raw} on a {entry:fire|fire}.",
+		"cattail_root_boiled": "Boil a {item:cattail_root} in a bark pot (see {entry:boiling|boiling}).",
+		"ramps_boiled": "Boil {item:ramps} in a bark pot (see {entry:boiling|boiling}).",
+		"dandelion_greens_boiled": "Boil {item:dandelion_greens} in a bark pot (see {entry:boiling|boiling}).",
+		"fish_boiled": "Boil {item:fish_raw} in a bark pot (see {entry:boiling|boiling}).",
+		"meat_boiled": "Boil {item:meat_raw} in a bark pot (see {entry:boiling|boiling}).",
 		"meat_cooked": "Cook {item:meat_raw} on a {entry:fire|fire}.",
 		"chert_core": "Left over when a knap of a chert nodule is ruined with enough stone still on it (see {entry:salvage|salvage}). Strike the last flakes off it."
 	}

@@ -379,6 +379,10 @@ static func auto(name: String) -> String:
 					tl.append("%s: %s" % [link("item:" + iid), Firewood.outputs_text(Firewood.outputs(iid, 50.0, "split", "billet"))])
 			lines.append("One raw timber splits into %d pieces' worth; how many come out as firewood depends on the axe (a better tool gives a little more), and the rest come out as kindling and scraps. At average quality: %s. Wedges and a mallet will split cleaner still." % [
 				int(fs["pieces_per_billet"]), "; ".join(tl)])
+		"boiling":
+			var fb := GameData.fire_cfg()
+			lines.append("A litre of water takes about %d game minutes on the embers to boil; food then boils in %d minutes. A pot holds %d portions per litre, and about %s of water steams away per game hour." % [
+				roundi(float(fb["heat_minutes_per_l"])), roundi(float(fb["boil_minutes"])), roundi(float(fb["portions_per_l"])), Units.volume(float(fb["boil_off_l_per_hour"]))])
 		"ash":
 			var fa := GameData.fire_cfg()
 			lines.append("About %s per %s of wood burned. At %s the fire is choked: nothing new catches and it can't be lit. Once it has gone out, hold the left mouse button on the pit with a %s to scoop out the ash (one %s per spadeful). With no ash left, the spade fills the pit in." % [
@@ -576,6 +580,12 @@ static func _item_text(iid: String) -> String:
 		for other in GameData.items():
 			if GameData.item(other).get("cooks_into", "") == iid:
 				lines.append("[b]Made by cooking:[/b] %s over a %s." % [link("item:" + other), link("entry:fire", "fire")])
+		var boils: String = d.get("boils_into", "")
+		if boils != "":
+			lines.append("[b]Boiled:[/b] becomes %s, %d kcal. Put it in a bark pot of water on the embers (see %s)." % [link("item:" + boils), int(Survival.food_of(boils).get("kcal", 0)), link("entry:boiling", "boiling")])
+		for other in GameData.items():
+			if GameData.item(other).get("boils_into", "") == iid:
+				lines.append("[b]Made by boiling:[/b] %s in a bark pot (see %s)." % [link("item:" + other), link("entry:boiling", "boiling")])
 	var how := _how_to_get(iid)
 	if how != "":
 		lines.append("[b]How to get it:[/b] " + how)

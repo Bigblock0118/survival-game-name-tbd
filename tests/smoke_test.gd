@@ -70,6 +70,7 @@ func _run() -> void:
 	_test_m4_firewood(_find_flat_site(200, 140))
 	_test_m4_fire_pit(_find_flat_site(200, 140))
 	_test_m4_water_containers(_find_flat_site(200, 140))
+	_test_m4_boiling(_find_flat_site(200, 140))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_save_load(site)
@@ -2361,6 +2362,76 @@ func _test_m4_water_containers(site: Vector3i) -> void:
 		"away from water, right-click drinks it: %d sips, +%d water" % [sips, roundi(float(authority.vitals(1)["water"]) - 40.0)])
 	var d2 := authority.request_place(1, "", top)
 	check(not d2.get("ok", true) and str(d2.get("reason", "")).contains("empty"), "then it's empty (%s)" % d2.get("reason", ""))
+	_clear_inv()
+	authority.survival_frozen = false
+
+
+func _test_m4_boiling(site: Vector3i) -> void:
+	print("-- M4 boiling: a bark pot on the embers")
+	var fc := GameData.fire_cfg()
+	authority.survival_frozen = true
+	_clear_inv()
+	var at := Vector3(site.x + 12.5, site.y + 1, site.z + 1.5)
+	_stand(at)
+	var f := Fires.make_fire(at + Vector3(0.6, 0, 0))
+	f["stage"] = "fuel"
+	f["burn_h"] = 0.01
+	var id := entities.add(f, true)
+	f = entities.get_entity(id)
+	var pot := Quality.make_stack("bark_container")
+	pot["water_l"] = 1.0
+	authority.give_stack(1, pot)
+	_select("bark_container")
+	var r := authority.request_place(1, "", _fire_at(id))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("flame"), "a bark pot won't go on an open flame (%s)" % r.get("reason", ""))
+	f["stage"] = "embers"
+	f["stage_h"] = 0.0
+	r = authority.request_place(1, "", _fire_at(id))
+	check(r.get("action", "") == "pot" and Boiling.has_pot(f) and authority.count_item(1, "bark_container") == 0, "on the embers it goes on as a pot")
+	authority.give(1, "fish_raw", 1)
+	_select("fish_raw")
+	r = authority.request_place(1, "", _fire_at(id))
+	check(r.get("action", "") == "boil" and (f["pot"]["food"] as Array).size() == 1, "raw fish goes into the pot, not onto the fire to roast")
+	authority.survived_until = clock.hours
+	var heat_min := float(fc["heat_minutes_per_l"])
+	_pass_hours(heat_min / 60.0 - 0.05)
+	check(not Boiling.boiling(f), "not boiling yet after %d minutes" % roundi(heat_min - 3.0))
+	_pass_hours(0.06)
+	check(Boiling.boiling(f), "a litre comes to the boil in about %d minutes on the embers" % roundi(heat_min))
+	_pass_hours(float(fc["boil_minutes"]) / 60.0 + 0.02)
+	check(Boiling.boiled_count(f) == 1, "the fish is boiled after %d more minutes" % roundi(float(fc["boil_minutes"])))
+	check(Boiling.describe(f).contains("ready"), "the fire describes the pot (%s)" % Boiling.describe(f))
+	r = authority.request_interact(1, _fire_at(id))
+	check(r.get("action", "") == "take_boiled" and authority.count_item(1, "fish_boiled") == 1, "E takes out boiled fish")
+	check(Survival.food_of("fish_boiled").get("kcal", 0) > Survival.food_of("fish_raw").get("kcal", 0), "boiled fish gives more than raw")
+	var left := Boiling.water(f)
+	check(left < 1.0 and left > 0.5, "some water steamed away (%s left)" % Units.volume(left))
+	r = authority.request_interact(1, _fire_at(id))
+	var back = Inventory.get_slot(authority.inventory(1), _addr_of("bark_container"))
+	check(r.get("action", "") == "take_pot" and back != null and _approx(WaterContainers.water_l(back), left), "E again takes the pot back with its water")
+	# Flare-up: the bark burns.
+	_select("bark_container")
+	f["stage"] = "embers"
+	f["stage_h"] = 0.0
+	authority.request_place(1, "", _fire_at(id))
+	f["stage"] = "fuel"
+	f["burn_h"] = 1.0
+	_pass_hours(0.02)
+	check(not Boiling.has_pot(f) and authority.count_item(1, "bark_container") == 0, "if the fire flares up under it, the bark pot burns")
+	# Boiling dry.
+	var p2 := Quality.make_stack("bark_container")
+	p2["water_l"] = 0.05
+	f["stage"] = "embers"
+	f["stage_h"] = 0.0
+	f["pot"] = {"stack": p2, "heat_h": 1.0, "food": []}
+	_pass_hours(0.2)
+	check(not Boiling.has_pot(f), "a pot that boils dry burns through")
+	var empty := Quality.make_stack("bark_container")
+	authority.give_stack(1, empty)
+	_select("bark_container")
+	r = authority.request_place(1, "", _fire_at(id))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("Fill"), "an empty bark container won't go on the fire")
+	entities.remove(id)
 	_clear_inv()
 	authority.survival_frozen = false
 

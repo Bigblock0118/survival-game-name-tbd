@@ -21,7 +21,7 @@ const GUIDE_PATH := "res://data/guide.json"
 const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", "surfaces", "mistakes", "fracture", "carry",
 	"flaws", "salvage", "repair", "skill",
 	"climate", "comfort", "body_stages", "wetness", "water", "energy", "diet", "foods", "rest", "respawn",
-	"fuel", "tinder", "fire_heat", "kindling", "splitting", "woodpile", "ash"]
+	"fuel", "tinder", "fire_heat", "kindling", "splitting", "woodpile", "ash", "boiling"]
 const SURVIVAL_PATH := "res://data/survival.json"
 const FIRE_PATH := "res://data/fire.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
@@ -400,7 +400,8 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 	for iid in fr.get("kindling_efficiency", {}):
 		if fr.get("pieces", {}).get(iid, "") != "kindling" or float(fr["kindling_efficiency"][iid]) <= 0.0:
 			errors.append("fire.json kindling_efficiency: '%s' must be a kindling piece with efficiency above 0" % iid)
-	for k in ["pieces_per_billet", "quality_spread", "woodpile_max_kg", "ash_per_kg", "ash_max_kg", "ash_per_scoop"]:
+	for k in ["pieces_per_billet", "quality_spread", "woodpile_max_kg", "ash_per_kg", "ash_max_kg", "ash_per_scoop",
+			"heat_minutes_per_l", "boil_minutes", "portions_per_l", "boil_off_l_per_hour"]:
 		if float(fr.get(k, 0.0)) <= 0.0:
 			errors.append("fire.json: '%s' is missing or not above 0" % k)
 	var outs: Array = [fr.get("offcut", {})]
@@ -620,6 +621,8 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 			_err.call(w, "dig needs a tree species 'near', radius_m > 0, per_tree >= 1 and parts")
 	if float(d.get("holds_water_l", 0.0)) < 0.0 or (d.has("holds_water_l") and int(d.get("stack", 1)) != 1):
 		_err.call(w, "holds_water_l must be above 0, on an item that stacks to 1")
+	if d.has("boils_into") and not (db["items"] as Dictionary).has(d["boils_into"]):
+		_err.call(w, "boils_into '%s' is not an item" % d["boils_into"])
 	if d.has("cooks_into") and not (db["items"] as Dictionary).has(d["cooks_into"]):
 		_err.call(w, "cooks_into '%s' is not an item" % d["cooks_into"])
 

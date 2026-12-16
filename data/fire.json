@@ -62,6 +62,12 @@
 	"ash_max_kg": 2.0,
 	"ash_per_scoop": 0.25,
 
+	"_boil_about": "Bark pot boiling (decided by Block): a filled watertight bark container set on a fire's embers (coals, not open flame). It refuses a burning fire; if the fire flares up under it, or it boils dry, the bark burns and the pot and anything in it are lost. The water takes heat_minutes_per_l per litre to come to the boil, only while the fire is embers; then raw food with a boils_into item cooks in boil_minutes, at most portions_per_l per litre the container holds, while boil_off_l_per_hour of water steams away. E takes boiled food out, then the pot (with what water is left). Hot-stone boiling comes next.",
+	"heat_minutes_per_l": 20.0,
+	"boil_minutes": 15.0,
+	"portions_per_l": 2.0,
+	"boil_off_l_per_hour": 0.6,
+
 	"_cook_about": "Raw food with a cooks_into item cooks on a fire that is burning or glowing (kindling, fuel or embers) in cook_minutes; at most max_cooking portions at once. Cooking pauses while the fire is out.",
 	"cook_minutes": 12.0,
 	"max_cooking": 4

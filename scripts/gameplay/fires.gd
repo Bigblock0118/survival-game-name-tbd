@@ -255,6 +255,10 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	var item: String = st["item"]
 	var part := _part(st)
 	var c := cfg()
+	if WaterContainers.holds_water(item):
+		return Boiling.set_pot(a, pid, id, e, addr)
+	if Boiling.has_pot(e) and Boiling.boils(item):
+		return Boiling.add_food(a, pid, id, e, addr)
 	if GameData.item(item).has("cooks_into"):
 		if (e["cook"] as Array).size() >= int(c["max_cooking"]):
 			return a._fail(pid, "There's no more room on the fire (%d portions)." % int(c["max_cooking"]))
@@ -330,6 +334,9 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 ## E on a fire: take cooked food off it, otherwise take back the last unlit
 ## piece (or the tinder) from a fire that isn't burning.
 static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	var pot := Boiling.take(a, pid, id, e)
+	if not pot.is_empty():
+		return pot
 	var cook: Array = e["cook"]
 	var got := 0
 	var left_item := ""   # a cooked portion that didn't fit
@@ -481,6 +488,7 @@ static func step(e: Dictionary, dt: float) -> Array:
 				_set_stage(e, "out")
 				e["heat_v"] = 0.0
 				out.append("The fire has gone out.")
+	out.append_array(Boiling.step(e, dt))
 	if e["stage"] in ["kindling", "fuel", "embers"]:
 		for ck in e["cook"]:
 			if bool(ck.get("cooked", false)):
@@ -574,6 +582,9 @@ static func describe(e: Dictionary) -> PackedStringArray:
 		for k in counts:
 			parts.append("%d %s" % [counts[k], k])
 		out.append("Not yet burning: %s." % ", ".join(parts))
+	var pl := Boiling.describe(e)
+	if pl != "":
+		out.append(pl)
 	var ck := PackedStringArray()
 	for x in e["cook"]:
 		var nm := ItemDefs.item_name(x["item"]).to_lower()
@@ -596,10 +607,12 @@ static func warmth_for(a: GameAuthority, pid: int) -> float:
 static func step_all(a: GameAuthority, dt: float) -> void:
 	for e in a.entities.typed("fire"):
 		var before: String = e["stage"]
-		var cooked := cooked_count(e)
+		var cooked := cooked_count(e) + Boiling.boiled_count(e)
 		var lay_n := (e["lay"] as Array).size()
+		var had_pot := Boiling.has_pot(e)
 		var texts := step(e, dt)
-		if before != e["stage"] or cooked != cooked_count(e) or lay_n != (e["lay"] as Array).size():
+		if before != e["stage"] or cooked != cooked_count(e) + Boiling.boiled_count(e) or lay_n != (e["lay"] as Array).size() \
+				or had_pot != Boiling.has_pot(e):
 			a.entities.changed(int(e["id"]))
 		for t in texts:
 			for pid in a.players:
