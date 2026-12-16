@@ -1,6 +1,6 @@
 class_name GameData
 extends RefCounted
-## Loads and validates data/materials.json, data/items.json,
+## Loads and validates data/materials.json, data/items.json, data/plants.json,
 ## data/recipes.json and data/survival.json once, on first
 ## use. Everything that describes materials, conditions, part roles, items,
 ## tools, quality constants and carrying rules comes from these files, so
@@ -24,6 +24,7 @@ const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", 
 	"fuel", "tinder", "fire_heat"]
 const SURVIVAL_PATH := "res://data/survival.json"
 const FIRE_PATH := "res://data/fire.json"
+const PLANTS_PATH := "res://data/plants.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
@@ -55,6 +56,7 @@ static func reload_data() -> bool:
 	var gd := _read(GUIDE_PATH, errors)
 	var sv := _read(SURVIVAL_PATH, errors)
 	var fr := _read(FIRE_PATH, errors)
+	var pl := _read(PLANTS_PATH, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
 		"conditions": m.get("conditions", {}), "roles": m.get("roles", {}),
@@ -68,6 +70,7 @@ static func reload_data() -> bool:
 		"guide": gd.get("chapters", []), "sources": gd.get("sources", {}),
 		"survival": sv,
 		"fire": fr,
+		"plants": pl,
 		"errors": errors,
 	}
 	Engine.set_meta(META, db)
@@ -164,6 +167,11 @@ static func survival_cfg(section: String) -> Dictionary:
 ## data/fire.json (M4).
 static func fire_cfg() -> Dictionary:
 	return _db()["fire"]
+
+
+## A section of data/plants.json, such as "tall_grass".
+static func plants_cfg(section: String) -> Dictionary:
+	return _db()["plants"].get(section, {})
 
 
 ## Curing rule for a material category ({} = none).
@@ -309,6 +317,7 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	_validate_guide(db, errors)
 	_validate_survival(db["survival"], errors)
 	_validate_fire(db, errors)
+	_validate_plants(db, errors)
 
 
 ## Every guide token must point at something real, and every item needs a way
@@ -406,6 +415,23 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 		var ig: Dictionary = d.get("tool", {}).get("ignite", {})
 		if not ig.is_empty() and (float(ig.get("swing", 0.0)) <= 0.0 or int(ig.get("strokes", 0)) < 1):
 			errors.append("item %s: ignite needs swing > 0 and strokes >= 1" % iid)
+
+
+static func _validate_plants(db: Dictionary, errors: Array[String]) -> void:
+	var g: Dictionary = db["plants"].get("tall_grass", {})
+	for k in ["density", "yield", "regrow_hours", "min_growth", "height_m"]:
+		if not g.has(k) or float(g[k]) <= 0.0:
+			errors.append("plants.json tall_grass: '%s' is missing or not above 0" % k)
+	if float(g.get("density", 0.0)) > 1.0 or float(g.get("min_growth", 0.0)) > 1.0:
+		errors.append("plants.json tall_grass: density and min_growth must be at most 1")
+	var item: String = g.get("item", "")
+	var mat: String = g.get("material", "")
+	if not db["items"].has(item):
+		errors.append("plants.json tall_grass: unknown item '%s'" % item)
+	if not db["materials"].has(mat):
+		errors.append("plants.json tall_grass: unknown material '%s'" % mat)
+	elif not (db["conditions"].get(db["materials"][mat]["category"], {}) as Dictionary).has(g.get("condition", "")):
+		errors.append("plants.json tall_grass: unknown condition '%s'" % g.get("condition", ""))
 
 
 static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:

@@ -98,7 +98,7 @@ The forms, by tool stage:
   - **Sinew** (Stage 2): needs butchery and a scraper; it shrinks tight as it dries. Hafting and bowstrings.
   - **Rawhide thong** (Stages 1–2): cut from a scraped and dried hide (see "Hide work" below). Heavy lashing and hafting.
 
-Where they go: withies, grass twine and inner-bark cord are on the Stone Age "not yet placed" list. Spruce-root lashing comes in M4, to stitch birch-bark water containers (decided by Block). Sinew and rawhide go with fish and small game and their hide work, in M4.1.
+Where they go: grass twine comes in M4 with tall grass (asked for by Block). Withies, cattail-leaf twine and inner-bark cord are on the Stone Age "not yet placed" list. Spruce-root lashing comes in M4, to stitch birch-bark water containers (decided by Block). Sinew and rawhide go with fish and small game and their hide work, in M4.1.
 
 ### Farming and husbandry (decided by Block)
 
@@ -161,7 +161,7 @@ Where it goes (decided by Block): spoilage comes with food, so it arrives with M
 | M3 | Survival meters, wetness, death and respawn | First draft built |
 | M3.1 | Crafting depth: flaws, outline placement, risk preview, salvage, staged assembly, repair, skill | First draft built |
 | M3.2 | Display units: metric or US (asked for by Kyle) | First draft built |
-| M4 | Fire and foraging | Fire: first draft built (latest). The rest of fire, plant foraging and spoilage: planned |
+| M4 | Fire and foraging | Fire: first draft built. Tall grass (asked for by Block): first draft built (latest). The rest of fire, plant foraging and spoilage: planned |
 | M4.1 | Fish and small game (decided by Block) | Planned |
 | M5 | Building, with shelter, new block types and lighting (decided by Block) | Planned |
 | M6 | Stone Age playtest and tuning | Planned |
@@ -274,6 +274,19 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
 - **Spoilage** comes with foraging (decided by Block; see "Spoilage and preservation" under "Tool stages").
 - **Fish and small game** moved to their own milestone, M4.1 (decided by Block).
 
+**Tall grass (asked for by Block)**
+
+Growing grass on top of grass blocks, harvested as a crafting resource. First draft built on its own branch (numbers in `data/plants.json`, rules in `TallGrass`); every choice below that Block hasn't confirmed is provisional and listed under "Open questions".
+
+- **Where it grows (asked for by Block):** on top of grass blocks. As built, on every exposed grass block except a seeded share of bare turf (70% carry it). Not entities: only pulled stands are saved. Digging the grass top away removes the stand.
+- **Harvesting (asked for by Block):** E on the grass block pulls the stand by hand and gives fresh **cut grass** (3 from a full stand). The grass block stays.
+- **Growing back:** a pulled stand grows back over game time (provisionally 3 game days), drawn shorter while it does; it can be pulled again once half grown, for fewer handfuls. This is the first built case of the foraging "Regrowth" bullet above.
+- **What it crafts into (asked for by Block: a crafting resource):**
+  - **Grass twine:** the Stage 0 "grass or cattail-leaf twine" from "Cordage", moved here from the not-yet-placed list. It is cordage with a grass part: weak and quick to rot (low tensile and decay resistance), so nettle cordage beats it.
+  - **Tinder bundle from grass:** dried grass is good tinder, fresh grass poor (dryness in `data/fire.json`). Provisional (Claude's suggestion, not yet agreed).
+  - Fresh grass dries ("retted and dried", the built fibre rule) lying on the ground for a game day, like nettle stalks.
+- **Art:** clumps of blade triangles in the texture style guide's olive, drawn near the player. The textures thread may replace them with textured cards.
+
 ### M4.1: Fish and small game (decided by Block)
 
 Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger than plant foraging: it needs the first animals and their AI.
@@ -356,7 +369,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - A club (Stage 0).
 - Simple scrapers and choppers (Stage 1).
 - Withies: twisted green willow or hazel shoots, for heavy shelter lashing (Stage 0 cordage).
-- Grass or cattail-leaf twine: quick, weak, rots fast (Stage 0 cordage).
+- Cattail-leaf twine: quick, weak, rots fast (Stage 0 cordage). Grass twine moved to M4 with tall grass (asked for by Block).
 - Inner-bark cord from basswood (linden) or willow, for strong rope and baskets (Stage 1 cordage).
 - Refined blades and points (Stage 2).
 - An early wooden hoe (Stage 2), for clearing and loosening farm ground.
@@ -484,3 +497,10 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
 Raised by M3.1 (crafting depth):
 
 17. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
+
+Raised by tall grass (asked for by Block; the first draft uses the provisional answer in brackets):
+
+18. **Grass regrowth:** how fast does a pulled stand grow back, and from how short can it be pulled again? (3 game days; pullable at half grown, for fewer handfuls.) Should it ever not regrow, for example after trampling or heavy use, or spread to bare dirt and placed sod?
+19. **Grass yield and tools:** how much does a stand give, and does a tool change it? (3 cut grass by hand; no tools.) A sharp flake could cut more or faster, or later a sickle.
+20. **What grass crafts into:** grass twine is from the roadmap. Also tinder from dried grass (built, provisional), thatch bundles and bedding for M5 shelter, grass baskets or mats, or tempering for mudbrick and daub?
+21. **Where tall grass grows:** every exposed grass block except a 30% share of bare turf, or patchier meadows, less under trees, more in the valley? And should grass drying use the planned drying rules (a dry place, out of the rain) instead of the built "lying on the ground" fibre rule?
