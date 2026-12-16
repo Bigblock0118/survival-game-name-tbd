@@ -30,7 +30,7 @@ const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
 const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage"]
 const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "drive"]
-const CRAFT_TOOLS := ["", "knap", "carve", "drive"]
+const CRAFT_TOOLS := ["", "knap", "carve", "chop", "drive"]
 const RECIPE_KINDS := ["pattern", "steps", "repair"]
 
 const META := "survival_game_data"
@@ -352,6 +352,9 @@ static func _validate_blocks(db: Dictionary, errors: Array[String]) -> void:
 		var y: String = t["yields"][s]
 		if y != "" and not items.has(y):
 			errors.append("blocks.json: %s yields unknown item '%s'" % [names[s], y])
+		var dr: String = t["drops"][s]
+		if dr != "" and not items.has(dr):
+			errors.append("blocks.json: %s drops unknown item '%s'" % [names[s], dr])
 
 
 static func _validate_guide(db: Dictionary, errors: Array[String]) -> void:
@@ -559,6 +562,13 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 
 
 static func _validate_plants(db: Dictionary, errors: Array[String]) -> void:
+	var ll: Dictionary = db["plants"].get("leaf_litter", {})
+	if not db["items"].has(ll.get("item", "")) or float(ll.get("radius_m", 0.0)) <= 0.0 or int(ll.get("yield", 0)) < 1 \
+			or float(ll.get("regrow_days", 0.0)) <= 0.0 or float(ll.get("radius_m", 0.0)) > EntityManager.BUCKET:
+		errors.append("plants.json leaf_litter: needs an item, radius_m in (0, %s], yield >= 1 and regrow_days > 0" % EntityManager.BUCKET)
+	for sp in ll.get("species", []):
+		if not TreeLogic.SPECIES.has(sp):
+			errors.append("plants.json leaf_litter: unknown tree species '%s'" % sp)
 	var g: Dictionary = db["plants"].get("tall_grass", {})
 	for k in ["density", "yield", "regrow_hours", "min_growth", "height_m"]:
 		if not g.has(k) or float(g[k]) <= 0.0:
@@ -641,7 +651,7 @@ static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors:
 	if not RECIPE_KINDS.has(r["kind"]):
 		errors.append("%s: kind must be pattern, steps or repair" % w)
 	if not CRAFT_TOOLS.has(r["tool"]):
-		errors.append("%s: tool must be '', knap or carve" % w)
+		errors.append("%s: tool must be '', knap, carve or chop" % w)
 	for sf in r["surfaces"]:
 		if not (db["surfaces"] as Dictionary).has(sf):
 			errors.append("%s: unknown surface '%s'" % [w, sf])
@@ -655,7 +665,7 @@ static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors:
 		for i in (r["stages"] as Array).size():
 			var sg: Dictionary = r["stages"][i]
 			if str(sg.get("verb", "")) == "" or not CRAFT_TOOLS.has(sg.get("tool", "?")) or int(sg.get("hits", 0)) < 1 or float(sg.get("seconds", 0.0)) <= 0.0:
-				errors.append("%s: stage %d needs a verb, a tool ('', knap or carve), hits >= 1 and seconds > 0" % [w, i + 1])
+				errors.append("%s: stage %d needs a verb, a tool ('', knap, carve or chop), hits >= 1 and seconds > 0" % [w, i + 1])
 			if bool(sg.get("optional", false)) and (sg.get("uses", {}) as Dictionary).is_empty():
 				errors.append("%s: stage %d is optional, so it must use something" % [w, i + 1])
 			if sg.has("glue") and (float(sg["glue"]) <= 1.0 or float(sg["glue"]) > 1.2):
@@ -740,6 +750,8 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 		_err.call(w, "stack must be at least 1")
 	if d.has("stage") and not stages.has(d["stage"]):
 		_err.call(w, "unknown stage '%s'" % d["stage"])
+	if d.has("places_shape") and not VoxelDefs.is_shape(voxel_id(d["places_shape"])):
+		_err.call(w, "places_shape '%s' is not a shape block" % d["places_shape"])
 	for key in ["places_cell", "places_block"]:
 		if d.has(key) and voxel_id(d[key]) < 0:
 			_err.call(w, "%s '%s' is not a voxel material" % [key, d[key]])

@@ -108,6 +108,47 @@ static func _quad(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColo
 	ii.append(base + 3)
 
 
+## Faces of a shape block's boxes. A face on the block's boundary is hidden
+## by an opaque neighbour; every other face is drawn. Textures come from the
+## world position (as for cells), so a post shows a slice of its texture.
+static func _shape_faces(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array,
+		ii: PackedInt32Array, corners: PackedVector3Array, normals: PackedVector3Array, pad: PackedInt32Array,
+		op: PackedByteArray, off: PackedInt32Array, p: int, m: int, bpos: Vector3, boxes: PackedFloat32Array, first: int,
+		count: int, colors: PackedColorArray, side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array,
+		tint: float, h: int) -> void:
+	for k in count:
+		var i := (first + k) * 6
+		var lo := Vector3(boxes[i], boxes[i + 1], boxes[i + 2])
+		var hi := Vector3(boxes[i + 3], boxes[i + 4], boxes[i + 5])
+		var size := hi - lo
+		for d in 6:
+			var edge: bool
+			match d:
+				0: edge = hi.x >= 1.0
+				1: edge = lo.x <= 0.0
+				2: edge = hi.y >= 1.0
+				3: edge = lo.y <= 0.0
+				4: edge = hi.z >= 1.0
+				_: edge = lo.z <= 0.0
+			if edge and op[pad[p + off[d]]] == 1:
+				continue
+			var base := vv.size()
+			var nrm: Vector3 = normals[d]
+			var col := _col(colors, side_as, shade, tex, m, d, tint)
+			var uv := Vector2(_layer(tex, m, d, h), 0.0)
+			for c in 4:
+				vv.append(bpos + lo + corners[d * 4 + c] * size)
+				nn.append(nrm)
+				cc.append(col)
+				uu.append(uv)
+			ii.append(base)
+			ii.append(base + 1)
+			ii.append(base + 2)
+			ii.append(base)
+			ii.append(base + 2)
+			ii.append(base + 3)
+
+
 static func _arrays(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array, ii: PackedInt32Array) -> Array:
 	if vv.is_empty():
 		return []
@@ -206,6 +247,10 @@ static func build(snap: Dictionary) -> Dictionary:
 	var colors: PackedColorArray = snap["colors"]
 	var side_as: PackedInt32Array = snap["side_as"]
 	var op: PackedByteArray = snap["solid"]
+	var shp: PackedInt32Array = snap["shape"]
+	var box_first: PackedInt32Array = snap["box_first"]
+	var box_count: PackedInt32Array = snap["box_count"]
+	var boxes: PackedFloat32Array = snap["boxes"]
 	# Texture layer table (BlockTextures.mesh_table). Without one every face
 	# keeps its flat colour.
 	var tex: PackedInt32Array = snap.get("tex", PackedInt32Array())
@@ -276,6 +321,10 @@ static func build(snap: Dictionary) -> Dictionary:
 									tint = _tint((wx0 + x) * 2 + cx, (wy0 + y) * 2 + cy, (wz0 + z) * 2 + cz, 1)
 								_quad(ov, on, oc, ou, oi, corners, normals, bpos + Vector3(cx, cy, cz) * CS, CS, d,
 									_col(colors, side_as, shade, tex, cm, d, tint), _layer(tex, cm, d, bh))
+					continue
+				if shp[m] > 0:
+					_shape_faces(ov, on, oc, ou, oi, corners, normals, pad, op, off, p, m, bpos, boxes, box_first[m], box_count[m],
+						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z))
 					continue
 				if m == WATER:
 					var top_open := pad[p + P2] == AIR

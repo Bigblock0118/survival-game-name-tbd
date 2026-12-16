@@ -20,8 +20,14 @@ static func places_cell(id: String) -> int:
 	return GameData.voxel_id(d["places_cell"]) if d.has("places_cell") else -1
 
 
+## Block state of the shape this item places (a post, bedding), or -1.
+static func places_shape(id: String) -> int:
+	var d := GameData.item(id)
+	return GameData.voxel_id(d["places_shape"]) if d.has("places_shape") else -1
+
+
 static func placeable(id: String) -> bool:
-	return places_block(id) >= 0 or places_cell(id) >= 0
+	return places_block(id) >= 0 or places_cell(id) >= 0 or places_shape(id) >= 0
 
 
 static func color(id: String) -> Color:

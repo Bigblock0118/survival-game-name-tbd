@@ -339,7 +339,10 @@ func request_swing(pid: int, target: Dictionary) -> Dictionary:
 		"entity":
 			return _swing_entity(pid, ht[0], ht[1], int(target["id"]))
 		"voxel":
-			return Digging.swing_voxel(self, pid, ht[0], ht[1], target["micro"])
+			var mc: Vector3i = target["micro"]
+			if world.is_shape_state(world.get_micro(mc.x, mc.y, mc.z)):
+				return Shapes.take_down(self, pid, mc)
+			return Digging.swing_voxel(self, pid, ht[0], ht[1], mc)
 	return _fail(pid, "")
 
 
@@ -497,8 +500,12 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 		"voxel":
 			var mc: Vector3i = target["micro"]
 			var b := block_of(mc)
-			if TallGrass.at_block(self, b) >= 0.0 and _in_reach(pid, micro_center(mc)):
+			var grass := TallGrass.at_block(self, b)
+			var litter := LeafLitter.under_trees(self, b) and _in_reach(pid, micro_center(mc))
+			if grass >= 0.0 and _in_reach(pid, micro_center(mc)) and (TallGrass.yield_at(grass) > 0 or not litter):
 				return TallGrass.gather(self, pid, b)
+			if litter:
+				return LeafLitter.gather(self, pid, b)
 			var m := world.get_micro(mc.x, mc.y, mc.z)
 			var left := 0
 			for v in world.get_cells(b.x, b.y, b.z):
@@ -571,6 +578,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Workpieces.place(self, pid, addr, target)
 	if target.get("kind", "") != "voxel":
 		return _fail(pid, "Aim at the ground or a block face.")
+	if Shapes.is_shape_item(item):
+		return Shapes.place(self, pid, addr, item, target)
 	if ItemDefs.places_block(item) >= 0:
 		return Digging.place_block(self, pid, addr, item, target)
 	if ItemDefs.places_cell(item) >= 0:
