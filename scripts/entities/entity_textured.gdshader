@@ -1,0 +1,47 @@
+// Trees, plants and items lying on the ground (EntityViews MultiMeshes).
+// INSTANCE_CUSTOM: r = texture-array layer (BlockTextures.entity_layer), or
+// below 0 for no texture (flat instance colour, as before); g = mode
+// (0 wraps the texture round a cylinder, 1 m per tile; 1 maps a cut-out
+// sprite by UV); b = brightness.
+shader_type spatial;
+render_mode cull_disabled;
+
+uniform sampler2DArray textures : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+
+varying flat float layer;
+varying flat float mode;
+varying flat float bright;
+varying vec2 tex_uv;
+
+void vertex() {
+	layer = INSTANCE_CUSTOM.r;
+	mode = INSTANCE_CUSTOM.g;
+	bright = INSTANCE_CUSTOM.b;
+	if (mode > 0.5) {
+		tex_uv = UV;
+	} else {
+		// Cylinder meshes are 1 unit high with radius 1 at the bottom; the
+		// instance scale gives the size in metres.
+		float r = length(MODEL_MATRIX[0].xyz);
+		float h = length(MODEL_MATRIX[1].xyz);
+		float tiles = max(1.0, round(6.2832 * r));
+		tex_uv = vec2(atan(VERTEX.z, VERTEX.x) / 6.2832 * tiles, -VERTEX.y * h);
+	}
+}
+
+vec3 srgb_to_linear(vec3 c) {
+	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+}
+
+void fragment() {
+	if (layer < 0.0) {
+		ALBEDO = srgb_to_linear(COLOR.rgb);
+	} else {
+		vec4 t = texture(textures, vec3(tex_uv, layer));
+		if (mode > 0.5 && t.a < 0.5) {
+			discard;
+		}
+		ALBEDO = t.rgb * bright;
+	}
+	ROUGHNESS = 1.0;
+}

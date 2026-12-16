@@ -13,20 +13,23 @@ var _trees_dirty := true
 var _trunks: MultiMeshInstance3D
 var _branches: MultiMeshInstance3D
 var _cones: MultiMeshInstance3D
-var _material: StandardMaterial3D
+var _material: ShaderMaterial
 var shadows := true
 var _scatter := {}               # shape -> MultiMeshInstance3D
 var _scatter_dirty := true
 const SCATTER_TYPES := ["item", "plant"]
+const ENTITY_SHADER := "res://scripts/entities/entity_textured.gdshader"
+const UNTEXTURED := Color(-1.0, 0.0, 1.0, 0.0)   # instance custom data: no texture
 
 
 func _init(e: EntityManager) -> void:
 	name = "EntityViews"
 	entities = e
-	_material = StandardMaterial3D.new()
-	_material.vertex_color_use_as_albedo = true
-	_material.vertex_color_is_srgb = true
-	_material.roughness = 1.0
+	# Bark, needles and plant sprites from BlockTextures' array; anything
+	# without a texture keeps its flat instance colour (see the shader).
+	_material = ShaderMaterial.new()
+	_material.shader = load(ENTITY_SHADER)
+	_material.set_shader_parameter("textures", BlockTextures.texture_array())
 	var trunk_mesh := CylinderMesh.new()
 	trunk_mesh.top_radius = 0.8
 	trunk_mesh.bottom_radius = 1.0
@@ -60,6 +63,7 @@ func _mmi(mesh: Mesh) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
+	mm.use_custom_data = true
 	mm.mesh = mesh
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
@@ -109,16 +113,45 @@ static func _shape_mesh(shape: String) -> Mesh:
 			m.rings = 1
 			return m
 		"plant":
-			var m := CylinderMesh.new()
-			m.top_radius = 0.12
-			m.bottom_radius = 0.3
-			m.height = 0.6
-			m.radial_segments = 6
-			m.rings = 1
-			return m
+			return _cross_quads(0.6, 0.6)
 	var b := BoxMesh.new()
 	b.size = Vector3(0.3, 0.22, 0.3)
 	return b
+
+
+## Two crossed vertical quads (w wide, h tall, centred on the origin) for a
+## cut-out plant sprite. Normals point up so both sides light evenly.
+static func _cross_quads(w: float, h: float) -> ArrayMesh:
+	var v := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var n := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for k in 2:
+		var dir := Vector3(w * 0.5, 0, 0) if k == 0 else Vector3(0, 0, w * 0.5)
+		var b := v.size()
+		v.append_array([-dir + Vector3(0, -h * 0.5, 0), dir + Vector3(0, -h * 0.5, 0), dir + Vector3(0, h * 0.5, 0), -dir + Vector3(0, h * 0.5, 0)])
+		uv.append_array([Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)])
+		for i in 4:
+			n.append(Vector3.UP)
+		idx.append_array([b, b + 2, b + 1, b, b + 3, b + 2])
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_NORMAL] = n
+	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
+
+
+## Instance custom data for an entity texture ("bark.oak"): layer, mode
+## (0 cylinder wrap, 1 sprite), brightness. UNTEXTURED when there is no art.
+static func tex_data(key: String, mode := 0, bright := 1.0) -> Color:
+	var layer := BlockTextures.entity_layer(key)
+	if layer < 0:
+		return UNTEXTURED
+	return Color(float(layer), float(mode), bright, 0.0)
 
 
 static func shape_of(item_id: String) -> String:
@@ -145,7 +178,8 @@ func _rebuild_scatter() -> void:
 		var p: Vector3 = e["pos"]
 		var yaw := float(int(e["id"]) * 2654435761 % 6283) / 1000.0
 		if t == "plant":
-			lists["plant"].append([Transform3D(Basis(Vector3.UP, yaw), p + Vector3(0, 0.3, 0)), Color(0.27, 0.42, 0.2)])
+			lists["plant"].append([Transform3D(Basis(Vector3.UP, yaw), p + Vector3(0, 0.3, 0)), Color(0.27, 0.42, 0.2),
+				tex_data("plant." + String(e.get("species", "")), 1)])
 			continue
 		var shape := shape_of(e["item"])
 		var basis := Basis(Vector3.UP, yaw)
@@ -248,14 +282,20 @@ func _rebuild_trees() -> void:
 		var h: float = e["height"]
 		var r: float = e["radius"]
 		var bark: Color = sp["bark"]
-		trunks.append([Transform3D(Basis.from_scale(Vector3(r, h, r)), p + Vector3(0, h * 0.5, 0)), bark])
+		var bark_tex := tex_data("bark." + String(e["species"]))
+		var branch_tex := tex_data("bark." + String(e["species"]), 0, 0.92)
+		var crown_tex := tex_data("foliage." + String(e["species"]))
+		trunks.append([Transform3D(Basis.from_scale(Vector3(r, h, r)), p + Vector3(0, h * 0.5, 0)), bark, bark_tex])
 		var rng := RandomNumberGenerator.new()
 		rng.seed = int(e["id"]) * 7919
 		if sp["conifer"]:
 			var green := Color(0.17, 0.30, 0.19) if e["species"] == "spruce" else Color(0.24, 0.34, 0.20)
 			var w := h * (0.22 if e["species"] == "spruce" else 0.17)
-			cones.append([Transform3D(Basis.from_scale(Vector3(w, h * 0.55, w)), p + Vector3(0, h * 0.55, 0)), green])
-			cones.append([Transform3D(Basis.from_scale(Vector3(w * 0.7, h * 0.4, w * 0.7)), p + Vector3(0, h * 0.82, 0)), green.lightened(0.05)])
+			cones.append([Transform3D(Basis.from_scale(Vector3(w, h * 0.55, w)), p + Vector3(0, h * 0.55, 0)), green, crown_tex])
+			var top_tex := crown_tex
+			if top_tex != UNTEXTURED:
+				top_tex.b = 1.06
+			cones.append([Transform3D(Basis.from_scale(Vector3(w * 0.7, h * 0.4, w * 0.7)), p + Vector3(0, h * 0.82, 0)), green.lightened(0.05), top_tex])
 		else:
 			# Bare early-spring crown: 5 angled branches.
 			for k in 5:
@@ -265,7 +305,7 @@ func _rebuild_trees() -> void:
 				var basis := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, tilt)
 				basis = basis * Basis.from_scale(Vector3(r * 0.45, length, r * 0.45))
 				var origin := p + Vector3(0, h * (0.55 + 0.08 * k), 0) + basis.y * 0.5
-				branches.append([Transform3D(basis, origin), bark.darkened(0.05)])
+				branches.append([Transform3D(basis, origin), bark.darkened(0.05), branch_tex])
 	_fill(_trunks, trunks)
 	_fill(_branches, branches)
 	_fill(_cones, cones)
@@ -277,6 +317,7 @@ func _fill(mi: MultiMeshInstance3D, list: Array) -> void:
 	for i in list.size():
 		mm.set_instance_transform(i, list[i][0])
 		mm.set_instance_color(i, list[i][1])
+		mm.set_instance_custom_data(i, list[i][2] if list[i].size() > 2 else UNTEXTURED)
 
 
 func _spawn_node(e: Dictionary, animate: bool) -> void:

@@ -3,6 +3,7 @@
 	"tile_size": 64,
 	"block_dir": "res://assets/textures/blocks/",
 	"item_dir": "res://assets/textures/items/",
+	"entity_dir": "res://assets/textures/entities/",
 	"blocks": {
 		"DIRT": {"all": ["dirt_1", "dirt_2"]},
 		"GRASS": {"top": ["grass_top_1", "grass_top_2"], "side": ["grass_side"], "bottom": ["dirt_1", "dirt_2"]},
@@ -22,6 +23,16 @@
 		"LOOSE_CLAY": {"all": ["loose_clay"]},
 		"LIMESTONE_RUBBLE": {"all": ["limestone_rubble"]},
 		"CHERT_RUBBLE": {"all": ["chert_rubble"]}
+	},
+	"_entities_note": "Trees and plants, drawn by EntityViews: bark.<species> on trunks, branches, stumps and logs; foliage.<species> on conifer crowns; plant.<species> is a cut-out sprite (RGBA) on crossed quads.",
+	"entities": {
+		"bark.oak": "bark_oak",
+		"bark.birch": "bark_birch",
+		"bark.pine": "bark_pine",
+		"bark.spruce": "bark_spruce",
+		"foliage.pine": "needles_pine",
+		"foliage.spruce": "needles_spruce",
+		"plant.nettle": "plant_nettle"
 	},
 	"items": {
 		"chert": "chert"

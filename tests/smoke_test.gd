@@ -230,6 +230,9 @@ func _test_textures() -> void:
 				all_zero = false
 				break
 	check(all_zero, "a snapshot without a texture table meshes untextured")
+	check(BlockTextures.entity_layer("bark.oak") > 0 and BlockTextures.entity_layer("foliage.spruce") > 0
+		and BlockTextures.entity_layer("plant.nettle") > 0 and BlockTextures.entity_layer("bark.nothing") == -1,
+		"trees and nettles have texture layers; unknown species fall back to flat colour")
 	check(BlockTextures.icon("chert") != null and BlockTextures.icon("stick") == null,
 		"chert has a painted icon; items without one keep the drawn placeholder")
 

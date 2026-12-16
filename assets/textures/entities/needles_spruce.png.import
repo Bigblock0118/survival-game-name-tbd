@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://o68qbeqdtvnv"
+path="res://.godot/imported/needles_spruce.png-486a3e395227c7adcb4eb8c8a08e7344.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/needles_spruce.png"
+dest_files=["res://.godot/imported/needles_spruce.png-486a3e395227c7adcb4eb8c8a08e7344.image"]
+
+[params]
+

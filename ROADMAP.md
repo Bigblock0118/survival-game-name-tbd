@@ -168,7 +168,7 @@ Where it goes (decided by Block): spoilage comes with food, so it arrives with M
 | M7 | Co-op | Planned |
 | M8 | Copper bridge | Planned |
 | Later | Bronze, iron, kinetics, industry | Not started |
-| Art | Block and item textures (decided by Block; see "Art and textures") | Every block in the game textured, plus one item icon. Trees, plants and other world objects next: planned |
+| Art | Block and item textures (decided by Block; see "Art and textures") | Every block, standing tree (bark and conifer crowns) and nettle textured, plus one item icon. Logs, stumps, items on the ground and the rest of the icons: planned |
 
 "First draft built" means a basic version is in the game, not that it is finished. Every system built so far is a draft that will be updated as development continues.
 
@@ -439,7 +439,7 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
 - **How they're drawn (decided by Block):** a texture array (one image per layer) sampled with world-position UVs, so cells and whole blocks line up seamlessly. It's still one material and one draw call per chunk. Blocks with no art keep their flat colour, so art can be added a few blocks at a time.
 - **Style guide (written by Block):** `docs/texture_style.md` is the baseline for all block textures: clean stylized realism, flat neutral lighting, seamless tiling, variants that only rearrange detail, matching related faces, subdued olive grass and warm brown dirt.
 - **Who makes it (decided by Block):** Block handed the texture work to Claude. The first set is generated procedurally (no licensing concerns) and approved by Block from preview sheets.
-- **Order (asked for by Block):** first slice (built: grass top and side, dirt, granite, loose dirt, granite rubble, cut sod and cut dirt, and a chert item icon), then the rest of the blocks currently in the game (built and approved by Block: bedrock, limestone with a bedded side, chert, sand, gravel, clay and their loose and rubble forms; water stays as it is), then trees, plants and other objects in the world.
+- **Order (asked for by Block):** first slice (built: grass top and side, dirt, granite, loose dirt, granite rubble, cut sod and cut dirt, and a chert item icon), then the rest of the blocks currently in the game (built and approved by Block: bedrock, limestone with a bedded side, chert, sand, gravel, clay and their loose and rubble forms; water stays as it is), then trees, plants and other objects in the world (built: bark for oak, birch, pine and spruce, pine and spruce crowns, and a cut-out nettle sprite; Block asked for them to be styled on the real species: grey fissured oak, papery silver birch, flaky Scots pine, scaly Norway spruce). Tall grass art belongs to the tall grass work.
 - Open questions: see 18–20 under "Open questions".
 
 ## Code structure

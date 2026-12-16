@@ -16,6 +16,7 @@ const META := "survival_block_textures"
 const FACES := ["top", "side", "bottom"]
 const STRIDE := 6
 const KEYS := ["all", "top", "side", "bottom"]
+const ENTITY_KINDS := ["bark", "foliage", "plant"]
 
 
 static func _db() -> Dictionary:
@@ -79,6 +80,21 @@ static func reload_textures() -> bool:
 			var r: Vector2i = ranges[rk]
 			table[m * STRIDE + fi * 2] = r.x
 			table[m * STRIDE + fi * 2 + 1] = r.y
+	# Entity textures (bark, foliage, plant sprites) share the same array.
+	var entity_layers := {}
+	var entity_dir := String(data.get("entity_dir", "res://assets/textures/entities/"))
+	var ents: Dictionary = data.get("entities", {})
+	for key in ents:
+		var parts := String(key).split(".")
+		if parts.size() != 2 or not ENTITY_KINDS.has(parts[0]):
+			errors.append("textures.json: entity texture %s must be named kind.species (kinds: %s)" % [key, ", ".join(ENTITY_KINDS)])
+			continue
+		var img := _load_block_image(entity_dir + String(ents[key]) + ".png", tile, errors)
+		if img == null:
+			continue
+		entity_layers[key] = images.size()
+		images.append(img)
+		names.append(String(ents[key]))
 	var item_dir := String(data.get("item_dir", "res://assets/textures/items/"))
 	var items: Dictionary = data.get("items", {})
 	for iid in items:
@@ -97,7 +113,7 @@ static func reload_textures() -> bool:
 			im.generate_mipmaps()
 	for e in errors:
 		push_warning("BlockTextures: " + e)
-	Engine.set_meta(META, {"table": table, "images": images, "names": names, "icons": icons,
+	Engine.set_meta(META, {"table": table, "images": images, "entity_layers": entity_layers, "names": names, "icons": icons,
 		"tile": tile, "errors": errors})
 	return errors.is_empty()
 
@@ -159,6 +175,12 @@ static func tile_size() -> int:
 ## True when face fi (0 top, 1 side, 2 bottom) of material m has art.
 static func is_textured(m: int, fi: int) -> bool:
 	return mesh_table()[m * STRIDE + fi * 2 + 1] > 0
+
+
+## Texture-array layer for an entity texture such as "bark.oak", or -1 when
+## it has none (the entity then keeps its flat colour).
+static func entity_layer(key: String) -> int:
+	return int(_db()["entity_layers"].get(key, -1))
 
 
 ## The inventory icon for an item, or null to draw the placeholder.
