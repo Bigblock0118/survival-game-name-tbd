@@ -1,0 +1,166 @@
+class_name Boiling
+extends RefCounted
+## Bark pot boiling (Milestone 4, decided by Block), the rules side. Fires
+## forwards here; changes go through the authority it is given.
+##
+## A filled water container right-clicked onto a fire that isn't burning
+## becomes the fire's pot: e["pot"] = {"stack": the container stack (its
+## water_l is the water in the pot), "heat_h": game hours of heating toward
+## the boil, "food": [{"item", "done_h", ["boiled"]}]}. It heats only on
+## embers (coals, not open flame). If the fire flares up under it, or it
+## boils dry, the bark burns: the pot and what's in it are lost. Numbers in
+## data/fire.json (_boil_about).
+
+
+static func cfg() -> Dictionary:
+	return GameData.fire_cfg()
+
+
+static func has_pot(e: Dictionary) -> bool:
+	return not (e.get("pot", {}) as Dictionary).is_empty()
+
+
+static func boils(item_id: String) -> bool:
+	return GameData.item(item_id).has("boils_into")
+
+
+static func water(e: Dictionary) -> float:
+	return WaterContainers.water_l(e["pot"]["stack"])
+
+
+static func heat_needed_h(e: Dictionary) -> float:
+	return float(cfg()["heat_minutes_per_l"]) / 60.0 * maxf(0.1, water(e))
+
+
+static func boiling(e: Dictionary) -> bool:
+	return has_pot(e) and float(e["pot"]["heat_h"]) >= heat_needed_h(e) - 0.00001
+
+
+static func max_portions(e: Dictionary) -> int:
+	return maxi(1, floori(float(cfg()["portions_per_l"]) * WaterContainers.capacity(e["pot"]["stack"]["item"]) + 0.0001))
+
+
+## Right-click a filled container onto a fire: set it on as a pot.
+static func set_pot(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
+	var inv := a.inventory(pid)
+	var st = Inventory.get_slot(inv, addr)
+	if st == null:
+		return a._fail(pid, "")
+	if has_pot(e):
+		return a._fail(pid, "There's already a pot on it.")
+	if e["stage"] in Fires.BURNING:
+		return a._fail(pid, "Bark burns in an open flame: set it on the embers once the fire has burned down.")
+	if WaterContainers.water_l(st) <= 0.0001:
+		return a._fail(pid, "Fill it with water first: an empty bark pot would burn.")
+	var piece := Inventory.remove(inv, addr, 1)
+	a.inventory_changed.emit(pid)
+	e["pot"] = {"stack": piece, "heat_h": 0.0, "food": []}
+	a.entities.changed(id)
+	var when := "  It will heat once the fire is down to embers." if e["stage"] != "embers" else ""
+	a.feedback.emit(pid, "You set the %s on the coals (%s of water). Add raw food to boil it.%s" % [
+		ItemDefs.item_name(piece["item"]).to_lower(), Units.volume(WaterContainers.water_l(piece)), when])
+	return {"ok": true, "action": "pot", "id": id, "position": e["pos"]}
+
+
+## Right-click raw food onto a fire with a pot: into the pot.
+static func add_food(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
+	var inv := a.inventory(pid)
+	var st = Inventory.get_slot(inv, addr)
+	var item: String = st["item"]
+	var pot: Dictionary = e["pot"]
+	if (pot["food"] as Array).size() >= max_portions(e):
+		return a._fail(pid, "The pot is full (%d portions)." % max_portions(e))
+	Inventory.remove(inv, addr, 1)
+	a.inventory_changed.emit(pid)
+	(pot["food"] as Array).append({"item": item, "done_h": 0.0})
+	a.entities.changed(id)
+	a.feedback.emit(pid, "You put the %s in the pot (about %d game minutes once it boils)." % [
+		ItemDefs.item_name(item).to_lower(), roundi(float(cfg()["boil_minutes"]))])
+	return {"ok": true, "action": "boil", "id": id, "position": e["pos"]}
+
+
+## E on a fire with a pot: boiled food first, then the pot itself once it
+## holds no food. Returns {} when there is nothing to take from the pot.
+static func take(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	if not has_pot(e):
+		return {}
+	var food: Array = e["pot"]["food"]
+	var got := 0
+	for i in range(food.size() - 1, -1, -1):
+		if not bool(food[i].get("boiled", false)):
+			continue
+		if a.give_stack(pid, Quality.make_stack(food[i]["item"])) > 0:
+			food.remove_at(i)
+			got += 1
+	if got > 0:
+		a.entities.changed(id)
+		a.feedback.emit(pid, "You take %d boiled portion%s out of the pot." % [got, "" if got == 1 else "s"])
+		return {"ok": true, "action": "take_boiled", "count": got}
+	if not food.is_empty():
+		return {}
+	var st: Dictionary = e["pot"]["stack"]
+	if a.give_stack(pid, st.duplicate(true)) == 0:
+		return a._fail(pid, a._room_for(pid, st["item"]))
+	e.erase("pot")
+	a.entities.changed(id)
+	return {"ok": true, "action": "take_pot"}
+
+
+## Advance the pot by dt game hours on fire e. Returns event texts.
+static func step(e: Dictionary, dt: float) -> Array:
+	var out := []
+	if not has_pot(e):
+		return out
+	var pot: Dictionary = e["pot"]
+	var nm := ItemDefs.item_name(pot["stack"]["item"]).to_lower()
+	if e["stage"] in Fires.BURNING:
+		e.erase("pot")
+		out.append("The fire flared up under the %s: the bark caught and burned%s." % [nm, ", with the food in it" if not (pot["food"] as Array).is_empty() else ""])
+		return out
+	if e["stage"] != "embers":
+		return out
+	if not boiling(e):
+		pot["heat_h"] = float(pot["heat_h"]) + dt
+		if boiling(e):
+			out.append("The pot is boiling.")
+		return out
+	var st: Dictionary = pot["stack"]
+	st["water_l"] = maxf(0.0, WaterContainers.water_l(st) - float(cfg()["boil_off_l_per_hour"]) * dt)
+	if WaterContainers.water_l(st) <= 0.0001:
+		e.erase("pot")
+		out.append("The %s boiled dry and burned through%s." % [nm, ": the food in it is lost" if not (pot["food"] as Array).is_empty() else ""])
+		return out
+	for f in pot["food"]:
+		if bool(f.get("boiled", false)):
+			continue
+		f["done_h"] = float(f["done_h"]) + dt
+		if float(f["done_h"]) * 60.0 >= float(cfg()["boil_minutes"]):
+			f["boiled"] = true
+			f["item"] = GameData.item(f["item"])["boils_into"]
+			out.append("The %s is boiled: press E on the fire to take it out." % ItemDefs.item_name(f["item"]).to_lower())
+	return out
+
+
+static func boiled_count(e: Dictionary) -> int:
+	var n := 0
+	if has_pot(e):
+		for f in e["pot"]["food"]:
+			if bool(f.get("boiled", false)):
+				n += 1
+	return n
+
+
+## "Bark pot: 0.8 l, boiling. In it: boiled fish (ready), ramps (40%)."
+static func describe(e: Dictionary) -> String:
+	if not has_pot(e):
+		return ""
+	var pot: Dictionary = e["pot"]
+	var state := "boiling" if boiling(e) else ("heating, %d%%" % roundi(100.0 * float(pot["heat_h"]) / heat_needed_h(e)) if e["stage"] == "embers" else "cold: set on embers to heat")
+	var line := "%s: %s of water, %s." % [ItemDefs.item_name(pot["stack"]["item"]), Units.volume(water(e)), state]
+	var parts := PackedStringArray()
+	for f in pot["food"]:
+		var fn := ItemDefs.item_name(f["item"]).to_lower()
+		parts.append(fn + (" (ready)" if bool(f.get("boiled", false)) else " (%d%%)" % roundi(100.0 * float(f["done_h"]) * 60.0 / float(cfg()["boil_minutes"]))))
+	if not parts.is_empty():
+		line += " In it: %s." % ", ".join(parts)
+	return line

@@ -25,6 +25,8 @@ static func max_of(st: Dictionary) -> int:
 	if q < 0.0:
 		q = 50.0
 	var mult := lerpf(float(cfg["at_q0"]), float(cfg["at_q100"]), clampf(q, 0.0, 100.0) / 100.0)
+	if bool(st.get("hardened", false)):
+		mult *= FireHardening.dur_mult()
 	return maxi(1, roundi(base * mult))
 
 

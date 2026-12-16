@@ -202,7 +202,20 @@ static func auto(name: String) -> String:
 				lines.append("  •  [b]%s[/b] (%s): %s → %s after %d game hours (%s), %s." % [c.get("verb", cat), cat,
 					GameData.condition(cat, c["from"]).get("name", c["from"]).to_lower(),
 					GameData.condition(cat, c["to"]).get("name", c["to"]).to_lower(), int(h), _days(h),
-					"anywhere, even in your inventory" if c["where"] == "any" else "only while lying on the ground"])
+					{"any": "anywhere, even in your inventory", "ground": "only while lying on the ground",
+						"woodpile": "only while stacked in a woodpile", "rack": "only while hung on a drying rack"}.get(c["where"], c["where"])])
+				if cat == "wood":
+					var fast := PackedStringArray()
+					for iid in GameData.items():
+						var sp := float(GameData.item(iid).get("cure_speed", 1.0))
+						if sp > 1.0:
+							fast.append("%s in %d hours" % [link("item:" + iid), ceili(h / sp)])
+					if not fast.is_empty():
+						lines.append("      Split wood dries faster: %s." % ", ".join(fast))
+				else:
+					for iid in GameData.items():
+						if GameData.item(iid).get("cure_where", "") == "rack":
+							lines.append("      %s dries instead, in the same %d hours, only hung on a %s." % [link("item:" + iid), int(h), link("item:drying_rack")])
 			lines.append("One game day is %d real minutes, so a game hour is %.0f real minutes. F6 → Time skips ahead." % [
 				int(GameClock.REAL_SECONDS_PER_DAY / 60.0), GameClock.REAL_SECONDS_PER_DAY / 60.0 / 24.0])
 		"surfaces":
@@ -356,6 +369,43 @@ static func auto(name: String) -> String:
 					best.append("%s %s" % [GameData.material(mid)["name"].to_lower(), Fires.game_time(Fires.piece_hours(pc))])
 				lines.append("  •  %s (%s): %s" % [link("item:" + iid), kind, ", ".join(best)])
 			lines.append("Green wood (moisture over %d%%) won't catch from tinder or kindling and gives half the heat once the fire is going; punky wood gives less still." % int(fc2["max_moisture"]))
+		"kindling":
+			var fk := GameData.fire_cfg()
+			var effs := PackedStringArray()
+			for iid in fk.get("kindling_efficiency", {}):
+				effs.append("%s %d min" % [link("item:" + iid), roundi(float(fk["catch_minutes"]) / float(fk["kindling_efficiency"][iid]))])
+			lines.append("the kindling has to burn about %s first (%s)." % [Fires.game_time(float(fk["catch_minutes"]) / 60.0), ", ".join(effs)])
+		"splitting":
+			var fs := GameData.fire_cfg()
+			var tl := PackedStringArray()
+			for iid in GameData.items():
+				if Firewood.can_split(iid):
+					tl.append("%s: %s" % [link("item:" + iid), Firewood.outputs_text(Firewood.outputs(iid, 50.0, "split", "billet"))])
+			lines.append("One raw timber splits into %d pieces' worth; how many come out as firewood depends on the axe (a better tool gives a little more), and the rest come out as kindling and scraps. At average quality: %s. Wedges and a mallet will split cleaner still." % [
+				int(fs["pieces_per_billet"]), "; ".join(tl)])
+		"boiling":
+			var fb := GameData.fire_cfg()
+			lines.append("A litre of water takes about %d game minutes on the embers to boil; food then boils in %d minutes. A pot holds %d portions per litre, and about %s of water steams away per game hour." % [
+				roundi(float(fb["heat_minutes_per_l"])), roundi(float(fb["boil_minutes"])), roundi(float(fb["portions_per_l"])), Units.volume(float(fb["boil_off_l_per_hour"]))])
+		"hardening":
+			var fd := GameData.fire_cfg()
+			lines.append("It takes about %d game minutes on the embers; past %d it chars. A hardened point gets +%d quality (up to its stage's ceiling) and lasts %s times as long; a charred one loses %d%% of its quality. An open flame does it %s times as fast, so it chars quickly." % [
+				roundi(float(fd["harden_minutes"])), roundi(float(fd["char_minutes"])), roundi(float(fd["harden_q_bonus"])),
+				str(snappedf(float(fd["harden_dur_mult"]), 0.1)), roundi(100.0 * float(fd["char_q_loss"])), str(snappedf(float(fd["harden_flame_rate"]), 0.1))])
+		"hot_stones":
+			var fh := GameData.fire_cfg()
+			var cl := PackedStringArray()
+			for m in fh["crack"]:
+				cl.append("%s %d%%" % [GameData.material(m).get("name", m), roundi(100.0 * float(fh["crack"][m][0]))])
+			lines.append("A stone is hot after about %d game minutes in a burning or glowing fire, and stays hot in the tongs for about %d. A litre of water needs about %s hot stones to boil; after that each stone keeps a litre boiling for about %d minutes. A fire holds %d stones. Chance a sound stone cracks on its first heating: %s; it rises with every heating, and weathered or flawed stones crack sooner." % [
+				roundi(float(fh["stone_heat_minutes"])), roundi(float(fh["stone_hot_minutes"])), str(snappedf(float(fh["stones_per_l"]), 0.1)),
+				roundi(float(fh["keep_minutes_l"])), int(fh["max_stones"]), ", ".join(cl)])
+		"ash":
+			var fa := GameData.fire_cfg()
+			lines.append("About %s per %s of wood burned. At %s the fire is choked: nothing new catches and it can't be lit. Once it has gone out, hold the left mouse button on the pit with a %s to scoop out the ash (one %s per spadeful). With no ash left, the spade fills the pit in." % [
+				Units.mass(float(fa["ash_per_kg"]) * 10.0), Units.mass(10.0, 0), Units.mass(float(fa["ash_max_kg"])), link("item:wooden_spade"), link("item:wood_ash")])
+		"woodpile":
+			lines.append("A pile holds up to %s." % Units.mass(Woodpiles.max_kg(), 0))
 		"fire_heat":
 			var fc3 := GameData.fire_cfg()
 			lines.append("A fire burning well adds up to %s to the air you feel within %s, fading to nothing at %s. Kindling gives half that, embers about a third. Oak and birch burn hotter than pine and spruce." % [
@@ -464,6 +514,10 @@ static func _recipe_text(rid: String) -> String:
 				u = "; uses " + ", ".join(us)
 			sl.append("  %d.  %s: %d swing%s of about %.1f s, %s%s." % [i + 1, sg["verb"], int(sg["hits"]), "" if int(sg["hits"]) == 1 else "s",
 				float(sg["seconds"]), "by hand" if sg.get("tool", "") == "" else "with " + Crafting.tool_word(sg), u])
+			if bool(sg.get("fire", false)):
+				sl[sl.size() - 1] += " Needs a burning fire or embers beside the workpiece."
+			if bool(sg.get("optional", false)):
+				sl[sl.size() - 1] += " Optional: skipped if you have none%s." % (", and it raises the quality (x%.2f)" % float(sg["glue"]) if sg.has("glue") else "")
 		lines.append("[b]Method:[/b] hold the left mouse button on the workpiece, %s. See %s.\n%s" % [
 			"one step after another" if ss.size() > 1 else "in one step", link("entry:timed_jobs"), "\n".join(sl)])
 	lines.append("[b]Surfaces:[/b] " + _surface_line(r))
@@ -547,6 +601,12 @@ static func _item_text(iid: String) -> String:
 		for other in GameData.items():
 			if GameData.item(other).get("cooks_into", "") == iid:
 				lines.append("[b]Made by cooking:[/b] %s over a %s." % [link("item:" + other), link("entry:fire", "fire")])
+		var boils: String = d.get("boils_into", "")
+		if boils != "":
+			lines.append("[b]Boiled:[/b] becomes %s, %d kcal. Put it in a bark pot of water on the embers (see %s)." % [link("item:" + boils), int(Survival.food_of(boils).get("kcal", 0)), link("entry:boiling", "boiling")])
+		for other in GameData.items():
+			if GameData.item(other).get("boils_into", "") == iid:
+				lines.append("[b]Made by boiling:[/b] %s in a bark pot (see %s)." % [link("item:" + other), link("entry:boiling", "boiling")])
 	var how := _how_to_get(iid)
 	if how != "":
 		lines.append("[b]How to get it:[/b] " + how)

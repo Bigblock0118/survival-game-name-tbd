@@ -2,10 +2,10 @@
 
 **Engine:** Godot 4.8 stable, GDScript only. Older reports are in `docs/` (M2 is `docs/REPORT_M2.md`).
 **Tests:**
-- Smoke test **435 / 435 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes).
+- Smoke test **597 / 597 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles; 9 for the fire pit and ash; 12 for water containers; 14 for boiling; 27 for hot stones; 13 for the drying rack; 11 for fire-hardening; 11 for spruce resin glue; 12 for the stone knife; 10 for wild plants; 8 for cattail roots).
 - The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop. Since patch 2.1 it presses the real keys (right-click, E, Tab, F6, Esc, G) and exits with an error if a check fails; patch 2.2 adds the HUD prompts and the field guide.
 
-**Saves:** the save format is now version 7 (version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires). Older saves are refused; start a new game.
+**Saves:** the save format is now version 8 (version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
 
 ## Decisions made for this milestone
 
@@ -144,7 +144,7 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 
 - `data/survival.json` (new): every survival number.
 - `scripts/gameplay/survival.gd` (new): the meter rules as pure static functions.
-- `game_authority.gd`: vitals per player, `survive_now()`, eat, drink, sleep, wake, death and respawn, warmth hooks, and speed, sprint and crafting effects.
+- `game_authority.gd`: vitals per player, warmth hooks, and speed, sprint and crafting effects. Stepping the meters, eat, drink, sleep, wake, death and respawn moved to `player_survival.gd` when the authority was split (see below).
 - `data/items.json`: nine food items.
 - `game_data.gd`: loads and validates `survival.json` and the food items.
 - HUD, player, main, craft panel, spawn panel: the meters, keys and debug tools.
@@ -156,6 +156,142 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - Stream water is always safe to drink.
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
+
+## Also in this build: `game_authority.gd` split into helpers
+
+Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes in play: it is the same code, moved. `game_authority.gd` went from 1,152 to about 700 lines and keeps only the `request_*` gateway, the shared checks (reach, swing rate, room, wear) and the wiring. The rules moved into four new static helpers, each given the authority so every change still goes through it:
+
+- `digging.gd` (`Digging`): swings at cells, spade cuts, placing blocks and cells.
+- `felling.gd` (`Felling`): chopping and felling trees.
+- `settling.gd` (`Settling`): granular slumping and items settling.
+- `player_survival.gd` (`PlayerSurvival`): stepping the meters and fires, warmth, water depth, death and respawn, eating, drinking and sleeping.
+
+Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
+
+## Also in this build: M4 foraging, part 2: cattail roots (first draft)
+
+- Cattail stands grow in the shallows at the stream's edge (`where: stream_edge` in `data/plants.json`, placed on the stream bed under a block of water), so you wade in and get wet under the M3 rules.
+- They're dug, not picked: a species with `"dig": {"work": N}` refuses E; hold LMB with a tool that loosens (digging sticks) and each swing adds its loosen damage. Cattails give 2 roots (4 swings with an improvised stick) and grow back in 5 game days.
+- One existing check made robust: the hot-stone cracking check now looks for the cracked stone itself instead of counting stones (other stones in the same fire can crack too, and new world entities changed the seeds).
+- Smoke test: 8 new checks. No save change.
+
+## Also in this build: M4 foraging, part 1: wild plants and regrowth (first draft)
+
+Built to the roadmap's Foraging list ("Plants gathered with E" and "Regrowth").
+
+- Wild plants are now data: `data/plants.json` gets a `species` section (name, where, density, regrow days, gives, colour), read with `GameData.plants_cfg("species")` / `GameData.plant()`. The tall grass branch (#19) adds its own `tall_grass` section to the same file. The world generator scatters each species by where it grows (valley, meadow, stream edge or forest); nettles keep their old placement.
+- **Ramps** grow among the nettles in the damp valley (E gives 3), **dandelions** in the open meadows (3 greens). **Nettle patches** now also give 2 **nettle tops**, which sting raw and must be boiled (new item key `eat_refuse`).
+- **Regrowth:** a picked patch stays, low and dull, and grows back after its regrow days (nettle 4, ramps 3, dandelion 2), checked with curing. Anything that didn't fit in the pack stays on the plant.
+- Mechanic change, check updated on purpose: E on a nettle patch no longer removes it; the M2 gathering check now expects 4 stalks, 2 tops and a picked patch.
+- Old saves: plant entities load as before (a leftover "stalks" count is honoured). No save version change.
+- Smoke test: 10 new checks.
+
+## Also in this build: M4 stone knife (first draft)
+
+Built to Block's design (a flake with a handle: slot, seat, optional glue, bind; better and longer-lasting than a bare flake; retouch or swap the flake), placed in M4 after the resin glue by Block.
+
+- New tool **stone knife**, a steps recipe on a stick: carve a short handle and cut a slot (with a cutting tool), seat a sharp flake, glue it with spruce pitch (optional), bind with cordage.
+- The blade keeps the flake's quality. It carves 1.3× as fast as a bare flake, peels bark in 2 swings (flake 3), shaves kindling in 3 (flake 4), and has 150 uses at quality 50 (flake 60).
+- A worn knife has two repairs: **retouch** the flake with a hammerstone (-10% quality, like a flake), or **swap in a new flake** (new `replace_part` repair key, `Crafting.replaced`): the blade takes the new flake's quality and durability is full; the old glue is lost.
+- No save change. Smoke test: 12 new checks.
+
+## Also in this build: M4 spruce resin hafting glue (first draft)
+
+Built to Block's decisions (spruce resin first; gluing is an optional hafting step that raises quality; resin is warmed with wood ash on embers into pitch). Scraping lives in a new helper, `Resin` (`scripts/gameplay/resin.gd`); the rest is recipe data with two new stage flags.
+
+- Hold LMB with a sharp flake on a standing spruce to scrape **spruce resin**: 4 swings a lump, 3 lumps a tree, and a scraped tree weeps one more every 48 game hours.
+- **Spruce pitch** (a steps recipe on the resin): warm 2 resin by the embers, then stir in 1 wood ash. Both steps need a burning fire or embers within 2 m of the workpiece (stage flag `fire`). Makes 2 pitch.
+- The hafted stone axe gains an **optional** step between seating the head and binding it: glue it with 1 pitch, a x1.08 quality modifier (stage flags `optional` and `glue`). Without pitch the step is skipped, so axes are made exactly as before.
+- One existing check changed on purpose: the hafted axe guide page now lists 4 steps (binding is step 4), with the optional glue step.
+- HUD prompts on spruces and workpieces, an F1 Resin line, field guide entries for resin and pitch, and the recipe page marks fire and optional steps.
+- No save change.
+- Smoke test: 11 new checks.
+
+## Also in this build: M4 fire-hardening (first draft)
+
+Built to Block's decisions (fire-hardening stays in M4 for digging sticks; lay the point on the embers and take it off in time, like cooking). Rules in a new helper, `FireHardening` (`scripts/gameplay/fire_hardening.gd`), which `Fires` forwards to; numbers in `data/fire.json`.
+
+- Right-click a digging stick (any of the three) onto a fire's embers: its point goes in to harden. An open flame is refused; two fit at once.
+- After **10 game minutes** it's hardened: +5 quality (up to its stage ceiling) and **1.5× durability** (`Durability.max_of` reads the stick's `hardened` flag). The label shows "[fire-hardened]".
+- Past **25 minutes** it chars and loses a quarter of its quality. If wood makes the fire flare up, it heats 3× as fast.
+- E takes it off; taking it off early keeps the progress on the stick. Re-edging carves the hardened wood away (`Crafting.repaired` clears the flag).
+- The sticks show in the fire; the crosshair box, F1 help (Harden line) and a field guide page cover it.
+- New stack fields (`hardened`, `harden_h`) and a fire field (`harden`) are optional, so old saves still load: no save version change.
+- Smoke test: 11 new checks.
+
+## Also in this build: M4 drying rack for bark (first draft)
+
+Built to Block's decisions: bark dries only on a rack, the same rack that will dry food, and the rack comes now for bark with food drying added once spoilage exists ("Drying" under M4 Fire and "Spoilage and preservation" in `ROADMAP.md`). Rules in a new helper, `DryingRacks` (`scripts/gameplay/drying_racks.gd`); numbers in `data/fire.json`.
+
+- New recipe: the **drying rack** (4 sticks, 2 root lashing). Right-click it onto the ground to set it up (it needs about a metre of clear space).
+- Right-click birch bark onto it to hang it, up to 12 pieces. Bark dries in 24 game hours, only on a rack. It no longer rets on the ground or in the pack. Nettle still rets on the ground.
+- `Curing` lets an item override its material's rule (`cure_where`, `cure_verb`, `cure_to_name` in `data/items.json`). That is how bark, which is a fibre, dries on a rack.
+- E takes back the driest piece, then the empty rack. The rack shows the bark hanging on it; the crosshair box, F1 help (Rack line) and field guide cover it.
+- A rack is a new entity (`rack`). Old saves have none, so they still load: no save version change. Bark that was half retted on the ground in an old save now waits for a rack.
+- Smoke test: 13 new checks.
+
+Not done yet: drying food on the rack (with spoilage).
+
+## Also in this build: M4 hot-stone boiling in a bark tub (first draft)
+
+Built to Block's decisions ("Boiling" under M4 Fire in `ROADMAP.md`, including his choice of a 3-litre bark tub that works with hot stones or on embers). Rules in a new helper, `HotStones` (`scripts/gameplay/hot_stones.gd`); `Fires` and the authority forward to it. Numbers in `data/fire.json`.
+
+- Two new recipes: the **bark tub** (3 litres; 4 birch bark, 4 root lashing) and **wooden tongs** (from a stick).
+- Right-click a hammerstone or chert nodule onto a burning or glowing fire: it's hot after 30 game minutes. Every heating can crack it, granite least and chert most, more often with each heating and for weathered or flawed stones. A cracked stone is lost.
+- Right-click a filled tub onto the ground to set it down, then raw food into it. With tongs, hold left mouse on the fire to lift out a hot stone and on the tub to drop it in. A stone left in the tongs cools after 10 minutes.
+- A litre needs 1.5 hot stones to boil; each stone after that keeps a litre boiling 10 minutes. Spent stones go back to the fire with the tongs. E takes out the boiled food, then the tub once it's empty of food and stones.
+- The tub also works as a 6-portion pot on embers (the bark pot rules).
+- A set-down tub is a new entity (`vessel`); stones lying in a fire are stored on the fire. Old saves have neither, so they still load: no save version change.
+- Stones show in the fire (glowing when hot) and the tub shows its water (white when boiling). The crosshair box offers the actions; F1 help has a Stones line; the field guide has a "Boiling with hot stones" page.
+- Smoke test: 27 new checks.
+
+Not done yet: boiling partly spoiled food (with spoilage), and hide containers (with hide work).
+
+## Also in this build: M4 boiling in a bark pot (first draft)
+
+Built to Block's decisions ("Boiling" under M4 Fire in `ROADMAP.md`). Rules in a new helper, `Boiling` (`scripts/gameplay/boiling.gd`), which `Fires` forwards to; numbers in `data/fire.json`.
+
+- Let a fire burn down to **embers**, then right-click a filled bark water container onto it: it sits on the coals as a pot. It's refused on a burning fire, because bark burns in an open flame.
+- A litre comes to the boil in **20 game minutes**, only while the fire is embers. Raw food right-clicked onto a fire with a pot goes into the pot (2 portions per litre) and boils in **15 minutes**. About 0.6 litre steams away per game hour.
+- If wood put on the embers makes the fire flare up, or the pot **boils dry**, the bark burns, with anything in it.
+- E on the fire takes out the boiled food, then the pot with whatever water is left.
+- Five new boiled foods: cattail root, ramps, dandelion greens, fish and meat. Each is about as filling as roasted, keeps more water, and greens lose a little.
+- The fire shows the pot, its water and what's in it; the crosshair box offers the right actions; F1 help has a Boil line; the field guide has a "Boiling in a bark pot" page, and each food page says what it boils into.
+- Smoke test: 14 new checks. No save change.
+
+Hot-stone boiling followed (see above).
+
+## Also in this build: M4 bark water containers and spruce-root lashing (first draft)
+
+Built to Block's decisions (see "Water containers" and "Drinking from them" under M4 Fire, and "Spruce-root lashing" under Cordage, in `ROADMAP.md`). Rules in a new helper, `WaterContainers` (`scripts/gameplay/water_containers.gd`); root digging in `Gathering`.
+
+- **Spruce roots:** loosen dirt or grass within 3 m of a standing spruce and a root turns up (up to 4 per tree).
+- **Root lashing:** lay a spruce root down and pick "Root lashing": peel it, then split it with a flake. One root gives 2 lashing.
+- **Bark water container:** lay birch bark down and pick "Bark water container": fold 2 sheets into a box, pierce stitch holes with a flake, stitch with 2 root lashing.
+- **Use it:** right-click water with it to fill it (1 litre, which adds 1 kg). Right-click anywhere else to drink a sip: 0.25 litre for +10 water, the same as a sip at the stream, so a full container is 4 sips. The label and the crosshair box show what's left (litres or US quarts, through `Units.volume`, new).
+- Field guide source lines for spruce root and root lashing; F1 help has a Container line.
+- Smoke test: 12 new checks. No save change (a container's water is an optional key on its stack).
+
+## Also in this build: M4 fire pit and ash (first draft)
+
+Built to Block's decision (see "Fire pit and ash" under M4 Fire in `ROADMAP.md`). A burned-out fire now reads as a **fire pit**: lay new tinder in it to relight. Each piece that burns leaves ash (5% of its weight: a raw timber leaves 0.15 kg). At **2 kg** the fire is choked: new wood won't catch and the pit can't be lit. Once it's cold and empty, hold LMB on it with a **wooden spade**: each swing scoops out 0.25 kg as one **wood ash** (fertilizer once farming arrives), and a swing at a pit with no ash left fills it in. The crosshair box shows the ash and what the spade will do; the fire guide page has an Ash line. Numbers in `data/fire.json`. Smoke test: 9 new checks. No save change (older fires simply have no ash).
+
+## Also in this build: M4 firewood, kindling and woodpiles (first draft)
+
+Built to Block's M4 decisions (see "Firewood" and "Drying" under M4 Fire in `ROADMAP.md`). Rules in two new helpers, `Firewood` (`scripts/gameplay/firewood.gd`) and `Woodpiles` (`scripts/gameplay/woodpiles.gd`), reached through the authority; numbers in `data/fire.json` and the tools' `split` and `kindle` entries in `data/items.json`.
+
+- **Splitting is a swing.** Drop raw timber (Q) and hold LMB on it with an axe. One raw timber is 8 pieces' worth of firewood by weight. The axe's yield sets how many come out as firewood: at average quality a **hand axe gives 5** (60%) and a **hafted axe 6** (80%), and tool quality moves the yield 5% either way. Every piece that isn't firewood comes out as one **kindling** and one **wood scraps** (the same weight), so the hand axe makes the most scraps. Hand axe: 3 swings, hafted axe: 2.
+- **Kindling is a swing too.** An axe (splitting) or a sharp flake (shaving) on firewood or a stick lying on the ground gives one kindling and one wood scraps.
+- Every piece keeps the wood's species, condition and seasoning progress, so splitting half-seasoned timber gives half-seasoned firewood.
+- **Wood dries only in a woodpile.** Right-click firewood onto the ground to start a pile; right-click any wood onto it (raw timber, firewood, kindling, scraps, sticks), up to 36 kg. Raw timber and sticks season in 48 game hours there, **firewood in 24**, kindling and scraps in 12. Wood in your pack, lying loose, or still in a log doesn't season any more. E on a pile takes back the driest piece first. The crosshair box lists what's in the pile and how far each kind has dried.
+- **Fire:** firewood is fuel (8 pieces burn as long as the raw timber they came from). Split kindling and scraps get the fuel going in 6 minutes; whole sticks still work but take 12. Dry scraps are tinder (pine catches best); green scraps won't take a spark. On a fire that already has tinder, scraps go on as kindling.
+- The field guide has a new page, "Firewood and woodpiles", and the fire and seasoning pages follow the new rules. The controls help (F1) has Firewood and Woodpile lines.
+
+Changed on purpose, with their checks: seasoning (the old checks seasoned sticks in the pack and logs lying out; they now check that both stay green and that a woodpile seasons them), and the fire's catch check (2 sticks now take 12 minutes to light the fuel, not 6). One fire check that compared a half-hour of fire against thirty one-minute steps restored its snapshot through text, which could lose the last bit of a number; it now restores a deep copy, so the check is unchanged but no longer flaky.
+
+First-draft choices made while building, open to change (they're details the roadmap didn't cover): a pile is started with firewood (raw timber and sticks are craft stock, so right-click lays them as a workpiece), holds 36 kg and gives back the driest piece first; firewood seasons twice as fast as raw timber and kindling four times (the roadmap leaves that number to tuning); whole sticks count half as kindling.
+
+Not done yet: **bark drying on a rack** (Block decided bark dries only on the same rack that dries food: it comes with the drying rack, under preservation; until then bark still rets lying on the ground), and rain on woodpiles (with weather).
 
 ## Also in this build: M4 fire (first draft)
 
@@ -185,7 +321,7 @@ Fixed after a review of the whole repository:
 - The README, the F1 help and CLAUDE.md now cover fire; the roadmap's status table lists M3.2.
 - Still open, for Block and Kyle: a poor drill makes each stroke slower but doesn't add strokes, while the roadmap says it "only adds strokes". Either the code or the wording should change.
 
-Not done yet, still M4: the firewood item (splitting needs the open questions on yields, offcuts and wedges answered), boiling and drying, rain on fires, fire-hardening, birch tar, and foraging. Fire spread stays deferred.
+Not done yet, still M4: boiling and the drying rack (firewood and woodpiles are now built; see above), rain on fires (with weather), fire-hardening, spruce-resin glue (birch tar comes later), spoilage and preservation, and foraging. Fire spread stays deferred.
 
 ## Also in this build: raw timber replaces the billet
 

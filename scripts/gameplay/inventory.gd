@@ -144,6 +144,7 @@ static func stack_weight(st: Variant) -> float:
 	if st == null:
 		return 0.0
 	var w := unit_weight(st["item"]) * int(st["count"])
+	w += float(st.get("water_l", 0.0))   # a filled water container: 1 l = 1 kg
 	for c in st.get("contents", []):
 		w += stack_weight(c)
 	return w
@@ -374,10 +375,14 @@ static func label(st: Variant) -> String:
 		s += " x%d" % int(st["count"])
 	if float(st["q"]) >= 0.0:
 		s += " (%s %d)" % [Quality.tier(st["q"]), roundi(st["q"])]
+	if bool(st.get("hardened", false)):
+		s += " [fire-hardened]"
 	if st.has("dur"):
 		s += " %d/%d" % [int(st["dur"]), Durability.max_of(st)]
 	if st.has("contents"):
 		s += " [%d/%d]" % [used_slots(st), (st["contents"] as Array).size()]
+	if float(st.get("water_l", 0.0)) > 0.0:
+		s += " [%s water]" % Units.volume(float(st["water_l"]))
 	return s
 
 
