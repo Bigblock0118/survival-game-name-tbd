@@ -98,6 +98,8 @@ The forms, by tool stage:
   - **Sinew** (Stage 2): needs butchery and a scraper; it shrinks tight as it dries. Hafting and bowstrings.
   - **Rawhide thong** (Stages 1–2): cut from a scraped and dried hide (see "Hide work" below). Heavy lashing and hafting.
 
+- **Plant fibres added by Block:** dogbane or milkweed (Stages 1–2), the strongest plant cordage; wild flax (Stages 1–2), retted like nettle, which later gives linen (see "More wild plants" under M4).
+
 Where they go: grass twine comes in M4 with tall grass (asked for by Block). Withies, cattail-leaf twine and inner-bark cord are on the Stone Age "not yet placed" list. Spruce-root lashing comes in M4, to stitch birch-bark water containers (decided by Block). Sinew and rawhide go with fish and small game and their hide work, in M4.1.
 
 ### Farming and husbandry (decided by Block)
@@ -295,6 +297,18 @@ Growing grass on top of grass blocks, harvested as a crafting resource. First dr
   - **Later ages:** straw-tempered bloomery linings (Iron); paper-like grass fibre (Industry).
 - **Art:** clumps of blade triangles in the texture style guide's olive, drawn near the player. The textures thread may replace them with textured cards.
 
+**More wild plants (decided by Block, from a brainstorm with Claude)**
+
+All of these are to be built, each in the milestone below and each tied to a system that is already planned. How each one works is decided when it is built. The plants the roadmap already had (nettle, ramps, dandelion, cattail, acorns, and willow, hazel and basswood for cordage) are unchanged.
+
+- **M4, foraging food:** wild berries (raspberry, blackberry, elderberry) at forest edges, ripening by season once seasons exist and dried on the drying rack; hazelnuts and beechnuts, which keep well against spoilage; wild onion, wild garlic and burdock root, dug with a digging stick like cattail roots; cattail pollen and shoots as more uses of cattail; pine needle tea, brewed by boiling, for the greens nutrient.
+- **M4, fire:** horse-hoof fungus (amadou) from birches, an ember-catching tinder that can also carry an ember to a new fire; milkweed fluff, mullein leaves and shredded cedar or juniper bark as tinder, like birch bark; spruce and pine resin mixed with charcoal and grass into pitch, to waterproof bark containers (resin glue is already in "Tools that need fire").
+- **Cordage, Stages 1–2:** dogbane or milkweed stem fibre, the strongest plant cordage, a step up from nettle; wild flax, retted like nettle, which later leads to linen for the deferred clothing system (see "Cordage").
+- **M4.1, hide work:** oak galls and oak bark tannin for tanning leather, beside brain tanning.
+- **M5, building:** reeds and rushes at the stream, with grass, for thatch, mats and baskets; sphagnum moss to chink gaps between logs in walls; clubmoss and bracken fern as bedding and thatch; mullein stalks dipped in fat or resin as torches, and rush lights (rush pith soaked in fat), for M5 lighting.
+- **Farming:** bracken ash as fertilizer, beside wood ash.
+- **Needs a health system (not yet placed):** willow bark against pain; yarrow, plantain and sphagnum moss to dress wounds; poisonous look-alikes for realism, such as water hemlock beside wild carrot and death camas beside wild onion, told apart through the field guide or a skill.
+
 ### M4.1: Fish and small game (decided by Block)
 
 Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger than plant foraging: it needs the first animals and their AI.
@@ -304,6 +318,7 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
 - Hide containers for hot-stone boiling, and basic hide and fur clothing with its wear slots (see "Hide work").
 - Sinew and rawhide cordage (see "Cordage").
 - Husbandry (capturing and penning small animals) comes after it and needs its animal AI.
+- **Tanning with oak (decided by Block):** oak galls and oak bark tannin, beside brain tanning (see "More wild plants" under M4).
 - **Uses of grass (decided by Block):** grass stuffed into clothing and footwear for insulation; a grass broom or brush for cleaning hides; green grass on a fire as a smudge, to smoke hides and fish and keep insects off (see "Tall grass" under M4).
 
 ### M5: Building (decided by Block)
@@ -312,6 +327,7 @@ M5 is the building update, replacing "Shelter". It is modelled on Vintage Story�
 
 - **Placing processed materials:** logs, cut timber, sod, packed earth and rough stone, placed as full blocks or as 0.5 m cells. Processed blocks are made by crafting; otherwise a placed cell stays the harvested form (loose dirt, rubble, cut sod), as it does now.
 - **Shelter parts (decided by Block):** poles, bark slabs, bough or thatch bundles and leaf-litter bedding stay as building materials.
+- **Wild plants for building (decided by Block):** reeds and rushes for thatch, mats and baskets; sphagnum moss to chink log walls; clubmoss and bracken as bedding and thatch; mullein-stalk torches and rush lights for lighting (see "More wild plants" under M4).
 - **Uses of grass (decided by Block):** thatch bundles of cut grass for roofs; grass bedding beside leaf-litter bedding; woven grass mats for floors, doorways and windbreak panels; chopped grass as temper in mudbrick, cob and daub, so they crack less as they dry (see "Tall grass" under M4).
 - **Oriented pieces:** slabs, stairs and logs, placed facing a chosen way.
 - **New block types (decided by Block):** a good portion of the new block types come with the building mechanics, from Block's planned block list under "Blocks and materials". Which ones is decided while working on M4 and M5 (decided by Block), and the block storage has to grow for them (see "Block data" under "Open questions").
@@ -391,6 +407,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - A wooden mallet (Stage 2) and wedges, which together split raw timber into firewood: with the next batch of tool additions, within the next few milestones (decided by Block).
 - Bedding (M3 sleep is on the bare ground, which needs 3 °C more warmth). Leaf-litter bedding and grass bedding are M5 building materials (grass bedding decided by Block).
 - Coiled or woven grass baskets: lighter than bark baskets but less sturdy (decided by Block; see "Tall grass" under M4).
+- Medicinal plants and poisonous look-alikes (decided by Block; they need a health system): see "More wild plants" under M4.
 - Grass for farming and husbandry (decided by Block): mulch that holds soil moisture, compost that puts fertility back, and feed, hay and bedding for penned animals.
 
 ## Deferred features (wanted, no milestone yet)
@@ -506,7 +523,7 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
 12. **Underground supports:** what counts as supported underground, such as how far apart beams can be, and do the wood species or condition matter?
 13. **Block data:** decided by Block: the storage must hold many blocks efficiently, with variants and unique IDs, and leave room for many block types with properties. Today a placed block stores only a material number (one byte: about 250 kinds at most, with no variants or per-block data), and block properties are fixed tables in `voxel_defs.gd`, not data files. Block estimates about 200 block types in early development and over 800 by the Iron Age, so block numbers need at least two bytes (up to about 65,000 kinds). Making room means wider block numbers, block types defined in `data/` like items, and a per-block data layer for variants (species, condition, moisture, fertility), across the world, the save file and the threaded mesher. It has to be ready for M5, where a good portion of the new block types arrive (decided by Block). Still open: its design, which needs more brainstorming, and is a large rework to propose before building.
 14. **Thin pieces:** the planned block list has bark sheets, wattle panels, fences and bedding as thin blocks, but the smallest voxel is a 0.5 m cell. Make them entities, or add thin shapes, as M5 adds slabs and stairs?
-15. **Torches:** what is a torch made from (a stick with birch bark, resin or fat?), how long does it burn, and what puts it out (water, and rain once weather exists)?
+15. **Torches:** what is a torch made from (a stick with birch bark, resin or fat?), how long does it burn, and what puts it out (water, and rain once weather exists)? Mullein stalks dipped in fat or resin are one decided kind (decided by Block); the rest is still open.
 16. **Drying racks:** is the rack that dries bark the same drying rack that's planned for food (M4)?
 
 Raised by M3.1 (crafting depth):
