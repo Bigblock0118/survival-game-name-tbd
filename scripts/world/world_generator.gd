@@ -721,6 +721,8 @@ func _place_scatter(n: Dictionary, trees: Array) -> Array:
 					"meadow":
 						if dist >= 14.0:
 							p = dens
+					"bank":
+						p = dens if dist >= STREAM_HALF_WIDTH and dist < 6.0 else 0.0
 					"stream_edge":
 						p = dens if dist >= 1.3 and dist < STREAM_HALF_WIDTH - 0.2 else 0.0
 					"forest", "under_oak":

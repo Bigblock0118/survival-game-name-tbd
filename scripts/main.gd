@@ -495,10 +495,11 @@ func _target_info() -> Array:
 					info = "Picked clean: grows back in about %s" % Fires.game_time(Gathering.regrow_left(authority, e))
 					acts.append(["E", "Nothing to gather yet", false])
 				elif Gathering.plant_dug(e) and not e.has("left"):
-					if Gathering.can_dig_plant(tool):
-						acts.append(["Hold LMB", "Dig out %s (%d/%d)" % [", ".join(pg), int(e.get("dig_work", 0)), Gathering.dig_plant_swings(e, tool)], true])
+					var verb := "Cut" if Gathering.dig_action(e) == "cut" else "Dig out"
+					if Gathering.can_dig_plant(tool, e):
+						acts.append(["Hold LMB", "%s %s (%d/%d)" % [verb, ", ".join(pg), int(e.get("dig_work", 0)), Gathering.dig_plant_swings(e, tool)], true])
 					else:
-						acts.append(["Hold LMB", "Digging the roots out needs a digging stick", false])
+						acts.append(["Hold LMB", Gathering.dig_hint(e).trim_suffix("."), false])
 				else:
 					acts.append(["E", "Gather %s by hand" % ", ".join(pg), true])
 			"workpiece":
@@ -600,6 +601,24 @@ func _target_info() -> Array:
 					acts.append(["Hold LMB", "Pound with the hammerstone" if Mortars.is_pestle(tool) else "Pound it with a hammerstone", Mortars.is_pestle(tool)])
 				var nothing: bool = Mortars.loaded(e) == 0 and (e["done"] as Array).is_empty()
 				acts.append(["E", "Pick up the mortar" if nothing else "Take the food out", true])
+			"animal":
+				title = Animals.describe(authority, e)
+				if Hunting.can_strike(tool):
+					acts.append(["LMB", "Strike it", true])
+				else:
+					acts.append(["LMB", "Strike it with a club, throwing stick or spear", false])
+				if Hunting.can_throw(tool):
+					acts.append(["RMB", "Throw the %s" % ItemDefs.item_name(tool).to_lower(), true])
+			"trap":
+				title = Traps.describe(e)
+				acts.append(["E", "Take the catch" if str(e["catch"]) != "" else "Take up the trap", true])
+			"carcass":
+				title = Butchery.describe(e)
+				var cur := Butchery.current(e)
+				if Butchery.can_butcher(tool):
+					acts.append(["Hold LMB", "%s it" % str(cur.get("verb", "Butcher")), true])
+				else:
+					acts.append(["Hold LMB", "Butcher it with a sharp flake, stone knife, scraper or hand axe", false])
 			"store":
 				var sl := FoodStores.describe(e)
 				title = sl[0].get_slice(":", 0)

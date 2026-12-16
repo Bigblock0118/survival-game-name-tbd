@@ -537,7 +537,13 @@ static func output_stack(wp: Dictionary, extras: Dictionary, tool_id: String, to
 	for p in r["parts"]:
 		var src: String = p["from"]
 		var st: Dictionary = wp["src"] if src == "input" else (have.get(src, [{}]) as Array)[0]
-		choices.append(_choice(st, src == "input", have.get(src, [])))
+		var ch: Dictionary = _choice(st, src == "input", have.get(src, []))
+		# A recipe can turn its source into another material (willow shoots
+		# give willow bast cord).
+		if p.has("material"):
+			ch["material"] = p["material"]
+			ch["condition"] = p.get("condition", ch.get("condition", ""))
+		choices.append(ch)
 	return Quality.make_stack(r["output"], int(r.get("count", 1)), choices, mods_for(wp, tool_id, tool_q, skill) + body_mods)
 
 

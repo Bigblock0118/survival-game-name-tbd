@@ -90,6 +90,9 @@ func _run() -> void:
 	_test_m4_smoking(_find_flat_site(230, 212))
 	_test_m4_bowls_storage(_find_flat_site(224, 218))
 	_test_m4_embers(_find_flat_site(236, 176))
+	_test_m41_animals(_find_flat_site(300, 300))
+	_test_m41_coppice()
+	_test_m41_traps(_find_flat_site(320, 260))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_swimming()
@@ -517,6 +520,7 @@ func _setup_authority() -> void:
 	authority = GameAuthority.new()
 	root.add_child(authority)
 	authority.setup(world, entities, clock)
+	authority.wildlife = false   # animals spawn only where a test asks (M4.1)
 	authority.now_ms = func() -> int: return fake_ms[0]
 	authority.add_player(1, Vector3.ZERO)
 	authority.debug_give_stack(1, Quality.make_stack("bark_basket"))
@@ -4957,3 +4961,292 @@ func _test_m4_bowls_storage(site: Vector3i) -> void:
 	entities.remove(pid_)
 	world.set_micro(top.x, top.y, top.z, VoxelDefs.DIRT)
 	_clear_inv()
+
+
+func _put_player(at: Vector3) -> void:
+	authority.players[1]["pos"] = at
+
+
+func _test_m41_animals(site: Vector3i) -> void:
+	print("-- M4.1 animals: spawning, fleeing, hunting, throwing, butchery, wolves")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the animal tests")
+	var saved_hours := clock.hours
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	authority.survival_frozen = true
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	clock.hours = 48.0 + 12.0   # day 3, noon
+	# Spawning keeps animals near the player, in their habitats.
+	_put_player(at)
+	for i in 6:
+		clock.hours += 0.05
+		Animals.keep_population(authority)
+	var spawned := entities.typed("animal")
+	var hab_ok := not spawned.is_empty()
+	for e in spawned:
+		var hab: String = Animals.spec(e["species"])["habitat"]
+		if e["species"] == "wolf" or (hab == "water" and not Animals._water_at(authority, e["pos"])):
+			hab_ok = false
+		if (e["pos"] as Vector3).distance_to(at) > float(Animals.cfg("spawn")["despawn_m"]):
+			hab_ok = false
+	check(hab_ok, "animals spawn near the player by day, fish in water, no wolves at noon (%d: %s)" % [spawned.size(), ", ".join(spawned.map(func(e): return e["species"]))])
+	_put_player(at + Vector3(500, 0, 0))
+	Animals.keep_population(authority)
+	_put_player(at)
+	check(entities.typed("animal").is_empty(), "animals far from every player leave the world")
+	# A hare runs from a player who comes close.
+	clock.hours = 48.0 + 19.0   # dusk: hares are active
+	var hare := Animals.make("hare", at + Vector3(4, 0, 0))
+	var hid := entities.add(hare)
+	for i in 10:
+		Animals.step(authority, hare, 0.1)
+	check(hare["state"] == "flee" and (hare["pos"] as Vector3).distance_to(at) > 5.0,
+		"a hare within %s runs away (now %s off)" % [Units.length(Animals.flee_distance(authority, hare)), Units.length((hare["pos"] as Vector3).distance_to(at))])
+	entities.remove(hid)
+	# Strike with a club until it dies: a carcass is left.
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("club"))
+	_select("club")
+	hare = Animals.make("hare", at + Vector3(1.2, 0, 0))
+	hid = entities.add(hare)
+	var r := {}
+	var hits := 0
+	while entities.get_entity(hid).size() > 0 and hits < 10:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": hid})
+		hits += 1
+	check(r.get("killed", false) and entities.get_entity(int(r.get("carcass", -1))).get("type", "") == "carcass",
+		"a club kills a hare in %d hits and leaves a carcass" % hits)
+	var cid := int(r.get("carcass", -1))
+	var tool_wore: bool = float(Inventory.held(authority.inventory(1)).get("dur", 0)) < float(Durability.max_of(Inventory.held(authority.inventory(1))))
+	check(tool_wore, "striking wears the club")
+	# Butcher it: skin, gut, joint.
+	tick(5000)
+	r = authority.request_swing(1, {"kind": "entity", "id": cid})
+	check(not r.get("ok", true), "a club can't butcher")
+	authority.give_stack(1, Quality.make_stack("chert_flake"))
+	_select("chert_flake")
+	var swings := 0
+	while entities.get_entity(cid).size() > 0 and swings < 40:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": cid})
+		swings += 1
+	check(authority.count_item(1, "hare_pelt") == 1 and authority.count_item(1, "meat_raw") == 2 and authority.count_item(1, "bone") == 2 and authority.count_item(1, "sinew") == 1,
+		"butchering a hare with a sharp flake (%d swings) gives a pelt, 2 raw meat, 2 bones and sinew" % swings)
+	var stone_axe := Butchery.swings_needed({"kind": "wolf", "step": 0}, "stone_hand_axe")
+	check(stone_axe > Butchery.swings_needed({"kind": "wolf", "step": 0}, "chert_flake"), "a hand axe skins slower than a sharp flake")
+	# A carcass left out spoils, and so does what it gives.
+	var old := Butchery.make(Animals.make("trout", at))
+	Butchery.spoil(authority, old, 400.0)
+	check(float(old["spoil"]) >= 2.0 and Butchery.describe(old).contains("rotten"), "a carcass left out for days rots")
+	var oid := entities.add(old)
+	for i in Butchery.swings_needed(old, "chert_flake"):
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": oid})
+	check(authority.count_item(1, "rotten_food") == 1 and authority.count_item(1, "fish_raw") == 0, "a rotten trout guts into rotten food")
+	# Throw a throwing stick at a hare 6 m off.
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("throwing_stick"))
+	_select("throwing_stick")
+	hare = Animals.make("hare", at + Vector3(0, 0, 6))
+	hare["hp"] = 100.0
+	hid = entities.add(hare)
+	var eye := at + Vector3(0, GameAuthority.EYE_HEIGHT, 0)
+	tick(5000)
+	r = Hunting.throw(authority, 1, (hare["pos"] as Vector3) + Vector3(0, 0.15, 0) - eye, 0.99)
+	check(r.get("ok", false) and r.get("hit", false) and float(hare["hp"]) < 100.0 and hare["state"] == "flee",
+		"a thrown stick close in always hits and the hare runs")
+	var landed := entities.get_entity(int(r.get("landed", -1)))
+	check(authority.count_item(1, "throwing_stick") == 0 and landed.get("item", "") == "throwing_stick",
+		"the thrown stick lands on the ground to pick up again")
+	check(Hunting.hit_chance("throwing_stick", 19.0, true) < 0.5 and Hunting.hit_chance("throwing_stick", 4.0, false) == 1.0,
+		"far throws at a running animal mostly miss")
+	entities.remove(hid)
+	entities.remove(int(r.get("landed", -1)))
+	# Better tools hit harder.
+	check(Hunting.damage("wooden_spear", "strike", 90.0) > Hunting.damage("wooden_spear", "strike", 30.0) and Hunting.damage("wooden_spear", "strike", 50.0) > Hunting.damage("club", "strike", 50.0),
+		"a better-made weapon hits harder; a spear harder than a club")
+	check(FireHardening.hardenable("wooden_spear"), "a wooden spear can be fire-hardened")
+	# Wolves: night only, bite, keep away from fire, give up when hurt.
+	clock.hours = 48.0 + 12.0
+	check(not Animals.night_on(authority, "wolf"), "no wolves by day")
+	var any_night := false
+	for d in range(1, 12):
+		clock.hours = d * 24.0 + 23.0
+		if Animals.night_on(authority, "wolf"):
+			any_night = true
+	check(any_night, "wolves come on some nights")
+	clock.hours = 48.0 + 23.0
+	var v := authority.vitals(1)
+	v["health"] = 100.0
+	var wolf := Animals.make("wolf", at + Vector3(1.0, 0, 0))
+	var wid := entities.add(wolf)
+	for i in 3:
+		clock.hours += Animals.bite_hours(Animals.spec("wolf")) * 1.1
+		Animals.step(authority, wolf, 0.1)
+	check(Survival.health(v) < 100.0 and wolf["state"] == "hunt", "a wolf at night bites (health %d)" % roundi(Survival.health(v)))
+	var f := Fires.make_fire(at + Vector3(0, 0, 0.5))
+	f["stage"] = "fuel"
+	f["burn_h"] = 100.0
+	var fid := entities.add(f)
+	var h0 := Survival.health(v)
+	for i in 40:
+		clock.hours += 0.001
+		Animals.step(authority, wolf, 0.1)
+	check(Survival.health(v) == h0 and (wolf["pos"] as Vector3).distance_to(f["pos"]) > float(Animals.spec("wolf")["fire_fear_m"]) - 0.5,
+		"a wolf keeps out of the firelight (%s from the fire)" % Units.length((wolf["pos"] as Vector3).distance_to(f["pos"])))
+	entities.remove(fid)
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("wooden_spear"))
+	_select("wooden_spear")
+	wolf["pos"] = at + Vector3(1.0, 0, 0)
+	entities.moved(wid)
+	for i in 2:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": wid})
+	check(wolf["state"] == "flee" and float(wolf["hp"]) > 0.0, "two spear hits drive a wolf off")
+	clock.hours = 72.0 + 8.0
+	Animals.step(authority, wolf, 0.1)
+	check(wolf["state"] == "flee" or wolf["state"] == "leave", "wolves leave by morning")
+	entities.remove(wid)
+	for e in entities.typed("animal"):
+		entities.remove(int(e["id"]))
+	_clear_inv()
+	clock.hours = saved_hours
+	_put_player(saved_pos)
+	authority.survival_frozen = false
+
+
+func _test_m41_coppice() -> void:
+	print("-- M4.1 coppice: hazel and willow give poles and withies")
+	var hz := []
+	var wl := []
+	for e in entities.of_type("plant"):
+		if e["species"] == "hazel_coppice":
+			hz.append(e)
+		elif e["species"] == "willow":
+			wl.append(e)
+	check(hz.size() > 5 and wl.size() > 5, "the world has hazel coppice in the forest and willow on the banks (%d, %d)" % [hz.size(), wl.size()])
+	var ok_bank := true
+	var maxd := 0.0
+	for e in wl:
+		var p: Vector3 = e["pos"]
+		var wd: float = world.water_dist[floori(p.x) + floori(p.z) * world.size_blocks.x]
+		maxd = maxf(maxd, wd)
+		if wd > 6.5:
+			ok_bank = false
+	check(ok_bank, "willow grows only near water (furthest %s)" % Units.length(maxd))
+	var e: Dictionary = hz[0]
+	var id := int(e["id"])
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	_put_player((e["pos"] as Vector3) + Vector3(1, 0, 0))
+	_clear_inv()
+	var r := authority.request_interact(1, {"kind": "entity", "id": id})
+	check(not r.get("ok", true), "coppice shoots can't be pulled by hand")
+	authority.give_stack(1, Quality.make_stack("stone_hand_axe"))
+	_select("stone_hand_axe")
+	var swings := 0
+	while not Gathering.plant_picked(e) and swings < 20:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": id})
+		swings += 1
+	var pole = Inventory.get_slot(authority.inventory(1), _addr_of("pole"))
+	check(authority.count_item(1, "pole") == 2 and authority.count_item(1, "withies") == 4 and pole != null and pole["state"]["parts"][0]["material"] == "hazel",
+		"a hand axe cuts a hazel coppice (%d swings) into 2 green hazel poles and 4 withies" % swings)
+	check(Gathering.dig_plant_swings(e, "chert_flake") > Gathering.dig_plant_swings(e, "stone_hand_axe"), "a sharp flake cuts shoots slower than an axe")
+	check(GameData.recipe("wooden_spear")["input"] == "pole", "a wooden spear is carved from a pole (decided by Block)")
+	_clear_inv()
+	_put_player(saved_pos)
+
+
+func _test_m41_traps(site: Vector3i) -> void:
+	print("-- M4.1 traps: snares, deadfalls, fish traps, gorges; leister, bast and sinew cord")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the trap tests")
+	var saved_hours := clock.hours
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	authority.survival_frozen = true
+	_put_player(Vector3(site.x + 0.5, site.y + 1, site.z + 0.5))
+	_clear_inv()
+	# A snare from grass twine on open ground catches a hare some game hours later.
+	var snare := Quality.make_stack("snare", 1, [{"material": "grass", "condition": "retted"}])
+	authority.give_stack(1, snare)
+	_select("snare")
+	var r := authority.request_place(1, "", _top_target(Vector3i(site.x + 1, site.y, site.z)))
+	check(r.get("ok", false) and authority.count_item(1, "snare") == 0, "a snare is set on the ground")
+	var tid := int(r.get("id", -1))
+	var t := entities.get_entity(tid)
+	var hours := 0
+	while str(t["catch"]) == "" and hours < 400:
+		clock.hours += 1.0
+		Traps.step(authority, tid, t)
+		hours += 1
+	check(str(t["catch"]) != "", "a set snare catches something within %d game hours (%s)" % [hours, t["catch"]])
+	r = authority.request_interact(1, {"kind": "entity", "id": tid})
+	var carc := entities.get_entity(int(r.get("carcass", -1)))
+	check(r.get("action", "") == "take_catch" and carc.get("type", "") == "carcass", "E takes the catch as a carcass to butcher")
+	check(Traps.break_chance(t) > Traps.break_chance({"kind": "snare", "stack": Quality.make_stack("snare", 1, [{"material": "sinew", "condition": "retted"}])}),
+		"grass twine snaps more often than sinew")
+	entities.remove(int(r.get("carcass", -1)))
+	if entities.get_entity(tid).size() > 0:
+		r = authority.request_interact(1, {"kind": "entity", "id": tid})
+		check(r.get("action", "") == "take_trap" and authority.count_item(1, "snare") == 1, "an empty snare is taken back up with E")
+	else:
+		check(r.get("broke", false), "the snare snapped on the catch and is gone")
+	# A deadfall needs a heavy stone, kept with it.
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("deadfall"))
+	_select("deadfall")
+	r = authority.request_place(1, "", _top_target(Vector3i(site.x + 3, site.y, site.z)))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("stone"), "a deadfall needs a heavy stone")
+	authority.give_stack(1, Quality.make_stack("granite_rubble"))
+	r = authority.request_place(1, "", _top_target(Vector3i(site.x + 3, site.y, site.z)))
+	check(r.get("ok", false) and authority.count_item(1, "granite_rubble") == 0, "with a stone it is set, the stone propped over it")
+	r = authority.request_interact(1, {"kind": "entity", "id": int(r.get("id", -1))})
+	check(authority.count_item(1, "deadfall") == 1 and authority.count_item(1, "granite_rubble") == 1, "taking it up gives back the trigger and the stone")
+	# Water traps go in water deep enough.
+	var spot = null
+	for z in range(0, world.size_blocks.z, 4):
+		for x in range(0, world.size_blocks.x, 4):
+			spot = Animals.water_spot(authority, x + 0.5, z + 0.5, 0.6)
+			if spot != null:
+				break
+		if spot != null:
+			break
+	check(spot != null, "found water deep enough for a fish trap")
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("fish_trap"))
+	_select("fish_trap")
+	r = authority.request_place(1, "", _top_target(Vector3i(site.x + 1, site.y, site.z)))
+	check(not r.get("ok", true), "a fish trap can't be set on dry ground")
+	_put_player((spot as Vector3) + Vector3(0.8, 0, 0))
+	r = authority.request_place(1, "", {"kind": "water", "position": spot, "micro": Vector3i(floori(spot.x * 2), floori(spot.y * 2), floori(spot.z * 2))})
+	check(r.get("ok", false), "a fish trap is set in the water")
+	var fid := int(r.get("id", -1))
+	var ft := entities.get_entity(fid)
+	hours = 0
+	while str(ft["catch"]) == "" and hours < 400:
+		clock.hours += 1.0
+		Traps.step(authority, fid, ft)
+		hours += 1
+	check(str(ft["catch"]) == "trout", "the fish trap catches a trout within %d game hours" % hours)
+	entities.remove(fid)
+	# A gorge line needs bait.
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("gorge_line"))
+	_select("gorge_line")
+	r = authority.request_place(1, "", {"kind": "water", "position": spot})
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("bait"), "a gorge line needs bait")
+	authority.give_stack(1, Quality.make_stack("meat_raw"))
+	r = authority.request_place(1, "", {"kind": "water", "position": spot})
+	check(r.get("ok", false) and authority.count_item(1, "meat_raw") == 0, "baited with raw meat, it is set")
+	entities.remove(int(r.get("id", -1)))
+	# The leister is made for fish.
+	check(Hunting.damage("leister", "strike", 50.0) * 3.0 > Hunting.damage("wooden_spear", "strike", 50.0), "a leister strikes fish far harder than its plain damage")
+	# Inner-bark and sinew cord.
+	var bast := Crafting.output_stack({"src": Quality.make_stack("withies"), "recipe": "bast_cord", "taken": {}, "surface": "ground"}, {}, "hands", -1.0)
+	var sin := Crafting.output_stack({"src": Quality.make_stack("sinew"), "recipe": "sinew_cord", "taken": {}, "surface": "ground"}, {}, "hands", -1.0)
+	check(bast.get("item", "") == "cordage" and bast["state"]["parts"][0]["material"] == "willow_bast" and sin["state"]["parts"][0]["material"] == "sinew",
+		"withies twist into inner-bark cord and sinew into sinew cord")
+	_clear_inv()
+	clock.hours = saved_hours
+	_put_player(saved_pos)
+	authority.survival_frozen = false

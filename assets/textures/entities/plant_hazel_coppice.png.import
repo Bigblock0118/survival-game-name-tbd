@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b33iv4a4kfc3e"
+path="res://.godot/imported/plant_hazel_coppice.png-914cd963a597610234b9481ad440af86.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_hazel_coppice.png"
+dest_files=["res://.godot/imported/plant_hazel_coppice.png-914cd963a597610234b9481ad440af86.image"]
+
+[params]
+

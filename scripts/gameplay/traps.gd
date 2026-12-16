@@ -1,0 +1,208 @@
+class_name Traps
+extends RefCounted
+## Traps (M4.1 batch 2, first draft; catches decided by Block: a chance per
+## game hour first, real animals walking in later). Snares and deadfalls are
+## set on the ground, basket fish traps and baited gorge lines in water. Each
+## game hour a set trap may catch an animal that lives there and is active
+## then. E takes the catch as a carcass (it spoils from when it was caught),
+## or the trap back when it is empty. Called through GameAuthority. Numbers
+## in data/animals.json "traps".
+##
+## Entity: {"type": "trap", "kind", "pos", "stack" (the trap item),
+## "kept" (stacks given back with it), "rolled_h", "catch" (species or ""),
+## "caught_h"}.
+
+const SALT := 4471
+
+
+static func cfg() -> Dictionary:
+	return GameData.animals_cfg("traps")
+
+
+static func is_trap_item(item_id: String) -> bool:
+	return cfg().has(item_id)
+
+
+static func kind_cfg(kind: String) -> Dictionary:
+	return cfg().get(kind, {})
+
+
+static func in_water(kind: String) -> bool:
+	return bool(kind_cfg(kind).get("water", false))
+
+
+## Right click a trap item onto the ground (land traps) or onto water.
+static func set_trap(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
+	var inv := a.inventory(pid)
+	var st = Inventory.get_slot(inv, addr)
+	if st == null:
+		return a._fail(pid, "")
+	var kind: String = st["item"]
+	var kc := kind_cfg(kind)
+	var nm := ItemDefs.item_name(kind).to_lower()
+	var pos: Vector3
+	if in_water(kind):
+		if target.get("kind", "") != "water":
+			return a._fail(pid, "Set the %s in water (right-click the water's surface)." % nm)
+		var tp: Vector3 = target["position"]
+		var spot = Animals.water_spot(a, tp.x, tp.z, float(Animals.cfg("spawn")["min_water_depth_m"]))
+		if spot == null:
+			return a._fail(pid, "The water is too shallow here for the %s." % nm)
+		pos = spot
+	else:
+		if target.get("kind", "") != "voxel" or target.get("normal", Vector3i.ZERO) != Vector3i(0, 1, 0):
+			return a._fail(pid, "Set the %s on top of the ground." % nm)
+		var mc: Vector3i = target["micro"]
+		var c := GameAuthority.micro_center(mc)
+		pos = Vector3(c.x, (mc.y + 1) * VoxelDefs.MICRO_SIZE, c.z)
+		if a.world.get_micro(mc.x, mc.y + 1, mc.z) != VoxelDefs.AIR:
+			return a._fail(pid, "No room on top.")
+	if not a._in_reach(pid, pos):
+		return a._fail(pid, "Too far away.")
+	for _t in a.entities.near(pos, 1.0, "trap"):
+		return a._fail(pid, "There's a trap set here already.")
+	# What it needs: bait used up, or a stone kept with it.
+	var kept := []
+	var used := ""
+	for k in ["bait", "keeps"]:
+		var need: Array = kc.get(k, [])
+		if need.is_empty():
+			continue
+		var found := ""
+		for iid in need:
+			if a.count_item(pid, str(iid)) > 0:
+				found = str(iid)
+				break
+		if found == "":
+			var names := PackedStringArray()
+			for iid in need:
+				names.append(ItemDefs.item_name(str(iid)).to_lower())
+			return a._fail(pid, "The %s needs %s: %s." % [nm, "bait" if k == "bait" else "a heavy stone", " or ".join(names)])
+		var from := ""
+		for ad in Inventory.addresses(inv):
+			var s2 = Inventory.get_slot(inv, ad)
+			if s2 != null and s2["item"] == found:
+				from = ad
+				break
+		var one := Inventory.remove(inv, from, 1)
+		if k == "keeps":
+			kept.append(one)
+		else:
+			used = found
+	addr = ""
+	for ad in Inventory.addresses(inv):
+		var s3 = Inventory.get_slot(inv, ad)
+		if s3 != null and s3["item"] == kind:
+			addr = ad
+			break
+	var trap := Inventory.remove(inv, addr, 1)
+	a.inventory_changed.emit(pid)
+	var id := a.entities.add({"type": "trap", "kind": kind, "pos": pos, "stack": trap, "kept": kept,
+		"rolled_h": a.clock.hours, "catch": "", "caught_h": -1.0}, true)
+	var how := "  It may catch something within a few game hours; check it with E."
+	if used != "":
+		how = "  Baited with %s.%s" % [ItemDefs.item_name(used).to_lower(), how]
+	a.feedback.emit(pid, "You set the %s.%s" % [nm, how])
+	return {"ok": true, "action": "set_trap", "id": id, "position": pos}
+
+
+## Does this species live where the trap is set?
+static func lives_here(a: GameAuthority, species: String, pos: Vector3) -> bool:
+	var hab: String = Animals.spec(species)["habitat"]
+	if hab == "water" or hab == "any":
+		return true
+	var trees := a.entities.near(pos, 6.0, "tree").size()
+	if hab == "open":
+		return trees == 0
+	if hab == "forest":
+		return trees >= 2
+	return true
+
+
+## Roll each whole game hour since the last roll. Called with curing.
+static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
+	if str(e["catch"]) != "":
+		e["rolled_h"] = a.clock.hours
+		return false
+	var changed := false
+	var catch: Dictionary = kind_cfg(e["kind"]).get("catch", {})
+	while a.clock.hours - float(e["rolled_h"]) >= 1.0:
+		e["rolled_h"] = float(e["rolled_h"]) + 1.0
+		var hour := int(floor(float(e["rolled_h"])))
+		var k := 0
+		for sp in catch:
+			k += 1
+			if not Animals.active(sp, fmod(float(hour), 24.0)) or not lives_here(a, sp, e["pos"]):
+				continue
+			if WorldGenerator.hash3(id, hour, k, SALT) < float(catch[sp]):
+				e["catch"] = sp
+				e["caught_h"] = float(e["rolled_h"])
+				changed = true
+				break
+		if changed:
+			break
+	return changed
+
+
+## Chance a snare's cord snaps on a catch, by its material.
+static func break_chance(e: Dictionary) -> float:
+	var bc: Dictionary = kind_cfg(e["kind"]).get("break_chance", {})
+	if bc.is_empty():
+		return 0.0
+	var parts: Array = (e["stack"] as Dictionary).get("state", {}).get("parts", [])
+	var mat: String = parts[0]["material"] if not parts.is_empty() else "default"
+	return float(bc.get(mat, bc.get("default", 0.0)))
+
+
+## E on a trap: take the catch (left as a carcass by it), or take it up.
+static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	var nm := ItemDefs.item_name(e["kind"]).to_lower()
+	if str(e["catch"]) != "":
+		var sp: String = e["catch"]
+		var c := Butchery.make(Animals.make(sp, e["pos"]))
+		Butchery.spoil(a, c, a.clock.hours - float(e["caught_h"]))
+		var cpos: Vector3 = e["pos"]
+		if in_water(e["kind"]):
+			cpos = a._eye(pid) - Vector3(0, GameAuthority.EYE_HEIGHT, 0)
+		c["pos"] = cpos
+		var cid := a.entities.add(c, true)
+		e["catch"] = ""
+		e["rolled_h"] = a.clock.hours
+		var res := {"ok": true, "action": "take_catch", "species": sp, "carcass": cid}
+		var msg := "The %s caught a %s. Butcher it with a sharp edge." % [nm, Animals.name_of({"species": sp}).to_lower()]
+		if WorldGenerator.hash3(id, int(e["caught_h"]), 9, SALT) < break_chance(e):
+			res["broke"] = true
+			msg += "  The cord snapped: the snare is spent."
+			_give_back(a, pid, e, false)
+			a.entities.remove(id)
+		elif bool(kind_cfg(e["kind"]).get("single_use_bait", false)):
+			msg += "  The bait is gone: take it up and set it again with fresh bait."
+			a.entities.changed(id)
+		else:
+			msg += "  It's set again."
+			a.entities.changed(id)
+		a.feedback.emit(pid, msg)
+		return res
+	if not _give_back(a, pid, e, true):
+		return a._fail(pid, a._room_for(pid, e["kind"]))
+	a.entities.remove(id)
+	a.feedback.emit(pid, "You take up the %s." % nm)
+	return {"ok": true, "action": "take_trap"}
+
+
+## Give back the trap (unless spent) and what was kept with it.
+static func _give_back(a: GameAuthority, pid: int, e: Dictionary, with_trap: bool) -> bool:
+	if with_trap:
+		if a.give_stack(pid, (e["stack"] as Dictionary).duplicate(true)) <= 0:
+			return false
+	for k in e.get("kept", []):
+		if a.give_stack(pid, (k as Dictionary).duplicate(true)) <= 0:
+			a._spawn_item(k, e["pos"])
+	return true
+
+
+static func describe(e: Dictionary) -> String:
+	var t := "%s, set" % ItemDefs.item_name(e["kind"])
+	if str(e["catch"]) != "":
+		t += ": caught a %s" % Animals.name_of({"species": e["catch"]}).to_lower()
+	return t
