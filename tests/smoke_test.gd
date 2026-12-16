@@ -245,8 +245,17 @@ func _test_textures() -> void:
 	check(BlockTextures.entity_layer("bark.oak") > 0 and BlockTextures.entity_layer("foliage.spruce") > 0
 		and BlockTextures.entity_layer("plant.nettle") > 0 and BlockTextures.entity_layer("bark.nothing") == -1,
 		"trees and nettles have texture layers; unknown species fall back to flat colour")
-	check(BlockTextures.icon("chert") != null and BlockTextures.icon("stick") == null,
-		"chert has a painted icon; items without one keep the drawn placeholder")
+	var no_icon: Array[String] = []
+	for iid in GameData.items():
+		if BlockTextures.icon(String(iid)) == null:
+			no_icon.append(String(iid))
+	check(no_icon.is_empty() and BlockTextures.icon("no_such_item") == null,
+		"every item has a painted icon; unknown items keep the drawn placeholder (missing: %s)" % ", ".join(no_icon))
+	var no_wood: Array[String] = []
+	for sp in TreeLogic.SPECIES:
+		if BlockTextures.entity_layer("bark." + sp) <= 0 or BlockTextures.entity_layer("endgrain." + sp) <= 0:
+			no_wood.append(String(sp))
+	check(no_wood.is_empty(), "every tree species has bark and end grain for logs and stumps (missing: %s)" % ", ".join(no_wood))
 
 
 func _approx(a: float, b: float, eps := 0.01) -> bool:

@@ -233,7 +233,7 @@ Bowls and sealable food storage come in the Stone Age: in M4, with spoilage and 
 | M7 | Co-op | Planned |
 | M8 | Copper bridge | Planned |
 | Later | Bronze, iron, kinetics, industry | Not started |
-| Art | Block and item textures (decided by Block; see "Art and textures") | Every block, standing tree (bark, leaves and needles, varied natural shapes) and nettle textured, plus one item icon. Logs, stumps, items on the ground and the rest of the icons: planned |
+| Art | Block and item textures (decided by Block; see "Art and textures") | Every block, standing tree (bark, leaves and needles, varied natural shapes), fallen log, stump (bark and end grain) and nettle textured, and every current item has an icon. Items on the ground and icons for new items: planned |
 
 "First draft built" means a basic version is in the game, not that it is finished. Every system built so far is a draft that will be updated as development continues.
 
