@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://brxq2spcv25h"
+path="res://.godot/imported/surface_rough_fibre.png-02028c96faa288d9f8e4f982b40535aa.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_rough_fibre.png"
+dest_files=["res://.godot/imported/surface_rough_fibre.png-02028c96faa288d9f8e4f982b40535aa.image"]
+
+[params]
+

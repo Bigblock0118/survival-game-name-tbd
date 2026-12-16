@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ce8yl301a78uh"
+path="res://.godot/imported/surface_hair.png-0c908e1078b71618dbb7cf8c975e2b08.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_hair.png"
+dest_files=["res://.godot/imported/surface_hair.png-0c908e1078b71618dbb7cf8c975e2b08.image"]
+
+[params]
+

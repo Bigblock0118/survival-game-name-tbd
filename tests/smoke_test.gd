@@ -48,6 +48,7 @@ func _run() -> void:
 	_test_guide()
 	_test_units()
 	_test_hud()
+	_test_player_model()
 	_test_quality()
 	_test_inventory()
 	_test_durability_rules()
@@ -2633,6 +2634,64 @@ func _test_hud() -> void:
 	check(GameClock.daylight_at(12.5) > 0.95 and GameClock.daylight_at(2.0) == 0.0, "the day bar's daylight is bright at noon and dark at night")
 	hud.queue_free()
 	Units.set_imperial(was, false)
+
+
+func _test_player_model() -> void:
+	print("-- player model: body, joints, worn bags and belt")
+	var bare := PlayerModel.build({})
+	var joints := ["hips", "hips/torso", "hips/torso/neck", "hips/torso/shoulder_l/elbow_l", "hips/torso/shoulder_r/elbow_r",
+		"hips/hip_l/knee_l", "hips/hip_r/knee_r"]
+	var missing := []
+	for j in joints:
+		if not bare.has_node(j):
+			missing.append(j)
+	check(missing.is_empty(), "the body has every joint pivot (missing %s)" % str(missing))
+	var lo := INF
+	var hi := -INF
+	for mi in _meshes(bare):
+		var ab: AABB = _model_xform(mi) * mi.get_aabb()
+		lo = minf(lo, ab.position.y)
+		hi = maxf(hi, ab.end.y)
+	check(absf(lo) < 0.02 and absf(hi - PlayerModel.HEIGHT) < 0.06, "the body stands on its feet and is about %s tall (%.2f..%.2f)" % [Units.length(PlayerModel.HEIGHT), lo, hi])
+	var dressed := PlayerModel.build({"back": "bark_basket", "belt": "belt"})
+	check(dressed.has_node("hips/torso/back_item") and dressed.has_node("hips/belt") and not bare.has_node("hips/torso/back_item"),
+		"a worn basket and belt show on the body; the bare body has neither")
+	var furred := PlayerModel.build({"jacket": "fur_cloak", "shoes": "foot_wraps", "gloves": "fur_mitts"})
+	check(furred.has_node("hips/torso/cloak") and furred.has_node("hips/hip_l/knee_l/foot_wrap") and furred.has_node("hips/torso/shoulder_r/elbow_r/mitt"),
+		"the fur cloak, foot wraps and mitts show on the body")
+	furred.free()
+	var no_layer := []
+	for k in ["surface.skin", "surface.hair", "surface.hide", "surface.rough_fibre"]:
+		if BlockTextures.entity_layer(k) < 0:
+			no_layer.append(k)
+	check(no_layer.is_empty(), "the body's skin, hair, hide and rough fibre surfaces are in the texture array (missing %s)" % str(no_layer))
+	var worn_items := []
+	for id in GameData.items():
+		if str(GameData.item(id).get("wear", "")) == "back" and not PlayerModel.has_model(id):
+			worn_items.append(id)
+	check(worn_items.is_empty(), "every item worn on the back has a model on the body (missing %s)" % str(worn_items))
+	bare.free()
+	dressed.free()
+
+
+## Every mesh under a node.
+func _meshes(n: Node) -> Array:
+	var out := []
+	for c in n.get_children():
+		if c is MeshInstance3D:
+			out.append(c)
+		out.append_array(_meshes(c))
+	return out
+
+
+## A node's transform relative to the model root (works outside the tree).
+func _model_xform(n: Node3D) -> Transform3D:
+	var t := n.transform
+	var p := n.get_parent()
+	while p is Node3D and p.get_parent() != null:
+		t = (p as Node3D).transform * t
+		p = p.get_parent()
+	return t
 
 
 func _test_debug_time() -> void:

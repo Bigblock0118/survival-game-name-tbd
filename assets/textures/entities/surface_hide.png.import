@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b4umvpf5jcspp"
+path="res://.godot/imported/surface_hide.png-6acb10b6999f06fbeeb638d9194dad00.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_hide.png"
+dest_files=["res://.godot/imported/surface_hide.png-6acb10b6999f06fbeeb638d9194dad00.image"]
+
+[params]
+
