@@ -54,7 +54,7 @@ static func build(e: Dictionary) -> Dictionary:
 			_yew(t)
 		_:
 			_birch(t)
-	(t["local"] as Dictionary)["core"] = [0.3 if species == "birch" else 0.45]
+	(t["local"] as Dictionary)["core"] = [{"birch": 0.3, "yew": 0.6}.get(species, 0.45)]
 	return t["local"]
 
 
@@ -314,25 +314,29 @@ static func _birch(t: Dictionary) -> void:
 			20, sh * 0.045, 1.6, -0.8, 0.3)
 
 
-## Scots pine (Pinus sylvestris). A tall, straight, clean trunk: grey-brown
-## and deeply plated low down, bright orange and flaky higher up. The crown
-## sits on the top third or less: a few long, twisting limbs held level or
-## rising, ending in flat, upturned pads of blue-green needles, with a
-## rounded or flat top. Dead stubs of lost lower limbs stay on the trunk.
+## Scots pine (Pinus sylvestris). Two forms, as in the reference photos.
+## Grown in a stand (most of them): a tall, straight, clean trunk and a
+## dense, oval crown on the top half, many short limbs turned up at the tips.
+## Grown in the open: the trunk soon divides into a few big, twisting limbs
+## that climb and spread into a broad, irregular, many-topped crown that
+## starts low. Either way the bark is grey-brown and plated low down and
+## fox-orange and flaky higher up, and the blue-green needles sit in dense,
+## flattish pads. Dead stubs of lost lower limbs stay on a stand-grown trunk.
 static func _pine(t: Dictionary) -> void:
 	var rng: RandomNumberGenerator = t["rng"]
 	var h: float = t["h"]
 	var r: float = t["r"]
 	var spread: float = t["spread"]
 	var lop: Vector3 = t["lop"]
+	var open := rng.randf() < 0.3
 	var side := lop.normalized() if lop.length() > 0.01 else Vector3.RIGHT
-	var bend := side * h * rng.randf_range(0.0, 0.05)
-	var top := Vector3(0, h * 0.93, 0) + bend
+	var bend := side * h * rng.randf_range(0.0, 0.04)
+	var top := Vector3(0, h * (0.8 if open else 0.94), 0) + bend
 	var line: Array = [Vector3.ZERO, Vector3(0, h * 0.35, 0) + bend * 0.1, Vector3(0, h * 0.65, 0) + bend * 0.45, top]
 	# The thick, plated lower bark gives way to thin, fox-orange flakes.
 	var upper_tex := EntityViews.tex_data("bark.pine_upper")
+	var split := rng.randf_range(0.18, 0.3) if open else rng.randf_range(0.3, 0.45)
 	if upper_tex != UNTEXTURED:
-		var split := rng.randf_range(0.4, 0.55)
 		var mid := along(line, split)
 		var lower: Array = [Vector3.ZERO]
 		var upper: Array = [mid]
@@ -347,33 +351,82 @@ static func _pine(t: Dictionary) -> void:
 		t["branch_tex"] = upper_tex
 	else:
 		stem(t, line, r, r * 0.3, null, 1.3)
-	var crown_frac := rng.randf_range(0.3, 0.42)
+	if open:
+		_pine_open(t, line, top)
+	else:
+		_pine_stand(t, line, top)
+
+
+## A stand-grown Scots pine's crown: an oval of many limbs on the top half.
+static func _pine_stand(t: Dictionary, line: Array, top: Vector3) -> void:
+	var rng: RandomNumberGenerator = t["rng"]
+	var h: float = t["h"]
+	var r: float = t["r"]
+	var spread: float = t["spread"]
+	var crown_frac := rng.randf_range(0.45, 0.6)
 	var y0 := h * (1.0 - crown_frac)
-	var crown_w := h * 0.2 * spread
-	var centre := Vector3(0, h * (1.0 - crown_frac * 0.5), 0) + bend
+	var crown_h := h - y0
+	var crown_w := h * 0.15 * spread
+	var centre := Vector3(top.x, y0 + crown_h * 0.45, top.z)
 	# Dead stubs below the crown.
-	for k in rng.randi_range(2, 5):
-		var at := along(line, rng.randf_range(0.35, 1.0 - crown_frac - 0.03))
+	for k in rng.randi_range(3, 6):
+		var at := along(line, rng.randf_range(0.25, 1.0 - crown_frac - 0.03))
 		var yaw := rng.randf() * TAU
 		seg(t, at, at + tilted(yaw, rng.randf_range(1.2, 1.6)) * h * rng.randf_range(0.02, 0.05), r * 0.12, false)
-	var n := rng.randi_range(7, 11)
+	var n := rng.randi_range(12, 16)
 	var start := rng.randf() * TAU
 	for k in n:
 		var f := float(k) / float(n - 1)
-		var at := along(line, lerpf(1.0 - crown_frac, 0.97, f))
+		var at := along(line, lerpf(1.0 - crown_frac, 0.95, f))
 		var yaw := start + float(k) * 2.4 + rng.randf_range(-0.4, 0.4)
-		var tilt := lerpf(1.35, 0.6, f) + rng.randf_range(-0.15, 0.15)
-		var length := h * lerpf(0.28, 0.1, f) * spread * rng.randf_range(0.75, 1.15)
-		var pts := bough(t, at, tilted(yaw, tilt), length, r * lerpf(0.38, 0.22, f), 3, 0.3, 0.12)
-		# Needle pads: flat, wide clumps at the limb end and along its outer part.
-		var pads := 3 if length > h * 0.14 else 2
-		for j in pads:
-			var c := along(pts, 1.0 - 0.33 * float(j)) + Vector3(0, h * 0.015 * float(j), 0)
-			var s := h * rng.randf_range(0.085, 0.11) * spread * (1.0 - 0.2 * float(j))
-			clump(t, c + Vector3(0, s * 0.15, 0), Vector3(s, s * rng.randf_range(0.38, 0.5), s * rng.randf_range(0.8, 1.0)),
+		var tilt := lerpf(1.3, 0.55, f) + rng.randf_range(-0.15, 0.15)
+		# Longest a third of the way up the crown: an oval, not a cone.
+		var length := h * 0.17 * spread * sin(lerpf(0.5, 2.8, f)) * rng.randf_range(0.8, 1.15) + h * 0.02
+		var pts := bough(t, at, tilted(yaw, tilt), length, r * lerpf(0.32, 0.18, f), 2, 0.3, 0.18)
+		for j in 2:
+			var c := along(pts, 1.0 - 0.45 * float(j))
+			var sz := h * rng.randf_range(0.06, 0.075) * (1.0 - 0.15 * float(j))
+			clump(t, c + Vector3(0, sz * 0.15, 0), Vector3(sz, sz * rng.randf_range(0.45, 0.6), sz * rng.randf_range(0.8, 1.0)),
 				rng.randf() * TAU, shade_at(c, centre, crown_w, y0, h))
-	var cap := h * rng.randf_range(0.07, 0.09) * spread
-	clump(t, top + Vector3(0, cap * 0.2, 0), Vector3(cap, cap * 0.5, cap), rng.randf() * TAU, 1.0)
+	# Fill the oval so it reads as one dense crown with a few holes.
+	shell(t, centre, Vector3(crown_w, crown_h * 0.52, crown_w * rng.randf_range(0.85, 1.0)),
+		22, h * 0.065, 0.55, -0.85, 0.15, 0.3)
+	var cap := h * 0.05
+	clump(t, top + Vector3(0, cap * 0.3, 0), Vector3(cap, cap * 0.7, cap), rng.randf() * TAU, 1.0)
+
+
+## An open-grown Scots pine's crown: a few big, twisting limbs that climb
+## and spread from low on the trunk into a broad, irregular crown.
+static func _pine_open(t: Dictionary, line: Array, top: Vector3) -> void:
+	var rng: RandomNumberGenerator = t["rng"]
+	var h: float = t["h"]
+	var r: float = t["r"]
+	var spread: float = t["spread"]
+	var y0 := h * rng.randf_range(0.18, 0.28)
+	var crown_w := h * 0.3 * spread
+	var centre := Vector3(top.x * 0.5, (y0 + h) * 0.52, top.z * 0.5)
+	var tips: Array = [top]
+	var n := rng.randi_range(4, 6)
+	var start := rng.randf() * TAU
+	for k in n:
+		var f := float(k) / float(n)
+		var at := along(line, rng.randf_range(0.28, 0.6))
+		var yaw := start + float(k) * TAU / float(n) + rng.randf_range(-0.4, 0.4)
+		var pts := bough(t, at, tilted(yaw, rng.randf_range(0.35, 0.65)), h * rng.randf_range(0.4, 0.52) * spread,
+			r * rng.randf_range(0.45, 0.6), 4, 0.35, 0.08)
+		for j in range(1, pts.size()):
+			var p: Vector3 = pts[j]
+			tips.append(p)
+			var sp := bough(t, p, tilted(yaw + rng.randf_range(-1.3, 1.3), rng.randf_range(0.7, 1.3)), h * rng.randf_range(0.07, 0.12),
+				r * 0.15, 2, 0.35, 0.15)
+			tips.append(sp[sp.size() - 1])
+	for tip in tips:
+		var c: Vector3 = tip
+		var sz := h * rng.randf_range(0.07, 0.095) * spread
+		clump(t, c + Vector3(0, sz * 0.2, 0), Vector3(sz, sz * rng.randf_range(0.45, 0.6), sz * rng.randf_range(0.8, 1.0)),
+			rng.randf() * TAU, shade_at(c, centre, crown_w, y0, h))
+	shell(t, centre, Vector3(crown_w, (h - y0) * 0.5, crown_w * rng.randf_range(0.8, 1.0)),
+		30, h * 0.08 * spread, 0.6, -0.75, 0.1, 0.25)
 
 
 ## Norway spruce (Picea abies). A straight trunk to a narrow, pointed spire;
@@ -393,14 +446,12 @@ static func _spruce(t: Dictionary) -> void:
 	stem(t, [Vector3.ZERO, Vector3(0, h * 0.5, 0), Vector3(0, h * 0.9, 0)], r, r * 0.3, null, 1.3)
 	seg(t, Vector3(0, h * 0.88, 0), Vector3(0, h * 1.01, 0), r * 0.12, false)   # leader
 	var spray_tex := EntityViews.tex_data("card.spruce", 1)
-	var y0 := h * rng.randf_range(0.03, 0.14)
-	var narrow := rng.randf_range(0.2, 0.26) * spread
+	var y0 := h * rng.randf_range(0.02, 0.08)
+	var narrow := rng.randf_range(0.25, 0.31) * spread
 	var n := int(clampf((h * 0.97 - y0) / 0.75, 10.0, 22.0))
 	var start := rng.randf() * TAU
 	for i in n:
 		var f := float(i) / float(n - 1)
-		if i > 1 and i < n - 2 and rng.randf() < 0.08:
-			continue   # a gap where a whorl died back
 		var y := lerpf(y0, h * 0.95, f)
 		# A narrow cone, slightly fuller in the middle (concave near the top).
 		var w := h * narrow * pow(1.0 - f, 0.9) * rng.randf_range(0.88, 1.1) + h * 0.015
@@ -415,25 +466,32 @@ static func _spruce(t: Dictionary) -> void:
 			local["cones"].append([Transform3D(basis, off + Vector3(0, y - th * 0.55, 0)), green, ct])
 			continue
 		# A narrow dark core hides the gaps between the branch cards.
-		var core_w := w * 0.5
-		var cb := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(core_w, th * 0.75, core_w))
+		var core_w := w * 0.68
+		var cb := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(core_w, th * 0.85, core_w))
 		var ct2 := crown_tex
 		if ct2 != UNTEXTURED:
 			ct2.b = lerpf(0.4, 0.62, shade)
 		local["cones"].append([Transform3D(cb, off * 0.6 + Vector3(0, y - th * 0.5, 0)), green.darkened(0.3), ct2])
-		var count := int(lerpf(11.0, 6.0, f)) + rng.randi_range(0, 2)
-		var wstart := start + float(i) * 0.7
-		for k in count:
-			var yaw := wstart + float(k) * TAU / float(count) + rng.randf_range(-0.22, 0.22)
-			# Lower branches droop more; the top ones point up.
-			var droop := lerpf(0.42, -0.2, f) + rng.randf_range(-0.12, 0.12)
-			var roll := rng.randf_range(-0.6, 0.6)
-			var length := w * rng.randf_range(1.0, 1.25)
-			var b := Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, -droop) * Basis(Vector3.RIGHT, roll)
-			b = b.scaled(Vector3(length, length * 0.7, length))
-			var tint := spray_tex
-			tint.b = lerpf(0.72, 1.08, shade) * rng.randf_range(0.92, 1.06)
-			local["sprays"].append([Transform3D(b, off * 0.5 + Vector3(0, y, 0)), green, tint])
+		# The whorl, then a ring of shorter in-between branches half a step
+		# lower (spruce grows them between the whorls), so the cone is dense.
+		var spacing := (h * 0.95 - y0) / float(n - 1)
+		for ring in 2:
+			var count := int(lerpf(15.0, 8.0, f)) + rng.randi_range(0, 2)
+			if ring == 1:
+				count = int(float(count) * 0.65)
+			var wstart := start + float(i) * 0.7 + float(ring) * 0.4
+			var ry := y - spacing * 0.5 * float(ring)
+			for k in count:
+				var yaw := wstart + float(k) * TAU / float(count) + rng.randf_range(-0.22, 0.22)
+				# Lower branches droop more; the top ones point up.
+				var droop := lerpf(0.42, -0.2, f) + rng.randf_range(-0.12, 0.12)
+				var roll := rng.randf_range(-0.6, 0.6)
+				var length := w * rng.randf_range(1.0, 1.25) * (0.85 if ring == 1 else 1.0)
+				var b := Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, -droop) * Basis(Vector3.RIGHT, roll)
+				b = b.scaled(Vector3(length, length * 0.75, length))
+				var tint := spray_tex
+				tint.b = lerpf(0.72, 1.08, shade) * rng.randf_range(0.92, 1.06) * (0.92 if ring == 1 else 1.0)
+				local["sprays"].append([Transform3D(b, off * 0.5 + Vector3(0, ry, 0)), green, tint])
 	# Spire: a few small upturned sprays round the leader.
 	if spray_tex != UNTEXTURED:
 		for k in 4:
@@ -506,31 +564,28 @@ static func _yew(t: Dictionary) -> void:
 		var o := flat_dir(fy + float(k) * TAU / float(flutes)) * r * 0.35
 		var top := o * 1.6 + Vector3(0, split * rng.randf_range(0.95, 1.1), 0)
 		stem(t, [o, top], r * 0.78, r * 0.6, null, 1.25 if k == 0 else 1.0)
+	# As in the photos: a solid, dark, rounded cone a little taller than it
+	# is wide, its skirt of sprays hanging to a man's height off the ground,
+	# with almost no sky showing through.
+	t["lift"] = 1.08
 	var crown_w := h * 0.36 * spread
-	var y0 := h * 0.08
-	var centre := Vector3(0, h * 0.5, 0) + lop
+	var y0 := h * 0.1
+	var centre := Vector3(0, h * 0.55, 0) + lop
+	var rad := Vector3(crown_w, h * 0.45, crown_w * rng.randf_range(0.88, 1.0))
 	var n := rng.randi_range(5, 7)
 	var start := rng.randf() * TAU
-	var tips: Array = []
 	for k in n:
 		var yaw := start + float(k) * TAU / float(n) + rng.randf_range(-0.3, 0.3)
 		var base := Vector3(0, split * rng.randf_range(0.8, 1.0), 0) + flat_dir(yaw) * r * 0.3
-		var pts := bough(t, base, tilted(yaw, rng.randf_range(0.2, 0.5)), (h - split) * rng.randf_range(0.75, 0.95), r * 0.42, 3, 0.2, 0.0)
-		tips.append(pts[pts.size() - 1])
+		var pts := bough(t, base, tilted(yaw, rng.randf_range(0.15, 0.4)), (h - split) * rng.randf_range(0.5, 0.65), r * 0.42, 3, 0.2, 0.0)
 		for j in range(1, pts.size()):
 			var p: Vector3 = pts[j]
-			# Long, low, level side limbs sweep out near the ground.
-			var low := j == 1
-			var sdir := tilted(yaw + rng.randf_range(-0.9, 0.9), rng.randf_range(1.3, 1.6) if low else rng.randf_range(0.8, 1.2))
-			var sl := (h * 0.3 if low else h * 0.18) * spread * rng.randf_range(0.8, 1.1)
-			var sp := bough(t, p, sdir, sl, r * 0.16, 2, 0.25, -0.12 if low else 0.0)
-			tips.append(sp[sp.size() - 1])
-			tips.append(along(sp, 0.55))
-	tips.append(Vector3(0, h * 0.96, 0) + lop * 0.5)
-	for tip in tips:
-		var c: Vector3 = tip
-		var s := h * rng.randf_range(0.1, 0.13) * spread
-		clump(t, c, Vector3(s, s * rng.randf_range(0.6, 0.8), s), rng.randf() * TAU, shade_at(c, centre, crown_w, y0, h) * 0.85)
-	# Dense all over: a full, dark, broad dome from near the ground.
-	shell(t, Vector3(0, h * 0.53, 0) + lop, Vector3(crown_w, h * 0.46, crown_w * rng.randf_range(0.85, 1.0)),
-		28, h * 0.115 * spread, 0.8, -0.85, 0.03, 0.4)
+			var sp := bough(t, p, tilted(yaw + rng.randf_range(-1.0, 1.0), rng.randf_range(0.9, 1.4)), h * rng.randf_range(0.08, 0.13) * spread, r * 0.14, 2, 0.25, -0.1)
+			var c: Vector3 = sp[sp.size() - 1]
+			var sz := h * rng.randf_range(0.09, 0.11) * spread
+			clump(t, c, Vector3(sz, sz * 0.8, sz), rng.randf() * TAU, shade_at(c, centre, crown_w, y0, h) * 0.7)
+	# An inner layer so no light shows through, then the dense outer skin.
+	shell(t, centre, rad * 0.6, 16, h * 0.12 * spread, 0.85, -0.9, 0.0, 0.45)
+	shell(t, centre, rad, 54, h * 0.095 * spread, 0.85, -0.95, 0.0, 0.5)
+	var cap := h * 0.07
+	clump(t, centre + Vector3(0, rad.y * 0.95, 0), Vector3(cap * 0.8, cap * 1.1, cap * 0.8), rng.randf() * TAU, 1.0)
