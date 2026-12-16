@@ -2790,7 +2790,8 @@ func _test_wear_slots() -> void:
 		made.append(addr)
 		return ItemSlot.new().setup(addr, true, hint))
 	ev.refresh(Inventory.create(), "male", EquipmentView.totals_text(vv, Inventory.worn_stacks(Inventory.create())))
-	check(made.size() == Inventory.WORN_SLOTS.size() and ev.model() != null, "the equipment view lays out every wear slot and shows the body")
+	check(made.size() == Inventory.WORN_SLOTS.size() + 3 and ev.model() != null, "the equipment view lays out every wear slot and belt loop and shows the body")
+	check(ev.belt_slots_shown() == 0, "with no belt on, no belt loops show")
 	check(ev.totals().contains("Mobility") and ev.totals().contains("warmth"), "the equipment view shows the clothing totals (%s)" % ev.totals().replace("\n", " / "))
 	ev.refresh(Inventory.create(), "female")
 	check(ev.model() != null and str(ev.model().get_meta("body", "")) == "female" and ev.body_pick().selected == 1, "picking the female body redraws it")
@@ -2853,6 +2854,8 @@ func _test_wear_death() -> void:
 	basket["dur"] = 1
 	GearWear.step(authority, 1, 2.0, 0.0)
 	check(inv["back"][0] == null and authority.entities.entities.size() == n0 + 1, "a worn-out basket breaks and spills what was in it")
+	_test_belt(inv)
+	_test_surroundings()
 	# The body choice is the player's own and goes through the authority.
 	authority.request_set_body(1, "female")
 	check(authority.body_of(1) == "female" and authority.request_set_body(1, "elf").get("ok", false) == false, "you can pick the female body; unknown bodies are refused")
@@ -2860,6 +2863,116 @@ func _test_wear_death() -> void:
 		authority.players[1][k] = saved_p[k]
 	authority.inventory_changed.emit(1)
 	PlayerSurvival.update_time_scale(authority)
+
+
+## Belt hang points and quick-draw (Block, Q41-42), HUD size (Q43).
+func _test_belt(inv: Dictionary) -> void:
+	print("-- belt: hang points, quick-draw, death; HUD size")
+	check(Belt.hang_count("cord_belt") == 2 and Belt.hang_count("leather_belt") == 3, "a cord belt has two loops, a leather belt three")
+	var bi := Inventory.WORN_SLOTS.find("belt")
+	inv["worn"][bi] = null
+	check(not Inventory.valid_address(inv, "belt:0") and Belt.quick_draw(inv) != "", "with no belt on there are no loops to hang on or draw from")
+	inv["worn"][bi] = Quality.make_stack("cord_belt")
+	check(Inventory.valid_address(inv, "belt:1") and not Inventory.valid_address(inv, "belt:2"), "a worn cord belt gives two loops (belt:0, belt:1)")
+	var stick := Quality.make_stack("stick")
+	check(Inventory.refuse(inv, "belt:0", stick) != "", "only tools hang on a belt (a stick is refused)")
+	var spade := Quality.make_stack("wooden_spade")
+	check(Inventory.refuse(inv, "belt:0", spade) != "", "a tool too heavy for the belt is refused")
+	var sel := Inventory.selected(inv)
+	var saved_hand = inv["hotbar"][sel]
+	inv["hotbar"][sel] = Quality.make_stack("stone_knife")
+	var w0 := Inventory.weight(inv)
+	check(Inventory.move(inv, "hotbar:%d" % sel, "belt:0") == "" and Inventory.get_slot(inv, "belt:0")["item"] == "stone_knife", "a knife moves onto a belt loop")
+	check(_approx(Inventory.weight(inv), w0), "a hung tool still counts in what you carry")
+	Belt.hangs(inv)[1] = Quality.make_stack("hammerstone")
+	check(Belt.quick_draw(inv) == "" and inv["hotbar"][sel]["item"] == "stone_knife", "X draws the knife into your empty hand")
+	check(Belt.quick_draw(inv) == "" and inv["hotbar"][sel]["item"] == "hammerstone" and Belt.hung_ids(inv).has("stone_knife"),
+		"X again hangs the knife back and draws the hammerstone")
+	inv["hotbar"][sel] = stick
+	check(Belt.quick_draw(inv) != "" and inv["hotbar"][sel] == stick, "a draw with a non-tool in hand is refused and changes nothing")
+	inv["hotbar"][sel] = null
+	var body := PlayerModel.build({"belt": "leather_belt", "hangs": ["stone_knife", "", "hammerstone"]})
+	check(body.has_node("hips/hang_0/tool") and body.has_node("hips/hang_2/tool") and body.has_node("hips/hang_1") and not body.has_node("hips/hang_1/tool"),
+		"hung tools show on the body at their loops")
+	body.free()
+	# Death: hung tools drop; the belt stays on.
+	var saved_p: Dictionary = authority.players[1].duplicate(true)
+	var n0: int = authority.entities.entities.size()
+	var hung := 0
+	for x in Belt.hangs(inv):
+		if x != null:
+			hung += 1
+	authority.players[1]["inv"] = inv
+	PlayerSurvival.die(authority, 1, "test")
+	var after := authority.inventory(1)
+	check(Inventory.worn_ids(after).get("belt", "") == "cord_belt" and Belt.hung_ids(after).count("") == 2 and authority.entities.entities.size() >= n0 + hung,
+		"after death the belt stays on and its tools lie where you fell")
+	for k in saved_p:
+		authority.players[1][k] = saved_p[k]
+	inv = authority.inventory(1)
+	inv["hotbar"][sel] = saved_hand
+	# The request goes through the authority.
+	inv["worn"][bi] = Quality.make_stack("leather_belt")
+	Belt.hangs(inv)[0] = Quality.make_stack("tongs")
+	var held_before = inv["hotbar"][sel]
+	inv["hotbar"][sel] = null
+	check(authority.request_quick_draw(1).get("ok", false) and inv["hotbar"][sel] != null and inv["hotbar"][sel]["item"] == "tongs", "request_quick_draw draws through the authority")
+	inv["hotbar"][sel] = held_before
+	inv["worn"][bi] = null
+	# HUD size (a player setting; tests never persist it).
+	var was := UiScale.value()
+	UiScale.set_value(1.3, false)
+	UiScale.apply(get_root())
+	check(_approx(get_root().content_scale_factor, 1.3) and UiScale.setting_name() == "130%", "the HUD size setting scales the interface (130%)")
+	check(_approx(UiScale.next_step(), 1.5), "the HUD size button steps to the next size")
+	UiScale.set_value(was, false)
+	UiScale.apply(get_root())
+
+
+## Structure class and the Surroundings panel (Block's shelter decisions,
+## "Player feedback"): a quick roof and wall check, first draft.
+func _test_surroundings() -> void:
+	print("-- surroundings: structure class, weather, date, region")
+	var w: VoxelWorld = authority.world
+	var bx := 300
+	var bz := 300
+	var feet := w.surface_block_y(bx, bz) + 1
+	var pos := Vector3(bx + 0.5, feet, bz + 0.5)
+	var changed: Array = []
+	var put := func(x: int, y: int, z: int, m: int) -> void:
+		changed.append([Vector3i(x, y, z), w.get_block(x, y, z)])
+		w.set_block(x, y, z, m)
+	# Clear the air around the spot first (within the 12 m scan).
+	for dx in range(-13, 14):
+		for dz in range(-13, 14):
+			for dy in range(0, 15):
+				if w.get_block(bx + dx, feet + dy, bz + dz) != VoxelDefs.AIR:
+					put.call(bx + dx, feet + dy, bz + dz, VoxelDefs.AIR)
+	var s0 := Shelters.evaluate(w, pos)
+	check(s0["class"] == "none" and s0["name"] == "Open air" and not (s0["next"] as Array).is_empty(), "standing in the open is open air, and the next tier (a roof) is listed")
+	put.call(bx, feet + 3, bz, VoxelDefs.LIMESTONE)
+	var s1 := Shelters.evaluate(w, pos)
+	check(s1["class"] == "covered" and int(s1["roof_m"]) == 3, "a roof overhead makes it covered")
+	put.call(bx + 2, feet, bz, VoxelDefs.LIMESTONE)
+	put.call(bx - 2, feet + 1, bz, VoxelDefs.LIMESTONE)
+	check(Shelters.evaluate(w, pos)["class"] == "covered", "a roof with two walls is still only covered")
+	put.call(bx, feet, bz + 2, VoxelDefs.LIMESTONE)
+	var s3 := Shelters.evaluate(w, pos, true)
+	check(s3["class"] == "partial" and int(s3["walls"]) == 3 and str(s3["next"][0]).begins_with("Shelter"), "a roof and three walls make a partial shelter; the next tier asks for sealed walls")
+	check(str(s3.get("cellar", "")).begins_with("Cellar") and str(s3["smokehouse"]).begins_with("Smokehouse"), "cellar and smokehouse requirements are listed")
+	check(Shelters.evaluate(w, pos + Vector3(0, 13, 0))["class"] == "none", "a roof more than 12 m up doesn't count")
+	var old: Vector3 = authority.players[1]["pos"]
+	authority.players[1]["pos"] = pos
+	var r := Surroundings.report(authority, 1)
+	var t := Surroundings.text(r)
+	check(r["season"] == "Early spring" and r["weather"] != "" and Surroundings.BIOME_NAMES.has(r["biome"]) and int(r["day"]) >= 1,
+		"the surroundings report gives weather, season, day and biome")
+	check(t.contains("Partial shelter") and t.contains("Weather") and t.contains("Region"), "the surroundings text names the structure, weather and region")
+	authority.players[1]["pos"] = old
+	changed.reverse()
+	for c in changed:
+		var b: Vector3i = c[0]
+		w.set_block(b.x, b.y, b.z, int(c[1]))
 
 
 func _test_debug_time() -> void:

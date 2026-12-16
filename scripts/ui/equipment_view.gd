@@ -16,6 +16,8 @@ var _viewport: SubViewport
 var _body_pick: OptionButton
 var _totals: Label
 var _body := "male"
+var _belt_row: HBoxContainer
+var _belt_slots: Array = []
 var _turntable: Node3D
 var _model: Node3D
 var _worn_key := "-"
@@ -45,6 +47,20 @@ func build(new_slot: Callable, on_body: Callable = Callable()) -> void:
 	if on_body.is_valid():
 		_body_pick.item_selected.connect(func(i: int) -> void: on_body.call(PlayerModel.BODIES[i]))
 	mid.add_child(_body_pick)
+	# The worn belt's hang points (Belt): one tool each; X draws them.
+	_belt_row = HBoxContainer.new()
+	_belt_row.add_theme_constant_override("separation", 4)
+	_belt_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	mid.add_child(_belt_row)
+	var bl := Label.new()
+	bl.text = "Belt"
+	bl.add_theme_font_size_override("font_size", 12)
+	_belt_row.add_child(bl)
+	for i in 3:
+		var bs: ItemSlot = new_slot.call("belt:%d" % i, "Loop")
+		bs.tooltip_text = "A belt loop: hang a tool here; X draws it into your hand"
+		_belt_row.add_child(bs)
+		_belt_slots.append(bs)
 	_totals = Label.new()
 	_totals.add_theme_font_size_override("font_size", 12)
 	_totals.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -94,10 +110,15 @@ func _slot_column(slots: Array, new_slot: Callable) -> VBoxContainer:
 ## inventory); totals: the clothing totals line under it.
 func refresh(inv: Dictionary, body := "male", totals := "") -> void:
 	_totals.text = totals
+	var n := Belt.hangs(inv).size()
+	_belt_row.visible = n > 0
+	for i in _belt_slots.size():
+		(_belt_slots[i] as Control).visible = i < n
 	var bi := PlayerModel.BODIES.find(body)
 	if bi >= 0 and _body_pick.selected != bi:
 		_body_pick.select(bi)
 	var worn := Inventory.worn_ids(inv)
+	worn["hangs"] = Belt.hung_ids(inv)
 	var key := str(worn) + body
 	if key == _worn_key:
 		return
@@ -118,6 +139,15 @@ static func totals_text(v: Dictionary, worn: Array) -> String:
 	var mob := Clothing.mobility(worn)
 	t += "\nMobility %d%%" % roundi(mob * 100.0)
 	return t
+
+
+func belt_slots_shown() -> int:
+	var n := 0
+	if _belt_row.visible:
+		for bs in _belt_slots:
+			if (bs as Control).visible:
+				n += 1
+	return n
 
 
 func body_pick() -> OptionButton:
