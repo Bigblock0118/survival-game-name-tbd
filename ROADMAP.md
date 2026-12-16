@@ -296,7 +296,9 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
 - **Plants gathered with E:** ramps, dandelion greens and nettle tops, in the damp valley and the meadows. They work like the existing nettle patches. Nettle patches give fibre today; their tops become food too.
 - **Cattail roots at the stream edge.** They need digging, and wading in gets you wet under the M3 wetness rules.
 - **Acorns gathered under oaks,** then leached in water over game time (like retting) into the existing acorn meal. **Leaching (decided by Block):** in a container set in the stream, or faster by boiling.
-- **Regrowth:** picked patches come back over game days. Nettle patches don't regrow yet either; they will. Stone Age farming (tending and replanting wild patches) builds on this; see "Farming and husbandry" under "Tool stages".
+  - **Built (first draft):** wild plants are data in `data/plants.json` ("species": name, where it grows, density, regrow days, what E gives), so more species plug in as entries. Ramps grow in the damp valley among the nettles (3 per patch), dandelions in the open meadows (3 greens), and nettle patches now give 2 nettle tops with their 4 stalks. Raw nettle tops sting and must be boiled (new item key `eat_refuse`). Counts and densities are first-draft choices, open to change.
+- **Regrowth:** picked patches come back over game days. Nettle patches don't regrow yet either; they will.
+  - **Built (first draft):** a picked patch stays in the world, low and dull, and grows back after its species' regrow days (nettle 4, ramps 3, dandelion 2), checked with curing. What didn't fit in the pack stays on the plant. Stone Age farming (tending and replanting wild patches) builds on this; see "Farming and husbandry" under "Tool stages".
 - **Spoilage** comes with foraging (decided by Block; see "Spoilage and preservation" under "Tool stages").
 - **Fish and small game** moved to their own milestone, M4.1 (decided by Block).
 

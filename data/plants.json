@@ -1,0 +1,11 @@
+{
+	"_species_about": "Wild plants (M4 foraging). Each species is a patch entity in the world; E gathers everything in 'gives' (raw stock takes material and condition). A picked patch regrows after regrow_days game days. where: valley (damp ground near the stream), meadow (open grass away from it), stream_edge, forest. density: chance per scatter cell (7 blocks). color: scatter colour [r, g, b].",
+	"species": {
+		"nettle": {"name": "Nettle patch", "where": "valley", "density": 0.5, "regrow_days": 4, "color": [0.27, 0.42, 0.2],
+			"gives": [{"item": "nettle_stalks", "count": 4, "material": "nettle", "condition": "fresh"}, {"item": "nettle_tops", "count": 2}]},
+		"ramps": {"name": "Ramps (wild leek)", "where": "valley", "density": 0.3, "regrow_days": 3, "color": [0.32, 0.55, 0.28],
+			"gives": [{"item": "ramps", "count": 3}]},
+		"dandelion": {"name": "Dandelions", "where": "meadow", "density": 0.12, "regrow_days": 2, "color": [0.55, 0.6, 0.18],
+			"gives": [{"item": "dandelion_greens", "count": 3}]}
+	}
+}

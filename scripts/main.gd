@@ -477,8 +477,16 @@ func _target_info() -> Array:
 				title = "%s stump" % TreeLogic.SPECIES[e["species"]]["name"]
 				info = "A good work surface, best for carving: right-click craft stock onto it"
 			"plant":
-				title = "Nettle patch"
-				acts.append(["E", "Gather the stalks by hand", true])
+				var pd := GameData.plant(e["species"])
+				title = str(pd.get("name", e["species"]))
+				var pg := PackedStringArray()
+				for g in Gathering.plant_gives(e):
+					pg.append("%d %s" % [int(g["count"]), ItemDefs.item_name(g["item"]).to_lower()])
+				if Gathering.plant_picked(e) and not e.has("left"):
+					info = "Picked clean: grows back in about %s" % Fires.game_time(Gathering.regrow_left(authority, e))
+					acts.append(["E", "Nothing to gather yet", false])
+				else:
+					acts.append(["E", "Gather %s by hand" % ", ".join(pg), true])
 			"workpiece":
 				var wl := Crafting.describe(e)
 				var r := Crafting.recipe_of(e)

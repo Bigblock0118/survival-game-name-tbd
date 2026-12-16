@@ -76,6 +76,7 @@ func _run() -> void:
 	_test_m4_fire_hardening(_find_flat_site(218, 158))
 	_test_m4_resin_glue(_find_flat_site(224, 164))
 	_test_m4_stone_knife(_find_flat_site(230, 170))
+	_test_m4_foraging_plants()
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_save_load(site)
@@ -1519,10 +1520,16 @@ func _test_m2_gathering() -> void:
 	_stand(lying["pos"])
 	var r := authority.request_interact(1, {"kind": "entity", "id": lying["id"]})
 	check(r.get("action", "") == "pickup" and authority.count_item(1, "stick") >= 1, "a fallen stick is picked up with E")
-	var plant: Dictionary = entities.of_type("plant")[0]
+	var plant: Dictionary = {}
+	for pe in entities.of_type("plant"):
+		if pe["species"] == "nettle":
+			plant = pe
+			break
 	_stand(plant["pos"])
 	r = authority.request_interact(1, {"kind": "entity", "id": plant["id"]})
-	check(r.get("count", 0) == 4 and entities.get_entity(plant["id"]).is_empty(), "E on a nettle patch gathers 4 stalks")
+	# M4 foraging: the patch also gives nettle tops, and stays (picked) to regrow.
+	check(authority.count_item(1, "nettle_stalks") == 4 and authority.count_item(1, "nettle_tops") == 2 and Gathering.plant_picked(entities.get_entity(plant["id"])),
+		"E on a nettle patch gathers 4 stalks and 2 tops; the patch stays, picked")
 	var stalks = Inventory.get_slot(authority.inventory(1), _addr_of("nettle_stalks"))
 	check(stalks != null and stalks["state"]["parts"][0]["condition"] == "fresh", "gathered stalks are fresh")
 	# Bark from a standing birch with a flake.
@@ -2839,6 +2846,41 @@ func _test_m4_stone_knife(site: Vector3i) -> void:
 	check(float(Crafting.replaced(nk, "cutting_edge", {"chert_flake": [poor]}, [])["q"]) < float(Crafting.replaced(nk, "cutting_edge", {"chert_flake": [fresh]}, [])["q"]),
 		"the new flake's quality sets the blade's: a poor flake makes a poorer knife")
 	check(authority.count_item(1, "chert_flake") == 0, "the new flake is used")
+	_clear_inv()
+	authority.survival_frozen = false
+
+
+func _test_m4_foraging_plants() -> void:
+	print("-- M4 foraging: wild plants and regrowth")
+	authority.survival_frozen = true
+	_clear_inv()
+	var by := {}
+	for pe in entities.of_type("plant"):
+		by[pe["species"]] = (by.get(pe["species"], []) as Array) + [pe]
+	for sp in GameData.plants_cfg("species"):
+		check((by.get(sp, []) as Array).size() > 5, "%s grows in the world (%d patches)" % [GameData.plant(sp)["name"], (by.get(sp, []) as Array).size()])
+	if not by.has("ramps"):
+		return
+	var rp: Dictionary = by["ramps"][0]
+	_stand(rp["pos"])
+	var tgt := {"kind": "entity", "id": int(rp["id"])}
+	var r := authority.request_interact(1, tgt)
+	check(r.get("action", "") == "gather" and authority.count_item(1, "ramps") == 3 and Gathering.plant_picked(rp), "E on ramps gathers 3; the patch is picked")
+	r = authority.request_interact(1, tgt)
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("grows back") and authority.count_item(1, "ramps") == 3, "a picked patch gives nothing (%s)" % r.get("reason", ""))
+	authority.cure_now()
+	var days := float(GameData.plant("ramps")["regrow_days"])
+	clock.hours += days * 24.0 - 1.0
+	authority.cure_now()
+	check(Gathering.plant_picked(rp), "still picked an hour before its %d days are up" % roundi(days))
+	clock.hours += 1.1
+	authority.cure_now()
+	check(not Gathering.plant_picked(rp), "after %d game days it has grown back" % roundi(days))
+	r = authority.request_interact(1, tgt)
+	check(authority.count_item(1, "ramps") == 6, "and gives ramps again")
+	# Nettle tops: boil them first.
+	check(Survival.refuse_eat(authority.vitals(1), "nettle_tops").contains("boil"), "raw nettle tops sting: boil them first")
+	check(Survival.refuse_eat(authority.vitals(1), "nettle_tops_boiled") == "" and Boiling.boils("nettle_tops"), "boiled nettle tops are food")
 	_clear_inv()
 	authority.survival_frozen = false
 

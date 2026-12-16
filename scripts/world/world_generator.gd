@@ -370,16 +370,47 @@ func _place_scatter(n: Dictionary, trees: Array) -> Array:
 			var cond := "flawed" if hc < 0.15 else ("weathered" if hc < 0.4 else "sound")
 			out.append(_item(Gathering.stack_of("chert_nodule", "chert", cond), g))
 	cell = 7
-	for gz in world.size_blocks.z / cell:
-		for gx in world.size_blocks.x / cell:
-			var x := gx * cell + int(hash3(gx, 60, gz, seed) * cell)
-			var z := gz * cell + int(hash3(gx, 61, gz, seed) * cell)
-			var dist := absf(x - stream_center(z, seed, stream))
-			var p := 0.5 if dist > 5.0 and dist < 14.0 else 0.04
-			if hash3(gx, 62, gz, seed) > p:
-				continue
-			var g := _ground(x, z)
-			if g == Vector3.INF or world.get_block(x, _surface(x, z), z) != VoxelDefs.GRASS:
-				continue
-			out.append(Gathering.make_nettle(g))
+	var spi := 0
+	var species: Array = GameData.plants_cfg("species").keys()
+	species.sort()
+	for sp in species:
+		spi += 1
+		var pd := GameData.plant(sp)
+		var where: String = pd["where"]
+		var dens := float(pd["density"])
+		for gz in world.size_blocks.z / cell:
+			for gx in world.size_blocks.x / cell:
+				# Nettle keeps its old hashes, so existing worlds place it as before.
+				var salt := 0 if sp == "nettle" else 100 * spi
+				var x := gx * cell + int(hash3(gx, 60 + salt, gz, seed) * cell)
+				var z := gz * cell + int(hash3(gx, 61 + salt, gz, seed) * cell)
+				var dist := absf(x - stream_center(z, seed, stream))
+				var p := dens * 0.08
+				match where:
+					"valley":
+						if dist > 5.0 and dist < 14.0:
+							p = dens
+					"meadow":
+						if dist >= 14.0:
+							p = dens
+					"stream_edge":
+						p = dens if dist >= 2.0 and dist <= 4.0 else 0.0
+					"forest":
+						p = dens
+				if hash3(gx, 62 + salt, gz, seed) > p:
+					continue
+				var g := _ground(x, z)
+				if g == Vector3.INF or world.get_block(x, _surface(x, z), z) != VoxelDefs.GRASS:
+					continue
+				if where == "forest" and trees_near(trees, g, 4.0) == 0:
+					continue
+				out.append(Gathering.make_plant(sp, g))
 	return out
+
+
+static func trees_near(trees: Array, p: Vector3, r: float) -> int:
+	var n := 0
+	for t in trees:
+		if Vector2((t["pos"] as Vector3).x - p.x, (t["pos"] as Vector3).z - p.z).length() <= r:
+			n += 1
+	return n

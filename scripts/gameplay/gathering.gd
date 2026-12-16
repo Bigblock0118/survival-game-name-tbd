@@ -25,21 +25,90 @@ static func stack_of(item: String, material: String, condition: String, count :=
 # --- plants ------------------------------------------------------------------
 
 static func make_nettle(pos: Vector3) -> Dictionary:
-	return {"type": "plant", "species": "nettle", "pos": pos, "stalks": NETTLE_STALKS}
+	return make_plant("nettle", pos)
 
 
+## A wild plant patch (data/plants.json). "picked_h" (game hours) marks a
+## picked patch; it regrows regrow_days later (Gathering.regrow).
+static func make_plant(species: String, pos: Vector3) -> Dictionary:
+	return {"type": "plant", "species": species, "pos": pos}
+
+
+static func plant_picked(e: Dictionary) -> bool:
+	return e.has("picked_h")
+
+
+## Game hours until a picked patch is back (0 if it isn't picked).
+static func regrow_left(a: GameAuthority, e: Dictionary) -> float:
+	if not plant_picked(e):
+		return 0.0
+	var d := GameData.plant(e["species"])
+	return maxf(0.0, float(e["picked_h"]) + float(d.get("regrow_days", 3.0)) * 24.0 - a.clock.hours)
+
+
+## What E on the patch gives now: [{item, count, material, condition}],
+## minus anything left behind last time ("left" when the pack was full).
+static func plant_gives(e: Dictionary) -> Array:
+	if e.has("left"):
+		return e["left"]
+	var out := []
+	for g in GameData.plant(e["species"]).get("gives", []):
+		out.append((g as Dictionary).duplicate())
+	if e.has("stalks"):   # saves from before M4 foraging
+		out[0]["count"] = int(e["stalks"])
+	return out
+
+
+static func _give_stack(g: Dictionary) -> Dictionary:
+	if g.has("material"):
+		return stack_of(g["item"], g["material"], g["condition"], int(g["count"]))
+	return Quality.make_stack(g["item"], int(g["count"]))
+
+
+## E on a wild plant patch: gather everything on it. The patch stays, picked,
+## and regrows over game days; what didn't fit stays on it.
 static func gather_plant(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
-	var st := stack_of("nettle_stalks", "nettle", "fresh", int(e.get("stalks", NETTLE_STALKS)))
-	var n := a.give_stack(pid, st)
-	if n <= 0:
-		return a._fail(pid, a._room_for(pid, "nettle_stalks"))
-	if n < int(st["count"]):
-		e["stalks"] = int(st["count"]) - n
-		a.entities.changed(id)
+	var d := GameData.plant(e["species"])
+	var name := str(d.get("name", e["species"]))
+	if plant_picked(e) and not e.has("left"):
+		var h := regrow_left(a, e)
+		return a._fail(pid, "%s: picked clean. It grows back in about %s." % [name, Fires.game_time(h)])
+	var left := []
+	var got := PackedStringArray()
+	var total := 0
+	for g in plant_gives(e):
+		var st := _give_stack(g)
+		var n := a.give_stack(pid, st)
+		total += n
+		if n > 0:
+			got.append("%d %s" % [n, ItemDefs.item_name(g["item"]).to_lower()])
+		if n < int(g["count"]):
+			var rest := (g as Dictionary).duplicate()
+			rest["count"] = int(g["count"]) - n
+			left.append(rest)
+	if total <= 0:
+		return a._fail(pid, a._room_for(pid, str(plant_gives(e)[0]["item"])))
+	e.erase("stalks")
+	if left.is_empty():
+		e.erase("left")
 	else:
-		a.entities.remove(id)
-	a.feedback.emit(pid, "Gathered %d nettle stalks (fresh). Spread them on the ground for a day to ret before twisting cordage." % n)
-	return {"ok": true, "action": "gather", "count": n}
+		e["left"] = left
+	if not plant_picked(e):
+		e["picked_h"] = a.clock.hours
+	a.entities.changed(id)
+	var tip := ""
+	if e["species"] == "nettle":
+		tip = "  Spread the stalks on the ground for a day to ret before twisting cordage; boil the tops to eat them."
+	a.feedback.emit(pid, "Gathered %s.%s%s" % [", ".join(got), "  No room for the rest: it's still on the plant." if not left.is_empty() else "", tip])
+	return {"ok": true, "action": "gather", "count": total}
+
+
+## Picked patches whose regrow_days have passed come back. Called with curing.
+static func regrow(a: GameAuthority, id: int, e: Dictionary) -> void:
+	if plant_picked(e) and regrow_left(a, e) <= 0.0:
+		e.erase("picked_h")
+		e.erase("left")
+		a.entities.changed(id)
 
 
 # --- bark --------------------------------------------------------------------
@@ -195,6 +264,8 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 			"workpiece":
 				if Curing.advance(e["src"], hours, Curing.GROUND):
 					a.entities.changed(id)
+			"plant":
+				regrow(a, id, e)
 			"woodpile":
 				if Woodpiles.cure(e, hours):
 					a.entities.changed(id)

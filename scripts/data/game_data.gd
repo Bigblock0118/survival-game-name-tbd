@@ -24,6 +24,7 @@ const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", 
 	"fuel", "tinder", "fire_heat", "kindling", "splitting", "woodpile", "ash", "boiling", "hot_stones", "hardening"]
 const SURVIVAL_PATH := "res://data/survival.json"
 const FIRE_PATH := "res://data/fire.json"
+const PLANTS_PATH := "res://data/plants.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
@@ -55,6 +56,7 @@ static func reload_data() -> bool:
 	var gd := _read(GUIDE_PATH, errors)
 	var sv := _read(SURVIVAL_PATH, errors)
 	var fr := _read(FIRE_PATH, errors)
+	var pl := _read(PLANTS_PATH, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
 		"conditions": m.get("conditions", {}), "roles": m.get("roles", {}),
@@ -68,6 +70,7 @@ static func reload_data() -> bool:
 		"guide": gd.get("chapters", []), "sources": gd.get("sources", {}),
 		"survival": sv,
 		"fire": fr,
+		"plants": pl,
 		"errors": errors,
 	}
 	Engine.set_meta(META, db)
@@ -164,6 +167,16 @@ static func survival_cfg(section: String) -> Dictionary:
 ## data/fire.json (M4).
 static func fire_cfg() -> Dictionary:
 	return _db()["fire"]
+
+
+## A section of data/plants.json, such as "species".
+static func plants_cfg(section: String) -> Dictionary:
+	return _db()["plants"].get(section, {})
+
+
+## Wild plant species (data/plants.json "species"), keyed by species id.
+static func plant(species: String) -> Dictionary:
+	return plants_cfg("species").get(species, {})
 
 
 ## Curing rule for a material category ({} = none).
@@ -312,6 +325,7 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	_validate_guide(db, errors)
 	_validate_survival(db["survival"], errors)
 	_validate_fire(db, errors)
+	_validate_plant_species(db, errors)
 
 
 ## Every guide token must point at something real, and every item needs a way
@@ -365,6 +379,29 @@ static func _validate_guide(db: Dictionary, errors: Array[String]) -> void:
 			if not ok:
 				errors.append("guide: '{%s:%s}' points at nothing" % [kind, id])
 
+
+
+static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> void:
+	var items: Dictionary = db["items"]
+	var species: Dictionary = db["plants"].get("species", {})
+	if species.is_empty():
+		errors.append("plants.json: no species")
+	for sp in species:
+		var d: Dictionary = species[sp]
+		var w := "plants.json %s" % sp
+		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "forest"].has(d.get("where", "")):
+			errors.append("%s: needs a name and where valley|meadow|stream_edge|forest" % w)
+		if float(d.get("density", 0.0)) <= 0.0 or float(d.get("density", 0.0)) > 1.0 or float(d.get("regrow_days", 0.0)) <= 0.0:
+			errors.append("%s: density must be in (0, 1] and regrow_days above 0" % w)
+		if typeof(d.get("color")) != TYPE_ARRAY or (d["color"] as Array).size() != 3:
+			errors.append("%s: color must be [r, g, b]" % w)
+		if (d.get("gives", []) as Array).is_empty():
+			errors.append("%s: gives nothing" % w)
+		for g in d.get("gives", []):
+			if not items.has(g.get("item", "")) or int(g.get("count", 0)) < 1:
+				errors.append("%s: gives unknown item '%s' or a count below 1" % [w, g.get("item", "")])
+			elif items[g["item"]].get("stage", "") == "raw" and not (db["materials"].has(g.get("material", "")) and db["conditions"].has(db["materials"][g["material"]].get("category", ""))):
+				errors.append("%s: raw stock '%s' needs a known material and condition" % [w, g["item"]])
 
 
 static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
