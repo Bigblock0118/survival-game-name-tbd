@@ -217,9 +217,11 @@ func _update_target() -> void:
 	var et := entities.raycast(origin, dir, ToolDefs.REACH)
 	var wt := VoxelRaycast.cast(world, origin, dir, ToolDefs.REACH, true)
 	var t := {}
+	# Fish under the surface stay targetable (M4.1 spearing).
+	var et_animal: bool = not et.is_empty() and entities.get_entity(et["id"]).get("type", "") in ["animal", "carcass"]
 	var water_first: bool = wt.get("hit", false) and wt["material"] == VoxelDefs.WATER \
 		and (not vt.get("hit", false) or wt["distance"] < vt["distance"]) \
-		and (et.is_empty() or wt["distance"] < et["distance"])
+		and (et.is_empty() or (wt["distance"] < et["distance"] and not et_animal))
 	if water_first:
 		t = {"kind": "water", "micro": wt["micro"], "normal": wt["normal"], "distance": wt["distance"],
 			"position": wt["position"]}
@@ -284,6 +286,13 @@ func _place() -> void:
 	var at_fire: bool = at_type == "fire" or at_type == "woodpile"
 	if st != null and Survival.is_food(st["item"]) and not at_fire:
 		authority.request_eat(player_id, "")   # right-click food: eat one
+		return
+	if st != null and Hunting.can_throw(st["item"]) and not at_fire:
+		# Right-click a throwing stick or spear: throw it where you look.
+		var rt := authority.request_throw(player_id, look_dir())
+		if rt.get("ok", false):
+			feedback.swing(0.4)
+			_last_hl_key = ""
 		return
 	if st == null or not (at_fire or Fires.is_tinder(st["item"]) or Woodpiles.starts_pile(st["item"]) or WaterContainers.holds_water(st["item"]) or ItemDefs.placeable(st["item"]) \
 			or not GameData.recipes_for_input(st["item"]).is_empty()):

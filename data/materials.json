@@ -83,6 +83,7 @@
 		"digging_point": {"name": "Digging point", "category": "wood", "weights": {"hardness": 0.55, "toughness": 0.45}},
 		"spade_blade": {"name": "Spade blade", "category": "wood", "weights": {"hardness": 0.45, "toughness": 0.55}},
 		"haft": {"name": "Haft", "category": "wood", "weights": {"toughness": 0.55, "flexibility": 0.45}},
+		"club": {"name": "Club wood", "category": "wood", "weights": {"hardness": 0.4, "toughness": 0.6}},
 		"cutting_edge": {"name": "Cutting edge", "category": "stone", "weights": {"fracture": 0.55, "hardness": 0.45}},
 		"percussor": {"name": "Striking stone", "category": "stone", "weights": {"toughness": 0.65, "hardness": 0.35}},
 		"binding": {"name": "Binding", "category": "fibre", "weights": {"tensile": 0.7, "flexibility": 0.3}},

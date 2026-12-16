@@ -328,6 +328,9 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 					a.entities.changed(id)
 			"plant":
 				regrow(a, id, e)
+			"carcass":
+				if Butchery.spoil(a, e, hours):
+					a.entities.changed(id)
 			"woodpile":
 				if Woodpiles.cure(e, hours):
 					a.entities.changed(id)

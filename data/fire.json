@@ -57,7 +57,7 @@
 	"_woodpile_about": "Wood dries only stacked in a woodpile (decided by Block). Right-click firewood onto the ground to start one; right-click any wood (raw timber, firewood, kindling, scraps, sticks) onto it to stack it; E takes back the driest piece. A pile holds up to woodpile_max_kg. Rain doesn't exist yet: when weather comes, a pile has to be out of the rain.",
 	"woodpile_max_kg": 36.0,
 	"_harden_about": "Fire-hardening (decided by Block): right-click a digging stick (harden_items) onto a fire's embers to lay its point in them (up to max_hardening at once; refused on an open flame). After harden_minutes on the embers it is hardened: quality + harden_q_bonus (up to its stage ceiling) and harden_dur_mult times the durability. Past char_minutes it chars instead: quality x (1 - char_q_loss). If the fire flares up, it heats harden_flame_rate times as fast. E takes it off; unfinished progress is kept on the stick. Re-edging carves the hardened wood away.",
-	"harden_items": ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined"],
+	"harden_items": ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spear"],
 	"harden_minutes": 10,
 	"char_minutes": 25,
 	"harden_flame_rate": 3.0,

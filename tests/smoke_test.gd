@@ -90,6 +90,7 @@ func _run() -> void:
 	_test_m4_smoking(_find_flat_site(230, 212))
 	_test_m4_bowls_storage(_find_flat_site(224, 218))
 	_test_m4_embers(_find_flat_site(236, 176))
+	_test_m41_animals(_find_flat_site(300, 300))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_save_load(site)
@@ -466,6 +467,7 @@ func _setup_authority() -> void:
 	authority = GameAuthority.new()
 	root.add_child(authority)
 	authority.setup(world, entities, clock)
+	authority.wildlife = false   # animals spawn only where a test asks (M4.1)
 	authority.now_ms = func() -> int: return fake_ms[0]
 	authority.add_player(1, Vector3.ZERO)
 	authority.debug_give_stack(1, Quality.make_stack("bark_basket"))
@@ -4374,3 +4376,156 @@ func _test_m4_bowls_storage(site: Vector3i) -> void:
 	entities.remove(pid_)
 	world.set_micro(top.x, top.y, top.z, VoxelDefs.DIRT)
 	_clear_inv()
+
+
+func _put_player(at: Vector3) -> void:
+	authority.players[1]["pos"] = at
+
+
+func _test_m41_animals(site: Vector3i) -> void:
+	print("-- M4.1 animals: spawning, fleeing, hunting, throwing, butchery, wolves")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the animal tests")
+	var saved_hours := clock.hours
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	authority.survival_frozen = true
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	clock.hours = 48.0 + 12.0   # day 3, noon
+	# Spawning keeps animals near the player, in their habitats.
+	_put_player(at)
+	for i in 6:
+		clock.hours += 0.05
+		Animals.keep_population(authority)
+	var spawned := entities.typed("animal")
+	var hab_ok := not spawned.is_empty()
+	for e in spawned:
+		var hab: String = Animals.spec(e["species"])["habitat"]
+		if e["species"] == "wolf" or (hab == "water" and not Animals._water_at(authority, e["pos"])):
+			hab_ok = false
+		if (e["pos"] as Vector3).distance_to(at) > float(Animals.cfg("spawn")["despawn_m"]):
+			hab_ok = false
+	check(hab_ok, "animals spawn near the player by day, fish in water, no wolves at noon (%d: %s)" % [spawned.size(), ", ".join(spawned.map(func(e): return e["species"]))])
+	_put_player(at + Vector3(500, 0, 0))
+	Animals.keep_population(authority)
+	_put_player(at)
+	check(entities.typed("animal").is_empty(), "animals far from every player leave the world")
+	# A hare runs from a player who comes close.
+	clock.hours = 48.0 + 19.0   # dusk: hares are active
+	var hare := Animals.make("hare", at + Vector3(4, 0, 0))
+	var hid := entities.add(hare)
+	for i in 10:
+		Animals.step(authority, hare, 0.1)
+	check(hare["state"] == "flee" and (hare["pos"] as Vector3).distance_to(at) > 5.0,
+		"a hare within %s runs away (now %s off)" % [Units.length(Animals.flee_distance(authority, hare)), Units.length((hare["pos"] as Vector3).distance_to(at))])
+	entities.remove(hid)
+	# Strike with a club until it dies: a carcass is left.
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("club"))
+	_select("club")
+	hare = Animals.make("hare", at + Vector3(1.2, 0, 0))
+	hid = entities.add(hare)
+	var r := {}
+	var hits := 0
+	while entities.get_entity(hid).size() > 0 and hits < 10:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": hid})
+		hits += 1
+	check(r.get("killed", false) and entities.get_entity(int(r.get("carcass", -1))).get("type", "") == "carcass",
+		"a club kills a hare in %d hits and leaves a carcass" % hits)
+	var cid := int(r.get("carcass", -1))
+	var tool_wore: bool = float(Inventory.held(authority.inventory(1)).get("dur", 0)) < float(Durability.max_of(Inventory.held(authority.inventory(1))))
+	check(tool_wore, "striking wears the club")
+	# Butcher it: skin, gut, joint.
+	tick(5000)
+	r = authority.request_swing(1, {"kind": "entity", "id": cid})
+	check(not r.get("ok", true), "a club can't butcher")
+	authority.give_stack(1, Quality.make_stack("chert_flake"))
+	_select("chert_flake")
+	var swings := 0
+	while entities.get_entity(cid).size() > 0 and swings < 40:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": cid})
+		swings += 1
+	check(authority.count_item(1, "hare_pelt") == 1 and authority.count_item(1, "meat_raw") == 2 and authority.count_item(1, "bone") == 2 and authority.count_item(1, "sinew") == 1,
+		"butchering a hare with a sharp flake (%d swings) gives a pelt, 2 raw meat, 2 bones and sinew" % swings)
+	var stone_axe := Butchery.swings_needed({"kind": "wolf", "step": 0}, "stone_hand_axe")
+	check(stone_axe > Butchery.swings_needed({"kind": "wolf", "step": 0}, "chert_flake"), "a hand axe skins slower than a sharp flake")
+	# A carcass left out spoils, and so does what it gives.
+	var old := Butchery.make(Animals.make("trout", at))
+	Butchery.spoil(authority, old, 400.0)
+	check(float(old["spoil"]) >= 2.0 and Butchery.describe(old).contains("rotten"), "a carcass left out for days rots")
+	var oid := entities.add(old)
+	for i in Butchery.swings_needed(old, "chert_flake"):
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": oid})
+	check(authority.count_item(1, "rotten_food") == 1 and authority.count_item(1, "fish_raw") == 0, "a rotten trout guts into rotten food")
+	# Throw a throwing stick at a hare 6 m off.
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("throwing_stick"))
+	_select("throwing_stick")
+	hare = Animals.make("hare", at + Vector3(0, 0, 6))
+	hare["hp"] = 100.0
+	hid = entities.add(hare)
+	var eye := at + Vector3(0, GameAuthority.EYE_HEIGHT, 0)
+	tick(5000)
+	r = Hunting.throw(authority, 1, (hare["pos"] as Vector3) + Vector3(0, 0.15, 0) - eye, 0.99)
+	check(r.get("ok", false) and r.get("hit", false) and float(hare["hp"]) < 100.0 and hare["state"] == "flee",
+		"a thrown stick close in always hits and the hare runs")
+	var landed := entities.get_entity(int(r.get("landed", -1)))
+	check(authority.count_item(1, "throwing_stick") == 0 and landed.get("item", "") == "throwing_stick",
+		"the thrown stick lands on the ground to pick up again")
+	check(Hunting.hit_chance("throwing_stick", 19.0, true) < 0.5 and Hunting.hit_chance("throwing_stick", 4.0, false) == 1.0,
+		"far throws at a running animal mostly miss")
+	entities.remove(hid)
+	entities.remove(int(r.get("landed", -1)))
+	# Better tools hit harder.
+	check(Hunting.damage("wooden_spear", "strike", 90.0) > Hunting.damage("wooden_spear", "strike", 30.0) and Hunting.damage("wooden_spear", "strike", 50.0) > Hunting.damage("club", "strike", 50.0),
+		"a better-made weapon hits harder; a spear harder than a club")
+	check(FireHardening.hardenable("wooden_spear"), "a wooden spear can be fire-hardened")
+	# Wolves: night only, bite, keep away from fire, give up when hurt.
+	clock.hours = 48.0 + 12.0
+	check(not Animals.night_on(authority, "wolf"), "no wolves by day")
+	var any_night := false
+	for d in range(1, 12):
+		clock.hours = d * 24.0 + 23.0
+		if Animals.night_on(authority, "wolf"):
+			any_night = true
+	check(any_night, "wolves come on some nights")
+	clock.hours = 48.0 + 23.0
+	var v := authority.vitals(1)
+	v["health"] = 100.0
+	var wolf := Animals.make("wolf", at + Vector3(1.0, 0, 0))
+	var wid := entities.add(wolf)
+	for i in 3:
+		clock.hours += Animals.bite_hours(Animals.spec("wolf")) * 1.1
+		Animals.step(authority, wolf, 0.1)
+	check(Survival.health(v) < 100.0 and wolf["state"] == "hunt", "a wolf at night bites (health %d)" % roundi(Survival.health(v)))
+	var f := Fires.make_fire(at + Vector3(0, 0, 0.5))
+	f["stage"] = "fuel"
+	f["burn_h"] = 100.0
+	var fid := entities.add(f)
+	var h0 := Survival.health(v)
+	for i in 40:
+		clock.hours += 0.001
+		Animals.step(authority, wolf, 0.1)
+	check(Survival.health(v) == h0 and (wolf["pos"] as Vector3).distance_to(f["pos"]) > float(Animals.spec("wolf")["fire_fear_m"]) - 0.5,
+		"a wolf keeps out of the firelight (%s from the fire)" % Units.length((wolf["pos"] as Vector3).distance_to(f["pos"])))
+	entities.remove(fid)
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("wooden_spear"))
+	_select("wooden_spear")
+	wolf["pos"] = at + Vector3(1.0, 0, 0)
+	entities.moved(wid)
+	for i in 2:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": wid})
+	check(wolf["state"] == "flee" and float(wolf["hp"]) > 0.0, "two spear hits drive a wolf off")
+	clock.hours = 72.0 + 8.0
+	Animals.step(authority, wolf, 0.1)
+	check(wolf["state"] == "flee" or wolf["state"] == "leave", "wolves leave by morning")
+	entities.remove(wid)
+	for e in entities.typed("animal"):
+		entities.remove(int(e["id"]))
+	_clear_inv()
+	clock.hours = saved_hours
+	_put_player(saved_pos)
+	authority.survival_frozen = false

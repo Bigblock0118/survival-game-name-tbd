@@ -195,6 +195,15 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
 
+## Also in this build: M4.1 batch 1, animals, hunting and butchery (first draft)
+
+- Block put M4.1 next once M4 landed; it is built in five batches (see ROADMAP). Batch 1 adds the first animals: hares, grouse, brown trout and wolves (`Animals`, numbers in `data/animals.json`, entity type `animal`). Animals are spawned out of sight near each player to each species' limit, in its habitat, and removed when every player is far off. Movement uses the frame's real time (capped); every timer uses game time.
+- Hunting (`Hunting`): left click strikes with a club, throwing stick or wooden spear; right click throws a throwing stick or spear (`request_throw`), which lands on the ground to pick up. Damage scales with tool quality; throws are sure close in and chancier far off or at a running animal.
+- Wolves come on some nights from day 2, bite (health), wake a sleeper, keep out of firelight, and run after two hits or half their health; they leave by morning.
+- Butchery (`Butchery`, entity type `carcass`): hold left click with a sharp flake, stone knife, scraper or hand axe to skin (or pluck), gut and joint; outputs are pelts, feathers, raw meat or fish, bone, sinew and animal fat. Carcasses spoil like raw meat and pass their freshness on.
+- New items with icons: club, throwing stick, wooden spear (fire-hardenable), stone scraper (knapped from a nodule), hare and wolf pelts, feathers, sinew, bone, animal fat. Raw fish and meat now have real sources.
+- Animals are drawn as simple flat-coloured shapes until the textures thread's models land. Smoke tests turn wildlife off except in the new animal test (22 new checks).
+
 ## Also in this build: M4 bowls and food storage (first draft)
 
 - Block chose "mix of both": bowls are carried; food stores are set down.

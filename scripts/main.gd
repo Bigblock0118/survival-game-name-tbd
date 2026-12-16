@@ -600,6 +600,21 @@ func _target_info() -> Array:
 					acts.append(["Hold LMB", "Pound with the hammerstone" if Mortars.is_pestle(tool) else "Pound it with a hammerstone", Mortars.is_pestle(tool)])
 				var nothing: bool = Mortars.loaded(e) == 0 and (e["done"] as Array).is_empty()
 				acts.append(["E", "Pick up the mortar" if nothing else "Take the food out", true])
+			"animal":
+				title = Animals.describe(authority, e)
+				if Hunting.can_strike(tool):
+					acts.append(["LMB", "Strike it", true])
+				else:
+					acts.append(["LMB", "Strike it with a club, throwing stick or spear", false])
+				if Hunting.can_throw(tool):
+					acts.append(["RMB", "Throw the %s" % ItemDefs.item_name(tool).to_lower(), true])
+			"carcass":
+				title = Butchery.describe(e)
+				var cur := Butchery.current(e)
+				if Butchery.can_butcher(tool):
+					acts.append(["Hold LMB", "%s it" % str(cur.get("verb", "Butcher")), true])
+				else:
+					acts.append(["Hold LMB", "Butcher it with a sharp flake, stone knife, scraper or hand axe", false])
 			"store":
 				var sl := FoodStores.describe(e)
 				title = sl[0].get_slice(":", 0)
