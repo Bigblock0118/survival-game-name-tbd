@@ -219,6 +219,8 @@ Bowls and sealable food storage come in the Stone Age: in M4, with spoilage and 
   - Storage pits dug in the ground (with the existing digging) and lined with bark or grass, for bulk dry food such as roasted nuts and acorns. At Staosnaig, Colonsay, about 9,000 years ago, people roasted hundreds of thousands of hazelnuts in pits ([Dig It! Scotland](https://www.digitscotland.com/top-five-mesolithic-discoveries-in-scotland/)).
   - Hide bags come with hide work (M4.1), and pottery jars with M8.
 - **What sealing does:** a sealed container slows spoilage and keeps out damp, in line with "preservation stacks with container quality" (see "Storage and preservation" under "Deferred features"). An open bowl or basket gives no protection. How much each container slows spoilage is first-draft tuning.
+- **How they're used (decided by Block, 2026-12-16: "mix of both"):** bowls are carried; boxes and pits are set down as food stores.
+  - **Built (first draft, `Bowls`, `FoodStores`):** a wooden bowl (carved from raw timber) or a folded bark bowl, carried, is needed to put flour or meal on the fire as flatbread (mixing the dough) and to eat gruel. A lidded bark box (fold, pierce, stitch with root lashing, fit a lid, optional pitch seal) set on the ground holds 6 portions: food in it spoils at 0.8x, 0.5x once sealed, and is out of the sun. A storage pit is a hole at least half a block deep, walled in on all sides, lined on its floor with 4 birch bark (0.5x) or 8 cut grass (0.65x): it holds 12 portions and the ground keeps it 6 °C cooler. The sizes and rates are first-draft choices, open to change; whether a store should also keep out damp waits for weather.
 
 ## Status
 
@@ -230,7 +232,7 @@ Bowls and sealable food storage come in the Stone Age: in M4, with spoilage and 
 | M3 | Survival meters, wetness, death and respawn | First draft built |
 | M3.1 | Crafting depth: flaws, outline placement, risk preview, salvage, staged assembly, repair, skill | First draft built |
 | M3.2 | Display units: metric or US (asked for by Kyle) | First draft built |
-| M4 | Fire and foraging | Fire, firewood, kindling, woodpiles, boiling, drying rack for bark, fire-hardening, resin glue, stone knife, wild plants, cattail roots, spoilage and health, food drying, acorns, carried embers, pitch sealing, mortar and pestle, ochre glue, flint and pyrite sparks, heat-treating chert, smoking: first draft built. Tall grass (asked for by Block): first draft built. Bowls and food storage: planned |
+| M4 | Fire and foraging | Fire, firewood, kindling, woodpiles, boiling, drying rack for bark, fire-hardening, resin glue, stone knife, wild plants, cattail roots, spoilage and health, food drying, acorns, carried embers, pitch sealing, mortar and pestle, ochre glue, flint and pyrite sparks, heat-treating chert, smoking, bowls and food storage: first draft built. Tall grass (asked for by Block): first draft built. Textures for the new items: after the current items are textured (Block's rule) |
 | M4.1 | Fish, small game and wildlife: the first animals, hunting, trapping, fishing and butchering (decided by Block) | Planned |
 | M5 | Building, with shelter, new block types and lighting (decided by Block) | Planned |
 | M6 | Stone Age playtest and tuning | Planned |
