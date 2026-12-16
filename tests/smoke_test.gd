@@ -2639,10 +2639,10 @@ func _test_player_model() -> void:
 	check(dressed.has_node("hips/torso/back_item") and dressed.has_node("hips/belt") and not bare.has_node("hips/torso/back_item"),
 		"a worn basket and belt show on the body; the bare body has neither")
 	var no_layer := []
-	for k in ["surface.skin", "surface.hair", "surface.hide"]:
+	for k in ["surface.skin", "surface.hair", "surface.hide", "surface.rough_fibre"]:
 		if BlockTextures.entity_layer(k) < 0:
 			no_layer.append(k)
-	check(no_layer.is_empty(), "the body's skin, hair and hide surfaces are in the texture array (missing %s)" % str(no_layer))
+	check(no_layer.is_empty(), "the body's skin, hair, hide and rough fibre surfaces are in the texture array (missing %s)" % str(no_layer))
 	var worn_items := []
 	for id in GameData.items():
 		if str(GameData.item(id).get("wear", "")) == "back" and not PlayerModel.has_model(id):

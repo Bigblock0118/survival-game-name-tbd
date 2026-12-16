@@ -11,8 +11,9 @@ extends RefCounted
 ##
 ## worn: slot -> item id (Block's wear slots: hat, face, shirt, jacket, belt,
 ## pants, gloves, shoes, back). Items without a worn model are skipped.
-## Until clothing items exist the body wears plain hide starting clothes
-## (tunic, leggings, foot wraps), the clothes Survival's comfort_c assumes.
+## The starting clothes are simple rough fibre (decided by Block): a tunic,
+## leggings and foot wraps, the clothes Survival's comfort_c assumes. They
+## can't be crafted, and their quality is below anything a player can make.
 ##
 ## look arrays are [texture key, flat colour, tint], as in HeldModels; mat
 ## turns one into a Material (PlayerModel.material by default).
@@ -23,6 +24,8 @@ const SKIN := ["surface.skin", Color(0.77, 0.59, 0.46), Color(1, 1, 1)]
 const HAIR := ["surface.hair", Color(0.24, 0.18, 0.13), Color(1, 1, 1)]
 const HIDE := ["surface.hide", Color(0.52, 0.4, 0.28), Color(0.86, 0.78, 0.7)]
 const HIDE_DARK := ["surface.hide", Color(0.4, 0.3, 0.21), Color(0.68, 0.6, 0.52)]
+const FIBRE := ["surface.rough_fibre", Color(0.54, 0.49, 0.38), Color(1, 1, 1)]
+const FIBRE_DARK := ["surface.rough_fibre", Color(0.45, 0.4, 0.31), Color(0.84, 0.82, 0.78)]
 const EYES := ["", Color(0.12, 0.1, 0.09), Color(1, 1, 1)]
 const CORD := HeldModels.CORD
 const WOOD := HeldModels.PEELED
@@ -171,23 +174,28 @@ static func _body(root: Node3D, hips: Node3D, torso: Node3D, mat: Callable) -> v
 		_box(kn, Vector3(0, -0.45, 0.04), Vector3(0.08, 0.06, 0.22), skin)   # foot
 
 
-## Plain hide clothes: a belted tunic to mid-thigh with short sleeves,
-## leggings and foot wraps.
+## Rough fibre starting clothes (decided by Block): a tunic to mid-thigh
+## with short sleeves tied at the waist, leggings and foot wraps.
 static func _starting_clothes(hips: Node3D, torso: Node3D, _root: Node3D, mat: Callable) -> void:
-	var hide: Material = mat.call(HIDE)
-	var dark: Material = mat.call(HIDE_DARK)
-	_flat_seg(torso, Vector3(0, 0.04, 0), Vector3(0, 0.34, 0), 0.158, 0.193, 0.64, hide)
-	_flat_seg(torso, Vector3(0, 0.34, 0), Vector3(0, 0.465, 0), 0.193, 0.128, 0.64, hide)
-	_flat_seg(hips, Vector3(0, -0.26, 0), Vector3(0, 0.1, 0), 0.215, 0.172, 0.72, hide)   # skirt of the tunic
+	var cloth: Material = mat.call(FIBRE)
+	var dark: Material = mat.call(FIBRE_DARK)
+	var cord: Material = mat.call(CORD)
+	_flat_seg(torso, Vector3(0, 0.04, 0), Vector3(0, 0.34, 0), 0.158, 0.193, 0.64, cloth)
+	_flat_seg(torso, Vector3(0, 0.34, 0), Vector3(0, 0.465, 0), 0.193, 0.128, 0.64, cloth)
+	_flat_seg(hips, Vector3(0, -0.26, 0), Vector3(0, 0.1, 0), 0.215, 0.172, 0.72, cloth)   # skirt of the tunic
+	var tie := Node3D.new()   # a cord tied round the waist
+	tie.scale = Vector3(1, 1, 0.68)
+	hips.add_child(tie)
+	HeldModels.lash(tie, Vector3(0, 0.08, 0), Vector3.UP, 0.172, 0.012, 2, cord)
 	for side in ["l", "r"]:
 		var sh: Node3D = torso.get_node("shoulder_" + side)
-		HeldModels.seg(sh, Vector3(0, 0.01, 0), Vector3(0, -0.17, 0), 0.064, 0.058, hide, 10)
+		HeldModels.seg(sh, Vector3(0, 0.01, 0), Vector3(0, -0.17, 0), 0.064, 0.058, cloth, 10)
 		var hp: Node3D = hips.get_node("hip_" + side)
 		HeldModels.seg(hp, Vector3(0, -0.2, 0), Vector3(0, -0.43, 0), 0.075, 0.064, dark, 10)
 		var kn: Node3D = hp.get_node("knee_" + side)
 		HeldModels.seg(kn, Vector3.ZERO, Vector3(0, -0.36, 0), 0.064, 0.046, dark, 10)
-		_box(kn, Vector3(0, -0.445, 0.04), Vector3(0.095, 0.075, 0.235), hide)   # foot wrap
-		HeldModels.lash(kn, Vector3(0, -0.36, 0), Vector3.UP, 0.046, 0.02, 3, mat.call(CORD))
+		_box(kn, Vector3(0, -0.445, 0.04), Vector3(0.095, 0.075, 0.235), cloth)   # foot wrap
+		HeldModels.lash(kn, Vector3(0, -0.36, 0), Vector3.UP, 0.046, 0.02, 3, cord)
 
 
 ## The container on the back, hung from the torso so it leans with it.
