@@ -342,6 +342,8 @@
 		}
 	],
 	"sources": {
+		"horse_hoof_fungus": "Hoof-shaped brackets on birches, mostly on dead fallen birch logs. Press E on the birch to knock one off by hand. They take years to grow, so they don't come back.",
+		"smouldering_amadou": "Right-click amadou onto a burning or glowing fire: it catches an ember that keeps for a few game hours. Right-click it onto laid tinder to light the fire without a drill.",
 		"stick": "Fallen under trees: look around the trunks. Felling a tree drops more from its crown. Deadwood is sound; punky (half-rotten) sticks score lower.",
 		"hammerstone": "Rounded stones along the stream banks. Granite or limestone; weathered ones score lower.",
 		"chert_nodule": "Nodules lying on the limestone hill east of the start. Sound ones knap best; flawed ones fracture more often.",

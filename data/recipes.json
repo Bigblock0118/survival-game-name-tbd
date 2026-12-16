@@ -227,6 +227,14 @@
 			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.9},
 			"parts": []},
 
+		"amadou": {"name": "Amadou (from a horse-hoof fungus)", "input": "horse_hoof_fungus", "output": "amadou", "count": 2,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Cut away the hard crust", "tool": "carve", "hits": 3, "seconds": 0.8},
+				{"verb": "Slice out the soft inner layer and pound it thin", "tool": "", "hits": 4, "seconds": 1.0}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.9},
+			"parts": []},
+
 		"stone_knife": {"name": "Stone knife (a sharp flake in a handle)", "input": "stick", "output": "stone_knife", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [

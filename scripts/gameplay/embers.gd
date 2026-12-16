@@ -1,0 +1,155 @@
+class_name Embers
+extends RefCounted
+## Carrying embers (Milestone 4, from the wild plants Block decided on): horse-
+## hoof fungus grows on birches, mostly dead fallen ones. E knocks it off;
+## the soft inner layer, cut out and pounded, is amadou. Right-click amadou
+## onto a burning or glowing fire and it catches a smouldering ember, which
+## keeps for a few game hours in the pack. Right-click the smouldering amadou
+## onto laid tinder and it lights without a drill. Expired embers go out
+## (lazily when used, and on the curing pass). Called through the authority.
+## Numbers in data/items.json (horse_hoof_fungus "fungus", amadou "ember").
+
+const SALT := 91
+
+
+static func fungus_cfg() -> Dictionary:
+	return GameData.item("horse_hoof_fungus").get("fungus", {})
+
+
+static func ember_cfg() -> Dictionary:
+	return GameData.item("amadou").get("ember", {})
+
+
+static func is_amadou(item_id: String) -> bool:
+	return item_id == "amadou"
+
+
+static func is_ember(item_id: String) -> bool:
+	return item_id == "smouldering_amadou"
+
+
+# --- fungus on birches -----------------------------------------------------------
+
+static func hosts(e: Dictionary) -> bool:
+	return e.get("type", "") in ["tree", "log"] and e.get("species", "") == fungus_cfg().get("species", "")
+
+
+## Fungus brackets on this birch now. Untouched birches get a stable count
+## from their entity id: dead fallen logs carry them often, standing trees
+## rarely. Knocked-off brackets don't grow back (they take years).
+static func fungus_left(e: Dictionary) -> int:
+	if not hosts(e):
+		return 0
+	if e.has("fungus"):
+		return int(e["fungus"])
+	var c := fungus_cfg()
+	var chance := float(c["chance_log"]) if e["type"] == "log" and e.get("condition", "") in ["deadwood", "punky"] else float(c["chance_tree"])
+	var h := WorldGenerator.hash3(int(e.get("id", 0)), SALT, 0, 0)
+	if h >= chance:
+		return 0
+	return 1 + int(h / chance * float(c["per_host"])) % int(c["per_host"])
+
+
+## E on a birch with fungus: knock off one bracket by hand.
+static func gather(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	var n := fungus_left(e)
+	if n <= 0:
+		return a._fail(pid, "")
+	var why := a._room_for(pid, "horse_hoof_fungus")
+	if why != "":
+		return a._fail(pid, why)
+	a.give_stack(pid, Quality.make_stack("horse_hoof_fungus"))
+	e["fungus"] = n - 1
+	a.entities.changed(id)
+	a.feedback.emit(pid, "You knock a horse-hoof fungus off the birch (%d left on it). Cut out its soft inner layer with a flake to make amadou." % (n - 1))
+	return {"ok": true, "action": "gather_fungus", "left": n - 1}
+
+
+# --- catching and carrying an ember ------------------------------------------------
+
+static func hours_left(a: GameAuthority, st: Dictionary) -> float:
+	return float(st.get("ember_until", 0.0)) - a.clock.hours
+
+
+## Right-click amadou onto a fire: if it's burning or glowing, one piece
+## catches a smouldering ember.
+static func catch_ember(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
+	var inv := a.inventory(pid)
+	var st = Inventory.get_slot(inv, addr)
+	if st == null or not is_amadou(st["item"]):
+		return a._fail(pid, "")
+	if not a._in_reach(pid, e["pos"]):
+		return a._fail(pid, "Too far away.")
+	if not str(e["stage"]) in ["tinder", "kindling", "fuel", "embers"]:
+		return a._fail(pid, "Amadou catches an ember from a burning or glowing fire. This one isn't lit.")
+	var why := a._room_for(pid, "smouldering_amadou")
+	if why != "" and int(st["count"]) > 1:
+		return a._fail(pid, why)
+	var hours := float(ember_cfg()["hours"])
+	var ember := Quality.make_stack("smouldering_amadou")
+	ember["ember_until"] = a.clock.hours + hours
+	Inventory.remove(inv, addr, 1)
+	a.give_stack(pid, ember)
+	a.inventory_changed.emit(pid)
+	a.feedback.emit(pid, "The amadou takes an ember and smoulders. It keeps for about %s: right-click it onto laid tinder to light a fire without drilling." % Fires.game_time(hours))
+	return {"ok": true, "action": "catch_ember", "id": id, "position": e["pos"]}
+
+
+## Right-click smouldering amadou onto a fire with tinder laid: it lights.
+static func light(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
+	var inv := a.inventory(pid)
+	var st = Inventory.get_slot(inv, addr)
+	if st == null or not is_ember(st["item"]):
+		return a._fail(pid, "")
+	if not a._in_reach(pid, e["pos"]):
+		return a._fail(pid, "Too far away.")
+	if hours_left(a, st) <= 0.0:
+		Inventory.remove(inv, addr, 1)
+		a.inventory_changed.emit(pid)
+		return a._fail(pid, "The amadou has burned out.")
+	match str(e["stage"]):
+		"tinder", "kindling", "fuel":
+			return a._fail(pid, "It's already burning. Amadou keeps its ember for laid tinder.")
+		"embers":
+			return a._fail(pid, "It's still glowing: put dry kindling or fuel on it to bring it back.")
+	if (e.get("tinder", {}) as Dictionary).is_empty():
+		return a._fail(pid, "Put a tinder bundle on it first (right-click with tinder), then the ember.")
+	if Fires.choked(e):
+		return a._fail(pid, "The pit is choked with ash: clear it with a wooden spade first.")
+	Inventory.remove(inv, addr, 1)
+	a.inventory_changed.emit(pid)
+	e["drill"] = 0
+	e["tinder"] = {}
+	Fires._set_stage(e, "tinder")
+	var ev := Fires._catch(e)
+	a.entities.changed(id)
+	a.feedback.emit(pid, "You press the smouldering amadou into the tinder and blow it into flame.%s" % (
+		"  The kindling catches." if ev.has("kindling") else "  Put dry kindling (sticks) on it quickly, before the tinder burns out."))
+	return {"ok": true, "action": "ember_light", "id": id, "position": e["pos"], "lit": true}
+
+
+## Smouldering amadou anywhere but a fire.
+static func not_here(a: GameAuthority, pid: int, addr: String) -> Dictionary:
+	var st = Inventory.get_slot(a.inventory(pid), addr)
+	if st != null and hours_left(a, st) > 0.0:
+		return a._fail(pid, "The amadou smoulders (about %s left). Right-click it onto laid tinder to light it." % Fires.game_time(hours_left(a, st)))
+	return a._fail(pid, "The amadou has burned out.")
+
+
+## Curing pass: embers that have run out go out, in packs and on the ground.
+static func burn_out_all(a: GameAuthority) -> void:
+	for pid in a.players:
+		var inv := a.inventory(pid)
+		var gone := false
+		for pair in Inventory.stacks(inv):
+			var st: Dictionary = pair[1]
+			if is_ember(st["item"]) and hours_left(a, st) <= 0.0:
+				Inventory.remove(inv, pair[0], int(st["count"]))
+				gone = true
+		if gone:
+			a.inventory_changed.emit(pid)
+			a.feedback.emit(pid, "Your smouldering amadou has burned out.")
+	for id in a.entities.entities.keys():
+		var e: Dictionary = a.entities.entities[id]
+		if e["type"] == "item" and is_ember(e.get("item", "")) and hours_left(a, e) <= 0.0:
+			a.entities.remove(id)

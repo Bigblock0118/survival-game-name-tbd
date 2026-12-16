@@ -385,6 +385,7 @@ func cure_now() -> void:
 	if cured_until < 0.0:
 		cured_until = clock.hours
 	Gathering.cure_all(self, clock.hours - cured_until)
+	Embers.burn_out_all(self)
 	cured_until = clock.hours
 
 
@@ -479,6 +480,8 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return HotStones.interact(self, pid, int(target["id"]), e)
 				"rack":
 					return DryingRacks.interact(self, pid, int(target["id"]), e)
+			if Embers.fungus_left(e) > 0:
+				return Embers.gather(self, pid, int(target["id"]), e)
 			feedback.emit(pid, TreeLogic.describe(e))
 			return {"ok": true, "action": "inspect"}
 		"voxel":
@@ -511,6 +514,10 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 	if target.get("kind", "") == "entity":
 		var fe := entities.get_entity(int(target["id"]))
 		if fe.get("type", "") == "fire":
+			if Embers.is_amadou(item):
+				return Embers.catch_ember(self, pid, int(target["id"]), fe, addr)
+			if Embers.is_ember(item):
+				return Embers.light(self, pid, int(target["id"]), fe, addr)
 			return Fires.add(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "woodpile":
 			return Woodpiles.add(self, pid, int(target["id"]), fe, addr)
@@ -518,6 +525,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 			return HotStones.add_food(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "rack":
 			return DryingRacks.add(self, pid, int(target["id"]), fe, addr)
+	if Embers.is_ember(item):
+		return Embers.not_here(self, pid, addr)
 	if DryingRacks.is_rack_item(item):
 		return DryingRacks.set_up(self, pid, addr, target)
 	if WaterContainers.holds_water(item):

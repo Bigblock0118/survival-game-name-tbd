@@ -470,6 +470,12 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 	var sc: Dictionary = items.get("spruce_resin", {}).get("scrape", {})
 	if int(sc.get("per_tree", 0)) < 1 or int(sc.get("swings", 0)) < 1 or float(sc.get("regrow_hours", 0.0)) <= 0.0:
 		errors.append("items.json spruce_resin: scrape needs per_tree, swings and regrow_hours above 0")
+	var fg: Dictionary = items.get("horse_hoof_fungus", {}).get("fungus", {})
+	if not TreeLogic.SPECIES.has(fg.get("species", "")) or int(fg.get("per_host", 0)) < 1 \
+			or float(fg.get("chance_log", -1.0)) < 0.0 or float(fg.get("chance_tree", -1.0)) < 0.0:
+		errors.append("items.json horse_hoof_fungus: fungus needs a tree species, per_host >= 1 and chances of at least 0")
+	if float(items.get("amadou", {}).get("ember", {}).get("hours", 0.0)) <= 0.0:
+		errors.append("items.json amadou: ember hours must be above 0")
 	if int(fr.get("rack_max", 0)) < 1:
 		errors.append("fire.json: rack_max must be at least 1")
 	for iid in fr.get("rack_items", []):

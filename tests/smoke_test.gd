@@ -78,6 +78,7 @@ func _run() -> void:
 	_test_m4_stone_knife(_find_flat_site(230, 170))
 	_test_m4_foraging_plants()
 	_test_m4_cattail()
+	_test_m4_embers(_find_flat_site(236, 176))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_save_load(site)
@@ -2637,6 +2638,83 @@ func _test_m4_drying_rack(site: Vector3i) -> void:
 	check(r.get("action", "") == "take" and got != null and got["state"]["parts"][0]["condition"] == "retted", "E takes the dry bark back")
 	r = authority.request_interact(1, _fire_at(rid))
 	check(r.get("action", "") == "take_down_rack" and entities.get_entity(rid).is_empty() and authority.count_item(1, "drying_rack") == 1, "E on the empty rack takes it down")
+	_clear_inv()
+
+
+## Carrying embers: horse-hoof fungus on birches, amadou, a smouldering ember
+## that lights laid tinder without a drill and burns out over game time.
+func _test_m4_embers(site: Vector3i) -> void:
+	print("-- M4 embers: horse-hoof fungus, amadou, carrying an ember")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the ember tests")
+	authority.survival_frozen = true
+	_clear_inv()
+	var on_logs := 0
+	var on_trees := 0
+	var host: Dictionary = {}
+	for e in entities.entities.values():
+		if Embers.fungus_left(e) > 0:
+			if e["type"] == "log":
+				on_logs += 1
+			else:
+				on_trees += 1
+			if host.is_empty():
+				host = e
+	report["fungus_hosts"] = [on_logs, on_trees]
+	check(on_logs > 0 and on_trees > 0, "horse-hoof fungus grows on dead birch logs (%d) and some standing birches (%d)" % [on_logs, on_trees])
+	var oak: Dictionary = {}
+	for e in entities.of_type("tree"):
+		if e["species"] == "oak":
+			oak = e
+			break
+	check(Embers.fungus_left(oak) == 0, "no horse-hoof fungus on oaks")
+	_stand((host["pos"] as Vector3) + Vector3(0.8, 0, 0))
+	var n := Embers.fungus_left(host)
+	var r := authority.request_interact(1, {"kind": "entity", "id": host["id"]})
+	check(r.get("action", "") == "gather_fungus" and authority.count_item(1, "horse_hoof_fungus") == 1 and Embers.fungus_left(host) == n - 1, "E knocks a fungus off the birch")
+	# Amadou from the fungus.
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	_stand(at + Vector3(0, 0, -1.0))
+	_select("horse_hoof_fungus")
+	r = authority.request_place(1, "", _top_target(site))
+	var wid: int = r.get("id", -1)
+	check(entities.get_entity(wid).get("recipe", "") == "amadou", "the fungus has one recipe: amadou")
+	_hold_last("chert_flake")
+	for i in 7:
+		tick(5000)
+		r = authority.request_swing(1, _fire_at(wid))
+	check(r.get("completed", false) and authority.count_item(1, "amadou") == 2, "a flake and pounding make 2 amadou from one fungus")
+	# Catch an ember from a burning fire.
+	var f := Fires.make_fire(at + Vector3(2, 0, 0))
+	f["stage"] = "fuel"
+	f["burn_h"] = 1.0
+	var burning := entities.add(f, true)
+	_stand(at + Vector3(2, 0, -1.0))
+	var cold := Fires.make_fire(at + Vector3(2, 0, -2.0))
+	var cold_id := entities.add(cold, true)
+	_select("amadou")
+	r = authority.request_place(1, "", {"kind": "entity", "id": cold_id})
+	check(not r.get("ok", true), "an unlit fire gives no ember")
+	r = authority.request_place(1, "", {"kind": "entity", "id": burning})
+	check(r.get("action", "") == "catch_ember" and authority.count_item(1, "smouldering_amadou") == 1 and authority.count_item(1, "amadou") == 1, "amadou catches an ember from a burning fire")
+	# Light laid tinder with it, no drill.
+	_select("smouldering_amadou")
+	r = authority.request_place(1, "", {"kind": "entity", "id": cold_id})
+	check(not r.get("ok", true) and authority.count_item(1, "smouldering_amadou") == 1, "the ember needs tinder laid first")
+	cold = entities.get_entity(cold_id)
+	cold["tinder"] = {"material": "birch_bark", "condition": "retted"}
+	cold["stage"] = "laid"
+	r = authority.request_place(1, "", {"kind": "entity", "id": cold_id})
+	check(r.get("lit", false) and str(entities.get_entity(cold_id)["stage"]) != "laid" and authority.count_item(1, "smouldering_amadou") == 0, "smouldering amadou lights laid tinder without a drill")
+	# Embers go out over game time.
+	_select("amadou")
+	authority.request_place(1, "", {"kind": "entity", "id": burning})
+	check(authority.count_item(1, "smouldering_amadou") == 1, "a second ember caught")
+	clock.hours += float(Embers.ember_cfg()["hours"]) + 0.1
+	authority.cure_now()
+	check(authority.count_item(1, "smouldering_amadou") == 0, "a carried ember burns out after its hours")
+	entities.remove(burning)
+	entities.remove(cold_id)
+	authority.survival_frozen = false
 	_clear_inv()
 
 

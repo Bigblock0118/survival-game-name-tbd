@@ -280,6 +280,8 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
 - Heat and light radius, which feeds body temperature. (Built.)
 - **Rain puts out fires (decided by Block).** It comes with weather, which is deferred. Fire spread is deferred too.
 
+- **Carrying embers with amadou (from the wild plants Block decided on; see PR #19's "More wild plants"):** horse-hoof fungus grows on birches, mostly dead fallen ones. E knocks a bracket off by hand; it doesn't grow back. A flake and pounding turn one into 2 amadou. Right-click amadou onto a burning or glowing fire and it catches an ember that keeps for 4 game hours in the pack. Right-click that onto laid tinder to light the fire without a drill; after its hours it burns out. (Built, first draft; numbers in `data/items.json`, rules in `Embers`.) Still open: whether water or rain puts a carried ember out, and whether amadou should also be tinder on its own.
+
 **Tools that need fire** (see "Tool stages")
 
 - **Fire-hardening (decided by Block):** stays in M4, for wooden tools such as digging sticks: a harder, longer-lasting point. The fire-hardened spear moved to M4.1, where it's first used, and reuses it (decided by Block).
