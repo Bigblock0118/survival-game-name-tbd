@@ -517,6 +517,9 @@ func _quickload() -> void:
 		_set_paused(false)
 
 
+var _structure_t := 0.0   # seconds until the HUD's structure class is checked again
+
+
 func _process(delta: float) -> void:
 	if not _ready_done:
 		return
@@ -528,6 +531,10 @@ func _process(delta: float) -> void:
 			_save(SaveSystem.AUTOSAVE, "Autosaved")
 	_update_lighting()
 	_update_hud()
+	_structure_t -= delta
+	if _structure_t <= 0.0:
+		_structure_t = 0.5
+		hud.set_structure(Shelters.evaluate(world, authority.players[1]["pos"]))
 
 
 func _update_lighting() -> void:

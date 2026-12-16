@@ -1,6 +1,6 @@
 class_name Traps
 extends RefCounted
-## Traps (M4.1 batch 2, first draft; catches decided by Block: a chance per
+## Traps (M4.1 batch 2, first draft; net and pit trap batch 4; catches decided by Block: a chance per
 ## game hour first, real animals walking in later). Snares and deadfalls are
 ## set on the ground, basket fish traps and baited gorge lines in water. Each
 ## game hour a set trap may catch an animal that lives there and is active
@@ -51,12 +51,18 @@ static func set_trap(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		pos = spot
 	else:
 		if target.get("kind", "") != "voxel" or target.get("normal", Vector3i.ZERO) != Vector3i(0, 1, 0):
-			return a._fail(pid, "Set the %s on top of the ground." % nm)
+			return a._fail(pid, "Set the %s on top of the ground." % nm if not bool(kc.get("pit", false)) else "Lay the %s over the floor of a pit you've dug." % nm)
 		var mc: Vector3i = target["micro"]
 		var c := GameAuthority.micro_center(mc)
 		pos = Vector3(c.x, (mc.y + 1) * VoxelDefs.MICRO_SIZE, c.z)
 		if a.world.get_micro(mc.x, mc.y + 1, mc.z) != VoxelDefs.AIR:
 			return a._fail(pid, "No room on top.")
+		if bool(kc.get("pit", false)):
+			var why := pit_refuse(a, mc, float(kc.get("depth_m", 1.5)))
+			if why != "":
+				return a._fail(pid, why)
+			# The cover lies at the rim, hiding the pit below it.
+			pos.y += float(kc.get("depth_m", 1.5))
 	if not a._in_reach(pid, pos):
 		return a._fail(pid, "Too far away.")
 	for _t in a.entities.near(pos, 1.0, "trap"):
@@ -106,6 +112,24 @@ static func set_trap(a: GameAuthority, pid: int, addr: String, target: Dictionar
 	return {"ok": true, "action": "set_trap", "id": id, "position": pos}
 
 
+## Why a pit cover can't go over the floor cell `mc` ("" = it can): the
+## pit must be open for depth_m above its floor, with ground standing at
+## least that high a block away on all four sides (a narrow, deep hole).
+static func pit_refuse(a: GameAuthority, mc: Vector3i, depth: float) -> String:
+	var floor_y := (mc.y + 1) * VoxelDefs.MICRO_SIZE
+	var cells := int(ceil(depth / VoxelDefs.MICRO_SIZE))
+	for k in range(1, cells + 1):
+		if a.world.get_micro(mc.x, mc.y + k, mc.z) != VoxelDefs.AIR:
+			return "The pit must be open to the sky above its floor."
+	var c := GameAuthority.micro_center(mc)
+	for off in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+		var o: Vector2 = off
+		var gy := a.world.ground_height_at(c.x + o.x, c.z + o.y, floor_y + depth + 2.0)
+		if gy < floor_y + depth - 0.01:
+			return "Dig the pit deeper and narrower first: at least %s deep and no more than a block across." % Units.length(depth)
+	return ""
+
+
 ## Does this species live where the trap is set?
 static func lives_here(a: GameAuthority, species: String, pos: Vector3) -> bool:
 	var hab: String = Animals.spec(species)["habitat"]
@@ -144,6 +168,15 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 	return changed
 
 
+## How many animals this catch brings (the kind's 'count' range, fixed by
+## the trap id and the hour it caught).
+static func catch_count(id: int, e: Dictionary) -> int:
+	var cr: Array = kind_cfg(e["kind"]).get("count", [1, 1])
+	var lo := int(cr[0])
+	var hi := int(cr[1])
+	return lo + mini(hi - lo, int(WorldGenerator.hash3(id, int(e["caught_h"]), 13, SALT) * float(hi - lo + 1)))
+
+
 ## Chance a snare's cord snaps on a catch, by its material.
 static func break_chance(e: Dictionary) -> float:
 	var bc: Dictionary = kind_cfg(e["kind"]).get("break_chance", {})
@@ -159,17 +192,22 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	var nm := ItemDefs.item_name(e["kind"]).to_lower()
 	if str(e["catch"]) != "":
 		var sp: String = e["catch"]
-		var c := Butchery.make(Animals.make(sp, e["pos"]))
-		Butchery.spoil(a, c, a.clock.hours - float(e["caught_h"]))
 		var cpos: Vector3 = e["pos"]
 		if in_water(e["kind"]):
 			cpos = a._eye(pid) - Vector3(0, GameAuthority.EYE_HEIGHT, 0)
-		c["pos"] = cpos
-		var cid := a.entities.add(c, true)
+		# A net brings in several at once ('count').
+		var n := catch_count(id, e)
+		var cids := []
+		for i in n:
+			var c := Butchery.make(Animals.make(sp, cpos + Vector3(0.3 * i, 0, 0)))
+			Butchery.spoil(a, c, a.clock.hours - float(e["caught_h"]))
+			cids.append(a.entities.add(c, true))
 		e["catch"] = ""
 		e["rolled_h"] = a.clock.hours
-		var res := {"ok": true, "action": "take_catch", "species": sp, "carcass": cid}
+		var res := {"ok": true, "action": "take_catch", "species": sp, "carcass": cids[0], "carcasses": cids}
 		var msg := "The %s caught a %s. Butcher it with a sharp edge." % [nm, Animals.name_of({"species": sp}).to_lower()]
+		if n > 1:
+			msg = "The %s caught %d %s. Butcher them with a sharp edge." % [nm, n, Animals.name_of({"species": sp}).to_lower()]
 		if WorldGenerator.hash3(id, int(e["caught_h"]), 9, SALT) < break_chance(e):
 			res["broke"] = true
 			msg += "  The cord snapped: the snare is spent."

@@ -151,7 +151,11 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	# Worn clothes never drop (Block, Q60): you respawn wearing them. Carried
 	# starting clothes go back on if their slot is free.
 	var kept: Array = (inv.get("worn", []) as Array).duplicate()
-	for addr in ["back:0", "offhand:0"] + hotbar_addrs(inv):
+	# Tools hanging on the belt are carried things: they drop; the belt stays.
+	var belt_addrs: Array[String] = []
+	for i in Belt.hangs(inv).size():
+		belt_addrs.append("belt:%d" % i)
+	for addr in ["back:0", "offhand:0"] + hotbar_addrs(inv) + belt_addrs:
 		var st = Inventory.get_slot(inv, addr)
 		if st == null:
 			continue
@@ -165,6 +169,8 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 		pos.y = a.world.ground_height_at(pos.x, pos.z, at.y + 1.0)
 		a._spawn_item(st, pos)
 		k += 1
+	for i in Belt.hangs(inv).size():
+		Belt.hangs(inv)[i] = null
 	var fresh := Inventory.create()
 	if not kept.is_empty():
 		fresh["worn"] = kept

@@ -40,6 +40,8 @@ static func step(a: GameAuthority, pid: int, hours: float, activity: float) -> v
 			worn[i] = null
 			changed = true
 			a.feedback.emit(pid, "Your %s has worn through and falls apart." % _name(st))
+			if (st as Dictionary).has("hangs"):
+				spill(a, pid, {"item": st["item"], "contents": st["hangs"]}, true)
 	var back = Inventory.get_slot(inv, "back:0")
 	if back != null and Durability.has_durability(str(back["item"])):
 		if not (back as Dictionary).has("dur"):
@@ -66,7 +68,7 @@ static func fill(st: Dictionary) -> float:
 
 
 ## A container broke on player pid's back: its contents land around them.
-static func spill(a: GameAuthority, pid: int, back: Dictionary) -> void:
+static func spill(a: GameAuthority, pid: int, back: Dictionary, quiet := false) -> void:
 	var at: Vector3 = a.players[pid]["pos"]
 	var k := 0
 	for x in back.get("contents", []):
@@ -76,6 +78,8 @@ static func spill(a: GameAuthority, pid: int, back: Dictionary) -> void:
 		pos.y = a.world.ground_height_at(pos.x, pos.z, at.y + 1.0)
 		a._spawn_item(x, pos)
 		k += 1
+	if quiet:
+		return
 	var tail := " and everything in it spills on the ground" if k > 0 else ""
 	a.feedback.emit(pid, "Your %s breaks%s." % [_name(back), tail])
 
