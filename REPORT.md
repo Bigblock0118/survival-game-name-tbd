@@ -5,7 +5,7 @@
 - Smoke test **597 / 597 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles; 9 for the fire pit and ash; 12 for water containers; 14 for boiling; 27 for hot stones; 13 for the drying rack; 11 for fire-hardening; 11 for spruce resin glue; 12 for the stone knife; 10 for wild plants; 8 for cattail roots).
 - The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop. Since patch 2.1 it presses the real keys (right-click, E, Tab, F6, Esc, G) and exits with an error if a check fails; patch 2.2 adds the HUD prompts and the field guide.
 
-**Saves:** the save format is now version 9 (version 9, world generation phase 1, saves generated entities as changes only; version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
+**Saves:** the save format is now version 10 (version 10, moving water, saves pending water flow, floating items' step and breath; version 9, world generation phase 1, saves generated entities as changes only; version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
 
 ## Decisions made for this milestone
 
@@ -156,6 +156,18 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - Stream water is always safe to drink.
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
+
+## Also in this build: moving water and swimming (first draft)
+
+Asked for by Block. Numbers in the `water` section of `data/survival.json`.
+
+- **Currents:** the generator stores a current per column (`VoxelWorld.water_flow`, about 0.9 m/s mid-river and 0.6 m/s in streams, slower near the banks; ponds still). Water surfaces get a new shader (`scripts/world/water.gdshader`) whose ripples drift downstream, fed a 512 × 512 flow map built once by `ChunkRenderer.refresh_flow()`.
+- **Swimming** (`scripts/player/swimming.gd`): float with your chest at the surface, swim at 2 m/s (walking is 4.3), Space up, Ctrl down, carried by the current; Space against a bank pulls you out, from swimming or wading. Wading, you feel 35% of the current.
+- **Water fills holes** (`scripts/gameplay/water_flow.gd`): every world edit is logged (`VoxelWorld.edit_log`, on once the authority is set up); an empty block beside or under water fills half a game minute later, and the new water spreads on. Only ground opened by the player (at or below the generator's surface) fills, so water never climbs banks or floods the falls between river reaches. Pending fills are saved.
+- **Breath and drowning:** a new `breath` meter (100 = full) drains over 20 game minutes with your eyes under water and refills in 3; at 0 for 4 game minutes you drown. A warning appears at 30%, and a Breath bar shows on the HUD while breath is short.
+- **Floating items** (`scripts/gameplay/floating_items.gd`): items whose parts are all wood or fibre rise to the surface and drift with the current in fixed game-time steps until a bank or the map edge stops them; stone, earth and food sink.
+- **Tests:** 33 new checks (currents, floating, diving, swim speed, pulling out at a bank, wading drift, filling and spreading, never rising, air over natural water never filling, breath, drowning, recovery, wood floats and drifts, stone sinks).
+- Not built: water draining or levels dropping, water spreading over open ground, and items floating in still ponds being blown by wind.
 
 ## Also in this build: world generation phase 1 (first draft)
 
