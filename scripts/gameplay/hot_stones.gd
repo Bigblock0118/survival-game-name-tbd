@@ -240,6 +240,48 @@ static func vessel_state(v: Dictionary) -> String:
 
 # --- the tub on the ground -----------------------------------------------------
 
+## Right-click stream water with a full tub: set it down in the stream, on
+## the bed, where running water leaches acorns (M4, decided by Block).
+static func set_in_stream(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
+	var mc: Vector3i = target.get("micro", Vector3i.ZERO)
+	var y := mc.y
+	var depth := 0
+	while y > 0 and a.world.get_micro(mc.x, y, mc.z) == VoxelDefs.WATER:
+		y -= 1
+		depth += 1
+	if depth > 2 or not VoxelDefs.is_solid(a.world.get_micro(mc.x, y, mc.z)):
+		return a._fail(pid, "Too deep here: set it in the shallows (up to %s of water)." % Units.length(1.0, 0))
+	var c := GameAuthority.micro_center(Vector3i(mc.x, y, mc.z))
+	var pos := Vector3(c.x, (y + 1) * VoxelDefs.MICRO_SIZE, c.z)
+	if not a._in_reach(pid, pos):
+		return a._fail(pid, "Too far away.")
+	for t in ["fire", "workpiece", "woodpile", "vessel", "rack"]:
+		for _x in a.entities.near(pos, 0.6, t):
+			return a._fail(pid, "There's something there already.")
+	var st := Inventory.remove(a.inventory(pid), addr, 1)
+	a.inventory_changed.emit(pid)
+	var id := a.entities.add({"type": "vessel", "pos": pos, "stack": st, "heat": 0.0, "boil_h": 0.0, "food": [], "stones": [],
+		"in_stream": true}, true)
+	a.feedback.emit(pid, "You set the %s in the stream. Put acorns in it to leach them in the running water (about %d game hours)." % [
+		ItemDefs.item_name(st["item"]).to_lower(), roundi(float(GameData.item("acorns").get("leach_h", 36.0)))])
+	return {"ok": true, "action": "set_in_stream", "id": id, "position": pos}
+
+
+static func in_stream(v: Dictionary) -> bool:
+	return bool(v.get("in_stream", false))
+
+
+static func leaches(item_id: String) -> bool:
+	return GameData.item(item_id).has("leaches_into")
+
+
+## Percent done for food in a tub: leaching in the stream, else boiling.
+static func _progress(v: Dictionary, f: Dictionary) -> int:
+	if in_stream(v) and leaches(f["item"]):
+		return roundi(100.0 * float(f.get("leach_h", 0.0)) / float(GameData.item(f["item"])["leach_h"]))
+	return roundi(100.0 * float(f["done_h"]) * 60.0 / Boiling.boil_minutes(f["item"]))
+
+
 ## Right-click a bark tub onto the ground: set it down (with its water).
 static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
 	if target.get("kind", "") != "voxel" or target.get("normal", Vector3i.ZERO) != Vector3i(0, 1, 0):
@@ -270,15 +312,17 @@ static func add_food(a: GameAuthority, pid: int, id: int, v: Dictionary, addr: S
 	var st = Inventory.get_slot(inv, addr)
 	if st == null or not Boiling.boils(st["item"]):
 		return a._fail(pid, "Only raw food that can be boiled goes in the tub.")
+	if in_stream(v) and not leaches(st["item"]):
+		return a._fail(pid, "A tub in the stream is for leaching acorns. Set it on dry ground to boil food.")
 	var cap := maxi(1, floori(float(cfg()["portions_per_l"]) * WaterContainers.capacity(v["stack"]["item"]) + 0.0001))
 	if (v["food"] as Array).size() >= cap:
 		return a._fail(pid, "The tub is full (%d portions)." % cap)
 	var item: String = st["item"]
+	(v["food"] as Array).append(Spoilage.cook_entry(item, st))
 	Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
-	(v["food"] as Array).append({"item": item, "done_h": 0.0})
 	a.entities.changed(id)
-	a.feedback.emit(pid, "You put the %s in the tub (%d game minutes of boiling)." % [ItemDefs.item_name(item).to_lower(), roundi(float(cfg()["boil_minutes"]))])
+	a.feedback.emit(pid, "You put the %s in the tub (%d game minutes of boiling)." % [ItemDefs.item_name(item).to_lower(), roundi(Boiling.boil_minutes(item))])
 	return {"ok": true, "action": "boil", "id": id, "position": v["pos"]}
 
 
@@ -288,7 +332,7 @@ static func interact(a: GameAuthority, pid: int, id: int, v: Dictionary) -> Dict
 	var food: Array = v["food"]
 	var got := 0
 	for i in range(food.size() - 1, -1, -1):
-		if bool(food[i].get("boiled", false)) and a.give_stack(pid, Quality.make_stack(food[i]["item"])) > 0:
+		if bool(food[i].get("boiled", false)) and a.give_stack(pid, Spoilage.entry_stack(food[i])) > 0:
 			food.remove_at(i)
 			got += 1
 	if got > 0:
@@ -313,6 +357,8 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 	for v in a.entities.typed("vessel"):
 		var before := boiling(v)
 		var texts := []
+		if in_stream(v):
+			texts.append_array(_leach(v, dt))
 		if boiling(v):
 			v["boil_h"] = maxf(0.0, float(v["boil_h"]) - dt)
 			var st: Dictionary = v["stack"]
@@ -321,9 +367,10 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 				if bool(f.get("boiled", false)):
 					continue
 				f["done_h"] = float(f["done_h"]) + dt
-				if float(f["done_h"]) * 60.0 >= float(c["boil_minutes"]):
+				if float(f["done_h"]) * 60.0 >= Boiling.boil_minutes(f["item"]):
 					f["boiled"] = true
 					f["item"] = GameData.item(f["item"])["boils_into"]
+					Spoilage.on_cooked(f, true)
 					texts.append("The %s in the tub is boiled: press E on it." % ItemDefs.item_name(f["item"]).to_lower())
 			if not boiling(v):
 				texts.append("The tub has stopped boiling: add another hot stone.")
@@ -337,13 +384,33 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 					a.feedback.emit(pid, t)
 
 
+## Acorns in a tub set in the stream leach over game time.
+static func _leach(v: Dictionary, dt: float) -> Array:
+	var out := []
+	for f in v["food"]:
+		if bool(f.get("boiled", false)) or not leaches(f["item"]):
+			continue
+		f["leach_h"] = float(f.get("leach_h", 0.0)) + dt
+		if float(f["leach_h"]) >= float(GameData.item(f["item"])["leach_h"]):
+			f["boiled"] = true   # ready to take out, like boiled food
+			f["item"] = GameData.item(f["item"])["leaches_into"]
+			f.erase("leach_h")
+			Spoilage.on_cooked(f, false)   # leaching keeps its freshness; it doesn't save spoiled acorns
+			out.append("The acorns in the tub are leached: press E on it.")
+	return out
+
+
 static func describe(v: Dictionary) -> String:
-	var line := "%s: %s. %s" % [ItemDefs.item_name(v["stack"]["item"]), WaterContainers.level_text(v["stack"]),
-		vessel_state(v) if (float(v["heat"]) > 0.0 or boiling(v)) else "Cold."]
+	var state := "Cold."
+	if in_stream(v):
+		state = "Set in the stream: acorns in it leach in the running water."
+	elif float(v["heat"]) > 0.0 or boiling(v):
+		state = vessel_state(v)
+	var line := "%s: %s. %s" % [ItemDefs.item_name(v["stack"]["item"]), WaterContainers.level_text(v["stack"]), state]
 	var parts := PackedStringArray()
 	for f in v["food"]:
 		parts.append(ItemDefs.item_name(f["item"]).to_lower() + (" (ready)" if bool(f.get("boiled", false))
-			else " (%d%%)" % roundi(100.0 * float(f["done_h"]) * 60.0 / float(cfg()["boil_minutes"]))))
+			else " (%d%%)" % _progress(v, f)))
 	if not parts.is_empty():
 		line += "  In it: %s." % ", ".join(parts)
 	if not (v["stones"] as Array).is_empty():
