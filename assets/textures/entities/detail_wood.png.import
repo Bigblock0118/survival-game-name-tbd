@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://1ntkbktsomo"
+path="res://.godot/imported/detail_wood.png-578a0424d0da2c6c90c5eb3ec1fc56c6.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/detail_wood.png"
+dest_files=["res://.godot/imported/detail_wood.png-578a0424d0da2c6c90c5eb3ec1fc56c6.image"]
+
+[params]
+

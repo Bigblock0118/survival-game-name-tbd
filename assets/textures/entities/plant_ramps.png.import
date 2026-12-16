@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://do7og7qlanm75"
+path="res://.godot/imported/plant_ramps.png-46103cc714f02528c5d0efa7fe65a2ac.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_ramps.png"
+dest_files=["res://.godot/imported/plant_ramps.png-46103cc714f02528c5d0efa7fe65a2ac.image"]
+
+[params]
+

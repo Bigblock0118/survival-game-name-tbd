@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://c45xhch0kvf7g"
+path="res://.godot/imported/plant_ochre_seam.png-cbfa76e5a6039c44da0a4f37f1a5ea82.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_ochre_seam.png"
+dest_files=["res://.godot/imported/plant_ochre_seam.png-cbfa76e5a6039c44da0a4f37f1a5ea82.image"]
+
+[params]
+

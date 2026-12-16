@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dy188g34e41e1"
+path="res://.godot/imported/surface_ash.png-2d20bf2777dbaf94d2dad15c5800a7cd.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_ash.png"
+dest_files=["res://.godot/imported/surface_ash.png-2d20bf2777dbaf94d2dad15c5800a7cd.image"]
+
+[params]
+

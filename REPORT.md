@@ -157,6 +157,22 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
 
+## Also in this build: block shapes, posts and bedding (step 2 of M5's groundwork)
+
+Decided by Block: shapes before chunk streaming; gravity for placed building parts only (question 35); posts hewn from raw timber and leaf litter gathered under trees.
+
+- **Shapes** are block states with a `shape` in `data/blocks.json`: boxes in 1/16 m inside a 1 m block. The mesher draws them in their own pass (a box face on the block edge is hidden by an opaque neighbour). The mover collides with the boxes, so you can stand beside a post in its block. The raycast hits the boxes, not the whole block. A shape is never solid and doesn't hide the faces next to it.
+- **Placing and taking down** (`Shapes`): right-click places a shape item into the block in front of the aimed face, if that block is empty and something holds it up. The item (species, condition, quality) is kept in the block's per-block data. A swing, by hand or with any tool, takes it down whole and gives the same item back.
+- **Gravity** (Block's rule): a placed part rests on a solid block top (any solid cell of the top layer) or on a post. When that goes, the part falls and lands as its item, checked in the same waves as slumping, so a stack of posts comes down one after another. Natural ground never falls this way.
+- **Wooden post:** hewn from raw timber with a hand axe or a hafted axe (a two-step recipe; new `chop` craft tool and a Hewing skill). It is 25 cm square and 1 m tall, and posts stack.
+- **Leaf litter:** E on open ground within 4 m of an oak or birch gathers an armful (tall grass there is pulled first). That spot gives none for 3 game days (per-block data). Laid on the ground it is bedding, 12.5 cm deep: sleeping on it needs no extra warmth (the bare ground costs 3 °C).
+- **Textures:** icons for both items, and block faces for the post (hewn side, end-grain top) and the bedding (two leaf-litter variants), made with the same generator as the rest. On the ground, the post uses the wood detail texture from PR 51 and the litter its soft detail, each tinted with the item's colour.
+- **Performance:** a worst-case built-up chunk, with 1,024 posts and beds in every other block of its upper half, meshes in 11.4 ms on one thread (12,288 triangles). That is about the same as the worst-case dug chunk. The other mesh and edit numbers are unchanged.
+- **Saves:** no format change. New block types are saved by name, and the post's item is in per-block data, which is already saved.
+- **Not yet:** facing (oriented shapes), sloped faces for roofs, panels, fences, beams and their spans, and a support check sideways (beams). These come with the next M5 steps.
+
+Smoke test 822 with main merged in (17 new checks). Boot test clean.
+
 ## Also in this build: block storage rework (step 1 of M5's groundwork)
 
 Decided by Block (open question 13, phasing in "Code structure" in `ROADMAP.md`). Nothing changes in play; this makes room for the many block types M5 building brings.

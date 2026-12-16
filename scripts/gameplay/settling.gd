@@ -44,6 +44,8 @@ static func wave(a: GameAuthority) -> int:
 static func settle_cell(a: GameAuthority, c: Vector3i) -> bool:
 	var world := a.world
 	var m := world.get_micro(c.x, c.y, c.z)
+	if world.is_shape_state(m):
+		return Shapes.settle(a, c)
 	if not VoxelDefs.falls(m):
 		return false
 	var dest := c

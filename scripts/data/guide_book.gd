@@ -306,7 +306,7 @@ static func auto(name: String) -> String:
 				names.append("%s above %d" % [st["name"], int(st["above"])])
 			lines.append("Water wets you by how deep it is where you stand: knee-deep (%s) to about [b]%d[/b] out of 100, and [b]%s[/b] (chest height) or deeper soaks you to 100, within about a game minute. Out of the water you dry by %.0f points an hour, plus %.1f for every %s of warmth you feel, so you dry much faster in the warm afternoon (and by a %s, once there is one). Stages: %s." % [
 				Units.length(0.5), roundi(Survival.wet_cap(0.5)), Units.length(float(w["soaked_depth_m"])), float(w["dry_base_per_hour"]),
-				float(w["dry_per_c_hour"]) / (1.8 if Units.imperial() else 1.0), "°F" if Units.imperial() else "°C", link("entry:fire", "fire"), ", ".join(names)])
+				float(w["dry_per_c_hour"]), Units.temp_diff(1.0), link("entry:fire", "fire"), ", ".join(names)])
 		"water":
 			var h := Survival.cfg("hydration")
 			lines.append("You start at %d%%. It drops by %.1f an hour, up to %.1f more while you work, and more slowly asleep. Each sip gives +%d." % [

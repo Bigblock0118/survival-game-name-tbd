@@ -32,7 +32,7 @@
 
 	"_skill_about": "Skill from practice, per player and per kind of work (the recipe or stage tool: knap, carve, or '' = assembly by hand). Each strike or swing gives xp_per_action, each finished piece xp_per_finish. Level 0-100 = 100 x xp / (xp + half_xp). At level L: fracture chance x(1 - fracture_cut x L/100), mistake cost x(1 - mistake_cut x L/100), quality x(1 + quality_bonus x L/100). It never lifts a stage ceiling. Kept through death.",
 	"skill": {
-		"names": {"knap": "Knapping", "carve": "Carving", "": "Assembly"},
+		"names": {"knap": "Knapping", "carve": "Carving", "chop": "Hewing", "": "Assembly"},
 		"xp_per_action": 1,
 		"xp_per_finish": 6,
 		"half_xp": 200,
@@ -201,6 +201,14 @@
 				"..####..",
 				"........",
 				"........"]},
+
+		"wooden_post": {"name": "Wooden post (1 raw timber)", "input": "billet", "output": "wooden_post", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Hew the raw timber square along its length", "tool": "chop", "hits": 4, "seconds": 1.0},
+				{"verb": "Hew a point on the foot", "tool": "chop", "hits": 2, "seconds": 1.0}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
+			"parts": [{"from": "input"}]},
 
 		"bark_bowl": {"name": "Folded bark bowl (1 bark)", "input": "birch_bark", "output": "bark_bowl", "count": 1,
 			"kind": "steps", "tool": "",

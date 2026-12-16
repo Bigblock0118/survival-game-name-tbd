@@ -27,10 +27,11 @@ func collides(pos: Vector3) -> bool:
 	var x1 := floori(hi.x * 2.0 - 0.0001)
 	var y1 := floori(hi.y * 2.0 - 0.0001)
 	var z1 := floori(hi.z * 2.0 - 0.0001)
+	var body := AABB(lo, hi - lo)
 	for my in range(y0, y1 + 1):
 		for mz in range(z0, z1 + 1):
 			for mx in range(x0, x1 + 1):
-				if world.is_solid_micro(mx, my, mz):
+				if world.cell_blocks_box(mx, my, mz, body):
 					return true
 	if entities != null:
 		var box := AABB(lo, hi - lo)
