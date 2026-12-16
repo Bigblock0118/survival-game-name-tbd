@@ -143,6 +143,8 @@ static func _gather(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dicti
 		e["picked_h"] = a.clock.hours
 	a.entities.changed(id)
 	var tip := ""
+	if str(GameData.plant(e["species"]).get("tip", "")) != "":
+		tip = "  " + str(GameData.plant(e["species"])["tip"])
 	if e["species"] == "nettle":
 		tip = "  Spread the stalks on the ground for a day to ret before twisting cordage; boil the tops to eat them."
 	a.feedback.emit(pid, "Gathered %s.%s%s" % [", ".join(got), "  No room for the rest: it's still on the plant." if not left.is_empty() else "", tip])

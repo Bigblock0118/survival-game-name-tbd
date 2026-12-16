@@ -41,6 +41,8 @@
 			"traits": {"tensile": 35, "flexibility": 45, "decay_resistance": 85, "workability": 70}},
 		"grass": {"name": "Grass", "category": "fibre",
 			"traits": {"tensile": 30, "flexibility": 75, "decay_resistance": 15, "workability": 85}},
+		"mussel_shell": {"name": "Mussel shell", "category": "stone",
+			"traits": {"hardness": 35, "toughness": 20, "fracture": 40, "workability": 20, "density": 2700}},
 
 		"soil": {"name": "Soil", "category": "bulk", "traits": {}},
 		"sand": {"name": "Sand", "category": "bulk", "traits": {}},

@@ -501,6 +501,19 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 	for iid in items:
 		if float(items[iid].get("leak_l_per_hour", 0.0)) < 0.0:
 			errors.append("items.json %s: leak_l_per_hour can't be below 0" % iid)
+	for iid in items:
+		var rr: Dictionary = items[iid].get("raw_risk", {})
+		if not rr.is_empty() and (float(rr.get("health", -1.0)) < 0.0 or str(rr.get("text", "")) == ""):
+			errors.append("items.json %s: raw_risk needs health >= 0 and a text" % iid)
+		if items[iid].has("eat_leaves") and not items.has(str(items[iid]["eat_leaves"])):
+			errors.append("items.json %s: eat_leaves '%s' is not an item" % [iid, items[iid]["eat_leaves"]])
+	var hv: Dictionary = items.get("honeycomb", {}).get("hive", {})
+	if not TreeLogic.SPECIES.has(hv.get("species", "")) or int(hv.get("per_hive", 0)) < 1 or float(hv.get("chance", -1.0)) < 0.0 \
+			or float(hv.get("regrow_hours", 0.0)) <= 0.0 or float(hv.get("smoke_hours", 0.0)) <= 0.0 or float(hv.get("sting_health", -1.0)) < 0.0:
+		errors.append("items.json honeycomb: hive needs a tree species, per_hive >= 1, chance >= 0, regrow and smoke hours above 0, sting_health >= 0")
+	var gl: Dictionary = items.get("beetle_grubs", {}).get("in_logs", {})
+	if int(gl.get("max", 0)) < 1 or float(gl.get("chance_punky", -1.0)) < 0.0 or float(gl.get("chance_deadwood", -1.0)) < 0.0:
+		errors.append("items.json beetle_grubs: in_logs needs max >= 1 and chances of at least 0")
 	if float(items.get("amadou", {}).get("ember", {}).get("hours", 0.0)) <= 0.0:
 		errors.append("items.json amadou: ember hours must be above 0")
 	if int(fr.get("rack_max", 0)) < 1:

@@ -467,7 +467,11 @@ func _target_info() -> Array:
 						acts.append(["Hold LMB", "No resin left (it weeps more in a couple of days)", false])
 					else:
 						acts.append(["Hold LMB", "Scrape resin (%d left)" % rl, true])
-				if Embers.fungus_left(e) > 0:
+				if Bees.has_hive(e):
+					var bc := Bees.combs(authority, e)
+					info += "  Wild bees in a hollow (%s)." % ("smoked calm" if Bees.smoked(authority, e) else "right-click a smouldering ember to smoke them")
+					acts.append(["E", "Take a honeycomb (%d)" % bc if bc > 0 else "No comb to spare yet", bc > 0])
+				elif Embers.fungus_left(e) > 0:
 					acts.append(["E", "Knock off horse-hoof fungus (%d on it)" % Embers.fungus_left(e), true])
 				else:
 					acts.append(["E", "Inspect", true])
@@ -481,6 +485,8 @@ func _target_info() -> Array:
 					acts.append(_strip_action(e, tool))
 				if Embers.fungus_left(e) > 0:
 					acts.append(["E", "Knock off horse-hoof fungus (%d on it)" % Embers.fungus_left(e), true])
+				elif WildFoods.grubs_left(e) > 0:
+					acts.append(["E", "Break it open for beetle grubs", true])
 				info = "A work surface: right-click craft stock onto it"
 			"stump":
 				title = "%s stump" % TreeLogic.SPECIES[e["species"]]["name"]

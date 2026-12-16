@@ -289,6 +289,14 @@
 			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.9},
 			"parts": []},
 
+		"wax_pitch": {"name": "Spruce pitch with beeswax (2 resin, 1 beeswax; beside a fire)", "input": "spruce_resin", "output": "spruce_pitch", "count": 2,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Warm the resin by the embers until it runs", "tool": "", "hits": 4, "seconds": 1.0, "fire": true, "uses": {"spruce_resin": 1}},
+				{"verb": "Melt in beeswax so it sets supple, not brittle", "tool": "", "hits": 3, "seconds": 1.0, "fire": true, "uses": {"beeswax": 1}}],
+			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.9},
+			"parts": []},
+
 		"amadou": {"name": "Amadou (from a horse-hoof fungus)", "input": "horse_hoof_fungus", "output": "amadou", "count": 2,
 			"kind": "steps", "tool": "",
 			"stages": [
