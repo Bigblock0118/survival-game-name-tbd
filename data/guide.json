@@ -306,6 +306,17 @@
 					]
 				},
 				{
+					"id": "fire_hardening",
+					"title": "Fire-hardening a point",
+					"text": [
+						"Heat drives the water out of the wood at a digging stick's point and hardens it, so it lasts longer.",
+						"[b]1.[/b] Let a {entry:fire|fire} burn down to embers. An open flame chars the point instead.",
+						"[b]2.[/b] Right-click a {item:digging_stick_basic|digging stick} onto the embers to lay its point in them.",
+						"[b]3.[/b] Take it off with E when it's done, before it chars. {auto:hardening}",
+						"Taking it off early keeps the progress: put it back to finish. Re-edging a point carves the hardened wood away, so harden it again after."
+					]
+				},
+				{
 					"id": "woodpile",
 					"title": "Firewood and woodpiles",
 					"text": [

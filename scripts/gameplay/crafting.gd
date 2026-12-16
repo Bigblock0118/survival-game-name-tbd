@@ -535,6 +535,8 @@ static func repaired(st: Dictionary, loss: float) -> Dictionary:
 	out["count"] = 1
 	out["q"] = maxf(1.0, float(st["q"]) * (1.0 - loss))
 	out.erase("wear_acc")
+	out.erase("hardened")   # a fresh point is carved past the fire-hardened wood
+	out.erase("harden_h")
 	Durability.init(out)
 	return out
 

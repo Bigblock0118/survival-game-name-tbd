@@ -21,7 +21,7 @@ const GUIDE_PATH := "res://data/guide.json"
 const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", "surfaces", "mistakes", "fracture", "carry",
 	"flaws", "salvage", "repair", "skill",
 	"climate", "comfort", "body_stages", "wetness", "water", "energy", "diet", "foods", "rest", "respawn",
-	"fuel", "tinder", "fire_heat", "kindling", "splitting", "woodpile", "ash", "boiling", "hot_stones"]
+	"fuel", "tinder", "fire_heat", "kindling", "splitting", "woodpile", "ash", "boiling", "hot_stones", "hardening"]
 const SURVIVAL_PATH := "res://data/survival.json"
 const FIRE_PATH := "res://data/fire.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
@@ -416,6 +416,16 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 		for iid in o:
 			if not items.has(iid) or int(o[iid]) < 1:
 				errors.append("fire.json: offcut/kindle_out item '%s' unknown or count below 1" % iid)
+	for k in ["harden_minutes", "char_minutes", "harden_flame_rate", "max_hardening", "harden_dur_mult"]:
+		if not fr.has(k) or float(fr[k]) <= 0.0:
+			errors.append("fire.json: '%s' is missing or not above 0" % k)
+	if float(fr.get("char_minutes", 0.0)) <= float(fr.get("harden_minutes", 0.0)):
+		errors.append("fire.json: char_minutes must be longer than harden_minutes")
+	if float(fr.get("char_q_loss", -1.0)) < 0.0 or float(fr.get("char_q_loss", 1.0)) >= 1.0 or float(fr.get("harden_q_bonus", -1.0)) < 0.0:
+		errors.append("fire.json: char_q_loss must be in [0, 1) and harden_q_bonus at least 0")
+	for iid in fr.get("harden_items", []):
+		if not items.has(iid) or int(items[iid].get("durability", 0)) <= 0:
+			errors.append("fire.json harden_items: '%s' must be a known tool with durability" % iid)
 	if int(fr.get("rack_max", 0)) < 1:
 		errors.append("fire.json: rack_max must be at least 1")
 	for iid in fr.get("rack_items", []):

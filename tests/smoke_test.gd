@@ -73,6 +73,7 @@ func _run() -> void:
 	_test_m4_boiling(_find_flat_site(200, 140))
 	_test_m4_hot_stones(_find_flat_site(206, 146))
 	_test_m4_drying_rack(_find_flat_site(212, 152))
+	_test_m4_fire_hardening(_find_flat_site(218, 158))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_save_load(site)
@@ -2622,6 +2623,70 @@ func _test_m4_drying_rack(site: Vector3i) -> void:
 	r = authority.request_interact(1, _fire_at(rid))
 	check(r.get("action", "") == "take_down_rack" and entities.get_entity(rid).is_empty() and authority.count_item(1, "drying_rack") == 1, "E on the empty rack takes it down")
 	_clear_inv()
+
+
+func _test_m4_fire_hardening(site: Vector3i) -> void:
+	print("-- M4 fire-hardening: a digging stick's point in the embers")
+	var fc := GameData.fire_cfg()
+	authority.survival_frozen = true
+	_clear_inv()
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	_stand(at + Vector3(0, 0, -1.0))
+	var f := Fires.make_fire(at)
+	f["stage"] = "fuel"
+	f["burn_h"] = 1.0
+	var id := entities.add(f, true)
+	f = entities.get_entity(id)
+	var ds := Quality.make_stack("digging_stick_basic")
+	ds["q"] = 40.0
+	Durability.init(ds)
+	var max0 := Durability.max_of(ds)
+	authority.give_stack(1, ds)
+	_select("digging_stick_basic")
+	var r := authority.request_place(1, "", _fire_at(id))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("embers"), "an open flame is refused (%s)" % r.get("reason", ""))
+	f["stage"] = "embers"
+	f["stage_h"] = 0.0
+	r = authority.request_place(1, "", _fire_at(id))
+	check(r.get("action", "") == "harden" and FireHardening.list(f).size() == 1 and authority.count_item(1, "digging_stick_basic") == 0, "on embers its point goes in to harden")
+	authority.survived_until = clock.hours
+	_pass_hours(float(fc["harden_minutes"]) / 60.0 * 0.5)
+	r = authority.request_interact(1, _fire_at(id))
+	var back = Inventory.get_slot(authority.inventory(1), _addr_of("digging_stick_basic"))
+	check(r.get("outcome", "") == "hardening" and back != null and not FireHardening.is_hardened(back) and float(back.get("harden_h", 0.0)) > 0.0,
+		"taken off halfway, it isn't hardened yet but keeps its progress")
+	authority.request_place(1, "", _fire_at(id))
+	_pass_hours(float(fc["harden_minutes"]) / 60.0 * 0.5 + 0.02)
+	check(" ".join(Fires.describe(f)).contains("hardened"), "the fire says it's done (%s)" % FireHardening.describe(f))
+	r = authority.request_interact(1, _fire_at(id))
+	back = Inventory.get_slot(authority.inventory(1), _addr_of("digging_stick_basic"))
+	check(r.get("outcome", "") == "hardened" and FireHardening.is_hardened(back), "after about %d minutes in all it is fire-hardened" % roundi(float(fc["harden_minutes"])))
+	if back == null:
+		entities.remove(id)
+		return
+	check(_approx(float(back["q"]), 40.0 + float(fc["harden_q_bonus"])), "a hardened point scores %d higher (%.0f)" % [roundi(float(fc["harden_q_bonus"])), float(back["q"])])
+	check(Durability.max_of(back) > max0 and int(back["dur"]) == Durability.max_of(back), "and lasts longer (%d uses, was %d)" % [Durability.max_of(back), max0])
+	check(Inventory.label(back).contains("fire-hardened"), "its label says so (%s)" % Inventory.label(back))
+	r = authority.request_place(1, "", _fire_at(id))
+	check(not r.get("ok", true), "a hardened point isn't hardened twice")
+	check(not FireHardening.is_hardened(Crafting.repaired(back, 0.1)), "re-edging carves the hardened wood away")
+	# Left too long, it chars.
+	var ds2 := Quality.make_stack("digging_stick_improvised")
+	ds2["q"] = 30.0
+	Durability.init(ds2)
+	authority.give_stack(1, ds2)
+	_select("digging_stick_improvised")
+	f["stage"] = "embers"
+	f["stage_h"] = 0.0
+	authority.request_place(1, "", _fire_at(id))
+	_pass_hours(float(fc["char_minutes"]) / 60.0 + 0.02)
+	r = authority.request_interact(1, _fire_at(id))
+	var burnt = Inventory.get_slot(authority.inventory(1), _addr_of("digging_stick_improvised"))
+	check(r.get("outcome", "") == "charred" and burnt != null and float(burnt["q"]) < 30.0 and not FireHardening.is_hardened(burnt),
+		"left past %d minutes the point chars and loses quality" % roundi(float(fc["char_minutes"])))
+	entities.remove(id)
+	_clear_inv()
+	authority.survival_frozen = false
 
 
 func _test_review_fixes() -> void:

@@ -523,7 +523,11 @@ func _target_info() -> Array:
 						acts.append(["Hold LMB", "Drill an ember: %d strokes (~%.0f s)" % [need, need * Fires.stroke_seconds(tool, _tool_q)], true])
 					else:
 						acts.append(["Hold LMB", "Light it: needs a fire drill or bow drill", false])
-				if Boiling.boiled_count(e) > 0:
+				if not FireHardening.list(e).is_empty():
+					var hx: Dictionary = FireHardening.list(e)[FireHardening.list(e).size() - 1]
+					acts.append(["E", {"hardened": "Take the hardened stick off", "charred": "Take the charring stick off"}.get(
+						FireHardening.state_of(float(hx["h"])), "Take the stick off (not done yet)"), true])
+				elif Boiling.boiled_count(e) > 0:
 					acts.append(["E", "Take the boiled food out of the pot", true])
 				elif Boiling.has_pot(e) and (e["pot"]["food"] as Array).is_empty():
 					acts.append(["E", "Take the pot off", true])
@@ -623,6 +627,12 @@ func _rmb_action(t: Dictionary) -> Array:
 	var name := ItemDefs.item_name(item).to_lower()
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "fire":
 		var fe := entities.get_entity(t["id"])
+		if FireHardening.hardenable(item):
+			if FireHardening.is_hardened(st):
+				return ["RMB", "Its point is already fire-hardened", false]
+			if fe["stage"] != "embers":
+				return ["RMB", "Fire-harden the point once the fire is down to embers", false]
+			return ["RMB", "Lay the point in the embers to fire-harden it", FireHardening.list(fe).size() < int(GameData.fire_cfg()["max_hardening"])]
 		if HotStones.is_stone(item):
 			var room := (fe.get("stones", []) as Array).size() < int(GameData.fire_cfg()["max_stones"])
 			return ["RMB", "Lay the %s in the fire to heat (%d%% chance it cracks)" % [name, roundi(100.0 * HotStones.crack_chance(st))] if room

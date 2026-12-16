@@ -498,6 +498,15 @@ func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 		t.material_override = tm
 		t.position.y = 0.04
 		root.add_child(t)
+	for i in FireHardening.list(e).size():   # digging sticks with their points in the embers
+		var hs := MeshInstance3D.new()
+		hs.mesh = _shape_mesh("rod")
+		var hmat := StandardMaterial3D.new()
+		hmat.albedo_color = Color(0.5, 0.4, 0.28)
+		hs.material_override = hmat
+		hs.rotation = Vector3(0, i * 1.2, PI * 0.42)
+		hs.position = Vector3(0.3 - 0.1 * i, 0.12, 0.1 * i)
+		root.add_child(hs)
 	if Boiling.has_pot(e):
 		var pm := MeshInstance3D.new()
 		var box := BoxMesh.new()

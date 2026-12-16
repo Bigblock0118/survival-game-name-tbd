@@ -283,6 +283,8 @@ Fire and foraging come together: foraged food is what you cook, and acorns need 
 **Tools that need fire** (see "Tool stages")
 
 - **Fire-hardening (decided by Block):** stays in M4, for wooden tools such as digging sticks: a harder, longer-lasting point. The fire-hardened spear moved to M4.1, where it's first used, and reuses it (decided by Block).
+  - **How (decided by Block):** lay the point on a fire's embers and take it off in time, like cooking; left too long it chars.
+  - **Built (first draft, `FireHardening`):** right-click a digging stick onto embers (refused on an open flame; 2 at a time). After 10 game minutes the point is hardened: +5 quality (up to its stage ceiling) and 1.5× the durability, and the label says "fire-hardened". Past 25 minutes it chars and loses a quarter of its quality. If the fire flares up it heats 3× as fast. E takes it off; taking it off early keeps the progress. Re-edging carves the hardened wood away. The numbers are first-draft tuning in `data/fire.json`.
 - **Hafting glue (decided by Block):** spruce resin first; birch tar later (see "Stone Age slice features not yet placed in a milestone"). Gluing is an optional step added to hafting (M3.1 hafting is carve a socket, seat the head, bind with cordage): a properly glued head raises the tool's quality.
 
 **Foraging** (the food items and eating exist since M3; this puts them in the world)

@@ -2,7 +2,7 @@
 
 **Engine:** Godot 4.8 stable, GDScript only. Older reports are in `docs/` (M2 is `docs/REPORT_M2.md`).
 **Tests:**
-- Smoke test **544 / 544 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles; 9 for the fire pit and ash; 12 for water containers; 14 for boiling; 27 for hot stones; 13 for the drying rack).
+- Smoke test **555 / 555 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles; 9 for the fire pit and ash; 12 for water containers; 14 for boiling; 27 for hot stones; 13 for the drying rack; 11 for fire-hardening).
 - The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop. Since patch 2.1 it presses the real keys (right-click, E, Tab, F6, Esc, G) and exits with an error if a check fails; patch 2.2 adds the HUD prompts and the field guide.
 
 **Saves:** the save format is now version 8 (version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
@@ -167,6 +167,18 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 - `player_survival.gd` (`PlayerSurvival`): stepping the meters and fires, warmth, water depth, death and respawn, eating, drinking and sleeping.
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
+
+## Also in this build: M4 fire-hardening (first draft)
+
+Built to Block's decisions (fire-hardening stays in M4 for digging sticks; lay the point on the embers and take it off in time, like cooking). Rules in a new helper, `FireHardening` (`scripts/gameplay/fire_hardening.gd`), which `Fires` forwards to; numbers in `data/fire.json`.
+
+- Right-click a digging stick (any of the three) onto a fire's embers: its point goes in to harden. An open flame is refused; two fit at once.
+- After **10 game minutes** it's hardened: +5 quality (up to its stage ceiling) and **1.5× durability** (`Durability.max_of` reads the stick's `hardened` flag). The label shows "[fire-hardened]".
+- Past **25 minutes** it chars and loses a quarter of its quality. If wood makes the fire flare up, it heats 3× as fast.
+- E takes it off; taking it off early keeps the progress on the stick. Re-edging carves the hardened wood away (`Crafting.repaired` clears the flag).
+- The sticks show in the fire; the crosshair box, F1 help (Harden line) and a field guide page cover it.
+- New stack fields (`hardened`, `harden_h`) and a fire field (`harden`) are optional, so old saves still load: no save version change.
+- Smoke test: 11 new checks.
 
 ## Also in this build: M4 drying rack for bark (first draft)
 
