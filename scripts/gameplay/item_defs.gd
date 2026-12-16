@@ -54,3 +54,17 @@ static func describe_count(id: String, count: int) -> String:
 	if count > 1:
 		s += " x%d" % count
 	return "%s (%s)" % [s, Units.mass(float(d.get("weight", 0.0)) * count, 0)]
+
+
+## A stack that turns into another item over time (a scraped hide drying into
+## rawhide, smoke setting a tan): the item changes, and each part takes the
+## new item's role and condition while keeping its material and quality.
+static func retype(st: Dictionary, new_id: String) -> void:
+	st["item"] = new_id
+	var dp: Array = GameData.item(new_id).get("parts", [])
+	var parts: Array = st.get("state", {}).get("parts", [])
+	for i in mini(dp.size(), parts.size()):
+		parts[i]["role"] = dp[i]["role"]
+		parts[i]["condition"] = dp[i]["default_condition"]
+		if dp[i].has("label"):
+			parts[i]["label"] = dp[i]["label"]
