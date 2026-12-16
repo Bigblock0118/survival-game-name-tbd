@@ -154,6 +154,16 @@ func _physics_process(delta: float) -> void:
 		var vert := float(Input.is_key_pressed(KEY_SPACE)) - float(Input.is_key_pressed(KEY_CTRL))
 		velocity = (wish + Vector3(0, vert, 0)) * FLY * (2.5 if Input.is_key_pressed(KEY_SHIFT) else 1.0)
 		position += velocity * delta
+	elif Swimming.is_swimming(Swimming.surface_at(world, position), position, on_floor):
+		# Moving water and swimming (asked for by Block): float, Space swims up,
+		# Ctrl dives, the current carries you, and Space at a bank pulls you out.
+		var keys := Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and not asleep
+		var sr := Swimming.step(mover, world, position, velocity, on_floor, wish,
+			keys and Input.is_key_pressed(KEY_SPACE), keys and Input.is_key_pressed(KEY_CTRL),
+			authority.speed_factor(player_id), delta)
+		position = sr["pos"]
+		velocity = sr["vel"]
+		on_floor = sr["on_floor"]
 	else:
 		var sprint := Input.is_key_pressed(KEY_SHIFT) and authority.can_sprint(player_id)
 		var speed := (SPRINT if sprint else WALK) * authority.speed_factor(player_id)
@@ -163,8 +173,9 @@ func _physics_process(delta: float) -> void:
 		velocity.z = lerpf(velocity.z, target_v.z, clampf(accel * delta, 0.0, 1.0))
 		velocity.y -= GRAVITY * delta
 		if on_floor and not asleep and Input.is_key_pressed(KEY_SPACE) and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
-			velocity.y = JUMP
-		var r := mover.move(position, velocity * delta, on_floor)
+			# Wading at a high bank, Space pulls you out; elsewhere it's a jump.
+			velocity.y = maxf(JUMP, Swimming.climb_velocity(mover, world, position, wish))
+		var r := mover.move(position, velocity * delta + Swimming.wading_drift(world, position, delta), on_floor)
 		position = r["pos"]
 		on_floor = r["on_floor"]
 		if on_floor and velocity.y < 0.0:
@@ -220,9 +231,11 @@ func _update_target() -> void:
 	var et := entities.raycast(origin, dir, ToolDefs.REACH)
 	var wt := VoxelRaycast.cast(world, origin, dir, ToolDefs.REACH, true)
 	var t := {}
+	# Fish under the surface stay targetable (M4.1 spearing).
+	var et_animal: bool = not et.is_empty() and entities.get_entity(et["id"]).get("type", "") in ["animal", "carcass"]
 	var water_first: bool = wt.get("hit", false) and wt["material"] == VoxelDefs.WATER \
 		and (not vt.get("hit", false) or wt["distance"] < vt["distance"]) \
-		and (et.is_empty() or wt["distance"] < et["distance"])
+		and (et.is_empty() or (wt["distance"] < et["distance"] and not et_animal))
 	if water_first:
 		t = {"kind": "water", "micro": wt["micro"], "normal": wt["normal"], "distance": wt["distance"],
 			"position": wt["position"]}
@@ -288,7 +301,14 @@ func _place() -> void:
 	if st != null and Survival.is_food(st["item"]) and not at_fire:
 		authority.request_eat(player_id, "")   # right-click food: eat one
 		return
-	if st == null or not (at_fire or Fires.is_tinder(st["item"]) or Woodpiles.starts_pile(st["item"]) or WaterContainers.holds_water(st["item"]) or ItemDefs.placeable(st["item"]) \
+	if st != null and Hunting.can_throw(st["item"]) and not at_fire:
+		# Right-click a throwing stick or spear: throw it where you look.
+		var rt := authority.request_throw(player_id, look_dir())
+		if rt.get("ok", false):
+			feedback.swing(0.4)
+			_last_hl_key = ""
+		return
+	if st == null or not (at_fire or Fires.is_tinder(st["item"]) or Woodpiles.starts_pile(st["item"]) or WaterContainers.holds_water(st["item"]) or Traps.is_trap_item(st["item"]) or ItemDefs.placeable(st["item"]) \
 			or not GameData.recipes_for_input(st["item"]).is_empty()):
 		authority.feedback.emit(player_id, "Select a block, material, crafting stock or food on the hotbar (1-6) to use it.")
 		return

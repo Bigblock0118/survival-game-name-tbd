@@ -6,9 +6,12 @@ extends Node3D
 
 var world: VoxelWorld
 const BLOCK_SHADER := "res://scripts/world/blocks.gdshader"
+const WATER_SHADER := "res://scripts/world/water.gdshader"
+const FLOW_MAX := 2.0             # m/s at the ends of the flow map's range
 
 var opaque_material: ShaderMaterial
-var water_material: StandardMaterial3D
+var water_material: ShaderMaterial
+var _flow_seed := -1              # world seed the flow map was built for
 var view_distance := 160.0
 var upload_budget := 24          # meshes uploaded per frame
 var max_in_flight := WorkerThreads.count()   # 1 while the debugger is attached
@@ -36,16 +39,35 @@ func _init(w: VoxelWorld) -> void:
 	opaque_material = ShaderMaterial.new()
 	opaque_material.shader = load(BLOCK_SHADER)
 	opaque_material.set_shader_parameter("blocks", BlockTextures.texture_array())
-	water_material = StandardMaterial3D.new()
-	water_material.vertex_color_use_as_albedo = true
-	water_material.vertex_color_is_srgb = true
-	water_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	water_material.roughness = 0.1
-	water_material.metallic_specular = 0.6
-	water_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# Water ripples drift with the generator's current (moving water).
+	water_material = ShaderMaterial.new()
+	water_material.shader = load(WATER_SHADER)
+	water_material.set_shader_parameter("flow_max", FLOW_MAX)
+	refresh_flow()
+
+
+## Upload the world's current as a flow map for the water shader. Rebuilt
+## when the world is generated from another seed (a load can do that).
+func refresh_flow() -> void:
+	var w := world.size_blocks.x
+	var d := world.size_blocks.z
+	_flow_seed = world.world_seed
+	if world.water_flow.size() != w * d:
+		return
+	var bytes := PackedByteArray()
+	bytes.resize(w * d * 2)
+	for i in w * d:
+		var f: Vector2 = world.water_flow[i]
+		bytes[i * 2] = clampi(int(round((0.5 + f.x / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
+		bytes[i * 2 + 1] = clampi(int(round((0.5 + f.y / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
+	var img := Image.create_from_data(w, d, false, Image.FORMAT_RG8, bytes)
+	water_material.set_shader_parameter("flow", ImageTexture.create_from_image(img))
+	water_material.set_shader_parameter("world_size", Vector2(w, d))
 
 
 func _process(_delta: float) -> void:
+	if _flow_seed != world.world_seed:
+		refresh_flow()
 	_collect_dirty()
 	_dispatch()
 	_upload(upload_budget)

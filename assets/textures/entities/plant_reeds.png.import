@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cyy3xp6uxuun4"
+path="res://.godot/imported/plant_reeds.png-2ff9df409a25ff79e256b23243a383d0.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_reeds.png"
+dest_files=["res://.godot/imported/plant_reeds.png-2ff9df409a25ff79e256b23243a383d0.image"]
+
+[params]
+

@@ -128,6 +128,7 @@ static func step(e: Dictionary, dt: float) -> Array:
 	if not boiling(e):
 		pot["heat_h"] = float(pot["heat_h"]) + dt
 		if boiling(e):
+			UnsafeWater.on_boil(pot["stack"])
 			out.append("The pot is boiling.")
 		return out
 	var st: Dictionary = pot["stack"]

@@ -70,17 +70,38 @@ static func plant_dug(e: Dictionary) -> bool:
 	return GameData.plant(e.get("species", "")).has("dig")
 
 
-static func can_dig_plant(tool_id: String) -> bool:
+## How a plant comes off: "loosen" (roots dug out with a digging tool) or
+## "cut" (coppice shoots cut with an axe or a sharp edge; M4.1 poles and withies).
+static func dig_action(e: Dictionary) -> String:
+	return str(GameData.plant(e.get("species", "")).get("dig", {}).get("with", "loosen"))
+
+
+static func can_dig_plant(tool_id: String, e: Dictionary = {}) -> bool:
+	if not e.is_empty() and dig_action(e) == "cut":
+		return ToolDefs.can_chop(tool_id) or can_strip(tool_id)
 	return ToolDefs.tool_data(tool_id).has("loosen")
 
 
-static func dig_plant_seconds(tool_id: String, q: float) -> float:
+static func dig_plant_seconds(tool_id: String, q: float, e: Dictionary = {}) -> float:
+	if not e.is_empty() and dig_action(e) == "cut":
+		return (ToolDefs.chop_time(tool_id, q) if ToolDefs.can_chop(tool_id) else strip_seconds(tool_id, q))
 	return float(ToolDefs.tool_data(tool_id)["loosen"]["swing"]) / Quality.tool_speed(q)
 
 
 static func dig_plant_swings(e: Dictionary, tool_id: String) -> int:
+	var work := float(GameData.plant(e["species"])["dig"]["work"])
+	if dig_action(e) == "cut":
+		# An axe cuts through a shoot faster than sawing at it with a flake.
+		return maxi(1, ceili(work / (1.5 if ToolDefs.can_chop(tool_id) else 1.0) - 0.0001))
 	var dmg := maxf(0.05, float(ToolDefs.tool_data(tool_id).get("loosen", {}).get("damage", 0.5)))
-	return maxi(1, ceili(float(GameData.plant(e["species"])["dig"]["work"]) / dmg - 0.0001))
+	return maxi(1, ceili(work / dmg - 0.0001))
+
+
+## What a plant that needs a tool asks for, for refusals and hints.
+static func dig_hint(e: Dictionary) -> String:
+	if dig_action(e) == "cut":
+		return "Cut the shoots with an axe or a sharp flake."
+	return "Dig the roots out with a digging stick."
 
 
 ## Hold LMB with a digging tool on a plant that is dug up: loosen the bed
@@ -88,7 +109,7 @@ static func dig_plant_swings(e: Dictionary, tool_id: String) -> int:
 static func dig_plant(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float) -> Dictionary:
 	if plant_picked(e) and not e.has("left"):
 		return a._fail(pid, "Dug out already. It grows back in about %s." % Fires.game_time(regrow_left(a, e)))
-	if not a._rate_ok(pid, dig_plant_seconds(tool_id, q)):
+	if not a._rate_ok(pid, dig_plant_seconds(tool_id, q, e)):
 		return {"ok": false, "reason": "rate"}
 	e["dig_work"] = int(e.get("dig_work", 0)) + 1
 	var need := dig_plant_swings(e, tool_id)
@@ -114,6 +135,8 @@ static func gather_plant(a: GameAuthority, pid: int, id: int, e: Dictionary) -> 
 		var h := regrow_left(a, e)
 		return a._fail(pid, "%s: picked clean. It grows back in about %s." % [name, Fires.game_time(h)])
 	if plant_dug(e) and not e.has("left"):
+		if dig_action(e) == "cut":
+			return a._fail(pid, "%s: cut the shoots: hold the left mouse button with an axe or a sharp flake." % name)
 		return a._fail(pid, "%s: the roots are deep in the mud. Dig them out: hold the left mouse button with a digging stick." % name)
 	return _gather(a, pid, id, e)
 
@@ -328,6 +351,12 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 					a.entities.changed(id)
 			"plant":
 				regrow(a, id, e)
+			"carcass":
+				if Butchery.spoil(a, e, hours):
+					a.entities.changed(id)
+			"trap":
+				if Traps.step(a, id, e):
+					a.entities.changed(id)
 			"woodpile":
 				if Woodpiles.cure(e, hours):
 					a.entities.changed(id)

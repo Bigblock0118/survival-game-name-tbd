@@ -90,10 +90,16 @@ func _run() -> void:
 	_test_m4_smoking(_find_flat_site(230, 212))
 	_test_m4_bowls_storage(_find_flat_site(224, 218))
 	_test_m4_embers(_find_flat_site(236, 176))
+	_test_m41_animals(_find_flat_site(300, 300))
+	_test_m41_coppice()
+	_test_m41_traps(_find_flat_site(320, 260))
 	_test_storage(_find_flat_site(300, 260))
 	_test_planks_and_frames(_find_flat_site(310, 280))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
+	_test_swimming()
+	_test_water_world()
+	_test_world_details()
 	_test_save_load(site)
 	_test_block_storage(_find_flat_site(90, 200))
 	_test_shapes(_find_flat_site(120, 230))
@@ -516,6 +522,7 @@ func _setup_authority() -> void:
 	authority = GameAuthority.new()
 	root.add_child(authority)
 	authority.setup(world, entities, clock)
+	authority.wildlife = false   # animals spawn only where a test asks (M4.1)
 	authority.now_ms = func() -> int: return fake_ms[0]
 	authority.add_player(1, Vector3.ZERO)
 	authority.debug_give_stack(1, Quality.make_stack("bark_basket"))
@@ -1060,6 +1067,364 @@ func _test_tool_wear() -> void:
 	_clear_inv()
 
 
+## Water column top (block y) at (x, z), or -1 if the column is dry.
+func _water_top(x: int, z: int) -> int:
+	var h := world.surface_block_y(x, z)
+	if world.get_block(x, h + 1, z) != VoxelDefs.WATER:
+		return -1
+	var top := h + 1
+	while world.get_block(x, top + 1, z) == VoxelDefs.WATER:
+		top += 1
+	return top
+
+
+## Run Swimming.step for `secs` seconds at 60 steps a second.
+func _swim(mover: VoxelMover, st: Dictionary, wish: Vector3, up: bool, down: bool, secs: float) -> Dictionary:
+	for i in int(secs * 60.0):
+		if Swimming.is_swimming(Swimming.surface_at(world, st["pos"]), st["pos"], st["on_floor"]):
+			st = Swimming.step(mover, world, st["pos"], st["vel"], st["on_floor"], wish, up, down, 1.0, 1.0 / 60.0)
+		else:
+			var v: Vector3 = st["vel"]
+			v.y -= Player.GRAVITY / 60.0
+			if up and st["on_floor"]:
+				var cv := Swimming.climb_velocity(mover, world, st["pos"], wish)
+				v.y = maxf(Player.JUMP, cv)
+				if cv > 0.0:
+					st["climbed"] = true
+			var r := mover.move(st["pos"], v / 60.0 + wish * Player.WALK / 60.0, st["on_floor"])
+			if r["on_floor"] and v.y < 0.0:
+				v.y = 0.0
+			var was_climbed: bool = st.get("climbed", false)
+			st = {"pos": r["pos"], "vel": v, "on_floor": r["on_floor"], "climbed": was_climbed}
+	return st
+
+
+## Moving water and swimming (asked for by Block, first draft).
+func _test_swimming() -> void:
+	print("-- moving water and swimming")
+	var c := Swimming.cfg()
+	var mover := VoxelMover.new(world, entities)
+	var w := world.size_blocks.x
+	# A deep, flowing column (the river) and a still, deep one (a pond).
+	var river := Vector3i(-1, -1, -1)
+	var pond := Vector3i(-1, -1, -1)
+	for z in range(40, world.size_blocks.z - 40, 3):
+		for x in range(20, w - 20, 3):
+			var top := _water_top(x, z)
+			if top < 0 or top - world.surface_block_y(x, z) < 3:
+				continue
+			var f: Vector2 = world.water_flow[x + z * w]
+			if river.x < 0 and f.length() > 0.5:
+				river = Vector3i(x, top, z)
+			elif pond.x < 0 and f == Vector2.ZERO:
+				pond = Vector3i(x, top, z)
+	check(river.x >= 0 and pond.x >= 0, "found deep river water %s and a deep pond %s" % [river, pond])
+	if river.x < 0 or pond.x < 0:
+		return
+	var rf: Vector2 = world.water_flow[river.x + river.z * w]
+	check(rf.y > 0.3, "the river runs south, downhill (%s m/s)" % str(rf))
+	var dry := _find_flat_site(60, 60)
+	check(world.water_flow[dry.x + dry.z * w] == Vector2.ZERO, "dry ground has no current")
+	var stream_ok := false
+	for x in range(2, w - 2):
+		for z in range(0, world.size_blocks.z, 4):
+			var f: Vector2 = world.water_flow[x + z * w]
+			if f.length() > 0.2 and absf(f.x) > absf(f.y) * 2.0:
+				stream_ok = true
+				break
+		if stream_ok:
+			break
+	check(stream_ok, "streams run across the map toward the river")
+	# Floating: from the river bed, with no input, you rise to float.
+	var surf := river.y + 1.0
+	var st := {"pos": Vector3(river.x + 0.5, float(world.surface_block_y(river.x, river.z) + 1), river.z + 0.5),
+		"vel": Vector3.ZERO, "on_floor": true}
+	check(Swimming.is_swimming(Swimming.surface_at(world, st["pos"]), st["pos"], true), "standing on a deep river bed you swim, not walk")
+	var z0: float = (st["pos"] as Vector3).z
+	st = _swim(mover, st, Vector3.ZERO, false, false, 3.0)
+	var chest: float = (st["pos"] as Vector3).y + float(c["chest_m"])
+	check(absf(chest - surf) < 0.35 and not st["on_floor"], "you float up with your chest at the surface (%.2f m off)" % (chest - surf))
+	var moved: float = (st["pos"] as Vector3).z - z0
+	check(moved > 1.0, "the current carries you downstream (%.1f m in 3 s)" % moved)
+	# Diving.
+	var y0: float = (st["pos"] as Vector3).y
+	var dive := _swim(mover, st.duplicate(), Vector3.ZERO, false, true, 0.6)
+	check((dive["pos"] as Vector3).y < y0 - 0.4, "Ctrl dives (%.2f m)" % ((dive["pos"] as Vector3).y - y0))
+	# Swimming in still water: slower than walking.
+	var pst := {"pos": Vector3(pond.x + 0.5, float(pond.y) - 0.6, pond.z + 0.5), "vel": Vector3.ZERO, "on_floor": false}
+	pst = _swim(mover, pst, Vector3.ZERO, false, false, 2.0)
+	var p0: Vector3 = pst["pos"]
+	var still := _swim(mover, pst.duplicate(), Vector3.ZERO, false, false, 2.0)
+	check(Vector2((still["pos"] as Vector3).x - p0.x, (still["pos"] as Vector3).z - p0.z).length() < 0.05, "a pond has no current")
+	# Pull out at the bank: swim toward the nearest dry column in +x/-x/+z/-z.
+	var bank_dir := Vector3.ZERO
+	var best := 99
+	for d in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+		for k in range(1, 20):
+			if _water_top(pond.x + d.x * k, pond.z + d.z * k) < 0:
+				if k < best:
+					best = k
+					bank_dir = Vector3(d)
+				break
+	var t0: Vector3 = pst["pos"]
+	var sw := _swim(mover, pst.duplicate(), bank_dir, false, false, 1.0)
+	var speed := Vector2((sw["pos"] as Vector3).x - t0.x, (sw["pos"] as Vector3).z - t0.z).length() / 1.0
+	check(speed < Player.WALK and speed > 0.8, "swimming (%.1f m/s) is slower than walking (%.1f m/s)" % [speed, Player.WALK])
+	var out := _swim(mover, pst.duplicate(), bank_dir, true, false, float(best) / 1.5 + 3.0)
+	out = _swim(mover, out, Vector3.ZERO, false, false, 1.0)
+	var op: Vector3 = out["pos"]
+	check(out.get("climbed", false) or op.y > float(pond.y) + 1.5, "Space at the bank pulls you out")
+	check(out["on_floor"] and Swimming.surface_at(world, op) == -INF and op.y >= float(pond.y) + 1.5,
+		"standing on the bank, out of the water (feet %.1f, surface %.1f)" % [op.y, pond.y + 1.0])
+	# Wading: a share of the current.
+	var drift := Swimming.wading_drift(world, Vector3(river.x + 0.5, float(river.y), river.z + 0.5), 1.0)
+	check(drift.z > 0.0 and drift.length() < rf.length(), "wading, you feel part of the current")
+	check(Swimming.wading_drift(world, Vector3(dry.x + 0.5, dry.y + 1.0, dry.z + 0.5), 1.0) == Vector3.ZERO, "no drift on dry ground")
+
+
+## Water filling holes, breath and drowning, floating items (asked for by
+## Block with moving water, first drafts).
+func _test_world_details() -> void:
+	print("-- world details: fords, springs, marsh edges, cold water")
+	var w := world.size_blocks.x
+	var gs: Dictionary = world.gen_stats
+	# Fords: wide shallow crossings with gravel bars beside the channel.
+	var ford_z: Array = gs.get("ford_z", [])
+	check(ford_z.size() >= 2, "the river has %d fords" % ford_z.size())
+	for fz in ford_z:
+		var z: int = fz
+		var shallow := 0
+		var deep := 0
+		var bars := 0
+		for x in range(1, w - 1):
+			if world.water_flow[x + z * w].length() < 0.05:
+				var h := world.surface_block_y(x, z)
+				if world.get_block(x, h, z) == VoxelDefs.GRAVEL and world.get_block(x, h + 1, z) == VoxelDefs.AIR \
+						and world.water_dist[x + z * w] <= 4.0:
+					bars += 1
+				continue
+			var top := _water_top(x, z)
+			if top < 0:
+				continue
+			var depth := top - world.surface_block_y(x, z)
+			if depth <= 1:
+				shallow += 1
+			else:
+				deep += 1
+		check(shallow >= 6 and deep == 0 and bars >= 2,
+			"ford at z %d: knee-deep all the way across (%d shallow, %d deep columns) with %d gravel bar blocks" % [z, shallow, deep, bars])
+	var cobbles := 0
+	for e in world.generated_entities:
+		if e["type"] == "item" and e["item"] == "hammerstone":
+			var p: Vector3 = e["pos"]
+			for fz in ford_z:
+				if absf(p.z - float(fz)) <= 6.0 and world.get_block(int(floor(p.x)), int(floor(p.y)) - 1, int(floor(p.z))) == VoxelDefs.GRAVEL:
+					cobbles += 1
+	check(cobbles >= 4, "cobbles lie on the gravel bars at the fords (%d)" % cobbles)
+	# Springs: a pool at the head of every stream, up in the hills.
+	check(world.springs.size() == int(gs.get("streams", 0)), "every stream starts at a spring (%d springs)" % world.springs.size())
+	var springs_ok := 0
+	for sp in world.springs:
+		var wet := false
+		for dz in range(-2, 3):
+			for dx in range(-2, 3):
+				if _water_top(int(sp.x) + dx, int(sp.z) + dz) >= 0:
+					wet = true
+		var river_y := WorldGenerator.river_level(clampi(int(sp.z), 0, world.size_blocks.z - 1))
+		if wet and sp.y > river_y + 3.0:
+			springs_ok += 1
+	check(springs_ok == world.springs.size() and springs_ok > 0, "springs hold water well above the river (%d of %d)" % [springs_ok, world.springs.size()])
+	# Marsh edges: reeds, rushes and sphagnum in a ring around ponds, cattails in their shallows.
+	var marsh := {"reeds": 0, "rushes": 0, "sphagnum": 0}
+	var far := 0
+	var pond_cattails := 0
+	for e in world.generated_entities:
+		if e["type"] != "plant":
+			continue
+		var p: Vector3 = e["pos"]
+		var i := int(floor(p.x)) + int(floor(p.z)) * w
+		if marsh.has(e["species"]):
+			marsh[e["species"]] += 1
+			if world.water_dist[i] > WorldGenerator.MARSH_M + WorldGenerator.STREAM_HALF_WIDTH + 1.5:
+				far += 1
+		elif e["species"] == "cattail" and world.water_flow[i] == Vector2.ZERO:
+			pond_cattails += 1
+	check(int(marsh["reeds"]) >= 10 and int(marsh["rushes"]) >= 10 and int(marsh["sphagnum"]) >= 10,
+		"marsh plants ring the ponds %s" % str(marsh))
+	check(far == 0, "marsh plants stay near the water (%d too far of %s)" % [far, str(marsh)])
+	check(pond_cattails >= 5, "cattails stand in pond shallows (%d)" % pond_cattails)
+	for id in ["reeds", "rushes", "sphagnum"]:
+		check(GameData.item(id).size() > 0 and BlockTextures.icon(id) != null and BlockTextures.entity_layer("plant." + id) >= 0, "%s is an item with an icon and a plant sprite" % id)
+	# Cold water: an hour chest-deep cools you far faster than the same air.
+	var dry := Survival.new_vitals()
+	var wet_v := Survival.new_vitals()
+	for k in 60:
+		Survival.step(dry, Survival.STEP_HOURS, {"air_c": 15.0})
+		Survival.step(wet_v, Survival.STEP_HOURS, {"air_c": 15.0, "water_depth_m": 1.4})
+	check(float(dry["core"]) > 36.9 and float(wet_v["core"]) < 35.0,
+		"an hour in cold water brings on hypothermia (core %.1f wet vs %.1f dry)" % [float(wet_v["core"]), float(dry["core"])])
+	check(Survival.water_chill_per_hour(0.3) < Survival.water_chill_per_hour(1.0), "wading shallow chills less than standing deep")
+	# Unsafe water: still pond water can make you ill; springs, river and streams can't.
+	var w2 := world.size_blocks.x
+	var pond_col := Vector2i(-1, -1)
+	var river_col := Vector2i(-1, -1)
+	for z in range(8, world.size_blocks.z - 8, 3):
+		for x in range(8, w2 - 8, 3):
+			if _water_top(x, z) < 0:
+				continue
+			if world.water_flow[x + z * w2].length() > 0.3 and river_col.x < 0:
+				river_col = Vector2i(x, z)
+			elif pond_col.x < 0 and UnsafeWater.is_unsafe(world, x, z):
+				pond_col = Vector2i(x, z)
+	check(pond_col.x >= 0 and river_col.x >= 0 and not UnsafeWater.is_unsafe(world, river_col.x, river_col.y),
+		"pond water %s is unsafe, running water %s is safe" % [pond_col, river_col])
+	var spring_safe := true
+	for sp in world.springs:
+		if UnsafeWater.is_unsafe(world, int(sp.x), int(sp.z)):
+			spring_safe = false
+	check(spring_safe, "spring water is safe")
+	var safe_v := Survival.new_vitals()
+	var pond_v := Survival.new_vitals()
+	var ill_at := -1
+	for k in 400:
+		UnsafeWater.sip(safe_v, false)
+		if UnsafeWater.sip(pond_v, true) != "" and ill_at < 0:
+			ill_at = k
+	check(not UnsafeWater.is_ill(safe_v) and ill_at >= 0, "safe sips never make you ill; pond sips sometimes do (first at sip %d)" % ill_at)
+	var ill_v := Survival.new_vitals()
+	ill_v["gut_h"] = 6.0
+	var h0 := Survival.health(ill_v)
+	var settled := false
+	for k in 60 * 7:
+		for ev in Survival.step(ill_v, Survival.STEP_HOURS, {"air_c": 15.0}):
+			if ev.get("kind", "") == "gut":
+				settled = true
+	check(settled and not UnsafeWater.is_ill(ill_v) and Survival.health(ill_v) < h0 - 20.0 and Survival.health(ill_v) > 30.0,
+		"an upset stomach costs health over its hours, then settles (health %.0f -> %.0f)" % [h0, Survival.health(ill_v)])
+	var pot := {"item": "bark_container", "water_l": 0.5}
+	UnsafeWater.on_fill(pot, true)
+	var marked := bool(pot.get("unsafe", false))
+	UnsafeWater.on_fill(pot, false)
+	var still_marked := bool(pot.get("unsafe", false))
+	UnsafeWater.on_boil(pot)
+	check(marked and still_marked and not pot.has("unsafe"), "pond water in a container stays unsafe when topped up, and boiling makes it safe")
+
+
+func _test_water_world() -> void:
+	print("-- water fills holes, breath, floating items")
+	var w := world.size_blocks.x
+	# A still pond's edge: water at the top level with solid ground beside it.
+	var edge := Vector3i(-1, -1, -1)
+	var out_dir := Vector3i.ZERO
+	for z in range(40, world.size_blocks.z - 40, 2):
+		for x in range(20, w - 20, 2):
+			var top := _water_top(x, z)
+			if top < 0 or world.water_flow[x + z * w] != Vector2.ZERO:
+				continue
+			for d in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+				var dv: Vector3i = d
+				var b: Vector3i = Vector3i(x, top, z) + dv
+				var b2: Vector3i = b + dv
+				if VoxelDefs.solid(world.get_block(b.x, b.y, b.z)) and VoxelDefs.solid(world.get_block(b2.x, b2.y, b2.z)) \
+						and world.get_block(b.x, b.y + 1, b.z) != VoxelDefs.WATER:
+					edge = Vector3i(x, top, z)
+					out_dir = dv
+					break
+			if edge.x >= 0:
+				break
+		if edge.x >= 0:
+			break
+	check(edge.x >= 0, "found a pond's bank at its water level %s" % edge)
+	if edge.x >= 0:
+		var b1 := edge + out_dir
+		var b2 := b1 + out_dir
+		var above := b1 + Vector3i(0, 1, 0)
+		world.set_block(b1.x, b1.y, b1.z, VoxelDefs.AIR)
+		world.set_block(b2.x, b2.y, b2.z, VoxelDefs.AIR)
+		world.set_block(above.x, above.y, above.z, VoxelDefs.AIR)
+		authority.tick(0.0)
+		check(authority.flow.has(b1) and not authority.flow.has(b2) and not authority.flow.has(above),
+			"digging out the bank: water will flow in beside it, not into the hole beyond yet, never above its level")
+		check(world.get_block(b1.x, b1.y, b1.z) == VoxelDefs.AIR, "it takes a moment to flow in")
+		clock.hours += 1.0 / 60.0
+		authority.tick(0.0)
+		check(world.get_block(b1.x, b1.y, b1.z) == VoxelDefs.WATER, "half a game minute later the gap is water")
+		clock.hours += 1.0 / 60.0
+		authority.tick(0.0)
+		authority.tick(0.0)
+		clock.hours += 1.0 / 60.0
+		authority.tick(0.0)
+		check(world.get_block(b2.x, b2.y, b2.z) == VoxelDefs.WATER, "and it keeps flowing along the trench")
+		check(world.get_block(above.x, above.y, above.z) == VoxelDefs.AIR, "water never rises above its level")
+		var sd := authority.to_save()
+		check(sd.has("flow") and sd.has("floated_until"), "pending water flow is saved")
+		# Natural air over lower water (a fall) never fills: only opened ground does.
+		var h0: int = world.heightmap[edge.x + edge.z * w]
+		check(not WaterFlow.feeds(world, Vector3i(edge.x, edge.y + 1, edge.z)) and h0 < edge.y,
+			"air over natural water never fills")
+	# Breath and drowning.
+	var wc := _find_water_column()
+	var v: Dictionary = Survival.new_vitals()
+	check(_approx(float(v["breath"]), 100.0), "you start with full breath")
+	var events := []
+	for i in 19:
+		events.append_array(Survival.step(v, Survival.STEP_HOURS, {"head_under": true, "air_c": 15.0}))
+	check(float(v["breath"]) > 0.0 and float(v["breath"]) < 10.0, "19 game minutes under water: breath almost gone (%.0f%%)" % float(v["breath"]))
+	var warned := false
+	for ev in events:
+		if ev["kind"] == "breath":
+			warned = true
+	check(warned, "you're warned when breath runs low")
+	var cause := ""
+	for i in 10:
+		for ev in Survival.step(v, Survival.STEP_HOURS, {"head_under": true, "air_c": 15.0}):
+			if ev["kind"] == "death":
+				cause = ev["cause"]
+		if cause != "":
+			break
+	check(cause == "drowning", "out of breath for a few minutes, you drown (%s)" % cause)
+	var v2: Dictionary = Survival.new_vitals()
+	v2["breath"] = 10.0
+	for i in 3:
+		Survival.step(v2, Survival.STEP_HOURS, {"head_under": false, "air_c": 15.0})
+	check(float(v2["breath"]) >= 99.9, "a few breaths of air and it's back (%.0f%%)" % float(v2["breath"]))
+	if wc.x >= 0:
+		var bed := float(world.surface_block_y(wc.x, wc.z) + 1)
+		_stand(Vector3(wc.x + 0.5, bed, wc.z + 0.5))
+		var deep := (wc.y + 2.0) - bed >= 2.0   # _find_water_column gives the block under the surface
+		check(not deep or PlayerSurvival.head_under(authority, 1), "standing on a deep bed, your head is under")
+		_stand(Vector3(wc.x + 0.5, float(wc.y) + 2.0 - 1.1, wc.z + 0.5))
+		check(not PlayerSurvival.head_under(authority, 1), "floating with your chest at the surface, you can breathe")
+	# Floating items.
+	var stick := Gathering.stack_of("stick", "pine", "deadwood")
+	var stone := Gathering.stack_of("hammerstone", "granite", "sound")
+	check(FloatingItems.floats(stick) and not FloatingItems.floats(stone), "wood floats, stone sinks")
+	var river := Vector3i(-1, -1, -1)
+	for z in range(60, world.size_blocks.z - 60, 3):
+		for x in range(20, w - 20, 1):
+			var top := _water_top(x, z)
+			if top >= 0 and top - world.surface_block_y(x, z) >= 2 and world.water_flow[x + z * w].length() > 0.5:
+				river = Vector3i(x, top, z)
+				break
+		if river.x >= 0:
+			break
+	if river.x >= 0:
+		var bed := float(world.surface_block_y(river.x, river.z) + 1)
+		var sid := authority._spawn_item(stick, Vector3(river.x + 0.5, bed, river.z + 0.5))
+		var tid := authority._spawn_item(stone, Vector3(river.x + 0.5, bed, river.z + 0.6))
+		var p0: Vector3 = entities.get_entity(sid)["pos"]
+		authority.floated_until = clock.hours
+		for i in 8:
+			clock.hours += 0.25 / 60.0
+			authority.tick(0.0)
+		var p1: Vector3 = entities.get_entity(sid)["pos"]
+		check(absf(p1.y - (river.y + 1.0 - FloatingItems.SINK)) < 0.01, "a dropped stick rises to the surface (%.2f)" % p1.y)
+		check(p1.z - p0.z > 1.0, "and drifts downstream with the current (%.1f m)" % (p1.z - p0.z))
+		check(absf((entities.get_entity(tid)["pos"] as Vector3).y - bed) < 0.01, "a stone stays on the bed")
+		entities.remove(sid)
+		entities.remove(tid)
+
+
 func _test_mover(site: Vector3i) -> void:
 	print("-- movement")
 	var mover := VoxelMover.new(world, entities)
@@ -1322,7 +1687,7 @@ func _test_block_storage(site: Vector3i) -> void:
 		"replacing a cell clears that cell's data only")
 	world.set_block(db.x, db.y, db.z, VoxelDefs.LOOSE_DIRT)
 	check(world.get_block_data(db, "moisture").is_empty(), "replacing a block clears its data")
-	check(SaveSystem.VERSION >= 10, "save version bumped for the block storage rework (10; 11 for the storage fold)")
+	check(SaveSystem.VERSION >= 10, "save version bumped for the block storage rework (10, or later)")
 
 
 ## Block shapes (M5 step 2): posts and bedding drawn, collided with, aimed
@@ -3999,7 +4364,7 @@ func _test_storage(site: Vector3i) -> void:
 	authority.survival_frozen = true
 	_clear_inv()
 	authority.inventory(1)["back"][0] = null
-	check(SaveSystem.VERSION == 11, "save version 11: the food stores' entities became grid storage")
+	check(SaveSystem.VERSION >= 14, "save version 14: the food stores' entities became grid storage")
 	check(Storage.grid("storage_basket") == Vector2i(4, 4) and Storage.grid("grass_basket") == Vector2i(3, 2) and Storage.grid("bark_basket") == Vector2i(3, 2),
 		"every container is a grid of slots (storage basket 4 x 4, baskets 3 x 2)")
 	var top := _top_target(site)
@@ -4797,3 +5162,292 @@ func _test_m4_bowls_storage(site: Vector3i) -> void:
 	entities.remove(pid_)
 	world.set_micro(top.x, top.y, top.z, VoxelDefs.DIRT)
 	_clear_inv()
+
+
+func _put_player(at: Vector3) -> void:
+	authority.players[1]["pos"] = at
+
+
+func _test_m41_animals(site: Vector3i) -> void:
+	print("-- M4.1 animals: spawning, fleeing, hunting, throwing, butchery, wolves")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the animal tests")
+	var saved_hours := clock.hours
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	authority.survival_frozen = true
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	clock.hours = 48.0 + 12.0   # day 3, noon
+	# Spawning keeps animals near the player, in their habitats.
+	_put_player(at)
+	for i in 6:
+		clock.hours += 0.05
+		Animals.keep_population(authority)
+	var spawned := entities.typed("animal")
+	var hab_ok := not spawned.is_empty()
+	for e in spawned:
+		var hab: String = Animals.spec(e["species"])["habitat"]
+		if e["species"] == "wolf" or (hab == "water" and not Animals._water_at(authority, e["pos"])):
+			hab_ok = false
+		if (e["pos"] as Vector3).distance_to(at) > float(Animals.cfg("spawn")["despawn_m"]):
+			hab_ok = false
+	check(hab_ok, "animals spawn near the player by day, fish in water, no wolves at noon (%d: %s)" % [spawned.size(), ", ".join(spawned.map(func(e): return e["species"]))])
+	_put_player(at + Vector3(500, 0, 0))
+	Animals.keep_population(authority)
+	_put_player(at)
+	check(entities.typed("animal").is_empty(), "animals far from every player leave the world")
+	# A hare runs from a player who comes close.
+	clock.hours = 48.0 + 19.0   # dusk: hares are active
+	var hare := Animals.make("hare", at + Vector3(4, 0, 0))
+	var hid := entities.add(hare)
+	for i in 10:
+		Animals.step(authority, hare, 0.1)
+	check(hare["state"] == "flee" and (hare["pos"] as Vector3).distance_to(at) > 5.0,
+		"a hare within %s runs away (now %s off)" % [Units.length(Animals.flee_distance(authority, hare)), Units.length((hare["pos"] as Vector3).distance_to(at))])
+	entities.remove(hid)
+	# Strike with a club until it dies: a carcass is left.
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("club"))
+	_select("club")
+	hare = Animals.make("hare", at + Vector3(1.2, 0, 0))
+	hid = entities.add(hare)
+	var r := {}
+	var hits := 0
+	while entities.get_entity(hid).size() > 0 and hits < 10:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": hid})
+		hits += 1
+	check(r.get("killed", false) and entities.get_entity(int(r.get("carcass", -1))).get("type", "") == "carcass",
+		"a club kills a hare in %d hits and leaves a carcass" % hits)
+	var cid := int(r.get("carcass", -1))
+	var tool_wore: bool = float(Inventory.held(authority.inventory(1)).get("dur", 0)) < float(Durability.max_of(Inventory.held(authority.inventory(1))))
+	check(tool_wore, "striking wears the club")
+	# Butcher it: skin, gut, joint.
+	tick(5000)
+	r = authority.request_swing(1, {"kind": "entity", "id": cid})
+	check(not r.get("ok", true), "a club can't butcher")
+	authority.give_stack(1, Quality.make_stack("chert_flake"))
+	_select("chert_flake")
+	var swings := 0
+	while entities.get_entity(cid).size() > 0 and swings < 40:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": cid})
+		swings += 1
+	check(authority.count_item(1, "hare_pelt") == 1 and authority.count_item(1, "meat_raw") == 2 and authority.count_item(1, "bone") == 2 and authority.count_item(1, "sinew") == 1,
+		"butchering a hare with a sharp flake (%d swings) gives a pelt, 2 raw meat, 2 bones and sinew" % swings)
+	var stone_axe := Butchery.swings_needed({"kind": "wolf", "step": 0}, "stone_hand_axe")
+	check(stone_axe > Butchery.swings_needed({"kind": "wolf", "step": 0}, "chert_flake"), "a hand axe skins slower than a sharp flake")
+	# A carcass left out spoils, and so does what it gives.
+	var old := Butchery.make(Animals.make("trout", at))
+	Butchery.spoil(authority, old, 400.0)
+	check(float(old["spoil"]) >= 2.0 and Butchery.describe(old).contains("rotten"), "a carcass left out for days rots")
+	var oid := entities.add(old)
+	for i in Butchery.swings_needed(old, "chert_flake"):
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": oid})
+	check(authority.count_item(1, "rotten_food") == 1 and authority.count_item(1, "fish_raw") == 0, "a rotten trout guts into rotten food")
+	# Throw a throwing stick at a hare 6 m off.
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("throwing_stick"))
+	_select("throwing_stick")
+	hare = Animals.make("hare", at + Vector3(0, 0, 6))
+	hare["hp"] = 100.0
+	hid = entities.add(hare)
+	var eye := at + Vector3(0, GameAuthority.EYE_HEIGHT, 0)
+	tick(5000)
+	r = Hunting.throw(authority, 1, (hare["pos"] as Vector3) + Vector3(0, 0.15, 0) - eye, 0.99)
+	check(r.get("ok", false) and r.get("hit", false) and float(hare["hp"]) < 100.0 and hare["state"] == "flee",
+		"a thrown stick close in always hits and the hare runs")
+	var landed := entities.get_entity(int(r.get("landed", -1)))
+	check(authority.count_item(1, "throwing_stick") == 0 and landed.get("item", "") == "throwing_stick",
+		"the thrown stick lands on the ground to pick up again")
+	check(Hunting.hit_chance("throwing_stick", 19.0, true) < 0.5 and Hunting.hit_chance("throwing_stick", 4.0, false) == 1.0,
+		"far throws at a running animal mostly miss")
+	entities.remove(hid)
+	entities.remove(int(r.get("landed", -1)))
+	# Better tools hit harder.
+	check(Hunting.damage("wooden_spear", "strike", 90.0) > Hunting.damage("wooden_spear", "strike", 30.0) and Hunting.damage("wooden_spear", "strike", 50.0) > Hunting.damage("club", "strike", 50.0),
+		"a better-made weapon hits harder; a spear harder than a club")
+	check(FireHardening.hardenable("wooden_spear"), "a wooden spear can be fire-hardened")
+	# Wolves: night only, bite, keep away from fire, give up when hurt.
+	clock.hours = 48.0 + 12.0
+	check(not Animals.night_on(authority, "wolf"), "no wolves by day")
+	var any_night := false
+	for d in range(1, 12):
+		clock.hours = d * 24.0 + 23.0
+		if Animals.night_on(authority, "wolf"):
+			any_night = true
+	check(any_night, "wolves come on some nights")
+	clock.hours = 48.0 + 23.0
+	var v := authority.vitals(1)
+	v["health"] = 100.0
+	var wolf := Animals.make("wolf", at + Vector3(1.0, 0, 0))
+	var wid := entities.add(wolf)
+	for i in 3:
+		clock.hours += Animals.bite_hours(Animals.spec("wolf")) * 1.1
+		Animals.step(authority, wolf, 0.1)
+	check(Survival.health(v) < 100.0 and wolf["state"] == "hunt", "a wolf at night bites (health %d)" % roundi(Survival.health(v)))
+	var f := Fires.make_fire(at + Vector3(0, 0, 0.5))
+	f["stage"] = "fuel"
+	f["burn_h"] = 100.0
+	var fid := entities.add(f)
+	var h0 := Survival.health(v)
+	for i in 40:
+		clock.hours += 0.001
+		Animals.step(authority, wolf, 0.1)
+	check(Survival.health(v) == h0 and (wolf["pos"] as Vector3).distance_to(f["pos"]) > float(Animals.spec("wolf")["fire_fear_m"]) - 0.5,
+		"a wolf keeps out of the firelight (%s from the fire)" % Units.length((wolf["pos"] as Vector3).distance_to(f["pos"])))
+	entities.remove(fid)
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("wooden_spear"))
+	_select("wooden_spear")
+	wolf["pos"] = at + Vector3(1.0, 0, 0)
+	entities.moved(wid)
+	for i in 2:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": wid})
+	check(wolf["state"] == "flee" and float(wolf["hp"]) > 0.0, "two spear hits drive a wolf off")
+	clock.hours = 72.0 + 8.0
+	Animals.step(authority, wolf, 0.1)
+	check(wolf["state"] == "flee" or wolf["state"] == "leave", "wolves leave by morning")
+	entities.remove(wid)
+	for e in entities.typed("animal"):
+		entities.remove(int(e["id"]))
+	_clear_inv()
+	clock.hours = saved_hours
+	_put_player(saved_pos)
+	authority.survival_frozen = false
+
+
+func _test_m41_coppice() -> void:
+	print("-- M4.1 coppice: hazel and willow give poles and withies")
+	var hz := []
+	var wl := []
+	for e in entities.of_type("plant"):
+		if e["species"] == "hazel_coppice":
+			hz.append(e)
+		elif e["species"] == "willow":
+			wl.append(e)
+	check(hz.size() > 5 and wl.size() > 5, "the world has hazel coppice in the forest and willow on the banks (%d, %d)" % [hz.size(), wl.size()])
+	var ok_bank := true
+	var maxd := 0.0
+	for e in wl:
+		var p: Vector3 = e["pos"]
+		var wd: float = world.water_dist[floori(p.x) + floori(p.z) * world.size_blocks.x]
+		maxd = maxf(maxd, wd)
+		if wd > 6.5:
+			ok_bank = false
+	check(ok_bank, "willow grows only near water (furthest %s)" % Units.length(maxd))
+	var e: Dictionary = hz[0]
+	var id := int(e["id"])
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	_put_player((e["pos"] as Vector3) + Vector3(1, 0, 0))
+	_clear_inv()
+	var r := authority.request_interact(1, {"kind": "entity", "id": id})
+	check(not r.get("ok", true), "coppice shoots can't be pulled by hand")
+	authority.give_stack(1, Quality.make_stack("stone_hand_axe"))
+	_select("stone_hand_axe")
+	var swings := 0
+	while not Gathering.plant_picked(e) and swings < 20:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": id})
+		swings += 1
+	var pole = Inventory.get_slot(authority.inventory(1), _addr_of("pole"))
+	check(authority.count_item(1, "pole") == 2 and authority.count_item(1, "withies") == 4 and pole != null and pole["state"]["parts"][0]["material"] == "hazel",
+		"a hand axe cuts a hazel coppice (%d swings) into 2 green hazel poles and 4 withies" % swings)
+	check(Gathering.dig_plant_swings(e, "chert_flake") > Gathering.dig_plant_swings(e, "stone_hand_axe"), "a sharp flake cuts shoots slower than an axe")
+	check(GameData.recipe("wooden_spear")["input"] == "pole", "a wooden spear is carved from a pole (decided by Block)")
+	_clear_inv()
+	_put_player(saved_pos)
+
+
+func _test_m41_traps(site: Vector3i) -> void:
+	print("-- M4.1 traps: snares, deadfalls, fish traps, gorges; leister, bast and sinew cord")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the trap tests")
+	var saved_hours := clock.hours
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	authority.survival_frozen = true
+	_put_player(Vector3(site.x + 0.5, site.y + 1, site.z + 0.5))
+	_clear_inv()
+	# A snare from grass twine on open ground catches a hare some game hours later.
+	var snare := Quality.make_stack("snare", 1, [{"material": "grass", "condition": "retted"}])
+	authority.give_stack(1, snare)
+	_select("snare")
+	var r := authority.request_place(1, "", _top_target(Vector3i(site.x + 1, site.y, site.z)))
+	check(r.get("ok", false) and authority.count_item(1, "snare") == 0, "a snare is set on the ground")
+	var tid := int(r.get("id", -1))
+	var t := entities.get_entity(tid)
+	var hours := 0
+	while str(t["catch"]) == "" and hours < 400:
+		clock.hours += 1.0
+		Traps.step(authority, tid, t)
+		hours += 1
+	check(str(t["catch"]) != "", "a set snare catches something within %d game hours (%s)" % [hours, t["catch"]])
+	r = authority.request_interact(1, {"kind": "entity", "id": tid})
+	var carc := entities.get_entity(int(r.get("carcass", -1)))
+	check(r.get("action", "") == "take_catch" and carc.get("type", "") == "carcass", "E takes the catch as a carcass to butcher")
+	check(Traps.break_chance(t) > Traps.break_chance({"kind": "snare", "stack": Quality.make_stack("snare", 1, [{"material": "sinew", "condition": "retted"}])}),
+		"grass twine snaps more often than sinew")
+	entities.remove(int(r.get("carcass", -1)))
+	if entities.get_entity(tid).size() > 0:
+		r = authority.request_interact(1, {"kind": "entity", "id": tid})
+		check(r.get("action", "") == "take_trap" and authority.count_item(1, "snare") == 1, "an empty snare is taken back up with E")
+	else:
+		check(r.get("broke", false), "the snare snapped on the catch and is gone")
+	# A deadfall needs a heavy stone, kept with it.
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("deadfall"))
+	_select("deadfall")
+	r = authority.request_place(1, "", _top_target(Vector3i(site.x + 3, site.y, site.z)))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("stone"), "a deadfall needs a heavy stone")
+	authority.give_stack(1, Quality.make_stack("granite_rubble"))
+	r = authority.request_place(1, "", _top_target(Vector3i(site.x + 3, site.y, site.z)))
+	check(r.get("ok", false) and authority.count_item(1, "granite_rubble") == 0, "with a stone it is set, the stone propped over it")
+	r = authority.request_interact(1, {"kind": "entity", "id": int(r.get("id", -1))})
+	check(authority.count_item(1, "deadfall") == 1 and authority.count_item(1, "granite_rubble") == 1, "taking it up gives back the trigger and the stone")
+	# Water traps go in water deep enough.
+	var spot = null
+	for z in range(0, world.size_blocks.z, 4):
+		for x in range(0, world.size_blocks.x, 4):
+			spot = Animals.water_spot(authority, x + 0.5, z + 0.5, 0.6)
+			if spot != null:
+				break
+		if spot != null:
+			break
+	check(spot != null, "found water deep enough for a fish trap")
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("fish_trap"))
+	_select("fish_trap")
+	r = authority.request_place(1, "", _top_target(Vector3i(site.x + 1, site.y, site.z)))
+	check(not r.get("ok", true), "a fish trap can't be set on dry ground")
+	_put_player((spot as Vector3) + Vector3(0.8, 0, 0))
+	r = authority.request_place(1, "", {"kind": "water", "position": spot, "micro": Vector3i(floori(spot.x * 2), floori(spot.y * 2), floori(spot.z * 2))})
+	check(r.get("ok", false), "a fish trap is set in the water")
+	var fid := int(r.get("id", -1))
+	var ft := entities.get_entity(fid)
+	hours = 0
+	while str(ft["catch"]) == "" and hours < 400:
+		clock.hours += 1.0
+		Traps.step(authority, fid, ft)
+		hours += 1
+	check(str(ft["catch"]) == "trout", "the fish trap catches a trout within %d game hours" % hours)
+	entities.remove(fid)
+	# A gorge line needs bait.
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("gorge_line"))
+	_select("gorge_line")
+	r = authority.request_place(1, "", {"kind": "water", "position": spot})
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("bait"), "a gorge line needs bait")
+	authority.give_stack(1, Quality.make_stack("meat_raw"))
+	r = authority.request_place(1, "", {"kind": "water", "position": spot})
+	check(r.get("ok", false) and authority.count_item(1, "meat_raw") == 0, "baited with raw meat, it is set")
+	entities.remove(int(r.get("id", -1)))
+	# The leister is made for fish.
+	check(Hunting.damage("leister", "strike", 50.0) * 3.0 > Hunting.damage("wooden_spear", "strike", 50.0), "a leister strikes fish far harder than its plain damage")
+	# Inner-bark and sinew cord.
+	var bast := Crafting.output_stack({"src": Quality.make_stack("withies"), "recipe": "bast_cord", "taken": {}, "surface": "ground"}, {}, "hands", -1.0)
+	var sin := Crafting.output_stack({"src": Quality.make_stack("sinew"), "recipe": "sinew_cord", "taken": {}, "surface": "ground"}, {}, "hands", -1.0)
+	check(bast.get("item", "") == "cordage" and bast["state"]["parts"][0]["material"] == "willow_bast" and sin["state"]["parts"][0]["material"] == "sinew",
+		"withies twist into inner-bark cord and sinew into sinew cord")
+	_clear_inv()
+	clock.hours = saved_hours
+	_put_player(saved_pos)
+	authority.survival_frozen = false

@@ -9,6 +9,7 @@ extends Node3D
 
 var entities: EntityManager
 var _nodes := {}                 # id -> Node3D
+var _animals := {}               # ids of animal nodes moved every frame
 var _trees_dirty := true
 var _trunks: MultiMeshInstance3D
 var _branches: MultiMeshInstance3D
@@ -92,7 +93,15 @@ func _mmi(mesh: Mesh) -> MultiMeshInstance3D:
 	return mi
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	# Animals move every frame: ease their nodes toward the authority's state.
+	for id in _animals:
+		var e := entities.get_entity(id)
+		if e.is_empty() or not _nodes.has(id):
+			continue
+		var n: Node3D = _nodes[id]
+		n.position = n.position.lerp(e["pos"], minf(1.0, delta * 12.0))
+		n.rotation.y = lerp_angle(n.rotation.y, float(e.get("yaw", 0.0)), minf(1.0, delta * 8.0))
 	if _trees_dirty:
 		_rebuild_trees()
 	if _scatter_dirty:
@@ -316,6 +325,7 @@ func _on_added(id: int, animate: bool) -> void:
 
 
 func _on_removed(id: int) -> void:
+	_animals.erase(id)
 	if _nodes.has(id):
 		_nodes[id].queue_free()
 		_nodes.erase(id)
@@ -330,7 +340,7 @@ func _on_changed(id: int) -> void:
 		return
 	if e["type"] in SCATTER_TYPES:
 		_scatter_dirty = true
-	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage"]:
+	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap"]:
 		_nodes[id].queue_free()
 		_nodes.erase(id)
 		_spawn_node(e, false)
@@ -340,6 +350,7 @@ func _on_reset() -> void:
 	for n in _nodes.values():
 		n.queue_free()
 	_nodes.clear()
+	_animals.clear()
 	for e in entities.entities.values():
 		if e["type"] != "tree" and not e["type"] in SCATTER_TYPES:
 			_spawn_node(e, false)
@@ -658,6 +669,15 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			wood = _storage_mesh(e, root, mi, mat)
 		"mortar":
 			wood = _mortar_mesh(e, root, mi, mat)
+		"animal":
+			_animal_mesh(e, root, mi, mat, false)
+			root.rotation.y = float(e.get("yaw", 0.0))
+			_animals[e["id"]] = true
+		"carcass":
+			_animal_mesh(e, root, mi, mat, true)
+			root.rotation.y = float(e.get("yaw", 0.0))
+		"trap":
+			_trap_mesh(e, root, mi, mat)
 	mi.material_override = wood if wood != null else mat
 	root.add_child(mi)
 	add_child(root)
@@ -867,6 +887,79 @@ func _mortar_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 		heap.position = Vector3(0, 0.2, 0)
 		root.add_child(heap)
 	return _surf("surface.stone", mat.albedo_color, STONE_TINT, 3.0)
+
+
+## A set trap (M4.1 first draft, flat colours): a stake and noose, a
+## propped stone, a long basket, or a line on a stake; a catch shows beside it.
+func _trap_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
+	match str(e["kind"]):
+		"fish_trap":
+			var c := CylinderMesh.new()
+			c.top_radius = 0.12
+			c.bottom_radius = 0.22
+			c.height = 0.8
+			mi.mesh = c
+			mi.rotation.z = PI * 0.5
+			mat.albedo_color = Color(0.55, 0.5, 0.32)
+		"deadfall":
+			var b := BoxMesh.new()
+			b.size = Vector3(0.4, 0.08, 0.3)
+			mi.mesh = b
+			mi.position = Vector3(0, 0.22, 0)
+			mi.rotation.x = 0.35
+			mat.albedo_color = Color(0.55, 0.53, 0.5)
+		_:
+			var c := CylinderMesh.new()
+			c.top_radius = 0.015
+			c.bottom_radius = 0.02
+			c.height = 0.35
+			mi.mesh = c
+			mi.position = Vector3(0, 0.17, 0)
+			mat.albedo_color = Color(0.55, 0.44, 0.3)
+	if str(e.get("catch", "")) != "":
+		var cm := MeshInstance3D.new()
+		var cap := CapsuleMesh.new()
+		var sz := Animals.size_of({"species": e["catch"]})
+		cap.radius = sz.z * 0.5
+		cap.height = maxf(sz.x, sz.z + 0.01)
+		cm.mesh = cap
+		cm.rotation.z = PI * 0.5
+		cm.position = Vector3(0.3, sz.z * 0.5, 0)
+		var cmat := StandardMaterial3D.new()
+		var col: Array = Animals.spec(e["catch"]).get("color", [0.5, 0.45, 0.4])
+		cmat.albedo_color = Color(float(col[0]), float(col[1]), float(col[2]))
+		cm.material_override = cmat
+		root.add_child(cm)
+
+
+## A simple body and head per animal (M4.1 first draft, flat colour);
+## a carcass lies on its side, darker, smaller as it is butchered.
+func _animal_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D, dead: bool) -> void:
+	var sp := Animals.spec(e["species"])
+	var size := Animals.size_of({"species": e["species"]})
+	var c: Array = sp.get("color", [0.5, 0.45, 0.4])
+	mat.albedo_color = Color(float(c[0]), float(c[1]), float(c[2]))
+	var body := CapsuleMesh.new()
+	body.radius = size.z * 0.5
+	body.height = maxf(size.x, size.z + 0.01)
+	mi.mesh = body
+	mi.rotation.x = PI * 0.5
+	mi.position = Vector3(0, size.y * 0.55, 0)
+	if dead:
+		mat.albedo_color = mat.albedo_color.darkened(0.25)
+		mi.position.y = size.z * 0.5
+		mi.rotation.z = PI * 0.5 * 0.3
+		var left := 1.0 - float(e.get("step", 0)) / maxf(1.0, float(Butchery.steps(e).size()))
+		mi.scale = Vector3.ONE * lerpf(0.6, 1.0, left)
+		return
+	var head := MeshInstance3D.new()
+	var hm := SphereMesh.new()
+	hm.radius = size.z * 0.45
+	hm.height = size.z * 0.9
+	head.mesh = hm
+	head.material_override = mat
+	head.position = Vector3(0, size.y * 0.75, size.x * 0.5)
+	root.add_child(head)
 
 
 ## A bark box or a lined storage pit (placed storage). Box: a birch-bark box with an overhanging lid tied down by

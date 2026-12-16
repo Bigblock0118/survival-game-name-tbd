@@ -105,7 +105,7 @@ static func lining_count(item_id: String) -> int:
 
 ## Nothing else placed on this spot (fires, racks, other storage...).
 static func free_spot(a: GameAuthority, pos: Vector3) -> bool:
-	for t in ["fire", "workpiece", "woodpile", "vessel", "rack", "mortar", "storage"]:
+	for t in ["fire", "workpiece", "woodpile", "vessel", "rack", "mortar", "storage", "trap"]:
 		for _x in a.entities.near(pos, 0.5, t):
 			return false
 	return true

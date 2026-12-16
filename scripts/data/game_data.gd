@@ -25,11 +25,12 @@ const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", 
 const SURVIVAL_PATH := "res://data/survival.json"
 const FIRE_PATH := "res://data/fire.json"
 const PLANTS_PATH := "res://data/plants.json"
+const ANIMALS_PATH := "res://data/animals.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
-const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage"]
-const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "drive"]
+const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage", "water"]
+const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive"]
 const CRAFT_TOOLS := ["", "knap", "carve", "chop", "drive"]
 const RECIPE_KINDS := ["pattern", "steps", "repair"]
 
@@ -57,6 +58,7 @@ static func reload_data() -> bool:
 	var sv := _read(SURVIVAL_PATH, errors)
 	var fr := _read(FIRE_PATH, errors)
 	var pl := _read(PLANTS_PATH, errors)
+	var an := _read(ANIMALS_PATH, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
 		"conditions": m.get("conditions", {}), "roles": m.get("roles", {}),
@@ -71,6 +73,7 @@ static func reload_data() -> bool:
 		"survival": sv,
 		"fire": fr,
 		"plants": pl,
+		"animals": an,
 		"errors": errors,
 	}
 	Engine.set_meta(META, db)
@@ -173,6 +176,11 @@ static func fire_cfg() -> Dictionary:
 ## A section of data/plants.json, such as "species" or "tall_grass".
 static func plants_cfg(section: String) -> Dictionary:
 	return _db()["plants"].get(section, {})
+
+
+## A section of data/animals.json, such as "species", "carcass" or "spawn".
+static func animals_cfg(section: String) -> Dictionary:
+	return _db()["animals"].get(section, {})
 
 
 ## Wild plant species (data/plants.json "species"), keyed by species id.
@@ -328,6 +336,7 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	_validate_fire(db, errors)
 	_validate_plant_species(db, errors)
 	_validate_plants(db, errors)
+	_validate_animals(db, errors)
 	var rot: String = db["survival"].get("spoilage", {}).get("rotten_item", "")
 	if rot != "" and not db["items"].has(rot):
 		errors.append("survival spoilage: rotten_item '%s' is not an item" % rot)
@@ -416,8 +425,10 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 	for sp in species:
 		var d: Dictionary = species[sp]
 		var w := "plants.json %s" % sp
-		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "forest", "under_oak", "outcrop_edge"].has(d.get("where", "")):
-			errors.append("%s: needs a name and where valley|meadow|stream_edge|forest|under_oak|outcrop_edge" % w)
+		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "bank", "forest", "under_oak", "outcrop_edge", "marsh"].has(d.get("where", "")):
+			errors.append("%s: needs a name and where valley|meadow|stream_edge|bank|forest|under_oak|outcrop_edge|marsh" % w)
+		if d.has("dig") and not ["loosen", "cut"].has(str(d["dig"].get("with", "loosen"))):
+			errors.append("%s: dig 'with' must be loosen (digging tools) or cut (axes, sharp edges)" % w)
 		if float(d.get("density", 0.0)) <= 0.0 or float(d.get("density", 0.0)) > 1.0 or float(d.get("regrow_days", 0.0)) <= 0.0:
 			errors.append("%s: density must be in (0, 1] and regrow_days above 0" % w)
 		if d.has("dig") and float(d["dig"].get("work", 0.0)) <= 0.0:
@@ -585,6 +596,40 @@ static func _validate_plants(db: Dictionary, errors: Array[String]) -> void:
 		errors.append("plants.json tall_grass: unknown condition '%s'" % g.get("condition", ""))
 
 
+static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
+	var an: Dictionary = db["animals"]
+	var items: Dictionary = db["items"]
+	var carc: Dictionary = an.get("carcass", {})
+	for sp in an.get("species", {}):
+		var d: Dictionary = an["species"][sp]
+		var w := "animals.json %s" % sp
+		for k in ["hp", "walk", "run"]:
+			if float(d.get(k, 0.0)) <= 0.0:
+				errors.append("%s: '%s' must be above 0" % [w, k])
+		if not ["open", "forest", "water", "any"].has(d.get("habitat", "")):
+			errors.append("%s: habitat must be open, forest, water or any" % w)
+		if not carc.has(d.get("carcass", "")):
+			errors.append("%s: unknown carcass '%s'" % [w, d.get("carcass", "")])
+		if (d.get("active", []) as Array).size() != 2 or (d.get("size", []) as Array).size() != 3:
+			errors.append("%s: needs active [from, to] and size [l, h, w]" % w)
+	for c in carc:
+		var w := "animals.json carcass %s" % c
+		if not items.has(carc[c].get("spoils_as", "")):
+			errors.append("%s: spoils_as must be an item" % w)
+		var steps: Array = carc[c].get("steps", [])
+		if steps.is_empty():
+			errors.append("%s: no steps" % w)
+		for stp in steps:
+			if int(stp.get("swings", 0)) < 1 or str(stp.get("verb", "")) == "":
+				errors.append("%s: each step needs a verb and swings >= 1" % w)
+			for g in stp.get("gives", []):
+				if not items.has(str(g[0])) or int(g[1]) < 1:
+					errors.append("%s: gives unknown item or count '%s'" % [w, str(g)])
+	for k in ["damage_q_min", "sure_share", "far_chance", "moving_mult"]:
+		if not an.get("hunting", {}).has(k):
+			errors.append("animals.json hunting: missing '%s'" % k)
+
+
 static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 	for sec in SURVIVAL_SECTIONS:
 		if not sv.has(sec):
@@ -604,6 +649,7 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 			"wake_below_core_c", "collapse_hours", "sleep_time_scale", "stages"],
 		"activity": ["work", "work_minutes", "walk", "sprint", "walk_above_mps", "sprint_above_mps"],
 		"respawn": ["hydration", "kcal", "groups", "awake"],
+		"water": ["river_mps", "stream_mps", "swim_mps", "swim_up_mps", "float_mps", "chest_m", "wading_push", "climb_out_m", "climb_from_m", "fill_minutes", "max_fills_per_step", "breath_minutes", "breath_recover_minutes", "drown_minutes", "float_categories", "float_step_minutes", "water_c", "skin_c", "cool_per_c_hour", "unsafe"],
 		"health": ["start", "recover_per_hour", "stages", "normal_name"],
 		"spoilage": ["ref_c", "double_per_c", "freeze_c", "frozen_mult", "min_mult", "max_mult", "sun_mult", "sun_from_hour",
 			"sun_to_hour", "auto_stack_within", "health_loss", "kcal_loss", "boiled_q_loss", "rotten_item"],
