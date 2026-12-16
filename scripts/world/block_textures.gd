@@ -5,10 +5,11 @@ extends RefCounted
 ## mesher reads on worker threads. Item icons are loaded on demand.
 ## Main thread only. Tables live in Engine metadata (see GameData for why).
 ##
-## Mesh table: PackedInt32Array of 256 * 6 ints per material id:
+## Mesh table: PackedInt32Array of 6 ints per block state (BlockRegistry
+## table size, at least 256):
 ## [top_first, top_count, side_first, side_count, bottom_first, bottom_count].
 ## Layer 0 is plain white; a face with count 0 is untextured and keeps the
-## material's flat colour from VoxelDefs.COLORS (the fallback for any block
+## block's flat colour from data/blocks.json (the fallback for any block
 ## that has no art yet).
 
 const PATH := "res://data/textures.json"
@@ -29,7 +30,7 @@ static func _db() -> Dictionary:
 static func reload_textures() -> bool:
 	var errors: Array[String] = []
 	var table := PackedInt32Array()
-	table.resize(256 * STRIDE)
+	table.resize(int(BlockRegistry.tables()["size"]) * STRIDE)
 	var images: Array[Image] = []
 	var names: Array[String] = ["(white)"]
 	var icons := {}
@@ -55,7 +56,7 @@ static func reload_textures() -> bool:
 	var ranges := {}   # "a,b" -> Vector2i(first, count), so shared lists share layers
 	var blocks: Dictionary = data.get("blocks", {})
 	for key in blocks:
-		var m := VoxelDefs.NAMES.find(GameData.voxel_name(key))
+		var m := GameData.voxel_id(key)
 		if m <= 0:
 			errors.append("textures.json: unknown block %s" % key)
 			continue
@@ -78,8 +79,9 @@ static func reload_textures() -> bool:
 					names.append(String(n))
 				ranges[rk] = Vector2i(first, (list as Array).size())
 			var r: Vector2i = ranges[rk]
-			table[m * STRIDE + fi * 2] = r.x
-			table[m * STRIDE + fi * 2 + 1] = r.y
+			for st in BlockRegistry.states_of_type(BlockRegistry.type_name(m)):   # every state of the type
+				table[st * STRIDE + fi * 2] = r.x
+				table[st * STRIDE + fi * 2 + 1] = r.y
 	# Entity textures (bark, foliage, plant sprites) share the same array.
 	var entity_layers := {}
 	var entity_dir := String(data.get("entity_dir", "res://assets/textures/entities/"))
@@ -143,7 +145,7 @@ static func errors() -> Array[String]:
 	return _db()["errors"]
 
 
-## Per-material layer table for the mesher (passed in the mesh snapshot).
+## Per-state layer table for the mesher (passed in the mesh snapshot).
 static func mesh_table() -> PackedInt32Array:
 	return _db()["table"]
 

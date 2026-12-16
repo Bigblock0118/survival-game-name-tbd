@@ -29,7 +29,7 @@ static func color(id: String) -> Color:
 	if v < 0:
 		v = places_block(id)
 	if v >= 0:
-		return VoxelDefs.COLORS[v]
+		return VoxelDefs.color(v)
 	var look: Dictionary = GameData.item(id).get("look", {})
 	if look.has("color"):
 		return Color(float(look["color"][0]), float(look["color"][1]), float(look["color"][2]))

@@ -46,7 +46,7 @@ static func label(tool_id: String) -> String:
 
 ## Which step a material needs next: "loosen", "break", "scoop" or "".
 static func action_for(material: int) -> String:
-	match VoxelDefs.HARVEST_CLASS[material]:
+	match VoxelDefs.harvest_class(material):
 		VoxelDefs.CLASS_SOIL:
 			return "loosen"
 		VoxelDefs.CLASS_STONE:
@@ -92,9 +92,9 @@ static func hits_per_cell(tool_id: String, material: int) -> int:
 	var p := profile_for(tool_id, material)
 	if p.is_empty():
 		return 0
-	return int(ceil(VoxelDefs.TOUGHNESS[material] / float(p["damage"]) - 0.0001))
+	return int(ceil(VoxelDefs.toughness(material) / float(p["damage"]) - 0.0001))
 
 
 ## Swings for a spade to cut a whole block out intact.
 static func cut_swings(tool_id: String, block_material: int) -> int:
-	return int(ceil(float(tool_data(tool_id)["cut"]["swings"]) * VoxelDefs.TOUGHNESS[block_material] - 0.0001))
+	return int(ceil(float(tool_data(tool_id)["cut"]["swings"]) * VoxelDefs.toughness(block_material) - 0.0001))

@@ -4,7 +4,7 @@ extends RefCounted
 ## authority state (players, workpieces) + clock. A co-op host would persist
 ## exactly this, and a joining player would receive the same data.
 
-const VERSION := 9   # 9 = world generation phase 1 (512 m map; generated entities saved as changes only); 5 = M3 survival meters (vitals per player); 6 = M3.1 crafting (flaws, stages, skills); 7 = M4 fire (fire entities, dead fallen logs); 8 = M4 firewood (woodpiles; wood seasons only in a woodpile)
+const VERSION := 10   # 10 = block storage rework (chunk palettes saved as block names, per-block data); 9 = world generation phase 1 (512 m map; generated entities saved as changes only); 5 = M3 survival meters (vitals per player); 6 = M3.1 crafting (flaws, stages, skills); 7 = M4 fire (fire entities, dead fallen logs); 8 = M4 firewood (woodpiles; wood seasons only in a woodpile)
 const QUICKSAVE := "user://saves/quicksave.sav"
 const AUTOSAVE := "user://saves/autosave.sav"
 
@@ -63,13 +63,19 @@ static func load_game(path: String, world: VoxelWorld, entities: EntityManager,
 		for cc in saved:
 			cols[Vector2i(cc.x, cc.z)] = true
 		world.regenerate_columns(cols.keys())
+	var unknown := PackedStringArray()
 	for cc in saved:
 		var c := world.chunk_at(cc)
-		c.from_save(saved[cc])
+		for n in c.from_save(saved[cc]):
+			if not unknown.has(n):
+				unknown.append(n)
 		world._mark_edit(c, cc.x * 16, cc.y * 16, cc.z * 16)
 		world._mark_edit(c, cc.x * 16 + 15, cc.y * 16 + 15, cc.z * 16 + 15)
 	clock.hours = float(data["hours"])
 	if not GeneratedEntities.from_save(world, entities, data["entities"]):
 		return {"ok": false, "error": "Save was made from a different world."}
 	authority.from_save(data["authority"])
-	return {"ok": true, "ms": (Time.get_ticks_usec() - t0) / 1000.0, "player_view": data["player_view"]}
+	if not unknown.is_empty():
+		push_warning("SaveSystem: blocks this game doesn't know were loaded as placeholders: %s" % ", ".join(unknown))
+	return {"ok": true, "ms": (Time.get_ticks_usec() - t0) / 1000.0, "player_view": data["player_view"],
+		"unknown_blocks": unknown}

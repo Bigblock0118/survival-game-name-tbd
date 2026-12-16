@@ -28,6 +28,7 @@ const STREAMS := [[-1, 96.0, 0.0], [-1, 372.0, 2.1], [1, 236.0, 4.2]]
 var world: VoxelWorld
 var seed := 1
 var _columns: Array = []   # per chunk column: Dictionary filled by its worker
+var _solid := VoxelDefs.solid_table()   # read once per column by the workers
 ## Water network, built once on the main thread before the workers run.
 ## Each stream: {"side", "z0", "phase", "x0", "x1", "levels": PackedInt32Array per x}.
 var _streams: Array = []
@@ -285,7 +286,7 @@ func _gen_chunk_column(i: int) -> void:
 	var rivern: FastNoiseLite = n["river"]
 	var sd := seed
 	var max_y := world.size_blocks.y
-	var solid := PackedByteArray(VoxelDefs.SOLID)   # thread-local copy (see ChunkMesher)
+	var solid: PackedByteArray = _solid   # block states are written as identity-palette bytes
 	# Thread-local packed copies of the water network (see ChunkMesher's rule).
 	var ns := _streams.size()
 	var s_x0 := PackedInt32Array()

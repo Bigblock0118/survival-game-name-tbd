@@ -157,6 +157,21 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
 
+## Also in this build: block storage rework (step 1 of M5's groundwork)
+
+Decided by Block (open question 13, phasing in "Code structure" in `ROADMAP.md`). Nothing changes in play; this makes room for the many block types M5 building brings.
+
+- **Blocks come from `data/blocks.json`.** Each block type lists its properties there (solid, how it is dug, what it breaks into, toughness, what it yields, slumping, colour, the cells it splits into). `BlockRegistry` expands each type into numbered **block states**, one per combination of its properties (facing, species and so on, none used yet), up to 65,536. State 255 is kept free as the "subdivided" marker. Today's 20 blocks are states 0-19 in their old order, so the `VoxelDefs` constants stay; `GameData` checks this. The fixed arrays in `VoxelDefs` (`SOLID`, `HARVEST_CLASS`, `TOUGHNESS` and the rest) became functions (`VoxelDefs.solid(m)`, `harvest_class(m)`, `toughness(m)`, ...).
+- **Chunk palettes.** Chunks still store one byte per block and per cell, now an index into the chunk's own palette of up to 255 states. Every chunk starts with the shared identity palette (the first 64 states), so the world generator still writes state ids as raw bytes. A new state gets a palette entry when first placed, and entries nothing uses are dropped when the palette fills.
+- **Uniform chunks share one array.** Generated chunks that are all air (or all one block) share a single block array; a chunk copies it before its first edit. In the 512 m world that is 5,165 of 8,192 chunks, which brings static memory down from 205 MB to 188 MB.
+- **Per-block data.** A sparse layer per chunk for values that change with game time but not the look (moisture, fertility, crop growth, a beam's ID): each value is kept with the game time it was set. Replacing a block clears its data, and replacing a cell clears that cell's. Nothing uses it yet; farming and beams will.
+- **Saves.** Chunk palettes are saved as block names, so adding, removing or reordering block types never breaks a save again: a block the game no longer knows loads as an "unknown" placeholder and the load reports it. The save format is now **version 10** (world generation phase 1 took 9); older saves are refused.
+- **The mesher** translates each chunk's palette (and its neighbours') into states when it pads the chunk, so it draws any state. Its block tables (solid, colours, side faces) come with the snapshot.
+- **Performance** (measured on the old 256 m map against main at the time) is unchanged within noise: full mesh 1.98 ms per chunk (1.95 before), worst-case remesh 10.8 ms (10.6), world generation 212 ms (211), static memory 91.8 MB (92.6). Applying 5,000 random dig edits takes 132 ms (117 before).
+- **Next:** world generation phase 2 (chunk streaming) builds on this; then block shapes (posts, bedding, beams, roofs); then M5 content.
+
+Smoke test 687 / 687 with world generation phase 1 merged in (23 new checks: the registry and its order, state expansion past 255, shared uniform chunks, a reordered palette reading and meshing the same, states past the identity palette placed, meshed, saved and loaded, a full palette, compaction, unknown blocks on load, per-block data and its save). Boot test clean.
+
 ## Also in this build: world generation phase 1 (first draft)
 
 Built to Block's plan (see "World generation, phase 1" in `ROADMAP.md`).
