@@ -249,7 +249,7 @@ static func set_in_stream(a: GameAuthority, pid: int, addr: String, target: Dict
 	while y > 0 and a.world.get_micro(mc.x, y, mc.z) == VoxelDefs.WATER:
 		y -= 1
 		depth += 1
-	if depth > 2 or VoxelDefs.SOLID[a.world.get_micro(mc.x, y, mc.z)] != 1:
+	if depth > 2 or not VoxelDefs.is_solid(a.world.get_micro(mc.x, y, mc.z)):
 		return a._fail(pid, "Too deep here: set it in the shallows (up to %s of water)." % Units.length(1.0, 0))
 	var c := GameAuthority.micro_center(Vector3i(mc.x, y, mc.z))
 	var pos := Vector3(c.x, (y + 1) * VoxelDefs.MICRO_SIZE, c.z)
