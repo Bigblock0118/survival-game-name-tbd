@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://px355h4dlmhl"
+path="res://.godot/imported/plant_cattail_shoot_1.png-ee72fd55f32b6fa82b86743d92929142.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_cattail_shoot_1.png"
+dest_files=["res://.godot/imported/plant_cattail_shoot_1.png-ee72fd55f32b6fa82b86743d92929142.image"]
+
+[params]
+
