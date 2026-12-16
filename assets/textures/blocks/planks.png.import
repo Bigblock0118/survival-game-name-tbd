@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bbglo8twobf3n"
+path="res://.godot/imported/planks.png-fa75e97be1fc68c0c50f665bc16e4dbf.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/planks.png"
+dest_files=["res://.godot/imported/planks.png-fa75e97be1fc68c0c50f665bc16e4dbf.image"]
+
+[params]
+

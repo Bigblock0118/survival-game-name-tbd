@@ -1015,8 +1015,12 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 
 ## Block state id for a name as items.json and textures.json write it
 ## ("LOOSE_DIRT" = blocks.json "loose_dirt"), or -1.
+## State id for a block named in data ("POST", "dirt"); a type with
+## properties gives its first state (facing north, closed, lower half).
 static func voxel_id(const_name: String) -> int:
-	return BlockRegistry.id(const_name.to_lower())
+	var n := const_name.to_lower()
+	var s := BlockRegistry.id(n)
+	return s if s >= 0 else BlockRegistry.state_of(n)
 
 
 # --- accessors ---------------------------------------------------------------
