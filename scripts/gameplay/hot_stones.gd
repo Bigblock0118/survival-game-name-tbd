@@ -395,6 +395,7 @@ static func _leach(v: Dictionary, dt: float) -> Array:
 			f["boiled"] = true   # ready to take out, like boiled food
 			f["item"] = GameData.item(f["item"])["leaches_into"]
 			f.erase("leach_h")
+			Spoilage.on_cooked(f, false)   # leaching keeps its freshness; it doesn't save spoiled acorns
 			out.append("The acorns in the tub are leached: press E on it.")
 	return out
 
