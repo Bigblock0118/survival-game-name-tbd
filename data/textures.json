@@ -54,7 +54,10 @@
 		"plant.nettle": "plant_nettle",
 		"plant.ramps": "plant_ramps",
 		"plant.cattail": "plant_cattail",
-		"plant.dandelion": "plant_dandelion"
+		"plant.dandelion": "plant_dandelion",
+		"plant.oak_acorns": "plant_oak_acorns",
+		"plant.ochre_seam": "plant_ochre_seam",
+		"plant.pyrite_nodules": "plant_pyrite_nodules"
 	},
 	"items": {
 		"mortar_stone": "mortar_stone",
