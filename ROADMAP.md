@@ -227,6 +227,7 @@ Bowls and sealable food storage come in the Stone Age: in M4, with spoilage and 
 | M3.1 | Crafting depth: flaws, outline placement, risk preview, salvage, staged assembly, repair, skill | First draft built |
 | M3.2 | Display units: metric or US (asked for by Kyle) | First draft built |
 | M4 | Fire and foraging | Fire, firewood, kindling and woodpiles: first draft built. Tall grass (asked for by Block): first draft built (latest). The rest of fire, plant foraging, spoilage and preservation: planned |
+| World gen 1 | A bigger world: biomes (forest, plains, hills), streams joining a river, ponds (decided by Block) | Planned (after M4, before M4.1) |
 | M4.1 | Fish, small game and wildlife: the first animals, hunting, trapping, fishing and butchering (decided by Block) | Planned |
 | M5 | Building, with shelter, new block types and lighting (decided by Block) | Planned |
 | M6 | Stone Age playtest and tuning | Planned |
@@ -412,6 +413,20 @@ All of these are to be built, each in the milestone below and each tied to a sys
 - **Farming:** bracken ash as fertilizer, beside wood ash.
 - **Needs a health system (not yet placed):** willow bark against pain; yarrow, plantain and sphagnum moss to dress wounds; poisonous look-alikes for realism, such as water hemlock beside wild carrot and death camas beside wild onion, told apart through the field guide or a skill.
 
+### World generation, phase 1 (decided by Block, 2026-12-16)
+
+Comes after M4 and before M4.1 (decided by Block), so fish, traps and the first animals get real water and distinct habitats, and the dugout canoe gets larger water. The details below are a first-draft plan; the open choices are under "Open questions" (32–34).
+
+- **Why now:** the world is a fixed 256 × 64 × 256 m map, fully in memory and generated at startup, with no chunk streaming. The generator is built around one valley: one stream, one limestone outcrop and one water level everywhere (`WATER_LEVEL`), and water never flows. The many new plants, trees and materials need more room and more kinds of place to grow.
+- **Biome layers:** large-scale noise for moisture and elevation picks forest (oak and birch lowland, pine and spruce higher up), open plains and meadows, and hills, with a taller map for the hills. Plants, trees, stones and deadfall are placed by biome through the existing `where` rules in `data/plants.json`, extended with the new biomes.
+- **Water:** several streams that join into a river, and ponds in hollows. Each river reach and pond has its own still water level; a river drops in steps (riffles, small falls) instead of using one global level. Flowing water is not part of this phase. Cattails, fish traps and leisters use the new shallows and pools.
+- **Size:** about 512 × 512 m to start, still fully in memory (about 32 MB of blocks at one byte each), which suits the RTX 2060 / 16 GB target. The size is open (question 32).
+- **Saves:** today every generated tree, plant and stick is saved in full, so saves grow with the map. Generated entities are rebuilt from the seed like chunks, and only changed or removed ones are saved. The save format changes, so `SaveSystem.VERSION` is bumped.
+- **Uses today's blocks only.** New ground types (peat, mud, sandstone, river cobbles) wait for the block storage rework (question 13).
+- **Later phases (proposed, not yet placed; question 34):**
+  - **Phase 2, chunk streaming:** generate, mesh and unload chunks around players, keeping edited ones, for maps of a kilometre or more and the deferred latitude-based climates. Done together with the block storage rework, since both change the chunk, save and mesher code, before M5.
+  - **Phase 3, caves and mountains:** caves need light (M5 torches) and belong with M8 mining and cave-ins; true mountains need a taller world.
+
 ### M4.1: Fish and small game (decided by Block)
 
 Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger than plant foraging: it needs the first animals and their AI.
@@ -527,7 +542,7 @@ Added by the tall grass work and not yet placed:
 
 ## Deferred features (wanted, no milestone yet)
 
-- **Dugout canoe (decided by Block):** a log hollowed with fire and an adze, for crossing water and fishing deeper. Waits until world generation has larger bodies of water (decided by Block). The Pesse canoe from the Netherlands (about 8040–7510 BC) is a hollowed Scots pine log about 3 m long ([Wikipedia](https://en.wikipedia.org/wiki/Pesse_canoe)).
+- **Dugout canoe (decided by Block):** a log hollowed with fire and an adze, for crossing water and fishing deeper. Waits until world generation has larger bodies of water (decided by Block); world generation phase 1 adds a river and ponds (see "World generation, phase 1"). The Pesse canoe from the Netherlands (about 8040–7510 BC) is a hollowed Scots pine log about 3 m long ([Wikipedia](https://en.wikipedia.org/wiki/Pesse_canoe)).
 - **Maps:** physical maps, carved or painted, whose precision depends on the tool.
 - **Food preparation and cleanliness:** any flat surface works; washable boards or polished stone improve results and reduce the risk of spoilage. Spoilage itself is decided for the Stone Age (see "Spoilage and preservation" under "Tool stages").
 - **Storage and preservation:** dedicated smokehouses take smoking further. Smoking over a campfire comes earlier, in the Stone Age (see "Spoilage and preservation" under "Tool stages"), and cellars moved to M5 building (decided by Block). Preservation stacks with container quality and preparation.
@@ -676,3 +691,6 @@ Raised by the hunting and tool research (numbered 25 to 31 after the tall grass 
 29. **When to split tool form from material:** before M4.1, so new heads (points, knife blades, hooks) use it from the start, or at M8, when metal arrives? Suggested: before M4.1.
 30. **Bow staves:** should staves be a pattern recipe with flaws (knots) like chert nodules?
 31. **Spear-thrower:** worth having, or does the bow cover its role?
+32. **World size for phase 1:** about 512 × 512 m to start (suggested), or larger? Kyle hasn't weighed in yet.
+33. **Water in phase 1:** still water at stepped levels only (suggested), or some flow (currents that move items, water refilling dug cells)?
+34. **Later world generation phases:** streaming with the block storage rework before M5, and caves with M5 lighting and M8 mining (suggested). Not yet placed.
