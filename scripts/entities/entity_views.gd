@@ -29,6 +29,8 @@ const ENTITY_SHADER := "res://scripts/entities/entity_textured.gdshader"
 const LOG_SHADER := "res://scripts/entities/log_textured.gdshader"
 const SURFACE_SHADER := "res://scripts/entities/surface_textured.gdshader"
 const FLAME_SHADER := "res://scripts/entities/fire_flame.gdshader"
+## Weathered grey for stone pieces drawn with surface.stone.
+const STONE_TINT := Color(0.66, 0.64, 0.61)
 const UNTEXTURED := Color(-1.0, 0.0, 1.0, 0.0)   # instance custom data: no texture
 
 
@@ -653,9 +655,9 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 		"rack":
 			_rack_mesh(e, root, mat)
 		"storage":
-			_storage_mesh(e, mi, mat)
+			wood = _storage_mesh(e, root, mi, mat)
 		"mortar":
-			_mortar_mesh(e, root, mi, mat)
+			wood = _mortar_mesh(e, root, mi, mat)
 	mi.material_override = wood if wood != null else mat
 	root.add_child(mi)
 	add_child(root)
@@ -786,21 +788,10 @@ func _vessel_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 ## Placed storage: a basket or box sized by its container "model" (radius
 ## and height in metres), its surface art from assets/textures/storage/
 ## <item>.png wrapped round it (flat colour if there is none).
-func _storage_mesh(e: Dictionary, mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
-	if Storage.is_pit(e):
-		# A lined storage pit: a thin mat of its lining on the pit floor.
-		var pm := BoxMesh.new()
-		pm.size = Vector3(0.44, 0.03, 0.44)
-		mi.mesh = pm
-		mi.position.y = 0.015
-		mat.albedo_color = Color(0.86, 0.84, 0.76) if e["pit"] == "birch_bark" else Color(0.6, 0.62, 0.36)
-		var lp := "res://assets/textures/storage/%s.png" % ("bark_basket" if e["pit"] == "birch_bark" else "grass_basket")
-		if ResourceLoader.exists(lp):
-			mat.albedo_color = Color.WHITE
-			mat.albedo_texture = load(lp)
-		if Storage.used(e) > 0:
-			mat.albedo_color = mat.albedo_color.darkened(0.25)
-		return
+func _storage_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
+	# Bark boxes and lined pits have their own built models.
+	if Storage.is_pit(e) or String(e["item"]["item"]) == "bark_box":
+		return _store_mesh(e, root, mi, mat)
 	var item: String = e["item"]["item"]
 	var md: Array = Storage.cdef(item).get("model", [0.18, 0.3])
 	var r := float(md[0])
@@ -826,34 +817,137 @@ func _storage_mesh(e: Dictionary, mi: MeshInstance3D, mat: StandardMaterial3D) -
 		mat.uv1_scale = Vector3(maxf(1.0, roundf(TAU * r / 0.4)), 1.0, 1.0)
 		if bool(Storage.cdef(item).get("box", false)):
 			mat.uv1_scale = Vector3(3.0, 2.0, 1.0)   # BoxMesh lays its six faces out 3 x 2
+	return null
 
 
-## A drying rack: two A-frame legs, a crossbar, and the bark hung over it.
-## A stone mortar: a squat stone with a darker hollow; ground food shows as
-## a pale heap in it.
-func _mortar_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
+## A stone mortar: a squat, slightly tapered stone with a darker worn
+## hollow; food in it shows as a heap of meal (coarse while still loaded,
+## fine and pale once ground).
+func _mortar_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
 	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.22
+	cyl.top_radius = 0.21
 	cyl.bottom_radius = 0.25
 	cyl.height = 0.2
+	cyl.radial_segments = 14
 	mi.mesh = cyl
 	mi.position = Vector3(0, 0.1, 0)
 	mat.albedo_color = Color(0.58, 0.56, 0.53)
+	# Rounded rim so the top doesn't read as a sawn disc.
+	var rim := MeshInstance3D.new()
+	var rm := TorusMesh.new()
+	rm.inner_radius = 0.15
+	rm.outer_radius = 0.215
+	rm.rings = 16
+	rm.ring_segments = 8
+	rim.mesh = rm
+	rim.scale = Vector3(1, 0.55, 1)
+	rim.position = Vector3(0, 0.2, 0)
+	rim.material_override = _surf("surface.stone", mat.albedo_color, STONE_TINT, 4.0)
+	root.add_child(rim)
+	# The ground-down hollow: smoother and darker than the outside.
 	var hollow := MeshInstance3D.new()
 	var hc := CylinderMesh.new()
-	hc.top_radius = 0.13
-	hc.bottom_radius = 0.1
-	hc.height = 0.02
+	hc.top_radius = 0.155
+	hc.bottom_radius = 0.155
+	hc.height = 0.01
+	hc.radial_segments = 16
 	hollow.mesh = hc
-	var hm := StandardMaterial3D.new()
-	hm.albedo_color = Color(0.35, 0.34, 0.32)
-	if Mortars.loaded(e) > 0 or not (e["done"] as Array).is_empty():
-		hm.albedo_color = Color(0.78, 0.7, 0.55)
-	hollow.material_override = hm
-	hollow.position = Vector3(0, 0.205, 0)
+	hollow.material_override = _surf("surface.stone", Color(0.3, 0.29, 0.28), STONE_TINT.darkened(0.45), 6.0)
+	hollow.position = Vector3(0, 0.198, 0)
 	root.add_child(hollow)
+	var ground := not (e["done"] as Array).is_empty()
+	if Mortars.loaded(e) > 0 or ground:
+		var heap := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.11
+		sm.height = 0.06
+		heap.mesh = sm
+		var tint := Color(0.8, 0.74, 0.6) if ground else Color(0.5, 0.38, 0.24)
+		heap.material_override = _surf("detail.soft" if ground else "detail.stone", tint, tint, 3.0)
+		heap.position = Vector3(0, 0.2, 0)
+		root.add_child(heap)
+	return _surf("surface.stone", mat.albedo_color, STONE_TINT, 3.0)
 
 
+## A bark box or a lined storage pit (placed storage). Box: a birch-bark box with an overhanging lid tied down by
+## two cord bands (a dark pitch line along the lid seam once sealed). Pit: a
+## lining of overlapping bark sheets or a mat of cut grass on the pit floor,
+## with a few wrapped bundles of food on it when stocked.
+func _store_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
+	var bm := BoxMesh.new()
+	mi.mesh = bm
+	var cord := _surf("surface.tinder", Color(0.5, 0.42, 0.3), Color(0.56, 0.47, 0.36), 8.0)
+	if not Storage.is_pit(e):
+		bm.size = Vector3(0.34, 0.2, 0.26)
+		mi.position = Vector3(0, 0.1, 0)
+		mat.albedo_color = Color(0.84, 0.8, 0.7)
+		var bark := _surf("bark.birch", mat.albedo_color, Color(0.76, 0.73, 0.67), 4.0)
+		var lid := MeshInstance3D.new()
+		var lm := BoxMesh.new()
+		lm.size = Vector3(0.37, 0.045, 0.29)
+		lid.mesh = lm
+		lid.position = Vector3(0, 0.222, 0)
+		lid.material_override = bark
+		root.add_child(lid)
+		for x: float in [-0.1, 0.1]:
+			var band := MeshInstance3D.new()
+			var cm := BoxMesh.new()
+			cm.size = Vector3(0.018, 0.255, 0.3)
+			band.mesh = cm
+			band.position = Vector3(x, 0.125, 0)
+			band.material_override = cord
+			root.add_child(band)
+		if bool((e["item"] as Dictionary).get("sealed", false)):
+			var seam := MeshInstance3D.new()
+			var sm := BoxMesh.new()
+			sm.size = Vector3(0.35, 0.014, 0.27)
+			seam.mesh = sm
+			seam.position = Vector3(0, 0.193, 0)
+			var pm := StandardMaterial3D.new()
+			pm.albedo_color = Color(0.22, 0.14, 0.07)
+			pm.roughness = 0.35
+			seam.material_override = pm
+			root.add_child(seam)
+		return bark
+	# Pit lining on the pit floor.
+	var used := Storage.used(e)
+	var stocked := used > 0
+	var lining: Material
+	if e["pit"] == "birch_bark":
+		mat.albedo_color = Color(0.86, 0.84, 0.76)
+		lining = _surf("bark.birch", mat.albedo_color, Color(0.74, 0.71, 0.65), 4.0)
+		bm.size = Vector3(0.44, 0.02, 0.44)
+		mi.position = Vector3(0, 0.01, 0)
+		# Overlapping sheets, each a little turned.
+		for i in 3:
+			var sh := MeshInstance3D.new()
+			var shm := BoxMesh.new()
+			shm.size = Vector3(0.3, 0.012, 0.2)
+			sh.mesh = shm
+			sh.position = Vector3(-0.07 + 0.07 * i, 0.024 + 0.006 * i, -0.11 + 0.11 * i)
+			sh.rotation.y = [0.3, -0.2, 0.15][i]
+			sh.material_override = lining
+			root.add_child(sh)
+	else:
+		mat.albedo_color = Color(0.6, 0.62, 0.36)
+		lining = _surf("surface.tinder", mat.albedo_color, Color(0.5, 0.56, 0.34), 6.0)
+		bm.size = Vector3(0.46, 0.04, 0.46)
+		mi.position = Vector3(0, 0.02, 0)
+	if stocked:
+		var wrap := _surf("surface.tinder", Color(0.5, 0.42, 0.3), Color(0.55, 0.48, 0.38), 6.0)
+		for i in mini(4, used + 1):
+			var b := MeshInstance3D.new()
+			var sp := SphereMesh.new()
+			sp.radius = 0.07
+			sp.height = 0.08
+			b.mesh = sp
+			b.position = Vector3([-0.1, 0.09, -0.06, 0.1][i], 0.07, [-0.08, -0.06, 0.1, 0.09][i])
+			b.material_override = wrap
+			root.add_child(b)
+	return lining
+
+
+## A drying rack: two A-frame legs, a crossbar, and the bark hung over it.
 func _rack_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	mat.albedo_color = Color(0.55, 0.45, 0.32)
 	var wood := _surf("bark.pine", Color(0.55, 0.45, 0.32), Color.WHITE, 4.0)
