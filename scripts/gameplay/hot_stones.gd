@@ -332,7 +332,7 @@ static func interact(a: GameAuthority, pid: int, id: int, v: Dictionary) -> Dict
 	var food: Array = v["food"]
 	var got := 0
 	for i in range(food.size() - 1, -1, -1):
-		if bool(food[i].get("boiled", false)) and a.give_stack(pid, Spoilage.cooked_stack(food[i], true)) > 0:
+		if bool(food[i].get("boiled", false)) and a.give_stack(pid, Spoilage.entry_stack(food[i])) > 0:
 			food.remove_at(i)
 			got += 1
 	if got > 0:
@@ -370,6 +370,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 				if float(f["done_h"]) * 60.0 >= Boiling.boil_minutes(f["item"]):
 					f["boiled"] = true
 					f["item"] = GameData.item(f["item"])["boils_into"]
+					Spoilage.on_cooked(f, true)
 					texts.append("The %s in the tub is boiled: press E on it." % ItemDefs.item_name(f["item"]).to_lower())
 			if not boiling(v):
 				texts.append("The tub has stopped boiling: add another hot stone.")

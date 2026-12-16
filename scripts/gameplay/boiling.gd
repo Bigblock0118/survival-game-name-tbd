@@ -95,7 +95,7 @@ static func take(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictiona
 	for i in range(food.size() - 1, -1, -1):
 		if not bool(food[i].get("boiled", false)):
 			continue
-		if a.give_stack(pid, Spoilage.cooked_stack(food[i], true)) > 0:
+		if a.give_stack(pid, Spoilage.entry_stack(food[i])) > 0:
 			food.remove_at(i)
 			got += 1
 	if got > 0:
@@ -143,6 +143,7 @@ static func step(e: Dictionary, dt: float) -> Array:
 		if float(f["done_h"]) * 60.0 >= boil_minutes(f["item"]):
 			f["boiled"] = true
 			f["item"] = GameData.item(f["item"])["boils_into"]
+			Spoilage.on_cooked(f, true)
 			out.append("The %s is boiled: press E on the fire to take it out." % ItemDefs.item_name(f["item"]).to_lower())
 	return out
 

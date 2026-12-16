@@ -3278,12 +3278,18 @@ func _test_m4_spoilage(site: Vector3i) -> void:
 	check(r.get("ok", false) and absf(Survival.health(v) - (100.0 - hl)) < 0.01, "eating fish 50%% spoiled costs %d health (now %d)" % [roundi(hl), roundi(Survival.health(v))])
 	check(float(v["kcal"]) < 1000.0, "and leaves you hungrier than before (%d kcal from 1000)" % roundi(float(v["kcal"])))
 	# Boiling saves it at lower quality; roasting doesn't.
-	var boiled := Spoilage.cooked_stack({"item": "fish_boiled", "spoil": 1.5}, true)
-	var roasted := Spoilage.cooked_stack({"item": "fish_cooked", "spoil": 1.5}, false)
+	var be := {"item": "fish_boiled", "spoil": 1.5}
+	Spoilage.on_cooked(be, true)
+	var boiled := Spoilage.entry_stack(be)
+	var re := {"item": "fish_cooked", "spoil": 1.5}
+	Spoilage.on_cooked(re, false)
+	var roasted := Spoilage.entry_stack(re)
 	check(not Spoilage.is_spoiling(boiled) and float(boiled["q"]) < 100.0 and absf(Spoilage.worth(boiled) - float(boiled["q"]) / 100.0) < 0.001,
 		"boiled, it is safe but lower quality (%d): it gives %d%% of its food value" % [roundi(float(boiled["q"])), roundi(100.0 * Spoilage.worth(boiled))])
 	check(Spoilage.is_spoiling(roasted), "roasted, it is still spoiled")
-	check(Spoilage.cooked_stack({"item": "fish_cooked"}, false).get("spoil", 0.0) == 0.0, "fresh food comes off the fire fresh")
+	var fe := {"item": "fish_cooked", "spoil": 0.8}
+	Spoilage.on_cooked(fe, false)
+	check(Spoilage.entry_stack(fe).get("spoil", 0.0) == 0.0, "fresh food comes off the fire fresh")
 	var h := Survival.health(v)
 	v["stomach"] = 0.0
 	authority.inventory(1)["hotbar"][5] = boiled
@@ -3291,8 +3297,15 @@ func _test_m4_spoilage(site: Vector3i) -> void:
 	check(r.get("ok", false) and absf(Survival.health(v) - h) < 0.001, "eating the boiled fish doesn't hurt")
 	# A spoiling portion goes into the pot with its freshness.
 	var e := Spoilage.cook_entry("fish_raw", {"item": "fish_raw", "spoil": 1.3})
-	check(absf(float(e.get("spoil", 0.0)) - 1.3) < 0.001 and absf(float(Spoilage.uncooked_stack(e)["spoil"]) - 1.3) < 0.001,
+	check(absf(float(e.get("spoil", 0.0)) - 1.3) < 0.001 and absf(float(Spoilage.entry_stack(e)["spoil"]) - 1.3) < 0.001,
 		"food on a fire or in a pot keeps its freshness, and comes back the same if taken off raw")
+	# Food waiting in a pot or by a fire keeps spoiling (review fix).
+	var waiting := [{"item": "fish_cooked", "done_h": 0.0, "cooked": true}]
+	Spoilage.step_entries(authority, waiting, Vector3(site.x + 0.5, site.y + 1, site.z + 0.5), 10.0, clock.hours)
+	check(float(waiting[0].get("spoil", 0.0)) > 0.0 and Spoilage.entry_stack(waiting[0]).has("spoil"),
+		"cooked food left on the fire keeps spoiling, and comes off as fresh as it is (%.2f)" % float(waiting[0].get("spoil", 0.0)))
+	Spoilage.step_entries(authority, waiting, Vector3(site.x + 0.5, site.y + 1, site.z + 0.5), 24.0 * 10.0, clock.hours)
+	check(waiting[0]["item"] == "rotten_food" and bool(waiting[0].get("cooked", false)), "left for days it rots there, and can only be taken off")
 	# Left long enough, it rots.
 	clock.hours += 24.0 * 5.0
 	authority.cure_now()
@@ -3306,6 +3319,10 @@ func _test_m4_spoilage(site: Vector3i) -> void:
 	var day := {"type": "item", "item": "fish_raw", "count": 1, "q": -1.0, "state": {}, "pos": pos}
 	Spoilage.step_item(authority, day, 0.5, 13.0)
 	var exp := 0.5 / float(Spoilage.def_of("fish_raw")["keeps_h"]) * Spoilage.temp_mult(Survival.air_c(12.75)) * float(Spoilage.cfg()["sun_mult"])
+	var night := {"type": "item", "item": "fish_raw", "count": 1, "q": -1.0, "state": {}, "pos": pos}
+	check(not Spoilage.step_item(authority, night, 1.0, 1.0), "an hour of spoiling that doesn't show on the ground doesn't redraw it")
+	night["spoil"] = 0.999
+	check(Spoilage.step_item(authority, night, 1.0, 1.0), "but starting to spoil does")
 	check(absf(Spoilage.frac(day) - exp) < 0.0005, "food lying in the sun spoils %.1fx faster (%.4f, expected %.4f)" % [float(Spoilage.cfg()["sun_mult"]), Spoilage.frac(day), exp])
 	# Health: recovers while fed, watered, warm and rested; 0 is death.
 	var hv := Survival.new_vitals()
