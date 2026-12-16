@@ -109,6 +109,7 @@ func _run() -> void:
 	_test_m41_fat_and_marrow(_find_flat_site(346, 244))
 	_test_m41_raiders(_find_flat_site(346, 244))
 	_test_m41_bows(_find_flat_site(300, 300))
+	_test_m41_net_and_pit(_find_flat_site(312, 288))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_swimming()
@@ -365,7 +366,8 @@ func _test_textures() -> void:
 	var bad_models: Array[String] = []
 	var flat := func(_look: Array) -> Material: return StandardMaterial3D.new()
 	for tid in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "hammerstone",
-			"stone_hand_axe", "hafted_stone_axe", "stone_knife", "tongs", "fire_drill", "bow_drill"]:
+			"stone_hand_axe", "hafted_stone_axe", "stone_knife", "tongs", "fire_drill", "bow_drill",
+			"wooden_mallet", "club", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush"]:
 		var hm := HeldModels.build(tid, flat)
 		if hm == null or hm.get_child_count() == 0:
 			bad_models.append(tid)
@@ -392,6 +394,33 @@ func _test_textures() -> void:
 		if body == null or not (body.material_override is ShaderMaterial):
 			flat_pieces.append(pid)
 	check(flat_pieces.is_empty(), "mortar, bark box and storage pit are drawn with textures")
+	# Traps and the food, pelts and hides on a drying rack are textured too.
+	var tex_bad: Array[String] = []
+	for kind in ["snare", "deadfall", "fish_trap", "gorge_line"]:
+		var tid := em.add({"type": "trap", "kind": kind, "pos": Vector3.ZERO, "stack": {"item": kind}, "kept": [], "catch": "hare" if kind == "snare" else ""})
+		var tn: Node3D = ev._nodes.get(tid)
+		var tb: MeshInstance3D = null
+		if tn != null and tn.get_child_count() > 0:
+			tb = tn.get_child(tn.get_child_count() - 1) as MeshInstance3D
+		if tb == null or not (tb.material_override is ShaderMaterial):
+			tex_bad.append(kind)
+		if kind == "snare" and (tn == null or tn.find_child("Animal_hare", true, false) == null):
+			tex_bad.append("snare catch model")
+	for item in ["fish_raw", "meat_smoked", "cattail_root_dried", "nettle_tops", "hare_pelt_scraped", "wolf_pelt_scraped", "wolf_hide_bare", "birch_bark"]:
+		if not (ev._rack_look(item)[1] is ShaderMaterial):
+			tex_bad.append(item)
+	check(tex_bad.is_empty(), "traps, caught game and drying-rack pieces are textured (flat: %s)" % ", ".join(tex_bad))
+	# Kept beehives (log and bark) are textured, with bees about an occupied one.
+	var hive_bad: Array[String] = []
+	for hv in ["log_hive", "bark_hive"]:
+		var hid := em.add({"type": "beehive", "pos": Vector3.ZERO, "stack": Quality.make_stack(hv), "bees": true})
+		var hn: Node3D = ev._nodes.get(hid)
+		var hb: MeshInstance3D = null
+		if hn != null and hn.get_child_count() > 0:
+			hb = hn.get_child(hn.get_child_count() - 1) as MeshInstance3D
+		if hb == null or not (hb.material_override is ShaderMaterial) or hn.get_child_count() < 8:
+			hive_bad.append(hv)
+	check(hive_bad.is_empty(), "kept log and bark hives are drawn with textures (flat: %s)" % ", ".join(hive_bad))
 	# Every species has a jointed, textured wildlife model, alive and as a carcass.
 	var no_model: Array[String] = []
 	for sp in Animals.cfg("species"):
@@ -2764,7 +2793,8 @@ func _test_wear_slots() -> void:
 		made.append(addr)
 		return ItemSlot.new().setup(addr, true, hint))
 	ev.refresh(Inventory.create(), "male", EquipmentView.totals_text(vv, Inventory.worn_stacks(Inventory.create())))
-	check(made.size() == Inventory.WORN_SLOTS.size() and ev.model() != null, "the equipment view lays out every wear slot and shows the body")
+	check(made.size() == Inventory.WORN_SLOTS.size() + 3 and ev.model() != null, "the equipment view lays out every wear slot and belt loop and shows the body")
+	check(ev.belt_slots_shown() == 0, "with no belt on, no belt loops show")
 	check(ev.totals().contains("Mobility") and ev.totals().contains("warmth"), "the equipment view shows the clothing totals (%s)" % ev.totals().replace("\n", " / "))
 	ev.refresh(Inventory.create(), "female")
 	check(ev.model() != null and str(ev.model().get_meta("body", "")) == "female" and ev.body_pick().selected == 1, "picking the female body redraws it")
@@ -2827,6 +2857,8 @@ func _test_wear_death() -> void:
 	basket["dur"] = 1
 	GearWear.step(authority, 1, 2.0, 0.0)
 	check(inv["back"][0] == null and authority.entities.entities.size() == n0 + 1, "a worn-out basket breaks and spills what was in it")
+	_test_belt(inv)
+	_test_surroundings()
 	# The body choice is the player's own and goes through the authority.
 	authority.request_set_body(1, "female")
 	check(authority.body_of(1) == "female" and authority.request_set_body(1, "elf").get("ok", false) == false, "you can pick the female body; unknown bodies are refused")
@@ -2834,6 +2866,116 @@ func _test_wear_death() -> void:
 		authority.players[1][k] = saved_p[k]
 	authority.inventory_changed.emit(1)
 	PlayerSurvival.update_time_scale(authority)
+
+
+## Belt hang points and quick-draw (Block, Q41-42), HUD size (Q43).
+func _test_belt(inv: Dictionary) -> void:
+	print("-- belt: hang points, quick-draw, death; HUD size")
+	check(Belt.hang_count("cord_belt") == 2 and Belt.hang_count("leather_belt") == 3, "a cord belt has two loops, a leather belt three")
+	var bi := Inventory.WORN_SLOTS.find("belt")
+	inv["worn"][bi] = null
+	check(not Inventory.valid_address(inv, "belt:0") and Belt.quick_draw(inv) != "", "with no belt on there are no loops to hang on or draw from")
+	inv["worn"][bi] = Quality.make_stack("cord_belt")
+	check(Inventory.valid_address(inv, "belt:1") and not Inventory.valid_address(inv, "belt:2"), "a worn cord belt gives two loops (belt:0, belt:1)")
+	var stick := Quality.make_stack("stick")
+	check(Inventory.refuse(inv, "belt:0", stick) != "", "only tools hang on a belt (a stick is refused)")
+	var spade := Quality.make_stack("wooden_spade")
+	check(Inventory.refuse(inv, "belt:0", spade) != "", "a tool too heavy for the belt is refused")
+	var sel := Inventory.selected(inv)
+	var saved_hand = inv["hotbar"][sel]
+	inv["hotbar"][sel] = Quality.make_stack("stone_knife")
+	var w0 := Inventory.weight(inv)
+	check(Inventory.move(inv, "hotbar:%d" % sel, "belt:0") == "" and Inventory.get_slot(inv, "belt:0")["item"] == "stone_knife", "a knife moves onto a belt loop")
+	check(_approx(Inventory.weight(inv), w0), "a hung tool still counts in what you carry")
+	Belt.hangs(inv)[1] = Quality.make_stack("hammerstone")
+	check(Belt.quick_draw(inv) == "" and inv["hotbar"][sel]["item"] == "stone_knife", "X draws the knife into your empty hand")
+	check(Belt.quick_draw(inv) == "" and inv["hotbar"][sel]["item"] == "hammerstone" and Belt.hung_ids(inv).has("stone_knife"),
+		"X again hangs the knife back and draws the hammerstone")
+	inv["hotbar"][sel] = stick
+	check(Belt.quick_draw(inv) != "" and inv["hotbar"][sel] == stick, "a draw with a non-tool in hand is refused and changes nothing")
+	inv["hotbar"][sel] = null
+	var body := PlayerModel.build({"belt": "leather_belt", "hangs": ["stone_knife", "", "hammerstone"]})
+	check(body.has_node("hips/hang_0/tool") and body.has_node("hips/hang_2/tool") and body.has_node("hips/hang_1") and not body.has_node("hips/hang_1/tool"),
+		"hung tools show on the body at their loops")
+	body.free()
+	# Death: hung tools drop; the belt stays on.
+	var saved_p: Dictionary = authority.players[1].duplicate(true)
+	var n0: int = authority.entities.entities.size()
+	var hung := 0
+	for x in Belt.hangs(inv):
+		if x != null:
+			hung += 1
+	authority.players[1]["inv"] = inv
+	PlayerSurvival.die(authority, 1, "test")
+	var after := authority.inventory(1)
+	check(Inventory.worn_ids(after).get("belt", "") == "cord_belt" and Belt.hung_ids(after).count("") == 2 and authority.entities.entities.size() >= n0 + hung,
+		"after death the belt stays on and its tools lie where you fell")
+	for k in saved_p:
+		authority.players[1][k] = saved_p[k]
+	inv = authority.inventory(1)
+	inv["hotbar"][sel] = saved_hand
+	# The request goes through the authority.
+	inv["worn"][bi] = Quality.make_stack("leather_belt")
+	Belt.hangs(inv)[0] = Quality.make_stack("tongs")
+	var held_before = inv["hotbar"][sel]
+	inv["hotbar"][sel] = null
+	check(authority.request_quick_draw(1).get("ok", false) and inv["hotbar"][sel] != null and inv["hotbar"][sel]["item"] == "tongs", "request_quick_draw draws through the authority")
+	inv["hotbar"][sel] = held_before
+	inv["worn"][bi] = null
+	# HUD size (a player setting; tests never persist it).
+	var was := UiScale.value()
+	UiScale.set_value(1.3, false)
+	UiScale.apply(get_root())
+	check(_approx(get_root().content_scale_factor, 1.3) and UiScale.setting_name() == "130%", "the HUD size setting scales the interface (130%)")
+	check(_approx(UiScale.next_step(), 1.5), "the HUD size button steps to the next size")
+	UiScale.set_value(was, false)
+	UiScale.apply(get_root())
+
+
+## Structure class and the Surroundings panel (Block's shelter decisions,
+## "Player feedback"): a quick roof and wall check, first draft.
+func _test_surroundings() -> void:
+	print("-- surroundings: structure class, weather, date, region")
+	var w: VoxelWorld = authority.world
+	var bx := 300
+	var bz := 300
+	var feet := w.surface_block_y(bx, bz) + 1
+	var pos := Vector3(bx + 0.5, feet, bz + 0.5)
+	var changed: Array = []
+	var put := func(x: int, y: int, z: int, m: int) -> void:
+		changed.append([Vector3i(x, y, z), w.get_block(x, y, z)])
+		w.set_block(x, y, z, m)
+	# Clear the air around the spot first (within the 12 m scan).
+	for dx in range(-13, 14):
+		for dz in range(-13, 14):
+			for dy in range(0, 15):
+				if w.get_block(bx + dx, feet + dy, bz + dz) != VoxelDefs.AIR:
+					put.call(bx + dx, feet + dy, bz + dz, VoxelDefs.AIR)
+	var s0 := Shelters.evaluate(w, pos)
+	check(s0["class"] == "none" and s0["name"] == "Open air" and not (s0["next"] as Array).is_empty(), "standing in the open is open air, and the next tier (a roof) is listed")
+	put.call(bx, feet + 3, bz, VoxelDefs.LIMESTONE)
+	var s1 := Shelters.evaluate(w, pos)
+	check(s1["class"] == "covered" and int(s1["roof_m"]) == 3, "a roof overhead makes it covered")
+	put.call(bx + 2, feet, bz, VoxelDefs.LIMESTONE)
+	put.call(bx - 2, feet + 1, bz, VoxelDefs.LIMESTONE)
+	check(Shelters.evaluate(w, pos)["class"] == "covered", "a roof with two walls is still only covered")
+	put.call(bx, feet, bz + 2, VoxelDefs.LIMESTONE)
+	var s3 := Shelters.evaluate(w, pos, true)
+	check(s3["class"] == "partial" and int(s3["walls"]) == 3 and str(s3["next"][0]).begins_with("Shelter"), "a roof and three walls make a partial shelter; the next tier asks for sealed walls")
+	check(str(s3.get("cellar", "")).begins_with("Cellar") and str(s3["smokehouse"]).begins_with("Smokehouse"), "cellar and smokehouse requirements are listed")
+	check(Shelters.evaluate(w, pos + Vector3(0, 13, 0))["class"] == "none", "a roof more than 12 m up doesn't count")
+	var old: Vector3 = authority.players[1]["pos"]
+	authority.players[1]["pos"] = pos
+	var r := Surroundings.report(authority, 1)
+	var t := Surroundings.text(r)
+	check(r["season"] == "Early spring" and r["weather"] != "" and Surroundings.BIOME_NAMES.has(r["biome"]) and int(r["day"]) >= 1,
+		"the surroundings report gives weather, season, day and biome")
+	check(t.contains("Partial shelter") and t.contains("Weather") and t.contains("Region"), "the surroundings text names the structure, weather and region")
+	authority.players[1]["pos"] = old
+	changed.reverse()
+	for c in changed:
+		var b: Vector3i = c[0]
+		w.set_block(b.x, b.y, b.z, int(c[1]))
 
 
 func _test_debug_time() -> void:
@@ -6987,3 +7129,82 @@ func _test_m41_raiders(site: Vector3i) -> void:
 	cfg["base_chance"] = base
 	_put_player(saved_pos)
 
+
+func _test_m41_net_and_pit(site: Vector3i) -> void:
+	print("-- M4.1 fishing net and pit trap")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the net and pit tests")
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	var saved_hours := clock.hours
+	authority.survival_frozen = true
+	_put_player(Vector3(site.x + 0.5, site.y + 1, site.z + 2.5))
+	# The net: much cordage, bark floats, stone sinkers.
+	var net := Crafting.output_stack({"src": Quality.make_stack("cordage"), "recipe": "fishing_net", "taken": {}, "surface": "ground"}, {}, "", 50.0)
+	check(net.get("item", "") == "fishing_net" and int(GameData.recipe("fishing_net")["stages"][0]["uses"]["cordage"]) + 1 >= 12 and Traps.in_water("fishing_net"),
+		"12 cordage, bark floats and stone sinkers make a fishing net, set in water")
+	check(float(Traps.kind_cfg("fishing_net")["catch"]["trout"]) > float(Traps.kind_cfg("fish_trap")["catch"]["trout"]), "a net catches more often than a basket trap")
+	var counts := {}
+	for h in 40:
+		counts[Traps.catch_count(77, {"kind": "fishing_net", "caught_h": float(h)})] = true
+	check(counts.has(1) and (counts.has(2) or counts.has(3)) and not counts.has(0) and not counts.has(4), "a net brings in 1 to 3 fish at once (%s)" % str(counts.keys()))
+	var spot = null
+	for z in range(0, world.size_blocks.z, 4):
+		for x in range(0, world.size_blocks.x, 4):
+			spot = Animals.water_spot(authority, x + 0.5, z + 0.5, 0.6)
+			if spot != null:
+				break
+		if spot != null:
+			break
+	_clear_inv()
+	authority.give_stack(1, net)
+	_select("fishing_net")
+	_put_player((spot as Vector3) + Vector3(0.8, 0, 0))
+	var r := authority.request_place(1, "", {"kind": "water", "position": spot, "micro": Vector3i(floori(spot.x * 2), floori(spot.y * 2), floori(spot.z * 2))})
+	var nid := int(r.get("id", -1))
+	var nt := entities.get_entity(nid)
+	var hours := 0
+	while str(nt.get("catch", "")) == "" and hours < 200:
+		clock.hours += 1.0
+		Traps.step(authority, nid, nt)
+		hours += 1
+	r = authority.request_interact(1, {"kind": "entity", "id": nid})
+	var got: Array = r.get("carcasses", [])
+	check(r.get("action", "") == "take_catch" and got.size() >= 1 and got.size() <= 3 and entities.get_entity(int(got[0])).get("type", "") == "carcass",
+		"the set net catches trout within %d game hours and E hauls in %d" % [hours, got.size()])
+	for cid in got:
+		entities.remove(int(cid))
+	entities.remove(nid)
+	# The pit: a pit cover from sticks and leaf litter, laid over a dug pit.
+	_put_player(Vector3(site.x + 0.5, site.y + 1, site.z + 2.5))
+	var cover := Crafting.output_stack({"src": Quality.make_stack("stick"), "recipe": "pit_cover", "taken": {}, "surface": "ground"}, {}, "", 50.0)
+	check(cover.get("item", "") == "pit_cover" and Traps.is_trap_item("pit_cover"), "sticks and leaf litter make a pit cover")
+	_clear_inv()
+	authority.give_stack(1, cover)
+	_select("pit_cover")
+	r = authority.request_place(1, "", _top_target(site))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("deeper"), "a pit cover needs a pit dug first")
+	var top := 2 * (site.y + 1)
+	for dx in 2:
+		for dz in 2:
+			for y in range(top - 3, top):
+				world.set_micro(2 * site.x + dx, y, 2 * site.z + dz, VoxelDefs.AIR)
+	var floor_mc := Vector3i(2 * site.x, top - 4, 2 * site.z)
+	r = authority.request_place(1, "", {"kind": "voxel", "micro": floor_mc, "normal": Vector3i(0, 1, 0), "position": GameAuthority.micro_center(floor_mc)})
+	check(r.get("ok", false) and authority.count_item(1, "pit_cover") == 0, "laid over a 1.5 m pit, the cover sets a pit trap (%s)" % r.get("reason", ""))
+	var pid_ := int(r.get("id", -1))
+	var pt := entities.get_entity(pid_)
+	check(absf(float((pt.get("pos", Vector3.ZERO) as Vector3).y) - float(site.y + 1)) < 0.01, "the cover lies level with the ground, hiding the pit")
+	hours = 0
+	while str(pt.get("catch", "")) == "" and hours < 600:
+		clock.hours += 1.0
+		Traps.step(authority, pid_, pt)
+		hours += 1
+	check(["wolf", "hare"].has(str(pt.get("catch", ""))), "something falls into the pit within %d game hours (%s)" % [hours, pt.get("catch", "")])
+	entities.remove(pid_)
+	for dx in 2:
+		for dz in 2:
+			for y in range(top - 3, top):
+				world.set_micro(2 * site.x + dx, y, 2 * site.z + dz, VoxelDefs.DIRT)
+	_clear_inv()
+	clock.hours = saved_hours
+	_put_player(saved_pos)
+	authority.survival_frozen = false

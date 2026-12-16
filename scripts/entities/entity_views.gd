@@ -756,9 +756,9 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			_animal_mesh(e, root, mi, mat, true)
 			root.rotation.y = float(e.get("yaw", 0.0))
 		"trap":
-			_trap_mesh(e, root, mi, mat)
+			wood = _trap_mesh(e, root, mi, mat)
 		"beehive":
-			_hive_mesh(e, root, mi, mat)
+			wood = _hive_mesh(e, root, mi, mat)
 	mi.material_override = wood if wood != null else mat
 	root.add_child(mi)
 	add_child(root)
@@ -997,61 +997,195 @@ func _mortar_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 	return _surf("surface.stone", mat.albedo_color, STONE_TINT, 3.0)
 
 
-## A kept hive standing upright: a log or bark cylinder with a cap and a dark
-## entrance at the foot.
-func _hive_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
-	var log_hive := str((e["stack"] as Dictionary)["item"]) == "log_hive"
+## A kept hive standing upright. The log hive is a hollowed length of raw
+## timber in its own bark; the bark hive a roll of birch bark with an
+## overlapping seam. Both carry a birch-bark lid lashed down with spruce root
+## and a dark entrance at the foot; an occupied hive has bees about the door
+## and a honey-stained entrance.
+func _hive_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
+	var st: Dictionary = e["stack"]
+	var log_hive := str(st["item"]) == "log_hive"
+	var species := "oak"
+	for p: Dictionary in st.get("parts", []):
+		if BlockTextures.entity_layer("bark." + str(p.get("material", ""))) >= 0:
+			species = str(p["material"])
+			break
+	var r := 0.17 if log_hive else 0.14
+	var h := 0.55 if log_hive else 0.5
 	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.17 if log_hive else 0.14
-	cyl.bottom_radius = cyl.top_radius
-	cyl.height = 0.55 if log_hive else 0.5
+	cyl.top_radius = r
+	cyl.bottom_radius = r * (1.04 if log_hive else 1.0)
+	cyl.height = h
+	cyl.radial_segments = 14
 	mi.mesh = cyl
-	mi.position = Vector3(0, cyl.height * 0.5, 0)
+	mi.position = Vector3(0, h * 0.5, 0)
 	mat.albedo_color = Color(0.45, 0.35, 0.24) if log_hive else Color(0.86, 0.82, 0.72)
-	var cap := MeshInstance3D.new()
-	var cc := CylinderMesh.new()
-	cc.top_radius = cyl.top_radius * 0.9
-	cc.bottom_radius = cyl.top_radius * 1.15
-	cc.height = 0.05
-	cap.mesh = cc
-	var capm := StandardMaterial3D.new()
-	capm.albedo_color = Color(0.72, 0.66, 0.55)
-	cap.material_override = capm
-	cap.position = Vector3(0, cyl.height + 0.025, 0)
-	root.add_child(cap)
+	var body: Material
+	if log_hive:
+		body = _surf("bark." + species, mat.albedo_color, Color(0.74, 0.68, 0.6), 7.0)
+	else:
+		body = _surf("bark.birch", mat.albedo_color, Color(0.7, 0.67, 0.6), 5.0)
+	var lid_bark := _surf("bark.birch", Color(0.84, 0.8, 0.7), Color(0.66, 0.63, 0.57), 5.0)
+	var root_cord := _surf("surface.tinder", Color(0.5, 0.36, 0.24), Color(0.6, 0.44, 0.32), 10.0)
+	# Lid: a bark disc a little wider than the body.
+	var lid := MeshInstance3D.new()
+	var lm := CylinderMesh.new()
+	lm.top_radius = r * 1.12
+	lm.bottom_radius = r * 1.14
+	lm.height = 0.025
+	lm.radial_segments = 14
+	lid.mesh = lm
+	lid.position = Vector3(0, h + 0.012, 0)
+	lid.rotation.y = 0.4
+	lid.material_override = lid_bark
+	root.add_child(lid)
+	if log_hive:
+		# Two root lashings cross the lid and run down the sides to a band.
+		for a: float in [0.0, PI * 0.5]:
+			var strap := MeshInstance3D.new()
+			var sm := BoxMesh.new()
+			sm.size = Vector3(r * 2.26, 0.012, 0.014)
+			strap.mesh = sm
+			strap.position = Vector3(0, h + 0.03, 0)
+			strap.rotation.y = a
+			strap.material_override = root_cord
+			root.add_child(strap)
+			for side: float in [-1.0, 1.0]:
+				var drop := MeshInstance3D.new()
+				var dm2 := BoxMesh.new()
+				dm2.size = Vector3(0.012, 0.13, 0.014)
+				drop.mesh = dm2
+				drop.position = Vector3(cos(a) * side * (r + 0.008), h - 0.04, -sin(a) * side * (r + 0.008))
+				drop.material_override = root_cord
+				root.add_child(drop)
+		var band := MeshInstance3D.new()
+		var bt := TorusMesh.new()
+		bt.inner_radius = r * 1.02
+		bt.outer_radius = r * 1.02 + 0.014
+		band.mesh = bt
+		band.position = Vector3(0, h - 0.1, 0)
+		band.material_override = root_cord
+		root.add_child(band)
+	else:
+		# The overlapping seam of the rolled bark, and two root lashings.
+		var seam := MeshInstance3D.new()
+		var sem := BoxMesh.new()
+		sem.size = Vector3(0.06, h * 0.98, 0.016)
+		seam.mesh = sem
+		seam.position = Vector3(r * 0.5, h * 0.5, r * 0.87)
+		seam.rotation.y = PI / 6.0
+		seam.material_override = body
+		root.add_child(seam)
+		for y: float in [0.12, h - 0.1, h + 0.006]:
+			var band := MeshInstance3D.new()
+			var bt := TorusMesh.new()
+			var br := r * (1.12 if y > h else 1.01)
+			bt.inner_radius = br
+			bt.outer_radius = br + 0.013
+			band.mesh = bt
+			band.position = Vector3(0, y, 0)
+			band.material_override = root_cord
+			root.add_child(band)
 	var door := MeshInstance3D.new()
 	var dm := BoxMesh.new()
-	dm.size = Vector3(0.07, 0.04, 0.02)
+	dm.size = Vector3(0.07, 0.04, 0.012)
 	door.mesh = dm
 	var doorm := StandardMaterial3D.new()
-	doorm.albedo_color = Color(0.08, 0.06, 0.04)
-	if bool(e.get("bees", false)):
-		doorm.albedo_color = Color(0.35, 0.25, 0.08)   # busy, honey-stained entrance
+	doorm.albedo_color = Color(0.06, 0.045, 0.03)
+	doorm.roughness = 1.0
+	var bees := bool(e.get("bees", false))
+	if bees:
+		doorm.albedo_color = Color(0.3, 0.2, 0.07)   # busy, honey-stained entrance
+		doorm.roughness = 0.5
 	door.material_override = doorm
-	door.position = Vector3(0, 0.07, cyl.top_radius + 0.005)
+	door.position = Vector3(0, 0.07, r + 0.001)
 	root.add_child(door)
+	if bees:
+		var bee_mat := StandardMaterial3D.new()
+		bee_mat.albedo_color = Color(0.2, 0.15, 0.06)
+		var bee_mesh := BoxMesh.new()
+		bee_mesh.size = Vector3(0.009, 0.007, 0.014)
+		for i in 6:
+			var bee := MeshInstance3D.new()
+			bee.mesh = bee_mesh
+			bee.material_override = bee_mat
+			var ang := -0.9 + 0.36 * i
+			bee.position = Vector3(sin(ang) * (r + 0.05 + 0.03 * (i % 3)), 0.06 + 0.035 * ((i * 7) % 4), cos(ang) * (r + 0.05 + 0.03 * (i % 3)))
+			bee.rotation.y = ang * 2.0
+			root.add_child(bee)
+	return body
 
 
-## A set trap (M4.1 first draft, flat colours): a stake and noose, a
-## propped stone, a long basket, or a line on a stake; a catch shows beside it.
-func _trap_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
+## A set trap: a snare (stake and cord noose), a deadfall (a flat stone
+## propped on a figure-4 of sticks), a basket fish trap (woven withies with a
+## dark funnel mouth) or a gorge line (stake and line into the water). A
+## catch lies beside it as the animal's carcass model.
+func _trap_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
+	var body: Material = null
+	var stick := _surf("bark.pine", Color(0.55, 0.44, 0.3), Color.WHITE, 6.0)
+	var cord := _surf("surface.tinder", Color(0.5, 0.42, 0.3), Color(0.6, 0.52, 0.4), 10.0)
 	match str(e["kind"]):
 		"fish_trap":
 			var c := CylinderMesh.new()
 			c.top_radius = 0.12
 			c.bottom_radius = 0.22
 			c.height = 0.8
+			c.radial_segments = 14
 			mi.mesh = c
 			mi.rotation.z = PI * 0.5
 			mat.albedo_color = Color(0.55, 0.5, 0.32)
+			body = _surf("surface.weave", mat.albedo_color, Color.WHITE, 6.0)
+			var mouth := MeshInstance3D.new()
+			var mm := CylinderMesh.new()
+			mm.top_radius = 0.04
+			mm.bottom_radius = 0.2
+			mm.height = 0.25
+			mouth.mesh = mm
+			mouth.rotation.z = PI * 0.5
+			mouth.position = Vector3(0.28, 0, 0)
+			var dm := StandardMaterial3D.new()
+			dm.albedo_color = Color(0.16, 0.13, 0.1)
+			mouth.material_override = dm
+			root.add_child(mouth)
+			root.add_child(_stick_between(Vector3(-0.44, -0.25, 0), Vector3(-0.44, 0.35, 0), 0.02, stick))
+		"fishing_net":
+			var b := BoxMesh.new()
+			b.size = Vector3(1.6, 0.03, 0.12)
+			mi.mesh = b
+			mat.albedo_color = Color(0.62, 0.58, 0.44)
+			body = cord
+		"pit_cover":
+			var b := BoxMesh.new()
+			b.size = Vector3(1.0, 0.06, 1.0)
+			mi.mesh = b
+			mi.position = Vector3(0, -0.03, 0)
+			mat.albedo_color = Color(0.42, 0.33, 0.21)
+			body = stick
 		"deadfall":
 			var b := BoxMesh.new()
 			b.size = Vector3(0.4, 0.08, 0.3)
 			mi.mesh = b
-			mi.position = Vector3(0, 0.22, 0)
-			mi.rotation.x = 0.35
+			mi.position = Vector3(0, 0.12, -0.04)
+			mi.rotation.x = 0.55
 			mat.albedo_color = Color(0.55, 0.53, 0.5)
+			body = _surf("surface.stone", mat.albedo_color, STONE_TINT, 4.0)
+			# Figure-4 trigger under the raised edge: upright, diagonal, bait bar.
+			root.add_child(_stick_between(Vector3(0.0, 0.0, 0.1), Vector3(0.0, 0.2, 0.1), 0.01, stick))
+			root.add_child(_stick_between(Vector3(-0.12, 0.02, 0.02), Vector3(0.02, 0.24, 0.12), 0.009, stick))
+			root.add_child(_stick_between(Vector3(-0.16, 0.06, 0.06), Vector3(0.14, 0.06, 0.06), 0.008, stick))
+		"gorge_line":
+			var c := CylinderMesh.new()
+			c.top_radius = 0.015
+			c.bottom_radius = 0.02
+			c.height = 0.5
+			mi.mesh = c
+			mi.position = Vector3(0, 0.25, 0)
+			mi.rotation.z = -0.35
+			mat.albedo_color = Color(0.55, 0.44, 0.3)
+			body = stick
+			root.add_child(_stick_between(Vector3(0.18, 0.46, 0), Vector3(0.55, -0.3, 0.0), 0.003, cord))
 		_:
+			# Snare: a stake with a cord noose held open beside it.
 			var c := CylinderMesh.new()
 			c.top_radius = 0.015
 			c.bottom_radius = 0.02
@@ -1059,20 +1193,25 @@ func _trap_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMa
 			mi.mesh = c
 			mi.position = Vector3(0, 0.17, 0)
 			mat.albedo_color = Color(0.55, 0.44, 0.3)
+			body = stick
+			root.add_child(_stick_between(Vector3(0, 0.3, 0), Vector3(0.1, 0.18, 0), 0.004, cord))
+			var loop := MeshInstance3D.new()
+			var tm := TorusMesh.new()
+			tm.inner_radius = 0.07
+			tm.outer_radius = 0.078
+			tm.rings = 16
+			tm.ring_segments = 4
+			loop.mesh = tm
+			loop.rotation.z = PI * 0.5
+			loop.position = Vector3(0.1, 0.1, 0)
+			loop.material_override = cord
+			root.add_child(loop)
 	if str(e.get("catch", "")) != "":
-		var cm := MeshInstance3D.new()
-		var cap := CapsuleMesh.new()
-		var sz := Animals.size_of({"species": e["catch"]})
-		cap.radius = sz.z * 0.5
-		cap.height = maxf(sz.x, sz.z + 0.01)
-		cm.mesh = cap
-		cm.rotation.z = PI * 0.5
-		cm.position = Vector3(0.3, sz.z * 0.5, 0)
-		var cmat := StandardMaterial3D.new()
-		var col: Array = Animals.spec(e["catch"]).get("color", [0.5, 0.45, 0.4])
-		cmat.albedo_color = Color(float(col[0]), float(col[1]), float(col[2]))
-		cm.material_override = cmat
-		root.add_child(cm)
+		var cm := AnimalModels.build({"type": "carcass", "species": e["catch"], "step": 0, "spoil": 0.0})
+		if cm != null:
+			cm.position = Vector3(0.0, 0.0, 0.35)
+			root.add_child(cm)
+	return body
 
 
 ## A simple body and head per animal (M4.1 first draft, flat colour);
@@ -1207,16 +1346,52 @@ func _rack_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	bar.position = Vector3(0, 0.85, 0)
 	bar.scale = Vector3(1.0, 1.1, 1.0)
 	root.add_child(bar)
-	var n := DryingRacks.piece_count(e)
-	var bark := _surf("bark.birch", Color(0.88, 0.86, 0.8), Color(0.85, 0.85, 0.85), 4.0)
-	var box := BoxMesh.new()
-	box.size = Vector3(0.06, 0.3, 0.01)
-	for i in n:
-		var b := MeshInstance3D.new()
-		b.mesh = box
-		b.material_override = bark
-		b.position = Vector3(-0.38 + 0.07 * (i % 12), 0.7, 0.0)
-		root.add_child(b)
+	# Each hung piece is drawn as what it is, left to right along the bar.
+	var x := -0.4
+	var row := 0
+	for st in e["stacks"]:
+		var item := String(st["item"])
+		var look := _rack_look(item)
+		var size: Vector3 = look[0]
+		for k in int(st["count"]):
+			if x + size.x > 0.42:
+				x = -0.4
+				row += 1
+			var b := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = size
+			b.mesh = bm
+			b.material_override = look[1]
+			b.position = Vector3(x + size.x * 0.5, 0.85 - 0.02 - size.y * 0.5, 0.035 * row)
+			b.rotation.y = 0.12 if k % 2 == 0 else -0.08
+			root.add_child(b)
+			x += size.x + 0.012
+
+
+## How one piece on a drying rack looks: [size, material]. Fish hang split
+## open, meat in strips, roots and nettle in small bundles, pelts and hides
+## as sheets over the bar; dried food darker, smoked browner.
+func _rack_look(item: String) -> Array:
+	var tint := Color.WHITE
+	if item.contains("smoked"):
+		tint = Color(0.62, 0.5, 0.38)
+	elif item.contains("dried") or item.contains("dry"):
+		tint = Color(0.72, 0.64, 0.56)
+	if item.contains("fish"):
+		return [Vector3(0.07, 0.24, 0.012), _surf("surface.skin_trout", Color(0.5, 0.48, 0.38), Color(0.74, 0.68, 0.52) * tint, 7.0)]
+	if item.contains("meat"):
+		return [Vector3(0.05, 0.2, 0.01), _surf("surface.flesh", Color(0.45, 0.2, 0.18), Color(0.6, 0.53, 0.5) * tint, 6.0)]
+	if item.contains("cattail"):
+		return [Vector3(0.04, 0.2, 0.03), _surf("detail.wood", Color(0.66, 0.58, 0.46), Color(0.7, 0.62, 0.5) * tint, 8.0)]
+	if item.contains("nettle"):
+		return [Vector3(0.07, 0.18, 0.03), _surf("surface.tinder", Color(0.3, 0.42, 0.2), Color(0.34, 0.46, 0.24) * tint, 8.0)]
+	if item.contains("wolf") and item.contains("pelt"):
+		return [Vector3(0.36, 0.5, 0.015), _surf("surface.fur_wolf", Color(0.42, 0.4, 0.37), Color(0.72, 0.7, 0.68), 3.5)]
+	if item.contains("pelt"):
+		return [Vector3(0.14, 0.3, 0.012), _surf("surface.fur_hare", Color(0.55, 0.47, 0.36), Color.WHITE, 7.0)]
+	if item.contains("hide") or item.contains("rawhide") or item.contains("leather"):
+		return [Vector3(0.3, 0.42, 0.01), _surf("detail.soft", Color(0.7, 0.6, 0.46), Color(0.8, 0.68, 0.5), 4.0)]
+	return [Vector3(0.06, 0.3, 0.01), _surf("bark.birch", Color(0.88, 0.86, 0.8), Color(0.85, 0.85, 0.85), 4.0)]
 
 
 ## A stick from a to b (local positions) with radius r.

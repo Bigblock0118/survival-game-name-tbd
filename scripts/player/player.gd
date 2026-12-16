@@ -119,6 +119,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.keycode == KEY_F:
 			authority.request_offhand_swap(player_id)
 			_tool_changed()
+		elif event.keycode == KEY_X:
+			authority.request_quick_draw(player_id)
+			_tool_changed()
 		elif event.keycode == KEY_V:
 			flying = not flying
 			velocity = Vector3.ZERO
