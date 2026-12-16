@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://rdkw2rbwmclx"
+path="res://.godot/imported/surface_fur_hare.png-8b99564ec19818b400e1049d82b57acf.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_fur_hare.png"
+dest_files=["res://.godot/imported/surface_fur_hare.png-8b99564ec19818b400e1049d82b57acf.image"]
+
+[params]
+
