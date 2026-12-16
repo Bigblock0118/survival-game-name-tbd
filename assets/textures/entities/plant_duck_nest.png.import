@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dgv3ye66dnvon"
+path="res://.godot/imported/plant_duck_nest.png-8f88acc826a899c18c7f8c58ff565522.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_duck_nest.png"
+dest_files=["res://.godot/imported/plant_duck_nest.png-8f88acc826a899c18c7f8c58ff565522.image"]
+
+[params]
+

@@ -10,9 +10,9 @@
 	},
 
 	"body": {
-		"_about": "Core temperature. Below comfort_c (the coldest air you are comfortable in with your starting clothes) you lose cool_per_c_hour for every degree below it. Work and walking make heat; shivering starts below shiver_below and makes heat but burns food and tires you. Above comfort you warm back toward normal_c. warmth (fire in M4, shelter in M5) adds degrees to the air you feel.",
+		"_about": "Core temperature. Below comfort_c (the coldest air you are comfortable in with nothing on; the rough fibre starting clothes take about 1 degree off, Block Q61) you lose cool_per_c_hour for every degree below it. Work and walking make heat; shivering starts below shiver_below and makes heat but burns food and tires you. Above comfort you warm back toward normal_c. warmth (fire in M4, shelter in M5) adds degrees to the air you feel.",
 		"normal_c": 37.0,
-		"comfort_c": 10.0,
+		"comfort_c": 11.0,
 		"cool_per_c_hour": 0.13,
 		"warm_per_hour": 1.5,
 		"exertion_heat_per_hour": 1.0,

@@ -12,6 +12,10 @@ extends RefCounted
 ##               back is the ninth). A new player wears the rough fibre
 ##               starting clothes (decided by Block). Worn clothing is not in
 ##               AREAS, so crafting and auto-pickup never take or fill it.
+##   offhand:0   what the other hand holds (Hands): any one-handed item, such
+##               as a wooden slab map read as a minimap. Not in AREAS, so
+##               crafting, counting and auto-pickup leave it alone; it still
+##               weighs and drops on death.
 ##   pack:N      the slots of the worn container (its contents travel with it).
 ##   store:N     the slots of placed storage the player has open (Storage).
 ##               Only in a view from Storage.view: the authority adds the
@@ -31,7 +35,7 @@ static func create() -> Dictionary:
 	GameData.ensure_loaded()
 	var bar := []
 	bar.resize(int(GameData.inventory_cfg().get("hotbar", 6)))
-	return {"hotbar": bar, "back": [null], "worn": starting_clothes(), "sel": 0}
+	return {"hotbar": bar, "back": [null], "worn": starting_clothes(), "offhand": [null], "sel": 0}
 
 
 ## The rough fibre clothes every player starts in (decided by Block): items
@@ -115,8 +119,8 @@ static func valid_address(inv: Dictionary, addr: String) -> bool:
 	var a := area_of(addr)
 	var i := index_of(addr)
 	match a:
-		"hotbar", "back":
-			return i >= 0 and i < (inv[a] as Array).size()
+		"hotbar", "back", "offhand":
+			return inv.has(a) and i >= 0 and i < (inv[a] as Array).size()
 		"worn":
 			return inv.has("worn") and i >= 0 and i < (inv["worn"] as Array).size()
 		"pack":
@@ -171,6 +175,11 @@ static func refuse(inv: Dictionary, addr: String, st: Dictionary) -> String:
 			var slot: String = WORN_SLOTS[index_of(addr)]
 			if str(d.get("wear", "")) != slot:
 				return "%s isn't worn there (%s)." % [name, WORN_NAMES[slot].to_lower()]
+		"offhand":
+			if bool(d.get("two_handed", false)):
+				return "%s takes both hands: it can't be held in the off-hand." % name
+			if d.has("container"):
+				return "Wear a basket on your back, not in your hand."
 		"pack":
 			if d.has("container"):
 				return "A container doesn't go inside a container."
@@ -218,8 +227,8 @@ static func stack_weight(st: Variant) -> float:
 
 static func weight(inv: Dictionary) -> float:
 	var w := 0.0
-	for a in AREAS:
-		for st in inv[a]:
+	for a in AREAS + ["offhand"]:
+		for st in inv.get(a, []):
 			w += stack_weight(st)
 	for st in inv.get("worn", []):
 		w += stack_weight(st)
@@ -432,7 +441,7 @@ static func quick_move(inv: Dictionary, from: String) -> String:
 					targets = _area_addrs(inv, "pack")
 				else:
 					targets = _area_addrs(inv, "hotbar")
-			"back":
+			"back", "offhand":
 				targets = _area_addrs(inv, "hotbar")
 			"worn":
 				targets = _area_addrs(inv, "pack") + _area_addrs(inv, "hotbar")   # take it off

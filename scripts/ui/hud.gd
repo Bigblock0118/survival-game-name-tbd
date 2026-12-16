@@ -20,6 +20,10 @@ Scoop       hold E on loose material (by hand, whatever you hold)
 Pick up     E on an item on the ground; E on nettles or tall grass
             gathers them
 Drop        Q drops one, Ctrl+Q the whole stack
+Off-hand    F swaps what you hold with your off-hand; two-handed work
+            (knapping, carving, felling, long tools) needs it empty
+Maps        hold R with a map in hand to mark what's around you;
+            M reads it; a wooden slab map in the off-hand is a minimap
 Inventory   Tab: drag to move, Ctrl+drag moves one,
             Shift+click sends hotbar <-> basket, right-click splits
 Guide       G: field guide (recipes, materials, how things work)
@@ -101,6 +105,10 @@ var _held_use: Label
 var _held_time := 0.0
 var _held_key := ""
 var _basket_slot: ItemSlot
+var _offhand_slot: ItemSlot
+var _minimap: PanelContainer
+var _minimap_canvas: MapCanvas
+var _minimap_label: Label
 var _basket_label: Label
 var _load_label: Label
 var _load_bar: ProgressBar
@@ -142,6 +150,7 @@ func _init() -> void:
 	_build_target()
 	_build_hotbar()
 	_build_messages()
+	_build_minimap()
 	_perf = _label(_root, 13)
 	_perf.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_perf.position = Vector2(-420, 12)
@@ -323,6 +332,17 @@ func _build_hotbar() -> void:
 	_hotbar.add_theme_constant_override("separation", 4)
 	_hotbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mid.add_child(_hotbar)
+	# Off-hand (right of the hotbar; F swaps it with the held item).
+	var oh := VBoxContainer.new()
+	oh.add_theme_constant_override("separation", 2)
+	oh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	oh.alignment = BoxContainer.ALIGNMENT_END
+	bottom.add_child(oh)
+	_offhand_slot = ItemSlot.new().setup("offhand:0", false, "F")
+	oh.add_child(_offhand_slot)
+	var oh_label := _label(oh, 11)
+	oh_label.text = "Off-hand"
+	oh_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	# Load (right of the hotbar).
 	var ld := VBoxContainer.new()
 	ld.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -350,6 +370,36 @@ func _build_messages() -> void:
 	_msg_box.alignment = BoxContainer.ALIGNMENT_END
 	_msg_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_msg_box)
+
+
+## The minimap, top right: a live map held in the off-hand (Maps).
+func _build_minimap() -> void:
+	_minimap = _panel(_root)
+	_minimap.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_minimap.position = Vector2(-236, 12)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 2)
+	_minimap.add_child(box)
+	_minimap_canvas = MapCanvas.new()
+	_minimap_canvas.custom_minimum_size = Vector2(210, 210)
+	box.add_child(_minimap_canvas)
+	_minimap_label = _label(box, 11, false)
+	_minimap_label.modulate = Color(1, 1, 1, 0.7)
+	_minimap.visible = false
+
+
+## Show the off-hand map ({} hides the minimap).
+func set_minimap(v: Dictionary) -> void:
+	_minimap.visible = not v.is_empty()
+	if v.is_empty():
+		return
+	_minimap_canvas.show_view(v)
+	var nm := str(v.get("name", ""))
+	_minimap_label.text = "%s%s  ·  M to open" % [nm + "  ·  " if nm != "" else "", Units.length(float(v["side"]), 0)]
+
+
+func minimap_visible() -> bool:
+	return _minimap.visible
 
 
 func _build_help() -> void:
@@ -565,7 +615,7 @@ static func _stage_color(st: Dictionary) -> Color:
 
 
 ## Survival meters from the player's vitals and the air they feel.
-func set_vitals(v: Dictionary, air_c: float, felt_c: float, warmth: Dictionary, worn: Array = []) -> void:
+func set_vitals(v: Dictionary, air_c: float, felt_c: float, warmth: Dictionary, worn: Variant = null) -> void:
 	var b := Survival.cfg("body")
 	var lo := float(b["fatal_below"])
 	var hi := float(b["normal_c"])
@@ -681,6 +731,7 @@ func set_inventory(inv: Dictionary) -> void:
 	_held_use.visible = _held_use.text != ""
 	var back = inv["back"][0]
 	_basket_slot.show_stack(back)
+	_offhand_slot.show_stack(Inventory.get_slot(inv, "offhand:0"))
 	_basket_label.text = "No basket" if back == null else "Basket %d/%d" % [Inventory.used_slots(back), (back["contents"] as Array).size()]
 
 
