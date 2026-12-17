@@ -402,6 +402,9 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	snap["box_first"] = t["box_first"]
 	snap["box_count"] = t["box_count"]
 	snap["boxes"] = t["boxes"]
+	snap["slope_first"] = t["slope_first"]
+	snap["slope_count"] = t["slope_count"]
+	snap["slopes"] = t["slopes"]
 	snap["below_world"] = cc.y == 0
 	snap["tex"] = BlockTextures.mesh_table()   # read-only on the worker thread
 	return snap

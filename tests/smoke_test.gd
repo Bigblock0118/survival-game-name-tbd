@@ -122,6 +122,7 @@ func _run() -> void:
 	_test_walls(_find_flat_site(150, 260))
 	_test_rooms(_find_flat_site(200, 300))
 	_test_beams(_find_flat_site(260, 330))
+	_test_roofs(_find_flat_site(300, 380))
 	report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(site) + Vector3(40, 0, 40), 200)
 	_test_heavy_digging(site)
 	_test_async_remesh(site)
@@ -1768,12 +1769,12 @@ func _test_walls(site: Vector3i) -> void:
 	var east := BlockRegistry.state_of("wattle_wall", {"facing": "east"})
 	var nb := VoxelDefs.shape_boxes(north)[0]
 	var eb := VoxelDefs.shape_boxes(east)[0]
-	check(ww.size() == 4 and is_equal_approx(nb.size.z, 0.125) and is_equal_approx(nb.size.x, 1.0)
+	check(ww.size() == 8 and is_equal_approx(nb.size.z, 0.125) and is_equal_approx(nb.size.x, 1.0)
 		and is_equal_approx(eb.size.x, 0.125) and is_equal_approx(eb.size.z, 1.0),
-		"a wall panel has one state per facing, turned a quarter at a time")
+		"a wall panel has one state per facing and inset, turned a quarter at a time")
 	var shut := BlockRegistry.state_of("plank_door", {"facing": "north", "half": "lower", "open": "false"})
 	var opened := Doors.swung(shut, true)
-	check(BlockRegistry.states_of_type("plank_door").size() == 16 and VoxelDefs.seals(shut) and not VoxelDefs.seals(opened)
+	check(BlockRegistry.states_of_type("plank_door").size() == 32 and VoxelDefs.seals(shut) and not VoxelDefs.seals(opened)
 		and VoxelDefs.seals(north) and not VoxelDefs.covers(north) and VoxelDefs.seals(VoxelDefs.GRANITE)
 		and VoxelDefs.covers(VoxelDefs.GRANITE) and not VoxelDefs.seals(BlockRegistry.id("post"))
 		and BlockRegistry.property(opened, "open") == "true" and BlockRegistry.property(opened, "half") == "lower",
@@ -1792,6 +1793,30 @@ func _test_walls(site: Vector3i) -> void:
 	var mover := VoxelMover.new(world, entities)
 	check(mover.collides(Vector3(b.x + 0.5, b.y, b.z + 0.5)) and not mover.collides(Vector3(b.x + 0.5, b.y, b.z + 0.05)),
 		"a panel blocks only its thin middle")
+	# Flush (Block, question 82): the key's choice rides in the target; the panel
+	# sits against the far face of its block, lining up with a full wall.
+	var b3 := site + Vector3i(1, 1, -2)
+	_stand(Vector3(b3.x + 0.5, b3.y, b3.z + 2.5))
+	authority.give(1, "wattle_panel", 1)
+	var ft := _top_target(b3 - Vector3i(0, 1, 0))
+	ft["inset"] = "flush"
+	r = authority.request_place(1, _addr_of("wattle_panel"), ft)
+	var fl := world.get_block(b3.x, b3.y, b3.z)
+	var fb := VoxelDefs.shape_boxes(fl)[0] if r.get("ok", false) else AABB()
+	check(r.get("ok", false) and BlockRegistry.property(fl, "inset") == "flush" and BlockRegistry.property(fl, "facing") == "north"
+		and is_equal_approx(fb.position.z, 0.0) and is_equal_approx(fb.size.z, 0.125) and VoxelDefs.seals(fl)
+		and mover.collides(Vector3(b3.x + 0.5, b3.y, b3.z + 0.05)) and not mover.collides(Vector3(b3.x + 0.5, b3.y, b3.z + 0.5)),
+		"a flush panel stands against the far face of its block (%s)" % str(r.get("reason", "")))
+	var fe := BlockRegistry.state_of("wattle_wall", {"facing": "east", "inset": "flush"})
+	check(is_equal_approx(VoxelDefs.shape_boxes(fe)[0].end.x, 1.0) and is_equal_approx(VoxelDefs.shape_boxes(fe)[0].size.x, 0.125),
+		"facing east, flush is against the east face")
+	var fdoor := BlockRegistry.state_of("plank_door", {"facing": "north", "half": "lower", "inset": "flush"})
+	check(BlockRegistry.property(Shapes.partner_state(fdoor), "inset") == "flush" and BlockRegistry.property(Doors.swung(fdoor, true), "inset") == "flush"
+		and BlockRegistry.property(Doors.swung(Doors.swung(fdoor, true), false), "inset") == "flush",
+		"a flush door keeps flush on its other half and when it opens and shuts")
+	check(BlockRegistry.id_of_saved("wattle_wall[facing=east]") == east and BlockRegistry.id_of_saved("plank_door[facing=north,half=lower,open=false]") == shut
+		and BlockRegistry.id_of_saved("wattle_wall[facing=up]") == -1, "a piece saved before it had an inset loads across the middle")
+	world.set_block(b3.x, b3.y, b3.z, VoxelDefs.AIR)
 	# A door is two blocks tall and keeps its item on the lower half.
 	var d := site + Vector3i(1, 1, 2)
 	_stand(Vector3(d.x + 0.5, d.y, d.z + 2.5))
@@ -1907,6 +1932,17 @@ func _test_rooms(site: Vector3i) -> void:
 	var s1 := Shelters.evaluate(w, pos)
 	check(int(s1["room"]["openings"]) == 1 and String(s1["class"]).ends_with("shelter") and s1["class"] != "partial"
 		and float(s1["room"]["insulation"]) < float(st["room"]["insulation"]), "an open doorway is one opening and lets heat out (%s)" % s1["class"])
+	# Question 81 (Block): a gap counts once per 2 open blocks, so a window two
+	# blocks wide is one opening and a 2 x 2 one is two.
+	put.call(site.x + 2, f0 + 1, site.z + 4, VoxelDefs.AIR)
+	put.call(site.x + 3, f0 + 1, site.z + 4, VoxelDefs.AIR)
+	var s1w := int(Shelters.evaluate(w, pos)["room"]["openings"])
+	put.call(site.x + 2, f0, site.z + 4, VoxelDefs.AIR)
+	put.call(site.x + 3, f0, site.z + 4, VoxelDefs.AIR)
+	var s1b := int(Shelters.evaluate(w, pos)["room"]["openings"])
+	check(s1w == 2 and s1b == 3, "a window 2 blocks wide is one opening, a 2 x 2 gap two (%d, %d with the doorway)" % [s1w, s1b])
+	for p in [Vector3i(2, 0, 4), Vector3i(3, 0, 4), Vector3i(2, 1, 4), Vector3i(3, 1, 4)]:
+		put.call(site.x + p.x, f0 + p.y, site.z + p.z, wall)
 	# Three windows more: four openings drop it to a partial shelter.
 	for k in 3:
 		put.call(site.x + 4, f0 + 1, site.z + k, VoxelDefs.AIR)
@@ -1935,6 +1971,21 @@ func _test_rooms(site: Vector3i) -> void:
 					put.call(site.x + x, y, site.z + z, VoxelDefs.GRANITE)
 	var s4 := Shelters.evaluate(w, pos)
 	check(s4["class"] == "shelter" and str(s4["next"][0]).begins_with("Solid shelter"), "a stone hut is a shelter; the next tier asks for better insulation")
+	# Question 90 (Block): walls two blocks thick keep more heat in.
+	var thin_ins := float(s4["room"]["insulation"])
+	var thick_put: Array[Vector3i] = []
+	for x in range(-2, 6):
+		for z in range(-2, 6):
+			if x == -2 or x == 5 or z == -2 or z == 5:
+				for y in [f0, f0 + 1]:
+					if w.get_block(site.x + x, y, site.z + z) == VoxelDefs.AIR:
+						put.call(site.x + x, y, site.z + z, VoxelDefs.GRANITE)
+						thick_put.append(Vector3i(site.x + x, y, site.z + z))
+	var s5 := Shelters.evaluate(w, pos)
+	check(float(s5["room"]["insulation"]) > thin_ins and s5["class"] == "solid_shelter",
+		"a stone hut with walls two blocks thick keeps more heat in (%d%% from %d%%: %s)" % [roundi(float(s5["room"]["insulation"]) * 100.0), roundi(thin_ins * 100.0), s5["class"]])
+	for p in thick_put:
+		w.set_block(p.x, p.y, p.z, VoxelDefs.AIR)
 	# Warmth: the shelter adds heat that builds up over time; a fire inside adds more.
 	var old: Vector3 = authority.players[1]["pos"]
 	authority.players[1]["pos"] = pos
@@ -8009,6 +8060,118 @@ func _test_beams(site: Vector3i) -> void:
 	_stand(Vector3(fc.x + 1.5, f0, fc.z + 2.5))
 	plan = Beams.plan_to(authority, 1, "rafter", fc, "low", "1_1", _top_target(Vector3i(fc.x + 2, site.y, fc.z)))
 	check(not plan["ok"] and (plan["blocks"] as Array).size() == 3, "a 3-piece rafter with nothing at its top is refused (%s)" % str(plan["why"]))
+	_clear_inv()
+	authority.settle_all()
+
+
+func _items_near(p: Vector3, item: String, r := 4.0) -> int:
+	var n := 0
+	for e in entities.items_near(p, r):
+		if entities.get_entity(e).get("item", "") == item:
+			n += int(entities.get_entity(e).get("count", 1))
+	return n
+
+
+func _test_roofs(site: Vector3i) -> void:
+	print("-- roofs (M5 PR 4)")
+	var w := world
+	var t := BlockRegistry.tables()
+	var raf := BlockRegistry.state_of("rafter", {"facing": "east", "pitch": "1_1", "part": "low"})
+	var sl: PackedFloat32Array = t["slopes"]
+	var si: int = (t["slope_first"] as PackedInt32Array)[raf] * 8
+	check((t["slope_count"] as PackedInt32Array)[raf] == 1 and is_equal_approx(sl[si + 6], 1.0) and is_equal_approx(sl[si + 7], 0.0),
+		"an east-facing rafter is drawn as one slab rising 1 m along x")
+	var covered := BlockRegistry.state_of("thatch_roof", {"facing": "east", "pitch": "1_1", "part": "low", "frame": "rafter"})
+	check(VoxelDefs.seals(covered) and VoxelDefs.covers(covered) and Beams.is_run_state(covered)
+		and not Beams.is_run_state(BlockRegistry.state_of("thatch_roof", {"facing": "east", "pitch": "1_1", "part": "low", "frame": "none"})),
+		"a covered rafter seals and keeps rain off and stays part of its run")
+	var put := func(x: int, y: int, z: int, m: int) -> void:
+		w.set_block(x, y, z, m)
+		for ci in VoxelDefs.MICRO_CELLS:
+			authority.disturb(Vector3i(x, y, z) * 2 + VoxelDefs.cell_coords(ci))
+	var f0 := site.y + 1
+	for x in range(-3, 9):
+		for z in range(-3, 7):
+			for y in range(f0, f0 + 8):
+				if w.get_block(site.x + x, y, site.z + z) != VoxelDefs.AIR:
+					w.set_block(site.x + x, y, site.z + z, VoxelDefs.AIR)
+			w.set_block(site.x + x, site.y, site.z + z, VoxelDefs.DIRT)
+	# One rafter climbing east at 1:1 to an earth ridge.
+	var foot := Vector3i(site.x, f0, site.z + 1)
+	var ridge := Vector3i(foot.x + 2, f0 + 2, foot.z)
+	for y in [f0, f0 + 1, f0 + 2]:
+		put.call(ridge.x, y, ridge.z, VoxelDefs.CUT_DIRT)
+	authority.settle_all()
+	_clear_inv()
+	_stand(Vector3(foot.x + 0.5, f0, foot.z + 3.5))
+	authority.give_stack(1, _beam_stack("rafter", 2, "hazel", "green"))
+	var r := _run_to("rafter", foot, "low", "", _side_target(ridge, Vector3i(-1, 0, 0)))
+	var id := int(r.get("beam", -1))
+	check(r.get("ok", false) and authority.beams.has(id), "a rafter goes up to cover (%s)" % str(r.get("reason", "")))
+	# Thatch on the rafter: the piece is covered and keeps its run.
+	_clear_inv()
+	authority.give(1, "thatch_bundle", 1)
+	var on_foot := {"kind": "voxel", "micro": foot * 2, "normal": Vector3i(0, 1, 0)}
+	r = authority.request_place(1, _addr_of("thatch_bundle"), on_foot)
+	check(not r.get("ok", false) and w.get_block(foot.x, foot.y, foot.z) == raf, "one bundle isn't enough for a block of thatch")
+	authority.give(1, "thatch_bundle", 5)
+	r = authority.request_place(1, _addr_of("thatch_bundle"), on_foot)
+	check(r.get("ok", false) and w.get_block(foot.x, foot.y, foot.z) == covered and Beams.id_at(w, foot) == id and _have("thatch_bundle") == 4,
+		"two thatch bundles cover a rafter piece, which keeps its beam id (%s)" % str(r.get("reason", "")))
+	# Beside it, across the slope: a covering with nothing under it, held by the rafter.
+	r = authority.request_place(1, _addr_of("thatch_bundle"), _side_target(foot, Vector3i(0, 0, 1)))
+	var gap := foot + Vector3i(0, 0, 1)
+	var gs := w.get_block(gap.x, gap.y, gap.z)
+	check(r.get("ok", false) and BlockRegistry.type_name(gs) == "thatch_roof" and BlockRegistry.property(gs, "frame") == "none",
+		"thatch laid beside it fills the next block across the slope (%s)" % str(r.get("reason", "")))
+	r = authority.request_place(1, _addr_of("thatch_bundle"), _side_target(gap, Vector3i(0, 0, 1)))
+	check(not r.get("ok", false) and w.get_block(gap.x, gap.y, gap.z + 1) == VoxelDefs.AIR, "thatch reaches only 1 m from a rafter (%s)" % str(r.get("reason", "")))
+	r = authority.request_place(1, _addr_of("thatch_bundle"), _side_target(foot, Vector3i(1, 0, 0)))
+	check(not r.get("ok", false), "a covering isn't laid up or down the slope from the side")
+	# Bark on the upper piece, then sod over the bark.
+	var upper := foot + Vector3i(1, 1, 0)
+	authority.give(1, "bark_shingles", 2)
+	authority.give(1, "sod_block", 4)
+	var on_upper := {"kind": "voxel", "micro": upper * 2, "normal": Vector3i(0, 1, 0)}
+	r = authority.request_place(1, _addr_of("bark_shingles"), on_upper)
+	check(r.get("ok", false) and BlockRegistry.type_name(w.get_block(upper.x, upper.y, upper.z)) == "bark_roof", "bark shingles cover a rafter piece")
+	r = authority.request_place(1, _addr_of("sod_block"), on_upper)
+	var us := w.get_block(upper.x, upper.y, upper.z)
+	check(r.get("ok", false) and BlockRegistry.type_name(us) == "sod_roof" and _have("sod_block") == 2 and Beams.id_at(w, upper) == id,
+		"sod laid on the bark makes a sod roof (%s)" % str(r.get("reason", "")))
+	r = authority.request_place(1, _addr_of("sod_block"), on_foot)
+	check(r.get("ok", false) == false or BlockRegistry.type_name(w.get_block(foot.x, foot.y, foot.z)) == "thatch_roof",
+		"sod isn't laid on thatch")
+	# A swing takes the top covering off: the sod, then the bark.
+	authority.players[1]["last_swing"] = -100000
+	r = Shapes.take_down(authority, 1, upper * 2)
+	check(r.get("ok", false) and BlockRegistry.type_name(w.get_block(upper.x, upper.y, upper.z)) == "bark_roof" and _have("sod_block") >= 4,
+		"a swing at the sod roof takes the sod back and leaves the bark")
+	authority.players[1]["last_swing"] = -100000
+	r = Shapes.take_down(authority, 1, upper * 2)
+	check(r.get("ok", false) and BlockRegistry.type_name(w.get_block(upper.x, upper.y, upper.z)) == "rafter" and _have("bark_shingles") == 2
+		and Beams.id_at(w, upper) == id and authority.beams.has(id), "another takes the bark off; the rafter stays in its run")
+	# A ridge cap on a beam.
+	var pa := Vector3i(site.x + 5, f0, site.z + 4)
+	put.call(pa.x, f0, pa.z, VoxelDefs.CUT_DIRT)
+	put.call(pa.x + 2, f0, pa.z, VoxelDefs.CUT_DIRT)
+	authority.settle_all()
+	authority.give_stack(1, _beam_stack("hewn_beam", 1, "oak", "seasoned"))
+	_stand(Vector3(pa.x + 1.5, f0, pa.z + 2.5))
+	r = _run_to("hewn_beam", pa + Vector3i(1, 0, 0), "high", "", _side_target(pa + Vector3i(2, 0, 0), Vector3i(-1, 0, 0)))
+	var cb := pa + Vector3i(1, 0, 0)
+	check(r.get("ok", false) and BlockRegistry.type_name(w.get_block(cb.x, cb.y, cb.z)) == "beam", "a short ridge beam for a cap (%s)" % str(r.get("reason", "")))
+	r = authority.request_place(1, _addr_of("thatch_bundle"), {"kind": "voxel", "micro": cb * 2 + Vector3i(0, 1, 0), "normal": Vector3i(0, 1, 0)})
+	var cs := w.get_block(cb.x, cb.y, cb.z)
+	check(r.get("ok", false) and BlockRegistry.type_name(cs) == "thatch_cap" and BlockRegistry.property(cs, "level") == "high"
+		and VoxelDefs.seals(cs) and Beams.is_run_state(cs), "thatch on a ridge beam makes a ridge cap that seals (%s)" % str(r.get("reason", "")))
+	# Gravity: dig the rafter's footing away and the run falls with its thatch; the gap piece follows.
+	var at := Vector3(foot) + Vector3(0.5, 0, 0.5)
+	var before := _items_near(at, "thatch_bundle", 5.0)
+	put.call(foot.x, site.y, foot.z, VoxelDefs.AIR)
+	authority.settle_all()
+	check(not authority.beams.has(id) and w.get_block(foot.x, foot.y, foot.z) == VoxelDefs.AIR and w.get_block(gap.x, gap.y, gap.z) == VoxelDefs.AIR
+		and _items_near(at, "thatch_bundle", 5.0) - before == 4, "with its footing gone the covered rafter falls, and the thatch beside it falls too")
 	_clear_inv()
 	authority.settle_all()
 

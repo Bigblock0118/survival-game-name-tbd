@@ -18,7 +18,7 @@ when this file and they disagree, they win. Keep this file in step with them
 ## The project
 
 - Hardcore, realism-focused survival crafting game. Godot 4.8 stable only,
-  pure GDScript: no C#, GDExtensions, engine modules or plugins.
+  pure GDScript: no C#, GDExtensions, engine modules or plugins. Godot `.gdshader` files are allowed.
 - Two developers, Block and Kyle, with equal say. `ROADMAP.md` is the plan:
   build what it lists, the way it describes. Don't invent features or answer
   its open questions; ask the person you're working with.
