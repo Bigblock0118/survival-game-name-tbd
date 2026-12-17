@@ -22,6 +22,7 @@ static func run(t) -> void:
 	t.check(is_equal_approx(Teaching.mult(a, 1, "carve"), 1.0), "only the skill they have more of")
 	t.check(is_equal_approx(Teaching.mult(a, 2, "knap"), 1.0), "the teacher gains nothing extra from a beginner")
 	var x0 := Skills.xp(p1, "knap")
+	var tx0 := Skills.xp(p2, "knap")
 	var msgs := []
 	var cb := func(pid, text): if pid == 1: msgs.append(text)
 	a.feedback.connect(cb)
@@ -29,6 +30,9 @@ static func run(t) -> void:
 	Workpieces._practice(a, 1, "knap", 1.0)
 	a.feedback.disconnect(cb)
 	t.check(Skills.xp(p1, "knap") - x0 > 2.0, "practice beside a teacher counts for more")
+	var tg := Skills.xp(p2, "knap") - tx0
+	t.check(is_equal_approx(tg, 2.0 * float(Teaching.cfg()["teacher_share"])) and tg > 0.0,
+		"the teacher gains a little skill from teaching (%.2f)" % tg)
 	var said := 0
 	for s in msgs:
 		if str(s).contains("Kyle"):
