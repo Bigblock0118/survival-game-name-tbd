@@ -286,7 +286,7 @@ Second of the M5 leftovers in Block's "best order", after stakes.
 - **Weir arms:** hurdles within 6 m of a basket fish trap or fishing net are grouped by direction into arms (2 hurdles each, like drive fences). One arm raises the trap's catch 1.5 times, two arms meeting in a V 2.5 times. It works only where the water runs (stream or river current within 2 m), not in still ponds.
 - **Art:** no new items; the hurdle reuses its wattle look.
 
-Not built yet: upkeep (question 125) and taking traps out for winter (question 126, needs seasons). A hurdle replaces the water in its block, so its spot shows as a small gap in the surface. Tests: 8 new smoke checks in `tests/smoke_m5_weir.gd`; 1653 passed, 0 failed. No save version bump.
+Not built yet: upkeep (question 125) and taking traps out for winter (question 126, needs seasons). A hurdle replaces the water in its block, so its spot shows as a small gap in the surface. Tests: 8 new smoke checks in `tests/smoke_m5_weir.gd`; 1702 passed, 0 failed (with main merged in). No save version bump.
 
 ## Also in this build: M5 stakes and pen hurdles (M5 leftovers, first draft)
 
