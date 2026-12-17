@@ -128,6 +128,7 @@ func _run() -> void:
 	_test_debug_time()
 	_test_review_fixes()
 	_test_trails(_find_flat_site(360, 360))
+	_test_answered_grass()
 	_test_coop(_find_flat_site(380, 380))
 	report["memory_static_mb"] = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 	print("")
@@ -3265,6 +3266,8 @@ func _test_tall_grass(site: Vector3i) -> void:
 	r = authority.request_interact(1, t)
 	check(r.get("ok", false) and int(r.get("count", 0)) == TallGrass.yield_at(g) and int(r.get("count", 0)) < full, "a half-grown stand gives fewer handfuls (%d)" % int(r.get("count", 0)))
 	# Save round trip, and saves from before tall grass.
+	authority.from_save(authority.to_save())
+	check(int(authority.grass["strain"].get(Vector2i(b.x, b.z), 0)) == 1, "pulling a stand before it grew back strains it, and the strain is saved (Q21)")
 	var saved := authority.to_save()
 	var b2 := Vector3i(b.x + 7, b.y, b.z)
 	authority.grass["cut"][Vector2i(b2.x, b2.z)] = clock.hours
@@ -3274,7 +3277,7 @@ func _test_tall_grass(site: Vector3i) -> void:
 	authority.from_save(saved)
 	check(authority.grass["cut"].is_empty(), "a save without grass state loads with every stand grown")
 	authority.from_save(authority.to_save())
-	clock.hours += regrow
+	clock.hours += TallGrass.regrow_hours(authority.grass, b.x, b.z)
 	check(TallGrass.at_block(authority, b) == 1.0, "a pulled stand grows back fully")
 	# Digging away the grass top takes the stand with it.
 	world.set_micro(b.x * 2, b.y * 2 + 1, b.z * 2, VoxelDefs.AIR)
@@ -4726,12 +4729,21 @@ func _test_plant_growth() -> void:
 		yp["sown_h"] = hours - 10.0   # sown as a young patch 10 game hours ago
 		check(PlantGrowth.stage(yp, hours) == "young", "a young patch shows a young stage (%s)" % PlantGrowth.stage(yp, hours))
 		_stand(yp["pos"])
-		var r := authority.request_interact(1, {"kind": "entity", "id": int(yp["id"])})
-		check(not r.get("ok", true) and str(r.get("reason", "")).contains("still young") and authority.count_item(1, "nettle_stalks") == 0,
-			"a young nettle patch can't be picked yet (%s)" % r.get("reason", ""))
 		var left := (1.0 - PlantGrowth.growth(yp, hours)) * float(GameData.plant("nettle")["regrow_days"]) * 24.0
 		check(PlantGrowth.ready(yp, hours + left + 0.1), "it's ready once it has grown (%.0f game hours)" % left)
+		var tops := authority.count_item(1, "nettle_tops")
+		var r := authority.request_interact(1, {"kind": "entity", "id": int(yp["id"])})
+		check(r.get("ok", false) and r.get("young", false) and authority.count_item(1, "nettle_stalks") == 0 and authority.count_item(1, "nettle_tops") == tops + 1,
+			"a young nettle patch gives a little tender food (1 nettle top) but no stalks (Q67; %s)" % r.get("reason", ""))
+		check(Gathering.plant_picked(yp), "the young patch then grows back from the start")
 		yp.erase("sown_h")
+		yp.erase("picked_h")
+		var greens := []
+		for sp in GameData.plants_cfg("species"):
+			if GameData.plant(sp).has("young_gives"):
+				greens.append(sp)
+		greens.sort()
+		check(greens == ["dandelion", "nettle", "ramps"], "only young greens give food early (%s)" % str(greens))
 	# Picking starts the patch over; it passes through its stages to flowering.
 	var np: Dictionary = {}
 	for pe in by.get("nettle", []):
@@ -8095,3 +8107,87 @@ func _test_m41_species(site: Vector3i) -> void:
 	_put_player(saved_pos)
 	authority.survival_frozen = false
 
+
+
+## Answered grass questions (Block, 2026-12-17): Q21 overuse thins and kills
+## a stand, Q22 a sharp edge cuts more, Q24 grass by light and water.
+func _test_answered_grass() -> void:
+	print("-- answered questions: grass overuse, cutting tools, light and water")
+	# Q24: thinner under generated tree crowns, thicker on open damp ground.
+	var cv := TallGrass.canopy(world)
+	var shaded := [0.0, 0]
+	var damp := [0.0, 0]
+	var dry := [0.0, 0]
+	var w := world.size_blocks.x
+	for z in range(0, world.size_blocks.z, 3):
+		for x in range(0, w, 3):
+			var i := x + z * w
+			var d := TallGrass.site_density(world, x, z)
+			var base := TallGrass.local_density(world.world_seed, x, z)
+			if cv[i] > 200:
+				shaded[0] += d - base
+				shaded[1] += 1
+			elif cv[i] == 0 and world.water_dist[i] < 6.0:
+				damp[0] += d - base
+				damp[1] += 1
+			elif cv[i] == 0 and world.water_dist[i] > 30.0:
+				dry[0] += d - base
+				dry[1] += 1
+	check(shaded[1] > 50 and shaded[0] / shaded[1] < -0.3, "tall grass is much thinner under tree crowns (%.2f over %d columns)" % [shaded[0] / maxf(1, shaded[1]), shaded[1]])
+	check(damp[1] > 50 and damp[0] / damp[1] > 0.1, "and thicker on open damp ground by water (+%.2f over %d columns)" % [damp[0] / maxf(1, damp[1]), damp[1]])
+	check(dry[1] > 50 and absf(dry[0] / dry[1]) < 0.001, "open dry ground keeps the swath share (%.3f)" % [dry[0] / maxf(1, dry[1])])
+	# Find a few stands on open ground.
+	var cols := []
+	for z in range(40, 470):
+		for x in range(40, 470):
+			var y := TallGrass.stand_y(world, x, z)
+			if y >= 0 and absf(float(y) + 1.0 - world.ground_height_at(x + 0.5, z + 0.5, y + 3.0)) < 0.01 and cols.size() < 3 \
+					and (cols.is_empty() or Vector2i(x, z).distance_to(Vector2i(cols[-1].x, cols[-1].z)) > 8):
+				cols.append(Vector3i(x, y, z))
+	check(cols.size() == 3, "found tall grass stands to work")
+	if cols.size() < 3:
+		return
+	# Q22: a sharp flake cuts a stand at the base for 5, and wears.
+	_clear_inv()
+	var b: Vector3i = cols[0]
+	_stand(Vector3(b.x + 0.5, b.y + 1, b.z + 1.5))
+	_hold("chert_flake")
+	var fl = Inventory.held(authority.inventory(1))
+	var dur0 := int(fl["dur"])
+	var r := authority.request_interact(1, _top_target(b))
+	var cut_n := int((TallGrass.cfg()["cut"] as Dictionary)["yield"])
+	check(r.get("cut", false) and int(r.get("count", 0)) == cut_n and cut_n > int(TallGrass.cfg()["yield"]),
+		"a sharp flake cuts a stand at the base for %d cut grass (by hand %d)" % [cut_n, int(TallGrass.cfg()["yield"])])
+	check(int(fl["dur"]) < dur0, "cutting grass wears the flake")
+	check(TallGrass.cuts_with("stone_knife") and not TallGrass.cuts_with("hammerstone") and not TallGrass.cuts_with(ToolDefs.HAND), "knives cut grass; hammerstones and hands pull it")
+	# Q21: pulling again before it grows back slows it, and too often kills it.
+	_hold("hands")
+	var b2: Vector3i = cols[1]
+	_stand(Vector3(b2.x + 0.5, b2.y + 1, b2.z + 1.5))
+	var k := Vector2i(b2.x, b2.z)
+	authority.request_interact(1, _top_target(b2))
+	var base_h := TallGrass.regrow_hours(authority.grass, b2.x, b2.z)
+	var died := false
+	var slower := true
+	for i in 6:
+		var before := TallGrass.regrow_hours(authority.grass, b2.x, b2.z)
+		clock.hours += before * 0.6
+		r = authority.request_interact(1, _top_target(b2))
+		if r.get("died", false):
+			died = true
+			break
+		slower = slower and TallGrass.regrow_hours(authority.grass, b2.x, b2.z) > before
+	check(slower, "each early pull makes the stand slower to grow back (%.0f h at first)" % base_h)
+	check(died and world.get_block(b2.x, b2.y, b2.z) == VoxelDefs.DIRT and TallGrass.stand_y(world, b2.x, b2.z) < 0,
+		"pulled too often, the stand dies back to bare dirt")
+	check(not authority.grass["strain"].has(k), "a dead stand keeps no strain")
+	var b3: Vector3i = cols[2]
+	_stand(Vector3(b3.x + 0.5, b3.y + 1, b3.z + 1.5))
+	authority.request_interact(1, _top_target(b3))
+	clock.hours += TallGrass.regrow_hours(authority.grass, b3.x, b3.z) * 0.6
+	authority.request_interact(1, _top_target(b3))
+	check(int(authority.grass["strain"].get(Vector2i(b3.x, b3.z), 0)) == 1, "an early pull strains a stand")
+	clock.hours += TallGrass.regrow_hours(authority.grass, b3.x, b3.z) + 1.0
+	TallGrass._prune(authority)
+	check(not authority.grass["strain"].has(Vector2i(b3.x, b3.z)), "a stand left to grow back fully recovers")
+	world.set_block(b2.x, b2.y, b2.z, VoxelDefs.GRASS)

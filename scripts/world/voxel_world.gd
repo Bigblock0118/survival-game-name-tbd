@@ -47,6 +47,7 @@ func generate(p_seed: int, threaded := true) -> void:
 				chunks.append(ChunkData.new(Vector3i(cx, cy, cz)))
 	refresh_tables()
 	_uniform.clear()
+	remove_meta("grass_canopy")   # TallGrass shade, rebuilt from the new trees
 	var gen := WorldGenerator.new(self, p_seed)
 	gen.run(threaded)
 	for c in chunks:
