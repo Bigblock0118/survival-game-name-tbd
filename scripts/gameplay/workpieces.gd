@@ -460,6 +460,7 @@ static func _practice(a: GameAuthority, pid: int, kind: String, amount: float) -
 	if amount <= 0.0 or not a.players.has(pid):
 		return
 	var before := a.skill_level(pid, kind)
+	amount = Teaching.practice_amount(a, pid, kind, amount)   # a more skilled player beside you
 	Skills.add(a.players[pid], kind, amount)
 	var after := a.skill_level(pid, kind)
 	if floori(after / 5.0) > floori(before / 5.0):

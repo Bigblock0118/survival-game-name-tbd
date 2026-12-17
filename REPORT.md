@@ -157,6 +157,10 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
 
+## Also in this build: teaching in co-op (first draft)
+
+Block's progression aid 6. Practising a skill beside another player who is at least 10 levels ahead in it (within 6 m, awake) makes it grow faster, up to half as much again for a big lead; the learner is told once who they are learning from (`Teaching`, `data/discovery.json` "teaching"). Runs on the host; no new request. Open question 142 asks whether the teacher should gain too. Tests: `tests/smoke_teaching.gd`; smoke 1,932 passed, 0 failed.
+
 ## Also in this build: the journal (first draft)
 
 Block's progression aid 4. The field guide has "Your journal" at the top: the first time you make, find, light a fire, bring down an animal, stand in a closed shelter or come upon an old camp, it is written down with the day ("First fire, day 1"), newest first. Above the list, a next step from your own history ("Stone axe head could become a hafted stone axe.", linking the recipe), or the next-step hint. Saved with the player (`Journal`, `data/discovery.json` "journal"). Tests: `tests/smoke_journal.gd`; smoke 1,923 passed, 0 failed; boot test passes.
