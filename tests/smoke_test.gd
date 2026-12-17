@@ -128,6 +128,7 @@ func _run() -> void:
 	_test_debug_time()
 	_test_review_fixes()
 	_test_trails(_find_flat_site(360, 360))
+	_test_answered_crafting(_find_flat_site(400, 100))
 	_test_coop(_find_flat_site(380, 380))
 	report["memory_static_mb"] = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 	print("")
@@ -8095,3 +8096,94 @@ func _test_m41_species(site: Vector3i) -> void:
 	_put_player(saved_pos)
 	authority.survival_frozen = false
 
+
+
+## Answered roadmap questions (Block, 2026-12-17): Q1 quarried chert
+## nodules, Q4 broken hafted tools leave their surviving part, Q16 abandoned
+## assembly gives every part back unchanged.
+func _test_answered_crafting(site: Vector3i) -> void:
+	print("-- answered questions: quarried nodules, broken tools, abandoned work")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the crafting answers")
+	# Q1: break a few chert blocks cell by cell with a hammerstone.
+	_clear_inv()
+	var nodules := 0
+	var rubble := 0
+	for bx in 6:
+		var b := site + Vector3i(bx, 0, 0)
+		world.set_block(b.x, b.y, b.z, VoxelDefs.CHERT)
+		_stand(Vector3(b.x + 0.5, b.y + 1.0, b.z + 1.8))
+		for ci in VoxelDefs.MICRO_CELLS:
+			var c := b * 2 + VoxelDefs.cell_coords(ci)
+			var guard := 0
+			var r := {}
+			while world.get_micro(c.x, c.y, c.z) == VoxelDefs.CHERT and guard < 20:
+				r = _swing("hammerstone", _cell(c))
+				guard += 1
+			if world.get_micro(c.x, c.y, c.z) == VoxelDefs.CHERT_RUBBLE:
+				rubble += 1
+			if str(r.get("quarried", "")) == "chert_nodule":
+				nodules += 1
+	var got := authority.count_item(1, "chert_nodule") + entities.of_type("item").filter(func(e): return e.get("item", "") == "chert_nodule").size()
+	check(nodules > 0 and nodules < 48 and got >= nodules, "breaking 48 chert cells sometimes frees a nodule (%d) and leaves rubble (%d)" % [nodules, rubble])
+	_stand(Vector3(site.x + 0.5, site.y + 1.0, site.z + 4.5))
+	var lime := site + Vector3i(0, 0, 3)
+	world.set_block(lime.x, lime.y, lime.z, VoxelDefs.LIMESTONE)
+	var lr := {}
+	for i in 30:
+		lr = _swing("hammerstone", _cell(lime * 2 + Vector3i(0, 1, 0)))
+		if lr.get("completed", false):
+			break
+	check(lr.get("completed", false) and str(lr.get("quarried", "")) == "", "limestone gives no nodules")
+	# Q4: a hafted axe that breaks leaves its haft or its head.
+	var left := {}
+	var always := true
+	var oak := true
+	for i in 40:
+		var axe := Quality.make_stack("hafted_stone_axe", 1, [{}, {"material": "oak", "condition": "seasoned"}])
+		axe["dur"] = 1
+		axe["q"] = 40.0 + i * 0.5   # varies the seeded roll
+		var res := {"ok": true}
+		var inv := authority.inventory(1)
+		inv["hotbar"][0] = axe
+		inv["sel"] = 0
+		authority._wear_held(1, "hafted_stone_axe", -1, res)
+		var st = inv["hotbar"][0]
+		always = always and res.get("broke", "") == "hafted_stone_axe" and st != null
+		if st != null:
+			left[st["item"]] = int(left.get(st["item"], 0)) + 1
+			if st["item"] == "haft":
+				oak = oak and st["state"]["parts"][0]["material"] == "oak"
+	check(always, "a broken hafted axe always leaves a part")
+	check(oak, "the surviving haft is the oak it was made from")
+	check(left.has("haft") and left.has("stone_axe_head") and int(left["haft"]) > int(left["stone_axe_head"]),
+		"it usually leaves the haft (%d) and sometimes the head (%d)" % [int(left.get("haft", 0)), int(left.get("stone_axe_head", 0))])
+	var stick := Quality.make_stack("digging_stick_refined")
+	stick["dur"] = 1
+	authority.inventory(1)["hotbar"][0] = stick
+	var r1 := {"ok": true}
+	authority._wear_held(1, "digging_stick_refined", -1, r1)
+	check(r1.get("broke", "") != "" and authority.inventory(1)["hotbar"][0] == null, "a one-piece tool leaves nothing")
+	# Q16: abandoning a half-hafted axe gives back the head and the haft as they went in.
+	_clear_inv()
+	var top := _top_target(site + Vector3i(3, 0, 2))
+	_stand(Vector3(site.x + 3.5, site.y + 1.0, site.z + 3.5))
+	var head := Quality.make_stack("stone_axe_head")
+	head["q"] = 77.0
+	var haft := Quality.make_stack("haft")
+	haft["q"] = 63.0
+	authority.give_stack(1, head)
+	authority.give_stack(1, haft)
+	_select("stone_axe_head")
+	var w := authority.request_place(1, "", top)
+	var id: int = w.get("id", -1)
+	_hold_last("chert_flake")
+	for i in 4:
+		tick(5000)
+		authority.request_swing(1, {"kind": "entity", "id": id})
+	check(authority.count_item(1, "haft") == 0 and int(entities.get_entity(id).get("stage", 0)) == 1, "the socket is carved and the haft taken")
+	var ab := authority.request_craft_take_back(1, id)
+	var back := {}
+	for pair in Inventory.stacks(authority.inventory(1)):
+		back[pair[1]["item"]] = float(pair[1]["q"])
+	check(ab.get("action", "") == "abandon" and not entities.entities.has(id) and _approx(float(back.get("stone_axe_head", 0)), 77.0)
+		and _approx(float(back.get("haft", 0)), 63.0), "abandoning gives the head (q77) and haft (q63) back unchanged")
