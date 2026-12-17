@@ -116,6 +116,7 @@ func _run() -> void:
 	_test_block_storage(_find_flat_site(90, 200))
 	_test_shapes(_find_flat_site(120, 230))
 	_test_walls(_find_flat_site(150, 260))
+	_test_rooms(_find_flat_site(200, 300))
 	report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(site) + Vector3(40, 0, 40), 200)
 	_test_heavy_digging(site)
 	_test_async_remesh(site)
@@ -1863,6 +1864,95 @@ func _test_walls(site: Vector3i) -> void:
 	for p in [b, b2, w]:
 		world.set_block(p.x, p.y, p.z, VoxelDefs.AIR)
 	_clear_inv()
+
+
+func _test_rooms(site: Vector3i) -> void:
+	print("-- rooms and shelter classes (M5 PR 2)")
+	var w := world
+	var changed: Array = []
+	var put := func(x: int, y: int, z: int, m: int) -> void:
+		changed.append([Vector3i(x, y, z), w.get_block(x, y, z)])
+		w.set_block(x, y, z, m)
+	var f0 := site.y + 1                       # floor level (feet)
+	# Clear a space, then build a 4 x 4 hut of cut dirt: walls 2 high, a flat roof.
+	for x in range(-3, 8):
+		for z in range(-3, 8):
+			for y in range(f0, f0 + 14):
+				if w.get_block(site.x + x, y, site.z + z) != VoxelDefs.AIR:
+					put.call(site.x + x, y, site.z + z, VoxelDefs.AIR)
+			put.call(site.x + x, site.y, site.z + z, VoxelDefs.DIRT)
+	var wall := VoxelDefs.CUT_DIRT
+	for x in range(-1, 5):
+		for z in range(-1, 5):
+			var edge := x == -1 or x == 4 or z == -1 or z == 4
+			for y in [f0, f0 + 1]:
+				if edge:
+					put.call(site.x + x, y, site.z + z, wall)
+			put.call(site.x + x, f0 + 2, site.z + z, wall)
+	var pos := Vector3(site.x + 1.5, f0, site.z + 1.5)
+	var st := Shelters.evaluate(w, pos)
+	check(st["class"] == "solid_shelter" and int(st["room"]["area"]) == 16 and int(st["room"]["openings"]) == 0
+		and int(st["room"]["ceiling"]) == 2, "a closed 4 x 4 hut of earth is a solid shelter (%s, %s)" % [st["class"], str(st.get("room", {}))])
+	# A doorway (2 blocks) is one opening; it costs some insulation.
+	put.call(site.x + 1, f0, site.z - 1, VoxelDefs.AIR)
+	put.call(site.x + 1, f0 + 1, site.z - 1, VoxelDefs.AIR)
+	var s1 := Shelters.evaluate(w, pos)
+	check(int(s1["room"]["openings"]) == 1 and String(s1["class"]).ends_with("shelter") and s1["class"] != "partial"
+		and float(s1["room"]["insulation"]) < float(st["room"]["insulation"]), "an open doorway is one opening and lets heat out (%s)" % s1["class"])
+	# Three windows more: four openings drop it to a partial shelter.
+	for k in 3:
+		put.call(site.x + 4, f0 + 1, site.z + k, VoxelDefs.AIR)
+		put.call(site.x + 4, f0 + 1, site.z + k + 0, VoxelDefs.AIR)
+	put.call(site.x + 4, f0 + 1, site.z + 1, wall)   # two separate windows on that side...
+	put.call(site.x - 1, f0 + 1, site.z + 2, VoxelDefs.AIR)   # ...and one on the far side
+	var s2 := Shelters.evaluate(w, pos, true)
+	check(int(s2["room"]["openings"]) == 4 and s2["class"] == "partial" and str(s2["next"][1]).contains("4"),
+		"four open gaps drop it to a partial shelter, and the panel says how many (%d)" % int(s2["room"]["openings"]))
+	# Shutters and a door seal the gaps again.
+	for p in [Vector3i(4, 1, 0), Vector3i(4, 1, 2), Vector3i(-1, 1, 2)]:
+		put.call(site.x + p.x, f0 + p.y, site.z + p.z, BlockRegistry.state_of("plank_shutter", {"facing": "east"}))
+	put.call(site.x + 1, f0, site.z - 1, BlockRegistry.state_of("plank_door", {"half": "lower"}))
+	put.call(site.x + 1, f0 + 1, site.z - 1, BlockRegistry.state_of("plank_door", {"half": "upper"}))
+	var s3 := Shelters.evaluate(w, pos)
+	check(int(s3["room"]["openings"]) == 0 and String(s3["class"]).ends_with("shelter"), "a shut door and shutters close the room (%s)" % s3["class"])
+	var sh := BlockRegistry.state_of("plank_shutter", {"facing": "east"})
+	put.call(site.x + 4, f0 + 1, site.z, Doors.swung(sh, true))
+	check(int(Shelters.evaluate(w, pos)["room"]["openings"]) == 1, "an open shutter is an opening")
+	put.call(site.x + 4, f0 + 1, site.z, sh)
+	# A granite hut keeps less heat in: a shelter, not a solid one.
+	for x in range(-1, 5):
+		for z in range(-1, 5):
+			for y in [f0, f0 + 1, f0 + 2]:
+				if w.get_block(site.x + x, y, site.z + z) == wall:
+					put.call(site.x + x, y, site.z + z, VoxelDefs.GRANITE)
+	var s4 := Shelters.evaluate(w, pos)
+	check(s4["class"] == "shelter" and str(s4["next"][0]).begins_with("Solid shelter"), "a stone hut is a shelter; the next tier asks for better insulation")
+	# Warmth: the shelter adds heat that builds up over time; a fire inside adds more.
+	var old: Vector3 = authority.players[1]["pos"]
+	authority.players[1]["pos"] = pos
+	authority.players[1]["room_heat_c"] = 0.0
+	var base := Shelters.target_c(authority, 1)
+	Shelters.step(authority, 1, 0.05)
+	var early := Shelters.warmth_for(authority, 1)
+	Shelters.step(authority, 1, 5.0)
+	check(base > 0.0 and early > 0.0 and early < base and _approx(Shelters.warmth_for(authority, 1), base, 0.01)
+		and authority.warmth_breakdown(1).has("shelter"), "a shelter warms you (%s), building up over time" % Units.temp_diff(base))
+	var fire := Fires.make_fire(Vector3(site.x + 2.5, f0, site.z + 2.5))
+	fire["stage"] = "fuel"
+	fire["heat_v"] = float(Fires.cfg()["ref_heat_value"])
+	var fid := entities.add(fire, true)
+	var with_fire := Shelters.target_c(authority, 1)
+	check(with_fire > base, "a fire inside the room adds warmth (%s more)" % Units.temp_diff(with_fire - base))
+	entities.remove(fid)
+	# Outside, it's open air.
+	authority.players[1]["pos"] = Vector3(site.x - 2.5, f0, site.z - 2.5)
+	check(Shelters.evaluate(w, authority.players[1]["pos"])["class"] == "none" and Shelters.target_c(authority, 1) == 0.0, "outside the hut is open air, no shelter warmth")
+	authority.players[1]["pos"] = old
+	authority.players[1]["room_heat_c"] = 0.0
+	changed.reverse()
+	for c in changed:
+		var b: Vector3i = c[0]
+		w.set_block(b.x, b.y, b.z, int(c[1]))
 
 
 func _test_shapes(site: Vector3i) -> void:

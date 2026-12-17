@@ -26,6 +26,8 @@ var gen_stats := {}
 var log_edits := false
 var edit_log: Array[Vector3i] = []
 var growth_log: Array[Vector3i] = []   # the same edits, for grass creeping back (PlantSpread)
+## Bumped on every block or cell edit: room checks (Shelters) cache on it.
+var edit_count := 0
 var _dirty := {}
 var _solid := PackedByteArray()          # BlockRegistry solid table (refreshed by generate)
 var _shape := PackedInt32Array()         # BlockRegistry shape index per state (0 = not a shape)
@@ -303,6 +305,7 @@ func _mark_edit(c: ChunkData, bx: int, by: int, bz: int) -> void:
 		growth_log.append(Vector3i(bx, by, bz))
 	c.modified = true
 	c.version += 1
+	edit_count += 1
 	_dirty[c.coord] = true
 	var lx := bx & 15
 	var ly := by & 15
