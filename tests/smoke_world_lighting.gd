@@ -67,4 +67,17 @@ static func run(t) -> void:
 		"WorldLighting points its light down from the moon at night")
 	wl.update(floorf(t_full / 24.0) * 24.0 + 9.0, Vector3(0, 40, 0), 0.016)
 	t.check(wl.sun.light_energy > 1.0 and wl.sun.basis.z.x > 0.0, "and from the eastern sun in the morning")
+	# Eye adaptation (Block, question 152): eyes adjust, but a dark night still needs a light.
+	var mx := float(c["eyes"]["max_boost"])
+	t.check(t._approx(SkyLight.eye_target(day), 1.0), "by day the eye doesn't open up (the tuned look)")
+	t.check(t._approx(SkyLight.eye_target(night_new), mx), "on a moonless night it opens as far as it can (x%.1f)" % mx)
+	t.check(SkyLight.eye_light(night_new) * mx < SkyLight.eye_light(day) * 0.15,
+		"even adjusted, a moonless night is far darker than day: complete darkness still needs a light")
+	t.check(SkyLight.eye_target(day, "solid_shelter") > 1.0, "inside a closed shelter by day the eye opens up a little")
+	t.check(SkyLight.eye_target(night_new, "none", true) < mx, "beside a fire or a lit torch it opens less")
+	wl.update(new_midnight, Vector3(0, 40, 0), 0.0)
+	t.check(t._approx(wl.env.tonemap_exposure, mx * float(c.get("exposure", 1.0))), "WorldLighting sets the exposure from the eye")
+	wl.apply_graphics(160.0, true, 60.0, true, 50.0, false)
+	wl.update(new_midnight, Vector3(0, 40, 0), 0.0)
+	t.check(t._approx(wl.env.tonemap_exposure, float(c.get("exposure", 1.0))), "the Eye adaptation option turns it off")
 	wl.queue_free()

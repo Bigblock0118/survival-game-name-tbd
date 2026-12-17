@@ -34,6 +34,7 @@ const OPTIONS := [
 	["graphics", "bloom", true, "bool", [], "Bloom (glow round fire and sun)"],
 	["graphics", "light_shadows", false, "bool", [], "Firelight shadows"],
 	["graphics", "night_brightness", 50, "range", [0, 100, 10], "Night brightness"],
+	["graphics", "eye_adaptation", true, "bool", [], "Eye adaptation"],
 	["graphics", "fov", 75, "range", [60, 100, 5], "Field of view"],
 	["graphics", "window", "windowed", "choice", ["windowed", "fullscreen", "borderless"], "Window"],
 	["graphics", "vsync", true, "bool", [], "V-Sync"],

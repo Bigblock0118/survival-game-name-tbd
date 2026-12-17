@@ -176,3 +176,24 @@ static func phase_name(phase: float) -> String:
 	var names := ["New moon", "Waxing crescent", "First quarter", "Waxing gibbous",
 		"Full moon", "Waning gibbous", "Last quarter", "Waning crescent"]
 	return names[int(fposmod(phase * 8.0 + 0.5, 8.0))]
+
+
+## Rough light reaching the eye (ambient plus direct light), for eye
+## adaptation: less of the sky's light inside a shelter (`eyes.open` by
+## structure class), more beside a fire or a lit torch.
+static func eye_light(s: Dictionary, shelter := "none", local_light := false) -> float:
+	var ey: Dictionary = cfg()["eyes"]
+	var open := float(ey["open"].get(shelter, 1.0))
+	var l := (float(s["ambient_energy"]) + float(s["light_energy"]) * 0.5) * open
+	if local_light:
+		l += float(ey["local_light"])
+	return l
+
+
+## How far the eye opens for that light (Block, question 152): not at all at
+## `full_light` or brighter, and at most `max_boost` in the dark, so a
+## moonless night stays too dark to work in without a light.
+static func eye_target(s: Dictionary, shelter := "none", local_light := false) -> float:
+	var ey: Dictionary = cfg()["eyes"]
+	var l := eye_light(s, shelter, local_light)
+	return clampf(float(ey["full_light"]) / maxf(l, 0.001), 1.0, float(ey["max_boost"]))

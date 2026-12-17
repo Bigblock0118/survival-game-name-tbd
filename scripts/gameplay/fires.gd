@@ -568,6 +568,16 @@ static func light_m(e: Dictionary) -> float:
 	return float(cfg()["light_m"].get(e["stage"], 0.0))
 
 
+## Whether a fire's light reaches `pos` (look only: world lighting's eye
+## adaptation).
+static func burning_light_near(em: EntityManager, pos: Vector3) -> bool:
+	for e in em.near(pos, EntityManager.BUCKET, "fire"):
+		var r := light_m(e)
+		if r > 0.0 and (e["pos"] as Vector3).distance_to(pos) <= r * 0.7:
+			return true
+	return false
+
+
 # --- reading ---------------------------------------------------------------------
 
 ## "1 h 20 min" / "12 min" of game time.

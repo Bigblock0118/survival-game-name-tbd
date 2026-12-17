@@ -322,7 +322,8 @@ func apply_graphics() -> void:
 	vp.msaa_3d = GameSettings.msaa_mode(int(GameSettings.get_value("graphics", "msaa")))
 	vp.scaling_3d_scale = float(GameSettings.get_value("graphics", "render_scale")) / 100.0
 	lighting.apply_graphics(view, shadows, float(GameSettings.get_value("graphics", "shadow_m")),
-		bool(GameSettings.get_value("graphics", "bloom")), float(GameSettings.get_value("graphics", "night_brightness")))
+		bool(GameSettings.get_value("graphics", "bloom")), float(GameSettings.get_value("graphics", "night_brightness")),
+		bool(GameSettings.get_value("graphics", "eye_adaptation")))
 	env.ssao_enabled = bool(GameSettings.get_value("graphics", "ssao"))
 	views.set_light_shadows(bool(GameSettings.get_value("graphics", "light_shadows")))
 	renderer.set_shadows(shadows)
@@ -605,7 +606,8 @@ func _process(delta: float) -> void:
 
 
 func _update_lighting(delta: float) -> void:
-	lighting.update(clock.hours, player.camera.global_position, delta)
+	var lit := not Lights.held_glow(authority, local_pid).is_empty() or Fires.burning_light_near(entities, player.position)
+	lighting.update(clock.hours, player.camera.global_position, delta, String(_structure.get("class", "none")), lit)
 
 
 func _update_hud() -> void:

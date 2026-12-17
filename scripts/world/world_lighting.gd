@@ -15,6 +15,10 @@ const SKY_SHADER := "res://scripts/world/sky.gdshader"
 var env: Environment
 var sun: DirectionalLight3D   # the sun by day, the moon by night
 var sky_mat: ShaderMaterial
+## Eye adaptation (Block, question 152): how far the eye has opened up (1 =
+## not at all, up to `eyes.max_boost`). See `SkyLight.eye_target`.
+var eye := 1.0
+var adapt := true
 ## Weather hook: 0 clear, 1 fully overcast.
 var overcast := 0.0
 ## Graphics "Night brightness" as a multiplier (1 = as tuned).
@@ -64,7 +68,8 @@ func _init() -> void:
 
 
 ## Graphics options that touch the light (main.apply_graphics).
-func apply_graphics(view_m: float, shadows: bool, shadow_m: float, bloom: bool, night_pct: float) -> void:
+func apply_graphics(view_m: float, shadows: bool, shadow_m: float, bloom: bool, night_pct: float, adapt := true) -> void:
+	self.adapt = adapt
 	_view_m = view_m
 	env.fog_density = float(SkyLight.cfg()["fog"]["density_per_view"]) / view_m
 	env.glow_enabled = bloom
@@ -76,7 +81,7 @@ func apply_graphics(view_m: float, shadows: bool, shadow_m: float, bloom: bool, 
 
 ## Set the light for a game time (hours since the start). `eye` is where the
 ## camera is, for the morning mist that lies over low ground.
-func update(total_hours: float, eye: Vector3, delta: float) -> void:
+func update(total_hours: float, eye_pos: Vector3, delta: float, shelter := "none", local_light := false) -> void:
 	var s := SkyLight.state(total_hours, night_mult, overcast)
 	last = s
 	var ld: Vector3 = s["light_dir"]
@@ -93,11 +98,17 @@ func update(total_hours: float, eye: Vector3, delta: float) -> void:
 	# Morning mist: height fog that settles a little below the eye and
 	# follows the ground slowly as you move.
 	var fc: Dictionary = SkyLight.cfg()["fog"]
-	var target_y := eye.y - float(fc["mist_above_m"])
+	var target_y := eye_pos.y - float(fc["mist_above_m"])
 	_mist_y = target_y if is_nan(_mist_y) else lerpf(_mist_y, target_y, clampf(delta * 0.3, 0.0, 1.0))
 	env.fog_height = _mist_y
 	env.fog_height_density = float(fc["mist_density"]) * float(s["mist"])
 	_update_sky(s)
+	# The eye opens slowly in the dark and closes fast in bright light.
+	var target := SkyLight.eye_target(s, shelter, local_light) if adapt else 1.0
+	var ey: Dictionary = SkyLight.cfg()["eyes"]
+	var secs := float(ey["dark_s"]) if target > eye else float(ey["light_s"])
+	eye = lerpf(eye, target, clampf(delta / maxf(0.01, secs) * 3.0, 0.0, 1.0)) if delta > 0.0 else target
+	env.tonemap_exposure = float(SkyLight.cfg().get("exposure", 1.0)) * eye
 
 
 ## The sky uniforms, only when they changed enough to see (each change

@@ -630,7 +630,8 @@ Block asked for better, more immersive world lighting, and for moonlight with mo
   - Fire: burning fires can cast shadows (Graphics "Firelight shadows", on with the High preset); bloom adds a glow round flames and the sun.
   - Graphics options: "Bloom", "Firelight shadows" and "Night brightness" (how dark nights are, for screens and taste; 50% is as tuned).
   - Hooks: `WorldLighting.overcast` (0-1) dims the sun, greys the sky and thickens fog, for weather; `SkyLight.sun_dir`'s declination and latitude arguments are where seasons and latitude climates plug in (the "Add seasons and weather" work).
-  - Not built: eye adaptation (question 152), moonlight affecting gameplay (question 153).
+  - Eye adaptation (Block, question 152): the eye opens up slowly in the dark, capped at 2.5x, so complete darkness still needs a light (`SkyLight.eye_target`, `WorldLighting.eye`, Graphics "Eye adaptation").
+  - The moon affects only the lighting, not gameplay (Block, question 153).
 
 ### HUD and equipment screen (asked for by Block, 2026-12-16)
 
@@ -1290,5 +1291,5 @@ Raised by the farming art pack:
 
 Raised by the world lighting:
 
-152. **Eye adaptation:** the eye could adjust to the light (auto exposure), so stepping out of a dark shelter into noon dazzles for a moment and the inside of a hut looks dark from outside. It costs a little GPU time and changes how dark nights read. Options: (a) add it as a Graphics option, on by default (recommended); (b) leave exposure fixed.
-153. **Moonlight in gameplay:** the moon is look only for now. Options: (a) leave it so; (b) brighter nights make night travel and hunting easier and hares and wolves react to the moon (wolves bolder on dark nights); (c) also tie fishing or tides to it. Recommended: (b), later with the animal AI work.
+152. **Eye adaptation:** answered by Block (2026-12-17): **eyes adjust, but complete darkness still needs a light to do much.** Built: the eye opens up slowly in the dark (about 20 s) and closes fast in bright light (about 2 s), at most 2.5x and never darker than the tuned look, so stepping out of a dark hut into noon dazzles briefly and a moonless night stays dark without a fire or torch. The light it adapts to comes from the sky light, the shelter class where you stand, and a fire or lit torch nearby (`SkyLight.eye_target`, `eyes` in `data/lighting.json`). Graphics option "Eye adaptation", on by default.
+153. **Moonlight in gameplay:** answered by Block (2026-12-17): **no.** The moon affects only the lighting (moonlit nights are easier to see in), nothing else in the game.

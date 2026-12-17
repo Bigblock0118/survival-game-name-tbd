@@ -972,6 +972,12 @@ static func _validate_lighting(db: Dictionary, errors: Array[String]) -> void:
 		for f in ["sun_energy", "ambient_energy", "fog_energy", "stars"]:
 			if not key.has(f):
 				errors.append("lighting.json key %s: missing '%s'" % [str(e), f])
+	var ey: Dictionary = lt.get("eyes", {})
+	if float(ey.get("max_boost", 0.0)) < 1.0:
+		errors.append("lighting.json eyes: max_boost must be at least 1")
+	for k in ["full_light", "dark_s", "light_s", "local_light", "open"]:
+		if not ey.has(k):
+			errors.append("lighting.json eyes: missing '%s'" % k)
 	var mh: Array = lt["fog"].get("mist_hours", [])
 	if mh.size() != 3 or not (float(mh[0]) < float(mh[1]) and float(mh[1]) < float(mh[2])):
 		errors.append("lighting.json fog: mist_hours must be 3 rising hours")
