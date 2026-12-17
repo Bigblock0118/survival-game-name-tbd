@@ -150,7 +150,7 @@ static func strike(a: GameAuthority, pid: int, id: int, cell: int) -> Dictionary
 		return {"ok": false, "reason": "rate"}
 	var kind := Skills.kind_of(r)
 	var lv := a.skill_level(pid, kind)
-	var res := Crafting.strike(e, cell, ht[1], lv)
+	var res := Crafting.strike(e, cell, ht[1], lv, ht[0])
 	var out := {"ok": true, "action": "strike", "mistake": res["mistake"], "extra": res["extra"],
 		"progress": Crafting.progress(e)}
 	var along := int(res["extra"]) >= 0 and (e.get("flaws", []) as Array).has(int(res["extra"]))
@@ -326,6 +326,8 @@ static func stage_variant(a: GameAuthority, pid: int, sg: Dictionary) -> Diction
 			v["uses"] = alt["uses"]
 			if alt.has("glue"):
 				v["glue"] = alt["glue"]
+			if alt.has("flag"):
+				v["flag"] = alt["flag"]   # stuffed with down instead of grass
 			return v
 	return sg
 

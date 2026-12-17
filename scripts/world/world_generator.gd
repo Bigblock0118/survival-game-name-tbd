@@ -150,6 +150,7 @@ func run(threaded: bool) -> void:
 	world.heightmap.resize(world.size_blocks.x * world.size_blocks.z)
 	world.water_dist.resize(world.size_blocks.x * world.size_blocks.z)
 	world.water_flow.resize(world.size_blocks.x * world.size_blocks.z)
+	world.soil_ground.resize(world.size_blocks.x * world.size_blocks.z * 3)
 	_assemble(range(ncols))
 	var n := _noises()
 	_place_erratics(n)
@@ -293,8 +294,12 @@ func _assemble(indices: Array) -> void:
 		var hs: PackedInt32Array = _columns[i]["heights"]
 		var wd: PackedFloat32Array = _columns[i]["water_dist"]
 		var fl: PackedVector2Array = _columns[i]["water_flow"]
+		var gr: PackedByteArray = _columns[i]["grounds"]
 		for lz in 16:
 			for lx in 16:
+				var wi := (cx * 16 + lx) + (cz * 16 + lz) * w
+				for k in 3:
+					world.soil_ground[wi * 3 + k] = gr[(lx + lz * 16) * 3 + k]
 				world.heightmap[(cx * 16 + lx) + (cz * 16 + lz) * w] = hs[lx + lz * 16]
 				world.water_dist[(cx * 16 + lx) + (cz * 16 + lz) * w] = wd[lx + lz * 16]
 				world.water_flow[(cx * 16 + lx) + (cz * 16 + lz) * w] = fl[lx + lz * 16]
@@ -315,6 +320,10 @@ func _gen_chunk_column(i: int) -> void:
 	wdists.resize(256)
 	var flows := PackedVector2Array()
 	flows.resize(256)
+	# Soil per column (Block, Q54): the generated top soil block (0 = bare
+	# rock), its depth in blocks, and how far into the hills (0-255).
+	var grounds := PackedByteArray()
+	grounds.resize(256 * 3)
 	var river_mps := _river_mps
 	var stream_mps := _stream_mps
 	var bufs: Array[PackedByteArray] = []
@@ -467,6 +476,9 @@ func _gen_chunk_column(i: int) -> void:
 				soil = 3
 			heights[lx + lz * 16] = h
 			wdists[lx + lz * 16] = wd
+			grounds[(lx + lz * 16) * 3] = surface if soil > 0 else 0
+			grounds[(lx + lz * 16) * 3 + 1] = clampi(soil, 0, 255)
+			grounds[(lx + lz * 16) * 3 + 2] = clampi(int(hm * 255.0), 0, 255)
 			flows[lx + lz * 16] = flow
 			var strata_y := STRATA_Y + int(strata.get_noise_2d(x, z) * 3.0)
 			var top := maxi(h, water_top)
@@ -496,6 +508,7 @@ func _gen_chunk_column(i: int) -> void:
 	(_columns[i] as Dictionary)["heights"] = heights
 	(_columns[i] as Dictionary)["water_dist"] = wdists
 	(_columns[i] as Dictionary)["water_flow"] = flows
+	(_columns[i] as Dictionary)["grounds"] = grounds
 
 
 func _surface(x: int, z: int) -> int:
@@ -578,7 +591,9 @@ func _place_trees(n: Dictionary) -> Array:
 			elif hb > 0.95:
 				sp = "yew"
 				height = 6.0 + hash3(gx, 14, gz, seed) * 4.0
-			var radius := 0.14 + hash3(gx, 15, gz, seed) * 0.16
+			# Thicker trunks for real (suggested by Kyle, decided by Block, Q91):
+			# 0.2-0.45 m radius, so big trees take more chops and give more timber.
+			var radius := 0.2 + hash3(gx, 15, gz, seed) * 0.25
 			var lean_dir := hash3(gx, 16, gz, seed) * TAU
 			var lean := hash3(gx, 17, gz, seed) * 8.0
 			out.append(TreeLogic.make_tree(sp, Vector3(x + 0.5, y + 1, z + 0.5), height, radius, lean_dir, lean))

@@ -254,14 +254,56 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 	match e["state"]:
 		"idle":
 			if active(e["species"], a.clock.hour_of_day()) and a.clock.hours >= float(e["until_h"]):
-				var ang := _rand(e, a, SALT_WANDER) * TAU
-				var d := 2.0 + _rand(e, a, SALT_WANDER + 1) * 5.0
-				e["goal"] = pos + Vector3(cos(ang) * d, 0, sin(ang) * d)
+				var route = route_goal(a, e) if _rand(e, a, SALT_WANDER + 3) < float(cfg("routes").get("chance", 0.0)) else null
+				if route != null:
+					e["goal"] = route
+				else:
+					var ang := _rand(e, a, SALT_WANDER) * TAU
+					var d := 2.0 + _rand(e, a, SALT_WANDER + 1) * 5.0
+					e["goal"] = pos + Vector3(cos(ang) * d, 0, sin(ang) * d)
 				e["state"] = "walk"
 		"walk":
 			if not _move(a, e, float(s["walk"]), dt) or Vector2(pos.x, pos.z).distance_to(Vector2((e["goal"] as Vector3).x, (e["goal"] as Vector3).z)) < 0.3:
 				e["state"] = "idle"
 				e["until_h"] = a.clock.hours + 0.02 + _rand(e, a, SALT_WANDER + 2) * 0.1
+
+
+## Habitual routes (Block, Q76): a land animal goes back and forth between
+## water and cover ("route": "water" or "cover"), each leg a few metres at a
+## time, and prefers ground that is already worn into a trail. Because every
+## animal picks the same best step from the same place, their walks fall into
+## the same lines and wear game trails. Returns the next goal, or null (wander).
+static func route_goal(a: GameAuthority, e: Dictionary) -> Variant:
+	var s := spec(e["species"])
+	var hab := str(s.get("habitat", ""))
+	if hab == "water" or e["species"] == "wolf" or a.world.water_dist.is_empty():
+		return null
+	var rc := cfg("routes")
+	var pos: Vector3 = e["pos"]
+	var here := water_m(a, pos.x, pos.z)
+	var to := str(e.get("route", "water"))
+	if to == "water" and here <= float(rc.get("at_water_m", 5.0)):
+		to = "cover"
+	elif to == "cover" and (here >= float(rc.get("cover_m", 25.0)) or (hab != "open" and a.entities.near(pos, 6.0, "tree").size() >= 3)):
+		to = "water"
+	e["route"] = to
+	var step_m := float(rc.get("step_m", 6.0))
+	var best = null
+	var best_score := -INF
+	for i in 12:
+		var ang := TAU * i / 12.0
+		var x := pos.x + cos(ang) * step_m
+		var z := pos.z + sin(ang) * step_m
+		var p = land_spot(a, x, z, pos.y)
+		if p == null:
+			continue
+		var wd := water_m(a, x, z)
+		var score := (here - wd) if to == "water" else (wd - here)
+		score += minf(Trails.wear_at(a, Vector2i(floori(x), floori(z))), 60.0) / 60.0 * float(rc.get("trail_pull_m", 3.0))
+		if score > best_score:
+			best_score = score
+			best = p
+	return best
 
 
 ## Move toward e["goal"] at `speed` m/s. False when blocked (it then idles).
@@ -280,6 +322,18 @@ static func _move(a: GameAuthority, e: Dictionary, speed: float, dt: float) -> b
 			nxt = w
 	else:
 		nxt = land_spot(a, pos.x + stepv.x, pos.z + stepv.z, pos.y)
+		# Deer and boar won't push through a drive fence: they slide along it.
+		if nxt != null and turned_by_fence(e["species"]) and fence_at(a, nxt):
+			nxt = null
+			for sv in [Vector3(stepv.x, 0, 0), Vector3(0, 0, stepv.z)]:
+				var v: Vector3 = sv
+				if v.length() < 0.001:
+					continue
+				var alt = land_spot(a, pos.x + v.x, pos.z + v.z, pos.y)
+				if alt != null and not fence_at(a, alt):
+					nxt = alt
+					stepv = v
+					break
 	if nxt == null:
 		e["goal"] = pos
 		return false
@@ -288,6 +342,18 @@ static func _move(a: GameAuthority, e: Dictionary, speed: float, dt: float) -> b
 	Trails.step(a, e["species"], pos, nxt)
 	a.entities.moved(int(e["id"]))
 	return true
+
+
+# --- drive fences (M4.1 leftovers, decided by Block 2026-12-17) -----------------
+
+static func turned_by_fence(species: String) -> bool:
+	return (GameData.animals_cfg("drive_fences").get("turns", []) as Array).has(species)
+
+
+## Is there a drive fence piece in the block an animal standing at p is in?
+static func fence_at(a: GameAuthority, p: Vector3) -> bool:
+	var s := a.world.get_block(floori(p.x), floori(p.y + 0.1), floori(p.z))
+	return VoxelDefs.is_shape(s) and BlockRegistry.type_name(s) == "drive_fence"
 
 
 # --- wolves ----------------------------------------------------------------

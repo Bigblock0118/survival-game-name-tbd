@@ -294,6 +294,14 @@ static func buck_needed(e: Dictionary) -> int:
 	return int(ceil(4.0 + float(e["radius"]) * 40.0))
 
 
+## Lengths of raw timber one cut through a log gives: a thick log splits
+## into several (Block, Q91: thicker trunks give more raw timber). 1 up to
+## about 0.3 m radius, 2 at 0.3, 3 at 0.37, 4 at 0.43.
+static func buck_pieces(e: Dictionary) -> int:
+	var r := float(e["radius"])
+	return clampi(roundi(r * r / 0.045), 1, 5)
+
+
 ## One axe swing on a felled log. Every buck_needed swings cut off a length of
 ## raw timber (item ID "billet").
 static func buck(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float) -> Dictionary:
@@ -305,22 +313,28 @@ static func buck(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: St
 	var res := {"ok": true, "action": "buck", "progress": float(e["buck"]) / need}
 	if int(e["buck"]) >= need:
 		e["buck"] = 0
-		var st := stack_of("billet", e["species"], e.get("condition", "green"))
+		var st := stack_of("billet", e["species"], e.get("condition", "green"), buck_pieces(e))
 		if e.has("cure"):
 			st["cure"] = e["cure"]
 		var length := float(e["length"]) - BILLET_LENGTH
 		var end: Vector3 = (e["pos"] as Vector3) + (e["dir"] as Vector3) * length
-		if why != "" or a.give_stack(pid, st) == 0:
+		var pieces := int(st["count"])
+		var got := 0 if why != "" else a.give_stack(pid, st)
+		if got < pieces:
+			var rest := st.duplicate(true)
+			rest["count"] = pieces - got
 			end.y = a.world.ground_height_at(end.x, end.z, end.y + 1.0)
-			res["item_entity"] = a._spawn_item(st, end)
+			res["item_entity"] = a._spawn_item(rest, end)
 		res["completed"] = true
+		res["pieces"] = pieces
 		if length < BILLET_LENGTH * 0.5:
 			a.entities.remove(id)
 			res["log_used_up"] = true
 			a.feedback.emit(pid, "Cut the last length of raw timber from the log.")
 		else:
 			e["length"] = length
-			a.feedback.emit(pid, "Cut off a length of %s raw timber (%s of log left)." % [TreeLogic.SPECIES[e["species"]]["name"].to_lower(), Units.length(length)])
+			var how := "a length" if pieces == 1 else "a length that splits into %d pieces" % pieces
+			a.feedback.emit(pid, "Cut off %s of %s raw timber (%s of log left)." % [how, TreeLogic.SPECIES[e["species"]]["name"].to_lower(), Units.length(length)])
 	if not res.get("log_used_up", false):
 		a.entities.changed(id)
 	a._wear_held(pid, tool_id, -1, res)

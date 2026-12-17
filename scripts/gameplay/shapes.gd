@@ -190,6 +190,15 @@ static func settle(a: GameAuthority, c: Vector3i) -> bool:
 	return true
 
 
+## Degrees of comfort a bedding piece gives a sleeper beyond sparing the
+## bare-ground penalty (item "bedding_c": a woven mat, M4.1 leftovers).
+static func bedding_c(a: GameAuthority, pos: Vector3) -> float:
+	if not on_bedding(a, pos):
+		return 0.0
+	var b := Vector3i(floori(pos.x), floori(pos.y + 0.05), floori(pos.z))
+	return float(GameData.item(VoxelDefs.drops(a.world.get_block(b.x, b.y, b.z))).get("bedding_c", 0.0))
+
+
 ## Is player pid lying on bedding? (Sleeping on it needs no extra warmth.)
 static func on_bedding(a: GameAuthority, pos: Vector3) -> bool:
 	var b := Vector3i(floori(pos.x), floori(pos.y + 0.05), floori(pos.z))

@@ -30,6 +30,8 @@ const GREEN_WOOD := ["surface.wood", Color(0.5, 0.58, 0.34), Color(0.72, 0.82, 0
 const TALLOW := ["detail.soft", Color(0.84, 0.78, 0.6), Color(0.95, 0.9, 0.72)]
 const FAT := ["detail.soft", Color(0.9, 0.86, 0.7), Color(1.0, 0.96, 0.8)]
 const LIMESTONE := ["surface.stone", Color(0.76, 0.72, 0.64), Color(1.05, 1.02, 0.95)]
+const ANTLER := ["detail.soft", Color(0.7, 0.62, 0.48), Color(0.8, 0.7, 0.54)]
+const TUSK := ["detail.soft", Color(0.9, 0.86, 0.74), Color(1.0, 0.96, 0.84)]
 
 
 static func has_model(tool_id: String) -> bool:
@@ -37,7 +39,8 @@ static func has_model(tool_id: String) -> bool:
 		"hammerstone", "stone_hand_axe", "hafted_stone_axe", "stone_knife", "tongs", "fire_drill", "bow_drill",
 		"wooden_mallet", "club", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush",
 		"stone_tipped_spear", "bow", "spear_thrower", "bone_awl", "bone_needle", "pressure_flaker",
-		"chert_flake", "mussel_shell", "pyrite", "bark_torch", "pitch_torch", "tallow_torch", "fat_lamp"]
+		"chert_flake", "mussel_shell", "pyrite", "antler_hammer", "harpoon", "tusk_scraper",
+		"bark_torch", "pitch_torch", "tallow_torch", "fat_lamp"]
 
 
 ## The model for tool_id, or null when it has none.
@@ -252,6 +255,36 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 			lash(t, Vector3(0, -0.03, 0), Vector3.FORWARD, 0.0016, 0.004, 1, mat.call(CHAR))
 			seg(t, Vector3(0, -0.03, 0), Vector3(0.012, -0.075, 0.004), 0.0009, 0.0009, mat.call(SINEW), 4)
 			seg(t, Vector3(0.012, -0.075, 0.004), Vector3(0.004, -0.13, 0.0), 0.0009, 0.0009, mat.call(SINEW), 4)
+		"antler_hammer":
+			# A short length of antler beam, the burr knob at the striking end.
+			t.rotation_degrees = Vector3(-30, 0, 15)
+			seg(t, Vector3(0, -0.08, 0), Vector3(0.006, 0.1, 0), 0.02, 0.022, mat.call(ANTLER), 9)
+			var knob := MeshInstance3D.new()
+			var km := SphereMesh.new()
+			km.radius = 0.032
+			km.height = 0.04
+			km.radial_segments = 10
+			km.rings = 5
+			knob.mesh = km
+			knob.position = Vector3(0.006, 0.11, 0)
+			knob.material_override = mat.call(ANTLER)
+			t.add_child(knob)
+		"harpoon":
+			# A pole with a barbed antler point set in its split tip and bound.
+			t.rotation_degrees = Vector3(-70, 0, 0)
+			seg(t, Vector3(0, -0.9, 0), Vector3(0, 0.74, 0), 0.016, 0.014, mat.call(PEELED), 10)
+			seg(t, Vector3(0, 0.7, 0), Vector3(0, 0.92, 0), 0.008, 0.001, mat.call(ANTLER), 7)
+			for k in 3:
+				var y := 0.76 + k * 0.045
+				seg(t, Vector3(0.005, y, 0), Vector3(0.016, y - 0.025, 0), 0.004, 0.001, mat.call(ANTLER), 5)
+			lash(t, Vector3(0, 0.71, 0), Vector3.UP, 0.017, 0.05, 6, mat.call(SINEW))
+		"tusk_scraper":
+			# A split boar tusk, a curved ivory blade held between the fingers.
+			t.rotation_degrees = Vector3(-50, 0, 0)
+			var pts := [Vector3(0, -0.04, 0), Vector3(0.008, 0.0, 0), Vector3(0.02, 0.035, 0), Vector3(0.04, 0.06, 0)]
+			for i in 3:
+				var piece := seg(t, pts[i], pts[i + 1], 0.011 - i * 0.003, 0.009 - i * 0.003, mat.call(TUSK), 7)
+				piece.scale = Vector3(1.0, 1.0, 0.5)
 		"pressure_flaker":
 			# A whole bone, its knuckle the grip, the other end ground to a
 			# blunt tip for pressing flakes off an edge.

@@ -184,6 +184,8 @@ static func comfort_c(v: Dictionary, worn: Variant = null) -> float:
 		c += float((e as Dictionary).get("comfort_c", 0.0))
 	if v.get("asleep", false) and not v.get("bedding", false):
 		c += float(b["sleep_comfort_penalty_c"])   # bare ground; bedding (Shapes) spares it
+	if v.get("asleep", false):
+		c -= float(v.get("bedding_c", 0.0))   # a woven mat is warmer to lie on
 	return c
 
 

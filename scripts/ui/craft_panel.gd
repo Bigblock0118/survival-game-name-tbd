@@ -254,7 +254,7 @@ func _update_cell_info() -> void:
 		_cell_info.text = " ".join(bits)
 		return
 	var ht := authority.held_tool(pid)
-	var rk := Crafting.strike_risk(e, i, ht[1], skill())
+	var rk := Crafting.strike_risk(e, i, ht[1], skill(), ht[0])
 	if rk["mistake"]:
 		bits.append("Part of the outline: striking it is a mistake.")
 	if float(rk["fracture"]) > 0.0:
@@ -395,7 +395,9 @@ class CraftGrid extends Control:
 			return
 		var col := EntityViews.item_color(e["src"])
 		var w := int(e["w"])
-		var tool_q: float = panel.authority.held_tool(panel.pid)[1]
+		var held: Array = panel.authority.held_tool(panel.pid)
+		var tool_q: float = held[1]
+		var tool_id: String = held[0]
 		var lv := panel.skill()
 		var flaws := Crafting.flaws_present(e)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.03, 0.03, 0.03, 0.6))
@@ -410,7 +412,7 @@ class CraftGrid extends Control:
 					draw_rect(rect, fill)
 					if not keep:
 						if Crafting.on_edge(e, x, y):
-							var risk := float(Crafting.strike_risk(e, i, tool_q, lv)["outline"])
+							var risk := float(Crafting.strike_risk(e, i, tool_q, lv, tool_id)["outline"])
 							if risk >= CraftPanel.RISK_RED:
 								draw_rect(rect, Color(1.0, 0.12, 0.08, 0.45))
 							elif risk >= CraftPanel.RISK_AMBER:
