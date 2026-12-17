@@ -131,6 +131,8 @@ static func dig_plant(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_i
 ## E on a wild plant patch: gather everything on it. The patch stays, picked,
 ## and regrows over game days; what didn't fit stays on it.
 static func gather_plant(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	if bool(e.get("crop", false)):
+		return Farming.harvest(a, pid, id, e)
 	var d := GameData.plant(e["species"])
 	var name := str(d.get("name", e["species"]))
 	if plant_picked(e) and not e.has("left"):
@@ -185,6 +187,11 @@ static func _gather(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dicti
 			left.append(rest)
 	if total <= 0:
 		return a._fail(pid, a._room_for(pid, str(plant_gives(e)[0]["item"])))
+	var seeds := Farming.wild_seeds(e, a.clock.hours)
+	if not seeds.is_empty():
+		var sn := a.give_stack(pid, _give_stack(seeds))
+		if sn > 0:
+			got.append("%d %s" % [sn, ItemDefs.item_name(seeds["item"]).to_lower()])
 	e.erase("stalks")
 	if left.is_empty():
 		e.erase("left")
@@ -400,7 +407,10 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 				if Curing.advance(e["src"], hours, Curing.GROUND):
 					a.entities.changed(id)
 			"plant":
-				regrow(a, id, e)
+				if bool(e.get("crop", false)):
+					Farming.step(a, id, e)
+				else:
+					regrow(a, id, e)
 			"carcass":
 				if Butchery.spoil(a, e, hours):
 					a.entities.changed(id)
