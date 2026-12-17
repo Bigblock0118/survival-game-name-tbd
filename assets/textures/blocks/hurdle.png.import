@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cea8koqbga4hk"
+path="res://.godot/imported/hurdle.png-2178d28c8b84bb95f8ade355a5a9e2fc.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/hurdle.png"
+dest_files=["res://.godot/imported/hurdle.png-2178d28c8b84bb95f8ade355a5a9e2fc.image"]
+
+[params]
+

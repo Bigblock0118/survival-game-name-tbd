@@ -16,3 +16,7 @@ desktop.ini
 *.swp
 .vscode/
 .idea/
+
+# Personal Claude Code files (shared rules live in CLAUDE.md and CONVENTIONS.md)
+CLAUDE.local.md
+.claude/settings.local.json

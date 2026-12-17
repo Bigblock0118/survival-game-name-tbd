@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://pw6jh3qd8m2w"
+path="res://.godot/imported/wattle.png-605c0bf82a36e6c974de87bd88a52e64.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/wattle.png"
+dest_files=["res://.godot/imported/wattle.png-605c0bf82a36e6c974de87bd88a52e64.image"]
+
+[params]
+

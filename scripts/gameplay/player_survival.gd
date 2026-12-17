@@ -94,6 +94,7 @@ static func step_all(a: GameAuthority) -> void:
 		for pid in live.keys():
 			var p: Dictionary = a.players[pid]
 			var v: Dictionary = p["vitals"]
+			Shelters.step(a, pid, step)
 			var act := work_level if t < float(p.get("active_until", -1.0)) else float(live[pid][0])
 			var ctx := {"air_c": Survival.air_c(t), "warmth_c": warmth_c(a, pid), "activity": act, "water_depth_m": live[pid][1], "head_under": live[pid][3],
 				"worn": Inventory.worn_stacks(a.inventory(pid))}

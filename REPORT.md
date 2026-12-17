@@ -235,6 +235,36 @@ Not built yet: container wear, the belt pouch, hide bags, withy baskets and ches
 
 Tests: 34 new smoke-test checks (10 for the woodworking chain) (crafting both baskets, setting down, opening, moving, splitting, shift-click, right-click deposit, picking up full and empty, walking away). The boot test still passes.
 
+## Also in this build: M5 rooms and shelter classes (M5 PR 2, first draft)
+
+Block's shelter classes and limits (question 51), built as the room check the HUD's display-only scan was waiting for.
+
+- **Room check** (`Shelters.room_at`): a flood fill of the air around you through blocks that don't seal, at most 24 blocks across and 12 high. Spots open to the sky stop it; each gap to the sky is an opening (a doorway is one; a gap bigger than 2 blocks counts once per 2 blocks).
+- **Classes:** open air, covered (roof), partial (roof and 3+ walls), shelter (a closed room with at most 3 openings), solid shelter (walls and roof keeping heat in at least 55%). A shut door or shutter closes its gap; an open one is an opening.
+- **Insulation:** each block type has an `insulation` value in `data/blocks.json` (earth and sod high, stone middling, wattle low); placed pieces scale by quality and lose some when made of green wood; each opening costs 10%.
+- **Warmth:** a new `shelter` warmth source. Covered +0.5 °C, partial +2 °C, shelter up to +6 °C, solid shelter up to +9 °C (by insulation). A fire inside a closed room adds more, less in a room bigger than 8 × 8. The room warms up over about half a game hour (longer when big) and cools in a quarter hour.
+- **HUD and Surroundings:** same result keys as before, plus the room's size, openings and insulation; the panel says what is missing (open gaps, too big, better insulation).
+- **Speed:** the result is cached until any block changes (`VoxelWorld.edit_count`), so the HUD's half-second refresh and the per-minute survival steps don't refill the room.
+- **Saves:** no format change (the room's warmth is kept on the player).
+- **Open:** questions 89 (warmth numbers) and 90 (material insulation).
+
+Smoke test 1,333 passed, 0 failed, with main merged in: 9 new checks (a closed earth hut is a solid shelter, a doorway is one opening, four gaps drop it to partial, a door and shutters close it, an open shutter is an opening, a stone hut is a shelter, warmth builds up, a fire inside adds warmth, outside is open air).
+
+## Also in this build: M5 walls and openings (M5 PR 1, first draft)
+
+Block asked to begin implementing M5. It is split into six small pull requests (see "How M5 is built" under M5 in `ROADMAP.md`); this is the first. Door and shutter materials were decided by Block: a wattle hurdle door, a split-plank door and plank shutters.
+
+- **Facing:** block types in `data/blocks.json` can have a `facing` property. Shape boxes are written facing north and turned a quarter at a time for east, south and west. A piece is placed facing away from you, so a panel spans across your view.
+- **Doors:** a `half` property makes a two-block piece. Both halves are placed together (2 m of clear height needed), a swing at either half takes the whole door down and gives it back once, and a door with the ground dug from under it falls as one item. The item is kept on the lower half.
+- **Opening and shutting:** E on a door or shutter swings it open or shut (`Doors`). Open, it stands at the hinge side and you can walk through the middle; it won't shut on someone in the doorway. Its item and quality are kept across the swap.
+- **Room-check flags:** every block state has `seals` (stops air and heat at its block) and `covers` (keeps rain off). Full solid blocks do both; wall panels and shut doors and shutters seal; open ones don't. The room check in the next PR reads these.
+- **New pieces:** the wattle panel (woven, 12 withies and 3 poles), the bark wall panel (4 birch bark, 2 poles, 2 cordage), the hurdle door (woven, 22 withies, 4 poles, 2 cordage), the plank door (6 planks, 2 sticks, 4 cordage) and the plank shutter (2 planks, 1 stick, 2 cordage). Panels and doors carry what is placed on them, so walls stack.
+- **Textures:** icons for all five, and block faces for wattle, the tighter hurdle weave, lapped birch bark and split planks (generator `m5_walls.py`, with the others).
+- **Saves:** no format change; facing and open state are part of the block name.
+- **Open:** questions 81 (what counts as an opening) and 82 (panel in the middle of its block or flush with a face).
+
+Smoke test 1,285 with main merged in (17 new checks). Boot test clean.
+
 ## Also in this build: block shapes, posts and bedding (step 2 of M5's groundwork)
 
 Decided by Block: shapes before chunk streaming; gravity for placed building parts only (question 35); posts hewn from raw timber and leaf litter gathered under trees.
