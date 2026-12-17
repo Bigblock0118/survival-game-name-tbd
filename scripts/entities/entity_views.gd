@@ -40,6 +40,8 @@ var _surface_shader: Shader
 var _flame_shader: Shader
 var _surfaces := {}            # "key|tint|flat|tiles" -> Material, shared by built pieces
 var shadows := true
+var light_shadows := false   # Graphics "Firelight shadows"
+const FIRELIGHT_GROUP := "firelight"
 var _model_mmis := {}            # model path -> MultiMeshInstance3D (art-pack crops and items)
 var _focus := Vector3(INF, INF, INF)   # camera spot the model scatter was built around
 var _models_dirty := false
@@ -656,6 +658,13 @@ static func item_color(st: Dictionary) -> Color:
 	if not st.get("state", {}).get("parts", []).is_empty():
 		return ItemSlot._part_color(st, 0)
 	return ItemDefs.color(st.get("item", ""))
+
+
+## Graphics "Firelight shadows": burning fires cast shadows (WorldLighting).
+func set_light_shadows(on: bool) -> void:
+	light_shadows = on
+	for l in get_tree().get_nodes_in_group(FIRELIGHT_GROUP):
+		(l as OmniLight3D).shadow_enabled = on
 
 
 func set_shadows(on: bool) -> void:
@@ -2179,7 +2188,9 @@ func _fire_light(e: Dictionary, root: Node3D, stage: String) -> void:
 	light.light_color = Color(1.0, 0.62, 0.3)
 	light.omni_range = Fires.light_m(e)
 	light.light_energy = 0.6 if stage == "embers" else 1.6
-	light.shadow_enabled = false
+	light.shadow_enabled = light_shadows
+	light.shadow_blur = 2.0
+	light.add_to_group(FIRELIGHT_GROUP)
 	light.position.y = 0.5
 	root.add_child(light)
 	# Flicker: a loop of small random changes in brightness (look only).

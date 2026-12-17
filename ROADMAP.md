@@ -623,6 +623,20 @@ Henry asked for it to start once M5's core was on main. The order (planned by Cl
 3. **The endless map and geology (question 36).** Regions are made on demand with no map edge; rivers carry on across region borders; rock layers and ore bodies are folded and faulted, joining seamlessly from chunk to chunk; latitude climates.
 4. **Seasons and weather (question 52).** 28-day seasons with rain and snow; plants follow the seasons (question 66); rain delays grass drying (question 24) and puts out torches (question 15); cellar temperatures follow the seasons; shelters even out the inside temperature (question 89).
 - **Beaver dams** (held for phase 2 by Block, 2026-12-17) go with the river and stream work, once streams can be ponded: with step 3, when rivers and streams are generated piece by piece.
+### World lighting (asked for by Block, 2026-12-17)
+
+Block asked for better, more immersive world lighting, and for moonlight with moon phases. His style guide keeps block textures flat and evenly lit, so the light carries the mood.
+
+- **Moon phases (decided by Block, 2026-12-17):** the moon goes from new to full and back **once a month**, and a month is a third of a season (a season is about 3 months, Block), so one cycle is 28/3 ≈ 9.3 game days, three per 28-day season.
+- **Built (first draft, branch `claude/project-thread-3wrjbs`):** look only; gameplay daylight stays `GameClock.daylight`.
+  - `SkyLight` (`scripts/world/sky_light.gd`, static, numbers in `data/lighting.json`, validated by `GameData`): the sun follows a real solar path for a latitude and declination (45° and 2.8° now, so it rises and sets at the hours the clock's daylight uses); the moon trails the sun by its phase (new with the sun, full opposite it, first quarter highest at sunset), and how much of it is lit follows the phase. The sky, fog, sun and ambient colours come from keys by sun height, blended, so dawn and dusk colour themselves and will follow the seasons' day length.
+  - `WorldLighting` (`scripts/world/world_lighting.gd`, made by `main`): the WorldEnvironment, a sky shader (`scripts/world/sky.gdshader`: horizon gradient, a warm glow round a low sun, the sun's disc, the moon lit on the side facing the sun so its phase shows, stars that come out at dusk) and one shadowed directional light that is the sun by day and the moon by night, so a full moon casts soft shadows and a new moon leaves only starlight. Fog takes the sky's colour in the distance, and a thin mist lies over low ground in the early morning.
+  - Fire: burning fires can cast shadows (Graphics "Firelight shadows", on with the High preset); bloom adds a glow round flames and the sun.
+  - Graphics options: "Bloom", "Firelight shadows" and "Night brightness" (how dark nights are, for screens and taste; 50% is as tuned).
+  - Hooks: `WorldLighting.overcast` (0-1) dims the sun, greys the sky and thickens fog, for weather; `SkyLight.sun_dir`'s declination and latitude arguments are where seasons and latitude climates plug in (the "Add seasons and weather" work).
+  - Eye adaptation (Block, question 152): the eye opens up slowly in the dark, capped at 2.5x, so complete darkness still needs a light (`SkyLight.eye_target`, `WorldLighting.eye`, Graphics "Eye adaptation").
+  - The moon affects only the lighting, not gameplay (Block, question 153).
+
 ### HUD and equipment screen (asked for by Block, 2026-12-16)
 
 Block asked for a better HUD and a player inventory and equipment screen that shows the player model with its worn clothes, bags and belts. The plan below is a proposal in three steps; what Block hasn't confirmed is listed under "Open questions" (40–43).
@@ -1361,3 +1375,8 @@ Raised by the farming art pack:
 Raised by the tree and tool art packs:
 
 142. **Pack tree models:** Block's six-species tree pack v03 has full near-detail trees (70,000 to 113,000 triangles each) and limb and twig bark. The game's trees stay built by `TreeModels`, now with the pack's leaf shoots and trunk bark. Options: (a) leave it there; (b) draw the pack tree for the few trees nearest the player, swapping back to the built tree further off (needs matching shapes, so felling and leaning would look different up close); (c) use the limb and twig bark on branches only. Recommended: (c) now, (b) only after profiling. **Partly answered by Block (2026-12-17), for birch and oak:** his birch and oak fix pack v04 (one continuous trunk, leaves attached to twigs) is drawn for every birch and oak within about 25 m of the player, sized to each tree's height, turned by its id and leaned like the built tree; further off the trees stay built. Still open for the other four species and for v03's full models.
+
+Raised by the world lighting:
+
+152. **Eye adaptation:** answered by Block (2026-12-17): **eyes adjust, but complete darkness still needs a light to do much.** Built: the eye opens up slowly in the dark (about 20 s) and closes fast in bright light (about 2 s), at most 2.5x and never darker than the tuned look, so stepping out of a dark hut into noon dazzles briefly and a moonless night stays dark without a fire or torch. The light it adapts to comes from the sky light, the shelter class where you stand, and a fire or lit torch nearby (`SkyLight.eye_target`, `eyes` in `data/lighting.json`). Graphics option "Eye adaptation", on by default.
+153. **Moonlight in gameplay:** answered by Block (2026-12-17): **no.** The moon affects only the lighting (moonlit nights are easier to see in), nothing else in the game.
