@@ -780,6 +780,7 @@ M5 is the building update, replacing "Shelter". It is modelled on Vintage Storyâ
   - **Ground and polished stone axes and adzes** (late Stone Age): grind a roughed-out head on a sandstone slab over game hours for a tougher edge that lasts longer. Sandstone is already on the planned block list. A stone adze fills the gap before copper adzes.
 - **Hauling (decided by Block, 2026-12-16):** the pack frame is built already (see "Storage and carrying containers" under "Tool stages"; brought forward at Block's request); a pack frame first (a bent hazel rod and two boards lashed with cordage, like Ã–tzi's, [South Tyrol Museum of Archaeology](https://www.iceman.it/en/oetzi/equipment)), for more carrying than the basket; then a sledge or travois, dragged, for logs, stone and other building materials.
 - **Pigments and painting (decided by Block, 2026-12-16):** ochre (and charcoal) ground in the mortar and mixed with fat or water, for marking and painting. Ochre in glue comes earlier, in M4. Marking also leads toward the deferred maps.
+  - **Painted marks on surfaces (decided by Block, 2026-12-17).** **First draft built on `claude/m5-pigments`** (`Paint`, `PaintViews`). Charcoal is picked out of a cold fire pit with E (each burned piece leaves `char_per_kg` per kg of wood, `data/fire.json`); red ochre and charcoal grind in the mortar into powder, and a recipe works the powder into animal fat or tallow as 4 daubs of red ochre paint or charcoal paint. Paint right-clicked onto an uncovered face of a whole solid block daubs one mark there: a hand print, dots, lines, a zigzag, a deer or a sun ring, picked with C. The mark is kept in the block's per-block data (`paint`: face to mark and colour), so it saves and reaches co-op clients with the chunk and goes when the block is dug out; painting a face again replaces its mark. `PaintViews` draws the marks near the camera from one atlas (`assets/textures/paint/marks.png`, generator `m5_pigments.py`) tinted by the paint's colour. Open: questions 155 and 156.
 
 - **How M5 is built (proposed 2026-12-16 when Block asked to begin implementing M5; one small pull request each, to main, in this order because each later one needs the earlier ones):**
   1. **Walls and openings:** facing for placed pieces, the "seals" and "covers" flags the room check reads, wattle and bark wall panels, and doors and shutters that open and close. **Built, on main (PR 83)** (see "Walls and openings" below).
@@ -1270,6 +1271,11 @@ Raised by M5 Stone Age farming:
 
 127. **Farming numbers:** first-draft numbers (in `data/soil.json` "farming" and each crop's "crop"): crops ripen in 3 to 6 game days on a well-suited plot, a pour of 1 l raises moisture by 0.25 and halves in a day, a wood ash adds 0.15 fertility that halves in 20 days, and a harvest yields 0.5x to 1.5x a wild patch. Open: are these the right pace, and should crops ripen only once a season when seasons come?
 128. **Compost:** the roadmap lists compost that breaks down over game time, like retting. Options: (a) a compost heap entity that turns green waste (cut grass, rotten food, leaf litter) into compost over game days; (b) rotten food and leaf litter worked straight into a plot as weaker fertilizer; (c) wait for husbandry and do manure and compost together. Recommended: (a). Open.
+
+Raised by M5 pigments and painting:
+
+155. **Water-based paint:** the roadmap says pigment is mixed with fat or water; only fat paint is built. Options: (a) add water paint that is easier to make (a filled container instead of fat) but fades over game days, and washes off in rain once weather exists; (b) fat only. Recommended: (a). Open.
+156. **More uses for paint:** not built yet: marking maps with paint, tinting hides, clothing or tools, and scraping a mark off without digging out the block. Which, if any, next? Open.
 
 Raised by the farming art pack:
 

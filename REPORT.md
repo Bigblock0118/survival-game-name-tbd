@@ -872,3 +872,13 @@ Tests: the smoke test has 10 new checks for this. The boot test now presses the 
 5. **Abandoning half-assembled work:** parts a finished step used (a haft with a socket carved, cordage already wound) are lost if you abandon the piece. Should abandoning give them back?
 6. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90; skill reaches 50 after about 200 strikes. Too harsh, too soft?
 7. **Still open from M2:** curing times, mistake tolerance, bark drying, chert from the ground, weight display, placing from the basket, and broken tools leaving parts (see `ROADMAP.md`). When co-op comes is decided: once the game works solo, after the M6 playtest.
+
+## Also in this build: M5 pigments and painting (M5 leftovers, first draft)
+
+Block chose painted marks on surfaces (2026-12-17).
+
+- **Charcoal:** every piece of wood that burns leaves some charcoal in the ashes (`char_per_kg` in `data/fire.json`); E on the cold fire pit picks whole pieces out (`Paint.take_charcoal`).
+- **Paint:** red ochre and charcoal grind in the mortar into powder; laid down and worked into animal fat or tallow, each makes 4 daubs of red ochre paint or charcoal paint (recipes `red_paint`, `black_paint`).
+- **Painting:** right-click an uncovered face of a whole solid block with paint in hand to daub a mark (C picks: hand print, dots, lines, zigzag, deer, sun ring). Kept in the block's per-block data (`paint`), so it saves and reaches co-op clients with the chunk; it goes with the block. `PaintViews` draws marks near the camera from one tinted atlas.
+- **Art:** 4 icons and the mark atlas (generator `m5_pigments.py`, preview `previews/m5_pigments_preview.png`). Guide page "Pigments and painting".
+- **Open:** questions 155 (water paint) and 156 (more uses). No save version change. Tests: new smoke checks in `tests/smoke_m5_pigments.gd`.
