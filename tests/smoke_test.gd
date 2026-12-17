@@ -104,6 +104,8 @@ func _run() -> void:
 	_test_offhand_and_maps(_find_flat_site(340, 300))
 	_test_wild_foods()
 	load("res://tests/smoke_hints.gd").run(self)
+	load("res://tests/smoke_discovery.gd").run(self)
+	load("res://tests/smoke_camps.gd").run(self)
 	_test_m41_hides(_find_flat_site(330, 240))
 	_test_m41_tool_forms(_find_flat_site(334, 232))
 	_test_m41_bone_working(_find_flat_site(346, 244))
@@ -121,6 +123,7 @@ func _run() -> void:
 	_test_swimming()
 	_test_water_world()
 	_test_world_details()
+	load("res://tests/smoke_world_regions.gd").run(self)
 	_test_save_load(site)
 	_test_block_storage(_find_flat_site(90, 200))
 	_test_shapes(_find_flat_site(120, 230))
@@ -138,6 +141,8 @@ func _run() -> void:
 	load("res://tests/smoke_guide.gd").run(self)
 	load("res://tests/smoke_ui_style.gd").run(self)
 	load("res://tests/smoke_storage_place.gd").run(self, _find_flat_site(440, 160))
+	load("res://tests/smoke_m5_haulers.gd").run(self, _find_flat_site(300, 420))
+	load("res://tests/smoke_farming_art.gd").run(self)
 	load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))
 	report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(site) + Vector3(40, 0, 40), 200)
 	_test_heavy_digging(site)
@@ -225,7 +230,7 @@ func _test_generation() -> void:
 ## streams joining it and ponds, each at its own still water level.
 func _test_world_layout() -> void:
 	print("-- world layout (generation phase 1)")
-	check(world.size_blocks == Vector3i(512, 128, 512), "the map is 512 x 128 x 512 blocks")
+	check(world.size_blocks == Vector3i(1024, 128, 1024), "the map is 1024 x 128 x 1024 blocks (Block, Q32)")
 	var gs: Dictionary = world.gen_stats
 	check(int(gs.get("streams", 0)) >= 3 and int(gs.get("ponds", 0)) >= 3,
 		"%d streams join the river and %d ponds lie in hollows" % [int(gs.get("streams", 0)), int(gs.get("ponds", 0))])
@@ -403,6 +408,14 @@ func _test_textures() -> void:
 			hm.free()
 	check(bad_models.is_empty() and HeldModels.build("stick", flat) == null,
 		"every hand tool has a jointed held model; other items fall back (missing: %s)" % ", ".join(bad_models))
+	var no_pack: Array[String] = []
+	for tid in HeldModels.PACK:
+		var pm := HeldModels.pack_model(String(tid))
+		if pm == null or pm.find_children("*", "MeshInstance3D", true, false).is_empty() or not GameData.items().has(tid):
+			no_pack.append(String(tid))
+		if pm != null:
+			pm.free()
+	check(no_pack.is_empty(), "every tool in Block's tool pack loads its model for a real item (failed: %s)" % ", ".join(no_pack))
 	check(load(EntityViews.FLAME_SHADER) is Shader and load(EntityViews.SURFACE_SHADER) is Shader,
 		"the fire flame and built-piece shaders load")
 	# Mortars, bark boxes and lined pits are drawn textured (stone, birch bark, grass).
@@ -1286,12 +1299,15 @@ func _test_world_details() -> void:
 	# Fords: wide shallow crossings with gravel bars beside the channel.
 	var ford_z: Array = gs.get("ford_z", [])
 	check(ford_z.size() >= 2, "the river has %d fords" % ford_z.size())
-	for fz in ford_z:
-		var z: int = fz
+	var ford_x: Array = gs.get("ford_x", [])
+	for fi in ford_z.size():
+		var z: int = ford_z[fi]
 		var shallow := 0
 		var deep := 0
 		var bars := 0
-		for x in range(1, w - 1):
+		# Only across this ford's river (a 1024 m map has a river per region column).
+		var fx: int = ford_x[fi]
+		for x in range(maxi(1, fx - 14), mini(w - 1, fx + 15)):
 			if world.water_flow[x + z * w].length() < 0.05:
 				var h := world.surface_block_y(x, z)
 				if world.get_block(x, h, z) == VoxelDefs.GRAVEL and world.get_block(x, h + 1, z) == VoxelDefs.AIR \
@@ -4886,7 +4902,11 @@ func _test_plant_growth() -> void:
 	check(dmax - dmin > 0.3, "tall grass is thick in places and thin in others (%.2f-%.2f)" % [dmin, dmax])
 	var nm := (TallGrass.cfg()["models"] as Array).size()
 	check(models.size() == nm and seeds > 20, "all %d grass clump shapes grow (%d), and some stands carry seed heads (%d)" % [nm, models.size(), seeds])
-	check(TallGrassView.make_meshes().size() == nm + 1, "one clump mesh per grass shape, plus seed heads")
+	check(TallGrassView.make_meshes().size() == nm + 1, "one clump mesh per grass shape, plus the seeded stand")
+	var pack_ok := TallGrassView.pack_mesh(String(TallGrass.cfg().get("seeded_mesh", ""))) != null
+	for gm in TallGrass.cfg()["models"]:
+		pack_ok = pack_ok and TallGrassView.pack_mesh(String((gm as Dictionary).get("mesh", ""))) != null
+	check(pack_ok, "every grass shape loads its model from Block's tall grass pack")
 	# Spreading over time (decided by Block): grown patches near a player seed
 	# young stands close by, up to a crowding limit.
 	var parent: Dictionary = {}
@@ -6597,8 +6617,15 @@ func _test_m41_animals(site: Vector3i) -> void:
 	check(hab_ok, "animals spawn near the player by day, fish in water, no wolves at noon (%d: %s)" % [spawned.size(), ", ".join(spawned.map(func(e): return e["species"]))])
 	_put_player(at + Vector3(500, 0, 0))
 	Animals.keep_population(authority)
+	# The 1024 m map has room 500 m away, so new animals may spawn there;
+	# none of the ones near the start may stay.
+	var left := true
+	for e in entities.typed("animal"):
+		if (e["pos"] as Vector3).distance_to(at) <= float(Animals.cfg("spawn")["despawn_m"]):
+			left = false
+		entities.remove(int(e["id"]))
 	_put_player(at)
-	check(entities.typed("animal").is_empty(), "animals far from every player leave the world")
+	check(left, "animals far from every player leave the world")
 	# A hare runs from a player who comes close.
 	clock.hours = 48.0 + 19.0   # dusk: hares are active
 	var hare := Animals.make("hare", at + Vector3(4, 0, 0))
@@ -7945,7 +7972,8 @@ func _test_coop(site: Vector3i) -> void:
 	# A change made without a signal is found by the sweep.
 	var tree: Dictionary = entities.of_type("tree")[0]
 	tree["coop_mark"] = 1
-	_coop_settle(nets, apis, 30)
+	# A full sweep of a 1024 m map's ~28,000 entities takes 40 collects.
+	_coop_settle(nets, apis, 60)
 	check(int(cents.get_entity(int(tree["id"])).get("coop_mark", 0)) == 1, "co-op: the host's sweep finds entity changes made without a signal")
 	tree.erase("coop_mark")
 	_coop_settle(nets, apis, 30)

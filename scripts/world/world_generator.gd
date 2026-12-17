@@ -9,13 +9,21 @@ extends RefCounted
 ## Limestone outcrops with chert nodules, granite basement rock and a few
 ## granite erratic boulders (hammerstones).
 
+## World generation phase 2 (Block, Q32: a 1024 m map): the map is laid out
+## in REGION-sized squares. Each region column has its own river running north
+## to south; each region has its own streams, outcrops, fords and ponds from
+## the seed. Region (0, 0) keeps the phase 1 layout (OUTCROPS, STREAMS,
+## FORD_Z), so the start area is unchanged. The endless map will add regions
+## on demand.
+const REGION := 512
 const STRATA_Y := 12            # limestone above, granite below (with noise)
 const STREAM_HALF_WIDTH := 2.5  # streams; also the bank in water_dist terms
 const VALLEY_HALF_WIDTH := 14.0
 const RIVER_HALF_WIDTH := 5.0
 const RIVER_VALLEY := 26.0
 const RIVER_TOP := 24           # river level at the north edge (z = 0)
-const RIVER_STEP := 128         # the river drops a block every this many blocks
+const RIVER_STEP := 128         # the river drops a block every this many blocks (first region)
+const RIVER_STEP_FAR := 256     # and every this many beyond it, so far valleys stay shallow
 const STREAM_RISE := 22         # a stream may rise a block every this many blocks upstream
 const POND_CELL := 128
 const SPRING_RADIUS := 2.5      # the pool a stream rises from
@@ -23,15 +31,20 @@ const FORD_Z := [150, 310, 450]  # rough ford positions down the river (+/- 12)
 const FORD_HALF := 5.0           # a ford is this many blocks either side of its z
 const BAR_WIDTH := 3.0           # gravel bar beside the channel at a ford
 const MARSH_M := 6.0             # marsh plants grow this far beyond a pond's edge
-## The first outcrop is the original one (tests and saves know it).
+## The first outcrop is the original one (tests and saves know it). These are
+## region (0, 0)'s; other regions get OUTCROPS_PER_REGION from the seed.
 const OUTCROP_CENTER := Vector2(176, 160)
 const OUTCROPS: Array[Vector2] = [Vector2(176, 160), Vector2(460, 90), Vector2(96, 455), Vector2(452, 392)]
 const OUTCROP_RADIUS := 30.0
+const OUTCROPS_PER_REGION := 4
+## Water further than this is never the nearest water placement cares about.
+const CULL_M := 96.0
 ## Share of bank and gravel-bar cobbles that are chert nodules washed down
 ## from the hills instead of hammerstones (M6 playtest: chert was hard to
 ## find, as it lay only on the limestone outcrops far from spawn).
 const BANK_CHERT := 0.2
-## Streams: [side the source is on (-1 west, 1 east), z at the source, phase].
+## Streams in region (0, 0): [side the source is on (-1 west, 1 east), z at the
+## source, phase]. Other regions get STREAMS.size() streams from the seed.
 const STREAMS := [[-1, 96.0, 0.0], [-1, 372.0, 2.1], [1, 236.0, 4.2]]
 
 var world: VoxelWorld
@@ -44,10 +57,16 @@ var _streams: Array = []
 ## Each pond: Vector4(x, z, radius, level). Spring pools are in here too.
 var _ponds: Array[Vector4] = []
 var _fords := PackedInt32Array()   # z of each ford's centre
+var _ford_rx := PackedInt32Array()   # the region column (river) of each ford
+## Outcrop centres over the whole map (region (0, 0) first, as OUTCROPS).
+var _outcrops := PackedVector2Array()
 ## Current speeds (m/s) from data/survival.json "water", read on the main thread.
 var _river_mps := 0.9
 var _stream_mps := 0.6
 var _outcrop_noise: FastNoiseLite   # set while placing scatter (plant habitats)
+const TREE_CELL := 8.0
+var _tree_grid := {}      # Vector2i cell -> trees in it (see _near_trees)
+var _tree_grid_of = null  # the tree list the grid was built from
 
 
 func _init(w: VoxelWorld, p_seed: int) -> void:
@@ -89,12 +108,21 @@ func _noises() -> Dictionary:
 
 ## Static on purpose: worker threads must not call methods on script objects
 ## (see ChunkMesher's threading rule).
-static func river_center(z: float, s: int, river: FastNoiseLite) -> float:
-	return 300.0 + sin(z * 0.011 + float(s % 5)) * 45.0 + river.get_noise_1d(z) * 25.0
+## Region column rx's river (rx 0 is the phase 1 river). It stays between
+## 230 and 370 m into its region, so its valley never crosses a region edge.
+static func river_center(z: float, s: int, river: FastNoiseLite, rx := 0) -> float:
+	return rx * REGION + 300.0 + sin(z * 0.011 + float((s + rx * 3) % 5)) * 45.0 + river.get_noise_1d(z + rx * 7919.0) * 25.0
 
 
 static func river_level(z: int) -> int:
-	return RIVER_TOP - z / RIVER_STEP
+	if z < REGION:
+		return RIVER_TOP - z / RIVER_STEP
+	return RIVER_TOP - REGION / RIVER_STEP - (z - REGION) / RIVER_STEP_FAR
+
+
+## Region column of block column x (the river that x drains to).
+static func region_of(x: float) -> int:
+	return int(floor(x / REGION))
 
 
 static func stream_z(x: float, z0: float, phase: float, stream: FastNoiseLite) -> float:
@@ -115,9 +143,9 @@ static func natural_height(x: float, z: float, large: FastNoiseLite, detail: Fas
 
 
 ## Distance from (x, z) to the nearest outcrop centre, in outcrop radii (with noise).
-static func outcrop_r(x: float, z: float, outcrop: FastNoiseLite) -> float:
+static func outcrop_r(x: float, z: float, outcrop: FastNoiseLite, centres: PackedVector2Array) -> float:
 	var best := 1e9
-	for c in OUTCROPS:
+	for c in centres:
 		best = minf(best, Vector2(x, z).distance_to(c))
 	return best / OUTCROP_RADIUS + outcrop.get_noise_2d(x, z) * 0.3
 
@@ -161,6 +189,8 @@ func run(threaded: bool) -> void:
 	world.generated_entities = _place_trees(n)
 	world.generated_entities.append_array(_place_scatter(n, world.generated_entities))
 	world.generated_entities.append_array(_place_deadfall(world.generated_entities))
+	# Abandoned camps (Block's progression aids): last, so earlier ids stay put.
+	world.generated_entities.append_array(Camps.place(self, world.generated_entities))
 	# Generated entities get their ids here (1, 2, ...), in order, so a save
 	# can keep only the ones the player changed (see GeneratedEntities).
 	for k in world.generated_entities.size():
@@ -168,7 +198,18 @@ func run(threaded: bool) -> void:
 	var t2 := Time.get_ticks_usec()
 	world.gen_stats = {"terrain_ms": (t1 - t0) / 1000.0, "features_ms": (t2 - t1) / 1000.0,
 		"entities": world.generated_entities.size(), "streams": _streams.size(), "ponds": _ponds.size() - _streams.size(),
-		"springs": world.springs.size(), "fords": _fords.size(), "ford_z": Array(_fords)}
+		"springs": world.springs.size(), "fords": _fords.size(), "ford_z": Array(_fords),
+		"ford_x": _ford_centres(), "regions": Vector2i(ceili(float(world.size_blocks.x) / REGION), ceili(float(world.size_blocks.z) / REGION)),
+		"outcrops": _outcrops.size()}
+
+
+## The river's centre x at each ford (for tests and debugging).
+func _ford_centres() -> Array:
+	var river: FastNoiseLite = _noises()["river"]
+	var out: Array = []
+	for k in _fords.size():
+		out.append(int(round(river_center(_fords[k], seed, river, _ford_rx[k]))))
+	return out
 
 
 ## Restore chosen chunk columns (index cx + cz * size_x) to generator output.
@@ -206,23 +247,26 @@ func _build_water_network(n: Dictionary) -> void:
 	_river_mps = float(wc.get("river_mps", 0.9))
 	_stream_mps = float(wc.get("stream_mps", 0.6))
 	_streams.clear()
-	for s in STREAMS:
+	for s in _stream_specs(w, d):
 		var side: int = s[0]
 		var z0: float = s[1]
 		var phase: float = s[2]
+		var rx: int = s[3]
+		var lo := rx * REGION
+		var hi := mini(lo + REGION, w) - 1
 		var levels := PackedInt32Array()
 		levels.resize(w)
 		levels.fill(-1)
-		# The stream rises from a spring a little way in from the map edge
-		# (world generation phase 1 details, asked for by Block).
+		# The stream rises from a spring a little way in from its region's
+		# edge (world generation phase 1 details, asked for by Block).
 		var inset := 24 + int(hash3(int(z0), 90, 0, seed) * 32.0)
-		var x_src := inset if side < 0 else w - 1 - inset
+		var x_src := lo + inset if side < 0 else hi - inset
 		# Walk from the spring toward the river to find the junction.
 		var x := x_src
 		var x_end := x
-		while x >= 0 and x < w:
+		while x >= lo and x <= hi:
 			var zc := stream_z(x, z0, phase, stream)
-			var rc := river_center(zc, seed, river)
+			var rc := river_center(zc, seed, river, rx)
 			if (side < 0 and x >= rc) or (side > 0 and x <= rc):
 				break
 			x_end = x
@@ -241,7 +285,8 @@ func _build_water_network(n: Dictionary) -> void:
 			x += side
 		var x0 := mini(x_end, x_src)
 		var x1 := maxi(x_end, x_src)
-		_streams.append({"side": side, "z0": z0, "phase": phase, "x0": x0, "x1": x1, "levels": levels,
+		_streams.append({"side": side, "z0": z0, "phase": phase, "rx": rx, "x0": x0, "x1": x1, "levels": levels,
+			"junction_z": stream_z(x_end, z0, phase, stream),
 			"spring": Vector3(x_src + 0.5, float(levels[x_src]), stream_z(x_src, z0, phase, stream))})
 	_ponds.clear()
 	world.springs = PackedVector3Array()
@@ -250,11 +295,17 @@ func _build_water_network(n: Dictionary) -> void:
 		_ponds.append(Vector4(sp.x, sp.z, SPRING_RADIUS, sp.y))
 		world.springs.append(Vector3(sp.x, sp.y + 1.0, sp.z))
 	# Fords: shallow, wide crossings with gravel bars, away from the river's steps.
+	# Every region column's river gets FORD_Z.size() fords in each region.
 	_fords = PackedInt32Array()
-	for k in FORD_Z.size():
-		var fz: int = FORD_Z[k] + int(hash3(k, 91, 0, seed) * 24.0) - 12
-		if fz > 8 and fz < d - 8 and fz % RIVER_STEP > 8 and fz % RIVER_STEP < RIVER_STEP - 8:
-			_fords.append(fz)
+	_ford_rx = PackedInt32Array()
+	for rx in ceili(float(w) / REGION):
+		for rz in ceili(float(d) / REGION):
+			for k in FORD_Z.size():
+				var fz: int = rz * REGION + FORD_Z[k] + int(hash3(k, 91, rx * 101 + rz, seed) * 24.0) - 12
+				if fz > 8 and fz < d - 8 and river_level(fz - 9) == river_level(fz + 8) and not _junction_near(rx, fz):
+					_fords.append(fz)
+					_ford_rx.append(rx)
+	_place_outcrops(w, d, river)
 	var outcrop: FastNoiseLite = n["outcrop"]
 	for gz in d / POND_CELL:
 		for gx in w / POND_CELL:
@@ -264,7 +315,7 @@ func _build_water_network(n: Dictionary) -> void:
 				var px := gx * POND_CELL + 20 + int(hash3(gx, 82 + k, gz, seed) * (POND_CELL - 40))
 				var pz := gz * POND_CELL + 20 + int(hash3(gx, 84 + k, gz, seed) * (POND_CELL - 40))
 				var r := 5.0 + hash3(gx, 86 + k, gz, seed) * 6.0
-				if hill_mask(px, pz, hills) > 0.35 or outcrop_r(px, pz, outcrop) < 1.6:
+				if hill_mask(px, pz, hills) > 0.35 or outcrop_r(px, pz, outcrop, _outcrops) < 1.6:
 					continue
 				if _channel_dist(px, pz, river, stream) < r + 24.0:
 					continue
@@ -281,9 +332,71 @@ func _build_water_network(n: Dictionary) -> void:
 				_ponds.append(Vector4(px, pz, r, lev))
 
 
+## True if a stream joins region column rx's river within a ford's reach of z
+## (a ford stays knee-deep only away from a stream mouth).
+func _junction_near(rx: int, z: int) -> bool:
+	for st in _streams:
+		if int(st["rx"]) == rx and absf(float(st["junction_z"]) - z) < FORD_HALF + VALLEY_HALF_WIDTH:
+			return true
+	return false
+
+
+## The streams to lay out: [side, z0, phase, region column]. Region (0, 0)
+## keeps STREAMS; every other region gets as many, one in each third of its
+## north-south span, rising on a side picked from the seed.
+func _stream_specs(w: int, d: int) -> Array:
+	var out: Array = []
+	for rz in ceili(float(d) / REGION):
+		for rx in ceili(float(w) / REGION):
+			if rx == 0 and rz == 0:
+				for st in STREAMS:
+					out.append([int(st[0]), float(st[1]), float(st[2]), 0])
+				continue
+			for k in STREAMS.size():
+				var h := rx * 131 + rz * 17 + k
+				var side := -1 if hash3(h, 92, 0, seed) < 0.5 else 1
+				var z0 := rz * REGION + 40.0 + k * 150.0 + hash3(h, 93, 0, seed) * 100.0
+				if z0 > d - 24:
+					continue
+				out.append([side, z0, hash3(h, 94, 0, seed) * TAU, rx])
+	return out
+
+
+## Outcrop centres: region (0, 0) keeps OUTCROPS; every other region gets
+## OUTCROPS_PER_REGION, kept clear of its river and streams.
+func _place_outcrops(w: int, d: int, river: FastNoiseLite) -> void:
+	_outcrops = PackedVector2Array(OUTCROPS)
+	var n := _noises()
+	for rz in ceili(float(d) / REGION):
+		for rx in ceili(float(w) / REGION):
+			if rx == 0 and rz == 0:
+				continue
+			for k in OUTCROPS_PER_REGION:
+				for attempt in 8:
+					var h := (rx * 131 + rz * 17) * 16 + k * 8 + attempt
+					var c := Vector2(rx * REGION + 40.0 + hash3(h, 95, 0, seed) * (REGION - 80.0),
+						rz * REGION + 40.0 + hash3(h, 96, 0, seed) * (REGION - 80.0))
+					if c.x > w - 40 or c.y > d - 40:
+						continue
+					if _channel_dist(c.x, c.y, river, n["stream"]) < OUTCROP_RADIUS + 30.0:
+						continue
+					var clash := false
+					for o in _outcrops:
+						if o.distance_to(c) < OUTCROP_RADIUS * 4.0:
+							clash = true
+					if not clash:
+						_outcrops.append(c)
+						break
+	world.outcrops = _outcrops.duplicate()
+
+
 ## Distance from (x, z) to the nearest river or stream centre line.
 func _channel_dist(x: float, z: float, river: FastNoiseLite, stream: FastNoiseLite) -> float:
-	var best := absf(x - river_center(z, seed, river))
+	var rx := region_of(x)
+	var best := absf(x - river_center(z, seed, river, rx))
+	var nx := rx + (1 if fposmod(x, REGION) >= REGION * 0.5 else -1)
+	if nx >= 0 and nx * REGION < world.size_blocks.x:
+		best = minf(best, absf(x - river_center(z, seed, river, nx)))
 	for s in _streams:
 		if x >= int(s["x0"]) and x <= int(s["x1"]):
 			best = minf(best, absf(z - stream_z(x, s["z0"], s["phase"], stream)))
@@ -368,14 +481,30 @@ func _gen_chunk_column(i: int) -> void:
 		s_side.append(int(s["side"]))
 		var lv: PackedInt32Array = s["levels"]
 		s_lv.append(lv)
-	var ponds := PackedVector4Array(_ponds)
-	var fords := _fords
+	# A chunk column never straddles a region edge, so one river serves it.
+	var rx := region_of(cx * 16)
+	# Only ponds near enough to shape this column or to be its nearest water
+	# within placement range (CULL_M) are looked at; further ones can't
+	# change anything placement reads.
+	var centre := Vector2(cx * 16 + 8, cz * 16 + 8)
+	var ponds := PackedVector4Array()
+	for p in _ponds:
+		if centre.distance_to(Vector2(p.x, p.y)) < p.z * 2.0 + CULL_M:
+			ponds.append(p)
+	var outcrops := PackedVector2Array()
+	for o in _outcrops:
+		if centre.distance_to(o) < OUTCROP_RADIUS * 1.6 + 24.0:
+			outcrops.append(o)
+	var fords := PackedInt32Array()
+	for k in _fords.size():
+		if _ford_rx[k] == rx:
+			fords.append(_fords[k])
 	for lz in 16:
 		var z := cz * 16 + lz
-		var rc := river_center(z, sd, rivern)
+		var rc := river_center(z, sd, rivern, rx)
 		var rl := river_level(z)
 		# The river runs south (+z) along its own bends.
-		var rdir := Vector2(river_center(z + 1, sd, rivern) - river_center(z - 1, sd, rivern), 2.0).normalized()
+		var rdir := Vector2(river_center(z + 1, sd, rivern, rx) - river_center(z - 1, sd, rivern, rx), 2.0).normalized()
 		var at_ford := false
 		for fz in fords:
 			if absf(float(z - fz)) <= FORD_HALF:
@@ -393,7 +522,7 @@ func _gen_chunk_column(i: int) -> void:
 				if hm > 0.85 and ridgen.get_noise_2d(x, z) * ridgen.get_noise_2d(x, z) < 0.004:
 					soil = 0
 			# Limestone outcrops (bare rock in the middle, thin soil at the rim).
-			var r := outcrop_r(x, z, outn)
+			var r := outcrop_r(x, z, outn, outcrops)
 			if r < 1.0:
 				fh += (1.0 - r) * (1.0 - r) * 14.0
 				if r < 0.8:
@@ -565,7 +694,7 @@ func _place_trees(n: Dictionary) -> Array:
 			var y := _surface(x, z)
 			if world.get_block(x, y, z) != VoxelDefs.GRASS or world.get_block(x, y + 1, z) != VoxelDefs.AIR:
 				continue
-			if _wdist(x, z) < 7.0 or outcrop_r(x, z, n["outcrop"]) < 1.05:
+			if _wdist(x, z) < 7.0 or outcrop_r(x, z, n["outcrop"], _outcrops) < 1.05:
 				continue
 			# Open plains keep only a few lone trees.
 			var p := clampf(0.35 + forest.get_noise_2d(x, z) * 0.6, 0.0, 0.85) * (1.0 - 0.92 * plains_mask(x, z, plains))
@@ -679,8 +808,9 @@ func _place_scatter(n: Dictionary, trees: Array) -> Array:
 	var stream: FastNoiseLite = n["stream"]
 	# Cobbles (hammerstones) along both banks of the river and every stream.
 	var banks: Array = []   # [x, z, half width, salt]
-	for z in range(4, world.size_blocks.z - 4, 5):
-		banks.append([river_center(z, seed, river), float(z), RIVER_HALF_WIDTH, 0, true])
+	for rx in ceili(float(world.size_blocks.x) / REGION):
+		for z in range(4, world.size_blocks.z - 4, 5):
+			banks.append([river_center(z, seed, river, rx), float(z), RIVER_HALF_WIDTH, rx * 100000, true])
 	for si in _streams.size():
 		var s: Dictionary = _streams[si]
 		for x in range(int(s["x0"]) + 2, int(s["x1"]) - 1, 5):
@@ -717,7 +847,7 @@ func _place_scatter(n: Dictionary, trees: Array) -> Array:
 		for j in 8:
 			var side := -1 if j % 2 == 0 else 1
 			var z := fz - 4 + int(hash3(fi, 45, j, seed) * 9.0)
-			var x := int(floor(river_center(z, seed, river) + side * (RIVER_HALF_WIDTH + 0.3 + hash3(fi, 46, j, seed) * (BAR_WIDTH - 0.6))))
+			var x := int(floor(river_center(z, seed, river, _ford_rx[fi]) + side * (RIVER_HALF_WIDTH + 0.3 + hash3(fi, 46, j, seed) * (BAR_WIDTH - 0.6))))
 			var g := _ground(x, z, 0.2 + hash3(fi, 47, j, seed) * 0.6, 0.5)
 			if g == Vector3.INF:
 				continue
@@ -730,7 +860,7 @@ func _place_scatter(n: Dictionary, trees: Array) -> Array:
 	_outcrop_noise = outcrop
 	var cell := 5
 	var seen := {}
-	for oc in OUTCROPS:
+	for oc in _outcrops:
 		for gz in range(int(oc.y - OUTCROP_RADIUS) / cell, int(oc.y + OUTCROP_RADIUS) / cell + 1):
 			for gx in range(int(oc.x - OUTCROP_RADIUS) / cell, int(oc.x + OUTCROP_RADIUS) / cell + 1):
 				if seen.has(Vector2i(gx, gz)):
@@ -738,7 +868,7 @@ func _place_scatter(n: Dictionary, trees: Array) -> Array:
 				seen[Vector2i(gx, gz)] = true
 				var x := gx * cell + int(hash3(gx, 50, gz, seed) * cell)
 				var z := gz * cell + int(hash3(gx, 51, gz, seed) * cell)
-				if outcrop_r(x, z, outcrop) > 0.95 or hash3(gx, 52, gz, seed) > 0.45:
+				if outcrop_r(x, z, outcrop, _outcrops) > 0.95 or hash3(gx, 52, gz, seed) > 0.45:
 					continue
 				var g := _ground(x, z)
 				if g == Vector3.INF:
@@ -800,7 +930,7 @@ func _habitat(where: String, x: int, z: int) -> float:
 		"forest", "under_oak":
 			return 1.0
 		"outcrop_edge":
-			var orr := outcrop_r(x, z, _outcrop_noise)
+			var orr := outcrop_r(x, z, _outcrop_noise, _outcrops)
 			return 1.0 if orr >= 0.95 and orr < 1.4 else 0.0
 	return 0.0
 
@@ -816,9 +946,9 @@ func _plant_site(where: String, x: int, z: int, trees: Array) -> Vector3:
 	var g := _ground(x, z)
 	if g == Vector3.INF or world.get_block(x, _surface(x, z), z) != VoxelDefs.GRASS:
 		return Vector3.INF
-	if where == "forest" and trees_near(trees, g, 4.0) == 0:
+	if where == "forest" and _near_trees(trees, g, 4.0, false) == 0:
 		return Vector3.INF
-	if where == "under_oak" and not oak_near(trees, g, 3.0):
+	if where == "under_oak" and _near_trees(trees, g, 3.0, true) == 0:
 		return Vector3.INF
 	return g
 
@@ -920,6 +1050,30 @@ func _shallow_bed(x: int, z: int) -> Vector3:
 	if depth < 1 or depth > 1 or world.get_block(x, y, z) == VoxelDefs.AIR:
 		return Vector3.INF
 	return Vector3(x + 0.5, y + 1, z + 0.5)
+
+
+## Trees (oaks only if `oaks`) within r of p, through a grid of TREE_CELL
+## squares built once per tree list (the scatter asks this for every plant
+## site, so scanning every tree made a 1024 m map's placement quadratic).
+func _near_trees(trees: Array, p: Vector3, r: float, oaks: bool) -> int:
+	if not is_same(_tree_grid_of, trees):
+		_tree_grid_of = trees
+		_tree_grid = {}
+		for t in trees:
+			var tp: Vector3 = t["pos"]
+			var key := Vector2i(floori(tp.x / TREE_CELL), floori(tp.z / TREE_CELL))
+			if not _tree_grid.has(key):
+				_tree_grid[key] = []
+			(_tree_grid[key] as Array).append(t)
+	var n := 0
+	for gz in range(floori((p.z - r) / TREE_CELL), floori((p.z + r) / TREE_CELL) + 1):
+		for gx in range(floori((p.x - r) / TREE_CELL), floori((p.x + r) / TREE_CELL) + 1):
+			for t in _tree_grid.get(Vector2i(gx, gz), []):
+				if oaks and t.get("species", "") != "oak":
+					continue
+				if Vector2((t["pos"] as Vector3).x - p.x, (t["pos"] as Vector3).z - p.z).length() <= r:
+					n += 1
+	return n
 
 
 static func oak_near(trees: Array, p: Vector3, r: float) -> bool:

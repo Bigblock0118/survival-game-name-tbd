@@ -21,6 +21,9 @@ Place       right mouse: places the selected block or material
 Scoop       hold E on loose material (by hand, whatever you hold)
 Pick up     E on an item on the ground; E on nettles or tall grass
             gathers them
+Inspect     I at anything, or at nothing for what you hold: your own
+            thoughts on it, given what you carry. Hover an item in
+            Tab for the same
 Drop        Q drops one, Ctrl+Q the whole stack
 Off-hand    F swaps what you hold with your off-hand; two-handed work
             (knapping, felling, bows, long tools) needs it empty
@@ -601,6 +604,17 @@ func message(text: String, seconds := 4.0) -> void:
 	while _messages.size() > 5:
 		(_messages[0][0] as Label).queue_free()
 		_messages.remove_at(0)
+
+
+## The character's own remark (inspect thoughts): a message in a warmer,
+## quieter style so it reads as a thought, not a system line.
+func thought(text: String) -> void:
+	if text == "":
+		return
+	message(text, 7.0)
+	if not _messages.is_empty() and _messages[-1][2] == text:
+		var l: Label = _messages[-1][0]
+		l.add_theme_color_override("font_color", Color(0.93, 0.86, 0.68))
 
 
 func message_count() -> int:

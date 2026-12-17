@@ -31,6 +31,7 @@ const FORMS_PATH := "res://data/tool_forms.json"
 const MAPS_PATH := "res://data/maps.json"
 const SOIL_PATH := "res://data/soil.json"
 const SOUND_PATH := "res://data/sound.json"
+const DISCOVERY_PATH := "res://data/discovery.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste", "clothing", "ammo"]
 ## Block's wear slots (M4.1 hide work). "back" is the worn container.
@@ -70,6 +71,7 @@ static func reload_data() -> bool:
 	var mp := _read(MAPS_PATH, errors)
 	var so := _read(SOIL_PATH, errors)
 	var sd := _read(SOUND_PATH, errors)
+	var dc := _read(DISCOVERY_PATH, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
 		"conditions": m.get("conditions", {}), "roles": m.get("roles", {}),
@@ -89,6 +91,7 @@ static func reload_data() -> bool:
 		"maps": mp,
 		"soil": so,
 		"sound": sd,
+		"discovery": dc,
 		"errors": errors,
 	}
 	Engine.set_meta(META, db)
@@ -96,6 +99,7 @@ static func reload_data() -> bool:
 	_validate_blocks(db, errors)
 	_validate_soil(db, errors)
 	_validate_sound(db, errors)
+	_validate_discovery(db, errors)
 	for e in errors:
 		push_warning("GameData: " + e)
 	return errors.is_empty()
@@ -104,6 +108,11 @@ static func reload_data() -> bool:
 ## Ambient sound tuning (data/sound.json, Ambience).
 static func sound() -> Dictionary:
 	return _db()["sound"]
+
+
+## Progression aids (data/discovery.json): inspect thoughts and the like.
+static func discovery() -> Dictionary:
+	return _db()["discovery"]
 
 
 static func errors() -> Array[String]:
@@ -1251,3 +1260,43 @@ static func materials_for_role(role_id: String) -> Array:
 static func role_takes(role_id: String, category: String) -> bool:
 	var rd := role(role_id)
 	return rd.get("category", "") == category or (rd.get("also", []) as Array).has(category)
+
+
+## Progression aids (data/discovery.json): every thought has an id, text and
+## subjects of a known kind, and every item or tool action it names exists.
+static func _validate_discovery(db: Dictionary, errors: Array[String]) -> void:
+	var dc: Dictionary = db["discovery"]
+	var items: Dictionary = db["items"]
+	for part in (dc.get("camps", {}).get("loot", {}) as Dictionary):
+		for d in dc["camps"]["loot"][part]:
+			if typeof(d) != TYPE_DICTIONARY or not items.has(str(d.get("item", ""))):
+				errors.append("discovery.json: camp loot '%s' names an unknown item" % part)
+	var ids := {}
+	for th in dc.get("thoughts", []):
+		if typeof(th) != TYPE_DICTIONARY or not th.has("id") or str(th.get("text", "")) == "" or not th.has("on"):
+			errors.append("discovery.json: a thought needs id, on and text")
+			continue
+		var id := str(th["id"])
+		if ids.has(id):
+			errors.append("discovery.json: thought '%s' twice" % id)
+		ids[id] = true
+		for s in th["on"]:
+			var sub := str(s)
+			var kind := sub.get_slice(":", 0)
+			if not kind in ["item", "tree", "log", "stump", "plant", "block", "fire", "carcass", "water"]:
+				errors.append("discovery.json: thought '%s' has unknown subject '%s'" % [id, sub])
+			elif kind == "item" and not items.has(sub.substr(5)):
+				errors.append("discovery.json: thought '%s' is on unknown item '%s'" % [id, sub.substr(5)])
+			elif kind == "plant" and not (db["plants"].get("species", {}) as Dictionary).has(sub.substr(6)):
+				errors.append("discovery.json: thought '%s' is on unknown plant '%s'" % [id, sub.substr(6)])
+		for g in th.get("with", []):
+			if typeof(g) != TYPE_ARRAY or (g as Array).is_empty():
+				errors.append("discovery.json: thought '%s' has an empty or non-list group" % id)
+				continue
+			for x in g:
+				var w := str(x)
+				if w.begins_with("action:"):
+					if not w.substr(7) in TOOL_ACTIONS:
+						errors.append("discovery.json: thought '%s' names unknown tool action '%s'" % [id, w])
+				elif not items.has(w):
+					errors.append("discovery.json: thought '%s' names unknown item '%s'" % [id, w])

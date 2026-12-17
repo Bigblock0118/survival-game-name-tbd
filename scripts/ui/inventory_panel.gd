@@ -28,6 +28,7 @@ var _store_title: Label
 var _store_grid: GridContainer
 var _store_item := ""
 var _take: Button
+var _hitch: Button
 var _you: EquipmentView
 ## Weather, temperature, date, season, region and structure status
 ## (Surroundings; Block's shelter decisions, "Player feedback").
@@ -111,6 +112,11 @@ func setup(a: GameAuthority, p: Player) -> void:
 	take.focus_mode = Control.FOCUS_NONE
 	take.pressed.connect(_on_take_up)
 	store_head.add_child(take)
+	_hitch = Button.new()
+	_hitch.text = "Hitch up"
+	_hitch.focus_mode = Control.FOCUS_NONE
+	_hitch.pressed.connect(_on_hitch)
+	store_head.add_child(_hitch)
 	_store_grid = GridContainer.new()
 	_store_grid.add_theme_constant_override("h_separation", 4)
 	_store_grid.add_theme_constant_override("v_separation", 4)
@@ -213,6 +219,11 @@ func close() -> void:
 	authority.request_store_close(pid)
 
 
+func _on_hitch() -> void:
+	authority.request_hitch(pid)
+	refresh()
+
+
 func _on_take_up() -> void:
 	authority.request_store_take_up(pid)
 	refresh()
@@ -275,6 +286,8 @@ func _refresh_store(inv: Dictionary) -> void:
 		var g := Storage.grid_of(e)
 		_store_title.text = "%s (%d x %d, %d of %d used)" % [Storage.name_of(e), g.x, g.y, Storage.used(e), store.size()]
 		_take.text = "Take up the lining" if Storage.is_pit(e) else "Pick it up"
+		_hitch.visible = Haulers.is_hauler(e)
+		_hitch.text = "Unhitch" if int(e.get("hitched", -1)) == pid else "Hitch up"
 
 
 func _on_dropped(from: String, to: String, count: int) -> void:
@@ -342,6 +355,11 @@ func _show_details() -> void:
 	elif Hands.two_handed(str(st["item"])):
 		lines.append("Takes both hands: it can't go in the off-hand.")
 	lines.append("Weight here: %s" % Units.mass(Inventory.stack_weight(st)))
+	# What the character makes of it, with what they carry (Thoughts).
+	var th := Thoughts.remark_item(authority, pid, str(st["item"]))
+	if not th.is_empty():
+		lines.append("")
+		lines.append(Thoughts.quoted(th))
 	_details.text = "\n".join(lines)
 
 

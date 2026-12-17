@@ -1,0 +1,88 @@
+{
+  "_doc": "Immersive progression aids (asked for by Block, 2026-12-17). 'thoughts': what the character remarks on when inspecting something (Thoughts). A thought is about one of its 'on' subjects (item:ID, tree, tree:SPECIES, log, stump, plant:SPECIES, block:TYPE, fire, carcass, water) and shows only while every 'with' group is carried (each group: any one of its item ids, or action:NAME for a carried tool with that action). The most specific thought (most groups) wins. Text is the character's own words, never a recipe list, and carries no numbers with units.",
+  "settings": {
+    "nothing": "Nothing comes to mind about this yet."
+  },
+  "camps": {
+    "_doc": "Abandoned camps (Block's aid 2): world generation places `count` old campsites per 512 m region (Camps). The first lies `first_m` from `first_near` (the spawn search centre) so a new player can find it; the rest keep `spacing_m` apart. Each has a cold fire pit with `fire` lying beside it, and the first has every part; the others get `extra_parts` of lean_to, knapping and snare. Loot: item, count, material and condition of its first part, dur (fraction of full durability) and q_mult (quality).",
+    "count": 5,
+    "first_near": [108, 128],
+    "first_m": [30, 70],
+    "spacing_m": 90.0,
+    "from_water_m": [8.0, 60.0],
+    "tree_clear_m": 3.5,
+    "snare_m": [6.0, 12.0],
+    "tries": 60,
+    "extra_parts": 2,
+    "loot": {
+      "fire": [
+        {"item": "fire_drill", "dur": 0.45},
+        {"item": "firewood", "count": 2, "material": "oak", "condition": "seasoned"},
+        {"item": "birch_bark", "count": 1}
+      ],
+      "lean_to": [
+        {"item": "pole", "count": 3, "material": "hazel", "condition": "seasoned"},
+        {"item": "withies", "count": 4, "material": "willow", "condition": "seasoned"},
+        {"item": "cordage", "count": 1}
+      ],
+      "knapping": [
+        {"item": "chert_flake", "count": 3},
+        {"item": "chert_core", "count": 1},
+        {"item": "stone_axe_head", "q_mult": 0.6, "dur": 0.35},
+        {"item": "hammerstone", "count": 1}
+      ]
+    }
+  },
+  "thoughts": [
+    {"id": "stick_dig", "on": ["item:stick"], "with": [], "text": "Snapped to a point, this would scratch into the ground better than my fingers."},
+    {"id": "stick_carve", "on": ["item:stick"], "with": [["action:carve"]], "text": "With a sharp edge I could shave this into something better: a proper digging stick, a club, a haft."},
+    {"id": "stick_drill", "on": ["item:stick"], "with": [["billet"], ["action:carve"]], "text": "A straight, dry stick spinning in a notch of dry wood... that's how fire is made."},
+    {"id": "hammerstone_chert", "on": ["item:hammerstone"], "with": [], "text": "Heavy and round. It would knock the edge off a harder stone, if I had the right one."},
+    {"id": "hammerstone_knap", "on": ["item:hammerstone"], "with": [["chert_nodule"]], "text": "Struck right, at the edge of that chert, this would shear off a flake sharp as anything."},
+    {"id": "nodule", "on": ["item:chert_nodule"], "with": [], "text": "Glassy under the rind. If I had a good round hammerstone, this would break into edges."},
+    {"id": "nodule_knap", "on": ["item:chert_nodule"], "with": [["hammerstone", "antler_hammer"]], "text": "Laid on something firm and struck at the edge, this could become flakes, a hand axe, even an axe head."},
+    {"id": "flake", "on": ["item:chert_flake"], "with": [], "text": "This edge cuts wood and grass well enough on its own."},
+    {"id": "flake_knife", "on": ["item:chert_flake"], "with": [["stick"]], "text": "Seated in a slot at the end of a stick, this flake would make a knife I could really grip."},
+    {"id": "flake_point", "on": ["item:chert_flake"], "with": [["pole"], ["hammerstone", "antler_hammer"]], "text": "Thinned into a leaf shape, this flake could tip a spear."},
+    {"id": "axe_head", "on": ["item:stone_axe_head"], "with": [], "text": "This edge would bite into a haft if it were bound tight. It needs a handle."},
+    {"id": "axe_head_haft", "on": ["item:stone_axe_head"], "with": [["haft"], ["cordage", "root_lashing", "sinew"]], "text": "Socket the haft, seat the head, bind it hard. A warm glue first would hold it even better."},
+    {"id": "axe_head_carve", "on": ["item:stone_axe_head"], "with": [["stick"], ["action:carve"]], "text": "A thick stick shaved into a haft would carry this head, if I had something to bind it with."},
+    {"id": "haft", "on": ["item:haft"], "with": [["stone_axe_head"]], "text": "The head would sit in a socket cut here, lashed tight."},
+    {"id": "hand_axe_tree", "on": ["tree"], "with": [["action:chop"]], "text": "A notch on the side I want it to fall, then a cut from behind. Not straight through."},
+    {"id": "tree_nothing", "on": ["tree"], "with": [], "text": "Too big to do anything with bare hands. A chopping edge would be a start."},
+    {"id": "birch_bark", "on": ["tree:birch"], "with": [["action:carve", "action:chop"]], "text": "That white bark peels off in sheets. It burns even damp, and it would fold into a box."},
+    {"id": "spruce_root", "on": ["tree:spruce"], "with": [], "text": "Spruce roots run shallow and tough. Dug up and split, they'd lash and stitch things."},
+    {"id": "spruce_resin", "on": ["tree:spruce", "tree:pine"], "with": [["action:carve"]], "text": "Sticky resin weeps from the wounds in the bark. Warmed with ash, it would set like glue."},
+    {"id": "log_dry", "on": ["log"], "with": [], "text": "A fallen log. If it's long dead, the wood inside will be dry enough to burn."},
+    {"id": "log_cut", "on": ["log"], "with": [["action:chop"]], "text": "Cut into lengths, this would give raw timber: a hearth board, firewood, a bowl."},
+    {"id": "stump", "on": ["stump"], "with": [], "text": "The cut face shows where the notch was. Clean work leaves a hinge."},
+    {"id": "tinder", "on": ["item:tinder_bundle"], "with": [], "text": "Dry and loose. One coal in the middle of this and a gentle breath, and it would flare."},
+    {"id": "tinder_drill", "on": ["item:tinder_bundle"], "with": [["fire_drill", "bow_drill"]], "text": "Laid on the ground with sticks ready and dry wood beside it, the drill could give it a coal."},
+    {"id": "bark_tinder", "on": ["item:birch_bark"], "with": [], "text": "Shredded fine, this bark would catch a spark. Whole, it would fold into a vessel."},
+    {"id": "bark_vessel", "on": ["item:birch_bark"], "with": [["root_lashing"], ["action:carve"]], "text": "Folded white side in and stitched with root, this would hold water."},
+    {"id": "grass_twine", "on": ["item:cut_grass"], "with": [], "text": "Long blades like these roll into twine. Dried, they'd make tinder too."},
+    {"id": "nettle_cord", "on": ["item:nettle_stalks"], "with": [], "text": "The fibres in these stalks are strong. Split and twisted, they'd make cord."},
+    {"id": "root_lashing", "on": ["item:spruce_root"], "with": [["action:carve"]], "text": "Peeled and split with an edge, this root would bind as well as any cord."},
+    {"id": "timber_drill", "on": ["item:billet"], "with": [["stick"], ["action:carve"]], "text": "A thin board split off this, with a notch at the edge, and a straight stick to spin in it..."},
+    {"id": "timber_split", "on": ["item:billet"], "with": [["action:chop", "action:split"]], "text": "Laid down and split, this would season faster as firewood, and the small bits would catch first."},
+    {"id": "timber", "on": ["item:billet"], "with": [], "text": "Good solid wood. With an edge it could become almost anything."},
+    {"id": "drill", "on": ["item:fire_drill"], "with": [["tinder_bundle"]], "text": "Tinder laid on the ground, kindling ready... then spin until it smokes."},
+    {"id": "fire", "on": ["fire"], "with": [], "text": "It needs feeding: kindling first, then real wood. Wet wood would only smother it."},
+    {"id": "fire_amadou", "on": ["fire"], "with": [["amadou"]], "text": "A piece of that fungus held to the embers would keep a coal alive for hours."},
+    {"id": "fire_resin", "on": ["fire"], "with": [["spruce_resin"], ["wood_ash"]], "text": "Resin warmed by these embers, stirred with ash... that's glue."},
+    {"id": "fire_stick", "on": ["fire"], "with": [["digging_stick_basic", "digging_stick_improvised", "digging_stick_refined"]], "text": "A digging stick laid on the embers a while would come out harder. Not too long, though."},
+    {"id": "fungus", "on": ["tree:birch"], "with": [["action:carve"]], "text": "Those hoof-shaped fungi on old birches: the inner layer holds a coal like nothing else."},
+    {"id": "clay_block", "on": ["block:clay"], "with": [], "text": "Sticky clay. Kneaded wet, it would bed stones together."},
+    {"id": "limestone", "on": ["block:limestone"], "with": [], "text": "Pale limestone. Chert grows in stone like this, in knobs and seams."},
+    {"id": "gravel", "on": ["block:gravel"], "with": [], "text": "Washed stones. Some of the darker, glassier ones might be chert."},
+    {"id": "hazel", "on": ["plant:hazel_coppice", "plant:willow"], "with": [], "text": "Straight shoots. Cut, they'd make poles and withies for weaving."},
+    {"id": "withies_wattle", "on": ["item:withies"], "with": [["pole"]], "text": "Woven between upright poles, these would make a wall panel."},
+    {"id": "pole_rafter", "on": ["item:pole"], "with": [["action:chop"]], "text": "Trimmed and notched at the foot, a pole like this would lean as a rafter."},
+    {"id": "reeds_thatch", "on": ["item:reeds", "plant:reeds"], "with": [], "text": "Reeds shed rain. Bundled and tied, they'd thatch a roof."},
+    {"id": "cattail", "on": ["plant:cattail"], "with": [], "text": "The roots are starchy food. The fluffy heads would catch a spark."},
+    {"id": "carcass", "on": ["carcass"], "with": [["action:butcher"]], "text": "Skin first, then the guts, then joint it. Nothing should go to waste: hide, sinew, bone, fat."},
+    {"id": "carcass_bare", "on": ["carcass"], "with": [], "text": "I'd need a sharp edge to skin and joint this."},
+    {"id": "bone", "on": ["item:bone"], "with": [["hammerstone"]], "text": "Cracked with a stone, this would give marrow and splinters to grind into an awl or a needle."},
+    {"id": "water", "on": ["water"], "with": [["bark_container", "bark_tub", "bladder_flask"]], "text": "Pond water is safer boiled. Running water is cleaner."}
+  ]
+}

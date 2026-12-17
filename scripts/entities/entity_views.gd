@@ -10,6 +10,7 @@ extends Node3D
 var entities: EntityManager
 var _nodes := {}                 # id -> Node3D
 var _animals := {}               # ids of animal nodes moved every frame
+var _hauler_look := {}           # hauler id -> 1 when it shows a load (Haulers)
 var _trees_dirty := true
 var _tree_cache := {}            # tree id -> [shape signature, {part list: packed instance data}]
 const TREE_PARTS := ["trunks", "branches", "cones", "clusters", "cards", "sprays"]
@@ -27,6 +28,11 @@ var _surfaces := {}            # "key|tint|flat|tiles" -> Material, shared by bu
 var shadows := true
 var _scatter := {}               # shape -> MultiMeshInstance3D
 var _scatter_dirty := true
+var _model_mmis := {}            # model path -> MultiMeshInstance3D (art-pack crops and items)
+var _focus := Vector3(INF, INF, INF)   # camera spot the model scatter was built around
+const MODEL_NEAR_M := 14.0       # full-detail models within this, lighter ones out to MODEL_FAR_M
+const MODEL_FAR_M := 40.0        # beyond it plants are sprites and items shapes again
+const MODEL_REFOCUS_M := 6.0     # rebuild the scatter when the camera moves this far
 ## Game clock for plant growth stages (PlantGrowth); plants are redrawn once
 ## a game hour so stands move through their stages. Set by main.
 var clock: GameClock
@@ -50,7 +56,7 @@ func _init(e: EntityManager) -> void:
 	_material.shader = load(ENTITY_SHADER)
 	_material.set_shader_parameter("textures", BlockTextures.texture_array())
 	var trunk_mesh := CylinderMesh.new()
-	trunk_mesh.top_radius = 0.8
+	trunk_mesh.top_radius = 0.9   # gentle, so joints on thick trunks don't step in
 	trunk_mesh.bottom_radius = 1.0
 	trunk_mesh.height = 1.0
 	trunk_mesh.radial_segments = 7
@@ -116,6 +122,12 @@ func _process(delta: float) -> void:
 		_rebuild_trees()
 	if clock != null and floori(clock.hours) != _plant_hour:
 		_plant_hour = floori(clock.hours)
+		_scatter_dirty = true
+	var cam: Camera3D = null
+	if is_inside_tree():
+		cam = get_viewport().get_camera_3d()
+	if cam != null and cam.global_position.distance_to(_focus) > MODEL_REFOCUS_M:
+		_focus = cam.global_position
 		_scatter_dirty = true
 	if _scatter_dirty:
 		_rebuild_scatter()
@@ -240,12 +252,22 @@ func _rebuild_scatter() -> void:
 	var lists := {}
 	for shape in _scatter:
 		lists[shape] = []
+	var models := {}   # model path -> [Transform3D]
 	for e in entities.entities.values():
 		var t: String = e["type"]
 		if not t in SCATTER_TYPES:
 			continue
 		var p: Vector3 = e["pos"]
 		var yaw := float(int(e["id"]) * 2654435761 % 6283) / 1000.0
+		var mp := _model_path(e, p)
+		if mp != "":
+			if not models.has(mp):
+				models[mp] = []
+			var ms := 1.0
+			if t == "plant":
+				ms = 0.92 + 0.16 * PlantGrowth.stand_hash(e, 9)
+			(models[mp] as Array).append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(ms, ms, ms)), p))
+			continue
 		if t == "plant":
 			lists["plant"].append(_plant_instance(e, p, yaw))
 			continue
@@ -269,6 +291,59 @@ func _rebuild_scatter() -> void:
 			tex_data("detail." + ground_detail(e["item"]), 2, 1.25)])
 	for shape in _scatter:
 		_fill(_scatter[shape], lists[shape])
+	for mp in _model_mmis:
+		if not models.has(mp) and _model_mmis[mp] != null:
+			(_model_mmis[mp] as MultiMeshInstance3D).multimesh.instance_count = 0
+	for mp in models:
+		var mi := _model_mmi(mp)
+		if mi == null:
+			continue
+		var xs: Array = models[mp]
+		mi.multimesh.instance_count = xs.size()
+		for i in xs.size():
+			mi.multimesh.set_instance_transform(i, xs[i])
+
+
+## The art-pack model to draw a plant or ground item with ("" = its sprite
+## or shape): only near the camera, full detail closest, lighter further.
+func _model_path(e: Dictionary, p: Vector3) -> String:
+	if _focus.x == INF:
+		return ""
+	var d := p.distance_to(_focus)
+	if d > MODEL_FAR_M:
+		return ""
+	var m: Dictionary
+	var v := 0
+	if e["type"] == "plant":
+		var hours := clock.hours if clock != null else GameClock.START_HOUR
+		m = BlockTextures.model("plant.%s_%s" % [e.get("species", ""), PlantGrowth.stage(e, hours)])
+		if m.is_empty():
+			return ""
+		v = PlantGrowth.variant(e, (m["near"] as Array).size())
+	else:
+		m = BlockTextures.model("item." + str(e.get("item", "")))
+		if m.is_empty():
+			return ""
+	var list: Array = m["near"] if d <= MODEL_NEAR_M else m["far"]
+	return str(list[mini(v, list.size() - 1)])
+
+
+func _model_mmi(path: String) -> MultiMeshInstance3D:
+	if _model_mmis.has(path):
+		return _model_mmis[path]
+	var mesh := ModelMeshes.mesh(path)
+	if mesh == null:
+		_model_mmis[path] = null
+		return null
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and not path.contains("_lod1") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	_model_mmis[path] = mi
+	return mi
 
 
 ## Which neutral detail texture (detail.<name>) an item lying on the ground
@@ -357,6 +432,7 @@ func _on_added(id: int, animate: bool) -> void:
 
 func _on_removed(id: int) -> void:
 	_animals.erase(id)
+	_hauler_look.erase(id)
 	if _nodes.has(id):
 		_nodes[id].queue_free()
 		_nodes.erase(id)
@@ -371,6 +447,8 @@ func _on_changed(id: int) -> void:
 		return
 	if e["type"] in SCATTER_TYPES:
 		_scatter_dirty = true
+	elif _nodes.has(id) and Haulers.is_hauler(e) and _hauler_look.get(id, -1) == int(Storage.used(e) > 0):
+		return   # a dragged hauler only moved: _process eases it along
 	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive"]:
 		_nodes[id].queue_free()
 		_nodes.erase(id)
@@ -382,6 +460,7 @@ func _on_reset() -> void:
 		n.queue_free()
 	_nodes.clear()
 	_animals.clear()
+	_hauler_look.clear()
 	for e in entities.entities.values():
 		if e["type"] != "tree" and not e["type"] in SCATTER_TYPES:
 			_spawn_node(e, false)
@@ -848,6 +927,11 @@ func _storage_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standar
 	var item: String = e["item"]["item"]
 	if item == "raised_cache":
 		return _raised_cache_mesh(e, root, mi, mat)
+	if Haulers.is_hauler(e):
+		root.rotation.y = float(e.get("yaw", 0.0))
+		_animals[e["id"]] = true   # eased along like an animal while dragged
+		_hauler_look[e["id"]] = int(Storage.used(e) > 0)
+		return _travois_mesh(e, root, mi, mat) if item == "travois" else _sledge_mesh(e, root, mi, mat)
 	var md: Array = Storage.cdef(item).get("model", [0.18, 0.3])
 	var r := float(md[0])
 	var h := float(md[1])
@@ -898,6 +982,82 @@ func _raised_cache_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: St
 		bundle.material_override = _surf("surface.tinder", Color(0.5, 0.42, 0.3), Color(0.6, 0.52, 0.4), 6.0)
 		root.add_child(bundle)
 	return _surf("surface.weave", mat.albedo_color, Color.WHITE, 6.0)
+
+
+## A pole travois, built facing +Z (toward whoever pulls it): two poles in a
+## V, crossing at hand height in front, their butts dragging on the ground
+## behind, with two crossbars and a woven withy deck; a bundle rides on it
+## while it holds anything.
+func _travois_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
+	var pole := _surf("bark.pine", Color(0.55, 0.45, 0.3), Color.WHITE, 6.0)
+	var tip := Vector3(0, 0.95, 1.05)
+	var lb := Vector3(-0.5, 0.03, -1.35)
+	var rb := Vector3(0.5, 0.03, -1.35)
+	root.add_child(_stick_between(lb, tip + Vector3(-0.04, 0.08, 0.12), 0.04, pole))
+	root.add_child(_stick_between(rb, tip + Vector3(0.04, 0.08, 0.12), 0.04, pole))
+	var bars: Array = []
+	for t in [0.45, 0.82]:
+		var l: Vector3 = tip.lerp(lb, t)
+		var r: Vector3 = tip.lerp(rb, t)
+		bars.append([l, r])
+		root.add_child(_stick_between(l + Vector3(-0.08, 0.04, 0), r + Vector3(0.08, 0.04, 0), 0.025, pole))
+	var f: Vector3 = (bars[0][0] + bars[0][1]) * 0.5
+	var k: Vector3 = (bars[1][0] + bars[1][1]) * 0.5
+	var deck := BoxMesh.new()
+	deck.size = Vector3((bars[1][1] - bars[1][0]).length() * 0.85, 0.03, f.distance_to(k))
+	mi.mesh = deck
+	mi.position = (f + k) * 0.5 + Vector3(0, 0.02, 0)
+	mi.rotation.x = -atan2(f.y - k.y, f.z - k.z)
+	mat.albedo_color = Color(0.6, 0.52, 0.34)
+	if Storage.used(e) > 0:
+		var bundle := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.28
+		sm.height = 0.3
+		bundle.mesh = sm
+		bundle.position = mi.position + Vector3(0, 0.15, 0)
+		bundle.material_override = _surf("surface.tinder", Color(0.5, 0.42, 0.3), Color(0.6, 0.52, 0.4), 6.0)
+		root.add_child(bundle)
+	return _surf("surface.weave", mat.albedo_color, Color.WHITE, 6.0)
+
+
+## A plank sledge, built facing +Z: two runners turned up at the front, a
+## lashed plank deck across them and two cord traces up to hand height; its
+## load shows as a covered heap.
+func _sledge_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
+	var wood := _surf("surface.wood", Color(0.6, 0.48, 0.32), Color(0.82, 0.76, 0.68), 6.0)
+	var cord := _surf("surface.tinder", Color(0.72, 0.64, 0.46), Color(0.85, 0.8, 0.7), 8.0)
+	for x in [-0.36, 0.36]:
+		var run := MeshInstance3D.new()
+		var rb := BoxMesh.new()
+		rb.size = Vector3(0.07, 0.1, 1.7)
+		run.mesh = rb
+		run.position = Vector3(x, 0.05, -0.05)
+		run.material_override = wood
+		root.add_child(run)
+		var up := MeshInstance3D.new()
+		var ub := BoxMesh.new()
+		ub.size = Vector3(0.07, 0.1, 0.32)
+		up.mesh = ub
+		up.position = Vector3(x, 0.15, 0.88)
+		up.rotation.x = -0.8
+		up.material_override = wood
+		root.add_child(up)
+		root.add_child(_stick_between(Vector3(x, 0.26, 0.98), Vector3(x * 0.2, 0.95, 2.0), 0.012, cord))
+	var deck := BoxMesh.new()
+	deck.size = Vector3(0.9, 0.05, 1.45)
+	mi.mesh = deck
+	mi.position = Vector3(0, 0.125, -0.1)
+	mat.albedo_color = Color(0.62, 0.5, 0.34)
+	if Storage.used(e) > 0:
+		var heap := MeshInstance3D.new()
+		var hb := BoxMesh.new()
+		hb.size = Vector3(0.7, 0.3, 1.1)
+		heap.mesh = hb
+		heap.position = Vector3(0, 0.3, -0.12)
+		heap.material_override = _surf("surface.hide", Color(0.55, 0.45, 0.33), Color(0.8, 0.72, 0.62), 4.0)
+		root.add_child(heap)
+	return _surf("surface.wood", mat.albedo_color, Color(0.85, 0.8, 0.72), 4.0)
 
 
 ## A stone mortar: a squat, slightly tapered stone with a darker worn
