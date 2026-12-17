@@ -20,7 +20,7 @@ const SUBDIV := 255
 const IDENTITY_MAX := 64
 const HARVEST := {"none": 0, "soil": 1, "stone": 2, "unbreakable": 3, "loose": 4}
 const TYPE_KEYS := ["name", "label", "solid", "harvest", "breaks_to", "toughness", "yields", "falls", "repose", "side_as",
-	"color", "subdivides", "properties", "shape", "open_shape", "drops", "carries", "seals", "covers"]
+	"color", "subdivides", "properties", "shape", "open_shape", "drops", "carries", "seals", "covers", "insulation"]
 const SHAPE_KEYS := ["boxes"]
 const UNKNOWN := "unknown"
 ## Quarter turns about the vertical axis for each facing value. Shape boxes
@@ -185,6 +185,9 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 	seals.resize(size)
 	var covers := PackedByteArray()
 	covers.resize(size)
+	# How well a sealing block keeps heat in (0-1), before its quality and condition.
+	var insul := PackedFloat32Array()
+	insul.resize(size)
 	# Boxes per state (shapes turned to the state's facing, open doors swung).
 	var state_boxes: Array = []
 	state_boxes.resize(size)
@@ -256,6 +259,7 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 		var is_open: bool = (names[s] as String).contains("open=true")
 		seals[s] = 1 if solid[s] == 1 or (bool(bd.get("seals", false)) and not is_open) else 0
 		covers[s] = 1 if solid[s] == 1 or (bool(bd.get("covers", false)) and not is_open) else 0
+		insul[s] = clampf(float(bd.get("insulation", 0.5 if seals[s] == 1 else 0.0)), 0.0, 1.0)
 	var bi := _box_index(state_boxes)
 	var identity := PackedInt32Array()
 	for s in mini(count, IDENTITY_MAX):
@@ -265,7 +269,7 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 		"repose": repose, "side_as": side_as, "colors": colors, "cells": cells, "identity": identity,
 		"type_of": type_of, "type_names": type_names, "type_first": type_first, "type_props": type_props,
 		"shape": shape, "carries": carries, "drops": drops, "shape_names": shape_names,
-		"seals": seals, "covers": covers,
+		"seals": seals, "covers": covers, "insulation": insul,
 		"box_first": bi[0], "box_count": bi[1], "boxes": bi[2],
 		"unknown": int(ids.get(UNKNOWN, 0)), "errors": errors}
 

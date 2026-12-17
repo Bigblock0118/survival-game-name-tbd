@@ -329,7 +329,7 @@ From Block's features document. Cleanliness is a value the player can read, and 
 | M4.1 | Fish, small game and wildlife: the first animals, hunting, trapping, fishing and butchering (decided by Block) | In progress (batches 1 to 3 of 5 on main; weaving on branch claude/m41-weaving; batches 4 and 5 not started; see "Where M4.1 stands" under M4.1) |
 | Storage | Storage containers on a slot grid (asked for by Block; see "Storage and carrying containers") | Grid storage, set-down baskets, woven grass basket, coiled storage basket, wedges, mallet, split planks, plank box and pack frame: first draft built |
 | Block storage | Block storage rework: 16-bit block states from `data/blocks.json`, chunk palettes, per-block data, shapes (decided by Block; see "Code structure") | Step 1 (states, palettes, per-block data, saves by name): first draft built. Step 2, shapes (posts and bedding, support and falling): first draft built. Sloped faces (roofs), facing and the other shapes: planned |
-| M5 | Building, with shelter, new block types and lighting (decided by Block) | In progress: PR 1, walls and openings (facing, seals and covers, wattle and bark panels, doors and shutters), first draft built on `claude/project-thread-gadze5`. Next: rooms and shelter classes (see "How M5 is built" under M5) |
+| M5 | Building, with shelter, new block types and lighting (decided by Block) | In progress: PR 1, walls and openings (facing, seals and covers, wattle and bark panels, doors and shutters), first draft built on `claude/project-thread-gadze5` (PR 83). PR 2, rooms and shelter classes with warmth, first draft built on `claude/m5-rooms`. Next: beams (see "How M5 is built" under M5) |
 | M6 | Stone Age playtest and tuning, with a minimal co-op for 2–4 players (co-op part asked for by Block, 2026-12-16) | Co-op playtest (listen server, join by address, remote players, world and entity sync, rejoin): first draft built on `claude/project-thread-ld30io`. Tuning: planned |
 | M8 | Copper bridge | Planned |
 | Later | Bronze, iron, kinetics, industry | Not started |
@@ -722,7 +722,7 @@ M5 is the building update, replacing "Shelter". It is modelled on Vintage Story�
 
 - **How M5 is built (proposed 2026-12-16 when Block asked to begin implementing M5; one small pull request each, to main, in this order because each later one needs the earlier ones):**
   1. **Walls and openings:** facing for placed pieces, the "seals" and "covers" flags the room check reads, wattle and bark wall panels, and doors and shutters that open and close. **First draft built on `claude/project-thread-gadze5`** (see "Walls and openings" below).
-  2. **Rooms and shelter classes:** the flood-fill room check with Block's classes (see "Shelter classes" above), size limits, heating by fires inside and warmth through `warmth_sources`. It replaces the display-only scan in `Shelters.evaluate` (built with the HUD's structure class and Surroundings panel) and keeps its result keys. Not started; next.
+  2. **Rooms and shelter classes:** the flood-fill room check with Block's classes (see "Shelter classes" above), size limits, heating by fires inside and warmth through `warmth_sources`. **First draft built on `claude/m5-rooms`** (stacked on PR 1; see "Rooms and shelter classes" below). It replaced the display-only scan in `Shelters.evaluate` and kept its result keys.
   3. **Beams:** beam records, spans by species and condition, rafters.
   4. **Roofs:** sloped faces at the three pitches in thatch, bark and sod, and thatch bundles.
   5. **Cellars, smokehouses and the chimney block.**
@@ -733,6 +733,12 @@ M5 is the building update, replacing "Shelter". It is modelled on Vintage Story�
   - Every block state has two room-check flags: **seals** (stops air and heat at its block; full solid blocks always, shut doors and shutters and wall panels too, open ones never) and **covers** (keeps rain off; full solid blocks for now, roofs later).
   - New pieces, each with its icon and block faces: the **wattle panel** (woven from withies on three hazel poles), the **bark wall panel** (dried birch bark lapped and lashed on a pole frame), the **hurdle door** (a taller woven hurdle with cordage hinge loops), the **plank door** (six split planks lashed to two battens) and the **plank shutter** (two planks on a batten). Panels and doors carry what is placed on them, so a wall can be stacked.
   - Open choices are questions 81 and 82.
+- **Rooms and shelter classes (M5 PR 2; Block's classes and limits from question 51):** first draft built (`Shelters`, numbers in `data/survival.json` "shelter").
+  - The room is the air around the player, flood-filled through blocks that don't seal, at most 24 blocks across and 12 high. A spot with nothing that covers within 12 blocks above it is open sky; the fill stops there, and each gap to the sky is an **opening** (up to 2 blocks counts once, a bigger gap once per 2 blocks: the provisional reading of question 81).
+  - Classes: **none** (sky overhead), **covered** (a roof overhead), **partial** (a roof and walls on 3 or more sides), **shelter** (a closed room with at most 3 openings), **solid shelter** (a shelter whose walls and roof keep heat in at least 55%). A room too big or tall, or with 4 or more openings, falls back to covered or partial.
+  - How well a room keeps heat in is the mean `insulation` (in `data/blocks.json`) of the blocks walling and roofing it, each placed piece scaled by its quality (0.6–1.1) and by 0.85 for green wood, less 10% per opening.
+  - Warmth through `warmth_sources["shelter"]`: covered +0.5 °C, partial +2 °C, shelter up to +6 °C and solid shelter up to +9 °C scaled by that insulation. A burning fire inside a closed room adds 0.8 × its heat × the insulation, spread over the room (a room over 8 × 8 needs more fires). A room warms up over half a game hour (longer for a bigger room) and cools in a quarter hour. These numbers are question 89; the material values are question 90.
+  - The HUD class and the Surroundings panel read the same result, and the panel says how many open gaps a partial shelter has or whether the space is too big to close in. Cellars and smokehouses are still listed as requirements only (PR 5).
 
 Chiseling is a later goal, not part of M5 (see "Deferred features").
 
@@ -1052,3 +1058,8 @@ Raised by M5 walls and openings (the first draft uses the provisional answer in 
 
 81. **What counts as an opening:** Block's rule drops a structure out of the Shelter classes at 4 or more unsealed openings. (Read as: any gap in a room's wall or roof that air passes through is an opening, whatever its size; doorways and windows count together; a shut door or shutter seals its gap.) Should a large gap count as several openings, by the block?
 82. **Where a panel stands in its block:** wall panels, doors and shutters stand across the middle of their block (built), not against one face. Should they sit flush against the face you place them on instead, so a wall lines up with a full-block wall beside it?
+
+Raised by M5 rooms and shelter classes (the first draft uses the provisional answer in brackets):
+
+89. **Shelter warmth:** how much each class adds to the air you feel. (Covered +0.5 °C, partial +2 °C, shelter up to +6 °C, solid shelter up to +9 °C, scaled by insulation; a fire inside adds 0.8 × its heat × insulation; a room warms over half a game hour and cools in a quarter hour.) Should a shelter instead hold the air inside toward a set temperature, so it also keeps you cooler on hot days once seasons exist?
+90. **Material insulation:** (cut sod 0.75, earth 0.65–0.7, sand 0.55, stone 0.45, rubble 0.35, planks 0.5, bark panel 0.4, wattle and hurdle 0.2; solid shelter needs 0.55.) Should stone walls count as better (thick walls hold heat), and should wattle need daub (M5 mudbrick, cob and daub) before it keeps much heat in?

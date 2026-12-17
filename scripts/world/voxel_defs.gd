@@ -160,6 +160,12 @@ static func covers(m: int) -> bool:
 	return m >= 0 and m < state_count() and (_t()["covers"] as PackedByteArray)[m] == 1
 
 
+## How well state m keeps heat in when it walls or roofs a room (0-1),
+## before the quality and condition of what it was built from.
+static func insulation(m: int) -> float:
+	return (_t()["insulation"] as PackedFloat32Array)[m] if m >= 0 and m < state_count() else 0.0
+
+
 ## The boxes of shape state m, as AABBs inside a block at the origin.
 static func shape_boxes(m: int) -> Array[AABB]:
 	var out: Array[AABB] = []
