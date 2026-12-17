@@ -320,7 +320,7 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 			"mortar":
 				return Mortars.SWING_S if Mortars.is_pestle(tool_id) and Mortars.loaded(e) > 0 else 0.0
 			"animal":
-				return Hunting.swing_seconds(tool_id, ht[1]) if Hunting.can_strike(tool_id) else 0.0
+				return Hunting.swing_seconds(tool_id, ht[1])
 			"carcass":
 				return Butchery.swing_seconds(tool_id, ht[1]) if Butchery.can_butcher(tool_id) else 0.0
 			"item":
@@ -506,7 +506,8 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 	var e := entities.get_entity(id)
 	if e.is_empty():
 		return _fail(pid, "")
-	if not _in_reach(pid, _closest_on(pid, EntityManager.aabb_of(e))):
+	var near_pt := TreeLogic.log_closest(e, _eye(pid)) if e["type"] == "log" else _closest_on(pid, EntityManager.aabb_of(e))
+	if not _in_reach(pid, near_pt):
 		return _fail(pid, "Too far away.")
 	if e["type"] == "workpiece":
 		return Workpieces.swing(self, pid, id)
@@ -696,10 +697,10 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return request_eat(pid, addr)
 	if Workpieces.wants(item, target):
 		return Workpieces.place(self, pid, addr, target)
-	if target.get("kind", "") != "voxel":
-		return _fail(pid, "Aim at the ground or a block face.")
 	if Shapes.is_shape_item(item):
 		return Shapes.place(self, pid, addr, item, target)
+	if target.get("kind", "") != "voxel":
+		return _fail(pid, "Aim at the ground or a block face.")
 	if ItemDefs.places_block(item) >= 0:
 		return Digging.place_block(self, pid, addr, item, target)
 	if ItemDefs.places_cell(item) >= 0:

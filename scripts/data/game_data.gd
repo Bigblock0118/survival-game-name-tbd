@@ -21,7 +21,8 @@ const GUIDE_PATH := "res://data/guide.json"
 const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", "surfaces", "mistakes", "fracture", "carry",
 	"flaws", "salvage", "repair", "skill",
 	"climate", "comfort", "body_stages", "wetness", "water", "energy", "diet", "foods", "rest", "respawn",
-	"fuel", "tinder", "fire_heat", "kindling", "splitting", "woodpile", "ash", "boiling", "hot_stones", "hardening"]
+	"fuel", "tinder", "fire_heat", "kindling", "splitting", "woodpile", "ash", "boiling", "hot_stones", "hardening",
+	"wild_plants", "animals", "traps", "shelter_classes", "lights", "map_tiers"]
 const SURVIVAL_PATH := "res://data/survival.json"
 const FIRE_PATH := "res://data/fire.json"
 const PLANTS_PATH := "res://data/plants.json"
@@ -335,6 +336,9 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	for iid in test_kit.get("ground", []):
 		if not items.has(iid):
 			_err.call("test_kit", "unknown item '%s'" % iid)
+	for be in test_kit.get("building", []):
+		if not (be is Array) or (be as Array).size() != 2 or not items.has(str(be[0])) or int(be[1]) < 1:
+			_err.call("test_kit", "building: bad entry '%s'" % str(be))
 	for cat in db["curing"]:
 		var cr: Dictionary = db["curing"][cat]
 		if not conditions.has(cat) or not conditions[cat].has(cr.get("from", "")) or not conditions[cat].has(cr.get("to", "")):
@@ -477,6 +481,8 @@ static func _validate_guide(db: Dictionary, errors: Array[String]) -> void:
 					ok = GUIDE_AUTOS.has(id)
 				"c", "dc", "m":
 					ok = id.is_valid_int()
+				"img":
+					ok = ResourceLoader.exists(GuideBook.image_path(id))
 			if not ok:
 				errors.append("guide: '{%s:%s}' points at nothing" % [kind, id])
 
@@ -812,6 +818,9 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	for k in ["damage_q_min", "sure_share", "far_chance", "moving_mult"]:
 		if not an.get("hunting", {}).has(k):
 			errors.append("animals.json hunting: missing '%s'" % k)
+	for k in ["hand_damage", "hand_swing", "base", "per_kg", "max", "edge_bonus", "swing_s", "swing_per_kg", "swing_max"]:
+		if not an.get("hunting", {}).get("improvised", {}).has(k):
+			errors.append("animals.json hunting improvised: missing '%s'" % k)
 	var rd: Dictionary = an.get("raiders", {})
 	for k in ["base_chance", "fire_m", "fire_mult", "player_m"]:
 		if not rd.has(k):
@@ -829,6 +838,10 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 			for sp in lures[lid].get(key, {}):
 				if not (an.get("species", {}) as Dictionary).has(sp):
 					errors.append("animals.json lures %s: unknown species '%s'" % [lid, sp])
+	for sp in an.get("species", {}):
+		var lays: Dictionary = an["species"][sp].get("lays", {})
+		if not lays.is_empty() and (not items.has(str(lays.get("item", ""))) or float(lays.get("every_h", 0.0)) <= 0.0):
+			errors.append("animals.json %s: lays needs a known item and every_h > 0" % sp)
 	for sp in (an.get("drive_fences", {}) as Dictionary).get("turns", []):
 		if not (an.get("species", {}) as Dictionary).has(sp):
 			errors.append("animals.json drive_fences: unknown species '%s'" % sp)

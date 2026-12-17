@@ -198,6 +198,10 @@ Block chose (2026-12-17) to build every proposed leftover but beaver dams, which
 - **Hide-lined boiling pit** (20 l, pegged into a dug pit, filled by pouring) and **drive fences** (deer and boar won't cross; two arms meeting at a pit trap catch them 4x as often).
 - No save version change (new stack and entity keys are optional). New smoke checks in `_test_m41_clothes`, `_test_m41_antler_and_more` and `_test_m41_camp_and_drive`.
 
+## Also in this build: the last small M4.1 items (first draft)
+
+Asked for by Block (2026-12-17): hide glue (from fish skin, hooves and hide scraps, boiled; a hafting glue after birch tar and ochre pitch), a bladder flask and a paunch boiling bag, a beaver incisor chisel, eggs laid by live ducks, geese and grouse, and a down bedroll. 11 new items with icons, a bedroll block texture and an incisor chisel held model. Check changed on purpose: a rotten trout now guts into 2 rotten food (flesh and skin). New smoke checks in `_test_m41_last_bits`. No save version change.
+
 ## Also in this build: co-op for the M6 playtest (first draft)
 
 Asked for by Block (2026-12-16): a minimal listen-server co-op for 2–4 players. The host opens Esc → Co-op... → "Host this game" (port 7777); others enter the host's address and their name and press "Join", which restarts into the host's world. Command line: `godot --path . -- --host`, or `-- --join=192.168.1.20 --name=Kyle`.
@@ -290,6 +294,15 @@ Third of the M5 leftovers in Block's "best order". Block chose the crops: wild p
 - **Art:** tilled soil, wild einkorn and barley sprites (young, mature, ripe) and 10 icons (generator `m5_farming.py`, preview `previews/m5_farming_preview.png`).
 
 Save version 21: the new wild cereals shift generated entity ids. Not built yet: compost (question 128), manure (husbandry), weeds, rain and seasons. Tests: 23 new smoke checks in `tests/smoke_m5_farming.gd`; 1721 passed, 0 failed; boot test passes.
+## Also in this build: M5 wattle fish weir (M5 leftovers, first draft)
+
+Second of the M5 leftovers in Block's "best order", after stakes.
+
+- **Hurdles in water:** with a mallet carried, right-click a pen hurdle onto the water's surface and it is driven into the bed below. Wall panels and other pieces still won't stand in water.
+- **Weir arms:** hurdles within 6 m of a basket fish trap or fishing net are grouped by direction into arms (2 hurdles each, like drive fences). One arm raises the trap's catch 1.5 times, two arms meeting in a V 2.5 times. It works only where the water runs (stream or river current within 2 m), not in still ponds.
+- **Art:** no new items; the hurdle reuses its wattle look.
+
+Not built yet: upkeep (question 125) and taking traps out for winter (question 126, needs seasons). A hurdle replaces the water in its block, so its spot shows as a small gap in the surface. Tests: 8 new smoke checks in `tests/smoke_m5_weir.gd`; 1702 passed, 0 failed (with main merged in). No save version bump.
 
 ## Also in this build: M5 stakes and pen hurdles (M5 leftovers, first draft)
 

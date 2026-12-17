@@ -171,6 +171,17 @@ func refresh() -> void:
 			b.tooltip_text = "Still sharp: nothing to re-edge yet."
 		b.pressed.connect(_on_choose.bind(rid))
 		_recipes.add_child(b)
+		# One quiet line of what it opens up (Block, M6 playtest).
+		var lt := GuideBook.leads_to(rid)
+		if lt != "":
+			var ll := Label.new()
+			ll.text = "      " + lt
+			ll.add_theme_font_size_override("font_size", 11)
+			ll.modulate = Color(1, 1, 1, 0.55)
+			ll.clip_text = true
+			ll.custom_minimum_size = Vector2(240, 0)
+			ll.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_recipes.add_child(ll)
 	_take.text = "Abandon it" if started else "Pick it back up"
 	var r2 := Crafting.recipe_of(e)
 	var weave := Weaving.is_weave(r2)

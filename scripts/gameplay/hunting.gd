@@ -32,29 +32,47 @@ static func reach_m(tool_id: String) -> float:
 	return float(td.get("shoot", td.get("throw", {})).get("range_m", 0.0))
 
 
+## The strike a held tool makes: its own `strike` block, or for any other
+## tool and bare hands an improvised blow from its weight and edge
+## (hunting.improvised in data/animals.json; M6 playtest, asked for by Block).
+static func strike_data(tool_id: String) -> Dictionary:
+	var td := ToolDefs.tool_data(tool_id)
+	if td.has("strike"):
+		return td["strike"]
+	var im: Dictionary = cfg()["improvised"]
+	if tool_id == ToolDefs.HAND or tool_id == "":
+		return {"damage": float(im["hand_damage"]), "swing": float(im["hand_swing"]), "improvised": true}
+	var kg := float(GameData.item(tool_id).get("weight", 0.5))
+	var dmg := minf(float(im["base"]) + kg * float(im["per_kg"]), float(im["max"]))
+	if td.has("butcher") or td.has("chop"):
+		dmg += float(im["edge_bonus"])
+	return {"damage": dmg, "swing": minf(float(im["swing_s"]) + kg * float(im["swing_per_kg"]), float(im["swing_max"])), "improvised": true}
+
+
 ## A tool's damage, moved by its quality (quality 100 = full damage).
 static func damage(tool_id: String, action: String, q: float) -> float:
 	var base := float(ToolDefs.tool_data(tool_id).get(action, {}).get("damage", 0.0))
+	if action == "strike":
+		base = float(strike_data(tool_id)["damage"])
 	var qq := 50.0 if q < 0.0 else q
 	var lo := float(cfg()["damage_q_min"])
 	return base * (lo + qq / 100.0 * (1.0 - lo))
 
 
 static func swing_seconds(tool_id: String, q: float) -> float:
-	return float(ToolDefs.tool_data(tool_id).get("strike", {}).get("swing", 1.0)) / Quality.tool_speed(q)
+	return float(strike_data(tool_id).get("swing", 1.0)) / Quality.tool_speed(q)
 
 
-## Left click on an animal in reach.
+## Left click on an animal in reach. A hunting tool strikes with its own
+## numbers; anything else held, or bare hands, makes a weaker improvised blow.
 static func strike(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float) -> Dictionary:
-	if not can_strike(tool_id):
-		return a._fail(pid, "Strike it with a club, a throwing stick or a spear, or throw one from further off (right click).")
 	if not a._rate_ok(pid, swing_seconds(tool_id, q)):
 		return {"ok": false, "reason": "rate"}
 	var res := {"ok": true, "action": "strike"}
 	var dmg := damage(tool_id, "strike", q)
 	# A leister's prongs are made for fish.
 	if Animals.spec(e["species"]).get("habitat", "") == "water":
-		dmg *= float(ToolDefs.tool_data(tool_id)["strike"].get("fish_mult", 1.0))
+		dmg *= float(strike_data(tool_id).get("fish_mult", 1.0))
 	_hit(a, pid, id, e, dmg, res)
 	a._wear_held(pid, tool_id, -1, res)
 	return res
