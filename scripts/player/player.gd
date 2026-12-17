@@ -35,6 +35,7 @@ var _hl_mesh: ImmediateMesh
 var _last_hl_key := ""
 var _beam_start := {}   # first click of a beam or rafter run: {block, level, item}
 var _beam_pitch := ""   # "" = automatic, or a fixed 1_2, 1_1, 2_1 (C cycles)
+var _inset := "middle"  # wall panels, doors, shutters: "middle" or "flush" (C toggles)
 var _beam_why := ""
 var feedback: ActionFeedback
 
@@ -151,12 +152,29 @@ func _tool_changed() -> void:
 ## (automatic, or fixed at 1:2, 1:1 or 2:1; asked for by Block).
 func _cycle_pitch() -> void:
 	var st = Inventory.held(authority.inventory(player_id))
+	if st != null and _takes_inset(str(st["item"])):
+		_toggle_inset()
+		return
 	if st == null or not Beams.is_run_item(st["item"]):
 		return
 	var order := ["", "1_2", "1_1", "2_1"]
 	_beam_pitch = order[(order.find(_beam_pitch) + 1) % order.size()]
 	_last_hl_key = ""
 	authority.feedback.emit(player_id, "Pitch: automatic (from where you click)." if _beam_pitch == "" else "Pitch: fixed at %s." % _beam_pitch.replace("_", ":"))
+
+
+## A wall panel, door or shutter in hand: placed across the middle of its
+## block or flush against the far face (Block, question 82).
+func _takes_inset(item: String) -> bool:
+	var first := ItemDefs.places_shape(item)
+	return first >= 0 and BlockRegistry.property(first, "inset") != ""
+
+
+## C with a wall panel, door or shutter in hand toggles middle and flush.
+func _toggle_inset() -> void:
+	_inset = "flush" if _inset == "middle" else "middle"
+	_last_hl_key = ""
+	authority.feedback.emit(player_id, "Panels go flush against the far side of the block (lines up with a full wall)." if _inset == "flush" else "Panels go across the middle of the block.")
 
 
 ## Right click with a hewn beam or rafter pole: the first click picks the
@@ -417,7 +435,11 @@ func _place() -> void:
 	if Beams.is_run_item(st["item"]):
 		_place_run(st["item"])
 		return
-	var res := authority.request_place(player_id, "", target)
+	var pt := target
+	if _takes_inset(str(st["item"])):
+		pt = target.duplicate()
+		pt["inset"] = _inset
+	var res := authority.request_place(player_id, "", pt)
 	if res.get("ok", false):
 		feedback.play("place", res["position"], -4.0)
 		feedback.swing(0.3)

@@ -261,6 +261,14 @@ Not built yet: container wear, the belt pouch, hide bags, withy baskets and ches
 
 Tests: 34 new smoke-test checks (10 for the woodworking chain) (crafting both baskets, setting down, opening, moving, splitting, shift-click, right-click deposit, picking up full and empty, walking away). The boot test still passes.
 
+## Also in this build: M5 walls follow-up (Block's answers to questions 81, 82 and 90)
+
+- A gap of up to 2 open blocks is one opening; a bigger gap counts once per 2 blocks.
+- C with a wall panel, door or shutter in hand switches between placing it across the middle of the block and flush against its far side (lines up with a full-block wall). Older saves load their pieces across the middle.
+- Walls two blocks thick keep more heat in: the outer block adds half its insulation. A stone hut with thick walls becomes a solid shelter.
+
+Tests: 7 new smoke-test checks; 1444 passed, 0 failed. Boot test passes.
+
 ## Also in this build: M5 roofs (M5 PR 4, first draft)
 
 Roofs on the rafters from PR 3, built to Block's design (questions 10 and 11).

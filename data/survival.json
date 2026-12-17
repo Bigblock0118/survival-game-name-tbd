@@ -148,12 +148,13 @@
 	},
 
 	"shelter": {
-		"_about": "Rooms and shelter classes (M5 PR 2, Block's classes, question 51; numbers are a first draft). The room check (Shelters) flood-fills the air around the player through blocks that don't seal, up to room_max_m across and ceiling_max_m high; a spot is open sky when nothing that covers is within ceiling_max_m above it. Open gaps to the sky are openings: a gap of up to blocks_per_opening blocks counts once, a bigger one once per blocks_per_opening. A room with at most openings_max openings is a Shelter; a Solid shelter when its walls and roof keep heat in at least solid_min. Warmth (degrees C added to the air you feel): covered_c under a roof, partial_c with 3+ walls, shelter_c and solid_c scaled by how well the room keeps heat in (block insulation in blocks.json times the quality and condition of placed pieces), less opening_cost per open gap. A burning fire inside a sealed room adds fire_boost x its heat x the room's insulation, spread over the room: rooms larger than heat_easy_m square need more fires. A room warms up over warm_hours (longer for bigger rooms) and cools in cool_hours.",
+		"_about": "Rooms and shelter classes (M5 PR 2, Block's classes, question 51; numbers are a first draft). The room check (Shelters) flood-fills the air around the player through blocks that don't seal, up to room_max_m across and ceiling_max_m high; a spot is open sky when nothing that covers is within ceiling_max_m above it. Open gaps to the sky are openings: a gap of up to blocks_per_opening blocks counts once, a bigger one once per blocks_per_opening. A room with at most openings_max openings is a Shelter; a Solid shelter when its walls and roof keep heat in at least solid_min. Warmth (degrees C added to the air you feel): covered_c under a roof, partial_c with 3+ walls, shelter_c and solid_c scaled by how well the room keeps heat in (block insulation in blocks.json times the quality and condition of placed pieces; a wall two blocks thick adds thick_share of the outer block's insulation, decided by Block, question 90), less opening_cost per open gap. A burning fire inside a sealed room adds fire_boost x its heat x the room's insulation, spread over the room: rooms larger than heat_easy_m square need more fires. A room warms up over warm_hours (longer for bigger rooms) and cools in cool_hours.",
 		"ceiling_max_m": 12,
 		"room_max_m": 24,
 		"heat_easy_m": 8,
 		"openings_max": 3,
 		"blocks_per_opening": 2,
+		"thick_share": 0.5,
 		"solid_min": 0.55,
 		"covered_c": 0.5,
 		"partial_c": 2.0,

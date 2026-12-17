@@ -1768,12 +1768,12 @@ func _test_walls(site: Vector3i) -> void:
 	var east := BlockRegistry.state_of("wattle_wall", {"facing": "east"})
 	var nb := VoxelDefs.shape_boxes(north)[0]
 	var eb := VoxelDefs.shape_boxes(east)[0]
-	check(ww.size() == 4 and is_equal_approx(nb.size.z, 0.125) and is_equal_approx(nb.size.x, 1.0)
+	check(ww.size() == 8 and is_equal_approx(nb.size.z, 0.125) and is_equal_approx(nb.size.x, 1.0)
 		and is_equal_approx(eb.size.x, 0.125) and is_equal_approx(eb.size.z, 1.0),
-		"a wall panel has one state per facing, turned a quarter at a time")
+		"a wall panel has one state per facing and inset, turned a quarter at a time")
 	var shut := BlockRegistry.state_of("plank_door", {"facing": "north", "half": "lower", "open": "false"})
 	var opened := Doors.swung(shut, true)
-	check(BlockRegistry.states_of_type("plank_door").size() == 16 and VoxelDefs.seals(shut) and not VoxelDefs.seals(opened)
+	check(BlockRegistry.states_of_type("plank_door").size() == 32 and VoxelDefs.seals(shut) and not VoxelDefs.seals(opened)
 		and VoxelDefs.seals(north) and not VoxelDefs.covers(north) and VoxelDefs.seals(VoxelDefs.GRANITE)
 		and VoxelDefs.covers(VoxelDefs.GRANITE) and not VoxelDefs.seals(BlockRegistry.id("post"))
 		and BlockRegistry.property(opened, "open") == "true" and BlockRegistry.property(opened, "half") == "lower",
@@ -1792,6 +1792,30 @@ func _test_walls(site: Vector3i) -> void:
 	var mover := VoxelMover.new(world, entities)
 	check(mover.collides(Vector3(b.x + 0.5, b.y, b.z + 0.5)) and not mover.collides(Vector3(b.x + 0.5, b.y, b.z + 0.05)),
 		"a panel blocks only its thin middle")
+	# Flush (Block, question 82): the key's choice rides in the target; the panel
+	# sits against the far face of its block, lining up with a full wall.
+	var b3 := site + Vector3i(1, 1, -2)
+	_stand(Vector3(b3.x + 0.5, b3.y, b3.z + 2.5))
+	authority.give(1, "wattle_panel", 1)
+	var ft := _top_target(b3 - Vector3i(0, 1, 0))
+	ft["inset"] = "flush"
+	r = authority.request_place(1, _addr_of("wattle_panel"), ft)
+	var fl := world.get_block(b3.x, b3.y, b3.z)
+	var fb := VoxelDefs.shape_boxes(fl)[0] if r.get("ok", false) else AABB()
+	check(r.get("ok", false) and BlockRegistry.property(fl, "inset") == "flush" and BlockRegistry.property(fl, "facing") == "north"
+		and is_equal_approx(fb.position.z, 0.0) and is_equal_approx(fb.size.z, 0.125) and VoxelDefs.seals(fl)
+		and mover.collides(Vector3(b3.x + 0.5, b3.y, b3.z + 0.05)) and not mover.collides(Vector3(b3.x + 0.5, b3.y, b3.z + 0.5)),
+		"a flush panel stands against the far face of its block (%s)" % str(r.get("reason", "")))
+	var fe := BlockRegistry.state_of("wattle_wall", {"facing": "east", "inset": "flush"})
+	check(is_equal_approx(VoxelDefs.shape_boxes(fe)[0].end.x, 1.0) and is_equal_approx(VoxelDefs.shape_boxes(fe)[0].size.x, 0.125),
+		"facing east, flush is against the east face")
+	var fdoor := BlockRegistry.state_of("plank_door", {"facing": "north", "half": "lower", "inset": "flush"})
+	check(BlockRegistry.property(Shapes.partner_state(fdoor), "inset") == "flush" and BlockRegistry.property(Doors.swung(fdoor, true), "inset") == "flush"
+		and BlockRegistry.property(Doors.swung(Doors.swung(fdoor, true), false), "inset") == "flush",
+		"a flush door keeps flush on its other half and when it opens and shuts")
+	check(BlockRegistry.id_of_saved("wattle_wall[facing=east]") == east and BlockRegistry.id_of_saved("plank_door[facing=north,half=lower,open=false]") == shut
+		and BlockRegistry.id_of_saved("wattle_wall[facing=up]") == -1, "a piece saved before it had an inset loads across the middle")
+	world.set_block(b3.x, b3.y, b3.z, VoxelDefs.AIR)
 	# A door is two blocks tall and keeps its item on the lower half.
 	var d := site + Vector3i(1, 1, 2)
 	_stand(Vector3(d.x + 0.5, d.y, d.z + 2.5))
@@ -1907,6 +1931,17 @@ func _test_rooms(site: Vector3i) -> void:
 	var s1 := Shelters.evaluate(w, pos)
 	check(int(s1["room"]["openings"]) == 1 and String(s1["class"]).ends_with("shelter") and s1["class"] != "partial"
 		and float(s1["room"]["insulation"]) < float(st["room"]["insulation"]), "an open doorway is one opening and lets heat out (%s)" % s1["class"])
+	# Question 81 (Block): a gap counts once per 2 open blocks, so a window two
+	# blocks wide is one opening and a 2 x 2 one is two.
+	put.call(site.x + 2, f0 + 1, site.z + 4, VoxelDefs.AIR)
+	put.call(site.x + 3, f0 + 1, site.z + 4, VoxelDefs.AIR)
+	var s1w := int(Shelters.evaluate(w, pos)["room"]["openings"])
+	put.call(site.x + 2, f0, site.z + 4, VoxelDefs.AIR)
+	put.call(site.x + 3, f0, site.z + 4, VoxelDefs.AIR)
+	var s1b := int(Shelters.evaluate(w, pos)["room"]["openings"])
+	check(s1w == 2 and s1b == 3, "a window 2 blocks wide is one opening, a 2 x 2 gap two (%d, %d with the doorway)" % [s1w, s1b])
+	for p in [Vector3i(2, 0, 4), Vector3i(3, 0, 4), Vector3i(2, 1, 4), Vector3i(3, 1, 4)]:
+		put.call(site.x + p.x, f0 + p.y, site.z + p.z, wall)
 	# Three windows more: four openings drop it to a partial shelter.
 	for k in 3:
 		put.call(site.x + 4, f0 + 1, site.z + k, VoxelDefs.AIR)
@@ -1935,6 +1970,21 @@ func _test_rooms(site: Vector3i) -> void:
 					put.call(site.x + x, y, site.z + z, VoxelDefs.GRANITE)
 	var s4 := Shelters.evaluate(w, pos)
 	check(s4["class"] == "shelter" and str(s4["next"][0]).begins_with("Solid shelter"), "a stone hut is a shelter; the next tier asks for better insulation")
+	# Question 90 (Block): walls two blocks thick keep more heat in.
+	var thin_ins := float(s4["room"]["insulation"])
+	var thick_put: Array[Vector3i] = []
+	for x in range(-2, 6):
+		for z in range(-2, 6):
+			if x == -2 or x == 5 or z == -2 or z == 5:
+				for y in [f0, f0 + 1]:
+					if w.get_block(site.x + x, y, site.z + z) == VoxelDefs.AIR:
+						put.call(site.x + x, y, site.z + z, VoxelDefs.GRANITE)
+						thick_put.append(Vector3i(site.x + x, y, site.z + z))
+	var s5 := Shelters.evaluate(w, pos)
+	check(float(s5["room"]["insulation"]) > thin_ins and s5["class"] == "solid_shelter",
+		"a stone hut with walls two blocks thick keeps more heat in (%d%% from %d%%: %s)" % [roundi(float(s5["room"]["insulation"]) * 100.0), roundi(thin_ins * 100.0), s5["class"]])
+	for p in thick_put:
+		w.set_block(p.x, p.y, p.z, VoxelDefs.AIR)
 	# Warmth: the shelter adds heat that builds up over time; a fire inside adds more.
 	var old: Vector3 = authority.players[1]["pos"]
 	authority.players[1]["pos"] = pos
