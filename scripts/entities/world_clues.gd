@@ -90,9 +90,7 @@ static func glint_spots(w: VoxelWorld, ents: EntityManager, pos: Vector3, r: flo
 		var p: Vector3 = e["pos"]
 		var xi := floori(p.x)
 		var zi := floori(p.z)
-		if w.water_dist.is_empty() or not w.in_bounds_block(xi, 0, zi):
-			continue
-		if w.water_dist[xi + zi * w.size_blocks.x] > wet_m:
+		if not w.in_bounds_block(xi, 0, zi) or w.wdist(xi, zi) > wet_m:
 			continue
 		out.append([p, int(e["id"])])
 	out.sort_custom(func(a, b): return (a[0] as Vector3).distance_squared_to(pos) < (b[0] as Vector3).distance_squared_to(pos))
