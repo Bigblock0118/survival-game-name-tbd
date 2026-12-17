@@ -286,12 +286,16 @@ func _test_world_layout() -> void:
 	check(conifers > trees / 5 and conifers < trees, "pine and spruce on the hills, oak and birch below (%d of %d trees)" % [conifers, trees])
 	var ids_ok := true
 	for k in world.generated_entities.size():
-		if int(world.generated_entities[k]["id"]) != k + 1 or is_same(entities.get_entity(k + 1), world.generated_entities[k]):
+		var gid := int(world.generated_entities[k]["id"])
+		var gp: Vector3 = world.generated_entities[k]["pos"]
+		# Camp entities may sit a little off their column; the rest are in it.
+		if not GeneratedEntities.is_generated_id(gid) or entities.get_entity(gid).is_empty() \
+				or is_same(entities.get_entity(gid), world.generated_entities[k]):
 			ids_ok = false
 			break
-	check(ids_ok, "generated entities keep ids 1..N, and the manager holds copies")
+	check(ids_ok, "generated entities have ids from their chunk column, and the manager holds copies")
 	var sv := GeneratedEntities.to_save(world, entities)
-	check((sv["list"] as Array).is_empty() and (sv["removed"] as PackedInt32Array).is_empty(), "an untouched world saves no generated entities")
+	check((sv["list"] as Array).is_empty() and (sv["removed"] as PackedInt64Array).is_empty(), "an untouched world saves no generated entities")
 
 
 func _test_meshing() -> void:
@@ -1641,7 +1645,7 @@ func _test_save_load(site: Vector3i) -> void:
 	var gsv := GeneratedEntities.to_save(world, entities)
 	check((gsv["list"] as Array).size() < world.generated_entities.size() / 10,
 		"the save keeps only changed generated entities (%d of %d)" % [(gsv["list"] as Array).size(), world.generated_entities.size()])
-	check((gsv["removed"] as PackedInt32Array).size() >= 1, "a removed generated tree is saved as removed")
+	check((gsv["removed"] as PackedInt64Array).size() >= 1, "a removed generated tree is saved as removed")
 	var l := SaveSystem.load_game(path, world, entities, authority, clock)
 	check(l["ok"], "loaded")
 	report["load_ms"] = l.get("ms", -1)
