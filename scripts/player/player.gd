@@ -85,8 +85,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not input_enabled:
 		return
 	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
-		yaw -= event.relative.x * MOUSE_SENS
-		pitch = clampf(pitch - event.relative.y * MOUSE_SENS, -1.55, 1.55)
+		var sens := MOUSE_SENS * GameSettings.mouse_scale()   # Options → Accessibility
+		var dy: float = -event.relative.y if GameSettings.invert_y() else event.relative.y
+		yaw -= event.relative.x * sens
+		pitch = clampf(pitch - dy * sens, -1.55, 1.55)
 		_apply_look()
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT and Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED:
