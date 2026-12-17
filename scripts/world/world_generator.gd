@@ -76,6 +76,9 @@ var _strata_main: FastNoiseLite = null   # gen_block's (main thread only)
 ## around a column trees are looked at (sticks, deadfall, plant sites).
 const CLUMP_REACH := 6
 const TREE_MARGIN := 12
+var _tree_cache := {}
+var _place_noises := {}  # _noises() kept for _trees_around
+var _clump_cache := {}   # Vector3i(gx, gz, salt) -> a parent cell's clump stands (_clump_stands)
 
 
 ## Everything generated in chunk column cc except camps: trees, then sticks,
@@ -84,15 +87,30 @@ const TREE_MARGIN := 12
 ## (ids are given by the caller, GeneratedEntities.id_for).
 func entities_for_column(cc: Vector2i, n: Dictionary) -> Array:
 	var r := Rect2i(cc.x * 16, cc.y * 16, 16, 16)
-	var near := _place_trees(n, r.grow(TREE_MARGIN))
-	var own: Array = []
-	for t in near:
-		if r.has_point(Vector2i(floori((t["pos"] as Vector3).x), floori((t["pos"] as Vector3).z))):
-			own.append(t)
+	var own: Array = _trees_of_column(cc, n)
+	# Trees within TREE_MARGIN of the column (sticks, deadfall and plant
+	# sites near trees), from the 3 x 3 columns around it.
+	var near: Array = []
+	var nr := r.grow(TREE_MARGIN)
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			for t in _trees_of_column(cc + Vector2i(dx, dz), n):
+				var tp: Vector3 = t["pos"]
+				if nr.has_point(Vector2i(floori(tp.x), floori(tp.z))):
+					near.append(t)
 	var out: Array = own.duplicate()
 	out.append_array(_place_scatter(n, near, r))
 	out.append_array(_place_deadfall(near, r))
 	return out
+
+
+## The trees standing in chunk column cc, placed once per generation and
+## shared by the columns around it (each column looks TREE_MARGIN beyond
+## its edge). Cleared by run().
+func _trees_of_column(cc: Vector2i, n: Dictionary) -> Array:
+	if not _tree_cache.has(cc):
+		_tree_cache[cc] = _place_trees(n, Rect2i(cc.x * 16, cc.y * 16, 16, 16))
+	return _tree_cache[cc]
 
 
 func _init(w: VoxelWorld, p_seed: int) -> void:
@@ -213,6 +231,9 @@ func run(threaded: bool) -> void:
 	# data around it alone, with ids from the column (GeneratedEntities.id_for),
 	# so a column's entities come out the same whenever it is generated.
 	var by_col := {}
+	_tree_cache.clear()
+	_clump_cache.clear()
+	_place_noises = n
 	var all_trees: Array = []
 	for cz in world.size_chunks.z:
 		for cx in world.size_chunks.x:
@@ -922,6 +943,13 @@ func _place_deadfall(trees: Array, r: Rect2i) -> Array:
 	return out
 
 
+## The first of start, start + step, ... that is at least lo.
+static func _first_step(start: int, step: int, lo: int) -> int:
+	if lo <= start:
+		return start
+	return start + ceili(float(lo - start) / step) * step
+
+
 ## Ground position on top of column (x, z), or Vector3.INF if it's water or
 ## not open ground.
 func _ground(x: int, z: int, fx := 0.5, fz := 0.5) -> Vector3:
@@ -974,14 +1002,15 @@ func _place_scatter(n: Dictionary, trees: Array, r: Rect2i) -> Array:
 	# Cobbles (hammerstones) along both banks of the river and every stream.
 	var banks: Array = []   # [x, z, half width, salt]
 	var rx := region_of(r.position.x)
-	for z in range(4, world.size_blocks.z - 4, 5):
-		if z >= r.position.y and z < r.end.y:
-			banks.append([river_center(z, seed, river, rx), float(z), RIVER_HALF_WIDTH, rx * 100000, true])
+	# Only the sample points inside r (every 5 blocks from 4 along the river,
+	# from x0 + 2 along a stream), stepped to directly.
+	for z in range(_first_step(4, 5, r.position.y), mini(world.size_blocks.z - 4, r.end.y), 5):
+		banks.append([river_center(z, seed, river, rx), float(z), RIVER_HALF_WIDTH, rx * 100000, true])
 	for si in _streams.size():
 		var s: Dictionary = _streams[si]
-		for x in range(int(s["x0"]) + 2, int(s["x1"]) - 1, 5):
-			if x >= r.position.x and x < r.end.x:
-				banks.append([float(x), stream_z(x, s["z0"], s["phase"], stream), STREAM_HALF_WIDTH, 1000 * (si + 1), false])
+		var x0 := int(s["x0"]) + 2
+		for x in range(_first_step(x0, 5, r.position.x), mini(int(s["x1"]) - 1, r.end.x), 5):
+			banks.append([float(x), stream_z(x, s["z0"], s["phase"], stream), STREAM_HALF_WIDTH, 1000 * (si + 1), false])
 	for b in banks:
 		var bx: float = b[0]
 		var bz: float = b[1]
@@ -1077,23 +1106,39 @@ func _place_scatter(n: Dictionary, trees: Array, r: Rect2i) -> Array:
 		var pr := r.grow(CLUMP_REACH)
 		for gz in range(maxi(0, floori(pr.position.y / float(cell))), floori((pr.end.y - 1) / float(cell)) + 1):
 			for gx in range(maxi(0, floori(pr.position.x / float(cell))), floori((pr.end.x - 1) / float(cell)) + 1):
-				var x := gx * cell + int(hash3(gx, 60 + salt, gz, seed) * cell)
-				var z := gz * cell + int(hash3(gx, 61 + salt, gz, seed) * cell)
-				if x >= world.size_blocks.x or z >= world.size_blocks.z or not pr.has_point(Vector2i(x, z)):
-					continue
-				var p := _habitat(where, x, z) * dens
-				if p <= 0.0:
-					continue
-				if hash3(gx, 62 + salt, gz, seed) > p * PlantPlacement.parent_weight(pd, x, z, salt, seed):
-					continue
-				var g := _plant_site(where, x, z, trees)
-				if g == Vector3.INF:
-					continue
-				for e in _plant_clump(sp, pd, where, x, z, g, salt, trees, taken):
+				# The clump's stands are worked out once per parent and kept
+				# (a parent near a column edge serves up to 4 columns); each
+				# column then claims the ones inside it in the same order.
+				# Clumps reach at most CLUMP_REACH, so a parent outside pr
+				# has no stand in r and needs no check.
+				var key := Vector3i(gx, gz, salt)
+				var stands = _clump_cache.get(key)
+				if stands == null:
+					var x := gx * cell + int(hash3(gx, 60 + salt, gz, seed) * cell)
+					var z := gz * cell + int(hash3(gx, 61 + salt, gz, seed) * cell)
+					stands = [] if x >= world.size_blocks.x or z >= world.size_blocks.z else _clump_stands(sp, pd, where, dens, x, z, gx, gz, salt, trees)
+					_clump_cache[key] = stands
+				for e in stands:
 					var ep: Vector3 = e["pos"]
-					if r.has_point(Vector2i(floori(ep.x), floori(ep.z))):
+					var b := Vector2i(floori(ep.x), floori(ep.z))
+					if r.has_point(b) and not taken.has(b):
+						taken[b] = true
 						out.append(e)
 	return out
+
+
+## Every stand the clump of parent cell (gx, gz) can have, before claims:
+## [] when the parent cell has no clump. Stand positions are block centres.
+func _clump_stands(sp: String, pd: Dictionary, where: String, dens: float, x: int, z: int, gx: int, gz: int, salt: int, trees: Array) -> Array:
+	var p := _habitat(where, x, z) * dens
+	if p <= 0.0:
+		return []
+	if hash3(gx, 62 + salt, gz, seed) > p * PlantPlacement.parent_weight(pd, x, z, salt, seed):
+		return []
+	var g := _plant_site(where, x, z, trees)
+	if g == Vector3.INF:
+		return []
+	return _plant_clump(sp, pd, where, x, z, g, salt, trees, {})
 
 
 ## How suitable column (x, z) is for a plant of this `where`: 1 in its
@@ -1128,9 +1173,9 @@ func _plant_site(where: String, x: int, z: int, trees: Array) -> Vector3:
 	var g := _ground(x, z)
 	if g == Vector3.INF or gen_ground(x, _surface(x, z), z) != VoxelDefs.GRASS:
 		return Vector3.INF
-	if where == "forest" and _near_trees(trees, g, 4.0, false) == 0:
+	if where == "forest" and _trees_around(g, 4.0, false) == 0:
 		return Vector3.INF
-	if where == "under_oak" and _near_trees(trees, g, 3.0, true) == 0:
+	if where == "under_oak" and _trees_around(g, 3.0, true) == 0:
 		return Vector3.INF
 	return g
 
@@ -1245,6 +1290,23 @@ func _shallow_bed(x: int, z: int) -> Vector3:
 ## Trees (oaks only if `oaks`) within r of p, through a grid of TREE_CELL
 ## squares built once per tree list (the scatter asks this for every plant
 ## site, so scanning every tree made a 1024 m map's placement quadratic).
+## Trees (oaks only if `oaks`) within r of p, from the per-column tree
+## cache (_trees_of_column), so the answer doesn't depend on which column
+## asks. r up to 16.
+func _trees_around(p: Vector3, r: float, oaks: bool) -> int:
+	if _place_noises.is_empty():
+		_place_noises = _noises()
+	var n := 0
+	for cz in range(floori(p.z - r) >> 4, (floori(p.z + r) >> 4) + 1):
+		for cx in range(floori(p.x - r) >> 4, (floori(p.x + r) >> 4) + 1):
+			for t in _trees_of_column(Vector2i(cx, cz), _place_noises):
+				if oaks and t.get("species", "") != "oak":
+					continue
+				if Vector2((t["pos"] as Vector3).x - p.x, (t["pos"] as Vector3).z - p.z).length() <= r:
+					n += 1
+	return n
+
+
 func _near_trees(trees: Array, p: Vector3, r: float, oaks: bool) -> int:
 	if not is_same(_tree_grid_of, trees):
 		_tree_grid_of = trees
