@@ -67,8 +67,32 @@ static func run(t) -> void:
 	fb._process(1.0)
 	t.check(fb.current_motion() == "" and fb._tool_pivot.rotation.length() < 0.0001 and fb._tool_pivot.position.length() < 0.0001,
 		"the held tool is back at rest when the motion ends")
+	t.check(fb._tool_pivot.get_node_or_null("FpHands") != null, "your own hands hold the tool in first person (question 175)")
 	cam.queue_free()
+	_hands(t)
 	_rig(t)
+
+
+## Your own hands in first person (FpHands; Block, question 175).
+static func _hands(t) -> void:
+	var one := FpHands.layout("stone_knife")
+	var two := FpHands.layout("digging_stick_basic")
+	var map := FpHands.layout("map_bark")
+	t.check(one["left"] == null and two["left"] != null, "a one-handed tool shows the right hand only, a two-handed tool both")
+	t.check(two["left"] != null and (two["left"] as Vector3).y > (two["right"] as Vector3).y and (two["left"] as Vector3).z < (two["right"] as Vector3).z,
+		"the left hand holds a two-handed tool further up the shaft")
+	t.check(map["left"] != null and (map["left"] as Vector3).x < 0.0 and (map["right"] as Vector3).x > 0.0, "a bark map is held by both edges")
+	t.check(FpHands.layout("hands")["right"] != FpHands.layout("stone_knife")["right"], "an empty hand sits lower than a fist round a grip")
+	var holder := Node3D.new()
+	var built := FpHands.build(holder, "digging_stick_basic", PlayerModel.SKIN, PlayerModel.material)
+	t.check(built.get_child_count() == 6, "two fists with thumbs and two forearms are built (%d parts)" % built.get_child_count())
+	holder.free()
+	t.check(FpHands.look_of({"worn": []}) == PlayerModel.SKIN, "bare hands are skin")
+	var worn := []
+	worn.resize(Inventory.WORN_SLOTS.size())
+	var mitts := Quality.make_stack("fur_mitts")
+	worn[Inventory.WORN_SLOTS.find("gloves")] = mitts
+	t.check(FpHands.look_of({"worn": worn}) != PlayerModel.SKIN, "worn fur mitts draw the hands in fur")
 
 
 ## Other players' stances (PlayerRig; Block, question 176) and crafting

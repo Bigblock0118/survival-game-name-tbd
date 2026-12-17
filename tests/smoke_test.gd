@@ -152,6 +152,7 @@ func _run() -> void:
 	load("res://tests/smoke_m5_haulers.gd").run(self, _find_flat_site(300, 420))
 	load("res://tests/smoke_m5_ground_stone.gd").run(self, _find_flat_site(380, 250))
 	load("res://tests/smoke_m5_mullein.gd").run(self)
+	load("res://tests/smoke_m5_roof_corners.gd").run(self, _find_flat_site(200, 420))
 	load("res://tests/smoke_farming_art.gd").run(self)
 	load("res://tests/smoke_fire_art.gd").run(self)
 	load("res://tests/smoke_tree_pack.gd").run(self)
