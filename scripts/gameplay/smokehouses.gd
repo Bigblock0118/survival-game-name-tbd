@@ -19,6 +19,10 @@ extends RefCounted
 ## Hung cords are drying racks ({"type": "rack", "hung": true, "beam": block})
 ## so DryingRacks handles hanging, taking and drying; a cord whose beam goes
 ## falls with what hangs on it.
+## Indoor smoke (decided by Block, question 107): a fire burning in a closed
+## room with no chimney fills it with smoke; anyone inside slowly loses health
+## (smoke_health_per_hour) until they get out, let the fire die or build a
+## chimney.
 
 const CACHE_META := "survival_smokehouse_cache"
 const BURNING := ["kindling", "fuel", "embers"]
@@ -294,3 +298,33 @@ static func settle_cord(a: GameAuthority, id: int, e: Dictionary) -> bool:
 		a._spawn_item((st as Dictionary).duplicate(true), ground)
 	a.entities.remove(id)
 	return true
+
+
+# --- smoke from indoor fires (question 107) -----------------------------------------
+
+## Is the closed room in Shelters.evaluate's result st filled with smoke: a
+## fire burning in it and no chimney block walling it?
+static func smoky(a: GameAuthority, st: Dictionary) -> bool:
+	if not st.has("interior") or not (st.get("room", {}) as Dictionary).get("chimneys", []).is_empty():
+		return false
+	var interior: Dictionary = st["interior"]
+	var any: Vector3 = Vector3.ZERO
+	for p in interior:
+		any = Vector3(p)
+		break
+	for f in a.entities.within_xz(any, float(Shelters.cfg()["room_max_m"]), ["fire"]):
+		if BURNING.has(str(f.get("stage", ""))) and interior.has(Cellars.block_of(f["pos"])):
+			return true
+	return false
+
+
+## Player pid stands in st for dt game hours: smoke costs health, and the
+## player is told once when it starts. players[pid]["smoky"] drives the HUD badge.
+static func indoor_smoke(a: GameAuthority, pid: int, st: Dictionary, dt: float) -> void:
+	var p: Dictionary = a.players[pid]
+	var now := smoky(a, st)
+	if now and not bool(p.get("smoky", false)):
+		a.feedback.emit(pid, "Smoke fills the room: the fire has no chimney. It will slowly hurt you; get out, let the fire die or build a chimney block into the wall or roof.")
+	p["smoky"] = now
+	if now and p.has("vitals"):
+		Survival.hurt(p["vitals"], float(cfg()["smoke_health_per_hour"]) * dt)

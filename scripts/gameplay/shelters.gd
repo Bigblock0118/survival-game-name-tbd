@@ -304,6 +304,7 @@ static func step(a: GameAuthority, pid: int, dt: float) -> void:
 	var target := target_c(a, pid)
 	var cur := float(p.get("room_heat_c", 0.0))
 	var st := evaluate(a.world, p["pos"])
+	Smokehouses.indoor_smoke(a, pid, st, dt)
 	if not st.has("interior"):
 		p["room_heat_c"] = target
 		return

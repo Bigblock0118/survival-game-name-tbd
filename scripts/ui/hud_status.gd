@@ -15,8 +15,11 @@ const WARM := Color(0.98, 0.62, 0.3)
 ## v: the player's vitals; felt_c: air plus warmth; warmth: source -> °C;
 ## load_speed: carry speed factor (1 = unhindered); sprint_ok: load allows sprinting;
 ## worn: worn clothing stacks (Inventory.worn_stacks).
-static func badges(v: Dictionary, felt_c: float, warmth: Dictionary, load_speed := 1.0, sprint_ok := true, worn: Variant = null) -> Array:
+## smoky: standing in a closed room filled with smoke (Smokehouses.indoor_smoke).
+static func badges(v: Dictionary, felt_c: float, warmth: Dictionary, load_speed := 1.0, sprint_ok := true, worn: Variant = null, smoky := false) -> Array:
 	var out := []
+	if smoky:
+		out.append(["Smoky", BAD, "A fire is burning in this closed room with no chimney: the smoke slowly costs health. Get out, let the fire die or build a chimney block into the wall or roof."])
 	var need := Survival.comfort_c(v, worn)
 	var core := float(v["core"])
 	var normal := float(Survival.cfg("body")["normal_c"])

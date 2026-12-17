@@ -783,7 +783,8 @@ M5 is the building update, replacing "Shelter". It is modelled on Vintage Story�
   - **Smokehouse:** a closed room 4 to 12 blocks across with a ceiling at most 8, a firebox (a space up to 3 × 3, 4 high, holding a fire) joined to it by a single 1-block opening (it can share the wall), and a chimney block walling the room on the far side from the firebox. Food on drying racks inside smokes from the firebox fire while it burns, 1.6 × as fast as at a campfire times the setup (the chimney's quality times how well the room keeps heat in, against the solid-shelter mark).
   - **Hanging from beams (Block: the most efficient):** right-click cordage on a beam or ridge cap to hang a cord under it (a rack entity with `hung`), holding 4 pieces; in a smokehouse, hung food smokes 1.25 × faster again. A cord whose beam goes falls with what hangs on it.
   - **Capacity:** the room holds 2 pieces per floor block times the setup; with more, each smokes more slowly.
-  - Not built yet: smoke inside a closed room with a fire and no chimney (question 107), cellar temperatures that follow the seasons (world generation phase 2), and wetness or rot in a cellar once weather exists.
+  - **Indoor smoke (decided by Block, question 107):** a fire burning in a closed room with no chimney block in its walls or roof fills it with smoke: anyone inside loses 3 health per game hour (outpacing the normal recovery) and the HUD shows a "Smoky" badge, until they leave, the fire dies or a chimney is built in.
+  - Not built yet: cellar temperatures that follow the seasons (world generation phase 2), and wetness or rot in a cellar once weather exists.
 
 Chiseling is a later goal, not part of M5 (see "Deferred features").
 
@@ -1134,5 +1135,5 @@ Raised by M5 roofs:
 
 Raised by M5 cellars and smokehouses:
 
-107. **Smoke from indoor fires:** Block's spec says the chimney is also used for indoor fires. Right now a fire inside a closed room only warms it, chimney or not. Should a fire in a closed room with no chimney fill it with smoke (a comfort or health cost, smoked food aside), so a chimney matters for every indoor hearth?
+107. **Smoke from indoor fires:** answered by Block (2026-12-17): yes. A fire burning in a closed room with no chimney fills it with smoke, which slowly costs the health of anyone inside (a mild effect). Built with M5 PR 5.
 108. **Chimney material:** answered by Block (2026-12-17): stones laid in clay (4 granite or limestone rubble, 2 clay), as built.

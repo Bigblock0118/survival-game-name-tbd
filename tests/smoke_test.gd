@@ -8419,6 +8419,25 @@ func _test_smokehouses(site: Vector3i) -> void:
 	var h2 := Smokehouses.check(authority, room, room["interior"])
 	check(not bool(h2["ok"]) and str(h2["why"]).contains("chimney") and Smokehouses.smoke_at(authority, rpos, false).is_empty(),
 		"without a chimney it isn't a smokehouse (%s)" % str(h2["why"]))
+	# Question 107 (Block): a fire in a closed room with no chimney fills it with smoke.
+	var feet := Vector3(site.x + 2.5, f0, site.z + 2.5)
+	var st_n := Shelters.evaluate(w, feet)
+	check(Smokehouses.smoky(authority, st_n), "a fire in a closed room with no chimney fills it with smoke")
+	var oldpos: Vector3 = authority.players[1]["pos"]
+	authority.players[1]["pos"] = feet
+	var hp := Survival.health(authority.players[1]["vitals"])
+	Smokehouses.indoor_smoke(authority, 1, st_n, 1.0)
+	check(Survival.health(authority.players[1]["vitals"]) < hp and bool(authority.players[1].get("smoky", false))
+		and str(HudStatus.badges(authority.players[1]["vitals"], 15.0, {}, 1.0, true, null, true)).contains("Smoky"),
+		"the smoke slowly costs health and shows a badge (%.1f to %.1f)" % [hp, Survival.health(authority.players[1]["vitals"])])
+	w.set_block(site.x + 4, f0 + 1, site.z + 1, chimney)
+	var st_c := Shelters.evaluate(w, feet)
+	Smokehouses.indoor_smoke(authority, 1, st_c, 1.0)
+	check(not Smokehouses.smoky(authority, st_c) and not bool(authority.players[1].get("smoky", true)), "a chimney carries the smoke out")
+	authority.players[1]["pos"] = oldpos
+	authority.players[1]["smoky"] = false
+	authority.players[1]["vitals"]["health"] = hp
+	w.set_block(site.x + 4, f0 + 1, site.z + 1, wall)
 	# A chimney beside the firebox, not opposite, doesn't do.
 	w.set_block(site.x, f0 + 1, site.z - 1, chimney)
 	room = Shelters.room_at(w, b)
