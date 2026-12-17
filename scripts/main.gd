@@ -122,6 +122,7 @@ func _start_world() -> void:
 	guide_panel.setup()
 	craft_panel.guide_requested.connect(func(page): _open_guide(page, craft_panel.wp_id))
 	player.workpiece_opened.connect(_open_workpiece)
+	player.inspected.connect(_on_inspected)
 	player.storage_opened.connect(_open_storage)
 	_start_net(launch)
 	apply_graphics()
@@ -582,6 +583,23 @@ func _quickload() -> void:
 var _structure_t := 0.0   # seconds until the HUD's structure class is checked again
 var _structure := {}      # the last structure class where the local player stands
 var hints := ProgressHints.new()   # next-step hints for the local player (H hides one)
+var thoughts := Thoughts.new()     # inspect thoughts for the local player (E)
+
+
+## E at a thing (or at nothing, for the held item): the character's remark,
+## if one fits what they carry (Thoughts; asked for by Block). A remark that
+## comes with picking up or gathering stays quiet if it was just shown.
+func _on_inspected(target: Dictionary) -> void:
+	var aside := false
+	match str(target.get("kind", "")):
+		"water":
+			aside = true
+		"entity":
+			var t := str(authority.entities.get_entity(int(target.get("id", -1))).get("type", ""))
+			aside = not t in ["tree", "log", "stump"]
+	var th := thoughts.on_inspect(authority, local_pid, target, aside)
+	if not th.is_empty():
+		hud.thought(Thoughts.quoted(th))
 var _hint_id := ""
 
 

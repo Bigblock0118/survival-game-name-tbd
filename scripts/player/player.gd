@@ -3,6 +3,8 @@ extends Node3D
 ## First-person controller. Reads input, moves with VoxelMover, and turns
 ## clicks into requests to GameAuthority. It never edits the world itself.
 
+## E pressed at `target` (or at nothing): main shows an inspect thought.
+signal inspected(target: Dictionary)
 signal target_changed(target: Dictionary)
 signal swing_result(result: Dictionary, target: Dictionary)
 signal workpiece_opened(id: int)
@@ -113,6 +115,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			# Mark the press as used before anything opens: otherwise the same
 			# event reaches the craft panel that just opened, which closes on E.
 			get_viewport().set_input_as_handled()
+			inspected.emit(target.duplicate())   # inspect thoughts (Thoughts), read-only
 			if not _is_loose_target() and target.get("kind", "") != "water":
 				var r := authority.request_interact(player_id, target)   # loose: scooped in _process
 				if r.get("action", "") == "workpiece":

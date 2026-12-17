@@ -157,6 +157,14 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
 
+## Also in this build: inspect thoughts (first draft)
+
+The first of Block's six immersive progression aids (2026-12-17; the rest are planned in ROADMAP M6, "Immersive progression aids").
+
+- E at a tree, log, stump, block, plant, fire, carcass or water, or at nothing with an item in hand, lets the character remark on it in their own words. Hovering an item in Tab shows the same remark under its details. A remark appears only once the other parts it involves are carried (an axe head with a haft and lashing: "Socket the haft, seat the head, bind it hard...").
+- About 50 thoughts for the first days live in `data/discovery.json` (`Thoughts`, validated by `GameData`). E keeps its jobs; a remark that comes with picking up or gathering stays quiet if it was just shown. F1 help has an Inspect line.
+- Tests: `tests/smoke_discovery.gd` (data, picking the most specific remark, subjects from targets, repeat quieting). Smoke 1,844 passed, 0 failed; boot test passes.
+
 ## Also in this build: options menu and ambient sound (first draft)
 
 From Block's playtest notes (2026-12-17, item 5). **Esc → Options...** opens a centred panel with four tabs: Graphics (Low/Medium/High preset or Custom, view and shadow distance, shadows, anti-aliasing, render scale, ambient occlusion, field of view, window mode, V-Sync, frame limit), Sound (master, effects, ambient, mute in the background), Accessibility (mouse sensitivity, invert Y, sound captions, message time, and units and HUD size, moved here from the Esc menu) and Gameplay (autosave interval, first-day tips). Settings live in `user://settings.cfg` (`GameSettings`), never in the save.
