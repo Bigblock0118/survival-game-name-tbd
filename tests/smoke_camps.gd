@@ -37,8 +37,8 @@ static func run(t) -> void:
 	t.check(items.has("fire_drill") and items.has("chert_flake") and items.has("stone_axe_head") and items.has("pole") and items.has("cordage"),
 		"a drill, flakes, a botched axe head, poles and cord lie about the camp (%s)" % [items.keys()])
 	var snare := false
-	for e in a.entities.near(g, 14.0, "trap"):
-		if str(e.get("kind", "")) == "snare":
+	for e in a.entities.of_type("trap"):
+		if str(e.get("kind", "")) == "snare" and (e["pos"] as Vector3).distance_to(g) <= 14.0:
 			snare = true
 	t.check(snare, "a snare is set near the camp, toward water")
 	var head := {}
@@ -55,11 +55,20 @@ static func run(t) -> void:
 			blocks_ok = false
 			print("  lean-to block ", b, " ", tn)
 	t.check(blocks_ok, "the half-built lean-to stands: two posts and a wattle panel, each keeping its item")
-	var b1: Vector3i = Camps.lean_to_blocks(first)[0][0]
-	var ch: ChunkData = w.chunk_at(Vector3i(b1.x / VoxelDefs.CHUNK, b1.y / VoxelDefs.CHUNK, b1.z / VoxelDefs.CHUNK))
-	t.check(ch == null or not ch.modified, "camp pieces are generator output, not player edits")
 	# A regenerated column (quickload) gets its lean-to back.
 	var b0: Vector3i = Camps.lean_to_blocks(first)[0][0]
 	var cols := [Vector2i(b0.x / VoxelDefs.CHUNK, b0.z / VoxelDefs.CHUNK)]
+	# Regenerating resets every chunk's edited flag (the erratics pass), so keep
+	# the other tests' edits marked.
+	var was := []
+	for ch in w.chunks:
+		was.append(ch.modified)
 	w.regenerate_columns(cols)
-	t.check(BlockRegistry.type_name(w.get_block(b0.x, b0.y, b0.z)) == "post", "after columns are regenerated, the camp's post is back")
+	var ch0 := w.chunk_at(Vector3i(b0.x >> 4, b0.y >> 4, b0.z >> 4))
+	t.check(BlockRegistry.type_name(w.get_block(b0.x, b0.y, b0.z)) == "post" and not ch0.modified
+		and not w.get_block_data(b0, Shapes.DATA_KEY).is_empty(),
+		"after columns are regenerated (a quickload), the camp's post is back as generator output")
+	var cc0 := Vector2i(b0.x >> 4, b0.z >> 4)
+	for i in w.chunks.size():
+		if Vector2i(w.chunks[i].coord.x, w.chunks[i].coord.z) != cc0:
+			w.chunks[i].modified = was[i]

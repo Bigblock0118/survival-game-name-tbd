@@ -182,7 +182,6 @@ func regenerate_columns(indices: Array) -> void:
 		_gen_chunk_column(i)
 	_assemble(indices)
 	_place_erratics(_noises())
-	Camps.stamp(self)
 
 
 func _reset_columns(ncols: int) -> void:

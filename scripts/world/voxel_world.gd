@@ -56,6 +56,7 @@ func generate(p_seed: int, threaded := true) -> void:
 	gen.run(threaded)
 	for c in chunks:
 		_after_generate(c)
+	Camps.stamp(self)   # the camps' standing pieces (Block's progression aids)
 	_dirty.clear()
 	for c in chunks:
 		_dirty[c.coord] = true
@@ -71,6 +72,7 @@ func regenerate_columns(cols: Array) -> void:
 	for col in cols:
 		for cy in size_chunks.y:
 			_after_generate(chunk_at(Vector3i(col.x, cy, col.y)))
+	Camps.stamp(self, cols)
 	for col in cols:
 		for cy in size_chunks.y:
 			for d in [Vector3i.ZERO, Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:

@@ -9,10 +9,10 @@ extends RefCounted
 ## spot (flakes, a core, a botched axe head and a hammerstone) and a snare set
 ## on the way down to water. The others get some of those parts.
 ##
-## Called from WorldGenerator: `place` once generation is done (sites, the
-## entities it returns and the blocks), `stamp` again after columns are
-## regenerated on load (the blocks only; the entities are generated entities
-## with stable ids, see GeneratedEntities). Deterministic from the seed and
+## WorldGenerator calls `place` once generation is done (the sites and their
+## entities, generated entities with stable ids, see GeneratedEntities);
+## VoxelWorld calls `stamp` for the standing blocks once the chunks are
+## finished, and again for columns regenerated on load. Deterministic from the seed and
 ## the terrain. Numbers in data/discovery.json "camps".
 
 const SALT := 9137
@@ -30,37 +30,39 @@ static func sites_of(world: VoxelWorld) -> Array:
 	return world.get_meta(META, [])
 
 
-## Find the sites, stamp their blocks and return their entities.
+## Find the sites and return their entities. Their standing blocks go in
+## after the chunks are finished (`stamp`, from VoxelWorld).
 static func place(gen: WorldGenerator, trees: Array) -> Array:
 	var sites := find_sites(gen, trees)
 	gen.world.set_meta(META, sites)
-	stamp(gen)
 	var out: Array = []
 	for k in sites.size():
 		out.append_array(_entities(gen, sites[k], k))
 	return out
 
 
-## Lay the camps' standing pieces (posts and a wattle panel) again; used after
-## columns are regenerated, so a quickload keeps them.
-static func stamp(gen: WorldGenerator) -> void:
-	var w := gen.world
+## Lay the camps' standing pieces (posts and a wattle panel, each keeping its
+## item like a placed piece). Called by VoxelWorld once generated chunks are
+## finished, and again with `cols` (Vector2i chunk columns) after those
+## columns are regenerated on load, so only those get their pieces back.
+static func stamp(w: VoxelWorld, cols: Array = []) -> void:
 	for s in sites_of(w):
 		if not (s["parts"] as Array).has("lean_to"):
 			continue
 		for piece in lean_to_blocks(s):
 			var b: Vector3i = piece[0]
-			var item: String = piece[1]
+			if not cols.is_empty() and not cols.has(Vector2i(b.x >> 4, b.z >> 4)):
+				continue
 			if not w.in_bounds_block(b.x, b.y, b.z) or w.get_block(b.x, b.y, b.z) != VoxelDefs.AIR:
 				continue
+			var item: String = piece[1]
 			var st := Shapes.state_for(ItemDefs.places_shape(item), Vector3(s["fwd"]))
 			w.set_block(b.x, b.y, b.z, st)
 			var one := Quality.make_stack(item)
 			one["n"] = 1
 			w.set_block_data(b, Shapes.DATA_KEY, one, 0.0)
-	# Generator output is not a player edit (as with the erratics).
-	for c in w.chunks:
-		c.modified = false
+			# Generator output, not a player edit.
+			w.chunk_at(Vector3i(b.x >> 4, b.y >> 4, b.z >> 4)).modified = false
 
 
 ## The lean-to's standing blocks: [[block, item id], ...]: two posts and a
