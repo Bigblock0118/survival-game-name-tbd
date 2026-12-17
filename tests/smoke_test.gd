@@ -133,6 +133,7 @@ func _run() -> void:
 	_test_cellars(_find_flat_site(340, 140))
 	_test_smokehouses(_find_flat_site(380, 200))
 	load("res://tests/smoke_lights.gd").run(self, _find_flat_site(420, 220))
+	load("res://tests/smoke_guide.gd").run(self)
 	load("res://tests/smoke_storage_place.gd").run(self, _find_flat_site(440, 160))
 	load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))
 	report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(site) + Vector3(40, 0, 40), 200)
@@ -2850,10 +2851,11 @@ func _test_guide() -> void:
 	check(raw.is_empty(), "no guide page shows an unexpanded {token} %s" % str(raw))
 	for id in ["first_day", "workpieces", "quality", "curing", "climate", "temperature", "food", "water", "death"]:
 		check(GuideBook.exists("entry:" + id), "the guide has a page on %s" % id)
-	check(not GuideBook.planned("entry:first_day") and not GuideBook.planned("entry:fire") and GuideBook.planned("entry:shelter"),
-		"built systems read as built (M4 fire included), unbuilt ones (shelter) as planned")
-	check(GuideBook.plain("entry:shelter").begins_with("Not in the game yet") and not GuideBook.plain("entry:fire").begins_with("Not in the game yet"),
-		"only planned pages open with the 'not in the game yet' banner")
+	# Shelter was the last planned page; M5 built it (the guide update rewrote it).
+	check(not GuideBook.planned("entry:first_day") and not GuideBook.planned("entry:fire") and not GuideBook.planned("entry:shelter"),
+		"built systems read as built (M4 fire and M5 shelter included)")
+	check(not GuideBook.plain("entry:shelter").begins_with("Not in the game yet") and not GuideBook.plain("entry:fire").begins_with("Not in the game yet"),
+		"built pages don't open with the 'not in the game yet' banner")
 	check(GuideBook.search("wet").has("entry:temperature"), "searching 'wet' finds the temperature page")
 	var b := Survival.cfg("body")
 	check(GuideBook.plain("entry:temperature").contains("below %.0f °C" % float(b["fatal_below"])), "the body temperature page takes its death threshold from survival.json")

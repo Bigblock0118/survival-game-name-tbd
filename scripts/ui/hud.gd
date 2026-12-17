@@ -32,10 +32,11 @@ Maps        hold R with a map in hand to mark what's around you;
             Shift+R touches up a worn stone or bark map
 Inventory   Tab: drag to move, Ctrl+drag moves one,
             Shift+click sends hotbar <-> basket, right-click splits
-Guide       G: field guide (recipes, materials, how things work)
+Guide       G: field guide (recipes, materials, how things work);
+            Ctrl+F or / searches it
 Hints       a note under the crosshair says what the next early step
             could be; H hides it, Esc → Options → Gameplay turns them off
-Units       Esc menu: metric (°C, kg, m) or US (°F, lb, ft)
+Units       Esc → Options... → Accessibility: metric (°C, kg, m) or US
 Co-op       Esc menu → Co-op...: host this game, or join one by
             address (port 7777); the host saves for everyone
 Debug       F6 debug menu (items, test kit, time, saves)
@@ -104,8 +105,27 @@ Stones      right mouse a hammerstone or chert onto a fire to heat it;
             hot stones across until it boils
 
 Fire: only dry wood (seasoned, or from dead fallen logs) catches from tinder.
+## Hunting, traps and storage
+Strike      left mouse on an animal in reach: a club, throwing stick
+            or spear hits hardest; anything else, or bare hands, less
+Throw       right mouse with a throwing stick or spear (pick it up
+            again where it lands)
+Shoot       right mouse with a bow or spear-thrower; carry arrows or
+            darts. The bow needs the off-hand empty
+Butcher     hold left mouse on a carcass with a flake, knife, scraper
+            or hand axe: skin, gut, joint
+Traps       right mouse a snare, deadfall or pit cover onto the ground,
+            a fish trap, net or gorge line onto water; E takes the catch
+Bees        right mouse a smouldering ember onto a bee tree or hive to
+            calm the bees, then E for a honeycomb
+Storage     right mouse a box, storage basket or cache onto the ground;
+            E opens it, right mouse puts the held stack in
+Weave       E on a woven workpiece: left click over, right click under
 ## Staying alive
-Sleep       Z to lie down (and Z to get up); time runs x10 asleep
+Sleep       Z to lie down (and Z to get up); time runs x10 asleep.
+            Leaf litter (E under oaks and birches) or a woven mat
+            laid down makes a bed
+Swim        Space rises, Ctrl sinks; hold your breath under water
 
 Survival: keep warm, dry, watered, fed and rested (top left). Nights are
 near freezing; wading soaks you and wet clothes chill you fast.
