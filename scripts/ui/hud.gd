@@ -25,7 +25,8 @@ Drop        Q drops one, Ctrl+Q the whole stack
 Off-hand    F swaps what you hold with your off-hand; two-handed work
             (knapping, felling, bows, long tools) needs it empty
 Belt        tools hang on a worn belt (drag them onto its loops in
-            Tab); X draws the next one into your hand
+            Tab); X draws the next one into your hand. A bark, grass
+            or leather pouch on a loop holds small things
 Maps        hold R with a map in hand to mark what's around you;
             M reads it; a wooden slab map in the off-hand is a minimap;
             Shift+R touches up a worn stone or bark map
