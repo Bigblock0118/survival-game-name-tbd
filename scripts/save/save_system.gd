@@ -4,7 +4,7 @@ extends RefCounted
 ## authority state (players, workpieces) + clock. A co-op host would persist
 ## exactly this, and a joining player would receive the same data.
 
-const VERSION := 18   # 18 = trails (packed earth block, trails state); 17 = the off-hand slot ("offhand" in every inventory) and maps kept on their stacks; 16 = wear slots (worn clothing in the inventory, rough fibre starting clothes); 15 = plant growth stages and natural spread (plants placed in clumps shift generated entity ids); 14 = placed storage: the M4 food stores ("store" entities) folded into grid storage ("storage"); 13 = M4.1 hazel and willow coppice (new generated plants shift generated entity ids); 12 = world details (springs, fords, marsh plants change the generated entity ids); 11 = moving water (pending water flow, breath); 10 = block storage rework (chunk palettes saved as block names, per-block data); 9 = world generation phase 1 (512 m map; generated entities saved as changes only); 5 = M3 survival meters (vitals per player); 6 = M3.1 crafting (flaws, stages, skills); 7 = M4 fire (fire entities, dead fallen logs); 8 = M4 firewood (woodpiles; wood seasons only in a woodpile)
+const VERSION := 19   # 19 = co-op: players who left are kept aside ("away" in the authority state) with their name; 18 = trails (packed earth block, trails state); 17 = the off-hand slot ("offhand" in every inventory) and maps kept on their stacks; 16 = wear slots (worn clothing in the inventory, rough fibre starting clothes); 15 = plant growth stages and natural spread (plants placed in clumps shift generated entity ids); 14 = placed storage: the M4 food stores ("store" entities) folded into grid storage ("storage"); 13 = M4.1 hazel and willow coppice (new generated plants shift generated entity ids); 12 = world details (springs, fords, marsh plants change the generated entity ids); 11 = moving water (pending water flow, breath); 10 = block storage rework (chunk palettes saved as block names, per-block data); 9 = world generation phase 1 (512 m map; generated entities saved as changes only); 5 = M3 survival meters (vitals per player); 6 = M3.1 crafting (flaws, stages, skills); 7 = M4 fire (fire entities, dead fallen logs); 8 = M4 firewood (woodpiles; wood seasons only in a woodpile)
 const QUICKSAVE := "user://saves/quicksave.sav"
 const AUTOSAVE := "user://saves/autosave.sav"
 
@@ -12,19 +12,8 @@ const AUTOSAVE := "user://saves/autosave.sav"
 static func save_game(path: String, world: VoxelWorld, entities: EntityManager,
 		authority: GameAuthority, clock: GameClock, player_view: Dictionary) -> Dictionary:
 	var t0 := Time.get_ticks_usec()
-	var chunks := {}
-	for c in world.chunks:
-		if c.modified:
-			chunks[c.coord] = c.to_save()
-	var data := {
-		"version": VERSION,
-		"seed": world.world_seed,
-		"hours": clock.hours,
-		"chunks": chunks,
-		"entities": GeneratedEntities.to_save(world, entities),
-		"authority": authority.to_save(),
-		"player_view": player_view,
-	}
+	var data := snapshot(world, entities, authority, clock)
+	data["player_view"] = player_view
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path).get_base_dir())
 	var f := FileAccess.open_compressed(path, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	if f == null:
@@ -36,7 +25,25 @@ static func save_game(path: String, world: VoxelWorld, entities: EntityManager,
 	if rf != null:
 		size = rf.get_length()
 		rf.close()
-	return {"ok": true, "ms": (Time.get_ticks_usec() - t0) / 1000.0, "bytes": size, "chunks": chunks.size()}
+	return {"ok": true, "ms": (Time.get_ticks_usec() - t0) / 1000.0, "bytes": size, "chunks": (data["chunks"] as Dictionary).size()}
+
+
+## Everything a save holds except the local camera: the co-op host sends this
+## to a joining player (NetSession), and save_game writes it to disk.
+static func snapshot(world: VoxelWorld, entities: EntityManager, authority: GameAuthority,
+		clock: GameClock) -> Dictionary:
+	var chunks := {}
+	for c in world.chunks:
+		if c.modified:
+			chunks[c.coord] = c.to_save()
+	return {
+		"version": VERSION,
+		"seed": world.world_seed,
+		"hours": clock.hours,
+		"chunks": chunks,
+		"entities": GeneratedEntities.to_save(world, entities),
+		"authority": authority.to_save(),
+	}
 
 
 static func load_game(path: String, world: VoxelWorld, entities: EntityManager,
@@ -49,6 +56,16 @@ static func load_game(path: String, world: VoxelWorld, entities: EntityManager,
 		return {"ok": false, "error": "Could not read %s" % path}
 	var data = f.get_var()
 	f.close()
+	var r := apply_snapshot(data, world, entities, authority, clock)
+	if r["ok"]:
+		r["ms"] = (Time.get_ticks_usec() - t0) / 1000.0
+		r["player_view"] = data["player_view"]
+	return r
+
+
+## Load a snapshot (a save file's contents, or what a co-op host sent).
+static func apply_snapshot(data, world: VoxelWorld, entities: EntityManager,
+		authority: GameAuthority, clock: GameClock) -> Dictionary:
 	if typeof(data) != TYPE_DICTIONARY or int(data.get("version", 0)) != VERSION:
 		return {"ok": false, "error": "Save is from an incompatible version."}
 	var saved: Dictionary = data["chunks"]
@@ -77,5 +94,4 @@ static func load_game(path: String, world: VoxelWorld, entities: EntityManager,
 	authority.from_save(data["authority"])
 	if not unknown.is_empty():
 		push_warning("SaveSystem: blocks this game doesn't know were loaded as placeholders: %s" % ", ".join(unknown))
-	return {"ok": true, "ms": (Time.get_ticks_usec() - t0) / 1000.0, "player_view": data["player_view"],
-		"unknown_blocks": unknown}
+	return {"ok": true, "unknown_blocks": unknown}
