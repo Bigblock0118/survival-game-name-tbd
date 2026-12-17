@@ -16,9 +16,9 @@ const META := "game_settings"
 ## value below; changing any one afterwards makes the settings "Custom".
 const PRESET_NAMES := ["Low", "Medium", "High"]
 const PRESETS := [
-	{"view_m": 96, "shadows": false, "msaa": 0, "render_scale": 75, "ssao": false, "shadow_m": 40},
-	{"view_m": 160, "shadows": true, "msaa": 2, "render_scale": 100, "ssao": false, "shadow_m": 60},
-	{"view_m": 300, "shadows": true, "msaa": 4, "render_scale": 100, "ssao": true, "shadow_m": 100},
+	{"view_m": 96, "shadows": false, "msaa": 0, "render_scale": 75, "ssao": false, "shadow_m": 40, "bloom": false, "light_shadows": false},
+	{"view_m": 160, "shadows": true, "msaa": 2, "render_scale": 100, "ssao": false, "shadow_m": 60, "bloom": true, "light_shadows": false},
+	{"view_m": 300, "shadows": true, "msaa": 4, "render_scale": 100, "ssao": true, "shadow_m": 100, "bloom": true, "light_shadows": true},
 ]
 
 ## Every option: [section, key, default, kind, choices or [min, max, step], label].
@@ -31,6 +31,10 @@ const OPTIONS := [
 	["graphics", "msaa", 2, "choice", [0, 2, 4, 8], "Anti-aliasing"],
 	["graphics", "render_scale", 100, "range", [50, 100, 5], "Render scale"],
 	["graphics", "ssao", false, "bool", [], "Ambient occlusion"],
+	["graphics", "bloom", true, "bool", [], "Bloom (glow round fire and sun)"],
+	["graphics", "light_shadows", false, "bool", [], "Firelight shadows"],
+	["graphics", "night_brightness", 50, "range", [0, 100, 10], "Night brightness"],
+	["graphics", "eye_adaptation", true, "bool", [], "Eye adaptation"],
 	["graphics", "fov", 75, "range", [60, 100, 5], "Field of view"],
 	["graphics", "window", "windowed", "choice", ["windowed", "fullscreen", "borderless"], "Window"],
 	["graphics", "vsync", true, "bool", [], "V-Sync"],

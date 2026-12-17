@@ -15,7 +15,7 @@ var hud: HUD
 var benchmark: Benchmark
 var sun: DirectionalLight3D
 var env: Environment
-var sky_mat: ProceduralSkyMaterial
+var lighting: WorldLighting
 var quality := 1
 var startup_mesh_stats := {}
 var _autosave_timer := 0.0
@@ -100,6 +100,9 @@ func _start_world() -> void:
 	ambience = Ambience.new()
 	add_child(ambience)
 	ambience.setup(authority, local_pid)
+	var clues := WorldClues.new()   # rock carvings and chert glints (Block's progression aids)
+	clues.setup(world, entities, player)
+	_pausable(clues)
 	var paint_views := PaintViews.new()
 	paint_views.setup(world)
 	_pausable(paint_views)
@@ -123,6 +126,7 @@ func _start_world() -> void:
 	hud.add_child(craft_panel)
 	craft_panel.setup(authority)
 	craft_panel.finished.connect(_close_panels)
+	craft_panel.worked.connect(func(motion, secs): player.feedback.play_motion(motion, secs))
 	map_panel = MapPanel.new()
 	hud.add_child(map_panel)
 	map_panel.setup(authority)
@@ -304,30 +308,12 @@ func _find_spawn() -> Vector3:
 	return Vector3(c.x + 0.5, 40, c.y + 0.5)
 
 
+## The world's light: sky, sun and moon, fog (WorldLighting).
 func _build_environment() -> void:
-	sky_mat = ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.38, 0.55, 0.78)
-	sky_mat.sky_horizon_color = Color(0.72, 0.76, 0.80)
-	sky_mat.ground_horizon_color = Color(0.55, 0.55, 0.52)
-	sky_mat.ground_bottom_color = Color(0.25, 0.24, 0.22)
-	var sky := Sky.new()
-	sky.sky_material = sky_mat
-	env = Environment.new()
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.fog_enabled = true
-	env.fog_light_color = Color(0.70, 0.75, 0.80)
-	env.fog_sky_affect = 0.4
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-	sun = DirectionalLight3D.new()
-	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.light_color = Color(1.0, 0.96, 0.88)
-	add_child(sun)
+	lighting = WorldLighting.new()
+	add_child(lighting)
+	env = lighting.env
+	sun = lighting.sun
 
 
 func quality_name() -> String:
@@ -353,10 +339,11 @@ func apply_graphics() -> void:
 	world.keep_m = maxf(VoxelWorld.KEEP_M, view + 160.0)
 	vp.msaa_3d = GameSettings.msaa_mode(int(GameSettings.get_value("graphics", "msaa")))
 	vp.scaling_3d_scale = float(GameSettings.get_value("graphics", "render_scale")) / 100.0
-	env.fog_density = 1.25 / view   # 96 m: 0.013, 160 m: 0.008, 300 m: 0.004
+	lighting.apply_graphics(view, shadows, float(GameSettings.get_value("graphics", "shadow_m")),
+		bool(GameSettings.get_value("graphics", "bloom")), float(GameSettings.get_value("graphics", "night_brightness")),
+		bool(GameSettings.get_value("graphics", "eye_adaptation")))
 	env.ssao_enabled = bool(GameSettings.get_value("graphics", "ssao"))
-	sun.directional_shadow_max_distance = float(GameSettings.get_value("graphics", "shadow_m"))
-	sun.shadow_enabled = shadows
+	views.set_light_shadows(bool(GameSettings.get_value("graphics", "light_shadows")))
 	renderer.set_shadows(shadows)
 	views.set_shadows(shadows)
 	player.camera.far = view + 20.0
@@ -625,7 +612,7 @@ func _process(delta: float) -> void:
 		if every > 0.0 and _autosave_timer >= every and not net.is_client():
 			_autosave_timer = 0.0
 			_save(SaveSystem.AUTOSAVE, "Autosaved")
-	_update_lighting()
+	_update_lighting(delta)
 	_update_hud()
 	ambience.pid = local_pid
 	hud.set_captions(ambience.captions_text if GameSettings.get_value("accessibility", "captions") else "")
@@ -636,16 +623,9 @@ func _process(delta: float) -> void:
 		hud.set_structure(_structure)
 
 
-func _update_lighting() -> void:
-	var h := clock.hour_of_day()
-	var t := clampf((h - 6.33) / 12.33, 0.0, 1.0)
-	var day := clock.daylight()
-	var elev := sin(t * PI) * deg_to_rad(48.0)
-	sun.rotation = Vector3(-maxf(elev, 0.05), lerpf(PI * 0.5, -PI * 0.5, t), 0.0)
-	sun.light_energy = smoothstep(0.0, 0.15, day) * 1.25
-	env.ambient_light_energy = lerpf(0.10, 0.9, day)
-	env.background_energy_multiplier = lerpf(0.04, 1.0, day)
-	env.fog_light_energy = lerpf(0.05, 1.0, day)
+func _update_lighting(delta: float) -> void:
+	var lit := not Lights.held_glow(authority, local_pid).is_empty() or Fires.burning_light_near(entities, player.position)
+	lighting.update(clock.hours, player.camera.global_position, delta, String(_structure.get("class", "none")), lit)
 
 
 func _update_hud() -> void:

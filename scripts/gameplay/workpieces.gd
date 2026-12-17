@@ -245,7 +245,7 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	if r.is_empty():
 		return a._fail(pid, "Press E to choose what to make from it.")
 	if r["kind"] == "pattern" or r["kind"] == "weave":
-		return a._fail(pid, "Press E to work it.")
+		return a._fail(pid, "Aim at a cell on its edge to strike it, or press E for the outline." if r["kind"] == "pattern" else "Press E to work it.")
 	_skip_optional(a, pid, id, e)
 	var sg := stage_variant(a, pid, Crafting.current_stage(e))
 	var ht := a.held_tool(pid)

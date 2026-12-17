@@ -188,6 +188,73 @@ static func _slope_faces(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pac
 			ii.append(base + 3)
 
 
+## Faces of a shape block's quads (roof corners and hips): a slab over a
+## footprint whose surface is raised by a height at each corner, split into
+## two flat triangles along its diagonal (ring corners 0 and 2). The top and
+## bottom triangles get their own normals; the four sides are quads.
+static func _quad_faces(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array,
+		ii: PackedInt32Array, m: int, bpos: Vector3, quads: PackedFloat32Array, first: int, count: int,
+		colors: PackedColorArray, side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array,
+		tint: float, h: int) -> void:
+	var stride := 14   # BlockRegistry.QUAD_STRIDE (a literal: this runs on worker threads)
+	for k in count:
+		var i := (first + k) * stride
+		var y0 := quads[i + 12]
+		var y1 := quads[i + 13]
+		var bot := PackedVector3Array()
+		var top := PackedVector3Array()
+		for c in 4:
+			var x := quads[i + c * 3]
+			var z := quads[i + c * 3 + 1]
+			var r := quads[i + c * 3 + 2]
+			bot.append(bpos + Vector3(x, y0 + r, z))
+			top.append(bpos + Vector3(x, y1 + r, z))
+		# Top: triangles (0, 1, 2) and (0, 2, 3), wound like the cube's top.
+		for tri in [[0, 1, 2], [0, 2, 3]]:
+			_tri(vv, nn, cc, uu, ii, top[tri[0]], top[tri[1]], top[tri[2]], true,
+				_col(colors, side_as, shade, tex, m, 2, tint), _layer(tex, m, 2, h))
+			_tri(vv, nn, cc, uu, ii, bot[tri[0]], bot[tri[2]], bot[tri[1]], false,
+				_col(colors, side_as, shade, tex, m, 3, tint), _layer(tex, m, 3, h))
+		for c in 4:
+			var j := (c + 1) % 4
+			var e := top[j] - top[c]
+			var out := Vector3(0, 1, 0).cross(Vector3(e.x, 0.0, e.z)).normalized()
+			var d := 0
+			if absf(out.x) >= absf(out.z):
+				d = 0 if out.x > 0.0 else 1
+			else:
+				d = 4 if out.z > 0.0 else 5
+			var base := vv.size()
+			for v in [bot[c], bot[j], top[j], top[c]]:
+				vv.append(v)
+				nn.append(out)
+				cc.append(_col(colors, side_as, shade, tex, m, d, tint))
+				uu.append(Vector2(_layer(tex, m, d, h), 0.0))
+			ii.append(base)
+			ii.append(base + 1)
+			ii.append(base + 2)
+			ii.append(base)
+			ii.append(base + 2)
+			ii.append(base + 3)
+
+
+## One flat triangle; its normal faces up (or down) from its winding.
+static func _tri(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array,
+		ii: PackedInt32Array, a: Vector3, b: Vector3, c: Vector3, up: bool, col: Color, layer: float) -> void:
+	var nrm := (c - a).cross(b - a).normalized()
+	if (nrm.y < 0.0) == up:
+		nrm = -nrm
+	var base := vv.size()
+	for v in [a, b, c]:
+		vv.append(v)
+		nn.append(nrm)
+		cc.append(col)
+		uu.append(Vector2(layer, 0.0))
+	ii.append(base)
+	ii.append(base + 1)
+	ii.append(base + 2)
+
+
 ## Faces of a half-height ground block (quarter-block terrain): one 1 m top
 ## at half height, 0.5 m quads on the sides and bottom where they show. Side
 ## textures are shifted up half a block (UV.y, read by blocks.gdshader) so a
@@ -373,6 +440,9 @@ static func build(snap: Dictionary) -> Dictionary:
 	var slope_first: PackedInt32Array = snap.get("slope_first", PackedInt32Array())
 	var slope_count: PackedInt32Array = snap.get("slope_count", PackedInt32Array())
 	var slopes: PackedFloat32Array = snap.get("slopes", PackedFloat32Array())
+	var quad_first: PackedInt32Array = snap.get("quad_first", PackedInt32Array())
+	var quad_count: PackedInt32Array = snap.get("quad_count", PackedInt32Array())
+	var quads: PackedFloat32Array = snap.get("quads", PackedFloat32Array())
 	# Texture layer table (BlockTextures.mesh_table). Without one every face
 	# keeps its flat colour.
 	var tex: PackedInt32Array = snap.get("tex", PackedInt32Array())
@@ -449,6 +519,10 @@ static func build(snap: Dictionary) -> Dictionary:
 									tint = _tint((wx0 + x) * 2 + cx, (wy0 + y) * 2 + cy, (wz0 + z) * 2 + cz, 1)
 								_quad(ov, on, oc, ou, oi, corners, normals, bpos + Vector3(cx, cy, cz) * CS, CS, d,
 									_col(colors, side_as, shade, tex, cm, d, tint), _layer(tex, cm, d, bh))
+					continue
+				if shp[m] > 0 and m < quad_count.size() and quad_count[m] > 0:
+					_quad_faces(ov, on, oc, ou, oi, m, bpos, quads, quad_first[m], quad_count[m],
+						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z))
 					continue
 				if shp[m] > 0 and m < slope_count.size() and slope_count[m] > 0:
 					_slope_faces(ov, on, oc, ou, oi, corners, normals, m, bpos, slopes, slope_first[m], slope_count[m],
