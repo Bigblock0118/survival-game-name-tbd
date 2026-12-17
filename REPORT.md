@@ -166,7 +166,8 @@ Asked for by Block (2026-12-16): a minimal listen-server co-op for 2–4 players
 - Other players appear as their player model in their clothes, with their name in their map colour.
 - Each name keeps its player id: leave and rejoin and you get your character back. A player who left is kept aside in the save.
 - Only the host saves (the autosave every 5 minutes includes everyone). Online, Esc doesn't pause the world.
-- Tests: 29 new smoke checks run a host and a client over real ENet on loopback in one process. Not yet tried with several real machines; that is the next step (see ROADMAP M6).
+- Other players hold their tool in their right hand; when they swing, scoop, place or work a workpiece, their arm swings and you hear and see the hit.
+- Tests: 33 smoke checks run a host and a client over real ENet on loopback in one process. Not yet tried with several real machines; that is the next step (see ROADMAP M6).
 
 ## Also in this build: Stone Age maps and the off-hand (first draft)
 

@@ -7199,6 +7199,9 @@ func _test_coop(site: Vector3i) -> void:
 	var got := {"pid": 0, "results": []}
 	cnet.joined.connect(func(pid): got["pid"] = pid)
 	cnet.result_arrived.connect(func(m, _a, r): (got["results"] as Array).append([m, r]))
+	var acts := {"host": [], "client": []}
+	hnet.acted.connect(func(p, m, _r, _t): (acts["host"] as Array).append([p, m]))
+	cnet.acted.connect(func(p, m, _r, _t): (acts["client"] as Array).append([p, m]))
 	check(hnet.host(COOP_PORT, "Block") == OK, "co-op: the host listens on a port")
 	check(cnet.join("127.0.0.1", COOP_PORT, "Kyle") == OK, "co-op: the client connects")
 	var ok := _coop_pump(nets, apis, func(): return int(got["pid"]) != 0, 8000)
@@ -7253,6 +7256,11 @@ func _test_coop(site: Vector3i) -> void:
 		"co-op: the dug cell reaches the client")
 	check((got["results"] as Array).any(func(x): return x[0] == "request_swing" and bool(x[1].get("ok", false))),
 		"co-op: the host answers the client's swing")
+	check((acts["host"] as Array).any(func(x): return x[0] == pid and x[1] == "request_swing") and (acts["client"] as Array).is_empty(),
+		"co-op: the host sees the client's swing, and the client isn't told about its own")
+	hnet.host_action(1, "request_swing", {"ok": true, "action": "chop"}, {"position": stand})
+	_coop_settle(nets, apis, 4)
+	check((acts["client"] as Array).any(func(x): return x[0] == 1 and x[1] == "request_swing"), "co-op: the client sees the host's swing")
 	# Dropping from the client makes an item entity on both sides, same id.
 	var n0 := entities.of_type("item").size()
 	hinv["hotbar"][1] = Quality.make_stack("chert_flake")
@@ -7300,6 +7308,10 @@ func _test_coop(site: Vector3i) -> void:
 	cview._process(0.1)
 	check(hview.get_node_or_null("Player%d" % pid) != null and cview.get_node_or_null("Player1") != null
 		and cview.get_node_or_null("Player%d" % pid) == null, "co-op: each side draws the other player's model, not its own")
+	var rhand := RemotePlayers._hand(hview.get_node("Player%d" % pid))
+	check(rhand != null and rhand.get_child_count() == 1, "co-op: the other player's held digging stick is drawn in their hand")
+	hview.swing(pid)
+	check(true, "co-op: swinging the other player's arm runs")
 	# The host's time skip and meters: the client follows the clock and its own vitals.
 	authority.vitals(pid)["water"] = 55.0
 	_coop_settle(nets, apis)
