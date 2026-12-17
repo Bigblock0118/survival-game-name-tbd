@@ -3,6 +3,10 @@ extends Node3D
 ## Keeps one MeshInstance3D per visible chunk. Dirty chunks are snapshotted on
 ## the main thread and meshed on WorkerThreadPool; results are uploaded a few
 ## per frame. Results older than the chunk's current version are re-queued.
+## Streaming (world generation phase 2): with a `focus_node` (the player),
+## only chunks within `stream_radius()` of it are meshed, nearest first, and
+## meshes past UNLOAD_MARGIN beyond that are freed. Without one (tests, the
+## benchmark) every chunk is meshed, as before.
 
 var world: VoxelWorld
 const BLOCK_SHADER := "res://scripts/world/blocks.gdshader"
@@ -16,6 +20,12 @@ var view_distance := 160.0
 var upload_budget := 24          # meshes uploaded per frame
 var max_in_flight := WorkerThreads.count()   # 1 while the debugger is attached
 
+## The node meshes stream around (the local player); null meshes everything.
+var focus_node: Node3D = null
+const STREAM_MARGIN := 32.0      # metres meshed beyond the view distance
+const UNLOAD_MARGIN := 48.0      # and kept a little further, so turning back doesn't remesh
+var _focus_col := Vector2i(-99999, -99999)   # chunk column of the last scan
+var _meshed := {}                # Vector3i -> true: meshed (with or without a mesh) and current
 var _instances := {}             # Vector3i -> MeshInstance3D
 var _tris := {}                  # Vector3i -> int
 var _in_flight := {}             # Vector3i -> true
@@ -68,9 +78,73 @@ func refresh_flow() -> void:
 func _process(_delta: float) -> void:
 	if _flow_seed != world.world_seed:
 		refresh_flow()
+	if focus_node != null and is_instance_valid(focus_node):
+		stream_around(focus_node.global_position)
 	_collect_dirty()
 	_dispatch()
 	_upload(upload_budget)
+
+
+## Metres around the focus that get meshed.
+func stream_radius() -> float:
+	return view_distance + STREAM_MARGIN
+
+
+## True if chunk cc is close enough to the focus to be meshed (always, with
+## no focus).
+func _wanted(cc: Vector3i, extra := 0.0) -> bool:
+	if focus_node == null or not is_instance_valid(focus_node):
+		return true
+	return _col_dist(cc, focus_node.global_position) <= stream_radius() + extra
+
+
+## Horizontal distance from p to the nearest point of chunk cc's column.
+static func _col_dist(cc: Vector3i, p: Vector3) -> float:
+	var x0 := cc.x * VoxelDefs.CHUNK
+	var z0 := cc.z * VoxelDefs.CHUNK
+	var dx := maxf(0.0, maxf(x0 - p.x, p.x - (x0 + VoxelDefs.CHUNK)))
+	var dz := maxf(0.0, maxf(z0 - p.z, p.z - (z0 + VoxelDefs.CHUNK)))
+	return sqrt(dx * dx + dz * dz)
+
+
+## When the focus enters another chunk column: queue the chunks that came
+## into range (nearest first) and free the meshes that fell out of it.
+func stream_around(p: Vector3) -> void:
+	var col := Vector2i(floori(p.x / VoxelDefs.CHUNK), floori(p.z / VoxelDefs.CHUNK))
+	if col == _focus_col:
+		return
+	_focus_col = col
+	var keep := stream_radius() + UNLOAD_MARGIN
+	for cc in _meshed.keys():
+		if _col_dist(cc, p) > keep:
+			_meshed.erase(cc)
+			_set_mesh(cc, null)
+	var r := ceili(stream_radius() / VoxelDefs.CHUNK) + 1
+	var add: Array = []
+	for dz in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var cx := col.x + dx
+			var cz := col.y + dz
+			if cx < 0 or cz < 0 or cx >= world.size_chunks.x or cz >= world.size_chunks.z:
+				continue
+			for cy in world.size_chunks.y:
+				var cc := Vector3i(cx, cy, cz)
+				if _meshed.has(cc) or _in_flight.has(cc) or _col_dist(cc, p) > stream_radius():
+					continue
+				add.append(cc)
+	# Drop queued chunks that fell out of range, then put the nearest first.
+	var queued := {}
+	var kept: Array = []
+	for cc in _pending:
+		if _col_dist(cc, p) <= keep:
+			kept.append(cc)
+			queued[cc] = true
+	for cc in add:
+		if not queued.has(cc):
+			kept.append(cc)
+			queued[cc] = true
+	kept.sort_custom(func(a: Vector3i, b: Vector3i) -> bool: return _col_dist(a, p) < _col_dist(b, p))
+	_pending = kept
 
 
 func pending_count() -> int:
@@ -80,6 +154,11 @@ func pending_count() -> int:
 func _collect_dirty() -> void:
 	var now := Time.get_ticks_usec()
 	for cc in world.pop_dirty():
+		_meshed.erase(cc)
+		if not _wanted(cc, UNLOAD_MARGIN):
+			# Out of range: drop its old mesh; it is meshed again on approach.
+			_set_mesh(cc, null)
+			continue
 		if not _dirty_time.has(cc):
 			_dirty_time[cc] = now
 		if not _pending.has(cc):
@@ -96,6 +175,7 @@ func _dispatch() -> void:
 		_pending.remove_at(i)
 		if not world.chunk_needs_mesh(cc):
 			_set_mesh(cc, null)
+			_meshed[cc] = true
 			_dirty_time.erase(cc)
 			continue
 		_in_flight[cc] = true
@@ -131,6 +211,8 @@ func _upload(budget: int) -> void:
 			if not _pending.has(cc):
 				_pending.append(cc)
 			continue
+		if not _wanted(cc, UNLOAD_MARGIN):
+			continue   # left behind while it was meshed
 		_apply(res)
 		if _dirty_time.has(cc):
 			edit_latency_ms = (Time.get_ticks_usec() - int(_dirty_time[cc])) / 1000.0
@@ -139,6 +221,7 @@ func _upload(budget: int) -> void:
 
 func _apply(res: Dictionary) -> void:
 	var cc: Vector3i = res["coord"]
+	_meshed[cc] = true
 	last_mesh_ms = res["ms"]
 	mesh_ms_samples.append(res["ms"])
 	if mesh_ms_samples.size() > 256:
@@ -180,6 +263,7 @@ func _set_mesh(cc: Vector3i, mesh: ArrayMesh) -> void:
 
 func set_view_distance(d: float) -> void:
 	view_distance = d
+	_focus_col = Vector2i(-99999, -99999)   # rescan what is in range
 	for mi in _instances.values():
 		(mi as MeshInstance3D).visibility_range_end = d
 
@@ -194,9 +278,13 @@ func chunk_mesh_count() -> int:
 	return _instances.size()
 
 
-## Synchronous full build (startup in headless tests, benchmark). Uses all
-## worker threads and blocks until done.
+## Synchronous build of everything queued (startup, headless tests, the
+## benchmark): with a focus node, the chunks in range of it; without one,
+## every chunk. Uses all worker threads and blocks until done.
 func build_all_now() -> Dictionary:
+	if focus_node != null and is_instance_valid(focus_node):
+		_focus_col = Vector2i(-99999, -99999)
+		stream_around(focus_node.global_position)
 	_collect_dirty()
 	var t0 := Time.get_ticks_usec()
 	var work: Array = []
@@ -205,6 +293,7 @@ func build_all_now() -> Dictionary:
 			work.append(world.snapshot_for_mesh(cc))
 		else:
 			_set_mesh(cc, null)
+			_meshed[cc] = true
 	_pending.clear()
 	var results: Array = []
 	results.resize(work.size())

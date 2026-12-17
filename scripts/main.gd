@@ -76,7 +76,6 @@ func _start_world() -> void:
 	views.clock = clock
 	GeneratedEntities.spawn_all(world, entities)
 	renderer = _pausable(ChunkRenderer.new(world))
-	startup_mesh_stats = renderer.build_all_now()
 	var launch := NetSession.launch()
 	authority = _pausable(ReplicaAuthority.new() if launch["mode"] == "join" else GameAuthority.new())
 	authority.setup(world, entities, clock)
@@ -92,6 +91,12 @@ func _start_world() -> void:
 	player.position = spawn
 	player.yaw = PI * 0.5
 	player._apply_look()
+	# Chunk streaming (world generation phase 2): only the chunks around the
+	# player are meshed, nearest first.
+	renderer.focus_node = player
+	startup_mesh_stats = renderer.build_all_now()
+	views.focus_node = player
+	views.build_near_now()
 	ambience = Ambience.new()
 	add_child(ambience)
 	ambience.setup(authority, local_pid)
@@ -338,6 +343,7 @@ func apply_graphics() -> void:
 	var view := float(GameSettings.get_value("graphics", "view_m"))
 	var shadows := bool(GameSettings.get_value("graphics", "shadows"))
 	renderer.set_view_distance(view)
+	views.set_view_distance(view)
 	vp.msaa_3d = GameSettings.msaa_mode(int(GameSettings.get_value("graphics", "msaa")))
 	vp.scaling_3d_scale = float(GameSettings.get_value("graphics", "render_scale")) / 100.0
 	env.fog_density = 1.25 / view   # 96 m: 0.013, 160 m: 0.008, 300 m: 0.004
