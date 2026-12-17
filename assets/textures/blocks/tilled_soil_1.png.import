@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://mrkl260yk7ow"
+path="res://.godot/imported/tilled_soil_1.png-0a73bb1c6daffbe1e93b11772a7a4c16.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/tilled_soil_1.png"
+dest_files=["res://.godot/imported/tilled_soil_1.png-0a73bb1c6daffbe1e93b11772a7a4c16.image"]
+
+[params]
+
