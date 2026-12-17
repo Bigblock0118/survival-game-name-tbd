@@ -35,7 +35,7 @@ static func make(species: String, pos: Vector3) -> Dictionary:
 
 static func size_of(e: Dictionary) -> Vector3:
 	var s: Array = spec(e["species"]).get("size", [0.4, 0.3, 0.2])
-	return Vector3(float(s[0]), float(s[1]), float(s[2]))
+	return Vector3(float(s[0]), float(s[1]), float(s[2])) * Husbandry.scale_of(e)
 
 
 static func aabb_of(e: Dictionary) -> AABB:
@@ -169,6 +169,8 @@ static func keep_population(a: GameAuthority) -> void:
 	var sc := cfg("spawn")
 	var far := float(sc["despawn_m"])
 	for e in a.entities.typed("animal"):
+		if Husbandry.is_kept(e):
+			continue
 		var near_any := false
 		for pid in a.players:
 			if (a.players[pid]["pos"] as Vector3).distance_to(e["pos"]) <= far:
@@ -183,7 +185,7 @@ static func keep_population(a: GameAuthority) -> void:
 				continue
 			var n := 0
 			for e in a.entities.typed("animal"):
-				if e["species"] == sp and (e["pos"] as Vector3).distance_to(pp) <= far:
+				if e["species"] == sp and not Husbandry.is_kept(e) and not Husbandry.is_young(e) and (e["pos"] as Vector3).distance_to(pp) <= far:
 					n += 1
 			if n >= int(spec(sp)["max_near"]):
 				continue
@@ -196,7 +198,7 @@ static func keep_population(a: GameAuthority) -> void:
 				if p != null:
 					var e := make(sp, p)
 					e["until_h"] = hour
-					a.entities.add(e)
+					Husbandry.spawn_young(a, a.entities.add(e), e)
 					break
 
 
@@ -230,8 +232,12 @@ static func flee_distance(a: GameAuthority, e: Dictionary) -> float:
 
 static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 	var lay_s := spec(e["species"])
-	if lay_s.has("lays"):
+	if lay_s.has("lays") and Husbandry.can_lay(e):
 		lay(a, e, lay_s["lays"])
+	if Husbandry.step_move(a, e, dt):
+		return
+	if Husbandry.is_young(e) and _step_young(a, e, dt):
+		return
 	if e["species"] == "wolf":
 		_step_wolf(a, e, dt)
 		return
@@ -268,6 +274,32 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 			if not _move(a, e, float(s["walk"]), dt) or Vector2(pos.x, pos.z).distance_to(Vector2((e["goal"] as Vector3).x, (e["goal"] as Vector3).z)) < 0.3:
 				e["state"] = "idle"
 				e["until_h"] = a.clock.hours + 0.02 + _rand(e, a, SALT_WANDER + 2) * 0.1
+
+
+## A wild young one: it runs from a close player (slower than its mother)
+## and otherwise keeps beside its mother. True when handled; never bites or
+## charges.
+static func _step_young(a: GameAuthority, e: Dictionary, dt: float) -> bool:
+	var s := spec(e["species"])
+	var pos: Vector3 = e["pos"]
+	var mult := float(Husbandry.young_cfg(e["species"]).get("run_mult", 0.5))
+	var np := _nearest_player(a, pos)
+	if np[0] >= 0 and float(np[1]) < float(s["flee_m"]) * 0.6:
+		var away := pos - (a.players[np[0]]["pos"] as Vector3)
+		away.y = 0.0
+		if away.length() < 0.01:
+			away = Vector3(1, 0, 0)
+		e["state"] = "flee"
+		e["goal"] = pos + away.normalized() * 6.0
+		_move(a, e, float(s["run"]) * mult, dt)
+		return true
+	var g = Husbandry.follow_mother(a, e)
+	e["state"] = "idle"
+	if g != null:
+		e["goal"] = g
+		e["state"] = "walk"
+		_move(a, e, float(s["run"]) * mult * 0.6, dt)
+	return true
 
 
 ## Habitual routes (Block, Q76): a land animal goes back and forth between

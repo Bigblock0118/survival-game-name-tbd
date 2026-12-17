@@ -126,6 +126,7 @@ func _start_world() -> void:
 	guide_panel = GuidePanel.new()
 	hud.add_child(guide_panel)
 	guide_panel.setup()
+	guide_panel.journal_text = func() -> String: return Journal.page_text(authority, local_pid)
 	craft_panel.guide_requested.connect(func(page): _open_guide(page, craft_panel.wp_id))
 	player.workpiece_opened.connect(_open_workpiece)
 	player.inspected.connect(_on_inspected)
@@ -894,6 +895,20 @@ func _target_info() -> Array:
 					acts.append(["RMB", "Rub beeswax inside to draw a swarm", bhi == "beeswax" and not bool(e["baited"])])
 			"animal":
 				title = Animals.describe(authority, e)
+				if Husbandry.is_kept(e):
+					title = Husbandry.name_of(e)
+					info = Husbandry.describe(e)
+					var kh = Inventory.held(authority.inventory(local_pid))
+					var khi: String = str(kh["item"]) if kh != null else ""
+					var foods: Array[String] = []
+					for f in Husbandry.eats(e["species"]).slice(0, 3):
+						foods.append(ItemDefs.item_name(str(f)).to_lower())
+					acts.append(["RMB", "Feed it (%s...)" % ", ".join(foods), Husbandry.eats(e["species"]).has(khi)])
+					if Husbandry.live_item(e["species"], Husbandry.is_young(e)) != "" and not Husbandry.is_dog(e):
+						acts.append(["E", "Pick it up", true])
+				elif Husbandry.is_young(e):
+					title = "Young " + title.to_lower()
+					acts.append(["E", "Grab it (its mother may turn on you)", true])
 				if Hunting.can_strike(tool):
 					acts.append(["LMB", "Strike it", true])
 				else:

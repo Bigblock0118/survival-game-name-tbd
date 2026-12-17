@@ -432,6 +432,9 @@ static func cure_entity(a: GameAuthority, id: int, e: Dictionary, hours: float) 
 		"trap":
 			if Traps.step(a, id, e):
 				a.entities.changed(id)
+		"animal":
+			if Husbandry.is_kept(e):
+				Husbandry.step(a, id, e)
 		"woodpile":
 			if Woodpiles.cure(e, hours):
 				a.entities.changed(id)
