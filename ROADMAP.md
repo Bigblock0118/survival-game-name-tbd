@@ -1049,7 +1049,7 @@ Raised by trails from packed ground (asked for by Block; the first draft uses th
 85. **Sleeping in co-op:** answered by Block (2026-12-17): **everyone connected has to sleep.** Time runs faster only while every connected player sleeps (as built, the M3 rule); one player awake keeps the night at normal speed.
 86. **A player who leaves:** answered by Block (2026-12-17): **their items are kept with them.** A player who leaves is set aside with everything they carry and gets it back when they rejoin (as built); nothing drops.
 87. **Joining:** answered by Block (2026-12-17): **no password for the playtest.** Players join by address and a name, and the name is their identity (as built). A host password can come later, when the game could be joined by strangers.
-88. **Host pause:** online, the Esc menu doesn't pause the world for anyone (as built). Should the host be able to pause everyone?
+88. **Host pause:** answered by Block (2026-12-17): **yes, the host can pause everyone.** A pause in the host's Esc menu stops the world for all players and shows them a paused notice. Not built yet: online, the Esc menu still pauses nothing.
 
 Raised by Block's features document (2026-12-16; the designs are decided, these details are not):
 
