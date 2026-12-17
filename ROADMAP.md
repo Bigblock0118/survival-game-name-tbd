@@ -975,7 +975,7 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
 5. **HUD precision:** answered by Kyle after the M3 playtest: **keep exact numbers.** The meters show °C, %, kcal and hours with the stage name beside each; clothes wetness now shows its % too.
 6. **Start time:** answered by Kyle after the M3 playtest: **keep the 08:00 start** (about 3 °C, so an idle player shivers within the first hour).
 7. **Death penalty:** answered by Kyle after the M3 playtest: **keep it for now** (respawn with 80% water, 1500 kcal and nutrients at 40, items left where you died). Revisit after the M6 playtest if needed.
-8. **Field guide unlocks:** show every page from the start (as now), or unlock pages as things are found or made?
+8. **Field guide unlocks:** answered by Block (2026-12-17): **every page from the start** (as built), so the guide works as a full manual.
 9. **Fur treatment:** answered by Block (2026-12-16): wax and oils come from **rendered fat** and **beeswax**, both built in M4.1 (rendering fat with butchery; beeswax from wild bees).
 10. **Beams and roofs:** answered by Block (2026-12-16): **cells on the grid,** as block shapes, with one saved record per beam (see "Beams and roofs on the grid" under M5).
 11. **Roof angles and peaks:** answered by Block (2026-12-16): **three pitches, 1:2, 1:1 and 2:1** (about 27°, 45° and 63°), with gable, hip and lean-to peaks (see "Beams and roofs on the grid" under M5).
