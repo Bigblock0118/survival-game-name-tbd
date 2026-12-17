@@ -131,6 +131,26 @@
 		"plant.goose_nest_mature": ["plant_goose_nest_mature_1", "plant_goose_nest_mature_2"],
 		"plant.grouse_nest_mature": ["plant_grouse_nest_mature_1", "plant_grouse_nest_mature_2"]
 	},
+	"model_dir": "res://assets/models/",
+	"_models_note": "3D models (.glb) from art packs, drawn instead of a sprite or shape near the camera (BlockTextures.model, ModelMeshes, EntityViews). plant.<species>_<stage>: near (full detail) and far (lighter) lists, one file per look variant. item.<id>: lying on the ground. held.<id>: in the hand (HeldModels). Farming pack by Block (farming_assets_v01).",
+	"models": {
+		"plant.wild_einkorn_young": {"near": ["farming/crops/plant_wild_einkorn_young_1.glb", "farming/crops/plant_wild_einkorn_young_2.glb"]},
+		"plant.wild_einkorn_mature": {"near": ["farming/crops/plant_wild_einkorn_mature_1.glb", "farming/crops/plant_wild_einkorn_mature_2.glb"], "far": ["farming/crops_lod1/plant_wild_einkorn_mature_1_lod1.glb", "farming/crops_lod1/plant_wild_einkorn_mature_2_lod1.glb"]},
+		"plant.wild_einkorn_ripe": {"near": ["farming/crops/plant_wild_einkorn_ripe_1.glb", "farming/crops/plant_wild_einkorn_ripe_2.glb"], "far": ["farming/crops_lod1/plant_wild_einkorn_ripe_1_lod1.glb", "farming/crops_lod1/plant_wild_einkorn_ripe_2_lod1.glb"]},
+		"plant.wild_barley_young": {"near": ["farming/crops/plant_wild_barley_young_1.glb", "farming/crops/plant_wild_barley_young_2.glb"]},
+		"plant.wild_barley_mature": {"near": ["farming/crops/plant_wild_barley_mature_1.glb", "farming/crops/plant_wild_barley_mature_2.glb"], "far": ["farming/crops_lod1/plant_wild_barley_mature_1_lod1.glb", "farming/crops_lod1/plant_wild_barley_mature_2_lod1.glb"]},
+		"plant.wild_barley_ripe": {"near": ["farming/crops/plant_wild_barley_ripe_1.glb", "farming/crops/plant_wild_barley_ripe_2.glb"], "far": ["farming/crops_lod1/plant_wild_barley_ripe_1_lod1.glb", "farming/crops_lod1/plant_wild_barley_ripe_2_lod1.glb"]},
+		"item.barley_ears": "farming/items/barley_ears.glb",
+		"item.barley_grain": "farming/items/barley_grain.glb",
+		"item.dandelion_seed": "farming/items/dandelion_seed.glb",
+		"item.einkorn_ears": "farming/items/einkorn_ears.glb",
+		"item.einkorn_grain": "farming/items/einkorn_grain.glb",
+		"item.grain_flatbread": "farming/items/grain_flatbread.glb",
+		"item.grain_flour": "farming/items/grain_flour.glb",
+		"item.grain_gruel": "farming/items/grain_gruel.glb",
+		"item.nettle_seed": "farming/items/nettle_seed.glb",
+		"held.wooden_hoe": "farming/tools/wooden_hoe.glb"
+	},
 	"items": {
 		"bark_hive": "bark_hive",
 		"log_hive": "log_hive",

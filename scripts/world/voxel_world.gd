@@ -4,7 +4,7 @@ extends Node
 ## through GameAuthority, which validates and then calls set_micro/set_block.
 ## Coordinates: block (1 m) and cell ("micro", 0.5 m = block * 2 + local cell).
 
-const SIZE_CHUNKS := Vector3i(32, 8, 32)   # 512 x 128 x 512 blocks (world generation phase 1)
+const SIZE_CHUNKS := Vector3i(64, 8, 64)   # 1024 x 128 x 1024 blocks (world generation phase 2; Block, Q32)
 
 var size_chunks := SIZE_CHUNKS
 var size_blocks := SIZE_CHUNKS * VoxelDefs.CHUNK
@@ -23,6 +23,9 @@ var water_flow := PackedVector2Array()
 var soil_ground := PackedByteArray()
 ## Springs where streams rise (water surface position), from the generator.
 var springs := PackedVector3Array()
+## Limestone outcrop centres (x, z), from the generator: every 512 m region
+## has its own (world generation phase 2). Hints point to the nearest.
+var outcrops := PackedVector2Array()
 var generated_entities: Array = []       # entity dictionaries produced by the generator
 var gen_stats := {}
 ## Blocks edited since the authority last looked (water flow reacts to them).

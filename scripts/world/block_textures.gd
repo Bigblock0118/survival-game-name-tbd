@@ -115,6 +115,46 @@ static func reload_textures() -> bool:
 			errors.append("textures.json: missing icon %s" % p)
 			continue
 		icons[iid] = p
+	# 3D models from art packs (.glb), drawn instead of a sprite or shape near
+	# the camera: "plant.<species>_<stage>" {"near": [files], "far": [files]}
+	# (one file per look variant; far = lighter meshes), "item.<id>" lying on
+	# the ground and "held.<id>" in the hand, each a file under model_dir.
+	var models := {}
+	var model_dir := String(data.get("model_dir", "res://assets/models/"))
+	var mdefs: Dictionary = data.get("models", {})
+	for key in mdefs:
+		var kind := String(key).get_slice(".", 0)
+		var rest := String(key).get_slice(".", 1)
+		if not kind in ["plant", "item", "held"] or rest == "":
+			errors.append("textures.json: model %s must be named plant.<species>_<stage>, item.<id> or held.<id>" % key)
+			continue
+		if kind != "plant" and not GameData.has_item(rest):
+			errors.append("textures.json: model %s names an unknown item" % key)
+			continue
+		var entry = mdefs[key]
+		var lists := {}
+		if kind == "plant":
+			if typeof(entry) != TYPE_DICTIONARY or (entry.get("near", []) as Array).is_empty():
+				errors.append("textures.json: model %s needs a near list" % key)
+				continue
+			for lod in ["near", "far"]:
+				var paths: Array[String] = []
+				for fname in entry.get(lod, []):
+					paths.append(model_dir + String(fname))
+				lists[lod] = paths
+			if (lists["far"] as Array).is_empty():
+				lists["far"] = lists["near"]
+		else:
+			var one: Array[String] = [model_dir + String(entry)]
+			lists = {"near": one, "far": one}
+		var ok := true
+		for lod in lists:
+			for mp in lists[lod]:
+				if not ResourceLoader.exists(mp):
+					errors.append("textures.json: missing model %s" % mp)
+					ok = false
+		if ok:
+			models[key] = lists
 	for im in images:
 		if im.get_format() != Image.FORMAT_RGBA8:
 			im.convert(Image.FORMAT_RGBA8)
@@ -123,7 +163,7 @@ static func reload_textures() -> bool:
 	for e in errors:
 		push_warning("BlockTextures: " + e)
 	Engine.set_meta(META, {"table": table, "images": images, "entity_layers": entity_layers, "entity_variants": entity_variants, "names": names, "icons": icons,
-		"tile": tile, "errors": errors})
+		"tile": tile, "errors": errors, "models": models})
 	return errors.is_empty()
 
 
@@ -215,3 +255,9 @@ static func icon(item_id: String) -> Texture2D:
 	var tex := load(p) as Texture2D
 	cache[item_id] = tex
 	return tex
+
+
+## A 3D model for `key` ("plant.<species>_<stage>", "item.<id>", "held.<id>"):
+## {"near": [paths], "far": [paths]} (one path per look variant), or {}.
+static func model(key: String) -> Dictionary:
+	return (_db().get("models", {}) as Dictionary).get(key, {})

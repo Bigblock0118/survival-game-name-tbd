@@ -12,6 +12,7 @@ static func run(t) -> void:
 	_world_facts(t)
 	_from_authority(t)
 	_building(t)
+	_goals(t)
 	_hud(t)
 	_leads_to(t)
 
@@ -92,7 +93,7 @@ static func _world_facts(t) -> void:
 				near_water += 1
 		elif e["item"] == "chert_nodule":
 			nodules += 1
-			if ProgressHints.nearest_outcrop(p).distance_to(Vector2(p.x, p.z)) <= WorldGenerator.OUTCROP_RADIUS * 1.5 \
+			if ProgressHints.nearest_outcrop(p, w.outcrops).distance_to(Vector2(p.x, p.z)) <= WorldGenerator.OUTCROP_RADIUS * 1.5 \
 					or w.water_dist[int(p.x) + int(p.z) * w.size_blocks.x] <= 6.0:
 				near_hill += 1
 	t.check(stones > 20 and near_water >= stones * 0.98, "generated hammerstones lie by water (%d of %d)" % [near_water, stones])
@@ -144,6 +145,48 @@ static func _building(t) -> void:
 		and GuideBook.leads_to("chimney").contains("smokehouse"), "building parts say what they make of a shelter in Leads to")
 	t.check(GuideBook.leads_to("cordage").contains("thatch") or GuideBook.leads_to_names("cordage").has("thatch bundle"),
 		"cordage leads to thatch")
+
+
+static func _goals(t) -> void:
+	var g := ProgressGoals.new()
+	g.observe(_f({}))
+	var cur := g.current()
+	t.check(cur.size() == 3 and str(cur[0][0]) == "Make a stone tool" and str(cur[1][0]) == "Make a hafted tool",
+		"a new player's goals: the first three early goals")
+	t.check(ProgressGoals.is_hafted("hafted_stone_axe") and ProgressGoals.is_hafted("stone_knife")
+		and not ProgressGoals.is_hafted("stone_hand_axe") and not ProgressGoals.is_hafted("pole"), "hafted tools: a haft and a binding")
+	g.observe(_f({"chert_flake": 1}))
+	t.check(str(g.current()[0][0]) == "Make a hafted tool" and g.done_count() == 1, "a sharp flake ticks off the stone tool")
+	g.observe(_f({"hafted_stone_axe": 1}))
+	g.observe(_f({}))
+	t.check(str(g.current()[0][0]) == "Light a fire", "a hafted axe ticks off the hafted tool, and it stays done")
+	g.observe(_f({}, {"fire": true, "fire_ids": [7], "hour": 15.0}))
+	t.check(str(g.current()[0][0]) == "Keep a fire going through the night", "a fire nearby ticks off lighting one")
+	g.observe(_f({}, {"fire": true, "fire_ids": [7], "hour": 7.0}))
+	t.check(str(g.current()[0][0]) == "Keep a fire going through the night", "a fire only seen by day doesn't count as kept through the night")
+	g.observe(_f({}, {"fire": true, "fire_ids": [7], "hour": 23.0}))
+	g.observe(_f({}, {"fire": false, "fire_ids": [], "hour": 2.0}))
+	g.observe(_f({}, {"fire": true, "fire_ids": [8], "hour": 6.0}))
+	t.check(g.current().size() == 2, "a different fire in the morning doesn't count")
+	g.observe(_f({}, {"fire": true, "fire_ids": [7], "hour": 6.5}))
+	t.check(g.current().size() == 1 and str(g.current()[0][0]) == "Build an enclosed shelter",
+		"the same fire burning at night and in the morning: kept through the night")
+	g.observe(_f({}, {"sheltered": true}))
+	t.check(g.current().is_empty() and g.text().contains("Every early goal"), "a shelter finishes the early goals")
+	var a: GameAuthority = t.authority
+	var f := ProgressHints.facts(a, 1, {}, {})
+	t.check(f.has("hour") and f.has("fire_ids"), "hint facts carry the hour and the fires nearby for the goals")
+	var p := InventoryPanel.new()
+	p.persist_goals = false
+	p.goals = ProgressGoals.new()
+	t.get_root().add_child(p)
+	p.setup(a, null)
+	p.goals_open = true
+	p.refresh_goals()
+	t.check(p.goals_text().contains("Make a stone tool"), "Tab shows the current goals under Surroundings")
+	p._goals_btn.pressed.emit()
+	t.check(p.goals_text() == "" and not p.goals_open, "the goals header folds the list away")
+	p.queue_free()
 
 
 static func _hud(t) -> void:
