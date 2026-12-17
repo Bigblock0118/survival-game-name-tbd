@@ -51,6 +51,10 @@ var world: VoxelWorld
 var seed := 1
 var _columns: Array = []   # per chunk column: Dictionary filled by its worker
 var _solid := VoxelDefs.solid_table()   # read once per column by the workers
+## Quarter-block terrain (Block): full ground block -> its half-height state,
+## so dry ground rises in 0.5 m steps. Read once per column by the workers.
+var _half_variant: PackedInt32Array = BlockRegistry.tables()["half_variant"]
+var _half_base: PackedInt32Array = BlockRegistry.tables()["half_base"]
 ## Water network, built once on the main thread before the workers run.
 ## Each stream: {"side", "z0", "phase", "x0", "x1", "levels": PackedInt32Array per x}.
 var _streams: Array = []
@@ -440,8 +444,9 @@ func _assemble(indices: Array) -> void:
 		var fl: PackedVector2Array = col["water_flow"]
 		var gr: PackedByteArray = col["grounds"]
 		var tp: PackedInt32Array = col["tops"]
+		var hv: PackedByteArray = col["halves"]
 		world.set_column(Vector2i(i % world.size_chunks.x, i / world.size_chunks.x),
-			hs.duplicate(), wd.duplicate(), fl.duplicate(), gr.duplicate(), tp.duplicate())
+			hs.duplicate(), wd.duplicate(), fl.duplicate(), gr.duplicate(), tp.duplicate(), hv.duplicate())
 		col.clear()
 
 
@@ -455,6 +460,11 @@ func _column_data(i: int) -> void:
 	var cz := i / sx
 	var tops := PackedInt32Array()
 	tops.resize(256)
+	# Quarter-block terrain: the half-height state of each column's top block
+	# (0 when the top is a whole block).
+	var halves := PackedByteArray()
+	halves.resize(256)
+	var half_of: PackedInt32Array = _half_variant
 	var heights := PackedInt32Array()
 	heights.resize(256)
 	var wdists := PackedFloat32Array()
@@ -619,6 +629,14 @@ func _column_data(i: int) -> void:
 				surface = VoxelDefs.CLAY
 				sub = VoxelDefs.CLAY
 				soil = 3
+			# Quarter-block terrain (Block, playtest notes): dry soil keeps its
+			# height to the nearest 0.5 m, the top block a half block when the
+			# ground ends halfway up it. Rock, water beds and bars keep 1 m steps.
+			if ch_kind == 0 and not bar and soil > 0 and half_of[surface] != 0:
+				var s2 := int(round(fh * 2.0))
+				h = (s2 + 1) >> 1
+				if (s2 & 1) == 1:
+					halves[lx + lz * 16] = half_of[surface]
 			heights[lx + lz * 16] = h
 			wdists[lx + lz * 16] = wd
 			grounds[(lx + lz * 16) * 3] = surface if soil > 0 else 0
@@ -631,6 +649,7 @@ func _column_data(i: int) -> void:
 	(_columns[i] as Dictionary)["water_flow"] = flows
 	(_columns[i] as Dictionary)["grounds"] = grounds
 	(_columns[i] as Dictionary)["tops"] = tops
+	(_columns[i] as Dictionary)["halves"] = halves
 
 
 ## Fill chunk column cc's chunks with blocks from its column data
@@ -644,6 +663,7 @@ func fill_column(cc: Vector2i) -> void:
 	var heights: PackedInt32Array = col[0]
 	var grounds: PackedByteArray = col[3]
 	var tops: PackedInt32Array = col[4]
+	var halves: PackedByteArray = col[5]
 	var strata := _strata_noise()
 	var sd := seed
 	var max_y := world.size_blocks.y
@@ -673,6 +693,7 @@ func fill_column(cc: Vector2i) -> void:
 			var surface := int(grounds[ci * 3])
 			var sub := VoxelDefs.DIRT if surface == VoxelDefs.GRASS else surface
 			var water_top := tops[ci]
+			var half := int(halves[ci])
 			var strata_y := STRATA_Y + int(strata.get_noise_2d(x, z) * 3.0)
 			var top := maxi(h, water_top)
 			for y in range(0, mini(top + 1, max_y)):
@@ -682,7 +703,7 @@ func fill_column(cc: Vector2i) -> void:
 				elif y > h:
 					m = VoxelDefs.WATER
 				elif y > h - soil:
-					m = surface if y == h else sub
+					m = (half if half != 0 else surface) if y == h else sub
 				elif y >= strata_y:
 					m = VoxelDefs.CHERT if hash3(x, y, z, sd) < 0.035 else VoxelDefs.LIMESTONE
 				else:
@@ -713,6 +734,19 @@ func fill_column(cc: Vector2i) -> void:
 		cols[k].version += 1
 		cols[k].non_air = non_air[k]
 		cols[k].opaque_full = opaque[k]
+
+
+## The ground gen_block's block is made of: a half-height top gives its full
+## block (grass_half -> grass), like VoxelWorld.ground_block.
+func gen_ground(x: int, y: int, z: int) -> int:
+	var b := gen_block(x, y, z)
+	return _half_base[b] if b < _half_base.size() and _half_base[b] != 0 else b
+
+
+## True when the generator's block at (x, y, z) is a half-height top.
+func gen_is_half(x: int, y: int, z: int) -> bool:
+	var b := gen_block(x, y, z)
+	return b < _half_base.size() and _half_base[b] != 0
 
 
 ## The strata noise alone (fill_column runs on workers: no shared noise).
@@ -751,7 +785,8 @@ func gen_block(x: int, y: int, z: int) -> int:
 	var surface := int(gr[ci * 3])
 	if y > h - soil:
 		if y == h:
-			return surface
+			var hv := int((col[5] as PackedByteArray)[ci])
+			return hv if hv != 0 else surface
 		return VoxelDefs.DIRT if surface == VoxelDefs.GRASS else surface
 	if _strata_main == null:
 		_strata_main = _strata_noise()
@@ -785,7 +820,10 @@ func _place_erratics(n: Dictionary) -> void:
 			var tall := 1 + int(hash3(gx, 4, gz, seed) * 2.0)
 			for dz in 2:
 				for dx in 2:
-					var b := mini(_surface(x + dx, z + dz), base)
+					var own := _surface(x + dx, z + dz)
+					var b := mini(own, base)
+					if own == b and gen_is_half(x + dx, own, z + dz):
+						b -= 1   # the boulder replaces a half-height top block
 					if b + 1 <= base + tall:
 						world.erratics[Vector2i(x + dx, z + dz)] = Vector2i(b + 1, base + tall)
 
@@ -811,7 +849,7 @@ func _place_trees(n: Dictionary, r: Rect2i) -> Array:
 			if not world.columns.has(Vector2i(x >> 4, z >> 4)):
 				continue
 			var y := _surface(x, z)
-			if gen_block(x, y, z) != VoxelDefs.GRASS or gen_block(x, y + 1, z) != VoxelDefs.AIR:
+			if gen_ground(x, y, z) != VoxelDefs.GRASS or gen_block(x, y + 1, z) != VoxelDefs.AIR:
 				continue
 			if _wdist(x, z) < 7.0 or outcrop_r(x, z, n["outcrop"], _outcrops) < 1.05:
 				continue
@@ -848,7 +886,7 @@ func _place_trees(n: Dictionary, r: Rect2i) -> Array:
 			var radius := 0.2 + hash3(gx, 15, gz, seed) * 0.25
 			var lean_dir := hash3(gx, 16, gz, seed) * TAU
 			var lean := hash3(gx, 17, gz, seed) * 8.0
-			out.append(TreeLogic.make_tree(sp, Vector3(x + 0.5, y + 1, z + 0.5), height, radius, lean_dir, lean))
+			out.append(TreeLogic.make_tree(sp, Vector3(x + 0.5, _top_of(x, y, z), z + 0.5), height, radius, lean_dir, lean))
 	return out
 
 
@@ -893,7 +931,13 @@ func _ground(x: int, z: int, fx := 0.5, fz := 0.5) -> Vector3:
 	var top := gen_block(x, y, z)
 	if top == VoxelDefs.WATER or gen_block(x, y + 1, z) != VoxelDefs.AIR:
 		return Vector3.INF
-	return Vector3(x + fx, y + 1, z + fz)
+	return Vector3(x + fx, _top_of(x, y, z), z + fz)
+
+
+## Height of the ground's top surface in column (x, z), whose top block is y
+## (half a block lower on a half-height block: quarter-block terrain).
+func _top_of(x: int, y: int, z: int) -> float:
+	return y + 0.5 if gen_is_half(x, y, z) else y + 1.0
 
 
 static func _item(st: Dictionary, pos: Vector3) -> Dictionary:
@@ -1082,7 +1126,7 @@ func _plant_site(where: String, x: int, z: int, trees: Array) -> Vector3:
 	if where == "stream_edge":
 		return _shallow_bed(x, z)
 	var g := _ground(x, z)
-	if g == Vector3.INF or gen_block(x, _surface(x, z), z) != VoxelDefs.GRASS:
+	if g == Vector3.INF or gen_ground(x, _surface(x, z), z) != VoxelDefs.GRASS:
 		return Vector3.INF
 	if where == "forest" and _near_trees(trees, g, 4.0, false) == 0:
 		return Vector3.INF
@@ -1141,7 +1185,7 @@ func _place_marsh(sp: String, dens: float, salt: int, taken: Dictionary, r: Rect
 				# Only low, wet ground: not the banks of a spring's ravine.
 				if g == Vector3.INF or g.y > p.w + 3.0:
 					continue
-				var top := gen_block(x, _surface(x, z), z)
+				var top := gen_ground(x, _surface(x, z), z)
 				if top != VoxelDefs.GRASS and top != VoxelDefs.CLAY:
 					continue
 				taken[Vector2i(x, z)] = true

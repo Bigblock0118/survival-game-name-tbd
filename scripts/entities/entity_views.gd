@@ -45,6 +45,8 @@ var _focus := Vector3(INF, INF, INF)   # camera spot the model scatter was built
 var _models_dirty := false
 const MODEL_NEAR_M := 14.0       # full-detail models within this, lighter ones out to MODEL_FAR_M
 const MODEL_FAR_M := 40.0        # beyond it plants are sprites and items shapes again
+const TREE_MODEL_M := 25.0       # standing trees with a pack model use it within this (Block)
+const TREE_NEAR_M := 12.0        # full-detail tree model within this, its lighter one beyond
 const MODEL_REFOCUS_M := 6.0     # rebuild the near-camera models when the camera moves this far
 
 ## Game clock for plant growth stages (PlantGrowth); plants are redrawn once
@@ -252,7 +254,8 @@ func _build_tile(k: Vector2i) -> void:
 		if e.is_empty():
 			continue
 		if e["type"] == "tree":
-			trees.append(e)
+			if _tree_model_path(e) == "":   # else drawn as an art-pack model (_rebuild_models)
+				trees.append(e)
 		else:
 			scatter.append(e)
 	if trees.is_empty() and scatter.is_empty():
@@ -490,6 +493,13 @@ func _rebuild_models() -> void:
 			if e["type"] == "plant":
 				ms = 0.92 + 0.16 * PlantGrowth.stand_hash(e, 9)
 			(models[mp] as Array).append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(ms, ms, ms)), p))
+		for e in entities.within_xz(_focus, TREE_MODEL_M, ["tree"]):
+			var mp := _tree_model_path(e)
+			if mp == "":
+				continue
+			if not models.has(mp):
+				models[mp] = []
+			(models[mp] as Array).append(_tree_model_xf(e, mp))
 	for mp in _model_mmis:
 		if not models.has(mp) and _model_mmis[mp] != null:
 			(_model_mmis[mp] as MultiMeshInstance3D).multimesh.instance_count = 0
@@ -527,10 +537,48 @@ func _model_path(e: Dictionary, p: Vector3) -> String:
 	return str(list[mini(v, list.size() - 1)])
 
 
+## The art-pack model for a standing tree ("" = built by TreeModels): Block's
+## pack trees (`tree.<species>` in data/textures.json "models") within
+## TREE_MODEL_M of the camera, full detail within TREE_NEAR_M. A wild bee
+## tree keeps its built look so its hollow shows.
+func _tree_model_path(e: Dictionary) -> String:
+	if _focus.x == INF:
+		return ""
+	var p: Vector3 = e["pos"]
+	var d := p.distance_to(_focus)
+	if d > TREE_MODEL_M:
+		return ""
+	var m := BlockTextures.model("tree." + str(e.get("species", "")))
+	if m.is_empty() or Bees.has_hive(e):
+		return ""
+	var list: Array = m["near"] if d <= TREE_NEAR_M else m["far"]
+	return str(list[0])
+
+
+## Where a pack tree stands: scaled to the tree's height, turned by its id
+## (so the one shape doesn't repeat the same way round) and leaned by its
+## recorded lean, like the built trees.
+func _tree_model_xf(e: Dictionary, mp: String) -> Transform3D:
+	var mesh := ModelMeshes.merged(mp)
+	var top := 10.0
+	if mesh != null:
+		var ab := mesh.get_aabb()
+		top = maxf(1.0, ab.position.y + ab.size.y)
+	var sc := float(e["height"]) / top
+	var yaw := float(int(e["id"]) * 2654435761 % 6283) / 1000.0
+	var lean := deg_to_rad(float(e.get("lean", 0.0)))
+	var ld := float(e.get("lean_dir", 0.0))
+	var tilt := Basis.IDENTITY
+	if lean > 0.0:
+		tilt = Basis(Vector3.UP.cross(Vector3(cos(ld), 0, sin(ld))).normalized(), lean)
+	return Transform3D(tilt * Basis(Vector3.UP, yaw).scaled(Vector3(sc, sc, sc)), e["pos"])
+
+
 func _model_mmi(path: String) -> MultiMeshInstance3D:
 	if _model_mmis.has(path):
 		return _model_mmis[path]
-	var mesh := ModelMeshes.mesh(path)
+	var is_tree := path.contains("/trees/")
+	var mesh := ModelMeshes.merged(path) if is_tree else ModelMeshes.mesh(path)
 	if mesh == null:
 		_model_mmis[path] = null
 		return null
@@ -539,7 +587,7 @@ func _model_mmi(path: String) -> MultiMeshInstance3D:
 	mm.mesh = mesh
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and not path.contains("_lod1") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and (is_tree or not path.contains("_lod1")) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	_model_mmis[path] = mi
 	return mi
@@ -616,6 +664,9 @@ func set_shadows(on: bool) -> void:
 	for t in _tiles.values():
 		for key in t["mmi"]:
 			(t["mmi"][key] as MultiMeshInstance3D).cast_shadow = mode if TREE_PARTS.has(key) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for mp in _model_mmis:   # pack trees follow the setting (the other models keep theirs)
+		if _model_mmis[mp] != null and String(mp).contains("/trees/"):
+			(_model_mmis[mp] as MultiMeshInstance3D).cast_shadow = mode
 
 
 func _on_added(id: int, animate: bool) -> void:

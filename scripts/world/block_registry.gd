@@ -20,7 +20,7 @@ const SUBDIV := 255
 const IDENTITY_MAX := 64
 const HARVEST := {"none": 0, "soil": 1, "stone": 2, "unbreakable": 3, "loose": 4}
 const TYPE_KEYS := ["name", "label", "solid", "harvest", "breaks_to", "toughness", "yields", "falls", "repose", "side_as",
-	"color", "subdivides", "properties", "shape", "shape_by", "open_shape", "drops", "carries", "seals", "covers", "insulation"]
+	"color", "subdivides", "properties", "shape", "shape_by", "open_shape", "drops", "carries", "seals", "covers", "insulation", "half_of"]
 const SHAPE_KEYS := ["boxes", "slopes"]
 const UNKNOWN := "unknown"
 ## Quarter turns about the vertical axis for each facing value. Shape boxes
@@ -203,6 +203,14 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 	var insul := PackedFloat32Array()
 	insul.resize(size)
 	# Boxes per state (shapes turned to the state's facing, open doors swung).
+	# Half-height natural ground (quarter-block terrain): a half block is the
+	# bottom half of its `half_of` block, stored as one byte like a full block
+	# and read everywhere as a subdivided block whose lower 4 cells are that
+	# block and upper 4 air (VoxelWorld.get_block gives SUBDIV for it).
+	var half := PackedInt32Array()          # half state -> its full block (0 = not a half block)
+	half.resize(size)
+	var half_variant := PackedInt32Array()  # full block -> its half state (0 = none)
+	half_variant.resize(size)
 	var state_boxes: Array = []
 	state_boxes.resize(size)
 	var state_slopes: Array = []
@@ -248,6 +256,18 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 		var bottom := _type_state(sub.get("bottom", ""), type_names, type_first, tn, "subdivides bottom", errors, s)
 		for ci in 8:
 			cells[s * 8 + ci] = top if ci >= 4 else bottom
+		if String(bd.get("half_of", "")) != "":
+			var full := _type_state(bd.get("half_of", ""), type_names, type_first, tn, "half_of", errors, 0)
+			if full > 0:
+				if solid[s] == 1 or bd.has("shape") or bd.has("subdivides"):
+					errors.append("blocks.json: %s is a half block, so it can't be solid, a shape or subdivide" % tn)
+					solid[s] = 0
+				if s >= IDENTITY_MAX:
+					errors.append("blocks.json: half block %s must be within the first %d states (the generator writes it)" % [tn, IDENTITY_MAX])
+				half[s] = full
+				half_variant[full] = s
+				for ci in 8:
+					cells[s * 8 + ci] = full if ci < 4 else 0
 		var sh := String(bd.get("shape", ""))
 		if sh != "":
 			var si := shape_names.find(sh)
@@ -296,7 +316,7 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 		"repose": repose, "side_as": side_as, "colors": colors, "cells": cells, "identity": identity,
 		"type_of": type_of, "type_names": type_names, "type_first": type_first, "type_props": type_props,
 		"shape": shape, "carries": carries, "drops": drops, "shape_names": shape_names,
-		"seals": seals, "covers": covers, "insulation": insul,
+		"seals": seals, "covers": covers, "insulation": insul, "half_base": half, "half_variant": half_variant,
 		"box_first": bi[0], "box_count": bi[1], "boxes": bi[2],
 		"slope_first": si_[0], "slope_count": si_[1], "slopes": si_[2],
 		"unknown": int(ids.get(UNKNOWN, 0)), "errors": errors}

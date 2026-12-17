@@ -29,7 +29,7 @@ static func run(t) -> void:
 			if w.chunk_at(Vector3i(x >> 4, y >> 4, z >> 4)).modified:
 				continue
 			tried += 1
-			if w.gen.gen_block(x, y, z) != w.get_block(x, y, z):
+			if w.gen.gen_block(x, y, z) != w.get_block_raw(x, y, z):
 				bad += 1
 	t.check(tried > 3000 and bad == 0, "the generator's gen_block matches the filled blocks (%d of %d differ)" % [bad, tried])
 

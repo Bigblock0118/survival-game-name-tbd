@@ -117,23 +117,24 @@ static func reload_textures() -> bool:
 		icons[iid] = p
 	# 3D models from art packs (.glb), drawn instead of a sprite or shape near
 	# the camera: "plant.<species>_<stage>" {"near": [files], "far": [files]}
-	# (one file per look variant; far = lighter meshes), "item.<id>" lying on
-	# the ground and "held.<id>" in the hand, each a file under model_dir.
+	# (one file per look variant; far = lighter meshes), "tree.<species>" the
+	# same for standing trees near the camera, "item.<id>" lying on the
+	# ground and "held.<id>" in the hand, each a file under model_dir.
 	var models := {}
 	var model_dir := String(data.get("model_dir", "res://assets/models/"))
 	var mdefs: Dictionary = data.get("models", {})
 	for key in mdefs:
 		var kind := String(key).get_slice(".", 0)
 		var rest := String(key).get_slice(".", 1)
-		if not kind in ["plant", "item", "held"] or rest == "":
-			errors.append("textures.json: model %s must be named plant.<species>_<stage>, item.<id> or held.<id>" % key)
+		if not kind in ["plant", "tree", "item", "held"] or rest == "":
+			errors.append("textures.json: model %s must be named plant.<species>_<stage>, tree.<species>, item.<id> or held.<id>" % key)
 			continue
-		if kind != "plant" and not GameData.has_item(rest):
+		if kind in ["item", "held"] and not GameData.has_item(rest):
 			errors.append("textures.json: model %s names an unknown item" % key)
 			continue
 		var entry = mdefs[key]
 		var lists := {}
-		if kind == "plant":
+		if kind in ["plant", "tree"]:
 			if typeof(entry) != TYPE_DICTIONARY or (entry.get("near", []) as Array).is_empty():
 				errors.append("textures.json: model %s needs a near list" % key)
 				continue
