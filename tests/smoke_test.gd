@@ -125,6 +125,7 @@ func _run() -> void:
 	_test_walls(_find_flat_site(150, 260))
 	_test_rooms(_find_flat_site(200, 300))
 	_test_beams(_find_flat_site(260, 330))
+	_test_answered_trails(_find_flat_site(420, 300))
 	_test_roofs(_find_flat_site(300, 380))
 	_test_cellars(_find_flat_site(340, 140))
 	_test_smokehouses(_find_flat_site(380, 200))
@@ -666,6 +667,11 @@ func _find_flat_site(x0 := 100, z0 := 100) -> Vector3i:
 	return Vector3i(-1, -1, -1)
 
 
+## The player's speed factor without the ground underfoot (trails, tall grass).
+func _body_speed() -> float:
+	return authority.speed_factor(1) / Trails.ground_speed(authority, authority.players[1]["pos"])
+
+
 func _stand(p: Vector3) -> void:
 	authority.update_player_position(1, p)
 
@@ -1080,7 +1086,7 @@ func _test_items(site: Vector3i) -> void:
 	check(authority.give(1, "sand", 704) == 704, "11 stacks of 64 sand fill the basket and hotbar (%.0f kg: weight never refuses)" % authority.carry_kg(1))
 	r = authority.request_interact(1, {"kind": "entity", "id": did})
 	check(not r.get("ok", true) and str(r.get("reason", "")).contains("No room"), "with every slot full, nothing more fits")
-	check(not authority.can_sprint(1) and _approx(authority.speed_factor(1), 0.5), "that much is heavy: no sprint, slowest speed (x%.2f)" % authority.speed_factor(1))
+	check(not authority.can_sprint(1) and _approx(_body_speed(), 0.5), "that much is heavy: no sprint, slowest speed (x%.2f)" % _body_speed())
 	# Full inventory: a spade-cut block is left in its hole.
 	var cutb := site + Vector3i(2, 0, 1)
 	var rc := {}
@@ -1098,7 +1104,7 @@ func _test_items(site: Vector3i) -> void:
 	entities.remove(did)
 	_clear_inv()
 	authority.give(1, "dirt", 64)
-	check(authority.speed_factor(1) == 1.0 and authority.can_sprint(1), "a full stack of 64 dirt (%.1f kg) is still light" % authority.carry_kg(1))
+	check(_approx(_body_speed(), 1.0) and authority.can_sprint(1), "a full stack of 64 dirt (%.1f kg) is still light" % authority.carry_kg(1))
 	_clear_inv()
 	_place("dirt_block", {"kind": "voxel", "micro": Vector3i(under.x * 2, (under.y - 1) * 2 + 1, under.z * 2), "normal": Vector3i(0, 1, 0)})
 	check(world.get_block(under.x, under.y, under.z) == VoxelDefs.CUT_DIRT, "refilled the hole with a cut dirt block")
@@ -5066,7 +5072,7 @@ func _test_m3_survival() -> void:
 	# Effects: speed, sprint, crafting.
 	authority.debug_refill(1)
 	_clear_inv()
-	check(authority.craft_mods(1).is_empty() and _approx(authority.speed_factor(1), 1.0), "rested and warm: no penalties")
+	check(authority.craft_mods(1).is_empty() and _approx(_body_speed(), 1.0), "rested and warm: no penalties")
 	authority.vitals(1)["awake"] = 30.0
 	var mods := authority.craft_mods(1)
 	check(mods.size() == 1 and _approx(float(mods[0]), 0.85), "30 h awake: crafting quality x0.85 (got %s)" % str(mods))
@@ -5649,6 +5655,7 @@ func _test_map_answers(me: Vector3) -> void:
 		"only the slab and bound maps record worn trails")
 	_clear_inv()
 	var kept_wear: Dictionary = (authority.trails["wear"] as Dictionary).duplicate(true)
+	authority.trails["wear"] = {}   # only the trail laid below, not the world's game trails
 	var bare_w := Trails.stage_at("bare")
 	var hard_w := Trails.stage_at("packed")
 	for i in 14:
@@ -7176,6 +7183,111 @@ func _test_m41_tool_forms(site: Vector3i) -> void:
 	_clear_inv()
 	_put_player(saved_pos)
 	authority.survival_frozen = false
+
+
+## Answered trail questions (Block, 2026-12-17): Q75 numbers, Q76 game trails
+## and animal routes, Q77 trail speed, Q78 sand tracks, clay, trampling.
+func _test_answered_trails(gs: Vector3i) -> void:
+	print("-- answered questions: trail numbers, game trails, routes, speed, sand, clay, trampling")
+	var stg: Dictionary = Trails.cfg()["stages"]
+	check(_approx(float(stg["trodden"]), 5.0) and _approx(float(stg["bare"]), 50.0) and _approx(float(stg["packed"]), 300.0)
+		and float(Trails.cfg()["max_wear"]) > 300.0, "trail stages come at 5, 50 and 300 passes, wear capped above packed (Q75)")
+	check(gs != Vector3i(-1, -1, -1), "found a grass site for the trail answers")
+	if gs == Vector3i(-1, -1, -1):
+		return
+	# Q76: old game trails to water, laid once per world (fresh trail state:
+	# earlier tests jump the clock by weeks, which fades the laid trails).
+	var kept_state: Dictionary = authority.trails
+	authority.trails = Trails.new_state()
+	authority.cure_now()
+	check(bool(authority.trails.get("seeded", false)), "the world's game trails are laid once")
+	var bare_w := Trails.stage_at("bare")
+	var trail_cols := 0
+	var at_bank := 0
+	for k in authority.trails["wear"]:
+		if Trails.wear_at(authority, k) >= bare_w:
+			trail_cols += 1
+			if world.water_dist[k.x + k.y * world.size_blocks.x] <= 4.0:
+				at_bank += 1
+	check(trail_cols > 200 and at_bank > 5, "game trails of bare earth run down to the water (%d columns, %d at the bank)" % [trail_cols, at_bank])
+	var again := Trails.seed_game_trails(authority)
+	check(again > 0 and bool(authority.trails["seeded"]), "laying them is deterministic (%d trails)" % again)
+	# Q76: animals keep to routes between water and cover, drawn to trails.
+	var hare := Animals.make("hare", Vector3.ZERO)
+	var spot := Vector3.INF
+	for k in authority.trails["wear"]:
+		var wd := world.water_dist[k.x + k.y * world.size_blocks.x]
+		if wd > 12.0 and wd < 20.0:
+			var p = Animals.land_spot(authority, k.x + 0.5, k.y + 0.5, float(world.surface_block_y(k.x, k.y) + 1))
+			if p != null:
+				spot = p
+				break
+	check(spot != Vector3.INF, "found a dry spot on a game trail")
+	if spot != Vector3.INF:
+		hare["pos"] = spot
+		hare["route"] = "water"
+		var g = Animals.route_goal(authority, hare)
+		check(g != null and Animals.water_m(authority, g.x, g.z) < Animals.water_m(authority, spot.x, spot.z),
+			"an animal heading for water steps toward it")
+		hare["route"] = "cover"
+		g = Animals.route_goal(authority, hare)
+		check(g != null and Animals.water_m(authority, g.x, g.z) > Animals.water_m(authority, spot.x, spot.z),
+			"and back toward cover the other way")
+	# Q77: trails are faster to walk, tall grass slower.
+	var k0 := Vector2i(gs.x, gs.z)
+	authority.trails["wear"][k0] = [Trails.stage_at("packed") + 1.0, clock.hours]
+	var feet := Vector3(gs.x + 0.5, gs.y + 1.0, gs.z + 0.5)
+	var fast := Trails.ground_speed(authority, feet)
+	authority.trails["wear"].erase(k0)
+	var in_grass := 1.0
+	for dx in range(1, 6):
+		var b := Vector3i(gs.x + dx, gs.y, gs.z)
+		if TallGrass.at_block(authority, b) >= 1.0:
+			in_grass = Trails.ground_speed(authority, Vector3(b.x + 0.5, b.y + 1.0, b.z + 0.5))
+			break
+	check(fast > 1.0 and in_grass < 1.0, "walking a packed trail is faster (x%.2f) and pushing through tall grass slower (x%.2f)" % [fast, in_grass])
+	# Q78: sand takes tracks that smooth over, clay packs hard and loosens back to clay.
+	var sb := Vector3i(gs.x + 2, gs.y, gs.z + 1)
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			world.set_block(sb.x + dx, sb.y, sb.z + dz, VoxelDefs.SAND)
+	var ks := Vector2i(sb.x, sb.z)
+	Trails.tread(authority, sb, 1.0)
+	check(world.get_block(sb.x, sb.y, sb.z) == VoxelDefs.LOOSE_SAND and authority.trails["tracks"].has(ks), "one step on flat sand leaves tracks (loose sand)")
+	authority.trails["fade_h"] = -1.0
+	clock.hours += 30.0
+	Trails.fade(authority)
+	check(world.get_block(sb.x, sb.y, sb.z) == VoxelDefs.SAND and not authority.trails["tracks"].has(ks), "the tracks smooth over within a day or so")
+	var cb := Vector3i(gs.x + 4, gs.y, gs.z + 1)
+	world.set_block(cb.x, cb.y, cb.z, VoxelDefs.CLAY)
+	var kc := Vector2i(cb.x, cb.z)
+	Trails.tread(authority, cb, Trails.stage_at("packed") + 1.0)
+	check(world.get_block(cb.x, cb.y, cb.z) == Trails.packed(), "clay packs hard under heavy use")
+	authority.trails["wear"][kc] = [1.0, clock.hours]
+	authority.trails["fade_h"] = -1.0
+	Trails.fade(authority)
+	check(world.get_block(cb.x, cb.y, cb.z) == VoxelDefs.CLAY, "and loosens back into clay, not dirt")
+	var gb := Vector3i(gs.x + 5, gs.y, gs.z + 1)
+	world.set_block(gb.x, gb.y, gb.z, VoxelDefs.GRAVEL)
+	Trails.tread(authority, gb, 10.0)
+	check(Trails.wear_at(authority, Vector2i(gb.x, gb.z)) == 0.0, "gravel doesn't wear")
+	# Q78: walkers trample wild plant patches and seedlings.
+	var pb := Vector3i(gs.x + 5, gs.y, gs.z + 2)
+	var nettle := Gathering.make_plant("nettle", Vector3(pb.x + 0.5, pb.y + 1.0, pb.z + 0.5))
+	var nid := entities.add(nettle)
+	var ne := entities.get_entity(nid)
+	check(not Gathering.plant_picked(ne), "a nettle patch stands on the path")
+	for i in 6:
+		Trails.tread(authority, pb, 1.0)
+	check(Gathering.plant_picked(ne) and ne.get("trampled", false), "walked over enough, it's trampled and grows over")
+	entities.remove(nid)
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			world.set_block(sb.x + dx, sb.y, sb.z + dz, VoxelDefs.GRASS)
+	for v in [cb, gb]:
+		world.set_block(v.x, v.y, v.z, VoxelDefs.GRASS)
+	authority.trails = kept_state
+
 
 
 func _test_trails(gs: Vector3i) -> void:

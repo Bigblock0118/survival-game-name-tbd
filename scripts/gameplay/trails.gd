@@ -16,8 +16,18 @@ extends RefCounted
 ## game hour it was set]; the current wear is computed from both), "fade_h"
 ## (when fading last ran). Called through GameAuthority (walkers moving,
 ## cure_now).
+##
+## Block's answers (2026-12-17): the stages come at 5, 50 and 300 passes (Q75);
+## walking on a trail is a bit faster than on grass and much faster than
+## through tall grass (Q77, `ground_speed`); old game trails lead to water from
+## the start (Q76, `seed_game_trails`, run once per world, "seeded") and
+## animals keep to habitual routes (Animals); sand shows tracks that fade
+## (the top turns to loose sand, "tracks"), clay packs hard and loosens back
+## into clay ("was"), gravel doesn't wear, and walkers trample wild plant
+## patches and seedlings (Q78). Snow and mud wait for weather.
 
 const WEARS := [VoxelDefs.GRASS, VoxelDefs.DIRT, VoxelDefs.CUT_DIRT, VoxelDefs.CUT_SOD]
+const SALT_TRAILS := 9311
 
 
 static func cfg() -> Dictionary:
@@ -25,7 +35,7 @@ static func cfg() -> Dictionary:
 
 
 static func new_state() -> Dictionary:
-	return {"wear": {}, "fade_h": -1.0}
+	return {"wear": {}, "fade_h": -1.0, "tracks": {}, "was": {}, "seeded": false}
 
 
 ## The packed earth block state.
@@ -63,20 +73,26 @@ static func step(a: GameAuthority, walker: String, from: Vector3, to: Vector3) -
 		tread(a, Vector3i(floori(to.x), floori(to.y - 0.05), floori(to.z)), add)
 
 
-## One footfall of weight `add` on block b (the block under the feet). Only
-## soil tops with open air above wear; a jump, a swim or a step on stone,
-## sand or a placed piece leaves nothing.
+## One footfall of weight `add` on block b (the block under the feet). Soil
+## tops with open air above wear; sand takes tracks and clay packs (Block,
+## Q78); a jump, a swim or a step on stone, gravel or a placed piece leaves
+## nothing.
 static func tread(a: GameAuthority, b: Vector3i, add: float) -> void:
 	var w := a.world
 	if not w.in_bounds_block(b.x, b.y, b.z) or w.get_block(b.x, b.y + 1, b.z) != VoxelDefs.AIR:
 		return
 	var m := w.get_block(b.x, b.y, b.z)
 	var pk := packed()
-	if not (m in WEARS or m == pk):
-		return
 	var k := Vector2i(b.x, b.z)
+	if m == VoxelDefs.SAND or (m == VoxelDefs.LOOSE_SAND and _tracks(a).has(k)):
+		_tread_sand(a, b, k, m, add)
+		return
+	if not (m in WEARS or m == pk or m == VoxelDefs.CLAY):
+		return
 	var now := minf(wear_at(a, k) + add, float(cfg()["max_wear"]))
 	a.trails["wear"][k] = [now, a.clock.hours]
+	if now >= stage_at("trodden"):
+		trample(a, b)
 	if now >= stage_at("trodden") and m == VoxelDefs.GRASS:
 		# Trodden flat: the stand starts over, and stays short while walked.
 		if TallGrass.growth(a.grass, k.x, k.y, a.clock.hours) > 0.1:
@@ -84,9 +100,148 @@ static func tread(a: GameAuthority, b: Vector3i, add: float) -> void:
 			a.grass["version"] = int(a.grass["version"]) + 1
 	if now >= stage_at("packed"):
 		if m != pk:
+			if m == VoxelDefs.CLAY:
+				_was(a)[k] = "clay"   # loosens back into clay, not dirt
 			w.set_block(b.x, b.y, b.z, pk)
 	elif now >= stage_at("bare") and (m == VoxelDefs.GRASS or m == VoxelDefs.CUT_SOD):
 		w.set_block(b.x, b.y, b.z, VoxelDefs.DIRT)   # the grass is worn off
+
+
+## Sand takes tracks (Block, Q78): enough treading on flat sand churns its top
+## into loose sand, which smooths back into sand as the wear fades.
+static func _tread_sand(a: GameAuthority, b: Vector3i, k: Vector2i, m: int, add: float) -> void:
+	var now := minf(wear_at(a, k) + add, float(cfg()["max_wear"]))
+	a.trails["wear"][k] = [now, a.clock.hours]
+	if m != VoxelDefs.SAND or now < float(cfg().get("sand_tracks_at", 1.0)):
+		return
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		if a.world.surface_block_y(b.x + d.x, b.z + d.y) < b.y:
+			return   # only flat sand: loose sand on a slope would slump
+	_tracks(a)[k] = true
+	a.world.set_block(b.x, b.y, b.z, VoxelDefs.LOOSE_SAND)
+
+
+static func _tracks(a: GameAuthority) -> Dictionary:
+	if not a.trails.has("tracks"):
+		a.trails["tracks"] = {}
+	return a.trails["tracks"]
+
+
+static func _was(a: GameAuthority) -> Dictionary:
+	if not a.trails.has("was"):
+		a.trails["was"] = {}
+	return a.trails["was"]
+
+
+## Walkers trample wild plant patches and seedlings on a trodden column
+## (Block, Q78): a patch of a species in "trample" starts growing over, like
+## a picked one, with nothing gathered.
+static func trample(a: GameAuthority, b: Vector3i) -> int:
+	var kinds: Array = cfg().get("trample", [])
+	if kinds.is_empty():
+		return 0
+	var n := 0
+	var c := Vector3(b.x + 0.5, b.y + 1.0, b.z + 0.5)
+	for e in a.entities.near(c, 1.2, "plant"):
+		var p: Vector3 = e["pos"]
+		if floori(p.x) != b.x or floori(p.z) != b.z or not kinds.has(str(e.get("species", ""))):
+			continue
+		if Gathering.plant_picked(e):
+			continue
+		e["picked_h"] = a.clock.hours
+		e["trampled"] = true
+		e.erase("left")
+		a.entities.changed(int(e["id"]))
+		n += 1
+	return n
+
+
+## Walking speed on the column under the feet (Block, Q77): a worn trail is a
+## little faster than open grass, and pushing through a grown tall grass stand
+## is much slower. 1 elsewhere.
+static func ground_speed(a: GameAuthority, feet: Vector3) -> float:
+	var sp: Dictionary = cfg().get("speed", {})
+	if sp.is_empty():
+		return 1.0
+	var b := Vector3i(floori(feet.x), floori(feet.y - 0.05), floori(feet.z))
+	var wr := wear_at(a, Vector2i(b.x, b.z))
+	for st in ["packed", "bare", "trodden"]:
+		if wr >= stage_at(st):
+			return float(sp.get(st, 1.0))
+	var g := TallGrass.at_block(a, b)
+	if g >= float(sp.get("tall_grass_from", 0.6)):
+		return float(sp.get("tall_grass", 1.0))
+	return 1.0
+
+
+## Old game trails from cover down to water (Block, Q76), laid once per world
+## from the world seed: from points spread over dry land, each trail follows
+## the generator's distance-to-water field downhill to the bank, and every
+## soil column on the way gets "wear" (a bare earth path that fades slowly
+## unless walked). Returns the number of trails laid.
+static func seed_game_trails(a: GameAuthority) -> int:
+	a.trails["seeded"] = true
+	var gt: Dictionary = cfg().get("game_trails", {})
+	var w := a.world
+	if gt.is_empty() or w.water_dist.is_empty():
+		return 0
+	var every := int(gt.get("every_m", 40))
+	var lo := float(gt.get("from_water", [12, 60])[0])
+	var hi := float(gt.get("from_water", [12, 60])[1])
+	var wear := float(gt.get("wear", 120.0))
+	var bank := float(gt.get("bank", 3.5))
+	var sx := w.size_blocks.x
+	var laid := 0
+	for cz in range(0, w.size_blocks.z, every):
+		for cx in range(0, sx, every):
+			var x := cx + int(WorldGenerator.hash3(cx, 1, cz, SALT_TRAILS + w.world_seed) * every)
+			var z := cz + int(WorldGenerator.hash3(cx, 2, cz, SALT_TRAILS + w.world_seed) * every)
+			if not w.in_bounds_block(x, 0, z):
+				continue
+			var d0 := w.water_dist[x + z * sx]
+			if d0 < lo or d0 > hi or WorldGenerator.hash3(cx, 3, cz, SALT_TRAILS + w.world_seed) > float(gt.get("chance", 0.6)):
+				continue
+			var path := _downhill(w, x, z, bank, int(gt.get("max_len_m", 100)))
+			if path.size() < 6:
+				continue
+			for k in path:
+				var y := w.surface_block_y(k.x, k.y)
+				var m := w.get_block(k.x, y, k.y)
+				if not (m in WEARS or m == VoxelDefs.CLAY) or w.get_block(k.x, y + 1, k.y) != VoxelDefs.AIR:
+					continue
+				a.trails["wear"][k] = [maxf(wear, wear_at(a, k)), a.clock.hours]
+				if m == VoxelDefs.GRASS or m == VoxelDefs.CUT_SOD:
+					w.set_block(k.x, y, k.y, VoxelDefs.DIRT)
+			laid += 1
+	return laid
+
+
+## Columns from (x, z) down the distance-to-water field to the bank: each step
+## goes to the neighbour nearest water that isn't a climb over 1 m.
+static func _downhill(w: VoxelWorld, x: int, z: int, bank: float, max_len: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = [Vector2i(x, z)]
+	var sx := w.size_blocks.x
+	var cur := Vector2i(x, z)
+	for i in max_len:
+		var here := w.water_dist[cur.x + cur.y * sx]
+		if here <= bank:
+			return out
+		var best := cur
+		var bd := here
+		var hy := w.surface_block_y(cur.x, cur.y)
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+			var n: Vector2i = cur + d
+			if not w.in_bounds_block(n.x, 0, n.y) or absi(w.surface_block_y(n.x, n.y) - hy) > 1:
+				continue
+			var nd := w.water_dist[n.x + n.y * sx]
+			if nd < bd - 0.05:
+				bd = nd
+				best = n
+		if best == cur:
+			return out   # stuck in a hollow
+		cur = best
+		out.append(cur)
+	return out
 
 
 ## Fade every walked column by game time, at most once a game hour. A packed
@@ -94,6 +249,8 @@ static func tread(a: GameAuthority, b: Vector3i, add: float) -> void:
 ## (PlantSpread then sees it as bare ground); wear that has faded to nothing
 ## is forgotten.
 static func fade(a: GameAuthority) -> int:
+	if not bool(a.trails.get("seeded", false)):
+		seed_game_trails(a)
 	var last := float(a.trails.get("fade_h", -1.0))
 	if last >= 0.0 and a.clock.hours - last < 1.0:
 		return 0
@@ -103,23 +260,37 @@ static func fade(a: GameAuthority) -> int:
 	var wear: Dictionary = a.trails["wear"]
 	var bare := stage_at("bare")
 	var loosened := 0
+	var tracks := _tracks(a)
+	var was := _was(a)
+	var sand_at := float(cfg().get("sand_tracks_at", 1.0))
 	for k in wear.keys():
 		var now := wear_at(a, k)
 		if now < bare:
 			var y := w.surface_block_y(k.x, k.y)
 			if w.get_block(k.x, y, k.y) == pk:
-				w.set_block(k.x, y, k.y, VoxelDefs.DIRT)
+				w.set_block(k.x, y, k.y, VoxelDefs.CLAY if str(was.get(k, "")) == "clay" else VoxelDefs.DIRT)
+				was.erase(k)
 				loosened += 1
+		if tracks.has(k) and now < sand_at:
+			var ys := w.surface_block_y(k.x, k.y)
+			if w.get_block(k.x, ys, k.y) == VoxelDefs.LOOSE_SAND:
+				w.set_block(k.x, ys, k.y, VoxelDefs.SAND)   # the tracks smooth over
+			tracks.erase(k)
 		if now <= 0.0:
 			wear.erase(k)
 	return loosened
 
 
 static func to_save(state: Dictionary) -> Dictionary:
-	return {"wear": (state["wear"] as Dictionary).duplicate(true), "fade_h": float(state["fade_h"])}
+	return {"wear": (state["wear"] as Dictionary).duplicate(true), "fade_h": float(state["fade_h"]),
+		"tracks": (state.get("tracks", {}) as Dictionary).duplicate(), "was": (state.get("was", {}) as Dictionary).duplicate(),
+		"seeded": bool(state.get("seeded", false))}
 
 
+## Saves from before game trails get them laid on the next fade.
 static func from_save(d) -> Dictionary:
 	if typeof(d) != TYPE_DICTIONARY:
 		return new_state()
-	return {"wear": (d.get("wear", {}) as Dictionary).duplicate(true), "fade_h": float(d.get("fade_h", -1.0))}
+	return {"wear": (d.get("wear", {}) as Dictionary).duplicate(true), "fade_h": float(d.get("fade_h", -1.0)),
+		"tracks": (d.get("tracks", {}) as Dictionary).duplicate(), "was": (d.get("was", {}) as Dictionary).duplicate(),
+		"seeded": bool(d.get("seeded", false))}
