@@ -39,6 +39,8 @@ var _beam_start := {}   # first click of a beam or rafter run: {block, level, it
 var _beam_pitch := ""   # "" = automatic, or a fixed 1_2, 1_1, 2_1 (C cycles)
 var _inset := "middle"  # wall panels, doors, shutters: "middle" or "flush" (C toggles)
 var _beam_why := ""
+var _place_why := ""   # the place outline's last message (PlaceClues)
+var _held_key := ""
 var feedback: ActionFeedback
 
 
@@ -362,10 +364,15 @@ func _update_target() -> void:
 			"material": vt["material"], "position": vt["position"]}
 	var key := str(t.get("kind", "")) + str(t.get("micro", "")) + str(t.get("id", "")) + str(t.get("normal", ""))
 	target = t
-	if key != _last_hl_key:
+	var st = Inventory.held(authority.inventory(player_id))
+	var hk := "" if st == null else str(st["item"]) + ":" + str(Inventory.count_item(authority.inventory(player_id), str(st["item"])))
+	if key != _last_hl_key or hk != _held_key:
+		var moved := key != _last_hl_key
 		_last_hl_key = key
+		_held_key = hk
 		_draw_highlight()
-		target_changed.emit(t)
+		if moved:
+			target_changed.emit(t)
 
 
 func _draw_highlight() -> void:
@@ -378,6 +385,7 @@ func _draw_highlight() -> void:
 	if target.is_empty():
 		_hl_mesh.surface_end()
 		return
+	_draw_place_clue()
 	# Yellow -> red as work on the target accumulates.
 	var prog := authority.work_progress(player_id, target)
 	var col := Color(1, 0.9, 0.4, 0.95).lerp(Color(1, 0.25, 0.15, 1.0), clampf(prog, 0.0, 1.0))
@@ -417,6 +425,29 @@ func _draw_run_preview() -> void:
 	var why := str(plan.get("why", ""))
 	if why != _beam_why:
 		_beam_why = why
+		if why != "":
+			authority.feedback.emit(player_id, why)
+
+
+## The outline of a piece you hold part of the makings for, on the ground
+## you aim at, grey with a red edge, and what is still missing (Block's
+## progression aid 5, PlaceClues).
+func _draw_place_clue() -> void:
+	var why := ""
+	var st = Inventory.held(authority.inventory(player_id))
+	if st != null and _beam_start.is_empty() and target.get("kind", "") == "voxel" and Vector3(target["normal"]).y > 0.5:
+		var pl := PlaceClues.plan(authority.inventory(player_id), str(st["item"]))
+		var p: Vector3 = target["position"]
+		var b := Vector3i(floori(p.x), floori(p.y + 0.05), floori(p.z))
+		if not pl.is_empty() and world.in_bounds_block(b.x, b.y, b.z) and world.get_block(b.x, b.y, b.z) == VoxelDefs.AIR:
+			var state := Shapes.state_for(ItemDefs.places_shape(str(pl["output"])), look_dir())
+			for sb in VoxelDefs.shape_boxes(state):
+				var a := AABB(Vector3(b) + sb.position, sb.size)
+				_box(a, Color(0.75, 0.75, 0.72, 0.55))
+				_box(a.grow(0.015), Color(0.85, 0.3, 0.22, 0.9))
+			why = str(pl["text"])
+	if why != _place_why:
+		_place_why = why
 		if why != "":
 			authority.feedback.emit(player_id, why)
 

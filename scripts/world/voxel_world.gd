@@ -60,6 +60,7 @@ func generate(p_seed: int, threaded := true) -> void:
 	for c in chunks:
 		_after_generate(c)
 	Camps.stamp(self)   # the camps' standing pieces (Block's progression aids)
+	Carvings.place(self)   # rock carvings on the outcrops (read from the finished blocks)
 	_dirty.clear()
 	for c in chunks:
 		_dirty[c.coord] = true

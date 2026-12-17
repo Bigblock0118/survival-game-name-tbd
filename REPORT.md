@@ -157,6 +157,10 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
 
+## Also in this build: rock carvings and world clues (first draft)
+
+Block's progression aids 3 and 5, the last two of the six. Bare limestone faces at the outcrops carry drawings in ochre or pecked into the rock (a hunt, a fish trap, a fire drill, a thatched shelter); standing in front of one copies its sketch into the journal with a link to the page it hints at (`Carvings`, `WorldClues`). Chert nodules near water twinkle, stumps keep the notch and back cut they were felled with, logs show where they split, and holding part of what a building piece takes shows its outline on the ground with what is still missing (`WorldClues`, `PlaceClues`). Tests: `tests/smoke_carvings_clues.gd`.
+
 ## Also in this build: teaching in co-op (first draft)
 
 Block's progression aid 6. Practising a skill beside another player who is at least 10 levels ahead in it (within 6 m, awake) makes it grow faster, up to half as much again for a big lead; the learner is told once who they are learning from (`Teaching`, `data/discovery.json` "teaching"). Runs on the host; no new request. The teacher gains a fifth of the learner's practice in that skill (Block, question 171). Tests: `tests/smoke_teaching.gd`; smoke 1,962 passed, 0 failed (main through PR 132).
