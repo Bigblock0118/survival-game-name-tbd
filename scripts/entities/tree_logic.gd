@@ -133,6 +133,76 @@ static func log_aabb(e: Dictionary) -> AABB:
 	return AABB(lo, hi - lo)
 
 
+## Where a ray first meets a fallen log, treated as the cylinder it is drawn
+## as (its axis from pos along dir, flat ends), or null. The log's AABB is
+## only a broad bound: a log lying across the axes filled a square several
+## metres wide, so it was hit from far off its trunk (M6 playtest bug).
+## Returns null when the ray starts inside the log, as raycast skips those.
+static func log_ray_hit(e: Dictionary, origin: Vector3, dir: Vector3) -> Variant:
+	var a: Vector3 = e["pos"]
+	var length: float = e["length"]
+	var u: Vector3 = (e["dir"] as Vector3).normalized()
+	var r: float = e["radius"]
+	var w := origin - a
+	var ws := w.dot(u)
+	var ds := dir.dot(u)
+	var wp := w - u * ws
+	var dp := dir - u * ds
+	if wp.length_squared() <= r * r and ws >= 0.0 and ws <= length:
+		return null
+	var best := INF
+	var qa := dp.length_squared()
+	if qa > 1e-9:
+		var qb := 2.0 * wp.dot(dp)
+		var qc := wp.length_squared() - r * r
+		var disc := qb * qb - 4.0 * qa * qc
+		if disc >= 0.0:
+			var t := (-qb - sqrt(disc)) / (2.0 * qa)
+			var s := ws + t * ds
+			if t >= 0.0 and s >= 0.0 and s <= length:
+				best = t
+	if absf(ds) > 1e-9:
+		for cap in [0.0, length]:
+			var t: float = (float(cap) - ws) / ds
+			if t >= 0.0 and t < best and (wp + dp * t).length_squared() <= r * r:
+				best = t
+	if best == INF:
+		return null
+	return origin + dir * best
+
+
+## The point of a fallen log's axis (widened by its radius) nearest to p:
+## for reach checks.
+static func log_closest(e: Dictionary, p: Vector3) -> Vector3:
+	var a: Vector3 = e["pos"]
+	var u: Vector3 = (e["dir"] as Vector3).normalized()
+	var s := clampf((p - a).dot(u), 0.0, float(e["length"]))
+	var c := a + u * s
+	var off := p - c
+	var r: float = e["radius"]
+	if off.length() > r:
+		off = off.normalized() * r
+	return c + off
+
+
+## The 8 corners of the box a fallen log fills along its own axis (for the
+## aim highlight).
+static func log_corners(e: Dictionary) -> Array:
+	var a: Vector3 = e["pos"]
+	var u: Vector3 = (e["dir"] as Vector3).normalized()
+	var side := u.cross(Vector3.UP)
+	if side.length_squared() < 1e-6:
+		side = Vector3.RIGHT
+	side = side.normalized()
+	var up := side.cross(u).normalized()
+	var r: float = e["radius"]
+	var l: float = e["length"]
+	var out := []
+	for i in 8:
+		out.append(a + u * (l * (i & 1)) + side * (r * (((i >> 1) & 1) * 2 - 1)) + up * (r * (((i >> 2) & 1) * 2 - 1)))
+	return out
+
+
 ## One-line felling status for the HUD, from the viewer's position.
 static func cut_status(tree: Dictionary, viewer: Vector3) -> String:
 	var here := side_of(tree["pos"], viewer)

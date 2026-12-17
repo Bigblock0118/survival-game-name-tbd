@@ -12,7 +12,7 @@
 					"text": [
 						"You start with nothing but rough fibre clothes. This is one way through the first days. Every step links to its recipe or material, and the box under the crosshair always lists what you can do with what you're looking at.",
 						"[b]1. Water and sticks.[/b] Drink at a stream or the river (look at the water and hold E). Pick up {item:stick|sticks} under the trees (E). Right-click one onto the ground, press E on it and make an {recipe:improvised_digging_stick|improvised digging stick} with your bare hands.",
-						"[b]2. Stones.[/b] Rounded {item:hammerstone|hammerstones} lie along the river and stream banks. {item:chert_nodule|Chert nodules} lie on the pale limestone outcrops (see {entry:finding|where to find things}).",
+						"[b]2. Stones.[/b] Rounded {item:hammerstone|hammerstones} lie along the river and stream banks. {item:chert_nodule|Chert nodules} wash down onto stream and river banks and gravel bars, and lie on the pale limestone outcrops (see {entry:finding|where to find things}).",
 						"[b]3. First edges.[/b] Lay a nodule on a rock and strike {recipe:sharp_flakes|sharp flakes} off it with the hammerstone. Lay another and knap a {recipe:hand_axe|stone hand axe}.",
 						"[b]4. Carving.[/b] With a {item:chert_flake|sharp flake} selected, carve sticks into a {recipe:basic_digging_stick|basic digging stick} and an {recipe:haft|axe haft}. A flake also peels {item:birch_bark|birch bark} off birches and cuts {item:cut_grass|grass}.",
 						"[b]5. Cordage.[/b] Gather {item:nettle_stalks|nettle stalks} (E on a nettle patch) and leave them on the ground for a day to ret, then twist {recipe:cordage|cordage}. {recipe:grass_twine|Grass twine} is quicker but weaker.",
@@ -62,7 +62,7 @@
 					"text": [
 						"The land is about {m:512} across. Lowland forest of oak, birch and elm lies along the river, open grassy plains lie further out, and conifer hills of pine and spruce rise in the north, with thin soil over rock. A river runs down from north to south, three streams join it, and ponds sit in the hollows.",
 						"[b]Along the water:[/b] {item:hammerstone|hammerstones} and gravel on the banks, knee-deep fords with gravel bars, cattails in the shallows, crayfish and mussels at the stream edge, willow shoots on the banks, reeds, rushes and sphagnum moss around the ponds, and every stream starts at a spring pool in the hills.",
-						"[b]Limestone outcrops[/b] stand out pale against the grass. {item:chert_nodule|Chert nodules} lie on the ground there, and breaking the chert rock with a hammerstone sometimes frees another. {item:pyrite|Pyrite} and {item:red_ochre|red ochre} lie at the foot of the outcrops.",
+						"[b]Limestone outcrops[/b] stand out pale against the grass. {item:chert_nodule|Chert nodules} lie on the ground there (some also wash down onto the banks and gravel bars), and breaking the chert rock with a hammerstone sometimes frees another. {item:pyrite|Pyrite} and {item:red_ochre|red ochre} lie at the foot of the outcrops.",
 						"[b]In the forest:[/b] {item:stick|sticks} under the trees, dead fallen logs (dry wood from day one, and beetle grubs), {item:horse_hoof_fungus|horse-hoof fungus} on birches, resin on spruces, hollow oaks with wild bees, acorns under oaks, hazel coppice, and yew in the understorey.",
 						"[b]On open ground:[/b] tall grass, dandelions, snails in the damp grass, and nests by the water. Animals keep to their own ground: see {entry:animals|animals}.",
 						"A {entry:maps|map} helps you find your way back to what you've found."
@@ -552,7 +552,7 @@
 					"id": "hunting",
 					"title": "Hunting",
 					"text": [
-						"[b]Strike[/b] an animal in reach with a {item:club}, {item:throwing_stick} or {item:wooden_spear} (left click). [b]Throw[/b] a throwing stick or spear at one further off (right click with nothing in reach); it lands where it falls, so go and pick it up.",
+						"[b]Strike[/b] an animal in reach with a {item:club}, {item:throwing_stick} or {item:wooden_spear} (left click). Anything else you hold, or your bare hands, makes a weaker improvised blow; heavier and sharper things hit harder. [b]Throw[/b] a throwing stick or spear at one further off (right click with nothing in reach); it lands where it falls, so go and pick it up.",
 						"[b]Shoot[/b] with a {item:bow} and arrows or a {item:spear_thrower} and darts (right click). A running animal is harder to hit, and further is harder too. Damage scales with the tool's quality. See {entry:archery|bows and spear-throwers}.",
 						"Fish are taken with a {item:leister} or {item:harpoon} in the shallows, or in {entry:traps|traps}, nets and on lines.",
 						"A kill leaves a carcass: see {entry:butchery|butchery}."
