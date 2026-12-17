@@ -21,9 +21,23 @@ extends RefCounted
 ## bark or thatch) and gives the items back; the rafter or beam stays. A
 ## covering with nothing to hold it falls as its items (gravity, Block's
 ## question 35). Covered pieces seal and cover, so rooms under them close.
-## Corner, hip and ridge pieces picked from the neighbours come later.
+##
+## Corners and hips (first draft): a covering laid beside a roof piece where
+## a roof row of the other direction meets it becomes a corner piece
+## (`corner` outer or inner on `<roof>_roof`, frame none), picked from the
+## neighbours: an outer corner where two slopes rise away from each other
+## round the corner of a hip roof (the hip), an inner corner where they meet
+## in a valley (the inside corner of an L). A corner piece's facing is the
+## one whose left side is its other slope, so it rises toward that facing and
+## its left; it is held by either straight neighbour it joins (see
+## `corner_neighbours`). At the end of a hip's ridge the two corners meet
+## each other: the first is picked from the opposite row running on beside
+## the empty block where the second goes.
 
 const SOD_KEY := "sod"   # per-block data: the sod laid over a bark covering
+const DIRS := {"north": Vector3i(0, 0, -1), "east": Vector3i(1, 0, 0), "south": Vector3i(0, 0, 1), "west": Vector3i(-1, 0, 0)}
+const OPPOSITE := {"north": "south", "east": "west", "south": "north", "west": "east"}
+const LEFT := {"north": "west", "east": "north", "south": "east", "west": "south"}
 
 
 static func is_roof_state(s: int) -> bool:
@@ -83,7 +97,13 @@ static func lay(a: GameAuthority, pid: int, addr: String, item: String, target: 
 		at = b + normal
 		if not world.in_bounds_block(at.x, at.y, at.z) or world.get_block(at.x, at.y, at.z) != VoxelDefs.AIR:
 			return a._fail(pid, "That space isn't clear.")
+		if is_corner(s):
+			return a._fail(pid, "Lay the next piece from a straight roof piece.")
 		ns = BlockRegistry.state_of(roof + "_roof", _geometry(s, "none"))
+		var corner := pick_corner(world, at, s)
+		if not corner.is_empty():
+			corner["frame"] = "none"
+			ns = BlockRegistry.state_of(roof + "_roof", corner)
 		if not held(world, at, ns, b):
 			return a._fail(pid, "A %s roof reaches only %s from a rafter." % [roof, Units.length(float(rc.get("reach", 1)), 0)])
 		for sb in VoxelDefs.shape_boxes(ns):
@@ -170,6 +190,11 @@ static func coverings_at(world: VoxelWorld, b: Vector3i) -> Array:
 static func held(world: VoxelWorld, b: Vector3i, s: int, extra: Vector3i) -> bool:
 	if BlockRegistry.property(s, "frame") == "rafter" or BlockRegistry.type_name(s).ends_with("_cap"):
 		return true
+	if is_corner(s):
+		for nb in corner_neighbours(b, s):
+			if nb[0] == extra or _slope_at(world, nb[0], str(nb[1]), s):
+				return true
+		return false
 	var reach := int(cover_of(VoxelDefs.drops(s)).get("reach", 1))
 	var lat := _lateral(s)
 	for sign in [1, -1]:
@@ -179,11 +204,85 @@ static func held(world: VoxelWorld, b: Vector3i, s: int, extra: Vector3i) -> boo
 				break
 			var ns := world.get_block(n.x, n.y, n.z)
 			var ntn := BlockRegistry.type_name(ns)
-			if not (ntn == "rafter" or ntn.ends_with("_roof")) or not _same_slope(ns, s):
+			if not (ntn == "rafter" or ntn.ends_with("_roof")) or not _same_slope(ns, s) or is_corner(ns):
 				break
 			if ntn == "rafter" or BlockRegistry.property(ns, "frame") == "rafter":
 				return true
 	return false
+
+
+static func is_corner(s: int) -> bool:
+	var c := BlockRegistry.property(s, "corner")
+	return c == "outer" or c == "inner"
+
+
+## The corner piece (facing, pitch, part, corner) for a covering laid at
+## block b beside straight roof piece s, or {} when no roof row of the other
+## direction meets it there. Outer (a hip): the other row's piece is on the
+## side s rises toward, rising toward s's side of b. Inner (a valley): it is
+## on the side s falls away from, rising away from s's side.
+static func pick_corner(world: VoxelWorld, b: Vector3i, s: int) -> Dictionary:
+	var f1 := BlockRegistry.property(s, "facing")
+	if not DIRS.has(f1):
+		return {}
+	for f2 in DIRS:
+		var d2: Vector3i = DIRS[f2]
+		if d2 == DIRS[f1] or d2 == -DIRS[f1]:
+			continue
+		for kind in ["outer", "inner"]:
+			# s must sit on the side f2 points to (outer) or away from it (inner).
+			var s_side: Vector3i = d2 if kind == "outer" else -d2
+			if not _slope_at(world, b + s_side, f1, s):
+				continue
+			var q_at: Vector3i = b + (DIRS[f1] if kind == "outer" else -DIRS[f1])
+			var found := _slope_at(world, q_at, f2, s) or _corner_with(world, q_at, f2, s)
+			# The end of a hip's ridge: the two corners there meet each other,
+			# so the first one goes in where the opposite row runs on beside it.
+			if not found and kind == "outer" and world.in_bounds_block(q_at.x, q_at.y, q_at.z) \
+					and world.get_block(q_at.x, q_at.y, q_at.z) == VoxelDefs.AIR:
+				found = _slope_at(world, q_at + s_side, OPPOSITE[f1], s) and not _slope_at(world, b - s_side, f1, s)
+			if found:
+				var facing: String = f1 if LEFT[f1] == f2 else f2
+				return {"facing": facing, "pitch": BlockRegistry.property(s, "pitch"),
+					"part": BlockRegistry.property(s, "part"), "corner": kind}
+	return {}
+
+
+## The two straight pieces a corner piece at b joins: [block, facing] each.
+static func corner_neighbours(b: Vector3i, s: int) -> Array:
+	var f1 := BlockRegistry.property(s, "facing")
+	var f2: String = LEFT.get(f1, "west")
+	var d1: Vector3i = DIRS.get(f1, Vector3i.ZERO)
+	var d2: Vector3i = DIRS.get(f2, Vector3i.ZERO)
+	if BlockRegistry.property(s, "corner") == "outer":
+		return [[b + d2, f1], [b + d1, f2]]
+	return [[b - d2, f1], [b - d1, f2]]
+
+
+## Is there a straight rafter or roof piece at b rising toward `facing`, with
+## the pitch and part of `like`?
+static func _slope_at(world: VoxelWorld, b: Vector3i, facing: String, like: int) -> bool:
+	if not world.in_bounds_block(b.x, b.y, b.z):
+		return false
+	var n := world.get_block(b.x, b.y, b.z)
+	var tn := BlockRegistry.type_name(n)
+	if not (tn == "rafter" or tn.ends_with("_roof")) or is_corner(n):
+		return false
+	return BlockRegistry.property(n, "facing") == facing and BlockRegistry.property(n, "pitch") == BlockRegistry.property(like, "pitch") \
+		and BlockRegistry.property(n, "part") == BlockRegistry.property(like, "part")
+
+
+## Is there a corner piece at b, with the pitch and part of `like`, one of
+## whose two slopes rises toward `facing`?
+static func _corner_with(world: VoxelWorld, b: Vector3i, facing: String, like: int) -> bool:
+	if not world.in_bounds_block(b.x, b.y, b.z):
+		return false
+	var n := world.get_block(b.x, b.y, b.z)
+	if not is_corner(n) or BlockRegistry.property(n, "pitch") != BlockRegistry.property(like, "pitch") \
+			or BlockRegistry.property(n, "part") != BlockRegistry.property(like, "part"):
+		return false
+	var f := BlockRegistry.property(n, "facing")
+	return f == facing or LEFT.get(f, "") == facing
 
 
 ## The direction across a roof piece's slope.
@@ -214,7 +313,7 @@ static func _restyle(s: int, roof: String) -> int:
 	var tn := BlockRegistry.type_name(s)
 	var suffix := "_cap" if tn.ends_with("_cap") else "_roof"
 	var vals := {}
-	for p in ["facing", "pitch", "part", "frame", "axis", "level"]:
+	for p in ["facing", "pitch", "part", "frame", "corner", "axis", "level"]:
 		var v := BlockRegistry.property(s, p)
 		if v != "":
 			vals[p] = v
