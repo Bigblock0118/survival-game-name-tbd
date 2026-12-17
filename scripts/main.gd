@@ -546,7 +546,7 @@ func _process(delta: float) -> void:
 	_structure_t -= delta
 	if _structure_t <= 0.0:
 		_structure_t = 0.5
-		hud.set_structure(Shelters.evaluate(world, authority.players[1]["pos"]))
+		hud.set_structure(Shelters.evaluate(world, authority.players[local_pid]["pos"]))
 
 
 func _update_lighting() -> void:
