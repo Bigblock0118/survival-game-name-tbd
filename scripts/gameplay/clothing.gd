@@ -48,7 +48,7 @@ static func warmth(st: Dictionary, wet: float) -> float:
 	if q < 0.0:
 		q = 50.0
 	var m := lerpf(Q_FLOOR, 1.0, clampf(q, 0.0, 100.0) / 100.0) * condition_mult(st)
-	var w := clampf(wet, 0.0, 100.0) / 100.0
+	var w := clampf(maxf(wet, float(st.get("wet", 0.0))), 0.0, 100.0) / 100.0
 	return m * (c * lerpf(1.0, keep, w) + stuff * lerpf(1.0, stuff_keep, w))
 
 
@@ -113,6 +113,60 @@ static func worn_materials(inv: Dictionary) -> Dictionary:
 	return out
 
 
+# --- wet fur and leather (M4.1 leftovers; Block's rule in "Wet fur") ---------------
+
+## Fur and leather garments keep their own wetness ("wet" on the stack).
+static func holds_wet(item_id: String) -> bool:
+	var d := GameData.item(item_id)
+	return d.has("clothing") and not d.has("starting") and float(d["clothing"].get("wet_keep", 1.0)) < 1.0
+
+
+static func _wcfg(k: String, dflt: float) -> float:
+	return float(Survival.cfg("wetness").get(k, dflt))
+
+
+## Step player pid's garments by `hours`: worn ones soak with the player and
+## dry at a share of the player's drying rate (felt: air + warmth sources);
+## carried ones dry slowly in the pack.
+static func step_wet(a: GameAuthority, pid: int, hours: float, felt: float) -> void:
+	if hours <= 0.0:
+		return
+	var inv := a.inventory(pid)
+	var pw := float(a.vitals(pid).get("wet", 0.0))
+	var dry_rate := _wcfg("dry_base_per_hour", 6.0) + _wcfg("dry_per_c_hour", 0.8) * maxf(0.0, felt)
+	for st in Inventory.worn_stacks(inv):
+		if st == null or not (st is Dictionary) or not holds_wet(str(st["item"])):
+			continue
+		var gw := float(st.get("wet", 0.0))
+		if pw > gw:
+			gw = pw   # soaked with you
+		else:
+			gw = maxf(pw, gw - dry_rate * _wcfg("garment_worn_mult", 0.5) * hours)
+		_set_wet(st, gw)
+	for pair in Inventory.stacks(inv):
+		var cs: Dictionary = pair[1]
+		if holds_wet(str(cs["item"])) and float(cs.get("wet", 0.0)) > 0.0:
+			_set_wet(cs, float(cs["wet"]) - _wcfg("garment_packed_per_hour", 2.0) * hours)
+
+
+## Garments hung on a drying rack dry fast, faster with a fire beside it.
+static func rack_dry(e: Dictionary, hours: float, fire: bool) -> bool:
+	var changed := false
+	for st in e["stacks"]:
+		if holds_wet(str(st["item"])) and float(st.get("wet", 0.0)) > 0.0:
+			var rate := _wcfg("garment_rack_per_hour", 12.0) * (_wcfg("garment_rack_fire_mult", 3.0) if fire else 1.0)
+			_set_wet(st, float(st["wet"]) - rate * hours)
+			changed = changed or not st.has("wet")
+	return changed
+
+
+static func _set_wet(st: Dictionary, w: float) -> void:
+	if w <= 0.05:
+		st.erase("wet")
+	else:
+		st["wet"] = minf(100.0, w)
+
+
 ## Detail lines for a piece of clothing (inventory panel), wet 0-100.
 static func describe(st: Dictionary, wet: float) -> PackedStringArray:
 	var out := PackedStringArray()
@@ -124,6 +178,8 @@ static func describe(st: Dictionary, wet: float) -> PackedStringArray:
 		out.append("Mobility x%.2f (slows you a little)" % mob)
 	if Durability.fraction(st) >= 0.0 and Durability.fraction(st) < 0.999:
 		out.append("Worn thin: keeps x%.2f of its warmth" % condition_mult(st))
+	if float(st.get("wet", 0.0)) > 0.0:
+		out.append("Wet (%d%%): hang it on a drying rack by a fire to dry it fastest" % int(round(float(st["wet"]))))
 	return out
 
 

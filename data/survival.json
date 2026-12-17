@@ -36,6 +36,11 @@
 		"dry_base_per_hour": 6.0,
 		"dry_per_c_hour": 0.8,
 		"comfort_penalty_c": 10.0,
+		"_garments_about": "Wet fur and leather (M4.1 leftovers; Block's rule: untreated fur dries fastest hung by a fire, slower worn by a fire, slowest worn with no fire). Each fur or leather garment keeps its own wetness (0-100). Worn, it soaks with you and dries at garment_worn_mult of your own drying rate (felt warmth speeds both). Carried in a pack it dries garment_packed_per_hour. Hung on a drying rack it dries garment_rack_per_hour, garment_rack_fire_mult times that with a fire beside the rack.",
+		"garment_worn_mult": 0.5,
+		"garment_packed_per_hour": 2.0,
+		"garment_rack_per_hour": 12.0,
+		"garment_rack_fire_mult": 3.0,
 		"stages": [
 			{"above": 5.0, "name": "Damp"},
 			{"above": 35.0, "name": "Wet"},

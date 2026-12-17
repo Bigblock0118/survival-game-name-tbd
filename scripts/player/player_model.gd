@@ -53,11 +53,12 @@ const CORD := HeldModels.CORD
 const WOOD := HeldModels.PEELED
 const BIRCH := HeldModels.BIRCH
 const GRASS := ["detail.fibre", Color(0.6, 0.57, 0.36), Color(0.76, 0.72, 0.46)]
+const WITHY := ["surface.weave", Color(0.5, 0.42, 0.28), Color(1, 1, 1)]
 const GRASS_COIL := ["detail.fibre", Color(0.66, 0.6, 0.38), Color(0.84, 0.76, 0.5)]
 
 ## Worn items that have a model, by slot.
 const MODELS := {
-	"back": ["bark_basket", "grass_basket", "storage_basket", "pack_frame"],
+	"back": ["bark_basket", "grass_basket", "storage_basket", "pack_frame", "withy_pack_basket"],
 	"belt": ["belt", "cord_belt", "leather_belt"],
 	"shirt": ["rough_fibre_tunic", "leather_tunic"],
 	"pants": ["rough_fibre_leggings", "leather_leggings"],
@@ -336,12 +337,16 @@ static func _back_item(torso: Node3D, id: String, mat: Callable) -> void:
 	var back := _pivot(torso, "back_item", Vector3(0, 0.0, -0.14))
 	var cord: Material = mat.call(CORD)
 	match id:
-		"bark_basket", "grass_basket", "storage_basket":
+		"bark_basket", "grass_basket", "storage_basket", "withy_pack_basket":
 			var look := BIRCH
 			var r := Vector2(0.15, 0.18)
 			var h := Vector2(0.08, 0.44)
 			if id == "grass_basket":
 				look = GRASS
+			elif id == "withy_pack_basket":
+				look = WITHY
+				r = Vector2(0.17, 0.2)
+				h = Vector2(0.0, 0.48)
 			elif id == "storage_basket":
 				look = GRASS_COIL
 				r = Vector2(0.19, 0.23)

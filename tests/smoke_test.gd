@@ -113,6 +113,7 @@ func _run() -> void:
 	_test_m41_net_and_pit(_find_flat_site(312, 288))
 	_test_m41_clothes(_find_flat_site(330, 240))
 	_test_m41_antler_and_more(_find_flat_site(330, 240))
+	_test_m41_camp_and_drive(_find_flat_site(330, 240))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_swimming()
@@ -8362,6 +8363,139 @@ func _test_m41_antler_and_more(site: Vector3i) -> void:
 	var mit := GameData.recipe("fur_mitts")
 	var last: Dictionary = mit["stages"][mit["stages"].size() - 1]
 	check((last.get("alt", []) as Array).size() == 1 and last["alt"][0]["uses"].has("down"), "the stuffing step takes down first, grass otherwise")
+	_clear_inv()
+	_put_player(saved_pos)
+	authority.survival_frozen = false
+
+
+func _test_m41_camp_and_drive(site: Vector3i) -> void:
+	print("-- M4.1 leftovers: woven mat, withy basket, wet fur, hide-lined pit, drive fences")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the camp tests")
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	authority.survival_frozen = true
+	_stand(Vector3(site.x + 0.5, site.y + 1, site.z + 2.5))
+	# A woven reed mat: laid like leaf bedding, and warmer to sleep on.
+	check(GameData.recipe("woven_mat").get("kind", "") == "weave" and GameData.recipe("withy_pack_basket").get("kind", "") == "weave",
+		"the reed mat and the withy pack basket are woven")
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("woven_mat", 1))
+	_select("woven_mat")
+	var r := authority.request_place(1, "", _top_target(site))
+	var mb := site + Vector3i(0, 1, 0)
+	check(r.get("ok", false) and BlockRegistry.type_name(world.get_block(mb.x, mb.y, mb.z)) == "woven_mat", "a woven mat is laid on the ground (%s)" % r.get("reason", ""))
+	var on := Vector3(site.x + 0.5, site.y + 1.0, site.z + 0.5)
+	check(Shapes.on_bedding(authority, on) and Shapes.bedding_c(authority, on) > 0.0, "the mat is bedding, warmer than leaf litter")
+	var v := authority.vitals(1).duplicate(true)
+	v["wet"] = 0.0
+	v["asleep"] = true
+	v["bedding"] = true
+	v["bedding_c"] = Shapes.bedding_c(authority, on)
+	var v2 := v.duplicate()
+	v2["bedding_c"] = 0.0
+	check(Survival.comfort_c(v) < Survival.comfort_c(v2), "sleeping on a mat lowers the comfort temperature")
+	world.set_block(mb.x, mb.y, mb.z, VoxelDefs.AIR)
+	# The withy pack basket: a worn back container with a bigger grid.
+	var wb := GameData.item("withy_pack_basket")
+	check(wb.get("wear", "") == "back" and int((wb["container"]["grid"] as Array)[0]) * int((wb["container"]["grid"] as Array)[1]) >= 8,
+		"the withy pack basket is worn on the back")
+	# Wet fur: soaks with you, dries slowly worn, fast on a rack by a fire.
+	_clear_inv()
+	var inv := authority.inventory(1)
+	var cloak := Quality.make_stack("fur_cloak")
+	cloak["q"] = 50.0
+	var ji := Inventory.WORN_SLOTS.find("jacket")
+	var was_jacket = inv["worn"][ji]
+	inv["worn"][ji] = cloak
+	authority.vitals(1)["wet"] = 80.0
+	Clothing.step_wet(authority, 1, 0.1, 10.0)
+	check(float(cloak.get("wet", 0.0)) >= 79.9, "a worn fur cloak soaks with you")
+	authority.vitals(1)["wet"] = 0.0
+	Clothing.step_wet(authority, 1, 1.0, 10.0)
+	var after_worn := float(cloak.get("wet", 0.0))
+	check(after_worn > 0.0 and after_worn < 80.0, "it dries slowly while worn (%.0f%% left after an hour)" % after_worn)
+	var dry_c := cloak.duplicate(true)
+	dry_c.erase("wet")
+	check(Clothing.warmth(cloak, 0.0) < Clothing.warmth(dry_c, 0.0), "a wet cloak keeps less warmth even once you're dry")
+	inv["worn"][ji] = was_jacket
+	check(DryingRacks.hangs("fur_cloak"), "fur clothing hangs on a drying rack")
+	var a1 := cloak.duplicate(true)
+	var a2 := cloak.duplicate(true)
+	var rk1 := {"stacks": [a1]}
+	var rk2 := {"stacks": [a2]}
+	Clothing.rack_dry(rk1, 1.0, false)
+	Clothing.rack_dry(rk2, 1.0, true)
+	check(float(a2.get("wet", 0.0)) < float(a1.get("wet", 0.0)) and float(a1.get("wet", 0.0)) < after_worn, "a rack dries it faster, faster still beside a fire")
+	Clothing.rack_dry(rk2, 10.0, true)
+	check(not a2.has("wet"), "and dries it right out")
+	# The hide-lined boiling pit: pegged into a dug pit, filled by pouring.
+	_clear_inv()
+	var liner := Crafting.output_stack({"src": Quality.make_stack("red_deer_rawhide"), "recipe": "hide_pit_liner", "taken": {}, "surface": "ground"}, {}, "", 50.0)
+	check(liner.get("item", "") == "hide_pit_liner" and HotStones.is_pit_liner("hide_pit_liner") and WaterContainers.capacity("hide_pit_liner") > WaterContainers.capacity("bark_tub"),
+		"rawhide makes a pit liner that holds more than a bark tub")
+	authority.give_stack(1, liner)
+	_select("hide_pit_liner")
+	r = authority.request_place(1, "", _top_target(site))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("pit"), "the liner needs a pit dug first")
+	var top := 2 * (site.y + 1)
+	for dx in 2:
+		for dz in 2:
+			world.set_micro(2 * site.x + dx, top - 1, 2 * site.z + dz, VoxelDefs.AIR)
+	var floor_mc := Vector3i(2 * site.x, top - 2, 2 * site.z)
+	r = authority.request_place(1, "", {"kind": "voxel", "micro": floor_mc, "normal": Vector3i(0, 1, 0), "position": GameAuthority.micro_center(floor_mc)})
+	check(r.get("ok", false), "pegged into a pit half a metre deep, the liner is set (%s)" % r.get("reason", ""))
+	var lid := int(r.get("id", -1))
+	var ln := entities.get_entity(lid)
+	var jug := Quality.make_stack("bark_container")
+	jug["water_l"] = WaterContainers.capacity("bark_container")
+	authority.give_stack(1, jug)
+	_select("bark_container")
+	r = authority.request_place(1, "", {"kind": "entity", "id": lid})
+	check(r.get("action", "") == "pour" and WaterContainers.water_l(ln["stack"]) > 0.9, "water poured from a container fills the liner (%s)" % r.get("reason", ""))
+	entities.remove(lid)
+	for dx in 2:
+		for dz in 2:
+			world.set_micro(2 * site.x + dx, top - 1, 2 * site.z + dz, VoxelDefs.DIRT)
+	# Drive fences: deer won't cross one, and two arms meeting at a pit help it.
+	var fence := Crafting.output_stack({"src": Quality.make_stack("pole"), "recipe": "drive_fence", "taken": {}, "surface": "ground"}, {}, "", 50.0)
+	check(fence.get("item", "") == "drive_fence" and ItemDefs.places_shape("drive_fence") >= 0, "poles and sticks make a drive fence piece")
+	_clear_inv()
+	authority.give_stack(1, fence)
+	_select("drive_fence")
+	r = authority.request_place(1, "", _top_target(site + Vector3i(2, 0, 0)))
+	var fb := site + Vector3i(2, 1, 0)
+	check(r.get("ok", false) and Animals.fence_at(authority, Vector3(fb.x + 0.5, fb.y, fb.z + 0.5)), "a drive fence piece stands on the ground (%s)" % r.get("reason", ""))
+	var deer := Animals.make("roe_deer", Vector3(fb.x - 0.5, fb.y, fb.z + 0.5))
+	deer["id"] = -1
+	deer["goal"] = Vector3(fb.x + 2.5, fb.y, fb.z + 0.5)
+	for i in 40:
+		Animals._move(authority, deer, 2.0, 0.05)
+	check(float((deer["pos"] as Vector3).x) < float(fb.x), "a deer won't walk through it")
+	var hare := Animals.make("hare", Vector3(fb.x - 0.5, fb.y, fb.z + 0.5))
+	hare["id"] = -1
+	hare["goal"] = Vector3(fb.x + 2.5, fb.y, fb.z + 0.5)
+	for i in 40:
+		Animals._move(authority, hare, 2.0, 0.05)
+	check(float((hare["pos"] as Vector3).x) > float(fb.x + 1), "a hare slips through the brush")
+	world.set_block(fb.x, fb.y, fb.z, VoxelDefs.AIR)
+	var pit := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	check(Traps.drive_arms(authority, pit) == 0, "no fences, no arms")
+	var placed: Array[Vector3i] = []
+	var fst := BlockRegistry.state_of("drive_fence")
+	for k in range(2, 6):
+		placed.append(site + Vector3i(k, 1, 0))
+		placed.append(site + Vector3i(0, 1, k))
+	for b in placed:
+		world.set_block(b.x, b.y, b.z, fst)
+	check(Traps.drive_arms(authority, pit) == 2, "two fence arms meeting at the pit make a funnel")
+	var base: Dictionary = Traps.kind_cfg("pit_cover")["catch"]
+	var driven := Traps.driven_catch(base, 2)
+	check(_approx(float(driven["red_deer"]), float(base["red_deer"]) * float(GameData.animals_cfg("drive_fences")["pit_mult"]), 0.0001)
+		and _approx(float(driven["hare"]), float(base["hare"]), 0.0001), "the funnel raises the deer and boar catch, not hares")
+	for k in range(2, 6):
+		world.set_block(site.x, site.y + 1, site.z + k, VoxelDefs.AIR)
+	check(Traps.drive_arms(authority, pit) == 1, "one straight arm alone isn't a funnel")
+	for b in placed:
+		world.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
 	_clear_inv()
 	_put_player(saved_pos)
 	authority.survival_frozen = false

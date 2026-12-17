@@ -106,6 +106,7 @@ static func step_all(a: GameAuthority) -> void:
 				a.feedback.emit(pid, ev["text"])
 			if live.has(pid):
 				GearWear.step(a, pid, step, act)
+				Clothing.step_wet(a, pid, step, float(ctx["air_c"]) + float(ctx["warmth_c"]))
 	for pid in live:
 		var after := Survival.status_key(a.players[pid]["vitals"])
 		if after != live[pid][2]:
@@ -278,6 +279,7 @@ static func sleep(a: GameAuthority, pid: int) -> Dictionary:
 		return a._fail(pid, "You can't sleep in the water.")
 	v["asleep"] = true
 	v["bedding"] = Shapes.on_bedding(a, a.players[pid]["pos"])
+	v["bedding_c"] = Shapes.bedding_c(a, a.players[pid]["pos"])
 	update_time_scale(a)
 	return {"ok": true, "action": "sleep"}
 
@@ -287,6 +289,7 @@ static func wake(a: GameAuthority, pid: int) -> Dictionary:
 		return a._fail(pid, "")
 	a.vitals(pid)["asleep"] = false
 	a.vitals(pid).erase("bedding")
+	a.vitals(pid).erase("bedding_c")
 	update_time_scale(a)
 	a.feedback.emit(pid, "You get up.")
 	return {"ok": true, "action": "wake"}

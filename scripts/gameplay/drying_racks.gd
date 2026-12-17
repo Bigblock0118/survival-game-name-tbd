@@ -22,13 +22,13 @@ static func is_rack_item(item_id: String) -> bool:
 
 
 static func hangs(item_id: String) -> bool:
-	return (cfg().get("rack_items", []) as Array).has(item_id) or dries(item_id) or Smoking.smokes(item_id)
+	return (cfg().get("rack_items", []) as Array).has(item_id) or dries(item_id) or Smoking.smokes(item_id) or Clothing.holds_wet(item_id)
 
 
 ## Hangs one by one and is stepped by dry_food (food, hides): each piece
 ## keeps its own drying, smoking and spoiling.
 static func _single(item_id: String) -> bool:
-	return dries(item_id) or Smoking.smokes(item_id) or Spoilage.perishable(item_id)
+	return dries(item_id) or Smoking.smokes(item_id) or Spoilage.perishable(item_id) or Clothing.holds_wet(item_id)
 
 
 ## Food that dries on the rack (M4: items.json dries_into).
@@ -83,7 +83,7 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 		return a._fail(pid, "Too far away.")
 	var item: String = st["item"]
 	if not hangs(item):
-		return a._fail(pid, "That doesn't go on a rack. Birch bark, scraped or brain-tanned hides and raw fish, meat, cattail roots or nettle tops do.")
+		return a._fail(pid, "That doesn't go on a rack. Birch bark, scraped or brain-tanned hides, wet fur or leather clothing and raw fish, meat, cattail roots or nettle tops do.")
 	if piece_count(e) >= max_pieces():
 		return a._fail(pid, "The rack is full (%d pieces)." % max_pieces())
 	var piece := Inventory.remove(inv, addr, 1)
@@ -168,12 +168,20 @@ static func dry_hours(item_id: String) -> float:
 ## faster in daylight under open sky and by a fire; it still spoils, more
 ## slowly (sunlight doesn't add to spoiling on a rack: it dries). True if anything finished drying or rotted.
 static func dry_food(a: GameAuthority, e: Dictionary, hours: float, now_h: float) -> bool:
+	# Wet fur and leather garments (M4.1 leftovers) dry fastest here.
+	var garments_dried := false
+	if hours > 0.0:
+		var near_fire := false
+		for f in a.entities.near(e["pos"], float(cfg()["radius_m"]), "fire"):
+			if Fires.warmth_at(f, e["pos"]) > 0.0:
+				near_fire = true
+		garments_dried = Clothing.rack_dry(e, hours, near_fire)
 	var food := []
 	for st in e["stacks"]:
 		if dries(st["item"]) or Spoilage.perishable(st["item"]):
 			food.append(st)
 	if food.is_empty() or hours <= 0.0:
-		return false
+		return garments_dried
 	var c := cfg()
 	var pos: Vector3 = e["pos"]
 	var warm := 0.0

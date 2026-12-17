@@ -773,6 +773,9 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 			for sp in lures[lid].get(key, {}):
 				if not (an.get("species", {}) as Dictionary).has(sp):
 					errors.append("animals.json lures %s: unknown species '%s'" % [lid, sp])
+	for sp in (an.get("drive_fences", {}) as Dictionary).get("turns", []):
+		if not (an.get("species", {}) as Dictionary).has(sp):
+			errors.append("animals.json drive_fences: unknown species '%s'" % sp)
 	for it in items:
 		var c: Dictionary = items[it].get("container", {})
 		for k in ["raid_mult", "sealed_raid_mult"]:
