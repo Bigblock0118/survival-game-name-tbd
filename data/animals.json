@@ -4,12 +4,12 @@
 	"_routes_about": "Habitual routes (Block, Q76): when an idle land animal sets off, with this chance it walks a leg of step_m toward water, or back toward cover once within at_water_m of water (cover: cover_m from water, or among 3+ trees for forest animals), choosing the step that gets closest, pulled toward worn trail ground by up to trail_pull_m. Otherwise it wanders.",
 	"routes": {"chance": 0.6, "step_m": 6.0, "at_water_m": 5.0, "cover_m": 25.0, "trail_pull_m": 3.0},
 	"spawn": {"radius_min_m": 24, "radius_max_m": 48, "despawn_m": 80, "check_s": 4.0, "tries": 8, "min_water_depth_m": 0.5, "shore_m": 4},
-	"_species_about": "hp: hit points. walk/run: m per second (the player walks 4.3 and sprints 6.8; land runners were slowed after the M6 playtest so a sprinting player can keep a fleeing deer in throwing range for a moment and get clear of a charging boar). flee_m: a player this close makes it run (rest_flee_mult times as close while resting outside active hours). active: [from, to] hours of day it moves about. size: [length, height, width] m. carcass: butchery steps when killed. Wolves: sense_m (finds a player), bite_damage health every bite_s within bite_m, fire_fear_m (keeps that far from a burning fire), gives up after taking flee_after_hits hits or below flee_hp share of hp. Batch 5 (first draft): habitat 'shore' is dry land within spawn.shore_m of water; a species with wide_water (pike, perch) keeps to the ponds and the river: at least two thirds of a 9 m square around it is water, which the narrow streams aren't. A species with 'charge' (the boar) turns on a player who hurts it or comes within charge_m: it runs at them and gores (bite_damage every bite_s within bite_m) until flee_after_hits hits or flee_hp, then runs.",
+	"_species_about": "lays (M4.1 leftovers, first draft): a live bird lays an egg item on the ground about every every_h game hours while not fleeing, unless 3 of them already lie within 4 m (no seasons yet). hp: hit points. walk/run: m per second (the player walks 4.3 and sprints 6.8; land runners were slowed after the M6 playtest so a sprinting player can keep a fleeing deer in throwing range for a moment and get clear of a charging boar). flee_m: a player this close makes it run (rest_flee_mult times as close while resting outside active hours). active: [from, to] hours of day it moves about. size: [length, height, width] m. carcass: butchery steps when killed. Wolves: sense_m (finds a player), bite_damage health every bite_s within bite_m, fire_fear_m (keeps that far from a burning fire), gives up after taking flee_after_hits hits or below flee_hp share of hp. Batch 5 (first draft): habitat 'shore' is dry land within spawn.shore_m of water; a species with wide_water (pike, perch) keeps to the ponds and the river: at least two thirds of a 9 m square around it is water, which the narrow streams aren't. A species with 'charge' (the boar) turns on a player who hurts it or comes within charge_m: it runs at them and gores (bite_damage every bite_s within bite_m) until flee_after_hits hits or flee_hp, then runs.",
 	"species": {
 		"hare": {"name": "Hare", "habitat": "open", "max_near": 3, "hp": 8, "walk": 1.0, "run": 7.0, "flee_m": 10.0, "rest_flee_mult": 0.4,
 			"active": [17, 9], "size": [0.5, 0.3, 0.22], "color": [0.55, 0.47, 0.36], "carcass": "hare"},
 		"grouse": {"name": "Grouse", "habitat": "forest", "max_near": 2, "hp": 5, "walk": 0.6, "run": 6.0, "flee_m": 4.0, "rest_flee_mult": 0.75,
-			"active": [5, 20], "size": [0.4, 0.3, 0.2], "color": [0.4, 0.32, 0.24], "carcass": "grouse"},
+			"active": [5, 20], "size": [0.4, 0.3, 0.2], "color": [0.4, 0.32, 0.24], "carcass": "grouse", "lays": {"item": "bird_egg", "every_h": 48}},
 		"trout": {"name": "Brown trout", "habitat": "water", "max_near": 4, "hp": 4, "walk": 0.5, "run": 3.0, "flee_m": 3.0, "rest_flee_mult": 0.7,
 			"active": [0, 24], "size": [0.35, 0.1, 0.08], "color": [0.48, 0.5, 0.42], "carcass": "trout"},
 		"pike": {"name": "Pike", "habitat": "water", "wide_water": true, "max_near": 1, "hp": 10, "walk": 0.4, "run": 4.0, "flee_m": 2.5, "rest_flee_mult": 0.7,
@@ -19,9 +19,9 @@
 		"eel": {"name": "Eel", "habitat": "water", "max_near": 2, "hp": 6, "walk": 0.3, "run": 2.0, "flee_m": 2.0, "rest_flee_mult": 0.5,
 			"active": [20, 6], "size": [0.7, 0.05, 0.05], "color": [0.3, 0.3, 0.22], "carcass": "eel"},
 		"duck": {"name": "Mallard", "habitat": "shore", "max_near": 3, "hp": 5, "walk": 0.5, "run": 5.0, "flee_m": 8.0, "rest_flee_mult": 0.6,
-			"active": [5, 21], "size": [0.5, 0.35, 0.25], "color": [0.45, 0.38, 0.3], "carcass": "duck"},
+			"active": [5, 21], "size": [0.5, 0.35, 0.25], "color": [0.45, 0.38, 0.3], "carcass": "duck", "lays": {"item": "bird_egg", "every_h": 36}},
 		"goose": {"name": "Greylag goose", "habitat": "shore", "max_near": 2, "hp": 12, "walk": 0.6, "run": 5.0, "flee_m": 12.0, "rest_flee_mult": 0.6,
-			"active": [5, 21], "size": [0.8, 0.65, 0.35], "color": [0.55, 0.52, 0.46], "carcass": "goose"},
+			"active": [5, 21], "size": [0.8, 0.65, 0.35], "color": [0.55, 0.52, 0.46], "carcass": "goose", "lays": {"item": "bird_egg", "every_h": 48}},
 		"beaver": {"name": "Beaver", "habitat": "shore", "max_near": 1, "hp": 25, "walk": 0.5, "run": 3.0, "flee_m": 6.0, "rest_flee_mult": 0.5,
 			"active": [18, 7], "size": [0.9, 0.35, 0.35], "color": [0.36, 0.26, 0.18], "carcass": "beaver"},
 		"red_deer": {"name": "Red deer", "habitat": "forest", "max_near": 2, "hp": 60, "walk": 1.2, "run": 7.5, "flee_m": 35.0, "rest_flee_mult": 0.6,
@@ -49,17 +49,17 @@
 			{"verb": "Gut", "swings": 2, "gives": []},
 			{"verb": "Joint", "swings": 2, "gives": [["meat_raw", 1], ["bone", 1]]}]},
 		"trout": {"spoils_as": "fish_raw", "steps": [
-			{"verb": "Gut", "swings": 2, "gives": [["fish_raw", 1]]}]},
+			{"verb": "Gut", "swings": 2, "gives": [["fish_raw", 1], ["fish_skin", 1]]}]},
 		"wolf": {"spoils_as": "meat_raw", "steps": [
-			{"verb": "Skin", "swings": 10, "gives": [["wolf_pelt", 1]]},
+			{"verb": "Skin", "swings": 10, "gives": [["wolf_pelt", 1], ["hide_scraps", 1]]},
 			{"verb": "Gut", "swings": 4, "gives": [["animal_fat", 1]]},
 			{"verb": "Joint", "swings": 10, "gives": [["meat_raw", 6], ["bone", 4], ["sinew", 2], ["animal_fat", 1], ["brains", 1]]}]},
 		"pike": {"spoils_as": "fish_raw", "steps": [
-			{"verb": "Gut", "swings": 3, "gives": [["fish_raw", 3], ["bone", 1]]}]},
+			{"verb": "Gut", "swings": 3, "gives": [["fish_raw", 3], ["bone", 1], ["fish_skin", 2]]}]},
 		"perch": {"spoils_as": "fish_raw", "steps": [
-			{"verb": "Gut", "swings": 2, "gives": [["fish_raw", 1]]}]},
+			{"verb": "Gut", "swings": 2, "gives": [["fish_raw", 1], ["fish_skin", 1]]}]},
 		"eel": {"spoils_as": "fish_raw", "steps": [
-			{"verb": "Gut", "swings": 3, "gives": [["fish_raw", 2], ["animal_fat", 1]]}]},
+			{"verb": "Gut", "swings": 3, "gives": [["fish_raw", 2], ["animal_fat", 1], ["fish_skin", 1]]}]},
 		"duck": {"spoils_as": "meat_raw", "steps": [
 			{"verb": "Pluck", "swings": 3, "gives": [["feathers", 10], ["down", 2]]},
 			{"verb": "Gut", "swings": 2, "gives": []},
@@ -71,19 +71,19 @@
 		"beaver": {"spoils_as": "meat_raw", "steps": [
 			{"verb": "Skin", "swings": 6, "gives": [["beaver_pelt", 1]]},
 			{"verb": "Gut", "swings": 3, "gives": [["animal_fat", 1], ["castoreum", 1]]},
-			{"verb": "Joint", "swings": 6, "gives": [["meat_raw", 3], ["bone", 2], ["sinew", 1], ["animal_fat", 1], ["brains", 1]]}]},
+			{"verb": "Joint", "swings": 6, "gives": [["meat_raw", 3], ["bone", 2], ["sinew", 1], ["animal_fat", 1], ["brains", 1], ["beaver_incisor", 2]]}]},
 		"red_deer": {"spoils_as": "meat_raw", "steps": [
-			{"verb": "Skin", "swings": 14, "gives": [["red_deer_hide", 1]]},
-			{"verb": "Gut", "swings": 6, "gives": [["animal_fat", 1]]},
-			{"verb": "Joint", "swings": 16, "gives": [["meat_raw", 12], ["bone", 8], ["sinew", 4], ["animal_fat", 1], ["brains", 1], ["antler", 1]]}]},
+			{"verb": "Skin", "swings": 14, "gives": [["red_deer_hide", 1], ["hide_scraps", 2]]},
+			{"verb": "Gut", "swings": 6, "gives": [["animal_fat", 1], ["bladder", 1], ["stomach", 1]]},
+			{"verb": "Joint", "swings": 16, "gives": [["meat_raw", 12], ["bone", 8], ["sinew", 4], ["animal_fat", 1], ["brains", 1], ["antler", 1], ["hooves", 4]]}]},
 		"roe_deer": {"spoils_as": "meat_raw", "steps": [
-			{"verb": "Skin", "swings": 8, "gives": [["roe_deer_hide", 1]]},
-			{"verb": "Gut", "swings": 4, "gives": []},
-			{"verb": "Joint", "swings": 10, "gives": [["meat_raw", 5], ["bone", 4], ["sinew", 2], ["animal_fat", 1], ["brains", 1]]}]},
+			{"verb": "Skin", "swings": 8, "gives": [["roe_deer_hide", 1], ["hide_scraps", 1]]},
+			{"verb": "Gut", "swings": 4, "gives": [["bladder", 1]]},
+			{"verb": "Joint", "swings": 10, "gives": [["meat_raw", 5], ["bone", 4], ["sinew", 2], ["animal_fat", 1], ["brains", 1], ["hooves", 4]]}]},
 		"boar": {"spoils_as": "meat_raw", "steps": [
-			{"verb": "Skin", "swings": 14, "gives": [["boar_hide", 1]]},
-			{"verb": "Gut", "swings": 6, "gives": [["animal_fat", 2]]},
-			{"verb": "Joint", "swings": 14, "gives": [["meat_raw", 10], ["bone", 6], ["sinew", 2], ["animal_fat", 2], ["brains", 1], ["boar_tusk", 2]]}]},
+			{"verb": "Skin", "swings": 14, "gives": [["boar_hide", 1], ["hide_scraps", 2]]},
+			{"verb": "Gut", "swings": 6, "gives": [["animal_fat", 2], ["bladder", 1], ["stomach", 1]]},
+			{"verb": "Joint", "swings": 14, "gives": [["meat_raw", 10], ["bone", 6], ["sinew", 2], ["animal_fat", 2], ["brains", 1], ["boar_tusk", 2], ["hooves", 4]]}]},
 		"fox": {"spoils_as": "meat_raw", "steps": [
 			{"verb": "Skin", "swings": 5, "gives": [["fox_pelt", 1]]},
 			{"verb": "Gut", "swings": 2, "gives": []},

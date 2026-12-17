@@ -592,6 +592,9 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 			var b := block_of(mc)
 			if Doors.is_openable(world.get_block(b.x, b.y, b.z)):
 				return Doors.toggle(self, pid, b)
+			if Farming.is_tilled(world.get_block(b.x, b.y, b.z)):
+				feedback.emit(pid, "Tilled soil. %s" % Farming.reading(self, b))
+				return {"ok": true, "action": "inspect"}
 			var grass := TallGrass.at_block(self, b)
 			var litter := LeafLitter.under_trees(self, b) and _in_reach(pid, micro_center(mc))
 			if grass >= 0.0 and _in_reach(pid, micro_center(mc)) and (TallGrass.yield_at(grass) > 0 or not litter):
@@ -634,6 +637,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Smokehouses.hang(self, pid, addr, target)
 	if Lights.wants(self, item, target):
 		return Lights.use(self, pid, addr, target)
+	if Farming.wants(self, item, target):
+		return Farming.use(self, pid, addr, target)
 	if target.get("kind", "") == "entity":
 		var fe := entities.get_entity(int(target["id"]))
 		if fe.get("type", "") == "fire":

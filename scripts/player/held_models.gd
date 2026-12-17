@@ -32,14 +32,15 @@ const FAT := ["detail.soft", Color(0.9, 0.86, 0.7), Color(1.0, 0.96, 0.8)]
 const LIMESTONE := ["surface.stone", Color(0.76, 0.72, 0.64), Color(1.05, 1.02, 0.95)]
 const ANTLER := ["detail.soft", Color(0.7, 0.62, 0.48), Color(0.8, 0.7, 0.54)]
 const TUSK := ["detail.soft", Color(0.9, 0.86, 0.74), Color(1.0, 0.96, 0.84)]
+const INCISOR := ["detail.soft", Color(0.8, 0.46, 0.2), Color(0.95, 0.58, 0.28)]
 
 
 static func has_model(tool_id: String) -> bool:
-	return MapModels.has_model(tool_id) or tool_id in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade",
+	return MapModels.has_model(tool_id) or tool_id in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "wooden_hoe",
 		"hammerstone", "stone_hand_axe", "hafted_stone_axe", "stone_knife", "tongs", "fire_drill", "bow_drill",
 		"wooden_mallet", "club", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush",
 		"stone_tipped_spear", "bow", "spear_thrower", "bone_awl", "bone_needle", "pressure_flaker",
-		"chert_flake", "mussel_shell", "pyrite", "antler_hammer", "harpoon", "tusk_scraper",
+		"chert_flake", "mussel_shell", "pyrite", "antler_hammer", "harpoon", "tusk_scraper", "incisor_chisel",
 		"bark_torch", "pitch_torch", "tallow_torch", "fat_lamp"]
 
 
@@ -78,6 +79,16 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 			blade.material_override = mat.call(WOOD)
 			blade.position = Vector3(0, 0.63, 0)
 			t.add_child(blade)
+		"wooden_hoe":
+			# One piece of a crooked branch: the shaft, and the blade carved
+			# from the side branch, standing out forward at the top.
+			seg(t, Vector3(0, -0.26, 0), Vector3(0, 0.62, 0), 0.018, 0.02, mat.call(PEELED), 10)
+			var hb := MeshInstance3D.new()
+			hb.mesh = lens(paddle(0.09, 0.17), 0.022, false, 0)
+			hb.material_override = mat.call(WOOD)
+			hb.rotation_degrees = Vector3(80, 0, 0)
+			hb.position = Vector3(0, 0.6, 0.1)
+			t.add_child(hb)
 		"hammerstone":
 			# A rounded river cobble, its striking ends pecked rough and pale.
 			t.rotation_degrees = Vector3(-15, 0, 20)
@@ -137,6 +148,13 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 			t.add_child(blade)
 			pitch_blob(t, Vector3(0, 0.06, 0), 0.0165, mat.call(PITCH))
 			lash(t, Vector3(0, 0.045, 0), Vector3.UP, 0.018, 0.03, 5, mat.call(CORD))
+		"incisor_chisel":
+			# A beaver's orange incisor set in a split stick and bound.
+			t.rotation_degrees = Vector3(-60, 0, 0)
+			seg(t, Vector3(0, -0.09, 0), Vector3(0, 0.05, 0), 0.013, 0.014, mat.call(PEELED), 10)
+			var tooth := seg(t, Vector3(0, 0.04, 0), Vector3(0, 0.1, 0.006), 0.007, 0.006, mat.call(INCISOR), 6)
+			tooth.scale = Vector3(1.0, 1.0, 0.6)
+			lash(t, Vector3(0, 0.035, 0), Vector3.UP, 0.015, 0.025, 4, mat.call(SINEW))
 		"wooden_mallet":
 			# One piece of hardwood: a thick head left on a carved-down handle.
 			t.rotation_degrees = Vector3(-30, 0, 0)

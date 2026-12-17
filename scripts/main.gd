@@ -356,6 +356,9 @@ func _option_changed(section: String, _key: String) -> void:
 				apply_graphics()
 		"sound":
 			GameSettings.apply_audio()
+		"gameplay":
+			if _key == "hints" and ProgressHints.on():
+				hints.show_hidden()   # turning hints on again shows the hidden ones
 
 
 func _notification(what: int) -> void:
@@ -418,6 +421,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_debug_action("benchmark")
 		KEY_T:
 			debug_menu.skip_hours(1.0)
+		KEY_H:
+			if not _menu_open and _hint_id != "":
+				hints.dismiss(_hint_id)
 
 
 ## Debug and game actions shared by the hotkeys and the debug menu.
@@ -574,6 +580,9 @@ func _quickload() -> void:
 
 
 var _structure_t := 0.0   # seconds until the HUD's structure class is checked again
+var _structure := {}      # the last structure class where the local player stands
+var hints := ProgressHints.new()   # next-step hints for the local player (H hides one)
+var _hint_id := ""
 
 
 func _process(delta: float) -> void:
@@ -593,7 +602,8 @@ func _process(delta: float) -> void:
 	_structure_t -= delta
 	if _structure_t <= 0.0:
 		_structure_t = 0.5
-		hud.set_structure(Shelters.evaluate(world, authority.players[local_pid]["pos"]))
+		_structure = Shelters.evaluate(world, authority.players[local_pid]["pos"])
+		hud.set_structure(_structure)
 
 
 func _update_lighting() -> void:
@@ -621,6 +631,9 @@ func _update_hud() -> void:
 	hud.set_status(HudStatus.badges(v, authority.felt_c(local_pid), authority.warmth_breakdown(local_pid), authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn, bool(authority.players.get(local_pid, {}).get("smoky", false))))
 	var info := _target_info()
 	hud.set_target(info[0], info[1], info[2])
+	var hint := hints.hint(ProgressHints.facts(authority, local_pid, player.target, _structure))
+	_hint_id = str(hint.get("id", ""))
+	hud.set_hint(str(hint.get("text", "")))
 	hud.set_progress(maxf(Maps.work_progress(authority, local_pid), authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))
 	hud.set_minimap(Maps.minimap_view(authority, local_pid))
 	if hud.perf_visible():
@@ -707,6 +720,13 @@ func _target_info() -> Array:
 			"plant":
 				var pd := GameData.plant(e["species"])
 				title = str(pd.get("name", e["species"]))
+				if bool(e.get("crop", false)):
+					info = Farming.crop_info(authority, e)
+					acts.append(["E", "Harvest it" if float(e.get("g", 0.0)) >= 1.0 else "Still growing (%d%%)" % roundi(100.0 * float(e.get("g", 0.0))), float(e.get("g", 0.0)) >= 1.0])
+					var crmb := _rmb_action(t)
+					if not crmb.is_empty():
+						acts.append(crmb)
+					return [title, info, acts]
 				var pg := PackedStringArray()
 				for g in Gathering.plant_gives(e):
 					pg.append("%d %s" % [int(g["count"]), ItemDefs.item_name(g["item"]).to_lower()])
@@ -899,6 +919,8 @@ func _target_info() -> Array:
 	var mc: Vector3i = t["micro"]
 	var bm := world.get_block(mc.x >> 1, mc.y >> 1, mc.z >> 1)
 	title = VoxelDefs.material_name(m)
+	if Farming.is_tilled(bm):
+		info = Farming.reading(authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1))
 	var grass_g := TallGrass.at_block(authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1))
 	if grass_g >= 0.0:
 		title = "Tall grass on %s" % VoxelDefs.material_name(bm).to_lower()
@@ -971,6 +993,8 @@ func _rmb_action(t: Dictionary) -> Array:
 	var name := ItemDefs.item_name(item).to_lower()
 	if Lights.wants(authority, item, t):
 		return _light_hint(t, st)
+	if Farming.wants(authority, item, t):
+		return Farming.hint(authority, item, t)
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "fire":
 		var fe := entities.get_entity(t["id"])
 		if FireHardening.hardenable(item):
@@ -1018,7 +1042,7 @@ func _rmb_action(t: Dictionary) -> Array:
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "mortar":
 		if Mortars.grinds(item):
 			return ["RMB", "Put the %s in the mortar" % name, Mortars.loaded(entities.get_entity(t["id"])) < Mortars.MAX_LOAD]
-		return ["RMB", "Only acorns, dried cattail roots and red ochre grind in the mortar", false]
+		return ["RMB", "Only acorns, dried cattail roots, cereal ears and grain, and red ochre grind in the mortar", false]
 	if Smokehouses.wants_hang(authority, item, t):
 		return ["RMB", "Hang a cord from the beam (food hung on it smokes fastest in a smokehouse)", true]
 	if Storage.wants_pit(authority, local_pid, item, t):

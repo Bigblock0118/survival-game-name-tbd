@@ -103,6 +103,7 @@ func _run() -> void:
 	_test_planks_and_frames(_find_flat_site(310, 280))
 	_test_offhand_and_maps(_find_flat_site(340, 300))
 	_test_wild_foods()
+	load("res://tests/smoke_hints.gd").run(self)
 	_test_m41_hides(_find_flat_site(330, 240))
 	_test_m41_tool_forms(_find_flat_site(334, 232))
 	_test_m41_bone_working(_find_flat_site(346, 244))
@@ -114,6 +115,7 @@ func _run() -> void:
 	_test_m41_clothes(_find_flat_site(330, 240))
 	_test_m41_antler_and_more(_find_flat_site(330, 240))
 	_test_m41_camp_and_drive(_find_flat_site(330, 240))
+	_test_m41_last_bits()
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_swimming()
@@ -126,6 +128,7 @@ func _run() -> void:
 	_test_walls(_find_flat_site(150, 260))
 	load("res://tests/smoke_m5_stakes.gd").run(self, _find_flat_site(170, 280))
 	load("res://tests/smoke_m5_weir.gd").run(self)
+	load("res://tests/smoke_m5_farming.gd").run(self, _find_flat_site(230, 330))
 	_test_rooms(_find_flat_site(200, 300))
 	_test_beams(_find_flat_site(260, 330))
 	_test_answered_trails(_find_flat_site(420, 300))
@@ -133,6 +136,7 @@ func _run() -> void:
 	_test_cellars(_find_flat_site(340, 140))
 	_test_smokehouses(_find_flat_site(380, 200))
 	load("res://tests/smoke_lights.gd").run(self, _find_flat_site(420, 220))
+	load("res://tests/smoke_guide.gd").run(self)
 	load("res://tests/smoke_storage_place.gd").run(self, _find_flat_site(440, 160))
 	load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))
 	report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(site) + Vector3(40, 0, 40), 200)
@@ -2853,10 +2857,11 @@ func _test_guide() -> void:
 	check(raw.is_empty(), "no guide page shows an unexpanded {token} %s" % str(raw))
 	for id in ["first_day", "workpieces", "quality", "curing", "climate", "temperature", "food", "water", "death"]:
 		check(GuideBook.exists("entry:" + id), "the guide has a page on %s" % id)
-	check(not GuideBook.planned("entry:first_day") and not GuideBook.planned("entry:fire") and GuideBook.planned("entry:shelter"),
-		"built systems read as built (M4 fire included), unbuilt ones (shelter) as planned")
-	check(GuideBook.plain("entry:shelter").begins_with("Not in the game yet") and not GuideBook.plain("entry:fire").begins_with("Not in the game yet"),
-		"only planned pages open with the 'not in the game yet' banner")
+	# Shelter was the last planned page; M5 built it (the guide update rewrote it).
+	check(not GuideBook.planned("entry:first_day") and not GuideBook.planned("entry:fire") and not GuideBook.planned("entry:shelter"),
+		"built systems read as built (M4 fire and M5 shelter included)")
+	check(not GuideBook.plain("entry:shelter").begins_with("Not in the game yet") and not GuideBook.plain("entry:fire").begins_with("Not in the game yet"),
+		"built pages don't open with the 'not in the game yet' banner")
 	check(GuideBook.search("wet").has("entry:temperature"), "searching 'wet' finds the temperature page")
 	var b := Survival.cfg("body")
 	check(GuideBook.plain("entry:temperature").contains("below %.0f °C" % float(b["fatal_below"])), "the body temperature page takes its death threshold from survival.json")
@@ -6653,7 +6658,8 @@ func _test_m41_animals(site: Vector3i) -> void:
 	for i in Butchery.swings_needed(old, "chert_flake"):
 		tick(5000)
 		r = authority.request_swing(1, {"kind": "entity", "id": oid})
-	check(authority.count_item(1, "rotten_food") == 1 and authority.count_item(1, "fish_raw") == 0, "a rotten trout guts into rotten food")
+	check(authority.count_item(1, "rotten_food") == 2 and authority.count_item(1, "fish_raw") == 0 and authority.count_item(1, "fish_skin") == 0,
+		"a rotten trout guts into rotten food (its flesh and its skin)")
 	# Throw a throwing stick at a hare 6 m off.
 	_clear_inv()
 	authority.give_stack(1, Quality.make_stack("throwing_stick"))
@@ -8599,6 +8605,52 @@ func _test_m41_antler_and_more(site: Vector3i) -> void:
 	_clear_inv()
 	_put_player(saved_pos)
 	authority.survival_frozen = false
+
+
+func _test_m41_last_bits() -> void:
+	print("-- M4.1 last bits: hide glue, bladders and stomachs, incisor chisel, bird eggs, down bedroll")
+	var rd := _gives_of("red_deer")
+	check(rd.get("bladder", 0) == 1 and rd.get("stomach", 0) == 1 and rd.get("hooves", 0) == 4 and rd.get("hide_scraps", 0) > 0
+		and _gives_of("beaver").get("beaver_incisor", 0) == 2 and _gives_of("trout").get("fish_skin", 0) == 1,
+		"butchery gives bladders, stomachs, hooves, hide scraps, beaver incisors and fish skin")
+	var glue_ok := true
+	for src in ["fish_skin", "hooves", "hide_scraps"]:
+		glue_ok = glue_ok and str(GameData.item(src).get("boils_into", "")) == "hide_glue"
+	check(glue_ok, "fish skin, hooves and hide scraps boil into hide glue")
+	var glued := false
+	for sg in GameData.recipe("hafted_stone_axe")["stages"]:
+		for alt in (sg as Dictionary).get("alt", []):
+			if (alt["uses"] as Dictionary).has("hide_glue") and float(alt["glue"]) > float(sg.get("glue", 1.0)):
+				glued = true
+	check(glued, "hide glue can glue a hafted head, better than spruce pitch")
+	var flask := Crafting.output_stack({"src": Quality.make_stack("bladder"), "recipe": "bladder_flask", "taken": {}, "surface": "ground"}, {}, "", 50.0)
+	check(flask.get("item", "") == "bladder_flask" and WaterContainers.holds_water("bladder_flask") and WaterContainers.capacity("bladder_flask") > WaterContainers.capacity("bark_container"),
+		"a bladder ties into a flask that holds more than a bark container")
+	var paunch := Crafting.output_stack({"src": Quality.make_stack("stomach"), "recipe": "paunch_bag", "taken": {}, "surface": "ground"}, {}, "chert_flake", 50.0)
+	check(paunch.get("item", "") == "paunch_bag" and HotStones.is_vessel_item("paunch_bag"), "a stomach becomes a paunch bag for hot-stone boiling")
+	var ch := Crafting.output_stack({"src": Quality.make_stack("beaver_incisor"), "recipe": "incisor_chisel", "taken": {}, "surface": "wood"}, {}, "chert_flake", 50.0)
+	check(ch.get("item", "") == "incisor_chisel" and HeldModels.has_model("incisor_chisel")
+		and Crafting.strike_seconds({"tool": "carve", "seconds": 1.0}, "incisor_chisel", 50.0) < Crafting.strike_seconds({"tool": "carve", "seconds": 1.0}, "stone_knife", 50.0),
+		"a beaver incisor chisel carves faster than a stone knife")
+	var bed := Crafting.output_stack({"src": Quality.make_stack("leather"), "recipe": "down_bedroll", "taken": {}, "surface": "ground"}, {}, "chert_flake", 50.0)
+	check(bed.get("item", "") == "down_bedroll" and ItemDefs.places_shape("down_bedroll") >= 0
+		and float(GameData.item("down_bedroll")["bedding_c"]) > float(GameData.item("woven_mat")["bedding_c"]), "a down bedroll is the warmest bedding")
+	# A live duck lays an egg now and then, but doesn't pile them up.
+	var duck := Animals.make("duck", Vector3(authority.players[1]["pos"]))
+	duck["id"] = -1
+	var lcfg: Dictionary = Animals.spec("duck")["lays"]
+	check(Animals.lay(authority, duck, lcfg) == -1 and float(duck["lay_h"]) > clock.hours, "a bird seen for the first time lays later")
+	var saved_h := clock.hours
+	var eggs: Array[int] = []
+	for i in 4:
+		clock.hours = float(duck["lay_h"]) + 0.01
+		var eid := Animals.lay(authority, duck, lcfg)
+		if eid >= 0:
+			eggs.append(eid)
+	check(eggs.size() == 3 and str(entities.get_entity(eggs[0]).get("item", "")) == "bird_egg", "a duck lays eggs on the ground, at most 3 in one spot (%d)" % eggs.size())
+	for eid in eggs:
+		entities.remove(eid)
+	clock.hours = saved_h
 
 
 func _test_m41_camp_and_drive(site: Vector3i) -> void:
