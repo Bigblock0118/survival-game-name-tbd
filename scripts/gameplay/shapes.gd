@@ -14,6 +14,12 @@ extends RefCounted
 ## a stack of parts comes down one after another.
 ## The authority's request_place, request_swing and the settling waves
 ## forward here; these helpers change the world only through the authority.
+##
+## Walls and openings (M5 PR 1): a type with a 'facing' property is turned to
+## face away from the player when placed (a wall panel spans across your
+## view). A type with 'half' is two blocks tall (doors): both halves are
+## placed, taken down and fall together, and the item is kept on the lower
+## half. Opening and closing is in Doors.
 
 const DATA_KEY := "item"
 
@@ -35,24 +41,82 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 		return a._fail(pid, "Can't place that in water yet.")
 	if cur != VoxelDefs.AIR:
 		return a._fail(pid, "%s needs a clear %s space." % [ItemDefs.item_name(item), Units.length(1.0, 0)])
-	var s := ItemDefs.places_shape(item)
+	var center := Vector3(b) + Vector3(0.5, 0.5, 0.5)
+	var s := state_for(ItemDefs.places_shape(item), center - (a.players[pid]["pos"] as Vector3))
+	var tall := BlockRegistry.property(s, "half") == "lower"
+	if tall:
+		if not world.in_bounds_block(b.x, b.y + 1, b.z) or world.get_block(b.x, b.y + 1, b.z) != VoxelDefs.AIR:
+			return a._fail(pid, "%s needs %s of clear height." % [ItemDefs.item_name(item), Units.length(2.0, 0)])
 	if not supported(world, b):
 		return a._fail(pid, "%s needs solid ground or a post under it." % ItemDefs.item_name(item))
-	var center := Vector3(b) + Vector3(0.5, 0.5, 0.5)
 	if not a._in_reach(pid, center):
 		return a._fail(pid, "Too far away.")
-	for sb in VoxelDefs.shape_boxes(s):
-		var why := Digging.blocked_by_bodies(a, AABB(Vector3(b) + sb.position, sb.size))
-		if why != "":
-			return a._fail(pid, why)
+	var parts := [[b, s]]
+	if tall:
+		parts.append([b + Vector3i.UP, partner_state(s)])
+	for pt in parts:
+		for sb in VoxelDefs.shape_boxes(pt[1]):
+			var why := Digging.blocked_by_bodies(a, AABB(Vector3(pt[0]) + sb.position, sb.size))
+			if why != "":
+				return a._fail(pid, why)
 	var st = Inventory.get_slot(a.inventory(pid), addr)
 	var one: Dictionary = (st as Dictionary).duplicate(true)
 	one["n"] = 1
 	Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)
 	world.set_block(b.x, b.y, b.z, s)
+	if tall:
+		world.set_block(b.x, b.y + 1, b.z, partner_state(s))
 	world.set_block_data(b, DATA_KEY, one, a.clock.hours)
 	return {"ok": true, "action": "place", "block": b, "position": center, "shape": s}
+
+
+## The state of shape type `first` (its first state) turned to face along
+## `look` (from the player to the block): a panel spans across the view.
+static func state_for(first: int, look: Vector3) -> int:
+	var tn := BlockRegistry.type_name(first)
+	if BlockRegistry.property(first, "facing") == "":
+		return first
+	var facing := "north"
+	if absf(look.x) > absf(look.z):
+		facing = "east" if look.x > 0.0 else "west"
+	else:
+		facing = "south" if look.z > 0.0 else "north"
+	var vals := {"facing": facing}
+	if BlockRegistry.property(first, "half") != "":
+		vals["half"] = "lower"
+	var st := BlockRegistry.state_of(tn, vals)
+	return st if st >= 0 else first
+
+
+## Other half of a two-block piece in state s (same facing and open state).
+static func partner_state(s: int) -> int:
+	var h := BlockRegistry.property(s, "half")
+	if h == "":
+		return -1
+	var vals := {"half": "upper" if h == "lower" else "lower"}
+	for p in ["facing", "open"]:
+		var v := BlockRegistry.property(s, p)
+		if v != "":
+			vals[p] = v
+	return BlockRegistry.state_of(BlockRegistry.type_name(s), vals)
+
+
+## Block of the other half of a two-block piece at b (state s), or b itself
+## when s is a one-block piece or the other half is missing.
+static func partner_block(world: VoxelWorld, b: Vector3i, s: int) -> Vector3i:
+	var h := BlockRegistry.property(s, "half")
+	if h == "":
+		return b
+	var o := b + (Vector3i.UP if h == "lower" else Vector3i.DOWN)
+	if world.in_bounds_block(o.x, o.y, o.z) and BlockRegistry.type_name(world.get_block(o.x, o.y, o.z)) == BlockRegistry.type_name(s):
+		return o
+	return b
+
+
+## Lower (item-keeping) block of the piece at b.
+static func base_block(world: VoxelWorld, b: Vector3i, s: int) -> Vector3i:
+	return partner_block(world, b, s) if BlockRegistry.property(s, "half") == "upper" else b
 
 
 ## A swing at a shape takes it down whole, by hand or with any tool, and
@@ -68,6 +132,8 @@ static func take_down(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 		return a._fail(pid, "Too far away.")
 	if not a._rate_ok(pid, 0.5):
 		return {"ok": false, "reason": "rate"}
+	b = base_block(world, b, s)
+	s = world.get_block(b.x, b.y, b.z)
 	var st := _stack_of(world, b, s)
 	_remove(a, b)
 	var res := {"ok": true, "action": "take_down", "block": b, "material": s, "item": st["item"], "completed": true}
@@ -98,6 +164,8 @@ static func settle(a: GameAuthority, c: Vector3i) -> bool:
 	var s := world.get_block(b.x, b.y, b.z)
 	if not VoxelDefs.is_shape(s) or supported(world, b):
 		return false
+	b = base_block(world, b, s)
+	s = world.get_block(b.x, b.y, b.z)
 	var st := _stack_of(world, b, s)
 	_remove(a, b)
 	_drop(a, b, st)
@@ -119,6 +187,13 @@ static func _stack_of(world: VoxelWorld, b: Vector3i, s: int) -> Dictionary:
 
 
 static func _remove(a: GameAuthority, b: Vector3i) -> void:
+	var o := partner_block(a.world, b, a.world.get_block(b.x, b.y, b.z))
+	if o != b:
+		_remove_one(a, o)
+	_remove_one(a, b)
+
+
+static func _remove_one(a: GameAuthority, b: Vector3i) -> void:
 	a.world.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
 	# What stood on it is checked next wave (and items resting on it settle).
 	for ci in VoxelDefs.MICRO_CELLS:
