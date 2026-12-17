@@ -1,0 +1,204 @@
+class_name OptionsPanel
+extends PanelContainer
+## Esc → Options... (asked for by Block, playtest notes 2026-12-17; first
+## draft): tabs for graphics, sound, accessibility and gameplay, built from
+## GameSettings.OPTIONS. Every change is saved at once and announced with
+## `changed`; main applies it. Units and HUD size (their own classes) sit
+## under Accessibility. Centred on the screen whatever its size or the HUD size.
+
+signal changed(section: String, key: String)
+signal closed
+
+const TABS := [["graphics", "Graphics"], ["sound", "Sound"], ["accessibility", "Accessibility"], ["gameplay", "Gameplay"]]
+
+var persist := true       # tests set false so the settings file is never touched
+var _tabs: TabContainer
+var _rows := {}           # "section/key" -> [control, value Label or null]
+var _units: Button
+var _hud_size: Button
+
+
+func _init() -> void:
+	name = "OptionsPanel"
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_theme_stylebox_override("panel", HUD.panel_style(Color(0.07, 0.07, 0.06, 0.95)))
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	box.custom_minimum_size = Vector2(520, 0)
+	add_child(box)
+	var title := Label.new()
+	title.text = "Options"
+	title.add_theme_font_size_override("font_size", 20)
+	box.add_child(title)
+	_tabs = TabContainer.new()
+	_tabs.custom_minimum_size = Vector2(520, 360)
+	box.add_child(_tabs)
+	for t in TABS:
+		var grid := GridContainer.new()
+		grid.name = t[1]
+		grid.columns = 3
+		grid.add_theme_constant_override("h_separation", 12)
+		grid.add_theme_constant_override("v_separation", 8)
+		_tabs.add_child(grid)
+		for o in GameSettings.OPTIONS:
+			if o[0] == t[0]:
+				_add_row(grid, o)
+		if t[0] == "accessibility":
+			_units = _button_row(grid, "Units", func():
+				Units.set_imperial(not Units.imperial(), persist)
+				refresh()
+				changed.emit("accessibility", "units"))
+			_hud_size = _button_row(grid, "HUD size", func():
+				UiScale.set_value(UiScale.next_step(), persist)
+				UiScale.apply(get_tree().root if is_inside_tree() else null)
+				refresh()
+				changed.emit("accessibility", "hud_size"))
+	var brow := HBoxContainer.new()
+	brow.add_theme_constant_override("separation", 8)
+	box.add_child(brow)
+	var reset := Button.new()
+	reset.text = "Reset to defaults"
+	reset.pressed.connect(reset_all)
+	brow.add_child(reset)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	brow.add_child(spacer)
+	var back := Button.new()
+	back.text = "Back"
+	back.pressed.connect(close)
+	brow.add_child(back)
+	visible = false
+
+
+func _add_row(grid: GridContainer, o: Array) -> void:
+	var k := "%s/%s" % [o[0], o[1]]
+	var l := Label.new()
+	l.text = o[5]
+	l.custom_minimum_size = Vector2(190, 0)
+	grid.add_child(l)
+	var ctl: Control
+	var val: Label = null
+	match String(o[3]):
+		"bool":
+			var cb := CheckButton.new()
+			cb.toggled.connect(func(on): _apply_option(o, on))
+			ctl = cb
+		"choice":
+			var ob := OptionButton.new()
+			ob.item_selected.connect(func(i): _apply_option(o, o[4][i]))
+			ctl = ob
+		"range":
+			var s := HSlider.new()
+			var r: Array = o[4]
+			s.min_value = float(r[0])
+			s.max_value = float(r[1])
+			s.step = float(r[2])
+			s.custom_minimum_size = Vector2(200, 0)
+			s.value_changed.connect(func(v): _apply_option(o, v))
+			ctl = s
+	ctl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_child(ctl)
+	val = Label.new()
+	val.custom_minimum_size = Vector2(90, 0)
+	grid.add_child(val)
+	_rows[k] = [ctl, val]
+
+
+func _button_row(grid: GridContainer, text: String, on_press: Callable) -> Button:
+	var l := Label.new()
+	l.text = text
+	grid.add_child(l)
+	var b := Button.new()
+	b.pressed.connect(on_press)
+	grid.add_child(b)
+	grid.add_child(Control.new())
+	return b
+
+
+var _refreshing := false
+
+
+func _apply_option(o: Array, v: Variant) -> void:
+	if _refreshing:
+		return
+	if o[0] == "graphics" and o[1] == "preset":
+		if int(v) >= 0:
+			GameSettings.use_preset(int(v), persist)
+	else:
+		GameSettings.set_value(o[0], o[1], v, persist)
+	refresh()
+	changed.emit(o[0], o[1])
+
+
+## Show every control at its stored value.
+func refresh() -> void:
+	_refreshing = true
+	for o in GameSettings.OPTIONS:
+		var row: Array = _rows["%s/%s" % [o[0], o[1]]]
+		var v: Variant = GameSettings.get_value(o[0], o[1])
+		var ctl: Control = row[0]
+		if ctl is CheckButton:
+			(ctl as CheckButton).set_pressed_no_signal(bool(v))
+		elif ctl is OptionButton:
+			var ob := ctl as OptionButton
+			if ob.item_count == 0:
+				for c in o[4]:
+					ob.add_item(_choice_text(o, c))
+			var idx: int = (o[4] as Array).find(v)
+			ob.select(idx)
+		elif ctl is HSlider:
+			(ctl as HSlider).set_value_no_signal(float(v))
+		(row[1] as Label).text = "" if ctl is OptionButton else GameSettings.value_text(o[0], o[1])
+	_units.text = Units.setting_name()
+	_hud_size.text = UiScale.setting_name()
+	_refreshing = false
+
+
+## How one choice reads in its drop-down.
+static func _choice_text(o: Array, c: Variant) -> String:
+	match "%s/%s" % [o[0], o[1]]:
+		"graphics/preset":
+			return GameSettings.PRESET_NAMES[int(c)] if int(c) >= 0 else "Custom"
+		"graphics/msaa":
+			return "Off" if int(c) == 0 else "%dx MSAA" % int(c)
+		"graphics/window":
+			return {"windowed": "Windowed", "fullscreen": "Fullscreen", "borderless": "Borderless fullscreen"}[c]
+		"graphics/max_fps":
+			return "No limit" if int(c) == 0 else "%d fps" % int(c)
+		"gameplay/autosave_min":
+			return "Off" if int(c) == 0 else "Every %d min" % int(c)
+	return str(c)
+
+
+func reset_all() -> void:
+	GameSettings.reset(persist)
+	refresh()
+	for o in GameSettings.OPTIONS:
+		changed.emit(o[0], o[1])
+
+
+func open() -> void:
+	refresh()
+	visible = true
+	_center()
+
+
+func close() -> void:
+	visible = false
+	closed.emit()
+
+
+## The control for an option (tests drive the menu through it).
+func control(section: String, key: String) -> Control:
+	return _rows["%s/%s" % [section, key]][0]
+
+
+func _process(_delta: float) -> void:
+	if visible:
+		_center()
+
+
+func _center() -> void:
+	size = get_combined_minimum_size()
+	var vs := get_viewport_rect().size if is_inside_tree() else Vector2(1280, 720)
+	position = ((vs - size) * 0.5).round()

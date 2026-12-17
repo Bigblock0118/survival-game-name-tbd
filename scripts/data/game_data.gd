@@ -21,7 +21,8 @@ const GUIDE_PATH := "res://data/guide.json"
 const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", "surfaces", "mistakes", "fracture", "carry",
 	"flaws", "salvage", "repair", "skill",
 	"climate", "comfort", "body_stages", "wetness", "water", "energy", "diet", "foods", "rest", "respawn",
-	"fuel", "tinder", "fire_heat", "kindling", "splitting", "woodpile", "ash", "boiling", "hot_stones", "hardening"]
+	"fuel", "tinder", "fire_heat", "kindling", "splitting", "woodpile", "ash", "boiling", "hot_stones", "hardening",
+	"wild_plants", "animals", "traps", "shelter_classes", "lights", "map_tiers"]
 const SURVIVAL_PATH := "res://data/survival.json"
 const FIRE_PATH := "res://data/fire.json"
 const PLANTS_PATH := "res://data/plants.json"
@@ -29,13 +30,14 @@ const ANIMALS_PATH := "res://data/animals.json"
 const FORMS_PATH := "res://data/tool_forms.json"
 const MAPS_PATH := "res://data/maps.json"
 const SOIL_PATH := "res://data/soil.json"
+const SOUND_PATH := "res://data/sound.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste", "clothing", "ammo"]
 ## Block's wear slots (M4.1 hide work). "back" is the worn container.
 const WEAR_SLOTS := ["hat", "face", "shirt", "jacket", "belt", "pants", "gloves", "shoes", "back"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
 const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage", "water", "shelter"]
-const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush", "stitch", "flake", "shoot"]
+const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush", "stitch", "flake", "shoot", "till"]
 const CRAFT_TOOLS := ["", "knap", "carve", "chop", "drive", "scrape", "brush", "stitch", "flake"]
 const RECIPE_KINDS := ["pattern", "steps", "repair", "weave"]
 
@@ -67,6 +69,7 @@ static func reload_data() -> bool:
 	var tf := _read(FORMS_PATH, errors)
 	var mp := _read(MAPS_PATH, errors)
 	var so := _read(SOIL_PATH, errors)
+	var sd := _read(SOUND_PATH, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
 		"conditions": m.get("conditions", {}), "roles": m.get("roles", {}),
@@ -85,15 +88,22 @@ static func reload_data() -> bool:
 		"forms": tf,
 		"maps": mp,
 		"soil": so,
+		"sound": sd,
 		"errors": errors,
 	}
 	Engine.set_meta(META, db)
 	_validate(db, errors)
 	_validate_blocks(db, errors)
 	_validate_soil(db, errors)
+	_validate_sound(db, errors)
 	for e in errors:
 		push_warning("GameData: " + e)
 	return errors.is_empty()
+
+
+## Ambient sound tuning (data/sound.json, Ambience).
+static func sound() -> Dictionary:
+	return _db()["sound"]
 
 
 static func errors() -> Array[String]:
@@ -326,6 +336,9 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	for iid in test_kit.get("ground", []):
 		if not items.has(iid):
 			_err.call("test_kit", "unknown item '%s'" % iid)
+	for be in test_kit.get("building", []):
+		if not (be is Array) or (be as Array).size() != 2 or not items.has(str(be[0])) or int(be[1]) < 1:
+			_err.call("test_kit", "building: bad entry '%s'" % str(be))
 	for cat in db["curing"]:
 		var cr: Dictionary = db["curing"][cat]
 		if not conditions.has(cat) or not conditions[cat].has(cr.get("from", "")) or not conditions[cat].has(cr.get("to", "")):
@@ -468,6 +481,8 @@ static func _validate_guide(db: Dictionary, errors: Array[String]) -> void:
 					ok = GUIDE_AUTOS.has(id)
 				"c", "dc", "m":
 					ok = id.is_valid_int()
+				"img":
+					ok = ResourceLoader.exists(GuideBook.image_path(id))
 			if not ok:
 				errors.append("guide: '{%s:%s}' points at nothing" % [kind, id])
 
@@ -803,6 +818,9 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	for k in ["damage_q_min", "sure_share", "far_chance", "moving_mult"]:
 		if not an.get("hunting", {}).has(k):
 			errors.append("animals.json hunting: missing '%s'" % k)
+	for k in ["hand_damage", "hand_swing", "base", "per_kg", "max", "edge_bonus", "swing_s", "swing_per_kg", "swing_max"]:
+		if not an.get("hunting", {}).get("improvised", {}).has(k):
+			errors.append("animals.json hunting improvised: missing '%s'" % k)
 	var rd: Dictionary = an.get("raiders", {})
 	for k in ["base_chance", "fire_m", "fire_mult", "player_m"]:
 		if not rd.has(k):
@@ -820,6 +838,10 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 			for sp in lures[lid].get(key, {}):
 				if not (an.get("species", {}) as Dictionary).has(sp):
 					errors.append("animals.json lures %s: unknown species '%s'" % [lid, sp])
+	for sp in an.get("species", {}):
+		var lays: Dictionary = an["species"][sp].get("lays", {})
+		if not lays.is_empty() and (not items.has(str(lays.get("item", ""))) or float(lays.get("every_h", 0.0)) <= 0.0):
+			errors.append("animals.json %s: lays needs a known item and every_h > 0" % sp)
 	for sp in (an.get("drive_fences", {}) as Dictionary).get("turns", []):
 		if not (an.get("species", {}) as Dictionary).has(sp):
 			errors.append("animals.json drive_fences: unknown species '%s'" % sp)
@@ -871,6 +893,37 @@ static func _validate_maps(db: Dictionary, errors: Array[String]) -> void:
 					errors.append("%s: touch needs '%s' is not a crafting action" % [w, n])
 		if float(d.get("death_q_loss", 0.0)) < 0.0:
 			errors.append("%s: death_q_loss can't be below 0" % w)
+
+
+## Ambient sound (data/sound.json): every named sound file exists and the
+## levels are in range.
+static func _validate_sound(db: Dictionary, errors: Array[String]) -> void:
+	var sd: Dictionary = db["sound"]
+	var files: Array = []
+	for sec in ["wind", "water", "birds", "owls", "fire"]:
+		if not sd.has(sec):
+			errors.append("sound.json: missing section '%s'" % sec)
+			continue
+		var d: Dictionary = sd[sec]
+		for k in d:
+			if String(k).ends_with("file"):
+				files.append(d[k])
+			elif String(k) == "files":
+				files.append_array(d[k])
+	for f in files:
+		if not ResourceLoader.exists("res://assets/sounds/ambient/%s.wav" % f):
+			errors.append("sound.json: no sound file assets/sounds/ambient/%s.wav" % f)
+	var w: Dictionary = sd.get("wind", {})
+	for cls in ["none", "covered", "partial", "shelter", "solid_shelter"]:
+		var v := float(w.get("structure", {}).get(cls, -1.0))
+		if v < 0.0 or v > 1.0:
+			errors.append("sound.json wind: structure share for '%s' must be 0 to 1" % cls)
+	var wt: Dictionary = sd.get("water", {})
+	if float(wt.get("far_m", 0.0)) <= float(wt.get("near_m", 0.0)):
+		errors.append("sound.json water: far_m must be above near_m")
+	for st in sd.get("fire", {}).get("stage_gain", {}):
+		if not FIRE_STAGES.has(st):
+			errors.append("sound.json fire: unknown stage '%s'" % st)
 
 
 static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:

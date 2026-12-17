@@ -3,8 +3,6 @@ extends Node3D
 ## handles global keys (pause, saves, quality presets, benchmark, debug time).
 
 const WORLD_SEED := 20261215
-const AUTOSAVE_SECONDS := 300.0
-const QUALITY_NAMES := ["Low", "Medium", "High"]
 
 var clock: GameClock
 var world: VoxelWorld
@@ -38,13 +36,17 @@ var remote_players: RemotePlayers
 var coop_panel: CoopPanel
 var local_pid := 1
 var _menu_open := false
+var ambience: Ambience
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	GameSettings.apply_audio()
+	GameSettings.apply_window(get_window())
 	_build_environment()
 	hud = HUD.new()
 	add_child(hud)
+	hud.options.changed.connect(_option_changed)
 	hud.resume_pressed.connect(func(): _set_paused(false))
 	hud.save_pressed.connect(_quicksave)
 	hud.load_pressed.connect(_quickload)
@@ -90,6 +92,9 @@ func _start_world() -> void:
 	player.position = spawn
 	player.yaw = PI * 0.5
 	player._apply_look()
+	ambience = Ambience.new()
+	add_child(ambience)
+	ambience.setup(authority, local_pid)
 	var grass_view := TallGrassView.new()
 	grass_view.setup(world, authority, player)
 	_pausable(grass_view)
@@ -119,14 +124,20 @@ func _start_world() -> void:
 	player.workpiece_opened.connect(_open_workpiece)
 	player.storage_opened.connect(_open_storage)
 	_start_net(launch)
-	apply_quality(quality)
+	apply_graphics()
 	hud.message("Early spring, day 1. You have nothing. F1 shows the controls, Tab opens the inventory, G the field guide.", 10.0)
-	hud.message("Look for fallen sticks under the trees, stones along the stream and chert nodules on the limestone hill to the east. G → \"Your first day\" walks you through the first tools.", 14.0)
-	hud.message("Right-click a stick or nodule onto a rock, stump or the ground, then press E on it to choose what to make. F6 opens the debug menu (test kit, items, time).", 16.0)
-	hud.message("Nights are near freezing. Watch your body heat, water, food and rest (top left). Drink at the stream with E; Z sleeps.", 18.0)
+	if GameSettings.get_value("gameplay", "start_tips"):
+		_start_tips()
 	for e in GameData.errors():
 		hud.message("DATA ERROR: " + e, 30.0)
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+## The first-day tips (Options → Gameplay → Tips at the start).
+func _start_tips() -> void:
+	hud.message("Look for fallen sticks under the trees, stones along the stream and chert nodules on the limestone hill to the east. G → \"Your first day\" walks you through the first tools.", 14.0)
+	hud.message("Right-click a stick or nodule onto a rock, stump or the ground, then press E on it to choose what to make. F6 opens the debug menu (test kit, items, time).", 16.0)
+	hud.message("Nights are near freezing. Watch your body heat, water, food and rest (top left). Drink at the stream with E; Z sleeps.", 18.0)
 
 
 # --- co-op (M6 playtest; NetSession does the networking) ---------------------
@@ -307,39 +318,54 @@ func _build_environment() -> void:
 
 
 func quality_name() -> String:
-	return QUALITY_NAMES[quality]
+	return GameSettings.preset_name()
 
 
-## Low: aimed at old/integrated GPUs. Medium: mid-range. High: your 4070 Ti.
-func apply_quality(q: int) -> void:
-	quality = q
+## F2 (debug): a graphics preset. Low: aimed at old/integrated GPUs. Medium:
+## mid-range. High: a recent card. `persist` false leaves the settings file.
+func apply_quality(q: int, persist := true) -> void:
+	GameSettings.use_preset(q, persist)
+	apply_graphics()
+
+
+## Apply every graphics option (GameSettings) to the scene.
+func apply_graphics() -> void:
+	quality = int(GameSettings.get_value("graphics", "preset"))
 	var vp := get_viewport()
-	var shadows := q > 0
-	match q:
-		0:
-			renderer.set_view_distance(96.0)
-			vp.msaa_3d = Viewport.MSAA_DISABLED
-			vp.scaling_3d_scale = 0.75
-			env.fog_density = 0.016
-			env.ssao_enabled = false
-		1:
-			renderer.set_view_distance(160.0)
-			vp.msaa_3d = Viewport.MSAA_2X
-			vp.scaling_3d_scale = 1.0
-			env.fog_density = 0.008
-			env.ssao_enabled = false
-			sun.directional_shadow_max_distance = 60.0
-		2:
-			renderer.set_view_distance(300.0)
-			vp.msaa_3d = Viewport.MSAA_4X
-			vp.scaling_3d_scale = 1.0
-			env.fog_density = 0.004
-			env.ssao_enabled = true
-			sun.directional_shadow_max_distance = 100.0
+	var view := float(GameSettings.get_value("graphics", "view_m"))
+	var shadows := bool(GameSettings.get_value("graphics", "shadows"))
+	renderer.set_view_distance(view)
+	vp.msaa_3d = GameSettings.msaa_mode(int(GameSettings.get_value("graphics", "msaa")))
+	vp.scaling_3d_scale = float(GameSettings.get_value("graphics", "render_scale")) / 100.0
+	env.fog_density = 1.25 / view   # 96 m: 0.013, 160 m: 0.008, 300 m: 0.004
+	env.ssao_enabled = bool(GameSettings.get_value("graphics", "ssao"))
+	sun.directional_shadow_max_distance = float(GameSettings.get_value("graphics", "shadow_m"))
 	sun.shadow_enabled = shadows
 	renderer.set_shadows(shadows)
 	views.set_shadows(shadows)
-	player.camera.far = renderer.view_distance + 20.0
+	player.camera.far = view + 20.0
+	player.camera.fov = float(GameSettings.get_value("graphics", "fov"))
+	GameSettings.apply_window(get_window())
+
+
+## An option changed in Esc → Options...
+func _option_changed(section: String, _key: String) -> void:
+	match section:
+		"graphics":
+			if renderer != null:
+				apply_graphics()
+		"sound":
+			GameSettings.apply_audio()
+		"gameplay":
+			if _key == "hints" and ProgressHints.on():
+				hints.show_hidden()   # turning hints on again shows the hidden ones
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		GameSettings.apply_audio(false)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		GameSettings.apply_audio(true)
 
 
 ## Tab toggles the inventory. Godot uses Tab to move focus between buttons,
@@ -359,7 +385,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	match event.keycode:
 		KEY_ESCAPE:
-			if guide_panel.visible:
+			if hud.options_open():
+				hud.options.close()
+			elif guide_panel.visible:
 				_close_guide()
 			elif inv_panel.visible or debug_menu.visible or craft_panel.visible or map_panel.visible or coop_panel.visible:
 				_close_panels()
@@ -393,6 +421,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_debug_action("benchmark")
 		KEY_T:
 			debug_menu.skip_hours(1.0)
+		KEY_H:
+			if not _menu_open and _hint_id != "":
+				hints.dismiss(_hint_id)
 
 
 ## Debug and game actions shared by the hotkeys and the debug menu.
@@ -549,6 +580,9 @@ func _quickload() -> void:
 
 
 var _structure_t := 0.0   # seconds until the HUD's structure class is checked again
+var _structure := {}      # the last structure class where the local player stands
+var hints := ProgressHints.new()   # next-step hints for the local player (H hides one)
+var _hint_id := ""
 
 
 func _process(delta: float) -> void:
@@ -557,15 +591,19 @@ func _process(delta: float) -> void:
 	if not get_tree().paused:
 		authority.tick(delta)
 		_autosave_timer += delta
-		if _autosave_timer >= AUTOSAVE_SECONDS and not net.is_client():
+		var every := GameSettings.autosave_s()
+		if every > 0.0 and _autosave_timer >= every and not net.is_client():
 			_autosave_timer = 0.0
 			_save(SaveSystem.AUTOSAVE, "Autosaved")
 	_update_lighting()
 	_update_hud()
+	ambience.pid = local_pid
+	hud.set_captions(ambience.captions_text if GameSettings.get_value("accessibility", "captions") else "")
 	_structure_t -= delta
 	if _structure_t <= 0.0:
 		_structure_t = 0.5
-		hud.set_structure(Shelters.evaluate(world, authority.players[local_pid]["pos"]))
+		_structure = Shelters.evaluate(world, authority.players[local_pid]["pos"])
+		hud.set_structure(_structure)
 
 
 func _update_lighting() -> void:
@@ -593,6 +631,9 @@ func _update_hud() -> void:
 	hud.set_status(HudStatus.badges(v, authority.felt_c(local_pid), authority.warmth_breakdown(local_pid), authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn, bool(authority.players.get(local_pid, {}).get("smoky", false))))
 	var info := _target_info()
 	hud.set_target(info[0], info[1], info[2])
+	var hint := hints.hint(ProgressHints.facts(authority, local_pid, player.target, _structure))
+	_hint_id = str(hint.get("id", ""))
+	hud.set_hint(str(hint.get("text", "")))
 	hud.set_progress(maxf(Maps.work_progress(authority, local_pid), authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))
 	hud.set_minimap(Maps.minimap_view(authority, local_pid))
 	if hud.perf_visible():
@@ -679,6 +720,13 @@ func _target_info() -> Array:
 			"plant":
 				var pd := GameData.plant(e["species"])
 				title = str(pd.get("name", e["species"]))
+				if bool(e.get("crop", false)):
+					info = Farming.crop_info(authority, e)
+					acts.append(["E", "Harvest it" if float(e.get("g", 0.0)) >= 1.0 else "Still growing (%d%%)" % roundi(100.0 * float(e.get("g", 0.0))), float(e.get("g", 0.0)) >= 1.0])
+					var crmb := _rmb_action(t)
+					if not crmb.is_empty():
+						acts.append(crmb)
+					return [title, info, acts]
 				var pg := PackedStringArray()
 				for g in Gathering.plant_gives(e):
 					pg.append("%d %s" % [int(g["count"]), ItemDefs.item_name(g["item"]).to_lower()])
@@ -821,7 +869,7 @@ func _target_info() -> Array:
 				if Hunting.can_strike(tool):
 					acts.append(["LMB", "Strike it", true])
 				else:
-					acts.append(["LMB", "Strike it with a club, throwing stick or spear", false])
+					acts.append(["LMB", "Strike it (weak: a club, throwing stick or spear hits harder)", true])
 				if Hunting.can_throw(tool):
 					acts.append(["RMB", "Throw the %s" % ItemDefs.item_name(tool).to_lower(), true])
 			"light":
@@ -871,6 +919,8 @@ func _target_info() -> Array:
 	var mc: Vector3i = t["micro"]
 	var bm := world.get_block(mc.x >> 1, mc.y >> 1, mc.z >> 1)
 	title = VoxelDefs.material_name(m)
+	if Farming.is_tilled(bm):
+		info = Farming.reading(authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1))
 	var grass_g := TallGrass.at_block(authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1))
 	if grass_g >= 0.0:
 		title = "Tall grass on %s" % VoxelDefs.material_name(bm).to_lower()
@@ -943,6 +993,8 @@ func _rmb_action(t: Dictionary) -> Array:
 	var name := ItemDefs.item_name(item).to_lower()
 	if Lights.wants(authority, item, t):
 		return _light_hint(t, st)
+	if Farming.wants(authority, item, t):
+		return Farming.hint(authority, item, t)
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "fire":
 		var fe := entities.get_entity(t["id"])
 		if FireHardening.hardenable(item):
@@ -990,7 +1042,7 @@ func _rmb_action(t: Dictionary) -> Array:
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "mortar":
 		if Mortars.grinds(item):
 			return ["RMB", "Put the %s in the mortar" % name, Mortars.loaded(entities.get_entity(t["id"])) < Mortars.MAX_LOAD]
-		return ["RMB", "Only acorns, dried cattail roots and red ochre grind in the mortar", false]
+		return ["RMB", "Only acorns, dried cattail roots, cereal ears and grain, and red ochre grind in the mortar", false]
 	if Smokehouses.wants_hang(authority, item, t):
 		return ["RMB", "Hang a cord from the beam (food hung on it smokes fastest in a smokehouse)", true]
 	if Storage.wants_pit(authority, local_pid, item, t):

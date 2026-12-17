@@ -32,8 +32,11 @@ Maps        hold R with a map in hand to mark what's around you;
             Shift+R touches up a worn stone or bark map
 Inventory   Tab: drag to move, Ctrl+drag moves one,
             Shift+click sends hotbar <-> basket, right-click splits
-Guide       G: field guide (recipes, materials, how things work)
-Units       Esc menu: metric (°C, kg, m) or US (°F, lb, ft)
+Guide       G: field guide (recipes, materials, how things work);
+            Ctrl+F or / searches it
+Hints       a note under the crosshair says what the next early step
+            could be; H hides it, Esc → Options → Gameplay turns them off
+Units       Esc → Options... → Accessibility: metric (°C, kg, m) or US
 Co-op       Esc menu → Co-op...: host this game, or join one by
             address (port 7777); the host saves for everyone
 Debug       F6 debug menu (items, test kit, time, saves)
@@ -102,8 +105,27 @@ Stones      right mouse a hammerstone or chert onto a fire to heat it;
             hot stones across until it boils
 
 Fire: only dry wood (seasoned, or from dead fallen logs) catches from tinder.
+## Hunting, traps and storage
+Strike      left mouse on an animal in reach: a club, throwing stick
+            or spear hits hardest; anything else, or bare hands, less
+Throw       right mouse with a throwing stick or spear (pick it up
+            again where it lands)
+Shoot       right mouse with a bow or spear-thrower; carry arrows or
+            darts. The bow needs the off-hand empty
+Butcher     hold left mouse on a carcass with a flake, knife, scraper
+            or hand axe: skin, gut, joint
+Traps       right mouse a snare, deadfall or pit cover onto the ground,
+            a fish trap, net or gorge line onto water; E takes the catch
+Bees        right mouse a smouldering ember onto a bee tree or hive to
+            calm the bees, then E for a honeycomb
+Storage     right mouse a box, storage basket or cache onto the ground;
+            E opens it, right mouse puts the held stack in
+Weave       E on a woven workpiece: left click over, right click under
 ## Staying alive
-Sleep       Z to lie down (and Z to get up); time runs x10 asleep
+Sleep       Z to lie down (and Z to get up); time runs x10 asleep.
+            Leaf litter (E under oaks and birches) or a woven mat
+            laid down makes a bed
+Swim        Space rises, Ctrl sinks; hold your breath under water
 
 Survival: keep warm, dry, watered, fed and rested (top left). Nights are
 near freezing; wading soaks you and wet clothes chill you fast.
@@ -120,6 +142,9 @@ var _target: Label
 var _target_sub: Label
 var _actions: VBoxContainer
 var _actions_key := ""
+var _target_title := ""
+var _hint_row: HBoxContainer
+var _hint: Label
 var _progress: ProgressBar
 var _bottom: HBoxContainer
 var _hotbar: HBoxContainer
@@ -161,6 +186,9 @@ var _help_label: Label
 var _help_page := -1         # -1 = closed
 var _sleep_shade: ColorRect
 var _sleep_label: Label
+var _paused := false
+var _captions: Label   # sound captions (GameSettings accessibility)
+var options: OptionsPanel
 
 
 func _ready() -> void:
@@ -189,6 +217,9 @@ func _init() -> void:
 	_perf.position = Vector2(-420, 12)
 	_perf.size = Vector2(404, 400)
 	_perf.visible = false
+	_captions = _label(_root, 13)
+	_captions.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_captions.visible = false
 	_build_help()
 	_loading = _label(_root, 28)
 	_loading.set_anchors_preset(Control.PRESET_CENTER)
@@ -340,6 +371,20 @@ func _build_target() -> void:
 	bg.set_corner_radius_all(3)
 	_progress.add_theme_stylebox_override("background", bg)
 	box.add_child(_progress)
+	# Next-step hint (ProgressHints): a quiet observation under the actions.
+	_hint_row = HBoxContainer.new()
+	_hint_row.add_theme_constant_override("separation", 8)
+	_hint_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(_hint_row)
+	_hint = _label(_hint_row, 13, false)
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint.custom_minimum_size = Vector2(300, 0)
+	_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hint.add_theme_color_override("font_color", Color(0.86, 0.8, 0.62))
+	var hk := _label(_hint_row, 11, false)
+	hk.text = "H hides"
+	hk.modulate = Color(1, 1, 1, 0.45)
+	_hint_row.visible = false
 	_target_box.visible = false
 
 
@@ -497,23 +542,17 @@ func _build_pause() -> void:
 			_world_pause_btn.visible = false
 			box.add_child(_world_pause_btn)
 		if pair[0] == "Resume":
-			# Player setting, kept in user://settings.cfg (see Units).
-			var u := Button.new()
-			u.text = "Units: " + Units.setting_name()
-			u.pressed.connect(func():
-				Units.toggle()
-				u.text = "Units: " + Units.setting_name())
-			box.add_child(u)
-			# HUD and panel size (Block, Q43), also a player setting.
-			var hs := Button.new()
-			hs.text = "HUD size: " + UiScale.setting_name()
-			hs.pressed.connect(func():
-				UiScale.set_value(UiScale.next_step())
-				UiScale.apply(get_tree().root if is_inside_tree() else null)
-				hs.text = "HUD size: " + UiScale.setting_name())
-			box.add_child(hs)
+			# Graphics, sound, accessibility (units, HUD size) and gameplay
+			# options, kept in user://settings.cfg (GameSettings).
+			var ob := Button.new()
+			ob.text = "Options..."
+			ob.pressed.connect(open_options)
+			box.add_child(ob)
 	_pause.visible = false
 	_root.add_child(_pause)
+	options = OptionsPanel.new()
+	options.closed.connect(func(): _pause.visible = _paused)
+	_root.add_child(options)
 
 
 # --- per frame ---------------------------------------------------------------
@@ -538,6 +577,8 @@ func _process(delta: float) -> void:
 	_vitals_panel.position = Vector2(14, _clock_panel.position.y + _clock_panel.size.y + 6.0)
 	_msg_box.size = _msg_box.get_combined_minimum_size()
 	_msg_box.position = Vector2(14, _bottom.position.y - _msg_box.size.y - 16.0)
+	_captions.size = _captions.get_combined_minimum_size()
+	_captions.position = Vector2(vs.x - _captions.size.x - 14.0, _bottom.position.y - _captions.size.y - 16.0)
 	# The held item stays readable; it brightens for a moment when it changes.
 	_held_time = maxf(0.0, _held_time - delta)
 	# The held item's name and use show when it changes, then fade out (the
@@ -549,6 +590,7 @@ func _process(delta: float) -> void:
 func message(text: String, seconds := 4.0) -> void:
 	if text == "":
 		return
+	seconds *= GameSettings.message_mult()
 	# The same message again while it is still showing stacks ("x3").
 	if not _messages.is_empty() and _messages[-1][2] == text:
 		var last: Array = _messages[-1]
@@ -618,7 +660,30 @@ func set_perf(text: String) -> void:
 
 
 func set_paused(p: bool) -> void:
+	_paused = p
 	_pause.visible = p
+	if not p:
+		options.visible = false
+
+
+## Esc → Options...: the options panel takes the pause menu's place.
+func open_options() -> void:
+	_pause.visible = false
+	options.open()
+
+
+func options_open() -> bool:
+	return options.visible
+
+
+## Sound captions (accessibility): what can be heard ("" hides them).
+func set_captions(text: String) -> void:
+	_captions.text = "Sounds: " + text if text != "" else ""
+	_captions.visible = text != ""
+
+
+func captions_text() -> String:
+	return _captions.text if _captions.visible else ""
 
 
 ## Co-op: `hosting` shows the host's "Pause for everyone" button; `note` is
@@ -767,7 +832,9 @@ func set_sleeping(asleep: bool, text := "") -> void:
 ## (detail) and what you can do with it: one row per action, [key, text,
 ## possible]. An impossible action is greyed and its text says why.
 func set_target(title: String, detail := "", actions: Array = []) -> void:
-	_target_box.visible = title != ""
+	_target_title = title
+	_target_box.visible = title != "" or _hint_row.visible
+	_target.visible = title != ""
 	_target.text = title
 	_target_sub.text = detail
 	_target_sub.visible = detail != ""
@@ -780,6 +847,18 @@ func set_target(title: String, detail := "", actions: Array = []) -> void:
 	for a in actions:
 		_actions.add_child(_action_row(str(a[0]), str(a[1]), bool(a[2])))
 	_actions.visible = not actions.is_empty()
+
+
+## The next-step hint under the target box ("" hides it). It shows even when
+## nothing is aimed at, in the same box, without a title.
+func set_hint(text: String) -> void:
+	_hint_row.visible = text != ""
+	_hint.text = text
+	_target_box.visible = _target_title != "" or _hint_row.visible
+
+
+func hint_text() -> String:
+	return _hint.text if _hint_row.visible else ""
 
 
 ## One prompt: a key badge ("E", "Hold LMB", "RMB") and what it does.

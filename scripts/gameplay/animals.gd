@@ -17,6 +17,7 @@ const MAX_DT := 0.2
 const SALT_SPAWN := 7711
 const SALT_WANDER := 7712
 const SALT_NIGHT := 7713
+const SALT_LAY := 7714
 
 
 static func cfg(section: String) -> Dictionary:
@@ -230,6 +231,9 @@ static func flee_distance(a: GameAuthority, e: Dictionary) -> float:
 
 
 static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
+	var lay_s := spec(e["species"])
+	if lay_s.has("lays"):
+		lay(a, e, lay_s["lays"])
 	if e["species"] == "wolf":
 		_step_wolf(a, e, dt)
 		return
@@ -323,14 +327,15 @@ static func _move(a: GameAuthority, e: Dictionary, speed: float, dt: float) -> b
 	else:
 		nxt = land_spot(a, pos.x + stepv.x, pos.z + stepv.z, pos.y)
 		# Deer and boar won't push through a drive fence: they slide along it.
-		if nxt != null and turned_by_fence(e["species"]) and fence_at(a, nxt):
+		# No land animal gets through a pen hurdle (M5 stakes).
+		if nxt != null and fenced_off(a, e["species"], nxt):
 			nxt = null
 			for sv in [Vector3(stepv.x, 0, 0), Vector3(0, 0, stepv.z)]:
 				var v: Vector3 = sv
 				if v.length() < 0.001:
 					continue
 				var alt = land_spot(a, pos.x + v.x, pos.z + v.z, pos.y)
-				if alt != null and not fence_at(a, alt):
+				if alt != null and not fenced_off(a, e["species"], alt):
 					nxt = alt
 					stepv = v
 					break
@@ -344,10 +349,49 @@ static func _move(a: GameAuthority, e: Dictionary, speed: float, dt: float) -> b
 	return true
 
 
+# --- eggs from live birds (M4.1 leftovers) ------------------------------------------
+
+## A live bird lays an egg where it stands every so often ("lays" on its
+## species): the first one comes 0.5-1.5 x every_h after it is first seen,
+## the next 0.75-1.25 x every_h later. Not while it flees, and not where
+## 3 eggs already lie within 4 m. Returns the egg item's entity id or -1.
+static func lay(a: GameAuthority, e: Dictionary, cfg_lay: Dictionary) -> int:
+	var every := float(cfg_lay.get("every_h", 36.0))
+	if not e.has("lay_h"):
+		e["lay_h"] = a.clock.hours + every * (0.5 + _rand(e, a, SALT_LAY))
+		return -1
+	if a.clock.hours < float(e["lay_h"]) or e["state"] == "flee":
+		return -1
+	e["lay_h"] = a.clock.hours + every * (0.75 + 0.5 * _rand(e, a, SALT_LAY + 1))
+	var item := str(cfg_lay.get("item", "bird_egg"))
+	var pos: Vector3 = e["pos"]
+	var lying := 0
+	for it in a.entities.near(pos, 4.0, "item"):
+		if str(it.get("item", "")) == item:
+			lying += 1
+	if lying >= 3:
+		return -1
+	return a._spawn_item(Quality.make_stack(item, 1), pos)
+
+
 # --- drive fences (M4.1 leftovers, decided by Block 2026-12-17) -----------------
 
 static func turned_by_fence(species: String) -> bool:
 	return (GameData.animals_cfg("drive_fences").get("turns", []) as Array).has(species)
+
+
+## Does a fence stop this species stepping to p? Drive fences turn the
+## species listed in "drive_fences" "turns"; pen hurdles stop every land animal.
+static func fenced_off(a: GameAuthority, species: String, p: Vector3) -> bool:
+	var s := a.world.get_block(floori(p.x), floori(p.y + 0.1), floori(p.z))
+	if not VoxelDefs.is_shape(s):
+		return false
+	match BlockRegistry.type_name(s):
+		"pen_hurdle":
+			return true
+		"drive_fence":
+			return turned_by_fence(species)
+	return false
 
 
 ## Is there a drive fence piece in the block an animal standing at p is in?

@@ -25,8 +25,6 @@ var _accum := 0.0
 func setup(n: NetSession, launch: Dictionary) -> void:
 	net = n
 	add_theme_stylebox_override("panel", HUD.panel_style(Color(0.07, 0.07, 0.06, 0.94)))
-	set_anchors_preset(Control.PRESET_CENTER)
-	position = Vector2(-210, -200)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	box.custom_minimum_size = Vector2(420, 0)
@@ -71,7 +69,7 @@ func setup(n: NetSession, launch: Dictionary) -> void:
 	_who.add_theme_font_size_override("font_size", 13)
 	box.add_child(_who)
 	var hint := Label.new()
-	hint.text = "Joining loads the host's world (your solo game is not saved first: F5 before you join).\nThe host's game is the save: it autosaves every 5 minutes with everyone in it.\nEsc closes"
+	hint.text = "Joining loads the host's world (your solo game is not saved first: F5 before you join).\nThe host's game is the save: it autosaves with everyone in it (Options → Gameplay sets how often).\nEsc closes"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.modulate = Color(1, 1, 1, 0.65)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -101,6 +99,15 @@ func _clean_name() -> String:
 func open() -> void:
 	refresh()
 	visible = true
+	_center()
+
+
+## Centre on screen, like the other panels. (It used to set a fixed offset
+## from a centre anchor after it was already in the tree, which put it off the
+## top-left corner instead: M6 playtest bug.)
+func _center() -> void:
+	size = get_combined_minimum_size()
+	position = ((get_viewport_rect().size - size) * 0.5).round()
 
 
 func close() -> void:
@@ -134,3 +141,5 @@ func refresh() -> void:
 		for r in net.roster():
 			names.append("  %s%s" % [r[1], "  (you)" if r[0] == net.local_pid else ""])
 	_who.text = ("Players:\n" + "\n".join(names)) if not names.is_empty() else ""
+	if visible:
+		_center()

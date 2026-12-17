@@ -67,6 +67,8 @@ static func set_trap(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		return a._fail(pid, "Too far away.")
 	for _t in a.entities.near(pos, 1.0, "trap"):
 		return a._fail(pid, "There's a trap set here already.")
+	if not Storage.at(a, pos).is_empty():
+		return a._fail(pid, "There's storage there.")
 	# What it needs: bait used up, or a stone kept with it.
 	var kept := []
 	var used := ""
@@ -154,6 +156,8 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 	var catch: Dictionary = kind_cfg(e["kind"]).get("catch", {})
 	if bool(kind_cfg(e["kind"]).get("pit", false)) and a.clock.hours - float(e["rolled_h"]) >= 1.0:
 		catch = driven_catch(catch, drive_arms(a, e["pos"]))
+	elif a.clock.hours - float(e["rolled_h"]) >= 1.0:
+		catch = weir_catch(e["kind"], catch, weir_arms(a, e["pos"]))
 	while a.clock.hours - float(e["rolled_h"]) >= 1.0:
 		e["rolled_h"] = float(e["rolled_h"]) + 1.0
 		var hour := int(floor(float(e["rolled_h"])))
@@ -181,7 +185,12 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 ## or more count. Returns 2 when two of them lie 30-150 degrees apart (a
 ## funnel), else 1 if any arm counts, else 0.
 static func drive_arms(a: GameAuthority, pos: Vector3) -> int:
-	var dc: Dictionary = GameData.animals_cfg("drive_fences")
+	return arms_of(a, pos, "drive_fence", GameData.animals_cfg("drive_fences"))
+
+
+## Arms of `type_name` pieces meeting at `pos` (see drive_arms), with
+## radius_m, per_arm and arm_spread_deg from `dc`.
+static func arms_of(a: GameAuthority, pos: Vector3, type_name: String, dc: Dictionary) -> int:
 	var r := float(dc.get("radius_m", 10.0))
 	var ri := int(ceil(r))
 	var c := Vector3i(floori(pos.x), floori(pos.y), floori(pos.z))
@@ -193,7 +202,7 @@ static func drive_arms(a: GameAuthority, pos: Vector3) -> int:
 				continue
 			for y in range(c.y - 2, c.y + 2):
 				var s := a.world.get_block(x, y, z)
-				if VoxelDefs.is_shape(s) and BlockRegistry.type_name(s) == "drive_fence":
+				if VoxelDefs.is_shape(s) and BlockRegistry.type_name(s) == type_name:
 					angs.append(rad_to_deg(atan2(off.y, off.x)))
 					break
 	if angs.is_empty():
@@ -238,6 +247,51 @@ static func driven_catch(catch: Dictionary, arms: int) -> Dictionary:
 	for sp in dc.get("turns", []):
 		if out.has(sp):
 			out[sp] = float(out[sp]) * float(dc.get("pit_mult", 4.0))
+	return out
+
+
+# --- wattle fish weirs (M5 leftovers, first draft) ----------------------------
+
+## How many weir arms lead to the fish trap at `pos`: pen hurdles driven into
+## the bed around it, grouped like drive fences (data/animals.json "weirs"),
+## and only where the water runs (a current within flow_m of the trap). A
+## weir leads fish swimming with or against the current along its wattle
+## into the basket at its mouth.
+static func weir_arms(a: GameAuthority, pos: Vector3) -> int:
+	var wc: Dictionary = GameData.animals_cfg("weirs")
+	if not running_water(a, pos, float(wc.get("flow_m", 2.0)), float(wc.get("min_flow", 0.05))):
+		return 0
+	return arms_of(a, pos, str(wc.get("piece", "pen_hurdle")), wc)
+
+
+## Is there a current at least min_flow within r metres of pos?
+static func running_water(a: GameAuthority, pos: Vector3, r: float, min_flow: float) -> bool:
+	var w := a.world
+	if w.water_flow.is_empty():
+		return false
+	var ri := int(ceil(r))
+	var cx := floori(pos.x)
+	var cz := floori(pos.z)
+	for x in range(cx - ri, cx + ri + 1):
+		for z in range(cz - ri, cz + ri + 1):
+			if not w.in_bounds_block(x, 0, z):
+				continue
+			if w.water_flow[x + z * w.size_blocks.x].length() >= min_flow:
+				return true
+	return false
+
+
+## A water trap's catch chances with its weir: one arm multiplies them by
+## mult[0], two arms meeting in a V by mult[1] (only the kinds in "traps").
+static func weir_catch(kind: String, catch: Dictionary, arms: int) -> Dictionary:
+	var wc: Dictionary = GameData.animals_cfg("weirs")
+	if arms <= 0 or not (wc.get("traps", []) as Array).has(kind):
+		return catch
+	var mults: Array = wc.get("mult", [1.5, 2.5])
+	var m := float(mults[mini(arms, mults.size()) - 1])
+	var out := catch.duplicate()
+	for sp in out:
+		out[sp] = float(out[sp]) * m
 	return out
 
 

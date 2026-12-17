@@ -96,3 +96,4 @@ static func items(a: GameAuthority, near: Vector3) -> void:
 		if absf(y - p.y) > 0.001:
 			e["pos"] = Vector3(p.x, y, p.z)
 			a.entities.changed(id)
+	Storage.settle(a, near)

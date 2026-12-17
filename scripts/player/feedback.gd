@@ -35,6 +35,7 @@ func setup(camera: Camera3D) -> void:
 		var p := AudioStreamPlayer3D.new()
 		p.unit_size = 6.0
 		p.max_distance = 60.0
+		p.bus = GameSettings.BUS_EFFECTS   # Options → Sound → Effects
 		add_child(p)
 		_players.append(p)
 	var cube := BoxMesh.new()
@@ -181,6 +182,9 @@ func set_tool(tool_id: String) -> void:
 		"wooden_spade":
 			_part(CylinderMesh.new(), Vector3(0.022, 0.8, 0.022), Vector3(0, 0.12, -0.05), Vector3(-35, 0, 0), haft)
 			_part(BoxMesh.new(), Vector3(0.16, 0.22, 0.03), Vector3(0, -0.2, 0.17), Vector3(-35, 0, 0), wood)
+		"wooden_hoe":
+			_part(CylinderMesh.new(), Vector3(0.02, 0.8, 0.02), Vector3(0, 0.12, -0.05), Vector3(-35, 0, 0), haft)
+			_part(BoxMesh.new(), Vector3(0.1, 0.03, 0.18), Vector3(0, 0.45, -0.25), Vector3(-35, 0, 0), wood)
 		"hammerstone":
 			_part(SphereMesh.new(), Vector3(0.055, 0.045, 0.05), Vector3(0, 0, -0.02), Vector3.ZERO, stone)
 		"stone_hand_axe":

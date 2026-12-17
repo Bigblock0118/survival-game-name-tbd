@@ -1,0 +1,177 @@
+extends RefCounted
+## Smoke checks for the early-progression hints and the craft panel's
+## "Leads to" line (Block, M6 playtest; ProgressHints, GuideBook.leads_to).
+## Kept in their own file so parallel branches don't collide at the end of
+## smoke_test.gd; run from there with `t` = the smoke test.
+
+
+static func run(t) -> void:
+	print("-- progression hints and Leads to (M6 playtest)")
+	_ladder(t)
+	_instance(t)
+	_world_facts(t)
+	_from_authority(t)
+	_building(t)
+	_hud(t)
+	_leads_to(t)
+
+
+static func _f(have: Dictionary, extra := {}) -> Dictionary:
+	var f := {"have": have, "held": "", "aim": "", "pos": Vector3(108, 40, 128), "fire": false, "sheltered": false}
+	f.merge(extra, true)
+	return f
+
+
+static func _next(f: Dictionary) -> String:
+	return ProgressHints.next_step(ProgressHints.done_steps(f))
+
+
+static func _ladder(t) -> void:
+	t.check(_next(_f({})) == "sticks" and ProgressHints.text_for("sticks", _f({})).contains("sticks"),
+		"with nothing carried, the hint is about fallen sticks")
+	var stick := {"stick": 2}
+	t.check(_next(_f(stick)) == "digging_stick", "with a stick, the next step is a digging stick")
+	t.check(ProgressHints.text_for("digging_stick", _f(stick, {"held": "stick", "aim": "voxel"})).contains("RMB")
+		and not ProgressHints.text_for("digging_stick", _f(stick)).contains("RMB"),
+		"holding a stick and looking at the ground, the hint names right-click")
+	t.check(_next(_f({"digging_stick_improvised": 1})) == "hammerstone"
+		and ProgressHints.text_for("hammerstone", _f({})).contains("stream"), "a digging stick: hammerstones along the streams")
+	var hs := {"digging_stick_improvised": 1, "hammerstone": 1}
+	t.check(_next(_f(hs)) == "chert" and ProgressHints.text_for("chert", _f(hs)).contains("stream"), "a hammerstone: chert next, by the streams or on the hill")
+	t.check(ProgressHints.text_for("chert", _f(hs)).ends_with("east."),
+		"from the spawn the chert hint points (south-)east, to the nearest limestone hill (%s)" % ProgressHints.text_for("chert", _f(hs)))
+	var oc: Vector2 = WorldGenerator.OUTCROPS[0]
+	t.check(ProgressHints.text_for("chert", _f(hs, {"pos": Vector3(oc.x + 3, 40, oc.y)})).contains("this limestone hill"),
+		"standing on the hill, the chert hint says so")
+	t.check(ProgressHints.direction_word(Vector3.ZERO, Vector2(0, -10)) == "north" and ProgressHints.direction_word(Vector3.ZERO, Vector2(10, 10)) == "south-east",
+		"compass words: -z is north, +x east")
+	t.check(_next(_f({"chert_nodule": 1})) == "edge", "skipping steps: a chert nodule alone moves the hint on to flakes")
+	t.check(_next(_f({"chert_flake": 1})) == "tinder", "a sharp flake: tinder next")
+	t.check(_next(_f({"chert_flake": 1, "tinder_bundle": 1})) == "timber"
+		and ProgressHints.text_for("timber", _f({"chert_flake": 1})).contains("axe")
+		and ProgressHints.text_for("timber", _f({"stone_hand_axe": 1})).contains("first day"),
+		"tinder: dry raw timber next; without an axe the hint says an axe cuts it")
+	t.check(_next(_f({"billet": 1, "tinder_bundle": 1})) == "drill", "raw timber: a fire drill next")
+	t.check(_next(_f({"fire_drill": 1})) == "fire" and _next(_f({"pyrite": 1})) == "fire", "a drill or pyrite: lighting a fire next")
+	t.check(_next(_f({}, {"fire": true})) == "shelter", "a fire burning near: shelter next")
+	t.check(_next(_f({}, {"sheltered": true})) == "", "standing in a shelter: no hint")
+	for s in ProgressHints.STEPS:
+		var tx := ProgressHints.text_for(s, _f({}))
+		t.check(tx != "" and tx.length() <= 110 and not tx.contains("\n"), "the %s hint is one short line" % s)
+
+
+static func _instance(t) -> void:
+	var h := ProgressHints.new(false)
+	t.check(h.hint(_f({"stick": 1}))["id"] == "digging_stick", "the hint helper gives the next step's hint")
+	h.dismiss("digging_stick")
+	t.check(h.hint(_f({"stick": 1})).is_empty(), "H hides that step's hint")
+	t.check(h.hint(_f({"digging_stick_basic": 1}))["id"] == "hammerstone", "the next step's hint still shows")
+	GameSettings.set_value("gameplay", "hints", false, false)
+	t.check(h.hint(_f({})).is_empty(), "hints off in Options: none shown")
+	GameSettings.set_value("gameplay", "hints", true, false)
+	h.show_hidden()
+	t.check(h.hint(_f({"stick": 1}))["id"] == "digging_stick", "turning hints on again shows hidden ones again")
+	t.check(str(h.hint(_f({}, {"fire": true}))["id"]).begins_with("shelter"), "a fire nearby moves the hint to shelter")
+	t.check(str(h.hint(_f({}))["id"]).begins_with("shelter"), "lighting a fire is remembered after walking away from it")
+
+
+## The hints' claims hold in the generated world.
+static func _world_facts(t) -> void:
+	var w: VoxelWorld = t.world
+	var near_water := 0
+	var stones := 0
+	var near_hill := 0
+	var nodules := 0
+	for e in w.generated_entities:
+		if str(e.get("type", "")) != "item":
+			continue
+		var p: Vector3 = e["pos"]
+		if e["item"] == "hammerstone":
+			stones += 1
+			if w.water_dist[int(p.x) + int(p.z) * w.size_blocks.x] <= 6.0:
+				near_water += 1
+		elif e["item"] == "chert_nodule":
+			nodules += 1
+			if ProgressHints.nearest_outcrop(p).distance_to(Vector2(p.x, p.z)) <= WorldGenerator.OUTCROP_RADIUS * 1.5 \
+					or w.water_dist[int(p.x) + int(p.z) * w.size_blocks.x] <= 6.0:
+				near_hill += 1
+	t.check(stones > 20 and near_water >= stones * 0.98, "generated hammerstones lie by water (%d of %d)" % [near_water, stones])
+	t.check(nodules > 20 and near_hill == nodules, "every generated chert nodule lies on a limestone hill or by water (%d of %d)" % [near_hill, nodules])
+
+
+static func _from_authority(t) -> void:
+	var a: GameAuthority = t.authority
+	t._clear_inv()
+	a.give(1, "stick", 2)
+	a.debug_give_stack(1, Quality.make_stack("hammerstone"))
+	var f := ProgressHints.facts(a, 1, {"kind": "voxel"}, {"class": "none"})
+	t.check(int(f["have"].get("stick", 0)) == 2 and f["have"].has("hammerstone") and f["aim"] == "voxel" and not f["fire"],
+		"hint facts read the player's own inventory and target")
+	var inv := a.inventory(1)
+	inv["offhand"][0] = Quality.make_stack("chert_flake")
+	t.check(ProgressHints.carried(inv).has("chert_flake"), "the off-hand counts as carried")
+	inv["offhand"][0] = null
+	var pos: Vector3 = a.players[1]["pos"]
+	var fire := Fires.make_fire(pos + Vector3(2, 0, 0))
+	fire["stage"] = "fuel"
+	var fid: int = t.entities.add(fire, true)
+	t.check(ProgressHints.facts(a, 1, {}, {})["fire"], "a burning fire beside the player counts")
+	t.entities.remove(fid)
+	t.check(ProgressHints.facts(a, 1, {}, {"class": "shelter"})["sheltered"], "standing in a shelter counts")
+	t._clear_inv()
+
+
+static func _building(t) -> void:
+	var h := ProgressHints.new(false)
+	var fire := {"fire": true}
+	t.check(h.hint(_f({}, fire))["id"] == "shelter_poles" and h.hint(_f({}, fire))["text"].contains("withies"),
+		"after a fire, the shelter hint starts with poles and withies from hazel and willow")
+	t.check(h.hint(_f({"withies": 12, "pole": 3}, fire))["id"] == "shelter_wattle", "poles and withies: a wattle panel next")
+	var wf := h.hint(_f({"wattle_panel": 2}, fire))
+	t.check(wf["id"] == "shelter_frame" and wf["text"].contains("rafter") and wf["text"].contains("beam"),
+		"walls: a rafter or hewn beam for the roof next")
+	var tc := h.hint(_f({"wattle_panel": 2, "rafter": 1}, fire))
+	t.check(tc["id"] == "shelter_cover" and tc["text"].contains("cordage") and tc["text"].contains("thatch"),
+		"walls and a frame: thatch from reeds, rushes or grass with cordage next")
+	h.dismiss("shelter_poles")
+	t.check(h.hint(_f({"withies": 1, "pole": 1}, fire))["id"] == "shelter_wattle", "hiding one shelter hint leaves the next ones")
+	var clay := h.hint(_f({}, {"held": "clay", "aim": "voxel"}))
+	t.check(clay["id"] == "lay_clay" and clay["text"].contains("Shift+RMB") and clay["text"].contains("chimney"),
+		"holding clay at the ground: Shift+RMB lays it to craft a chimney")
+	t.check(h.hint(_f({}, {"held": "limestone_rubble", "aim": "voxel"}))["text"].contains("fat lamp"), "limestone rubble: a fat lamp")
+	t.check(GuideBook.leads_to("wattle_panel").contains("shelter walls") and GuideBook.leads_to("rafter").contains("roof frame")
+		and GuideBook.leads_to("hewn_beam").contains("roof frame") and GuideBook.leads_to("thatch_bundle_grass").contains("a roof")
+		and GuideBook.leads_to("chimney").contains("smokehouse"), "building parts say what they make of a shelter in Leads to")
+	t.check(GuideBook.leads_to("cordage").contains("thatch") or GuideBook.leads_to_names("cordage").has("thatch bundle"),
+		"cordage leads to thatch")
+
+
+static func _hud(t) -> void:
+	var hud := HUD.new()
+	t.get_root().add_child(hud)
+	hud.set_target("", "", [])
+	hud.set_hint("Fallen sticks lie around the tree trunks.")
+	t.check(hud.hint_text() != "" and hud._target_box.visible and not hud._target.visible,
+		"a hint shows in the crosshair box even with nothing aimed at")
+	hud.set_target("Oak tree", "", [["E", "Inspect", true]])
+	t.check(hud._target.visible and hud.hint_text() != "", "the hint sits under a target's actions")
+	hud.set_hint("")
+	hud.set_target("", "", [])
+	t.check(not hud._target_box.visible, "no target and no hint: the box hides")
+	t.check(HUD.HELP.contains("H hides") and not GameSettings.option("gameplay", "hints").is_empty(), "F1 help names the H key; Options has the hints switch")
+	hud.queue_free()
+
+
+static func _leads_to(t) -> void:
+	var lf := GuideBook.leads_to("sharp_flakes")
+	t.check(lf.begins_with("Leads to: ") and lf.contains("digging stick") and lf.contains("birch bark"),
+		"sharp flakes lead to birch bark and a digging stick (%s)" % lf)
+	t.check(GuideBook.leads_to("hand_axe").contains("raw timber"), "a hand axe leads to raw timber")
+	t.check(GuideBook.leads_to("tinder_from_grass") == "Leads to: fire", "tinder leads to fire")
+	t.check(GuideBook.leads_to("axe_head") == "Leads to: hafted stone axe", "an axe head leads to the hafted axe")
+	var bad := []
+	for rid in GameData.recipes():
+		var l := GuideBook.leads_to(rid)
+		if l.contains("\n") or GuideBook.leads_to_names(rid).slice(0, GuideBook.LEADS_SHOWN).has(""):
+			bad.append(rid)
+	t.check(bad.is_empty(), "every recipe's Leads to is one line (%s)" % str(bad))

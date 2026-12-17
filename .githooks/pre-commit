@@ -1,0 +1,37 @@
+#!/bin/sh
+# Guardrail for commits (turned on by run_claude_local, or by hand with
+# `git config core.hooksPath .githooks`). See docs/local_ai.md.
+# A person who has checked a refused commit can override with --no-verify.
+
+branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null)
+if [ "$branch" = "main" ] || [ "$branch" = "master" ]; then
+	echo "pre-commit: refused. Never commit on main."
+	echo "  Make a branch first:  git checkout -b yourname/short-topic"
+	exit 1
+fi
+
+# Files that may sit at the top of the repository. Anything new there
+# (push scripts, logs, notes, helper scripts) is almost always a stray file.
+allowed=".gitattributes .gitignore CLAUDE.md CONVENTIONS.md README.md REPORT.md ROADMAP.md project.godot run_claude_local.bat run_claude_local.sh run_without_debugger.bat"
+bad=""
+for f in $(git diff --cached --name-only --diff-filter=A); do
+	case "$f" in
+		*/*) ;;
+		*)
+			ok=0
+			for a in $allowed; do [ "$f" = "$a" ] && ok=1; done
+			[ $ok = 0 ] && bad="$bad $f"
+			;;
+	esac
+	case "$f" in
+		*/*.log|*/*.tmp) bad="$bad $f" ;;
+	esac
+done
+if [ -n "$bad" ]; then
+	echo "pre-commit: refused. These new files look like strays (logs, notes, scripts at the top level):"
+	for f in $bad; do echo "  $f"; done
+	echo "  Unstage them (git restore --staged FILE) and delete or move them out of the repository."
+	echo "  A person who really wants one can commit it with --no-verify."
+	exit 1
+fi
+exit 0

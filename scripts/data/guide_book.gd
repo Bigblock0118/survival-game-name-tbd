@@ -9,6 +9,10 @@ extends RefCounted
 
 const RECIPES_CHAPTER := "Recipes"
 const UNIT_KINDS := ["c", "dc", "m"]
+## Pictures that show a mechanic: {img:NAME} in an entry's text draws
+## res://assets/guide/NAME.png across the page.
+const IMAGE_DIR := "res://assets/guide/"
+const IMAGE_WIDTH := 600
 const TOKEN := "\\{(\\w+):(\\w+)(?:\\|([^}]*))?\\}"
 const ITEMS_CHAPTER := "Materials and tools"
 const CATEGORY_ORDER := ["material", "part", "tool", "ammo", "container", "clothing", "food", "waste", "bulk", "block"]
@@ -112,20 +116,159 @@ static func text(page: String) -> String:
 	return ""
 
 
-## Plain text without BBCode (for search and tests).
+## Plain text without BBCode or pictures (for search and tests).
 static func plain(page: String) -> String:
+	var img := RegEx.new()
+	img.compile("\\[img[^\\]]*\\][^\\[]*\\[/img\\]")
 	var re := RegEx.new()
 	re.compile("\\[[^\\]]*\\]")
-	return re.sub(text(page), "", true)
+	return re.sub(img.sub(text(page), "", true), "", true)
 
 
-## Pages whose title or text contains `query` (case ignored).
-static func search(query: String) -> Array[String]:
-	var q := query.strip_edges().to_lower()
+static func image_path(name: String) -> String:
+	return IMAGE_DIR + name + ".png"
+
+
+## The pictures a written page shows ({img:NAME} tokens), as resource paths.
+static func images(page: String) -> Array[String]:
 	var out: Array[String] = []
+	if not page.begins_with("entry:"):
+		return out
+	var re := RegEx.new()
+	re.compile(TOKEN)
+	for line in _entry(page.get_slice(":", 1)).get("text", []):
+		for m in re.search_all(str(line)):
+			if m.get_string(1) == "img":
+				out.append(image_path(m.get_string(2)))
+	return out
+
+
+## Plain lower-case text of every page, built once per units setting (pages
+## are generated, so building them all on every key press would stutter).
+## Kept in Engine metadata like GameData's tables.
+static func _index() -> Dictionary:
+	var key := "imperial" if Units.imperial() else "metric"
+	var meta := "guide_search_index"
+	if Engine.has_meta(meta):
+		var cached: Dictionary = Engine.get_meta(meta)
+		if cached.get("key", "") == key:
+			return cached
+	var pages := {}
 	for p in all_pages():
-		if q == "" or title(p).to_lower().contains(q) or plain(p).to_lower().contains(q):
-			out.append(p)
+		pages[p] = {"title": title(p).to_lower(), "text": plain(p).to_lower()}
+	var idx := {"key": key, "pages": pages, "order": all_pages()}
+	Engine.set_meta(meta, idx)
+	return idx
+
+
+## Forget the search index (after the data or the units change).
+static func reset_index() -> void:
+	if Engine.has_meta("guide_search_index"):
+		Engine.remove_meta("guide_search_index")
+
+
+## The words of a search, lower case.
+static func terms(query: String) -> PackedStringArray:
+	return query.strip_edges().to_lower().split(" ", false)
+
+
+## Pages that contain every word of `query` in their title or text (case
+## ignored), best first: whole-title matches, then titles starting with or
+## containing the words, then written entries, then the rest by how often
+## the words appear. An empty query gives every page in reading order.
+static func search(query: String) -> Array[String]:
+	var ws := terms(query)
+	var idx := _index()
+	var out: Array[String] = []
+	if ws.is_empty():
+		out.assign(idx["order"])
+		return out
+	var q := " ".join(ws)
+	var scored := []
+	var order: Array = idx["order"]
+	for i in order.size():
+		var p: String = order[i]
+		var pg: Dictionary = idx["pages"][p]
+		var t: String = pg["title"]
+		var body: String = pg["text"]
+		var score := 0.0
+		var ok := true
+		for w in ws:
+			if not (t.contains(w) or body.contains(w)):
+				ok = false
+				break
+			if t.contains(w):
+				score += 40.0
+			score += minf(float(body.count(w)), 10.0)
+		if not ok:
+			continue
+		if t == q:
+			score += 200.0
+		elif t.begins_with(q):
+			score += 80.0
+		elif t.contains(q):
+			score += 30.0
+		if p.begins_with("entry:"):
+			score += 15.0
+		scored.append([score, i, p])
+	scored.sort_custom(func(a, b): return a[0] > b[0] or (a[0] == b[0] and a[1] < b[1]))
+	for s in scored:
+		out.append(s[2])
+	return out
+
+
+## The chapter title a page is in.
+static func chapter_of(page: String) -> String:
+	for ch in chapters():
+		if (ch["pages"] as Array).has(page):
+			return ch["title"]
+	return ""
+
+
+## A short piece of a page's text around the first word of `query` found in
+## it, for search results ("" when only the title matches).
+static func snippet(page: String, query: String, width := 90) -> String:
+	var ws := terms(query)
+	if ws.is_empty():
+		return ""
+	var body := plain(page).replace("\n", " ")
+	var low := body.to_lower()
+	for w in ws:
+		var at := low.find(w)
+		if at < 0:
+			continue
+		var start := maxi(0, at - width / 3)
+		var end := mini(body.length(), start + width)
+		var s := body.substr(start, end - start).strip_edges()
+		return ("…" if start > 0 else "") + s + ("…" if end < body.length() else "")
+	return ""
+
+
+## BBCode page text with every word of `query` highlighted, outside tags.
+static func highlight(bbcode: String, query: String) -> String:
+	var ws := terms(query)
+	if ws.is_empty():
+		return bbcode
+	var pat := PackedStringArray()
+	for w in ws:
+		pat.append(_re_escape(w))
+	var re := RegEx.new()
+	re.compile("(?i)(" + "|".join(pat) + ")")
+	var tag := RegEx.new()
+	tag.compile("\\[img[^\\]]*\\][^\\[]*\\[/img\\]|\\[[^\\]]*\\]")
+	var out := ""
+	var at := 0
+	for m in tag.search_all(bbcode):
+		out += re.sub(bbcode.substr(at, m.get_start() - at), "[bgcolor=#6a5420]$1[/bgcolor]", true)
+		out += m.get_string()
+		at = m.get_end()
+	return out + re.sub(bbcode.substr(at), "[bgcolor=#6a5420]$1[/bgcolor]", true)
+
+
+static func _re_escape(s: String) -> String:
+	var out := ""
+	for c in s:
+		out += ("\\" + c) if "\\^$.|?*+()[]{}".contains(c) else c
 	return out
 
 
@@ -144,6 +287,8 @@ static func expand(s: String) -> String:
 		var id := m.get_string(2)
 		if kind == "auto":
 			out += auto(id)
+		elif kind == "img":
+			out += "[center][img=%d]%s[/img][/center]" % [IMAGE_WIDTH, image_path(id)]
 		elif UNIT_KINDS.has(kind):
 			out += unit(kind, float(id))
 		else:
@@ -415,7 +560,88 @@ static func auto(name: String) -> String:
 			var cc := GameData.carry_cfg()
 			lines.append("Weight only slows you down: full speed up to %s, then slower, down to x%.1f speed at %s. No sprinting above %s." % [
 				Units.mass(float(cc["comfortable_kg"]), 0), float(cc["slowest_speed"]), Units.mass(float(cc["heavy_kg"]), 0), Units.mass(float(cc["no_sprint_above_kg"]), 0)])
+		"wild_plants":
+			var sps: Array = GameData.plants_cfg("species").keys()
+			sps.sort()
+			for sp in sps:
+				var pd := GameData.plant(sp)
+				var gives := PackedStringArray()
+				for g in pd.get("gives", []):
+					gives.append(link("item:" + str(g["item"])))
+				lines.append("  •  [b]%s[/b] (%s): %s" % [pd.get("name", sp), WHERE_NAMES.get(str(pd.get("where", "")), str(pd.get("where", ""))), ", ".join(gives)])
+		"animals":
+			var spc: Dictionary = Animals.cfg("species")
+			for sp in spc:
+				var s: Dictionary = spc[sp]
+				var act: Array = s.get("active", [0, 24])
+				var when := "day and night" if int(act[0]) == 0 and int(act[1]) == 24 else "%s to %s" % [_clock(float(act[0])), _clock(float(act[1]))]
+				var note := ""
+				if bool(s.get("charge", false)):
+					note = "; turns on you if hurt or crowded"
+				elif sp == "wolf":
+					note = "; some nights, hunts you"
+				lines.append("  •  [b]%s[/b]: %s, active %s%s" % [s.get("name", sp), HABITAT_NAMES.get(str(s.get("habitat", "")), str(s.get("habitat", ""))), when, note])
+		"traps":
+			var tc: Dictionary = Animals.cfg("traps")
+			for kind in tc:
+				if str(kind).begins_with("_") or not GameData.items().has(kind):
+					continue
+				var k: Dictionary = tc[kind]
+				var names := PackedStringArray()
+				for sp in k.get("catch", {}):
+					names.append(str(Animals.cfg("species").get(sp, {}).get("name", sp)).to_lower())
+				var need := ""
+				if k.has("bait"):
+					need = "; carry bait (%s) when you set it" % ", ".join(PackedStringArray((k["bait"] as Array).map(func(b): return ItemDefs.item_name(str(b)).to_lower())))
+				elif k.has("keeps"):
+					need = "; needs a heavy stone (rubble) carried"
+				elif bool(k.get("pit", false)):
+					need = "; set over a pit dug %s deep" % Units.length(float(k.get("depth_m", 1.5)), 1)
+				lines.append("  •  %s (%s): %s%s" % [link("item:" + kind), "in water" if bool(k.get("water", false)) else "on land", ", ".join(names), need])
+		"shelter_classes":
+			var sc := Survival.cfg("shelter")
+			lines.append("  •  [b]Open air[/b]: no roof over you. No extra warmth.")
+			lines.append("  •  [b]Covered[/b]: a roof overhead. %s." % Units.temp_diff(float(sc["covered_c"]), 1, true))
+			lines.append("  •  [b]Partial[/b]: a roof and three or more walls. %s." % Units.temp_diff(float(sc["partial_c"]), 0, true))
+			lines.append("  •  [b]Shelter[/b]: a closed room with at most %d openings. Up to %s, by how well it keeps heat in." % [int(sc["openings_max"]), Units.temp_diff(float(sc["shelter_c"]), 0, true)])
+			lines.append("  •  [b]Solid shelter[/b]: a closed room whose walls and roof insulate well. Up to %s." % Units.temp_diff(float(sc["solid_c"]), 0, true))
+			lines.append("A room is at most %s across and %s high. Each opening costs a little warmth; a gap up to %d blocks wide counts as one opening, a wider one as one per %d blocks." % [
+				Units.length(float(sc["room_max_m"]), 0), Units.length(float(sc["ceiling_max_m"]), 0), int(sc["blocks_per_opening"]), int(sc["blocks_per_opening"])])
+		"lights":
+			for iid in GameData.items():
+				var lt: Dictionary = GameData.item(iid).get("light", {})
+				if lt.is_empty():
+					continue
+				if str(lt.get("kind", "")) == "lamp":
+					lines.append("  •  %s: lights about %s around it; each fill of fat burns %s, up to %s" % [link("item:" + iid), Units.length(float(lt["range_m"]), 1),
+						Fires.game_time(float(lt["fuel_h"])), Fires.game_time(float(lt["fuel_max_h"]))])
+				else:
+					lines.append("  •  %s: burns %s, lights about %s around you" % [link("item:" + iid), Fires.game_time(float(lt["burn_h"])), Units.length(float(lt["range_m"]), 0)])
+		"map_tiers":
+			var tiers: Dictionary = GameData.maps_cfg("tiers")
+			for iid in tiers:
+				var t: Dictionary = tiers[iid]
+				var side: Array = t["side_m"]
+				var extra := PackedStringArray()
+				if int(t.get("pages", 1)) > 1:
+					extra.append("%d pages" % int(t["pages"]))
+				if bool(t.get("live", false)):
+					extra.append("marks itself in the off-hand")
+				if int(t.get("fade_days", 0)) > 0:
+					extra.append("fades over about %d days" % int(t["fade_days"]))
+				if float(t.get("death_q_loss", 0)) > 0.0:
+					extra.append("loses quality if you die carrying it")
+				lines.append("  •  %s: covers %s to %s a side by quality, sees %s around you%s" % [link("item:" + iid),
+					Units.length(float(side[0]), 0), Units.length(float(side[1]), 0), Units.length(float(t["sight_m"]), 0),
+					"" if extra.is_empty() else "; " + ", ".join(extra)])
 	return "\n".join(lines)
+
+
+const WHERE_NAMES := {"valley": "damp valley ground", "stream_edge": "stream and river shallows", "under_oak": "under oaks",
+	"outcrop_edge": "around the foot of limestone outcrops", "meadow": "open meadows", "forest": "in the forest", "bank": "on river and stream banks",
+	"marsh": "around ponds"}
+const HABITAT_NAMES := {"open": "open ground", "forest": "forest", "water": "rivers, streams and ponds", "shore": "near the water's edge",
+	"any": "anywhere"}
 
 
 static func _clock(h: float) -> String:
@@ -564,6 +790,102 @@ static func _used_in(iid: String) -> String:
 		if r.get("kind", "") != "repair" and (r.get("input", "") == iid or Crafting.all_uses(r).has(iid)):
 			ls.append(link("recipe:" + rid))
 	return ", ".join(ls)
+
+
+## What a tool action leads to in the world, for the craft panel's "Leads to"
+## line (decided by Block, M6 playtest).
+const ACTION_LEADS := {"chop": "raw timber", "strip": "birch bark", "ignite": "fire", "loosen": "loose earth and clay",
+	"scoop": "loose earth and clay", "break": "broken rock"}
+## What a placed building part (its `places_shape`) makes of a shelter.
+const SHAPE_LEADS := {"BEAM": "a roof frame", "RAFTER": "a roof frame", "POST": "a roof frame",
+	"WATTLE_WALL": "shelter walls", "BARK_WALL": "shelter walls", "HURDLE_DOOR": "a closed room",
+	"PLANK_DOOR": "a closed room", "PLANK_SHUTTER": "a closed room", "CHIMNEY": "a smokehouse"}
+## Fire steps the first-day entry doesn't link yet; ranked with its recipes.
+const EARLY_RECIPES := ["tinder_from_grass", "tinder_from_bark", "fire_drill"]
+const LEADS_SHOWN := 3
+
+
+## Recipes in the field guide's first-day walkthrough, in the order it names
+## them, then EARLY_RECIPES: the early loop, listed first in "Leads to".
+static func early_recipes() -> Array[String]:
+	var out: Array[String] = []
+	for line in _entry("first_day").get("text", []):
+		var s := str(line)
+		var i := s.find("{recipe:")
+		while i >= 0:
+			var j := s.find("}", i)
+			var rid := s.substr(i + 8, j - i - 8).get_slice("|", 0)
+			if not out.has(rid):
+				out.append(rid)
+			i = s.find("{recipe:", j)
+	for rid in EARLY_RECIPES:
+		if not out.has(rid) and GameData.recipe(rid).size() > 0:
+			out.append(rid)
+	return out
+
+
+## The names of what recipe `rid`'s output leads to, most useful first: what
+## its tool actions do in the world (raw timber, birch bark, fire), lighting a
+## fire for tinder and fuel, then the recipes that take it as stock or a part,
+## then the recipes its tool actions can work. Early-loop recipes come first,
+## then lower stages and fewer parts.
+static func leads_to_names(rid: String) -> Array[String]:
+	var out: Array[String] = []
+	var oid := str(GameData.recipe(rid).get("output", ""))
+	if oid == "":
+		return out
+	var acts := ToolDefs.tool_data(oid)
+	for a in acts:
+		if ACTION_LEADS.has(a) and not out.has(ACTION_LEADS[a]):
+			out.append(ACTION_LEADS[a])
+	if (GameData.item(oid).get("tinder", false) or Fires.piece_kind(oid) != "") and not out.has("fire"):
+		out.append("fire")
+	# Building parts: what they make of a shelter (M5), so building shows up.
+	var od := GameData.item(oid)
+	var shape := str(od.get("places_shape", ""))
+	if SHAPE_LEADS.has(shape):
+		out.append(SHAPE_LEADS[shape])
+	if od.has("roof_cover"):
+		out.append("a roof")
+	var early := early_recipes()
+	var found: Array = []   # [sort key, output]: early loop first, then stock or part before tool work
+	var order := 0
+	for r_id in GameData.recipes():
+		order += 1
+		var r := GameData.recipe(r_id)
+		if r.get("kind", "") == "repair" or str(r.get("output", "")) == oid:
+			continue
+		var uses := Crafting.all_uses(r)
+		var key := (early.find(r_id) if early.has(r_id) else 999) * 10000000 + _stage_rank(str(r["output"])) * 100000 + mini(uses.size(), 99) * 1000 + order
+		if r.get("input", "") == oid or uses.has(oid):
+			found.append([key, str(r["output"])])
+			continue
+		var stg: Array = [r] if r.get("kind", "") == "pattern" or r.get("kind", "") == "weave" else Crafting.stages(r)
+		for sg in stg:
+			var tl := str(sg.get("tool", ""))
+			if tl != "" and not bool(sg.get("optional", false)) and acts.has(tl):
+				found.append([key + 1000000, str(r["output"])])
+				break
+	found.sort_custom(func(x, y): return int(x[0]) < int(y[0]))
+	for pair in found:
+		var n := ItemDefs.item_name(str(pair[1])).to_lower()
+		if not out.has(n):
+			out.append(n)
+	return out
+
+
+static func _stage_rank(iid: String) -> int:
+	return {"improvised": 0, "raw": 1, "basic": 1, "refined": 2}.get(str(GameData.item(iid).get("stage", "")), 3)
+
+
+## One line for the craft panel: "Leads to: raw timber, birch bark, digging
+## stick and more" ("" when it leads nowhere yet).
+static func leads_to(rid: String) -> String:
+	var ns := leads_to_names(rid)
+	if ns.is_empty():
+		return ""
+	var shown := ns.slice(0, LEADS_SHOWN)
+	return "Leads to: " + ", ".join(PackedStringArray(shown)) + (" and more" if ns.size() > LEADS_SHOWN else "")
 
 
 ## "loosens soil, breaks rock and knaps stone" ("" if not a tool).

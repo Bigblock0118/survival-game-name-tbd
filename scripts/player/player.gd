@@ -85,8 +85,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not input_enabled:
 		return
 	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
-		yaw -= event.relative.x * MOUSE_SENS
-		pitch = clampf(pitch - event.relative.y * MOUSE_SENS, -1.55, 1.55)
+		var sens := MOUSE_SENS * GameSettings.mouse_scale()   # Options → Accessibility
+		var dy: float = -event.relative.y if GameSettings.invert_y() else event.relative.y
+		yaw -= event.relative.x * sens
+		pitch = clampf(pitch - dy * sens, -1.55, 1.55)
 		_apply_look()
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT and Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED:
@@ -386,7 +388,9 @@ func _draw_highlight() -> void:
 			_box(AABB(Vector3(mc) * 0.5, Vector3.ONE * 0.5).grow(0.008), col)
 	else:
 		var e := entities.get_entity(target["id"])
-		if not e.is_empty():
+		if e.get("type", "") == "log":
+			_corners(TreeLogic.log_corners(e), col)
+		elif not e.is_empty():
 			_box(EntityManager.aabb_of(e).grow(0.02), col)
 	_hl_mesh.surface_end()
 
@@ -417,6 +421,11 @@ func _box(a: AABB, c: Color) -> void:
 	var corners := []
 	for i in 8:
 		corners.append(p + Vector3(s.x * (i & 1), s.y * ((i >> 1) & 1), s.z * ((i >> 2) & 1)))
+	_corners(corners, c)
+
+
+## Box edges between 8 corners, indexed by bits x (1), y (2), z (4).
+func _corners(corners: Array, c: Color) -> void:
 	for e in [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]:
 		_hl_mesh.surface_set_color(c)
 		_hl_mesh.surface_add_vertex(corners[e[0]])
@@ -428,12 +437,11 @@ func _box(a: AABB, c: Color) -> void:
 ## stock down as a workpiece.
 func _place() -> void:
 	var st = Inventory.held(authority.inventory(player_id))
-	var at_type: String = entities.get_entity(target["id"]).get("type", "") if target.get("kind", "") == "entity" else ""
-	var at_fire: bool = at_type == "fire" or at_type == "woodpile"
-	if st != null and Survival.is_food(st["item"]) and not at_fire and not Lights.wants(authority, st["item"], target) and not Clothing.wants_treat(authority.inventory(player_id), st["item"], target):
+	var into: bool = RightClick.target_type(authority, target) in ["fire", "woodpile", "storage"]   # fed or put in, not thrown
+	if st != null and RightClick.eats(authority, player_id, st["item"], target):
 		authority.request_eat(player_id, "")   # right-click food: eat one
 		return
-	if st != null and (Hunting.can_throw(st["item"]) or Hunting.can_shoot(st["item"])) and not at_fire:
+	if st != null and (Hunting.can_throw(st["item"]) or Hunting.can_shoot(st["item"])) and not into:
 		# Right-click a throwing stick or spear: throw it where you look; a bow
 		# or spear-thrower shoots an arrow or dart.
 		var rt := authority.request_throw(player_id, look_dir())
@@ -441,8 +449,7 @@ func _place() -> void:
 			feedback.swing(0.4)
 			_last_hl_key = ""
 		return
-	if st == null or not (at_fire or Lights.wants(authority, st["item"], target) or Clothing.wants_treat(authority.inventory(player_id), st["item"], target) or Fires.is_tinder(st["item"]) or Woodpiles.starts_pile(st["item"]) or WaterContainers.holds_water(st["item"]) or Traps.is_trap_item(st["item"]) or ItemDefs.placeable(st["item"]) or Roofs.is_cover_item(st["item"]) \
-			or not GameData.recipes_for_input(st["item"]).is_empty()):
+	if st == null or not RightClick.sends(authority, player_id, st["item"], target):
 		authority.feedback.emit(player_id, "Select a block, material, crafting stock or food on the hotbar (1-6) to use it.")
 		return
 	if Beams.is_run_item(st["item"]):
