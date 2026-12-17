@@ -14,6 +14,7 @@ const STONE_T := 0.06         # thickest point of a stone piece
 const WOOD_T := 0.05
 const EDGE_T := 0.12          # edge thickness as a share of the thickest point
 const BODY := 0.7             # vertex colour of the piece's body
+const WASTE := Color(0.62, 0.58, 0.56)   # stock outside the outline, darker
 
 
 ## The surface tint for a workpiece's stock (see the vertex colours in mesh).
@@ -131,6 +132,7 @@ static func mesh(e: Dictionary) -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	if not stone:
 		st.set_smooth_group(0)
+	var marked := not Crafting.recipe_of(e).is_empty()
 	var ox := -w * 0.5 * cs
 	var oz := -h * 0.5 * cs
 	var corner := func(cx: int, cy: int) -> Vector3:
@@ -153,6 +155,13 @@ static func mesh(e: Dictionary) -> ArrayMesh:
 			var cb: Color = ccol.call(x + 1, y)
 			var cc2: Color = ccol.call(x + 1, y + 1)
 			var cd: Color = ccol.call(x, y + 1)
+			if marked and Crafting.outline(e, x, y) != "#":
+				# Stock still to come off: a little darker, so the shape to
+				# keep shows on the piece itself.
+				ca *= WASTE
+				cb *= WASTE
+				cc2 *= WASTE
+				cd *= WASTE
 			if (a.y + cc.y) >= (b.y + d.y):
 				_tri3(st, a, b, cc, ca, cb, cc2)
 				_tri3(st, a, cc, d, ca, cc2, cd)
@@ -195,6 +204,40 @@ static func _wall(st: SurfaceTool, a: Vector3, b: Vector3, col: Color) -> void:
 	var b0 := Vector3(b.x, 0.0, b.z)
 	_tri(st, a, b0, a0, col)
 	_tri(st, a, b, b0, col)
+
+
+## The cell of a pattern workpiece under a look ray (striking it where it
+## lies; asked for by Block), or -1: the ray meets the piece's working plane
+## a little above the ground over a cell of the grid.
+static func cell_at(e: Dictionary, origin: Vector3, dir: Vector3) -> int:
+	var r := Crafting.recipe_of(e)
+	if r.is_empty() or r["kind"] != "pattern" or int(e.get("w", 0)) == 0 or absf(dir.y) < 0.05:
+		return -1
+	var w := int(e["w"])
+	var h := int(e["h"])
+	var cs := SPAN_M / float(maxi(w, h))
+	var p: Vector3 = e["pos"]
+	var plane_y := p.y + 0.6 * (STONE_T if CraftLook.kind_of(e) == "stone" else WOOD_T)
+	var t := (plane_y - origin.y) / dir.y
+	if t <= 0.0:
+		return -1
+	var hit := origin + dir * t - p
+	var x := floori(hit.x / cs + w * 0.5)
+	var y := floori(hit.z / cs + h * 0.5)
+	if x < 0 or y < 0 or x >= w or y >= h:
+		return -1
+	return y * w + x
+
+
+## A cell's box in the world (for the aimed-cell highlight), up to the
+## piece's height there.
+static func cell_box(e: Dictionary, i: int) -> AABB:
+	var w := int(e["w"])
+	var h := int(e["h"])
+	var cs := SPAN_M / float(maxi(w, h))
+	var p: Vector3 = e["pos"]
+	var top := STONE_T if CraftLook.kind_of(e) == "stone" else WOOD_T
+	return AABB(p + Vector3((i % w - w * 0.5) * cs, 0.0, (i / w - h * 0.5) * cs), Vector3(cs, top * 0.8, cs))
 
 
 ## Where the struck-off pieces lie: one [position, yaw, size] per removed cell

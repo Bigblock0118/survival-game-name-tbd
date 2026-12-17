@@ -37,6 +37,15 @@ static func run(t) -> void:
 		var bits := WorkpieceModels.debitage(e)
 		t.check(bits.size() == struck and WorkpieceModels.debitage(e) == bits,
 			"%s: one flake or shaving lies by the piece per struck cell, in the same place each rebuild" % CraftLook.kind_of(e))
+		# Striking where it lies: a look ray from above onto a cell's middle
+		# picks that cell, and its highlight box sits over it.
+		e["pos"] = Vector3(3.0, 1.0, -2.0)
+		var want := int(e["w"]) + 1
+		var mid := WorkpieceModels.cell_box(e, want).get_center()
+		var eye := mid + Vector3(0.3, 1.2, 0.4)
+		var got := WorkpieceModels.cell_at(e, eye, (Vector3(mid.x, 1.0 + 0.03, mid.z) - eye).normalized())
+		var miss := WorkpieceModels.cell_at(e, eye, (Vector3(mid.x + 2.0, 1.0, mid.z) - eye).normalized())
+		t.check(got == want and miss == -1, "%s: aiming at the piece where it lies picks the cell under the crosshair (%d, wanted %d; off the piece %d)" % [CraftLook.kind_of(e), got, want, miss])
 		var chips := CraftLook.make_chips(e, 0, 34.0)
 		var start: Vector2 = chips[0][0]
 		chips = CraftLook.step_chips(chips, 0.1)

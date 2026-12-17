@@ -344,6 +344,21 @@ func _process(delta: float) -> void:
 		feedback.on_swing(rh, th, _cooldown, "scoop")
 		swing_result.emit(rh, th)
 		_last_hl_key = ""
+	elif active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and target.has("cell"):
+		# Strike the aimed cell of a workpiece where it lies (Block).
+		var tw := target
+		var wwait := authority.swing_seconds(player_id, tw)
+		var rw := authority.request_craft_strike(player_id, int(tw["id"]), int(tw["cell"]))
+		_cooldown = wwait if wwait > 0.0 else 0.3
+		if rw.get("reason", "") == "rate":
+			_cooldown = 0.05
+		var we := entities.get_entity(int(tw["id"]))
+		if not we.is_empty():
+			rw["look"] = CraftLook.kind_of(we)
+			rw["color"] = EntityViews.item_color(we["src"])
+		feedback.on_swing(rw, tw, _cooldown)
+		swing_result.emit(rw, tw)
+		_last_hl_key = ""
 	elif active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		var wait := authority.swing_seconds(player_id, target)
 		var t := target
@@ -372,10 +387,17 @@ func _update_target() -> void:
 	elif not et.is_empty() and (not vt.get("hit", false) or et["distance"] < vt["distance"]):
 		t = {"kind": "entity", "id": et["id"], "distance": et["distance"], "position": et["position"],
 			"normal": Vector3i(roundi(-dir.x), 0, roundi(-dir.z))}
+		var we := entities.get_entity(et["id"])
+		if we.get("type", "") == "workpiece":
+			# Knapping and carving where it lies (Block): the aimed cell.
+			var wc := WorkpieceModels.cell_at(we, origin, dir)
+			if wc >= 0:
+				t["cell"] = wc
+				t["position"] = WorkpieceModels.cell_box(we, wc).get_center()
 	elif vt.get("hit", false):
 		t = {"kind": "voxel", "micro": vt["micro"], "normal": vt["normal"], "distance": vt["distance"],
 			"material": vt["material"], "position": vt["position"]}
-	var key := str(t.get("kind", "")) + str(t.get("micro", "")) + str(t.get("id", "")) + str(t.get("normal", ""))
+	var key := str(t.get("kind", "")) + str(t.get("micro", "")) + str(t.get("id", "")) + str(t.get("normal", "")) + str(t.get("cell", ""))
 	target = t
 	var st = Inventory.held(authority.inventory(player_id))
 	var hk := "" if st == null else str(st["item"]) + ":" + str(Inventory.count_item(authority.inventory(player_id), str(st["item"])))
@@ -415,11 +437,35 @@ func _draw_highlight() -> void:
 			_box(AABB(Vector3(mc) * 0.5, Vector3.ONE * 0.5).grow(0.008), col)
 	else:
 		var e := entities.get_entity(target["id"])
-		if e.get("type", "") == "log":
+		if e.get("type", "") == "workpiece" and target.has("cell"):
+			_workpiece_cell(e, int(target["cell"]))
+		elif e.get("type", "") == "log":
 			_corners(TreeLogic.log_corners(e), col)
 		elif not e.is_empty():
 			_box(EntityManager.aabb_of(e).grow(0.02), col)
 	_hl_mesh.surface_end()
+
+
+## The aimed cell of a workpiece: white when it can be struck now (on the
+## edge, outside the outline), amber or red by the risk to the outline, dim
+## when it can't be struck.
+func _workpiece_cell(e: Dictionary, i: int) -> void:
+	var w := int(e["w"])
+	var x := i % w
+	var y := i / w
+	var c := Color(1, 1, 1, 0.3)
+	if Crafting.refuse_strike(e, i) == "" and Crafting.on_edge(e, x, y):
+		c = Color(1, 1, 1, 0.95)
+		var ht := authority.held_tool(player_id)
+		var lv := authority.skill_level(player_id, Skills.kind_of(Crafting.recipe_of(e)))
+		var risk := float(Crafting.strike_risk(e, i, ht[1], lv, ht[0])["outline"])
+		if risk >= CraftPanel.RISK_RED:
+			c = Color(1.0, 0.25, 0.15, 1.0)
+		elif risk >= CraftPanel.RISK_AMBER:
+			c = Color(1.0, 0.7, 0.2, 1.0)
+		if Crafting.outline(e, x, y) == "#":
+			c = Color(1.0, 0.85, 0.35, 0.55)   # part of the outline: striking it is a mistake
+	_box(WorkpieceModels.cell_box(e, i).grow(0.004), c)
 
 
 ## The run that a second click would place, in green, or in red when it
