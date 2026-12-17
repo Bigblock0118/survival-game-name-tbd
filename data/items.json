@@ -168,6 +168,8 @@
 		"plank_shutter": {"name": "Plank shutter", "category": "material", "stage": "basic", "weight": 4.0, "stack": 2, "places_shape": "PLANK_SHUTTER",
 			"parts": [{"role": "spade_blade", "weight": 1.0, "default": "oak", "default_condition": "seasoned"}],
 			"look": {"shape": "sheet", "color": [0.62, 0.5, 0.34]}},
+		"chimney": {"name": "Chimney block", "category": "material", "stage": "basic", "weight": 14.0, "stack": 2, "places_shape": "CHIMNEY",
+			"look": {"shape": "box", "color": [0.56, 0.52, 0.46]}},
 		"leaf_litter": {"name": "Leaf litter", "category": "material", "weight": 0.5, "stack": 16, "places_shape": "LEAF_BEDDING", "bedding": true,
 			"look": {"color": [0.47, 0.34, 0.18]}},
 		"spruce_resin": {"name": "Spruce resin", "category": "material", "weight": 0.05, "stack": 32,

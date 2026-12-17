@@ -27,6 +27,10 @@ static func report(a: GameAuthority, pid: int) -> Dictionary:
 	var pos: Vector3 = a.players[pid]["pos"]
 	var biome := WorldGenerator.new(a.world, a.world.world_seed).biome_at(pos.x, pos.z)
 	var h := a.clock.hour_of_day()
+	var st := Shelters.evaluate(a.world, pos, true)
+	if st.has("interior"):   # a closed room: is it a cellar or a smokehouse?
+		st["cellar"] = Cellars.status_text(a.world, st["room"], a.air_c())
+		st["smokehouse"] = Smokehouses.status_text(a, st["room"], st["interior"])
 	return {
 		"weather": WEATHER,
 		"air_c": a.air_c(),
@@ -36,7 +40,7 @@ static func report(a: GameAuthority, pid: int) -> Dictionary:
 		"season": SEASON,
 		"region": REGION,
 		"biome": biome,
-		"structure": Shelters.evaluate(a.world, pos, true),
+		"structure": st,
 	}
 
 
@@ -58,5 +62,5 @@ static func text(r: Dictionary) -> String:
 	if s.has("cellar"):
 		lines.append("  - " + str(s["cellar"]))
 	lines.append("  - " + str(s["smokehouse"]))
-	lines.append("(First draft: structure is a quick roof and wall check; it doesn't warm you yet. Weather and seasons come later.)")
+	lines.append("(Weather and seasons come later.)")
 	return "\n".join(lines)

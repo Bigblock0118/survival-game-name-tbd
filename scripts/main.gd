@@ -937,13 +937,16 @@ func _rmb_action(t: Dictionary) -> Array:
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "rack":
 		if DryingRacks.hangs(item):
 			var rk := entities.get_entity(t["id"])
-			var verb := "smoke" if Smoking.smokes(item) and not Smoking.fire_at(authority, rk["pos"]).is_empty() else "dry"
-			return ["RMB", "Hang the %s on the rack to %s" % [name, verb], DryingRacks.piece_count(rk) < DryingRacks.max_pieces()]
+			var smoky := not Smoking.fire_at(authority, rk["pos"]).is_empty() or not Smokehouses.smoke_at(authority, rk["pos"], bool(rk.get("hung", false))).is_empty()
+			var verb := "smoke" if Smoking.smokes(item) and smoky else "dry"
+			return ["RMB", "Hang the %s on the %s to %s" % [name, "cord" if bool(rk.get("hung", false)) else "rack", verb], DryingRacks.piece_count(rk) < DryingRacks.max_pieces(rk)]
 		return ["RMB", "Only birch bark and raw fish, meat, cattail roots or nettle tops dry on the rack", false]
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "mortar":
 		if Mortars.grinds(item):
 			return ["RMB", "Put the %s in the mortar" % name, Mortars.loaded(entities.get_entity(t["id"])) < Mortars.MAX_LOAD]
 		return ["RMB", "Only acorns, dried cattail roots and red ochre grind in the mortar", false]
+	if Smokehouses.wants_hang(authority, item, t):
+		return ["RMB", "Hang a cord from the beam (food hung on it smokes fastest in a smokehouse)", true]
 	if Storage.wants_pit(authority, local_pid, item, t):
 		return ["RMB", "Line the pit with %d %s to store food" % [Storage.lining_count(item), name], true]
 	if Mortars.is_mortar_item(item):

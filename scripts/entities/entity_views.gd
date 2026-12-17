@@ -1292,7 +1292,17 @@ func _store_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardM
 func _rack_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	mat.albedo_color = Color(0.55, 0.45, 0.32)
 	var wood := _surf("bark.pine", Color(0.55, 0.45, 0.32), Color.WHITE, 4.0)
-	for side in [-0.45, 0.45]:
+	var hung := bool(e.get("hung", false))
+	if hung:
+		# A cord hung from a beam (Smokehouses): a loop tied round the beam
+		# and a short crossbar knot the pieces hang from.
+		var cord := StandardMaterial3D.new()
+		cord.albedo_color = Color(0.6, 0.52, 0.36)
+		cord.roughness = 1.0
+		root.add_child(_stick_between(Vector3(-0.17, 0.85, 0), Vector3(0.17, 0.85, 0), 0.008, cord))
+		root.add_child(_stick_between(Vector3(-0.17, 0.85, 0), Vector3(0, 0.98, 0), 0.007, cord))
+		root.add_child(_stick_between(Vector3(0.17, 0.85, 0), Vector3(0, 0.98, 0), 0.007, cord))
+	for side in ([] if hung else [-0.45, 0.45]):
 		for lean in [-0.25, 0.25]:
 			var leg := MeshInstance3D.new()
 			leg.mesh = _shape_mesh("rod")
@@ -1300,23 +1310,25 @@ func _rack_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 			leg.rotation = Vector3(lean, 0, 0)
 			leg.position = Vector3(side, 0.43, 0.0)
 			root.add_child(leg)
-	var bar := MeshInstance3D.new()
-	bar.mesh = _shape_mesh("rod")
-	bar.material_override = wood
-	bar.rotation = Vector3(0, 0, PI * 0.5)
-	bar.position = Vector3(0, 0.85, 0)
-	bar.scale = Vector3(1.0, 1.1, 1.0)
-	root.add_child(bar)
+	if not hung:
+		var bar := MeshInstance3D.new()
+		bar.mesh = _shape_mesh("rod")
+		bar.material_override = wood
+		bar.rotation = Vector3(0, 0, PI * 0.5)
+		bar.position = Vector3(0, 0.85, 0)
+		bar.scale = Vector3(1.0, 1.1, 1.0)
+		root.add_child(bar)
 	# Each hung piece is drawn as what it is, left to right along the bar.
-	var x := -0.4
+	var span := 0.17 if hung else 0.42
+	var x := -span + 0.02
 	var row := 0
 	for st in e["stacks"]:
 		var item := String(st["item"])
 		var look := _rack_look(item)
 		var size: Vector3 = look[0]
 		for k in int(st["count"]):
-			if x + size.x > 0.42:
-				x = -0.4
+			if x + size.x > span:
+				x = -span + 0.02
 				row += 1
 			var b := MeshInstance3D.new()
 			var bm := BoxMesh.new()

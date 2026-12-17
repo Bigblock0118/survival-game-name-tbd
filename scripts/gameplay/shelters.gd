@@ -46,12 +46,6 @@ const EFFECTS := {
 	"shelter": "full weather protection, holds warmth",
 	"solid_shelter": "stronger warmth buffering over a wider range",
 }
-const CELLAR_DEPTH_M := 5   # below average ground within CELLAR_RADIUS_M
-const CELLAR_RADIUS_M := 32
-const CELLAR_DOORS_MAX := 3
-const SMOKEHOUSE_MIN_M := 4
-const SMOKEHOUSE_MAX_M := 12
-const SMOKEHOUSE_CEILING_M := 8
 const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 const N6 := [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1), Vector3i(0, 1, 0), Vector3i(0, -1, 0)]
 const CACHE_META := "survival_shelter_cache"
@@ -115,7 +109,7 @@ static func evaluate(world: VoxelWorld, pos: Vector3, with_cellar := false) -> D
 	out["next"] = next_tier(cls2, int(out["walls"]), out.get("room", {}))
 	if with_cellar:
 		out["cellar"] = cellar_text(world, bx, feet, bz)
-	out["smokehouse"] = smokehouse_text()
+	out["smokehouse"] = Smokehouses.requirements_text()
 	return out
 
 
@@ -140,6 +134,7 @@ static func room_at(world: VoxelWorld, start: Vector3i) -> Dictionary:
 	var too_big := false
 	var ins_sum := 0.0
 	var ins_n := 0
+	var pieces := {"doors": {}, "shutters": {}, "chimneys": {}}
 	var qi := 0
 	while qi < queue.size():
 		var p: Vector3i = queue[qi]
@@ -156,6 +151,7 @@ static func room_at(world: VoxelWorld, start: Vector3i) -> Dictionary:
 				if d != Vector3i.DOWN:   # the floor doesn't count as wall or roof
 					ins_sum += wall_insulation(world, n, d, thick)
 					ins_n += 1
+				_note_piece(world, n, pieces)
 				continue
 			if not _roofed(world, n, ceil_m):
 				sky[n] = true
@@ -195,7 +191,25 @@ static func room_at(world: VoxelWorld, start: Vector3i) -> Dictionary:
 	var closed := not too_big and openings <= int(c["openings_max"])
 	return {"closed": closed, "too_big": too_big, "cells": interior.size(), "area": cols.size(),
 		"width": hi.x - lo.x + 1, "depth": hi.z - lo.z + 1, "ceiling": hi.y - lo.y + 1,
-		"openings": openings, "insulation": ins, "interior": interior}
+		"openings": openings, "insulation": ins, "interior": interior,
+		"floor_y": lo.y, "lo": lo, "hi": hi,
+		"doors": (pieces["doors"] as Dictionary).size(), "shutters": (pieces["shutters"] as Dictionary).size(),
+		"chimneys": (pieces["chimneys"] as Dictionary).keys()}
+
+
+## Doors (two-block pieces that open), shutters (one-block pieces that open)
+## and chimney blocks walling a room, for the cellar and smokehouse checks.
+static func _note_piece(world: VoxelWorld, n: Vector3i, pieces: Dictionary) -> void:
+	var m := world.get_block(n.x, n.y, n.z)
+	if not VoxelDefs.is_shape(m):
+		return
+	if Smokehouses.is_chimney(m):
+		(pieces["chimneys"] as Dictionary)[n] = true
+	elif Doors.is_openable(m):
+		if BlockRegistry.property(m, "half") != "":
+			(pieces["doors"] as Dictionary)[Shapes.base_block(world, n, m)] = true
+		else:
+			(pieces["shutters"] as Dictionary)[n] = true
 
 
 ## How well the wall or roof block n (reached going d from the room) keeps
@@ -334,26 +348,24 @@ static func next_tier(cls: String, walls: int, room: Dictionary = {}) -> Array[S
 
 
 ## Cellar requirements with the depth measured here.
+## What a cellar needs, with the depth measured here (outside a closed room).
 static func cellar_text(world: VoxelWorld, bx: int, feet: int, bz: int) -> String:
+	var c := Cellars.cfg()
 	var depth := ground_avg(world, bx, bz) - float(feet)
-	return "Cellar: %s below the ground around (needs %s), fully sealed, no windows, at most %d doors" % [
-		Units.length(maxf(depth, 0.0)), Units.length(CELLAR_DEPTH_M), CELLAR_DOORS_MAX]
-
-
-static func smokehouse_text() -> String:
-	return "Smokehouse: room %s to %s square, ceiling at most %s, a firebox joined by a 1-block opening, a chimney on the far side; beams and cordage to hang food" % [
-		Units.length(SMOKEHOUSE_MIN_M, 0), Units.length(SMOKEHOUSE_MAX_M, 0), Units.length(SMOKEHOUSE_CEILING_M)]
+	return "Cellar: a closed room %s below the ground around (now %s), no open gaps or windows, at most %d doors" % [
+		Units.length(float(c["depth_m"]), 0), Units.length(maxf(depth, 0.0)), int(c["doors_max"])]
 
 
 ## Average surface height (top solid block + 1) on a coarse grid within
-## CELLAR_RADIUS_M of a column.
+## the cellar radius of a column.
 static func ground_avg(world: VoxelWorld, bx: int, bz: int) -> float:
+	var radius := int(Cellars.cfg()["radius_m"])
 	var sum := 0.0
 	var n := 0
 	var step_m := 8
-	for dz in range(-CELLAR_RADIUS_M, CELLAR_RADIUS_M + 1, step_m):
-		for dx in range(-CELLAR_RADIUS_M, CELLAR_RADIUS_M + 1, step_m):
-			if dx * dx + dz * dz > CELLAR_RADIUS_M * CELLAR_RADIUS_M:
+	for dz in range(-radius, radius + 1, step_m):
+		for dx in range(-radius, radius + 1, step_m):
+			if dx * dx + dz * dz > radius * radius:
 				continue
 			var x := bx + dx
 			var z := bz + dz

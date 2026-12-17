@@ -123,6 +123,8 @@ func _run() -> void:
 	_test_rooms(_find_flat_site(200, 300))
 	_test_beams(_find_flat_site(260, 330))
 	_test_roofs(_find_flat_site(300, 380))
+	_test_cellars(_find_flat_site(340, 140))
+	_test_smokehouses(_find_flat_site(380, 200))
 	report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(site) + Vector3(40, 0, 40), 200)
 	_test_heavy_digging(site)
 	_test_async_remesh(site)
@@ -8258,3 +8260,146 @@ func _test_m41_species(site: Vector3i) -> void:
 	_put_player(saved_pos)
 	authority.survival_frozen = false
 
+
+
+func _test_cellars(site: Vector3i) -> void:
+	print("-- cellars (M5 PR 5)")
+	var w := world
+	var changed: Array = []
+	var put := func(x: int, y: int, z: int, m: int) -> void:
+		changed.append([Vector3i(x, y, z), w.get_block(x, y, z)])
+		w.set_block(x, y, z, m)
+	# A 4 x 4 room dug out 6 blocks down, sealed by the ground all round.
+	var f := site.y - 6
+	for x in 4:
+		for z in 4:
+			for y in [f, f + 1]:
+				put.call(site.x + x, y, site.z + z, VoxelDefs.AIR)
+	var b := Vector3i(site.x + 1, f, site.z + 1)
+	var room := Shelters.room_at(w, b)
+	var r := Cellars.check(w, room)
+	check(bool(room["closed"]) and bool(r["ok"]) and float(r["depth"]) >= 5.0 and float(r["share"]) > 0.5,
+		"a sealed room dug %s down is a cellar (%s)" % [Units.length(float(r["depth"])), str(r["why"])])
+	var inside := Cellars.temp_c(w, b, 22.0)
+	check(inside < 22.0 and inside >= float(Cellars.cfg()["earth_c"]), "food in the cellar keeps near the ground's temperature (%s on a %s day)" % [Units.temp(inside), Units.temp(22.0)])
+	# Food in a box in the cellar keeps better than the same box above ground.
+	var down := {"type": "storage", "pos": Vector3(b) + Vector3(0.5, 0.0, 0.5), "item": Quality.make_stack("bark_box")}
+	down["item"]["contents"][0] = Quality.make_stack("acorns")
+	var up := {"type": "storage", "pos": Vector3(site.x + 0.5, site.y + 1, site.z + 8.5), "item": Quality.make_stack("bark_box")}
+	up["item"]["contents"][0] = Quality.make_stack("acorns")
+	Storage.step(authority, down, 200.0, 212.0)
+	Storage.step(authority, up, 200.0, 212.0)
+	check(Spoilage.frac(Storage.contents(down)[0]) < Spoilage.frac(Storage.contents(up)[0]), "acorns stored in the cellar keep longer than above ground")
+	check(Cellars.status_text(w, room, 22.0).begins_with("Cellar: yes"), "the Surroundings panel says it's a cellar")
+	# A shutter (a window) or a shaft open to the sky spoils it.
+	put.call(site.x + 4, f + 1, site.z + 1, BlockRegistry.state_of("plank_shutter", {"facing": "east"}))
+	var r2 := Cellars.check(w, Shelters.room_at(w, b))
+	check(not bool(r2["ok"]) and str(r2["why"]).contains("windows"), "a window means it isn't a cellar (%s)" % str(r2["why"]))
+	for y in range(f + 2, site.y + 1):
+		put.call(site.x, y, site.z, VoxelDefs.AIR)
+	check(Cellars.share_at(w, b) == 0.0 and Cellars.temp_c(w, b, 22.0) == 22.0, "a cellar open to the sky keeps nothing cool")
+	# Too shallow: the same room 2 blocks down isn't deep enough.
+	var shallow := Cellars.check(w, {"closed": true, "openings": 0, "shutters": 0, "doors": 0, "floor_y": roundi(Shelters.ground_avg(w, b.x, b.z)) - 2, "lo": b, "hi": b, "insulation": 0.6})
+	check(not bool(shallow["ok"]) and str(shallow["why"]).contains("below the ground"), "a shallow room is too high to be a cellar")
+	changed.reverse()
+	for c in changed:
+		var p: Vector3i = c[0]
+		w.set_block(p.x, p.y, p.z, int(c[1]))
+
+
+func _test_smokehouses(site: Vector3i) -> void:
+	print("-- smokehouses and chimneys (M5 PR 5)")
+	var w := world
+	var changed: Array = []
+	var put := func(x: int, y: int, z: int, m: int) -> void:
+		changed.append([Vector3i(x, y, z), w.get_block(x, y, z)])
+		w.set_block(x, y, z, m)
+	var f0 := site.y + 1
+	for x in range(-7, 9):
+		for z in range(-4, 8):
+			for y in range(f0, f0 + 14):
+				if w.get_block(site.x + x, y, site.z + z) != VoxelDefs.AIR:
+					put.call(site.x + x, y, site.z + z, VoxelDefs.AIR)
+			put.call(site.x + x, site.y, site.z + z, VoxelDefs.DIRT)
+	var wall := VoxelDefs.CUT_DIRT
+	# The smoke room: 4 x 4 inside (x 0..3, z 0..3), 2 high, a flat earth roof.
+	# The firebox: 3 x 3 inside (x -4..-2, z 0..2), sharing the wall at x -1.
+	for x in range(-5, 5):
+		for z in range(-1, 5):
+			var in_room := x >= 0 and x <= 3 and z >= 0 and z <= 3
+			var in_box := x >= -4 and x <= -2 and z >= 0 and z <= 2
+			for y in [f0, f0 + 1]:
+				if not in_room and not in_box:
+					put.call(site.x + x, y, site.z + z, wall)
+			put.call(site.x + x, f0 + 2, site.z + z, wall)
+	put.call(site.x - 1, f0, site.z + 1, VoxelDefs.AIR)                   # the 1-block opening
+	var chimney := BlockRegistry.state_of("chimney")
+	put.call(site.x + 4, f0 + 1, site.z + 1, chimney)                     # chimney on the far side
+	check(Smokehouses.is_chimney(chimney) and VoxelDefs.seals(chimney) and VoxelDefs.covers(chimney)
+		and GameData.recipe("chimney").get("output", "") == "chimney" and GameData.recipe("chimney_limestone").get("output", "") == "chimney"
+		and ItemDefs.places_shape("chimney") == chimney, "the chimney block is a crafted piece of stone and clay that seals and covers")
+	var fire := Fires.make_fire(Vector3(site.x - 2.5, f0, site.z + 1.5))
+	fire["stage"] = "fuel"
+	fire["heat_v"] = float(Fires.cfg()["ref_heat_value"])
+	fire["wood"] = "oak"
+	var fid := entities.add(fire, true)
+	var b := Vector3i(site.x + 2, f0, site.z + 2)
+	var room := Shelters.room_at(w, b)
+	var h := Smokehouses.check(authority, room, room["interior"])
+	check(bool(h["ok"]) and int(h["area"]) == 16 and int(h["capacity"]) > 0 and int((h["fire"] as Dictionary).get("id", -1)) == fid,
+		"a room with a firebox and a chimney opposite is a smokehouse (%s)" % str(h["why"]))
+	# A rack in the room smokes fish from the firebox, though the fire is out of a campfire's reach.
+	var rpos := Vector3(site.x + 2.5, f0, site.z + 2.5)
+	check(Smoking.fire_at(authority, rpos).is_empty(), "the firebox fire is too far for campfire smoking")
+	var rack := {"type": "rack", "pos": rpos, "rack": Quality.make_stack("drying_rack"), "stacks": [Quality.make_stack("fish_raw")]}
+	var rid := entities.add(rack, true)
+	var sm := Smokehouses.smoke_at(authority, rpos, false)
+	check(not sm.is_empty() and float(sm["mult"]) > 1.0, "the smokehouse smokes a rack in it faster than a campfire (%.2fx)" % float(sm.get("mult", 0.0)))
+	DryingRacks.dry_food(authority, entities.get_entity(rid), 1.0, authority.clock.hours)
+	var smoked := float((entities.get_entity(rid)["stacks"][0] as Dictionary).get("smoke", 0.0))
+	check(smoked > 1.0, "an hour in the smokehouse smokes the fish more than an hour (%.2f h)" % smoked)
+	# Cords hung from a beam smoke faster still.
+	var beam := BlockRegistry.state_of("beam", {"axis": "x", "level": "high"})
+	put.call(site.x + 1, f0 + 1, site.z + 1, beam)
+	_clear_inv()
+	_stand(Vector3(site.x + 2.5, f0, site.z + 2.5))
+	authority.give(1, "cordage", 1)
+	var t := {"kind": "voxel", "micro": Vector3i(site.x + 1, f0 + 1, site.z + 1) * 2 + Vector3i(1, 1, 1), "normal": Vector3i(0, -1, 0)}
+	check(Smokehouses.wants_hang(authority, "cordage", t), "cordage aimed at a beam hangs a cord")
+	var r := authority.request_place(1, _addr_of("cordage"), t)
+	var cid := int(r.get("id", -1))
+	var cord := entities.get_entity(cid)
+	check(r.get("action", "") == "hang_cord" and bool(cord.get("hung", false)) and DryingRacks.max_pieces(cord) == int(Smokehouses.cfg()["hang_max"]),
+		"a cord hangs from the beam (%s)" % str(r.get("reason", "")))
+	var hs := Smokehouses.smoke_at(authority, cord.get("pos", Vector3.ZERO), true)
+	check(not hs.is_empty() and float(hs["mult"]) > float(sm["mult"]), "food hung on a cord from a beam smokes fastest")
+	authority.give(1, "meat_raw", 1)
+	r = authority.request_place(1, _addr_of("meat_raw"), {"kind": "entity", "id": cid})
+	check(r.get("action", "") == "hang" and DryingRacks.piece_count(entities.get_entity(cid)) == 1, "raw meat hangs on the cord")
+	check(Smokehouses.status_text(authority, room, room["interior"]).begins_with("Smokehouse: yes"), "the Surroundings panel says it's a smokehouse")
+	# The beam goes: the cord falls with what hangs on it.
+	w.set_block(site.x + 1, f0 + 1, site.z + 1, VoxelDefs.AIR)
+	var before := entities.of_type("item").size()
+	check(Smokehouses.settle_cord(authority, cid, entities.get_entity(cid)) and entities.get_entity(cid).is_empty()
+		and entities.of_type("item").size() > before, "a cord whose beam is gone falls with its meat")
+	# No chimney: no smokehouse.
+	w.set_block(site.x + 4, f0 + 1, site.z + 1, wall)
+	room = Shelters.room_at(w, b)
+	var h2 := Smokehouses.check(authority, room, room["interior"])
+	check(not bool(h2["ok"]) and str(h2["why"]).contains("chimney") and Smokehouses.smoke_at(authority, rpos, false).is_empty(),
+		"without a chimney it isn't a smokehouse (%s)" % str(h2["why"]))
+	# A chimney beside the firebox, not opposite, doesn't do.
+	w.set_block(site.x, f0 + 1, site.z - 1, chimney)
+	room = Shelters.room_at(w, b)
+	h2 = Smokehouses.check(authority, room, room["interior"])
+	check(not bool(h2["ok"]), "a chimney on the firebox side doesn't draw the smoke across")
+	entities.remove(rid)
+	entities.remove(fid)
+	for it in entities.of_type("item"):
+		if (it["pos"] as Vector3).distance_to(rpos) < 4.0:
+			entities.remove(int(it["id"]))
+	_clear_inv()
+	changed.reverse()
+	for c in changed:
+		var p: Vector3i = c[0]
+		w.set_block(p.x, p.y, p.z, int(c[1]))

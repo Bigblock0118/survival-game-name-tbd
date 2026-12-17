@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dhu3ube25tqbl"
+path="res://.godot/imported/chimney_stone.png-d17a5ea88a9250e91a3ac0e0b70a1042.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/chimney_stone.png"
+dest_files=["res://.godot/imported/chimney_stone.png-d17a5ea88a9250e91a3ac0e0b70a1042.image"]
+
+[params]
+

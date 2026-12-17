@@ -381,6 +381,8 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 				if Storage.step(a, e, hours, a.clock.hours) or raided:
 					a.entities.changed(id)
 			"rack":
+				if Smokehouses.settle_cord(a, id, e):
+					continue
 				var dried := DryingRacks.dry_food(a, e, hours, a.clock.hours)
 				if DryingRacks.cure(e, hours) or dried:
 					a.entities.changed(id)

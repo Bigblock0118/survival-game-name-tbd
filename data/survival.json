@@ -166,7 +166,27 @@
 		"cool_hours": 0.25,
 		"quality_min": 0.6,
 		"quality_max": 1.1,
-		"green_mult": 0.85
+		"green_mult": 0.85,
+		"cellar": {
+			"_about": "Cellars (M5 PR 5; Block's criteria, question 51): a closed room whose floor is at least depth_m below the average ground level within radius_m, with no open gaps, no windows (shutters) and at most doors_max doors. Food in storage inside keeps cooler: its temperature moves from the air's toward earth_c (the steady temperature of the deep ground; 6 is the early-spring value, when the ground a few metres down is near its coldest, so it should follow the seasons once they exist) by a share from share_min to share_max, by how well the cellar keeps heat out (its insulation).",
+			"depth_m": 5,
+			"radius_m": 32,
+			"doors_max": 3,
+			"earth_c": 6.0,
+			"share_min": 0.5,
+			"share_max": 0.95
+		},
+		"smokehouse": {
+			"_about": "Smokehouses (M5 PR 5; Block's criteria, question 51): a closed room min_m to max_m across with a ceiling at most ceiling_max_m, a firebox (a space at most firebox_m [x, y, z] holding a fire) joined to it by a single 1-block opening, and a chimney block on the far side from the firebox. Food on racks or on cords hung from beams inside smokes from the firebox fire at speed_mult times the setup (the chimney's quality times how well the room keeps the smoke and heat in), and hung cords smoke hang_mult faster again. The room holds per_block pieces per floor block times the setup; more than that and each smokes more slowly. A hung cord holds hang_max pieces.",
+			"min_m": 4,
+			"max_m": 12,
+			"ceiling_max_m": 8,
+			"firebox_m": [3, 4, 3],
+			"speed_mult": 1.6,
+			"hang_mult": 1.25,
+			"per_block": 2.0,
+			"hang_max": 4
+		}
 	},
 
 	"health": {
