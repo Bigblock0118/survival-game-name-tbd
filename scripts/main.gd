@@ -45,6 +45,7 @@ func _ready() -> void:
 	_build_environment()
 	hud = HUD.new()
 	add_child(hud)
+	hud.hints = hints
 	hud.resume_pressed.connect(func(): _set_paused(false))
 	hud.save_pressed.connect(_quicksave)
 	hud.load_pressed.connect(_quickload)
@@ -393,6 +394,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_debug_action("benchmark")
 		KEY_T:
 			debug_menu.skip_hours(1.0)
+		KEY_H:
+			if not _menu_open and _hint_id != "":
+				hints.dismiss(_hint_id)
 
 
 ## Debug and game actions shared by the hotkeys and the debug menu.
@@ -549,6 +553,9 @@ func _quickload() -> void:
 
 
 var _structure_t := 0.0   # seconds until the HUD's structure class is checked again
+var _structure := {}      # the last structure class where the local player stands
+var hints := ProgressHints.new()   # next-step hints for the local player (H hides one)
+var _hint_id := ""
 
 
 func _process(delta: float) -> void:
@@ -565,7 +572,8 @@ func _process(delta: float) -> void:
 	_structure_t -= delta
 	if _structure_t <= 0.0:
 		_structure_t = 0.5
-		hud.set_structure(Shelters.evaluate(world, authority.players[local_pid]["pos"]))
+		_structure = Shelters.evaluate(world, authority.players[local_pid]["pos"])
+		hud.set_structure(_structure)
 
 
 func _update_lighting() -> void:
@@ -593,6 +601,9 @@ func _update_hud() -> void:
 	hud.set_status(HudStatus.badges(v, authority.felt_c(local_pid), authority.warmth_breakdown(local_pid), authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn, bool(authority.players.get(local_pid, {}).get("smoky", false))))
 	var info := _target_info()
 	hud.set_target(info[0], info[1], info[2])
+	var hint := hints.hint(ProgressHints.facts(authority, local_pid, player.target, _structure))
+	_hint_id = str(hint.get("id", ""))
+	hud.set_hint(str(hint.get("text", "")))
 	hud.set_progress(maxf(Maps.work_progress(authority, local_pid), authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))
 	hud.set_minimap(Maps.minimap_view(authority, local_pid))
 	if hud.perf_visible():

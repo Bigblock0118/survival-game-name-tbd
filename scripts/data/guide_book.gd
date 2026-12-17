@@ -566,6 +566,102 @@ static func _used_in(iid: String) -> String:
 	return ", ".join(ls)
 
 
+## What a tool action leads to in the world, for the craft panel's "Leads to"
+## line (decided by Block, M6 playtest).
+const ACTION_LEADS := {"chop": "raw timber", "strip": "birch bark", "ignite": "fire", "loosen": "loose earth and clay",
+	"scoop": "loose earth and clay", "break": "broken rock"}
+## What a placed building part (its `places_shape`) makes of a shelter.
+const SHAPE_LEADS := {"BEAM": "a roof frame", "RAFTER": "a roof frame", "POST": "a roof frame",
+	"WATTLE_WALL": "shelter walls", "BARK_WALL": "shelter walls", "HURDLE_DOOR": "a closed room",
+	"PLANK_DOOR": "a closed room", "PLANK_SHUTTER": "a closed room", "CHIMNEY": "a smokehouse"}
+## Fire steps the first-day entry doesn't link yet; ranked with its recipes.
+const EARLY_RECIPES := ["tinder_from_grass", "tinder_from_bark", "fire_drill"]
+const LEADS_SHOWN := 3
+
+
+## Recipes in the field guide's first-day walkthrough, in the order it names
+## them, then EARLY_RECIPES: the early loop, listed first in "Leads to".
+static func early_recipes() -> Array[String]:
+	var out: Array[String] = []
+	for line in _entry("first_day").get("text", []):
+		var s := str(line)
+		var i := s.find("{recipe:")
+		while i >= 0:
+			var j := s.find("}", i)
+			var rid := s.substr(i + 8, j - i - 8).get_slice("|", 0)
+			if not out.has(rid):
+				out.append(rid)
+			i = s.find("{recipe:", j)
+	for rid in EARLY_RECIPES:
+		if not out.has(rid) and GameData.recipe(rid).size() > 0:
+			out.append(rid)
+	return out
+
+
+## The names of what recipe `rid`'s output leads to, most useful first: what
+## its tool actions do in the world (raw timber, birch bark, fire), lighting a
+## fire for tinder and fuel, then the recipes that take it as stock or a part,
+## then the recipes its tool actions can work. Early-loop recipes come first,
+## then lower stages and fewer parts.
+static func leads_to_names(rid: String) -> Array[String]:
+	var out: Array[String] = []
+	var oid := str(GameData.recipe(rid).get("output", ""))
+	if oid == "":
+		return out
+	var acts := ToolDefs.tool_data(oid)
+	for a in acts:
+		if ACTION_LEADS.has(a) and not out.has(ACTION_LEADS[a]):
+			out.append(ACTION_LEADS[a])
+	if (GameData.item(oid).get("tinder", false) or Fires.piece_kind(oid) != "") and not out.has("fire"):
+		out.append("fire")
+	# Building parts: what they make of a shelter (M5), so building shows up.
+	var od := GameData.item(oid)
+	var shape := str(od.get("places_shape", ""))
+	if SHAPE_LEADS.has(shape):
+		out.append(SHAPE_LEADS[shape])
+	if od.has("roof_cover"):
+		out.append("a roof")
+	var early := early_recipes()
+	var found: Array = []   # [sort key, output]: early loop first, then stock or part before tool work
+	var order := 0
+	for r_id in GameData.recipes():
+		order += 1
+		var r := GameData.recipe(r_id)
+		if r.get("kind", "") == "repair" or str(r.get("output", "")) == oid:
+			continue
+		var uses := Crafting.all_uses(r)
+		var key := (early.find(r_id) if early.has(r_id) else 999) * 10000000 + _stage_rank(str(r["output"])) * 100000 + mini(uses.size(), 99) * 1000 + order
+		if r.get("input", "") == oid or uses.has(oid):
+			found.append([key, str(r["output"])])
+			continue
+		var stg: Array = [r] if r.get("kind", "") == "pattern" or r.get("kind", "") == "weave" else Crafting.stages(r)
+		for sg in stg:
+			var tl := str(sg.get("tool", ""))
+			if tl != "" and not bool(sg.get("optional", false)) and acts.has(tl):
+				found.append([key + 1000000, str(r["output"])])
+				break
+	found.sort_custom(func(x, y): return int(x[0]) < int(y[0]))
+	for pair in found:
+		var n := ItemDefs.item_name(str(pair[1])).to_lower()
+		if not out.has(n):
+			out.append(n)
+	return out
+
+
+static func _stage_rank(iid: String) -> int:
+	return {"improvised": 0, "raw": 1, "basic": 1, "refined": 2}.get(str(GameData.item(iid).get("stage", "")), 3)
+
+
+## One line for the craft panel: "Leads to: raw timber, birch bark, digging
+## stick and more" ("" when it leads nowhere yet).
+static func leads_to(rid: String) -> String:
+	var ns := leads_to_names(rid)
+	if ns.is_empty():
+		return ""
+	var shown := ns.slice(0, LEADS_SHOWN)
+	return "Leads to: " + ", ".join(PackedStringArray(shown)) + (" and more" if ns.size() > LEADS_SHOWN else "")
+
+
 ## "loosens soil, breaks rock and knaps stone" ("" if not a tool).
 static func tool_uses(iid: String) -> String:
 	var t: Dictionary = ToolDefs.tool_data(iid)

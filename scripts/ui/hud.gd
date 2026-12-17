@@ -33,6 +33,8 @@ Maps        hold R with a map in hand to mark what's around you;
 Inventory   Tab: drag to move, Ctrl+drag moves one,
             Shift+click sends hotbar <-> basket, right-click splits
 Guide       G: field guide (recipes, materials, how things work)
+Hints       a note under the crosshair says what the next early step
+            could be; H hides it, Esc menu turns hints off and on
 Units       Esc menu: metric (°C, kg, m) or US (°F, lb, ft)
 Co-op       Esc menu → Co-op...: host this game, or join one by
             address (port 7777); the host saves for everyone
@@ -120,6 +122,11 @@ var _target: Label
 var _target_sub: Label
 var _actions: VBoxContainer
 var _actions_key := ""
+var _target_title := ""
+var hints: ProgressHints   # set by main; the Esc menu's Hints button turns them on and off
+var _hints_btn: Button
+var _hint_row: HBoxContainer
+var _hint: Label
 var _progress: ProgressBar
 var _bottom: HBoxContainer
 var _hotbar: HBoxContainer
@@ -340,6 +347,20 @@ func _build_target() -> void:
 	bg.set_corner_radius_all(3)
 	_progress.add_theme_stylebox_override("background", bg)
 	box.add_child(_progress)
+	# Next-step hint (ProgressHints): a quiet observation under the actions.
+	_hint_row = HBoxContainer.new()
+	_hint_row.add_theme_constant_override("separation", 8)
+	_hint_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(_hint_row)
+	_hint = _label(_hint_row, 13, false)
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint.custom_minimum_size = Vector2(300, 0)
+	_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hint.add_theme_color_override("font_color", Color(0.86, 0.8, 0.62))
+	var hk := _label(_hint_row, 11, false)
+	hk.text = "H hides"
+	hk.modulate = Color(1, 1, 1, 0.45)
+	_hint_row.visible = false
 	_target_box.visible = false
 
 
@@ -512,6 +533,13 @@ func _build_pause() -> void:
 				UiScale.apply(get_tree().root if is_inside_tree() else null)
 				hs.text = "HUD size: " + UiScale.setting_name())
 			box.add_child(hs)
+			# Next-step hints (ProgressHints), a player setting too.
+			_hints_btn = Button.new()
+			_hints_btn.pressed.connect(func():
+				if hints != null:
+					hints.set_enabled(not hints.enabled)
+				_hints_btn.text = _hints_label())
+			box.add_child(_hints_btn)
 	_pause.visible = false
 	_root.add_child(_pause)
 
@@ -617,7 +645,12 @@ func set_perf(text: String) -> void:
 	_perf.text = text
 
 
+func _hints_label() -> String:
+	return "Hints: " + ("on" if hints == null or hints.enabled else "off")
+
+
 func set_paused(p: bool) -> void:
+	_hints_btn.text = _hints_label()
 	_pause.visible = p
 
 
@@ -767,7 +800,9 @@ func set_sleeping(asleep: bool, text := "") -> void:
 ## (detail) and what you can do with it: one row per action, [key, text,
 ## possible]. An impossible action is greyed and its text says why.
 func set_target(title: String, detail := "", actions: Array = []) -> void:
-	_target_box.visible = title != ""
+	_target_title = title
+	_target_box.visible = title != "" or _hint_row.visible
+	_target.visible = title != ""
 	_target.text = title
 	_target_sub.text = detail
 	_target_sub.visible = detail != ""
@@ -780,6 +815,18 @@ func set_target(title: String, detail := "", actions: Array = []) -> void:
 	for a in actions:
 		_actions.add_child(_action_row(str(a[0]), str(a[1]), bool(a[2])))
 	_actions.visible = not actions.is_empty()
+
+
+## The next-step hint under the target box ("" hides it). It shows even when
+## nothing is aimed at, in the same box, without a title.
+func set_hint(text: String) -> void:
+	_hint_row.visible = text != ""
+	_hint.text = text
+	_target_box.visible = _target_title != "" or _hint_row.visible
+
+
+func hint_text() -> String:
+	return _hint.text if _hint_row.visible else ""
 
 
 ## One prompt: a key badge ("E", "Hold LMB", "RMB") and what it does.
