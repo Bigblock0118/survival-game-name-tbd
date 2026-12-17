@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://iyobmir6rkdy"
+path="res://.godot/imported/bark_pine_upper.png-c551bd01548b1d15030e8801f299905d.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/bark_pine_upper.png"
+dest_files=["res://.godot/imported/bark_pine_upper.png-c551bd01548b1d15030e8801f299905d.image"]
+
+[params]
+
