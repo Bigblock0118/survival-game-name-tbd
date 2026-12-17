@@ -1,0 +1,381 @@
+class_name Farming
+extends RefCounted
+## Stone Age farming (M5 leftovers, first draft; Block's "Farming and
+## husbandry" section; crops chosen by Block, 2026-12-17: wild plants plus
+## wild cereals). Numbers are in data/soil.json "farming"; each crop's needs
+## are under "crop" in its data/plants.json species.
+##
+## - Tilling: right-click the top of grass or dirt with a digging stick or a
+##   wooden hoe (a "till" tool action). Each stroke adds the tool's power,
+##   less on hard ground; at 1.0 the block becomes tilled soil, a plot.
+## - The plot: per-block data "plot" on the tilled block, {"nut" (base
+##   nutrients, drawn down by each harvest), "fert" and "fert_h" (fertilizer
+##   added and when; it fades), "wet" and "wet_h" (water poured on and
+##   when; it dries)}. Moisture is the column's soil moisture plus what was
+##   poured; fertility is nut plus fertilizer still working.
+## - Sowing: right-click a seed (an item with "sow": species) onto a plot.
+##   The crop is a plant entity with "crop": true over the plot. It grows by
+##   game time scaled by how well the plot suits it (moisture near its
+##   "water" need, fertility), worked out in step() with curing.
+## - Harvest: E on a grown crop takes the whole stand: its gives scaled by
+##   how well it grew, plus seed back, and the plot loses "draw" nutrients.
+## - Watering: pour a water container onto a plot. Fertilizing: right-click
+##   wood ash onto it. E on a plot reads its moisture and fertility.
+## - Seasons: crops grow all year for now; season_mult() is the hook.
+
+const KEY := "plot"
+
+
+static func cfg() -> Dictionary:
+	return GameData.soil_cfg().get("farming", {})
+
+
+static func tilled_id() -> int:
+	return BlockRegistry.id("tilled_soil")
+
+
+static func is_tilled(s: int) -> bool:
+	return s == tilled_id()
+
+
+## Tilling power of a tool (0 = it can't till).
+static func till_power(tool_id: String) -> float:
+	return float((ToolDefs.tool_data(tool_id).get("till", {}) as Dictionary).get("power", 0.0))
+
+
+static func crop_cfg(species: String) -> Dictionary:
+	return GameData.plant(species).get("crop", {})
+
+
+static func sows(item_id: String) -> String:
+	return str(GameData.item(item_id).get("sow", ""))
+
+
+static func is_fertilizer(item_id: String) -> bool:
+	return (cfg().get("fertilizers", {}) as Dictionary).has(item_id)
+
+
+## The block a right-click aims at: a block (for a top face, the one below
+## the face) or the block under an aimed crop. Vector3i(-1, -1, -1) if none.
+static func aimed_block(a: GameAuthority, target: Dictionary) -> Vector3i:
+	match target.get("kind", ""):
+		"voxel":
+			if target.get("normal", Vector3i.ZERO) != Vector3i(0, 1, 0):
+				return Vector3i(-1, -1, -1)
+			return GameAuthority.block_of(target["micro"])
+		"entity":
+			var e := a.entities.get_entity(int(target["id"]))
+			if bool(e.get("crop", false)):
+				return plot_under(e)
+	return Vector3i(-1, -1, -1)
+
+
+static func plot_under(e: Dictionary) -> Vector3i:
+	var p: Vector3 = e["pos"]
+	return Vector3i(floori(p.x), floori(p.y - 0.25), floori(p.z))
+
+
+## Whether a right-click with `item` at `target` is farming.
+static func wants(a: GameAuthority, item: String, target: Dictionary) -> bool:
+	var b := aimed_block(a, target)
+	if b.y < 0:
+		return false
+	var s := a.world.get_block(b.x, b.y, b.z)
+	if is_tilled(s):
+		return sows(item) != "" or is_fertilizer(item) or WaterContainers.holds_water(item) and not HotStones.is_vessel_item(item) \
+			or till_power(item) > 0.0
+	return till_power(item) > 0.0 and target.get("kind", "") == "voxel" and tillable(s)
+
+
+static func tillable(s: int) -> bool:
+	return BlockRegistry.type_name(s) in (cfg().get("tills", ["grass", "dirt"]) as Array)
+
+
+## Right-click: till, sow, water or fertilize.
+static func use(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
+	var st = Inventory.get_slot(a.inventory(pid), addr)
+	if st == null:
+		return a._fail(pid, "")
+	var item: String = st["item"]
+	var b := aimed_block(a, target)
+	var s := a.world.get_block(b.x, b.y, b.z)
+	if not a._in_reach(pid, Vector3(b) + Vector3(0.5, 1.0, 0.5)):
+		return a._fail(pid, "Too far away.")
+	if is_tilled(s):
+		if sows(item) != "":
+			return sow(a, pid, addr, b)
+		if is_fertilizer(item):
+			return fertilize(a, pid, addr, b)
+		if WaterContainers.holds_water(item):
+			return water(a, pid, addr, b)
+		return a._fail(pid, "It's tilled already. Sow seed in it, water it or spread ash on it.")
+	return till(a, pid, item, b)
+
+
+## One stroke of tilling.
+static func till(a: GameAuthority, pid: int, tool_id: String, b: Vector3i) -> Dictionary:
+	var w := a.world
+	var s := w.get_block(b.x, b.y, b.z)
+	if not tillable(s):
+		return a._fail(pid, "Only grass or dirt can be tilled.")
+	if w.get_block(b.x, b.y + 1, b.z) != VoxelDefs.AIR:
+		return a._fail(pid, "Clear the ground above it first.")
+	var top := Vector3(b.x + 0.5, b.y + 1.0, b.z + 0.5)
+	for t in ["plant", "tree", "fire", "storage", "trap", "woodpile"]:
+		if not a.entities.near(top, 0.7, t).is_empty():
+			return a._fail(pid, "Something is growing or standing there.")
+	var t := Soil.traits(w, b.x, b.z)
+	var hard := float(t.get("hardness", 0.35))
+	var power := till_power(tool_id) * lerpf(1.3, 0.5, clampf(hard, 0.0, 1.0))
+	var key := GameAuthority.work_key("till", b)
+	var done := float(a.work.get(key, 0.0)) + power
+	a._wear_held(pid, tool_id, s, {"ok": true})
+	if done < 1.0 - 0.0001:
+		a.work[key] = done
+		return {"ok": true, "action": "till", "progress": done}
+	a.work.erase(key)
+	w.set_block(b.x, b.y, b.z, tilled_id())
+	w.set_block_data(b, KEY, {"nut": float(t.get("nutrients", 0.5)), "fert": 0.0, "fert_h": a.clock.hours, "wet": 0.0, "wet_h": a.clock.hours}, a.clock.hours)
+	a.feedback.emit(pid, "You break up the ground into a tilled plot. %s" % reading(a, b))
+	return {"ok": true, "action": "till", "progress": 1.0, "completed": true}
+
+
+## The plot's record (made from the column's soil if missing).
+static func plot(a: GameAuthority, b: Vector3i) -> Dictionary:
+	var got := a.world.get_block_data(b, KEY)
+	if not got.is_empty() and got[0] is Dictionary:
+		return (got[0] as Dictionary).duplicate()
+	var t := Soil.traits(a.world, b.x, b.z)
+	return {"nut": float(t.get("nutrients", 0.5)), "fert": 0.0, "fert_h": a.clock.hours, "wet": 0.0, "wet_h": a.clock.hours}
+
+
+static func _save(a: GameAuthority, b: Vector3i, p: Dictionary) -> void:
+	a.world.set_block_data(b, KEY, p, a.clock.hours)
+
+
+## 0-1: the column's soil moisture plus water poured on, drying by half
+## every wet_half_h game hours. Seasons and rain will add here.
+static func moisture(a: GameAuthority, b: Vector3i) -> float:
+	var p := plot(a, b)
+	var base := float(Soil.traits(a.world, b.x, b.z).get("moisture", 0.45))
+	var left := pow(0.5, maxf(0.0, a.clock.hours - float(p.get("wet_h", 0.0))) / float(cfg().get("wet_half_h", 24.0)))
+	return clampf(base + float(p.get("wet", 0.0)) * left, 0.0, 1.0)
+
+
+## 0-1: nutrients left plus fertilizer still working (it fades by half
+## every fert_half_h game hours: never a permanent upgrade).
+static func fertility(a: GameAuthority, b: Vector3i) -> float:
+	var p := plot(a, b)
+	var left := pow(0.5, maxf(0.0, a.clock.hours - float(p.get("fert_h", 0.0))) / float(cfg().get("fert_half_h", 480.0)))
+	return clampf(float(p.get("nut", 0.5)) + float(p.get("fert", 0.0)) * left, 0.0, 1.0)
+
+
+## How well the plot suits the species now, 0-1 (1 = ideal): moisture near
+## the crop's "water" need, and fertility.
+static func suits(a: GameAuthority, b: Vector3i, species: String) -> float:
+	var c := cfg()
+	var need := float(crop_cfg(species).get("water", 0.5))
+	var wet_fit := 1.0 - absf(moisture(a, b) - need) * float(c.get("water_k", 2.0))
+	var fert_fit := lerpf(float(c.get("poor_fit", 0.3)), 1.0, clampf(fertility(a, b) / float(c.get("rich", 0.7)), 0.0, 1.0))
+	return clampf(minf(clampf(wet_fit, 0.0, 1.0), 1.0) * fert_fit, float(c.get("min_fit", 0.1)), 1.0)
+
+
+## The seasons hook (Block): crops grow all year until seasons exist.
+static func season_mult(_a: GameAuthority, _species: String) -> float:
+	return 1.0
+
+
+static func sow(a: GameAuthority, pid: int, addr: String, b: Vector3i) -> Dictionary:
+	var inv := a.inventory(pid)
+	var st = Inventory.get_slot(inv, addr)
+	var species := sows(st["item"])
+	if a.world.get_block(b.x, b.y + 1, b.z) != VoxelDefs.AIR:
+		return a._fail(pid, "There's no room above the plot.")
+	var top := Vector3(b.x + 0.5, b.y + 1.0, b.z + 0.5)
+	for e in a.entities.near(top, 0.45, "plant"):
+		return a._fail(pid, "Something is already growing in this plot.")
+	var per := int(crop_cfg(species).get("seed_per_plot", 1))
+	if a.count_item(pid, st["item"]) < per:
+		return a._fail(pid, "Sowing a plot takes %d %s." % [per, ItemDefs.item_name(st["item"]).to_lower()])
+	Inventory.take_item(inv, st["item"], per)
+	a.inventory_changed.emit(pid)
+	var e := Gathering.make_plant(species, top)
+	e["crop"] = true
+	e["sown_h"] = a.clock.hours
+	e["g"] = 0.0
+	e["g_h"] = a.clock.hours
+	e["fit_sum"] = 0.0
+	var id := a.entities.add(e)
+	var name := str(GameData.plant(species).get("name", species)).to_lower()
+	a.feedback.emit(pid, "You sow %s. %s" % [name, reading(a, b, species)])
+	return {"ok": true, "action": "sow", "id": id, "species": species}
+
+
+static func water(a: GameAuthority, pid: int, addr: String, b: Vector3i) -> Dictionary:
+	var st = Inventory.get_slot(a.inventory(pid), addr)
+	var l := minf(WaterContainers.water_l(st), float(cfg().get("pour_l", 1.0)))
+	if l <= 0.0001:
+		return a._fail(pid, "It's empty: fill it at water first.")
+	st["water_l"] = WaterContainers.water_l(st) - l
+	var p := plot(a, b)
+	var left := pow(0.5, maxf(0.0, a.clock.hours - float(p.get("wet_h", 0.0))) / float(cfg().get("wet_half_h", 24.0)))
+	p["wet"] = minf(float(p.get("wet", 0.0)) * left + l * float(cfg().get("wet_per_l", 0.25)), float(cfg().get("wet_max", 0.6)))
+	p["wet_h"] = a.clock.hours
+	_save(a, b, p)
+	a.inventory_changed.emit(pid)
+	a.feedback.emit(pid, "You water the plot (%s). %s" % [Units.volume(l), reading(a, b)])
+	return {"ok": true, "action": "water", "moisture": moisture(a, b)}
+
+
+static func fertilize(a: GameAuthority, pid: int, addr: String, b: Vector3i) -> Dictionary:
+	var inv := a.inventory(pid)
+	var st = Inventory.get_slot(inv, addr)
+	var item: String = st["item"]
+	var add := float((cfg().get("fertilizers", {}) as Dictionary)[item])
+	var p := plot(a, b)
+	var left := pow(0.5, maxf(0.0, a.clock.hours - float(p.get("fert_h", 0.0))) / float(cfg().get("fert_half_h", 480.0)))
+	p["fert"] = minf(float(p.get("fert", 0.0)) * left + add, float(cfg().get("fert_max", 0.5)))
+	p["fert_h"] = a.clock.hours
+	_save(a, b, p)
+	Inventory.remove(inv, addr, 1)
+	a.inventory_changed.emit(pid)
+	a.feedback.emit(pid, "You work the %s into the plot. %s" % [ItemDefs.item_name(item).to_lower(), reading(a, b)])
+	return {"ok": true, "action": "fertilize", "fertility": fertility(a, b)}
+
+
+## Grow a crop from its last step to now at the rate the plot allows, and
+## keep sown_h so PlantGrowth's stages and size read the right growth.
+## Called with curing. A crop whose plot is gone dies. Returns true if
+## the entity changed or was removed.
+static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
+	var b := plot_under(e)
+	if not is_tilled(a.world.get_block(b.x, b.y, b.z)):
+		a.entities.remove(id)
+		return true
+	if e.has("picked_h"):
+		# Trampled (Trails): it starts again from the ground.
+		e.erase("picked_h")
+		e["g"] = 0.0
+		e["fit_sum"] = 0.0
+	var dt := a.clock.hours - float(e.get("g_h", a.clock.hours))
+	if dt < float(cfg().get("step_h", 1.0)):
+		return false
+	var d := GameData.plant(e["species"])
+	var grow_h := maxf(1.0, float(crop_cfg(e["species"]).get("grow_days", d.get("regrow_days", 3.0))) * 24.0)
+	var fit := suits(a, b, e["species"])
+	var g := float(e.get("g", 0.0))
+	var dg := dt / grow_h * fit * season_mult(a, e["species"])
+	# The fit while growing counts toward the yield (up to grown).
+	var grow_part := clampf(1.0 - g, 0.0, dg)
+	e["fit_sum"] = float(e.get("fit_sum", 0.0)) + grow_part * fit
+	g += dg
+	e["g"] = g
+	e["g_h"] = a.clock.hours
+	e["sown_h"] = a.clock.hours - g * PlantGrowth._grow_h(d)
+	a.entities.changed(id)
+	return true
+
+
+## Seed a wild patch gives when gathered at one of its seed stages
+## ("seeds" in its species), or {}.
+static func wild_seeds(e: Dictionary, hours: float) -> Dictionary:
+	var sd: Dictionary = GameData.plant(e["species"]).get("seeds", {})
+	if sd.is_empty() or Gathering.plant_picked(e):
+		return {}
+	if not (sd.get("stages", []) as Array).has(PlantGrowth.stage(e, hours)):
+		return {}
+	return {"item": sd["item"], "count": int(sd.get("count", 1))}
+
+
+## Mean fit over the crop's growth so far (0-1).
+static func mean_fit(e: Dictionary) -> float:
+	var g := minf(float(e.get("g", 0.0)), 1.0)
+	return clampf(float(e.get("fit_sum", 0.0)) / maxf(g, 0.0001), 0.0, 1.0) if g > 0.0 else 0.0
+
+
+## E on a grown crop: the whole stand, scaled by how well it grew, plus
+## seed back; the plot gives up "draw" nutrients.
+static func harvest(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	var d := GameData.plant(e["species"])
+	var name := str(d.get("name", e["species"]))
+	if float(e.get("g", 0.0)) < 1.0 - 0.0001:
+		var b0 := plot_under(e)
+		return a._fail(pid, "%s: still growing (%d%%). %s" % [name, roundi(100.0 * float(e.get("g", 0.0))), reading(a, b0, e["species"])])
+	var cc := crop_cfg(e["species"])
+	var mult := lerpf(float(cfg().get("yield_low", 0.5)), float(cfg().get("yield_high", 1.5)), mean_fit(e))
+	var got := PackedStringArray()
+	var all: Array = []
+	for g in d.get("gives", []):
+		var gg := (g as Dictionary).duplicate()
+		gg["count"] = maxi(1, roundi(float(gg["count"]) * mult))
+		all.append(gg)
+	var seed: String = str(cc.get("seed", ""))
+	if seed != "" and int(cc.get("seed_back", 0)) > 0:
+		all.append({"item": seed, "count": maxi(1, roundi(float(cc["seed_back"]) * mult))})
+	for gg in all:
+		var stk := Gathering._give_stack(gg)
+		var n := a.give_stack(pid, stk)
+		if n < int(gg["count"]):
+			var rest := stk.duplicate(true)
+			rest["count"] = int(gg["count"]) - n
+			a._spawn_item(rest, e["pos"])
+		got.append("%d %s" % [int(gg["count"]), ItemDefs.item_name(gg["item"]).to_lower()])
+	var b := plot_under(e)
+	var p := plot(a, b)
+	p["nut"] = maxf(0.0, float(p.get("nut", 0.5)) - float(cc.get("draw", 0.05)))
+	_save(a, b, p)
+	a.entities.remove(id)
+	a.feedback.emit(pid, "You harvest the %s: %s (it grew %s)." % [name.to_lower(), ", ".join(got), fit_word(mean_fit(e))])
+	return {"ok": true, "action": "harvest", "count": got.size(), "mult": mult}
+
+
+## The right-click hint for the target panel: ["RMB", text, can].
+static func hint(a: GameAuthority, item: String, target: Dictionary) -> Array:
+	var b := aimed_block(a, target)
+	var name := ItemDefs.item_name(item).to_lower()
+	if not is_tilled(a.world.get_block(b.x, b.y, b.z)):
+		var done := float(a.work.get(GameAuthority.work_key("till", b), 0.0))
+		return ["RMB", "Till the ground into a plot (%d%%)" % roundi(done * 100.0), true]
+	var crop: bool = target.get("kind", "") == "entity"
+	if sows(item) != "":
+		return ["RMB", "Sow the %s here" % name if not crop else "Something is already growing here", not crop]
+	if is_fertilizer(item):
+		return ["RMB", "Work the %s into the plot" % name, true]
+	if WaterContainers.holds_water(item):
+		return ["RMB", "Water the plot", true]
+	return ["RMB", "It's tilled already", false]
+
+
+## The target panel's line for a sown crop.
+static func crop_info(a: GameAuthority, e: Dictionary) -> String:
+	return "Sown in a plot, %d%% grown. %s" % [roundi(100.0 * minf(1.0, float(e.get("g", 0.0)))), reading(a, plot_under(e), e["species"])]
+
+
+static func fit_word(f: float) -> String:
+	if f >= 0.8:
+		return "well"
+	if f >= 0.5:
+		return "fairly"
+	return "poorly"
+
+
+static func _pct(v: float) -> String:
+	return "%d%%" % roundi(v * 100.0)
+
+
+## What inspecting a plot shows (Block: every hidden value can be read).
+static func reading(a: GameAuthority, b: Vector3i, species := "") -> String:
+	var m := moisture(a, b)
+	var f := fertility(a, b)
+	var out := "Moisture %s, fertility %s." % [_pct(m), _pct(f)]
+	if species != "":
+		var need := float(crop_cfg(species).get("water", 0.5))
+		var word := "suits it"
+		if m < need - 0.15:
+			word = "too dry for it: water it"
+		elif m > need + 0.15:
+			word = "too wet for it"
+		out += " %s likes moisture near %s: this %s." % [str(GameData.plant(species).get("name", species)), _pct(need), word]
+		if f < float(cfg().get("rich", 0.7)) * 0.6:
+			out += " Poor soil: spread wood ash on it."
+	return out

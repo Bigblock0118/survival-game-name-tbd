@@ -36,7 +36,7 @@ const INCISOR := ["detail.soft", Color(0.8, 0.46, 0.2), Color(0.95, 0.58, 0.28)]
 
 
 static func has_model(tool_id: String) -> bool:
-	return MapModels.has_model(tool_id) or tool_id in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade",
+	return MapModels.has_model(tool_id) or tool_id in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "wooden_hoe",
 		"hammerstone", "stone_hand_axe", "hafted_stone_axe", "stone_knife", "tongs", "fire_drill", "bow_drill",
 		"wooden_mallet", "club", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush",
 		"stone_tipped_spear", "bow", "spear_thrower", "bone_awl", "bone_needle", "pressure_flaker",
@@ -79,6 +79,16 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 			blade.material_override = mat.call(WOOD)
 			blade.position = Vector3(0, 0.63, 0)
 			t.add_child(blade)
+		"wooden_hoe":
+			# One piece of a crooked branch: the shaft, and the blade carved
+			# from the side branch, standing out forward at the top.
+			seg(t, Vector3(0, -0.26, 0), Vector3(0, 0.62, 0), 0.018, 0.02, mat.call(PEELED), 10)
+			var hb := MeshInstance3D.new()
+			hb.mesh = lens(paddle(0.09, 0.17), 0.022, false, 0)
+			hb.material_override = mat.call(WOOD)
+			hb.rotation_degrees = Vector3(80, 0, 0)
+			hb.position = Vector3(0, 0.6, 0.1)
+			t.add_child(hb)
 		"hammerstone":
 			# A rounded river cobble, its striking ends pecked rough and pale.
 			t.rotation_degrees = Vector3(-15, 0, 20)
