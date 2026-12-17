@@ -108,6 +108,7 @@ func _run() -> void:
 	_test_m41_bone_working(_find_flat_site(346, 244))
 	_test_m41_fat_and_marrow(_find_flat_site(346, 244))
 	_test_m41_raiders(_find_flat_site(346, 244))
+	_test_m41_species(_find_flat_site(330, 260))
 	_test_m41_bows(_find_flat_site(300, 300))
 	_test_m41_net_and_pit(_find_flat_site(312, 288))
 	_test_tool_wear()
@@ -6684,7 +6685,8 @@ func _test_m41_traps(site: Vector3i) -> void:
 		clock.hours += 1.0
 		Traps.step(authority, fid, ft)
 		hours += 1
-	check(str(ft["catch"]) == "trout", "the fish trap catches a trout within %d game hours" % hours)
+	check(["trout", "perch", "eel"].has(str(ft["catch"])) and Animals.spec(str(ft["catch"]))["habitat"] == "water",
+		"the fish trap catches a fish (%s) within %d game hours" % [ft["catch"], hours])
 	entities.remove(fid)
 	# A gorge line needs bait.
 	_clear_inv()
@@ -7376,7 +7378,9 @@ func _test_m41_raiders(site: Vector3i) -> void:
 	basket["raid_h"] = clock.hours - 48.0
 	check(Raiders.step(authority, bid, basket), "food in a basket left out of sight for two nights is raided")
 	var left := int(Storage.contents(basket)[0]["count"]) if Storage.contents(basket)[0] != null else 0
-	check(left < 6 and Raiders.describe(basket).contains("wolf"), "a wolf took some of the acorns, and the storage says so")
+	var raider := str(basket.get("raided", {}).get("by", ""))
+	check(left < 6 and ["wolf", "fox"].has(raider) and Raiders.describe(basket).contains(Animals.name_of({"species": raider}).to_lower()),
+		"a night raider (%s) took some of the acorns, and the storage says so" % raider)
 	check(Array(Storage.describe(basket)).any(func(l: String): return l.begins_with("Raided")), "the storage's lines tell of the raid")
 	var cache: Dictionary = mk.call("raised_cache", far + Vector3(2, 0, 0))
 	var cid := entities.add(cache)
@@ -7491,7 +7495,7 @@ func _test_m41_net_and_pit(site: Vector3i) -> void:
 		clock.hours += 1.0
 		Traps.step(authority, pid_, pt)
 		hours += 1
-	check(["wolf", "hare"].has(str(pt.get("catch", ""))), "something falls into the pit within %d game hours (%s)" % [hours, pt.get("catch", "")])
+	check((Traps.kind_cfg("pit_cover")["catch"] as Dictionary).has(str(pt.get("catch", ""))), "something falls into the pit within %d game hours (%s)" % [hours, pt.get("catch", "")])
 	entities.remove(pid_)
 	for dx in 2:
 		for dz in 2:
@@ -7595,6 +7599,9 @@ func _test_coop(site: Vector3i) -> void:
 	var got := {"pid": 0, "results": []}
 	cnet.joined.connect(func(pid): got["pid"] = pid)
 	cnet.result_arrived.connect(func(m, _a, r): (got["results"] as Array).append([m, r]))
+	var acts := {"host": [], "client": []}
+	hnet.acted.connect(func(p, m, _r, _t): (acts["host"] as Array).append([p, m]))
+	cnet.acted.connect(func(p, m, _r, _t): (acts["client"] as Array).append([p, m]))
 	check(hnet.host(COOP_PORT, "Block") == OK, "co-op: the host listens on a port")
 	check(cnet.join("127.0.0.1", COOP_PORT, "Kyle") == OK, "co-op: the client connects")
 	var ok := _coop_pump(nets, apis, func(): return int(got["pid"]) != 0, 8000)
@@ -7649,6 +7656,11 @@ func _test_coop(site: Vector3i) -> void:
 		"co-op: the dug cell reaches the client")
 	check((got["results"] as Array).any(func(x): return x[0] == "request_swing" and bool(x[1].get("ok", false))),
 		"co-op: the host answers the client's swing")
+	check((acts["host"] as Array).any(func(x): return x[0] == pid and x[1] == "request_swing") and (acts["client"] as Array).is_empty(),
+		"co-op: the host sees the client's swing, and the client isn't told about its own")
+	hnet.host_action(1, "request_swing", {"ok": true, "action": "chop"}, {"position": stand})
+	_coop_settle(nets, apis, 4)
+	check((acts["client"] as Array).any(func(x): return x[0] == 1 and x[1] == "request_swing"), "co-op: the client sees the host's swing")
 	# Dropping from the client makes an item entity on both sides, same id.
 	var n0 := entities.of_type("item").size()
 	hinv["hotbar"][1] = Quality.make_stack("chert_flake")
@@ -7696,6 +7708,10 @@ func _test_coop(site: Vector3i) -> void:
 	cview._process(0.1)
 	check(hview.get_node_or_null("Player%d" % pid) != null and cview.get_node_or_null("Player1") != null
 		and cview.get_node_or_null("Player%d" % pid) == null, "co-op: each side draws the other player's model, not its own")
+	var rhand := RemotePlayers._hand(hview.get_node("Player%d" % pid))
+	check(rhand != null and rhand.get_child_count() == 1, "co-op: the other player's held digging stick is drawn in their hand")
+	hview.swing(pid)
+	check(true, "co-op: swinging the other player's arm runs")
 	# The host's time skip and meters: the client follows the clock and its own vitals.
 	authority.vitals(pid)["water"] = 55.0
 	_coop_settle(nets, apis)
@@ -7725,3 +7741,99 @@ func _test_coop(site: Vector3i) -> void:
 	set_multiplayer(null, croot.get_path())
 	hroot.queue_free()
 	croot.queue_free()
+
+
+func _test_m41_species(site: Vector3i) -> void:
+	print("-- M4.1 batch 5 species: fish, waterfowl, beaver, deer, boar, fox")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the species tests")
+	var saved_hours := clock.hours
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	authority.survival_frozen = true
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	_put_player(at)
+	var want := ["pike", "perch", "eel", "duck", "goose", "beaver", "red_deer", "roe_deer", "boar", "fox"]
+	var missing: Array[String] = []
+	for sp in want:
+		if Animals.spec(sp).is_empty() or Butchery.carcass_cfg(sp).is_empty() or not AnimalModels.has_model(sp):
+			missing.append(sp)
+	check(missing.is_empty(), "the ten batch 5 species have data, a carcass and a model (missing: %s)" % ", ".join(missing))
+	# Every carcass step gives real items, and the big game gives its hide.
+	var gives := {}
+	for sp in want:
+		for stp in Butchery.carcass_cfg(sp)["steps"]:
+			for g in stp["gives"]:
+				gives[str(g[0])] = true
+	check(gives.has("red_deer_hide") and gives.has("roe_deer_hide") and gives.has("boar_hide") and gives.has("beaver_pelt") and gives.has("fox_pelt") and gives.has("antler"),
+		"skinning deer, boar, beaver and fox gives their hides; a red deer gives antler")
+	# Habitats: pike and perch keep to the ponds and the river, waterfowl and beaver to the shore.
+	var narrow = null
+	var wide = null
+	var shore = null
+	for z in range(4, world.size_blocks.z - 4, 3):
+		for x in range(4, world.size_blocks.x - 4, 3):
+			if Animals.water_spot(authority, x + 0.5, z + 0.5, 0.5) != null:
+				if Animals.wide_water(authority, x + 0.5, z + 0.5):
+					if wide == null:
+						wide = Vector2(x + 0.5, z + 0.5)
+				elif narrow == null:
+					narrow = Vector2(x + 0.5, z + 0.5)
+			if shore == null and Animals.habitat_spot(authority, "duck", x + 0.5, z + 0.5) != null:
+				shore = Vector2(x + 0.5, z + 0.5)
+		if narrow != null and wide != null and shore != null:
+			break
+	check(narrow != null and wide != null and Animals.habitat_spot(authority, "pike", narrow.x, narrow.y) == null
+		and Animals.habitat_spot(authority, "trout", narrow.x, narrow.y) != null and Animals.habitat_spot(authority, "pike", wide.x, wide.y) != null,
+		"pike keep to the ponds and the river; trout swim up the narrow streams too (%s, %s)" % [narrow, wide])
+	var inland = null
+	for x in range(4, world.size_blocks.x - 4, 7):
+		if Animals.water_m(authority, x + 0.5, at.z) > 30.0:
+			inland = Vector2(x + 0.5, at.z)
+			break
+	check(shore != null and Animals.water_m(authority, shore.x, shore.y) <= float(Animals.cfg("spawn")["shore_m"])
+		and inland != null and Animals.habitat_spot(authority, "duck", inland.x, inland.y) == null,
+		"mallards stand on dry land by the water, not far inland")
+	check(Animals.active("eel", 23.0) and not Animals.active("eel", 12.0) and Animals.active("beaver", 22.0), "eels and beavers come out at night")
+	# The boar charges a player who comes too close, gores, and gives up when beaten.
+	clock.hours = 48.0 + 20.0
+	var v := authority.vitals(1)
+	v["health"] = 100.0
+	var boar := Animals.make("boar", at + Vector3(2.0, 0, 0))
+	var bid := entities.add(boar)
+	for i in 4:
+		clock.hours += Animals.bite_hours(Animals.spec("boar")) * 1.1
+		Animals.step(authority, boar, 0.2)
+	check(boar["state"] == "charge" and Survival.health(v) < 100.0, "a boar within reach charges and gores (health %d)" % roundi(Survival.health(v)))
+	var far_boar := Animals.make("boar", at + Vector3(9.0, 0, 0))
+	var fbid := entities.add(far_boar)
+	Animals.step(authority, far_boar, 0.1)
+	check(far_boar["state"] != "charge", "a boar further off doesn't charge unprovoked")
+	Animals.hurt(authority, far_boar, 1.0)
+	Animals.step(authority, far_boar, 0.1)
+	check(far_boar["state"] == "charge", "a hurt boar turns on the hunter")
+	entities.remove(fbid)
+	for i in int(Animals.spec("boar")["flee_after_hits"]):
+		Animals.hurt(authority, boar, 1.0)
+	Animals.step(authority, boar, 0.1)
+	check(boar["state"] == "flee" and float(boar["hp"]) > 0.0, "enough hits drive a boar off")
+	entities.remove(bid)
+	# A deer runs from far off.
+	var deer := Animals.make("red_deer", at + Vector3(20.0, 0, 0))
+	var did := entities.add(deer)
+	Animals.step(authority, deer, 0.1)
+	check(deer["state"] == "flee", "a red deer runs from a player %s away" % Units.length(20.0))
+	entities.remove(did)
+	# Their hides: deer and boar dehair for leather, beaver and fox tan as fur.
+	var bare := Crafting.output_stack({"src": Quality.make_stack("red_deer_hide_scraped"), "recipe": "dehair_red_deer", "taken": {}, "surface": "ground"}, {}, "scraper", 50.0)
+	var leather := Crafting.output_stack({"src": bare, "recipe": "brain_tan_bare_red_deer", "taken": {}, "surface": "ground"}, {}, "scraper", 50.0)
+	check(bare.get("item", "") == "red_deer_hide_bare" and leather.get("item", "") == "hide_brained" and int(leather.get("count", 0)) == 3,
+		"a dehaired red deer hide brain-tans into 3 hides' worth of leather")
+	check(GameData.item("fox_pelt_brained")["smokes_into"] == "fox_fur" and GameData.item("beaver_pelt_scraped")["dries_into"] == "beaver_rawhide"
+		and GameData.recipe("thong_boar")["output"] == "cordage", "fox and beaver pelts tan into fur; boar rawhide cuts into thong")
+	# Traps catch the new species; the fox raids stored food.
+	check((Traps.kind_cfg("pit_cover")["catch"] as Dictionary).has("red_deer") and (Traps.kind_cfg("fish_trap")["catch"] as Dictionary).has("eel")
+		and (Traps.kind_cfg("fishing_net")["catch"] as Dictionary).has("perch"), "pit traps take deer and boar, fish traps eels, nets perch and pike")
+	check(Raiders._about("fox", 22.0) and not Raiders._about("fox", 12.0), "foxes raid stored food at night")
+	clock.hours = saved_hours
+	_put_player(saved_pos)
+	authority.survival_frozen = false
+

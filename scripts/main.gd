@@ -159,6 +159,8 @@ func _start_net(launch: Dictionary) -> void:
 		get_tree().paused = false
 		get_tree().reload_current_scene())
 	net.result_arrived.connect(_on_net_result)
+	net.acted.connect(_on_net_acted)
+	player.swing_result.connect(func(res, t): net.host_action(local_pid, "request_swing", res, t))
 	if str(launch.get("notice", "")) != "":
 		hud.message(str(launch["notice"]), 12.0)
 	match launch["mode"]:
@@ -198,6 +200,16 @@ func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 				_open_workpiece(int(res["id"]))
 			elif res.get("action", "") == "open_storage":
 				_open_storage(int(res["id"]))
+
+
+## Another player swung, scooped or struck: swing their arm, and play the
+## sounds and chips at what they hit.
+func _on_net_acted(pid: int, method: String, res: Dictionary, target: Dictionary) -> void:
+	remote_players.swing(pid)
+	if method in ["request_swing", "request_scoop"] and target.has("position"):
+		player.feedback.effects(res, target)
+	elif method == "request_place" and res.get("ok", false) and res.has("position"):
+		player.feedback.play("place", res["position"], -4.0)
 
 
 func _open_coop() -> void:
