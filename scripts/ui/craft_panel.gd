@@ -48,7 +48,7 @@ func setup(a: GameAuthority) -> void:
 	_title.add_theme_font_size_override("font_size", 20)
 	outer.add_child(_title)
 	var hint := Label.new()
-	hint.text = "Place the outline first (buttons above the grid)  ·  Click cells on the edge to remove them (hold to keep going)  ·  Keep the outline  ·  1-6 changes the held tool  ·  E / Esc closes"
+	hint.text = "Place the outline first (buttons above the grid)  ·  Click cells on the edge to remove them (hold to keep going), here or on the piece itself after closing  ·  Keep the outline  ·  1-6 changes the held tool  ·  E / Esc closes"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.modulate = Color(1, 1, 1, 0.65)
 	outer.add_child(hint)

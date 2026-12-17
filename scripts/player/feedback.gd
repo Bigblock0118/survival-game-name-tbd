@@ -340,6 +340,10 @@ func effects(res: Dictionary, target: Dictionary) -> void:
 			else:
 				play("chip" if stony else "thud", at, -4.0)
 				burst(at, normal, col, 8)
+		"strike":   # knapping or carving a workpiece where it lies
+			var stony := str(res.get("look", "")) == "stone"
+			play("chip" if stony else "chop", at, -6.0)
+			burst(at, Vector3.UP, res.get("color", Color(0.7, 0.6, 0.5)), 6 if stony else 4)
 		"chop":
 			play("chop", at, -3.0)
 			burst(at, normal, Color(0.82, 0.70, 0.50), 8)
