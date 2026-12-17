@@ -52,6 +52,7 @@ func start() -> void:
 	entities.entity_changed.connect(_on_changed)
 	entities.entity_removed.connect(_on_removed)
 	entities.entities_reset.connect(rebase)
+	entities.generated_added.connect(_on_generated)
 	rebase()
 
 
@@ -64,6 +65,7 @@ func stop() -> void:
 	entities.entity_changed.disconnect(_on_changed)
 	entities.entity_removed.disconnect(_on_removed)
 	entities.entities_reset.disconnect(rebase)
+	entities.generated_added.disconnect(_on_generated)
 
 
 ## Forget what was sent: the current state becomes the baseline (after a
@@ -89,6 +91,13 @@ func rebase() -> void:
 func _on_added(id: int, _animate: bool) -> void:
 	_dirty[id] = true
 	_removed.erase(id)
+
+
+## A region's generated entities: every peer makes the same ones from the
+## seed, so they are only taken as the baseline, not sent.
+func _on_generated(ids: Array) -> void:
+	for id in ids:
+		_hash[id] = (entities.entities[id] as Dictionary).hash()
 
 
 func _on_changed(id: int) -> void:

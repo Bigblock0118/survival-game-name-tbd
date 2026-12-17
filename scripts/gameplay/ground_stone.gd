@@ -9,8 +9,8 @@ extends RefCounted
 ## one, or a stone adze, the best hewing tool (the `hew` action of the adze
 ## form in data/tool_forms.json).
 ##
-## Sandstone slabs lie on the gravel bars at the fords (`place_slabs`, run at
-## the end of world generation so earlier generated ids stay put). A slab is
+## Sandstone slabs lie on the gravel bars at the fords (`place_slabs`, run per
+## chunk column from `WorldGenerator.entities_for_column`). A slab is
 ## carried as an item and right-clicked down as the `sandstone_slab` shape
 ## block (Shapes keeps the item); a workpiece laid on its top face lies on
 ## the "sandstone" surface (`slab_spot`, from Workpieces.surface_at).
@@ -41,18 +41,23 @@ static func slab_spot(a: GameAuthority, mc: Vector3i, target: Dictionary) -> Dic
 
 
 ## One sandstone slab on the gravel bar of each ford (world generation).
-static func place_slabs(gen: WorldGenerator, fords: PackedInt32Array, ford_rx: PackedInt32Array, river: FastNoiseLite) -> Array:
+static func place_slabs(gen: WorldGenerator, fords: PackedInt32Array, ford_rx: PackedInt32Array, river: FastNoiseLite, r: Rect2i) -> Array:
 	var out: Array = []
 	for fi in fords.size():
+		if fords[fi] + 4 < r.position.y or fords[fi] - 4 >= r.end.y:
+			continue
 		for j in SLABS_PER_FORD:
 			var fz: int = fords[fi]
-			var side := 1 if WorldGenerator.hash3(fi, 60, j, gen.seed) < 0.5 else -1
-			var z := fz - 3 + int(WorldGenerator.hash3(fi, 61, j, gen.seed) * 7.0)
+			var fk := WorldGenerator.ford_key(fz, ford_rx[fi])
+			var side := 1 if WorldGenerator.hash3(fk, 60, j, gen.seed) < 0.5 else -1
+			var z := fz - 3 + int(WorldGenerator.hash3(fk, 61, j, gen.seed) * 7.0)
 			var x := int(floor(WorldGenerator.river_center(z, gen.seed, river, ford_rx[fi]) \
-				+ side * (WorldGenerator.RIVER_HALF_WIDTH + 0.6 + WorldGenerator.hash3(fi, 62, j, gen.seed) * (WorldGenerator.BAR_WIDTH - 1.2))))
+				+ side * (WorldGenerator.RIVER_HALF_WIDTH + 0.6 + WorldGenerator.hash3(fk, 62, j, gen.seed) * (WorldGenerator.BAR_WIDTH - 1.2))))
+			if not r.has_point(Vector2i(x, z)):
+				continue
 			var g := gen._ground(x, z, 0.5, 0.5)
 			if g == Vector3.INF:
 				continue
-			var cond := "weathered" if WorldGenerator.hash3(fi, 63, j, gen.seed) < 0.3 else "sound"
+			var cond := "weathered" if WorldGenerator.hash3(fk, 63, j, gen.seed) < 0.3 else "sound"
 			out.append(WorldGenerator._item(Gathering.stack_of("sandstone_slab", "sandstone", cond), g))
 	return out

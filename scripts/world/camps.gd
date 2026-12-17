@@ -9,7 +9,7 @@ extends RefCounted
 ## spot (flakes, a core, a botched axe head and a hammerstone) and a snare set
 ## on the way down to water. The others get some of those parts.
 ##
-## WorldGenerator calls `place` once generation is done (the sites and their
+## WorldGenerator calls `place_region` as it makes each region (the sites and their
 ## entities, generated entities with stable ids, see GeneratedEntities);
 ## VoxelWorld calls `stamp` for the standing blocks once the chunks are
 ## finished, and again for columns regenerated on load. Deterministic from the seed and
@@ -26,24 +26,71 @@ static func cfg() -> Dictionary:
 
 
 ## The camp sites of `world` ([{"pos": Vector3 ground point at the fire,
-## "fwd": Vector3i toward the lean-to, "parts": [..]}]), set by `place`.
+## "fwd": Vector3i toward the lean-to, "parts": [..]}]), set by `place_region`.
 static func sites_of(world: VoxelWorld) -> Array:
 	return world.get_meta(META, [])
 
 
-## Find the sites and return their entities. Their standing blocks go in
-## after the chunks are finished (`stamp`, from VoxelWorld).
-static func place(gen: WorldGenerator, placed: Array) -> Array:
-	var trees: Array = []
-	for e in placed:
-		if e.get("type", "") == "tree":
-			trees.append(e)
-	var sites := find_sites(gen, trees)
-	gen.world.set_meta(META, sites)
+## Region r's camps (world generation phase 2: regions on demand): find its
+## sites among `trees` (the region's), add them to the world's sites and
+## return their entities. Region (0, 0) also gets the first camp near the
+## spawn.
+static func place_region(gen: WorldGenerator, r: Vector2i, trees: Array) -> Array:
+	var sites := find_sites_region(gen, r, trees)
+	var all: Array = gen.world.get_meta(META, [])
+	all.append_array(sites)
+	gen.world.set_meta(META, all)
 	var out: Array = []
-	for k in sites.size():
-		out.append_array(_entities(gen, sites[k], k))
+	for i in sites.size():
+		out.append_array(_entities(gen, sites[i], _site_key(r, i)))
 	return out
+
+
+## A salt per region and site, for the site's own rolls (its snare spot).
+static func _site_key(r: Vector2i, i: int) -> int:
+	return (r.x * 131 + r.y * 7919) * 16 + i
+
+
+static func find_sites_region(gen: WorldGenerator, r: Vector2i, trees: Array) -> Array:
+	var c := cfg()
+	if c.is_empty():
+		return []
+	var sites: Array = []
+	var tries := int(c.get("tries", 60))
+	var rk := r.x * 1009 + r.y * 917
+	if r == Vector2i.ZERO:
+		var near: Array = c.get("first_near", [108, 128])
+		var fm: Array = c.get("first_m", [30, 70])
+		for k in tries:
+			var ang := WorldGenerator.hash3(k, 1, 0, gen.seed + SALT) * TAU
+			var dist := lerpf(float(fm[0]), float(fm[1]), WorldGenerator.hash3(k, 2, 0, gen.seed + SALT))
+			var s := _site(gen, trees, sites, float(near[0]) + cos(ang) * dist, float(near[1]) + sin(ang) * dist, k)
+			if not s.is_empty():
+				s["parts"] = ["fire"] + PARTS
+				sites.append(s)
+				break
+	var count := int(c.get("count", 5))
+	var w := gen.world
+	var x0 := r.x * REGION_M
+	var z0 := r.y * REGION_M
+	var span_x := mini(REGION_M, w.size_blocks.x - x0) - 24
+	var span_z := mini(REGION_M, w.size_blocks.z - z0) - 24
+	var k2 := 0
+	while sites.size() < count and k2 < tries * count:
+		k2 += 1
+		var x := x0 + 12.0 + WorldGenerator.hash3(k2, 3, rk, gen.seed + SALT) * span_x
+		var z := z0 + 12.0 + WorldGenerator.hash3(k2, 4, rk, gen.seed + SALT) * span_z
+		var s := _site(gen, trees, sites, x, z, 1000 + k2 + rk * 4096)
+		if s.is_empty():
+			continue
+		var parts: Array = ["fire"]
+		var pick := PARTS.duplicate()
+		var off := int(WorldGenerator.hash3(k2, 5, rk, gen.seed + SALT) * PARTS.size())
+		for i in mini(int(c.get("extra_parts", 2)), PARTS.size()):
+			parts.append(pick[(off + i) % PARTS.size()])
+		s["parts"] = parts
+		sites.append(s)
+	return sites
 
 
 ## Lay the camps' standing pieces (posts and a wattle panel, each keeping its
@@ -91,46 +138,9 @@ static func lean_to_blocks(s: Dictionary) -> Array:
 
 ## How many camps a world of this size gets: "count" per 512 m region.
 static func target_count(w: VoxelWorld) -> int:
-	var regions := maxi(1, (w.size_blocks.x / REGION_M) * (w.size_blocks.z / REGION_M))
+	var span := w.size_blocks - w.min_blocks
+	var regions := maxi(1, (span.x / REGION_M) * (span.z / REGION_M))
 	return int(cfg().get("count", 5)) * regions
-
-
-static func find_sites(gen: WorldGenerator, trees: Array) -> Array:
-	var c := cfg()
-	if c.is_empty():
-		return []
-	var w := gen.world
-	var sites: Array = []
-	var tries := int(c.get("tries", 60))
-	var near: Array = c.get("first_near", [108, 128])
-	var fm: Array = c.get("first_m", [30, 70])
-	# The first camp: within reach of the spawn.
-	for k in tries:
-		var ang := WorldGenerator.hash3(k, 1, 0, gen.seed + SALT) * TAU
-		var dist := lerpf(float(fm[0]), float(fm[1]), WorldGenerator.hash3(k, 2, 0, gen.seed + SALT))
-		var s := _site(gen, trees, sites, float(near[0]) + cos(ang) * dist, float(near[1]) + sin(ang) * dist, k)
-		if not s.is_empty():
-			s["parts"] = ["fire"] + PARTS
-			sites.append(s)
-			break
-	# The rest: spread over the map.
-	var count := target_count(w)
-	var k2 := 0
-	while sites.size() < count and k2 < tries * count:
-		k2 += 1
-		var x := 12.0 + WorldGenerator.hash3(k2, 3, 0, gen.seed + SALT) * (w.size_blocks.x - 24)
-		var z := 12.0 + WorldGenerator.hash3(k2, 4, 0, gen.seed + SALT) * (w.size_blocks.z - 24)
-		var s := _site(gen, trees, sites, x, z, 1000 + k2)
-		if s.is_empty():
-			continue
-		var parts: Array = ["fire"]
-		var pick := PARTS.duplicate()
-		var off := int(WorldGenerator.hash3(k2, 5, 0, gen.seed + SALT) * PARTS.size())
-		for i in mini(int(c.get("extra_parts", 2)), PARTS.size()):
-			parts.append(pick[(off + i) % PARTS.size()])
-		s["parts"] = parts
-		sites.append(s)
-	return sites
 
 
 ## A camp site at (x, z), or {}: open, nearly flat grass or dirt, not too far
@@ -139,9 +149,9 @@ static func find_sites(gen: WorldGenerator, trees: Array) -> Array:
 static func _site(gen: WorldGenerator, trees: Array, sites: Array, fx: float, fz: float, k: int) -> Dictionary:
 	var c := cfg()
 	var w := gen.world
-	var x := int(fx)
-	var z := int(fz)
-	if x < 10 or z < 10 or x >= w.size_blocks.x - 10 or z >= w.size_blocks.z - 10:
+	var x := floori(fx)
+	var z := floori(fz)
+	if not gen._inside(x, z, 10):
 		return {}
 	var fw: Array = c.get("from_water_m", [8.0, 60.0])
 	var wd := gen._wdist(x, z)
@@ -154,7 +164,7 @@ static func _site(gen: WorldGenerator, trees: Array, sites: Array, fx: float, fz
 			if absi(yy - y) > 1:
 				return {}
 	# Grass or dirt, whole or half-height (quarter-block terrain).
-	var top := w.ground_block(x, y, z)
+	var top := gen.gen_ground(x, y, z)
 	if top != VoxelDefs.GRASS and top != VoxelDefs.DIRT:
 		return {}
 	var g := gen._ground(x, z)
@@ -172,8 +182,8 @@ static func _site(gen: WorldGenerator, trees: Array, sites: Array, fx: float, fz
 	for piece in lean_to_blocks(s2):
 		var b: Vector3i = piece[0]
 		# Same ground level as the fire, open air above for the piece.
-		if gen._surface(b.x, b.z) != y or w.get_block(b.x, b.y, b.z) != VoxelDefs.AIR \
-				or not (VoxelDefs.solid(w.get_block(b.x, b.y - 1, b.z)) or w.is_half_block(b.x, b.y - 1, b.z)):
+		if gen._surface(b.x, b.z) != y or gen.gen_block(b.x, b.y, b.z) != VoxelDefs.AIR \
+				or not (VoxelDefs.solid(gen.gen_block(b.x, b.y - 1, b.z)) or gen.gen_is_half(b.x, b.y - 1, b.z)):
 			return {}
 		spots.append(Vector3(b) + Vector3(0.5, 0, 0.5))
 	for p in spots:

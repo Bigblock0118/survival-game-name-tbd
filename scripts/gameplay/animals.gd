@@ -132,9 +132,7 @@ static func wide_water(a: GameAuthority, x: float, z: float) -> bool:
 static func water_m(a: GameAuthority, x: float, z: float) -> float:
 	var xi := floori(x)
 	var zi := floori(z)
-	if a.world.water_dist.is_empty() or not a.world.in_bounds_block(xi, 0, zi):
-		return INF
-	return a.world.water_dist[xi + zi * a.world.size_blocks.x]
+	return a.world.wdist(xi, zi)
 
 
 ## Does this ground suit the species' habitat? Returns its position or null.
@@ -312,7 +310,7 @@ static func _step_young(a: GameAuthority, e: Dictionary, dt: float) -> bool:
 static func route_goal(a: GameAuthority, e: Dictionary) -> Variant:
 	var s := spec(e["species"])
 	var hab := str(s.get("habitat", ""))
-	if hab == "water" or e["species"] == "wolf" or a.world.water_dist.is_empty():
+	if hab == "water" or e["species"] == "wolf" or not a.world.has_column_data():
 		return null
 	var rc := cfg("routes")
 	var pos: Vector3 = e["pos"]

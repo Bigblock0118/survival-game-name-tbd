@@ -1,7 +1,7 @@
 {
 	"_about": "Crafting recipes (Milestone 2). Put the input item on a surface (right-click with it selected) to make a workpiece, then press E on it to choose what to make. Validated at startup.",
 
-	"_kinds_about": "pattern: a grid workpiece. Click cells on the edge to knock or carve them away until only the outline ('#') is left; '.' cells must go. Taking away an outline cell is a mistake: each costs quality, and more than max_mistakes ruins the piece. steps: hold LMB on the workpiece in the world for 'hits' swings of 'seconds' each; or, with 'stages', a list of ordered steps, each with its own verb, tool, hits, seconds and the items it 'uses' (taken from the inventory when that step is done). repair: like steps, but on a worn tool laid down as a workpiece; it comes back with full durability and its quality x(1 - quality_loss).",
+	"_kinds_about": "pattern: a grid workpiece. Click cells on the edge to knock or carve them away until only the outline ('#') is left; '.' cells must go. Taking away an outline cell is a mistake: each costs quality, and more than max_mistakes ruins the piece. steps: hold LMB on the workpiece in the world for 'hits' swings of 'seconds' each; or, with 'stages', a list of ordered steps, each with its own verb, tool, hits, seconds and the items it 'uses' (taken from the inventory when that step is done). repair: like steps, but on a worn tool laid down as a workpiece; it comes back with full durability and its quality x(1 - quality_loss). weave: rows of X (over) and O (under) worked row by row (Weaving). coil: Coil-built pottery (kind coil, Coiling; Block chose hands-on coiling rows, 2026-12-17): 'coil' is the wall seen from the side, top row first, each row an even run of # centred in dots. Built from the base up: left click lays each row's coil out to a cell (one mistake per cell off the outline, one more if it sits more than a cell further out than the coil below), right click smooths it into the one below (an unsmoothed coil is a weak seam that may crack in the firing). The temper (data/fire.json pottery.tempers, best carried first) is kneaded in with the first coil; extras are taken at the end. seconds: per coil.",
 
 	"_shape_about": "Recipes describe WHAT to make: the target shape (pattern on a blank) and the ordered stages. HOW cells come off (clicking a cell now, physical strikes when crafting becomes action-based) lives in code, so that switch changes the input, not this data.",
 
@@ -32,7 +32,7 @@
 
 	"_skill_about": "Skill from practice, per player and per kind of work (the recipe or stage tool: knap, carve, or '' = assembly by hand). Each strike or swing gives xp_per_action, each finished piece xp_per_finish. Level 0-100 = 100 x xp / (xp + half_xp). At level L: fracture chance x(1 - fracture_cut x L/100), mistake cost x(1 - mistake_cut x L/100), quality x(1 + quality_bonus x L/100). It never lifts a stage ceiling. Kept through death.",
 	"skill": {
-		"names": {"knap": "Knapping", "carve": "Carving", "chop": "Hewing", "drive": "Splitting", "scrape": "Hide work", "brush": "Hide work", "stitch": "Hide work", "flake": "Knapping", "hew": "Hewing", "weave": "Weaving", "": "Assembly"},
+		"names": {"knap": "Knapping", "carve": "Carving", "chop": "Hewing", "drive": "Splitting", "scrape": "Hide work", "brush": "Hide work", "stitch": "Hide work", "flake": "Knapping", "hew": "Hewing", "weave": "Weaving", "pottery": "Pottery", "": "Assembly"},
 		"xp_per_action": 1,
 		"xp_per_finish": 6,
 		"half_xp": 200,
@@ -591,6 +591,22 @@
 				{"verb": "Lay the stones in a square around an open flue, bedded in clay", "tool": "", "hits": 6, "seconds": 1.0, "uses": {"limestone_rubble": 4}}],
 			"surfaces": {"stone": 1.0, "ground": 1.0},
 			"parts": []},
+
+		"unfired_pot": {"name": "Coiled clay pot (3 clay, temper)", "input": "clay", "output": "unfired_pot", "count": 1, "kind": "coil", "tool": "", "skill": "pottery",
+			"verb": "Roll coils and build the pot up from its base", "seconds": 0.6, "max_mistakes": 4,
+			"extras": {"clay": 2},
+			"coil": ["...####...", "..######..", ".########.", ".########.", "..######..", "...####..."],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95}, "parts": [{"from": "input"}]},
+		"unfired_bowl": {"name": "Coiled clay bowl (2 clay, temper)", "input": "clay", "output": "unfired_bowl", "count": 1, "kind": "coil", "tool": "", "skill": "pottery",
+			"verb": "Roll coils and build an open bowl up from its base", "seconds": 0.6, "max_mistakes": 3,
+			"extras": {"clay": 1},
+			"coil": ["##########", ".########.", "..######..", "...####..."],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95}, "parts": [{"from": "input"}]},
+		"unfired_jar": {"name": "Coiled storage jar (5 clay, temper)", "input": "clay", "output": "unfired_jar", "count": 1, "kind": "coil", "tool": "", "skill": "pottery",
+			"verb": "Roll coils and build a tall jar with a narrow neck", "seconds": 0.6, "max_mistakes": 5,
+			"extras": {"clay": 4},
+			"coil": ["...####...", "....##....", "..######..", ".########.", ".########.", ".########.", "..######..", "...####..."],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95}, "parts": [{"from": "input"}]},
 
 		"bark_torch": {"name": "Rolled bark torch (2 bark, 1 stick)", "input": "birch_bark", "output": "bark_torch", "count": 1,
 			"kind": "steps", "tool": "",

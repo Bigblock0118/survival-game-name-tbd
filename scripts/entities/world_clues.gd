@@ -36,7 +36,9 @@ func setup(w: VoxelWorld, ents: EntityManager, focus: Node3D) -> void:
 # --- carvings ------------------------------------------------------------------
 
 func _build_carvings() -> void:
-	for s in Carvings.sites_of(world):
+	var sites := Carvings.sites_of(world)
+	for i in range(_decals.size(), sites.size()):
+		var s: Dictionary = sites[i]
 		var tex: Texture2D = load(Carvings.decal_path(s)) if ResourceLoader.exists(Carvings.decal_path(s)) else null
 		var mi := MeshInstance3D.new()
 		var q := QuadMesh.new()
@@ -64,6 +66,10 @@ static func decal_transform(s: Dictionary) -> Transform3D:
 
 
 func _update_carvings() -> void:
+	# Regions built on demand add carvings as players come near.
+	if Carvings.sites_of(world).size() > _decals.size():
+		_build_carvings()
+		_edits = -1
 	if world.edit_count == _edits:
 		return
 	_edits = world.edit_count
@@ -84,9 +90,7 @@ static func glint_spots(w: VoxelWorld, ents: EntityManager, pos: Vector3, r: flo
 		var p: Vector3 = e["pos"]
 		var xi := floori(p.x)
 		var zi := floori(p.z)
-		if w.water_dist.is_empty() or not w.in_bounds_block(xi, 0, zi):
-			continue
-		if w.water_dist[xi + zi * w.size_blocks.x] > wet_m:
+		if not w.in_bounds_block(xi, 0, zi) or w.wdist(xi, zi) > wet_m:
 			continue
 		out.append([p, int(e["id"])])
 	out.sort_custom(func(a, b): return (a[0] as Vector3).distance_squared_to(pos) < (b[0] as Vector3).distance_squared_to(pos))

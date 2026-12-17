@@ -64,8 +64,7 @@ static func run(t, site: Vector3i) -> void:
 	for e in ents.entities.values():
 		if e["type"] == "item" and str(e.get("item", "")) == "chert_nodule":
 			var p: Vector3 = e["pos"]
-			var wi: int = int(p.x) + int(p.z) * t.world.size_blocks.x
-			if wi >= 0 and wi < t.world.water_dist.size() and t.world.water_dist[wi] <= 6:
+			if t.world.wdist(int(p.x), int(p.z)) <= 6:
 				bank_chert += 1
 	t.check(bank_chert >= 20, "chert nodules lie among the cobbles on stream and river banks (%d)" % bank_chert)
 

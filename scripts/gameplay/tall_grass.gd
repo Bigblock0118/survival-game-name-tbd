@@ -79,48 +79,80 @@ static func site_density(world: VoxelWorld, x: int, z: int) -> float:
 	var c := cfg()
 	var sh: Dictionary = c.get("shade", {})
 	var dp: Dictionary = c.get("damp", {})
-	var cv := canopy(world)
-	var i := x + z * world.size_blocks.x
-	if i >= 0 and i < cv.size() and cv[i] > 0:
-		d *= lerpf(1.0, float(sh.get("mult", 1.0)), float(cv[i]) / 255.0)
-	elif not dp.is_empty() and i >= 0 and i < world.water_dist.size():
-		var wd := world.water_dist[i]
+	var shade := canopy_at(world, x, z)
+	if shade > 0:
+		d *= lerpf(1.0, float(sh.get("mult", 1.0)), float(shade) / 255.0)
+	elif not dp.is_empty() and world.wdist(x, z) < INF:
+		var wd := world.wdist(x, z)
 		var near := float(dp.get("within", 0.0))
 		if near > 0.0 and wd < near:
 			d += float(dp.get("bonus", 0.0)) * (1.0 - clampf((wd - WorldGenerator.STREAM_HALF_WIDTH) / maxf(near - WorldGenerator.STREAM_HALF_WIDTH, 0.1), 0.0, 1.0))
 	return clampf(d, 0.02, 0.98)
 
 
-## Shade per column, 0-255, from the generated trees' crowns (built once per
-## world and kept in Engine metadata by world, never saved).
-static func canopy(world: VoxelWorld) -> PackedByteArray:
-	if world.has_meta("grass_canopy"):
-		return world.get_meta("grass_canopy")
-	var w := world.size_blocks.x
-	var h := world.size_blocks.z
+## Shade per column, 0-255, from the generated trees' crowns, worked out
+## per chunk column the first time it is asked for and kept in the world's
+## metadata ("grass_canopy": Vector2i chunk column -> 256 bytes; never saved,
+## dropped when a region is built). Generated trees are looked up through
+## "grass_canopy_trees" (chunk column -> tree positions), made once per
+## region build from world.generated_entities.
+## Crown shade over column (x, z), 0-255 (0 outside the world).
+static func canopy_at(world: VoxelWorld, x: int, z: int) -> int:
+	if not world.in_map_xz(x, z):
+		return 0
+	var col := canopy_column(world, Vector2i(x >> 4, z >> 4))
+	return col[(x & 15) + (z & 15) * 16]
+
+
+static func canopy_column(world: VoxelWorld, cc: Vector2i) -> PackedByteArray:
+	if not world.has_meta("grass_canopy"):
+		world.set_meta("grass_canopy", {})
+	var cache: Dictionary = world.get_meta("grass_canopy")
+	var have = cache.get(cc)
+	if have != null:
+		return have
 	var cv := PackedByteArray()
-	cv.resize(w * h)
+	cv.resize(256)
 	var r := float((cfg().get("shade", {}) as Dictionary).get("crown_m", 0.0))
 	if r > 0.0:
-		var ri := int(ceil(r))
-		for e in world.generated_entities:
-			if str(e.get("type", "")) != "tree":
-				continue
-			var p: Vector3 = e["pos"]
-			for dz in range(-ri, ri + 1):
-				for dx in range(-ri, ri + 1):
-					var x := int(floor(p.x)) + dx
-					var z := int(floor(p.z)) + dz
-					if x < 0 or z < 0 or x >= w or z >= h:
-						continue
-					var dist := Vector2(x + 0.5 - p.x, z + 0.5 - p.z).length()
-					if dist > r:
-						continue
-					var v := int(255.0 * clampf(1.2 - dist / r, 0.0, 1.0))
-					if v > cv[x + z * w]:
-						cv[x + z * w] = v
-	world.set_meta("grass_canopy", cv)
+		var by_col := _trees_by_column(world)
+		var x0 := cc.x * 16
+		var z0 := cc.y * 16
+		var reach := int(ceil(r / 16.0))
+		for dcz in range(-reach, reach + 1):
+			for dcx in range(-reach, reach + 1):
+				for p in by_col.get(cc + Vector2i(dcx, dcz), []):
+					var tp: Vector3 = p
+					for lz in 16:
+						var dzf := z0 + lz + 0.5 - tp.z
+						if absf(dzf) > r:
+							continue
+						for lx in 16:
+							var dist := Vector2(x0 + lx + 0.5 - tp.x, dzf).length()
+							if dist > r:
+								continue
+							var v := int(255.0 * clampf(1.2 - dist / r, 0.0, 1.0))
+							var i := lx + lz * 16
+							if v > cv[i]:
+								cv[i] = v
+	cache[cc] = cv
 	return cv
+
+
+static func _trees_by_column(world: VoxelWorld) -> Dictionary:
+	if world.has_meta("grass_canopy_trees"):
+		return world.get_meta("grass_canopy_trees")
+	var by_col := {}
+	for e in world.generated_entities:
+		if str(e.get("type", "")) != "tree":
+			continue
+		var p: Vector3 = e["pos"]
+		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
+		if not by_col.has(cc):
+			by_col[cc] = []
+		(by_col[cc] as Array).append(p)
+	world.set_meta("grass_canopy_trees", by_col)
+	return by_col
 
 
 ## The y of the grass block that carries a stand at column (x, z), or -1:
