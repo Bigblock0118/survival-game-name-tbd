@@ -393,6 +393,14 @@ func _test_textures() -> void:
 			hm.free()
 	check(bad_models.is_empty() and HeldModels.build("stick", flat) == null,
 		"every hand tool has a jointed held model; other items fall back (missing: %s)" % ", ".join(bad_models))
+	var no_pack: Array[String] = []
+	for tid in HeldModels.PACK:
+		var pm := HeldModels.pack_model(String(tid))
+		if pm == null or pm.find_children("*", "MeshInstance3D", true, false).is_empty() or not GameData.items().has(tid):
+			no_pack.append(String(tid))
+		if pm != null:
+			pm.free()
+	check(no_pack.is_empty(), "every tool in Block's tool pack loads its model for a real item (failed: %s)" % ", ".join(no_pack))
 	check(load(EntityViews.FLAME_SHADER) is Shader and load(EntityViews.SURFACE_SHADER) is Shader,
 		"the fire flame and built-piece shaders load")
 	# Mortars, bark boxes and lined pits are drawn textured (stone, birch bark, grass).
@@ -4875,7 +4883,11 @@ func _test_plant_growth() -> void:
 	check(dmax - dmin > 0.3, "tall grass is thick in places and thin in others (%.2f-%.2f)" % [dmin, dmax])
 	var nm := (TallGrass.cfg()["models"] as Array).size()
 	check(models.size() == nm and seeds > 20, "all %d grass clump shapes grow (%d), and some stands carry seed heads (%d)" % [nm, models.size(), seeds])
-	check(TallGrassView.make_meshes().size() == nm + 1, "one clump mesh per grass shape, plus seed heads")
+	check(TallGrassView.make_meshes().size() == nm + 1, "one clump mesh per grass shape, plus the seeded stand")
+	var pack_ok := TallGrassView.pack_mesh(String(TallGrass.cfg().get("seeded_mesh", ""))) != null
+	for gm in TallGrass.cfg()["models"]:
+		pack_ok = pack_ok and TallGrassView.pack_mesh(String((gm as Dictionary).get("mesh", ""))) != null
+	check(pack_ok, "every grass shape loads its model from Block's tall grass pack")
 	# Spreading over time (decided by Block): grown patches near a player seed
 	# young stands close by, up to a crowding limit.
 	var parent: Dictionary = {}
