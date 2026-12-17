@@ -5,7 +5,7 @@
 - Smoke test **597 / 597 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles; 9 for the fire pit and ash; 12 for water containers; 14 for boiling; 27 for hot stones; 13 for the drying rack; 11 for fire-hardening; 11 for spruce resin glue; 12 for the stone knife; 10 for wild plants; 8 for cattail roots).
 - The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop. Since patch 2.1 it presses the real keys (right-click, E, Tab, F6, Esc, G) and exits with an error if a check fails; patch 2.2 adds the HUD prompts and the field guide.
 
-**Saves:** the save format is now version 17 (version 17, the off-hand slot and maps; version 16, wear slots; version 15, plant growth stages; version 14, storage: the M4 food stores became grid storage entities; version 13, M4.1 coppice shifts generated entity ids; version 12, world details: springs, fords and marsh plants change the generated entity ids; version 11, moving water, saves pending water flow, floating items' step and breath; version 10, block storage rework, saves chunk palettes as block names; version 9, world generation phase 1, saves generated entities as changes only; version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
+**Saves:** the save format is now version 19 (version 19, co-op: players who left are kept aside; version 18, trails; version 17, the off-hand slot and maps; version 16, wear slots; version 15, plant growth stages; version 14, storage: the M4 food stores became grid storage entities; version 13, M4.1 coppice shifts generated entity ids; version 12, world details: springs, fords and marsh plants change the generated entity ids; version 11, moving water, saves pending water flow, floating items' step and breath; version 10, block storage rework, saves chunk palettes as block names; version 9, world generation phase 1, saves generated entities as changes only; version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
 
 ## Decisions made for this milestone
 
@@ -157,6 +157,17 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
 
+## Also in this build: co-op for the M6 playtest (first draft)
+
+Asked for by Block (2026-12-16): a minimal listen-server co-op for 2–4 players. The host opens Esc → Co-op... → "Host this game" (port 7777); others enter the host's address and their name and press "Join", which restarts into the host's world. Command line: `godot --path . -- --host`, or `-- --join=192.168.1.20 --name=Kyle`.
+
+- The host runs the real authority; clients mirror it (`ReplicaAuthority`) and send every action to the host, which checks it against an allow-list and runs it as their player. Results come back about a tenth of a second later.
+- Joining sends the host's save data; after that the host sends changes ten times a second (entities by id, edited chunks, players, work in progress, tall grass, trails) and positions, animals and the clock fifteen times a second.
+- Other players appear as their player model in their clothes, with their name in their map colour.
+- Each name keeps its player id: leave and rejoin and you get your character back. A player who left is kept aside in the save.
+- Only the host saves (the autosave every 5 minutes includes everyone). Online, Esc doesn't pause the world.
+- Tests: 29 new smoke checks run a host and a client over real ENet on loopback in one process. Not yet tried with several real machines; that is the next step (see ROADMAP M6).
+
 ## Also in this build: Stone Age maps and the off-hand (first draft)
 
 Asked for by Block (his features document, his four Stone Age tiers and his concept art). The plan and every number still open are in `ROADMAP.md` under "Maps" (questions 50 and 70 to 74).
@@ -224,6 +235,36 @@ Not built yet: container wear, the belt pouch, hide bags, withy baskets and ches
 
 Tests: 34 new smoke-test checks (10 for the woodworking chain) (crafting both baskets, setting down, opening, moving, splitting, shift-click, right-click deposit, picking up full and empty, walking away). The boot test still passes.
 
+## Also in this build: M5 rooms and shelter classes (M5 PR 2, first draft)
+
+Block's shelter classes and limits (question 51), built as the room check the HUD's display-only scan was waiting for.
+
+- **Room check** (`Shelters.room_at`): a flood fill of the air around you through blocks that don't seal, at most 24 blocks across and 12 high. Spots open to the sky stop it; each gap to the sky is an opening (a doorway is one; a gap bigger than 2 blocks counts once per 2 blocks).
+- **Classes:** open air, covered (roof), partial (roof and 3+ walls), shelter (a closed room with at most 3 openings), solid shelter (walls and roof keeping heat in at least 55%). A shut door or shutter closes its gap; an open one is an opening.
+- **Insulation:** each block type has an `insulation` value in `data/blocks.json` (earth and sod high, stone middling, wattle low); placed pieces scale by quality and lose some when made of green wood; each opening costs 10%.
+- **Warmth:** a new `shelter` warmth source. Covered +0.5 °C, partial +2 °C, shelter up to +6 °C, solid shelter up to +9 °C (by insulation). A fire inside a closed room adds more, less in a room bigger than 8 × 8. The room warms up over about half a game hour (longer when big) and cools in a quarter hour.
+- **HUD and Surroundings:** same result keys as before, plus the room's size, openings and insulation; the panel says what is missing (open gaps, too big, better insulation).
+- **Speed:** the result is cached until any block changes (`VoxelWorld.edit_count`), so the HUD's half-second refresh and the per-minute survival steps don't refill the room.
+- **Saves:** no format change (the room's warmth is kept on the player).
+- **Open:** questions 89 (warmth numbers) and 90 (material insulation).
+
+Smoke test 1,333 passed, 0 failed, with main merged in: 9 new checks (a closed earth hut is a solid shelter, a doorway is one opening, four gaps drop it to partial, a door and shutters close it, an open shutter is an opening, a stone hut is a shelter, warmth builds up, a fire inside adds warmth, outside is open air).
+
+## Also in this build: M5 walls and openings (M5 PR 1, first draft)
+
+Block asked to begin implementing M5. It is split into six small pull requests (see "How M5 is built" under M5 in `ROADMAP.md`); this is the first. Door and shutter materials were decided by Block: a wattle hurdle door, a split-plank door and plank shutters.
+
+- **Facing:** block types in `data/blocks.json` can have a `facing` property. Shape boxes are written facing north and turned a quarter at a time for east, south and west. A piece is placed facing away from you, so a panel spans across your view.
+- **Doors:** a `half` property makes a two-block piece. Both halves are placed together (2 m of clear height needed), a swing at either half takes the whole door down and gives it back once, and a door with the ground dug from under it falls as one item. The item is kept on the lower half.
+- **Opening and shutting:** E on a door or shutter swings it open or shut (`Doors`). Open, it stands at the hinge side and you can walk through the middle; it won't shut on someone in the doorway. Its item and quality are kept across the swap.
+- **Room-check flags:** every block state has `seals` (stops air and heat at its block) and `covers` (keeps rain off). Full solid blocks do both; wall panels and shut doors and shutters seal; open ones don't. The room check in the next PR reads these.
+- **New pieces:** the wattle panel (woven, 12 withies and 3 poles), the bark wall panel (4 birch bark, 2 poles, 2 cordage), the hurdle door (woven, 22 withies, 4 poles, 2 cordage), the plank door (6 planks, 2 sticks, 4 cordage) and the plank shutter (2 planks, 1 stick, 2 cordage). Panels and doors carry what is placed on them, so walls stack.
+- **Textures:** icons for all five, and block faces for wattle, the tighter hurdle weave, lapped birch bark and split planks (generator `m5_walls.py`, with the others).
+- **Saves:** no format change; facing and open state are part of the block name.
+- **Open:** questions 81 (what counts as an opening) and 82 (panel in the middle of its block or flush with a face).
+
+Smoke test 1,285 with main merged in (17 new checks). Boot test clean.
+
 ## Also in this build: block shapes, posts and bedding (step 2 of M5's groundwork)
 
 Decided by Block: shapes before chunk streaming; gravity for placed building parts only (question 35); posts hewn from raw timber and leaf litter gathered under trees.
@@ -277,6 +318,13 @@ Done before the rest of M4 (planned by Block, agreed by Kyle). Nothing changes i
 - `player_survival.gd` (`PlayerSurvival`): stepping the meters and fires, warmth, water depth, death and respawn, eating, drinking and sleeping.
 
 Every public function and `request_*` call kept its name, so callers didn't change. The one test change: a slumping check now reads the wave length from `Settling.WAVE_SECONDS`. Smoke test 435 / 435, boot test clean.
+
+## Also in this build: M4.1 batch 4 step 4, the fishing net and pit trap (first draft)
+
+- Fishing net (12 cordage, bark floats, stone sinkers): a water trap that catches twice as often as the basket trap and brings in 1 to 3 trout per catch (new trap `count`).
+- Pit trap: a pit cover (sticks and leaf litter) laid over the floor of a pit at least 1.5 m deep and a block wide (`Traps.pit_refuse`) lies level with the ground and catches wolves or hares for now; deer join with batch 5.
+- The bow and stone-tipped spear are now two-handed (off-hand rule).
+- 2 icons; 11 new smoke checks. Smoke 1252 / 0, boot test clean. Batch 4 is complete.
 
 ## Also in this build: M4.1 batch 4 step 3, bows, arrows and the spear-thrower (first draft)
 

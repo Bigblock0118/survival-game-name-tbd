@@ -30,6 +30,14 @@ var guide_panel: GuidePanel
 var _guide_return_wp := -1   # workpiece to reopen when the guide closes
 var _tool_q := -1.0
 var _spawn_point := Vector3.ZERO
+## Co-op (M6 playtest): the network session, the other players' models and
+## which player this machine plays (1 solo and on the host; the host's id
+## for us when joined).
+var net: NetSession
+var remote_players: RemotePlayers
+var coop_panel: CoopPanel
+var local_pid := 1
+var _menu_open := false
 
 
 func _ready() -> void:
@@ -41,6 +49,7 @@ func _ready() -> void:
 	hud.save_pressed.connect(_quicksave)
 	hud.load_pressed.connect(_quickload)
 	hud.quit_pressed.connect(func(): get_tree().quit())
+	hud.coop_pressed.connect(_open_coop)
 	hud.show_loading("Generating world...")
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -65,9 +74,10 @@ func _start_world() -> void:
 	GeneratedEntities.spawn_all(world, entities)
 	renderer = _pausable(ChunkRenderer.new(world))
 	startup_mesh_stats = renderer.build_all_now()
-	authority = _pausable(GameAuthority.new())
+	var launch := NetSession.launch()
+	authority = _pausable(ReplicaAuthority.new() if launch["mode"] == "join" else GameAuthority.new())
 	authority.setup(world, entities, clock)
-	authority.feedback.connect(func(_pid, text): hud.message(text, 6.0))
+	authority.feedback.connect(func(pid, text): if pid == local_pid: hud.message(text, 6.0))
 	authority.player_respawned.connect(_on_respawned)
 	var spawn := _find_spawn()
 	_spawn_point = spawn
@@ -107,6 +117,7 @@ func _start_world() -> void:
 	craft_panel.guide_requested.connect(func(page): _open_guide(page, craft_panel.wp_id))
 	player.workpiece_opened.connect(_open_workpiece)
 	player.storage_opened.connect(_open_storage)
+	_start_net(launch)
 	apply_quality(quality)
 	hud.message("Early spring, day 1. You have nothing. F1 shows the controls, Tab opens the inventory, G the field guide.", 10.0)
 	hud.message("Look for fallen sticks under the trees, stones along the stream and chert nodules on the limestone hill to the east. G → \"Your first day\" walks you through the first tools.", 14.0)
@@ -115,6 +126,94 @@ func _start_world() -> void:
 	for e in GameData.errors():
 		hud.message("DATA ERROR: " + e, 30.0)
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+# --- co-op (M6 playtest; NetSession does the networking) ---------------------
+
+func _start_net(launch: Dictionary) -> void:
+	net = NetSession.new()
+	net.name = "Net"
+	net.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(net)
+	net.setup(world, entities, authority, clock)
+	net.spawn_point = _spawn_point
+	remote_players = RemotePlayers.new()
+	_pausable(remote_players)
+	remote_players.setup(authority)
+	coop_panel = CoopPanel.new()
+	hud.add_child(coop_panel)
+	coop_panel.setup(net, launch)
+	coop_panel.host_requested.connect(func(port, nm): net.host(port, nm))
+	coop_panel.join_requested.connect(func(addr, port, nm):
+		NetSession.set_launch({"mode": "join", "address": addr, "port": port, "name": nm})
+		get_tree().paused = false
+		get_tree().reload_current_scene())
+	coop_panel.leave_requested.connect(_leave_coop)
+	net.status.connect(func(t): hud.message(t, 8.0))
+	authority.feedback.connect(net.host_feedback)
+	authority.player_respawned.connect(net.host_respawned)
+	authority.player_died.connect(net.host_died)
+	net.joined.connect(_on_net_joined)
+	net.left.connect(func(reason):
+		NetSession.set_launch(NetSession.launch().merged({"mode": "", "notice": reason}, true))
+		get_tree().paused = false
+		get_tree().reload_current_scene())
+	net.result_arrived.connect(_on_net_result)
+	if str(launch.get("notice", "")) != "":
+		hud.message(str(launch["notice"]), 12.0)
+	match launch["mode"]:
+		"host":
+			net.host(int(launch["port"]), str(launch["name"]))
+		"join":
+			player.input_enabled = false
+			hud.show_loading("Joining %s..." % launch["address"])
+			net.join(str(launch["address"]), int(launch["port"]), str(launch["name"]))
+
+
+## Joined a host: this machine now plays the id the host gave it.
+func _on_net_joined(pid: int) -> void:
+	local_pid = pid
+	player.player_id = pid
+	remote_players.local_pid = pid
+	for panel in [inv_panel, debug_menu, craft_panel, map_panel]:
+		panel.set("pid", pid)
+	debug_menu.spawn.pid = pid
+	player.position = authority.players[pid]["pos"]
+	player.velocity = Vector3.ZERO
+	player.input_enabled = true
+	hud.show_loading("")
+	hud.message("Joined as %s. The host saves the game." % str(authority.players[pid].get("name", "")), 8.0)
+
+
+## The host's answer to something this client asked for.
+func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
+	match method:
+		"request_swing", "request_scoop":
+			player.feedback.effects(res, args[0])
+		"request_place":
+			if res.get("ok", false):
+				player.feedback.play("place", res["position"], -4.0)
+		"request_interact":
+			if res.get("action", "") == "workpiece":
+				_open_workpiece(int(res["id"]))
+			elif res.get("action", "") == "open_storage":
+				_open_storage(int(res["id"]))
+
+
+func _open_coop() -> void:
+	_set_paused(false)
+	_toggle_panel(coop_panel)
+
+
+func _leave_coop() -> void:
+	if net.is_client():
+		NetSession.set_launch(NetSession.launch().merged({"mode": "", "notice": "You left the co-op game."}, true))
+		get_tree().paused = false
+		get_tree().reload_current_scene()
+		return
+	net.stop()
+	hud.message("Stopped hosting. The others' characters stay in the save for when they rejoin.", 8.0)
+	_close_panels()
 
 
 ## The authority moved the player back to their spawn point after death.
@@ -216,7 +315,7 @@ func apply_quality(q: int) -> void:
 func _input(event: InputEvent) -> void:
 	if not _ready_done or not (event is InputEventKey) or not event.pressed or event.echo:
 		return
-	if event.keycode == KEY_TAB and not get_tree().paused:
+	if event.keycode == KEY_TAB and not _menu_open:
 		if get_viewport().gui_get_focus_owner() is LineEdit:
 			return
 		_toggle_panel(inv_panel)
@@ -230,12 +329,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_ESCAPE:
 			if guide_panel.visible:
 				_close_guide()
-			elif inv_panel.visible or debug_menu.visible or craft_panel.visible or map_panel.visible:
+			elif inv_panel.visible or debug_menu.visible or craft_panel.visible or map_panel.visible or coop_panel.visible:
 				_close_panels()
 			else:
-				_set_paused(not get_tree().paused)
+				_set_paused(not _menu_open)
 		KEY_G:
-			if get_tree().paused:
+			if _menu_open:
 				pass
 			elif guide_panel.visible:
 				_close_guide()
@@ -244,7 +343,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				_open_guide("")
 		KEY_F6:
-			if not get_tree().paused:
+			if not _menu_open:
 				_toggle_panel(debug_menu)
 		KEY_M:
 			_toggle_map()
@@ -279,7 +378,7 @@ func _debug_action(what: String) -> void:
 		"load":
 			_quickload()
 		"benchmark":
-			if not benchmark.running and not get_tree().paused:
+			if not benchmark.running and not _menu_open:
 				_close_panels()
 				hud.message("Benchmark running (about 25 s)...", 6.0)
 				benchmark.run(self)
@@ -290,13 +389,15 @@ func _debug_action(what: String) -> void:
 		"to_spawn":
 			player.position = _spawn_point
 			player.velocity = Vector3.ZERO
-			authority.update_player_position(1, _spawn_point)
+			authority.update_player_position(local_pid, _spawn_point)
 			hud.message("Back at the spawn point.")
+		"coop":
+			_open_coop()
 
 
 ## M: read the map in hand (or in the off-hand) full-screen (Maps).
 func _toggle_map() -> void:
-	if get_tree().paused or map_panel.visible:
+	if _menu_open or map_panel.visible:
 		_close_panels()
 		return
 	_close_panels()
@@ -335,16 +436,16 @@ func _close_guide() -> void:
 
 func _close_panels() -> void:
 	_guide_return_wp = -1
-	for panel in [inv_panel, debug_menu, craft_panel, guide_panel, map_panel]:
+	for panel in [inv_panel, debug_menu, craft_panel, guide_panel, map_panel, coop_panel]:
 		if panel.visible:
 			panel.call("close")
 	player.input_enabled = true
-	if not get_tree().paused:
+	if not _menu_open:
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 
 func _open_workpiece(id: int) -> void:
-	if get_tree().paused:
+	if _menu_open:
 		return
 	_close_panels()
 	craft_panel.open_on(id)
@@ -354,7 +455,7 @@ func _open_workpiece(id: int) -> void:
 
 ## E on placed storage: the inventory opens with its slot grid on top.
 func _open_storage(_id: int) -> void:
-	if get_tree().paused:
+	if _menu_open:
 		return
 	_close_panels()
 	inv_panel.open_store()
@@ -363,7 +464,10 @@ func _open_storage(_id: int) -> void:
 
 
 func _set_paused(p: bool) -> void:
-	get_tree().paused = p
+	_menu_open = p
+	# Online, the menu doesn't stop the shared world (or the others).
+	get_tree().paused = p and not (net != null and net.online())
+	player.input_enabled = not p
 	hud.set_paused(p)
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if p else Input.MOUSE_MODE_CAPTURED)
 
@@ -374,6 +478,9 @@ func _player_view() -> Dictionary:
 
 
 func _save(path: String, label: String) -> void:
+	if net.is_client():
+		hud.message("Only the host saves the game.")
+		return
 	var r := SaveSystem.save_game(path, world, entities, authority, clock, _player_view())
 	if r["ok"]:
 		hud.message("%s: %d edited chunks, %.1f KB, %.0f ms" % [label, r["chunks"], r["bytes"] / 1024.0, r["ms"]])
@@ -386,6 +493,12 @@ func _quicksave() -> void:
 
 
 func _quickload() -> void:
+	if net.is_client():
+		hud.message("Only the host loads a save.")
+		return
+	if net.client_count() > 0:
+		hud.message("Can't load while others are connected: stop hosting first (Esc → Co-op).")
+		return
 	var r := SaveSystem.load_game(SaveSystem.QUICKSAVE, world, entities, authority, clock)
 	if not r["ok"]:
 		hud.message(r["error"])
@@ -400,7 +513,7 @@ func _quickload() -> void:
 	hud.message("Loaded quicksave (%.0f ms)." % r["ms"])
 	if not (r["unknown_blocks"] as PackedStringArray).is_empty():
 		hud.message("Unknown blocks in the save became placeholders: %s" % ", ".join(r["unknown_blocks"]))
-	if get_tree().paused:
+	if _menu_open:
 		_set_paused(false)
 
 
@@ -413,7 +526,7 @@ func _process(delta: float) -> void:
 	if not get_tree().paused:
 		authority.tick(delta)
 		_autosave_timer += delta
-		if _autosave_timer >= AUTOSAVE_SECONDS:
+		if _autosave_timer >= AUTOSAVE_SECONDS and not net.is_client():
 			_autosave_timer = 0.0
 			_save(SaveSystem.AUTOSAVE, "Autosaved")
 	_update_lighting()
@@ -437,20 +550,20 @@ func _update_lighting() -> void:
 
 
 func _update_hud() -> void:
-	var inv := authority.inventory(1)
+	var inv := authority.inventory(local_pid)
 	hud.set_clock(clock.label(), clock.hour_of_day())
-	var v := authority.vitals(1)
+	var v := authority.vitals(local_pid)
 	var worn := Inventory.worn_stacks(inv)
-	hud.set_vitals(v, authority.air_c(), authority.felt_c(1), authority.warmth_breakdown(1), worn)
+	hud.set_vitals(v, authority.air_c(), authority.felt_c(local_pid), authority.warmth_breakdown(local_pid), worn)
 	hud.set_sleeping(bool(v.get("asleep", false)), "Sleeping...  %s\nTime runs x%.0f.  %.0f h of tiredness left.  Z to get up." % [
 		clock.label(), clock.time_scale, float(v["awake"])])
 	hud.set_inventory(inv)
-	hud.set_load(authority.carry_kg(1), authority.load_speed_factor(1), authority.can_sprint_load(1), authority.heavy_kg())
-	hud.set_status(HudStatus.badges(v, authority.felt_c(1), authority.warmth_breakdown(1), authority.load_speed_factor(1), authority.can_sprint_load(1), worn))
+	hud.set_load(authority.carry_kg(local_pid), authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), authority.heavy_kg())
+	hud.set_status(HudStatus.badges(v, authority.felt_c(local_pid), authority.warmth_breakdown(local_pid), authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn))
 	var info := _target_info()
 	hud.set_target(info[0], info[1], info[2])
-	hud.set_progress(maxf(Maps.work_progress(authority, 1), authority.work_progress(1, player.target) if not player.target.is_empty() else 0.0))
-	hud.set_minimap(Maps.minimap_view(authority, 1))
+	hud.set_progress(maxf(Maps.work_progress(authority, local_pid), authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))
+	hud.set_minimap(Maps.minimap_view(authority, local_pid))
 	if hud.perf_visible():
 		hud.set_perf(_perf_text())
 
@@ -472,14 +585,14 @@ func _target_info() -> Array:
 	if t.is_empty():
 		return ["", "", []]
 	if t["kind"] == "water":
-		var w := roundi(float(authority.vitals(1)["water"]))
+		var w := roundi(float(authority.vitals(local_pid)["water"]))
 		var wacts: Array = [["Hold E", "Drink: a sip about every second", true]]
-		var held = Inventory.held(authority.inventory(1))
+		var held = Inventory.held(authority.inventory(local_pid))
 		var wrmb: Array = _rmb_action(t) if held != null and WaterContainers.holds_water(held["item"]) else []
 		if not wrmb.is_empty():
 			wacts.append(wrmb)
 		return ["Water", "You're at %d%% water" % w, wacts]
-	var ht := authority.held_tool(1)
+	var ht := authority.held_tool(local_pid)
 	var tool: String = ht[0]
 	_tool_q = ht[1]
 	var acts: Array = []
@@ -569,7 +682,7 @@ func _target_info() -> Array:
 						var ss := Crafting.stages(r)
 						var si := int(e.get("stage", 0))
 						info = "%s  ·  step %d of %d (%d/%d)" % [r["name"], si + 1, ss.size(), int(e["hits"]), int(sg["hits"])]
-						var miss := Workpieces.missing(authority, 1, sg.get("uses", {}), bool(r.get("dry_wood", false)))
+						var miss := Workpieces.missing(authority, local_pid, sg.get("uses", {}), bool(r.get("dry_wood", false)))
 						if bool(sg.get("optional", false)) and miss != "" and int(e["hits"]) == 0:
 							acts.append(["Hold LMB", "Skip this optional step (no %s)" % Crafting._uses_text(sg["uses"]), true])
 						elif not Crafting.tool_ok(sg, tool):
@@ -597,7 +710,7 @@ func _target_info() -> Array:
 					else:
 						acts.append(["Hold LMB", "Fill in the fire pit", true])
 				elif HotStones.can_tong(tool):
-					var held := HotStones.held_stone(Inventory.held(authority.inventory(1)))
+					var held := HotStones.held_stone(Inventory.held(authority.inventory(local_pid)))
 					if not held.is_empty():
 						acts.append(["Hold LMB", "Put the stone back in the fire to heat", true])
 					elif HotStones.hot_count(e) > 0:
@@ -605,10 +718,10 @@ func _target_info() -> Array:
 					else:
 						acts.append(["Hold LMB", "No hot stones in it yet", false])
 				elif e["stage"] == "laid":
-					var need := Fires.strokes_needed(e, tool, _tool_q, Survival.craft_mult(authority.vitals(1)))
+					var need := Fires.strokes_needed(e, tool, _tool_q, Survival.craft_mult(authority.vitals(local_pid)))
 					if need > 0 and Sparks.is_spark(tool):
-						var why := Sparks.refusal(authority, 1, e, tool) if not (e.get("tinder", {}) as Dictionary).is_empty() else "Put tinder on it first"
-						need = Sparks.strokes(authority, 1, tool, need)
+						var why := Sparks.refusal(authority, local_pid, e, tool) if not (e.get("tinder", {}) as Dictionary).is_empty() else "Put tinder on it first"
+						need = Sparks.strokes(authority, local_pid, tool, need)
 						if why == "":
 							acts.append(["Hold LMB", "Strike sparks: %d strikes (~%.0f s)" % [need, need * Fires.stroke_seconds(tool, _tool_q)], true])
 						else:
@@ -660,7 +773,7 @@ func _target_info() -> Array:
 				acts.append(["E", "Pick up the mortar" if nothing else "Take the food out", true])
 			"beehive":
 				var bl := Bees.describe(authority, e)
-				var bh = Inventory.held(authority.inventory(1))
+				var bh = Inventory.held(authority.inventory(local_pid))
 				var bhi: String = str(bh["item"]) if bh != null else ""
 				title = bl.get_slice(":", 0)
 				info = bl.get_slice(": ", 1)
@@ -699,7 +812,7 @@ func _target_info() -> Array:
 				title = ItemDefs.item_name(e["stack"]["item"])
 				info = HotStones.describe(e).trim_prefix(title + ": ")
 				if HotStones.can_tong(tool):
-					var hs := HotStones.held_stone(Inventory.held(authority.inventory(1)))
+					var hs := HotStones.held_stone(Inventory.held(authority.inventory(local_pid)))
 					if not hs.is_empty():
 						acts.append(["Hold LMB", "Drop the stone in" + ("" if HotStones.stone_hot(authority, hs) else " (it has gone cold)"), true])
 					elif not (e["stones"] as Array).is_empty():
@@ -767,7 +880,7 @@ func _strip_action(e: Dictionary, tool: String) -> Array:
 
 ## What right-click would do here with the held item ([] = nothing to say).
 func _rmb_action(t: Dictionary) -> Array:
-	var st = Inventory.held(authority.inventory(1))
+	var st = Inventory.held(authority.inventory(local_pid))
 	if st == null:
 		return []
 	var item: String = st["item"]
@@ -819,7 +932,7 @@ func _rmb_action(t: Dictionary) -> Array:
 		if Mortars.grinds(item):
 			return ["RMB", "Put the %s in the mortar" % name, Mortars.loaded(entities.get_entity(t["id"])) < Mortars.MAX_LOAD]
 		return ["RMB", "Only acorns, dried cattail roots and red ochre grind in the mortar", false]
-	if Storage.wants_pit(authority, 1, item, t):
+	if Storage.wants_pit(authority, local_pid, item, t):
 		return ["RMB", "Line the pit with %d %s to store food" % [Storage.lining_count(item), name], true]
 	if Mortars.is_mortar_item(item):
 		return ["RMB", "Set the mortar down here", t.get("kind", "") == "voxel"]
@@ -848,7 +961,7 @@ func _rmb_action(t: Dictionary) -> Array:
 	if Fires.is_tinder(item):
 		return ["RMB", "Lay the tinder here to start a fire", t.get("kind", "") == "voxel"]
 	if Survival.is_food(item):
-		var why := Survival.refuse_eat(authority.vitals(1), item)
+		var why := Survival.refuse_eat(authority.vitals(local_pid), item)
 		return ["RMB", "Eat the %s (%d kcal)" % [name, int(Survival.food_of(item).get("kcal", 0))] if why == "" else why, why == ""]
 	if not GameData.recipes_for_input(item).is_empty() and Crafting.refuse_lay(st) == "":
 		var spot := Workpieces.surface_at(authority, t)

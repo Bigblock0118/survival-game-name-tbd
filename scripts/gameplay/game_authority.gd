@@ -24,6 +24,9 @@ var world: VoxelWorld
 var entities: EntityManager
 var clock: GameClock
 var players := {}          # id -> {"pos": Vector3, "inv": Inventory dict, "last_swing": int}
+## Co-op (NetSession): players who left, kept aside by id so nothing steps
+## them, and given back when the same name joins again.
+var away := {}
 var work := {}             # persistent world workpieces, e.g. "cut:x,y,z" -> swings done
 var grass := TallGrass.new_state()   # pulled tall grass stands (see TallGrass)
 var trails := Trails.new_state()   # ground worn by walkers (see Trails)
@@ -53,6 +56,7 @@ func setup(w: VoxelWorld, e: EntityManager, c: GameClock) -> void:
 	clock = c
 	world.log_edits = true
 	warmth_sources["fire"] = func(pid: int) -> float: return Fires.warmth_for(self, pid)
+	warmth_sources["shelter"] = func(pid: int) -> float: return Shelters.warmth_for(self, pid)
 
 
 func add_player(id: int, pos: Vector3) -> void:
@@ -254,7 +258,8 @@ func _in_reach(pid: int, point: Vector3) -> bool:
 func _rate_ok(pid: int, swing_seconds: float) -> bool:
 	var now: int = now_ms.call()
 	var last: int = players[pid]["last_swing"]
-	if now - last < int(swing_seconds * 1000.0 * 0.9):
+	# Co-op clients get more slack ("rate_slack"): their swings arrive with network jitter.
+	if now - last < int(swing_seconds * 1000.0 * float(players[pid].get("rate_slack", 0.9))):
 		return false
 	players[pid]["last_swing"] = now
 	# A swing is work: it counts as full exertion for a couple of game minutes.
@@ -573,6 +578,8 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 		"voxel":
 			var mc: Vector3i = target["micro"]
 			var b := block_of(mc)
+			if Doors.is_openable(world.get_block(b.x, b.y, b.z)):
+				return Doors.toggle(self, pid, b)
 			var grass := TallGrass.at_block(self, b)
 			var litter := LeafLitter.under_trees(self, b) and _in_reach(pid, micro_center(mc))
 			if grass >= 0.0 and _in_reach(pid, micro_center(mc)) and (TallGrass.yield_at(grass) > 0 or not litter):
@@ -851,7 +858,7 @@ func to_save() -> Dictionary:
 	settle_all()
 	return {"players": players.duplicate(true), "work": work.duplicate(), "cured_until": cured_until,
 		"survived_until": survived_until, "grass": TallGrass.to_save(grass), "trails": Trails.to_save(trails), "flow": WaterFlow.to_save(flow),
-		"floated_until": floated_until}
+		"floated_until": floated_until, "away": away.duplicate(true)}
 
 
 func from_save(d: Dictionary) -> void:
@@ -863,6 +870,7 @@ func from_save(d: Dictionary) -> void:
 	trails = Trails.from_save(d.get("trails"))
 	flow = WaterFlow.from_save(d.get("flow"))
 	floated_until = float(d.get("floated_until", -1.0))
+	away = (d.get("away", {}) as Dictionary).duplicate(true)
 	world.take_edits()
 	_settle_next = {}
 	for pid in players:
