@@ -36,6 +36,7 @@ Guide       G: field guide (recipes, materials, how things work);
             Ctrl+F or / searches it
 Hints       a note under the crosshair says what the next early step
             could be; H hides it, Esc → Options → Gameplay turns them off
+Goals       Tab: "Current goals" under Surroundings (click to fold)
 Units       Esc → Options... → Accessibility: metric (°C, kg, m) or US
 Co-op       Esc menu → Co-op...: host this game, or join one by
             address (port 7777); the host saves for everyone

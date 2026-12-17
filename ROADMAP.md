@@ -854,7 +854,7 @@ Block's brief: make the path from nothing to fire, then shelter, readable in the
   - A lit fire and a shelter are remembered for the session once reached. H hides the shown hint; Esc → Options → Gameplay → "Next-step hints" turns them all off and on (on again shows the hidden ones). Both are player settings in `user://settings.cfg`, not in the save.
   - Hints read only the local player's inventory, held item, target, nearby fires and structure class, so each co-op player sees their own; nothing goes through the authority.
   - **"Leads to" line (`GuideBook.leads_to`):** under each recipe in the craft panel, one quiet line: what the output does in the world (raw timber, birch bark, fire, loose earth), fire for tinder and fuel, what a building part makes (shelter walls, a roof frame, a roof, a smokehouse), then the recipes that take it, then the recipes its tool actions can work. Recipes in the field guide's first-day walkthrough (plus tinder and the fire drill) come first; at most three, then "and more".
-- **Not built:** the goals list (priority 3). Block said only if hints and "Leads to" are not enough; see question 135.
+- **Goals list (priority 3; Block decided to build it, 2026-12-17, question 135; first draft, branch `claude/project-thread-qfxlhv`):** `ProgressGoals` (`scripts/ui/progress_goals.gd`) shows "Current goals" in the Tab panel under Surroundings: the next 3 not yet done of make a stone tool, make a hafted tool (a tool with a haft and a binding), light a fire, keep a fire going through the night (the same fire burning near the player at night, 21:00 to 05:00, and again before 10:00), and build an enclosed shelter, with "N of 5 early goals done". The header folds it away (kept in `user://settings.cfg`). Goals reached stay done for the session; like hidden hints they aren't saved (question 136). Read-only, from the same facts as the hints, so each co-op player sees their own.
 
 #### Playtest fixes, first batch (Block's M6 playtest notes, 2026-12-17; branch `claude/project-thread-p86vz0`)
 
@@ -1233,7 +1233,7 @@ Raised by M5 roofs:
 
 Raised by the M6 progression hints:
 
-135. **Goals list:** the hints and "Leads to" lines are built; Block's brief keeps a small collapsible goals list (for example "Make a hafted tool, Keep a fire going through the night, Build an enclosed shelter") for only if those two aren't enough. Build it after the next playtest, or not at all? Suggested: wait for the playtest.
+135. **Goals list:** answered by Block (2026-12-17): **build it.** A "Current goals" list in Tab under Surroundings (see "Readable early progression" under M6).
 136. **Hint keys and memory:** H hides a hint and Options → Gameplay turns hints off (suggested, not decided). Hidden hints are remembered in the player's settings file, so a new world doesn't show them again. Keep it so, or remember them per save?
 
 Raised by M5 cellars and smokehouses:
