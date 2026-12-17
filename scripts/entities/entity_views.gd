@@ -932,8 +932,8 @@ func _travois_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standar
 	var deck := BoxMesh.new()
 	deck.size = Vector3((bars[1][1] - bars[1][0]).length() * 0.85, 0.03, f.distance_to(k))
 	mi.mesh = deck
-	mi.position = (f + k) * 0.5 + Vector3(0, 0.06, 0)
-	mi.rotation.x = atan2(f.y - k.y, f.z - k.z)
+	mi.position = (f + k) * 0.5 + Vector3(0, 0.02, 0)
+	mi.rotation.x = -atan2(f.y - k.y, f.z - k.z)
 	mat.albedo_color = Color(0.6, 0.52, 0.34)
 	if Storage.used(e) > 0:
 		var bundle := MeshInstance3D.new()
