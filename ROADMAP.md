@@ -1047,7 +1047,7 @@ Raised by trails from packed ground (asked for by Block; the first draft uses th
 77. **What packed earth does:** should walking on a trail be faster than on grass or through tall grass, and should packed ground turn to mud or puddles once weather exists? Should M5's deliberate tamping make the same block? (None yet; it is only harder to dig and grows nothing.)
 78. **Other ground:** should sand, gravel, clay or snow wear too (sand and snow show tracks, clay packs hard), and should walkers trample wild plant patches and seedlings, not only tall grass? (Only soil tops wear, and only tall grass is trampled.)
 85. **Sleeping in co-op:** answered by Block (2026-12-17): **everyone connected has to sleep.** Time runs faster only while every connected player sleeps (as built, the M3 rule); one player awake keeps the night at normal speed.
-86. **A player who leaves:** they are set aside with everything they carry and get it back when they rejoin (as built). Or should what they carry drop where they stood, like a death, so the others can use it?
+86. **A player who leaves:** answered by Block (2026-12-17): **their items are kept with them.** A player who leaves is set aside with everything they carry and gets it back when they rejoin (as built); nothing drops.
 87. **Joining:** players join by address and a name, with no password, and the name is their identity. Enough for the playtest, or add a host password?
 88. **Host pause:** online, the Esc menu doesn't pause the world for anyone (as built). Should the host be able to pause everyone?
 
