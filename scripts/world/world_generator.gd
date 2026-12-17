@@ -51,6 +51,9 @@ var world: VoxelWorld
 var seed := 1
 var _columns: Array = []   # per chunk column: Dictionary filled by its worker
 var _solid := VoxelDefs.solid_table()   # read once per column by the workers
+## Quarter-block terrain (Block): full ground block -> its half-height state,
+## so dry ground rises in 0.5 m steps. Read once per column by the workers.
+var _half_variant: PackedInt32Array = BlockRegistry.tables()["half_variant"]
 ## Water network, built once on the main thread before the workers run.
 ## Each stream: {"side", "z0", "phase", "x0", "x1", "levels": PackedInt32Array per x}.
 var _streams: Array = []
@@ -189,6 +192,11 @@ func run(threaded: bool) -> void:
 	world.generated_entities = _place_trees(n)
 	world.generated_entities.append_array(_place_scatter(n, world.generated_entities))
 	world.generated_entities.append_array(_place_deadfall(world.generated_entities))
+	# Abandoned camps (Block's progression aids): last, so earlier ids stay put.
+	world.generated_entities.append_array(Camps.place(self, world.generated_entities))
+	# Sandstone grinding slabs on the ford gravel bars (ground stone axes, M5
+	# leftovers): after the camps, so earlier ids stay put.
+	world.generated_entities.append_array(GroundStone.place_slabs(self, _fords, _ford_rx, n["river"]))
 	# Generated entities get their ids here (1, 2, ...), in order, so a save
 	# can keep only the ones the player changed (see GeneratedEntities).
 	for k in world.generated_entities.size():
@@ -463,6 +471,7 @@ func _gen_chunk_column(i: int) -> void:
 	var sd := seed
 	var max_y := world.size_blocks.y
 	var solid: PackedByteArray = _solid   # block states are written as identity-palette bytes
+	var half_of: PackedInt32Array = _half_variant
 	# Thread-local packed copies of the water network (see ChunkMesher's rule).
 	var ns := _streams.size()
 	var s_x0 := PackedInt32Array()
@@ -605,6 +614,15 @@ func _gen_chunk_column(i: int) -> void:
 				surface = VoxelDefs.CLAY
 				sub = VoxelDefs.CLAY
 				soil = 3
+			# Quarter-block terrain (Block, playtest notes): dry soil keeps its
+			# height to the nearest 0.5 m, the top block a half block when the
+			# ground ends halfway up it. Rock, water beds and bars keep 1 m steps.
+			var half := 0
+			if ch_kind == 0 and not bar and soil > 0 and half_of[surface] != 0:
+				var s2 := int(round(fh * 2.0))
+				h = (s2 + 1) >> 1
+				if (s2 & 1) == 1:
+					half = half_of[surface]
 			heights[lx + lz * 16] = h
 			wdists[lx + lz * 16] = wd
 			grounds[(lx + lz * 16) * 3] = surface if soil > 0 else 0
@@ -620,7 +638,7 @@ func _gen_chunk_column(i: int) -> void:
 				elif y > h:
 					m = VoxelDefs.WATER
 				elif y > h - soil:
-					m = surface if y == h else sub
+					m = (half if half != 0 else surface) if y == h else sub
 				elif y >= strata_y:
 					m = VoxelDefs.CHERT if hash3(x, y, z, sd) < 0.035 else VoxelDefs.LIMESTONE
 				else:
@@ -667,7 +685,10 @@ func _place_erratics(n: Dictionary) -> void:
 			var tall := 1 + int(hash3(gx, 4, gz, seed) * 2.0)
 			for dz in 2:
 				for dx in 2:
-					var b := mini(_surface(x + dx, z + dz), base)
+					var own := _surface(x + dx, z + dz)
+					var b := mini(own, base)
+					if own == b and world.is_half_block(x + dx, own, z + dz):
+						b -= 1   # the boulder replaces a half-height top block
 					for y in range(b + 1, base + tall + 1):
 						world.set_block(x + dx, y, z + dz, VoxelDefs.GRANITE)
 	# Generator output is not a player edit.
@@ -690,7 +711,7 @@ func _place_trees(n: Dictionary) -> Array:
 			if x < 2 or z < 2 or x > w - 3 or z > d - 3:
 				continue
 			var y := _surface(x, z)
-			if world.get_block(x, y, z) != VoxelDefs.GRASS or world.get_block(x, y + 1, z) != VoxelDefs.AIR:
+			if world.ground_block(x, y, z) != VoxelDefs.GRASS or world.get_block(x, y + 1, z) != VoxelDefs.AIR:
 				continue
 			if _wdist(x, z) < 7.0 or outcrop_r(x, z, n["outcrop"], _outcrops) < 1.05:
 				continue
@@ -727,7 +748,7 @@ func _place_trees(n: Dictionary) -> Array:
 			var radius := 0.2 + hash3(gx, 15, gz, seed) * 0.25
 			var lean_dir := hash3(gx, 16, gz, seed) * TAU
 			var lean := hash3(gx, 17, gz, seed) * 8.0
-			out.append(TreeLogic.make_tree(sp, Vector3(x + 0.5, y + 1, z + 0.5), height, radius, lean_dir, lean))
+			out.append(TreeLogic.make_tree(sp, Vector3(x + 0.5, _top_of(x, y, z), z + 0.5), height, radius, lean_dir, lean))
 	return out
 
 
@@ -772,7 +793,13 @@ func _ground(x: int, z: int, fx := 0.5, fz := 0.5) -> Vector3:
 	var top := world.get_block(x, y, z)
 	if top == VoxelDefs.WATER or world.get_block(x, y + 1, z) != VoxelDefs.AIR:
 		return Vector3.INF
-	return Vector3(x + fx, y + 1, z + fz)
+	return Vector3(x + fx, _top_of(x, y, z), z + fz)
+
+
+## Height of the ground's top surface in column (x, z), whose top block is y
+## (half a block lower on a half-height block: quarter-block terrain).
+func _top_of(x: int, y: int, z: int) -> float:
+	return y + 0.5 if world.is_half_block(x, y, z) else y + 1.0
 
 
 static func _item(st: Dictionary, pos: Vector3) -> Dictionary:
@@ -942,7 +969,7 @@ func _plant_site(where: String, x: int, z: int, trees: Array) -> Vector3:
 	if where == "stream_edge":
 		return _shallow_bed(x, z)
 	var g := _ground(x, z)
-	if g == Vector3.INF or world.get_block(x, _surface(x, z), z) != VoxelDefs.GRASS:
+	if g == Vector3.INF or world.ground_block(x, _surface(x, z), z) != VoxelDefs.GRASS:
 		return Vector3.INF
 	if where == "forest" and _near_trees(trees, g, 4.0, false) == 0:
 		return Vector3.INF
@@ -997,7 +1024,7 @@ func _place_marsh(sp: String, dens: float, salt: int, taken: Dictionary) -> Arra
 				# Only low, wet ground: not the banks of a spring's ravine.
 				if g == Vector3.INF or g.y > p.w + 3.0:
 					continue
-				var top := world.get_block(x, _surface(x, z), z)
+				var top := world.ground_block(x, _surface(x, z), z)
 				if top != VoxelDefs.GRASS and top != VoxelDefs.CLAY:
 					continue
 				taken[Vector2i(x, z)] = true

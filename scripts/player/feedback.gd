@@ -16,7 +16,9 @@ var _tool_pivot: Node3D
 var _tool_id := ""
 var _off_root: Node3D
 var _off_id := "-"
-var _tween: Tween
+var _motion := ""          # ActionMotions motion playing on the held tool
+var _motion_t := 0.0
+var _motion_len := 0.5
 var _textures: Texture2DArray   # built once, on the first textured held part
 
 
@@ -194,6 +196,14 @@ func set_tool(tool_id: String) -> void:
 			_part(CylinderMesh.new(), Vector3(0.02, 0.55, 0.02), Vector3(0, 0.08, -0.05), Vector3(-30, 0, 0), haft)
 			_part(BoxMesh.new(), Vector3(0.04, 0.12, 0.16), Vector3(0, 0.3, -0.2), Vector3(-30, 0, 0), chert)
 			_part(CylinderMesh.new(), Vector3(0.026, 0.06, 0.026), Vector3(0, 0.3, -0.12), Vector3(-30, 0, 0), cord)
+		"hafted_ground_axe":
+			_part(CylinderMesh.new(), Vector3(0.02, 0.55, 0.02), Vector3(0, 0.08, -0.05), Vector3(-30, 0, 0), haft)
+			_part(SphereMesh.new(), Vector3(0.04, 0.12, 0.17), Vector3(0, 0.3, -0.2), Vector3(-30, 0, 0), chert)
+			_part(CylinderMesh.new(), Vector3(0.026, 0.06, 0.026), Vector3(0, 0.3, -0.12), Vector3(-30, 0, 0), cord)
+		"hafted_stone_adze":
+			_part(CylinderMesh.new(), Vector3(0.02, 0.55, 0.02), Vector3(0, 0.08, -0.05), Vector3(-30, 0, 0), haft)
+			_part(SphereMesh.new(), Vector3(0.12, 0.03, 0.14), Vector3(0, 0.33, -0.22), Vector3(-30, 0, 0), chert)
+			_part(CylinderMesh.new(), Vector3(0.026, 0.06, 0.026), Vector3(0, 0.3, -0.12), Vector3(-30, 0, 0), cord)
 		"stone_knife":
 			_part(CylinderMesh.new(), Vector3(0.018, 0.12, 0.018), Vector3(0, -0.02, 0), Vector3(-60, 0, 0), haft)
 			_part(BoxMesh.new(), Vector3(0.012, 0.03, 0.1), Vector3(0, 0.03, -0.1), Vector3(-60, 0, 0), chert)
@@ -275,21 +285,45 @@ func _material(look: Array) -> Material:
 	return m
 
 
-## Quick strike: snap down to the impact, then recover over the swing time.
+## Play an action motion on the held tool (ActionMotions, data/motions.json)
+## over about `seconds` (stretched to the motion's own limits). The pivot is
+## posed each frame in _process from the render clock: visual only.
+func play_motion(motion: String, seconds: float) -> void:
+	if not ActionMotions.has_motion(motion):
+		return
+	_motion = motion
+	_motion_len = ActionMotions.duration(motion, seconds)
+	_motion_t = 0.0
+
+
+## The motion playing now ("" at rest).
+func current_motion() -> String:
+	return _motion
+
+
+func _process(delta: float) -> void:
+	if _motion == "" or _tool_pivot == null:
+		return
+	_motion_t += delta / maxf(0.05, _motion_len)
+	if _motion_t >= 1.0:
+		_motion = ""
+		_tool_pivot.position = Vector3.ZERO
+		_tool_pivot.rotation = Vector3.ZERO
+		return
+	var fp := ActionMotions.fp_sample(_motion, _motion_t)
+	_tool_pivot.position = fp[0]
+	_tool_pivot.rotation_degrees = fp[1]
+
+
+## A quick strike with whatever is held (no target result to pick by).
 func swing(duration: float) -> void:
-	if _tween != null and _tween.is_valid():
-		_tween.kill()
-	_tool_pivot.rotation = Vector3.ZERO
-	_tween = create_tween()
-	var strike := minf(0.09, duration * 0.3)
-	_tween.tween_property(_tool_pivot, "rotation", Vector3(deg_to_rad(-70), 0, deg_to_rad(10)), strike)
-	_tween.tween_property(_tool_pivot, "rotation", Vector3.ZERO, maxf(0.1, duration * 0.6)) \
-		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	play_motion(ActionMotions.pick(_tool_id, "swing"), duration)
 
 
-## React to an authority result for a swing at `target`.
-func on_swing(res: Dictionary, target: Dictionary, duration: float) -> void:
-	swing(duration)
+## React to an authority result for a swing (or a scoop, kind "scoop") at
+## `target`: the motion for the held tool and the result's action.
+func on_swing(res: Dictionary, target: Dictionary, duration: float, kind := "swing") -> void:
+	play_motion(ActionMotions.pick(_tool_id, kind, str(res.get("action", ""))), duration)
 	if not res.get("pending", false):   # co-op client: effects come with the host's answer
 		effects(res, target)
 

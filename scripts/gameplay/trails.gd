@@ -35,7 +35,7 @@ static func cfg() -> Dictionary:
 
 
 static func new_state() -> Dictionary:
-	return {"wear": {}, "fade_h": -1.0, "tracks": {}, "was": {}, "seeded": false}
+	return {"wear": {}, "fade_h": -1.0, "tracks": {}, "was": {}, "seeded": false, "seeded_cells": {}}
 
 
 ## The packed earth block state.
@@ -81,7 +81,9 @@ static func tread(a: GameAuthority, b: Vector3i, add: float) -> void:
 	var w := a.world
 	if not w.in_bounds_block(b.x, b.y, b.z) or w.get_block(b.x, b.y + 1, b.z) != VoxelDefs.AIR:
 		return
-	var m := w.get_block(b.x, b.y, b.z)
+	# A half-height ground block wears like its full block and keeps its height
+	# (quarter-block terrain: set_ground).
+	var m := w.ground_block(b.x, b.y, b.z)
 	var pk := packed()
 	var k := Vector2i(b.x, b.z)
 	if m == VoxelDefs.SAND or (m == VoxelDefs.LOOSE_SAND and _tracks(a).has(k)):
@@ -102,9 +104,9 @@ static func tread(a: GameAuthority, b: Vector3i, add: float) -> void:
 		if m != pk:
 			if m == VoxelDefs.CLAY:
 				_was(a)[k] = "clay"   # loosens back into clay, not dirt
-			w.set_block(b.x, b.y, b.z, pk)
+			w.set_ground(b.x, b.y, b.z, pk)
 	elif now >= stage_at("bare") and (m == VoxelDefs.GRASS or m == VoxelDefs.CUT_SOD):
-		w.set_block(b.x, b.y, b.z, VoxelDefs.DIRT)   # the grass is worn off
+		w.set_ground(b.x, b.y, b.z, VoxelDefs.DIRT)   # the grass is worn off
 
 
 ## Sand takes tracks (Block, Q78): enough treading on flat sand churns its top
@@ -112,8 +114,8 @@ static func tread(a: GameAuthority, b: Vector3i, add: float) -> void:
 static func _tread_sand(a: GameAuthority, b: Vector3i, k: Vector2i, m: int, add: float) -> void:
 	var now := minf(wear_at(a, k) + add, float(cfg()["max_wear"]))
 	a.trails["wear"][k] = [now, a.clock.hours]
-	if m != VoxelDefs.SAND or now < float(cfg().get("sand_tracks_at", 1.0)):
-		return
+	if m != VoxelDefs.SAND or now < float(cfg().get("sand_tracks_at", 1.0)) or a.world.is_half_block(b.x, b.y, b.z):
+		return   # a half-height sand block keeps no tracks (no loose half block)
 	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		if a.world.surface_block_y(b.x + d.x, b.z + d.y) < b.y:
 			return   # only flat sand: loose sand on a slope would slump
@@ -179,8 +181,18 @@ static func ground_speed(a: GameAuthority, feet: Vector3) -> float:
 ## the generator's distance-to-water field downhill to the bank, and every
 ## soil column on the way gets "wear" (a bare earth path that fades slowly
 ## unless walked). Returns the number of trails laid.
-static func seed_game_trails(a: GameAuthority) -> int:
-	a.trails["seeded"] = true
+## With `cells` (ActiveArea cells, chunk streaming), only the trails whose
+## start falls in those cells are laid, and the cells are remembered in
+## "seeded_cells"; with none, the whole map is ("seeded").
+static func seed_game_trails(a: GameAuthority, cells: Array = []) -> int:
+	if not a.trails.has("seeded_cells"):
+		a.trails["seeded_cells"] = {}
+	var only := {}
+	for k in cells:
+		only[k] = true
+		(a.trails["seeded_cells"] as Dictionary)[k] = true
+	if cells.is_empty():
+		a.trails["seeded"] = true
 	var gt: Dictionary = cfg().get("game_trails", {})
 	var w := a.world
 	if gt.is_empty() or w.water_dist.is_empty():
@@ -194,6 +206,8 @@ static func seed_game_trails(a: GameAuthority) -> int:
 	var laid := 0
 	for cz in range(0, w.size_blocks.z, every):
 		for cx in range(0, sx, every):
+			if not only.is_empty() and not only.has(Vector2i(floori(cx / ActiveArea.CELL), floori(cz / ActiveArea.CELL))):
+				continue
 			var x := cx + int(WorldGenerator.hash3(cx, 1, cz, SALT_TRAILS + w.world_seed) * every)
 			var z := cz + int(WorldGenerator.hash3(cx, 2, cz, SALT_TRAILS + w.world_seed) * every)
 			if not w.in_bounds_block(x, 0, z):
@@ -206,12 +220,12 @@ static func seed_game_trails(a: GameAuthority) -> int:
 				continue
 			for k in path:
 				var y := w.surface_block_y(k.x, k.y)
-				var m := w.get_block(k.x, y, k.y)
+				var m := w.ground_block(k.x, y, k.y)
 				if not (m in WEARS or m == VoxelDefs.CLAY) or w.get_block(k.x, y + 1, k.y) != VoxelDefs.AIR:
 					continue
 				a.trails["wear"][k] = [maxf(wear, wear_at(a, k)), a.clock.hours]
 				if m == VoxelDefs.GRASS or m == VoxelDefs.CUT_SOD:
-					w.set_block(k.x, y, k.y, VoxelDefs.DIRT)
+					w.set_ground(k.x, y, k.y, VoxelDefs.DIRT)
 			laid += 1
 	return laid
 
@@ -250,7 +264,16 @@ static func _downhill(w: VoxelWorld, x: int, z: int, bank: float, max_len: int) 
 ## is forgotten.
 static func fade(a: GameAuthority) -> int:
 	if not bool(a.trails.get("seeded", false)):
-		seed_game_trails(a)
+		# Laid as players first come near (chunk streaming): a whole 1024 m
+		# map at once took about 4 s.
+		if not a.trails.has("seeded_cells"):
+			a.trails["seeded_cells"] = {}
+		var fresh: Array = []
+		for k in ActiveArea.cells(a):
+			if not (a.trails["seeded_cells"] as Dictionary).has(k):
+				fresh.append(k)
+		if not fresh.is_empty():
+			seed_game_trails(a, fresh)
 	var last := float(a.trails.get("fade_h", -1.0))
 	if last >= 0.0 and a.clock.hours - last < 1.0:
 		return 0
@@ -267,8 +290,8 @@ static func fade(a: GameAuthority) -> int:
 		var now := wear_at(a, k)
 		if now < bare:
 			var y := w.surface_block_y(k.x, k.y)
-			if w.get_block(k.x, y, k.y) == pk:
-				w.set_block(k.x, y, k.y, VoxelDefs.CLAY if str(was.get(k, "")) == "clay" else VoxelDefs.DIRT)
+			if w.ground_block(k.x, y, k.y) == pk:
+				w.set_ground(k.x, y, k.y, VoxelDefs.CLAY if str(was.get(k, "")) == "clay" else VoxelDefs.DIRT)
 				was.erase(k)
 				loosened += 1
 		if tracks.has(k) and now < sand_at:
@@ -284,7 +307,7 @@ static func fade(a: GameAuthority) -> int:
 static func to_save(state: Dictionary) -> Dictionary:
 	return {"wear": (state["wear"] as Dictionary).duplicate(true), "fade_h": float(state["fade_h"]),
 		"tracks": (state.get("tracks", {}) as Dictionary).duplicate(), "was": (state.get("was", {}) as Dictionary).duplicate(),
-		"seeded": bool(state.get("seeded", false))}
+		"seeded": bool(state.get("seeded", false)), "seeded_cells": (state.get("seeded_cells", {}) as Dictionary).duplicate()}
 
 
 ## Saves from before game trails get them laid on the next fade.
@@ -293,4 +316,4 @@ static func from_save(d) -> Dictionary:
 		return new_state()
 	return {"wear": (d.get("wear", {}) as Dictionary).duplicate(true), "fade_h": float(d.get("fade_h", -1.0)),
 		"tracks": (d.get("tracks", {}) as Dictionary).duplicate(), "was": (d.get("was", {}) as Dictionary).duplicate(),
-		"seeded": bool(d.get("seeded", false))}
+		"seeded": bool(d.get("seeded", false)), "seeded_cells": (d.get("seeded_cells", {}) as Dictionary).duplicate()}

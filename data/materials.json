@@ -42,6 +42,8 @@
 			"traits": {"hardness": 65, "toughness": 40, "fracture": 30, "workability": 10, "density": 5000}},
 		"granite": {"name": "Granite", "category": "stone",
 			"traits": {"hardness": 75, "toughness": 82, "fracture": 10, "workability": 15, "density": 2700}},
+		"sandstone": {"name": "Sandstone", "category": "stone",
+			"traits": {"hardness": 45, "toughness": 40, "fracture": 30, "workability": 40, "density": 2300}},
 
 		"nettle": {"name": "Nettle fibre", "category": "fibre",
 			"traits": {"tensile": 72, "flexibility": 85, "decay_resistance": 40, "workability": 60}},

@@ -40,6 +40,9 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 	a.inventory_changed.emit(pid)
 	var id := a.entities.add(Crafting.make_workpiece(piece, pos, spot["surface"]), true)
 	var choices: Array = GameData.recipes_for_input(piece["item"])
+	# Only what can be made on this surface (a grinding recipe needs a sandstone slab).
+	var surf := str(spot["surface"])
+	choices = choices.filter(func(rid: String): return (GameData.recipe(rid).get("surfaces", {}) as Dictionary).is_empty() or GameData.recipe(rid)["surfaces"].has(surf))
 	if Durability.fraction(piece) >= 0.999:
 		choices = choices.filter(func(rid: String): return GameData.recipe(rid)["kind"] != "repair")
 	if choices.size() == 1:
@@ -73,6 +76,9 @@ static func surface_at(a: GameAuthority, target: Dictionary) -> Dictionary:
 			if n != Vector3i(0, 1, 0):
 				return {"error": "Lay it on top of something: the ground, a rock, a stump or a log."}
 			var mc: Vector3i = target["micro"]
+			var slab := GroundStone.slab_spot(a, mc, target)
+			if not slab.is_empty():
+				return slab   # a sandstone grinding slab (M5 leftovers)
 			var above := mc + Vector3i(0, 1, 0)
 			if a.world.get_micro(above.x, above.y, above.z) != VoxelDefs.AIR:
 				return {"error": "No room on top."}
@@ -460,6 +466,7 @@ static func _practice(a: GameAuthority, pid: int, kind: String, amount: float) -
 	if amount <= 0.0 or not a.players.has(pid):
 		return
 	var before := a.skill_level(pid, kind)
+	amount = Teaching.practice_amount(a, pid, kind, amount)   # a more skilled player beside you
 	Skills.add(a.players[pid], kind, amount)
 	var after := a.skill_level(pid, kind)
 	if floori(after / 5.0) > floori(before / 5.0):
@@ -506,6 +513,8 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Arra
 	if not also.is_empty():
 		out["also"] = also
 	a.inventory_changed.emit(pid)
+	if r["kind"] != "repair":
+		Journal.made(a, pid, str(st["item"]))
 	var verb := "Re-edged" if r["kind"] == "repair" else "Made"
 	a.feedback.emit(pid, "%s: %s.%s" % [verb, Inventory.label(st), "" if dropped < 0 else "  No room: left where you worked."])
 	return out

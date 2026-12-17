@@ -1,0 +1,126 @@
+class_name Journal
+extends RefCounted
+## The personal journal (asked for by Block, 2026-12-17; the fourth immersive
+## progression aid): a tab in the field guide that records what the player
+## has made, found and done ("First fire, day 1") and suggests a next step
+## from their own history. Every page of the guide stays open (Block); the
+## journal only adds.
+##
+## State: players[pid]["journal"] = [{"k": key, "h": game hours}], oldest
+## first, one entry per key: "made:ID", "found:ID", "kill:SPECIES", "fire",
+## "shelter", "camp". The authority writes it from the places where those
+## things happen (Workpieces, pickup, Fires, Hunting, the survival step), so
+## it is saved with the player and reaches co-op clients with the player's
+## state. Text is worked out when shown, from data/discovery.json "journal".
+
+const MAX_ENTRIES := 400
+
+
+static func cfg() -> Dictionary:
+	return GameData.discovery().get("journal", {})
+
+
+static func entries(a: GameAuthority, pid: int) -> Array:
+	return a.players.get(pid, {}).get("journal", [])
+
+
+static func has(a: GameAuthority, pid: int, key: String) -> bool:
+	for en in entries(a, pid):
+		if str(en["k"]) == key:
+			return true
+	return false
+
+
+## Record `key` once for player pid (the first time only). True if new.
+static func note(a: GameAuthority, pid: int, key: String) -> bool:
+	if not a.players.has(pid) or has(a, pid, key):
+		return false
+	var p: Dictionary = a.players[pid]
+	if not p.has("journal"):
+		p["journal"] = []
+	var j: Array = p["journal"]
+	if j.size() >= MAX_ENTRIES:
+		return false
+	j.append({"k": key, "h": a.clock.hours})
+	return true
+
+
+## Something made (a finished workpiece's output).
+static func made(a: GameAuthority, pid: int, item_id: String) -> void:
+	note(a, pid, "made:" + item_id)
+
+
+## Something picked up for the first time (unless made before).
+static func found(a: GameAuthority, pid: int, item_id: String) -> void:
+	if not has(a, pid, "made:" + item_id):
+		note(a, pid, "found:" + item_id)
+
+
+## Once a survival step: the first shelter, and old camps walked into.
+static func step(a: GameAuthority, pid: int) -> void:
+	var p: Dictionary = a.players[pid]
+	var pos: Vector3 = p["pos"]
+	if not has(a, pid, "shelter"):
+		var st := Shelters.evaluate(a.world, pos)
+		if str(st.get("class", "")) in ["shelter", "solid_shelter"]:
+			note(a, pid, "shelter")
+	var near := float(cfg().get("camp_m", 8.0))
+	for s in Camps.sites_of(a.world):
+		if (s["pos"] as Vector3).distance_to(pos) <= near:
+			note(a, pid, "camp")
+			break
+
+
+# --- showing it (read-only; the guide panel, on host and clients) ---------------
+
+## One entry as a line: "First fire, day 1".
+static func line(en: Dictionary) -> String:
+	var key := str(en["k"])
+	var texts: Dictionary = cfg().get("texts", {})
+	var kind := key.get_slice(":", 0)
+	var id := key.get_slice(":", 1)
+	var what := ""
+	match kind:
+		"made", "found":
+			what = str(texts.get(kind, "%s")) % ItemDefs.item_name(id).to_lower()
+		"kill":
+			what = str(texts.get("kill", "%s")) % Animals.name_of({"species": id}).to_lower()
+		_:
+			what = str(texts.get(key, key))
+	return "%s, day %d" % [what, int(float(en["h"]) / 24.0) + 1]
+
+
+## A next step from the player's own history: something the newest thing
+## they made or found could become that they haven't made yet; else the
+## next-step hint's observation.
+static func suggestion(a: GameAuthority, pid: int) -> String:
+	var j := entries(a, pid)
+	for i in range(j.size() - 1, -1, -1):
+		var key := str(j[i]["k"])
+		if not (key.begins_with("made:") or key.begins_with("found:")):
+			continue
+		var id := key.get_slice(":", 1)
+		for rid in GameData.recipes_for_input(id):
+			var out := str(GameData.recipe(rid).get("output", ""))
+			if out == "" or out == id or has(a, pid, "made:" + out):
+				continue
+			return str(cfg().get("suggest", "%s could become %s.")) % [ItemDefs.item_name(id), GuideBook.link("recipe:" + rid, ItemDefs.item_name(out).to_lower())]
+	var f := ProgressHints.facts(a, pid, {}, {})
+	var step_id := ProgressHints.next_step(ProgressHints.done_steps(f))
+	return "" if step_id == "" else ProgressHints.text_for(step_id, f)
+
+
+## The journal page as BBCode: a suggested next step, then what has been
+## made, found and done, newest first.
+static func page_text(a: GameAuthority, pid: int) -> String:
+	var out := ""
+	var sug := suggestion(a, pid)
+	if sug != "":
+		out += "[i]%s[/i] %s\n\n" % [str(cfg().get("next", "Next, perhaps:")), sug]
+	var j := entries(a, pid)
+	if j.is_empty():
+		return out + str(cfg().get("empty", "Nothing written yet."))
+	var lines := PackedStringArray()
+	for i in range(j.size() - 1, -1, -1):
+		lines.append("• " + line(j[i]))
+	return out + "\n".join(lines)

@@ -1,0 +1,261 @@
+class_name Camps
+extends RefCounted
+## Abandoned camps (asked for by Block, 2026-12-17; the second immersive
+## progression aid): world generation places a few old campsites, so a new
+## player learns by seeing what was possible and can loot a few starter
+## parts. Each camp has a cold fire pit with a drill and wood beside it; the
+## first (near the spawn) also has a half-built lean-to (two posts and a
+## wattle panel standing, poles, withies and cord lying by them), a knapping
+## spot (flakes, a core, a botched axe head and a hammerstone) and a snare set
+## on the way down to water. The others get some of those parts.
+##
+## WorldGenerator calls `place` once generation is done (the sites and their
+## entities, generated entities with stable ids, see GeneratedEntities);
+## VoxelWorld calls `stamp` for the standing blocks once the chunks are
+## finished, and again for columns regenerated on load. Deterministic from the seed and
+## the terrain. Numbers in data/discovery.json "camps".
+
+const SALT := 9137
+const PARTS := ["lean_to", "knapping", "snare"]
+const META := "camp_sites"
+const REGION_M := WorldGenerator.REGION   # "count" camps per region
+
+
+static func cfg() -> Dictionary:
+	return GameData.discovery().get("camps", {})
+
+
+## The camp sites of `world` ([{"pos": Vector3 ground point at the fire,
+## "fwd": Vector3i toward the lean-to, "parts": [..]}]), set by `place`.
+static func sites_of(world: VoxelWorld) -> Array:
+	return world.get_meta(META, [])
+
+
+## Find the sites and return their entities. Their standing blocks go in
+## after the chunks are finished (`stamp`, from VoxelWorld).
+static func place(gen: WorldGenerator, placed: Array) -> Array:
+	var trees: Array = []
+	for e in placed:
+		if e.get("type", "") == "tree":
+			trees.append(e)
+	var sites := find_sites(gen, trees)
+	gen.world.set_meta(META, sites)
+	var out: Array = []
+	for k in sites.size():
+		out.append_array(_entities(gen, sites[k], k))
+	return out
+
+
+## Lay the camps' standing pieces (posts and a wattle panel, each keeping its
+## item like a placed piece). Called by VoxelWorld once generated chunks are
+## finished, and again with `cols` (Vector2i chunk columns) after those
+## columns are regenerated on load, so only those get their pieces back.
+static func stamp(w: VoxelWorld, cols: Array = []) -> void:
+	for s in sites_of(w):
+		if not (s["parts"] as Array).has("lean_to"):
+			continue
+		for piece in lean_to_blocks(s):
+			var b: Vector3i = piece[0]
+			if not cols.is_empty() and not cols.has(Vector2i(b.x >> 4, b.z >> 4)):
+				continue
+			if not w.in_bounds_block(b.x, b.y, b.z) or w.get_block(b.x, b.y, b.z) != VoxelDefs.AIR:
+				continue
+			# The campers levelled the ground: a half-height block under a piece
+			# (quarter-block terrain) is filled up to its whole block.
+			if w.is_half_block(b.x, b.y - 1, b.z):
+				w.set_block(b.x, b.y - 1, b.z, w.ground_block(b.x, b.y - 1, b.z))
+				w.chunk_at(Vector3i(b.x >> 4, (b.y - 1) >> 4, b.z >> 4)).modified = false
+			var item: String = piece[1]
+			var st := Shapes.state_for(ItemDefs.places_shape(item), Vector3(s["fwd"]))
+			w.set_block(b.x, b.y, b.z, st)
+			var one := Quality.make_stack(item)
+			one["n"] = 1
+			w.set_block_data(b, Shapes.DATA_KEY, one, 0.0)
+			# Generator output, not a player edit.
+			w.chunk_at(Vector3i(b.x >> 4, b.y >> 4, b.z >> 4)).modified = false
+
+
+## The lean-to's standing blocks: [[block, item id], ...]: two posts and a
+## wattle panel between them, three blocks out from the fire.
+static func lean_to_blocks(s: Dictionary) -> Array:
+	var g: Vector3 = s["pos"]
+	# The block above the ground the fire is on (its top may be half-height).
+	var base := Vector3i(floori(g.x), floori(g.y + 0.5), floori(g.z))
+	var f: Vector3i = s["fwd"]
+	var r := Vector3i(-f.z, 0, f.x)
+	var mid := base + f * 3
+	return [[mid - r, "wooden_post"], [mid + r, "wooden_post"], [mid, "wattle_panel"]]
+
+
+# --- sites ---------------------------------------------------------------------
+
+## How many camps a world of this size gets: "count" per 512 m region.
+static func target_count(w: VoxelWorld) -> int:
+	var regions := maxi(1, (w.size_blocks.x / REGION_M) * (w.size_blocks.z / REGION_M))
+	return int(cfg().get("count", 5)) * regions
+
+
+static func find_sites(gen: WorldGenerator, trees: Array) -> Array:
+	var c := cfg()
+	if c.is_empty():
+		return []
+	var w := gen.world
+	var sites: Array = []
+	var tries := int(c.get("tries", 60))
+	var near: Array = c.get("first_near", [108, 128])
+	var fm: Array = c.get("first_m", [30, 70])
+	# The first camp: within reach of the spawn.
+	for k in tries:
+		var ang := WorldGenerator.hash3(k, 1, 0, gen.seed + SALT) * TAU
+		var dist := lerpf(float(fm[0]), float(fm[1]), WorldGenerator.hash3(k, 2, 0, gen.seed + SALT))
+		var s := _site(gen, trees, sites, float(near[0]) + cos(ang) * dist, float(near[1]) + sin(ang) * dist, k)
+		if not s.is_empty():
+			s["parts"] = ["fire"] + PARTS
+			sites.append(s)
+			break
+	# The rest: spread over the map.
+	var count := target_count(w)
+	var k2 := 0
+	while sites.size() < count and k2 < tries * count:
+		k2 += 1
+		var x := 12.0 + WorldGenerator.hash3(k2, 3, 0, gen.seed + SALT) * (w.size_blocks.x - 24)
+		var z := 12.0 + WorldGenerator.hash3(k2, 4, 0, gen.seed + SALT) * (w.size_blocks.z - 24)
+		var s := _site(gen, trees, sites, x, z, 1000 + k2)
+		if s.is_empty():
+			continue
+		var parts: Array = ["fire"]
+		var pick := PARTS.duplicate()
+		var off := int(WorldGenerator.hash3(k2, 5, 0, gen.seed + SALT) * PARTS.size())
+		for i in mini(int(c.get("extra_parts", 2)), PARTS.size()):
+			parts.append(pick[(off + i) % PARTS.size()])
+		s["parts"] = parts
+		sites.append(s)
+	return sites
+
+
+## A camp site at (x, z), or {}: open, nearly flat grass or dirt, not too far
+## from water and not on its bank, clear of trees and other camps, with room
+## for the lean-to.
+static func _site(gen: WorldGenerator, trees: Array, sites: Array, fx: float, fz: float, k: int) -> Dictionary:
+	var c := cfg()
+	var w := gen.world
+	var x := int(fx)
+	var z := int(fz)
+	if x < 10 or z < 10 or x >= w.size_blocks.x - 10 or z >= w.size_blocks.z - 10:
+		return {}
+	var fw: Array = c.get("from_water_m", [8.0, 60.0])
+	var wd := gen._wdist(x, z)
+	if wd < float(fw[0]) or wd > float(fw[1]):
+		return {}
+	var y := gen._surface(x, z)
+	for dz in range(-3, 4):
+		for dx in range(-3, 4):
+			var yy := gen._surface(x + dx, z + dz)
+			if absi(yy - y) > 1:
+				return {}
+	# Grass or dirt, whole or half-height (quarter-block terrain).
+	var top := w.ground_block(x, y, z)
+	if top != VoxelDefs.GRASS and top != VoxelDefs.DIRT:
+		return {}
+	var g := gen._ground(x, z)
+	if g == Vector3.INF:
+		return {}
+	var spacing := float(c.get("spacing_m", 90.0))
+	for s in sites:
+		if (s["pos"] as Vector3).distance_to(g) < spacing:
+			return {}
+	var clear := float(c.get("tree_clear_m", 3.5))
+	var fwds := [Vector3i(1, 0, 0), Vector3i(0, 0, 1), Vector3i(-1, 0, 0), Vector3i(0, 0, -1)]
+	var fwd: Vector3i = fwds[int(WorldGenerator.hash3(k, 6, 0, gen.seed + SALT) * 4.0) % 4]
+	var s2 := {"pos": g, "fwd": fwd, "parts": []}
+	var spots: Array = [g]
+	for piece in lean_to_blocks(s2):
+		var b: Vector3i = piece[0]
+		# Same ground level as the fire, open air above for the piece.
+		if gen._surface(b.x, b.z) != y or w.get_block(b.x, b.y, b.z) != VoxelDefs.AIR \
+				or not (VoxelDefs.solid(w.get_block(b.x, b.y - 1, b.z)) or w.is_half_block(b.x, b.y - 1, b.z)):
+			return {}
+		spots.append(Vector3(b) + Vector3(0.5, 0, 0.5))
+	for p in spots:
+		if gen._near_trees(trees, p, clear, false) > 0:
+			return {}
+	return s2
+
+
+# --- entities -----------------------------------------------------------------
+
+static func _loot(d: Dictionary) -> Dictionary:
+	var item := str(d["item"])
+	var n := int(d.get("count", 1))
+	var st: Dictionary
+	if d.has("material"):
+		st = Gathering.stack_of(item, str(d["material"]), str(d.get("condition", "")), n)
+	else:
+		st = Quality.make_stack(item, n)
+	if d.has("q_mult") and float(st.get("q", -1.0)) >= 0.0:
+		st["q"] = float(st["q"]) * float(d["q_mult"])
+	if d.has("dur") and st.has("dur"):
+		st["dur"] = maxi(1, int(round(float(st["dur"]) * float(d["dur"]))))
+	return st
+
+
+## Ground point near `p` (on the same open ground), or `p` itself.
+static func _at(gen: WorldGenerator, p: Vector3) -> Vector3:
+	var g := gen._ground(floori(p.x), floori(p.z), fposmod(p.x, 1.0), fposmod(p.z, 1.0))
+	return p if g == Vector3.INF else g
+
+
+static func _entities(gen: WorldGenerator, s: Dictionary, k: int) -> Array:
+	var out: Array = []
+	var g: Vector3 = s["pos"]
+	var f := Vector3(s["fwd"])
+	var r := Vector3(-f.z, 0, f.x)
+	var loot: Dictionary = cfg().get("loot", {})
+	var parts: Array = s["parts"]
+	# A cold fire pit, with what lit it lying beside.
+	var pit := Fires.make_fire(g)
+	pit["ash"] = 0.6
+	out.append(pit)
+	var i := 0
+	for d in loot.get("fire", []):
+		out.append(WorldGenerator._item(_loot(d), _at(gen, g + r * (1.1 + 0.35 * i) - f * 0.6)))
+		i += 1
+	if parts.has("lean_to"):
+		i = 0
+		for d in loot.get("lean_to", []):
+			out.append(WorldGenerator._item(_loot(d), _at(gen, g + f * 2.2 + r * (2.4 + 0.4 * i))))
+			i += 1
+	if parts.has("knapping"):
+		i = 0
+		for d in loot.get("knapping", []):
+			out.append(WorldGenerator._item(_loot(d), _at(gen, g - r * (2.2 + 0.3 * i) + f * (0.3 * (i % 2)))))
+			i += 1
+	if parts.has("snare"):
+		var sp := snare_spot(gen, g, k)
+		if sp != Vector3.INF:
+			out.append({"type": "trap", "kind": "snare", "pos": sp, "stack": Quality.make_stack("snare"), "kept": [],
+				"rolled_h": 0.0, "catch": "", "caught_h": -1.0})
+	return out
+
+
+## Where the camp's snare was set: a few metres from the fire on the way down
+## to water, where game walks (game trails run from cover to water).
+static func snare_spot(gen: WorldGenerator, g: Vector3, k: int) -> Vector3:
+	var sm: Array = cfg().get("snare_m", [6.0, 12.0])
+	var best := Vector3.INF
+	var bd := INF
+	for a in 16:
+		var ang := TAU * a / 16.0
+		var dist := lerpf(float(sm[0]), float(sm[1]), WorldGenerator.hash3(k, 7, a, gen.seed + SALT))
+		var px := g.x + cos(ang) * dist
+		var pz := g.z + sin(ang) * dist
+		var gp := gen._ground(floori(px), floori(pz), fposmod(px, 1.0), fposmod(pz, 1.0))
+		if gp == Vector3.INF:
+			continue
+		var wd := gen._wdist(floori(px), floori(pz))
+		if wd < 2.0:
+			continue
+		if wd < bd:
+			bd = wd
+			best = gp
+	return best

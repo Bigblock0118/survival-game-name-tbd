@@ -76,7 +76,6 @@ func _start_world() -> void:
 	views.clock = clock
 	GeneratedEntities.spawn_all(world, entities)
 	renderer = _pausable(ChunkRenderer.new(world))
-	startup_mesh_stats = renderer.build_all_now()
 	var launch := NetSession.launch()
 	authority = _pausable(ReplicaAuthority.new() if launch["mode"] == "join" else GameAuthority.new())
 	authority.setup(world, entities, clock)
@@ -92,9 +91,18 @@ func _start_world() -> void:
 	player.position = spawn
 	player.yaw = PI * 0.5
 	player._apply_look()
+	# Chunk streaming (world generation phase 2): only the chunks around the
+	# player are meshed, nearest first.
+	renderer.focus_node = player
+	startup_mesh_stats = renderer.build_all_now()
+	views.focus_node = player
+	views.build_near_now()
 	ambience = Ambience.new()
 	add_child(ambience)
 	ambience.setup(authority, local_pid)
+	var paint_views := PaintViews.new()
+	paint_views.setup(world)
+	_pausable(paint_views)
 	var grass_view := TallGrassView.new()
 	grass_view.setup(world, authority, player)
 	_pausable(grass_view)
@@ -121,6 +129,7 @@ func _start_world() -> void:
 	guide_panel = GuidePanel.new()
 	hud.add_child(guide_panel)
 	guide_panel.setup()
+	guide_panel.journal_text = func() -> String: return Journal.page_text(authority, local_pid)
 	craft_panel.guide_requested.connect(func(page): _open_guide(page, craft_panel.wp_id))
 	player.workpiece_opened.connect(_open_workpiece)
 	player.inspected.connect(_on_inspected)
@@ -176,6 +185,7 @@ func _start_net(launch: Dictionary) -> void:
 	net.acted.connect(_on_net_acted)
 	net.world_pause_changed.connect(_on_world_pause)
 	player.swing_result.connect(func(res, t): net.host_action(local_pid, "request_swing", res, t))
+	player.acted.connect(func(method, res, t): net.host_action(local_pid, method, res, t))
 	if str(launch.get("notice", "")) != "":
 		hud.message(str(launch["notice"]), 12.0)
 	match launch["mode"]:
@@ -217,10 +227,11 @@ func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 				_open_storage(int(res["id"]))
 
 
-## Another player swung, scooped or struck: swing their arm, and play the
-## sounds and chips at what they hit.
+## Another player swung, scooped, struck, placed, threw, ate or drank: play
+## the motion on their body (ActionMotions), and the sounds and chips at what
+## they hit.
 func _on_net_acted(pid: int, method: String, res: Dictionary, target: Dictionary) -> void:
-	remote_players.swing(pid)
+	remote_players.act(pid, method, res)
 	if method in ["request_swing", "request_scoop"] and target.has("position"):
 		player.feedback.effects(res, target)
 	elif method == "request_place" and res.get("ok", false) and res.has("position"):
@@ -280,9 +291,9 @@ func _find_spawn() -> Vector3:
 				var x := c.x + dx
 				var z := c.y + dz
 				var y := world.surface_block_y(x, z)
-				if world.get_block(x, y, z) != VoxelDefs.GRASS:
+				if world.ground_block(x, y, z) != VoxelDefs.GRASS:
 					continue
-				var p := Vector3(x + 0.5, y + 1.0, z + 0.5)
+				var p := Vector3(x + 0.5, y + (0.5 if world.is_half_block(x, y, z) else 1.0), z + 0.5)
 				var clear := true
 				for a in entities.colliders_near(p):
 					if (a as AABB).grow(1.5).has_point(p + Vector3(0, 0.5, 0)):
@@ -319,6 +330,7 @@ func apply_graphics() -> void:
 	var view := float(GameSettings.get_value("graphics", "view_m"))
 	var shadows := bool(GameSettings.get_value("graphics", "shadows"))
 	renderer.set_view_distance(view)
+	views.set_view_distance(view)
 	vp.msaa_3d = GameSettings.msaa_mode(int(GameSettings.get_value("graphics", "msaa")))
 	vp.scaling_3d_scale = float(GameSettings.get_value("graphics", "render_scale")) / 100.0
 	lighting.apply_graphics(view, shadows, float(GameSettings.get_value("graphics", "shadow_m")),
@@ -835,7 +847,9 @@ func _target_info() -> Array:
 				var sl := Storage.describe(e)
 				title = sl[0].get_slice(":", 0)
 				info = sl[0].get_slice(": ", 1)
-				acts.append(["E", "Open it", true])
+				if Haulers.is_hauler(e):
+					info = Haulers.describe(authority, e)
+				acts.append(["E", "Open it (Hitch up to drag it)" if Haulers.is_hauler(e) else "Open it", true])
 			"mortar":
 				var ml := Mortars.describe(e)
 				title = ml[0].get_slice(":", 0)
@@ -860,6 +874,20 @@ func _target_info() -> Array:
 					acts.append(["RMB", "Rub beeswax inside to draw a swarm", bhi == "beeswax" and not bool(e["baited"])])
 			"animal":
 				title = Animals.describe(authority, e)
+				if Husbandry.is_kept(e):
+					title = Husbandry.name_of(e)
+					info = Husbandry.describe(e)
+					var kh = Inventory.held(authority.inventory(local_pid))
+					var khi: String = str(kh["item"]) if kh != null else ""
+					var foods: Array[String] = []
+					for f in Husbandry.eats(e["species"]).slice(0, 3):
+						foods.append(ItemDefs.item_name(str(f)).to_lower())
+					acts.append(["RMB", "Feed it (%s...)" % ", ".join(foods), Husbandry.eats(e["species"]).has(khi)])
+					if Husbandry.live_item(e["species"], Husbandry.is_young(e)) != "" and not Husbandry.is_dog(e):
+						acts.append(["E", "Pick it up", true])
+				elif Husbandry.is_young(e):
+					title = "Young " + title.to_lower()
+					acts.append(["E", "Grab it (its mother may turn on you)", true])
 				if Hunting.can_strike(tool):
 					acts.append(["LMB", "Strike it", true])
 				else:

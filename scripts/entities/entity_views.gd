@@ -1,24 +1,39 @@
 class_name EntityViews
 extends Node3D
-## Visuals for entities. Standing trees are drawn with a few MultiMeshes (one
-## draw call per part for the whole forest, which matters on low-end GPUs).
+## Visuals for entities. Standing trees are drawn with a few MultiMeshes per
+## TILE (one draw call per part per tile, which matters on low-end GPUs).
 ## Items lying on the ground and plants (thousands after M2's scatter) are
-## also MultiMeshes, one per shape. Stumps, logs and workpieces are
+## also MultiMeshes, one per shape per tile. Stumps, logs and workpieces are
 ## individual nodes (there are few).
+## Streaming (world generation phase 2): with a `focus_node` (the player),
+## only tiles within the view distance are built, nearest first, a few per
+## frame, and tiles left far behind are freed; a change rebuilds only its
+## tile. Without one (tests) every tile is built.
 ## Every tree is in leaf or needle (decided by Block); crown shapes follow the species.
 
 var entities: EntityManager
 var _nodes := {}                 # id -> Node3D
 var _animals := {}               # ids of animal nodes moved every frame
-var _trees_dirty := true
+var _hauler_look := {}           # hauler id -> 1 when it shows a load (Haulers)
 var _tree_cache := {}            # tree id -> [shape signature, {part list: packed instance data}]
+## Tree parts: trunks, branches, cones, clusters (dark cores of leaf and
+## needle clumps), cards (the clumps' leaf cards) and sprays (spruce branch
+## cards, one drooping branch each).
 const TREE_PARTS := ["trunks", "branches", "cones", "clusters", "cards", "sprays"]
-var _trunks: MultiMeshInstance3D
-var _branches: MultiMeshInstance3D
-var _cones: MultiMeshInstance3D
-var _clusters: MultiMeshInstance3D   # dark cores of leaf and needle clumps (spheres)
-var _cards: MultiMeshInstance3D      # the clumps' leaf cards (cut-out sprays)
-var _sprays: MultiMeshInstance3D     # spruce branch cards (one drooping branch each)
+const SCATTER_SHAPES := ["rod", "rock", "flake", "bundle", "sheet", "cord", "log", "box", "pile", "plant"]
+const TILE := 64.0               # metres per drawing tile
+const TILE_BUDGET := 3           # tiles rebuilt per frame while streaming
+var _part_mesh := {}             # tree part or scatter shape -> shared Mesh
+## Tile key (Vector2i) -> {"mmi": {part or shape: MultiMeshInstance3D}};
+## only built tiles are here.
+var _tiles := {}
+var _tile_ids := {}              # tile key -> {id: true} for trees and scatter
+var _id_tile := {}               # id -> tile key
+var _dirty_tiles := {}           # tile key -> true: rebuild when wanted
+## The node tiles stream around (the local player); null builds every tile.
+var focus_node: Node3D = null
+var view_distance := 160.0
+var _focus_tile := Vector2i(-99999, -99999)
 var _material: ShaderMaterial
 var _log_shader: Shader
 var _surface_shader: Shader
@@ -27,13 +42,15 @@ var _surfaces := {}            # "key|tint|flat|tiles" -> Material, shared by bu
 var shadows := true
 var light_shadows := false   # Graphics "Firelight shadows"
 const FIRELIGHT_GROUP := "firelight"
-var _scatter := {}               # shape -> MultiMeshInstance3D
-var _scatter_dirty := true
 var _model_mmis := {}            # model path -> MultiMeshInstance3D (art-pack crops and items)
 var _focus := Vector3(INF, INF, INF)   # camera spot the model scatter was built around
+var _models_dirty := false
 const MODEL_NEAR_M := 14.0       # full-detail models within this, lighter ones out to MODEL_FAR_M
 const MODEL_FAR_M := 40.0        # beyond it plants are sprites and items shapes again
-const MODEL_REFOCUS_M := 6.0     # rebuild the scatter when the camera moves this far
+const TREE_MODEL_M := 25.0       # standing trees with a pack model use it within this (Block)
+const TREE_NEAR_M := 12.0        # full-detail tree model within this, its lighter one beyond
+const MODEL_REFOCUS_M := 6.0     # rebuild the near-camera models when the camera moves this far
+
 ## Game clock for plant growth stages (PlantGrowth); plants are redrawn once
 ## a game hour so stands move through their stages. Set by main.
 var clock: GameClock
@@ -57,7 +74,7 @@ func _init(e: EntityManager) -> void:
 	_material.shader = load(ENTITY_SHADER)
 	_material.set_shader_parameter("textures", BlockTextures.texture_array())
 	var trunk_mesh := CylinderMesh.new()
-	trunk_mesh.top_radius = 0.8
+	trunk_mesh.top_radius = 0.9   # gentle, so joints on thick trunks don't step in
 	trunk_mesh.bottom_radius = 1.0
 	trunk_mesh.height = 1.0
 	trunk_mesh.radial_segments = 7
@@ -78,19 +95,15 @@ func _init(e: EntityManager) -> void:
 	cone_mesh.height = 1.0
 	cone_mesh.radial_segments = 10
 	cone_mesh.rings = 0
-	_trunks = _mmi(trunk_mesh)
-	_branches = _mmi(branch_mesh)
-	_cones = _mmi(cone_mesh)
 	var cluster_mesh := SphereMesh.new()
 	cluster_mesh.radius = 1.0
 	cluster_mesh.height = 2.0
 	cluster_mesh.radial_segments = 6
 	cluster_mesh.rings = 2
-	_clusters = _mmi(cluster_mesh)
-	_cards = _mmi(_card_clump(11, 9))
-	_sprays = _mmi(_branch_card())
-	for shape in ["rod", "rock", "flake", "bundle", "sheet", "cord", "log", "box", "pile", "plant"]:
-		_scatter[shape] = _mmi(_shape_mesh(shape))
+	_part_mesh = {"trunks": trunk_mesh, "branches": branch_mesh, "cones": cone_mesh, "clusters": cluster_mesh,
+		"cards": _card_clump(11, 9), "sprays": _branch_card()}
+	for shape in SCATTER_SHAPES:
+		_part_mesh[shape] = _shape_mesh(shape)
 	e.entity_added.connect(_on_added)
 	e.entity_removed.connect(_on_removed)
 	e.entity_changed.connect(_on_changed)
@@ -110,6 +123,178 @@ func _mmi(mesh: Mesh) -> MultiMeshInstance3D:
 	return mi
 
 
+# --- tiles (streaming) --------------------------------------------------------
+
+static func tile_of(p: Vector3) -> Vector2i:
+	return Vector2i(floori(p.x / TILE), floori(p.z / TILE))
+
+
+func _streaming() -> bool:
+	return focus_node != null and is_instance_valid(focus_node)
+
+
+## Horizontal distance from p to the nearest point of tile k.
+static func _tile_dist(k: Vector2i, p: Vector3) -> float:
+	var dx := maxf(0.0, maxf(k.x * TILE - p.x, p.x - (k.x + 1) * TILE))
+	var dz := maxf(0.0, maxf(k.y * TILE - p.z, p.z - (k.y + 1) * TILE))
+	return sqrt(dx * dx + dz * dz)
+
+
+## Keep the tile index of a tree or scatter entity current; marks the tiles
+## it left and joined.
+func _index(id: int, e: Dictionary) -> void:
+	var k := tile_of(e["pos"])
+	var old = _id_tile.get(id)
+	if old != null and old != k:
+		(_tile_ids[old] as Dictionary).erase(id)
+		_dirty_tiles[old] = true
+	if not _tile_ids.has(k):
+		_tile_ids[k] = {}
+	(_tile_ids[k] as Dictionary)[id] = true
+	_id_tile[id] = k
+	_dirty_tiles[k] = true
+
+
+func _unindex(id: int) -> void:
+	var old = _id_tile.get(id)
+	if old == null:
+		return
+	(_tile_ids[old] as Dictionary).erase(id)
+	_id_tile.erase(id)
+	_tree_cache.erase(id)
+	_dirty_tiles[old] = true
+
+
+func _free_tile(k: Vector2i) -> void:
+	# Its trees' packed parts are rebuilt when the tile comes back.
+	for id in _tile_ids.get(k, {}):
+		_tree_cache.erase(id)
+	var t: Dictionary = _tiles.get(k, {})
+	for mi in (t.get("mmi", {}) as Dictionary).values():
+		(mi as Node).queue_free()
+	_tiles.erase(k)
+
+
+## Free tiles left far behind and mark the ones that came into range.
+func _stream_tiles(p: Vector3) -> void:
+	var k := tile_of(p)
+	if k == _focus_tile:
+		return
+	_focus_tile = k
+	var keep := view_distance + TILE * 1.5
+	for t in _tiles.keys():
+		if _tile_dist(t, p) > keep:
+			_free_tile(t)
+	var r := ceili(view_distance / TILE) + 1
+	for dz in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var t := k + Vector2i(dx, dz)
+			if not _tiles.has(t) and _tile_ids.has(t) and _tile_dist(t, p) <= view_distance + TILE * 0.5:
+				_dirty_tiles[t] = true
+
+
+## Rebuild dirty tiles: all of them without a focus, else the nearest few
+## in range (dirty tiles out of range wait until they come into it).
+func _rebuild_tiles(all := false) -> void:
+	if _dirty_tiles.is_empty():
+		return
+	if not _streaming():
+		for k in _dirty_tiles.keys():
+			_build_tile(k)
+		_dirty_tiles.clear()
+		return
+	var p := focus_node.global_position
+	var want: Array = []
+	for k in _dirty_tiles.keys():
+		if _tile_dist(k, p) <= view_distance + TILE * 0.5:
+			want.append(k)
+		elif _tiles.has(k):
+			# A built tile out of range keeps its old look until freed.
+			_dirty_tiles.erase(k)
+	want.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _tile_dist(a, p) < _tile_dist(b, p))
+	var n := want.size() if all else mini(want.size(), TILE_BUDGET)
+	for i in n:
+		_build_tile(want[i])
+		_dirty_tiles.erase(want[i])
+
+
+## Build every tile in range now (startup), instead of a few per frame.
+func build_near_now() -> void:
+	if _streaming():
+		_focus_tile = Vector2i(-99999, -99999)
+		_stream_tiles(focus_node.global_position)
+	_rebuild_tiles(true)
+
+
+func set_view_distance(d: float) -> void:
+	view_distance = d
+	_focus_tile = Vector2i(-99999, -99999)
+	for t in _tiles.values():
+		for mi in (t["mmi"] as Dictionary).values():
+			(mi as GeometryInstance3D).visibility_range_end = d + TILE * 0.75
+
+
+## Mark the tiles within r of p for redrawing (the models with them).
+func _dirty_near(p: Vector3, r: float) -> void:
+	for dz in range(floori((p.z - r) / TILE), floori((p.z + r) / TILE) + 1):
+		for dx in range(floori((p.x - r) / TILE), floori((p.x + r) / TILE) + 1):
+			var k := Vector2i(dx, dz)
+			if _tile_ids.has(k):
+				_dirty_tiles[k] = true
+	_models_dirty = true
+
+
+## Draw tile k's trees and scatter (an empty tile frees its MultiMeshes).
+func _build_tile(k: Vector2i) -> void:
+	if _focus.x != INF and _tile_dist(k, _focus) <= MODEL_FAR_M:
+		_models_dirty = true
+	var ids: Dictionary = _tile_ids.get(k, {})
+	var trees: Array = []
+	var scatter: Array = []
+	for id in ids:
+		var e := entities.get_entity(id)
+		if e.is_empty():
+			continue
+		if e["type"] == "tree":
+			if _tree_model_path(e) == "":   # else drawn as an art-pack model (_rebuild_models)
+				trees.append(e)
+		else:
+			scatter.append(e)
+	if trees.is_empty() and scatter.is_empty():
+		_free_tile(k)
+		return
+	if not _tiles.has(k):
+		_tiles[k] = {"mmi": {}}
+	var mmis: Dictionary = _tiles[k]["mmi"]
+	var bufs := _tree_buffers(trees)
+	for key in TREE_PARTS:
+		_set_part(mmis, key, bufs[key])
+	var lists := _scatter_lists(scatter)
+	for shape in SCATTER_SHAPES:
+		var list: Array = lists[shape]
+		_set_part(mmis, shape, _pack(list) if not list.is_empty() else PackedFloat32Array())
+
+
+## Put packed instance data into a tile's MultiMesh for one part, making it
+## on first use and freeing it when empty.
+func _set_part(mmis: Dictionary, key: String, buf: PackedFloat32Array) -> void:
+	if buf.is_empty():
+		if mmis.has(key):
+			(mmis[key] as Node).queue_free()
+			mmis.erase(key)
+		return
+	var mi: MultiMeshInstance3D = mmis.get(key)
+	if mi == null:
+		mi = _mmi(_part_mesh[key])
+		mi.visibility_range_end = view_distance + TILE * 0.75
+		var scatter := SCATTER_SHAPES.has(key)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and not scatter else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmis[key] = mi
+	var mm := mi.multimesh
+	mm.instance_count = buf.size() / 20
+	mm.buffer = buf
+
+
 func _process(delta: float) -> void:
 	# Animals move every frame: ease their nodes toward the authority's state.
 	for id in _animals:
@@ -119,19 +304,27 @@ func _process(delta: float) -> void:
 		var n: Node3D = _nodes[id]
 		n.position = n.position.lerp(e["pos"], minf(1.0, delta * 12.0))
 		n.rotation.y = lerp_angle(n.rotation.y, float(e.get("yaw", 0.0)), minf(1.0, delta * 8.0))
-	if _trees_dirty:
-		_rebuild_trees()
+		n.scale = Vector3.ONE * Husbandry.scale_of(e)   # young are smaller, grow up in place
+	if _streaming():
+		_stream_tiles(focus_node.global_position)
 	if clock != null and floori(clock.hours) != _plant_hour:
 		_plant_hour = floori(clock.hours)
-		_scatter_dirty = true
+		# Plants move through their growth stages: redraw the built tiles.
+		for k in _tiles:
+			_dirty_tiles[k] = true
+	# Art-pack models near the camera: when it moves, the tiles around the
+	# old and new spots swap sprites and models.
 	var cam: Camera3D = null
 	if is_inside_tree():
 		cam = get_viewport().get_camera_3d()
 	if cam != null and cam.global_position.distance_to(_focus) > MODEL_REFOCUS_M:
+		if _focus.x != INF:
+			_dirty_near(_focus, MODEL_FAR_M)
 		_focus = cam.global_position
-		_scatter_dirty = true
-	if _scatter_dirty:
-		_rebuild_scatter()
+		_dirty_near(_focus, MODEL_FAR_M)
+	_rebuild_tiles()
+	if _models_dirty:
+		_rebuild_models()
 
 
 static func _shape_mesh(shape: String) -> Mesh:
@@ -248,27 +441,18 @@ static func shape_of(item_id: String) -> String:
 	return "box"
 
 
-func _rebuild_scatter() -> void:
-	_scatter_dirty = false
+## Scatter instances ([Transform3D, colour, custom data]) by shape for these
+## item and plant entities.
+func _scatter_lists(scatter: Array) -> Dictionary:
 	var lists := {}
-	for shape in _scatter:
+	for shape in SCATTER_SHAPES:
 		lists[shape] = []
-	var models := {}   # model path -> [Transform3D]
-	for e in entities.entities.values():
+	for e in scatter:
 		var t: String = e["type"]
-		if not t in SCATTER_TYPES:
-			continue
 		var p: Vector3 = e["pos"]
 		var yaw := float(int(e["id"]) * 2654435761 % 6283) / 1000.0
-		var mp := _model_path(e, p)
-		if mp != "":
-			if not models.has(mp):
-				models[mp] = []
-			var ms := 1.0
-			if t == "plant":
-				ms = 0.92 + 0.16 * PlantGrowth.stand_hash(e, 9)
-			(models[mp] as Array).append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(ms, ms, ms)), p))
-			continue
+		if _model_path(e, p) != "":
+			continue   # drawn as an art-pack model near the camera (_rebuild_models)
 		if t == "plant":
 			lists["plant"].append(_plant_instance(e, p, yaw))
 			continue
@@ -290,8 +474,34 @@ func _rebuild_scatter() -> void:
 				lift = 0.11
 		lists[shape].append([Transform3D(basis, p + Vector3(0, lift, 0)), item_color(e),
 			tex_data("detail." + ground_detail(e["item"]), 2, 1.25)])
-	for shape in _scatter:
-		_fill(_scatter[shape], lists[shape])
+	return lists
+
+
+## Art-pack models for the plants and ground items within MODEL_FAR_M of the
+## camera (the tiles leave those out of their sprites and shapes).
+func _rebuild_models() -> void:
+	_models_dirty = false
+	var models := {}   # model path -> [Transform3D]
+	if _focus.x != INF:
+		for e in entities.within_xz(_focus, MODEL_FAR_M, SCATTER_TYPES):
+			var p: Vector3 = e["pos"]
+			var mp := _model_path(e, p)
+			if mp == "":
+				continue
+			if not models.has(mp):
+				models[mp] = []
+			var yaw := float(int(e["id"]) * 2654435761 % 6283) / 1000.0
+			var ms := 1.0
+			if e["type"] == "plant":
+				ms = 0.92 + 0.16 * PlantGrowth.stand_hash(e, 9)
+			(models[mp] as Array).append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(ms, ms, ms)), p))
+		for e in entities.within_xz(_focus, TREE_MODEL_M, ["tree"]):
+			var mp := _tree_model_path(e)
+			if mp == "":
+				continue
+			if not models.has(mp):
+				models[mp] = []
+			(models[mp] as Array).append(_tree_model_xf(e, mp))
 	for mp in _model_mmis:
 		if not models.has(mp) and _model_mmis[mp] != null:
 			(_model_mmis[mp] as MultiMeshInstance3D).multimesh.instance_count = 0
@@ -329,10 +539,48 @@ func _model_path(e: Dictionary, p: Vector3) -> String:
 	return str(list[mini(v, list.size() - 1)])
 
 
+## The art-pack model for a standing tree ("" = built by TreeModels): Block's
+## pack trees (`tree.<species>` in data/textures.json "models") within
+## TREE_MODEL_M of the camera, full detail within TREE_NEAR_M. A wild bee
+## tree keeps its built look so its hollow shows.
+func _tree_model_path(e: Dictionary) -> String:
+	if _focus.x == INF:
+		return ""
+	var p: Vector3 = e["pos"]
+	var d := p.distance_to(_focus)
+	if d > TREE_MODEL_M:
+		return ""
+	var m := BlockTextures.model("tree." + str(e.get("species", "")))
+	if m.is_empty() or Bees.has_hive(e):
+		return ""
+	var list: Array = m["near"] if d <= TREE_NEAR_M else m["far"]
+	return str(list[0])
+
+
+## Where a pack tree stands: scaled to the tree's height, turned by its id
+## (so the one shape doesn't repeat the same way round) and leaned by its
+## recorded lean, like the built trees.
+func _tree_model_xf(e: Dictionary, mp: String) -> Transform3D:
+	var mesh := ModelMeshes.merged(mp)
+	var top := 10.0
+	if mesh != null:
+		var ab := mesh.get_aabb()
+		top = maxf(1.0, ab.position.y + ab.size.y)
+	var sc := float(e["height"]) / top
+	var yaw := float(int(e["id"]) * 2654435761 % 6283) / 1000.0
+	var lean := deg_to_rad(float(e.get("lean", 0.0)))
+	var ld := float(e.get("lean_dir", 0.0))
+	var tilt := Basis.IDENTITY
+	if lean > 0.0:
+		tilt = Basis(Vector3.UP.cross(Vector3(cos(ld), 0, sin(ld))).normalized(), lean)
+	return Transform3D(tilt * Basis(Vector3.UP, yaw).scaled(Vector3(sc, sc, sc)), e["pos"])
+
+
 func _model_mmi(path: String) -> MultiMeshInstance3D:
 	if _model_mmis.has(path):
 		return _model_mmis[path]
-	var mesh := ModelMeshes.mesh(path)
+	var is_tree := path.contains("/trees/")
+	var mesh := ModelMeshes.merged(path) if is_tree else ModelMeshes.mesh(path)
 	if mesh == null:
 		_model_mmis[path] = null
 		return null
@@ -341,7 +589,7 @@ func _model_mmi(path: String) -> MultiMeshInstance3D:
 	mm.mesh = mesh
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and not path.contains("_lod1") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and (is_tree or not path.contains("_lod1")) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	_model_mmis[path] = mi
 	return mi
@@ -422,38 +670,40 @@ func set_light_shadows(on: bool) -> void:
 func set_shadows(on: bool) -> void:
 	shadows = on
 	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for mi in [_trunks, _branches, _cones, _clusters, _cards, _sprays]:
-		mi.cast_shadow = mode
-	for mi in _scatter.values():
-		(mi as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for t in _tiles.values():
+		for key in t["mmi"]:
+			(t["mmi"][key] as MultiMeshInstance3D).cast_shadow = mode if TREE_PARTS.has(key) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for mp in _model_mmis:   # pack trees follow the setting (the other models keep theirs)
+		if _model_mmis[mp] != null and String(mp).contains("/trees/"):
+			(_model_mmis[mp] as MultiMeshInstance3D).cast_shadow = mode
 
 
 func _on_added(id: int, animate: bool) -> void:
 	var e := entities.get_entity(id)
-	if e["type"] == "tree":
-		_trees_dirty = true
-	elif e["type"] in SCATTER_TYPES:
-		_scatter_dirty = true
+	if e["type"] == "tree" or e["type"] in SCATTER_TYPES:
+		_index(id, e)
 	else:
 		_spawn_node(e, animate)
 
 
 func _on_removed(id: int) -> void:
 	_animals.erase(id)
+	_hauler_look.erase(id)
 	if _nodes.has(id):
 		_nodes[id].queue_free()
 		_nodes.erase(id)
 	else:
-		_trees_dirty = true
-		_scatter_dirty = true
+		_unindex(id)
 
 
 func _on_changed(id: int) -> void:
 	var e := entities.get_entity(id)
 	if e.is_empty():
 		return
-	if e["type"] in SCATTER_TYPES:
-		_scatter_dirty = true
+	if e["type"] in SCATTER_TYPES or e["type"] == "tree":
+		_index(id, e)
+	elif _nodes.has(id) and Haulers.is_hauler(e) and _hauler_look.get(id, -1) == int(Storage.used(e) > 0):
+		return   # a dragged hauler only moved: _process eases it along
 	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive"]:
 		_nodes[id].queue_free()
 		_nodes.erase(id)
@@ -465,23 +715,26 @@ func _on_reset() -> void:
 		n.queue_free()
 	_nodes.clear()
 	_animals.clear()
+	_hauler_look.clear()
+	for k in _tiles.keys():
+		_free_tile(k)
+	_tile_ids.clear()
+	_id_tile.clear()
+	_dirty_tiles.clear()
 	for e in entities.entities.values():
 		if e["type"] != "tree" and not e["type"] in SCATTER_TYPES:
 			_spawn_node(e, false)
-	_trees_dirty = true
-	_scatter_dirty = true
+		else:
+			_index(int(e["id"]), e)
 
 
-func _rebuild_trees() -> void:
-	_trees_dirty = false
-	var trees := entities.of_type("tree")
+## Packed instance data per tree part for these trees.
+func _tree_buffers(trees: Array) -> Dictionary:
 	# Each tree's parts are built once and kept as packed instance data, so
-	# felling one tree only joins the kept arrays (no forest-wide rebuild).
+	# felling one tree only joins the kept arrays of its tile.
 	var kept: Array = []
-	var seen := {}
 	for e in trees:
 		var id := int(e["id"])
-		seen[id] = true
 		var sig := "%s|%s|%s|%s|%s|%s" % [e["species"], e["height"], e["radius"], e.get("lean", 0.0), e.get("lean_dir", 0.0), e["pos"]]
 		var cached: Array = _tree_cache.get(id, [])
 		if cached.is_empty() or String(cached[0]) != sig:
@@ -495,18 +748,13 @@ func _rebuild_trees() -> void:
 			cached = [sig, packed]
 			_tree_cache[id] = cached
 		kept.append(cached[1])
-	for id in _tree_cache.keys():
-		if not seen.has(id):
-			_tree_cache.erase(id)
-	var mmis := {"trunks": _trunks, "branches": _branches, "cones": _cones, "clusters": _clusters, "cards": _cards, "sprays": _sprays}
+	var out := {}
 	for key in TREE_PARTS:
-		var mm: MultiMesh = (mmis[key] as MultiMeshInstance3D).multimesh
 		var buf := PackedFloat32Array()
 		for pk in kept:
 			buf.append_array((pk as Dictionary)[key])
-		mm.instance_count = buf.size() / 20
-		if buf.size() > 0:
-			mm.buffer = buf
+		out[key] = buf
+	return out
 
 
 ## Instance parts ([Transform3D, colour, custom data]) as a MultiMesh buffer:
@@ -661,15 +909,6 @@ static func _crown_tint(tex: Color, bright: float) -> Color:
 	var t := tex
 	t.b = bright
 	return t
-
-
-func _fill(mi: MultiMeshInstance3D, list: Array) -> void:
-	var mm := mi.multimesh
-	mm.instance_count = list.size()
-	for i in list.size():
-		mm.set_instance_transform(i, list[i][0])
-		mm.set_instance_color(i, list[i][1])
-		mm.set_instance_custom_data(i, list[i][2] if list[i].size() > 2 else UNTEXTURED)
 
 
 func _spawn_node(e: Dictionary, animate: bool) -> void:
@@ -931,6 +1170,11 @@ func _storage_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standar
 	var item: String = e["item"]["item"]
 	if item == "raised_cache":
 		return _raised_cache_mesh(e, root, mi, mat)
+	if Haulers.is_hauler(e):
+		root.rotation.y = float(e.get("yaw", 0.0))
+		_animals[e["id"]] = true   # eased along like an animal while dragged
+		_hauler_look[e["id"]] = int(Storage.used(e) > 0)
+		return _travois_mesh(e, root, mi, mat) if item == "travois" else _sledge_mesh(e, root, mi, mat)
 	var md: Array = Storage.cdef(item).get("model", [0.18, 0.3])
 	var r := float(md[0])
 	var h := float(md[1])
@@ -981,6 +1225,138 @@ func _raised_cache_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: St
 		bundle.material_override = _surf("surface.tinder", Color(0.5, 0.42, 0.3), Color(0.6, 0.52, 0.4), 6.0)
 		root.add_child(bundle)
 	return _surf("surface.weave", mat.albedo_color, Color.WHITE, 6.0)
+
+
+## A pole travois, built facing +Z (toward whoever pulls it): two poles in a
+## V, crossing at hand height in front, their butts dragging on the ground
+## behind, with two crossbars and a woven withy deck; a bundle rides on it
+## while it holds anything.
+func _travois_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
+	# Block's hauling sled pack: the pack's travois, its grip about 1 m ahead.
+	var pack := _hauler_pack("travois", root, -0.4, [])
+	if pack != null:
+		if Storage.used(e) > 0:
+			_hauler_bundle(root, pack, 0.28, 0.3)
+		return null
+	var pole := _surf("bark.pine", Color(0.55, 0.45, 0.3), Color.WHITE, 6.0)
+	var tip := Vector3(0, 0.95, 1.05)
+	var lb := Vector3(-0.5, 0.03, -1.35)
+	var rb := Vector3(0.5, 0.03, -1.35)
+	root.add_child(_stick_between(lb, tip + Vector3(-0.04, 0.08, 0.12), 0.04, pole))
+	root.add_child(_stick_between(rb, tip + Vector3(0.04, 0.08, 0.12), 0.04, pole))
+	var bars: Array = []
+	for t in [0.45, 0.82]:
+		var l: Vector3 = tip.lerp(lb, t)
+		var r: Vector3 = tip.lerp(rb, t)
+		bars.append([l, r])
+		root.add_child(_stick_between(l + Vector3(-0.08, 0.04, 0), r + Vector3(0.08, 0.04, 0), 0.025, pole))
+	var f: Vector3 = (bars[0][0] + bars[0][1]) * 0.5
+	var k: Vector3 = (bars[1][0] + bars[1][1]) * 0.5
+	var deck := BoxMesh.new()
+	deck.size = Vector3((bars[1][1] - bars[1][0]).length() * 0.85, 0.03, f.distance_to(k))
+	mi.mesh = deck
+	mi.position = (f + k) * 0.5 + Vector3(0, 0.02, 0)
+	mi.rotation.x = -atan2(f.y - k.y, f.z - k.z)
+	mat.albedo_color = Color(0.6, 0.52, 0.34)
+	if Storage.used(e) > 0:
+		var bundle := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.28
+		sm.height = 0.3
+		bundle.mesh = sm
+		bundle.position = mi.position + Vector3(0, 0.15, 0)
+		bundle.material_override = _surf("surface.tinder", Color(0.5, 0.42, 0.3), Color(0.6, 0.52, 0.4), 6.0)
+		root.add_child(bundle)
+	return _surf("surface.weave", mat.albedo_color, Color.WHITE, 6.0)
+
+
+## A plank sledge, built facing +Z: two runners turned up at the front, a
+## lashed plank deck across them and two cord traces up to hand height; its
+## load shows as a covered heap.
+func _sledge_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
+	var wood := _surf("surface.wood", Color(0.6, 0.48, 0.32), Color(0.82, 0.76, 0.68), 6.0)
+	var cord := _surf("surface.tinder", Color(0.72, 0.64, 0.46), Color(0.85, 0.8, 0.7), 8.0)
+	# Block's hauling sled pack: the pack's sled with our own traces (its
+	# short tow rope hidden) running about 2 m ahead to hand height.
+	var pack := _hauler_pack("wooden_sled", root, 0.0, ["Tow_rope_preview", "Tow grip"])
+	if pack != null:
+		for x in [-0.3, 0.3]:
+			root.add_child(_stick_between(Vector3(x, 0.3, 1.05), Vector3(x * 0.25, 0.95, 2.0), 0.012, cord))
+		if Storage.used(e) > 0:
+			var heap := MeshInstance3D.new()
+			var hb := BoxMesh.new()
+			hb.size = Vector3(0.7, 0.3, 1.1)
+			heap.mesh = hb
+			heap.position = _cargo_at(pack) + Vector3(0, 0.15, 0)
+			heap.material_override = _surf("surface.hide", Color(0.55, 0.45, 0.33), Color(0.8, 0.72, 0.62), 4.0)
+			root.add_child(heap)
+		return null
+	for x in [-0.36, 0.36]:
+		var run := MeshInstance3D.new()
+		var rb := BoxMesh.new()
+		rb.size = Vector3(0.07, 0.1, 1.7)
+		run.mesh = rb
+		run.position = Vector3(x, 0.05, -0.05)
+		run.material_override = wood
+		root.add_child(run)
+		var up := MeshInstance3D.new()
+		var ub := BoxMesh.new()
+		ub.size = Vector3(0.07, 0.1, 0.32)
+		up.mesh = ub
+		up.position = Vector3(x, 0.15, 0.88)
+		up.rotation.x = -0.8
+		up.material_override = wood
+		root.add_child(up)
+		root.add_child(_stick_between(Vector3(x, 0.26, 0.98), Vector3(x * 0.2, 0.95, 2.0), 0.012, cord))
+	var deck := BoxMesh.new()
+	deck.size = Vector3(0.9, 0.05, 1.45)
+	mi.mesh = deck
+	mi.position = Vector3(0, 0.125, -0.1)
+	mat.albedo_color = Color(0.62, 0.5, 0.34)
+	if Storage.used(e) > 0:
+		var heap := MeshInstance3D.new()
+		var hb := BoxMesh.new()
+		hb.size = Vector3(0.7, 0.3, 1.1)
+		heap.mesh = hb
+		heap.position = Vector3(0, 0.3, -0.12)
+		heap.material_override = _surf("surface.hide", Color(0.55, 0.45, 0.33), Color(0.8, 0.72, 0.62), 4.0)
+		root.add_child(heap)
+	return _surf("surface.wood", mat.albedo_color, Color(0.85, 0.8, 0.72), 4.0)
+
+
+## A hauler from Block's sled pack (assets/models/haulers/<file>.glb), turned
+## to face +Z like the built ones (the pack faces -Z) and moved `back` along
+## Z; `hide` names pack parts left out. Null when the file is missing.
+func _hauler_pack(file: String, root: Node3D, back: float, hide: Array) -> Node3D:
+	var n := ModelMeshes.instance("res://assets/models/haulers/%s.glb" % file)
+	if n == null:
+		return null
+	for c in n.get_children():
+		if hide.has(str(c.name)):
+			c.queue_free()
+	n.rotation.y = PI
+	n.position.z = back
+	root.add_child(n)
+	return n
+
+
+## Where the pack's CargoPoint sits in the hauler root's space.
+func _cargo_at(pack: Node3D) -> Vector3:
+	var cp := pack.get_node_or_null("CargoPoint") as Node3D
+	var local := cp.position if cp != null else Vector3(0, 0.3, 0)
+	return pack.transform * local
+
+
+## A wrapped bundle riding on a hauler at its CargoPoint.
+func _hauler_bundle(root: Node3D, pack: Node3D, r: float, h: float) -> void:
+	var bundle := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = r
+	sm.height = h
+	bundle.mesh = sm
+	bundle.position = _cargo_at(pack) + Vector3(0, h * 0.4, 0)
+	bundle.material_override = _surf("surface.tinder", Color(0.5, 0.42, 0.3), Color(0.6, 0.52, 0.4), 6.0)
+	root.add_child(bundle)
 
 
 ## A stone mortar: a squat, slightly tapered stone with a darker worn
@@ -1263,6 +1639,39 @@ func _trap_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMa
 				clump.rotation.y = 0.5 * i
 				clump.material_override = litter
 				root.add_child(clump)
+		"box_trap":
+			# A long plank box, its drop door held up on a figure-4 trigger;
+			# shut (and the animal unseen inside) once it has caught.
+			var bx := BoxMesh.new()
+			bx.size = Vector3(0.75, 0.3, 0.32)
+			mi.mesh = bx
+			mi.position = Vector3(0, 0.15, 0)
+			mat.albedo_color = Color(0.6, 0.48, 0.32)
+			body = _surf("surface.wood", mat.albedo_color, Color(0.8, 0.72, 0.62), 4.0)
+			var shut := str(e.get("catch", "")) != ""
+			var door := MeshInstance3D.new()
+			var dm := BoxMesh.new()
+			dm.size = Vector3(0.03, 0.3, 0.32)
+			door.mesh = dm
+			door.material_override = body
+			if shut:
+				door.position = Vector3(0.39, 0.15, 0)
+			else:
+				door.position = Vector3(0.39, 0.42, 0)
+			root.add_child(door)
+			var dark := MeshInstance3D.new()
+			var km := BoxMesh.new()
+			km.size = Vector3(0.01, 0.24, 0.26)
+			dark.mesh = km
+			dark.position = Vector3(0.376, 0.15, 0)
+			var kmat := StandardMaterial3D.new()
+			kmat.albedo_color = Color(0.12, 0.1, 0.08)
+			dark.material_override = kmat
+			if not shut:
+				root.add_child(dark)
+			root.add_child(_stick_between(Vector3(0.39, 0.3, 0.0), Vector3(0.39, 0.62, 0.0), 0.008, cord))
+			root.add_child(_stick_between(Vector3(0.0, 0.3, 0.0), Vector3(0.0, 0.5, 0.0), 0.01, stick))
+			root.add_child(_stick_between(Vector3(-0.12, 0.31, 0.0), Vector3(0.39, 0.62, 0.0), 0.009, stick))
 		"deadfall":
 			var b := BoxMesh.new()
 			b.size = Vector3(0.4, 0.08, 0.3)
@@ -1308,7 +1717,7 @@ func _trap_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMa
 			loop.position = Vector3(0.1, 0.1, 0)
 			loop.material_override = cord
 			root.add_child(loop)
-	if str(e.get("catch", "")) != "":
+	if str(e.get("catch", "")) != "" and str(e["kind"]) != "box_trap":
 		var cm := AnimalModels.build({"type": "carcass", "species": e["catch"], "step": 0, "spoil": 0.0})
 		if cm != null:
 			cm.position = Vector3(0.0, 0.0, 0.35)
@@ -1556,8 +1965,21 @@ func _flame_material(kind: int, seed: float, strength: float) -> ShaderMaterial:
 ## glow for embers) and a light whose radius follows the stage (fire.json).
 func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	mat.albedo_color = Color(0.2, 0.18, 0.16)   # ash bed (the root mesh)
-	var stone := _shape_mesh("rock")
 	var sm := _surf("surface.stone", Color(0.45, 0.44, 0.42), Color(0.85, 0.85, 0.85), 4.0)
+	# Block's fireplace pack: the ring, ash and wood that fit this stage
+	# (FireModels.parts); the built ring below only when the pack is missing.
+	var look := FireModels.parts(e)
+	var pack := FireModels.build(look)
+	if pack != null:
+		root.add_child(pack)
+	else:
+		_fire_ring(root, sm)
+	_fire_rest(e, root, sm, look, pack != null)
+
+
+## The built stone ring and ash bed (used when the fire pack is missing).
+func _fire_ring(root: Node3D, sm: Material) -> void:
+	var stone := _shape_mesh("rock")
 	var bed := MeshInstance3D.new()   # the ash bed inside the ring
 	var bm := CylinderMesh.new()
 	bm.top_radius = 0.27
@@ -1576,6 +1998,11 @@ func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 		r.position = Vector3(cos(ang) * 0.3, 0.03, sin(ang) * 0.3)
 		r.rotation.y = ang
 		root.add_child(r)
+
+
+## The lay, tinder, tools, pot and stones on a fire, then its flames, smoke
+## and light while it burns.
+func _fire_rest(e: Dictionary, root: Node3D, sm: Material, look: Dictionary, packed: bool) -> void:
 	var stage: String = e["stage"]
 	# The lay: each piece of wood as a short stick leaning into a small teepee
 	# inside the ring (kindling thin, fuel thicker). Burning wood is charred,
@@ -1593,7 +2020,7 @@ func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 		if not radii.is_empty():
 			mixed.append(radii.pop_back())
 	radii = mixed
-	var n := mini(radii.size(), 9)
+	var n := mini(radii.size(), 9) if bool(look["sticks"]) or not packed else 0
 	var wm: Material
 	if stage in ["kindling", "fuel", "embers"]:
 		wm = _surf("surface.char", Color(0.32, 0.22, 0.14), Color.WHITE, 6.0)
@@ -1652,7 +2079,29 @@ func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 		return
 	var big := {"tinder": 0.35, "kindling": 0.6, "fuel": 1.0, "embers": 0.0}.get(stage, 0.0) as float
 	var seed := float(int(e["id"]) % 97)
-	# Glowing coals under the flames (the whole fire once it is down to embers).
+	var fx := packed and FireModels.has_fx()
+	# Glowing coals under the flames (the whole fire once it is down to embers);
+	# the pack's models bring their own ember bed from kindling on.
+	if not packed or stage == "tinder":
+		_fire_coals(root, stage, seed)
+	if big > 0.0 and fx:
+		_pack_flames(root, big, seed)
+	elif big > 0.0:
+		_drawn_flames(root, big, seed)
+	if fx:   # smoke puffs rising, and sparks off a fire on its fuel
+		var sp := FireModels.smoke(1.0 - big * 0.6 if stage != "embers" else 0.3, seed)
+		sp.position.y = 0.3 + 0.3 * big
+		root.add_child(sp)
+		if stage == "fuel":
+			var sk := FireModels.sparks(seed)
+			sk.position.y = 0.25
+			root.add_child(sk)
+	else:
+		_drawn_smoke(root, big, seed)
+	_fire_light(e, root, stage)
+
+
+func _fire_coals(root: Node3D, stage: String, seed: float) -> void:
 	var coals := MeshInstance3D.new()
 	var dome := SphereMesh.new()
 	dome.radius = 0.13 if stage == "embers" else 0.09
@@ -1664,22 +2113,48 @@ func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	coals.position.y = 0.02
 	coals.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(coals)
-	# Flame tongues: a few camera-facing quads of different heights round the middle.
-	if big > 0.0:
-		var tongues := 2 + roundi(big * 3.0)
-		for k in tongues:
-			var fl := MeshInstance3D.new()
-			var q := QuadMesh.new()
-			var hgt := (0.75 - 0.25 * float(k % 3)) * big
-			q.size = Vector2(0.32 * (0.6 + 0.4 * big), maxf(0.15, hgt))
-			fl.mesh = q
-			fl.material_override = _flame_material(0, seed + k * 7.3, big)
-			fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var ang := k * 2.4
-			var off := 0.0 if k == 0 else 0.06
-			fl.position = Vector3(cos(ang) * off, 0.04 + q.size.y * 0.5, sin(ang) * off)
-			root.add_child(fl)
-	# Smoke rising above it: thin over a full fire, thicker from tinder and embers.
+
+
+## Flame tongues from the pack's flipbook: a few camera-facing quads of
+## different heights round the middle, each at its own frame.
+func _pack_flames(root: Node3D, big: float, seed: float) -> void:
+	var tongues := 1 + roundi(big * 2.0)
+	for k in tongues:
+		var fl := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		var hgt := (0.8 - 0.22 * float(k % 3)) * (0.35 + 0.65 * big)
+		q.size = Vector2(hgt * 0.8, hgt)
+		fl.mesh = q
+		var m := _flame_material(3, seed + k * 7.3, big)
+		m.set_shader_parameter("flipbook", FireModels.flame_texture())
+		m.set_shader_parameter("fps", 16.0 + 4.0 * float(k % 2))
+		fl.material_override = m
+		fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var ang := k * 2.4
+		var off := 0.0 if k == 0 else 0.07
+		fl.position = Vector3(cos(ang) * off, 0.05 + q.size.y * 0.5, sin(ang) * off)
+		root.add_child(fl)
+
+
+## Flame tongues drawn by the shader alone (when the fire pack is missing).
+func _drawn_flames(root: Node3D, big: float, seed: float) -> void:
+	var tongues := 2 + roundi(big * 3.0)
+	for k in tongues:
+		var fl := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		var hgt := (0.75 - 0.25 * float(k % 3)) * big
+		q.size = Vector2(0.32 * (0.6 + 0.4 * big), maxf(0.15, hgt))
+		fl.mesh = q
+		fl.material_override = _flame_material(0, seed + k * 7.3, big)
+		fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var ang := k * 2.4
+		var off := 0.0 if k == 0 else 0.06
+		fl.position = Vector3(cos(ang) * off, 0.04 + q.size.y * 0.5, sin(ang) * off)
+		root.add_child(fl)
+
+
+## Smoke rising above it: thin over a full fire, thicker from tinder and embers.
+func _drawn_smoke(root: Node3D, big: float, seed: float) -> void:
 	var smoke := MeshInstance3D.new()
 	var sq := QuadMesh.new()
 	sq.size = Vector2(0.9, 1.6)
@@ -1688,6 +2163,9 @@ func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	smoke.position.y = (0.15 + 0.4 * big) + sq.size.y * 0.5
 	root.add_child(smoke)
+
+
+func _fire_light(e: Dictionary, root: Node3D, stage: String) -> void:
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.62, 0.3)
 	light.omni_range = Fires.light_m(e)

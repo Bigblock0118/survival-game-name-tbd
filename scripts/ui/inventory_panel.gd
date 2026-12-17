@@ -22,12 +22,16 @@ var _pouch_grid: GridContainer   # slots of the pouches on the belt (Block, Q45)
 var _pouch_title: Label
 var _hotbar_row: HBoxContainer
 var _load: Label
+## Size of the reading text (Surroundings, goals, item details).
+const INFO_FONT := 14
+
 var _details: Label
 var _store_box: VBoxContainer
 var _store_title: Label
 var _store_grid: GridContainer
 var _store_item := ""
 var _take: Button
+var _hitch: Button
 var _you: EquipmentView
 ## Weather, temperature, date, season, region and structure status
 ## (Surroundings; Block's shelter decisions, "Player feedback").
@@ -51,6 +55,7 @@ func setup(a: GameAuthority, p: Player) -> void:
 	var title := Label.new()
 	title.text = "Inventory"
 	title.add_theme_font_size_override("font_size", 20)
+	title.add_theme_font_override("font", UiStyle.heading_font())
 	outer.add_child(title)
 	var hint := Label.new()
 	hint.text = "Drag to move  ·  Ctrl+drag moves one  ·  Shift+click: hotbar <-> basket (or <-> open storage), clothing on and off  ·  Right-click splits  ·  Tab / Esc closes"
@@ -66,28 +71,40 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_you = EquipmentView.new()
 	_you.build(_new_slot, func(b: String) -> void: authority.request_set_body(pid, b))
 	you_col.add_child(_you)
-	you_col.add_child(HSeparator.new())
-	you_col.add_child(_caption("Surroundings"))
+	# Surroundings and goals run across the whole panel under the columns
+	# (Block, after the M6 playtest: the narrow column was hard to read).
+	var info := HBoxContainer.new()
+	info.add_theme_constant_override("separation", 22)
+	var sur_col := VBoxContainer.new()
+	sur_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sur_col.size_flags_stretch_ratio = 1.6
+	info.add_child(sur_col)
+	sur_col.add_child(_caption("Surroundings"))
 	_surround = Label.new()
-	_surround.add_theme_font_size_override("font_size", 12)
+	_surround.add_theme_font_size_override("font_size", INFO_FONT)
+	_surround.add_theme_constant_override("line_spacing", 2)
 	_surround.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_surround.custom_minimum_size = Vector2(340, 0)
-	you_col.add_child(_surround)
+	_surround.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sur_col.add_child(_surround)
+	var goal_col := VBoxContainer.new()
+	goal_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_child(goal_col)
 	# Current goals (ProgressGoals; Block, M6 playtest): folds away on its header.
 	_goals_btn = Button.new()
 	_goals_btn.flat = true
 	_goals_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_goals_btn.add_theme_font_size_override("font_size", 13)
+	_goals_btn.add_theme_font_size_override("font_size", 14)
 	_goals_btn.pressed.connect(func():
 		goals_open = not goals_open
 		_save_goals_open()
 		refresh_goals())
-	you_col.add_child(_goals_btn)
+	goal_col.add_child(_goals_btn)
 	_goals = Label.new()
-	_goals.add_theme_font_size_override("font_size", 12)
+	_goals.add_theme_font_size_override("font_size", INFO_FONT)
+	_goals.add_theme_constant_override("line_spacing", 2)
 	_goals.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_goals.custom_minimum_size = Vector2(340, 0)
-	you_col.add_child(_goals)
+	_goals.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	goal_col.add_child(_goals)
 	var cf := ConfigFile.new()
 	if cf.load(Units.SETTINGS_PATH) == OK:
 		goals_open = bool(cf.get_value(ProgressHints.SECTION, "goals_open", true))
@@ -111,6 +128,11 @@ func setup(a: GameAuthority, p: Player) -> void:
 	take.focus_mode = Control.FOCUS_NONE
 	take.pressed.connect(_on_take_up)
 	store_head.add_child(take)
+	_hitch = Button.new()
+	_hitch.text = "Hitch up"
+	_hitch.focus_mode = Control.FOCUS_NONE
+	_hitch.pressed.connect(_on_hitch)
+	store_head.add_child(_hitch)
 	_store_grid = GridContainer.new()
 	_store_grid.add_theme_constant_override("h_separation", 4)
 	_store_grid.add_theme_constant_override("v_separation", 4)
@@ -167,9 +189,14 @@ func setup(a: GameAuthority, p: Player) -> void:
 	cols.add_child(dp)
 	_details = Label.new()
 	_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_details.custom_minimum_size = Vector2(360, 0)
-	_details.add_theme_font_size_override("font_size", 13)
+	_details.custom_minimum_size = Vector2(380, 0)
+	_details.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_details.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_details.add_theme_font_size_override("font_size", INFO_FONT)
+	_details.add_theme_constant_override("line_spacing", 2)
 	dp.add_child(_details)
+	outer.add_child(HSeparator.new())
+	outer.add_child(info)
 	visible = false
 
 
@@ -199,7 +226,9 @@ func open() -> void:
 	refresh()
 	visible = true
 	size = get_combined_minimum_size()
+	# Centred, but never above the top edge (the title was cut off).
 	position = ((get_viewport_rect().size - size) * 0.5).round()
+	position.y = maxf(position.y, 8.0)
 
 
 ## Open on placed storage (E on it): its grid shows above your own.
@@ -211,6 +240,11 @@ func close() -> void:
 	visible = false
 	hovered = ""
 	authority.request_store_close(pid)
+
+
+func _on_hitch() -> void:
+	authority.request_hitch(pid)
+	refresh()
 
 
 func _on_take_up() -> void:
@@ -275,6 +309,8 @@ func _refresh_store(inv: Dictionary) -> void:
 		var g := Storage.grid_of(e)
 		_store_title.text = "%s (%d x %d, %d of %d used)" % [Storage.name_of(e), g.x, g.y, Storage.used(e), store.size()]
 		_take.text = "Take up the lining" if Storage.is_pit(e) else "Pick it up"
+		_hitch.visible = Haulers.is_hauler(e)
+		_hitch.text = "Unhitch" if int(e.get("hitched", -1)) == pid else "Hitch up"
 
 
 func _on_dropped(from: String, to: String, count: int) -> void:

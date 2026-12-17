@@ -157,6 +157,18 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
 
+## Also in this build: teaching in co-op (first draft)
+
+Block's progression aid 6. Practising a skill beside another player who is at least 10 levels ahead in it (within 6 m, awake) makes it grow faster, up to half as much again for a big lead; the learner is told once who they are learning from (`Teaching`, `data/discovery.json` "teaching"). Runs on the host; no new request. The teacher gains a fifth of the learner's practice in that skill (Block, question 171). Tests: `tests/smoke_teaching.gd`; smoke 1,962 passed, 0 failed (main through PR 132).
+
+## Also in this build: the journal (first draft)
+
+Block's progression aid 4. The field guide has "Your journal" at the top: the first time you make, find, light a fire, bring down an animal, stand in a closed shelter or come upon an old camp, it is written down with the day ("First fire, day 1"), newest first. Above the list, a next step from your own history ("Stone axe head could become a hafted stone axe.", linking the recipe), or the next-step hint. Saved with the player (`Journal`, `data/discovery.json` "journal"). Tests: `tests/smoke_journal.gd`; smoke 1,962 passed, 0 failed with teaching and main through PR 132; boot test passes.
+
+## Also in this build: abandoned camps (first draft)
+
+Block's progression aid 2. World generation places five old campsites per 512 m region, 20 on the 1024 m map (`Camps`, `data/discovery.json` "camps"); the first lies 30 to 70 m from the spawn area. Each has a cold fire pit with a worn fire drill, dry firewood and birch bark beside it, plus some of: a half-built lean-to (two posts and a wattle panel standing, seasoned poles, withies and cord lying by them), a knapping spot (flakes, a core, a botched worn axe head, a hammerstone) and a snare set toward water. All of it is ordinary loot and pieces. Save version 23. Tests: `tests/smoke_camps.gd`; smoke 1,912 passed, 0 failed (main through PR 129 merged in); boot test passes.
+
 ## Also in this build: inspect thoughts (first draft)
 
 The first of Block's six immersive progression aids (2026-12-17; the rest are planned in ROADMAP M6, "Immersive progression aids").
@@ -164,6 +176,10 @@ The first of Block's six immersive progression aids (2026-12-17; the rest are pl
 - I (Inspect, its own key; Block, question 141) at a tree, log, stump, block, plant, fire, carcass or water, or at nothing with an item in hand, lets the character remark on it in their own words. Hovering an item in Tab shows the same remark under its details. A remark appears only once the other parts it involves are carried (an axe head with a haft and lashing: "Socket the haft, seat the head, bind it hard...").
 - About 50 thoughts for the first days live in `data/discovery.json` (`Thoughts`, validated by `GameData`). E keeps its jobs. F1 help has an Inspect line.
 - Tests: `tests/smoke_discovery.gd` (data, picking the most specific remark, subjects from targets, the I key). Smoke 1,881 passed, 0 failed (main through PR 126 merged in); boot test passes.
+
+## Also in this build: action animations (first draft)
+
+Every player action now moves (asked for by Block). In first person the held tool chops overhead with an axe, jabs and levers with a digging stick, taps twice with a hammerstone, draws toward you with a flake or knife, spins a fire drill or saws a bow drill, thrusts a spear, winds up and throws, draws a bow, comes up to your mouth to eat or drink, sets things down and scribbles on a map. Co-op players see the same motions on your body: the arms swing, the torso leans and twists, and you crouch at the fire drill. Eating and drinking now show to other players too. The 18 motions are keyframes in `data/motions.json` (`ActionMotions` picks and samples them), each stretched to how long its swing takes. Tests: new smoke checks in `tests/smoke_motions.gd` (full smoke test 2,039 passed, 0 failed; boot test passes), and the co-op check now confirms the other player's swing plays the dig motion. Open: questions 175 (first-person hands), 176 (walking and idle motions for other players) and 177 (motions while crafting in the panel).
 
 ## Also in this build: options menu and ambient sound (first draft)
 
@@ -289,6 +305,18 @@ One existing check changed on purpose: "one pattern recipe: the message names it
 Not built yet: container wear, the belt pouch, hide bags, withy baskets and chests (see the roadmap, open questions 44 to 46). **Food stores folded in:** the lidded bark box and the lined storage pit from M4 are now grid storage too (`Storage`; `FoodStores` is gone). The box is a 3 x 2 grid, the pit 4 x 3; E opens both, and any item can go in, not only food. Each keeps its spoil rate (box 0.8x, sealed 0.5x, pit by its lining and 6 °C cooler), set by `container.spoil_mult` and `sealed_mult`; the plank box is 0.9x, and open baskets spoil food at the shade rate. Food left in any set-down container now spoils, and placed storage can't share a spot with fires, racks, woodpiles, tubs or mortars. Saves: version 14, because the old `store` entities changed shape.
 
 Tests: 34 new smoke-test checks (10 for the woodworking chain) (crafting both baskets, setting down, opening, moving, splitting, shift-click, right-click deposit, picking up full and empty, walking away). The boot test still passes.
+
+## Also in this build: M5 husbandry (M5 leftovers, first draft)
+
+Fourth of the M5 leftovers in Block's "best order". Block chose how animals are caught: both young by hand and live traps (question 55 set the species: young wild boar and small game, dogs, fowl for eggs).
+
+- **Young by hand:** about half of wild sows, a quarter of she-wolves and 4 in 10 ducks and geese spawn with young beside them. Young keep close to their mother and run from you, slower. E on one grabs it (piglet, wolf pup, duckling, gosling); the sow charges, the she-wolf comes for you.
+- **Box trap:** 5 planks, 3 sticks and a cordage. Set on the ground it catches hares, grouse and now and then a young boar, alive: E takes the live animal and the trap is set again.
+- **Pens and needs:** right-click a live animal onto the ground to let it out, kept. A pen is the ground it can reach inside pen hurdles, drive fences or wall pieces. Outside a closed pen it runs off in 6 game hours. It needs food (right-click what it eats onto it), water (in or beside the pen, or a filled vessel inside) and does better with a covered spot; neglected, it sickens and dies. Young grow up, fed pairs breed in a roomy pen, and kept ducks, geese and grouse lay eggs only when fed. E picks small kept animals back up.
+- **Dogs:** a wolf pup fed meat, fish or bones grows tame into a dog that follows you, never bites, and keeps foxes and wolves off placed storage nearby.
+- **Art:** icons for the box trap and the six live animals (generator `m5_husbandry.py`, preview `previews/m5_husbandry_preview.png`); the placed box trap is modelled (door up when set, shut when it holds something); young animals use their species model, scaled down.
+
+No save change (new fields only). Not built yet: manure (question 138), needs while carried (question 139), goats, sheep and cattle (later Stone Age). Tests: 25 new smoke checks in `tests/smoke_m5_husbandry.gd`; 1871 passed, 0 failed with main (farming) merged in; boot test passes.
 
 ## Also in this build: M5 Stone Age farming (M5 leftovers, first draft)
 
@@ -872,3 +900,28 @@ Tests: the smoke test has 10 new checks for this. The boot test now presses the 
 5. **Abandoning half-assembled work:** parts a finished step used (a haft with a socket carved, cordage already wound) are lost if you abandon the piece. Should abandoning give them back?
 6. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90; skill reaches 50 after about 200 strikes. Too harsh, too soft?
 7. **Still open from M2:** curing times, mistake tolerance, bark drying, chert from the ground, weight display, placing from the basket, and broken tools leaving parts (see `ROADMAP.md`). When co-op comes is decided: once the game works solo, after the M6 playtest.
+
+## Also in this build: M5 ground stone axes and adzes (M5 leftovers, first draft)
+
+- **`GroundStone`:** a sandstone slab lies on the gravel bar at each ford. Carry it (9 kg), right-click it down (the low `sandstone_slab` shape), lay a knapped axe head or a roughed-out adze head on its top and hold the left mouse: peck the ridges with a hammerstone, grind the faces, grind the bit. Grinding recipes are worked only on the slab (the "sandstone" surface); a head laid on a slab picks its grinding recipe by itself.
+- **Items:** `sandstone_slab`, `stone_adze_head` (knapped), `ground_axe_head`, `ground_adze_head`, `hafted_ground_axe` (durability 1100) and `hafted_stone_adze` (form `adze`), with icons and the slab's block face (generator `m5_ground_stone.py`), held models and a sandstone material.
+- **Hewing:** posts, beams and rafters now take the `hew` tool action (skill still Hewing). Axes and hand axes hew as before; the adze hews 1.6 times as fast and can't fell. The "Leads to" line for an axe head now also names the ground axe head (smoke check updated).
+- **Decided:** question 185, sandstone as slabs on the ford gravel bars. **Open:** questions 186 (grinding by game time) and 187 (more adze work). No save version change (new block type appended; generated slabs come last). Tests: new `tests/smoke_m5_ground_stone.gd`.
+
+## Also in this build: M5 haulers, the travois and the plank sledge (M5 leftovers, first draft)
+
+Block chose "both, one mechanic" (2026-12-17): a pole travois early and a plank sledge later, both dragged storage you hitch up.
+
+- **`Haulers`:** set the hauler down, open it with E and press "Hitch up" in the storage panel (`request_hitch`, forwarded for co-op clients). It trails behind at its rope length, facing you, and wears the ground like a walker. Speed drops with the load and the ground under it (trail, open, tall grass, rough); "Unhitch", a long jump or deep water lets go. The target line shows the load and the ground.
+- **Items:** `travois` (12 slots, 90 kg) and `plank_sledge` (24 slots, 220 kg), with recipes, icons (generator `m5_haulers.py`, preview `previews/m5_haulers_preview.png`), guide text and world models (poles and withy deck; runners, plank deck and cord traces), eased along like animals while dragged.
+- **Open:** questions 150 (numbers, snow later) and 151 (logs and blocks lashed on). No save version change (new keys: the hauler entity's `hitched`, `yaw` and `moved_m`, the player's `hauling`). Tests: 27 new smoke checks in `tests/smoke_m5_haulers.gd`; 1909 passed, 0 failed; boot test passes.
+
+## Also in this build: M5 pigments and painting (M5 leftovers, first draft)
+
+Block chose painted marks on surfaces (2026-12-17).
+
+- **Charcoal:** every piece of wood that burns leaves some charcoal in the ashes (`char_per_kg` in `data/fire.json`); E on the cold fire pit picks whole pieces out (`Paint.take_charcoal`).
+- **Paint:** red ochre and charcoal grind in the mortar into powder; laid down and worked into animal fat or tallow, each makes 4 daubs of red ochre paint or charcoal paint (recipes `red_paint`, `black_paint`).
+- **Painting:** right-click an uncovered face of a whole solid block with paint in hand to daub a mark (C picks: hand print, dots, lines, zigzag, deer, sun ring). Kept in the block's per-block data (`paint`), so it saves and reaches co-op clients with the chunk; it goes with the block. `PaintViews` draws marks near the camera from one tinted atlas.
+- **Art:** 4 icons and the mark atlas (generator `m5_pigments.py`, preview `previews/m5_pigments_preview.png`). Guide page "Pigments and painting".
+- **Open:** questions 155 (water paint) and 156 (more uses). No save version change. Tests: new smoke checks in `tests/smoke_m5_pigments.gd`.

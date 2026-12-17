@@ -366,6 +366,18 @@ static func break_chance(e: Dictionary) -> float:
 ## E on a trap: take the catch (left as a carcass by it), or take it up.
 static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
 	var nm := ItemDefs.item_name(e["kind"]).to_lower()
+	if str(e["catch"]) != "" and bool(kind_cfg(e["kind"]).get("live", false)):
+		# A live trap (box trap): the animal comes out alive (Husbandry).
+		var lsp: String = e["catch"]
+		var young := (kind_cfg(e["kind"]).get("live_young", []) as Array).has(lsp)
+		var got := Husbandry.take_live(a, pid, lsp, young)
+		if not bool(got.get("ok", false)):
+			return a._fail(pid, str(got.get("reason", "")))
+		e["catch"] = ""
+		e["rolled_h"] = a.clock.hours
+		a.entities.changed(id)
+		a.feedback.emit(pid, "The %s holds a %s, alive. Let it out in a pen (right-click the ground inside it).  It's set again." % [nm, ItemDefs.item_name(got["item"]).to_lower()])
+		return {"ok": true, "action": "take_live", "species": lsp, "item": got["item"]}
 	if str(e["catch"]) != "":
 		var sp: String = e["catch"]
 		var cpos: Vector3 = e["pos"]
@@ -419,4 +431,6 @@ static func describe(e: Dictionary) -> String:
 	var t := "%s, set" % ItemDefs.item_name(e["kind"])
 	if str(e["catch"]) != "":
 		t += ": caught a %s" % Animals.name_of({"species": e["catch"]}).to_lower()
+		if bool(kind_cfg(e["kind"]).get("live", false)):
+			t += ", alive"
 	return t

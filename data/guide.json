@@ -65,7 +65,7 @@
 						"[b]Limestone outcrops[/b] stand out pale against the grass. {item:chert_nodule|Chert nodules} lie on the ground there (some also wash down onto the banks and gravel bars), and breaking the chert rock with a hammerstone sometimes frees another. {item:pyrite|Pyrite} and {item:red_ochre|red ochre} lie at the foot of the outcrops.",
 						"[b]In the forest:[/b] {item:stick|sticks} under the trees, dead fallen logs (dry wood from day one, and beetle grubs), {item:horse_hoof_fungus|horse-hoof fungus} on birches, resin on spruces, hollow oaks with wild bees, acorns under oaks, hazel coppice, and yew in the understorey.",
 						"[b]On open ground:[/b] tall grass, dandelions, snails in the damp grass, and nests by the water. Animals keep to their own ground: see {entry:animals|animals}.",
-						"A {entry:maps|map} helps you find your way back to what you've found."
+						"[b]Old camps:[/b] people camped here before you. A cold fire pit marks each one, often with a drill and wood left beside it, and some have a half-built lean-to, a knapping spot with flakes, or a snare still set. What lies there is yours to take, and what was built shows what can be made.", "A {entry:maps|map} helps you find your way back to what you've found."
 					]
 				}
 			]
@@ -148,6 +148,7 @@
 					"title": "Heads, handles and glue",
 					"text": [
 						"A tool is defined by its form (what it does) and its edge material (how long it lasts). A {item:spear_point} is one item whatever it's made of: chert or bone. Harder edges keep their edge longer; bone wears faster than chert.",
+						"{img:primitive_tools}",
 						"[b]Hafting.[/b] A head is bound to a haft or shaft in timed steps. The last, optional step glues it: {item:birch_tar} gives the best hold, then {item:ochre_pitch}, then {item:spruce_pitch}. Each is warmed by a fire.",
 						"[b]Birch tar[/b] is cooked out of birch bark by a fire. [b]Spruce pitch[/b] is resin scraped from a spruce with a sharp flake and warmed with wood ash. [b]Ochre pitch[/b] is resin with ground {item:red_ochre} pounded in a {item:mortar_stone}.",
 						"[b]Breaking.[/b] A hafted tool that breaks usually leaves the part that survived: the haft, or sometimes the head, to use again."
@@ -279,6 +280,7 @@
 					"title": "Wild plants",
 					"text": [
 						"Plants grow in patches and clumps. Press E on a grown patch to gather it by hand; some must be dug or cut (the box under the crosshair says which tool). Hazel coppice and willow shoots are cut into {item:pole|poles} and {item:withies}.",
+						"{img:wild_grains}",
 						"[b]Growth.[/b] Every patch grows through stages over game days, from when it was last picked: young, grown, flowering and seeding. Young greens give a little food early. Picked patches grow back, and grown patches seed young ones nearby, up to a crowding limit. Bees near a flowering patch help it come back sooner.",
 						"{auto:wild_plants}",
 						"Cattails grow 2-3 m tall per stand and only flower when tall. Acorns are bitter until leached (see {entry:acorns|acorns and flour})."
@@ -482,6 +484,7 @@
 					"title": "Wild foods",
 					"text": [
 						"[b]At the water:[/b] crayfish under stream stones and freshwater mussels (which also give a {item:mussel_shell}) are gathered with E. Raw shellfish and snails can make you ill: cook or boil them.",
+						"{img:foraged_food}",
 						"[b]Nests:[/b] ducks and geese nest by the water, grouse in the forest. Each nest gives a few {item:bird_egg|eggs}, and fills again later.",
 						"[b]Dead fallen logs[/b] hide {item:beetle_grubs}: press E on the log to break it open.",
 						"[b]Honey:[/b] some hollow oaks hold wild bees. See {entry:bees|bees and honey}."
@@ -516,13 +519,23 @@
 					]
 				},
 				{
+					"id": "painting",
+					"title": "Pigments and painting",
+					"text": [
+						"Paint is ground pigment worked into fat. Pound {item:red_ochre} or {item:charcoal} in a {item:mortar_stone}, lay the powder down and mix it with animal fat or tallow: {recipe:red_paint} and {recipe:black_paint}, four daubs from each lot.",
+						"Charcoal waits in the cold ashes of a burned-out fire: press E on the fire pit to pick it out.",
+						"Right-click the face of a whole block with paint in hand to daub a mark on it: a hand print, dots, lines, a zigzag, a deer or a sun ring. Press C to pick which. A mark stays until the block is dug out; painting over it replaces it."
+					]
+				},
+				{
 					"id": "storage",
 					"title": "Storage",
 					"text": [
 						"Every container is a grid of slots. Containers you wear go on your back; others are set down: right-click one onto the ground and it keeps its contents. Press E to open it above your own inventory, right-click to put the held stack in (any item; food goes in rather than being eaten), and use \"Pick it up\" to take it back (big ones only when empty).",
 						"[b]Placed storage:[/b] a {item:storage_basket}, a {item:plank_box} (planks split from raw timber with wooden wedges and a mallet), a {item:bark_box} (keeps food longer, more so sealed with pitch) and a {recipe:raised_cache} on a pole tripod that no animal can reach.",
 						"[b]Storage pits:[/b] dig a hole at least half a block deep, walled in on every side, and right-click birch bark or cut grass onto its floor to line it. The cool ground keeps food longer. Food keeps longest in a {entry:cellars|cellar}.",
-						"Animals raid food left alone: see {entry:raiders|raiders}."
+						"Animals raid food left alone: see {entry:raiders|raiders}.",
+						"[b]Hauling:[/b] a {recipe:travois} (two poles in a V with a withy deck) and, later, a {recipe:plank_sledge} on carved runners are storage you drag. Set one down, open it with E and press \"Hitch up\": it trails behind you with its load. The heavier it is the slower you go; worn trails pull easiest, tall grass and rough, stony or wooded ground hardest (the sledge most of all). Wading into deep water or pressing \"Unhitch\" lets go."
 					]
 				},
 				{
@@ -633,7 +646,7 @@
 						"The game checks the space around you: it fills the air outward through anything that doesn't seal, and looks for walls, a roof and gaps to open sky. The top left shows the result; the Tab panel's Surroundings say what the next step needs.",
 						"{auto:shelter_classes}",
 						"[b]Insulation[/b] is the average of the walls and roof around you: sod and earth hold heat better than bark and wattle, and quality counts. A room warms up over time, and cools when you open it.",
-						"[b]Fire inside.[/b] A fire burning in a closed room warms it much more; big rooms need more fires. But without a {item:chimney} block, smoke fills the room and hurts you: the \"Smoky\" badge warns you.",
+						"[b]Fire inside.[/b] A fire burning in a closed room warms it much more; big rooms need more fires. But without a {item:chimney}, smoke fills the room and hurts you: the \"Smoky\" badge warns you.",
 						"Special rooms: {entry:cellars|cellars} keep food cool, and {entry:smokehouses|smokehouses} smoke it."
 					]
 				},
@@ -649,7 +662,8 @@
 					"id": "smokehouses",
 					"title": "Smokehouses",
 					"text": [
-						"A smokehouse is a closed room 4 to 12 blocks across, with a firebox: a small space holding a fire, joined to the room by a single 1-block opening, and a {item:chimney} block on the far side of the room.",
+						"A smokehouse is a closed room 4 to 12 blocks across, with a firebox: a small space holding a fire, joined to the room by a single 1-block opening, and a {item:chimney} on the far side of the room.",
+						"{img:smokehouse_cutaway}",
 						"Make a {recipe:chimney} from clay and stones: hold clay and Shift+right-click to lay it down to craft with (a plain right-click would place it as a block). The {item:fat_lamp} is pecked from limestone rubble the same way.",
 						"Food on racks or hung on cords from the beams inside smokes from the firebox, faster than beside an open fire. The Tab panel's Surroundings say what your room still lacks."
 					]
@@ -716,6 +730,12 @@
 		"beetle_grubs": "Grubs live in dead fallen logs, most of all punky, half-rotten ones. Press E on the log to break it open and pick them out. Safe raw; better roasted.",
 		"bird_egg": "Ducks and geese nest in the grass near water, grouse on the forest floor. Press E on a nest for its eggs; the birds lay again after a while. Live ducks, geese and grouse also leave an egg on the ground now and then where they feed.",
 		"honeycomb": "Wild bees nest in some hollow oaks. Right-click a smouldering ember onto the tree to smoke them calm, then press E for a comb. Without smoke they sting.",
+		"live_hare": "Caught alive in a box trap. Right-click it onto the ground inside a pen of hurdles to keep it; E picks a kept one up again.",
+		"live_grouse": "Caught alive in a box trap. Kept in a pen and fed, it lays eggs.",
+		"piglet": "Sows lead their young about the forest: press E on a piglet to grab it, and get clear, because the sow charges. A box trap sometimes holds one too.",
+		"wolf_pup": "Some wolves at night have pups at heel: E grabs one and its mother comes for you. Fed meat, fish or bones again and again, a kept pup grows tame into a dog.",
+		"duckling": "Mallards lead their ducklings along the shore: press E on one to grab it.",
+		"gosling": "Greylag geese lead their goslings along the shore: press E on one to grab it.",
 		"beeswax": "Eat a honeycomb and the wax is left over. Stir it into warm resin for pitch instead of wood ash.",
 		"rough_fibre_tunic": "You start in it. Coarse plant fibre that can't be made: anything you make to wear is better. Tab shows what you wear.",
 		"rough_fibre_leggings": "You start in them. Coarse plant fibre that can't be made: anything you make to wear is better. Tab shows what you wear.",
@@ -725,6 +745,7 @@
 		"smouldering_amadou": "Right-click amadou onto a burning or glowing fire: it catches an ember that keeps for a few game hours. Right-click it onto laid tinder to light the fire without a drill.",
 		"stick": "Fallen under trees: look around the trunks. Felling a tree drops more from its crown. Deadwood is sound; punky (half-rotten) sticks score lower.",
 		"hammerstone": "Rounded stones along the stream banks. Granite or limestone; weathered ones score lower.",
+		"sandstone_slab": "Flat slabs of fine sandstone lying on the gravel bars at the river fords. Set one down and grind axe and adze heads on it.",
 		"chert_nodule": "Nodules lying on the limestone hill east of the start, or freed now and then by breaking chert rock with a hammerstone. Sound ones knap best; flawed ones fracture more often.",
 		"nettle_stalks": "Nettle patches grow on grass about {m:5} to {m:14} from the stream. Press E on a patch to gather 4 fresh stalks (and 2 {item:nettle_tops}). A picked patch grows back in about four game days.",
 		"nettle_tops": "Gathered with the stalks from a nettle patch (E). A young patch gives just a top, the most tender eating, but no stalks. Raw tops sting: boil them in a bark pot or tub first.",
@@ -780,6 +801,8 @@
 		"pyrite": "Brassy pyrite nodules weather out at the grassy foot of the limestone hill, rarer than ochre. Dig one out with a digging stick (hold the left mouse button): 1 nodule a spot, which shows another after about 30 game days.",
 		"red_ochre": "Seams of red ochre show at the grassy foot of the limestone hill. Dig it out with a digging stick (hold the left mouse button): 2 lumps a seam, which shows more after about 20 game days.",
 		"ochre_powder": "Pound {item:red_ochre} in a {item:mortar_stone} with a hammerstone.",
+		"charcoal": "Left in the cold ashes of a burned-out fire: press E on the fire pit to pick it out. The more wood burned, the more charcoal.",
+		"charcoal_powder": "Pound {item:charcoal} in a {item:mortar_stone} with a hammerstone.",
 		"ochre_pitch": "Like {item:spruce_pitch}, but stir {item:ochre_powder} into the warm resin instead of wood ash. It glues hafts tougher and better in damp (a higher quality bonus than plain pitch); gluing steps use it first when you carry some.",
 		"rotten_food": "Any food left to spoil completely becomes rotten food. It can't be eaten; composting comes later.",
 		"cattail_root": "Cattails stand in the shallows at the stream's edge. Wade in (you get wet) and dig the roots out of the mud by holding the left mouse button with a digging stick: 2 roots a stand, which grows back in about five game days. Cook or boil them.",
