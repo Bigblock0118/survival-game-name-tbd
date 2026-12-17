@@ -125,7 +125,7 @@ func refresh() -> void:
 	var recs: Array = v["records"]
 	var shows := PackedStringArray()
 	for r in recs:
-		shows.append({"water": "water", "rock": "bare rock", "hills": "hills", "forest": "forest", "marks": "your fires, storage and traps"}[r])
+		shows.append({"water": "water", "rock": "bare rock", "hills": "hills", "forest": "forest", "marks": "your fires, storage and traps", "trails": "worn trails"}[r])
 	lines.append("Shows " + ", ".join(shows) + ".")
 	if float(v.get("wear", 0.0)) > 0.01:
 		lines.append("Worn with age: quality %d of the %d it was made at. Hold Shift+R with it in hand to touch it up." % [roundi(float(v["q"])), roundi(float(v["q_made"]))])
