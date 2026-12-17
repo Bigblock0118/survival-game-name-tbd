@@ -28,6 +28,7 @@ const PLANTS_PATH := "res://data/plants.json"
 const ANIMALS_PATH := "res://data/animals.json"
 const FORMS_PATH := "res://data/tool_forms.json"
 const MAPS_PATH := "res://data/maps.json"
+const SOIL_PATH := "res://data/soil.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste", "clothing", "ammo"]
 ## Block's wear slots (M4.1 hide work). "back" is the worn container.
@@ -65,6 +66,7 @@ static func reload_data() -> bool:
 	var an := _read(ANIMALS_PATH, errors)
 	var tf := _read(FORMS_PATH, errors)
 	var mp := _read(MAPS_PATH, errors)
+	var so := _read(SOIL_PATH, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
 		"conditions": m.get("conditions", {}), "roles": m.get("roles", {}),
@@ -82,11 +84,13 @@ static func reload_data() -> bool:
 		"animals": an,
 		"forms": tf,
 		"maps": mp,
+		"soil": so,
 		"errors": errors,
 	}
 	Engine.set_meta(META, db)
 	_validate(db, errors)
 	_validate_blocks(db, errors)
+	_validate_soil(db, errors)
 	for e in errors:
 		push_warning("GameData: " + e)
 	return errors.is_empty()
@@ -199,6 +203,11 @@ static func animals_cfg(section: String) -> Dictionary:
 ## A section of data/maps.json: "settings", "tiers", "marks" or "player_colors".
 static func maps_cfg(section: String) -> Variant:
 	return _db()["maps"].get(section, {})
+
+
+## Soil traits settings (data/soil.json; Block, Q54).
+static func soil_cfg() -> Dictionary:
+	return _db()["soil"]
 
 
 ## Wild plant species (data/plants.json "species"), keyed by species id.
@@ -372,6 +381,27 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 ## to get it: a recipe that makes it or a line under "sources".
 ## data/blocks.json is loaded by BlockRegistry; its errors are reported here
 ## with the cross-checks against items and the VoxelDefs constants.
+static func _validate_soil(db: Dictionary, errors: Array[String]) -> void:
+	var so: Dictionary = db.get("soil", {})
+	var grounds: Dictionary = so.get("grounds", {})
+	if grounds.is_empty():
+		errors.append("soil.json: no grounds")
+	for gname in grounds:
+		if BlockRegistry.id(str(gname)) < 0:
+			errors.append("soil.json ground %s: not a block" % gname)
+		var g: Dictionary = grounds[gname]
+		for k in ["hardness", "nutrients", "moisture", "drainage"]:
+			var v := float(g.get(k, -1.0))
+			if v < 0.0 or v > 1.0:
+				errors.append("soil.json ground %s: %s must be 0-1" % [gname, k])
+	var qw: Dictionary = so.get("quality_weights", {})
+	var wsum := 0.0
+	for k in qw:
+		wsum += float(qw[k])
+	if absf(wsum - 1.0) > 0.01:
+		errors.append("soil.json: quality_weights must add up to 1")
+
+
 static func _validate_blocks(db: Dictionary, errors: Array[String]) -> void:
 	BlockRegistry.reload_blocks()
 	var t := BlockRegistry.tables()

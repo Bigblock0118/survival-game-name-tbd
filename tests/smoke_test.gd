@@ -133,6 +133,7 @@ func _run() -> void:
 	_test_heavy_digging(site)
 	_test_async_remesh(site)
 	_test_debug_time()
+	_test_answered_world()
 	_test_review_fixes()
 	_test_trails(_find_flat_site(360, 360))
 	_test_answered_grass()
@@ -8877,6 +8878,60 @@ func _test_smokehouses(site: Vector3i) -> void:
 
 ## Answered grass questions (Block, 2026-12-17): Q21 overuse thins and kills
 ## a stand, Q22 a sharp edge cuts more, Q24 grass by light and water.
+func _test_answered_world() -> void:
+	print("-- answered questions: thicker trunks, soil traits")
+	# Q91: generated trunks are 0.2-0.45 m in radius, and a thick log bucks
+	# into more raw timber than a thin one.
+	var rmin := 9.0
+	var rmax := 0.0
+	for e in world.generated_entities:
+		if str(e.get("type", "")) == "tree":
+			rmin = minf(rmin, float(e["radius"]))
+			rmax = maxf(rmax, float(e["radius"]))
+	check(rmin >= 0.2 - 0.001 and rmax <= 0.45 + 0.001 and rmax > 0.35,
+		"generated trunks are 0.2-0.45 m in radius (%.2f-%.2f)" % [rmin, rmax])
+	check(Gathering.buck_pieces({"radius": 0.15}) == 1 and Gathering.buck_pieces({"radius": 0.45}) > Gathering.buck_pieces({"radius": 0.25}),
+		"a thick log's length gives more raw timber (%d at 0.45 m, %d at 0.25 m)" % [Gathering.buck_pieces({"radius": 0.45}), Gathering.buck_pieces({"radius": 0.25})])
+	check(SaveSystem.VERSION >= 20, "save version bumped for thicker trunks")
+	# Q54: soil traits per column, generated with the world.
+	var w := world.size_blocks.x
+	var by := {}
+	var damp_m := [0.0, 0]
+	var dry_m := [0.0, 0]
+	var bare := 0
+	var bad := 0
+	for z in range(0, world.size_blocks.z, 5):
+		for x in range(0, w, 5):
+			var t := Soil.traits(world, x, z)
+			if t.is_empty():
+				bare += 1
+				continue
+			for k in Soil.TRAITS + ["quality"]:
+				if float(t[k]) < 0.0 or float(t[k]) > 1.0:
+					bad += 1
+			var g: String = t["ground"]
+			if not by.has(g):
+				by[g] = [0.0, 0.0, 0]
+			by[g][0] += float(t["moisture"])
+			by[g][1] += float(t["drainage"])
+			by[g][2] += 1
+			if str(g) == "grass":
+				var wd := world.water_dist[x + z * w]
+				var acc: Array = damp_m if wd < 6.0 else (dry_m if wd > 40.0 else [])
+				if not acc.is_empty():
+					acc[0] += float(t["moisture"])
+					acc[1] += 1
+	check(bad == 0 and by.has("grass") and by.has("clay") and by.has("sand"),
+		"soil traits stay 0-1 and cover grass, clay and sand (%s, %d bare)" % [str(by.keys()), bare])
+	if by.has("clay") and by.has("sand"):
+		var clay: Array = by["clay"]
+		var sand: Array = by["sand"]
+		check(clay[1] / clay[2] < sand[1] / sand[2], "clay drains worse than sand")
+	check(damp_m[1] > 0 and dry_m[1] > 0 and damp_m[0] / damp_m[1] > dry_m[0] / dry_m[1],
+		"grass ground by water is damper than far from it")
+	check(Soil.traits(world, -1, 0).is_empty(), "no soil traits outside the world")
+
+
 func _test_answered_grass() -> void:
 	print("-- answered questions: grass overuse, cutting tools, light and water")
 	# Q24: thinner under generated tree crowns, thicker on open damp ground.
