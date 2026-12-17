@@ -410,7 +410,7 @@ func _place() -> void:
 			feedback.swing(0.4)
 			_last_hl_key = ""
 		return
-	if st == null or not (at_fire or Clothing.wants_treat(authority.inventory(player_id), st["item"], target) or Fires.is_tinder(st["item"]) or Woodpiles.starts_pile(st["item"]) or WaterContainers.holds_water(st["item"]) or Traps.is_trap_item(st["item"]) or ItemDefs.placeable(st["item"]) \
+	if st == null or not (at_fire or Clothing.wants_treat(authority.inventory(player_id), st["item"], target) or Fires.is_tinder(st["item"]) or Woodpiles.starts_pile(st["item"]) or WaterContainers.holds_water(st["item"]) or Traps.is_trap_item(st["item"]) or ItemDefs.placeable(st["item"]) or Roofs.is_cover_item(st["item"]) \
 			or not GameData.recipes_for_input(st["item"]).is_empty()):
 		authority.feedback.emit(player_id, "Select a block, material, crafting stock or food on the hotbar (1-6) to use it.")
 		return
