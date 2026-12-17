@@ -4,7 +4,7 @@
     "nothing": "Nothing comes to mind about this yet."
   },
   "camps": {
-    "_doc": "Abandoned camps (Block's aid 2): world generation places `count` old campsites (Camps). The first lies `first_m` from `first_near` (the spawn search centre) so a new player can find it; the rest keep `spacing_m` apart. Each has a cold fire pit with `fire` lying beside it, and the first has every part; the others get `extra_parts` of lean_to, knapping and snare. Loot: item, count, material and condition of its first part, dur (fraction of full durability) and q_mult (quality).",
+    "_doc": "Abandoned camps (Block's aid 2): world generation places `count` old campsites per 512 m region (Camps). The first lies `first_m` from `first_near` (the spawn search centre) so a new player can find it; the rest keep `spacing_m` apart. Each has a cold fire pit with `fire` lying beside it, and the first has every part; the others get `extra_parts` of lean_to, knapping and snare. Loot: item, count, material and condition of its first part, dur (fraction of full durability) and q_mult (quality).",
     "count": 5,
     "first_near": [108, 128],
     "first_m": [30, 70],

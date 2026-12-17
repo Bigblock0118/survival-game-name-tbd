@@ -18,6 +18,7 @@ extends RefCounted
 const SALT := 9137
 const PARTS := ["lean_to", "knapping", "snare"]
 const META := "camp_sites"
+const REGION_M := 512   # "count" camps per region this size (WorldGenerator.REGION with phase 2)
 
 
 static func cfg() -> Dictionary:
@@ -78,6 +79,12 @@ static func lean_to_blocks(s: Dictionary) -> Array:
 
 # --- sites ---------------------------------------------------------------------
 
+## How many camps a world of this size gets: "count" per 512 m region.
+static func target_count(w: VoxelWorld) -> int:
+	var regions := maxi(1, (w.size_blocks.x / REGION_M) * (w.size_blocks.z / REGION_M))
+	return int(cfg().get("count", 5)) * regions
+
+
 static func find_sites(gen: WorldGenerator, trees: Array) -> Array:
 	var c := cfg()
 	if c.is_empty():
@@ -97,7 +104,7 @@ static func find_sites(gen: WorldGenerator, trees: Array) -> Array:
 			sites.append(s)
 			break
 	# The rest: spread over the map.
-	var count := int(c.get("count", 5))
+	var count := target_count(w)
 	var k2 := 0
 	while sites.size() < count and k2 < tries * count:
 		k2 += 1

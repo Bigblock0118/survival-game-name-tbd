@@ -10,7 +10,7 @@ static func run(t) -> void:
 	var a: GameAuthority = t.authority
 	var c := Camps.cfg()
 	var sites := Camps.sites_of(w)
-	t.check(sites.size() == int(c["count"]), "world generation placed %d camps (%d)" % [int(c["count"]), sites.size()])
+	t.check(sites.size() == Camps.target_count(w), "world generation placed %d camps (%d)" % [Camps.target_count(w), sites.size()])
 	if sites.is_empty():
 		return
 	var first: Dictionary = sites[0]
