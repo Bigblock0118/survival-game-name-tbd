@@ -7717,6 +7717,25 @@ func _test_coop(site: Vector3i) -> void:
 	authority.vitals(pid)["water"] = 55.0
 	_coop_settle(nets, apis)
 	check(absf(float(cauth.vitals(pid)["water"]) - 55.0) < 0.001, "co-op: the client's meters come from the host")
+	# Host pause (Block, question 88): everyone is told, and the host runs nothing for clients.
+	var pauses := {"host": [], "client": []}
+	hnet.world_pause_changed.connect(func(p, by): (pauses["host"] as Array).append([p, by]))
+	cnet.world_pause_changed.connect(func(p, by): (pauses["client"] as Array).append([p, by]))
+	check(not cnet.set_world_paused(true) and not cnet.world_paused, "co-op: a client can't pause the world")
+	check(hnet.set_world_paused(true) and hnet.world_paused, "co-op: the host pauses the world for everyone")
+	_coop_pump(nets, apis, func(): return cnet.world_paused, 2000)
+	check(cnet.world_paused and cnet.paused_by == "Block" and (pauses["client"] as Array).back() == [true, "Block"],
+		"co-op: the client is told the host paused, and who did")
+	(got["results"] as Array).clear()
+	var items_before := entities.of_type("item").size()
+	cauth.request_drop(pid, "hotbar:0", 1, stand + Vector3(1, 0, 1))
+	_coop_pump(nets, apis, func(): return not (got["results"] as Array).is_empty(), 2000)
+	check(not (got["results"] as Array).is_empty() and str(got["results"].back()[1].get("reason", "")) == "paused"
+		and entities.of_type("item").size() == items_before, "co-op: while paused the host refuses a client's call")
+	cauth.update_player_position(pid, stand + Vector3(0, 0, 2))
+	_coop_settle(nets, apis)
+	check((authority.players[pid]["pos"] as Vector3).distance_to(stand) < 0.01, "co-op: while paused a client's player stays where it was")
+	cauth.update_player_position(pid, stand)
 	# Leaving and rejoining: the character is kept aside, then given back.
 	cnet.stop()
 	_coop_pump(nets, apis, func(): return authority.away.has(pid), 4000)
@@ -7730,12 +7749,18 @@ func _test_coop(site: Vector3i) -> void:
 		"co-op: rejoining under the same name gives the same player back, with what they carried")
 	check(_coop_entity_mismatches(entities, cents) == 0 and cworld.checksum() == world.checksum(),
 		"co-op: after rejoining, the client's world and entities match the host's again")
-	# A second client with the same name is refused while the first plays.
+	_coop_pump(nets, apis, func(): return cnet.world_paused, 2000)
+	check(cnet.world_paused, "co-op: a player who joins a paused game is told it is paused")
+	check(hnet.set_world_paused(false), "co-op: the host resumes the world")
+	_coop_pump(nets, apis, func(): return not cnet.world_paused, 2000)
+	check(not cnet.world_paused and (pauses["client"] as Array).back() == [false, ""], "co-op: the client is told the world runs again")
+	hnet.set_world_paused(true)
 	cnet.stop()
 	_coop_pump(nets, apis, func(): return authority.away.has(pid), 4000)
 	hnet.stop()
 	_coop_settle(nets, apis, 3)
 	check(not hnet.online() and not authority.players.has(pid), "co-op: stopping the host sets every client player aside")
+	check(not hnet.world_paused and (pauses["host"] as Array).back() == [false, ""], "co-op: stopping the host lifts its pause")
 	authority.away.erase(pid)
 	hview.queue_free()
 	set_multiplayer(null, hroot.get_path())

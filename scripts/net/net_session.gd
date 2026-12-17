@@ -22,6 +22,8 @@ signal result_arrived(method: String, args: Array, res: Dictionary)
 ## Host and clients: another player did something visible (a swing, a scoop,
 ## a strike on a workpiece...): main plays their swing and its sounds.
 signal acted(pid: int, method: String, res: Dictionary, target: Dictionary)
+## Host and clients: the host paused or resumed the world for everyone.
+signal world_pause_changed(paused: bool, by: String)
 
 const DEFAULT_PORT := 7777
 const MAX_CLIENTS := 3          # 2-4 players with the host
@@ -44,6 +46,9 @@ var sync: NetSync
 var mode := ""                  # "", "host" or "client"
 var local_pid := 1
 var player_name := "Player"
+## The host paused the world for everyone (Block, question 88). Not saved.
+var world_paused := false
+var paused_by := ""
 var _peer_pid := {}             # host: ENet peer id -> player id (joined peers only)
 var _ignore_moves_until := {}   # host: pid -> msec (after a respawn)
 var _tick := 0.0
@@ -145,6 +150,28 @@ func _on_server_disconnected() -> void:
 	_drop("The host closed the game or the connection was lost.")
 
 
+## Host: pause or resume the world for everyone. Main stops the scene tree
+## on the signal; while paused the host runs no client calls or moves.
+func set_world_paused(p: bool) -> bool:
+	if mode != "host" or p == world_paused:
+		return false
+	world_paused = p
+	paused_by = str(authority.players[1].get("name", "The host")) if p else ""
+	print("[co-op] ", "World paused by the host." if p else "World resumed.")
+	flush(false)
+	for peer in _peer_pid:
+		_h_paused.rpc_id(peer, p, paused_by)
+	world_pause_changed.emit(p, paused_by)
+	return true
+
+
+func _clear_pause() -> void:
+	if world_paused:
+		world_paused = false
+		paused_by = ""
+		world_pause_changed.emit(false, "")
+
+
 func stop() -> void:
 	if mode == "host":
 		for pid in _peer_pid.values():
@@ -157,6 +184,7 @@ func stop() -> void:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = null
 	mode = ""
+	_clear_pause()
 
 
 func _drop(reason: String) -> void:
@@ -258,6 +286,8 @@ func _c_hello(p_name: String, protocol: int, save_version: int) -> void:
 	var pk := NetSync.pack(snap)
 	_h_welcome.rpc_id(peer, pid, pk[0], pk[1])
 	_peer_pid[peer] = pid
+	if world_paused:
+		_h_paused.rpc_id(peer, true, paused_by)
 	_announce("%s joined the game." % player_name_clean)
 
 
@@ -278,6 +308,9 @@ func _c_request(method: String, args: Array) -> void:
 	if not _peer_pid.has(peer):
 		return
 	var pid: int = _peer_pid[peer]
+	if world_paused:
+		_h_result.rpc_id(peer, method, args, {"ok": false, "reason": "paused"})
+		return
 	if not ReplicaAuthority.args_ok(method, args) or not authority.players.has(pid):
 		_h_result.rpc_id(peer, method, args, {"ok": false, "reason": "refused"})
 		return
@@ -313,7 +346,7 @@ func _c_move(pos: Vector3, yaw: float) -> void:
 	var pid: int = _peer_pid[peer]
 	if not authority.players.has(pid) or Time.get_ticks_msec() < int(_ignore_moves_until.get(pid, 0)):
 		return
-	if not pos.is_finite():
+	if not pos.is_finite() or world_paused:
 		return
 	authority.update_player_position(pid, pos)
 	authority.update_player_facing(pid, yaw)
@@ -408,6 +441,13 @@ func _h_result(method: String, args: Array, res: Dictionary) -> void:
 func _h_act(pid: int, method: String, res: Dictionary, target: Dictionary) -> void:
 	if pid != local_pid:
 		acted.emit(pid, method, res, target)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _h_paused(p: bool, by: String) -> void:
+	world_paused = p
+	paused_by = by if p else ""
+	world_pause_changed.emit(p, paused_by)
 
 
 @rpc("authority", "call_remote", "reliable")
