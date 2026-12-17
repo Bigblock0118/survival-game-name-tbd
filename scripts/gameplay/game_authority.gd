@@ -30,6 +30,7 @@ var away := {}
 var work := {}             # persistent world workpieces, e.g. "cut:x,y,z" -> swings done
 var grass := TallGrass.new_state()   # pulled tall grass stands (see TallGrass)
 var trails := Trails.new_state()   # ground worn by walkers (see Trails)
+var beams := {}   # beam id -> placed beam or rafter run (see Beams)
 ## Granular slumping (Settling): cells to check in the next wave.
 var _settle_next := {}     # Vector3i -> true
 var flow := {}             # Vector3i block -> game hour water flows into it (WaterFlow)
@@ -851,7 +852,7 @@ func to_save() -> Dictionary:
 	settle_all()
 	return {"players": players.duplicate(true), "work": work.duplicate(), "cured_until": cured_until,
 		"survived_until": survived_until, "grass": TallGrass.to_save(grass), "trails": Trails.to_save(trails), "flow": WaterFlow.to_save(flow),
-		"floated_until": floated_until, "away": away.duplicate(true)}
+		"floated_until": floated_until, "away": away.duplicate(true), "beams": beams.duplicate(true)}
 
 
 func from_save(d: Dictionary) -> void:
@@ -864,6 +865,7 @@ func from_save(d: Dictionary) -> void:
 	flow = WaterFlow.from_save(d.get("flow"))
 	floated_until = float(d.get("floated_until", -1.0))
 	away = (d.get("away", {}) as Dictionary).duplicate(true)
+	beams = (d.get("beams", {}) as Dictionary).duplicate(true)
 	world.take_edits()
 	_settle_next = {}
 	for pid in players:

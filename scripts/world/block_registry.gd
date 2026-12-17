@@ -20,7 +20,7 @@ const SUBDIV := 255
 const IDENTITY_MAX := 64
 const HARVEST := {"none": 0, "soil": 1, "stone": 2, "unbreakable": 3, "loose": 4}
 const TYPE_KEYS := ["name", "label", "solid", "harvest", "breaks_to", "toughness", "yields", "falls", "repose", "side_as",
-	"color", "subdivides", "properties", "shape", "open_shape", "drops", "carries", "seals", "covers", "insulation"]
+	"color", "subdivides", "properties", "shape", "shape_by", "open_shape", "drops", "carries", "seals", "covers", "insulation"]
 const SHAPE_KEYS := ["boxes"]
 const UNKNOWN := "unknown"
 ## Quarter turns about the vertical axis for each facing value. Shape boxes
@@ -246,6 +246,14 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 				var sname: String = names[s]
 				var open := sname.contains("open=true")
 				var use := si
+				var by: Dictionary = bd.get("shape_by", {}) if typeof(bd.get("shape_by", {})) == TYPE_DICTIONARY else {}
+				for key in by:
+					var bi_ := shape_names.find(String(by[key]))
+					if bi_ <= 0:
+						errors.append("blocks.json: %s shape_by has unknown shape '%s'" % [tn, str(by[key])])
+					elif _has_values(sname, String(key)):
+						use = bi_
+						break
 				var osh := String(bd.get("open_shape", ""))
 				if osh != "":
 					var oi := shape_names.find(osh)
@@ -296,8 +304,23 @@ static func _box_index(state_boxes: Array) -> Array:
 	return [first, count, flat]
 
 
-## Quarter turns for a state name's facing property (0 when it has none).
+## Does state name sname have every "property=value" in want ("a=b,c=d")?
+static func _has_values(sname: String, want: String) -> bool:
+	var i := sname.find("[")
+	if i < 0:
+		return false
+	var have := sname.substr(i + 1, sname.length() - i - 2).split(",")
+	for pv in want.split(","):
+		if not have.has(pv.strip_edges()):
+			return false
+	return true
+
+
+## Quarter turns for a state name's facing property (0 when it has none). A
+## beam's axis=x is one turn (shapes are written along z).
 static func _turns_of(sname: String) -> int:
+	if sname.contains("axis=x"):
+		return 1
 	var i := sname.find("facing=")
 	if i < 0:
 		return 0

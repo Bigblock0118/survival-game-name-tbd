@@ -20,6 +20,9 @@ extends RefCounted
 ## view). A type with 'half' is two blocks tall (doors): both halves are
 ## placed, taken down and fall together, and the item is kept on the lower
 ## half. Opening and closing is in Doors.
+##
+## Beams and rafters (M5 PR 3) are placed, taken down and fall as whole runs:
+## place, take_down and settle forward them to Beams.
 
 const DATA_KEY := "item"
 
@@ -30,6 +33,8 @@ static func is_shape_item(item: String) -> bool:
 
 ## Place the selected shape item into the block in front of the aimed face.
 static func place(a: GameAuthority, pid: int, addr: String, item: String, target: Dictionary) -> Dictionary:
+	if Beams.is_run_state(ItemDefs.places_shape(item)):
+		return Beams.place(a, pid, addr, item, target)
 	var world := a.world
 	if target.get("kind", "") != "voxel":
 		return a._fail(pid, "Aim at the ground or a block face.")
@@ -127,6 +132,8 @@ static func take_down(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 	var s := world.get_block(b.x, b.y, b.z)
 	if not VoxelDefs.is_shape(s):
 		return a._fail(pid, "")
+	if Beams.is_run_state(s):
+		return Beams.take_down(a, pid, mc)
 	var center := Vector3(b) + Vector3(0.5, 0.5, 0.5)
 	if not a._in_reach(pid, center):
 		return a._fail(pid, "Too far away.")
@@ -162,6 +169,8 @@ static func settle(a: GameAuthority, c: Vector3i) -> bool:
 	var world := a.world
 	var b := GameAuthority.block_of(c)
 	var s := world.get_block(b.x, b.y, b.z)
+	if VoxelDefs.is_shape(s) and Beams.is_run_state(s):
+		return Beams.settle(a, b)
 	if not VoxelDefs.is_shape(s) or supported(world, b):
 		return false
 	b = base_block(world, b, s)
