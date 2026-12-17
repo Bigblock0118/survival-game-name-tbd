@@ -24,5 +24,23 @@ set CLAUDE_CODE_DISABLE_AUTO_MEMORY=1
 if "%LEAN%"=="1" set CLAUDE_CODE_DISABLE_CLAUDE_MDS=1
 
 cd /d "%~dp0"
-claude --append-system-prompt "You are a small local model working on this Godot 4.8 GDScript game. Before your first edit, read CONVENTIONS.md and follow it. Work in small steps, read a file before editing it, run the smoke test after each change, and ask before committing or pushing."
+
+rem Guardrails (docs\local_ai.md, "Guardrails"): the git hooks in .githooks
+rem refuse commits on main, stray top-level files, pushes to main and pushes
+rem that fail the smoke test; the settings file blocks git commands that would
+rem get round them and asks before every commit, push, merge or pull.
+git config core.hooksPath .githooks
+set BRANCH=
+for /f "delims=" %%b in ('git rev-parse --abbrev-ref HEAD') do set BRANCH=%%b
+if /i "%BRANCH%"=="main" goto onmain
+if /i "%BRANCH%"=="master" goto onmain
+
+claude --settings .claude\local_ai_settings.json --append-system-prompt "You are a small local model working on this Godot 4.8 GDScript game. Before your first edit, read CONVENTIONS.md and follow it. Work in small steps, read a file before editing it, run the smoke test after each change, and ask before committing or pushing. Never commit or push to main, never change git config, never use --no-verify, and never add notes, logs or helper scripts to the repository. Before fixing a bug, grep for the function you think is missing or wrong and confirm the cause."
 endlocal
+goto :eof
+
+:onmain
+echo You are on main. The local model only works on a branch:
+echo   git pull ^&^& git checkout -b yourname/short-topic
+endlocal
+exit /b 1
