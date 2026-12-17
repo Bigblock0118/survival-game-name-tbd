@@ -992,7 +992,7 @@ Raised by the texture work:
 
 18. **Texture filtering:** answered by Block (2026-12-17): **smooth** (linear with mipmaps, as built), following "not pure pixel art" in Block's style guide.
 19. **Shader files:** the block textures need a `.gdshader` file (Godot's own shading language), and the game now has six (blocks, water, fire flame, trees and plants, logs, built pieces). It is not a plugin, module or extension, but the "pure GDScript" rule is under "Leave alone", so both developers have to agree. **Block agrees (2026-12-17): shader files are allowed**, as part of the project like scenes. Waiting for Kyle; the rule in `CLAUDE.md` stays unchanged until he agrees.
-20. **Where texture data lives:** `data/textures.json` maps block names to images for now. Should it fold into the block definitions when the "Block data" rework (13) moves block types into `data/`?
+20. **Where texture data lives:** answered by Block (2026-12-17): **keep `data/textures.json` separate** (as built): `data/blocks.json` says what a block is and `data/textures.json` what it looks like, alongside the art for items, plants and creatures.
 
 Raised by tall grass (asked for by Block; the first draft uses the provisional answer in brackets):
 
