@@ -519,7 +519,7 @@
 					"id": "storage",
 					"title": "Storage",
 					"text": [
-						"Every container is a grid of slots. Containers you wear go on your back; others are set down: right-click one onto the ground and it keeps its contents. Press E to open it above your own inventory, right-click to put the held stack in, and use \"Pick it up\" to take it back (big ones only when empty).",
+						"Every container is a grid of slots. Containers you wear go on your back; others are set down: right-click one onto the ground and it keeps its contents. Press E to open it above your own inventory, right-click to put the held stack in (any item; food goes in rather than being eaten), and use \"Pick it up\" to take it back (big ones only when empty).",
 						"[b]Placed storage:[/b] a {item:storage_basket}, a {item:plank_box} (planks split from raw timber with wooden wedges and a mallet), a {item:bark_box} (keeps food longer, more so sealed with pitch) and a {recipe:raised_cache} on a pole tripod that no animal can reach.",
 						"[b]Storage pits:[/b] dig a hole at least half a block deep, walled in on every side, and right-click birch bark or cut grass onto its floor to line it. The cool ground keeps food longer. Food keeps longest in a {entry:cellars|cellar}.",
 						"Animals raid food left alone: see {entry:raiders|raiders}."

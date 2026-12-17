@@ -131,6 +131,7 @@ func _run() -> void:
 	_test_smokehouses(_find_flat_site(380, 200))
 	load("res://tests/smoke_lights.gd").run(self, _find_flat_site(420, 220))
 	load("res://tests/smoke_guide.gd").run(self)
+	load("res://tests/smoke_storage_place.gd").run(self, _find_flat_site(440, 160))
 	report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(site) + Vector3(40, 0, 40), 200)
 	_test_heavy_digging(site)
 	_test_async_remesh(site)
