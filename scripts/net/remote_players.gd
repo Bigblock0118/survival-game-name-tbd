@@ -3,13 +3,15 @@ extends Node3D
 ## Co-op: draws every other player (M6 co-op playtest). Each is a PlayerModel
 ## in what they wear, with their body, eased toward where the authority (or
 ## the host's updates, on a client) says they stand, and their name above
-## them in their map colour. Visual only: nothing here changes state.
+## them in their map colour. What they hold is drawn in their right hand
+## (HeldModels), and `swing()` swings that arm when they work (NetSession's
+## `acted`). Visual only: nothing here changes state.
 
 const EASE := 12.0
 
 var authority: GameAuthority
 var local_pid := 1
-var _shown := {}   # pid -> {"node": Node3D, "key": String}
+var _shown := {}   # pid -> {"node": Node3D, "key": String, "held": String}
 
 
 func setup(a: GameAuthority) -> void:
@@ -39,6 +41,11 @@ func _process(delta: float) -> void:
 			s = {"node": _build(pid, p, inv, body), "key": key}
 			(s["node"] as Node3D).position = at
 			_shown[pid] = s
+		var held = Inventory.held(inv)
+		var held_id: String = "" if held == null else str(held["item"])
+		if held_id != str(s.get("held", "-")):
+			s["held"] = held_id
+			_set_held(s["node"], held_id)
 		var n: Node3D = s["node"]
 		var target: Vector3 = p["pos"]
 		n.position = target if n.position.distance_to(target) > 4.0 else n.position.lerp(target, clampf(delta * EASE, 0.0, 1.0))
@@ -50,10 +57,52 @@ func _process(delta: float) -> void:
 		model.position.y = 0.15 if asleep else 0.0
 
 
+## The right hand's holder under the elbow (PlayerModel's rig).
+static func _hand(root: Node3D) -> Node3D:
+	return root.get_node_or_null("PlayerModel/hips/torso/shoulder_r/elbow_r/held")
+
+
+func _set_held(root: Node3D, item_id: String) -> void:
+	var hand := _hand(root)
+	if hand == null:
+		return
+	for c in hand.get_children():
+		c.queue_free()
+	if item_id == "":
+		return
+	var model := HeldModels.build(item_id, PlayerModel.material)
+	if model != null:
+		hand.add_child(model)
+
+
+## Swing `pid`'s right arm once: up in front, then down (a strike).
+func swing(pid: int) -> void:
+	var s: Dictionary = _shown.get(pid, {})
+	if s.is_empty():
+		return
+	var sh: Node3D = (s["node"] as Node3D).get_node_or_null("PlayerModel/hips/torso/shoulder_r")
+	if sh == null:
+		return
+	var tw := sh.create_tween()
+	tw.tween_property(sh, "rotation:x", -2.0, 0.12)
+	tw.tween_property(sh, "rotation:x", -0.5, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(sh, "rotation:x", 0.0, 0.25)
+
+
 func _build(pid: int, p: Dictionary, inv: Dictionary, body: String) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Player%d" % pid
-	root.add_child(PlayerModel.build(Inventory.worn_ids(inv), Callable(), body))
+	var model := PlayerModel.build(Inventory.worn_ids(inv), Callable(), body)
+	root.add_child(model)
+	var el: Node3D = model.get_node_or_null("hips/torso/shoulder_r/elbow_r")
+	if el != null:
+		# Held tools are modelled pointing ahead of the camera; turned so they
+		# point forward out of the hanging hand.
+		var hand := Node3D.new()
+		hand.name = "held"
+		hand.position = Vector3(0, -0.31, 0.02)
+		hand.rotation_degrees = Vector3(90, 0, 0)
+		el.add_child(hand)
 	var tag := Label3D.new()
 	tag.text = str(p.get("name", "Player %d" % pid))
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED

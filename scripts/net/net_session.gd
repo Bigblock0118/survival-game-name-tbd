@@ -19,6 +19,9 @@ signal joined(pid: int)
 signal left(reason: String)
 ## Client: the host's answer to a forwarded call.
 signal result_arrived(method: String, args: Array, res: Dictionary)
+## Host and clients: another player did something visible (a swing, a scoop,
+## a strike on a workpiece...): main plays their swing and its sounds.
+signal acted(pid: int, method: String, res: Dictionary, target: Dictionary)
 
 const DEFAULT_PORT := 7777
 const MAX_CLIENTS := 3          # 2-4 players with the host
@@ -26,6 +29,10 @@ const PROTOCOL := 1             # bump when the messages change
 const TICK_S := 0.1             # reliable deltas, 10 per second
 const FAST_S := 1.0 / 15.0      # positions and animals, 15 per second
 const CLIENT_RATE_SLACK := 0.75   # see GameAuthority._rate_ok
+## Calls the other players see as a swing of the arm (and hear, for swings
+## and scoops at a target).
+const ACTIONS := ["request_swing", "request_scoop", "request_place", "request_throw",
+	"request_craft_strike", "request_craft_weave", "request_map_stroke"]
 
 var world: VoxelWorld
 var entities: EntityManager
@@ -276,7 +283,23 @@ func _c_request(method: String, args: Array) -> void:
 		return
 	var res = authority.callv(method, [pid] + args)
 	flush(false)
-	_h_result.rpc_id(peer, method, args, res if typeof(res) == TYPE_DICTIONARY else {"ok": true})
+	var rd: Dictionary = res if typeof(res) == TYPE_DICTIONARY else {"ok": true}
+	_h_result.rpc_id(peer, method, args, rd)
+	if ACTIONS.has(method):
+		var tgt: Dictionary = args[args.size() - 1] if not args.is_empty() and typeof(args[args.size() - 1]) == TYPE_DICTIONARY else {}
+		host_action(pid, method, rd, tgt)
+
+
+## Host: tell everyone but `pid` itself that `pid` did something visible.
+## Main calls it for the host's own swings; _c_request for the clients'.
+func host_action(pid: int, method: String, res: Dictionary, target: Dictionary) -> void:
+	if mode != "host" or res.get("reason", "") == "rate":
+		return
+	if pid != local_pid:
+		acted.emit(pid, method, res, target)
+	for peer in _peer_pid:
+		if _peer_pid[peer] != pid:
+			_h_act.rpc_id(peer, pid, method, res, target)
 
 
 ## Host: where a client's player stands and faces.
@@ -379,6 +402,12 @@ func _h_result(method: String, args: Array, res: Dictionary) -> void:
 	if not _pending.is_empty():
 		_pending.pop_front()
 	result_arrived.emit(method, args, res)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _h_act(pid: int, method: String, res: Dictionary, target: Dictionary) -> void:
+	if pid != local_pid:
+		acted.emit(pid, method, res, target)
 
 
 @rpc("authority", "call_remote", "reliable")
