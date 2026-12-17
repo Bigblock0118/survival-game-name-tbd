@@ -130,6 +130,7 @@ func _run() -> void:
 	_test_review_fixes()
 	_test_trails(_find_flat_site(360, 360))
 	_test_answered_grass()
+	_test_answered_crafting(_find_flat_site(400, 100))
 	_test_coop(_find_flat_site(380, 380))
 	report["memory_static_mb"] = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 	print("")
@@ -2892,6 +2893,11 @@ func _test_hud() -> void:
 	Units.set_imperial(false, false)
 	var v := Survival.new_vitals()
 	var need := Survival.comfort_c(v)
+	check(HUD.load_text(12.44, 1.0, true, 30.0) == "Load 12.4 kg / 30 kg  (light)", "the load bar's label shows the exact weight and the heaviest load (Q2)")
+	Units.set_imperial(true, false)
+	check(HUD.load_text(10.0, 0.8, false, 30.0).begins_with("Load 22.0 lb / 66 lb") and HUD.load_text(10.0, 0.8, false, 30.0).contains("no sprint"),
+		"the load label follows the units setting (%s)" % HUD.load_text(10.0, 0.8, false, 30.0))
+	Units.set_imperial(false, false)
 	var cold := HudStatus.badges(v, need - 5.0, {})
 	check(cold.size() == 1 and str(cold[0][0]) == "Losing heat" and str(cold[0][2]).contains(Units.temp(need, 0)),
 		"felt air below what you need shows a Losing heat badge with the needed temperature (%s)" % str(cold))
@@ -7671,6 +7677,12 @@ func _test_coop(site: Vector3i) -> void:
 	check(not main_src.is_empty() and not main_src.contains("authority.players[1]"), "main.gd reads its own player (local_pid), never a literal player 1")
 	print("-- co-op (M6 playtest)")
 	check(ReplicaAuthority.args_ok("request_swing", [{}]), "co-op: the host accepts a forwarded swing")
+	var unforwarded := []
+	for m in (authority.get_script() as Script).get_script_method_list():
+		var mn := str(m["name"])
+		if mn.begins_with("request_") and not ReplicaAuthority.FORWARDED.has(mn):
+			unforwarded.append(mn)
+	check(unforwarded.is_empty(), "co-op: every request_* is forwarded by ReplicaAuthority (missing: %s)" % ", ".join(unforwarded))
 	check(not ReplicaAuthority.args_ok("_die", ["x"]) and not ReplicaAuthority.args_ok("request_swing", [3])
 		and not ReplicaAuthority.args_ok("request_drop", ["hotbar:0", 1]), "co-op: the host refuses calls off the list, wrong types and wrong counts")
 	check(Maps.player_color(1) != Maps.player_color(2) and Maps.player_color(2) != Maps.player_color(3),
@@ -7835,6 +7847,25 @@ func _test_coop(site: Vector3i) -> void:
 	authority.vitals(pid)["water"] = 55.0
 	_coop_settle(nets, apis)
 	check(absf(float(cauth.vitals(pid)["water"]) - 55.0) < 0.001, "co-op: the client's meters come from the host")
+	# Host pause (Block, question 88): everyone is told, and the host runs nothing for clients.
+	var pauses := {"host": [], "client": []}
+	hnet.world_pause_changed.connect(func(p, by): (pauses["host"] as Array).append([p, by]))
+	cnet.world_pause_changed.connect(func(p, by): (pauses["client"] as Array).append([p, by]))
+	check(not cnet.set_world_paused(true) and not cnet.world_paused, "co-op: a client can't pause the world")
+	check(hnet.set_world_paused(true) and hnet.world_paused, "co-op: the host pauses the world for everyone")
+	_coop_pump(nets, apis, func(): return cnet.world_paused, 2000)
+	check(cnet.world_paused and cnet.paused_by == "Block" and (pauses["client"] as Array).back() == [true, "Block"],
+		"co-op: the client is told the host paused, and who did")
+	(got["results"] as Array).clear()
+	var items_before := entities.of_type("item").size()
+	cauth.request_drop(pid, "hotbar:0", 1, stand + Vector3(1, 0, 1))
+	_coop_pump(nets, apis, func(): return not (got["results"] as Array).is_empty(), 2000)
+	check(not (got["results"] as Array).is_empty() and str(got["results"].back()[1].get("reason", "")) == "paused"
+		and entities.of_type("item").size() == items_before, "co-op: while paused the host refuses a client's call")
+	cauth.update_player_position(pid, stand + Vector3(0, 0, 2))
+	_coop_settle(nets, apis)
+	check((authority.players[pid]["pos"] as Vector3).distance_to(stand) < 0.01, "co-op: while paused a client's player stays where it was")
+	cauth.update_player_position(pid, stand)
 	# Leaving and rejoining: the character is kept aside, then given back.
 	cnet.stop()
 	_coop_pump(nets, apis, func(): return authority.away.has(pid), 4000)
@@ -7848,12 +7879,18 @@ func _test_coop(site: Vector3i) -> void:
 		"co-op: rejoining under the same name gives the same player back, with what they carried")
 	check(_coop_entity_mismatches(entities, cents) == 0 and cworld.checksum() == world.checksum(),
 		"co-op: after rejoining, the client's world and entities match the host's again")
-	# A second client with the same name is refused while the first plays.
+	_coop_pump(nets, apis, func(): return cnet.world_paused, 2000)
+	check(cnet.world_paused, "co-op: a player who joins a paused game is told it is paused")
+	check(hnet.set_world_paused(false), "co-op: the host resumes the world")
+	_coop_pump(nets, apis, func(): return not cnet.world_paused, 2000)
+	check(not cnet.world_paused and (pauses["client"] as Array).back() == [false, ""], "co-op: the client is told the world runs again")
+	hnet.set_world_paused(true)
 	cnet.stop()
 	_coop_pump(nets, apis, func(): return authority.away.has(pid), 4000)
 	hnet.stop()
 	_coop_settle(nets, apis, 3)
 	check(not hnet.online() and not authority.players.has(pid), "co-op: stopping the host sets every client player aside")
+	check(not hnet.world_paused and (pauses["host"] as Array).back() == [false, ""], "co-op: stopping the host lifts its pause")
 	authority.away.erase(pid)
 	hview.queue_free()
 	set_multiplayer(null, hroot.get_path())
@@ -8354,3 +8391,94 @@ func _test_answered_grass() -> void:
 	TallGrass._prune(authority)
 	check(not authority.grass["strain"].has(Vector2i(b3.x, b3.z)), "a stand left to grow back fully recovers")
 	world.set_block(b2.x, b2.y, b2.z, VoxelDefs.GRASS)
+
+
+## Answered roadmap questions (Block, 2026-12-17): Q1 quarried chert
+## nodules, Q4 broken hafted tools leave their surviving part, Q16 abandoned
+## assembly gives every part back unchanged.
+func _test_answered_crafting(site: Vector3i) -> void:
+	print("-- answered questions: quarried nodules, broken tools, abandoned work")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the crafting answers")
+	# Q1: break a few chert blocks cell by cell with a hammerstone.
+	_clear_inv()
+	var nodules := 0
+	var rubble := 0
+	for bx in 6:
+		var b := site + Vector3i(bx, 0, 0)
+		world.set_block(b.x, b.y, b.z, VoxelDefs.CHERT)
+		_stand(Vector3(b.x + 0.5, b.y + 1.0, b.z + 1.8))
+		for ci in VoxelDefs.MICRO_CELLS:
+			var c := b * 2 + VoxelDefs.cell_coords(ci)
+			var guard := 0
+			var r := {}
+			while world.get_micro(c.x, c.y, c.z) == VoxelDefs.CHERT and guard < 20:
+				r = _swing("hammerstone", _cell(c))
+				guard += 1
+			if world.get_micro(c.x, c.y, c.z) == VoxelDefs.CHERT_RUBBLE:
+				rubble += 1
+			if str(r.get("quarried", "")) == "chert_nodule":
+				nodules += 1
+	var got := authority.count_item(1, "chert_nodule") + entities.of_type("item").filter(func(e): return e.get("item", "") == "chert_nodule").size()
+	check(nodules > 0 and nodules < 48 and got >= nodules, "breaking 48 chert cells sometimes frees a nodule (%d) and leaves rubble (%d)" % [nodules, rubble])
+	_stand(Vector3(site.x + 0.5, site.y + 1.0, site.z + 4.5))
+	var lime := site + Vector3i(0, 0, 3)
+	world.set_block(lime.x, lime.y, lime.z, VoxelDefs.LIMESTONE)
+	var lr := {}
+	for i in 30:
+		lr = _swing("hammerstone", _cell(lime * 2 + Vector3i(0, 1, 0)))
+		if lr.get("completed", false):
+			break
+	check(lr.get("completed", false) and str(lr.get("quarried", "")) == "", "limestone gives no nodules")
+	# Q4: a hafted axe that breaks leaves its haft or its head.
+	var left := {}
+	var always := true
+	var oak := true
+	for i in 40:
+		var axe := Quality.make_stack("hafted_stone_axe", 1, [{}, {"material": "oak", "condition": "seasoned"}])
+		axe["dur"] = 1
+		axe["q"] = 40.0 + i * 0.5   # varies the seeded roll
+		var res := {"ok": true}
+		var inv := authority.inventory(1)
+		inv["hotbar"][0] = axe
+		inv["sel"] = 0
+		authority._wear_held(1, "hafted_stone_axe", -1, res)
+		var st = inv["hotbar"][0]
+		always = always and res.get("broke", "") == "hafted_stone_axe" and st != null
+		if st != null:
+			left[st["item"]] = int(left.get(st["item"], 0)) + 1
+			if st["item"] == "haft":
+				oak = oak and st["state"]["parts"][0]["material"] == "oak"
+	check(always, "a broken hafted axe always leaves a part")
+	check(oak, "the surviving haft is the oak it was made from")
+	check(left.has("haft") and left.has("stone_axe_head") and int(left["haft"]) > int(left["stone_axe_head"]),
+		"it usually leaves the haft (%d) and sometimes the head (%d)" % [int(left.get("haft", 0)), int(left.get("stone_axe_head", 0))])
+	var stick := Quality.make_stack("digging_stick_refined")
+	stick["dur"] = 1
+	authority.inventory(1)["hotbar"][0] = stick
+	var r1 := {"ok": true}
+	authority._wear_held(1, "digging_stick_refined", -1, r1)
+	check(r1.get("broke", "") != "" and authority.inventory(1)["hotbar"][0] == null, "a one-piece tool leaves nothing")
+	# Q16: abandoning a half-hafted axe gives back the head and the haft as they went in.
+	_clear_inv()
+	var top := _top_target(site + Vector3i(3, 0, 2))
+	_stand(Vector3(site.x + 3.5, site.y + 1.0, site.z + 3.5))
+	var head := Quality.make_stack("stone_axe_head")
+	head["q"] = 77.0
+	var haft := Quality.make_stack("haft")
+	haft["q"] = 63.0
+	authority.give_stack(1, head)
+	authority.give_stack(1, haft)
+	_select("stone_axe_head")
+	var w := authority.request_place(1, "", top)
+	var id: int = w.get("id", -1)
+	_hold_last("chert_flake")
+	for i in 4:
+		tick(5000)
+		authority.request_swing(1, {"kind": "entity", "id": id})
+	check(authority.count_item(1, "haft") == 0 and int(entities.get_entity(id).get("stage", 0)) == 1, "the socket is carved and the haft taken")
+	var ab := authority.request_craft_take_back(1, id)
+	var back := {}
+	for pair in Inventory.stacks(authority.inventory(1)):
+		back[pair[1]["item"]] = float(pair[1]["q"])
+	check(ab.get("action", "") == "abandon" and not entities.entities.has(id) and _approx(float(back.get("stone_axe_head", 0)), 77.0)
+		and _approx(float(back.get("haft", 0)), 63.0), "abandoning gives the head (q77) and haft (q63) back unchanged")

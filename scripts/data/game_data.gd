@@ -1051,6 +1051,19 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 		var cl: Dictionary = d.get("clothing", {})
 		if not d.has("wear") or float(cl.get("comfort_c", -1.0)) < 0.0 or not (float(cl.get("wet_keep", -1.0)) >= 0.0 and float(cl.get("wet_keep", -1.0)) <= 1.0):
 			_err.call(w, "clothing needs a wear slot and clothing {comfort_c >= 0, wet_keep 0-1}")
+	if d.has("quarried"):
+		var qd: Dictionary = d["quarried"]
+		if str(qd.get("from", "")) == "" or float(qd.get("chance", 0.0)) <= 0.0 or float(qd.get("chance", 0.0)) > 1.0:
+			_err.call(w, "quarried needs a block type 'from' and a chance in (0, 1]")
+	if d.has("breaks_leave"):
+		var leave_sum := 0.0
+		for opt in d["breaks_leave"]:
+			leave_sum += float(opt.get("chance", 0.0))
+			if not (db["items"] as Dictionary).has(str(opt.get("item", ""))) or int(opt.get("part", -1)) < 0 \
+					or int(opt.get("part", -1)) >= (d.get("parts", []) as Array).size() or float(opt.get("chance", 0.0)) <= 0.0:
+				_err.call(w, "breaks_leave entries need an item, a part index of this item and a chance above 0")
+		if leave_sum > 1.0001:
+			_err.call(w, "breaks_leave chances add up to more than 1")
 	if d.has("dig"):
 		var dg: Dictionary = d["dig"]
 		if not TreeLogic.SPECIES.has(dg.get("near", "")) or float(dg.get("radius_m", 0.0)) <= 0.0 or int(dg.get("per_tree", 0)) < 1 or (d.get("parts", []) as Array).is_empty():

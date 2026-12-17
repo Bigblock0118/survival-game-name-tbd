@@ -189,7 +189,7 @@ Asked for by Block (2026-12-16): a minimal listen-server co-op for 2–4 players
 - Joining sends the host's save data; after that the host sends changes ten times a second (entities by id, edited chunks, players, work in progress, tall grass, trails) and positions, animals and the clock fifteen times a second.
 - Other players appear as their player model in their clothes, with their name in their map colour.
 - Each name keeps its player id: leave and rejoin and you get your character back. A player who left is kept aside in the save.
-- Only the host saves (the autosave every 5 minutes includes everyone). Online, Esc doesn't pause the world.
+- Only the host saves (the autosave every 5 minutes includes everyone). Online, your own Esc menu doesn't pause the world, but the host's Esc menu has "Pause for everyone" (Block, question 88): the world stops for all, and the others see who paused it.
 - Other players hold their tool in their right hand; when they swing, scoop, place or work a workpiece, their arm swings and you hear and see the hit.
 - Tests: 33 smoke checks run a host and a client over real ENet on loopback in one process. Not yet tried with several real machines; that is the next step (see ROADMAP M6).
 

@@ -54,7 +54,7 @@
 					"title": "Laying stock down (workpieces)",
 					"text": [
 						"Crafting happens in the world. Select craft stock on the hotbar (a stick, nodule, raw timber, nettle stalks, bark or an axe head) and right-click it onto a rock, a stump, a log or the ground. It becomes a [b]workpiece[/b].",
-						"Press E on the workpiece and choose what to make. Until you start working it, \"Pick it back up\" returns the stock. Once you start, you can only abandon it.",
+						"Press E on the workpiece and choose what to make. Until you start working it, \"Pick it back up\" returns the stock. Once you start, abandoning it takes assembly, repair or weaving apart and gives back everything it used, unchanged; abandoned knapping or carving is lost.",
 						"[b]The surface matters.[/b] Stone is best for knapping, wood for carving. The ground works for everything, at lower quality.",
 						"{auto:surfaces}"
 					]
@@ -150,7 +150,7 @@
 					"title": "Tool wear",
 					"text": [
 						"Every swing that does work wears the tool a little. Stone wears tools faster than soil. The number on a tool's slot is the uses left; better quality means more uses.",
-						"When a tool reaches 0 it breaks and is gone. Before that, a worn stone edge or wooden point can be {entry:repair|re-edged}: it comes back at full durability, a little worse each time."
+						"When a tool reaches 0 it breaks. A one-piece tool is gone; a hafted tool usually leaves its haft or handle, or sometimes its head, to haft again. Before that, a worn stone edge or wooden point can be {entry:repair|re-edged}: it comes back at full durability, a little worse each time."
 					]
 				}
 			]
@@ -382,7 +382,7 @@
 		"smouldering_amadou": "Right-click amadou onto a burning or glowing fire: it catches an ember that keeps for a few game hours. Right-click it onto laid tinder to light the fire without a drill.",
 		"stick": "Fallen under trees: look around the trunks. Felling a tree drops more from its crown. Deadwood is sound; punky (half-rotten) sticks score lower.",
 		"hammerstone": "Rounded stones along the stream banks. Granite or limestone; weathered ones score lower.",
-		"chert_nodule": "Nodules lying on the limestone hill east of the start. Sound ones knap best; flawed ones fracture more often.",
+		"chert_nodule": "Nodules lying on the limestone hill east of the start, or freed now and then by breaking chert rock with a hammerstone. Sound ones knap best; flawed ones fracture more often.",
 		"nettle_stalks": "Nettle patches grow on grass about {m:5} to {m:14} from the stream. Press E on a patch to gather 4 fresh stalks (and 2 {item:nettle_tops}). A picked patch grows back in about four game days.",
 		"nettle_tops": "Gathered with the stalks from a nettle patch (E). A young patch gives just a top, the most tender eating, but no stalks. Raw tops sting: boil them in a bark pot or tub first.",
 		"nettle_tops_boiled": "Boil {item:nettle_tops} in a bark pot or tub (see {entry:boiling|boiling}).",
@@ -408,7 +408,7 @@
 		"clay": "Loosen clay with a good digging stick, then scoop it up.",
 		"granite_rubble": "Break granite with a hammerstone, then scoop up the rubble.",
 		"limestone_rubble": "Break limestone with a hammerstone, then scoop up the rubble.",
-		"chert": "Break chert rock with a hammerstone, then scoop up the fragments. Knappable nodules only come from the surface for now.",
+		"chert": "Break chert rock with a hammerstone, then scoop up the fragments. About one cell in five also frees a sound nodule worth knapping.",
 		"sod_block": "Cut out an intact grass block with a wooden spade.",
 		"dirt_block": "Cut out an intact dirt block with a wooden spade.",
 		"fish_smoked": "Hang {item:fish_raw} on a {item:drying_rack} set up beside a burning or glowing fire (right next to it): it smokes instead of drying, in about 16 game hours of smoke, and then keeps about two months. Hardwood smoke (birch, oak) gives the best fish; resinous spruce or pine leaves it bitter, with less food value.",
