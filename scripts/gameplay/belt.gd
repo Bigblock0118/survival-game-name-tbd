@@ -6,7 +6,13 @@ extends RefCounted
 ## worn belt's stack under "hangs" (an Array of N stacks or null), so they
 ## travel with the belt like a basket's contents. Slot addresses "belt:i".
 ##
-## Only tools hang on a belt, one per hang point, each no heavier than the
+## Pouches (Block, Q45): a container item with a "pouch" block (bark, woven
+## grass or leather) also hangs on a loop. Its slots are the "pouch:N"
+## addresses, every hung pouch's slots in loop order (pouch_slots), and hold
+## only small items (unit weight up to the pouch's max_item_kg, no
+## containers). Quick-draw skips pouches.
+##
+## Only tools and pouches hang on a belt, one per hang point, each no heavier than the
 ## belt's max_kg. Quick-draw (X) swaps the next hung tool into your hand; what
 ## you held goes onto the belt in its place if it can hang, or into a free
 ## hang point, otherwise the draw is refused. Hung tools count as carried:
@@ -60,8 +66,8 @@ static func refuse(inv: Dictionary, st: Dictionary) -> String:
 		return "Wear a belt to hang tools on it."
 	var d := GameData.item(str(st["item"]))
 	var name: String = d.get("name", st["item"])
-	if str(d.get("category", "")) != "tool":
-		return "Only tools hang on a belt."
+	if str(d.get("category", "")) != "tool" and not is_pouch(str(st["item"])):
+		return "Only tools and pouches hang on a belt."
 	if Inventory.unit_weight(str(st["item"])) > max_kg(str(b["item"])):
 		return "%s is too heavy for the belt." % name
 	return ""
@@ -79,7 +85,7 @@ static func quick_draw(inv: Dictionary) -> String:
 	var j := -1
 	for k in h.size():
 		var idx := (start + k) % h.size()
-		if h[idx] != null:
+		if h[idx] != null and not is_pouch(str(h[idx]["item"])):
 			j = idx
 			break
 	if j < 0:
@@ -90,6 +96,8 @@ static func quick_draw(inv: Dictionary) -> String:
 		if why != "":
 			return why
 		var free := h.find(null)
+		if free < 0:
+			return "Your belt loops are full."
 		h[free] = held
 		inv["hotbar"][sel] = null
 		return ""
@@ -110,3 +118,37 @@ static func hung_ids(inv: Dictionary) -> Array:
 	for st in hangs(inv):
 		out.append("" if st == null else str(st["item"]))
 	return out
+
+
+static func is_pouch(item_id: String) -> bool:
+	return GameData.item(item_id).has("pouch")
+
+
+## Every slot of the pouches on the worn belt, as [loop, slot] pairs in loop
+## order: "pouch:N" is the Nth of these.
+static func pouch_slots(inv: Dictionary) -> Array:
+	var out := []
+	var h := hangs(inv)
+	for i in h.size():
+		var st = h[i]
+		if st == null or not is_pouch(str(st["item"])):
+			continue
+		for j in (st.get("contents", []) as Array).size():
+			out.append([i, j])
+	return out
+
+
+## Why `st` can't go into pouch slot n, or "".
+static func pouch_refuse(inv: Dictionary, n: int, st: Dictionary) -> String:
+	var ps := pouch_slots(inv)
+	if n < 0 or n >= ps.size():
+		return "No such slot."
+	var pouch: Dictionary = hangs(inv)[ps[n][0]]
+	var d := GameData.item(str(st["item"]))
+	var name: String = d.get("name", st["item"])
+	if d.has("container"):
+		return "A container doesn't go inside a pouch."
+	var lim := float((GameData.item(str(pouch["item"])).get("pouch", {}) as Dictionary).get("max_item_kg", 0.25))
+	if Inventory.unit_weight(str(st["item"])) > lim:
+		return "%s is too big for the pouch." % name
+	return ""

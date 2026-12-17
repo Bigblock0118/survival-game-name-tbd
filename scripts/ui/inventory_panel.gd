@@ -18,6 +18,8 @@ var _slots := {}            # addr -> ItemSlot
 var _back: ItemSlot
 var _pack_grid: GridContainer
 var _pack_title: Label
+var _pouch_grid: GridContainer   # slots of the pouches on the belt (Block, Q45)
+var _pouch_title: Label
 var _hotbar_row: HBoxContainer
 var _load: Label
 var _details: Label
@@ -113,6 +115,13 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_pack_grid.add_theme_constant_override("h_separation", 4)
 	_pack_grid.add_theme_constant_override("v_separation", 4)
 	pack_col.add_child(_pack_grid)
+	_pouch_title = _caption("Belt pouches")
+	pack_col.add_child(_pouch_title)
+	_pouch_grid = GridContainer.new()
+	_pouch_grid.columns = 6
+	_pouch_grid.add_theme_constant_override("h_separation", 4)
+	_pouch_grid.add_theme_constant_override("v_separation", 4)
+	pack_col.add_child(_pouch_grid)
 	# Hotbar.
 	left.add_child(_caption("Hotbar (1-6 to hold)"))
 	_hotbar_row = HBoxContainer.new()
@@ -198,6 +207,17 @@ func refresh() -> void:
 		for i in n:
 			_pack_grid.add_child(_new_slot("pack:%d" % i))
 	_pack_title.text = "Basket (%d slots)" % n if n > 0 else "No basket worn: put one on the Back slot"
+	# Pouch slots depend on the pouches hanging on the belt.
+	var pn := Belt.pouch_slots(inv).size()
+	if _pouch_grid.get_child_count() != pn:
+		for c in _pouch_grid.get_children():
+			_slots.erase((c as ItemSlot).addr)
+			c.free()
+		for i in pn:
+			_pouch_grid.add_child(_new_slot("pouch:%d" % i))
+	_pouch_title.text = "Belt pouches (%d slots, small items)" % pn
+	_pouch_title.visible = pn > 0
+	_pouch_grid.visible = pn > 0
 	_you.refresh(inv, authority.body_of(pid), EquipmentView.totals_text(authority.vitals(pid), Inventory.worn_stacks(inv)))
 	refresh_surroundings()
 	var sel := Inventory.selected_addr(inv)
