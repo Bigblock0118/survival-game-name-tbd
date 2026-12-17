@@ -179,10 +179,6 @@ func run(threaded: bool) -> void:
 		for i in ncols:
 			_gen_chunk_column(i)
 	var t1 := Time.get_ticks_usec()
-	world.heightmap.resize(world.size_blocks.x * world.size_blocks.z)
-	world.water_dist.resize(world.size_blocks.x * world.size_blocks.z)
-	world.water_flow.resize(world.size_blocks.x * world.size_blocks.z)
-	world.soil_ground.resize(world.size_blocks.x * world.size_blocks.z * 3)
 	_assemble(range(ncols))
 	var n := _noises()
 	_place_erratics(n)
@@ -403,23 +399,18 @@ func _channel_dist(x: float, z: float, river: FastNoiseLite, stream: FastNoiseLi
 	return best
 
 
+## Hand each worker's column data to the world (copies: packed arrays in a
+## Dictionary are shared by reference).
 func _assemble(indices: Array) -> void:
-	var w := world.size_blocks.x
 	for i in indices:
-		var cx: int = i % world.size_chunks.x
-		var cz: int = i / world.size_chunks.x
-		var hs: PackedInt32Array = _columns[i]["heights"]
-		var wd: PackedFloat32Array = _columns[i]["water_dist"]
-		var fl: PackedVector2Array = _columns[i]["water_flow"]
-		var gr: PackedByteArray = _columns[i]["grounds"]
-		for lz in 16:
-			for lx in 16:
-				var wi := (cx * 16 + lx) + (cz * 16 + lz) * w
-				for k in 3:
-					world.soil_ground[wi * 3 + k] = gr[(lx + lz * 16) * 3 + k]
-				world.heightmap[(cx * 16 + lx) + (cz * 16 + lz) * w] = hs[lx + lz * 16]
-				world.water_dist[(cx * 16 + lx) + (cz * 16 + lz) * w] = wd[lx + lz * 16]
-				world.water_flow[(cx * 16 + lx) + (cz * 16 + lz) * w] = fl[lx + lz * 16]
+		var col: Dictionary = _columns[i]
+		var hs: PackedInt32Array = col["heights"]
+		var wd: PackedFloat32Array = col["water_dist"]
+		var fl: PackedVector2Array = col["water_flow"]
+		var gr: PackedByteArray = col["grounds"]
+		world.set_column(Vector2i(i % world.size_chunks.x, i / world.size_chunks.x),
+			hs.duplicate(), wd.duplicate(), fl.duplicate(), gr.duplicate())
+		col.clear()
 
 
 func _gen_chunk_column(i: int) -> void:
@@ -645,12 +636,12 @@ func _gen_chunk_column(i: int) -> void:
 
 
 func _surface(x: int, z: int) -> int:
-	return world.heightmap[x + z * world.size_blocks.x]
+	return world.gen_height(x, z)
 
 
 ## Generator distance from column (x, z) to water (2.5 at a stream's bank).
 func _wdist(x: int, z: int) -> float:
-	return world.water_dist[x + z * world.size_blocks.x]
+	return world.wdist(x, z)
 
 
 func _place_erratics(n: Dictionary) -> void:

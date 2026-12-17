@@ -62,14 +62,23 @@ func refresh_flow() -> void:
 	var w := world.size_blocks.x
 	var d := world.size_blocks.z
 	_flow_seed = world.world_seed
-	if world.water_flow.size() != w * d:
+	if not world.has_column_data():
 		return
 	var bytes := PackedByteArray()
 	bytes.resize(w * d * 2)
-	for i in w * d:
-		var f: Vector2 = world.water_flow[i]
-		bytes[i * 2] = clampi(int(round((0.5 + f.x / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
-		bytes[i * 2 + 1] = clampi(int(round((0.5 + f.y / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
+	bytes.fill(128)   # still water where no column is loaded
+	for cc in world.columns:
+		var fl: PackedVector2Array = world.columns[cc][2]
+		var x0: int = cc.x * 16
+		var z0: int = cc.y * 16
+		if x0 < 0 or z0 < 0 or x0 >= w or z0 >= d:
+			continue
+		for lz in 16:
+			for lx in 16:
+				var f := fl[lx + lz * 16]
+				var i := ((x0 + lx) + (z0 + lz) * w) * 2
+				bytes[i] = clampi(int(round((0.5 + f.x / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
+				bytes[i + 1] = clampi(int(round((0.5 + f.y / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
 	var img := Image.create_from_data(w, d, false, Image.FORMAT_RG8, bytes)
 	water_material.set_shader_parameter("flow", ImageTexture.create_from_image(img))
 	water_material.set_shader_parameter("world_size", Vector2(w, d))

@@ -3,7 +3,7 @@ extends RefCounted
 ## Soil traits per column (Block, Q54): base quality, hardness, nutrients,
 ## moisture and drainage, generated with the world so M5 farming can read
 ## them. Static and read-only: the generator records each column's top soil
-## block, its depth and its hill share in VoxelWorld.soil_ground; the numbers
+## block, its depth and its hill share in VoxelWorld.soil_at; the numbers
 ## are in data/soil.json. No mechanic reads these yet.
 
 const TRAITS := ["hardness", "nutrients", "moisture", "drainage"]

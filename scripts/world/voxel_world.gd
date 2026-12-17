@@ -10,17 +10,22 @@ var size_chunks := SIZE_CHUNKS
 var size_blocks := SIZE_CHUNKS * VoxelDefs.CHUNK
 var world_seed := 1
 var chunks: Array[ChunkData] = []
-var heightmap := PackedInt32Array()      # generator surface height per column (for spawning/trees)
-## Generator distance per column to the nearest water channel or pond, scaled so the
-## channel edge reads like the old stream's (2.5 at the bank). Used for placement.
-var water_dist := PackedFloat32Array()
-## Generator current per column in m/s (x, z): the river and streams flow
-## downhill, ponds and dry ground are still. Read by swimming and the water shader.
-var water_flow := PackedVector2Array()
-## Generator soil per column, 3 bytes each: the top soil block as generated
-## (0 = bare rock), its depth in blocks, and the hill share (0-255). Soil
-## reads its traits from these (Block, Q54); never saved, always regenerated.
-var soil_ground := PackedByteArray()
+## Generator data per chunk column (world generation phase 2, step 3), keyed
+## by Vector2i(cx, cz): [heights (PackedInt32Array), water distance
+## (PackedFloat32Array), current (PackedVector2Array), soil (PackedByteArray,
+## 3 bytes a column)], 16 x 16 columns each, index lx + lz * 16. Read through
+## gen_height, wdist, flow_at and soil_at, never directly, so columns can be
+## generated and dropped as players move (the endless map). Never saved:
+## always regenerated from the seed.
+## - heights: the generator's surface height (for spawning, trees, soil).
+## - water distance: to the nearest channel or pond, scaled so a channel edge
+##   reads like the old stream's (2.5 at the bank). Used for placement.
+## - current in m/s (x, z): the river and streams flow downhill, ponds and dry
+##   ground are still. Read by swimming and the water shader.
+## - soil: the top soil block as generated (0 = bare rock), its depth in
+##   blocks, and the hill share (0-255). Soil reads its traits from these
+##   (Block, Q54).
+var columns := {}
 ## Springs where streams rise (water surface position), from the generator.
 var springs := PackedVector3Array()
 ## Limestone outcrop centres (x, z), from the generator: every 512 m region
@@ -112,38 +117,56 @@ func _after_generate(c: ChunkData) -> void:
 
 ## True once the generator has written its per-column data.
 func has_column_data() -> bool:
-	return not water_dist.is_empty()
+	return not columns.is_empty()
+
+
+## Store one chunk column's generator data (see `columns`). The arrays are
+## kept as given: pass copies of anything a worker still holds.
+func set_column(cc: Vector2i, heights: PackedInt32Array, wdists: PackedFloat32Array,
+		flows: PackedVector2Array, grounds: PackedByteArray) -> void:
+	columns[cc] = [heights, wdists, flows, grounds]
+
+
+## Drop a chunk column's generator data (it regenerates from the seed).
+func drop_column(cc: Vector2i) -> void:
+	columns.erase(cc)
 
 
 ## Generator distance from column (x, z) to water (2.5 at a stream's bank);
-## INF outside the generated world.
+## INF where no column data is loaded.
 func wdist(x: int, z: int) -> float:
-	if x < 0 or z < 0 or x >= size_blocks.x or z >= size_blocks.z or water_dist.is_empty():
+	var c = columns.get(Vector2i(x >> 4, z >> 4))
+	if c == null:
 		return INF
-	return water_dist[x + z * size_blocks.x]
+	return (c[1] as PackedFloat32Array)[(x & 15) + (z & 15) * 16]
 
 
-## Generator current at column (x, z) in m/s (x, z); zero outside.
+## Generator current at column (x, z) in m/s (x, z); zero where not loaded.
 func flow_at(x: int, z: int) -> Vector2:
-	if x < 0 or z < 0 or x >= size_blocks.x or z >= size_blocks.z or water_flow.is_empty():
+	var c = columns.get(Vector2i(x >> 4, z >> 4))
+	if c == null:
 		return Vector2.ZERO
-	return water_flow[x + z * size_blocks.x]
+	return (c[2] as PackedVector2Array)[(x & 15) + (z & 15) * 16]
 
 
-## Generator surface height of column (x, z) (before any edit); -1 outside.
+## Generator surface height of column (x, z) (before any edit); -1 where not
+## loaded.
 func gen_height(x: int, z: int) -> int:
-	if x < 0 or z < 0 or x >= size_blocks.x or z >= size_blocks.z or heightmap.is_empty():
+	var c = columns.get(Vector2i(x >> 4, z >> 4))
+	if c == null:
 		return -1
-	return heightmap[x + z * size_blocks.x]
+	return (c[0] as PackedInt32Array)[(x & 15) + (z & 15) * 16]
 
 
 ## Generator soil of column (x, z): (top soil block, depth, hill share
-## 0-255), or Vector3i(-1, -1, -1) outside.
+## 0-255), or Vector3i(-1, -1, -1) where not loaded.
 func soil_at(x: int, z: int) -> Vector3i:
-	var i := x + z * size_blocks.x
-	if x < 0 or z < 0 or x >= size_blocks.x or z >= size_blocks.z or i * 3 + 2 >= soil_ground.size():
+	var c = columns.get(Vector2i(x >> 4, z >> 4))
+	if c == null:
 		return Vector3i(-1, -1, -1)
-	return Vector3i(soil_ground[i * 3], soil_ground[i * 3 + 1], soil_ground[i * 3 + 2])
+	var gr: PackedByteArray = c[3]
+	var i := ((x & 15) + (z & 15) * 16) * 3
+	return Vector3i(gr[i], gr[i + 1], gr[i + 2])
 
 
 func chunk_at(c: Vector3i) -> ChunkData:

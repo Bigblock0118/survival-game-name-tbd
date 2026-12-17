@@ -3,7 +3,7 @@ extends RefCounted
 ## Moving water and swimming (asked for by Block, first draft). Like walking,
 ## this only moves the player: it never changes the world, so it needs no
 ## authority request. The current comes from the generator's flow field
-## (`VoxelWorld.water_flow`): the river and streams run downhill, ponds are
+## (`VoxelWorld.flow_at`): the river and streams run downhill, ponds are
 ## still. Numbers: data/survival.json "water".
 
 
