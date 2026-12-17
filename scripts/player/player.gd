@@ -3,6 +3,8 @@ extends Node3D
 ## First-person controller. Reads input, moves with VoxelMover, and turns
 ## clicks into requests to GameAuthority. It never edits the world itself.
 
+## I pressed at `target` (or at nothing): main shows an inspect thought.
+signal inspected(target: Dictionary)
 signal target_changed(target: Dictionary)
 signal swing_result(result: Dictionary, target: Dictionary)
 signal workpiece_opened(id: int)
@@ -120,6 +122,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				elif r.get("action", "") == "open_storage":
 					storage_opened.emit(int(r["id"]))
 				_tool_changed()
+		elif event.keycode == KEY_I:
+			# Inspect (Block, question 141): the character's thought on the aimed
+			# thing, or on the held item when aiming at nothing (Thoughts).
+			inspected.emit(target.duplicate())
 		elif event.keycode == KEY_Q:
 			_drop(event.ctrl_pressed)
 		elif event.keycode == KEY_F:

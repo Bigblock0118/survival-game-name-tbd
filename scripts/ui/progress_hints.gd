@@ -115,10 +115,12 @@ static func direction_word(pos: Vector3, to: Vector2) -> String:
 
 
 ## The nearest limestone hill (the chert outcrops) to `pos`.
-static func nearest_outcrop(pos: Vector3) -> Vector2:
+## `centres` is the world's outcrops (`VoxelWorld.outcrops`; every region has
+## its own), or the start region's when the world isn't known.
+static func nearest_outcrop(pos: Vector3, centres := PackedVector2Array(WorldGenerator.OUTCROPS)) -> Vector2:
 	var best := Vector2(INF, INF)
 	var bd := INF
-	for c in WorldGenerator.OUTCROPS:
+	for c in centres:
 		var dd := (c as Vector2).distance_to(Vector2(pos.x, pos.z))
 		if dd < bd:
 			bd = dd
@@ -143,7 +145,7 @@ static func text_for(step: String, f: Dictionary) -> String:
 		"hammerstone":
 			return "Rounded hammerstones wash up along the stream and river banks."
 		"chert":
-			var oc := nearest_outcrop(pos)
+			var oc := nearest_outcrop(pos, f.get("outcrops", PackedVector2Array(WorldGenerator.OUTCROPS)))
 			if oc.distance_to(Vector2(pos.x, pos.z)) <= WorldGenerator.OUTCROP_RADIUS:
 				return "Chert nodules lie among the stones of this limestone hill."
 			# Some wash down among the bank cobbles too (WorldGenerator.BANK_CHERT).
@@ -209,13 +211,13 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 	var inv := authority.inventory(pid)
 	var held = Inventory.held(inv)
 	var pos: Vector3 = authority.players.get(pid, {}).get("pos", Vector3.ZERO)
-	var fire := false
+	var fire_ids: Array = []
 	for e in authority.entities.near(pos, FIRE_NEAR_M, "fire"):
 		if str(e.get("stage", "")) in Fires.BURNING or str(e.get("stage", "")) == "embers":
-			fire = true
-			break
+			fire_ids.append(int(e["id"]))
 	return {"have": carried(inv), "held": "" if held == null else str(held["item"]),
-		"aim": str(target.get("kind", "")), "pos": pos, "fire": fire,
+		"aim": str(target.get("kind", "")), "pos": pos, "fire": not fire_ids.is_empty(), "fire_ids": fire_ids, "outcrops": authority.world.outcrops,
+		"hour": authority.clock.hour_of_day() if authority.clock != null else 12.0,
 		"sheltered": SHELTERED.has(str(structure.get("class", "")))}
 
 

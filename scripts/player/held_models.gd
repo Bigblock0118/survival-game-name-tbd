@@ -12,8 +12,7 @@ extends RefCounted
 ##
 ## Tools in Block's primitive tool pack (PACK, assets/models/tools) use its
 ## model instead (same frame: grip at the origin, shaft along +Y, metres).
-## Its textures are brought down to TEX_PX like the rest of the game's art and
-## its chert is given the game's slight red (Block, 2026-12-17). The built
+## Its chert is given the game's slight red (Block, 2026-12-17). The built
 ## models below stay as the fallback when a pack file is missing.
 
 const WOOD := ["surface.wood", Color(0.62, 0.48, 0.32), Color(0.86, 0.76, 0.62)]
@@ -54,7 +53,6 @@ const PACK := {
 	"pyrite": "pyrite_nodule", "antler_hammer": "antler_soft_hammer", "harpoon": "barbed_antler_harpoon",
 	"tusk_scraper": "tusk_scraper", "arrow": "arrow", "dart": "dart",
 }
-const TEX_PX := 64
 ## The game's chert shading (Block): grey chert times this.
 const CHERT_RED := Color(1.14, 0.97, 0.9)
 
@@ -76,6 +74,16 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 		return MapModels.build(tool_id, mat)
 	var t := Node3D.new()
 	t.rotation_degrees = Vector3(-35, 0, 0)
+	# An art-pack model (data/textures.json "held.<id>", BlockTextures.model)
+	# wins over the built one: grip at the origin, head up +Y, turned to face
+	# forward (+Z) like the built models.
+	var pack := BlockTextures.model("held." + tool_id)
+	if not pack.is_empty():
+		var inst := ModelMeshes.instance(str((pack["near"] as Array)[0]))
+		if inst != null:
+			inst.rotation_degrees = Vector3(0, -90, 0)
+			t.add_child(inst)
+			return t
 	var packed := pack_model(tool_id)
 	if packed != null:
 		t.add_child(packed)
@@ -607,7 +615,7 @@ static func paddle(width: float, length: float) -> PackedVector2Array:
 	return pts
 
 
-## Block's pack model for tool_id (its scene, materials made to fit the game),
+## Block's primitive tool pack model for tool_id (its scene, chert reddened),
 ## or null when the tool isn't in the pack or the file is missing.
 static func pack_model(tool_id: String) -> Node3D:
 	if not PACK.has(tool_id):
@@ -630,27 +638,16 @@ static func pack_model(tool_id: String) -> Node3D:
 	return root
 
 
-## A pack material with its textures at TEX_PX (cached per source texture) and
-## chert reddened. Shared through Engine metadata, built once per material.
+## A pack material with its chert given the game's red (Block), built once
+## per source material and shared through Engine metadata. Its textures stay
+## as the pack made them while question 140 (texture size in model packs) is
+## open.
 static func _pack_material(src: StandardMaterial3D) -> StandardMaterial3D:
 	var cache: Dictionary = Engine.get_meta("held_pack_mats", {})
 	var key := src.get_instance_id()
 	if cache.has(key):
 		return cache[key]
 	var m := src.duplicate() as StandardMaterial3D
-	var tex := src.albedo_texture
-	if tex != null:
-		var img := tex.get_image()
-		if img != null:
-			if img.is_compressed():
-				img.decompress()
-			var w := img.get_width()
-			var h := img.get_height()
-			var k := float(TEX_PX) / float(maxi(w, h))
-			if k < 1.0:
-				img.resize(maxi(1, int(w * k)), maxi(1, int(h * k)), Image.INTERPOLATE_LANCZOS)
-				img.generate_mipmaps()
-				m.albedo_texture = ImageTexture.create_from_image(img)
 	if src.resource_name.begins_with("chert"):
 		m.albedo_color = m.albedo_color * CHERT_RED
 	cache[key] = m
