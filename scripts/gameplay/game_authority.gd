@@ -423,9 +423,14 @@ func _wear_held(pid: int, tool_id: String, m: int, res: Dictionary) -> void:
 	if st == null or st["item"] != tool_id:
 		return
 	if Durability.wear(st, Durability.wear_cost(tool_id, m)):
-		inv["hotbar"][Inventory.selected(inv)] = null
+		var left := Salvage.broken_tool(self, st)
+		inv["hotbar"][Inventory.selected(inv)] = null if left.is_empty() else left
 		res["broke"] = tool_id
-		feedback.emit(pid, "Your %s broke." % ToolDefs.label(tool_id).to_lower())
+		if left.is_empty():
+			feedback.emit(pid, "Your %s broke." % ToolDefs.label(tool_id).to_lower())
+		else:
+			res["left"] = left["item"]
+			feedback.emit(pid, "Your %s broke, but the %s survived." % [ToolDefs.label(tool_id).to_lower(), ItemDefs.item_name(left["item"]).to_lower()])
 	inventory_changed.emit(pid)
 
 
@@ -619,6 +624,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Clothing.treat(self, pid, addr)
 	if Sealing.is_pitch(item) and Sealing.wants(self, pid, target):
 		return Sealing.seal(self, pid, addr, target)
+	if Roofs.wants(self, pid, item, target):
+		return Roofs.lay(self, pid, addr, item, target)
 	if target.get("kind", "") == "entity":
 		var fe := entities.get_entity(int(target["id"]))
 		if fe.get("type", "") == "fire":

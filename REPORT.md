@@ -189,7 +189,7 @@ Asked for by Block (2026-12-16): a minimal listen-server co-op for 2–4 players
 - Joining sends the host's save data; after that the host sends changes ten times a second (entities by id, edited chunks, players, work in progress, tall grass, trails) and positions, animals and the clock fifteen times a second.
 - Other players appear as their player model in their clothes, with their name in their map colour.
 - Each name keeps its player id: leave and rejoin and you get your character back. A player who left is kept aside in the save.
-- Only the host saves (the autosave every 5 minutes includes everyone). Online, Esc doesn't pause the world.
+- Only the host saves (the autosave every 5 minutes includes everyone). Online, your own Esc menu doesn't pause the world, but the host's Esc menu has "Pause for everyone" (Block, question 88): the world stops for all, and the others see who paused it.
 - Other players hold their tool in their right hand; when they swing, scoop, place or work a workpiece, their arm swings and you hear and see the hit.
 - Tests: 33 smoke checks run a host and a client over real ENet on loopback in one process. Not yet tried with several real machines; that is the next step (see ROADMAP M6).
 
@@ -260,6 +260,29 @@ One existing check changed on purpose: "one pattern recipe: the message names it
 Not built yet: container wear, the belt pouch, hide bags, withy baskets and chests (see the roadmap, open questions 44 to 46). **Food stores folded in:** the lidded bark box and the lined storage pit from M4 are now grid storage too (`Storage`; `FoodStores` is gone). The box is a 3 x 2 grid, the pit 4 x 3; E opens both, and any item can go in, not only food. Each keeps its spoil rate (box 0.8x, sealed 0.5x, pit by its lining and 6 °C cooler), set by `container.spoil_mult` and `sealed_mult`; the plank box is 0.9x, and open baskets spoil food at the shade rate. Food left in any set-down container now spoils, and placed storage can't share a spot with fires, racks, woodpiles, tubs or mortars. Saves: version 14, because the old `store` entities changed shape.
 
 Tests: 34 new smoke-test checks (10 for the woodworking chain) (crafting both baskets, setting down, opening, moving, splitting, shift-click, right-click deposit, picking up full and empty, walking away). The boot test still passes.
+
+## Also in this build: M5 walls follow-up (Block's answers to questions 81, 82 and 90)
+
+- A gap of up to 2 open blocks is one opening; a bigger gap counts once per 2 blocks.
+- C with a wall panel, door or shutter in hand switches between placing it across the middle of the block and flush against its far side (lines up with a full-block wall). Older saves load their pieces across the middle.
+- Walls two blocks thick keep more heat in: the outer block adds half its insulation. A stone hut with thick walls becomes a solid shelter.
+
+Tests: 7 new smoke-test checks; 1444 passed, 0 failed. Boot test passes.
+
+## Also in this build: M5 roofs (M5 PR 4, first draft)
+
+Roofs on the rafters from PR 3, built to Block's design (questions 10 and 11).
+
+- **Sloped faces:** shapes can list `slopes` (a slab rising along its facing); the mesher draws them instead of the stepped boxes, which stay for collision. Rafters now look smooth.
+- **Coverings:** thatch bundles (reeds and rushes, or cut grass and cordage), bark shingles (from birch bark) and sod over bark. Two items cover one block.
+- **Laying:** right-click a covering on a rafter piece to cover it (it stays part of the rafter's run), on the side of a covered piece to fill the next block across the slope (held by a rafter within 1 m), or on a beam for a ridge cap. Sod goes on bark only.
+- **Taking off and gravity:** a swing takes the top layer off and gives it back; a covering falls with its rafter, and one with no rafter in reach falls as its items.
+- **Rooms:** coverings and caps seal and cover, so a room under a finished roof closes (thatch 0.7, bark 0.35, sod 0.75 insulation).
+- **Textures:** thatch courses and cut reed ends, icons for both new items (generator `m5_roofs.py`, preview `previews/m5_roofs_preview.png`); bark and sod roofs reuse the bark panel, grass and dirt.
+- **Saves:** no format change (new block states are saved by name).
+- **Not yet:** corner, hip and ridge pieces picked from the neighbours, and leaks by pitch once weather exists. Open: questions 105 (covering amounts) and 106 (grass thatch).
+
+Smoke test 1,432 passed, 0 failed: 16 new checks (slope tables, a covered rafter seals and stays in its run, one bundle isn't enough, covering a rafter piece, the gap beside it, the 1 m reach, no laying up the slope, bark then sod over it, sod refused on thatch, taking the sod then the bark off, a ridge cap on a beam, the covered rafter and the gap piece falling when the footing goes). Boot test passes.
 
 ## Also in this build: M5 beams and rafters (M5 PR 3, first draft)
 

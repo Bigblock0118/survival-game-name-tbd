@@ -11,6 +11,7 @@ signal save_pressed
 signal load_pressed
 signal quit_pressed
 signal coop_pressed
+signal world_pause_pressed
 
 const HELP := """## Moving and your kit
 Move        WASD, Space jump, Shift sprint, V fly
@@ -68,6 +69,8 @@ Beams       right mouse with a hewn beam where it starts, then where it
             ends: a preview follows your aim, and one beam per metre
             comes out of your inventory. End it higher up (or use a
             rafter pole) for a rafter; C fixes the pitch
+Panels      wall panels, doors and shutters face away from you; C puts
+            them across the middle of the block or flush on its far side
 
 Green wood seasons in 2 days; nettle rets lying on the ground for 1.
 ## Fire, water and food
@@ -130,6 +133,8 @@ var _perf: Label
 var _help: PanelContainer
 var _loading: Label
 var _pause: PanelContainer
+var _world_pause_btn: Button
+var _world_pause_note: Label
 var _messages: Array = []    # [Label, time_left]
 var _air: Label
 var _shelter: Label   # structure class where the player stands (Shelters)
@@ -178,6 +183,12 @@ func _init() -> void:
 	_loading.set_anchors_preset(Control.PRESET_CENTER)
 	_loading.position = Vector2(-200, -20)
 	_loading.visible = false
+	_world_pause_note = _label(_root, 22)
+	_world_pause_note.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_world_pause_note.position = Vector2(-260, 90)
+	_world_pause_note.custom_minimum_size = Vector2(520, 0)
+	_world_pause_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_world_pause_note.visible = false
 	_build_pause()
 
 
@@ -467,6 +478,13 @@ func _build_pause() -> void:
 		b.text = pair[0]
 		b.pressed.connect(pair[1].emit)
 		box.add_child(b)
+		if pair[0] == "Co-op...":
+			# Host only, while hosting (Block, question 88).
+			_world_pause_btn = Button.new()
+			_world_pause_btn.text = "Pause for everyone"
+			_world_pause_btn.pressed.connect(world_pause_pressed.emit)
+			_world_pause_btn.visible = false
+			box.add_child(_world_pause_btn)
 		if pair[0] == "Resume":
 			# Player setting, kept in user://settings.cfg (see Units).
 			var u := Button.new()
@@ -590,6 +608,19 @@ func set_perf(text: String) -> void:
 
 func set_paused(p: bool) -> void:
 	_pause.visible = p
+
+
+## Co-op: `hosting` shows the host's "Pause for everyone" button; `note` is
+## the notice everyone sees while the host has the world paused.
+func set_world_pause(hosting: bool, paused: bool, note: String) -> void:
+	_world_pause_btn.visible = hosting
+	_world_pause_btn.text = "Resume for everyone" if paused else "Pause for everyone"
+	_world_pause_note.text = note
+	_world_pause_note.visible = note != ""
+
+
+func world_pause_note() -> String:
+	return _world_pause_note.text if _world_pause_note.visible else ""
 
 
 ## Clock text, and the hour of day (0-24) for the day bar under it.
@@ -805,14 +836,22 @@ func set_inventory(inv: Dictionary) -> void:
 	_basket_label.text = "No basket" if back == null else "Basket %d/%d" % [Inventory.used_slots(back), (back["contents"] as Array).size()]
 
 
-## Load meter: weight against the slow-down thresholds.
+## Load meter: a bar for weight against the slow-down thresholds, with the
+## exact weight and the heaviest load through Units (Block, Q2: bar with the
+## number, like the other meters).
 func set_load(kg: float, speed: float, sprint_ok: bool, heavy_kg: float) -> void:
 	_load_bar.value = clampf(kg / maxf(1.0, heavy_kg), 0.0, 1.0)
 	_load_fill.bg_color = Color(0.4, 0.8, 0.4) if speed >= 0.999 else (Color(0.95, 0.75, 0.3) if sprint_ok else Color(0.9, 0.35, 0.25))
+	_load_label.text = load_text(kg, speed, sprint_ok, heavy_kg)
+
+
+## "Load 12.4 kg / 30 kg  (light)": the exact weight carried, the weight at
+## which you are slowest, and what the load does to you.
+static func load_text(kg: float, speed: float, sprint_ok: bool, heavy_kg: float) -> String:
 	var state := "light" if speed >= 0.999 else ("slowed x%.2f" % speed)
 	if not sprint_ok:
 		state += ", no sprint"
-	_load_label.text = "Load %s  (%s)" % [Units.mass(kg, 0), state]
+	return "Load %s / %s  (%s)" % [Units.mass(kg, 1), Units.mass(heavy_kg, 0), state]
 
 
 class Crosshair extends Control:
