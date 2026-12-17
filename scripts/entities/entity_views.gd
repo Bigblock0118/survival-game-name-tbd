@@ -39,6 +39,12 @@ var _surface_shader: Shader
 var _flame_shader: Shader
 var _surfaces := {}            # "key|tint|flat|tiles" -> Material, shared by built pieces
 var shadows := true
+var _model_mmis := {}            # model path -> MultiMeshInstance3D (art-pack crops and items)
+var _focus := Vector3(INF, INF, INF)   # camera spot the model scatter was built around
+var _models_dirty := false
+const MODEL_NEAR_M := 14.0       # full-detail models within this, lighter ones out to MODEL_FAR_M
+const MODEL_FAR_M := 40.0        # beyond it plants are sprites and items shapes again
+const MODEL_REFOCUS_M := 6.0     # rebuild the near-camera models when the camera moves this far
 
 ## Game clock for plant growth stages (PlantGrowth); plants are redrawn once
 ## a game hour so stands move through their stages. Set by main.
@@ -223,8 +229,20 @@ func set_view_distance(d: float) -> void:
 			(mi as GeometryInstance3D).visibility_range_end = d + TILE * 0.75
 
 
+## Mark the tiles within r of p for redrawing (the models with them).
+func _dirty_near(p: Vector3, r: float) -> void:
+	for dz in range(floori((p.z - r) / TILE), floori((p.z + r) / TILE) + 1):
+		for dx in range(floori((p.x - r) / TILE), floori((p.x + r) / TILE) + 1):
+			var k := Vector2i(dx, dz)
+			if _tile_ids.has(k):
+				_dirty_tiles[k] = true
+	_models_dirty = true
+
+
 ## Draw tile k's trees and scatter (an empty tile frees its MultiMeshes).
 func _build_tile(k: Vector2i) -> void:
+	if _focus.x != INF and _tile_dist(k, _focus) <= MODEL_FAR_M:
+		_models_dirty = true
 	var ids: Dictionary = _tile_ids.get(k, {})
 	var trees: Array = []
 	var scatter: Array = []
@@ -287,7 +305,19 @@ func _process(delta: float) -> void:
 		# Plants move through their growth stages: redraw the built tiles.
 		for k in _tiles:
 			_dirty_tiles[k] = true
+	# Art-pack models near the camera: when it moves, the tiles around the
+	# old and new spots swap sprites and models.
+	var cam: Camera3D = null
+	if is_inside_tree():
+		cam = get_viewport().get_camera_3d()
+	if cam != null and cam.global_position.distance_to(_focus) > MODEL_REFOCUS_M:
+		if _focus.x != INF:
+			_dirty_near(_focus, MODEL_FAR_M)
+		_focus = cam.global_position
+		_dirty_near(_focus, MODEL_FAR_M)
 	_rebuild_tiles()
+	if _models_dirty:
+		_rebuild_models()
 
 
 static func _shape_mesh(shape: String) -> Mesh:
@@ -414,6 +444,8 @@ func _scatter_lists(scatter: Array) -> Dictionary:
 		var t: String = e["type"]
 		var p: Vector3 = e["pos"]
 		var yaw := float(int(e["id"]) * 2654435761 % 6283) / 1000.0
+		if _model_path(e, p) != "":
+			continue   # drawn as an art-pack model near the camera (_rebuild_models)
 		if t == "plant":
 			lists["plant"].append(_plant_instance(e, p, yaw))
 			continue
@@ -436,6 +468,79 @@ func _scatter_lists(scatter: Array) -> Dictionary:
 		lists[shape].append([Transform3D(basis, p + Vector3(0, lift, 0)), item_color(e),
 			tex_data("detail." + ground_detail(e["item"]), 2, 1.25)])
 	return lists
+
+
+## Art-pack models for the plants and ground items within MODEL_FAR_M of the
+## camera (the tiles leave those out of their sprites and shapes).
+func _rebuild_models() -> void:
+	_models_dirty = false
+	var models := {}   # model path -> [Transform3D]
+	if _focus.x != INF:
+		for e in entities.within_xz(_focus, MODEL_FAR_M, SCATTER_TYPES):
+			var p: Vector3 = e["pos"]
+			var mp := _model_path(e, p)
+			if mp == "":
+				continue
+			if not models.has(mp):
+				models[mp] = []
+			var yaw := float(int(e["id"]) * 2654435761 % 6283) / 1000.0
+			var ms := 1.0
+			if e["type"] == "plant":
+				ms = 0.92 + 0.16 * PlantGrowth.stand_hash(e, 9)
+			(models[mp] as Array).append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(ms, ms, ms)), p))
+	for mp in _model_mmis:
+		if not models.has(mp) and _model_mmis[mp] != null:
+			(_model_mmis[mp] as MultiMeshInstance3D).multimesh.instance_count = 0
+	for mp in models:
+		var mi := _model_mmi(mp)
+		if mi == null:
+			continue
+		var xs: Array = models[mp]
+		mi.multimesh.instance_count = xs.size()
+		for i in xs.size():
+			mi.multimesh.set_instance_transform(i, xs[i])
+
+
+## The art-pack model to draw a plant or ground item with ("" = its sprite
+## or shape): only near the camera, full detail closest, lighter further.
+func _model_path(e: Dictionary, p: Vector3) -> String:
+	if _focus.x == INF:
+		return ""
+	var d := p.distance_to(_focus)
+	if d > MODEL_FAR_M:
+		return ""
+	var m: Dictionary
+	var v := 0
+	if e["type"] == "plant":
+		var hours := clock.hours if clock != null else GameClock.START_HOUR
+		m = BlockTextures.model("plant.%s_%s" % [e.get("species", ""), PlantGrowth.stage(e, hours)])
+		if m.is_empty():
+			return ""
+		v = PlantGrowth.variant(e, (m["near"] as Array).size())
+	else:
+		m = BlockTextures.model("item." + str(e.get("item", "")))
+		if m.is_empty():
+			return ""
+	var list: Array = m["near"] if d <= MODEL_NEAR_M else m["far"]
+	return str(list[mini(v, list.size() - 1)])
+
+
+func _model_mmi(path: String) -> MultiMeshInstance3D:
+	if _model_mmis.has(path):
+		return _model_mmis[path]
+	var mesh := ModelMeshes.mesh(path)
+	if mesh == null:
+		_model_mmis[path] = null
+		return null
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and not path.contains("_lod1") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	_model_mmis[path] = mi
+	return mi
 
 
 ## Which neutral detail texture (detail.<name>) an item lying on the ground

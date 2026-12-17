@@ -128,6 +128,7 @@ func _start_world() -> void:
 	guide_panel.setup()
 	craft_panel.guide_requested.connect(func(page): _open_guide(page, craft_panel.wp_id))
 	player.workpiece_opened.connect(_open_workpiece)
+	player.inspected.connect(_on_inspected)
 	player.storage_opened.connect(_open_storage)
 	_start_net(launch)
 	apply_graphics()
@@ -590,6 +591,19 @@ var _structure_t := 0.0   # seconds until the HUD's structure class is checked a
 var _structure := {}      # the last structure class where the local player stands
 var hints := ProgressHints.new()   # next-step hints for the local player (H hides one)
 var goals := ProgressGoals.new()   # the local player's early goals (Tab, under Surroundings)
+
+
+## I at a thing (or at nothing, for the held item): the character's remark,
+## if one fits what they carry (Thoughts; Block, question 141), or a line
+## saying nothing comes to mind.
+func _on_inspected(target: Dictionary) -> void:
+	var th := Thoughts.remark(authority, local_pid, target)
+	if not th.is_empty():
+		hud.thought(Thoughts.quoted(th))
+	elif not Thoughts.subjects(authority, local_pid, target).is_empty():
+		hud.thought(Thoughts.nothing_text())
+
+
 var _hint_id := ""
 
 
