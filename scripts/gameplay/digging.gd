@@ -116,6 +116,8 @@ static func blocked_by_bodies(a: GameAuthority, box: AABB) -> String:
 	for c in a.entities.colliders_near(box.get_center()):
 		if box.intersects(c):
 			return "Something is in the way."
+	if not Storage.inside(a, box).is_empty():
+		return "Storage is in the way: pick it up or move it first."
 	return ""
 
 
