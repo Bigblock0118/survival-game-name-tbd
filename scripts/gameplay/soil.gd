@@ -1,0 +1,75 @@
+class_name Soil
+extends RefCounted
+## Soil traits per column (Block, Q54): base quality, hardness, nutrients,
+## moisture and drainage, generated with the world so M5 farming can read
+## them. Static and read-only: the generator records each column's top soil
+## block, its depth and its hill share in VoxelWorld.soil_ground; the numbers
+## are in data/soil.json. No mechanic reads these yet.
+
+const TRAITS := ["hardness", "nutrients", "moisture", "drainage"]
+
+
+static func cfg() -> Dictionary:
+	return GameData.soil_cfg()
+
+
+## The traits of the column at (x, z), each 0-1, plus "ground" (the generated
+## top soil type name), "depth" (blocks) and "quality". {} on bare rock or
+## outside the world.
+static func traits(world: VoxelWorld, x: int, z: int) -> Dictionary:
+	if x < 0 or z < 0 or x >= world.size_blocks.x or z >= world.size_blocks.z:
+		return {}
+	var i := x + z * world.size_blocks.x
+	if i * 3 + 2 >= world.soil_ground.size():
+		return {}
+	var top := int(world.soil_ground[i * 3])
+	var depth := int(world.soil_ground[i * 3 + 1])
+	var hill := float(world.soil_ground[i * 3 + 2]) / 255.0
+	if top == 0 or depth <= 0:
+		return {}
+	var c := cfg()
+	var gname := BlockRegistry.type_name(top)
+	var base: Dictionary = (c.get("grounds", {}) as Dictionary).get(gname, {})
+	if base.is_empty():
+		return {}
+	var t := {"ground": gname, "depth": depth}
+	for k in TRAITS:
+		t[k] = float(base.get(k, 0.5))
+	# Damp ground near water: wetter, drains worse.
+	var near := float(c.get("damp_within", 0.0))
+	if near > 0.0 and i < world.water_dist.size():
+		var lo := WorldGenerator.STREAM_HALF_WIDTH
+		var damp := 1.0 - clampf((world.water_dist[i] - lo) / maxf(near - lo, 0.1), 0.0, 1.0)
+		t["moisture"] += float(c.get("damp_moisture", 0.0)) * damp
+		t["drainage"] -= float(c.get("damp_drainage", 0.0)) * damp
+	# Hills: poorer, better drained; thin soil poorer still.
+	t["nutrients"] -= float(c.get("hill_nutrients", 0.0)) * hill
+	t["drainage"] += float(c.get("hill_drainage", 0.0)) * hill
+	if depth <= 1:
+		t["nutrients"] -= float(c.get("thin_nutrients", 0.0))
+	# Leaf mould under tree crowns.
+	var cv := TallGrass.canopy(world)
+	if i < cv.size() and cv[i] > 0:
+		t["nutrients"] += float(c.get("canopy_nutrients", 0.0)) * float(cv[i]) / 255.0
+	# A smooth field so neighbouring ground is alike but the land varies.
+	var v := float(c.get("variation", 0.0))
+	if v > 0.0:
+		var f := PlantPlacement.field(x, z, float(c.get("variation_m", 30.0)), 54, world.world_seed)
+		t["nutrients"] += (f * 2.0 - 1.0) * v
+	for k in TRAITS:
+		t[k] = clampf(float(t[k]), 0.0, 1.0)
+	t["quality"] = quality_of(t)
+	return t
+
+
+## Base quality 0-1 from nutrients, moisture near the ideal and drainage near
+## the ideal, by data/soil.json quality_weights.
+static func quality_of(t: Dictionary) -> float:
+	var c := cfg()
+	var w: Dictionary = c.get("quality_weights", {})
+	var wet := 1.0 - absf(float(t.get("moisture", 0.0)) - float(c.get("ideal_moisture", 0.5))) * 2.0
+	var dry := 1.0 - absf(float(t.get("drainage", 0.0)) - float(c.get("ideal_drainage", 0.5))) * 2.0
+	var q := float(t.get("nutrients", 0.0)) * float(w.get("nutrients", 0.0)) \
+		+ clampf(wet, 0.0, 1.0) * float(w.get("moisture", 0.0)) \
+		+ clampf(dry, 0.0, 1.0) * float(w.get("drainage", 0.0))
+	return clampf(q, 0.0, 1.0)
