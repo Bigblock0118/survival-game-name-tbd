@@ -1038,7 +1038,7 @@ Raised by storage containers (see "Storage and carrying containers"; suggestions
 Raised by plant growth stages (asked for by Block; the first draft uses the provisional answer in brackets; numbered 66 and 67 because 47 was taken twice and 58 to 65 are in use on other branches):
 
 66. **Plant cycles before seasons:** answered by Block (2026-12-17): **keep cycling until seasons exist** (as built): grown plants go round flowering and seeding every couple of weeks, and seasons replace the cycle in world generation phase 2.
-67. **Gathering young plants:** should a young patch give a smaller harvest instead of nothing? (Nothing until grown.) Young nettle tops and dandelion leaves are the best eating in real life, so they could give food but no fibre.
+67. **Gathering young plants:** answered by Block (2026-12-17): **young greens give food only.** Young nettle tops, dandelion leaves and ramps give a small amount of tender food but no fibre or roots; other young plants still give nothing. Not built yet.
 
 Raised by trails from packed ground (asked for by Block; the first draft uses the provisional answer in brackets):
 
