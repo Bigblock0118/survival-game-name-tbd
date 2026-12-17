@@ -407,6 +407,9 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 			"trap":
 				if Traps.step(a, id, e):
 					a.entities.changed(id)
+			"animal":
+				if Husbandry.is_kept(e):
+					Husbandry.step(a, id, e)
 			"woodpile":
 				if Woodpiles.cure(e, hours):
 					a.entities.changed(id)

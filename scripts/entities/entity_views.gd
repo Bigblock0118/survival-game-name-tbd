@@ -112,6 +112,7 @@ func _process(delta: float) -> void:
 		var n: Node3D = _nodes[id]
 		n.position = n.position.lerp(e["pos"], minf(1.0, delta * 12.0))
 		n.rotation.y = lerp_angle(n.rotation.y, float(e.get("yaw", 0.0)), minf(1.0, delta * 8.0))
+		n.scale = Vector3.ONE * Husbandry.scale_of(e)   # young are smaller, grow up in place
 	if _trees_dirty:
 		_rebuild_trees()
 	if clock != null and floori(clock.hours) != _plant_hour:
@@ -1180,6 +1181,39 @@ func _trap_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMa
 				clump.rotation.y = 0.5 * i
 				clump.material_override = litter
 				root.add_child(clump)
+		"box_trap":
+			# A long plank box, its drop door held up on a figure-4 trigger;
+			# shut (and the animal unseen inside) once it has caught.
+			var bx := BoxMesh.new()
+			bx.size = Vector3(0.75, 0.3, 0.32)
+			mi.mesh = bx
+			mi.position = Vector3(0, 0.15, 0)
+			mat.albedo_color = Color(0.6, 0.48, 0.32)
+			body = _surf("surface.wood", mat.albedo_color, Color(0.8, 0.72, 0.62), 4.0)
+			var shut := str(e.get("catch", "")) != ""
+			var door := MeshInstance3D.new()
+			var dm := BoxMesh.new()
+			dm.size = Vector3(0.03, 0.3, 0.32)
+			door.mesh = dm
+			door.material_override = body
+			if shut:
+				door.position = Vector3(0.39, 0.15, 0)
+			else:
+				door.position = Vector3(0.39, 0.42, 0)
+			root.add_child(door)
+			var dark := MeshInstance3D.new()
+			var km := BoxMesh.new()
+			km.size = Vector3(0.01, 0.24, 0.26)
+			dark.mesh = km
+			dark.position = Vector3(0.376, 0.15, 0)
+			var kmat := StandardMaterial3D.new()
+			kmat.albedo_color = Color(0.12, 0.1, 0.08)
+			dark.material_override = kmat
+			if not shut:
+				root.add_child(dark)
+			root.add_child(_stick_between(Vector3(0.39, 0.3, 0.0), Vector3(0.39, 0.62, 0.0), 0.008, cord))
+			root.add_child(_stick_between(Vector3(0.0, 0.3, 0.0), Vector3(0.0, 0.5, 0.0), 0.01, stick))
+			root.add_child(_stick_between(Vector3(-0.12, 0.31, 0.0), Vector3(0.39, 0.62, 0.0), 0.009, stick))
 		"deadfall":
 			var b := BoxMesh.new()
 			b.size = Vector3(0.4, 0.08, 0.3)
@@ -1225,7 +1259,7 @@ func _trap_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMa
 			loop.position = Vector3(0.1, 0.1, 0)
 			loop.material_override = cord
 			root.add_child(loop)
-	if str(e.get("catch", "")) != "":
+	if str(e.get("catch", "")) != "" and str(e["kind"]) != "box_trap":
 		var cm := AnimalModels.build({"type": "carcass", "species": e["catch"], "step": 0, "spoil": 0.0})
 		if cm != null:
 			cm.position = Vector3(0.0, 0.0, 0.35)

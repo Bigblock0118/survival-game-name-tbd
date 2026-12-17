@@ -575,6 +575,8 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return Mortars.interact(self, pid, int(target["id"]), e)
 				"trap":
 					return Traps.interact(self, pid, int(target["id"]), e)
+				"animal":
+					return Husbandry.interact(self, pid, int(target["id"]), e)
 				"beehive":
 					return Bees.interact(self, pid, int(target["id"]), e)
 				Lights.PLACED:
@@ -660,6 +662,10 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 			return Traps.lure(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "beehive" and item == "beeswax":
 			return Bees.bait(self, pid, int(target["id"]), fe, addr)
+		if Husbandry.wants_feed(self, item, target):
+			return Husbandry.feed(self, pid, int(target["id"]), fe, addr)
+	if Husbandry.is_live_item(item):
+		return Husbandry.let_out(self, pid, addr, target)
 	if Traps.is_trap_item(item):
 		return Traps.set_trap(self, pid, addr, target)
 	if Storage.wants_pit(self, pid, item, target):

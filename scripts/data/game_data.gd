@@ -842,6 +842,26 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 		var lays: Dictionary = an["species"][sp].get("lays", {})
 		if not lays.is_empty() and (not items.has(str(lays.get("item", ""))) or float(lays.get("every_h", 0.0)) <= 0.0):
 			errors.append("animals.json %s: lays needs a known item and every_h > 0" % sp)
+	var hb: Dictionary = an.get("husbandry", {})
+	for sp in hb.get("young", {}):
+		var yi := str(hb["young"][sp].get("item", ""))
+		if not (an.get("species", {}) as Dictionary).has(sp) or not items.has(yi) or str(items[yi].get("live", {}).get("species", "")) != sp:
+			errors.append("animals.json husbandry young %s: needs a known species and a live item of that species" % sp)
+	for sp in hb.get("live_items", {}):
+		var li := str(hb["live_items"][sp])
+		if not items.has(li) or str(items[li].get("live", {}).get("species", "")) != sp:
+			errors.append("animals.json husbandry live_items %s: '%s' must be an item with live.species %s" % [sp, li, sp])
+	for sp in hb.get("eats", {}):
+		for f in hb["eats"][sp]:
+			if not items.has(f):
+				errors.append("animals.json husbandry eats %s: unknown item '%s'" % [sp, f])
+	for f in hb.get("dog", {}).get("tames_with", []):
+		if not items.has(f):
+			errors.append("animals.json husbandry dog: unknown item '%s'" % f)
+	for tk in an.get("traps", {}):
+		for sp in an["traps"][tk].get("live_young", []):
+			if not hb.get("young", {}).has(sp):
+				errors.append("animals.json traps %s: live_young species '%s' has no husbandry young" % [tk, sp])
 	for sp in (an.get("drive_fences", {}) as Dictionary).get("turns", []):
 		if not (an.get("species", {}) as Dictionary).has(sp):
 			errors.append("animals.json drive_fences: unknown species '%s'" % sp)
