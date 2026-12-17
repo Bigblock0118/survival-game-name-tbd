@@ -54,6 +54,9 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 			return a._fail(pid, "%s needs %s of clear height." % [ItemDefs.item_name(item), Units.length(2.0, 0)])
 	if not supported(world, b):
 		return a._fail(pid, "%s needs solid ground or a post under it." % ItemDefs.item_name(item))
+	var drive := str(GameData.item(item).get("drive_in", ""))
+	if drive != "" and a.count_item(pid, drive) <= 0:
+		return a._fail(pid, "Its stakes are driven into the ground: carry a %s." % ItemDefs.item_name(drive).to_lower())
 	if not a._in_reach(pid, center):
 		return a._fail(pid, "Too far away.")
 	var parts := [[b, s]]
