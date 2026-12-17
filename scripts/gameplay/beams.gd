@@ -1,38 +1,62 @@
 class_name Beams
 extends RefCounted
 ## Beams and rafters (M5 PR 3, first draft; design decided by Block, roadmap
-## questions 10 and 11). A hewn beam is placed as a level run of `beam`
-## blocks along x or z, low, middle or high in the block; a rafter pole as a
-## sloped run of `rafter` blocks climbing away from the player at a 1:2, 1:1
-## or 2:1 pitch. A run is one piece: the authority keeps one saved record per
-## run in `beams` (keyed by beam id: start, direction, length, span, species,
+## questions 10, 11 and 95 to 98). A run is placed with two clicks: the first
+## picks where it starts, a preview follows the cursor, and the second picks
+## where it ends. Timbers are pulled from the whole inventory, the held stack
+## first, one per `beam_length_m` (a hewn beam is 1 m, a rafter pole 2 m).
+##
+## - A hewn beam ended at its own height is a level run of `beam` blocks
+##   along x or z, low, middle or high in the block.
+## - A hewn beam or a rafter pole ended higher up is a rafter: a sloped run
+##   of `rafter` blocks at a 1:2, 1:1 or 2:1 pitch. The pitch is automatic,
+##   the one that lines the foot up with the end aimed at (the block its top
+##   rests on, or the space its top piece takes); a key cycles a fixed pitch
+##   instead, and then the end only sets how far it runs.
+##
+## A run is one piece: the authority keeps one saved record per run in
+## `beams` (keyed by beam id: start, direction, length, span, species,
 ## condition, quality and the items it was built from), and every block of
 ## the run keeps that id in its per-block data. A swing at any block takes the
 ## whole run down and gives the items back.
 ##
-## Spans: a run rests on bearings, a solid block top or a carrying piece (a
+## Spans: a beam rests on bearings, a solid block top or a carrying piece (a
 ## post, a wall panel, another beam) under one of its blocks, or a solid or
 ## carrying block just past either end. The longest stretch between bearings
-## (a rafter: its whole sloped length) can't pass the span its wood allows:
-## the "beam" role score of its species and condition (data/materials.json),
-## scaled by quality. When a bearing goes, the run checks itself in Settling's
-## waves and falls whole, as its items, if it no longer bears at both ends or
-## a stretch grew too long (gravity, decided by Block, question 35).
-##
-## Rafters choose their pitch from what their top rests on: placing tries
-## 1:1, then 1:2, then 2:1, and takes the first slope whose top meets a ridge
-## beam, a wall or another carrying piece within its span. So the roof's
-## angle and peak are set by where the ridge goes.
+## can't pass the span its weakest timber allows: the "beam" role score of
+## its species and condition (data/materials.json), scaled by quality. A
+## rafter rests its foot the same way and its top on a ridge, a wall or
+## another rafter leaning against it; its whole sloped length is its span. A
+## short rafter (up to `free_top` of its span) can stand on its foot alone,
+## so the first of a leaning pair can go up. When a bearing goes, the run
+## checks itself in Settling's waves and falls whole, as its items, if it no
+## longer bears (gravity, decided by Block, question 35).
 
 const DATA_KEY := "beam"
 const PITCHES: Array[String] = ["1_1", "1_2", "2_1"]
 const RISE := {"1_2": 0.5, "1_1": 1.0, "2_1": 2.0}
+const LEVELS: Array[String] = ["low", "middle", "high"]
 
 
 ## Is block state s part of a beam or rafter run?
 static func is_run_state(s: int) -> bool:
 	var tn := BlockRegistry.type_name(s)
-	return tn == "beam" or tn == "rafter"
+	if tn == "beam" or tn == "rafter" or tn.ends_with("_cap"):
+		return true
+	# A roof covering laid on a rafter stays part of the rafter's run (Roofs).
+	return tn.ends_with("_roof") and BlockRegistry.property(s, "frame") == "rafter"
+
+
+## Is `item` placed as a run (a hewn beam or a rafter pole)?
+static func is_run_item(item: String) -> bool:
+	var first := ItemDefs.places_shape(item)
+	return first >= 0 and is_run_state(first)
+
+
+## Can `item` lie level as a beam? (A rafter pole only makes rafters.)
+static func can_level(item: String) -> bool:
+	var first := ItemDefs.places_shape(item)
+	return first >= 0 and BlockRegistry.type_name(first) == "beam"
 
 
 ## How far a beam or rafter made from stack st may span, in metres.
@@ -48,166 +72,275 @@ static func span_limit_m(st: Dictionary) -> float:
 	return lerpf(float(cfg["span_min_m"]), float(cfg["span_max_m"]), score / 100.0) * qm
 
 
-## Place a run from the selected beam or rafter item. Beams aimed at a side
-## face run out from that face; aimed at a top face they run the way the
-## player looks. Rafters climb the way the player looks.
-static func place(a: GameAuthority, pid: int, addr: String, item: String, target: Dictionary) -> Dictionary:
+## First click: where the run starts. Reads only; the player keeps the start
+## until the second click. Returns {ok, block, level} or {ok: false, why}.
+static func pick_start(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 	var world := a.world
 	if target.get("kind", "") != "voxel":
-		return a._fail(pid, "Aim at the ground or a block face.")
+		return {"ok": false, "why": "Aim at the ground or a block face."}
 	var normal: Vector3i = target["normal"]
 	var b := GameAuthority.block_of(target["micro"] + normal)
 	if not world.in_bounds_block(b.x, b.y, b.z):
-		return a._fail(pid, "Out of bounds.")
-	var cur := world.get_block(b.x, b.y, b.z)
-	if cur == VoxelDefs.WATER:
-		return a._fail(pid, "Can't place that in water yet.")
-	if cur != VoxelDefs.AIR:
-		return a._fail(pid, "%s needs a clear space to start in." % ItemDefs.item_name(item))
+		return {"ok": false, "why": "Out of bounds."}
+	if world.get_block(b.x, b.y, b.z) != VoxelDefs.AIR:
+		return {"ok": false, "why": "It needs a clear space to start in."}
 	var center := Vector3(b) + Vector3(0.5, 0.5, 0.5)
 	if not a._in_reach(pid, center):
-		return a._fail(pid, "Too far away.")
-	var st = Inventory.get_slot(a.inventory(pid), addr)
-	if st == null:
-		return a._fail(pid, "")
-	var stack: Dictionary = st
-	var first := ItemDefs.places_shape(item)
-	var rafter := BlockRegistry.type_name(first) == "rafter"
-	var d := _axis_dir(center - (a.players[pid]["pos"] as Vector3))
-	if not rafter and normal.y == 0:
-		d = normal
-	var limit := span_limit_m(stack)
-	var per := float(GameData.item(item).get("beam_length_m", 1.0))
-	var held := int(stack.get("count", 1))
-	var plan := {}
-	if rafter:
-		plan = plan_rafter(world, b, d, limit)
+		return {"ok": false, "why": "Too far away."}
+	var level := "low"
+	if normal.y < 0:
+		level = "high"
+	elif normal.y == 0:
+		var f := (target.get("position", center) as Vector3).y - float(b.y)
+		level = "high" if f >= 0.67 else ("low" if f < 0.34 else "middle")
+	return {"ok": true, "block": b, "level": level}
+
+
+## The run `item` would make from `start` to where `target` points, with the
+## timbers it would pull from the inventory. Reads only: the preview and the
+## placing both use it. pitch: "" for automatic, or a fixed "1_2", "1_1" or
+## "2_1". Returns {ok, why, kind, blocks, states, dir, length_m, span_m,
+## limit_m, need, have, uses: [[addr, count]]} (and level or pitch);
+## `blocks` is filled where it can be even when the run can't be placed, so
+## the preview can show it.
+static func plan_to(a: GameAuthority, pid: int, item: String, start: Vector3i, level: String, pitch: String, target: Dictionary) -> Dictionary:
+	var world := a.world
+	var out := {"ok": false, "why": "", "kind": "beam", "blocks": [], "states": []}
+	if target.get("kind", "") != "voxel":
+		out["why"] = "Aim at where it should end."
+		return out
+	var tb := GameAuthority.block_of(target["micro"])
+	var e := GameAuthority.block_of(target["micro"] + target["normal"])
+	var search := int(GameData.beam_cfg()["search_m"])
+	var blocks: Array = []
+	var states: Array = []
+	var d := Vector3i.ZERO
+	var length_m := 0.0
+	var n := 0
+	if can_level(item) and pitch == "" and e.y == start.y:
+		d = _axis_dir(Vector3(e - start)) if e != start else _axis_dir(Vector3(start) + Vector3(0.5, 0.5, 0.5) - (a.players[pid]["pos"] as Vector3))
+		n = (absi(e.x - start.x) if d.x != 0 else absi(e.z - start.z)) + 1
+		var s := BlockRegistry.state_of("beam", {"axis": "x" if d.x != 0 else "z", "level": level})
+		for i in mini(n, search):
+			blocks.append(start + d * i)
+			states.append(s)
+		out["level"] = level
+		length_m = float(n)
 	else:
-		var level := "low"
-		if normal.y < 0:
-			level = "high"
-		elif normal.y == 0:
-			var f := (target.get("position", center) as Vector3).y - float(b.y)
-			level = "high" if f >= 0.67 else ("low" if f < 0.34 else "middle")
-		plan = plan_beam(world, b, d, level, limit, maxi(1, floori(held * per + 0.001)))
-	if not plan.get("ok", false):
-		return a._fail(pid, "%s %s" % [ItemDefs.item_name(item), plan.get("why", "can't go there.")])
-	var need := maxi(1, ceili(float(plan["length_m"]) / per - 0.001))
-	if held < need:
-		return a._fail(pid, "That run is %s long: it takes %d × %s, and you hold %d." % [
-			Units.length(float(plan["length_m"]), 1), need, ItemDefs.item_name(item), held])
+		out["kind"] = "rafter"
+		var flat := Vector3(e.x - start.x, 0.0, e.z - start.z)
+		if flat == Vector3.ZERO:
+			flat = Vector3(tb.x - start.x, 0.0, tb.z - start.z)
+		if flat == Vector3.ZERO:
+			out["why"] = "Aim at where its top should go, to one side of its foot (or level with its start for a beam)."
+			return out
+		d = _axis_dir(flat)
+		var found := ""
+		var tries: Array[String] = []
+		if pitch != "":
+			tries.append(pitch)
+		else:
+			tries.assign(PITCHES)
+		# First a pitch whose top rests on the block aimed at, then one whose
+		# top piece takes the space in front of the face aimed at.
+		for pass_i in 2:
+			for p in tries:
+				for k in range(1, search * 2 + 1):
+					if (pass_i == 0 and piece_block(start, d, p, k) == tb) or (pass_i == 1 and piece_block(start, d, p, k - 1) == e):
+						found = p
+						n = k
+						break
+				if found != "":
+					break
+			if found != "":
+				break
+		if found == "":
+			if pitch == "" or not RISE.has(pitch):
+				out["why"] = "That end doesn't line up with the start at a 1:2, 1:1 or 2:1 pitch. Aim at another block, or press C to fix the pitch."
+				return out
+			found = pitch
+			var run := (absi(e.x - start.x) if d.x != 0 else absi(e.z - start.z)) + 1
+			n = run * 2 if pitch == "2_1" else run
+		var facing := _facing_of(d)
+		for k in n:
+			if sloped_m(found, k + 1) > float(search) + 0.001:
+				break
+			blocks.append(piece_block(start, d, found, k))
+			states.append(BlockRegistry.state_of("rafter", {"facing": facing, "pitch": found, "part": piece_part(found, k)}))
+		out["pitch"] = found
+		length_m = sloped_m(found, n)
+	out["blocks"] = blocks
+	out["states"] = states
+	out["dir"] = d
+	out["length_m"] = length_m
+	if blocks.size() < n:
+		out["why"] = "A run can be at most %s long." % Units.length(float(search), 0)
+		return out
+	# Timbers: the held stack first, then the rest of the inventory.
+	var inv := a.inventory(pid)
+	var per := float(GameData.item(item).get("beam_length_m", 1.0))
+	var need := maxi(1, ceili(length_m / per - 0.001))
+	var addrs: Array = [Inventory.selected_addr(inv)]
+	for pair in Inventory.stacks(inv):
+		if not addrs.has(pair[0]):
+			addrs.append(pair[0])
+	var uses: Array = []
+	var have := 0
+	var limit := INF
+	for addr in addrs:
+		var st = Inventory.get_slot(inv, addr)
+		if st == null or st["item"] != item:
+			continue
+		var k := mini(int(st["count"]), need - have)
+		if k > 0:
+			uses.append([addr, k])
+			limit = minf(limit, span_limit_m(st))
+		have += int(st["count"])
+	out["need"] = need
+	out["have"] = have
+	out["uses"] = uses
+	if have < need:
+		out["why"] = "That run is %s long: it takes %d × %s, and you carry %d." % [
+			Units.length(length_m, 1), need, ItemDefs.item_name(item), have]
+		return out
+	out["limit_m"] = limit
+	for bb in blocks:
+		var at: Vector3i = bb
+		if not world.in_bounds_block(at.x, at.y, at.z) or world.get_block(at.x, at.y, at.z) != VoxelDefs.AIR:
+			out["why"] = "Something is in the way."
+			return out
+	var rec := {"kind": out["kind"], "dir": d, "blocks": blocks, "limit_m": limit, "pitch": out.get("pitch", ""), "length_m": length_m}
+	var why := why_not(world, rec)
+	out["span_m"] = span_of(world, rec)
+	if why != "":
+		out["why"] = why
+		return out
+	out["ok"] = true
+	return out
+
+
+## Second click: place the run from target["beam_start"] (with
+## target["beam_level"] and target["beam_pitch"]) to the end aimed at.
+static func place(a: GameAuthority, pid: int, _addr: String, item: String, target: Dictionary) -> Dictionary:
+	if target.get("kind", "") != "voxel":
+		return a._fail(pid, "Aim at the ground or a block face.")
+	if typeof(target.get("beam_start")) != TYPE_VECTOR3I:
+		return a._fail(pid, "Right-click where it starts, then where it ends.")
+	var start: Vector3i = target["beam_start"]
+	var level := str(target.get("beam_level", "low"))
+	if not LEVELS.has(level):
+		level = "low"
+	var pitch := str(target.get("beam_pitch", ""))
+	if not RISE.has(pitch):
+		pitch = ""
+	if not a.world.in_bounds_block(start.x, start.y, start.z):
+		return a._fail(pid, "Out of bounds.")
+	var plan := plan_to(a, pid, item, start, level, pitch, target)
+	if not plan["ok"]:
+		return a._fail(pid, str(plan["why"]))
 	var blocks: Array = plan["blocks"]
 	var states: Array = plan["states"]
+	var near := false
+	for bb in blocks:
+		near = near or a._in_reach(pid, Vector3(bb) + Vector3(0.5, 0.5, 0.5))
+	if not near:
+		return a._fail(pid, "Too far away.")
 	for i in blocks.size():
 		for sb in VoxelDefs.shape_boxes(int(states[i])):
 			var why := Digging.blocked_by_bodies(a, AABB(Vector3(blocks[i]) + sb.position, sb.size))
 			if why != "":
 				return a._fail(pid, why)
-	var used: Dictionary = stack.duplicate(true)
-	used["count"] = need
-	Inventory.remove(a.inventory(pid), addr, need)
+	var stacks: Array = []
+	for u in plan["uses"]:
+		stacks.append(Inventory.remove(a.inventory(pid), str(u[0]), int(u[1])))
 	a.inventory_changed.emit(pid)
+	# The record's species and condition are those of the weakest timber.
+	var weakest := {}
+	var low := INF
+	var q := 0.0
+	var count := 0
+	for st in stacks:
+		var sl := span_limit_m(st)
+		if sl < low:
+			low = sl
+			var parts: Array = ((st as Dictionary).get("state", {}) as Dictionary).get("parts", [])
+			weakest = parts[0] if not parts.is_empty() else {}
+		q += float(st.get("q", 0.0)) * int(st["count"])
+		count += int(st["count"])
 	var id := next_id(a)
-	var parts: Array = (used.get("state", {}) as Dictionary).get("parts", [])
-	var p0: Dictionary = parts[0] if not parts.is_empty() else {}
-	var rec := {"kind": "rafter" if rafter else "beam", "start": b, "dir": d, "length": blocks.size(),
-		"length_m": plan["length_m"], "span_m": plan["span_m"], "limit_m": limit,
-		"species": p0.get("material", ""), "condition": p0.get("condition", ""), "q": used.get("q", -1.0),
-		"blocks": blocks.duplicate(), "stack": used}
-	if rafter:
+	var rec := {"kind": plan["kind"], "start": start, "dir": plan["dir"], "length": blocks.size(),
+		"length_m": plan["length_m"], "span_m": plan["span_m"], "limit_m": plan["limit_m"],
+		"species": weakest.get("material", ""), "condition": weakest.get("condition", ""), "q": q / maxi(count, 1),
+		"blocks": blocks.duplicate(), "stacks": stacks}
+	if plan["kind"] == "rafter":
 		rec["pitch"] = plan["pitch"]
 	else:
 		rec["level"] = plan["level"]
 	a.beams[id] = rec
 	for i in blocks.size():
 		var bb: Vector3i = blocks[i]
-		world.set_block(bb.x, bb.y, bb.z, int(states[i]))
-		world.set_block_data(bb, DATA_KEY, id, a.clock.hours)
-	return {"ok": true, "action": "place", "block": b, "position": center, "shape": states[0], "beam": id,
-		"blocks": blocks.size(), "used": need}
+		a.world.set_block(bb.x, bb.y, bb.z, int(states[i]))
+		a.world.set_block_data(bb, DATA_KEY, id, a.clock.hours)
+	return {"ok": true, "action": "place", "block": start, "position": Vector3(start) + Vector3(0.5, 0.5, 0.5),
+		"shape": states[0], "beam": id, "kind": plan["kind"], "blocks": blocks.size(), "used": int(plan["need"])}
 
 
-## A level beam from block b along d. Returns {ok, blocks, states, level,
-## length_m, span_m} or {ok: false, why}. `cap`: most blocks a run lying on
-## support the whole way may take (the items held).
-static func plan_beam(world: VoxelWorld, b: Vector3i, d: Vector3i, level: String, limit: float, cap: int) -> Dictionary:
-	var search := int(GameData.beam_cfg()["search_m"])
-	var blocks: Array = []
-	var bear: Array[float] = []
-	if _holds(world, b - d):
-		bear.append(0.0)
-	var gap := false
-	var ended := false
-	var at := b
-	for i in search:
-		if not world.in_bounds_block(at.x, at.y, at.z) or world.get_block(at.x, at.y, at.z) != VoxelDefs.AIR:
-			if _holds(world, at):
-				bear.append(float(i))
-				ended = true
-				break
-			return {"ok": false, "why": "runs into something that can't carry its end."}
-		blocks.append(at)
-		if _holds_below(world, at):
-			bear.append(i + 0.5)
-			if gap:
-				ended = true
-				break
-		else:
-			gap = true
-		if bear.is_empty():
-			return {"ok": false, "why": "needs something to rest its start on: a block, a post or a wall."}
-		if not gap and blocks.size() >= cap:
-			ended = true
-			break
-		at += d
-	if not ended:
-		if gap:
-			return {"ok": false, "why": "has nothing to rest its far end on within %s." % Units.length(float(search), 0)}
+## Why a run (a record, or a plan with kind, dir, blocks, limit_m, pitch and
+## length_m) doesn't bear, or "" when it does.
+static func why_not(world: VoxelWorld, rec: Dictionary) -> String:
+	var blocks: Array = rec["blocks"]
+	if blocks.is_empty():
+		return "There is nothing to place."
+	var d: Vector3i = rec["dir"]
+	var start: Vector3i = blocks[0]
+	var last: Vector3i = blocks[blocks.size() - 1]
+	var limit := float(rec.get("limit_m", 0.0))
+	if rec.get("kind", "beam") == "rafter":
+		if not (_holds_below(world, start) or _holds(world, start - d)):
+			return "A rafter needs its foot on something: a wall top, a beam or the ground."
+		var len_m := float(rec.get("length_m", 0.0))
+		if len_m > limit + 0.001:
+			return "That rafter would be %s long: its weakest timber spans up to %s." % [Units.length(len_m, 1), Units.length(limit, 1)]
+		var free := limit * float(GameData.beam_cfg()["free_top"])
+		if _holds(world, piece_block(start, d, str(rec["pitch"]), blocks.size())) or _holds(world, last + d) or len_m <= free + 0.001:
+			return ""
+		return "A rafter that long needs its top on a ridge, a wall or another rafter (up to %s stands on its foot alone)." % Units.length(free, 1)
+	var n := blocks.size()
+	var bear := _bearings(world, rec)
+	if bear.is_empty() or bear[0] > 0.5:
+		return "The beam needs something to rest its start on: a block, a post or a wall."
+	if bear[bear.size() - 1] < n - 0.5:
+		return "The beam needs something to rest its far end on."
 	var span := _longest(bear)
 	if span > limit + 0.001:
-		return {"ok": false, "why": "can't span %s: this one holds up to %s." % [Units.length(span, 1), Units.length(limit, 1)]}
-	var s := BlockRegistry.state_of("beam", {"axis": "x" if d.x != 0 else "z", "level": level})
-	var states: Array = []
+		return "That beam can't span %s: its weakest timber holds up to %s." % [Units.length(span, 1), Units.length(limit, 1)]
+	return ""
+
+
+## Does a placed run still rest on its bearings within its span?
+static func bears(world: VoxelWorld, rec: Dictionary) -> bool:
+	return why_not(world, rec) == ""
+
+
+## The longest stretch between a beam's bearings (a rafter: its length).
+static func span_of(world: VoxelWorld, rec: Dictionary) -> float:
+	if rec.get("kind", "beam") == "rafter":
+		return float(rec.get("length_m", 0.0))
+	return _longest(_bearings(world, rec))
+
+
+static func _bearings(world: VoxelWorld, rec: Dictionary) -> Array[float]:
+	var blocks: Array = rec["blocks"]
+	var d: Vector3i = rec["dir"]
+	var bear: Array[float] = []
+	if _holds(world, (blocks[0] as Vector3i) - d):
+		bear.append(0.0)
 	for i in blocks.size():
-		states.append(s)
-	return {"ok": true, "blocks": blocks, "states": states, "level": level, "length_m": float(blocks.size()), "span_m": span}
-
-
-## A rafter climbing from block b along d. Tries each pitch in turn.
-static func plan_rafter(world: VoxelWorld, b: Vector3i, d: Vector3i, limit: float) -> Dictionary:
-	if not (_holds_below(world, b) or _holds(world, b - d)):
-		return {"ok": false, "why": "needs its foot on something: a wall top, a beam or the ground."}
-	var why := ""
-	for pitch in PITCHES:
-		var r := _plan_slope(world, b, d, pitch, limit)
-		if r.get("ok", false):
-			return r
-		if why == "" or r.get("best", false):
-			why = r["why"]
-	return {"ok": false, "why": why}
-
-
-static func _plan_slope(world: VoxelWorld, b: Vector3i, d: Vector3i, pitch: String, limit: float) -> Dictionary:
-	var facing := _facing_of(d)
-	var blocks: Array = []
-	var states: Array = []
-	var k := 0
-	while true:
-		var at := piece_block(b, d, pitch, k)
-		var len_m := sloped_m(pitch, k)
-		var long_why := "would be longer than the %s it can span before it meets a ridge." % Units.length(limit, 1)
-		if not world.in_bounds_block(at.x, at.y, at.z) or world.get_block(at.x, at.y, at.z) != VoxelDefs.AIR:
-			if k == 0 or not _holds(world, at):
-				return {"ok": false, "why": "has nothing to rest its top on at a 1:2, 1:1 or 2:1 pitch: set a ridge beam where the slope should end.", "best": true}
-			if len_m > limit + 0.001:
-				return {"ok": false, "why": long_why}
-			return {"ok": true, "blocks": blocks, "states": states, "pitch": pitch, "length_m": len_m, "span_m": len_m}
-		if len_m >= limit + 0.001:
-			return {"ok": false, "why": long_why}
-		blocks.append(at)
-		states.append(BlockRegistry.state_of("rafter", {"facing": facing, "pitch": pitch, "part": piece_part(pitch, k)}))
-		k += 1
-	return {}
+		if _holds_below(world, blocks[i]):
+			bear.append(i + 0.5)
+	if _holds(world, (blocks[blocks.size() - 1] as Vector3i) + d):
+		bear.append(float(blocks.size()))
+	return bear
 
 
 ## Block of rafter piece k climbing from b along d.
@@ -256,10 +389,11 @@ static func take_down(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 	if not a._rate_ok(pid, 0.5):
 		return {"ok": false, "reason": "rate"}
 	var id := id_at(a.world, b)
-	var st := _remove_run(a, b, id)
-	var res := {"ok": true, "action": "take_down", "block": b, "material": s, "item": st["item"], "completed": true, "beam": id}
-	if a.give_stack(pid, st) == 0:
-		res["item_entity"] = Shapes._drop(a, b, st)
+	var stacks := _remove_run(a, b, id)
+	var res := {"ok": true, "action": "take_down", "block": b, "material": s, "item": stacks[0]["item"], "completed": true, "beam": id}
+	for st in stacks:
+		if a.give_stack(pid, st) == 0:
+			res["item_entity"] = Shapes._drop(a, b, st)
 	return res
 
 
@@ -274,34 +408,9 @@ static func settle(a: GameAuthority, b: Vector3i) -> bool:
 	var low := b
 	if a.beams.has(id):
 		low = (a.beams[id]["blocks"] as Array)[0]
-	var st := _remove_run(a, b, id)
-	Shapes._drop(a, low, st)
+	for st in _remove_run(a, b, id):
+		Shapes._drop(a, low, st)
 	return true
-
-
-## Does a placed run still rest on its bearings within its span?
-static func bears(world: VoxelWorld, rec: Dictionary) -> bool:
-	var blocks: Array = rec["blocks"]
-	if blocks.is_empty():
-		return false
-	var d: Vector3i = rec["dir"]
-	var start: Vector3i = blocks[0]
-	var limit := float(rec.get("limit_m", 0.0))
-	if rec.get("kind", "beam") == "rafter":
-		if not (_holds_below(world, start) or _holds(world, start - d)):
-			return false
-		return _holds(world, piece_block(start, d, str(rec["pitch"]), blocks.size()))
-	var bear: Array[float] = []
-	if _holds(world, start - d):
-		bear.append(0.0)
-	for i in blocks.size():
-		if _holds_below(world, blocks[i]):
-			bear.append(i + 0.5)
-	if _holds(world, (blocks[blocks.size() - 1] as Vector3i) + d):
-		bear.append(float(blocks.size()))
-	if bear.is_empty() or bear[0] > 0.5 or bear[bear.size() - 1] < blocks.size() - 0.5:
-		return false
-	return _longest(bear) <= limit + 0.001
 
 
 ## Player-facing lines for a run (what it is made of, its span).
@@ -318,19 +427,22 @@ static func describe(a: GameAuthority, b: Vector3i) -> String:
 	return line
 
 
-static func _remove_run(a: GameAuthority, b: Vector3i, id: int) -> Dictionary:
+## Take a run out of the world; returns the item stacks it was built from.
+static func _remove_run(a: GameAuthority, b: Vector3i, id: int) -> Array:
 	var world := a.world
 	if not a.beams.has(id):
 		var s := world.get_block(b.x, b.y, b.z)
 		Shapes._remove_one(a, b)
-		return Quality.make_stack(VoxelDefs.drops(s), 1)
+		return [Quality.make_stack(VoxelDefs.drops(s), 1)]
 	var rec: Dictionary = a.beams[id]
 	a.beams.erase(id)
+	var out: Array = (rec["stacks"] as Array).duplicate(true)
 	for bb in rec["blocks"]:
 		var v: Vector3i = bb
 		if is_run_state(world.get_block(v.x, v.y, v.z)) and id_at(world, v) == id:
+			out.append_array(Roofs.coverings_at(world, v))   # roof laid on it comes down too
 			Shapes._remove_one(a, v)
-	return (rec["stack"] as Dictionary).duplicate(true)
+	return out
 
 
 ## Solid or carrying block at b (any solid cell of a subdivided block).

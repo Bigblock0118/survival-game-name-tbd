@@ -132,6 +132,8 @@ static func take_down(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 	var s := world.get_block(b.x, b.y, b.z)
 	if not VoxelDefs.is_shape(s):
 		return a._fail(pid, "")
+	if Roofs.is_roof_state(s):
+		return Roofs.take_down(a, pid, mc)
 	if Beams.is_run_state(s):
 		return Beams.take_down(a, pid, mc)
 	var center := Vector3(b) + Vector3(0.5, 0.5, 0.5)
@@ -171,6 +173,8 @@ static func settle(a: GameAuthority, c: Vector3i) -> bool:
 	var s := world.get_block(b.x, b.y, b.z)
 	if VoxelDefs.is_shape(s) and Beams.is_run_state(s):
 		return Beams.settle(a, b)
+	if VoxelDefs.is_shape(s) and Roofs.is_roof_state(s):
+		return Roofs.settle(a, b)
 	if not VoxelDefs.is_shape(s) or supported(world, b):
 		return false
 	b = base_block(world, b, s)

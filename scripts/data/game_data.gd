@@ -351,7 +351,7 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 		_validate_recipe(rid, db["recipes"][rid], db, errors)
 	_validate_guide(db, errors)
 	_validate_survival(db["survival"], errors)
-	for k in ["span_min_m", "span_max_m", "quality_mult_min", "quality_mult_max", "search_m"]:
+	for k in ["span_min_m", "span_max_m", "quality_mult_min", "quality_mult_max", "search_m", "free_top"]:
 		if not (db["beams"] as Dictionary).has(k):
 			errors.append("materials.json: beams needs '%s'" % k)
 	if not roles.has("beam"):
@@ -773,7 +773,7 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 static func _validate_maps(db: Dictionary, errors: Array[String]) -> void:
 	var mp: Dictionary = db["maps"]
 	var items: Dictionary = db["items"]
-	for k in ["stroke_s", "move_cancel_m", "live_step_m", "hill_y", "forest_trees", "forest_radius_m"]:
+	for k in ["stroke_s", "move_cancel_m", "live_step_m", "hill_y", "forest_trees", "forest_radius_m", "trail_cols"]:
 		if float(mp.get("settings", {}).get(k, 0.0)) <= 0.0:
 			errors.append("maps.json settings: '%s' must be above 0" % k)
 	if (mp.get("player_colors", []) as Array).is_empty():
@@ -790,7 +790,7 @@ static func _validate_maps(db: Dictionary, errors: Array[String]) -> void:
 			if float(d.get(k, 0.0)) <= 0.0:
 				errors.append("%s: '%s' must be above 0" % [w, k])
 		for r in d.get("records", []):
-			if not r in ["water", "rock", "hills", "forest", "marks"]:
+			if not r in ["water", "rock", "hills", "forest", "marks", "trails"]:
 				errors.append("%s: unknown record '%s'" % [w, r])
 		for n in d.get("needs", []):
 			if not CRAFT_TOOLS.has(n):

@@ -174,6 +174,8 @@ static func record(a: GameAuthority, pid: int, st: Dictionary, pos: Vector3, yaw
 	pg["t"] = t
 	if recs.has("marks"):
 		_record_marks(a, pg, pos, sight)
+	if recs.has("trails"):
+		_record_trails(a, pg, pos, sight)
 	(pg["seen"] as Dictionary)[str(pid)] = [pos.x, pos.z, yaw, a.clock.hours]
 	return marked
 
@@ -189,6 +191,69 @@ static func _classify(w: VoxelWorld, x: float, z: float, recs: Array) -> int:
 	if recs.has("rock") and w.get_block(bx, y, bz) in [VoxelDefs.GRANITE, VoxelDefs.LIMESTONE, VoxelDefs.CHERT]:
 		return ROCK
 	return OPEN
+
+
+## Worn trails in sight (decided by Block, question 72): a square with at
+## least trail_cols columns walked bare shows a trail (1), or a packed trail
+## (2) when that many are packed earth. Squares in sight are set afresh, so a
+## trail that has grown over drops off at the next marking. Kept in the
+## page's "tr" (made here, so pages from before trails get it when marked).
+static func _record_trails(a: GameAuthority, pg: Dictionary, pos: Vector3, sight: float) -> void:
+	var n := int(pg["n"])
+	var side := float(pg["side"])
+	var cs := side / n
+	var c: Array = pg["c"]
+	var x0 := float(c[0]) - side * 0.5
+	var z0 := float(c[1]) - side * 0.5
+	var tr: PackedByteArray = pg.get("tr", PackedByteArray())
+	if tr.size() != n * n:
+		tr = PackedByteArray()
+		tr.resize(n * n)
+	var bare := Trails.stage_at("bare")
+	var hard := Trails.stage_at("packed")
+	var need := int(settings()["trail_cols"])
+	var worn := {}    # cell index -> [bare columns, packed columns]
+	var reach := sight + cs * 0.5
+	var wear: Dictionary = a.trails["wear"]
+	# Whichever is fewer: every walked column, or every column in sight.
+	var keys: Array = []
+	var r := ceili(reach)
+	if wear.size() <= (2 * r + 1) * (2 * r + 1):
+		keys = wear.keys()
+	else:
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				keys.append(Vector2i(floori(pos.x) + dx, floori(pos.z) + dz))
+	for k in keys:
+		if not wear.has(k):
+			continue
+		var col: Vector2i = k
+		var tc := cell_of(pg, col.x + 0.5, col.y + 0.5)
+		if tc.x < 0:
+			continue
+		var w := Trails.wear_at(a, col)
+		if w < bare:
+			continue
+		var i := tc.y * n + tc.x
+		var got: Array = worn.get(i, [0, 0])
+		got[0] = int(got[0]) + 1
+		if w >= hard:
+			got[1] = int(got[1]) + 1
+		worn[i] = got
+	var pc := cell_of(pg, pos.x, pos.z)
+	var rc := ceili(sight / cs)
+	for dz in range(-rc, rc + 1):
+		for dx in range(-rc, rc + 1):
+			var cx := pc.x + dx
+			var cz := pc.y + dz
+			if cx < 0 or cz < 0 or cx >= n or cz >= n:
+				continue
+			if Vector2(x0 + (cx + 0.5) * cs, z0 + (cz + 0.5) * cs).distance_to(Vector2(pos.x, pos.z)) > reach:
+				continue
+			var i := cz * n + cx
+			var got: Array = worn.get(i, [0, 0])
+			tr[i] = 2 if int(got[1]) >= need else (1 if int(got[0]) >= need else 0)
+	pg["tr"] = tr
 
 
 ## Your fires, storage, woodpiles and traps in sight: added, moved or gone.
@@ -375,6 +440,7 @@ static func view(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 			known += 1
 	out["grid"] = g
 	out["h"] = pg["h"]
+	out["tr"] = pg.get("tr", PackedByteArray())
 	out["known"] = known
 	out["faded"] = faded
 	out["marks"] = (pg["marks"] as Dictionary).values()
