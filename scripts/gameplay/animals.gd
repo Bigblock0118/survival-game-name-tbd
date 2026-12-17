@@ -12,12 +12,21 @@ extends RefCounted
 ## removed once every player is far away); an animal's timers run on game
 ## time. Movement runs every frame on the frame's real time, capped, so it
 ## looks smooth; that is the only thing not on the game clock.
+##
+## Animal AI pass (first draft): animals steer round what blocks them and
+## flee toward open ground or cover; prey notice a player by motion and
+## cover (AnimalSenses: stalking), stop and watch before they bolt (state
+## "alert"); herds and wolf packs move together (AnimalGroups, "herd" holds
+## the leader's id); a wounded animal bleeds, slows and leaves a blood trail
+## (Wounds). A scared animal keeps fleeing from "threat" until "scared_h".
 
 const MAX_DT := 0.2
 const SALT_SPAWN := 7711
 const SALT_WANDER := 7712
 const SALT_NIGHT := 7713
 const SALT_LAY := 7714
+## Turns (radians) tried, either way, when the straight step is blocked.
+const STEER_ANGLES := [0.6, 1.2, 1.8]
 
 
 static func cfg(section: String) -> Dictionary:
@@ -168,6 +177,7 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 ## Spawn animals near players up to each species' max_near, and remove those
 ## that every player has left far behind.
 static func keep_population(a: GameAuthority) -> void:
+	Wounds.fade(a)
 	var sc := cfg("spawn")
 	var far := float(sc["despawn_m"])
 	for e in a.entities.typed("animal"):
@@ -198,9 +208,20 @@ static func keep_population(a: GameAuthority) -> void:
 				var d := lerpf(float(sc["radius_min_m"]), float(sc["radius_max_m"]), r2)
 				var p = habitat_spot(a, sp, pp.x + cos(ang) * d, pp.z + sin(ang) * d)
 				if p != null:
+					# Herds and packs spawn together (AnimalGroups), as many
+					# as fit under max_near.
+					var gr := AnimalGroups.group_range(sp)
+					var size := 1
+					if int(gr[1]) > 1:
+						var r3 := WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN + 2)
+						size = mini(int(gr[0]) + int(floor(r3 * float(int(gr[1]) - int(gr[0]) + 1))), int(spec(sp)["max_near"]) - n)
+						if size < int(gr[0]):
+							break
 					var e := make(sp, p)
 					e["until_h"] = hour
-					Husbandry.spawn_young(a, a.entities.add(e), e)
+					var eid := a.entities.add(e)
+					Husbandry.spawn_young(a, eid, e)
+					AnimalGroups.spawn_members(a, eid, e, size)
 					break
 
 
@@ -209,7 +230,10 @@ static func keep_population(a: GameAuthority) -> void:
 ## Step every animal by `dt` real seconds (capped). Called each frame.
 static func step_all(a: GameAuthority, dt: float) -> void:
 	dt = minf(dt, MAX_DT)
+	AnimalSenses.track(a, dt)
 	for e in a.entities.typed("animal"):
+		if a.entities.get_entity(int(e["id"])).is_empty():
+			continue   # bled out earlier this frame (a herd member's alarm can't revive it)
 		step(a, e, dt)
 
 
@@ -233,6 +257,8 @@ static func flee_distance(a: GameAuthority, e: Dictionary) -> float:
 
 
 static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
+	if Wounds.step(a, e):
+		return   # bled out: a carcass now
 	var lay_s := spec(e["species"])
 	if lay_s.has("lays") and Husbandry.can_lay(e):
 		lay(a, e, lay_s["lays"])
@@ -248,34 +274,136 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 		return
 	var pos: Vector3 = e["pos"]
 	var np := _nearest_player(a, pos)
-	var fd := flee_distance(a, e)
-	if np[0] >= 0 and (float(np[1]) < fd or (e["state"] == "flee" and float(np[1]) < fd * 1.8)):
-		var away := pos - (a.players[np[0]]["pos"] as Vector3)
-		away.y = 0.0
-		if away.length() < 0.01:
-			away = Vector3(1, 0, 0)
-		e["state"] = "flee"
-		e["goal"] = pos + away.normalized() * 12.0
-		_move(a, e, float(s["run"]), dt)
+	var base := flee_distance(a, e)
+	var fd := AnimalSenses.alarm_distance(a, e, np[0], base) if np[0] >= 0 else 0.0
+	var fleeing: bool = e["state"] == "flee"
+	if np[0] >= 0 and (float(np[1]) < fd or (fleeing and float(np[1]) < base * 1.8)):
+		var pp: Vector3 = a.players[np[0]]["pos"]
+		var hours := scare_hours(e)
+		if not fleeing:
+			scare(a, e, pp, hours)
+			AnimalGroups.alarm(a, e, pp, hours)
+		else:
+			e["threat"] = pp
+			e["scared_h"] = maxf(float(e.get("scared_h", 0.0)), a.clock.hours + hours)
+		_flee(a, e, s, dt)
 		return
-	if e["state"] == "flee":
+	if fleeing and a.clock.hours < float(e.get("scared_h", 0.0)):
+		_flee(a, e, s, dt)   # set off by its herd, or still scared
+		return
+	if fleeing:
 		e["state"] = "idle"
 		e["until_h"] = a.clock.hours
+	# Between the alarm distance and alert_mult times it, an active animal on
+	# land stops and watches the player: the hunter's cue to freeze.
+	var on_land: bool = str(s.get("habitat", "")) != "water"
+	if on_land and np[0] >= 0 and float(np[1]) < fd * float(AnimalSenses.cfg().get("alert_mult", 1.5)) \
+			and active(e["species"], a.clock.hour_of_day()) and e["state"] in ["idle", "walk", "alert"]:
+		var pp: Vector3 = a.players[np[0]]["pos"]
+		e["state"] = "alert"
+		e["goal"] = pos
+		e["yaw"] = atan2(pp.x - pos.x, pp.z - pos.z)
+		return
+	if e["state"] == "alert":
+		e["state"] = "idle"
+		e["until_h"] = a.clock.hours + 0.02
 	match e["state"]:
 		"idle":
 			if active(e["species"], a.clock.hour_of_day()) and a.clock.hours >= float(e["until_h"]):
-				var route = route_goal(a, e) if _rand(e, a, SALT_WANDER + 3) < float(cfg("routes").get("chance", 0.0)) else null
-				if route != null:
+				var leads := AnimalGroups.leader_of(a, e).is_empty()
+				var back = AnimalGroups.herd_goal(a, e)
+				var route = null
+				if back == null and leads and _rand(e, a, SALT_WANDER + 3) < float(cfg("routes").get("chance", 0.0)):
+					route = route_goal(a, e)
+				if back != null:
+					e["goal"] = back
+				elif route != null:
 					e["goal"] = route
 				else:
 					var ang := _rand(e, a, SALT_WANDER) * TAU
 					var d := 2.0 + _rand(e, a, SALT_WANDER + 1) * 5.0
-					e["goal"] = pos + Vector3(cos(ang) * d, 0, sin(ang) * d)
+					e["goal"] = AnimalGroups.clamp_to_herd(a, e, pos + Vector3(cos(ang) * d, 0, sin(ang) * d))
 				e["state"] = "walk"
 		"walk":
 			if not _move(a, e, float(s["walk"]), dt) or Vector2(pos.x, pos.z).distance_to(Vector2((e["goal"] as Vector3).x, (e["goal"] as Vector3).z)) < 0.3:
 				e["state"] = "idle"
 				e["until_h"] = a.clock.hours + 0.02 + _rand(e, a, SALT_WANDER + 2) * 0.1
+
+
+## How long a scare lasts, in game hours (twice as long while bleeding).
+static func scare_hours(e: Dictionary) -> float:
+	var h := float(AnimalSenses.cfg().get("scare_s", 20.0)) * 24.0 / GameClock.REAL_SECONDS_PER_DAY
+	return h * (2.0 if Wounds.bleeding(e) else 1.0)
+
+
+## Set an animal fleeing from `threat` for `hours` game hours.
+static func scare(a: GameAuthority, e: Dictionary, threat: Vector3, hours: float) -> void:
+	e["state"] = "flee"
+	e["threat"] = threat
+	e["scared_h"] = maxf(float(e.get("scared_h", 0.0)), a.clock.hours + hours)
+	e["flee_pick_h"] = -1.0
+
+
+## Run from e["threat"], picking a new flight goal about once a second or
+## when the last one is reached.
+static func _flee(a: GameAuthority, e: Dictionary, s: Dictionary, dt: float) -> void:
+	var pos: Vector3 = e["pos"]
+	var g: Vector3 = e["goal"]
+	if a.clock.hours >= float(e.get("flee_pick_h", -1.0)) or Vector2(pos.x - g.x, pos.z - g.z).length() < 1.5:
+		e["goal"] = flee_goal(a, e, e.get("threat", pos))
+		e["flee_pick_h"] = a.clock.hours + 24.0 / GameClock.REAL_SECONDS_PER_DAY
+	_move(a, e, float(s["run"]), dt)
+
+
+## Where to run from `threat`: of the directions within about 125 degrees of
+## straight away, the most direct one whose ground can be reached (not into
+## water, up a cliff or down a drop), forest animals preferring trees.
+static func flee_goal(a: GameAuthority, e: Dictionary, threat: Vector3) -> Vector3:
+	var pos: Vector3 = e["pos"]
+	var away := pos - threat
+	away.y = 0.0
+	if away.length() < 0.01:
+		away = Vector3(1, 0, 0).rotated(Vector3.UP, _rand(e, a, SALT_WANDER + 5) * TAU)
+	away = away.normalized()
+	var step_m := float(AnimalSenses.cfg().get("flee_step_m", 8.0))
+	var forest: bool = str(spec(e["species"]).get("habitat", "")) == "forest"
+	var best := pos + away * step_m
+	var best_score := -INF
+	for ang in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.2, -2.2]:
+		var dir := away.rotated(Vector3.UP, ang)
+		if _reach_spot(a, e, pos, dir * step_m * 0.4) == null:
+			continue
+		var end = _reach_spot(a, e, pos, dir * step_m)
+		if end == null:
+			continue
+		var score := dir.dot(away)
+		if forest and a.entities.near(end, 4.0, "tree").size() >= 2:
+			score += 0.35
+		if score > best_score:
+			best_score = score
+			best = end
+	return best
+
+
+## The spot `v` away from `pos` if this animal could get there (a rough test
+## for flight goals: water for fish; for land animals dry ground whose height
+## differs by no more than half the distance).
+static func _reach_spot(a: GameAuthority, e: Dictionary, pos: Vector3, v: Vector3) -> Variant:
+	var x := pos.x + v.x
+	var z := pos.z + v.z
+	if not _in_world(a, Vector3(x, 0, z)):
+		return null
+	if str(spec(e["species"]).get("habitat", "")) == "water":
+		var w := Vector3(x, pos.y, z)
+		return w if _water_at(a, w) else null
+	var reach := maxf(1.05, v.length() * 0.5)
+	var g := a.world.ground_height_at(x, z, pos.y + reach + 0.6)
+	if absf(g - pos.y) > reach:
+		return null
+	var p := Vector3(x, g, z)
+	if _water_at(a, p + Vector3(0, 0.1, 0)):
+		return null
+	return p
 
 
 ## A wild young one: it runs from a close player (slower than its mother)
@@ -350,27 +478,34 @@ static func _move(a: GameAuthority, e: Dictionary, speed: float, dt: float) -> b
 	var len := to.length()
 	if len < 0.05:
 		return false
-	var stepv := to / len * minf(len, speed * dt)
-	var nxt = null
-	if spec(e["species"])["habitat"] == "water":
-		var w := Vector3(pos.x + stepv.x, pos.y, pos.z + stepv.z)
-		if _in_world(a, w) and _water_at(a, w):
-			nxt = w
+	speed *= Wounds.speed_mult(e)
+	var dir := to / len
+	var stepl := minf(len, speed * dt)
+	var stepv := dir * stepl
+	var nxt = _step_spot(a, e, pos, stepv)
+	if nxt != null:
+		e.erase("steer")
 	else:
-		nxt = land_spot(a, pos.x + stepv.x, pos.z + stepv.z, pos.y)
-		# Deer and boar won't push through a drive fence: they slide along it.
-		# No land animal gets through a pen hurdle (M5 stakes).
-		if nxt != null and fenced_off(a, e["species"], nxt):
-			nxt = null
-			for sv in [Vector3(stepv.x, 0, 0), Vector3(0, 0, stepv.z)]:
-				var v: Vector3 = sv
-				if v.length() < 0.001:
-					continue
-				var alt = land_spot(a, pos.x + v.x, pos.z + v.z, pos.y)
-				if alt != null and not fenced_off(a, e["species"], alt):
-					nxt = alt
-					stepv = v
-					break
+		# Blocked (a step too high, water, a fence): follow the obstacle
+		# round, keeping the heading it steered on last time ("steer") and
+		# hugging the edge, until the straight way is open again.
+		var side := 1.0 if float(e.get("side", 1.0)) >= 0.0 else -1.0
+		var tries := []
+		if e.has("steer"):
+			var h: Vector3 = e["steer"]
+			for ang in [-0.6, 0.0, 0.6, 1.2]:
+				tries.append([h.rotated(Vector3.UP, float(ang) * side), side])
+		for sgn in [side, -side]:
+			for ang in STEER_ANGLES:
+				tries.append([dir.rotated(Vector3.UP, float(ang) * sgn), sgn])
+		for tr in tries:
+			var v: Vector3 = (tr[0] as Vector3) * stepl
+			nxt = _step_spot(a, e, pos, v)
+			if nxt != null:
+				stepv = v
+				e["side"] = float(tr[1])
+				e["steer"] = (tr[0] as Vector3).normalized()
+				break
 	if nxt == null:
 		e["goal"] = pos
 		return false
@@ -379,6 +514,21 @@ static func _move(a: GameAuthority, e: Dictionary, speed: float, dt: float) -> b
 	Trails.step(a, e["species"], pos, nxt)
 	a.entities.moved(int(e["id"]))
 	return true
+
+
+## Where one small step `v` from `pos` takes this animal, or null: water for
+## fish; for land animals a land_spot that no fence stops (deer and boar
+## won't push through a drive fence, no land animal through a pen hurdle).
+static func _step_spot(a: GameAuthority, e: Dictionary, pos: Vector3, v: Vector3) -> Variant:
+	if v.length() < 0.0001:
+		return null
+	if spec(e["species"])["habitat"] == "water":
+		var w := Vector3(pos.x + v.x, pos.y, pos.z + v.z)
+		return w if _in_world(a, w) and _water_at(a, w) else null
+	var p = land_spot(a, pos.x + v.x, pos.z + v.z, pos.y)
+	if p != null and fenced_off(a, e["species"], p):
+		return null
+	return p
 
 
 # --- eggs from live birds (M4.1 leftovers) ------------------------------------------
@@ -480,6 +630,11 @@ static func _step_wolf(a: GameAuthority, e: Dictionary, dt: float) -> void:
 		e["goal"] = fp + out.normalized() * (fear + 1.0)
 		_move(a, e, float(s["walk"]), dt)
 		return
+	# A pack takes turns: one wolf closes in to bite, the others circle.
+	if float(np[1]) < 15.0 and not AnimalGroups.is_lunger(a, e):
+		e["goal"] = AnimalGroups.circle_spot(a, e, pp)
+		_move(a, e, float(s["walk"]) * 2.0, dt)
+		return
 	if float(np[1]) > float(s["bite_m"]):
 		e["goal"] = pp
 		_move(a, e, float(s["run"]) if float(np[1]) < 15.0 else float(s["walk"]) * 2.0, dt)
@@ -536,30 +691,44 @@ static func _step_charge(a: GameAuthority, e: Dictionary, s: Dictionary, dt: flo
 	return true
 
 
-## Hurt by a player: wolves give up after enough hits or wounds; others run.
-static func hurt(a: GameAuthority, e: Dictionary, dmg: float) -> bool:
+## Hurt by player `pid` (-1: unknown): a wound that doesn't kill bleeds
+## (Wounds); wolves give up after enough hits or wounds (and a beaten pack
+## leader takes the pack with it); others run, setting off their herd.
+static func hurt(a: GameAuthority, e: Dictionary, dmg: float, pid: int = -1) -> bool:
+	Wounds.settle(a, e)
 	e["hp"] = float(e["hp"]) - dmg
 	e["hits"] = int(e.get("hits", 0)) + 1
 	if float(e["hp"]) <= 0.0:
 		return true
+	Wounds.on_hit(a, e, dmg, pid)
+	var threat: Vector3 = a.players[pid]["pos"] if a.players.has(pid) else e["pos"]
 	var s := spec(e["species"])
 	if e["species"] == "wolf" or bool(s.get("charge", false)):
 		e["bite_h"] = a.clock.hours   # knocked back: no bite straight away
 		if int(e["hits"]) >= int(s["flee_after_hits"]) or float(e["hp"]) < float(s["hp"]) * float(s["flee_hp"]):
 			e["state"] = "flee"
+			if e["species"] == "wolf":
+				AnimalGroups.pack_breaks(a, e)
 		elif bool(s.get("charge", false)):
 			e["state"] = "charge"
 	else:
-		e["state"] = "flee"
+		var was: bool = e["state"] == "flee"
+		scare(a, e, threat, scare_hours(e))
+		if not was:
+			AnimalGroups.alarm(a, e, threat, scare_hours(e))
 	return false
 
 
 static func describe(a: GameAuthority, e: Dictionary) -> String:
 	var s := spec(e["species"])
 	var t := name_of(e)
-	if float(e["hp"]) < float(s["hp"]):
+	if Wounds.bleeding(e):
+		t += " (bleeding)"
+	elif float(e["hp"]) < float(s["hp"]):
 		t += " (wounded)"
 	match str(e["state"]):
+		"alert":
+			t += ", watching you"
 		"flee":
 			t += ", running"
 		"hunt":

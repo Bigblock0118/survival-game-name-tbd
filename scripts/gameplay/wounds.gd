@@ -1,0 +1,119 @@
+class_name Wounds
+extends RefCounted
+## Wounds (animal AI pass, first draft). A hit that doesn't kill makes the
+## animal bleed: it loses health over game time (the bleeding eases as it
+## clots), slows as it weakens, and a land animal leaves a trail of blood
+## drops (entity type "blood", fading after a game day) that the hunter can
+## follow. If it bleeds out it drops dead where it is, as a carcass. Numbers
+## in data/animals.json "wounds".
+##
+## On the animal: "bleed" (health per game hour), "bleed_h" (game hour the
+## bleeding was last worked out), "drop_at" (where the last drop fell),
+## "wounded_by" (the player who hit it, for the journal).
+
+
+static func cfg() -> Dictionary:
+	return GameData.animals_cfg("wounds")
+
+
+## A hit of `dmg` from player `pid` (-1: unknown) that didn't kill. Returns
+## the new bleed rate.
+static func on_hit(a: GameAuthority, e: Dictionary, dmg: float, pid: int = -1) -> float:
+	var c := cfg()
+	if dmg < float(c.get("min_dmg", 2.0)):
+		return float(e.get("bleed", 0.0))
+	settle(a, e)
+	e["bleed"] = float(e.get("bleed", 0.0)) + dmg * float(c.get("bleed_per_dmg", 0.6))
+	e["bleed_h"] = a.clock.hours
+	if pid >= 0:
+		e["wounded_by"] = pid
+	if not _in_water(e):
+		drop(a, e["pos"], float(e["bleed"]))
+		e["drop_at"] = e["pos"]
+	return float(e["bleed"])
+
+
+static func bleeding(e: Dictionary) -> bool:
+	return float(e.get("bleed", 0.0)) > 0.05
+
+
+## Bring the bleeding up to now: health lost since bleed_h, the rate halving
+## every clot_h. Returns the health lost.
+static func settle(a: GameAuthority, e: Dictionary) -> float:
+	if not bleeding(e):
+		return 0.0
+	var dh := a.clock.hours - float(e.get("bleed_h", a.clock.hours))
+	if dh <= 0.0:
+		return 0.0
+	var b0 := float(e["bleed"])
+	var clot := maxf(0.01, float(cfg().get("clot_h", 1.5)))
+	var b1 := b0 * pow(0.5, dh / clot)
+	var lost := (b0 - b1) * clot / log(2.0)   # the integral of the halving rate
+	e["bleed"] = b1 if b1 > 0.05 else 0.0
+	e["bleed_h"] = a.clock.hours
+	e["hp"] = float(e["hp"]) - lost
+	return lost
+
+
+## Speed multiplier for a hurt animal: down to slow_mult as health runs out.
+static func speed_mult(e: Dictionary) -> float:
+	var full := float(Animals.spec(e["species"]).get("hp", 1.0))
+	var hp := clampf(float(e.get("hp", full)) / maxf(0.01, full), 0.0, 1.0)
+	return lerpf(float(cfg().get("slow_mult", 0.55)), 1.0, hp)
+
+
+## Step one bleeding animal (each frame): settle its bleeding, drop blood as
+## it goes, and turn it into a carcass when it bleeds out. True when it died
+## (the animal entity is gone).
+static func step(a: GameAuthority, e: Dictionary) -> bool:
+	if not bleeding(e):
+		return false
+	settle(a, e)
+	if float(e["hp"]) <= 0.0:
+		bleed_out(a, e)
+		return true
+	var c := cfg()
+	if not _in_water(e) and float(e["bleed"]) >= float(c.get("drop_min", 1.5)):
+		var last: Vector3 = e.get("drop_at", e["pos"])
+		if last.distance_to(e["pos"]) >= float(c.get("drop_m", 2.5)):
+			drop(a, e["pos"], float(e["bleed"]))
+			e["drop_at"] = e["pos"]
+	return false
+
+
+## The animal bleeds out: a carcass where it fell. Counts as a kill for the
+## player who wounded it.
+static func bleed_out(a: GameAuthority, e: Dictionary) -> int:
+	var id := int(e["id"])
+	var carc := Butchery.make(e)
+	a.entities.remove(id)
+	var cid := a.entities.add(carc)
+	if e.has("wounded_by") and a.players.has(int(e["wounded_by"])):
+		Journal.note(a, int(e["wounded_by"]), "kill:" + str(e["species"]))
+	return cid
+
+
+## Lay a blood drop on the ground at `pos`. Returns its entity id.
+static func drop(a: GameAuthority, pos: Vector3, rate: float) -> int:
+	return a.entities.add({"type": "blood", "pos": pos, "h": a.clock.hours, "amount": clampf(rate / 20.0, 0.2, 1.0)})
+
+
+## Blood drops older than fade_h are gone. Returns how many were removed.
+static func fade(a: GameAuthority) -> int:
+	var fade_h := float(cfg().get("fade_h", 24.0))
+	var gone := []
+	for b in a.entities.typed("blood"):
+		if a.clock.hours - float(b.get("h", 0.0)) >= fade_h:
+			gone.append(int(b["id"]))
+	for id in gone:
+		a.entities.remove(id)
+	return gone.size()
+
+
+## How fresh a drop is, 1 new to 0 gone (for its look).
+static func freshness(a: GameAuthority, b: Dictionary) -> float:
+	return clampf(1.0 - (a.clock.hours - float(b.get("h", 0.0))) / maxf(0.01, float(cfg().get("fade_h", 24.0))), 0.0, 1.0)
+
+
+static func _in_water(e: Dictionary) -> bool:
+	return str(Animals.spec(e["species"]).get("habitat", "")) == "water"
