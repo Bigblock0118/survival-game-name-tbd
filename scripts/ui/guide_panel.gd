@@ -18,6 +18,10 @@ var _text: RichTextLabel
 var _preview: PatternPreview
 var _page := ""
 var _history: Array[String] = []
+## The player's journal page (Block's progression aid 4), set by main:
+## returns its BBCode (Journal.page_text for the local player).
+var journal_text := Callable()
+const JOURNAL := "journal"
 
 
 func setup() -> void:
@@ -135,6 +139,13 @@ func _fill_tree() -> void:
 			if p == _page:
 				it.select(0)
 		return
+	if journal_text.is_valid():
+		var ji := _tree.create_item(root)
+		ji.set_text(0, "Your journal")
+		ji.set_metadata(0, JOURNAL)
+		ji.set_custom_color(0, Color(0.95, 0.86, 0.62))
+		if _page == JOURNAL:
+			ji.select(0)
 	for ch in GuideBook.chapters():
 		var pages: Array = ch["pages"]
 		var shown := pages
@@ -164,6 +175,17 @@ func _on_tree_selected() -> void:
 
 ## Show a page ("entry:ID", "recipe:ID" or "item:ID").
 func open_page(page: String, remember := true) -> void:
+	if page == JOURNAL and journal_text.is_valid():
+		if remember and _page != "" and _page != page:
+			_history.append(_page)
+		_page = page
+		_page_title.text = "Your journal"
+		_show_text()
+		_text.scroll_to_line(0)
+		_preview.show_pattern({}, "")
+		_back.disabled = _history.is_empty()
+		_select_in_tree(page)
+		return
 	if not GuideBook.exists(page):
 		return
 	if remember and _page != "" and _page != page:
@@ -179,6 +201,9 @@ func open_page(page: String, remember := true) -> void:
 
 
 func _show_text() -> void:
+	if _page == JOURNAL and journal_text.is_valid():
+		_text.text = str(journal_text.call())
+		return
 	_text.text = GuideBook.highlight(GuideBook.text(_page), _search.text) if searching() else GuideBook.text(_page)
 
 

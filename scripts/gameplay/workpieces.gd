@@ -506,6 +506,8 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Arra
 	if not also.is_empty():
 		out["also"] = also
 	a.inventory_changed.emit(pid)
+	if r["kind"] != "repair":
+		Journal.made(a, pid, str(st["item"]))
 	var verb := "Re-edged" if r["kind"] == "repair" else "Made"
 	a.feedback.emit(pid, "%s: %s.%s" % [verb, Inventory.label(st), "" if dropped < 0 else "  No room: left where you worked."])
 	return out

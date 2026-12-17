@@ -157,6 +157,10 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
 
+## Also in this build: the journal (first draft)
+
+Block's progression aid 4. The field guide has "Your journal" at the top: the first time you make, find, light a fire, bring down an animal, stand in a closed shelter or come upon an old camp, it is written down with the day ("First fire, day 1"), newest first. Above the list, a next step from your own history ("Stone axe head could become a hafted stone axe.", linking the recipe), or the next-step hint. Saved with the player (`Journal`, `data/discovery.json` "journal"). Tests: `tests/smoke_journal.gd`; smoke 1,923 passed, 0 failed; boot test passes.
+
 ## Also in this build: abandoned camps (first draft)
 
 Block's progression aid 2. World generation places five old campsites per 512 m region, 20 on the 1024 m map (`Camps`, `data/discovery.json` "camps"); the first lies 30 to 70 m from the spawn area. Each has a cold fire pit with a worn fire drill, dry firewood and birch bark beside it, plus some of: a half-built lean-to (two posts and a wattle panel standing, seasoned poles, withies and cord lying by them), a knapping spot (flakes, a core, a botched worn axe head, a hammerstone) and a snare set toward water. All of it is ordinary loot and pieces. Save version 23. Tests: `tests/smoke_camps.gd`; smoke 1,912 passed, 0 failed (main through PR 129 merged in); boot test passes.

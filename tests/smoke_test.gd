@@ -106,6 +106,7 @@ func _run() -> void:
 	load("res://tests/smoke_hints.gd").run(self)
 	load("res://tests/smoke_discovery.gd").run(self)
 	load("res://tests/smoke_camps.gd").run(self)
+	load("res://tests/smoke_journal.gd").run(self)
 	_test_m41_hides(_find_flat_site(330, 240))
 	_test_m41_tool_forms(_find_flat_site(334, 232))
 	_test_m41_bone_working(_find_flat_site(346, 244))
