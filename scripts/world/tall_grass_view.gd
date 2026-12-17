@@ -2,9 +2,11 @@ class_name TallGrassView
 extends Node3D
 ## Draws tall grass (TallGrass) near the player: one MultiMeshInstance3D per
 ## 16x16 chunk column within RADIUS_CHUNKS and clump model (meadow, fine,
-## tussock, turf from data/plants.json "models", plus seed heads on full
-## seeding stands), each instance a small clump of blades scaled by how far
-## the stand has grown back. Visual only:
+## tussock, turf from data/plants.json "models", plus the seeded stand drawn
+## instead on full seeding stands), each instance one clump scaled by how far
+## the stand has grown back. The clumps are Block's tall grass pack
+## (assets/models/tall_grass, named by each model's "mesh"), centred on the
+## block and turned by quarter turns only so they stay inside it. Visual only:
 ## reads the world and GameAuthority.grass, never changes them.
 ##
 ## Stand positions per chunk column are cached and found again only when a
@@ -25,7 +27,9 @@ const BASE_COLOR := Color(0.23, 0.27, 0.14)
 var world: VoxelWorld
 var authority: GameAuthority
 var target: Node3D            # the player: grass is drawn around it
-var _meshes: Array[ArrayMesh] = []   # one per model, then the seed heads
+const MESH_DIR := "res://assets/models/tall_grass/"
+var _meshes: Array[ArrayMesh] = []   # one per model, then the seeded stand
+var _mesh_h: Array[float] = []       # each mesh's own height in metres
 var _cols := {}               # Vector2i chunk column -> {"nodes", "sig", "stands", "growing"}
 var _seen_grass := -1
 var _regrow_timer := 0.0
@@ -37,6 +41,8 @@ func setup(w: VoxelWorld, a: GameAuthority, follow: Node3D) -> void:
 	authority = a
 	target = follow
 	_meshes = make_meshes()
+	for m in _meshes:
+		_mesh_h.append(maxf(m.get_aabb().size.y, 0.05))
 
 
 func _process(delta: float) -> void:
@@ -153,15 +159,16 @@ func _draw(cc: Vector2i) -> void:
 		var r3 := fposmod(r * 13.7, 1.0)
 		var m: int = mini(int(s[4]), _meshes.size() - 2)
 		var mh := float((models[m] as Dictionary).get("height", 1.0)) if m < models.size() else 1.0
-		var hh := h * mh * g * (0.75 + r2 * 0.5)
-		var basis := Basis(Vector3.UP, r2 * TAU).scaled(Vector3(0.8 + r3 * 0.5, hh, 0.8 + r3 * 0.5))
-		var pos := Vector3(float(s[0]) + 0.3 + r2 * 0.4, float(s[1]), float(s[2]) + 0.3 + r3 * 0.4)
-		var tint := 0.88 + r3 * 0.2
+		if bool(s[5]) and g >= 1.0:   # a full seeding stand shows its seed stalks
+			m = _meshes.size() - 1
+			mh = 1.2
+		var hh := h * mh * g * (0.85 + r2 * 0.3) / _mesh_h[m]
+		var wide := 0.92 + r3 * 0.08   # the pack stays within its block: never wider
+		var basis := Basis(Vector3.UP, float(int(r2 * 4.0)) * PI * 0.5).scaled(Vector3(wide, hh, wide))
+		var pos := Vector3(float(s[0]) + 0.5, float(s[1]), float(s[2]) + 0.5)
+		var tint := 0.9 + r3 * 0.18
 		var c := Color(tint, tint * (0.97 + r2 * 0.06), tint, 1.0)
 		per[m].append([Transform3D(basis, pos), c])
-		if bool(s[5]) and g >= 1.0:   # seed heads stand above a full stand
-			var sb := Basis(Vector3.UP, r3 * TAU).scaled(Vector3(1.0, h * (0.9 + r3 * 0.3), 1.0))
-			per[_meshes.size() - 1].append([Transform3D(sb, pos), Color(tint, tint, tint, 1.0)])
 	var nodes: Array = col["nodes"]
 	for i in nodes.size():
 		var mm: MultiMesh = (nodes[i] as MultiMeshInstance3D).multimesh
@@ -174,19 +181,85 @@ func _draw(cc: Vector2i) -> void:
 	col["growing"] = growing
 
 
-## The clump meshes, 1 m tall before scaling: meadow grass (straight
-## blades), fine grass (many thin blades), tussock (fewer broad blades that
-## arch over), short turf, then seed heads (stems with open panicles), drawn
-## on full stands that seed. Normals point up so clumps light evenly, like
-## the flat-lit block tops.
+## The clump meshes: one per model in data/plants.json (its "mesh" from
+## Block's pack), then the seeded stand ("seeded_mesh"). A model without a
+## mesh, or whose file is missing, falls back to drawn blades (meadow, fine,
+## tussock, turf, and seed heads), 1 m tall before scaling.
 static func make_meshes() -> Array[ArrayMesh]:
 	var out: Array[ArrayMesh] = []
-	out.append(_clump(8, 0.035, 0.0, 1))      # meadow
-	out.append(_clump(12, 0.02, 0.0, 2))      # fine
-	out.append(_clump(6, 0.06, 0.55, 3))      # tussock: arching blades
-	out.append(_clump(9, 0.03, 0.25, 4))      # turf
-	out.append(_seed_heads())
+	var models: Array = TallGrass.cfg().get("models", [])
+	var fallback := [[8, 0.035, 0.0], [12, 0.02, 0.0], [6, 0.06, 0.55], [9, 0.03, 0.25]]
+	for i in models.size():
+		var pm := pack_mesh(String((models[i] as Dictionary).get("mesh", "")))
+		if pm == null:
+			var f: Array = fallback[mini(i, fallback.size() - 1)]
+			pm = _clump(int(f[0]), float(f[1]), float(f[2]), i + 1)
+		out.append(pm)
+	var seeded := pack_mesh(String(TallGrass.cfg().get("seeded_mesh", "")))
+	out.append(seeded if seeded != null else _seed_heads())
 	return out
+
+
+## A clump from Block's tall grass pack (a .glb scene holding one
+## vertex-coloured mesh), rebuilt with this view's material. Its colours are
+## linear in the file; they are taken to sRGB like the drawn blades and pulled
+## a little toward the style guide's subdued olive. Normals lean up so a clump
+## lights evenly, like the flat-lit block tops. Null when there is no such file.
+static func pack_mesh(name: String) -> ArrayMesh:
+	if name == "":
+		return null
+	var path := MESH_DIR + name + ".glb"
+	if not ResourceLoader.exists(path):
+		return null
+	var ps := load(path) as PackedScene
+	if ps == null:
+		return null
+	var root := ps.instantiate()
+	var found := root.find_children("*", "MeshInstance3D", true, false)
+	var out: ArrayMesh = null
+	if not found.is_empty():
+		var src: Mesh = (found[0] as MeshInstance3D).mesh
+		out = ArrayMesh.new()
+		for si in src.get_surface_count():
+			var a := src.surface_get_arrays(si)
+			if a[Mesh.ARRAY_INDEX] == null or a[Mesh.ARRAY_COLOR] == null:
+				continue
+			var cols: PackedColorArray = a[Mesh.ARRAY_COLOR]
+			for k in cols.size():
+				cols[k] = olive(cols[k].linear_to_srgb())
+			a[Mesh.ARRAY_COLOR] = cols
+			var nrm: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+			for k in nrm.size():
+				nrm[k] = (nrm[k] * 0.35 + Vector3.UP).normalized()
+			# Each blade twice, once wound each way, so both sides face front
+			# and keep their upward normals (a double-sided material would
+			# flip the back's normals down and draw it black).
+			var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+			var both := PackedInt32Array(idx)
+			for k in range(0, idx.size() - 2, 3):
+				both.append_array([idx[k], idx[k + 2], idx[k + 1]])
+			var arr := []
+			arr.resize(Mesh.ARRAY_MAX)
+			arr[Mesh.ARRAY_VERTEX] = a[Mesh.ARRAY_VERTEX]
+			arr[Mesh.ARRAY_NORMAL] = nrm
+			arr[Mesh.ARRAY_COLOR] = cols
+			arr[Mesh.ARRAY_INDEX] = both
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			var mat := _material()
+			mat.cull_mode = BaseMaterial3D.CULL_BACK
+			out.surface_set_material(out.get_surface_count() - 1, mat)
+	root.free()
+	return out
+
+
+## Pulls a pack colour toward the subdued olive of docs/texture_style.md:
+## a little less saturated, a touch warmer and darker, and the palest straw
+## (the seed stalks) held down so it doesn't read as white in sunlight.
+static func olive(c: Color) -> Color:
+	var grey := c.r * 0.3 + c.g * 0.59 + c.b * 0.11
+	var d := Color(grey, grey, grey).lerp(c, 0.78)
+	var k := 0.86 - maxf(0.0, grey - 0.45) * 0.5
+	return Color(clampf(d.r * 1.06 * k, 0, 1), clampf(d.g * 0.98 * k, 0, 1), clampf(d.b * 1.04 * k, 0, 1), 1.0)
 
 
 static func _material() -> StandardMaterial3D:

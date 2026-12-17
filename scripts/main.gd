@@ -865,7 +865,9 @@ func _target_info() -> Array:
 				var sl := Storage.describe(e)
 				title = sl[0].get_slice(":", 0)
 				info = sl[0].get_slice(": ", 1)
-				acts.append(["E", "Open it", true])
+				if Haulers.is_hauler(e):
+					info = Haulers.describe(authority, e)
+				acts.append(["E", "Open it (Hitch up to drag it)" if Haulers.is_hauler(e) else "Open it", true])
 			"mortar":
 				var ml := Mortars.describe(e)
 				title = ml[0].get_slice(":", 0)
