@@ -15,7 +15,7 @@ extends RefCounted
 
 const OFFHAND := "offhand:0"
 ## Crafting actions at a workpiece that take both hands.
-const TWO_HAND_CRAFT := ["knap", "chop", "drive"]
+const TWO_HAND_CRAFT := ["knap", "chop", "hew", "drive"]
 
 
 static func offhand(a: GameAuthority, pid: int) -> Variant:
@@ -57,7 +57,7 @@ static func swing_reason(a: GameAuthority, pid: int, tool_id: String, e: Diction
 static func craft_reason(a: GameAuthority, pid: int, tool_id: String, action: String) -> String:
 	var what := ""
 	if action in TWO_HAND_CRAFT:
-		what = {"knap": "knapping", "chop": "hewing", "drive": "driving wedges"}[action]
+		what = {"knap": "knapping", "chop": "hewing", "hew": "hewing", "drive": "driving wedges"}[action]
 	return busy_reason(a, pid, tool_id, what)
 
 
