@@ -63,6 +63,10 @@ Rack        right mouse with a drying rack sets it up; hang birch bark
             on it to dry (bark dries only on a rack); E takes it back
 Harden      right mouse a digging stick onto embers to fire-harden its
             point; E takes it off after about 10 minutes, before it chars
+Beams       right mouse with a hewn beam where it starts, then where it
+            ends: a preview follows your aim, and one beam per metre
+            comes out of your inventory. End it higher up (or use a
+            rafter pole) for a rafter; C fixes the pitch
 
 Green wood seasons in 2 days; nettle rets lying on the ground for 1.
 ## Fire, water and food

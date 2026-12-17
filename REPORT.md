@@ -261,19 +261,20 @@ Tests: 34 new smoke-test checks (10 for the woodworking chain) (crafting both ba
 
 ## Also in this build: M5 beams and rafters (M5 PR 3, first draft)
 
-Block's beams on the grid (questions 10 and 11): runs of block shapes with one saved record each.
+Block's beams on the grid (questions 10 and 11), placed the way he answered questions 95 to 98.
 
-- **Hewn beam:** hewn square from raw timber with an axe (1 m each). Placed as a level run along x or z, low, middle or high in the block; it ends on the first thing that can carry it.
-- **Rafter pole:** a trimmed coppice pole (2 m each). Its foot rests on a wall top, a beam or the ground and it climbs away from you at the first pitch (1:1, 1:2, 2:1) whose top lands on a ridge beam or wall.
-- **One piece:** `Beams` keeps a record per run in the authority's `beams` (start, direction, length, span, species, condition, quality, items) and the id on every block. A swing at any block takes the whole run down and gives the items back.
-- **Spans:** by the wood's new "beam" role score and condition, scaled by quality (`data/materials.json` "beams"): seasoned oak about 4.6 m, spruce 3.0 m, punky oak 2.2 m.
-- **Gravity:** a run that loses a bearing, or whose longest unsupported stretch passes its span, falls whole as its items. Posts and panels can stand on beams. `Settling.disturb` now also queues shapes diagonally below a changed cell, because a rafter's top can rest on a block diagonally above it.
+- **Two clicks:** right-click where a run starts, then where it ends. Between the clicks the player draws a preview of the run, green when it can go and red (with the reason in the message feed) when it can't. Every timber it needs comes out of the inventory, the held stack first; aiming at nothing on the second click cancels.
+- **Hewn beam** (hewn square from raw timber with an axe, 1 m each): ended level with its start, it is a beam along x or z, low, middle or high in the block by where the first click hits the face.
+- **Rafters:** a hewn beam or a rafter pole (a trimmed coppice pole, 2 m each) ended higher up is a rafter at 1:2, 1:1 or 2:1. The pitch is automatic, the one that lines the foot up with where you aim; C cycles a fixed pitch so two rafters can lean together with no ridge. A short rafter (up to 60% of its span) stands on its foot alone.
+- **One piece:** `Beams` keeps a record per run in the authority's `beams` (start, direction, length, span, species and condition of the weakest timber, quality, the stacks used) and the id on every block. A swing at any block takes the whole run down and gives the timbers back.
+- **Spans:** up to 8 m (Block), by the wood's new "beam" role score and condition, scaled by quality (`data/materials.json` "beams"): seasoned oak about 6 m, spruce 3.8 m, punky oak 2.7 m.
+- **Gravity:** a run that no longer bears falls whole as its items. Posts and panels can stand on beams. `Settling.disturb` now also queues shapes diagonally below a changed cell, because a rafter's top can rest on a block diagonally above it.
 - **Block data:** `blocks.json` gained the properties `axis`, `level`, `pitch` and `part`, and `shape_by` (a shape per property value).
 - **Textures:** hewn timber block face with the grain along the length, icons for both items (generator `m5_beams.py`). Rafters are stepped boxes until the roof PR adds sloped faces.
-- **Saves and co-op:** no format change (old saves load with no beams); beam records are saved with the authority and sent to clients with the shared state.
-- **Open:** questions 95 (timber per beam), 96 (span numbers), 97 (choosing a pitch), 98 (rafter poles as their own item).
+- **Saves and co-op:** no format change (old saves load with no beams); beam records are saved with the authority and sent to clients with the shared state. The second click's start, level and pitch travel in the `request_place` target, so clients need no new request.
+- **Help:** F1's wood page explains the two clicks and the C key.
 
-Smoke test 1,393 passed, 0 failed with main merged in: 18 new checks (states and shapes, spans by species and condition, a spruce beam refused over 4 m, items per metre, the record, saving, a post on a beam, whole-run take-down, falling when a pier goes, rafters at 1:1 and 1:2, falling without a ridge, no ridge refused). Boot test passes.
+Smoke test 1,402 passed, 0 failed: 26 checks for beams (states and shapes, spans by species and condition, the first click placing nothing, the preview plan, spruce refused over 4 m, timbers from two stacks, the record naming the weakest timber, saving, a post on a beam, whole-run take-down, falling when a pier goes, rafters at 1:1 and 1:2 from where you aim, a hewn beam as a rafter, falling when the footing goes, a fixed-pitch leaning pair with no ridge, a long free rafter refused). Boot test passes.
 
 ## Also in this build: M5 rooms and shelter classes (M5 PR 2, first draft)
 
