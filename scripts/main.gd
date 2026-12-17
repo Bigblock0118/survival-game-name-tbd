@@ -105,6 +105,7 @@ func _start_world() -> void:
 		hud.message("Report: %s" % path, 15.0))
 	inv_panel = InventoryPanel.new()
 	hud.add_child(inv_panel)
+	inv_panel.goals = goals
 	inv_panel.setup(authority, player)
 	debug_menu = DebugMenu.new()
 	hud.add_child(debug_menu)
@@ -582,6 +583,7 @@ func _quickload() -> void:
 var _structure_t := 0.0   # seconds until the HUD's structure class is checked again
 var _structure := {}      # the last structure class where the local player stands
 var hints := ProgressHints.new()   # next-step hints for the local player (H hides one)
+var goals := ProgressGoals.new()   # the local player's early goals (Tab, under Surroundings)
 var _hint_id := ""
 
 
@@ -631,7 +633,9 @@ func _update_hud() -> void:
 	hud.set_status(HudStatus.badges(v, authority.felt_c(local_pid), authority.warmth_breakdown(local_pid), authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn, bool(authority.players.get(local_pid, {}).get("smoky", false))))
 	var info := _target_info()
 	hud.set_target(info[0], info[1], info[2])
-	var hint := hints.hint(ProgressHints.facts(authority, local_pid, player.target, _structure))
+	var hf := ProgressHints.facts(authority, local_pid, player.target, _structure)
+	goals.observe(hf)
+	var hint := hints.hint(hf)
 	_hint_id = str(hint.get("id", ""))
 	hud.set_hint(str(hint.get("text", "")))
 	hud.set_progress(maxf(Maps.work_progress(authority, local_pid), authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))
