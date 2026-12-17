@@ -86,6 +86,7 @@ func _draw() -> void:
 			var hc := accent if tier >= 3 else ink
 			var pw := sy * 0.32
 			draw_polyline(PackedVector2Array([mid + Vector2(-pw, sy * 0.22), mid + Vector2(0, -sy * 0.26), mid + Vector2(pw, sy * 0.22)]), hc, lw)
+	_draw_trails(n, cs, g, ink.lerp(surf, 0.25))
 	var origin := Vector2(float(view["c"][0]), float(view["c"][1])) - Vector2.ONE * float(view["side"]) * 0.5
 	var px := minf(size.x, size.y) / float(view["side"])
 	for m in view.get("marks", []):
@@ -116,6 +117,45 @@ func _draw() -> void:
 		draw_polyline(tri, ink, 1.5)
 
 	_draw_wear(tier, wear, surf)
+
+
+## Worn trails (Block, question 72): dashed lines joining neighbouring trail
+## squares, heavier where the ground is packed; a lone square gets a dash.
+func _draw_trails(n: int, cs: float, g: PackedByteArray, col: Color) -> void:
+	var tr: PackedByteArray = view.get("tr", PackedByteArray())
+	if tr.size() != n * n:
+		return
+	for i in tr.size():
+		if tr[i] == 0 or g[i] == Maps.UNKNOWN:
+			continue
+		var cx := i % n
+		var cz := i / n
+		var mid := (Vector2(cx, cz) + Vector2(0.5, 0.5)) * cs
+		var joined := false
+		# Right, down and the two down diagonals: each pair is drawn once.
+		for d in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(-1, 1)]:
+			var nx: int = cx + d.x
+			var nz: int = cz + d.y
+			if nx < 0 or nz >= n or nx >= n:
+				continue
+			var j := nz * n + nx
+			if tr[j] == 0 or g[j] == Maps.UNKNOWN:
+				continue
+			# Skip a diagonal when the corner is already joined squarely.
+			if d.x != 0 and d.y != 0 and (tr[cz * n + nx] != 0 or tr[nz * n + cx] != 0):
+				continue
+			joined = true
+			var wd := 2.6 if mini(tr[i], tr[j]) == 2 else 1.6
+			draw_dashed_line(mid, (Vector2(nx, nz) + Vector2(0.5, 0.5)) * cs, col, wd, maxf(3.0, cs * 0.28))
+		if not joined:
+			var lone := true
+			for d in [Vector2i(-1, 0), Vector2i(0, -1), Vector2i(-1, -1), Vector2i(1, -1)]:
+				var nx: int = cx + d.x
+				var nz: int = cz + d.y
+				if nx >= 0 and nz >= 0 and nx < n and tr[nz * n + nx] != 0:
+					lone = false
+			if lone:
+				draw_line(mid - Vector2(cs * 0.25, 0), mid + Vector2(cs * 0.25, 0), col, 2.6 if tr[i] == 2 else 1.6)
 
 
 ## Age wear on top: bark cracks along its grain, stone pits and chips.

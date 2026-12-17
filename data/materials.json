@@ -139,6 +139,6 @@
 		"beam": {"name": "Beam timber", "category": "wood", "weights": {"toughness": 0.5, "hardness": 0.35, "flexibility": 0.15}}
 	},
 
-	"_beams_about": "Beams and rafters (M5, Beams): how far one can span between the things it rests on. span = span_min_m + (span_max_m - span_min_m) x the 'beam' role score of its wood after condition (0-100), times a quality factor from quality_mult_min (quality 0) to quality_mult_max (quality 100). A rafter's span is its sloped length. Placing searches at most search_m along the run for its far bearing.",
-	"beams": {"span_min_m": 1.0, "span_max_m": 6.0, "quality_mult_min": 0.9, "quality_mult_max": 1.1, "search_m": 9}
+	"_beams_about": "Beams and rafters (M5, Beams): how far one can span between the things it rests on. span = span_min_m + (span_max_m - span_min_m) x the 'beam' role score of its wood after condition (0-100), times a quality factor from quality_mult_min (quality 0) to quality_mult_max (quality 100); spans up to 8 m were decided by Block. A rafter's span is its sloped length; one up to free_top of its span stands on its foot alone. search_m: the longest run that can be placed.",
+	"beams": {"span_min_m": 1.0, "span_max_m": 8.0, "quality_mult_min": 0.9, "quality_mult_max": 1.1, "search_m": 12, "free_top": 0.6}
 }
