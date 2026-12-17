@@ -891,7 +891,7 @@ Block's notes listed bugs and requests from the first co-op playtest. This batch
 - **Every tool and bare hands do damage (asked for by Block):** a held item without its own strike, or an empty hand, makes an improvised blow at an animal: bare hands do 1, anything else 1.5 plus 4 per kg (at most 7), plus 3 with a cutting or chopping edge, quality-scaled like other strikes (`Hunting.strike_data`, `hunting.improvised` in `data/animals.json`). Clubs and spears still hit harder. Damage to other players is not part of this (no PvP).
 - **F6 items sorted into groups (asked for by Block):** the F6 item list has a group picker (Building, Tools, Hunting and traps, Fire and light, Food, Clothing and gear, Containers, Blocks and soil, Parts, Materials; worked out from item data by `ItemCategories`) and a search box. A "Give building kit" button gives every building piece (`test_kit.building` in `data/items.json`), with a one-line reminder of how placing works.
 - **"M5 building doesn't seem to be in" (looked into):** every M5 piece is on main and placed as the F1 help describes. The gap is discovery: nothing in play points from raw timber, poles, withies or reeds to posts, beams, rafters, panels and thatch. The F6 building kit covers testing; the field guide chapter and "leads to" lines are separate work (other threads).
-- **Still open from the notes (other threads):** tall grass and tree-trunk textures, progression hints, the guidebook update and search, and quarter-block terrain. Placeable general storage and the options menu with ambient sound were built alongside (see their own entries).
+- **Still open from the notes (other threads):** tall grass and tree-trunk textures, progression hints, the guidebook update and search. Quarter-block terrain has its own entry below. Placeable general storage and the options menu with ambient sound were built alongside (see their own entries).
 
 #### Field guide update (asked for by Block, playtest notes 2026-12-17, item 3)
 
@@ -935,6 +935,19 @@ Block's brief: a minimal listen-server co-op for 2–4 players, built on the co-
   - The whole 512 m world is sent as edits only, so a big save makes a big join snapshot; chunk streaming (world generation phase 2) changes this.
   - What a player leaves behind: the brief allowed keeping their items in the world; they keep them (decided by Block, 2026-12-17; question 86).
 - **Open questions from the brief:** two-handed items (50, 74), map coverage, marking and damage (70, 71, 73) were answered by Block on the maps branch (`claude/project-thread-1apdpu`); 72 was answered by Block on 2026-12-17 (see "Open questions"). None of them changes the co-op work: the host runs the map rules for everyone, so all players see the same result whatever the numbers. Shelter (51): Block answered it (shelter classes, see M5). The first-draft structure status (`Shelters.evaluate`) reads only the world and the position it is given, so each player, host or client, sees the class where they stand; Block asked that the real room evaluation (M5) also works with several players inside the same structure (see M5).
+
+#### Quarter-block terrain (Block's playtest notes 2026-12-17, priority 6; branch `claude/project-thread-q81tpm`)
+
+Block asked for smoother natural ground than whole 1 m steps. Offered 0.5 m steps (half-height blocks), 0.25 m layers, or 0.25 m cells everywhere, **Block chose half-metre steps** (2026-12-17).
+
+- **Built (first draft):** six half-height ground blocks in `data/blocks.json` (`grass_half`, `dirt_half`, `sand_half`, `gravel_half`, `clay_half`, `packed_earth_half`; key `half_of`), kept within the first 64 states so the generator writes them as raw bytes. A half block is one byte like a full block, so the generated world costs no extra memory or save space (about 45% of dry ground tops out on one). `VoxelWorld.get_block` reads it as SUBDIV and `get_micro` / `get_cells` give its lower 4 cells as its full block and its upper 4 as air, so collision, aiming, digging, rooms and support all treat it as a dug-down block; the first dig turns it into real cells. `get_block_raw` gives the stored state, `ground_block` the full block it is made of, `is_half_block` tells, and `set_ground` changes the ground type while keeping the height (half state, or lower cells when the new block has no half form). `set_block` refuses SUBDIV.
+- **Generator:** dry soil keeps its height to the nearest 0.5 m (`WorldGenerator._gen_chunk_column`, the top block a half block when the ground ends halfway up it); bare rock, river and pond beds and gravel bars keep 1 m steps. Trees, scatter, plants and deadfall stand on the real top (`_top_of`); boulders replace a half block under them.
+- **Drawing:** the mesher draws a half block as one 1 m top quad half a block up and 0.5 m side quads; the sides pass UV.y = 0.5 so `blocks.gdshader` shifts the side texture up and the grass edge shows.
+- **Systems that read the ground:** tall grass grows on half grass from its real top (`TallGrass.stand_base`); trails wear and pack half blocks into their half forms (a half sand block takes no tracks); grass creeping back and plant spread read `ground_block`; camps level a half block under a lean-to piece; the spawn search takes half grass.
+- **Tilling a half block** heaps it into a whole tilled block (a raised bed). Question 180.
+- **Building on half ground:** placed pieces need a whole block, cells filled to the top or a post under them, so a half block must be filled up (place cells on it) or dug down first. Question 181.
+- Smoke checks in `tests/smoke_quarter_terrain.gd`. Save version 24.
+- Coordination: the world generation phase 2 thread owns column data, regions, water and streaming; this work owns cell storage, the mesher and the top-block write in `_gen_chunk_column`.
 
 #### Options menu and ambient sound (asked for by Block, playtest notes 2026-12-17, item 5)
 
@@ -1280,6 +1293,12 @@ Raised by the immersive progression aids:
 
 141. **Which key inspects:** answered by Block (2026-12-17): **a separate Inspect key, I.** E stays gather, pick up and open only; I inspects the aimed thing, or the held item when aiming at nothing (built).
 171. **What the teacher gains:** answered by Block (2026-12-17): **a little skill for the teacher too** (teaching sharpens your own craft). The teacher gains `teacher_share` (0.2) of the learner's practice in that skill. Other options were nothing, or a mood effect once mood exists.
+
+Raised by quarter-block terrain:
+
+180. **Tilling a half-height block:** built so that tilling half grass or dirt heaps it into a whole tilled block (a raised bed, half a block above the ground around). Options: (a) keep it; (b) refuse until the player levels it; (c) a half-height tilled block. Recommended: (a). Open.
+181. **Building on half-height ground:** posts, panels and other pieces need a whole block (or cells filled to its top, or a post) under them, so on a hillside the player fills a half block with loose dirt or digs it down first. Options: (a) keep it (levelling is part of building); (b) placing a piece on a half block fills the block up for free; (c) let pieces stand on a half block, sunk half a block. Recommended: (a). Open.
+182. **Rock and water beds keep 1 m steps:** bare rock, river and pond beds and gravel bars keep whole blocks, and a half sand block takes no trail tracks. Should rock get half blocks too (granite, limestone, chert), or should half steps reach the shore and beds? Recommended: leave both until the endless map's geology (world generation phase 2, step 3). Open.
 
 Raised by M5 cellars and smokehouses:
 
