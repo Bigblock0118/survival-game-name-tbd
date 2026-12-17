@@ -773,6 +773,10 @@ M5 is the building update, replacing "Shelter". It is modelled on Vintage Storyâ
   - Textures: thatch (reed courses) with cut ends on the sides, bark roofs reuse the bark panel, sod roofs the grass top and dirt (generator `m5_roofs.py`).
   - Not built yet: corner, hip and ridge pieces picked from the neighbours (hip roofs and round huts need them), coverings for odd-width apexes without a ridge beam, and wear or leaks by pitch once weather exists.
   - New open questions: 105 (how much covering a block takes and how far it reaches), 106 (grass thatch against reed).
+- **Walls follow-up (Block's answers to questions 81, 82 and 90):** built on `claude/m5-walls-followup`.
+  - Openings (81): a gap of up to 2 open blocks counts as one opening, a bigger one once per 2 blocks (`blocks_per_opening`); already how the room check counted, now with tests.
+  - Middle or flush (82): wall panels, doors and shutters have an `inset` property (`middle`, `flush`; shape `panel_flush`). C with one in hand toggles it before placing; flush puts the panel against the far face of its block, so it lines up with a full-block wall. Pieces saved before `inset` existed load across the middle (`BlockRegistry.id_of_saved`), so no save version bump.
+  - Thick walls (90): a wall two blocks thick adds `thick_share` (0.5) of the outer block's insulation, up to 1 (`Shelters.wall_insulation`); roofs are not counted twice. Daub raising wattle waits for daub.
 
 Chiseling is a later goal, not part of M5 (see "Deferred features").
 
