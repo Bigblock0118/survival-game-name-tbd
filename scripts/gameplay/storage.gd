@@ -103,12 +103,44 @@ static func lining_count(item_id: String) -> int:
 	return int(GameData.item(item_id).get("pit_lining", {}).get("count", 0))
 
 
-## Nothing else placed on this spot (fires, racks, other storage...).
+## Placed things that storage can't share a spot with.
+const SPOT_TYPES := ["fire", "workpiece", "woodpile", "vessel", "rack", "mortar", "storage", "trap", "beehive", Lights.PLACED]
+
+
+## Nothing else placed on this spot (fires, racks, hives, lights, other storage...).
 static func free_spot(a: GameAuthority, pos: Vector3) -> bool:
-	for t in ["fire", "workpiece", "woodpile", "vessel", "rack", "mortar", "storage", "trap"]:
+	for t in SPOT_TYPES:
 		for _x in a.entities.near(pos, 0.5, t):
 			return false
 	return true
+
+
+## Placed storage within half a metre of `pos` (where something else is
+## about to be set down: a fire, a trap, a workpiece), or {}.
+static func at(a: GameAuthority, pos: Vector3) -> Dictionary:
+	for e in a.entities.near(pos, 0.5, "storage"):
+		return e
+	return {}
+
+
+## Placed storage resting inside `box` (a block or cell about to be filled),
+## or {}. A pit's floor is inside its hole, so filling the hole is refused too.
+static func inside(a: GameAuthority, box: AABB) -> Dictionary:
+	for e in a.entities.near(box.get_center(), 1.5, "storage"):
+		if box.grow(0.001).has_point((e["pos"] as Vector3) + Vector3(0, 0.05, 0)):
+			return e
+	return {}
+
+
+## Storage resting near an edit drops onto whatever is below it now (dug
+## out from under, it doesn't hang in the air; Settling.items).
+static func settle(a: GameAuthority, near: Vector3) -> void:
+	for e in a.entities.near(near, 2.5, "storage"):
+		var p: Vector3 = e["pos"]
+		var y := a.world.ground_height_at(p.x, p.z, p.y + 0.1)
+		if absf(y - p.y) > 0.001:
+			e["pos"] = Vector3(p.x, y, p.z)
+			a.entities.changed(int(e["id"]))
 
 
 static func _top_pos(mc: Vector3i) -> Vector3:

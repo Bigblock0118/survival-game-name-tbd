@@ -1,0 +1,67 @@
+class_name RightClick
+extends RefCounted
+## Which right-clicks the player sends to GameAuthority.request_place, and
+## which it answers itself (eating food, throwing, or the "select something
+## usable" hint). The authority's request_place decides what really happens;
+## this only keeps the player from swallowing a right-click the authority
+## would have used.
+##
+## Playtest fix (Block's M6 notes, "storage containers are not placeable"):
+## the player used to send only blocks, materials with recipes and a short
+## list of fire items, so baskets, boxes, the raised cache, mortars, hives,
+## drying racks, pit liners, carried embers and pitch never reached the
+## authority, and a tool or other item right-clicked onto placed storage was
+## refused. Food right-clicked onto storage, a rack, a mortar or a tub was
+## eaten instead of put in.
+
+## Placed things that take what is right-clicked onto them (fed to a fire,
+## stacked on a woodpile, put into storage, hung on a rack, ground in a
+## mortar, boiled in a tub). Food aimed at one goes in rather than being eaten.
+const TAKES := ["fire", "woodpile", "storage", "rack", "mortar", "vessel"]
+
+
+## The type of the entity aimed at, or "".
+static func target_type(a: GameAuthority, target: Dictionary) -> String:
+	if target.get("kind", "") != "entity":
+		return ""
+	return str(a.entities.get_entity(int(target["id"])).get("type", ""))
+
+
+## True when the aimed entity takes items right-clicked onto it.
+static func target_takes(a: GameAuthority, target: Dictionary) -> bool:
+	return target_type(a, target) in TAKES
+
+
+## True when the authority has something to do with `item` right-clicked at
+## `target` (it may still refuse, with feedback saying why).
+static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) -> bool:
+	if target_takes(a, target):
+		return true
+	if Storage.is_placeable(item) or Storage.wants_pit(a, pid, item, target):
+		return true
+	if Mortars.is_mortar_item(item) or Bees.is_hive_item(item) or DryingRacks.is_rack_item(item) or HotStones.is_pit_liner(item):
+		return true
+	if Embers.is_ember(item) or Traps.is_trap_item(item):
+		return true
+	if Sealing.is_pitch(item) and Sealing.wants(a, pid, target):
+		return true
+	if Smokehouses.wants_hang(a, item, target) or Lights.wants(a, item, target) or Clothing.wants_treat(a.inventory(pid), item, target):
+		return true
+	if item == "honeycomb" and Bees.wants_mead(a, pid, target):
+		return true
+	if target_type(a, target) == "trap" and Traps.is_lure(item):
+		return true
+	if target_type(a, target) == "beehive" and item == "beeswax":
+		return true
+	return Fires.is_tinder(item) or Woodpiles.starts_pile(item) or WaterContainers.holds_water(item) or ItemDefs.placeable(item) \
+		or Roofs.is_cover_item(item) or not GameData.recipes_for_input(item).is_empty()
+
+
+## Right-clicking food: eat it, unless it goes somewhere (into storage, onto
+## a fire or rack, into a mortar or tub, a light or fur treatment, mead).
+static func eats(a: GameAuthority, pid: int, item: String, target: Dictionary) -> bool:
+	if not Survival.is_food(item) or target_takes(a, target):
+		return false
+	if Lights.wants(a, item, target) or Clothing.wants_treat(a.inventory(pid), item, target):
+		return false
+	return not (item == "honeycomb" and Bees.wants_mead(a, pid, target))
