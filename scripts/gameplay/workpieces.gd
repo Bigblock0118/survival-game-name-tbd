@@ -352,13 +352,36 @@ static func take_back(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	if e.is_empty():
 		return a._fail(pid, "")
 	if Crafting.started(e):
-		a.entities.remove(id)
-		a.feedback.emit(pid, "You abandon the half-worked %s." % ItemDefs.item_name(e["src"]["item"]).to_lower())
-		return {"ok": true, "action": "abandon"}
+		return _abandon(a, pid, id, e)
 	if a.give_stack(pid, e["src"]) == 0:
 		return a._fail(pid, a._room_for(pid, e["src"]["item"]))
 	a.entities.remove(id)
 	return {"ok": true, "action": "take"}
+
+
+## Abandon a started workpiece. Assembly, repair and weaving give back every
+## part as it went in, the piece it started from and whatever finished steps
+## used (Q16, answered by Block 2026-12-17); a knapped or carved piece has
+## lost its cells, so it is gone.
+static func _abandon(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	var r := Crafting.recipe_of(e)
+	var nm := ItemDefs.item_name(e["src"]["item"]).to_lower()
+	a.entities.remove(id)
+	if r.is_empty() or r["kind"] == "pattern":
+		a.feedback.emit(pid, "You abandon the half-worked %s." % nm)
+		return {"ok": true, "action": "abandon", "returned": []}
+	var back: Array = [(e["src"] as Dictionary).duplicate(true)]
+	var taken: Dictionary = e.get("taken", {})
+	for k in taken:
+		for st in taken[k]:
+			back.append((st as Dictionary).duplicate(true))
+	var names := PackedStringArray()
+	for st in back:
+		_give_or_drop(a, pid, st, e["pos"])
+		names.append(Inventory.label(st))
+	a.inventory_changed.emit(pid)
+	a.feedback.emit(pid, "You take the %s apart and get back %s." % [nm, ", ".join(names)])
+	return {"ok": true, "action": "abandon", "returned": back}
 
 
 ## "2 more cordage, 1 more haft" for what the inventory lacks, or "".

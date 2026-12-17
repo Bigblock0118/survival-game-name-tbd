@@ -421,9 +421,14 @@ func _wear_held(pid: int, tool_id: String, m: int, res: Dictionary) -> void:
 	if st == null or st["item"] != tool_id:
 		return
 	if Durability.wear(st, Durability.wear_cost(tool_id, m)):
-		inv["hotbar"][Inventory.selected(inv)] = null
+		var left := Salvage.broken_tool(self, st)
+		inv["hotbar"][Inventory.selected(inv)] = null if left.is_empty() else left
 		res["broke"] = tool_id
-		feedback.emit(pid, "Your %s broke." % ToolDefs.label(tool_id).to_lower())
+		if left.is_empty():
+			feedback.emit(pid, "Your %s broke." % ToolDefs.label(tool_id).to_lower())
+		else:
+			res["left"] = left["item"]
+			feedback.emit(pid, "Your %s broke, but the %s survived." % [ToolDefs.label(tool_id).to_lower(), ItemDefs.item_name(left["item"]).to_lower()])
 	inventory_changed.emit(pid)
 
 

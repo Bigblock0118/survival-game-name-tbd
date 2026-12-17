@@ -839,14 +839,22 @@ func set_inventory(inv: Dictionary) -> void:
 	_basket_label.text = "No basket" if back == null else "Basket %d/%d" % [Inventory.used_slots(back), (back["contents"] as Array).size()]
 
 
-## Load meter: weight against the slow-down thresholds.
+## Load meter: a bar for weight against the slow-down thresholds, with the
+## exact weight and the heaviest load through Units (Block, Q2: bar with the
+## number, like the other meters).
 func set_load(kg: float, speed: float, sprint_ok: bool, heavy_kg: float) -> void:
 	_load_bar.value = clampf(kg / maxf(1.0, heavy_kg), 0.0, 1.0)
 	_load_fill.bg_color = Color(0.4, 0.8, 0.4) if speed >= 0.999 else (Color(0.95, 0.75, 0.3) if sprint_ok else Color(0.9, 0.35, 0.25))
+	_load_label.text = load_text(kg, speed, sprint_ok, heavy_kg)
+
+
+## "Load 12.4 kg / 30 kg  (light)": the exact weight carried, the weight at
+## which you are slowest, and what the load does to you.
+static func load_text(kg: float, speed: float, sprint_ok: bool, heavy_kg: float) -> String:
 	var state := "light" if speed >= 0.999 else ("slowed x%.2f" % speed)
 	if not sprint_ok:
 		state += ", no sprint"
-	_load_label.text = "Load %s  (%s)" % [Units.mass(kg, 0), state]
+	return "Load %s / %s  (%s)" % [Units.mass(kg, 1), Units.mass(heavy_kg, 0), state]
 
 
 class Crosshair extends Control:
