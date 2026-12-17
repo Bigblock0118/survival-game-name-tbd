@@ -1,0 +1,13 @@
+# Copy to .aider.model.settings.yml (or ~/.aider.model.settings.yml) and
+# set num_ctx to what your GPU can hold. Ollama's own default window is small
+# and silently drops anything past it. Model names use the ollama/ prefix here
+# even when you run aider with ollama_chat/.
+- name: ollama/qwen2.5-coder:14b
+  extra_params:
+    num_ctx: 32768
+- name: ollama/qwen2.5-coder:7b
+  extra_params:
+    num_ctx: 16384
+- name: ollama/qwen3-coder:30b
+  extra_params:
+    num_ctx: 65536

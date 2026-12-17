@@ -1,0 +1,67 @@
+# Conventions for aider (and other local AI helpers)
+
+A short copy of the rules in `CLAUDE.md`, sized for a local model's context
+window. `CLAUDE.md` and `ROADMAP.md` are the full rules and plan: when this file
+and they disagree, they win. Keep this file in step with them (asked for by
+Block). Setup: `docs/local_ai_aider.md`.
+
+## The project
+
+- Hardcore, realism-focused survival crafting game. Godot 4.8 stable only,
+  pure GDScript: no C#, GDExtensions, engine modules or plugins.
+- Two developers, Block and Kyle, with equal say. `ROADMAP.md` is the plan:
+  build what it lists, the way it describes. Don't invent features or answer
+  its open questions; ask the person you're working with.
+- Record any decision you're given in `ROADMAP.md` as "(decided by Block)" or
+  "(decided by Kyle)".
+
+## Architecture (never break these)
+
+- Every world or inventory change goes through `GameAuthority.request_*`
+  (`scripts/gameplay/game_authority.gd`). UI and player code never edit the
+  world or inventory directly. Co-op clients send these requests to the host.
+- New logic goes in a small static helper file in `scripts/gameplay/` (like
+  `Traps`, `Raiders`, `Clothing`) that the authority forwards to. Keep
+  `game_authority.gd`, `main.gd` and `data/items.json` edits small.
+- State is keyed by id; entity ids are stable; timing uses game time
+  (`a.clock.hours`), never real time; the save file is the truth.
+- Change the save format → bump `SaveSystem.VERSION`.
+- Numbers shown to the player go through `Units` (`Units.temp`, `mass`,
+  `length`, `small`, `volume`), never a hard-coded "°C", "kg" or "m".
+- Game numbers live in `data/*.json`, validated at startup by `GameData`
+  (`scripts/data/game_data.gd`). Renaming a key, item id or recipe id means
+  updating every use and the validation in the same change.
+
+## GDScript pitfalls that have broken the build
+
+- `:=` can't infer from a Dictionary or untyped Array read: write
+  `var x: int = d["k"]` or `int(d["k"])`.
+- A ternary of typed arrays gives an untyped Array: assign, then reassign in
+  an `if`.
+- Inventory slots can be `null`: use `var st = ...` (Variant), not `:=`.
+- Don't name a static function after a `Script`/`Object` method (`is_tool`,
+  `_get`, `_set`, `_init`, ...).
+- Shared tables live in `Engine` metadata behind accessors (see `GameData`),
+  not in static vars.
+- Worker-thread code (mesher, generator) calls only static functions and
+  touches only locals and packed arrays.
+- Tabs for indentation, as in every existing file.
+
+## Workflow
+
+- Never commit to `main`. One system per branch, merged by pull request after
+  review.
+- Before committing, run (all must pass):
+  ```
+  godot --headless --path . --import
+  godot --headless --path . -s res://tests/smoke_test.gd   # ends "0 failed"
+  godot --headless --path . -s res://tests/boot_test.gd    # "BOOT TEST DONE"
+  ```
+- New behaviour gets new checks in `tests/smoke_test.gd`. Never weaken or
+  delete a check to make it pass.
+- New items need an icon in `data/textures.json` and a look in the world
+  (`docs/texture_style.md`).
+- Every change keeps `ROADMAP.md` (what's built, partly built with branch and
+  next step) and `CLAUDE.md` "Current design" current.
+- Don't delete or rename `.uid` / `.import` files; don't reformat or move
+  whole files.

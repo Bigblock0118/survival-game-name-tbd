@@ -143,5 +143,6 @@ Two people work on this repository, each possibly with their own Claude session.
   - stop for review.
   - If the user asks for a zip, build it in `dist/`, which is git-ignored (exclude `.godot/` and `dist/`).
 - **Don't expand scope unasked.** Raise open design decisions with the person you're working with instead of picking for them.
+- **Local AI helpers (asked for by Block):** aider with a local Ollama model can work on the repo too (setup in `docs/local_ai_aider.md`). It reads `CONVENTIONS.md`, a short copy of these rules sized for a small context window. When you change a rule here (Engine and code, Architecture, Workflow), update `CONVENTIONS.md` in the same pull request.
 - Ask before rendering screenshots; prefer headless checks.
 - Minimum spec target is an RTX 2060 with 16 GB RAM; keep performance in mind.

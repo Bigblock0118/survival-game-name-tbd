@@ -16,3 +16,10 @@ desktop.ini
 *.swp
 .vscode/
 .idea/
+
+# aider (local AI helper) working files; .aider.conf.yml is shared
+.aider.chat.history.md
+.aider.input.history
+.aider.tags.cache.v*/
+.aider.model.settings.yml
+.env
