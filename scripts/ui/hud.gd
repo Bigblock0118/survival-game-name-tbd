@@ -68,6 +68,8 @@ Beams       right mouse with a hewn beam where it starts, then where it
             ends: a preview follows your aim, and one beam per metre
             comes out of your inventory. End it higher up (or use a
             rafter pole) for a rafter; C fixes the pitch
+Panels      wall panels, doors and shutters face away from you; C puts
+            them across the middle of the block or flush on its far side
 
 Green wood seasons in 2 days; nettle rets lying on the ground for 1.
 ## Fire, water and food
