@@ -81,7 +81,9 @@ static func tread(a: GameAuthority, b: Vector3i, add: float) -> void:
 	var w := a.world
 	if not w.in_bounds_block(b.x, b.y, b.z) or w.get_block(b.x, b.y + 1, b.z) != VoxelDefs.AIR:
 		return
-	var m := w.get_block(b.x, b.y, b.z)
+	# A half-height ground block wears like its full block and keeps its height
+	# (quarter-block terrain: set_ground).
+	var m := w.ground_block(b.x, b.y, b.z)
 	var pk := packed()
 	var k := Vector2i(b.x, b.z)
 	if m == VoxelDefs.SAND or (m == VoxelDefs.LOOSE_SAND and _tracks(a).has(k)):
@@ -102,9 +104,9 @@ static func tread(a: GameAuthority, b: Vector3i, add: float) -> void:
 		if m != pk:
 			if m == VoxelDefs.CLAY:
 				_was(a)[k] = "clay"   # loosens back into clay, not dirt
-			w.set_block(b.x, b.y, b.z, pk)
+			w.set_ground(b.x, b.y, b.z, pk)
 	elif now >= stage_at("bare") and (m == VoxelDefs.GRASS or m == VoxelDefs.CUT_SOD):
-		w.set_block(b.x, b.y, b.z, VoxelDefs.DIRT)   # the grass is worn off
+		w.set_ground(b.x, b.y, b.z, VoxelDefs.DIRT)   # the grass is worn off
 
 
 ## Sand takes tracks (Block, Q78): enough treading on flat sand churns its top
@@ -112,8 +114,8 @@ static func tread(a: GameAuthority, b: Vector3i, add: float) -> void:
 static func _tread_sand(a: GameAuthority, b: Vector3i, k: Vector2i, m: int, add: float) -> void:
 	var now := minf(wear_at(a, k) + add, float(cfg()["max_wear"]))
 	a.trails["wear"][k] = [now, a.clock.hours]
-	if m != VoxelDefs.SAND or now < float(cfg().get("sand_tracks_at", 1.0)):
-		return
+	if m != VoxelDefs.SAND or now < float(cfg().get("sand_tracks_at", 1.0)) or a.world.is_half_block(b.x, b.y, b.z):
+		return   # a half-height sand block keeps no tracks (no loose half block)
 	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		if a.world.surface_block_y(b.x + d.x, b.z + d.y) < b.y:
 			return   # only flat sand: loose sand on a slope would slump
@@ -206,12 +208,12 @@ static func seed_game_trails(a: GameAuthority) -> int:
 				continue
 			for k in path:
 				var y := w.surface_block_y(k.x, k.y)
-				var m := w.get_block(k.x, y, k.y)
+				var m := w.ground_block(k.x, y, k.y)
 				if not (m in WEARS or m == VoxelDefs.CLAY) or w.get_block(k.x, y + 1, k.y) != VoxelDefs.AIR:
 					continue
 				a.trails["wear"][k] = [maxf(wear, wear_at(a, k)), a.clock.hours]
 				if m == VoxelDefs.GRASS or m == VoxelDefs.CUT_SOD:
-					w.set_block(k.x, y, k.y, VoxelDefs.DIRT)
+					w.set_ground(k.x, y, k.y, VoxelDefs.DIRT)
 			laid += 1
 	return laid
 
@@ -267,8 +269,8 @@ static func fade(a: GameAuthority) -> int:
 		var now := wear_at(a, k)
 		if now < bare:
 			var y := w.surface_block_y(k.x, k.y)
-			if w.get_block(k.x, y, k.y) == pk:
-				w.set_block(k.x, y, k.y, VoxelDefs.CLAY if str(was.get(k, "")) == "clay" else VoxelDefs.DIRT)
+			if w.ground_block(k.x, y, k.y) == pk:
+				w.set_ground(k.x, y, k.y, VoxelDefs.CLAY if str(was.get(k, "")) == "clay" else VoxelDefs.DIRT)
 				was.erase(k)
 				loosened += 1
 		if tracks.has(k) and now < sand_at:
