@@ -51,6 +51,10 @@ static func run(t) -> void:
 	for page in ["entry:smokehouses", "entry:wild_foods", "entry:wild_plants", "entry:tool_forms"]:
 		plates.append(GuideBook.images(page).size())
 	t.check(plates == [1, 1, 1, 1], "Block's four plates show on the smokehouse, wild food, wild plant and tool pages %s" % str(plates))
+	var drawn := []
+	for page in ["entry:felling", "entry:shelter", "entry:hide_work"]:
+		drawn.append(GuideBook.images(page).size())
+	t.check(drawn == [1, 1, 1], "the felling, shelter and hide work pages show their pictures %s" % str(drawn))
 	gp.free()
 
 	# Inventory (Block: use the panel's whole width for its reading text).

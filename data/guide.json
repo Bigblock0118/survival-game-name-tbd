@@ -65,7 +65,8 @@
 						"[b]Limestone outcrops[/b] stand out pale against the grass. {item:chert_nodule|Chert nodules} lie on the ground there (some also wash down onto the banks and gravel bars), and breaking the chert rock with a hammerstone sometimes frees another. {item:pyrite|Pyrite} and {item:red_ochre|red ochre} lie at the foot of the outcrops.",
 						"[b]In the forest:[/b] {item:stick|sticks} under the trees, dead fallen logs (dry wood from day one, and beetle grubs), {item:horse_hoof_fungus|horse-hoof fungus} on birches, resin on spruces, hollow oaks with wild bees, acorns under oaks, hazel coppice, and yew in the understorey.",
 						"[b]On open ground:[/b] tall grass, dandelions, snails in the damp grass, and nests by the water. Animals keep to their own ground: see {entry:animals|animals}.",
-						"[b]Old camps:[/b] people camped here before you. A cold fire pit marks each one, often with a drill and wood left beside it, and some have a half-built lean-to, a knapping spot with flakes, or a snare still set. What lies there is yours to take, and what was built shows what can be made.", "A {entry:maps|map} helps you find your way back to what you've found."
+						"[b]Old camps:[/b] people camped here before you. A cold fire pit marks each one, often with a drill and wood left beside it, and some have a half-built lean-to, a knapping spot with flakes, or a snare still set. What lies there is yours to take, and what was built shows what can be made.",
+						"A {entry:maps|map} helps you find your way back to what you've found."
 					]
 				}
 			]
@@ -178,6 +179,7 @@
 					"title": "Hides, leather and fur",
 					"text": [
 						"Skinning a carcass gives a fresh pelt or hide (see {entry:butchery|butchery}). It rots within a few days, so work it soon.",
+						"{img:hide_work}",
 						"[b]1. Scrape.[/b] Lay the fresh pelt on the ground and flesh it with a {item:scraper} (a pattern of scraping like carving). A {item:grass_brush} brushes it cleaner for better quality.",
 						"[b]2a. Rawhide.[/b] Hang the scraped pelt on a {item:drying_rack}: it dries hard into rawhide, cut into thong or made into a {recipe:rawhide_bag|boiling bag} and pit liners.",
 						"[b]2b. Fur.[/b] Work {item:brains} from the same kind of animal into the scraped pelt (brain-tanning), then hang it on a rack right beside a fire to smoke: it becomes soft tanned fur. [b]Leather[/b]: dehair a deer, boar or wolf hide first, then brain-tan and smoke it.",
@@ -252,6 +254,7 @@
 					"title": "Felling trees",
 					"text": [
 						"Trees need an axe: a {item:stone_hand_axe|stone hand axe} or a {item:hafted_stone_axe|hafted stone axe}.",
+						"{img:felling}",
 						"First cut a [b]notch[/b] on the side you want the tree to fall toward. Then make the [b]back cut[/b] from the opposite side. The box under the crosshair shows which side you're on and how far each cut is.",
 						"The tree comes down as a log. Its crown drops {item:stick|sticks}. Hold LMB on the log with an axe to cut {item:billet|raw timber}, and peel bark off birch logs with a flake. The stump that's left is a good work surface."
 					]
@@ -644,6 +647,7 @@
 					"title": "Rooms and shelter",
 					"text": [
 						"The game checks the space around you: it fills the air outward through anything that doesn't seal, and looks for walls, a roof and gaps to open sky. The top left shows the result; the Tab panel's Surroundings say what the next step needs.",
+						"{img:shelter_classes}",
 						"{auto:shelter_classes}",
 						"[b]Insulation[/b] is the average of the walls and roof around you: sod and earth hold heat better than bark and wattle, and quality counts. A room warms up over time, and cools when you open it.",
 						"[b]Fire inside.[/b] A fire burning in a closed room warms it much more; big rooms need more fires. But without a {item:chimney}, smoke fills the room and hurts you: the \"Smoky\" badge warns you.",
