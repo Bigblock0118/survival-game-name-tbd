@@ -31,11 +31,11 @@ const PROTOCOL := 1             # bump when the messages change
 const TICK_S := 0.1             # reliable deltas, 10 per second
 const FAST_S := 1.0 / 15.0      # positions and animals, 15 per second
 const CLIENT_RATE_SLACK := 0.75   # see GameAuthority._rate_ok
-## Calls the other players see as a swing of the arm (and hear, for swings
-## and scoops at a target).
+## Calls the other players see as a motion of the body (ActionMotions; and
+## hear, for swings and scoops at a target).
 const ACTIONS := ["request_swing", "request_scoop", "request_place", "request_throw",
 	"request_craft_strike", "request_craft_weave", "request_map_stroke",
-	"request_map_touch"]
+	"request_map_touch", "request_eat", "request_drink"]
 
 var world: VoxelWorld
 var entities: EntityManager
