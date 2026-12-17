@@ -969,7 +969,7 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
 ## Open questions
 
 1. **Chert from the ground:** answered by Block (2026-12-17): **yes, sometimes.** Each chert cell broken with a hammerstone has a chance to give a knappable nodule, and rubble otherwise. Not built yet; the chance is open tuning.
-2. **Weight display:** kg, or a load bar only?
+2. **Weight display:** answered by Block (2026-12-17): **a load bar with the number.** The bar also shows the weight carried through `Units.mass` (kg or lb by the units setting), in line with the exact numbers Kyle chose for the other meters (question 5).
 3. **Placing from the basket:** should right-click fall back to the basket when the hotbar has none of the item?
 4. **Broken tools:** should they leave parts behind (a haft to reuse, a head to re-haft)?
 5. **HUD precision:** answered by Kyle after the M3 playtest: **keep exact numbers.** The meters show °C, %, kcal and hours with the stage name beside each; clothes wetness now shows its % too.
