@@ -45,7 +45,9 @@ func _make(count: int, mesh: Mesh, vel: Vector3, life: float, spread: float) -> 
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var m := ParticleProcessMaterial.new()
 	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	m.emission_box_extents = Vector3(AREA_M, 0.5, AREA_M)
+	# Drops start anywhere in a tall box, so the air fills at once (no wait
+	# for the first ones to fall from the top).
+	m.emission_box_extents = Vector3(AREA_M, HEIGHT_M * 0.5, AREA_M)
 	m.direction = vel.normalized()
 	m.spread = spread * 30.0
 	m.initial_velocity_min = vel.length() * 0.9
@@ -83,7 +85,7 @@ static func _rain_mesh() -> QuadMesh:
 
 static func _snow_mesh() -> QuadMesh:
 	var q := QuadMesh.new()
-	q.size = Vector2(0.05, 0.05)
+	q.size = Vector2(0.07, 0.07)
 	q.material = _mat(Color(0.96, 0.97, 1.0, 0.85), BaseMaterial3D.BILLBOARD_ENABLED)
 	return q
 
@@ -93,7 +95,7 @@ func update(hours: float, cam: Vector3) -> void:
 	var w := Weather.report(hours)
 	precip = float(w["precip"])
 	kind = str(w["kind"])
-	var top := cam + Vector3(0, HEIGHT_M * 0.6, 0)
+	var top := cam + Vector3(0, HEIGHT_M * 0.35, 0)
 	rain.global_position = top
 	snow.global_position = top
 	collider.global_position = cam
