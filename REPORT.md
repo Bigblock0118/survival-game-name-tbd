@@ -905,6 +905,12 @@ Tests: the smoke test has 10 new checks for this. The boot test now presses the 
 6. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90; skill reaches 50 after about 200 strikes. Too harsh, too soft?
 7. **Still open from M2:** curing times, mistake tolerance, bark drying, chert from the ground, weight display, placing from the basket, and broken tools leaving parts (see `ROADMAP.md`). When co-op comes is decided: once the game works solo, after the M6 playtest.
 
+## Also in this build: the mullein torch (M5 leftovers, first draft)
+
+- **Great mullein** is a new wild plant on open meadow, with its own sprites for each stage (generator `m5_mullein.py`). E takes its woolly leaves (tinder: 3 leaves make a tinder bundle); a stand gone to seed also gives a dried stalk.
+- **Mullein torch:** the stalk dipped in fat or tallow, or in spruce pitch, burns 1.5 game hours with its own icon and held model, like the other torches.
+- Save version 25 (new generated plants shift generated entity ids). Tests: new `tests/smoke_m5_mullein.gd`.
+
 ## Also in this build: M5 ground stone axes and adzes (M5 leftovers, first draft)
 
 - **`GroundStone`:** a sandstone slab lies on the gravel bar at each ford. Carry it (9 kg), right-click it down (the low `sandstone_slab` shape), lay a knapped axe head or a roughed-out adze head on its top and hold the left mouse: peck the ridges with a hammerstone, grind the faces, grind the bit. Grinding recipes are worked only on the slab (the "sandstone" surface); a head laid on a slab picks its grinding recipe by itself.
