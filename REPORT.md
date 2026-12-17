@@ -293,7 +293,7 @@ Third of the M5 leftovers in Block's "best order". Block chose the crops: wild p
 - **Harvest:** E takes the whole ripe stand, 0.5x to 1.5x a wild patch's yield by how well it grew, with seed back for nettles and dandelions.
 - **Art:** tilled soil, wild einkorn and barley sprites (young, mature, ripe) and 10 icons (generator `m5_farming.py`, preview `previews/m5_farming_preview.png`).
 
-Save version 21: the new wild cereals shift generated entity ids. Not built yet: compost (question 128), manure (husbandry), weeds, rain and seasons. Tests: 23 new smoke checks in `tests/smoke_m5_farming.gd`; 1721 passed, 0 failed; boot test passes.
+Save version 21: the new wild cereals shift generated entity ids. Not built yet: compost (question 128), manure (husbandry), weeds, rain and seasons. Tests: 23 new smoke checks in `tests/smoke_m5_farming.gd`; 1846 passed, 0 failed with main merged in; boot test passes.
 ## Also in this build: M5 wattle fish weir (M5 leftovers, first draft)
 
 Second of the M5 leftovers in Block's "best order", after stakes.
