@@ -377,6 +377,27 @@
 				{"verb": "Cut a seat notch at the foot", "tool": "chop", "hits": 1, "seconds": 1.0}],
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
 			"parts": [{"from": "input"}]},
+		"thatch_bundle": {"name": "Thatch bundle (12 reeds, 1 rushes)", "input": "reeds", "output": "thatch_bundle", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Gather a sheaf of reeds with the butts level", "tool": "", "hits": 2, "seconds": 1.0, "uses": {"reeds": 11}},
+				{"verb": "Tie it near the butt with a band of rushes", "tool": "", "hits": 2, "seconds": 1.0, "uses": {"rushes": 1}}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
+			"parts": [{"from": "input"}]},
+		"thatch_bundle_grass": {"name": "Thatch bundle (16 cut grass, 1 cordage)", "input": "cut_grass", "output": "thatch_bundle", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Gather a sheaf of long grass with the butts level", "tool": "", "hits": 2, "seconds": 1.0, "uses": {"cut_grass": 15}},
+				{"verb": "Tie it near the butt", "tool": "", "hits": 2, "seconds": 1.0, "uses": {"cordage": 1}}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
+			"parts": [{"from": "input"}]},
+		"bark_shingles": {"name": "Bark shingles (3 birch bark, makes 2)", "input": "birch_bark", "output": "bark_shingles", "count": 2,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Flatten the bark sheets under a stone", "tool": "", "hits": 2, "seconds": 1.0, "uses": {"birch_bark": 2}},
+				{"verb": "Trim them square", "tool": "carve", "hits": 2, "seconds": 0.7}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
+			"parts": [{"from": "input"}]},
 		"wooden_post": {"name": "Wooden post (1 raw timber)", "input": "billet", "output": "wooden_post", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [
