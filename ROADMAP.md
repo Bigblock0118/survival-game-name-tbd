@@ -821,6 +821,17 @@ Chiseling is a later goal, not part of M5 (see "Deferred features").
 - A friction budget: find the steps that are tedious rather than interesting, and cut or speed them up.
 - **Settled in the playtest (decided by Block):** curing times (1 game day to ret, 2 to season), mistake tolerance (each mistake ×0.92, 2–3 allowed per recipe) and the crafting-depth numbers (a flaw next to a strike adds 40% fracture chance and one left inside costs ×0.90; re-edging costs ×0.90 quality; skill reaches 50 after about 200 strikes).
 
+#### Field guide update (asked for by Block, playtest notes 2026-12-17, item 3)
+
+Block's notes: players needed the guidebook constantly, and it didn't match the game. It should cover all current content, with a search function and images that show mechanics. Contextual hints and "Leads to" lines in the craft panel are a separate item (2); the guide stays the deeper reference.
+
+- **Built (branch `claude/project-thread-1penst`):**
+  - **Content:** written pages for every built system. New chapters: Food and storage (wild foods, bees, acorns and flour, drying and smoking, storage, raiders), Hunting and animals (animals, hunting, butchery, traps), Building (basics and support, walls and doors, beams, roofs, rooms and shelter, cellars, smokehouses, torches and lamps), Maps and Playing together (co-op). New pages in the old chapters: hands, belt and pouch; where to find things; weaving; heads, handles and glue; bone and antler; bows; hide work; swimming; wild plants; tall grass; trails; clothing. Your first day, the HUD, timed jobs, digging, carrying, food, spoilage, water and death were rewritten to match the game; shelter is no longer "planned".
+  - **Generated tables** (`{auto:...}`, numbers from the data files): wild plants and what they give, animals with their ground and hours, traps and what they catch, shelter classes and their warmth, torch and lamp burn times, map tiers.
+  - **Search:** every word must match (title or text), results are one list ranked best first (titles, then written pages, then how often the words appear), each with its chapter and the matching line as a tooltip. Enter opens the best one, Ctrl+F or / jumps to the box, and the words are highlighted on the open page. The text of every page is indexed once per units setting (`GuideBook._index`).
+  - **Pictures:** `{img:NAME}` in a page draws `res://assets/guide/NAME.png` across it; GameData refuses a missing file. F1 help gained a page for hunting, traps, bees, storage and weaving.
+- **Partly built / next step:** the pictures. Preview v1 (felling, smokehouse, shelter classes, hide work; ink on parchment, no numbers with units in the art) waits for Block's OK before any picture goes in. The generator is `guide_art.py` beside the previews in the project files (`previews/guide/`). Once approved: add the four, then more (digging, knapping outline and flaws, fire stages, beams and rafters, weaving, pit trap with drive fences, cellar).
+
 #### Co-op for the playtest (asked for by Block, 2026-12-16)
 
 Block's brief: a minimal listen-server co-op for 2–4 players, built on the co-op-ready authority, so the Stone Age playtest can be played together. No dedicated server, voice chat, anti-cheat or full animal AI networking in this step. His order: connection and player ids, the request bridge, remote player models, voxel and entity sync, join in progress and disconnects, then checking maps and shared fires, storage and workpieces with 2 and then 3–4 players.
