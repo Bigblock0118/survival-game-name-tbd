@@ -1141,6 +1141,27 @@ static func voxel_id(const_name: String) -> int:
 
 # --- accessors ---------------------------------------------------------------
 
+## Color for an item (from items.json), or white if it doesn't have one.
+static func color(item_id: String) -> Color:
+	var d := _db()["items"].get(item_id, {})
+	var look = d.get("look", {})
+	if look.is_empty():
+		return Color.WHITE
+	var col: Array = look.get("color", [1, 1, 1])
+	if typeof(col) != TYPE_ARRAY or (col as Array).size() != 3:
+		return Color.WHITE
+	var r := float(col[0])
+	var g := float(col[1])
+	var b := float(col[2])
+	if r > 1.0:
+		r = minf(r, 1.0)
+	if g > 1.0:
+		g = minf(g, 1.0)
+	if b > 1.0:
+		b = minf(b, 1.0)
+	return Color(r, g, b)
+
+
 static func item(id: String) -> Dictionary:
 	return _db()["items"].get(id, {})
 

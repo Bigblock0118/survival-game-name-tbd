@@ -141,7 +141,8 @@ func _draw_icon(d: Dictionary, id: String, st: Dictionary, r: Rect2) -> void:
 		var side := minf(r.size.x, r.size.y) + 4.0
 		draw_texture_rect(tex, Rect2(r.get_center() - Vector2(side, side) * 0.5, Vector2(side, side)), false)
 		return
-	var col := ItemDefs.color(id)
+	# Fallback to item color from items.json (GameData.color).
+	var col := GameData.color(id)
 	var c := r.get_center()
 	match d.get("category", ""):
 		"bulk":
