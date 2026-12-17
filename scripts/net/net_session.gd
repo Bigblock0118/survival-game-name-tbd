@@ -1,0 +1,427 @@
+class_name NetSession
+extends Node
+## Co-op transport for the M6 Stone Age playtest: a listen server over ENet
+## (Godot's high-level multiplayer). The host plays as player 1 and runs the
+## only real GameAuthority; clients run a ReplicaAuthority that forwards every
+## request_* here, and receive the world as deltas from NetSync.
+##
+## Player ids are not ENet peer ids: a client says its name when it joins, and
+## the host gives that name the same player id every time (NetSync.join_player),
+## so a player who drops and rejoins gets their character back.
+##
+## Must sit at the same node path on host and clients (Main/Net), because
+## RPCs are addressed by path.
+
+signal status(text: String)
+## Client: the host accepted us as `pid` and the world is loaded.
+signal joined(pid: int)
+## Client: the connection is gone (refused, lost or closed).
+signal left(reason: String)
+## Client: the host's answer to a forwarded call.
+signal result_arrived(method: String, args: Array, res: Dictionary)
+
+const DEFAULT_PORT := 7777
+const MAX_CLIENTS := 3          # 2-4 players with the host
+const PROTOCOL := 1             # bump when the messages change
+const TICK_S := 0.1             # reliable deltas, 10 per second
+const FAST_S := 1.0 / 15.0      # positions and animals, 15 per second
+const CLIENT_RATE_SLACK := 0.75   # see GameAuthority._rate_ok
+
+var world: VoxelWorld
+var entities: EntityManager
+var authority: GameAuthority
+var clock: GameClock
+var spawn_point := Vector3.ZERO
+var sync: NetSync
+
+var mode := ""                  # "", "host" or "client"
+var local_pid := 1
+var player_name := "Player"
+var _peer_pid := {}             # host: ENet peer id -> player id (joined peers only)
+var _ignore_moves_until := {}   # host: pid -> msec (after a respawn)
+var _tick := 0.0
+var _fast := 0.0
+var _pending := []              # client: [method, args] waiting for an answer, in order
+var _joined := false            # client: the host's world has arrived
+var _address := ""
+
+
+func setup(w: VoxelWorld, e: EntityManager, a: GameAuthority, c: GameClock) -> void:
+	world = w
+	entities = e
+	authority = a
+	clock = c
+	sync = NetSync.new(w, e, a, c)
+
+
+func online() -> bool:
+	return mode != ""
+
+
+func is_client() -> bool:
+	return mode == "client"
+
+
+func client_count() -> int:
+	return _peer_pid.size()
+
+
+## Names of everyone connected, host first.
+func roster() -> Array:
+	var out := []
+	for pid in authority.players:
+		out.append([pid, str(authority.players[pid].get("name", "Host" if pid == 1 else "Player %d" % pid))])
+	out.sort_custom(func(x, y): return x[0] < y[0])
+	return out
+
+
+# --------------------------------------------------------------------------
+# Starting and stopping
+# --------------------------------------------------------------------------
+
+func host(port := DEFAULT_PORT, host_name := "Host") -> Error:
+	if online():
+		return ERR_ALREADY_IN_USE
+	var peer := ENetMultiplayerPeer.new()
+	var err := peer.create_server(port, MAX_CLIENTS)
+	if err != OK:
+		_say("Could not host on port %d (error %d)." % [port, err])
+		return err
+	multiplayer.multiplayer_peer = peer
+	_connect_once(multiplayer.peer_connected, _on_peer_connected)
+	_connect_once(multiplayer.peer_disconnected, _on_peer_disconnected)
+	mode = "host"
+	local_pid = 1
+	authority.players[1]["name"] = host_name
+	NetSync.park_absent(authority, [1])
+	sync.start()
+	_say("Hosting on port %d. Others join with your IP address." % port)
+	return OK
+
+
+func join(address: String, port := DEFAULT_PORT, p_name := "Player") -> Error:
+	if online():
+		return ERR_ALREADY_IN_USE
+	var peer := ENetMultiplayerPeer.new()
+	var err := peer.create_client(address, port)
+	if err != OK:
+		_say("Could not reach %s:%d (error %d)." % [address, port, err])
+		return err
+	multiplayer.multiplayer_peer = peer
+	_connect_once(multiplayer.connected_to_server, _on_connected)
+	_connect_once(multiplayer.connection_failed, _on_connection_failed)
+	_connect_once(multiplayer.server_disconnected, _on_server_disconnected)
+	_address = "%s:%d" % [address, port]
+	mode = "client"
+	player_name = p_name
+	(authority as ReplicaAuthority).forward = _forward
+	_say("Connecting to %s:%d..." % [address, port])
+	return OK
+
+
+## Tell the player (main shows it) and the log (playtest reports).
+func _say(text: String) -> void:
+	print("[co-op] ", text)
+	status.emit(text)
+
+
+static func _connect_once(sig: Signal, c: Callable) -> void:
+	if not sig.is_connected(c):
+		sig.connect(c)
+
+
+func _on_connection_failed() -> void:
+	_drop("Could not connect to %s." % _address)
+
+
+func _on_server_disconnected() -> void:
+	_drop("The host closed the game or the connection was lost.")
+
+
+func stop() -> void:
+	if mode == "host":
+		for pid in _peer_pid.values():
+			NetSync.leave_player(authority, pid)
+		sync.stop()
+	_peer_pid.clear()
+	_joined = false
+	_pending.clear()
+	if multiplayer.multiplayer_peer != null:
+		multiplayer.multiplayer_peer.close()
+	multiplayer.multiplayer_peer = null
+	mode = ""
+
+
+func _drop(reason: String) -> void:
+	if mode != "client":
+		return
+	mode = ""
+	_joined = false
+	if multiplayer.multiplayer_peer != null:
+		multiplayer.multiplayer_peer.close()
+	multiplayer.multiplayer_peer = null
+	print("[co-op] ", reason)
+	left.emit(reason)
+
+
+# --------------------------------------------------------------------------
+# Per frame
+# --------------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	poll(delta)
+
+
+## Send what is due. Called every frame (tests call it directly).
+func poll(delta: float) -> void:
+	if not online():
+		return
+	_tick += delta
+	_fast += delta
+	if mode == "host":
+		if _tick >= TICK_S:
+			_tick = 0.0
+			flush()
+		if _fast >= FAST_S:
+			_fast = 0.0
+			if not _peer_pid.is_empty():
+				var f := sync.fast()
+				for peer in _peer_pid:
+					_h_fast.rpc_id(peer, f)
+	elif mode == "client" and _joined and _fast >= FAST_S:
+		_fast = 0.0
+		var ra := authority as ReplicaAuthority
+		if authority.players.has(local_pid):
+			_c_move.rpc_id(1, ra.local_pos, ra.local_yaw)
+
+
+## Host: send every joined client what changed.
+func flush(sweep := true) -> void:
+	var d := sync.collect(Time.get_ticks_msec(), sweep)
+	if d.is_empty() or _peer_pid.is_empty():
+		return
+	var pk := NetSync.pack(d)
+	for peer in _peer_pid:
+		_h_delta.rpc_id(peer, pk[0], pk[1])
+
+
+# --------------------------------------------------------------------------
+# Host side
+# --------------------------------------------------------------------------
+
+func _on_peer_connected(_peer: int) -> void:
+	pass   # it says hello (with its name) once connected
+
+
+func _on_peer_disconnected(peer: int) -> void:
+	if not _peer_pid.has(peer):
+		return
+	var pid: int = _peer_pid[peer]
+	_peer_pid.erase(peer)
+	var who := str(authority.players.get(pid, {}).get("name", "A player"))
+	NetSync.leave_player(authority, pid)
+	_announce("%s left the game." % who)
+	flush(false)
+
+
+## Host: a client says who it is.
+@rpc("any_peer", "call_remote", "reliable")
+func _c_hello(p_name: String, protocol: int, save_version: int) -> void:
+	if mode != "host":
+		return
+	var peer := multiplayer.get_remote_sender_id()
+	if protocol != PROTOCOL or save_version != SaveSystem.VERSION:
+		_h_refused.rpc_id(peer, "The host runs a different version of the game.")
+		return
+	var player_name_clean := p_name.strip_edges().left(24)
+	if player_name_clean == "":
+		player_name_clean = "Player"
+	for pid in _peer_pid.values():
+		if str(authority.players[pid].get("name", "")) == player_name_clean:
+			_h_refused.rpc_id(peer, "Someone called %s is already playing." % player_name_clean)
+			return
+	if player_name_clean == str(authority.players[1].get("name", "")):
+		player_name_clean += " 2"
+	# Bring everyone else up to date first, so the snapshot and the deltas
+	# that follow it line up.
+	flush(false)
+	var pid := NetSync.join_player(authority, player_name_clean, spawn_point)
+	authority.players[pid]["rate_slack"] = CLIENT_RATE_SLACK
+	var snap := SaveSystem.snapshot(world, entities, authority, clock)
+	var pk := NetSync.pack(snap)
+	_h_welcome.rpc_id(peer, pid, pk[0], pk[1])
+	_peer_pid[peer] = pid
+	_announce("%s joined the game." % player_name_clean)
+
+
+func _announce(text: String) -> void:
+	print("[co-op] ", text)
+	authority.feedback.emit(1, text)
+	for peer in _peer_pid:
+		_h_feedback.rpc_id(peer, text)
+
+
+## Host: a client's call to the authority. Only the calls ReplicaAuthority
+## forwards are run, always as the sender's own player.
+@rpc("any_peer", "call_remote", "reliable")
+func _c_request(method: String, args: Array) -> void:
+	if mode != "host":
+		return
+	var peer := multiplayer.get_remote_sender_id()
+	if not _peer_pid.has(peer):
+		return
+	var pid: int = _peer_pid[peer]
+	if not ReplicaAuthority.args_ok(method, args) or not authority.players.has(pid):
+		_h_result.rpc_id(peer, method, args, {"ok": false, "reason": "refused"})
+		return
+	var res = authority.callv(method, [pid] + args)
+	flush(false)
+	_h_result.rpc_id(peer, method, args, res if typeof(res) == TYPE_DICTIONARY else {"ok": true})
+
+
+## Host: where a client's player stands and faces.
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func _c_move(pos: Vector3, yaw: float) -> void:
+	if mode != "host":
+		return
+	var peer := multiplayer.get_remote_sender_id()
+	if not _peer_pid.has(peer):
+		return
+	var pid: int = _peer_pid[peer]
+	if not authority.players.has(pid) or Time.get_ticks_msec() < int(_ignore_moves_until.get(pid, 0)):
+		return
+	if not pos.is_finite():
+		return
+	authority.update_player_position(pid, pos)
+	authority.update_player_facing(pid, yaw)
+
+
+## Host: authority signals that a client needs to hear (main connects these).
+func host_feedback(pid: int, text: String) -> void:
+	var peer := _peer_of(pid)
+	if peer > 0:
+		_h_feedback.rpc_id(peer, text)
+
+
+func host_respawned(pid: int, pos: Vector3) -> void:
+	_ignore_moves_until[pid] = Time.get_ticks_msec() + 1500
+	var peer := _peer_of(pid)
+	if peer > 0:
+		flush(false)
+		_h_respawned.rpc_id(peer, pos)
+
+
+func host_died(pid: int, cause: String, at: Vector3) -> void:
+	var peer := _peer_of(pid)
+	if peer > 0:
+		_h_died.rpc_id(peer, cause, at)
+
+
+func _peer_of(pid: int) -> int:
+	for peer in _peer_pid:
+		if _peer_pid[peer] == pid:
+			return peer
+	return 0
+
+
+# --------------------------------------------------------------------------
+# Client side
+# --------------------------------------------------------------------------
+
+func _on_connected() -> void:
+	_say("Connected. Loading the host's world...")
+	_c_hello.rpc_id(1, player_name, PROTOCOL, SaveSystem.VERSION)
+
+
+func _forward(method: String, args: Array) -> void:
+	if mode != "client" or not _joined:
+		return
+	_pending.append([method, args])
+	_c_request.rpc_id(1, method, args)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _h_refused(reason: String) -> void:
+	_drop(reason)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _h_welcome(pid: int, size: int, data: PackedByteArray) -> void:
+	var snap = NetSync.unpack(size, data)
+	if typeof(snap) != TYPE_DICTIONARY:
+		_drop("The host's world did not arrive whole.")
+		return
+	local_pid = pid
+	var r := SaveSystem.apply_snapshot(snap, world, entities, authority, clock)
+	if not r["ok"]:
+		_drop(str(r["error"]))
+		return
+	(authority as ReplicaAuthority).local_pos = authority.players[pid]["pos"]
+	_joined = true
+	print("[co-op] Joined as player %d (%d bytes of world)." % [pid, data.size()])
+	joined.emit(pid)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _h_delta(size: int, data: PackedByteArray) -> void:
+	var d = NetSync.unpack(size, data)
+	if typeof(d) == TYPE_DICTIONARY:
+		NetSync.apply(d, world, entities, authority, local_pid)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _h_fast(d: Dictionary) -> void:
+	NetSync.apply_fast(d, entities, authority, clock, local_pid)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _h_result(method: String, args: Array, res: Dictionary) -> void:
+	if not _pending.is_empty():
+		_pending.pop_front()
+	result_arrived.emit(method, args, res)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _h_feedback(text: String) -> void:
+	authority.feedback.emit(local_pid, text)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _h_respawned(pos: Vector3) -> void:
+	if authority.players.has(local_pid):
+		authority.players[local_pid]["pos"] = pos
+	(authority as ReplicaAuthority).local_pos = pos
+	authority.player_respawned.emit(local_pid, pos)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _h_died(cause: String, at: Vector3) -> void:
+	authority.player_died.emit(local_pid, cause, at)
+
+
+# --------------------------------------------------------------------------
+# How the game was started: solo, host or join (command line or Co-op menu)
+# --------------------------------------------------------------------------
+
+## {"mode": "host"|"join"|"", "address", "port", "name"}. The Co-op menu sets
+## it and restarts the scene to join; command line: `-- --host` or
+## `-- --join=192.168.1.20 --name=Kyle [--port=7777]`.
+static func launch() -> Dictionary:
+	if Engine.has_meta("net_launch"):
+		return Engine.get_meta("net_launch")
+	var out := {"mode": "", "address": "127.0.0.1", "port": DEFAULT_PORT, "name": "Player"}
+	for arg in OS.get_cmdline_user_args():
+		if arg == "--host":
+			out["mode"] = "host"
+		elif arg.begins_with("--join="):
+			out["mode"] = "join"
+			out["address"] = arg.get_slice("=", 1)
+		elif arg.begins_with("--port="):
+			out["port"] = int(arg.get_slice("=", 1))
+		elif arg.begins_with("--name="):
+			out["name"] = arg.get_slice("=", 1)
+	return out
+
+
+static func set_launch(d: Dictionary) -> void:
+	Engine.set_meta("net_launch", d)

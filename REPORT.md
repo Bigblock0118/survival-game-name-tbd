@@ -5,7 +5,7 @@
 - Smoke test **597 / 597 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles; 9 for the fire pit and ash; 12 for water containers; 14 for boiling; 27 for hot stones; 13 for the drying rack; 11 for fire-hardening; 11 for spruce resin glue; 12 for the stone knife; 10 for wild plants; 8 for cattail roots).
 - The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop. Since patch 2.1 it presses the real keys (right-click, E, Tab, F6, Esc, G) and exits with an error if a check fails; patch 2.2 adds the HUD prompts and the field guide.
 
-**Saves:** the save format is now version 17 (version 17, the off-hand slot and maps; version 16, wear slots; version 15, plant growth stages; version 14, storage: the M4 food stores became grid storage entities; version 13, M4.1 coppice shifts generated entity ids; version 12, world details: springs, fords and marsh plants change the generated entity ids; version 11, moving water, saves pending water flow, floating items' step and breath; version 10, block storage rework, saves chunk palettes as block names; version 9, world generation phase 1, saves generated entities as changes only; version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
+**Saves:** the save format is now version 19 (version 19, co-op: players who left are kept aside; version 18, trails; version 17, the off-hand slot and maps; version 16, wear slots; version 15, plant growth stages; version 14, storage: the M4 food stores became grid storage entities; version 13, M4.1 coppice shifts generated entity ids; version 12, world details: springs, fords and marsh plants change the generated entity ids; version 11, moving water, saves pending water flow, floating items' step and breath; version 10, block storage rework, saves chunk palettes as block names; version 9, world generation phase 1, saves generated entities as changes only; version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
 
 ## Decisions made for this milestone
 
@@ -170,6 +170,17 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - The chance per hour scales with each container's new `raid_mult` (`sealed_raid_mult`, and a pit lining's `raid_mult`): an open basket 1, a plank box 0.5, a bark box 0.6 (0.15 sealed), a grass-lined pit 0.5, a bark-lined pit 0.35. A burning fire within 8 m cuts it to 0.4x. Numbers in `data/animals.json` "raiders", validated by `GameData`.
 - New item: the raised food cache (3 poles, 8 withies, 4 cordage), a pole tripod with a withy platform hung high: out of reach, a 3 x 3 grid, placed only. Icon and its own model (poles, platform, a bundle while food is in it).
 - 13 new smoke checks (`_test_m41_raiders`). Smoke 1265 / 0 before merging main, 1301 / 0 after; boot test clean. No save version change (new entity keys `raid_h` and `raided` are optional).
+
+## Also in this build: co-op for the M6 playtest (first draft)
+
+Asked for by Block (2026-12-16): a minimal listen-server co-op for 2–4 players. The host opens Esc → Co-op... → "Host this game" (port 7777); others enter the host's address and their name and press "Join", which restarts into the host's world. Command line: `godot --path . -- --host`, or `-- --join=192.168.1.20 --name=Kyle`.
+
+- The host runs the real authority; clients mirror it (`ReplicaAuthority`) and send every action to the host, which checks it against an allow-list and runs it as their player. Results come back about a tenth of a second later.
+- Joining sends the host's save data; after that the host sends changes ten times a second (entities by id, edited chunks, players, work in progress, tall grass, trails) and positions, animals and the clock fifteen times a second.
+- Other players appear as their player model in their clothes, with their name in their map colour.
+- Each name keeps its player id: leave and rejoin and you get your character back. A player who left is kept aside in the save.
+- Only the host saves (the autosave every 5 minutes includes everyone). Online, Esc doesn't pause the world.
+- Tests: 29 new smoke checks run a host and a client over real ENet on loopback in one process. Not yet tried with several real machines; that is the next step (see ROADMAP M6).
 
 ## Also in this build: Stone Age maps and the off-hand (first draft)
 
