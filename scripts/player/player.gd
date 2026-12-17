@@ -43,6 +43,8 @@ var _beam_pitch := ""   # "" = automatic, or a fixed 1_2, 1_1, 2_1 (C cycles)
 var _inset := "middle"  # wall panels, doors, shutters: "middle" or "flush" (C toggles)
 var _mark := "hand"     # paint: which mark a right-click daubs (C cycles, Paint.MARKS)
 var _beam_why := ""
+var _place_why := ""   # the place outline's last message (PlaceClues)
+var _held_key := ""
 var feedback: ActionFeedback
 
 
@@ -302,7 +304,7 @@ func _is_loose_target() -> bool:
 func _process(delta: float) -> void:
 	var inv := authority.inventory(player_id)
 	var held = Inventory.held(inv)
-	feedback.set_tool(str(held["item"]) if held != null and (Maps.is_map(str(held["item"])) or Lights.is_light(str(held["item"]))) else tool_id())
+	feedback.set_tool(str(held["item"]) if held != null and (Maps.is_map(str(held["item"])) or Lights.is_light(str(held["item"]))) else tool_id(), FpHands.look_of(inv))
 	var off = Inventory.get_slot(inv, "offhand:0")
 	feedback.set_offhand("" if off == null else str(off["item"]))
 	feedback.set_lights(Lights.glow(authority, held), Lights.glow(authority, off))
@@ -342,6 +344,21 @@ func _process(delta: float) -> void:
 		feedback.on_swing(rh, th, _cooldown, "scoop")
 		swing_result.emit(rh, th)
 		_last_hl_key = ""
+	elif active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and target.has("cell"):
+		# Strike the aimed cell of a workpiece where it lies (Block).
+		var tw := target
+		var wwait := authority.swing_seconds(player_id, tw)
+		var rw := authority.request_craft_strike(player_id, int(tw["id"]), int(tw["cell"]))
+		_cooldown = wwait if wwait > 0.0 else 0.3
+		if rw.get("reason", "") == "rate":
+			_cooldown = 0.05
+		var we := entities.get_entity(int(tw["id"]))
+		if not we.is_empty():
+			rw["look"] = CraftLook.kind_of(we)
+			rw["color"] = EntityViews.item_color(we["src"])
+		feedback.on_swing(rw, tw, _cooldown)
+		swing_result.emit(rw, tw)
+		_last_hl_key = ""
 	elif active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		var wait := authority.swing_seconds(player_id, target)
 		var t := target
@@ -370,15 +387,27 @@ func _update_target() -> void:
 	elif not et.is_empty() and (not vt.get("hit", false) or et["distance"] < vt["distance"]):
 		t = {"kind": "entity", "id": et["id"], "distance": et["distance"], "position": et["position"],
 			"normal": Vector3i(roundi(-dir.x), 0, roundi(-dir.z))}
+		var we := entities.get_entity(et["id"])
+		if we.get("type", "") == "workpiece":
+			# Knapping and carving where it lies (Block): the aimed cell.
+			var wc := WorkpieceModels.cell_at(we, origin, dir)
+			if wc >= 0:
+				t["cell"] = wc
+				t["position"] = WorkpieceModels.cell_box(we, wc).get_center()
 	elif vt.get("hit", false):
 		t = {"kind": "voxel", "micro": vt["micro"], "normal": vt["normal"], "distance": vt["distance"],
 			"material": vt["material"], "position": vt["position"]}
-	var key := str(t.get("kind", "")) + str(t.get("micro", "")) + str(t.get("id", "")) + str(t.get("normal", ""))
+	var key := str(t.get("kind", "")) + str(t.get("micro", "")) + str(t.get("id", "")) + str(t.get("normal", "")) + str(t.get("cell", ""))
 	target = t
-	if key != _last_hl_key:
+	var st = Inventory.held(authority.inventory(player_id))
+	var hk := "" if st == null else str(st["item"]) + ":" + str(Inventory.count_item(authority.inventory(player_id), str(st["item"])))
+	if key != _last_hl_key or hk != _held_key:
+		var moved := key != _last_hl_key
 		_last_hl_key = key
+		_held_key = hk
 		_draw_highlight()
-		target_changed.emit(t)
+		if moved:
+			target_changed.emit(t)
 
 
 func _draw_highlight() -> void:
@@ -391,6 +420,7 @@ func _draw_highlight() -> void:
 	if target.is_empty():
 		_hl_mesh.surface_end()
 		return
+	_draw_place_clue()
 	# Yellow -> red as work on the target accumulates.
 	var prog := authority.work_progress(player_id, target)
 	var col := Color(1, 0.9, 0.4, 0.95).lerp(Color(1, 0.25, 0.15, 1.0), clampf(prog, 0.0, 1.0))
@@ -407,11 +437,35 @@ func _draw_highlight() -> void:
 			_box(AABB(Vector3(mc) * 0.5, Vector3.ONE * 0.5).grow(0.008), col)
 	else:
 		var e := entities.get_entity(target["id"])
-		if e.get("type", "") == "log":
+		if e.get("type", "") == "workpiece" and target.has("cell"):
+			_workpiece_cell(e, int(target["cell"]))
+		elif e.get("type", "") == "log":
 			_corners(TreeLogic.log_corners(e), col)
 		elif not e.is_empty():
 			_box(EntityManager.aabb_of(e).grow(0.02), col)
 	_hl_mesh.surface_end()
+
+
+## The aimed cell of a workpiece: white when it can be struck now (on the
+## edge, outside the outline), amber or red by the risk to the outline, dim
+## when it can't be struck.
+func _workpiece_cell(e: Dictionary, i: int) -> void:
+	var w := int(e["w"])
+	var x := i % w
+	var y := i / w
+	var c := Color(1, 1, 1, 0.3)
+	if Crafting.refuse_strike(e, i) == "" and Crafting.on_edge(e, x, y):
+		c = Color(1, 1, 1, 0.95)
+		var ht := authority.held_tool(player_id)
+		var lv := authority.skill_level(player_id, Skills.kind_of(Crafting.recipe_of(e)))
+		var risk := float(Crafting.strike_risk(e, i, ht[1], lv, ht[0])["outline"])
+		if risk >= CraftPanel.RISK_RED:
+			c = Color(1.0, 0.25, 0.15, 1.0)
+		elif risk >= CraftPanel.RISK_AMBER:
+			c = Color(1.0, 0.7, 0.2, 1.0)
+		if Crafting.outline(e, x, y) == "#":
+			c = Color(1.0, 0.85, 0.35, 0.55)   # part of the outline: striking it is a mistake
+	_box(WorkpieceModels.cell_box(e, i).grow(0.004), c)
 
 
 ## The run that a second click would place, in green, or in red when it
@@ -430,6 +484,29 @@ func _draw_run_preview() -> void:
 	var why := str(plan.get("why", ""))
 	if why != _beam_why:
 		_beam_why = why
+		if why != "":
+			authority.feedback.emit(player_id, why)
+
+
+## The outline of a piece you hold part of the makings for, on the ground
+## you aim at, grey with a red edge, and what is still missing (Block's
+## progression aid 5, PlaceClues).
+func _draw_place_clue() -> void:
+	var why := ""
+	var st = Inventory.held(authority.inventory(player_id))
+	if st != null and _beam_start.is_empty() and target.get("kind", "") == "voxel" and Vector3(target["normal"]).y > 0.5:
+		var pl := PlaceClues.plan(authority.inventory(player_id), str(st["item"]))
+		var p: Vector3 = target["position"]
+		var b := Vector3i(floori(p.x), floori(p.y + 0.05), floori(p.z))
+		if not pl.is_empty() and world.in_bounds_block(b.x, b.y, b.z) and world.get_block(b.x, b.y, b.z) == VoxelDefs.AIR:
+			var state := Shapes.state_for(ItemDefs.places_shape(str(pl["output"])), look_dir())
+			for sb in VoxelDefs.shape_boxes(state):
+				var a := AABB(Vector3(b) + sb.position, sb.size)
+				_box(a, Color(0.75, 0.75, 0.72, 0.55))
+				_box(a.grow(0.015), Color(0.85, 0.3, 0.22, 0.9))
+			why = str(pl["text"])
+	if why != _place_why:
+		_place_why = why
 		if why != "":
 			authority.feedback.emit(player_id, why)
 

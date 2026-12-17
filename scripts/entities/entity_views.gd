@@ -40,6 +40,8 @@ var _surface_shader: Shader
 var _flame_shader: Shader
 var _surfaces := {}            # "key|tint|flat|tiles" -> Material, shared by built pieces
 var shadows := true
+var light_shadows := false   # Graphics "Firelight shadows"
+const FIRELIGHT_GROUP := "firelight"
 var _model_mmis := {}            # model path -> MultiMeshInstance3D (art-pack crops and items)
 var _focus := Vector3(INF, INF, INF)   # camera spot the model scatter was built around
 var _models_dirty := false
@@ -658,6 +660,13 @@ static func item_color(st: Dictionary) -> Color:
 	return ItemDefs.color(st.get("item", ""))
 
 
+## Graphics "Firelight shadows": burning fires cast shadows (WorldLighting).
+func set_light_shadows(on: bool) -> void:
+	light_shadows = on
+	for l in get_tree().get_nodes_in_group(FIRELIGHT_GROUP):
+		(l as OmniLight3D).shadow_enabled = on
+
+
 func set_shadows(on: bool) -> void:
 	shadows = on
 	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -920,6 +929,7 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			mi.position.y = e["height"] * 0.5
 			mat.albedo_color = (TreeLogic.SPECIES[e["species"]]["bark"] as Color).lerp(Color(0.8, 0.7, 0.5), 0.3)
 			wood = _wood_material(e["species"], m, mat.albedo_color)
+			_add_marks(root, WorldClues.stump_marks(e))   # the notch and back cut it was felled by
 		"log":
 			var m := CylinderMesh.new()
 			m.top_radius = e["radius"] * 0.85
@@ -930,6 +940,7 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			mi.position.y = e["length"] * 0.5
 			mat.albedo_color = TreeLogic.SPECIES[e["species"]]["bark"]
 			wood = _wood_material(e["species"], m, mat.albedo_color)
+			_add_marks(root, WorldClues.log_marks(e))   # the lines it splits along
 			var dir: Vector3 = e["dir"]
 			var axis := Vector3.UP.cross(dir).normalized()
 			var lying := Quaternion(axis, PI * 0.5)
@@ -974,6 +985,19 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 	_nodes[e["id"]] = root
 
 
+## World clues on a stump or log (Block's progression aid 5): marks drawn
+## over the wood (WorldClues.stump_marks / log_marks).
+func _add_marks(root: Node3D, m: ArrayMesh) -> void:
+	if m == null:
+		return
+	var mk := MeshInstance3D.new()
+	mk.mesh = m
+	mk.material_override = WorldClues.marks_material()
+	mk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mk.name = "Marks"
+	root.add_child(mk)
+
+
 ## Bark round the sides and end grain on the cut faces of a log or stump
 ## (log_textured.gdshader); null when the species has no bark art, so the
 ## flat colour stays.
@@ -994,8 +1018,9 @@ func _wood_material(species: String, m: CylinderMesh, flat: Color) -> Material:
 	return w
 
 
-## A workpiece: its stock as a slab, and for pattern work one small cube per
-## cell still present (so the shape you are making shows in the world).
+## A workpiece: its stock as a slab, and for pattern work the stock shaped as
+## it stands now (thick in the middle, thin at the edges) with the struck-off
+## flakes or shavings lying round it, so the shape you are making shows.
 func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	var col := item_color(e["src"])
 	mat.albedo_color = col
@@ -1012,25 +1037,27 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 			mi.position.y = 0.04
 		root.add_child(mi)
 		return
-	var w := int(e["w"])
-	var h := int(e["h"])
-	var cs := 0.42 / float(maxi(w, h))
+	# Pattern work: the stock as one shaped piece, and what was struck off
+	# lying round it (WorkpieceModels).
+	var kind := CraftLook.kind_of(e)
+	var surf := _surf("detail." + ground_detail(e["src"]["item"]), col, WorkpieceModels.tint_of(e), 4.0)
+	var mi := MeshInstance3D.new()
+	mi.mesh = WorkpieceModels.mesh(e)
+	mi.material_override = surf
+	root.add_child(mi)
+	var bits := WorkpieceModels.debitage(e)
+	if bits.is_empty():
+		return
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	var box := BoxMesh.new()
-	box.size = Vector3.ONE * cs * 0.96
-	mm.mesh = box
-	var cells := []
-	for y in h:
-		for x in w:
-			if Crafting.cell(e, x, y) == "#":
-				cells.append(Vector3((x - w * 0.5 + 0.5) * cs, cs * 0.5, (y - h * 0.5 + 0.5) * cs))
-	mm.instance_count = cells.size()
-	for i in cells.size():
-		mm.set_instance_transform(i, Transform3D(Basis(), cells[i]))
+	mm.mesh = WorkpieceModels.chip_mesh(kind == "stone")
+	mm.instance_count = bits.size()
+	for i in bits.size():
+		var s := float(bits[i][2])
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, float(bits[i][1])).scaled(Vector3(s, s, s)), bits[i][0]))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
-	mmi.material_override = _surf("detail." + ground_detail(e["src"]["item"]), col, col * 1.25, 4.0)
+	mmi.material_override = surf
 	root.add_child(mmi)
 
 
@@ -2161,7 +2188,9 @@ func _fire_light(e: Dictionary, root: Node3D, stage: String) -> void:
 	light.light_color = Color(1.0, 0.62, 0.3)
 	light.omni_range = Fires.light_m(e)
 	light.light_energy = 0.6 if stage == "embers" else 1.6
-	light.shadow_enabled = false
+	light.shadow_enabled = light_shadows
+	light.shadow_blur = 2.0
+	light.add_to_group(FIRELIGHT_GROUP)
 	light.position.y = 0.5
 	root.add_child(light)
 	# Flicker: a loop of small random changes in brightness (look only).

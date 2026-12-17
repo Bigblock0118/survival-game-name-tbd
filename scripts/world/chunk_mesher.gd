@@ -79,7 +79,8 @@ static func _layer(tex: PackedInt32Array, m: int, d: int, h: int) -> float:
 ## uu carries the texture layer in UV.x; the shader derives texture
 ## coordinates from the world position, so 0.5 m cells line up with blocks.
 static func _quad(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array, ii: PackedInt32Array,
-		corners: PackedVector3Array, normals: PackedVector3Array, origin: Vector3, s: float, d: int, col: Color, layer: float) -> void:
+		corners: PackedVector3Array, normals: PackedVector3Array, origin: Vector3, s: float, d: int, col: Color, layer: float,
+		voff := 0.0) -> void:
 	var base := vv.size()
 	var nrm: Vector3 = normals[d]
 	var k0 := d * 4
@@ -95,7 +96,7 @@ static func _quad(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColo
 	cc.append(col)
 	cc.append(col)
 	cc.append(col)
-	var uv := Vector2(layer, 0.0)
+	var uv := Vector2(layer, voff)
 	uu.append(uv)
 	uu.append(uv)
 	uu.append(uv)
@@ -187,6 +188,126 @@ static func _slope_faces(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pac
 			ii.append(base + 3)
 
 
+## Faces of a shape block's quads (roof corners and hips): a slab over a
+## footprint whose surface is raised by a height at each corner, split into
+## two flat triangles along its diagonal (ring corners 0 and 2). The top and
+## bottom triangles get their own normals; the four sides are quads.
+static func _quad_faces(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array,
+		ii: PackedInt32Array, m: int, bpos: Vector3, quads: PackedFloat32Array, first: int, count: int,
+		colors: PackedColorArray, side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array,
+		tint: float, h: int) -> void:
+	var stride := 14   # BlockRegistry.QUAD_STRIDE (a literal: this runs on worker threads)
+	for k in count:
+		var i := (first + k) * stride
+		var y0 := quads[i + 12]
+		var y1 := quads[i + 13]
+		var bot := PackedVector3Array()
+		var top := PackedVector3Array()
+		for c in 4:
+			var x := quads[i + c * 3]
+			var z := quads[i + c * 3 + 1]
+			var r := quads[i + c * 3 + 2]
+			bot.append(bpos + Vector3(x, y0 + r, z))
+			top.append(bpos + Vector3(x, y1 + r, z))
+		# Top: triangles (0, 1, 2) and (0, 2, 3), wound like the cube's top.
+		for tri in [[0, 1, 2], [0, 2, 3]]:
+			_tri(vv, nn, cc, uu, ii, top[tri[0]], top[tri[1]], top[tri[2]], true,
+				_col(colors, side_as, shade, tex, m, 2, tint), _layer(tex, m, 2, h))
+			_tri(vv, nn, cc, uu, ii, bot[tri[0]], bot[tri[2]], bot[tri[1]], false,
+				_col(colors, side_as, shade, tex, m, 3, tint), _layer(tex, m, 3, h))
+		for c in 4:
+			var j := (c + 1) % 4
+			var e := top[j] - top[c]
+			var out := Vector3(0, 1, 0).cross(Vector3(e.x, 0.0, e.z)).normalized()
+			var d := 0
+			if absf(out.x) >= absf(out.z):
+				d = 0 if out.x > 0.0 else 1
+			else:
+				d = 4 if out.z > 0.0 else 5
+			var base := vv.size()
+			for v in [bot[c], bot[j], top[j], top[c]]:
+				vv.append(v)
+				nn.append(out)
+				cc.append(_col(colors, side_as, shade, tex, m, d, tint))
+				uu.append(Vector2(_layer(tex, m, d, h), 0.0))
+			ii.append(base)
+			ii.append(base + 1)
+			ii.append(base + 2)
+			ii.append(base)
+			ii.append(base + 2)
+			ii.append(base + 3)
+
+
+## One flat triangle; its normal faces up (or down) from its winding.
+static func _tri(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array,
+		ii: PackedInt32Array, a: Vector3, b: Vector3, c: Vector3, up: bool, col: Color, layer: float) -> void:
+	var nrm := (c - a).cross(b - a).normalized()
+	if (nrm.y < 0.0) == up:
+		nrm = -nrm
+	var base := vv.size()
+	for v in [a, b, c]:
+		vv.append(v)
+		nn.append(nrm)
+		cc.append(col)
+		uu.append(Vector2(layer, 0.0))
+	ii.append(base)
+	ii.append(base + 1)
+	ii.append(base + 2)
+
+
+## Faces of a half-height ground block (quarter-block terrain): one 1 m top
+## at half height, 0.5 m quads on the sides and bottom where they show. Side
+## textures are shifted up half a block (UV.y, read by blocks.gdshader) so a
+## grass half block shows the grass edge of its side texture.
+static func _half_faces(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array,
+		ii: PackedInt32Array, corners: PackedVector3Array, normals: PackedVector3Array, pad: PackedInt32Array,
+		coff: PackedInt32Array, cells: PackedInt32Array, op: PackedByteArray, off: PackedInt32Array,
+		tdx: PackedInt32Array, tdy: PackedInt32Array, tdz: PackedInt32Array, p: int, bpos: Vector3,
+		colors: PackedColorArray, side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array,
+		tint: float, h: int) -> void:
+	var full: int = cells[coff[p]]
+	if op[full] == 0:
+		return
+	# Top: always open (the block's own upper half is air).
+	_quad(vv, nn, cc, uu, ii, corners, normals, bpos - Vector3(0.0, 0.5, 0.0), 1.0, 2, _col(colors, side_as, shade, tex, full, 2, tint),
+		_layer(tex, full, 2, h))
+	for d in 6:
+		if d == 2:
+			continue
+		var q: int = p + off[d]
+		var nmat: int = pad[q]
+		var col := _col(colors, side_as, shade, tex, full, d, tint)
+		var lay := _layer(tex, full, d, h)
+		var voff := 0.0 if d == 3 else 0.5
+		var whole := nmat != SUBDIV
+		if whole and op[nmat] == 1:
+			continue
+		if d == 3 and whole:
+			_quad(vv, nn, cc, uu, ii, corners, normals, bpos, 1.0, d, col, lay)
+			continue
+		# 0.5 m quads over the lower cell layer's face (the bottom: all four).
+		for a in 2:
+			for b in 2:
+				var fx: int
+				var fy: int
+				var fz: int
+				match d:
+					0: fx = 1; fy = 0; fz = a
+					1: fx = 0; fy = 0; fz = a
+					3: fx = a; fy = 0; fz = b
+					4: fx = a; fy = 0; fz = 1
+					_: fx = a; fy = 0; fz = 0
+				if d != 3 and b == 1:
+					continue
+				if not whole:
+					var nx: int = (fx + tdx[d]) & 1
+					var ny: int = (fy + tdy[d]) & 1
+					var nz: int = (fz + tdz[d]) & 1
+					if op[cells[coff[q] + nx + nz * 2 + ny * 4]] == 1:
+						continue
+				_quad(vv, nn, cc, uu, ii, corners, normals, bpos + Vector3(fx, fy, fz) * CS, CS, d, col, lay, voff)
+
+
 static func _arrays(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array, ii: PackedInt32Array) -> Array:
 	if vv.is_empty():
 		return []
@@ -228,17 +349,38 @@ static func _add_cells(cells: PackedInt32Array, raw: PackedByteArray, lut: Packe
 		cells.append(lut[raw[ci]])
 
 
+## A half-height ground block (quarter-block terrain) as a subdivided one:
+## its lower 4 cells are its full block, the upper 4 air.
+static func _add_half(cells: PackedInt32Array, full: int) -> void:
+	for ci in 4:
+		cells.append(full)
+	for ci in 4:
+		cells.append(AIR)
+
+
 ## Build the padded block-state array (18^3) plus a flat cell store: coff[p]
-## is the offset of block p's 8 cells in `cells`, or -1.
-static func _pad(snap: Dictionary, pad: PackedInt32Array, coff: PackedInt32Array, cells: PackedInt32Array) -> void:
+## is the offset of block p's 8 cells in `cells`, or -1. Half-height ground
+## blocks become SUBDIV with their cells, flagged in `halfp` so their side
+## faces line their texture up with the half block's top.
+static func _pad(snap: Dictionary, pad: PackedInt32Array, coff: PackedInt32Array, cells: PackedInt32Array,
+		halfp: PackedByteArray) -> void:
 	var center: PackedByteArray = snap["center"]
 	var lut := _lut(snap["palette"])
+	var hb: PackedInt32Array = snap.get("half_base", PackedInt32Array())
+	var has_half := hb.size() >= 256
 	for y in 16:
 		for z in 16:
 			var src := z * 16 + y * 256
 			var dst := 1 + (z + 1) * P + (y + 1) * P2
 			for x in 16:
-				pad[dst + x] = lut[center[src + x]]
+				var m: int = lut[center[src + x]]
+				if has_half and hb[m] != 0:
+					pad[dst + x] = SUBDIV
+					coff[dst + x] = cells.size()
+					halfp[dst + x] = 1
+					_add_half(cells, hb[m])
+				else:
+					pad[dst + x] = m
 	var cm: Dictionary = snap["micro"]
 	for k in cm:
 		var x: int = k & 15
@@ -264,6 +406,12 @@ static func _pad(snap: Dictionary, pad: PackedInt32Array, coff: PackedInt32Array
 				for b in 16:
 					var ix := _face_indices(d, a, b)
 					var m: int = nlut[bl[ix.x]]
+					if has_half and hb[m] != 0:
+						pad[ix.y] = SUBDIV
+						coff[ix.y] = cells.size()
+						halfp[ix.y] = 1
+						_add_half(cells, hb[m])
+						continue
 					pad[ix.y] = m
 					if m == SUBDIV:
 						coff[ix.y] = cells.size()
@@ -292,6 +440,9 @@ static func build(snap: Dictionary) -> Dictionary:
 	var slope_first: PackedInt32Array = snap.get("slope_first", PackedInt32Array())
 	var slope_count: PackedInt32Array = snap.get("slope_count", PackedInt32Array())
 	var slopes: PackedFloat32Array = snap.get("slopes", PackedFloat32Array())
+	var quad_first: PackedInt32Array = snap.get("quad_first", PackedInt32Array())
+	var quad_count: PackedInt32Array = snap.get("quad_count", PackedInt32Array())
+	var quads: PackedFloat32Array = snap.get("quads", PackedFloat32Array())
 	# Texture layer table (BlockTextures.mesh_table). Without one every face
 	# keeps its flat colour.
 	var tex: PackedInt32Array = snap.get("tex", PackedInt32Array())
@@ -304,7 +455,9 @@ static func build(snap: Dictionary) -> Dictionary:
 	coff.resize(P * P * P)
 	coff.fill(-1)
 	var cells := PackedInt32Array()
-	_pad(snap, pad, coff, cells)
+	var halfp := PackedByteArray()
+	halfp.resize(P * P * P)
+	_pad(snap, pad, coff, cells, halfp)
 
 	var ov := PackedVector3Array()
 	var on := PackedVector3Array()
@@ -331,6 +484,10 @@ static func build(snap: Dictionary) -> Dictionary:
 				if m == AIR:
 					continue
 				var bpos := Vector3(x - 1, y - 1, z - 1)
+				if halfp[p] == 1:
+					_half_faces(ov, on, oc, ou, oi, corners, normals, pad, coff, cells, op, off, tdx, tdy, tdz, p, bpos,
+						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z))
+					continue
 				if m == SUBDIV:
 					# Per-cell faces of a subdivided block.
 					var co: int = coff[p]
@@ -362,6 +519,10 @@ static func build(snap: Dictionary) -> Dictionary:
 									tint = _tint((wx0 + x) * 2 + cx, (wy0 + y) * 2 + cy, (wz0 + z) * 2 + cz, 1)
 								_quad(ov, on, oc, ou, oi, corners, normals, bpos + Vector3(cx, cy, cz) * CS, CS, d,
 									_col(colors, side_as, shade, tex, cm, d, tint), _layer(tex, cm, d, bh))
+					continue
+				if shp[m] > 0 and m < quad_count.size() and quad_count[m] > 0:
+					_quad_faces(ov, on, oc, ou, oi, m, bpos, quads, quad_first[m], quad_count[m],
+						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z))
 					continue
 				if shp[m] > 0 and m < slope_count.size() and slope_count[m] > 0:
 					_slope_faces(ov, on, oc, ou, oi, corners, normals, m, bpos, slopes, slope_first[m], slope_count[m],
