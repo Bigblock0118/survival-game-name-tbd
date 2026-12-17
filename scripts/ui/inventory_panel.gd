@@ -33,6 +33,11 @@ var _you: EquipmentView
 ## (Surroundings; Block's shelter decisions, "Player feedback").
 var _surround: Label
 var _surround_t := 0.0
+var goals: ProgressGoals    # set by main: the local player's early goals
+var goals_open := true      # the goals list unfolded (kept in user://settings.cfg)
+var persist_goals := true   # tests set false so the settings file is left alone
+var _goals_btn: Button
+var _goals: Label
 
 
 func setup(a: GameAuthority, p: Player) -> void:
@@ -68,6 +73,25 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_surround.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_surround.custom_minimum_size = Vector2(340, 0)
 	you_col.add_child(_surround)
+	# Current goals (ProgressGoals; Block, M6 playtest): folds away on its header.
+	_goals_btn = Button.new()
+	_goals_btn.flat = true
+	_goals_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_goals_btn.add_theme_font_size_override("font_size", 13)
+	_goals_btn.pressed.connect(func():
+		goals_open = not goals_open
+		_save_goals_open()
+		refresh_goals())
+	you_col.add_child(_goals_btn)
+	_goals = Label.new()
+	_goals.add_theme_font_size_override("font_size", 12)
+	_goals.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_goals.custom_minimum_size = Vector2(340, 0)
+	you_col.add_child(_goals)
+	var cf := ConfigFile.new()
+	if cf.load(Units.SETTINGS_PATH) == OK:
+		goals_open = bool(cf.get_value(ProgressHints.SECTION, "goals_open", true))
+	refresh_goals()
 	cols.add_child(you_col)
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 8)
@@ -350,6 +374,25 @@ func refresh_surroundings() -> void:
 	_surround.text = Surroundings.text(Surroundings.report(authority, pid))
 
 
+func refresh_goals() -> void:
+	_goals_btn.text = ("▾ " if goals_open else "▸ ") + "Current goals"
+	_goals.visible = goals_open
+	_goals.text = goals.text() if goals != null else ""
+
+
+func goals_text() -> String:
+	return _goals.text if _goals.visible else ""
+
+
+func _save_goals_open() -> void:
+	if not persist_goals:
+		return
+	var cf := ConfigFile.new()
+	cf.load(Units.SETTINGS_PATH)
+	cf.set_value(ProgressHints.SECTION, "goals_open", goals_open)
+	cf.save(Units.SETTINGS_PATH)
+
+
 func surroundings_text() -> String:
 	return _surround.text
 
@@ -361,3 +404,4 @@ func _process(delta: float) -> void:
 	if _surround_t >= 1.0:
 		_surround_t = 0.0
 		refresh_surroundings()
+		refresh_goals()
