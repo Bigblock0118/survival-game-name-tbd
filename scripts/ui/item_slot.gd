@@ -83,11 +83,11 @@ func _drop_data(_at: Vector2, data: Variant) -> void:
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
-	draw_rect(r, Color(0.08, 0.08, 0.07, 0.72 if not dim else 0.35))
+	draw_rect(r, UiStyle.SLOT if not dim else Color(UiStyle.SLOT, 0.35))
 	if selected:
-		draw_rect(r.grow(-1), Color(1.0, 0.85, 0.35), false, 3.0)
+		draw_rect(r.grow(-1), UiStyle.ACCENT, false, 3.0)
 	else:
-		draw_rect(r.grow(-0.5), Color(1, 1, 1, 0.18 if not dim else 0.08), false, 1.0)
+		draw_rect(r.grow(-0.5), UiStyle.SLOT_EDGE if not dim else Color(UiStyle.SLOT_EDGE, 0.3), false, 1.0)
 	var font := get_theme_default_font()
 	if key_hint != "":
 		draw_string(font, Vector2(4, 13), key_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.55))

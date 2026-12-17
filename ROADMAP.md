@@ -872,6 +872,13 @@ Block's notes: players needed the guidebook constantly, and it didn't match the 
   - **Pictures:** `{img:NAME}` in a page draws `res://assets/guide/NAME.png` across it; GameData refuses a missing file. F1 help gained a page for hunting, traps, bees, storage and weaving.
 - **Partly built / next step:** the pictures. Preview v1 (felling, smokehouse, shelter classes, hide work; ink on parchment, no numbers with units in the art) waits for Block's OK before any picture goes in. The generator is `guide_art.py` beside the previews in the project files (`previews/guide/`). Once approved: add the four, then more (digging, knapping outline and flaws, fire stages, beams and rafters, weaving, pit trap with drive fences, cellar).
 
+#### UI look: leather HUD, parchment guide (decided by Block, 2026-12-17)
+
+After the playtest Block asked for a preview of new textures for the UI, field guide and HUD. Of three mockups (A: tanned hide and bark, B: dark leather and parchment, or keeping the flat look) he chose **B: a dark leather HUD and menus, and a parchment field guide** (decided by Block).
+
+- **Built (first draft, branch `claude/ui-theme-leather`):** `UiStyle` (`scripts/ui/ui_style.gd`) holds the colours, the serif font (DejaVu Serif, `assets/fonts/`, free licence in `LICENSE_DejaVu.txt`) and two Themes. `UiStyle.theme()` goes on the root window (`HUD._ready`), so every button, field, list, tab and popup in every menu turns leather with an ochre accent; `HUD.panel_style` returns `UiStyle.leather`, so all HUD panels follow. Inventory slots use the slot colours and ochre selection. The field guide is a parchment book (`UiStyle.paper_theme()`, `UiStyle.parchment()`): dark ink text, red-brown links, an ochre search highlight. Checks in `tests/smoke_ui_style.gd` (fonts load, panels and Themes, text contrast at least 7:1 and links 4.5:1).
+- **Partly built / next step:** drawn textures (grain, stitching, paper fibres) instead of flat colours, if Block wants them after seeing it in game; the guide pictures (above) are drawn to sit on the same parchment.
+
 #### Co-op for the playtest (asked for by Block, 2026-12-16)
 
 Block's brief: a minimal listen-server co-op for 2–4 players, built on the co-op-ready authority, so the Stone Age playtest can be played together. No dedicated server, voice chat, anti-cheat or full animal AI networking in this step. His order: connection and player ids, the request bridge, remote player models, voxel and entity sync, join in progress and disconnects, then checking maps and shared fires, storage and workpieces with 2 and then 3–4 players.

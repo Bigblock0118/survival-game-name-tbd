@@ -134,7 +134,7 @@ A meter that is fine fades back; one that has reached a stage lights up.
 The badges under the meters say what is acting on you now: losing heat,
 a fire's warmth, a heavy load, a nutrient running low."""
 
-const PANEL_BG := Color(0.06, 0.06, 0.05, 0.62)
+const PANEL_BG := UiStyle.LEATHER
 
 var _root: Control
 var _clock: Label
@@ -193,6 +193,7 @@ var options: OptionsPanel
 
 
 func _ready() -> void:
+	UiStyle.apply(get_tree().root)
 	UiScale.apply(get_tree().root)
 
 
@@ -238,14 +239,7 @@ func _init() -> void:
 # --- building ---------------------------------------------------------------
 
 static func panel_style(bg := PANEL_BG) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	sb.content_margin_top = 6
-	sb.content_margin_bottom = 6
-	return sb
+	return UiStyle.leather(bg)
 
 
 func _label(parent: Control, size: int, outline := true) -> Label:
