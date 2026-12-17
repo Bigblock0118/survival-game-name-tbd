@@ -736,6 +736,7 @@
 		"smouldering_amadou": "Right-click amadou onto a burning or glowing fire: it catches an ember that keeps for a few game hours. Right-click it onto laid tinder to light the fire without a drill.",
 		"stick": "Fallen under trees: look around the trunks. Felling a tree drops more from its crown. Deadwood is sound; punky (half-rotten) sticks score lower.",
 		"hammerstone": "Rounded stones along the stream banks. Granite or limestone; weathered ones score lower.",
+		"sandstone_slab": "Flat slabs of fine sandstone lying on the gravel bars at the river fords. Set one down and grind axe and adze heads on it.",
 		"chert_nodule": "Nodules lying on the limestone hill east of the start, or freed now and then by breaking chert rock with a hammerstone. Sound ones knap best; flawed ones fracture more often.",
 		"nettle_stalks": "Nettle patches grow on grass about {m:5} to {m:14} from the stream. Press E on a patch to gather 4 fresh stalks (and 2 {item:nettle_tops}). A picked patch grows back in about four game days.",
 		"nettle_tops": "Gathered with the stalks from a nettle patch (E). A young patch gives just a top, the most tender eating, but no stalks. Raw tops sting: boil them in a bark pot or tub first.",

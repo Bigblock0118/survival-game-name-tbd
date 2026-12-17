@@ -32,7 +32,7 @@
 
 	"_skill_about": "Skill from practice, per player and per kind of work (the recipe or stage tool: knap, carve, or '' = assembly by hand). Each strike or swing gives xp_per_action, each finished piece xp_per_finish. Level 0-100 = 100 x xp / (xp + half_xp). At level L: fracture chance x(1 - fracture_cut x L/100), mistake cost x(1 - mistake_cut x L/100), quality x(1 + quality_bonus x L/100). It never lifts a stage ceiling. Kept through death.",
 	"skill": {
-		"names": {"knap": "Knapping", "carve": "Carving", "chop": "Hewing", "drive": "Splitting", "scrape": "Hide work", "brush": "Hide work", "stitch": "Hide work", "flake": "Knapping", "weave": "Weaving", "": "Assembly"},
+		"names": {"knap": "Knapping", "carve": "Carving", "chop": "Hewing", "drive": "Splitting", "scrape": "Hide work", "brush": "Hide work", "stitch": "Hide work", "flake": "Knapping", "hew": "Hewing", "weave": "Weaving", "": "Assembly"},
 		"xp_per_action": 1,
 		"xp_per_finish": 6,
 		"half_xp": 200,
@@ -46,7 +46,7 @@
 	"surfaces": {
 		"stone": "Stone",
 		"wood": "Wood (stump or log)",
-		"ground": "Ground"
+		"ground": "Ground", "sandstone": "Sandstone slab"
 	},
 
 	"blanks": {
@@ -120,6 +120,19 @@
 				"..####..",
 				"........"]},
 
+		"adze_head": {"name": "Roughed-out adze head", "input": "chert_nodule", "output": "stone_adze_head", "count": 1,
+			"kind": "pattern", "blank": "nodule", "tool": "knap", "seconds": 0.7, "max_mistakes": 2,
+			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.85},
+			"parts": [{"from": "input"}],
+			"pattern": [
+				"........",
+				"..####..",
+				"..####..",
+				"..####..",
+				"..####..",
+				"..###...",
+				"..###...",
+				"........"]},
 		"basic_digging_stick": {"name": "Digging stick (basic)", "input": "stick", "output": "digging_stick_basic", "count": 1,
 			"kind": "pattern", "blank": "stick", "tool": "carve", "seconds": 0.5, "max_mistakes": 3,
 			"surfaces": {"wood": 1.0, "stone": 0.95, "ground": 0.9},
@@ -473,15 +486,15 @@
 		"hewn_beam": {"name": "Hewn beam (1 raw timber, 1 m of beam)", "input": "billet", "output": "hewn_beam", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [
-				{"verb": "Hew two opposite faces flat", "tool": "chop", "hits": 5, "seconds": 1.0},
-				{"verb": "Hew the other two faces square", "tool": "chop", "hits": 5, "seconds": 1.0}],
+				{"verb": "Hew two opposite faces flat", "tool": "hew", "hits": 5, "seconds": 1.0},
+				{"verb": "Hew the other two faces square", "tool": "hew", "hits": 5, "seconds": 1.0}],
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
 			"parts": [{"from": "input"}]},
 		"rafter": {"name": "Rafter pole (1 pole, 2 m of rafter)", "input": "pole", "output": "rafter", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [
-				{"verb": "Trim the side shoots and knots flush", "tool": "chop", "hits": 2, "seconds": 1.0},
-				{"verb": "Cut a seat notch at the foot", "tool": "chop", "hits": 1, "seconds": 1.0}],
+				{"verb": "Trim the side shoots and knots flush", "tool": "hew", "hits": 2, "seconds": 1.0},
+				{"verb": "Cut a seat notch at the foot", "tool": "hew", "hits": 1, "seconds": 1.0}],
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
 			"parts": [{"from": "input"}]},
 		"thatch_bundle": {"name": "Thatch bundle (12 reeds, 1 rushes)", "input": "reeds", "output": "thatch_bundle", "count": 1,
@@ -508,8 +521,8 @@
 		"wooden_post": {"name": "Wooden post (1 raw timber)", "input": "billet", "output": "wooden_post", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [
-				{"verb": "Hew the raw timber square along its length", "tool": "chop", "hits": 4, "seconds": 1.0},
-				{"verb": "Hew a point on the foot", "tool": "chop", "hits": 2, "seconds": 1.0}],
+				{"verb": "Hew the raw timber square along its length", "tool": "hew", "hits": 4, "seconds": 1.0},
+				{"verb": "Hew a point on the foot", "tool": "hew", "hits": 2, "seconds": 1.0}],
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
 			"parts": [{"from": "input"}]},
 
@@ -667,6 +680,42 @@
 				{"verb": "Bind the head tight with cordage", "tool": "", "hits": 5, "seconds": 1.0, "uses": {"cordage": 1}}],
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95},
 			"parts": [{"from": "input"}, {"from": "haft"}, {"from": "cordage"}]},
+		"hafted_ground_axe": {"name": "Ground stone axe", "input": "ground_axe_head", "output": "hafted_ground_axe", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Carve a socket in the haft", "tool": "carve", "hits": 4, "seconds": 0.7, "uses": {"haft": 1}},
+				{"verb": "Seat the head in the socket", "tool": "", "hits": 2, "seconds": 1.0},
+				{"verb": "Glue the head into the socket with warm pitch", "tool": "", "hits": 3, "seconds": 1.0, "uses": {"spruce_pitch": 1}, "optional": true, "glue": 1.08,
+					"alt": [{"uses": {"birch_tar": 1}, "glue": 1.15}, {"uses": {"ochre_pitch": 1}, "glue": 1.12}, {"uses": {"hide_glue": 1}, "glue": 1.1}]},
+				{"verb": "Bind the head tight with cordage", "tool": "", "hits": 5, "seconds": 1.0, "uses": {"cordage": 1}}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95},
+			"parts": [{"from": "input"}, {"from": "haft"}, {"from": "cordage"}]},
+		"hafted_stone_adze": {"name": "Ground stone adze", "input": "ground_adze_head", "output": "hafted_stone_adze", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Carve a knee-shaped seat across the haft", "tool": "carve", "hits": 4, "seconds": 0.7, "uses": {"haft": 1}},
+				{"verb": "Seat the head across the haft, edge down", "tool": "", "hits": 2, "seconds": 1.0},
+				{"verb": "Glue the head into the socket with warm pitch", "tool": "", "hits": 3, "seconds": 1.0, "uses": {"spruce_pitch": 1}, "optional": true, "glue": 1.08,
+					"alt": [{"uses": {"birch_tar": 1}, "glue": 1.15}, {"uses": {"ochre_pitch": 1}, "glue": 1.12}, {"uses": {"hide_glue": 1}, "glue": 1.1}]},
+				{"verb": "Bind the head tight with cordage", "tool": "", "hits": 5, "seconds": 1.0, "uses": {"cordage": 1}}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95},
+			"parts": [{"from": "input"}, {"from": "haft"}, {"from": "cordage"}]},
+		"grind_axe_head": {"name": "Grind an axe head (on a sandstone slab)", "input": "stone_axe_head", "output": "ground_axe_head", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Peck the high ridges down with a hammerstone", "tool": "knap", "hits": 8, "seconds": 1.0},
+				{"verb": "Grind the faces smooth on the wet slab", "tool": "", "hits": 24, "seconds": 1.5},
+				{"verb": "Grind the bit to a keen, even edge", "tool": "", "hits": 16, "seconds": 1.5, "bonus": ["Ground and polished", 1.08]}],
+			"surfaces": {"sandstone": 1.0},
+			"parts": [{"from": "input"}]},
+		"grind_adze_head": {"name": "Grind an adze head (on a sandstone slab)", "input": "stone_adze_head", "output": "ground_adze_head", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Peck the high ridges down with a hammerstone", "tool": "knap", "hits": 6, "seconds": 1.0},
+				{"verb": "Grind the faces smooth on the wet slab", "tool": "", "hits": 20, "seconds": 1.5},
+				{"verb": "Grind a single bevel on the bit", "tool": "", "hits": 14, "seconds": 1.5, "bonus": ["Ground and polished", 1.08]}],
+			"surfaces": {"sandstone": 1.0},
+			"parts": [{"from": "input"}]},
 
 		"bark_basket": {"name": "Bark basket (6 bark, 2 cordage)", "input": "birch_bark", "output": "bark_basket", "count": 1,
 			"kind": "steps", "tool": "",

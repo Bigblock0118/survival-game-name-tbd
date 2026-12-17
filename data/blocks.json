@@ -16,6 +16,7 @@
 		"brush_fence": {"boxes": [[1, 0, 7, 3, 15, 9], [13, 0, 7, 15, 15, 9], [0, 3, 6, 16, 12, 10]]},
 		"pen_hurdle": {"boxes": [[1, 0, 7, 3, 16, 9], [7, 0, 7, 9, 16, 9], [13, 0, 7, 15, 16, 9], [0, 2, 7, 16, 14, 9]]},
 		"floor_cover": {"boxes": [[0, 0, 0, 16, 2, 16]]},
+		"stone_slab": {"boxes": [[1, 0, 2, 15, 3, 14]]},
 		"bedroll": {"boxes": [[1, 0, 2, 15, 3, 14]]},
 		"panel": {"boxes": [[0, 0, 7, 16, 16, 9]]},
 		"panel_flush": {"boxes": [[0, 0, 0, 16, 16, 2]]},
@@ -112,6 +113,7 @@
 		{"name": "down_bedroll", "label": "Down bedroll", "shape": "bedroll", "drops": "down_bedroll", "color": [0.7, 0.56, 0.4]},
 		{"name": "drive_fence", "label": "Drive fence", "shape": "brush_fence", "properties": ["facing"], "drops": "drive_fence", "color": [0.42, 0.36, 0.25]},
 		{"name": "pen_hurdle", "label": "Pen hurdle", "shape": "pen_hurdle", "properties": ["facing"], "drops": "pen_hurdle", "color": [0.5, 0.42, 0.28]},
-		{"name": "tilled_soil", "label": "Tilled soil", "solid": true, "harvest": "soil", "breaks_to": "loose_dirt", "toughness": 0.8, "side_as": "dirt", "insulation": 0.6, "color": [0.33, 0.24, 0.16]}
+		{"name": "tilled_soil", "label": "Tilled soil", "solid": true, "harvest": "soil", "breaks_to": "loose_dirt", "toughness": 0.8, "side_as": "dirt", "insulation": 0.6, "color": [0.33, 0.24, 0.16]},
+		{"name": "sandstone_slab", "label": "Sandstone slab", "shape": "stone_slab", "drops": "sandstone_slab", "color": [0.74, 0.62, 0.45]}
 	]
 }

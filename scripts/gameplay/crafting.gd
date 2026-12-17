@@ -147,6 +147,8 @@ static func tool_word(r: Dictionary) -> String:
 			return "a wooden mallet"
 		"chop":
 			return "an axe (hand axe or hafted axe)"
+		"hew":
+			return "an axe or adze"
 		"scrape":
 			return "a stone scraper"
 		"brush":
