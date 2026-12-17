@@ -440,6 +440,22 @@
 			"surfaces": {"wood": 1.0, "stone": 1.0, "ground": 1.0},
 			"parts": [{"from": "input"}]},
 
+		"chimney": {"name": "Chimney block (4 granite rubble, 2 clay)", "input": "clay", "output": "chimney", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Knead the clay wet and soft", "tool": "", "hits": 3, "seconds": 0.8, "uses": {"clay": 1}},
+				{"verb": "Lay the stones in a square around an open flue, bedded in clay", "tool": "", "hits": 6, "seconds": 1.0, "uses": {"granite_rubble": 4}}],
+			"surfaces": {"stone": 1.0, "ground": 1.0},
+			"parts": []},
+
+		"chimney_limestone": {"name": "Chimney block (4 limestone rubble, 2 clay)", "input": "clay", "output": "chimney", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Knead the clay wet and soft", "tool": "", "hits": 3, "seconds": 0.8, "uses": {"clay": 1}},
+				{"verb": "Lay the stones in a square around an open flue, bedded in clay", "tool": "", "hits": 6, "seconds": 1.0, "uses": {"limestone_rubble": 4}}],
+			"surfaces": {"stone": 1.0, "ground": 1.0},
+			"parts": []},
+
 		"bark_bowl": {"name": "Folded bark bowl (1 bark)", "input": "birch_bark", "output": "bark_bowl", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [
