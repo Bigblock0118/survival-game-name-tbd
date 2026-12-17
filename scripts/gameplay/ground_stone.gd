@@ -48,15 +48,16 @@ static func place_slabs(gen: WorldGenerator, fords: PackedInt32Array, ford_rx: P
 			continue
 		for j in SLABS_PER_FORD:
 			var fz: int = fords[fi]
-			var side := 1 if WorldGenerator.hash3(fi, 60, j, gen.seed) < 0.5 else -1
-			var z := fz - 3 + int(WorldGenerator.hash3(fi, 61, j, gen.seed) * 7.0)
+			var fk := WorldGenerator.ford_key(fz, ford_rx[fi])
+			var side := 1 if WorldGenerator.hash3(fk, 60, j, gen.seed) < 0.5 else -1
+			var z := fz - 3 + int(WorldGenerator.hash3(fk, 61, j, gen.seed) * 7.0)
 			var x := int(floor(WorldGenerator.river_center(z, gen.seed, river, ford_rx[fi]) \
-				+ side * (WorldGenerator.RIVER_HALF_WIDTH + 0.6 + WorldGenerator.hash3(fi, 62, j, gen.seed) * (WorldGenerator.BAR_WIDTH - 1.2))))
+				+ side * (WorldGenerator.RIVER_HALF_WIDTH + 0.6 + WorldGenerator.hash3(fk, 62, j, gen.seed) * (WorldGenerator.BAR_WIDTH - 1.2))))
 			if not r.has_point(Vector2i(x, z)):
 				continue
 			var g := gen._ground(x, z, 0.5, 0.5)
 			if g == Vector3.INF:
 				continue
-			var cond := "weathered" if WorldGenerator.hash3(fi, 63, j, gen.seed) < 0.3 else "sound"
+			var cond := "weathered" if WorldGenerator.hash3(fk, 63, j, gen.seed) < 0.3 else "sound"
 			out.append(WorldGenerator._item(Gathering.stack_of("sandstone_slab", "sandstone", cond), g))
 	return out
