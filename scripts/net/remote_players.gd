@@ -31,7 +31,7 @@ func _process(delta: float) -> void:
 		var p: Dictionary = authority.players[pid]
 		var inv: Dictionary = p["inv"]
 		var body := str(p.get("body", "male"))
-		var key := body + str(Inventory.worn_ids(inv))
+		var key := body + str(Inventory.worn_ids(inv)) + str(Clothing.worn_materials(inv))
 		var s: Dictionary = _shown.get(pid, {})
 		if s.is_empty() or s["key"] != key:
 			var at: Vector3 = p["pos"]
@@ -92,7 +92,9 @@ func swing(pid: int) -> void:
 func _build(pid: int, p: Dictionary, inv: Dictionary, body: String) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Player%d" % pid
-	var model := PlayerModel.build(Inventory.worn_ids(inv), Callable(), body)
+	var worn := Inventory.worn_ids(inv)
+	worn["mats"] = Clothing.worn_materials(inv)
+	var model := PlayerModel.build(worn, Callable(), body)
 	root.add_child(model)
 	var el: Node3D = model.get_node_or_null("hips/torso/shoulder_r/elbow_r")
 	if el != null:

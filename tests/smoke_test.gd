@@ -111,6 +111,7 @@ func _run() -> void:
 	_test_m41_species(_find_flat_site(330, 260))
 	_test_m41_bows(_find_flat_site(300, 300))
 	_test_m41_net_and_pit(_find_flat_site(312, 288))
+	_test_m41_clothes(_find_flat_site(330, 240))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_swimming()
@@ -8208,3 +8209,77 @@ func _test_m41_species(site: Vector3i) -> void:
 	_put_player(saved_pos)
 	authority.survival_frozen = false
 
+
+func _test_m41_clothes(site: Vector3i) -> void:
+	print("-- M4.1 leftovers: clothing from the new furs and leather")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the clothing tests")
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	authority.survival_frozen = true
+	_stand(Vector3(site.x + 0.5, site.y + 1, site.z + 1.5))
+	# Every wear slot but face and belt now has a crafted piece.
+	var slots := {}
+	for id in ["leather_tunic", "leather_leggings", "moccasins", "fur_hat", "fur_cloak", "fur_mitts", "foot_wraps"]:
+		slots[Clothing.slot_of(id)] = true
+	check(slots.has("shirt") and slots.has("pants") and slots.has("shoes") and slots.has("hat") and slots.has("jacket") and slots.has("gloves"),
+		"leather tunic, leggings, moccasins and the fur hat fill the shirt, pants, shoes and hat slots")
+	var missing: Array[String] = []
+	for rid in ["fur_cloak_beaver", "fur_cloak_fox", "foot_wraps_beaver", "foot_wraps_fox", "fur_mitts_beaver", "fur_mitts_fox", "fur_hat", "fur_hat_fox",
+			"leather_tunic", "leather_leggings", "moccasins"]:
+		if GameData.recipe(rid).is_empty():
+			missing.append(rid)
+	check(missing.is_empty(), "the new clothing recipes exist (missing: %s)" % ", ".join(missing))
+	# A beaver-fur cloak: two tanned beaver furs laced together.
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("beaver_fur", 2))
+	authority.give_stack(1, Quality.make_stack("cordage", 3))
+	_select("beaver_fur")
+	var w := authority.request_place(1, "", _top_target(site + Vector3i(0, 0, 2)))
+	var wid: int = w.get("id", -1)
+	authority.request_craft_choose(1, wid, "fur_cloak_beaver")
+	_hold_last("chert_flake")
+	var fr := _work_until_done(wid)
+	var cloak: Dictionary = fr.get("output", {})
+	check(fr.get("completed", false) and cloak.get("item", "") == "fur_cloak" and authority.count_item(1, "beaver_fur") == 0,
+		"two tanned beaver furs make a fur cloak")
+	check(str(cloak.get("state", {}).get("parts", [{}])[0].get("material", "")) == "beaver_hide", "the cloak remembers it is beaver fur")
+	check(float(cloak.get("q", 0.0)) > 0.0 and Clothing.warmth(cloak, 0.0) > 0.0, "a beaver cloak keeps you warm (quality %.0f)" % float(cloak.get("q", 0.0)))
+	# A leather tunic from deer leather.
+	_clear_inv()
+	var deer := [{"material": "deer_hide", "condition": "tanned"}]
+	authority.give_stack(1, Quality.make_stack("leather", 2, deer))
+	authority.give_stack(1, Quality.make_stack("cordage", 4))
+	_select("leather")
+	w = authority.request_place(1, "", _top_target(site + Vector3i(1, 0, 2)))
+	wid = w.get("id", -1)
+	authority.request_craft_choose(1, wid, "leather_tunic")
+	_hold_last("chert_flake")
+	fr = _work_until_done(wid)
+	var tunic: Dictionary = fr.get("output", {})
+	check(fr.get("completed", false) and tunic.get("item", "") == "leather_tunic" and authority.count_item(1, "leather") == 0 and authority.count_item(1, "cordage") == 0,
+		"two deer leathers and 4 cordage make a leather tunic")
+	var fibre := Quality.make_stack("rough_fibre_tunic")
+	fibre["q"] = 5.0
+	check(Clothing.warmth(tunic, 0.0) > Clothing.warmth(fibre, 0.0), "a leather tunic is warmer than the rough fibre one")
+	check(Clothing.treatable(tunic), "leather can be treated with fat or wax like fur")
+	# The player model shows each piece, in its fur's colours.
+	var inv := Inventory.create()
+	inv["worn"][Inventory.WORN_SLOTS.find("jacket")] = cloak
+	inv["worn"][Inventory.WORN_SLOTS.find("shirt")] = tunic
+	inv["worn"][Inventory.WORN_SLOTS.find("hat")] = Quality.make_stack("fur_hat", 1, [{"material": "fox_hide", "condition": "tanned"}])
+	inv["worn"][Inventory.WORN_SLOTS.find("pants")] = Quality.make_stack("leather_leggings")
+	inv["worn"][Inventory.WORN_SLOTS.find("shoes")] = Quality.make_stack("moccasins")
+	var mats := Clothing.worn_materials(inv)
+	check(mats.get("jacket", "") == "beaver_hide" and mats.get("hat", "") == "fox_hide" and mats.get("shirt", "") == "deer_hide",
+		"the worn pieces report their fur and leather")
+	var worn := Inventory.worn_ids(inv)
+	worn["mats"] = mats
+	var body := PlayerModel.build(worn)
+	check(body.get_node_or_null("hips/torso/leather_tunic") != null and body.get_node_or_null("hips/torso/neck/fur_hat") != null
+		and body.get_node_or_null("hips/torso/cloak") != null and body.get_node_or_null("hips/hip_l/knee_l/moccasin") != null,
+		"the player model wears the leather tunic, fur hat, cloak and moccasins")
+	check(PlayerModel.has_model("leather_leggings") and PlayerModel.fur_look("fox_hide", PlayerModel.FUR_WOLF) != PlayerModel.FUR_WOLF,
+		"leggings have a model and fox fur has its own look")
+	body.free()
+	_clear_inv()
+	_put_player(saved_pos)
+	authority.survival_frozen = false

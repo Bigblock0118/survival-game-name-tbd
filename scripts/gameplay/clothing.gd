@@ -88,6 +88,21 @@ static func mobility(worn: Array) -> float:
 	return m
 
 
+## The material of each worn piece's main part (slot -> material id), so the
+## player model shows a beaver-fur cloak as beaver (PlayerModel worn["mats"]).
+static func worn_materials(inv: Dictionary) -> Dictionary:
+	var out := {}
+	var worn: Array = inv.get("worn", [])
+	for i in worn.size():
+		var st = worn[i]
+		if st == null or not (st is Dictionary):
+			continue
+		var parts: Array = (st as Dictionary).get("state", {}).get("parts", [])
+		if not parts.is_empty():
+			out[Inventory.WORN_SLOTS[i]] = str(parts[0].get("material", ""))
+	return out
+
+
 ## Detail lines for a piece of clothing (inventory panel), wet 0-100.
 static func describe(st: Dictionary, wet: float) -> PackedStringArray:
 	var out := PackedStringArray()
@@ -109,7 +124,7 @@ static func is_treatment(item_id: String) -> bool:
 	return bool(GameData.item(item_id).get("fur_treatment", false))
 
 
-## Fur clothing that loses warmth when wet and isn't treated yet.
+## Fur or leather clothing that loses warmth when wet and isn't treated yet.
 static func treatable(st: Variant) -> bool:
 	if st == null or not (st is Dictionary) or not is_clothing(str(st.get("item", ""))):
 		return false
@@ -144,7 +159,7 @@ static func treat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 		return a._fail(pid, "")
 	var st := untreated(inv)
 	if st.is_empty():
-		return a._fail(pid, "Nothing to treat: fat or beeswax treats fur clothing to shed water.")
+		return a._fail(pid, "Nothing to treat: fat or beeswax treats fur and leather clothing to shed water.")
 	var with := ItemDefs.item_name(held["item"]).to_lower()
 	Inventory.remove(inv, addr, 1)
 	st["treated"] = true
