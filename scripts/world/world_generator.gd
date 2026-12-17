@@ -242,6 +242,11 @@ func regions_across() -> Vector2i:
 	return Vector2i(ceili(float(world.size_blocks.x) / REGION), ceili(float(world.size_blocks.z) / REGION))
 
 
+## The regions made so far, in the order they were made.
+func built_regions() -> Array:
+	return _built.keys()
+
+
 func is_built(r: Vector2i) -> bool:
 	return _built.has(r)
 

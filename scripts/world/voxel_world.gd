@@ -94,6 +94,8 @@ func generate(p_seed: int, threaded := true, near: Array = []) -> void:
 	set_meta(Carvings.META, [])
 	gen = WorldGenerator.new(self, p_seed)
 	gen.run(threaded, near.is_empty())
+	for r in gen.built_regions():
+		_place_carvings(r)   # regions run() made (all of them, with no `near`)
 	if not near.is_empty():
 		ensure_regions_near(near, keep_m, threaded)
 	_dirty.clear()
@@ -417,13 +419,17 @@ func _build_region(r: Vector2i, threaded: bool) -> void:
 				again.append(cc)
 	if not again.is_empty():
 		regenerate_columns(again)
-	# Rock carvings on the region's outcrops (read from its blocks).
+	_place_carvings(r)
+	region_built.emit(r, list)
+
+
+## Rock carvings on region r's outcrops (read from its blocks).
+func _place_carvings(r: Vector2i) -> void:
 	var ocs := PackedVector2Array()
 	for o in outcrops:
 		if floori(o.x / WorldGenerator.REGION) == r.x and floori(o.y / WorldGenerator.REGION) == r.y:
 			ocs.append(o)
 	Carvings.place_region(self, r, ocs)
-	region_built.emit(r, list)
 
 
 ## Make every chunk of column cc (the generator's workers write into them).
