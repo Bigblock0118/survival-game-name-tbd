@@ -486,6 +486,9 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 			errors.append("%s: patch_cover must be in (0, 1] and young_share in [0, 1]" % w)
 		if (d.get("gives", []) as Array).is_empty():
 			errors.append("%s: gives nothing" % w)
+		for g in d.get("young_gives", []):
+			if not items.has(g.get("item", "")) or int(g.get("count", 0)) < 1 or items[g["item"]].get("category", "") != "food":
+				errors.append("%s: young_gives needs known food items with a count of 1 or more" % w)
 		for g in d.get("gives", []):
 			if not items.has(g.get("item", "")) or int(g.get("count", 0)) < 1:
 				errors.append("%s: gives unknown item '%s' or a count below 1" % [w, g.get("item", "")])

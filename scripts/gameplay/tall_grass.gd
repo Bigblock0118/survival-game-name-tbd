@@ -19,8 +19,11 @@ static func cfg() -> Dictionary:
 ## change, so views know when to redraw.
 ## "bare" and "spread_h" belong to PlantSpread (ground waiting for grass to
 ## creep back, and when plants last spread).
+## "strain" counts how often a stand was pulled again before it had grown
+## back (Vector2i(x, z) -> pulls; Block, Q21): it regrows slower each time
+## and dies back to bare ground at "die_after".
 static func new_state() -> Dictionary:
-	return {"cut": {}, "version": 0, "bare": {}, "spread_h": -1.0}
+	return {"cut": {}, "version": 0, "bare": {}, "spread_h": -1.0, "strain": {}}
 
 
 ## 0-1 hash for column (x, z) of this seed. Stands use it for whether the
@@ -67,10 +70,63 @@ static func seeds_at(world_seed: int, x: int, z: int) -> bool:
 	return f > PlantPlacement.cut_for(float(cfg().get("seeding_share", 0.0)))
 
 
+## Where grass grows by light and water (Block, Q24): the swath share times
+## less under tree crowns ("shade"), plus more on open damp ground near water
+## ("damp"). Shade comes from the trees the world was generated with, so the
+## same seed always grows the same stands.
+static func site_density(world: VoxelWorld, x: int, z: int) -> float:
+	var d := local_density(world.world_seed, x, z)
+	var c := cfg()
+	var sh: Dictionary = c.get("shade", {})
+	var dp: Dictionary = c.get("damp", {})
+	var cv := canopy(world)
+	var i := x + z * world.size_blocks.x
+	if i >= 0 and i < cv.size() and cv[i] > 0:
+		d *= lerpf(1.0, float(sh.get("mult", 1.0)), float(cv[i]) / 255.0)
+	elif not dp.is_empty() and i >= 0 and i < world.water_dist.size():
+		var wd := world.water_dist[i]
+		var near := float(dp.get("within", 0.0))
+		if near > 0.0 and wd < near:
+			d += float(dp.get("bonus", 0.0)) * (1.0 - clampf((wd - WorldGenerator.STREAM_HALF_WIDTH) / maxf(near - WorldGenerator.STREAM_HALF_WIDTH, 0.1), 0.0, 1.0))
+	return clampf(d, 0.02, 0.98)
+
+
+## Shade per column, 0-255, from the generated trees' crowns (built once per
+## world and kept in Engine metadata by world, never saved).
+static func canopy(world: VoxelWorld) -> PackedByteArray:
+	if world.has_meta("grass_canopy"):
+		return world.get_meta("grass_canopy")
+	var w := world.size_blocks.x
+	var h := world.size_blocks.z
+	var cv := PackedByteArray()
+	cv.resize(w * h)
+	var r := float((cfg().get("shade", {}) as Dictionary).get("crown_m", 0.0))
+	if r > 0.0:
+		var ri := int(ceil(r))
+		for e in world.generated_entities:
+			if str(e.get("type", "")) != "tree":
+				continue
+			var p: Vector3 = e["pos"]
+			for dz in range(-ri, ri + 1):
+				for dx in range(-ri, ri + 1):
+					var x := int(floor(p.x)) + dx
+					var z := int(floor(p.z)) + dz
+					if x < 0 or z < 0 or x >= w or z >= h:
+						continue
+					var dist := Vector2(x + 0.5 - p.x, z + 0.5 - p.z).length()
+					if dist > r:
+						continue
+					var v := int(255.0 * clampf(1.2 - dist / r, 0.0, 1.0))
+					if v > cv[x + z * w]:
+						cv[x + z * w] = v
+	world.set_meta("grass_canopy", cv)
+	return cv
+
+
 ## The y of the grass block that carries a stand at column (x, z), or -1:
 ## the column's top block must be a whole grass block with air above it.
 static func stand_y(world: VoxelWorld, x: int, z: int) -> int:
-	if not world.in_bounds_block(x, 0, z) or not grows_at(world.world_seed, x, z):
+	if not world.in_bounds_block(x, 0, z) or column_hash(world.world_seed, x, z) >= site_density(world, x, z):
 		return -1
 	var y := world.surface_block_y(x, z)
 	if world.get_block(x, y, z) != VoxelDefs.GRASS or world.get_block(x, y + 1, z) != VoxelDefs.AIR:
@@ -84,7 +140,26 @@ static func growth(state: Dictionary, x: int, z: int, hours: float) -> float:
 	var cut = state["cut"].get(Vector2i(x, z))
 	if cut == null:
 		return 1.0
-	return clampf((hours - float(cut)) / float(cfg()["regrow_hours"]), 0.0, 1.0)
+	return clampf((hours - float(cut)) / regrow_hours(state, x, z), 0.0, 1.0)
+
+
+## Game hours for the stand at (x, z) to grow back: longer for each time it
+## was pulled again before it had grown back (Block, Q21).
+static func regrow_hours(state: Dictionary, x: int, z: int) -> float:
+	var c := cfg()
+	var n := int((state.get("strain", {}) as Dictionary).get(Vector2i(x, z), 0))
+	return float(c["regrow_hours"]) * (1.0 + float((c.get("overuse", {}) as Dictionary).get("slower_per_pull", 0.0)) * n)
+
+
+## Does the held tool cut grass (a sharp flake, a knife; Block, Q22)?
+static func cuts_with(tool_id: String) -> bool:
+	if tool_id == ToolDefs.HAND:
+		return false
+	var td := ToolDefs.tool_data(tool_id)
+	for act in (cfg().get("cut", {}) as Dictionary).get("actions", []):
+		if td.has(str(act)):
+			return true
+	return false
 
 
 ## Growth of the stand on block b, or -1 if that block carries none.
@@ -94,12 +169,14 @@ static func at_block(a: GameAuthority, b: Vector3i) -> float:
 	return growth(a.grass, b.x, b.z, a.clock.hours)
 
 
-## Cut grass a stand at this growth gives (0 = too short to gather).
-static func yield_at(g: float) -> int:
+## Cut grass a stand at this growth gives (0 = too short to gather): pulled
+## by hand, or cut at the base with a sharp edge for more (Block, Q22).
+static func yield_at(g: float, cutting := false) -> int:
 	var c := cfg()
 	if g < float(c["min_growth"]):
 		return 0
-	return maxi(1, int(floor(float(c["yield"]) * g + 0.001)))
+	var full := float((c.get("cut", {}) as Dictionary).get("yield", c["yield"])) if cutting else float(c["yield"])
+	return maxi(1, int(floor(full * g + 0.001)))
 
 
 ## E on a grass block: pull its stand by hand. Whatever doesn't fit in the
@@ -108,7 +185,9 @@ static func gather(a: GameAuthority, pid: int, b: Vector3i) -> Dictionary:
 	var g := at_block(a, b)
 	if g < 0.0:
 		return a._fail(pid, "")
-	var n := yield_at(g)
+	var ht := a.held_tool(pid)
+	var cutting := cuts_with(str(ht[0]))
+	var n := yield_at(g, cutting)
 	if n == 0:
 		a.feedback.emit(pid, "The grass here was pulled recently; it has grown back %d%%." % roundi(g * 100.0))
 		return {"ok": false, "reason": "short", "growth": g}
@@ -120,24 +199,48 @@ static func gather(a: GameAuthority, pid: int, b: Vector3i) -> Dictionary:
 		rest["count"] = n - got
 		a._spawn_item(rest, Vector3(b.x + 0.5, b.y + 1, b.z + 0.5))
 	_prune(a)
-	a.grass["cut"][Vector2i(b.x, b.z)] = a.clock.hours
+	var k := Vector2i(b.x, b.z)
+	var strain: Dictionary = a.grass.get("strain", {})
+	a.grass["strain"] = strain
+	if g < 1.0:
+		strain[k] = int(strain.get(k, 0)) + 1
+	a.grass["cut"][k] = a.clock.hours
 	a.grass["version"] = int(a.grass["version"]) + 1
+	var res := {"ok": true, "action": "gather_grass", "count": n, "growth": g, "cut": cutting}
+	if cutting:
+		a._wear_held(pid, str(ht[0]), -1, res)
 	var where := "" if got == n else " (%d dropped: no room)" % (n - got)
-	a.feedback.emit(pid, "Pulled %d handfuls of cut grass (fresh)%s. Spread it on the ground for a day to dry, or twist it into twine." % [n, where])
-	return {"ok": true, "action": "gather_grass", "count": n, "growth": g}
+	var how := "Cut %d handfuls of cut grass at the base" if cutting else "Pulled %d handfuls of cut grass"
+	a.feedback.emit(pid, (how + " (fresh)%s. Spread it on the ground for a day to dry, or twist it into twine.") % [n, where])
+	var ov: Dictionary = c.get("overuse", {})
+	if int(strain.get(k, 0)) >= int(ov.get("die_after", 1 << 30)):
+		# Pulled too often before it grew back: the stand dies and the turf
+		# goes to bare dirt, which grass can creep back over (PlantSpread).
+		strain.erase(k)
+		a.grass["cut"].erase(k)
+		a.world.set_block(b.x, b.y, b.z, VoxelDefs.DIRT)
+		res["died"] = true
+		a.feedback.emit(pid, "Pulled once too often, the grass here has died back to bare ground.")
+	elif int(strain.get(k, 0)) > 0:
+		a.feedback.emit(pid, "This grass was cut before it grew back: it will be slower to come again.")
+	return res
 
 
 ## Forget stands that have fully grown back, so the saved list stays short.
+## A stand left to grow back fully recovers from overuse.
 static func _prune(a: GameAuthority) -> void:
 	var cut: Dictionary = a.grass["cut"]
+	var strain: Dictionary = a.grass.get("strain", {})
 	for k in cut.keys():
 		if growth(a.grass, k.x, k.y, a.clock.hours) >= 1.0:
 			cut.erase(k)
+			strain.erase(k)
 
 
 static func to_save(state: Dictionary) -> Dictionary:
 	return {"cut": (state["cut"] as Dictionary).duplicate(), "version": int(state["version"]),
-		"bare": (state.get("bare", {}) as Dictionary).duplicate(), "spread_h": float(state.get("spread_h", -1.0))}
+		"bare": (state.get("bare", {}) as Dictionary).duplicate(), "spread_h": float(state.get("spread_h", -1.0)),
+		"strain": (state.get("strain", {}) as Dictionary).duplicate()}
 
 
 ## Saves made before tall grass have no grass state: every stand is grown.
@@ -145,4 +248,5 @@ static func from_save(d) -> Dictionary:
 	if typeof(d) != TYPE_DICTIONARY:
 		return new_state()
 	return {"cut": (d.get("cut", {}) as Dictionary).duplicate(), "version": int(d.get("version", 0)) + 1,
-		"bare": (d.get("bare", {}) as Dictionary).duplicate(), "spread_h": float(d.get("spread_h", -1.0))}
+		"bare": (d.get("bare", {}) as Dictionary).duplicate(), "spread_h": float(d.get("spread_h", -1.0)),
+		"strain": (d.get("strain", {}) as Dictionary).duplicate()}
