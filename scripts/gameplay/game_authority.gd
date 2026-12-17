@@ -128,9 +128,11 @@ func load_speed_factor(pid: int) -> float:
 
 
 ## Movement speed multiplier: carried weight times the body's state times
-## worn clothing (Clothing.mobility).
+## worn clothing (Clothing.mobility) times the ground underfoot (trails and
+## tall grass, Trails.ground_speed).
 func speed_factor(pid: int) -> float:
-	return load_speed_factor(pid) * Survival.speed_mult(vitals(pid)) * Clothing.mobility(Inventory.worn_stacks(inventory(pid)))
+	return load_speed_factor(pid) * Survival.speed_mult(vitals(pid)) * Clothing.mobility(Inventory.worn_stacks(inventory(pid))) \
+		* Trails.ground_speed(self, players[pid]["pos"])
 
 
 ## The player's body ("male" or "female", PlayerModel.BODIES; Block, Q62).

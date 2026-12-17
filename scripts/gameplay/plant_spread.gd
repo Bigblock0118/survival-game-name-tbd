@@ -103,6 +103,8 @@ static func _site_near(a: GameAuthority, e: Dictionary, r: float) -> Vector3:
 	var px := floori(p.x)
 	var pz := floori(p.z)
 	var ptop := _top(w, px, pz)
+	if Trails.holds(a, Vector2i(px, pz)):
+		return Vector3.INF   # a patch on a used trail is trodden, not seeding
 	for t in 3:
 		var ang := _roll(e, a.clock.hours, 2 + t) * TAU
 		var d := 0.8 + _roll(e, a.clock.hours, 7 + t) * maxf(0.0, r - 0.8)
@@ -111,6 +113,8 @@ static func _site_near(a: GameAuthority, e: Dictionary, r: float) -> Vector3:
 		if Vector2i(x, z) == Vector2i(px, pz) or x < 1 or z < 1 or x >= w.size_blocks.x - 1 or z >= w.size_blocks.z - 1:
 			continue
 		var top := _top(w, x, z)
+		if Trails.holds(a, Vector2i(x, z)):
+			continue   # seedlings don't take on a trail that's walked
 		if top.is_empty() or ptop.is_empty() or int(top["block"]) != int(ptop["block"]) or bool(top["wet"]) != bool(ptop["wet"]):
 			continue
 		if where in ["marsh", "stream_edge", "bank", "valley"]:
