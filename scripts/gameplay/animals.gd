@@ -322,6 +322,18 @@ static func _move(a: GameAuthority, e: Dictionary, speed: float, dt: float) -> b
 			nxt = w
 	else:
 		nxt = land_spot(a, pos.x + stepv.x, pos.z + stepv.z, pos.y)
+		# Deer and boar won't push through a drive fence: they slide along it.
+		if nxt != null and turned_by_fence(e["species"]) and fence_at(a, nxt):
+			nxt = null
+			for sv in [Vector3(stepv.x, 0, 0), Vector3(0, 0, stepv.z)]:
+				var v: Vector3 = sv
+				if v.length() < 0.001:
+					continue
+				var alt = land_spot(a, pos.x + v.x, pos.z + v.z, pos.y)
+				if alt != null and not fence_at(a, alt):
+					nxt = alt
+					stepv = v
+					break
 	if nxt == null:
 		e["goal"] = pos
 		return false
@@ -330,6 +342,18 @@ static func _move(a: GameAuthority, e: Dictionary, speed: float, dt: float) -> b
 	Trails.step(a, e["species"], pos, nxt)
 	a.entities.moved(int(e["id"]))
 	return true
+
+
+# --- drive fences (M4.1 leftovers, decided by Block 2026-12-17) -----------------
+
+static func turned_by_fence(species: String) -> bool:
+	return (GameData.animals_cfg("drive_fences").get("turns", []) as Array).has(species)
+
+
+## Is there a drive fence piece in the block an animal standing at p is in?
+static func fence_at(a: GameAuthority, p: Vector3) -> bool:
+	var s := a.world.get_block(floori(p.x), floori(p.y + 0.1), floori(p.z))
+	return VoxelDefs.is_shape(s) and BlockRegistry.type_name(s) == "drive_fence"
 
 
 # --- wolves ----------------------------------------------------------------

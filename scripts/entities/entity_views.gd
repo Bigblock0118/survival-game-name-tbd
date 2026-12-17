@@ -755,6 +755,8 @@ func _woodpile_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> voi
 ## A bark tub set down on the ground: pale bark walls, the water surface
 ## (steaming white when it boils) and any spent stones in it.
 func _vessel_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
+	if HotStones.is_pit_liner(str(e["stack"]["item"])):
+		return _liner_mesh(e, root, mi, mat)
 	var m := CylinderMesh.new()
 	m.top_radius = 0.2
 	m.bottom_radius = 0.17
@@ -778,6 +780,60 @@ func _vessel_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 		w.position.y = 0.02 + 0.22 * fill
 		root.add_child(w)
 	return _surf("bark.birch", mat.albedo_color, Color(0.85, 0.85, 0.85), 4.0)
+
+
+## A rawhide liner pegged into a pit (M4.1 leftovers): a hide bowl filling
+## the pit from its floor (the entity's pos) up to the rim, with pegs at the
+## rim and the water level inside.
+func _liner_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
+	var depth := HotStones.PIT_DEPTH_M
+	var m := CylinderMesh.new()
+	m.top_radius = 0.24
+	m.bottom_radius = 0.16
+	m.height = depth
+	m.radial_segments = 12
+	m.cap_top = false
+	mi.mesh = m
+	mi.position.y = depth * 0.5
+	mat.albedo_color = Color(0.8, 0.7, 0.5)
+	var peg_mat := StandardMaterial3D.new()
+	peg_mat.albedo_color = Color(0.55, 0.42, 0.28)
+	for k in 4:
+		var peg := MeshInstance3D.new()
+		var pm := CylinderMesh.new()
+		pm.top_radius = 0.015
+		pm.bottom_radius = 0.008
+		pm.height = 0.12
+		peg.mesh = pm
+		var ang := k * PI * 0.5 + 0.4
+		peg.position = Vector3(cos(ang) * 0.27, depth + 0.03, sin(ang) * 0.27)
+		peg.material_override = peg_mat
+		root.add_child(peg)
+	var cap := WaterContainers.capacity(e["stack"]["item"])
+	var fill := WaterContainers.water_l(e["stack"]) / cap if cap > 0.0 else 0.0
+	if fill > 0.01:
+		var w := MeshInstance3D.new()
+		var wm := CylinderMesh.new()
+		var r := lerpf(0.16, 0.24, fill)
+		wm.top_radius = r
+		wm.bottom_radius = r
+		wm.height = 0.01
+		w.mesh = wm
+		var wmat := StandardMaterial3D.new()
+		wmat.albedo_color = Color(0.85, 0.88, 0.9) if HotStones.boiling(e) else Color(0.2, 0.3, 0.35)
+		w.material_override = wmat
+		w.position.y = 0.02 + (depth - 0.04) * fill
+		root.add_child(w)
+	var surf := _surf("surface.hide", mat.albedo_color, Color(0.9, 0.82, 0.68), 3.0)
+	# The inside of the bowl: the same cylinder mirrored, so its inner faces
+	# face the viewer looking down into the pit.
+	var inner := MeshInstance3D.new()
+	inner.mesh = m
+	inner.scale = Vector3(-0.98, 1.0, 0.98)
+	inner.position.y = depth * 0.5
+	inner.material_override = surf
+	root.add_child(inner)
+	return surf
 
 
 ## Placed storage: a basket or box sized by its container "model" (radius

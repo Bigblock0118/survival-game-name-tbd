@@ -765,6 +765,20 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 			errors.append("animals.json raiders: missing '%s'" % k)
 	if (rd.get("take", []) as Array).size() != 2:
 		errors.append("animals.json raiders: take must be [min, max]")
+	var lures: Dictionary = an.get("lures", {})
+	for lid in lures:
+		if not items.has(lid):
+			errors.append("animals.json lures: unknown item '%s'" % lid)
+		for tk in lures[lid].get("traps", []):
+			if not (an.get("traps", {}) as Dictionary).has(tk):
+				errors.append("animals.json lures %s: unknown trap '%s'" % [lid, tk])
+		for key in ["mult", "adds"]:
+			for sp in lures[lid].get(key, {}):
+				if not (an.get("species", {}) as Dictionary).has(sp):
+					errors.append("animals.json lures %s: unknown species '%s'" % [lid, sp])
+	for sp in (an.get("drive_fences", {}) as Dictionary).get("turns", []):
+		if not (an.get("species", {}) as Dictionary).has(sp):
+			errors.append("animals.json drive_fences: unknown species '%s'" % sp)
 	for it in items:
 		var c: Dictionary = items[it].get("container", {})
 		for k in ["raid_mult", "sealed_raid_mult"]:

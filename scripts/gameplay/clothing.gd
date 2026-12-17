@@ -7,7 +7,10 @@ extends RefCounted
 ##   comfort_c  degrees less warmth needed at quality 100 (less at lower quality)
 ##   wet_keep   share of that warmth untreated fur keeps when soaked (Block:
 ##              wet fur keeps you less warm)
-##   stuffed_c  extra degrees when stuffed with grass (Block's grass uses)
+##   stuffed_c  extra degrees when stuffed with grass (Block's grass uses);
+##              stuffed with down instead (stack flag "down", M4.1 leftovers)
+##              it gives DOWN_MULT times as much but keeps only DOWN_WET_KEEP
+##              of it when soaked
 ## A stack marked "treated" (fur treated with fat or beeswax, M4.1 batch 5)
 ## keeps treated_keep of its warmth when wet instead. The worn area itself
 ## (the equipment screen) is built by the HUD thread and passes the worn
@@ -15,6 +18,8 @@ extends RefCounted
 
 const Q_FLOOR := 0.6        ## share of the warmth a quality-0 piece still gives
 const TREATED_KEEP := 0.8
+const DOWN_MULT := 1.6
+const DOWN_WET_KEEP := 0.2
 
 
 static func is_clothing(item_id: String) -> bool:
@@ -31,15 +36,20 @@ static func warmth(st: Dictionary, wet: float) -> float:
 	if d.is_empty():
 		return 0.0
 	var c := float(d.get("comfort_c", 0.0))
-	if bool(st.get("stuffed", false)):
-		c += float(d.get("stuffed_c", 0.0))
+	var keep := TREATED_KEEP if bool(st.get("treated", false)) else float(d.get("wet_keep", 1.0))
+	var stuff := 0.0
+	var stuff_keep := keep
+	if bool(st.get("down", false)):
+		stuff = float(d.get("stuffed_c", 0.0)) * DOWN_MULT
+		stuff_keep = DOWN_WET_KEEP
+	elif bool(st.get("stuffed", false)):
+		stuff = float(d.get("stuffed_c", 0.0))
 	var q := float(st.get("q", 50.0))
 	if q < 0.0:
 		q = 50.0
-	c *= lerpf(Q_FLOOR, 1.0, clampf(q, 0.0, 100.0) / 100.0)
-	c *= condition_mult(st)
-	var keep := TREATED_KEEP if bool(st.get("treated", false)) else float(d.get("wet_keep", 1.0))
-	return c * lerpf(1.0, keep, clampf(wet, 0.0, 100.0) / 100.0)
+	var m := lerpf(Q_FLOOR, 1.0, clampf(q, 0.0, 100.0) / 100.0) * condition_mult(st)
+	var w := clampf(maxf(wet, float(st.get("wet", 0.0))), 0.0, 100.0) / 100.0
+	return m * (c * lerpf(1.0, keep, w) + stuff * lerpf(1.0, stuff_keep, w))
 
 
 ## The shift (<= 0) to add to the comfort temperature for these worn stacks.
@@ -88,6 +98,75 @@ static func mobility(worn: Array) -> float:
 	return m
 
 
+## The material of each worn piece's main part (slot -> material id), so the
+## player model shows a beaver-fur cloak as beaver (PlayerModel worn["mats"]).
+static func worn_materials(inv: Dictionary) -> Dictionary:
+	var out := {}
+	var worn: Array = inv.get("worn", [])
+	for i in worn.size():
+		var st = worn[i]
+		if st == null or not (st is Dictionary):
+			continue
+		var parts: Array = (st as Dictionary).get("state", {}).get("parts", [])
+		if not parts.is_empty():
+			out[Inventory.WORN_SLOTS[i]] = str(parts[0].get("material", ""))
+	return out
+
+
+# --- wet fur and leather (M4.1 leftovers; Block's rule in "Wet fur") ---------------
+
+## Fur and leather garments keep their own wetness ("wet" on the stack).
+static func holds_wet(item_id: String) -> bool:
+	var d := GameData.item(item_id)
+	return d.has("clothing") and not d.has("starting") and float(d["clothing"].get("wet_keep", 1.0)) < 1.0
+
+
+static func _wcfg(k: String, dflt: float) -> float:
+	return float(Survival.cfg("wetness").get(k, dflt))
+
+
+## Step player pid's garments by `hours`: worn ones soak with the player and
+## dry at a share of the player's drying rate (felt: air + warmth sources);
+## carried ones dry slowly in the pack.
+static func step_wet(a: GameAuthority, pid: int, hours: float, felt: float) -> void:
+	if hours <= 0.0:
+		return
+	var inv := a.inventory(pid)
+	var pw := float(a.vitals(pid).get("wet", 0.0))
+	var dry_rate := _wcfg("dry_base_per_hour", 6.0) + _wcfg("dry_per_c_hour", 0.8) * maxf(0.0, felt)
+	for st in Inventory.worn_stacks(inv):
+		if st == null or not (st is Dictionary) or not holds_wet(str(st["item"])):
+			continue
+		var gw := float(st.get("wet", 0.0))
+		if pw > gw:
+			gw = pw   # soaked with you
+		else:
+			gw = maxf(pw, gw - dry_rate * _wcfg("garment_worn_mult", 0.5) * hours)
+		_set_wet(st, gw)
+	for pair in Inventory.stacks(inv):
+		var cs: Dictionary = pair[1]
+		if holds_wet(str(cs["item"])) and float(cs.get("wet", 0.0)) > 0.0:
+			_set_wet(cs, float(cs["wet"]) - _wcfg("garment_packed_per_hour", 2.0) * hours)
+
+
+## Garments hung on a drying rack dry fast, faster with a fire beside it.
+static func rack_dry(e: Dictionary, hours: float, fire: bool) -> bool:
+	var changed := false
+	for st in e["stacks"]:
+		if holds_wet(str(st["item"])) and float(st.get("wet", 0.0)) > 0.0:
+			var rate := _wcfg("garment_rack_per_hour", 12.0) * (_wcfg("garment_rack_fire_mult", 3.0) if fire else 1.0)
+			_set_wet(st, float(st["wet"]) - rate * hours)
+			changed = changed or not st.has("wet")
+	return changed
+
+
+static func _set_wet(st: Dictionary, w: float) -> void:
+	if w <= 0.05:
+		st.erase("wet")
+	else:
+		st["wet"] = minf(100.0, w)
+
+
 ## Detail lines for a piece of clothing (inventory panel), wet 0-100.
 static func describe(st: Dictionary, wet: float) -> PackedStringArray:
 	var out := PackedStringArray()
@@ -99,6 +178,8 @@ static func describe(st: Dictionary, wet: float) -> PackedStringArray:
 		out.append("Mobility x%.2f (slows you a little)" % mob)
 	if Durability.fraction(st) >= 0.0 and Durability.fraction(st) < 0.999:
 		out.append("Worn thin: keeps x%.2f of its warmth" % condition_mult(st))
+	if float(st.get("wet", 0.0)) > 0.0:
+		out.append("Wet (%d%%): hang it on a drying rack by a fire to dry it fastest" % int(round(float(st["wet"]))))
 	return out
 
 
@@ -109,7 +190,7 @@ static func is_treatment(item_id: String) -> bool:
 	return bool(GameData.item(item_id).get("fur_treatment", false))
 
 
-## Fur clothing that loses warmth when wet and isn't treated yet.
+## Fur or leather clothing that loses warmth when wet and isn't treated yet.
 static func treatable(st: Variant) -> bool:
 	if st == null or not (st is Dictionary) or not is_clothing(str(st.get("item", ""))):
 		return false
@@ -144,7 +225,7 @@ static func treat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 		return a._fail(pid, "")
 	var st := untreated(inv)
 	if st.is_empty():
-		return a._fail(pid, "Nothing to treat: fat or beeswax treats fur clothing to shed water.")
+		return a._fail(pid, "Nothing to treat: fat or beeswax treats fur and leather clothing to shed water.")
 	var with := ItemDefs.item_name(held["item"]).to_lower()
 	Inventory.remove(inv, addr, 1)
 	st["treated"] = true

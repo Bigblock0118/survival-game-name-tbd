@@ -140,7 +140,7 @@ static func tool_ok(r: Dictionary, tool_id: String) -> bool:
 static func tool_word(r: Dictionary) -> String:
 	match r.get("tool", ""):
 		"knap":
-			return "a hammerstone"
+			return "a hammerstone or antler hammer"
 		"carve":
 			return "a cutting tool (sharp flake, stone knife or hand axe)"
 		"drive":
@@ -375,8 +375,9 @@ static func _break_pool(wp: Dictionary, x: int, y: int) -> Array:
 	return flawed if not flawed.is_empty() else nb
 
 
-## Chance that striking (x, y) also breaks off a neighbouring cell.
-static func fracture_at(wp: Dictionary, x: int, y: int, tool_q: float, skill := 0.0) -> float:
+## Chance that striking (x, y) also breaks off a neighbouring cell. tool_id:
+## the striker; a soft hammer (an antler hammer) names knap.fracture_mult.
+static func fracture_at(wp: Dictionary, x: int, y: int, tool_q: float, skill := 0.0, tool_id := "") -> float:
 	var r := recipe_of(wp)
 	if r.get("tool", "") != "knap" or _present_neighbours(wp, x, y).is_empty():
 		return 0.0
@@ -386,17 +387,25 @@ static func fracture_at(wp: Dictionary, x: int, y: int, tool_q: float, skill := 
 		if is_flaw(wp, (c as Vector2i).y * w + (c as Vector2i).x):
 			near += 1
 	var p := fracture_chance(wp, tool_q) + float(GameData.craft_cfg()["flaw_fracture"]) * near
-	return clampf(p * Skills.fracture_mult(skill), 0.0, 0.9)
+	return clampf(p * Skills.fracture_mult(skill) * striker_mult(tool_id), 0.0, 0.9)
+
+
+## The striker's share of the fracture chance: 1 for a hammerstone, less for
+## a soft hammer (M4.1 leftovers, Block: antler knaps cleaner flakes).
+static func striker_mult(tool_id: String) -> float:
+	if tool_id == "":
+		return 1.0
+	return float(ToolDefs.tool_data(tool_id).get("knap", {}).get("fracture_mult", 1.0))
 
 
 ## What a strike on cell i risks: {"fracture": chance a neighbour breaks off,
 ## "outline": chance that costs part of the tool, "mistake": the cell itself
 ## is part of the outline}.
-static func strike_risk(wp: Dictionary, i: int, tool_q: float, skill := 0.0) -> Dictionary:
+static func strike_risk(wp: Dictionary, i: int, tool_q: float, skill := 0.0, tool_id := "") -> Dictionary:
 	var w := int(wp["w"])
 	var x := i % w
 	var y := i / w
-	var p := fracture_at(wp, x, y, tool_q, skill)
+	var p := fracture_at(wp, x, y, tool_q, skill, tool_id)
 	var pool := _break_pool(wp, x, y)
 	var bad := 0
 	for c in pool:
@@ -408,12 +417,12 @@ static func strike_risk(wp: Dictionary, i: int, tool_q: float, skill := 0.0) -> 
 
 ## Strike cell i (already checked with refuse_strike). Returns
 ## {"mistake": int (0-2), "extra": cell index or -1, "done", "ruined"}.
-static func strike(wp: Dictionary, i: int, tool_q: float, skill := 0.0) -> Dictionary:
+static func strike(wp: Dictionary, i: int, tool_q: float, skill := 0.0, tool_id := "") -> Dictionary:
 	var r := recipe_of(wp)
 	var w := int(wp["w"])
 	var x := i % w
 	var y := i / w
-	var p := fracture_at(wp, x, y, tool_q, skill)
+	var p := fracture_at(wp, x, y, tool_q, skill, tool_id)
 	var pool := _break_pool(wp, x, y)
 	var mistakes := 0
 	if _remove(wp, x, y):

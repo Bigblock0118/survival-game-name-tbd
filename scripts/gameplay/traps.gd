@@ -10,7 +10,7 @@ extends RefCounted
 ##
 ## Entity: {"type": "trap", "kind", "pos", "stack" (the trap item),
 ## "kept" (stacks given back with it), "rolled_h", "catch" (species or ""),
-## "caught_h"}.
+## "caught_h", "lure" and "lure_until_h" while a scent lure works}.
 
 const SALT := 4471
 
@@ -140,6 +140,8 @@ static func lives_here(a: GameAuthority, species: String, pos: Vector3) -> bool:
 		return trees == 0
 	if hab == "forest":
 		return trees >= 2
+	if hab == "shore":
+		return Animals.water_m(a, pos.x, pos.z) <= float(Animals.cfg("spawn").get("shore_m", 4.0))
 	return true
 
 
@@ -150,15 +152,18 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 		return false
 	var changed := false
 	var catch: Dictionary = kind_cfg(e["kind"]).get("catch", {})
+	if bool(kind_cfg(e["kind"]).get("pit", false)) and a.clock.hours - float(e["rolled_h"]) >= 1.0:
+		catch = driven_catch(catch, drive_arms(a, e["pos"]))
 	while a.clock.hours - float(e["rolled_h"]) >= 1.0:
 		e["rolled_h"] = float(e["rolled_h"]) + 1.0
 		var hour := int(floor(float(e["rolled_h"])))
 		var k := 0
-		for sp in catch:
+		var odds := lured_catch(e, catch)
+		for sp in odds:
 			k += 1
 			if not Animals.active(sp, fmod(float(hour), 24.0)) or not lives_here(a, sp, e["pos"]):
 				continue
-			if WorldGenerator.hash3(id, hour, k, SALT) < float(catch[sp]):
+			if WorldGenerator.hash3(id, hour, k, SALT) < float(odds[sp]):
 				e["catch"] = sp
 				e["caught_h"] = float(e["rolled_h"])
 				changed = true
@@ -166,6 +171,123 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 		if changed:
 			break
 	return changed
+
+
+# --- drive fences (M4.1 leftovers, decided by Block 2026-12-17) ---------------
+
+## How many fence arms meet at the pit at `pos` (the cover sits at the
+## rim): pieces within radius_m are grouped by their direction from the pit
+## (neighbours within arm_spread_deg join one arm); arms of per_arm pieces
+## or more count. Returns 2 when two of them lie 30-150 degrees apart (a
+## funnel), else 1 if any arm counts, else 0.
+static func drive_arms(a: GameAuthority, pos: Vector3) -> int:
+	var dc: Dictionary = GameData.animals_cfg("drive_fences")
+	var r := float(dc.get("radius_m", 10.0))
+	var ri := int(ceil(r))
+	var c := Vector3i(floori(pos.x), floori(pos.y), floori(pos.z))
+	var angs: Array[float] = []
+	for x in range(c.x - ri, c.x + ri + 1):
+		for z in range(c.z - ri, c.z + ri + 1):
+			var off := Vector2(x + 0.5 - pos.x, z + 0.5 - pos.z)
+			if off.length() > r or off.length() < 0.5:
+				continue
+			for y in range(c.y - 2, c.y + 2):
+				var s := a.world.get_block(x, y, z)
+				if VoxelDefs.is_shape(s) and BlockRegistry.type_name(s) == "drive_fence":
+					angs.append(rad_to_deg(atan2(off.y, off.x)))
+					break
+	if angs.is_empty():
+		return 0
+	angs.sort()
+	var spread := float(dc.get("arm_spread_deg", 20.0))
+	var per := int(dc.get("per_arm", 3))
+	# Group sorted directions into arms, joining across -180/180.
+	var groups: Array = [[angs[0]]]
+	for i in range(1, angs.size()):
+		if angs[i] - angs[i - 1] <= spread:
+			(groups[-1] as Array).append(angs[i])
+		else:
+			groups.append([angs[i]])
+	if groups.size() > 1 and angs[0] + 360.0 - angs[-1] <= spread:
+		var last: Array = groups.pop_back()
+		for v in last:
+			(groups[0] as Array).append(float(v) - 360.0)
+	var arms: Array[float] = []
+	for g in groups:
+		if (g as Array).size() >= per:
+			var sum := 0.0
+			for v in g:
+				sum += float(v)
+			arms.append(sum / float((g as Array).size()))
+	for i in arms.size():
+		for j in range(i + 1, arms.size()):
+			var d := fposmod(arms[j] - arms[i], 360.0)
+			d = minf(d, 360.0 - d)
+			if d >= 30.0 and d <= 150.0:
+				return 2
+	return 1 if not arms.is_empty() else 0
+
+
+## A pit's catch chances with its drive fences: two arms meeting at it
+## raise the species they turn by pit_mult.
+static func driven_catch(catch: Dictionary, arms: int) -> Dictionary:
+	if arms < 2:
+		return catch
+	var dc: Dictionary = GameData.animals_cfg("drive_fences")
+	var out := catch.duplicate()
+	for sp in dc.get("turns", []):
+		if out.has(sp):
+			out[sp] = float(out[sp]) * float(dc.get("pit_mult", 4.0))
+	return out
+
+
+# --- scent lures (M4.1 leftovers, decided by Block 2026-12-17) -------------------
+
+static func lure_cfg(item_id: String) -> Dictionary:
+	return (GameData.animals_cfg("lures") as Dictionary).get(item_id, {})
+
+
+static func is_lure(item_id: String) -> bool:
+	return not lure_cfg(item_id).is_empty()
+
+
+## The catch chances while a lure works (from rolled_h): mult raises
+## species already caught there, adds brings in new ones.
+static func lured_catch(e: Dictionary, catch: Dictionary) -> Dictionary:
+	var lc := lure_cfg(str(e.get("lure", "")))
+	if lc.is_empty() or float(e["rolled_h"]) > float(e.get("lure_until_h", -1.0)):
+		return catch
+	var out := catch.duplicate()
+	var mult: Dictionary = lc.get("mult", {})
+	for sp in out:
+		out[sp] = float(out[sp]) * float(mult.get(sp, 1.0))
+	var adds: Dictionary = lc.get("adds", {})
+	for sp in adds:
+		if not out.has(sp):
+			out[sp] = float(adds[sp])
+	return out
+
+
+## Right-click a lure onto a set land trap: it draws animals for a few days.
+static func lure(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
+	var inv := a.inventory(pid)
+	var st = Inventory.get_slot(inv, addr)
+	if st == null or not is_lure(st["item"]):
+		return a._fail(pid, "")
+	var lc := lure_cfg(st["item"])
+	var nm := ItemDefs.item_name(e["kind"]).to_lower()
+	if not (lc.get("traps", []) as Array).has(e["kind"]):
+		return a._fail(pid, "%s works on a snare or deadfall on land, not on the %s." % [ItemDefs.item_name(st["item"]), nm])
+	if not a._in_reach(pid, e["pos"]):
+		return a._fail(pid, "Too far away.")
+	Inventory.remove(inv, addr, 1)
+	a.inventory_changed.emit(pid)
+	e["lure"] = st["item"]
+	e["lure_until_h"] = a.clock.hours + float(lc.get("hours", 72.0))
+	a.entities.changed(id)
+	a.feedback.emit(pid, "You smear the %s on the %s: its scent draws foxes, wolves and beavers for about %d game days." % [
+		ItemDefs.item_name(st["item"]).to_lower().get_slice(" (", 0), nm, int(round(float(lc.get("hours", 72.0)) / 24.0))])
+	return {"ok": true, "action": "lure", "id": id}
 
 
 ## How many animals this catch brings (the kind's 'count' range, fixed by

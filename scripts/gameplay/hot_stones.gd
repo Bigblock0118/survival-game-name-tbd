@@ -284,9 +284,14 @@ static func _progress(v: Dictionary, f: Dictionary) -> int:
 
 ## Right-click a bark tub onto the ground: set it down (with its water).
 static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
+	var liner := is_pit_liner(str(Inventory.get_slot(a.inventory(pid), addr)["item"]))
 	if target.get("kind", "") != "voxel" or target.get("normal", Vector3i.ZERO) != Vector3i(0, 1, 0):
-		return a._fail(pid, "Set it down on top of the ground.")
+		return a._fail(pid, "Peg it over a pit you've dug (right-click the pit's floor)." if liner else "Set it down on top of the ground.")
 	var mc: Vector3i = target["micro"]
+	if liner:
+		var why := Traps.pit_refuse(a, mc, PIT_DEPTH_M)
+		if why != "":
+			return a._fail(pid, why.replace("Dig the pit deeper and narrower first", "Dig a pit for the liner first"))
 	var above := mc + Vector3i(0, 1, 0)
 	if a.world.get_micro(above.x, above.y, above.z) != VoxelDefs.AIR:
 		return a._fail(pid, "No room on top.")
@@ -301,9 +306,44 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 	var st := Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
 	var id := a.entities.add({"type": "vessel", "pos": pos, "stack": st, "heat": 0.0, "boil_h": 0.0, "food": [], "stones": []}, true)
-	a.feedback.emit(pid, "You set the %s down (%s). Add raw food, then drop hot stones in with tongs." % [
-		ItemDefs.item_name(st["item"]).to_lower(), WaterContainers.level_text(st)])
+	if liner:
+		a.feedback.emit(pid, "You peg the %s into the pit. Pour water in from a container (right-click it), add raw food, then drop hot stones in with tongs." % ItemDefs.item_name(st["item"]).to_lower())
+	else:
+		a.feedback.emit(pid, "You set the %s down (%s). Add raw food, then drop hot stones in with tongs." % [
+			ItemDefs.item_name(st["item"]).to_lower(), WaterContainers.level_text(st)])
 	return {"ok": true, "action": "set_down", "id": id, "position": pos}
+
+
+# --- the hide-lined boiling pit (M4.1 leftovers, decided by Block 2026-12-17) ---
+
+const PIT_DEPTH_M := 0.5
+
+
+static func is_pit_liner(item_id: String) -> bool:
+	return bool(GameData.item(item_id).get("pit_liner", false))
+
+
+## Right-click a container of water onto a set-down vessel: pour it all in.
+static func pour(a: GameAuthority, pid: int, id: int, v: Dictionary, addr: String) -> Dictionary:
+	var inv := a.inventory(pid)
+	var st = Inventory.get_slot(inv, addr)
+	if st == null or WaterContainers.water_l(st) <= 0.0001:
+		return a._fail(pid, "It's empty: fill it at water first.")
+	if not a._in_reach(pid, v["pos"]):
+		return a._fail(pid, "Too far away.")
+	var vs: Dictionary = v["stack"]
+	var room := WaterContainers.capacity(vs["item"]) - WaterContainers.water_l(vs)
+	if room <= 0.0001:
+		return a._fail(pid, "It's full.")
+	var moved := minf(room, WaterContainers.water_l(st))
+	st["water_l"] = WaterContainers.water_l(st) - moved
+	vs["water_l"] = WaterContainers.water_l(vs) + moved
+	if bool(st.get("unsafe", false)):
+		vs["unsafe"] = true
+	a.inventory_changed.emit(pid)
+	a.entities.changed(id)
+	a.feedback.emit(pid, "You pour in %s (%s)." % [Units.volume(moved), WaterContainers.level_text(vs)])
+	return {"ok": true, "action": "pour", "id": id, "water_l": WaterContainers.water_l(vs)}
 
 
 ## Right-click raw food onto a set-down tub.

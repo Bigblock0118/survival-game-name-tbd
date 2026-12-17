@@ -111,6 +111,9 @@ func _run() -> void:
 	_test_m41_species(_find_flat_site(330, 260))
 	_test_m41_bows(_find_flat_site(300, 300))
 	_test_m41_net_and_pit(_find_flat_site(312, 288))
+	_test_m41_clothes(_find_flat_site(330, 240))
+	_test_m41_antler_and_more(_find_flat_site(330, 240))
+	_test_m41_camp_and_drive(_find_flat_site(330, 240))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_swimming()
@@ -8422,6 +8425,293 @@ func _test_m41_species(site: Vector3i) -> void:
 	authority.survival_frozen = false
 
 
+func _test_m41_clothes(site: Vector3i) -> void:
+	print("-- M4.1 leftovers: clothing from the new furs and leather")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the clothing tests")
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	authority.survival_frozen = true
+	_stand(Vector3(site.x + 0.5, site.y + 1, site.z + 1.5))
+	# Every wear slot but face and belt now has a crafted piece.
+	var slots := {}
+	for id in ["leather_tunic", "leather_leggings", "moccasins", "fur_hat", "fur_cloak", "fur_mitts", "foot_wraps"]:
+		slots[Clothing.slot_of(id)] = true
+	check(slots.has("shirt") and slots.has("pants") and slots.has("shoes") and slots.has("hat") and slots.has("jacket") and slots.has("gloves"),
+		"leather tunic, leggings, moccasins and the fur hat fill the shirt, pants, shoes and hat slots")
+	var missing: Array[String] = []
+	for rid in ["fur_cloak_beaver", "fur_cloak_fox", "foot_wraps_beaver", "foot_wraps_fox", "fur_mitts_beaver", "fur_mitts_fox", "fur_hat", "fur_hat_fox",
+			"leather_tunic", "leather_leggings", "moccasins"]:
+		if GameData.recipe(rid).is_empty():
+			missing.append(rid)
+	check(missing.is_empty(), "the new clothing recipes exist (missing: %s)" % ", ".join(missing))
+	# A beaver-fur cloak: two tanned beaver furs laced together.
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("beaver_fur", 2))
+	authority.give_stack(1, Quality.make_stack("cordage", 3))
+	_select("beaver_fur")
+	var w := authority.request_place(1, "", _top_target(site + Vector3i(0, 0, 2)))
+	var wid: int = w.get("id", -1)
+	authority.request_craft_choose(1, wid, "fur_cloak_beaver")
+	_hold_last("chert_flake")
+	var fr := _work_until_done(wid)
+	var cloak: Dictionary = fr.get("output", {})
+	check(fr.get("completed", false) and cloak.get("item", "") == "fur_cloak" and authority.count_item(1, "beaver_fur") == 0,
+		"two tanned beaver furs make a fur cloak")
+	check(str(cloak.get("state", {}).get("parts", [{}])[0].get("material", "")) == "beaver_hide", "the cloak remembers it is beaver fur")
+	check(float(cloak.get("q", 0.0)) > 0.0 and Clothing.warmth(cloak, 0.0) > 0.0, "a beaver cloak keeps you warm (quality %.0f)" % float(cloak.get("q", 0.0)))
+	# A leather tunic from deer leather.
+	_clear_inv()
+	var deer := [{"material": "deer_hide", "condition": "tanned"}]
+	authority.give_stack(1, Quality.make_stack("leather", 2, deer))
+	authority.give_stack(1, Quality.make_stack("cordage", 4))
+	_select("leather")
+	w = authority.request_place(1, "", _top_target(site + Vector3i(1, 0, 2)))
+	wid = w.get("id", -1)
+	authority.request_craft_choose(1, wid, "leather_tunic")
+	_hold_last("chert_flake")
+	fr = _work_until_done(wid)
+	var tunic: Dictionary = fr.get("output", {})
+	check(fr.get("completed", false) and tunic.get("item", "") == "leather_tunic" and authority.count_item(1, "leather") == 0 and authority.count_item(1, "cordage") == 0,
+		"two deer leathers and 4 cordage make a leather tunic")
+	var fibre := Quality.make_stack("rough_fibre_tunic")
+	fibre["q"] = 5.0
+	check(Clothing.warmth(tunic, 0.0) > Clothing.warmth(fibre, 0.0), "a leather tunic is warmer than the rough fibre one")
+	check(Clothing.treatable(tunic), "leather can be treated with fat or wax like fur")
+	# The player model shows each piece, in its fur's colours.
+	var inv := Inventory.create()
+	inv["worn"][Inventory.WORN_SLOTS.find("jacket")] = cloak
+	inv["worn"][Inventory.WORN_SLOTS.find("shirt")] = tunic
+	inv["worn"][Inventory.WORN_SLOTS.find("hat")] = Quality.make_stack("fur_hat", 1, [{"material": "fox_hide", "condition": "tanned"}])
+	inv["worn"][Inventory.WORN_SLOTS.find("pants")] = Quality.make_stack("leather_leggings")
+	inv["worn"][Inventory.WORN_SLOTS.find("shoes")] = Quality.make_stack("moccasins")
+	var mats := Clothing.worn_materials(inv)
+	check(mats.get("jacket", "") == "beaver_hide" and mats.get("hat", "") == "fox_hide" and mats.get("shirt", "") == "deer_hide",
+		"the worn pieces report their fur and leather")
+	var worn := Inventory.worn_ids(inv)
+	worn["mats"] = mats
+	var body := PlayerModel.build(worn)
+	check(body.get_node_or_null("hips/torso/leather_tunic") != null and body.get_node_or_null("hips/torso/neck/fur_hat") != null
+		and body.get_node_or_null("hips/torso/cloak") != null and body.get_node_or_null("hips/hip_l/knee_l/moccasin") != null,
+		"the player model wears the leather tunic, fur hat, cloak and moccasins")
+	check(PlayerModel.has_model("leather_leggings") and PlayerModel.fur_look("fox_hide", PlayerModel.FUR_WOLF) != PlayerModel.FUR_WOLF,
+		"leggings have a model and fox fur has its own look")
+	body.free()
+	_clear_inv()
+	_put_player(saved_pos)
+	authority.survival_frozen = false
+
+
+func _gives_of(sp: String) -> Dictionary:
+	var out := {}
+	for stp in Butchery.carcass_cfg(sp)["steps"]:
+		for g in stp["gives"]:
+			out[str(g[0])] = int(out.get(str(g[0]), 0)) + int(g[1])
+	return out
+
+
+func _test_m41_antler_and_more(site: Vector3i) -> void:
+	print("-- M4.1 leftovers: antler, boar tusks, castoreum, down")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the antler tests")
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	authority.survival_frozen = true
+	_stand(Vector3(site.x + 0.5, site.y + 1, site.z + 1.5))
+	check(_gives_of("boar").get("boar_tusk", 0) == 2 and _gives_of("beaver").get("castoreum", 0) == 1
+		and _gives_of("duck").get("down", 0) > 0 and _gives_of("goose").get("down", 0) > _gives_of("duck").get("down", 0),
+		"a boar gives 2 tusks, a beaver castoreum, ducks and geese down")
+	# Antler: a hammer and two tines; the billet knaps with fewer fractures.
+	var bil := Crafting.output_stack({"src": Quality.make_stack("antler"), "recipe": "antler_hammer", "taken": {}, "surface": "stone"}, {}, "chert_flake", 50.0)
+	check(bil.get("item", "") == "antler_hammer" and GameData.recipe("antler_hammer").get("also", {}).get("antler_tine", 0) == 2,
+		"an antler is cut into a hammer and 2 tines")
+	var wp := _nodule_wp("sound", "hand_axe", 901)
+	wp["flaws"] = []
+	var hard := Crafting.fracture_at(wp, 3, 0, 50.0, 0.0, "hammerstone")
+	var soft := Crafting.fracture_at(wp, 3, 0, 50.0, 0.0, "antler_hammer")
+	check(hard > 0.0 and _approx(soft, hard * 0.6, 0.001), "the antler hammer knaps with fewer fractures than a hammerstone (%.3f vs %.3f)" % [soft, hard])
+	check(Crafting.tool_ok(GameData.recipe("hand_axe"), "antler_hammer"), "the antler hammer works as a knapping hammer")
+	var bone_fl := Crafting.output_stack({"src": Quality.make_stack("bone"), "recipe": "pressure_flaker", "taken": {}, "surface": "stone"}, {}, "chert_flake", 50.0)
+	var ant_fl := Crafting.output_stack({"src": Quality.make_stack("antler_tine"), "recipe": "antler_flaker", "taken": {}, "surface": "stone"}, {}, "chert_flake", 50.0)
+	check(ant_fl.get("item", "") == "pressure_flaker" and float(ant_fl["q"]) > float(bone_fl["q"]),
+		"an antler-tipped pressure flaker comes out better than a bone one (%.0f vs %.0f)" % [float(ant_fl["q"]), float(bone_fl["q"])])
+	# A barbed harpoon: better at fish than the leister, and it can be thrown.
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("pole", 1))
+	authority.give_stack(1, Quality.make_stack("barbed_point", 1))
+	authority.give_stack(1, Quality.make_stack("cordage", 2))
+	var hr := _work_with(_lay_and_choose("pole", "harpoon", site + Vector3i(0, 0, 2)), {})
+	check(hr.get("completed", false) and hr.get("output", {}).get("item", "") == "harpoon" and authority.count_item(1, "barbed_point") == 0,
+		"a pole, a barbed antler point and cordage make a harpoon")
+	var htd := ToolDefs.tool_data("harpoon")
+	check(float(htd["strike"]["fish_mult"]) > float(ToolDefs.tool_data("leister")["strike"]["fish_mult"]) and Hunting.can_throw("harpoon") and HeldModels.has_model("harpoon"),
+		"the barbed harpoon holds fish better than the leister and can be thrown")
+	# Tusk scraper: fleshes hides faster than stone.
+	var ts := Crafting.output_stack({"src": Quality.make_stack("boar_tusk"), "recipe": "tusk_scraper", "taken": {}, "surface": "stone"}, {}, "chert_flake", 50.0)
+	check(ts.get("item", "") == "tusk_scraper" and Crafting.strike_seconds({"tool": "scrape", "seconds": 1.0}, "tusk_scraper", 50.0) < Crafting.strike_seconds({"tool": "scrape", "seconds": 1.0}, "scraper", 50.0),
+		"a split boar tusk makes a scraper that fleshes hides faster")
+	# Castoreum on a snare draws foxes (and beavers by water) for a few days.
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("castoreum", 1))
+	_select("castoreum")
+	var tpos := Vector3(site.x + 0.5, site.y + 1, site.z + 2.5)
+	var tid := entities.add({"type": "trap", "kind": "snare", "pos": tpos, "stack": Quality.make_stack("snare"), "kept": [],
+		"rolled_h": clock.hours, "catch": "", "caught_h": -1.0}, true)
+	var lr := authority.request_place(1, "", {"kind": "entity", "id": tid})
+	var te := entities.get_entity(tid)
+	check(lr.get("action", "") == "lure" and authority.count_item(1, "castoreum") == 0 and te.get("lure", "") == "castoreum", "castoreum smeared on a snare lures it")
+	var base: Dictionary = Traps.kind_cfg("snare")["catch"]
+	var lured := Traps.lured_catch(te, base)
+	check(_approx(float(lured["fox"]), float(base["fox"]) * 3.0, 0.0001) and lured.has("beaver") and not base.has("beaver"),
+		"a lured snare catches foxes 3x as often, and beavers too")
+	var old := te.duplicate(true)
+	old["rolled_h"] = float(te["lure_until_h"]) + 1.0
+	check(_approx(float(Traps.lured_catch(old, base)["fox"]), float(base["fox"]), 0.0001), "the scent wears off after a few days")
+	entities.remove(tid)
+	# Down stuffing: warmer than grass dry, worse when soaked.
+	var grass := Quality.make_stack("foot_wraps")
+	grass["q"] = 50.0
+	grass["stuffed"] = true
+	var downy := grass.duplicate(true)
+	downy.erase("stuffed")
+	downy["down"] = true
+	check(Clothing.warmth(downy, 0.0) > Clothing.warmth(grass, 0.0) and Clothing.warmth(downy, 100.0) - Clothing.warmth(grass, 100.0) < Clothing.warmth(downy, 0.0) - Clothing.warmth(grass, 0.0),
+		"down stuffing is warmer than grass, but loses more of it wet")
+	var mit := GameData.recipe("fur_mitts")
+	var last: Dictionary = mit["stages"][mit["stages"].size() - 1]
+	check((last.get("alt", []) as Array).size() == 1 and last["alt"][0]["uses"].has("down"), "the stuffing step takes down first, grass otherwise")
+	_clear_inv()
+	_put_player(saved_pos)
+	authority.survival_frozen = false
+
+
+func _test_m41_camp_and_drive(site: Vector3i) -> void:
+	print("-- M4.1 leftovers: woven mat, withy basket, wet fur, hide-lined pit, drive fences")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the camp tests")
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	authority.survival_frozen = true
+	_stand(Vector3(site.x + 0.5, site.y + 1, site.z + 2.5))
+	# A woven reed mat: laid like leaf bedding, and warmer to sleep on.
+	check(GameData.recipe("woven_mat").get("kind", "") == "weave" and GameData.recipe("withy_pack_basket").get("kind", "") == "weave",
+		"the reed mat and the withy pack basket are woven")
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("woven_mat", 1))
+	_select("woven_mat")
+	var r := authority.request_place(1, "", _top_target(site))
+	var mb := site + Vector3i(0, 1, 0)
+	check(r.get("ok", false) and BlockRegistry.type_name(world.get_block(mb.x, mb.y, mb.z)) == "woven_mat", "a woven mat is laid on the ground (%s)" % r.get("reason", ""))
+	var on := Vector3(site.x + 0.5, site.y + 1.0, site.z + 0.5)
+	check(Shapes.on_bedding(authority, on) and Shapes.bedding_c(authority, on) > 0.0, "the mat is bedding, warmer than leaf litter")
+	var v := authority.vitals(1).duplicate(true)
+	v["wet"] = 0.0
+	v["asleep"] = true
+	v["bedding"] = true
+	v["bedding_c"] = Shapes.bedding_c(authority, on)
+	var v2 := v.duplicate()
+	v2["bedding_c"] = 0.0
+	check(Survival.comfort_c(v) < Survival.comfort_c(v2), "sleeping on a mat lowers the comfort temperature")
+	world.set_block(mb.x, mb.y, mb.z, VoxelDefs.AIR)
+	# The withy pack basket: a worn back container with a bigger grid.
+	var wb := GameData.item("withy_pack_basket")
+	check(wb.get("wear", "") == "back" and int((wb["container"]["grid"] as Array)[0]) * int((wb["container"]["grid"] as Array)[1]) >= 8,
+		"the withy pack basket is worn on the back")
+	# Wet fur: soaks with you, dries slowly worn, fast on a rack by a fire.
+	_clear_inv()
+	var inv := authority.inventory(1)
+	var cloak := Quality.make_stack("fur_cloak")
+	cloak["q"] = 50.0
+	var ji := Inventory.WORN_SLOTS.find("jacket")
+	var was_jacket = inv["worn"][ji]
+	inv["worn"][ji] = cloak
+	authority.vitals(1)["wet"] = 80.0
+	Clothing.step_wet(authority, 1, 0.1, 10.0)
+	check(float(cloak.get("wet", 0.0)) >= 79.9, "a worn fur cloak soaks with you")
+	authority.vitals(1)["wet"] = 0.0
+	Clothing.step_wet(authority, 1, 1.0, 10.0)
+	var after_worn := float(cloak.get("wet", 0.0))
+	check(after_worn > 0.0 and after_worn < 80.0, "it dries slowly while worn (%.0f%% left after an hour)" % after_worn)
+	var dry_c := cloak.duplicate(true)
+	dry_c.erase("wet")
+	check(Clothing.warmth(cloak, 0.0) < Clothing.warmth(dry_c, 0.0), "a wet cloak keeps less warmth even once you're dry")
+	inv["worn"][ji] = was_jacket
+	check(DryingRacks.hangs("fur_cloak"), "fur clothing hangs on a drying rack")
+	var a1 := cloak.duplicate(true)
+	var a2 := cloak.duplicate(true)
+	var rk1 := {"stacks": [a1]}
+	var rk2 := {"stacks": [a2]}
+	Clothing.rack_dry(rk1, 1.0, false)
+	Clothing.rack_dry(rk2, 1.0, true)
+	check(float(a2.get("wet", 0.0)) < float(a1.get("wet", 0.0)) and float(a1.get("wet", 0.0)) < after_worn, "a rack dries it faster, faster still beside a fire")
+	Clothing.rack_dry(rk2, 10.0, true)
+	check(not a2.has("wet"), "and dries it right out")
+	# The hide-lined boiling pit: pegged into a dug pit, filled by pouring.
+	_clear_inv()
+	var liner := Crafting.output_stack({"src": Quality.make_stack("red_deer_rawhide"), "recipe": "hide_pit_liner", "taken": {}, "surface": "ground"}, {}, "", 50.0)
+	check(liner.get("item", "") == "hide_pit_liner" and HotStones.is_pit_liner("hide_pit_liner") and WaterContainers.capacity("hide_pit_liner") > WaterContainers.capacity("bark_tub"),
+		"rawhide makes a pit liner that holds more than a bark tub")
+	authority.give_stack(1, liner)
+	_select("hide_pit_liner")
+	r = authority.request_place(1, "", _top_target(site))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("pit"), "the liner needs a pit dug first")
+	var top := 2 * (site.y + 1)
+	for dx in 2:
+		for dz in 2:
+			world.set_micro(2 * site.x + dx, top - 1, 2 * site.z + dz, VoxelDefs.AIR)
+	var floor_mc := Vector3i(2 * site.x, top - 2, 2 * site.z)
+	r = authority.request_place(1, "", {"kind": "voxel", "micro": floor_mc, "normal": Vector3i(0, 1, 0), "position": GameAuthority.micro_center(floor_mc)})
+	check(r.get("ok", false), "pegged into a pit half a metre deep, the liner is set (%s)" % r.get("reason", ""))
+	var lid := int(r.get("id", -1))
+	var ln := entities.get_entity(lid)
+	var jug := Quality.make_stack("bark_container")
+	jug["water_l"] = WaterContainers.capacity("bark_container")
+	authority.give_stack(1, jug)
+	_select("bark_container")
+	r = authority.request_place(1, "", {"kind": "entity", "id": lid})
+	check(r.get("action", "") == "pour" and WaterContainers.water_l(ln["stack"]) > 0.9, "water poured from a container fills the liner (%s)" % r.get("reason", ""))
+	entities.remove(lid)
+	for dx in 2:
+		for dz in 2:
+			world.set_micro(2 * site.x + dx, top - 1, 2 * site.z + dz, VoxelDefs.DIRT)
+	# Drive fences: deer won't cross one, and two arms meeting at a pit help it.
+	var fence := Crafting.output_stack({"src": Quality.make_stack("pole"), "recipe": "drive_fence", "taken": {}, "surface": "ground"}, {}, "", 50.0)
+	check(fence.get("item", "") == "drive_fence" and ItemDefs.places_shape("drive_fence") >= 0, "poles and sticks make a drive fence piece")
+	_clear_inv()
+	authority.give_stack(1, fence)
+	_select("drive_fence")
+	r = authority.request_place(1, "", _top_target(site + Vector3i(2, 0, 0)))
+	var fb := site + Vector3i(2, 1, 0)
+	check(r.get("ok", false) and Animals.fence_at(authority, Vector3(fb.x + 0.5, fb.y, fb.z + 0.5)), "a drive fence piece stands on the ground (%s)" % r.get("reason", ""))
+	var deer := Animals.make("roe_deer", Vector3(fb.x - 0.5, fb.y, fb.z + 0.5))
+	deer["id"] = -1
+	deer["goal"] = Vector3(fb.x + 2.5, fb.y, fb.z + 0.5)
+	for i in 40:
+		Animals._move(authority, deer, 2.0, 0.05)
+	check(float((deer["pos"] as Vector3).x) < float(fb.x), "a deer won't walk through it")
+	var hare := Animals.make("hare", Vector3(fb.x - 0.5, fb.y, fb.z + 0.5))
+	hare["id"] = -1
+	hare["goal"] = Vector3(fb.x + 2.5, fb.y, fb.z + 0.5)
+	for i in 40:
+		Animals._move(authority, hare, 2.0, 0.05)
+	check(float((hare["pos"] as Vector3).x) > float(fb.x + 1), "a hare slips through the brush")
+	world.set_block(fb.x, fb.y, fb.z, VoxelDefs.AIR)
+	var pit := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	check(Traps.drive_arms(authority, pit) == 0, "no fences, no arms")
+	var placed: Array[Vector3i] = []
+	var fst := BlockRegistry.state_of("drive_fence")
+	for k in range(2, 6):
+		placed.append(site + Vector3i(k, 1, 0))
+		placed.append(site + Vector3i(0, 1, k))
+	for b in placed:
+		world.set_block(b.x, b.y, b.z, fst)
+	check(Traps.drive_arms(authority, pit) == 2, "two fence arms meeting at the pit make a funnel")
+	var base: Dictionary = Traps.kind_cfg("pit_cover")["catch"]
+	var driven := Traps.driven_catch(base, 2)
+	check(_approx(float(driven["red_deer"]), float(base["red_deer"]) * float(GameData.animals_cfg("drive_fences")["pit_mult"]), 0.0001)
+		and _approx(float(driven["hare"]), float(base["hare"]), 0.0001), "the funnel raises the deer and boar catch, not hares")
+	for k in range(2, 6):
+		world.set_block(site.x, site.y + 1, site.z + k, VoxelDefs.AIR)
+	check(Traps.drive_arms(authority, pit) == 1, "one straight arm alone isn't a funnel")
+	for b in placed:
+		world.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
+	_clear_inv()
+	_put_player(saved_pos)
+	authority.survival_frozen = false
 
 func _test_cellars(site: Vector3i) -> void:
 	print("-- cellars (M5 PR 5)")
