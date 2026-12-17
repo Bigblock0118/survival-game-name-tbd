@@ -16,7 +16,6 @@ extends RefCounted
 ## FORD_Z), so the start area is unchanged. The endless map will add regions
 ## on demand.
 const REGION := 512
-const STRATA_Y := 12            # limestone above, granite below (with noise)
 const STREAM_HALF_WIDTH := 2.5  # streams; also the bank in water_dist terms
 const VALLEY_HALF_WIDTH := 14.0
 const RIVER_HALF_WIDTH := 5.0
@@ -71,7 +70,8 @@ var _outcrop_noise: FastNoiseLite   # set while placing scatter (plant habitats)
 const TREE_CELL := 8.0
 var _tree_grid := {}      # Vector2i cell -> trees in it (see _near_trees)
 var _tree_grid_of = null  # the tree list the grid was built from
-var _strata_main: FastNoiseLite = null   # gen_block's (main thread only)
+var _geo_main: Array[FastNoiseLite] = []   # gen_block's Geology.noises (main thread only)
+var _geo_ids: PackedInt32Array = Geology.ids()   # [sandstone, shale, copper_ore]
 ## How far a plant clump reaches from its parent (blocks), and how far
 ## around a column trees are looked at (sticks, deadfall, plant sites).
 const CLUMP_REACH := 6
@@ -685,7 +685,10 @@ func fill_column(cc: Vector2i) -> void:
 	var grounds: PackedByteArray = col[3]
 	var tops: PackedInt32Array = col[4]
 	var halves: PackedByteArray = col[5]
-	var strata := _strata_noise()
+	var geo := Geology.noises(seed)
+	var strata: FastNoiseLite = geo[0]
+	var fold: FastNoiseLite = geo[1]
+	var geo_ids := _geo_ids
 	var sd := seed
 	var max_y := world.size_blocks.y
 	var solid: PackedByteArray = _solid   # block states are written as identity-palette bytes
@@ -715,7 +718,7 @@ func fill_column(cc: Vector2i) -> void:
 			var sub := VoxelDefs.DIRT if surface == VoxelDefs.GRASS else surface
 			var water_top := tops[ci]
 			var half := int(halves[ci])
-			var strata_y := STRATA_Y + int(strata.get_noise_2d(x, z) * 3.0)
+			var beds := Geology.column(x, z, sd, strata, fold)
 			var top := maxi(h, water_top)
 			for y in range(0, mini(top + 1, max_y)):
 				var m: int
@@ -725,10 +728,8 @@ func fill_column(cc: Vector2i) -> void:
 					m = VoxelDefs.WATER
 				elif y > h - soil:
 					m = (half if half != 0 else surface) if y == h else sub
-				elif y >= strata_y:
-					m = VoxelDefs.CHERT if hash3(x, y, z, sd) < 0.035 else VoxelDefs.LIMESTONE
 				else:
-					m = VoxelDefs.GRANITE
+					m = Geology.rock(x, y, z, sd, beds, geo_ids)
 				var cy := y >> 4
 				bufs[cy][ci + (y & 15) * 256] = m
 				non_air[cy] += 1
@@ -770,16 +771,6 @@ func gen_is_half(x: int, y: int, z: int) -> bool:
 	return b < _half_base.size() and _half_base[b] != 0
 
 
-## The strata noise alone (fill_column runs on workers: no shared noise).
-func _strata_noise() -> FastNoiseLite:
-	var n := FastNoiseLite.new()
-	n.seed = seed + 71
-	n.frequency = 0.02
-	n.fractal_octaves = 1
-	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	return n
-
-
 ## The block the generator puts at (x, y, z), from the column data and the
 ## erratics, without filling the chunk: placement reads this, so generating
 ## the entities needs no blocks. Matches fill_column (camp pieces, stamped
@@ -809,11 +800,9 @@ func gen_block(x: int, y: int, z: int) -> int:
 			var hv := int((col[5] as PackedByteArray)[ci])
 			return hv if hv != 0 else surface
 		return VoxelDefs.DIRT if surface == VoxelDefs.GRASS else surface
-	if _strata_main == null:
-		_strata_main = _strata_noise()
-	if y >= STRATA_Y + int(_strata_main.get_noise_2d(x, z) * 3.0):
-		return VoxelDefs.CHERT if hash3(x, y, z, seed) < 0.035 else VoxelDefs.LIMESTONE
-	return VoxelDefs.GRANITE
+	if _geo_main.is_empty():
+		_geo_main = Geology.noises(seed)
+	return Geology.rock(x, y, z, seed, Geology.column(x, z, seed, _geo_main[0], _geo_main[1]), _geo_ids)
 
 
 func _surface(x: int, z: int) -> int:

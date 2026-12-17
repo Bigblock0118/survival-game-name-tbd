@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cqwhx34d1t3c7"
+path="res://.godot/imported/sandstone_top.png-98e389803c5d9b2dda1d319a5a6eaa0a.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/sandstone_top.png"
+dest_files=["res://.godot/imported/sandstone_top.png-98e389803c5d9b2dda1d319a5a6eaa0a.image"]
+
+[params]
+

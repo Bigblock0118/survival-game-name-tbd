@@ -54,6 +54,9 @@
 		"clay": {"name": "Raw clay", "category": "bulk", "material": "clay", "weight": 0.6, "stack": 64, "places_cell": "LOOSE_CLAY"},
 		"granite_rubble": {"name": "Granite rubble", "category": "bulk", "material": "granite", "weight": 0.6, "stack": 64, "places_cell": "GRANITE_RUBBLE"},
 		"limestone_rubble": {"name": "Limestone rubble", "category": "bulk", "material": "limestone", "weight": 0.55, "stack": 64, "places_cell": "LIMESTONE_RUBBLE"},
+		"sandstone_rubble": {"name": "Sandstone rubble", "category": "bulk", "material": "sandstone", "weight": 0.5, "stack": 64, "places_cell": "SANDSTONE_RUBBLE"},
+		"shale_rubble": {"name": "Shale rubble", "category": "bulk", "material": "shale", "weight": 0.5, "stack": 64, "places_cell": "SHALE_RUBBLE"},
+		"copper_ore": {"name": "Copper ore", "category": "bulk", "material": "malachite", "weight": 0.6, "stack": 64, "places_cell": "COPPER_ORE_RUBBLE"},
 		"chert": {"name": "Chert fragments", "category": "bulk", "material": "chert", "weight": 0.55, "stack": 64, "places_cell": "CHERT_RUBBLE"},
 
 		"sod_block": {"name": "Sod block", "category": "block", "material": "soil", "weight": 4, "stack": 16, "places_block": "CUT_SOD",
