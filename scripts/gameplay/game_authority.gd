@@ -646,6 +646,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Lights.use(self, pid, addr, target)
 	if Farming.wants(self, item, target):
 		return Farming.use(self, pid, addr, target)
+	if Paint.wants(self, item, target):
+		return Paint.apply(self, pid, addr, target)
 	if target.get("kind", "") == "entity":
 		var fe := entities.get_entity(int(target["id"]))
 		if fe.get("type", "") == "fire":

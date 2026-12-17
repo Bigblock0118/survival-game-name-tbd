@@ -1,0 +1,240 @@
+{
+	"_about": "Player action motions (ActionMotions). Each motion has fp (first person: keys [t, [x, y, z] metres, [x, y, z] degrees] for the held tool's pivot, added to its rest place) and tp (third person, what co-op players see on PlayerModel: keys [t, {joint: [x, y, z] degrees}] added to the joint's rest pose; a joint left out of a key is at rest there). t runs 0-1 over the motion's time; keys ease smoothly between each other and the motion starts and ends at rest. impact: when the blow lands (0-1). min_s / max_s: the motion is stretched to the action's time between these. Joints: hips, torso, neck, shoulder_l/r, elbow_l/r, hip_l/r, knee_l/r (PlayerModel). Pick order: by_action (the authority's result action), then by_item, then by_form (data/tool_forms.json), then by_kind (swing, scoop, place, throw, shoot, eat, drink, map, gather), then default.",
+	"motions": {
+		"chop": {
+			"impact": 0.45, "min_s": 0.35, "max_s": 1.4,
+			"fp": [
+				[0.3, [0.05, 0.13, 0.1], [50, -10, -15]],
+				[0.45, [-0.08, -0.07, -0.12], [-80, 10, 20]],
+				[0.6, [-0.07, -0.06, -0.1], [-74, 10, 18]]
+			],
+			"tp": [
+				[0.3, {"torso": [-8, 25, 0], "shoulder_r": [-160, 0, 14], "elbow_r": [-50, 0, 0], "shoulder_l": [-150, 0, -14], "elbow_l": [-40, 0, 0], "held": [27, 0, 0]}],
+				[0.45, {"torso": [18, -12, 0], "shoulder_r": [-50, 0, 0], "elbow_r": [-10, 0, 0], "shoulder_l": [-55, 0, -14], "elbow_l": [-10, 0, 0], "held": [122, 0, 0]}],
+				[0.6, {"torso": [16, -10, 0], "shoulder_r": [-52, 0, 0], "elbow_r": [-12, 0, 0], "shoulder_l": [-56, 0, -14], "elbow_l": [-12, 0, 0], "held": [126, 0, 0]}]
+			]
+		},
+		"strike": {
+			"impact": 0.4, "min_s": 0.3, "max_s": 1.0,
+			"fp": [
+				[0.25, [0.04, 0.1, 0.08], [40, 0, -10]],
+				[0.4, [-0.04, -0.06, -0.1], [-70, 0, 12]],
+				[0.55, [-0.03, -0.05, -0.08], [-62, 0, 10]]
+			],
+			"tp": [
+				[0.25, {"torso": [-4, 18, 0], "shoulder_r": [-150, 0, -15], "elbow_r": [-60, 0, 0], "held": [27, 0, 0]}],
+				[0.4, {"torso": [12, -10, 0], "shoulder_r": [-45, 0, 0], "elbow_r": [-10, 0, 0], "held": [117, 0, 0]}]
+			]
+		},
+		"dig": {
+			"impact": 0.42, "min_s": 0.35, "max_s": 1.4,
+			"fp": [
+				[0.25, [0, 0.12, 0.08], [22, 0, 0]],
+				[0.42, [0, -0.13, -0.2], [-28, 0, 0]],
+				[0.6, [0, -0.12, -0.19], [-26, 0, -18]]
+			],
+			"tp": [
+				[0.25, {"torso": [-5, 0, 0], "shoulder_r": [-110, 0, 0], "elbow_r": [-50, 0, 0], "shoulder_l": [-100, 0, 0], "elbow_l": [-60, 0, 0], "held": [-88, 0, 0]}],
+				[0.42, {"torso": [25, 0, 0], "shoulder_r": [-45, 0, 0], "elbow_r": [-15, 0, 0], "shoulder_l": [-40, 0, 0], "elbow_l": [-25, 0, 0], "held": [-168, 0, 0]}],
+				[0.6, {"torso": [24, -12, 0], "shoulder_r": [-45, 0, 10], "elbow_r": [-15, 0, 0], "shoulder_l": [-42, 0, -10], "elbow_l": [-25, 0, 0], "held": [-168, 0, 0]}]
+			]
+		},
+		"scoop": {
+			"impact": 0.35, "min_s": 0.35, "max_s": 1.2,
+			"fp": [
+				[0.35, [0, -0.1, -0.18], [-24, 0, 0]],
+				[0.62, [0, 0.03, -0.06], [28, 0, 0]]
+			],
+			"tp": [
+				[0.35, {"torso": [28, 0, 0], "shoulder_r": [-35, 0, 0], "shoulder_l": [-50, 0, 0], "elbow_l": [-30, 0, 0], "hip_l": [-15, 0, 0], "knee_l": [20, 0, 0]}],
+				[0.62, {"torso": [12, 0, 0], "shoulder_r": [-70, 0, 0], "elbow_r": [-30, 0, 0], "shoulder_l": [-60, 0, 0], "elbow_l": [-50, 0, 0]}]
+			]
+		},
+		"hand_scoop": {
+			"impact": 0.4, "min_s": 0.3, "max_s": 1.0,
+			"fp": [
+				[0.4, [-0.05, -0.16, -0.22], [-35, 0, 10]],
+				[0.7, [0, 0.0, 0.02], [10, 0, 0]]
+			],
+			"tp": [
+				[0.4, {"torso": [40, 0, 0], "neck": [-20, 0, 0], "shoulder_r": [-45, 0, 0], "elbow_r": [-10, 0, 0], "hip_r": [-30, 0, 0], "knee_r": [45, 0, 0]}],
+				[0.7, {"torso": [15, 0, 0], "shoulder_r": [-60, 0, 0], "elbow_r": [-70, 0, 0]}]
+			]
+		},
+		"till": {
+			"impact": 0.45, "min_s": 0.4, "max_s": 1.4,
+			"fp": [
+				[0.3, [0, 0.14, 0.1], [45, 0, 0]],
+				[0.45, [0, -0.1, -0.16], [-45, 0, 0]],
+				[0.75, [0, -0.08, 0.02], [-30, 0, 0]]
+			],
+			"tp": [
+				[0.3, {"torso": [-6, 0, 0], "shoulder_r": [-150, 0, 0], "elbow_r": [-40, 0, 0], "shoulder_l": [-140, 0, 0], "elbow_l": [-40, 0, 0]}],
+				[0.45, {"torso": [22, 0, 0], "shoulder_r": [-50, 0, 0], "elbow_r": [-10, 0, 0], "shoulder_l": [-45, 0, 0], "elbow_l": [-10, 0, 0]}],
+				[0.75, {"torso": [18, 0, 0], "shoulder_r": [-25, 0, 0], "elbow_r": [-30, 0, 0], "shoulder_l": [-22, 0, 0], "elbow_l": [-30, 0, 0]}]
+			]
+		},
+		"knap": {
+			"impact": 0.3, "min_s": 0.3, "max_s": 1.0,
+			"fp": [
+				[0.15, [0, 0.07, 0.04], [30, 0, 0]],
+				[0.3, [0, -0.06, -0.04], [-32, 0, 0]],
+				[0.5, [0, 0.05, 0.03], [24, 0, 0]],
+				[0.62, [0, -0.05, -0.04], [-28, 0, 0]]
+			],
+			"tp": [
+				[0.15, {"torso": [22, 0, 0], "neck": [20, 0, 0], "shoulder_r": [-70, 0, 0], "elbow_r": [-90, 0, 0], "shoulder_l": [-45, 0, -10], "elbow_l": [-60, 0, 0]}],
+				[0.3, {"torso": [24, 0, 0], "neck": [20, 0, 0], "shoulder_r": [-50, 0, 0], "elbow_r": [-40, 0, 0], "shoulder_l": [-45, 0, -10], "elbow_l": [-60, 0, 0]}],
+				[0.5, {"torso": [22, 0, 0], "neck": [20, 0, 0], "shoulder_r": [-70, 0, 0], "elbow_r": [-90, 0, 0], "shoulder_l": [-45, 0, -10], "elbow_l": [-60, 0, 0]}],
+				[0.62, {"torso": [24, 0, 0], "neck": [20, 0, 0], "shoulder_r": [-50, 0, 0], "elbow_r": [-40, 0, 0], "shoulder_l": [-45, 0, -10], "elbow_l": [-60, 0, 0]}]
+			]
+		},
+		"cut": {
+			"impact": 0.5, "min_s": 0.3, "max_s": 1.2,
+			"fp": [
+				[0.2, [0.07, 0.03, -0.1], [-12, 0, 28]],
+				[0.55, [-0.12, -0.06, 0.03], [-22, 0, -18]]
+			],
+			"tp": [
+				[0.2, {"torso": [15, 10, 0], "neck": [15, 0, 0], "shoulder_r": [-70, -20, 0], "elbow_r": [-50, 0, 0], "shoulder_l": [-45, 0, 0], "elbow_l": [-50, 0, 0]}],
+				[0.55, {"torso": [18, -10, 0], "neck": [15, 0, 0], "shoulder_r": [-45, 25, 0], "elbow_r": [-70, 0, 0], "shoulder_l": [-45, 0, 0], "elbow_l": [-50, 0, 0]}]
+			]
+		},
+		"drill": {
+			"impact": 0.9, "min_s": 0.4, "max_s": 2.0,
+			"fp": [
+				[0.1, [-0.12, -0.02, -0.08], [32, 60, 0]],
+				[0.25, [-0.12, -0.04, -0.08], [32, -60, 0]],
+				[0.4, [-0.12, -0.06, -0.08], [32, 60, 0]],
+				[0.55, [-0.12, -0.08, -0.08], [32, -60, 0]],
+				[0.7, [-0.12, -0.1, -0.08], [32, 60, 0]],
+				[0.85, [-0.12, -0.12, -0.08], [32, -60, 0]]
+			],
+			"tp": [
+				[0.1, {"hips": [0, 0, 0], "torso": [35, 0, 0], "neck": [20, 0, 0], "shoulder_r": [-60, 10, 0], "elbow_r": [-60, 0, 0], "shoulder_l": [-60, -10, 0], "elbow_l": [-60, 0, 0], "hips_pos": [0, -0.47, 0], "hip_l": [-80, 0, 0], "knee_l": [95, 0, 0], "hip_r": [-80, 0, 0], "knee_r": [95, 0, 0], "held": [-108, 0, 0]}],
+				[0.25, {"torso": [35, 0, 0], "neck": [20, 0, 0], "shoulder_r": [-56, -15, 0], "elbow_r": [-60, 0, 0], "shoulder_l": [-56, 15, 0], "elbow_l": [-60, 0, 0], "hips_pos": [0, -0.47, 0], "hip_l": [-80, 0, 0], "knee_l": [95, 0, 0], "hip_r": [-80, 0, 0], "knee_r": [95, 0, 0], "held": [-108, 0, 0]}],
+				[0.4, {"torso": [35, 0, 0], "neck": [20, 0, 0], "shoulder_r": [-52, 10, 0], "elbow_r": [-60, 0, 0], "shoulder_l": [-52, -10, 0], "elbow_l": [-60, 0, 0], "hips_pos": [0, -0.47, 0], "hip_l": [-80, 0, 0], "knee_l": [95, 0, 0], "hip_r": [-80, 0, 0], "knee_r": [95, 0, 0], "held": [-108, 0, 0]}],
+				[0.55, {"torso": [35, 0, 0], "neck": [20, 0, 0], "shoulder_r": [-48, -15, 0], "elbow_r": [-60, 0, 0], "shoulder_l": [-48, 15, 0], "elbow_l": [-60, 0, 0], "hips_pos": [0, -0.47, 0], "hip_l": [-80, 0, 0], "knee_l": [95, 0, 0], "hip_r": [-80, 0, 0], "knee_r": [95, 0, 0], "held": [-108, 0, 0]}],
+				[0.7, {"torso": [35, 0, 0], "neck": [20, 0, 0], "shoulder_r": [-44, 10, 0], "elbow_r": [-60, 0, 0], "shoulder_l": [-44, -10, 0], "elbow_l": [-60, 0, 0], "hips_pos": [0, -0.47, 0], "hip_l": [-80, 0, 0], "knee_l": [95, 0, 0], "hip_r": [-80, 0, 0], "knee_r": [95, 0, 0], "held": [-108, 0, 0]}],
+				[0.85, {"torso": [35, 0, 0], "neck": [20, 0, 0], "shoulder_r": [-40, -15, 0], "elbow_r": [-60, 0, 0], "shoulder_l": [-40, 15, 0], "elbow_l": [-60, 0, 0], "hips_pos": [0, -0.47, 0], "hip_l": [-80, 0, 0], "knee_l": [95, 0, 0], "hip_r": [-80, 0, 0], "knee_r": [95, 0, 0], "held": [-108, 0, 0]}]
+			]
+		},
+		"saw": {
+			"impact": 0.9, "min_s": 0.4, "max_s": 2.0,
+			"fp": [
+				[0.12, [0.1, -0.06, -0.04], [0, 0, 0]],
+				[0.3, [-0.12, -0.06, -0.04], [0, 0, 0]],
+				[0.48, [0.1, -0.06, -0.04], [0, 0, 0]],
+				[0.66, [-0.12, -0.06, -0.04], [0, 0, 0]],
+				[0.84, [0.1, -0.06, -0.04], [0, 0, 0]]
+			],
+			"tp": [
+				[0.12, {"torso": [35, 0, 0], "neck": [20, 0, 0], "shoulder_r": [-60, 0, 0], "elbow_r": [-30, 0, 0], "shoulder_l": [-50, 0, 0], "elbow_l": [-70, 0, 0], "hips_pos": [0, -0.47, 0], "hip_l": [-80, 0, 0], "knee_l": [95, 0, 0], "hip_r": [-80, 0, 0], "knee_r": [95, 0, 0]}],
+				[0.3, {"torso": [35, 0, 0], "neck": [20, 0, 0], "shoulder_r": [-35, 0, 0], "elbow_r": [-80, 0, 0], "shoulder_l": [-50, 0, 0], "elbow_l": [-70, 0, 0], "hips_pos": [0, -0.47, 0], "hip_l": [-80, 0, 0], "knee_l": [95, 0, 0], "hip_r": [-80, 0, 0], "knee_r": [95, 0, 0]}],
+				[0.48, {"torso": [35, 0, 0], "neck": [20, 0, 0], "shoulder_r": [-60, 0, 0], "elbow_r": [-30, 0, 0], "shoulder_l": [-50, 0, 0], "elbow_l": [-70, 0, 0], "hips_pos": [0, -0.47, 0], "hip_l": [-80, 0, 0], "knee_l": [95, 0, 0], "hip_r": [-80, 0, 0], "knee_r": [95, 0, 0]}],
+				[0.66, {"torso": [35, 0, 0], "neck": [20, 0, 0], "shoulder_r": [-35, 0, 0], "elbow_r": [-80, 0, 0], "shoulder_l": [-50, 0, 0], "elbow_l": [-70, 0, 0], "hips_pos": [0, -0.47, 0], "hip_l": [-80, 0, 0], "knee_l": [95, 0, 0], "hip_r": [-80, 0, 0], "knee_r": [95, 0, 0]}],
+				[0.84, {"torso": [35, 0, 0], "neck": [20, 0, 0], "shoulder_r": [-60, 0, 0], "elbow_r": [-30, 0, 0], "shoulder_l": [-50, 0, 0], "elbow_l": [-70, 0, 0], "hips_pos": [0, -0.47, 0], "hip_l": [-80, 0, 0], "knee_l": [95, 0, 0], "hip_r": [-80, 0, 0], "knee_r": [95, 0, 0]}]
+			]
+		},
+		"gather": {
+			"impact": 0.45, "min_s": 0.3, "max_s": 1.0,
+			"fp": [
+				[0.45, [-0.04, -0.12, -0.24], [-30, 0, 8]],
+				[0.75, [0.02, 0.02, 0.04], [12, 0, 0]]
+			],
+			"tp": [
+				[0.45, {"torso": [35, 0, 0], "neck": [-10, 0, 0], "shoulder_r": [-60, 0, 0], "elbow_r": [-5, 0, 0], "hip_r": [-25, 0, 0], "knee_r": [35, 0, 0]}],
+				[0.75, {"torso": [10, 0, 0], "shoulder_r": [-40, 0, 0], "elbow_r": [-80, 0, 0]}]
+			]
+		},
+		"place": {
+			"impact": 0.4, "min_s": 0.25, "max_s": 0.8,
+			"fp": [
+				[0.4, [0, -0.14, -0.18], [-32, 0, 0]]
+			],
+			"tp": [
+				[0.4, {"torso": [30, 0, 0], "shoulder_r": [-60, 0, 0], "elbow_r": [-10, 0, 0], "hip_r": [-20, 0, 0], "knee_r": [30, 0, 0]}]
+			]
+		},
+		"throw": {
+			"impact": 0.55, "min_s": 0.4, "max_s": 0.9,
+			"fp": [
+				[0.35, [0.06, 0.16, 0.28], [50, -5, -12]],
+				[0.55, [-0.05, 0.02, -0.32], [-40, 5, 10]],
+				[0.7, [-0.06, -0.06, -0.24], [-55, 5, 10]]
+			],
+			"tp": [
+				[0.35, {"torso": [-10, 35, 0], "shoulder_r": [-175, 0, -20], "elbow_r": [-70, 0, 0], "shoulder_l": [-80, 0, 15], "held": [-103, 0, 0]}],
+				[0.55, {"torso": [15, -25, 0], "shoulder_r": [-80, 0, 0], "elbow_r": [-5, 0, 0], "shoulder_l": [-20, 0, 0], "held": [117, 0, 0]}],
+				[0.7, {"torso": [20, -30, 0], "shoulder_r": [-40, 0, 0], "elbow_r": [-5, 0, 0], "held": [100, 0, 0]}]
+			]
+		},
+		"shoot": {
+			"impact": 0.7, "min_s": 0.5, "max_s": 1.2,
+			"fp": [
+				[0.25, [-0.2, 0.12, -0.05], [30, 0, -70]],
+				[0.65, [-0.2, 0.12, -0.02], [30, 0, -70]],
+				[0.72, [-0.2, 0.13, -0.08], [32, 0, -70]]
+			],
+			"tp": [
+				[0.25, {"torso": [0, 70, 0], "neck": [0, -70, 0], "shoulder_l": [-90, 0, 0], "elbow_l": [-5, 0, 0], "shoulder_r": [-90, 0, 0], "elbow_r": [-40, 0, 0]}],
+				[0.65, {"torso": [0, 70, 0], "neck": [0, -70, 0], "shoulder_l": [-90, 0, 0], "elbow_l": [-5, 0, 0], "shoulder_r": [-90, -60, 0], "elbow_r": [-140, 0, 0]}],
+				[0.72, {"torso": [0, 70, 0], "neck": [0, -70, 0], "shoulder_l": [-90, 0, 0], "elbow_l": [-5, 0, 0], "shoulder_r": [-80, -80, 0], "elbow_r": [-40, 0, 0]}]
+			]
+		},
+		"eat": {
+			"impact": 0.5, "min_s": 0.6, "max_s": 1.2,
+			"fp": [
+				[0.35, [-0.26, 0.24, 0.28], [45, 30, 0]],
+				[0.5, [-0.26, 0.22, 0.3], [40, 30, 0]],
+				[0.65, [-0.26, 0.24, 0.28], [45, 30, 0]]
+			],
+			"tp": [
+				[0.35, {"neck": [-5, 0, 0], "shoulder_r": [-80, 0, 25], "elbow_r": [-115, 0, 0]}],
+				[0.5, {"neck": [5, 0, 0], "shoulder_r": [-75, 0, 25], "elbow_r": [-120, 0, 0]}],
+				[0.65, {"neck": [-5, 0, 0], "shoulder_r": [-80, 0, 25], "elbow_r": [-115, 0, 0]}]
+			]
+		},
+		"drink": {
+			"impact": 0.5, "min_s": 0.6, "max_s": 1.4,
+			"fp": [
+				[0.35, [-0.24, 0.26, 0.26], [70, 30, 0]],
+				[0.7, [-0.24, 0.28, 0.26], [85, 30, 0]]
+			],
+			"tp": [
+				[0.35, {"neck": [-15, 0, 0], "shoulder_r": [-85, 0, 25], "elbow_r": [-110, 0, 0]}],
+				[0.7, {"neck": [-30, 0, 0], "shoulder_r": [-100, 0, 25], "elbow_r": [-105, 0, 0]}]
+			]
+		},
+		"map": {
+			"impact": 0.5, "min_s": 0.25, "max_s": 1.0,
+			"fp": [
+				[0.25, [0.02, -0.02, -0.04], [-6, 6, 0]],
+				[0.5, [-0.02, -0.03, -0.04], [-8, -6, 0]],
+				[0.75, [0.02, -0.02, -0.04], [-6, 6, 0]]
+			],
+			"tp": [
+				[0.25, {"neck": [25, 0, 0], "shoulder_r": [-50, 10, 0], "elbow_r": [-70, 0, 0], "shoulder_l": [-50, -10, 0], "elbow_l": [-60, 0, 0]}],
+				[0.5, {"neck": [25, 0, 0], "shoulder_r": [-50, -10, 0], "elbow_r": [-75, 0, 0], "shoulder_l": [-50, -10, 0], "elbow_l": [-60, 0, 0]}],
+				[0.75, {"neck": [25, 0, 0], "shoulder_r": [-50, 10, 0], "elbow_r": [-70, 0, 0], "shoulder_l": [-50, -10, 0], "elbow_l": [-60, 0, 0]}]
+			]
+		},
+		"stab": {
+			"impact": 0.4, "min_s": 0.35, "max_s": 1.0,
+			"fp": [
+				[0.25, [0, 0.06, 0.16], [10, 0, 0]],
+				[0.4, [0, -0.04, -0.34], [-10, 0, 0]],
+				[0.55, [0, -0.04, -0.3], [-10, 0, 0]]
+			],
+			"tp": [
+				[0.25, {"torso": [-5, 20, 0], "shoulder_r": [-80, 0, 0], "elbow_r": [-100, 0, 0], "shoulder_l": [-70, 0, 0], "elbow_l": [-40, 0, 0], "held": [60, 0, 0]}],
+				[0.4, {"torso": [20, -15, 0], "shoulder_r": [-80, 0, 0], "elbow_r": [-5, 0, 0], "shoulder_l": [-75, 0, 0], "elbow_l": [-10, 0, 0], "held": [120, 0, 0]}]
+			]
+		}
+	},
+	"by_action": {"loosen": "", "break": "", "scoop": "scoop", "chop": "chop", "strip": "cut", "cut": "", "gather": "gather", "harvest": "gather", "pickup": "gather", "pick_up": "gather", "take": "gather", "take_catch": "gather", "drink": "drink", "light": "", "map_stroke": "map", "map_touch_stroke": "map", "till": "till", "throw": "throw", "strike": "", "scrape": "cut"},
+	"by_item": {"digging_stick_improvised": "dig", "digging_stick_basic": "dig", "digging_stick_refined": "dig", "wooden_spade": "scoop", "wooden_hoe": "till", "hammerstone": "knap", "antler_hammer": "knap", "pressure_flaker": "knap", "pyrite": "knap", "hafted_stone_axe": "chop", "stone_hand_axe": "chop", "wooden_mallet": "chop", "club": "strike", "throwing_stick": "strike", "wooden_spear": "stab", "stone_tipped_spear": "stab", "leister": "stab", "harpoon": "stab", "fire_drill": "drill", "bow_drill": "saw", "bow": "shoot", "hands": "gather", "spear_thrower": "throw"},
+	"by_form": {"flake": "cut", "scraper": "cut", "knife": "cut", "chisel": "cut", "awl": "cut", "needle": "cut", "flaker": "knap", "hand_axe": "chop", "axe": "chop", "axe_head": "chop", "point": "stab", "arrowhead": "cut"},
+	"by_kind": {"swing": "strike", "scoop": "hand_scoop", "place": "place", "throw": "throw", "shoot": "shoot", "eat": "eat", "drink": "drink", "map": "map", "gather": "gather"},
+	"default": "strike"
+}

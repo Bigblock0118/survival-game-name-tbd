@@ -122,7 +122,7 @@ static func _site_near(a: GameAuthority, e: Dictionary, r: float) -> Vector3:
 			var pd := w.water_dist[px + pz * w.size_blocks.x]
 			if absf(wd - pd) > 2.0:
 				continue
-		var at := Vector3(x + 0.5, int(top["y"]) + 1, z + 0.5)
+		var at := Vector3(x + 0.5, int(top["y"]) + (0.5 if w.is_half_block(x, int(top["y"]), z) else 1.0), z + 0.5)
 		if not a.entities.near(at, 0.75, "plant").is_empty():
 			continue
 		return at
@@ -134,7 +134,7 @@ static func _site_near(a: GameAuthority, e: Dictionary, r: float) -> Vector3:
 ## nothing), and its y. Empty when nothing can root there.
 static func _top(w: VoxelWorld, x: int, z: int) -> Dictionary:
 	var y := w.surface_block_y(x, z)
-	var b := w.get_block(x, y, z)
+	var b := w.ground_block(x, y, z)   # a half-height block roots like its full block
 	if b == VoxelDefs.SUBDIV:
 		return {}
 	var above := w.get_block(x, y + 1, z)
@@ -172,7 +172,7 @@ static func creep_grass(a: GameAuthority, hours: float) -> int:
 	var turned := 0
 	for k in bare.keys():
 		var y := w.surface_block_y(k.x, k.y)
-		var b := w.get_block(k.x, y, k.y)
+		var b := w.ground_block(k.x, y, k.y)
 		if not b in BARE_BLOCKS or w.get_block(k.x, y + 1, k.y) != VoxelDefs.AIR:
 			bare.erase(k)
 			continue
@@ -185,7 +185,7 @@ static func creep_grass(a: GameAuthority, hours: float) -> int:
 			var chance := float(c["creep_per_day"]) * hours / 24.0
 			turn = WorldGenerator.hash3(k.x, SALT + floori(a.clock.hours), k.y, 8191) < chance
 		if turn:
-			w.set_block(k.x, y, k.y, VoxelDefs.GRASS)
+			w.set_ground(k.x, y, k.y, VoxelDefs.GRASS)
 			bare.erase(k)
 			# The new grass grows a stand in from nothing (TallGrass growth).
 			a.grass["cut"][k] = a.clock.hours
@@ -200,6 +200,6 @@ static func _grass_beside(w: VoxelWorld, k: Vector2i, y: int) -> bool:
 		if not w.in_bounds_block(n.x, 0, n.y):
 			continue
 		for dy in [-1, 0, 1]:
-			if w.get_block(n.x, y + dy, n.y) == VoxelDefs.GRASS and w.get_block(n.x, y + dy + 1, n.y) == VoxelDefs.AIR:
+			if w.ground_block(n.x, y + dy, n.y) == VoxelDefs.GRASS and w.get_block(n.x, y + dy + 1, n.y) == VoxelDefs.AIR:
 				return true
 	return false

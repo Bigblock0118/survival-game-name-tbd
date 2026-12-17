@@ -181,6 +181,10 @@ The first of Block's six immersive progression aids (2026-12-17; the rest are pl
 - About 50 thoughts for the first days live in `data/discovery.json` (`Thoughts`, validated by `GameData`). E keeps its jobs. F1 help has an Inspect line.
 - Tests: `tests/smoke_discovery.gd` (data, picking the most specific remark, subjects from targets, the I key). Smoke 1,881 passed, 0 failed (main through PR 126 merged in); boot test passes.
 
+## Also in this build: action animations (first draft)
+
+Every player action now moves (asked for by Block). In first person the held tool chops overhead with an axe, jabs and levers with a digging stick, taps twice with a hammerstone, draws toward you with a flake or knife, spins a fire drill or saws a bow drill, thrusts a spear, winds up and throws, draws a bow, comes up to your mouth to eat or drink, sets things down and scribbles on a map. Co-op players see the same motions on your body: the arms swing, the torso leans and twists, and you crouch at the fire drill. Eating and drinking now show to other players too. The 18 motions are keyframes in `data/motions.json` (`ActionMotions` picks and samples them), each stretched to how long its swing takes. Tests: new smoke checks in `tests/smoke_motions.gd` (full smoke test 2,039 passed, 0 failed; boot test passes), and the co-op check now confirms the other player's swing plays the dig motion. Open: questions 175 (first-person hands), 176 (walking and idle motions for other players) and 177 (motions while crafting in the panel).
+
 ## Also in this build: options menu and ambient sound (first draft)
 
 From Block's playtest notes (2026-12-17, item 5). **Esc → Options...** opens a centred panel with four tabs: Graphics (Low/Medium/High preset or Custom, view and shadow distance, shadows, anti-aliasing, render scale, ambient occlusion, field of view, window mode, V-Sync, frame limit), Sound (master, effects, ambient, mute in the background), Accessibility (mouse sensitivity, invert Y, sound captions, message time, and units and HUD size, moved here from the Esc menu) and Gameplay (autosave interval, first-day tips). Settings live in `user://settings.cfg` (`GameSettings`), never in the save.
@@ -901,6 +905,13 @@ Tests: the smoke test has 10 new checks for this. The boot test now presses the 
 6. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90; skill reaches 50 after about 200 strikes. Too harsh, too soft?
 7. **Still open from M2:** curing times, mistake tolerance, bark drying, chert from the ground, weight display, placing from the basket, and broken tools leaving parts (see `ROADMAP.md`). When co-op comes is decided: once the game works solo, after the M6 playtest.
 
+## Also in this build: M5 ground stone axes and adzes (M5 leftovers, first draft)
+
+- **`GroundStone`:** a sandstone slab lies on the gravel bar at each ford. Carry it (9 kg), right-click it down (the low `sandstone_slab` shape), lay a knapped axe head or a roughed-out adze head on its top and hold the left mouse: peck the ridges with a hammerstone, grind the faces, grind the bit. Grinding recipes are worked only on the slab (the "sandstone" surface); a head laid on a slab picks its grinding recipe by itself.
+- **Items:** `sandstone_slab`, `stone_adze_head` (knapped), `ground_axe_head`, `ground_adze_head`, `hafted_ground_axe` (durability 1100) and `hafted_stone_adze` (form `adze`), with icons and the slab's block face (generator `m5_ground_stone.py`), held models and a sandstone material.
+- **Hewing:** posts, beams and rafters now take the `hew` tool action (skill still Hewing). Axes and hand axes hew as before; the adze hews 1.6 times as fast and can't fell. The "Leads to" line for an axe head now also names the ground axe head (smoke check updated).
+- **Decided:** question 185, sandstone as slabs on the ford gravel bars. **Open:** questions 186 (grinding by game time) and 187 (more adze work). No save version change (new block type appended; generated slabs come last). Tests: new `tests/smoke_m5_ground_stone.gd`.
+
 ## Also in this build: M5 haulers, the travois and the plank sledge (M5 leftovers, first draft)
 
 Block chose "both, one mechanic" (2026-12-17): a pole travois early and a plank sledge later, both dragged storage you hitch up.
@@ -908,3 +919,13 @@ Block chose "both, one mechanic" (2026-12-17): a pole travois early and a plank 
 - **`Haulers`:** set the hauler down, open it with E and press "Hitch up" in the storage panel (`request_hitch`, forwarded for co-op clients). It trails behind at its rope length, facing you, and wears the ground like a walker. Speed drops with the load and the ground under it (trail, open, tall grass, rough); "Unhitch", a long jump or deep water lets go. The target line shows the load and the ground.
 - **Items:** `travois` (12 slots, 90 kg) and `plank_sledge` (24 slots, 220 kg), with recipes, icons (generator `m5_haulers.py`, preview `previews/m5_haulers_preview.png`), guide text and world models (poles and withy deck; runners, plank deck and cord traces), eased along like animals while dragged.
 - **Open:** questions 150 (numbers, snow later) and 151 (logs and blocks lashed on). No save version change (new keys: the hauler entity's `hitched`, `yaw` and `moved_m`, the player's `hauling`). Tests: 27 new smoke checks in `tests/smoke_m5_haulers.gd`; 1909 passed, 0 failed; boot test passes.
+
+## Also in this build: M5 pigments and painting (M5 leftovers, first draft)
+
+Block chose painted marks on surfaces (2026-12-17).
+
+- **Charcoal:** every piece of wood that burns leaves some charcoal in the ashes (`char_per_kg` in `data/fire.json`); E on the cold fire pit picks whole pieces out (`Paint.take_charcoal`).
+- **Paint:** red ochre and charcoal grind in the mortar into powder; laid down and worked into animal fat or tallow, each makes 4 daubs of red ochre paint or charcoal paint (recipes `red_paint`, `black_paint`).
+- **Painting:** right-click an uncovered face of a whole solid block with paint in hand to daub a mark (C picks: hand print, dots, lines, zigzag, deer, sun ring). Kept in the block's per-block data (`paint`), so it saves and reaches co-op clients with the chunk; it goes with the block. `PaintViews` draws marks near the camera from one tinted atlas.
+- **Art:** 4 icons and the mark atlas (generator `m5_pigments.py`, preview `previews/m5_pigments_preview.png`). Guide page "Pigments and painting".
+- **Open:** questions 155 (water paint) and 156 (more uses). No save version change. Tests: new smoke checks in `tests/smoke_m5_pigments.gd`.

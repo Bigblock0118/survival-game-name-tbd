@@ -54,3 +54,57 @@ static func first_mesh_instance(n: Node) -> MeshInstance3D:
 		if f != null:
 			return f
 	return null
+
+
+## One mesh holding every MeshInstance3D of the model at `path` (each part's
+## surfaces with its node transform baked in, materials kept), for models
+## made of several parts such as Block's pack trees. Cached; null when the
+## model can't be loaded.
+static func merged(path: String) -> Mesh:
+	var cache := _cache()
+	var key := path + "#merged"
+	if cache.has(key):
+		return cache[key]
+	var out: ArrayMesh = null
+	var n := instance(path)
+	if n != null:
+		out = ArrayMesh.new()
+		_merge_into(out, n, Transform3D.IDENTITY)
+		n.free()
+		if out.get_surface_count() == 0:
+			out = null
+	cache[key] = out
+	return out
+
+
+static func _merge_into(out: ArrayMesh, n: Node, xf: Transform3D) -> void:
+	var here := xf
+	if n is Node3D:
+		here = xf * (n as Node3D).transform
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+		var m := (n as MeshInstance3D).mesh
+		for s in m.get_surface_count():
+			var a := m.surface_get_arrays(s)
+			if not here.is_equal_approx(Transform3D.IDENTITY):
+				var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+				for i in v.size():
+					v[i] = here * v[i]
+				a[Mesh.ARRAY_VERTEX] = v
+				var b := here.basis.inverse().transposed()
+				if a[Mesh.ARRAY_NORMAL] != null:
+					var nr: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+					for i in nr.size():
+						nr[i] = (b * nr[i]).normalized()
+					a[Mesh.ARRAY_NORMAL] = nr
+				if a[Mesh.ARRAY_TANGENT] != null:
+					var tg: PackedFloat32Array = a[Mesh.ARRAY_TANGENT]
+					for i in tg.size() / 4:
+						var t := (here.basis * Vector3(tg[i * 4], tg[i * 4 + 1], tg[i * 4 + 2])).normalized()
+						tg[i * 4] = t.x
+						tg[i * 4 + 1] = t.y
+						tg[i * 4 + 2] = t.z
+					a[Mesh.ARRAY_TANGENT] = tg
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+			out.surface_set_material(out.get_surface_count() - 1, m.surface_get_material(s))
+	for c in n.get_children():
+		_merge_into(out, c, here)

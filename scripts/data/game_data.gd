@@ -32,14 +32,15 @@ const MAPS_PATH := "res://data/maps.json"
 const SOIL_PATH := "res://data/soil.json"
 const SOUND_PATH := "res://data/sound.json"
 const DISCOVERY_PATH := "res://data/discovery.json"
+const MOTIONS_PATH := "res://data/motions.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste", "clothing", "ammo"]
 ## Block's wear slots (M4.1 hide work). "back" is the worn container.
 const WEAR_SLOTS := ["hat", "face", "shirt", "jacket", "belt", "pants", "gloves", "shoes", "back"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
 const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage", "water", "shelter"]
-const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush", "stitch", "flake", "shoot", "till"]
-const CRAFT_TOOLS := ["", "knap", "carve", "chop", "drive", "scrape", "brush", "stitch", "flake"]
+const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush", "stitch", "flake", "shoot", "till", "hew"]
+const CRAFT_TOOLS := ["", "knap", "carve", "chop", "drive", "scrape", "brush", "stitch", "flake", "hew"]
 const RECIPE_KINDS := ["pattern", "steps", "repair", "weave"]
 
 const META := "survival_game_data"
@@ -72,6 +73,7 @@ static func reload_data() -> bool:
 	var so := _read(SOIL_PATH, errors)
 	var sd := _read(SOUND_PATH, errors)
 	var dc := _read(DISCOVERY_PATH, errors)
+	var mo := _read(MOTIONS_PATH, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
 		"conditions": m.get("conditions", {}), "roles": m.get("roles", {}),
@@ -92,6 +94,7 @@ static func reload_data() -> bool:
 		"soil": so,
 		"sound": sd,
 		"discovery": dc,
+		"motions": mo,
 		"errors": errors,
 	}
 	Engine.set_meta(META, db)
@@ -100,9 +103,15 @@ static func reload_data() -> bool:
 	_validate_soil(db, errors)
 	_validate_sound(db, errors)
 	_validate_discovery(db, errors)
+	ActionMotions.validate(mo, errors)
 	for e in errors:
 		push_warning("GameData: " + e)
 	return errors.is_empty()
+
+
+## Player action motions (data/motions.json, ActionMotions).
+static func motions() -> Dictionary:
+	return _db()["motions"]
 
 
 ## Ambient sound tuning (data/sound.json, Ambience).

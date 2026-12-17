@@ -53,6 +53,22 @@ static func run(t) -> void:
 	t.check(plates == [1, 1, 1, 1], "Block's four plates show on the smokehouse, wild food, wild plant and tool pages %s" % str(plates))
 	gp.free()
 
+	# Inventory (Block: use the panel's whole width for its reading text).
+	var ip := InventoryPanel.new()
+	ip.persist_goals = false
+	ip.goals = ProgressGoals.new()
+	t.get_root().add_child(ip)
+	ip.setup(t.authority, null)
+	ip.open()
+	var outer: Control = ip.get_child(0)
+	var row: Control = ip._surround.get_parent().get_parent()
+	t.check(row.get_parent() == outer and ip._goals.get_parent().get_parent() == row,
+		"Surroundings and goals sit side by side under all the inventory's columns")
+	t.check(ip._surround.get_theme_font_size("font_size") >= 14 and ip._details.get_theme_font_size("font_size") >= 14
+		and ip._details.vertical_alignment == VERTICAL_ALIGNMENT_TOP, "inventory reading text is 14 px or more, details from the top")
+	t.check(ip.position.y >= 0.0, "the inventory opens with its title on screen")
+	ip.queue_free()
+
 
 ## WCAG contrast ratio of two colours (alpha ignored).
 static func _contrast(a: Color, b: Color) -> float:
