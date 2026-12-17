@@ -6,33 +6,51 @@ extends RefCounted
 
 static func run(t) -> void:
 	print("-- UI style: leather HUD and menus, parchment guide")
-	t.check(UiStyle.font() is FontFile and UiStyle.font(true) is FontFile and UiStyle.font() != UiStyle.font(true),
-		"the UI's serif fonts load (regular and bold)")
+	t.check(UiStyle.font() is FontFile and UiStyle.font(true) is FontFile and UiStyle.heading_font() is FontFile
+		and UiStyle.font() != UiStyle.heading_font(), "the UI fonts from Block's art pack load (Open Sans text, Merriweather headings)")
+	var missing := []
+	for piece in UiStyle.MARGINS:
+		var tex := UiStyle.art(piece)
+		var m: Array = UiStyle.MARGINS[piece]
+		if tex == null or tex.get_width() <= int(m[0]) + int(m[2]) or tex.get_height() <= int(m[1]) + int(m[3]):
+			missing.append(piece)
+	for key in UiStyle.METER_ART:
+		if UiStyle.art("bar_" + str(UiStyle.METER_ART[key])) == null or UiStyle.icon(str(UiStyle.METER_ART[key])) == null:
+			missing.append(key)
+	t.check(missing.is_empty(), "every piece of UI art is in assets/ui and bigger than its nine-patch corners %s" % str(missing))
 	var sb := HUD.panel_style()
-	t.check(sb.bg_color == UiStyle.LEATHER and sb.border_width_left > 0 and sb.border_color == UiStyle.LEATHER_EDGE,
-		"HUD panels are leather with a worn edge")
+	t.check(sb is StyleBoxTexture and (sb as StyleBoxTexture).texture == UiStyle.art("panel"),
+		"HUD panels are Block's leather panel")
+	t.check(HUD.panel_style(Color(0.35, 0.12, 0.08, 0.45)) is StyleBoxFlat, "a tinted warning panel keeps its colour")
 	var th := UiStyle.theme()
-	t.check(th.default_font == UiStyle.font() and th.get_stylebox("normal", "Button") is StyleBoxFlat
+	t.check(th.default_font == UiStyle.font() and th.get_stylebox("normal", "Button") is StyleBoxTexture
 		and th.get_color("font_color", "Label") == UiStyle.TEXT and th.has_stylebox("panel", "TabContainer"),
 		"the window Theme styles buttons, labels and tabs (so menus share the look)")
-	t.check((th.get_stylebox("hover", "Button") as StyleBoxFlat).border_color == UiStyle.ACCENT,
-		"a hovered button shows the ochre accent")
+	t.check(th.get_stylebox("pressed", "Button") is StyleBoxTexture and th.get_color("font_pressed_color", "Button").get_luminance() < 0.3,
+		"buttons are keycaps, with dark text on the light pressed keycap")
 	var pt := UiStyle.paper_theme()
 	t.check(pt.get_color("default_color", "RichTextLabel") == UiStyle.INK and pt.get_color("font_color", "LineEdit") == UiStyle.INK,
 		"the field guide's Theme writes ink on parchment")
 	# Ink must stand out on parchment, and text on leather.
-	t.check(_contrast(UiStyle.INK, UiStyle.PAPER) >= 7.0 and _contrast(UiStyle.TEXT, UiStyle.LEATHER_SOLID) >= 7.0,
+	t.check(_contrast(UiStyle.INK, UiStyle.PAPER) >= 7.0 and _contrast(UiStyle.TEXT, UiStyle.LEATHER_SOLID) >= 7.0
+		and _contrast(UiStyle.INK_DIM, UiStyle.PAPER) >= 4.5,
 		"page and HUD text keep strong contrast (%.1f on paper, %.1f on leather)" % [_contrast(UiStyle.INK, UiStyle.PAPER), _contrast(UiStyle.TEXT, UiStyle.LEATHER_SOLID)])
 	t.check(_contrast(Color(UiStyle.INK_LINK), UiStyle.PAPER) >= 4.5,
 		"guide links are readable on parchment (%.1f)" % _contrast(Color(UiStyle.INK_LINK), UiStyle.PAPER))
 	var gp := GuidePanel.new()
 	gp.setup()
+	var sheet: Control = gp.get_child(0)
 	t.check(gp.theme != null and gp.theme.get_color("default_color", "RichTextLabel") == UiStyle.INK
-		and (gp.get_theme_stylebox("panel") as StyleBoxFlat).bg_color == UiStyle.PAPER,
-		"the field guide opens as a parchment book")
+		and (gp.get_theme_stylebox("panel") as StyleBoxTexture).texture == UiStyle.art("guide_frame")
+		and (sheet.get_theme_stylebox("panel") as StyleBoxTexture).texture == UiStyle.art("guide_page"),
+		"the field guide opens as a parchment page in a leather binding")
 	gp.open_page(GuideBook.search("fire")[0])
 	t.check(gp.shown_text().contains(UiStyle.INK_LINK) and not gp.shown_text().contains("#8cc4ff"),
-		"guide links are inked red-brown, not screen blue")
+		"guide links are inked brown, not screen blue")
+	var plates := []
+	for page in ["entry:smokehouses", "entry:wild_foods", "entry:wild_plants", "entry:tool_forms"]:
+		plates.append(GuideBook.images(page).size())
+	t.check(plates == [1, 1, 1, 1], "Block's four plates show on the smokehouse, wild food, wild plant and tool pages %s" % str(plates))
 	gp.free()
 
 

@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://bj6tfk4ep5fqm"
-path="res://.godot/imported/DejaVuSerif-Bold.ttf-5e14f82452e18fd7af6ec587ffd4b0e5.fontdata"
+uid="uid://dnr3khrkbiktr"
+path="res://.godot/imported/OpenSans-Bold.ttf-25523c71ba271268edc3c4ce7333aeea.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/DejaVuSerif-Bold.ttf"
-dest_files=["res://.godot/imported/DejaVuSerif-Bold.ttf-5e14f82452e18fd7af6ec587ffd4b0e5.fontdata"]
+source_file="res://assets/fonts/OpenSans-Bold.ttf"
+dest_files=["res://.godot/imported/OpenSans-Bold.ttf-25523c71ba271268edc3c4ce7333aeea.fontdata"]
 
 [params]
 

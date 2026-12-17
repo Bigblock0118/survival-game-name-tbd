@@ -178,7 +178,7 @@ var _shelter: Label   # structure class where the player stands (Shelters)
 var _clock_panel: PanelContainer
 var _vitals_panel: PanelContainer
 var _vitals_box: VBoxContainer
-var _vital_rows := {}        # key -> [ProgressBar, StyleBoxFlat, Label]
+var _vital_rows := {}        # key -> [ProgressBar, Label, Label (the same reading), row]
 var _diet: Label
 var _status_box: HFlowContainer
 var _status_key := ""
@@ -194,6 +194,7 @@ var options: OptionsPanel
 
 func _ready() -> void:
 	UiStyle.apply(get_tree().root)
+	UiStyle.apply_layer(self)
 	UiScale.apply(get_tree().root)
 
 
@@ -238,7 +239,7 @@ func _init() -> void:
 
 # --- building ---------------------------------------------------------------
 
-static func panel_style(bg := PANEL_BG) -> StyleBoxFlat:
+static func panel_style(bg := PANEL_BG) -> StyleBox:
 	return UiStyle.leather(bg)
 
 
@@ -269,6 +270,7 @@ func _build_clock() -> void:
 	box.add_theme_constant_override("separation", 0)
 	p.add_child(box)
 	_clock = _label(box, 17, false)
+	_clock.add_theme_font_override("font", UiStyle.heading_font())
 	_day_bar = DayBar.new()
 	box.add_child(_day_bar)
 	_air = _label(box, 13, false)
@@ -293,6 +295,13 @@ func _build_vitals() -> void:
 		row.add_theme_constant_override("separation", 6)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_vitals_box.add_child(row)
+		var ic := TextureRect.new()
+		ic.texture = UiStyle.icon(str(UiStyle.METER_ART.get(key, "")))
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.custom_minimum_size = Vector2(14, 14)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(ic)
 		var name_l := _label(row, 12, false)
 		name_l.text = key
 		name_l.custom_minimum_size = Vector2(52, 0)
@@ -302,16 +311,14 @@ func _build_vitals() -> void:
 		bar.max_value = 1.0
 		bar.show_percentage = false
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var fill := StyleBoxFlat.new()
-		fill.set_corner_radius_all(3)
-		bar.add_theme_stylebox_override("fill", fill)
-		var bg := StyleBoxFlat.new()
-		bg.bg_color = Color(0, 0, 0, 0.55)
-		bg.set_corner_radius_all(3)
-		bar.add_theme_stylebox_override("background", bg)
+		# Block's art: each meter has its own fill; its stage colour goes
+		# on the reading beside it (green fine, amber started, red hard).
+		bar.custom_minimum_size = Vector2(90, 10)
+		bar.add_theme_stylebox_override("fill", UiStyle.meter_fill(key))
+		bar.add_theme_stylebox_override("background", UiStyle.meter_track())
 		row.add_child(bar)
 		var val := _label(row, 12, false)
-		_vital_rows[key] = [bar, fill, val, row]
+		_vital_rows[key] = [bar, val, val, row]
 		row.visible = key != "Breath"   # Breath shows only while it's short
 	_diet = _label(_vitals_box, 11, false)
 	_diet.modulate = Color(1, 1, 1, 0.75)
@@ -357,14 +364,9 @@ func _build_target() -> void:
 	_progress.custom_minimum_size = Vector2(360, 8)
 	_progress.max_value = 1.0
 	_progress.show_percentage = false
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color(0.95, 0.75, 0.3)
-	fill.set_corner_radius_all(3)
-	_progress.add_theme_stylebox_override("fill", fill)
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0, 0, 0, 0.5)
-	bg.set_corner_radius_all(3)
-	_progress.add_theme_stylebox_override("background", bg)
+	_progress.custom_minimum_size = Vector2(360, 10)
+	_progress.add_theme_stylebox_override("fill", UiStyle.meter_fill("Food"))   # the gold fill
+	_progress.add_theme_stylebox_override("background", UiStyle.meter_track())
 	box.add_child(_progress)
 	# Next-step hint (ProgressHints): a quiet observation under the actions.
 	_hint_row = HBoxContainer.new()
@@ -456,10 +458,7 @@ func _build_hotbar() -> void:
 	_load_fill = StyleBoxFlat.new()
 	_load_fill.set_corner_radius_all(3)
 	_load_bar.add_theme_stylebox_override("fill", _load_fill)
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0, 0, 0, 0.55)
-	bg.set_corner_radius_all(3)
-	_load_bar.add_theme_stylebox_override("background", bg)
+	_load_bar.add_theme_stylebox_override("background", UiStyle.meter_track())
 	ld.add_child(_load_bar)
 
 
@@ -597,10 +596,7 @@ func message(text: String, seconds := 4.0) -> void:
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(520, 0)
-	var sb := panel_style(Color(0.06, 0.06, 0.05, 0.55))
-	sb.content_margin_top = 3
-	sb.content_margin_bottom = 3
-	l.add_theme_stylebox_override("normal", sb)
+	l.add_theme_stylebox_override("normal", UiStyle.chip(0.85))
 	_messages.append([l, seconds, text, 1])
 	while _messages.size() > 5:
 		(_messages[0][0] as Label).queue_free()
@@ -723,14 +719,7 @@ func set_status(badges: Array) -> void:
 	for b in badges:
 		var chip := PanelContainer.new()
 		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0, 0, 0, 0.45)
-		sb.border_color = b[1]
-		sb.border_width_left = 3
-		sb.set_corner_radius_all(3)
-		sb.content_margin_left = 6
-		sb.content_margin_right = 5
-		chip.add_theme_stylebox_override("panel", sb)
+		chip.add_theme_stylebox_override("panel", UiStyle.chip())
 		var l := _label(chip, 11, false)
 		l.text = str(b[0])
 		l.add_theme_color_override("font_color", (b[1] as Color).lerp(Color.WHITE, 0.45))
@@ -753,8 +742,8 @@ const BAD := Color(0.9, 0.35, 0.25)
 func _vital(key: String, frac: float, text: String, col: Color, fine := false) -> void:
 	var r: Array = _vital_rows[key]
 	(r[0] as ProgressBar).value = clampf(frac, 0.0, 1.0)
-	(r[1] as StyleBoxFlat).bg_color = col
 	(r[2] as Label).text = text
+	(r[2] as Label).add_theme_color_override("font_color", UiStyle.TEXT.lerp(col, 0.75))
 	(r[3] as Control).modulate.a = 0.55 if fine else 1.0
 
 
@@ -863,19 +852,12 @@ func _action_row(key: String, text: String, possible: bool) -> HBoxContainer:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var badge := PanelContainer.new()
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.92, 0.86, 0.62) if possible else Color(0.45, 0.45, 0.42)
-	sb.set_corner_radius_all(4)
-	sb.content_margin_left = 6
-	sb.content_margin_right = 6
-	sb.content_margin_top = 1
-	sb.content_margin_bottom = 1
-	badge.add_theme_stylebox_override("panel", sb)
+	badge.add_theme_stylebox_override("panel", UiStyle.keycap(possible))
 	badge.custom_minimum_size = Vector2(78, 0)
 	var kl := _label(badge, 12, false)
 	kl.text = key
 	kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	kl.add_theme_color_override("font_color", Color(0.08, 0.07, 0.05))
+	kl.add_theme_color_override("font_color", Color(0.08, 0.07, 0.05) if possible else UiStyle.TEXT_DIM)
 	row.add_child(badge)
 	var tl := _label(row, 13, false)
 	tl.text = text

@@ -22,21 +22,31 @@ var _history: Array[String] = []
 
 func setup() -> void:
 	theme = UiStyle.paper_theme()
-	add_theme_stylebox_override("panel", UiStyle.parchment())
+	# Block's art: a leather binding around a parchment page.
+	add_theme_stylebox_override("panel", UiStyle.binding())
+	var sheet := PanelContainer.new()
+	sheet.add_theme_stylebox_override("panel", UiStyle.page())
+	add_child(sheet)
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override("separation", 8)
-	add_child(outer)
+	sheet.add_child(outer)
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
 	outer.add_child(top)
+	var book := TextureRect.new()
+	book.texture = UiStyle.icon("field_guide")
+	book.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	book.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	book.custom_minimum_size = Vector2(26, 26)
+	top.add_child(book)
 	var title := Label.new()
-	title.text = "FIELD GUIDE"
-	title.add_theme_font_size_override("font_size", 20)
-	title.add_theme_font_override("font", UiStyle.font(true))
+	title.text = "Field Guide"
+	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_font_override("font", UiStyle.heading_font())
 	title.add_theme_color_override("font_color", UiStyle.INK_HEAD)
 	top.add_child(title)
 	var hint := Label.new()
-	hint.text = "G or Esc closes  ·  Ctrl+F or / searches  ·  click a red link to follow it"
+	hint.text = "G or Esc closes  ·  Ctrl+F or / searches  ·  click a link to follow it"
 	hint.add_theme_color_override("font_color", UiStyle.INK_DIM)
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(hint)
@@ -74,7 +84,7 @@ func setup() -> void:
 	cols.add_child(right)
 	_page_title = Label.new()
 	_page_title.add_theme_font_size_override("font_size", 22)
-	_page_title.add_theme_font_override("font", UiStyle.font(true))
+	_page_title.add_theme_font_override("font", UiStyle.heading_font())
 	_page_title.add_theme_color_override("font_color", UiStyle.INK_HEAD)
 	right.add_child(_page_title)
 	_text = RichTextLabel.new()

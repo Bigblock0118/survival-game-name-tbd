@@ -81,13 +81,31 @@ func _drop_data(_at: Vector2, data: Variant) -> void:
 	slot_dropped.emit(data["slot_from"], addr, int(data["count"]))
 
 
+var _hover := false
+
+
+## Slot boxes, built once per look for this slot (textures are shared by the
+## resource cache; never kept in Engine metadata, see UiStyle).
+var _boxes := {}
+
+
+func _box(look: String) -> StyleBox:
+	if not _boxes.has(look):
+		_boxes[look] = UiStyle.art_box(look)
+	return _boxes[look]
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_MOUSE_ENTER or what == NOTIFICATION_MOUSE_EXIT:
+		_hover = what == NOTIFICATION_MOUSE_ENTER
+		queue_redraw()
+
+
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
-	draw_rect(r, UiStyle.SLOT if not dim else Color(UiStyle.SLOT, 0.35))
-	if selected:
-		draw_rect(r.grow(-1), UiStyle.ACCENT, false, 3.0)
-	else:
-		draw_rect(r.grow(-0.5), UiStyle.SLOT_EDGE if not dim else Color(UiStyle.SLOT_EDGE, 0.3), false, 1.0)
+	# Block's slot art: normal, hover, selected (gold edge) and disabled.
+	var look := "slot_selected" if selected else ("slot_disabled" if dim else ("slot_hover" if _hover else "slot_normal"))
+	draw_style_box(_box(look), r)
 	var font := get_theme_default_font()
 	if key_hint != "":
 		draw_string(font, Vector2(4, 13), key_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.55))
