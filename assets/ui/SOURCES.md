@@ -1,0 +1,3 @@
+# UI art
+
+All files here come from Block's UI art pack `survival_ui_art_v01` (2026-12-17, original artwork made for this game; the zip is in the project files under `ui_art/`). `tools/ui/import_ui_art.py` copies them in at the size the game draws them: panels, slots, keycaps, chips and guide buttons at half size, meter tracks and fills at 3/8, the guide binding and page at 0.6, icons at a quarter (32 px). `UiStyle.MARGINS` holds each piece's nine-patch margins at that size. The guide plates (`assets/guide/smokehouse_cutaway.png`, `wild_grains.png`, `primitive_tools.png`, `foraged_food.png`) and the fonts (`assets/fonts/`: Open Sans, Apache 2.0; Merriweather, SIL OFL) come from the same pack.
