@@ -946,8 +946,8 @@ Block asked for smoother natural ground than whole 1 m steps. Offered 0.5 m step
 - **Generator:** dry soil keeps its height to the nearest 0.5 m (`WorldGenerator._gen_chunk_column`, the top block a half block when the ground ends halfway up it); bare rock, river and pond beds and gravel bars keep 1 m steps. Trees, scatter, plants and deadfall stand on the real top (`_top_of`); boulders replace a half block under them.
 - **Drawing:** the mesher draws a half block as one 1 m top quad half a block up and 0.5 m side quads; the sides pass UV.y = 0.5 so `blocks.gdshader` shifts the side texture up and the grass edge shows.
 - **Systems that read the ground:** tall grass grows on half grass from its real top (`TallGrass.stand_base`); trails wear and pack half blocks into their half forms (a half sand block takes no tracks); grass creeping back and plant spread read `ground_block`; camps level a half block under a lean-to piece; the spawn search takes half grass.
-- **Tilling a half block** heaps it into a whole tilled block (a raised bed). Question 180.
-- **Building on half ground:** placed pieces need a whole block, cells filled to the top or a post under them, so a half block must be filled up (place cells on it) or dug down first. Question 181.
+- **Tilling a half block** heaps it into a whole tilled block (a raised bed). Question 190.
+- **Building on half ground:** placed pieces need a whole block, cells filled to the top or a post under them, so a half block must be filled up (place cells on it) or dug down first. Question 191.
 - Smoke checks in `tests/smoke_quarter_terrain.gd`. Save version 24.
 - Coordination: the world generation phase 2 thread owns column data, regions, water and streaming; this work owns cell storage, the mesher and the top-block write in `_gen_chunk_column`.
 
@@ -1300,9 +1300,9 @@ Raised by the immersive progression aids:
 
 Raised by quarter-block terrain:
 
-180. **Tilling a half-height block:** built so that tilling half grass or dirt heaps it into a whole tilled block (a raised bed, half a block above the ground around). Options: (a) keep it; (b) refuse until the player levels it; (c) a half-height tilled block. Recommended: (a). Open.
-181. **Building on half-height ground:** posts, panels and other pieces need a whole block (or cells filled to its top, or a post) under them, so on a hillside the player fills a half block with loose dirt or digs it down first. Options: (a) keep it (levelling is part of building); (b) placing a piece on a half block fills the block up for free; (c) let pieces stand on a half block, sunk half a block. Recommended: (a). Open.
-182. **Rock and water beds keep 1 m steps:** bare rock, river and pond beds and gravel bars keep whole blocks, and a half sand block takes no trail tracks. Should rock get half blocks too (granite, limestone, chert), or should half steps reach the shore and beds? Recommended: leave both until the endless map's geology (world generation phase 2, step 3). Open.
+190. **Tilling a half-height block:** built so that tilling half grass or dirt heaps it into a whole tilled block (a raised bed, half a block above the ground around). Options: (a) keep it; (b) refuse until the player levels it; (c) a half-height tilled block. Recommended: (a). Open.
+191. **Building on half-height ground:** posts, panels and other pieces need a whole block (or cells filled to its top, or a post) under them, so on a hillside the player fills a half block with loose dirt or digs it down first. Options: (a) keep it (levelling is part of building); (b) placing a piece on a half block fills the block up for free; (c) let pieces stand on a half block, sunk half a block. Recommended: (a). Open.
+192. **Rock and water beds keep 1 m steps:** bare rock, river and pond beds and gravel bars keep whole blocks, and a half sand block takes no trail tracks. Should rock get half blocks too (granite, limestone, chert), or should half steps reach the shore and beds? Recommended: leave both until the endless map's geology (world generation phase 2, step 3). Open.
 
 Raised by M5 cellars and smokehouses:
 
