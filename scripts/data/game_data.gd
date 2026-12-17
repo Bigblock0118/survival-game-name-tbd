@@ -335,6 +335,9 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	for iid in test_kit.get("ground", []):
 		if not items.has(iid):
 			_err.call("test_kit", "unknown item '%s'" % iid)
+	for be in test_kit.get("building", []):
+		if not (be is Array) or (be as Array).size() != 2 or not items.has(str(be[0])) or int(be[1]) < 1:
+			_err.call("test_kit", "building: bad entry '%s'" % str(be))
 	for cat in db["curing"]:
 		var cr: Dictionary = db["curing"][cat]
 		if not conditions.has(cat) or not conditions[cat].has(cr.get("from", "")) or not conditions[cat].has(cr.get("to", "")):
@@ -812,6 +815,9 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	for k in ["damage_q_min", "sure_share", "far_chance", "moving_mult"]:
 		if not an.get("hunting", {}).has(k):
 			errors.append("animals.json hunting: missing '%s'" % k)
+	for k in ["hand_damage", "hand_swing", "base", "per_kg", "max", "edge_bonus", "swing_s", "swing_per_kg", "swing_max"]:
+		if not an.get("hunting", {}).get("improvised", {}).has(k):
+			errors.append("animals.json hunting improvised: missing '%s'" % k)
 	var rd: Dictionary = an.get("raiders", {})
 	for k in ["base_chance", "fire_m", "fire_mult", "player_m"]:
 		if not rd.has(k):

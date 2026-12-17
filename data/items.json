@@ -878,6 +878,9 @@
 	"test_kit": {
 		"hotbar": ["digging_stick_refined", "wooden_spade", "hammerstone", "stone_hand_axe", "hafted_stone_axe", "digging_stick_basic"],
 		"back": "bark_basket",
-		"ground": ["digging_stick_improvised"]
+		"ground": ["digging_stick_improvised"],
+		"_building_about": "F6 'Give building kit' (M6 playtest): [item, count] for each building piece.",
+		"building": [["wooden_post", 8], ["wattle_panel", 12], ["bark_panel", 8], ["hurdle_door", 1], ["plank_door", 1], ["plank_shutter", 2],
+			["hewn_beam", 16], ["rafter", 16], ["thatch_bundle", 32], ["bark_shingles", 16], ["sod_block", 16], ["chimney", 4], ["leaf_litter", 4], ["woven_mat", 1]]
 	}
 }

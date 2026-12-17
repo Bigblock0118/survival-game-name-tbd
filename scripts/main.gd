@@ -849,7 +849,7 @@ func _target_info() -> Array:
 				if Hunting.can_strike(tool):
 					acts.append(["LMB", "Strike it", true])
 				else:
-					acts.append(["LMB", "Strike it with a club, throwing stick or spear", false])
+					acts.append(["LMB", "Strike it (weak: a club, throwing stick or spear hits harder)", true])
 				if Hunting.can_throw(tool):
 					acts.append(["RMB", "Throw the %s" % ItemDefs.item_name(tool).to_lower(), true])
 			"light":
