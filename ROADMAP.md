@@ -619,6 +619,19 @@ Henry asked for it to start once M5's core was on main. The order (planned by Cl
 3. **The endless map and geology (question 36).** Regions are made on demand with no map edge; rivers carry on across region borders; rock layers and ore bodies are folded and faulted, joining seamlessly from chunk to chunk; latitude climates.
 4. **Seasons and weather (question 52).** 28-day seasons with rain and snow; plants follow the seasons (question 66); rain delays grass drying (question 24) and puts out torches (question 15); cellar temperatures follow the seasons; shelters even out the inside temperature (question 89).
 - **Beaver dams** (held for phase 2 by Block, 2026-12-17) go with the river and stream work, once streams can be ponded: with step 3, when rivers and streams are generated piece by piece.
+### World lighting (asked for by Block, 2026-12-17)
+
+Block asked for better, more immersive world lighting, and for moonlight with moon phases. His style guide keeps block textures flat and evenly lit, so the light carries the mood.
+
+- **Moon phases (decided by Block, 2026-12-17):** the moon goes from new to full and back **once a month**, and a month is a third of a season (a season is about 3 months, Block), so one cycle is 28/3 ≈ 9.3 game days, three per 28-day season.
+- **Built (first draft, branch `claude/project-thread-3wrjbs`):** look only; gameplay daylight stays `GameClock.daylight`.
+  - `SkyLight` (`scripts/world/sky_light.gd`, static, numbers in `data/lighting.json`, validated by `GameData`): the sun follows a real solar path for a latitude and declination (45° and 2.8° now, so it rises and sets at the hours the clock's daylight uses); the moon trails the sun by its phase (new with the sun, full opposite it, first quarter highest at sunset), and how much of it is lit follows the phase. The sky, fog, sun and ambient colours come from keys by sun height, blended, so dawn and dusk colour themselves and will follow the seasons' day length.
+  - `WorldLighting` (`scripts/world/world_lighting.gd`, made by `main`): the WorldEnvironment, a sky shader (`scripts/world/sky.gdshader`: horizon gradient, a warm glow round a low sun, the sun's disc, the moon lit on the side facing the sun so its phase shows, stars that come out at dusk) and one shadowed directional light that is the sun by day and the moon by night, so a full moon casts soft shadows and a new moon leaves only starlight. Fog takes the sky's colour in the distance, and a thin mist lies over low ground in the early morning.
+  - Fire: burning fires can cast shadows (Graphics "Firelight shadows", on with the High preset); bloom adds a glow round flames and the sun.
+  - Graphics options: "Bloom", "Firelight shadows" and "Night brightness" (how dark nights are, for screens and taste; 50% is as tuned).
+  - Hooks: `WorldLighting.overcast` (0-1) dims the sun, greys the sky and thickens fog, for weather; `SkyLight.sun_dir`'s declination and latitude arguments are where seasons and latitude climates plug in (the "Add seasons and weather" work).
+  - Not built: eye adaptation (question 152), moonlight affecting gameplay (question 153).
+
 ### HUD and equipment screen (asked for by Block, 2026-12-16)
 
 Block asked for a better HUD and a player inventory and equipment screen that shows the player model with its worn clothes, bags and belts. The plan below is a proposal in three steps; what Block hasn't confirmed is listed under "Open questions" (40–43).
@@ -1274,3 +1287,8 @@ Raised by M5 Stone Age farming:
 Raised by the farming art pack:
 
 140. **Texture size inside model packs:** block faces are 64 px per metre (Block), and the pack's tilled soil and icons were scaled to fit. The crop models use vertex colours, but the item and hoe models carry their own 256 to 512 px textures. Options: (a) keep model textures as the pack made them; (b) scale them down to about 64 px per metre so they match the blocks; (c) keep them for now and decide when more packs arrive. Recommended: (c). Open.
+
+Raised by the world lighting:
+
+152. **Eye adaptation:** the eye could adjust to the light (auto exposure), so stepping out of a dark shelter into noon dazzles for a moment and the inside of a hut looks dark from outside. It costs a little GPU time and changes how dark nights read. Options: (a) add it as a Graphics option, on by default (recommended); (b) leave exposure fixed.
+153. **Moonlight in gameplay:** the moon is look only for now. Options: (a) leave it so; (b) brighter nights make night travel and hunting easier and hares and wolves react to the moon (wolves bolder on dark nights); (c) also tie fishing or tides to it. Recommended: (b), later with the animal AI work.

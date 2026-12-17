@@ -1,0 +1,120 @@
+class_name WorldLighting
+extends Node
+## The world's light (asked for by Block: immersive lighting, moonlight with
+## moon phases). Builds the WorldEnvironment, the sky (`sky.gdshader`) and one
+## shadowed DirectionalLight3D, then sets them each frame from `SkyLight.state`:
+## the sun by day, the moon by night (its light follows the phase), coloured
+## twilight, stars, morning mist and fog that blends into the sky. Look only:
+## gameplay daylight stays `GameClock.daylight`.
+##
+## Hooks for weather and seasons (world generation phase 2): set `overcast`
+## (0-1) and, later, the declination and latitude SkyLight reads.
+
+const SKY_SHADER := "res://scripts/world/sky.gdshader"
+
+var env: Environment
+var sun: DirectionalLight3D   # the sun by day, the moon by night
+var sky_mat: ShaderMaterial
+## Weather hook: 0 clear, 1 fully overcast.
+var overcast := 0.0
+## Graphics "Night brightness" as a multiplier (1 = as tuned).
+var night_mult := 1.0
+var last := {}
+var _view_m := 160.0
+var _mist_y := NAN
+var _sky_key := Vector4(INF, INF, INF, INF)
+
+
+func _init() -> void:
+	sky_mat = ShaderMaterial.new()
+	sky_mat.shader = load(SKY_SHADER)
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	# The sky changes slowly: spread its reflection map over frames.
+	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+	sky.radiance_size = Sky.RADIANCE_SIZE_64
+	env = Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = float(SkyLight.cfg().get("exposure", 1.0))
+	env.tonemap_white = 6.0
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	var fc: Dictionary = SkyLight.cfg()["fog"]
+	env.fog_sun_scatter = float(fc["sun_scatter"])
+	env.fog_aerial_perspective = float(fc["aerial_perspective"])
+	env.fog_sky_affect = float(fc["sky_affect"])
+	env.glow_enabled = true
+	env.glow_intensity = 0.6
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.2
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	sun = DirectionalLight3D.new()
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.shadow_blur = 1.5
+	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY   # the sky draws its own discs
+	add_child(sun)
+
+
+## Graphics options that touch the light (main.apply_graphics).
+func apply_graphics(view_m: float, shadows: bool, shadow_m: float, bloom: bool, night_pct: float) -> void:
+	_view_m = view_m
+	env.fog_density = float(SkyLight.cfg()["fog"]["density_per_view"]) / view_m
+	env.glow_enabled = bloom
+	sun.shadow_enabled = shadows
+	sun.directional_shadow_max_distance = shadow_m
+	var span: Array = SkyLight.cfg()["night"]["brightness_span"]
+	night_mult = lerpf(float(span[0]), float(span[1]), clampf(night_pct / 100.0, 0.0, 1.0))
+
+
+## Set the light for a game time (hours since the start). `eye` is where the
+## camera is, for the morning mist that lies over low ground.
+func update(total_hours: float, eye: Vector3, delta: float) -> void:
+	var s := SkyLight.state(total_hours, night_mult, overcast)
+	last = s
+	var ld: Vector3 = s["light_dir"]
+	if ld.y > 0.02:
+		sun.basis = Basis.looking_at(-ld, Vector3.UP if absf(ld.y) < 0.99 else Vector3.FORWARD)
+	sun.light_energy = float(s["light_energy"]) if ld.y > 0.02 else 0.0
+	sun.light_color = s["light_color"]
+	# Moonlight shadows are softer and fainter.
+	sun.shadow_opacity = 0.6 if bool(s["light_is_moon"]) else 1.0
+	env.ambient_light_color = s["ambient"]
+	env.ambient_light_energy = float(s["ambient_energy"])
+	env.fog_light_color = s["fog"]
+	env.fog_light_energy = float(s["fog_energy"])
+	# Morning mist: height fog that settles a little below the eye and
+	# follows the ground slowly as you move.
+	var fc: Dictionary = SkyLight.cfg()["fog"]
+	var target_y := eye.y - float(fc["mist_above_m"])
+	_mist_y = target_y if is_nan(_mist_y) else lerpf(_mist_y, target_y, clampf(delta * 0.3, 0.0, 1.0))
+	env.fog_height = _mist_y
+	env.fog_height_density = float(fc["mist_density"]) * float(s["mist"])
+	_update_sky(s)
+
+
+## The sky uniforms, only when they changed enough to see (each change
+## redraws the reflection map).
+func _update_sky(s: Dictionary) -> void:
+	var sd: Vector3 = s["sun_dir"]
+	var key := Vector4(snappedf(sd.x, 0.002), snappedf(sd.y, 0.002), snappedf(float(s["phase"]), 0.002), snappedf(overcast + night_mult, 0.01))
+	if key == _sky_key:
+		return
+	_sky_key = key
+	sky_mat.set_shader_parameter("sky_top", s["sky_top"])
+	sky_mat.set_shader_parameter("sky_horizon", s["sky_horizon"])
+	sky_mat.set_shader_parameter("ground", s["ground"])
+	sky_mat.set_shader_parameter("sun_color", (s["light_color"] if not bool(s["light_is_moon"]) else SkyLight.look_at_elevation(0.0)["sun"]))
+	sky_mat.set_shader_parameter("sun_dir", sd)
+	sky_mat.set_shader_parameter("moon_dir", s["moon_dir"])
+	sky_mat.set_shader_parameter("stars", float(s["stars"]))
+	sky_mat.set_shader_parameter("glow", 1.0 - overcast)
+	sky_mat.set_shader_parameter("sun_size", float(SkyLight.cfg()["sun"].get("disc_size", 1.0)))
+	sky_mat.set_shader_parameter("moon_size", float(SkyLight.cfg()["moon"].get("disc_size", 1.0)))

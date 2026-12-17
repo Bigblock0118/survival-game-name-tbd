@@ -1,0 +1,70 @@
+extends RefCounted
+## Smoke checks for the world lighting (sun and moon paths, moon phases, the
+## look by sun height, the light swapping from sun to moon at night). Kept in
+## its own file so parallel branches don't collide in smoke_test.gd; run from
+## there with `t` = the smoke test. Look only: no gameplay state is touched.
+
+
+static func run(t) -> void:
+	print("-- world lighting")
+	var c := SkyLight.cfg()
+	# The sun keeps the clock's day: up at the hours GameClock.daylight_at says.
+	var rise := SkyLight.elevation_deg(SkyLight.sun_dir(6.6))
+	var before := SkyLight.elevation_deg(SkyLight.sun_dir(6.0))
+	var set_e := SkyLight.elevation_deg(SkyLight.sun_dir(18.4))
+	var after := SkyLight.elevation_deg(SkyLight.sun_dir(19.0))
+	t.check(before < 0.0 and rise > 0.0 and set_e > 0.0 and after < 0.0,
+		"the sun rises between 06:00 and 06:36 and sets between 18:24 and 19:00, like the clock's daylight")
+	var noon := SkyLight.sun_dir(12.5)
+	t.check(noon.z > 0.0 and absf(noon.x) < 0.01 and SkyLight.elevation_deg(noon) > 40.0, "at noon the sun stands high in the south")
+	t.check(SkyLight.sun_dir(8.0).x > 0.0 and SkyLight.sun_dir(17.0).x < 0.0, "the sun rises in the east and sets in the west")
+	# Moon phases: once a month, a third of a 28-day season (Block).
+	t.check(t._approx(float(c["moon"]["cycle_days"]) * 3.0, 28.0, 0.01), "the moon goes through its phases three times a season (once a month)")
+	var cyc := float(c["moon"]["cycle_days"]) * 24.0
+	var p0 := SkyLight.moon_phase(100.0)
+	t.check(t._approx(SkyLight.moon_phase(100.0 + cyc), p0, 0.001), "a month later the moon is in the same phase")
+	var t_new := fposmod(-float(c["moon"]["start_phase"]), 1.0) * cyc
+	var t_full := fposmod(0.5 - float(c["moon"]["start_phase"]), 1.0) * cyc
+	t.check(SkyLight.moon_lit(SkyLight.moon_phase(t_new)) < 0.01 and SkyLight.moon_lit(SkyLight.moon_phase(t_full)) > 0.99,
+		"the moon is dark at new moon and fully lit at full moon")
+	t.check(SkyLight.phase_name(0.5) == "Full moon" and SkyLight.phase_name(0.0) == "New moon" and SkyLight.phase_name(0.25) == "First quarter",
+		"phases have names")
+	# A full moon rises as the sun sets: high around midnight.
+	var full_midnight := floorf(t_full / 24.0) * 24.0 + 24.5
+	var fm := SkyLight.moon_dir(full_midnight)
+	t.check(SkyLight.elevation_deg(fm) > 30.0, "a full moon stands high at midnight (%.0f deg)" % SkyLight.elevation_deg(fm))
+	# The light: the sun by day, the moon by a full-moon night, brighter than a new-moon night.
+	var day := SkyLight.state(floorf(t_full / 24.0) * 24.0 + 12.0)
+	t.check(not bool(day["light_is_moon"]) and float(day["light_energy"]) > 1.0, "by day the light is the sun")
+	var night_full := SkyLight.state(full_midnight)
+	var new_midnight := floorf(t_new / 24.0) * 24.0 + 24.5
+	var night_new := SkyLight.state(new_midnight)
+	t.check(bool(night_full["light_is_moon"]) and float(night_full["light_energy"]) > 0.05,
+		"on a full-moon night the moon lights the world and casts the shadows")
+	t.check(float(night_new["light_energy"]) < 0.01 and float(night_new["ambient_energy"]) < float(night_full["ambient_energy"]),
+		"a new-moon night is darker than a full-moon night")
+	t.check(float(night_new["ambient_energy"]) > 0.0, "even a new-moon night keeps some starlight")
+	t.check(float(night_new["stars"]) > 0.9 and float(day["stars"]) == 0.0, "stars show at night, not by day")
+	t.check(SkyLight.state(full_midnight, 1.8)["ambient_energy"] > SkyLight.state(full_midnight, 0.4)["ambient_energy"],
+		"the Night brightness option brightens the night")
+	# Dusk: the horizon warms as the sun goes down.
+	var dusk: Color = SkyLight.look_at_elevation(0.0)["sky_horizon"]
+	var mid: Color = SkyLight.look_at_elevation(40.0)["sky_horizon"]
+	t.check(dusk.r - dusk.b > mid.r - mid.b + 0.2, "the horizon glows warm at sunset")
+	t.check(SkyLight.mist(6.5) > 0.9 and SkyLight.mist(13.0) == 0.0, "mist lies in the early morning and is gone by midday")
+	var oc := SkyLight.state(floorf(t_full / 24.0) * 24.0 + 12.0, 1.0, 1.0)
+	t.check(float(oc["light_energy"]) < float(day["light_energy"]) * 0.5, "the overcast hook (weather) dims the sun")
+	t.check(GameSettings.option("graphics", "night_brightness").size() > 0 and GameSettings.option("graphics", "bloom").size() > 0
+		and GameSettings.option("graphics", "light_shadows").size() > 0, "night brightness, bloom and firelight shadows are Graphics options")
+	t.check(not bool(GameSettings.PRESETS[0]["light_shadows"]) and bool(GameSettings.PRESETS[2]["light_shadows"]),
+		"firelight shadows are off on Low and on with High")
+	# The node builds its sky, light and fog without a scene around it.
+	var wl := WorldLighting.new()
+	t.get_root().add_child(wl)
+	wl.apply_graphics(160.0, true, 60.0, true, 50.0)
+	wl.update(full_midnight, Vector3(0, 40, 0), 0.016)
+	t.check(wl.env.sky != null and wl.sun.light_energy > 0.0 and wl.sun.basis.z.y > 0.0,
+		"WorldLighting points its light down from the moon at night")
+	wl.update(floorf(t_full / 24.0) * 24.0 + 9.0, Vector3(0, 40, 0), 0.016)
+	t.check(wl.sun.light_energy > 1.0 and wl.sun.basis.z.x > 0.0, "and from the eastern sun in the morning")
+	wl.queue_free()

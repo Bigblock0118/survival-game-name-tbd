@@ -31,6 +31,7 @@ const FORMS_PATH := "res://data/tool_forms.json"
 const MAPS_PATH := "res://data/maps.json"
 const SOIL_PATH := "res://data/soil.json"
 const SOUND_PATH := "res://data/sound.json"
+const LIGHTING_PATH := "res://data/lighting.json"
 const DISCOVERY_PATH := "res://data/discovery.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste", "clothing", "ammo"]
@@ -71,6 +72,7 @@ static func reload_data() -> bool:
 	var mp := _read(MAPS_PATH, errors)
 	var so := _read(SOIL_PATH, errors)
 	var sd := _read(SOUND_PATH, errors)
+	var lt := _read(LIGHTING_PATH, errors)
 	var dc := _read(DISCOVERY_PATH, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
@@ -91,6 +93,7 @@ static func reload_data() -> bool:
 		"maps": mp,
 		"soil": so,
 		"sound": sd,
+		"lighting": lt,
 		"discovery": dc,
 		"errors": errors,
 	}
@@ -99,6 +102,7 @@ static func reload_data() -> bool:
 	_validate_blocks(db, errors)
 	_validate_soil(db, errors)
 	_validate_sound(db, errors)
+	_validate_lighting(db, errors)
 	_validate_discovery(db, errors)
 	for e in errors:
 		push_warning("GameData: " + e)
@@ -108,6 +112,11 @@ static func reload_data() -> bool:
 ## Ambient sound tuning (data/sound.json, Ambience).
 static func sound() -> Dictionary:
 	return _db()["sound"]
+
+
+## World lighting (data/lighting.json, SkyLight, WorldLighting).
+static func lighting() -> Dictionary:
+	return _db()["lighting"]
 
 
 ## Progression aids (data/discovery.json): inspect thoughts and the like.
@@ -933,6 +942,39 @@ static func _validate_sound(db: Dictionary, errors: Array[String]) -> void:
 	for st in sd.get("fire", {}).get("stage_gain", {}):
 		if not FIRE_STAGES.has(st):
 			errors.append("sound.json fire: unknown stage '%s'" % st)
+
+
+## World lighting (data/lighting.json): sections present, keys in rising
+## sun elevation with every colour and number, a moon cycle above zero.
+static func _validate_lighting(db: Dictionary, errors: Array[String]) -> void:
+	var lt: Dictionary = db["lighting"]
+	for sec in ["sun", "moon", "night", "fog", "keys"]:
+		if not lt.has(sec):
+			errors.append("lighting.json: missing section '%s'" % sec)
+			return
+	for k in ["latitude_deg", "declination_deg", "noon_hour"]:
+		if not lt["sun"].has(k):
+			errors.append("lighting.json sun: missing '%s'" % k)
+	if float(lt["moon"].get("cycle_days", 0.0)) <= 0.0:
+		errors.append("lighting.json moon: cycle_days must be above 0")
+	var keys: Array = lt["keys"]
+	if keys.size() < 2:
+		errors.append("lighting.json: needs at least 2 keys")
+	var last := -INF
+	for key in keys:
+		var e := float(key.get("elev", NAN))
+		if is_nan(e) or e <= last:
+			errors.append("lighting.json keys: 'elev' must rise from key to key")
+		last = e
+		for c in ["sky_top", "sky_horizon", "ground", "sun", "ambient", "fog"]:
+			if not (key.get(c) is Array and (key[c] as Array).size() == 3):
+				errors.append("lighting.json key %s: '%s' must be 3 numbers" % [str(e), c])
+		for f in ["sun_energy", "ambient_energy", "fog_energy", "stars"]:
+			if not key.has(f):
+				errors.append("lighting.json key %s: missing '%s'" % [str(e), f])
+	var mh: Array = lt["fog"].get("mist_hours", [])
+	if mh.size() != 3 or not (float(mh[0]) < float(mh[1]) and float(mh[1]) < float(mh[2])):
+		errors.append("lighting.json fog: mist_hours must be 3 rising hours")
 
 
 static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:

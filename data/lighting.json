@@ -1,0 +1,46 @@
+{
+	"_note": "World lighting (WorldLighting, SkyLight). Look only: nothing here changes gameplay. Colours are sRGB 0-1. 'keys' are looks at a sun elevation in degrees (negative below the horizon); the look between two keys is blended. Latitude and declination set the sun's path: declination is the seasons hook (world generation phase 2 will move it through the year). The moon goes round its phases once a month, a third of a 28-day season (Block).",
+	"sun": {
+		"latitude_deg": 45.0,
+		"declination_deg": 2.8,
+		"noon_hour": 12.5,
+		"disc_size": 1.0
+	},
+	"moon": {
+		"cycle_days": 9.3333,
+		"start_phase": 0.3,
+		"color": [0.62, 0.72, 1.0],
+		"energy": 0.16,
+		"ambient": 0.10,
+		"disc_size": 1.0
+	},
+	"night": {
+		"stars": 1.0,
+		"min_ambient": 0.035,
+		"brightness_span": [0.4, 1.8]
+	},
+	"fog": {
+		"density_per_view": 1.25,
+		"sun_scatter": 0.15,
+		"aerial_perspective": 0.6,
+		"sky_affect": 0.5,
+		"mist_hours": [3.5, 6.5, 9.5],
+		"mist_density": 0.02,
+		"mist_above_m": 2.0
+	},
+	"exposure": 1.0,
+	"keys": [
+		{"elev": -18.0, "sky_top": [0.012, 0.018, 0.040], "sky_horizon": [0.040, 0.050, 0.085], "ground": [0.015, 0.016, 0.020],
+			"sun": [1.0, 0.45, 0.25], "sun_energy": 0.0, "ambient": [0.40, 0.48, 0.70], "ambient_energy": 0.0, "fog": [0.030, 0.038, 0.062], "fog_energy": 1.0, "stars": 1.0},
+		{"elev": -8.0, "sky_top": [0.050, 0.085, 0.190], "sky_horizon": [0.210, 0.190, 0.270], "ground": [0.040, 0.040, 0.050],
+			"sun": [1.0, 0.45, 0.25], "sun_energy": 0.0, "ambient": [0.45, 0.52, 0.75], "ambient_energy": 0.10, "fog": [0.090, 0.100, 0.150], "fog_energy": 1.0, "stars": 0.5},
+		{"elev": -2.0, "sky_top": [0.160, 0.250, 0.460], "sky_horizon": [0.780, 0.520, 0.380], "ground": [0.100, 0.090, 0.090],
+			"sun": [1.0, 0.45, 0.25], "sun_energy": 0.0, "ambient": [0.60, 0.58, 0.72], "ambient_energy": 0.28, "fog": [0.360, 0.330, 0.360], "fog_energy": 1.0, "stars": 0.05},
+		{"elev": 3.0, "sky_top": [0.290, 0.430, 0.700], "sky_horizon": [0.950, 0.680, 0.460], "ground": [0.200, 0.180, 0.160],
+			"sun": [1.0, 0.60, 0.34], "sun_energy": 0.85, "ambient": [0.80, 0.72, 0.70], "ambient_energy": 0.45, "fog": [0.700, 0.630, 0.570], "fog_energy": 1.0, "stars": 0.0},
+		{"elev": 12.0, "sky_top": [0.330, 0.510, 0.790], "sky_horizon": [0.780, 0.780, 0.760], "ground": [0.300, 0.290, 0.270],
+			"sun": [1.0, 0.86, 0.68], "sun_energy": 1.25, "ambient": [0.82, 0.85, 0.92], "ambient_energy": 0.60, "fog": [0.740, 0.770, 0.800], "fog_energy": 1.0, "stars": 0.0},
+		{"elev": 35.0, "sky_top": [0.300, 0.500, 0.820], "sky_horizon": [0.700, 0.780, 0.860], "ground": [0.330, 0.320, 0.300],
+			"sun": [1.0, 0.96, 0.90], "sun_energy": 1.45, "ambient": [0.80, 0.86, 0.96], "ambient_energy": 0.70, "fog": [0.700, 0.760, 0.830], "fog_energy": 1.0, "stars": 0.0}
+	]
+}
