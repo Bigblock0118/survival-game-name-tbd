@@ -373,7 +373,8 @@ func _test_textures() -> void:
 	var flat := func(_look: Array) -> Material: return StandardMaterial3D.new()
 	for tid in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "hammerstone",
 			"stone_hand_axe", "hafted_stone_axe", "stone_knife", "tongs", "fire_drill", "bow_drill",
-			"wooden_mallet", "club", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush"]:
+			"wooden_mallet", "club", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush",
+			"stone_tipped_spear", "bow", "spear_thrower", "bone_awl", "bone_needle", "pressure_flaker", "chert_flake", "mussel_shell", "pyrite"]:
 		var hm := HeldModels.build(tid, flat)
 		if hm == null or hm.get_child_count() == 0:
 			bad_models.append(tid)
@@ -402,7 +403,7 @@ func _test_textures() -> void:
 	check(flat_pieces.is_empty(), "mortar, bark box and storage pit are drawn with textures")
 	# Traps and the food, pelts and hides on a drying rack are textured too.
 	var tex_bad: Array[String] = []
-	for kind in ["snare", "deadfall", "fish_trap", "gorge_line"]:
+	for kind in ["snare", "deadfall", "fish_trap", "gorge_line", "fishing_net", "pit_cover"]:
 		var tid := em.add({"type": "trap", "kind": kind, "pos": Vector3.ZERO, "stack": {"item": kind}, "kept": [], "catch": "hare" if kind == "snare" else ""})
 		var tn: Node3D = ev._nodes.get(tid)
 		var tb: MeshInstance3D = null
@@ -5569,6 +5570,57 @@ func _test_map_answers(me: Vector3) -> void:
 	tick(5000)
 	r = authority.request_map_touch(1)
 	check(not r.get("ok", true), "a slab map can't be touched up (it doesn't age)")
+	# Q72 (Block): the slab and bound maps draw worn trails; stone and bark don't.
+	check((Maps.tier_cfg("map_slab")["records"] as Array).has("trails") and (Maps.tier_cfg("map_bound")["records"] as Array).has("trails")
+		and not (Maps.tier_cfg("map_bark")["records"] as Array).has("trails") and not (Maps.tier_cfg("map_stone")["records"] as Array).has("trails"),
+		"only the slab and bound maps record worn trails")
+	_clear_inv()
+	var kept_wear: Dictionary = (authority.trails["wear"] as Dictionary).duplicate(true)
+	var bare_w := Trails.stage_at("bare")
+	var hard_w := Trails.stage_at("packed")
+	for i in 14:
+		authority.trails["wear"][Vector2i(floori(me.x) + 2 + i, floori(me.z) + 1)] = [hard_w + 5.0 if i < 7 else bare_w + 2.0, clock.hours]
+	authority.trails["wear"][Vector2i(floori(me.x) - 9, floori(me.z) - 9)] = [bare_w + 2.0, clock.hours]   # one worn column: not a trail
+	authority.trails["wear"][Vector2i(floori(me.x) - 3, floori(me.z) + 6)] = [Trails.stage_at("trodden") + 1.0, clock.hours]
+	authority.trails["wear"][Vector2i(floori(me.x) - 4, floori(me.z) + 6)] = [Trails.stage_at("trodden") + 1.0, clock.hours]
+	var slab2 := Quality.make_stack("map_slab")
+	authority.give_stack(1, slab2)
+	authority.give_stack(1, Quality.make_stack("chert_flake"))
+	_select("map_slab")
+	r = _mark_map()
+	var sv := Maps.view(authority, 1, Inventory.selected_addr(inv))
+	var tr: PackedByteArray = sv.get("tr", PackedByteArray())
+	var n_tr := 0
+	var n_hard := 0
+	for b in tr:
+		if b > 0:
+			n_tr += 1
+		if b == 2:
+			n_hard += 1
+	check(r.get("action", "") == "map_update" and tr.size() == int(sv["n"]) * int(sv["n"]) and n_tr >= 1 and n_tr <= 4 and n_hard >= 1,
+		"marking a slab map draws the worn trail in sight, packed ground heavier (%d squares, %d packed)" % [n_tr, n_hard])
+	var spg := Maps.current_page(Inventory.held(inv))
+	var lone := Maps.cell_of(spg, floori(me.x) - 9 + 0.5, floori(me.z) - 9 + 0.5)
+	var trod := Maps.cell_of(spg, floori(me.x) - 3 + 0.5, floori(me.z) + 6 + 0.5)
+	check(tr[lone.y * int(sv["n"]) + lone.x] == 0 and tr[trod.y * int(sv["n"]) + trod.x] == 0, "a single worn spot or merely trodden grass is not drawn as a trail")
+	authority.trails["wear"] = {}
+	r = _mark_map()
+	sv = Maps.view(authority, 1, Inventory.selected_addr(inv))
+	n_tr = 0
+	for b in (sv["tr"] as PackedByteArray):
+		if b > 0:
+			n_tr += 1
+	check(n_tr == 0, "a trail that has grown over drops off the map at the next marking")
+	for i in 14:
+		authority.trails["wear"][Vector2i(floori(me.x) + 2 + i, floori(me.z) + 1)] = [bare_w + 2.0, clock.hours]
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("map_bark"))
+	authority.give_stack(1, Quality.make_stack("chert_flake"))
+	_select("map_bark")
+	_mark_map()
+	sv = Maps.view(authority, 1, Inventory.selected_addr(inv))
+	check((sv.get("tr", PackedByteArray()) as PackedByteArray).is_empty(), "a bark map marked over the same trail shows none")
+	authority.trails["wear"] = kept_wear
 
 
 func _test_planks_and_frames(site: Vector3i) -> void:
@@ -7552,6 +7604,9 @@ func _coop_entity_mismatches(a: EntityManager, b: EntityManager) -> int:
 
 
 func _test_coop(site: Vector3i) -> void:
+	# main.gd draws the HUD for the local player, never a literal player 1 (a client would see the host's shelter).
+	var main_src := FileAccess.get_file_as_string("res://scripts/main.gd")
+	check(not main_src.is_empty() and not main_src.contains("authority.players[1]"), "main.gd reads its own player (local_pid), never a literal player 1")
 	print("-- co-op (M6 playtest)")
 	check(ReplicaAuthority.args_ok("request_swing", [{}]), "co-op: the host accepts a forwarded swing")
 	check(not ReplicaAuthority.args_ok("_die", ["x"]) and not ReplicaAuthority.args_ok("request_swing", [3])

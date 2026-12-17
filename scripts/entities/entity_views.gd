@@ -1012,7 +1012,9 @@ func _hive_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMa
 
 ## A set trap: a snare (stake and cord noose), a deadfall (a flat stone
 ## propped on a figure-4 of sticks), a basket fish trap (woven withies with a
-## dark funnel mouth) or a gorge line (stake and line into the water). A
+## dark funnel mouth), a gorge line (stake and line into the water), a
+## fishing net (float line, mesh and sinkers) or a pit cover (stick lattice
+## under leaf litter). A
 ## catch lies beside it as the animal's carcass model.
 func _trap_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
 	var body: Material = null
@@ -1043,18 +1045,83 @@ func _trap_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMa
 			root.add_child(mouth)
 			root.add_child(_stick_between(Vector3(-0.44, -0.25, 0), Vector3(-0.44, 0.35, 0), 0.02, stick))
 		"fishing_net":
-			var b := BoxMesh.new()
-			b.size = Vector3(1.6, 0.03, 0.12)
-			mi.mesh = b
+			# A set net: a float line with birch-bark floats, knotted cord
+			# mesh hanging below it, stone sinkers along the foot.
+			var top := BoxMesh.new()
+			top.size = Vector3(1.6, 0.014, 0.014)
+			mi.mesh = top
 			mat.albedo_color = Color(0.62, 0.58, 0.44)
 			body = cord
+			var drop := 0.5
+			var foot := MeshInstance3D.new()
+			var fm := BoxMesh.new()
+			fm.size = Vector3(1.6, 0.012, 0.012)
+			foot.mesh = fm
+			foot.position = Vector3(0, -drop, 0)
+			foot.material_override = cord
+			root.add_child(foot)
+			# Diamond mesh: crossing diagonals between float line and foot line.
+			var net_cord := _surf("surface.tinder", Color(0.55, 0.5, 0.4), Color(0.62, 0.58, 0.48), 12.0)
+			var cells := 16
+			var w := 1.6 / cells
+			for i in cells:
+				var x0 := -0.8 + w * i
+				# Each column of meshes zig-zags down: diamonds a cell wide.
+				for k in 4:
+					var y0 := -drop * k / 4.0
+					var y1 := -drop * (k + 1) / 4.0
+					var xa := x0 if k % 2 == 0 else x0 + w
+					var xb := x0 + w if k % 2 == 0 else x0
+					root.add_child(_stick_between(Vector3(xa, y0, 0), Vector3(xb, y1, 0), 0.003, net_cord))
+					root.add_child(_stick_between(Vector3(xb, y0, 0), Vector3(xa, y1, 0), 0.003, net_cord))
+			var float_bark := _surf("bark.birch", Color(0.84, 0.8, 0.7), Color(0.76, 0.73, 0.67), 8.0)
+			for i in 5:
+				var fl := MeshInstance3D.new()
+				var flm := CylinderMesh.new()
+				flm.top_radius = 0.028
+				flm.bottom_radius = 0.028
+				flm.height = 0.09
+				flm.radial_segments = 8
+				fl.mesh = flm
+				fl.rotation.z = PI * 0.5
+				fl.position = Vector3(-0.7 + 0.35 * i, 0.012, 0)
+				fl.material_override = float_bark
+				root.add_child(fl)
+			var sinker := _surf("surface.stone", Color(0.5, 0.48, 0.46), STONE_TINT, 6.0)
+			for i in 4:
+				var sk := MeshInstance3D.new()
+				var skm := SphereMesh.new()
+				skm.radius = 0.035
+				skm.height = 0.05
+				skm.radial_segments = 8
+				skm.rings = 4
+				sk.mesh = skm
+				sk.position = Vector3(-0.6 + 0.4 * i, -drop - 0.02, 0)
+				sk.material_override = sinker
+				root.add_child(sk)
 		"pit_cover":
-			var b := BoxMesh.new()
-			b.size = Vector3(1.0, 0.06, 1.0)
-			mi.mesh = b
-			mi.position = Vector3(0, -0.03, 0)
-			mat.albedo_color = Color(0.42, 0.33, 0.21)
-			body = stick
+			# A lattice of sticks laid over the pit mouth, hidden under a
+			# scatter of leaf litter.
+			var leaves := BoxMesh.new()
+			leaves.size = Vector3(0.96, 0.015, 0.96)
+			mi.mesh = leaves
+			mi.position = Vector3(0, -0.006, 0)
+			mat.albedo_color = Color(0.36, 0.3, 0.2)
+			body = _surf("surface.tinder", mat.albedo_color, Color(0.46, 0.38, 0.26), 3.0)
+			for i in 3:
+				var o := -0.32 + 0.32 * i
+				root.add_child(_stick_between(Vector3(-0.55, -0.028, o + 0.03 * (i - 1)), Vector3(0.55, -0.028, o - 0.04 * (i - 1)), 0.014, stick))
+				root.add_child(_stick_between(Vector3(o - 0.03, -0.05, -0.55), Vector3(o + 0.05, -0.05, 0.55), 0.014, stick))
+			var litter := _surf("surface.tinder", Color(0.45, 0.36, 0.22), Color(0.56, 0.44, 0.28), 5.0)
+			for i in 6:
+				var clump := MeshInstance3D.new()
+				var cm := BoxMesh.new()
+				cm.size = Vector3(0.22 + 0.05 * (i % 3), 0.012, 0.16 + 0.04 * (i % 2))
+				clump.mesh = cm
+				clump.position = Vector3(-0.3 + 0.3 * (i % 3) + 0.05 * (i % 2), 0.008 + 0.002 * i, -0.2 + 0.4 * (i / 3) + 0.06 * (i % 3 - 1))
+				clump.rotation.y = 0.5 * i
+				clump.material_override = litter
+				root.add_child(clump)
 		"deadfall":
 			var b := BoxMesh.new()
 			b.size = Vector3(0.4, 0.08, 0.3)
