@@ -10,8 +10,9 @@ class_name Shelters
 ##   doors and shutters seal; open ones don't), at most room_max_m across and
 ##   ceiling_max_m high. A spot with nothing that covers (`VoxelDefs.covers`)
 ##   within ceiling_max_m above it is open sky: the fill stops there, and each
-##   gap to the sky is an opening (a gap of up to blocks_per_opening blocks
-##   counts once, a bigger one once per blocks_per_opening blocks).
+##   gap to the sky is an opening (decided by Block, question 81: a gap of up
+##   to blocks_per_opening blocks, a doorway, counts once, a bigger one once
+##   per blocks_per_opening blocks).
 ## - Classes: none (open sky overhead); covered (a roof overhead); partial (a
 ##   roof and walls on 3+ sides); shelter (a closed room with at most
 ##   openings_max openings); solid shelter (a shelter whose walls and roof keep
@@ -19,8 +20,9 @@ class_name Shelters
 ##   openings, falls back to covered or partial.
 ## - How well a room keeps heat in: the mean insulation of the blocks walling
 ##   and roofing it (blocks.json `insulation`), each placed piece scaled by its
-##   quality and its wood's condition (green wood keeps less), less
-##   opening_cost per opening.
+##   quality and its wood's condition (green wood keeps less); a wall two
+##   blocks thick adds thick_share of the second block's (Block, question 90);
+##   less opening_cost per opening.
 ## - Warmth: covered_c, partial_c, or shelter_c / solid_c scaled by that
 ##   insulation. A burning fire inside a closed room adds to it (fire_boost),
 ##   spread over the room: a room bigger than heat_easy_m square needs more
@@ -125,6 +127,7 @@ static func room_at(world: VoxelWorld, start: Vector3i) -> Dictionary:
 	var ceil_m := int(c["ceiling_max_m"])
 	var span := int(c["room_max_m"])
 	var per_open := maxi(1, int(c["blocks_per_opening"]))
+	var thick := float(c.get("thick_share", 0.0))
 	var limit := span * span * ceil_m
 	if _seals(world, start.x, start.y, start.z):
 		start += Vector3i.UP
@@ -151,7 +154,7 @@ static func room_at(world: VoxelWorld, start: Vector3i) -> Dictionary:
 				continue
 			if _seals(world, n.x, n.y, n.z):
 				if d != Vector3i.DOWN:   # the floor doesn't count as wall or roof
-					ins_sum += block_insulation(world, n)
+					ins_sum += wall_insulation(world, n, d, thick)
 					ins_n += 1
 				continue
 			if not _roofed(world, n, ceil_m):
@@ -193,6 +196,19 @@ static func room_at(world: VoxelWorld, start: Vector3i) -> Dictionary:
 	return {"closed": closed, "too_big": too_big, "cells": interior.size(), "area": cols.size(),
 		"width": hi.x - lo.x + 1, "depth": hi.z - lo.z + 1, "ceiling": hi.y - lo.y + 1,
 		"openings": openings, "insulation": ins, "interior": interior}
+
+
+## How well the wall or roof block n (reached going d from the room) keeps
+## heat in. A wall two blocks thick (decided by Block, question 90) adds
+## thick_share of the second block's insulation, up to 1.
+static func wall_insulation(world: VoxelWorld, n: Vector3i, d: Vector3i, thick: float) -> float:
+	var v := block_insulation(world, n)
+	if thick <= 0.0 or d.y != 0:
+		return v
+	var o := n + d
+	if world.in_bounds_block(o.x, o.y, o.z) and _seals(world, o.x, o.y, o.z):
+		v = minf(1.0, v + thick * block_insulation(world, o))
+	return v
 
 
 ## How well the block at b keeps heat in: its type's insulation, scaled by
@@ -312,7 +328,7 @@ static func next_tier(cls: String, walls: int, room: Dictionary = {}) -> Array[S
 			out.append("Room at most %s across, ceiling at most %s; up to %s across heats normally from one fire" % [
 				Units.length(span, 0), Units.length(ceil_m, 0), Units.length(easy, 0)])
 		"shelter":
-			out.append("Solid shelter: walls and roof that keep heat in better (now %d%%, needs %d%%): earth, sod and stone, or pieces of higher quality and seasoned wood" % [
+			out.append("Solid shelter: walls and roof that keep heat in better (now %d%%, needs %d%%): earth, sod and stone, walls two blocks thick, or pieces of higher quality and seasoned wood" % [
 				roundi(float(room.get("insulation", 0.0)) * 100.0), roundi(float(c["solid_min"]) * 100.0)])
 	return out
 
