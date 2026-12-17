@@ -2840,6 +2840,11 @@ func _test_hud() -> void:
 	Units.set_imperial(false, false)
 	var v := Survival.new_vitals()
 	var need := Survival.comfort_c(v)
+	check(HUD.load_text(12.44, 1.0, true, 30.0) == "Load 12.4 kg / 30 kg  (light)", "the load bar's label shows the exact weight and the heaviest load (Q2)")
+	Units.set_imperial(true, false)
+	check(HUD.load_text(10.0, 0.8, false, 30.0).begins_with("Load 22.0 lb / 66 lb") and HUD.load_text(10.0, 0.8, false, 30.0).contains("no sprint"),
+		"the load label follows the units setting (%s)" % HUD.load_text(10.0, 0.8, false, 30.0))
+	Units.set_imperial(false, false)
 	var cold := HudStatus.badges(v, need - 5.0, {})
 	check(cold.size() == 1 and str(cold[0][0]) == "Losing heat" and str(cold[0][2]).contains(Units.temp(need, 0)),
 		"felt air below what you need shows a Losing heat badge with the needed temperature (%s)" % str(cold))
