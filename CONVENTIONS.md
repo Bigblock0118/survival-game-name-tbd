@@ -66,8 +66,19 @@ when this file and they disagree, they win. Keep this file in step with them
 
 ## Workflow
 
-- Never commit to `main`. One system per branch, merged by pull request after
-  review.
+- Never commit to `main`, push to `main`, or merge into it. One system per
+  branch, merged by pull request after review. The git hooks in `.githooks`
+  refuse these; never get round them (`--no-verify`, `git -c`, changing
+  `core.hooksPath`) and never change `git config --global`.
+- Before fixing a bug, confirm the cause: grep for the function you think is
+  missing or wrong (`git grep -n "func color" -- scripts`). A fix built on a
+  wrong guess broke `main` once (a duplicate `GameData.color` with a parse
+  error, when `ItemDefs.color` already existed).
+- Only commit the files the task needs. Never add notes, logs, push scripts,
+  instructions or helper scripts to the repository; keep scratch files
+  outside it. The pre-commit hook refuses new top-level files and `*.log`.
+- If the smoke test can't run (Godot not found), stop and tell the person;
+  don't commit.
 - Before committing, run (all must pass):
   ```
   godot --headless --path . --import

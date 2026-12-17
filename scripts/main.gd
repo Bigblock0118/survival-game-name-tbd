@@ -3,8 +3,6 @@ extends Node3D
 ## handles global keys (pause, saves, quality presets, benchmark, debug time).
 
 const WORLD_SEED := 20261215
-const AUTOSAVE_SECONDS := 300.0
-const QUALITY_NAMES := ["Low", "Medium", "High"]
 
 var clock: GameClock
 var world: VoxelWorld
@@ -38,13 +36,17 @@ var remote_players: RemotePlayers
 var coop_panel: CoopPanel
 var local_pid := 1
 var _menu_open := false
+var ambience: Ambience
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	GameSettings.apply_audio()
+	GameSettings.apply_window(get_window())
 	_build_environment()
 	hud = HUD.new()
 	add_child(hud)
+	hud.options.changed.connect(_option_changed)
 	hud.resume_pressed.connect(func(): _set_paused(false))
 	hud.save_pressed.connect(_quicksave)
 	hud.load_pressed.connect(_quickload)
@@ -90,6 +92,9 @@ func _start_world() -> void:
 	player.position = spawn
 	player.yaw = PI * 0.5
 	player._apply_look()
+	ambience = Ambience.new()
+	add_child(ambience)
+	ambience.setup(authority, local_pid)
 	var grass_view := TallGrassView.new()
 	grass_view.setup(world, authority, player)
 	_pausable(grass_view)
@@ -119,14 +124,20 @@ func _start_world() -> void:
 	player.workpiece_opened.connect(_open_workpiece)
 	player.storage_opened.connect(_open_storage)
 	_start_net(launch)
-	apply_quality(quality)
+	apply_graphics()
 	hud.message("Early spring, day 1. You have nothing. F1 shows the controls, Tab opens the inventory, G the field guide.", 10.0)
-	hud.message("Look for fallen sticks under the trees, stones along the stream and chert nodules on the limestone hill to the east. G → \"Your first day\" walks you through the first tools.", 14.0)
-	hud.message("Right-click a stick or nodule onto a rock, stump or the ground, then press E on it to choose what to make. F6 opens the debug menu (test kit, items, time).", 16.0)
-	hud.message("Nights are near freezing. Watch your body heat, water, food and rest (top left). Drink at the stream with E; Z sleeps.", 18.0)
+	if GameSettings.get_value("gameplay", "start_tips"):
+		_start_tips()
 	for e in GameData.errors():
 		hud.message("DATA ERROR: " + e, 30.0)
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+## The first-day tips (Options → Gameplay → Tips at the start).
+func _start_tips() -> void:
+	hud.message("Look for fallen sticks under the trees, stones along the stream and chert nodules on the limestone hill to the east. G → \"Your first day\" walks you through the first tools.", 14.0)
+	hud.message("Right-click a stick or nodule onto a rock, stump or the ground, then press E on it to choose what to make. F6 opens the debug menu (test kit, items, time).", 16.0)
+	hud.message("Nights are near freezing. Watch your body heat, water, food and rest (top left). Drink at the stream with E; Z sleeps.", 18.0)
 
 
 # --- co-op (M6 playtest; NetSession does the networking) ---------------------
@@ -307,39 +318,51 @@ func _build_environment() -> void:
 
 
 func quality_name() -> String:
-	return QUALITY_NAMES[quality]
+	return GameSettings.preset_name()
 
 
-## Low: aimed at old/integrated GPUs. Medium: mid-range. High: your 4070 Ti.
-func apply_quality(q: int) -> void:
-	quality = q
+## F2 (debug): a graphics preset. Low: aimed at old/integrated GPUs. Medium:
+## mid-range. High: a recent card. `persist` false leaves the settings file.
+func apply_quality(q: int, persist := true) -> void:
+	GameSettings.use_preset(q, persist)
+	apply_graphics()
+
+
+## Apply every graphics option (GameSettings) to the scene.
+func apply_graphics() -> void:
+	quality = int(GameSettings.get_value("graphics", "preset"))
 	var vp := get_viewport()
-	var shadows := q > 0
-	match q:
-		0:
-			renderer.set_view_distance(96.0)
-			vp.msaa_3d = Viewport.MSAA_DISABLED
-			vp.scaling_3d_scale = 0.75
-			env.fog_density = 0.016
-			env.ssao_enabled = false
-		1:
-			renderer.set_view_distance(160.0)
-			vp.msaa_3d = Viewport.MSAA_2X
-			vp.scaling_3d_scale = 1.0
-			env.fog_density = 0.008
-			env.ssao_enabled = false
-			sun.directional_shadow_max_distance = 60.0
-		2:
-			renderer.set_view_distance(300.0)
-			vp.msaa_3d = Viewport.MSAA_4X
-			vp.scaling_3d_scale = 1.0
-			env.fog_density = 0.004
-			env.ssao_enabled = true
-			sun.directional_shadow_max_distance = 100.0
+	var view := float(GameSettings.get_value("graphics", "view_m"))
+	var shadows := bool(GameSettings.get_value("graphics", "shadows"))
+	renderer.set_view_distance(view)
+	vp.msaa_3d = GameSettings.msaa_mode(int(GameSettings.get_value("graphics", "msaa")))
+	vp.scaling_3d_scale = float(GameSettings.get_value("graphics", "render_scale")) / 100.0
+	env.fog_density = 1.25 / view   # 96 m: 0.013, 160 m: 0.008, 300 m: 0.004
+	env.ssao_enabled = bool(GameSettings.get_value("graphics", "ssao"))
+	sun.directional_shadow_max_distance = float(GameSettings.get_value("graphics", "shadow_m"))
 	sun.shadow_enabled = shadows
 	renderer.set_shadows(shadows)
 	views.set_shadows(shadows)
-	player.camera.far = renderer.view_distance + 20.0
+	player.camera.far = view + 20.0
+	player.camera.fov = float(GameSettings.get_value("graphics", "fov"))
+	GameSettings.apply_window(get_window())
+
+
+## An option changed in Esc → Options...
+func _option_changed(section: String, _key: String) -> void:
+	match section:
+		"graphics":
+			if renderer != null:
+				apply_graphics()
+		"sound":
+			GameSettings.apply_audio()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		GameSettings.apply_audio(false)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		GameSettings.apply_audio(true)
 
 
 ## Tab toggles the inventory. Godot uses Tab to move focus between buttons,
@@ -359,7 +382,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	match event.keycode:
 		KEY_ESCAPE:
-			if guide_panel.visible:
+			if hud.options_open():
+				hud.options.close()
+			elif guide_panel.visible:
 				_close_guide()
 			elif inv_panel.visible or debug_menu.visible or craft_panel.visible or map_panel.visible or coop_panel.visible:
 				_close_panels()
@@ -557,11 +582,14 @@ func _process(delta: float) -> void:
 	if not get_tree().paused:
 		authority.tick(delta)
 		_autosave_timer += delta
-		if _autosave_timer >= AUTOSAVE_SECONDS and not net.is_client():
+		var every := GameSettings.autosave_s()
+		if every > 0.0 and _autosave_timer >= every and not net.is_client():
 			_autosave_timer = 0.0
 			_save(SaveSystem.AUTOSAVE, "Autosaved")
 	_update_lighting()
 	_update_hud()
+	ambience.pid = local_pid
+	hud.set_captions(ambience.captions_text if GameSettings.get_value("accessibility", "captions") else "")
 	_structure_t -= delta
 	if _structure_t <= 0.0:
 		_structure_t = 0.5

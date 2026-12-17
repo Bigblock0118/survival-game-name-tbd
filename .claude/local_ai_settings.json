@@ -1,0 +1,35 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(git push origin main*)",
+      "Bash(git push origin HEAD:main*)",
+      "Bash(git push * main)",
+      "Bash(git push * main:*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(git config --global*)",
+      "Bash(git config core.hooksPath*)",
+      "Bash(git config --unset core.hooksPath*)",
+      "Bash(git -c *)",
+      "Bash(*--no-verify*)",
+      "Bash(git commit * -n *)",
+      "Bash(git reset --hard*)",
+      "Bash(git branch -D*)",
+      "Bash(git branch -d*)"
+    ],
+    "ask": [
+      "Bash(git push*)",
+      "Bash(git commit*)",
+      "Bash(git merge*)",
+      "Bash(git pull*)",
+      "Bash(git rebase*)",
+      "Bash(git checkout main*)",
+      "Bash(git switch main*)",
+      "Bash(git add -A*)",
+      "Bash(git add .*)",
+      "Bash(gh *)"
+    ]
+  }
+}

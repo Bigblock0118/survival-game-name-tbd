@@ -1,0 +1,252 @@
+class_name GameSettings
+## Player options (asked for by Block, playtest notes 2026-12-17; first
+## draft): graphics, sound, accessibility and gameplay. Like Units and UiScale
+## they are player settings in user://settings.cfg, never in the save, so they
+## carry across worlds and don't touch co-op state. Values live in Engine
+## metadata (see CLAUDE.md on static vars). Units and HUD size keep their own
+## classes (Units, UiScale); the options menu shows them under Accessibility.
+##
+## Reading: GameSettings.get_value("sound", "master"). Writing:
+## set_value(section, key, v, persist) clamps to the option's range; tests
+## pass persist = false so they never touch the player's settings file.
+
+const META := "game_settings"
+
+## The graphics presets (F2 cycles them). Choosing one sets every graphics
+## value below; changing any one afterwards makes the settings "Custom".
+const PRESET_NAMES := ["Low", "Medium", "High"]
+const PRESETS := [
+	{"view_m": 96, "shadows": false, "msaa": 0, "render_scale": 75, "ssao": false, "shadow_m": 40},
+	{"view_m": 160, "shadows": true, "msaa": 2, "render_scale": 100, "ssao": false, "shadow_m": 60},
+	{"view_m": 300, "shadows": true, "msaa": 4, "render_scale": 100, "ssao": true, "shadow_m": 100},
+]
+
+## Every option: [section, key, default, kind, choices or [min, max, step], label].
+## kind: "bool", "choice" (one of the listed values) or "range".
+const OPTIONS := [
+	["graphics", "preset", 1, "choice", [0, 1, 2, -1], "Preset"],
+	["graphics", "view_m", 160, "range", [64, 400, 16], "View distance"],
+	["graphics", "shadows", true, "bool", [], "Shadows"],
+	["graphics", "shadow_m", 60, "range", [20, 160, 10], "Shadow distance"],
+	["graphics", "msaa", 2, "choice", [0, 2, 4, 8], "Anti-aliasing"],
+	["graphics", "render_scale", 100, "range", [50, 100, 5], "Render scale"],
+	["graphics", "ssao", false, "bool", [], "Ambient occlusion"],
+	["graphics", "fov", 75, "range", [60, 100, 5], "Field of view"],
+	["graphics", "window", "windowed", "choice", ["windowed", "fullscreen", "borderless"], "Window"],
+	["graphics", "vsync", true, "bool", [], "V-Sync"],
+	["graphics", "max_fps", 0, "choice", [0, 30, 60, 90, 120, 144, 165, 240], "Frame limit"],
+	["sound", "master", 80, "range", [0, 100, 5], "Master volume"],
+	["sound", "effects", 100, "range", [0, 100, 5], "Effects"],
+	["sound", "ambient", 70, "range", [0, 100, 5], "Ambient"],
+	["sound", "mute_unfocused", true, "bool", [], "Mute when in the background"],
+	["accessibility", "mouse_sens", 100, "range", [20, 300, 10], "Mouse sensitivity"],
+	["accessibility", "invert_y", false, "bool", [], "Invert mouse Y"],
+	["accessibility", "captions", false, "bool", [], "Sound captions"],
+	["accessibility", "message_s", 100, "range", [50, 300, 25], "Message time"],
+	["gameplay", "autosave_min", 5, "choice", [0, 2, 5, 10, 15], "Autosave"],
+	["gameplay", "start_tips", true, "bool", [], "Tips at the start"],
+]
+
+## Audio buses made at startup (under Master): effects (swings, hits) and ambient.
+const BUS_EFFECTS := "Effects"
+const BUS_AMBIENT := "Ambient"
+
+
+static func option(section: String, key: String) -> Array:
+	for o in OPTIONS:
+		if o[0] == section and o[1] == key:
+			return o
+	return []
+
+
+static func _values() -> Dictionary:
+	if not Engine.has_meta(META):
+		var vals := {}
+		var cf := ConfigFile.new()
+		var loaded := cf.load(Units.SETTINGS_PATH) == OK
+		for o in OPTIONS:
+			var k := "%s/%s" % [o[0], o[1]]
+			vals[k] = o[2]
+			if loaded and cf.has_section_key(o[0], o[1]):
+				vals[k] = _fit(o, cf.get_value(o[0], o[1]))
+		Engine.set_meta(META, vals)
+	return Engine.get_meta(META)
+
+
+## A value brought into the option's type and range (unknown choices fall
+## back to the default).
+static func _fit(o: Array, v: Variant) -> Variant:
+	match String(o[3]):
+		"bool":
+			return bool(v)
+		"range":
+			var r: Array = o[4]
+			var step := float(r[2])
+			var x := clampf(float(v), float(r[0]), float(r[1]))
+			return int(roundf(x / step) * step) if step >= 1.0 else x
+		"choice":
+			for c in o[4]:
+				if typeof(c) == typeof(v) and c == v:
+					return c
+				if typeof(c) == TYPE_INT and (typeof(v) == TYPE_FLOAT or typeof(v) == TYPE_INT) and int(v) == int(c):
+					return c
+			return o[2]
+	return v
+
+
+static func get_value(section: String, key: String) -> Variant:
+	var k := "%s/%s" % [section, key]
+	var vals := _values()
+	if vals.has(k):
+		return vals[k]
+	var o := option(section, key)
+	return o[2] if not o.is_empty() else null
+
+
+static func set_value(section: String, key: String, v: Variant, persist := true) -> void:
+	var o := option(section, key)
+	if o.is_empty():
+		return
+	var vals := _values()
+	vals["%s/%s" % [section, key]] = _fit(o, v)
+	# Changing a graphics value by hand makes the preset "Custom".
+	if section == "graphics" and key != "preset" and PRESETS[0].has(key):
+		var p := int(vals["graphics/preset"])
+		if p >= 0 and PRESETS[p].get(key) != vals["graphics/%s" % key]:
+			vals["graphics/preset"] = -1
+	if persist:
+		save()
+
+
+## Write every option to the settings file (keeping Units and HUD size).
+static func save() -> void:
+	var cf := ConfigFile.new()
+	cf.load(Units.SETTINGS_PATH)
+	var vals := _values()
+	for o in OPTIONS:
+		cf.set_value(o[0], o[1], vals["%s/%s" % [o[0], o[1]]])
+	cf.save(Units.SETTINGS_PATH)
+
+
+## Choose a graphics preset: sets every value it holds.
+static func use_preset(p: int, persist := true) -> void:
+	if p < 0 or p >= PRESETS.size():
+		return
+	var vals := _values()
+	for k in PRESETS[p]:
+		vals["graphics/%s" % k] = PRESETS[p][k]
+	vals["graphics/preset"] = p
+	if persist:
+		save()
+
+
+static func preset_name() -> String:
+	var p := int(get_value("graphics", "preset"))
+	return PRESET_NAMES[p] if p >= 0 and p < PRESET_NAMES.size() else "Custom"
+
+
+## Back to every default (tests use this with persist = false).
+static func reset(persist := true) -> void:
+	var vals := _values()
+	for o in OPTIONS:
+		vals["%s/%s" % [o[0], o[1]]] = o[2]
+	if persist:
+		save()
+
+
+## The text a value shows in the menu: "80%", "160 m", "On", "4x".
+static func value_text(section: String, key: String) -> String:
+	var v: Variant = get_value(section, key)
+	match "%s/%s" % [section, key]:
+		"graphics/preset":
+			return preset_name()
+		"graphics/view_m", "graphics/shadow_m":
+			return Units.length(float(v), 0)
+		"graphics/msaa":
+			return "Off" if int(v) == 0 else "%dx" % int(v)
+		"graphics/render_scale", "sound/master", "sound/effects", "sound/ambient", "accessibility/mouse_sens", "accessibility/message_s":
+			return "%d%%" % int(v)
+		"graphics/fov":
+			return "%d°" % int(v)
+		"graphics/window":
+			return String(v).capitalize()
+		"graphics/max_fps":
+			return "Off" if int(v) == 0 else "%d fps" % int(v)
+		"gameplay/autosave_min":
+			return "Off" if int(v) == 0 else "Every %d min" % int(v)
+	if typeof(v) == TYPE_BOOL:
+		return "On" if v else "Off"
+	return str(v)
+
+
+# --- sound -------------------------------------------------------------------
+
+## Linear 0-100 to decibels (0 is silent).
+static func volume_db(pct: float) -> float:
+	return -80.0 if pct <= 0.0 else linear_to_db(pct / 100.0)
+
+
+## Make the Effects and Ambient buses if they're missing, then set every
+## bus volume from the settings. `focused` false mutes all when the window is
+## in the background and that option is on.
+static func apply_audio(focused := true) -> void:
+	for nm in [BUS_EFFECTS, BUS_AMBIENT]:
+		if AudioServer.get_bus_index(nm) < 0:
+			AudioServer.add_bus()
+			var i := AudioServer.bus_count - 1
+			AudioServer.set_bus_name(i, nm)
+			AudioServer.set_bus_send(i, "Master")
+	var mute := not focused and bool(get_value("sound", "mute_unfocused"))
+	AudioServer.set_bus_volume_db(0, volume_db(float(get_value("sound", "master"))))
+	AudioServer.set_bus_mute(0, mute)
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(BUS_EFFECTS), volume_db(float(get_value("sound", "effects"))))
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(BUS_AMBIENT), volume_db(float(get_value("sound", "ambient"))))
+
+
+# --- graphics (the window part; main applies the rest to its scene) --------------
+
+static func apply_window(w: Window) -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if bool(get_value("graphics", "vsync")) else DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = int(get_value("graphics", "max_fps"))
+	if w == null or DisplayServer.get_name() == "headless":
+		return
+	match String(get_value("graphics", "window")):
+		"fullscreen":
+			w.mode = Window.MODE_EXCLUSIVE_FULLSCREEN
+		"borderless":
+			w.mode = Window.MODE_FULLSCREEN
+		_:
+			if w.mode == Window.MODE_FULLSCREEN or w.mode == Window.MODE_EXCLUSIVE_FULLSCREEN:
+				w.mode = Window.MODE_WINDOWED
+
+
+static func msaa_mode(x: int) -> Viewport.MSAA:
+	match x:
+		2:
+			return Viewport.MSAA_2X
+		4:
+			return Viewport.MSAA_4X
+		8:
+			return Viewport.MSAA_8X
+	return Viewport.MSAA_DISABLED
+
+
+# --- accessibility and gameplay ------------------------------------------------
+
+## Mouse look scale (1.0 = the old fixed sensitivity).
+static func mouse_scale() -> float:
+	return float(get_value("accessibility", "mouse_sens")) / 100.0
+
+
+static func invert_y() -> bool:
+	return bool(get_value("accessibility", "invert_y"))
+
+
+## How long HUD messages stay, as a multiplier.
+static func message_mult() -> float:
+	return float(get_value("accessibility", "message_s")) / 100.0
+
+
+## Autosave interval in seconds (0 = off).
+static func autosave_s() -> float:
+	return float(get_value("gameplay", "autosave_min")) * 60.0
