@@ -691,10 +691,10 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return request_eat(pid, addr)
 	if Workpieces.wants(item, target):
 		return Workpieces.place(self, pid, addr, target)
-	if target.get("kind", "") != "voxel":
-		return _fail(pid, "Aim at the ground or a block face.")
 	if Shapes.is_shape_item(item):
 		return Shapes.place(self, pid, addr, item, target)
+	if target.get("kind", "") != "voxel":
+		return _fail(pid, "Aim at the ground or a block face.")
 	if ItemDefs.places_block(item) >= 0:
 		return Digging.place_block(self, pid, addr, item, target)
 	if ItemDefs.places_cell(item) >= 0:
