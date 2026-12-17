@@ -61,7 +61,7 @@ static func build(e: Dictionary) -> Dictionary:
 # --- Shared pieces -----------------------------------------------------------
 
 ## A straight segment from a to b. Trunk segments use the gently tapered
-## trunk mesh (top 0.8 of the base), limb ends the strongly tapered branch
+## trunk mesh (top 0.9 of the base), limb ends the strongly tapered branch
 ## mesh (top 0.3), so a limb drawn as a chain of trunk segments ending in a
 ## branch segment narrows naturally to a twig.
 static func seg(t: Dictionary, a: Vector3, b: Vector3, thick: float, trunk: bool, tex = null) -> void:
@@ -87,9 +87,23 @@ static func seg(t: Dictionary, a: Vector3, b: Vector3, thick: float, trunk: bool
 ## foot. Returns nothing; the points are the stem's line.
 static func stem(t: Dictionary, pts: Array, r0: float, r1: float, tex = null, flare := 1.3) -> void:
 	var a: Vector3 = pts[0]
+	# Every segment of the stem carries its base radius, so the shader wraps
+	# them all with the same bark tiles (entity_textured.gdshader).
+	var tx: Color = t["bark_tex"] if tex == null else tex
+	if tx.r >= 0.0:
+		tx.a = r0
+	tex = tx
 	if flare > 1.0:
-		# Root flare: a short, wide collar where the trunk meets the ground.
-		seg(t, a, a + Vector3(0, r0 * 2.2, 0), r0 * flare, true, tex)
+		# Root flare: a short, wide collar where the trunk meets the ground,
+		# in stacked rings that each start where the last one's taper ended,
+		# so even a thick trunk shows no ledge on it.
+		var rings := 1
+		while r0 * flare * pow(0.9, rings) > r0 * 1.06 and rings < 4:
+			rings += 1
+		var ring_h := r0 * 2.2 / float(rings)
+		for k in rings:
+			var y0 := a + Vector3(0, ring_h * k, 0)
+			seg(t, y0, y0 + Vector3(0, ring_h, 0), r0 * flare * pow(0.9, k), true, tex)
 	var total := 0.0
 	for i in range(1, pts.size()):
 		total += (pts[i] as Vector3).distance_to(pts[i - 1])
@@ -98,7 +112,12 @@ static func stem(t: Dictionary, pts: Array, r0: float, r1: float, tex = null, fl
 		var p0: Vector3 = pts[i - 1]
 		var p1: Vector3 = pts[i]
 		var th := lerpf(r0, r1, run / maxf(total, 0.01))
-		seg(t, p0, p1, th, true, tex)
+		# Each segment but the last runs a little into the next, so a bend
+		# in a thick trunk shows no notch where the two meet.
+		var over := Vector3.ZERO
+		if i < pts.size() - 1:
+			over = (p1 - p0).normalized() * th * 0.6
+		seg(t, p0, p1 + over, th, true, tex)
 		run += p0.distance_to(p1)
 
 
