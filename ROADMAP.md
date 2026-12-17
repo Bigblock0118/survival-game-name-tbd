@@ -982,7 +982,7 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
 12. **Underground supports:** answered by Block (2026-12-16): **beams floor to ceiling on at least two sides with a cross-beam touching the ceiling, holding 2–8 blocks forward and back and 1–4 to either side by wood species, quality and condition** (see "Mining and cave-ins" under M8).
 13. **Block data:** answered by Block (2026-12-16): **16-bit block states from `data/blocks.json`, per-chunk palettes over the existing 1-byte arrays, and a sparse per-block data layer,** saved by name (see "Block storage that can grow" under "Code structure"). It lands before chunk streaming and M5.
 14. **Thin pieces:** answered by Block (2026-12-16): **thin shapes on the grid,** not entities: bark sheets and bedding as `floor_cover`, wattle and bark walls as `panel`, stake and withy fences as `fence` (see "Block storage that can grow" under "Code structure").
-15. **Torches:** what is a torch made from (a stick with birch bark, resin or fat?), how long does it burn, and what puts it out (water, and rain once weather exists)? Mullein stalks dipped in fat or resin are one decided kind (decided by Block); the rest is still open.
+15. **Torches:** what they are made from: answered by Block (2026-12-17): **three kinds, weak to strong:** a rolled birch bark torch (quick to make, short), a stick wrapped in bark or fibre with spruce pitch (medium), and fibre soaked in tallow (longest). Mullein stalks dipped in fat or resin are a fourth kind (decided by Block earlier). Still open: how long a torch burns, and what puts it out (water, and rain once weather exists).
 
 Raised by M3.1 (crafting depth):
 
