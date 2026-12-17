@@ -100,10 +100,13 @@ func generate(p_seed: int, threaded := true, near: Array = []) -> void:
 	chunks.clear()
 	remove_meta("grass_canopy")   # TallGrass shade, rebuilt from the new trees
 	remove_meta("grass_canopy_trees")
+	set_meta(Carvings.META, [])
 	gen = WorldGenerator.new(self, p_seed)
 	if near.is_empty() and (size_chunks.x - min_chunks.x) * (size_chunks.z - min_chunks.z) > 64 * 64 * 4:
 		near = [Vector3(256.0, 0.0, 256.0)]   # a big map: only around the start
 	gen.run(threaded, near.is_empty())
+	for r in gen.built_regions():
+		_place_carvings(r)   # regions run() made (all of them, with no `near`)
 	if not near.is_empty():
 		ensure_regions_near(near, keep_m, threaded)
 	_dirty.clear()
@@ -447,7 +450,17 @@ func _build_region(r: Vector2i, threaded: bool) -> void:
 				again.append(cc)
 	if not again.is_empty():
 		regenerate_columns(again)
+	_place_carvings(r)
 	region_built.emit(r, list)
+
+
+## Rock carvings on region r's outcrops (read from its blocks).
+func _place_carvings(r: Vector2i) -> void:
+	var ocs := PackedVector2Array()
+	for o in outcrops:
+		if floori(o.x / WorldGenerator.REGION) == r.x and floori(o.y / WorldGenerator.REGION) == r.y:
+			ocs.append(o)
+	Carvings.place_region(self, r, ocs)
 
 
 ## Make every chunk of column cc (the generator's workers write into them).
@@ -822,6 +835,9 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	snap["slope_first"] = t["slope_first"]
 	snap["slope_count"] = t["slope_count"]
 	snap["slopes"] = t["slopes"]
+	snap["quad_first"] = t["quad_first"]
+	snap["quad_count"] = t["quad_count"]
+	snap["quads"] = t["quads"]
 	snap["below_world"] = cc.y == 0
 	snap["tex"] = BlockTextures.mesh_table()   # read-only on the worker thread
 	return snap

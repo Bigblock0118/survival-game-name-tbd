@@ -39,8 +39,20 @@ static func run(t) -> void:
 		and WorldGenerator.river_level(5000) > 0,
 		"rivers keep dropping from north to south past the old map (%d, %d, %d, %d)" % [WorldGenerator.river_level(-2000),
 			WorldGenerator.river_level(0), WorldGenerator.river_level(3000), WorldGenerator.river_level(5000)])
-	t.check(WorldGenerator.tilt(-2000.0) > 4.0 and WorldGenerator.tilt(500.0) == 0.0 and WorldGenerator.tilt(4000.0) < -4.0,
+	t.check(WorldGenerator.tilt(-3000.0) > 4.0 and WorldGenerator.tilt(500.0) == 0.0 and WorldGenerator.tilt(4000.0) < -4.0,
 		"the land rises north of the first map and falls south of it, and the first map stays as it was")
+	var far_s := (WorldGenerator.SPAN_REGIONS + 2) * WorldGenerator.REGION
+	t.check(WorldGenerator.river_level(far_s) >= 4 and WorldGenerator.tilt(-far_s) < 20.0,
+		"out at the span's ends rivers stay above the map floor and the hills under its roof (river %d)" % WorldGenerator.river_level(far_s))
+	# Latitude (Block, questions 160 and 164): about 5 km each way, north
+	# colder, held at its ends past that while the land keeps going.
+	var lat_n := WorldGenerator.latitude_deg(-4000.0)
+	var lat_s := WorldGenerator.latitude_deg(5000.0)
+	t.check(absf(WorldGenerator.latitude_deg(512.0)) < 0.01 and lat_n > 0.0 and lat_s < 0.0
+		and WorldGenerator.latitude_deg(-7000.0) == WorldGenerator.latitude_deg(-6000.0)
+		and WorldGenerator.latitude_deg(-7000.0) > lat_n and WorldGenerator.latitude_deg(9000.0) == WorldGenerator.latitude_deg(8000.0)
+		and WorldGenerator.SPAN_REGIONS * WorldGenerator.REGION > WorldGenerator.LATITUDE_M + 2000,
+		"latitude is 0 at the start, rises north and falls south, and holds past 5 km where the land goes on (%.1f, %.1f)" % [lat_n, lat_s])
 	var n := w.gen._noises()
 	var rz := -300
 	var rx := floori(WorldGenerator.river_center(rz, seed, n["river"], -1))

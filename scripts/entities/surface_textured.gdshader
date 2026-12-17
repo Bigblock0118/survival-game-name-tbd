@@ -2,7 +2,7 @@
 // one texture-array layer projected from three sides in object space, so any
 // mesh gets texture without UVs. Grain runs along the object's Y axis (the
 // length of a rod). tint multiplies the texture; a layer below 0 shows the
-// flat colour instead.
+// flat colour instead. Vertex colours, where a mesh has them, multiply it.
 shader_type spatial;
 
 uniform sampler2DArray textures : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -30,5 +30,6 @@ void fragment() {
 			+ texture(textures, vec3(p.yx, layer)).rgb * w.z;
 		ALBEDO = c * tint.rgb;
 	}
+	ALBEDO *= COLOR.rgb;   // vertex colours (white when a mesh has none)
 	ROUGHNESS = 1.0;
 }

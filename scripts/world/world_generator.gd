@@ -23,12 +23,18 @@ const RIVER_VALLEY := 26.0
 const RIVER_TOP := 24           # river level at the north edge (z = 0)
 const RIVER_STEP := 128         # the river drops a block every this many blocks (first region)
 const RIVER_STEP_FAR := 256     # and every this many beyond it, so far valleys stay shallow
-const RIVER_STEP_OUT := 384     # and every this many north of z 0 and south of TILT_SOUTH
+const RIVER_STEP_OUT := 640     # and every this many north of z 0 and south of TILT_SOUTH
+                                # (rivers stay above the map floor out to SPAN_REGIONS)
 const TILT_SOUTH := 1024        # the first map's south edge: the land tilts beyond it
 ## Regions a new game opens on each side of region (0, 0) (VoxelWorld.set_span):
-## about 5 km each way, the latitude range (Block, question 160). What lies
-## beyond is open question 164.
-const SPAN_REGIONS := 10
+## about 8 km each way: latitude runs about 5 km (Block, question 160) and the
+## land keeps going past it with the climate held at its ends (Block, question
+## 164); about 8 km is where single-precision positions start to show.
+const SPAN_REGIONS := 16
+## Latitude (Block, questions 160 and 164): degrees north of the start band,
+## changing LAT_DEG_PER_KM per km north (-z), held beyond LATITUDE_M.
+const LATITUDE_M := 5000.0
+const LAT_DEG_PER_KM := 5.0
 const STREAM_RISE := 22         # a stream may rise a block every this many blocks upstream
 const POND_CELL := 128
 const SPRING_RADIUS := 2.5      # the pool a stream rises from
@@ -207,6 +213,14 @@ static func tilt(z: float) -> float:
 	return 0.0
 
 
+## Degrees north of the start band at z (north is -z), 0 in the middle of the
+## first 1024 m map: about 5 km each way,
+## held at its ends beyond that (Block, questions 160 and 164). Climate's
+## `latitude_at` reads this. Static, so workers can call it.
+static func latitude_deg(z: float) -> float:
+	return clampf(TILT_SOUTH * 0.5 - z, -LATITUDE_M, LATITUDE_M) / 1000.0 * LAT_DEG_PER_KM
+
+
 ## Stable keys for the water network's pieces, used to salt placement so a
 ## piece's cobbles and plants don't depend on the order the network was
 ## built in (regions on demand). Distinct for pieces in the same place.
@@ -310,6 +324,10 @@ func region_in_map(r: Vector2i) -> bool:
 ## The region of chunk column cc.
 static func region_of_column(cc: Vector2i) -> Vector2i:
 	return Vector2i(floori(cc.x * VoxelDefs.CHUNK / float(REGION)), floori(cc.y * VoxelDefs.CHUNK / float(REGION)))
+
+## The regions made so far, in the order they were made.
+func built_regions() -> Array:
+	return _built.keys()
 
 
 func is_built(r: Vector2i) -> bool:
