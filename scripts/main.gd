@@ -70,6 +70,10 @@ func _pausable(n: Node) -> Node:
 func _start_world() -> void:
 	clock = _pausable(GameClock.new())
 	world = _pausable(VoxelWorld.new())
+	# The map past the first 1024 m (world generation phase 2): regions open
+	# on every side of the start (WorldGenerator.SPAN_REGIONS).
+	var span := WorldGenerator.SPAN_REGIONS
+	world.set_span(span, span, span, span)
 	# Only the regions around the start are made now; the rest are made as
 	# players come near (world generation phase 2, regions on demand).
 	world.generate(WORLD_SEED, true, [SPAWN_HINT])

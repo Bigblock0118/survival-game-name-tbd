@@ -110,7 +110,7 @@ static func _site_near(a: GameAuthority, e: Dictionary, r: float) -> Vector3:
 		var d := 0.8 + _roll(e, a.clock.hours, 7 + t) * maxf(0.0, r - 0.8)
 		var x := floori(p.x + cos(ang) * d)
 		var z := floori(p.z + sin(ang) * d)
-		if Vector2i(x, z) == Vector2i(px, pz) or x < 1 or z < 1 or x >= w.size_blocks.x - 1 or z >= w.size_blocks.z - 1:
+		if Vector2i(x, z) == Vector2i(px, pz) or not w.in_map_xz(x - 1, z - 1) or not w.in_map_xz(x + 1, z + 1):
 			continue
 		var top := _top(w, x, z)
 		if Trails.holds(a, Vector2i(x, z)):

@@ -18,6 +18,9 @@ var water_material: ShaderMaterial
 ## Chunk columns filled from the generator per frame at most (see _dispatch).
 const FILL_BUDGET := 2
 var _flow_seed := -1              # world seed the flow map was built for
+var _flow_cols := -1              # world.columns.size() then (new regions change it)
+var _flow_origin := Vector2i.ZERO # the flow window's north-west corner
+const FLOW_WIN := 1024            # metres across the flow window (a multiple of 128)
 var view_distance := 160.0
 var upload_budget := 24          # meshes uploaded per frame
 var max_in_flight := WorkerThreads.count()   # 1 while the debugger is attached
@@ -55,40 +58,60 @@ func _init(w: VoxelWorld) -> void:
 	water_material = ShaderMaterial.new()
 	water_material.shader = load(WATER_SHADER)
 	water_material.set_shader_parameter("flow_max", FLOW_MAX)
-	refresh_flow()
+	refresh_flow(Vector3(512.0, 0.0, 512.0))
 
 
-## Upload the world's current as a flow map for the water shader. Rebuilt
-## when the world is generated from another seed (a load can do that).
-func refresh_flow() -> void:
-	var w := world.size_blocks.x
-	var d := world.size_blocks.z
+## Upload the world's current as a flow map for the water shader: a
+## window of FLOW_WIN metres around `center` (the map no longer has a fixed
+## size, world generation phase 2). Rebuilt when the focus leaves the middle
+## of the window, when new column data is made (regions built on demand)
+## or when the world is generated from another seed.
+func refresh_flow(center := Vector3.ZERO) -> void:
+	var w := FLOW_WIN
+	var d := FLOW_WIN
 	_flow_seed = world.world_seed
+	_flow_cols = world.columns.size()
+	var ox := floori((center.x - FLOW_WIN * 0.5) / 128.0) * 128
+	var oz := floori((center.z - FLOW_WIN * 0.5) / 128.0) * 128
+	_flow_origin = Vector2i(ox, oz)
 	if not world.has_column_data():
 		return
 	var bytes := PackedByteArray()
 	bytes.resize(w * d * 2)
 	bytes.fill(128)   # still water where no column is loaded
-	for cc in world.columns:
-		var fl: PackedVector2Array = world.columns[cc][2]
-		var x0: int = cc.x * 16
-		var z0: int = cc.y * 16
-		if x0 < 0 or z0 < 0 or x0 >= w or z0 >= d:
-			continue
-		for lz in 16:
-			for lx in 16:
-				var f := fl[lx + lz * 16]
-				var i := ((x0 + lx) + (z0 + lz) * w) * 2
-				bytes[i] = clampi(int(round((0.5 + f.x / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
-				bytes[i + 1] = clampi(int(round((0.5 + f.y / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
+	for cz in range(oz >> 4, (oz + d) >> 4):
+		for cx in range(ox >> 4, (ox + w) >> 4):
+			var col = world.columns.get(Vector2i(cx, cz))
+			if col == null:
+				continue
+			var fl: PackedVector2Array = col[2]
+			var x0: int = cx * 16 - ox
+			var z0: int = cz * 16 - oz
+			for lz in 16:
+				for lx in 16:
+					var f := fl[lx + lz * 16]
+					var i := ((x0 + lx) + (z0 + lz) * w) * 2
+					bytes[i] = clampi(int(round((0.5 + f.x / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
+					bytes[i + 1] = clampi(int(round((0.5 + f.y / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
 	var img := Image.create_from_data(w, d, false, Image.FORMAT_RG8, bytes)
 	water_material.set_shader_parameter("flow", ImageTexture.create_from_image(img))
 	water_material.set_shader_parameter("world_size", Vector2(w, d))
+	water_material.set_shader_parameter("flow_origin", Vector2(ox, oz))
+
+
+func _flow_stale(p: Vector3) -> bool:
+	if _flow_seed != world.world_seed or _flow_cols != world.columns.size():
+		return true
+	var c := Vector2(_flow_origin) + Vector2(FLOW_WIN, FLOW_WIN) * 0.5
+	return absf(p.x - c.x) > FLOW_WIN * 0.25 or absf(p.z - c.y) > FLOW_WIN * 0.25
 
 
 func _process(_delta: float) -> void:
-	if _flow_seed != world.world_seed:
-		refresh_flow()
+	var fp := Vector3(512.0, 0.0, 512.0)   # no focus (tests): the first 1024 m map
+	if focus_node != null and is_instance_valid(focus_node):
+		fp = focus_node.global_position
+	if _flow_stale(fp):
+		refresh_flow(fp)
 	if focus_node != null and is_instance_valid(focus_node):
 		stream_around(focus_node.global_position)
 	_collect_dirty()
@@ -136,7 +159,7 @@ func stream_around(p: Vector3) -> void:
 		for dx in range(-r, r + 1):
 			var cx := col.x + dx
 			var cz := col.y + dz
-			if cx < 0 or cz < 0 or cx >= world.size_chunks.x or cz >= world.size_chunks.z:
+			if not world.in_map_column(cx, cz):
 				continue
 			for cy in world.size_chunks.y:
 				var cc := Vector3i(cx, cy, cz)

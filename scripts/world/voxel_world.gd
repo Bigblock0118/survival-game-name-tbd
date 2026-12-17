@@ -8,6 +8,14 @@ const SIZE_CHUNKS := Vector3i(64, 8, 64)   # 1024 x 128 x 1024 blocks (world gen
 
 var size_chunks := SIZE_CHUNKS
 var size_blocks := SIZE_CHUNKS * VoxelDefs.CHUNK
+## The map's west and north edges (world generation phase 2, step 3): chunk
+## and block coordinates run from min_chunks / min_blocks (0 or negative) up
+## to size_chunks / size_blocks (exclusive). The default is the 1024 m map
+## from 0; `set_span` opens regions on every side of region (0, 0), where the
+## game starts, so x and z can be negative: use floori and >> on them, never
+## int() or / on a coordinate.
+var min_chunks := Vector3i.ZERO
+var min_blocks := Vector3i.ZERO
 var world_seed := 1
 ## A region was made (world generation phase 2): its generated entities,
 ## for the entity manager (main adds copies, GeneratedEntities.add_region).
@@ -91,18 +99,19 @@ func generate(p_seed: int, threaded := true, near: Array = []) -> void:
 	_uniform[VoxelDefs.AIR] = _air
 	chunks.clear()
 	remove_meta("grass_canopy")   # TallGrass shade, rebuilt from the new trees
+	remove_meta("grass_canopy_trees")
 	set_meta(Carvings.META, [])
 	gen = WorldGenerator.new(self, p_seed)
+	if near.is_empty() and (size_chunks.x - min_chunks.x) * (size_chunks.z - min_chunks.z) > 64 * 64 * 4:
+		near = [Vector3(256.0, 0.0, 256.0)]   # a big map: only around the start
 	gen.run(threaded, near.is_empty())
 	for r in gen.built_regions():
 		_place_carvings(r)   # regions run() made (all of them, with no `near`)
 	if not near.is_empty():
 		ensure_regions_near(near, keep_m, threaded)
 	_dirty.clear()
-	for cy in size_chunks.y:
-		for cz in size_chunks.z:
-			for cx in size_chunks.x:
-				_dirty[Vector3i(cx, cy, cz)] = true
+	for c in chunks.keys():
+		_dirty[c] = true
 
 
 ## Put the given chunk columns back to generator output and mark them (and
@@ -191,9 +200,10 @@ func prefill(cols: Array) -> void:
 ## map); on all threads, or one column at a time on this one.
 func fill_all(threaded := true) -> void:
 	var all: Array = []
-	for cz in size_chunks.z:
-		for cx in size_chunks.x:
-			all.append(Vector2i(cx, cz))
+	for cz in range(min_chunks.z, size_chunks.z):
+		for cx in range(min_chunks.x, size_chunks.x):
+			if gen == null or gen.is_built(WorldGenerator.region_of_column(Vector2i(cx, cz))):
+				all.append(Vector2i(cx, cz))
 	if threaded:
 		prefill(all)
 		return
@@ -221,7 +231,7 @@ func columns_near(p: Vector3, r: float) -> Array:
 	for dz in range(-n, n + 1):
 		for dx in range(-n, n + 1):
 			var cc := c + Vector2i(dx, dz)
-			if cc.x < 0 or cc.y < 0 or cc.x >= size_chunks.x or cc.y >= size_chunks.z:
+			if not in_map_column(cc.x, cc.y):
 				continue
 			if _col_dist(cc, p) <= r:
 				out.append(cc)
@@ -345,7 +355,7 @@ func soil_at(x: int, z: int) -> Vector3i:
 
 
 func chunk_at(c: Vector3i) -> ChunkData:
-	if c.x < 0 or c.y < 0 or c.z < 0 or c.x >= size_chunks.x or c.y >= size_chunks.y or c.z >= size_chunks.z:
+	if c.y < 0 or c.y >= size_chunks.y or not in_map_column(c.x, c.z):
 		return null
 	var ch: ChunkData = _chunk_raw(c)
 	if ch.pending:
@@ -356,13 +366,34 @@ func chunk_at(c: Vector3i) -> ChunkData:
 ## The chunk at c without filling it (null outside the map). A chunk never
 ## asked for before is made here, pending (shared air until filled).
 func _chunk_raw(c: Vector3i) -> ChunkData:
-	if c.x < 0 or c.y < 0 or c.z < 0 or c.x >= size_chunks.x or c.y >= size_chunks.y or c.z >= size_chunks.z:
+	if c.y < 0 or c.y >= size_chunks.y or not in_map_column(c.x, c.z):
 		return null
 	var ch = chunks.get(c)
 	if ch == null:
 		ch = ChunkData.new(c, _air)
 		chunks[c] = ch
 	return ch
+
+
+## Open the map `west`, `north`, `east`, `south` regions (512 m) out from
+## region (0, 0) on each side (east and south count region (0, 0) itself).
+## Call before `generate`.
+func set_span(west: int, north: int, east: int, south: int) -> void:
+	var per := WorldGenerator.REGION / VoxelDefs.CHUNK
+	min_chunks = Vector3i(-west * per, 0, -north * per)
+	size_chunks = Vector3i(east * per, SIZE_CHUNKS.y, south * per)
+	min_blocks = min_chunks * VoxelDefs.CHUNK
+	size_blocks = size_chunks * VoxelDefs.CHUNK
+
+
+## True for a chunk column inside the map.
+func in_map_column(cx: int, cz: int) -> bool:
+	return cx >= min_chunks.x and cz >= min_chunks.z and cx < size_chunks.x and cz < size_chunks.z
+
+
+## True for a block column inside the map.
+func in_map_xz(x: int, z: int) -> bool:
+	return x >= min_blocks.x and z >= min_blocks.z and x < size_blocks.x and z < size_blocks.z
 
 
 ## Make the regions (512 m, WorldGenerator.REGION) within `reach` metres of
@@ -374,14 +405,13 @@ func ensure_regions_near(points: Array, reach: float, threaded := true) -> int:
 	if gen == null:
 		return 0
 	var made := 0
-	var rs := gen.regions_across()
 	var R := float(WorldGenerator.REGION)
 	for p in points:
 		var v: Vector3 = p
 		for rz in range(floori((v.z - reach) / R), floori((v.z + reach) / R) + 1):
 			for rx in range(floori((v.x - reach) / R), floori((v.x + reach) / R) + 1):
 				var r := Vector2i(rx, rz)
-				if rx < 0 or rz < 0 or rx >= rs.x or rz >= rs.y or gen.is_built(r):
+				if not gen.region_in_map(r) or gen.is_built(r):
 					continue
 				# Nearest point of the region to v.
 				var dx := maxf(0.0, maxf(rx * R - v.x, v.x - (rx + 1) * R))
@@ -396,8 +426,8 @@ func ensure_regions_near(points: Array, reach: float, threaded := true) -> int:
 func _ensure_region_of(cc: Vector2i) -> void:
 	if gen == null:
 		return
-	var r := Vector2i(floori(cc.x * VoxelDefs.CHUNK / float(WorldGenerator.REGION)), floori(cc.y * VoxelDefs.CHUNK / float(WorldGenerator.REGION)))
-	if not gen.is_built(r):
+	var r := WorldGenerator.region_of_column(cc)
+	if gen.region_in_map(r) and not gen.is_built(r):
 		_build_region(r, true)
 
 
@@ -405,6 +435,7 @@ func _build_region(r: Vector2i, threaded: bool) -> void:
 	var list := gen.build_region(r, threaded)
 	gen._update_stats()
 	remove_meta("grass_canopy")   # TallGrass shade, rebuilt with the new trees
+	remove_meta("grass_canopy_trees")
 	# Columns of this region already filled (they were in a neighbour's ring)
 	# are filled again, now with the region's boulders and camp pieces.
 	var per := WorldGenerator.REGION / VoxelDefs.CHUNK
@@ -444,7 +475,7 @@ func all_chunks() -> Array:
 
 
 func in_bounds_block(x: int, y: int, z: int) -> bool:
-	return x >= 0 and y >= 0 and z >= 0 and x < size_blocks.x and y < size_blocks.y and z < size_blocks.z
+	return y >= 0 and y < size_blocks.y and in_map_xz(x, z)
 
 
 ## Block state, or SUBDIV. Below the world is bedrock, outside is air.
@@ -517,7 +548,7 @@ func get_micro(mx: int, my: int, mz: int) -> int:
 func is_solid_micro(mx: int, my: int, mz: int) -> bool:
 	var bx := mx >> 1
 	var bz := mz >> 1
-	if bx < 0 or bz < 0 or bx >= size_blocks.x or bz >= size_blocks.z:
+	if not in_map_xz(bx, bz):
 		return true
 	if (my >> 1) >= size_blocks.y:
 		return false
@@ -530,7 +561,7 @@ func is_solid_micro(mx: int, my: int, mz: int) -> bool:
 func cell_blocks_box(mx: int, my: int, mz: int, box: AABB) -> bool:
 	var bx := mx >> 1
 	var bz := mz >> 1
-	if bx < 0 or bz < 0 or bx >= size_blocks.x or bz >= size_blocks.z:
+	if not in_map_xz(bx, bz):
 		return true
 	if (my >> 1) >= size_blocks.y:
 		return false

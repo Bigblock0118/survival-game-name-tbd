@@ -72,7 +72,7 @@ static func fault_of(rx: int, rz: int, world_seed: int) -> PackedFloat32Array:
 ## (BASE_Y with wobble, fold and fault), y = how close the column is to a
 ## fault plane (1 on it, 0 from FAULT_ZONE away or outside its reach).
 static func column(x: int, z: int, world_seed: int, strata: FastNoiseLite, fold: FastNoiseLite) -> Vector2:
-	var base := BASE_Y + int(strata.get_noise_2d(x, z) * BASE_NOISE) + fold_offset(x, z, fold)
+	var base := BASE_Y + int(strata.get_noise_2d(x, z) * BASE_NOISE) + fold_offset(x, z, fold) + roundi(WorldGenerator.tilt(z))
 	var f := fault_of(floori(x / float(REGION)), floori(z / float(REGION)), world_seed)
 	var rx := x + 0.5 - f[0]
 	var rz := z + 0.5 - f[1]
