@@ -762,7 +762,7 @@ M5 is the building update, replacing "Shelter". It is modelled on Vintage Story�
   - **Spans:** the longest stretch between bearings can't pass `span_min_m` + (`span_max_m` − `span_min_m`) × the wood's "beam" role score (toughness 0.5, hardness 0.35, flexibility 0.15, after condition), times 0.9–1.1 by quality. With the first numbers (1 m and 6 m) seasoned oak spans about 4.6 m, seasoned spruce 3.0 m and punky oak 2.2 m.
   - **Gravity** (question 35): when a bearing goes, the run checks itself in `Settling`'s waves and falls whole, as its items, if it no longer bears at both ends or a stretch grew too long. Beams and rafters carry: posts, panels and other runs can stand on them. They don't seal or cover (the roof covering does, PR 4).
   - Rafters are drawn as stepped boxes for now; the sloped faces come with the roof shapes (PR 4). `Beams.describe` gives a run's wood and span for a later look-at readout (nothing shows it yet).
-  - Questions 95 to 98 were answered by Block (2026-12-17), none built yet: two-click placing that pulls 1 m pieces from the stack (95), spans up to 8 m (96), a key that cycles a rafter's pitch (97) and hewn beams as rafters beside the poles (98).
+  - New open questions: 95 (timber per beam), 96 (span numbers), 97 (choosing a rafter's pitch), 98 (rafter poles as their own item).
 
 Chiseling is a later goal, not part of M5 (see "Deferred features").
 
@@ -1097,7 +1097,7 @@ Raised by the tree shape rework:
 
 Raised by M5 beams and rafters:
 
-95. **Timber for a beam:** answered by Block (2026-12-17): **one timber is 1 m of beam, taken from the stack**, not a whole hauled log. Placing changes to two clicks: click a start point, a preview of the beam follows the cursor, click the end point, and the pieces needed to fill the distance come out of the inventory. Not built yet: a run still ends on the first thing that can carry it. Whether the pieces are hewn beams (as built) or raw timber straight from the stack is being confirmed with Block.
-96. **Beam spans:** answered by Block (2026-12-17): **longer spans, up to 8 m** (from 1–6 m), so bigger rooms need fewer posts; wood strength still sets each beam's span. Not applied yet: `data/materials.json` "beams" still has `span_max_m` 6. Still open: whether M8 mine supports use the same numbers.
-97. **Choosing a rafter's pitch:** answered by Block (2026-12-17): **automatic, plus a key to cycle it.** The pitch still follows what the rafter lands on (as built), and a key changes it, so two rafters can lean against each other with no ridge beam (an A-frame). Not built yet.
-98. **Rafter poles:** answered by Block (2026-12-17): **both work as rafters**: trimmed coppice poles (as built) for light roofs, and hewn beams placed sloped as stronger rafters for wide or heavy roofs. Not built yet: the hewn beam is placed level only.
+95. **Timber for a beam:** one hewn beam is hewn from one raw timber and makes 1 m of beam; a run joins as many as its length needs (built). Should a long beam instead be hewn from a whole felled log of that length, so it has to be hauled to the site?
+96. **Beam spans:** (1 m to 6 m by the wood's strength: seasoned oak about 4.6 m, spruce 3.0 m, punky oak 2.2 m; quality shifts it by up to 10%.) Right range for building, and should M8 mine supports use the same numbers?
+97. **Choosing a rafter's pitch:** the pitch comes from what the rafter's top lands on, trying 1:1, then 1:2, then 2:1 (built), so a ridge beam or wall has to be there first. Should the player also be able to pick the pitch directly (a key that cycles it), so two rafters can lean against each other with no ridge beam?
+98. **Rafter poles:** the roadmap says the beam item is also placed sloped as a rafter. Built instead as its own item, a trimmed coppice pole (light, 2 m each), because Stone Age rafters were poles and it lets placing tell a beam from a rafter. Keep the pole, or make the hewn beam do both?
