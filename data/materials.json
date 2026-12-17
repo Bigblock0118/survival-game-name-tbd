@@ -44,6 +44,10 @@
 			"traits": {"hardness": 75, "toughness": 82, "fracture": 10, "workability": 15, "density": 2700}},
 		"sandstone": {"name": "Sandstone", "category": "stone",
 			"traits": {"hardness": 45, "toughness": 40, "fracture": 30, "workability": 40, "density": 2300}},
+		"shale": {"name": "Shale", "category": "stone",
+			"traits": {"hardness": 25, "toughness": 20, "fracture": 30, "workability": 60, "density": 2400}},
+		"malachite": {"name": "Malachite (copper ore)", "category": "stone",
+			"traits": {"hardness": 30, "toughness": 30, "fracture": 30, "workability": 45, "density": 3200}},
 
 		"nettle": {"name": "Nettle fibre", "category": "fibre",
 			"traits": {"tensile": 72, "flexibility": 85, "decay_resistance": 40, "workability": 60}},

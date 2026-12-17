@@ -5,23 +5,39 @@ extends RefCounted
 ## chunks, so a save keeps only the generated ones the player changed or
 ## removed, plus everything else (felled logs, fires, dropped items...).
 ##
-## The generator gives its entities ids 1..N in order and keeps a pristine
-## copy in `world.generated_entities`; the manager gets deep copies.
+## The generator places its entities chunk column by chunk column (world
+## generation phase 2, step 3) and gives each an id from its column and its
+## place in the column's list (`id_for`), at or above GEN_BASE, so ids never
+## change when columns come and go and never meet the ids the manager hands
+## out (1, 2, ...). It keeps a pristine copy in `world.generated_entities`;
+## the manager gets deep copies.
+
+const GEN_BASE := 1 << 52
+const PER_COLUMN := 1 << 16
+
+
+## The id of the k-th generated entity of chunk column cc.
+static func id_for(cc: Vector2i, k: int) -> int:
+	var key := ((cc.x + 32768) << 16) | (cc.y + 32768)
+	return GEN_BASE + key * PER_COLUMN + k
+
+
+static func is_generated_id(id: int) -> bool:
+	return id >= GEN_BASE
 
 
 ## Fill a fresh manager with copies of the generated entities (same ids).
 static func spawn_all(world: VoxelWorld, entities: EntityManager) -> void:
-	entities.replace_all(_copies(world), world.generated_entities.size() + 1)
+	entities.replace_all(_copies(world), 1)
 
 
 ## Save data: generated entities only where they differ from the pristine copy.
 static func to_save(world: VoxelWorld, entities: EntityManager) -> Dictionary:
 	var n := world.generated_entities.size()
-	var removed := PackedInt32Array()
+	var removed := PackedInt64Array()
 	var list := []
-	for k in n:
-		var pristine: Dictionary = world.generated_entities[k]
-		var id := k + 1
+	for pristine in world.generated_entities:
+		var id := int(pristine["id"])
 		if not entities.entities.has(id):
 			removed.append(id)
 		elif entities.entities[id] != pristine:
@@ -29,7 +45,7 @@ static func to_save(world: VoxelWorld, entities: EntityManager) -> Dictionary:
 	var ids := entities.entities.keys()
 	ids.sort()
 	for id in ids:
-		if int(id) > n:
+		if not is_generated_id(int(id)):
 			list.append(entities.entities[id])
 	return {"generated": n, "removed": removed, "list": list, "next_id": entities.next_id}
 
@@ -42,7 +58,7 @@ static func from_save(world: VoxelWorld, entities: EntityManager, data: Dictiona
 	var by_id := {}
 	for e in _copies(world):
 		by_id[int(e["id"])] = e
-	for id in (data["removed"] as PackedInt32Array):
+	for id in (data["removed"] as PackedInt64Array):
 		by_id.erase(id)
 	for e in data["list"]:
 		by_id[int(e["id"])] = e

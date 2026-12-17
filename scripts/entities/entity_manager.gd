@@ -70,7 +70,8 @@ func put(data: Dictionary) -> void:
 		changed(id)
 		return
 	entities[id] = data
-	next_id = maxi(next_id, id + 1)
+	if id < GeneratedEntities.GEN_BASE:
+		next_id = maxi(next_id, id + 1)
 	_bucket_add(id)
 	_index_add(data)
 	entity_added.emit(id, false)
@@ -94,7 +95,8 @@ func replace_all(list: Array, p_next_id: int) -> void:
 	for e in list:
 		var d: Dictionary = (e as Dictionary).duplicate(true)
 		entities[int(d["id"])] = d
-		next_id = maxi(next_id, int(d["id"]) + 1)
+		if int(d["id"]) < GeneratedEntities.GEN_BASE:
+			next_id = maxi(next_id, int(d["id"]) + 1)
 		_bucket_add(int(d["id"]))
 		_index_add(d)
 	entities_reset.emit()

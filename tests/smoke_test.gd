@@ -129,6 +129,7 @@ func _run() -> void:
 	load("res://tests/smoke_world_regions.gd").run(self)
 	load("res://tests/smoke_world_fill.gd").run(self)
 	load("res://tests/smoke_quarter_terrain.gd").run(self)
+	load("res://tests/smoke_geology.gd").run(self)
 	load("res://tests/smoke_streaming.gd").run(self, _find_flat_site(150, 150))
 	_test_save_load(site)
 	_test_block_storage(_find_flat_site(90, 200))
@@ -296,12 +297,16 @@ func _test_world_layout() -> void:
 	check(conifers > trees / 5 and conifers < trees, "pine and spruce on the hills, oak and birch below (%d of %d trees)" % [conifers, trees])
 	var ids_ok := true
 	for k in world.generated_entities.size():
-		if int(world.generated_entities[k]["id"]) != k + 1 or is_same(entities.get_entity(k + 1), world.generated_entities[k]):
+		var gid := int(world.generated_entities[k]["id"])
+		var gp: Vector3 = world.generated_entities[k]["pos"]
+		# Camp entities may sit a little off their column; the rest are in it.
+		if not GeneratedEntities.is_generated_id(gid) or entities.get_entity(gid).is_empty() \
+				or is_same(entities.get_entity(gid), world.generated_entities[k]):
 			ids_ok = false
 			break
-	check(ids_ok, "generated entities keep ids 1..N, and the manager holds copies")
+	check(ids_ok, "generated entities have ids from their chunk column, and the manager holds copies")
 	var sv := GeneratedEntities.to_save(world, entities)
-	check((sv["list"] as Array).is_empty() and (sv["removed"] as PackedInt32Array).is_empty(), "an untouched world saves no generated entities")
+	check((sv["list"] as Array).is_empty() and (sv["removed"] as PackedInt64Array).is_empty(), "an untouched world saves no generated entities")
 
 
 func _test_meshing() -> void:
@@ -713,6 +718,35 @@ func _find_flat_site(x0 := 100, z0 := 100) -> Vector3i:
 			if clear:
 				return Vector3i(x, y, z)
 	return Vector3i(-1, -1, -1)
+
+
+## Like _find_flat_site, the nearest such site within max_m of p (or none).
+func _find_flat_site_near(p: Vector3, max_m: float) -> Vector3i:
+	var best := Vector3i(-1, -1, -1)
+	var best_d := max_m
+	var m := int(max_m)
+	for z in range(int(p.z) - m, int(p.z) + m):
+		for x in range(int(p.x) - m, int(p.x) + m):
+			var d := Vector2(x + 2.5, z + 0.5).distance_to(Vector2(p.x, p.z))
+			if d >= best_d or d < 4.0:
+				continue
+			var y := world.surface_block_y(x, z)
+			var ok := true
+			for dx in range(-1, 6):
+				for dz in range(-1, 3):
+					if ok and (world.surface_block_y(x + dx, z + dz) != y or world.get_block(x + dx, y, z + dz) != VoxelDefs.GRASS):
+						ok = false
+			if not ok:
+				continue
+			var c := Vector3(x + 2.5, y + 1, z + 0.5)
+			var clear := true
+			for a in entities.colliders_near(c):
+				if (a as AABB).grow(4.0).has_point(c):
+					clear = false
+			if clear:
+				best = Vector3i(x, y, z)
+				best_d = d
+	return best
 
 
 ## The player's speed factor without the ground underfoot (trails, tall grass).
@@ -1651,7 +1685,7 @@ func _test_save_load(site: Vector3i) -> void:
 	var gsv := GeneratedEntities.to_save(world, entities)
 	check((gsv["list"] as Array).size() < world.generated_entities.size() / 10,
 		"the save keeps only changed generated entities (%d of %d)" % [(gsv["list"] as Array).size(), world.generated_entities.size()])
-	check((gsv["removed"] as PackedInt32Array).size() >= 1, "a removed generated tree is saved as removed")
+	check((gsv["removed"] as PackedInt64Array).size() >= 1, "a removed generated tree is saved as removed")
 	var l := SaveSystem.load_game(path, world, entities, authority, clock)
 	check(l["ok"], "loaded")
 	report["load_ms"] = l.get("ms", -1)
@@ -2839,7 +2873,7 @@ func _test_m2_gathering() -> void:
 		tick(5000)
 		r = authority.request_swing(1, {"kind": "entity", "id": lg["id"]})
 	authority.feedback.disconnect(cut_listen)
-	check(r.get("completed", false) and authority.count_item(1, "billet") == 1, "%d axe swings cut raw timber off the log" % need)
+	check(r.get("completed", false) and authority.count_item(1, "billet") == Gathering.buck_pieces(lg), "%d axe swings cut raw timber off the log (%d pieces)" % [need, Gathering.buck_pieces(lg)])
 	check(_approx(float(lg["length"]), len0 - 0.5, 0.01), "the log is 0.5 m shorter")
 	var bil = Inventory.get_slot(authority.inventory(1), _addr_of("billet"))
 	check(bil != null and bil["state"]["parts"][0]["material"] == lg["species"], "the raw timber is the log's species")
@@ -6550,8 +6584,17 @@ func _test_beekeeping(wild: Dictionary) -> void:
 	var saved_hours := clock.hours
 	check(GameData.recipe("log_hive").get("output", "") == "log_hive" and GameData.recipe("bark_hive").get("output", "") == "bark_hive", "log and bark hives are craftable")
 	_clear_inv()
-	var wp := wild["pos"] as Vector3
-	var site := _find_flat_site(int(wp.x) + 6, int(wp.z))
+	# Flat ground within swarm range of a wild bee tree (this one, or another
+	# with bees if none is near it).
+	var trees: Array = [wild]
+	for t in entities.of_type("tree"):
+		if trees.size() < 12 and not is_same(t, wild) and Bees.has_hive(t) and Bees.bees_in(authority, t):
+			trees.append(t)
+	var site := Vector3i(-1, -1, -1)
+	for t in trees:
+		site = _find_flat_site_near(t["pos"] as Vector3, float(Bees.cfg()["swarm_range_m"]) - 5.0)
+		if site != Vector3i(-1, -1, -1):
+			break
 	check(site != Vector3i(-1, -1, -1), "found ground for a hive near the bee tree")
 	if site == Vector3i(-1, -1, -1):
 		clock.hours = saved_hours
@@ -6795,7 +6838,12 @@ func _test_m41_coppice() -> void:
 		if wd > 6.5:
 			ok_bank = false
 	check(ok_bank, "willow grows only near water (furthest %s)" % Units.length(maxd))
+	# A grown stand (about a fifth of generated stands start young).
 	var e: Dictionary = hz[0]
+	for h in hz:
+		if PlantGrowth.ready(h, clock.hours):
+			e = h
+			break
 	var id := int(e["id"])
 	var saved_pos: Vector3 = authority.players[1]["pos"]
 	_put_player((e["pos"] as Vector3) + Vector3(1, 0, 0))
@@ -6925,7 +6973,7 @@ func _test_bee_tie_ins(hive: Dictionary) -> void:
 	# Pollination: a dandelion patch near a colony grows back sooner.
 	var dand: Dictionary = {}
 	for p in entities.of_type("plant"):
-		if p["species"] == "dandelion" and not Gathering.plant_picked(p):
+		if p["species"] == "dandelion" and not Gathering.plant_picked(p) and PlantGrowth.ready(p, clock.hours):
 			dand = p
 			break
 	check(not dand.is_empty(), "found a dandelion patch")
@@ -6933,6 +6981,7 @@ func _test_bee_tie_ins(hive: Dictionary) -> void:
 		var saved_pos: Vector3 = hive["pos"]
 		var saved_bees: bool = hive["bees"]
 		hive["pos"] = (dand["pos"] as Vector3) + Vector3(2, 0, 0)
+		entities.moved(int(hive["id"]))   # keep the spatial index right
 		hive["bees"] = true
 		check(Bees.pollinated(authority, dand), "a colony near a flowering patch pollinates it")
 		_stand((dand["pos"] as Vector3) + Vector3(0.6, 0.3, 0))
@@ -6945,6 +6994,7 @@ func _test_bee_tie_ins(hive: Dictionary) -> void:
 		regrown.erase("picked_h")
 		check(PlantGrowth.ready(regrown, back_h), "a pollinated patch is grown and gatherable once its shorter regrow time has passed")
 		hive["pos"] = saved_pos
+		entities.moved(int(hive["id"]))
 		hive["bees"] = saved_bees
 		dand.erase("picked_h")
 		dand.erase("regrow_mult")

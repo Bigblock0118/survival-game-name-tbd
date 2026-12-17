@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bwpakilnnu4mn"
+path="res://.godot/imported/copper_ore_top.png-a4fad231f6c27693ab7da5c83504597b.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/copper_ore_top.png"
+dest_files=["res://.godot/imported/copper_ore_top.png-a4fad231f6c27693ab7da5c83504597b.image"]
+
+[params]
+

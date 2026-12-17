@@ -16,7 +16,6 @@ extends RefCounted
 ## FORD_Z), so the start area is unchanged. The endless map will add regions
 ## on demand.
 const REGION := 512
-const STRATA_Y := 12            # limestone above, granite below (with noise)
 const STREAM_HALF_WIDTH := 2.5  # streams; also the bank in water_dist terms
 const VALLEY_HALF_WIDTH := 14.0
 const RIVER_HALF_WIDTH := 5.0
@@ -71,7 +70,49 @@ var _outcrop_noise: FastNoiseLite   # set while placing scatter (plant habitats)
 const TREE_CELL := 8.0
 var _tree_grid := {}      # Vector2i cell -> trees in it (see _near_trees)
 var _tree_grid_of = null  # the tree list the grid was built from
-var _strata_main: FastNoiseLite = null   # gen_block's (main thread only)
+var _geo_main: Array[FastNoiseLite] = []   # gen_block's Geology.noises (main thread only)
+var _geo_ids: PackedInt32Array = Geology.ids()   # [sandstone, shale, copper_ore]
+## How far a plant clump reaches from its parent (blocks), and how far
+## around a column trees are looked at (sticks, deadfall, plant sites).
+const CLUMP_REACH := 6
+const TREE_MARGIN := 12
+var _tree_cache := {}
+var _place_noises := {}  # _noises() kept for _trees_around
+var _clump_cache := {}   # Vector3i(gx, gz, salt) -> a parent cell's clump stands (_clump_stands)
+
+
+## Everything generated in chunk column cc except camps: trees, then sticks,
+## cobbles, chert and plants, then dead fallen logs. Reads only the seed and
+## the column data around cc, so a column always gets the same entities
+## (ids are given by the caller, GeneratedEntities.id_for).
+func entities_for_column(cc: Vector2i, n: Dictionary) -> Array:
+	var r := Rect2i(cc.x * 16, cc.y * 16, 16, 16)
+	var own: Array = _trees_of_column(cc, n)
+	# Trees within TREE_MARGIN of the column (sticks, deadfall and plant
+	# sites near trees), from the 3 x 3 columns around it.
+	var near: Array = []
+	var nr := r.grow(TREE_MARGIN)
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			for t in _trees_of_column(cc + Vector2i(dx, dz), n):
+				var tp: Vector3 = t["pos"]
+				if nr.has_point(Vector2i(floori(tp.x), floori(tp.z))):
+					near.append(t)
+	var out: Array = own.duplicate()
+	out.append_array(_place_scatter(n, near, r))
+	out.append_array(_place_deadfall(near, r))
+	# Sandstone grinding slabs on the ford gravel bars (ground stone axes, M5).
+	out.append_array(GroundStone.place_slabs(self, _fords, _ford_rx, n["river"], r))
+	return out
+
+
+## The trees standing in chunk column cc, placed once per generation and
+## shared by the columns around it (each column looks TREE_MARGIN beyond
+## its edge). Cleared by run().
+func _trees_of_column(cc: Vector2i, n: Dictionary) -> Array:
+	if not _tree_cache.has(cc):
+		_tree_cache[cc] = _place_trees(n, Rect2i(cc.x * 16, cc.y * 16, 16, 16))
+	return _tree_cache[cc]
 
 
 func _init(w: VoxelWorld, p_seed: int) -> void:
@@ -187,18 +228,38 @@ func run(threaded: bool) -> void:
 	_assemble(range(ncols))
 	var n := _noises()
 	_place_erratics(n)
-	world.generated_entities = _place_trees(n)
-	world.generated_entities.append_array(_place_scatter(n, world.generated_entities))
-	world.generated_entities.append_array(_place_deadfall(world.generated_entities))
-	# Abandoned camps (Block's progression aids): last, so earlier ids stay put.
-	world.generated_entities.append_array(Camps.place(self, world.generated_entities))
-	# Sandstone grinding slabs on the ford gravel bars (ground stone axes, M5
-	# leftovers): after the camps, so earlier ids stay put.
-	world.generated_entities.append_array(GroundStone.place_slabs(self, _fords, _ford_rx, n["river"]))
-	# Generated entities get their ids here (1, 2, ...), in order, so a save
-	# can keep only the ones the player changed (see GeneratedEntities).
-	for k in world.generated_entities.size():
-		(world.generated_entities[k] as Dictionary)["id"] = k + 1
+	# Generated entities are placed chunk column by chunk column (world
+	# generation phase 2, step 3): each column's from the seed and the column
+	# data around it alone, with ids from the column (GeneratedEntities.id_for),
+	# so a column's entities come out the same whenever it is generated.
+	var by_col := {}
+	_tree_cache.clear()
+	_clump_cache.clear()
+	_place_noises = n
+	var all_trees: Array = []
+	for cz in world.size_chunks.z:
+		for cx in world.size_chunks.x:
+			var cc := Vector2i(cx, cz)
+			var list := entities_for_column(cc, n)
+			by_col[cc] = list
+			for e in list:
+				if e["type"] == "tree":
+					all_trees.append(e)
+	# Abandoned camps (Block's progression aids): found over the whole map for
+	# now (per region with the endless map); each goes to its column, last.
+	for e in Camps.place(self, all_trees):
+		var p: Vector3 = e["pos"]
+		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
+		if by_col.has(cc):
+			(by_col[cc] as Array).append(e)
+	world.generated_entities = []
+	for cz in world.size_chunks.z:
+		for cx in world.size_chunks.x:
+			var cc := Vector2i(cx, cz)
+			var list: Array = by_col[cc]
+			for k in list.size():
+				(list[k] as Dictionary)["id"] = GeneratedEntities.id_for(cc, k)
+			world.generated_entities.append_array(list)
 	var t2 := Time.get_ticks_usec()
 	world.gen_stats = {"terrain_ms": (t1 - t0) / 1000.0, "features_ms": (t2 - t1) / 1000.0,
 		"entities": world.generated_entities.size(), "streams": _streams.size(), "ponds": _ponds.size() - _streams.size(),
@@ -626,7 +687,10 @@ func fill_column(cc: Vector2i) -> void:
 	var grounds: PackedByteArray = col[3]
 	var tops: PackedInt32Array = col[4]
 	var halves: PackedByteArray = col[5]
-	var strata := _strata_noise()
+	var geo := Geology.noises(seed)
+	var strata: FastNoiseLite = geo[0]
+	var fold: FastNoiseLite = geo[1]
+	var geo_ids := _geo_ids
 	var sd := seed
 	var max_y := world.size_blocks.y
 	var solid: PackedByteArray = _solid   # block states are written as identity-palette bytes
@@ -656,7 +720,7 @@ func fill_column(cc: Vector2i) -> void:
 			var sub := VoxelDefs.DIRT if surface == VoxelDefs.GRASS else surface
 			var water_top := tops[ci]
 			var half := int(halves[ci])
-			var strata_y := STRATA_Y + int(strata.get_noise_2d(x, z) * 3.0)
+			var beds := Geology.column(x, z, sd, strata, fold)
 			var top := maxi(h, water_top)
 			for y in range(0, mini(top + 1, max_y)):
 				var m: int
@@ -666,10 +730,8 @@ func fill_column(cc: Vector2i) -> void:
 					m = VoxelDefs.WATER
 				elif y > h - soil:
 					m = (half if half != 0 else surface) if y == h else sub
-				elif y >= strata_y:
-					m = VoxelDefs.CHERT if hash3(x, y, z, sd) < 0.035 else VoxelDefs.LIMESTONE
 				else:
-					m = VoxelDefs.GRANITE
+					m = Geology.rock(x, y, z, sd, beds, geo_ids)
 				var cy := y >> 4
 				bufs[cy][ci + (y & 15) * 256] = m
 				non_air[cy] += 1
@@ -711,16 +773,6 @@ func gen_is_half(x: int, y: int, z: int) -> bool:
 	return b < _half_base.size() and _half_base[b] != 0
 
 
-## The strata noise alone (fill_column runs on workers: no shared noise).
-func _strata_noise() -> FastNoiseLite:
-	var n := FastNoiseLite.new()
-	n.seed = seed + 71
-	n.frequency = 0.02
-	n.fractal_octaves = 1
-	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	return n
-
-
 ## The block the generator puts at (x, y, z), from the column data and the
 ## erratics, without filling the chunk: placement reads this, so generating
 ## the entities needs no blocks. Matches fill_column (camp pieces, stamped
@@ -750,11 +802,9 @@ func gen_block(x: int, y: int, z: int) -> int:
 			var hv := int((col[5] as PackedByteArray)[ci])
 			return hv if hv != 0 else surface
 		return VoxelDefs.DIRT if surface == VoxelDefs.GRASS else surface
-	if _strata_main == null:
-		_strata_main = _strata_noise()
-	if y >= STRATA_Y + int(_strata_main.get_noise_2d(x, z) * 3.0):
-		return VoxelDefs.CHERT if hash3(x, y, z, seed) < 0.035 else VoxelDefs.LIMESTONE
-	return VoxelDefs.GRANITE
+	if _geo_main.is_empty():
+		_geo_main = Geology.noises(seed)
+	return Geology.rock(x, y, z, seed, Geology.column(x, z, seed, _geo_main[0], _geo_main[1]), _geo_ids)
 
 
 func _surface(x: int, z: int) -> int:
@@ -790,7 +840,9 @@ func _place_erratics(n: Dictionary) -> void:
 						world.erratics[Vector2i(x + dx, z + dz)] = Vector2i(b + 1, base + tall)
 
 
-func _place_trees(n: Dictionary) -> Array:
+## Trees standing in the block rectangle r (one chance per 5 m cell, the
+## tree's cell kept in its position: floor(pos / 5)).
+func _place_trees(n: Dictionary, r: Rect2i) -> Array:
 	var out: Array = []
 	var cell := 5
 	var forest: FastNoiseLite = n["forest"]
@@ -798,11 +850,15 @@ func _place_trees(n: Dictionary) -> Array:
 	var plains: FastNoiseLite = n["plains"]
 	var w := world.size_blocks.x
 	var d := world.size_blocks.z
-	for gz in d / cell:
-		for gx in w / cell:
+	for gz in range(floori(r.position.y / float(cell)), floori((r.end.y - 1) / float(cell)) + 1):
+		for gx in range(floori(r.position.x / float(cell)), floori((r.end.x - 1) / float(cell)) + 1):
 			var x := gx * cell + int(hash3(gx, 10, gz, seed) * cell)
 			var z := gz * cell + int(hash3(gx, 11, gz, seed) * cell)
+			if not r.has_point(Vector2i(x, z)):
+				continue
 			if x < 2 or z < 2 or x > w - 3 or z > d - 3:
+				continue
+			if not world.columns.has(Vector2i(x >> 4, z >> 4)):
 				continue
 			var y := _surface(x, z)
 			if gen_ground(x, y, z) != VoxelDefs.GRASS or gen_block(x, y + 1, z) != VoxelDefs.AIR:
@@ -850,32 +906,39 @@ func _place_trees(n: Dictionary) -> Array:
 ## wood (for a fire drill's hearth board and good fuel) exists on day 1.
 ## Fresh-felled wood is green and takes 2 game days to season. Placed after
 ## the scatter so the rest of the world stays as it was for the same seed.
-func _place_deadfall(placed: Array) -> Array:
+func _place_deadfall(trees: Array, r: Rect2i) -> Array:
 	var out: Array = []
-	var k := 0
-	for t in placed:
-		if t["type"] != "tree":
-			continue
-		k += 1
-		if hash3(k, 70, 0, seed) > 0.14:
-			continue
+	for t in trees:
 		var tp: Vector3 = t["pos"]
-		var ang := hash3(k, 71, 0, seed) * TAU
-		var start := tp + Vector3(cos(ang), 0.0, sin(ang)) * (2.0 + hash3(k, 72, 0, seed) * 2.0)
-		var dir_ang := hash3(k, 73, 0, seed) * TAU
+		var gx := floori(tp.x / 5.0)
+		var gz := floori(tp.z / 5.0)
+		if hash3(gx, 70, gz, seed) > 0.14:
+			continue
+		var ang := hash3(gx, 71, gz, seed) * TAU
+		var start := tp + Vector3(cos(ang), 0.0, sin(ang)) * (2.0 + hash3(gx, 72, gz, seed) * 2.0)
+		if not r.has_point(Vector2i(floori(start.x), floori(start.z))):
+			continue
+		var dir_ang := hash3(gx, 73, gz, seed) * TAU
 		var dir := Vector3(cos(dir_ang), 0.0, sin(dir_ang))
-		var length := snappedf(2.5 + hash3(k, 74, 0, seed) * 2.5, 0.25)
+		var length := snappedf(2.5 + hash3(gx, 74, gz, seed) * 2.5, 0.25)
 		var g0 := _ground(int(floor(start.x)), int(floor(start.z)), fposmod(start.x, 1.0), fposmod(start.z, 1.0))
 		var end := start + dir * length
 		var g1 := _ground(int(floor(end.x)), int(floor(end.z)), fposmod(end.x, 1.0), fposmod(end.z, 1.0))
 		if g0 == Vector3.INF or g1 == Vector3.INF or absf(g0.y - g1.y) > 0.6:
 			continue
-		var radius := 0.1 + hash3(k, 75, 0, seed) * 0.08
+		var radius := 0.1 + hash3(gx, 75, gz, seed) * 0.08
 		var species: String = t["species"]
-		var cond := "punky" if hash3(k, 76, 0, seed) < 0.25 else "deadwood"
+		var cond := "punky" if hash3(gx, 76, gz, seed) < 0.25 else "deadwood"
 		out.append({"type": "log", "species": species, "condition": cond, "pos": Vector3(g0.x, maxf(g0.y, g1.y) + radius, g0.z),
 			"dir": dir, "length": length, "radius": radius, "bark": 0})
 	return out
+
+
+## The first of start, start + step, ... that is at least lo.
+static func _first_step(start: int, step: int, lo: int) -> int:
+	if lo <= start:
+		return start
+	return start + ceili(float(lo - start) / step) * step
 
 
 ## Ground position on top of column (x, z), or Vector3.INF if it's water or
@@ -905,34 +968,39 @@ static func _item(st: Dictionary, pos: Vector3) -> Dictionary:
 ## Milestone 2 gathering: fallen sticks under trees, cobbles (hammerstones)
 ## along the stream, chert nodules on the limestone hill, nettle patches in
 ## the damp valley. Deterministic from the seed.
-func _place_scatter(n: Dictionary, trees: Array) -> Array:
+func _place_scatter(n: Dictionary, trees: Array, r: Rect2i) -> Array:
 	var out: Array = []
-	var k := 0
 	for t in trees:
-		k += 1
-		var h := hash3(k, 30, 0, seed)
+		var tp: Vector3 = t["pos"]
+		var gx := floori(tp.x / 5.0)
+		var gz := floori(tp.z / 5.0)
+		var h := hash3(gx, 30, gz, seed)
 		if h > 0.55:
 			continue
-		var tp: Vector3 = t["pos"]
-		var ang := hash3(k, 31, 0, seed) * TAU
-		var dist := 1.2 + hash3(k, 32, 0, seed) * 2.0
+		var ang := hash3(gx, 31, gz, seed) * TAU
+		var dist := 1.2 + hash3(gx, 32, gz, seed) * 2.0
 		var px := tp.x + cos(ang) * dist
 		var pz := tp.z + sin(ang) * dist
+		if not r.has_point(Vector2i(floori(px), floori(pz))):
+			continue
 		var g := _ground(int(floor(px)), int(floor(pz)), fposmod(px, 1.0), fposmod(pz, 1.0))
 		if g == Vector3.INF:
 			continue
-		var cond := "punky" if hash3(k, 33, 0, seed) < 0.2 else "deadwood"
+		var cond := "punky" if hash3(gx, 33, gz, seed) < 0.2 else "deadwood"
 		out.append(_item(Gathering.stack_of("stick", t["species"], cond, 1 + int(h < 0.2)), g))
 	var river: FastNoiseLite = n["river"]
 	var stream: FastNoiseLite = n["stream"]
 	# Cobbles (hammerstones) along both banks of the river and every stream.
 	var banks: Array = []   # [x, z, half width, salt]
-	for rx in ceili(float(world.size_blocks.x) / REGION):
-		for z in range(4, world.size_blocks.z - 4, 5):
-			banks.append([river_center(z, seed, river, rx), float(z), RIVER_HALF_WIDTH, rx * 100000, true])
+	var rx := region_of(r.position.x)
+	# Only the sample points inside r (every 5 blocks from 4 along the river,
+	# from x0 + 2 along a stream), stepped to directly.
+	for z in range(_first_step(4, 5, r.position.y), mini(world.size_blocks.z - 4, r.end.y), 5):
+		banks.append([river_center(z, seed, river, rx), float(z), RIVER_HALF_WIDTH, rx * 100000, true])
 	for si in _streams.size():
 		var s: Dictionary = _streams[si]
-		for x in range(int(s["x0"]) + 2, int(s["x1"]) - 1, 5):
+		var x0 := int(s["x0"]) + 2
+		for x in range(_first_step(x0, 5, r.position.x), mini(int(s["x1"]) - 1, r.end.x), 5):
 			banks.append([float(x), stream_z(x, s["z0"], s["phase"], stream), STREAM_HALF_WIDTH, 1000 * (si + 1), false])
 	for b in banks:
 		var bx: float = b[0]
@@ -948,6 +1016,8 @@ func _place_scatter(n: Dictionary, trees: Array) -> Array:
 			var off: float = side * (hw + 0.5 + hash3(key + salt, 42, side, seed) * 2.5)
 			var x := int(round(bx + off)) if along_z else int(round(bx))
 			var z := int(round(bz)) if along_z else int(round(bz + off))
+			if not r.has_point(Vector2i(x, z)):
+				continue
 			var g := _ground(x, z, 0.3 + hz * 0.4, 0.5)
 			if g == Vector3.INF:
 				continue
@@ -963,10 +1033,14 @@ func _place_scatter(n: Dictionary, trees: Array) -> Array:
 	# Cobbles pile up on the gravel bars at the fords.
 	for fi in _fords.size():
 		var fz: int = _fords[fi]
+		if _ford_rx[fi] != rx or fz + 5 < r.position.y or fz - 5 >= r.end.y:
+			continue
 		for j in 8:
 			var side := -1 if j % 2 == 0 else 1
 			var z := fz - 4 + int(hash3(fi, 45, j, seed) * 9.0)
 			var x := int(floor(river_center(z, seed, river, _ford_rx[fi]) + side * (RIVER_HALF_WIDTH + 0.3 + hash3(fi, 46, j, seed) * (BAR_WIDTH - 0.6))))
+			if not r.has_point(Vector2i(x, z)):
+				continue
 			var g := _ground(x, z, 0.2 + hash3(fi, 47, j, seed) * 0.6, 0.5)
 			if g == Vector3.INF:
 				continue
@@ -978,16 +1052,19 @@ func _place_scatter(n: Dictionary, trees: Array) -> Array:
 	var outcrop: FastNoiseLite = n["outcrop"]
 	_outcrop_noise = outcrop
 	var cell := 5
-	var seen := {}
+	var near_oc := PackedVector2Array()
+	var centre := Vector2(r.get_center())
 	for oc in _outcrops:
-		for gz in range(int(oc.y - OUTCROP_RADIUS) / cell, int(oc.y + OUTCROP_RADIUS) / cell + 1):
-			for gx in range(int(oc.x - OUTCROP_RADIUS) / cell, int(oc.x + OUTCROP_RADIUS) / cell + 1):
-				if seen.has(Vector2i(gx, gz)):
-					continue
-				seen[Vector2i(gx, gz)] = true
+		if centre.distance_to(oc) < OUTCROP_RADIUS * 1.6 + 24.0:
+			near_oc.append(oc)
+	if not near_oc.is_empty():
+		for gz in range(floori(r.position.y / float(cell)), floori((r.end.y - 1) / float(cell)) + 1):
+			for gx in range(floori(r.position.x / float(cell)), floori((r.end.x - 1) / float(cell)) + 1):
 				var x := gx * cell + int(hash3(gx, 50, gz, seed) * cell)
 				var z := gz * cell + int(hash3(gx, 51, gz, seed) * cell)
-				if outcrop_r(x, z, outcrop, _outcrops) > 0.95 or hash3(gx, 52, gz, seed) > 0.45:
+				if not r.has_point(Vector2i(x, z)):
+					continue
+				if outcrop_r(x, z, outcrop, near_oc) > 0.95 or hash3(gx, 52, gz, seed) > 0.45:
 					continue
 				var g := _ground(x, z)
 				if g == Vector3.INF:
@@ -1011,26 +1088,48 @@ func _place_scatter(n: Dictionary, trees: Array) -> Array:
 		var dens := float(pd["density"])
 		var salt := int(pd.get("place_salt", 100 * spi))
 		if where == "stream_edge":
-			out.append_array(_place_pond_shallows(sp, dens, salt, taken))
+			out.append_array(_place_pond_shallows(sp, dens, salt, taken, r))
 		if where == "marsh":
-			out.append_array(_place_marsh(sp, dens, salt, taken))
+			out.append_array(_place_marsh(sp, dens, salt, taken, r))
 			continue
-		for gz in world.size_blocks.z / cell:
-			for gx in world.size_blocks.x / cell:
-				var x := gx * cell + int(hash3(gx, 60 + salt, gz, seed) * cell)
-				var z := gz * cell + int(hash3(gx, 61 + salt, gz, seed) * cell)
-				if x >= world.size_blocks.x or z >= world.size_blocks.z:
-					continue
-				var p := _habitat(where, x, z) * dens
-				if p <= 0.0:
-					continue
-				if hash3(gx, 62 + salt, gz, seed) > p * PlantPlacement.parent_weight(pd, x, z, salt, seed):
-					continue
-				var g := _plant_site(where, x, z, trees)
-				if g == Vector3.INF:
-					continue
-				out.append_array(_plant_clump(sp, pd, where, x, z, g, salt, trees, taken))
+		# Parents whose clumps can reach r (CLUMP_REACH); stands are kept
+		# only inside r, after every earlier claim on the same block.
+		var pr := r.grow(CLUMP_REACH)
+		for gz in range(maxi(0, floori(pr.position.y / float(cell))), floori((pr.end.y - 1) / float(cell)) + 1):
+			for gx in range(maxi(0, floori(pr.position.x / float(cell))), floori((pr.end.x - 1) / float(cell)) + 1):
+				# The clump's stands are worked out once per parent and kept
+				# (a parent near a column edge serves up to 4 columns); each
+				# column then claims the ones inside it in the same order.
+				# Clumps reach at most CLUMP_REACH, so a parent outside pr
+				# has no stand in r and needs no check.
+				var key := Vector3i(gx, gz, salt)
+				var stands = _clump_cache.get(key)
+				if stands == null:
+					var x := gx * cell + int(hash3(gx, 60 + salt, gz, seed) * cell)
+					var z := gz * cell + int(hash3(gx, 61 + salt, gz, seed) * cell)
+					stands = [] if x >= world.size_blocks.x or z >= world.size_blocks.z else _clump_stands(sp, pd, where, dens, x, z, gx, gz, salt, trees)
+					_clump_cache[key] = stands
+				for e in stands:
+					var ep: Vector3 = e["pos"]
+					var b := Vector2i(floori(ep.x), floori(ep.z))
+					if r.has_point(b) and not taken.has(b):
+						taken[b] = true
+						out.append(e)
 	return out
+
+
+## Every stand the clump of parent cell (gx, gz) can have, before claims:
+## [] when the parent cell has no clump. Stand positions are block centres.
+func _clump_stands(sp: String, pd: Dictionary, where: String, dens: float, x: int, z: int, gx: int, gz: int, salt: int, trees: Array) -> Array:
+	var p := _habitat(where, x, z) * dens
+	if p <= 0.0:
+		return []
+	if hash3(gx, 62 + salt, gz, seed) > p * PlantPlacement.parent_weight(pd, x, z, salt, seed):
+		return []
+	var g := _plant_site(where, x, z, trees)
+	if g == Vector3.INF:
+		return []
+	return _plant_clump(sp, pd, where, x, z, g, salt, trees, {})
 
 
 ## How suitable column (x, z) is for a plant of this `where`: 1 in its
@@ -1065,9 +1164,9 @@ func _plant_site(where: String, x: int, z: int, trees: Array) -> Vector3:
 	var g := _ground(x, z)
 	if g == Vector3.INF or gen_ground(x, _surface(x, z), z) != VoxelDefs.GRASS:
 		return Vector3.INF
-	if where == "forest" and _near_trees(trees, g, 4.0, false) == 0:
+	if where == "forest" and _trees_around(g, 4.0, false) == 0:
 		return Vector3.INF
-	if where == "under_oak" and _near_trees(trees, g, 3.0, true) == 0:
+	if where == "under_oak" and _trees_around(g, 3.0, true) == 0:
 		return Vector3.INF
 	return g
 
@@ -1097,16 +1196,20 @@ func _plant_clump(sp: String, pd: Dictionary, where: String, x: int, z: int, g: 
 ## Marsh edges (asked for by Block): wet ground in a ring up to MARSH_M
 ## beyond the water's edge of every pond and spring pool, on grass or clay,
 ## thicker close to the water and in patches along the shore.
-func _place_marsh(sp: String, dens: float, salt: int, taken: Dictionary) -> Array:
+func _place_marsh(sp: String, dens: float, salt: int, taken: Dictionary, r: Rect2i) -> Array:
 	var out: Array = []
 	var pd := GameData.plant(sp)
 	for pi in _ponds.size():
 		var p := _ponds[pi]
 		var reach := int(p.z + MARSH_M) + 1
+		if not Rect2i(int(p.x) - reach - 2, int(p.y) - reach - 2, reach * 2 + 5, reach * 2 + 5).intersects(r):
+			continue
 		for dz in range(-reach, reach + 1, 2):
 			for dx in range(-reach, reach + 1, 2):
 				var x := int(p.x) + dx + int(hash3(dx, 64 + salt, dz + pi * 97, seed) * 2.0)
 				var z := int(p.y) + dz + int(hash3(dx, 65 + salt, dz + pi * 97, seed) * 2.0)
+				if not r.has_point(Vector2i(x, z)):
+					continue
 				var beyond := Vector2(x + 0.5, z + 0.5).distance_to(Vector2(p.x, p.y)) - p.z
 				if beyond < 0.5 or beyond > MARSH_M or taken.has(Vector2i(x, z)):
 					continue
@@ -1129,16 +1232,20 @@ func _place_marsh(sp: String, dens: float, salt: int, taken: Dictionary) -> Arra
 ## Cattails and other shallow-water plants also stand in the shallows
 ## around every pond (marsh edges, asked for by Block), in dense stands
 ## with open water between them.
-func _place_pond_shallows(sp: String, dens: float, salt: int, taken: Dictionary) -> Array:
+func _place_pond_shallows(sp: String, dens: float, salt: int, taken: Dictionary, r: Rect2i) -> Array:
 	var out: Array = []
 	var pd := GameData.plant(sp)
 	for pi in _ponds.size():
 		var p := _ponds[pi]
 		var reach := int(p.z) + 1
+		if not Rect2i(int(p.x) - reach - 1, int(p.y) - reach - 1, reach * 2 + 3, reach * 2 + 3).intersects(r):
+			continue
 		for dz in range(-reach, reach + 1, 2):
 			for dx in range(-reach, reach + 1, 2):
 				var x := int(p.x) + dx
 				var z := int(p.y) + dz
+				if not r.has_point(Vector2i(x, z)):
+					continue
 				var inside := p.z - Vector2(x + 0.5, z + 0.5).distance_to(Vector2(p.x, p.y))
 				if inside < 0.0 or inside > 3.0 or taken.has(Vector2i(x, z)):
 					continue
@@ -1174,6 +1281,23 @@ func _shallow_bed(x: int, z: int) -> Vector3:
 ## Trees (oaks only if `oaks`) within r of p, through a grid of TREE_CELL
 ## squares built once per tree list (the scatter asks this for every plant
 ## site, so scanning every tree made a 1024 m map's placement quadratic).
+## Trees (oaks only if `oaks`) within r of p, from the per-column tree
+## cache (_trees_of_column), so the answer doesn't depend on which column
+## asks. r up to 16.
+func _trees_around(p: Vector3, r: float, oaks: bool) -> int:
+	if _place_noises.is_empty():
+		_place_noises = _noises()
+	var n := 0
+	for cz in range(floori(p.z - r) >> 4, (floori(p.z + r) >> 4) + 1):
+		for cx in range(floori(p.x - r) >> 4, (floori(p.x + r) >> 4) + 1):
+			for t in _trees_of_column(Vector2i(cx, cz), _place_noises):
+				if oaks and t.get("species", "") != "oak":
+					continue
+				if Vector2((t["pos"] as Vector3).x - p.x, (t["pos"] as Vector3).z - p.z).length() <= r:
+					n += 1
+	return n
+
+
 func _near_trees(trees: Array, p: Vector3, r: float, oaks: bool) -> int:
 	if not is_same(_tree_grid_of, trees):
 		_tree_grid_of = trees
