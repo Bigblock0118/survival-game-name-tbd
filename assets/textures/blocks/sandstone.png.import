@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bwnpyrqm3naig"
+path="res://.godot/imported/sandstone.png-bb035b5f747b713e9590f7e5792311c3.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/sandstone.png"
+dest_files=["res://.godot/imported/sandstone.png-bb035b5f747b713e9590f7e5792311c3.image"]
+
+[params]
+

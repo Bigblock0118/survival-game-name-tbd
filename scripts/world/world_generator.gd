@@ -101,6 +101,8 @@ func entities_for_column(cc: Vector2i, n: Dictionary) -> Array:
 	var out: Array = own.duplicate()
 	out.append_array(_place_scatter(n, near, r))
 	out.append_array(_place_deadfall(near, r))
+	# Sandstone grinding slabs on the ford gravel bars (ground stone axes, M5).
+	out.append_array(GroundStone.place_slabs(self, _fords, _ford_rx, n["river"], r))
 	return out
 
 

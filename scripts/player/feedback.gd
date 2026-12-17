@@ -196,6 +196,14 @@ func set_tool(tool_id: String) -> void:
 			_part(CylinderMesh.new(), Vector3(0.02, 0.55, 0.02), Vector3(0, 0.08, -0.05), Vector3(-30, 0, 0), haft)
 			_part(BoxMesh.new(), Vector3(0.04, 0.12, 0.16), Vector3(0, 0.3, -0.2), Vector3(-30, 0, 0), chert)
 			_part(CylinderMesh.new(), Vector3(0.026, 0.06, 0.026), Vector3(0, 0.3, -0.12), Vector3(-30, 0, 0), cord)
+		"hafted_ground_axe":
+			_part(CylinderMesh.new(), Vector3(0.02, 0.55, 0.02), Vector3(0, 0.08, -0.05), Vector3(-30, 0, 0), haft)
+			_part(SphereMesh.new(), Vector3(0.04, 0.12, 0.17), Vector3(0, 0.3, -0.2), Vector3(-30, 0, 0), chert)
+			_part(CylinderMesh.new(), Vector3(0.026, 0.06, 0.026), Vector3(0, 0.3, -0.12), Vector3(-30, 0, 0), cord)
+		"hafted_stone_adze":
+			_part(CylinderMesh.new(), Vector3(0.02, 0.55, 0.02), Vector3(0, 0.08, -0.05), Vector3(-30, 0, 0), haft)
+			_part(SphereMesh.new(), Vector3(0.12, 0.03, 0.14), Vector3(0, 0.33, -0.22), Vector3(-30, 0, 0), chert)
+			_part(CylinderMesh.new(), Vector3(0.026, 0.06, 0.026), Vector3(0, 0.3, -0.12), Vector3(-30, 0, 0), cord)
 		"stone_knife":
 			_part(CylinderMesh.new(), Vector3(0.018, 0.12, 0.018), Vector3(0, -0.02, 0), Vector3(-60, 0, 0), haft)
 			_part(BoxMesh.new(), Vector3(0.012, 0.03, 0.1), Vector3(0, 0.03, -0.1), Vector3(-60, 0, 0), chert)
