@@ -1070,7 +1070,7 @@ Raised by Block's features document (2026-12-16; the designs are decided, these 
 
 Raised by M5 walls and openings (the first draft uses the provisional answer in brackets):
 
-81. **What counts as an opening:** Block's rule drops a structure out of the Shelter classes at 4 or more unsealed openings. (Read as: any gap in a room's wall or roof that air passes through is an opening, whatever its size; doorways and windows count together; a shut door or shutter seals its gap.) Should a large gap count as several openings, by the block?
+81. **What counts as an opening:** answered by Block (2026-12-17): **one opening per doorway-sized gap.** A gap of up to 2 open blocks (a doorway) is one opening; a bigger gap counts one opening for every 2 open blocks, so a missing wall no longer passes as a closed room. Doorways and windows count together, and a shut door or shutter seals its gap. Not built yet: `Shelters.evaluate` still counts any gap as one opening (the first draft).
 82. **Where a panel stands in its block:** wall panels, doors and shutters stand across the middle of their block (built), not against one face. Should they sit flush against the face you place them on instead, so a wall lines up with a full-block wall beside it?
 
 Raised by M5 rooms and shelter classes (the first draft uses the provisional answer in brackets):
