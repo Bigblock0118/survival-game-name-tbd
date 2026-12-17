@@ -254,6 +254,8 @@ static func lay_new(a: GameAuthority, pid: int, addr: String, target: Dictionary
 		return add(a, pid, int(f["id"]), f, addr)
 	for f in a.entities.near(pos, 0.6, "workpiece"):
 		return a._fail(pid, "There's a workpiece there.")
+	if not Storage.at(a, pos).is_empty():
+		return a._fail(pid, "Not on top of the storage.")
 	var id := a.entities.add(make_fire(pos), true)
 	var res := add(a, pid, id, a.entities.get_entity(id), addr)
 	if not res.get("ok", false):
