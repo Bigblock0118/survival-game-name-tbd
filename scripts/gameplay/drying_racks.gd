@@ -36,7 +36,10 @@ static func dries(item_id: String) -> bool:
 	return GameData.item(item_id).has("dries_into")
 
 
-static func max_pieces() -> int:
+## Pieces a rack holds; a cord hung from a beam (Smokehouses) holds fewer.
+static func max_pieces(e := {}) -> int:
+	if bool(e.get("hung", false)):
+		return int(Smokehouses.cfg()["hang_max"])
 	return int(cfg()["rack_max"])
 
 
@@ -84,8 +87,8 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	var item: String = st["item"]
 	if not hangs(item):
 		return a._fail(pid, "That doesn't go on a rack. Birch bark, scraped or brain-tanned hides and raw fish, meat, cattail roots or nettle tops do.")
-	if piece_count(e) >= max_pieces():
-		return a._fail(pid, "The rack is full (%d pieces)." % max_pieces())
+	if piece_count(e) >= max_pieces(e):
+		return a._fail(pid, "%s is full (%d pieces)." % ["The cord" if bool(e.get("hung", false)) else "The rack", max_pieces(e)])
 	var piece := Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
 	if _single(item):
@@ -96,7 +99,7 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	var line := food_line(piece) if dries(item) else Curing.describe_line(piece)
 	if not dries(item) and Smoking.smokes(item):
 		line = "It needs smoke to finish: keep a fire going right beside the rack (green grass on it makes a smudge)"
-	a.feedback.emit(pid, "You hang the %s on the rack (%d of %d).%s" % [ItemDefs.item_name(item).to_lower(), piece_count(e), max_pieces(),
+	a.feedback.emit(pid, "You hang the %s on the %s (%d of %d).%s" % [ItemDefs.item_name(item).to_lower(), "cord" if bool(e.get("hung", false)) else "rack", piece_count(e), max_pieces(e),
 		"  %s." % line if line != "" else "  It's already dry."])
 	return {"ok": true, "action": "hang", "id": id, "position": e["pos"]}
 
@@ -180,7 +183,10 @@ static func dry_food(a: GameAuthority, e: Dictionary, hours: float, now_h: float
 	for f in a.entities.near(pos, float(c["radius_m"]), "fire"):
 		warm = maxf(warm, Fires.warmth_at(f, pos))
 	var fire := warm > 0.0
-	var smoke_f := Smoking.fire_at(a, pos)
+	# A working smokehouse smokes from its firebox, faster (Smokehouses).
+	var house := Smokehouses.smoke_at(a, pos, bool(e.get("hung", false)))
+	var smoke_f: Dictionary = house["fire"] if not house.is_empty() else Smoking.fire_at(a, pos)
+	var house_m := float(house.get("mult", 1.0))
 	var smoke_q := Smoking.smoke_quality(smoke_f) if not smoke_f.is_empty() else 0.0
 	var open_sky := a.world == null or a.world.ground_height_at(pos.x, pos.z, 64.0) <= pos.y + 1.5
 	var slices := maxi(1, ceili(hours / Spoilage.STEP_H))
@@ -199,7 +205,7 @@ static func dry_food(a: GameAuthority, e: Dictionary, hours: float, now_h: float
 				continue
 			if in_smoke:
 				var sm := Smudge.active(smoke_f, t)
-				if Smoking.advance(st, dt * (Smudge.rate_mult() if sm else 1.0), maxf(smoke_q, Smudge.quality()) if sm else smoke_q):
+				if Smoking.advance(st, dt * house_m * (Smudge.rate_mult() if sm else 1.0), maxf(smoke_q, Smudge.quality()) if sm else smoke_q):
 					changed = true
 				continue
 			if dries(st["item"]):
@@ -234,7 +240,7 @@ static func food_line(st: Dictionary) -> String:
 ## Player-facing lines: what hangs on the rack and how dry it is.
 static func describe(e: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
-	out.append("Drying rack: %d of %d pieces." % [piece_count(e), max_pieces()])
+	out.append("%s: %d of %d pieces." % ["Cord hung from a beam" if bool(e.get("hung", false)) else "Drying rack", piece_count(e), max_pieces(e)])
 	for st in e["stacks"]:
 		var line := Smoking.line(st)
 		if line == "" and Smoking.smokes(st["item"]) and not dries(st["item"]):

@@ -71,6 +71,9 @@ Beams       right mouse with a hewn beam where it starts, then where it
             rafter pole) for a rafter; C fixes the pitch
 Panels      wall panels, doors and shutters face away from you; C puts
             them across the middle of the block or flush on its far side
+Cords       right mouse cordage on a beam hangs a cord; hang fish or
+            meat on it. In a smokehouse (a room with a firebox and a
+            chimney block opposite) it smokes fastest
 
 Green wood seasons in 2 days; nettle rets lying on the ground for 1.
 ## Fire, water and food

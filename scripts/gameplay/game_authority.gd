@@ -626,6 +626,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Sealing.seal(self, pid, addr, target)
 	if Roofs.wants(self, pid, item, target):
 		return Roofs.lay(self, pid, addr, item, target)
+	if Smokehouses.wants_hang(self, item, target):
+		return Smokehouses.hang(self, pid, addr, target)
 	if target.get("kind", "") == "entity":
 		var fe := entities.get_entity(int(target["id"]))
 		if fe.get("type", "") == "fire":

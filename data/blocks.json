@@ -16,6 +16,7 @@
 		"floor_cover": {"boxes": [[0, 0, 0, 16, 2, 16]]},
 		"panel": {"boxes": [[0, 0, 7, 16, 16, 9]]},
 		"panel_flush": {"boxes": [[0, 0, 0, 16, 16, 2]]},
+		"chimney": {"boxes": [[0, 0, 0, 16, 16, 3], [0, 0, 13, 16, 16, 16], [0, 0, 3, 3, 16, 13], [13, 0, 3, 16, 16, 13]]},
 		"swung_open": {"boxes": [[0, 0, 0, 2, 16, 14]]},
 		"beam_low": {"boxes": [[6, 0, 0, 10, 4, 16]]},
 		"beam_middle": {"boxes": [[6, 6, 0, 10, 10, 16]]},
@@ -102,6 +103,7 @@
 		{"name": "bark_roof", "label": "Bark roof", "shape": "roof_bark_1_1", "properties": ["facing", "pitch", "part", "frame"], "shape_by": {"pitch=1_1,frame=rafter": "roof_bark_1_1_r", "pitch=1_2,part=low,frame=rafter": "roof_bark_1_2_low_r", "pitch=1_2,part=high,frame=rafter": "roof_bark_1_2_high_r", "pitch=2_1,part=low,frame=rafter": "roof_bark_2_1_low_r", "pitch=2_1,part=high,frame=rafter": "roof_bark_2_1_high_r", "pitch=1_2,part=low": "roof_bark_1_2_low", "pitch=1_2,part=high": "roof_bark_1_2_high", "pitch=2_1,part=low": "roof_bark_2_1_low", "pitch=2_1,part=high": "roof_bark_2_1_high"}, "drops": "bark_shingles", "carries": true, "seals": true, "covers": true, "insulation": 0.35, "color": [0.78, 0.74, 0.66]},
 		{"name": "bark_cap", "label": "Bark ridge cap", "shape": "cap_bark_middle", "properties": ["axis", "level"], "shape_by": {"level=low": "cap_bark_low", "level=high": "cap_bark_high"}, "drops": "bark_shingles", "carries": true, "seals": true, "covers": true, "insulation": 0.35, "color": [0.78, 0.74, 0.66]},
 		{"name": "sod_roof", "label": "Sod roof", "shape": "roof_sod_1_1", "properties": ["facing", "pitch", "part", "frame"], "shape_by": {"pitch=1_1,frame=rafter": "roof_sod_1_1_r", "pitch=1_2,part=low,frame=rafter": "roof_sod_1_2_low_r", "pitch=1_2,part=high,frame=rafter": "roof_sod_1_2_high_r", "pitch=2_1,part=low,frame=rafter": "roof_sod_2_1_low_r", "pitch=2_1,part=high,frame=rafter": "roof_sod_2_1_high_r", "pitch=1_2,part=low": "roof_sod_1_2_low", "pitch=1_2,part=high": "roof_sod_1_2_high", "pitch=2_1,part=low": "roof_sod_2_1_low", "pitch=2_1,part=high": "roof_sod_2_1_high"}, "drops": "sod_block", "carries": true, "seals": true, "covers": true, "insulation": 0.75, "color": [0.36, 0.44, 0.24]},
-		{"name": "sod_cap", "label": "Sod ridge cap", "shape": "cap_sod_middle", "properties": ["axis", "level"], "shape_by": {"level=low": "cap_sod_low", "level=high": "cap_sod_high"}, "drops": "sod_block", "carries": true, "seals": true, "covers": true, "insulation": 0.75, "color": [0.36, 0.44, 0.24]}
+		{"name": "sod_cap", "label": "Sod ridge cap", "shape": "cap_sod_middle", "properties": ["axis", "level"], "shape_by": {"level=low": "cap_sod_low", "level=high": "cap_sod_high"}, "drops": "sod_block", "carries": true, "seals": true, "covers": true, "insulation": 0.75, "color": [0.36, 0.44, 0.24]},
+		{"name": "chimney", "label": "Chimney", "shape": "chimney", "drops": "chimney", "carries": true, "seals": true, "covers": true, "insulation": 0.6, "color": [0.56, 0.52, 0.46]}
 	]
 }
