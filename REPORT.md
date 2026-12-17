@@ -159,7 +159,7 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 
 ## Also in this build: teaching in co-op (first draft)
 
-Block's progression aid 6. Practising a skill beside another player who is at least 10 levels ahead in it (within 6 m, awake) makes it grow faster, up to half as much again for a big lead; the learner is told once who they are learning from (`Teaching`, `data/discovery.json` "teaching"). Runs on the host; no new request. Open question 171 asks whether the teacher should gain too. Tests: `tests/smoke_teaching.gd`; smoke 1,962 passed, 0 failed (main through PR 132).
+Block's progression aid 6. Practising a skill beside another player who is at least 10 levels ahead in it (within 6 m, awake) makes it grow faster, up to half as much again for a big lead; the learner is told once who they are learning from (`Teaching`, `data/discovery.json` "teaching"). Runs on the host; no new request. The teacher gains a fifth of the learner's practice in that skill (Block, question 171). Tests: `tests/smoke_teaching.gd`; smoke 1,962 passed, 0 failed (main through PR 132).
 
 ## Also in this build: the journal (first draft)
 
