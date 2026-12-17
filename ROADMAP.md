@@ -337,7 +337,7 @@ From Block's features document. Cleanliness is a value the player can read, and 
 | Storage | Storage containers on a slot grid (asked for by Block; see "Storage and carrying containers") | Grid storage, set-down baskets, woven grass basket, coiled storage basket, wedges, mallet, split planks, plank box and pack frame: first draft built |
 | Block storage | Block storage rework: 16-bit block states from `data/blocks.json`, chunk palettes, per-block data, shapes (decided by Block; see "Code structure") | Step 1 (states, palettes, per-block data, saves by name): first draft built. Step 2, shapes (posts and bedding, support and falling): first draft built. Sloped faces (roofs), facing and the other shapes: planned |
 | M5 | Building, with shelter, new block types and lighting (decided by Block) | In progress: PRs 1 to 5 (walls and openings; rooms, shelter classes and warmth; beams and rafters; roofs; cellars, smokehouses and the chimney) and the walls follow-up (questions 81, 82, 90) are on main. PR 6, lighting (torches and fat lamps), first draft built on `claude/m5-lighting`. Next: the mullein torch (needs the mullein plant), then farming and pens, stakes, the fish weir, the sledge, pigments and ground stone axes (see "How M5 is built" under M5) |
-| M6 | Stone Age playtest and tuning, with a minimal co-op for 2–4 players (co-op part asked for by Block, 2026-12-16) | Co-op playtest (listen server, join by address, remote players, world and entity sync, rejoin, other players' held tools, swings and work sounds): first draft on main (PRs 85, 86); host pause for everyone on `claude/project-thread-ld30io`. First playtest held (2026-12-17); its first batch of bug fixes and tuning is on `claude/project-thread-p86vz0` (see M6). More tuning: planned |
+| M6 | Stone Age playtest and tuning, with a minimal co-op for 2–4 players (co-op part asked for by Block, 2026-12-16) | Co-op playtest (listen server, join by address, remote players, world and entity sync, rejoin, other players' held tools, swings and work sounds): first draft on main (PRs 85, 86); host pause for everyone on `claude/project-thread-ld30io`. First playtest held (2026-12-17); its first batch of bug fixes and tuning is on `claude/project-thread-p86vz0` (see M6). Progression hints and "Leads to" lines: first draft on `claude/project-thread-qfxlhv`. More tuning: planned |
 | Options and sound | An options menu (graphics, sound, accessibility, gameplay) and ambient sound (asked for by Block, playtest notes 2026-12-17, item 5) | First draft built on `claude/project-thread-lo94p8` (see "Options menu and ambient sound" under M6). Rain and season sounds wait for world generation phase 2 |
 | M8 | Copper bridge | Planned |
 | Later | Bronze, iron, kinetics, industry | Not started |
@@ -823,6 +823,18 @@ Chiseling is a later goal, not part of M5 (see "Deferred features").
 - A friction budget: find the steps that are tedious rather than interesting, and cut or speed them up.
 - **Settled in the playtest (decided by Block):** curing times (1 game day to ret, 2 to season), mistake tolerance (each mistake ×0.92, 2–3 allowed per recipe) and the crafting-depth numbers (a flaw next to a strike adds 40% fracture chance and one left inside costs ×0.90; re-edging costs ×0.90 quality; skill reaches 50 after about 200 strikes).
 
+#### Readable early progression (asked for by Block, 2026-12-17, from the M6 playtest)
+
+Block's brief: make the path from nothing to fire, then shelter, readable in the world without living in the field guide. No pop-up tutorials; prefer the crosshair box and the craft panel; hints read as observations, not instructions; the field guide stays the deeper reference. His priority: (1) contextual next-step hints, (2) a "Leads to" line on recipes, (3) a small goals list only if the first two are not enough.
+
+- **Built (first draft, branch `claude/project-thread-qfxlhv`):**
+  - **Next-step hints (`ProgressHints`, `scripts/ui/progress_hints.gd`):** one short line in the crosshair box (under the actions, or alone when nothing is aimed at) for the step after the furthest one the player has reached: sticks, a digging stick, a hammerstone, chert, sharp flakes, tinder, dry raw timber, a fire drill, a lit fire, then shelter. Skipping a step never leaves an old hint behind. The hint for a stick in the hand aimed at the ground names right-click. The chert hint points to the nearest limestone hill by compass direction. The facts behind the hints were checked against world generation (hammerstones lie by the streams and river, chert nodules on the four limestone hills and, since the playtest fixes, among the bank cobbles too; the smoke test checks both).
+  - **Shelter in parts** (asked for by the M5 work, because building was hard to find): poles and withies from hazel and willow, then a wattle panel, then a rafter or hewn beam for the roof, then thatch from reeds, rushes or cut grass with cordage. Holding clay or limestone rubble at the ground says Shift+RMB lays it to craft (a chimney block, a fat lamp).
+  - A lit fire and a shelter are remembered for the session once reached. H hides the shown hint; Esc → Options → Gameplay → "Next-step hints" turns them all off and on (on again shows the hidden ones). Both are player settings in `user://settings.cfg`, not in the save.
+  - Hints read only the local player's inventory, held item, target, nearby fires and structure class, so each co-op player sees their own; nothing goes through the authority.
+  - **"Leads to" line (`GuideBook.leads_to`):** under each recipe in the craft panel, one quiet line: what the output does in the world (raw timber, birch bark, fire, loose earth), fire for tinder and fuel, what a building part makes (shelter walls, a roof frame, a roof, a smokehouse), then the recipes that take it, then the recipes its tool actions can work. Recipes in the field guide's first-day walkthrough (plus tinder and the fire drill) come first; at most three, then "and more".
+- **Not built:** the goals list (priority 3). Block said only if hints and "Leads to" are not enough; see question 135.
+
 #### Playtest fixes, first batch (Block's M6 playtest notes, 2026-12-17; branch `claude/project-thread-p86vz0`)
 
 Block's notes listed bugs and requests from the first co-op playtest. This batch fixes the priority-1 bugs and two requests. Every number below is tuning that can change after the next playtest.
@@ -1197,6 +1209,11 @@ Raised by M5 roofs:
 
 105. **Covering amounts:** one block of roof takes 2 thatch bundles, 2 bark shingles or 2 sod blocks, and a covering reaches 1 m sideways from a rafter, so rafters stand every other block (built). Right amounts, and should a thicker covering (more bundles) insulate more?
 106. **Grass thatch:** a thatch bundle can be tied from reeds or from cut grass, and both make the same roof (built). Should grass thatch be worse, wearing or leaking sooner once weather exists?
+
+Raised by the M6 progression hints:
+
+135. **Goals list:** the hints and "Leads to" lines are built; Block's brief keeps a small collapsible goals list (for example "Make a hafted tool, Keep a fire going through the night, Build an enclosed shelter") for only if those two aren't enough. Build it after the next playtest, or not at all? Suggested: wait for the playtest.
+136. **Hint keys and memory:** H hides a hint and Options → Gameplay turns hints off (suggested, not decided). Hidden hints are remembered in the player's settings file, so a new world doesn't show them again. Keep it so, or remember them per save?
 
 Raised by M5 cellars and smokehouses:
 

@@ -103,6 +103,7 @@ func _run() -> void:
 	_test_planks_and_frames(_find_flat_site(310, 280))
 	_test_offhand_and_maps(_find_flat_site(340, 300))
 	_test_wild_foods()
+	load("res://tests/smoke_hints.gd").run(self)
 	_test_m41_hides(_find_flat_site(330, 240))
 	_test_m41_tool_forms(_find_flat_site(334, 232))
 	_test_m41_bone_working(_find_flat_site(346, 244))

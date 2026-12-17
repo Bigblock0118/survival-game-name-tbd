@@ -45,6 +45,7 @@ const OPTIONS := [
 	["accessibility", "message_s", 100, "range", [50, 300, 25], "Message time"],
 	["gameplay", "autosave_min", 5, "choice", [0, 2, 5, 10, 15], "Autosave"],
 	["gameplay", "start_tips", true, "bool", [], "Tips at the start"],
+	["gameplay", "hints", true, "bool", [], "Next-step hints"],
 ]
 
 ## Audio buses made at startup (under Master): effects (swings, hits) and ambient.
