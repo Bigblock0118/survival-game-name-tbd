@@ -33,7 +33,7 @@ static func save_game(path: String, world: VoxelWorld, entities: EntityManager,
 static func snapshot(world: VoxelWorld, entities: EntityManager, authority: GameAuthority,
 		clock: GameClock) -> Dictionary:
 	var chunks := {}
-	for c in world.chunks:
+	for c in world.chunks.values():
 		if c.modified:
 			chunks[c.coord] = c.to_save()
 	return {
@@ -74,7 +74,7 @@ static func apply_snapshot(data, world: VoxelWorld, entities: EntityManager,
 	else:
 		# Rebuild only columns that are edited now or in the save.
 		var cols := {}
-		for c in world.chunks:
+		for c in world.chunks.values():
 			if c.modified:
 				cols[Vector2i(c.coord.x, c.coord.z)] = true
 		for cc in saved:

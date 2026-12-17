@@ -60,15 +60,15 @@ static func run(t) -> void:
 	var cols := [Vector2i(b0.x / VoxelDefs.CHUNK, b0.z / VoxelDefs.CHUNK)]
 	# Regenerating resets every chunk's edited flag (the erratics pass), so keep
 	# the other tests' edits marked.
-	var was := []
-	for ch in w.chunks:
-		was.append(ch.modified)
+	var was := {}
+	for k in w.chunks:
+		was[k] = w.chunks[k].modified
 	w.regenerate_columns(cols)
 	var ch0 := w.chunk_at(Vector3i(b0.x >> 4, b0.y >> 4, b0.z >> 4))
 	t.check(BlockRegistry.type_name(w.get_block(b0.x, b0.y, b0.z)) == "post" and not ch0.modified
 		and not w.get_block_data(b0, Shapes.DATA_KEY).is_empty(),
 		"after columns are regenerated (a quickload), the camp's post is back as generator output")
 	var cc0 := Vector2i(b0.x >> 4, b0.z >> 4)
-	for i in w.chunks.size():
-		if Vector2i(w.chunks[i].coord.x, w.chunks[i].coord.z) != cc0:
-			w.chunks[i].modified = was[i]
+	for k in was:
+		if Vector2i(k.x, k.z) != cc0:
+			w.chunks[k].modified = was[k]

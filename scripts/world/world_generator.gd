@@ -692,11 +692,9 @@ func fill_column(cc: Vector2i) -> void:
 	var sd := seed
 	var max_y := world.size_blocks.y
 	var solid: PackedByteArray = _solid   # block states are written as identity-palette bytes
-	var sx := world.size_chunks.x
-	var layer := sx * world.size_chunks.z
 	var cols: Array[ChunkData] = []
 	for cy in world.size_chunks.y:
-		cols.append(world.chunks[cc.x + cc.y * sx + cy * layer])
+		cols.append(world.chunks[Vector3i(cc.x, cy, cc.y)])
 	var bufs: Array[PackedByteArray] = []
 	var non_air := PackedInt32Array()
 	var opaque := PackedInt32Array()

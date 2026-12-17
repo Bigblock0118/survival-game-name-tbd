@@ -119,7 +119,7 @@ static func edit_test(world: VoxelWorld, around: Vector3, samples: int) -> Dicti
 ## chunk climbs steeply with thread count, threads are contending.
 static func thread_scaling(world: VoxelWorld, count: int) -> Array:
 	var snaps: Array = []
-	for c in world.chunks:
+	for c in world.chunks.values():
 		var cd: ChunkData = c
 		if snaps.size() >= count:
 			break

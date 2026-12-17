@@ -200,8 +200,9 @@ func _test_generation() -> void:
 	report["fill_threaded_ms"] = (Time.get_ticks_usec() - t2) / 1000.0
 	w2.fill_all(false)
 	var same := true
-	for i in world.chunks.size():
-		if world.chunks[i].blocks != w2.chunks[i].blocks:
+	same = world.chunks.size() == w2.chunks.size()
+	for k in world.chunks:
+		if not w2.chunks.has(k) or world.chunks[k].blocks != w2.chunks[k].blocks:
 			same = false
 			break
 	check(same, "threaded and single-thread generation are identical (deterministic)")
@@ -209,7 +210,7 @@ func _test_generation() -> void:
 	var counts := {}
 	for m in VoxelDefs.BUILTIN.size():
 		counts[VoxelDefs.material_name(m)] = 0
-	for c in world.chunks:
+	for c in world.chunks.values():
 		for m in VoxelDefs.BUILTIN.size():
 			counts[VoxelDefs.material_name(m)] += c.blocks.count(m)
 	report["block_counts"] = counts
@@ -1664,7 +1665,7 @@ func _test_save_load(site: Vector3i) -> void:
 	var work_before := var_to_str(authority.work)
 	var hours_before := clock.hours
 	var modified_before := 0
-	for c in world.chunks:
+	for c in world.chunks.values():
 		if c.modified:
 			modified_before += 1
 	var r := SaveSystem.save_game(path, world, entities, authority, clock, {"pos": Vector3.ZERO})
@@ -1690,7 +1691,7 @@ func _test_save_load(site: Vector3i) -> void:
 	check(var_to_str(authority.work) == work_before, "cell damage and cut progress restored")
 	check(is_equal_approx(clock.hours, hours_before), "clock restored")
 	var modified_after := 0
-	for c in world.chunks:
+	for c in world.chunks.values():
 		if c.modified:
 			modified_after += 1
 	check(modified_after == modified_before, "same set of edited chunks (%d)" % modified_after)
@@ -1699,8 +1700,8 @@ func _test_save_load(site: Vector3i) -> void:
 	fresh.fill_all()
 	world.fill_all()
 	var mismatch := 0
-	for i in world.chunks.size():
-		if not world.chunks[i].modified and world.chunks[i].blocks != fresh.chunks[i].blocks:
+	for k in world.chunks:
+		if not world.chunks[k].modified and world.chunks[k].blocks != fresh.chunks[k].blocks:
 			mismatch += 1
 	check(mismatch == 0, "every unedited chunk matches a fresh generation")
 	fresh.free()
@@ -1742,7 +1743,7 @@ func _test_block_storage(site: Vector3i) -> void:
 	# Uniform chunks share one array; an edit copies it first.
 	var shared := 0
 	var air_chunks: Array[ChunkData] = []
-	for c in world.chunks:
+	for c in world.chunks.values():
 		if c.blocks_shared:
 			shared += 1
 			if c.state_at(0) == VoxelDefs.AIR and air_chunks.size() < 2:
@@ -2277,7 +2278,7 @@ func _test_heavy_digging(site: Vector3i) -> void:
 	report["stress_edits"] = edits
 	report["stress_edit_apply_ms"] = (Time.get_ticks_usec() - t0) / 1000.0
 	var subdiv := 0
-	for c in world.chunks:
+	for c in world.chunks.values():
 		subdiv += c.micro.size()
 	report["stress_subdivided_blocks"] = subdiv
 	report["stress_remesh"] = renderer.build_all_now()
