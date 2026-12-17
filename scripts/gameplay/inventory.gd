@@ -20,6 +20,8 @@ extends RefCounted
 ##               tool each, kept on the belt stack under "hangs". Not in
 ##               AREAS; X quick-draws from it (Belt.quick_draw).
 ##   pack:N      the slots of the worn container (its contents travel with it).
+##   pouch:N     the slots of every pouch hanging on the worn belt, loop by
+##               loop (Belt.pouch_slots; Block, Q45): small items only.
 ##   store:N     the slots of placed storage the player has open (Storage).
 ##               Only in a view from Storage.view: the authority adds the
 ##               open container's slot array under "store", never saved.
@@ -130,6 +132,8 @@ static func valid_address(inv: Dictionary, addr: String) -> bool:
 			return i >= 0 and i < pack(inv).size()
 		"belt":
 			return i >= 0 and i < Belt.hangs(inv).size()
+		"pouch":
+			return i >= 0 and i < Belt.pouch_slots(inv).size()
 		"store":
 			return inv.has("store") and i >= 0 and i < (inv["store"] as Array).size()
 	return false
@@ -142,6 +146,8 @@ static func addresses(inv: Dictionary) -> Array[String]:
 			out.append("%s:%d" % [a, i])
 	for i in pack(inv).size():
 		out.append("pack:%d" % i)
+	for i in Belt.pouch_slots(inv).size():
+		out.append("pouch:%d" % i)
 	for i in (inv.get("store", []) as Array).size():
 		out.append("store:%d" % i)
 	return out
@@ -154,6 +160,9 @@ static func get_slot(inv: Dictionary, addr: String) -> Variant:
 		return pack(inv)[index_of(addr)]
 	if area_of(addr) == "belt":
 		return Belt.hangs(inv)[index_of(addr)]
+	if area_of(addr) == "pouch":
+		var ps: Array = Belt.pouch_slots(inv)[index_of(addr)]
+		return (Belt.hangs(inv)[ps[0]]["contents"] as Array)[ps[1]]
 	return inv[area_of(addr)][index_of(addr)]   # hotbar, back, worn, store
 
 
@@ -162,6 +171,9 @@ static func _put(inv: Dictionary, addr: String, st: Variant) -> void:
 		pack(inv)[index_of(addr)] = st
 	elif area_of(addr) == "belt":
 		Belt.hangs(inv)[index_of(addr)] = st
+	elif area_of(addr) == "pouch":
+		var ps: Array = Belt.pouch_slots(inv)[index_of(addr)]
+		(Belt.hangs(inv)[ps[0]]["contents"] as Array)[ps[1]] = st
 	else:
 		inv[area_of(addr)][index_of(addr)] = st
 
@@ -196,6 +208,10 @@ static func refuse(inv: Dictionary, addr: String, st: Dictionary) -> String:
 				return "%s doesn't fit in the basket." % name
 		"belt":
 			var why := Belt.refuse(inv, st)
+			if why != "":
+				return why
+		"pouch":
+			var why := Belt.pouch_refuse(inv, index_of(addr), st)
 			if why != "":
 				return why
 		"store":
@@ -275,6 +291,8 @@ static func _area_addrs(inv: Dictionary, area: String) -> Array[String]:
 	match area:
 		"pack":
 			n = pack(inv).size()
+		"pouch":
+			n = Belt.pouch_slots(inv).size()
 		"store":
 			n = (inv.get("store", []) as Array).size()
 		_:
@@ -292,11 +310,13 @@ static func _auto_order(inv: Dictionary, item_id: String) -> Array[String]:
 		"tool":
 			order.append_array(_area_addrs(inv, "hotbar"))
 			order.append_array(_area_addrs(inv, "pack"))
+			order.append_array(_area_addrs(inv, "pouch"))
 		"container":
 			order.append("back:0")
 			order.append_array(_area_addrs(inv, "hotbar"))
 		_:
 			order.append_array(_area_addrs(inv, "pack"))
+			order.append_array(_area_addrs(inv, "pouch"))
 			order.append_array(_area_addrs(inv, "hotbar"))
 	return order
 
@@ -310,7 +330,7 @@ static func add(inv: Dictionary, st: Dictionary) -> int:
 		return 0
 	var added := 0
 	var lim := stack_limit(st["item"])
-	for addr in _area_addrs(inv, "hotbar") + _area_addrs(inv, "pack"):
+	for addr in _area_addrs(inv, "hotbar") + _area_addrs(inv, "pack") + _area_addrs(inv, "pouch"):
 		var cur = get_slot(inv, addr)
 		if cur == null or left <= 0 or not same_kind(cur, st) or not Spoilage.close(cur, st):
 			continue
@@ -458,6 +478,8 @@ static func quick_move(inv: Dictionary, from: String) -> String:
 					targets = _area_addrs(inv, "hotbar")
 			"back", "offhand":
 				targets = _area_addrs(inv, "hotbar")
+			"pouch":
+				targets = _area_addrs(inv, "pack") + _area_addrs(inv, "hotbar")
 			"worn":
 				targets = _area_addrs(inv, "pack") + _area_addrs(inv, "hotbar")   # take it off
 	if targets.is_empty():

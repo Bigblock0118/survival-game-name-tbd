@@ -352,6 +352,14 @@ static func _belt(hips: Node3D, mat: Callable, id := "belt", hung: Array = []) -
 		if i >= hung.size() or str(hung[i]) == "":
 			continue
 		var tid := str(hung[i])
+		if Belt.is_pouch(tid):
+			# A pouch (Block, Q45): a small bag with a flap, hung by its loop.
+			var pc: Array = GameData.item(tid).get("look", {}).get("color", [0.5, 0.45, 0.4])
+			var pm: Material = mat.call(["", Color(pc[0], pc[1], pc[2]), Color(1, 1, 1)])
+			var bag := _box(hp, Vector3(0, -0.07, 0.012 if at.z >= 0.0 else -0.012), Vector3(0.09, 0.1, 0.045), pm)
+			bag.name = "tool"
+			_box(bag, Vector3(0, 0.035, 0.024 if at.z >= 0.0 else -0.024), Vector3(0.092, 0.04, 0.006), pm)
+			continue
 		var t := HeldModels.build(tid, mat)
 		if t != null:
 			t.rotation = Vector3(PI, 0, 0.12 if at.x > 0.0 else -0.12)

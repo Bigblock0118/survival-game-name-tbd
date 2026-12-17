@@ -14,7 +14,8 @@ extends RefCounted
 ## wears the same way, faster the fuller it is; grass baskets go first, then
 ## bark, then hide (when hide bags come), and the wooden pack frame lasts
 ## longest. When one breaks, everything in it spills on the ground at your
-## feet. Placed storage doesn't wear.
+## feet. Placed storage doesn't wear. Pouches hung on the belt wear the
+## same way and spill when they break.
 
 const ACTIVE_MULT := 1.0     ## extra wear at full activity (1 = twice as fast)
 const WET_MULT := 0.5        ## extra clothing wear when soaked
@@ -42,6 +43,19 @@ static func step(a: GameAuthority, pid: int, hours: float, activity: float) -> v
 			a.feedback.emit(pid, "Your %s has worn through and falls apart." % _name(st))
 			if (st as Dictionary).has("hangs"):
 				spill(a, pid, {"item": st["item"], "contents": st["hangs"]}, true)
+	# Pouches on the belt (Block, Q45) wear like a back container: bark and
+	# grass ones soon, leather far later; a broken pouch spills its contents.
+	var h := Belt.hangs(inv)
+	for i in h.size():
+		var pst = h[i]
+		if pst == null or not Belt.is_pouch(str(pst["item"])) or not Durability.has_durability(str(pst["item"])):
+			continue
+		if not (pst as Dictionary).has("dur"):
+			Durability.init(pst)
+		if Durability.wear(pst, hours * (1.0 + ACTIVE_MULT * 0.5 * activity) * (1.0 + FULL_MULT * fill(pst))):
+			h[i] = null
+			changed = true
+			spill(a, pid, pst)
 	var back = Inventory.get_slot(inv, "back:0")
 	if back != null and Durability.has_durability(str(back["item"])):
 		if not (back as Dictionary).has("dur"):
