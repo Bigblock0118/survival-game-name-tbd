@@ -161,6 +161,7 @@ func _run() -> void:
 	_test_answered_crafting(_find_flat_site(400, 100))
 	_test_coop(_find_flat_site(380, 380))
 	load("res://tests/smoke_options_sound.gd").run(self)
+	load("res://tests/smoke_motions.gd").run(self)
 	report["memory_static_mb"] = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 	print("")
 	print("== Measurements ==")
@@ -8010,8 +8011,10 @@ func _test_coop(site: Vector3i) -> void:
 		and cview.get_node_or_null("Player%d" % pid) == null, "co-op: each side draws the other player's model, not its own")
 	var rhand := RemotePlayers._hand(hview.get_node("Player%d" % pid))
 	check(rhand != null and rhand.get_child_count() == 1, "co-op: the other player's held digging stick is drawn in their hand")
-	hview.swing(pid)
-	check(true, "co-op: swinging the other player's arm runs")
+	hview.act(pid, "request_swing", {"ok": true, "action": "loosen"})
+	hview._process(0.1)
+	check(str((hview._shown[pid] as Dictionary).get("motion", "")) == "dig",
+		"co-op: the other player's swing with a digging stick plays the dig motion on their body (ActionMotions)")
 	# The host's time skip and meters: the client follows the clock and its own vitals.
 	authority.vitals(pid)["water"] = 55.0
 	_coop_settle(nets, apis)

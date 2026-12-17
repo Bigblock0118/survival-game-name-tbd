@@ -7,6 +7,9 @@ extends Node3D
 signal inspected(target: Dictionary)
 signal target_changed(target: Dictionary)
 signal swing_result(result: Dictionary, target: Dictionary)
+## Something other players see (co-op): placing, throwing, eating, drinking,
+## marking a map. Swings and scoops go through swing_result.
+signal acted(method: String, result: Dictionary, target: Dictionary)
 signal workpiece_opened(id: int)
 signal storage_opened(id: int)
 
@@ -224,7 +227,8 @@ func _place_run(item: String) -> void:
 		_beam_start = {}
 		if res.has("position"):
 			feedback.play("place", res["position"], -4.0)
-		feedback.swing(0.3)
+		feedback.play_motion("place", 0.3)
+		acted.emit("request_place", res, t)
 	_last_hl_key = ""
 
 
@@ -311,7 +315,8 @@ func _process(delta: float) -> void:
 				rm = authority.request_map_stroke(player_id)
 			_cooldown = float(Maps.settings()["stroke_s"]) if rm.get("ok", false) else 1.5
 			if rm.get("ok", false):
-				feedback.swing(0.25)
+				feedback.play_motion(ActionMotions.pick(tool_id(), "map"), _cooldown)
+				acted.emit("request_map_stroke", rm, {})
 			return
 	if active and Input.is_key_pressed(KEY_E) and target.get("kind", "") == "water":
 		# Hold E at water: drink sip by sip.
@@ -319,6 +324,8 @@ func _process(delta: float) -> void:
 		_cooldown = float(Survival.cfg("hydration")["sip_seconds"])
 		if rd.get("ok", false):
 			feedback.play("place", target["position"], -10.0)
+			feedback.play_motion("drink", _cooldown)
+			acted.emit("request_drink", rd, {})
 	elif active and Input.is_key_pressed(KEY_E) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) \
 			and _is_loose_target():
 		# Hold E: scoop loose material with the free hand, whatever is held.
@@ -326,7 +333,7 @@ func _process(delta: float) -> void:
 		var th := target
 		var rh := authority.request_scoop(player_id, th)
 		_cooldown = wait_h if wait_h > 0.0 else 0.3
-		feedback.on_swing(rh, th, _cooldown)
+		feedback.on_swing(rh, th, _cooldown, "scoop")
 		swing_result.emit(rh, th)
 		_last_hl_key = ""
 	elif active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
@@ -445,14 +452,18 @@ func _place() -> void:
 	var st = Inventory.held(authority.inventory(player_id))
 	var into: bool = RightClick.target_type(authority, target) in ["fire", "woodpile", "storage"]   # fed or put in, not thrown
 	if st != null and RightClick.eats(authority, player_id, st["item"], target):
-		authority.request_eat(player_id, "")   # right-click food: eat one
+		var re := authority.request_eat(player_id, "")   # right-click food: eat one
+		if re.get("ok", false):
+			feedback.play_motion("eat", 0.8)
+			acted.emit("request_eat", re, {})
 		return
 	if st != null and (Hunting.can_throw(st["item"]) or Hunting.can_shoot(st["item"])) and not into:
 		# Right-click a throwing stick or spear: throw it where you look; a bow
 		# or spear-thrower shoots an arrow or dart.
 		var rt := authority.request_throw(player_id, look_dir())
 		if rt.get("ok", false):
-			feedback.swing(0.4)
+			feedback.play_motion(ActionMotions.pick(str(st["item"]), "shoot" if Hunting.can_shoot(st["item"]) else "throw"), 0.6)
+			acted.emit("request_throw", rt, {})
 			_last_hl_key = ""
 		return
 	if st == null or not RightClick.sends(authority, player_id, st["item"], target):
@@ -469,7 +480,8 @@ func _place() -> void:
 	var res := authority.request_place(player_id, "", pt)
 	if res.get("ok", false):
 		feedback.play("place", res["position"], -4.0)
-		feedback.swing(0.3)
+		feedback.play_motion("place", 0.3)
+		acted.emit("request_place", res, pt)
 		_last_hl_key = ""
 
 
