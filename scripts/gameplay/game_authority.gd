@@ -79,6 +79,7 @@ func update_player_position(id: int, pos: Vector3) -> void:
 	if d < 3.0:   # larger jumps are teleports (respawn, load), not walking
 		players[id]["move_m"] = float(players[id].get("move_m", 0.0)) + d
 		Trails.step(self, "player", players[id]["pos"], pos)
+	Haulers.follow(self, id, players[id]["pos"], pos)
 	players[id]["pos"] = pos
 
 
@@ -136,7 +137,7 @@ func load_speed_factor(pid: int) -> float:
 ## tall grass, Trails.ground_speed).
 func speed_factor(pid: int) -> float:
 	return load_speed_factor(pid) * Survival.speed_mult(vitals(pid)) * Clothing.mobility(Inventory.worn_stacks(inventory(pid))) \
-		* Trails.ground_speed(self, players[pid]["pos"])
+		* Trails.ground_speed(self, players[pid]["pos"]) * Haulers.speed_mult(self, pid)
 
 
 ## The player's body ("male" or "female", PlayerModel.BODIES; Block, Q62).
@@ -834,6 +835,12 @@ func inventory_view(pid: int) -> Dictionary:
 func request_store_close(pid: int) -> Dictionary:
 	Storage.close(self, pid)
 	return {"ok": true, "action": "close_storage"}
+
+
+## Hitch up the open travois or sledge, or unhitch the one being pulled
+## (Haulers).
+func request_hitch(pid: int) -> Dictionary:
+	return Haulers.toggle(self, pid)
 
 
 ## Pick the open storage back up (with its contents if it is small enough).

@@ -65,7 +65,7 @@
 						"[b]Limestone outcrops[/b] stand out pale against the grass. {item:chert_nodule|Chert nodules} lie on the ground there (some also wash down onto the banks and gravel bars), and breaking the chert rock with a hammerstone sometimes frees another. {item:pyrite|Pyrite} and {item:red_ochre|red ochre} lie at the foot of the outcrops.",
 						"[b]In the forest:[/b] {item:stick|sticks} under the trees, dead fallen logs (dry wood from day one, and beetle grubs), {item:horse_hoof_fungus|horse-hoof fungus} on birches, resin on spruces, hollow oaks with wild bees, acorns under oaks, hazel coppice, and yew in the understorey.",
 						"[b]On open ground:[/b] tall grass, dandelions, snails in the damp grass, and nests by the water. Animals keep to their own ground: see {entry:animals|animals}.",
-						"A {entry:maps|map} helps you find your way back to what you've found."
+						"[b]Old camps:[/b] people camped here before you. A cold fire pit marks each one, often with a drill and wood left beside it, and some have a half-built lean-to, a knapping spot with flakes, or a snare still set. What lies there is yours to take, and what was built shows what can be made.", "A {entry:maps|map} helps you find your way back to what you've found."
 					]
 				}
 			]
@@ -522,7 +522,8 @@
 						"Every container is a grid of slots. Containers you wear go on your back; others are set down: right-click one onto the ground and it keeps its contents. Press E to open it above your own inventory, right-click to put the held stack in (any item; food goes in rather than being eaten), and use \"Pick it up\" to take it back (big ones only when empty).",
 						"[b]Placed storage:[/b] a {item:storage_basket}, a {item:plank_box} (planks split from raw timber with wooden wedges and a mallet), a {item:bark_box} (keeps food longer, more so sealed with pitch) and a {recipe:raised_cache} on a pole tripod that no animal can reach.",
 						"[b]Storage pits:[/b] dig a hole at least half a block deep, walled in on every side, and right-click birch bark or cut grass onto its floor to line it. The cool ground keeps food longer. Food keeps longest in a {entry:cellars|cellar}.",
-						"Animals raid food left alone: see {entry:raiders|raiders}."
+						"Animals raid food left alone: see {entry:raiders|raiders}.",
+						"[b]Hauling:[/b] a {recipe:travois} (two poles in a V with a withy deck) and, later, a {recipe:plank_sledge} on carved runners are storage you drag. Set one down, open it with E and press \"Hitch up\": it trails behind you with its load. The heavier it is the slower you go; worn trails pull easiest, tall grass and rough, stony or wooded ground hardest (the sledge most of all). Wading into deep water or pressing \"Unhitch\" lets go."
 					]
 				},
 				{
