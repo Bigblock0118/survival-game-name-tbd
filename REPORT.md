@@ -272,6 +272,17 @@ Not built yet: container wear, the belt pouch, hide bags, withy baskets and ches
 
 Tests: 34 new smoke-test checks (10 for the woodworking chain) (crafting both baskets, setting down, opening, moving, splitting, shift-click, right-click deposit, picking up full and empty, walking away). The boot test still passes.
 
+## Also in this build: M5 stakes and pen hurdles (M5 leftovers, first draft)
+
+Block asked for the remaining M5 work "in the best order"; stakes come first because the fish weir and animal pens need them.
+
+- **Stakes:** a pole is cut in two and pointed (2 stakes).
+- **Pen hurdle:** 8 withies woven on 3 stakes; placed like a wall panel, but only with a wooden mallet carried to drive the stakes in. No land animal gets through one (hares included), unlike the drive fence, which only turns deer and boar. It doesn't seal a room.
+- **Mallet and wedge:** swing the wooden mallet at lying raw timber with a wooden wedge carried to split it at a 0.9 firewood share, better than either axe. The wedge isn't used up.
+- **Art:** icons for the stake and pen hurdle (generator `m5_stakes.py`); the hurdle's faces reuse the wattle texture.
+
+Tests: 11 new smoke checks in their own file, `tests/smoke_m5_stakes.gd`; 1632 passed, 0 failed. No save version bump.
+
 ## Also in this build: M5 lighting, torches and fat lamps (M5 PR 6, first draft)
 
 Built to Block's answers on torches (question 15) and the fat lamp he placed in M5.
