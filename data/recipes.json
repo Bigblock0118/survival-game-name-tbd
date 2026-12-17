@@ -854,6 +854,20 @@
 			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.9},
 			"parts": []},
 
+		"red_paint": {"name": "Red ochre paint (1 ochre powder, 1 fat or tallow)", "input": "ochre_powder", "output": "red_paint", "count": 4,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Work the ground ochre into fat until it's a smooth paste", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"animal_fat": 1}, "alt": [{"uses": {"tallow": 1}}]}],
+			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.85},
+			"parts": []},
+
+		"black_paint": {"name": "Charcoal paint (1 charcoal powder, 1 fat or tallow)", "input": "charcoal_powder", "output": "black_paint", "count": 4,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Work the ground charcoal into fat until it's a smooth paste", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"animal_fat": 1}, "alt": [{"uses": {"tallow": 1}}]}],
+			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.85},
+			"parts": []},
+
 		"ochre_pitch": {"name": "Ochre pitch (2 resin, 1 ochre powder; beside a fire)", "input": "spruce_resin", "output": "ochre_pitch", "count": 2,
 			"kind": "steps", "tool": "",
 			"stages": [

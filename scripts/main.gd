@@ -100,6 +100,9 @@ func _start_world() -> void:
 	ambience = Ambience.new()
 	add_child(ambience)
 	ambience.setup(authority, local_pid)
+	var paint_views := PaintViews.new()
+	paint_views.setup(world)
+	_pausable(paint_views)
 	var grass_view := TallGrassView.new()
 	grass_view.setup(world, authority, player)
 	_pausable(grass_view)
@@ -182,6 +185,7 @@ func _start_net(launch: Dictionary) -> void:
 	net.acted.connect(_on_net_acted)
 	net.world_pause_changed.connect(_on_world_pause)
 	player.swing_result.connect(func(res, t): net.host_action(local_pid, "request_swing", res, t))
+	player.acted.connect(func(method, res, t): net.host_action(local_pid, method, res, t))
 	if str(launch.get("notice", "")) != "":
 		hud.message(str(launch["notice"]), 12.0)
 	match launch["mode"]:
@@ -223,10 +227,11 @@ func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 				_open_storage(int(res["id"]))
 
 
-## Another player swung, scooped or struck: swing their arm, and play the
-## sounds and chips at what they hit.
+## Another player swung, scooped, struck, placed, threw, ate or drank: play
+## the motion on their body (ActionMotions), and the sounds and chips at what
+## they hit.
 func _on_net_acted(pid: int, method: String, res: Dictionary, target: Dictionary) -> void:
-	remote_players.swing(pid)
+	remote_players.act(pid, method, res)
 	if method in ["request_swing", "request_scoop"] and target.has("position"):
 		player.feedback.effects(res, target)
 	elif method == "request_place" and res.get("ok", false) and res.has("position"):
@@ -286,9 +291,9 @@ func _find_spawn() -> Vector3:
 				var x := c.x + dx
 				var z := c.y + dz
 				var y := world.surface_block_y(x, z)
-				if world.get_block(x, y, z) != VoxelDefs.GRASS:
+				if world.ground_block(x, y, z) != VoxelDefs.GRASS:
 					continue
-				var p := Vector3(x + 0.5, y + 1.0, z + 0.5)
+				var p := Vector3(x + 0.5, y + (0.5 if world.is_half_block(x, y, z) else 1.0), z + 0.5)
 				var clear := true
 				for a in entities.colliders_near(p):
 					if (a as AABB).grow(1.5).has_point(p + Vector3(0, 0.5, 0)):
