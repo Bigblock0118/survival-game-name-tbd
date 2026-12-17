@@ -157,6 +157,8 @@ static func aabb_of(e: Dictionary) -> AABB:
 			return AABB(p - Vector3(w * 0.5, 0, w * 0.5), Vector3(w, 0.2 + 0.06 * g.y, w))
 		"mortar":
 			return AABB(p - Vector3(0.25, 0, 0.25), Vector3(0.5, 0.25, 0.5))
+		"light":
+			return AABB(p - Vector3(0.12, 0, 0.12), Vector3(0.24, 0.6 if Lights.is_torch(str(e["stack"]["item"])) else 0.12, 0.24))
 		"animal":
 			return Animals.aabb_of(e)
 		"trap":

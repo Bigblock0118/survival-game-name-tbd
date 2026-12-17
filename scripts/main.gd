@@ -824,6 +824,11 @@ func _target_info() -> Array:
 					acts.append(["LMB", "Strike it with a club, throwing stick or spear", false])
 				if Hunting.can_throw(tool):
 					acts.append(["RMB", "Throw the %s" % ItemDefs.item_name(tool).to_lower(), true])
+			"light":
+				var ls: Dictionary = e["stack"]
+				title = ItemDefs.item_name(str(ls["item"]))
+				info = Lights.describe(authority, ls)
+				acts.append(["E", "Take it (it stays %s)" % ("lit" if Lights.is_lit(authority, ls) else "as it is"), true])
 			"trap":
 				title = Traps.describe(e)
 				acts.append(["E", "Take the catch" if str(e["catch"]) != "" else "Take up the trap", true])
@@ -910,12 +915,34 @@ func _strip_action(e: Dictionary, tool: String) -> Array:
 
 
 ## What right-click would do here with the held item ([] = nothing to say).
+## RMB with a torch, a lamp or fat for a lamp (Lights).
+func _light_hint(t: Dictionary, st: Dictionary) -> Array:
+	var item: String = st["item"]
+	var name := ItemDefs.item_name(item).to_lower()
+	if t.get("kind", "") == "voxel":
+		return ["RMB", "Push the %s into the ground" % name if Lights.is_torch(item) else "Set the %s down" % name, true]
+	var e := entities.get_entity(t["id"])
+	if Lights.is_fuel(item):
+		return ["RMB", "Fill the lamp with the %s" % name, true]
+	var lit := Lights.is_lit(authority, st)
+	if e["type"] == "fire":
+		if lit:
+			return ["RMB", "Light the tinder with the %s" % name, str(e["stage"]) in ["laid", "out"] and not (e.get("tinder", {}) as Dictionary).is_empty()]
+		return ["RMB", "Light the %s at the fire" % name, (str(e["stage"]) in Smokehouses.BURNING or str(e["stage"]) == "tinder") and Lights.hours_left(authority, st) > 0.0]
+	var ps: Dictionary = e["stack"]
+	if lit and not Lights.is_lit(authority, ps):
+		return ["RMB", "Light it from your %s" % name, Lights.hours_left(authority, ps) > 0.0]
+	return ["RMB", "Light the %s from it" % name, not lit and Lights.is_lit(authority, ps) and Lights.hours_left(authority, st) > 0.0]
+
+
 func _rmb_action(t: Dictionary) -> Array:
 	var st = Inventory.held(authority.inventory(local_pid))
 	if st == null:
 		return []
 	var item: String = st["item"]
 	var name := ItemDefs.item_name(item).to_lower()
+	if Lights.wants(authority, item, t):
+		return _light_hint(t, st)
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "fire":
 		var fe := entities.get_entity(t["id"])
 		if FireHardening.hardenable(item):
@@ -997,6 +1024,10 @@ func _rmb_action(t: Dictionary) -> Array:
 	if Survival.is_food(item):
 		var why := Survival.refuse_eat(authority.vitals(local_pid), item)
 		return ["RMB", "Eat the %s (%d kcal)" % [name, int(Survival.food_of(item).get("kcal", 0))] if why == "" else why, why == ""]
+	if not GameData.recipes_for_input(item).is_empty() and Crafting.refuse_lay(st) == "" and ItemDefs.placeable(item) and not Input.is_key_pressed(KEY_SHIFT):
+		if t.get("kind", "") == "voxel":
+			return ["RMB", "Place the %s (Shift+RMB lays it down to craft with)" % name, true]
+		return []
 	if not GameData.recipes_for_input(item).is_empty() and Crafting.refuse_lay(st) == "":
 		var spot := Workpieces.surface_at(authority, t)
 		if not spot.has("error"):

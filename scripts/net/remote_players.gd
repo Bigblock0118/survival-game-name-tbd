@@ -46,6 +46,19 @@ func _process(delta: float) -> void:
 		if held_id != str(s.get("held", "-")):
 			s["held"] = held_id
 			_set_held(s["node"], held_id)
+		# A lit torch or lamp in their hand (Lights): its flame and light. One
+		# in the off-hand lights them too, from the hip (the left hand isn't drawn).
+		var hand := _hand(s["node"])
+		LightViews.set_lit(LightViews.anchor(hand), Lights.glow(authority, held))
+		LightViews.upright(LightViews.anchor(hand))
+		var off_g := Lights.glow(authority, Inventory.get_slot(inv, "offhand:0"))
+		var hip := (s["node"] as Node3D).get_node_or_null("offhand_light") as Node3D
+		if hip == null:
+			hip = Node3D.new()
+			hip.name = "offhand_light"
+			hip.position = Vector3(-0.3, 1.0, 0.0)
+			(s["node"] as Node3D).add_child(hip)
+		LightViews.set_lit(hip, off_g)
 		var n: Node3D = s["node"]
 		var target: Vector3 = p["pos"]
 		n.position = target if n.position.distance_to(target) > 4.0 else n.position.lerp(target, clampf(delta * EASE, 0.0, 1.0))
