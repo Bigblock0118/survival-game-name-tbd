@@ -1,5 +1,5 @@
 {
-	"_about": "The field guide (G in game). Chapters of written entries, plus pages built from the game data: one per recipe and one per item. Text is BBCode for a RichTextLabel. Tokens: {item:ID}, {recipe:ID} and {entry:ID} become links named after their target ({item:ID|own text} sets the link text); {auto:NAME} inserts a table built from the data files (crafting: stages, tools_by_stage, tiers, quality, curing, surfaces, mistakes, fracture, carry; survival: climate, comfort, body_stages, wetness, water, energy, diet, foods, rest, respawn), so numbers stay current. GameData checks every token and every item at startup. An entry can carry \"status\": \"planned\" (not started) or \"building\" (being built now) and \"milestone\": \"M3\" for a system that isn't in the game yet: the page says so. When the milestone lands, rewrite the page and drop the status.",
+	"_about": "The field guide (G in game). Chapters of written entries, plus pages built from the game data: one per recipe and one per item. Text is BBCode for a RichTextLabel. Tokens: {item:ID}, {recipe:ID} and {entry:ID} become links named after their target ({item:ID|own text} sets the link text); {auto:NAME} inserts a table built from the data files (crafting: stages, tools_by_stage, tiers, quality, curing, surfaces, mistakes, fracture, carry; survival: climate, comfort, body_stages, wetness, water, energy, diet, foods, rest, respawn; world: wild_plants, animals, traps, shelter_classes, lights, map_tiers). {img:NAME} draws the picture res://assets/guide/NAME.png across the page, to show a mechanic, so numbers stay current. GameData checks every token and every item at startup. An entry can carry \"status\": \"planned\" (not started) or \"building\" (being built now) and \"milestone\": \"M3\" for a system that isn't in the game yet: the page says so. When the milestone lands, rewrite the page and drop the status.",
 	"_sources_about": "How to get each item that no recipe makes. Every item needs either a recipe that outputs it or a line here.",
 	"chapters": [
 		{
@@ -10,16 +10,16 @@
 					"id": "first_day",
 					"title": "Your first day",
 					"text": [
-						"You start with nothing. This is one way through the first stone tools. Every step links to its recipe or material.",
-						"[b]1. Sticks.[/b] Pick up {item:stick|sticks} under the trees (E). Right-click one onto the ground, press E on it and make an {recipe:improvised_digging_stick|improvised digging stick} with your bare hands.",
-						"[b]2. Stones.[/b] Find a {item:hammerstone|hammerstone} along the stream banks. Then find {item:chert_nodule|chert nodules} on the limestone hill east of where you started.",
+						"You start with nothing but rough fibre clothes. This is one way through the first days. Every step links to its recipe or material, and the box under the crosshair always lists what you can do with what you're looking at.",
+						"[b]1. Water and sticks.[/b] Drink at a stream or the river (look at the water and hold E). Pick up {item:stick|sticks} under the trees (E). Right-click one onto the ground, press E on it and make an {recipe:improvised_digging_stick|improvised digging stick} with your bare hands.",
+						"[b]2. Stones.[/b] Rounded {item:hammerstone|hammerstones} lie along the river and stream banks. {item:chert_nodule|Chert nodules} lie on the pale limestone outcrops (see {entry:finding|where to find things}).",
 						"[b]3. First edges.[/b] Lay a nodule on a rock and strike {recipe:sharp_flakes|sharp flakes} off it with the hammerstone. Lay another and knap a {recipe:hand_axe|stone hand axe}.",
-						"[b]4. Carving.[/b] With a {item:chert_flake|sharp flake} selected, carve sticks into a {recipe:basic_digging_stick|basic} or {recipe:refined_digging_stick|refined digging stick} and an {recipe:haft|axe haft}. A flake also peels {item:birch_bark|birch bark} off birches.",
-						"[b]5. Cordage.[/b] Gather {item:nettle_stalks|nettle stalks} (E on a nettle patch). Drop them on the ground for a day to ret, then twist {recipe:cordage|cordage}.",
-						"[b]6. A real axe.[/b] Knap a {recipe:axe_head|stone axe head}, then bind head, haft and cordage into a {recipe:hafted_stone_axe|hafted stone axe}. Or fold a {recipe:bark_basket|bark basket} to carry more.",
-						"[b]7. Wood.[/b] Fell a tree ({entry:felling|how}), cut {item:billet|raw timber} from the log and carve a {recipe:wooden_spade|wooden spade}. A stump makes a good bench.",
-						"[b]Stay alive.[/b] Drink at the stream (look at the water and hold E). Watch the meters top left: nights are close to freezing, and the stream soaks you if you wade in. See {entry:temperature|body temperature} and {entry:water|water}. For now, food comes from the debug menu (F6).",
-						"Stuck? The box under the crosshair lists the keys that work on what you're looking at. A grey line says what's missing."
+						"[b]4. Carving.[/b] With a {item:chert_flake|sharp flake} selected, carve sticks into a {recipe:basic_digging_stick|basic digging stick} and an {recipe:haft|axe haft}. A flake also peels {item:birch_bark|birch bark} off birches and cuts {item:cut_grass|grass}.",
+						"[b]5. Cordage.[/b] Gather {item:nettle_stalks|nettle stalks} (E on a nettle patch) and leave them on the ground for a day to ret, then twist {recipe:cordage|cordage}. {recipe:grass_twine|Grass twine} is quicker but weaker.",
+						"[b]6. A real axe.[/b] Knap a {recipe:axe_head|stone axe head}, then bind head, haft and cordage into a {recipe:hafted_stone_axe|hafted stone axe}. Fold a {recipe:bark_basket|bark basket} to carry more.",
+						"[b]7. Food.[/b] Pick greens and dig roots (see {entry:wild_plants|wild plants}), gather shellfish and eggs ({entry:wild_foods|wild foods}), and set a {recipe:snare|snare} for hares ({entry:traps|traps}). Cook on a {entry:fire|fire}.",
+						"[b]8. Fire and a roof.[/b] Make a {recipe:fire_drill|fire drill}, collect dry wood from dead fallen logs and light a fire before the first night: nights are close to freezing. Then lean a roof over yourself (see {entry:building|building}) and gather {item:leaf_litter|leaf litter} to sleep on.",
+						"Stuck? Every item has a page saying where it comes from and what it makes: search this guide for its name (Ctrl+F)."
 					]
 				},
 				{
@@ -37,10 +37,35 @@
 					"title": "Reading the screen",
 					"text": [
 						"[b]Under the crosshair:[/b] what you're looking at. Below that are the keys that work on it right now, each with a key badge, such as [b]Hold LMB[/b], [b]E[/b] or [b]RMB[/b]. A grey line is an action you can't do yet, and it says why (for example \"needs a hammerstone\").",
-						"[b]Above the hotbar:[/b] what you're holding and what it's for. 1-6 or the mouse wheel changes it.",
-						"[b]Left of the hotbar:[/b] the basket on your back and how full it is. [b]Right:[/b] your load. Weight only slows you down, it never stops you picking things up.",
-						"[b]Top left:[/b] the day and time, the air temperature and the temperature you need, then your meters: [b]Body[/b] (core temperature), [b]Water[/b], [b]Food[/b] (energy), [b]Rest[/b] (hours awake) and [b]Clothes[/b] (wetness), and a [b]Diet[/b] line with your four nutrient groups. A bar turns amber when a stage starts and red once it stops you sprinting. A message appears whenever a meter changes stage.",
-						"F1 lists every control. G opens this guide; Tab opens the inventory."
+						"[b]Above the hotbar:[/b] what you're holding and what it's for. 1-6 or the mouse wheel changes it. Beside the hotbar are your off-hand, your back container and any tools hanging from your belt (see {entry:hands_belt|hands, belt and pouch}).",
+						"[b]Right of the hotbar:[/b] your load, as the exact weight against the heaviest load you can move. Weight only slows you down; it never stops you picking things up.",
+						"[b]Top left:[/b] the day and time, the air temperature and the temperature you need, the kind of shelter you stand in (see {entry:shelter|rooms and shelter}), then your meters with their exact numbers: [b]Body[/b] (core temperature), [b]Water[/b], [b]Food[/b] (energy), [b]Rest[/b] (hours awake), [b]Clothes[/b] (wetness) and [b]Health[/b], and a [b]Diet[/b] line with your four nutrient groups. A meter that's fine fades back; one that has reached a stage lights up, and a message appears whenever one changes stage.",
+						"[b]Badges[/b] under the meters say what is acting on you now: losing heat, a fire's or a room's warmth, a heavy load, a nutrient running low, smoke in the room.",
+						"[b]Tab[/b] opens the inventory and your equipment: the clothes you wear on a turnable model of your body, and a Surroundings panel with the weather, temperature, region, biome and what the room you're in needs to count as a better shelter, a cellar or a smokehouse.",
+						"F1 lists every control. G opens this guide. M reads a map you hold. The Esc menu holds metric or US units, the HUD size and co-op."
+					]
+				},
+				{
+					"id": "hands_belt",
+					"title": "Hands, belt and pouch",
+					"text": [
+						"[b]Off-hand.[/b] F swaps what you hold with your off-hand. It holds anything that isn't two-handed: a torch to see by, a {item:map_slab|wooden slab map} that marks itself as you walk, a spare tool. While the off-hand is full, two-handed work is refused: swinging a two-handed tool, knapping, hewing, splitting and felling, weaving, shooting a bow, marking a map. One-handed work, such as carving with a flake, still works.",
+						"[b]Belt.[/b] Wear a {item:cord_belt} or a {item:leather_belt} (Tab, drag it to the belt slot). Each loop holds one tool: drag tools onto the loops. X swaps what you hold with the next tool on the belt. Hung tools show at your hips, wear out with use as usual, and spill if the belt wears through.",
+						"[b]Pouch.[/b] A {item:bark_pouch}, {item:grass_pouch} or {item:leather_pouch} hangs on a belt loop and holds small things (flakes, tinder, seeds, a fungus), so they don't fill your basket. X skips it.",
+						"[b]Your back.[/b] The worn back slot holds a container: a {item:bark_basket}, a {item:grass_basket}, a {item:withy_pack_basket} or a {item:pack_frame}. Its size is your main carrying limit. Worn containers wear by the hour, and a worn-out one spills what it holds.",
+						"[b]Clothes[/b] go in the eight wear slots around your body in the Tab panel. See {entry:clothing|clothing}."
+					]
+				},
+				{
+					"id": "finding",
+					"title": "Where to find things",
+					"text": [
+						"The land is about {m:512} across. Lowland forest of oak, birch and elm lies along the river, open grassy plains lie further out, and conifer hills of pine and spruce rise in the north, with thin soil over rock. A river runs down from north to south, three streams join it, and ponds sit in the hollows.",
+						"[b]Along the water:[/b] {item:hammerstone|hammerstones} and gravel on the banks, knee-deep fords with gravel bars, cattails in the shallows, crayfish and mussels at the stream edge, willow shoots on the banks, reeds, rushes and sphagnum moss around the ponds, and every stream starts at a spring pool in the hills.",
+						"[b]Limestone outcrops[/b] stand out pale against the grass. {item:chert_nodule|Chert nodules} lie on the ground there, and breaking the chert rock with a hammerstone sometimes frees another. {item:pyrite|Pyrite} and {item:red_ochre|red ochre} lie at the foot of the outcrops.",
+						"[b]In the forest:[/b] {item:stick|sticks} under the trees, dead fallen logs (dry wood from day one, and beetle grubs), {item:horse_hoof_fungus|horse-hoof fungus} on birches, resin on spruces, hollow oaks with wild bees, acorns under oaks, hazel coppice, and yew in the understorey.",
+						"[b]On open ground:[/b] tall grass, dandelions, snails in the damp grass, and nests by the water. Animals keep to their own ground: see {entry:animals|animals}.",
+						"A {entry:maps|map} helps you find your way back to what you've found."
 					]
 				}
 			]
@@ -74,6 +99,16 @@
 					]
 				},
 				{
+					"id": "weaving",
+					"title": "Weaving",
+					"text": [
+						"Baskets, mats, fish traps and nets are woven. Choose a weaving recipe on a workpiece of the stock (withies, reeds, rushes or grass), then press E on it to open the weave.",
+						"The grid shows the pattern row by row: [b]X[/b] means the weft passes [b]over[/b] that crossing, [b]O[/b] means [b]under[/b]. Work the current row from left to right: left click for over, right click for under. Each crossing takes a moment.",
+						"A wrong crossing is a mistake and lowers the quality. Too many and the weave falls apart: you unpick it and get your stock back. Abandoning a weave also gives back everything it used.",
+						"Woven things: {recipe:fish_trap}, {recipe:fishing_net}, {recipe:woven_mat}, {recipe:withy_pack_basket}, {recipe:grass_basket}, {recipe:storage_basket}."
+					]
+				},
+				{
 					"id": "fracture",
 					"title": "Fractures in stone",
 					"text": [
@@ -103,9 +138,50 @@
 					"title": "Timed jobs (assembly)",
 					"text": [
 						"Some jobs aren't shaping but steady work in ordered steps: splitting and twisting cordage, carving a socket in a haft, seating an axe head and binding it, folding and stitching a basket. Choose the recipe, close the panel and hold the left mouse button on the workpiece. Each swing moves the current step on; when it's done, the next one starts.",
-						"Each step names its tool. Most are done by hand, but some need a cutting tool selected (a {item:chert_flake|sharp flake} or {item:stone_hand_axe|hand axe}), for example carving the socket in a haft.",
+						"Each step names its tool. Most are done by hand, but some need a cutting tool selected (a {item:chert_flake|sharp flake} or {item:stone_hand_axe|hand axe}), for example carving the socket in a haft. A few need a fire right beside the workpiece, such as warming resin into pitch.",
 						"Parts a step uses (a haft, cordage, bark) must be in your inventory while you do that step. They're taken when the step is done, and their quality counts. E on the workpiece lists every step and what it needs.",
-						"Gluing the head in place with spruce resin is planned to follow {entry:fire|fire} (M4); birch tar comes later."
+						"[b]Optional steps[/b] are skipped when you lack what they use, but raise the quality when done: gluing a hafted head (with {item:birch_tar}, else {item:ochre_pitch}, else {item:spruce_pitch}), pressure-flaking an edge with a {item:pressure_flaker}, stitching with a {item:bone_needle}. A step that needs a tool you don't carry is skipped too."
+					]
+				},
+				{
+					"id": "tool_forms",
+					"title": "Heads, handles and glue",
+					"text": [
+						"A tool is defined by its form (what it does) and its edge material (how long it lasts). A {item:spear_point} is one item whatever it's made of: chert or bone. Harder edges keep their edge longer; bone wears faster than chert.",
+						"[b]Hafting.[/b] A head is bound to a haft or shaft in timed steps. The last, optional step glues it: {item:birch_tar} gives the best hold, then {item:ochre_pitch}, then {item:spruce_pitch}. Each is warmed by a fire.",
+						"[b]Birch tar[/b] is cooked out of birch bark by a fire. [b]Spruce pitch[/b] is resin scraped from a spruce with a sharp flake and warmed with wood ash. [b]Ochre pitch[/b] is resin with ground {item:red_ochre} pounded in a {item:mortar_stone}.",
+						"[b]Breaking.[/b] A hafted tool that breaks usually leaves the part that survived: the haft, or sometimes the head, to use again."
+					]
+				},
+				{
+					"id": "bone_work",
+					"title": "Bone and antler",
+					"text": [
+						"Bones come from butchering game (see {entry:butchery|butchery}). Crack a {item:bone} with a hammerstone into {item:bone_splinter|splinters} and marrow, then grind a splinter on stone into a {recipe:bone_awl|bone awl}, an {recipe:bone_needle|eyed needle} or a {recipe:bone_point|bone point}.",
+						"A whole bone makes a {recipe:pressure_flaker|pressure flaker}. Carried while you finish a point or scraper, it pressure-flakes the edge for better quality. A carried {item:bone_needle} stitches fur clothing better.",
+						"A red deer's {item:antler} makes an {recipe:antler_hammer|antler soft hammer}: knapping with it fractures the stone less often. Antler also makes a pressure flaker tip and a {recipe:harpoon|barbed harpoon}. A boar's {item:boar_tusk} makes a {recipe:tusk_scraper}."
+					]
+				},
+				{
+					"id": "archery",
+					"title": "Bows, arrows and spear-throwers",
+					"text": [
+						"[b]The bow.[/b] Split a {recipe:bow_stave|bow stave} from yew or elm raw timber by driving a {item:wooden_wedge} down the grain, and carve it into an {recipe:unstrung_bow|unstrung bow}. A stave has knots, like flaws in stone: keep them out of the limbs. String it with a {recipe:bowstring_sinew|sinew} or {recipe:bowstring_cord|cord bowstring}.",
+						"[b]Arrows[/b] are scraped from {item:withies}, tipped with an {recipe:arrowhead|arrowhead} (chert or bone) and {item:feathers}. They stack like other small things. The bow is two-handed: keep the off-hand empty.",
+						"[b]The spear-thrower[/b] throws {recipe:dart|darts} further and harder than a hand throw.",
+						"[b]Shooting.[/b] With the bow or spear-thrower selected and its ammunition carried, right-click to shoot where you aim. Damage depends on the ammunition, the launcher and their quality. Missed arrows land and can be picked up. See {entry:hunting|hunting}."
+					]
+				},
+				{
+					"id": "hide_work",
+					"title": "Hides, leather and fur",
+					"text": [
+						"Skinning a carcass gives a fresh pelt or hide (see {entry:butchery|butchery}). It rots within a few days, so work it soon.",
+						"[b]1. Scrape.[/b] Lay the fresh pelt on the ground and flesh it with a {item:scraper} (a pattern of scraping like carving). A {item:grass_brush} brushes it cleaner for better quality.",
+						"[b]2a. Rawhide.[/b] Hang the scraped pelt on a {item:drying_rack}: it dries hard into rawhide, cut into thong or made into a {recipe:rawhide_bag|boiling bag} and pit liners.",
+						"[b]2b. Fur.[/b] Work {item:brains} from the same kind of animal into the scraped pelt (brain-tanning), then hang it on a rack right beside a fire to smoke: it becomes soft tanned fur. [b]Leather[/b]: dehair a deer, boar or wolf hide first, then brain-tan and smoke it.",
+						"Green grass on a burning fire makes a {entry:smoking|smudge} that smokes hides faster.",
+						"Fur and leather become {entry:clothing|clothing}, pouches and belts."
 					]
 				},
 				{
@@ -164,8 +240,10 @@
 					"title": "Digging",
 					"text": [
 						"Digging takes two steps. First loosen soil (or break rock with a {item:hammerstone|hammerstone}) cell by cell; then scoop up the loose material, by hand (hold E) or with a {item:wooden_spade|wooden spade}.",
-						"Better digging tools loosen ground faster: the refined digging stick and the spade do twice the work per swing. Loose material slumps into a slope if it's piled too steep.",
-						"A spade can also cut out a whole intact block (sod or dirt) in one go, which is quicker than digging it cell by cell."
+						"Better digging tools loosen ground faster: the refined digging stick and the spade do twice the work per swing. Loose material slumps into a slope if it's piled too steep, and water fills holes you open beside it.",
+						"A spade can also cut out a whole intact block (sod or dirt) in one go, which is quicker than digging it cell by cell.",
+						"Breaking chert rock sometimes frees a sound {item:chert_nodule}. Packed earth on well-worn trails is harder to dig (see {entry:trails|trails}).",
+						"Holes are useful: a lined {entry:storage|storage pit}, a {item:pit_cover|pit trap}, a hide-lined boiling pit, or a dug-out {entry:cellars|cellar}."
 					]
 				},
 				{
@@ -181,8 +259,49 @@
 					"id": "carrying",
 					"title": "Carrying",
 					"text": [
-						"You have a 6-slot hotbar and a container on your back, such as a {item:bark_basket|bark basket}. Full blocks stack to 16, loose cells and small items to 64 or less, and tools don't stack.",
-						"{auto:carry}"
+						"You have a 6-slot hotbar, a container on your back (a basket or pack frame), an off-hand slot, and with a belt, tool loops and a pouch (see {entry:hands_belt|hands, belt and pouch}). Full blocks stack to 16, loose cells and small items to 64 or less, and tools don't stack.",
+						"{auto:carry}",
+						"Containers that you set down (boxes, storage baskets, caches) hold much more: see {entry:storage|storage}."
+					]
+				},
+				{
+					"id": "swimming",
+					"title": "Water, swimming and drowning",
+					"text": [
+						"The river and streams flow: the current carries you, and floating wood and fibre drift downstream. Water fills holes you dig beside it, but never rises above its own level.",
+						"In deep water you swim: you float, Space rises, Ctrl sinks, and you pull yourself out at a bank. Under water you hold your breath; when it runs out you start to drown.",
+						"Cold water cools you faster the deeper you stand in it, and wading soaks your clothes. A torch goes out under water. Cross at the fords: knee-deep with gravel bars.",
+						"Still pond water can make you ill unless you boil it first. Running water is safe. See {entry:water|water}."
+					]
+				},
+				{
+					"id": "wild_plants",
+					"title": "Wild plants",
+					"text": [
+						"Plants grow in patches and clumps. Press E on a grown patch to gather it by hand; some must be dug or cut (the box under the crosshair says which tool). Hazel coppice and willow shoots are cut into {item:pole|poles} and {item:withies}.",
+						"[b]Growth.[/b] Every patch grows through stages over game days, from when it was last picked: young, grown, flowering and seeding. Young greens give a little food early. Picked patches grow back, and grown patches seed young ones nearby, up to a crowding limit. Bees near a flowering patch help it come back sooner.",
+						"{auto:wild_plants}",
+						"Cattails grow 2-3 m tall per stand and only flower when tall. Acorns are bitter until leached (see {entry:acorns|acorns and flour})."
+					]
+				},
+				{
+					"id": "tall_grass",
+					"title": "Tall grass",
+					"text": [
+						"Tall grass grows in swaths on open grass, thicker by the water and thinner under trees. Press E on it to pull it by hand into {item:cut_grass}; with a sharp flake or knife in hand you cut it and get more.",
+						"A pulled stand grows back over game time. Pull it again too early and it comes back slower; pulled too often, it dies back to bare dirt.",
+						"Cut grass makes {recipe:grass_twine}, {recipe:tinder_from_grass|tinder}, {recipe:thatch_bundle_grass|thatch}, baskets and stuffing for clothes. Green grass on a fire makes a smoky smudge.",
+						"Bare dirt next to grass turns back into grass over time, and so does laid cut sod."
+					]
+				},
+				{
+					"id": "trails",
+					"title": "Trails",
+					"text": [
+						"Walking wears the ground. Each time you or an animal steps onto another block of soil, that column wears a little; wear fades again over game time.",
+						"The stages come quickly at first, then each takes far more walking: [b]trodden[/b] (the tall grass lies flat and doesn't grow back), [b]bare[/b] (the grass is gone, dirt shows) and [b]packed[/b] (hard packed earth that's slower to dig and grows nothing).",
+						"Trails are quicker to walk than open ground, and tall grass slows you. The world starts with game trails between water and cover, which animals keep to: follow one to find game, or set a snare on it.",
+						"Sand takes tracks, clay packs hard, and walkers trample plant patches. The better {entry:maps|maps} draw the trails you've worn."
 					]
 				}
 			]
@@ -220,19 +339,29 @@
 						"[b]Hypothermia stages:[/b]",
 						"{auto:body_stages}",
 						"[b]Wetness.[/b] {auto:wetness} Being wet raises the temperature you need, by up to {dc:10} when soaked, so a wet night is far colder than a dry one.",
-						"[b]Staying warm:[/b] sit by a {entry:fire|fire}, keep working, stay out of the water after dark, and don't stand still at night. {entry:shelter|Shelter} (M5) will add more warmth."
+						"[b]Staying warm:[/b] sit by a {entry:fire|fire}, keep working, stay out of the water after dark, and don't stand still at night. Get under a roof and between walls: {entry:shelter|shelter} keeps you much warmer, and warm {entry:clothing|clothing} lowers the temperature you need."
+					]
+				},
+				{
+					"id": "clothing",
+					"title": "Clothing",
+					"text": [
+						"You start in rough fibre clothes that give a little warmth and never wear out. Better clothes lower the temperature you need to stay warm. Drag them into the wear slots in the Tab panel.",
+						"[b]Fur[/b] from hare, wolf, beaver or fox makes a {item:fur_cloak}, {item:fur_mitts}, {item:foot_wraps} and a {item:fur_hat}. [b]Leather[/b] from deer or boar makes a {item:leather_tunic}, {item:leather_leggings} and {item:moccasins}. See {entry:hide_work|hide work}.",
+						"Quality matters: better-made clothes are warmer. Stuffing with dry grass, or better with {item:down}, adds warmth. Clothes wear thin by the hours you wear them and keep less warmth as they do; heavy clothes slow you down a little.",
+						"[b]Wet clothes[/b] keep little warmth. Fur and leather soak with you and dry slowly; on a drying rack they dry fast, faster beside a fire. Rubbing {item:tallow} or {item:beeswax} into a fur garment (right-click it into the open air) makes it keep more warmth when wet.",
+						"Worn clothes stay on you when you die."
 					]
 				},
 				{
 					"id": "food",
 					"title": "Food and nutrition",
 					"text": [
-						"[b]Food comes from foraging:[/b] wild plants picked with E, and cattail roots dug in the stream shallows. Fish and meat come with M4.1; until then they are on the debug menu (F6 → Items). Select food on the hotbar and right-click to eat one portion. Food spoils: see {entry:spoilage|spoilage and health}.",
+						"[b]Food comes from the land:[/b] wild plants picked with E (see {entry:wild_plants|wild plants}), shellfish, eggs, grubs and honey ({entry:wild_foods|wild foods}), and fish and game from {entry:hunting|hunting} and {entry:traps|traps}. Select food on the hotbar and right-click to eat one portion. Food spoils: see {entry:spoilage|spoilage and health}.",
 						"[b]Energy.[/b] {auto:energy}",
 						"[b]Diet.[/b] Eating only one thing won't keep you well: the Diet line top left shows all four groups, with ! on the low ones. {auto:diet}",
-						"[b]Foods so far:[/b]",
-						"{auto:foods}",
-						"Cooked food gives more, because it's easier to digest. Cook it on a {entry:fire|fire}.",
+						"[b]Foods so far:[/b]\n{auto:foods}",
+						"Cooked food gives more, because it's easier to digest. Cook it on a {entry:fire|fire}, boil it, or bake flour into flatbread ({entry:acorns|acorns and flour}). Raw shellfish and snails can make you ill.",
 						"Starving to death sends you back to the start (see {entry:death|death and respawn})."
 					]
 				},
@@ -244,16 +373,17 @@
 						"Warmth speeds spoiling up and cold slows it: at {c:20} food spoils about twice as fast as at {c:10}, at {c:0} it almost stops. A fire nearby counts as warmth, and food left lying in the open spoils faster in daylight. Raw fish and greens keep a day or two, roots about a week, leached acorn meal about a month.",
 						"Food of about the same freshness stacks on its own. Very different stacks stay apart, but you can still drag one onto the other: they average.",
 						"[b]Eating spoiling food unboiled[/b] gives less food, leaves you hungrier and lowers your health: the further gone, the worse. [b]Boiling[/b] it ({entry:fire|fire}) makes it safe again, at lower quality: it gives only part of its food value. Roasting doesn't save it.",
-						"[b]Health[/b] (top left) runs from 100 down to 0, and at 0 you die. It recovers slowly while you are fed, watered, warm and rested. For now only spoiled food hurts it; animals, falls and injuries come later."
+						"[b]Health[/b] (top left) runs from 100 down to 0, and at 0 you die. It recovers slowly while you are fed, watered, warm and rested. Spoiled or raw risky food, bad water, smoke, bee stings and animal attacks hurt it.",
+						"Food keeps far longer dried, smoked or in good {entry:storage|storage}, and much longer in a {entry:cellars|cellar}."
 					]
 				},
 				{
 					"id": "water",
 					"title": "Water",
 					"text": [
-						"Look at the stream and [b]hold E[/b] to drink, a sip about every second. Some foods give a little water too.",
+						"Look at the water and [b]hold E[/b] to drink, a sip about every second. Some foods give a little water too. A {item:bark_container} carries a litre: right-click water to fill it, right-click anywhere else to drink from it.",
 						"{auto:water}",
-						"Stream water is always safe for now. Illness from bad water isn't in the game."
+						"Running water (the river, streams and springs) is safe. Still pond water has a small chance with every sip to make you ill for some hours; boil it first (see {entry:boiling|boiling})."
 					]
 				},
 				{
@@ -262,7 +392,7 @@
 					"text": [
 						"The Rest meter counts hours awake. It builds faster while you work, and when you're thirsty, hungry, low on starch or shivering.",
 						"{auto:rest}",
-						"Press [b]Z[/b] to lie down anywhere, and Z again to get up. Sleeping on the bare ground needs {dc:3} more warmth (see {entry:climate|climate}); bedding is planned.",
+						"Press [b]Z[/b] to lie down anywhere, and Z again to get up. Sleeping on the bare ground needs {dc:3} more warmth (see {entry:climate|climate}); sleep on bedding to avoid that: {item:leaf_litter|leaf litter} from under oaks and birches, or a {item:woven_mat|woven mat}, which is warmer still (see {entry:building|building}).",
 						"Tiredness lowers the quality of what you craft. The craft panel says how much your state costs."
 					]
 				},
@@ -270,9 +400,9 @@
 					"id": "death",
 					"title": "Death and respawn",
 					"text": [
-						"You die if your body temperature falls too far (see {entry:temperature|body temperature}), if you go too long without {entry:water|water}, or if you starve (see {entry:food|food}).",
+						"You die if your body temperature falls too far (see {entry:temperature|body temperature}), if you go too long without {entry:water|water}, if you starve (see {entry:food|food}), if your health reaches 0, or if you drown.",
 						"You wake up back at the start. {auto:respawn}",
-						"Everything you carried stays where you died, and a basket keeps what was in it. Go back for your things, but deal with what killed you before you set off."
+						"Everything you carried stays where you died, and a basket keeps what was in it. The clothes you wear stay on you. A wooden slab or bound map you carried loses some quality for good. Go back for your things, but deal with what killed you before you set off."
 					]
 				},
 				{
@@ -340,16 +470,228 @@
 						"E on a woodpile takes back the driest piece first. Look at the pile to see how far along each kind of wood is.",
 						"Rain doesn't exist yet. When weather comes, a woodpile has to be out of the rain to dry; a roof will help but won't be required."
 					]
+				}
+			]
+		},
+		{
+			"id": "food_stores",
+			"title": "Food and storage",
+			"entries": [
+				{
+					"id": "wild_foods",
+					"title": "Wild foods",
+					"text": [
+						"[b]At the water:[/b] crayfish under stream stones and freshwater mussels (which also give a {item:mussel_shell}) are gathered with E. Raw shellfish and snails can make you ill: cook or boil them.",
+						"[b]Nests:[/b] ducks and geese nest by the water, grouse in the forest. Each nest gives a few {item:bird_egg|eggs}, and fills again later.",
+						"[b]Dead fallen logs[/b] hide {item:beetle_grubs}: press E on the log to break it open.",
+						"[b]Honey:[/b] some hollow oaks hold wild bees. See {entry:bees|bees and honey}."
+					]
+				},
+				{
+					"id": "bees",
+					"title": "Bees and honey",
+					"text": [
+						"[b]Wild bees[/b] live in some hollow oaks. Light {item:amadou} at a fire so it smoulders, then right-click it onto the tree to smoke the bees calm, and press E for a {item:honeycomb}. Unsmoked bees sting. Taking the last comb drives the colony out.",
+						"Eating a comb leaves its {item:beeswax}, and each comb comes with {item:propolis}, which helps you heal or seals a container like pitch.",
+						"[b]Kept hives.[/b] Make a {recipe:log_hive} or {recipe:bark_hive} and set it down within reach of a wild bee tree. A swarm moves in after some game days, sooner if you rub beeswax inside. Combs build over the days, faster with flowering plants nearby.",
+						"[b]Honey[/b] preserves cooked meat and fish ({recipe:honeyed_meat}, {recipe:honeyed_fish}) and sweetens flatbread. A comb put into a full watertight container ferments into mead over a few game days."
+					]
+				},
+				{
+					"id": "acorns",
+					"title": "Acorns and flour",
+					"text": [
+						"{item:acorns} gathered under oaks are too bitter to eat. Leach them: put them in a full {item:bark_tub} and right-click the tub onto stream water to set it in the shallows. In about a day and a half they become {item:acorn_meal}. Boiling leaches them in an hour.",
+						"[b]Grinding.[/b] Set a {item:mortar_stone} down, put acorns or dried cattail roots in, and hold the left mouse button with a hammerstone to pound them. Ground acorns leach faster; dried cattail roots become {item:cattail_flour}. The mortar also grinds red ochre.",
+						"Flour and meal bake into flatbread on a fire, or boil into gruel. Both need a {item:wooden_bowl} or {item:bark_bowl} carried."
+					]
+				},
+				{
+					"id": "smoking",
+					"title": "Drying and smoking",
+					"text": [
+						"Set up a {item:drying_rack} and right-click food onto it. Raw fish, meat, cattail roots and nettle tops dry into food that keeps far longer; faster in sun and beside a fire.",
+						"Right beside a burning or glowing fire, fish and meat smoke instead: quicker, and they keep longer still. Hardwood smoke (oak, birch) is better than resinous pine or spruce. Green grass laid on a burning fire makes a smudge that smokes faster.",
+						"A {entry:smokehouses|smokehouse} smokes food on racks and hanging cords faster still. Racks also dry birch bark, hides and wet clothes."
+					]
+				},
+				{
+					"id": "storage",
+					"title": "Storage",
+					"text": [
+						"Every container is a grid of slots. Containers you wear go on your back; others are set down: right-click one onto the ground and it keeps its contents. Press E to open it above your own inventory, right-click to put the held stack in, and use \"Pick it up\" to take it back (big ones only when empty).",
+						"[b]Placed storage:[/b] a {item:storage_basket}, a {item:plank_box} (planks split from raw timber with wooden wedges and a mallet), a {item:bark_box} (keeps food longer, more so sealed with pitch) and a {recipe:raised_cache} on a pole tripod that no animal can reach.",
+						"[b]Storage pits:[/b] dig a hole at least half a block deep, walled in on every side, and right-click birch bark or cut grass onto its floor to line it. The cool ground keeps food longer. Food keeps longest in a {entry:cellars|cellar}.",
+						"Animals raid food left alone: see {entry:raiders|raiders}."
+					]
+				},
+				{
+					"id": "raiders",
+					"title": "Raiders",
+					"text": [
+						"Foxes and wolves raid food stores. Each game hour with no player nearby, an active raider may take a few portions from placed storage.",
+						"Sealed containers and lined pits lose less, a burning fire nearby keeps raiders off, and the {recipe:raised_cache} loses nothing."
+					]
+				}
+			]
+		},
+		{
+			"id": "hunting_chapter",
+			"title": "Hunting and animals",
+			"entries": [
+				{
+					"id": "animals",
+					"title": "Animals",
+					"text": [
+						"Animals live near you on the ground that suits them and keep to their hours. Prey runs from you when you come close. Land animals keep to game trails between water and cover.",
+						"{auto:animals}",
+						"[b]Wolves[/b] come on some nights: they close in and bite, but keep out of firelight and give up when hurt. A [b]wild boar[/b] turns on anyone who hurts it or comes too close and gores until beaten off. Pike and perch live only in wide water (ponds and the river)."
+					]
+				},
+				{
+					"id": "hunting",
+					"title": "Hunting",
+					"text": [
+						"[b]Strike[/b] an animal in reach with a {item:club}, {item:throwing_stick} or {item:wooden_spear} (left click). [b]Throw[/b] a throwing stick or spear at one further off (right click with nothing in reach); it lands where it falls, so go and pick it up.",
+						"[b]Shoot[/b] with a {item:bow} and arrows or a {item:spear_thrower} and darts (right click). A running animal is harder to hit, and further is harder too. Damage scales with the tool's quality. See {entry:archery|bows and spear-throwers}.",
+						"Fish are taken with a {item:leister} or {item:harpoon} in the shallows, or in {entry:traps|traps}, nets and on lines.",
+						"A kill leaves a carcass: see {entry:butchery|butchery}."
+					]
+				},
+				{
+					"id": "butchery",
+					"title": "Butchery",
+					"text": [
+						"Hold the left mouse button on a carcass with a {item:chert_flake|sharp flake}, {item:stone_knife}, {item:scraper} or {item:stone_hand_axe|hand axe}. It goes in steps: skin it (or pluck a bird), gut it, then joint it.",
+						"It gives meat or fish, a pelt or hide, feathers, {item:bone|bones}, {item:sinew}, {item:animal_fat|fat} and {item:brains}; a beaver gives {item:castoreum}, a red deer an {item:antler}, a boar its {item:boar_tusk|tusks}.",
+						"A carcass spoils like raw meat, so butcher it soon. Fat, marrow and bones boil down into {item:tallow}, for torches, lamps and treating fur. Pelts are worked into {entry:hide_work|fur and leather}."
+					]
+				},
+				{
+					"id": "traps",
+					"title": "Traps and fishing",
+					"text": [
+						"Right-click a trap onto the ground (land traps) or onto water (fish traps). Each game hour a set trap may catch an animal that lives there and is active. Press E on it to take the catch as a carcass, or to take the trap back up.",
+						"{auto:traps}",
+						"A snare's cord can snap on a catch: sinew and rawhide hold best, grass worst. A {item:fishing_net} can catch several fish at once.",
+						"[b]Pit traps.[/b] Dig a narrow hole one and a half blocks deep, walled in on all four sides, and set a {item:pit_cover} over it. [b]Drive fences[/b] placed in two arms that meet at the pit turn deer and boar into it.",
+						"[b]Lures.[/b] Right-click {item:castoreum} onto a set land trap: its scent draws animals for a few days."
+					]
+				}
+			]
+		},
+		{
+			"id": "building_chapter",
+			"title": "Building",
+			"entries": [
+				{
+					"id": "building",
+					"title": "Building basics",
+					"text": [
+						"Building parts are placed as whole blocks with the right mouse button. Swinging at a part (left mouse, with anything) takes it down whole, and you get it back as it was.",
+						"[b]Support.[/b] Placed parts need something under them: the top of a solid block, or a {item:wooden_post} below. Take that away and the part falls and lands as its item, and anything resting on it follows. Natural ground doesn't fall this way.",
+						"[b]Placing.[/b] Hold a piece and right-click the top of a block. The box under the crosshair says why a spot won't take it.",
+						"[b]Posts[/b] are hewn from raw timber with an axe: lay the timber down, choose {recipe:wooden_post}, and hold the left mouse button with the axe. Stand them on the ground to carry beams and walls above.",
+						"[b]Materials:[/b] cut {item:pole|poles} and {item:withies} from hazel coppice and willow shoots with a sharp edge; split {item:plank|planks} from raw timber with {item:wooden_wedge|wedges} and a {item:wooden_mallet}.",
+						"[b]Bedding.[/b] Press E on the ground under oaks and birches to gather {item:leaf_litter}, and right-click it down to sleep on: you don't need the extra warmth of sleeping on bare ground. A {item:woven_mat} is warmer still.",
+						"Build in this order: posts, beams and rafters ({entry:beams|beams}), a roof ({entry:roofs|roofs}), then walls and a door ({entry:walls|walls and doors}). A closed room keeps you warm: see {entry:shelter|rooms and shelter}."
+					]
+				},
+				{
+					"id": "walls",
+					"title": "Walls and doors",
+					"text": [
+						"Wall panels, doors and shutters face away from you when you place them, so a panel spans across your view. Press C before placing to put it across the middle of the block or flush on its far side.",
+						"[b]Pieces:[/b] a {recipe:wattle_panel} is woven: lay withies down and weave them on poles. A {recipe:hurdle_door} is woven the same way. A {recipe:bark_panel} is birch bark on a pole frame; a {recipe:plank_door} and {recipe:plank_shutter} are boards on battens. Doors are two blocks tall. Press E on a door or shutter to open or shut it.",
+						"Full solid blocks (dirt, sod, rubble) make walls too. Every wall piece keeps out air and heat; an open door or shutter doesn't. Better-made pieces insulate better, and green wood less well. A wall two blocks thick insulates better."
+					]
+				},
+				{
+					"id": "beams",
+					"title": "Beams and rafters",
+					"text": [
+						"Lay raw timber down and hew it square with an axe into a {recipe:hewn_beam}, or trim a pole into a {recipe:rafter|rafter pole}. Right-click where the beam should start, then where it should end: a preview follows your aim between the two clicks.",
+						"Ended level, it's a [b]beam[/b]: low, middle or high in the block. Ended higher up, it's a [b]rafter[/b] climbing at a pitch, set automatically or fixed with C before the second click.",
+						"A run takes one timber per metre from your whole inventory. It's one piece: a swing takes the whole run down, and it falls whole when its ends lose support. A run spans at most {m:8}.",
+						"Right-click {item:cordage} onto a beam to hang a cord for drying and smoking food."
+					]
+				},
+				{
+					"id": "roofs",
+					"title": "Roofs",
+					"text": [
+						"Right-click a covering onto a rafter, onto the piece beside one across the slope, or onto a beam for a ridge cap. Coverings: a {recipe:thatch_bundle} (reeds tied with rushes) or {recipe:thatch_bundle_grass|grass thatch} (cut grass tied with cordage), {recipe:bark_shingles} (flattened birch bark), and cut sod laid over bark.",
+						"Layers stack; a swing takes off the top layer. A covered roof keeps rain off and keeps air and heat in.",
+						"Under a roof you're [b]covered[/b]; with walls too you have a room (see {entry:shelter|rooms and shelter})."
+					]
 				},
 				{
 					"id": "shelter",
-					"title": "Shelter",
-					"status": "planned",
-					"milestone": "M5",
+					"title": "Rooms and shelter",
 					"text": [
-						"Shelter comes with building: logs, cut timber, sod, packed earth and rough stone placed as full blocks or cells, plus slabs, stairs and logs that face the way you place them.",
-						"The game checks how enclosed a space is: its roof coverage, openings and insulation. It rates it as none, windbreak, lean-to, partial or enclosed, and each step keeps you warmer.",
-						"Parts need support, and each material can only span so far."
+						"The game checks the space around you: it fills the air outward through anything that doesn't seal, and looks for walls, a roof and gaps to open sky. The top left shows the result; the Tab panel's Surroundings say what the next step needs.",
+						"{auto:shelter_classes}",
+						"[b]Insulation[/b] is the average of the walls and roof around you: sod and earth hold heat better than bark and wattle, and quality counts. A room warms up over time, and cools when you open it.",
+						"[b]Fire inside.[/b] A fire burning in a closed room warms it much more; big rooms need more fires. But without a {item:chimney} block, smoke fills the room and hurts you: the \"Smoky\" badge warns you.",
+						"Special rooms: {entry:cellars|cellars} keep food cool, and {entry:smokehouses|smokehouses} smoke it."
+					]
+				},
+				{
+					"id": "cellars",
+					"title": "Cellars",
+					"text": [
+						"A cellar is a closed room dug deep: its floor at least 5 blocks below the ground around it, with no open gaps or windows, and at most 3 doors.",
+						"Food in storage inside keeps cool, close to the steady temperature of the deep ground, so it spoils far more slowly. Better insulation keeps it cooler. The Tab panel's Surroundings say what your room still lacks."
+					]
+				},
+				{
+					"id": "smokehouses",
+					"title": "Smokehouses",
+					"text": [
+						"A smokehouse is a closed room 4 to 12 blocks across, with a firebox: a small space holding a fire, joined to the room by a single 1-block opening, and a {item:chimney} block on the far side of the room.",
+						"Make a {recipe:chimney} from clay and stones: hold clay and Shift+right-click to lay it down to craft with (a plain right-click would place it as a block). The {item:fat_lamp} is pecked from limestone rubble the same way.",
+						"Food on racks or hung on cords from the beams inside smokes from the firebox, faster than beside an open fire. The Tab panel's Surroundings say what your room still lacks."
+					]
+				},
+				{
+					"id": "lighting",
+					"title": "Torches and lamps",
+					"text": [
+						"Light a torch by right-clicking it onto a burning fire, or from another lit torch. Hold it, or put it in your off-hand (F) to keep both hands free. C snuffs it and keeps what's left; it burns by game time only while lit. Right-click the ground to push it in. Under water it goes out. A lit torch lights laid tinder.",
+						"{auto:lights}",
+						"The {item:fat_lamp} is set down and filled by right-clicking {item:tallow}, {item:animal_fat} or {item:beeswax} onto it, then lit from a fire or torch: a small, steady light that needs no tending.",
+						"Burned-down torches are spent."
+					]
+				}
+			]
+		},
+		{
+			"id": "maps_chapter",
+			"title": "Maps",
+			"entries": [
+				{
+					"id": "maps",
+					"title": "Making and reading maps",
+					"text": [
+						"A map is an item that remembers the land. Hold R with a map in hand to mark what's around you onto it: water, rock, hills and, on better maps, forest, your marks and worn trails. It needs a marking tool carried and your off-hand empty. M reads the map in hand.",
+						"{auto:map_tiers}",
+						"Each page is anchored where you first mark it, and better quality covers more ground. Your fires, storage and traps show as marks, and every player's last position shows as an arrow in their colour.",
+						"A stone or bark map wears with age: hold Shift+R to touch it up. The {item:map_slab|wooden slab} held in the off-hand marks itself as you walk and shows as a minimap. The {item:map_bound|bound map}'s four pages turn by hand."
+					]
+				}
+			]
+		},
+		{
+			"id": "coop_chapter",
+			"title": "Playing together",
+			"entries": [
+				{
+					"id": "coop",
+					"title": "Co-op",
+					"text": [
+						"Two to four players can play in one world. In the Esc menu choose Co-op...: host this game, or join one by its address (port 7777). The host's game is the world; only the host saves, for everyone.",
+						"Each player has their own body, meters, inventory and skills. Everything in the world is shared: fires, buildings, stores, animals and traps.",
+						"A player who leaves is kept as they were, and comes back as they left when they rejoin with the same name. Your own Esc doesn't pause the world online, but the host's Esc menu can pause it for everyone."
 					]
 				}
 			]
@@ -443,7 +785,7 @@
 		"hare_fur": "Hang a brain-tanned hare pelt on a {item:drying_rack} right beside a burning or glowing fire: the smoke sets the tan in about 6 game hours (faster over a green-grass smudge).",
 		"wolf_fur": "Hang a brain-tanned wolf pelt on a {item:drying_rack} right beside a fire: the smoke sets the tan in about 10 game hours (faster over a green-grass smudge).",
 		"leather": "Dehair a scraped wolf pelt with a {item:scraper}, brain-tan it, then smoke it on a {item:drying_rack} beside a fire. Soft, and it stays soft after it gets wet.",
-"beaver_pelt": "Skin a beaver carcass (hold the left mouse button with a sharp edge). It rots in a day or two: lay it down and scrape it with a {item:scraper}.",
+		"beaver_pelt": "Skin a beaver carcass (hold the left mouse button with a sharp edge). It rots in a day or two: lay it down and scrape it with a {item:scraper}.",
 		"beaver_rawhide": "Hang a scraped beaver pelt on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide thong (cordage).",
 		"beaver_fur": "Hang a brain-tanned beaver pelt on a {item:drying_rack} right beside a burning or glowing fire: the smoke sets the tan (faster over a green-grass smudge).",
 		"fox_pelt": "Skin a fox carcass (hold the left mouse button with a sharp edge). It rots in a day or two: lay it down and scrape it with a {item:scraper}.",
@@ -460,7 +802,7 @@
 		"boar_tusk": "Joint a wild boar carcass: two tusks. Split and ground, one makes a scraper.",
 		"castoreum": "Gut a beaver. Smear it on a snare or deadfall (right-click the set trap) to draw foxes, wolves and, near water, beavers for about three game days.",
 		"down": "Pluck a mallard or greylag goose. It stuffs mitts, foot wraps and moccasins warmer than grass, but it loses most of that when wet.",
-				"rotten_hide": "A fresh or scraped hide left too long rots. Scrape it soon and dry or tan it.",
+		"rotten_hide": "A fresh or scraped hide left too long rots. Scrape it soon and dry or tan it.",
 		"brains": "Joint a hare or wolf carcass. Every animal has about enough brains to tan its own hide; they spoil within a day.",
 		"wolf_pelt": "Skin a wolf carcass. Wolves hunt some nights: they close in, bite, and keep out of firelight. A few good hits with a {item:wooden_spear} or {item:club} drive one off; enough of them kill it.",
 		"feathers": "Pluck a grouse carcass (hold the left mouse button with a sharp edge).",
