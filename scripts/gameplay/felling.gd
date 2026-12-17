@@ -27,6 +27,8 @@ static func chop(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: St
 	var dir: Vector3 = fall[0]
 	var quality: String = fall[1]
 	var parts := TreeLogic.fell(e, dir)
+	parts[0]["fall"] = dir   # the stump keeps how it was cut (WorldClues.stump_marks)
+	parts[0]["cut"] = quality
 	a.entities.remove(id)
 	var stump_id := a.entities.add(parts[0], false)
 	parts[1]["bark"] = Gathering.BARK_ON_LOG - (Gathering.BARK_ON_TREE - Gathering.bark_left(e))

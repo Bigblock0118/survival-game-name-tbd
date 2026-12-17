@@ -91,6 +91,7 @@ func generate(p_seed: int, threaded := true, near: Array = []) -> void:
 	_uniform[VoxelDefs.AIR] = _air
 	chunks.clear()
 	remove_meta("grass_canopy")   # TallGrass shade, rebuilt from the new trees
+	set_meta(Carvings.META, [])
 	gen = WorldGenerator.new(self, p_seed)
 	gen.run(threaded, near.is_empty())
 	if not near.is_empty():
@@ -416,6 +417,12 @@ func _build_region(r: Vector2i, threaded: bool) -> void:
 				again.append(cc)
 	if not again.is_empty():
 		regenerate_columns(again)
+	# Rock carvings on the region's outcrops (read from its blocks).
+	var ocs := PackedVector2Array()
+	for o in outcrops:
+		if floori(o.x / WorldGenerator.REGION) == r.x and floori(o.y / WorldGenerator.REGION) == r.y:
+			ocs.append(o)
+	Carvings.place_region(self, r, ocs)
 	region_built.emit(r, list)
 
 
@@ -791,6 +798,9 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	snap["slope_first"] = t["slope_first"]
 	snap["slope_count"] = t["slope_count"]
 	snap["slopes"] = t["slopes"]
+	snap["quad_first"] = t["quad_first"]
+	snap["quad_count"] = t["quad_count"]
+	snap["quads"] = t["quads"]
 	snap["below_world"] = cc.y == 0
 	snap["tex"] = BlockTextures.mesh_table()   # read-only on the worker thread
 	return snap
