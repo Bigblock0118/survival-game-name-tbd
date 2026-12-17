@@ -4,6 +4,36 @@
     "repeat_s": 45.0,
     "aside_s": 5.0
   },
+  "camps": {
+    "_doc": "Abandoned camps (Block's aid 2): world generation places `count` old campsites (Camps). The first lies `first_m` from `first_near` (the spawn search centre) so a new player can find it; the rest keep `spacing_m` apart. Each has a cold fire pit with `fire` lying beside it, and the first has every part; the others get `extra_parts` of lean_to, knapping and snare. Loot: item, count, material and condition of its first part, dur (fraction of full durability) and q_mult (quality).",
+    "count": 5,
+    "first_near": [108, 128],
+    "first_m": [30, 70],
+    "spacing_m": 90.0,
+    "from_water_m": [8.0, 60.0],
+    "tree_clear_m": 3.5,
+    "snare_m": [6.0, 12.0],
+    "tries": 60,
+    "extra_parts": 2,
+    "loot": {
+      "fire": [
+        {"item": "fire_drill", "dur": 0.45},
+        {"item": "firewood", "count": 2, "material": "oak", "condition": "seasoned"},
+        {"item": "birch_bark", "count": 1}
+      ],
+      "lean_to": [
+        {"item": "pole", "count": 3, "material": "hazel", "condition": "seasoned"},
+        {"item": "withies", "count": 4, "material": "willow", "condition": "seasoned"},
+        {"item": "cordage", "count": 1}
+      ],
+      "knapping": [
+        {"item": "chert_flake", "count": 3},
+        {"item": "chert_core", "count": 1},
+        {"item": "stone_axe_head", "q_mult": 0.6, "dur": 0.35},
+        {"item": "hammerstone", "count": 1}
+      ]
+    }
+  },
   "thoughts": [
     {"id": "stick_dig", "on": ["item:stick"], "with": [], "text": "Snapped to a point, this would scratch into the ground better than my fingers."},
     {"id": "stick_carve", "on": ["item:stick"], "with": [["action:carve"]], "text": "With a sharp edge I could shave this into something better: a proper digging stick, a club, a haft."},

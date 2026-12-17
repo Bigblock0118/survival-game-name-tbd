@@ -161,6 +161,8 @@ func run(threaded: bool) -> void:
 	world.generated_entities = _place_trees(n)
 	world.generated_entities.append_array(_place_scatter(n, world.generated_entities))
 	world.generated_entities.append_array(_place_deadfall(world.generated_entities))
+	# Abandoned camps (Block's progression aids): last, so earlier ids stay put.
+	world.generated_entities.append_array(Camps.place(self, world.generated_entities))
 	# Generated entities get their ids here (1, 2, ...), in order, so a save
 	# can keep only the ones the player changed (see GeneratedEntities).
 	for k in world.generated_entities.size():
@@ -180,6 +182,7 @@ func regenerate_columns(indices: Array) -> void:
 		_gen_chunk_column(i)
 	_assemble(indices)
 	_place_erratics(_noises())
+	Camps.stamp(self)
 
 
 func _reset_columns(ncols: int) -> void:

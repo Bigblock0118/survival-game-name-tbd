@@ -1267,6 +1267,10 @@ static func role_takes(role_id: String, category: String) -> bool:
 static func _validate_discovery(db: Dictionary, errors: Array[String]) -> void:
 	var dc: Dictionary = db["discovery"]
 	var items: Dictionary = db["items"]
+	for part in (dc.get("camps", {}).get("loot", {}) as Dictionary):
+		for d in dc["camps"]["loot"][part]:
+			if typeof(d) != TYPE_DICTIONARY or not items.has(str(d.get("item", ""))):
+				errors.append("discovery.json: camp loot '%s' names an unknown item" % part)
 	var ids := {}
 	for th in dc.get("thoughts", []):
 		if typeof(th) != TYPE_DICTIONARY or not th.has("id") or str(th.get("text", "")) == "" or not th.has("on"):
