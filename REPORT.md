@@ -275,7 +275,7 @@ Block's beams on the grid (questions 10 and 11), placed the way he answered ques
 - **Saves and co-op:** no format change (old saves load with no beams); beam records are saved with the authority and sent to clients with the shared state. The second click's start, level and pitch travel in the `request_place` target, so clients need no new request.
 - **Help:** F1's wood page explains the two clicks and the C key.
 
-Smoke test 1,402 passed, 0 failed: 26 checks for beams (states and shapes, spans by species and condition, the first click placing nothing, the preview plan, spruce refused over 4 m, timbers from two stacks, the record naming the weakest timber, saving, a post on a beam, whole-run take-down, falling when a pier goes, rafters at 1:1 and 1:2 from where you aim, a hewn beam as a rafter, falling when the footing goes, a fixed-pitch leaning pair with no ridge, a long free rafter refused). Boot test passes.
+Smoke test 1,416 passed, 0 failed with main merged in: 26 checks for beams (states and shapes, spans by species and condition, the first click placing nothing, the preview plan, spruce refused over 4 m, timbers from two stacks, the record naming the weakest timber, saving, a post on a beam, whole-run take-down, falling when a pier goes, rafters at 1:1 and 1:2 from where you aim, a hewn beam as a rafter, falling when the footing goes, a fixed-pitch leaning pair with no ridge, a long free rafter refused). Boot test passes.
 
 ## Also in this build: M5 rooms and shelter classes (M5 PR 2, first draft)
 
