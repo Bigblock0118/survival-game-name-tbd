@@ -52,6 +52,16 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 		return MapModels.build(tool_id, mat)
 	var t := Node3D.new()
 	t.rotation_degrees = Vector3(-35, 0, 0)
+	# An art-pack model (data/textures.json "held.<id>", BlockTextures.model)
+	# wins over the built one: grip at the origin, head up +Y, turned to face
+	# forward (+Z) like the built models.
+	var pack := BlockTextures.model("held." + tool_id)
+	if not pack.is_empty():
+		var inst := ModelMeshes.instance(str((pack["near"] as Array)[0]))
+		if inst != null:
+			inst.rotation_degrees = Vector3(0, -90, 0)
+			t.add_child(inst)
+			return t
 	match tool_id:
 		"digging_stick_improvised":
 			# A crooked dead branch, bark on, with a knot stub and a broken end.
