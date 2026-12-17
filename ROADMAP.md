@@ -990,7 +990,7 @@ Raised by M3.1 (crafting depth):
 
 Raised by the texture work:
 
-18. **Texture filtering:** smooth (linear with mipmaps, as built, which follows "not pure pixel art" in Block's style guide) or crisp nearest-neighbour? One line in `blocks.gdshader` switches it.
+18. **Texture filtering:** answered by Block (2026-12-17): **smooth** (linear with mipmaps, as built), following "not pure pixel art" in Block's style guide.
 19. **Shader files:** the block textures need a `.gdshader` file (Godot's own shading language). It is not a plugin, module or extension, but the "pure GDScript" rule is under "Leave alone", so both developers should confirm it's fine.
 20. **Where texture data lives:** `data/textures.json` maps block names to images for now. Should it fold into the block definitions when the "Block data" rework (13) moves block types into `data/`?
 
