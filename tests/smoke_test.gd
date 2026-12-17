@@ -130,6 +130,7 @@ func _run() -> void:
 	load("res://tests/smoke_quarter_terrain.gd").run(self)
 	load("res://tests/smoke_geology.gd").run(self)
 	load("res://tests/smoke_regions.gd").run(self)
+	load("res://tests/smoke_map_span.gd").run(self)
 	load("res://tests/smoke_streaming.gd").run(self, _find_flat_site(150, 150))
 	_test_save_load(site)
 	_test_block_storage(_find_flat_site(90, 200))
@@ -9152,23 +9153,22 @@ func _test_answered_world() -> void:
 func _test_answered_grass() -> void:
 	print("-- answered questions: grass overuse, cutting tools, light and water")
 	# Q24: thinner under generated tree crowns, thicker on open damp ground.
-	var cv := TallGrass.canopy(world)
 	var shaded := [0.0, 0]
 	var damp := [0.0, 0]
 	var dry := [0.0, 0]
 	var w := world.size_blocks.x
 	for z in range(0, world.size_blocks.z, 3):
 		for x in range(0, w, 3):
-			var i := x + z * w
+			var cv := TallGrass.canopy_at(world, x, z)
 			var d := TallGrass.site_density(world, x, z)
 			var base := TallGrass.local_density(world.world_seed, x, z)
-			if cv[i] > 200:
+			if cv > 200:
 				shaded[0] += d - base
 				shaded[1] += 1
-			elif cv[i] == 0 and world.wdist(x, z) < 6.0:
+			elif cv == 0 and world.wdist(x, z) < 6.0:
 				damp[0] += d - base
 				damp[1] += 1
-			elif cv[i] == 0 and world.wdist(x, z) > 30.0:
+			elif cv == 0 and world.wdist(x, z) > 30.0:
 				dry[0] += d - base
 				dry[1] += 1
 	check(shaded[1] > 50 and shaded[0] / shaded[1] < -0.3, "tall grass is much thinner under tree crowns (%.2f over %d columns)" % [shaded[0] / maxf(1, shaded[1]), shaded[1]])

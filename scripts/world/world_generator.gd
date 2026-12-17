@@ -23,6 +23,12 @@ const RIVER_VALLEY := 26.0
 const RIVER_TOP := 24           # river level at the north edge (z = 0)
 const RIVER_STEP := 128         # the river drops a block every this many blocks (first region)
 const RIVER_STEP_FAR := 256     # and every this many beyond it, so far valleys stay shallow
+const RIVER_STEP_OUT := 384     # and every this many north of z 0 and south of TILT_SOUTH
+const TILT_SOUTH := 1024        # the first map's south edge: the land tilts beyond it
+## Regions a new game opens on each side of region (0, 0) (VoxelWorld.set_span):
+## about 5 km each way, the latitude range (Block, question 160). What lies
+## beyond is open question 164.
+const SPAN_REGIONS := 10
 const STREAM_RISE := 22         # a stream may rise a block every this many blocks upstream
 const POND_CELL := 128
 const SPRING_RADIUS := 2.5      # the pool a stream rises from
@@ -176,10 +182,29 @@ static func river_center(z: float, s: int, river: FastNoiseLite, rx := 0) -> flo
 	return rx * REGION + 300.0 + sin(z * 0.011 + float((s + rx * 3) % 5)) * 45.0 + river.get_noise_1d(z + rx * 7919.0) * 25.0
 
 
+## The river's water level at z. Rivers run south (+z) for ever: north of
+## the first map (z < 0) they come from higher up, and south of it (z past
+## TILT_SOUTH) they keep dropping, at RIVER_STEP_OUT; the land tilts with
+## them (`tilt`) so valleys keep their depth.
 static func river_level(z: int) -> int:
+	if z < 0:
+		return RIVER_TOP + (-z) / RIVER_STEP_OUT
 	if z < REGION:
 		return RIVER_TOP - z / RIVER_STEP
-	return RIVER_TOP - REGION / RIVER_STEP - (z - REGION) / RIVER_STEP_FAR
+	if z < TILT_SOUTH:
+		return RIVER_TOP - REGION / RIVER_STEP - (z - REGION) / RIVER_STEP_FAR
+	return RIVER_TOP - REGION / RIVER_STEP - (TILT_SOUTH - REGION) / RIVER_STEP_FAR - (z - TILT_SOUTH) / RIVER_STEP_OUT
+
+
+## How far the land (and the rock beds) are raised at z, in blocks: 0 over
+## the first 1024 m map, rising north of it and falling south of it as the
+## rivers do (world generation phase 2: the map past its old edge).
+static func tilt(z: float) -> float:
+	if z < 0.0:
+		return -z / RIVER_STEP_OUT
+	if z > TILT_SOUTH:
+		return -(z - TILT_SOUTH) / RIVER_STEP_OUT
+	return 0.0
 
 
 ## Stable keys for the water network's pieces, used to salt placement so a
@@ -216,7 +241,7 @@ static func natural_height(x: float, z: float, large: FastNoiseLite, detail: Fas
 		hills: FastNoiseLite, ridge: FastNoiseLite) -> float:
 	var hm := hill_mask(x, z, hills)
 	var rg := 1.0 - absf(ridge.get_noise_2d(x, z)) * 2.0
-	return 30.0 + large.get_noise_2d(x, z) * 6.0 + detail.get_noise_2d(x, z) * 2.0 + hm * (20.0 + rg * 12.0)
+	return 30.0 + tilt(z) + large.get_noise_2d(x, z) * 6.0 + detail.get_noise_2d(x, z) * 2.0 + hm * (20.0 + rg * 12.0)
 
 
 ## Distance from (x, z) to the nearest outcrop centre, in outcrop radii (with noise).
@@ -257,16 +282,34 @@ func run(threaded: bool, all_regions := true) -> void:
 	_place_noises = _noises()
 	_stats = {"terrain_ms": 0.0, "features_ms": (Time.get_ticks_usec() - t0) / 1000.0}
 	if all_regions:
+		var lo := region_min()
 		var rs := regions_across()
-		for rz in rs.y:
-			for rx in rs.x:
+		for rz in range(lo.y, rs.y):
+			for rx in range(lo.x, rs.x):
 				build_region(Vector2i(rx, rz), threaded)
 	_update_stats()
 
 
-## Regions across the map (x, z).
+## The region past the map's east and south edges (x, z): regions run from
+## region_min() up to this, exclusive.
 func regions_across() -> Vector2i:
 	return Vector2i(ceili(float(world.size_blocks.x) / REGION), ceili(float(world.size_blocks.z) / REGION))
+
+
+## The map's north-west region (0, 0 or negative; VoxelWorld.set_span).
+func region_min() -> Vector2i:
+	return Vector2i(floori(float(world.min_blocks.x) / REGION), floori(float(world.min_blocks.z) / REGION))
+
+
+func region_in_map(r: Vector2i) -> bool:
+	var lo := region_min()
+	var hi := regions_across()
+	return r.x >= lo.x and r.y >= lo.y and r.x < hi.x and r.y < hi.y
+
+
+## The region of chunk column cc.
+static func region_of_column(cc: Vector2i) -> Vector2i:
+	return Vector2i(floori(cc.x * VoxelDefs.CHUNK / float(REGION)), floori(cc.y * VoxelDefs.CHUNK / float(REGION)))
 
 
 func is_built(r: Vector2i) -> bool:
@@ -280,8 +323,7 @@ func is_built(r: Vector2i) -> bool:
 ## new entities (also appended to world.generated_entities). Deterministic:
 ## a region comes out the same whichever regions were made before it.
 func build_region(r: Vector2i, threaded: bool) -> Array:
-	var rs := regions_across()
-	if _built.has(r) or r.x < 0 or r.y < 0 or r.x >= rs.x or r.y >= rs.y:
+	if _built.has(r) or not region_in_map(r):
 		return []
 	_built[r] = true
 	var t0 := Time.get_ticks_usec()
@@ -294,7 +336,7 @@ func build_region(r: Vector2i, threaded: bool) -> Array:
 	for cz in range(c0.y - 1, c0.y + per + 1):
 		for cx in range(c0.x - 1, c0.x + per + 1):
 			var cc := Vector2i(cx, cz)
-			if cx < 0 or cz < 0 or cx >= world.size_chunks.x or cz >= world.size_chunks.z or world.columns.has(cc):
+			if not world.in_map_column(cx, cz) or world.columns.has(cc):
 				continue
 			_col_todo.append(cc)
 	_columns.clear()
@@ -322,7 +364,7 @@ func build_region(r: Vector2i, threaded: bool) -> Array:
 	for cz in range(c0.y, c0.y + per):
 		for cx in range(c0.x, c0.x + per):
 			var cc := Vector2i(cx, cz)
-			if cx >= world.size_chunks.x or cz >= world.size_chunks.z:
+			if not world.in_map_column(cx, cz):
 				continue
 			var list: Array = []
 			for e in entities_for_column(cc, n):
@@ -403,8 +445,7 @@ func _reset_network() -> void:
 
 
 func _region_ok(r: Vector2i) -> bool:
-	var rs := regions_across()
-	return r.x >= 0 and r.y >= 0 and r.x < rs.x and r.y < rs.y
+	return region_in_map(r)
 
 
 ## Lay out the network of every region within `reach` of r (main thread),
@@ -463,7 +504,7 @@ func _streams_of(r: Vector2i) -> Array:
 			x_end = x
 			x -= side
 		# Levels from the junction back up to the source.
-		var lev := river_level(clampi(int(stream_z(x_end, z0, phase, stream)), 0, d - 1))
+		var lev := river_level(clampi(floori(stream_z(x_end, z0, phase, stream)), world.min_blocks.z, d - 1))
 		var run_len := 0
 		x = x_end
 		while (side < 0 and x >= x_src) or (side > 0 and x <= x_src):
@@ -497,7 +538,7 @@ func _fords_of(r: Vector2i) -> PackedInt32Array:
 	var d := world.size_blocks.z
 	for k in FORD_Z.size():
 		var fz: int = r.y * REGION + FORD_Z[k] + int(hash3(k, 91, r.x * 101 + r.y, seed) * 24.0) - 12
-		if fz > 8 and fz < d - 8 and river_level(fz - 9) == river_level(fz + 8) and not _junction_near(r.x, fz):
+		if fz > world.min_blocks.z + 8 and fz < d - 8 and river_level(fz - 9) == river_level(fz + 8) and not _junction_near(r.x, fz):
 			out.append(fz)
 			_fords.append(fz)
 			_ford_rx.append(r.x)
@@ -529,10 +570,10 @@ func _ponds_of(r: Vector2i) -> Array[Vector4]:
 		springs.append(Vector2(sp.x, sp.z))
 	var near_oc := _outcrops_near(r)
 	var per := REGION / POND_CELL
-	var gz1 := mini((r.y + 1) * per, world.size_blocks.z / POND_CELL)
-	var gx1 := mini((r.x + 1) * per, world.size_blocks.x / POND_CELL)
-	for gz in range(r.y * per, gz1):
-		for gx in range(r.x * per, gx1):
+	var gz1 := mini((r.y + 1) * per, floori(float(world.size_blocks.z) / POND_CELL))
+	var gx1 := mini((r.x + 1) * per, floori(float(world.size_blocks.x) / POND_CELL))
+	for gz in range(maxi(r.y * per, floori(float(world.min_blocks.z) / POND_CELL)), gz1):
+		for gx in range(maxi(r.x * per, floori(float(world.min_blocks.x) / POND_CELL)), gx1):
 			for k in 2:
 				if hash3(gx, 80 + k, gz, seed) > 0.55:
 					continue
@@ -689,7 +730,7 @@ func _channel_dist(x: float, z: float, river: FastNoiseLite, stream: FastNoiseLi
 	var rx := region_of(x)
 	var best := absf(x - river_center(z, seed, river, rx))
 	var nx := rx + (1 if fposmod(x, REGION) >= REGION * 0.5 else -1)
-	if nx >= 0 and nx * REGION < world.size_blocks.x:
+	if nx * REGION >= world.min_blocks.x and nx * REGION < world.size_blocks.x:
 		best = minf(best, absf(x - river_center(z, seed, river, nx)))
 	var rz := floori(z / REGION)
 	for dz in range(-1, 2):
@@ -1076,8 +1117,8 @@ func _place_erratics(r: Vector2i) -> void:
 	var d := world.size_blocks.z
 	var lo := r * REGION
 	var hi := Vector2i(mini(lo.x + REGION, w), mini(lo.y + REGION, d))
-	for gz in range(lo.y / cell, (hi.y + cell - 1) / cell):
-		for gx in range(lo.x / cell, (hi.x + cell - 1) / cell):
+	for gz in range(floori(float(lo.y) / cell), ceili(float(hi.y) / cell)):
+		for gx in range(floori(float(lo.x) / cell), ceili(float(hi.x) / cell)):
 			if hash3(gx, 1, gz, seed) > 0.6:
 				continue
 			var x := gx * cell + 4 + int(hash3(gx, 2, gz, seed) * (cell - 8))
@@ -1115,7 +1156,7 @@ func _place_trees(n: Dictionary, r: Rect2i) -> Array:
 			var z := gz * cell + int(hash3(gx, 11, gz, seed) * cell)
 			if not r.has_point(Vector2i(x, z)):
 				continue
-			if x < 2 or z < 2 or x > w - 3 or z > d - 3:
+			if not _inside(x, z, 2):
 				continue
 			if not world.columns.has(Vector2i(x >> 4, z >> 4)):
 				continue
@@ -1194,6 +1235,12 @@ func _place_deadfall(trees: Array, r: Rect2i) -> Array:
 
 
 ## The first of start, start + step, ... that is at least lo.
+## True for block column (x, z) at least `margin` blocks inside the map.
+func _inside(x: int, z: int, margin: int) -> bool:
+	return x >= world.min_blocks.x + margin and z >= world.min_blocks.z + margin \
+		and x < world.size_blocks.x - margin and z < world.size_blocks.z - margin
+
+
 static func _first_step(start: int, step: int, lo: int) -> int:
 	if lo <= start:
 		return start
@@ -1203,7 +1250,7 @@ static func _first_step(start: int, step: int, lo: int) -> int:
 ## Ground position on top of column (x, z), or Vector3.INF if it's water or
 ## not open ground.
 func _ground(x: int, z: int, fx := 0.5, fz := 0.5) -> Vector3:
-	if x < 1 or z < 1 or x >= world.size_blocks.x - 1 or z >= world.size_blocks.z - 1:
+	if not _inside(x, z, 1):
 		return Vector3.INF
 	var y := _surface(x, z)
 	var top := gen_block(x, y, z)
@@ -1254,7 +1301,7 @@ func _place_scatter(n: Dictionary, trees: Array, r: Rect2i) -> Array:
 	var rx := region_of(r.position.x)
 	# Only the sample points inside r (every 5 blocks from 4 along the river,
 	# from x0 + 2 along a stream), stepped to directly.
-	for z in range(_first_step(4, 5, r.position.y), mini(world.size_blocks.z - 4, r.end.y), 5):
+	for z in range(_first_step(world.min_blocks.z + 4, 5, r.position.y), mini(world.size_blocks.z - 4, r.end.y), 5):
 		banks.append([river_center(z, seed, river, rx), float(z), RIVER_HALF_WIDTH, rx * 100000, true])
 	for s in _streams_col(r):
 		var x0 := int(s["x0"]) + 2
@@ -1357,8 +1404,8 @@ func _place_scatter(n: Dictionary, trees: Array, r: Rect2i) -> Array:
 		# Parents whose clumps can reach r (CLUMP_REACH); stands are kept
 		# only inside r, after every earlier claim on the same block.
 		var pr := r.grow(CLUMP_REACH)
-		for gz in range(maxi(0, floori(pr.position.y / float(cell))), floori((pr.end.y - 1) / float(cell)) + 1):
-			for gx in range(maxi(0, floori(pr.position.x / float(cell))), floori((pr.end.x - 1) / float(cell)) + 1):
+		for gz in range(maxi(floori(world.min_blocks.z / float(cell)), floori(pr.position.y / float(cell))), floori((pr.end.y - 1) / float(cell)) + 1):
+			for gx in range(maxi(floori(world.min_blocks.x / float(cell)), floori(pr.position.x / float(cell))), floori((pr.end.x - 1) / float(cell)) + 1):
 				# The clump's stands are worked out once per parent and kept
 				# (a parent near a column edge serves up to 4 columns); each
 				# column then claims the ones inside it in the same order.
@@ -1369,7 +1416,7 @@ func _place_scatter(n: Dictionary, trees: Array, r: Rect2i) -> Array:
 				if stands == null:
 					var x := gx * cell + int(hash3(gx, 60 + salt, gz, seed) * cell)
 					var z := gz * cell + int(hash3(gx, 61 + salt, gz, seed) * cell)
-					stands = [] if x >= world.size_blocks.x or z >= world.size_blocks.z else _clump_stands(sp, pd, where, dens, x, z, gx, gz, salt, trees)
+					stands = [] if not _inside(x, z, 0) else _clump_stands(sp, pd, where, dens, x, z, gx, gz, salt, trees)
 					_clump_cache[key] = stands
 				for e in stands:
 					var ep: Vector3 = e["pos"]
@@ -1419,7 +1466,7 @@ func _habitat(where: String, x: int, z: int) -> float:
 ## stream bed under shallow water for stream_edge, else a grass block top
 ## (near trees for forest, near an oak for under_oak).
 func _plant_site(where: String, x: int, z: int, trees: Array) -> Vector3:
-	if x < 1 or z < 1 or x >= world.size_blocks.x - 1 or z >= world.size_blocks.z - 1:
+	if not _inside(x, z, 1):
 		return Vector3.INF
 	if where == "stream_edge":
 		return _shallow_bed(x, z)
@@ -1443,7 +1490,7 @@ func _plant_clump(sp: String, pd: Dictionary, where: String, x: int, z: int, g: 
 	for o in PlantPlacement.clump_offsets(pd, x, z, salt, seed):
 		var cx: int = x + o.x
 		var cz: int = z + o.y
-		if cx < 1 or cz < 1 or cx >= world.size_blocks.x - 1 or cz >= world.size_blocks.z - 1:
+		if not _inside(cx, cz, 1):
 			continue
 		if taken.has(Vector2i(cx, cz)) or _habitat(where, cx, cz) <= 0.0:
 			continue
@@ -1466,12 +1513,12 @@ func _place_marsh(sp: String, dens: float, salt: int, taken: Dictionary, r: Rect
 		var p := near_ponds[pi]
 		var pk := pond_key(p)
 		var reach := int(p.z + MARSH_M) + 1
-		if not Rect2i(int(p.x) - reach - 2, int(p.y) - reach - 2, reach * 2 + 5, reach * 2 + 5).intersects(r):
+		if not Rect2i(floori(p.x) - reach - 2, floori(p.y) - reach - 2, reach * 2 + 5, reach * 2 + 5).intersects(r):
 			continue
 		for dz in range(-reach, reach + 1, 2):
 			for dx in range(-reach, reach + 1, 2):
-				var x := int(p.x) + dx + int(hash3(dx, 64 + salt, dz + pk, seed) * 2.0)
-				var z := int(p.y) + dz + int(hash3(dx, 65 + salt, dz + pk, seed) * 2.0)
+				var x := floori(p.x) + dx + int(hash3(dx, 64 + salt, dz + pk, seed) * 2.0)
+				var z := floori(p.y) + dz + int(hash3(dx, 65 + salt, dz + pk, seed) * 2.0)
 				if not r.has_point(Vector2i(x, z)):
 					continue
 				var beyond := Vector2(x + 0.5, z + 0.5).distance_to(Vector2(p.x, p.y)) - p.z
@@ -1504,12 +1551,12 @@ func _place_pond_shallows(sp: String, dens: float, salt: int, taken: Dictionary,
 		var p := near_ponds[pi]
 		var pk := pond_key(p)
 		var reach := int(p.z) + 1
-		if not Rect2i(int(p.x) - reach - 1, int(p.y) - reach - 1, reach * 2 + 3, reach * 2 + 3).intersects(r):
+		if not Rect2i(floori(p.x) - reach - 1, floori(p.y) - reach - 1, reach * 2 + 3, reach * 2 + 3).intersects(r):
 			continue
 		for dz in range(-reach, reach + 1, 2):
 			for dx in range(-reach, reach + 1, 2):
-				var x := int(p.x) + dx
-				var z := int(p.y) + dz
+				var x := floori(p.x) + dx
+				var z := floori(p.y) + dz
 				if not r.has_point(Vector2i(x, z)):
 					continue
 				var inside := p.z - Vector2(x + 0.5, z + 0.5).distance_to(Vector2(p.x, p.y))
@@ -1528,7 +1575,7 @@ func _place_pond_shallows(sp: String, dens: float, salt: int, taken: Dictionary,
 ## Top of the bed at column (x, z) under shallow water (exactly a block
 ## deep), or Vector3.INF. Works for any river, stream or pond level.
 func _shallow_bed(x: int, z: int) -> Vector3:
-	if x < 1 or z < 1 or x >= world.size_blocks.x - 1 or z >= world.size_blocks.z - 1:
+	if not _inside(x, z, 1):
 		return Vector3.INF
 	var y := _surface(x, z) + 1
 	if gen_block(x, y, z) != VoxelDefs.WATER:

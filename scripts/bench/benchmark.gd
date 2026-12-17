@@ -86,8 +86,8 @@ static func edit_test(world: VoxelWorld, around: Vector3, samples: int) -> Dicti
 	var tries := 0
 	while times.size() < samples and tries < samples * 10:
 		tries += 1
-		var bx := clampi(int(around.x) + rng.randi_range(-20, 20), 1, world.size_blocks.x - 2)
-		var bz := clampi(int(around.z) + rng.randi_range(-20, 20), 1, world.size_blocks.z - 2)
+		var bx := clampi(floori(around.x) + rng.randi_range(-20, 20), world.min_blocks.x + 1, world.size_blocks.x - 2)
+		var bz := clampi(floori(around.z) + rng.randi_range(-20, 20), world.min_blocks.z + 1, world.size_blocks.z - 2)
 		var by := world.surface_block_y(bx, bz)
 		var mx := bx * 2 + rng.randi_range(0, 1)
 		var mz := bz * 2 + rng.randi_range(0, 1)

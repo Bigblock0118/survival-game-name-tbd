@@ -138,7 +138,8 @@ static func lean_to_blocks(s: Dictionary) -> Array:
 
 ## How many camps a world of this size gets: "count" per 512 m region.
 static func target_count(w: VoxelWorld) -> int:
-	var regions := maxi(1, (w.size_blocks.x / REGION_M) * (w.size_blocks.z / REGION_M))
+	var span := w.size_blocks - w.min_blocks
+	var regions := maxi(1, (span.x / REGION_M) * (span.z / REGION_M))
 	return int(cfg().get("count", 5)) * regions
 
 
@@ -148,9 +149,9 @@ static func target_count(w: VoxelWorld) -> int:
 static func _site(gen: WorldGenerator, trees: Array, sites: Array, fx: float, fz: float, k: int) -> Dictionary:
 	var c := cfg()
 	var w := gen.world
-	var x := int(fx)
-	var z := int(fz)
-	if x < 10 or z < 10 or x >= w.size_blocks.x - 10 or z >= w.size_blocks.z - 10:
+	var x := floori(fx)
+	var z := floori(fz)
+	if not gen._inside(x, z, 10):
 		return {}
 	var fw: Array = c.get("from_water_m", [8.0, 60.0])
 	var wd := gen._wdist(x, z)
