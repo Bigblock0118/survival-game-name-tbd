@@ -74,6 +74,13 @@ Panels      wall panels, doors and shutters face away from you; C puts
 Cords       right mouse cordage on a beam hangs a cord; hang fish or
             meat on it. In a smokehouse (a room with a firebox and a
             chimney block opposite) it smokes fastest
+Torches     right mouse a torch onto a burning fire to light it; hold it
+            or put it in the off-hand (F) to see by. C snuffs it and keeps
+            the rest; right mouse on the ground pushes it in. Under water
+            it goes out. A lit one lights laid tinder
+Lamps       set a fat lamp down, right mouse tallow, fat or beeswax onto
+            it, then light it from a fire or a torch: small, steady light
+Shift+RMB   lays clay or rubble down to craft with (a chimney, a lamp)
 
 Green wood seasons in 2 days; nettle rets lying on the ground for 1.
 ## Fire, water and food

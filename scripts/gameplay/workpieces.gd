@@ -10,6 +10,15 @@ const MIN_GAP := 0.45   # metres between two workpieces
 
 ## Right-click with craftable stock selected: lay one unit on the aimed
 ## surface as a workpiece.
+## Right click with `item`: lay it down to craft with? An item that also
+## places a block or cell (clay, rubble) is laid only with Shift held
+## (target "lay"); a plain right click places it.
+static func wants(item: String, target: Dictionary) -> bool:
+	if GameData.recipes_for_input(item).is_empty():
+		return false
+	return not ItemDefs.placeable(item) or bool(target.get("lay", false))
+
+
 static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
 	var inv := a.inventory(pid)
 	var st = Inventory.get_slot(inv, addr)

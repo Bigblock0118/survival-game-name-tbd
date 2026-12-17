@@ -20,6 +20,7 @@ const FORWARDED := {
 	"request_move": [TYPE_STRING, TYPE_STRING, TYPE_INT],
 	"request_select": [TYPE_INT],
 	"request_offhand_swap": [],
+	"request_snuff": [],
 	"request_quick_draw": [],
 	"request_map_stroke": [],
 	"request_map_touch": [],
@@ -141,6 +142,10 @@ func request_select(pid: int, index: int) -> Dictionary:
 
 func request_offhand_swap(_pid: int) -> Dictionary:
 	return _send("request_offhand_swap", [])
+
+
+func request_snuff(_pid: int) -> Dictionary:
+	return _send("request_snuff", [])
 
 
 func request_quick_draw(_pid: int) -> Dictionary:

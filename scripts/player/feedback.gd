@@ -140,6 +140,15 @@ func set_offhand(item_id: String) -> void:
 		_off_root.add_child(model)
 
 
+## Flames and light on a held torch or lamp (Lights.glow of the hand's and
+## the off-hand's stacks; {} = unlit). Called every frame.
+func set_lights(main_g: Dictionary, off_g: Dictionary) -> void:
+	for pair in [[_tool_pivot, main_g], [_off_root, off_g]]:
+		var at := LightViews.anchor(pair[0])
+		LightViews.set_lit(at, pair[1])
+		LightViews.upright(at)
+
+
 ## Rebuild the held-tool model when the selection changes.
 func set_tool(tool_id: String) -> void:
 	if tool_id == _tool_id:

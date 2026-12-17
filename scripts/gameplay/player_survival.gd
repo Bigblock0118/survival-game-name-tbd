@@ -87,6 +87,8 @@ static func step_all(a: GameAuthority) -> void:
 		p["move_m"] = 0.0
 		if not a.survival_frozen:
 			live[pid] = [move_act, water_depth(a, pid), Survival.status_key(p["vitals"]), head_under(a, pid)]
+			if live[pid][3]:
+				Lights.douse(a, pid)
 	for i in steps:
 		var t := a.survived_until + (i + 0.5) * step
 		Fires.step_all(a, step)

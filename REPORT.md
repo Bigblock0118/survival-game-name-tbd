@@ -261,6 +261,18 @@ Not built yet: container wear, the belt pouch, hide bags, withy baskets and ches
 
 Tests: 34 new smoke-test checks (10 for the woodworking chain) (crafting both baskets, setting down, opening, moving, splitting, shift-click, right-click deposit, picking up full and empty, walking away). The boot test still passes.
 
+## Also in this build: M5 lighting, torches and fat lamps (M5 PR 6, first draft)
+
+Built to Block's answers on torches (question 15) and the fat lamp he placed in M5.
+
+- **Three torches, weak to strong:** a rolled birch bark torch (1 game hour), a pitch torch (bark or nettle fibre with spruce pitch, 2 hours) and a tallow torch (nettle fibre soaked in tallow, 3 hours).
+- **Use:** right-click a torch onto a burning fire to light it; hold it or put it in the off-hand to see by. C snuffs it and keeps the rest for later. Right-click the ground to push it in; E takes it back. A lit torch lights laid tinder. Under water every carried light goes out.
+- **Fat lamp:** pecked from limestone rubble, with a nettle wick. Set it down, fill it with tallow, fat or beeswax (1.5 hours each, up to 3), light it from a fire or a torch. A small steady light.
+- **Fix from PR 5:** clay placed as cells again on a plain right-click; Shift+right-click lays clay or limestone rubble down to craft (the chimney, the lamp).
+- **Art:** icons for the four items (generator `m5_lights.py`); held and set-down torches and the lamp are modelled in code with a flame and a flickering light.
+
+Not built yet: the mullein torch (needs the mullein plant), rain putting lights out (needs weather). Tests: 29 new smoke-test checks in their own file, `tests/smoke_lights.gd`; 1532 passed, 0 failed. Boot test passes. No save version bump (new stack keys and entity type only).
+
 ## Also in this build: M5 cellars, smokehouses and the chimney (M5 PR 5, first draft)
 
 Built to Block's criteria (question 51); neither is a special block, both are rooms that meet criteria.
