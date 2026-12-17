@@ -121,6 +121,7 @@ func _start_world() -> void:
 	guide_panel = GuidePanel.new()
 	hud.add_child(guide_panel)
 	guide_panel.setup()
+	guide_panel.journal_text = func() -> String: return Journal.page_text(authority, local_pid)
 	craft_panel.guide_requested.connect(func(page): _open_guide(page, craft_panel.wp_id))
 	player.workpiece_opened.connect(_open_workpiece)
 	player.inspected.connect(_on_inspected)

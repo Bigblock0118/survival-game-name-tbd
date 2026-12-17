@@ -731,6 +731,7 @@ func _pickup(pid: int, id: int, e: Dictionary) -> Dictionary:
 	if n <= 0:
 		var why := _room_for(pid, st["item"])
 		return _fail(pid, why if why != "" else "Can't pick that up.")
+	Journal.found(self, pid, str(st["item"]))
 	if n >= int(st["count"]):
 		entities.remove(id)
 		return {"ok": true, "action": "pickup", "count": n}
