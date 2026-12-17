@@ -68,3 +68,57 @@ static func run(t) -> void:
 	t.check(fb.current_motion() == "" and fb._tool_pivot.rotation.length() < 0.0001 and fb._tool_pivot.position.length() < 0.0001,
 		"the held tool is back at rest when the motion ends")
 	cam.queue_free()
+	_rig(t)
+
+
+## Other players' stances (PlayerRig; Block, question 176) and crafting
+## behind the panel (question 177).
+static func _rig(t) -> void:
+	var st := PlayerRig.new_state()
+	var r: Dictionary = {}
+	for i in 30:
+		r = PlayerRig.step(st, Vector3(0, 0, i * 0.07), 1.0 / 20.0, false, false)
+	t.check(st["stance"] == "move" and absf(float(st["speed"]) - 1.4) < 0.3 and (r["pose"] as Dictionary).has("hip_l"),
+		"a player walking at 1.4 m/s is in the walk cycle (%.2f m/s)" % float(st["speed"]))
+	var walk_hip: float = absf((r["pose"]["hip_l"] as Vector3).x)
+	st = PlayerRig.new_state()
+	var big := 0.0
+	for i in 40:
+		r = PlayerRig.step(st, Vector3(0, 0, i * 0.21), 1.0 / 20.0, false, false)
+		big = maxf(big, absf(((r["pose"] as Dictionary).get("hip_l", Vector3.ZERO) as Vector3).x))
+	t.check(big > 30.0 and big > walk_hip, "running swings the legs wider than walking (%.0f degrees)" % big)
+	st = PlayerRig.new_state()
+	for i in 80:
+		r = PlayerRig.step(st, Vector3.ZERO, 1.0 / 20.0, true, false)
+	t.check(st["stance"] == "sit" and float((r["pose"]["hips_pos"] as Vector3).y) < -0.5, "standing still by a burning fire, a player sits down")
+	st = PlayerRig.new_state()
+	for i in 80:
+		r = PlayerRig.step(st, Vector3.ZERO, 1.0 / 20.0, false, false)
+	t.check(st["stance"] == "stand" and not (r["pose"] as Dictionary).has("hips_pos"), "standing still away from fire, a player stays standing and breathes")
+	r = PlayerRig.step(st, Vector3.ZERO, 1.0 / 20.0, false, true)
+	t.check(st["stance"] == "swim" and float(r["tilt"]) > 0.8, "in deep water a player swims, lying face-down")
+	st = PlayerRig.new_state()
+	st["worked_s"] = 0.0
+	r = PlayerRig.step(st, Vector3.ZERO, 1.0 / 20.0, false, false)
+	t.check(st["stance"] == "crouch", "working a workpiece crouches the player")
+	# An action plays over the stance: the knap moves the arms, the legs stay crouched.
+	var model := PlayerModel.build({})
+	ActionMotions.pose(model, "knap", 0.3, r["pose"])
+	var knee: Node3D = model.get_node("hips/hip_l/knee_l")
+	var sh: Node3D = model.get_node("hips/torso/shoulder_r")
+	t.check(rad_to_deg(knee.rotation.x - float((knee.get_meta("rest_rot") as Vector3).x)) > 80.0
+		and rad_to_deg(sh.rotation.x - float((sh.get_meta("rest_rot") as Vector3).x)) < -40.0,
+		"a crouched player knapping keeps the legs bent while the arm strikes")
+	model.free()
+	# A co-op player who knaps at a workpiece crouches on the other screen.
+	var view := RemotePlayers.new()
+	var s := {"node": Node3D.new(), "held": "hammerstone"}
+	view._shown[7] = s
+	view.act(7, "request_craft_strike", {"ok": true, "action": "strike"})
+	t.check(str(s["motion"]) == "knap" and float((s["rig"] as Dictionary)["worked_s"]) == 0.0,
+		"another player's strike at a workpiece plays the knap and crouches them")
+	(s["node"] as Node3D).free()
+	view.free()
+	# Crafting behind the panel: the panel tells main which motion to play.
+	var src: String = FileAccess.get_file_as_string("res://scripts/ui/craft_panel.gd")
+	t.check(src.contains("worked.emit(ActionMotions.pick("), "the crafting panel plays the held tool's motion on each strike or crossing")

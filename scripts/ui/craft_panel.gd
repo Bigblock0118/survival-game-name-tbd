@@ -11,6 +11,9 @@ extends PanelContainer
 
 signal finished
 signal guide_requested(page: String)
+## A strike, cut, assembly step or crossing went through: main plays the
+## held tool's motion behind the panel (ActionMotions; Block, question 177).
+signal worked(motion: String, seconds: float)
 
 const RISK_AMBER := 0.05   # chance a strike costs part of the outline
 const RISK_RED := 0.20
@@ -313,6 +316,8 @@ func weave(cell: int, over: bool) -> void:
 		_cooldown = 0.05
 		return
 	_cooldown = Crafting.strike_seconds(r, ht[0], ht[1]) if res.get("ok", false) else 0.4
+	if res.get("ok", false):
+		worked.emit(ActionMotions.pick("hands", "gather"), _cooldown)
 	refresh()
 
 
@@ -332,6 +337,8 @@ func strike(cell: int) -> void:
 		_cooldown = 0.05
 		return
 	_cooldown = Crafting.strike_seconds(r, ht[0], ht[1]) if res.get("ok", false) else 0.4
+	if res.get("ok", false) or res.get("pending", false):
+		worked.emit(ActionMotions.pick(str(ht[0]), "swing"), _cooldown)
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -66,10 +66,10 @@ func _process(delta: float) -> void:
 		var model: Node3D = n.get_node("PlayerModel")
 		# The camera looks down -Z at yaw 0; the model faces +Z.
 		model.rotation.y = lerp_angle(model.rotation.y, float(p.get("yaw", 0.0)) + PI, clampf(delta * EASE, 0.0, 1.0))
-		_step_motion(s, delta)
 		var asleep := bool((p["vitals"] as Dictionary).get("asleep", false))
-		model.rotation.x = -PI * 0.5 if asleep else 0.0
-		model.position.y = 0.15 if asleep else 0.0
+		var tilt := _step_motion(s, delta, n.position, asleep)
+		model.rotation.x = -PI * 0.5 if asleep else tilt
+		model.position.y = 0.15 if asleep else (0.55 if tilt > 0.0 else 0.0)
 
 
 ## Which motion kind each acted call is (ActionMotions.KINDS).
@@ -112,24 +112,56 @@ func act(pid: int, method: String, res: Dictionary = {}) -> void:
 	var motion := ActionMotions.pick(held if held != "" else "hands", kind, str(res.get("action", "")))
 	s["motion"] = motion
 	s["motion_t"] = 0.0
+	if method in ["request_craft_strike", "request_craft_weave"]:
+		if not s.has("rig"):
+			s["rig"] = PlayerRig.new_state()
+		(s["rig"] as Dictionary)["worked_s"] = 0.0   # working a workpiece: crouch
 	s["motion_len"] = ActionMotions.duration(motion, REMOTE_S)
 
 
-## The motion of one shown player, stepped by the render clock.
-static func _step_motion(s: Dictionary, delta: float) -> void:
-	var motion := str(s.get("motion", ""))
-	if motion == "":
-		return
+## One shown player's body this frame: their stance (PlayerRig: walking,
+## swimming, sitting by a fire, crouching at work) with the motion of what
+## they last did on top (ActionMotions), both on the render clock. Returns
+## the body's face-down tilt (radians) for swimming.
+func _step_motion(s: Dictionary, delta: float, at: Vector3, asleep := false) -> float:
 	var model := (s["node"] as Node3D).get_node_or_null("PlayerModel") as Node3D
 	if model == null:
-		return
-	var t: float = float(s.get("motion_t", 0.0)) + delta / maxf(0.05, float(s.get("motion_len", 0.5)))
-	s["motion_t"] = t
-	if t >= 1.0:
-		s["motion"] = ""
-		ActionMotions.pose(model, "", 0.0)
-	else:
-		ActionMotions.pose(model, motion, t)
+		return 0.0
+	if not s.has("rig"):
+		s["rig"] = PlayerRig.new_state()
+	var base := {}
+	var tilt := 0.0
+	if not asleep:
+		var r := PlayerRig.step(s["rig"], at, delta, _near_fire(at), _deep(at))
+		base = r["pose"]
+		tilt = r["tilt"]
+	var motion := str(s.get("motion", ""))
+	if motion != "":
+		var t: float = float(s.get("motion_t", 0.0)) + delta / maxf(0.05, float(s.get("motion_len", 0.5)))
+		s["motion_t"] = t
+		if t >= 1.0:
+			s["motion"] = ""
+			motion = ""
+	ActionMotions.pose(model, motion, float(s.get("motion_t", 0.0)), base)
+	return tilt
+
+
+## A burning fire close enough to sit by (PlayerRig's fire_m).
+func _near_fire(at: Vector3) -> bool:
+	if authority == null or authority.entities == null:
+		return false
+	for e in authority.entities.within_xz(at, float(PlayerRig.cfg().get("fire_m", 3.0)), ["fire"]):
+		if str(e.get("stage", "")) in Fires.BURNING or str(e.get("stage", "")) == "embers":
+			return true
+	return false
+
+
+## In water deeper than chest height: swimming.
+func _deep(at: Vector3) -> bool:
+	if authority == null or authority.world == null:
+		return false
+	var surface := Swimming.surface_at(authority.world, at)
+	return surface != -INF and surface - at.y > float(Swimming.cfg()["chest_m"])
 
 
 func _build(pid: int, p: Dictionary, inv: Dictionary, body: String) -> Node3D:

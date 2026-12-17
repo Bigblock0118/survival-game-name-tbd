@@ -123,6 +123,7 @@ func _start_world() -> void:
 	hud.add_child(craft_panel)
 	craft_panel.setup(authority)
 	craft_panel.finished.connect(_close_panels)
+	craft_panel.worked.connect(func(motion, secs): player.feedback.play_motion(motion, secs))
 	map_panel = MapPanel.new()
 	hud.add_child(map_panel)
 	map_panel.setup(authority)
