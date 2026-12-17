@@ -372,7 +372,8 @@ func _test_textures() -> void:
 	var flat := func(_look: Array) -> Material: return StandardMaterial3D.new()
 	for tid in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "hammerstone",
 			"stone_hand_axe", "hafted_stone_axe", "stone_knife", "tongs", "fire_drill", "bow_drill",
-			"wooden_mallet", "club", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush"]:
+			"wooden_mallet", "club", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush",
+			"stone_tipped_spear", "bow", "spear_thrower", "bone_awl", "bone_needle", "pressure_flaker", "chert_flake", "mussel_shell", "pyrite"]:
 		var hm := HeldModels.build(tid, flat)
 		if hm == null or hm.get_child_count() == 0:
 			bad_models.append(tid)
@@ -401,7 +402,7 @@ func _test_textures() -> void:
 	check(flat_pieces.is_empty(), "mortar, bark box and storage pit are drawn with textures")
 	# Traps and the food, pelts and hides on a drying rack are textured too.
 	var tex_bad: Array[String] = []
-	for kind in ["snare", "deadfall", "fish_trap", "gorge_line"]:
+	for kind in ["snare", "deadfall", "fish_trap", "gorge_line", "fishing_net", "pit_cover"]:
 		var tid := em.add({"type": "trap", "kind": kind, "pos": Vector3.ZERO, "stack": {"item": kind}, "kept": [], "catch": "hare" if kind == "snare" else ""})
 		var tn: Node3D = ev._nodes.get(tid)
 		var tb: MeshInstance3D = null
