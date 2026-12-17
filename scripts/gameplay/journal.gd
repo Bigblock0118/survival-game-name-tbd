@@ -69,6 +69,7 @@ static func step(a: GameAuthority, pid: int) -> void:
 		if (s["pos"] as Vector3).distance_to(pos) <= near:
 			note(a, pid, "camp")
 			break
+	Carvings.step(a, pid)
 
 
 # --- showing it (read-only; the guide panel, on host and clients) ---------------
@@ -85,6 +86,8 @@ static func line(en: Dictionary) -> String:
 			what = str(texts.get(kind, "%s")) % ItemDefs.item_name(id).to_lower()
 		"kill":
 			what = str(texts.get("kill", "%s")) % Animals.name_of({"species": id}).to_lower()
+		"carving":
+			what = str(texts.get("carving", "%s")) % str(Carvings.motif(id).get("title", id)).to_lower()
 		_:
 			what = str(texts.get(key, key))
 	return "%s, day %d" % [what, int(float(en["h"]) / 24.0) + 1]
@@ -123,4 +126,8 @@ static func page_text(a: GameAuthority, pid: int) -> String:
 	var lines := PackedStringArray()
 	for i in range(j.size() - 1, -1, -1):
 		lines.append("• " + line(j[i]))
-	return out + "\n".join(lines)
+	out += "\n".join(lines)
+	var drawings := Carvings.journal_section(a, pid)
+	if drawings != "":
+		out += "\n\n[b]%s[/b]\n%s" % [str(cfg().get("drawings", "Rock drawings copied")), drawings]
+	return out

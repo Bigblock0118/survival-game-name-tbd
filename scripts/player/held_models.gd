@@ -63,7 +63,7 @@ static func has_model(tool_id: String) -> bool:
 		"wooden_mallet", "club", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush",
 		"stone_tipped_spear", "bow", "spear_thrower", "bone_awl", "bone_needle", "pressure_flaker",
 		"chert_flake", "mussel_shell", "pyrite", "antler_hammer", "harpoon", "tusk_scraper", "incisor_chisel",
-		"bark_torch", "pitch_torch", "tallow_torch", "fat_lamp"]
+		"bark_torch", "pitch_torch", "tallow_torch", "mullein_torch", "fat_lamp"]
 
 
 ## The model for tool_id, or null when it has none.
@@ -453,7 +453,7 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 			seg(t, bow[0], sp + Vector3(-0.009, 0.0, 0), 0.0018, 0.0018, mat.call(CORD), 4)
 			seg(t, sp + Vector3(0.009, 0.0, 0), bow[6], 0.0018, 0.0018, mat.call(CORD), 4)
 			lash(t, sp, Vector3.UP, 0.0095, 0.006, 1, mat.call(CORD))
-		"bark_torch", "pitch_torch", "tallow_torch":
+		"bark_torch", "pitch_torch", "tallow_torch", "mullein_torch":
 			# A stick with its head wrapped: a cone of rolled bark pinched in a
 			# split end, or a cross-split head wound with bark or fibre and
 			# worked with pitch or tallow. "flame_at" marks where it burns.
@@ -466,6 +466,10 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 				"pitch_torch":
 					seg(t, Vector3(0, 0.24, 0), Vector3(0, 0.39, 0), 0.03, 0.034, mat.call(PITCH), 10)
 					pitch_blob(t, Vector3(0, 0.39, 0), 0.03, mat.call(PITCH))
+				"mullein_torch":
+					# A dried mullein stalk (no stick): the knobbly seed spike dipped in fat.
+					seg(t, Vector3(0, 0.2, 0), Vector3(0, 0.44, 0), 0.022, 0.016, mat.call(TALLOW), 8)
+					flame_y = 0.45
 				"tallow_torch":
 					seg(t, Vector3(0, 0.24, 0), Vector3(0, 0.39, 0), 0.03, 0.033, mat.call(TALLOW), 10)
 					lash(t, Vector3(0, 0.28, 0), Vector3.UP, 0.032, 0.008, 3, mat.call(CORD))

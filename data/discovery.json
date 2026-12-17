@@ -33,6 +33,27 @@
       ]
     }
   },
+  "carvings": {
+    "_doc": "Rock carvings (Block's aid 3; Carvings): a drawing on a bare limestone face (2 x 2 blocks) at outcrops that have one, with `chance` per outcrop; the first region's four outcrops always get one each, in motif order. Standing within find_m in front of one copies its sketch into the journal (assets/guide/carving_<id>.png) with a link to the guide page it hints at. Styles alternate by site: ochre paint or pecked.",
+    "chance": 0.6,
+    "search_m": 36,
+    "find_m": 6.0,
+    "found": "You copy the drawing on the rock into your journal.",
+    "motifs": [
+      {"id": "hunt", "title": "Hunters and the stag", "page": "entry:hunting", "tells": "A figure raises a long spear toward a stag."},
+      {"id": "fishing", "title": "Fish and the woven trap", "page": "entry:traps", "tells": "Fish swim into a woven cone set across the water."},
+      {"id": "fire", "title": "Twirling the fire drill", "page": "entry:fire", "tells": "A crouched figure spins a stick on a board until flames rise."},
+      {"id": "shelter", "title": "The thatched shelter", "page": "entry:building", "tells": "Poles lean together, laid over with courses of thatch."}
+    ]
+  },
+  "clues": {
+    "_doc": "Clues in the world (Block's aid 5; WorldClues, EntityViews, Player). Chert nodules within glint_m of the player and within wet_m of water twinkle (at most glint_max). Stumps keep the notch and back cut of their felling and logs show the lines they split along; the place outline shows a piece you hold part of the makings for, and what is still missing.",
+    "glint_m": 18.0,
+    "wet_m": 3.0,
+    "glint_max": 24,
+    "needs": "%s needs %s.",
+    "missing": "Still to find: %s."
+  },
   "journal": {
     "_doc": "The personal journal tab in the field guide (Block's aid 4; Journal). Entry texts by key; made, found and kill take the item or animal name.",
     "camp_m": 8.0,
@@ -45,8 +66,10 @@
       "kill": "Brought down a %s",
       "fire": "First fire",
       "shelter": "First time in a real shelter",
-      "camp": "Came upon an old camp"
-    }
+      "camp": "Came upon an old camp",
+      "carving": "Copied a rock drawing: %s"
+    },
+    "drawings": "Rock drawings copied"
   },
   "teaching": {
     "_doc": "Teaching in co-op (Block's aid 6; Teaching): practising beside another player (awake, within near_m) who is at least min_gap skill levels ahead multiplies your skill gain by up to 1 + max_bonus, reached at a lead of full_gap levels. The teacher gains teacher_share of the learner's practice (Block, question 171).",
