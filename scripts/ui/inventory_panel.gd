@@ -342,6 +342,11 @@ func _show_details() -> void:
 	elif Hands.two_handed(str(st["item"])):
 		lines.append("Takes both hands: it can't go in the off-hand.")
 	lines.append("Weight here: %s" % Units.mass(Inventory.stack_weight(st)))
+	# What the character makes of it, with what they carry (Thoughts).
+	var th := Thoughts.remark_item(authority, pid, str(st["item"]))
+	if not th.is_empty():
+		lines.append("")
+		lines.append(Thoughts.quoted(th))
 	_details.text = "\n".join(lines)
 
 
