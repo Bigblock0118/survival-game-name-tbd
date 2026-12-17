@@ -272,6 +272,16 @@ Not built yet: container wear, the belt pouch, hide bags, withy baskets and ches
 
 Tests: 34 new smoke-test checks (10 for the woodworking chain) (crafting both baskets, setting down, opening, moving, splitting, shift-click, right-click deposit, picking up full and empty, walking away). The boot test still passes.
 
+## Also in this build: M5 wattle fish weir (M5 leftovers, first draft)
+
+Second of the M5 leftovers in Block's "best order", after stakes.
+
+- **Hurdles in water:** with a mallet carried, right-click a pen hurdle onto the water's surface and it is driven into the bed below. Wall panels and other pieces still won't stand in water.
+- **Weir arms:** hurdles within 6 m of a basket fish trap or fishing net are grouped by direction into arms (2 hurdles each, like drive fences). One arm raises the trap's catch 1.5 times, two arms meeting in a V 2.5 times. It works only where the water runs (stream or river current within 2 m), not in still ponds.
+- **Art:** no new items; the hurdle reuses its wattle look.
+
+Not built yet: upkeep (question 125) and taking traps out for winter (question 126, needs seasons). A hurdle replaces the water in its block, so its spot shows as a small gap in the surface. Tests: 8 new smoke checks in `tests/smoke_m5_weir.gd`; 1653 passed, 0 failed. No save version bump.
+
 ## Also in this build: M5 stakes and pen hurdles (M5 leftovers, first draft)
 
 Block asked for the remaining M5 work "in the best order"; stakes come first because the fish weir and animal pens need them.

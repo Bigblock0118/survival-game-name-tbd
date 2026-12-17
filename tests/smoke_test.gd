@@ -124,6 +124,7 @@ func _run() -> void:
 	_test_shapes(_find_flat_site(120, 230))
 	_test_walls(_find_flat_site(150, 260))
 	load("res://tests/smoke_m5_stakes.gd").run(self, _find_flat_site(170, 280))
+	load("res://tests/smoke_m5_weir.gd").run(self)
 	_test_rooms(_find_flat_site(200, 300))
 	_test_beams(_find_flat_site(260, 330))
 	_test_answered_trails(_find_flat_site(420, 300))
