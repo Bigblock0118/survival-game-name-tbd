@@ -92,6 +92,10 @@ static func hit_chance(tool_id: String, d: float, running: bool) -> float:
 static func throw(a: GameAuthority, pid: int, dir: Vector3, roll := -1.0) -> Dictionary:
 	var inv := a.inventory(pid)
 	var st = Inventory.held(inv)
+	if st != null and (can_shoot(st["item"]) or can_throw(st["item"])):
+		var busy := Hands.busy_reason(a, pid, str(st["item"]))   # a bow or spear takes both hands
+		if busy != "":
+			return a._fail(pid, busy)
 	if st != null and can_shoot(st["item"]):
 		return shoot(a, pid, dir, roll)
 	if st == null or not can_throw(st["item"]):

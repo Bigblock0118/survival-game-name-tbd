@@ -14,7 +14,7 @@ extends RefCounted
 
 const SWEEP_PER_COLLECT := 700
 ## Shared authority state: key -> milliseconds between checks.
-const STATE_EVERY_MS := {"work": 200, "grass": 1000, "trails": 4000}
+const STATE_EVERY_MS := {"work": 200, "grass": 1000, "trails": 4000, "beams": 1000}
 ## Player keys that change every frame or matter only on the host.
 const PLAYER_SKIP := ["pos", "yaw", "move_m", "last_swing", "last_sip"]
 
@@ -110,7 +110,7 @@ static func player_hash(p: Dictionary) -> int:
 
 ## The authority state every client mirrors, in its save form.
 func shared_state() -> Dictionary:
-	return {"work": authority.work, "grass": TallGrass.to_save(authority.grass), "trails": Trails.to_save(authority.trails)}
+	return {"work": authority.work, "grass": TallGrass.to_save(authority.grass), "trails": Trails.to_save(authority.trails), "beams": authority.beams}
 
 
 ## Everything that changed since the last call. `sweep` also checks the next
@@ -236,6 +236,8 @@ static func apply(d: Dictionary, world: VoxelWorld, entities: EntityManager, aut
 		authority.grass = TallGrass.from_save(st["grass"])
 	if st.has("trails"):
 		authority.trails = Trails.from_save(st["trails"])
+	if st.has("beams"):
+		authority.beams = (st["beams"] as Dictionary).duplicate(true)
 	for pid in pl:
 		authority.inventory_changed.emit(pid)
 

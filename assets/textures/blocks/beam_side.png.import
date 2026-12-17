@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://y6kali41b2wo"
+path="res://.godot/imported/beam_side.png-93213b88280e9326226a8a71b0d2c686.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/beam_side.png"
+dest_files=["res://.godot/imported/beam_side.png-93213b88280e9326226a8a71b0d2c686.image"]
+
+[params]
+

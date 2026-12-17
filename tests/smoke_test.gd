@@ -108,6 +108,7 @@ func _run() -> void:
 	_test_m41_bone_working(_find_flat_site(346, 244))
 	_test_m41_fat_and_marrow(_find_flat_site(346, 244))
 	_test_m41_raiders(_find_flat_site(346, 244))
+	_test_m41_species(_find_flat_site(330, 260))
 	_test_m41_bows(_find_flat_site(300, 300))
 	_test_m41_net_and_pit(_find_flat_site(312, 288))
 	_test_tool_wear()
@@ -120,6 +121,7 @@ func _run() -> void:
 	_test_shapes(_find_flat_site(120, 230))
 	_test_walls(_find_flat_site(150, 260))
 	_test_rooms(_find_flat_site(200, 300))
+	_test_beams(_find_flat_site(260, 330))
 	report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(site) + Vector3(40, 0, 40), 200)
 	_test_heavy_digging(site)
 	_test_async_remesh(site)
@@ -5422,7 +5424,7 @@ func _test_offhand_and_maps(site: Vector3i) -> void:
 	_stand(me + Vector3(400, 0, 0))
 	tick(1000)
 	r = authority.request_map_stroke(1)
-	check(r.get("action", "") == "map_stroke" and _approx(Maps.work_progress(authority, 1), 1.0 / 5.0), "walking off mid-way starts the marking again")
+	check(r.get("action", "") == "map_stroke" and _approx(Maps.work_progress(authority, 1), 1.0 / float(Maps.tier_cfg("map_bark")["strokes"])), "walking off mid-way starts the marking again")
 	r = _mark_map()
 	check(not r.get("ok", true) and str(r.get("reason", "")).contains("edge"), "far away you're off the page's edge (%s)" % r.get("reason", ""))
 	_stand(me)
@@ -5477,7 +5479,95 @@ func _test_offhand_and_maps(site: Vector3i) -> void:
 	check(str(Maps.current_page(st)["name"]) == "East river", "a page can be named")
 	r = authority.request_map_page(1, addr, -1)
 	check(int(Maps.data(st)["page"]) == 0 and bool(Maps.current_page(st)["anchored"]), "and turned back to page 1, still marked")
+	_test_map_answers(me)
 	_clear_inv()
+
+
+## Block's answers to questions 50, 70, 71, 73 and 74 (2026-12-16).
+func _test_map_answers(me: Vector3) -> void:
+	var inv := authority.inventory(1)
+	_clear_inv()
+	_stand(me)
+	# Q71: higher tiers see further and take fewer strokes.
+	var order := ["map_stone", "map_bark", "map_slab", "map_bound"]
+	var scales := true
+	for i in range(1, order.size()):
+		var lo := Maps.tier_cfg(order[i - 1])
+		var hi := Maps.tier_cfg(order[i])
+		if float(hi["sight_m"]) <= float(lo["sight_m"]) or int(hi["strokes"]) > int(lo["strokes"]):
+			scales = false
+	check(scales, "each map tier marks further round you in no more strokes than the one below")
+	# Q50: carving with a flake is one-handed; knapping, bows and spears take both hands.
+	inv["offhand"][0] = Quality.make_stack("chert_flake")
+	check(Hands.craft_reason(authority, 1, "chert_flake", "carve") == "" and Hands.craft_reason(authority, 1, "hammerstone", "knap") != "",
+		"with the off-hand full you can still carve with a flake, but not knap")
+	authority.give_stack(1, Quality.make_stack("bow"))
+	authority.give_stack(1, Quality.make_stack("arrow", 3))
+	_select("bow")
+	tick(5000)
+	var r := authority.request_throw(1, Vector3(1, 0, 0))
+	check(Hands.two_handed("bow") and not r.get("ok", true) and str(r.get("reason", "")).contains("both hands"), "drawing a bow needs the off-hand empty (%s)" % r.get("reason", ""))
+	authority.give_stack(1, Quality.make_stack("wooden_spear"))
+	_select("wooden_spear")
+	tick(5000)
+	r = authority.request_throw(1, Vector3(1, 0, 0))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("both hands"), "throwing a spear needs the off-hand empty too")
+	inv["offhand"][0] = null
+	_clear_inv()
+	# Q73: bark ages (blurs, cracks); a touch-up brings it back.
+	var bark := Quality.make_stack("map_bark")
+	bark["q"] = 60.0
+	authority.give_stack(1, bark)
+	authority.give_stack(1, Quality.make_stack("chert_flake"))
+	_select("map_bark")
+	_mark_map()
+	var st: Dictionary = Inventory.held(inv)
+	authority.players[1].erase("map_wear_hour")
+	Maps.step_live(authority)
+	check(st.has("worn_h") and _approx(Maps.made_q(st), 60.0), "a carried bark map starts ageing from when it's made")
+	var h0 := clock.hours
+	clock.hours += 10.0 * 24.0
+	var per_day := float(Maps.tier_cfg("map_bark")["wear"]["q_per_day"])
+	check(_approx(Maps.quality_now(authority, st), 60.0 - 10.0 * per_day) and Maps.wear_frac(authority, st) > 0.0,
+		"after 10 days the bark map has lost quality (%.1f)" % Maps.quality_now(authority, st))
+	authority.players[1].erase("map_wear_hour")
+	Maps.step_live(authority)
+	check(_approx(float(st["q"]), 60.0 - 10.0 * per_day) and Maps.describe(st).contains("Shift+R"), "the wear is written onto the map, and its details say how to touch it up")
+	inv["offhand"][0] = Quality.make_stack("hammerstone")
+	tick(5000)
+	r = authority.request_map_touch(1)
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("both hands"), "touching up needs the off-hand free (%s)" % r.get("reason", ""))
+	inv["offhand"][0] = null
+	for i in 10:
+		tick(1000)
+		r = authority.request_map_touch(1)
+		if not r.get("ok", false) or r.get("action", "") == "map_touch":
+			break
+	check(r.get("action", "") == "map_touch" and _approx(float(st["q"]), 60.0) and _approx(Maps.wear_frac(authority, st), 0.0),
+		"a few strokes of touching up bring it back to the quality it was made at")
+	r = authority.request_map_touch(1)
+	check(not r.get("ok", true), "a clear map has nothing to touch up")
+	clock.hours += 1000.0 * 24.0
+	check(_approx(Maps.quality_now(authority, st), float(Maps.tier_cfg("map_bark")["wear"]["floor"])), "left for years it wears only down to its floor")
+	clock.hours = h0
+	_clear_inv()
+	# Higher tiers don't age; dying while carrying them damages them for good.
+	var slab := Quality.make_stack("map_slab")
+	slab["q"] = 70.0
+	authority.give_stack(1, slab)
+	_select("map_slab")
+	var sl: Dictionary = Inventory.held(inv)
+	clock.hours += 60.0 * 24.0
+	authority.players[1].erase("map_wear_hour")
+	Maps.step_live(authority)
+	check(_approx(float(sl["q"]), 70.0) and Maps.quality_now(authority, sl) == 70.0, "a slab map doesn't lose quality from age")
+	clock.hours = h0
+	var loss := float(Maps.tier_cfg("map_slab")["death_q_loss"])
+	Maps.on_death(authority, 1)
+	check(_approx(float(sl["q"]), 70.0 - loss) and _approx(Maps.made_q(sl), 70.0 - loss), "dying while carrying it costs it %.0f quality for good" % loss)
+	tick(5000)
+	r = authority.request_map_touch(1)
+	check(not r.get("ok", true), "a slab map can't be touched up (it doesn't age)")
 
 
 func _test_planks_and_frames(site: Vector3i) -> void:
@@ -6596,7 +6686,8 @@ func _test_m41_traps(site: Vector3i) -> void:
 		clock.hours += 1.0
 		Traps.step(authority, fid, ft)
 		hours += 1
-	check(str(ft["catch"]) == "trout", "the fish trap catches a trout within %d game hours" % hours)
+	check(["trout", "perch", "eel"].has(str(ft["catch"])) and Animals.spec(str(ft["catch"]))["habitat"] == "water",
+		"the fish trap catches a fish (%s) within %d game hours" % [ft["catch"], hours])
 	entities.remove(fid)
 	# A gorge line needs bait.
 	_clear_inv()
@@ -7288,7 +7379,9 @@ func _test_m41_raiders(site: Vector3i) -> void:
 	basket["raid_h"] = clock.hours - 48.0
 	check(Raiders.step(authority, bid, basket), "food in a basket left out of sight for two nights is raided")
 	var left := int(Storage.contents(basket)[0]["count"]) if Storage.contents(basket)[0] != null else 0
-	check(left < 6 and Raiders.describe(basket).contains("wolf"), "a wolf took some of the acorns, and the storage says so")
+	var raider := str(basket.get("raided", {}).get("by", ""))
+	check(left < 6 and ["wolf", "fox"].has(raider) and Raiders.describe(basket).contains(Animals.name_of({"species": raider}).to_lower()),
+		"a night raider (%s) took some of the acorns, and the storage says so" % raider)
 	check(Array(Storage.describe(basket)).any(func(l: String): return l.begins_with("Raided")), "the storage's lines tell of the raid")
 	var cache: Dictionary = mk.call("raised_cache", far + Vector3(2, 0, 0))
 	var cid := entities.add(cache)
@@ -7403,7 +7496,7 @@ func _test_m41_net_and_pit(site: Vector3i) -> void:
 		clock.hours += 1.0
 		Traps.step(authority, pid_, pt)
 		hours += 1
-	check(["wolf", "hare"].has(str(pt.get("catch", ""))), "something falls into the pit within %d game hours (%s)" % [hours, pt.get("catch", "")])
+	check((Traps.kind_cfg("pit_cover")["catch"] as Dictionary).has(str(pt.get("catch", ""))), "something falls into the pit within %d game hours (%s)" % [hours, pt.get("catch", "")])
 	entities.remove(pid_)
 	for dx in 2:
 		for dz in 2:
@@ -7510,6 +7603,9 @@ func _test_coop(site: Vector3i) -> void:
 	var got := {"pid": 0, "results": []}
 	cnet.joined.connect(func(pid): got["pid"] = pid)
 	cnet.result_arrived.connect(func(m, _a, r): (got["results"] as Array).append([m, r]))
+	var acts := {"host": [], "client": []}
+	hnet.acted.connect(func(p, m, _r, _t): (acts["host"] as Array).append([p, m]))
+	cnet.acted.connect(func(p, m, _r, _t): (acts["client"] as Array).append([p, m]))
 	check(hnet.host(COOP_PORT, "Block") == OK, "co-op: the host listens on a port")
 	check(cnet.join("127.0.0.1", COOP_PORT, "Kyle") == OK, "co-op: the client connects")
 	var ok := _coop_pump(nets, apis, func(): return int(got["pid"]) != 0, 8000)
@@ -7564,6 +7660,11 @@ func _test_coop(site: Vector3i) -> void:
 		"co-op: the dug cell reaches the client")
 	check((got["results"] as Array).any(func(x): return x[0] == "request_swing" and bool(x[1].get("ok", false))),
 		"co-op: the host answers the client's swing")
+	check((acts["host"] as Array).any(func(x): return x[0] == pid and x[1] == "request_swing") and (acts["client"] as Array).is_empty(),
+		"co-op: the host sees the client's swing, and the client isn't told about its own")
+	hnet.host_action(1, "request_swing", {"ok": true, "action": "chop"}, {"position": stand})
+	_coop_settle(nets, apis, 4)
+	check((acts["client"] as Array).any(func(x): return x[0] == 1 and x[1] == "request_swing"), "co-op: the client sees the host's swing")
 	# Dropping from the client makes an item entity on both sides, same id.
 	var n0 := entities.of_type("item").size()
 	hinv["hotbar"][1] = Quality.make_stack("chert_flake")
@@ -7611,6 +7712,10 @@ func _test_coop(site: Vector3i) -> void:
 	cview._process(0.1)
 	check(hview.get_node_or_null("Player%d" % pid) != null and cview.get_node_or_null("Player1") != null
 		and cview.get_node_or_null("Player%d" % pid) == null, "co-op: each side draws the other player's model, not its own")
+	var rhand := RemotePlayers._hand(hview.get_node("Player%d" % pid))
+	check(rhand != null and rhand.get_child_count() == 1, "co-op: the other player's held digging stick is drawn in their hand")
+	hview.swing(pid)
+	check(true, "co-op: swinging the other player's arm runs")
 	# The host's time skip and meters: the client follows the clock and its own vitals.
 	authority.vitals(pid)["water"] = 55.0
 	_coop_settle(nets, apis)
@@ -7640,3 +7745,237 @@ func _test_coop(site: Vector3i) -> void:
 	set_multiplayer(null, croot.get_path())
 	hroot.queue_free()
 	croot.queue_free()
+
+
+func _beam_stack(item: String, n: int, mat: String, cond: String) -> Dictionary:
+	return Quality.make_stack(item, n, [{"material": mat, "condition": cond}])
+
+
+func _test_beams(site: Vector3i) -> void:
+	print("-- beams and rafters (M5 PR 3)")
+	var w := world
+	check(BlockRegistry.states_of_type("beam").size() == 6 and BlockRegistry.states_of_type("rafter").size() == 24,
+		"beams have an axis and a level; rafters a facing, a pitch and a part")
+	var bx := VoxelDefs.shape_boxes(BlockRegistry.state_of("beam", {"axis": "x", "level": "high"}))[0]
+	var bz := VoxelDefs.shape_boxes(BlockRegistry.state_of("beam", {"axis": "z", "level": "low"}))[0]
+	check(is_equal_approx(bx.size.x, 1.0) and is_equal_approx(bx.position.y, 0.75) and is_equal_approx(bz.size.z, 1.0)
+		and is_equal_approx(bz.position.y, 0.0), "a beam along x lies high in its block, one along z low")
+	var lo := VoxelDefs.shape_boxes(BlockRegistry.state_of("rafter", {"facing": "east", "pitch": "1_2", "part": "low"}))
+	var hi := VoxelDefs.shape_boxes(BlockRegistry.state_of("rafter", {"facing": "east", "pitch": "1_2", "part": "high"}))
+	check(lo.size() == 4 and hi[0].position.y > lo[0].position.y and lo[3].position.x > lo[0].position.x,
+		"a 1:2 rafter climbs east across two pieces")
+	var oak := Beams.span_limit_m(_beam_stack("hewn_beam", 1, "oak", "seasoned"))
+	var spruce := Beams.span_limit_m(_beam_stack("hewn_beam", 1, "spruce", "seasoned"))
+	var punky := Beams.span_limit_m(_beam_stack("hewn_beam", 1, "oak", "punky"))
+	check(oak > 4.0 and spruce < 4.0 and punky < spruce, "seasoned oak spans %s, spruce %s, punky oak %s" % [
+		Units.length(oak, 1), Units.length(spruce, 1), Units.length(punky, 1)])
+	# A clear floor with two earth piers 2 high, 4 blocks apart.
+	var changed: Array = []
+	var put := func(x: int, y: int, z: int, m: int) -> void:
+		w.set_block(x, y, z, m)
+		for ci in VoxelDefs.MICRO_CELLS:
+			authority.disturb(Vector3i(x, y, z) * 2 + VoxelDefs.cell_coords(ci))
+	var f0 := site.y + 1
+	for x in range(-3, 10):
+		for z in range(-3, 6):
+			for y in range(f0, f0 + 8):
+				if w.get_block(site.x + x, y, site.z + z) != VoxelDefs.AIR:
+					w.set_block(site.x + x, y, site.z + z, VoxelDefs.AIR)
+			w.set_block(site.x + x, site.y, site.z + z, VoxelDefs.DIRT)
+	for y in [f0, f0 + 1]:
+		put.call(site.x, y, site.z, VoxelDefs.CUT_DIRT)
+		put.call(site.x + 5, y, site.z, VoxelDefs.CUT_DIRT)
+	authority.settle_all()
+	_clear_inv()
+	_stand(Vector3(site.x + 2.5, f0, site.z + 2.5))
+	var face := {"kind": "voxel", "micro": Vector3i(site.x * 2 + 1, (f0 + 1) * 2 + 1, site.z * 2), "normal": Vector3i(1, 0, 0),
+		"position": Vector3(site.x + 1.0, f0 + 1.85, site.z + 0.5)}
+	authority.give_stack(1, _beam_stack("hewn_beam", 4, "spruce", "seasoned"))
+	var r := authority.request_place(1, _addr_of("hewn_beam"), face)
+	check(not r.get("ok", false) and w.get_block(site.x + 1, f0 + 1, site.z) == VoxelDefs.AIR,
+		"a spruce beam can't span 4 m (%s)" % str(r.get("reason", "")))
+	_clear_inv()
+	authority.give_stack(1, _beam_stack("hewn_beam", 3, "oak", "seasoned"))
+	r = authority.request_place(1, _addr_of("hewn_beam"), face)
+	check(not r.get("ok", false), "a 4 m run needs four 1 m hewn beams (%s)" % str(r.get("reason", "")))
+	authority.give_stack(1, _beam_stack("hewn_beam", 1, "oak", "seasoned"))
+	r = authority.request_place(1, _addr_of("hewn_beam"), face)
+	var high := BlockRegistry.state_of("beam", {"axis": "x", "level": "high"})
+	var all_in := true
+	for i in range(1, 5):
+		all_in = all_in and w.get_block(site.x + i, f0 + 1, site.z) == high
+	var id := int(r.get("beam", -1))
+	var rec: Dictionary = authority.beams.get(id, {})
+	check(r.get("ok", false) and all_in and _have("hewn_beam") == 0 and int(rec.get("length", 0)) == 4
+		and rec.get("species", "") == "oak" and rec.get("condition", "") == "seasoned" and is_equal_approx(float(rec.get("span_m", 0.0)), 4.0)
+		and Beams.id_at(w, Vector3i(site.x + 3, f0 + 1, site.z)) == id,
+		"an oak beam spans the two piers high in the block, one record for the run (%s)" % str(r.get("reason", "")))
+	check(Beams.describe(authority, Vector3i(site.x + 2, f0 + 1, site.z)).contains("Oak"), "looking at a beam names its wood and span")
+	var saved: Dictionary = authority.to_save()
+	check((saved.get("beams", {}) as Dictionary).has(id), "beam records are saved")
+	# A post stands on the beam.
+	var on := Vector3i(site.x + 2, f0 + 2, site.z)
+	authority.give(1, "wooden_post", 1)
+	r = authority.request_place(1, _addr_of("wooden_post"), _top_target(on - Vector3i.UP))
+	check(r.get("ok", false) and w.get_block(on.x, on.y, on.z) == BlockRegistry.id("post"), "a post can stand on a beam")
+	# A swing at any block takes the whole run down and gives the beams back.
+	authority.players[1]["last_swing"] = -100000
+	r = Beams.take_down(authority, 1, Vector3i(site.x + 3, f0 + 1, site.z) * 2)
+	var gone := true
+	for i in range(1, 5):
+		gone = gone and w.get_block(site.x + i, f0 + 1, site.z) == VoxelDefs.AIR
+	check(r.get("ok", false) and gone and _have("hewn_beam") == 4 and not authority.beams.has(id),
+		"a swing at one block takes the whole beam down and gives all four back")
+	authority.settle_all()
+	check(w.get_block(on.x, on.y, on.z) == VoxelDefs.AIR, "the post that stood on it falls")
+	# Gravity: take a pier away and the beam falls whole, as its items.
+	_stand(Vector3(site.x + 2.5, f0, site.z + 2.5))
+	r = authority.request_place(1, _addr_of("hewn_beam"), face)
+	id = int(r.get("beam", -1))
+	var before := 0
+	for e in entities.items_near(Vector3(site.x + 1.5, f0, site.z + 0.5), 4.0):
+		if entities.get_entity(e).get("item", "") == "hewn_beam":
+			before += int(entities.get_entity(e).get("count", 1))
+	put.call(site.x + 5, f0 + 1, site.z, VoxelDefs.AIR)
+	authority.settle_all()
+	var fell := 0
+	for e in entities.items_near(Vector3(site.x + 1.5, f0, site.z + 0.5), 4.0):
+		if entities.get_entity(e).get("item", "") == "hewn_beam":
+			fell += int(entities.get_entity(e).get("count", 1))
+	check(r.get("ok", false) and w.get_block(site.x + 2, f0 + 1, site.z) == VoxelDefs.AIR and not authority.beams.has(id)
+		and fell - before == 4, "with one pier gone the beam falls whole and lands as its four hewn beams")
+	# Rafters find their pitch from what their top rests on: a ridge 2 up, 2 along is 1:1.
+	var foot := Vector3i(site.x + 1, f0, site.z + 3)
+	put.call(foot.x + 2, f0 + 2, foot.z, VoxelDefs.CUT_DIRT)
+	put.call(foot.x + 2, f0 + 1, foot.z, VoxelDefs.CUT_DIRT)
+	put.call(foot.x + 2, f0, foot.z, VoxelDefs.CUT_DIRT)
+	authority.settle_all()
+	_clear_inv()
+	_stand(Vector3(foot.x - 1.5, f0, foot.z + 0.5))
+	authority.give_stack(1, _beam_stack("rafter", 2, "hazel", "green"))
+	r = authority.request_place(1, _addr_of("rafter"), _top_target(foot - Vector3i.UP))
+	var p11 := BlockRegistry.state_of("rafter", {"facing": "east", "pitch": "1_1", "part": "low"})
+	id = int(r.get("beam", -1))
+	rec = authority.beams.get(id, {})
+	check(r.get("ok", false) and w.get_block(foot.x, foot.y, foot.z) == p11 and w.get_block(foot.x + 1, f0 + 1, foot.z) == p11
+		and rec.get("pitch", "") == "1_1" and int(r.get("used", 0)) == 2, "a rafter climbs east at 1:1 to the ridge (%s)" % str(r.get("reason", "")))
+	authority.players[1]["last_swing"] = -100000
+	r = Beams.take_down(authority, 1, foot * 2)
+	check(r.get("ok", false) and _have("rafter") == 2, "taking the rafter down gives both poles back")
+	# Lower the ridge by one: the same rafter now lands at 1:2.
+	put.call(foot.x + 2, f0 + 2, foot.z, VoxelDefs.AIR)
+	authority.settle_all()
+	r = authority.request_place(1, _addr_of("rafter"), _top_target(foot - Vector3i.UP))
+	id = int(r.get("beam", -1))
+	rec = authority.beams.get(id, {})
+	check(r.get("ok", false) and rec.get("pitch", "") == "1_2" and int(rec.get("length", 0)) == 2
+		and BlockRegistry.property(w.get_block(foot.x + 1, f0, foot.z), "part") == "high",
+		"with the ridge lower it lands at 1:2 (%s)" % str(r.get("reason", "")))
+	# Take the ridge away and the rafter falls.
+	put.call(foot.x + 2, f0 + 1, foot.z, VoxelDefs.AIR)
+	authority.settle_all()
+	check(w.get_block(foot.x, foot.y, foot.z) == VoxelDefs.AIR and not authority.beams.has(id), "without its ridge the rafter falls")
+	# No ridge at all: nothing to rest its top on.
+	put.call(foot.x + 2, f0, foot.z, VoxelDefs.AIR)
+	authority.settle_all()
+	_clear_inv()
+	authority.give_stack(1, _beam_stack("rafter", 2, "hazel", "green"))
+	r = authority.request_place(1, _addr_of("rafter"), _top_target(foot - Vector3i.UP))
+	check(not r.get("ok", false) and _have("rafter") == 2, "a rafter with nothing to meet at its top isn't placed")
+	_clear_inv()
+	authority.settle_all()
+
+func _test_m41_species(site: Vector3i) -> void:
+	print("-- M4.1 batch 5 species: fish, waterfowl, beaver, deer, boar, fox")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the species tests")
+	var saved_hours := clock.hours
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	authority.survival_frozen = true
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	_put_player(at)
+	var want := ["pike", "perch", "eel", "duck", "goose", "beaver", "red_deer", "roe_deer", "boar", "fox"]
+	var missing: Array[String] = []
+	for sp in want:
+		if Animals.spec(sp).is_empty() or Butchery.carcass_cfg(sp).is_empty() or not AnimalModels.has_model(sp):
+			missing.append(sp)
+	check(missing.is_empty(), "the ten batch 5 species have data, a carcass and a model (missing: %s)" % ", ".join(missing))
+	# Every carcass step gives real items, and the big game gives its hide.
+	var gives := {}
+	for sp in want:
+		for stp in Butchery.carcass_cfg(sp)["steps"]:
+			for g in stp["gives"]:
+				gives[str(g[0])] = true
+	check(gives.has("red_deer_hide") and gives.has("roe_deer_hide") and gives.has("boar_hide") and gives.has("beaver_pelt") and gives.has("fox_pelt") and gives.has("antler"),
+		"skinning deer, boar, beaver and fox gives their hides; a red deer gives antler")
+	# Habitats: pike and perch keep to the ponds and the river, waterfowl and beaver to the shore.
+	var narrow = null
+	var wide = null
+	var shore = null
+	for z in range(4, world.size_blocks.z - 4, 3):
+		for x in range(4, world.size_blocks.x - 4, 3):
+			if Animals.water_spot(authority, x + 0.5, z + 0.5, 0.5) != null:
+				if Animals.wide_water(authority, x + 0.5, z + 0.5):
+					if wide == null:
+						wide = Vector2(x + 0.5, z + 0.5)
+				elif narrow == null:
+					narrow = Vector2(x + 0.5, z + 0.5)
+			if shore == null and Animals.habitat_spot(authority, "duck", x + 0.5, z + 0.5) != null:
+				shore = Vector2(x + 0.5, z + 0.5)
+		if narrow != null and wide != null and shore != null:
+			break
+	check(narrow != null and wide != null and Animals.habitat_spot(authority, "pike", narrow.x, narrow.y) == null
+		and Animals.habitat_spot(authority, "trout", narrow.x, narrow.y) != null and Animals.habitat_spot(authority, "pike", wide.x, wide.y) != null,
+		"pike keep to the ponds and the river; trout swim up the narrow streams too (%s, %s)" % [narrow, wide])
+	var inland = null
+	for x in range(4, world.size_blocks.x - 4, 7):
+		if Animals.water_m(authority, x + 0.5, at.z) > 30.0:
+			inland = Vector2(x + 0.5, at.z)
+			break
+	check(shore != null and Animals.water_m(authority, shore.x, shore.y) <= float(Animals.cfg("spawn")["shore_m"])
+		and inland != null and Animals.habitat_spot(authority, "duck", inland.x, inland.y) == null,
+		"mallards stand on dry land by the water, not far inland")
+	check(Animals.active("eel", 23.0) and not Animals.active("eel", 12.0) and Animals.active("beaver", 22.0), "eels and beavers come out at night")
+	# The boar charges a player who comes too close, gores, and gives up when beaten.
+	clock.hours = 48.0 + 20.0
+	var v := authority.vitals(1)
+	v["health"] = 100.0
+	var boar := Animals.make("boar", at + Vector3(2.0, 0, 0))
+	var bid := entities.add(boar)
+	for i in 4:
+		clock.hours += Animals.bite_hours(Animals.spec("boar")) * 1.1
+		Animals.step(authority, boar, 0.2)
+	check(boar["state"] == "charge" and Survival.health(v) < 100.0, "a boar within reach charges and gores (health %d)" % roundi(Survival.health(v)))
+	var far_boar := Animals.make("boar", at + Vector3(9.0, 0, 0))
+	var fbid := entities.add(far_boar)
+	Animals.step(authority, far_boar, 0.1)
+	check(far_boar["state"] != "charge", "a boar further off doesn't charge unprovoked")
+	Animals.hurt(authority, far_boar, 1.0)
+	Animals.step(authority, far_boar, 0.1)
+	check(far_boar["state"] == "charge", "a hurt boar turns on the hunter")
+	entities.remove(fbid)
+	for i in int(Animals.spec("boar")["flee_after_hits"]):
+		Animals.hurt(authority, boar, 1.0)
+	Animals.step(authority, boar, 0.1)
+	check(boar["state"] == "flee" and float(boar["hp"]) > 0.0, "enough hits drive a boar off")
+	entities.remove(bid)
+	# A deer runs from far off.
+	var deer := Animals.make("red_deer", at + Vector3(20.0, 0, 0))
+	var did := entities.add(deer)
+	Animals.step(authority, deer, 0.1)
+	check(deer["state"] == "flee", "a red deer runs from a player %s away" % Units.length(20.0))
+	entities.remove(did)
+	# Their hides: deer and boar dehair for leather, beaver and fox tan as fur.
+	var bare := Crafting.output_stack({"src": Quality.make_stack("red_deer_hide_scraped"), "recipe": "dehair_red_deer", "taken": {}, "surface": "ground"}, {}, "scraper", 50.0)
+	var leather := Crafting.output_stack({"src": bare, "recipe": "brain_tan_bare_red_deer", "taken": {}, "surface": "ground"}, {}, "scraper", 50.0)
+	check(bare.get("item", "") == "red_deer_hide_bare" and leather.get("item", "") == "hide_brained" and int(leather.get("count", 0)) == 3,
+		"a dehaired red deer hide brain-tans into 3 hides' worth of leather")
+	check(GameData.item("fox_pelt_brained")["smokes_into"] == "fox_fur" and GameData.item("beaver_pelt_scraped")["dries_into"] == "beaver_rawhide"
+		and GameData.recipe("thong_boar")["output"] == "cordage", "fox and beaver pelts tan into fur; boar rawhide cuts into thong")
+	# Traps catch the new species; the fox raids stored food.
+	check((Traps.kind_cfg("pit_cover")["catch"] as Dictionary).has("red_deer") and (Traps.kind_cfg("fish_trap")["catch"] as Dictionary).has("eel")
+		and (Traps.kind_cfg("fishing_net")["catch"] as Dictionary).has("perch"), "pit traps take deer and boar, fish traps eels, nets perch and pike")
+	check(Raiders._about("fox", 22.0) and not Raiders._about("fox", 12.0), "foxes raid stored food at night")
+	clock.hours = saved_hours
+	_put_player(saved_pos)
+	authority.survival_frozen = false
+

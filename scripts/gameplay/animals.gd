@@ -116,11 +116,36 @@ static func water_spot(a: GameAuthority, x: float, z: float, min_depth: float) -
 	return Vector3(x, bed + (top - bed) * 0.5, z)
 
 
+## Is (x, z) in a pond or the river rather than a stream? At least two thirds
+## of the 5 x 5 points 2 m apart around it are water.
+static func wide_water(a: GameAuthority, x: float, z: float) -> bool:
+	var n := 0
+	for dz in range(-2, 3):
+		for dx in range(-2, 3):
+			if water_spot(a, x + dx * 2.0, z + dz * 2.0, 0.5) != null:
+				n += 1
+	return n >= 17
+
+
+## Metres from (x, z) to the nearest water (generation's distance field).
+static func water_m(a: GameAuthority, x: float, z: float) -> float:
+	var xi := floori(x)
+	var zi := floori(z)
+	if a.world.water_dist.is_empty() or not a.world.in_bounds_block(xi, 0, zi):
+		return INF
+	return a.world.water_dist[xi + zi * a.world.size_blocks.x]
+
+
 ## Does this ground suit the species' habitat? Returns its position or null.
+## water: a swimming spot (wide_water species, pike and perch, only in the
+## ponds and the river, not the narrow streams); shore: dry land within spawn.shore_m of water; open / forest by the
+## trees within 6 m.
 static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) -> Variant:
 	var s := spec(species)
 	var hab: String = s["habitat"]
 	if hab == "water":
+		if bool(s.get("wide_water", false)) and not wide_water(a, x, z):
+			return null
 		return water_spot(a, x, z, float(cfg("spawn")["min_water_depth_m"]))
 	var top := float(a.world.size_blocks.y) - 1.0
 	var g := a.world.ground_height_at(x, z, top)
@@ -128,6 +153,8 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 	if p == null:
 		return null
 	var trees := a.entities.near(p, 6.0, "tree").size()
+	if hab == "shore":
+		return p if water_m(a, x, z) <= float(cfg("spawn").get("shore_m", 4.0)) else null
 	if hab == "open" and trees > 0:
 		return null
 	if hab == "forest" and trees < 2:
@@ -207,6 +234,8 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 		_step_wolf(a, e, dt)
 		return
 	var s := spec(e["species"])
+	if bool(s.get("charge", false)) and _step_charge(a, e, s, dt):
+		return
 	var pos: Vector3 = e["pos"]
 	var np := _nearest_player(a, pos)
 	var fd := flee_distance(a, e)
@@ -325,10 +354,44 @@ static func bite(a: GameAuthority, pid: int, e: Dictionary) -> void:
 		PlayerSurvival.wake(a, pid)
 	Survival.hurt(v, float(s["bite_damage"]))
 	if Survival.health(v) <= 0.0:
-		PlayerSurvival.die(a, pid, "wolf")
-		e["state"] = "leave"
+		PlayerSurvival.die(a, pid, str(e["species"]))
+		e["state"] = "leave" if e["species"] == "wolf" else "flee"
+		return
+	if bool(s.get("charge", false)):
+		a.feedback.emit(pid, "The %s gores you (health %d). Strike it hard or get clear." % [name_of(e).to_lower(), roundi(Survival.health(v))])
 		return
 	a.feedback.emit(pid, "The %s bites you (health %d). Fight it off, or get to a fire." % [name_of(e).to_lower(), roundi(Survival.health(v))])
+
+
+# --- chargers (the boar) ---------------------------------------------------
+
+## A charging species turns on a player who hurt it, or who comes within
+## charge_m: it runs at them and gores every bite_s within bite_m. True while
+## it is charging (the normal prey step is skipped).
+static func _step_charge(a: GameAuthority, e: Dictionary, s: Dictionary, dt: float) -> bool:
+	var pos: Vector3 = e["pos"]
+	var np := _nearest_player(a, pos)
+	if np[0] < 0:
+		return false
+	if e["state"] == "flee":
+		return false   # beaten off: it runs like other prey until it calms down
+	if e["state"] != "charge":
+		if float(np[1]) >= float(s["charge_m"]):
+			return false
+		e["state"] = "charge"
+	if float(np[1]) > float(s["flee_m"]) * 2.0:
+		e["state"] = "idle"
+		e["until_h"] = a.clock.hours
+		return true
+	var pp: Vector3 = a.players[np[0]]["pos"]
+	if float(np[1]) > float(s["bite_m"]):
+		e["goal"] = pp
+		_move(a, e, float(s["run"]), dt)
+		return true
+	if a.clock.hours - float(e["bite_h"]) >= bite_hours(s):
+		e["bite_h"] = a.clock.hours
+		bite(a, np[0], e)
+	return true
 
 
 ## Hurt by a player: wolves give up after enough hits or wounds; others run.
@@ -338,10 +401,12 @@ static func hurt(a: GameAuthority, e: Dictionary, dmg: float) -> bool:
 	if float(e["hp"]) <= 0.0:
 		return true
 	var s := spec(e["species"])
-	if e["species"] == "wolf":
+	if e["species"] == "wolf" or bool(s.get("charge", false)):
 		e["bite_h"] = a.clock.hours   # knocked back: no bite straight away
 		if int(e["hits"]) >= int(s["flee_after_hits"]) or float(e["hp"]) < float(s["hp"]) * float(s["flee_hp"]):
 			e["state"] = "flee"
+		elif bool(s.get("charge", false)):
+			e["state"] = "charge"
 	else:
 		e["state"] = "flee"
 	return false
@@ -357,6 +422,8 @@ static func describe(a: GameAuthority, e: Dictionary) -> String:
 			t += ", running"
 		"hunt":
 			t += ", closing in"
+		"charge":
+			t += ", charging"
 		"leave":
 			t += ", slinking off"
 		_:
