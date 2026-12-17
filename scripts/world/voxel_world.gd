@@ -23,6 +23,9 @@ var water_flow := PackedVector2Array()
 var soil_ground := PackedByteArray()
 ## Springs where streams rise (water surface position), from the generator.
 var springs := PackedVector3Array()
+## Limestone outcrop centres (x, z), from the generator: every 512 m region
+## has its own (world generation phase 2). Hints point to the nearest.
+var outcrops := PackedVector2Array()
 var generated_entities: Array = []       # entity dictionaries produced by the generator
 var gen_stats := {}
 ## Blocks edited since the authority last looked (water flow reacts to them).

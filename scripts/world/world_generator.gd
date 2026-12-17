@@ -385,6 +385,7 @@ func _place_outcrops(w: int, d: int, river: FastNoiseLite) -> void:
 					if not clash:
 						_outcrops.append(c)
 						break
+	world.outcrops = _outcrops.duplicate()
 
 
 ## Distance from (x, z) to the nearest river or stream centre line.
