@@ -41,7 +41,10 @@ const LEVELS: Array[String] = ["low", "middle", "high"]
 ## Is block state s part of a beam or rafter run?
 static func is_run_state(s: int) -> bool:
 	var tn := BlockRegistry.type_name(s)
-	return tn == "beam" or tn == "rafter"
+	if tn == "beam" or tn == "rafter" or tn.ends_with("_cap"):
+		return true
+	# A roof covering laid on a rafter stays part of the rafter's run (Roofs).
+	return tn.ends_with("_roof") and BlockRegistry.property(s, "frame") == "rafter"
 
 
 ## Is `item` placed as a run (a hewn beam or a rafter pole)?
@@ -433,11 +436,13 @@ static func _remove_run(a: GameAuthority, b: Vector3i, id: int) -> Array:
 		return [Quality.make_stack(VoxelDefs.drops(s), 1)]
 	var rec: Dictionary = a.beams[id]
 	a.beams.erase(id)
+	var out: Array = (rec["stacks"] as Array).duplicate(true)
 	for bb in rec["blocks"]:
 		var v: Vector3i = bb
 		if is_run_state(world.get_block(v.x, v.y, v.z)) and id_at(world, v) == id:
+			out.append_array(Roofs.coverings_at(world, v))   # roof laid on it comes down too
 			Shapes._remove_one(a, v)
-	return (rec["stacks"] as Array).duplicate(true)
+	return out
 
 
 ## Solid or carrying block at b (any solid cell of a subdivided block).

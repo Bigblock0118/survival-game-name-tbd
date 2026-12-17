@@ -21,7 +21,7 @@ const IDENTITY_MAX := 64
 const HARVEST := {"none": 0, "soil": 1, "stone": 2, "unbreakable": 3, "loose": 4}
 const TYPE_KEYS := ["name", "label", "solid", "harvest", "breaks_to", "toughness", "yields", "falls", "repose", "side_as",
 	"color", "subdivides", "properties", "shape", "shape_by", "open_shape", "drops", "carries", "seals", "covers", "insulation"]
-const SHAPE_KEYS := ["boxes"]
+const SHAPE_KEYS := ["boxes", "slopes"]
 const UNKNOWN := "unknown"
 ## Quarter turns about the vertical axis for each facing value. Shape boxes
 ## are written facing north (a wall panel spans x and is thin in z).
@@ -72,6 +72,7 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 	var shapes: Dictionary = data.get("shapes", {})
 	var shape_names := PackedStringArray([""])   # index 0 = no shape (a full cube or nothing)
 	var shape_boxes: Array = [PackedFloat32Array()]
+	var shape_slopes: Array = [PackedFloat32Array()]
 	for sn in shapes:
 		var sd: Dictionary = shapes[sn] if typeof(shapes[sn]) == TYPE_DICTIONARY else {}
 		for k in sd:
@@ -92,8 +93,21 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 				bx.append(float(b[i]) / 16.0)
 		if bx.is_empty():
 			errors.append("blocks.json: shape %s has no boxes" % sn)
+		# Slopes (drawn instead of the boxes, which stay for collision):
+		# [x0, y0, z0, x1, y1, z1, rise], a slab whose y range is y0..y1 at its
+		# south edge (z1) and rise higher at its north edge (z0). Stored as 8
+		# floats: low corner (y at x0, z0), high corner, rise along +x, rise along +z.
+		var sl := PackedFloat32Array()
+		for b in sd.get("slopes", []):
+			if typeof(b) != TYPE_ARRAY or (b as Array).size() != 7 or float(b[0]) >= float(b[3]) or float(b[1]) >= float(b[4]) or float(b[2]) >= float(b[5]):
+				errors.append("blocks.json: shape %s slope %s must be [x0, y0, z0, x1, y1, z1, rise]" % [sn, str(b)])
+				continue
+			var rise := float(b[6]) / 16.0
+			sl.append_array([float(b[0]) / 16.0, float(b[1]) / 16.0 + rise, float(b[2]) / 16.0,
+				float(b[3]) / 16.0, float(b[4]) / 16.0 + rise, float(b[5]) / 16.0, 0.0, -rise])
 		shape_names.append(sn)
 		shape_boxes.append(bx)
+		shape_slopes.append(sl)
 	for p in props:
 		if typeof(props[p]) != TYPE_ARRAY or (props[p] as Array).is_empty():
 			errors.append("blocks.json: property %s needs a list of values" % p)
@@ -191,8 +205,11 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 	# Boxes per state (shapes turned to the state's facing, open doors swung).
 	var state_boxes: Array = []
 	state_boxes.resize(size)
+	var state_slopes: Array = []
+	state_slopes.resize(size)
 	for s in size:
 		state_boxes[s] = PackedFloat32Array()
+		state_slopes[s] = PackedFloat32Array()
 	for s in size:
 		side_as[s] = s if s < count else 0
 		labels[s] = "?"
@@ -262,6 +279,7 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 					elif open:
 						use = oi
 				state_boxes[s] = _turned(shape_boxes[use], _turns_of(sname))
+				state_slopes[s] = _turned_slopes(shape_slopes[use], _turns_of(sname))
 		carries[s] = 1 if bool(bd.get("carries", false)) else 0
 		drops[s] = String(bd.get("drops", ""))
 		var is_open: bool = (names[s] as String).contains("open=true")
@@ -269,6 +287,7 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 		covers[s] = 1 if solid[s] == 1 or (bool(bd.get("covers", false)) and not is_open) else 0
 		insul[s] = clampf(float(bd.get("insulation", 0.5 if seals[s] == 1 else 0.0)), 0.0, 1.0)
 	var bi := _box_index(state_boxes)
+	var si_ := _box_index(state_slopes, 8)
 	var identity := PackedInt32Array()
 	for s in mini(count, IDENTITY_MAX):
 		identity.append(s)
@@ -279,13 +298,14 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 		"shape": shape, "carries": carries, "drops": drops, "shape_names": shape_names,
 		"seals": seals, "covers": covers, "insulation": insul,
 		"box_first": bi[0], "box_count": bi[1], "boxes": bi[2],
+		"slope_first": si_[0], "slope_count": si_[1], "slopes": si_[2],
 		"unknown": int(ids.get(UNKNOWN, 0)), "errors": errors}
 
 
 ## Flat box tables for the mesher, mover and raycast: per state the first box
 ## and the box count, and all boxes as 6 floats (metres inside the block).
 ## States with identical boxes share them.
-static func _box_index(state_boxes: Array) -> Array:
+static func _box_index(state_boxes: Array, stride := 6) -> Array:
 	var first := PackedInt32Array()
 	var count := PackedInt32Array()
 	var flat := PackedFloat32Array()
@@ -297,10 +317,10 @@ static func _box_index(state_boxes: Array) -> Array:
 		if bx.is_empty():
 			continue
 		if not seen.has(bx):
-			seen[bx] = flat.size() / 6
+			seen[bx] = flat.size() / stride
 			flat.append_array(bx)
 		first[s] = seen[bx]
-		count[s] = bx.size() / 6
+		count[s] = bx.size() / stride
 	return [first, count, flat]
 
 
@@ -342,6 +362,20 @@ static func _turned(bx: PackedFloat32Array, turns: int) -> PackedFloat32Array:
 			var x0 := 1.0 - out[i + 5]
 			var x1 := 1.0 - out[i + 2]
 			nxt.append_array([x0, out[i + 1], out[i], x1, out[i + 4], out[i + 3]])
+		out = nxt
+	return out
+
+
+## Slopes (8 floats each) turned by quarter turns like _turned: the rise
+## along z becomes a rise along x.
+static func _turned_slopes(sl: PackedFloat32Array, turns: int) -> PackedFloat32Array:
+	var out := sl.duplicate()
+	for t in turns:
+		var nxt := PackedFloat32Array()
+		for i in range(0, out.size(), 8):
+			var sx := out[i + 6]
+			var sz := out[i + 7]
+			nxt.append_array([1.0 - out[i + 5], out[i + 1] + sz, out[i], 1.0 - out[i + 2], out[i + 4] + sz, out[i + 3], -sz, sx])
 		out = nxt
 	return out
 
