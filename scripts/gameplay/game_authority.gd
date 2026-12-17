@@ -612,6 +612,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 	var item: String = st["item"]
 	if item == "honeycomb" and Bees.wants_mead(self, pid, target):
 		return Bees.start_mead(self, pid, addr)
+	if Clothing.wants_treat(inventory(pid), item, target):
+		return Clothing.treat(self, pid, addr)
 	if Sealing.is_pitch(item) and Sealing.wants(self, pid, target):
 		return Sealing.seal(self, pid, addr, target)
 	if target.get("kind", "") == "entity":

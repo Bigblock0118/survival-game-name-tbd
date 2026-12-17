@@ -465,6 +465,12 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Arra
 	var dropped := _give_or_drop(a, pid, st, e["pos"])
 	if dropped >= 0:
 		out["item_entity"] = dropped
+	# What else the work gives (the marrow out of a cracked bone).
+	var also: Dictionary = r.get("also", {})
+	for k in also:
+		_give_or_drop(a, pid, Quality.make_stack(str(k), int(also[k])), e["pos"])
+	if not also.is_empty():
+		out["also"] = also
 	a.inventory_changed.emit(pid)
 	var verb := "Re-edged" if r["kind"] == "repair" else "Made"
 	a.feedback.emit(pid, "%s: %s.%s" % [verb, Inventory.label(st), "" if dropped < 0 else "  No room: left where you worked."])

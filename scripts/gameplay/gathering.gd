@@ -377,7 +377,8 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 			"beehive":
 				Bees.check_swarm(a, id, e)
 			"storage":
-				if Storage.step(a, e, hours, a.clock.hours):
+				var raided := Raiders.step(a, id, e)
+				if Storage.step(a, e, hours, a.clock.hours) or raided:
 					a.entities.changed(id)
 			"rack":
 				var dried := DryingRacks.dry_food(a, e, hours, a.clock.hours)
