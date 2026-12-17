@@ -265,7 +265,11 @@ func _process(delta: float) -> void:
 			and not authority.vitals(player_id).get("asleep", false):
 		# Hold R: mark the map in hand, stroke by stroke (Maps).
 		if held != null and Maps.is_map(str(held["item"])):
-			var rm := authority.request_map_stroke(player_id)
+			var rm: Dictionary
+			if Input.is_key_pressed(KEY_SHIFT):
+				rm = authority.request_map_touch(player_id)   # Shift+R: touch up a worn map
+			else:
+				rm = authority.request_map_stroke(player_id)
 			_cooldown = float(Maps.settings()["stroke_s"]) if rm.get("ok", false) else 1.5
 			if rm.get("ok", false):
 				feedback.swing(0.25)

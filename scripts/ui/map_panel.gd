@@ -64,7 +64,7 @@ func setup(a: GameAuthority) -> void:
 	_info.custom_minimum_size = Vector2(520, 0)
 	box.add_child(_info)
 	var hint := Label.new()
-	hint.text = "Hold R with the map in hand to mark it  ·  F holds it in the off-hand  ·  [ ] turn pages  ·  M / Esc closes"
+	hint.text = "Hold R with the map in hand to mark it (Shift+R touches it up)  ·  F holds it in the off-hand  ·  [ ] turn pages  ·  M / Esc closes"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.modulate = Color(1, 1, 1, 0.65)
 	box.add_child(hint)
@@ -127,6 +127,8 @@ func refresh() -> void:
 	for r in recs:
 		shows.append({"water": "water", "rock": "bare rock", "hills": "hills", "forest": "forest", "marks": "your fires, storage and traps"}[r])
 	lines.append("Shows " + ", ".join(shows) + ".")
+	if float(v.get("wear", 0.0)) > 0.01:
+		lines.append("Worn with age: quality %d of the %d it was made at. Hold Shift+R with it in hand to touch it up." % [roundi(float(v["q"])), roundi(float(v["q_made"]))])
 	_info.text = "\n".join(lines)
 
 

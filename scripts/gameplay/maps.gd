@@ -14,6 +14,12 @@ extends RefCounted
 ## A live map (the wooden slab) held in the off-hand marks itself as you walk
 ## (step_live) and shows as a minimap with your arrow moving in real time.
 ## Scratched marks on bark fade: cells older than fade_days drop out.
+## Wear (decided by Block, ROADMAP question 73): the lower tiers (stone, bark)
+## lose quality with age, blurring and cracking (wear in data/maps.json,
+## settled lazily from the stack's "worn_h"); a short touch-up (hold Shift+R,
+## touch_stroke) brings them back to the quality they were made at ("q_made")
+## and refreshes faded marks. The higher tiers don't age; they lose quality
+## for good only when you die carrying them (on_death).
 ## Called through the authority; views (view, minimap_view) are read-only.
 
 const UNKNOWN := 0
@@ -203,20 +209,7 @@ static func _record_marks(a: GameAuthority, pg: Dictionary, pos: Vector3, sight:
 
 ## Does the player carry a tool that can mark this map (any of its "needs")?
 static func marking_tool(a: GameAuthority, pid: int, item_id: String) -> String:
-	var needs: Array = tier_cfg(item_id).get("needs", [])
-	if needs.is_empty():
-		return ToolDefs.HAND
-	var inv := a.inventory(pid)
-	var pairs := Inventory.stacks(inv)
-	var off = Inventory.get_slot(inv, Hands.OFFHAND)
-	if off != null:
-		pairs.append([Hands.OFFHAND, off])
-	for pair in pairs:
-		var td := ToolDefs.tool_data(str(pair[1]["item"]))
-		for nd in needs:
-			if td.has(nd):
-				return str(pair[1]["item"])
-	return ""
+	return _carried_tool(a, pid, tier_cfg(item_id).get("needs", []))
 
 
 static func needs_text(item_id: String) -> String:
@@ -233,7 +226,10 @@ static func work_progress(a: GameAuthority, pid: int) -> float:
 	var st = Inventory.held(inv)
 	if w.is_empty() or st == null or not is_map(str(st["item"])) or str(w.get("addr", "")) != Inventory.selected_addr(inv):
 		return 0.0
-	return float(w["n"]) / float(tier_cfg(str(st["item"]))["strokes"])
+	var cfg := tier_cfg(str(st["item"]))
+	if str(w.get("mode", "")) == "touch":
+		return float(w["n"]) / float(cfg.get("touch", {}).get("strokes", 1))
+	return float(w["n"]) / float(cfg["strokes"])
 
 
 ## One stroke of updating the map in hand (hold R). After the tier's strokes
@@ -257,7 +253,8 @@ static func stroke(a: GameAuthority, pid: int) -> Dictionary:
 	var p: Dictionary = a.players[pid]
 	var pos: Vector3 = p["pos"]
 	var w: Dictionary = p.get("map_work", {})
-	if w.is_empty() or str(w.get("addr", "")) != addr or (w["pos"] as Vector3).distance_to(pos) > float(settings()["move_cancel_m"]):
+	if w.is_empty() or str(w.get("addr", "")) != addr or str(w.get("mode", "")) != "" \
+			or (w["pos"] as Vector3).distance_to(pos) > float(settings()["move_cancel_m"]):
 		w = {"addr": addr, "n": 0, "pos": pos}
 	w["n"] = int(w["n"]) + 1
 	p["map_work"] = w
@@ -265,6 +262,7 @@ static func stroke(a: GameAuthority, pid: int) -> Dictionary:
 	if int(w["n"]) < need:
 		return {"ok": true, "action": "map_stroke", "progress": float(w["n"]) / need}
 	p.erase("map_work")
+	settle(a, st)
 	var k := record(a, pid, st, pos, float(p.get("yaw", 0.0)))
 	a.inventory_changed.emit(pid)
 	if k < 0:
@@ -280,6 +278,11 @@ static func step_live(a: GameAuthority) -> void:
 	var step := float(settings()["live_step_m"])
 	for pid in a.players:
 		var p: Dictionary = a.players[pid]
+		var hour := floori(a.clock.hours)
+		if int(p.get("map_wear_hour", -1)) != hour:
+			p["map_wear_hour"] = hour
+			for st in carried(p["inv"]):
+				settle(a, st)
 		var off = Inventory.get_slot(p["inv"], Hands.OFFHAND)
 		if off == null or not is_live(str(off["item"])):
 			p.erase("map_live_at")
@@ -345,9 +348,9 @@ static func view(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	var pages: Array = md.get("pages", [])
 	var at := int(md.get("page", 0))
 	var pg: Dictionary = pages[at] if at < pages.size() else {}
-	var out := {"item": item, "tier": int(cfg["tier"]), "q": float(st.get("q", 50.0)), "ochre": bool(st.get("ochre", false)),
+	var out := {"item": item, "tier": int(cfg["tier"]), "q": quality_now(a, st), "q_made": made_q(st), "ochre": bool(st.get("ochre", false)),
 		"page": at, "pages": page_count(st), "name": str(pg.get("name", "")), "records": cfg["records"],
-		"hill_y": int(settings()["hill_y"]), "live": live, "anchored": bool(pg.get("anchored", false)), "addr": addr}
+		"hill_y": int(settings()["hill_y"]), "live": live, "wear": wear_frac(a, st), "anchored": bool(pg.get("anchored", false)), "addr": addr}
 	if not out["anchored"]:
 		out["side"] = side_for(item, float(out["q"]))
 		out["n"] = int(cfg["cells"])
@@ -417,4 +420,166 @@ static func describe(st: Dictionary) -> String:
 	txt += ". " + ("Hold it in your off-hand (F) as a live minimap." if is_live(item) else "Hold R to mark it; it doesn't work from the off-hand.")
 	if float(cfg.get("fade_days", 0)) > 0.0:
 		txt += " Scratched marks fade after about %d days." % int(cfg["fade_days"])
+	if cfg.has("wear"):
+		txt += " It blurs and cracks with age: hold Shift+R to touch it up."
+		if float(st.get("q", 0.0)) < made_q(st) - 0.5:
+			txt += " (Worn: quality %d of the %d it was made at.)" % [roundi(float(st["q"])), roundi(made_q(st))]
+	elif float(cfg.get("death_q_loss", 0.0)) > 0.0:
+		txt += " It doesn't age, but is damaged if you die carrying it."
 	return txt
+
+
+# --- wear, touching up and death (decided by Block, question 73) -------------
+
+## The quality the map was made at (or last fixed at after a death).
+static func made_q(st: Dictionary) -> float:
+	return float(st.get("q_made", st.get("q", 50.0)))
+
+
+## Every map the player carries (hotbar, back, packs and the off-hand).
+static func carried(inv: Dictionary) -> Array:
+	var out := []
+	var pairs := Inventory.stacks(inv)
+	var off = Inventory.get_slot(inv, Hands.OFFHAND)
+	if off != null:
+		pairs.append([Hands.OFFHAND, off])
+	for pair in pairs:
+		if is_map(str(pair[1]["item"])):
+			out.append(pair[1])
+	return out
+
+
+## The map's quality now, with age wear since it was last settled (read-only).
+static func quality_now(a: GameAuthority, st: Dictionary) -> float:
+	var q := float(st.get("q", 50.0))
+	var wr: Dictionary = tier_cfg(str(st["item"])).get("wear", {})
+	if wr.is_empty() or not st.has("worn_h"):
+		return q
+	var days := maxf(0.0, a.clock.hours - float(st["worn_h"])) / 24.0
+	return maxf(minf(q, float(wr["floor"])), q - float(wr["q_per_day"]) * days)
+
+
+## 0 (as made) to 1 (worn to its floor): how blurred and cracked it looks.
+static func wear_frac(a: GameAuthority, st: Dictionary) -> float:
+	var mq := made_q(st)
+	var wr: Dictionary = tier_cfg(str(st["item"])).get("wear", {})
+	if wr.is_empty() or mq <= float(wr["floor"]):
+		return 0.0
+	return clampf((mq - quality_now(a, st)) / (mq - float(wr["floor"])), 0.0, 1.0)
+
+
+## Write age wear into the stack's quality (a map that ages starts its clock
+## the first time it is settled).
+static func settle(a: GameAuthority, st: Dictionary) -> void:
+	if not tier_cfg(str(st["item"])).has("wear"):
+		return
+	if not st.has("q_made"):
+		st["q_made"] = float(st.get("q", 50.0))
+	if st.has("worn_h"):
+		st["q"] = quality_now(a, st)
+	st["worn_h"] = a.clock.hours
+
+
+## One stroke of touching up the map in hand (hold Shift+R): re-pecking or
+## re-scratching its worn marks. Done, it is back at the quality it was made
+## at and every mark still on it counts as freshly made.
+static func touch_stroke(a: GameAuthority, pid: int) -> Dictionary:
+	var inv := a.inventory(pid)
+	var addr := Inventory.selected_addr(inv)
+	var st = Inventory.get_slot(inv, addr)
+	if st == null or not is_map(str(st["item"])):
+		return a._fail(pid, "Hold a map in your hand (select it on the hotbar) to touch it up.")
+	var item := str(st["item"])
+	var cfg := tier_cfg(item)
+	if not cfg.has("touch"):
+		return a._fail(pid, "The %s doesn't wear with age, so there's nothing to touch up." % ItemDefs.item_name(item).to_lower())
+	settle(a, st)
+	var faded := _faded_cells(a, st)
+	if float(st["q"]) >= made_q(st) - 0.5 and faded == 0:
+		return a._fail(pid, "The %s is as clear as when it was made." % ItemDefs.item_name(item).to_lower())
+	var busy := Hands.busy_reason(a, pid, ToolDefs.HAND, "touching up a map")
+	if busy != "":
+		return a._fail(pid, busy)
+	var tc: Dictionary = cfg["touch"]
+	if _carried_tool(a, pid, tc.get("needs", [])) == "":
+		return a._fail(pid, "To touch up the %s you need %s." % [ItemDefs.item_name(item).to_lower(), needs_text(item)])
+	if not a._rate_ok(pid, float(settings()["stroke_s"])):
+		return {"ok": false, "reason": ""}
+	var p: Dictionary = a.players[pid]
+	var w: Dictionary = p.get("map_work", {})
+	if w.is_empty() or str(w.get("addr", "")) != addr or str(w.get("mode", "")) != "touch":
+		w = {"addr": addr, "n": 0, "pos": p["pos"], "mode": "touch"}
+	w["n"] = int(w["n"]) + 1
+	p["map_work"] = w
+	var need := int(tc["strokes"])
+	if int(w["n"]) < need:
+		return {"ok": true, "action": "map_touch_stroke", "progress": float(w["n"]) / need}
+	p.erase("map_work")
+	st["q"] = made_q(st)
+	st["worn_h"] = a.clock.hours
+	var fade_h := float(cfg.get("fade_days", 0)) * 24.0
+	for pg in data(st)["pages"]:
+		if not bool(pg.get("anchored", false)):
+			continue
+		var g: PackedByteArray = pg["grid"]
+		var t: PackedFloat32Array = pg["t"]
+		for i in g.size():
+			if g[i] == UNKNOWN:
+				continue
+			if fade_h > 0.0 and a.clock.hours - t[i] > fade_h:
+				g[i] = UNKNOWN   # already gone: touching up can't bring it back
+			else:
+				t[i] = a.clock.hours
+		pg["grid"] = g
+		pg["t"] = t
+	a.inventory_changed.emit(pid)
+	a.feedback.emit(pid, "You go over the worn marks on the %s: it's as clear as when it was made." % ItemDefs.item_name(item).to_lower())
+	return {"ok": true, "action": "map_touch", "q": float(st["q"])}
+
+
+## Cells on the current page that have faded out.
+static func _faded_cells(a: GameAuthority, st: Dictionary) -> int:
+	var fade_h := float(tier_cfg(str(st["item"])).get("fade_days", 0)) * 24.0
+	var md: Dictionary = st.get("map", {})
+	var pages: Array = md.get("pages", [])
+	var at := int(md.get("page", 0))
+	if fade_h <= 0.0 or at >= pages.size() or not bool(pages[at].get("anchored", false)):
+		return 0
+	var g: PackedByteArray = pages[at]["grid"]
+	var t: PackedFloat32Array = pages[at]["t"]
+	var n := 0
+	for i in g.size():
+		if g[i] != UNKNOWN and a.clock.hours - t[i] > fade_h:
+			n += 1
+	return n
+
+
+## A carried item with any of these crafting actions ("" = none).
+static func _carried_tool(a: GameAuthority, pid: int, needs: Array) -> String:
+	if needs.is_empty():
+		return ToolDefs.HAND
+	var inv := a.inventory(pid)
+	var pairs := Inventory.stacks(inv)
+	var off = Inventory.get_slot(inv, Hands.OFFHAND)
+	if off != null:
+		pairs.append([Hands.OFFHAND, off])
+	for pair in pairs:
+		var td := ToolDefs.tool_data(str(pair[1]["item"]))
+		for nd in needs:
+			if td.has(nd):
+				return str(pair[1]["item"])
+	return ""
+
+
+## Dying while carrying a map that doesn't age damages it for good
+## (death_q_loss off both its quality and the quality it can be fixed to).
+## Called before the carried items drop.
+static func on_death(a: GameAuthority, pid: int) -> void:
+	for st in carried(a.inventory(pid)):
+		settle(a, st)
+		var loss := float(tier_cfg(str(st["item"])).get("death_q_loss", 0.0))
+		if loss <= 0.0:
+			continue
+		var mq := maxf(1.0, made_q(st) - loss)
+		st["q_made"] = mq
+		st["q"] = minf(float(st.get("q", mq)), mq)
