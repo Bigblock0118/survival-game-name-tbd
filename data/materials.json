@@ -62,6 +62,10 @@
 
 		"hare_hide": {"name": "Hare skin", "category": "hide", "traits": {"toughness": 25, "flexibility": 85, "tensile": 30, "decay_resistance": 30, "warmth": 70}},
 		"wolf_hide": {"name": "Wolf hide", "category": "hide", "traits": {"toughness": 70, "flexibility": 70, "tensile": 70, "decay_resistance": 40, "warmth": 85}},
+		"beaver_hide": {"name": "Beaver pelt", "category": "hide", "traits": {"toughness": 60, "flexibility": 75, "tensile": 55, "decay_resistance": 50, "warmth": 95}},
+		"fox_hide": {"name": "Fox pelt", "category": "hide", "traits": {"toughness": 40, "flexibility": 85, "tensile": 45, "decay_resistance": 35, "warmth": 85}},
+		"deer_hide": {"name": "Deer hide", "category": "hide", "traits": {"toughness": 70, "flexibility": 80, "tensile": 75, "decay_resistance": 40, "warmth": 60}},
+		"boar_hide": {"name": "Boar hide", "category": "hide", "traits": {"toughness": 90, "flexibility": 50, "tensile": 80, "decay_resistance": 45, "warmth": 50}},
 
 		"bone": {"name": "Bone", "category": "bone", "traits": {"hardness": 55, "toughness": 60, "flexibility": 25, "fracture": 15, "workability": 45, "decay_resistance": 70, "edge_retention": 35, "density": 1900}},
 

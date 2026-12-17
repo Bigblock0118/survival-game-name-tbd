@@ -16,7 +16,8 @@ extends RefCounted
 
 const SURFACE_SHADER := "res://scripts/entities/surface_textured.gdshader"
 const META := "survival_animal_model_materials"
-const SPECIES := ["hare", "grouse", "trout", "wolf"]
+const SPECIES := ["hare", "grouse", "trout", "wolf", "pike", "perch", "eel", "duck", "goose", "beaver",
+	"red_deer", "roe_deer", "boar", "fox"]
 
 ## Per species: texture layer, tiles per metre, and tints for the roles
 ## fur (main coat), pale (belly, muzzle, throat) and dark (tips, wings, fins).
@@ -29,6 +30,28 @@ const LOOK := {
 		"fur": Color(0.74, 0.68, 0.52), "pale": Color(1.0, 0.95, 0.78), "dark": Color(0.6, 0.54, 0.42)},
 	"wolf": {"layer": "surface.fur_wolf", "tiles": 3.5, "flat": Color(0.42, 0.4, 0.37),
 		"fur": Color(0.72, 0.7, 0.68), "pale": Color(1.0, 0.95, 0.85), "dark": Color(0.4, 0.38, 0.36)},
+	# M4.1 batch 5: the same fur, feather and skin layers, tinted per species
+	# (first draft; their own layers can follow from the texture generator).
+	"pike": {"layer": "surface.skin_trout", "tiles": 6.0, "flat": Color(0.42, 0.46, 0.32),
+		"fur": Color(0.62, 0.72, 0.46), "pale": Color(1.05, 1.02, 0.82), "dark": Color(0.5, 0.48, 0.34)},
+	"perch": {"layer": "surface.skin_trout", "tiles": 9.0, "flat": Color(0.5, 0.52, 0.32),
+		"fur": Color(0.8, 0.86, 0.5), "pale": Color(1.1, 1.05, 0.85), "dark": Color(0.95, 0.45, 0.25)},
+	"eel": {"layer": "surface.skin_trout", "tiles": 9.0, "flat": Color(0.3, 0.3, 0.22),
+		"fur": Color(0.42, 0.4, 0.3), "pale": Color(0.85, 0.8, 0.6), "dark": Color(0.3, 0.28, 0.22)},
+	"duck": {"layer": "surface.feathers_grouse", "tiles": 9.0, "flat": Color(0.45, 0.38, 0.3),
+		"fur": Color(1.0, 0.92, 0.82), "pale": Color(1.2, 1.12, 1.0), "dark": Color(0.55, 0.52, 0.5)},
+	"goose": {"layer": "surface.feathers_grouse", "tiles": 7.0, "flat": Color(0.55, 0.52, 0.46),
+		"fur": Color(1.25, 1.22, 1.15), "pale": Color(1.55, 1.52, 1.45), "dark": Color(0.85, 0.82, 0.78)},
+	"beaver": {"layer": "surface.fur_hare", "tiles": 6.0, "flat": Color(0.36, 0.26, 0.18),
+		"fur": Color(0.62, 0.46, 0.36), "pale": Color(0.78, 0.6, 0.48), "dark": Color(0.3, 0.26, 0.24)},
+	"red_deer": {"layer": "surface.fur_hare", "tiles": 3.0, "flat": Color(0.52, 0.36, 0.24),
+		"fur": Color(1.0, 0.74, 0.58), "pale": Color(1.45, 1.3, 1.1), "dark": Color(0.55, 0.42, 0.34)},
+	"roe_deer": {"layer": "surface.fur_hare", "tiles": 4.0, "flat": Color(0.55, 0.4, 0.28),
+		"fur": Color(1.08, 0.8, 0.6), "pale": Color(1.6, 1.55, 1.45), "dark": Color(0.5, 0.4, 0.34)},
+	"boar": {"layer": "surface.fur_wolf", "tiles": 3.0, "flat": Color(0.3, 0.26, 0.22),
+		"fur": Color(0.55, 0.48, 0.42), "pale": Color(0.7, 0.62, 0.55), "dark": Color(0.3, 0.27, 0.25)},
+	"fox": {"layer": "surface.fur_hare", "tiles": 5.0, "flat": Color(0.62, 0.36, 0.18),
+		"fur": Color(1.35, 0.78, 0.45), "pale": Color(1.6, 1.55, 1.48), "dark": Color(0.35, 0.28, 0.24)},
 }
 const EYE := Color(0.05, 0.04, 0.03)
 const NOSE := Color(0.1, 0.09, 0.08)
@@ -82,6 +105,14 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 			_trout(body, ctx, rig)
 		"wolf":
 			_wolf(body, ctx, rig)
+		"pike", "perch", "eel":
+			_fish(body, ctx, rig, sp)
+		"duck", "goose":
+			_bird(body, ctx, rig, sp)
+		"beaver":
+			_beaver(body, ctx, rig)
+		"red_deer", "roe_deer", "boar", "fox":
+			_quad(body, ctx, rig, sp)
 	if dead:
 		_lay_down(body, sp, ctx)
 	return root
@@ -90,9 +121,13 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 ## Lay a carcass on its right side, resting on the ground.
 static func _lay_down(body: Node3D, sp: String, ctx: Dictionary) -> void:
 	var size: Vector3 = {"hare": Vector3(0.22, 0.3, 0.5), "grouse": Vector3(0.2, 0.3, 0.4),
-		"trout": Vector3(0.08, 0.1, 0.35), "wolf": Vector3(0.35, 0.8, 1.1)}[sp]
+		"trout": Vector3(0.08, 0.1, 0.35), "wolf": Vector3(0.35, 0.8, 1.1),
+		"pike": Vector3(0.1, 0.12, 0.8), "perch": Vector3(0.05, 0.09, 0.25), "eel": Vector3(0.05, 0.05, 0.7),
+		"duck": Vector3(0.25, 0.35, 0.5), "goose": Vector3(0.35, 0.65, 0.8), "beaver": Vector3(0.35, 0.35, 0.9),
+		"red_deer": Vector3(0.5, 1.3, 1.9), "roe_deer": Vector3(0.3, 0.8, 1.1), "boar": Vector3(0.5, 0.9, 1.4),
+		"fox": Vector3(0.2, 0.4, 0.7)}[sp]
 	var sc := Vector3(0.85, 0.85, 1.0) if bool(ctx["gutted"]) else Vector3.ONE
-	var centre_y := 0.0 if sp == "trout" else size.y * 0.5
+	var centre_y := 0.0 if sp in ["trout", "pike", "perch", "eel"] else size.y * 0.5
 	var b := Basis(Vector3.BACK, PI * 0.5) * Basis.from_scale(sc)
 	# Rotating about Z puts the old +Y along -X: shift the body's middle back
 	# over the entity position and rest its side on the ground.
@@ -122,7 +157,7 @@ static func _m(ctx: Dictionary, role: String) -> Material:
 	var tint: Color = look.get(role, Color.WHITE)
 	var tiles: float = look["tiles"]
 	if bool(ctx["skinned"]) and role in ["fur", "pale", "dark"]:
-		if sp == "grouse":
+		if sp in ["grouse", "duck", "goose"]:
 			return _flat(PLUCKED * mul)
 		key = "surface.flesh"
 		tint = Color(0.6, 0.53, 0.5) if role != "dark" else Color(0.48, 0.42, 0.4)
@@ -375,3 +410,213 @@ static func _wolf(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 		rig.head = head
 		rig.tail = tail
 		rig.ears = ears
+
+
+# --- M4.1 batch 5 species (first draft) --------------------------------------
+
+const BILL_DUCK := Color(0.72, 0.66, 0.22)
+const BILL_GOOSE := Color(0.88, 0.5, 0.2)
+const DUCK_HEAD := Color(0.12, 0.32, 0.18)
+const HOOF := Color(0.16, 0.14, 0.12)
+const TUSK := Color(0.86, 0.82, 0.72)
+const ANTLER := Color(0.66, 0.58, 0.46)
+
+
+## Pike (long, low, a flat duck-bill snout, fins set far back), perch (deep
+## body, striped, a spiny red-edged dorsal fin) and eel (long and thin, a
+## fringe of fin, sinuous tail). Built like the trout, centred on y 0.
+static func _fish(b: Node3D, ctx: Dictionary, rig: AnimalRig, sp: String) -> void:
+	var fur := _m(ctx, "fur")
+	var pale := _m(ctx, "pale")
+	var fin := _m(ctx, "dark")
+	var tail: Node3D
+	match sp:
+		"pike":
+			box(b, Vector3(0, 0.0, 0.05), Vector3(0.08, 0.1, 0.5), fur)
+			box(b, Vector3(0, -0.04, 0.05), Vector3(0.07, 0.025, 0.46), pale)
+			box(b, Vector3(0, -0.005, 0.34), Vector3(0.07, 0.07, 0.1), fur)
+			box(b, Vector3(0, -0.015, 0.43), Vector3(0.06, 0.03, 0.09), fur)
+			_box_eyes(b, 0.035, 0.015, 0.34, 0.016)
+			box(b, Vector3(0, 0.06, -0.14), Vector3(0.01, 0.05, 0.08), fin)
+			box(b, Vector3(0, -0.06, -0.14), Vector3(0.01, 0.04, 0.07), fin)
+			tail = _pivot(b, Vector3(0, 0, -0.2), "Tail")
+			box(tail, Vector3(0, 0, -0.06), Vector3(0.05, 0.06, 0.12), fur)
+			box(tail, Vector3(0, 0, -0.15), Vector3(0.01, 0.12, 0.06), fin)
+		"perch":
+			box(b, Vector3(0, 0.0, 0.0), Vector3(0.045, 0.085, 0.14), fur)
+			box(b, Vector3(0, -0.035, 0.0), Vector3(0.04, 0.02, 0.13), pale)
+			for i in 4:
+				box(b, Vector3(0, 0.005, -0.045 + i * 0.03), Vector3(0.047, 0.07, 0.008), _flat(Color(0.16, 0.18, 0.1) * ctx["mul"]))
+			box(b, Vector3(0, -0.005, 0.085), Vector3(0.04, 0.06, 0.04), fur)
+			_box_eyes(b, 0.022, 0.012, 0.09, 0.012)
+			box(b, Vector3(0, 0.06, 0.01), Vector3(0.006, 0.04, 0.08), fin)
+			for sgn: float in [-1.0, 1.0]:
+				box(b, Vector3(0.026 * sgn, -0.035, 0.05), Vector3(0.02, 0.005, 0.025), fin, Vector3(0, 0, 0.35 * sgn))
+			tail = _pivot(b, Vector3(0, 0, -0.07), "Tail")
+			box(tail, Vector3(0, 0, -0.025), Vector3(0.025, 0.04, 0.05), fur)
+			box(tail, Vector3(0, 0, -0.06), Vector3(0.006, 0.06, 0.03), fin)
+		_:
+			box(b, Vector3(0, 0.0, 0.15), Vector3(0.04, 0.045, 0.3), fur)
+			box(b, Vector3(0, -0.02, 0.15), Vector3(0.036, 0.01, 0.28), pale)
+			box(b, Vector3(0, 0.0, 0.33), Vector3(0.032, 0.035, 0.06), fur)
+			_box_eyes(b, 0.017, 0.01, 0.34, 0.008)
+			box(b, Vector3(0, 0.028, 0.05), Vector3(0.006, 0.012, 0.3), fin)
+			box(b, Vector3(0, -0.028, 0.05), Vector3(0.006, 0.01, 0.3), fin)
+			tail = _pivot(b, Vector3(0, 0, 0.0), "Tail")
+			box(tail, Vector3(0, 0, -0.17), Vector3(0.034, 0.04, 0.34), fur)
+			box(tail, Vector3(0, 0, -0.17), Vector3(0.006, 0.07, 0.34), fin)
+	if rig != null:
+		rig.gait = "fish"
+		rig.tail = tail
+
+
+## Mallard (green head on the drake look, yellow bill, white neck ring) and
+## greylag goose (bigger, longer neck, orange bill and feet). Built like the
+## grouse, stood higher.
+static func _bird(b: Node3D, ctx: Dictionary, rig: AnimalRig, sp: String) -> void:
+	var k := 1.0 if sp == "duck" else 1.6
+	var fur := _m(ctx, "fur")
+	var pale := _m(ctx, "pale")
+	var dark := _m(ctx, "dark")
+	var legc := Color(0.86, 0.48, 0.2)
+	box(b, Vector3(0, 0.16 * k, -0.01 * k), Vector3(0.18 * k, 0.13 * k, 0.32 * k), fur)
+	box(b, Vector3(0, 0.12 * k, 0.0), Vector3(0.16 * k, 0.04 * k, 0.28 * k), pale)
+	for sgn: float in [-1.0, 1.0]:
+		box(b, Vector3(0.09 * sgn * k, 0.18 * k, -0.04 * k), Vector3(0.02 * k, 0.09 * k, 0.24 * k), dark)
+	var neck_h := 0.1 * k if sp == "duck" else 0.24
+	box(b, Vector3(0, 0.22 * k + neck_h * 0.5, 0.14 * k), Vector3(0.06 * k, neck_h + 0.04, 0.06 * k), fur)
+	var head := _pivot(b, Vector3(0, 0.22 * k + neck_h, 0.15 * k), "Head")
+	var hm := _flat(DUCK_HEAD * ctx["mul"]) if sp == "duck" and not bool(ctx["skinned"]) else fur
+	box(head, Vector3(0, 0.02 * k, 0.01 * k), Vector3(0.07 * k, 0.065 * k, 0.08 * k), hm)
+	if sp == "duck" and not bool(ctx["skinned"]):
+		box(b, Vector3(0, 0.22 * k + neck_h * 0.2, 0.14 * k), Vector3(0.065, 0.012, 0.065), _flat(WHITE * ctx["mul"]))
+	box(head, Vector3(0, 0.005 * k, 0.075 * k), Vector3(0.045 * k, 0.018 * k, 0.07 * k), _flat(BILL_DUCK if sp == "duck" else BILL_GOOSE))
+	_box_eyes(head, 0.036 * k, 0.03 * k, 0.02 * k, 0.012 * k)
+	var tail := _pivot(b, Vector3(0, 0.18 * k, -0.17 * k), "Tail")
+	box(tail, Vector3(0, 0.01, -0.04 * k), Vector3(0.1 * k, 0.03 * k, 0.08 * k), dark, Vector3(-0.3, 0, 0))
+	var legs: Array[Node3D] = []
+	for sgn: float in [-1.0, 1.0]:
+		var leg := _pivot(b, Vector3(0.04 * sgn * k, 0.1 * k, 0.0), "Leg")
+		box(leg, Vector3(0, -0.045 * k, 0), Vector3(0.018 * k, 0.09 * k, 0.018 * k), _flat(legc))
+		box(leg, Vector3(0, -0.095 * k, 0.02 * k), Vector3(0.05 * k, 0.008, 0.06 * k), _flat(legc))
+		legs.append(leg)
+	_legs(rig, legs, [0.0, PI], 0.12 * k, "bird")
+	if rig != null:
+		rig.head = head
+		rig.tail = tail
+
+
+## Beaver: low, heavy body, small round head with tiny ears and orange
+## incisors, short legs, a broad flat scaly tail.
+static func _beaver(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _m(ctx, "fur")
+	var pale := _m(ctx, "pale")
+	box(b, Vector3(0, 0.17, -0.02), Vector3(0.3, 0.24, 0.48), fur)
+	box(b, Vector3(0, 0.07, -0.02), Vector3(0.26, 0.04, 0.42), pale)
+	var head := _pivot(b, Vector3(0, 0.2, 0.24), "Head")
+	box(head, Vector3(0, 0.0, 0.05), Vector3(0.16, 0.14, 0.14), fur)
+	box(head, Vector3(0, -0.03, 0.13), Vector3(0.1, 0.07, 0.06), pale)
+	box(head, Vector3(0, -0.075, 0.15), Vector3(0.04, 0.03, 0.012), _flat(Color(0.82, 0.46, 0.14)))
+	box(head, Vector3(0, -0.005, 0.165), Vector3(0.04, 0.025, 0.01), _flat(NOSE * ctx["mul"], true))
+	_box_eyes(head, 0.08, 0.03, 0.08, 0.016)
+	for sgn: float in [-1.0, 1.0]:
+		box(head, Vector3(0.065 * sgn, 0.075, 0.02), Vector3(0.03, 0.025, 0.015), fur)
+	var tail := _pivot(b, Vector3(0, 0.08, -0.26), "Tail")
+	box(tail, Vector3(0, 0, -0.14), Vector3(0.14, 0.025, 0.28), _flat(Color(0.2, 0.18, 0.16) * ctx["mul"]))
+	var legs: Array[Node3D] = []
+	for z: float in [0.13, -0.17]:
+		for sgn: float in [-1.0, 1.0]:
+			var leg := _pivot(b, Vector3(0.12 * sgn, 0.08, z), "LegF" if z > 0.0 else "LegH")
+			box(leg, Vector3(0, -0.04, 0), Vector3(0.06, 0.08, 0.07), fur)
+			box(leg, Vector3(0, -0.075, 0.02), Vector3(0.07 if z < 0.0 else 0.05, 0.012, 0.09 if z < 0.0 else 0.05), _flat(Color(0.18, 0.16, 0.14) * ctx["mul"]))
+			legs.append(leg)
+	_legs(rig, legs, [0.0, PI, PI, 0.0], 0.25, "quad")
+	if rig != null:
+		rig.head = head
+		rig.tail = tail
+
+
+## Four-legged game built from one plan, scaled per species: red deer (tall,
+## long-legged, branched antlers, pale rump), roe deer (small, short head, no
+## tail to speak of, white rump), boar (deep wedge-shaped body high at the
+## shoulders, short legs, long snout, tusks, a bristle crest) and red fox
+## (low and slim, white-tipped bushy tail, black legs and ear backs).
+static func _quad(b: Node3D, ctx: Dictionary, rig: AnimalRig, sp: String) -> void:
+	var fur := _m(ctx, "fur")
+	var pale := _m(ctx, "pale")
+	var dark := _m(ctx, "dark")
+	# length, body height, width, leg length, leg width, head length, snout
+	var p: Array = {
+		"red_deer": [1.15, 0.5, 0.42, 0.85, 0.09, 0.34, 0.16],
+		"roe_deer": [0.72, 0.32, 0.26, 0.52, 0.06, 0.2, 0.08],
+		"boar": [0.95, 0.5, 0.42, 0.36, 0.1, 0.3, 0.2],
+		"fox": [0.48, 0.18, 0.15, 0.24, 0.045, 0.14, 0.09],
+	}[sp]
+	var L := float(p[0])
+	var H := float(p[1])
+	var W := float(p[2])
+	var leg_l := float(p[3])
+	var leg_w := float(p[4])
+	var hl := float(p[5])
+	var sn := float(p[6])
+	var mid := leg_l + H * 0.5
+	if sp == "boar":
+		box(b, Vector3(0, mid + 0.03, L * 0.18), Vector3(W, H + 0.06, L * 0.55), fur)
+		box(b, Vector3(0, mid - 0.02, -L * 0.25), Vector3(W * 0.9, H * 0.85, L * 0.45), fur)
+		box(b, Vector3(0, mid + H * 0.5 + 0.06, L * 0.1), Vector3(0.05, 0.08, L * 0.6), dark)
+	else:
+		box(b, Vector3(0, mid, 0), Vector3(W, H, L), fur)
+		box(b, Vector3(0, mid - H * 0.45, 0), Vector3(W * 0.9, 0.04, L * 0.85), pale)
+		if sp != "fox":
+			box(b, Vector3(0, mid + 0.02, -L * 0.5), Vector3(W * 0.8, H * 0.7, 0.04), _flat(WHITE * ctx["mul"]) if not bool(ctx["skinned"]) else pale)
+	var neck_up := 0.0 if sp == "boar" else (0.35 if sp == "red_deer" else (0.22 if sp == "roe_deer" else 0.05))
+	if neck_up > 0.0:
+		box(b, Vector3(0, mid + H * 0.4 + neck_up * 0.4, L * 0.48), Vector3(W * 0.55, neck_up + 0.1, W * 0.6), fur, Vector3(-0.5, 0, 0))
+	var head := _pivot(b, Vector3(0, mid + H * 0.35 + neck_up, L * 0.5 + 0.04), "Head")
+	box(head, Vector3(0, 0.0, hl * 0.3), Vector3(W * 0.55, hl * 0.6, hl * 0.6), fur)
+	box(head, Vector3(0, -0.03 if sp != "boar" else -0.06, hl * 0.6 + sn * 0.5), Vector3(W * 0.32, hl * 0.35, sn), pale if sp != "boar" else fur)
+	box(head, Vector3(0, -0.02 if sp != "boar" else -0.06, hl * 0.6 + sn + 0.005), Vector3(W * 0.22, hl * 0.22, 0.012), _flat(NOSE * ctx["mul"], true))
+	_box_eyes(head, W * 0.28, hl * 0.12, hl * 0.4, maxf(0.012, hl * 0.08))
+	var ears: Array[Node3D] = []
+	for sgn: float in [-1.0, 1.0]:
+		var ear := _pivot(head, Vector3(W * 0.2 * sgn, hl * 0.3, hl * 0.15), "Ear")
+		ear.rotation = Vector3(-0.2, 0, -0.5 * sgn if sp in ["red_deer", "roe_deer"] else -0.12 * sgn)
+		box(ear, Vector3(0, hl * 0.22, 0), Vector3(hl * 0.22, hl * 0.44, 0.02), dark if sp == "fox" else fur)
+		ears.append(ear)
+	if sp == "red_deer" and not bool(ctx["skinned"]):
+		var am := _flat(ANTLER * ctx["mul"])
+		for sgn: float in [-1.0, 1.0]:
+			box(head, Vector3(0.08 * sgn, hl * 0.55, hl * 0.2), Vector3(0.03, 0.35, 0.03), am, Vector3(-0.3, 0, -0.35 * sgn))
+			box(head, Vector3(0.16 * sgn, hl * 0.75 + 0.08, hl * 0.05), Vector3(0.025, 0.28, 0.025), am, Vector3(-0.6, 0, -0.5 * sgn))
+			box(head, Vector3(0.1 * sgn, hl * 0.5, hl * 0.4), Vector3(0.02, 0.16, 0.02), am, Vector3(0.9, 0, 0))
+	if sp == "roe_deer" and not bool(ctx["skinned"]):
+		for sgn: float in [-1.0, 1.0]:
+			box(head, Vector3(0.04 * sgn, hl * 0.5 + 0.06, hl * 0.2), Vector3(0.018, 0.14, 0.018), _flat(ANTLER * ctx["mul"]), Vector3(-0.15, 0, -0.1 * sgn))
+	if sp == "boar":
+		for sgn: float in [-1.0, 1.0]:
+			box(head, Vector3(0.06 * sgn, -0.06, hl * 0.6 + sn * 0.6), Vector3(0.018, 0.06, 0.018), _flat(TUSK), Vector3(-0.4, 0, 0.3 * sgn))
+	var tail := _pivot(b, Vector3(0, mid + H * 0.3, -L * 0.5), "Tail")
+	if sp == "fox":
+		var hang := _pivot(tail, Vector3.ZERO, "Hang")
+		hang.rotation.x = -0.5
+		box(hang, Vector3(0, 0, -0.17), Vector3(0.09, 0.09, 0.32), fur)
+		box(hang, Vector3(0, 0, -0.35), Vector3(0.08, 0.08, 0.06), _flat(WHITE * ctx["mul"]) if not bool(ctx["skinned"]) else pale)
+	elif sp == "boar":
+		box(tail, Vector3(0, -0.08, -0.02), Vector3(0.025, 0.18, 0.025), dark)
+	else:
+		box(tail, Vector3(0, -0.04, -0.02), Vector3(0.06 if sp == "red_deer" else 0.03, 0.1 if sp == "red_deer" else 0.04, 0.03), fur)
+	var legs: Array[Node3D] = []
+	var hoof := _flat((HOOF if sp != "fox" else Color(0.12, 0.1, 0.09)) * ctx["mul"])
+	for z: float in [L * 0.38, -L * 0.38]:
+		for sgn: float in [-1.0, 1.0]:
+			var leg := _pivot(b, Vector3(W * 0.32 * sgn, leg_l + 0.02, z), "LegF" if z > 0.0 else "LegH")
+			box(leg, Vector3(0, -leg_l * 0.25, 0), Vector3(leg_w * 1.4, leg_l * 0.5, leg_w * 1.6), fur)
+			box(leg, Vector3(0, -leg_l * 0.72, 0), Vector3(leg_w, leg_l * 0.5, leg_w), dark if sp == "fox" else fur)
+			box(leg, Vector3(0, -leg_l + 0.015, 0.01), Vector3(leg_w * 1.1, 0.03, leg_w * 1.3), hoof)
+			legs.append(leg)
+	_legs(rig, legs, [0.0, PI, PI, 0.0], leg_l * 1.6, "quad")
+	if rig != null:
+		rig.head = head
+		rig.tail = tail
+		rig.ears = ears
+

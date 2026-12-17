@@ -720,8 +720,12 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 		for k in ["hp", "walk", "run"]:
 			if float(d.get(k, 0.0)) <= 0.0:
 				errors.append("%s: '%s' must be above 0" % [w, k])
-		if not ["open", "forest", "water", "any"].has(d.get("habitat", "")):
-			errors.append("%s: habitat must be open, forest, water or any" % w)
+		if not ["open", "forest", "water", "shore", "any"].has(d.get("habitat", "")):
+			errors.append("%s: habitat must be open, forest, water, shore or any" % w)
+		if bool(d.get("charge", false)):
+			for k in ["charge_m", "bite_m", "bite_s", "bite_damage", "flee_after_hits", "flee_hp"]:
+				if not d.has(k):
+					errors.append("%s: a charging species needs '%s'" % [w, k])
 		if not carc.has(d.get("carcass", "")):
 			errors.append("%s: unknown carcass '%s'" % [w, d.get("carcass", "")])
 		if (d.get("active", []) as Array).size() != 2 or (d.get("size", []) as Array).size() != 3:
