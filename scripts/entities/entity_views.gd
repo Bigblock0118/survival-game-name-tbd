@@ -920,6 +920,7 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			mi.position.y = e["height"] * 0.5
 			mat.albedo_color = (TreeLogic.SPECIES[e["species"]]["bark"] as Color).lerp(Color(0.8, 0.7, 0.5), 0.3)
 			wood = _wood_material(e["species"], m, mat.albedo_color)
+			_add_marks(root, WorldClues.stump_marks(e))   # the notch and back cut it was felled by
 		"log":
 			var m := CylinderMesh.new()
 			m.top_radius = e["radius"] * 0.85
@@ -930,6 +931,7 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			mi.position.y = e["length"] * 0.5
 			mat.albedo_color = TreeLogic.SPECIES[e["species"]]["bark"]
 			wood = _wood_material(e["species"], m, mat.albedo_color)
+			_add_marks(root, WorldClues.log_marks(e))   # the lines it splits along
 			var dir: Vector3 = e["dir"]
 			var axis := Vector3.UP.cross(dir).normalized()
 			var lying := Quaternion(axis, PI * 0.5)
@@ -972,6 +974,19 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 	root.add_child(mi)
 	add_child(root)
 	_nodes[e["id"]] = root
+
+
+## World clues on a stump or log (Block's progression aid 5): marks drawn
+## over the wood (WorldClues.stump_marks / log_marks).
+func _add_marks(root: Node3D, m: ArrayMesh) -> void:
+	if m == null:
+		return
+	var mk := MeshInstance3D.new()
+	mk.mesh = m
+	mk.material_override = WorldClues.marks_material()
+	mk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mk.name = "Marks"
+	root.add_child(mk)
 
 
 ## Bark round the sides and end grain on the cut faces of a log or stump

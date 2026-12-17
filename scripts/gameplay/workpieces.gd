@@ -40,6 +40,9 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 	a.inventory_changed.emit(pid)
 	var id := a.entities.add(Crafting.make_workpiece(piece, pos, spot["surface"]), true)
 	var choices: Array = GameData.recipes_for_input(piece["item"])
+	# Only what can be made on this surface (a grinding recipe needs a sandstone slab).
+	var surf := str(spot["surface"])
+	choices = choices.filter(func(rid: String): return (GameData.recipe(rid).get("surfaces", {}) as Dictionary).is_empty() or GameData.recipe(rid)["surfaces"].has(surf))
 	if Durability.fraction(piece) >= 0.999:
 		choices = choices.filter(func(rid: String): return GameData.recipe(rid)["kind"] != "repair")
 	if choices.size() == 1:
@@ -73,6 +76,9 @@ static func surface_at(a: GameAuthority, target: Dictionary) -> Dictionary:
 			if n != Vector3i(0, 1, 0):
 				return {"error": "Lay it on top of something: the ground, a rock, a stump or a log."}
 			var mc: Vector3i = target["micro"]
+			var slab := GroundStone.slab_spot(a, mc, target)
+			if not slab.is_empty():
+				return slab   # a sandstone grinding slab (M5 leftovers)
 			var above := mc + Vector3i(0, 1, 0)
 			if a.world.get_micro(above.x, above.y, above.z) != VoxelDefs.AIR:
 				return {"error": "No room on top."}
