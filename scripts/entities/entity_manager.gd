@@ -7,6 +7,9 @@ signal entity_added(id: int, animate: bool)
 signal entity_removed(id: int)
 signal entity_changed(id: int)
 signal entities_reset()
+## Generated entities of a region just made (world generation phase 2): views
+## show them; the co-op host doesn't send them (every peer makes the same).
+signal generated_added(ids: Array)
 
 const BUCKET := 8.0
 
@@ -75,6 +78,22 @@ func put(data: Dictionary) -> void:
 	_bucket_add(id)
 	_index_add(data)
 	entity_added.emit(id, false)
+
+
+## Add a region's generated entities (copies, ids kept) in one go.
+func add_generated(list: Array) -> void:
+	var ids: Array = []
+	for e in list:
+		var d: Dictionary = e
+		var id := int(d["id"])
+		if entities.has(id):
+			continue
+		entities[id] = d
+		_bucket_add(id)
+		_index_add(d)
+		ids.append(id)
+	if not ids.is_empty():
+		generated_added.emit(ids)
 
 
 func get_entity(id: int) -> Dictionary:

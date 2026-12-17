@@ -77,6 +77,10 @@ var _geo_ids: PackedInt32Array = Geology.ids()   # [sandstone, shale, copper_ore
 const CLUMP_REACH := 6
 const TREE_MARGIN := 12
 var _tree_cache := {}
+var _built := {}          # Vector2i region -> true once build_region made it
+var _col_todo: Array[Vector2i] = []   # the chunk columns _column_data(i) makes (build_region)
+var _stats := {}
+var _ignore_erratics := false   # gen_block leaves erratics out (entity placement)
 var _place_noises := {}  # _noises() kept for _trees_around
 var _clump_cache := {}   # Vector3i(gx, gz, salt) -> a parent cell's clump stands (_clump_stands)
 
@@ -211,58 +215,124 @@ func biome_at(x: float, z: float) -> String:
 	return "lowland_forest"
 
 
-func run(threaded: bool) -> void:
+func run(threaded: bool, all_regions := true) -> void:
 	var t0 := Time.get_ticks_usec()
-	var ncols := world.size_chunks.x * world.size_chunks.z
-	_reset_columns(ncols)
-	_build_water_network(_noises())
-	if threaded:
-		var gid := WorkerThreadPool.add_group_task(_column_data, ncols, WorkerThreads.count(), true, "worldgen")
-		WorkerThreadPool.wait_for_group_task_completion(gid)
-	else:
-		for i in ncols:
-			_column_data(i)
-	var t1 := Time.get_ticks_usec()
-	_assemble(range(ncols))
-	var n := _noises()
-	_place_erratics(n)
-	# Generated entities are placed chunk column by chunk column (world
-	# generation phase 2, step 3): each column's from the seed and the column
-	# data around it alone, with ids from the column (GeneratedEntities.id_for),
-	# so a column's entities come out the same whenever it is generated.
-	var by_col := {}
+	_columns.clear()
+	_col_todo.clear()
 	_tree_cache.clear()
 	_clump_cache.clear()
-	_place_noises = n
-	var all_trees: Array = []
-	for cz in world.size_chunks.z:
-		for cx in world.size_chunks.x:
+	_built.clear()
+	world.generated_entities = []
+	world.set_meta(Camps.META, [])
+	_build_water_network(_noises())
+	_place_noises = _noises()
+	_stats = {"terrain_ms": 0.0, "features_ms": (Time.get_ticks_usec() - t0) / 1000.0}
+	if all_regions:
+		var rs := regions_across()
+		for rz in rs.y:
+			for rx in rs.x:
+				build_region(Vector2i(rx, rz), threaded)
+	_update_stats()
+
+
+## Regions across the map (x, z).
+func regions_across() -> Vector2i:
+	return Vector2i(ceili(float(world.size_blocks.x) / REGION), ceili(float(world.size_blocks.z) / REGION))
+
+
+func is_built(r: Vector2i) -> bool:
+	return _built.has(r)
+
+
+## Make region r (world generation phase 2, step 3: regions on demand): the
+## generator's data for its chunk columns and the ring of columns around it
+## (placement near its edge looks a little way out), its erratic boulders,
+## then its generated entities column by column and its camps. Returns the
+## new entities (also appended to world.generated_entities). Deterministic:
+## a region comes out the same whichever regions were made before it.
+func build_region(r: Vector2i, threaded: bool) -> Array:
+	var rs := regions_across()
+	if _built.has(r) or r.x < 0 or r.y < 0 or r.x >= rs.x or r.y >= rs.y:
+		return []
+	_built[r] = true
+	var t0 := Time.get_ticks_usec()
+	var per := REGION / VoxelDefs.CHUNK
+	var c0 := r * per
+	_col_todo.clear()
+	for cz in range(c0.y - 1, c0.y + per + 1):
+		for cx in range(c0.x - 1, c0.x + per + 1):
 			var cc := Vector2i(cx, cz)
-			var list := entities_for_column(cc, n)
+			if cx < 0 or cz < 0 or cx >= world.size_chunks.x or cz >= world.size_chunks.z or world.columns.has(cc):
+				continue
+			_col_todo.append(cc)
+	_columns.clear()
+	for i in _col_todo.size():
+		_columns.append({})
+	if threaded and _col_todo.size() > 1:
+		var gid := WorkerThreadPool.add_group_task(_column_data, _col_todo.size(), WorkerThreads.count(), true, "worldgen")
+		WorkerThreadPool.wait_for_group_task_completion(gid)
+	else:
+		for i in _col_todo.size():
+			_column_data(i)
+	_assemble(range(_col_todo.size()))
+	var t1 := Time.get_ticks_usec()
+	_place_erratics(r)
+	# Generated entities are placed chunk column by chunk column: each
+	# column's from the seed and the column data around it alone, with ids
+	# from the column (GeneratedEntities.id_for). Erratics are left out while
+	# placing (they belong to their own region, which may not be made yet)
+	# and anything that would stand in one is dropped afterwards.
+	var n := _place_noises
+	var by_col := {}
+	var order: Array[Vector2i] = []
+	var trees: Array = []
+	_ignore_erratics = true
+	for cz in range(c0.y, c0.y + per):
+		for cx in range(c0.x, c0.x + per):
+			var cc := Vector2i(cx, cz)
+			if cx >= world.size_chunks.x or cz >= world.size_chunks.z:
+				continue
+			var list: Array = []
+			for e in entities_for_column(cc, n):
+				if not _in_erratic(e["pos"]):
+					list.append(e)
 			by_col[cc] = list
+			order.append(cc)
 			for e in list:
 				if e["type"] == "tree":
-					all_trees.append(e)
-	# Abandoned camps (Block's progression aids): found over the whole map for
-	# now (per region with the endless map); each goes to its column, last.
-	for e in Camps.place(self, all_trees):
+					trees.append(e)
+	_ignore_erratics = false
+	# Abandoned camps (Block's progression aids): found per region, each
+	# camp's entities going to its column, last.
+	for e in Camps.place_region(self, r, trees):
 		var p: Vector3 = e["pos"]
 		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
 		if by_col.has(cc):
 			(by_col[cc] as Array).append(e)
-	world.generated_entities = []
-	for cz in world.size_chunks.z:
-		for cx in world.size_chunks.x:
-			var cc := Vector2i(cx, cz)
-			var list: Array = by_col[cc]
-			for k in list.size():
-				(list[k] as Dictionary)["id"] = GeneratedEntities.id_for(cc, k)
-			world.generated_entities.append_array(list)
+	var out: Array = []
+	for cc in order:
+		var list: Array = by_col[cc]
+		for k in list.size():
+			(list[k] as Dictionary)["id"] = GeneratedEntities.id_for(cc, k)
+		out.append_array(list)
+	world.generated_entities.append_array(out)
 	var t2 := Time.get_ticks_usec()
-	world.gen_stats = {"terrain_ms": (t1 - t0) / 1000.0, "features_ms": (t2 - t1) / 1000.0,
+	_stats["terrain_ms"] = float(_stats.get("terrain_ms", 0.0)) + (t1 - t0) / 1000.0
+	_stats["features_ms"] = float(_stats.get("features_ms", 0.0)) + (t2 - t1) / 1000.0
+	return out
+
+
+## True when an erratic boulder stands in the column under p.
+func _in_erratic(p: Vector3) -> bool:
+	var e = world.erratics.get(Vector2i(floori(p.x), floori(p.z)))
+	return e != null and p.y >= float((e as Vector2i).x) - 0.01
+
+
+func _update_stats() -> void:
+	world.gen_stats = {"terrain_ms": _stats.get("terrain_ms", 0.0), "features_ms": _stats.get("features_ms", 0.0),
 		"entities": world.generated_entities.size(), "streams": _streams.size(), "ponds": _ponds.size() - _streams.size(),
 		"springs": world.springs.size(), "fords": _fords.size(), "ford_z": Array(_fords),
-		"ford_x": _ford_centres(), "regions": Vector2i(ceili(float(world.size_blocks.x) / REGION), ceili(float(world.size_blocks.z) / REGION)),
+		"ford_x": _ford_centres(), "regions": regions_across(), "built_regions": _built.size(),
 		"outcrops": _outcrops.size()}
 
 
@@ -273,12 +343,6 @@ func _ford_centres() -> Array:
 	for k in _fords.size():
 		out.append(int(round(river_center(_fords[k], seed, river, _ford_rx[k]))))
 	return out
-
-
-func _reset_columns(ncols: int) -> void:
-	_columns.clear()
-	for i in ncols:
-		_columns.append({})
 
 
 ## Streams run from a map edge to the river. Their level is set from the
@@ -466,7 +530,7 @@ func _assemble(indices: Array) -> void:
 		var gr: PackedByteArray = col["grounds"]
 		var tp: PackedInt32Array = col["tops"]
 		var hv: PackedByteArray = col["halves"]
-		world.set_column(Vector2i(i % world.size_chunks.x, i / world.size_chunks.x),
+		world.set_column(_col_todo[i],
 			hs.duplicate(), wd.duplicate(), fl.duplicate(), gr.duplicate(), tp.duplicate(), hv.duplicate())
 		col.clear()
 
@@ -476,9 +540,8 @@ func _assemble(indices: Array) -> void:
 ## column. The blocks come later, from this data (`fill_column`).
 func _column_data(i: int) -> void:
 	var n := _noises()
-	var sx := world.size_chunks.x
-	var cx := i % sx
-	var cz := i / sx
+	var cx := _col_todo[i].x
+	var cz := _col_todo[i].y
 	var tops := PackedInt32Array()
 	tops.resize(256)
 	# Quarter-block terrain: the half-height state of each column's top block
@@ -782,7 +845,7 @@ func gen_block(x: int, y: int, z: int) -> int:
 	if col == null:
 		return VoxelDefs.AIR
 	var ci := (x & 15) + (z & 15) * 16
-	var e = world.erratics.get(Vector2i(x, z))
+	var e = null if _ignore_erratics else world.erratics.get(Vector2i(x, z))
 	if e != null and y >= (e as Vector2i).x and y <= (e as Vector2i).y:
 		return VoxelDefs.GRANITE
 	var h: int = (col[0] as PackedInt32Array)[ci]
@@ -812,16 +875,22 @@ func _wdist(x: int, z: int) -> float:
 	return world.wdist(x, z)
 
 
-func _place_erratics(n: Dictionary) -> void:
+## Erratic boulders of region r: one chance per 40 m cell, kept wholly
+## inside the region so a region's boulders never reach a column of another.
+func _place_erratics(r: Vector2i) -> void:
 	var cell := 40
 	var w := world.size_blocks.x
 	var d := world.size_blocks.z
-	for gz in d / cell:
-		for gx in w / cell:
+	var lo := r * REGION
+	var hi := Vector2i(mini(lo.x + REGION, w), mini(lo.y + REGION, d))
+	for gz in range(lo.y / cell, (hi.y + cell - 1) / cell):
+		for gx in range(lo.x / cell, (hi.x + cell - 1) / cell):
 			if hash3(gx, 1, gz, seed) > 0.6:
 				continue
 			var x := gx * cell + 4 + int(hash3(gx, 2, gz, seed) * (cell - 8))
 			var z := gz * cell + 4 + int(hash3(gx, 3, gz, seed) * (cell - 8))
+			if x < lo.x or z < lo.y or x + 1 >= hi.x or z + 1 >= hi.y:
+				continue
 			if _wdist(x, z) < 5.0:
 				continue
 			var base := _surface(x, z)
