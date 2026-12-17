@@ -266,11 +266,11 @@ Tests: 34 new smoke-test checks (10 for the woodworking chain) (crafting both ba
 Built to Block's criteria (question 51); neither is a special block, both are rooms that meet criteria.
 
 - **Cellar:** a closed room with its floor 5+ blocks below the ground around, no open gaps or windows, at most 3 doors. Food in storage inside keeps near the deep ground's temperature (6 °C for early spring), closer the better the cellar is insulated. Tab's Surroundings panel says whether you stand in one, or what it still needs.
-- **Chimney block:** 4 granite or limestone rubble bedded in 2 clay, a hollow stone flue that seals and covers (material asked on a card, question 108). New art: `chimney_stone` block face and icon (generator `m5_chimney.py`).
+- **Chimney block:** 4 granite or limestone rubble bedded in 2 clay, a hollow stone flue that seals and covers (material decided by Block, question 108). New art: `chimney_stone` block face and icon (generator `m5_chimney.py`).
 - **Smokehouse:** a closed room 4 to 12 across (ceiling up to 8) with a firebox (up to 3 × 3, 4 high, holding a fire) joined by one 1-block opening, and a chimney on the far side. Racks inside smoke from the firebox 1.6 × as fast as at a campfire, scaled by the setup; the room holds 2 pieces per floor block before smoking slows.
 - **Cords hung from beams:** right-click cordage on a beam or ridge cap; 4 pieces hang on it and smoke 1.25 × faster again in a smokehouse. A cord falls when its beam goes.
 
-New open questions: 107 (smoke from indoor fires without a chimney), 108 (chimney material). Tests: 20 new smoke-test checks; 1464 passed, 0 failed. Boot test passes. No save version bump (new entity keys only).
+New open question: 107 (smoke from indoor fires without a chimney); 108 (chimney material) answered by Block: stones laid in clay. Tests: 20 new smoke-test checks; 1464 passed, 0 failed. Boot test passes. No save version bump (new entity keys only).
 
 ## Also in this build: M5 walls follow-up (Block's answers to questions 81, 82 and 90)
 
