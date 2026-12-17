@@ -248,7 +248,7 @@ func from_save(d: Dictionary) -> PackedStringArray:
 	var ident: PackedInt32Array = BlockRegistry.tables()["identity"]
 	var same := names.size() <= ident.size()
 	for i in names.size():
-		var s := BlockRegistry.id(names[i])
+		var s := BlockRegistry.id_of_saved(names[i])
 		if s < 0:
 			if not unknown.has(names[i]):
 				unknown.append(names[i])

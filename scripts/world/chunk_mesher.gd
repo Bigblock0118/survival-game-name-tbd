@@ -149,6 +149,44 @@ static func _shape_faces(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pac
 			ii.append(base + 3)
 
 
+## Faces of a shape block's sloped slabs (rafters, roofs): boxes sheared
+## upward along x or z. Every face is drawn; the top and bottom get the
+## slope's normal, so the shader picks the top or the side projection by pitch.
+static func _slope_faces(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array,
+		ii: PackedInt32Array, corners: PackedVector3Array, normals: PackedVector3Array, m: int, bpos: Vector3,
+		slopes: PackedFloat32Array, first: int, count: int, colors: PackedColorArray, side_as: PackedInt32Array,
+		shade: PackedFloat32Array, tex: PackedInt32Array, tint: float, h: int) -> void:
+	for k in count:
+		var i := (first + k) * 8
+		var lo := Vector3(slopes[i], slopes[i + 1], slopes[i + 2])
+		var hi := Vector3(slopes[i + 3], slopes[i + 4], slopes[i + 5])
+		var sx := slopes[i + 6]
+		var sz := slopes[i + 7]
+		var size := hi - lo
+		var up := Vector3(-sx / size.x, 1.0, -sz / size.z).normalized()
+		for d in 6:
+			var base := vv.size()
+			var nrm: Vector3 = normals[d]
+			if d == 2:
+				nrm = up
+			elif d == 3:
+				nrm = -up
+			var col := _col(colors, side_as, shade, tex, m, d, tint)
+			var uv := Vector2(_layer(tex, m, d, h), 0.0)
+			for c in 4:
+				var cr: Vector3 = corners[d * 4 + c]
+				vv.append(bpos + lo + cr * size + Vector3(0.0, sx * cr.x + sz * cr.z, 0.0))
+				nn.append(nrm)
+				cc.append(col)
+				uu.append(uv)
+			ii.append(base)
+			ii.append(base + 1)
+			ii.append(base + 2)
+			ii.append(base)
+			ii.append(base + 2)
+			ii.append(base + 3)
+
+
 static func _arrays(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array, ii: PackedInt32Array) -> Array:
 	if vv.is_empty():
 		return []
@@ -251,6 +289,9 @@ static func build(snap: Dictionary) -> Dictionary:
 	var box_first: PackedInt32Array = snap["box_first"]
 	var box_count: PackedInt32Array = snap["box_count"]
 	var boxes: PackedFloat32Array = snap["boxes"]
+	var slope_first: PackedInt32Array = snap.get("slope_first", PackedInt32Array())
+	var slope_count: PackedInt32Array = snap.get("slope_count", PackedInt32Array())
+	var slopes: PackedFloat32Array = snap.get("slopes", PackedFloat32Array())
 	# Texture layer table (BlockTextures.mesh_table). Without one every face
 	# keeps its flat colour.
 	var tex: PackedInt32Array = snap.get("tex", PackedInt32Array())
@@ -321,6 +362,10 @@ static func build(snap: Dictionary) -> Dictionary:
 									tint = _tint((wx0 + x) * 2 + cx, (wy0 + y) * 2 + cy, (wz0 + z) * 2 + cz, 1)
 								_quad(ov, on, oc, ou, oi, corners, normals, bpos + Vector3(cx, cy, cz) * CS, CS, d,
 									_col(colors, side_as, shade, tex, cm, d, tint), _layer(tex, cm, d, bh))
+					continue
+				if shp[m] > 0 and m < slope_count.size() and slope_count[m] > 0:
+					_slope_faces(ov, on, oc, ou, oi, corners, normals, m, bpos, slopes, slope_first[m], slope_count[m],
+						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z))
 					continue
 				if shp[m] > 0:
 					_shape_faces(ov, on, oc, ou, oi, corners, normals, pad, op, off, p, m, bpos, boxes, box_first[m], box_count[m],

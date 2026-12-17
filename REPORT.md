@@ -261,6 +261,29 @@ Not built yet: container wear, the belt pouch, hide bags, withy baskets and ches
 
 Tests: 34 new smoke-test checks (10 for the woodworking chain) (crafting both baskets, setting down, opening, moving, splitting, shift-click, right-click deposit, picking up full and empty, walking away). The boot test still passes.
 
+## Also in this build: M5 walls follow-up (Block's answers to questions 81, 82 and 90)
+
+- A gap of up to 2 open blocks is one opening; a bigger gap counts once per 2 blocks.
+- C with a wall panel, door or shutter in hand switches between placing it across the middle of the block and flush against its far side (lines up with a full-block wall). Older saves load their pieces across the middle.
+- Walls two blocks thick keep more heat in: the outer block adds half its insulation. A stone hut with thick walls becomes a solid shelter.
+
+Tests: 7 new smoke-test checks; 1444 passed, 0 failed. Boot test passes.
+
+## Also in this build: M5 roofs (M5 PR 4, first draft)
+
+Roofs on the rafters from PR 3, built to Block's design (questions 10 and 11).
+
+- **Sloped faces:** shapes can list `slopes` (a slab rising along its facing); the mesher draws them instead of the stepped boxes, which stay for collision. Rafters now look smooth.
+- **Coverings:** thatch bundles (reeds and rushes, or cut grass and cordage), bark shingles (from birch bark) and sod over bark. Two items cover one block.
+- **Laying:** right-click a covering on a rafter piece to cover it (it stays part of the rafter's run), on the side of a covered piece to fill the next block across the slope (held by a rafter within 1 m), or on a beam for a ridge cap. Sod goes on bark only.
+- **Taking off and gravity:** a swing takes the top layer off and gives it back; a covering falls with its rafter, and one with no rafter in reach falls as its items.
+- **Rooms:** coverings and caps seal and cover, so a room under a finished roof closes (thatch 0.7, bark 0.35, sod 0.75 insulation).
+- **Textures:** thatch courses and cut reed ends, icons for both new items (generator `m5_roofs.py`, preview `previews/m5_roofs_preview.png`); bark and sod roofs reuse the bark panel, grass and dirt.
+- **Saves:** no format change (new block states are saved by name).
+- **Not yet:** corner, hip and ridge pieces picked from the neighbours, and leaks by pitch once weather exists. Open: questions 105 (covering amounts) and 106 (grass thatch).
+
+Smoke test 1,432 passed, 0 failed: 16 new checks (slope tables, a covered rafter seals and stays in its run, one bundle isn't enough, covering a rafter piece, the gap beside it, the 1 m reach, no laying up the slope, bark then sod over it, sod refused on thatch, taking the sod then the bark off, a ridge cap on a beam, the covered rafter and the gap piece falling when the footing goes). Boot test passes.
+
 ## Also in this build: M5 beams and rafters (M5 PR 3, first draft)
 
 Block's beams on the grid (questions 10 and 11), placed the way he answered questions 95 to 98.
