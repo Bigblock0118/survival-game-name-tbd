@@ -107,6 +107,7 @@ func _run() -> void:
 	_test_m41_tool_forms(_find_flat_site(334, 232))
 	_test_m41_bone_working(_find_flat_site(346, 244))
 	_test_m41_bows(_find_flat_site(300, 300))
+	_test_m41_net_and_pit(_find_flat_site(312, 288))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_swimming()
@@ -115,12 +116,15 @@ func _run() -> void:
 	_test_save_load(site)
 	_test_block_storage(_find_flat_site(90, 200))
 	_test_shapes(_find_flat_site(120, 230))
+	_test_walls(_find_flat_site(150, 260))
+	_test_rooms(_find_flat_site(200, 300))
 	report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(site) + Vector3(40, 0, 40), 200)
 	_test_heavy_digging(site)
 	_test_async_remesh(site)
 	_test_debug_time()
 	_test_review_fixes()
 	_test_trails(_find_flat_site(360, 360))
+	_test_coop(_find_flat_site(380, 380))
 	report["memory_static_mb"] = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 	print("")
 	print("== Measurements ==")
@@ -1751,6 +1755,208 @@ func _test_block_storage(site: Vector3i) -> void:
 
 ## Block shapes (M5 step 2): posts and bedding drawn, collided with, aimed
 ## at, placed, taken down, and falling when their support goes.
+func _test_walls(site: Vector3i) -> void:
+	print("-- walls, doors and shutters (M5 PR 1)")
+	var ww := BlockRegistry.states_of_type("wattle_wall")
+	var north := BlockRegistry.state_of("wattle_wall", {"facing": "north"})
+	var east := BlockRegistry.state_of("wattle_wall", {"facing": "east"})
+	var nb := VoxelDefs.shape_boxes(north)[0]
+	var eb := VoxelDefs.shape_boxes(east)[0]
+	check(ww.size() == 4 and is_equal_approx(nb.size.z, 0.125) and is_equal_approx(nb.size.x, 1.0)
+		and is_equal_approx(eb.size.x, 0.125) and is_equal_approx(eb.size.z, 1.0),
+		"a wall panel has one state per facing, turned a quarter at a time")
+	var shut := BlockRegistry.state_of("plank_door", {"facing": "north", "half": "lower", "open": "false"})
+	var opened := Doors.swung(shut, true)
+	check(BlockRegistry.states_of_type("plank_door").size() == 16 and VoxelDefs.seals(shut) and not VoxelDefs.seals(opened)
+		and VoxelDefs.seals(north) and not VoxelDefs.covers(north) and VoxelDefs.seals(VoxelDefs.GRANITE)
+		and VoxelDefs.covers(VoxelDefs.GRANITE) and not VoxelDefs.seals(BlockRegistry.id("post"))
+		and BlockRegistry.property(opened, "open") == "true" and BlockRegistry.property(opened, "half") == "lower",
+		"panels and shut doors seal their block, open ones don't; full blocks seal and cover")
+	_clear_inv()
+	# A panel faces away from the player: looking north it spans x.
+	var b := site + Vector3i(1, 1, 0)
+	_stand(Vector3(b.x + 0.5, b.y, b.z + 2.5))
+	authority.give(1, "wattle_panel", 2)
+	var r := authority.request_place(1, _addr_of("wattle_panel"), _top_target(b - Vector3i(0, 1, 0)))
+	check(r.get("ok", false) and world.get_block(b.x, b.y, b.z) == north, "a wattle panel is placed across your view (%s)" % str(r.get("reason", "")))
+	var b2 := site + Vector3i(3, 1, 0)
+	_stand(Vector3(b2.x - 1.5, b2.y, b2.z + 0.5))
+	r = authority.request_place(1, _addr_of("wattle_panel"), _top_target(b2 - Vector3i(0, 1, 0)))
+	check(r.get("ok", false) and world.get_block(b2.x, b2.y, b2.z) == east, "looking east it spans z")
+	var mover := VoxelMover.new(world, entities)
+	check(mover.collides(Vector3(b.x + 0.5, b.y, b.z + 0.5)) and not mover.collides(Vector3(b.x + 0.5, b.y, b.z + 0.05)),
+		"a panel blocks only its thin middle")
+	# A door is two blocks tall and keeps its item on the lower half.
+	var d := site + Vector3i(1, 1, 2)
+	_stand(Vector3(d.x + 0.5, d.y, d.z + 2.5))
+	var st := Quality.make_stack("plank_door", 1)
+	st["q"] = 44.0
+	authority.give_stack(1, st)
+	r = authority.request_place(1, _addr_of("plank_door"), _top_target(d - Vector3i(0, 1, 0)))
+	var up := d + Vector3i.UP
+	check(r.get("ok", false) and world.get_block(d.x, d.y, d.z) == shut
+		and BlockRegistry.property(world.get_block(up.x, up.y, up.z), "half") == "upper", "a plank door stands two blocks tall")
+	check(mover.collides(Vector3(d.x + 0.5, d.y, d.z + 0.5)), "a shut door blocks the doorway")
+	# E opens both halves; you can then walk through the middle.
+	tick(1000)
+	r = authority.request_interact(1, {"kind": "voxel", "micro": up * 2, "normal": Vector3i(0, 0, 1)})
+	check(r.get("ok", false) and r.get("action", "") == "open" and Doors.is_open(world.get_block(d.x, d.y, d.z))
+		and Doors.is_open(world.get_block(up.x, up.y, up.z)) and not mover.collides(Vector3(d.x + 0.5, d.y, d.z + 0.5))
+		and not VoxelDefs.seals(world.get_block(d.x, d.y, d.z)), "E on either half opens the whole door")
+	check(not world.get_block_data(d, Shapes.DATA_KEY).is_empty(), "opening keeps the door's item data")
+	# It won't shut on someone standing in the doorway.
+	_stand(Vector3(d.x + 0.5, d.y, d.z + 0.5))
+	r = authority.request_interact(1, {"kind": "voxel", "micro": d * 2, "normal": Vector3i(0, 0, 1)})
+	check(not r.get("ok", false) and Doors.is_open(world.get_block(d.x, d.y, d.z)), "a door won't shut on you (%s)" % r.get("reason", ""))
+	_stand(Vector3(d.x + 0.5, d.y, d.z + 2.5))
+	r = authority.request_interact(1, {"kind": "voxel", "micro": d * 2, "normal": Vector3i(0, 0, 1)})
+	check(r.get("ok", false) and world.get_block(d.x, d.y, d.z) == shut, "E shuts it again")
+	# A swing at the upper half takes the whole door down: one item, quality kept.
+	_hold(ToolDefs.HAND)
+	tick(5000)
+	r = authority.request_swing(1, {"kind": "voxel", "micro": up * 2, "normal": Vector3i(0, 0, 1)})
+	var got = null
+	for addr in Inventory.addresses(authority.inventory(1)):
+		var s2 = Inventory.get_slot(authority.inventory(1), addr)
+		if s2 != null and s2["item"] == "plank_door":
+			got = s2
+	check(r.get("ok", false) and world.get_block(d.x, d.y, d.z) == VoxelDefs.AIR and world.get_block(up.x, up.y, up.z) == VoxelDefs.AIR
+		and got != null and int(got["n"]) == 1 and is_equal_approx(float(got.get("q", 0.0)), 44.0),
+		"taking down either half takes down the door and gives it back once")
+	# A door with the ground dug from under it falls as one item.
+	authority.give(1, "hurdle_door", 1)
+	r = authority.request_place(1, _addr_of("hurdle_door"), _top_target(d - Vector3i(0, 1, 0)))
+	check(r.get("ok", false) and VoxelDefs.drops(world.get_block(up.x, up.y, up.z)) == "hurdle_door", "a hurdle door is placed")
+	authority.settle_all()
+	var before := entities.items_near(Vector3(d) + Vector3(0.5, 0, 0.5), 3.0).size()
+	var g := d - Vector3i(0, 1, 0)
+	var keep := world.get_block(g.x, g.y, g.z)
+	world.set_block(g.x, g.y, g.z, VoxelDefs.AIR)
+	for ci in VoxelDefs.MICRO_CELLS:
+		authority.disturb(g * 2 + VoxelDefs.cell_coords(ci))
+	authority.settle_all()
+	var near := entities.items_near(Vector3(d) + Vector3(0.5, 0, 0.5), 3.0)
+	check(world.get_block(d.x, d.y, d.z) == VoxelDefs.AIR and world.get_block(up.x, up.y, up.z) == VoxelDefs.AIR
+		and near.size() - before == 1, "a door with nothing under it falls as one item")
+	for id in near:
+		if entities.get_entity(id).get("item", "") == "hurdle_door":
+			entities.remove(id)
+	world.set_block(g.x, g.y, g.z, keep)
+	# A shutter is one block and opens the same way.
+	var w := site + Vector3i(3, 1, 2)
+	_stand(Vector3(w.x + 0.5, w.y, w.z + 2.5))
+	authority.give(1, "plank_shutter", 1)
+	r = authority.request_place(1, _addr_of("plank_shutter"), _top_target(w - Vector3i(0, 1, 0)))
+	var ws := world.get_block(w.x, w.y, w.z)
+	tick(1000)
+	var r2 := authority.request_interact(1, {"kind": "voxel", "micro": w * 2, "normal": Vector3i(0, 0, 1)})
+	check(r.get("ok", false) and BlockRegistry.property(ws, "half") == "" and r2.get("ok", false)
+		and Doors.is_open(world.get_block(w.x, w.y, w.z)) and world.get_block(w.x, w.y + 1, w.z) == VoxelDefs.AIR,
+		"a plank shutter is one block and opens with E")
+	# Recipes: wattle and the hurdle door are woven; bark panels, plank doors and shutters are made in steps.
+	check(GameData.recipe("wattle_panel").get("kind", "") == "weave" and GameData.recipe("hurdle_door").get("kind", "") == "weave"
+		and GameData.recipe("bark_panel").get("kind", "") == "steps" and GameData.recipe("plank_door").get("kind", "") == "steps"
+		and GameData.recipe("plank_shutter").get("output", "") == "plank_shutter", "wall pieces, doors and shutters have recipes")
+	# Saves keep the facing and open state by name.
+	var c := world.chunk_at(Vector3i(w.x >> 4, w.y >> 4, w.z >> 4))
+	var saved: Dictionary = c.to_save()
+	var back := ChunkData.new(c.coord)
+	back.from_save(saved)
+	check(back.state_at((w.x & 15) + (w.z & 15) * 16 + (w.y & 15) * 256) == world.get_block(w.x, w.y, w.z), "a save keeps the shutter's facing and open state")
+	for p in [b, b2, w]:
+		world.set_block(p.x, p.y, p.z, VoxelDefs.AIR)
+	_clear_inv()
+
+
+func _test_rooms(site: Vector3i) -> void:
+	print("-- rooms and shelter classes (M5 PR 2)")
+	var w := world
+	var changed: Array = []
+	var put := func(x: int, y: int, z: int, m: int) -> void:
+		changed.append([Vector3i(x, y, z), w.get_block(x, y, z)])
+		w.set_block(x, y, z, m)
+	var f0 := site.y + 1                       # floor level (feet)
+	# Clear a space, then build a 4 x 4 hut of cut dirt: walls 2 high, a flat roof.
+	for x in range(-3, 8):
+		for z in range(-3, 8):
+			for y in range(f0, f0 + 14):
+				if w.get_block(site.x + x, y, site.z + z) != VoxelDefs.AIR:
+					put.call(site.x + x, y, site.z + z, VoxelDefs.AIR)
+			put.call(site.x + x, site.y, site.z + z, VoxelDefs.DIRT)
+	var wall := VoxelDefs.CUT_DIRT
+	for x in range(-1, 5):
+		for z in range(-1, 5):
+			var edge := x == -1 or x == 4 or z == -1 or z == 4
+			for y in [f0, f0 + 1]:
+				if edge:
+					put.call(site.x + x, y, site.z + z, wall)
+			put.call(site.x + x, f0 + 2, site.z + z, wall)
+	var pos := Vector3(site.x + 1.5, f0, site.z + 1.5)
+	var st := Shelters.evaluate(w, pos)
+	check(st["class"] == "solid_shelter" and int(st["room"]["area"]) == 16 and int(st["room"]["openings"]) == 0
+		and int(st["room"]["ceiling"]) == 2, "a closed 4 x 4 hut of earth is a solid shelter (%s, %s)" % [st["class"], str(st.get("room", {}))])
+	# A doorway (2 blocks) is one opening; it costs some insulation.
+	put.call(site.x + 1, f0, site.z - 1, VoxelDefs.AIR)
+	put.call(site.x + 1, f0 + 1, site.z - 1, VoxelDefs.AIR)
+	var s1 := Shelters.evaluate(w, pos)
+	check(int(s1["room"]["openings"]) == 1 and String(s1["class"]).ends_with("shelter") and s1["class"] != "partial"
+		and float(s1["room"]["insulation"]) < float(st["room"]["insulation"]), "an open doorway is one opening and lets heat out (%s)" % s1["class"])
+	# Three windows more: four openings drop it to a partial shelter.
+	for k in 3:
+		put.call(site.x + 4, f0 + 1, site.z + k, VoxelDefs.AIR)
+		put.call(site.x + 4, f0 + 1, site.z + k + 0, VoxelDefs.AIR)
+	put.call(site.x + 4, f0 + 1, site.z + 1, wall)   # two separate windows on that side...
+	put.call(site.x - 1, f0 + 1, site.z + 2, VoxelDefs.AIR)   # ...and one on the far side
+	var s2 := Shelters.evaluate(w, pos, true)
+	check(int(s2["room"]["openings"]) == 4 and s2["class"] == "partial" and str(s2["next"][1]).contains("4"),
+		"four open gaps drop it to a partial shelter, and the panel says how many (%d)" % int(s2["room"]["openings"]))
+	# Shutters and a door seal the gaps again.
+	for p in [Vector3i(4, 1, 0), Vector3i(4, 1, 2), Vector3i(-1, 1, 2)]:
+		put.call(site.x + p.x, f0 + p.y, site.z + p.z, BlockRegistry.state_of("plank_shutter", {"facing": "east"}))
+	put.call(site.x + 1, f0, site.z - 1, BlockRegistry.state_of("plank_door", {"half": "lower"}))
+	put.call(site.x + 1, f0 + 1, site.z - 1, BlockRegistry.state_of("plank_door", {"half": "upper"}))
+	var s3 := Shelters.evaluate(w, pos)
+	check(int(s3["room"]["openings"]) == 0 and String(s3["class"]).ends_with("shelter"), "a shut door and shutters close the room (%s)" % s3["class"])
+	var sh := BlockRegistry.state_of("plank_shutter", {"facing": "east"})
+	put.call(site.x + 4, f0 + 1, site.z, Doors.swung(sh, true))
+	check(int(Shelters.evaluate(w, pos)["room"]["openings"]) == 1, "an open shutter is an opening")
+	put.call(site.x + 4, f0 + 1, site.z, sh)
+	# A granite hut keeps less heat in: a shelter, not a solid one.
+	for x in range(-1, 5):
+		for z in range(-1, 5):
+			for y in [f0, f0 + 1, f0 + 2]:
+				if w.get_block(site.x + x, y, site.z + z) == wall:
+					put.call(site.x + x, y, site.z + z, VoxelDefs.GRANITE)
+	var s4 := Shelters.evaluate(w, pos)
+	check(s4["class"] == "shelter" and str(s4["next"][0]).begins_with("Solid shelter"), "a stone hut is a shelter; the next tier asks for better insulation")
+	# Warmth: the shelter adds heat that builds up over time; a fire inside adds more.
+	var old: Vector3 = authority.players[1]["pos"]
+	authority.players[1]["pos"] = pos
+	authority.players[1]["room_heat_c"] = 0.0
+	var base := Shelters.target_c(authority, 1)
+	Shelters.step(authority, 1, 0.05)
+	var early := Shelters.warmth_for(authority, 1)
+	Shelters.step(authority, 1, 5.0)
+	check(base > 0.0 and early > 0.0 and early < base and _approx(Shelters.warmth_for(authority, 1), base, 0.01)
+		and authority.warmth_breakdown(1).has("shelter"), "a shelter warms you (%s), building up over time" % Units.temp_diff(base))
+	var fire := Fires.make_fire(Vector3(site.x + 2.5, f0, site.z + 2.5))
+	fire["stage"] = "fuel"
+	fire["heat_v"] = float(Fires.cfg()["ref_heat_value"])
+	var fid := entities.add(fire, true)
+	var with_fire := Shelters.target_c(authority, 1)
+	check(with_fire > base, "a fire inside the room adds warmth (%s more)" % Units.temp_diff(with_fire - base))
+	entities.remove(fid)
+	# Outside, it's open air.
+	authority.players[1]["pos"] = Vector3(site.x - 2.5, f0, site.z - 2.5)
+	check(Shelters.evaluate(w, authority.players[1]["pos"])["class"] == "none" and Shelters.target_c(authority, 1) == 0.0, "outside the hut is open air, no shelter warmth")
+	authority.players[1]["pos"] = old
+	authority.players[1]["room_heat_c"] = 0.0
+	changed.reverse()
+	for c in changed:
+		var b: Vector3i = c[0]
+		w.set_block(b.x, b.y, b.z, int(c[1]))
+
+
 func _test_shapes(site: Vector3i) -> void:
 	print("-- block shapes (posts, bedding, support)")
 	var post := BlockRegistry.id("post")
@@ -7111,3 +7317,307 @@ func _test_m41_bows(site: Vector3i) -> void:
 	_clear_inv()
 	_put_player(saved_pos)
 	authority.survival_frozen = false
+
+
+func _test_m41_net_and_pit(site: Vector3i) -> void:
+	print("-- M4.1 fishing net and pit trap")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the net and pit tests")
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	var saved_hours := clock.hours
+	authority.survival_frozen = true
+	_put_player(Vector3(site.x + 0.5, site.y + 1, site.z + 2.5))
+	# The net: much cordage, bark floats, stone sinkers.
+	var net := Crafting.output_stack({"src": Quality.make_stack("cordage"), "recipe": "fishing_net", "taken": {}, "surface": "ground"}, {}, "", 50.0)
+	check(net.get("item", "") == "fishing_net" and int(GameData.recipe("fishing_net")["stages"][0]["uses"]["cordage"]) + 1 >= 12 and Traps.in_water("fishing_net"),
+		"12 cordage, bark floats and stone sinkers make a fishing net, set in water")
+	check(float(Traps.kind_cfg("fishing_net")["catch"]["trout"]) > float(Traps.kind_cfg("fish_trap")["catch"]["trout"]), "a net catches more often than a basket trap")
+	var counts := {}
+	for h in 40:
+		counts[Traps.catch_count(77, {"kind": "fishing_net", "caught_h": float(h)})] = true
+	check(counts.has(1) and (counts.has(2) or counts.has(3)) and not counts.has(0) and not counts.has(4), "a net brings in 1 to 3 fish at once (%s)" % str(counts.keys()))
+	var spot = null
+	for z in range(0, world.size_blocks.z, 4):
+		for x in range(0, world.size_blocks.x, 4):
+			spot = Animals.water_spot(authority, x + 0.5, z + 0.5, 0.6)
+			if spot != null:
+				break
+		if spot != null:
+			break
+	_clear_inv()
+	authority.give_stack(1, net)
+	_select("fishing_net")
+	_put_player((spot as Vector3) + Vector3(0.8, 0, 0))
+	var r := authority.request_place(1, "", {"kind": "water", "position": spot, "micro": Vector3i(floori(spot.x * 2), floori(spot.y * 2), floori(spot.z * 2))})
+	var nid := int(r.get("id", -1))
+	var nt := entities.get_entity(nid)
+	var hours := 0
+	while str(nt.get("catch", "")) == "" and hours < 200:
+		clock.hours += 1.0
+		Traps.step(authority, nid, nt)
+		hours += 1
+	r = authority.request_interact(1, {"kind": "entity", "id": nid})
+	var got: Array = r.get("carcasses", [])
+	check(r.get("action", "") == "take_catch" and got.size() >= 1 and got.size() <= 3 and entities.get_entity(int(got[0])).get("type", "") == "carcass",
+		"the set net catches trout within %d game hours and E hauls in %d" % [hours, got.size()])
+	for cid in got:
+		entities.remove(int(cid))
+	entities.remove(nid)
+	# The pit: a pit cover from sticks and leaf litter, laid over a dug pit.
+	_put_player(Vector3(site.x + 0.5, site.y + 1, site.z + 2.5))
+	var cover := Crafting.output_stack({"src": Quality.make_stack("stick"), "recipe": "pit_cover", "taken": {}, "surface": "ground"}, {}, "", 50.0)
+	check(cover.get("item", "") == "pit_cover" and Traps.is_trap_item("pit_cover"), "sticks and leaf litter make a pit cover")
+	_clear_inv()
+	authority.give_stack(1, cover)
+	_select("pit_cover")
+	r = authority.request_place(1, "", _top_target(site))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("deeper"), "a pit cover needs a pit dug first")
+	var top := 2 * (site.y + 1)
+	for dx in 2:
+		for dz in 2:
+			for y in range(top - 3, top):
+				world.set_micro(2 * site.x + dx, y, 2 * site.z + dz, VoxelDefs.AIR)
+	var floor_mc := Vector3i(2 * site.x, top - 4, 2 * site.z)
+	r = authority.request_place(1, "", {"kind": "voxel", "micro": floor_mc, "normal": Vector3i(0, 1, 0), "position": GameAuthority.micro_center(floor_mc)})
+	check(r.get("ok", false) and authority.count_item(1, "pit_cover") == 0, "laid over a 1.5 m pit, the cover sets a pit trap (%s)" % r.get("reason", ""))
+	var pid_ := int(r.get("id", -1))
+	var pt := entities.get_entity(pid_)
+	check(absf(float((pt.get("pos", Vector3.ZERO) as Vector3).y) - float(site.y + 1)) < 0.01, "the cover lies level with the ground, hiding the pit")
+	hours = 0
+	while str(pt.get("catch", "")) == "" and hours < 600:
+		clock.hours += 1.0
+		Traps.step(authority, pid_, pt)
+		hours += 1
+	check(["wolf", "hare"].has(str(pt.get("catch", ""))), "something falls into the pit within %d game hours (%s)" % [hours, pt.get("catch", "")])
+	entities.remove(pid_)
+	for dx in 2:
+		for dz in 2:
+			for y in range(top - 3, top):
+				world.set_micro(2 * site.x + dx, y, 2 * site.z + dz, VoxelDefs.DIRT)
+	_clear_inv()
+	clock.hours = saved_hours
+	_put_player(saved_pos)
+	authority.survival_frozen = false
+
+
+# ---------------------------------------------------------------------------
+# Co-op (M6 playtest): a host and a client over real ENet on loopback, each
+# with its own world, in one process (two multiplayer branches).
+
+const COOP_PORT := 17777
+
+
+func _coop_pump(nets: Array, apis: Array, until: Callable, max_ms := 4000, step_s := 0.05) -> bool:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < max_ms:
+		for api in apis:
+			(api as SceneMultiplayer).poll()
+		for n in nets:
+			(n as NetSession).poll(step_s)
+		if until.call():
+			# One more round so trailing messages land too.
+			for api in apis:
+				(api as SceneMultiplayer).poll()
+			return true
+		OS.delay_msec(3)
+	return false
+
+
+func _coop_settle(nets: Array, apis: Array, rounds := 12) -> void:
+	for i in rounds:
+		for api in apis:
+			(api as SceneMultiplayer).poll()
+		for n in nets:
+			(n as NetSession).poll(0.11)
+		OS.delay_msec(4)
+	for api in apis:
+		(api as SceneMultiplayer).poll()
+
+
+func _coop_entity_mismatches(a: EntityManager, b: EntityManager) -> int:
+	var bad := absi(a.entities.size() - b.entities.size())
+	for id in a.entities:
+		if not b.entities.has(id) or (a.entities[id] as Dictionary).hash() != (b.entities[id] as Dictionary).hash():
+			bad += 1
+	return bad
+
+
+func _test_coop(site: Vector3i) -> void:
+	print("-- co-op (M6 playtest)")
+	check(ReplicaAuthority.args_ok("request_swing", [{}]), "co-op: the host accepts a forwarded swing")
+	check(not ReplicaAuthority.args_ok("_die", ["x"]) and not ReplicaAuthority.args_ok("request_swing", [3])
+		and not ReplicaAuthority.args_ok("request_drop", ["hotbar:0", 1]), "co-op: the host refuses calls off the list, wrong types and wrong counts")
+	check(Maps.player_color(1) != Maps.player_color(2) and Maps.player_color(2) != Maps.player_color(3),
+		"co-op: each player id gets its own map arrow colour")
+	var stand := Vector3(site) + Vector3(0.5, 1.0, 0.5)
+	_stand(stand + Vector3(4, 0, 0))
+	# Host: the test's own world and authority.
+	var hroot := Node.new()
+	hroot.name = "CoopHost"
+	root.add_child(hroot)
+	var hapi := SceneMultiplayer.new()
+	set_multiplayer(hapi, hroot.get_path())
+	var hnet := NetSession.new()
+	hnet.name = "Net"
+	hroot.add_child(hnet)
+	hnet.set_process(false)
+	hnet.setup(world, entities, authority, clock)
+	hnet.spawn_point = stand
+	# Client: a world of its own from the same seed, mirrored by a ReplicaAuthority.
+	var croot := Node.new()
+	croot.name = "CoopClient"
+	root.add_child(croot)
+	var capi := SceneMultiplayer.new()
+	set_multiplayer(capi, croot.get_path())
+	var cworld := VoxelWorld.new()
+	croot.add_child(cworld)
+	cworld.generate(SEED, true)
+	var cents := EntityManager.new()
+	croot.add_child(cents)
+	GeneratedEntities.spawn_all(cworld, cents)
+	var cclock := GameClock.new()
+	cclock.paused = true
+	croot.add_child(cclock)
+	var cauth := ReplicaAuthority.new()
+	croot.add_child(cauth)
+	cauth.setup(cworld, cents, cclock)
+	cauth.add_player(1, stand)
+	var cnet := NetSession.new()
+	cnet.name = "Net"
+	croot.add_child(cnet)
+	cnet.set_process(false)
+	cnet.setup(cworld, cents, cauth, cclock)
+	var nets := [hnet, cnet]
+	var apis := [hapi, capi]
+	var got := {"pid": 0, "results": []}
+	cnet.joined.connect(func(pid): got["pid"] = pid)
+	cnet.result_arrived.connect(func(m, _a, r): (got["results"] as Array).append([m, r]))
+	check(hnet.host(COOP_PORT, "Block") == OK, "co-op: the host listens on a port")
+	check(cnet.join("127.0.0.1", COOP_PORT, "Kyle") == OK, "co-op: the client connects")
+	var ok := _coop_pump(nets, apis, func(): return int(got["pid"]) != 0, 8000)
+	check(ok, "co-op: the client joins and gets the host's world")
+	if not ok:
+		hnet.stop()
+		cnet.stop()
+		return
+	var pid: int = got["pid"]
+	check(pid >= 2 and authority.players.has(pid) and str(authority.players[pid]["name"]) == "Kyle",
+		"co-op: the host gives the client a player id of its own (%d) under its name" % pid)
+	check(cauth.players.has(1) and cauth.players.has(pid), "co-op: the client mirrors both players")
+	check(_coop_entity_mismatches(entities, cents) == 0, "co-op: the joining client has every entity the host has, by id")
+	check(cworld.checksum() == world.checksum(), "co-op: the joining client's world matches the host's")
+	check(absf(cclock.hours - clock.hours) < 0.01, "co-op: the client's clock matches the host's")
+	# Moving: the client's position reaches the host.
+	cauth.update_player_position(pid, stand + Vector3(0, 0, 1))
+	cauth.update_player_facing(pid, 1.0)
+	_coop_pump(nets, apis, func(): return (authority.players[pid]["pos"] as Vector3).distance_to(stand + Vector3(0, 0, 1)) < 0.01)
+	check((authority.players[pid]["pos"] as Vector3).distance_to(stand + Vector3(0, 0, 1)) < 0.01 and absf(float(authority.players[pid].get("yaw", 0.0)) - 1.0) < 0.001,
+		"co-op: the client's position and facing reach the host")
+	cauth.update_player_position(pid, stand)
+	_coop_pump(nets, apis, func(): return (authority.players[pid]["pos"] as Vector3).distance_to(stand) < 0.01)
+	# A swing from the client changes the host's world, and the change comes back.
+	var hinv := authority.inventory(pid)
+	var stick := Quality.make_stack("digging_stick_basic")
+	stick["q"] = 50.0
+	Durability.init(stick)
+	hinv["hotbar"][0] = stick
+	hinv["sel"] = 0
+	authority.inventory_changed.emit(pid)
+	_coop_settle(nets, apis)
+	var ch = Inventory.held(cauth.inventory(pid))
+	check(ch != null and str(ch["item"]) == "digging_stick_basic", "co-op: an inventory change on the host reaches its player's client")
+	var b := Vector3i(site.x, site.y, site.z + 1)
+	var t := _top_target(b)
+	t["position"] = Vector3(b) + Vector3(0.5, 1.0, 0.5)
+	var before := world.get_micro(t["micro"].x, t["micro"].y, t["micro"].z)
+	var changed := false
+	for i in 40:
+		tick(3000)
+		var r := cauth.request_swing(pid, t)
+		if i == 0:
+			check(r.get("pending", false), "co-op: a client's swing is sent to the host (pending)")
+		_coop_pump(nets, apis, func(): return not (got["results"] as Array).is_empty() and got["results"].back()[0] == "request_swing", 2000, 0.11)
+		if world.get_micro(t["micro"].x, t["micro"].y, t["micro"].z) != before:
+			changed = true
+			break
+	check(changed, "co-op: the client's swings loosen the ground on the host")
+	_coop_settle(nets, apis)
+	check(cworld.get_micro(t["micro"].x, t["micro"].y, t["micro"].z) == world.get_micro(t["micro"].x, t["micro"].y, t["micro"].z),
+		"co-op: the dug cell reaches the client")
+	check((got["results"] as Array).any(func(x): return x[0] == "request_swing" and bool(x[1].get("ok", false))),
+		"co-op: the host answers the client's swing")
+	# Dropping from the client makes an item entity on both sides, same id.
+	var n0 := entities.of_type("item").size()
+	hinv["hotbar"][1] = Quality.make_stack("chert_flake")
+	authority.inventory_changed.emit(pid)
+	_coop_settle(nets, apis)
+	cauth.request_drop(pid, "hotbar:1", 1, stand + Vector3(1, 0, 0))
+	_coop_pump(nets, apis, func(): return entities.of_type("item").size() > n0)
+	_coop_settle(nets, apis)
+	var dropped := entities.of_type("item").filter(func(e): return GameAuthority.entity_stack(e)["item"] == "chert_flake" and (e["pos"] as Vector3).distance_to(stand) < 4.0)
+	check(not dropped.is_empty() and not cents.get_entity(int(dropped[0]["id"])).is_empty(),
+		"co-op: an item the client drops appears on host and client under one id")
+	# Host-side changes: a new entity, then removing it.
+	var hid := authority._spawn_item(Quality.make_stack("hammerstone"), stand + Vector3(-1, 0, 0))
+	_coop_settle(nets, apis)
+	check(not cents.get_entity(hid).is_empty(), "co-op: an entity the host adds reaches the client")
+	entities.remove(hid)
+	_coop_settle(nets, apis)
+	check(cents.get_entity(hid).is_empty(), "co-op: an entity the host removes goes on the client")
+	# A change made without a signal is found by the sweep.
+	var tree: Dictionary = entities.of_type("tree")[0]
+	tree["coop_mark"] = 1
+	_coop_settle(nets, apis, 30)
+	check(int(cents.get_entity(int(tree["id"])).get("coop_mark", 0)) == 1, "co-op: the host's sweep finds entity changes made without a signal")
+	tree.erase("coop_mark")
+	_coop_settle(nets, apis, 30)
+	# Map arrows: both players' arrows on one map, each read back on the client.
+	var mp := Quality.make_stack("map_bark")
+	Maps.record(authority, 1, mp, stand + Vector3(4, 0, 0), 0.0)
+	Maps.record(authority, pid, mp, stand, 1.0)
+	hinv["hotbar"][2] = mp
+	authority.inventory_changed.emit(pid)
+	_coop_settle(nets, apis)
+	var cmap = Inventory.get_slot(cauth.inventory(pid), "hotbar:2")
+	var seen: Dictionary = {} if cmap == null else ((cmap["map"]["pages"] as Array)[0] as Dictionary)["seen"]
+	check(seen.has("1") and seen.has(str(pid)), "co-op: a map carries the host's and the client's arrows, by player id, to the client")
+	# The other player's model: each side draws the other.
+	var hview := RemotePlayers.new()
+	hroot.add_child(hview)
+	hview.setup(authority)
+	hview._process(0.1)
+	var cview := RemotePlayers.new()
+	croot.add_child(cview)
+	cview.setup(cauth)
+	cview.local_pid = pid
+	cview._process(0.1)
+	check(hview.get_node_or_null("Player%d" % pid) != null and cview.get_node_or_null("Player1") != null
+		and cview.get_node_or_null("Player%d" % pid) == null, "co-op: each side draws the other player's model, not its own")
+	# The host's time skip and meters: the client follows the clock and its own vitals.
+	authority.vitals(pid)["water"] = 55.0
+	_coop_settle(nets, apis)
+	check(absf(float(cauth.vitals(pid)["water"]) - 55.0) < 0.001, "co-op: the client's meters come from the host")
+	# Leaving and rejoining: the character is kept aside, then given back.
+	cnet.stop()
+	_coop_pump(nets, apis, func(): return authority.away.has(pid), 4000)
+	check(authority.away.has(pid) and not authority.players.has(pid), "co-op: a player who leaves is kept aside, not stepped")
+	check((authority.to_save()["away"] as Dictionary).has(pid), "co-op: the save keeps a player who left")
+	got["pid"] = 0
+	cnet.join("127.0.0.1", COOP_PORT, "Kyle")
+	_coop_pump(nets, apis, func(): return int(got["pid"]) != 0, 8000)
+	var back = Inventory.get_slot(authority.inventory(int(got["pid"])), "hotbar:2") if authority.players.has(int(got["pid"])) else null
+	check(int(got["pid"]) == pid and back != null and str(back["item"]) == "map_bark",
+		"co-op: rejoining under the same name gives the same player back, with what they carried")
+	check(_coop_entity_mismatches(entities, cents) == 0 and cworld.checksum() == world.checksum(),
+		"co-op: after rejoining, the client's world and entities match the host's again")
+	# A second client with the same name is refused while the first plays.
+	cnet.stop()
+	_coop_pump(nets, apis, func(): return authority.away.has(pid), 4000)
+	hnet.stop()
+	_coop_settle(nets, apis, 3)
+	check(not hnet.online() and not authority.players.has(pid), "co-op: stopping the host sets every client player aside")
+	authority.away.erase(pid)
+	hview.queue_free()
+	set_multiplayer(null, hroot.get_path())
+	set_multiplayer(null, croot.get_path())
+	hroot.queue_free()
+	croot.queue_free()

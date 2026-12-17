@@ -218,6 +218,11 @@ A framework so that metal tools slot in later without new tool code. History sup
   - **Ammunition** is its own item category (`ammo`): arrows and darts stack and average their quality, have no durability, and carry their own `ammo.damage`. **Arrowheads** (a new head form) are knapped from a sharp flake (optional pressure flaking) or ground from a bone splinter. An **arrow** is a withy shaft, an arrowhead (optionally glued, birch tar best), feathers and sinew; a **dart** the same, made for the spear-thrower.
   - **Shooting** (`Hunting.shoot`): a launcher's `shoot` action names its ammunition, range, power and draw time. Right click shoots one carried arrow or dart along the aim: damage is the ammunition's times the launcher's power, moved by their mean quality; it lands where it stops (pick it up) or breaks (25% on a hit, 10% on a miss). The bow reaches 45 m, the **spear-thrower** (question 31: carved from a stick, with a hook) 32 m with harder-hitting darts; a thrown spear 12-14 m.
   - Not yet: fewer fractures from a pressure flaker, bow wax or fat (question 9), a quiver, held-item art, and shooting arcs (shots fly straight for now).
+- **Built, fourth step (M4.1 batch 4, net and pit trap, first draft):**
+  - **Fishing net:** 12 cordage knotted into mesh, with 2 birch bark floats and 2 hammerstone sinkers. It is a water trap like the basket trap, but catches twice as often, and each catch brings in 1 to 3 trout (a trap kind's `count`).
+  - **Pit trap:** a pit cover (a light lattice of 6 sticks under 2 leaf litter) laid over the floor of a pit dug at least 1.5 m deep and no wider than a block, so it lies level with the ground. For now it catches wolves and the odd hare; deer and boar join its catch with batch 5. Drive fences wait for the herds.
+  - The bow and stone-tipped spear are marked two-handed, like the wooden spear and leister (Block's off-hand rule, question 50).
+  - Not yet: placed art for set traps (they are still flat-coloured, like the other traps), stakes in the pit floor.
 
 ### Spoilage and preservation (decided by Block)
 
@@ -329,18 +334,18 @@ From Block's features document. Cleanliness is a value the player can read, and 
 | M4.1 | Fish, small game and wildlife: the first animals, hunting, trapping, fishing and butchering (decided by Block) | In progress (batches 1 to 3 of 5 on main; weaving on branch claude/m41-weaving; batches 4 and 5 not started; see "Where M4.1 stands" under M4.1) |
 | Storage | Storage containers on a slot grid (asked for by Block; see "Storage and carrying containers") | Grid storage, set-down baskets, woven grass basket, coiled storage basket, wedges, mallet, split planks, plank box and pack frame: first draft built |
 | Block storage | Block storage rework: 16-bit block states from `data/blocks.json`, chunk palettes, per-block data, shapes (decided by Block; see "Code structure") | Step 1 (states, palettes, per-block data, saves by name): first draft built. Step 2, shapes (posts and bedding, support and falling): first draft built. Sloped faces (roofs), facing and the other shapes: planned |
-| M5 | Building, with shelter, new block types and lighting (decided by Block) | Planned |
-| M6 | Stone Age playtest and tuning | Planned |
+| M5 | Building, with shelter, new block types and lighting (decided by Block) | In progress: PR 1, walls and openings (facing, seals and covers, wattle and bark panels, doors and shutters), first draft built on `claude/project-thread-gadze5` (PR 83). PR 2, rooms and shelter classes with warmth, first draft built on `claude/m5-rooms`. Next: beams (see "How M5 is built" under M5) |
+| M6 | Stone Age playtest and tuning, with a minimal co-op for 2–4 players (co-op part asked for by Block, 2026-12-16) | Co-op playtest (listen server, join by address, remote players, world and entity sync, rejoin): first draft built on `claude/project-thread-ld30io`. Tuning: planned |
 | M8 | Copper bridge | Planned |
 | Later | Bronze, iron, kinetics, industry | Not started |
 | Art | Block and item textures (decided by Block; see "Art and textures") | Every block, standing tree (bark, leaves and needles, varied natural shapes), fallen log, stump (bark and end grain), built piece (fire pit, rack, woodpile, vessel, workpiece), item on the ground, held item, every wild plant and the batch 1 wildlife (hare, grouse, trout, wolf) textured, and every current item has an icon. Tall grass art: with the tall grass work. Plant growth stages: two looks per stage for every plant, four tall grass clump shapes (asked for by Block) |
 | HUD and equipment | A tighter HUD, and a Tab equipment screen with the player model wearing clothes, bags and belts (asked for by Block, 2026-12-16) | HUD pass, player model, wear slots, equipment screen, clothing totals, belts with hang points and quick-draw, HUD size, structure class on the HUD and a Surroundings panel: first draft built (belts onward on branch `claude/project-thread-p8t8pc`). Still to do: the Surroundings panel and HUD structure line read real weather, seasons, regions and M5 room evaluation once those exist |
-| Maps | Stone Age maps and the off-hand slot (decided by Block, 2026-12-16; see "Maps") | Four tiers (crude stone, birch bark, wooden slab, bound wooden map), marking with R, live slab minimap in the off-hand, hand-turned pages: first draft on main (PR 74). Block's answers to questions 50, 70, 71, 73 and 74 (sight scaling, wear and touch-ups, death damage, carving one-handed, bow two-handed) built on `claude/maps-answers`; question 72 (what each tier records) still open |
-| Co-op | Co-op, last: after the metal ages and industry (moved from M7; decided by Block) | Planned |
+| Maps | Stone Age maps and the off-hand slot (decided by Block, 2026-12-16; see "Maps") | Four tiers (crude stone, birch bark, wooden slab, bound wooden map), marking with R, live slab minimap in the off-hand, hand-turned pages: first draft on main (PR 74). Block's answers to questions 50, 70, 71, 73 and 74 (sight scaling, wear and touch-ups, death damage, carving one-handed, bow two-handed) built on `claude/project-thread-1apdpu` (PR 81); question 72 (what each tier records) still open |
+| Co-op | Full co-op, last: after the metal ages and industry (moved from M7; decided by Block). A minimal listen-server co-op came forward into M6 for the Stone Age playtest (decided by Block, 2026-12-16) | Full co-op (dedicated server, 2–8 players, streaming): planned |
 
 "First draft built" means a basic version is in the game, not that it is finished. Every system built so far is a draft that will be updated as development continues.
 
-Milestones M4 to M8 are a proposal: their order and grouping can still change. Co-op was M7; Block moved it to the end of the plan, after the metal ages (developed first) and industry. It keeps no number for now, and M8 keeps its number so the references to it stay valid.
+Milestones M4 to M8 are a proposal: their order and grouping can still change. Co-op was M7; Block moved it to the end of the plan, after the metal ages (developed first) and industry. It keeps no number for now, and M8 keeps its number so the references to it stay valid. On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) forward into M6, so the Stone Age playtest can be played together; the rest of co-op stays at the end.
 
 ## Built so far (first drafts)
 
@@ -619,12 +624,11 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
   - Batch 4 is built in steps, each its own PR:
     - Step 1, tool forms, the stone-tipped spear and birch tar: on main (PR 68).
     - Step 2, bone working (bone material, awl, eyed needle for stitched clothing, pressure flaker): on main (PR 73).
-    - Step 3, elm and yew, the bow (staves with knot flaws), arrows and darts (a stacking ammunition category), and the spear-thrower (question 31: added by Block): built on branch `claude/m41-bows`.
-    - Step 4, the net and pit traps.
+    - Step 3, elm and yew, the bow (staves with knot flaws), arrows and darts (a stacking ammunition category), and the spear-thrower (question 31: added by Block): on main (PR 77).
+    - Step 4, the net and pit traps: built on branch `claude/m41-net-pits`. With it, batch 4 is complete.
   - Waiting on other work:
     - Wet fur drying while hung by a fire, and hide-lined boiling pits, are not built yet. The wear slots and equipment screen they waited on are on main (PR 67), and worn clothing already counts through `Clothing.comfort_shift`.
   - Not started:
-    - Batch 4 step 4 (the net and pit traps) is next.
     - Batch 5: the other species, food caches and raiders, rendering fat and marrow, and fur treatment with fat or beeswax (question 9, the `treated` flag `Clothing` already reads).
     - Mats and withy baskets as woven items (the `weave` recipe kind is ready for them).
 
@@ -695,6 +699,7 @@ M5 is the building update, replacing "Shelter". It is modelled on Vintage Story�
   - **Cellar:** at least 5 blocks below the average ground level within a 32-block radius, fully sealed (no windows, at most 3 doors). It cools stored food passively, by how well it is built and insulated (realistic factors).
   - **Smokehouse:** a room 4 × 4 to 12 × 12 with a ceiling at most 8 high. It needs an attached firebox (3 × 3 × 4, which can share a wall) with a 1-block opening into the smokehouse, and a chimney on the opposite side. The chimney is a crafted block, also used for indoor fires. Food smokes inside the room or on racks; the most efficient setup hangs it from ceiling beams with cordage. How many items it holds and how fast they smoke scale with the quality of the setup. This brings dedicated smokehouses into M5 (they were deferred).
   - **Player feedback:** a HUD indicator shows the current structure class. A tab in the inventory and equipment screen shows the weather, temperature, date, season, geographic region and structure status (weather, seasons and regions show once they exist), with what is still needed for the next class or to meet the cellar or smokehouse requirements. A first draft is built (HUD line and Tab's Surroundings panel, `Shelters` and `Surroundings`; see "HUD and equipment screen"): room evaluation should replace `Shelters.evaluate`.
+  - **Several players in one shelter (asked for by Block, 2026-12-16, with the M6 co-op playtest):** room detection must work correctly with several players inside the same structure. Suggested: evaluate a structure once on the host, keyed by the room, and warm each player by whether they stand inside it.
   - A poor structure of green wood or loose material gives little or no benefit. A well-built one of seasoned timber or stone clearly cuts heat loss and keeps the inside drier.
   - Cellars, smokehouses and storage buildings are made the same way: build the space and meet its criteria. There is no special "cellar" block.
   - The evaluation reuses the warmth hook (`warmth_sources`) and must work correctly with body heat, wetness and fire. Keeping out wet matters once weather exists (deferred).
@@ -720,6 +725,26 @@ M5 is the building update, replacing "Shelter". It is modelled on Vintage Story�
 - **Hauling (decided by Block, 2026-12-16):** the pack frame is built already (see "Storage and carrying containers" under "Tool stages"; brought forward at Block's request); a pack frame first (a bent hazel rod and two boards lashed with cordage, like Ötzi's, [South Tyrol Museum of Archaeology](https://www.iceman.it/en/oetzi/equipment)), for more carrying than the basket; then a sledge or travois, dragged, for logs, stone and other building materials.
 - **Pigments and painting (decided by Block, 2026-12-16):** ochre (and charcoal) ground in the mortar and mixed with fat or water, for marking and painting. Ochre in glue comes earlier, in M4. Marking also leads toward the deferred maps.
 
+- **How M5 is built (proposed 2026-12-16 when Block asked to begin implementing M5; one small pull request each, to main, in this order because each later one needs the earlier ones):**
+  1. **Walls and openings:** facing for placed pieces, the "seals" and "covers" flags the room check reads, wattle and bark wall panels, and doors and shutters that open and close. **First draft built on `claude/project-thread-gadze5`** (see "Walls and openings" below).
+  2. **Rooms and shelter classes:** the flood-fill room check with Block's classes (see "Shelter classes" above), size limits, heating by fires inside and warmth through `warmth_sources`. **First draft built on `claude/m5-rooms`** (stacked on PR 1; see "Rooms and shelter classes" below). It replaced the display-only scan in `Shelters.evaluate` and kept its result keys.
+  3. **Beams:** beam records, spans by species and condition, rafters.
+  4. **Roofs:** sloped faces at the three pitches in thatch, bark and sod, and thatch bundles.
+  5. **Cellars, smokehouses and the chimney block.**
+  6. **Lighting:** fat lamps; torches wait on question 15.
+  - After these: farming and pens, stakes, the wattle fish weir, the sledge, pigments and ground stone axes.
+- **Walls and openings (M5 PR 1; materials decided by Block, 2026-12-16: a wattle hurdle door, plus a split-plank door and plank shutters):** first draft built.
+  - Block types can have a `facing` property (north, east, south, west); their shape boxes are written facing north and turned for the others. A piece is placed facing away from the player, so a wall panel spans across your view. A `half` property makes a two-block piece (doors): both halves are placed, taken down and fall together, and the item is kept on the lower half. An `open` property makes a piece that E opens and shuts (`Doors`); open, it uses its `open_shape` (swung to the hinge side) and you can walk through. A door won't shut on someone standing in it.
+  - Every block state has two room-check flags: **seals** (stops air and heat at its block; full solid blocks always, shut doors and shutters and wall panels too, open ones never) and **covers** (keeps rain off; full solid blocks for now, roofs later).
+  - New pieces, each with its icon and block faces: the **wattle panel** (woven from withies on three hazel poles), the **bark wall panel** (dried birch bark lapped and lashed on a pole frame), the **hurdle door** (a taller woven hurdle with cordage hinge loops), the **plank door** (six split planks lashed to two battens) and the **plank shutter** (two planks on a batten). Panels and doors carry what is placed on them, so a wall can be stacked.
+  - Open choices are questions 81 and 82.
+- **Rooms and shelter classes (M5 PR 2; Block's classes and limits from question 51):** first draft built (`Shelters`, numbers in `data/survival.json` "shelter").
+  - The room is the air around the player, flood-filled through blocks that don't seal, at most 24 blocks across and 12 high. A spot with nothing that covers within 12 blocks above it is open sky; the fill stops there, and each gap to the sky is an **opening** (up to 2 blocks counts once, a bigger gap once per 2 blocks: the provisional reading of question 81).
+  - Classes: **none** (sky overhead), **covered** (a roof overhead), **partial** (a roof and walls on 3 or more sides), **shelter** (a closed room with at most 3 openings), **solid shelter** (a shelter whose walls and roof keep heat in at least 55%). A room too big or tall, or with 4 or more openings, falls back to covered or partial.
+  - How well a room keeps heat in is the mean `insulation` (in `data/blocks.json`) of the blocks walling and roofing it, each placed piece scaled by its quality (0.6–1.1) and by 0.85 for green wood, less 10% per opening.
+  - Warmth through `warmth_sources["shelter"]`: covered +0.5 °C, partial +2 °C, shelter up to +6 °C and solid shelter up to +9 °C scaled by that insulation. A burning fire inside a closed room adds 0.8 × its heat × the insulation, spread over the room (a room over 8 × 8 needs more fires). A room warms up over half a game hour (longer for a bigger room) and cools in a quarter hour. These numbers are question 89; the material values are question 90.
+  - The HUD class and the Surroundings panel read the same result, and the panel says how many open gaps a partial shelter has or whether the space is too big to close in. Cellars and smokehouses are still listed as requirements only (PR 5).
+
 Chiseling is a later goal, not part of M5 (see "Deferred features").
 
 ### M6: Stone Age playtest and tuning
@@ -727,6 +752,28 @@ Chiseling is a later goal, not part of M5 (see "Deferred features").
 - Success criteria: by night 3 a player can have a hafted tool, a fire that keeps going and an enclosed shelter. Night 1 is dangerous but fair.
 - A friction budget: find the steps that are tedious rather than interesting, and cut or speed them up.
 - **Settled in the playtest (decided by Block):** curing times (1 game day to ret, 2 to season), mistake tolerance (each mistake ×0.92, 2–3 allowed per recipe) and the crafting-depth numbers (a flaw next to a strike adds 40% fracture chance and one left inside costs ×0.90; re-edging costs ×0.90 quality; skill reaches 50 after about 200 strikes).
+
+#### Co-op for the playtest (asked for by Block, 2026-12-16)
+
+Block's brief: a minimal listen-server co-op for 2–4 players, built on the co-op-ready authority, so the Stone Age playtest can be played together. No dedicated server, voice chat, anti-cheat or full animal AI networking in this step. His order: connection and player ids, the request bridge, remote player models, voxel and entity sync, join in progress and disconnects, then checking maps and shared fires, storage and workpieces with 2 and then 3–4 players.
+
+- **Built (first draft, branch `claude/project-thread-ld30io`):**
+  - **Connection:** Godot's high-level multiplayer over ENet (`NetSession`, node `Main/Net`). The host plays as player 1. Esc → Co-op... hosts (port 7777 by default) or joins by address and name; joining restarts into the host's world. Command line: `-- --host` or `-- --join=ADDRESS --name=NAME [--port=N]`.
+  - **Player ids:** not ENet peer ids. The host gives each name the next free id (2, 3, 4) and the same id every time it joins, so a player who drops and rejoins gets their character back. A player who leaves is set aside with everything they carry (the authority's `away`, saved), so nothing steps their meters while they are gone. A second player under a name already playing is refused.
+  - **Request bridge:** a client runs a `ReplicaAuthority` (a `GameAuthority` that simulates nothing). Every `request_*` and the F6 debug calls go to the host, which runs them as the sender's player, only from an explicit allow-list with argument types (`ReplicaAuthority.FORWARDED`). The client gets a pending result at once and the host's answer after (sounds, opening a workpiece or storage). Remote swings get a little more rate slack for network jitter (`rate_slack`).
+  - **Join in progress:** the host sends the joining player a snapshot (the same data as a save: `SaveSystem.snapshot`), and the client loads it into its own copy of the world (generated from the same seed).
+  - **Sync (`NetSync`):** ten times a second the host sends what changed: entities by stable id (added, changed, removed; a rolling hash sweep also catches changes made without a signal), edited chunks (blocks and per-block data, `VoxelWorld.net_dirty`), each player's state (inventory, meters, skills) and the shared state (work in progress, tall grass, trails). Fifteen times a second, unreliably: every player's position and facing, every animal, and the clock.
+  - **Other players:** drawn as their `PlayerModel` with their body and what they wear, their name above them in their map arrow colour, lying down while asleep (`RemotePlayers`).
+  - **Saves:** only the host saves and loads; the autosave every 5 minutes includes every player, those set aside too. The host can't quickload while others are connected. Online, the Esc menu doesn't pause the world.
+  - **Maps:** marking runs on the host, so every player's arrow lands on the page by player id, in their colour (checked with two players in the smoke test).
+- **Tested:** the smoke test runs a host and a client over real ENet on loopback in one process, each with its own world: joining, matching worlds and entities, the client's position and swings reaching the host, dug cells, dropped items, added and removed entities, the sweep, inventories and meters, map arrows by player id, remote models, leaving, the save keeping a player who left, and rejoining. Two game processes (host and client, headless) also join on loopback.
+- **Not built yet / next steps:**
+  - A playtest with 2, then 3–4 real players (step 6 of the brief), on a LAN or a forwarded port.
+  - Sounds and particles of other players' work, their held tool and swing animation (their model stands still).
+  - Animals on clients jump between updates (15 a second, no smoothing).
+  - The whole 512 m world is sent as edits only, so a big save makes a big join snapshot; chunk streaming (world generation phase 2) changes this.
+  - What a player leaves behind: the brief allowed keeping their items in the world; for now they keep them (open question 86).
+- **Open questions from the brief:** two-handed items (50, 74), map coverage, marking and damage (70, 71, 73) were answered by Block on the maps branch (`claude/project-thread-1apdpu`); 72 is still open. None of them changes the co-op work: the host runs the map rules for everyone, so all players see the same result whatever the numbers. Shelter (51): Block answered it (shelter classes, see M5). The first-draft structure status (`Shelters.evaluate`) reads only the world and the position it is given, so each player, host or client, sees the class where they stand; Block asked that the real room evaluation (M5) also works with several players inside the same structure (see M5).
 
 ### M8: Copper bridge
 
@@ -770,7 +817,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 
 Comes last, after the metal ages (the M8 copper bridge, then bronze and iron), which are developed first, and after kinetics and industry (decided by Block; it was M7, right after the M6 Stone Age playtest, also decided by Block). It still needs all core systems tested and the game working solo. Until then, every system stays co-op ready (the Architecture rules in `CLAUDE.md`), so adding co-op later needs no rewrite.
 
-- 2–8 players. A listen server first, then a dedicated headless server.
+- 2–8 players. A listen server first (a minimal one for 2–4 players is built for the M6 playtest, see M6), then a dedicated headless server.
 - Chunk sync. Every edit goes through the authority, which is already in place.
 - Autosave every 5 minutes.
 - Any player can continue any workpiece.
@@ -990,6 +1037,10 @@ Raised by trails from packed ground (asked for by Block; the first draft uses th
 76. **Game trails:** animals wander at random today, so they rarely wear a trail. Should they keep to habitual routes (between water, food and cover) so game trails form and show where to set snares, and should world generation lay down old game trails to water from the start? (Neither yet.)
 77. **What packed earth does:** should walking on a trail be faster than on grass or through tall grass, and should packed ground turn to mud or puddles once weather exists? Should M5's deliberate tamping make the same block? (None yet; it is only harder to dig and grows nothing.)
 78. **Other ground:** should sand, gravel, clay or snow wear too (sand and snow show tracks, clay packs hard), and should walkers trample wild plant patches and seedlings, not only tall grass? (Only soil tops wear, and only tall grass is trampled.)
+85. **Sleeping in co-op:** time runs faster only while every connected player sleeps (as built, the M3 rule). Keep that, or let a majority (or the host) speed it up?
+86. **A player who leaves:** they are set aside with everything they carry and get it back when they rejoin (as built). Or should what they carry drop where they stood, like a death, so the others can use it?
+87. **Joining:** players join by address and a name, with no password, and the name is their identity. Enough for the playtest, or add a host password?
+88. **Host pause:** online, the Esc menu doesn't pause the world for anyone (as built). Should the host be able to pause everyone?
 
 Raised by Block's features document (2026-12-16; the designs are decided, these details are not):
 
@@ -1007,3 +1058,13 @@ Raised by Block's features document (2026-12-16; the designs are decided, these 
 72. **What each tier records:** today stone shows water, bare rock and hills; bark adds forest; the slab and bound maps add your fires, storage and traps. Should the stone map show forest too, and should paths walked be drawn?
 73. **Map damage:** answered by Block (2026-12-16): **lower tiers lose quality over time and can be touched up; higher tiers lose quality only when you die carrying them**; wetness and fire optional later (see "Maps").
 74. **Two-handed maps:** answered by Block (2026-12-16): **by tier, size and weight**: stone and bark two-handed, the slab in the off-hand, bound maps two-handed (as built).
+
+Raised by M5 walls and openings (the first draft uses the provisional answer in brackets):
+
+81. **What counts as an opening:** Block's rule drops a structure out of the Shelter classes at 4 or more unsealed openings. (Read as: any gap in a room's wall or roof that air passes through is an opening, whatever its size; doorways and windows count together; a shut door or shutter seals its gap.) Should a large gap count as several openings, by the block?
+82. **Where a panel stands in its block:** wall panels, doors and shutters stand across the middle of their block (built), not against one face. Should they sit flush against the face you place them on instead, so a wall lines up with a full-block wall beside it?
+
+Raised by M5 rooms and shelter classes (the first draft uses the provisional answer in brackets):
+
+89. **Shelter warmth:** how much each class adds to the air you feel. (Covered +0.5 °C, partial +2 °C, shelter up to +6 °C, solid shelter up to +9 °C, scaled by insulation; a fire inside adds 0.8 × its heat × insulation; a room warms over half a game hour and cools in a quarter hour.) Should a shelter instead hold the air inside toward a set temperature, so it also keeps you cooler on hot days once seasons exist?
+90. **Material insulation:** (cut sod 0.75, earth 0.65–0.7, sand 0.55, stone 0.45, rubble 0.35, planks 0.5, bark panel 0.4, wattle and hurdle 0.2; solid shelter needs 0.55.) Should stone walls count as better (thick walls hold heat), and should wattle need daub (M5 mudbrick, cob and daub) before it keeps much heat in?

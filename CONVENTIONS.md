@@ -1,0 +1,84 @@
+# Short rules for local AI models
+
+A short copy of the rules in `CLAUDE.md`, sized for a small local model (for
+example Claude Code running on Ollama with gemma4:12b; setup in
+`docs/local_ai.md`). `CLAUDE.md` and `ROADMAP.md` are the full rules and plan:
+when this file and they disagree, they win. Keep this file in step with them
+(asked for by Block).
+
+## How to work (small models)
+
+- Do one small, specific task at a time. Read the files it touches before
+  editing them; find code with `git grep -n "func name" -- scripts`.
+- Never load `ROADMAP.md` whole (it is huge): grep for the section you need.
+- After each change run the smoke test (below). If it fails, fix that before
+  doing anything else. Never weaken a check to make it pass.
+- Ask before committing, pushing or opening a pull request.
+
+## The project
+
+- Hardcore, realism-focused survival crafting game. Godot 4.8 stable only,
+  pure GDScript: no C#, GDExtensions, engine modules or plugins.
+- Two developers, Block and Kyle, with equal say. `ROADMAP.md` is the plan:
+  build what it lists, the way it describes. Don't invent features or answer
+  its open questions; ask the person you're working with.
+- Record any decision you're given in `ROADMAP.md` as "(decided by Block)" or
+  "(decided by Kyle)".
+- New open questions in `ROADMAP.md` are numbered: check `main` and every open
+  pull request for the highest number in use and pick a clearly higher one
+  (parallel branches have collided before).
+
+## Architecture (never break these)
+
+- Every world or inventory change goes through `GameAuthority.request_*`
+  (`scripts/gameplay/game_authority.gd`). UI and player code never edit the
+  world or inventory directly. Co-op clients send these requests to the host.
+- New logic goes in a small static helper file in `scripts/gameplay/` (like
+  `Traps`, `Belt`, `Clothing`) that the authority forwards to. Keep
+  `game_authority.gd`, `main.gd` and `data/items.json` edits small.
+- State is keyed by id; entity ids are stable; timing uses game time
+  (`a.clock.hours`), never real time; the save file is the truth.
+- Change the save format → bump `SaveSystem.VERSION`.
+- Co-op: a new `request_*` also needs its override in `ReplicaAuthority`
+  (`scripts/net/replica_authority.gd`) and an entry in its `FORWARDED`, or
+  clients can't use it. UI and player code use the local player's id
+  (`main.local_pid`, a panel's `pid`), never a literal `1`.
+- Numbers shown to the player go through `Units` (`Units.temp`, `mass`,
+  `length`, `small`, `volume`), never a hard-coded "°C", "kg" or "m".
+- Game numbers live in `data/*.json`, validated at startup by `GameData`
+  (`scripts/data/game_data.gd`). Renaming a key, item id or recipe id means
+  updating every use and the validation in the same change.
+
+## GDScript pitfalls that have broken the build
+
+- `:=` can't infer from a Dictionary or untyped Array read: write
+  `var x: int = d["k"]` or `int(d["k"])`.
+- A ternary of typed arrays gives an untyped Array: assign, then reassign in
+  an `if`.
+- Inventory slots can be `null`: use `var st = ...` (Variant), not `:=`.
+- Don't name a static function after a `Script`/`Object` method (`is_tool`,
+  `_get`, `_set`, `_init`, ...).
+- Shared tables live in `Engine` metadata behind accessors (see `GameData`),
+  not in static vars.
+- Worker-thread code (mesher, generator) calls only static functions and
+  touches only locals and packed arrays.
+- Tabs for indentation, as in every existing file.
+
+## Workflow
+
+- Never commit to `main`. One system per branch, merged by pull request after
+  review.
+- Before committing, run (all must pass):
+  ```
+  godot --headless --path . --import
+  godot --headless --path . -s res://tests/smoke_test.gd   # ends "0 failed"
+  godot --headless --path . -s res://tests/boot_test.gd    # "BOOT TEST DONE"
+  ```
+- New behaviour gets new checks in `tests/smoke_test.gd`. Never weaken or
+  delete a check to make it pass.
+- New items need an icon in `data/textures.json` and a look in the world
+  (`docs/texture_style.md`).
+- Every change keeps `ROADMAP.md` (what's built, partly built with branch and
+  next step) and `CLAUDE.md` "Current design" current.
+- Don't delete or rename `.uid` / `.import` files; don't reformat or move
+  whole files.

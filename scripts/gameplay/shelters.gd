@@ -1,13 +1,32 @@
 class_name Shelters
 
-## Structure status where a player stands (Block's shelter classes, Q51).
-## FIRST DRAFT, display only: a quick scan of the blocks around the player
-## for a roof and walls, so the HUD and the inventory's Surroundings panel
-## can show a class and what the next tier needs. The real room evaluation
-## (flood fill of a sealed room, doors and shutters, size and ceiling
-## limits, insulation from material quality and condition, warmth) comes
-## with M5 building; it should replace `evaluate` and keep its result keys.
-## Nothing here changes warmth or wetness yet.
+## Rooms and shelter classes (M5 PR 2, first draft; Block's classes, Q51).
+## The structure where a player stands, for the HUD, the inventory's
+## Surroundings panel and warmth (`GameAuthority.warmth_sources["shelter"]`).
+##
+## How it is judged (numbers in data/survival.json "shelter"):
+## - A room is the air around the player, flood-filled through blocks that
+##   don't seal (`VoxelDefs.seals`: full solid blocks, wall panels and shut
+##   doors and shutters seal; open ones don't), at most room_max_m across and
+##   ceiling_max_m high. A spot with nothing that covers (`VoxelDefs.covers`)
+##   within ceiling_max_m above it is open sky: the fill stops there, and each
+##   gap to the sky is an opening (a gap of up to blocks_per_opening blocks
+##   counts once, a bigger one once per blocks_per_opening blocks).
+## - Classes: none (open sky overhead); covered (a roof overhead); partial (a
+##   roof and walls on 3+ sides); shelter (a closed room with at most
+##   openings_max openings); solid shelter (a shelter whose walls and roof keep
+##   heat in at least solid_min). A room too big or too tall, or with more
+##   openings, falls back to covered or partial.
+## - How well a room keeps heat in: the mean insulation of the blocks walling
+##   and roofing it (blocks.json `insulation`), each placed piece scaled by its
+##   quality and its wood's condition (green wood keeps less), less
+##   opening_cost per opening.
+## - Warmth: covered_c, partial_c, or shelter_c / solid_c scaled by that
+##   insulation. A burning fire inside a closed room adds to it (fire_boost),
+##   spread over the room: a room bigger than heat_easy_m square needs more
+##   fires and warms more slowly. A room warms up over warm_hours and cools
+##   over cool_hours (`step`, per player, in game time).
+## The result is cached per player spot until a block changes.
 
 ## Block's classes, lowest first (Q51).
 const CLASSES := ["none", "covered", "partial", "shelter", "solid_shelter"]
@@ -25,11 +44,6 @@ const EFFECTS := {
 	"shelter": "full weather protection, holds warmth",
 	"solid_shelter": "stronger warmth buffering over a wider range",
 }
-## Block's limits (Q51), in blocks (1 m).
-const SCAN_M := 12          # how far the scan looks for roof and walls (max ceiling)
-const ROOM_MAX_M := 24      # largest sealed room
-const HEAT_EASY_M := 8      # rooms up to this heat normally from one fire
-const OPENINGS_MAX := 3     # 4+ unsealed openings drop out of Shelter
 const CELLAR_DEPTH_M := 5   # below average ground within CELLAR_RADIUS_M
 const CELLAR_RADIUS_M := 32
 const CELLAR_DOORS_MAX := 3
@@ -37,55 +51,269 @@ const SMOKEHOUSE_MIN_M := 4
 const SMOKEHOUSE_MAX_M := 12
 const SMOKEHOUSE_CEILING_M := 8
 const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+const N6 := [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1), Vector3i(0, 1, 0), Vector3i(0, -1, 0)]
+const CACHE_META := "survival_shelter_cache"
+
+
+static func cfg() -> Dictionary:
+	return GameData.survival_cfg("shelter")
 
 
 ## {"class", "name", "effect", "roof_m" (-1 = none), "walls" (0-4),
-##  "next": [String], "cellar": String, "smokehouse": String, "draft": true}
+##  "next": [String], "cellar": String, "smokehouse": String,
+##  "room": {"closed", "cells", "area", "width", "depth", "ceiling",
+##           "openings", "insulation", "too_big"} (closed room only),
+##  "interior": {Vector3i: true} (closed room only)}
 ## pos: the player's feet. with_cellar: also measure the depth below the
 ## ground around (a few dozen column reads; the panel asks, the HUD doesn't).
 static func evaluate(world: VoxelWorld, pos: Vector3, with_cellar := false) -> Dictionary:
+	var c := cfg()
+	var ceil_m := int(c["ceiling_max_m"])
 	var bx := floori(pos.x)
 	var bz := floori(pos.z)
 	var feet := floori(pos.y + 0.05)
 	var head := feet + 1
-	var roof := -1
-	for dy in range(1, SCAN_M + 1):
-		if _solid(world, bx, head + dy, bz):
-			roof = dy + 1
-			break
-	var walls := 0
-	for d in DIRS:
-		for r in range(1, SCAN_M + 1):
-			var x: int = bx + int(d.x) * r
-			var z: int = bz + int(d.y) * r
-			if _solid(world, x, feet, z) or _solid(world, x, head, z):
-				walls += 1
+	var key := [world.get_instance_id(), world.edit_count, bx, feet, bz]
+	var cache: Dictionary = Engine.get_meta(CACHE_META, {})
+	var out: Dictionary
+	if cache.get("key", []) == key:
+		out = (cache["out"] as Dictionary).duplicate()
+	else:
+		var roof := -1
+		for dy in range(1, ceil_m + 1):
+			if _covers(world, bx, head + dy, bz):
+				roof = dy + 1
 				break
-	var cls := "none"
-	if roof > 0:
-		cls = "partial" if walls >= 3 else "covered"
-	var out := {"class": cls, "name": NAMES[cls], "effect": EFFECTS[cls], "roof_m": roof, "walls": walls,
-		"next": next_tier(cls, walls), "draft": true}
+		var walls := 0
+		for d in DIRS:
+			for r in range(1, ceil_m + 1):
+				var x: int = bx + int(d.x) * r
+				var z: int = bz + int(d.y) * r
+				if _seals(world, x, feet, z) or _seals(world, x, head, z):
+					walls += 1
+					break
+		var cls := "none"
+		if roof > 0:
+			cls = "partial" if walls >= 3 else "covered"
+		out = {"class": cls, "roof_m": roof, "walls": walls}
+		if roof > 0 and walls >= 3:
+			var room := room_at(world, Vector3i(bx, feet, bz))
+			if bool(room["closed"]):
+				out["room"] = room
+				out["interior"] = room["interior"]
+				(room as Dictionary).erase("interior")
+				out["class"] = "solid_shelter" if float(room["insulation"]) >= float(c["solid_min"]) else "shelter"
+			else:
+				out["room"] = room
+				(room as Dictionary).erase("interior")
+		Engine.set_meta(CACHE_META, {"key": key, "out": out.duplicate()})
+	var cls2: String = out["class"]
+	out["name"] = NAMES[cls2]
+	out["effect"] = EFFECTS[cls2]
+	out["next"] = next_tier(cls2, int(out["walls"]), out.get("room", {}))
 	if with_cellar:
 		out["cellar"] = cellar_text(world, bx, feet, bz)
 	out["smokehouse"] = smokehouse_text()
 	return out
 
 
+## Flood-fill the room around the block `start` (the player's feet).
+## {"closed": bool, "too_big": bool, "cells", "area", "width", "depth",
+##  "ceiling", "openings", "insulation", "interior": {Vector3i: true}}
+static func room_at(world: VoxelWorld, start: Vector3i) -> Dictionary:
+	var c := cfg()
+	var ceil_m := int(c["ceiling_max_m"])
+	var span := int(c["room_max_m"])
+	var per_open := maxi(1, int(c["blocks_per_opening"]))
+	var limit := span * span * ceil_m
+	if _seals(world, start.x, start.y, start.z):
+		start += Vector3i.UP
+	var interior := {}
+	var sky := {}            # open-sky cells next to the room
+	var queue: Array[Vector3i] = [start]
+	interior[start] = true
+	var lo := start
+	var hi := start
+	var too_big := false
+	var ins_sum := 0.0
+	var ins_n := 0
+	var qi := 0
+	while qi < queue.size():
+		var p: Vector3i = queue[qi]
+		qi += 1
+		for d in N6:
+			var n: Vector3i = p + d
+			if interior.has(n) or sky.has(n):
+				continue
+			if not world.in_bounds_block(n.x, n.y, n.z):
+				if d != Vector3i.DOWN:
+					sky[n] = true
+				continue
+			if _seals(world, n.x, n.y, n.z):
+				if d != Vector3i.DOWN:   # the floor doesn't count as wall or roof
+					ins_sum += block_insulation(world, n)
+					ins_n += 1
+				continue
+			if not _roofed(world, n, ceil_m):
+				sky[n] = true
+				continue
+			interior[n] = true
+			queue.append(n)
+			lo = Vector3i(mini(lo.x, n.x), mini(lo.y, n.y), mini(lo.z, n.z))
+			hi = Vector3i(maxi(hi.x, n.x), maxi(hi.y, n.y), maxi(hi.z, n.z))
+			if hi.x - lo.x + 1 > span or hi.z - lo.z + 1 > span or hi.y - lo.y + 1 > ceil_m or interior.size() > limit:
+				too_big = true
+				break
+		if too_big:
+			break
+	# Openings: groups of open-sky cells touching each other, by size.
+	var openings := 0
+	var seen := {}
+	for s in sky:
+		if seen.has(s):
+			continue
+		var n_cells := 0
+		var stack: Array[Vector3i] = [s]
+		seen[s] = true
+		while not stack.is_empty():
+			var q: Vector3i = stack.pop_back()
+			n_cells += 1
+			for d in N6:
+				var m: Vector3i = q + d
+				if sky.has(m) and not seen.has(m):
+					seen[m] = true
+					stack.append(m)
+		openings += ceili(float(n_cells) / float(per_open))
+	var cols := {}
+	for p in interior:
+		cols[Vector2i(p.x, p.z)] = true
+	var ins := ins_sum / float(ins_n) if ins_n > 0 else 0.0
+	ins = maxf(0.0, ins - float(c["opening_cost"]) * openings)
+	var closed := not too_big and openings <= int(c["openings_max"])
+	return {"closed": closed, "too_big": too_big, "cells": interior.size(), "area": cols.size(),
+		"width": hi.x - lo.x + 1, "depth": hi.z - lo.z + 1, "ceiling": hi.y - lo.y + 1,
+		"openings": openings, "insulation": ins, "interior": interior}
+
+
+## How well the block at b keeps heat in: its type's insulation, scaled by
+## the quality and condition of the piece it was placed from (if any).
+static func block_insulation(world: VoxelWorld, b: Vector3i) -> float:
+	var m := world.get_block(b.x, b.y, b.z)
+	if m == VoxelDefs.SUBDIV:
+		var best := 0.0
+		for cm in world.get_cells(b.x, b.y, b.z):
+			best = maxf(best, VoxelDefs.insulation(cm))
+		return best
+	var v := VoxelDefs.insulation(m)
+	if not VoxelDefs.is_shape(m):
+		return v
+	var at := Shapes.base_block(world, b, m)
+	var d := world.get_block_data(at, Shapes.DATA_KEY)
+	if d.is_empty() or typeof(d[0]) != TYPE_DICTIONARY:
+		return v
+	return v * piece_factor(d[0])
+
+
+## Quality and condition factor of a placed piece's stack.
+static func piece_factor(st: Dictionary) -> float:
+	var c := cfg()
+	var f := lerpf(float(c["quality_min"]), float(c["quality_max"]), clampf(float(st.get("q", 50.0)) / 100.0, 0.0, 1.0))
+	for p in st.get("parts", []):
+		if typeof(p) == TYPE_DICTIONARY and str((p as Dictionary).get("condition", "")) == "green":
+			f *= float(c["green_mult"])
+			break
+	return f
+
+
+## Degrees C the structure adds right now for player pid, before warm-up.
+static func target_c(a: GameAuthority, pid: int) -> float:
+	var c := cfg()
+	var pos: Vector3 = a.players[pid]["pos"]
+	var st := evaluate(a.world, pos)
+	match String(st["class"]):
+		"covered":
+			return float(c["covered_c"])
+		"partial":
+			return float(c["partial_c"])
+		"shelter", "solid_shelter":
+			var room: Dictionary = st["room"]
+			var ins := float(room["insulation"])
+			var base := float(c["solid_c"] if st["class"] == "solid_shelter" else c["shelter_c"]) * ins
+			return base + fire_c(a, st, ins)
+	return 0.0
+
+
+## Extra warmth from fires burning inside a closed room: each fire's heat,
+## times fire_boost and the room's insulation, spread over the room (a room
+## up to heat_easy_m square heats normally from one fire).
+static func fire_c(a: GameAuthority, st: Dictionary, ins: float) -> float:
+	var c := cfg()
+	var interior: Dictionary = st.get("interior", {})
+	var room: Dictionary = st["room"]
+	var easy := float(c["heat_easy_m"]) * float(c["heat_easy_m"])
+	var total := 0.0
+	var pos := Vector3.ZERO
+	for p in interior:
+		pos = Vector3(p) + Vector3(0.5, 0.0, 0.5)
+		break
+	var reach := float(c["room_max_m"])
+	for e in a.entities.near(pos, reach, "fire"):
+		var fp: Vector3 = e["pos"]
+		var fb := Vector3i(floori(fp.x), floori(fp.y + 0.05), floori(fp.z))
+		if not interior.has(fb):
+			continue
+		total += Fires.warmth_at(e, fp + Vector3(1.0, 0.0, 0.0))
+	return total * float(c["fire_boost"]) * ins * minf(1.0, easy / maxf(1.0, float(room["area"])))
+
+
+## Move player pid's room warmth toward the target over dt game hours:
+## warming takes warm_hours (longer in a room bigger than heat_easy_m
+## square), cooling cool_hours. Outside a closed room it follows at once.
+static func step(a: GameAuthority, pid: int, dt: float) -> void:
+	var p: Dictionary = a.players[pid]
+	var target := target_c(a, pid)
+	var cur := float(p.get("room_heat_c", 0.0))
+	var st := evaluate(a.world, p["pos"])
+	if not st.has("interior"):
+		p["room_heat_c"] = target
+		return
+	var c := cfg()
+	var easy := float(c["heat_easy_m"]) * float(c["heat_easy_m"])
+	var tau := float(c["cool_hours"])
+	if target > cur:
+		tau = float(c["warm_hours"]) * maxf(1.0, float((st["room"] as Dictionary)["area"]) / easy)
+	p["room_heat_c"] = target + (cur - target) * exp(-dt / maxf(tau, 0.001))
+
+
+## Warmth source: degrees C the structure adds for player pid now.
+static func warmth_for(a: GameAuthority, pid: int) -> float:
+	return float(a.players[pid].get("room_heat_c", 0.0))
+
+
 ## What the next class up needs, as short lines.
-static func next_tier(cls: String, walls: int) -> Array[String]:
+static func next_tier(cls: String, walls: int, room: Dictionary = {}) -> Array[String]:
+	var c := cfg()
+	var ceil_m := int(c["ceiling_max_m"])
+	var span := int(c["room_max_m"])
+	var easy := int(c["heat_easy_m"])
 	var out: Array[String] = []
 	match cls:
 		"none":
-			out.append("Covered: a roof overhead, no more than %d m up" % SCAN_M)
+			out.append("Covered: a roof overhead, no more than %s up" % Units.length(ceil_m, 0))
 		"covered":
 			out.append("Partial shelter: walls on at least 3 sides (now %d)" % walls)
 		"partial":
-			out.append("Shelter: roof and all 4 walls, every doorway closed by a door and every window by a shutter (%d+ open gaps lose it)" % (OPENINGS_MAX + 1))
-			out.append("Room at most %d x %d, ceiling at most %d m; up to %d x %d heats normally from one fire" % [ROOM_MAX_M, ROOM_MAX_M, SCAN_M, HEAT_EASY_M, HEAT_EASY_M])
-			out.append("Sealed rooms, doors and shutters are worked out with M5 building")
+			out.append("Shelter: a closed room, every doorway shut by a door and every window by a shutter (%d or more open gaps lose it)" % (int(c["openings_max"]) + 1))
+			if not room.is_empty():
+				if bool(room["too_big"]):
+					out.append("This space is too big or too tall to close in")
+				else:
+					out.append("Open gaps here: %d" % int(room["openings"]))
+			out.append("Room at most %s across, ceiling at most %s; up to %s across heats normally from one fire" % [
+				Units.length(span, 0), Units.length(ceil_m, 0), Units.length(easy, 0)])
 		"shelter":
-			out.append("Solid shelter: build it from better materials in good condition")
+			out.append("Solid shelter: walls and roof that keep heat in better (now %d%%, needs %d%%): earth, sod and stone, or pieces of higher quality and seasoned wood" % [
+				roundi(float(room.get("insulation", 0.0)) * 100.0), roundi(float(c["solid_min"]) * 100.0)])
 	return out
 
 
@@ -97,8 +325,8 @@ static func cellar_text(world: VoxelWorld, bx: int, feet: int, bz: int) -> Strin
 
 
 static func smokehouse_text() -> String:
-	return "Smokehouse: room %d x %d to %d x %d, ceiling at most %s, a 3 x 3 x 4 firebox joined by a 1-block opening, a chimney on the far side; beams and cordage to hang food" % [
-		SMOKEHOUSE_MIN_M, SMOKEHOUSE_MIN_M, SMOKEHOUSE_MAX_M, SMOKEHOUSE_MAX_M, Units.length(SMOKEHOUSE_CEILING_M)]
+	return "Smokehouse: room %s to %s square, ceiling at most %s, a firebox joined by a 1-block opening, a chimney on the far side; beams and cordage to hang food" % [
+		Units.length(SMOKEHOUSE_MIN_M, 0), Units.length(SMOKEHOUSE_MAX_M, 0), Units.length(SMOKEHOUSE_CEILING_M)]
 
 
 ## Average surface height (top solid block + 1) on a coarse grid within
@@ -106,9 +334,9 @@ static func smokehouse_text() -> String:
 static func ground_avg(world: VoxelWorld, bx: int, bz: int) -> float:
 	var sum := 0.0
 	var n := 0
-	var step := 8
-	for dz in range(-CELLAR_RADIUS_M, CELLAR_RADIUS_M + 1, step):
-		for dx in range(-CELLAR_RADIUS_M, CELLAR_RADIUS_M + 1, step):
+	var step_m := 8
+	for dz in range(-CELLAR_RADIUS_M, CELLAR_RADIUS_M + 1, step_m):
+		for dx in range(-CELLAR_RADIUS_M, CELLAR_RADIUS_M + 1, step_m):
 			if dx * dx + dz * dz > CELLAR_RADIUS_M * CELLAR_RADIUS_M:
 				continue
 			var x := bx + dx
@@ -120,13 +348,30 @@ static func ground_avg(world: VoxelWorld, bx: int, bz: int) -> float:
 	return sum / float(n) if n > 0 else 0.0
 
 
-static func _solid(world: VoxelWorld, x: int, y: int, z: int) -> bool:
+## Is there something that covers within `up` blocks above b (b excluded)?
+static func _roofed(world: VoxelWorld, b: Vector3i, up: int) -> bool:
+	for dy in range(1, up + 1):
+		if _covers(world, b.x, b.y + dy, b.z):
+			return true
+	return false
+
+
+static func _seals(world: VoxelWorld, x: int, y: int, z: int) -> bool:
+	return _half_cells(world, x, y, z, true)
+
+
+static func _covers(world: VoxelWorld, x: int, y: int, z: int) -> bool:
+	return _half_cells(world, x, y, z, false)
+
+
+## A block counts as sealing (or covering) when its state does; a block
+## built from cells when at least half of it is solid.
+static func _half_cells(world: VoxelWorld, x: int, y: int, z: int, seal: bool) -> bool:
 	if not world.in_bounds_block(x, y, z):
 		return false
 	var m := world.get_block(x, y, z)
 	if m != VoxelDefs.SUBDIV:
-		return VoxelDefs.solid(m)
-	# A block built from cells counts when at least half of it is solid.
+		return VoxelDefs.seals(m) if seal else VoxelDefs.covers(m)
 	var n := 0
 	for c in world.get_cells(x, y, z):
 		if VoxelDefs.solid(c):
