@@ -1197,7 +1197,7 @@ static func voxel_id(const_name: String) -> int:
 
 ## Color for an item (from items.json), or white if it doesn't have one.
 static func color(item_id: String) -> Color:
-	var d := _db()["items"].get(item_id, {})
+	var d: Dictionary = _db()["items"].get(item_id, {})
 	var look = d.get("look", {})
 	if look.is_empty():
 		return Color.WHITE
