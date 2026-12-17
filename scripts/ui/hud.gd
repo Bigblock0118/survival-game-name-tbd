@@ -11,6 +11,7 @@ signal save_pressed
 signal load_pressed
 signal quit_pressed
 signal coop_pressed
+signal world_pause_pressed
 
 const HELP := """## Moving and your kit
 Move        WASD, Space jump, Shift sprint, V fly
@@ -135,6 +136,8 @@ var _perf: Label
 var _help: PanelContainer
 var _loading: Label
 var _pause: PanelContainer
+var _world_pause_btn: Button
+var _world_pause_note: Label
 var _messages: Array = []    # [Label, time_left]
 var _air: Label
 var _shelter: Label   # structure class where the player stands (Shelters)
@@ -183,6 +186,12 @@ func _init() -> void:
 	_loading.set_anchors_preset(Control.PRESET_CENTER)
 	_loading.position = Vector2(-200, -20)
 	_loading.visible = false
+	_world_pause_note = _label(_root, 22)
+	_world_pause_note.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_world_pause_note.position = Vector2(-260, 90)
+	_world_pause_note.custom_minimum_size = Vector2(520, 0)
+	_world_pause_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_world_pause_note.visible = false
 	_build_pause()
 
 
@@ -472,6 +481,13 @@ func _build_pause() -> void:
 		b.text = pair[0]
 		b.pressed.connect(pair[1].emit)
 		box.add_child(b)
+		if pair[0] == "Co-op...":
+			# Host only, while hosting (Block, question 88).
+			_world_pause_btn = Button.new()
+			_world_pause_btn.text = "Pause for everyone"
+			_world_pause_btn.pressed.connect(world_pause_pressed.emit)
+			_world_pause_btn.visible = false
+			box.add_child(_world_pause_btn)
 		if pair[0] == "Resume":
 			# Player setting, kept in user://settings.cfg (see Units).
 			var u := Button.new()
@@ -595,6 +611,19 @@ func set_perf(text: String) -> void:
 
 func set_paused(p: bool) -> void:
 	_pause.visible = p
+
+
+## Co-op: `hosting` shows the host's "Pause for everyone" button; `note` is
+## the notice everyone sees while the host has the world paused.
+func set_world_pause(hosting: bool, paused: bool, note: String) -> void:
+	_world_pause_btn.visible = hosting
+	_world_pause_btn.text = "Resume for everyone" if paused else "Pause for everyone"
+	_world_pause_note.text = note
+	_world_pause_note.visible = note != ""
+
+
+func world_pause_note() -> String:
+	return _world_pause_note.text if _world_pause_note.visible else ""
 
 
 ## Clock text, and the hour of day (0-24) for the day bar under it.
