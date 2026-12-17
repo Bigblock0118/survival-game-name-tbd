@@ -119,6 +119,7 @@ func refresh(inv: Dictionary, body := "male", totals := "") -> void:
 		_body_pick.select(bi)
 	var worn := Inventory.worn_ids(inv)
 	worn["hangs"] = Belt.hung_ids(inv)
+	worn["mats"] = Clothing.worn_materials(inv)
 	var key := str(worn) + body
 	if key == _worn_key:
 		return

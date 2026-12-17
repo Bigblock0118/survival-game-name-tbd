@@ -17,6 +17,10 @@ var water_dist := PackedFloat32Array()
 ## Generator current per column in m/s (x, z): the river and streams flow
 ## downhill, ponds and dry ground are still. Read by swimming and the water shader.
 var water_flow := PackedVector2Array()
+## Generator soil per column, 3 bytes each: the top soil block as generated
+## (0 = bare rock), its depth in blocks, and the hill share (0-255). Soil
+## reads its traits from these (Block, Q54); never saved, always regenerated.
+var soil_ground := PackedByteArray()
 ## Springs where streams rise (water surface position), from the generator.
 var springs := PackedVector3Array()
 var generated_entities: Array = []       # entity dictionaries produced by the generator

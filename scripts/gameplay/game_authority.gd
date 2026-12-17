@@ -128,9 +128,11 @@ func load_speed_factor(pid: int) -> float:
 
 
 ## Movement speed multiplier: carried weight times the body's state times
-## worn clothing (Clothing.mobility).
+## worn clothing (Clothing.mobility) times the ground underfoot (trails and
+## tall grass, Trails.ground_speed).
 func speed_factor(pid: int) -> float:
-	return load_speed_factor(pid) * Survival.speed_mult(vitals(pid)) * Clothing.mobility(Inventory.worn_stacks(inventory(pid)))
+	return load_speed_factor(pid) * Survival.speed_mult(vitals(pid)) * Clothing.mobility(Inventory.worn_stacks(inventory(pid))) \
+		* Trails.ground_speed(self, players[pid]["pos"])
 
 
 ## The player's body ("male" or "female", PlayerModel.BODIES; Block, Q62).
@@ -639,6 +641,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		if fe.get("type", "") == "woodpile":
 			return Woodpiles.add(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "vessel":
+			if WaterContainers.holds_water(item) and not HotStones.is_vessel_item(item):
+				return HotStones.pour(self, pid, int(target["id"]), fe, addr)
 			return HotStones.add_food(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "rack":
 			return DryingRacks.add(self, pid, int(target["id"]), fe, addr)
@@ -646,6 +650,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 			return Storage.put(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "mortar":
 			return Mortars.add(self, pid, int(target["id"]), fe, addr)
+		if fe.get("type", "") == "trap" and Traps.is_lure(item):
+			return Traps.lure(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "beehive" and item == "beeswax":
 			return Bees.bait(self, pid, int(target["id"]), fe, addr)
 	if Traps.is_trap_item(item):
@@ -662,6 +668,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return DryingRacks.set_up(self, pid, addr, target)
 	if Storage.is_placeable(item):
 		return Storage.set_down(self, pid, addr, target)
+	if HotStones.is_pit_liner(item):
+		return HotStones.set_down(self, pid, addr, target)
 	if WaterContainers.holds_water(item):
 		if target.get("kind", "") == "water":
 			if HotStones.is_vessel_item(item) and WaterContainers.water_l(st) >= WaterContainers.capacity(item) - 0.001:

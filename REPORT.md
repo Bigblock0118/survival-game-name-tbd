@@ -181,6 +181,17 @@ Block's species list for M4.1 (ROADMAP, "Wild animals"), on main (PR 93):
 - **Traps:** fish traps, nets and gorge lines catch the new fish; snares and deadfalls sometimes a fox; pit traps deer and boar. The fox raids food stores at night.
 - **Checks changed on purpose:** the fish-trap and pit-trap checks accept any species the trap can catch, and the raider check accepts the fox. 16 new smoke checks (`_test_m41_species`). Smoke 1345 / 0, boot test clean. No save version change.
 
+## Also in this build: M4.1 leftovers (first draft)
+
+Block chose (2026-12-17) to build every proposed leftover but beaver dams, which wait for world generation phase 2. Details in ROADMAP, "Where M4.1 stands".
+
+- **Clothing from the new furs and leather:** fur cloak, mitts and foot wraps from beaver or fox fur; a fur hat; a leather tunic, leggings and moccasins from deer or boar leather, each drawn in its own material's colour.
+- **Antler, tusks, castoreum, down:** an antler soft hammer (fewer knapping fractures), an antler-tipped pressure flaker, a barbed harpoon, a tusk scraper, castoreum as a scent lure on snares and deadfalls, and down as a warmer clothing stuffing.
+- **Woven reed mat** (warmer bedding) and **withy pack basket** (worn, 8 slots).
+- **Wet fur and leather:** garments keep their own wetness and dry fastest on a rack by a fire.
+- **Hide-lined boiling pit** (20 l, pegged into a dug pit, filled by pouring) and **drive fences** (deer and boar won't cross; two arms meeting at a pit trap catch them 4x as often).
+- No save version change (new stack and entity keys are optional). New smoke checks in `_test_m41_clothes`, `_test_m41_antler_and_more` and `_test_m41_camp_and_drive`.
+
 ## Also in this build: co-op for the M6 playtest (first draft)
 
 Asked for by Block (2026-12-16): a minimal listen-server co-op for 2–4 players. The host opens Esc → Co-op... → "Host this game" (port 7777); others enter the host's address and their name and press "Join", which restarts into the host's world. Command line: `godot --path . -- --host`, or `-- --join=192.168.1.20 --name=Kyle`.

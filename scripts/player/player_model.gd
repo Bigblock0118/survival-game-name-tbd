@@ -12,6 +12,8 @@ extends RefCounted
 ##
 ## worn: slot -> item id (Block's wear slots: hat, face, shirt, jacket, belt,
 ## pants, gloves, shoes, back). Items without a worn model are skipped.
+## worn["mats"] (optional, Clothing.worn_materials): slot -> the material of
+## the piece's main part, so a cloak of beaver fur looks like beaver.
 ## The starting clothes are simple rough fibre (decided by Block): a tunic,
 ## leggings and foot wraps, worn items like any other (Inventory.create puts
 ## them on). Under everything the body has a plain fibre loincloth.
@@ -35,22 +37,36 @@ const FIBRE := ["surface.rough_fibre", Color(0.54, 0.49, 0.38), Color(1, 1, 1)]
 const FIBRE_DARK := ["surface.rough_fibre", Color(0.45, 0.4, 0.31), Color(0.84, 0.82, 0.78)]
 const FUR_WOLF := ["surface.fur_wolf", Color(0.46, 0.43, 0.38), Color(1, 1, 1)]
 const FUR_HARE := ["surface.fur_hare", Color(0.6, 0.52, 0.42), Color(1, 1, 1)]
+## Fur and leather looks by hide material (M4.1 leftovers): the same fur and
+## hide layers, tinted per species like AnimalModels.
+const FUR_LOOKS := {
+	"wolf_hide": FUR_WOLF,
+	"hare_hide": FUR_HARE,
+	"beaver_hide": ["surface.fur_hare", Color(0.36, 0.26, 0.18), Color(0.62, 0.46, 0.36)],
+	"fox_hide": ["surface.fur_hare", Color(0.62, 0.36, 0.18), Color(1.35, 0.78, 0.45)],
+}
+const LEATHER_LOOKS := {
+	"deer_hide": ["surface.hide", Color(0.62, 0.48, 0.33), Color(1.02, 0.92, 0.8)],
+	"boar_hide": ["surface.hide", Color(0.48, 0.37, 0.27), Color(0.8, 0.7, 0.6)],
+}
 const EYES := ["", Color(0.12, 0.1, 0.09), Color(1, 1, 1)]
 const CORD := HeldModels.CORD
 const WOOD := HeldModels.PEELED
 const BIRCH := HeldModels.BIRCH
 const GRASS := ["detail.fibre", Color(0.6, 0.57, 0.36), Color(0.76, 0.72, 0.46)]
+const WITHY := ["surface.weave", Color(0.5, 0.42, 0.28), Color(1, 1, 1)]
 const GRASS_COIL := ["detail.fibre", Color(0.66, 0.6, 0.38), Color(0.84, 0.76, 0.5)]
 
 ## Worn items that have a model, by slot.
 const MODELS := {
-	"back": ["bark_basket", "grass_basket", "storage_basket", "pack_frame"],
+	"back": ["bark_basket", "grass_basket", "storage_basket", "pack_frame", "withy_pack_basket"],
 	"belt": ["belt", "cord_belt", "leather_belt"],
-	"shirt": ["rough_fibre_tunic"],
-	"pants": ["rough_fibre_leggings"],
+	"shirt": ["rough_fibre_tunic", "leather_tunic"],
+	"pants": ["rough_fibre_leggings", "leather_leggings"],
 	"jacket": ["fur_cloak"],
-	"shoes": ["rough_fibre_wraps", "foot_wraps"],
+	"shoes": ["rough_fibre_wraps", "foot_wraps", "moccasins"],
 	"gloves": ["fur_mitts"],
+	"hat": ["fur_hat"],
 }
 
 
@@ -81,6 +97,7 @@ static func build(worn: Dictionary, mat: Callable = Callable(), body := "male") 
 		_bra(torso, mat, str(worn.get("shirt", "")) == "")
 	# Inner layers first, so the order of `worn` doesn't matter.
 	var order := ["pants", "shirt", "shoes", "gloves", "belt", "jacket", "back", "hat", "face"]
+	var mats: Dictionary = worn.get("mats", {})
 	for slot in order:
 		if not worn.has(slot):
 			continue
@@ -91,9 +108,13 @@ static func build(worn: Dictionary, mat: Callable = Callable(), body := "male") 
 			"shirt":
 				if id == "rough_fibre_tunic":
 					_fibre_tunic(hips, torso, mat, female)
+				elif id == "leather_tunic":
+					_leather_tunic(hips, torso, mat, female, leather_look(str(mats.get(slot, ""))))
 			"pants":
 				if id == "rough_fibre_leggings":
 					_fibre_leggings(hips, mat)
+				elif id == "leather_leggings":
+					_leggings(hips, mat.call(leather_look(str(mats.get(slot, "")))))
 			"back":
 				_back_item(torso, id, mat)
 			"belt":
@@ -101,16 +122,31 @@ static func build(worn: Dictionary, mat: Callable = Callable(), body := "male") 
 				_belt(hips, mat, id, hung)
 			"jacket":
 				if id == "fur_cloak":
-					_fur_cloak(torso, mat)
+					_fur_cloak(torso, mat, fur_look(str(mats.get(slot, "")), FUR_WOLF))
 			"shoes":
 				if id == "foot_wraps":
-					_fur_foot_wraps(hips, mat)
+					_fur_foot_wraps(hips, mat, fur_look(str(mats.get(slot, "")), FUR_HARE))
 				elif id == "rough_fibre_wraps":
 					_fibre_wraps(hips, mat)
+				elif id == "moccasins":
+					_moccasins(hips, mat, leather_look(str(mats.get(slot, ""))))
 			"gloves":
 				if id == "fur_mitts":
-					_fur_mitts(torso, mat)
+					_fur_mitts(torso, mat, fur_look(str(mats.get(slot, "")), FUR_HARE))
+			"hat":
+				if id == "fur_hat":
+					_fur_hat(torso, mat, fur_look(str(mats.get(slot, "")), FUR_LOOKS["beaver_hide"]))
 	return root
+
+
+## The fur look for a hide material (fallback when unknown or not given).
+static func fur_look(material_id: String, fallback: Array) -> Array:
+	return FUR_LOOKS.get(material_id, fallback)
+
+
+## The leather look for a hide material (deer by default).
+static func leather_look(material_id: String) -> Array:
+	return LEATHER_LOOKS.get(material_id, LEATHER_LOOKS["deer_hide"])
 
 
 ## A material for a look, textured from the shared array when the layer exists.
@@ -274,7 +310,11 @@ static func _fibre_tunic(hips: Node3D, torso: Node3D, mat: Callable, female := f
 
 ## Rough fibre starting leggings.
 static func _fibre_leggings(hips: Node3D, mat: Callable) -> void:
-	var dark: Material = mat.call(FIBRE_DARK)
+	_leggings(hips, mat.call(FIBRE_DARK))
+
+
+## Leggings from the waist to the ankle in one material (fibre or leather).
+static func _leggings(hips: Node3D, dark: Material) -> void:
 	var female := str(hips.get_parent().get_meta("body", "male")) == "female"
 	var p: Vector3 = _dims(female)["pelvis"]
 	_box(hips, Vector3(0, -0.02, 0), Vector3(p.x + 0.02, 0.19, p.z + 0.02), dark)
@@ -300,12 +340,16 @@ static func _back_item(torso: Node3D, id: String, mat: Callable) -> void:
 	var back := _pivot(torso, "back_item", Vector3(0, 0.0, -0.11))
 	var cord: Material = mat.call(CORD)
 	match id:
-		"bark_basket", "grass_basket", "storage_basket":
+		"bark_basket", "grass_basket", "storage_basket", "withy_pack_basket":
 			var look := ["bark.birch", Color(0.82, 0.8, 0.74), Color(0.72, 0.7, 0.65)]
 			var sz := Vector3(0.3, 0.38, 0.24)
 			var y0 := 0.08
 			if id == "grass_basket":
 				look = GRASS
+			elif id == "withy_pack_basket":
+				look = WITHY
+				sz = Vector3(0.34, 0.48, 0.28)
+				y0 = 0.0
 			elif id == "storage_basket":
 				look = GRASS_COIL
 				sz = Vector3(0.36, 0.48, 0.3)
@@ -376,8 +420,8 @@ static func _belt(hips: Node3D, mat: Callable, id := "belt", hung: Array = []) -
 
 ## Fur cloak: a wolf-fur cape from the shoulders to mid-thigh, open at the
 ## front, tied at the neck with a thong.
-static func _fur_cloak(torso: Node3D, mat: Callable) -> void:
-	var fur: Material = mat.call(FUR_WOLF)
+static func _fur_cloak(torso: Node3D, mat: Callable, look: Array = FUR_WOLF) -> void:
+	var fur: Material = mat.call(look)
 	var cloak := _pivot(torso, "cloak", Vector3.ZERO)
 	_box(cloak, Vector3(0, 0.06, -0.15), Vector3(0.48, 0.84, 0.05), fur)          # back panel
 	for sx: float in [-1.0, 1.0]:
@@ -391,8 +435,8 @@ static func _fur_cloak(torso: Node3D, mat: Callable) -> void:
 
 
 ## Foot wraps: bulky hare-fur bundles round each foot and ankle, laced.
-static func _fur_foot_wraps(hips: Node3D, mat: Callable) -> void:
-	var fur: Material = mat.call(FUR_HARE)
+static func _fur_foot_wraps(hips: Node3D, mat: Callable, look: Array = FUR_HARE) -> void:
+	var fur: Material = mat.call(look)
 	var lace: Material = mat.call(HIDE_DARK)
 	for side in ["l", "r"]:
 		var kn: Node3D = hips.get_node("hip_%s/knee_%s" % [side, side])
@@ -404,11 +448,58 @@ static func _fur_foot_wraps(hips: Node3D, mat: Callable) -> void:
 
 
 ## Mitts: hare-fur mittens with a separate thumb and a fur cuff at the wrist.
-static func _fur_mitts(torso: Node3D, mat: Callable) -> void:
-	var fur: Material = mat.call(FUR_HARE)
+static func _fur_mitts(torso: Node3D, mat: Callable, look: Array = FUR_HARE) -> void:
+	var fur: Material = mat.call(look)
 	for side in ["l", "r"]:
 		var el: Node3D = torso.get_node("shoulder_%s/elbow_%s" % [side, side])
 		var mitt := _pivot(el, "mitt", Vector3.ZERO)
 		_box(mitt, Vector3(0, -0.235, 0), Vector3(0.125, 0.07, 0.125), fur)   # cuff
 		_box(mitt, Vector3(0, -0.32, 0.005), Vector3(0.105, 0.12, 0.09), fur)
 		_box(mitt, Vector3(0, -0.29, 0.06), Vector3(0.04, 0.06, 0.04), fur)   # thumb
+
+
+# --- leather and the new furs (M4.1 leftovers) ---------------------------------------
+
+## Leather tunic: to mid-thigh with sleeves to the wrist, laced at the
+## throat, a thong round the waist.
+static func _leather_tunic(hips: Node3D, torso: Node3D, mat: Callable, female: bool, look: Array) -> void:
+	var hide: Material = mat.call(look)
+	var lace: Material = mat.call(HIDE_DARK)
+	var tunic := _pivot(torso, "leather_tunic", Vector3.ZERO)
+	if female:
+		_box(tunic, Vector3(0, 0.27, 0), Vector3(0.365, 0.45, 0.235), hide)
+		_box(tunic, Vector3(0, 0.31, 0.12), Vector3(0.275, 0.125, 0.065), hide)
+	else:
+		_box(tunic, Vector3(0, 0.265, 0), Vector3(0.405, 0.435, 0.245), hide)
+	var p: Vector3 = _dims(female)["pelvis"]
+	_box(hips, Vector3(0, -0.1, 0), Vector3(p.x + 0.055, 0.4, p.z + 0.05), hide)   # skirt to mid-thigh
+	_box(hips, Vector3(0, 0.08, 0), Vector3(p.x + 0.07, 0.026, p.z + 0.064), lace)   # waist thong
+	_box(tunic, Vector3(0, 0.43, 0.125), Vector3(0.012, 0.07, 0.01), lace)   # throat lacing
+	_box(tunic, Vector3(0, 0.45, 0.127), Vector3(0.05, 0.012, 0.01), lace)
+	for side in ["l", "r"]:
+		var sh: Node3D = torso.get_node("shoulder_" + side)
+		_box(sh, Vector3(0, -0.13, 0), Vector3(0.128, 0.33, 0.128), hide)
+		var el: Node3D = sh.get_node("elbow_" + side)
+		_box(el, Vector3(0, -0.12, 0), Vector3(0.118, 0.25, 0.118), hide)
+
+
+## Moccasins: soft leather shoes round the foot, with a cuff tied at the
+## ankle.
+static func _moccasins(hips: Node3D, mat: Callable, look: Array) -> void:
+	var hide: Material = mat.call(look)
+	var lace: Material = mat.call(HIDE_DARK)
+	for side in ["l", "r"]:
+		var kn: Node3D = hips.get_node("hip_%s/knee_%s" % [side, side])
+		var shoe := _pivot(kn, "moccasin", Vector3.ZERO)
+		_box(shoe, Vector3(0, -0.443, 0.04), Vector3(0.145, 0.08, 0.265), hide)
+		_box(shoe, Vector3(0, -0.37, 0), Vector3(0.145, 0.1, 0.145), hide)   # cuff
+		_box(shoe, Vector3(0, -0.35, 0), Vector3(0.151, 0.016, 0.151), lace)
+
+
+## Fur hat: a fur cap over the crown with a thick rolled brim.
+static func _fur_hat(torso: Node3D, mat: Callable, look: Array) -> void:
+	var neck: Node3D = torso.get_node("neck")
+	var fur: Material = mat.call(look)
+	var hat := _pivot(neck, "fur_hat", Vector3.ZERO)
+	_box(hat, Vector3(0, 0.325, -0.005), Vector3(0.25, 0.1, 0.265), fur)
+	_box(hat, Vector3(0, 0.27, -0.005), Vector3(0.27, 0.06, 0.285), fur)   # brim
