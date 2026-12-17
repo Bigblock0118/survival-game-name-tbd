@@ -7,7 +7,10 @@ extends RefCounted
 ##   comfort_c  degrees less warmth needed at quality 100 (less at lower quality)
 ##   wet_keep   share of that warmth untreated fur keeps when soaked (Block:
 ##              wet fur keeps you less warm)
-##   stuffed_c  extra degrees when stuffed with grass (Block's grass uses)
+##   stuffed_c  extra degrees when stuffed with grass (Block's grass uses);
+##              stuffed with down instead (stack flag "down", M4.1 leftovers)
+##              it gives DOWN_MULT times as much but keeps only DOWN_WET_KEEP
+##              of it when soaked
 ## A stack marked "treated" (fur treated with fat or beeswax, M4.1 batch 5)
 ## keeps treated_keep of its warmth when wet instead. The worn area itself
 ## (the equipment screen) is built by the HUD thread and passes the worn
@@ -15,6 +18,8 @@ extends RefCounted
 
 const Q_FLOOR := 0.6        ## share of the warmth a quality-0 piece still gives
 const TREATED_KEEP := 0.8
+const DOWN_MULT := 1.6
+const DOWN_WET_KEEP := 0.2
 
 
 static func is_clothing(item_id: String) -> bool:
@@ -31,15 +36,20 @@ static func warmth(st: Dictionary, wet: float) -> float:
 	if d.is_empty():
 		return 0.0
 	var c := float(d.get("comfort_c", 0.0))
-	if bool(st.get("stuffed", false)):
-		c += float(d.get("stuffed_c", 0.0))
+	var keep := TREATED_KEEP if bool(st.get("treated", false)) else float(d.get("wet_keep", 1.0))
+	var stuff := 0.0
+	var stuff_keep := keep
+	if bool(st.get("down", false)):
+		stuff = float(d.get("stuffed_c", 0.0)) * DOWN_MULT
+		stuff_keep = DOWN_WET_KEEP
+	elif bool(st.get("stuffed", false)):
+		stuff = float(d.get("stuffed_c", 0.0))
 	var q := float(st.get("q", 50.0))
 	if q < 0.0:
 		q = 50.0
-	c *= lerpf(Q_FLOOR, 1.0, clampf(q, 0.0, 100.0) / 100.0)
-	c *= condition_mult(st)
-	var keep := TREATED_KEEP if bool(st.get("treated", false)) else float(d.get("wet_keep", 1.0))
-	return c * lerpf(1.0, keep, clampf(wet, 0.0, 100.0) / 100.0)
+	var m := lerpf(Q_FLOOR, 1.0, clampf(q, 0.0, 100.0) / 100.0) * condition_mult(st)
+	var w := clampf(wet, 0.0, 100.0) / 100.0
+	return m * (c * lerpf(1.0, keep, w) + stuff * lerpf(1.0, stuff_keep, w))
 
 
 ## The shift (<= 0) to add to the comfort temperature for these worn stacks.

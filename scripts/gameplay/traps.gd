@@ -10,7 +10,7 @@ extends RefCounted
 ##
 ## Entity: {"type": "trap", "kind", "pos", "stack" (the trap item),
 ## "kept" (stacks given back with it), "rolled_h", "catch" (species or ""),
-## "caught_h"}.
+## "caught_h", "lure" and "lure_until_h" while a scent lure works}.
 
 const SALT := 4471
 
@@ -140,6 +140,8 @@ static func lives_here(a: GameAuthority, species: String, pos: Vector3) -> bool:
 		return trees == 0
 	if hab == "forest":
 		return trees >= 2
+	if hab == "shore":
+		return Animals.water_m(a, pos.x, pos.z) <= float(Animals.cfg("spawn").get("shore_m", 4.0))
 	return true
 
 
@@ -154,11 +156,12 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 		e["rolled_h"] = float(e["rolled_h"]) + 1.0
 		var hour := int(floor(float(e["rolled_h"])))
 		var k := 0
-		for sp in catch:
+		var odds := lured_catch(e, catch)
+		for sp in odds:
 			k += 1
 			if not Animals.active(sp, fmod(float(hour), 24.0)) or not lives_here(a, sp, e["pos"]):
 				continue
-			if WorldGenerator.hash3(id, hour, k, SALT) < float(catch[sp]):
+			if WorldGenerator.hash3(id, hour, k, SALT) < float(odds[sp]):
 				e["catch"] = sp
 				e["caught_h"] = float(e["rolled_h"])
 				changed = true
@@ -166,6 +169,55 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 		if changed:
 			break
 	return changed
+
+
+# --- scent lures (M4.1 leftovers, decided by Block 2026-12-17) -------------------
+
+static func lure_cfg(item_id: String) -> Dictionary:
+	return (GameData.animals_cfg("lures") as Dictionary).get(item_id, {})
+
+
+static func is_lure(item_id: String) -> bool:
+	return not lure_cfg(item_id).is_empty()
+
+
+## The catch chances while a lure works (from rolled_h): mult raises
+## species already caught there, adds brings in new ones.
+static func lured_catch(e: Dictionary, catch: Dictionary) -> Dictionary:
+	var lc := lure_cfg(str(e.get("lure", "")))
+	if lc.is_empty() or float(e["rolled_h"]) > float(e.get("lure_until_h", -1.0)):
+		return catch
+	var out := catch.duplicate()
+	var mult: Dictionary = lc.get("mult", {})
+	for sp in out:
+		out[sp] = float(out[sp]) * float(mult.get(sp, 1.0))
+	var adds: Dictionary = lc.get("adds", {})
+	for sp in adds:
+		if not out.has(sp):
+			out[sp] = float(adds[sp])
+	return out
+
+
+## Right-click a lure onto a set land trap: it draws animals for a few days.
+static func lure(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
+	var inv := a.inventory(pid)
+	var st = Inventory.get_slot(inv, addr)
+	if st == null or not is_lure(st["item"]):
+		return a._fail(pid, "")
+	var lc := lure_cfg(st["item"])
+	var nm := ItemDefs.item_name(e["kind"]).to_lower()
+	if not (lc.get("traps", []) as Array).has(e["kind"]):
+		return a._fail(pid, "%s works on a snare or deadfall on land, not on the %s." % [ItemDefs.item_name(st["item"]), nm])
+	if not a._in_reach(pid, e["pos"]):
+		return a._fail(pid, "Too far away.")
+	Inventory.remove(inv, addr, 1)
+	a.inventory_changed.emit(pid)
+	e["lure"] = st["item"]
+	e["lure_until_h"] = a.clock.hours + float(lc.get("hours", 72.0))
+	a.entities.changed(id)
+	a.feedback.emit(pid, "You smear the %s on the %s: its scent draws foxes, wolves and beavers for about %d game days." % [
+		ItemDefs.item_name(st["item"]).to_lower().get_slice(" (", 0), nm, int(round(float(lc.get("hours", 72.0)) / 24.0))])
+	return {"ok": true, "action": "lure", "id": id}
 
 
 ## How many animals this catch brings (the kind's 'count' range, fixed by

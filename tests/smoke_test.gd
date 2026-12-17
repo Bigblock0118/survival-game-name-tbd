@@ -112,6 +112,7 @@ func _run() -> void:
 	_test_m41_bows(_find_flat_site(300, 300))
 	_test_m41_net_and_pit(_find_flat_site(312, 288))
 	_test_m41_clothes(_find_flat_site(330, 240))
+	_test_m41_antler_and_more(_find_flat_site(330, 240))
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_swimming()
@@ -8280,6 +8281,87 @@ func _test_m41_clothes(site: Vector3i) -> void:
 	check(PlayerModel.has_model("leather_leggings") and PlayerModel.fur_look("fox_hide", PlayerModel.FUR_WOLF) != PlayerModel.FUR_WOLF,
 		"leggings have a model and fox fur has its own look")
 	body.free()
+	_clear_inv()
+	_put_player(saved_pos)
+	authority.survival_frozen = false
+
+
+func _gives_of(sp: String) -> Dictionary:
+	var out := {}
+	for stp in Butchery.carcass_cfg(sp)["steps"]:
+		for g in stp["gives"]:
+			out[str(g[0])] = int(out.get(str(g[0]), 0)) + int(g[1])
+	return out
+
+
+func _test_m41_antler_and_more(site: Vector3i) -> void:
+	print("-- M4.1 leftovers: antler, boar tusks, castoreum, down")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the antler tests")
+	var saved_pos: Vector3 = authority.players[1]["pos"]
+	authority.survival_frozen = true
+	_stand(Vector3(site.x + 0.5, site.y + 1, site.z + 1.5))
+	check(_gives_of("boar").get("boar_tusk", 0) == 2 and _gives_of("beaver").get("castoreum", 0) == 1
+		and _gives_of("duck").get("down", 0) > 0 and _gives_of("goose").get("down", 0) > _gives_of("duck").get("down", 0),
+		"a boar gives 2 tusks, a beaver castoreum, ducks and geese down")
+	# Antler: a hammer and two tines; the billet knaps with fewer fractures.
+	var bil := Crafting.output_stack({"src": Quality.make_stack("antler"), "recipe": "antler_hammer", "taken": {}, "surface": "stone"}, {}, "chert_flake", 50.0)
+	check(bil.get("item", "") == "antler_hammer" and GameData.recipe("antler_hammer").get("also", {}).get("antler_tine", 0) == 2,
+		"an antler is cut into a hammer and 2 tines")
+	var wp := _nodule_wp("sound", "hand_axe", 901)
+	wp["flaws"] = []
+	var hard := Crafting.fracture_at(wp, 3, 0, 50.0, 0.0, "hammerstone")
+	var soft := Crafting.fracture_at(wp, 3, 0, 50.0, 0.0, "antler_hammer")
+	check(hard > 0.0 and _approx(soft, hard * 0.6, 0.001), "the antler hammer knaps with fewer fractures than a hammerstone (%.3f vs %.3f)" % [soft, hard])
+	check(Crafting.tool_ok(GameData.recipe("hand_axe"), "antler_hammer"), "the antler hammer works as a knapping hammer")
+	var bone_fl := Crafting.output_stack({"src": Quality.make_stack("bone"), "recipe": "pressure_flaker", "taken": {}, "surface": "stone"}, {}, "chert_flake", 50.0)
+	var ant_fl := Crafting.output_stack({"src": Quality.make_stack("antler_tine"), "recipe": "antler_flaker", "taken": {}, "surface": "stone"}, {}, "chert_flake", 50.0)
+	check(ant_fl.get("item", "") == "pressure_flaker" and float(ant_fl["q"]) > float(bone_fl["q"]),
+		"an antler-tipped pressure flaker comes out better than a bone one (%.0f vs %.0f)" % [float(ant_fl["q"]), float(bone_fl["q"])])
+	# A barbed harpoon: better at fish than the leister, and it can be thrown.
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("pole", 1))
+	authority.give_stack(1, Quality.make_stack("barbed_point", 1))
+	authority.give_stack(1, Quality.make_stack("cordage", 2))
+	var hr := _work_with(_lay_and_choose("pole", "harpoon", site + Vector3i(0, 0, 2)), {})
+	check(hr.get("completed", false) and hr.get("output", {}).get("item", "") == "harpoon" and authority.count_item(1, "barbed_point") == 0,
+		"a pole, a barbed antler point and cordage make a harpoon")
+	var htd := ToolDefs.tool_data("harpoon")
+	check(float(htd["strike"]["fish_mult"]) > float(ToolDefs.tool_data("leister")["strike"]["fish_mult"]) and Hunting.can_throw("harpoon") and HeldModels.has_model("harpoon"),
+		"the barbed harpoon holds fish better than the leister and can be thrown")
+	# Tusk scraper: fleshes hides faster than stone.
+	var ts := Crafting.output_stack({"src": Quality.make_stack("boar_tusk"), "recipe": "tusk_scraper", "taken": {}, "surface": "stone"}, {}, "chert_flake", 50.0)
+	check(ts.get("item", "") == "tusk_scraper" and Crafting.strike_seconds({"tool": "scrape", "seconds": 1.0}, "tusk_scraper", 50.0) < Crafting.strike_seconds({"tool": "scrape", "seconds": 1.0}, "scraper", 50.0),
+		"a split boar tusk makes a scraper that fleshes hides faster")
+	# Castoreum on a snare draws foxes (and beavers by water) for a few days.
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("castoreum", 1))
+	_select("castoreum")
+	var tpos := Vector3(site.x + 0.5, site.y + 1, site.z + 2.5)
+	var tid := entities.add({"type": "trap", "kind": "snare", "pos": tpos, "stack": Quality.make_stack("snare"), "kept": [],
+		"rolled_h": clock.hours, "catch": "", "caught_h": -1.0}, true)
+	var lr := authority.request_place(1, "", {"kind": "entity", "id": tid})
+	var te := entities.get_entity(tid)
+	check(lr.get("action", "") == "lure" and authority.count_item(1, "castoreum") == 0 and te.get("lure", "") == "castoreum", "castoreum smeared on a snare lures it")
+	var base: Dictionary = Traps.kind_cfg("snare")["catch"]
+	var lured := Traps.lured_catch(te, base)
+	check(_approx(float(lured["fox"]), float(base["fox"]) * 3.0, 0.0001) and lured.has("beaver") and not base.has("beaver"),
+		"a lured snare catches foxes 3x as often, and beavers too")
+	var old := te.duplicate(true)
+	old["rolled_h"] = float(te["lure_until_h"]) + 1.0
+	check(_approx(float(Traps.lured_catch(old, base)["fox"]), float(base["fox"]), 0.0001), "the scent wears off after a few days")
+	entities.remove(tid)
+	# Down stuffing: warmer than grass dry, worse when soaked.
+	var grass := Quality.make_stack("foot_wraps")
+	grass["q"] = 50.0
+	grass["stuffed"] = true
+	var downy := grass.duplicate(true)
+	downy.erase("stuffed")
+	downy["down"] = true
+	check(Clothing.warmth(downy, 0.0) > Clothing.warmth(grass, 0.0) and Clothing.warmth(downy, 100.0) - Clothing.warmth(grass, 100.0) < Clothing.warmth(downy, 0.0) - Clothing.warmth(grass, 0.0),
+		"down stuffing is warmer than grass, but loses more of it wet")
+	var mit := GameData.recipe("fur_mitts")
+	var last: Dictionary = mit["stages"][mit["stages"].size() - 1]
+	check((last.get("alt", []) as Array).size() == 1 and last["alt"][0]["uses"].has("down"), "the stuffing step takes down first, grass otherwise")
 	_clear_inv()
 	_put_player(saved_pos)
 	authority.survival_frozen = false

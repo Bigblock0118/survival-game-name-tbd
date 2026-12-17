@@ -639,6 +639,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 			return Storage.put(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "mortar":
 			return Mortars.add(self, pid, int(target["id"]), fe, addr)
+		if fe.get("type", "") == "trap" and Traps.is_lure(item):
+			return Traps.lure(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "beehive" and item == "beeswax":
 			return Bees.bait(self, pid, int(target["id"]), fe, addr)
 	if Traps.is_trap_item(item):
