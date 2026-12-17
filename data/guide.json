@@ -519,6 +519,15 @@
 					]
 				},
 				{
+					"id": "painting",
+					"title": "Pigments and painting",
+					"text": [
+						"Paint is ground pigment worked into fat. Pound {item:red_ochre} or {item:charcoal} in a {item:mortar_stone}, lay the powder down and mix it with animal fat or tallow: {recipe:red_paint} and {recipe:black_paint}, four daubs from each lot.",
+						"Charcoal waits in the cold ashes of a burned-out fire: press E on the fire pit to pick it out.",
+						"Right-click the face of a whole block with paint in hand to daub a mark on it: a hand print, dots, lines, a zigzag, a deer or a sun ring. Press C to pick which. A mark stays until the block is dug out; painting over it replaces it."
+					]
+				},
+				{
 					"id": "storage",
 					"title": "Storage",
 					"text": [
@@ -792,6 +801,8 @@
 		"pyrite": "Brassy pyrite nodules weather out at the grassy foot of the limestone hill, rarer than ochre. Dig one out with a digging stick (hold the left mouse button): 1 nodule a spot, which shows another after about 30 game days.",
 		"red_ochre": "Seams of red ochre show at the grassy foot of the limestone hill. Dig it out with a digging stick (hold the left mouse button): 2 lumps a seam, which shows more after about 20 game days.",
 		"ochre_powder": "Pound {item:red_ochre} in a {item:mortar_stone} with a hammerstone.",
+		"charcoal": "Left in the cold ashes of a burned-out fire: press E on the fire pit to pick it out. The more wood burned, the more charcoal.",
+		"charcoal_powder": "Pound {item:charcoal} in a {item:mortar_stone} with a hammerstone.",
 		"ochre_pitch": "Like {item:spruce_pitch}, but stir {item:ochre_powder} into the warm resin instead of wood ash. It glues hafts tougher and better in damp (a higher quality bonus than plain pitch); gluing steps use it first when you carry some.",
 		"rotten_food": "Any food left to spoil completely becomes rotten food. It can't be eaten; composting comes later.",
 		"cattail_root": "Cattails stand in the shallows at the stream's edge. Wade in (you get wet) and dig the roots out of the mud by holding the left mouse button with a digging stick: 2 roots a stand, which grows back in about five game days. Cook or boil them.",
