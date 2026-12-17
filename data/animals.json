@@ -42,5 +42,7 @@
 		"fishing_net": {"water": true, "catch": {"trout": 0.12}, "count": [1, 3]},
 		"pit_cover": {"water": false, "pit": true, "depth_m": 1.5, "catch": {"wolf": 0.02, "hare": 0.015}},
 		"gorge_line": {"water": true, "catch": {"trout": 0.08}, "bait": ["meat_raw", "fish_raw", "animal_fat"], "single_use_bait": true}
-	}
+	},
+	"_raiders_about": "Raiders of stored food (Raiders; decided by Block: animals raid stored food, raised caches out of reach and sealed or covered pits protect it). Each whole game hour with no player within player_m, placed storage holding food is raided with chance base_chance x the container's raid_mult (sealed_raid_mult once sealed; a pit lining's raid_mult; 0 = out of reach) x the species' weight, by the first active species that rolls; fire_mult applies while a lit fire is within fire_m. take = [min, max] portions.",
+	"raiders": {"base_chance": 0.02, "species": {"fox": 1.0, "wolf": 0.6}, "take": [1, 3], "fire_m": 8.0, "fire_mult": 0.4, "player_m": 12.0}
 }

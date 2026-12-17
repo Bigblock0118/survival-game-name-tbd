@@ -788,6 +788,8 @@ func _storage_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standar
 	if Storage.is_pit(e) or String(e["item"]["item"]) == "bark_box":
 		return _store_mesh(e, root, mi, mat)
 	var item: String = e["item"]["item"]
+	if item == "raised_cache":
+		return _raised_cache_mesh(e, root, mi, mat)
 	var md: Array = Storage.cdef(item).get("model", [0.18, 0.3])
 	var r := float(md[0])
 	var h := float(md[1])
@@ -813,6 +815,31 @@ func _storage_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standar
 		if bool(Storage.cdef(item).get("box", false)):
 			mat.uv1_scale = Vector3(3.0, 2.0, 1.0)   # BoxMesh lays its six faces out 3 x 2
 	return null
+
+
+## A raised food cache: three poles lashed at the top, a woven withy
+## platform hung high inside them, and a bundle on it while food is stored.
+func _raised_cache_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
+	var pole := _surf("bark.pine", Color(0.55, 0.45, 0.3), Color.WHITE, 6.0)
+	var top := Vector3(0, 2.3, 0)
+	for i in 3:
+		var ang := TAU * float(i) / 3.0
+		root.add_child(_stick_between(Vector3(cos(ang) * 0.7, 0.0, sin(ang) * 0.7), top, 0.035, pole))
+	var b := BoxMesh.new()
+	b.size = Vector3(0.6, 0.05, 0.6)
+	mi.mesh = b
+	mi.position = Vector3(0, 1.75, 0)
+	mat.albedo_color = Color(0.55, 0.5, 0.32)
+	if Storage.used(e) > 0:
+		var bundle := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.22
+		sm.height = 0.3
+		bundle.mesh = sm
+		bundle.position = Vector3(0, 1.92, 0)
+		bundle.material_override = _surf("surface.tinder", Color(0.5, 0.42, 0.3), Color(0.6, 0.52, 0.4), 6.0)
+		root.add_child(bundle)
+	return _surf("surface.weave", mat.albedo_color, Color.WHITE, 6.0)
 
 
 ## A stone mortar: a squat, slightly tapered stone with a darker worn

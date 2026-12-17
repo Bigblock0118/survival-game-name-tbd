@@ -742,6 +742,17 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	for k in ["damage_q_min", "sure_share", "far_chance", "moving_mult"]:
 		if not an.get("hunting", {}).has(k):
 			errors.append("animals.json hunting: missing '%s'" % k)
+	var rd: Dictionary = an.get("raiders", {})
+	for k in ["base_chance", "fire_m", "fire_mult", "player_m"]:
+		if not rd.has(k):
+			errors.append("animals.json raiders: missing '%s'" % k)
+	if (rd.get("take", []) as Array).size() != 2:
+		errors.append("animals.json raiders: take must be [min, max]")
+	for it in items:
+		var c: Dictionary = items[it].get("container", {})
+		for k in ["raid_mult", "sealed_raid_mult"]:
+			if c.has(k) and (float(c[k]) < 0.0 or float(c[k]) > 1.5):
+				errors.append("items.json %s: container %s must be 0 to 1.5" % [it, k])
 
 
 ## Maps (data/maps.json): every tier names an item that stacks to 1.
@@ -892,6 +903,9 @@ static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors:
 		errors.append_array(Weaving.validate(w, r))
 	if r["kind"] != "pattern" and r["kind"] != "weave" and not r.has("stages") and int(r.get("hits", 0)) < 1:
 		errors.append("%s: steps and repair recipes need hits >= 1" % w)
+	for k in r.get("also", {}):
+		if not (db["items"] as Dictionary).has(k) or int(r["also"][k]) < 1:
+			errors.append("%s: 'also' must name items with a count >= 1" % w)
 	if r.has("flaws") and (r["kind"] != "pattern" or (r["flaws"] as Array).size() != 2 or int(r["flaws"][0]) < 0 or int(r["flaws"][1]) < int(r["flaws"][0])):
 		errors.append("%s: flaws must be [fewest, most] on a pattern recipe" % w)
 	if r["kind"] == "pattern":
