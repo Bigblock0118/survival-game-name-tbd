@@ -35,7 +35,7 @@ static func cfg() -> Dictionary:
 
 
 static func new_state() -> Dictionary:
-	return {"wear": {}, "fade_h": -1.0, "tracks": {}, "was": {}, "seeded": false}
+	return {"wear": {}, "fade_h": -1.0, "tracks": {}, "was": {}, "seeded": false, "seeded_cells": {}}
 
 
 ## The packed earth block state.
@@ -181,8 +181,18 @@ static func ground_speed(a: GameAuthority, feet: Vector3) -> float:
 ## the generator's distance-to-water field downhill to the bank, and every
 ## soil column on the way gets "wear" (a bare earth path that fades slowly
 ## unless walked). Returns the number of trails laid.
-static func seed_game_trails(a: GameAuthority) -> int:
-	a.trails["seeded"] = true
+## With `cells` (ActiveArea cells, chunk streaming), only the trails whose
+## start falls in those cells are laid, and the cells are remembered in
+## "seeded_cells"; with none, the whole map is ("seeded").
+static func seed_game_trails(a: GameAuthority, cells: Array = []) -> int:
+	if not a.trails.has("seeded_cells"):
+		a.trails["seeded_cells"] = {}
+	var only := {}
+	for k in cells:
+		only[k] = true
+		(a.trails["seeded_cells"] as Dictionary)[k] = true
+	if cells.is_empty():
+		a.trails["seeded"] = true
 	var gt: Dictionary = cfg().get("game_trails", {})
 	var w := a.world
 	if gt.is_empty() or w.water_dist.is_empty():
@@ -196,6 +206,8 @@ static func seed_game_trails(a: GameAuthority) -> int:
 	var laid := 0
 	for cz in range(0, w.size_blocks.z, every):
 		for cx in range(0, sx, every):
+			if not only.is_empty() and not only.has(Vector2i(floori(cx / ActiveArea.CELL), floori(cz / ActiveArea.CELL))):
+				continue
 			var x := cx + int(WorldGenerator.hash3(cx, 1, cz, SALT_TRAILS + w.world_seed) * every)
 			var z := cz + int(WorldGenerator.hash3(cx, 2, cz, SALT_TRAILS + w.world_seed) * every)
 			if not w.in_bounds_block(x, 0, z):
@@ -252,7 +264,16 @@ static func _downhill(w: VoxelWorld, x: int, z: int, bank: float, max_len: int) 
 ## is forgotten.
 static func fade(a: GameAuthority) -> int:
 	if not bool(a.trails.get("seeded", false)):
-		seed_game_trails(a)
+		# Laid as players first come near (chunk streaming): a whole 1024 m
+		# map at once took about 4 s.
+		if not a.trails.has("seeded_cells"):
+			a.trails["seeded_cells"] = {}
+		var fresh: Array = []
+		for k in ActiveArea.cells(a):
+			if not (a.trails["seeded_cells"] as Dictionary).has(k):
+				fresh.append(k)
+		if not fresh.is_empty():
+			seed_game_trails(a, fresh)
 	var last := float(a.trails.get("fade_h", -1.0))
 	if last >= 0.0 and a.clock.hours - last < 1.0:
 		return 0
@@ -286,7 +307,7 @@ static func fade(a: GameAuthority) -> int:
 static func to_save(state: Dictionary) -> Dictionary:
 	return {"wear": (state["wear"] as Dictionary).duplicate(true), "fade_h": float(state["fade_h"]),
 		"tracks": (state.get("tracks", {}) as Dictionary).duplicate(), "was": (state.get("was", {}) as Dictionary).duplicate(),
-		"seeded": bool(state.get("seeded", false))}
+		"seeded": bool(state.get("seeded", false)), "seeded_cells": (state.get("seeded_cells", {}) as Dictionary).duplicate()}
 
 
 ## Saves from before game trails get them laid on the next fade.
@@ -295,4 +316,4 @@ static func from_save(d) -> Dictionary:
 		return new_state()
 	return {"wear": (d.get("wear", {}) as Dictionary).duplicate(true), "fade_h": float(d.get("fade_h", -1.0)),
 		"tracks": (d.get("tracks", {}) as Dictionary).duplicate(), "was": (d.get("was", {}) as Dictionary).duplicate(),
-		"seeded": bool(d.get("seeded", false))}
+		"seeded": bool(d.get("seeded", false)), "seeded_cells": (d.get("seeded_cells", {}) as Dictionary).duplicate()}

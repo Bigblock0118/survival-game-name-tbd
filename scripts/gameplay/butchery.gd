@@ -19,8 +19,11 @@ static func carcass_cfg(kind: String) -> Dictionary:
 static func make(animal: Dictionary) -> Dictionary:
 	var kind: String = Animals.spec(animal["species"])["carcass"]
 	var pos: Vector3 = animal["pos"]
-	return {"type": "carcass", "species": animal["species"], "kind": kind, "pos": pos,
+	var c := {"type": "carcass", "species": animal["species"], "kind": kind, "pos": pos,
 		"yaw": float(animal.get("yaw", 0.0)), "step": 0, "work": 0, "spoil": 0.0}
+	if Husbandry.is_young(animal):
+		c["yield"] = Husbandry.scale_of(animal)   # a young one gives less (Husbandry)
+	return c
 
 
 static func steps(e: Dictionary) -> Array:
@@ -70,12 +73,12 @@ static func swing(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 	var got := PackedStringArray()
 	var dropped := false
 	for g in st.get("gives", []):
-		var out := Quality.make_stack(str(g[0]), int(g[1]))
+		var out := Quality.make_stack(str(g[0]), maxi(1, roundi(int(g[1]) * float(e.get("yield", 1.0)))))
 		if Spoilage.perishable(out["item"]):
 			out["spoil"] = float(e["spoil"])
 			if Spoilage.frac(out) >= 2.0:
 				Spoilage.rot(out)
-		got.append("%d %s" % [int(g[1]), ItemDefs.item_name(out["item"]).to_lower()])
+		got.append("%d %s" % [int(out["count"]), ItemDefs.item_name(out["item"]).to_lower()])
 		var n := a.give_stack(pid, out)
 		if n < int(out["count"]):
 			var rest := out.duplicate(true)

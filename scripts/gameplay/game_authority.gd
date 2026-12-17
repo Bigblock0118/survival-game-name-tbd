@@ -38,6 +38,10 @@ var floated_until := -1.0  # game hour floating items were last stepped (Floatin
 var _settle_accum := 0.0
 var _cure_accum := 0.0
 var cured_until := -1.0    # game hour that curing has been applied up to
+## ActiveArea: 64 m cell (Vector2i) -> `cure_total` when the curing pass last
+## stepped it; `cure_total` is the game hours all curing passes have covered.
+var cell_cured := {}
+var cure_total := 0.0
 var survived_until := -1.0  # game hour that survival meters have been stepped to
 ## Warmth hooks: name -> Callable(pid: int) -> float, degrees C added to the
 ## air the player feels. Fire (M4) and shelter (M5) register here.
@@ -576,6 +580,8 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return Mortars.interact(self, pid, int(target["id"]), e)
 				"trap":
 					return Traps.interact(self, pid, int(target["id"]), e)
+				"animal":
+					return Husbandry.interact(self, pid, int(target["id"]), e)
 				"beehive":
 					return Bees.interact(self, pid, int(target["id"]), e)
 				Lights.PLACED:
@@ -666,6 +672,10 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 			return Traps.lure(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "beehive" and item == "beeswax":
 			return Bees.bait(self, pid, int(target["id"]), fe, addr)
+		if Husbandry.wants_feed(self, item, target):
+			return Husbandry.feed(self, pid, int(target["id"]), fe, addr)
+	if Husbandry.is_live_item(item):
+		return Husbandry.let_out(self, pid, addr, target)
 	if Traps.is_trap_item(item):
 		return Traps.set_trap(self, pid, addr, target)
 	if Storage.wants_pit(self, pid, item, target):
@@ -731,6 +741,7 @@ func _pickup(pid: int, id: int, e: Dictionary) -> Dictionary:
 	if n <= 0:
 		var why := _room_for(pid, st["item"])
 		return _fail(pid, why if why != "" else "Can't pick that up.")
+	Journal.found(self, pid, str(st["item"]))
 	if n >= int(st["count"]):
 		entities.remove(id)
 		return {"ok": true, "action": "pickup", "count": n}
@@ -904,7 +915,8 @@ func to_save() -> Dictionary:
 	settle_all()
 	return {"players": players.duplicate(true), "work": work.duplicate(), "cured_until": cured_until,
 		"survived_until": survived_until, "grass": TallGrass.to_save(grass), "trails": Trails.to_save(trails), "flow": WaterFlow.to_save(flow),
-		"floated_until": floated_until, "away": away.duplicate(true), "beams": beams.duplicate(true)}
+		"floated_until": floated_until, "away": away.duplicate(true), "beams": beams.duplicate(true),
+		"cell_cured": cell_cured.duplicate(), "cure_total": cure_total}
 
 
 func from_save(d: Dictionary) -> void:
@@ -918,6 +930,8 @@ func from_save(d: Dictionary) -> void:
 	floated_until = float(d.get("floated_until", -1.0))
 	away = (d.get("away", {}) as Dictionary).duplicate(true)
 	beams = (d.get("beams", {}) as Dictionary).duplicate(true)
+	cell_cured = (d.get("cell_cured", {}) as Dictionary).duplicate()
+	cure_total = float(d.get("cure_total", 0.0))
 	world.take_edits()
 	_settle_next = {}
 	for pid in players:

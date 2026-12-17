@@ -379,58 +379,77 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 		if changed:
 			a.inventory_changed.emit(pid)
 	Spoilage.step_players(a, hours, a.clock.hours)
-	for id in a.entities.entities.keys():
-		var e: Dictionary = a.entities.entities[id]
-		match e["type"]:
-			"item":
-				if Embers.burned_out(a, e):
-					a.entities.remove(id)
-					continue
-				var cured := Curing.advance(e, hours, Curing.GROUND)
-				var spoiled := Spoilage.step_item(a, e, hours, a.clock.hours)
-				if Sealing.leak(e, hours) or cured or spoiled:
-					a.entities.changed(id)
-			"vessel":
-				Spoilage.step_entries(a, e["food"], e["pos"], hours, a.clock.hours)
-				if Sealing.leak(e["stack"], hours):
-					a.entities.changed(id)
-			"fire":
-				Spoilage.step_entries(a, e["cook"], e["pos"], hours, a.clock.hours, e)
-				if Boiling.has_pot(e):
-					Spoilage.step_entries(a, e["pot"]["food"], e["pos"], hours, a.clock.hours, e)
-				if Boiling.has_pot(e) and Sealing.leak(e["pot"]["stack"], hours):
-					a.entities.changed(id)
-			"log":
-				if Curing.advance_log(e, hours):
-					a.entities.changed(id)
-			"workpiece":
-				if Curing.advance(e["src"], hours, Curing.GROUND):
-					a.entities.changed(id)
-			"plant":
-				if bool(e.get("crop", false)):
-					Farming.step(a, id, e)
-				else:
-					regrow(a, id, e)
-			"carcass":
-				if Butchery.spoil(a, e, hours):
-					a.entities.changed(id)
-			"trap":
-				if Traps.step(a, id, e):
-					a.entities.changed(id)
-			"woodpile":
-				if Woodpiles.cure(e, hours):
-					a.entities.changed(id)
-			"mortar":
-				Mortars.step_food(a, e, hours, a.clock.hours)
-			"beehive":
-				Bees.check_swarm(a, id, e)
-			"storage":
-				var raided := Raiders.step(a, id, e)
-				if Storage.step(a, e, hours, a.clock.hours) or raided:
-					a.entities.changed(id)
-			"rack":
-				if Smokehouses.settle_cord(a, id, e):
-					continue
-				var dried := DryingRacks.dry_food(a, e, hours, a.clock.hours)
-				if DryingRacks.cure(e, hours) or dried:
-					a.entities.changed(id)
+	# Only entities in the active area near players are stepped (chunk
+	# streaming, world generation phase 2): each 64 m cell catches up on
+	# every hour it missed when a player comes near it again (ActiveArea).
+	a.cure_total += hours
+	for cell in ActiveArea.cells(a):
+		var h := ActiveArea.hours_due(a, cell, hours)
+		ActiveArea.mark(a, cell)
+		if h <= 0.0:
+			continue
+		for id in a.entities.ids_in_square(Vector2(cell) * ActiveArea.CELL, ActiveArea.CELL):
+			var e: Dictionary = a.entities.get_entity(id)
+			if not e.is_empty():
+				cure_entity(a, id, e, h)
+
+
+## Advance one entity in the world by `hours` (cure_all, for the active area).
+static func cure_entity(a: GameAuthority, id: int, e: Dictionary, hours: float) -> void:
+	match e["type"]:
+		"item":
+			if Embers.burned_out(a, e):
+				a.entities.remove(id)
+				return
+			var cured := Curing.advance(e, hours, Curing.GROUND)
+			var spoiled := Spoilage.step_item(a, e, hours, a.clock.hours)
+			if Sealing.leak(e, hours) or cured or spoiled:
+				a.entities.changed(id)
+		"vessel":
+			Spoilage.step_entries(a, e["food"], e["pos"], hours, a.clock.hours)
+			if Sealing.leak(e["stack"], hours):
+				a.entities.changed(id)
+		"fire":
+			Spoilage.step_entries(a, e["cook"], e["pos"], hours, a.clock.hours, e)
+			if Boiling.has_pot(e):
+				Spoilage.step_entries(a, e["pot"]["food"], e["pos"], hours, a.clock.hours, e)
+			if Boiling.has_pot(e) and Sealing.leak(e["pot"]["stack"], hours):
+				a.entities.changed(id)
+		"log":
+			if Curing.advance_log(e, hours):
+				a.entities.changed(id)
+		"workpiece":
+			if Curing.advance(e["src"], hours, Curing.GROUND):
+				a.entities.changed(id)
+		"plant":
+			if bool(e.get("crop", false)):
+				Farming.step(a, id, e)
+			else:
+				regrow(a, id, e)
+		"carcass":
+			if Butchery.spoil(a, e, hours):
+				a.entities.changed(id)
+		"trap":
+			if Traps.step(a, id, e):
+				a.entities.changed(id)
+		"animal":
+			if Husbandry.is_kept(e):
+				Husbandry.step(a, id, e)
+		"woodpile":
+			if Woodpiles.cure(e, hours):
+				a.entities.changed(id)
+		"mortar":
+			Mortars.step_food(a, e, hours, a.clock.hours)
+		"beehive":
+			Bees.check_swarm(a, id, e)
+		"storage":
+			var raided := Raiders.step(a, id, e)
+			if Storage.step(a, e, hours, a.clock.hours) or raided:
+				a.entities.changed(id)
+		"rack":
+			if Smokehouses.settle_cord(a, id, e):
+				return
+			var dried := DryingRacks.dry_food(a, e, hours, a.clock.hours)
+			if DryingRacks.cure(e, hours) or dried:
+				a.entities.changed(id)
+
