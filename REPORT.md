@@ -157,6 +157,10 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
 
+## Also in this build: abandoned camps (first draft)
+
+Block's progression aid 2. World generation places five old campsites per 512 m region, 20 on the 1024 m map (`Camps`, `data/discovery.json` "camps"); the first lies 30 to 70 m from the spawn area. Each has a cold fire pit with a worn fire drill, dry firewood and birch bark beside it, plus some of: a half-built lean-to (two posts and a wattle panel standing, seasoned poles, withies and cord lying by them), a knapping spot (flakes, a core, a botched worn axe head, a hammerstone) and a snare set toward water. All of it is ordinary loot and pieces. Save version 23. Tests: `tests/smoke_camps.gd`; smoke 1,912 passed, 0 failed (main through PR 129 merged in); boot test passes.
+
 ## Also in this build: inspect thoughts (first draft)
 
 The first of Block's six immersive progression aids (2026-12-17; the rest are planned in ROADMAP M6, "Immersive progression aids").
