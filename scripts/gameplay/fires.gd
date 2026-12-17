@@ -417,6 +417,9 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 				cook.remove_at(cook.size() - 1)
 			a.entities.changed(id)
 			return {"ok": true, "action": "take_back", "item": st["item"]}
+		var ch := Paint.take_charcoal(a, pid, id, e)
+		if not ch.is_empty():
+			return ch
 		if not HeatTreating.buried(e).is_empty():
 			return HeatTreating.dig_out(a, pid, id, e)
 	a.feedback.emit(pid, " ".join(describe(e)))
@@ -435,6 +438,7 @@ static func _set_stage(e: Dictionary, s: String) -> void:
 
 static func _burn(e: Dictionary, pc: Dictionary) -> void:
 	e["ash"] = float(e.get("ash", 0.0)) + float(GameData.item(pc["item"]).get("weight", 0.0)) * float(cfg()["ash_per_kg"])
+	e["char"] = float(e.get("char", 0.0)) + Paint.char_from(str(pc["item"]))   # charcoal for pigments (Paint)
 	var h := piece_hours(pc)
 	var total := float(e["burn_h"]) + h
 	e["heat_v"] = (float(e["heat_v"]) * float(e["burn_h"]) + piece_heat(pc) * h) / maxf(total, 0.0001)

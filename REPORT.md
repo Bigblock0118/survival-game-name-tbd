@@ -908,3 +908,13 @@ Block chose "both, one mechanic" (2026-12-17): a pole travois early and a plank 
 - **`Haulers`:** set the hauler down, open it with E and press "Hitch up" in the storage panel (`request_hitch`, forwarded for co-op clients). It trails behind at its rope length, facing you, and wears the ground like a walker. Speed drops with the load and the ground under it (trail, open, tall grass, rough); "Unhitch", a long jump or deep water lets go. The target line shows the load and the ground.
 - **Items:** `travois` (12 slots, 90 kg) and `plank_sledge` (24 slots, 220 kg), with recipes, icons (generator `m5_haulers.py`, preview `previews/m5_haulers_preview.png`), guide text and world models (poles and withy deck; runners, plank deck and cord traces), eased along like animals while dragged.
 - **Open:** questions 150 (numbers, snow later) and 151 (logs and blocks lashed on). No save version change (new keys: the hauler entity's `hitched`, `yaw` and `moved_m`, the player's `hauling`). Tests: 27 new smoke checks in `tests/smoke_m5_haulers.gd`; 1909 passed, 0 failed; boot test passes.
+
+## Also in this build: M5 pigments and painting (M5 leftovers, first draft)
+
+Block chose painted marks on surfaces (2026-12-17).
+
+- **Charcoal:** every piece of wood that burns leaves some charcoal in the ashes (`char_per_kg` in `data/fire.json`); E on the cold fire pit picks whole pieces out (`Paint.take_charcoal`).
+- **Paint:** red ochre and charcoal grind in the mortar into powder; laid down and worked into animal fat or tallow, each makes 4 daubs of red ochre paint or charcoal paint (recipes `red_paint`, `black_paint`).
+- **Painting:** right-click an uncovered face of a whole solid block with paint in hand to daub a mark (C picks: hand print, dots, lines, zigzag, deer, sun ring). Kept in the block's per-block data (`paint`), so it saves and reaches co-op clients with the chunk; it goes with the block. `PaintViews` draws marks near the camera from one tinted atlas.
+- **Art:** 4 icons and the mark atlas (generator `m5_pigments.py`, preview `previews/m5_pigments_preview.png`). Guide page "Pigments and painting".
+- **Open:** questions 155 (water paint) and 156 (more uses). No save version change. Tests: new smoke checks in `tests/smoke_m5_pigments.gd`.
