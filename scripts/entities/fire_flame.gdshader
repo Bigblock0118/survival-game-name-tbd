@@ -1,8 +1,9 @@
 // Flames, smoke and glowing coals for a fire (EntityViews._fire_mesh).
-// Drawn procedurally (scrolling value noise), no textures. kind 0: a flame
+// Kinds 0-2 are drawn procedurally (scrolling value noise). kind 0: a flame
 // tongue on a quad that turns to face the camera round its own up axis;
 // kind 1: a smoke column on such a quad; kind 2: glowing embers on the coal
-// heap (normal mesh, no billboard). Animation uses TIME: it is only a look,
+// heap (normal mesh, no billboard); kind 3: a flame from Block's fire pack
+// flipbook (4x4 frames, `flipbook`) on such a quad. Animation uses TIME: it is only a look,
 // game state never reads it.
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
@@ -10,6 +11,8 @@ render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 uniform int kind = 0;
 uniform float seed = 0.0;
 uniform float strength = 1.0;   // 0..1: tinder, kindling, full fire
+uniform sampler2D flipbook : source_color, filter_linear_mipmap, repeat_disable;
+uniform float fps = 18.0;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -35,7 +38,7 @@ float fbm(vec2 p) {
 }
 
 void vertex() {
-	if (kind < 2) {
+	if (kind != 2) {
 		// Face the camera, turning only round the quad's own up axis.
 		vec3 up = MODEL_MATRIX[1].xyz;
 		vec3 side = normalize(cross(up, INV_VIEW_MATRIX[2].xyz)) * length(MODEL_MATRIX[0].xyz);
@@ -75,6 +78,12 @@ void fragment() {
 		s *= smoothstep(0.0, 0.2, h) * (1.0 - smoothstep(0.4, 1.0, h));
 		ALBEDO = srgb_to_linear(vec3(0.58, 0.57, 0.56));
 		ALPHA = clamp(s * 0.3 * strength, 0.0, 1.0);
+	} else if (kind == 3) {
+		float frame = mod(floor(t * fps + seed * 5.0), 16.0);
+		vec2 cell = vec2(mod(frame, 4.0), floor(frame / 4.0));
+		vec4 c = texture(flipbook, (cell + clamp(UV, vec2(0.002), vec2(0.998))) * 0.25);
+		ALBEDO = c.rgb * 1.6;
+		ALPHA = c.a * clamp(strength * 1.3, 0.45, 1.0);
 	} else {
 		vec2 p = VERTEX.xz * 9.0 + seed;
 		float n = fbm(p + vec2(t * 0.15, -t * 0.1));

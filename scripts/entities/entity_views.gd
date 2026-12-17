@@ -1172,6 +1172,12 @@ func _raised_cache_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: St
 ## behind, with two crossbars and a woven withy deck; a bundle rides on it
 ## while it holds anything.
 func _travois_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
+	# Block's hauling sled pack: the pack's travois, its grip about 1 m ahead.
+	var pack := _hauler_pack("travois", root, -0.4, [])
+	if pack != null:
+		if Storage.used(e) > 0:
+			_hauler_bundle(root, pack, 0.28, 0.3)
+		return null
 	var pole := _surf("bark.pine", Color(0.55, 0.45, 0.3), Color.WHITE, 6.0)
 	var tip := Vector3(0, 0.95, 1.05)
 	var lb := Vector3(-0.5, 0.03, -1.35)
@@ -1210,6 +1216,21 @@ func _travois_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standar
 func _sledge_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
 	var wood := _surf("surface.wood", Color(0.6, 0.48, 0.32), Color(0.82, 0.76, 0.68), 6.0)
 	var cord := _surf("surface.tinder", Color(0.72, 0.64, 0.46), Color(0.85, 0.8, 0.7), 8.0)
+	# Block's hauling sled pack: the pack's sled with our own traces (its
+	# short tow rope hidden) running about 2 m ahead to hand height.
+	var pack := _hauler_pack("wooden_sled", root, 0.0, ["Tow_rope_preview", "Tow grip"])
+	if pack != null:
+		for x in [-0.3, 0.3]:
+			root.add_child(_stick_between(Vector3(x, 0.3, 1.05), Vector3(x * 0.25, 0.95, 2.0), 0.012, cord))
+		if Storage.used(e) > 0:
+			var heap := MeshInstance3D.new()
+			var hb := BoxMesh.new()
+			hb.size = Vector3(0.7, 0.3, 1.1)
+			heap.mesh = hb
+			heap.position = _cargo_at(pack) + Vector3(0, 0.15, 0)
+			heap.material_override = _surf("surface.hide", Color(0.55, 0.45, 0.33), Color(0.8, 0.72, 0.62), 4.0)
+			root.add_child(heap)
+		return null
 	for x in [-0.36, 0.36]:
 		var run := MeshInstance3D.new()
 		var rb := BoxMesh.new()
@@ -1241,6 +1262,41 @@ func _sledge_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 		heap.material_override = _surf("surface.hide", Color(0.55, 0.45, 0.33), Color(0.8, 0.72, 0.62), 4.0)
 		root.add_child(heap)
 	return _surf("surface.wood", mat.albedo_color, Color(0.85, 0.8, 0.72), 4.0)
+
+
+## A hauler from Block's sled pack (assets/models/haulers/<file>.glb), turned
+## to face +Z like the built ones (the pack faces -Z) and moved `back` along
+## Z; `hide` names pack parts left out. Null when the file is missing.
+func _hauler_pack(file: String, root: Node3D, back: float, hide: Array) -> Node3D:
+	var n := ModelMeshes.instance("res://assets/models/haulers/%s.glb" % file)
+	if n == null:
+		return null
+	for c in n.get_children():
+		if hide.has(str(c.name)):
+			c.queue_free()
+	n.rotation.y = PI
+	n.position.z = back
+	root.add_child(n)
+	return n
+
+
+## Where the pack's CargoPoint sits in the hauler root's space.
+func _cargo_at(pack: Node3D) -> Vector3:
+	var cp := pack.get_node_or_null("CargoPoint") as Node3D
+	var local := cp.position if cp != null else Vector3(0, 0.3, 0)
+	return pack.transform * local
+
+
+## A wrapped bundle riding on a hauler at its CargoPoint.
+func _hauler_bundle(root: Node3D, pack: Node3D, r: float, h: float) -> void:
+	var bundle := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = r
+	sm.height = h
+	bundle.mesh = sm
+	bundle.position = _cargo_at(pack) + Vector3(0, h * 0.4, 0)
+	bundle.material_override = _surf("surface.tinder", Color(0.5, 0.42, 0.3), Color(0.6, 0.52, 0.4), 6.0)
+	root.add_child(bundle)
 
 
 ## A stone mortar: a squat, slightly tapered stone with a darker worn
@@ -1849,8 +1905,21 @@ func _flame_material(kind: int, seed: float, strength: float) -> ShaderMaterial:
 ## glow for embers) and a light whose radius follows the stage (fire.json).
 func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	mat.albedo_color = Color(0.2, 0.18, 0.16)   # ash bed (the root mesh)
-	var stone := _shape_mesh("rock")
 	var sm := _surf("surface.stone", Color(0.45, 0.44, 0.42), Color(0.85, 0.85, 0.85), 4.0)
+	# Block's fireplace pack: the ring, ash and wood that fit this stage
+	# (FireModels.parts); the built ring below only when the pack is missing.
+	var look := FireModels.parts(e)
+	var pack := FireModels.build(look)
+	if pack != null:
+		root.add_child(pack)
+	else:
+		_fire_ring(root, sm)
+	_fire_rest(e, root, sm, look, pack != null)
+
+
+## The built stone ring and ash bed (used when the fire pack is missing).
+func _fire_ring(root: Node3D, sm: Material) -> void:
+	var stone := _shape_mesh("rock")
 	var bed := MeshInstance3D.new()   # the ash bed inside the ring
 	var bm := CylinderMesh.new()
 	bm.top_radius = 0.27
@@ -1869,6 +1938,11 @@ func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 		r.position = Vector3(cos(ang) * 0.3, 0.03, sin(ang) * 0.3)
 		r.rotation.y = ang
 		root.add_child(r)
+
+
+## The lay, tinder, tools, pot and stones on a fire, then its flames, smoke
+## and light while it burns.
+func _fire_rest(e: Dictionary, root: Node3D, sm: Material, look: Dictionary, packed: bool) -> void:
 	var stage: String = e["stage"]
 	# The lay: each piece of wood as a short stick leaning into a small teepee
 	# inside the ring (kindling thin, fuel thicker). Burning wood is charred,
@@ -1886,7 +1960,7 @@ func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 		if not radii.is_empty():
 			mixed.append(radii.pop_back())
 	radii = mixed
-	var n := mini(radii.size(), 9)
+	var n := mini(radii.size(), 9) if bool(look["sticks"]) or not packed else 0
 	var wm: Material
 	if stage in ["kindling", "fuel", "embers"]:
 		wm = _surf("surface.char", Color(0.32, 0.22, 0.14), Color.WHITE, 6.0)
@@ -1945,7 +2019,29 @@ func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 		return
 	var big := {"tinder": 0.35, "kindling": 0.6, "fuel": 1.0, "embers": 0.0}.get(stage, 0.0) as float
 	var seed := float(int(e["id"]) % 97)
-	# Glowing coals under the flames (the whole fire once it is down to embers).
+	var fx := packed and FireModels.has_fx()
+	# Glowing coals under the flames (the whole fire once it is down to embers);
+	# the pack's models bring their own ember bed from kindling on.
+	if not packed or stage == "tinder":
+		_fire_coals(root, stage, seed)
+	if big > 0.0 and fx:
+		_pack_flames(root, big, seed)
+	elif big > 0.0:
+		_drawn_flames(root, big, seed)
+	if fx:   # smoke puffs rising, and sparks off a fire on its fuel
+		var sp := FireModels.smoke(1.0 - big * 0.6 if stage != "embers" else 0.3, seed)
+		sp.position.y = 0.3 + 0.3 * big
+		root.add_child(sp)
+		if stage == "fuel":
+			var sk := FireModels.sparks(seed)
+			sk.position.y = 0.25
+			root.add_child(sk)
+	else:
+		_drawn_smoke(root, big, seed)
+	_fire_light(e, root, stage)
+
+
+func _fire_coals(root: Node3D, stage: String, seed: float) -> void:
 	var coals := MeshInstance3D.new()
 	var dome := SphereMesh.new()
 	dome.radius = 0.13 if stage == "embers" else 0.09
@@ -1957,22 +2053,48 @@ func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	coals.position.y = 0.02
 	coals.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(coals)
-	# Flame tongues: a few camera-facing quads of different heights round the middle.
-	if big > 0.0:
-		var tongues := 2 + roundi(big * 3.0)
-		for k in tongues:
-			var fl := MeshInstance3D.new()
-			var q := QuadMesh.new()
-			var hgt := (0.75 - 0.25 * float(k % 3)) * big
-			q.size = Vector2(0.32 * (0.6 + 0.4 * big), maxf(0.15, hgt))
-			fl.mesh = q
-			fl.material_override = _flame_material(0, seed + k * 7.3, big)
-			fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var ang := k * 2.4
-			var off := 0.0 if k == 0 else 0.06
-			fl.position = Vector3(cos(ang) * off, 0.04 + q.size.y * 0.5, sin(ang) * off)
-			root.add_child(fl)
-	# Smoke rising above it: thin over a full fire, thicker from tinder and embers.
+
+
+## Flame tongues from the pack's flipbook: a few camera-facing quads of
+## different heights round the middle, each at its own frame.
+func _pack_flames(root: Node3D, big: float, seed: float) -> void:
+	var tongues := 1 + roundi(big * 2.0)
+	for k in tongues:
+		var fl := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		var hgt := (0.8 - 0.22 * float(k % 3)) * (0.35 + 0.65 * big)
+		q.size = Vector2(hgt * 0.8, hgt)
+		fl.mesh = q
+		var m := _flame_material(3, seed + k * 7.3, big)
+		m.set_shader_parameter("flipbook", FireModels.flame_texture())
+		m.set_shader_parameter("fps", 16.0 + 4.0 * float(k % 2))
+		fl.material_override = m
+		fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var ang := k * 2.4
+		var off := 0.0 if k == 0 else 0.07
+		fl.position = Vector3(cos(ang) * off, 0.05 + q.size.y * 0.5, sin(ang) * off)
+		root.add_child(fl)
+
+
+## Flame tongues drawn by the shader alone (when the fire pack is missing).
+func _drawn_flames(root: Node3D, big: float, seed: float) -> void:
+	var tongues := 2 + roundi(big * 3.0)
+	for k in tongues:
+		var fl := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		var hgt := (0.75 - 0.25 * float(k % 3)) * big
+		q.size = Vector2(0.32 * (0.6 + 0.4 * big), maxf(0.15, hgt))
+		fl.mesh = q
+		fl.material_override = _flame_material(0, seed + k * 7.3, big)
+		fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var ang := k * 2.4
+		var off := 0.0 if k == 0 else 0.06
+		fl.position = Vector3(cos(ang) * off, 0.04 + q.size.y * 0.5, sin(ang) * off)
+		root.add_child(fl)
+
+
+## Smoke rising above it: thin over a full fire, thicker from tinder and embers.
+func _drawn_smoke(root: Node3D, big: float, seed: float) -> void:
 	var smoke := MeshInstance3D.new()
 	var sq := QuadMesh.new()
 	sq.size = Vector2(0.9, 1.6)
@@ -1981,6 +2103,9 @@ func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	smoke.position.y = (0.15 + 0.4 * big) + sq.size.y * 0.5
 	root.add_child(smoke)
+
+
+func _fire_light(e: Dictionary, root: Node3D, stage: String) -> void:
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.62, 0.3)
 	light.omni_range = Fires.light_m(e)
