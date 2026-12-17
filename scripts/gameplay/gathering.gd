@@ -137,12 +137,36 @@ static func gather_plant(a: GameAuthority, pid: int, id: int, e: Dictionary) -> 
 		var h := regrow_left(a, e)
 		return a._fail(pid, "%s: picked clean. It grows back in about %s." % [name, Fires.game_time(h)])
 	if not plant_picked(e) and not PlantGrowth.ready(e, a.clock.hours):
+		if d.has("young_gives") and not plant_dug(e):
+			return _gather_young(a, pid, id, e)
 		return a._fail(pid, PlantGrowth.too_young_text(e, a.clock.hours))
 	if plant_dug(e) and not e.has("left"):
 		if dig_action(e) == "cut":
 			return a._fail(pid, "%s: cut the shoots: hold the left mouse button with an axe or a sharp flake." % name)
 		return a._fail(pid, "%s: the roots are deep in the mud. Dig them out: hold the left mouse button with a digging stick." % name)
 	return _gather(a, pid, id, e)
+
+
+## A young patch of greens (nettle tops, dandelion leaves, ramps) gives a
+## little tender food and no fibre or roots (Block, Q67), then grows back
+## from the start like a picked patch.
+static func _gather_young(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	var d := GameData.plant(e["species"])
+	var got := PackedStringArray()
+	var total := 0
+	for g in d["young_gives"]:
+		var st := _give_stack(g)
+		var n := a.give_stack(pid, st)
+		total += n
+		if n > 0:
+			got.append("%d %s" % [n, ItemDefs.item_name(g["item"]).to_lower()])
+	if total <= 0:
+		return a._fail(pid, a._room_for(pid, str((d["young_gives"] as Array)[0]["item"])))
+	e["picked_h"] = a.clock.hours
+	e.erase("regrow_mult")
+	a.entities.changed(id)
+	a.feedback.emit(pid, "Picked %s from the young plants: tender to eat, but too young for anything else." % ", ".join(got))
+	return {"ok": true, "action": "gather", "count": total, "young": true}
 
 
 static func _gather(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
