@@ -34,7 +34,7 @@ var _take: Button
 var _cooldown := 0.0
 
 
-const LEGEND_PATTERN := "Gold border: the outline to keep.  Dark cracks: flaws.\nAmber / red tint: a fracture there could cost part of the outline."
+const LEGEND_PATTERN := "Dashed gold line: the outline to keep; shaded stock outside it comes off.  Dark cracks: flaws.\nAmber / red tint: a fracture there could cost part of the outline."
 const LEGEND_WEAVE := "Left click: weft over the crossing.  Right click: under.  Work the lit row.\nFaint marks show the pattern; red: a wrong crossing."
 
 
@@ -297,6 +297,9 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_cooldown = maxf(0.0, _cooldown - delta)
+	if not _grid.chips.is_empty():
+		_grid.chips = CraftLook.step_chips(_grid.chips, delta)
+		_grid.queue_redraw()
 	if _grid.held and _cooldown <= 0.0 and _grid.hover >= 0 and not Weaving.is_weave(Crafting.recipe_of(workpiece())):
 		strike(_grid.hover)
 
@@ -331,6 +334,8 @@ func strike(cell: int) -> void:
 	if res.get("reason", "") == "rate":
 		_cooldown = 0.05
 		return
+	if res.get("ok", false):
+		_grid.chips.append_array(CraftLook.make_chips(e, cell, CraftGrid.CELL))
 	_cooldown = Crafting.strike_seconds(r, ht[0], ht[1]) if res.get("ok", false) else 0.4
 
 
@@ -354,6 +359,8 @@ class CraftGrid extends Control:
 	var panel: CraftPanel
 	var hover := -1
 	var held := false
+	var chips := []   # flying chips or shavings (CraftLook), looks only
+	var _tex := {}    # stock art by kind ("stone", "wood")
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
@@ -404,41 +411,49 @@ class CraftGrid extends Control:
 			return
 		if e.is_empty() or r.is_empty() or r["kind"] != "pattern":
 			return
-		var col := EntityViews.item_color(e["src"])
 		var w := int(e["w"])
 		var held: Array = panel.authority.held_tool(panel.pid)
 		var tool_q: float = held[1]
 		var tool_id: String = held[0]
 		var lv := panel.skill()
 		var flaws := Crafting.flaws_present(e)
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.03, 0.03, 0.03, 0.6))
+		var bg := Color(0.05, 0.045, 0.04, 0.92)
+		draw_rect(Rect2(0, 0, w * CELL, int(e["h"]) * CELL), bg)
+		# The stock in its own material (CraftLook), then what to do with it.
+		var kind := CraftLook.kind_of(e)
+		if not _tex.has(kind):
+			_tex[kind] = CraftLook.texture(kind)
+		CraftLook.draw_stock(self, e, CELL, bg, _tex[kind])
 		for y in int(e["h"]):
 			for x in w:
 				var i := y * w + x
-				var rect := Rect2(x * CELL + 1, y * CELL + 1, CELL - 2, CELL - 2)
+				var rect := Rect2(x * CELL, y * CELL, CELL, CELL)
 				var c := Crafting.cell(e, x, y)
 				var keep := Crafting.outline(e, x, y) == "#"
 				if c == "#":
-					var fill := col if keep else col.darkened(0.45)
-					draw_rect(rect, fill)
 					if not keep:
+						draw_rect(rect, Color(0, 0, 0, 0.30))   # waste: to come off
 						if Crafting.on_edge(e, x, y):
 							var risk := float(Crafting.strike_risk(e, i, tool_q, lv, tool_id)["outline"])
+							# Risk as a lit rim, so the stock still shows.
 							if risk >= CraftPanel.RISK_RED:
-								draw_rect(rect, Color(1.0, 0.12, 0.08, 0.45))
+								draw_rect(rect.grow(-3), Color(1.0, 0.15, 0.08, 0.18))
+								draw_rect(rect.grow(-3), Color(1.0, 0.2, 0.1, 0.9), false, 2.0)
 							elif risk >= CraftPanel.RISK_AMBER:
-								draw_rect(rect, Color(1.0, 0.62, 0.1, 0.35))
-						draw_line(rect.position + Vector2(6, 6), rect.end - Vector2(6, 6), Color(0.9, 0.3, 0.2, 0.7), 2.0)
-						draw_line(Vector2(rect.end.x - 6, rect.position.y + 6), Vector2(rect.position.x + 6, rect.end.y - 6), Color(0.9, 0.3, 0.2, 0.7), 2.0)
+								draw_rect(rect.grow(-3), Color(1.0, 0.62, 0.1, 0.14))
+								draw_rect(rect.grow(-3), Color(1.0, 0.68, 0.15, 0.85), false, 2.0)
 					if flaws.has(i):
-						_draw_flaw(rect)
+						_draw_flaw(rect.grow(-1))
 				elif keep:
-					draw_rect(rect, Color(0.9, 0.2, 0.15, 0.35))   # a mistake: outline lost
-				if keep:
-					draw_rect(rect, Color(1, 0.92, 0.55, 0.9), false, 2.0)
-				if i == hover and c == "#":
-					var ok := Crafting.on_edge(e, x, y)
-					draw_rect(rect.grow(1), Color(1, 1, 1, 0.95) if ok else Color(1, 1, 1, 0.25), false, 2.0)
+					draw_rect(rect.grow(-1), Color(0.9, 0.2, 0.15, 0.30))   # a mistake: outline lost
+		CraftLook.draw_outline(self, e, CELL)
+		if hover >= 0 and hover < w * int(e["h"]):
+			var hx := hover % w
+			var hy := hover / w
+			if Crafting.cell(e, hx, hy) == "#":
+				var ok := Crafting.on_edge(e, hx, hy)
+				draw_rect(Rect2(hx * CELL, hy * CELL, CELL, CELL).grow(-1), Color(1, 1, 1, 0.95) if ok else Color(1, 1, 1, 0.25), false, 2.0)
+		CraftLook.draw_chips(self, chips, kind == "stone")
 
 	## Weaving: warp stakes run down, the weft across. A woven crossing shows
 	## which strand lies on top; the lit row is the one to work; the pattern
@@ -479,10 +494,16 @@ class CraftGrid extends Control:
 
 	## A dark crack across the cell, so flaws read at a glance.
 	func _draw_flaw(rect: Rect2) -> void:
-		var k := Color(0.06, 0.05, 0.04, 0.95)
+		# A hairline crack in the stone, with a pale lip along one side.
+		var k := Color(0.05, 0.04, 0.035, 0.9)
+		var lip := Color(1, 1, 1, 0.22)
 		var p := rect.position
 		var s := rect.size
-		var pts := PackedVector2Array([p + Vector2(s.x * 0.2, s.y * 0.15), p + Vector2(s.x * 0.45, s.y * 0.42),
-			p + Vector2(s.x * 0.38, s.y * 0.6), p + Vector2(s.x * 0.75, s.y * 0.88)])
-		draw_polyline(pts, k, 3.0)
-		draw_line(p + Vector2(s.x * 0.45, s.y * 0.42), p + Vector2(s.x * 0.8, s.y * 0.3), k, 2.0)
+		var pts := PackedVector2Array([p + Vector2(s.x * 0.15, s.y * 0.2), p + Vector2(s.x * 0.42, s.y * 0.4),
+			p + Vector2(s.x * 0.4, s.y * 0.62), p + Vector2(s.x * 0.82, s.y * 0.86)])
+		var lit := PackedVector2Array()
+		for q in pts:
+			lit.append(q + Vector2(1, 1))
+		draw_polyline(lit, lip, 1.0)
+		draw_polyline(pts, k, 1.5)
+		draw_line(pts[1], p + Vector2(s.x * 0.78, s.y * 0.28), k, 1.0)
