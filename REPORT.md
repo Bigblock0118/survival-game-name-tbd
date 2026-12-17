@@ -173,7 +173,7 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 
 ## Also in this build: M4.1 batch 5 part 3, the other species (first draft)
 
-Block's species list for M4.1 (ROADMAP, "Wild animals"), built on branch `claude/m41-species`:
+Block's species list for M4.1 (ROADMAP, "Wild animals"), on main (PR 93):
 
 - **Ten species, each with a model** (`AnimalModels`: `_fish`, `_bird`, `_beaver`, `_quad`; existing fur, feather and skin layers tinted per species): pike and perch (ponds and the river only, `wide_water`), eel (night), mallard and greylag goose (shore), beaver (shore, night), red and roe deer (forest, wary and fast), wild boar and red fox.
 - **New behaviour:** the `shore` habitat (dry land within 4 m of water); the boar charges (`charge`): a player who hurts it or comes within 5 m is gored until 3 hits drive it off; deaths name the animal.
