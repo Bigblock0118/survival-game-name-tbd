@@ -209,13 +209,13 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 	var inv := authority.inventory(pid)
 	var held = Inventory.held(inv)
 	var pos: Vector3 = authority.players.get(pid, {}).get("pos", Vector3.ZERO)
-	var fire := false
+	var fire_ids: Array = []
 	for e in authority.entities.near(pos, FIRE_NEAR_M, "fire"):
 		if str(e.get("stage", "")) in Fires.BURNING or str(e.get("stage", "")) == "embers":
-			fire = true
-			break
+			fire_ids.append(int(e["id"]))
 	return {"have": carried(inv), "held": "" if held == null else str(held["item"]),
-		"aim": str(target.get("kind", "")), "pos": pos, "fire": fire,
+		"aim": str(target.get("kind", "")), "pos": pos, "fire": not fire_ids.is_empty(), "fire_ids": fire_ids,
+		"hour": authority.clock.hour_of_day() if authority.clock != null else 12.0,
 		"sheltered": SHELTERED.has(str(structure.get("class", "")))}
 
 
