@@ -67,6 +67,8 @@ static func set_trap(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		return a._fail(pid, "Too far away.")
 	for _t in a.entities.near(pos, 1.0, "trap"):
 		return a._fail(pid, "There's a trap set here already.")
+	if not Storage.at(a, pos).is_empty():
+		return a._fail(pid, "There's storage there.")
 	# What it needs: bait used up, or a stone kept with it.
 	var kept := []
 	var used := ""
