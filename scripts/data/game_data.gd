@@ -835,6 +835,10 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 			for sp in lures[lid].get(key, {}):
 				if not (an.get("species", {}) as Dictionary).has(sp):
 					errors.append("animals.json lures %s: unknown species '%s'" % [lid, sp])
+	for sp in an.get("species", {}):
+		var lays: Dictionary = an["species"][sp].get("lays", {})
+		if not lays.is_empty() and (not items.has(str(lays.get("item", ""))) or float(lays.get("every_h", 0.0)) <= 0.0):
+			errors.append("animals.json %s: lays needs a known item and every_h > 0" % sp)
 	for sp in (an.get("drive_fences", {}) as Dictionary).get("turns", []):
 		if not (an.get("species", {}) as Dictionary).has(sp):
 			errors.append("animals.json drive_fences: unknown species '%s'" % sp)

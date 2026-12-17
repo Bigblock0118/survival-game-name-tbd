@@ -68,6 +68,7 @@
 		"boar_hide": {"name": "Boar hide", "category": "hide", "traits": {"toughness": 90, "flexibility": 50, "tensile": 80, "decay_resistance": 45, "warmth": 50}},
 
 		"bone": {"name": "Bone", "category": "bone", "traits": {"hardness": 55, "toughness": 60, "flexibility": 25, "fracture": 15, "workability": 45, "decay_resistance": 70, "edge_retention": 35, "density": 1900}},
+		"beaver_tooth": {"name": "Beaver incisor", "category": "bone", "traits": {"hardness": 80, "toughness": 50, "flexibility": 10, "fracture": 25, "workability": 25, "decay_resistance": 85, "edge_retention": 70, "density": 2200}},
 		"antler": {"name": "Antler", "category": "bone", "traits": {"hardness": 50, "toughness": 85, "flexibility": 35, "fracture": 10, "workability": 50, "decay_resistance": 75, "edge_retention": 40, "density": 1700}},
 		"tusk": {"name": "Boar tusk", "category": "bone", "traits": {"hardness": 75, "toughness": 55, "flexibility": 15, "fracture": 25, "workability": 30, "decay_resistance": 85, "edge_retention": 60, "density": 2100}},
 
