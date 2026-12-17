@@ -47,7 +47,7 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 	if cur != VoxelDefs.AIR:
 		return a._fail(pid, "%s needs a clear %s space." % [ItemDefs.item_name(item), Units.length(1.0, 0)])
 	var center := Vector3(b) + Vector3(0.5, 0.5, 0.5)
-	var s := state_for(ItemDefs.places_shape(item), center - (a.players[pid]["pos"] as Vector3))
+	var s := state_for(ItemDefs.places_shape(item), center - (a.players[pid]["pos"] as Vector3), str(target.get("inset", "")))
 	var tall := BlockRegistry.property(s, "half") == "lower"
 	if tall:
 		if not world.in_bounds_block(b.x, b.y + 1, b.z) or world.get_block(b.x, b.y + 1, b.z) != VoxelDefs.AIR:
@@ -78,7 +78,10 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 
 ## The state of shape type `first` (its first state) turned to face along
 ## `look` (from the player to the block): a panel spans across the view.
-static func state_for(first: int, look: Vector3) -> int:
+## `inset` ("middle" or "flush", for types with that property; decided by
+## Block, question 82): a panel across the middle of its block, or flush
+## against its far face so it lines up with a full-block wall beside it.
+static func state_for(first: int, look: Vector3, inset := "") -> int:
 	var tn := BlockRegistry.type_name(first)
 	if BlockRegistry.property(first, "facing") == "":
 		return first
@@ -90,6 +93,8 @@ static func state_for(first: int, look: Vector3) -> int:
 	var vals := {"facing": facing}
 	if BlockRegistry.property(first, "half") != "":
 		vals["half"] = "lower"
+	if inset != "" and BlockRegistry.property(first, "inset") != "":
+		vals["inset"] = inset
 	var st := BlockRegistry.state_of(tn, vals)
 	return st if st >= 0 else first
 
@@ -100,7 +105,7 @@ static func partner_state(s: int) -> int:
 	if h == "":
 		return -1
 	var vals := {"half": "upper" if h == "lower" else "lower"}
-	for p in ["facing", "open"]:
+	for p in ["facing", "open", "inset"]:
 		var v := BlockRegistry.property(s, p)
 		if v != "":
 			vals[p] = v

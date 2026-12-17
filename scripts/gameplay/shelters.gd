@@ -10,8 +10,9 @@ class_name Shelters
 ##   doors and shutters seal; open ones don't), at most room_max_m across and
 ##   ceiling_max_m high. A spot with nothing that covers (`VoxelDefs.covers`)
 ##   within ceiling_max_m above it is open sky: the fill stops there, and each
-##   gap to the sky is an opening (a gap of up to blocks_per_opening blocks
-##   counts once, a bigger one once per blocks_per_opening blocks).
+##   gap to the sky is an opening (decided by Block, question 81: a gap of up
+##   to blocks_per_opening blocks, a doorway, counts once, a bigger one once
+##   per blocks_per_opening blocks).
 ## - Classes: none (open sky overhead); covered (a roof overhead); partial (a
 ##   roof and walls on 3+ sides); shelter (a closed room with at most
 ##   openings_max openings); solid shelter (a shelter whose walls and roof keep
@@ -19,8 +20,9 @@ class_name Shelters
 ##   openings, falls back to covered or partial.
 ## - How well a room keeps heat in: the mean insulation of the blocks walling
 ##   and roofing it (blocks.json `insulation`), each placed piece scaled by its
-##   quality and its wood's condition (green wood keeps less), less
-##   opening_cost per opening.
+##   quality and its wood's condition (green wood keeps less); a wall two
+##   blocks thick adds thick_share of the second block's (Block, question 90);
+##   less opening_cost per opening.
 ## - Warmth: covered_c, partial_c, or shelter_c / solid_c scaled by that
 ##   insulation. A burning fire inside a closed room adds to it (fire_boost),
 ##   spread over the room: a room bigger than heat_easy_m square needs more
@@ -44,12 +46,6 @@ const EFFECTS := {
 	"shelter": "full weather protection, holds warmth",
 	"solid_shelter": "stronger warmth buffering over a wider range",
 }
-const CELLAR_DEPTH_M := 5   # below average ground within CELLAR_RADIUS_M
-const CELLAR_RADIUS_M := 32
-const CELLAR_DOORS_MAX := 3
-const SMOKEHOUSE_MIN_M := 4
-const SMOKEHOUSE_MAX_M := 12
-const SMOKEHOUSE_CEILING_M := 8
 const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 const N6 := [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1), Vector3i(0, 1, 0), Vector3i(0, -1, 0)]
 const CACHE_META := "survival_shelter_cache"
@@ -113,7 +109,7 @@ static func evaluate(world: VoxelWorld, pos: Vector3, with_cellar := false) -> D
 	out["next"] = next_tier(cls2, int(out["walls"]), out.get("room", {}))
 	if with_cellar:
 		out["cellar"] = cellar_text(world, bx, feet, bz)
-	out["smokehouse"] = smokehouse_text()
+	out["smokehouse"] = Smokehouses.requirements_text()
 	return out
 
 
@@ -125,6 +121,7 @@ static func room_at(world: VoxelWorld, start: Vector3i) -> Dictionary:
 	var ceil_m := int(c["ceiling_max_m"])
 	var span := int(c["room_max_m"])
 	var per_open := maxi(1, int(c["blocks_per_opening"]))
+	var thick := float(c.get("thick_share", 0.0))
 	var limit := span * span * ceil_m
 	if _seals(world, start.x, start.y, start.z):
 		start += Vector3i.UP
@@ -137,6 +134,7 @@ static func room_at(world: VoxelWorld, start: Vector3i) -> Dictionary:
 	var too_big := false
 	var ins_sum := 0.0
 	var ins_n := 0
+	var pieces := {"doors": {}, "shutters": {}, "chimneys": {}}
 	var qi := 0
 	while qi < queue.size():
 		var p: Vector3i = queue[qi]
@@ -151,8 +149,9 @@ static func room_at(world: VoxelWorld, start: Vector3i) -> Dictionary:
 				continue
 			if _seals(world, n.x, n.y, n.z):
 				if d != Vector3i.DOWN:   # the floor doesn't count as wall or roof
-					ins_sum += block_insulation(world, n)
+					ins_sum += wall_insulation(world, n, d, thick)
 					ins_n += 1
+				_note_piece(world, n, pieces)
 				continue
 			if not _roofed(world, n, ceil_m):
 				sky[n] = true
@@ -192,7 +191,38 @@ static func room_at(world: VoxelWorld, start: Vector3i) -> Dictionary:
 	var closed := not too_big and openings <= int(c["openings_max"])
 	return {"closed": closed, "too_big": too_big, "cells": interior.size(), "area": cols.size(),
 		"width": hi.x - lo.x + 1, "depth": hi.z - lo.z + 1, "ceiling": hi.y - lo.y + 1,
-		"openings": openings, "insulation": ins, "interior": interior}
+		"openings": openings, "insulation": ins, "interior": interior,
+		"floor_y": lo.y, "lo": lo, "hi": hi,
+		"doors": (pieces["doors"] as Dictionary).size(), "shutters": (pieces["shutters"] as Dictionary).size(),
+		"chimneys": (pieces["chimneys"] as Dictionary).keys()}
+
+
+## Doors (two-block pieces that open), shutters (one-block pieces that open)
+## and chimney blocks walling a room, for the cellar and smokehouse checks.
+static func _note_piece(world: VoxelWorld, n: Vector3i, pieces: Dictionary) -> void:
+	var m := world.get_block(n.x, n.y, n.z)
+	if not VoxelDefs.is_shape(m):
+		return
+	if Smokehouses.is_chimney(m):
+		(pieces["chimneys"] as Dictionary)[n] = true
+	elif Doors.is_openable(m):
+		if BlockRegistry.property(m, "half") != "":
+			(pieces["doors"] as Dictionary)[Shapes.base_block(world, n, m)] = true
+		else:
+			(pieces["shutters"] as Dictionary)[n] = true
+
+
+## How well the wall or roof block n (reached going d from the room) keeps
+## heat in. A wall two blocks thick (decided by Block, question 90) adds
+## thick_share of the second block's insulation, up to 1.
+static func wall_insulation(world: VoxelWorld, n: Vector3i, d: Vector3i, thick: float) -> float:
+	var v := block_insulation(world, n)
+	if thick <= 0.0 or d.y != 0:
+		return v
+	var o := n + d
+	if world.in_bounds_block(o.x, o.y, o.z) and _seals(world, o.x, o.y, o.z):
+		v = minf(1.0, v + thick * block_insulation(world, o))
+	return v
 
 
 ## How well the block at b keeps heat in: its type's insulation, scaled by
@@ -274,6 +304,7 @@ static func step(a: GameAuthority, pid: int, dt: float) -> void:
 	var target := target_c(a, pid)
 	var cur := float(p.get("room_heat_c", 0.0))
 	var st := evaluate(a.world, p["pos"])
+	Smokehouses.indoor_smoke(a, pid, st, dt)
 	if not st.has("interior"):
 		p["room_heat_c"] = target
 		return
@@ -312,32 +343,30 @@ static func next_tier(cls: String, walls: int, room: Dictionary = {}) -> Array[S
 			out.append("Room at most %s across, ceiling at most %s; up to %s across heats normally from one fire" % [
 				Units.length(span, 0), Units.length(ceil_m, 0), Units.length(easy, 0)])
 		"shelter":
-			out.append("Solid shelter: walls and roof that keep heat in better (now %d%%, needs %d%%): earth, sod and stone, or pieces of higher quality and seasoned wood" % [
+			out.append("Solid shelter: walls and roof that keep heat in better (now %d%%, needs %d%%): earth, sod and stone, walls two blocks thick, or pieces of higher quality and seasoned wood" % [
 				roundi(float(room.get("insulation", 0.0)) * 100.0), roundi(float(c["solid_min"]) * 100.0)])
 	return out
 
 
 ## Cellar requirements with the depth measured here.
+## What a cellar needs, with the depth measured here (outside a closed room).
 static func cellar_text(world: VoxelWorld, bx: int, feet: int, bz: int) -> String:
+	var c := Cellars.cfg()
 	var depth := ground_avg(world, bx, bz) - float(feet)
-	return "Cellar: %s below the ground around (needs %s), fully sealed, no windows, at most %d doors" % [
-		Units.length(maxf(depth, 0.0)), Units.length(CELLAR_DEPTH_M), CELLAR_DOORS_MAX]
-
-
-static func smokehouse_text() -> String:
-	return "Smokehouse: room %s to %s square, ceiling at most %s, a firebox joined by a 1-block opening, a chimney on the far side; beams and cordage to hang food" % [
-		Units.length(SMOKEHOUSE_MIN_M, 0), Units.length(SMOKEHOUSE_MAX_M, 0), Units.length(SMOKEHOUSE_CEILING_M)]
+	return "Cellar: a closed room %s below the ground around (now %s), no open gaps or windows, at most %d doors" % [
+		Units.length(float(c["depth_m"]), 0), Units.length(maxf(depth, 0.0)), int(c["doors_max"])]
 
 
 ## Average surface height (top solid block + 1) on a coarse grid within
-## CELLAR_RADIUS_M of a column.
+## the cellar radius of a column.
 static func ground_avg(world: VoxelWorld, bx: int, bz: int) -> float:
+	var radius := int(Cellars.cfg()["radius_m"])
 	var sum := 0.0
 	var n := 0
 	var step_m := 8
-	for dz in range(-CELLAR_RADIUS_M, CELLAR_RADIUS_M + 1, step_m):
-		for dx in range(-CELLAR_RADIUS_M, CELLAR_RADIUS_M + 1, step_m):
-			if dx * dx + dz * dz > CELLAR_RADIUS_M * CELLAR_RADIUS_M:
+	for dz in range(-radius, radius + 1, step_m):
+		for dx in range(-radius, radius + 1, step_m):
+			if dx * dx + dz * dz > radius * radius:
 				continue
 			var x := bx + dx
 			var z := bz + dz

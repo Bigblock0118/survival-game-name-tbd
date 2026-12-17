@@ -403,6 +403,23 @@ static func id(state_name: String) -> int:
 	return int(tables()["ids"].get(state_name, -1))
 
 
+## Like id(), but a state name saved before its type gained a property
+## ("wattle_wall[facing=north]" after "inset" was added) still finds the
+## state, with the new property at its first value. -1 when the type or a
+## saved value no longer exists.
+static func id_of_saved(state_name: String) -> int:
+	var s := id(state_name)
+	var i := state_name.find("[")
+	if s >= 0 or i < 0 or not state_name.ends_with("]"):
+		return s
+	var vals := {}
+	for kv in state_name.substr(i + 1, state_name.length() - i - 2).split(","):
+		var p := kv.split("=")
+		if p.size() == 2:
+			vals[p[0]] = p[1]
+	return state_of(state_name.substr(0, i), vals)
+
+
 static func state_name(s: int) -> String:
 	var n: PackedStringArray = tables()["names"]
 	return n[s] if s >= 0 and s < n.size() else "?"

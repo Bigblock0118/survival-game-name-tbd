@@ -486,6 +486,9 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 			errors.append("%s: patch_cover must be in (0, 1] and young_share in [0, 1]" % w)
 		if (d.get("gives", []) as Array).is_empty():
 			errors.append("%s: gives nothing" % w)
+		for g in d.get("young_gives", []):
+			if not items.has(g.get("item", "")) or int(g.get("count", 0)) < 1 or items[g["item"]].get("category", "") != "food":
+				errors.append("%s: young_gives needs known food items with a count of 1 or more" % w)
 		for g in d.get("gives", []):
 			if not items.has(g.get("item", "")) or int(g.get("count", 0)) < 1:
 				errors.append("%s: gives unknown item '%s' or a count below 1" % [w, g.get("item", "")])
@@ -847,7 +850,7 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 		"respawn": ["hydration", "kcal", "groups", "awake"],
 		"water": ["river_mps", "stream_mps", "swim_mps", "swim_up_mps", "float_mps", "chest_m", "wading_push", "climb_out_m", "climb_from_m", "fill_minutes", "max_fills_per_step", "breath_minutes", "breath_recover_minutes", "drown_minutes", "float_categories", "float_step_minutes", "water_c", "skin_c", "cool_per_c_hour", "unsafe"],
 		"health": ["start", "recover_per_hour", "stages", "normal_name"],
-		"shelter": ["ceiling_max_m", "room_max_m", "heat_easy_m", "openings_max", "blocks_per_opening", "solid_min", "covered_c",
+		"shelter": ["ceiling_max_m", "room_max_m", "heat_easy_m", "openings_max", "blocks_per_opening", "thick_share", "solid_min", "covered_c",
 			"partial_c", "shelter_c", "solid_c", "opening_cost", "fire_boost", "warm_hours", "cool_hours", "quality_min", "quality_max", "green_mult"],
 		"spoilage": ["ref_c", "double_per_c", "freeze_c", "frozen_mult", "min_mult", "max_mult", "sun_mult", "sun_from_hour",
 			"sun_to_hour", "auto_stack_within", "health_loss", "kcal_loss", "boiled_q_loss", "rotten_item"],
@@ -856,6 +859,15 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 		for k in need[sec]:
 			if not (sv[sec] as Dictionary).has(k):
 				errors.append("survival %s: missing '%s'" % [sec, k])
+	var sub_need := {
+		"cellar": ["depth_m", "radius_m", "doors_max", "earth_c", "share_min", "share_max"],
+		"smokehouse": ["min_m", "max_m", "ceiling_max_m", "firebox_m", "speed_mult", "hang_mult", "per_block", "hang_max", "smoke_health_per_hour"],
+	}
+	for sub in sub_need:
+		var sd: Dictionary = (sv["shelter"] as Dictionary).get(sub, {})
+		for k in sub_need[sub]:
+			if not sd.has(k):
+				errors.append("survival shelter.%s: missing '%s'" % [sub, k])
 	var c: Dictionary = sv["climate"]
 	if float(c.get("night_min_c", 0)) > float(c.get("day_max_c", 0)):
 		errors.append("survival climate: night_min_c is above day_max_c")
@@ -1062,6 +1074,19 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 		var cl: Dictionary = d.get("clothing", {})
 		if not d.has("wear") or float(cl.get("comfort_c", -1.0)) < 0.0 or not (float(cl.get("wet_keep", -1.0)) >= 0.0 and float(cl.get("wet_keep", -1.0)) <= 1.0):
 			_err.call(w, "clothing needs a wear slot and clothing {comfort_c >= 0, wet_keep 0-1}")
+	if d.has("quarried"):
+		var qd: Dictionary = d["quarried"]
+		if str(qd.get("from", "")) == "" or float(qd.get("chance", 0.0)) <= 0.0 or float(qd.get("chance", 0.0)) > 1.0:
+			_err.call(w, "quarried needs a block type 'from' and a chance in (0, 1]")
+	if d.has("breaks_leave"):
+		var leave_sum := 0.0
+		for opt in d["breaks_leave"]:
+			leave_sum += float(opt.get("chance", 0.0))
+			if not (db["items"] as Dictionary).has(str(opt.get("item", ""))) or int(opt.get("part", -1)) < 0 \
+					or int(opt.get("part", -1)) >= (d.get("parts", []) as Array).size() or float(opt.get("chance", 0.0)) <= 0.0:
+				_err.call(w, "breaks_leave entries need an item, a part index of this item and a chance above 0")
+		if leave_sum > 1.0001:
+			_err.call(w, "breaks_leave chances add up to more than 1")
 	if d.has("dig"):
 		var dg: Dictionary = d["dig"]
 		if not TreeLogic.SPECIES.has(dg.get("near", "")) or float(dg.get("radius_m", 0.0)) <= 0.0 or int(dg.get("per_tree", 0)) < 1 or (d.get("parts", []) as Array).is_empty():

@@ -64,10 +64,11 @@ static func hit_cell(a: GameAuthority, pid: int, tool_id: String, mc: Vector3i, 
 	var into: int = VoxelDefs.breaks_to(m)
 	a.world.set_micro(mc.x, mc.y, mc.z, into)
 	var root := Gathering.dig_root(a, pid, mc, m)
+	var quarried := Salvage.quarry(a, pid, mc, m) if action == "break" else ""
 	a.work.erase(GameAuthority.work_key("cut", GameAuthority.block_of(mc)))
 	a.disturb(mc)
 	return {"ok": true, "action": action, "material": m, "into": into, "progress": 1.0, "removed": 0,
-		"completed": true, "root": root}
+		"completed": true, "root": root, "quarried": quarried}
 
 
 ## Remove a cell, then let granular material around it slump and items settle.

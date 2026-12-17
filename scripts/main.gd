@@ -50,6 +50,7 @@ func _ready() -> void:
 	hud.load_pressed.connect(_quickload)
 	hud.quit_pressed.connect(func(): get_tree().quit())
 	hud.coop_pressed.connect(_open_coop)
+	hud.world_pause_pressed.connect(func(): net.set_world_paused(not net.world_paused))
 	hud.show_loading("Generating world...")
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -160,6 +161,7 @@ func _start_net(launch: Dictionary) -> void:
 		get_tree().reload_current_scene())
 	net.result_arrived.connect(_on_net_result)
 	net.acted.connect(_on_net_acted)
+	net.world_pause_changed.connect(_on_world_pause)
 	player.swing_result.connect(func(res, t): net.host_action(local_pid, "request_swing", res, t))
 	if str(launch.get("notice", "")) != "":
 		hud.message(str(launch["notice"]), 12.0)
@@ -210,6 +212,24 @@ func _on_net_acted(pid: int, method: String, res: Dictionary, target: Dictionary
 		player.feedback.effects(res, target)
 	elif method == "request_place" and res.get("ok", false) and res.has("position"):
 		player.feedback.play("place", res["position"], -4.0)
+
+
+## The host paused or resumed the world for everyone (Block, question 88).
+func _on_world_pause(_paused: bool, _by: String) -> void:
+	_apply_pause()
+
+
+## The tree stops for the Esc menu when playing alone, and for everyone when
+## the host paused the world. Online, your own menu stops nobody.
+func _apply_pause() -> void:
+	var online := net != null and net.online()
+	var shared := net != null and net.world_paused
+	get_tree().paused = shared or (_menu_open and not online)
+	var hosting := online and not net.is_client()
+	var note := ""
+	if shared:
+		note = "You paused the game for everyone.\nEsc → Resume for everyone" if hosting else "%s paused the game." % net.paused_by
+	hud.set_world_pause(hosting, shared, note)
 
 
 func _open_coop() -> void:
@@ -477,9 +497,8 @@ func _open_storage(_id: int) -> void:
 
 func _set_paused(p: bool) -> void:
 	_menu_open = p
-	# Online, the menu doesn't stop the shared world (or the others).
-	get_tree().paused = p and not (net != null and net.online())
 	player.input_enabled = not p
+	_apply_pause()
 	hud.set_paused(p)
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if p else Input.MOUSE_MODE_CAPTURED)
 
@@ -571,7 +590,7 @@ func _update_hud() -> void:
 		clock.label(), clock.time_scale, float(v["awake"])])
 	hud.set_inventory(inv)
 	hud.set_load(authority.carry_kg(local_pid), authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), authority.heavy_kg())
-	hud.set_status(HudStatus.badges(v, authority.felt_c(local_pid), authority.warmth_breakdown(local_pid), authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn))
+	hud.set_status(HudStatus.badges(v, authority.felt_c(local_pid), authority.warmth_breakdown(local_pid), authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn, bool(authority.players.get(local_pid, {}).get("smoky", false))))
 	var info := _target_info()
 	hud.set_target(info[0], info[1], info[2])
 	hud.set_progress(maxf(Maps.work_progress(authority, local_pid), authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))
@@ -937,13 +956,16 @@ func _rmb_action(t: Dictionary) -> Array:
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "rack":
 		if DryingRacks.hangs(item):
 			var rk := entities.get_entity(t["id"])
-			var verb := "smoke" if Smoking.smokes(item) and not Smoking.fire_at(authority, rk["pos"]).is_empty() else "dry"
-			return ["RMB", "Hang the %s on the rack to %s" % [name, verb], DryingRacks.piece_count(rk) < DryingRacks.max_pieces()]
+			var smoky := not Smoking.fire_at(authority, rk["pos"]).is_empty() or not Smokehouses.smoke_at(authority, rk["pos"], bool(rk.get("hung", false))).is_empty()
+			var verb := "smoke" if Smoking.smokes(item) and smoky else "dry"
+			return ["RMB", "Hang the %s on the %s to %s" % [name, "cord" if bool(rk.get("hung", false)) else "rack", verb], DryingRacks.piece_count(rk) < DryingRacks.max_pieces(rk)]
 		return ["RMB", "Only birch bark and raw fish, meat, cattail roots or nettle tops dry on the rack", false]
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "mortar":
 		if Mortars.grinds(item):
 			return ["RMB", "Put the %s in the mortar" % name, Mortars.loaded(entities.get_entity(t["id"])) < Mortars.MAX_LOAD]
 		return ["RMB", "Only acorns, dried cattail roots and red ochre grind in the mortar", false]
+	if Smokehouses.wants_hang(authority, item, t):
+		return ["RMB", "Hang a cord from the beam (food hung on it smokes fastest in a smokehouse)", true]
 	if Storage.wants_pit(authority, local_pid, item, t):
 		return ["RMB", "Line the pit with %d %s to store food" % [Storage.lining_count(item), name], true]
 	if Mortars.is_mortar_item(item):

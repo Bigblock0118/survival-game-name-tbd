@@ -200,7 +200,7 @@ Asked for by Block (2026-12-16): a minimal listen-server co-op for 2–4 players
 - Joining sends the host's save data; after that the host sends changes ten times a second (entities by id, edited chunks, players, work in progress, tall grass, trails) and positions, animals and the clock fifteen times a second.
 - Other players appear as their player model in their clothes, with their name in their map colour.
 - Each name keeps its player id: leave and rejoin and you get your character back. A player who left is kept aside in the save.
-- Only the host saves (the autosave every 5 minutes includes everyone). Online, Esc doesn't pause the world.
+- Only the host saves (the autosave every 5 minutes includes everyone). Online, your own Esc menu doesn't pause the world, but the host's Esc menu has "Pause for everyone" (Block, question 88): the world stops for all, and the others see who paused it.
 - Other players hold their tool in their right hand; when they swing, scoop, place or work a workpiece, their arm swings and you hear and see the hit.
 - Tests: 33 smoke checks run a host and a client over real ENet on loopback in one process. Not yet tried with several real machines; that is the next step (see ROADMAP M6).
 
@@ -271,6 +271,27 @@ One existing check changed on purpose: "one pattern recipe: the message names it
 Not built yet: container wear, the belt pouch, hide bags, withy baskets and chests (see the roadmap, open questions 44 to 46). **Food stores folded in:** the lidded bark box and the lined storage pit from M4 are now grid storage too (`Storage`; `FoodStores` is gone). The box is a 3 x 2 grid, the pit 4 x 3; E opens both, and any item can go in, not only food. Each keeps its spoil rate (box 0.8x, sealed 0.5x, pit by its lining and 6 °C cooler), set by `container.spoil_mult` and `sealed_mult`; the plank box is 0.9x, and open baskets spoil food at the shade rate. Food left in any set-down container now spoils, and placed storage can't share a spot with fires, racks, woodpiles, tubs or mortars. Saves: version 14, because the old `store` entities changed shape.
 
 Tests: 34 new smoke-test checks (10 for the woodworking chain) (crafting both baskets, setting down, opening, moving, splitting, shift-click, right-click deposit, picking up full and empty, walking away). The boot test still passes.
+
+## Also in this build: M5 cellars, smokehouses and the chimney (M5 PR 5, first draft)
+
+Built to Block's criteria (question 51); neither is a special block, both are rooms that meet criteria.
+
+- **Cellar:** a closed room with its floor 5+ blocks below the ground around, no open gaps or windows, at most 3 doors. Food in storage inside keeps near the deep ground's temperature (6 °C for early spring), closer the better the cellar is insulated. Tab's Surroundings panel says whether you stand in one, or what it still needs.
+- **Chimney block:** 4 granite or limestone rubble bedded in 2 clay, a hollow stone flue that seals and covers (material decided by Block, question 108). New art: `chimney_stone` block face and icon (generator `m5_chimney.py`).
+- **Smokehouse:** a closed room 4 to 12 across (ceiling up to 8) with a firebox (up to 3 × 3, 4 high, holding a fire) joined by one 1-block opening, and a chimney on the far side. Racks inside smoke from the firebox 1.6 × as fast as at a campfire, scaled by the setup; the room holds 2 pieces per floor block before smoking slows.
+- **Cords hung from beams:** right-click cordage on a beam or ridge cap; 4 pieces hang on it and smoke 1.25 × faster again in a smokehouse. A cord falls when its beam goes.
+
+- **Indoor smoke (Block, question 107):** a fire burning in a closed room with no chimney fills it with smoke; anyone inside loses 3 health per game hour and sees a "Smoky" badge.
+
+Block answered question 107 (indoor smoke, yes) and 108 (chimney: stones laid in clay). Tests: 23 new smoke-test checks; all pass. Boot test passes. No save version bump (new entity keys only).
+
+## Also in this build: M5 walls follow-up (Block's answers to questions 81, 82 and 90)
+
+- A gap of up to 2 open blocks is one opening; a bigger gap counts once per 2 blocks.
+- C with a wall panel, door or shutter in hand switches between placing it across the middle of the block and flush against its far side (lines up with a full-block wall). Older saves load their pieces across the middle.
+- Walls two blocks thick keep more heat in: the outer block adds half its insulation. A stone hut with thick walls becomes a solid shelter.
+
+Tests: 7 new smoke-test checks; 1444 passed, 0 failed. Boot test passes.
 
 ## Also in this build: M5 roofs (M5 PR 4, first draft)
 

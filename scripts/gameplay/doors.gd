@@ -55,7 +55,7 @@ static func toggle(a: GameAuthority, pid: int, b: Vector3i) -> Dictionary:
 ## The same piece, opened (true) or shut (false).
 static func swung(s: int, open: bool) -> int:
 	var vals := {"open": "true" if open else "false"}
-	for p in ["facing", "half"]:
+	for p in ["facing", "half", "inset"]:
 		var v := BlockRegistry.property(s, p)
 		if v != "":
 			vals[p] = v

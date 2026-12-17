@@ -126,12 +126,16 @@ func _run() -> void:
 	_test_rooms(_find_flat_site(200, 300))
 	_test_beams(_find_flat_site(260, 330))
 	_test_roofs(_find_flat_site(300, 380))
+	_test_cellars(_find_flat_site(340, 140))
+	_test_smokehouses(_find_flat_site(380, 200))
 	report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(site) + Vector3(40, 0, 40), 200)
 	_test_heavy_digging(site)
 	_test_async_remesh(site)
 	_test_debug_time()
 	_test_review_fixes()
 	_test_trails(_find_flat_site(360, 360))
+	_test_answered_grass()
+	_test_answered_crafting(_find_flat_site(400, 100))
 	_test_coop(_find_flat_site(380, 380))
 	report["memory_static_mb"] = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 	print("")
@@ -1771,12 +1775,12 @@ func _test_walls(site: Vector3i) -> void:
 	var east := BlockRegistry.state_of("wattle_wall", {"facing": "east"})
 	var nb := VoxelDefs.shape_boxes(north)[0]
 	var eb := VoxelDefs.shape_boxes(east)[0]
-	check(ww.size() == 4 and is_equal_approx(nb.size.z, 0.125) and is_equal_approx(nb.size.x, 1.0)
+	check(ww.size() == 8 and is_equal_approx(nb.size.z, 0.125) and is_equal_approx(nb.size.x, 1.0)
 		and is_equal_approx(eb.size.x, 0.125) and is_equal_approx(eb.size.z, 1.0),
-		"a wall panel has one state per facing, turned a quarter at a time")
+		"a wall panel has one state per facing and inset, turned a quarter at a time")
 	var shut := BlockRegistry.state_of("plank_door", {"facing": "north", "half": "lower", "open": "false"})
 	var opened := Doors.swung(shut, true)
-	check(BlockRegistry.states_of_type("plank_door").size() == 16 and VoxelDefs.seals(shut) and not VoxelDefs.seals(opened)
+	check(BlockRegistry.states_of_type("plank_door").size() == 32 and VoxelDefs.seals(shut) and not VoxelDefs.seals(opened)
 		and VoxelDefs.seals(north) and not VoxelDefs.covers(north) and VoxelDefs.seals(VoxelDefs.GRANITE)
 		and VoxelDefs.covers(VoxelDefs.GRANITE) and not VoxelDefs.seals(BlockRegistry.id("post"))
 		and BlockRegistry.property(opened, "open") == "true" and BlockRegistry.property(opened, "half") == "lower",
@@ -1795,6 +1799,30 @@ func _test_walls(site: Vector3i) -> void:
 	var mover := VoxelMover.new(world, entities)
 	check(mover.collides(Vector3(b.x + 0.5, b.y, b.z + 0.5)) and not mover.collides(Vector3(b.x + 0.5, b.y, b.z + 0.05)),
 		"a panel blocks only its thin middle")
+	# Flush (Block, question 82): the key's choice rides in the target; the panel
+	# sits against the far face of its block, lining up with a full wall.
+	var b3 := site + Vector3i(1, 1, -2)
+	_stand(Vector3(b3.x + 0.5, b3.y, b3.z + 2.5))
+	authority.give(1, "wattle_panel", 1)
+	var ft := _top_target(b3 - Vector3i(0, 1, 0))
+	ft["inset"] = "flush"
+	r = authority.request_place(1, _addr_of("wattle_panel"), ft)
+	var fl := world.get_block(b3.x, b3.y, b3.z)
+	var fb := VoxelDefs.shape_boxes(fl)[0] if r.get("ok", false) else AABB()
+	check(r.get("ok", false) and BlockRegistry.property(fl, "inset") == "flush" and BlockRegistry.property(fl, "facing") == "north"
+		and is_equal_approx(fb.position.z, 0.0) and is_equal_approx(fb.size.z, 0.125) and VoxelDefs.seals(fl)
+		and mover.collides(Vector3(b3.x + 0.5, b3.y, b3.z + 0.05)) and not mover.collides(Vector3(b3.x + 0.5, b3.y, b3.z + 0.5)),
+		"a flush panel stands against the far face of its block (%s)" % str(r.get("reason", "")))
+	var fe := BlockRegistry.state_of("wattle_wall", {"facing": "east", "inset": "flush"})
+	check(is_equal_approx(VoxelDefs.shape_boxes(fe)[0].end.x, 1.0) and is_equal_approx(VoxelDefs.shape_boxes(fe)[0].size.x, 0.125),
+		"facing east, flush is against the east face")
+	var fdoor := BlockRegistry.state_of("plank_door", {"facing": "north", "half": "lower", "inset": "flush"})
+	check(BlockRegistry.property(Shapes.partner_state(fdoor), "inset") == "flush" and BlockRegistry.property(Doors.swung(fdoor, true), "inset") == "flush"
+		and BlockRegistry.property(Doors.swung(Doors.swung(fdoor, true), false), "inset") == "flush",
+		"a flush door keeps flush on its other half and when it opens and shuts")
+	check(BlockRegistry.id_of_saved("wattle_wall[facing=east]") == east and BlockRegistry.id_of_saved("plank_door[facing=north,half=lower,open=false]") == shut
+		and BlockRegistry.id_of_saved("wattle_wall[facing=up]") == -1, "a piece saved before it had an inset loads across the middle")
+	world.set_block(b3.x, b3.y, b3.z, VoxelDefs.AIR)
 	# A door is two blocks tall and keeps its item on the lower half.
 	var d := site + Vector3i(1, 1, 2)
 	_stand(Vector3(d.x + 0.5, d.y, d.z + 2.5))
@@ -1910,6 +1938,17 @@ func _test_rooms(site: Vector3i) -> void:
 	var s1 := Shelters.evaluate(w, pos)
 	check(int(s1["room"]["openings"]) == 1 and String(s1["class"]).ends_with("shelter") and s1["class"] != "partial"
 		and float(s1["room"]["insulation"]) < float(st["room"]["insulation"]), "an open doorway is one opening and lets heat out (%s)" % s1["class"])
+	# Question 81 (Block): a gap counts once per 2 open blocks, so a window two
+	# blocks wide is one opening and a 2 x 2 one is two.
+	put.call(site.x + 2, f0 + 1, site.z + 4, VoxelDefs.AIR)
+	put.call(site.x + 3, f0 + 1, site.z + 4, VoxelDefs.AIR)
+	var s1w := int(Shelters.evaluate(w, pos)["room"]["openings"])
+	put.call(site.x + 2, f0, site.z + 4, VoxelDefs.AIR)
+	put.call(site.x + 3, f0, site.z + 4, VoxelDefs.AIR)
+	var s1b := int(Shelters.evaluate(w, pos)["room"]["openings"])
+	check(s1w == 2 and s1b == 3, "a window 2 blocks wide is one opening, a 2 x 2 gap two (%d, %d with the doorway)" % [s1w, s1b])
+	for p in [Vector3i(2, 0, 4), Vector3i(3, 0, 4), Vector3i(2, 1, 4), Vector3i(3, 1, 4)]:
+		put.call(site.x + p.x, f0 + p.y, site.z + p.z, wall)
 	# Three windows more: four openings drop it to a partial shelter.
 	for k in 3:
 		put.call(site.x + 4, f0 + 1, site.z + k, VoxelDefs.AIR)
@@ -1938,6 +1977,21 @@ func _test_rooms(site: Vector3i) -> void:
 					put.call(site.x + x, y, site.z + z, VoxelDefs.GRANITE)
 	var s4 := Shelters.evaluate(w, pos)
 	check(s4["class"] == "shelter" and str(s4["next"][0]).begins_with("Solid shelter"), "a stone hut is a shelter; the next tier asks for better insulation")
+	# Question 90 (Block): walls two blocks thick keep more heat in.
+	var thin_ins := float(s4["room"]["insulation"])
+	var thick_put: Array[Vector3i] = []
+	for x in range(-2, 6):
+		for z in range(-2, 6):
+			if x == -2 or x == 5 or z == -2 or z == 5:
+				for y in [f0, f0 + 1]:
+					if w.get_block(site.x + x, y, site.z + z) == VoxelDefs.AIR:
+						put.call(site.x + x, y, site.z + z, VoxelDefs.GRANITE)
+						thick_put.append(Vector3i(site.x + x, y, site.z + z))
+	var s5 := Shelters.evaluate(w, pos)
+	check(float(s5["room"]["insulation"]) > thin_ins and s5["class"] == "solid_shelter",
+		"a stone hut with walls two blocks thick keeps more heat in (%d%% from %d%%: %s)" % [roundi(float(s5["room"]["insulation"]) * 100.0), roundi(thin_ins * 100.0), s5["class"]])
+	for p in thick_put:
+		w.set_block(p.x, p.y, p.z, VoxelDefs.AIR)
 	# Warmth: the shelter adds heat that builds up over time; a fire inside adds more.
 	var old: Vector3 = authority.players[1]["pos"]
 	authority.players[1]["pos"] = pos
@@ -2844,6 +2898,11 @@ func _test_hud() -> void:
 	Units.set_imperial(false, false)
 	var v := Survival.new_vitals()
 	var need := Survival.comfort_c(v)
+	check(HUD.load_text(12.44, 1.0, true, 30.0) == "Load 12.4 kg / 30 kg  (light)", "the load bar's label shows the exact weight and the heaviest load (Q2)")
+	Units.set_imperial(true, false)
+	check(HUD.load_text(10.0, 0.8, false, 30.0).begins_with("Load 22.0 lb / 66 lb") and HUD.load_text(10.0, 0.8, false, 30.0).contains("no sprint"),
+		"the load label follows the units setting (%s)" % HUD.load_text(10.0, 0.8, false, 30.0))
+	Units.set_imperial(false, false)
 	var cold := HudStatus.badges(v, need - 5.0, {})
 	check(cold.size() == 1 and str(cold[0][0]) == "Losing heat" and str(cold[0][2]).contains(Units.temp(need, 0)),
 		"felt air below what you need shows a Losing heat badge with the needed temperature (%s)" % str(cold))
@@ -3269,6 +3328,8 @@ func _test_tall_grass(site: Vector3i) -> void:
 	r = authority.request_interact(1, t)
 	check(r.get("ok", false) and int(r.get("count", 0)) == TallGrass.yield_at(g) and int(r.get("count", 0)) < full, "a half-grown stand gives fewer handfuls (%d)" % int(r.get("count", 0)))
 	# Save round trip, and saves from before tall grass.
+	authority.from_save(authority.to_save())
+	check(int(authority.grass["strain"].get(Vector2i(b.x, b.z), 0)) == 1, "pulling a stand before it grew back strains it, and the strain is saved (Q21)")
 	var saved := authority.to_save()
 	var b2 := Vector3i(b.x + 7, b.y, b.z)
 	authority.grass["cut"][Vector2i(b2.x, b2.z)] = clock.hours
@@ -3278,7 +3339,7 @@ func _test_tall_grass(site: Vector3i) -> void:
 	authority.from_save(saved)
 	check(authority.grass["cut"].is_empty(), "a save without grass state loads with every stand grown")
 	authority.from_save(authority.to_save())
-	clock.hours += regrow
+	clock.hours += TallGrass.regrow_hours(authority.grass, b.x, b.z)
 	check(TallGrass.at_block(authority, b) == 1.0, "a pulled stand grows back fully")
 	# Digging away the grass top takes the stand with it.
 	world.set_micro(b.x * 2, b.y * 2 + 1, b.z * 2, VoxelDefs.AIR)
@@ -4730,12 +4791,21 @@ func _test_plant_growth() -> void:
 		yp["sown_h"] = hours - 10.0   # sown as a young patch 10 game hours ago
 		check(PlantGrowth.stage(yp, hours) == "young", "a young patch shows a young stage (%s)" % PlantGrowth.stage(yp, hours))
 		_stand(yp["pos"])
-		var r := authority.request_interact(1, {"kind": "entity", "id": int(yp["id"])})
-		check(not r.get("ok", true) and str(r.get("reason", "")).contains("still young") and authority.count_item(1, "nettle_stalks") == 0,
-			"a young nettle patch can't be picked yet (%s)" % r.get("reason", ""))
 		var left := (1.0 - PlantGrowth.growth(yp, hours)) * float(GameData.plant("nettle")["regrow_days"]) * 24.0
 		check(PlantGrowth.ready(yp, hours + left + 0.1), "it's ready once it has grown (%.0f game hours)" % left)
+		var tops := authority.count_item(1, "nettle_tops")
+		var r := authority.request_interact(1, {"kind": "entity", "id": int(yp["id"])})
+		check(r.get("ok", false) and r.get("young", false) and authority.count_item(1, "nettle_stalks") == 0 and authority.count_item(1, "nettle_tops") == tops + 1,
+			"a young nettle patch gives a little tender food (1 nettle top) but no stalks (Q67; %s)" % r.get("reason", ""))
+		check(Gathering.plant_picked(yp), "the young patch then grows back from the start")
 		yp.erase("sown_h")
+		yp.erase("picked_h")
+		var greens := []
+		for sp in GameData.plants_cfg("species"):
+			if GameData.plant(sp).has("young_gives"):
+				greens.append(sp)
+		greens.sort()
+		check(greens == ["dandelion", "nettle", "ramps"], "only young greens give food early (%s)" % str(greens))
 	# Picking starts the patch over; it passes through its stages to flowering.
 	var np: Dictionary = {}
 	for pe in by.get("nettle", []):
@@ -7612,6 +7682,12 @@ func _test_coop(site: Vector3i) -> void:
 	check(not main_src.is_empty() and not main_src.contains("authority.players[1]"), "main.gd reads its own player (local_pid), never a literal player 1")
 	print("-- co-op (M6 playtest)")
 	check(ReplicaAuthority.args_ok("request_swing", [{}]), "co-op: the host accepts a forwarded swing")
+	var unforwarded := []
+	for m in (authority.get_script() as Script).get_script_method_list():
+		var mn := str(m["name"])
+		if mn.begins_with("request_") and not ReplicaAuthority.FORWARDED.has(mn):
+			unforwarded.append(mn)
+	check(unforwarded.is_empty(), "co-op: every request_* is forwarded by ReplicaAuthority (missing: %s)" % ", ".join(unforwarded))
 	check(not ReplicaAuthority.args_ok("_die", ["x"]) and not ReplicaAuthority.args_ok("request_swing", [3])
 		and not ReplicaAuthority.args_ok("request_drop", ["hotbar:0", 1]), "co-op: the host refuses calls off the list, wrong types and wrong counts")
 	check(Maps.player_color(1) != Maps.player_color(2) and Maps.player_color(2) != Maps.player_color(3),
@@ -7776,6 +7852,25 @@ func _test_coop(site: Vector3i) -> void:
 	authority.vitals(pid)["water"] = 55.0
 	_coop_settle(nets, apis)
 	check(absf(float(cauth.vitals(pid)["water"]) - 55.0) < 0.001, "co-op: the client's meters come from the host")
+	# Host pause (Block, question 88): everyone is told, and the host runs nothing for clients.
+	var pauses := {"host": [], "client": []}
+	hnet.world_pause_changed.connect(func(p, by): (pauses["host"] as Array).append([p, by]))
+	cnet.world_pause_changed.connect(func(p, by): (pauses["client"] as Array).append([p, by]))
+	check(not cnet.set_world_paused(true) and not cnet.world_paused, "co-op: a client can't pause the world")
+	check(hnet.set_world_paused(true) and hnet.world_paused, "co-op: the host pauses the world for everyone")
+	_coop_pump(nets, apis, func(): return cnet.world_paused, 2000)
+	check(cnet.world_paused and cnet.paused_by == "Block" and (pauses["client"] as Array).back() == [true, "Block"],
+		"co-op: the client is told the host paused, and who did")
+	(got["results"] as Array).clear()
+	var items_before := entities.of_type("item").size()
+	cauth.request_drop(pid, "hotbar:0", 1, stand + Vector3(1, 0, 1))
+	_coop_pump(nets, apis, func(): return not (got["results"] as Array).is_empty(), 2000)
+	check(not (got["results"] as Array).is_empty() and str(got["results"].back()[1].get("reason", "")) == "paused"
+		and entities.of_type("item").size() == items_before, "co-op: while paused the host refuses a client's call")
+	cauth.update_player_position(pid, stand + Vector3(0, 0, 2))
+	_coop_settle(nets, apis)
+	check((authority.players[pid]["pos"] as Vector3).distance_to(stand) < 0.01, "co-op: while paused a client's player stays where it was")
+	cauth.update_player_position(pid, stand)
 	# Leaving and rejoining: the character is kept aside, then given back.
 	cnet.stop()
 	_coop_pump(nets, apis, func(): return authority.away.has(pid), 4000)
@@ -7789,12 +7884,18 @@ func _test_coop(site: Vector3i) -> void:
 		"co-op: rejoining under the same name gives the same player back, with what they carried")
 	check(_coop_entity_mismatches(entities, cents) == 0 and cworld.checksum() == world.checksum(),
 		"co-op: after rejoining, the client's world and entities match the host's again")
-	# A second client with the same name is refused while the first plays.
+	_coop_pump(nets, apis, func(): return cnet.world_paused, 2000)
+	check(cnet.world_paused, "co-op: a player who joins a paused game is told it is paused")
+	check(hnet.set_world_paused(false), "co-op: the host resumes the world")
+	_coop_pump(nets, apis, func(): return not cnet.world_paused, 2000)
+	check(not cnet.world_paused and (pauses["client"] as Array).back() == [false, ""], "co-op: the client is told the world runs again")
+	hnet.set_world_paused(true)
 	cnet.stop()
 	_coop_pump(nets, apis, func(): return authority.away.has(pid), 4000)
 	hnet.stop()
 	_coop_settle(nets, apis, 3)
 	check(not hnet.online() and not authority.players.has(pid), "co-op: stopping the host sets every client player aside")
+	check(not hnet.world_paused and (pauses["host"] as Array).back() == [false, ""], "co-op: stopping the host lifts its pause")
 	authority.away.erase(pid)
 	hview.queue_free()
 	set_multiplayer(null, hroot.get_path())
@@ -8499,3 +8600,339 @@ func _test_m41_camp_and_drive(site: Vector3i) -> void:
 	_clear_inv()
 	_put_player(saved_pos)
 	authority.survival_frozen = false
+
+func _test_cellars(site: Vector3i) -> void:
+	print("-- cellars (M5 PR 5)")
+	var w := world
+	var changed: Array = []
+	var put := func(x: int, y: int, z: int, m: int) -> void:
+		changed.append([Vector3i(x, y, z), w.get_block(x, y, z)])
+		w.set_block(x, y, z, m)
+	# A 4 x 4 room dug out 6 blocks down, sealed by the ground all round.
+	var f := site.y - 6
+	for x in 4:
+		for z in 4:
+			for y in [f, f + 1]:
+				put.call(site.x + x, y, site.z + z, VoxelDefs.AIR)
+	var b := Vector3i(site.x + 1, f, site.z + 1)
+	var room := Shelters.room_at(w, b)
+	var r := Cellars.check(w, room)
+	check(bool(room["closed"]) and bool(r["ok"]) and float(r["depth"]) >= 5.0 and float(r["share"]) > 0.5,
+		"a sealed room dug %s down is a cellar (%s)" % [Units.length(float(r["depth"])), str(r["why"])])
+	var inside := Cellars.temp_c(w, b, 22.0)
+	check(inside < 22.0 and inside >= float(Cellars.cfg()["earth_c"]), "food in the cellar keeps near the ground's temperature (%s on a %s day)" % [Units.temp(inside), Units.temp(22.0)])
+	# Food in a box in the cellar keeps better than the same box above ground.
+	var down := {"type": "storage", "pos": Vector3(b) + Vector3(0.5, 0.0, 0.5), "item": Quality.make_stack("bark_box")}
+	down["item"]["contents"][0] = Quality.make_stack("acorns")
+	var up := {"type": "storage", "pos": Vector3(site.x + 0.5, site.y + 1, site.z + 8.5), "item": Quality.make_stack("bark_box")}
+	up["item"]["contents"][0] = Quality.make_stack("acorns")
+	Storage.step(authority, down, 200.0, 212.0)
+	Storage.step(authority, up, 200.0, 212.0)
+	check(Spoilage.frac(Storage.contents(down)[0]) < Spoilage.frac(Storage.contents(up)[0]), "acorns stored in the cellar keep longer than above ground")
+	check(Cellars.status_text(w, room, 22.0).begins_with("Cellar: yes"), "the Surroundings panel says it's a cellar")
+	# A shutter (a window) or a shaft open to the sky spoils it.
+	put.call(site.x + 4, f + 1, site.z + 1, BlockRegistry.state_of("plank_shutter", {"facing": "east"}))
+	var r2 := Cellars.check(w, Shelters.room_at(w, b))
+	check(not bool(r2["ok"]) and str(r2["why"]).contains("windows"), "a window means it isn't a cellar (%s)" % str(r2["why"]))
+	for y in range(f + 2, site.y + 1):
+		put.call(site.x, y, site.z, VoxelDefs.AIR)
+	check(Cellars.share_at(w, b) == 0.0 and Cellars.temp_c(w, b, 22.0) == 22.0, "a cellar open to the sky keeps nothing cool")
+	# Too shallow: the same room 2 blocks down isn't deep enough.
+	var shallow := Cellars.check(w, {"closed": true, "openings": 0, "shutters": 0, "doors": 0, "floor_y": roundi(Shelters.ground_avg(w, b.x, b.z)) - 2, "lo": b, "hi": b, "insulation": 0.6})
+	check(not bool(shallow["ok"]) and str(shallow["why"]).contains("below the ground"), "a shallow room is too high to be a cellar")
+	changed.reverse()
+	for c in changed:
+		var p: Vector3i = c[0]
+		w.set_block(p.x, p.y, p.z, int(c[1]))
+
+
+func _test_smokehouses(site: Vector3i) -> void:
+	print("-- smokehouses and chimneys (M5 PR 5)")
+	var w := world
+	var changed: Array = []
+	var put := func(x: int, y: int, z: int, m: int) -> void:
+		changed.append([Vector3i(x, y, z), w.get_block(x, y, z)])
+		w.set_block(x, y, z, m)
+	var f0 := site.y + 1
+	for x in range(-7, 9):
+		for z in range(-4, 8):
+			for y in range(f0, f0 + 14):
+				if w.get_block(site.x + x, y, site.z + z) != VoxelDefs.AIR:
+					put.call(site.x + x, y, site.z + z, VoxelDefs.AIR)
+			put.call(site.x + x, site.y, site.z + z, VoxelDefs.DIRT)
+	var wall := VoxelDefs.CUT_DIRT
+	# The smoke room: 4 x 4 inside (x 0..3, z 0..3), 2 high, a flat earth roof.
+	# The firebox: 3 x 3 inside (x -4..-2, z 0..2), sharing the wall at x -1.
+	for x in range(-5, 5):
+		for z in range(-1, 5):
+			var in_room := x >= 0 and x <= 3 and z >= 0 and z <= 3
+			var in_box := x >= -4 and x <= -2 and z >= 0 and z <= 2
+			for y in [f0, f0 + 1]:
+				if not in_room and not in_box:
+					put.call(site.x + x, y, site.z + z, wall)
+			put.call(site.x + x, f0 + 2, site.z + z, wall)
+	put.call(site.x - 1, f0, site.z + 1, VoxelDefs.AIR)                   # the 1-block opening
+	var chimney := BlockRegistry.state_of("chimney")
+	put.call(site.x + 4, f0 + 1, site.z + 1, chimney)                     # chimney on the far side
+	check(Smokehouses.is_chimney(chimney) and VoxelDefs.seals(chimney) and VoxelDefs.covers(chimney)
+		and GameData.recipe("chimney").get("output", "") == "chimney" and GameData.recipe("chimney_limestone").get("output", "") == "chimney"
+		and ItemDefs.places_shape("chimney") == chimney, "the chimney block is a crafted piece of stone and clay that seals and covers")
+	var fire := Fires.make_fire(Vector3(site.x - 2.5, f0, site.z + 1.5))
+	fire["stage"] = "fuel"
+	fire["heat_v"] = float(Fires.cfg()["ref_heat_value"])
+	fire["wood"] = "oak"
+	var fid := entities.add(fire, true)
+	var b := Vector3i(site.x + 2, f0, site.z + 2)
+	var room := Shelters.room_at(w, b)
+	var h := Smokehouses.check(authority, room, room["interior"])
+	check(bool(h["ok"]) and int(h["area"]) == 16 and int(h["capacity"]) > 0 and int((h["fire"] as Dictionary).get("id", -1)) == fid,
+		"a room with a firebox and a chimney opposite is a smokehouse (%s)" % str(h["why"]))
+	# A rack in the room smokes fish from the firebox, though the fire is out of a campfire's reach.
+	var rpos := Vector3(site.x + 2.5, f0, site.z + 2.5)
+	check(Smoking.fire_at(authority, rpos).is_empty(), "the firebox fire is too far for campfire smoking")
+	var rack := {"type": "rack", "pos": rpos, "rack": Quality.make_stack("drying_rack"), "stacks": [Quality.make_stack("fish_raw")]}
+	var rid := entities.add(rack, true)
+	var sm := Smokehouses.smoke_at(authority, rpos, false)
+	check(not sm.is_empty() and float(sm["mult"]) > 1.0, "the smokehouse smokes a rack in it faster than a campfire (%.2fx)" % float(sm.get("mult", 0.0)))
+	DryingRacks.dry_food(authority, entities.get_entity(rid), 1.0, authority.clock.hours)
+	var smoked := float((entities.get_entity(rid)["stacks"][0] as Dictionary).get("smoke", 0.0))
+	check(smoked > 1.0, "an hour in the smokehouse smokes the fish more than an hour (%.2f h)" % smoked)
+	# Cords hung from a beam smoke faster still.
+	var beam := BlockRegistry.state_of("beam", {"axis": "x", "level": "high"})
+	put.call(site.x + 1, f0 + 1, site.z + 1, beam)
+	_clear_inv()
+	_stand(Vector3(site.x + 2.5, f0, site.z + 2.5))
+	authority.give(1, "cordage", 1)
+	var t := {"kind": "voxel", "micro": Vector3i(site.x + 1, f0 + 1, site.z + 1) * 2 + Vector3i(1, 1, 1), "normal": Vector3i(0, -1, 0)}
+	check(Smokehouses.wants_hang(authority, "cordage", t), "cordage aimed at a beam hangs a cord")
+	var r := authority.request_place(1, _addr_of("cordage"), t)
+	var cid := int(r.get("id", -1))
+	var cord := entities.get_entity(cid)
+	check(r.get("action", "") == "hang_cord" and bool(cord.get("hung", false)) and DryingRacks.max_pieces(cord) == int(Smokehouses.cfg()["hang_max"]),
+		"a cord hangs from the beam (%s)" % str(r.get("reason", "")))
+	var hs := Smokehouses.smoke_at(authority, cord.get("pos", Vector3.ZERO), true)
+	check(not hs.is_empty() and float(hs["mult"]) > float(sm["mult"]), "food hung on a cord from a beam smokes fastest")
+	authority.give(1, "meat_raw", 1)
+	r = authority.request_place(1, _addr_of("meat_raw"), {"kind": "entity", "id": cid})
+	check(r.get("action", "") == "hang" and DryingRacks.piece_count(entities.get_entity(cid)) == 1, "raw meat hangs on the cord")
+	check(Smokehouses.status_text(authority, room, room["interior"]).begins_with("Smokehouse: yes"), "the Surroundings panel says it's a smokehouse")
+	# The beam goes: the cord falls with what hangs on it.
+	w.set_block(site.x + 1, f0 + 1, site.z + 1, VoxelDefs.AIR)
+	var before := entities.of_type("item").size()
+	check(Smokehouses.settle_cord(authority, cid, entities.get_entity(cid)) and entities.get_entity(cid).is_empty()
+		and entities.of_type("item").size() > before, "a cord whose beam is gone falls with its meat")
+	# No chimney: no smokehouse.
+	w.set_block(site.x + 4, f0 + 1, site.z + 1, wall)
+	room = Shelters.room_at(w, b)
+	var h2 := Smokehouses.check(authority, room, room["interior"])
+	check(not bool(h2["ok"]) and str(h2["why"]).contains("chimney") and Smokehouses.smoke_at(authority, rpos, false).is_empty(),
+		"without a chimney it isn't a smokehouse (%s)" % str(h2["why"]))
+	# Question 107 (Block): a fire in a closed room with no chimney fills it with smoke.
+	var feet := Vector3(site.x + 2.5, f0, site.z + 2.5)
+	var st_n := Shelters.evaluate(w, feet)
+	check(Smokehouses.smoky(authority, st_n), "a fire in a closed room with no chimney fills it with smoke")
+	var oldpos: Vector3 = authority.players[1]["pos"]
+	authority.players[1]["pos"] = feet
+	var hp := Survival.health(authority.players[1]["vitals"])
+	Smokehouses.indoor_smoke(authority, 1, st_n, 1.0)
+	check(Survival.health(authority.players[1]["vitals"]) < hp and bool(authority.players[1].get("smoky", false))
+		and str(HudStatus.badges(authority.players[1]["vitals"], 15.0, {}, 1.0, true, null, true)).contains("Smoky"),
+		"the smoke slowly costs health and shows a badge (%.1f to %.1f)" % [hp, Survival.health(authority.players[1]["vitals"])])
+	w.set_block(site.x + 4, f0 + 1, site.z + 1, chimney)
+	var st_c := Shelters.evaluate(w, feet)
+	Smokehouses.indoor_smoke(authority, 1, st_c, 1.0)
+	check(not Smokehouses.smoky(authority, st_c) and not bool(authority.players[1].get("smoky", true)), "a chimney carries the smoke out")
+	authority.players[1]["pos"] = oldpos
+	authority.players[1]["smoky"] = false
+	authority.players[1]["vitals"]["health"] = hp
+	w.set_block(site.x + 4, f0 + 1, site.z + 1, wall)
+	# A chimney beside the firebox, not opposite, doesn't do.
+	w.set_block(site.x, f0 + 1, site.z - 1, chimney)
+	room = Shelters.room_at(w, b)
+	h2 = Smokehouses.check(authority, room, room["interior"])
+	check(not bool(h2["ok"]), "a chimney on the firebox side doesn't draw the smoke across")
+	entities.remove(rid)
+	entities.remove(fid)
+	for it in entities.of_type("item"):
+		if (it["pos"] as Vector3).distance_to(rpos) < 4.0:
+			entities.remove(int(it["id"]))
+	_clear_inv()
+	changed.reverse()
+	for c in changed:
+		var p: Vector3i = c[0]
+		w.set_block(p.x, p.y, p.z, int(c[1]))
+
+
+## Answered grass questions (Block, 2026-12-17): Q21 overuse thins and kills
+## a stand, Q22 a sharp edge cuts more, Q24 grass by light and water.
+func _test_answered_grass() -> void:
+	print("-- answered questions: grass overuse, cutting tools, light and water")
+	# Q24: thinner under generated tree crowns, thicker on open damp ground.
+	var cv := TallGrass.canopy(world)
+	var shaded := [0.0, 0]
+	var damp := [0.0, 0]
+	var dry := [0.0, 0]
+	var w := world.size_blocks.x
+	for z in range(0, world.size_blocks.z, 3):
+		for x in range(0, w, 3):
+			var i := x + z * w
+			var d := TallGrass.site_density(world, x, z)
+			var base := TallGrass.local_density(world.world_seed, x, z)
+			if cv[i] > 200:
+				shaded[0] += d - base
+				shaded[1] += 1
+			elif cv[i] == 0 and world.water_dist[i] < 6.0:
+				damp[0] += d - base
+				damp[1] += 1
+			elif cv[i] == 0 and world.water_dist[i] > 30.0:
+				dry[0] += d - base
+				dry[1] += 1
+	check(shaded[1] > 50 and shaded[0] / shaded[1] < -0.3, "tall grass is much thinner under tree crowns (%.2f over %d columns)" % [shaded[0] / maxf(1, shaded[1]), shaded[1]])
+	check(damp[1] > 50 and damp[0] / damp[1] > 0.1, "and thicker on open damp ground by water (+%.2f over %d columns)" % [damp[0] / maxf(1, damp[1]), damp[1]])
+	check(dry[1] > 50 and absf(dry[0] / dry[1]) < 0.001, "open dry ground keeps the swath share (%.3f)" % [dry[0] / maxf(1, dry[1])])
+	# Find a few stands on open ground.
+	var cols := []
+	for z in range(40, 470):
+		for x in range(40, 470):
+			var y := TallGrass.stand_y(world, x, z)
+			if y >= 0 and absf(float(y) + 1.0 - world.ground_height_at(x + 0.5, z + 0.5, y + 3.0)) < 0.01 and cols.size() < 3 \
+					and (cols.is_empty() or Vector2i(x, z).distance_to(Vector2i(cols[-1].x, cols[-1].z)) > 8):
+				cols.append(Vector3i(x, y, z))
+	check(cols.size() == 3, "found tall grass stands to work")
+	if cols.size() < 3:
+		return
+	# Q22: a sharp flake cuts a stand at the base for 5, and wears.
+	_clear_inv()
+	var b: Vector3i = cols[0]
+	_stand(Vector3(b.x + 0.5, b.y + 1, b.z + 1.5))
+	_hold("chert_flake")
+	var fl = Inventory.held(authority.inventory(1))
+	var dur0 := int(fl["dur"])
+	var r := authority.request_interact(1, _top_target(b))
+	var cut_n := int((TallGrass.cfg()["cut"] as Dictionary)["yield"])
+	check(r.get("cut", false) and int(r.get("count", 0)) == cut_n and cut_n > int(TallGrass.cfg()["yield"]),
+		"a sharp flake cuts a stand at the base for %d cut grass (by hand %d)" % [cut_n, int(TallGrass.cfg()["yield"])])
+	check(int(fl["dur"]) < dur0, "cutting grass wears the flake")
+	check(TallGrass.cuts_with("stone_knife") and not TallGrass.cuts_with("hammerstone") and not TallGrass.cuts_with(ToolDefs.HAND), "knives cut grass; hammerstones and hands pull it")
+	# Q21: pulling again before it grows back slows it, and too often kills it.
+	_hold("hands")
+	var b2: Vector3i = cols[1]
+	_stand(Vector3(b2.x + 0.5, b2.y + 1, b2.z + 1.5))
+	var k := Vector2i(b2.x, b2.z)
+	authority.request_interact(1, _top_target(b2))
+	var base_h := TallGrass.regrow_hours(authority.grass, b2.x, b2.z)
+	var died := false
+	var slower := true
+	for i in 6:
+		var before := TallGrass.regrow_hours(authority.grass, b2.x, b2.z)
+		clock.hours += before * 0.6
+		r = authority.request_interact(1, _top_target(b2))
+		if r.get("died", false):
+			died = true
+			break
+		slower = slower and TallGrass.regrow_hours(authority.grass, b2.x, b2.z) > before
+	check(slower, "each early pull makes the stand slower to grow back (%.0f h at first)" % base_h)
+	check(died and world.get_block(b2.x, b2.y, b2.z) == VoxelDefs.DIRT and TallGrass.stand_y(world, b2.x, b2.z) < 0,
+		"pulled too often, the stand dies back to bare dirt")
+	check(not authority.grass["strain"].has(k), "a dead stand keeps no strain")
+	var b3: Vector3i = cols[2]
+	_stand(Vector3(b3.x + 0.5, b3.y + 1, b3.z + 1.5))
+	authority.request_interact(1, _top_target(b3))
+	clock.hours += TallGrass.regrow_hours(authority.grass, b3.x, b3.z) * 0.6
+	authority.request_interact(1, _top_target(b3))
+	check(int(authority.grass["strain"].get(Vector2i(b3.x, b3.z), 0)) == 1, "an early pull strains a stand")
+	clock.hours += TallGrass.regrow_hours(authority.grass, b3.x, b3.z) + 1.0
+	TallGrass._prune(authority)
+	check(not authority.grass["strain"].has(Vector2i(b3.x, b3.z)), "a stand left to grow back fully recovers")
+	world.set_block(b2.x, b2.y, b2.z, VoxelDefs.GRASS)
+
+
+## Answered roadmap questions (Block, 2026-12-17): Q1 quarried chert
+## nodules, Q4 broken hafted tools leave their surviving part, Q16 abandoned
+## assembly gives every part back unchanged.
+func _test_answered_crafting(site: Vector3i) -> void:
+	print("-- answered questions: quarried nodules, broken tools, abandoned work")
+	check(site != Vector3i(-1, -1, -1), "found a flat site for the crafting answers")
+	# Q1: break a few chert blocks cell by cell with a hammerstone.
+	_clear_inv()
+	var nodules := 0
+	var rubble := 0
+	for bx in 6:
+		var b := site + Vector3i(bx, 0, 0)
+		world.set_block(b.x, b.y, b.z, VoxelDefs.CHERT)
+		_stand(Vector3(b.x + 0.5, b.y + 1.0, b.z + 1.8))
+		for ci in VoxelDefs.MICRO_CELLS:
+			var c := b * 2 + VoxelDefs.cell_coords(ci)
+			var guard := 0
+			var r := {}
+			while world.get_micro(c.x, c.y, c.z) == VoxelDefs.CHERT and guard < 20:
+				r = _swing("hammerstone", _cell(c))
+				guard += 1
+			if world.get_micro(c.x, c.y, c.z) == VoxelDefs.CHERT_RUBBLE:
+				rubble += 1
+			if str(r.get("quarried", "")) == "chert_nodule":
+				nodules += 1
+	var got := authority.count_item(1, "chert_nodule") + entities.of_type("item").filter(func(e): return e.get("item", "") == "chert_nodule").size()
+	check(nodules > 0 and nodules < 48 and got >= nodules, "breaking 48 chert cells sometimes frees a nodule (%d) and leaves rubble (%d)" % [nodules, rubble])
+	_stand(Vector3(site.x + 0.5, site.y + 1.0, site.z + 4.5))
+	var lime := site + Vector3i(0, 0, 3)
+	world.set_block(lime.x, lime.y, lime.z, VoxelDefs.LIMESTONE)
+	var lr := {}
+	for i in 30:
+		lr = _swing("hammerstone", _cell(lime * 2 + Vector3i(0, 1, 0)))
+		if lr.get("completed", false):
+			break
+	check(lr.get("completed", false) and str(lr.get("quarried", "")) == "", "limestone gives no nodules")
+	# Q4: a hafted axe that breaks leaves its haft or its head.
+	var left := {}
+	var always := true
+	var oak := true
+	for i in 40:
+		var axe := Quality.make_stack("hafted_stone_axe", 1, [{}, {"material": "oak", "condition": "seasoned"}])
+		axe["dur"] = 1
+		axe["q"] = 40.0 + i * 0.5   # varies the seeded roll
+		var res := {"ok": true}
+		var inv := authority.inventory(1)
+		inv["hotbar"][0] = axe
+		inv["sel"] = 0
+		authority._wear_held(1, "hafted_stone_axe", -1, res)
+		var st = inv["hotbar"][0]
+		always = always and res.get("broke", "") == "hafted_stone_axe" and st != null
+		if st != null:
+			left[st["item"]] = int(left.get(st["item"], 0)) + 1
+			if st["item"] == "haft":
+				oak = oak and st["state"]["parts"][0]["material"] == "oak"
+	check(always, "a broken hafted axe always leaves a part")
+	check(oak, "the surviving haft is the oak it was made from")
+	check(left.has("haft") and left.has("stone_axe_head") and int(left["haft"]) > int(left["stone_axe_head"]),
+		"it usually leaves the haft (%d) and sometimes the head (%d)" % [int(left.get("haft", 0)), int(left.get("stone_axe_head", 0))])
+	var stick := Quality.make_stack("digging_stick_refined")
+	stick["dur"] = 1
+	authority.inventory(1)["hotbar"][0] = stick
+	var r1 := {"ok": true}
+	authority._wear_held(1, "digging_stick_refined", -1, r1)
+	check(r1.get("broke", "") != "" and authority.inventory(1)["hotbar"][0] == null, "a one-piece tool leaves nothing")
+	# Q16: abandoning a half-hafted axe gives back the head and the haft as they went in.
+	_clear_inv()
+	var top := _top_target(site + Vector3i(3, 0, 2))
+	_stand(Vector3(site.x + 3.5, site.y + 1.0, site.z + 3.5))
+	var head := Quality.make_stack("stone_axe_head")
+	head["q"] = 77.0
+	var haft := Quality.make_stack("haft")
+	haft["q"] = 63.0
+	authority.give_stack(1, head)
+	authority.give_stack(1, haft)
+	_select("stone_axe_head")
+	var w := authority.request_place(1, "", top)
+	var id: int = w.get("id", -1)
+	_hold_last("chert_flake")
+	for i in 4:
+		tick(5000)
+		authority.request_swing(1, {"kind": "entity", "id": id})
+	check(authority.count_item(1, "haft") == 0 and int(entities.get_entity(id).get("stage", 0)) == 1, "the socket is carved and the haft taken")
+	var ab := authority.request_craft_take_back(1, id)
+	var back := {}
+	for pair in Inventory.stacks(authority.inventory(1)):
+		back[pair[1]["item"]] = float(pair[1]["q"])
+	check(ab.get("action", "") == "abandon" and not entities.entities.has(id) and _approx(float(back.get("stone_axe_head", 0)), 77.0)
+		and _approx(float(back.get("haft", 0)), 63.0), "abandoning gives the head (q77) and haft (q63) back unchanged")
