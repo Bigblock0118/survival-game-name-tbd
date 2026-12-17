@@ -48,7 +48,7 @@ Everything else is open to change. Don't change these unless both developers agr
 ## Engine and code
 
 - **Godot 4.8 stable only.** No other version, and no beta builds.
-- **Pure GDScript.** No engine modules, GDExtensions, C# or plugins. The voxel world is our own sparse implementation.
+- **Pure GDScript.** No engine modules, GDExtensions, C# or plugins. The voxel world is our own sparse implementation. Godot shader files (`.gdshader`, Godot's own shading language) are allowed, like scenes (agreed by Block and Kyle, question 19).
 - **Declare explicit types where `:=` can't infer them.** Several parse errors came from this. These are the patterns that have broken:
   - A ternary such as `var a: Array[String] = [...] if c else [...]` yields an untyped Array. Assign first, then reassign in an `if`.
   - Values read from a `Dictionary` or an untyped `Array` are Variant. Write `var x: int = d["k"]` or use `int(...)`, not `var x := d["k"]`.
