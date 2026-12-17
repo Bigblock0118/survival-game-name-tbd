@@ -34,7 +34,7 @@ when this file and they disagree, they win. Keep this file in step with them
   (`scripts/gameplay/game_authority.gd`). UI and player code never edit the
   world or inventory directly. Co-op clients send these requests to the host.
 - New logic goes in a small static helper file in `scripts/gameplay/` (like
-  `Traps`, `Raiders`, `Clothing`) that the authority forwards to. Keep
+  `Traps`, `Belt`, `Clothing`) that the authority forwards to. Keep
   `game_authority.gd`, `main.gd` and `data/items.json` edits small.
 - State is keyed by id; entity ids are stable; timing uses game time
   (`a.clock.hours`), never real time; the save file is the truth.
