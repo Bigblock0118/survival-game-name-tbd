@@ -381,7 +381,9 @@ These are basic first versions. Any of their mechanics may be updated as the gam
   - Risk preview: strikeable cells are tinted amber or red by the chance a fracture costs part of the outline; hovering a cell gives the numbers; "If finished now" breaks the quality down by cause.
   - Salvage: a ruined knap leaves 1 sharp flake per 8 cells struck (up to 3) and a chert core if 16 cells are left; a core gives 2 more flakes.
   - Staged assembly: steps recipes are ordered steps, each with its own tool, swings and parts (taken when that step is done). Hafting: carve a socket, seat the head, bind with cordage.
+  - Abandoning started work (answered by Block, 2026-12-17, question 16): assembly, repair and weaving give back the piece and every part finished steps used, unchanged; a knapped or carved piece has lost its cells and is gone. **First draft built** on `claude/answers-crafting` (`Workpieces._abandon`).
   - Repair: a worn stone edge or wooden point can be re-edged on a surface: full durability, quality x0.90 each time.
+  - Broken tools (answered by Block, 2026-12-17, question 4): a hafted tool that breaks leaves the part that survived in its hotbar slot, the worn-out part is lost, and one-piece tools leave nothing. Hafted axe: the haft 70%, else the head; stone knife: its handle as a stick 80%; stone-tipped spear: the shaft as a pole 60%, the point 30%. **First draft built** on `claude/answers-crafting` (`breaks_leave` in `data/items.json`, `Salvage.broken_tool`).
   - Skill: knapping, carving and assembly, 0-100 from practice (fewer fractures, cheaper mistakes, up to x1.05 quality, never above the stage limit). Kept through death.
   - Recipes still describe only the target shape and steps, ready for action-based crafting.
 - **M3.2, display units (asked for by Kyle).** Esc menu → **Units** switches every number the player reads between metric (°C, kg, m, cm) and US customary (°F, lb, ft, in): HUD, inventory, item and tree text, and the field guide (guide text writes `{c:37}`, `{dc:10}`, `{m:5}` for numbers with units). It is a player setting kept in `user://settings.cfg`, not in the save; metric is the default. The game still computes in metric and the data files stay metric.
@@ -979,7 +981,7 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
 - Move crafting from pattern-based to action-based once the core systems are fleshed out, as Block decided for M2.
 - **Drying (decided by Block):** moved into M4 (decided by Block); see "Drying" under M4 Fire.
 - Nettle patches should regrow.
-- Breaking chert in the ground may yield knappable nodules (see the open questions).
+- Breaking chert in the ground yields knappable nodules sometimes (answered by Block, 2026-12-17, question 1): **first draft built** on `claude/answers-crafting`. Each chert cell broken has a 20% chance (`quarried` on the nodule in `data/items.json`, `Salvage.quarry`) to free a sound nodule; the cell still turns to rubble.
 - A workpiece resting on a log stays where it is if the log is cut up underneath it.
 - Knapping and carving have no animation yet.
 - When a planned system is built, fill in its field guide page in `data/guide.json`: remove its `status`, and describe how it really works.
