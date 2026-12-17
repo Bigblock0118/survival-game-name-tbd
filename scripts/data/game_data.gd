@@ -773,7 +773,7 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 static func _validate_maps(db: Dictionary, errors: Array[String]) -> void:
 	var mp: Dictionary = db["maps"]
 	var items: Dictionary = db["items"]
-	for k in ["stroke_s", "move_cancel_m", "live_step_m", "hill_y", "forest_trees", "forest_radius_m"]:
+	for k in ["stroke_s", "move_cancel_m", "live_step_m", "hill_y", "forest_trees", "forest_radius_m", "trail_cols"]:
 		if float(mp.get("settings", {}).get(k, 0.0)) <= 0.0:
 			errors.append("maps.json settings: '%s' must be above 0" % k)
 	if (mp.get("player_colors", []) as Array).is_empty():
@@ -790,7 +790,7 @@ static func _validate_maps(db: Dictionary, errors: Array[String]) -> void:
 			if float(d.get(k, 0.0)) <= 0.0:
 				errors.append("%s: '%s' must be above 0" % [w, k])
 		for r in d.get("records", []):
-			if not r in ["water", "rock", "hills", "forest", "marks"]:
+			if not r in ["water", "rock", "hills", "forest", "marks", "trails"]:
 				errors.append("%s: unknown record '%s'" % [w, r])
 		for n in d.get("needs", []):
 			if not CRAFT_TOOLS.has(n):
