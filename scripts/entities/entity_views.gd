@@ -56,7 +56,7 @@ func _init(e: EntityManager) -> void:
 	_material.shader = load(ENTITY_SHADER)
 	_material.set_shader_parameter("textures", BlockTextures.texture_array())
 	var trunk_mesh := CylinderMesh.new()
-	trunk_mesh.top_radius = 0.8
+	trunk_mesh.top_radius = 0.9   # gentle, so joints on thick trunks don't step in
 	trunk_mesh.bottom_radius = 1.0
 	trunk_mesh.height = 1.0
 	trunk_mesh.radial_segments = 7

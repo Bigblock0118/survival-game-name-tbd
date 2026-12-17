@@ -9,6 +9,11 @@ extends RefCounted
 ##
 ## look arrays are [texture key, flat colour, tint] and become materials
 ## through the mat Callable (ActionFeedback._material).
+##
+## Tools in Block's primitive tool pack (PACK, assets/models/tools) use its
+## model instead (same frame: grip at the origin, shaft along +Y, metres).
+## Its chert is given the game's slight red (Block, 2026-12-17). The built
+## models below stay as the fallback when a pack file is missing.
 
 const WOOD := ["surface.wood", Color(0.62, 0.48, 0.32), Color(0.86, 0.76, 0.62)]
 const PEELED := ["surface.wood", Color(0.66, 0.54, 0.38), Color(0.95, 0.86, 0.72)]
@@ -34,9 +39,26 @@ const ANTLER := ["detail.soft", Color(0.7, 0.62, 0.48), Color(0.8, 0.7, 0.54)]
 const TUSK := ["detail.soft", Color(0.9, 0.86, 0.74), Color(1.0, 0.96, 0.84)]
 const INCISOR := ["detail.soft", Color(0.8, 0.46, 0.2), Color(0.95, 0.58, 0.28)]
 
+const PACK_DIR := "res://assets/models/tools/"
+## Item id -> model file (without _v01.glb) in Block's primitive tool pack.
+const PACK := {
+	"digging_stick_improvised": "digging_stick_improvised", "digging_stick_basic": "digging_stick_basic",
+	"digging_stick_refined": "digging_stick_refined", "wooden_spade": "wooden_spade", "hammerstone": "hammerstone",
+	"stone_hand_axe": "stone_hand_axe", "hafted_stone_axe": "hafted_stone_axe", "stone_knife": "stone_knife",
+	"tongs": "wooden_tongs", "fire_drill": "fire_drill", "bow_drill": "bow_drill", "wooden_mallet": "wooden_mallet",
+	"club": "club", "throwing_stick": "throwing_stick", "wooden_spear": "wooden_spear", "leister": "leister",
+	"scraper": "stone_scraper", "grass_brush": "grass_brush", "stone_tipped_spear": "stone_tipped_spear",
+	"bow": "bow", "spear_thrower": "spear_thrower", "bone_awl": "bone_awl", "bone_needle": "eyed_bone_needle",
+	"pressure_flaker": "pressure_flaker", "chert_flake": "sharp_chert_flake", "mussel_shell": "mussel_shell",
+	"pyrite": "pyrite_nodule", "antler_hammer": "antler_soft_hammer", "harpoon": "barbed_antler_harpoon",
+	"tusk_scraper": "tusk_scraper", "arrow": "arrow", "dart": "dart",
+}
+## The game's chert shading (Block): grey chert times this.
+const CHERT_RED := Color(1.14, 0.97, 0.9)
+
 
 static func has_model(tool_id: String) -> bool:
-	return MapModels.has_model(tool_id) or tool_id in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "wooden_hoe",
+	return MapModels.has_model(tool_id) or PACK.has(tool_id) or tool_id in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "wooden_hoe",
 		"hammerstone", "stone_hand_axe", "hafted_stone_axe", "stone_knife", "tongs", "fire_drill", "bow_drill",
 		"wooden_mallet", "club", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush",
 		"stone_tipped_spear", "bow", "spear_thrower", "bone_awl", "bone_needle", "pressure_flaker",
@@ -62,6 +84,10 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 			inst.rotation_degrees = Vector3(0, -90, 0)
 			t.add_child(inst)
 			return t
+	var packed := pack_model(tool_id)
+	if packed != null:
+		t.add_child(packed)
+		return t
 	match tool_id:
 		"digging_stick_improvised":
 			# A crooked dead branch, bark on, with a knot stub and a broken end.
@@ -587,3 +613,43 @@ static func paddle(width: float, length: float) -> PackedVector2Array:
 		var w := signf(sin(a)) * pow(absf(sin(a)), 0.6) * width * 0.5 * (0.92 - 0.12 * y)
 		pts.append(Vector2(w, signf(y) * pow(absf(y), 0.8) * length * 0.5))
 	return pts
+
+
+## Block's primitive tool pack model for tool_id (its scene, chert reddened),
+## or null when the tool isn't in the pack or the file is missing.
+static func pack_model(tool_id: String) -> Node3D:
+	if not PACK.has(tool_id):
+		return null
+	var path := PACK_DIR + String(PACK[tool_id]) + "_v01.glb"
+	if not ResourceLoader.exists(path):
+		return null
+	var ps := load(path) as PackedScene
+	if ps == null:
+		return null
+	var root := ps.instantiate() as Node3D
+	if root == null:
+		return null
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		for si in m.mesh.get_surface_count():
+			var src := m.get_active_material(si) as StandardMaterial3D
+			if src != null:
+				m.set_surface_override_material(si, _pack_material(src))
+	return root
+
+
+## A pack material with its chert given the game's red (Block), built once
+## per source material and shared through Engine metadata. Its textures stay
+## as the pack made them while question 140 (texture size in model packs) is
+## open.
+static func _pack_material(src: StandardMaterial3D) -> StandardMaterial3D:
+	var cache: Dictionary = Engine.get_meta("held_pack_mats", {})
+	var key := src.get_instance_id()
+	if cache.has(key):
+		return cache[key]
+	var m := src.duplicate() as StandardMaterial3D
+	if src.resource_name.begins_with("chert"):
+		m.albedo_color = m.albedo_color * CHERT_RED
+	cache[key] = m
+	Engine.set_meta("held_pack_mats", cache)
+	return m
