@@ -130,10 +130,17 @@ static func tp_sample(motion: String, t: float) -> Dictionary:
 
 
 ## Pose a PlayerModel (the node PlayerModel.build returned) at t of a motion;
-## motion "" puts it back at rest. Rest rotations are kept on each joint the
-## first time it is touched.
-static func pose(model: Node3D, motion: String, t: float) -> void:
-	var offs := {} if motion == "" else tp_sample(motion, t)
+## motion "" puts it back at rest. `base` is a stance underneath (PlayerRig:
+## walking, sitting, crouching, swimming; joint -> degrees, "hips_pos" -> m):
+## the motion's joints replace the stance's, the rest keep the stance, so a
+## crouched player knaps with the legs still bent. Rest rotations are kept on
+## each joint the first time it is touched.
+static func pose(model: Node3D, motion: String, t: float, base: Dictionary = {}) -> void:
+	var offs := base.duplicate()
+	if motion != "":
+		var m := tp_sample(motion, t)
+		for j in m:
+			offs[j] = m[j]
 	for j in JOINTS:
 		var n := _joint(model, j)
 		if n == null:
@@ -193,3 +200,14 @@ static func validate(mo: Dictionary, errors: Array[String]) -> void:
 			errors.append("motions.json: by_kind has unknown kind '%s'" % k)
 	if not motions.has(str(mo.get("default", ""))):
 		errors.append("motions.json: default names no motion")
+	var st: Dictionary = mo.get("stances", {})
+	for key in ["gait", "idle", "sit", "crouch", "swim"]:
+		if not st.has(key):
+			errors.append("motions.json: stances has no '%s'" % key)
+	for key in ["sit", "crouch"]:
+		for j in (st.get(key, {}) as Dictionary):
+			if not j in JOINTS and j != "hips_pos":
+				errors.append("motions.json: stance %s names unknown joint '%s'" % [key, j])
+	for j in ((st.get("swim", {}) as Dictionary).get("pose", {}) as Dictionary):
+		if not j in JOINTS:
+			errors.append("motions.json: stance swim names unknown joint '%s'" % j)
