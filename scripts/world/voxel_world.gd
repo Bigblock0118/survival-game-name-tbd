@@ -9,7 +9,14 @@ const SIZE_CHUNKS := Vector3i(64, 8, 64)   # 1024 x 128 x 1024 blocks (world gen
 var size_chunks := SIZE_CHUNKS
 var size_blocks := SIZE_CHUNKS * VoxelDefs.CHUNK
 var world_seed := 1
-var chunks: Array[ChunkData] = []
+## A region was made (world generation phase 2): its generated entities,
+## for the entity manager (main adds copies, GeneratedEntities.add_region).
+signal region_built(region: Vector2i, entities: Array)
+
+## Chunks by coordinate (Vector3i -> ChunkData), made the first time anything
+## asks for one (`_chunk_raw`): a chunk not filled yet shares the air array
+## (`ChunkData.pending`). World generation phase 2: the map grows by regions.
+var chunks := {}
 ## Generator data per chunk column (world generation phase 2, step 3), keyed
 ## by Vector2i(cx, cz): [heights (PackedInt32Array), water distance
 ## (PackedFloat32Array), current (PackedVector2Array), soil (PackedByteArray,
@@ -69,7 +76,10 @@ var _uniform := {}                       # block state -> shared PackedByteArray
 ## blocks are filled from that data the first time anything touches the
 ## column (`_fill`), or in bulk around players (`prefill`). World generation
 ## phase 2: the groundwork for the endless map.
-func generate(p_seed: int, threaded := true) -> void:
+## `near`: points (Vector3) to make the regions around now, leaving the rest
+## to be made as players come near (`ensure_regions_near`); empty makes every
+## region (tests, tools).
+func generate(p_seed: int, threaded := true, near: Array = []) -> void:
 	world_seed = p_seed
 	refresh_tables()
 	_uniform.clear()
@@ -80,17 +90,19 @@ func generate(p_seed: int, threaded := true) -> void:
 	_air.resize(VoxelDefs.CHUNK_VOLUME)   # all VoxelDefs.AIR (0)
 	_uniform[VoxelDefs.AIR] = _air
 	chunks.clear()
+	remove_meta("grass_canopy")   # TallGrass shade, rebuilt from the new trees
+	set_meta(Carvings.META, [])
+	gen = WorldGenerator.new(self, p_seed)
+	gen.run(threaded, near.is_empty())
+	for r in gen.built_regions():
+		_place_carvings(r)   # regions run() made (all of them, with no `near`)
+	if not near.is_empty():
+		ensure_regions_near(near, keep_m, threaded)
+	_dirty.clear()
 	for cy in size_chunks.y:
 		for cz in size_chunks.z:
 			for cx in size_chunks.x:
-				chunks.append(ChunkData.new(Vector3i(cx, cy, cz), _air))
-	remove_meta("grass_canopy")   # TallGrass shade, rebuilt from the new trees
-	gen = WorldGenerator.new(self, p_seed)
-	gen.run(threaded)
-	Carvings.place(self)   # rock carvings on the outcrops (read from the blocks: fills the columns there)
-	_dirty.clear()
-	for c in chunks:
-		_dirty[c.coord] = true
+				_dirty[Vector3i(cx, cy, cz)] = true
 
 
 ## Put the given chunk columns back to generator output and mark them (and
@@ -130,6 +142,8 @@ func _reset_column(cc: Vector2i) -> void:
 ## thread. Every chunk access below calls this for a column not filled yet.
 func _fill(cx: int, cz: int) -> void:
 	var cc := Vector2i(cx, cz)
+	_ensure_region_of(cc)
+	_make_column(cc)
 	if gen != null and columns.has(cc):
 		gen.fill_column(cc)
 	_finish_fill(cc)
@@ -160,6 +174,9 @@ func prefill(cols: Array) -> void:
 			todo.append(cc)
 	if todo.is_empty():
 		return
+	for cc in todo:
+		_ensure_region_of(cc)
+		_make_column(cc)   # workers only read the chunks dictionary
 	if gen != null:
 		var g := gen
 		var gid := WorkerThreadPool.add_group_task(func(i: int) -> void:
@@ -330,17 +347,100 @@ func soil_at(x: int, z: int) -> Vector3i:
 func chunk_at(c: Vector3i) -> ChunkData:
 	if c.x < 0 or c.y < 0 or c.z < 0 or c.x >= size_chunks.x or c.y >= size_chunks.y or c.z >= size_chunks.z:
 		return null
-	var ch: ChunkData = chunks[c.x + c.z * size_chunks.x + c.y * size_chunks.x * size_chunks.z]
+	var ch: ChunkData = _chunk_raw(c)
 	if ch.pending:
 		_fill(c.x, c.z)
 	return ch
 
 
-## The chunk at c without filling it (null outside the map).
+## The chunk at c without filling it (null outside the map). A chunk never
+## asked for before is made here, pending (shared air until filled).
 func _chunk_raw(c: Vector3i) -> ChunkData:
 	if c.x < 0 or c.y < 0 or c.z < 0 or c.x >= size_chunks.x or c.y >= size_chunks.y or c.z >= size_chunks.z:
 		return null
-	return chunks[c.x + c.z * size_chunks.x + c.y * size_chunks.x * size_chunks.z]
+	var ch = chunks.get(c)
+	if ch == null:
+		ch = ChunkData.new(c, _air)
+		chunks[c] = ch
+	return ch
+
+
+## Make the regions (512 m, WorldGenerator.REGION) within `reach` metres of
+## any of `points` that aren't made yet: their terrain data, boulders,
+## generated entities and camps (world generation phase 2, step 3). Each new
+## region is announced with `region_built`. The authority calls this for
+## every player as they move; filling a column makes its region first too.
+func ensure_regions_near(points: Array, reach: float, threaded := true) -> int:
+	if gen == null:
+		return 0
+	var made := 0
+	var rs := gen.regions_across()
+	var R := float(WorldGenerator.REGION)
+	for p in points:
+		var v: Vector3 = p
+		for rz in range(floori((v.z - reach) / R), floori((v.z + reach) / R) + 1):
+			for rx in range(floori((v.x - reach) / R), floori((v.x + reach) / R) + 1):
+				var r := Vector2i(rx, rz)
+				if rx < 0 or rz < 0 or rx >= rs.x or rz >= rs.y or gen.is_built(r):
+					continue
+				# Nearest point of the region to v.
+				var dx := maxf(0.0, maxf(rx * R - v.x, v.x - (rx + 1) * R))
+				var dz := maxf(0.0, maxf(rz * R - v.z, v.z - (rz + 1) * R))
+				if sqrt(dx * dx + dz * dz) > reach:
+					continue
+				_build_region(r, threaded)
+				made += 1
+	return made
+
+
+func _ensure_region_of(cc: Vector2i) -> void:
+	if gen == null:
+		return
+	var r := Vector2i(floori(cc.x * VoxelDefs.CHUNK / float(WorldGenerator.REGION)), floori(cc.y * VoxelDefs.CHUNK / float(WorldGenerator.REGION)))
+	if not gen.is_built(r):
+		_build_region(r, true)
+
+
+func _build_region(r: Vector2i, threaded: bool) -> void:
+	var list := gen.build_region(r, threaded)
+	gen._update_stats()
+	remove_meta("grass_canopy")   # TallGrass shade, rebuilt with the new trees
+	# Columns of this region already filled (they were in a neighbour's ring)
+	# are filled again, now with the region's boulders and camp pieces.
+	var per := WorldGenerator.REGION / VoxelDefs.CHUNK
+	var again: Array = []
+	for cc in filled.keys():
+		if cc.x >= r.x * per and cc.x < (r.x + 1) * per and cc.y >= r.y * per and cc.y < (r.y + 1) * per:
+			var touched := false
+			for cy in size_chunks.y:
+				if _chunk_raw(Vector3i(cc.x, cy, cc.y)).modified:
+					touched = true
+			if not touched:
+				again.append(cc)
+	if not again.is_empty():
+		regenerate_columns(again)
+	_place_carvings(r)
+	region_built.emit(r, list)
+
+
+## Rock carvings on region r's outcrops (read from its blocks).
+func _place_carvings(r: Vector2i) -> void:
+	var ocs := PackedVector2Array()
+	for o in outcrops:
+		if floori(o.x / WorldGenerator.REGION) == r.x and floori(o.y / WorldGenerator.REGION) == r.y:
+			ocs.append(o)
+	Carvings.place_region(self, r, ocs)
+
+
+## Make every chunk of column cc (the generator's workers write into them).
+func _make_column(cc: Vector2i) -> void:
+	for cy in size_chunks.y:
+		_chunk_raw(Vector3i(cc.x, cy, cc.y))
+
+
+## Every chunk made so far (tests and tools; `fill_all` makes them all).
+func all_chunks() -> Array:
+	return chunks.values()
 
 
 func in_bounds_block(x: int, y: int, z: int) -> bool:
@@ -355,7 +455,7 @@ func get_block(x: int, y: int, z: int) -> int:
 		return VoxelDefs.BEDROCK
 	if not in_bounds_block(x, y, z):
 		return VoxelDefs.AIR
-	var c: ChunkData = chunks[(x >> 4) + (z >> 4) * size_chunks.x + (y >> 4) * size_chunks.x * size_chunks.z]
+	var c: ChunkData = _chunk_raw(Vector3i(x >> 4, y >> 4, z >> 4))
 	if c.pending:
 		_fill(x >> 4, z >> 4)
 	var b: int = c.blocks[(x & 15) + (z & 15) * 16 + (y & 15) * 256]
@@ -370,7 +470,7 @@ func get_block_raw(x: int, y: int, z: int) -> int:
 		return VoxelDefs.BEDROCK
 	if not in_bounds_block(x, y, z):
 		return VoxelDefs.AIR
-	var c: ChunkData = chunks[(x >> 4) + (z >> 4) * size_chunks.x + (y >> 4) * size_chunks.x * size_chunks.z]
+	var c: ChunkData = _chunk_raw(Vector3i(x >> 4, y >> 4, z >> 4))
 	if c.pending:
 		_fill(x >> 4, z >> 4)
 	var b: int = c.blocks[(x & 15) + (z & 15) * 16 + (y & 15) * 256]
@@ -399,7 +499,7 @@ func get_micro(mx: int, my: int, mz: int) -> int:
 		return VoxelDefs.BEDROCK
 	if not in_bounds_block(bx, by, bz):
 		return VoxelDefs.AIR
-	var c: ChunkData = chunks[(bx >> 4) + (bz >> 4) * size_chunks.x + (by >> 4) * size_chunks.x * size_chunks.z]
+	var c: ChunkData = _chunk_raw(Vector3i(bx >> 4, by >> 4, bz >> 4))
 	if c.pending:
 		_fill(bx >> 4, bz >> 4)
 	var bi := (bx & 15) + (bz & 15) * 16 + (by & 15) * 256
@@ -478,7 +578,7 @@ func set_micro(mx: int, my: int, mz: int, m: int) -> bool:
 	var bz := mz >> 1
 	if not in_bounds_block(bx, by, bz):
 		return false
-	var c: ChunkData = chunks[(bx >> 4) + (bz >> 4) * size_chunks.x + (by >> 4) * size_chunks.x * size_chunks.z]
+	var c: ChunkData = _chunk_raw(Vector3i(bx >> 4, by >> 4, bz >> 4))
 	if c.pending:
 		_fill(bx >> 4, bz >> 4)
 	var bi := (bx & 15) + (bz & 15) * 16 + (by & 15) * 256
@@ -541,7 +641,7 @@ func set_block(bx: int, by: int, bz: int, m: int) -> bool:
 	# (a half-height or dug block reads as SUBDIV) must use get_block_raw.
 	if m == VoxelDefs.SUBDIV or not in_bounds_block(bx, by, bz):
 		return false
-	var c: ChunkData = chunks[(bx >> 4) + (bz >> 4) * size_chunks.x + (by >> 4) * size_chunks.x * size_chunks.z]
+	var c: ChunkData = _chunk_raw(Vector3i(bx >> 4, by >> 4, bz >> 4))
 	if c.pending:
 		_fill(bx >> 4, bz >> 4)
 	var bi := (bx & 15) + (bz & 15) * 16 + (by & 15) * 256
@@ -633,7 +733,7 @@ func _dirty_neighbor(cc: Vector3i) -> void:
 
 
 func mark_all_dirty() -> void:
-	for c in chunks:
+	for c in chunks.values():
 		c.version += 1
 		_dirty[c.coord] = true
 
@@ -733,7 +833,10 @@ func chunk_needs_mesh(cc: Vector3i) -> bool:
 
 func checksum() -> int:
 	var h := 0
-	for c in chunks:
+	var keys_c := chunks.keys()
+	keys_c.sort()
+	for ck in keys_c:
+		var c: ChunkData = chunks[ck]
 		if c.modified:
 			var keys := c.micro.keys()
 			keys.sort()

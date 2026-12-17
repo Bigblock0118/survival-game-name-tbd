@@ -36,7 +36,9 @@ func setup(w: VoxelWorld, ents: EntityManager, focus: Node3D) -> void:
 # --- carvings ------------------------------------------------------------------
 
 func _build_carvings() -> void:
-	for s in Carvings.sites_of(world):
+	var sites := Carvings.sites_of(world)
+	for i in range(_decals.size(), sites.size()):
+		var s: Dictionary = sites[i]
 		var tex: Texture2D = load(Carvings.decal_path(s)) if ResourceLoader.exists(Carvings.decal_path(s)) else null
 		var mi := MeshInstance3D.new()
 		var q := QuadMesh.new()
@@ -64,6 +66,10 @@ static func decal_transform(s: Dictionary) -> Transform3D:
 
 
 func _update_carvings() -> void:
+	# Regions built on demand add carvings as players come near.
+	if Carvings.sites_of(world).size() > _decals.size():
+		_build_carvings()
+		_edits = -1
 	if world.edit_count == _edits:
 		return
 	_edits = world.edit_count

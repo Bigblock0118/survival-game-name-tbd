@@ -108,6 +108,9 @@ func _init(e: EntityManager) -> void:
 	e.entity_removed.connect(_on_removed)
 	e.entity_changed.connect(_on_changed)
 	e.entities_reset.connect(_on_reset)
+	e.generated_added.connect(func(ids: Array) -> void:
+		for id in ids:
+			_on_added(int(id), false))
 
 
 func _mmi(mesh: Mesh) -> MultiMeshInstance3D:

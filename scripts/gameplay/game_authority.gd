@@ -488,6 +488,9 @@ func tick(delta: float) -> void:
 		for pid in players:
 			pts.append(players[pid]["pos"])
 		world.unload_far(pts)
+		# Regions on demand (world generation phase 2): make the regions
+		# players are heading into before they get there.
+		world.ensure_regions_near(pts, world.keep_m + 128.0)
 	WaterFlow.step(self)
 	FloatingItems.step_all(self)
 	Maps.step_live(self)
