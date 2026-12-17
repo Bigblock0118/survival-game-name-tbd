@@ -28,6 +28,10 @@ var edit_log: Array[Vector3i] = []
 var growth_log: Array[Vector3i] = []   # the same edits, for grass creeping back (PlantSpread)
 ## Bumped on every block or cell edit: room checks (Shelters) cache on it.
 var edit_count := 0
+## Co-op host (NetSync): chunks whose blocks or per-block data changed since the
+## host last sent them. Only kept while `net_track` is on.
+var net_track := false
+var net_dirty := {}                      # chunk coord -> true
 var _dirty := {}
 var _solid := PackedByteArray()          # BlockRegistry solid table (refreshed by generate)
 var _shape := PackedInt32Array()         # BlockRegistry shape index per state (0 = not a shape)
@@ -288,6 +292,8 @@ func set_block_data(b: Vector3i, name: String, value, hours: float, cell := -1) 
 	if t.is_empty():
 		return false
 	(t[0] as ChunkData).set_data(t[1], name, value, hours)
+	if net_track:
+		net_dirty[(t[0] as ChunkData).coord] = true
 	return true
 
 
@@ -303,6 +309,8 @@ func _mark_edit(c: ChunkData, bx: int, by: int, bz: int) -> void:
 	if log_edits:
 		edit_log.append(Vector3i(bx, by, bz))
 		growth_log.append(Vector3i(bx, by, bz))
+	if net_track:
+		net_dirty[c.coord] = true
 	c.modified = true
 	c.version += 1
 	edit_count += 1
