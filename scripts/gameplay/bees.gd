@@ -62,7 +62,7 @@ static func forage_mult(a: GameAuthority, pos: Vector3) -> float:
 	var c := forage_cfg()
 	var r := float(c["range_m"])
 	var n := 0
-	for p in a.entities.of_type("plant"):
+	for p in a.entities.within_xz(pos, r, ["plant"]):
 		if bool(GameData.plant(p["species"]).get("bee_forage", false)) and not Gathering.plant_picked(p) \
 				and (p["pos"] as Vector3).distance_to(pos) <= r:
 			n += 1
@@ -80,10 +80,10 @@ static func pollinated(a: GameAuthority, e: Dictionary) -> bool:
 		return false
 	var r := float(forage_cfg()["range_m"])
 	var pos: Vector3 = e["pos"]
-	for h in a.entities.of_type("beehive"):
+	for h in a.entities.within_xz(pos, r, ["beehive"]):
 		if bool(h["bees"]) and (h["pos"] as Vector3).distance_to(pos) <= r:
 			return true
-	for t in a.entities.of_type("tree"):
+	for t in a.entities.within_xz(pos, r, ["tree"]):
 		if has_hive(t) and bees_in(a, t) and (t["pos"] as Vector3).distance_to(pos) <= r:
 			return true
 	return false
@@ -229,7 +229,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 ## tree stays empty, even beside full kept hives.
 static func wild_bees_near(a: GameAuthority, pos: Vector3) -> bool:
 	var r := float(cfg()["swarm_range_m"])
-	for t in a.entities.of_type("tree"):
+	for t in a.entities.within_xz(pos, r, ["tree"]):
 		if has_hive(t) and bees_in(a, t) and (t["pos"] as Vector3).distance_to(pos) <= r:
 			return true
 	return false

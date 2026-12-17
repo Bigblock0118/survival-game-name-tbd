@@ -3,9 +3,10 @@ extends RefCounted
 ## The part of the world the authority steps (chunk streaming, world
 ## generation phase 2): square CELLs within RADIUS_M of any player. Curing,
 ## spoilage, traps, racks and the rest of the curing pass (Gathering.cure_all)
-## run only there; a cell that falls out of range keeps the game hour it was
-## last stepped (`cell_cured` in the authority, saved), and catches up on
-## every hour it missed when a player comes near it again. A cell never
+## run only there; a cell that falls out of range keeps the curing clock it
+## was last stepped at (`cell_cured` in the authority, saved, read against
+## `cure_total`, the game hours every pass so far has covered), and catches
+## up on every hour it missed when a player comes near it again. A cell never
 ## stepped before (only untouched generated things lie there) starts from
 ## the current pass.
 
@@ -47,13 +48,13 @@ static func is_active(a: GameAuthority, p: Vector3) -> bool:
 	return false
 
 
-## Game hours cell k is due: this pass's `pass_hours`, or more if it was
-## last stepped before the pass began (it was out of range meanwhile).
-static func hours_due(a: GameAuthority, k: Vector2i, now: float, pass_hours: float) -> float:
+## Game hours cell k is due in this pass (call after adding the pass to
+## `a.cure_total`): every pass since it was last stepped, or just this one.
+static func hours_due(a: GameAuthority, k: Vector2i, pass_hours: float) -> float:
 	if not a.cell_cured.has(k):
 		return pass_hours
-	return maxf(pass_hours, now - float(a.cell_cured[k]))
+	return maxf(pass_hours, a.cure_total - float(a.cell_cured[k]))
 
 
-static func mark(a: GameAuthority, k: Vector2i, now: float) -> void:
-	a.cell_cured[k] = now
+static func mark(a: GameAuthority, k: Vector2i) -> void:
+	a.cell_cured[k] = a.cure_total

@@ -382,10 +382,10 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 	# Only entities in the active area near players are stepped (chunk
 	# streaming, world generation phase 2): each 64 m cell catches up on
 	# every hour it missed when a player comes near it again (ActiveArea).
-	var now := a.clock.hours
+	a.cure_total += hours
 	for cell in ActiveArea.cells(a):
-		var h := ActiveArea.hours_due(a, cell, now, hours)
-		ActiveArea.mark(a, cell, now)
+		var h := ActiveArea.hours_due(a, cell, hours)
+		ActiveArea.mark(a, cell)
 		if h <= 0.0:
 			continue
 		for id in a.entities.ids_in_square(Vector2(cell) * ActiveArea.CELL, ActiveArea.CELL):

@@ -7228,7 +7228,9 @@ func _test_answered_trails(gs: Vector3i) -> void:
 	var kept_state: Dictionary = authority.trails
 	authority.trails = Trails.new_state()
 	authority.cure_now()
-	check(bool(authority.trails.get("seeded", false)), "the world's game trails are laid once")
+	# Chunk streaming: they are laid around players as they first come near.
+	check(not (authority.trails.get("seeded_cells", {}) as Dictionary).is_empty() and not bool(authority.trails.get("seeded", false)),
+		"the game trails around the player are laid once, as the player first comes near (%d cells)" % (authority.trails.get("seeded_cells", {}) as Dictionary).size())
 	var bare_w := Trails.stage_at("bare")
 	var trail_cols := 0
 	var at_bank := 0
