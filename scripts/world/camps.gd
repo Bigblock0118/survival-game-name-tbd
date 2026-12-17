@@ -18,7 +18,7 @@ extends RefCounted
 const SALT := 9137
 const PARTS := ["lean_to", "knapping", "snare"]
 const META := "camp_sites"
-const REGION_M := 512   # "count" camps per region this size (WorldGenerator.REGION with phase 2)
+const REGION_M := WorldGenerator.REGION   # "count" camps per region
 
 
 static func cfg() -> Dictionary:
@@ -33,7 +33,11 @@ static func sites_of(world: VoxelWorld) -> Array:
 
 ## Find the sites and return their entities. Their standing blocks go in
 ## after the chunks are finished (`stamp`, from VoxelWorld).
-static func place(gen: WorldGenerator, trees: Array) -> Array:
+static func place(gen: WorldGenerator, placed: Array) -> Array:
+	var trees: Array = []
+	for e in placed:
+		if e.get("type", "") == "tree":
+			trees.append(e)
 	var sites := find_sites(gen, trees)
 	gen.world.set_meta(META, sites)
 	var out: Array = []
@@ -165,12 +169,9 @@ static func _site(gen: WorldGenerator, trees: Array, sites: Array, fx: float, fz
 				or not VoxelDefs.solid(w.get_block(b.x, b.y - 1, b.z)):
 			return {}
 		spots.append(Vector3(b) + Vector3(0.5, 0, 0.5))
-	for t in trees:
-		if t.get("type", "") != "tree":
-			continue
-		for p in spots:
-			if Vector2(t["pos"].x - p.x, t["pos"].z - p.z).length() < clear:
-				return {}
+	for p in spots:
+		if gen._near_trees(trees, p, clear, false) > 0:
+			return {}
 	return s2
 
 

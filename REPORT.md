@@ -159,7 +159,7 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 
 ## Also in this build: abandoned camps (first draft)
 
-Block's progression aid 2. World generation places five old campsites (`Camps`, `data/discovery.json` "camps"); the first lies 30 to 70 m from the spawn area. Each has a cold fire pit with a worn fire drill, dry firewood and birch bark beside it, plus some of: a half-built lean-to (two posts and a wattle panel standing, seasoned poles, withies and cord lying by them), a knapping spot (flakes, a core, a botched worn axe head, a hammerstone) and a snare set toward water. All of it is ordinary loot and pieces. Save version 22. Tests: `tests/smoke_camps.gd`; smoke 1,891 passed, 0 failed; boot test passes.
+Block's progression aid 2. World generation places five old campsites per 512 m region, 20 on the 1024 m map (`Camps`, `data/discovery.json` "camps"); the first lies 30 to 70 m from the spawn area. Each has a cold fire pit with a worn fire drill, dry firewood and birch bark beside it, plus some of: a half-built lean-to (two posts and a wattle panel standing, seasoned poles, withies and cord lying by them), a knapping spot (flakes, a core, a botched worn axe head, a hammerstone) and a snare set toward water. All of it is ordinary loot and pieces. Save version 23. Tests: `tests/smoke_camps.gd`; smoke 1,912 passed, 0 failed (main through PR 129 merged in); boot test passes.
 
 ## Also in this build: inspect thoughts (first draft)
 
@@ -303,7 +303,7 @@ Third of the M5 leftovers in Block's "best order". Block chose the crops: wild p
 - **Sowing:** nettle seed (from flowering nettles), dandelion seed (from seeding dandelions), a ramp bulb, or 2 einkorn or barley grains. Crops grow faster on a plot that suits them (each crop has its own water need) and ripen in a few game days.
 - **Wild cereals:** wild einkorn and wild barley grow in thin stands on the meadows. Their ears pound into grain in the stone mortar; grain is sown, or ground into **grain flour** for flatbread or gruel.
 - **Harvest:** E takes the whole ripe stand, 0.5x to 1.5x a wild patch's yield by how well it grew, with seed back for nettles and dandelions.
-- **Art:** tilled soil, wild einkorn and barley sprites (young, mature, ripe) and 10 icons (generator `m5_farming.py`, preview `previews/m5_farming_preview.png`).
+- **Art:** tilled soil, wild einkorn and barley sprites (young, mature, ripe) and 10 icons (generator `m5_farming.py`, preview `previews/m5_farming_preview.png`). **Replaced by Block's farming art pack** (follow-up branch `claude/m5-farming-art`): his crop models (young, mature, ripe, two clumps each, full detail within 14 m, lighter meshes to 40 m, sprites beyond), ground models for the nine farming items, his held wooden hoe, and his tilled soil and icons scaled to 64 px. Models are named in `data/textures.json` "models" (`BlockTextures.model`, `ModelMeshes`). Preview `previews/m5_farming_pack_preview.png`; 5 smoke checks in `tests/smoke_farming_art.gd` (1851 passed, 0 failed; boot test passes).
 
 Save version 21: the new wild cereals shift generated entity ids. Not built yet: compost (question 128), manure (husbandry), weeds, rain and seasons. Tests: 23 new smoke checks in `tests/smoke_m5_farming.gd`; 1846 passed, 0 failed with main merged in; boot test passes.
 ## Also in this build: M5 wattle fish weir (M5 leftovers, first draft)
