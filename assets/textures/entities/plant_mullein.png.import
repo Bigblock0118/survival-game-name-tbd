@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://nicovfgklprl"
+path="res://.godot/imported/plant_mullein.png-cfe75222387905d6932a5c08eeef90fe.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_mullein.png"
+dest_files=["res://.godot/imported/plant_mullein.png-cfe75222387905d6932a5c08eeef90fe.image"]
+
+[params]
+

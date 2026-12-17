@@ -168,6 +168,10 @@ Block's question 52: 28-day seasons of three months, with weather. Built on `cla
 - Rain and snow fall around the camera; a generated rain loop plays, wind gets louder in windy weather and birds go quiet in rain and winter. Tab's Surroundings panel shows the date, month, weather, sunrise and sunset; the field guide's climate page covers it.
 - Tests: the smoke test runs in a fixed climate (the first day, no weather); `tests/smoke_weather.gd` (77 checks) turns seasons on. Open questions 200 to 205.
 
+## Also in this build: rock carvings and world clues (first draft)
+
+Block's progression aids 3 and 5, the last two of the six. Bare limestone faces at the outcrops carry drawings in ochre or pecked into the rock (a hunt, a fish trap, a fire drill, a thatched shelter); standing in front of one copies its sketch into the journal with a link to the page it hints at (`Carvings`, `WorldClues`). Chert nodules near water twinkle, stumps keep the notch and back cut they were felled with, logs show where they split, and holding part of what a building piece takes shows its outline on the ground with what is still missing (`WorldClues`, `PlaceClues`). Tests: `tests/smoke_carvings_clues.gd`.
+
 ## Also in this build: teaching in co-op (first draft)
 
 Block's progression aid 6. Practising a skill beside another player who is at least 10 levels ahead in it (within 6 m, awake) makes it grow faster, up to half as much again for a big lead; the learner is told once who they are learning from (`Teaching`, `data/discovery.json` "teaching"). Runs on the host; no new request. The teacher gains a fifth of the learner's practice in that skill (Block, question 171). Tests: `tests/smoke_teaching.gd`; smoke 1,962 passed, 0 failed (main through PR 132).
@@ -190,7 +194,7 @@ The first of Block's six immersive progression aids (2026-12-17; the rest are pl
 
 ## Also in this build: action animations (first draft)
 
-Every player action now moves (asked for by Block). In first person the held tool chops overhead with an axe, jabs and levers with a digging stick, taps twice with a hammerstone, draws toward you with a flake or knife, spins a fire drill or saws a bow drill, thrusts a spear, winds up and throws, draws a bow, comes up to your mouth to eat or drink, sets things down and scribbles on a map. Co-op players see the same motions on your body: the arms swing, the torso leans and twists, and you crouch at the fire drill. Eating and drinking now show to other players too. The 18 motions are keyframes in `data/motions.json` (`ActionMotions` picks and samples them), each stretched to how long its swing takes. Tests: new smoke checks in `tests/smoke_motions.gd` (full smoke test 2,039 passed, 0 failed; boot test passes), and the co-op check now confirms the other player's swing plays the dig motion. Open: questions 175 (first-person hands), 176 (walking and idle motions for other players) and 177 (motions while crafting in the panel).
+Every player action now moves (asked for by Block). In first person the held tool chops overhead with an axe, jabs and levers with a digging stick, taps twice with a hammerstone, draws toward you with a flake or knife, spins a fire drill or saws a bow drill, thrusts a spear, winds up and throws, draws a bow, comes up to your mouth to eat or drink, sets things down and scribbles on a map. Co-op players see the same motions on your body: the arms swing, the torso leans and twists, and you crouch at the fire drill. Eating and drinking now show to other players too. The 18 motions are keyframes in `data/motions.json` (`ActionMotions` picks and samples them), each stretched to how long its swing takes. Tests: new smoke checks in `tests/smoke_motions.gd` (full smoke test 2,039 passed, 0 failed; boot test passes), and the co-op check now confirms the other player's swing plays the dig motion. Follow-up (Block's answers to questions 176 and 177): co-op players now walk, run, swim, breathe standing still, sit down by a burning fire and crouch while they work a workpiece (`PlayerRig`), with action motions playing over the stance; your own strikes in the crafting panel play the held tool's motion behind the panel. Then Block's answer to question 175: your own hands now show in first person (`FpHands`), a fist and forearm round the held tool and the left hand up the shaft of two-handed tools, in skin or worn fur mitts, moving with every motion (smoke test 2,121 passed, 0 failed; boot test passes).
 
 ## Also in this build: options menu and ambient sound (first draft)
 
@@ -911,6 +915,19 @@ Tests: the smoke test has 10 new checks for this. The boot test now presses the 
 5. **Abandoning half-assembled work:** parts a finished step used (a haft with a socket carved, cordage already wound) are lost if you abandon the piece. Should abandoning give them back?
 6. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90; skill reaches 50 after about 200 strikes. Too harsh, too soft?
 7. **Still open from M2:** curing times, mistake tolerance, bark drying, chert from the ground, weight display, placing from the basket, and broken tools leaving parts (see `ROADMAP.md`). When co-op comes is decided: once the game works solo, after the M6 playtest.
+
+## Also in this build: M5 roof corners and hips (M5 leftovers, first draft)
+
+- A covering laid beside a roof piece, where a row rising the other way meets that block, comes out as a corner piece: an outer corner (the hip of a hip roof) or an inner corner (the valley of an L). At the end of a hip's ridge the two corners meet each other. Every covering (thatch, bark, sod over bark) at every pitch has both corners.
+- Corner pieces are held by either straight row they join and fall as their items when both are gone.
+- Shapes: `quads` in `data/blocks.json` (generated by `/mnt/project-files/textures/generator/m5_roof_corners.py`), turned with their facing by `BlockRegistry`, drawn by `ChunkMesher._quad_faces`. No new items or textures (corners reuse each covering's faces). No save bump (old roof state names load with `corner` none).
+- Tests: `tests/smoke_m5_roof_corners.gd`. New open question: 210.
+
+## Also in this build: the mullein torch (M5 leftovers, first draft)
+
+- **Great mullein** is a new wild plant on open meadow, with its own sprites for each stage (generator `m5_mullein.py`). E takes its woolly leaves (tinder: 3 leaves make a tinder bundle); a stand gone to seed also gives a dried stalk.
+- **Mullein torch:** the stalk dipped in fat or tallow, or in spruce pitch, burns 1.5 game hours with its own icon and held model, like the other torches.
+- Save version 25 (new generated plants shift generated entity ids). Tests: new `tests/smoke_m5_mullein.gd`.
 
 ## Also in this build: M5 ground stone axes and adzes (M5 leftovers, first draft)
 

@@ -21,10 +21,11 @@ const IDENTITY_MAX := 64
 const HARVEST := {"none": 0, "soil": 1, "stone": 2, "unbreakable": 3, "loose": 4}
 const TYPE_KEYS := ["name", "label", "solid", "harvest", "breaks_to", "toughness", "yields", "falls", "repose", "side_as",
 	"color", "subdivides", "properties", "shape", "shape_by", "open_shape", "drops", "carries", "seals", "covers", "insulation", "half_of"]
-const SHAPE_KEYS := ["boxes", "slopes"]
+const SHAPE_KEYS := ["boxes", "slopes", "quads"]
 const UNKNOWN := "unknown"
 ## Quarter turns about the vertical axis for each facing value. Shape boxes
 ## are written facing north (a wall panel spans x and is thin in z).
+const QUAD_STRIDE := 14
 const FACING_TURNS := {"north": 0, "east": 1, "south": 2, "west": 3}
 
 
@@ -73,6 +74,7 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 	var shape_names := PackedStringArray([""])   # index 0 = no shape (a full cube or nothing)
 	var shape_boxes: Array = [PackedFloat32Array()]
 	var shape_slopes: Array = [PackedFloat32Array()]
+	var shape_quads: Array = [PackedFloat32Array()]
 	for sn in shapes:
 		var sd: Dictionary = shapes[sn] if typeof(shapes[sn]) == TYPE_DICTIONARY else {}
 		for k in sd:
@@ -105,9 +107,27 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 			var rise := float(b[6]) / 16.0
 			sl.append_array([float(b[0]) / 16.0, float(b[1]) / 16.0 + rise, float(b[2]) / 16.0,
 				float(b[3]) / 16.0, float(b[4]) / 16.0 + rise, float(b[5]) / 16.0, 0.0, -rise])
+		# Quads (roof corners and hips, drawn instead of the boxes like slopes):
+		# [x0, z0, x1, z1, y0, y1, h_nw, h_ne, h_se, h_sw], a slab over the
+		# footprint whose bottom is y0 and top y1 above a surface raised h at
+		# each corner, split into two triangles along the north-west to
+		# south-east diagonal. Stored as 14 floats: (x, z, h) at the four
+		# corners in ring order (the diagonal joins the 1st and 3rd), y0, y1.
+		var qd := PackedFloat32Array()
+		for q in sd.get("quads", []):
+			if typeof(q) != TYPE_ARRAY or (q as Array).size() != 10 or float(q[0]) >= float(q[2]) or float(q[1]) >= float(q[3]) or float(q[4]) >= float(q[5]):
+				errors.append("blocks.json: shape %s quad %s must be [x0, z0, x1, z1, y0, y1, h_nw, h_ne, h_se, h_sw]" % [sn, str(q)])
+				continue
+			var x0 := float(q[0]) / 16.0
+			var z0 := float(q[1]) / 16.0
+			var x1 := float(q[2]) / 16.0
+			var z1 := float(q[3]) / 16.0
+			qd.append_array([x0, z0, float(q[6]) / 16.0, x1, z0, float(q[7]) / 16.0, x1, z1, float(q[8]) / 16.0,
+				x0, z1, float(q[9]) / 16.0, float(q[4]) / 16.0, float(q[5]) / 16.0])
 		shape_names.append(sn)
 		shape_boxes.append(bx)
 		shape_slopes.append(sl)
+		shape_quads.append(qd)
 	for p in props:
 		if typeof(props[p]) != TYPE_ARRAY or (props[p] as Array).is_empty():
 			errors.append("blocks.json: property %s needs a list of values" % p)
@@ -215,9 +235,12 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 	state_boxes.resize(size)
 	var state_slopes: Array = []
 	state_slopes.resize(size)
+	var state_quads: Array = []
+	state_quads.resize(size)
 	for s in size:
 		state_boxes[s] = PackedFloat32Array()
 		state_slopes[s] = PackedFloat32Array()
+		state_quads[s] = PackedFloat32Array()
 	for s in size:
 		side_as[s] = s if s < count else 0
 		labels[s] = "?"
@@ -300,6 +323,7 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 						use = oi
 				state_boxes[s] = _turned(shape_boxes[use], _turns_of(sname))
 				state_slopes[s] = _turned_slopes(shape_slopes[use], _turns_of(sname))
+				state_quads[s] = _turned_quads(shape_quads[use], _turns_of(sname))
 		carries[s] = 1 if bool(bd.get("carries", false)) else 0
 		drops[s] = String(bd.get("drops", ""))
 		var is_open: bool = (names[s] as String).contains("open=true")
@@ -308,6 +332,7 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 		insul[s] = clampf(float(bd.get("insulation", 0.5 if seals[s] == 1 else 0.0)), 0.0, 1.0)
 	var bi := _box_index(state_boxes)
 	var si_ := _box_index(state_slopes, 8)
+	var qi := _box_index(state_quads, QUAD_STRIDE)
 	var identity := PackedInt32Array()
 	for s in mini(count, IDENTITY_MAX):
 		identity.append(s)
@@ -319,6 +344,7 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 		"seals": seals, "covers": covers, "insulation": insul, "half_base": half, "half_variant": half_variant,
 		"box_first": bi[0], "box_count": bi[1], "boxes": bi[2],
 		"slope_first": si_[0], "slope_count": si_[1], "slopes": si_[2],
+		"quad_first": qi[0], "quad_count": qi[1], "quads": qi[2],
 		"unknown": int(ids.get(UNKNOWN, 0)), "errors": errors}
 
 
@@ -397,6 +423,20 @@ static func _turned_slopes(sl: PackedFloat32Array, turns: int) -> PackedFloat32A
 			var sz := out[i + 7]
 			nxt.append_array([1.0 - out[i + 5], out[i + 1] + sz, out[i], 1.0 - out[i + 2], out[i + 4] + sz, out[i + 3], -sz, sx])
 		out = nxt
+	return out
+
+
+## Quads (QUAD_STRIDE floats each) turned like _turned: each corner point
+## (x, z) goes to (1 - z, x), keeping the ring order and so the diagonal.
+static func _turned_quads(qd: PackedFloat32Array, turns: int) -> PackedFloat32Array:
+	var out := qd.duplicate()
+	for t in turns:
+		for i in range(0, out.size(), QUAD_STRIDE):
+			for c in 4:
+				var x := out[i + c * 3]
+				var z := out[i + c * 3 + 1]
+				out[i + c * 3] = 1.0 - z
+				out[i + c * 3 + 1] = x
 	return out
 
 

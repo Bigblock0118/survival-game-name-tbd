@@ -62,6 +62,7 @@ func generate(p_seed: int, threaded := true) -> void:
 	for c in chunks:
 		_after_generate(c)
 	Camps.stamp(self)   # the camps' standing pieces (Block's progression aids)
+	Carvings.place(self)   # rock carvings on the outcrops (read from the finished blocks)
 	_dirty.clear()
 	for c in chunks:
 		_dirty[c.coord] = true
@@ -467,6 +468,9 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	snap["slope_first"] = t["slope_first"]
 	snap["slope_count"] = t["slope_count"]
 	snap["slopes"] = t["slopes"]
+	snap["quad_first"] = t["quad_first"]
+	snap["quad_count"] = t["quad_count"]
+	snap["quads"] = t["quads"]
 	snap["below_world"] = cc.y == 0
 	snap["tex"] = BlockTextures.mesh_table()   # read-only on the worker thread
 	return snap

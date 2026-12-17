@@ -264,6 +264,14 @@ static func run(t, site: Vector3i) -> void:
 	t.check(str(rep["season"]).ends_with("summer") and txt.contains("Weather: ") and txt.contains("Sunrise") and not txt.contains("come later"),
 		"the Surroundings panel shows the season, weather, date and sunrise")
 
+	# --- the sky follows the seasons (WorldLighting's hooks, set by main) -------
+	var decl_s := 23.44 * Calendar.light_phase(Climate.season_hours(mid_summer))
+	var decl_w := 23.44 * Calendar.light_phase(Climate.season_hours(mid_winter))
+	var noon_s := SkyLight.elevation_deg(SkyLight.state(12.5, 1.0, 0.0, decl_s)["sun_dir"])
+	var noon_w := SkyLight.elevation_deg(SkyLight.state(12.5, 1.0, 0.0, decl_w)["sun_dir"])
+	t.check(decl_s > 20.0 and decl_w < -20.0 and noon_s > noon_w + 30.0,
+		"the noon sun stands high in summer and low in winter (declination from the calendar)")
+
 	# Back to the fixed climate for the rest of the smoke test.
 	Climate.set_fixed(true)
 	a.clock.hours = saved_h
