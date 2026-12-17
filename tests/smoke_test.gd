@@ -5424,7 +5424,7 @@ func _test_offhand_and_maps(site: Vector3i) -> void:
 	_stand(me + Vector3(400, 0, 0))
 	tick(1000)
 	r = authority.request_map_stroke(1)
-	check(r.get("action", "") == "map_stroke" and _approx(Maps.work_progress(authority, 1), 1.0 / 5.0), "walking off mid-way starts the marking again")
+	check(r.get("action", "") == "map_stroke" and _approx(Maps.work_progress(authority, 1), 1.0 / float(Maps.tier_cfg("map_bark")["strokes"])), "walking off mid-way starts the marking again")
 	r = _mark_map()
 	check(not r.get("ok", true) and str(r.get("reason", "")).contains("edge"), "far away you're off the page's edge (%s)" % r.get("reason", ""))
 	_stand(me)
@@ -5479,7 +5479,95 @@ func _test_offhand_and_maps(site: Vector3i) -> void:
 	check(str(Maps.current_page(st)["name"]) == "East river", "a page can be named")
 	r = authority.request_map_page(1, addr, -1)
 	check(int(Maps.data(st)["page"]) == 0 and bool(Maps.current_page(st)["anchored"]), "and turned back to page 1, still marked")
+	_test_map_answers(me)
 	_clear_inv()
+
+
+## Block's answers to questions 50, 70, 71, 73 and 74 (2026-12-16).
+func _test_map_answers(me: Vector3) -> void:
+	var inv := authority.inventory(1)
+	_clear_inv()
+	_stand(me)
+	# Q71: higher tiers see further and take fewer strokes.
+	var order := ["map_stone", "map_bark", "map_slab", "map_bound"]
+	var scales := true
+	for i in range(1, order.size()):
+		var lo := Maps.tier_cfg(order[i - 1])
+		var hi := Maps.tier_cfg(order[i])
+		if float(hi["sight_m"]) <= float(lo["sight_m"]) or int(hi["strokes"]) > int(lo["strokes"]):
+			scales = false
+	check(scales, "each map tier marks further round you in no more strokes than the one below")
+	# Q50: carving with a flake is one-handed; knapping, bows and spears take both hands.
+	inv["offhand"][0] = Quality.make_stack("chert_flake")
+	check(Hands.craft_reason(authority, 1, "chert_flake", "carve") == "" and Hands.craft_reason(authority, 1, "hammerstone", "knap") != "",
+		"with the off-hand full you can still carve with a flake, but not knap")
+	authority.give_stack(1, Quality.make_stack("bow"))
+	authority.give_stack(1, Quality.make_stack("arrow", 3))
+	_select("bow")
+	tick(5000)
+	var r := authority.request_throw(1, Vector3(1, 0, 0))
+	check(Hands.two_handed("bow") and not r.get("ok", true) and str(r.get("reason", "")).contains("both hands"), "drawing a bow needs the off-hand empty (%s)" % r.get("reason", ""))
+	authority.give_stack(1, Quality.make_stack("wooden_spear"))
+	_select("wooden_spear")
+	tick(5000)
+	r = authority.request_throw(1, Vector3(1, 0, 0))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("both hands"), "throwing a spear needs the off-hand empty too")
+	inv["offhand"][0] = null
+	_clear_inv()
+	# Q73: bark ages (blurs, cracks); a touch-up brings it back.
+	var bark := Quality.make_stack("map_bark")
+	bark["q"] = 60.0
+	authority.give_stack(1, bark)
+	authority.give_stack(1, Quality.make_stack("chert_flake"))
+	_select("map_bark")
+	_mark_map()
+	var st: Dictionary = Inventory.held(inv)
+	authority.players[1].erase("map_wear_hour")
+	Maps.step_live(authority)
+	check(st.has("worn_h") and _approx(Maps.made_q(st), 60.0), "a carried bark map starts ageing from when it's made")
+	var h0 := clock.hours
+	clock.hours += 10.0 * 24.0
+	var per_day := float(Maps.tier_cfg("map_bark")["wear"]["q_per_day"])
+	check(_approx(Maps.quality_now(authority, st), 60.0 - 10.0 * per_day) and Maps.wear_frac(authority, st) > 0.0,
+		"after 10 days the bark map has lost quality (%.1f)" % Maps.quality_now(authority, st))
+	authority.players[1].erase("map_wear_hour")
+	Maps.step_live(authority)
+	check(_approx(float(st["q"]), 60.0 - 10.0 * per_day) and Maps.describe(st).contains("Shift+R"), "the wear is written onto the map, and its details say how to touch it up")
+	inv["offhand"][0] = Quality.make_stack("hammerstone")
+	tick(5000)
+	r = authority.request_map_touch(1)
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("both hands"), "touching up needs the off-hand free (%s)" % r.get("reason", ""))
+	inv["offhand"][0] = null
+	for i in 10:
+		tick(1000)
+		r = authority.request_map_touch(1)
+		if not r.get("ok", false) or r.get("action", "") == "map_touch":
+			break
+	check(r.get("action", "") == "map_touch" and _approx(float(st["q"]), 60.0) and _approx(Maps.wear_frac(authority, st), 0.0),
+		"a few strokes of touching up bring it back to the quality it was made at")
+	r = authority.request_map_touch(1)
+	check(not r.get("ok", true), "a clear map has nothing to touch up")
+	clock.hours += 1000.0 * 24.0
+	check(_approx(Maps.quality_now(authority, st), float(Maps.tier_cfg("map_bark")["wear"]["floor"])), "left for years it wears only down to its floor")
+	clock.hours = h0
+	_clear_inv()
+	# Higher tiers don't age; dying while carrying them damages them for good.
+	var slab := Quality.make_stack("map_slab")
+	slab["q"] = 70.0
+	authority.give_stack(1, slab)
+	_select("map_slab")
+	var sl: Dictionary = Inventory.held(inv)
+	clock.hours += 60.0 * 24.0
+	authority.players[1].erase("map_wear_hour")
+	Maps.step_live(authority)
+	check(_approx(float(sl["q"]), 70.0) and Maps.quality_now(authority, sl) == 70.0, "a slab map doesn't lose quality from age")
+	clock.hours = h0
+	var loss := float(Maps.tier_cfg("map_slab")["death_q_loss"])
+	Maps.on_death(authority, 1)
+	check(_approx(float(sl["q"]), 70.0 - loss) and _approx(Maps.made_q(sl), 70.0 - loss), "dying while carrying it costs it %.0f quality for good" % loss)
+	tick(5000)
+	r = authority.request_map_touch(1)
+	check(not r.get("ok", true), "a slab map can't be touched up (it doesn't age)")
 
 
 func _test_planks_and_frames(site: Vector3i) -> void:

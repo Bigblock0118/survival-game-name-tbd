@@ -5,14 +5,17 @@ extends RefCounted
 ## one-handed item can go there; items marked "two_handed" in data/items.json
 ## can't (Inventory.refuse). While the off-hand holds something, work that
 ## takes both hands is refused until it is put away (F swaps it with the
-## hotbar): using a two-handed tool, knapping, carving, hewing and driving
-## wedges at a workpiece, weaving, and felling or splitting with an axe.
-## Whether that work is blocked or only slowed is ROADMAP question 50.
+## hotbar): using a two-handed tool (swinging, throwing or shooting it),
+## knapping, hewing and driving wedges at a workpiece, weaving, felling or
+## splitting with an axe, and marking a map. Blocked, not slowed (decided by
+## Block, ROADMAP question 50): work that needs a braced stance or both hands
+## on the tool. One-handed work stays open: eating, drinking, cutting or
+## carving with a flake or knife, placing small things.
 ## Called through the authority.
 
 const OFFHAND := "offhand:0"
 ## Crafting actions at a workpiece that take both hands.
-const TWO_HAND_CRAFT := ["knap", "carve", "chop", "drive"]
+const TWO_HAND_CRAFT := ["knap", "chop", "drive"]
 
 
 static func offhand(a: GameAuthority, pid: int) -> Variant:
@@ -54,7 +57,7 @@ static func swing_reason(a: GameAuthority, pid: int, tool_id: String, e: Diction
 static func craft_reason(a: GameAuthority, pid: int, tool_id: String, action: String) -> String:
 	var what := ""
 	if action in TWO_HAND_CRAFT:
-		what = {"knap": "knapping", "carve": "carving", "chop": "hewing", "drive": "driving wedges"}[action]
+		what = {"knap": "knapping", "chop": "hewing", "drive": "driving wedges"}[action]
 	return busy_reason(a, pid, tool_id, what)
 
 

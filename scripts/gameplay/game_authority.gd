@@ -756,6 +756,13 @@ func request_map_stroke(pid: int) -> Dictionary:
 	return Maps.stroke(self, pid)
 
 
+## One stroke of touching up the worn map in hand (hold Shift+R; Maps).
+func request_map_touch(pid: int) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return Maps.touch_stroke(self, pid)
+
+
 ## Turn the map in slot `addr` forward (+1) or back (-1) a page.
 func request_map_page(pid: int, addr: String, delta: int) -> Dictionary:
 	return Maps.turn_page(self, pid, addr, delta)

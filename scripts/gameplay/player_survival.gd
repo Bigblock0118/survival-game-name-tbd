@@ -152,6 +152,7 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	# Worn clothes never drop (Block, Q60): you respawn wearing them. Carried
 	# starting clothes go back on if their slot is free.
 	var kept: Array = (inv.get("worn", []) as Array).duplicate()
+	Maps.on_death(a, pid)   # maps that don't age are damaged (Block, Q73)
 	# Tools hanging on the belt are carried things: they drop; the belt stays.
 	var belt_addrs: Array[String] = []
 	for i in Belt.hangs(inv).size():

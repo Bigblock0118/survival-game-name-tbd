@@ -795,6 +795,21 @@ static func _validate_maps(db: Dictionary, errors: Array[String]) -> void:
 		for n in d.get("needs", []):
 			if not CRAFT_TOOLS.has(n):
 				errors.append("%s: needs '%s' is not a crafting action" % [w, n])
+		if d.has("wear"):
+			var wr: Dictionary = d["wear"]
+			if float(wr.get("q_per_day", 0.0)) <= 0.0 or float(wr.get("floor", -1.0)) < 0.0:
+				errors.append("%s: wear needs q_per_day above 0 and floor 0 or more" % w)
+			if not d.has("touch"):
+				errors.append("%s: a map that wears needs a touch-up (touch)" % w)
+		if d.has("touch"):
+			var tc: Dictionary = d["touch"]
+			if int(tc.get("strokes", 0)) <= 0:
+				errors.append("%s: touch strokes must be above 0" % w)
+			for n in tc.get("needs", []):
+				if not CRAFT_TOOLS.has(n):
+					errors.append("%s: touch needs '%s' is not a crafting action" % [w, n])
+		if float(d.get("death_q_loss", 0.0)) < 0.0:
+			errors.append("%s: death_q_loss can't be below 0" % w)
 
 
 static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
