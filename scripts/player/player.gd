@@ -304,7 +304,7 @@ func _is_loose_target() -> bool:
 func _process(delta: float) -> void:
 	var inv := authority.inventory(player_id)
 	var held = Inventory.held(inv)
-	feedback.set_tool(str(held["item"]) if held != null and (Maps.is_map(str(held["item"])) or Lights.is_light(str(held["item"]))) else tool_id())
+	feedback.set_tool(str(held["item"]) if held != null and (Maps.is_map(str(held["item"])) or Lights.is_light(str(held["item"]))) else tool_id(), FpHands.look_of(inv))
 	var off = Inventory.get_slot(inv, "offhand:0")
 	feedback.set_offhand("" if off == null else str(off["item"]))
 	feedback.set_lights(Lights.glow(authority, held), Lights.glow(authority, off))

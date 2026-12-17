@@ -14,6 +14,9 @@ var _next_particles := 0
 var _tool_root: Node3D
 var _tool_pivot: Node3D
 var _tool_id := ""
+var _hands_look: Array = []
+## Draw your own hands round the held item (FpHands; Block, question 175).
+var show_hands := true
 var _off_root: Node3D
 var _off_id := "-"
 var _motion := ""          # ActionMotions motion playing on the held tool
@@ -152,13 +155,21 @@ func set_lights(main_g: Dictionary, off_g: Dictionary) -> void:
 		LightViews.upright(at)
 
 
-## Rebuild the held-tool model when the selection changes.
-func set_tool(tool_id: String) -> void:
-	if tool_id == _tool_id:
+## Rebuild the held-tool model (and the hands holding it, FpHands) when the
+## selection or the hands' look (bare skin or worn mitts) changes.
+func set_tool(tool_id: String, hands_look: Array = PlayerModel.SKIN) -> void:
+	if tool_id == _tool_id and hands_look == _hands_look:
 		return
 	_tool_id = tool_id
+	_hands_look = hands_look
 	for c in _tool_pivot.get_children():
 		c.queue_free()
+	_build_tool(tool_id)
+	if show_hands:
+		FpHands.build(_tool_pivot, tool_id, hands_look, _material)
+
+
+func _build_tool(tool_id: String) -> void:
 	# Parts are sized in metres and textured from the shared texture array
 	# (surface_textured.gdshader, projected from three sides), like the
 	# built pieces in the world.
@@ -175,7 +186,8 @@ func set_tool(tool_id: String) -> void:
 		return
 	match tool_id:
 		"hands":
-			_part(BoxMesh.new(), Vector3(0.09, 0.09, 0.16), Vector3(0, 0, 0), Vector3.ZERO, skin)
+			if not show_hands:   # FpHands draws the bare hand
+				_part(BoxMesh.new(), Vector3(0.09, 0.09, 0.16), Vector3(0, 0, 0), Vector3.ZERO, skin)
 		"digging_stick_improvised", "digging_stick_basic", "digging_stick_refined":
 			_part(CylinderMesh.new(), Vector3(0.022, 0.9, 0.022), Vector3(0, 0.15, -0.1), Vector3(-35, 0, 0), haft)
 			if tool_id != "digging_stick_improvised":   # a carved point (fire-hardened: dark)
