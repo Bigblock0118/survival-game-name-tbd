@@ -166,7 +166,7 @@ Block's question 52: 28-day seasons of three months, with weather. Built on `cla
 - Weather comes from the world seed and the clock: clear, cloudy, showers and wet spells, snow below freezing, and wind. Nothing is saved, so the save version doesn't change and co-op clients see the same weather.
 - Rain soaks you slowly in the open, wind chills you (a Wind badge), rain puts out fires and torches with nothing overhead, and stops woodpiles, racks and cut grass drying. Plants and crops don't grow in winter, wild plants flower and seed in their months, cellars follow the ground's temperature through the year, and closed shelters even out the inside air (cooler on hot afternoons).
 - Rain and snow fall around the camera; a generated rain loop plays, wind gets louder in windy weather and birds go quiet in rain and winter. Tab's Surroundings panel shows the date, month, weather, sunrise and sunset; the field guide's climate page covers it.
-- Tests: the smoke test runs in a fixed climate (the first day, no weather); `tests/smoke_weather.gd` (77 checks) turns seasons on. Open questions 190 to 195.
+- Tests: the smoke test runs in a fixed climate (the first day, no weather); `tests/smoke_weather.gd` (77 checks) turns seasons on. Open questions 200 to 205.
 
 ## Also in this build: teaching in co-op (first draft)
 
