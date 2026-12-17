@@ -115,6 +115,7 @@ func _run() -> void:
 	_test_m41_clothes(_find_flat_site(330, 240))
 	_test_m41_antler_and_more(_find_flat_site(330, 240))
 	_test_m41_camp_and_drive(_find_flat_site(330, 240))
+	_test_m41_last_bits()
 	_test_tool_wear()
 	_test_mover(_find_flat_site(20, 150))
 	_test_swimming()
@@ -6645,7 +6646,8 @@ func _test_m41_animals(site: Vector3i) -> void:
 	for i in Butchery.swings_needed(old, "chert_flake"):
 		tick(5000)
 		r = authority.request_swing(1, {"kind": "entity", "id": oid})
-	check(authority.count_item(1, "rotten_food") == 1 and authority.count_item(1, "fish_raw") == 0, "a rotten trout guts into rotten food")
+	check(authority.count_item(1, "rotten_food") == 2 and authority.count_item(1, "fish_raw") == 0 and authority.count_item(1, "fish_skin") == 0,
+		"a rotten trout guts into rotten food (its flesh and its skin)")
 	# Throw a throwing stick at a hare 6 m off.
 	_clear_inv()
 	authority.give_stack(1, Quality.make_stack("throwing_stick"))
@@ -8590,6 +8592,52 @@ func _test_m41_antler_and_more(site: Vector3i) -> void:
 	_clear_inv()
 	_put_player(saved_pos)
 	authority.survival_frozen = false
+
+
+func _test_m41_last_bits() -> void:
+	print("-- M4.1 last bits: hide glue, bladders and stomachs, incisor chisel, bird eggs, down bedroll")
+	var rd := _gives_of("red_deer")
+	check(rd.get("bladder", 0) == 1 and rd.get("stomach", 0) == 1 and rd.get("hooves", 0) == 4 and rd.get("hide_scraps", 0) > 0
+		and _gives_of("beaver").get("beaver_incisor", 0) == 2 and _gives_of("trout").get("fish_skin", 0) == 1,
+		"butchery gives bladders, stomachs, hooves, hide scraps, beaver incisors and fish skin")
+	var glue_ok := true
+	for src in ["fish_skin", "hooves", "hide_scraps"]:
+		glue_ok = glue_ok and str(GameData.item(src).get("boils_into", "")) == "hide_glue"
+	check(glue_ok, "fish skin, hooves and hide scraps boil into hide glue")
+	var glued := false
+	for sg in GameData.recipe("hafted_stone_axe")["stages"]:
+		for alt in (sg as Dictionary).get("alt", []):
+			if (alt["uses"] as Dictionary).has("hide_glue") and float(alt["glue"]) > float(sg.get("glue", 1.0)):
+				glued = true
+	check(glued, "hide glue can glue a hafted head, better than spruce pitch")
+	var flask := Crafting.output_stack({"src": Quality.make_stack("bladder"), "recipe": "bladder_flask", "taken": {}, "surface": "ground"}, {}, "", 50.0)
+	check(flask.get("item", "") == "bladder_flask" and WaterContainers.holds_water("bladder_flask") and WaterContainers.capacity("bladder_flask") > WaterContainers.capacity("bark_container"),
+		"a bladder ties into a flask that holds more than a bark container")
+	var paunch := Crafting.output_stack({"src": Quality.make_stack("stomach"), "recipe": "paunch_bag", "taken": {}, "surface": "ground"}, {}, "chert_flake", 50.0)
+	check(paunch.get("item", "") == "paunch_bag" and HotStones.is_vessel_item("paunch_bag"), "a stomach becomes a paunch bag for hot-stone boiling")
+	var ch := Crafting.output_stack({"src": Quality.make_stack("beaver_incisor"), "recipe": "incisor_chisel", "taken": {}, "surface": "wood"}, {}, "chert_flake", 50.0)
+	check(ch.get("item", "") == "incisor_chisel" and HeldModels.has_model("incisor_chisel")
+		and Crafting.strike_seconds({"tool": "carve", "seconds": 1.0}, "incisor_chisel", 50.0) < Crafting.strike_seconds({"tool": "carve", "seconds": 1.0}, "stone_knife", 50.0),
+		"a beaver incisor chisel carves faster than a stone knife")
+	var bed := Crafting.output_stack({"src": Quality.make_stack("leather"), "recipe": "down_bedroll", "taken": {}, "surface": "ground"}, {}, "chert_flake", 50.0)
+	check(bed.get("item", "") == "down_bedroll" and ItemDefs.places_shape("down_bedroll") >= 0
+		and float(GameData.item("down_bedroll")["bedding_c"]) > float(GameData.item("woven_mat")["bedding_c"]), "a down bedroll is the warmest bedding")
+	# A live duck lays an egg now and then, but doesn't pile them up.
+	var duck := Animals.make("duck", Vector3(authority.players[1]["pos"]))
+	duck["id"] = -1
+	var lcfg: Dictionary = Animals.spec("duck")["lays"]
+	check(Animals.lay(authority, duck, lcfg) == -1 and float(duck["lay_h"]) > clock.hours, "a bird seen for the first time lays later")
+	var saved_h := clock.hours
+	var eggs: Array[int] = []
+	for i in 4:
+		clock.hours = float(duck["lay_h"]) + 0.01
+		var eid := Animals.lay(authority, duck, lcfg)
+		if eid >= 0:
+			eggs.append(eid)
+	check(eggs.size() == 3 and str(entities.get_entity(eggs[0]).get("item", "")) == "bird_egg", "a duck lays eggs on the ground, at most 3 in one spot (%d)" % eggs.size())
+	for eid in eggs:
+		entities.remove(eid)
+	clock.hours = saved_h
 
 
 func _test_m41_camp_and_drive(site: Vector3i) -> void:
