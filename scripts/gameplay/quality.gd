@@ -188,6 +188,9 @@ static func describe(st: Dictionary) -> PackedStringArray:
 	var cure := Curing.describe_line(st)
 	if cure != "":
 		lines.append(cure)
+	var pot := Pottery.describe_line(st)
+	if pot != "":
+		lines.append(pot)
 	var uses := GameData.recipes_for_input(st.get("item", ""))
 	if not uses.is_empty():
 		var names := PackedStringArray()

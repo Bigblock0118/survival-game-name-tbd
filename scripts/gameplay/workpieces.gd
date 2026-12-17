@@ -63,6 +63,8 @@ static func next_step_text(item: String, where: String, choices: Array) -> Strin
 		return head + " Press E on it to place the outline and work it into: %s." % made
 	if r["kind"] == "weave":
 		return head + " Press E on it to weave it into: %s (left click over, right click under)." % made
+	if r["kind"] == "coil":
+		return head + " Press E on it to build it into: %s (left click lays each coil, right click smooths it in)." % made
 	var first: Dictionary = Crafting.stages(r)[0]
 	var hand := "with an empty hand or any tool" if first.get("tool", "") == "" else "with %s selected" % Crafting.tool_word(first)
 	return head + " Hold left mouse on it %s: %s. E on it shows every step." % [hand, str(first["verb"]).to_lower()]
@@ -182,6 +184,8 @@ static func weave(a: GameAuthority, pid: int, id: int, cell: int, over: bool) ->
 	var e := _reach_wp(a, pid, id)
 	if e.is_empty():
 		return a._fail(pid, "")
+	if Coiling.is_coil(Crafting.recipe_of(e)):
+		return coil(a, pid, id, e, cell, over)
 	var why := Weaving.refuse(e, cell)
 	if why != "":
 		return a._fail(pid, why)
@@ -216,6 +220,45 @@ static func weave(a: GameAuthority, pid: int, id: int, cell: int, over: bool) ->
 	return out
 
 
+## Coil-built pottery (Coiling): lay the coil of the row being built out to
+## this cell (left click, lay) or smooth the last coil in (right click). Sent
+## as request_craft_weave, whose "over" is the left click.
+static func coil(a: GameAuthority, pid: int, id: int, e: Dictionary, cell: int, lay: bool) -> Dictionary:
+	var why := Coiling.refuse(e, cell, lay)
+	if why != "":
+		return a._fail(pid, why)
+	var r := Crafting.recipe_of(e)
+	var ht := a.held_tool(pid)
+	if not a._rate_ok(pid, Crafting.strike_seconds(r, ht[0], ht[1])):
+		return {"ok": false, "reason": "rate"}
+	var miss := missing(a, pid, r.get("extras", {}))
+	if miss != "":
+		return a._fail(pid, "You need %s to build this pot." % miss)
+	if Coiling.laid_count(e) == 0 and lay:
+		Pottery.knead_temper(a, pid, e)
+	var res := Coiling.work(e, cell, lay)
+	var out := {"ok": true, "action": "coil", "mistake": int(res["mistake"]) > 0, "progress": Coiling.progress(e)}
+	_practice(a, pid, Skills.kind_of(r), float(Skills.cfg()["xp_per_action"]))
+	if int(res["mistake"]) > 0:
+		a.feedback.emit(pid, "%s (mistakes %d of %d allowed)." % [
+			"The wall sags out over the coil below" if bool(res["sag"]) else "That coil makes the wall uneven",
+			int(e["mistakes"]), int(r.get("max_mistakes", 3))])
+	if res["ruined"]:
+		var nm := ItemDefs.item_name(e["src"]["item"]).to_lower()
+		a.entities.remove(id)
+		_give_or_drop(a, pid, (e["src"] as Dictionary).duplicate(true), e["pos"])
+		a.inventory_changed.emit(pid)
+		a.feedback.emit(pid, "Too many mistakes: the wall slumps and the pot collapses. You knead the %s back into a lump." % nm)
+		out["ruined"] = true
+		return out
+	if res["done"]:
+		e["seams"] = Coiling.seams(e)
+		Pottery.burnish_on_finish(a, pid, e)
+		return _finish(a, pid, id, e, ht, out)
+	a.entities.changed(id)
+	return out
+
+
 ## Too many mistakes: the piece is gone, but knapping leaves salvage.
 static func _ruin(a: GameAuthority, pid: int, id: int, e: Dictionary, kind: String, out: Dictionary) -> void:
 	var salvage := Crafting.salvage_stacks(e)
@@ -244,7 +287,7 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	var r := Crafting.recipe_of(e)
 	if r.is_empty():
 		return a._fail(pid, "Press E to choose what to make from it.")
-	if r["kind"] == "pattern" or r["kind"] == "weave":
+	if r["kind"] == "pattern" or r["kind"] == "weave" or r["kind"] == "coil":
 		return a._fail(pid, "Aim at a cell on its edge to strike it, or press E for the outline." if r["kind"] == "pattern" else "Press E to work it.")
 	_skip_optional(a, pid, id, e)
 	var sg := stage_variant(a, pid, Crafting.current_stage(e))
@@ -356,7 +399,7 @@ static func swing_seconds(a: GameAuthority, pid: int, e: Dictionary) -> float:
 	var r := Crafting.recipe_of(e)
 	if r.is_empty():
 		return 0.0
-	var sg: Dictionary = r if r["kind"] == "pattern" or r["kind"] == "weave" else Crafting.current_stage(e)
+	var sg: Dictionary = r if r["kind"] == "pattern" or r["kind"] == "weave" or r["kind"] == "coil" else Crafting.current_stage(e)
 	var ht := a.held_tool(pid)
 	if not Crafting.tool_ok(sg, ht[0]):
 		return 0.0
@@ -485,7 +528,7 @@ static func _give_or_drop(a: GameAuthority, pid: int, st: Dictionary, pos: Vecto
 static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Array, out: Dictionary) -> Dictionary:
 	var r := Crafting.recipe_of(e)
 	var extras := {}
-	if r["kind"] == "pattern" or r["kind"] == "weave":
+	if r["kind"] == "pattern" or r["kind"] == "weave" or r["kind"] == "coil":
 		var ex: Dictionary = r.get("extras", {})
 		var miss := missing(a, pid, ex)
 		if miss != "":
@@ -499,6 +542,8 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Arra
 		st["sealed"] = true
 	for f in e.get("flags", []):
 		st[str(f)] = true
+	if int(e.get("seams", 0)) > 0:
+		st["seams"] = int(e["seams"])   # weak seams in a coil-built pot (Coiling, Pottery)
 	a.entities.remove(id)
 	_practice(a, pid, kind, float(Skills.cfg()["xp_per_finish"]))
 	out["completed"] = true
