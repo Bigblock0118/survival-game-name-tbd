@@ -1048,7 +1048,7 @@ Raised by trails from packed ground (asked for by Block; the first draft uses th
 78. **Other ground:** should sand, gravel, clay or snow wear too (sand and snow show tracks, clay packs hard), and should walkers trample wild plant patches and seedlings, not only tall grass? (Only soil tops wear, and only tall grass is trampled.)
 85. **Sleeping in co-op:** answered by Block (2026-12-17): **everyone connected has to sleep.** Time runs faster only while every connected player sleeps (as built, the M3 rule); one player awake keeps the night at normal speed.
 86. **A player who leaves:** answered by Block (2026-12-17): **their items are kept with them.** A player who leaves is set aside with everything they carry and gets it back when they rejoin (as built); nothing drops.
-87. **Joining:** players join by address and a name, with no password, and the name is their identity. Enough for the playtest, or add a host password?
+87. **Joining:** answered by Block (2026-12-17): **no password for the playtest.** Players join by address and a name, and the name is their identity (as built). A host password can come later, when the game could be joined by strangers.
 88. **Host pause:** online, the Esc menu doesn't pause the world for anyone (as built). Should the host be able to pause everyone?
 
 Raised by Block's features document (2026-12-16; the designs are decided, these details are not):
