@@ -1,38 +1,52 @@
 class_name EntityViews
 extends Node3D
-## Visuals for entities. Standing trees are drawn with a few MultiMeshes (one
-## draw call per part for the whole forest, which matters on low-end GPUs).
+## Visuals for entities. Standing trees are drawn with a few MultiMeshes per
+## TILE (one draw call per part per tile, which matters on low-end GPUs).
 ## Items lying on the ground and plants (thousands after M2's scatter) are
-## also MultiMeshes, one per shape. Stumps, logs and workpieces are
+## also MultiMeshes, one per shape per tile. Stumps, logs and workpieces are
 ## individual nodes (there are few).
+## Streaming (world generation phase 2): with a `focus_node` (the player),
+## only tiles within the view distance are built, nearest first, a few per
+## frame, and tiles left far behind are freed; a change rebuilds only its
+## tile. Without one (tests) every tile is built.
 ## Every tree is in leaf or needle (decided by Block); crown shapes follow the species.
 
 var entities: EntityManager
 var _nodes := {}                 # id -> Node3D
 var _animals := {}               # ids of animal nodes moved every frame
 var _hauler_look := {}           # hauler id -> 1 when it shows a load (Haulers)
-var _trees_dirty := true
 var _tree_cache := {}            # tree id -> [shape signature, {part list: packed instance data}]
+## Tree parts: trunks, branches, cones, clusters (dark cores of leaf and
+## needle clumps), cards (the clumps' leaf cards) and sprays (spruce branch
+## cards, one drooping branch each).
 const TREE_PARTS := ["trunks", "branches", "cones", "clusters", "cards", "sprays"]
-var _trunks: MultiMeshInstance3D
-var _branches: MultiMeshInstance3D
-var _cones: MultiMeshInstance3D
-var _clusters: MultiMeshInstance3D   # dark cores of leaf and needle clumps (spheres)
-var _cards: MultiMeshInstance3D      # the clumps' leaf cards (cut-out sprays)
-var _sprays: MultiMeshInstance3D     # spruce branch cards (one drooping branch each)
+const SCATTER_SHAPES := ["rod", "rock", "flake", "bundle", "sheet", "cord", "log", "box", "pile", "plant"]
+const TILE := 64.0               # metres per drawing tile
+const TILE_BUDGET := 3           # tiles rebuilt per frame while streaming
+var _part_mesh := {}             # tree part or scatter shape -> shared Mesh
+## Tile key (Vector2i) -> {"mmi": {part or shape: MultiMeshInstance3D}};
+## only built tiles are here.
+var _tiles := {}
+var _tile_ids := {}              # tile key -> {id: true} for trees and scatter
+var _id_tile := {}               # id -> tile key
+var _dirty_tiles := {}           # tile key -> true: rebuild when wanted
+## The node tiles stream around (the local player); null builds every tile.
+var focus_node: Node3D = null
+var view_distance := 160.0
+var _focus_tile := Vector2i(-99999, -99999)
 var _material: ShaderMaterial
 var _log_shader: Shader
 var _surface_shader: Shader
 var _flame_shader: Shader
 var _surfaces := {}            # "key|tint|flat|tiles" -> Material, shared by built pieces
 var shadows := true
-var _scatter := {}               # shape -> MultiMeshInstance3D
-var _scatter_dirty := true
 var _model_mmis := {}            # model path -> MultiMeshInstance3D (art-pack crops and items)
 var _focus := Vector3(INF, INF, INF)   # camera spot the model scatter was built around
+var _models_dirty := false
 const MODEL_NEAR_M := 14.0       # full-detail models within this, lighter ones out to MODEL_FAR_M
 const MODEL_FAR_M := 40.0        # beyond it plants are sprites and items shapes again
-const MODEL_REFOCUS_M := 6.0     # rebuild the scatter when the camera moves this far
+const MODEL_REFOCUS_M := 6.0     # rebuild the near-camera models when the camera moves this far
+
 ## Game clock for plant growth stages (PlantGrowth); plants are redrawn once
 ## a game hour so stands move through their stages. Set by main.
 var clock: GameClock
@@ -77,19 +91,15 @@ func _init(e: EntityManager) -> void:
 	cone_mesh.height = 1.0
 	cone_mesh.radial_segments = 10
 	cone_mesh.rings = 0
-	_trunks = _mmi(trunk_mesh)
-	_branches = _mmi(branch_mesh)
-	_cones = _mmi(cone_mesh)
 	var cluster_mesh := SphereMesh.new()
 	cluster_mesh.radius = 1.0
 	cluster_mesh.height = 2.0
 	cluster_mesh.radial_segments = 6
 	cluster_mesh.rings = 2
-	_clusters = _mmi(cluster_mesh)
-	_cards = _mmi(_card_clump(11, 9))
-	_sprays = _mmi(_branch_card())
-	for shape in ["rod", "rock", "flake", "bundle", "sheet", "cord", "log", "box", "pile", "plant"]:
-		_scatter[shape] = _mmi(_shape_mesh(shape))
+	_part_mesh = {"trunks": trunk_mesh, "branches": branch_mesh, "cones": cone_mesh, "clusters": cluster_mesh,
+		"cards": _card_clump(11, 9), "sprays": _branch_card()}
+	for shape in SCATTER_SHAPES:
+		_part_mesh[shape] = _shape_mesh(shape)
 	e.entity_added.connect(_on_added)
 	e.entity_removed.connect(_on_removed)
 	e.entity_changed.connect(_on_changed)
@@ -109,6 +119,177 @@ func _mmi(mesh: Mesh) -> MultiMeshInstance3D:
 	return mi
 
 
+# --- tiles (streaming) --------------------------------------------------------
+
+static func tile_of(p: Vector3) -> Vector2i:
+	return Vector2i(floori(p.x / TILE), floori(p.z / TILE))
+
+
+func _streaming() -> bool:
+	return focus_node != null and is_instance_valid(focus_node)
+
+
+## Horizontal distance from p to the nearest point of tile k.
+static func _tile_dist(k: Vector2i, p: Vector3) -> float:
+	var dx := maxf(0.0, maxf(k.x * TILE - p.x, p.x - (k.x + 1) * TILE))
+	var dz := maxf(0.0, maxf(k.y * TILE - p.z, p.z - (k.y + 1) * TILE))
+	return sqrt(dx * dx + dz * dz)
+
+
+## Keep the tile index of a tree or scatter entity current; marks the tiles
+## it left and joined.
+func _index(id: int, e: Dictionary) -> void:
+	var k := tile_of(e["pos"])
+	var old = _id_tile.get(id)
+	if old != null and old != k:
+		(_tile_ids[old] as Dictionary).erase(id)
+		_dirty_tiles[old] = true
+	if not _tile_ids.has(k):
+		_tile_ids[k] = {}
+	(_tile_ids[k] as Dictionary)[id] = true
+	_id_tile[id] = k
+	_dirty_tiles[k] = true
+
+
+func _unindex(id: int) -> void:
+	var old = _id_tile.get(id)
+	if old == null:
+		return
+	(_tile_ids[old] as Dictionary).erase(id)
+	_id_tile.erase(id)
+	_tree_cache.erase(id)
+	_dirty_tiles[old] = true
+
+
+func _free_tile(k: Vector2i) -> void:
+	# Its trees' packed parts are rebuilt when the tile comes back.
+	for id in _tile_ids.get(k, {}):
+		_tree_cache.erase(id)
+	var t: Dictionary = _tiles.get(k, {})
+	for mi in (t.get("mmi", {}) as Dictionary).values():
+		(mi as Node).queue_free()
+	_tiles.erase(k)
+
+
+## Free tiles left far behind and mark the ones that came into range.
+func _stream_tiles(p: Vector3) -> void:
+	var k := tile_of(p)
+	if k == _focus_tile:
+		return
+	_focus_tile = k
+	var keep := view_distance + TILE * 1.5
+	for t in _tiles.keys():
+		if _tile_dist(t, p) > keep:
+			_free_tile(t)
+	var r := ceili(view_distance / TILE) + 1
+	for dz in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var t := k + Vector2i(dx, dz)
+			if not _tiles.has(t) and _tile_ids.has(t) and _tile_dist(t, p) <= view_distance + TILE * 0.5:
+				_dirty_tiles[t] = true
+
+
+## Rebuild dirty tiles: all of them without a focus, else the nearest few
+## in range (dirty tiles out of range wait until they come into it).
+func _rebuild_tiles(all := false) -> void:
+	if _dirty_tiles.is_empty():
+		return
+	if not _streaming():
+		for k in _dirty_tiles.keys():
+			_build_tile(k)
+		_dirty_tiles.clear()
+		return
+	var p := focus_node.global_position
+	var want: Array = []
+	for k in _dirty_tiles.keys():
+		if _tile_dist(k, p) <= view_distance + TILE * 0.5:
+			want.append(k)
+		elif _tiles.has(k):
+			# A built tile out of range keeps its old look until freed.
+			_dirty_tiles.erase(k)
+	want.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _tile_dist(a, p) < _tile_dist(b, p))
+	var n := want.size() if all else mini(want.size(), TILE_BUDGET)
+	for i in n:
+		_build_tile(want[i])
+		_dirty_tiles.erase(want[i])
+
+
+## Build every tile in range now (startup), instead of a few per frame.
+func build_near_now() -> void:
+	if _streaming():
+		_focus_tile = Vector2i(-99999, -99999)
+		_stream_tiles(focus_node.global_position)
+	_rebuild_tiles(true)
+
+
+func set_view_distance(d: float) -> void:
+	view_distance = d
+	_focus_tile = Vector2i(-99999, -99999)
+	for t in _tiles.values():
+		for mi in (t["mmi"] as Dictionary).values():
+			(mi as GeometryInstance3D).visibility_range_end = d + TILE * 0.75
+
+
+## Mark the tiles within r of p for redrawing (the models with them).
+func _dirty_near(p: Vector3, r: float) -> void:
+	for dz in range(floori((p.z - r) / TILE), floori((p.z + r) / TILE) + 1):
+		for dx in range(floori((p.x - r) / TILE), floori((p.x + r) / TILE) + 1):
+			var k := Vector2i(dx, dz)
+			if _tile_ids.has(k):
+				_dirty_tiles[k] = true
+	_models_dirty = true
+
+
+## Draw tile k's trees and scatter (an empty tile frees its MultiMeshes).
+func _build_tile(k: Vector2i) -> void:
+	if _focus.x != INF and _tile_dist(k, _focus) <= MODEL_FAR_M:
+		_models_dirty = true
+	var ids: Dictionary = _tile_ids.get(k, {})
+	var trees: Array = []
+	var scatter: Array = []
+	for id in ids:
+		var e := entities.get_entity(id)
+		if e.is_empty():
+			continue
+		if e["type"] == "tree":
+			trees.append(e)
+		else:
+			scatter.append(e)
+	if trees.is_empty() and scatter.is_empty():
+		_free_tile(k)
+		return
+	if not _tiles.has(k):
+		_tiles[k] = {"mmi": {}}
+	var mmis: Dictionary = _tiles[k]["mmi"]
+	var bufs := _tree_buffers(trees)
+	for key in TREE_PARTS:
+		_set_part(mmis, key, bufs[key])
+	var lists := _scatter_lists(scatter)
+	for shape in SCATTER_SHAPES:
+		var list: Array = lists[shape]
+		_set_part(mmis, shape, _pack(list) if not list.is_empty() else PackedFloat32Array())
+
+
+## Put packed instance data into a tile's MultiMesh for one part, making it
+## on first use and freeing it when empty.
+func _set_part(mmis: Dictionary, key: String, buf: PackedFloat32Array) -> void:
+	if buf.is_empty():
+		if mmis.has(key):
+			(mmis[key] as Node).queue_free()
+			mmis.erase(key)
+		return
+	var mi: MultiMeshInstance3D = mmis.get(key)
+	if mi == null:
+		mi = _mmi(_part_mesh[key])
+		mi.visibility_range_end = view_distance + TILE * 0.75
+		var scatter := SCATTER_SHAPES.has(key)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and not scatter else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmis[key] = mi
+	var mm := mi.multimesh
+	mm.instance_count = buf.size() / 20
+	mm.buffer = buf
+
+
 func _process(delta: float) -> void:
 	# Animals move every frame: ease their nodes toward the authority's state.
 	for id in _animals:
@@ -118,19 +299,26 @@ func _process(delta: float) -> void:
 		var n: Node3D = _nodes[id]
 		n.position = n.position.lerp(e["pos"], minf(1.0, delta * 12.0))
 		n.rotation.y = lerp_angle(n.rotation.y, float(e.get("yaw", 0.0)), minf(1.0, delta * 8.0))
-	if _trees_dirty:
-		_rebuild_trees()
+	if _streaming():
+		_stream_tiles(focus_node.global_position)
 	if clock != null and floori(clock.hours) != _plant_hour:
 		_plant_hour = floori(clock.hours)
-		_scatter_dirty = true
+		# Plants move through their growth stages: redraw the built tiles.
+		for k in _tiles:
+			_dirty_tiles[k] = true
+	# Art-pack models near the camera: when it moves, the tiles around the
+	# old and new spots swap sprites and models.
 	var cam: Camera3D = null
 	if is_inside_tree():
 		cam = get_viewport().get_camera_3d()
 	if cam != null and cam.global_position.distance_to(_focus) > MODEL_REFOCUS_M:
+		if _focus.x != INF:
+			_dirty_near(_focus, MODEL_FAR_M)
 		_focus = cam.global_position
-		_scatter_dirty = true
-	if _scatter_dirty:
-		_rebuild_scatter()
+		_dirty_near(_focus, MODEL_FAR_M)
+	_rebuild_tiles()
+	if _models_dirty:
+		_rebuild_models()
 
 
 static func _shape_mesh(shape: String) -> Mesh:
@@ -247,27 +435,18 @@ static func shape_of(item_id: String) -> String:
 	return "box"
 
 
-func _rebuild_scatter() -> void:
-	_scatter_dirty = false
+## Scatter instances ([Transform3D, colour, custom data]) by shape for these
+## item and plant entities.
+func _scatter_lists(scatter: Array) -> Dictionary:
 	var lists := {}
-	for shape in _scatter:
+	for shape in SCATTER_SHAPES:
 		lists[shape] = []
-	var models := {}   # model path -> [Transform3D]
-	for e in entities.entities.values():
+	for e in scatter:
 		var t: String = e["type"]
-		if not t in SCATTER_TYPES:
-			continue
 		var p: Vector3 = e["pos"]
 		var yaw := float(int(e["id"]) * 2654435761 % 6283) / 1000.0
-		var mp := _model_path(e, p)
-		if mp != "":
-			if not models.has(mp):
-				models[mp] = []
-			var ms := 1.0
-			if t == "plant":
-				ms = 0.92 + 0.16 * PlantGrowth.stand_hash(e, 9)
-			(models[mp] as Array).append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(ms, ms, ms)), p))
-			continue
+		if _model_path(e, p) != "":
+			continue   # drawn as an art-pack model near the camera (_rebuild_models)
 		if t == "plant":
 			lists["plant"].append(_plant_instance(e, p, yaw))
 			continue
@@ -289,8 +468,27 @@ func _rebuild_scatter() -> void:
 				lift = 0.11
 		lists[shape].append([Transform3D(basis, p + Vector3(0, lift, 0)), item_color(e),
 			tex_data("detail." + ground_detail(e["item"]), 2, 1.25)])
-	for shape in _scatter:
-		_fill(_scatter[shape], lists[shape])
+	return lists
+
+
+## Art-pack models for the plants and ground items within MODEL_FAR_M of the
+## camera (the tiles leave those out of their sprites and shapes).
+func _rebuild_models() -> void:
+	_models_dirty = false
+	var models := {}   # model path -> [Transform3D]
+	if _focus.x != INF:
+		for e in entities.within_xz(_focus, MODEL_FAR_M, SCATTER_TYPES):
+			var p: Vector3 = e["pos"]
+			var mp := _model_path(e, p)
+			if mp == "":
+				continue
+			if not models.has(mp):
+				models[mp] = []
+			var yaw := float(int(e["id"]) * 2654435761 % 6283) / 1000.0
+			var ms := 1.0
+			if e["type"] == "plant":
+				ms = 0.92 + 0.16 * PlantGrowth.stand_hash(e, 9)
+			(models[mp] as Array).append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(ms, ms, ms)), p))
 	for mp in _model_mmis:
 		if not models.has(mp) and _model_mmis[mp] != null:
 			(_model_mmis[mp] as MultiMeshInstance3D).multimesh.instance_count = 0
@@ -414,18 +612,15 @@ static func item_color(st: Dictionary) -> Color:
 func set_shadows(on: bool) -> void:
 	shadows = on
 	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for mi in [_trunks, _branches, _cones, _clusters, _cards, _sprays]:
-		mi.cast_shadow = mode
-	for mi in _scatter.values():
-		(mi as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for t in _tiles.values():
+		for key in t["mmi"]:
+			(t["mmi"][key] as MultiMeshInstance3D).cast_shadow = mode if TREE_PARTS.has(key) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _on_added(id: int, animate: bool) -> void:
 	var e := entities.get_entity(id)
-	if e["type"] == "tree":
-		_trees_dirty = true
-	elif e["type"] in SCATTER_TYPES:
-		_scatter_dirty = true
+	if e["type"] == "tree" or e["type"] in SCATTER_TYPES:
+		_index(id, e)
 	else:
 		_spawn_node(e, animate)
 
@@ -437,16 +632,15 @@ func _on_removed(id: int) -> void:
 		_nodes[id].queue_free()
 		_nodes.erase(id)
 	else:
-		_trees_dirty = true
-		_scatter_dirty = true
+		_unindex(id)
 
 
 func _on_changed(id: int) -> void:
 	var e := entities.get_entity(id)
 	if e.is_empty():
 		return
-	if e["type"] in SCATTER_TYPES:
-		_scatter_dirty = true
+	if e["type"] in SCATTER_TYPES or e["type"] == "tree":
+		_index(id, e)
 	elif _nodes.has(id) and Haulers.is_hauler(e) and _hauler_look.get(id, -1) == int(Storage.used(e) > 0):
 		return   # a dragged hauler only moved: _process eases it along
 	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive"]:
@@ -461,23 +655,25 @@ func _on_reset() -> void:
 	_nodes.clear()
 	_animals.clear()
 	_hauler_look.clear()
+	for k in _tiles.keys():
+		_free_tile(k)
+	_tile_ids.clear()
+	_id_tile.clear()
+	_dirty_tiles.clear()
 	for e in entities.entities.values():
 		if e["type"] != "tree" and not e["type"] in SCATTER_TYPES:
 			_spawn_node(e, false)
-	_trees_dirty = true
-	_scatter_dirty = true
+		else:
+			_index(int(e["id"]), e)
 
 
-func _rebuild_trees() -> void:
-	_trees_dirty = false
-	var trees := entities.of_type("tree")
+## Packed instance data per tree part for these trees.
+func _tree_buffers(trees: Array) -> Dictionary:
 	# Each tree's parts are built once and kept as packed instance data, so
-	# felling one tree only joins the kept arrays (no forest-wide rebuild).
+	# felling one tree only joins the kept arrays of its tile.
 	var kept: Array = []
-	var seen := {}
 	for e in trees:
 		var id := int(e["id"])
-		seen[id] = true
 		var sig := "%s|%s|%s|%s|%s|%s" % [e["species"], e["height"], e["radius"], e.get("lean", 0.0), e.get("lean_dir", 0.0), e["pos"]]
 		var cached: Array = _tree_cache.get(id, [])
 		if cached.is_empty() or String(cached[0]) != sig:
@@ -491,18 +687,13 @@ func _rebuild_trees() -> void:
 			cached = [sig, packed]
 			_tree_cache[id] = cached
 		kept.append(cached[1])
-	for id in _tree_cache.keys():
-		if not seen.has(id):
-			_tree_cache.erase(id)
-	var mmis := {"trunks": _trunks, "branches": _branches, "cones": _cones, "clusters": _clusters, "cards": _cards, "sprays": _sprays}
+	var out := {}
 	for key in TREE_PARTS:
-		var mm: MultiMesh = (mmis[key] as MultiMeshInstance3D).multimesh
 		var buf := PackedFloat32Array()
 		for pk in kept:
 			buf.append_array((pk as Dictionary)[key])
-		mm.instance_count = buf.size() / 20
-		if buf.size() > 0:
-			mm.buffer = buf
+		out[key] = buf
+	return out
 
 
 ## Instance parts ([Transform3D, colour, custom data]) as a MultiMesh buffer:
@@ -657,15 +848,6 @@ static func _crown_tint(tex: Color, bright: float) -> Color:
 	var t := tex
 	t.b = bright
 	return t
-
-
-func _fill(mi: MultiMeshInstance3D, list: Array) -> void:
-	var mm := mi.multimesh
-	mm.instance_count = list.size()
-	for i in list.size():
-		mm.set_instance_transform(i, list[i][0])
-		mm.set_instance_color(i, list[i][1])
-		mm.set_instance_custom_data(i, list[i][2] if list[i].size() > 2 else UNTEXTURED)
 
 
 func _spawn_node(e: Dictionary, animate: bool) -> void:

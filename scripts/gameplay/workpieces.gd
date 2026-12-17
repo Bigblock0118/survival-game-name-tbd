@@ -460,6 +460,7 @@ static func _practice(a: GameAuthority, pid: int, kind: String, amount: float) -
 	if amount <= 0.0 or not a.players.has(pid):
 		return
 	var before := a.skill_level(pid, kind)
+	amount = Teaching.practice_amount(a, pid, kind, amount)   # a more skilled player beside you
 	Skills.add(a.players[pid], kind, amount)
 	var after := a.skill_level(pid, kind)
 	if floori(after / 5.0) > floori(before / 5.0):
@@ -506,6 +507,8 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Arra
 	if not also.is_empty():
 		out["also"] = also
 	a.inventory_changed.emit(pid)
+	if r["kind"] != "repair":
+		Journal.made(a, pid, str(st["item"]))
 	var verb := "Re-edged" if r["kind"] == "repair" else "Made"
 	a.feedback.emit(pid, "%s: %s.%s" % [verb, Inventory.label(st), "" if dropped < 0 else "  No room: left where you worked."])
 	return out

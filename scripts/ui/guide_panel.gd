@@ -18,23 +18,40 @@ var _text: RichTextLabel
 var _preview: PatternPreview
 var _page := ""
 var _history: Array[String] = []
+## The player's journal page (Block's progression aid 4), set by main:
+## returns its BBCode (Journal.page_text for the local player).
+var journal_text := Callable()
+const JOURNAL := "journal"
 
 
 func setup() -> void:
-	add_theme_stylebox_override("panel", HUD.panel_style(Color(0.07, 0.07, 0.06, 0.95)))
+	theme = UiStyle.paper_theme()
+	# Block's art: a leather binding around a parchment page.
+	add_theme_stylebox_override("panel", UiStyle.binding())
+	var sheet := PanelContainer.new()
+	sheet.add_theme_stylebox_override("panel", UiStyle.page())
+	add_child(sheet)
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override("separation", 8)
-	add_child(outer)
+	sheet.add_child(outer)
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
 	outer.add_child(top)
+	var book := TextureRect.new()
+	book.texture = UiStyle.icon("field_guide")
+	book.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	book.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	book.custom_minimum_size = Vector2(26, 26)
+	top.add_child(book)
 	var title := Label.new()
-	title.text = "FIELD GUIDE"
-	title.add_theme_font_size_override("font_size", 20)
+	title.text = "Field Guide"
+	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_font_override("font", UiStyle.heading_font())
+	title.add_theme_color_override("font_color", UiStyle.INK_HEAD)
 	top.add_child(title)
 	var hint := Label.new()
-	hint.text = "G or Esc closes  ·  Ctrl+F or / searches  ·  click a blue link to follow it"
-	hint.modulate = Color(1, 1, 1, 0.6)
+	hint.text = "G or Esc closes  ·  Ctrl+F or / searches  ·  click a link to follow it"
+	hint.add_theme_color_override("font_color", UiStyle.INK_DIM)
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(hint)
 	_back = Button.new()
@@ -50,7 +67,7 @@ func setup() -> void:
 	_search.text_submitted.connect(func(_t): open_first_result())
 	top.add_child(_search)
 	_found = Label.new()
-	_found.modulate = Color(1, 1, 1, 0.65)
+	_found.add_theme_color_override("font_color", UiStyle.INK_DIM)
 	_found.visible = false
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 14)
@@ -71,12 +88,14 @@ func setup() -> void:
 	cols.add_child(right)
 	_page_title = Label.new()
 	_page_title.add_theme_font_size_override("font_size", 22)
+	_page_title.add_theme_font_override("font", UiStyle.heading_font())
+	_page_title.add_theme_color_override("font_color", UiStyle.INK_HEAD)
 	right.add_child(_page_title)
 	_text = RichTextLabel.new()
 	_text.bbcode_enabled = true
 	_text.custom_minimum_size = Vector2(640, 400)
 	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_text.add_theme_color_override("default_color", Color(0.92, 0.91, 0.86))
+	_text.add_theme_color_override("default_color", UiStyle.INK)
 	_text.meta_underlined = true
 	_text.meta_clicked.connect(func(meta): open_page(str(meta)))
 	right.add_child(_text)
@@ -131,17 +150,24 @@ func _fill_tree() -> void:
 			var snip := GuideBook.snippet(p, _search.text)
 			it.set_tooltip_text(0, GuideBook.chapter_of(p) + ("" if snip == "" else "\n" + snip))
 			if GuideBook.planned(p):
-				it.set_custom_color(0, Color(0.75, 0.72, 0.62))
+				it.set_custom_color(0, UiStyle.INK_DIM)
 			if p == _page:
 				it.select(0)
 		return
+	if journal_text.is_valid():
+		var ji := _tree.create_item(root)
+		ji.set_text(0, "Your journal")
+		ji.set_metadata(0, JOURNAL)
+		ji.set_custom_color(0, Color(0.95, 0.86, 0.62))
+		if _page == JOURNAL:
+			ji.select(0)
 	for ch in GuideBook.chapters():
 		var pages: Array = ch["pages"]
 		var shown := pages
 		var ci := _tree.create_item(root)
 		ci.set_text(0, ch["title"])
 		ci.set_selectable(0, false)
-		ci.set_custom_color(0, Color(0.95, 0.8, 0.45))
+		ci.set_custom_color(0, UiStyle.INK_HEAD)
 		# The generated chapters are long: fold them unless searching.
 		ci.collapsed = ch["title"] == GuideBook.RECIPES_CHAPTER or ch["title"] == GuideBook.ITEMS_CHAPTER
 		for p in shown:
@@ -149,7 +175,7 @@ func _fill_tree() -> void:
 			it.set_text(0, GuideBook.title(p) + ("  (planned)" if GuideBook.planned(p) else ""))
 			it.set_metadata(0, p)
 			if GuideBook.planned(p):
-				it.set_custom_color(0, Color(0.75, 0.72, 0.62))
+				it.set_custom_color(0, UiStyle.INK_DIM)
 			if p == _page:
 				it.select(0)
 
@@ -164,6 +190,17 @@ func _on_tree_selected() -> void:
 
 ## Show a page ("entry:ID", "recipe:ID" or "item:ID").
 func open_page(page: String, remember := true) -> void:
+	if page == JOURNAL and journal_text.is_valid():
+		if remember and _page != "" and _page != page:
+			_history.append(_page)
+		_page = page
+		_page_title.text = "Your journal"
+		_show_text()
+		_text.scroll_to_line(0)
+		_preview.show_pattern({}, "")
+		_back.disabled = _history.is_empty()
+		_select_in_tree(page)
+		return
 	if not GuideBook.exists(page):
 		return
 	if remember and _page != "" and _page != page:
@@ -179,6 +216,9 @@ func open_page(page: String, remember := true) -> void:
 
 
 func _show_text() -> void:
+	if _page == JOURNAL and journal_text.is_valid():
+		_text.text = str(journal_text.call())
+		return
 	_text.text = GuideBook.highlight(GuideBook.text(_page), _search.text) if searching() else GuideBook.text(_page)
 
 
@@ -278,7 +318,7 @@ class PatternPreview extends Control:
 		if blank.is_empty():
 			return
 		draw_string(get_theme_default_font(), Vector2(0, 14), "The shape to keep (crossed cells come off):",
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, 0.7))
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiStyle.INK_DIM)
 		for y in blank.size():
 			var brow := str(blank[y])
 			var prow := str(pattern[y]) if y < pattern.size() else ""
@@ -289,7 +329,7 @@ class PatternPreview extends Control:
 				var keep := x < prow.length() and prow[x] == "#"
 				draw_rect(rect, colour if keep else colour.darkened(0.55))
 				if keep:
-					draw_rect(rect, Color(1, 0.92, 0.55, 0.9), false, 2.0)
+					draw_rect(rect, UiStyle.INK, false, 2.0)
 				else:
-					draw_line(rect.position + Vector2(5, 5), rect.end - Vector2(5, 5), Color(0.9, 0.3, 0.2, 0.75), 2.0)
-					draw_line(Vector2(rect.end.x - 5, rect.position.y + 5), Vector2(rect.position.x + 5, rect.end.y - 5), Color(0.9, 0.3, 0.2, 0.75), 2.0)
+					draw_line(rect.position + Vector2(5, 5), rect.end - Vector2(5, 5), Color(0.6, 0.2, 0.12, 0.8), 2.0)
+					draw_line(Vector2(rect.end.x - 5, rect.position.y + 5), Vector2(rect.position.x + 5, rect.end.y - 5), Color(0.6, 0.2, 0.12, 0.8), 2.0)

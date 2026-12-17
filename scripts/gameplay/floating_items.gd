@@ -47,9 +47,14 @@ static func step_all(a: GameAuthority) -> void:
 	steps = mini(steps, 8)   # after long skips, items just stop where they reach
 	a.floated_until = a.clock.hours
 	var real_s := step_h * GameClock.REAL_SECONDS_PER_DAY / 24.0
-	for id in a.entities.entities.keys():
-		var e: Dictionary = a.entities.entities[id]
-		if e["type"] != "item" or not floats(e):
+	# Only items in the active area drift (chunk streaming, ActiveArea);
+	# scanning every entity of a 1024 m map took about 60 ms a step.
+	var ids: Array = []
+	for cell in ActiveArea.cells(a):
+		ids.append_array(a.entities.ids_in_square(Vector2(cell) * ActiveArea.CELL, ActiveArea.CELL))
+	for id in ids:
+		var e: Dictionary = a.entities.get_entity(id)
+		if e.is_empty() or e["type"] != "item" or not floats(e):
 			continue
 		var p: Vector3 = e["pos"]
 		var surf := surface_over(a.world, p)
