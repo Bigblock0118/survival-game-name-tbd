@@ -104,6 +104,7 @@ static func step_all(a: GameAuthority) -> void:
 			var p: Dictionary = a.players[pid]
 			var v: Dictionary = p["vitals"]
 			Shelters.step(a, pid, step)
+			Journal.step(a, pid)
 			var act := work_level if t < float(p.get("active_until", -1.0)) else float(live[pid][0])
 			var rain := 0.0
 			if live[pid][5]:

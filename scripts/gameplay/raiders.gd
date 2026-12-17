@@ -69,6 +69,8 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 				near_player = true
 		if near_player:
 			continue
+		if Husbandry.dog_near(a, e["pos"]):
+			continue   # a dog keeps raiders off (Husbandry)
 		var base := hour_chance(a, e)
 		if base <= 0.0:
 			continue

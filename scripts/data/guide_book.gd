@@ -88,7 +88,7 @@ static func planned(page: String) -> bool:
 	return page.begins_with("entry:") and _entry(page.get_slice(":", 1)).get("status", "") in ["planned", "building"]
 
 
-const LINK_COLOUR := "#8cc4ff"
+const LINK_COLOUR := UiStyle.INK_LINK
 
 
 static func link(page: String, text := "") -> String:
@@ -105,7 +105,7 @@ static func text(page: String) -> String:
 			var lines := PackedStringArray()
 			if planned(page):
 				var when := "being built now for %s" if en.get("status", "") == "building" else "planned for %s"
-				lines.append("[i][color=#e0b050]Not in the game yet: %s. This page describes the plan and will be filled in when it's built.[/color][/i]" % (when % en.get("milestone", "a later milestone")))
+				lines.append("[i][color=%s]Not in the game yet: %s. This page describes the plan and will be filled in when it's built.[/color][/i]" % [UiStyle.INK_NOTE, when % en.get("milestone", "a later milestone")])
 			for line in en.get("text", []):
 				lines.append(expand(str(line)))
 			return "\n\n".join(lines)
@@ -259,10 +259,10 @@ static func highlight(bbcode: String, query: String) -> String:
 	var out := ""
 	var at := 0
 	for m in tag.search_all(bbcode):
-		out += re.sub(bbcode.substr(at, m.get_start() - at), "[bgcolor=#6a5420]$1[/bgcolor]", true)
+		out += re.sub(bbcode.substr(at, m.get_start() - at), "[bgcolor=%s]$1[/bgcolor]" % UiStyle.INK_MARK, true)
 		out += m.get_string()
 		at = m.get_end()
-	return out + re.sub(bbcode.substr(at), "[bgcolor=#6a5420]$1[/bgcolor]", true)
+	return out + re.sub(bbcode.substr(at), "[bgcolor=%s]$1[/bgcolor]" % UiStyle.INK_MARK, true)
 
 
 static func _re_escape(s: String) -> String:

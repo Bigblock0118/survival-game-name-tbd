@@ -33,6 +33,30 @@
       ]
     }
   },
+  "journal": {
+    "_doc": "The personal journal tab in the field guide (Block's aid 4; Journal). Entry texts by key; made, found and kill take the item or animal name.",
+    "camp_m": 8.0,
+    "next": "Next, perhaps:",
+    "suggest": "%s could become %s.",
+    "empty": "Nothing written yet. What you make, find and do is noted here.",
+    "texts": {
+      "made": "Made a %s",
+      "found": "Found %s",
+      "kill": "Brought down a %s",
+      "fire": "First fire",
+      "shelter": "First time in a real shelter",
+      "camp": "Came upon an old camp"
+    }
+  },
+  "teaching": {
+    "_doc": "Teaching in co-op (Block's aid 6; Teaching): practising beside another player (awake, within near_m) who is at least min_gap skill levels ahead multiplies your skill gain by up to 1 + max_bonus, reached at a lead of full_gap levels. The teacher gains teacher_share of the learner's practice (Block, question 171).",
+    "near_m": 6.0,
+    "min_gap": 10.0,
+    "full_gap": 40.0,
+    "max_bonus": 0.5,
+    "teacher_share": 0.2,
+    "learning": "Working beside %s, you pick up something of their %s."
+  },
   "thoughts": [
     {"id": "stick_dig", "on": ["item:stick"], "with": [], "text": "Snapped to a point, this would scratch into the ground better than my fingers."},
     {"id": "stick_carve", "on": ["item:stick"], "with": [["action:carve"]], "text": "With a sharp edge I could shave this into something better: a proper digging stick, a club, a haft."},

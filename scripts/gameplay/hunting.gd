@@ -86,6 +86,7 @@ static func _hit(a: GameAuthority, pid: int, id: int, e: Dictionary, dmg: float,
 		a.entities.remove(id)
 		res["carcass"] = a.entities.add(c)
 		res["killed"] = true
+		Journal.note(a, pid, "kill:" + str(e["species"]))
 		a.feedback.emit(pid, "You killed the %s. Butcher it with a sharp edge (left click)." % nm)
 	else:
 		a.entities.changed(id)

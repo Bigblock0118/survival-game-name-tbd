@@ -225,6 +225,7 @@ static func drill(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 	var ev := _catch(e)
 	res["completed"] = true
 	res["lit"] = true
+	Journal.note(a, pid, "fire")
 	a.entities.changed(id)
 	var how := "An ember! You tip it into the tinder and blow it into flame."
 	if spark:

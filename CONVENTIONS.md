@@ -45,6 +45,9 @@ when this file and they disagree, they win. Keep this file in step with them
   (`main.local_pid`, a panel's `pid`), never a literal `1`.
 - Numbers shown to the player go through `Units` (`Units.temp`, `mass`,
   `length`, `small`, `volume`), never a hard-coded "°C", "kg" or "m".
+- UI colours and fonts come from `UiStyle` (leather HUD, parchment guide);
+  new panels use `HUD.panel_style()`. Never keep a Theme or Font in `Engine`
+  metadata (crashes at exit).
 - Game numbers live in `data/*.json`, validated at startup by `GameData`
   (`scripts/data/game_data.gd`). Renaming a key, item id or recipe id means
   updating every use and the validation in the same change.

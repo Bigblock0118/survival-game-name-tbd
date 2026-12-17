@@ -14,9 +14,9 @@ var entities := {}       # id -> Dictionary (has "id" and "type")
 var next_id := 1
 var _buckets := {}       # Vector2i -> Array of ids
 var _keys := {}          # id -> Array of bucket keys
-## Index of the few entity types stepped every game minute (fires), so the
-## step doesn't scan thousands of trees and items.
-const INDEXED := ["fire", "vessel", "animal"]
+## Every entity type is indexed (`typed`, `of_type`), so a step that wants
+## one type (fires every game minute, lights, beehives) doesn't scan the
+## ~28,000 trees, plants and items of a 1024 m map.
 var _typed := {}         # type -> {id: true}
 
 
@@ -80,12 +80,9 @@ func get_entity(id: int) -> Dictionary:
 	return entities.get(id, {})
 
 
+## Entities of a type, in id order (same as `typed`).
 func of_type(t: String) -> Array:
-	var out := []
-	for e in entities.values():
-		if e["type"] == t:
-			out.append(e)
-	return out
+	return typed(t)
 
 
 func replace_all(list: Array, p_next_id: int) -> void:
@@ -104,13 +101,12 @@ func replace_all(list: Array, p_next_id: int) -> void:
 
 
 func _index_add(e: Dictionary) -> void:
-	if INDEXED.has(e["type"]):
-		if not _typed.has(e["type"]):
-			_typed[e["type"]] = {}
-		_typed[e["type"]][int(e["id"])] = true
+	if not _typed.has(e["type"]):
+		_typed[e["type"]] = {}
+	_typed[e["type"]][int(e["id"])] = true
 
 
-## Entities of an indexed type (INDEXED), in id order.
+## Entities of a type, in id order.
 func typed(t: String) -> Array:
 	var ids: Array = (_typed.get(t, {}) as Dictionary).keys()
 	ids.sort()
@@ -251,6 +247,23 @@ func within_xz(pos: Vector3, radius: float, types: Array) -> Array:
 	var out := []
 	for id in keys:
 		out.append(entities[id])
+	return out
+
+
+## Ids of entities whose position lies in the square from `corner` (x, z)
+## `size` metres across, in id order (ActiveArea steps the world by cells).
+func ids_in_square(corner: Vector2, size: float) -> Array:
+	var ids := {}
+	var b0 := Vector2i(floori(corner.x / BUCKET), floori(corner.y / BUCKET))
+	var b1 := Vector2i(floori((corner.x + size) / BUCKET), floori((corner.y + size) / BUCKET))
+	for bz in range(b0.y, b1.y + 1):
+		for bx in range(b0.x, b1.x + 1):
+			for id in _buckets.get(Vector2i(bx, bz), []):
+				var p: Vector3 = entities[id]["pos"]
+				if p.x >= corner.x and p.x < corner.x + size and p.z >= corner.y and p.z < corner.y + size:
+					ids[id] = true
+	var out := ids.keys()
+	out.sort()
 	return out
 
 
