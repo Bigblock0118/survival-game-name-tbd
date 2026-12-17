@@ -2,13 +2,16 @@ class_name GuidePanel
 extends PanelContainer
 ## The field guide (G): chapters on the left, the page on the right. Links in
 ## a page open other pages; Back returns. Pattern recipes show the shape to
-## keep. Pages come from GuideBook (data/guide.json plus pages generated from
+## keep. Typing in the search box (Ctrl+F or /) lists the matching pages best
+## first, with a line of each under the mouse; Enter opens the best one, and
+## the words are highlighted on the page. Pages come from GuideBook (data/guide.json plus pages generated from
 ## the recipes and items), so this panel only displays them.
 
 signal closed
 
 var _tree: Tree
 var _search: LineEdit
+var _found: Label
 var _back: Button
 var _page_title: Label
 var _text: RichTextLabel
@@ -30,7 +33,7 @@ func setup() -> void:
 	title.add_theme_font_size_override("font_size", 20)
 	top.add_child(title)
 	var hint := Label.new()
-	hint.text = "G or Esc closes  ·  click a blue link to follow it"
+	hint.text = "G or Esc closes  ·  Ctrl+F or / searches  ·  click a blue link to follow it"
 	hint.modulate = Color(1, 1, 1, 0.6)
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(hint)
@@ -43,8 +46,12 @@ func setup() -> void:
 	_search.placeholder_text = "Search (e.g. bark, axe, retting)"
 	_search.custom_minimum_size = Vector2(260, 0)
 	_search.clear_button_enabled = true
-	_search.text_changed.connect(func(_t): _fill_tree())
+	_search.text_changed.connect(func(_t): _on_search_changed())
+	_search.text_submitted.connect(func(_t): open_first_result())
 	top.add_child(_search)
+	_found = Label.new()
+	_found.modulate = Color(1, 1, 1, 0.65)
+	_found.visible = false
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 14)
 	outer.add_child(cols)
@@ -53,7 +60,12 @@ func setup() -> void:
 	_tree.custom_minimum_size = Vector2(270, 560)
 	_tree.focus_mode = Control.FOCUS_NONE
 	_tree.item_selected.connect(_on_tree_selected)
-	cols.add_child(_tree)
+	_tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 4)
+	cols.add_child(left)
+	left.add_child(_found)
+	left.add_child(_tree)
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override("separation", 6)
 	cols.add_child(right)
@@ -74,23 +86,64 @@ func setup() -> void:
 	_fill_tree()
 
 
-## Rebuild the chapter list, keeping only pages that match the search.
+func _on_search_changed() -> void:
+	_fill_tree()
+	if _page != "":
+		_show_text()
+
+
+## The pages matching the search, best first (every page when it's empty).
+func results() -> Array[String]:
+	return GuideBook.search(_search.text)
+
+
+func searching() -> bool:
+	return _search.text.strip_edges() != ""
+
+
+## Enter in the search box: open the best match.
+func open_first_result() -> void:
+	var hits := results()
+	if searching() and not hits.is_empty():
+		open_page(hits[0])
+
+
+## Search from code (tests): type `q` into the box.
+func search_for(q: String) -> void:
+	_search.text = q
+	_on_search_changed()
+
+
+## Rebuild the page list. With a search: one flat list of the matching pages,
+## best first, each with its chapter and a line of text as its tooltip.
+## Without: the chapters in reading order.
 func _fill_tree() -> void:
 	_tree.clear()
 	var root := _tree.create_item()
-	var hits := GuideBook.search(_search.text if _search != null else "")
-	var searching := _search != null and _search.text.strip_edges() != ""
+	var hits := results()
+	_found.visible = searching()
+	if searching():
+		_found.text = "No page matches" if hits.is_empty() else ("1 page matches (Enter opens it)" if hits.size() == 1 else "%d pages match, best first (Enter opens the first)" % hits.size())
+		for p in hits:
+			var it := _tree.create_item(root)
+			it.set_text(0, GuideBook.title(p) + ("  (planned)" if GuideBook.planned(p) else ""))
+			it.set_metadata(0, p)
+			var snip := GuideBook.snippet(p, _search.text)
+			it.set_tooltip_text(0, GuideBook.chapter_of(p) + ("" if snip == "" else "\n" + snip))
+			if GuideBook.planned(p):
+				it.set_custom_color(0, Color(0.75, 0.72, 0.62))
+			if p == _page:
+				it.select(0)
+		return
 	for ch in GuideBook.chapters():
 		var pages: Array = ch["pages"]
-		var shown := pages.filter(func(p): return hits.has(p))
-		if shown.is_empty():
-			continue
+		var shown := pages
 		var ci := _tree.create_item(root)
 		ci.set_text(0, ch["title"])
 		ci.set_selectable(0, false)
 		ci.set_custom_color(0, Color(0.95, 0.8, 0.45))
 		# The generated chapters are long: fold them unless searching.
-		ci.collapsed = not searching and (ch["title"] == GuideBook.RECIPES_CHAPTER or ch["title"] == GuideBook.ITEMS_CHAPTER)
+		ci.collapsed = ch["title"] == GuideBook.RECIPES_CHAPTER or ch["title"] == GuideBook.ITEMS_CHAPTER
 		for p in shown:
 			var it := _tree.create_item(ci)
 			it.set_text(0, GuideBook.title(p) + ("  (planned)" if GuideBook.planned(p) else ""))
@@ -117,7 +170,7 @@ func open_page(page: String, remember := true) -> void:
 		_history.append(_page)
 	_page = page
 	_page_title.text = GuideBook.title(page)
-	_text.text = GuideBook.text(page)
+	_show_text()
 	_text.scroll_to_line(0)
 	var pat := GuideBook.pattern(page)
 	_preview.show_pattern(pat, GameData.recipe(page.get_slice(":", 1)).get("input", "") if not pat.is_empty() else "")
@@ -125,10 +178,28 @@ func open_page(page: String, remember := true) -> void:
 	_select_in_tree(page)
 
 
+func _show_text() -> void:
+	_text.text = GuideBook.highlight(GuideBook.text(_page), _search.text) if searching() else GuideBook.text(_page)
+
+
+## The page's text as shown (BBCode), for tests.
+func shown_text() -> String:
+	return _text.text
+
+
 func _select_in_tree(page: String) -> void:
 	if _tree.get_root() == null:
 		return
 	var ch: TreeItem = _tree.get_root().get_first_child()
+	if searching():
+		while ch != null:
+			if str(ch.get_metadata(0)) == page:
+				if not ch.is_selected(0):
+					ch.select(0)
+				_tree.scroll_to_item(ch)
+				return
+			ch = ch.get_next()
+		return
 	while ch != null:
 		var it := ch.get_first_child()
 		while it != null:
@@ -164,6 +235,17 @@ func open_on(page := "") -> void:
 
 func open() -> void:
 	open_on("")
+
+
+## Ctrl+F or / jumps to the search box while the guide is open.
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not visible or not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	var k := event as InputEventKey
+	if (k.keycode == KEY_F and k.ctrl_pressed) or k.keycode == KEY_SLASH:
+		_search.grab_focus()
+		_search.select_all()
+		get_viewport().set_input_as_handled()
 
 
 func close() -> void:
