@@ -92,6 +92,7 @@ This is how the game works right now. All of it may change as the game progresse
   - Stage ceilings: 40 / 70 / 100.
 - Tools wear with use. Durability scales with quality.
 - Crafting (M2, deepened in M3.1) is **pattern-based for now**: lay stock on a surface as a workpiece, choose a recipe, knap or carve grid cells off the edge to match the outline. The plan is to move to action-based crafting once the core systems are fleshed out; recipes describe only the target (outline, steps), so that switch changes the input, not the data. Recipes live in `data/recipes.json`.
+  - The look (asked for by Block, first draft): `CraftLook` draws the panel grid (stock in its stone or wood art with flake scars or fresh cuts, cortex or bark, a dashed outline, flying chips), `WorkpieceModels` the piece in the world (one shaped mesh, thickest inside, with the struck-off flakes or shavings around it). Looks only.
   - Stone has visible flaws; the outline can be moved, turned or flipped before the first strike. Flaws near a strike raise the fracture chance; flaws left inside cost quality. The grid tints risky cells and the panel breaks the quality down.
   - A ruined knap leaves flakes and possibly a core (salvage).
   - Assembly jobs are ordered steps (hold LMB on the workpiece), each with its own tool and parts. A step can be optional (skipped when you lack what it uses, the last step too; gluing a hafted head with spruce pitch raises quality, and an `alt` lets it use ochre pitch first for more) or need a fire beside the workpiece (warming resin into pitch).

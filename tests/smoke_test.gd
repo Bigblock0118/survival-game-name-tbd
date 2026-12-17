@@ -150,6 +150,7 @@ func _run() -> void:
 	load("res://tests/smoke_farming_art.gd").run(self)
 	load("res://tests/smoke_fire_art.gd").run(self)
 	load("res://tests/smoke_tree_pack.gd").run(self)
+	load("res://tests/smoke_craft_look.gd").run(self)
 	load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))
 	report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(site) + Vector3(40, 0, 40), 200)
 	_test_heavy_digging(site)

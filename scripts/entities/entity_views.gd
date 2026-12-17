@@ -994,8 +994,9 @@ func _wood_material(species: String, m: CylinderMesh, flat: Color) -> Material:
 	return w
 
 
-## A workpiece: its stock as a slab, and for pattern work one small cube per
-## cell still present (so the shape you are making shows in the world).
+## A workpiece: its stock as a slab, and for pattern work the stock shaped as
+## it stands now (thick in the middle, thin at the edges) with the struck-off
+## flakes or shavings lying round it, so the shape you are making shows.
 func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	var col := item_color(e["src"])
 	mat.albedo_color = col
@@ -1012,25 +1013,27 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 			mi.position.y = 0.04
 		root.add_child(mi)
 		return
-	var w := int(e["w"])
-	var h := int(e["h"])
-	var cs := 0.42 / float(maxi(w, h))
+	# Pattern work: the stock as one shaped piece, and what was struck off
+	# lying round it (WorkpieceModels).
+	var kind := CraftLook.kind_of(e)
+	var surf := _surf("detail." + ground_detail(e["src"]["item"]), col, WorkpieceModels.tint_of(e), 4.0)
+	var mi := MeshInstance3D.new()
+	mi.mesh = WorkpieceModels.mesh(e)
+	mi.material_override = surf
+	root.add_child(mi)
+	var bits := WorkpieceModels.debitage(e)
+	if bits.is_empty():
+		return
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	var box := BoxMesh.new()
-	box.size = Vector3.ONE * cs * 0.96
-	mm.mesh = box
-	var cells := []
-	for y in h:
-		for x in w:
-			if Crafting.cell(e, x, y) == "#":
-				cells.append(Vector3((x - w * 0.5 + 0.5) * cs, cs * 0.5, (y - h * 0.5 + 0.5) * cs))
-	mm.instance_count = cells.size()
-	for i in cells.size():
-		mm.set_instance_transform(i, Transform3D(Basis(), cells[i]))
+	mm.mesh = WorkpieceModels.chip_mesh(kind == "stone")
+	mm.instance_count = bits.size()
+	for i in bits.size():
+		var s := float(bits[i][2])
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, float(bits[i][1])).scaled(Vector3(s, s, s)), bits[i][0]))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
-	mmi.material_override = _surf("detail." + ground_detail(e["src"]["item"]), col, col * 1.25, 4.0)
+	mmi.material_override = surf
 	root.add_child(mmi)
 
 
