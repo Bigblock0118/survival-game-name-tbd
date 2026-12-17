@@ -122,6 +122,7 @@ func _run() -> void:
 	_test_water_world()
 	_test_world_details()
 	load("res://tests/smoke_world_regions.gd").run(self)
+	load("res://tests/smoke_streaming.gd").run(self, _find_flat_site(150, 150))
 	_test_save_load(site)
 	_test_block_storage(_find_flat_site(90, 200))
 	_test_shapes(_find_flat_site(120, 230))
@@ -3882,6 +3883,8 @@ func _test_m4_firewood(site: Vector3i) -> void:
 	_select("chert_flake")
 	r = authority.request_place(1, "", _fire_at(pid_))
 	check(not r.get("ok", true), "a flake doesn't go on a woodpile (%s)" % r.get("reason", ""))
+	# Only the active area near players cures (chunk streaming, ActiveArea).
+	_put_player(pile["pos"])
 	Gathering.cure_all(authority, 48.0 / Curing.speed("firewood") + 0.01)
 	var cond := {}
 	for st in pile["stacks"]:

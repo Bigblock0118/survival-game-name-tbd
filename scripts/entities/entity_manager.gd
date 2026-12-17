@@ -254,6 +254,23 @@ func within_xz(pos: Vector3, radius: float, types: Array) -> Array:
 	return out
 
 
+## Ids of entities whose position lies in the square from `corner` (x, z)
+## `size` metres across, in id order (ActiveArea steps the world by cells).
+func ids_in_square(corner: Vector2, size: float) -> Array:
+	var ids := {}
+	var b0 := Vector2i(floori(corner.x / BUCKET), floori(corner.y / BUCKET))
+	var b1 := Vector2i(floori((corner.x + size) / BUCKET), floori((corner.y + size) / BUCKET))
+	for bz in range(b0.y, b1.y + 1):
+		for bx in range(b0.x, b1.x + 1):
+			for id in _buckets.get(Vector2i(bx, bz), []):
+				var p: Vector3 = entities[id]["pos"]
+				if p.x >= corner.x and p.x < corner.x + size and p.z >= corner.y and p.z < corner.y + size:
+					ids[id] = true
+	var out := ids.keys()
+	out.sort()
+	return out
+
+
 func items_near(pos: Vector3, radius: float) -> Array:
 	var out := []
 	var k := Vector2i(floori(pos.x / BUCKET), floori(pos.z / BUCKET))
