@@ -26,6 +26,8 @@ var gen_stats := {}
 var log_edits := false
 var edit_log: Array[Vector3i] = []
 var growth_log: Array[Vector3i] = []   # the same edits, for grass creeping back (PlantSpread)
+## Bumped on every block or cell edit: room checks (Shelters) cache on it.
+var edit_count := 0
 ## Co-op host (NetSync): chunks whose blocks or per-block data changed since the
 ## host last sent them. Only kept while `net_track` is on.
 var net_track := false
@@ -311,6 +313,7 @@ func _mark_edit(c: ChunkData, bx: int, by: int, bz: int) -> void:
 		net_dirty[c.coord] = true
 	c.modified = true
 	c.version += 1
+	edit_count += 1
 	_dirty[c.coord] = true
 	var lx := bx & 15
 	var ly := by & 15

@@ -147,6 +147,27 @@
 			"chance": 0.03, "hours": 6.0, "health_per_hour": 5.0, "water_per_hour": 3.0, "kcal_per_hour": 60.0, "safe_flow_within": 4, "spring_within": 5.0}
 	},
 
+	"shelter": {
+		"_about": "Rooms and shelter classes (M5 PR 2, Block's classes, question 51; numbers are a first draft). The room check (Shelters) flood-fills the air around the player through blocks that don't seal, up to room_max_m across and ceiling_max_m high; a spot is open sky when nothing that covers is within ceiling_max_m above it. Open gaps to the sky are openings: a gap of up to blocks_per_opening blocks counts once, a bigger one once per blocks_per_opening. A room with at most openings_max openings is a Shelter; a Solid shelter when its walls and roof keep heat in at least solid_min. Warmth (degrees C added to the air you feel): covered_c under a roof, partial_c with 3+ walls, shelter_c and solid_c scaled by how well the room keeps heat in (block insulation in blocks.json times the quality and condition of placed pieces), less opening_cost per open gap. A burning fire inside a sealed room adds fire_boost x its heat x the room's insulation, spread over the room: rooms larger than heat_easy_m square need more fires. A room warms up over warm_hours (longer for bigger rooms) and cools in cool_hours.",
+		"ceiling_max_m": 12,
+		"room_max_m": 24,
+		"heat_easy_m": 8,
+		"openings_max": 3,
+		"blocks_per_opening": 2,
+		"solid_min": 0.55,
+		"covered_c": 0.5,
+		"partial_c": 2.0,
+		"shelter_c": 6.0,
+		"solid_c": 9.0,
+		"opening_cost": 0.1,
+		"fire_boost": 0.8,
+		"warm_hours": 0.5,
+		"cool_hours": 0.25,
+		"quality_min": 0.6,
+		"quality_max": 1.1,
+		"green_mult": 0.85
+	},
+
 	"health": {
 		"_about": "M4 health (decided by Block): 0-100. Spoiled food lowers it now; animals, falls and injuries can later. It recovers by recover_per_hour while you are fed, watered, warm and rested (no hunger, thirst, cold or tiredness stage). At 0 you die. Stage effects are first-draft tuning.",
 		"start": 100.0,
