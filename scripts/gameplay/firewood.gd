@@ -5,7 +5,8 @@ extends RefCounted
 ## bark is stripped, not recipes in the craft panel:
 ##   - split: an axe on raw timber (item ID "billet") gives firewood, plus
 ##     offcuts (kindling and wood scraps) for the share that isn't firewood.
-##     The axe's split.yield sets that share (hand axe 0.6, hafted axe 0.8),
+##     The axe's split.yield sets that share (hand axe 0.6, hafted axe 0.8;
+##     a wooden mallet driving a carried wooden wedge 0.9, M5: its "needs"),
 ##     moved a little by its quality;
 ##   - kindle: an axe (splitting) or a sharp flake (shaving) on firewood or a
 ##     stick gives kindling and scraps.
@@ -105,6 +106,9 @@ static func swing(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 		if kindles(item):
 			return a._fail(pid, "Make kindling with an axe (split it) or a sharp flake (shave it).")
 		return a._fail(pid, "Nothing to do with that here (press E to pick it up).")
+	var needs := str(_spec(tool_id, action).get("needs", ""))
+	if needs != "" and a.count_item(pid, needs) <= 0:
+		return a._fail(pid, "Splitting with the %s needs a %s carried to drive into the grain." % [ItemDefs.item_name(tool_id).to_lower(), ItemDefs.item_name(needs).to_lower()])
 	if not a._rate_ok(pid, swing_seconds(tool_id, action, q)):
 		return {"ok": false, "reason": "rate"}
 	var need := swings_needed(tool_id, action)

@@ -35,6 +35,7 @@ func setup(camera: Camera3D) -> void:
 		var p := AudioStreamPlayer3D.new()
 		p.unit_size = 6.0
 		p.max_distance = 60.0
+		p.bus = GameSettings.BUS_EFFECTS   # Options → Sound → Effects
 		add_child(p)
 		_players.append(p)
 	var cube := BoxMesh.new()

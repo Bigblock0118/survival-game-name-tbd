@@ -82,12 +82,54 @@ godot --headless --path . -s res://tests/boot_test.gd     # prints "BOOT TEST DO
 If it passes, commit, update `ROADMAP.md` and `CLAUDE.md` if the change needs
 it, push your branch and open a pull request for review.
 
+## Guardrails
+
+On 2026-12-17 a local session pushed a commit straight to `main` with a parse
+error and stray files (a log, a push script, notes, helper scripts), from a
+wrong guess about the bug. PR 116 reverted it. The launcher now adds these
+guards:
+
+- **Git hooks** in `.githooks/`, turned on by the launcher with
+  `git config core.hooksPath .githooks` (this clone only; it stays on
+  afterwards, for your own commits too):
+  - `pre-commit` refuses commits on `main`, new files at the top of the
+    repository other than the usual ones, and `*.log` files.
+  - `pre-push` refuses pushes to `main`, then runs the smoke test on the
+    commit being pushed and refuses the push if it doesn't end "0 failed"
+    or prints a SCRIPT ERROR. It needs `godot` on `PATH` (or `GODOT` set to
+    its path), a clean working tree and the pushed branch checked out.
+  - You can override a refusal yourself, after checking it, with
+    `git commit --no-verify` or `git push --no-verify`. To turn the hooks
+    off: `git config --unset core.hooksPath`.
+- **Permission rules** in `.claude/local_ai_settings.json`, loaded with
+  `--settings`. Deny rules hold in every permission mode: no pushing to
+  `main`, no force pushes, no `--no-verify`, no `git -c`, no changing
+  `core.hooksPath` or the global git config, no `reset --hard` or branch
+  deletes. Every commit, push, merge, pull, `git add -A` and `gh` command
+  asks you first.
+- **The launcher refuses to start on `main`**: make a branch first.
+
+**Branch protection on GitHub** would stop any push to `main`, but GitHub
+offers it (and rulesets) for a private repository only on a paid plan
+(GitHub Pro or a Team organisation); on the free plan the settings page asks
+you to upgrade. If you upgrade (or make the repository public), turn it on in Settings →
+Rules → Rulesets → New ruleset → New branch ruleset: name it `main`, set
+Enforcement to Active, add the target "Include default branch", and tick
+"Restrict deletions", "Require a pull request before merging" (required
+approvals 0, so you can still merge your own), "Require status checks to
+pass" (add `smoke`) and "Block force pushes". Leave the bypass list empty:
+the local model pushes with your own GitHub login, so a bypass for you is a
+bypass for it.
+
 ## Jobs it handles well, and what to watch
 
 - Good: tuning numbers in `data/*.json`, a new smoke check that copies an
   existing one, a small helper function, text the player sees, explaining
   what a file does.
 - Watch for:
+  - a fix for a "missing" function that already exists elsewhere (check
+    with `git grep`);
+  - new files it didn't need to make (notes, logs, push scripts);
   - a new `request_*` without its co-op forwarding (`ReplicaAuthority`);
   - `:=` on Dictionary reads, which is a parse error in Godot 4.8;
   - Godot 3 syntax (`onready`, `yield`, `export var`);

@@ -323,14 +323,15 @@ static func _move(a: GameAuthority, e: Dictionary, speed: float, dt: float) -> b
 	else:
 		nxt = land_spot(a, pos.x + stepv.x, pos.z + stepv.z, pos.y)
 		# Deer and boar won't push through a drive fence: they slide along it.
-		if nxt != null and turned_by_fence(e["species"]) and fence_at(a, nxt):
+		# No land animal gets through a pen hurdle (M5 stakes).
+		if nxt != null and fenced_off(a, e["species"], nxt):
 			nxt = null
 			for sv in [Vector3(stepv.x, 0, 0), Vector3(0, 0, stepv.z)]:
 				var v: Vector3 = sv
 				if v.length() < 0.001:
 					continue
 				var alt = land_spot(a, pos.x + v.x, pos.z + v.z, pos.y)
-				if alt != null and not fence_at(a, alt):
+				if alt != null and not fenced_off(a, e["species"], alt):
 					nxt = alt
 					stepv = v
 					break
@@ -348,6 +349,20 @@ static func _move(a: GameAuthority, e: Dictionary, speed: float, dt: float) -> b
 
 static func turned_by_fence(species: String) -> bool:
 	return (GameData.animals_cfg("drive_fences").get("turns", []) as Array).has(species)
+
+
+## Does a fence stop this species stepping to p? Drive fences turn the
+## species listed in "drive_fences" "turns"; pen hurdles stop every land animal.
+static func fenced_off(a: GameAuthority, species: String, p: Vector3) -> bool:
+	var s := a.world.get_block(floori(p.x), floori(p.y + 0.1), floori(p.z))
+	if not VoxelDefs.is_shape(s):
+		return false
+	match BlockRegistry.type_name(s):
+		"pen_hurdle":
+			return true
+		"drive_fence":
+			return turned_by_fence(species)
+	return false
 
 
 ## Is there a drive fence piece in the block an animal standing at p is in?

@@ -30,6 +30,7 @@ const ANIMALS_PATH := "res://data/animals.json"
 const FORMS_PATH := "res://data/tool_forms.json"
 const MAPS_PATH := "res://data/maps.json"
 const SOIL_PATH := "res://data/soil.json"
+const SOUND_PATH := "res://data/sound.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste", "clothing", "ammo"]
 ## Block's wear slots (M4.1 hide work). "back" is the worn container.
@@ -68,6 +69,7 @@ static func reload_data() -> bool:
 	var tf := _read(FORMS_PATH, errors)
 	var mp := _read(MAPS_PATH, errors)
 	var so := _read(SOIL_PATH, errors)
+	var sd := _read(SOUND_PATH, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
 		"conditions": m.get("conditions", {}), "roles": m.get("roles", {}),
@@ -86,15 +88,22 @@ static func reload_data() -> bool:
 		"forms": tf,
 		"maps": mp,
 		"soil": so,
+		"sound": sd,
 		"errors": errors,
 	}
 	Engine.set_meta(META, db)
 	_validate(db, errors)
 	_validate_blocks(db, errors)
 	_validate_soil(db, errors)
+	_validate_sound(db, errors)
 	for e in errors:
 		push_warning("GameData: " + e)
 	return errors.is_empty()
+
+
+## Ambient sound tuning (data/sound.json, Ambience).
+static func sound() -> Dictionary:
+	return _db()["sound"]
 
 
 static func errors() -> Array[String]:
@@ -876,6 +885,37 @@ static func _validate_maps(db: Dictionary, errors: Array[String]) -> void:
 			errors.append("%s: death_q_loss can't be below 0" % w)
 
 
+## Ambient sound (data/sound.json): every named sound file exists and the
+## levels are in range.
+static func _validate_sound(db: Dictionary, errors: Array[String]) -> void:
+	var sd: Dictionary = db["sound"]
+	var files: Array = []
+	for sec in ["wind", "water", "birds", "owls", "fire"]:
+		if not sd.has(sec):
+			errors.append("sound.json: missing section '%s'" % sec)
+			continue
+		var d: Dictionary = sd[sec]
+		for k in d:
+			if String(k).ends_with("file"):
+				files.append(d[k])
+			elif String(k) == "files":
+				files.append_array(d[k])
+	for f in files:
+		if not ResourceLoader.exists("res://assets/sounds/ambient/%s.wav" % f):
+			errors.append("sound.json: no sound file assets/sounds/ambient/%s.wav" % f)
+	var w: Dictionary = sd.get("wind", {})
+	for cls in ["none", "covered", "partial", "shelter", "solid_shelter"]:
+		var v := float(w.get("structure", {}).get(cls, -1.0))
+		if v < 0.0 or v > 1.0:
+			errors.append("sound.json wind: structure share for '%s' must be 0 to 1" % cls)
+	var wt: Dictionary = sd.get("water", {})
+	if float(wt.get("far_m", 0.0)) <= float(wt.get("near_m", 0.0)):
+		errors.append("sound.json water: far_m must be above near_m")
+	for st in sd.get("fire", {}).get("stage_gain", {}):
+		if not FIRE_STAGES.has(st):
+			errors.append("sound.json fire: unknown stage '%s'" % st)
+
+
 static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 	for sec in SURVIVAL_SECTIONS:
 		if not sv.has(sec):
@@ -1157,27 +1197,6 @@ static func voxel_id(const_name: String) -> int:
 
 
 # --- accessors ---------------------------------------------------------------
-
-## Color for an item (from items.json), or white if it doesn't have one.
-static func color(item_id: String) -> Color:
-	var d := _db()["items"].get(item_id, {})
-	var look = d.get("look", {})
-	if look.is_empty():
-		return Color.WHITE
-	var col: Array = look.get("color", [1, 1, 1])
-	if typeof(col) != TYPE_ARRAY or (col as Array).size() != 3:
-		return Color.WHITE
-	var r := float(col[0])
-	var g := float(col[1])
-	var b := float(col[2])
-	if r > 1.0:
-		r = minf(r, 1.0)
-	if g > 1.0:
-		g = minf(g, 1.0)
-	if b > 1.0:
-		b = minf(b, 1.0)
-	return Color(r, g, b)
-
 
 static func item(id: String) -> Dictionary:
 	return _db()["items"].get(id, {})
