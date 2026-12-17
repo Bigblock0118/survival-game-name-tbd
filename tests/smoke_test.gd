@@ -105,6 +105,9 @@ func _run() -> void:
 	_test_wild_foods()
 	load("res://tests/smoke_hints.gd").run(self)
 	load("res://tests/smoke_discovery.gd").run(self)
+	load("res://tests/smoke_camps.gd").run(self)
+	load("res://tests/smoke_journal.gd").run(self)
+	load("res://tests/smoke_teaching.gd").run(self)
 	_test_m41_hides(_find_flat_site(330, 240))
 	_test_m41_tool_forms(_find_flat_site(334, 232))
 	_test_m41_bone_working(_find_flat_site(346, 244))
@@ -123,6 +126,7 @@ func _run() -> void:
 	_test_water_world()
 	_test_world_details()
 	load("res://tests/smoke_world_regions.gd").run(self)
+	load("res://tests/smoke_streaming.gd").run(self, _find_flat_site(150, 150))
 	_test_save_load(site)
 	_test_block_storage(_find_flat_site(90, 200))
 	_test_shapes(_find_flat_site(120, 230))
@@ -139,7 +143,9 @@ func _run() -> void:
 	_test_smokehouses(_find_flat_site(380, 200))
 	load("res://tests/smoke_lights.gd").run(self, _find_flat_site(420, 220))
 	load("res://tests/smoke_guide.gd").run(self)
+	load("res://tests/smoke_ui_style.gd").run(self)
 	load("res://tests/smoke_storage_place.gd").run(self, _find_flat_site(440, 160))
+	load("res://tests/smoke_m5_haulers.gd").run(self, _find_flat_site(300, 420))
 	load("res://tests/smoke_farming_art.gd").run(self)
 	load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))
 	report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(site) + Vector3(40, 0, 40), 200)
@@ -406,6 +412,14 @@ func _test_textures() -> void:
 			hm.free()
 	check(bad_models.is_empty() and HeldModels.build("stick", flat) == null,
 		"every hand tool has a jointed held model; other items fall back (missing: %s)" % ", ".join(bad_models))
+	var no_pack: Array[String] = []
+	for tid in HeldModels.PACK:
+		var pm := HeldModels.pack_model(String(tid))
+		if pm == null or pm.find_children("*", "MeshInstance3D", true, false).is_empty() or not GameData.items().has(tid):
+			no_pack.append(String(tid))
+		if pm != null:
+			pm.free()
+	check(no_pack.is_empty(), "every tool in Block's tool pack loads its model for a real item (failed: %s)" % ", ".join(no_pack))
 	check(load(EntityViews.FLAME_SHADER) is Shader and load(EntityViews.SURFACE_SHADER) is Shader,
 		"the fire flame and built-piece shaders load")
 	# Mortars, bark boxes and lined pits are drawn textured (stone, birch bark, grass).
@@ -3885,6 +3899,8 @@ func _test_m4_firewood(site: Vector3i) -> void:
 	_select("chert_flake")
 	r = authority.request_place(1, "", _fire_at(pid_))
 	check(not r.get("ok", true), "a flake doesn't go on a woodpile (%s)" % r.get("reason", ""))
+	# Only the active area near players cures (chunk streaming, ActiveArea).
+	_put_player(pile["pos"])
 	Gathering.cure_all(authority, 48.0 / Curing.speed("firewood") + 0.01)
 	var cond := {}
 	for st in pile["stacks"]:
@@ -4892,7 +4908,11 @@ func _test_plant_growth() -> void:
 	check(dmax - dmin > 0.3, "tall grass is thick in places and thin in others (%.2f-%.2f)" % [dmin, dmax])
 	var nm := (TallGrass.cfg()["models"] as Array).size()
 	check(models.size() == nm and seeds > 20, "all %d grass clump shapes grow (%d), and some stands carry seed heads (%d)" % [nm, models.size(), seeds])
-	check(TallGrassView.make_meshes().size() == nm + 1, "one clump mesh per grass shape, plus seed heads")
+	check(TallGrassView.make_meshes().size() == nm + 1, "one clump mesh per grass shape, plus the seeded stand")
+	var pack_ok := TallGrassView.pack_mesh(String(TallGrass.cfg().get("seeded_mesh", ""))) != null
+	for gm in TallGrass.cfg()["models"]:
+		pack_ok = pack_ok and TallGrassView.pack_mesh(String((gm as Dictionary).get("mesh", ""))) != null
+	check(pack_ok, "every grass shape loads its model from Block's tall grass pack")
 	# Spreading over time (decided by Block): grown patches near a player seed
 	# young stands close by, up to a crowding limit.
 	var parent: Dictionary = {}
@@ -7228,7 +7248,9 @@ func _test_answered_trails(gs: Vector3i) -> void:
 	var kept_state: Dictionary = authority.trails
 	authority.trails = Trails.new_state()
 	authority.cure_now()
-	check(bool(authority.trails.get("seeded", false)), "the world's game trails are laid once")
+	# Chunk streaming: they are laid around players as they first come near.
+	check(not (authority.trails.get("seeded_cells", {}) as Dictionary).is_empty() and not bool(authority.trails.get("seeded", false)),
+		"the game trails around the player are laid once, as the player first comes near (%d cells)" % (authority.trails.get("seeded_cells", {}) as Dictionary).size())
 	var bare_w := Trails.stage_at("bare")
 	var trail_cols := 0
 	var at_bank := 0

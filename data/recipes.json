@@ -766,6 +766,25 @@
 			"surfaces": {"ground": 1.0, "wood": 1.0, "stone": 1.0},
 			"parts": [{"from": "input"}]},
 
+		"travois": {"name": "Pole travois (3 poles, 2 sticks, 10 withies, 5 cordage)", "input": "pole", "output": "travois", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Lay two poles in a V and lash them where they cross", "tool": "", "hits": 6, "seconds": 1.0, "uses": {"pole": 2, "cordage": 2}},
+				{"verb": "Lash two crossbars near the trailing ends", "tool": "", "hits": 6, "seconds": 1.0, "uses": {"stick": 2, "cordage": 2}},
+				{"verb": "Weave a withy deck between the crossbars", "tool": "", "hits": 8, "seconds": 1.0, "uses": {"withies": 10}},
+				{"verb": "Tie a strap across the front to lean into", "tool": "", "hits": 2, "seconds": 1.0, "uses": {"cordage": 1}}],
+			"surfaces": {"ground": 1.0, "wood": 1.0, "stone": 1.0},
+			"parts": [{"from": "input"}]},
+
+		"plank_sledge": {"name": "Plank sledge (2 raw timber, 5 planks, 8 cordage)", "input": "plank", "output": "plank_sledge", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Carve two runners from raw timber, turned up at the front", "tool": "carve", "hits": 12, "seconds": 0.6, "uses": {"billet": 2}},
+				{"verb": "Lash the planks across the runners into a deck", "tool": "", "hits": 10, "seconds": 1.0, "uses": {"plank": 4, "cordage": 6}},
+				{"verb": "Tie cord traces to the turned-up runners", "tool": "", "hits": 3, "seconds": 1.0, "uses": {"cordage": 2}}],
+			"surfaces": {"ground": 1.0, "wood": 1.0, "stone": 1.0},
+			"parts": [{"from": "input"}]},
+
 		"pack_frame": {"name": "Pack frame (a stick, 2 planks, 6 cordage)", "input": "stick", "output": "pack_frame", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [

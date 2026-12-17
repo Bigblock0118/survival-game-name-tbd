@@ -65,7 +65,7 @@
 						"[b]Limestone outcrops[/b] stand out pale against the grass. {item:chert_nodule|Chert nodules} lie on the ground there (some also wash down onto the banks and gravel bars), and breaking the chert rock with a hammerstone sometimes frees another. {item:pyrite|Pyrite} and {item:red_ochre|red ochre} lie at the foot of the outcrops.",
 						"[b]In the forest:[/b] {item:stick|sticks} under the trees, dead fallen logs (dry wood from day one, and beetle grubs), {item:horse_hoof_fungus|horse-hoof fungus} on birches, resin on spruces, hollow oaks with wild bees, acorns under oaks, hazel coppice, and yew in the understorey.",
 						"[b]On open ground:[/b] tall grass, dandelions, snails in the damp grass, and nests by the water. Animals keep to their own ground: see {entry:animals|animals}.",
-						"A {entry:maps|map} helps you find your way back to what you've found."
+						"[b]Old camps:[/b] people camped here before you. A cold fire pit marks each one, often with a drill and wood left beside it, and some have a half-built lean-to, a knapping spot with flakes, or a snare still set. What lies there is yours to take, and what was built shows what can be made.", "A {entry:maps|map} helps you find your way back to what you've found."
 					]
 				}
 			]
@@ -148,6 +148,7 @@
 					"title": "Heads, handles and glue",
 					"text": [
 						"A tool is defined by its form (what it does) and its edge material (how long it lasts). A {item:spear_point} is one item whatever it's made of: chert or bone. Harder edges keep their edge longer; bone wears faster than chert.",
+						"{img:primitive_tools}",
 						"[b]Hafting.[/b] A head is bound to a haft or shaft in timed steps. The last, optional step glues it: {item:birch_tar} gives the best hold, then {item:ochre_pitch}, then {item:spruce_pitch}. Each is warmed by a fire.",
 						"[b]Birch tar[/b] is cooked out of birch bark by a fire. [b]Spruce pitch[/b] is resin scraped from a spruce with a sharp flake and warmed with wood ash. [b]Ochre pitch[/b] is resin with ground {item:red_ochre} pounded in a {item:mortar_stone}.",
 						"[b]Breaking.[/b] A hafted tool that breaks usually leaves the part that survived: the haft, or sometimes the head, to use again."
@@ -279,6 +280,7 @@
 					"title": "Wild plants",
 					"text": [
 						"Plants grow in patches and clumps. Press E on a grown patch to gather it by hand; some must be dug or cut (the box under the crosshair says which tool). Hazel coppice and willow shoots are cut into {item:pole|poles} and {item:withies}.",
+						"{img:wild_grains}",
 						"[b]Growth.[/b] Every patch grows through stages over game days, from when it was last picked: young, grown, flowering and seeding. Young greens give a little food early. Picked patches grow back, and grown patches seed young ones nearby, up to a crowding limit. Bees near a flowering patch help it come back sooner.",
 						"{auto:wild_plants}",
 						"Cattails grow 2-3 m tall per stand and only flower when tall. Acorns are bitter until leached (see {entry:acorns|acorns and flour})."
@@ -482,6 +484,7 @@
 					"title": "Wild foods",
 					"text": [
 						"[b]At the water:[/b] crayfish under stream stones and freshwater mussels (which also give a {item:mussel_shell}) are gathered with E. Raw shellfish and snails can make you ill: cook or boil them.",
+						"{img:foraged_food}",
 						"[b]Nests:[/b] ducks and geese nest by the water, grouse in the forest. Each nest gives a few {item:bird_egg|eggs}, and fills again later.",
 						"[b]Dead fallen logs[/b] hide {item:beetle_grubs}: press E on the log to break it open.",
 						"[b]Honey:[/b] some hollow oaks hold wild bees. See {entry:bees|bees and honey}."
@@ -531,7 +534,8 @@
 						"Every container is a grid of slots. Containers you wear go on your back; others are set down: right-click one onto the ground and it keeps its contents. Press E to open it above your own inventory, right-click to put the held stack in (any item; food goes in rather than being eaten), and use \"Pick it up\" to take it back (big ones only when empty).",
 						"[b]Placed storage:[/b] a {item:storage_basket}, a {item:plank_box} (planks split from raw timber with wooden wedges and a mallet), a {item:bark_box} (keeps food longer, more so sealed with pitch) and a {recipe:raised_cache} on a pole tripod that no animal can reach.",
 						"[b]Storage pits:[/b] dig a hole at least half a block deep, walled in on every side, and right-click birch bark or cut grass onto its floor to line it. The cool ground keeps food longer. Food keeps longest in a {entry:cellars|cellar}.",
-						"Animals raid food left alone: see {entry:raiders|raiders}."
+						"Animals raid food left alone: see {entry:raiders|raiders}.",
+						"[b]Hauling:[/b] a {recipe:travois} (two poles in a V with a withy deck) and, later, a {recipe:plank_sledge} on carved runners are storage you drag. Set one down, open it with E and press \"Hitch up\": it trails behind you with its load. The heavier it is the slower you go; worn trails pull easiest, tall grass and rough, stony or wooded ground hardest (the sledge most of all). Wading into deep water or pressing \"Unhitch\" lets go."
 					]
 				},
 				{
@@ -642,7 +646,7 @@
 						"The game checks the space around you: it fills the air outward through anything that doesn't seal, and looks for walls, a roof and gaps to open sky. The top left shows the result; the Tab panel's Surroundings say what the next step needs.",
 						"{auto:shelter_classes}",
 						"[b]Insulation[/b] is the average of the walls and roof around you: sod and earth hold heat better than bark and wattle, and quality counts. A room warms up over time, and cools when you open it.",
-						"[b]Fire inside.[/b] A fire burning in a closed room warms it much more; big rooms need more fires. But without a {item:chimney} block, smoke fills the room and hurts you: the \"Smoky\" badge warns you.",
+						"[b]Fire inside.[/b] A fire burning in a closed room warms it much more; big rooms need more fires. But without a {item:chimney}, smoke fills the room and hurts you: the \"Smoky\" badge warns you.",
 						"Special rooms: {entry:cellars|cellars} keep food cool, and {entry:smokehouses|smokehouses} smoke it."
 					]
 				},
@@ -658,7 +662,8 @@
 					"id": "smokehouses",
 					"title": "Smokehouses",
 					"text": [
-						"A smokehouse is a closed room 4 to 12 blocks across, with a firebox: a small space holding a fire, joined to the room by a single 1-block opening, and a {item:chimney} block on the far side of the room.",
+						"A smokehouse is a closed room 4 to 12 blocks across, with a firebox: a small space holding a fire, joined to the room by a single 1-block opening, and a {item:chimney} on the far side of the room.",
+						"{img:smokehouse_cutaway}",
 						"Make a {recipe:chimney} from clay and stones: hold clay and Shift+right-click to lay it down to craft with (a plain right-click would place it as a block). The {item:fat_lamp} is pecked from limestone rubble the same way.",
 						"Food on racks or hung on cords from the beams inside smokes from the firebox, faster than beside an open fire. The Tab panel's Surroundings say what your room still lacks."
 					]

@@ -3,7 +3,11 @@
 // below 0 for no texture (flat instance colour, as before); g = mode
 // (0 wraps the texture round a cylinder, 1 m per tile; 1 maps a cut-out
 // sprite by UV; 2 projects it from three sides in object space, tinted by the
-// instance colour, for items lying on the ground); b = brightness.
+// instance colour, for items lying on the ground); b = brightness; a = for
+// the segments of one trunk (TreeModels.stem), that trunk's base radius:
+// they all share its number of tiles round, wrap by world direction and run
+// up in world height, so the bark flows on across the joints and the root
+// flare of a thick trunk instead of restarting at each segment.
 shader_type spatial;
 render_mode cull_disabled;
 
@@ -13,6 +17,8 @@ varying flat float layer;
 varying flat float mode;
 varying flat float bright;
 varying vec2 tex_uv;
+varying flat float stem_tiles;
+varying vec3 around;
 varying vec3 obj;
 varying vec3 obj_n;
 
@@ -22,8 +28,13 @@ void vertex() {
 	bright = INSTANCE_CUSTOM.b;
 	obj = VERTEX * 4.0;
 	obj_n = NORMAL;
+	stem_tiles = 0.0;
 	if (mode > 0.5) {
 		tex_uv = UV;
+	} else if (INSTANCE_CUSTOM.a > 0.0) {
+		stem_tiles = max(1.0, round(6.2832 * INSTANCE_CUSTOM.a));
+		around = (MODEL_MATRIX * vec4(VERTEX.x, 0.0, VERTEX.z, 0.0)).xyz;
+		tex_uv = vec2(0.0, -(MODEL_MATRIX * vec4(VERTEX, 1.0)).y);
 	} else {
 		// Cylinder meshes are 1 unit high with radius 1 at the bottom; the
 		// instance scale gives the size in metres.
@@ -49,6 +60,15 @@ void fragment() {
 				+ texture(textures, vec3(obj.xz, layer)).rgb * w.y
 				+ texture(textures, vec3(obj.yx, layer)).rgb * w.z;
 			ALBEDO = c * srgb_to_linear(COLOR.rgb) * bright;
+		} else if (stem_tiles > 0.0) {
+			// Mip level from the seam-free half of the circle, so the wrap
+			// seam doesn't show as a line (as in log_textured.gdshader).
+			float a = atan(around.z, around.x) / 6.2832;
+			vec2 uv = vec2(a * stem_tiles, tex_uv.y);
+			vec2 uv2 = vec2(fract(a + 0.5) * stem_tiles, tex_uv.y);
+			vec2 dx = abs(dFdx(uv.x)) < abs(dFdx(uv2.x)) ? dFdx(uv) : dFdx(uv2);
+			vec2 dy = abs(dFdy(uv.x)) < abs(dFdy(uv2.x)) ? dFdy(uv) : dFdy(uv2);
+			ALBEDO = textureGrad(textures, vec3(uv, layer), dx, dy).rgb * bright;
 		} else {
 			vec4 t = texture(textures, vec3(tex_uv, layer));
 			if (mode > 0.5 && t.a < 0.5) {
