@@ -10,17 +10,35 @@ var size_chunks := SIZE_CHUNKS
 var size_blocks := SIZE_CHUNKS * VoxelDefs.CHUNK
 var world_seed := 1
 var chunks: Array[ChunkData] = []
-var heightmap := PackedInt32Array()      # generator surface height per column (for spawning/trees)
-## Generator distance per column to the nearest water channel or pond, scaled so the
-## channel edge reads like the old stream's (2.5 at the bank). Used for placement.
-var water_dist := PackedFloat32Array()
-## Generator current per column in m/s (x, z): the river and streams flow
-## downhill, ponds and dry ground are still. Read by swimming and the water shader.
-var water_flow := PackedVector2Array()
-## Generator soil per column, 3 bytes each: the top soil block as generated
-## (0 = bare rock), its depth in blocks, and the hill share (0-255). Soil
-## reads its traits from these (Block, Q54); never saved, always regenerated.
-var soil_ground := PackedByteArray()
+## Generator data per chunk column (world generation phase 2, step 3), keyed
+## by Vector2i(cx, cz): [heights (PackedInt32Array), water distance
+## (PackedFloat32Array), current (PackedVector2Array), soil (PackedByteArray,
+## 3 bytes a column), water surface (PackedInt32Array, -1 for none), the
+## half-height state of the top block (PackedByteArray, 0 for a whole block;
+## quarter-block terrain)], 16 x 16 columns each, index lx + lz * 16. Read through
+## gen_height, wdist, flow_at and soil_at, never directly, so columns can be
+## generated and dropped as players move (the endless map). Never saved:
+## always regenerated from the seed.
+## - heights: the generator's surface height (for spawning, trees, soil).
+## - water distance: to the nearest channel or pond, scaled so a channel edge
+##   reads like the old stream's (2.5 at the bank). Used for placement.
+## - current in m/s (x, z): the river and streams flow downhill, ponds and dry
+##   ground are still. Read by swimming and the water shader.
+## - soil: the top soil block as generated (0 = bare rock), its depth in
+##   blocks, and the hill share (0-255). Soil reads its traits from these
+##   (Block, Q54).
+var columns := {}
+## Erratic boulders from the generator: block column Vector2i(x, z) ->
+## Vector2i(first y, last y) of granite, written when the column is filled.
+var erratics := {}
+## The generator that made this world, kept to fill chunk columns on demand.
+var gen: WorldGenerator = null
+## Filled chunk columns (Vector2i -> true). Untouched ones further than
+## `keep_m` from every player are dropped again (`unload_far`).
+var filled := {}
+const KEEP_M := 384.0
+var keep_m := KEEP_M
+var _air := PackedByteArray()            # shared by every chunk not generated yet
 ## Springs where streams rise (water surface position), from the generator.
 var springs := PackedVector3Array()
 ## Limestone outcrop centres (x, z), from the generator: every 512 m region
@@ -46,22 +64,30 @@ var _half := PackedInt32Array()          # BlockRegistry half_base: half-height 
 var _uniform := {}                       # block state -> shared PackedByteArray for uniform chunks
 
 
+## Generate a world from the seed. Only the generator's per-column data, the
+## water network and the generated entities are made here; a chunk column's
+## blocks are filled from that data the first time anything touches the
+## column (`_fill`), or in bulk around players (`prefill`). World generation
+## phase 2: the groundwork for the endless map.
 func generate(p_seed: int, threaded := true) -> void:
 	world_seed = p_seed
+	refresh_tables()
+	_uniform.clear()
+	columns.clear()
+	erratics.clear()
+	filled.clear()
+	_air = PackedByteArray()
+	_air.resize(VoxelDefs.CHUNK_VOLUME)   # all VoxelDefs.AIR (0)
+	_uniform[VoxelDefs.AIR] = _air
 	chunks.clear()
 	for cy in size_chunks.y:
 		for cz in size_chunks.z:
 			for cx in size_chunks.x:
-				chunks.append(ChunkData.new(Vector3i(cx, cy, cz)))
-	refresh_tables()
-	_uniform.clear()
+				chunks.append(ChunkData.new(Vector3i(cx, cy, cz), _air))
 	remove_meta("grass_canopy")   # TallGrass shade, rebuilt from the new trees
-	var gen := WorldGenerator.new(self, p_seed)
+	gen = WorldGenerator.new(self, p_seed)
 	gen.run(threaded)
-	for c in chunks:
-		_after_generate(c)
-	Camps.stamp(self)   # the camps' standing pieces (Block's progression aids)
-	Carvings.place(self)   # rock carvings on the outcrops (read from the finished blocks)
+	Carvings.place(self)   # rock carvings on the outcrops (read from the blocks: fills the columns there)
 	_dirty.clear()
 	for c in chunks:
 		_dirty[c.coord] = true
@@ -70,22 +96,155 @@ func generate(p_seed: int, threaded := true) -> void:
 ## Put the given chunk columns back to generator output and mark them (and
 ## their neighbours) for remeshing.
 func regenerate_columns(cols: Array) -> void:
-	var indices := []
 	for col in cols:
-		indices.append(col.x + col.y * size_chunks.x)
-	WorldGenerator.new(self, world_seed).regenerate_columns(indices)
-	for col in cols:
-		for cy in size_chunks.y:
-			_after_generate(chunk_at(Vector3i(col.x, cy, col.y)))
-	Camps.stamp(self, cols)
+		_reset_column(col)
+		_fill(col.x, col.y)
 	for col in cols:
 		for cy in size_chunks.y:
 			for d in [Vector3i.ZERO, Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
 				var cc: Vector3i = Vector3i(col.x, cy, col.y) + d
-				var c := chunk_at(cc)
+				var c := _chunk_raw(cc)
 				if c != null:
 					c.version += 1
 					_dirty[cc] = true
+
+
+## Chunk column cc back to "not generated yet" (shared air, no data).
+func _reset_column(cc: Vector2i) -> void:
+	for cy in size_chunks.y:
+		var c := _chunk_raw(Vector3i(cc.x, cy, cc.y))
+		c.blocks = _air
+		c.blocks_shared = true
+		c.micro = {}
+		c.data = {}
+		c.non_air = 0
+		c.opaque_full = 0
+		c.modified = false
+		c.reset_palette(BlockRegistry.tables()["identity"])
+		c.version += 1
+		c.pending = true
+	filled.erase(cc)
+
+
+## Fill chunk column (cx, cz) from the generator, on the calling (main)
+## thread. Every chunk access below calls this for a column not filled yet.
+func _fill(cx: int, cz: int) -> void:
+	var cc := Vector2i(cx, cz)
+	if gen != null and columns.has(cc):
+		gen.fill_column(cc)
+	_finish_fill(cc)
+
+
+## Main-thread part of filling a column: palettes, shared uniform arrays,
+## then the camps' standing pieces. Generator output is not a player edit.
+func _finish_fill(cc: Vector2i) -> void:
+	for cy in size_chunks.y:
+		var c := _chunk_raw(Vector3i(cc.x, cy, cc.y))
+		c.pending = false
+		_after_generate(c)
+	filled[cc] = true
+	var track := net_track
+	net_track = false
+	Camps.stamp(self, [cc])
+	net_track = track
+
+
+## Fill these chunk columns (Vector2i) on all worker threads and wait: used
+## for the area around players at startup, so the first frames don't fill
+## column by column.
+func prefill(cols: Array) -> void:
+	var todo: Array[Vector2i] = []
+	for cc in cols:
+		var c := _chunk_raw(Vector3i(cc.x, 0, cc.y))
+		if c != null and c.pending and not todo.has(cc):
+			todo.append(cc)
+	if todo.is_empty():
+		return
+	if gen != null:
+		var g := gen
+		var gid := WorkerThreadPool.add_group_task(func(i: int) -> void:
+			if columns.has(todo[i]):
+				g.fill_column(todo[i]), todo.size(), WorkerThreads.count(), true, "worldfill")
+		WorkerThreadPool.wait_for_group_task_completion(gid)
+	for cc in todo:
+		_finish_fill(cc)
+
+
+## Fill every chunk column (tests, benchmarks, tools that read the whole
+## map); on all threads, or one column at a time on this one.
+func fill_all(threaded := true) -> void:
+	var all: Array = []
+	for cz in size_chunks.z:
+		for cx in size_chunks.x:
+			all.append(Vector2i(cx, cz))
+	if threaded:
+		prefill(all)
+		return
+	for cc in all:
+		if _chunk_raw(Vector3i(cc.x, 0, cc.y)).pending:
+			_fill(cc.x, cc.y)
+
+
+## How many of the columns chunk cc's mesh reads (its own and the four
+## beside it) are not filled yet.
+func columns_to_fill(cc: Vector3i) -> int:
+	var n := 0
+	for d in [Vector3i.ZERO, Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+		var c := _chunk_raw(Vector3i(cc.x + d.x, 0, cc.z + d.z))
+		if c != null and c.pending:
+			n += 1
+	return n
+
+
+## Chunk columns within r metres of p (Vector3), for `prefill`.
+func columns_near(p: Vector3, r: float) -> Array:
+	var out: Array = []
+	var c := Vector2i(floori(p.x / VoxelDefs.CHUNK), floori(p.z / VoxelDefs.CHUNK))
+	var n := ceili(r / VoxelDefs.CHUNK) + 1
+	for dz in range(-n, n + 1):
+		for dx in range(-n, n + 1):
+			var cc := c + Vector2i(dx, dz)
+			if cc.x < 0 or cc.y < 0 or cc.x >= size_chunks.x or cc.y >= size_chunks.z:
+				continue
+			if _col_dist(cc, p) <= r:
+				out.append(cc)
+	return out
+
+
+## Horizontal distance from p to the nearest point of chunk column cc.
+static func _col_dist(cc: Vector2i, p: Vector3) -> float:
+	var x0 := cc.x * VoxelDefs.CHUNK
+	var z0 := cc.y * VoxelDefs.CHUNK
+	var dx := maxf(0.0, maxf(x0 - p.x, p.x - (x0 + VoxelDefs.CHUNK)))
+	var dz := maxf(0.0, maxf(z0 - p.z, p.z - (z0 + VoxelDefs.CHUNK)))
+	return sqrt(dx * dx + dz * dz)
+
+
+## Drop the blocks of filled chunk columns that no player has changed and
+## that are further than `keep_m` from every point: they fill again from the
+## seed when touched. Returns how many columns were dropped.
+func unload_far(points: Array) -> int:
+	var drop: Array[Vector2i] = []
+	for cc in filled:
+		var near := false
+		for p in points:
+			if _col_dist(cc, p) <= keep_m:
+				near = true
+				break
+		if near:
+			continue
+		var touched := false
+		for cy in size_chunks.y:
+			var cd := Vector3i(cc.x, cy, cc.y)
+			var c := _chunk_raw(cd)
+			if c.modified or net_dirty.has(cd):
+				touched = true
+				break
+		if not touched:
+			drop.append(cc)
+	for cc in drop:
+		_reset_column(cc)
+	return drop.size()
 
 
 ## Re-read the block tables (after BlockRegistry is reloaded).
@@ -110,7 +269,75 @@ func _after_generate(c: ChunkData) -> void:
 		c.blocks_shared = true
 
 
+# --- generator column data (world generation phase 2: read through these, so
+# the backing can move from whole-map arrays to chunk columns) -------------
+
+## True once the generator has written its per-column data.
+func has_column_data() -> bool:
+	return not columns.is_empty()
+
+
+## Store one chunk column's generator data (see `columns`). The arrays are
+## kept as given: pass copies of anything a worker still holds.
+func set_column(cc: Vector2i, heights: PackedInt32Array, wdists: PackedFloat32Array,
+		flows: PackedVector2Array, grounds: PackedByteArray, tops: PackedInt32Array,
+		halves: PackedByteArray) -> void:
+	columns[cc] = [heights, wdists, flows, grounds, tops, halves]
+
+
+## Drop a chunk column's generator data (it regenerates from the seed).
+func drop_column(cc: Vector2i) -> void:
+	columns.erase(cc)
+
+
+## Generator distance from column (x, z) to water (2.5 at a stream's bank);
+## INF where no column data is loaded.
+func wdist(x: int, z: int) -> float:
+	var c = columns.get(Vector2i(x >> 4, z >> 4))
+	if c == null:
+		return INF
+	return (c[1] as PackedFloat32Array)[(x & 15) + (z & 15) * 16]
+
+
+## Generator current at column (x, z) in m/s (x, z); zero where not loaded.
+func flow_at(x: int, z: int) -> Vector2:
+	var c = columns.get(Vector2i(x >> 4, z >> 4))
+	if c == null:
+		return Vector2.ZERO
+	return (c[2] as PackedVector2Array)[(x & 15) + (z & 15) * 16]
+
+
+## Generator surface height of column (x, z) (before any edit); -1 where not
+## loaded.
+func gen_height(x: int, z: int) -> int:
+	var c = columns.get(Vector2i(x >> 4, z >> 4))
+	if c == null:
+		return -1
+	return (c[0] as PackedInt32Array)[(x & 15) + (z & 15) * 16]
+
+
+## Generator soil of column (x, z): (top soil block, depth, hill share
+## 0-255), or Vector3i(-1, -1, -1) where not loaded.
+func soil_at(x: int, z: int) -> Vector3i:
+	var c = columns.get(Vector2i(x >> 4, z >> 4))
+	if c == null:
+		return Vector3i(-1, -1, -1)
+	var gr: PackedByteArray = c[3]
+	var i := ((x & 15) + (z & 15) * 16) * 3
+	return Vector3i(gr[i], gr[i + 1], gr[i + 2])
+
+
 func chunk_at(c: Vector3i) -> ChunkData:
+	if c.x < 0 or c.y < 0 or c.z < 0 or c.x >= size_chunks.x or c.y >= size_chunks.y or c.z >= size_chunks.z:
+		return null
+	var ch: ChunkData = chunks[c.x + c.z * size_chunks.x + c.y * size_chunks.x * size_chunks.z]
+	if ch.pending:
+		_fill(c.x, c.z)
+	return ch
+
+
+## The chunk at c without filling it (null outside the map).
+func _chunk_raw(c: Vector3i) -> ChunkData:
 	if c.x < 0 or c.y < 0 or c.z < 0 or c.x >= size_chunks.x or c.y >= size_chunks.y or c.z >= size_chunks.z:
 		return null
 	return chunks[c.x + c.z * size_chunks.x + c.y * size_chunks.x * size_chunks.z]
@@ -129,6 +356,8 @@ func get_block(x: int, y: int, z: int) -> int:
 	if not in_bounds_block(x, y, z):
 		return VoxelDefs.AIR
 	var c: ChunkData = chunks[(x >> 4) + (z >> 4) * size_chunks.x + (y >> 4) * size_chunks.x * size_chunks.z]
+	if c.pending:
+		_fill(x >> 4, z >> 4)
 	var b: int = c.blocks[(x & 15) + (z & 15) * 16 + (y & 15) * 256]
 	var s: int = b if b < c.identity else c.state(b)
 	return VoxelDefs.SUBDIV if _half[s] != 0 else s
@@ -142,6 +371,8 @@ func get_block_raw(x: int, y: int, z: int) -> int:
 	if not in_bounds_block(x, y, z):
 		return VoxelDefs.AIR
 	var c: ChunkData = chunks[(x >> 4) + (z >> 4) * size_chunks.x + (y >> 4) * size_chunks.x * size_chunks.z]
+	if c.pending:
+		_fill(x >> 4, z >> 4)
 	var b: int = c.blocks[(x & 15) + (z & 15) * 16 + (y & 15) * 256]
 	return b if b < c.identity else c.state(b)
 
@@ -169,6 +400,8 @@ func get_micro(mx: int, my: int, mz: int) -> int:
 	if not in_bounds_block(bx, by, bz):
 		return VoxelDefs.AIR
 	var c: ChunkData = chunks[(bx >> 4) + (bz >> 4) * size_chunks.x + (by >> 4) * size_chunks.x * size_chunks.z]
+	if c.pending:
+		_fill(bx >> 4, bz >> 4)
 	var bi := (bx & 15) + (bz & 15) * 16 + (by & 15) * 256
 	var b: int = c.blocks[bi]
 	if b != VoxelDefs.SUBDIV:
@@ -246,6 +479,8 @@ func set_micro(mx: int, my: int, mz: int, m: int) -> bool:
 	if not in_bounds_block(bx, by, bz):
 		return false
 	var c: ChunkData = chunks[(bx >> 4) + (bz >> 4) * size_chunks.x + (by >> 4) * size_chunks.x * size_chunks.z]
+	if c.pending:
+		_fill(bx >> 4, bz >> 4)
 	var bi := (bx & 15) + (bz & 15) * 16 + (by & 15) * 256
 	var idx := c.index_of(m)
 	if idx < 0:
@@ -307,6 +542,8 @@ func set_block(bx: int, by: int, bz: int, m: int) -> bool:
 	if m == VoxelDefs.SUBDIV or not in_bounds_block(bx, by, bz):
 		return false
 	var c: ChunkData = chunks[(bx >> 4) + (bz >> 4) * size_chunks.x + (by >> 4) * size_chunks.x * size_chunks.z]
+	if c.pending:
+		_fill(bx >> 4, bz >> 4)
 	var bi := (bx & 15) + (bz & 15) * 16 + (by & 15) * 256
 	var idx := c.index_of(m)
 	if idx < 0 or c.blocks[bi] == idx:
@@ -389,7 +626,7 @@ func _mark_edit(c: ChunkData, bx: int, by: int, bz: int) -> void:
 
 
 func _dirty_neighbor(cc: Vector3i) -> void:
-	var n := chunk_at(cc)
+	var n := _chunk_raw(cc)
 	if n != null:
 		n.version += 1
 		_dirty[cc] = true

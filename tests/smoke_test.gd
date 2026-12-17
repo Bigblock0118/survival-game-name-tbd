@@ -127,6 +127,7 @@ func _run() -> void:
 	_test_water_world()
 	_test_world_details()
 	load("res://tests/smoke_world_regions.gd").run(self)
+	load("res://tests/smoke_world_fill.gd").run(self)
 	load("res://tests/smoke_quarter_terrain.gd").run(self)
 	load("res://tests/smoke_streaming.gd").run(self, _find_flat_site(150, 150))
 	_test_save_load(site)
@@ -197,6 +198,12 @@ func _test_generation() -> void:
 	var w2 := VoxelWorld.new()
 	w2.generate(SEED, false)
 	report["gen_single_thread_ms"] = (Time.get_ticks_usec() - t1) / 1000.0
+	# Blocks are filled per column on demand (world generation phase 2): fill
+	# both whole, on all threads and on one, to compare them.
+	var t2 := Time.get_ticks_usec()
+	world.fill_all(true)
+	report["fill_threaded_ms"] = (Time.get_ticks_usec() - t2) / 1000.0
+	w2.fill_all(false)
 	var same := true
 	for i in world.chunks.size():
 		if world.chunks[i].blocks != w2.chunks[i].blocks:
@@ -257,7 +264,7 @@ func _test_world_layout() -> void:
 	var w := world.size_blocks.x
 	for z in range(0, world.size_blocks.z, 2):
 		for x in range(0, w, 2):
-			var h: int = world.heightmap[x + z * w]
+			var h: int = world.gen_height(x, z)
 			hmax = maxi(hmax, h)
 			hmin = mini(hmin, h)
 			if world.get_block(x, h + 1, z) != VoxelDefs.WATER:
@@ -1236,7 +1243,7 @@ func _test_swimming() -> void:
 			var top := _water_top(x, z)
 			if top < 0 or top - world.surface_block_y(x, z) < 3:
 				continue
-			var f: Vector2 = world.water_flow[x + z * w]
+			var f: Vector2 = world.flow_at(x, z)
 			if river.x < 0 and f.length() > 0.5:
 				river = Vector3i(x, top, z)
 			elif pond.x < 0 and f == Vector2.ZERO:
@@ -1244,14 +1251,14 @@ func _test_swimming() -> void:
 	check(river.x >= 0 and pond.x >= 0, "found deep river water %s and a deep pond %s" % [river, pond])
 	if river.x < 0 or pond.x < 0:
 		return
-	var rf: Vector2 = world.water_flow[river.x + river.z * w]
+	var rf: Vector2 = world.flow_at(river.x, river.z)
 	check(rf.y > 0.3, "the river runs south, downhill (%s m/s)" % str(rf))
 	var dry := _find_flat_site(60, 60)
-	check(world.water_flow[dry.x + dry.z * w] == Vector2.ZERO, "dry ground has no current")
+	check(world.flow_at(dry.x, dry.z) == Vector2.ZERO, "dry ground has no current")
 	var stream_ok := false
 	for x in range(2, w - 2):
 		for z in range(0, world.size_blocks.z, 4):
-			var f: Vector2 = world.water_flow[x + z * w]
+			var f: Vector2 = world.flow_at(x, z)
 			if f.length() > 0.2 and absf(f.x) > absf(f.y) * 2.0:
 				stream_ok = true
 				break
@@ -1323,10 +1330,10 @@ func _test_world_details() -> void:
 		# Only across this ford's river (a 1024 m map has a river per region column).
 		var fx: int = ford_x[fi]
 		for x in range(maxi(1, fx - 14), mini(w - 1, fx + 15)):
-			if world.water_flow[x + z * w].length() < 0.05:
+			if world.flow_at(x, z).length() < 0.05:
 				var h := world.surface_block_y(x, z)
 				if world.get_block(x, h, z) == VoxelDefs.GRAVEL and world.get_block(x, h + 1, z) == VoxelDefs.AIR \
-						and world.water_dist[x + z * w] <= 4.0:
+						and world.wdist(x, z) <= 4.0:
 					bars += 1
 				continue
 			var top := _water_top(x, z)
@@ -1368,12 +1375,11 @@ func _test_world_details() -> void:
 		if e["type"] != "plant":
 			continue
 		var p: Vector3 = e["pos"]
-		var i := int(floor(p.x)) + int(floor(p.z)) * w
 		if marsh.has(e["species"]):
 			marsh[e["species"]] += 1
-			if world.water_dist[i] > WorldGenerator.MARSH_M + WorldGenerator.STREAM_HALF_WIDTH + 1.5:
+			if world.wdist(int(floor(p.x)), int(floor(p.z))) > WorldGenerator.MARSH_M + WorldGenerator.STREAM_HALF_WIDTH + 1.5:
 				far += 1
-		elif e["species"] == "cattail" and world.water_flow[i] == Vector2.ZERO:
+		elif e["species"] == "cattail" and world.flow_at(int(floor(p.x)), int(floor(p.z))) == Vector2.ZERO:
 			pond_cattails += 1
 	check(int(marsh["reeds"]) >= 10 and int(marsh["rushes"]) >= 10 and int(marsh["sphagnum"]) >= 10,
 		"marsh plants ring the ponds %s" % str(marsh))
@@ -1398,7 +1404,7 @@ func _test_world_details() -> void:
 		for x in range(8, w2 - 8, 3):
 			if _water_top(x, z) < 0:
 				continue
-			if world.water_flow[x + z * w2].length() > 0.3 and river_col.x < 0:
+			if world.flow_at(x, z).length() > 0.3 and river_col.x < 0:
 				river_col = Vector2i(x, z)
 			elif pond_col.x < 0 and UnsafeWater.is_unsafe(world, x, z):
 				pond_col = Vector2i(x, z)
@@ -1445,7 +1451,7 @@ func _test_water_world() -> void:
 	for z in range(40, world.size_blocks.z - 40, 2):
 		for x in range(20, w - 20, 2):
 			var top := _water_top(x, z)
-			if top < 0 or world.water_flow[x + z * w] != Vector2.ZERO:
+			if top < 0 or world.flow_at(x, z) != Vector2.ZERO:
 				continue
 			for d in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
 				var dv: Vector3i = d
@@ -1485,7 +1491,7 @@ func _test_water_world() -> void:
 		var sd := authority.to_save()
 		check(sd.has("flow") and sd.has("floated_until"), "pending water flow is saved")
 		# Natural air over lower water (a fall) never fills: only opened ground does.
-		var h0: int = world.heightmap[edge.x + edge.z * w]
+		var h0: int = world.gen_height(edge.x, edge.z)
 		check(not WaterFlow.feeds(world, Vector3i(edge.x, edge.y + 1, edge.z)) and h0 < edge.y,
 			"air over natural water never fills")
 	# Breath and drowning.
@@ -1529,7 +1535,7 @@ func _test_water_world() -> void:
 	for z in range(60, world.size_blocks.z - 60, 3):
 		for x in range(20, w - 20, 1):
 			var top := _water_top(x, z)
-			if top >= 0 and top - world.surface_block_y(x, z) >= 2 and world.water_flow[x + z * w].length() > 0.5:
+			if top >= 0 and top - world.surface_block_y(x, z) >= 2 and world.flow_at(x, z).length() > 0.5:
 				river = Vector3i(x, top, z)
 				break
 		if river.x >= 0:
@@ -1662,6 +1668,8 @@ func _test_save_load(site: Vector3i) -> void:
 	check(modified_after == modified_before, "same set of edited chunks (%d)" % modified_after)
 	var fresh := VoxelWorld.new()
 	fresh.generate(SEED, true)
+	fresh.fill_all()
+	world.fill_all()
 	var mismatch := 0
 	for i in world.chunks.size():
 		if not world.chunks[i].modified and world.chunks[i].blocks != fresh.chunks[i].blocks:
@@ -6782,7 +6790,7 @@ func _test_m41_coppice() -> void:
 	var maxd := 0.0
 	for e in wl:
 		var p: Vector3 = e["pos"]
-		var wd: float = world.water_dist[floori(p.x) + floori(p.z) * world.size_blocks.x]
+		var wd: float = world.wdist(floori(p.x), floori(p.z))
 		maxd = maxf(maxd, wd)
 		if wd > 6.5:
 			ok_bank = false
@@ -7269,7 +7277,7 @@ func _test_answered_trails(gs: Vector3i) -> void:
 	for k in authority.trails["wear"]:
 		if Trails.wear_at(authority, k) >= bare_w:
 			trail_cols += 1
-			if world.water_dist[k.x + k.y * world.size_blocks.x] <= 4.0:
+			if world.wdist(k.x, k.y) <= 4.0:
 				at_bank += 1
 	check(trail_cols > 200 and at_bank > 5, "game trails of bare earth run down to the water (%d columns, %d at the bank)" % [trail_cols, at_bank])
 	var again := Trails.seed_game_trails(authority)
@@ -7278,7 +7286,7 @@ func _test_answered_trails(gs: Vector3i) -> void:
 	var hare := Animals.make("hare", Vector3.ZERO)
 	var spot := Vector3.INF
 	for k in authority.trails["wear"]:
-		var wd := world.water_dist[k.x + k.y * world.size_blocks.x]
+		var wd := world.wdist(k.x, k.y)
 		if wd > 12.0 and wd < 20.0:
 			var p = Animals.land_spot(authority, k.x + 0.5, k.y + 0.5, float(world.surface_block_y(k.x, k.y) + 1))
 			if p != null:
@@ -9076,7 +9084,7 @@ func _test_answered_world() -> void:
 			by[g][1] += float(t["drainage"])
 			by[g][2] += 1
 			if str(g) == "grass":
-				var wd := world.water_dist[x + z * w]
+				var wd := world.wdist(x, z)
 				var acc: Array = damp_m if wd < 6.0 else (dry_m if wd > 40.0 else [])
 				if not acc.is_empty():
 					acc[0] += float(t["moisture"])
@@ -9110,10 +9118,10 @@ func _test_answered_grass() -> void:
 			if cv[i] > 200:
 				shaded[0] += d - base
 				shaded[1] += 1
-			elif cv[i] == 0 and world.water_dist[i] < 6.0:
+			elif cv[i] == 0 and world.wdist(x, z) < 6.0:
 				damp[0] += d - base
 				damp[1] += 1
-			elif cv[i] == 0 and world.water_dist[i] > 30.0:
+			elif cv[i] == 0 and world.wdist(x, z) > 30.0:
 				dry[0] += d - base
 				dry[1] += 1
 	check(shaded[1] > 50 and shaded[0] / shaded[1] < -0.3, "tall grass is much thinner under tree crowns (%.2f over %d columns)" % [shaded[0] / maxf(1, shaded[1]), shaded[1]])

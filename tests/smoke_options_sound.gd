@@ -193,21 +193,21 @@ static func _ambience(t) -> void:
 	var w: VoxelWorld = t.world
 	var spot := Vector2i(-1, -1)
 	var sx := w.size_blocks.x
-	for i in range(0, w.water_flow.size(), 7):
-		if w.water_flow[i].length() > 0.2 and w.water_dist[i] <= 0.5:
+	for i in range(0, sx * w.size_blocks.z, 7):
+		if w.flow_at(i % sx, i / sx).length() > 0.2 and w.wdist(i % sx, i / sx) <= 0.5:
 			spot = Vector2i(i % sx, i / sx)
 			break
 	t.check(spot.x >= 0, "found running water in the world")
 	var saved_pos: Vector3 = a.players[1]["pos"]
 	if spot.x >= 0:
-		var near := w.water_dist.size()
+		var near := 1 if w.has_column_data() else 0
 		var y := w.surface_block_y(spot.x + 3, spot.y)
 		t._stand(Vector3(spot.x + 3.5, y + 1, spot.y + 0.5))
 		var ctx := Ambience.context(a, 1)
 		t.check(float(ctx["stream_m"]) <= 6.0 and near > 0, "beside the river the context finds running water close by (%s m)" % str(ctx["stream_m"]))
 	var dry := Vector2i(-1, -1)
-	for i in range(0, w.water_dist.size(), 13):
-		if w.water_dist[i] > 60.0:
+	for i in range(0, sx * w.size_blocks.z, 13):
+		if w.wdist(i % sx, i / sx) > 60.0:
 			dry = Vector2i(i % sx, i / sx)
 			break
 	if dry.x >= 0:

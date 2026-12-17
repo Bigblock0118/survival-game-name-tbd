@@ -3,7 +3,7 @@ extends RefCounted
 ## Moving water and swimming (asked for by Block, first draft). Like walking,
 ## this only moves the player: it never changes the world, so it needs no
 ## authority request. The current comes from the generator's flow field
-## (`VoxelWorld.water_flow`): the river and streams run downhill, ponds are
+## (`VoxelWorld.flow_at`): the river and streams run downhill, ponds are
 ## still. Numbers: data/survival.json "water".
 
 
@@ -28,9 +28,9 @@ static func surface_at(world: VoxelWorld, pos: Vector3) -> float:
 static func current_at(world: VoxelWorld, pos: Vector3) -> Vector2:
 	var bx := floori(pos.x)
 	var bz := floori(pos.z)
-	if world.water_flow.is_empty() or bx < 0 or bz < 0 or bx >= world.size_blocks.x or bz >= world.size_blocks.z:
+	if not world.has_column_data():
 		return Vector2.ZERO
-	return world.water_flow[bx + bz * world.size_blocks.x]
+	return world.flow_at(bx, bz)
 
 
 ## Swim rather than walk: feet in water, and the chest under the surface or

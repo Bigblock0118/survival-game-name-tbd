@@ -15,6 +15,8 @@ const FLOW_MAX := 2.0             # m/s at the ends of the flow map's range
 
 var opaque_material: ShaderMaterial
 var water_material: ShaderMaterial
+## Chunk columns filled from the generator per frame at most (see _dispatch).
+const FILL_BUDGET := 2
 var _flow_seed := -1              # world seed the flow map was built for
 var view_distance := 160.0
 var upload_budget := 24          # meshes uploaded per frame
@@ -62,14 +64,23 @@ func refresh_flow() -> void:
 	var w := world.size_blocks.x
 	var d := world.size_blocks.z
 	_flow_seed = world.world_seed
-	if world.water_flow.size() != w * d:
+	if not world.has_column_data():
 		return
 	var bytes := PackedByteArray()
 	bytes.resize(w * d * 2)
-	for i in w * d:
-		var f: Vector2 = world.water_flow[i]
-		bytes[i * 2] = clampi(int(round((0.5 + f.x / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
-		bytes[i * 2 + 1] = clampi(int(round((0.5 + f.y / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
+	bytes.fill(128)   # still water where no column is loaded
+	for cc in world.columns:
+		var fl: PackedVector2Array = world.columns[cc][2]
+		var x0: int = cc.x * 16
+		var z0: int = cc.y * 16
+		if x0 < 0 or z0 < 0 or x0 >= w or z0 >= d:
+			continue
+		for lz in 16:
+			for lx in 16:
+				var f := fl[lx + lz * 16]
+				var i := ((x0 + lx) + (z0 + lz) * w) * 2
+				bytes[i] = clampi(int(round((0.5 + f.x / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
+				bytes[i + 1] = clampi(int(round((0.5 + f.y / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
 	var img := Image.create_from_data(w, d, false, Image.FORMAT_RG8, bytes)
 	water_material.set_shader_parameter("flow", ImageTexture.create_from_image(img))
 	water_material.set_shader_parameter("world_size", Vector2(w, d))
@@ -167,11 +178,19 @@ func _collect_dirty() -> void:
 
 func _dispatch() -> void:
 	var i := 0
+	var fills := 0
 	while i < _pending.size() and _in_flight.size() < max_in_flight:
 		var cc: Vector3i = _pending[i]
 		if _in_flight.has(cc):
 			i += 1
 			continue
+		# Filling a column from the generator costs a few ms: at most
+		# FILL_BUDGET a frame (always at least one chunk's worth).
+		var need := world.columns_to_fill(cc)
+		if need > 0 and fills > 0 and fills + need > FILL_BUDGET:
+			i += 1
+			continue
+		fills += need
 		_pending.remove_at(i)
 		if not world.chunk_needs_mesh(cc):
 			_set_mesh(cc, null)
@@ -287,6 +306,13 @@ func build_all_now() -> Dictionary:
 		stream_around(focus_node.global_position)
 	_collect_dirty()
 	var t0 := Time.get_ticks_usec()
+	# Fill the columns these chunks and their neighbours need on all threads
+	# first (the world fills a column's blocks only when first touched).
+	var cols := {}
+	for cc in _pending:
+		for d in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			cols[Vector2i(cc.x, cc.z) + d] = true
+	world.prefill(cols.keys())
 	var work: Array = []
 	for cc in _pending:
 		if world.chunk_needs_mesh(cc):

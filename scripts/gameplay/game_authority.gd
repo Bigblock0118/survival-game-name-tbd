@@ -37,6 +37,8 @@ var flow := {}             # Vector3i block -> game hour water flows into it (Wa
 var floated_until := -1.0  # game hour floating items were last stepped (FloatingItems)
 var _settle_accum := 0.0
 var _cure_accum := 0.0
+var _unload_accum := 0.0
+const UNLOAD_INTERVAL := 5.0   # seconds between drops of far untouched terrain
 var cured_until := -1.0    # game hour that curing has been applied up to
 ## ActiveArea: 64 m cell (Vector2i) -> `cure_total` when the curing pass last
 ## stepped it; `cure_total` is the game hours all curing passes have covered.
@@ -479,6 +481,13 @@ func tick(delta: float) -> void:
 		_cure_accum = 0.0
 		cure_now()
 	survive_now()
+	_unload_accum += delta
+	if _unload_accum >= UNLOAD_INTERVAL:
+		_unload_accum = 0.0
+		var pts: Array = []
+		for pid in players:
+			pts.append(players[pid]["pos"])
+		world.unload_far(pts)
 	WaterFlow.step(self)
 	FloatingItems.step_all(self)
 	Maps.step_live(self)

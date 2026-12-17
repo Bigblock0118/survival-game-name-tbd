@@ -33,13 +33,23 @@ var version := 0           # bumped on every edit (stale mesh results are droppe
 var non_air := 0           # blocks that are not AIR
 var opaque_full := 0       # full opaque blocks (not water, not subdivided)
 var blocks_shared := false # `blocks` is shared with other chunks: copy before writing
+## Not generated yet (world generation phase 2): `blocks` is the shared air
+## array until VoxelWorld fills the chunk's column from the generator, which
+## it does the first time anything reads or writes the column.
+var pending := false
 var _lookup := {}          # block state -> palette index, for entries past the identity prefix
 var _palette_shared := true
 
 
-func _init(c: Vector3i = Vector3i.ZERO) -> void:
+func _init(c: Vector3i = Vector3i.ZERO, shared_air := PackedByteArray()) -> void:
 	coord = c
-	blocks.resize(VoxelDefs.CHUNK_VOLUME)
+	if shared_air.is_empty():
+		blocks.resize(VoxelDefs.CHUNK_VOLUME)
+	else:
+		# A chunk waiting for the generator: share the world's air array.
+		blocks = shared_air
+		blocks_shared = true
+		pending = true
 	reset_palette(BlockRegistry.tables()["identity"])
 
 

@@ -335,6 +335,8 @@ func apply_graphics() -> void:
 	var shadows := bool(GameSettings.get_value("graphics", "shadows"))
 	renderer.set_view_distance(view)
 	views.set_view_distance(view)
+	# Untouched far terrain is dropped beyond what the renderer may still draw.
+	world.keep_m = maxf(VoxelWorld.KEEP_M, view + 160.0)
 	vp.msaa_3d = GameSettings.msaa_mode(int(GameSettings.get_value("graphics", "msaa")))
 	vp.scaling_3d_scale = float(GameSettings.get_value("graphics", "render_scale")) / 100.0
 	lighting.apply_graphics(view, shadows, float(GameSettings.get_value("graphics", "shadow_m")),
