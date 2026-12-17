@@ -20,6 +20,7 @@ desktop.ini
 # aider (local AI helper) working files; .aider.conf.yml is shared
 .aider.chat.history.md
 .aider.input.history
+.aider.llm.history
 .aider.tags.cache.v*/
 .aider.model.settings.yml
 .env

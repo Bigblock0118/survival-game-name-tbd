@@ -4,7 +4,9 @@
 # Always load the short project rules, read-only.
 read: [CONVENTIONS.md]
 
-# Pick your model on the command line or in ~/.aider.conf.yml, e.g.
+# No model here on purpose: aider reads ~/.aider.conf.yml first and this file
+# after it, so a model set here would override each developer's own choice.
+# Pick yours on the command line or in ~/.aider.conf.yml, e.g.
 #   aider --model ollama_chat/qwen2.5-coder:14b
 # model: ollama_chat/qwen2.5-coder:14b
 
@@ -12,10 +14,16 @@ read: [CONVENTIONS.md]
 auto-commits: false
 dirty-commits: false
 
-# Don't let aider add its own files to .gitignore (they're listed already).
+# Don't let aider add ".aider*" to .gitignore: that would hide this file too.
+# The working files are listed in .gitignore by name.
 gitignore: false
 
-# A smaller repo map suits small context windows.
+# There's no GDScript linter; the smoke test is the check.
+auto-lint: false
+analytics: false
+
+# A smaller repo map suits small context windows. (aider's map has no
+# GDScript tag query: it lists .gd files by name only, without functions.)
 map-tokens: 1024
 
 # GDScript isn't in aider's default linters; run the smoke test instead.

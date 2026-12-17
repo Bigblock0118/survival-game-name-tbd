@@ -14,6 +14,9 @@ Block). Setup: `docs/local_ai_aider.md`.
   its open questions; ask the person you're working with.
 - Record any decision you're given in `ROADMAP.md` as "(decided by Block)" or
   "(decided by Kyle)".
+- New open questions in `ROADMAP.md` are numbered: check `main` and every open
+  pull request for the highest number in use and pick a clearly higher one
+  (parallel branches have collided before).
 
 ## Architecture (never break these)
 
@@ -26,6 +29,10 @@ Block). Setup: `docs/local_ai_aider.md`.
 - State is keyed by id; entity ids are stable; timing uses game time
   (`a.clock.hours`), never real time; the save file is the truth.
 - Change the save format → bump `SaveSystem.VERSION`.
+- Co-op: a new `request_*` also needs its override in `ReplicaAuthority`
+  (`scripts/net/replica_authority.gd`) and an entry in its `FORWARDED`, or
+  clients can't use it. UI and player code use the local player's id
+  (`main.local_pid`, a panel's `pid`), never a literal `1`.
 - Numbers shown to the player go through `Units` (`Units.temp`, `mass`,
   `length`, `small`, `volume`), never a hard-coded "°C", "kg" or "m".
 - Game numbers live in `data/*.json`, validated at startup by `GameData`
