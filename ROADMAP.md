@@ -1080,4 +1080,4 @@ Raised by M5 rooms and shelter classes (the first draft uses the provisional ans
 
 Raised by the tree shape rework:
 
-91. **Thicker trunks (suggested by Kyle):** next to the reference photos the trunks look thin. A tree's `radius` (0.14–0.30 m) sets both its look and how many chops it takes, and sizes its stump and log, so making trunks thicker either changes felling work and saves (thicker for real: more chops, bigger stumps and logs, more raw timber) or only the look (stumps and logs then no longer match the standing tree). Kyle would like thicker trunks; which way, and how thick?
+91. **Thicker trunks (suggested by Kyle):** answered by Block (2026-12-17): **thicker for real**: trunk radius grows to about 0.2–0.45 m (from 0.14–0.30 m), so big trees take more chops, leave bigger stumps and logs and give more raw timber, and the look matches what felling leaves. This changes felling balance and needs a save version bump. Not built yet.
