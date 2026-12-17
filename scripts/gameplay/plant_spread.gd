@@ -52,7 +52,7 @@ static func seed_plants(a: GameAuthority, hours: float) -> int:
 	var parents: Array = []
 	for e in a.entities.of_type("plant"):
 		var sp: Dictionary = GameData.plant(e["species"]).get("spread", {})
-		if sp.is_empty() or Gathering.plant_picked(e) or not PlantGrowth.ready(e, a.clock.hours):
+		if sp.is_empty() or bool(e.get("crop", false)) or Gathering.plant_picked(e) or not PlantGrowth.ready(e, a.clock.hours):
 			continue
 		if not _near_player(a, e["pos"], near_m):
 			continue

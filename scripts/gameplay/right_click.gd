@@ -43,6 +43,8 @@ static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 		return true
 	if Embers.is_ember(item) or Traps.is_trap_item(item):
 		return true
+	if Farming.wants(a, item, target):
+		return true
 	if Sealing.is_pitch(item) and Sealing.wants(a, pid, target):
 		return true
 	if Smokehouses.wants_hang(a, item, target) or Lights.wants(a, item, target) or Clothing.wants_treat(a.inventory(pid), item, target):
@@ -62,6 +64,6 @@ static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 static func eats(a: GameAuthority, pid: int, item: String, target: Dictionary) -> bool:
 	if not Survival.is_food(item) or target_takes(a, target):
 		return false
-	if Lights.wants(a, item, target) or Clothing.wants_treat(a.inventory(pid), item, target):
+	if Lights.wants(a, item, target) or Clothing.wants_treat(a.inventory(pid), item, target) or Farming.wants(a, item, target):
 		return false
 	return not (item == "honeycomb" and Bees.wants_mead(a, pid, target))

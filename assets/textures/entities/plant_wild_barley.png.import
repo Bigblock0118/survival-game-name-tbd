@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b6i4irqwxm0rs"
+path="res://.godot/imported/plant_wild_barley.png-651bdfa9bbc38ed31863e03e4e17f124.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_wild_barley.png"
+dest_files=["res://.godot/imported/plant_wild_barley.png-651bdfa9bbc38ed31863e03e4e17f124.image"]
+
+[params]
+
