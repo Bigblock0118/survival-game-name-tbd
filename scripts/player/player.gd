@@ -127,7 +127,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			authority.request_quick_draw(player_id)
 			_tool_changed()
 		elif event.keycode == KEY_C:
-			_cycle_pitch()
+			if _holds_light():
+				authority.request_snuff(player_id)
+			else:
+				_cycle_pitch()
 		elif event.keycode == KEY_V:
 			flying = not flying
 			velocity = Vector3.ZERO
@@ -161,6 +164,15 @@ func _cycle_pitch() -> void:
 	_beam_pitch = order[(order.find(_beam_pitch) + 1) % order.size()]
 	_last_hl_key = ""
 	authority.feedback.emit(player_id, "Pitch: automatic (from where you click)." if _beam_pitch == "" else "Pitch: fixed at %s." % _beam_pitch.replace("_", ":"))
+
+
+## A torch or lamp in the hand or off-hand: C snuffs it (Lights).
+func _holds_light() -> bool:
+	var inv := authority.inventory(player_id)
+	for st in [Inventory.held(inv), Inventory.get_slot(inv, "offhand:0")]:
+		if st != null and Lights.is_light(str(st["item"])):
+			return true
+	return false
 
 
 ## A wall panel, door or shutter in hand: placed across the middle of its
@@ -272,9 +284,10 @@ func _is_loose_target() -> bool:
 func _process(delta: float) -> void:
 	var inv := authority.inventory(player_id)
 	var held = Inventory.held(inv)
-	feedback.set_tool(str(held["item"]) if held != null and Maps.is_map(str(held["item"])) else tool_id())
+	feedback.set_tool(str(held["item"]) if held != null and (Maps.is_map(str(held["item"])) or Lights.is_light(str(held["item"]))) else tool_id())
 	var off = Inventory.get_slot(inv, "offhand:0")
 	feedback.set_offhand("" if off == null else str(off["item"]))
+	feedback.set_lights(Lights.glow(authority, held), Lights.glow(authority, off))
 	_update_target()
 	_cooldown = maxf(0.0, _cooldown - delta)
 	var active: bool = input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \
@@ -417,7 +430,7 @@ func _place() -> void:
 	var st = Inventory.held(authority.inventory(player_id))
 	var at_type: String = entities.get_entity(target["id"]).get("type", "") if target.get("kind", "") == "entity" else ""
 	var at_fire: bool = at_type == "fire" or at_type == "woodpile"
-	if st != null and Survival.is_food(st["item"]) and not at_fire and not Clothing.wants_treat(authority.inventory(player_id), st["item"], target):
+	if st != null and Survival.is_food(st["item"]) and not at_fire and not Lights.wants(authority, st["item"], target) and not Clothing.wants_treat(authority.inventory(player_id), st["item"], target):
 		authority.request_eat(player_id, "")   # right-click food: eat one
 		return
 	if st != null and (Hunting.can_throw(st["item"]) or Hunting.can_shoot(st["item"])) and not at_fire:
@@ -428,17 +441,18 @@ func _place() -> void:
 			feedback.swing(0.4)
 			_last_hl_key = ""
 		return
-	if st == null or not (at_fire or Clothing.wants_treat(authority.inventory(player_id), st["item"], target) or Fires.is_tinder(st["item"]) or Woodpiles.starts_pile(st["item"]) or WaterContainers.holds_water(st["item"]) or Traps.is_trap_item(st["item"]) or ItemDefs.placeable(st["item"]) or Roofs.is_cover_item(st["item"]) \
+	if st == null or not (at_fire or Lights.wants(authority, st["item"], target) or Clothing.wants_treat(authority.inventory(player_id), st["item"], target) or Fires.is_tinder(st["item"]) or Woodpiles.starts_pile(st["item"]) or WaterContainers.holds_water(st["item"]) or Traps.is_trap_item(st["item"]) or ItemDefs.placeable(st["item"]) or Roofs.is_cover_item(st["item"]) \
 			or not GameData.recipes_for_input(st["item"]).is_empty()):
 		authority.feedback.emit(player_id, "Select a block, material, crafting stock or food on the hotbar (1-6) to use it.")
 		return
 	if Beams.is_run_item(st["item"]):
 		_place_run(st["item"])
 		return
-	var pt := target
+	var pt := target.duplicate()
 	if _takes_inset(str(st["item"])):
-		pt = target.duplicate()
 		pt["inset"] = _inset
+	if Input.is_key_pressed(KEY_SHIFT):
+		pt["lay"] = true   # clay or rubble: lay it down to craft with (Workpieces.wants)
 	var res := authority.request_place(player_id, "", pt)
 	if res.get("ok", false):
 		feedback.play("place", res["position"], -4.0)

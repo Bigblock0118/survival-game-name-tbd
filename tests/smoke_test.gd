@@ -129,9 +129,11 @@ func _run() -> void:
 	_test_roofs(_find_flat_site(300, 380))
 	_test_cellars(_find_flat_site(340, 140))
 	_test_smokehouses(_find_flat_site(380, 200))
+	load("res://tests/smoke_lights.gd").run(self, _find_flat_site(420, 220))
 	report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(site) + Vector3(40, 0, 40), 200)
 	_test_heavy_digging(site)
 	_test_async_remesh(site)
+	_test_answered_pouch()
 	_test_debug_time()
 	_test_answered_world()
 	_test_review_fixes()
@@ -8876,8 +8878,58 @@ func _test_smokehouses(site: Vector3i) -> void:
 		w.set_block(p.x, p.y, p.z, int(c[1]))
 
 
-## Answered grass questions (Block, 2026-12-17): Q21 overuse thins and kills
-## a stand, Q22 a sharp edge cuts more, Q24 grass by light and water.
+## Belt pouches (Block, Q45): bark and woven grass pouches before the leather
+## one, hung on a belt loop, holding small items.
+func _test_answered_pouch() -> void:
+	print("-- answered questions: belt pouches")
+	var slots := func(id: String) -> int: return int(GameData.item(id)["container"]["slots"])
+	for id in ["bark_pouch", "grass_pouch", "leather_pouch"]:
+		check(GameData.item(id).has("pouch") and GameData.recipe(id).get("output", "") == id and BlockTextures.icon(id) != null,
+			"%s is a pouch with a recipe and an icon" % id)
+	check(slots.call("leather_pouch") > slots.call("bark_pouch") and slots.call("bark_pouch") == slots.call("grass_pouch"),
+		"the leather pouch holds more than the early bark and grass pouches")
+	check(int(GameData.item("grass_pouch")["durability"]) < int(GameData.item("bark_pouch")["durability"])
+		and int(GameData.item("bark_pouch")["durability"]) < int(GameData.item("leather_pouch")["durability"]),
+		"grass pouches wear out first, then bark, then leather")
+	var inv := Inventory.create()
+	var bi := Inventory.WORN_SLOTS.find("belt")
+	inv["worn"][bi] = Quality.make_stack("cord_belt")
+	var pouch := Quality.make_stack("bark_pouch")
+	check(Inventory.refuse(inv, "belt:0", pouch) == "", "a pouch hangs on a belt loop")
+	inv["hotbar"][0] = pouch
+	check(Inventory.move(inv, "hotbar:0", "belt:1") == "" and Belt.pouch_slots(inv).size() == 2 and Inventory.valid_address(inv, "pouch:1")
+		and not Inventory.valid_address(inv, "pouch:2"), "a hung bark pouch gives two pouch slots")
+	check(Inventory.refuse(inv, "pouch:0", Quality.make_stack("billet")) != ""
+		and Inventory.refuse(inv, "pouch:0", Quality.make_stack("bark_basket")) != "", "raw timber and baskets don't fit in a pouch")
+	var flake := Quality.make_stack("chert_flake")
+	check(Inventory.refuse(inv, "pouch:0", flake) == "", "a flake fits in a pouch")
+	inv["hotbar"][1] = flake
+	check(Inventory.move(inv, "hotbar:1", "pouch:0") == "" and Inventory.get_slot(inv, "pouch:0")["item"] == "chert_flake"
+		and Belt.hangs(inv)[1]["contents"][0]["item"] == "chert_flake", "a flake moves into the pouch and travels with it")
+	check(Inventory.count_item(inv, "chert_flake") == 1, "what is in a pouch counts as carried (crafting can use it)")
+	var tinder := Quality.make_stack("tinder_bundle")
+	tinder["count"] = 3
+	check(Inventory.add(inv, tinder) == 3 and Inventory.get_slot(inv, "pouch:1") != null, "picked-up small things go into a free pouch slot when there is no basket")
+	check(Inventory.quick_move(inv, "pouch:1") == "" and Inventory.get_slot(inv, "pouch:1") == null, "shift-click takes things out of a pouch")
+	Belt.hangs(inv)[0] = Quality.make_stack("stone_knife")
+	var sel := Inventory.selected(inv)
+	inv["hotbar"][sel] = null
+	var drew_knife: bool = Belt.quick_draw(inv) == "" and inv["hotbar"][sel] != null and inv["hotbar"][sel]["item"] == "stone_knife"
+	check(drew_knife and Belt.quick_draw(inv) == "" and inv["hotbar"][sel] == null and Belt.hung_ids(inv) == ["stone_knife", "bark_pouch"],
+		"X draws tools but never the pouch (the second X hangs the knife back)")
+	var body := PlayerModel.build({"belt": "cord_belt", "hangs": ["", "bark_pouch"]})
+	check(body.has_node("hips/hang_1/tool"), "a hung pouch shows at the hip")
+	body.free()
+	# A pouch wears out while hung and spills what is in it.
+	var saved_p: Dictionary = authority.players[1].duplicate(true)
+	authority.players[1]["inv"] = inv
+	var n0: int = authority.entities.entities.size()
+	GearWear.step(authority, 1, 2000.0, 1.0)
+	check(Belt.pouch_slots(authority.inventory(1)).is_empty() and authority.entities.entities.size() > n0,
+		"a worn-out bark pouch falls apart and spills the flake")
+	for k in saved_p:
+		authority.players[1][k] = saved_p[k]
+	authority.inventory_changed.emit(1)
 func _test_answered_world() -> void:
 	print("-- answered questions: thicker trunks, soil traits")
 	# Q91: generated trunks are 0.2-0.45 m in radius, and a thick log bucks
@@ -8932,6 +8984,8 @@ func _test_answered_world() -> void:
 	check(Soil.traits(world, -1, 0).is_empty(), "no soil traits outside the world")
 
 
+## Answered grass questions (Block, 2026-12-17): Q21 overuse thins and kills
+## a stand, Q22 a sharp edge cuts more, Q24 grass by light and water.
 func _test_answered_grass() -> void:
 	print("-- answered questions: grass overuse, cutting tools, light and water")
 	# Q24: thinner under generated tree crowns, thicker on open damp ground.

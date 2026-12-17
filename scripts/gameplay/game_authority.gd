@@ -455,6 +455,7 @@ func cure_now() -> void:
 		cured_until = clock.hours
 	Gathering.cure_all(self, clock.hours - cured_until)
 	Embers.burn_out_carried(self)
+	Lights.burn_out(self)
 	Sealing.leak_carried(self, clock.hours - cured_until)
 	PlantSpread.step(self)
 	Trails.fade(self)
@@ -575,6 +576,8 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return Traps.interact(self, pid, int(target["id"]), e)
 				"beehive":
 					return Bees.interact(self, pid, int(target["id"]), e)
+				Lights.PLACED:
+					return Lights.take(self, pid, int(target["id"]), e)
 			if Bees.has_hive(e):
 				return Bees.gather(self, pid, int(target["id"]), e)
 			if Embers.fungus_left(e) > 0:
@@ -628,6 +631,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Roofs.lay(self, pid, addr, item, target)
 	if Smokehouses.wants_hang(self, item, target):
 		return Smokehouses.hang(self, pid, addr, target)
+	if Lights.wants(self, item, target):
+		return Lights.use(self, pid, addr, target)
 	if target.get("kind", "") == "entity":
 		var fe := entities.get_entity(int(target["id"]))
 		if fe.get("type", "") == "fire":
@@ -684,7 +689,7 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Fires.lay_new(self, pid, addr, target)
 	if Survival.is_food(item):
 		return request_eat(pid, addr)
-	if not GameData.recipes_for_input(item).is_empty():
+	if Workpieces.wants(item, target):
 		return Workpieces.place(self, pid, addr, target)
 	if target.get("kind", "") != "voxel":
 		return _fail(pid, "Aim at the ground or a block face.")
@@ -748,6 +753,14 @@ func request_select(pid: int, index: int) -> Dictionary:
 	inv["sel"] = posmod(index, Inventory.hotbar_size(inv))
 	inventory_changed.emit(pid)
 	return {"ok": true, "action": "select", "sel": inv["sel"]}
+
+
+## C with a lit torch or lamp in hand (or the off-hand): snuff it, keeping
+## what is left (Lights; Block, question 15).
+func request_snuff(pid: int) -> Dictionary:
+	if not players.has(pid):
+		return _fail(pid, "")
+	return Lights.snuff(self, pid)
 
 
 ## F: swap the held hotbar item with the off-hand (Hands).

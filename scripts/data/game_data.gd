@@ -635,6 +635,20 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 		errors.append("items.json beetle_grubs: in_logs needs max >= 1 and chances of at least 0")
 	if float(items.get("amadou", {}).get("ember", {}).get("hours", 0.0)) <= 0.0:
 		errors.append("items.json amadou: ember hours must be above 0")
+	for iid in items:
+		var lc: Dictionary = items[iid].get("light", {})
+		if lc.is_empty():
+			continue
+		if not str(lc.get("kind", "")) in ["torch", "lamp"] or float(lc.get("range_m", 0.0)) <= 0.0 or float(lc.get("energy", 0.0)) <= 0.0 or float(lc.get("burn_h", -1.0)) < 0.0:
+			errors.append("items.json %s: light needs kind torch|lamp, range_m and energy above 0, burn_h >= 0" % iid)
+		if str(lc.get("kind", "")) == "torch" and float(lc.get("burn_h", 0.0)) <= 0.0:
+			errors.append("items.json %s: a torch's burn_h must be above 0" % iid)
+		if str(lc.get("kind", "")) == "lamp":
+			if float(lc.get("fuel_h", 0.0)) <= 0.0 or float(lc.get("fuel_max_h", 0.0)) < float(lc.get("fuel_h", 0.0)):
+				errors.append("items.json %s: a lamp needs fuel_h above 0 and fuel_max_h >= fuel_h" % iid)
+			for f in lc.get("fuels", []):
+				if not items.has(str(f)):
+					errors.append("items.json %s: lamp fuel '%s' is not an item" % [iid, f])
 	if int(fr.get("rack_max", 0)) < 1:
 		errors.append("fire.json: rack_max must be at least 1")
 	for k in ["rack_food_sun_mult", "rack_food_fire_mult", "rack_food_spoil_mult"]:

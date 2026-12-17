@@ -107,25 +107,40 @@ static func light(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Stri
 		Inventory.remove(inv, addr, 1)
 		a.inventory_changed.emit(pid)
 		return a._fail(pid, "The amadou has burned out.")
-	match str(e["stage"]):
-		"tinder", "kindling", "fuel":
-			return a._fail(pid, "It's already burning. Amadou keeps its ember for laid tinder.")
-		"embers":
-			return a._fail(pid, "It's still glowing: put dry kindling or fuel on it to bring it back.")
-	if (e.get("tinder", {}) as Dictionary).is_empty():
-		return a._fail(pid, "Put a tinder bundle on it first (right-click with tinder), then the ember.")
-	if Fires.choked(e):
-		return a._fail(pid, "The pit is choked with ash: clear it with a wooden spade first.")
+	var why := refuse_kindle(e, "Amadou keeps its ember for laid tinder.")
+	if why != "":
+		return a._fail(pid, why)
 	Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
+	var ev := kindle(a, id, e)
+	a.feedback.emit(pid, "You press the smouldering amadou into the tinder and blow it into flame.%s" % (
+		"  The kindling catches." if ev.has("kindling") else "  Put dry kindling (sticks) on it quickly, before the tinder burns out."))
+	return {"ok": true, "action": "ember_light", "id": id, "position": e["pos"], "lit": true}
+
+
+## Why laid tinder can't be lit by an ember or a flame (amadou, a lit torch
+## or lamp: Lights), or "".
+static func refuse_kindle(e: Dictionary, burning_text: String) -> String:
+	match str(e["stage"]):
+		"tinder", "kindling", "fuel":
+			return "It's already burning. " + burning_text
+		"embers":
+			return "It's still glowing: put dry kindling or fuel on it to bring it back."
+	if (e.get("tinder", {}) as Dictionary).is_empty():
+		return "Put a tinder bundle on it first (right-click with tinder), then the flame."
+	if Fires.choked(e):
+		return "The pit is choked with ash: clear it with a wooden spade first."
+	return ""
+
+
+## Light the laid tinder (checked by refuse_kindle). Returns Fires._catch's events.
+static func kindle(a: GameAuthority, id: int, e: Dictionary) -> Dictionary:
 	e["drill"] = 0
 	e["tinder"] = {}
 	Fires._set_stage(e, "tinder")
 	var ev := Fires._catch(e)
 	a.entities.changed(id)
-	a.feedback.emit(pid, "You press the smouldering amadou into the tinder and blow it into flame.%s" % (
-		"  The kindling catches." if ev.has("kindling") else "  Put dry kindling (sticks) on it quickly, before the tinder burns out."))
-	return {"ok": true, "action": "ember_light", "id": id, "position": e["pos"], "lit": true}
+	return ev
 
 
 ## Smouldering amadou anywhere but a fire.

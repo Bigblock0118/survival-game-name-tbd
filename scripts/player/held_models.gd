@@ -27,6 +27,9 @@ const SHELL := ["detail.stone", Color(0.22, 0.24, 0.3), Color(0.3, 0.33, 0.42)]
 const NACRE := ["detail.soft", Color(0.8, 0.8, 0.84), Color(1.0, 1.0, 1.08)]
 const SINEW := ["detail.fibre", Color(0.78, 0.7, 0.56), Color(1.0, 0.92, 0.76)]
 const GREEN_WOOD := ["surface.wood", Color(0.5, 0.58, 0.34), Color(0.72, 0.82, 0.56)]
+const TALLOW := ["detail.soft", Color(0.84, 0.78, 0.6), Color(0.95, 0.9, 0.72)]
+const FAT := ["detail.soft", Color(0.9, 0.86, 0.7), Color(1.0, 0.96, 0.8)]
+const LIMESTONE := ["surface.stone", Color(0.76, 0.72, 0.64), Color(1.05, 1.02, 0.95)]
 const ANTLER := ["detail.soft", Color(0.7, 0.62, 0.48), Color(0.8, 0.7, 0.54)]
 const TUSK := ["detail.soft", Color(0.9, 0.86, 0.74), Color(1.0, 0.96, 0.84)]
 
@@ -36,7 +39,8 @@ static func has_model(tool_id: String) -> bool:
 		"hammerstone", "stone_hand_axe", "hafted_stone_axe", "stone_knife", "tongs", "fire_drill", "bow_drill",
 		"wooden_mallet", "club", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush",
 		"stone_tipped_spear", "bow", "spear_thrower", "bone_awl", "bone_needle", "pressure_flaker",
-		"chert_flake", "mussel_shell", "pyrite", "antler_hammer", "harpoon", "tusk_scraper"]
+		"chert_flake", "mussel_shell", "pyrite", "antler_hammer", "harpoon", "tusk_scraper",
+		"bark_torch", "pitch_torch", "tallow_torch", "fat_lamp"]
 
 
 ## The model for tool_id, or null when it has none.
@@ -370,6 +374,55 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 			seg(t, bow[0], sp + Vector3(-0.009, 0.0, 0), 0.0018, 0.0018, mat.call(CORD), 4)
 			seg(t, sp + Vector3(0.009, 0.0, 0), bow[6], 0.0018, 0.0018, mat.call(CORD), 4)
 			lash(t, sp, Vector3.UP, 0.0095, 0.006, 1, mat.call(CORD))
+		"bark_torch", "pitch_torch", "tallow_torch":
+			# A stick with its head wrapped: a cone of rolled bark pinched in a
+			# split end, or a cross-split head wound with bark or fibre and
+			# worked with pitch or tallow. "flame_at" marks where it burns.
+			seg(t, Vector3(0, -0.24, 0), Vector3(0, 0.26, 0), 0.016, 0.017, mat.call(WOOD))
+			var flame_y := 0.42
+			match tool_id:
+				"bark_torch":
+					seg(t, Vector3(0, 0.18, 0), Vector3(0, 0.4, 0), 0.02, 0.045, mat.call(BIRCH), 10)
+					lash(t, Vector3(0, 0.2, 0), Vector3.UP, 0.022, 0.01, 2, mat.call(CORD))
+				"pitch_torch":
+					seg(t, Vector3(0, 0.24, 0), Vector3(0, 0.39, 0), 0.03, 0.034, mat.call(PITCH), 10)
+					pitch_blob(t, Vector3(0, 0.39, 0), 0.03, mat.call(PITCH))
+				"tallow_torch":
+					seg(t, Vector3(0, 0.24, 0), Vector3(0, 0.39, 0), 0.03, 0.033, mat.call(TALLOW), 10)
+					lash(t, Vector3(0, 0.28, 0), Vector3.UP, 0.032, 0.008, 3, mat.call(CORD))
+					flame_y = 0.4
+			var fa := Node3D.new()
+			fa.name = "flame_at"
+			fa.position = Vector3(0, flame_y, 0)
+			t.add_child(fa)
+		"fat_lamp":
+			# A pecked limestone bowl held flat, fat in the hollow and a wick
+			# resting on the rim.
+			t.rotation_degrees = Vector3(-8, 0, 0)
+			var bowl := MeshInstance3D.new()
+			var bm := CylinderMesh.new()
+			bm.top_radius = 0.065
+			bm.bottom_radius = 0.05
+			bm.height = 0.045
+			bm.radial_segments = 12
+			bowl.mesh = bm
+			bowl.material_override = mat.call(LIMESTONE)
+			t.add_child(bowl)
+			var fat := MeshInstance3D.new()
+			var fm := CylinderMesh.new()
+			fm.top_radius = 0.05
+			fm.bottom_radius = 0.05
+			fm.height = 0.004
+			fm.radial_segments = 12
+			fat.mesh = fm
+			fat.material_override = mat.call(FAT)
+			fat.position.y = 0.022
+			t.add_child(fat)
+			seg(t, Vector3(-0.01, 0.024, 0), Vector3(0.048, 0.034, 0), 0.004, 0.004, mat.call(CORD), 5)
+			var fa := Node3D.new()
+			fa.name = "flame_at"
+			fa.position = Vector3(0.05, 0.036, 0)
+			t.add_child(fa)
 	return t
 
 

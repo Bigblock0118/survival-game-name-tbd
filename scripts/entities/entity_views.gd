@@ -653,6 +653,8 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			wood = _trap_mesh(e, root, mi, mat)
 		"beehive":
 			wood = _hive_mesh(e, root, mi, mat)
+		"light":
+			_light_mesh(e, root)
 	mi.material_override = wood if wood != null else mat
 	root.add_child(mi)
 	add_child(root)
@@ -1438,6 +1440,19 @@ static func _stick_between(a: Vector3, b: Vector3, r: float, m: Material) -> Mes
 	var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
 	mi.transform = Transform3D(Basis(x, y, x.cross(y)), (a + b) * 0.5)
 	return mi
+
+
+## A torch pushed into the ground (upright, its foot sunk a little) or a fat
+## lamp set down, with its flame and light when lit (Lights, LightViews).
+func _light_mesh(e: Dictionary, root: Node3D) -> void:
+	var st: Dictionary = e["stack"]
+	var model := HeldModels.build(str(st["item"]), PlayerModel.material)
+	if model == null:
+		return
+	model.rotation = Vector3.ZERO
+	model.position.y = 0.16 if Lights.is_torch(str(st["item"])) else 0.022
+	root.add_child(model)
+	LightViews.set_lit(LightViews.anchor(model), Lights.glow_of(st))
 
 
 ## Material for fire_flame.gdshader: kind 0 flame, 1 smoke, 2 glowing coals.
