@@ -143,5 +143,6 @@ Two people work on this repository, each possibly with their own Claude session.
   - stop for review.
   - If the user asks for a zip, build it in `dist/`, which is git-ignored (exclude `.godot/` and `dist/`).
 - **Don't expand scope unasked.** Raise open design decisions with the person you're working with instead of picking for them.
+- **Local AI models (asked for by Block):** Claude Code can also run on a local Ollama model (Block uses `gemma4:12b`), started with `run_claude_local.bat` / `.sh` (setup in `docs/local_ai.md`). The launcher points the model at `CONVENTIONS.md`, a short copy of these rules sized for a small model. When you change a rule here (Engine and code, Architecture, Workflow), update `CONVENTIONS.md` in the same pull request.
 - Ask before rendering screenshots; prefer headless checks.
 - Minimum spec target is an RTX 2060 with 16 GB RAM; keep performance in mind.
