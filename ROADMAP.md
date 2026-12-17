@@ -832,7 +832,7 @@ Block's brief: make the path from nothing to fire, then shelter, readable in the
   - A lit fire and a shelter are remembered for the session once reached. H hides the shown hint; the Esc menu's "Hints" button turns them all off and on (on again shows the hidden ones). Both are player settings in `user://settings.cfg`, not in the save.
   - Hints read only the local player's inventory, held item, target, nearby fires and structure class, so each co-op player sees their own; nothing goes through the authority.
   - **"Leads to" line (`GuideBook.leads_to`):** under each recipe in the craft panel, one quiet line: what the output does in the world (raw timber, birch bark, fire, loose earth), fire for tinder and fuel, what a building part makes (shelter walls, a roof frame, a roof, a smokehouse), then the recipes that take it, then the recipes its tool actions can work. Recipes in the field guide's first-day walkthrough (plus tinder and the fire drill) come first; at most three, then "and more".
-- **Not built:** the goals list (priority 3). Block said only if hints and "Leads to" are not enough; see question 120.
+- **Not built:** the goals list (priority 3). Block said only if hints and "Leads to" are not enough; see question 135.
 
 #### Co-op for the playtest (asked for by Block, 2026-12-16)
 
@@ -1175,8 +1175,8 @@ Raised by M5 roofs:
 
 Raised by the M6 progression hints:
 
-120. **Goals list:** the hints and "Leads to" lines are built; Block's brief keeps a small collapsible goals list (for example "Make a hafted tool, Keep a fire going through the night, Build an enclosed shelter") for only if those two aren't enough. Build it after the next playtest, or not at all? Suggested: wait for the playtest.
-121. **Hint keys and memory:** H hides a hint and the Esc menu turns hints off (suggested, not decided). Hidden hints are remembered in the player's settings file, so a new world doesn't show them again. Keep it so, or remember them per save?
+135. **Goals list:** the hints and "Leads to" lines are built; Block's brief keeps a small collapsible goals list (for example "Make a hafted tool, Keep a fire going through the night, Build an enclosed shelter") for only if those two aren't enough. Build it after the next playtest, or not at all? Suggested: wait for the playtest.
+136. **Hint keys and memory:** H hides a hint and the Esc menu turns hints off (suggested, not decided). Hidden hints are remembered in the player's settings file, so a new world doesn't show them again. Keep it so, or remember them per save?
 
 Raised by M5 cellars and smokehouses:
 
