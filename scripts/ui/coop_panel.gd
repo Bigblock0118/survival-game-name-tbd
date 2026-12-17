@@ -71,7 +71,7 @@ func setup(n: NetSession, launch: Dictionary) -> void:
 	_who.add_theme_font_size_override("font_size", 13)
 	box.add_child(_who)
 	var hint := Label.new()
-	hint.text = "Joining loads the host's world (your solo game is not saved first: F5 before you join).\nThe host's game is the save: it autosaves every 5 minutes with everyone in it.\nEsc closes"
+	hint.text = "Joining loads the host's world (your solo game is not saved first: F5 before you join).\nThe host's game is the save: it autosaves with everyone in it (Options → Gameplay sets how often).\nEsc closes"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.modulate = Color(1, 1, 1, 0.65)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

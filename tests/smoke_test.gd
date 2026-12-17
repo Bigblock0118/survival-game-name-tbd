@@ -124,6 +124,7 @@ func _run() -> void:
 	_test_block_storage(_find_flat_site(90, 200))
 	_test_shapes(_find_flat_site(120, 230))
 	_test_walls(_find_flat_site(150, 260))
+	load("res://tests/smoke_m5_stakes.gd").run(self, _find_flat_site(170, 280))
 	_test_rooms(_find_flat_site(200, 300))
 	_test_beams(_find_flat_site(260, 330))
 	_test_answered_trails(_find_flat_site(420, 300))
@@ -143,6 +144,7 @@ func _run() -> void:
 	_test_answered_grass()
 	_test_answered_crafting(_find_flat_site(400, 100))
 	_test_coop(_find_flat_site(380, 380))
+	load("res://tests/smoke_options_sound.gd").run(self)
 	report["memory_static_mb"] = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 	print("")
 	print("== Measurements ==")

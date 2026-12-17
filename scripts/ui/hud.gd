@@ -34,7 +34,7 @@ Inventory   Tab: drag to move, Ctrl+drag moves one,
             Shift+click sends hotbar <-> basket, right-click splits
 Guide       G: field guide (recipes, materials, how things work)
 Hints       a note under the crosshair says what the next early step
-            could be; H hides it, Esc menu turns hints off and on
+            could be; H hides it, Esc → Options → Gameplay turns them off
 Units       Esc menu: metric (°C, kg, m) or US (°F, lb, ft)
 Co-op       Esc menu → Co-op...: host this game, or join one by
             address (port 7777); the host saves for everyone
@@ -123,8 +123,6 @@ var _target_sub: Label
 var _actions: VBoxContainer
 var _actions_key := ""
 var _target_title := ""
-var hints: ProgressHints   # set by main; the Esc menu's Hints button turns them on and off
-var _hints_btn: Button
 var _hint_row: HBoxContainer
 var _hint: Label
 var _progress: ProgressBar
@@ -168,6 +166,9 @@ var _help_label: Label
 var _help_page := -1         # -1 = closed
 var _sleep_shade: ColorRect
 var _sleep_label: Label
+var _paused := false
+var _captions: Label   # sound captions (GameSettings accessibility)
+var options: OptionsPanel
 
 
 func _ready() -> void:
@@ -196,6 +197,9 @@ func _init() -> void:
 	_perf.position = Vector2(-420, 12)
 	_perf.size = Vector2(404, 400)
 	_perf.visible = false
+	_captions = _label(_root, 13)
+	_captions.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_captions.visible = false
 	_build_help()
 	_loading = _label(_root, 28)
 	_loading.set_anchors_preset(Control.PRESET_CENTER)
@@ -518,30 +522,17 @@ func _build_pause() -> void:
 			_world_pause_btn.visible = false
 			box.add_child(_world_pause_btn)
 		if pair[0] == "Resume":
-			# Player setting, kept in user://settings.cfg (see Units).
-			var u := Button.new()
-			u.text = "Units: " + Units.setting_name()
-			u.pressed.connect(func():
-				Units.toggle()
-				u.text = "Units: " + Units.setting_name())
-			box.add_child(u)
-			# HUD and panel size (Block, Q43), also a player setting.
-			var hs := Button.new()
-			hs.text = "HUD size: " + UiScale.setting_name()
-			hs.pressed.connect(func():
-				UiScale.set_value(UiScale.next_step())
-				UiScale.apply(get_tree().root if is_inside_tree() else null)
-				hs.text = "HUD size: " + UiScale.setting_name())
-			box.add_child(hs)
-			# Next-step hints (ProgressHints), a player setting too.
-			_hints_btn = Button.new()
-			_hints_btn.pressed.connect(func():
-				if hints != null:
-					hints.set_enabled(not hints.enabled)
-				_hints_btn.text = _hints_label())
-			box.add_child(_hints_btn)
+			# Graphics, sound, accessibility (units, HUD size) and gameplay
+			# options, kept in user://settings.cfg (GameSettings).
+			var ob := Button.new()
+			ob.text = "Options..."
+			ob.pressed.connect(open_options)
+			box.add_child(ob)
 	_pause.visible = false
 	_root.add_child(_pause)
+	options = OptionsPanel.new()
+	options.closed.connect(func(): _pause.visible = _paused)
+	_root.add_child(options)
 
 
 # --- per frame ---------------------------------------------------------------
@@ -566,6 +557,8 @@ func _process(delta: float) -> void:
 	_vitals_panel.position = Vector2(14, _clock_panel.position.y + _clock_panel.size.y + 6.0)
 	_msg_box.size = _msg_box.get_combined_minimum_size()
 	_msg_box.position = Vector2(14, _bottom.position.y - _msg_box.size.y - 16.0)
+	_captions.size = _captions.get_combined_minimum_size()
+	_captions.position = Vector2(vs.x - _captions.size.x - 14.0, _bottom.position.y - _captions.size.y - 16.0)
 	# The held item stays readable; it brightens for a moment when it changes.
 	_held_time = maxf(0.0, _held_time - delta)
 	# The held item's name and use show when it changes, then fade out (the
@@ -577,6 +570,7 @@ func _process(delta: float) -> void:
 func message(text: String, seconds := 4.0) -> void:
 	if text == "":
 		return
+	seconds *= GameSettings.message_mult()
 	# The same message again while it is still showing stacks ("x3").
 	if not _messages.is_empty() and _messages[-1][2] == text:
 		var last: Array = _messages[-1]
@@ -645,13 +639,31 @@ func set_perf(text: String) -> void:
 	_perf.text = text
 
 
-func _hints_label() -> String:
-	return "Hints: " + ("on" if hints == null or hints.enabled else "off")
-
-
 func set_paused(p: bool) -> void:
-	_hints_btn.text = _hints_label()
+	_paused = p
 	_pause.visible = p
+	if not p:
+		options.visible = false
+
+
+## Esc → Options...: the options panel takes the pause menu's place.
+func open_options() -> void:
+	_pause.visible = false
+	options.open()
+
+
+func options_open() -> bool:
+	return options.visible
+
+
+## Sound captions (accessibility): what can be heard ("" hides them).
+func set_captions(text: String) -> void:
+	_captions.text = "Sounds: " + text if text != "" else ""
+	_captions.visible = text != ""
+
+
+func captions_text() -> String:
+	return _captions.text if _captions.visible else ""
 
 
 ## Co-op: `hosting` shows the host's "Pause for everyone" button; `note` is

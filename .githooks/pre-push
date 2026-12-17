@@ -1,0 +1,55 @@
+#!/bin/sh
+# Guardrail for pushes (turned on by run_claude_local, or by hand with
+# `git config core.hooksPath .githooks`). See docs/local_ai.md.
+# 1. Never push to main: every change reaches main through a pull request.
+# 2. Run the smoke test on the commit being pushed; refuse if it fails.
+# A person who has checked a refused push can override with --no-verify.
+
+zero=0000000000000000000000000000000000000000
+tested=""
+while read -r lref lsha rref rsha; do
+	case "$rref" in
+		refs/heads/main|refs/heads/master)
+			echo "pre-push: refused. Never push to main; push your branch and open a pull request."
+			exit 1
+			;;
+	esac
+	[ "$lsha" = "$zero" ] && continue   # deleting a remote branch
+	[ -n "$tested" ] && continue
+	tested="$lsha"
+done
+[ -z "$tested" ] && exit 0
+
+if [ "$tested" != "$(git rev-parse HEAD)" ]; then
+	echo "pre-push: refused. The smoke test runs on the checked-out commit; check out the branch you're pushing first."
+	exit 1
+fi
+if ! git diff --quiet HEAD -- 2>/dev/null; then
+	echo "pre-push: refused. You have uncommitted changes, so the smoke test wouldn't test what you push."
+	echo "  Commit or stash them first."
+	exit 1
+fi
+
+godot="${GODOT:-}"
+if [ -z "$godot" ]; then
+	for g in godot godot.exe godot4 Godot_v4.8-stable_win64_console.exe Godot_v4.8-stable_linux.x86_64; do
+		if command -v "$g" >/dev/null 2>&1; then godot="$g"; break; fi
+	done
+fi
+if [ -z "$godot" ]; then
+	echo "pre-push: refused. Godot 4.8 isn't on PATH, so the smoke test can't run."
+	echo "  Put it on PATH as godot (docs/local_ai.md step 1), or set GODOT to its path."
+	exit 1
+fi
+
+echo "pre-push: running the smoke test (a few minutes)..."
+log="$(git rev-parse --git-dir)/smoke-prepush.log"
+"$godot" --headless --path . --import >/dev/null 2>&1
+"$godot" --headless --path . -s res://tests/smoke_test.gd >"$log" 2>&1
+if ! grep -qE "^== [0-9]+ passed, 0 failed ==" "$log" || grep -q "SCRIPT ERROR" "$log"; then
+	echo "pre-push: refused. The smoke test failed. Last lines of $log:"
+	tail -n 25 "$log"
+	exit 1
+fi
+grep -E "^== [0-9]+ passed" "$log"
+exit 0

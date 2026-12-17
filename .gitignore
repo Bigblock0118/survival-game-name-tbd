@@ -13,6 +13,7 @@ export_credentials.cfg
 Thumbs.db
 desktop.ini
 *.tmp
+*.log
 *.swp
 .vscode/
 .idea/

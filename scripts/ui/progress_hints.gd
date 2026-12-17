@@ -12,8 +12,9 @@ extends RefCounted
 ## the player has reached, so skipping a step (finding chert before a digging
 ## stick) never leaves an old hint behind. "fire" and "shelter" are sticky
 ## once reached this session. H hides the shown hint (kept in
-## user://settings.cfg with the other player settings); the Esc menu turns
-## hints off and on (turning them on again shows the hidden ones again).
+## user://settings.cfg with the other player settings); Esc → Options →
+## Gameplay → "Next-step hints" turns them off and on (GameSettings
+## "gameplay/hints"; turning them on again shows the hidden ones again).
 
 const SECTION := "hints"
 const STEPS := ["sticks", "digging_stick", "hammerstone", "chert", "edge", "tinder", "timber", "drill", "fire", "shelter"]
@@ -24,7 +25,6 @@ const SHELTERED := ["shelter", "solid_shelter"]
 const WALL_PIECES := ["wattle_panel", "bark_panel", "hurdle_door", "plank_door", "plank_shutter"]
 const COMPASS := ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"]
 
-var enabled := true
 var dismissed := {}          # step id -> true (hidden with H)
 var reached := {}            # sticky steps reached this session ("fire", "shelter")
 var persist := true          # tests pass false so the settings file is left alone
@@ -36,7 +36,6 @@ func _init(load_settings := true) -> void:
 		return
 	var cf := ConfigFile.new()
 	if cf.load(Units.SETTINGS_PATH) == OK:
-		enabled = bool(cf.get_value(SECTION, "enabled", true))
 		for id in cf.get_value(SECTION, "dismissed", []):
 			dismissed[str(id)] = true
 
@@ -222,7 +221,7 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 ## {"id", "text"} of the hint to show now, or {} (hints off, all steps done,
 ## or the next step's hint hidden with H).
 func hint(f: Dictionary) -> Dictionary:
-	if not enabled:
+	if not on():
 		return {}
 	var done := done_steps(f)
 	for s in reached:
@@ -250,11 +249,14 @@ func dismiss(step: String) -> void:
 	_save()
 
 
-## Esc menu: hints on or off. Turning them on shows hidden ones again.
-func set_enabled(on: bool) -> void:
-	enabled = on
-	if on:
-		dismissed.clear()
+## The Options setting (Gameplay → "Next-step hints").
+static func on() -> bool:
+	return bool(GameSettings.get_value("gameplay", "hints"))
+
+
+## Turning hints on again in Options shows the hidden ones again.
+func show_hidden() -> void:
+	dismissed.clear()
 	_save()
 
 
@@ -263,6 +265,5 @@ func _save() -> void:
 		return
 	var cf := ConfigFile.new()
 	cf.load(Units.SETTINGS_PATH)
-	cf.set_value(SECTION, "enabled", enabled)
 	cf.set_value(SECTION, "dismissed", dismissed.keys())
 	cf.save(Units.SETTINGS_PATH)

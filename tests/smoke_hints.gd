@@ -66,9 +66,10 @@ static func _instance(t) -> void:
 	h.dismiss("digging_stick")
 	t.check(h.hint(_f({"stick": 1})).is_empty(), "H hides that step's hint")
 	t.check(h.hint(_f({"digging_stick_basic": 1}))["id"] == "hammerstone", "the next step's hint still shows")
-	h.set_enabled(false)
-	t.check(h.hint(_f({})).is_empty(), "hints off: none shown")
-	h.set_enabled(true)
+	GameSettings.set_value("gameplay", "hints", false, false)
+	t.check(h.hint(_f({})).is_empty(), "hints off in Options: none shown")
+	GameSettings.set_value("gameplay", "hints", true, false)
+	h.show_hidden()
 	t.check(h.hint(_f({"stick": 1}))["id"] == "digging_stick", "turning hints on again shows hidden ones again")
 	t.check(str(h.hint(_f({}, {"fire": true}))["id"]).begins_with("shelter"), "a fire nearby moves the hint to shelter")
 	t.check(str(h.hint(_f({}))["id"]).begins_with("shelter"), "lighting a fire is remembered after walking away from it")
@@ -156,7 +157,7 @@ static func _hud(t) -> void:
 	hud.set_hint("")
 	hud.set_target("", "", [])
 	t.check(not hud._target_box.visible, "no target and no hint: the box hides")
-	t.check(HUD.HELP.contains("H hides"), "F1 help names the H key")
+	t.check(HUD.HELP.contains("H hides") and not GameSettings.option("gameplay", "hints").is_empty(), "F1 help names the H key; Options has the hints switch")
 	hud.queue_free()
 
 
