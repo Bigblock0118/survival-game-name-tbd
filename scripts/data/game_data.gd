@@ -42,7 +42,7 @@ const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"
 const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage", "water", "shelter"]
 const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush", "stitch", "flake", "shoot", "till", "hew"]
 const CRAFT_TOOLS := ["", "knap", "carve", "chop", "drive", "scrape", "brush", "stitch", "flake", "hew"]
-const RECIPE_KINDS := ["pattern", "steps", "repair", "weave"]
+const RECIPE_KINDS := ["pattern", "steps", "repair", "weave", "coil"]
 
 const META := "survival_game_data"
 
@@ -1139,7 +1139,9 @@ static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors:
 			errors.append("%s: part source '%s' is neither input nor an item the recipe uses" % [w, src])
 	if r["kind"] == "weave":
 		errors.append_array(Weaving.validate(w, r))
-	if r["kind"] != "pattern" and r["kind"] != "weave" and not r.has("stages") and int(r.get("hits", 0)) < 1:
+	if r["kind"] == "coil":
+		errors.append_array(Coiling.validate(w, r))
+	if r["kind"] != "pattern" and r["kind"] != "weave" and r["kind"] != "coil" and not r.has("stages") and int(r.get("hits", 0)) < 1:
 		errors.append("%s: steps and repair recipes need hits >= 1" % w)
 	for k in r.get("also", {}):
 		if not (db["items"] as Dictionary).has(k) or int(r["also"][k]) < 1:

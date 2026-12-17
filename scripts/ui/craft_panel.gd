@@ -39,6 +39,7 @@ var _cooldown := 0.0
 
 const LEGEND_PATTERN := "Dashed gold line: the outline to keep; shaded stock outside it comes off.  Dark cracks: flaws.\nAmber / red tint: a fracture there could cost part of the outline."
 const LEGEND_WEAVE := "Left click: weft over the crossing.  Right click: under.  Work the lit row.\nFaint marks show the pattern; red: a wrong crossing."
+const LEGEND_COIL := "Build from the base up.  Left click a cell in the lit row: lay that coil out to it.  Right click: smooth it into the coil below.\nDashed line: the wall's outline.  Red: an uneven coil.  A dark line: a weak seam, still to smooth in."
 
 
 func setup(a: GameAuthority) -> void:
@@ -165,11 +166,13 @@ func refresh() -> void:
 		b.text = ("> " if e["recipe"] == rid else "   ") + r["name"]
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.disabled = (started and e["recipe"] != rid) or (r["kind"] == "repair" and not worn)
-		var first: Dictionary = r if r["kind"] == "pattern" or r["kind"] == "weave" else Crafting.stages(r)[0]
+		var first: Dictionary = r if r["kind"] == "pattern" or r["kind"] == "weave" or r["kind"] == "coil" else Crafting.stages(r)[0]
 		b.tooltip_text = "%s  ·  %s" % ["knapping/carving grid" if r["kind"] == "pattern" else "%d steps, first: %s" % [
 			Crafting.stages(r).size(), str(first["verb"]).to_lower()], Crafting.tool_word(first)]
 		if r["kind"] == "weave":
 			b.tooltip_text = "weaving grid: %d crossings, left click over, right click under" % Weaving.total(r)
+		if r["kind"] == "coil":
+			b.tooltip_text = "coil building: %d coils, left click lays each, right click smooths it in" % Coiling.total(r)
 		if r["kind"] == "repair" and not worn:
 			b.tooltip_text = "Still sharp: nothing to re-edge yet."
 		b.pressed.connect(_on_choose.bind(rid))
@@ -188,12 +191,13 @@ func refresh() -> void:
 	_take.text = "Abandon it" if started else "Pick it back up"
 	var r2 := Crafting.recipe_of(e)
 	var weave := Weaving.is_weave(r2)
-	var pattern: bool = r2.get("kind", "") == "pattern" or weave
+	var coil := Coiling.is_coil(r2)
+	var pattern: bool = r2.get("kind", "") == "pattern" or weave or coil
 	_grid.visible = pattern
 	_cell_info.visible = pattern
 	_legend.visible = pattern
-	_legend.text = LEGEND_WEAVE if weave else LEGEND_PATTERN
-	_place_row.visible = pattern and not weave and not started
+	_legend.text = LEGEND_COIL if coil else (LEGEND_WEAVE if weave else LEGEND_PATTERN)
+	_place_row.visible = pattern and not weave and not coil and not started
 	if _place_row.visible:
 		for op in _place_btns:
 			(_place_btns[op] as Button).disabled = not Crafting.can_orient(e, op)
@@ -210,7 +214,7 @@ func refresh() -> void:
 		return
 	var work: Dictionary = r2 if pattern else Crafting.current_stage(e)
 	if Crafting.tool_ok(work, ht[0]):
-		lines.append("%.2f s per %s" % [Crafting.strike_seconds(work, ht[0], ht[1]), "crossing" if weave else ("strike" if pattern else "swing")])
+		lines.append("%.2f s per %s" % [Crafting.strike_seconds(work, ht[0], ht[1]), "coil" if coil else ("crossing" if weave else ("strike" if pattern else "swing"))])
 	else:
 		lines.append("Select %s on the hotbar (1-6)." % Crafting.tool_word(work))
 	var kind := Skills.kind_of(r2)
@@ -248,6 +252,9 @@ func _update_cell_info() -> void:
 	var e := workpiece()
 	var i := _grid.hover
 	if e.is_empty() or not _grid.visible:
+		return
+	if Coiling.is_coil(Crafting.recipe_of(e)):
+		_cell_info.text = Coiling.hover_text(e, i) if i >= 0 else "Hover over a cell in the lit row to see the coil it would lay."
 		return
 	if i < 0 or i >= (e.get("grid", "") as String).length():
 		_cell_info.text = "Hover over a cell to see what striking it risks."
@@ -303,16 +310,21 @@ func _process(delta: float) -> void:
 	if not _grid.chips.is_empty():
 		_grid.chips = CraftLook.step_chips(_grid.chips, delta)
 		_grid.queue_redraw()
-	if _grid.held and _cooldown <= 0.0 and _grid.hover >= 0 and not Weaving.is_weave(Crafting.recipe_of(workpiece())):
+	if _grid.held and _cooldown <= 0.0 and _grid.hover >= 0 and not Weaving.is_weave(Crafting.recipe_of(workpiece())) \
+			and not Coiling.is_coil(Crafting.recipe_of(workpiece())):
 		strike(_grid.hover)
 
 
 ## Weaving: one crossing over (left click) or under (right click).
 func weave(cell: int, over: bool) -> void:
 	var e := workpiece()
-	if e.is_empty() or _cooldown > 0.0 or Weaving.refuse(e, cell) != "":
+	if e.is_empty() or _cooldown > 0.0:
 		return
 	var r := Crafting.recipe_of(e)
+	if (Coiling.refuse(e, cell, over) if Coiling.is_coil(r) else Weaving.refuse(e, cell)) != "":
+		if Coiling.is_coil(r):
+			_cell_info.text = Coiling.refuse(e, cell, over)
+		return
 	var ht := authority.held_tool(pid)
 	var res := authority.request_craft_weave(pid, wp_id, cell, over)
 	if res.get("reason", "") == "rate":
@@ -328,7 +340,7 @@ func strike(cell: int) -> void:
 	var e := workpiece()
 	if e.is_empty() or _cooldown > 0.0:
 		return
-	if Weaving.is_weave(Crafting.recipe_of(e)):
+	if Weaving.is_weave(Crafting.recipe_of(e)) or Coiling.is_coil(Crafting.recipe_of(e)):
 		weave(cell, true)
 		return
 	if Crafting.refuse_strike(e, cell) != "":
@@ -395,7 +407,7 @@ class CraftGrid extends Control:
 		if event is InputEventMouseMotion:
 			_set_hover(_cell_at(event.position))
 		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed \
-				and Weaving.is_weave(Crafting.recipe_of(panel.workpiece())):
+				and (Weaving.is_weave(Crafting.recipe_of(panel.workpiece())) or Coiling.is_coil(Crafting.recipe_of(panel.workpiece()))):
 			_set_hover(_cell_at(event.position))
 			panel.weave(hover, false)
 			accept_event()
@@ -415,6 +427,9 @@ class CraftGrid extends Control:
 		var r := Crafting.recipe_of(e)
 		if Weaving.is_weave(r):
 			_draw_weave(e, r)
+			return
+		if Coiling.is_coil(r):
+			_draw_coil(e, r)
 			return
 		if e.is_empty() or r.is_empty() or r["kind"] != "pattern":
 			return
@@ -498,6 +513,49 @@ class CraftGrid extends Control:
 						draw_rect(rect, Color(0.9, 0.2, 0.15, 0.4))
 				if i == hover and ch == " " and y == row:
 					draw_rect(rect.grow(1), Color(1, 1, 1, 0.95), false, 2.0)
+
+	## Coil building: the wall's outline dashed, each laid coil a rounded roll
+	## of clay across the row (red cells where it is off the outline), a dark
+	## line under a coil not yet smoothed in, the row to build lit, and a ghost
+	## of the coil the hovered cell would lay.
+	func _draw_coil(e: Dictionary, r: Dictionary) -> void:
+		var col := EntityViews.item_color(e["src"])
+		var w := int(e["w"])
+		var h := int(e["h"])
+		var mid := w / 2
+		var laid: Array = e.get("laid", [])
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.045, 0.04, 0.85))
+		var n := laid.size()
+		if n < h:
+			var ry := Coiling.row_of(e, n)
+			draw_rect(Rect2(0, ry * CELL, w * CELL, CELL), Color(1, 0.92, 0.55, 0.1))
+		for k in h:   # the outline, as dashed edges of each row's target
+			var y := Coiling.row_of(e, k)
+			var half := Coiling.target_half(r, k)
+			for x in [mid - half, mid + half - 1]:
+				var rect := Rect2(x * CELL + 2, y * CELL + 2, CELL - 4, CELL - 4)
+				for d in 4:
+					draw_line(rect.position + Vector2(d * 8, 0), rect.position + Vector2(d * 8 + 4, 0), Color(0.95, 0.8, 0.35, 0.7), 1.5)
+					draw_line(rect.position + Vector2(d * 8, rect.size.y), rect.position + Vector2(d * 8 + 4, rect.size.y), Color(0.95, 0.8, 0.35, 0.7), 1.5)
+		for k in n:
+			var y := Coiling.row_of(e, k)
+			var half := int(laid[k])
+			var want := Coiling.target_half(r, k)
+			var roll := Rect2((mid - half) * CELL + 2, y * CELL + 5, half * 2 * CELL - 4, CELL - 10)
+			draw_rect(roll, col)
+			draw_rect(Rect2(roll.position, Vector2(roll.size.x, roll.size.y * 0.35)), col.lightened(0.15))
+			draw_rect(Rect2(roll.position + Vector2(0, roll.size.y * 0.75), Vector2(roll.size.x, roll.size.y * 0.25)), col.darkened(0.2))
+			if half != want:
+				for x in range(mini(half, want), maxi(half, want)):
+					for sx in [mid + x, mid - x - 1]:
+						draw_rect(Rect2(sx * CELL + 1, y * CELL + 1, CELL - 2, CELL - 2), Color(0.9, 0.2, 0.15, 0.4))
+			if Coiling.needs_join(e, k):
+				draw_line(Vector2(roll.position.x, y * CELL + CELL - 2), Vector2(roll.end.x, y * CELL + CELL - 2), Color(0.08, 0.05, 0.04, 0.95), 3.0)
+		if hover >= 0 and n < h and Coiling.refuse(e, hover, true) == "":
+			var gh := Coiling.half_at(e, hover)
+			var gy := Coiling.row_of(e, n)
+			draw_rect(Rect2((mid - gh) * CELL + 2, gy * CELL + 5, gh * 2 * CELL - 4, CELL - 10), Color(col, 0.45))
+			draw_rect(Rect2((mid - gh) * CELL + 2, gy * CELL + 5, gh * 2 * CELL - 4, CELL - 10), Color(1, 1, 1, 0.9), false, 2.0)
 
 	## A dark crack across the cell, so flaws read at a glance.
 	func _draw_flaw(rect: Rect2) -> void:

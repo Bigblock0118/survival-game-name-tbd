@@ -25,7 +25,10 @@ static func leaks(st: Dictionary) -> bool:
 static func leak(st: Dictionary, hours: float) -> bool:
 	if hours <= 0.0 or not leaks(st) or float(st.get("water_l", 0.0)) <= 0.0:
 		return false
-	var left := float(st["water_l"]) - leak_rate(st["item"]) * hours
+	var rate := leak_rate(st["item"])
+	if bool(st.get("burnished", false)):
+		rate *= float(Pottery.cfg().get("burnish_leak_mult", 1.0))   # burnished clay seeps less
+	var left := float(st["water_l"]) - rate * hours
 	if left <= 0.0001:
 		st.erase("water_l")
 	else:

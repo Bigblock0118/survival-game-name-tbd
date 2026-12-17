@@ -16,6 +16,8 @@ static func cfg() -> Dictionary:
 static func kind_of(r: Dictionary) -> String:
 	if r.get("kind", "") == "weave":
 		return "weave"
+	if r.has("skill"):
+		return str(r["skill"])   # a kind of work named outright (coil-built pottery: "pottery")
 	var t := str(r.get("tool", ""))
 	match t:
 		"brush", "stitch":
