@@ -27,6 +27,10 @@ const MARSH_M := 6.0             # marsh plants grow this far beyond a pond's ed
 const OUTCROP_CENTER := Vector2(176, 160)
 const OUTCROPS: Array[Vector2] = [Vector2(176, 160), Vector2(460, 90), Vector2(96, 455), Vector2(452, 392)]
 const OUTCROP_RADIUS := 30.0
+## Share of bank and gravel-bar cobbles that are chert nodules washed down
+## from the hills instead of hammerstones (M6 playtest: chert was hard to
+## find, as it lay only on the limestone outcrops far from spawn).
+const BANK_CHERT := 0.2
 ## Streams: [side the source is on (-1 west, 1 east), z at the source, phase].
 const STREAMS := [[-1, 96.0, 0.0], [-1, 372.0, 2.1], [1, 236.0, 4.2]]
 
@@ -700,6 +704,12 @@ func _place_scatter(n: Dictionary, trees: Array) -> Array:
 				continue
 			var mat := "limestone" if hash3(key + salt, 43, side, seed) < 0.3 else "granite"
 			var cond := "weathered" if hash3(key + salt, 44, side, seed) < 0.3 else "sound"
+			if hash3(key + salt, 49, side, seed) < BANK_CHERT:
+				# Chert washed out of the limestone hills: river-worn, so
+				# more often weathered or flawed than hill nodules.
+				var hc := hash3(key + salt, 54, side, seed)
+				out.append(_item(Gathering.stack_of("chert_nodule", "chert", "flawed" if hc < 0.25 else ("weathered" if hc < 0.6 else "sound")), g))
+				continue
 			out.append(_item(Gathering.stack_of("hammerstone", mat, cond), g))
 	# Cobbles pile up on the gravel bars at the fords.
 	for fi in _fords.size():
@@ -712,6 +722,9 @@ func _place_scatter(n: Dictionary, trees: Array) -> Array:
 			if g == Vector3.INF:
 				continue
 			var mat := "limestone" if hash3(fi, 48, j, seed) < 0.3 else "granite"
+			if hash3(fi, 49, j, seed) < BANK_CHERT:
+				out.append(_item(Gathering.stack_of("chert_nodule", "chert", "weathered"), g))
+				continue
 			out.append(_item(Gathering.stack_of("hammerstone", mat, "sound"), g))
 	var outcrop: FastNoiseLite = n["outcrop"]
 	_outcrop_noise = outcrop

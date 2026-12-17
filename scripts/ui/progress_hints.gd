@@ -146,7 +146,8 @@ static func text_for(step: String, f: Dictionary) -> String:
 			var oc := nearest_outcrop(pos)
 			if oc.distance_to(Vector2(pos.x, pos.z)) <= WorldGenerator.OUTCROP_RADIUS:
 				return "Chert nodules lie among the stones of this limestone hill."
-			return "Chert nodules lie on the pale limestone hill to the %s." % direction_word(pos, oc)
+			# Some wash down among the bank cobbles too (WorldGenerator.BANK_CHERT).
+			return "Chert turns up among stream cobbles, and lies on the limestone hill to the %s." % direction_word(pos, oc)
 		"edge":
 			return "A chert nodule laid on stone and struck with a hammerstone gives sharp flakes."
 		"tinder":

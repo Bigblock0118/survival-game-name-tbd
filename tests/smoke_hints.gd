@@ -37,7 +37,7 @@ static func _ladder(t) -> void:
 	t.check(_next(_f({"digging_stick_improvised": 1})) == "hammerstone"
 		and ProgressHints.text_for("hammerstone", _f({})).contains("stream"), "a digging stick: hammerstones along the streams")
 	var hs := {"digging_stick_improvised": 1, "hammerstone": 1}
-	t.check(_next(_f(hs)) == "chert", "a hammerstone: chert next")
+	t.check(_next(_f(hs)) == "chert" and ProgressHints.text_for("chert", _f(hs)).contains("stream"), "a hammerstone: chert next, by the streams or on the hill")
 	t.check(ProgressHints.text_for("chert", _f(hs)).ends_with("east."),
 		"from the spawn the chert hint points (south-)east, to the nearest limestone hill (%s)" % ProgressHints.text_for("chert", _f(hs)))
 	var oc: Vector2 = WorldGenerator.OUTCROPS[0]
@@ -92,10 +92,11 @@ static func _world_facts(t) -> void:
 				near_water += 1
 		elif e["item"] == "chert_nodule":
 			nodules += 1
-			if ProgressHints.nearest_outcrop(p).distance_to(Vector2(p.x, p.z)) <= WorldGenerator.OUTCROP_RADIUS * 1.5:
+			if ProgressHints.nearest_outcrop(p).distance_to(Vector2(p.x, p.z)) <= WorldGenerator.OUTCROP_RADIUS * 1.5 \
+					or w.water_dist[int(p.x) + int(p.z) * w.size_blocks.x] <= 6.0:
 				near_hill += 1
 	t.check(stones > 20 and near_water >= stones * 0.98, "generated hammerstones lie by water (%d of %d)" % [near_water, stones])
-	t.check(nodules > 20 and near_hill == nodules, "every generated chert nodule lies on a limestone hill (%d of %d)" % [near_hill, nodules])
+	t.check(nodules > 20 and near_hill == nodules, "every generated chert nodule lies on a limestone hill or by water (%d of %d)" % [near_hill, nodules])
 
 
 static func _from_authority(t) -> void:

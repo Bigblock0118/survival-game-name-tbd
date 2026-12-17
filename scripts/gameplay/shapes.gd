@@ -36,14 +36,24 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 	if Beams.is_run_state(ItemDefs.places_shape(item)):
 		return Beams.place(a, pid, addr, item, target)
 	var world := a.world
-	if target.get("kind", "") != "voxel":
-		return a._fail(pid, "Aim at the ground or a block face.")
-	var b := GameAuthority.block_of(target["micro"] + target["normal"])
+	var driven := str(GameData.item(item).get("drive_in", "")) != ""
+	var b: Vector3i
+	if target.get("kind", "") == "water" and driven:
+		b = bed_block(world, GameAuthority.block_of(target["micro"]))
+	elif target.get("kind", "") != "voxel":
+		return a._fail(pid, "Aim at the ground or a block face." if target.get("kind", "") != "water" \
+			else "%s can't stand in water." % ItemDefs.item_name(item))
+	else:
+		b = GameAuthority.block_of(target["micro"] + target["normal"])
 	if not world.in_bounds_block(b.x, b.y, b.z):
 		return a._fail(pid, "Out of bounds.")
 	var cur := world.get_block(b.x, b.y, b.z)
+	# Pieces driven in on stakes (pen hurdles) stand in water too, on the
+	# bed of a stream or pond: the wattle of a fish weir (M5 leftovers).
+	if cur == VoxelDefs.WATER and driven:
+		cur = VoxelDefs.AIR
 	if cur == VoxelDefs.WATER:
-		return a._fail(pid, "Can't place that in water yet.")
+		return a._fail(pid, "%s can't stand in water." % ItemDefs.item_name(item))
 	if cur != VoxelDefs.AIR:
 		return a._fail(pid, "%s needs a clear %s space." % [ItemDefs.item_name(item), Units.length(1.0, 0)])
 	var center := Vector3(b) + Vector3(0.5, 0.5, 0.5)
@@ -77,6 +87,15 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 		world.set_block(b.x, b.y + 1, b.z, partner_state(s))
 	world.set_block_data(b, DATA_KEY, one, a.clock.hours)
 	return {"ok": true, "action": "place", "block": b, "position": center, "shape": s}
+
+
+## The lowest water block in the column under the water block `b` (the
+## one on the bed), for pieces driven into a stream bed.
+static func bed_block(world: VoxelWorld, b: Vector3i) -> Vector3i:
+	var out := b
+	while out.y > 0 and world.get_block(out.x, out.y - 1, out.z) == VoxelDefs.WATER:
+		out.y -= 1
+	return out
 
 
 ## The state of shape type `first` (its first state) turned to face along

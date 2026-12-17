@@ -199,9 +199,19 @@ static func entity_variants(key: String) -> int:
 
 
 ## The inventory icon for an item, or null to draw the placeholder.
-## (load() keeps its own cache, so this is cheap to call every redraw.)
+## Loaded textures are kept here: load()'s cache holds no reference, so a
+## texture used only inside _draw() was freed as soon as _draw() returned
+## and the slot showed a white square (M6 playtest bug).
 static func icon(item_id: String) -> Texture2D:
-	var p: String = _db()["icons"].get(item_id, "")
+	var db := _db()
+	if not db.has("icon_tex"):
+		db["icon_tex"] = {}
+	var cache: Dictionary = db["icon_tex"]
+	if cache.has(item_id):
+		return cache[item_id]
+	var p: String = db["icons"].get(item_id, "")
 	if p == "":
 		return null
-	return load(p) as Texture2D
+	var tex := load(p) as Texture2D
+	cache[item_id] = tex
+	return tex
