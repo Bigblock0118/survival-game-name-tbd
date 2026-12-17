@@ -211,7 +211,7 @@ static func _leads_to(t) -> void:
 		"sharp flakes lead to birch bark and a digging stick (%s)" % lf)
 	t.check(GuideBook.leads_to("hand_axe").contains("raw timber"), "a hand axe leads to raw timber")
 	t.check(GuideBook.leads_to("tinder_from_grass") == "Leads to: fire", "tinder leads to fire")
-	t.check(GuideBook.leads_to("axe_head") == "Leads to: hafted stone axe", "an axe head leads to the hafted axe")
+	t.check(GuideBook.leads_to("axe_head") == "Leads to: hafted stone axe, ground axe head", "an axe head leads to the hafted axe, then grinding it (%s)" % GuideBook.leads_to("axe_head"))
 	var bad := []
 	for rid in GameData.recipes():
 		var l := GuideBook.leads_to(rid)

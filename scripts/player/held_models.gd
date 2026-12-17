@@ -59,11 +59,11 @@ const CHERT_RED := Color(1.14, 0.97, 0.9)
 
 static func has_model(tool_id: String) -> bool:
 	return MapModels.has_model(tool_id) or PACK.has(tool_id) or tool_id in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "wooden_hoe",
-		"hammerstone", "stone_hand_axe", "hafted_stone_axe", "stone_knife", "tongs", "fire_drill", "bow_drill",
+		"hammerstone", "stone_hand_axe", "hafted_stone_axe", "hafted_ground_axe", "hafted_stone_adze", "stone_knife", "tongs", "fire_drill", "bow_drill",
 		"wooden_mallet", "club", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush",
 		"stone_tipped_spear", "bow", "spear_thrower", "bone_awl", "bone_needle", "pressure_flaker",
 		"chert_flake", "mussel_shell", "pyrite", "antler_hammer", "harpoon", "tusk_scraper", "incisor_chisel",
-		"bark_torch", "pitch_torch", "tallow_torch", "fat_lamp"]
+		"bark_torch", "pitch_torch", "tallow_torch", "mullein_torch", "fat_lamp"]
 
 
 ## The model for tool_id, or null when it has none.
@@ -172,6 +172,31 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 			lash(t, Vector3(0, 0.42, 0), Vector3.UP, 0.02, 0.03, 4, mat.call(CORD))
 			lash(t, Vector3(0, 0.36, 0), Vector3(0, 1, 1).normalized(), 0.028, 0.012, 2, mat.call(CORD))
 			lash(t, Vector3(0, 0.36, 0), Vector3(0, 1, -1).normalized(), 0.028, 0.012, 2, mat.call(CORD))
+		"hafted_ground_axe":
+			t.rotation_degrees = Vector3(-30, 55, 0)
+			# A ground and polished head (smooth faces, no flake scars) through
+			# the haft, lashed above and below it (M5 leftovers).
+			seg(t, Vector3(0, -0.28, 0), Vector3(0, 0.46, 0), 0.02, 0.018, mat.call(PEELED), 10)
+			var gh := MeshInstance3D.new()
+			gh.mesh = lens(teardrop(0.21, 0.095, true), 0.04, false, 29)
+			gh.material_override = mat.call(CHERT)
+			gh.transform = Transform3D(Basis(Vector3.UP, Vector3.FORWARD, Vector3.LEFT), Vector3(0, 0.37, -0.06))
+			t.add_child(gh)
+			lash(t, Vector3(0, 0.31, 0), Vector3.UP, 0.022, 0.035, 5, mat.call(CORD))
+			lash(t, Vector3(0, 0.43, 0), Vector3.UP, 0.021, 0.03, 4, mat.call(CORD))
+		"hafted_stone_adze":
+			t.rotation_degrees = Vector3(-30, 55, 0)
+			# A knee haft: the handle and a short foot bent forward, the ground
+			# blade lashed along the foot with its edge across the handle's line.
+			seg(t, Vector3(0, -0.28, 0), Vector3(0, 0.36, 0), 0.02, 0.019, mat.call(PEELED), 10)
+			seg(t, Vector3(0, 0.36, 0), Vector3(0, 0.40, -0.12), 0.024, 0.022, mat.call(PEELED), 10)
+			var ah := MeshInstance3D.new()
+			ah.mesh = lens(teardrop(0.15, 0.06, true), 0.03, false, 31)
+			ah.material_override = mat.call(CHERT)
+			# Outline length down-forward along the foot, flat faces up and down.
+			ah.transform = Transform3D(Basis(Vector3.RIGHT, Vector3(0, -0.45, -1).normalized(), Vector3(0, 1, -0.45).normalized()), Vector3(0, 0.37, -0.17))
+			t.add_child(ah)
+			lash(t, Vector3(0, 0.39, -0.08), Vector3(0, 0.3, -1).normalized(), 0.03, 0.04, 5, mat.call(CORD))
 		"stone_knife":
 			# A sharp flake set in a wooden handle, bound and glued.
 			t.rotation_degrees = Vector3(-60, 0, 0)
@@ -428,7 +453,7 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 			seg(t, bow[0], sp + Vector3(-0.009, 0.0, 0), 0.0018, 0.0018, mat.call(CORD), 4)
 			seg(t, sp + Vector3(0.009, 0.0, 0), bow[6], 0.0018, 0.0018, mat.call(CORD), 4)
 			lash(t, sp, Vector3.UP, 0.0095, 0.006, 1, mat.call(CORD))
-		"bark_torch", "pitch_torch", "tallow_torch":
+		"bark_torch", "pitch_torch", "tallow_torch", "mullein_torch":
 			# A stick with its head wrapped: a cone of rolled bark pinched in a
 			# split end, or a cross-split head wound with bark or fibre and
 			# worked with pitch or tallow. "flame_at" marks where it burns.
@@ -441,6 +466,10 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 				"pitch_torch":
 					seg(t, Vector3(0, 0.24, 0), Vector3(0, 0.39, 0), 0.03, 0.034, mat.call(PITCH), 10)
 					pitch_blob(t, Vector3(0, 0.39, 0), 0.03, mat.call(PITCH))
+				"mullein_torch":
+					# A dried mullein stalk (no stick): the knobbly seed spike dipped in fat.
+					seg(t, Vector3(0, 0.2, 0), Vector3(0, 0.44, 0), 0.022, 0.016, mat.call(TALLOW), 8)
+					flame_y = 0.45
 				"tallow_torch":
 					seg(t, Vector3(0, 0.24, 0), Vector3(0, 0.39, 0), 0.03, 0.033, mat.call(TALLOW), 10)
 					lash(t, Vector3(0, 0.28, 0), Vector3.UP, 0.032, 0.008, 3, mat.call(CORD))
