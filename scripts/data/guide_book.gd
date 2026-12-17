@@ -424,8 +424,17 @@ static func auto(name: String) -> String:
 				Skills.fracture_mult(100.0), Skills.mistake_mult(100.0), Skills.quality_mod(100.0)])
 		"climate":
 			var c := Survival.cfg("climate")
-			lines.append("Coldest about [b]%s[/b] around %s, warmest about [b]%s[/b] around %s. Evenings cool slowly; mornings warm up faster." % [
+			lines.append("On the first day it is coldest at about [b]%s[/b] around %s and warmest at about [b]%s[/b] around %s. Evenings cool slowly; mornings warm up faster." % [
 				Units.temp(float(c["night_min_c"])), _clock(float(c["coldest_hour"])), Units.temp(float(c["day_max_c"])), _clock(float(c["warmest_hour"]))])
+		"seasons":
+			var cal := Calendar.cfg()
+			lines.append("A year has four seasons of [b]%d game days[/b], spring first; each season has three months (early, mid and late) of about %d days. The game starts in early spring." % [
+				int(cal["season_days"]), roundi(Calendar.month_days())])
+			var parts := PackedStringArray()
+			for i in 4:
+				var mid := (float(i) * Calendar.season_days() + Calendar.season_days() * 0.5 - float(cal["start_day"])) * 24.0
+				parts.append("%s about %s, days of %d hours" % [Calendar.season_name(mid), Units.temp(Climate.seasonal_mean_c(mid), 0), roundi(Calendar.day_length_h(mid))])
+			lines.append("Mid-season averages: " + "; ".join(parts) + ".")
 		"comfort":
 			var b := Survival.cfg("body")
 			var dressed := float(b["comfort_c"]) + Clothing.comfort_shift(Inventory.starting_clothes(), 0.0)

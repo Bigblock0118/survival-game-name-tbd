@@ -58,6 +58,7 @@ func setup(w: VoxelWorld, e: EntityManager, c: GameClock) -> void:
 	world.log_edits = true
 	warmth_sources["fire"] = func(pid: int) -> float: return Fires.warmth_for(self, pid)
 	warmth_sources["shelter"] = func(pid: int) -> float: return Shelters.warmth_for(self, pid)
+	warmth_sources["wind"] = func(pid: int) -> float: return Weather.wind_chill_for(self, pid)
 
 
 func add_player(id: int, pos: Vector3) -> void:

@@ -47,6 +47,7 @@ var _uniform := {}                       # block state -> shared PackedByteArray
 
 func generate(p_seed: int, threaded := true) -> void:
 	world_seed = p_seed
+	Climate.set_seed(p_seed)   # the weather follows the world seed
 	chunks.clear()
 	for cy in size_chunks.y:
 		for cz in size_chunks.z:

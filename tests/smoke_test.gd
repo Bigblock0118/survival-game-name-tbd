@@ -143,6 +143,7 @@ func _run() -> void:
 	load("res://tests/smoke_m5_haulers.gd").run(self, _find_flat_site(300, 420))
 	load("res://tests/smoke_farming_art.gd").run(self)
 	load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))
+	load("res://tests/smoke_weather.gd").run(self, _find_flat_site(460, 320))
 	report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(site) + Vector3(40, 0, 40), 200)
 	_test_heavy_digging(site)
 	_test_async_remesh(site)
@@ -623,6 +624,7 @@ func _setup_authority() -> void:
 	root.add_child(authority)
 	authority.setup(world, entities, clock)
 	authority.wildlife = false   # animals spawn only where a test asks (M4.1)
+	Climate.set_fixed(true)   # seasons and weather only where a test asks (tests/smoke_weather.gd)
 	authority.now_ms = func() -> int: return fake_ms[0]
 	authority.add_player(1, Vector3.ZERO)
 	authority.debug_give_stack(1, Quality.make_stack("bark_basket"))

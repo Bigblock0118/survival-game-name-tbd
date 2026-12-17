@@ -20,7 +20,7 @@ const GUIDE_PATH := "res://data/guide.json"
 ## Generated sections the field guide text may insert with {auto:NAME}.
 const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", "surfaces", "mistakes", "fracture", "carry",
 	"flaws", "salvage", "repair", "skill",
-	"climate", "comfort", "body_stages", "wetness", "water", "energy", "diet", "foods", "rest", "respawn",
+	"climate", "seasons", "comfort", "body_stages", "wetness", "water", "energy", "diet", "foods", "rest", "respawn",
 	"fuel", "tinder", "fire_heat", "kindling", "splitting", "woodpile", "ash", "boiling", "hot_stones", "hardening",
 	"wild_plants", "animals", "traps", "shelter_classes", "lights", "map_tiers"]
 const SURVIVAL_PATH := "res://data/survival.json"
@@ -32,6 +32,7 @@ const MAPS_PATH := "res://data/maps.json"
 const SOIL_PATH := "res://data/soil.json"
 const SOUND_PATH := "res://data/sound.json"
 const DISCOVERY_PATH := "res://data/discovery.json"
+const CLIMATE_PATH := "res://data/climate.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste", "clothing", "ammo"]
 ## Block's wear slots (M4.1 hide work). "back" is the worn container.
@@ -72,6 +73,7 @@ static func reload_data() -> bool:
 	var so := _read(SOIL_PATH, errors)
 	var sd := _read(SOUND_PATH, errors)
 	var dc := _read(DISCOVERY_PATH, errors)
+	var cl := _read(CLIMATE_PATH, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
 		"conditions": m.get("conditions", {}), "roles": m.get("roles", {}),
@@ -92,6 +94,7 @@ static func reload_data() -> bool:
 		"soil": so,
 		"sound": sd,
 		"discovery": dc,
+		"climate": cl,
 		"errors": errors,
 	}
 	Engine.set_meta(META, db)
@@ -100,9 +103,15 @@ static func reload_data() -> bool:
 	_validate_soil(db, errors)
 	_validate_sound(db, errors)
 	_validate_discovery(db, errors)
+	_validate_climate(db, errors)
 	for e in errors:
 		push_warning("GameData: " + e)
 	return errors.is_empty()
+
+
+## Seasons and weather (data/climate.json: Calendar, Climate, Weather).
+static func climate(section: String) -> Dictionary:
+	return _db()["climate"].get(section, {})
 
 
 ## Ambient sound tuning (data/sound.json, Ambience).
@@ -909,7 +918,7 @@ static func _validate_maps(db: Dictionary, errors: Array[String]) -> void:
 static func _validate_sound(db: Dictionary, errors: Array[String]) -> void:
 	var sd: Dictionary = db["sound"]
 	var files: Array = []
-	for sec in ["wind", "water", "birds", "owls", "fire"]:
+	for sec in ["wind", "water", "birds", "owls", "fire", "rain"]:
 		if not sd.has(sec):
 			errors.append("sound.json: missing section '%s'" % sec)
 			continue
@@ -1300,3 +1309,54 @@ static func _validate_discovery(db: Dictionary, errors: Array[String]) -> void:
 						errors.append("discovery.json: thought '%s' names unknown tool action '%s'" % [id, w])
 				elif not items.has(w):
 					errors.append("discovery.json: thought '%s' names unknown item '%s'" % [id, w])
+
+
+## Seasons and weather (data/climate.json): every section and key the
+## calendar, climate and weather code reads, and sane ranges.
+const CLIMATE_KEYS := {
+	"calendar": ["season_days", "months_per_season", "seasons", "season_names", "month_parts", "start_day", "solar_noon_h", "mean_day_h", "longest_day_h", "longest_day", "day_h_per_lat_deg"],
+	"temperature": ["mean_c", "amplitude_c", "warmest_day", "range_c", "range_season_c", "cloud_range_cut", "anomaly_c", "anomaly_period_h", "c_per_lat_deg", "amp_per_lat_deg"],
+	"ground": ["mean_c", "amplitude_c", "lag_days"],
+	"weather": ["front_period_h", "spell_period_h", "front_share", "wind_period_h", "wet", "cloud_lead", "intensity_span", "snow_below_c", "wind_from_precip", "names"],
+	"effects": ["rain_wet_per_hour", "rain_wet_cap", "snow_wet_mult", "treated_rain_shed", "wind_chill_c", "shelter_wind", "fire_out_h", "small_fire_out_h", "fire_dry_per_hour", "light_out_intensity", "rain_dry_stop"],
+	"plants": ["growth", "months"],
+	"shelter": ["even_share", "bonus_full_below_c", "bonus_none_above_c"],
+}
+const SEASON_IDS := ["spring", "summer", "autumn", "winter"]
+
+
+static func _validate_climate(db: Dictionary, errors: Array[String]) -> void:
+	var cl: Dictionary = db["climate"]
+	for sec in CLIMATE_KEYS:
+		if not cl.has(sec):
+			errors.append("climate.json: missing section '%s'" % sec)
+			continue
+		for k in CLIMATE_KEYS[sec]:
+			if not (cl[sec] as Dictionary).has(k):
+				errors.append("climate.json %s: missing '%s'" % [sec, k])
+	if not errors.is_empty():
+		return
+	if cl["calendar"]["seasons"] != SEASON_IDS:
+		errors.append("climate.json calendar: seasons must be %s" % [SEASON_IDS])
+	if float(cl["calendar"]["season_days"]) <= 0.0 or int(cl["calendar"]["months_per_season"]) < 1:
+		errors.append("climate.json calendar: season_days and months_per_season must be positive")
+	if (cl["calendar"]["month_parts"] as Array).size() != int(cl["calendar"]["months_per_season"]):
+		errors.append("climate.json calendar: one month_parts name per month of a season")
+	for s in SEASON_IDS:
+		for pair in [["weather", "wet"], ["plants", "growth"]]:
+			if not (cl[pair[0]][pair[1]] as Dictionary).has(s):
+				errors.append("climate.json %s %s: missing season '%s'" % [pair[0], pair[1], s])
+	for st in cl["plants"]["months"]:
+		var r: Array = cl["plants"]["months"][st]
+		if r.size() != 2:
+			errors.append("climate.json plants months: '%s' must be [first month, last month]" % st)
+	var sp: Dictionary = db["plants"].get("species", {})
+	for sid in sp:
+		var ms: Dictionary = sp[sid].get("months", {})
+		for st in ms:
+			if (ms[st] as Array).size() != 2:
+				errors.append("plants.json %s months: '%s' must be [first month, last month]" % [sid, st])
+	for cls in cl["effects"]["shelter_wind"]:
+		var v := float(cl["effects"]["shelter_wind"][cls])
+		if v < 0.0 or v > 1.0:
+			errors.append("climate.json effects shelter_wind '%s' must be 0 to 1" % cls)

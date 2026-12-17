@@ -89,6 +89,13 @@ static func step_all(a: GameAuthority) -> void:
 			live[pid] = [move_act, water_depth(a, pid), Survival.status_key(p["vitals"]), head_under(a, pid)]
 			if live[pid][3]:
 				Lights.douse(a, pid)
+			else:
+				Weather.rain_on_lights(a, pid)
+			# Rain and snow on a player out in them (Weather; Kyle: slowly).
+			var lat := Climate.latitude_at(a.world, p["pos"])
+			live[pid].append(lat)
+			live[pid].append(Weather.exposed(a.world, (p["pos"] as Vector3) + Vector3(0, 1.0, 0)))
+			live[pid].append(Weather.rain_shed(Inventory.worn_stacks(a.inventory(pid))))
 	for i in steps:
 		var t := a.survived_until + (i + 0.5) * step
 		Fires.step_all(a, step)
@@ -98,8 +105,11 @@ static func step_all(a: GameAuthority) -> void:
 			var v: Dictionary = p["vitals"]
 			Shelters.step(a, pid, step)
 			var act := work_level if t < float(p.get("active_until", -1.0)) else float(live[pid][0])
-			var ctx := {"air_c": Survival.air_c(t), "warmth_c": warmth_c(a, pid), "activity": act, "water_depth_m": live[pid][1], "head_under": live[pid][3],
-				"worn": Inventory.worn_stacks(a.inventory(pid))}
+			var rain := 0.0
+			if live[pid][5]:
+				rain = Weather.wet_per_hour(Weather.report(t, live[pid][4]), live[pid][6])
+			var ctx := {"air_c": Survival.air_c(t, live[pid][4]), "warmth_c": warmth_c(a, pid), "activity": act, "water_depth_m": live[pid][1], "head_under": live[pid][3],
+				"worn": Inventory.worn_stacks(a.inventory(pid)), "rain_wet_per_hour": rain}
 			for ev in Survival.step(v, step, ctx):
 				if ev["kind"] == "death":
 					die(a, pid, ev["cause"])

@@ -3,6 +3,7 @@ extends Node
 ## World time in game hours since the start of the save. Only this clock
 ## drives timers (spoilage, drying, burning later), never the OS clock.
 ## 48 real minutes = 1 game day. Starts at 08:00 on day 1 (early spring).
+## Seasons, months and day length: Calendar.
 
 const REAL_SECONDS_PER_DAY := 48.0 * 60.0
 const START_HOUR := 8.0
@@ -41,11 +42,14 @@ func label() -> String:
 	return "Day %d  %02d:%02d" % [day(), int(h), int(fmod(h, 1.0) * 60.0)]
 
 
-## Sun elevation factor: 0 at night, 1 at noon. Early spring: ~06:20 to ~18:40.
+## Sun elevation factor: 0 at night, 1 at noon, by the season's day length
+## (Calendar; ~06:15 to ~18:45 on the first day, early spring).
 func daylight() -> float:
-	return daylight_at(hour_of_day())
+	return Calendar.daylight(Climate.season_hours(hours))
 
 
-## Daylight at an hour of the day (0-24): 0 at night, 1 at noon.
+## Daylight at an hour of the day (0-24) on the first day of the game (early
+## spring), from before seasons: 0 at night, 1 at noon. Calendar.daylight
+## takes the day of the year into account.
 static func daylight_at(h: float) -> float:
 	return clampf(sin((h - 6.33) / 12.33 * PI), 0.0, 1.0) if h > 6.33 and h < 18.66 else 0.0

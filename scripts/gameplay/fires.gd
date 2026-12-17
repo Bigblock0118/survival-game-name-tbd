@@ -662,6 +662,9 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		var had_pot := Boiling.has_pot(e)
 		var stones := [(e.get("stones", []) as Array).size(), HotStones.hot_count(e), FireHardening.count_states(e)]
 		var texts := step(e, dt)
+		var drowned := Weather.rain_on_fire(a, e, dt)   # rain puts fires out (Block)
+		if drowned != "":
+			texts.append(drowned)
 		texts.append_array(HotStones.step_fire(e, dt))
 		texts.append_array(FireHardening.step(e, dt))
 		texts.append_array(HeatTreating.step(e, dt))

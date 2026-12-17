@@ -157,6 +157,17 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
 
+## Also in this build: seasons and weather (first draft)
+
+Block's question 52: 28-day seasons of three months, with weather. Built on `claude/project-thread-obp08i`; numbers in `data/climate.json`, rules in `Calendar`, `Climate` and `Weather`.
+
+- The year runs spring, summer, autumn, winter, 28 game days each (three months of about 9 days). The game starts in early spring. Days are about 12½ hours long at the start, 16 at midsummer and 8 at midwinter.
+- Temperatures follow the year (about 7 °C at the start, 20 °C in summer, 0 °C in winter, with cold snaps and hot days) and the weather: cloud narrows the day's swing.
+- Weather comes from the world seed and the clock: clear, cloudy, showers and wet spells, snow below freezing, and wind. Nothing is saved, so the save version doesn't change and co-op clients see the same weather.
+- Rain soaks you slowly in the open, wind chills you (a Wind badge), rain puts out fires and torches with nothing overhead, and stops woodpiles, racks and cut grass drying. Plants and crops don't grow in winter, wild plants flower and seed in their months, cellars follow the ground's temperature through the year, and closed shelters even out the inside air (cooler on hot afternoons).
+- Rain and snow fall around the camera; a generated rain loop plays, wind gets louder in windy weather and birds go quiet in rain and winter. Tab's Surroundings panel shows the date, month, weather, sunrise and sunset; the field guide's climate page covers it.
+- Tests: the smoke test runs in a fixed climate (the first day, no weather); `tests/smoke_weather.gd` (77 checks) turns seasons on. Open questions 170 to 175.
+
 ## Also in this build: abandoned camps (first draft)
 
 Block's progression aid 2. World generation places five old campsites per 512 m region, 20 on the 1024 m map (`Camps`, `data/discovery.json` "camps"); the first lies 30 to 70 m from the spawn area. Each has a cold fire pit with a worn fire drill, dry firewood and birch bark beside it, plus some of: a half-built lean-to (two posts and a wattle panel standing, seasoned poles, withies and cord lying by them), a knapping spot (flakes, a core, a botched worn axe head, a hammerstone) and a snare set toward water. All of it is ordinary loot and pieces. Save version 23. Tests: `tests/smoke_camps.gd`; smoke 1,912 passed, 0 failed (main through PR 129 merged in); boot test passes.

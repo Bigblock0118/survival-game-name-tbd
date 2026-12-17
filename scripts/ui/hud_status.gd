@@ -34,6 +34,9 @@ static func badges(v: Dictionary, felt_c: float, warmth: Dictionary, load_speed 
 		if c > 0.0:
 			out.append(["%s %s" % [String(k).capitalize(), Units.temp_diff(c, 0, true)], WARM,
 				"%s adds %s to the air you feel." % [String(k).capitalize(), Units.temp_diff(c, 0)]])
+		elif c < -0.05:   # wind (Weather), or a shelter keeping a hot day out
+			out.append(["%s %s" % [String(k).capitalize(), Units.temp_diff(c, 0, true)], COLD,
+				"%s takes %s off the air you feel." % [String(k).capitalize(), Units.temp_diff(-c, 0)]])
 	if load_speed < 0.999:
 		out.append(["Heavy load", WARN if sprint_ok else BAD,
 			"Your load slows you to x%.2f%s." % [load_speed, "" if sprint_ok else " and stops you sprinting"]])

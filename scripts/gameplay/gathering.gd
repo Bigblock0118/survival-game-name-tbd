@@ -386,7 +386,10 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 				if Embers.burned_out(a, e):
 					a.entities.remove(id)
 					continue
-				var cured := Curing.advance(e, hours, Curing.GROUND)
+				# Cut grass dries lying out, but not while rain falls on it (Q24).
+				var gh := hours * Weather.dry_share(a.world, e["pos"], a.clock.hours - hours, a.clock.hours) \
+					if bool(GameData.item(str(e.get("item", ""))).get("rain_delays", false)) else hours
+				var cured := Curing.advance(e, gh, Curing.GROUND)
 				var spoiled := Spoilage.step_item(a, e, hours, a.clock.hours)
 				if Sealing.leak(e, hours) or cured or spoiled:
 					a.entities.changed(id)
@@ -418,7 +421,8 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 				if Traps.step(a, id, e):
 					a.entities.changed(id)
 			"woodpile":
-				if Woodpiles.cure(e, hours):
+				# Wood seasons only out of the rain (Block): rain on an open pile pauses it.
+				if Woodpiles.cure(e, hours * Weather.dry_share(a.world, e["pos"], a.clock.hours - hours, a.clock.hours)):
 					a.entities.changed(id)
 			"mortar":
 				Mortars.step_food(a, e, hours, a.clock.hours)
@@ -432,5 +436,5 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 				if Smokehouses.settle_cord(a, id, e):
 					continue
 				var dried := DryingRacks.dry_food(a, e, hours, a.clock.hours)
-				if DryingRacks.cure(e, hours) or dried:
+				if DryingRacks.cure(e, hours * Weather.dry_share(a.world, e["pos"], a.clock.hours - hours, a.clock.hours)) or dried:
 					a.entities.changed(id)

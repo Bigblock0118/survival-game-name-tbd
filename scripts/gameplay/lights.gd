@@ -264,7 +264,8 @@ static func describe(a: GameAuthority, st: Dictionary) -> String:
 
 ## Under water: every light the player carries goes out (keeping what is
 ## left). Called from the survival step while the player's head is under.
-static func douse(a: GameAuthority, pid: int) -> void:
+## `text` is what the player is told (rain puts lights out too, Weather).
+static func douse(a: GameAuthority, pid: int, text := "The water puts your light out.") -> void:
 	var inv := a.inventory(pid)
 	var any := false
 	for pair in Inventory.stacks(inv):
@@ -277,7 +278,7 @@ static func douse(a: GameAuthority, pid: int) -> void:
 		any = true
 	if any:
 		a.inventory_changed.emit(pid)
-		a.feedback.emit(pid, "The water puts your light out.")
+		a.feedback.emit(pid, text)
 
 
 ## Curing pass: lights that have run out. A torch burns away; a lamp stays,
@@ -304,6 +305,10 @@ static func burn_out(a: GameAuthority) -> void:
 			a.feedback.emit(pid, "Your %s has burned out." % gone[0])
 	for e in a.entities.of_type(PLACED):
 		var st: Dictionary = e["stack"]
+		if bool(st.get("lit", false)) and hours_left(a, st) > 0.0 and Weather.puts_out_light(a, e["pos"]):
+			_light_off(a, st)   # rain or snow puts a light set out in the open out
+			a.entities.changed(int(e["id"]))
+			continue
 		if not bool(st.get("lit", false)) or hours_left(a, st) > 0.0:
 			continue
 		if is_torch(st["item"]):

@@ -37,6 +37,7 @@ var coop_panel: CoopPanel
 var local_pid := 1
 var _menu_open := false
 var ambience: Ambience
+var weather_view: WeatherView   # rain and snow around the camera (seasons and weather)
 
 
 func _ready() -> void:
@@ -94,6 +95,8 @@ func _start_world() -> void:
 	player._apply_look()
 	ambience = Ambience.new()
 	add_child(ambience)
+	weather_view = WeatherView.new()
+	add_child(weather_view)
 	ambience.setup(authority, local_pid)
 	var grass_view := TallGrassView.new()
 	grass_view.setup(world, authority, player)
@@ -612,6 +615,7 @@ func _process(delta: float) -> void:
 			_autosave_timer = 0.0
 			_save(SaveSystem.AUTOSAVE, "Autosaved")
 	_update_lighting()
+	weather_view.update(clock.hours, player.camera.global_position)
 	_update_hud()
 	ambience.pid = local_pid
 	hud.set_captions(ambience.captions_text if GameSettings.get_value("accessibility", "captions") else "")
