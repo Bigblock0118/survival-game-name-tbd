@@ -1,9 +1,19 @@
-# Conventions for aider (and other local AI helpers)
+# Short rules for local AI models
 
-A short copy of the rules in `CLAUDE.md`, sized for a local model's context
-window. `CLAUDE.md` and `ROADMAP.md` are the full rules and plan: when this file
-and they disagree, they win. Keep this file in step with them (asked for by
-Block). Setup: `docs/local_ai_aider.md`.
+A short copy of the rules in `CLAUDE.md`, sized for a small local model (for
+example Claude Code running on Ollama with gemma4:12b; setup in
+`docs/local_ai.md`). `CLAUDE.md` and `ROADMAP.md` are the full rules and plan:
+when this file and they disagree, they win. Keep this file in step with them
+(asked for by Block).
+
+## How to work (small models)
+
+- Do one small, specific task at a time. Read the files it touches before
+  editing them; find code with `git grep -n "func name" -- scripts`.
+- Never load `ROADMAP.md` whole (it is huge): grep for the section you need.
+- After each change run the smoke test (below). If it fails, fix that before
+  doing anything else. Never weaken a check to make it pass.
+- Ask before committing, pushing or opening a pull request.
 
 ## The project
 
