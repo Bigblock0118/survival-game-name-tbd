@@ -33,6 +33,9 @@ var _cooldown := 0.0
 var _highlight: MeshInstance3D
 var _hl_mesh: ImmediateMesh
 var _last_hl_key := ""
+var _beam_start := {}   # first click of a beam or rafter run: {block, level, item}
+var _beam_pitch := ""   # "" = automatic, or a fixed 1_2, 1_1, 2_1 (C cycles)
+var _beam_why := ""
 var feedback: ActionFeedback
 
 
@@ -122,6 +125,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.keycode == KEY_X:
 			authority.request_quick_draw(player_id)
 			_tool_changed()
+		elif event.keycode == KEY_C:
+			_cycle_pitch()
 		elif event.keycode == KEY_V:
 			flying = not flying
 			velocity = Vector3.ZERO
@@ -136,6 +141,52 @@ func _apply_look() -> void:
 
 func _tool_changed() -> void:
 	_cooldown = 0.0
+	_last_hl_key = ""
+	var st = Inventory.held(authority.inventory(player_id))
+	if not _beam_start.is_empty() and (st == null or st["item"] != _beam_start["item"]):
+		_beam_start = {}
+
+
+## C with a hewn beam or rafter pole in hand: the pitch it is placed at
+## (automatic, or fixed at 1:2, 1:1 or 2:1; asked for by Block).
+func _cycle_pitch() -> void:
+	var st = Inventory.held(authority.inventory(player_id))
+	if st == null or not Beams.is_run_item(st["item"]):
+		return
+	var order := ["", "1_2", "1_1", "2_1"]
+	_beam_pitch = order[(order.find(_beam_pitch) + 1) % order.size()]
+	_last_hl_key = ""
+	authority.feedback.emit(player_id, "Pitch: automatic (from where you click)." if _beam_pitch == "" else "Pitch: fixed at %s." % _beam_pitch.replace("_", ":"))
+
+
+## Right click with a hewn beam or rafter pole: the first click picks the
+## start, the second places the run to where you aim (Block's two clicks).
+## Aiming at nothing on the second click cancels.
+func _place_run(item: String) -> void:
+	if _beam_start.is_empty():
+		var r := Beams.pick_start(authority, player_id, target)
+		if not r["ok"]:
+			authority.feedback.emit(player_id, str(r["why"]))
+			return
+		_beam_start = {"block": r["block"], "level": r["level"], "item": item}
+		_last_hl_key = ""
+		authority.feedback.emit(player_id, "Start set. Right-click where it should end (aim at nothing to cancel; C changes the pitch).")
+		return
+	if target.get("kind", "") != "voxel":
+		_beam_start = {}
+		_last_hl_key = ""
+		authority.feedback.emit(player_id, "Cancelled.")
+		return
+	var t := target.duplicate()
+	t["beam_start"] = _beam_start["block"]
+	t["beam_level"] = _beam_start["level"]
+	t["beam_pitch"] = _beam_pitch
+	var res := authority.request_place(player_id, "", t)
+	if res.get("ok", false):
+		_beam_start = {}
+		if res.has("position"):
+			feedback.play("place", res["position"], -4.0)
+		feedback.swing(0.3)
 	_last_hl_key = ""
 
 
@@ -280,9 +331,14 @@ func _update_target() -> void:
 
 func _draw_highlight() -> void:
 	_hl_mesh.clear_surfaces()
-	if target.is_empty():
+	if target.is_empty() and _beam_start.is_empty():
 		return
 	_hl_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+	if not _beam_start.is_empty():
+		_draw_run_preview()
+	if target.is_empty():
+		_hl_mesh.surface_end()
+		return
 	# Yellow -> red as work on the target accumulates.
 	var prog := authority.work_progress(player_id, target)
 	var col := Color(1, 0.9, 0.4, 0.95).lerp(Color(1, 0.25, 0.15, 1.0), clampf(prog, 0.0, 1.0))
@@ -302,6 +358,26 @@ func _draw_highlight() -> void:
 		if not e.is_empty():
 			_box(EntityManager.aabb_of(e).grow(0.02), col)
 	_hl_mesh.surface_end()
+
+
+## The run that a second click would place, in green, or in red when it
+## can't go there (the start alone when you aim at nothing).
+func _draw_run_preview() -> void:
+	var start: Vector3i = _beam_start["block"]
+	var plan := Beams.plan_to(authority, player_id, str(_beam_start["item"]), start, str(_beam_start["level"]), _beam_pitch, target)
+	var col := Color(0.4, 1.0, 0.45, 1.0) if plan["ok"] else Color(1.0, 0.3, 0.25, 1.0)
+	var blocks: Array = plan["blocks"]
+	var states: Array = plan["states"]
+	if blocks.is_empty():
+		_box(AABB(Vector3(start), Vector3.ONE).grow(-0.3), col)
+	for i in blocks.size():
+		for sb in VoxelDefs.shape_boxes(int(states[i])):
+			_box(AABB(Vector3(blocks[i]) + sb.position, sb.size).grow(0.01), col)
+	var why := str(plan.get("why", ""))
+	if why != _beam_why:
+		_beam_why = why
+		if why != "":
+			authority.feedback.emit(player_id, why)
 
 
 func _box(a: AABB, c: Color) -> void:
@@ -337,6 +413,9 @@ func _place() -> void:
 	if st == null or not (at_fire or Clothing.wants_treat(authority.inventory(player_id), st["item"], target) or Fires.is_tinder(st["item"]) or Woodpiles.starts_pile(st["item"]) or WaterContainers.holds_water(st["item"]) or Traps.is_trap_item(st["item"]) or ItemDefs.placeable(st["item"]) \
 			or not GameData.recipes_for_input(st["item"]).is_empty()):
 		authority.feedback.emit(player_id, "Select a block, material, crafting stock or food on the hotbar (1-6) to use it.")
+		return
+	if Beams.is_run_item(st["item"]):
+		_place_run(st["item"])
 		return
 	var res := authority.request_place(player_id, "", target)
 	if res.get("ok", false):

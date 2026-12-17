@@ -351,7 +351,7 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 		_validate_recipe(rid, db["recipes"][rid], db, errors)
 	_validate_guide(db, errors)
 	_validate_survival(db["survival"], errors)
-	for k in ["span_min_m", "span_max_m", "quality_mult_min", "quality_mult_max", "search_m"]:
+	for k in ["span_min_m", "span_max_m", "quality_mult_min", "quality_mult_max", "search_m", "free_top"]:
 		if not (db["beams"] as Dictionary).has(k):
 			errors.append("materials.json: beams needs '%s'" % k)
 	if not roles.has("beam"):
