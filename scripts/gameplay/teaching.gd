@@ -49,6 +49,8 @@ static func mult(a: GameAuthority, pid: int, kind: String) -> float:
 
 ## Practice with any teaching bonus applied; tells the learner once when a
 ## new teacher starts helping with a skill (kept in players[pid]["taught"]).
+## The teacher gains teacher_share of the learner's practice too (Block,
+## question 171: teaching sharpens your own craft).
 static func practice_amount(a: GameAuthority, pid: int, kind: String, amount: float) -> float:
 	var t := teacher(a, pid, kind)
 	var p: Dictionary = a.players[pid]
@@ -61,4 +63,6 @@ static func practice_amount(a: GameAuthority, pid: int, kind: String, amount: fl
 		if now != 0:
 			var who := str(a.players[now].get("name", "Player %d" % now))
 			a.feedback.emit(pid, str(cfg().get("learning", "Working beside %s, you pick up their %s.")) % [who, Skills.kind_name(kind).to_lower()])
+	if now != 0:
+		Skills.add(a.players[now], kind, amount * float(cfg().get("teacher_share", 0.0)))
 	return amount * mult(a, pid, kind)

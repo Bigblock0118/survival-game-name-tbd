@@ -159,7 +159,7 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 
 ## Also in this build: teaching in co-op (first draft)
 
-Block's progression aid 6. Practising a skill beside another player who is at least 10 levels ahead in it (within 6 m, awake) makes it grow faster, up to half as much again for a big lead; the learner is told once who they are learning from (`Teaching`, `data/discovery.json` "teaching"). Runs on the host; no new request. Open question 171 asks whether the teacher should gain too. Tests: `tests/smoke_teaching.gd`; smoke 1,962 passed, 0 failed (main through PR 132).
+Block's progression aid 6. Practising a skill beside another player who is at least 10 levels ahead in it (within 6 m, awake) makes it grow faster, up to half as much again for a big lead; the learner is told once who they are learning from (`Teaching`, `data/discovery.json` "teaching"). Runs on the host; no new request. The teacher gains a fifth of the learner's practice in that skill (Block, question 171). Tests: `tests/smoke_teaching.gd`; smoke 1,962 passed, 0 failed (main through PR 132).
 
 ## Also in this build: the journal (first draft)
 
@@ -301,6 +301,18 @@ One existing check changed on purpose: "one pattern recipe: the message names it
 Not built yet: container wear, the belt pouch, hide bags, withy baskets and chests (see the roadmap, open questions 44 to 46). **Food stores folded in:** the lidded bark box and the lined storage pit from M4 are now grid storage too (`Storage`; `FoodStores` is gone). The box is a 3 x 2 grid, the pit 4 x 3; E opens both, and any item can go in, not only food. Each keeps its spoil rate (box 0.8x, sealed 0.5x, pit by its lining and 6 °C cooler), set by `container.spoil_mult` and `sealed_mult`; the plank box is 0.9x, and open baskets spoil food at the shade rate. Food left in any set-down container now spoils, and placed storage can't share a spot with fires, racks, woodpiles, tubs or mortars. Saves: version 14, because the old `store` entities changed shape.
 
 Tests: 34 new smoke-test checks (10 for the woodworking chain) (crafting both baskets, setting down, opening, moving, splitting, shift-click, right-click deposit, picking up full and empty, walking away). The boot test still passes.
+
+## Also in this build: M5 husbandry (M5 leftovers, first draft)
+
+Fourth of the M5 leftovers in Block's "best order". Block chose how animals are caught: both young by hand and live traps (question 55 set the species: young wild boar and small game, dogs, fowl for eggs).
+
+- **Young by hand:** about half of wild sows, a quarter of she-wolves and 4 in 10 ducks and geese spawn with young beside them. Young keep close to their mother and run from you, slower. E on one grabs it (piglet, wolf pup, duckling, gosling); the sow charges, the she-wolf comes for you.
+- **Box trap:** 5 planks, 3 sticks and a cordage. Set on the ground it catches hares, grouse and now and then a young boar, alive: E takes the live animal and the trap is set again.
+- **Pens and needs:** right-click a live animal onto the ground to let it out, kept. A pen is the ground it can reach inside pen hurdles, drive fences or wall pieces. Outside a closed pen it runs off in 6 game hours. It needs food (right-click what it eats onto it), water (in or beside the pen, or a filled vessel inside) and does better with a covered spot; neglected, it sickens and dies. Young grow up, fed pairs breed in a roomy pen, and kept ducks, geese and grouse lay eggs only when fed. E picks small kept animals back up.
+- **Dogs:** a wolf pup fed meat, fish or bones grows tame into a dog that follows you, never bites, and keeps foxes and wolves off placed storage nearby.
+- **Art:** icons for the box trap and the six live animals (generator `m5_husbandry.py`, preview `previews/m5_husbandry_preview.png`); the placed box trap is modelled (door up when set, shut when it holds something); young animals use their species model, scaled down.
+
+No save change (new fields only). Not built yet: manure (question 138), needs while carried (question 139), goats, sheep and cattle (later Stone Age). Tests: 25 new smoke checks in `tests/smoke_m5_husbandry.gd`; 1871 passed, 0 failed with main (farming) merged in; boot test passes.
 
 ## Also in this build: M5 Stone Age farming (M5 leftovers, first draft)
 
