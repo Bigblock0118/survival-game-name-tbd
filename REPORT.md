@@ -302,6 +302,18 @@ Not built yet: container wear, the belt pouch, hide bags, withy baskets and ches
 
 Tests: 34 new smoke-test checks (10 for the woodworking chain) (crafting both baskets, setting down, opening, moving, splitting, shift-click, right-click deposit, picking up full and empty, walking away). The boot test still passes.
 
+## Also in this build: M5 husbandry (M5 leftovers, first draft)
+
+Fourth of the M5 leftovers in Block's "best order". Block chose how animals are caught: both young by hand and live traps (question 55 set the species: young wild boar and small game, dogs, fowl for eggs).
+
+- **Young by hand:** about half of wild sows, a quarter of she-wolves and 4 in 10 ducks and geese spawn with young beside them. Young keep close to their mother and run from you, slower. E on one grabs it (piglet, wolf pup, duckling, gosling); the sow charges, the she-wolf comes for you.
+- **Box trap:** 5 planks, 3 sticks and a cordage. Set on the ground it catches hares, grouse and now and then a young boar, alive: E takes the live animal and the trap is set again.
+- **Pens and needs:** right-click a live animal onto the ground to let it out, kept. A pen is the ground it can reach inside pen hurdles, drive fences or wall pieces. Outside a closed pen it runs off in 6 game hours. It needs food (right-click what it eats onto it), water (in or beside the pen, or a filled vessel inside) and does better with a covered spot; neglected, it sickens and dies. Young grow up, fed pairs breed in a roomy pen, and kept ducks, geese and grouse lay eggs only when fed. E picks small kept animals back up.
+- **Dogs:** a wolf pup fed meat, fish or bones grows tame into a dog that follows you, never bites, and keeps foxes and wolves off placed storage nearby.
+- **Art:** icons for the box trap and the six live animals (generator `m5_husbandry.py`, preview `previews/m5_husbandry_preview.png`); the placed box trap is modelled (door up when set, shut when it holds something); young animals use their species model, scaled down.
+
+No save change (new fields only). Not built yet: manure (question 138), needs while carried (question 139), goats, sheep and cattle (later Stone Age). Tests: 25 new smoke checks in `tests/smoke_m5_husbandry.gd`; 1871 passed, 0 failed with main (farming) merged in; boot test passes.
+
 ## Also in this build: M5 Stone Age farming (M5 leftovers, first draft)
 
 Third of the M5 leftovers in Block's "best order". Block chose the crops: wild plants plus wild cereals.
