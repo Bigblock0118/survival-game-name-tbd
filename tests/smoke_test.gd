@@ -124,6 +124,7 @@ func _run() -> void:
 	_test_water_world()
 	_test_world_details()
 	load("res://tests/smoke_world_regions.gd").run(self)
+	load("res://tests/smoke_world_fill.gd").run(self)
 	load("res://tests/smoke_streaming.gd").run(self, _find_flat_site(150, 150))
 	_test_save_load(site)
 	_test_block_storage(_find_flat_site(90, 200))
@@ -182,6 +183,12 @@ func _test_generation() -> void:
 	var w2 := VoxelWorld.new()
 	w2.generate(SEED, false)
 	report["gen_single_thread_ms"] = (Time.get_ticks_usec() - t1) / 1000.0
+	# Blocks are filled per column on demand (world generation phase 2): fill
+	# both whole, on all threads and on one, to compare them.
+	var t2 := Time.get_ticks_usec()
+	world.fill_all(true)
+	report["fill_threaded_ms"] = (Time.get_ticks_usec() - t2) / 1000.0
+	w2.fill_all(false)
 	var same := true
 	for i in world.chunks.size():
 		if world.chunks[i].blocks != w2.chunks[i].blocks:
@@ -1646,6 +1653,8 @@ func _test_save_load(site: Vector3i) -> void:
 	check(modified_after == modified_before, "same set of edited chunks (%d)" % modified_after)
 	var fresh := VoxelWorld.new()
 	fresh.generate(SEED, true)
+	fresh.fill_all()
+	world.fill_all()
 	var mismatch := 0
 	for i in world.chunks.size():
 		if not world.chunks[i].modified and world.chunks[i].blocks != fresh.chunks[i].blocks:

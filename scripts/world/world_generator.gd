@@ -67,6 +67,7 @@ var _outcrop_noise: FastNoiseLite   # set while placing scatter (plant habitats)
 const TREE_CELL := 8.0
 var _tree_grid := {}      # Vector2i cell -> trees in it (see _near_trees)
 var _tree_grid_of = null  # the tree list the grid was built from
+var _strata_main: FastNoiseLite = null   # gen_block's (main thread only)
 
 
 func _init(w: VoxelWorld, p_seed: int) -> void:
@@ -173,11 +174,11 @@ func run(threaded: bool) -> void:
 	_reset_columns(ncols)
 	_build_water_network(_noises())
 	if threaded:
-		var gid := WorkerThreadPool.add_group_task(_gen_chunk_column, ncols, WorkerThreads.count(), true, "worldgen")
+		var gid := WorkerThreadPool.add_group_task(_column_data, ncols, WorkerThreads.count(), true, "worldgen")
 		WorkerThreadPool.wait_for_group_task_completion(gid)
 	else:
 		for i in ncols:
-			_gen_chunk_column(i)
+			_column_data(i)
 	var t1 := Time.get_ticks_usec()
 	_assemble(range(ncols))
 	var n := _noises()
@@ -206,17 +207,6 @@ func _ford_centres() -> Array:
 	for k in _fords.size():
 		out.append(int(round(river_center(_fords[k], seed, river, _ford_rx[k]))))
 	return out
-
-
-## Restore chosen chunk columns (index cx + cz * size_x) to generator output.
-## Used when loading a save, so only edited areas are rebuilt.
-func regenerate_columns(indices: Array) -> void:
-	_reset_columns(world.size_chunks.x * world.size_chunks.z)
-	_build_water_network(_noises())
-	for i in indices:
-		_gen_chunk_column(i)
-	_assemble(indices)
-	_place_erratics(_noises())
 
 
 func _reset_columns(ncols: int) -> void:
@@ -408,20 +398,22 @@ func _assemble(indices: Array) -> void:
 		var wd: PackedFloat32Array = col["water_dist"]
 		var fl: PackedVector2Array = col["water_flow"]
 		var gr: PackedByteArray = col["grounds"]
+		var tp: PackedInt32Array = col["tops"]
 		world.set_column(Vector2i(i % world.size_chunks.x, i / world.size_chunks.x),
-			hs.duplicate(), wd.duplicate(), fl.duplicate(), gr.duplicate())
+			hs.duplicate(), wd.duplicate(), fl.duplicate(), gr.duplicate(), tp.duplicate())
 		col.clear()
 
 
-func _gen_chunk_column(i: int) -> void:
+## Worker: the generator's data for chunk column i (index cx + cz * size_x):
+## surface heights, water distance, current, soil and water surface per
+## column. The blocks come later, from this data (`fill_column`).
+func _column_data(i: int) -> void:
 	var n := _noises()
 	var sx := world.size_chunks.x
 	var cx := i % sx
 	var cz := i / sx
-	var layer := sx * world.size_chunks.z
-	var cols: Array[ChunkData] = []
-	for cy in world.size_chunks.y:
-		cols.append(world.chunks[cx + cz * sx + cy * layer])
+	var tops := PackedInt32Array()
+	tops.resize(256)
 	var heights := PackedInt32Array()
 	heights.resize(256)
 	var wdists := PackedFloat32Array()
@@ -434,28 +426,16 @@ func _gen_chunk_column(i: int) -> void:
 	grounds.resize(256 * 3)
 	var river_mps := _river_mps
 	var stream_mps := _stream_mps
-	var bufs: Array[PackedByteArray] = []
-	var non_air := PackedInt32Array()
-	var opaque := PackedInt32Array()
-	non_air.resize(cols.size())
-	opaque.resize(cols.size())
-	for c in cols:
-		var fresh := PackedByteArray()
-		fresh.resize(VoxelDefs.CHUNK_VOLUME)
-		bufs.append(fresh)
 	var large: FastNoiseLite = n["large"]
 	var detail: FastNoiseLite = n["detail"]
 	var clayn: FastNoiseLite = n["clay"]
 	var bedn: FastNoiseLite = n["bed"]
-	var strata: FastNoiseLite = n["strata"]
 	var streamn: FastNoiseLite = n["stream"]
 	var outn: FastNoiseLite = n["outcrop"]
 	var hillsn: FastNoiseLite = n["hills"]
 	var ridgen: FastNoiseLite = n["ridge"]
 	var rivern: FastNoiseLite = n["river"]
 	var sd := seed
-	var max_y := world.size_blocks.y
-	var solid: PackedByteArray = _solid   # block states are written as identity-palette bytes
 	# Thread-local packed copies of the water network (see ChunkMesher's rule).
 	var ns := _streams.size()
 	var s_x0 := PackedInt32Array()
@@ -604,6 +584,54 @@ func _gen_chunk_column(i: int) -> void:
 			grounds[(lx + lz * 16) * 3 + 1] = clampi(soil, 0, 255)
 			grounds[(lx + lz * 16) * 3 + 2] = clampi(int(hm * 255.0), 0, 255)
 			flows[lx + lz * 16] = flow
+			tops[lx + lz * 16] = water_top
+	(_columns[i] as Dictionary)["heights"] = heights
+	(_columns[i] as Dictionary)["water_dist"] = wdists
+	(_columns[i] as Dictionary)["water_flow"] = flows
+	(_columns[i] as Dictionary)["grounds"] = grounds
+	(_columns[i] as Dictionary)["tops"] = tops
+
+
+## Fill chunk column cc's chunks with blocks from its column data
+## (VoxelWorld.columns) and the erratics: bedrock, granite below the
+## limestone strata (with chert), soil, water up to each column's water
+## surface. Safe on a worker thread for distinct columns: it reads only the
+## column data and writes only that column's chunks (VoxelWorld finishes them
+## on the main thread).
+func fill_column(cc: Vector2i) -> void:
+	var col: Array = world.columns[cc]
+	var heights: PackedInt32Array = col[0]
+	var grounds: PackedByteArray = col[3]
+	var tops: PackedInt32Array = col[4]
+	var strata := _strata_noise()
+	var sd := seed
+	var max_y := world.size_blocks.y
+	var solid: PackedByteArray = _solid   # block states are written as identity-palette bytes
+	var sx := world.size_chunks.x
+	var layer := sx * world.size_chunks.z
+	var cols: Array[ChunkData] = []
+	for cy in world.size_chunks.y:
+		cols.append(world.chunks[cc.x + cc.y * sx + cy * layer])
+	var bufs: Array[PackedByteArray] = []
+	var non_air := PackedInt32Array()
+	var opaque := PackedInt32Array()
+	non_air.resize(cols.size())
+	opaque.resize(cols.size())
+	for c in cols:
+		var fresh := PackedByteArray()
+		fresh.resize(VoxelDefs.CHUNK_VOLUME)
+		bufs.append(fresh)
+	var er: Dictionary = world.erratics
+	for lz in 16:
+		var z := cc.y * 16 + lz
+		for lx in 16:
+			var x := cc.x * 16 + lx
+			var ci := lx + lz * 16
+			var h := heights[ci]
+			var soil := int(grounds[ci * 3 + 1])
+			var surface := int(grounds[ci * 3])
+			var sub := VoxelDefs.DIRT if surface == VoxelDefs.GRASS else surface
+			var water_top := tops[ci]
 			var strata_y := STRATA_Y + int(strata.get_noise_2d(x, z) * 3.0)
 			var top := maxi(h, water_top)
 			for y in range(0, mini(top + 1, max_y)):
@@ -619,20 +647,76 @@ func _gen_chunk_column(i: int) -> void:
 				else:
 					m = VoxelDefs.GRANITE
 				var cy := y >> 4
-				bufs[cy][lx + lz * 16 + (y & 15) * 256] = m
+				bufs[cy][ci + (y & 15) * 256] = m
 				non_air[cy] += 1
 				if solid[m] == 1:
 					opaque[cy] += 1
+			var e = er.get(Vector2i(x, z))
+			if e != null:
+				var span: Vector2i = e
+				for y in range(span.x, mini(span.y + 1, max_y)):
+					var cy := y >> 4
+					var bi := ci + (y & 15) * 256
+					var old: int = bufs[cy][bi]
+					if old == VoxelDefs.AIR:
+						non_air[cy] += 1
+					if solid[old] == 1:
+						opaque[cy] -= 1
+					bufs[cy][bi] = VoxelDefs.GRANITE
+					if solid[VoxelDefs.GRANITE] == 1:
+						opaque[cy] += 1
 	for k in cols.size():
 		cols[k].blocks = bufs[k]
+		cols[k].blocks_shared = false
 		cols[k].micro = {}
 		cols[k].version += 1
 		cols[k].non_air = non_air[k]
 		cols[k].opaque_full = opaque[k]
-	(_columns[i] as Dictionary)["heights"] = heights
-	(_columns[i] as Dictionary)["water_dist"] = wdists
-	(_columns[i] as Dictionary)["water_flow"] = flows
-	(_columns[i] as Dictionary)["grounds"] = grounds
+
+
+## The strata noise alone (fill_column runs on workers: no shared noise).
+func _strata_noise() -> FastNoiseLite:
+	var n := FastNoiseLite.new()
+	n.seed = seed + 71
+	n.frequency = 0.02
+	n.fractal_octaves = 1
+	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	return n
+
+
+## The block the generator puts at (x, y, z), from the column data and the
+## erratics, without filling the chunk: placement reads this, so generating
+## the entities needs no blocks. Matches fill_column (camp pieces, stamped
+## later, are not included).
+func gen_block(x: int, y: int, z: int) -> int:
+	if y < 0:
+		return VoxelDefs.BEDROCK
+	if y >= world.size_blocks.y:
+		return VoxelDefs.AIR
+	var col = world.columns.get(Vector2i(x >> 4, z >> 4))
+	if col == null:
+		return VoxelDefs.AIR
+	var ci := (x & 15) + (z & 15) * 16
+	var e = world.erratics.get(Vector2i(x, z))
+	if e != null and y >= (e as Vector2i).x and y <= (e as Vector2i).y:
+		return VoxelDefs.GRANITE
+	var h: int = (col[0] as PackedInt32Array)[ci]
+	var gr: PackedByteArray = col[3]
+	if y == 0:
+		return VoxelDefs.BEDROCK
+	if y > h:
+		return VoxelDefs.WATER if y <= (col[4] as PackedInt32Array)[ci] else VoxelDefs.AIR
+	var soil := int(gr[ci * 3 + 1])
+	var surface := int(gr[ci * 3])
+	if y > h - soil:
+		if y == h:
+			return surface
+		return VoxelDefs.DIRT if surface == VoxelDefs.GRASS else surface
+	if _strata_main == null:
+		_strata_main = _strata_noise()
+	if y >= STRATA_Y + int(_strata_main.get_noise_2d(x, z) * 3.0):
+		return VoxelDefs.CHERT if hash3(x, y, z, seed) < 0.035 else VoxelDefs.LIMESTONE
+	return VoxelDefs.GRANITE
 
 
 func _surface(x: int, z: int) -> int:
@@ -661,11 +745,8 @@ func _place_erratics(n: Dictionary) -> void:
 			for dz in 2:
 				for dx in 2:
 					var b := mini(_surface(x + dx, z + dz), base)
-					for y in range(b + 1, base + tall + 1):
-						world.set_block(x + dx, y, z + dz, VoxelDefs.GRANITE)
-	# Generator output is not a player edit.
-	for c in world.chunks:
-		c.modified = false
+					if b + 1 <= base + tall:
+						world.erratics[Vector2i(x + dx, z + dz)] = Vector2i(b + 1, base + tall)
 
 
 func _place_trees(n: Dictionary) -> Array:
@@ -683,7 +764,7 @@ func _place_trees(n: Dictionary) -> Array:
 			if x < 2 or z < 2 or x > w - 3 or z > d - 3:
 				continue
 			var y := _surface(x, z)
-			if world.get_block(x, y, z) != VoxelDefs.GRASS or world.get_block(x, y + 1, z) != VoxelDefs.AIR:
+			if gen_block(x, y, z) != VoxelDefs.GRASS or gen_block(x, y + 1, z) != VoxelDefs.AIR:
 				continue
 			if _wdist(x, z) < 7.0 or outcrop_r(x, z, n["outcrop"], _outcrops) < 1.05:
 				continue
@@ -762,8 +843,8 @@ func _ground(x: int, z: int, fx := 0.5, fz := 0.5) -> Vector3:
 	if x < 1 or z < 1 or x >= world.size_blocks.x - 1 or z >= world.size_blocks.z - 1:
 		return Vector3.INF
 	var y := _surface(x, z)
-	var top := world.get_block(x, y, z)
-	if top == VoxelDefs.WATER or world.get_block(x, y + 1, z) != VoxelDefs.AIR:
+	var top := gen_block(x, y, z)
+	if top == VoxelDefs.WATER or gen_block(x, y + 1, z) != VoxelDefs.AIR:
 		return Vector3.INF
 	return Vector3(x + fx, y + 1, z + fz)
 
@@ -935,7 +1016,7 @@ func _plant_site(where: String, x: int, z: int, trees: Array) -> Vector3:
 	if where == "stream_edge":
 		return _shallow_bed(x, z)
 	var g := _ground(x, z)
-	if g == Vector3.INF or world.get_block(x, _surface(x, z), z) != VoxelDefs.GRASS:
+	if g == Vector3.INF or gen_block(x, _surface(x, z), z) != VoxelDefs.GRASS:
 		return Vector3.INF
 	if where == "forest" and _near_trees(trees, g, 4.0, false) == 0:
 		return Vector3.INF
@@ -990,7 +1071,7 @@ func _place_marsh(sp: String, dens: float, salt: int, taken: Dictionary) -> Arra
 				# Only low, wet ground: not the banks of a spring's ravine.
 				if g == Vector3.INF or g.y > p.w + 3.0:
 					continue
-				var top := world.get_block(x, _surface(x, z), z)
+				var top := gen_block(x, _surface(x, z), z)
 				if top != VoxelDefs.GRASS and top != VoxelDefs.CLAY:
 					continue
 				taken[Vector2i(x, z)] = true
@@ -1030,15 +1111,15 @@ func _shallow_bed(x: int, z: int) -> Vector3:
 	if x < 1 or z < 1 or x >= world.size_blocks.x - 1 or z >= world.size_blocks.z - 1:
 		return Vector3.INF
 	var y := _surface(x, z) + 1
-	if world.get_block(x, y, z) != VoxelDefs.WATER:
+	if gen_block(x, y, z) != VoxelDefs.WATER:
 		return Vector3.INF
-	while world.get_block(x, y + 1, z) == VoxelDefs.WATER:
+	while gen_block(x, y + 1, z) == VoxelDefs.WATER:
 		y += 1
 	var depth := 0
-	while y > 0 and world.get_block(x, y, z) == VoxelDefs.WATER:
+	while y > 0 and gen_block(x, y, z) == VoxelDefs.WATER:
 		y -= 1
 		depth += 1
-	if depth < 1 or depth > 1 or world.get_block(x, y, z) == VoxelDefs.AIR:
+	if depth < 1 or depth > 1 or gen_block(x, y, z) == VoxelDefs.AIR:
 		return Vector3.INF
 	return Vector3(x + 0.5, y + 1, z + 0.5)
 

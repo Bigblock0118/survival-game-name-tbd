@@ -15,6 +15,8 @@ const FLOW_MAX := 2.0             # m/s at the ends of the flow map's range
 
 var opaque_material: ShaderMaterial
 var water_material: ShaderMaterial
+## Chunk columns filled from the generator per frame at most (see _dispatch).
+const FILL_BUDGET := 2
 var _flow_seed := -1              # world seed the flow map was built for
 var view_distance := 160.0
 var upload_budget := 24          # meshes uploaded per frame
@@ -176,11 +178,19 @@ func _collect_dirty() -> void:
 
 func _dispatch() -> void:
 	var i := 0
+	var fills := 0
 	while i < _pending.size() and _in_flight.size() < max_in_flight:
 		var cc: Vector3i = _pending[i]
 		if _in_flight.has(cc):
 			i += 1
 			continue
+		# Filling a column from the generator costs a few ms: at most
+		# FILL_BUDGET a frame (always at least one chunk's worth).
+		var need := world.columns_to_fill(cc)
+		if need > 0 and fills > 0 and fills + need > FILL_BUDGET:
+			i += 1
+			continue
+		fills += need
 		_pending.remove_at(i)
 		if not world.chunk_needs_mesh(cc):
 			_set_mesh(cc, null)
@@ -296,6 +306,13 @@ func build_all_now() -> Dictionary:
 		stream_around(focus_node.global_position)
 	_collect_dirty()
 	var t0 := Time.get_ticks_usec()
+	# Fill the columns these chunks and their neighbours need on all threads
+	# first (the world fills a column's blocks only when first touched).
+	var cols := {}
+	for cc in _pending:
+		for d in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			cols[Vector2i(cc.x, cc.z) + d] = true
+	world.prefill(cols.keys())
 	var work: Array = []
 	for cc in _pending:
 		if world.chunk_needs_mesh(cc):

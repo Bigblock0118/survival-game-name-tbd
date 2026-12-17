@@ -147,7 +147,7 @@ static func _site(gen: WorldGenerator, trees: Array, sites: Array, fx: float, fz
 			var yy := gen._surface(x + dx, z + dz)
 			if absi(yy - y) > 1:
 				return {}
-	var top := w.get_block(x, y, z)
+	var top := gen.gen_block(x, y, z)
 	if top != VoxelDefs.GRASS and top != VoxelDefs.DIRT:
 		return {}
 	var g := gen._ground(x, z)
@@ -165,8 +165,8 @@ static func _site(gen: WorldGenerator, trees: Array, sites: Array, fx: float, fz
 	for piece in lean_to_blocks(s2):
 		var b: Vector3i = piece[0]
 		# Same ground level as the fire, open air above for the piece.
-		if gen._surface(b.x, b.z) != y or w.get_block(b.x, b.y, b.z) != VoxelDefs.AIR \
-				or not VoxelDefs.solid(w.get_block(b.x, b.y - 1, b.z)):
+		if gen._surface(b.x, b.z) != y or gen.gen_block(b.x, b.y, b.z) != VoxelDefs.AIR \
+				or not VoxelDefs.solid(gen.gen_block(b.x, b.y - 1, b.z)):
 			return {}
 		spots.append(Vector3(b) + Vector3(0.5, 0, 0.5))
 	for p in spots:
