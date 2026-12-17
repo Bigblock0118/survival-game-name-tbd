@@ -35,7 +35,7 @@ func _run() -> void:
 	var player: Player = main.player
 	print("spawn: ", player.position, " on_floor=", player.on_floor)
 	for q in [0, 1, 2, 1]:
-		main.apply_quality(q)
+		main.apply_quality(q, false)
 		await _frames(5)
 	var start_inv: Dictionary = main.authority.inventory(1)
 	print("new game carries: ", Inventory.stacks(start_inv).size(), " stacks (M2: starts with nothing)")
