@@ -756,11 +756,14 @@ func _place_scatter(n: Dictionary, trees: Array) -> Array:
 	# Plants grow in patches and clumps (PlantPlacement); one stand per block.
 	var taken := {}
 	for sp in species:
-		spi += 1
 		var pd := GameData.plant(sp)
+		# A species added later names its own place_salt, so the species
+		# before it keep their salts (and their stands where they were).
+		if not pd.has("place_salt"):
+			spi += 1
 		var where: String = pd["where"]
 		var dens := float(pd["density"])
-		var salt := 100 * spi
+		var salt := int(pd.get("place_salt", 100 * spi))
 		if where == "stream_edge":
 			out.append_array(_place_pond_shallows(sp, dens, salt, taken))
 		if where == "marsh":

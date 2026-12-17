@@ -161,9 +161,9 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 
 The first of Block's six immersive progression aids (2026-12-17; the rest are planned in ROADMAP M6, "Immersive progression aids").
 
-- E at a tree, log, stump, block, plant, fire, carcass or water, or at nothing with an item in hand, lets the character remark on it in their own words. Hovering an item in Tab shows the same remark under its details. A remark appears only once the other parts it involves are carried (an axe head with a haft and lashing: "Socket the haft, seat the head, bind it hard...").
-- About 50 thoughts for the first days live in `data/discovery.json` (`Thoughts`, validated by `GameData`). E keeps its jobs; a remark that comes with picking up or gathering stays quiet if it was just shown. F1 help has an Inspect line.
-- Tests: `tests/smoke_discovery.gd` (data, picking the most specific remark, subjects from targets, repeat quieting). Smoke 1,844 passed, 0 failed; boot test passes.
+- I (Inspect, its own key; Block, question 141) at a tree, log, stump, block, plant, fire, carcass or water, or at nothing with an item in hand, lets the character remark on it in their own words. Hovering an item in Tab shows the same remark under its details. A remark appears only once the other parts it involves are carried (an axe head with a haft and lashing: "Socket the haft, seat the head, bind it hard...").
+- About 50 thoughts for the first days live in `data/discovery.json` (`Thoughts`, validated by `GameData`). E keeps its jobs. F1 help has an Inspect line.
+- Tests: `tests/smoke_discovery.gd` (data, picking the most specific remark, subjects from targets, the I key). Smoke 1,869 passed, 0 failed (main through PR 125 merged in); boot test passes.
 
 ## Also in this build: options menu and ambient sound (first draft)
 
@@ -290,6 +290,18 @@ Not built yet: container wear, the belt pouch, hide bags, withy baskets and ches
 
 Tests: 34 new smoke-test checks (10 for the woodworking chain) (crafting both baskets, setting down, opening, moving, splitting, shift-click, right-click deposit, picking up full and empty, walking away). The boot test still passes.
 
+## Also in this build: M5 Stone Age farming (M5 leftovers, first draft)
+
+Third of the M5 leftovers in Block's "best order". Block chose the crops: wild plants plus wild cereals.
+
+- **Tilling:** right-click grass or dirt with a digging stick (4 or so strokes) or the new **wooden hoe** (carved from raw timber, about twice as fast). Hard ground takes more strokes. It becomes **tilled soil**.
+- **Plots:** each plot has its own moisture and fertility, read with E or in the target panel. Pour water from a container to wet it (dries over a day or two); work wood ash in to feed it (fades over weeks). Every harvest takes some nutrients.
+- **Sowing:** nettle seed (from flowering nettles), dandelion seed (from seeding dandelions), a ramp bulb, or 2 einkorn or barley grains. Crops grow faster on a plot that suits them (each crop has its own water need) and ripen in a few game days.
+- **Wild cereals:** wild einkorn and wild barley grow in thin stands on the meadows. Their ears pound into grain in the stone mortar; grain is sown, or ground into **grain flour** for flatbread or gruel.
+- **Harvest:** E takes the whole ripe stand, 0.5x to 1.5x a wild patch's yield by how well it grew, with seed back for nettles and dandelions.
+- **Art:** tilled soil, wild einkorn and barley sprites (young, mature, ripe) and 10 icons (generator `m5_farming.py`, preview `previews/m5_farming_preview.png`).
+
+Save version 21: the new wild cereals shift generated entity ids. Not built yet: compost (question 128), manure (husbandry), weeds, rain and seasons. Tests: 23 new smoke checks in `tests/smoke_m5_farming.gd`; 1846 passed, 0 failed with main merged in; boot test passes.
 ## Also in this build: M5 wattle fish weir (M5 leftovers, first draft)
 
 Second of the M5 leftovers in Block's "best order", after stakes.

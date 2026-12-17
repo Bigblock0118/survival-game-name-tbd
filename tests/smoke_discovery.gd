@@ -83,13 +83,6 @@ static func _subjects(t) -> void:
 
 
 static func _repeat(t) -> void:
-	var a: GameAuthority = t.authority
-	t._clear_inv()
-	a.give(1, "chert_flake", 1)
-	var th := Thoughts.new()
-	var tgt := {"kind": "voxel", "material": BlockRegistry.state_of("limestone")}
-	t.check(not th.on_inspect(a, 1, tgt, true, 1000).is_empty(), "the first remark shows")
-	t.check(th.on_inspect(a, 1, tgt, true, 3000).is_empty(), "the same remark right after picking up or gathering stays quiet")
-	t.check(not th.on_inspect(a, 1, tgt, false, 3000).is_empty(), "a plain inspect always shows it")
-	t.check(not th.on_inspect(a, 1, tgt, true, 1000 + 60000).is_empty(), "after a while it shows again")
-	t._clear_inv()
+	t.check(Thoughts.nothing_text().begins_with("\u201c") and Thoughts.nothing_text().length() > 4,
+		"with nothing to remark, I says nothing comes to mind")
+	t.check((load("res://scripts/player/player.gd") as Script).has_script_signal("inspected"), "the player tells main when I is pressed (inspected)")
