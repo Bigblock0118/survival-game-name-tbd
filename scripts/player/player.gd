@@ -386,7 +386,9 @@ func _draw_highlight() -> void:
 			_box(AABB(Vector3(mc) * 0.5, Vector3.ONE * 0.5).grow(0.008), col)
 	else:
 		var e := entities.get_entity(target["id"])
-		if not e.is_empty():
+		if e.get("type", "") == "log":
+			_corners(TreeLogic.log_corners(e), col)
+		elif not e.is_empty():
 			_box(EntityManager.aabb_of(e).grow(0.02), col)
 	_hl_mesh.surface_end()
 
@@ -417,6 +419,11 @@ func _box(a: AABB, c: Color) -> void:
 	var corners := []
 	for i in 8:
 		corners.append(p + Vector3(s.x * (i & 1), s.y * ((i >> 1) & 1), s.z * ((i >> 2) & 1)))
+	_corners(corners, c)
+
+
+## Box edges between 8 corners, indexed by bits x (1), y (2), z (4).
+func _corners(corners: Array, c: Color) -> void:
 	for e in [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]:
 		_hl_mesh.surface_set_color(c)
 		_hl_mesh.surface_add_vertex(corners[e[0]])

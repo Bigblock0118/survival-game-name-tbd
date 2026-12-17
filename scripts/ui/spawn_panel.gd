@@ -17,6 +17,8 @@ var _mod: SpinBox
 var _preview: Label
 var _warm: OptionButton
 var _item_ids: Array = []
+var _cat: OptionButton
+var _search: LineEdit
 var _part_opts: Array = []   # [material OptionButton, condition OptionButton, role, materials list]
 
 
@@ -33,10 +35,21 @@ func setup(a: GameAuthority) -> void:
 	var title := Label.new()
 	title.text = "Build any item from the materials and conditions you choose."
 	left.add_child(title)
+	# Category and search narrow the item list (M6 playtest).
+	var frow := HBoxContainer.new()
+	left.add_child(frow)
+	_cat = OptionButton.new()
+	_cat.add_item(ItemCategories.ALL)
+	for c in ItemCategories.ORDER:
+		_cat.add_item(c)
+	_cat.item_selected.connect(func(_i): _refill_items())
+	frow.add_child(_cat)
+	_search = LineEdit.new()
+	_search.placeholder_text = "Search items"
+	_search.custom_minimum_size = Vector2(200, 0)
+	_search.text_changed.connect(func(_t): _refill_items())
+	frow.add_child(_search)
 	_item = OptionButton.new()
-	_item_ids = GameData.items().keys()
-	for id in _item_ids:
-		_item.add_item("%s  [%s]" % [GameData.item(id)["name"], id])
 	_item.item_selected.connect(func(_i): _rebuild_parts())
 	left.add_child(_item)
 	_parts_box = VBoxContainer.new()
@@ -70,6 +83,17 @@ func setup(a: GameAuthority) -> void:
 		authority.give_test_kit(pid, authority.players[pid]["pos"])
 		authority.feedback.emit(pid, "Test kit added (anything that didn't fit is at your feet)."))
 	left.add_child(kit)
+	var bkit := Button.new()
+	bkit.text = "Give building kit (posts, panels, doors, beams, rafters, roofing)"
+	bkit.pressed.connect(_give_building_kit)
+	left.add_child(bkit)
+	var bhint := Label.new()
+	bhint.text = "Building: hold a piece, right-click a block top. Beams and rafters: right-click the start, then the end (C changes the pitch). C before placing a panel sets middle or flush."
+	bhint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bhint.custom_minimum_size = Vector2(420, 0)
+	bhint.add_theme_font_size_override("font_size", 12)
+	bhint.modulate = Color(1, 1, 1, 0.7)
+	left.add_child(bhint)
 	# Survival debug (M3): until fire (M4) and shelter (M5) exist, a warmth
 	# stand-in lets you test nights; it goes through the same warmth hook.
 	var surv := HBoxContainer.new()
@@ -94,13 +118,42 @@ func setup(a: GameAuthority) -> void:
 	_preview.custom_minimum_size = Vector2(440, 0)
 	_preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cols.add_child(_preview)
+	_refill_items()
+
+
+## Fill the item list from the chosen category and search text.
+func _refill_items() -> void:
+	var keep: String = _item_ids[_item.selected] if _item.selected >= 0 and _item.selected < _item_ids.size() else ""
+	_item_ids = ItemCategories.filter(_cat.get_item_text(_cat.selected), _search.text)
+	_item.clear()
+	for id in _item_ids:
+		_item.add_item("%s  [%s]" % [GameData.item(id)["name"], id])
+	if _item_ids.is_empty():
+		_item.add_item("(no items match)")
+		_item.disabled = true
+	else:
+		_item.disabled = false
+		_item.selected = maxi(0, _item_ids.find(keep))
 	_rebuild_parts()
+
+
+## Every building piece in a useful amount (test_kit.building in
+## data/items.json); what doesn't fit is dropped at your feet.
+func _give_building_kit() -> void:
+	var dropped := 0
+	for e in GameData.test_kit().get("building", []):
+		var st := Quality.make_stack(str(e[0]), int(e[1]))
+		dropped += int(st["count"]) - authority.debug_give_stack(pid, st)
+	authority.feedback.emit(pid, "Building kit added%s." % ("" if dropped == 0 else " (%d didn't fit and are at your feet)" % dropped))
 
 
 func _rebuild_parts() -> void:
 	for c in _parts_box.get_children():
 		c.queue_free()
 	_part_opts.clear()
+	if _item_ids.is_empty():
+		_preview.text = ""
+		return
 	var d := GameData.item(_item_ids[_item.selected])
 	_count.max_value = int(d.get("stack", 1)) * 6
 	for p in d.get("parts", []):
@@ -142,6 +195,8 @@ func _update_preview() -> void:
 
 
 func _give() -> void:
+	if _item_ids.is_empty():
+		return
 	var st := _stack()
 	var n := authority.debug_give_stack(pid, st)
 	authority.feedback.emit(pid, "Spawned %d x %s%s." % [int(st["count"]), GameData.item(st["item"])["name"],

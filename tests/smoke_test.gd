@@ -130,6 +130,7 @@ func _run() -> void:
 	_test_cellars(_find_flat_site(340, 140))
 	_test_smokehouses(_find_flat_site(380, 200))
 	load("res://tests/smoke_lights.gd").run(self, _find_flat_site(420, 220))
+	load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))
 	report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(site) + Vector3(40, 0, 40), 200)
 	_test_heavy_digging(site)
 	_test_async_remesh(site)
@@ -5036,7 +5037,7 @@ func _test_m3_survival() -> void:
 	# Drain rates.
 	var day := _sim(32.0, 24.0, 0.0, 0.0, 15.0)
 	check(float(day[0]["water"]) < 60.0 and float(day[0]["water"]) > 30.0, "a day without drinking: thirsty (%d%%)" % roundi(float(day[0]["water"])))
-	check(float(day[0]["kcal"]) < 800.0, "a day without eating burns most of your energy (%d kcal left)" % roundi(float(day[0]["kcal"])))
+	check(float(day[0]["kcal"]) < 1500.0 and float(day[0]["kcal"]) > 800.0, "a day without eating leaves you hungry, not starving (%d kcal left; burn lowered after the M6 playtest)" % roundi(float(day[0]["kcal"])))
 	check(float(day[0]["awake"]) > 24.0 and Survival.rest_name(day[0]) == "Very tired", "a day awake: very tired")
 
 	# The authority steps in fixed game minutes: chunked == one jump.

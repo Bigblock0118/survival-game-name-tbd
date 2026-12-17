@@ -198,9 +198,13 @@ func raycast(origin: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
 					continue
 				seen[id] = true
 				var box := aabb_of(entities[id])
-				if box.has_point(origin):
+				var hit = null
+				if entities[id]["type"] == "log":
+					hit = TreeLogic.log_ray_hit(entities[id], origin, dir)
+				elif box.has_point(origin):
 					continue
-				var hit = box.intersects_ray(origin, dir)
+				else:
+					hit = box.intersects_ray(origin, dir)
 				if hit != null:
 					var d: float = (hit as Vector3).distance_to(origin)
 					if d < best_d:
