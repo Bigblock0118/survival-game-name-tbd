@@ -34,7 +34,7 @@ Inventory   Tab: drag to move, Ctrl+drag moves one,
             Shift+click sends hotbar <-> basket, right-click splits
 Guide       G: field guide (recipes, materials, how things work);
             Ctrl+F or / searches it
-Units       Esc menu: metric (°C, kg, m) or US (°F, lb, ft)
+Units       Esc → Options... → Accessibility: metric (°C, kg, m) or US
 Co-op       Esc menu → Co-op...: host this game, or join one by
             address (port 7777); the host saves for everyone
 Debug       F6 debug menu (items, test kit, time, saves)
