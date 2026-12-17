@@ -115,7 +115,9 @@ static func use(a: GameAuthority, pid: int, addr: String, target: Dictionary) ->
 ## One stroke of tilling.
 static func till(a: GameAuthority, pid: int, tool_id: String, b: Vector3i) -> Dictionary:
 	var w := a.world
-	var s := w.get_block(b.x, b.y, b.z)
+	# A half-height grass or dirt block (quarter-block terrain) tills too: the
+	# soil is heaped up into a whole tilled block, a raised bed.
+	var s := w.ground_block(b.x, b.y, b.z)
 	if not tillable(s):
 		return a._fail(pid, "Only grass or dirt can be tilled.")
 	if w.get_block(b.x, b.y + 1, b.z) != VoxelDefs.AIR:

@@ -118,7 +118,7 @@ func _scan(cc: Vector2i) -> void:
 		for x in range(x0, x0 + VoxelDefs.CHUNK):
 			var y := TallGrass.stand_y(world, x, z)
 			if y >= 0:
-				stands.append([x, y + 1, z, TallGrass.column_hash(ws, x, z), TallGrass.model_at(ws, x, z), TallGrass.seeds_at(ws, x, z)])
+				stands.append([x, TallGrass.stand_base(world, x, y, z), z, TallGrass.column_hash(ws, x, z), TallGrass.model_at(ws, x, z), TallGrass.seeds_at(ws, x, z)])
 	var col: Dictionary = _cols.get(cc, {})
 	if col.is_empty():
 		var nodes: Array = []

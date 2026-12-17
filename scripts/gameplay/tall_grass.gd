@@ -124,14 +124,21 @@ static func canopy(world: VoxelWorld) -> PackedByteArray:
 
 
 ## The y of the grass block that carries a stand at column (x, z), or -1:
-## the column's top block must be a whole grass block with air above it.
+## the column's top block must be a whole or half-height grass block with
+## air above it.
 static func stand_y(world: VoxelWorld, x: int, z: int) -> int:
 	if not world.in_bounds_block(x, 0, z) or column_hash(world.world_seed, x, z) >= site_density(world, x, z):
 		return -1
 	var y := world.surface_block_y(x, z)
-	if world.get_block(x, y, z) != VoxelDefs.GRASS or world.get_block(x, y + 1, z) != VoxelDefs.AIR:
+	if world.ground_block(x, y, z) != VoxelDefs.GRASS or world.get_block(x, y + 1, z) != VoxelDefs.AIR:
 		return -1
 	return y
+
+
+## Height the stand at column (x, z) grows from, on its grass block y: half a
+## block lower on a half-height grass block (quarter-block terrain).
+static func stand_base(world: VoxelWorld, x: int, y: int, z: int) -> float:
+	return y + 0.5 if world.is_half_block(x, y, z) else y + 1.0
 
 
 ## How far the stand at (x, z) has grown back, 0-1 (1 = never pulled or
@@ -218,7 +225,7 @@ static func gather(a: GameAuthority, pid: int, b: Vector3i) -> Dictionary:
 		# goes to bare dirt, which grass can creep back over (PlantSpread).
 		strain.erase(k)
 		a.grass["cut"].erase(k)
-		a.world.set_block(b.x, b.y, b.z, VoxelDefs.DIRT)
+		a.world.set_ground(b.x, b.y, b.z, VoxelDefs.DIRT)
 		res["died"] = true
 		a.feedback.emit(pid, "Pulled once too often, the grass here has died back to bare ground.")
 	elif int(strain.get(k, 0)) > 0:

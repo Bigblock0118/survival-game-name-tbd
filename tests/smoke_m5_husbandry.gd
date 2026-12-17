@@ -52,7 +52,11 @@ static func run(t, site: Vector3i) -> void:
 			var bx := site.x + x
 			var bz := site.z + z
 			var by := w.surface_block_y(bx, bz) + 1
-			old[Vector3i(bx, by, bz)] = w.get_block(bx, by, bz)
+			if w.is_half_block(bx, by - 1, bz):
+				# A hurdle needs a whole block under it (quarter-block terrain).
+				old[Vector3i(bx, by - 1, bz)] = w.get_block_raw(bx, by - 1, bz)
+				w.set_block(bx, by - 1, bz, w.ground_block(bx, by - 1, bz))
+			old[Vector3i(bx, by, bz)] = w.get_block_raw(bx, by, bz)
 			w.set_block(bx, by, bz, hs)
 	var pen := Husbandry.pen_of(a, inside)
 	t.check(bool(pen["closed"]) and (pen["cells"] as Array).size() == 36, "pen hurdles all round make a closed pen of 36 cells (%d)" % (pen["cells"] as Array).size())

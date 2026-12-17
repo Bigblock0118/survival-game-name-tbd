@@ -901,6 +901,13 @@ Tests: the smoke test has 10 new checks for this. The boot test now presses the 
 6. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90; skill reaches 50 after about 200 strikes. Too harsh, too soft?
 7. **Still open from M2:** curing times, mistake tolerance, bark drying, chert from the ground, weight display, placing from the basket, and broken tools leaving parts (see `ROADMAP.md`). When co-op comes is decided: once the game works solo, after the M6 playtest.
 
+## Also in this build: M5 ground stone axes and adzes (M5 leftovers, first draft)
+
+- **`GroundStone`:** a sandstone slab lies on the gravel bar at each ford. Carry it (9 kg), right-click it down (the low `sandstone_slab` shape), lay a knapped axe head or a roughed-out adze head on its top and hold the left mouse: peck the ridges with a hammerstone, grind the faces, grind the bit. Grinding recipes are worked only on the slab (the "sandstone" surface); a head laid on a slab picks its grinding recipe by itself.
+- **Items:** `sandstone_slab`, `stone_adze_head` (knapped), `ground_axe_head`, `ground_adze_head`, `hafted_ground_axe` (durability 1100) and `hafted_stone_adze` (form `adze`), with icons and the slab's block face (generator `m5_ground_stone.py`), held models and a sandstone material.
+- **Hewing:** posts, beams and rafters now take the `hew` tool action (skill still Hewing). Axes and hand axes hew as before; the adze hews 1.6 times as fast and can't fell. The "Leads to" line for an axe head now also names the ground axe head (smoke check updated).
+- **Decided:** question 185, sandstone as slabs on the ford gravel bars. **Open:** questions 186 (grinding by game time) and 187 (more adze work). No save version change (new block type appended; generated slabs come last). Tests: new `tests/smoke_m5_ground_stone.gd`.
+
 ## Also in this build: M5 haulers, the travois and the plank sledge (M5 leftovers, first draft)
 
 Block chose "both, one mechanic" (2026-12-17): a pole travois early and a plank sledge later, both dragged storage you hitch up.

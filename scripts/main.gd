@@ -292,9 +292,9 @@ func _find_spawn() -> Vector3:
 				var x := c.x + dx
 				var z := c.y + dz
 				var y := world.surface_block_y(x, z)
-				if world.get_block(x, y, z) != VoxelDefs.GRASS:
+				if world.ground_block(x, y, z) != VoxelDefs.GRASS:
 					continue
-				var p := Vector3(x + 0.5, y + 1.0, z + 0.5)
+				var p := Vector3(x + 0.5, y + (0.5 if world.is_half_block(x, y, z) else 1.0), z + 0.5)
 				var clear := true
 				for a in entities.colliders_near(p):
 					if (a as AABB).grow(1.5).has_point(p + Vector3(0, 0.5, 0)):

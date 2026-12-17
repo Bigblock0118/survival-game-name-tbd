@@ -126,6 +126,7 @@ func _run() -> void:
 	_test_water_world()
 	_test_world_details()
 	load("res://tests/smoke_world_regions.gd").run(self)
+	load("res://tests/smoke_quarter_terrain.gd").run(self)
 	load("res://tests/smoke_streaming.gd").run(self, _find_flat_site(150, 150))
 	_test_save_load(site)
 	_test_block_storage(_find_flat_site(90, 200))
@@ -147,6 +148,7 @@ func _run() -> void:
 	load("res://tests/smoke_ui_style.gd").run(self)
 	load("res://tests/smoke_storage_place.gd").run(self, _find_flat_site(440, 160))
 	load("res://tests/smoke_m5_haulers.gd").run(self, _find_flat_site(300, 420))
+	load("res://tests/smoke_m5_ground_stone.gd").run(self, _find_flat_site(380, 250))
 	load("res://tests/smoke_farming_art.gd").run(self)
 	load("res://tests/smoke_fire_art.gd").run(self)
 	load("res://tests/smoke_tree_pack.gd").run(self)
@@ -681,7 +683,7 @@ func _report_tool_times() -> void:
 ## Grass column whose +x neighbours (1..4) are grass at the same height and
 ## with no trees nearby.
 func _find_flat_site(x0 := 100, z0 := 100) -> Vector3i:
-	for z in range(z0, z0 + 100):
+	for z in range(z0, z0 + 200):   # 200: quarter-block terrain leaves fewer flat whole-block sites
 		for x in range(x0, x0 + 100):
 			var y := world.surface_block_y(x, z)
 			var ok := true
@@ -1845,6 +1847,7 @@ func _test_walls(site: Vector3i) -> void:
 	# Flush (Block, question 82): the key's choice rides in the target; the panel
 	# sits against the far face of its block, lining up with a full wall.
 	var b3 := site + Vector3i(1, 1, -2)
+	world.set_block(b3.x, b3.y - 1, b3.z, VoxelDefs.GRASS)   # outside the flat site: may be half-height ground
 	_stand(Vector3(b3.x + 0.5, b3.y, b3.z + 2.5))
 	authority.give(1, "wattle_panel", 1)
 	var ft := _top_target(b3 - Vector3i(0, 1, 0))
@@ -1953,7 +1956,7 @@ func _test_rooms(site: Vector3i) -> void:
 	var w := world
 	var changed: Array = []
 	var put := func(x: int, y: int, z: int, m: int) -> void:
-		changed.append([Vector3i(x, y, z), w.get_block(x, y, z)])
+		changed.append([Vector3i(x, y, z), w.get_block_raw(x, y, z)])
 		w.set_block(x, y, z, m)
 	var f0 := site.y + 1                       # floor level (feet)
 	# Clear a space, then build a 4 x 4 hut of cut dirt: walls 2 high, a flat roof.
@@ -3258,7 +3261,7 @@ func _test_surroundings() -> void:
 	var pos := Vector3(bx + 0.5, feet, bz + 0.5)
 	var changed: Array = []
 	var put := func(x: int, y: int, z: int, m: int) -> void:
-		changed.append([Vector3i(x, y, z), w.get_block(x, y, z)])
+		changed.append([Vector3i(x, y, z), w.get_block_raw(x, y, z)])
 		w.set_block(x, y, z, m)
 	# Clear the air around the spot first (within the 12 m scan).
 	for dx in range(-13, 14):
@@ -3331,7 +3334,7 @@ func _test_tall_grass(site: Vector3i) -> void:
 	for z in range(0, 256, 3):
 		for x in range(0, 256, 3):
 			var y := world.surface_block_y(x, z)
-			var top := world.get_block(x, y, z)
+			var top := world.ground_block(x, y, z)   # half-height grass carries stands too
 			var sy := TallGrass.stand_y(world, x, z)
 			if top == VoxelDefs.GRASS and world.get_block(x, y + 1, z) == VoxelDefs.AIR:
 				grass_cols += 1
@@ -4948,7 +4951,7 @@ func _test_plant_growth() -> void:
 		var same := 0
 		for k in kids:
 			var kp: Vector3 = k["pos"]
-			var top := world.get_block(floori(kp.x), floori(kp.y) - 1, floori(kp.z))
+			var top := world.ground_block(floori(kp.x), floori(kp.y - 0.05), floori(kp.z))   # under the stand (half-height blocks too)
 			var wet := world.get_block(floori(kp.x), floori(kp.y), floori(kp.z)) == VoxelDefs.WATER
 			if (top == VoxelDefs.GRASS or top == VoxelDefs.CLAY or top == VoxelDefs.SAND or top == VoxelDefs.GRAVEL or wet):
 				same += 1
@@ -8821,7 +8824,7 @@ func _test_cellars(site: Vector3i) -> void:
 	var w := world
 	var changed: Array = []
 	var put := func(x: int, y: int, z: int, m: int) -> void:
-		changed.append([Vector3i(x, y, z), w.get_block(x, y, z)])
+		changed.append([Vector3i(x, y, z), w.get_block_raw(x, y, z)])
 		w.set_block(x, y, z, m)
 	# A 4 x 4 room dug out 6 blocks down, sealed by the ground all round.
 	var f := site.y - 6
@@ -8866,7 +8869,7 @@ func _test_smokehouses(site: Vector3i) -> void:
 	var w := world
 	var changed: Array = []
 	var put := func(x: int, y: int, z: int, m: int) -> void:
-		changed.append([Vector3i(x, y, z), w.get_block(x, y, z)])
+		changed.append([Vector3i(x, y, z), w.get_block_raw(x, y, z)])
 		w.set_block(x, y, z, m)
 	var f0 := site.y + 1
 	for x in range(-7, 9):
