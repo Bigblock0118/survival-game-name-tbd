@@ -21,13 +21,20 @@ const STONE := ["surface.stone", Color(0.45, 0.44, 0.46), Color(0.92, 0.9, 0.88)
 const CORD := ["detail.fibre", Color(0.55, 0.43, 0.3), Color(0.72, 0.58, 0.4)]
 const PITCH := ["surface.char", Color(0.12, 0.09, 0.07), Color(0.9, 0.8, 0.7)]
 const GRASS := ["surface.tinder", Color(0.62, 0.56, 0.36), Color(0.8, 0.76, 0.52)]
+const BONE := ["detail.soft", Color(0.8, 0.75, 0.62), Color(0.88, 0.82, 0.68)]
+const PYRITE := ["detail.stone", Color(0.56, 0.5, 0.32), Color(0.72, 0.64, 0.4)]
+const SHELL := ["detail.stone", Color(0.22, 0.24, 0.3), Color(0.3, 0.33, 0.42)]
+const NACRE := ["detail.soft", Color(0.8, 0.8, 0.84), Color(1.0, 1.0, 1.08)]
+const SINEW := ["detail.fibre", Color(0.78, 0.7, 0.56), Color(1.0, 0.92, 0.76)]
 const GREEN_WOOD := ["surface.wood", Color(0.5, 0.58, 0.34), Color(0.72, 0.82, 0.56)]
 
 
 static func has_model(tool_id: String) -> bool:
 	return MapModels.has_model(tool_id) or tool_id in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade",
 		"hammerstone", "stone_hand_axe", "hafted_stone_axe", "stone_knife", "tongs", "fire_drill", "bow_drill",
-		"wooden_mallet", "club", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush"]
+		"wooden_mallet", "club", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush",
+		"stone_tipped_spear", "bow", "spear_thrower", "bone_awl", "bone_needle", "pressure_flaker",
+		"chert_flake", "mussel_shell", "pyrite"]
 
 
 ## The model for tool_id, or null when it has none.
@@ -186,6 +193,121 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 			seg(t, Vector3(0, -0.06, 0), Vector3(0, 0.05, 0), 0.02, 0.022, mat.call(GRASS), 8)
 			seg(t, Vector3(0, 0.05, 0), Vector3(0, 0.13, 0), 0.022, 0.034, mat.call(GRASS), 8)
 			lash(t, Vector3(0, 0.0, 0), Vector3.UP, 0.021, 0.04, 5, mat.call(CORD))
+		"stone_tipped_spear":
+			# A straight pole with a knapped point set in its split end,
+			# glued and bound with sinew.
+			t.rotation_degrees = Vector3(-70, 0, 0)
+			seg(t, Vector3(0, -0.9, 0), Vector3(0, 0.78, 0), 0.017, 0.014, mat.call(PEELED), 10)
+			var pt := MeshInstance3D.new()
+			pt.mesh = lens(teardrop(0.15, 0.05), 0.014, true, 61)
+			pt.material_override = mat.call(CHERT)
+			pt.position = Vector3(0, 0.84, 0)
+			pt.rotation_degrees = Vector3(0, 90, 0)
+			t.add_child(pt)
+			pitch_blob(t, Vector3(0, 0.785, 0), 0.016, mat.call(PITCH))
+			lash(t, Vector3(0, 0.755, 0), Vector3.UP, 0.016, 0.05, 7, mat.call(SINEW))
+		"bow":
+			# A self bow: a stave thick at the grip and tapering to the
+			# nocks, bent by its string; the grip wrapped with cord.
+			t.rotation_degrees = Vector3(-12, 0, 8)
+			var limb: Array[Vector3] = []
+			for i in 13:
+				var u := -1.0 + i / 6.0
+				limb.append(Vector3(0, u * 0.6, -0.13 * (1.0 - u * u) + 0.13))
+			for i in 12:
+				var u0 := absf(-1.0 + i / 6.0)
+				var u1 := absf(-1.0 + (i + 1) / 6.0)
+				var limb_piece := seg(t, limb[i], limb[i + 1], 0.016 - 0.009 * u0, 0.016 - 0.009 * u1, mat.call(PEELED), 8)
+				limb_piece.scale = Vector3(1.25, 1.0, 0.75)
+			seg(t, limb[0], limb[12], 0.0016, 0.0016, mat.call(SINEW), 4)
+			lash(t, Vector3(0, 0.0, 0.0), Vector3.UP, 0.017, 0.09, 10, mat.call(CORD))
+			for tip: Vector3 in [limb[0], limb[12]]:
+				lash(t, tip, Vector3.UP, 0.0075, 0.012, 3, mat.call(SINEW))
+		"spear_thrower":
+			# A carved board with a grip at one end and a bone spur bound on
+			# at the other, to seat the butt of a dart.
+			t.rotation_degrees = Vector3(-55, 0, 0)
+			seg(t, Vector3(0, -0.08, 0), Vector3(0, 0.03, 0), 0.016, 0.014, mat.call(PEELED), 9)
+			var board := seg(t, Vector3(0, 0.03, 0), Vector3(0, 0.44, 0), 0.014, 0.012, mat.call(WOOD), 8)
+			board.scale = Vector3(1.4, 1.0, 0.6)
+			seg(t, Vector3(0, 0.425, -0.006), Vector3(0, 0.4, -0.03), 0.006, 0.002, mat.call(BONE), 6)
+			lash(t, Vector3(0, 0.435, 0), Vector3.UP, 0.017, 0.022, 4, mat.call(SINEW))
+			lash(t, Vector3(0, -0.02, 0), Vector3.UP, 0.016, 0.05, 6, mat.call(CORD))
+		"bone_awl":
+			# A bone splinter ground to a fine point, the joint end left as
+			# the grip.
+			t.rotation_degrees = Vector3(-55, 0, 0)
+			seg(t, Vector3(0, -0.05, 0), Vector3(0, -0.025, 0), 0.011, 0.013, mat.call(BONE), 8)
+			seg(t, Vector3(0, -0.025, 0), Vector3(0, 0.03, 0), 0.013, 0.007, mat.call(BONE), 8)
+			seg(t, Vector3(0, 0.03, 0), Vector3(0, 0.11, 0), 0.007, 0.0008, mat.call(BONE), 8)
+		"bone_needle":
+			# A thin polished sliver with a drilled eye, threaded with sinew.
+			t.rotation_degrees = Vector3(-55, 0, 0)
+			var shaft := seg(t, Vector3(0, -0.035, 0), Vector3(0, 0.02, 0), 0.0032, 0.0028, mat.call(BONE), 7)
+			shaft.scale = Vector3(1.3, 1.0, 0.7)
+			seg(t, Vector3(0, 0.02, 0), Vector3(0, 0.055, 0), 0.0028, 0.0005, mat.call(BONE), 7)
+			lash(t, Vector3(0, -0.03, 0), Vector3.FORWARD, 0.0016, 0.004, 1, mat.call(CHAR))
+			seg(t, Vector3(0, -0.03, 0), Vector3(0.012, -0.075, 0.004), 0.0009, 0.0009, mat.call(SINEW), 4)
+			seg(t, Vector3(0.012, -0.075, 0.004), Vector3(0.004, -0.13, 0.0), 0.0009, 0.0009, mat.call(SINEW), 4)
+		"pressure_flaker":
+			# A whole bone, its knuckle the grip, the other end ground to a
+			# blunt tip for pressing flakes off an edge.
+			t.rotation_degrees = Vector3(-50, 0, 0)
+			var joint := MeshInstance3D.new()
+			var jm := SphereMesh.new()
+			jm.radius = 0.019
+			jm.height = 0.032
+			jm.radial_segments = 10
+			jm.rings = 5
+			joint.mesh = jm
+			joint.position = Vector3(0, -0.085, 0)
+			joint.material_override = mat.call(BONE)
+			t.add_child(joint)
+			seg(t, Vector3(0, -0.08, 0), Vector3(0, 0.06, 0), 0.011, 0.009, mat.call(BONE), 9)
+			seg(t, Vector3(0, 0.06, 0), Vector3(0, 0.1, 0), 0.009, 0.004, mat.call(BONE), 9)
+			seg(t, Vector3(0, 0.1, 0), Vector3(0, 0.106, 0), 0.004, 0.0025, mat.call(SCORCHED), 8)
+		"chert_flake":
+			# A thin sharp flake struck from a core, held between the fingers.
+			t.rotation_degrees = Vector3(-50, 0, 0)
+			var fl := MeshInstance3D.new()
+			fl.mesh = lens(leaf(0.085, 0.04), 0.008, true, 73)
+			fl.material_override = mat.call(CHERT)
+			fl.position = Vector3(0, 0.03, 0)
+			fl.rotation_degrees = Vector3(0, 90, 0)
+			t.add_child(fl)
+		"mussel_shell":
+			# One valve of a river mussel: dark outside, pale mother-of-pearl
+			# inside, its lip the working edge.
+			t.rotation_degrees = Vector3(-50, 0, 0)
+			var outer := MeshInstance3D.new()
+			outer.mesh = lens(teardrop(0.1, 0.055, true), 0.02, false, 0)
+			outer.material_override = mat.call(SHELL)
+			outer.position = Vector3(0, 0.03, 0)
+			outer.rotation_degrees = Vector3(0, 90, 0)
+			t.add_child(outer)
+			var inner := MeshInstance3D.new()
+			inner.mesh = lens(teardrop(0.088, 0.045, true), 0.006, false, 0)
+			inner.material_override = mat.call(NACRE)
+			inner.position = Vector3(0.0085, 0.03, 0)
+			inner.rotation_degrees = Vector3(0, 90, 0)
+			t.add_child(inner)
+		"pyrite":
+			# A knobbly brassy nodule, one face battered from striking.
+			t.rotation_degrees = Vector3(-15, 0, 20)
+			var rng_off := [Vector3(0, 0.02, 0), Vector3(0.018, 0.03, 0.006), Vector3(-0.014, 0.012, 0.01), Vector3(0.004, 0.036, -0.014), Vector3(-0.006, 0.004, -0.012)]
+			var radii := [0.03, 0.02, 0.021, 0.018, 0.019]
+			for i in 5:
+				var lump := MeshInstance3D.new()
+				var lm := SphereMesh.new()
+				lm.radius = radii[i]
+				lm.height = float(radii[i]) * 1.8
+				lm.radial_segments = 8
+				lm.rings = 4
+				lump.mesh = lm
+				lump.position = rng_off[i]
+				lump.material_override = mat.call(PYRITE)
+				lump.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				t.add_child(lump)
 		"tongs":
 			# A green stick split down most of its length and bent apart,
 			# bound at the hinge so it doesn't split further.

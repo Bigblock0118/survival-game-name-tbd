@@ -363,6 +363,20 @@
 				"........",
 				"........"]},
 
+		"hewn_beam": {"name": "Hewn beam (1 raw timber, 1 m of beam)", "input": "billet", "output": "hewn_beam", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Hew two opposite faces flat", "tool": "chop", "hits": 5, "seconds": 1.0},
+				{"verb": "Hew the other two faces square", "tool": "chop", "hits": 5, "seconds": 1.0}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
+			"parts": [{"from": "input"}]},
+		"rafter": {"name": "Rafter pole (1 pole, 2 m of rafter)", "input": "pole", "output": "rafter", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Trim the side shoots and knots flush", "tool": "chop", "hits": 2, "seconds": 1.0},
+				{"verb": "Cut a seat notch at the foot", "tool": "chop", "hits": 1, "seconds": 1.0}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
+			"parts": [{"from": "input"}]},
 		"wooden_post": {"name": "Wooden post (1 raw timber)", "input": "billet", "output": "wooden_post", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [

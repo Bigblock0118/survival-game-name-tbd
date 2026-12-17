@@ -71,7 +71,7 @@ static func reload_data() -> bool:
 		"items": it.get("items", {}), "stages": it.get("stages", {}), "quality": it.get("quality", {}),
 		"carry": it.get("carry", {}), "inventory": it.get("inventory", {}), "durability": it.get("durability", {}),
 		"bare_hands": it.get("bare_hands", {}), "test_kit": it.get("test_kit", {}),
-		"curing": m.get("curing", {}),
+		"curing": m.get("curing", {}), "beams": m.get("beams", {}),
 		"recipes": rc.get("recipes", {}), "blanks": rc.get("blanks", {}), "surfaces": rc.get("surfaces", {}),
 		"craft": rc.get("settings", {}), "flaws": rc.get("flaws", {}), "salvage": rc.get("salvage", {}),
 		"skill": rc.get("skill", {}),
@@ -169,6 +169,11 @@ static func salvage(item_id: String) -> Dictionary:
 
 static func skill_cfg() -> Dictionary:
 	return _db()["skill"]
+
+
+## Beam and rafter span settings (data/materials.json "beams").
+static func beam_cfg() -> Dictionary:
+	return _db()["beams"]
 
 
 ## One section of data/survival.json ("body", "hydration", ...).
@@ -346,6 +351,11 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 		_validate_recipe(rid, db["recipes"][rid], db, errors)
 	_validate_guide(db, errors)
 	_validate_survival(db["survival"], errors)
+	for k in ["span_min_m", "span_max_m", "quality_mult_min", "quality_mult_max", "search_m"]:
+		if not (db["beams"] as Dictionary).has(k):
+			errors.append("materials.json: beams needs '%s'" % k)
+	if not roles.has("beam"):
+		errors.append("materials.json: roles needs 'beam' (beam and rafter spans)")
 	_validate_fire(db, errors)
 	_validate_plant_species(db, errors)
 	_validate_plant_spread(db, errors)
@@ -785,6 +795,21 @@ static func _validate_maps(db: Dictionary, errors: Array[String]) -> void:
 		for n in d.get("needs", []):
 			if not CRAFT_TOOLS.has(n):
 				errors.append("%s: needs '%s' is not a crafting action" % [w, n])
+		if d.has("wear"):
+			var wr: Dictionary = d["wear"]
+			if float(wr.get("q_per_day", 0.0)) <= 0.0 or float(wr.get("floor", -1.0)) < 0.0:
+				errors.append("%s: wear needs q_per_day above 0 and floor 0 or more" % w)
+			if not d.has("touch"):
+				errors.append("%s: a map that wears needs a touch-up (touch)" % w)
+		if d.has("touch"):
+			var tc: Dictionary = d["touch"]
+			if int(tc.get("strokes", 0)) <= 0:
+				errors.append("%s: touch strokes must be above 0" % w)
+			for n in tc.get("needs", []):
+				if not CRAFT_TOOLS.has(n):
+					errors.append("%s: touch needs '%s' is not a crafting action" % [w, n])
+		if float(d.get("death_q_loss", 0.0)) < 0.0:
+			errors.append("%s: death_q_loss can't be below 0" % w)
 
 
 static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
@@ -964,6 +989,8 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 		_err.call(w, "unknown stage '%s'" % d["stage"])
 	if d.has("places_shape") and not VoxelDefs.is_shape(voxel_id(d["places_shape"])):
 		_err.call(w, "places_shape '%s' is not a shape block" % d["places_shape"])
+	if d.has("beam_length_m") and float(d["beam_length_m"]) <= 0.0:
+		_err.call(w, "beam_length_m must be above 0")
 	for key in ["places_cell", "places_block"]:
 		if d.has(key) and voxel_id(d[key]) < 0:
 			_err.call(w, "%s '%s' is not a voxel material" % [key, d[key]])

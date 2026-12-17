@@ -14,14 +14,20 @@ const HORIZONTAL := [Vector3i(1, 0, 0), Vector3i(0, 0, 1), Vector3i(-1, 0, 0), V
 
 
 ## Something changed at cell p: queue every cell whose stability could depend
-## on it (p itself, the cell above, the 4 side cells and the 4 above those).
+## on it (p itself, the cell above, the 4 side cells, the 4 above those and
+## shapes in the 4 below them: a rafter's top can rest on a block diagonally
+## above it).
 static func disturb(a: GameAuthority, p: Vector3i) -> void:
 	a._settle_next[p] = true
 	var up := p + Vector3i(0, 1, 0)
+	var down := p - Vector3i(0, 1, 0)
 	a._settle_next[up] = true
 	for h in HORIZONTAL:
 		a._settle_next[p - h] = true
 		a._settle_next[up - h] = true
+		var dh: Vector3i = down - h
+		if a.world.is_shape_state(a.world.get_micro(dh.x, dh.y, dh.z)):
+			a._settle_next[dh] = true
 
 
 ## Check every cell queued by the previous wave. Returns cells moved.

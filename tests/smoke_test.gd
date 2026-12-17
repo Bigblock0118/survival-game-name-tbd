@@ -121,6 +121,7 @@ func _run() -> void:
 	_test_shapes(_find_flat_site(120, 230))
 	_test_walls(_find_flat_site(150, 260))
 	_test_rooms(_find_flat_site(200, 300))
+	_test_beams(_find_flat_site(260, 330))
 	report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(site) + Vector3(40, 0, 40), 200)
 	_test_heavy_digging(site)
 	_test_async_remesh(site)
@@ -371,7 +372,8 @@ func _test_textures() -> void:
 	var flat := func(_look: Array) -> Material: return StandardMaterial3D.new()
 	for tid in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "hammerstone",
 			"stone_hand_axe", "hafted_stone_axe", "stone_knife", "tongs", "fire_drill", "bow_drill",
-			"wooden_mallet", "club", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush"]:
+			"wooden_mallet", "club", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush",
+			"stone_tipped_spear", "bow", "spear_thrower", "bone_awl", "bone_needle", "pressure_flaker", "chert_flake", "mussel_shell", "pyrite"]:
 		var hm := HeldModels.build(tid, flat)
 		if hm == null or hm.get_child_count() == 0:
 			bad_models.append(tid)
@@ -400,7 +402,7 @@ func _test_textures() -> void:
 	check(flat_pieces.is_empty(), "mortar, bark box and storage pit are drawn with textures")
 	# Traps and the food, pelts and hides on a drying rack are textured too.
 	var tex_bad: Array[String] = []
-	for kind in ["snare", "deadfall", "fish_trap", "gorge_line"]:
+	for kind in ["snare", "deadfall", "fish_trap", "gorge_line", "fishing_net", "pit_cover"]:
 		var tid := em.add({"type": "trap", "kind": kind, "pos": Vector3.ZERO, "stack": {"item": kind}, "kept": [], "catch": "hare" if kind == "snare" else ""})
 		var tn: Node3D = ev._nodes.get(tid)
 		var tb: MeshInstance3D = null
@@ -5423,7 +5425,7 @@ func _test_offhand_and_maps(site: Vector3i) -> void:
 	_stand(me + Vector3(400, 0, 0))
 	tick(1000)
 	r = authority.request_map_stroke(1)
-	check(r.get("action", "") == "map_stroke" and _approx(Maps.work_progress(authority, 1), 1.0 / 5.0), "walking off mid-way starts the marking again")
+	check(r.get("action", "") == "map_stroke" and _approx(Maps.work_progress(authority, 1), 1.0 / float(Maps.tier_cfg("map_bark")["strokes"])), "walking off mid-way starts the marking again")
 	r = _mark_map()
 	check(not r.get("ok", true) and str(r.get("reason", "")).contains("edge"), "far away you're off the page's edge (%s)" % r.get("reason", ""))
 	_stand(me)
@@ -5478,7 +5480,95 @@ func _test_offhand_and_maps(site: Vector3i) -> void:
 	check(str(Maps.current_page(st)["name"]) == "East river", "a page can be named")
 	r = authority.request_map_page(1, addr, -1)
 	check(int(Maps.data(st)["page"]) == 0 and bool(Maps.current_page(st)["anchored"]), "and turned back to page 1, still marked")
+	_test_map_answers(me)
 	_clear_inv()
+
+
+## Block's answers to questions 50, 70, 71, 73 and 74 (2026-12-16).
+func _test_map_answers(me: Vector3) -> void:
+	var inv := authority.inventory(1)
+	_clear_inv()
+	_stand(me)
+	# Q71: higher tiers see further and take fewer strokes.
+	var order := ["map_stone", "map_bark", "map_slab", "map_bound"]
+	var scales := true
+	for i in range(1, order.size()):
+		var lo := Maps.tier_cfg(order[i - 1])
+		var hi := Maps.tier_cfg(order[i])
+		if float(hi["sight_m"]) <= float(lo["sight_m"]) or int(hi["strokes"]) > int(lo["strokes"]):
+			scales = false
+	check(scales, "each map tier marks further round you in no more strokes than the one below")
+	# Q50: carving with a flake is one-handed; knapping, bows and spears take both hands.
+	inv["offhand"][0] = Quality.make_stack("chert_flake")
+	check(Hands.craft_reason(authority, 1, "chert_flake", "carve") == "" and Hands.craft_reason(authority, 1, "hammerstone", "knap") != "",
+		"with the off-hand full you can still carve with a flake, but not knap")
+	authority.give_stack(1, Quality.make_stack("bow"))
+	authority.give_stack(1, Quality.make_stack("arrow", 3))
+	_select("bow")
+	tick(5000)
+	var r := authority.request_throw(1, Vector3(1, 0, 0))
+	check(Hands.two_handed("bow") and not r.get("ok", true) and str(r.get("reason", "")).contains("both hands"), "drawing a bow needs the off-hand empty (%s)" % r.get("reason", ""))
+	authority.give_stack(1, Quality.make_stack("wooden_spear"))
+	_select("wooden_spear")
+	tick(5000)
+	r = authority.request_throw(1, Vector3(1, 0, 0))
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("both hands"), "throwing a spear needs the off-hand empty too")
+	inv["offhand"][0] = null
+	_clear_inv()
+	# Q73: bark ages (blurs, cracks); a touch-up brings it back.
+	var bark := Quality.make_stack("map_bark")
+	bark["q"] = 60.0
+	authority.give_stack(1, bark)
+	authority.give_stack(1, Quality.make_stack("chert_flake"))
+	_select("map_bark")
+	_mark_map()
+	var st: Dictionary = Inventory.held(inv)
+	authority.players[1].erase("map_wear_hour")
+	Maps.step_live(authority)
+	check(st.has("worn_h") and _approx(Maps.made_q(st), 60.0), "a carried bark map starts ageing from when it's made")
+	var h0 := clock.hours
+	clock.hours += 10.0 * 24.0
+	var per_day := float(Maps.tier_cfg("map_bark")["wear"]["q_per_day"])
+	check(_approx(Maps.quality_now(authority, st), 60.0 - 10.0 * per_day) and Maps.wear_frac(authority, st) > 0.0,
+		"after 10 days the bark map has lost quality (%.1f)" % Maps.quality_now(authority, st))
+	authority.players[1].erase("map_wear_hour")
+	Maps.step_live(authority)
+	check(_approx(float(st["q"]), 60.0 - 10.0 * per_day) and Maps.describe(st).contains("Shift+R"), "the wear is written onto the map, and its details say how to touch it up")
+	inv["offhand"][0] = Quality.make_stack("hammerstone")
+	tick(5000)
+	r = authority.request_map_touch(1)
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("both hands"), "touching up needs the off-hand free (%s)" % r.get("reason", ""))
+	inv["offhand"][0] = null
+	for i in 10:
+		tick(1000)
+		r = authority.request_map_touch(1)
+		if not r.get("ok", false) or r.get("action", "") == "map_touch":
+			break
+	check(r.get("action", "") == "map_touch" and _approx(float(st["q"]), 60.0) and _approx(Maps.wear_frac(authority, st), 0.0),
+		"a few strokes of touching up bring it back to the quality it was made at")
+	r = authority.request_map_touch(1)
+	check(not r.get("ok", true), "a clear map has nothing to touch up")
+	clock.hours += 1000.0 * 24.0
+	check(_approx(Maps.quality_now(authority, st), float(Maps.tier_cfg("map_bark")["wear"]["floor"])), "left for years it wears only down to its floor")
+	clock.hours = h0
+	_clear_inv()
+	# Higher tiers don't age; dying while carrying them damages them for good.
+	var slab := Quality.make_stack("map_slab")
+	slab["q"] = 70.0
+	authority.give_stack(1, slab)
+	_select("map_slab")
+	var sl: Dictionary = Inventory.held(inv)
+	clock.hours += 60.0 * 24.0
+	authority.players[1].erase("map_wear_hour")
+	Maps.step_live(authority)
+	check(_approx(float(sl["q"]), 70.0) and Maps.quality_now(authority, sl) == 70.0, "a slab map doesn't lose quality from age")
+	clock.hours = h0
+	var loss := float(Maps.tier_cfg("map_slab")["death_q_loss"])
+	Maps.on_death(authority, 1)
+	check(_approx(float(sl["q"]), 70.0 - loss) and _approx(Maps.made_q(sl), 70.0 - loss), "dying while carrying it costs it %.0f quality for good" % loss)
+	tick(5000)
+	r = authority.request_map_touch(1)
+	check(not r.get("ok", true), "a slab map can't be touched up (it doesn't age)")
 
 
 func _test_planks_and_frames(site: Vector3i) -> void:
@@ -7462,6 +7552,9 @@ func _coop_entity_mismatches(a: EntityManager, b: EntityManager) -> int:
 
 
 func _test_coop(site: Vector3i) -> void:
+	# main.gd draws the HUD for the local player, never a literal player 1 (a client would see the host's shelter).
+	var main_src := FileAccess.get_file_as_string("res://scripts/main.gd")
+	check(not main_src.is_empty() and not main_src.contains("authority.players[1]"), "main.gd reads its own player (local_pid), never a literal player 1")
 	print("-- co-op (M6 playtest)")
 	check(ReplicaAuthority.args_ok("request_swing", [{}]), "co-op: the host accepts a forwarded swing")
 	check(not ReplicaAuthority.args_ok("_die", ["x"]) and not ReplicaAuthority.args_ok("request_swing", [3])
@@ -7654,6 +7747,144 @@ func _test_coop(site: Vector3i) -> void:
 	hroot.queue_free()
 	croot.queue_free()
 
+
+func _beam_stack(item: String, n: int, mat: String, cond: String) -> Dictionary:
+	return Quality.make_stack(item, n, [{"material": mat, "condition": cond}])
+
+
+func _test_beams(site: Vector3i) -> void:
+	print("-- beams and rafters (M5 PR 3)")
+	var w := world
+	check(BlockRegistry.states_of_type("beam").size() == 6 and BlockRegistry.states_of_type("rafter").size() == 24,
+		"beams have an axis and a level; rafters a facing, a pitch and a part")
+	var bx := VoxelDefs.shape_boxes(BlockRegistry.state_of("beam", {"axis": "x", "level": "high"}))[0]
+	var bz := VoxelDefs.shape_boxes(BlockRegistry.state_of("beam", {"axis": "z", "level": "low"}))[0]
+	check(is_equal_approx(bx.size.x, 1.0) and is_equal_approx(bx.position.y, 0.75) and is_equal_approx(bz.size.z, 1.0)
+		and is_equal_approx(bz.position.y, 0.0), "a beam along x lies high in its block, one along z low")
+	var lo := VoxelDefs.shape_boxes(BlockRegistry.state_of("rafter", {"facing": "east", "pitch": "1_2", "part": "low"}))
+	var hi := VoxelDefs.shape_boxes(BlockRegistry.state_of("rafter", {"facing": "east", "pitch": "1_2", "part": "high"}))
+	check(lo.size() == 4 and hi[0].position.y > lo[0].position.y and lo[3].position.x > lo[0].position.x,
+		"a 1:2 rafter climbs east across two pieces")
+	var oak := Beams.span_limit_m(_beam_stack("hewn_beam", 1, "oak", "seasoned"))
+	var spruce := Beams.span_limit_m(_beam_stack("hewn_beam", 1, "spruce", "seasoned"))
+	var punky := Beams.span_limit_m(_beam_stack("hewn_beam", 1, "oak", "punky"))
+	check(oak > 4.0 and spruce < 4.0 and punky < spruce, "seasoned oak spans %s, spruce %s, punky oak %s" % [
+		Units.length(oak, 1), Units.length(spruce, 1), Units.length(punky, 1)])
+	# A clear floor with two earth piers 2 high, 4 blocks apart.
+	var changed: Array = []
+	var put := func(x: int, y: int, z: int, m: int) -> void:
+		w.set_block(x, y, z, m)
+		for ci in VoxelDefs.MICRO_CELLS:
+			authority.disturb(Vector3i(x, y, z) * 2 + VoxelDefs.cell_coords(ci))
+	var f0 := site.y + 1
+	for x in range(-3, 10):
+		for z in range(-3, 6):
+			for y in range(f0, f0 + 8):
+				if w.get_block(site.x + x, y, site.z + z) != VoxelDefs.AIR:
+					w.set_block(site.x + x, y, site.z + z, VoxelDefs.AIR)
+			w.set_block(site.x + x, site.y, site.z + z, VoxelDefs.DIRT)
+	for y in [f0, f0 + 1]:
+		put.call(site.x, y, site.z, VoxelDefs.CUT_DIRT)
+		put.call(site.x + 5, y, site.z, VoxelDefs.CUT_DIRT)
+	authority.settle_all()
+	_clear_inv()
+	_stand(Vector3(site.x + 2.5, f0, site.z + 2.5))
+	var face := {"kind": "voxel", "micro": Vector3i(site.x * 2 + 1, (f0 + 1) * 2 + 1, site.z * 2), "normal": Vector3i(1, 0, 0),
+		"position": Vector3(site.x + 1.0, f0 + 1.85, site.z + 0.5)}
+	authority.give_stack(1, _beam_stack("hewn_beam", 4, "spruce", "seasoned"))
+	var r := authority.request_place(1, _addr_of("hewn_beam"), face)
+	check(not r.get("ok", false) and w.get_block(site.x + 1, f0 + 1, site.z) == VoxelDefs.AIR,
+		"a spruce beam can't span 4 m (%s)" % str(r.get("reason", "")))
+	_clear_inv()
+	authority.give_stack(1, _beam_stack("hewn_beam", 3, "oak", "seasoned"))
+	r = authority.request_place(1, _addr_of("hewn_beam"), face)
+	check(not r.get("ok", false), "a 4 m run needs four 1 m hewn beams (%s)" % str(r.get("reason", "")))
+	authority.give_stack(1, _beam_stack("hewn_beam", 1, "oak", "seasoned"))
+	r = authority.request_place(1, _addr_of("hewn_beam"), face)
+	var high := BlockRegistry.state_of("beam", {"axis": "x", "level": "high"})
+	var all_in := true
+	for i in range(1, 5):
+		all_in = all_in and w.get_block(site.x + i, f0 + 1, site.z) == high
+	var id := int(r.get("beam", -1))
+	var rec: Dictionary = authority.beams.get(id, {})
+	check(r.get("ok", false) and all_in and _have("hewn_beam") == 0 and int(rec.get("length", 0)) == 4
+		and rec.get("species", "") == "oak" and rec.get("condition", "") == "seasoned" and is_equal_approx(float(rec.get("span_m", 0.0)), 4.0)
+		and Beams.id_at(w, Vector3i(site.x + 3, f0 + 1, site.z)) == id,
+		"an oak beam spans the two piers high in the block, one record for the run (%s)" % str(r.get("reason", "")))
+	check(Beams.describe(authority, Vector3i(site.x + 2, f0 + 1, site.z)).contains("Oak"), "looking at a beam names its wood and span")
+	var saved: Dictionary = authority.to_save()
+	check((saved.get("beams", {}) as Dictionary).has(id), "beam records are saved")
+	# A post stands on the beam.
+	var on := Vector3i(site.x + 2, f0 + 2, site.z)
+	authority.give(1, "wooden_post", 1)
+	r = authority.request_place(1, _addr_of("wooden_post"), _top_target(on - Vector3i.UP))
+	check(r.get("ok", false) and w.get_block(on.x, on.y, on.z) == BlockRegistry.id("post"), "a post can stand on a beam")
+	# A swing at any block takes the whole run down and gives the beams back.
+	authority.players[1]["last_swing"] = -100000
+	r = Beams.take_down(authority, 1, Vector3i(site.x + 3, f0 + 1, site.z) * 2)
+	var gone := true
+	for i in range(1, 5):
+		gone = gone and w.get_block(site.x + i, f0 + 1, site.z) == VoxelDefs.AIR
+	check(r.get("ok", false) and gone and _have("hewn_beam") == 4 and not authority.beams.has(id),
+		"a swing at one block takes the whole beam down and gives all four back")
+	authority.settle_all()
+	check(w.get_block(on.x, on.y, on.z) == VoxelDefs.AIR, "the post that stood on it falls")
+	# Gravity: take a pier away and the beam falls whole, as its items.
+	_stand(Vector3(site.x + 2.5, f0, site.z + 2.5))
+	r = authority.request_place(1, _addr_of("hewn_beam"), face)
+	id = int(r.get("beam", -1))
+	var before := 0
+	for e in entities.items_near(Vector3(site.x + 1.5, f0, site.z + 0.5), 4.0):
+		if entities.get_entity(e).get("item", "") == "hewn_beam":
+			before += int(entities.get_entity(e).get("count", 1))
+	put.call(site.x + 5, f0 + 1, site.z, VoxelDefs.AIR)
+	authority.settle_all()
+	var fell := 0
+	for e in entities.items_near(Vector3(site.x + 1.5, f0, site.z + 0.5), 4.0):
+		if entities.get_entity(e).get("item", "") == "hewn_beam":
+			fell += int(entities.get_entity(e).get("count", 1))
+	check(r.get("ok", false) and w.get_block(site.x + 2, f0 + 1, site.z) == VoxelDefs.AIR and not authority.beams.has(id)
+		and fell - before == 4, "with one pier gone the beam falls whole and lands as its four hewn beams")
+	# Rafters find their pitch from what their top rests on: a ridge 2 up, 2 along is 1:1.
+	var foot := Vector3i(site.x + 1, f0, site.z + 3)
+	put.call(foot.x + 2, f0 + 2, foot.z, VoxelDefs.CUT_DIRT)
+	put.call(foot.x + 2, f0 + 1, foot.z, VoxelDefs.CUT_DIRT)
+	put.call(foot.x + 2, f0, foot.z, VoxelDefs.CUT_DIRT)
+	authority.settle_all()
+	_clear_inv()
+	_stand(Vector3(foot.x - 1.5, f0, foot.z + 0.5))
+	authority.give_stack(1, _beam_stack("rafter", 2, "hazel", "green"))
+	r = authority.request_place(1, _addr_of("rafter"), _top_target(foot - Vector3i.UP))
+	var p11 := BlockRegistry.state_of("rafter", {"facing": "east", "pitch": "1_1", "part": "low"})
+	id = int(r.get("beam", -1))
+	rec = authority.beams.get(id, {})
+	check(r.get("ok", false) and w.get_block(foot.x, foot.y, foot.z) == p11 and w.get_block(foot.x + 1, f0 + 1, foot.z) == p11
+		and rec.get("pitch", "") == "1_1" and int(r.get("used", 0)) == 2, "a rafter climbs east at 1:1 to the ridge (%s)" % str(r.get("reason", "")))
+	authority.players[1]["last_swing"] = -100000
+	r = Beams.take_down(authority, 1, foot * 2)
+	check(r.get("ok", false) and _have("rafter") == 2, "taking the rafter down gives both poles back")
+	# Lower the ridge by one: the same rafter now lands at 1:2.
+	put.call(foot.x + 2, f0 + 2, foot.z, VoxelDefs.AIR)
+	authority.settle_all()
+	r = authority.request_place(1, _addr_of("rafter"), _top_target(foot - Vector3i.UP))
+	id = int(r.get("beam", -1))
+	rec = authority.beams.get(id, {})
+	check(r.get("ok", false) and rec.get("pitch", "") == "1_2" and int(rec.get("length", 0)) == 2
+		and BlockRegistry.property(w.get_block(foot.x + 1, f0, foot.z), "part") == "high",
+		"with the ridge lower it lands at 1:2 (%s)" % str(r.get("reason", "")))
+	# Take the ridge away and the rafter falls.
+	put.call(foot.x + 2, f0 + 1, foot.z, VoxelDefs.AIR)
+	authority.settle_all()
+	check(w.get_block(foot.x, foot.y, foot.z) == VoxelDefs.AIR and not authority.beams.has(id), "without its ridge the rafter falls")
+	# No ridge at all: nothing to rest its top on.
+	put.call(foot.x + 2, f0, foot.z, VoxelDefs.AIR)
+	authority.settle_all()
+	_clear_inv()
+	authority.give_stack(1, _beam_stack("rafter", 2, "hazel", "green"))
+	r = authority.request_place(1, _addr_of("rafter"), _top_target(foot - Vector3i.UP))
+	check(not r.get("ok", false) and _have("rafter") == 2, "a rafter with nothing to meet at its top isn't placed")
+	_clear_inv()
+	authority.settle_all()
 
 func _test_m41_species(site: Vector3i) -> void:
 	print("-- M4.1 batch 5 species: fish, waterfowl, beaver, deer, boar, fox")

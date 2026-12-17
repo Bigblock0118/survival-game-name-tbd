@@ -2,7 +2,7 @@
 
 **Engine:** Godot 4.8 stable, GDScript only. Older reports are in `docs/` (M2 is `docs/REPORT_M2.md`).
 **Tests:**
-- Smoke test **597 / 597 pass** (228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles; 9 for the fire pit and ash; 12 for water containers; 14 for boiling; 27 for hot stones; 13 for the drying rack; 11 for fire-hardening; 11 for spruce resin glue; 12 for the stone knife; 10 for wild plants; 8 for cattail roots).
+- Smoke test on main, 2026-12-17: **1,356 passed, 0 failed**; the boot test passes. The counts in the sections below are from when each part was built. (Up to M4's cattail roots it was 597: 228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles; 9 for the fire pit and ash; 12 for water containers; 14 for boiling; 27 for hot stones; 13 for the drying rack; 11 for fire-hardening; 11 for spruce resin glue; 12 for the stone knife; 10 for wild plants; 8 for cattail roots).
 - The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop. Since patch 2.1 it presses the real keys (right-click, E, Tab, F6, Esc, G) and exits with an error if a check fails; patch 2.2 adds the HUD prompts and the field guide.
 
 **Saves:** the save format is now version 19 (version 19, co-op: players who left are kept aside; version 18, trails; version 17, the off-hand slot and maps; version 16, wear slots; version 15, plant growth stages; version 14, storage: the M4 food stores became grid storage entities; version 13, M4.1 coppice shifts generated entity ids; version 12, world details: springs, fords and marsh plants change the generated entity ids; version 11, moving water, saves pending water flow, floating items' step and breath; version 10, block storage rework, saves chunk palettes as block names; version 9, world generation phase 1, saves generated entities as changes only; version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
@@ -173,7 +173,7 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 
 ## Also in this build: M4.1 batch 5 part 3, the other species (first draft)
 
-Block's species list for M4.1 (ROADMAP, "Wild animals"), built on branch `claude/m41-species`:
+Block's species list for M4.1 (ROADMAP, "Wild animals"), on main (PR 93):
 
 - **Ten species, each with a model** (`AnimalModels`: `_fish`, `_bird`, `_beaver`, `_quad`; existing fur, feather and skin layers tinted per species): pike and perch (ponds and the river only, `wide_water`), eel (night), mallard and greylag goose (shore), beaver (shore, night), red and roe deer (forest, wary and fast), wild boar and red fox.
 - **New behaviour:** the `shore` habitat (dry land within 4 m of water); the boar charges (`charge`): a player who hurts it or comes within 5 m is gored until 3 hits drive it off; deaths name the animal.
@@ -203,6 +203,7 @@ Asked for by Block (his features document, his four Stone Age tiers and his conc
 - **Reading:** M opens the map. The wooden slab in the off-hand is a live minimap at the top right: it marks as you walk and your arrow moves with you. The bound map's four pages turn by hand and can be named.
 - **Art:** icons, held models (main hand and off-hand) and a look per tier on the map screen. Preview: `previews/maps/maps_preview_v1.png` in the project files.
 - **Tests:** 39 new smoke checks (`_test_offhand_and_maps`; 1164 pass in all). Save version 17 (the off-hand slot in every inventory, maps on their stacks).
+- **Block's answers (questions 50, 70, 71, 73, 74), branch `claude/maps-answers`:** carving with a flake or knife now works with the off-hand full (one-handed); the bow joins the two-handed tools, and throwing a spear or shooting a bow with the off-hand full is refused like swinging them. Sight and strokes scale with tier (stone 24 m in 8 strokes, bark 32 m in 6, slab 48 m in 5, bound 64 m in 4). Stone and bark maps lose quality with age (blurred marks, pits, cracks on the map screen) and Shift+R touches them up; the slab and bound maps don't age but lose 15 quality for good when you die carrying them. 18 new smoke checks (`_test_map_answers`; 1256 pass in all). No save version change: the new stack fields (`worn_h`, `q_made`) are optional.
 
 ## Also in this build: world details (first draft)
 
@@ -258,6 +259,22 @@ One existing check changed on purpose: "one pattern recipe: the message names it
 Not built yet: container wear, the belt pouch, hide bags, withy baskets and chests (see the roadmap, open questions 44 to 46). **Food stores folded in:** the lidded bark box and the lined storage pit from M4 are now grid storage too (`Storage`; `FoodStores` is gone). The box is a 3 x 2 grid, the pit 4 x 3; E opens both, and any item can go in, not only food. Each keeps its spoil rate (box 0.8x, sealed 0.5x, pit by its lining and 6 °C cooler), set by `container.spoil_mult` and `sealed_mult`; the plank box is 0.9x, and open baskets spoil food at the shade rate. Food left in any set-down container now spoils, and placed storage can't share a spot with fires, racks, woodpiles, tubs or mortars. Saves: version 14, because the old `store` entities changed shape.
 
 Tests: 34 new smoke-test checks (10 for the woodworking chain) (crafting both baskets, setting down, opening, moving, splitting, shift-click, right-click deposit, picking up full and empty, walking away). The boot test still passes.
+
+## Also in this build: M5 beams and rafters (M5 PR 3, first draft)
+
+Block's beams on the grid (questions 10 and 11): runs of block shapes with one saved record each.
+
+- **Hewn beam:** hewn square from raw timber with an axe (1 m each). Placed as a level run along x or z, low, middle or high in the block; it ends on the first thing that can carry it.
+- **Rafter pole:** a trimmed coppice pole (2 m each). Its foot rests on a wall top, a beam or the ground and it climbs away from you at the first pitch (1:1, 1:2, 2:1) whose top lands on a ridge beam or wall.
+- **One piece:** `Beams` keeps a record per run in the authority's `beams` (start, direction, length, span, species, condition, quality, items) and the id on every block. A swing at any block takes the whole run down and gives the items back.
+- **Spans:** by the wood's new "beam" role score and condition, scaled by quality (`data/materials.json` "beams"): seasoned oak about 4.6 m, spruce 3.0 m, punky oak 2.2 m.
+- **Gravity:** a run that loses a bearing, or whose longest unsupported stretch passes its span, falls whole as its items. Posts and panels can stand on beams. `Settling.disturb` now also queues shapes diagonally below a changed cell, because a rafter's top can rest on a block diagonally above it.
+- **Block data:** `blocks.json` gained the properties `axis`, `level`, `pitch` and `part`, and `shape_by` (a shape per property value).
+- **Textures:** hewn timber block face with the grain along the length, icons for both items (generator `m5_beams.py`). Rafters are stepped boxes until the roof PR adds sloped faces.
+- **Saves and co-op:** no format change (old saves load with no beams); beam records are saved with the authority and sent to clients with the shared state.
+- **Open:** questions 95 (timber per beam), 96 (span numbers), 97 (choosing a pitch), 98 (rafter poles as their own item).
+
+Smoke test 1,393 passed, 0 failed with main merged in: 18 new checks (states and shapes, spans by species and condition, a spruce beam refused over 4 m, items per metre, the record, saving, a post on a beam, whole-run take-down, falling when a pier goes, rafters at 1:1 and 1:2, falling without a ridge, no ridge refused). Boot test passes.
 
 ## Also in this build: M5 rooms and shelter classes (M5 PR 2, first draft)
 
