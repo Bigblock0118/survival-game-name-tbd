@@ -21,9 +21,9 @@ Place       right mouse: places the selected block or material
 Scoop       hold E on loose material (by hand, whatever you hold)
 Pick up     E on an item on the ground; E on nettles or tall grass
             gathers them
-Inspect     E at a tree, log or block, or at nothing (the held item):
-            your own thoughts on it, given what you carry. Hover an
-            item in Tab for the same
+Inspect     I at anything, or at nothing for what you hold: your own
+            thoughts on it, given what you carry. Hover an item in
+            Tab for the same
 Drop        Q drops one, Ctrl+Q the whole stack
 Off-hand    F swaps what you hold with your off-hand; two-handed work
             (knapping, felling, bows, long tools) needs it empty

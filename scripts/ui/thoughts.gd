@@ -1,7 +1,8 @@
 class_name Thoughts
 extends RefCounted
-## Inspect thoughts (asked for by Block, 2026-12-17): pressing E on a thing,
-## or on nothing with an item in hand, or hovering an item in the inventory,
+## Inspect thoughts (asked for by Block, 2026-12-17): pressing I (Block,
+## question 141) at a thing, or at nothing with an item in hand, or hovering
+## an item in the inventory,
 ## lets the character remark on it in their own words ("This edge would bite
 ## into a haft if it were bound tight."). A remark shows only once the other
 ## parts it involves are carried, so it reads as the character noticing, not a
@@ -12,9 +13,6 @@ extends RefCounted
 ## co-op player gets their own remarks.
 
 const SUBJECT_ENTITIES := ["tree", "log", "stump", "plant", "fire", "carcass"]
-
-var _last := {}      # thought id -> Time.get_ticks_msec() when last shown
-
 
 ## The thought settings (data/discovery.json "settings").
 static func settings() -> Dictionary:
@@ -103,16 +101,6 @@ static func quoted(th: Dictionary) -> String:
 	return "" if th.is_empty() else "\u201c%s\u201d" % str(th["text"])
 
 
-## A thought to show on E now, or {}. `aside`: E also did something else
-## (picked up, gathered), so a thought shown in the last `repeat_s` seconds
-## stays quiet; a plain inspect always shows it.
-func on_inspect(authority: GameAuthority, pid: int, target: Dictionary, aside: bool, now_ms := -1) -> Dictionary:
-	var th := remark(authority, pid, target)
-	if th.is_empty():
-		return {}
-	var now := Time.get_ticks_msec() if now_ms < 0 else now_ms
-	var id := str(th["id"])
-	if aside and _last.has(id) and now - int(_last[id]) < int(float(settings().get("repeat_s", 45.0)) * 1000.0):
-		return {}
-	_last[id] = now
-	return th
+## What the character thinks when nothing fits what they carry.
+static func nothing_text() -> String:
+	return "\u201c%s\u201d" % str(settings().get("nothing", "Nothing comes to mind yet."))

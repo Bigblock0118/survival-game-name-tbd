@@ -161,9 +161,9 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 
 The first of Block's six immersive progression aids (2026-12-17; the rest are planned in ROADMAP M6, "Immersive progression aids").
 
-- E at a tree, log, stump, block, plant, fire, carcass or water, or at nothing with an item in hand, lets the character remark on it in their own words. Hovering an item in Tab shows the same remark under its details. A remark appears only once the other parts it involves are carried (an axe head with a haft and lashing: "Socket the haft, seat the head, bind it hard...").
-- About 50 thoughts for the first days live in `data/discovery.json` (`Thoughts`, validated by `GameData`). E keeps its jobs; a remark that comes with picking up or gathering stays quiet if it was just shown. F1 help has an Inspect line.
-- Tests: `tests/smoke_discovery.gd` (data, picking the most specific remark, subjects from targets, repeat quieting). Smoke 1,844 passed, 0 failed; boot test passes.
+- I (Inspect, its own key; Block, question 141) at a tree, log, stump, block, plant, fire, carcass or water, or at nothing with an item in hand, lets the character remark on it in their own words. Hovering an item in Tab shows the same remark under its details. A remark appears only once the other parts it involves are carried (an axe head with a haft and lashing: "Socket the haft, seat the head, bind it hard...").
+- About 50 thoughts for the first days live in `data/discovery.json` (`Thoughts`, validated by `GameData`). E keeps its jobs. F1 help has an Inspect line.
+- Tests: `tests/smoke_discovery.gd` (data, picking the most specific remark, subjects from targets, the I key). Smoke 1,869 passed, 0 failed (main through PR 125 merged in); boot test passes.
 
 ## Also in this build: options menu and ambient sound (first draft)
 

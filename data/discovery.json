@@ -1,8 +1,7 @@
 {
   "_doc": "Immersive progression aids (asked for by Block, 2026-12-17). 'thoughts': what the character remarks on when inspecting something (Thoughts). A thought is about one of its 'on' subjects (item:ID, tree, tree:SPECIES, log, stump, plant:SPECIES, block:TYPE, fire, carcass, water) and shows only while every 'with' group is carried (each group: any one of its item ids, or action:NAME for a carried tool with that action). The most specific thought (most groups) wins. Text is the character's own words, never a recipe list, and carries no numbers with units.",
   "settings": {
-    "repeat_s": 45.0,
-    "aside_s": 5.0
+    "nothing": "Nothing comes to mind about this yet."
   },
   "thoughts": [
     {"id": "stick_dig", "on": ["item:stick"], "with": [], "text": "Snapped to a point, this would scratch into the ground better than my fingers."},
