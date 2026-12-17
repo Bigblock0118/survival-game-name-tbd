@@ -79,12 +79,11 @@ static func site_density(world: VoxelWorld, x: int, z: int) -> float:
 	var c := cfg()
 	var sh: Dictionary = c.get("shade", {})
 	var dp: Dictionary = c.get("damp", {})
-	var cv := canopy(world)
-	var i := x + z * world.size_blocks.x
-	if i >= 0 and i < cv.size() and cv[i] > 0:
-		d *= lerpf(1.0, float(sh.get("mult", 1.0)), float(cv[i]) / 255.0)
-	elif not dp.is_empty() and i >= 0 and i < world.water_dist.size():
-		var wd := world.water_dist[i]
+	var shade := canopy_at(world, x, z)
+	if shade > 0:
+		d *= lerpf(1.0, float(sh.get("mult", 1.0)), float(shade) / 255.0)
+	elif not dp.is_empty() and world.wdist(x, z) < INF:
+		var wd := world.wdist(x, z)
 		var near := float(dp.get("within", 0.0))
 		if near > 0.0 and wd < near:
 			d += float(dp.get("bonus", 0.0)) * (1.0 - clampf((wd - WorldGenerator.STREAM_HALF_WIDTH) / maxf(near - WorldGenerator.STREAM_HALF_WIDTH, 0.1), 0.0, 1.0))
@@ -93,6 +92,15 @@ static func site_density(world: VoxelWorld, x: int, z: int) -> float:
 
 ## Shade per column, 0-255, from the generated trees' crowns (built once per
 ## world and kept in Engine metadata by world, never saved).
+## Crown shade over column (x, z), 0-255 (0 outside the world).
+static func canopy_at(world: VoxelWorld, x: int, z: int) -> int:
+	if x < 0 or z < 0 or x >= world.size_blocks.x or z >= world.size_blocks.z:
+		return 0
+	var cv := canopy(world)
+	var i := x + z * world.size_blocks.x
+	return cv[i] if i < cv.size() else 0
+
+
 static func canopy(world: VoxelWorld) -> PackedByteArray:
 	if world.has_meta("grass_canopy"):
 		return world.get_meta("grass_canopy")

@@ -118,8 +118,8 @@ static func _site_near(a: GameAuthority, e: Dictionary, r: float) -> Vector3:
 		if top.is_empty() or ptop.is_empty() or int(top["block"]) != int(ptop["block"]) or bool(top["wet"]) != bool(ptop["wet"]):
 			continue
 		if where in ["marsh", "stream_edge", "bank", "valley"]:
-			var wd := w.water_dist[x + z * w.size_blocks.x]
-			var pd := w.water_dist[px + pz * w.size_blocks.x]
+			var wd := w.wdist(x, z)
+			var pd := w.wdist(px, pz)
 			if absf(wd - pd) > 2.0:
 				continue
 		var at := Vector3(x + 0.5, int(top["y"]) + 1, z + 0.5)

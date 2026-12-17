@@ -22,7 +22,7 @@ static func feeds(world: VoxelWorld, b: Vector3i) -> bool:
 		return false
 	if b.x < 0 or b.z < 0 or b.x >= world.size_blocks.x or b.z >= world.size_blocks.z:
 		return false
-	if world.heightmap.is_empty() or b.y > world.heightmap[b.x + b.z * world.size_blocks.x]:
+	if not world.has_column_data() or b.y > world.gen_height(b.x, b.z):
 		return false
 	if world.get_block(b.x, b.y + 1, b.z) == VoxelDefs.WATER:
 		return true

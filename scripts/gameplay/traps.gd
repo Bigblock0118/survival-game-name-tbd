@@ -267,16 +267,14 @@ static func weir_arms(a: GameAuthority, pos: Vector3) -> int:
 ## Is there a current at least min_flow within r metres of pos?
 static func running_water(a: GameAuthority, pos: Vector3, r: float, min_flow: float) -> bool:
 	var w := a.world
-	if w.water_flow.is_empty():
+	if not w.has_column_data():
 		return false
 	var ri := int(ceil(r))
 	var cx := floori(pos.x)
 	var cz := floori(pos.z)
 	for x in range(cx - ri, cx + ri + 1):
 		for z in range(cz - ri, cz + ri + 1):
-			if not w.in_bounds_block(x, 0, z):
-				continue
-			if w.water_flow[x + z * w.size_blocks.x].length() >= min_flow:
+			if w.flow_at(x, z).length() >= min_flow:
 				return true
 	return false
 

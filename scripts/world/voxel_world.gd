@@ -105,6 +105,45 @@ func _after_generate(c: ChunkData) -> void:
 		c.blocks_shared = true
 
 
+# --- generator column data (world generation phase 2: read through these, so
+# the backing can move from whole-map arrays to chunk columns) -------------
+
+## True once the generator has written its per-column data.
+func has_column_data() -> bool:
+	return not water_dist.is_empty()
+
+
+## Generator distance from column (x, z) to water (2.5 at a stream's bank);
+## INF outside the generated world.
+func wdist(x: int, z: int) -> float:
+	if x < 0 or z < 0 or x >= size_blocks.x or z >= size_blocks.z or water_dist.is_empty():
+		return INF
+	return water_dist[x + z * size_blocks.x]
+
+
+## Generator current at column (x, z) in m/s (x, z); zero outside.
+func flow_at(x: int, z: int) -> Vector2:
+	if x < 0 or z < 0 or x >= size_blocks.x or z >= size_blocks.z or water_flow.is_empty():
+		return Vector2.ZERO
+	return water_flow[x + z * size_blocks.x]
+
+
+## Generator surface height of column (x, z) (before any edit); -1 outside.
+func gen_height(x: int, z: int) -> int:
+	if x < 0 or z < 0 or x >= size_blocks.x or z >= size_blocks.z or heightmap.is_empty():
+		return -1
+	return heightmap[x + z * size_blocks.x]
+
+
+## Generator soil of column (x, z): (top soil block, depth, hill share
+## 0-255), or Vector3i(-1, -1, -1) outside.
+func soil_at(x: int, z: int) -> Vector3i:
+	var i := x + z * size_blocks.x
+	if x < 0 or z < 0 or x >= size_blocks.x or z >= size_blocks.z or i * 3 + 2 >= soil_ground.size():
+		return Vector3i(-1, -1, -1)
+	return Vector3i(soil_ground[i * 3], soil_ground[i * 3 + 1], soil_ground[i * 3 + 2])
+
+
 func chunk_at(c: Vector3i) -> ChunkData:
 	if c.x < 0 or c.y < 0 or c.z < 0 or c.x >= size_chunks.x or c.y >= size_chunks.y or c.z >= size_chunks.z:
 		return null

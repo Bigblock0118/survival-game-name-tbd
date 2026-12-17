@@ -193,7 +193,7 @@ static func seed_game_trails(a: GameAuthority, cells: Array = []) -> int:
 		a.trails["seeded"] = true
 	var gt: Dictionary = cfg().get("game_trails", {})
 	var w := a.world
-	if gt.is_empty() or w.water_dist.is_empty():
+	if gt.is_empty() or not w.has_column_data():
 		return 0
 	var every := int(gt.get("every_m", 40))
 	var lo := float(gt.get("from_water", [12, 60])[0])
@@ -210,7 +210,7 @@ static func seed_game_trails(a: GameAuthority, cells: Array = []) -> int:
 			var z := cz + int(WorldGenerator.hash3(cx, 2, cz, SALT_TRAILS + w.world_seed) * every)
 			if not w.in_bounds_block(x, 0, z):
 				continue
-			var d0 := w.water_dist[x + z * sx]
+			var d0 := w.wdist(x, z)
 			if d0 < lo or d0 > hi or WorldGenerator.hash3(cx, 3, cz, SALT_TRAILS + w.world_seed) > float(gt.get("chance", 0.6)):
 				continue
 			var path := _downhill(w, x, z, bank, int(gt.get("max_len_m", 100)))
@@ -232,10 +232,9 @@ static func seed_game_trails(a: GameAuthority, cells: Array = []) -> int:
 ## goes to the neighbour nearest water that isn't a climb over 1 m.
 static func _downhill(w: VoxelWorld, x: int, z: int, bank: float, max_len: int) -> Array[Vector2i]:
 	var out: Array[Vector2i] = [Vector2i(x, z)]
-	var sx := w.size_blocks.x
 	var cur := Vector2i(x, z)
 	for i in max_len:
-		var here := w.water_dist[cur.x + cur.y * sx]
+		var here := w.wdist(cur.x, cur.y)
 		if here <= bank:
 			return out
 		var best := cur
@@ -245,7 +244,7 @@ static func _downhill(w: VoxelWorld, x: int, z: int, bank: float, max_len: int) 
 			var n: Vector2i = cur + d
 			if not w.in_bounds_block(n.x, 0, n.y) or absi(w.surface_block_y(n.x, n.y) - hy) > 1:
 				continue
-			var nd := w.water_dist[n.x + n.y * sx]
+			var nd := w.wdist(n.x, n.y)
 			if nd < bd - 0.05:
 				bd = nd
 				best = n
