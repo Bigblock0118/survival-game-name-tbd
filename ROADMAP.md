@@ -986,7 +986,7 @@ The list below is Block's planned blocks to add or improve, from the Stone Age t
 
 Raised by M3.1 (crafting depth):
 
-16. **Abandoning half-assembled work:** parts a finished step used (a haft with its socket carved, cordage already wound) are lost if you abandon the piece. Give them back instead?
+16. **Abandoning half-assembled work:** answered by Block (2026-12-17): **give the parts back unchanged.** Parts a finished step used (a haft with its socket carved, cordage already wound) come back as they went in when you abandon the piece; abandoning costs only the time. Not built yet: they are still lost.
 
 Raised by the texture work:
 
