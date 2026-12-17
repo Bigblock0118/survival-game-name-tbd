@@ -157,6 +157,30 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
 
+## Also in this build: M4.1 batch 5 part 1, marrow, rendered fat and fur treatment (first draft)
+
+- Cracking a bone into splinters also gives its marrow (new recipe key `also`, byproducts given on finishing; the splinter recipe now works on the ground too).
+- Animal fat, marrow and bones render into tallow by boiling (`boils_into`; bones take 3 hours). Tallow keeps for months.
+- Fur treatment (Block, question 9): tallow or beeswax right-clicked into the open air treats the first untreated fur garment worn or carried (`Clothing.treat`); right-clicking food elsewhere still eats it, and wax on a hive still baits it.
+- 2 icons, guide source lines; 10 new smoke checks. Smoke 1252 / 0, boot test clean.
+
+## Also in this build: M4.1 batch 5 part 2, raiders and the raised food cache (first draft)
+
+- Block decided animals raid stored food, and that raised caches and sealed or covered pits protect it. `Raiders` rolls each game hour for placed storage that holds food while no player is within 12 m: an active raider (the wolf on its night hours; the fox once built) takes 1 to 3 portions, and the storage's lines say so.
+- The chance per hour scales with each container's new `raid_mult` (`sealed_raid_mult`, and a pit lining's `raid_mult`): an open basket 1, a plank box 0.5, a bark box 0.6 (0.15 sealed), a grass-lined pit 0.5, a bark-lined pit 0.35. A burning fire within 8 m cuts it to 0.4x. Numbers in `data/animals.json` "raiders", validated by `GameData`.
+- New item: the raised food cache (3 poles, 8 withies, 4 cordage), a pole tripod with a withy platform hung high: out of reach, a 3 x 3 grid, placed only. Icon and its own model (poles, platform, a bundle while food is in it).
+- 13 new smoke checks (`_test_m41_raiders`). Smoke 1265 / 0 before merging main, 1301 / 0 after; boot test clean. No save version change (new entity keys `raid_h` and `raided` are optional).
+
+## Also in this build: M4.1 batch 5 part 3, the other species (first draft)
+
+Block's species list for M4.1 (ROADMAP, "Wild animals"), built on branch `claude/m41-species`:
+
+- **Ten species, each with a model** (`AnimalModels`: `_fish`, `_bird`, `_beaver`, `_quad`; existing fur, feather and skin layers tinted per species): pike and perch (ponds and the river only, `wide_water`), eel (night), mallard and greylag goose (shore), beaver (shore, night), red and roe deer (forest, wary and fast), wild boar and red fox.
+- **New behaviour:** the `shore` habitat (dry land within 4 m of water); the boar charges (`charge`): a player who hurts it or comes within 5 m is gored until 3 hits drive it off; deaths name the animal.
+- **Butchery and hides:** each has a carcass. 23 new items with icons: beaver and fox fur chains (pelt, scraped, brain-tanned, fur, rawhide), red deer, roe deer and boar hide chains (hide, scraped, dehaired, rawhide) and the red deer antler; scrape, dehair, brain-tan and thong recipes; 4 new hide materials.
+- **Traps:** fish traps, nets and gorge lines catch the new fish; snares and deadfalls sometimes a fox; pit traps deer and boar. The fox raids food stores at night.
+- **Checks changed on purpose:** the fish-trap and pit-trap checks accept any species the trap can catch, and the raider check accepts the fox. 16 new smoke checks (`_test_m41_species`). Smoke 1345 / 0, boot test clean. No save version change.
+
 ## Also in this build: co-op for the M6 playtest (first draft)
 
 Asked for by Block (2026-12-16): a minimal listen-server co-op for 2–4 players. The host opens Esc → Co-op... → "Host this game" (port 7777); others enter the host's address and their name and press "Join", which restarts into the host's world. Command line: `godot --path . -- --host`, or `-- --join=192.168.1.20 --name=Kyle`.
@@ -166,7 +190,8 @@ Asked for by Block (2026-12-16): a minimal listen-server co-op for 2–4 players
 - Other players appear as their player model in their clothes, with their name in their map colour.
 - Each name keeps its player id: leave and rejoin and you get your character back. A player who left is kept aside in the save.
 - Only the host saves (the autosave every 5 minutes includes everyone). Online, Esc doesn't pause the world.
-- Tests: 29 new smoke checks run a host and a client over real ENet on loopback in one process. Not yet tried with several real machines; that is the next step (see ROADMAP M6).
+- Other players hold their tool in their right hand; when they swing, scoop, place or work a workpiece, their arm swings and you hear and see the hit.
+- Tests: 33 smoke checks run a host and a client over real ENet on loopback in one process. Not yet tried with several real machines; that is the next step (see ROADMAP M6).
 
 ## Also in this build: Stone Age maps and the off-hand (first draft)
 
@@ -248,7 +273,7 @@ Block's beams on the grid (questions 10 and 11): runs of block shapes with one s
 - **Saves and co-op:** no format change (old saves load with no beams); beam records are saved with the authority and sent to clients with the shared state.
 - **Open:** questions 95 (timber per beam), 96 (span numbers), 97 (choosing a pitch), 98 (rafter poles as their own item).
 
-Smoke test 1,351 passed, 0 failed: 18 new checks (states and shapes, spans by species and condition, a spruce beam refused over 4 m, items per metre, the record, saving, a post on a beam, whole-run take-down, falling when a pier goes, rafters at 1:1 and 1:2, falling without a ridge, no ridge refused). Boot test passes.
+Smoke test 1,393 passed, 0 failed with main merged in: 18 new checks (states and shapes, spans by species and condition, a spruce beam refused over 4 m, items per metre, the record, saving, a post on a beam, whole-run take-down, falling when a pier goes, rafters at 1:1 and 1:2, falling without a ridge, no ridge refused). Boot test passes.
 
 ## Also in this build: M5 rooms and shelter classes (M5 PR 2, first draft)
 
