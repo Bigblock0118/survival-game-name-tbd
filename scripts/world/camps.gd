@@ -60,6 +60,11 @@ static func stamp(w: VoxelWorld, cols: Array = []) -> void:
 				continue
 			if not w.in_bounds_block(b.x, b.y, b.z) or w.get_block(b.x, b.y, b.z) != VoxelDefs.AIR:
 				continue
+			# The campers levelled the ground: a half-height block under a piece
+			# (quarter-block terrain) is filled up to its whole block.
+			if w.is_half_block(b.x, b.y - 1, b.z):
+				w.set_block(b.x, b.y - 1, b.z, w.ground_block(b.x, b.y - 1, b.z))
+				w.chunk_at(Vector3i(b.x >> 4, (b.y - 1) >> 4, b.z >> 4)).modified = false
 			var item: String = piece[1]
 			var st := Shapes.state_for(ItemDefs.places_shape(item), Vector3(s["fwd"]))
 			w.set_block(b.x, b.y, b.z, st)
@@ -74,7 +79,8 @@ static func stamp(w: VoxelWorld, cols: Array = []) -> void:
 ## wattle panel between them, three blocks out from the fire.
 static func lean_to_blocks(s: Dictionary) -> Array:
 	var g: Vector3 = s["pos"]
-	var base := Vector3i(floori(g.x), floori(g.y), floori(g.z))
+	# The block above the ground the fire is on (its top may be half-height).
+	var base := Vector3i(floori(g.x), floori(g.y + 0.5), floori(g.z))
 	var f: Vector3i = s["fwd"]
 	var r := Vector3i(-f.z, 0, f.x)
 	var mid := base + f * 3
@@ -147,7 +153,8 @@ static func _site(gen: WorldGenerator, trees: Array, sites: Array, fx: float, fz
 			var yy := gen._surface(x + dx, z + dz)
 			if absi(yy - y) > 1:
 				return {}
-	var top := w.get_block(x, y, z)
+	# Grass or dirt, whole or half-height (quarter-block terrain).
+	var top := w.ground_block(x, y, z)
 	if top != VoxelDefs.GRASS and top != VoxelDefs.DIRT:
 		return {}
 	var g := gen._ground(x, z)
@@ -166,7 +173,7 @@ static func _site(gen: WorldGenerator, trees: Array, sites: Array, fx: float, fz
 		var b: Vector3i = piece[0]
 		# Same ground level as the fire, open air above for the piece.
 		if gen._surface(b.x, b.z) != y or w.get_block(b.x, b.y, b.z) != VoxelDefs.AIR \
-				or not VoxelDefs.solid(w.get_block(b.x, b.y - 1, b.z)):
+				or not (VoxelDefs.solid(w.get_block(b.x, b.y - 1, b.z)) or w.is_half_block(b.x, b.y - 1, b.z)):
 			return {}
 		spots.append(Vector3(b) + Vector3(0.5, 0, 0.5))
 	for p in spots:

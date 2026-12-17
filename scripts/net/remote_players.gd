@@ -4,8 +4,9 @@ extends Node3D
 ## in what they wear, with their body, eased toward where the authority (or
 ## the host's updates, on a client) says they stand, and their name above
 ## them in their map colour. What they hold is drawn in their right hand
-## (HeldModels), and `swing()` swings that arm when they work (NetSession's
-## `acted`). Visual only: nothing here changes state.
+## (HeldModels), and `act()` plays the motion of what they did on their
+## body (ActionMotions, from NetSession's `acted`). Visual only: nothing here
+## changes state.
 
 const EASE := 12.0
 
@@ -65,9 +66,19 @@ func _process(delta: float) -> void:
 		var model: Node3D = n.get_node("PlayerModel")
 		# The camera looks down -Z at yaw 0; the model faces +Z.
 		model.rotation.y = lerp_angle(model.rotation.y, float(p.get("yaw", 0.0)) + PI, clampf(delta * EASE, 0.0, 1.0))
+		_step_motion(s, delta)
 		var asleep := bool((p["vitals"] as Dictionary).get("asleep", false))
 		model.rotation.x = -PI * 0.5 if asleep else 0.0
 		model.position.y = 0.15 if asleep else 0.0
+
+
+## Which motion kind each acted call is (ActionMotions.KINDS).
+const KIND_OF := {"request_swing": "swing", "request_scoop": "scoop", "request_place": "place",
+	"request_throw": "throw", "request_craft_strike": "swing", "request_craft_weave": "gather",
+	"request_map_stroke": "map", "request_map_touch": "map", "request_eat": "eat", "request_drink": "drink"}
+## How long a remote motion plays (their cooldown isn't sent): seconds,
+## stretched to the motion's own limits.
+const REMOTE_S := 0.6
 
 
 ## The right hand's holder under the elbow (PlayerModel's rig).
@@ -88,18 +99,37 @@ func _set_held(root: Node3D, item_id: String) -> void:
 		hand.add_child(model)
 
 
-## Swing `pid`'s right arm once: up in front, then down (a strike).
-func swing(pid: int) -> void:
+## `pid` did something visible (NetSession's `acted`): play its motion on
+## their body, picked from what they hold and the host's result.
+func act(pid: int, method: String, res: Dictionary = {}) -> void:
 	var s: Dictionary = _shown.get(pid, {})
 	if s.is_empty():
 		return
-	var sh: Node3D = (s["node"] as Node3D).get_node_or_null("PlayerModel/hips/torso/shoulder_r")
-	if sh == null:
+	var kind: String = KIND_OF.get(method, "swing")
+	var held := str(s.get("held", ""))
+	if kind == "throw":
+		kind = "shoot" if Hunting.can_shoot(held) else "throw"
+	var motion := ActionMotions.pick(held if held != "" else "hands", kind, str(res.get("action", "")))
+	s["motion"] = motion
+	s["motion_t"] = 0.0
+	s["motion_len"] = ActionMotions.duration(motion, REMOTE_S)
+
+
+## The motion of one shown player, stepped by the render clock.
+static func _step_motion(s: Dictionary, delta: float) -> void:
+	var motion := str(s.get("motion", ""))
+	if motion == "":
 		return
-	var tw := sh.create_tween()
-	tw.tween_property(sh, "rotation:x", -2.0, 0.12)
-	tw.tween_property(sh, "rotation:x", -0.5, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_property(sh, "rotation:x", 0.0, 0.25)
+	var model := (s["node"] as Node3D).get_node_or_null("PlayerModel") as Node3D
+	if model == null:
+		return
+	var t: float = float(s.get("motion_t", 0.0)) + delta / maxf(0.05, float(s.get("motion_len", 0.5)))
+	s["motion_t"] = t
+	if t >= 1.0:
+		s["motion"] = ""
+		ActionMotions.pose(model, "", 0.0)
+	else:
+		ActionMotions.pose(model, motion, t)
 
 
 func _build(pid: int, p: Dictionary, inv: Dictionary, body: String) -> Node3D:

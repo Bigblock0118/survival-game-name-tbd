@@ -42,6 +42,7 @@ var net_dirty := {}                      # chunk coord -> true
 var _dirty := {}
 var _solid := PackedByteArray()          # BlockRegistry solid table (refreshed by generate)
 var _shape := PackedInt32Array()         # BlockRegistry shape index per state (0 = not a shape)
+var _half := PackedInt32Array()          # BlockRegistry half_base: half-height ground state -> its full block (0 = none)
 var _uniform := {}                       # block state -> shared PackedByteArray for uniform chunks
 
 
@@ -91,6 +92,7 @@ func regenerate_columns(cols: Array) -> void:
 func refresh_tables() -> void:
 	_solid = VoxelDefs.solid_table()
 	_shape = BlockRegistry.tables()["shape"]
+	_half = BlockRegistry.tables()["half_base"]
 
 
 ## A chunk the generator just wrote: identity palette, no data, and a uniform
@@ -119,6 +121,8 @@ func in_bounds_block(x: int, y: int, z: int) -> bool:
 
 
 ## Block state, or SUBDIV. Below the world is bedrock, outside is air.
+## A half-height ground block (quarter-block terrain) reads as SUBDIV: its
+## cells come from get_cells / get_micro like any subdivided block's.
 func get_block(x: int, y: int, z: int) -> int:
 	if y < 0:
 		return VoxelDefs.BEDROCK
@@ -126,7 +130,33 @@ func get_block(x: int, y: int, z: int) -> int:
 		return VoxelDefs.AIR
 	var c: ChunkData = chunks[(x >> 4) + (z >> 4) * size_chunks.x + (y >> 4) * size_chunks.x * size_chunks.z]
 	var b: int = c.blocks[(x & 15) + (z & 15) * 16 + (y & 15) * 256]
+	var s: int = b if b < c.identity else c.state(b)
+	return VoxelDefs.SUBDIV if _half[s] != 0 else s
+
+
+## Block state as stored: a half-height ground block keeps its own state
+## (grass_half and so on) instead of reading as SUBDIV.
+func get_block_raw(x: int, y: int, z: int) -> int:
+	if y < 0:
+		return VoxelDefs.BEDROCK
+	if not in_bounds_block(x, y, z):
+		return VoxelDefs.AIR
+	var c: ChunkData = chunks[(x >> 4) + (z >> 4) * size_chunks.x + (y >> 4) * size_chunks.x * size_chunks.z]
+	var b: int = c.blocks[(x & 15) + (z & 15) * 16 + (y & 15) * 256]
 	return b if b < c.identity else c.state(b)
+
+
+## The ground a block is made of: a half-height block gives its full block
+## (grass_half -> grass), anything else its own state (SUBDIV for cells).
+func ground_block(x: int, y: int, z: int) -> int:
+	var s := get_block_raw(x, y, z)
+	return _half[s] if s != VoxelDefs.SUBDIV and _half[s] != 0 else s
+
+
+## True when the block is a half-height ground block (top at y + 0.5).
+func is_half_block(x: int, y: int, z: int) -> bool:
+	var s := get_block_raw(x, y, z)
+	return s != VoxelDefs.SUBDIV and _half[s] != 0
 
 
 ## Material of one micro cell (never SUBDIV).
@@ -142,7 +172,10 @@ func get_micro(mx: int, my: int, mz: int) -> int:
 	var bi := (bx & 15) + (bz & 15) * 16 + (by & 15) * 256
 	var b: int = c.blocks[bi]
 	if b != VoxelDefs.SUBDIV:
-		return b if b < c.identity else c.palette[b]
+		var s: int = b if b < c.identity else c.palette[b]
+		if _half[s] != 0:
+			return _half[s] if (my & 1) == 0 else VoxelDefs.AIR
+		return s
 	b = (c.micro[bi] as PackedByteArray)[(mx & 1) + (mz & 1) * 2 + (my & 1) * 4]
 	return b if b < c.identity else c.palette[b]
 
@@ -194,9 +227,9 @@ func is_solid_state(m: int) -> bool:
 
 ## States of a block's 8 cells (a full block is expanded).
 func get_cells(bx: int, by: int, bz: int) -> PackedInt32Array:
-	var m := get_block(bx, by, bz)
+	var m := get_block_raw(bx, by, bz)
 	if m != VoxelDefs.SUBDIV:
-		return VoxelDefs.make_cells(m)
+		return VoxelDefs.make_cells(m)   # a half block's lower cells are its full block
 	var c := chunk_at(Vector3i(bx >> 4, by >> 4, bz >> 4))
 	var raw: PackedByteArray = c.micro[(bx & 15) + (bz & 15) * 16 + (by & 15) * 256]
 	var out := PackedInt32Array()
@@ -252,8 +285,26 @@ func set_micro(mx: int, my: int, mz: int, m: int) -> bool:
 	return true
 
 
+## Turn natural ground into another ground block (grass dying back to dirt,
+## a trail packing it) without changing its height: a half-height block
+## becomes the new block's half state, or, when it has none, real cells
+## (lower 4 the new block). Other blocks are simply replaced.
+func set_ground(bx: int, by: int, bz: int, m: int) -> bool:
+	if not is_half_block(bx, by, bz):
+		return set_block(bx, by, bz, m)
+	var hv: int = (BlockRegistry.tables()["half_variant"] as PackedInt32Array)[m] if m >= 0 and m < _half.size() else 0
+	if hv != 0:
+		return set_block(bx, by, bz, hv)
+	var changed := false
+	for ci in 4:
+		changed = set_micro(bx * 2 + (ci & 1), by * 2, bz * 2 + (ci >> 1), m) or changed
+	return changed
+
+
 func set_block(bx: int, by: int, bz: int, m: int) -> bool:
-	if not in_bounds_block(bx, by, bz):
+	# SUBDIV is a marker, never a state: copying a block read with get_block
+	# (a half-height or dug block reads as SUBDIV) must use get_block_raw.
+	if m == VoxelDefs.SUBDIV or not in_bounds_block(bx, by, bz):
 		return false
 	var c: ChunkData = chunks[(bx >> 4) + (bz >> 4) * size_chunks.x + (by >> 4) * size_chunks.x * size_chunks.z]
 	var bi := (bx & 15) + (bz & 15) * 16 + (by & 15) * 256
@@ -409,6 +460,7 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	snap["colors"] = t["colors"]
 	snap["side_as"] = t["side_as"]
 	snap["shape"] = t["shape"]
+	snap["half_base"] = t["half_base"]
 	snap["box_first"] = t["box_first"]
 	snap["box_count"] = t["box_count"]
 	snap["boxes"] = t["boxes"]

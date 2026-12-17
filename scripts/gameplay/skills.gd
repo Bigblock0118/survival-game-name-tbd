@@ -22,6 +22,8 @@ static func kind_of(r: Dictionary) -> String:
 			return "scrape"   # brushing and stitching hides are hide work too
 		"flake":
 			return "knap"     # pressure flaking is knapping
+		"hew":
+			return "chop"     # hewing with an axe or adze is one skill (Hewing)
 	return t
 
 

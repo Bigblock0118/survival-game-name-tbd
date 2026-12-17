@@ -80,6 +80,8 @@
 
 	"_ash_about": "Fire pit and ash (decided by Block). A burned-out fire leaves its pit (cold ashes), so it's easy to relight. Every piece that burns leaves ash_per_kg kg of ash per kg of wood. At ash_max_kg the fire is choked: nothing new catches and it can't be lit until the ash is cleared. Swing a wooden spade (its tool 'ash' entry) at a cold pit: each swing takes up to ash_per_scoop kg, given as one wood ash (fertilizer later). A swing at a pit with no ash left fills it in (the pit is removed).",
 	"ash_per_kg": 0.05,
+	"_char_about": "Charcoal (pigments, M5): every piece that burns leaves char_per_kg pieces of charcoal per kg of wood in the ashes; E on the cold pit picks whole pieces out (Paint.take_charcoal).",
+	"char_per_kg": 0.25,
 	"ash_max_kg": 2.0,
 	"ash_per_scoop": 0.25,
 
