@@ -335,7 +335,7 @@ From Block's features document. Cleanliness is a value the player can read, and 
 | M4.1 | Fish, small game and wildlife: the first animals, hunting, trapping, fishing and butchering (decided by Block) | All five planned batches and weaving: first draft built, on main. Left over, not started: the items under "Not started" and "Waiting on other work" in "Where M4.1 stands" under M4.1 |
 | Storage | Storage containers on a slot grid (asked for by Block; see "Storage and carrying containers") | Grid storage, set-down baskets, woven grass basket, coiled storage basket, wedges, mallet, split planks, plank box and pack frame: first draft built |
 | Block storage | Block storage rework: 16-bit block states from `data/blocks.json`, chunk palettes, per-block data, shapes (decided by Block; see "Code structure") | Step 1 (states, palettes, per-block data, saves by name): first draft built. Step 2, shapes (posts and bedding, support and falling): first draft built. Sloped faces (roofs), facing and the other shapes: planned |
-| M5 | Building, with shelter, new block types and lighting (decided by Block) | In progress: PR 1 (walls and openings) and PR 2 (rooms, shelter classes and warmth) are on main. PR 3, beams and rafters (two-click runs with a preview, one record each, spans up to 8 m by wood, a pitch key, gravity for whole runs), first draft built on `claude/m5-beams` (PR 95). Next: roofs (see "How M5 is built" under M5) |
+| M5 | Building, with shelter, new block types and lighting (decided by Block) | In progress: PRs 1 to 3 (walls and openings; rooms, shelter classes and warmth; beams and rafters) are on main. PR 4, roofs (sloped faces, thatch, bark and sod coverings on rafters, ridge caps), first draft built on `claude/m5-roofs`. Next: cellars, smokehouses and the chimney (see "How M5 is built" under M5) |
 | M6 | Stone Age playtest and tuning, with a minimal co-op for 2â€“4 players (co-op part asked for by Block, 2026-12-16) | Co-op playtest (listen server, join by address, remote players, world and entity sync, rejoin): first draft on main (PR 85); other players' held tools, swings and work sounds on `claude/project-thread-ld30io`. Tuning: planned |
 | M8 | Copper bridge | Planned |
 | Later | Bronze, iron, kinetics, industry | Not started |
@@ -741,7 +741,7 @@ M5 is the building update, replacing "Shelter". It is modelled on Vintage Storyâ
   1. **Walls and openings:** facing for placed pieces, the "seals" and "covers" flags the room check reads, wattle and bark wall panels, and doors and shutters that open and close. **Built, on main (PR 83)** (see "Walls and openings" below).
   2. **Rooms and shelter classes:** the flood-fill room check with Block's classes (see "Shelter classes" above), size limits, heating by fires inside and warmth through `warmth_sources`. **Built, on main (PR 87)** (see "Rooms and shelter classes" below). It replaced the display-only scan in `Shelters.evaluate` and kept its result keys.
   3. **Beams:** beam records, spans by species and condition, rafters. **First draft built on `claude/m5-beams`** (see "Beams and rafters" below). Next step for whoever picks it up: PR 4 lays roof covering on the rafters and can read a rafter's pitch from its record.
-  4. **Roofs:** sloped faces at the three pitches in thatch, bark and sod, and thatch bundles.
+  4. **Roofs:** sloped faces at the three pitches in thatch, bark and sod, and thatch bundles. **First draft built on `claude/m5-roofs`** (see "Roofs" below). Next step for whoever picks it up: corner, hip and ridge pieces picked from the neighbours (only straight slopes and ridge caps on beams are built).
   5. **Cellars, smokehouses and the chimney block.**
   6. **Lighting:** fat lamps; torches wait on question 15.
   - After these: farming and pens, stakes, the wattle fish weir, the sledge, pigments and ground stone axes.
@@ -764,6 +764,15 @@ M5 is the building update, replacing "Shelter". It is modelled on Vintage Storyâ
   - **Spans (decided by Block, 2026-12-17, question 96: longer spans, up to 8 m):** the longest stretch between bearings (a rafter: its sloped length) can't pass `span_min_m` + (`span_max_m` - `span_min_m`) x the weakest timber's "beam" role score (toughness 0.5, hardness 0.35, flexibility 0.15, after condition), times 0.9-1.1 by quality. With 1 m and 8 m, seasoned oak spans about 6 m, seasoned spruce 3.8 m and punky oak 2.7 m.
   - **Gravity** (question 35): a run checks itself in `Settling`'s waves when something near it changes, and falls whole, as its items, once it no longer bears. Beams and rafters carry: posts, panels and other runs can stand on them. They don't seal or cover (the roof covering does, PR 4).
   - Rafters are drawn as stepped boxes for now; the sloped faces come with the roof shapes (PR 4). `Beams.describe` gives a run's wood and span for a later look-at readout (nothing shows it yet).
+- **Roofs (M5 PR 4; Block's design from questions 10 and 11):** first draft built (`Roofs`; each covering item's `roof_cover` in `data/items.json`).
+  - **Sloped faces:** a shape can list `slopes` in `data/blocks.json` (a slab rising along its facing), which the mesher draws instead of its boxes; the boxes stay for collision and aiming. Rafters are now drawn as smooth slopes.
+  - **Coverings:** thatch bundles (12 reeds tied with rushes, or 16 cut grass tied with cordage), bark shingles (birch bark flattened and trimmed, 2 from 3 bark) and sod, which goes only over bark (a sod roof needs bark under it to shed water). One block takes 2 items (`per_block`).
+  - Right-click a covering on a rafter piece: it becomes a covered piece (`<roof>_roof`, `frame` rafter) that stays part of the rafter's run, so it falls with it. On the side of a covered piece, across the slope: the next block gets a covering with nothing under it (`frame` none), held by a rafter piece within `reach` (1 m), so rafters can stand every other block. On a beam: a ridge cap (`<roof>_cap`), so the ridge seals where the slopes meet. Sod right-clicked on bark turns it into sod over bark.
+  - A swing takes the top covering off (sod first, then the bark or thatch) and gives the items back; the rafter or beam stays. A covering whose rafter goes falls as its items.
+  - Coverings and caps seal and cover, so a room under a finished roof closes (Shelters); insulation thatch 0.7, bark 0.35, sod 0.75.
+  - Textures: thatch (reed courses) with cut ends on the sides, bark roofs reuse the bark panel, sod roofs the grass top and dirt (generator `m5_roofs.py`).
+  - Not built yet: corner, hip and ridge pieces picked from the neighbours (hip roofs and round huts need them), coverings for odd-width apexes without a ridge beam, and wear or leaks by pitch once weather exists.
+  - New open questions: 105 (how much covering a block takes and how far it reaches), 106 (grass thatch against reed).
 
 Chiseling is a later goal, not part of M5 (see "Deferred features").
 
@@ -1098,7 +1107,12 @@ Raised by the tree shape rework:
 
 Raised by M5 beams and rafters:
 
-95. **Timber for a beam:** answered by Block (2026-12-17): **click a start, then an end; a preview follows the cursor, and one 1 m timber per metre comes out of the inventory** (see "Beams and rafters" under M5). Whether the pieces pulled are hewn beams or raw timber is still being asked; built with hewn beams.
+95. **Timber for a beam:** answered by Block (2026-12-17): **click a start, then an end; a preview follows the cursor, and one 1 m timber per metre comes out of the inventory** (see "Beams and rafters" under M5). Block confirmed (2026-12-17) that the run pulls **hewn beams** from the stack, one per metre.
 96. **Beam spans:** answered by Block (2026-12-17): **longer spans, up to 8 m** (see "Beams and rafters" under M5). Whether M8 mine supports use the same numbers is still open.
 97. **Choosing a rafter's pitch:** answered by Block (2026-12-17): **automatic, plus a key (C) that cycles it,** so two rafters can lean together with no ridge beam (see "Beams and rafters" under M5).
 98. **Rafter poles:** answered by Block (2026-12-17): **both the rafter pole and the hewn beam work as rafters** (see "Beams and rafters" under M5).
+
+Raised by M5 roofs:
+
+105. **Covering amounts:** one block of roof takes 2 thatch bundles, 2 bark shingles or 2 sod blocks, and a covering reaches 1 m sideways from a rafter, so rafters stand every other block (built). Right amounts, and should a thicker covering (more bundles) insulate more?
+106. **Grass thatch:** a thatch bundle can be tied from reeds or from cut grass, and both make the same roof (built). Should grass thatch be worse, wearing or leaking sooner once weather exists?
