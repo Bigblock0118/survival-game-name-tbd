@@ -149,6 +149,17 @@ static func carries(m: int) -> bool:
 	return m >= 0 and m < state_count() and (_t()["carries"] as PackedByteArray)[m] == 1
 
 
+## Does state m stop air and heat at its block (room checks)? Full solid
+## blocks do; shapes do when their type seals and they are not open.
+static func seals(m: int) -> bool:
+	return m >= 0 and m < state_count() and (_t()["seals"] as PackedByteArray)[m] == 1
+
+
+## Does state m keep rain off what is under it?
+static func covers(m: int) -> bool:
+	return m >= 0 and m < state_count() and (_t()["covers"] as PackedByteArray)[m] == 1
+
+
 ## The boxes of shape state m, as AABBs inside a block at the origin.
 static func shape_boxes(m: int) -> Array[AABB]:
 	var out: Array[AABB] = []

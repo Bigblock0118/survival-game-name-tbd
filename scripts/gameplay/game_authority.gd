@@ -577,6 +577,8 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 		"voxel":
 			var mc: Vector3i = target["micro"]
 			var b := block_of(mc)
+			if Doors.is_openable(world.get_block(b.x, b.y, b.z)):
+				return Doors.toggle(self, pid, b)
 			var grass := TallGrass.at_block(self, b)
 			var litter := LeafLitter.under_trees(self, b) and _in_reach(pid, micro_center(mc))
 			if grass >= 0.0 and _in_reach(pid, micro_center(mc)) and (TallGrass.yield_at(grass) > 0 or not litter):

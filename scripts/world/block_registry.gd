@@ -20,9 +20,12 @@ const SUBDIV := 255
 const IDENTITY_MAX := 64
 const HARVEST := {"none": 0, "soil": 1, "stone": 2, "unbreakable": 3, "loose": 4}
 const TYPE_KEYS := ["name", "label", "solid", "harvest", "breaks_to", "toughness", "yields", "falls", "repose", "side_as",
-	"color", "subdivides", "properties", "shape", "drops", "carries"]
+	"color", "subdivides", "properties", "shape", "open_shape", "drops", "carries", "seals", "covers"]
 const SHAPE_KEYS := ["boxes"]
 const UNKNOWN := "unknown"
+## Quarter turns about the vertical axis for each facing value. Shape boxes
+## are written facing north (a wall panel spans x and is thin in z).
+const FACING_TURNS := {"north": 0, "east": 1, "south": 2, "west": 3}
 
 
 static func tables() -> Dictionary:
@@ -176,6 +179,17 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 	carries.resize(size)
 	var drops := PackedStringArray()  # item a shape comes back as when taken down or when it falls
 	drops.resize(size)
+	# Room checks (M5): a state that seals stops air and heat at its block (full
+	# solid blocks always do); one that covers keeps rain off what is under it.
+	var seals := PackedByteArray()
+	seals.resize(size)
+	var covers := PackedByteArray()
+	covers.resize(size)
+	# Boxes per state (shapes turned to the state's facing, open doors swung).
+	var state_boxes: Array = []
+	state_boxes.resize(size)
+	for s in size:
+		state_boxes[s] = PackedFloat32Array()
 	for s in size:
 		side_as[s] = s if s < count else 0
 		labels[s] = "?"
@@ -226,8 +240,23 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 					solid[s] = 0
 				if String(bd.get("drops", "")) == "":
 					errors.append("blocks.json: %s is a shape but drops no item" % tn)
+				var sname: String = names[s]
+				var open := sname.contains("open=true")
+				var use := si
+				var osh := String(bd.get("open_shape", ""))
+				if osh != "":
+					var oi := shape_names.find(osh)
+					if oi <= 0:
+						errors.append("blocks.json: %s has unknown open_shape '%s'" % [tn, osh])
+					elif open:
+						use = oi
+				state_boxes[s] = _turned(shape_boxes[use], _turns_of(sname))
 		carries[s] = 1 if bool(bd.get("carries", false)) else 0
 		drops[s] = String(bd.get("drops", ""))
+		var is_open: bool = (names[s] as String).contains("open=true")
+		seals[s] = 1 if solid[s] == 1 or (bool(bd.get("seals", false)) and not is_open) else 0
+		covers[s] = 1 if solid[s] == 1 or (bool(bd.get("covers", false)) and not is_open) else 0
+	var bi := _box_index(state_boxes)
 	var identity := PackedInt32Array()
 	for s in mini(count, IDENTITY_MAX):
 		identity.append(s)
@@ -236,29 +265,58 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 		"repose": repose, "side_as": side_as, "colors": colors, "cells": cells, "identity": identity,
 		"type_of": type_of, "type_names": type_names, "type_first": type_first, "type_props": type_props,
 		"shape": shape, "carries": carries, "drops": drops, "shape_names": shape_names,
-		"box_first": _box_index(shape, shape_boxes)[0], "box_count": _box_index(shape, shape_boxes)[1],
-		"boxes": _box_index(shape, shape_boxes)[2],
+		"seals": seals, "covers": covers,
+		"box_first": bi[0], "box_count": bi[1], "boxes": bi[2],
 		"unknown": int(ids.get(UNKNOWN, 0)), "errors": errors}
 
 
 ## Flat box tables for the mesher, mover and raycast: per state the first box
 ## and the box count, and all boxes as 6 floats (metres inside the block).
-static func _box_index(shape: PackedInt32Array, shape_boxes: Array) -> Array:
+## States with identical boxes share them.
+static func _box_index(state_boxes: Array) -> Array:
 	var first := PackedInt32Array()
 	var count := PackedInt32Array()
 	var flat := PackedFloat32Array()
-	var starts := PackedInt32Array()
-	for bx in shape_boxes:
-		starts.append(flat.size() / 6)
-		flat.append_array(bx)
-	first.resize(shape.size())
-	count.resize(shape.size())
-	for s in shape.size():
-		var si: int = shape[s]
-		if si > 0:
-			first[s] = starts[si]
-			count[s] = (shape_boxes[si] as PackedFloat32Array).size() / 6
+	var seen := {}
+	first.resize(state_boxes.size())
+	count.resize(state_boxes.size())
+	for s in state_boxes.size():
+		var bx: PackedFloat32Array = state_boxes[s]
+		if bx.is_empty():
+			continue
+		if not seen.has(bx):
+			seen[bx] = flat.size() / 6
+			flat.append_array(bx)
+		first[s] = seen[bx]
+		count[s] = bx.size() / 6
 	return [first, count, flat]
+
+
+## Quarter turns for a state name's facing property (0 when it has none).
+static func _turns_of(sname: String) -> int:
+	var i := sname.find("facing=")
+	if i < 0:
+		return 0
+	var v := sname.substr(i + 7)
+	var e := v.find(",")
+	if e < 0:
+		e = v.find("]")
+	return int(FACING_TURNS.get(v.substr(0, e), 0))
+
+
+## Boxes (6 floats each, metres in the block) turned by quarter turns about
+## the block's vertical centre line: north -> east -> south -> west.
+static func _turned(bx: PackedFloat32Array, turns: int) -> PackedFloat32Array:
+	var out := bx.duplicate()
+	for t in turns:
+		var nxt := PackedFloat32Array()
+		for i in range(0, out.size(), 6):
+			# (x, z) -> (1 - z, x): north-facing (thin in z) becomes east-facing (thin in x).
+			var x0 := 1.0 - out[i + 5]
+			var x1 := 1.0 - out[i + 2]
+			nxt.append_array([x0, out[i + 1], out[i], x1, out[i + 4], out[i + 3]])
+		out = nxt
+	return out
 
 
 static func _type_state(v, type_names: PackedStringArray, type_first: PackedInt32Array, owner: String, key: String,
