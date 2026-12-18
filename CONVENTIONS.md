@@ -82,6 +82,8 @@ when this file and they disagree, they win. Keep this file in step with them
   not in static vars.
 - Worker-thread code (mesher, generator) calls only static functions and
   touches only locals and packed arrays.
+- Never add to a Dictionary or Array that running workers read: it can
+  crash the game. Wait for them first (`VoxelWorld.prefill_poll(true)`).
 - Tabs for indentation, as in every existing file.
 
 ## Workflow

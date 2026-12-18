@@ -422,6 +422,8 @@ func has_column_data() -> bool:
 func set_column(cc: Vector2i, heights: PackedInt32Array, wdists: PackedFloat32Array,
 		flows: PackedVector2Array, grounds: PackedByteArray, tops: PackedInt32Array,
 		halves: PackedByteArray) -> void:
+	if not _async_jobs.is_empty():
+		prefill_poll(true)   # fill workers read `columns` (see `_chunk_raw`)
 	# Pools behind dams keep their raised water when a column comes back
 	# (the generator's own is kept beside it for `base_water_surface`).
 	var over: Dictionary = water_over.get(cc, {})
@@ -532,6 +534,7 @@ func mark_flow_changed(rect: Rect2i) -> void:
 
 ## Drop a chunk column's generator data (it regenerates from the seed).
 func drop_column(cc: Vector2i) -> void:
+	prefill_poll(true)   # fill workers read `columns` (see `_chunk_raw`)
 	columns.erase(cc)
 
 
@@ -599,6 +602,11 @@ func _chunk_raw(c: Vector3i) -> ChunkData:
 		return null
 	var ch = chunks.get(c)
 	if ch == null:
+		# Fill workers started by `prefill_start` read this dictionary: adding
+		# to it while they run can move its storage under them and crash the
+		# game, so let them finish first (they take a few milliseconds).
+		if not _async_jobs.is_empty():
+			prefill_poll(true)
 		ch = ChunkData.new(c, _air)
 		chunks[c] = ch
 	return ch
