@@ -8,7 +8,7 @@ extends RefCounted
 ## [url=PAGE_ID]...[/url].
 
 const RECIPES_CHAPTER := "Recipes"
-const UNIT_KINDS := ["c", "dc", "m"]
+const UNIT_KINDS := ["c", "dc", "m", "cm"]
 ## Pictures that show a mechanic: {img:NAME} in an entry's text draws
 ## res://assets/guide/NAME.png across the page.
 const IMAGE_DIR := "res://assets/guide/"
@@ -275,7 +275,8 @@ static func _re_escape(s: String) -> String:
 ## {item:ID}, {recipe:ID}, {entry:ID} -> links, named after the page or
 ## {item:ID|own text}; {auto:NAME} -> generated text. Numbers with units go
 ## through Units so the player's choice applies: {c:37} a temperature,
-## {dc:10} a temperature difference, {m:5} a length in metres.
+## {dc:10} a temperature difference, {m:5} a length in metres, {cm:5} a
+## small length in centimetres.
 static func expand(s: String) -> String:
 	var re := RegEx.new()
 	re.compile(TOKEN)
@@ -306,6 +307,8 @@ static func unit(kind: String, v: float) -> String:
 			return Units.temp_diff(v)
 		"m":
 			return Units.length(v, 0)
+		"cm":
+			return Units.small(v)
 	return str(v)
 
 

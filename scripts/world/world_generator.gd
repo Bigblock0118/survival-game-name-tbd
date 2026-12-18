@@ -19,6 +19,9 @@ const REGION := 512
 const STREAM_HALF_WIDTH := 2.5  # streams; also the bank in water_dist terms
 const VALLEY_HALF_WIDTH := 14.0
 const RIVER_HALF_WIDTH := 5.0
+## Column half marker for a bare rock top that ends halfway up its block: the
+## rock itself comes from Geology (fill_column, gen_block). 255 is never a state.
+const ROCK_HALF := 255
 const RIVER_VALLEY := 26.0
 const RIVER_TOP := 24           # river level at the north edge (z = 0)
 const RIVER_STEP := 128         # the river drops a block every this many blocks (first region)
@@ -66,6 +69,7 @@ var _solid := VoxelDefs.solid_table()   # read once per column by the workers
 ## so dry ground rises in 0.5 m steps. Read once per column by the workers.
 var _half_variant: PackedInt32Array = BlockRegistry.tables()["half_variant"]
 var _half_base: PackedInt32Array = BlockRegistry.tables()["half_base"]
+var _bed_half_variant: PackedInt32Array = BlockRegistry.tables()["bed_half_variant"]
 ## Water network, built once on the main thread before the workers run.
 ## Each stream: {"side", "z0", "phase", "x0", "x1", "levels": PackedInt32Array per x}.
 var _streams: Array = []
@@ -876,6 +880,7 @@ func _column_data(i: int) -> void:
 	var halves := PackedByteArray()
 	halves.resize(256)
 	var half_of: PackedInt32Array = _half_variant
+	var bed_half_of: PackedInt32Array = _bed_half_variant
 	var heights := PackedInt32Array()
 	heights.resize(256)
 	var wdists := PackedFloat32Array()
@@ -979,7 +984,7 @@ func _column_data(i: int) -> void:
 			# to just above its own water level and keeps it from dipping below.
 			var wd := 1e9
 			var ch_level := -1
-			var ch_depth := 0
+			var ch_depth := 1.0   # water depth in metres, rounded to 0.5 m below
 			var ch_kind := 0   # 1 river, 2 stream, 3 pond
 			var flow := Vector2.ZERO
 			var dr := absf(float(x) - rc)
@@ -990,9 +995,10 @@ func _column_data(i: int) -> void:
 			if dr < RIVER_HALF_WIDTH:
 				ch_kind = 1
 				ch_level = rl
-				ch_depth = 1 if dr > RIVER_HALF_WIDTH - 1.5 else (2 if dr > RIVER_HALF_WIDTH * 0.4 else 3)
+				# Deepening smoothly toward the middle, in half-metre steps (Block, question 192).
+				ch_depth = lerpf(3.0, 1.0, smoothstep(0.3, 0.85, dr / RIVER_HALF_WIDTH))
 				if at_ford:
-					ch_depth = 1   # knee to waist deep all the way across
+					ch_depth = 1.0   # knee to waist deep all the way across
 				# Fastest mid-channel, slower toward the banks.
 				var e := dr / RIVER_HALF_WIDTH
 				flow = rdir * river_mps * (1.0 - 0.6 * e * e)
@@ -1008,7 +1014,7 @@ func _column_data(i: int) -> void:
 				if ds < STREAM_HALF_WIDTH and ch_kind == 0:
 					ch_kind = 2
 					ch_level = sl
-					ch_depth = 2 if ds < 1.2 else 1
+					ch_depth = lerpf(2.0, 1.0, smoothstep(0.7, 1.9, ds))
 					# Streams run from their source edge toward the river (-side in x).
 					var sdz := stream_z(x + 1, s_z0[si], s_ph[si], streamn) - stream_z(x - 1, s_z0[si], s_ph[si], streamn)
 					var e := ds / STREAM_HALF_WIDTH
@@ -1026,9 +1032,10 @@ func _column_data(i: int) -> void:
 				if dp < 1.0 and ch_kind == 0:
 					ch_kind = 3
 					ch_level = pl
-					ch_depth = 1 if dp > 0.7 else (2 if dp > 0.4 else 3)
+					ch_depth = lerpf(3.0, 1.0, smoothstep(0.3, 0.8, dp))
 			var h := int(round(fh))
 			var water_top := -1
+			var bed_half := false
 			var bar := at_ford and ch_kind == 0 and dr >= RIVER_HALF_WIDTH and dr < RIVER_HALF_WIDTH + BAR_WIDTH
 			if bar:
 				# A gravel bar flush with the water, a step down from the bank.
@@ -1037,7 +1044,11 @@ func _column_data(i: int) -> void:
 				sub = VoxelDefs.GRAVEL
 				soil = 2
 			if ch_kind != 0:
-				h = ch_level - ch_depth
+				# Half-metre steps on the bed too (Block, question 192): a depth
+				# of k + 0.5 m ends on a half block with water in its upper half.
+				var d2 := clampi(int(round(ch_depth * 2.0)), 2, 6)
+				h = ch_level - (d2 >> 1)
+				bed_half = (d2 & 1) == 1
 				water_top = ch_level
 				if ch_kind == 3:
 					surface = VoxelDefs.CLAY if clayn.get_noise_2d(x, z) > -0.1 else VoxelDefs.SAND
@@ -1055,12 +1066,16 @@ func _column_data(i: int) -> void:
 				soil = 3
 			# Quarter-block terrain (Block, playtest notes): dry soil keeps its
 			# height to the nearest 0.5 m, the top block a half block when the
-			# ground ends halfway up it. Rock, water beds and bars keep 1 m steps.
-			if ch_kind == 0 and not bar and soil > 0 and half_of[surface] != 0:
+			# ground ends halfway up it. Bare rock does too (ROCK_HALF: the rock
+			# comes from Geology when the column is filled) and so do river,
+			# stream and pond beds (Block, question 192); gravel bars keep 1 m.
+			if ch_kind == 0 and not bar and (soil == 0 or half_of[surface] != 0):
 				var s2 := int(round(fh * 2.0))
 				h = (s2 + 1) >> 1
 				if (s2 & 1) == 1:
-					halves[lx + lz * 16] = half_of[surface]
+					halves[lx + lz * 16] = ROCK_HALF if soil == 0 else half_of[surface]
+			elif bed_half and bed_half_of[surface] != 0:
+				halves[lx + lz * 16] = bed_half_of[surface]
 			heights[lx + lz * 16] = h
 			wdists[lx + lz * 16] = wd
 			grounds[(lx + lz * 16) * 3] = surface if soil > 0 else 0
@@ -1092,6 +1107,7 @@ func fill_column(cc: Vector2i) -> void:
 	var strata: FastNoiseLite = geo[0]
 	var fold: FastNoiseLite = geo[1]
 	var geo_ids := _geo_ids
+	var half_of: PackedInt32Array = _half_variant
 	var sd := seed
 	var max_y := world.size_blocks.y
 	var solid: PackedByteArray = _solid   # block states are written as identity-palette bytes
@@ -1131,6 +1147,8 @@ func fill_column(cc: Vector2i) -> void:
 					m = (half if half != 0 else surface) if y == h else sub
 				else:
 					m = Geology.rock(x, y, z, sd, beds, geo_ids)
+					if y == h and half == ROCK_HALF and half_of[m] != 0:
+						m = half_of[m]
 				var cy := y >> 4
 				bufs[cy][ci + (y & 15) * 256] = m
 				non_air[cy] += 1
@@ -1203,7 +1221,10 @@ func gen_block(x: int, y: int, z: int) -> int:
 		return VoxelDefs.DIRT if surface == VoxelDefs.GRASS else surface
 	if _geo_main.is_empty():
 		_geo_main = Geology.noises(seed)
-	return Geology.rock(x, y, z, seed, Geology.column(x, z, seed, _geo_main[0], _geo_main[1]), _geo_ids)
+	var r := Geology.rock(x, y, z, seed, Geology.column(x, z, seed, _geo_main[0], _geo_main[1]), _geo_ids)
+	if y == h and int((col[5] as PackedByteArray)[ci]) == ROCK_HALF and _half_variant[r] != 0:
+		return _half_variant[r]
+	return r
 
 
 func _surface(x: int, z: int) -> int:

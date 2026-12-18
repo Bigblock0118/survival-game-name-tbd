@@ -37,7 +37,7 @@ Inventory   Tab: drag to move, Ctrl+drag moves one,
             Shift+click sends hotbar <-> basket, right-click splits
 Guide       G: field guide (recipes, materials, how things work);
             Ctrl+F or / searches it
-Hints       a note under the crosshair says what the next early step
+Hints       a note at the top right says what the next early step
             could be; H hides it, Esc → Options → Gameplay turns them off
 Goals       Tab: "Current goals" under Surroundings (click to fold)
 Units       Esc → Options... → Accessibility: metric (°C, kg, m) or US
@@ -141,6 +141,7 @@ The badges under the meters say what is acting on you now: losing heat,
 a fire's warmth, a heavy load, a nutrient running low."""
 
 const PANEL_BG := UiStyle.LEATHER
+const TIPS_W := 340.0
 
 var _root: Control
 var _clock: Label
@@ -152,6 +153,9 @@ var _actions_key := ""
 var _target_title := ""
 var _hint_row: HBoxContainer
 var _hint: Label
+var _tips_box: PanelContainer   # top right: the next-step hint and help tips
+var _tips_list: VBoxContainer
+var _tips: Array = []           # [label, seconds left, text]
 var _progress: ProgressBar
 var _bottom: HBoxContainer
 var _hotbar: HBoxContainer
@@ -218,6 +222,7 @@ func _init() -> void:
 	_build_clock()
 	_build_vitals()
 	_build_target()
+	_build_tips()
 	_build_hotbar()
 	_build_messages()
 	_build_minimap()
@@ -374,21 +379,37 @@ func _build_target() -> void:
 	_progress.add_theme_stylebox_override("fill", UiStyle.meter_fill("Food"))   # the gold fill
 	_progress.add_theme_stylebox_override("background", UiStyle.meter_track())
 	box.add_child(_progress)
-	# Next-step hint (ProgressHints): a quiet observation under the actions.
+	_target_box.visible = false
+
+
+## The tips box, top right (asked for by Block): the next-step hint
+## (ProgressHints) and help tips (`tip`), kept off the crosshair.
+func _build_tips() -> void:
+	_tips_box = _panel(_root)
+	_tips_box.custom_minimum_size = Vector2(TIPS_W, 0)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tips_box.add_child(box)
 	_hint_row = HBoxContainer.new()
 	_hint_row.add_theme_constant_override("separation", 8)
 	_hint_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(_hint_row)
 	_hint = _label(_hint_row, 13, false)
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint.custom_minimum_size = Vector2(300, 0)
+	_hint.custom_minimum_size = Vector2(TIPS_W - 80, 0)
 	_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hint.add_theme_color_override("font_color", Color(0.86, 0.8, 0.62))
 	var hk := _label(_hint_row, 11, false)
 	hk.text = "H hides"
 	hk.modulate = Color(1, 1, 1, 0.45)
 	_hint_row.visible = false
-	_target_box.visible = false
+	_tips_list = VBoxContainer.new()
+	_tips_list.add_theme_constant_override("separation", 6)
+	_tips_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(_tips_list)
+	_tips_list.visible = false
+	_tips_box.visible = false
 
 
 func _build_hotbar() -> void:
@@ -577,6 +598,12 @@ func _process(delta: float) -> void:
 	_vitals_panel.position = Vector2(14, _clock_panel.position.y + _clock_panel.size.y + 6.0)
 	_msg_box.size = _msg_box.get_combined_minimum_size()
 	_msg_box.position = Vector2(14, _bottom.position.y - _msg_box.size.y - 16.0)
+	_step_tips(delta)
+	_tips_box.size = _tips_box.get_combined_minimum_size()
+	var tips_y := 12.0
+	if _minimap.visible:
+		tips_y = _minimap.position.y + _minimap.size.y + 6.0
+	_tips_box.position = Vector2(vs.x - _tips_box.size.x - 14.0, tips_y)
 	_captions.size = _captions.get_combined_minimum_size()
 	_captions.position = Vector2(vs.x - _captions.size.x - 14.0, _bottom.position.y - _captions.size.y - 16.0)
 	# The held item stays readable; it brightens for a moment when it changes.
@@ -585,6 +612,21 @@ func _process(delta: float) -> void:
 	# selected slot stays highlighted).
 	_held.modulate.a = clampf(_held_time / 0.8, 0.0, 1.0)
 	_held_use.modulate.a = 0.75 * _held.modulate.a
+
+
+func _step_tips(delta: float) -> void:
+	var i := 0
+	while i < _tips.size():
+		_tips[i][1] -= delta
+		var l: Label = _tips[i][0]
+		if _tips[i][1] <= 0.0:
+			l.queue_free()
+			_tips.remove_at(i)
+		else:
+			l.modulate.a = clampf(_tips[i][1] / 0.6, 0.0, 1.0)
+			i += 1
+	_tips_list.visible = not _tips.is_empty()
+	_tips_box.visible = _hint_row.visible or _tips_list.visible
 
 
 func message(text: String, seconds := 4.0) -> void:
@@ -834,7 +876,7 @@ func set_sleeping(asleep: bool, text := "") -> void:
 ## possible]. An impossible action is greyed and its text says why.
 func set_target(title: String, detail := "", actions: Array = []) -> void:
 	_target_title = title
-	_target_box.visible = title != "" or _hint_row.visible
+	_target_box.visible = title != ""
 	_target.visible = title != ""
 	_target.text = title
 	_target_sub.text = detail
@@ -850,12 +892,38 @@ func set_target(title: String, detail := "", actions: Array = []) -> void:
 	_actions.visible = not actions.is_empty()
 
 
-## The next-step hint under the target box ("" hides it). It shows even when
-## nothing is aimed at, in the same box, without a title.
+## The next-step hint in the tips box, top right ("" hides it).
 func set_hint(text: String) -> void:
 	_hint_row.visible = text != ""
 	_hint.text = text
-	_target_box.visible = _target_title != "" or _hint_row.visible
+	_tips_box.visible = _hint_row.visible or not _tips.is_empty()
+
+
+## A help tip in the tips box, top right, under the hint; it fades out after
+## `seconds` (scaled by the message-time option). The same tip again while it
+## still shows only keeps it longer.
+func tip(text: String, seconds := 12.0) -> void:
+	if text == "":
+		return
+	seconds *= GameSettings.message_mult()
+	for t in _tips:
+		if t[2] == text:
+			t[1] = maxf(float(t[1]), seconds)
+			return
+	var l := _label(_tips_list, 13, false)
+	l.text = text
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(TIPS_W - 20, 0)
+	_tips.append([l, seconds, text])
+	while _tips.size() > 4:
+		(_tips[0][0] as Label).queue_free()
+		_tips.remove_at(0)
+	_tips_list.visible = true
+	_tips_box.visible = true
+
+
+func tip_count() -> int:
+	return _tips.size()
 
 
 func hint_text() -> String:
