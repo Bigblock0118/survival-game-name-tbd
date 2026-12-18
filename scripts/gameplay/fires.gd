@@ -96,6 +96,25 @@ static func piece_heat(pc: Dictionary) -> float:
 	return Quality.trait_value(pc["material"], pc["condition"], "heat_value")
 
 
+## The part a fuel with no parts of its own burns as (items.json
+## fuel_material, e.g. charcoal; question 287), or {}.
+static func fuel_part(item_id: String) -> Dictionary:
+	var m := str(GameData.item(item_id).get("fuel_material", ""))
+	return {} if m == "" else {"material": m, "condition": "seasoned"}
+
+
+## How thick the fire's smoke is, 0-1: charcoal burns with little smoke
+## (question 287), so a fire mostly on charcoal hardly smokes.
+static func smoke_thickness(e: Dictionary) -> float:
+	return clampf(1.0 - float(cfg().get("coal_smoke_cut", 0.8)) * float(e.get("coal", 0.0)), 0.0, 1.0)
+
+
+## Fire laid on shale paving: a hearth (question 163).
+static func on_hearth(a: GameAuthority, pos: Vector3) -> bool:
+	var b := Vector3i(floori(pos.x), floori(pos.y - 0.02), floori(pos.z))
+	return a.world.get_block(b.x, b.y, b.z) == GameData.voxel_id("SHALE_PAVING")
+
+
 # --- ash -----------------------------------------------------------------------
 
 static func ash_kg(e: Dictionary) -> float:
@@ -242,13 +261,20 @@ static func lay_new(a: GameAuthority, pid: int, addr: String, target: Dictionary
 	if target.get("kind", "") != "voxel" or target.get("normal", Vector3i.ZERO) != Vector3i(0, 1, 0):
 		return a._fail(pid, "Lay tinder on top of the ground or a rock.")
 	var mc: Vector3i = target["micro"]
-	var above := mc + Vector3i(0, 1, 0)
-	if a.world.get_micro(above.x, above.y, above.z) != VoxelDefs.AIR:
-		return a._fail(pid, "No room on top.")
-	if a.world.get_micro(mc.x, mc.y, mc.z) == VoxelDefs.WATER:
-		return a._fail(pid, "Not in the water.")
 	var c := GameAuthority.micro_center(mc)
 	var pos := Vector3(c.x, (mc.y + 1) * VoxelDefs.MICRO_SIZE, c.z)
+	var pb := GameAuthority.block_of(mc)
+	if a.world.get_block(pb.x, pb.y, pb.z) == GameData.voxel_id("SHALE_PAVING"):
+		# Laid on shale paving: a hearth (question 163), on the flags' top face.
+		if VoxelDefs.solid(a.world.get_block(pb.x, pb.y + 1, pb.z)):
+			return a._fail(pid, "No room on top.")
+		pos = Vector3(c.x, pb.y + 1.0 / 16.0, c.z)
+	else:
+		var above := mc + Vector3i(0, 1, 0)
+		if a.world.get_micro(above.x, above.y, above.z) != VoxelDefs.AIR:
+			return a._fail(pid, "No room on top.")
+		if a.world.get_micro(mc.x, mc.y, mc.z) == VoxelDefs.WATER:
+			return a._fail(pid, "Not in the water.")
 	if not a._in_reach(pid, pos):
 		return a._fail(pid, "Too far away.")
 	for f in a.entities.near(pos, 1.2, "fire"):
@@ -257,7 +283,10 @@ static func lay_new(a: GameAuthority, pid: int, addr: String, target: Dictionary
 		return a._fail(pid, "There's a workpiece there.")
 	if not Storage.at(a, pos).is_empty():
 		return a._fail(pid, "Not on top of the storage.")
-	var id := a.entities.add(make_fire(pos), true)
+	var fire := make_fire(pos)
+	if on_hearth(a, pos):
+		fire["hearth"] = true
+	var id := a.entities.add(fire, true)
 	var res := add(a, pid, id, a.entities.get_entity(id), addr)
 	if not res.get("ok", false):
 		a.entities.remove(id)   # e.g. green scraps: no empty fire left behind
@@ -279,6 +308,8 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 		return Pottery.set_in(a, pid, id, e, addr)
 	if Pottery.would_pack(e, item):
 		return Pottery.pack(a, pid, id, e, addr)
+	if Pottery.wants_lid(e, item):
+		return Pottery.put_lid(a, pid, id, e, addr)
 	if Smudge.wants(e, st):
 		return Smudge.add(a, pid, id, e, addr)
 	if HeatTreating.would_bury(e, item):
@@ -334,15 +365,22 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	if kind == "":
 		return a._fail(pid, "The %s won't help the fire." % ItemDefs.item_name(item).to_lower())
 	if part.is_empty():
+		part = fuel_part(item)
+	if part.is_empty():
 		return a._fail(pid, "")
 	if (e["lay"] as Array).size() >= int(c["max_pieces"]):
 		return a._fail(pid, "That's as much as the fire will hold for now.")
 	var pc := {"item": item, "material": part["material"], "condition": part["condition"]}
 	if kind == "fuel" and e["stage"] == "tinder":
 		return a._fail(pid, "%s would smother the tinder: get kindling going first." % ItemDefs.item_name(item))
-	Inventory.remove(inv, addr, 1)
+	# Charcoal goes on by the handful (question 287); wood one piece at a time.
+	var n := 1
+	if not fuel_part(item).is_empty():
+		n = clampi(mini(int(c.get("charcoal_handful", 1)), int(st["count"])), 1, int(c["max_pieces"]) - (e["lay"] as Array).size())
+	Inventory.remove(inv, addr, n)
 	a.inventory_changed.emit(pid)
-	(e["lay"] as Array).append(pc)
+	for i in n:
+		(e["lay"] as Array).append(pc.duplicate())
 	var was: String = e["stage"]
 	var ev := _catch(e)
 	a.entities.changed(id)
@@ -359,7 +397,7 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 			else:
 				text = "The %s will catch once the kindling has burned a few minutes." % nm
 		else:
-			text = "The %s catches (%s more burning time)." % [nm, game_time(piece_hours(pc))]
+			text = "The %s catches (%s more burning time)." % [nm, game_time(piece_hours(pc) * n)]
 	else:
 		text = "Laid the %s on the fire%s." % [nm, "" if piece_dry(pc) or kind == "fuel" else " (it's green: it won't catch from tinder)"]
 	a.feedback.emit(pid, text)
@@ -449,9 +487,11 @@ static func _burn(e: Dictionary, pc: Dictionary) -> void:
 	var h := piece_hours(pc)
 	var total := float(e["burn_h"]) + h
 	e["heat_v"] = (float(e["heat_v"]) * float(e["burn_h"]) + piece_heat(pc) * h) / maxf(total, 0.0001)
+	var coal := 1.0 if not fuel_part(str(pc["item"])).is_empty() else 0.0
+	e["coal"] = (float(e.get("coal", 0.0)) * float(e["burn_h"]) + coal * h) / maxf(total, 0.0001)
 	e["burn_h"] = total
-	if str(pc.get("material", "")) != "":
-		e["wood"] = pc["material"]   # what the fire smokes with (Smoking)
+	if str(pc.get("material", "")) != "" and coal <= 0.0:
+		e["wood"] = pc["material"]   # what the fire smokes with (Smoking); charcoal hardly smokes
 
 
 ## Move the unlit pieces that can catch now into the fire. Returns the events
@@ -537,9 +577,11 @@ static func step(e: Dictionary, dt: float, fan := 1.0) -> Array:
 				_set_stage(e, "embers")
 				out.append("The fire has burned down to embers. Put dry wood on it soon to keep it.")
 		"embers":
-			if float(e["stage_h"]) >= float(c["embers_hours"]):
+			var eh := float(c["embers_hours"]) * (float(c.get("hearth_embers_mult", 1.0)) if bool(e.get("hearth", false)) else 1.0)
+			if float(e["stage_h"]) >= eh:
 				_set_stage(e, "out")
 				e["heat_v"] = 0.0
+				e.erase("coal")
 				out.append("The fire has gone out.")
 	out.append_array(Boiling.step(e, dt))
 	if e["stage"] in ["kindling", "fuel", "embers"]:
@@ -704,7 +746,7 @@ static func fan_mult(a: GameAuthority, e: Dictionary) -> float:
 		return 1.0
 	if not Weather.exposed(a.world, (e["pos"] as Vector3) + Vector3(0, 1.0, 0)):
 		return 1.0
-	return Wind.fire_mult(a.clock.hours)
+	return Wind.fire_mult(a.clock.hours, Weather.place(a.world, e["pos"]))
 
 
 static func step_all(a: GameAuthority, dt: float) -> void:
@@ -726,6 +768,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		texts.append_array(HeatTreating.step(e, dt))
 		var fired_n := _fired_count(e)
 		texts.append_array(Pottery.step(e, dt))
+		texts.append_array(Charcoal.fire_beside(a, e, dt))   # a fire against a clamp's mound lights it (Q285)
 		if before != e["stage"] or cooked != cooked_count(e) + Boiling.boiled_count(e) or lay_n != (e["lay"] as Array).size() \
 				or had_pot != Boiling.has_pot(e) or fired_n != _fired_count(e) or stones != [(e.get("stones", []) as Array).size(), HotStones.hot_count(e), FireHardening.count_states(e)]:
 			a.entities.changed(int(e["id"]))

@@ -47,6 +47,31 @@ static func grid(item_id: String) -> Vector2i:
 	return Vector2i(maxi(1, int(c.get("slots", 1))), 1)
 
 
+## Racks (asked for by Block): a container whose "accepts" names the item
+## categories that go in (clothing on the clothes rack; tools, weapons and
+## ammunition on the tool rack). Everything else takes anything.
+static func accepts_cfg(item_id: String) -> Dictionary:
+	return cdef(item_id).get("accepts", {})
+
+
+## Why `item` can't go into a container whose accepts block is `acc`, or "".
+static func refuse_item(acc: Dictionary, item: String) -> String:
+	if acc.is_empty():
+		return ""
+	if str(GameData.item(item).get("category", "")) in (acc.get("categories", []) as Array):
+		return ""
+	if item in (acc.get("items", []) as Array):   # named extras (pouches and baskets on the clothes rack)
+		return ""
+	return str(acc.get("say", "That doesn't go in there."))
+
+
+## "clothes" or "tools" for a rack set down as storage, else "".
+static func rack_of(e: Dictionary) -> String:
+	if is_pit(e):
+		return ""
+	return str(cdef(str(e.get("item", {}).get("item", ""))).get("rack", ""))
+
+
 static func pit_cfg() -> Dictionary:
 	return Spoilage.cfg().get("store", {})
 
@@ -169,7 +194,16 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		slots.resize(int(cdef(st["item"]).get("slots", 1)))
 		st["contents"] = slots
 	a.inventory_changed.emit(pid)
-	var id := a.entities.add({"type": "storage", "pos": pos, "item": st}, true)
+	var ent := {"type": "storage", "pos": pos, "item": st}
+	if cdef(st["item"]).has("rack"):
+		# A rack stands with its open side toward whoever set it up.
+		var pp: Vector3 = a.players[pid]["pos"]
+		ent["yaw"] = atan2(pp.x - pos.x, pp.z - pos.z)
+	var id := a.entities.add(ent, true)
+	if cdef(st["item"]).has("rack"):
+		a.feedback.emit(pid, "You set the %s up. Right-click %s onto it to hang them there; E opens it." % [
+			ItemDefs.item_name(st["item"]).to_lower(), "clothing" if rack_of(a.entities.get_entity(id)) == "clothes" else "tools, weapons or arrows"])
+		return {"ok": true, "action": "set_down_storage", "id": id, "position": pos}
 	var keep := ""
 	if spoil_mult(a.entities.get_entity(id)) < 1.0:
 		keep = "  Food keeps longer in it" + ("; its sealed seams keep it much longer." if bool(st.get("sealed", false)) else (
@@ -262,6 +296,8 @@ static func view(a: GameAuthority, pid: int) -> Dictionary:
 		return inv
 	var v := inv.duplicate(false)
 	v["store"] = contents(e)
+	if not is_pit(e):
+		v["store_accepts"] = accepts_cfg(e["item"]["item"])
 	return v
 
 
@@ -281,8 +317,15 @@ static func put(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	var st = Inventory.get_slot(inv, addr)
 	if st == null:
 		return a._fail(pid, "Nothing selected.")
+	if (st as Dictionary).has("contents") and Inventory.used_slots(st) > 0:
+		return a._fail(pid, "Empty the %s before you store it." % str(GameData.item(str(st["item"])).get("name", st["item"])).to_lower())
 	var v := inv.duplicate(false)
 	v["store"] = contents(e)
+	if not is_pit(e):
+		var why_not := refuse_item(accepts_cfg(e["item"]["item"]), str(st["item"]))
+		if why_not != "":
+			return a._fail(pid, why_not)
+		v["store_accepts"] = accepts_cfg(e["item"]["item"])
 	var n := int(st["count"])
 	var why := Inventory.quick_move(v, addr)
 	var left = Inventory.get_slot(inv, addr)
@@ -331,6 +374,14 @@ static func step(a: GameAuthority, e: Dictionary, hours: float, now_h: float) ->
 	var changed := false
 	for st in stacks:
 		if Curing.advance(st, hours, Curing.CARRIED):
+			changed = true
+	if not is_pit(e) and bool(cdef(e["item"]["item"]).get("dries_garments", false)):
+		# Wet fur and leather hung on a clothes rack dry like on a drying rack.
+		var fire := false
+		for f in a.entities.near(e["pos"], float(DryingRacks.cfg()["radius_m"]), "fire"):
+			if Fires.warmth_at(f, e["pos"]) > 0.0:
+				fire = true
+		if Clothing.dry_hung(stacks, hours, fire):
 			changed = true
 	var cool := float(pit_cfg().get("pit_cool_c", 0.0)) if is_pit(e) else 0.0
 	var cellar := Cellars.share_at(a.world, Cellars.block_of(e["pos"])) if a.world != null else 0.0

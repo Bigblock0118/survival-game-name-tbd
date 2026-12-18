@@ -20,7 +20,8 @@ var _tree_cache := {}            # tree id -> [shape signature, {part list: pack
 ## needle clumps), cards (the clumps' leaf cards) and sprays (spruce branch
 ## cards, one drooping branch each).
 const TREE_PARTS := ["trunks", "branches", "cones", "clusters", "cards", "sprays"]
-const SCATTER_SHAPES := ["rod", "rock", "flake", "bundle", "sheet", "cord", "log", "box", "pile", "plant", "pot", "bowl", "jar"]
+const SCATTER_SHAPES := ["rod", "rock", "flake", "bundle", "sheet", "cord", "log", "box", "pile", "plant", "pot", "bowl", "jar",
+	"lamp", "lid", "water_jar", "tube", "whorl", "loom_weight"]
 const TILE := 64.0               # metres per drawing tile
 const TILE_BUDGET := 3           # tiles rebuilt per frame while streaming
 var _part_mesh := {}             # tree part or scatter shape -> shared Mesh
@@ -391,7 +392,7 @@ static func _shape_mesh(shape: String) -> Mesh:
 			return m
 		"plant":
 			return _cross_quads(0.6, 0.6)
-		"pot", "bowl", "jar":
+		"pot", "bowl", "jar", "lamp", "lid", "water_jar", "tube", "whorl", "loom_weight":
 			return PotModels.mesh(shape)   # turned clay pieces, base at y = 0
 	var b := BoxMesh.new()
 	b.size = Vector3(0.3, 0.22, 0.3)
@@ -503,8 +504,11 @@ func _scatter_lists(scatter: Array) -> Dictionary:
 				lift = 0.025
 			"box":
 				lift = 0.11
-			"pot", "bowl", "jar":
+			"pot", "bowl", "jar", "lamp", "lid", "water_jar", "whorl", "loom_weight":
 				lift = 0.0
+			"tube":
+				basis = basis * Basis(Vector3.FORWARD, PI * 0.5)   # a tube hive lies on its side
+				lift = 0.11
 		lists[shape].append([Transform3D(basis, p + Vector3(0, lift, 0)), item_color(e),
 			tex_data("detail." + ground_detail(e["item"]), 2, 1.25)])
 	return lists
@@ -1589,6 +1593,12 @@ func _storage_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standar
 	if Storage.is_pit(e) or String(e["item"]["item"]) == "bark_box":
 		return _store_mesh(e, root, mi, mat)
 	var item: String = e["item"]["item"]
+	if Storage.rack_of(e) != "":
+		# Clothes and tool racks: a pole frame with what is stored on it (RackModels).
+		root.rotation.y = float(e.get("yaw", 0.0))
+		root.add_child(RackModels.build(e))
+		mi.mesh = null
+		return null
 	if item == "raised_cache":
 		return _raised_cache_mesh(e, root, mi, mat)
 	if Haulers.is_hauler(e):
@@ -1602,18 +1612,22 @@ func _storage_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standar
 	var r := float(md[0])
 	var h := float(md[1])
 	if PotModels.has_shape(str(Storage.cdef(item).get("shape", ""))):
-		# A clay storage jar: the turned jar with a bark lid tied over its mouth.
+		# A clay storage jar: the box jar with a bark or clay lid over its mouth.
 		mi.mesh = PotModels.mesh(str(Storage.cdef(item)["shape"]))
 		mat.albedo_color = item_color(e["item"])
 		var lid := MeshInstance3D.new()
-		var lm := CylinderMesh.new()
-		lm.top_radius = 0.1
-		lm.bottom_radius = 0.1
-		lm.height = 0.015
-		lm.radial_segments = 10
-		lid.mesh = lm
-		lid.position.y = 0.425
-		lid.material_override = _surf("bark.birch", Color(0.86, 0.84, 0.76), Color(0.85, 0.85, 0.85), 4.0)
+		if (e["item"] as Dictionary).has("lid"):   # closed with a clay lid (question 445)
+			lid.mesh = PotModels.mesh("lid")
+			lid.scale = Vector3(0.75, 0.75, 0.75)
+			lid.position.y = 0.42
+			var lc := item_color(e["item"]["lid"])
+			lid.material_override = _surf("detail.soft", lc, lc * 1.2, 4.0)
+		else:   # a square of bark tied over its mouth
+			var lm := BoxMesh.new()
+			lm.size = Vector3(0.18, 0.015, 0.18)
+			lid.mesh = lm
+			lid.position.y = 0.4275
+			lid.material_override = _surf("bark.birch", Color(0.86, 0.84, 0.76), Color(0.85, 0.85, 0.85), 4.0)
 		root.add_child(lid)
 		return _surf("detail.soft", mat.albedo_color, mat.albedo_color * 1.2, 4.0)
 	if bool(Storage.cdef(item).get("box", false)):
@@ -1942,6 +1956,32 @@ func _compost_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standar
 
 func _hive_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
 	var st: Dictionary = e["stack"]
+	if str(GameData.item(str(st["item"])).get("beehive", {}).get("look", "")) == "tube":
+		# A fired clay tube hive (question 244) lying on its side, its open
+		# end stopped with a clay plug that has the entrance hole.
+		mi.mesh = PotModels.mesh("tube")
+		mi.rotation = Vector3(0, 0, PI * 0.5)
+		mi.position = Vector3(0.225, 0.115, 0)
+		mat.albedo_color = Color(0.72, 0.5, 0.36)
+		var plug := MeshInstance3D.new()
+		var pm := BoxMesh.new()   # square, like the box-model tube
+		pm.size = Vector3(0.02, 0.19, 0.19)
+		plug.mesh = pm
+		plug.position = Vector3(-0.215, 0.115, 0)
+		var plm := StandardMaterial3D.new()
+		plm.albedo_color = Color(0.6, 0.42, 0.3)
+		plug.material_override = plm
+		root.add_child(plug)
+		var hole := MeshInstance3D.new()
+		var hm := BoxMesh.new()
+		hm.size = Vector3(0.012, 0.03, 0.05)
+		hole.mesh = hm
+		hole.position = Vector3(-0.228, 0.07, 0)
+		var holm := StandardMaterial3D.new()
+		holm.albedo_color = Color(0.3, 0.2, 0.07) if bool(e.get("bees", false)) else Color(0.06, 0.045, 0.03)
+		hole.material_override = holm
+		root.add_child(hole)
+		return null
 	var log_hive := str(st["item"]) == "log_hive"
 	var species := "oak"
 	for p: Dictionary in st.get("parts", []):

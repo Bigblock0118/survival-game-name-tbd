@@ -210,6 +210,12 @@ Block asked (2026-12-18) for better weather effects, visual, physical and audibl
 - A wet player looks wet: darker, glossy skin and clothes and dripping, on other players, the Tab view and your own hands (asked for by Block).
 - Tests: `tests/smoke_wind.gd`. Open questions 350 to 354.
 
+## Also in this build: local weather (first draft)
+
+Block's question 203 ("yes, with latitude climates"): the weather now differs from place to place. Fronts travel across the map with the prevailing west-southwest wind (2 km a game hour), showers fall in bands across them, the hills get rain more often and harder, and the warm south is drier and the cool north wetter. Soaking, fires and torches going out, drying, the wind, the sky and the sounds around the camera, and Tab's Surroundings all read the weather where they are; with no place it is the start's weather, as before. Still map-wide: the temperature anomaly and the river current's rain. Nothing is saved. Tests: `tests/smoke_local_weather.gd`.
+
+The wind is local too (Block, question 354): hilltops and ridges catch more of it, hollows, valley floors and the lee of a hill less, a valley running with the wind funnels it, and woods shelter the ground under them (`Wind.local_mult` from the ground 40 m round, in `Weather.place`). Wind chill, walking into the wind, drying, fires, shots and the wind's look and sound all follow it; a windmill's sample keeps woods to its forest roughness.
+
 ## Also in this build: winter grains and frost (first draft)
 
 Block's question 205, on `claude/project-thread-u1gq4v-winter-grain`: einkorn and barley sown in autumn grow to a green tuft (40%), wait through the winter and ripen early the next summer. Every other crop (nettles, dandelions, ramps) dies in the first frost below -1 °C at its plot. A crop's reading says when it is waiting for spring. Tests: `tests/smoke_winter_grain.gd`.

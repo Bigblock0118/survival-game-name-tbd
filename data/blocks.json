@@ -18,6 +18,7 @@
 		"pen_hurdle": {"boxes": [[1, 0, 7, 3, 16, 9], [7, 0, 7, 9, 16, 9], [13, 0, 7, 15, 16, 9], [0, 2, 7, 16, 14, 9]]},
 		"floor_cover": {"boxes": [[0, 0, 0, 16, 2, 16]]},
 		"stone_slab": {"boxes": [[1, 0, 2, 15, 3, 14]]},
+		"paving": {"boxes": [[0, 0, 0, 16, 1, 16]]},
 		"bedroll": {"boxes": [[1, 0, 2, 15, 3, 14]]},
 		"panel": {"boxes": [[0, 0, 7, 16, 16, 9]]},
 		"panel_flush": {"boxes": [[0, 0, 0, 16, 16, 2]]},
@@ -168,6 +169,7 @@
 		{"name": "tilled_soil", "label": "Tilled soil", "solid": true, "harvest": "soil", "breaks_to": "loose_dirt", "toughness": 0.8, "side_as": "dirt", "insulation": 0.6, "color": [0.33, 0.24, 0.16]},
 		{"name": "sandstone_slab", "label": "Sandstone slab", "shape": "stone_slab", "drops": "sandstone_slab", "color": [0.74, 0.62, 0.45]},
 		{"name": "beaver_dam", "label": "Beaver dam (sticks and mud)", "solid": true, "harvest": "soil", "breaks_to": "beaver_dam_debris", "toughness": 1.4, "seals": true, "insulation": 0.6, "color": [0.33, 0.26, 0.19]},
-		{"name": "beaver_dam_debris", "label": "Dam sticks and mud", "solid": true, "harvest": "loose", "toughness": 0.8, "yields": "stick", "falls": true, "repose": 1, "insulation": 0.5, "color": [0.36, 0.29, 0.21]}
+		{"name": "beaver_dam_debris", "label": "Dam sticks and mud", "solid": true, "harvest": "loose", "toughness": 0.8, "yields": "stick", "falls": true, "repose": 1, "insulation": 0.5, "color": [0.36, 0.29, 0.21]},
+		{"name": "shale_paving", "label": "Shale paving", "shape": "paving", "drops": "shale_slab", "color": [0.36, 0.37, 0.4]}
 	]
 }

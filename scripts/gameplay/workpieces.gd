@@ -38,7 +38,9 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 			return a._fail(pid, "There's already a workpiece there.")
 	var piece := Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
-	var id := a.entities.add(Crafting.make_workpiece(piece, pos, spot["surface"]), true)
+	var wp := Crafting.make_workpiece(piece, pos, spot["surface"])
+	wp["by"] = pid   # who laid it: an abandoned or unpicked piece goes back to them
+	var id := a.entities.add(wp, true)
 	var choices: Array = GameData.recipes_for_input(piece["item"])
 	# Only what can be made on this surface (a grinding recipe needs a sandstone slab).
 	var surf := str(spot["surface"])
@@ -209,9 +211,9 @@ static func weave(a: GameAuthority, pid: int, id: int, cell: int, over: bool) ->
 	if res["ruined"]:
 		var nm := ItemDefs.item_name(e["src"]["item"]).to_lower()
 		a.entities.remove(id)
-		_give_or_drop(a, pid, (e["src"] as Dictionary).duplicate(true), e["pos"])
-		a.inventory_changed.emit(pid)
-		a.feedback.emit(pid, "Too many mistakes: you unpick the weave and get the %s back." % nm)
+		var to := _give_back(a, pid, int(e.get("by", pid)), (e["src"] as Dictionary).duplicate(true), e["pos"])
+		a.feedback.emit(pid, ("Too many mistakes: you unpick the weave and get the %s back." % nm) if to == pid
+			else ("Too many mistakes: you unpick the weave. The %s goes back to whoever laid it." % nm))
 		out["ruined"] = true
 		return out
 	if res["done"]:
@@ -246,9 +248,9 @@ static func coil(a: GameAuthority, pid: int, id: int, e: Dictionary, cell: int, 
 	if res["ruined"]:
 		var nm := ItemDefs.item_name(e["src"]["item"]).to_lower()
 		a.entities.remove(id)
-		_give_or_drop(a, pid, (e["src"] as Dictionary).duplicate(true), e["pos"])
-		a.inventory_changed.emit(pid)
-		a.feedback.emit(pid, "Too many mistakes: the wall slumps and the pot collapses. You knead the %s back into a lump." % nm)
+		var to := _give_back(a, pid, int(e.get("by", pid)), (e["src"] as Dictionary).duplicate(true), e["pos"])
+		a.feedback.emit(pid, ("Too many mistakes: the wall slumps and the pot collapses. You knead the %s back into a lump." % nm) if to == pid
+			else "Too many mistakes: the wall slumps and the pot collapses. The clay goes back to whoever laid it.")
 		out["ruined"] = true
 		return out
 	if res["done"]:
@@ -344,8 +346,10 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	var taken: Dictionary = e.get("taken", {})
 	for k in uses:
 		var got: Array = taken.get(k, [])
-		got.append_array(_take(a, pid, k, int(uses[k]), dry))
+		var now: Array = _take(a, pid, k, int(uses[k]), dry)
+		got.append_array(now)
 		taken[k] = got
+		note_taken_by(e, k, pid, now.size())
 	e["taken"] = taken
 	if not uses.is_empty():
 		a.inventory_changed.emit(pid)
@@ -454,17 +458,58 @@ static func _abandon(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		a.feedback.emit(pid, "You abandon the half-worked %s." % nm)
 		return {"ok": true, "action": "abandon", "returned": []}
 	var back: Array = [(e["src"] as Dictionary).duplicate(true)]
+	var owners: Array = [int(e.get("by", pid))]
 	var taken: Dictionary = e.get("taken", {})
+	var taken_by: Dictionary = e.get("taken_by", {})
 	for k in taken:
+		var who: Array = taken_by.get(k, [])
+		var i := 0
 		for st in taken[k]:
 			back.append((st as Dictionary).duplicate(true))
+			owners.append(int(who[i]) if i < who.size() else pid)
+			i += 1
 	var names := PackedStringArray()
-	for st in back:
-		_give_or_drop(a, pid, st, e["pos"])
-		names.append(Inventory.label(st))
-	a.inventory_changed.emit(pid)
-	a.feedback.emit(pid, "You take the %s apart and get back %s." % [nm, ", ".join(names)])
-	return {"ok": true, "action": "abandon", "returned": back}
+	var others := 0
+	for j in back.size():
+		var st: Dictionary = back[j]
+		if _give_back(a, pid, int(owners[j]), st, e["pos"]) == pid:
+			names.append(Inventory.label(st))
+		else:
+			others += 1
+	var msg := "You take the %s apart" % nm
+	if not names.is_empty():
+		msg += " and get back %s" % ", ".join(names)
+	if others > 0:
+		msg += "; the parts others put in go back to them"
+	a.feedback.emit(pid, msg + ".")
+	return {"ok": true, "action": "abandon", "returned": back, "owners": owners}
+
+
+## Record who put `n` stacks of part `k` into workpiece `e` ("taken_by",
+## beside "taken", same order), so taking it apart gives each their own back.
+static func note_taken_by(e: Dictionary, k: String, pid: int, n: int) -> void:
+	var tb: Dictionary = e.get("taken_by", {})
+	var who: Array = tb.get(k, [])
+	for i in n:
+		who.append(pid)
+	tb[k] = who
+	e["taken_by"] = tb
+
+
+## Give `st` back to `owner` (in co-op, whoever laid the piece or put the
+## part in), or to `pid` (who took it apart) when no owner is known. An owner
+## who has left the game gets it dropped at the piece. Returns the player
+## it went to (-1 when dropped).
+static func _give_back(a: GameAuthority, pid: int, owner: int, st: Dictionary, pos: Vector3) -> int:
+	var to := owner if owner > 0 else pid
+	if not a.players.has(to):
+		a._spawn_item(st, pos)
+		return -1
+	_give_or_drop(a, to, st, pos)
+	a.inventory_changed.emit(to)
+	if to != pid:
+		a.feedback.emit(to, "%s you put into a piece came back to you when it was taken apart." % Inventory.label(st))
+	return to
 
 
 ## "2 more cordage, 1 more haft" for what the inventory lacks, or "".
