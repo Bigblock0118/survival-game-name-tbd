@@ -66,6 +66,13 @@ static func mass(kg: float, decimals := 1) -> String:
 	return "%s kg" % _fmt(kg, decimals)
 
 
+## A speed (wind): "8 m/s" / "18 mph".
+static func speed(ms: float, decimals := 0) -> String:
+	if imperial():
+		return "%s mph" % _fmt(ms * 2.23694, decimals)
+	return "%s m/s" % _fmt(ms, decimals)
+
+
 ## A length or distance: "1.3 m" / "4.3 ft".
 static func length(m: float, decimals := 1) -> String:
 	if imperial():

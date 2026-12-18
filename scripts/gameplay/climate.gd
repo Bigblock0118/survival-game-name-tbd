@@ -49,6 +49,21 @@ static func is_fixed() -> bool:
 	return bool(_state()["fixed"])
 
 
+## Debug (F6, asked for by Block): hold the weather at a preset from
+## data/climate.json "debug_weather" ("" goes back to the natural weather).
+## Set on the host by GameAuthority.debug_set_weather and copied to co-op
+## clients through NetSync's shared state; never saved. A fixed climate
+## (tests) ignores it.
+static func set_weather_override(kind: String) -> void:
+	if kind != "" and not (cfg("debug_weather")["presets"] as Dictionary).has(kind):
+		kind = ""
+	_state()["override"] = kind
+
+
+static func weather_override() -> String:
+	return str(_state().get("override", ""))
+
+
 ## The time the calendar reads: in a fixed climate, the time of day on the
 ## game's first day, so the season never moves.
 static func season_hours(hours: float) -> float:

@@ -1,8 +1,8 @@
 class_name DebugMenu
 extends PanelContainer
 ## Debug menu (F6): the playtest tools in one place. Items (spawn anything,
-## the test kit), time skips, player helpers, and saves, graphics and the
-## benchmark. Every debug hotkey still works without opening it.
+## the test kit), time skips, weather and seasons, player helpers, and saves,
+## graphics and the benchmark. Every debug hotkey still works without opening it.
 ## Changes go through GameAuthority. Actions that need the scene (saves,
 ## graphics, benchmark, teleport) go to main through the `action` signal.
 
@@ -19,6 +19,8 @@ var spawn: SpawnPanel
 var _tabs: TabContainer
 var _status: Label
 var _clock_stop: CheckButton
+var _weather_now: Label
+var _weather_buttons := {}
 
 
 func setup(a: GameAuthority, c: GameClock) -> void:
@@ -41,6 +43,7 @@ func setup(a: GameAuthority, c: GameClock) -> void:
 	spawn.setup(a)
 	_tabs.add_child(spawn)
 	_tabs.add_child(_time_page())
+	_tabs.add_child(_weather_page())
 	_tabs.add_child(_player_page())
 	_tabs.add_child(_game_page())
 	visible = false
@@ -99,6 +102,64 @@ func _time_page() -> VBoxContainer:
 	return p
 
 
+## Weather and seasons (asked for by Block, 2026-12-18): hold the weather at
+## a preset (data/climate.json "debug_weather") or jump ahead to a season.
+func _weather_page() -> VBoxContainer:
+	var p := _page("Weather", "Hold the weather at a preset until you pick Natural again (everyone in "
+		+ "co-op gets it; it isn't saved). Snow and Thunderstorm also set the air temperature they need. "
+		+ "Season jumps move the clock forward to the first day of that season at the same time of day, "
+		+ "so like any skip, everything cures for those days (it can take a moment) and your meters run "
+		+ "through up to 48 hours of it: tick Freeze meters on the Items page first.")
+	_weather_now = Label.new()
+	_weather_now.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_weather_now.custom_minimum_size = Vector2(860, 0)
+	p.add_child(_weather_now)
+	var r1 := _row(p, "Weather")
+	_weather_buttons[""] = _button(r1, "Natural", set_weather.bind(""))
+	var dw: Dictionary = Climate.cfg("debug_weather")
+	for k in dw["order"]:
+		_weather_buttons[str(k)] = _button(r1, str(dw["presets"][k]["name"]), set_weather.bind(str(k)))
+	for b in _weather_buttons.values():
+		(b as Button).toggle_mode = true
+	var r2 := _row(p, "Skip to")
+	var ids: Array = Calendar.cfg()["seasons"]
+	var names: Dictionary = Calendar.cfg()["season_names"]
+	for i in 4:
+		_button(r2, "Next %s" % str(names.get(ids[i], ids[i])).to_lower(), _skip_to_season.bind(i))
+	return p
+
+
+func set_weather(kind: String) -> void:
+	authority.debug_set_weather(pid, kind)
+	_update_status()
+
+
+## Hours from `hours` to the same time of day on the first day of season
+## `idx` (0 spring .. 3 winter), always ahead (a whole year when already there).
+static func hours_to_season(hours: float, idx: int) -> float:
+	var d := Calendar.day_of_year(hours)
+	var ahead := fposmod(float(idx) * Calendar.season_days() - d, Calendar.year_days())
+	var days := ceilf(ahead - 0.0001)
+	if days < 1.0:
+		days += Calendar.year_days()
+	return days * 24.0
+
+
+func _skip_to_season(idx: int) -> void:
+	skip_hours(hours_to_season(clock.hours, idx))
+
+
+func _weather_text() -> String:
+	if Climate.is_fixed():
+		return "The climate is fixed (no seasons or weather)."
+	var lat := Climate.latitude_at(authority.world, authority.players[pid]["pos"])
+	var w := Weather.report(clock.hours, lat)
+	var o := Climate.weather_override()
+	return "%s, %s.   Weather: %s%s, %s.   Wind: %s." % [Calendar.date_text(clock.hours),
+		Calendar.month_name(clock.hours), str(w["name"]), " (held)" if o != "" else "",
+		Units.temp(float(w["air_c"])), Wind.describe(Wind.at(clock.hours))]
+
+
 func _player_page() -> VBoxContainer:
 	var p := _page("Player", "Fly with V too: Space up, Ctrl down, Shift faster. The test kit is on the Items page.")
 	var r1 := _row(p, "Move")
@@ -138,6 +199,11 @@ func _update_status() -> void:
 	_status.text = "%s%s   ·   position %d, %d, %d   ·   %d FPS" % [clock.label(),
 		" (clock stopped)" if clock.paused else "", roundi(p.x), roundi(p.y), roundi(p.z),
 		roundi(Engine.get_frames_per_second())]
+	if _weather_now != null and _weather_now.is_visible_in_tree():
+		_weather_now.text = _weather_text()
+		var o := Climate.weather_override()
+		for k in _weather_buttons:
+			(_weather_buttons[k] as Button).set_pressed_no_signal(k == o)
 
 
 func _process(_delta: float) -> void:

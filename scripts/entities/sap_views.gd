@@ -3,13 +3,15 @@ extends Node3D
 ## Draws sap taps (SapTaps) on standing birches near the camera: the carved
 ## spout on the trunk and, when one hangs there, the container under it with
 ## the sap in it at its level. One small node per tapped tree, rebuilt when
-## its tap changes. Reads only the entities, so it works the same on co-op
+## its tap changes, and the healed scars of old bores (Block, question 265:
+## a dark, puckered oval on the white bark). Reads only the entities, so it works the same on co-op
 ## clients. Visual only.
 
 const RANGE_M := 40.0
 const SCAN_EVERY_S := 0.5
 const SAP_COLOUR := Color(0.86, 0.84, 0.72, 0.85)
 const WOOD := Color(0.69, 0.55, 0.38)
+const SCAR := Color(0.2, 0.17, 0.15)
 
 var authority: GameAuthority
 var entities: EntityManager
@@ -37,7 +39,7 @@ func _process(delta: float) -> void:
 func scan(p: Vector3) -> void:
 	var seen := {}
 	for e in entities.within_xz(p, RANGE_M, ["tree"]):
-		if not SapTaps.tapped(e):
+		if not SapTaps.tapped(e) and SapTaps.scars(e).is_empty():
 			continue
 		var id := int(e["id"])
 		seen[id] = true
@@ -64,18 +66,27 @@ func tap_count() -> int:
 
 
 static func _sig(e: Dictionary, now: float) -> String:
+	var scars := str(SapTaps.scars(e))
+	if not SapTaps.tapped(e):
+		return "scars" + scars
 	var v = SapTaps.vessel(e)
 	if v == null:
-		return "spout"
-	return "%s:%.2f" % [v["item"], WaterContainers.water_l(v) + SapTaps.gain_l(e, now)]
+		return "spout" + scars
+	return "%s:%.2f%s" % [v["item"], WaterContainers.water_l(v) + SapTaps.gain_l(e, now), scars]
 
 
 ## The spout and anything hanging from it, placed on the tree's trunk.
 static func build(e: Dictionary, now: float) -> Node3D:
+	var top := Node3D.new()
+	top.name = "SapTap%d" % int(e["id"])
+	_add_scars(top, e)
+	if not SapTaps.tapped(e):
+		return top
 	var root := Node3D.new()
-	root.name = "SapTap%d" % int(e["id"])
+	top.add_child(root)
 	var at := SapTaps._spout_pos(e)
 	root.position = at
+	root.rotation.y = float(e["tap"].get("ang", 0.0))
 	var wood := StandardMaterial3D.new()
 	wood.albedo_color = WOOD
 	# The spout: a split stick driven in, sloping down and out from the bark.
@@ -89,7 +100,7 @@ static func build(e: Dictionary, now: float) -> Node3D:
 	root.add_child(spout)
 	var v = SapTaps.vessel(e)
 	if v == null:
-		return root
+		return top
 	# The container hung on a cord just below the spout's lip, as a bark
 	# cylinder sized by what it holds, its look colour from the data.
 	var cap := WaterContainers.capacity(v["item"])
@@ -128,4 +139,27 @@ static func build(e: Dictionary, now: float) -> Node3D:
 		sap.material_override = sm2
 		sap.position = centre + Vector3(0.0, -hgt * 0.5 + hgt * minf(fill, 0.97), 0.0)
 		root.add_child(sap)
-	return root
+	return top
+
+
+## Healed bores: a flat dark oval pressed onto the bark at each scar's angle.
+static func _add_scars(top: Node3D, e: Dictionary) -> void:
+	var list := SapTaps.scars(e)
+	if list.is_empty():
+		return
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = SCAR
+	mat.roughness = 1.0
+	for ang in list:
+		var m := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.035
+		sm.height = 0.1
+		sm.radial_segments = 8
+		sm.rings = 4
+		m.mesh = sm
+		m.material_override = mat
+		m.scale = Vector3(1.0, 1.0, 0.3)
+		m.position = SapTaps.bore_pos(e, float(ang))
+		m.rotation.y = float(ang)
+		top.add_child(m)

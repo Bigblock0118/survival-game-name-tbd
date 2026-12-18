@@ -1037,15 +1037,15 @@
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95},
 			"parts": []},
 
-		"honey_flatbread_acorn": {"name": "Honey flatbread (acorn flatbread, 1 honeycomb; beside a fire)", "input": "acorn_flatbread", "output": "honey_flatbread", "count": 1,
+		"honey_flatbread_acorn": {"name": "Honey flatbread (acorn flatbread, 1 honeycomb or birch syrup; beside a fire)", "input": "acorn_flatbread", "output": "honey_flatbread", "count": 1,
 			"kind": "steps", "tool": "",
-			"stages": [{"verb": "Warm the bread by the fire and soak it with honey", "tool": "", "hits": 3, "seconds": 1.0, "uses": {"honeycomb": 1}, "fire": true}],
+			"stages": [{"verb": "Warm the bread by the fire and soak it with honey or birch syrup", "tool": "", "hits": 3, "seconds": 1.0, "uses": {"honeycomb": 1}, "fire": true, "alt": [{"uses": {"birch_syrup": 1}}]}],
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95},
 			"parts": []},
 
-		"honey_flatbread_cattail": {"name": "Honey flatbread (cattail flatbread, 1 honeycomb; beside a fire)", "input": "cattail_flatbread", "output": "honey_flatbread", "count": 1,
+		"honey_flatbread_cattail": {"name": "Honey flatbread (cattail flatbread, 1 honeycomb or birch syrup; beside a fire)", "input": "cattail_flatbread", "output": "honey_flatbread", "count": 1,
 			"kind": "steps", "tool": "",
-			"stages": [{"verb": "Warm the bread by the fire and soak it with honey", "tool": "", "hits": 3, "seconds": 1.0, "uses": {"honeycomb": 1}, "fire": true}],
+			"stages": [{"verb": "Warm the bread by the fire and soak it with honey or birch syrup", "tool": "", "hits": 3, "seconds": 1.0, "uses": {"honeycomb": 1}, "fire": true, "alt": [{"uses": {"birch_syrup": 1}}]}],
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95},
 			"parts": []},
 
