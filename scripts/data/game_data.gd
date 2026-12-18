@@ -34,6 +34,7 @@ const SOUND_PATH := "res://data/sound.json"
 const LIGHTING_PATH := "res://data/lighting.json"
 const DISCOVERY_PATH := "res://data/discovery.json"
 const MOTIONS_PATH := "res://data/motions.json"
+const METAL_PATH := "res://data/metal.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste", "clothing", "ammo"]
 ## Block's wear slots (M4.1 hide work). "back" is the worn container.
@@ -76,6 +77,7 @@ static func reload_data() -> bool:
 	var lt := _read(LIGHTING_PATH, errors)
 	var dc := _read(DISCOVERY_PATH, errors)
 	var mo := _read(MOTIONS_PATH, errors)
+	var mt := _read(METAL_PATH, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
 		"conditions": m.get("conditions", {}), "roles": m.get("roles", {}),
@@ -98,6 +100,7 @@ static func reload_data() -> bool:
 		"lighting": lt,
 		"discovery": dc,
 		"motions": mo,
+		"metal": mt,
 		"errors": errors,
 	}
 	Engine.set_meta(META, db)
@@ -107,6 +110,7 @@ static func reload_data() -> bool:
 	_validate_sound(db, errors)
 	_validate_lighting(db, errors)
 	_validate_discovery(db, errors)
+	_validate_metal(db, errors)
 	ActionMotions.validate(mo, errors)
 	for e in errors:
 		push_warning("GameData: " + e)
@@ -240,6 +244,43 @@ static func animals_cfg(section: String) -> Dictionary:
 ## A section of data/maps.json: "settings", "tiers", "marks" or "player_colors".
 static func maps_cfg(section: String) -> Variant:
 	return _db()["maps"].get(section, {})
+
+
+## A section of data/metal.json (copper working: "placer", "panning",
+## "sluice"), or {}.
+static func metal_cfg(section: String) -> Dictionary:
+	return _db().get("metal", {}).get(section, {})
+
+
+## Copper working numbers (data/metal.json) and the charcoal clamp
+## (data/fire.json "charcoal_clamp") point at real items and materials.
+static func _validate_metal(db: Dictionary, errors: Array[String]) -> void:
+	var mt: Dictionary = db.get("metal", {})
+	var items: Dictionary = db.get("items", {})
+	for sec in ["placer", "panning", "sluice"]:
+		if not mt.has(sec):
+			errors.append("metal.json: no %s section" % sec)
+	for b in mt.get("panning", {}).get("beds", []):
+		if BlockRegistry.id(str(b)) < 0:
+			errors.append("metal.json panning bed %s: not a block" % b)
+	var last := 2.0
+	for r in mt.get("panning", {}).get("readings", []):
+		if float(r.get("min", -1.0)) >= last or str(r.get("text", "")) == "":
+			errors.append("metal.json panning readings: need text, from the richest down")
+		last = float(r.get("min", -1.0))
+	for f in mt.get("sluice", {}).get("feed", []):
+		if not items.has(f):
+			errors.append("metal.json sluice feed %s: not an item" % f)
+	var cl: Dictionary = db.get("fire", {}).get("charcoal_clamp", {})
+	for f in cl.get("cover_items", {}):
+		if not items.has(f) or int(cl["cover_items"][f]) < 1:
+			errors.append("fire.json charcoal_clamp cover item %s: not an item, or no loads" % f)
+	for sp in cl.get("species", {}):
+		if db.get("materials", {}).get(sp, {}).get("category", "") != "wood":
+			errors.append("fire.json charcoal_clamp species %s: not a wood" % sp)
+	for c in cl.get("conditions", {}):
+		if not (db.get("conditions", {}).get("wood", {}) as Dictionary).has(c):
+			errors.append("fire.json charcoal_clamp condition %s: not a wood condition" % c)
 
 
 ## Soil traits settings (data/soil.json; Block, Q54).

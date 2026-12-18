@@ -163,7 +163,9 @@ static func aabb_of(e: Dictionary) -> AABB:
 		"fire":
 			return AABB(p - Vector3(0.35, 0, 0.35), Vector3(0.7, 0.3, 0.7))
 		"woodpile":
-			return AABB(p - Vector3(0.45, 0, 0.3), Vector3(0.9, Woodpiles.height(e), 0.6))
+			return AABB(p - Vector3(0.45, 0, 0.3), Vector3(0.9, Woodpiles.height(e) + (0.15 if Charcoal.has_cover(e) else 0.0), 0.6))
+		"sluice":
+			return AABB(p - Vector3(0.5, 0, 0.5), Vector3(1.0, 0.35, 1.0))
 		"vessel":
 			return AABB(p - Vector3(0.22, 0, 0.22), Vector3(0.44, 0.3, 0.44))
 		"rack":
