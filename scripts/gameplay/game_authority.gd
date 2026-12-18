@@ -481,6 +481,8 @@ func _cure_pass(spread: bool) -> void:
 	Embers.burn_out_carried(self)
 	Lights.burn_out(self)
 	Sealing.leak_carried(self, clock.hours - cured_until)
+	SapTaps.ferment_all(self)
+	Weirs.step(self)
 	PlantSpread.step(self)
 	Trails.fade(self, Trails.FADE_SEED_CELLS if spread else -1)
 	cured_until = clock.hours
@@ -696,8 +698,18 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Farming.use(self, pid, addr, target)
 	if Paint.wants(self, item, target):
 		return Paint.apply(self, pid, addr, target)
+	if Paint.wants_tint(self, item, target):
+		return Paint.tint(self, pid, addr, target)
+	if Paint.wants_mix(self, pid, item, target):
+		return Paint.mix(self, pid, addr, target)
+	if Paint.wants_scrape(self, item, target):
+		return Paint.scrape(self, pid, target)
+	if Weirs.wants_mend(self, item, target):
+		return Weirs.mend(self, pid, addr, target)
 	if SapTaps.wants(self, item, target):
 		return SapTaps.use(self, pid, addr, target)
+	if FoodLiquids.wants_lamp(self, st, target):
+		return FoodLiquids.fill_lamp(self, pid, int(target["id"]), entities.get_entity(int(target["id"])), addr)
 	if target.get("kind", "") == "entity":
 		var fe := entities.get_entity(int(target["id"]))
 		if fe.get("type", "") == "fire":
@@ -707,6 +719,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 				return Embers.light(self, pid, int(target["id"]), fe, addr)
 			if SapTaps.wants_pour(fe, st):
 				return SapTaps.pour_into_pot(self, pid, int(target["id"]), fe, addr)
+			if FoodLiquids.wants_melt(self, pid, item, fe):
+				return FoodLiquids.melt(self, pid, int(target["id"]), fe, addr)
 			return Fires.add(self, pid, int(target["id"]), fe, addr)
 		if Embers.is_ember(item) and Bees.is_home(fe):
 			return Bees.smoke(self, pid, int(target["id"]), fe)

@@ -9,6 +9,14 @@ extends RefCounted
 ## full solid block paints one mark there (C picks which); the mark is kept in
 ## that block's per-block data `paint` ({face: [mark, colour]}) and goes with
 ## the block. Drawn by PaintViews.
+##
+## Block's answers (2026-12-18): water paint (question 155) is powder stirred
+## into water (`mix`), easier than fat paint, but its marks keep the hour they
+## were painted ([mark, colour, hours]) and fade over game days and wash off
+## in rain (`strength`); paint also marks maps (Maps.marking_tool), tints
+## hides, clothing and tools lying on the ground (`tint`), and a scraper or
+## sharp edge right-clicked on a painted face scrapes the mark off (`scrape`;
+## question 156).
 
 ## Marks, in the order C cycles them and the paint atlas lays them out.
 const MARKS := ["hand", "dots", "lines", "zigzag", "deer", "sun"]
@@ -43,6 +51,210 @@ static func next_mark(mark: String) -> String:
 ## True when paint right-clicked at this target would paint a block face.
 static func wants(a: GameAuthority, item_id: String, target: Dictionary) -> bool:
 	return is_paint(item_id) and target.get("kind", "") == "voxel" and face_of(target.get("normal", Vector3i.ZERO)) >= 0
+
+
+## A paint the player carries ("" = none), for marking maps.
+static func carried(a: GameAuthority, pid: int) -> String:
+	for pair in Inventory.stacks(a.inventory(pid)):
+		if is_paint(str(pair[1]["item"])):
+			return str(pair[1]["item"])
+	return ""
+
+
+## Use up one daub of a carried paint. False when there's none.
+static func use_daub(a: GameAuthority, pid: int, item_id: String) -> bool:
+	var inv := a.inventory(pid)
+	for pair in Inventory.stacks(inv):
+		if str(pair[1]["item"]) == item_id:
+			Inventory.remove(inv, str(pair[0]), 1)
+			a.inventory_changed.emit(pid)
+			return true
+	return false
+
+
+# --- water paint (Block, question 155) --------------------------------------
+
+## The water paint block of a pigment powder ({"makes", "count", "water_l"}), or {}.
+static func water_cfg(item_id: String) -> Dictionary:
+	return GameData.item(item_id).get("water_paint", {})
+
+
+## A carried container with at least `litres` of plain water, or {}.
+static func water_carried(a: GameAuthority, pid: int, litres: float) -> Dictionary:
+	for pair in Inventory.stacks(a.inventory(pid)):
+		var st: Dictionary = pair[1]
+		if WaterContainers.holds_water(str(st["item"])) and Liquids.kind(st) == Liquids.WATER and Liquids.amount(st) >= litres - 0.0001:
+			return st
+	return {}
+
+
+## Powder right-clicked at open water, or at nothing while carrying water.
+static func wants_mix(a: GameAuthority, pid: int, item_id: String, target: Dictionary) -> bool:
+	var wc := water_cfg(item_id)
+	if wc.is_empty():
+		return false
+	var k := str(target.get("kind", ""))
+	if k == "water":
+		return true
+	return k == "" and not water_carried(a, pid, float(wc.get("water_l", 0.1))).is_empty()
+
+
+static func mix(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
+	var st = Inventory.get_slot(a.inventory(pid), addr)
+	if st == null:
+		return a._fail(pid, "")
+	var wc := water_cfg(str(st["item"]))
+	var how := "a splash of water from the stream"
+	if str(target.get("kind", "")) != "water":
+		var w := water_carried(a, pid, float(wc["water_l"]))
+		if w.is_empty():
+			return a._fail(pid, "Stir it into water: aim at open water, or carry some in a container.")
+		w["water_l"] = Liquids.amount(w) - float(wc["water_l"])
+		if Liquids.amount(w) <= 0.0001:
+			Liquids.empty(w)
+		how = "a little water from your %s" % ItemDefs.item_name(str(w["item"])).to_lower()
+	elif not a._in_reach(pid, target.get("position", a.players[pid]["pos"])):
+		return a._fail(pid, "Too far away.")
+	Inventory.remove(a.inventory(pid), addr, 1)
+	var made := Quality.make_stack(str(wc["makes"]), int(wc.get("count", 4)))
+	if a.give_stack(pid, made) <= 0:
+		a._spawn_item(made, a.players[pid]["pos"])
+	a.inventory_changed.emit(pid)
+	a.feedback.emit(pid, "You stir the powder into %s: %d daubs of %s. Water paint is quick to make, but it fades and the rain washes it off." % [
+		how, int(wc.get("count", 4)), ItemDefs.item_name(str(wc["makes"])).to_lower()])
+	return {"ok": true, "action": "mix_paint", "made": str(wc["makes"])}
+
+
+## The water block of a paint item ({"fade_days", "rain_wash_h"}), {} for fat paint.
+static func water_of(item_id: String) -> Dictionary:
+	return paint_cfg(item_id).get("water", {})
+
+
+## The water paint numbers for a painted colour (by name), from the first water paint of that colour.
+static func water_by_colour(colour: String) -> Dictionary:
+	for id in GameData.items():
+		var pc: Dictionary = GameData.item(str(id)).get("paint", {})
+		if str(pc.get("name", "")) == colour and pc.has("water"):
+			return pc["water"]
+	return {"fade_days": 6.0, "rain_wash_h": 4.0}
+
+
+## How much of a mark is left (0-1) at game hour `now`. Fat paint marks
+## ([mark, colour]) last; water paint marks ([mark, colour, hours painted])
+## fade over fade_days, and rain on a face open to the sky washes them off
+## (each hour of full rain takes 1 / rain_wash_h). Read-only; a co-op client
+## gets the same answer from the same clock and weather.
+static func strength(world: VoxelWorld, b: Vector3i, face: int, m: Array, now: float) -> float:
+	if m.size() < 3:
+		return 1.0
+	var wc := water_by_colour(str(m[1]))
+	var from := float(m[2])
+	var age := maxf(0.0, now - from)
+	var fade_h := maxf(1.0, float(wc.get("fade_days", 6.0)) * 24.0)
+	var left := 1.0 - age / fade_h
+	if left <= 0.0:
+		return 0.0
+	if Climate.is_fixed() or world == null or face < 0:
+		return left
+	var o: Vector3i = b + (FACES[face] as Vector3i)
+	if not Weather.exposed(world, Vector3(o) + Vector3(0.5, 0.0, 0.5)):
+		return left
+	var wash := 0.0
+	var t := from
+	var per := 1.0 / maxf(0.1, float(wc.get("rain_wash_h", 4.0)))
+	while t < now and wash < left:
+		var nxt := minf(now, floorf(t) + 1.0)
+		wash += Weather.precip((t + nxt) * 0.5) * per * (nxt - t)
+		t = nxt
+	return clampf(left - wash, 0.0, 1.0)
+
+
+# --- scraping a mark off (Block, question 156) ------------------------------
+
+## A tool that scrapes paint off: a hide scraper or any carving edge.
+static func is_scraper(item_id: String) -> bool:
+	var td := ToolDefs.tool_data(item_id)
+	return td.has("scrape") or td.has("carve")
+
+
+## A scraper right-clicked on a painted face.
+static func wants_scrape(a: GameAuthority, item_id: String, target: Dictionary) -> bool:
+	if not is_scraper(item_id) or target.get("kind", "") != "voxel":
+		return false
+	var f := face_of(target.get("normal", Vector3i.ZERO))
+	if f < 0 or not target.has("micro"):
+		return false
+	var mi: Vector3i = target["micro"]
+	return marks_at(a, Vector3i(floori(mi.x / 2.0), floori(mi.y / 2.0), floori(mi.z / 2.0))).has(f)
+
+
+static func scrape(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
+	var mi: Vector3i = target["micro"]
+	var b := Vector3i(floori(mi.x / 2.0), floori(mi.y / 2.0), floori(mi.z / 2.0))
+	var n: Vector3i = target["normal"]
+	if not a._in_reach(pid, Vector3(b) + Vector3(0.5, 0.5, 0.5) + Vector3(n) * 0.5):
+		return a._fail(pid, "Too far away.")
+	if not a._rate_ok(pid, 1.0):
+		return {"ok": false, "reason": "rate"}
+	var cur: Array = a.world.get_block_data(b, "paint")
+	if cur.is_empty():
+		return a._fail(pid, "There's no paint there.")
+	var faces: Dictionary = (cur[0] as Dictionary).duplicate()
+	var key := str(face_of(n))
+	if not faces.has(key):
+		return a._fail(pid, "There's no paint on that face.")
+	var m: Array = faces[key]
+	faces.erase(key)
+	a.world.set_block_data(b, "paint", faces, a.clock.hours)   # {} once bare: PaintViews draws nothing
+	a.feedback.emit(pid, "You scrape off %s in %s paint." % [MARK_NAMES.get(str(m[0]), str(m[0])), str(m[1])])
+	return {"ok": true, "action": "scrape_paint", "position": Vector3(b) + Vector3(0.5, 0.5, 0.5) + Vector3(n) * 0.5}
+
+
+# --- tinting things (Block, question 156) -----------------------------------
+
+## Can this stack take a tint: a tool, something worn, or a hide?
+static func tintable(st: Dictionary) -> bool:
+	var d := GameData.item(str(st.get("item", "")))
+	if d.has("tool") or d.has("clothing") or d.has("wear"):
+		return true
+	var parts: Array = st.get("state", {}).get("parts", [])
+	return not parts.is_empty() and str(GameData.material(str(parts[0].get("material", ""))).get("category", "")) == "hide"
+
+
+## Paint right-clicked onto an item lying on the ground that takes a tint.
+static func wants_tint(a: GameAuthority, item_id: String, target: Dictionary) -> bool:
+	if not is_paint(item_id) or target.get("kind", "") != "entity":
+		return false
+	var e := a.entities.get_entity(int(target["id"]))
+	return e.get("type", "") == "item" and tintable(GameAuthority.entity_stack(e))
+
+
+static func tint(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
+	var st = Inventory.get_slot(a.inventory(pid), addr)
+	var id := int(target["id"])
+	var e := a.entities.get_entity(id)
+	if st == null or e.is_empty():
+		return a._fail(pid, "")
+	if not a._in_reach(pid, e["pos"]):
+		return a._fail(pid, "Too far away.")
+	var colour := str(paint_cfg(str(st["item"])).get("name", "red"))
+	Inventory.remove(a.inventory(pid), addr, 1)
+	a.inventory_changed.emit(pid)
+	_set_tint(e, colour)
+	a.entities.changed(id)
+	var what := ItemDefs.item_name(str(e.get("item", ""))).to_lower()
+	a.feedback.emit(pid, "You rub %s paint into the %s: it's tinted %s now." % [colour, what, colour])
+	return {"ok": true, "action": "tint", "id": id, "tint": colour}
+
+
+## Ground items keep their stack's keys on the entity (GameAuthority.entity_stack).
+static func _set_tint(e: Dictionary, colour: String) -> void:
+	e["tint"] = colour
+
+
+## " [painted red]" for a tinted stack, "" otherwise.
+static func tint_tag(st: Dictionary) -> String:
+	return " [painted %s]" % str(st["tint"]) if st.has("tint") else ""
 
 
 ## Why this face can't take paint ("" when it can).
@@ -81,11 +293,14 @@ static func apply(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 	var colour := str(paint_cfg(item).get("name", "red"))
 	var cur: Array = a.world.get_block_data(b, "paint")
 	var faces: Dictionary = (cur[0] as Dictionary).duplicate() if not cur.is_empty() else {}
-	faces[str(face_of(n))] = [mark, colour]
+	var entry: Array = [mark, colour]
+	if not water_of(item).is_empty():
+		entry.append(a.clock.hours)   # water paint fades from now (strength)
+	faces[str(face_of(n))] = entry
 	a.world.set_block_data(b, "paint", faces, a.clock.hours)
 	Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)
-	a.feedback.emit(pid, "You daub %s in %s paint." % [MARK_NAMES.get(mark, mark), colour])
+	a.feedback.emit(pid, "You daub %s in %s %spaint." % [MARK_NAMES.get(mark, mark), colour, "" if water_of(item).is_empty() else "water "])
 	return {"ok": true, "action": "paint", "position": Vector3(b) + Vector3(0.5, 0.5, 0.5) + Vector3(n) * 0.5, "mark": mark}
 
 
