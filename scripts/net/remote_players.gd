@@ -9,6 +9,11 @@ extends Node3D
 ## changes state.
 
 const EASE := 12.0
+## The right hand's tool holder under elbow_r (held tools are modelled pointing
+## ahead of the camera; turned so they point forward out of the hanging hand).
+## tools/animation/bake_motion_pack.gd retargets the motion pack onto it.
+const HELD_POS := Vector3(0, -0.31, 0.02)
+const HELD_ROT := Vector3(90, 0, 0)
 
 var authority: GameAuthority
 var local_pid := 1
@@ -178,8 +183,8 @@ func _build(pid: int, p: Dictionary, inv: Dictionary, body: String) -> Node3D:
 		# point forward out of the hanging hand.
 		var hand := Node3D.new()
 		hand.name = "held"
-		hand.position = Vector3(0, -0.31, 0.02)
-		hand.rotation_degrees = Vector3(90, 0, 0)
+		hand.position = HELD_POS
+		hand.rotation_degrees = HELD_ROT
 		el.add_child(hand)
 	var tag := Label3D.new()
 	tag.text = str(p.get("name", "Player %d" % pid))
