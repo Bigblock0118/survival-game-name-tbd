@@ -12,8 +12,8 @@
 					"text": [
 						"You start with nothing but rough fibre clothes. This is one way through the first days. Every step links to its recipe or material, and the box under the crosshair always lists what you can do with what you're looking at.",
 						"[b]1. Water and sticks.[/b] Drink at a stream or the river (look at the water and hold E). Pick up {item:stick|sticks} under the trees (E). Right-click one onto the ground, press E on it and make an {recipe:improvised_digging_stick|improvised digging stick} with your bare hands.",
-						"[b]2. Stones.[/b] Rounded {item:hammerstone|hammerstones} lie along the river and stream banks. {item:chert_nodule|Chert nodules} wash down onto stream and river banks and gravel bars, and lie on the pale limestone outcrops (see {entry:finding|where to find things}).",
-						"[b]3. First edges.[/b] Lay a nodule on a rock and strike {recipe:sharp_flakes|sharp flakes} off it with the hammerstone. Lay another and knap a {recipe:hand_axe|stone hand axe}.",
+						"[b]2. Stones.[/b] Rounded {item:hammerstone|hammerstones} lie along the river and stream banks. {item:chert_nodule|Chert stones} wash down onto stream and river banks and gravel bars, and lie on the pale limestone outcrops (see {entry:finding|where to find things}).",
+						"[b]3. First edges.[/b] Lay a chert stone on a rock and strike {recipe:sharp_flakes|sharp flakes} off it with the hammerstone. Lay another and knap a {recipe:hand_axe|stone hand axe}.",
 						"[b]4. Carving.[/b] With a {item:chert_flake|sharp flake} selected, carve sticks into a {recipe:basic_digging_stick|basic digging stick} and an {recipe:haft|axe haft}. A flake also peels {item:birch_bark|birch bark} off birches and cuts {item:cut_grass|grass}.",
 						"[b]5. Cordage.[/b] Gather {item:nettle_stalks|nettle stalks} (E on a nettle patch) and leave them on the ground for a day to ret, then twist {recipe:cordage|cordage}. {recipe:grass_twine|Grass twine} is quicker but weaker.",
 						"[b]6. A real axe.[/b] Knap a {recipe:axe_head|stone axe head}, then bind head, haft and cordage into a {recipe:hafted_stone_axe|hafted stone axe}. Fold a {recipe:bark_basket|bark basket} to carry more.",
@@ -63,7 +63,7 @@
 					"text": [
 						"The land is about {m:512} across. Lowland forest of oak, birch and elm lies along the river, open grassy plains lie further out, and conifer hills of pine and spruce rise in the north, with thin soil over rock. A river runs down from north to south, three streams join it, and ponds sit in the hollows.",
 						"[b]Along the water:[/b] {item:hammerstone|hammerstones} and gravel on the banks, knee-deep fords with gravel bars, cattails in the shallows, crayfish and mussels at the stream edge, willow shoots on the banks, reeds, rushes and sphagnum moss around the ponds, and every stream starts at a spring pool in the hills.",
-						"[b]Limestone outcrops[/b] stand out pale against the grass. {item:chert_nodule|Chert nodules} lie on the ground there (some also wash down onto the banks and gravel bars), and breaking the chert rock with a hammerstone sometimes frees another. {item:pyrite|Pyrite} and {item:red_ochre|red ochre} lie at the foot of the outcrops.",
+						"[b]Limestone outcrops[/b] stand out pale against the grass. {item:chert_nodule|Chert stones} lie on the ground there (some also wash down onto the banks and gravel bars), and breaking the chert rock with a hammerstone sometimes frees another. {item:pyrite|Pyrite} and {item:red_ochre|red ochre} lie at the foot of the outcrops.",
 						"[b]In the forest:[/b] {item:stick|sticks} under the trees, dead fallen logs (dry wood from day one, and beetle grubs), {item:horse_hoof_fungus|horse-hoof fungus} on birches, resin on spruces, hollow oaks with wild bees, acorns under oaks, hazel coppice, and yew in the understorey.",
 						"[b]On open ground:[/b] tall grass, dandelions, snails in the damp grass, and nests by the water. Animals keep to their own ground: see {entry:animals|animals}.",
 						"[b]Old camps:[/b] people camped here before you. A cold fire pit marks each one, often with a drill and wood left beside it, and some have a half-built lean-to, a knapping spot with flakes, or a snare still set. What lies there is yours to take, and what was built shows what can be made.",
@@ -92,7 +92,7 @@
 					"id": "workpieces",
 					"title": "Laying stock down (workpieces)",
 					"text": [
-						"Crafting happens in the world. Select craft stock on the hotbar (a stick, nodule, raw timber, nettle stalks, bark or an axe head) and right-click it onto a rock, a stump, a log or the ground. It becomes a [b]workpiece[/b].",
+						"Crafting happens in the world. Select craft stock on the hotbar (a stick, chert stone, raw timber, nettle stalks, bark or an axe head) and right-click it onto a rock, a stump, a log or the ground. It becomes a [b]workpiece[/b].",
 						"Press E on the workpiece and choose what to make. Until you start working it, \"Pick it back up\" returns the stock. Once you start, abandoning it takes assembly, repair or weaving apart and gives back everything it used, unchanged; abandoned knapping or carving is lost.",
 						"[b]The surface matters.[/b] Stone is best for knapping, wood for carving. The ground works for everything, at lower quality.",
 						"{auto:surfaces}"
@@ -142,16 +142,16 @@
 					"id": "fracture",
 					"title": "Fractures in stone",
 					"text": [
-						"Stone can crack the wrong way. Each strike has a chance to knock off a neighbouring cell as well, and if that cell is part of the outline it counts as a mistake. The chance depends on the nodule's condition and your hammerstone's quality, rises next to {entry:flaws|flaws}, and falls as your {entry:skill|knapping skill} grows.",
+						"Stone can crack the wrong way. Each strike has a chance to knock off a neighbouring cell as well, and if that cell is part of the outline it counts as a mistake. The chance depends on the stone's condition and your hammerstone's quality, rises next to {entry:flaws|flaws}, and falls as your {entry:skill|knapping skill} grows.",
 						"{auto:fracture}",
-						"Pick sound nodules for important pieces such as a {recipe:axe_head|stone axe head}, and keep flawed ones for {recipe:sharp_flakes|sharp flakes}."
+						"Pick sound chert stones for important pieces such as a {recipe:axe_head|stone axe head}, and keep flawed ones for {recipe:sharp_flakes|sharp flakes}."
 					]
 				},
 				{
 					"id": "flaws",
 					"title": "Flaws in the stock",
 					"text": [
-						"Nodules have visible flaws: cracks and inclusions, shown as dark marks on the grid. The poorer the stone, the more there are. {auto:flaws}",
+						"Chert stones have visible flaws: cracks and inclusions, shown as dark marks on the grid. The poorer the stone, the more there are. {auto:flaws}",
 						"A flaw you strike off is gone. A flaw left inside the outline stays in the finished tool and lowers its quality. Place the outline (move, turn, flip) before your first strike to keep as many as you can outside it, and take care striking next to the rest."
 					]
 				},
@@ -159,7 +159,7 @@
 					"id": "salvage",
 					"title": "When a knap fails (salvage)",
 					"text": [
-						"Too many mistakes ruin the piece, but not all of the stone is lost: the flakes you struck off and what is left of the nodule can still be used. {auto:salvage}",
+						"Too many mistakes ruin the piece, but not all of the stone is lost: the flakes you struck off and what is left of the stone can still be used. {auto:salvage}",
 						"A ruined carving leaves nothing useful yet."
 					]
 				},
@@ -493,7 +493,7 @@
 						"[b]Dry wood:[/b] a fire drill must be made from dry wood (seasoned or deadwood). Fresh-felled trees are green and only season stacked in a {entry:woodpile|woodpile}, so look for dead fallen logs in the woods: {item:billet|raw timber} cut from them is dry straight away. Fallen sticks under trees are dry too.",
 						"[b]1. Lay it.[/b] Right-click a tinder bundle (or dry {item:wood_scraps}) onto the ground or a rock. Right-click {item:kindling} or sticks onto it as kindling, and {item:firewood} or {item:billet|raw timber} as fuel.",
 						"[b]2. Light it.[/b] Hold the left mouse button on it with a drill selected. Lighting never fails, but damp tinder takes more strokes: {auto:tinder}",
-						"[b]Heat-treating chert:[/b] right-click a {item:chert_nodule} or {item:chert_core} onto a bare, cold fire pit (nothing laid on it) to bury it, up to 4. Lay and light a fire over it and keep it burning about 3 game hours, then let the pit go cold for about 8 hours (the next day) and press E on the bare pit to dig the stones out. Treated chert comes out glossy and red: it fractures more cleanly when knapped and gives a better edge. Now and then one crazes in the heat and comes out flawed. A nodule put on a fire that is laid or burning heats as a hot stone instead.",
+						"[b]Heat-treating chert:[/b] right-click a {item:chert_nodule} or {item:chert_core} onto a bare, cold fire pit (nothing laid on it) to bury it, up to 4. Lay and light a fire over it and keep it burning about 3 game hours, then let the pit go cold for about 8 hours (the next day) and press E on the bare pit to dig the stones out. Treated chert comes out glossy and red: it fractures more cleanly when knapped and gives a better edge. Now and then one crazes in the heat and comes out flawed. A chert stone put on a fire that is laid or burning heats as a hot stone instead.",
 						"[b]Sparks:[/b] a {item:pyrite} held on the hotbar lights laid tinder faster than any drill. Carry a striker of flint or chert (a {item:chert_flake}, a {item:chert_nodule}, a {item:chert_core} or a {item:stone_hand_axe}) and hold the left mouse button on the tinder. Pyrite sparks are weak: on their own they only catch in very dry tinder, such as dried birch bark. Carry {item:amadou} and the sparks are caught on it first, so any tinder will do, it takes half the strikes, and one piece is used up.",
 						"[b]3. Build it up.[/b] Tinder burns only a few minutes: dry kindling on it catches at once. Once the kindling has burned a few minutes, the fuel catches and the fire burns well: {auto:kindling} Raw timber put straight on burning tinder would smother it. Once a fire burns well, even green wood catches, but it burns cool.",
 						"[b]Fuel:[/b] how long each piece burns, by wood (seasoned): {auto:fuel}",
@@ -520,7 +520,7 @@
 					"id": "hot_stones",
 					"title": "Boiling with hot stones",
 					"text": [
-						"[b]What you need:[/b] a {item:bark_tub} of water, {item:tongs}, a burning fire, and stones: {item:hammerstone|hammerstones} or {item:chert_nodule|chert nodules}.",
+						"[b]What you need:[/b] a {item:bark_tub} of water, {item:tongs}, a burning fire, and stones: {item:hammerstone|hammerstones} or {item:chert_nodule|chert stones}.",
 						"[b]1. Heat the stones.[/b] Right-click stones onto the fire. They heat while it burns or glows.",
 						"[b]2. Set the tub down.[/b] Fill it at water, then right-click it onto the ground near the fire. Right-click raw food into it.",
 						"[b]3. Move the stones.[/b] With tongs, hold the left mouse button on the fire to lift out a hot stone, then on the tub to drop it in. Be quick: it cools in the tongs.",
@@ -885,7 +885,7 @@
 		"willow_bark": "Comes with the poles and withies when you cut a willow at the water's edge.",
 		"mullein_leaves": "Picked with E from great mullein, the woolly grey-green rosettes on open meadow. Rubbed into a nest, they make tinder.",
 		"mullein_stalk": "The dried brown flower spike of great mullein, taken with E once the plant has gone to seed. Dipped in fat or pitch, it makes a torch.",
-		"chert_nodule": "Nodules lying on the limestone hill east of the start, or freed now and then by breaking chert rock with a hammerstone. Sound ones knap best; flawed ones fracture more often.",
+		"chert_nodule": "Chert stones lying on the limestone hill east of the start, or freed now and then by breaking chert rock with a hammerstone. Sound ones knap best; flawed ones fracture more often.",
 		"nettle_stalks": "Nettle patches grow on grass about {m:5} to {m:14} from the stream. Press E on a patch to gather 4 fresh stalks (and 2 {item:nettle_tops}). A picked patch grows back in about four game days.",
 		"nettle_tops": "Gathered with the stalks from a nettle patch (E). A young patch gives just a top, the most tender eating, but no stalks. Raw tops sting: boil them in a bark pot or tub first.",
 		"nettle_tops_boiled": "Boil {item:nettle_tops} in a bark pot or tub (see {entry:boiling|boiling}).",
@@ -917,7 +917,7 @@
 		"sandstone_rubble": "Break sandstone with a hammerstone, then scoop up the rubble. Sandstone lies in beds under the limestone, where the ground is folded up or broken along a fault.",
 		"shale_rubble": "Break shale with a hammerstone, then scoop up the rubble. Shale is soft, dark and splits along its thin layers; it lies between the sandstone and the limestone.",
 		"copper_ore": "Break green-stained rock with a hammerstone, then scoop up the ore. The green is malachite, a copper ore found in sandstone and shale near faults, where the layers are broken and offset.",
-		"chert": "Break chert rock with a hammerstone, then scoop up the fragments. About one cell in five also frees a sound nodule worth knapping.",
+		"chert": "Break chert rock with a hammerstone, then scoop up the fragments. About one cell in five also frees a sound chert stone worth knapping.",
 		"sod_block": "Cut out an intact grass block with a wooden spade.",
 		"dirt_block": "Cut out an intact dirt block with a wooden spade.",
 		"fish_smoked": "Hang {item:fish_raw} on a {item:drying_rack} set up beside a burning or glowing fire (right next to it): it smokes instead of drying, in about 16 game hours of smoke, and then keeps about two months. Hardwood smoke (birch, oak) gives the best fish; resinous spruce or pine leaves it bitter, with less food value.",
@@ -1007,6 +1007,6 @@
 		"fish_boiled": "Boil {item:fish_raw} in a bark pot (see {entry:boiling|boiling}).",
 		"meat_boiled": "Boil {item:meat_raw} in a bark pot (see {entry:boiling|boiling}).",
 		"meat_cooked": "Cook {item:meat_raw} on a {entry:fire|fire}.",
-		"chert_core": "Left over when a knap of a chert nodule is ruined with enough stone still on it (see {entry:salvage|salvage}). Strike the last flakes off it."
+		"chert_core": "Left over when a knap of a chert stone is ruined with enough stone still on it (see {entry:salvage|salvage}). Strike the last flakes off it."
 	}
 }
