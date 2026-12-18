@@ -12,6 +12,14 @@ extends RefCounted
 ## Entity keys while hitched: "hitched" (player id), "yaw" (facing the
 ## player), "moved_m" (distance since the last change sent to views and
 ## co-op clients).
+##
+## A lashed log (Block, question 151; first draft): right-click cordage onto
+## a felled log while pulling a hauler near it to lash the log on (one
+## cordage; at most the hauler's `log_max_m` long). The log entity is kept on
+## the hauler under "log" (its species, condition, length, radius and work)
+## and weighs by its volume and its wood's density (`log_kg`, heavier green).
+## Right-click cordage onto the hauler again to cut it loose: the log lies
+## down beside it. Full blocks stay off haulers.
 
 const SEND_EVERY_M := 1.0
 
@@ -109,7 +117,89 @@ static func load_kg(e: Dictionary) -> float:
 	var kg := Inventory.stack_weight(e["item"])
 	for st in Storage.contents(e):
 		kg += Inventory.stack_weight(st)
+	if e.has("log"):
+		kg += log_kg(e["log"])
 	return kg
+
+
+## Weight of a log: its volume times its wood's density (materials.json
+## traits), heavier while green (`green_mult` in the hauling numbers).
+static func log_kg(lg: Dictionary) -> float:
+	var r := float(lg.get("radius", 0.2))
+	var vol := PI * r * r * float(lg.get("length", 1.0))
+	var dens := float(GameData.material(str(lg.get("species", "oak"))).get("traits", {}).get("density", 600))
+	var cond := str(lg.get("condition", "green"))
+	var mult := float(log_cfg().get("green_mult", 1.4)) if cond == "green" else (0.7 if cond == "punky" else 1.0)
+	return vol * dens * mult
+
+
+static func log_cfg() -> Dictionary:
+	return GameData.item("travois").get("container", {}).get("haul", {}).get("log", {})
+
+
+## Does right-clicking `item` at `target` lash a log on or cut it loose?
+static func wants_lash(a: GameAuthority, pid: int, item: String, target: Dictionary) -> bool:
+	if target.get("kind", "") != "entity" or not _is_cord(item):
+		return false
+	var e := a.entities.get_entity(int(target["id"]))
+	if str(e.get("type", "")) == "log":
+		return not hitched_to(a, pid).is_empty()
+	return is_hauler(e) and e.has("log")
+
+
+static func _is_cord(item: String) -> bool:
+	return item == "cordage"   # grass twine, bast and sinew cord are all cordage
+
+
+static func lash(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
+	var id := int(target["id"])
+	var e := a.entities.get_entity(id)
+	if is_hauler(e):
+		return _unlash(a, pid, id, e)
+	var h := hitched_to(a, pid)
+	if h.is_empty():
+		return a._fail(pid, "Hitch up a travois or sledge first, then lash the log onto it.")
+	if h.has("log"):
+		return a._fail(pid, "There's a log on it already.")
+	var hc := haul_cfg(str(h["item"]["item"]))
+	var max_m := float(hc.get("log_max_m", 0.0))
+	if max_m <= 0.0:
+		return a._fail(pid, "This can't carry a log.")
+	if float(e.get("length", 0.0)) > max_m + 0.001:
+		return a._fail(pid, "Too long for it: cut the log down to %s or less first." % Units.length(max_m, 1))
+	var mid: Vector3 = (e["pos"] as Vector3) + (e["dir"] as Vector3) * float(e["length"]) * 0.5
+	if (h["pos"] as Vector3).distance_to(mid) > float(log_cfg().get("reach_m", 4.0)) or not a._in_reach(pid, e["pos"]) and not a._in_reach(pid, mid):
+		return a._fail(pid, "Bring the %s up beside the log first." % ItemDefs.item_name(str(h["item"]["item"])).to_lower())
+	Inventory.remove(a.inventory(pid), addr, 1)
+	a.inventory_changed.emit(pid)
+	var lg := e.duplicate(true)
+	for k in ["id", "pos", "dir", "type"]:
+		lg.erase(k)
+	a.entities.remove(id)
+	h["log"] = lg
+	a.entities.changed(int(h["id"]))
+	a.feedback.emit(pid, "You lash the log on (%s). Right-click it with cordage again to cut it loose." % Units.mass(log_kg(lg)))
+	return {"ok": true, "action": "lash", "id": int(h["id"])}
+
+
+static func _unlash(a: GameAuthority, pid: int, hid: int, h: Dictionary) -> Dictionary:
+	if not a._in_reach(pid, h["pos"]):
+		return a._fail(pid, "Too far away.")
+	var lg: Dictionary = (h["log"] as Dictionary).duplicate(true)
+	h.erase("log")
+	var yaw := float(h.get("yaw", 0.0))
+	var dir := Vector3(-sin(yaw), 0.0, -cos(yaw))   # lying along the hauler, its butt at the back
+	var side := Vector3(cos(yaw), 0.0, -sin(yaw)) * (float(lg.get("radius", 0.2)) + 0.6)
+	var start: Vector3 = (h["pos"] as Vector3) + side
+	var r := float(lg.get("radius", 0.2))
+	start.y = a.world.ground_height_at(start.x, start.z, start.y + 1.0) + r
+	lg["type"] = "log"
+	lg["pos"] = start
+	lg["dir"] = dir
+	var nid := a.entities.add(lg, true)
+	a.entities.changed(hid)
+	a.feedback.emit(pid, "You cut the lashing and roll the log off.")
+	return {"ok": true, "action": "unlash", "id": nid}
 
 
 ## What the ground under p is for dragging: "trail" (worn path), "tall_grass",
@@ -150,4 +240,6 @@ static func describe(a: GameAuthority, e: Dictionary) -> String:
 	var t := "Load %s of %s" % [Units.mass(load_kg(e)), Units.mass(float(hc.get("max_kg", 100.0)))]
 	if e.has("hitched"):
 		t += ", hitched"
+	if e.has("log"):
+		t += ", a %s log lashed on" % Units.length(float(e["log"].get("length", 1.0)))
 	return t + ", ground: " + ground_at(a, e["pos"]).replace("_", " ")

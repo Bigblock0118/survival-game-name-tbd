@@ -136,10 +136,15 @@ static func _make_flaws(wp: Dictionary) -> Array:
 
 static func tool_ok(r: Dictionary, tool_id: String) -> bool:
 	var need: String = r.get("tool", "")
+	# A stage can also name the tool's form (an adze, not just any hewing tool).
+	if str(r.get("form", "")) != "" and ToolDefs.form_of(tool_id) != str(r["form"]):
+		return false
 	return need == "" or ToolDefs.tool_data(tool_id).has(need)
 
 
 static func tool_word(r: Dictionary) -> String:
+	if str(r.get("form", "")) == "adze":
+		return "an adze"
 	match r.get("tool", ""):
 		"knap":
 			return "a hammerstone or antler hammer"
