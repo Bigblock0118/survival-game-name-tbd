@@ -204,6 +204,26 @@ static func _hauler_log(t, a: GameAuthority, ents: EntityManager, site: Vector3i
 	t.check(r.get("action", "") == "unlash" and not he.has("log") and str(back.get("type", "")) == "log"
 		and float(back.get("length", 0.0)) == 2.5 and str(back.get("species", "")) == "oak",
 		"cordage on the travois again cuts the log loose beside it")
+	# The "Cut loose" button (Kyle, question 402): the same, from the open panel.
+	if not back.is_empty():
+		t._select("cordage")
+		r = a.request_place(1, "", {"kind": "entity", "id": int(back["id"])})
+		t.check(r.get("action", "") == "lash" and he.has("log"), "the log lashes on again for the button test (%s)" % str(r))
+		Storage.close(a, 1)
+		r = a.request_cut_loose(1)
+		t.check(not r.get("ok", true) and he.has("log"), "Cut loose needs the hauler's panel open")
+		a.request_interact(1, {"kind": "entity", "id": hid})
+		var have_cord: int = t._have("cordage")
+		r = a.request_cut_loose(1)
+		back = ents.get_entity(int(r.get("id", -1)))
+		t.check(r.get("action", "") == "unlash" and not he.has("log") and str(back.get("type", "")) == "log"
+			and float(back.get("length", 0.0)) == 2.5 and t._have("cordage") == have_cord,
+			"the open hauler's Cut loose button rolls the log off beside it, no cordage needed (%s)" % str(r))
+		r = a.request_cut_loose(1)
+		t.check(not r.get("ok", true), "Cut loose with no log on it does nothing")
+		t.check(ReplicaAuthority.FORWARDED.has("request_cut_loose"),
+			"co-op clients forward request_cut_loose")
+		Storage.close(a, 1)
 	if not back.is_empty():
 		ents.remove(int(back["id"]))
 	t.check(float(Haulers.haul_cfg("plank_sledge")["log_max_m"]) > float(Haulers.haul_cfg("travois")["log_max_m"]),
