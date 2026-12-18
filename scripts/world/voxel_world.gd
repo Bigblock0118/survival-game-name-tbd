@@ -59,6 +59,11 @@ var _carve_todo := {}                        # the carvings of the last region m
 ## Filled chunk columns (Vector2i -> true). Untouched ones further than
 ## `keep_m` from every player are dropped again (`unload_far`).
 var filled := {}
+## Columns being filled on worker threads without waiting (`prefill_start`):
+## column -> its job ({"gid", "todo"}). Anything that touches one first
+## finishes its job (`_end_async`), so no column is ever filled twice.
+var _async_fill := {}
+var _async_jobs: Array = []
 const KEEP_M := 384.0
 var keep_m := KEEP_M
 var _air := PackedByteArray()            # shared by every chunk not generated yet
@@ -76,6 +81,12 @@ var edit_log: Array[Vector3i] = []
 var growth_log: Array[Vector3i] = []   # the same edits, for grass creeping back (PlantSpread)
 ## Bumped on every block or cell edit: room checks (Shelters) cache on it.
 var edit_count := 0
+## True while natural ground changes are written (`Trails.lay_generated`:
+## worn trails, grass creeping back). They still remesh and reach co-op
+## clients, but aren't logged for water, dams or regrowth and leave
+## `edit_count` alone, so caches of what covers or walls a spot (snow cover,
+## shelters, cellars) aren't thrown away for a change of soil.
+var quiet_edits := false
 ## Game hour the ice is read at (Ice.refresh); -1 turns ice off (tests, a
 ## fixed climate). Frozen water cells then block movement (Ice.holds).
 var ice_hours := -1.0
@@ -104,6 +115,7 @@ var _uniform := {}                       # block state -> shared PackedByteArray
 ## to be made as players come near (`ensure_regions_near`); empty makes every
 ## region (tests, tools).
 func generate(p_seed: int, threaded := true, near: Array = []) -> void:
+	prefill_poll(true)
 	if gen != null and gen.job_region() != null:
 		gen.step_job(-1.0)   # let a background region's workers finish (its data is cleared next)
 	world_seed = p_seed
@@ -146,9 +158,10 @@ func generate(p_seed: int, threaded := true, near: Array = []) -> void:
 ## Put the given chunk columns back to generator output and mark them (and
 ## their neighbours) for remeshing.
 func regenerate_columns(cols: Array) -> void:
+	prefill_poll(true)
 	for col in cols:
 		_reset_column(col)
-		_fill(col.x, col.y)
+	prefill(cols)   # on all worker threads (one at a time here held a frame)
 	for col in cols:
 		for cy in size_chunks.y:
 			for d in [Vector3i.ZERO, Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
@@ -180,6 +193,9 @@ func _reset_column(cc: Vector2i) -> void:
 ## thread. Every chunk access below calls this for a column not filled yet.
 func _fill(cx: int, cz: int) -> void:
 	var cc := Vector2i(cx, cz)
+	if _async_fill.has(cc):
+		_end_async(_async_fill[cc])
+		return
 	_ensure_region_of(cc)
 	_make_column(cc)
 	if gen != null and columns.has(cc):
@@ -208,6 +224,10 @@ func _finish_fill(cc: Vector2i) -> void:
 ## for the area around players at startup, so the first frames don't fill
 ## column by column.
 func prefill(cols: Array) -> void:
+	if not _async_jobs.is_empty():
+		for cc in cols:
+			if _async_fill.has(cc):
+				_end_async(_async_fill[cc])
 	var todo: Array[Vector2i] = []
 	for cc in cols:
 		var c := _chunk_raw(Vector3i(cc.x, 0, cc.y))
@@ -227,6 +247,63 @@ func prefill(cols: Array) -> void:
 	for cc in todo:
 		_finish_fill(cc)
 
+
+
+## Start filling these chunk columns on the worker threads without waiting
+## for them (Block's hitch pass: a fill that waited could sit behind a
+## background region's work for half a second). `prefill_poll` finishes them
+## once their workers are done; touching one before that waits for it.
+## Returns how many were started.
+func prefill_start(cols: Array) -> int:
+	var todo: Array[Vector2i] = []
+	for cc in cols:
+		var c := _chunk_raw(Vector3i(cc.x, 0, cc.y))
+		if c != null and c.pending and not todo.has(cc) and not _async_fill.has(cc):
+			todo.append(cc)
+	if todo.is_empty():
+		return 0
+	for cc in todo:
+		_ensure_region_of(cc)
+		_make_column(cc)   # workers only read the chunks dictionary
+	if gen == null:
+		for cc in todo:
+			_finish_fill(cc)
+		return todo.size()
+	var g := gen
+	var job := {"todo": todo}
+	job["gid"] = WorkerThreadPool.add_group_task(func(i: int) -> void:
+		if columns.has(todo[i]):
+			g.fill_column(todo[i]), todo.size(), WorkerThreads.count(), true, "worldfill_async")
+	_async_jobs.append(job)
+	for cc in todo:
+		_async_fill[cc] = job
+	return todo.size()
+
+
+## Finish the fills `prefill_start` began whose workers are done (all of
+## them with `wait`). True when none are left in flight.
+func prefill_poll(wait := false) -> bool:
+	var i := 0
+	while i < _async_jobs.size():
+		var job: Dictionary = _async_jobs[i]
+		if wait or WorkerThreadPool.is_group_task_completed(int(job["gid"])):
+			_end_async(job)
+		else:
+			i += 1
+	return _async_jobs.is_empty()
+
+
+func _end_async(job: Dictionary) -> void:
+	WorkerThreadPool.wait_for_group_task_completion(int(job["gid"]))
+	_async_jobs.erase(job)
+	for cc in job["todo"]:
+		_async_fill.erase(cc)
+	for cc in job["todo"]:
+		_finish_fill(cc)
+
+
+func _exit_tree() -> void:
+	prefill_poll(true)   # no fill workers left writing into freed chunks
 
 ## Fill every chunk column (tests, benchmarks, tools that read the whole
 ## map); on all threads, or one column at a time on this one.
@@ -613,6 +690,7 @@ func step_regions(budget_ms: float) -> void:
 	if gen.job_region() == null:
 		while not _region_queue.is_empty():
 			var r: Vector2i = _region_queue.pop_front()
+			prefill_poll(true)   # fill workers read what a new region lays out
 			if gen.start_region(r):
 				return   # its workers run from now on
 		return
@@ -631,6 +709,14 @@ func _finish_region_job() -> void:
 	_after_region(r, list, false)
 
 
+## Chunk column cc's region is made (filling it won't make one first).
+func region_ready(cc: Vector2i) -> bool:
+	if gen == null:
+		return true
+	var r := WorldGenerator.region_of_column(cc)
+	return not gen.region_in_map(r) or (gen.is_built(r) and not gen.is_building(r))
+
+
 func _ensure_region_of(cc: Vector2i) -> void:
 	if gen == null:
 		return
@@ -640,6 +726,7 @@ func _ensure_region_of(cc: Vector2i) -> void:
 
 
 func _build_region(r: Vector2i, threaded: bool) -> void:
+	prefill_poll(true)   # fill workers read what a new region lays out
 	if gen.job_region() != null:
 		var was: Vector2i = gen.job_region()
 		_finish_region_job()
@@ -657,8 +744,7 @@ func _after_region(r: Vector2i, list: Array, sliced := false) -> void:
 	_region_queue.erase(r)
 	gen._update_stats()
 	BeaverDams.place_region(self, r)   # before refills, which lay its dams
-	remove_meta("grass_canopy")   # TallGrass shade, rebuilt with the new trees
-	remove_meta("grass_canopy_trees")
+	TallGrass.add_region_trees(self, r, list)   # shade from the new trees
 	# Columns of this region already filled (they were in a neighbour's ring)
 	# are filled again, now with the region's boulders and camp pieces.
 	var per := WorldGenerator.REGION / VoxelDefs.CHUNK
@@ -991,14 +1077,15 @@ func get_block_data(b: Vector3i, name: String, cell := -1) -> Array:
 
 
 func _mark_edit(c: ChunkData, bx: int, by: int, bz: int) -> void:
-	if log_edits:
+	if log_edits and not quiet_edits:
 		edit_log.append(Vector3i(bx, by, bz))
 		growth_log.append(Vector3i(bx, by, bz))
 	if net_track:
 		net_dirty[c.coord] = true
 	c.modified = true
 	c.version += 1
-	edit_count += 1
+	if not quiet_edits:
+		edit_count += 1
 	_dirty[c.coord] = true
 	var lx := bx & 15
 	var ly := by & 15
@@ -1036,6 +1123,12 @@ func ground_height_at(x: float, z: float, from_y: float) -> float:
 	var mz := floori(z * 2.0)
 	var my := floori(from_y * 2.0)
 	while my >= 0:
+		# A filled chunk of nothing but air is passed whole (animal spawns
+		# start at the top of the world: 250 cells of sky, cell by cell).
+		var c := _chunk_raw(Vector3i(mx >> 5, my >> 5, mz >> 5))
+		if c != null and not c.pending and c.is_all_air():
+			my = (my >> 5) * 32 - 1
+			continue
 		if _solid[get_micro(mx, my, mz)] == 1:
 			return (my + 1) * 0.5
 		my -= 1

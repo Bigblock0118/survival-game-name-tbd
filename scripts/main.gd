@@ -67,6 +67,14 @@ func _ready() -> void:
 	_ready_done = true
 
 
+## Make the regions the authority would otherwise build at once in its first
+## frames (within keep_m + ENSURE_AHEAD_M of the player) now, behind the
+## loading screen or the load: building them on the spot froze the game for
+## seconds just after it started.
+func _ready_regions(at: Vector3) -> void:
+	world.ensure_regions_near([at], world.keep_m + GameAuthority.ENSURE_AHEAD_M)
+
+
 func _pausable(n: Node) -> Node:
 	n.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(n)
@@ -98,6 +106,7 @@ func _start_world() -> void:
 	var spawn := _find_spawn()
 	_spawn_point = spawn
 	authority.add_player(1, spawn)
+	_ready_regions(spawn)
 	player = Player.new()
 	player.setup(authority, world, entities)
 	player.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -110,6 +119,7 @@ func _start_world() -> void:
 	renderer.focus_node = player
 	startup_mesh_stats = renderer.build_all_now()
 	views.focus_node = player
+	EntityViews.prewarm_models()
 	views.build_near_now()
 	ambience = Ambience.new()
 	add_child(ambience)
@@ -624,6 +634,7 @@ func _quickload() -> void:
 		hud.message(r["error"])
 		return
 	var pv: Dictionary = r["player_view"]
+	_ready_regions(pv["pos"])
 	player.position = pv["pos"]
 	player.yaw = pv["yaw"]
 	player.pitch = pv["pitch"]
