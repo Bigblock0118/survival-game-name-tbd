@@ -12,6 +12,9 @@ Raised by fireclay and the crucible (2026-12-18), open. See "Open questions" in 
      Real Chalcolithic crucibles held a few hundred grams of copper, enough for a flat axe.
      Options: (a) 0.5 kg, about one flat axe a melt; (b) a small (0.3 kg) and a large (1 kg) crucible; (c) decide with M9.
      Recommended: (c).
+     **Answered by Block (2026-12-18): a crucible holds at most 2.5 kg of melted copper.**
+     General copper tools use about 0.5 kg each (a few larger items more where needed), and smelting yields come in 0.5 kg steps, so the player is never left with an odd, unusable amount of melted copper.
+     Not built yet (`holds_kg` is still 0.5; the smelting and casting numbers follow this with M9).
 632. **Soft-fired crucibles:** a crucible fired cool comes out soft-fired, like any pot, and nothing else happens yet.
      Options: (a) in M9 a soft-fired crucible cracks in the furnace more often; (b) a crucible must be hard-fired before it can be used at all; (c) firing heat doesn't matter for crucibles.
      Recommended: (a).
