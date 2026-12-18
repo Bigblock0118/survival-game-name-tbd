@@ -194,13 +194,16 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		slots.resize(int(cdef(st["item"]).get("slots", 1)))
 		st["contents"] = slots
 	a.inventory_changed.emit(pid)
-	var ent := {"type": "storage", "pos": pos, "item": st}
+	var ent := {"type": "storage", "pos": pos, "item": st, "by": pid}
 	if cdef(st["item"]).has("rack"):
 		# A rack stands with its open side toward whoever set it up.
 		var pp: Vector3 = a.players[pid]["pos"]
 		ent["yaw"] = atan2(pp.x - pos.x, pp.z - pos.z)
 	var id := a.entities.add(ent, true)
 	if cdef(st["item"]).has("rack"):
+		if rack_of(a.entities.get_entity(id)) == "loom":
+			a.feedback.emit(pid, "You set the loom up. Right-click spun thread onto it to warp it and weave cloth.")
+			return {"ok": true, "action": "set_down_storage", "id": id, "position": pos}
 		a.feedback.emit(pid, "You set the %s up. Right-click %s onto it to hang them there; E opens it." % [
 			ItemDefs.item_name(st["item"]).to_lower(), "clothing" if rack_of(a.entities.get_entity(id)) == "clothes" else "tools, weapons or arrows"])
 		return {"ok": true, "action": "set_down_storage", "id": id, "position": pos}
@@ -254,7 +257,7 @@ static func line_pit(a: GameAuthority, pid: int, addr: String, target: Dictionar
 	var g: Array = pit_cfg().get("pit_grid", [4, 3])
 	var slots := []
 	slots.resize(int(g[0]) * int(g[1]))
-	var id := a.entities.add({"type": "storage", "pos": pos, "pit": item, "contents": slots}, true)
+	var id := a.entities.add({"type": "storage", "pos": pos, "pit": item, "contents": slots, "by": pid}, true)
 	a.feedback.emit(pid, "You line the pit with %s. Press E on it to open it: the cool ground keeps food longer." % ItemDefs.item_name(item).to_lower())
 	return {"ok": true, "action": "line_pit", "id": id, "position": pos}
 
@@ -301,12 +304,39 @@ static func view(a: GameAuthority, pid: int) -> Dictionary:
 	return v
 
 
-## A slot move changed the open storage: let the views redraw it.
-static func touched(a: GameAuthority, pid: int, from: String, to: String) -> void:
+## A slot move changed the open storage: let the views redraw it. `took` is
+## what peek_take saw before the move: the owner is told what was taken out
+## (Q530).
+static func touched(a: GameAuthority, pid: int, from: String, to: String, took: Dictionary = {}) -> void:
 	if Inventory.area_of(from) == "store" or Inventory.area_of(to) == "store":
 		var id := int(a.players[pid].get("open_store", -1))
 		if id >= 0:
 			a.entities.changed(id)
+			_tell_taken(a, pid, a.entities.get_entity(id), from, took)
+
+
+## Before a slot move: the stack in the open storage's slot `from` when it
+## is about to leave the storage ({} otherwise).
+static func peek_take(a: GameAuthority, pid: int, from: String, to: String) -> Dictionary:
+	if Inventory.area_of(from) != "store" or Inventory.area_of(to) == "store":
+		return {}
+	var e := open_entity(a, pid)
+	if e.is_empty() or Ownership.owner_of(e) in [0, pid]:
+		return {}
+	var st = Inventory.get_slot(view(a, pid), from)
+	return {} if st == null else (st as Dictionary).duplicate()
+
+
+static func _tell_taken(a: GameAuthority, pid: int, e: Dictionary, from: String, took: Dictionary) -> void:
+	if took.is_empty() or e.is_empty():
+		return
+	var left = Inventory.get_slot(view(a, pid), from)
+	var n := int(took["count"])
+	if left != null and str(left["item"]) == str(took["item"]):
+		n -= int(left["count"])
+	if n <= 0:
+		return
+	Ownership.tell_owner(a, e, pid, "took %d %s from your %s." % [n, ItemDefs.item_name(str(took["item"])).to_lower(), name_of(e).to_lower()])
 
 
 ## Right-click an item onto placed storage: put the whole stack in.
@@ -348,6 +378,7 @@ static func take_up(a: GameAuthority, pid: int) -> Dictionary:
 			return a._fail(pid, "Empty the pit before you take up its lining.")
 		# The lining comes back as one piece; the rest has packed down.
 		a.give_stack(pid, Quality.make_stack(e["pit"], 1))
+		Ownership.tell_owner(a, e, pid, "took up the lining of your storage pit.")
 		close(a, pid)
 		a.entities.remove(int(e["id"]))
 		return {"ok": true, "action": "take_up_storage"}
@@ -357,6 +388,7 @@ static func take_up(a: GameAuthority, pid: int) -> Dictionary:
 		return a._fail(pid, "The %s is too big to carry full. Empty it first." % name)
 	if a.give_stack(pid, st.duplicate(true)) == 0:
 		return a._fail(pid, a._room_for(pid, st["item"]))
+	Ownership.tell_owner(a, e, pid, "picked up your %s%s." % [name, " with what was in it" if used(e) > 0 else ""])
 	close(a, pid)
 	a.entities.remove(int(e["id"]))
 	return {"ok": true, "action": "take_up_storage"}

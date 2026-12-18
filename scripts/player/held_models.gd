@@ -39,6 +39,7 @@ const ANTLER := ["detail.soft", Color(0.7, 0.62, 0.48), Color(0.8, 0.7, 0.54)]
 const TUSK := ["detail.soft", Color(0.9, 0.86, 0.74), Color(1.0, 0.96, 0.84)]
 const INCISOR := ["detail.soft", Color(0.8, 0.46, 0.2), Color(0.95, 0.58, 0.28)]
 const FIRED_CLAY := ["detail.soft", Color(0.72, 0.5, 0.36), Color(0.86, 0.6, 0.44)]
+const YARN := ["detail.fibre", Color(0.74, 0.7, 0.56), Color(0.92, 0.88, 0.72)]
 
 const PACK_DIR := "res://assets/models/tools/"
 ## Item id -> model file (without _v01.glb) in Block's primitive tool pack.
@@ -64,7 +65,7 @@ static func has_model(tool_id: String) -> bool:
 		"wooden_mallet", "club", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush",
 		"stone_tipped_spear", "bow", "spear_thrower", "bone_awl", "bone_needle", "pressure_flaker",
 		"chert_flake", "mussel_shell", "pyrite", "antler_hammer", "harpoon", "tusk_scraper", "incisor_chisel",
-		"bark_torch", "pitch_torch", "tallow_torch", "mullein_torch", "fat_lamp", "clay_lamp", "panning_dish"]
+		"bark_torch", "pitch_torch", "tallow_torch", "mullein_torch", "fat_lamp", "clay_lamp", "panning_dish", "drop_spindle"]
 
 
 ## The model for tool_id, or null when it has none.
@@ -336,6 +337,22 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 			seg(t, Vector3(0, 0.425, -0.006), Vector3(0, 0.4, -0.03), 0.006, 0.002, mat.call(BONE), 6)
 			lash(t, Vector3(0, 0.435, 0), Vector3.UP, 0.017, 0.022, 4, mat.call(SINEW))
 			lash(t, Vector3(0, -0.02, 0), Vector3.UP, 0.016, 0.05, 6, mat.call(CORD))
+		"drop_spindle":
+			# A thin peeled shaft hanging from the hand by its thread, the clay
+			# whorl near the foot and spun thread wound in a cone above it
+			# (question 332).
+			t.rotation_degrees = Vector3(-8, 0, 0)
+			# Square whorl, darker shaft and a stepped cop, after Block's
+			# reference sheet (2026-12-18).
+			var shaft: Variant = ["surface.wood", Color(0.46, 0.32, 0.2), Color(0.66, 0.5, 0.36)]
+			seg(t, Vector3(0, -0.3, 0), Vector3(0, -0.03, 0), 0.0055, 0.005, mat.call(shaft), 4)
+			seg(t, Vector3(0, -0.03, 0), Vector3(0, 0.0, 0), 0.0045, 0.0035, mat.call(PEELED), 4)   # the pale notched tip
+			seg(t, Vector3(0, -0.275, 0), Vector3(0, -0.258, 0), 0.032, 0.032, mat.call(["", Color(0.55, 0.27, 0.16), Color(1, 1, 1)]), 4)   # square whorl, fired red
+			for i in 5:
+				var y0 := -0.258 + 0.014 * float(i)
+				var r := 0.024 - 0.0042 * float(i)
+				seg(t, Vector3(0, y0, 0), Vector3(0, y0 + 0.014, 0), r, r, mat.call(YARN), 4)   # the cop of spun thread
+			seg(t, Vector3(0, 0.0, 0), Vector3(0.004, 0.14, 0.0), 0.0012, 0.0012, mat.call(YARN), 4)   # up to the fingers
 		"bone_awl":
 			# A bone splinter ground to a fine point, the joint end left as
 			# the grip.
