@@ -1113,6 +1113,9 @@ func _rmb_action(t: Dictionary) -> Array:
 		return ["RMB", "Start a woodpile here (wood dries only in a woodpile)", t.get("kind", "") == "voxel"]
 	if Fires.is_tinder(item):
 		return ["RMB", "Lay the tinder here to start a fire", t.get("kind", "") == "voxel"]
+	if Remedies.is_remedy(item) and not Survival.is_food(item) and Remedies.wants(authority.vitals(local_pid), item):
+		var rwhy := Remedies.refusal(authority.vitals(local_pid), item)
+		return ["RMB", "Use the %s" % name if rwhy == "" else rwhy, rwhy == ""]
 	if Survival.is_food(item):
 		var why := Survival.refuse_eat(authority.vitals(local_pid), item)
 		return ["RMB", "Eat the %s (%d kcal)" % [name, int(Survival.food_of(item).get("kcal", 0))] if why == "" else why, why == ""]

@@ -233,6 +233,8 @@ static func eat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	if addr == "":
 		addr = Inventory.selected_addr(a.inventory(pid))
 	var st = Inventory.get_slot(a.inventory(pid), addr)
+	if st != null and Remedies.is_remedy(st["item"]) and not Survival.is_food(st["item"]):
+		return use_remedy(a, pid, addr, st)
 	if st == null or not Survival.is_food(st["item"]):
 		return a._fail(pid, "Select some food to eat it.")
 	var item: String = st["item"]
@@ -263,6 +265,20 @@ static func eat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	msg += WildFoods.after_eating(a, pid, v, item)
 	a.feedback.emit(pid, msg)
 	return {"ok": true, "action": "eat", "item": item, "spoiled": bad}
+
+
+## Use one healing remedy from slot `addr` (Remedies; through request_eat).
+static func use_remedy(a: GameAuthority, pid: int, addr: String, st: Dictionary) -> Dictionary:
+	var item: String = st["item"]
+	var v := a.vitals(pid)
+	var why := Remedies.refusal(v, item)
+	if why != "":
+		return a._fail(pid, why)
+	var msg := Remedies.use(v, item, float(st.get("quality", 50.0)))
+	Inventory.remove(a.inventory(pid), addr, 1)
+	a.inventory_changed.emit(pid)
+	a.feedback.emit(pid, msg)
+	return {"ok": true, "action": "remedy", "item": item}
 
 
 ## Lie down and sleep where you are (Z). Time runs faster once every player

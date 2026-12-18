@@ -207,6 +207,14 @@
 		"normal_name": "Healthy"
 	},
 
+	"remedies": {
+		"_about": "Early healing items (asked for by Block, 'remedies only': no new injuries). An item's remedy block in items.json gives heal health over minutes game minutes (Block: quick remedies give less over 1-2 real seconds, slow ones more over 30 s to 1 min; a game minute is 2 real seconds) (scaled by the item's quality from quality_low at 0 to quality_high at 100), eases_h hours in which the stages named in eases stop slowing you and spoiling your work, or settles_h: an upset stomach ends within that many hours. At most max_mend health can be waiting to come back at once; several remedies flow at the fastest rate among them. First-draft numbers (Remedies).",
+		"max_mend": 50.0,
+		"quality_low": 0.8,
+		"quality_high": 1.2,
+		"eases": ["Unwell", "Sick"]
+	},
+
 	"spoilage": {
 		"_about": "M4 spoilage (decided by Block). Food spoils over game time (data/items.json spoil: keeps_h fresh, then rots_h until completely spoiled, at ref_c). Warmth speeds it up: the rate doubles every double_per_c degrees above ref_c and halves every double_per_c below, clamped to min_mult..max_mult; at or below freeze_c it almost stops (frozen_mult). Carried food feels the air plus any fire you stand by; food lying in the world feels the air plus nearby fires, and in daylight (sun_from_hour to sun_to_hour) under open sky it spoils sun_mult times faster. Stacks merge on their own only within auto_stack_within of each other's freshness (1.0 = a whole fresh life); by hand they always merge, averaging. Eating partly spoiled food that wasn't boiled costs up to health_loss health and kcal_loss kcal (at 100% spoiled) and gives less food. Boiling partly spoiled food makes it safe, but its quality drops by up to boiled_q_loss (food value scales with quality). Completely spoiled food becomes rotten_item. First-draft numbers.",
 		"ref_c": 10.0,

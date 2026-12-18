@@ -718,7 +718,7 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Woodpiles.lay_new(self, pid, addr, target)
 	if Fires.is_tinder(item):
 		return Fires.lay_new(self, pid, addr, target)
-	if Survival.is_food(item):
+	if Survival.is_food(item) or (Remedies.is_remedy(item) and Remedies.wants(vitals(pid), item)):
 		return request_eat(pid, addr)
 	if Workpieces.wants(item, target):
 		return Workpieces.place(self, pid, addr, target)

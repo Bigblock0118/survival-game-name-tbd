@@ -40,6 +40,10 @@ static func badges(v: Dictionary, felt_c: float, warmth: Dictionary, load_speed 
 	var groups: Dictionary = Survival.cfg("nutrition")["groups"]
 	for g in Survival.low_groups(v):
 		out.append(["Low %s" % String(groups[g]["name"]).to_lower(), WARN, String(groups[g]["low_name"])])
+	if Remedies.mend_left(v) > 0.0:
+		out.append(["Mending", GOOD, "A remedy is working: about %d more health is coming back." % roundi(Remedies.mend_left(v))])
+	if Remedies.eased(v):
+		out.append(["Aches eased", GOOD, "Willow bark eases the aches: being Unwell or Sick doesn't slow you or spoil your work for about %d more game hours." % ceili(float(v["eased_h"]))])
 	if v.get("asleep", false):
 		out.append(["Asleep", GOOD, "Time runs faster while you sleep. Z gets you up."])
 	return out
