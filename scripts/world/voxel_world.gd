@@ -331,10 +331,14 @@ func has_column_data() -> bool:
 func set_column(cc: Vector2i, heights: PackedInt32Array, wdists: PackedFloat32Array,
 		flows: PackedVector2Array, grounds: PackedByteArray, tops: PackedInt32Array,
 		halves: PackedByteArray) -> void:
-	# Pools behind dams keep their raised water when a column comes back.
+	# Pools behind dams keep their raised water when a column comes back
+	# (the generator's own is kept beside it for `base_water_surface`).
 	var over: Dictionary = water_over.get(cc, {})
 	for i in over:
 		var o: Array = over[i]
+		if o.size() < 4:
+			o.append(tops[i])
+			o.append(flows[i])
 		tops[i] = int(o[0])
 		flows[i] = o[1]
 	columns[cc] = [heights, wdists, flows, grounds, tops, halves]
@@ -348,7 +352,16 @@ func set_water_over(x: int, z: int, top: int, flow: Vector2) -> void:
 	var i := (x & 15) + (z & 15) * 16
 	if not water_over.has(cc):
 		water_over[cc] = {}
-	(water_over[cc] as Dictionary)[i] = [top, flow]
+	var d: Dictionary = water_over[cc]
+	var rec: Array = [top, flow]
+	var prev = d.get(i)
+	if prev != null and (prev as Array).size() >= 4:
+		rec.append((prev as Array)[2])
+		rec.append((prev as Array)[3])
+	elif columns.has(cc):
+		rec.append(((columns[cc] as Array)[4] as PackedInt32Array)[i])
+		rec.append(((columns[cc] as Array)[2] as PackedVector2Array)[i])
+	d[i] = rec
 	_put_water(cc, i, top, flow)
 
 
@@ -376,6 +389,33 @@ func _put_water(cc: Vector2i, i: int, top: int, flow: Vector2) -> void:
 	flows[i] = flow
 	c[4] = tops
 	c[2] = flows
+
+
+## The generator's own water surface at (x, z), under any dam pool (as
+## `water_surface`): world generation reads this, so a region's features
+## come out the same however the pools stand.
+func base_water_surface(x: int, z: int) -> int:
+	var o = _base_over(x, z)
+	if o == null:
+		return water_surface(x, z)
+	var top: int = (o as Array)[2]
+	return top if top > gen_height(x, z) else -1
+
+
+## The generator's own current at (x, z), under any dam pool.
+func base_flow_at(x: int, z: int) -> Vector2:
+	var o = _base_over(x, z)
+	return flow_at(x, z) if o == null else (o as Array)[3]
+
+
+func _base_over(x: int, z: int) -> Variant:
+	var d = water_over.get(Vector2i(x >> 4, z >> 4))
+	if d == null:
+		return null
+	var o = (d as Dictionary).get((x & 15) + (z & 15) * 16)
+	if o == null or (o as Array).size() < 4:
+		return null
+	return o
 
 
 ## White water where a dam spills (0 to 1; 0 almost everywhere), for the

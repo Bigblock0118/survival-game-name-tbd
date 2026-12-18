@@ -84,12 +84,12 @@ static func _site_at(w: VoxelWorld, gen: WorldGenerator, x: int, z: int, levels:
 	if li < 3 or li >= levels.size() - 3:
 		return {}
 	var level := levels[li]
-	if level < 0 or w.water_surface(x, z) != level:
+	if level < 0 or w.base_water_surface(x, z) != level:
 		return {}
 	for d in range(-3, 4):
-		if levels[li + d] != level or w.water_surface(x + d, z) != level:
+		if levels[li + d] != level or w.base_water_surface(x + d, z) != level:
 			return {}   # not on one of the stream's steps
-	var f := w.flow_at(x, z)
+	var f := w.base_flow_at(x, z)
 	if absf(f.x) < 0.03:
 		return {}
 	if gen.biome_at(float(x), float(z)) != "lowland_forest":
@@ -104,7 +104,7 @@ static func _site_at(w: VoxelWorld, gen: WorldGenerator, x: int, z: int, levels:
 		while true:
 			if steps > reach + int(c.get("max_width", 6)):
 				return {}
-			if w.water_surface(x, zz) < 0 and w.gen_height(x, zz) >= top:
+			if w.base_water_surface(x, zz) < 0 and w.gen_height(x, zz) >= top:
 				break
 			if w.gen_height(x, zz) < 0:
 				return {}
@@ -113,7 +113,7 @@ static func _site_at(w: VoxelWorld, gen: WorldGenerator, x: int, z: int, levels:
 			steps += 1
 	var wet := 0
 	for zz in zs:
-		if w.water_surface(x, zz) >= 0:
+		if w.base_water_surface(x, zz) >= 0:
 			wet += 1
 	if wet > int(c.get("max_width", 6)):
 		return {}
@@ -135,7 +135,7 @@ static func _site_at(w: VoxelWorld, gen: WorldGenerator, x: int, z: int, levels:
 		for dz in 2:
 			var bx := lx + dx * up
 			var bz: int = zl + dz
-			if w.water_surface(bx, bz) >= 0 or w.gen_height(bx, bz) < 0:
+			if w.base_water_surface(bx, bz) >= 0 or w.gen_height(bx, bz) < 0:
 				continue
 			var g := w.gen_height(bx, bz)
 			for y in range(g + 1, g + 3):
@@ -157,7 +157,7 @@ static func _holds(w: VoxelWorld, from: Vector2i, top: int, dam_cols: Dictionary
 		var h := w.gen_height(p.x, p.y)
 		if h < 0:
 			return false
-		var ws := w.water_surface(p.x, p.y)
+		var ws := w.base_water_surface(p.x, p.y)
 		if h < top - 1 and ws < top - 1:
 			return false
 		n += 1
@@ -169,7 +169,7 @@ static func _holds(w: VoxelWorld, from: Vector2i, top: int, dam_cols: Dictionary
 				continue
 			seen[q] = true
 			var qh := w.gen_height(q.x, q.y)
-			if qh >= top or w.water_surface(q.x, q.y) >= top:
+			if qh >= top or w.base_water_surface(q.x, q.y) >= top:
 				continue
 			todo.append(q)
 	return true
@@ -196,11 +196,17 @@ static func stamp(w: VoxelWorld, cols: Array = []) -> void:
 			if m != VoxelDefs.AIR and m != VoxelDefs.WATER:
 				continue
 			# Built on whole ground: a half-height block under it is filled up.
+			# Generator output: a chunk the player (or a pool) changed stays
+			# changed, one that wasn't stays unchanged.
 			if w.is_half_block(v.x, v.y - 1, v.z):
+				var below := w.chunk_at(Vector3i(v.x >> 4, (v.y - 1) >> 4, v.z >> 4))
+				var was_b := below.modified
 				w.set_block(v.x, v.y - 1, v.z, w.ground_block(v.x, v.y - 1, v.z))
-				w.chunk_at(Vector3i(v.x >> 4, (v.y - 1) >> 4, v.z >> 4)).modified = false
+				below.modified = was_b
+			var ch := w.chunk_at(Vector3i(v.x >> 4, v.y >> 4, v.z >> 4))
+			var was := ch.modified
 			w.set_block(v.x, v.y, v.z, id)
-			w.chunk_at(Vector3i(v.x >> 4, v.y >> 4, v.z >> 4)).modified = false
+			ch.modified = was
 			laid = true
 		if laid:
 			w.dam_seeds.append(s["seed"])
