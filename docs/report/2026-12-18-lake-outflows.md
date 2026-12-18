@@ -7,4 +7,4 @@ Branch `claude/worldgen-outflows`, asked for by Block (2026-12-18: start on the 
 - Co-op: dam pools and their spills (player dams and beaver ponds) are mirrored on clients through the shared state (`NetSync` "dams", `Dams.mirror`).
 - Save VERSION 35 (lake levels outside the start basin change: closed lakes 16, up to 20 up a chain).
 - Tests: `tests/smoke_basins.gd` (outflows), `tests/smoke_dams.gd` (co-op mirror).
-- Open questions 640 to 644 (`docs/questions/q640-lake-outflows.md`).
+- Questions 640 to 642 answered by Block (keep closed lakes, keep the step-down, keep the start lake closed); 643 and 644 open (`docs/questions/q640-lake-outflows.md`).
