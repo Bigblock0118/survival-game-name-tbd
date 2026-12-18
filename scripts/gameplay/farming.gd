@@ -86,7 +86,8 @@ static func wants(a: GameAuthority, item: String, target: Dictionary) -> bool:
 	if is_tilled(s):
 		return sows(item) != "" or is_fertilizer(item) or WaterContainers.holds_water(item) and not HotStones.is_vessel_item(item) \
 			or till_power(item) > 0.0
-	return till_power(item) > 0.0 and target.get("kind", "") == "voxel" and tillable(s)
+	# ground_block, so a half-height block reaches till() and hears why not.
+	return till_power(item) > 0.0 and target.get("kind", "") == "voxel" and tillable(a.world.ground_block(b.x, b.y, b.z))
 
 
 static func tillable(s: int) -> bool:
@@ -117,11 +118,13 @@ static func use(a: GameAuthority, pid: int, addr: String, target: Dictionary) ->
 ## One stroke of tilling.
 static func till(a: GameAuthority, pid: int, tool_id: String, b: Vector3i) -> Dictionary:
 	var w := a.world
-	# A half-height grass or dirt block (quarter-block terrain) tills too: the
-	# soil is heaped up into a whole tilled block, a raised bed.
 	var s := w.ground_block(b.x, b.y, b.z)
 	if not tillable(s):
 		return a._fail(pid, "Only grass or dirt can be tilled.")
+	# A half-height block is refused until it is levelled (Block, question
+	# 190): fill it up to a whole block or dig it down first.
+	if w.is_half_block(b.x, b.y, b.z):
+		return a._fail(pid, "The ground is uneven here. Fill it up or dig it down to level it first.")
 	if w.get_block(b.x, b.y + 1, b.z) != VoxelDefs.AIR:
 		return a._fail(pid, "Clear the ground above it first.")
 	var top := Vector3(b.x + 0.5, b.y + 1.0, b.z + 0.5)

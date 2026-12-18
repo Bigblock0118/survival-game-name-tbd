@@ -378,12 +378,12 @@ static func _add_cells(cells: PackedInt32Array, raw: PackedByteArray, lut: Packe
 
 
 ## A half-height ground block (quarter-block terrain) as a subdivided one:
-## its lower 4 cells are its full block, the upper 4 air.
-static func _add_half(cells: PackedInt32Array, full: int) -> void:
+## its lower 4 cells are its full block, the upper 4 air (water on a bed).
+static func _add_half(cells: PackedInt32Array, full: int, top: int) -> void:
 	for ci in 4:
 		cells.append(full)
 	for ci in 4:
-		cells.append(AIR)
+		cells.append(top)
 
 
 ## Build the padded block-state array (18^3) plus a flat cell store: coff[p]
@@ -396,6 +396,9 @@ static func _pad(snap: Dictionary, pad: PackedInt32Array, coff: PackedInt32Array
 	var lut := _lut(snap["palette"])
 	var hb: PackedInt32Array = snap.get("half_base", PackedInt32Array())
 	var has_half := hb.size() >= 256
+	var ht: PackedInt32Array = snap.get("half_top", PackedInt32Array())
+	if ht.size() < hb.size():
+		ht.resize(hb.size())
 	for y in 16:
 		for z in 16:
 			var src := z * 16 + y * 256
@@ -406,7 +409,7 @@ static func _pad(snap: Dictionary, pad: PackedInt32Array, coff: PackedInt32Array
 					pad[dst + x] = SUBDIV
 					coff[dst + x] = cells.size()
 					halfp[dst + x] = 1
-					_add_half(cells, hb[m])
+					_add_half(cells, hb[m], ht[m])
 				else:
 					pad[dst + x] = m
 	var cm: Dictionary = snap["micro"]
@@ -438,7 +441,7 @@ static func _pad(snap: Dictionary, pad: PackedInt32Array, coff: PackedInt32Array
 						pad[ix.y] = SUBDIV
 						coff[ix.y] = cells.size()
 						halfp[ix.y] = 1
-						_add_half(cells, hb[m])
+						_add_half(cells, hb[m], ht[m])
 						continue
 					pad[ix.y] = m
 					if m == SUBDIV:

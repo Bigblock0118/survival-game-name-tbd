@@ -238,6 +238,9 @@ static func block_insulation(world: VoxelWorld, b: Vector3i) -> float:
 	if not VoxelDefs.is_shape(m):
 		return v
 	var at := Shapes.base_block(world, b, m)
+	# Roof pieces: extra layers and what the covering is made of (Roofs,
+	# Block's questions 105 and 106).
+	v = minf(1.0, v * Roofs.insulation_mult(world, at, m))
 	var d := world.get_block_data(at, Shapes.DATA_KEY)
 	if d.is_empty() or typeof(d[0]) != TYPE_DICTIONARY:
 		return v
