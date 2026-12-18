@@ -201,6 +201,9 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		ent["yaw"] = atan2(pp.x - pos.x, pp.z - pos.z)
 	var id := a.entities.add(ent, true)
 	if cdef(st["item"]).has("rack"):
+		if rack_of(a.entities.get_entity(id)) == "loom":
+			a.feedback.emit(pid, "You set the loom up. Right-click spun thread onto it to warp it and weave cloth.")
+			return {"ok": true, "action": "set_down_storage", "id": id, "position": pos}
 		a.feedback.emit(pid, "You set the %s up. Right-click %s onto it to hang them there; E opens it." % [
 			ItemDefs.item_name(st["item"]).to_lower(), "clothing" if rack_of(a.entities.get_entity(id)) == "clothes" else "tools, weapons or arrows"])
 		return {"ok": true, "action": "set_down_storage", "id": id, "position": pos}

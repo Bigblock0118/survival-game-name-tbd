@@ -9,7 +9,7 @@ Raised by the Vintage Story and TerraFirmaCraft comparison (2026-12-18):
 331. **Copper bridge suggestions from the comparison** answered by Block (2026-12-18): **all of them, in roadmap order:** salt, casting moulds, cold-worked native copper, readable fire heat, the streak test, an updraft kiln and lime.
      Not built yet.
 332. **Later-age suggestions from the comparison** answered by Block (2026-12-18): **all three soon:** spinning and weaving cloth (on the clay spindle whorls and loom weights of question 244), soaking vessels, and arsenical copper (which needs smelting, so it comes with M9).
-     Not built yet.
+     Spinning and weaving: first draft on branch `claude/project-thread-ojkr31` (see [later ages](../roadmap/later-ages.md); Block answered questions 570-573); soaking vessels and arsenical copper not built yet.
 333. **Where dairy and wool come from:** answered by Block (2026-12-18): **both, in order:** wild goats or sheep in the hills first (caught and kept for milk and wool), then aurochs tamed over generations once they exist.
      **Which first: both goats and sheep (decided by Block, 2026-12-18).** Goats and sheep built (first draft), on main (PR 184); aurochs not yet.
 420. **Milk keeping:** answered by Block (2026-12-18): **(a), milk sours over a day or two into soured milk, then curds and cheese are the way to keep it.** Not built yet: milk still never goes off in its container (needs code).

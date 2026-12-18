@@ -711,6 +711,13 @@ func request_map_stroke(pid: int) -> Dictionary:
 	return Maps.stroke(self, pid)
 
 
+## Hold right click with a drop spindle: one turn of spinning thread (Spinning).
+func request_spin(pid: int) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return Spinning.stroke(self, pid)
+
+
 ## One stroke of touching up the worn map in hand (hold Shift+R; Maps).
 func request_map_touch(pid: int) -> Dictionary:
 	if not players.has(pid) or _asleep(pid):
