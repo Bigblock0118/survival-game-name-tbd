@@ -518,7 +518,7 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 			fa.position = Vector3(0.05, 0.036, 0)
 			t.add_child(fa)
 		"clay_lamp":
-			# A pinched clay dish (question 244), fat in it and the wick on its lip.
+			# A square clay dish (question 244, box model), fat in it and the wick on its lug.
 			t.rotation_degrees = Vector3(-8, 0, 0)
 			var dish := MeshInstance3D.new()
 			dish.mesh = PotModels.mesh("lamp")
@@ -526,11 +526,8 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 			dish.scale = Vector3(0.8, 0.8, 0.8)
 			t.add_child(dish)
 			var fat := MeshInstance3D.new()
-			var fm := CylinderMesh.new()
-			fm.top_radius = 0.062
-			fm.bottom_radius = 0.062
-			fm.height = 0.004
-			fm.radial_segments = 12
+			var fm := BoxMesh.new()   # square, like the box-model dish
+			fm.size = Vector3(0.118, 0.004, 0.118)
 			fat.mesh = fm
 			fat.material_override = mat.call(FAT)
 			fat.position.y = 0.026

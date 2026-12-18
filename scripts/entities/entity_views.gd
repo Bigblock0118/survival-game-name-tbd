@@ -1597,12 +1597,9 @@ func _hive_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMa
 		mi.position = Vector3(0.225, 0.115, 0)
 		mat.albedo_color = Color(0.72, 0.5, 0.36)
 		var plug := MeshInstance3D.new()
-		var pm := CylinderMesh.new()
-		pm.top_radius = 0.1
-		pm.bottom_radius = 0.1
-		pm.height = 0.02
+		var pm := BoxMesh.new()   # square, like the box-model tube
+		pm.size = Vector3(0.02, 0.19, 0.19)
 		plug.mesh = pm
-		plug.rotation = Vector3(0, 0, PI * 0.5)
 		plug.position = Vector3(-0.215, 0.115, 0)
 		var plm := StandardMaterial3D.new()
 		plm.albedo_color = Color(0.6, 0.42, 0.3)

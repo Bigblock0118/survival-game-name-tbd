@@ -38,7 +38,22 @@ static func _batch(t, a: GameAuthority) -> void:
 		var fired := str(g.get("fires_into", ""))
 		t.check(Coiling.is_coil(r) and Coiling.validate(rid, r).is_empty() and not GameData.item(fired).is_empty()
 			and PotModels.has_shape(EntityViews.shape_of(fired)) and EntityViews.SCATTER_SHAPES.has(EntityViews.shape_of(fired)),
-			"%s is a coil recipe firing into %s, drawn as a turned clay shape" % [rid, fired])
+			"%s is a coil recipe firing into %s, drawn as a clay box model" % [rid, fired])
+	# Block's voxel look (2026-12-18): the question 244 pieces are box models
+	# whose mesh spans exactly their boxes (centimetres in PotModels.BOXES).
+	var boxed := true
+	for shape in PotModels.BOXES:
+		var m := PotModels.mesh(shape)
+		var top := 0.0
+		for b in PotModels.BOXES[shape]:
+			top = maxf(top, float(b[4]) * 0.01)
+		var box := m.get_aabb()
+		boxed = boxed and m.get_surface_count() == 1 and absf(box.position.y) < 0.001 and absf(box.end.y - top) < 0.001
+	t.check(boxed and PotModels.BOXES.size() == 6 and absf(PotModels.mesh("water_jar").get_aabb().size.y - 0.40) < 0.001,
+		"the new pottery pieces are box models standing on y = 0 (water jar 40 cm tall)")
+	var flat := func(_k): return StandardMaterial3D.new()
+	t.check(HeldModels.build("clay_lamp", flat) != null and LightViews.anchor(HeldModels.build("clay_lamp", flat)) != null,
+		"the box-model clay lamp builds in the hand with a flame anchor")
 	t.check(Pottery.clay_of("unfired_water_jar") == 6 and Pottery.clay_of("unfired_lamp") == 1, "the water jar takes 6 clay, the lamp 1")
 	t.check(Lights.is_lamp("clay_lamp") and HeldModels.has_model("clay_lamp"), "the clay lamp is a lamp with a held model")
 	t.check(Bees.is_hive_item("clay_tube_hive") and int(GameData.item("clay_tube_hive")["beehive"]["max_combs"]) > int(GameData.item("bark_hive")["beehive"]["max_combs"]),

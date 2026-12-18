@@ -7,8 +7,13 @@ extends RefCounted
 ## Used for pottery lying on the ground (EntityViews scatter shapes "pot",
 ## "bowl", "jar", and Block's question 244 batch: "lamp", "lid", "tube",
 ## "water_jar", "whorl", "loom_weight"), pots in a firing pit or on a fire,
-## the placed jar and the clay tube hive. A ring (whorl, loom weight) starts
-## off the axis and ends where it began, so its hole is walled.
+## the placed jar and the clay tube hive.
+##
+## Block's question 244 pieces are chunky box ("voxel") models instead, after
+## his reference sheet of 2026-12-18 (`BOXES`, in centimetres: x0, y0, z0, x1,
+## y1, z1 with the base at y = 0 and the middle at x = z = 0). The icon
+## generator (textures/generator/pottery_icons_voxel.py) draws the same boxes,
+## so keep the two in step.
 
 const SEGMENTS := 14
 
@@ -19,13 +24,26 @@ const PROFILES := {
 		[0.09, 0.032], [0.0, 0.012]],
 	"jar": [[0.0, 0.0], [0.08, 0.0], [0.135, 0.05], [0.168, 0.14], [0.165, 0.24], [0.13, 0.32], [0.075, 0.36], [0.07, 0.39],
 		[0.082, 0.415], [0.072, 0.42], [0.06, 0.39], [0.064, 0.36], [0.115, 0.32], [0.152, 0.24], [0.155, 0.14], [0.125, 0.05], [0.0, 0.015]],
-	"lamp": [[0.0, 0.0], [0.04, 0.0], [0.075, 0.012], [0.095, 0.035], [0.1, 0.045], [0.092, 0.046], [0.085, 0.034], [0.065, 0.018], [0.0, 0.012]],
-	"lid": [[0.0, 0.0], [0.11, 0.0], [0.115, 0.012], [0.1, 0.02], [0.03, 0.028], [0.022, 0.05], [0.028, 0.058], [0.0, 0.06]],
-	"water_jar": [[0.0, 0.0], [0.07, 0.0], [0.12, 0.04], [0.15, 0.12], [0.14, 0.2], [0.09, 0.26], [0.05, 0.3], [0.048, 0.36], [0.062, 0.38],
-		[0.052, 0.382], [0.04, 0.36], [0.042, 0.3], [0.08, 0.26], [0.13, 0.2], [0.14, 0.12], [0.11, 0.045], [0.0, 0.012]],
-	"tube": [[0.0, 0.0], [0.11, 0.0], [0.115, 0.22], [0.11, 0.45], [0.095, 0.45], [0.1, 0.22], [0.095, 0.012], [0.0, 0.012]],
-	"whorl": [[0.006, 0.0], [0.03, 0.0], [0.035, 0.008], [0.03, 0.016], [0.006, 0.016], [0.006, 0.0]],
-	"loom_weight": [[0.02, 0.0], [0.06, 0.0], [0.075, 0.03], [0.06, 0.06], [0.02, 0.06], [0.02, 0.0]],
+}
+
+## Box models (centimetres) for the question 244 pieces.
+const BOXES := {
+	# A square dish on a low foot with a lug for the wick.
+	"lamp": [[-6, 0, -6, 6, 1, 6], [-9, 1, -9, 9, 2, 9], [-9, 2, -9, 9, 5, -7.5], [-9, 2, 7.5, 9, 5, 9],
+		[-9, 2, -7.5, -7.5, 5, 7.5], [7.5, 2, -7.5, 9, 5, 7.5], [9, 3, -1.5, 12, 5, 1.5]],
+	# A flat slab with a knob.
+	"lid": [[-11, 0, -11, 11, 2, 11], [-2.5, 2, -2.5, 2.5, 6, 2.5]],
+	# Foot, belly, shoulder, an open neck and two lugs.
+	"water_jar": [[-8, 0, -8, 8, 2, 8], [-11, 2, -11, 11, 6, 11], [-13, 6, -13, 13, 24, 13], [-9, 24, -9, 9, 29, 9],
+		[-5.5, 29, -5.5, 5.5, 40, -3.5], [-5.5, 29, 3.5, 5.5, 40, 5.5], [-5.5, 29, -3.5, -3.5, 40, 3.5], [3.5, 29, -3.5, 5.5, 40, 3.5],
+		[13, 17, -2, 16, 23, 2], [-16, 17, -2, -13, 23, 2]],
+	# A square tube standing on its closed end (EntityViews lays it down).
+	"tube": [[-11.5, 0, -11.5, 11.5, 1.2, 11.5], [-11.5, 1.2, -11.5, 11.5, 45, -9.5], [-11.5, 1.2, 9.5, 11.5, 45, 11.5],
+		[-11.5, 1.2, -9.5, -9.5, 45, 9.5], [9.5, 1.2, -9.5, 11.5, 45, 9.5]],
+	# A flat square ring.
+	"whorl": [[-3.5, 0, -3.5, 3.5, 1.6, -0.8], [-3.5, 0, 0.8, 3.5, 1.6, 3.5], [-3.5, 0, -0.8, -0.8, 1.6, 0.8], [0.8, 0, -0.8, 3.5, 1.6, 0.8]],
+	# A block with a square hole through it.
+	"loom_weight": [[-6, 0, -6, 6, 4, 6], [-6, 8, -6, 6, 12, 6], [-6, 4, -6, -2, 8, 6], [2, 4, -6, 6, 8, 6]],
 }
 
 ## Scatter shapes drawn with these meshes (EntityViews).
@@ -33,7 +51,7 @@ const SHAPES := ["pot", "bowl", "jar", "lamp", "lid", "water_jar", "tube", "whor
 
 
 static func has_shape(shape: String) -> bool:
-	return PROFILES.has(shape)
+	return PROFILES.has(shape) or BOXES.has(shape)
 
 
 static var _meshes := {}
@@ -43,8 +61,53 @@ static var _meshes := {}
 ## metadata, which outlives the renderer).
 static func mesh(shape: String) -> ArrayMesh:
 	if not _meshes.has(shape):
-		_meshes[shape] = build(PROFILES.get(shape, PROFILES["pot"]))
+		if BOXES.has(shape):
+			_meshes[shape] = build_boxes(BOXES[shape])
+		else:
+			_meshes[shape] = build(PROFILES.get(shape, PROFILES["pot"]))
 	return _meshes[shape]
+
+
+## One mesh of flat-shaded boxes (centimetres, as in `BOXES`), UVs projected
+## along each face's axis like the lathe's (4 per metre).
+static func build_boxes(boxes: Array) -> ArrayMesh:
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var idx := PackedInt32Array()
+	for b in boxes:
+		var lo := Vector3(float(b[0]), float(b[1]), float(b[2])) * 0.01
+		var hi := Vector3(float(b[3]), float(b[4]), float(b[5])) * 0.01
+		for axis in 3:
+			for side in 2:
+				var n := Vector3.ZERO
+				n[axis] = 1.0 if side == 1 else -1.0
+				var u := (axis + 1) % 3
+				var v := (axis + 2) % 3
+				var c: Array[Vector3] = []
+				for k in [[0, 0], [1, 0], [1, 1], [0, 1]]:
+					var p := Vector3.ZERO
+					p[axis] = hi[axis] if side == 1 else lo[axis]
+					p[u] = hi[u] if k[0] == 1 else lo[u]
+					p[v] = hi[v] if k[1] == 1 else lo[v]
+					c.append(p)
+				if (c[1] - c[0]).cross(c[2] - c[0]).dot(n) > 0.0:
+					c.reverse()   # Godot's front faces wind clockwise seen from outside
+				var base := verts.size()
+				for p in c:
+					verts.append(p)
+					norms.append(n)
+					uvs.append(Vector2(p[u], p[v]) * 4.0)
+				idx.append_array([base, base + 1, base + 2, base, base + 2, base + 3])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = norms
+	arr[Mesh.ARRAY_TEX_UV] = uvs
+	arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
 
 
 static func build(profile: Array) -> ArrayMesh:
