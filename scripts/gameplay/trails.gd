@@ -28,6 +28,7 @@ extends RefCounted
 
 const WEARS := [VoxelDefs.GRASS, VoxelDefs.DIRT, VoxelDefs.CUT_DIRT, VoxelDefs.CUT_SOD]
 const SALT_TRAILS := 9311
+const FADE_SEED_CELLS := 4   # cells `fade` lays game trails on when tick's one a frame falls behind
 
 
 static func cfg() -> Dictionary:
@@ -240,8 +241,75 @@ static func seed_game_trails(a: GameAuthority, cells: Array = []) -> int:
 				continue
 			a.trails["wear"][k] = [maxf(wear, wear_at(a, k)), a.clock.hours]
 			if m == VoxelDefs.GRASS or m == VoxelDefs.CUT_SOD:
-				w.set_ground(k.x, y, k.y, VoxelDefs.DIRT)
+				lay_generated(w, k.x, y, k.y, VoxelDefs.DIRT)
 		laid += 1
+	return laid
+
+
+## Change the ground at (x, y, z) as the generator would: the chunk keeps
+## its "changed by a player" flag as it was, so game trails don't put
+## untouched chunks into saves or keep them loaded (`unload_far`). A chunk
+## filled again from the generator gets the trail back from `restamp`.
+static func lay_generated(w: VoxelWorld, x: int, y: int, z: int, m: int) -> void:
+	var c := w.chunk_at(Vector3i(x >> 4, y >> 4, z >> 4))
+	if c == null:
+		return
+	var was := c.modified
+	w.set_ground(x, y, z, m)
+	c.modified = was
+
+
+## Lay seeded game trails on a few active cells that don't have them yet
+## (from GameAuthority.tick, `per_call` cells a frame; -1 every one), so
+## reaching new ground never lays them all in one frame.
+static func seed_some(a: GameAuthority, per_call: int) -> int:
+	if bool(a.trails.get("seeded", false)) or per_call == 0:
+		return 0
+	if not a.trails.has("seeded_cells"):
+		a.trails["seeded_cells"] = {}
+	var done: Dictionary = a.trails["seeded_cells"]
+	var fresh: Array = []
+	for k in ActiveArea.cells(a):
+		if not done.has(k):
+			fresh.append(k)
+			if per_call > 0 and fresh.size() >= per_call:
+				break
+	if fresh.is_empty():
+		return 0
+	return seed_game_trails(a, fresh)
+
+
+## Chunk column cc was just filled from the generator (VoxelWorld.on_filled):
+## lay the worn-bare columns of trails in it again, as `seed_game_trails`
+## did, without marking it changed. A chunk a player changed is saved and
+## kept, trail and all, so only fresh generator output gets here.
+static func restamp(a: GameAuthority, cc: Vector2i) -> int:
+	var wear: Dictionary = a.trails.get("wear", {})
+	if wear.is_empty():
+		return 0
+	var by_col: Dictionary = a.trails.get("_by_col", {})
+	if int(a.trails.get("_by_col_n", -1)) != wear.size():
+		by_col = {}
+		for k in wear:
+			var key := Vector2i(k.x >> 4, k.y >> 4)
+			if not by_col.has(key):
+				by_col[key] = []
+			(by_col[key] as Array).append(k)
+		a.trails["_by_col"] = by_col
+		a.trails["_by_col_n"] = wear.size()
+	if not by_col.has(cc):
+		return 0
+	var w := a.world
+	var bare := stage_at("bare")
+	var laid := 0
+	for k in by_col[cc]:
+		if not wear.has(k) or wear_at(a, k) < bare:
+			continue
+		var y := w.surface_block_y(k.x, k.y)
+		var m := w.ground_block(k.x, y, k.y)
+		if (m == VoxelDefs.GRASS or m == VoxelDefs.CUT_SOD) and w.get_block(k.x, y + 1, k.y) == VoxelDefs.AIR:
+			lay_generated(w, k.x, y, k.y, VoxelDefs.DIRT)
+			laid += 1
 	return laid
 
 
@@ -276,18 +344,13 @@ static func _downhill(w: VoxelWorld, x: int, z: int, bank: float, max_len: int) 
 ## column whose wear has fallen below "bare" loosens back into dirt
 ## (PlantSpread then sees it as bare ground); wear that has faded to nothing
 ## is forgotten.
-static func fade(a: GameAuthority) -> int:
-	if not bool(a.trails.get("seeded", false)):
-		# Laid as players first come near (chunk streaming): a whole 1024 m
-		# map at once took about 4 s.
-		if not a.trails.has("seeded_cells"):
-			a.trails["seeded_cells"] = {}
-		var fresh: Array = []
-		for k in ActiveArea.cells(a):
-			if not (a.trails["seeded_cells"] as Dictionary).has(k):
-				fresh.append(k)
-		if not fresh.is_empty():
-			seed_game_trails(a, fresh)
+static func fade(a: GameAuthority, seed_cells := -1) -> int:
+	# Laid as players first come near (chunk streaming): a whole 1024 m map
+	# at once took about 4 s, and every cell in reach at once over 1 s.
+	# GameAuthority.tick lays a cell a frame (`seed_some`) and its spread
+	# curing pass catches up `seed_cells` more when that falls behind; a full
+	# pass (cure_now: tests, time skips) lays every cell still bare (-1).
+	seed_some(a, seed_cells)
 	var last := float(a.trails.get("fade_h", -1.0))
 	if last >= 0.0 and a.clock.hours - last < 1.0:
 		return 0

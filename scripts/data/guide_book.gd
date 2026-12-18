@@ -8,7 +8,7 @@ extends RefCounted
 ## [url=PAGE_ID]...[/url].
 
 const RECIPES_CHAPTER := "Recipes"
-const UNIT_KINDS := ["c", "dc", "m"]
+const UNIT_KINDS := ["c", "dc", "m", "cm"]
 ## Pictures that show a mechanic: {img:NAME} in an entry's text draws
 ## res://assets/guide/NAME.png across the page.
 const IMAGE_DIR := "res://assets/guide/"
@@ -275,7 +275,8 @@ static func _re_escape(s: String) -> String:
 ## {item:ID}, {recipe:ID}, {entry:ID} -> links, named after the page or
 ## {item:ID|own text}; {auto:NAME} -> generated text. Numbers with units go
 ## through Units so the player's choice applies: {c:37} a temperature,
-## {dc:10} a temperature difference, {m:5} a length in metres.
+## {dc:10} a temperature difference, {m:5} a length in metres, {cm:5} a
+## small length in centimetres.
 static func expand(s: String) -> String:
 	var re := RegEx.new()
 	re.compile(TOKEN)
@@ -306,6 +307,8 @@ static func unit(kind: String, v: float) -> String:
 			return Units.temp_diff(v)
 		"m":
 			return Units.length(v, 0)
+		"cm":
+			return Units.small(v)
 	return str(v)
 
 
@@ -396,7 +399,7 @@ static func auto(name: String) -> String:
 			for cond in ["sound", "weathered", "flawed", "heat_treated"]:
 				var fr := GameData.flaw_range("stone", cond)
 				fl.append("%s %s" % [cond, ("%d" % int(fr[0])) if int(fr[0]) == int(fr[1]) else "%d-%d" % [int(fr[0]), int(fr[1])]])
-			lines.append("Flaws per nodule: %s. A strike on or next to a flaw is %.0f%% more likely to fracture, per flaw. Each flaw left inside the finished outline costs x%.2f quality." % [
+			lines.append("Flaws per stone: %s. A strike on or next to a flaw is %.0f%% more likely to fracture, per flaw. Each flaw left inside the finished outline costs x%.2f quality." % [
 				", ".join(fl), 100.0 * float(GameData.craft_cfg()["flaw_fracture"]), 1.0 - float(GameData.craft_cfg()["flaw_penalty"])])
 		"salvage":
 			for iid in GameData.items():
@@ -1000,6 +1003,9 @@ static func _item_text(iid: String) -> String:
 	var best := _best_materials(iid)
 	if best != "":
 		lines.append("[b]Best materials:[/b] " + best)
+	var more := ItemUses.guide_line(iid)
+	if more != "":
+		lines.append(more)
 	return "\n\n".join(lines)
 
 

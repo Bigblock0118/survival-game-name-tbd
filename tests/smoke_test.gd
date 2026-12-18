@@ -24,6 +24,32 @@ var authority: GameAuthority
 var clock: GameClock
 var banked := {}   # items the test moved out of the inventory to keep slots free
 var main_site := Vector3i(-1, -1, -1)   # the main flat grass test site (setup)
+var script_errors := ScriptErrors.new()   # every SCRIPT ERROR fails the run (see ScriptErrors)
+
+
+## Collects the engine's script errors (parse errors in a loaded test file,
+## calls on null, missing functions). A script error stops only the function
+## it happens in, so a step can lose its checks without any check failing;
+## each step's errors are turned into a failed check instead.
+class ScriptErrors extends Logger:
+	var _mutex := Mutex.new()
+	var _errors: Array[String] = []
+
+	func _log_error(function: String, file: String, line: int, code: String, rationale: String,
+			_editor_notify: bool, error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type != ERROR_TYPE_SCRIPT:
+			return
+		_mutex.lock()
+		_errors.append("%s:%d %s: %s" % [file, line, function, rationale if rationale != "" else code])
+		_mutex.unlock()
+
+	## The errors since the last call.
+	func take() -> Array[String]:
+		_mutex.lock()
+		var out := _errors.duplicate()
+		_errors.clear()
+		_mutex.unlock()
+		return out
 
 
 func check(cond: bool, msg: String) -> void:
@@ -44,6 +70,7 @@ func tick(ms: int) -> void:
 
 
 func _run() -> void:
+	OS.add_logger(script_errors)
 	print("== Milestone 3 smoke test (Godot %s) ==" % Engine.get_version_info()["string"])
 	print("CPU: %s, %d threads" % [OS.get_processor_name(), OS.get_processor_count()])
 	var shard := _shard_arg()
@@ -57,6 +84,7 @@ func _run() -> void:
 	main_site = _find_flat_site()
 	check(main_site != Vector3i(-1, -1, -1), "found a flat grass test site")
 	print("  [setup: %.1f s]" % ((Time.get_ticks_msec() - setup_t0) / 1000.0))
+	_check_script_errors("setup")
 	var steps := _steps()
 	var starts: Array[int] = [0]
 	for name in SHARD_STARTS:
@@ -73,6 +101,7 @@ func _run() -> void:
 		var t0 := Time.get_ticks_msec()
 		(steps[i][1] as Callable).call()
 		print("  [step %s: %.1f s]" % [steps[i][0], (Time.get_ticks_msec() - t0) / 1000.0])
+		_check_script_errors(str(steps[i][0]))
 	report["memory_static_mb"] = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 	print("")
 	print("== Measurements ==")
@@ -80,10 +109,18 @@ func _run() -> void:
 		print("  %s: %s" % [k, str(report[k])])
 	print("")
 	_stop_renderers()
+	_check_script_errors("the end of the run")
+	OS.remove_logger(script_errors)
 	print("== %d passed, %d failed ==" % [passes, fails.size()])
 	for f in fails:
 		print("  FAILED: ", f)
 	quit(1 if fails.size() > 0 else 0)
+
+
+## A failed check for each script error since the last call.
+func _check_script_errors(where: String) -> void:
+	for e in script_errors.take():
+		check(false, "no script error in %s (%s)" % [where, e])
 
 
 ## Stops every chunk renderer from starting mesh jobs in the frames before
@@ -195,6 +232,7 @@ func _steps() -> Array:
 		["test_m41_bows", func() -> void: _test_m41_bows(_find_flat_site(300, 300))],
 		["test_m41_net_and_pit", func() -> void: _test_m41_net_and_pit(_find_flat_site(312, 288))],
 		["test_m41_clothes", func() -> void: _test_m41_clothes(_find_flat_site(330, 240))],
+		["smoke_rain_gear", func() -> void: load("res://tests/smoke_rain_gear.gd").run(self, _find_flat_site(330, 240))],
 		["test_m41_antler_and_more", func() -> void: _test_m41_antler_and_more(_find_flat_site(330, 240))],
 		["test_m41_camp_and_drive", func() -> void: _test_m41_camp_and_drive(_find_flat_site(330, 240))],
 		["test_m41_last_bits", func() -> void: _test_m41_last_bits()],
@@ -222,6 +260,7 @@ func _steps() -> Array:
 		["smoke_m5_weir", func() -> void: load("res://tests/smoke_m5_weir.gd").run(self)],
 		["smoke_m5_pigments", func() -> void: load("res://tests/smoke_m5_pigments.gd").run(self, _find_flat_site(350, 300))],
 		["smoke_m5_farming", func() -> void: load("res://tests/smoke_m5_farming.gd").run(self, _find_flat_site(230, 330))],
+		["smoke_winter_grain", func() -> void: load("res://tests/smoke_winter_grain.gd").run(self, _find_flat_site(390, 270))],
 		["test_rooms", func() -> void: _test_rooms(_find_flat_site(200, 300))],
 		["test_beams", func() -> void: _test_beams(_find_flat_site(260, 330))],
 		["test_answered_trails", func() -> void: _test_answered_trails(_find_flat_site(420, 300))],
@@ -233,18 +272,25 @@ func _steps() -> Array:
 		["smoke_lights", func() -> void: load("res://tests/smoke_lights.gd").run(self, _find_flat_site(420, 220))],
 		["smoke_guide", func() -> void: load("res://tests/smoke_guide.gd").run(self)],
 		["smoke_ui_style", func() -> void: load("res://tests/smoke_ui_style.gd").run(self)],
+		["smoke_item_uses", func() -> void: load("res://tests/smoke_item_uses.gd").run(self)],
 		["smoke_storage_place", func() -> void: load("res://tests/smoke_storage_place.gd").run(self, _find_flat_site(440, 160))],
 		["smoke_m5_haulers", func() -> void: load("res://tests/smoke_m5_haulers.gd").run(self, _find_flat_site(300, 420))],
 		["smoke_m5_ground_stone", func() -> void: load("res://tests/smoke_m5_ground_stone.gd").run(self, _find_flat_site(380, 250))],
 		["smoke_m5_mullein", func() -> void: load("res://tests/smoke_m5_mullein.gd").run(self)],
 		["smoke_remedies", func() -> void: load("res://tests/smoke_remedies.gd").run(self)],
 		["smoke_m5_roof_corners", func() -> void: load("res://tests/smoke_m5_roof_corners.gd").run(self, _find_flat_site(200, 420))],
+		["smoke_roof_layers", func() -> void: load("res://tests/smoke_roof_layers.gd").run(self, _find_flat_site(200, 420))],
+		["smoke_woodwork_answers", func() -> void: load("res://tests/smoke_woodwork_answers.gd").run(self, _find_flat_site(300, 420))],
 		["smoke_farming_art", func() -> void: load("res://tests/smoke_farming_art.gd").run(self)],
 		["smoke_fire_art", func() -> void: load("res://tests/smoke_fire_art.gd").run(self)],
 		["smoke_tree_pack", func() -> void: load("res://tests/smoke_tree_pack.gd").run(self)],
 		["smoke_craft_look", func() -> void: load("res://tests/smoke_craft_look.gd").run(self)],
+		["smoke_water_look", func() -> void: load("res://tests/smoke_water_look.gd").run(self)],
+		["smoke_felling_look", func() -> void: load("res://tests/smoke_felling_look.gd").run(self)],
+		["smoke_animal_look", func() -> void: load("res://tests/smoke_animal_look.gd").run(self)],
 		["smoke_playtest_fixes", func() -> void: load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))],
 		["smoke_weather", func() -> void: load("res://tests/smoke_weather.gd").run(self, _find_flat_site(460, 320))],
+		["smoke_winter", func() -> void: load("res://tests/smoke_winter.gd").run(self, _find_flat_site(460, 320))],
 		["smoke_pottery", func() -> void: load("res://tests/smoke_pottery.gd").run(self, _find_flat_site(260, 160))],
 		["smoke_copper_charcoal", func() -> void: load("res://tests/smoke_copper_charcoal.gd").run(self, _find_flat_site(300, 120))],
 		["smoke_water_carriers", func() -> void: load("res://tests/smoke_water_carriers.gd").run(self, _find_flat_site(340, 160))],
@@ -258,11 +304,13 @@ func _steps() -> Array:
 		["test_review_fixes", func() -> void: _test_review_fixes()],
 		["test_trails", func() -> void: _test_trails(_find_flat_site(360, 360))],
 		["test_answered_grass", func() -> void: _test_answered_grass()],
+		["smoke_grass_scatter", func() -> void: load("res://tests/smoke_grass_scatter.gd").run(self)],
 		["test_answered_crafting", func() -> void: _test_answered_crafting(_find_flat_site(400, 100))],
 		["test_coop", func() -> void: _test_coop(_find_flat_site(380, 380))],
 		["smoke_options_sound", func() -> void: load("res://tests/smoke_options_sound.gd").run(self)],
 		["smoke_world_lighting", func() -> void: load("res://tests/smoke_world_lighting.gd").run(self)],
 		["smoke_motions", func() -> void: load("res://tests/smoke_motions.gd").run(self)],
+		["smoke_review_fixes", func() -> void: load("res://tests/smoke_review_fixes.gd").run(self)],
 		["smoke_player_look", func() -> void: load("res://tests/smoke_player_look.gd").run(self)],
 	]
 
@@ -1122,8 +1170,12 @@ func _test_stone() -> void:
 	var x := int(WorldGenerator.OUTCROP_CENTER.x)
 	var z := int(WorldGenerator.OUTCROP_CENTER.y)
 	var y := world.surface_block_y(x, z)
-	var m := world.get_block(x, y, z)
+	var m := world.ground_block(x, y, z)
 	check(m == VoxelDefs.LIMESTONE or m == VoxelDefs.CHERT, "outcrop centre is bare limestone/chert (%s)" % VoxelDefs.material_name(m))
+	# Bare rock can end on a half block (question 192): these checks want a
+	# whole block's top cell.
+	if world.is_half_block(x, y, z):
+		world.set_block(x, y, z, m)
 	_stand(Vector3(x + 1.5, y + 1, z + 0.5))
 	var r := _swing(ToolDefs.HAND, _top_target(Vector3i(x, y, z)))
 	check(not r.get("ok", true), "hands cannot break stone")
@@ -1790,10 +1842,24 @@ func _test_save_load(site: Vector3i) -> void:
 	world.fill_all()
 	var mismatch := 0
 	for k in world.chunks:
-		if not world.chunks[k].modified and world.chunks[k].blocks != fresh.chunks[k].blocks:
+		if not world.chunks[k].modified and world.chunks[k].blocks != fresh.chunks[k].blocks \
+				and not _only_trail_dirt(world.chunks[k], fresh.chunks[k]):
 			mismatch += 1
-	check(mismatch == 0, "every unedited chunk matches a fresh generation")
+	check(mismatch == 0, "every unedited chunk matches a fresh generation (apart from game trails worn to dirt)")
 	fresh.free()
+
+
+## True when chunk `c` differs from the generator's `g` only where game
+## trails wore grass to dirt (laid without marking the chunk edited).
+static func _only_trail_dirt(c: ChunkData, g: ChunkData) -> bool:
+	var grass := [VoxelDefs.GRASS, BlockRegistry.id("grass_half")]
+	var dirt := [VoxelDefs.DIRT, BlockRegistry.id("dirt_half")]
+	for i in VoxelDefs.CHUNK_VOLUME:
+		var a := c.state(c.blocks[i])
+		var b := g.state(g.blocks[i])
+		if a != b and not (grass.has(b) and dirt[grass.find(b)] == a):
+			return false
+	return true
 
 
 ## Block storage rework: block states from data/blocks.json, chunk palettes,

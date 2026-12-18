@@ -42,6 +42,8 @@ var _settle_accum := 0.0
 var _cure_accum := 0.0
 var _unload_accum := 0.0
 const UNLOAD_INTERVAL := 5.0   # seconds between drops of far untouched terrain
+const CURE_CELLS_PER_FRAME := 3   # active-area cells the spread curing pass steps a frame
+const TRAIL_CELLS_PER_FRAME := 1  # new active-area cells game trails are laid on a frame
 const REGION_AHEAD_M := 320.0    # regions within keep_m + this are made in the background (VoxelWorld.queue_regions_near)
 const REGION_BUDGET_MS := 3.0    # frame time each frame spends making them (VoxelWorld.step_regions)
 var cured_until := -1.0    # game hour that curing has been applied up to
@@ -69,6 +71,7 @@ func setup(w: VoxelWorld, e: EntityManager, c: GameClock) -> void:
 	world.log_edits = true
 	warmth_sources["fire"] = func(pid: int) -> float: return Fires.warmth_for(self, pid)
 	warmth_sources["shelter"] = func(pid: int) -> float: return Shelters.warmth_for(self, pid)
+	world.on_filled = func(cc: Vector2i) -> void: Trails.restamp(self, cc)
 	warmth_sources["wind"] = func(pid: int) -> float: return Weather.wind_chill_for(self, pid)
 
 
@@ -145,7 +148,8 @@ func load_speed_factor(pid: int) -> float:
 ## tall grass, Trails.ground_speed).
 func speed_factor(pid: int) -> float:
 	return load_speed_factor(pid) * Survival.speed_mult(vitals(pid)) * Clothing.mobility(Inventory.worn_stacks(inventory(pid))) \
-		* Trails.ground_speed(self, players[pid]["pos"]) * Haulers.speed_mult(self, pid)
+		* Trails.ground_speed(self, players[pid]["pos"]) * Haulers.speed_mult(self, pid) \
+		* (Snow.walk_mult(world, players[pid]["pos"], clock.hours) if clock != null else 1.0)
 
 
 ## The player's body ("male" or "female", PlayerModel.BODIES; Block, Q62).
@@ -464,18 +468,27 @@ func settling() -> bool:
 ## Advance slumping by game time (called every frame by main).
 ## Apply curing (seasoning, retting) up to the clock's current time.
 func cure_now() -> void:
+	_cure_pass(false)
+
+
+## The curing pass. Spread (from tick): the active area's cells only take
+## the hours they are owed, and `Gathering.cure_some` steps a few of them
+## each frame, so the pass never lands in one frame (it took about 20 ms).
+func _cure_pass(spread: bool) -> void:
 	if cured_until < 0.0:
 		cured_until = clock.hours
-	Gathering.cure_all(self, clock.hours - cured_until)
+	Gathering.cure_all(self, clock.hours - cured_until, spread)
 	Embers.burn_out_carried(self)
 	Lights.burn_out(self)
 	Sealing.leak_carried(self, clock.hours - cured_until)
 	PlantSpread.step(self)
-	Trails.fade(self)
+	Trails.fade(self, Trails.FADE_SEED_CELLS if spread else -1)
 	cured_until = clock.hours
 
 
 func tick(delta: float) -> void:
+	if clock != null:
+		Ice.refresh(world, clock.hours)
 	if wildlife:
 		_animal_accum += delta
 		if _animal_accum >= float(Animals.cfg("spawn")["check_s"]):
@@ -485,7 +498,9 @@ func tick(delta: float) -> void:
 	_cure_accum += delta
 	if _cure_accum >= Gathering.CURE_INTERVAL:
 		_cure_accum = 0.0
-		cure_now()
+		_cure_pass(true)
+	Gathering.cure_some(self, CURE_CELLS_PER_FRAME)
+	Trails.seed_some(self, TRAIL_CELLS_PER_FRAME)
 	survive_now()
 	_unload_accum += delta
 	if _unload_accum >= UNLOAD_INTERVAL:
@@ -669,6 +684,10 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Sealing.seal(self, pid, addr, target)
 	if Roofs.wants(self, pid, item, target):
 		return Roofs.lay(self, pid, addr, item, target)
+	if Hollowing.wants(self, item, target):
+		return Hollowing.use(self, pid, addr, target)
+	if Haulers.wants_lash(self, pid, item, target):
+		return Haulers.lash(self, pid, addr, target)
 	if Smokehouses.wants_hang(self, item, target):
 		return Smokehouses.hang(self, pid, addr, target)
 	if Lights.wants(self, item, target):

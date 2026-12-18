@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b03dujcj72au1"
+path="res://.godot/imported/surface_coat_goose.png-be4cad24c523fb920f0b6f828a301b42.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_goose.png"
+dest_files=["res://.godot/imported/surface_coat_goose.png-be4cad24c523fb920f0b6f828a301b42.image"]
+
+[params]
+

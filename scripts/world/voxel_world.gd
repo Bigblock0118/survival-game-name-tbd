@@ -76,14 +76,22 @@ var edit_log: Array[Vector3i] = []
 var growth_log: Array[Vector3i] = []   # the same edits, for grass creeping back (PlantSpread)
 ## Bumped on every block or cell edit: room checks (Shelters) cache on it.
 var edit_count := 0
+## Game hour the ice is read at (Ice.refresh); -1 turns ice off (tests, a
+## fixed climate). Frozen water cells then block movement (Ice.holds).
+var ice_hours := -1.0
 ## Co-op host (NetSync): chunks whose blocks or per-block data changed since the
 ## host last sent them. Only kept while `net_track` is on.
 var net_track := false
 var net_dirty := {}                      # chunk coord -> true
+## Called with each chunk column (Vector2i) once the generator has filled it,
+## so generated-looking state kept outside the chunks (game trails) can be
+## laid on it again without marking it as changed by a player.
+var on_filled: Callable
 var _dirty := {}
 var _solid := PackedByteArray()          # BlockRegistry solid table (refreshed by generate)
 var _shape := PackedInt32Array()         # BlockRegistry shape index per state (0 = not a shape)
 var _half := PackedInt32Array()          # BlockRegistry half_base: half-height ground state -> its full block (0 = none)
+var _half_top := PackedInt32Array()      # BlockRegistry half_top: what fills a half block's upper half (air, or water on a bed)
 var _uniform := {}                       # block state -> shared PackedByteArray for uniform chunks
 
 
@@ -191,6 +199,8 @@ func _finish_fill(cc: Vector2i) -> void:
 	net_track = false
 	Camps.stamp(self, [cc])
 	BeaverDams.stamp(self, [cc])
+	if on_filled.is_valid():
+		on_filled.call(cc)
 	net_track = track
 
 
@@ -301,6 +311,7 @@ func refresh_tables() -> void:
 	_solid = VoxelDefs.solid_table()
 	_shape = BlockRegistry.tables()["shape"]
 	_half = BlockRegistry.tables()["half_base"]
+	_half_top = BlockRegistry.tables()["half_top"]
 
 
 ## A chunk the generator just wrote: identity palette, no data, and a uniform
@@ -780,7 +791,7 @@ func get_micro(mx: int, my: int, mz: int) -> int:
 	if b != VoxelDefs.SUBDIV:
 		var s: int = b if b < c.identity else c.palette[b]
 		if _half[s] != 0:
-			return _half[s] if (my & 1) == 0 else VoxelDefs.AIR
+			return _half[s] if (my & 1) == 0 else _half_top[s]
 		return s
 	b = (c.micro[bi] as PackedByteArray)[(mx & 1) + (mz & 1) * 2 + (my & 1) * 4]
 	return b if b < c.identity else c.palette[b]
@@ -810,6 +821,8 @@ func cell_blocks_box(mx: int, my: int, mz: int, box: AABB) -> bool:
 	var m := get_micro(mx, my, mz)
 	if _solid[m] == 1:
 		return true
+	if m == VoxelDefs.WATER and ice_hours >= 0.0:
+		return Ice.holds(self, mx, my, mz)
 	if m >= _shape.size() or _shape[m] == 0:
 		return false
 	var origin := Vector3(bx, my >> 1, bz)
@@ -1076,6 +1089,7 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	snap["side_as"] = t["side_as"]
 	snap["shape"] = t["shape"]
 	snap["half_base"] = t["half_base"]
+	snap["half_top"] = t["half_top"]
 	snap["box_first"] = t["box_first"]
 	snap["box_count"] = t["box_count"]
 	snap["boxes"] = t["boxes"]

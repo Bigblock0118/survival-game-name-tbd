@@ -5,6 +5,8 @@
 - Smoke test on main, 2026-12-17: **1,356 passed, 0 failed**; the boot test passes. The counts in the sections below are from when each part was built. (Up to M4's cattail roots it was 597: 228 before M3; 58 new checks for climate, body heat, wetness, water, food, sleep, death and saving; 10 for patch 2.1; 26 for patch 2.2; 8 for wetness by depth; 43 for M3.1 crafting depth; 7 for the units setting; 3 for raw timber; 42 for M4 fire; 10 for the review fixes; 34 for M4 firewood and woodpiles; 9 for the fire pit and ash; 12 for water containers; 14 for boiling; 27 for hot stones; 13 for the drying rack; 11 for fire-hardening; 11 for spruce resin glue; 12 for the stone knife; 10 for wild plants; 8 for cattail roots).
 - The boot test drives the real scene: it reads the new HUD meters, eats with right-click, sleeps and wakes with Z, and dies and respawns through the normal game loop. Since patch 2.1 it presses the real keys (right-click, E, Tab, F6, Esc, G) and exits with an error if a check fails; patch 2.2 adds the HUD prompts and the field guide.
 
+**Repository review fixes (2026-12-18, asked for by Block):** game trails no longer freeze the game when you reach new ground (1.3 s at the start of a new game, 0.4 s per 64 m of new ground) or mark untouched chunks as yours (a new game's first save was 133 KB of trail chunks; now none); the 5-second curing pass is spread over frames instead of a 20 ms stutter; saves are swapped in whole, so a crash while saving can't break the last save; cold, empty fire pits are no longer stepped; co-op animal updates stay under the packet limit. Checks in `tests/smoke_review_fixes.gd`. The full review is in the PR.
+
 **Saves:** the save format is now version 19 (version 19, co-op: players who left are kept aside; version 18, trails; version 17, the off-hand slot and maps; version 16, wear slots; version 15, plant growth stages; version 14, storage: the M4 food stores became grid storage entities; version 13, M4.1 coppice shifts generated entity ids; version 12, world details: springs, fords and marsh plants change the generated entity ids; version 11, moving water, saves pending water flow, floating items' step and breath; version 10, block storage rework, saves chunk palettes as block names; version 9, world generation phase 1, saves generated entities as changes only; version 5 added each player's meters; version 6, M3.1, added workpiece flaws, outline placement and stages, and each player's crafting skills; version 7, M4 fire, adds fires; version 8, M4 firewood, adds woodpiles, and wood now seasons only in them). Older saves are refused; start a new game.
 
 ## Decisions made for this milestone
@@ -157,9 +159,23 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
 
+## Also in this build: rain gear (first draft)
+
+Block's question 204, on `claude/project-thread-u1gq4v-rain-gear`: three ways to stay dry, early to later. The woven grass rain cape (twined from cut grass or reeds on a weaving pattern) sheds 60% of the rain; the birch bark rain cape (six bark sheets stitched with spruce-root lashing) sheds 80% and lasts twice as long; deer or boar leather clothes rubbed with tallow or beeswax become oiled leather (55% tunic, 45% leggings, 35% moccasins). Capes go in the jacket slot (question 410 asks whether they should go over the fur cloak), with icons and a tiered look on the player model. Tests: `tests/smoke_rain_gear.gd`.
+
 ## Also in this build: animal AI pass (first draft)
 
 Asked for by Isabelle in the project thread. Animals steer round walls, steps and fences instead of freezing, and flee along the most direct reachable way (toward trees for forest animals). Prey notice you by how you move and what's between you (`AnimalSenses`): stand still and you get about twice as close, sprint and they bolt from half as far again; walls, trunks and tall grass hide you, and an animal that half-notices you stops and watches first. Deer, boar, ducks, geese and wolves come in groups (`AnimalGroups`): a herd bolts together, and a wolf pack takes turns to lunge while the rest circle, leaving when its leader is beaten off. A wound that doesn't kill bleeds (`Wounds`): the animal slows, leaves a trail of blood drops, and either clots or drops dead where it is. Smoke checks in `tests/smoke_animal_ai.gd`. Open: questions 216 to 220 in ROADMAP.
+
+## Also in this build: lying snow and frozen ponds (first draft)
+
+Block's question 200 ("snow lies and water freezes"), with frozen fish traps (question 126) and the sledge on snow (question 150). Built on `claude/project-thread-u1gq4v`; rules in `Snow` and `Ice`, numbers in `data/climate.json` "winter".
+
+- Snow builds up where nothing covers overhead when it snows below freezing, and melts in a thaw or in rain. It slows walking, shows white on open block tops, and Tab's Surroundings says how deep it lies. The north gets far more of it than the start, the south almost none.
+- Still water cools over some days of frost, then freezes from the top and thickens night by night; running water freezes thinner and the middle of a stream or the river stays open. Ice from 5 cm holds you, so you can walk across a frozen pond. Drinking or filling through the ice needs a carried tool.
+- A fish trap left in frozen water catches nothing and comes out worn (lower quality) when you take it up. A sledge drags much more easily on snow, ice and frozen ground.
+- Snow depth and ice are worked out from the weather and the clock, so nothing is saved: no save version change, and co-op clients agree with the host.
+- Tests: `tests/smoke_winter.gd`.
 
 ## Also in this build: seasons and weather (first draft)
 
@@ -171,6 +187,10 @@ Block's question 52: 28-day seasons of three months, with weather. Built on `cla
 - Rain soaks you slowly in the open, wind chills you (a Wind badge), rain puts out fires and torches with nothing overhead, and stops woodpiles, racks and cut grass drying. Plants and crops don't grow in winter, wild plants flower and seed in their months, cellars follow the ground's temperature through the year, and closed shelters even out the inside air (cooler on hot afternoons).
 - Rain and snow fall around the camera; a generated rain loop plays, wind gets louder in windy weather and birds go quiet in rain and winter. Tab's Surroundings panel shows the date, month, weather, sunrise and sunset; the field guide's climate page covers it.
 - Tests: the smoke test runs in a fixed climate (the first day, no weather); `tests/smoke_weather.gd` (81 checks) turns seasons on. Open questions 200 to 205.
+
+## Also in this build: winter grains and frost (first draft)
+
+Block's question 205, on `claude/project-thread-u1gq4v-winter-grain`: einkorn and barley sown in autumn grow to a green tuft (40%), wait through the winter and ripen early the next summer. Every other crop (nettles, dandelions, ramps) dies in the first frost below -1 °C at its plot. A crop's reading says when it is waiting for spring. Tests: `tests/smoke_winter_grain.gd`.
 
 ## Also in this build: rock carvings and world clues (first draft)
 

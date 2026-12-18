@@ -194,13 +194,30 @@ static func _hud(t) -> void:
 	t.get_root().add_child(hud)
 	hud.set_target("", "", [])
 	hud.set_hint("Fallen sticks lie around the tree trunks.")
-	t.check(hud.hint_text() != "" and hud._target_box.visible and not hud._target.visible,
-		"a hint shows in the crosshair box even with nothing aimed at")
+	t.check(hud.hint_text() != "" and hud._tips_box.visible and not hud._target_box.visible,
+		"a hint shows in the tips box, not the crosshair box")
 	hud.set_target("Oak tree", "", [["E", "Inspect", true]])
-	t.check(hud._target.visible and hud.hint_text() != "", "the hint sits under a target's actions")
+	t.check(hud._target_box.visible and hud.hint_text() != "" and not hud._target_box.is_ancestor_of(hud._hint),
+		"the hint stays out of the target box under the crosshair")
+	hud._process(0.0)
+	var vs: Vector2 = hud._root.get_viewport_rect().size
+	var r: Rect2 = hud._tips_box.get_global_rect()
+	t.check(r.end.x >= vs.x - 30.0 and r.position.y <= 30.0, "the tips box sits in the top right corner (%s in %s)" % [r, vs])
+	hud.set_minimap({"tier": 1, "side": 64.0})
+	hud._process(0.0)
+	t.check(hud._tips_box.position.y >= hud._minimap.position.y + hud._minimap.size.y,
+		"with the minimap up, the tips box sits under it")
+	hud.set_minimap({})
 	hud.set_hint("")
 	hud.set_target("", "", [])
-	t.check(not hud._target_box.visible, "no target and no hint: the box hides")
+	hud._process(0.0)
+	t.check(not hud._target_box.visible and not hud._tips_box.visible, "no target and no hint: both boxes hide")
+	hud.tip("Nights are near freezing.", 5.0)
+	hud.tip("Nights are near freezing.", 5.0)
+	t.check(hud.tip_count() == 1 and hud._tips_box.visible and hud.message_count() == 0,
+		"a help tip shows once in the tips box, not with the messages")
+	hud._process(60.0)
+	t.check(hud.tip_count() == 0 and not hud._tips_box.visible, "a tip fades out and the empty box hides")
 	t.check(HUD.HELP.contains("H hides") and not GameSettings.option("gameplay", "hints").is_empty(), "F1 help names the H key; Options has the hints switch")
 	hud.queue_free()
 

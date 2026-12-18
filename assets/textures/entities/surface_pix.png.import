@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dt2bktqkyuwpl"
+path="res://.godot/imported/surface_pix.png-9d8d09932ad082e72649caa9e424d70b.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_pix.png"
+dest_files=["res://.godot/imported/surface_pix.png-9d8d09932ad082e72649caa9e424d70b.image"]
+
+[params]
+
