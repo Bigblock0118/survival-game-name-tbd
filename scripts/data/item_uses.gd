@@ -145,6 +145,9 @@ static func describe(iid: String, colour: String) -> PackedStringArray:
 			ls.append(_link("recipe:" + rid, colour))
 		var more := makes.size() - MAKES_SHOWN
 		lines.append("[b]Goes into:[/b] %s%s." % [", ".join(ls), (" and %d more" % more) if more > 0 else ""])
+	var world := WorldUses.sentence(iid, func(pg: String, t: String) -> String: return _link(pg, colour, t))
+	if world != "":
+		lines.append("[b]Leads to:[/b] " + world)
 	var pages := PackedStringArray()
 	for p in guide_pages(iid):
 		pages.append(_link(p, colour))
