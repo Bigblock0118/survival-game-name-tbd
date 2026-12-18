@@ -82,6 +82,10 @@ var ice_hours := -1.0
 ## host last sent them. Only kept while `net_track` is on.
 var net_track := false
 var net_dirty := {}                      # chunk coord -> true
+## Called with each chunk column (Vector2i) once the generator has filled it,
+## so generated-looking state kept outside the chunks (game trails) can be
+## laid on it again without marking it as changed by a player.
+var on_filled: Callable
 var _dirty := {}
 var _solid := PackedByteArray()          # BlockRegistry solid table (refreshed by generate)
 var _shape := PackedInt32Array()         # BlockRegistry shape index per state (0 = not a shape)
@@ -186,6 +190,8 @@ func _finish_fill(cc: Vector2i) -> void:
 	var track := net_track
 	net_track = false
 	Camps.stamp(self, [cc])
+	if on_filled.is_valid():
+		on_filled.call(cc)
 	net_track = track
 
 
