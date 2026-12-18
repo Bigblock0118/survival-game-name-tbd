@@ -1,0 +1,78 @@
+extends RefCounted
+## Smoke checks for the season's look (Block, question 202: autumn leaf
+## colour, bare branches, winter stages) and what winter stands give (Block,
+## question 411: dead stalks give fibre, nothing to eat). Own file so
+## parallel branches don't collide in smoke_test.gd; run from there with
+## `t` = the smoke test. Turns seasons on and puts the fixed climate back.
+
+const DORMANT := ["nettle", "cattail", "reeds", "rushes", "hazel_coppice", "willow"]
+
+
+## The first hour of season `si` (0 spring .. 3 winter) of the first year
+## after the start, plus `frac` of the season, at midday.
+static func _at(si: int, frac: float) -> float:
+	var day := 24.0
+	var sd := Calendar.season_days()
+	var spring1 := (sd * 4.0 - Calendar.day_of_year(0.0)) * day   # the first full spring
+	return spring1 + (float(si) + frac) * sd * day + 12.0
+
+
+static func run(t, site: Vector3i) -> void:
+	print("-- season look: leaf colour, bare trees, winter stands")
+	var a: GameAuthority = t.authority
+	var saved_h: float = a.clock.hours
+	var c := SeasonLook.cfg()
+	t.check(SeasonLook.state(_at(2, 0.5), 0.0) == Vector4.ZERO, "in a fixed climate (tests) the trees stay in summer leaf")
+	t.check(ProjectSettings.has_setting("shader_globals/season_look"), "the season_look shader global is declared in project.godot")
+	Climate.set_fixed(false)
+	var summer := SeasonLook.state(_at(1, 0.3), 0.0)
+	t.check(summer.x == 0.0 and summer.y == 0.0 and summer.z < 0.01, "early summer: full green leaf and green grass")
+	var autumn := SeasonLook.state(_at(2, 0.5), 0.0)
+	t.check(absf(autumn.x - 0.5) < 0.05 and autumn.y == 0.0, "mid autumn is halfway through the turn (%.2f)" % autumn.x)
+	t.check(SeasonLook.state(_at(2, 0.5), 30.0).x > autumn.x + 0.05, "further north the leaves turn sooner")
+	var winter := SeasonLook.state(_at(3, 0.5), 0.0)
+	t.check(winter.x == 1.0 and absf(winter.z - float(c["dry"]["winter"])) < 0.001, "winter: bare trees and straw grass")
+	t.check(SeasonLook.state(_at(0, 0.0), 0.0).y > 0.95, "the spring starts bare")
+	var leafy := SeasonLook.state(_at(0, float(c["leaf_out"]) + 0.01), 0.0)
+	t.check(leafy.y == 0.0 and leafy.x == 0.0, "the leaves are out by leaf_out of the spring")
+	# Deciduous species, and the built-tree crown table in the shader kept in step.
+	var shader_text := FileAccess.get_file_as_string("res://scripts/entities/entity_textured.gdshader")
+	for sp in ["birch", "oak", "elm"]:
+		var lp := SeasonLook.leaf_params(sp)
+		t.check(not lp.is_empty() and int(lp["code"]) > 0, "%s drops its leaves" % sp)
+		if lp.is_empty():
+			continue
+		var col: Color = lp["autumn_col"]
+		var turn: Vector4 = lp["turn"]
+		var vc := "vec3(%s, %s, %s)" % [str(snappedf(col.r, 0.01)), str(snappedf(col.g, 0.01)), str(snappedf(col.b, 0.01))]
+		var vt := "vec4(%s, %s, %s, %s)" % [str(snappedf(turn.x, 0.01)), str(snappedf(turn.y, 0.01)), str(snappedf(turn.z, 0.01)), str(snappedf(turn.w, 0.01))]
+		t.check(shader_text.contains(vc) and shader_text.contains(vt), "entity_textured.gdshader's %s colours match data/climate.json (%s %s)" % [sp, vc, vt])
+	t.check(SeasonLook.leaf_params("pine").is_empty() and SeasonLook.leaf_params("spruce").is_empty(), "pines and spruces stay green")
+	# Winter stages of the plants, with their art.
+	var winter_h := _at(3, 0.5)
+	var summer_h := _at(1, 0.5)
+	var pos := Vector3(site.x + 0.5, site.y + 1.0, site.z + 0.5)
+	for sp in DORMANT:
+		var e := Gathering.make_plant(sp, pos)
+		e.erase("sown_h")
+		t.check(PlantGrowth.stage(e, winter_h) == "dormant" and PlantGrowth.stage(e, summer_h) != "dormant",
+			"%s stands die back for the winter and grow again" % sp)
+		t.check(BlockTextures.entity_variants("plant.%s_dormant" % sp) == 2, "%s has two winter looks" % sp)
+	# Question 411: a dead winter nettle gives retted stalks and nothing to eat.
+	var ne := Gathering.make_plant("nettle", pos)
+	ne.erase("sown_h")
+	var wg := Gathering.plant_gives(ne, winter_h)
+	var sg := Gathering.plant_gives(ne, summer_h)
+	t.check(wg.size() == 1 and String(wg[0]["item"]) == "nettle_stalks" and String(wg[0]["condition"]) == "retted",
+		"a winter nettle gives only dead stalks, retted by the weather")
+	t.check(sg.size() == 2, "a summer nettle still gives stalks and tops")
+	var id := a.entities.add(ne)
+	a.clock.hours = winter_h
+	var tops0 := a.count_item(1, "nettle_tops")
+	var stalks0 := a.count_item(1, "nettle_stalks")
+	var res := Gathering.gather_plant(a, 1, id, a.entities.get_entity(id))
+	t.check(res.get("ok", false) and a.count_item(1, "nettle_tops") == tops0 and a.count_item(1, "nettle_stalks") > stalks0,
+		"gathering it in winter takes the stalks, no tops (%s)" % str(res))
+	a.entities.remove(id)
+	Climate.set_fixed(true)
+	a.clock.hours = saved_h
