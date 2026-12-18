@@ -49,7 +49,22 @@ static func report(a: GameAuthority, pid: int) -> Dictionary:
 		"region": region_name(lat),
 		"biome": biome,
 		"structure": st,
+		"ground": ground_text(a, pos, lat),
 	}
+
+
+## Lying snow and ice where you stand ("" without either; question 200).
+static func ground_text(a: GameAuthority, pos: Vector3, lat: float) -> String:
+	var parts := PackedStringArray()
+	var sn := Snow.describe(Snow.depth_cm(a.clock.hours, lat))
+	if sn != "":
+		parts.append(sn)
+	var ice := Ice.still_cm(a.clock.hours, lat)
+	if ice >= float(Snow.cfg()["walk_cm"]):
+		parts.append("ponds frozen hard (%s of ice)" % Units.small(ice))
+	elif ice > 0.0:
+		parts.append("thin ice on the ponds")
+	return ", ".join(parts)
 
 
 ## The panel's text.
@@ -59,6 +74,8 @@ static func text(r: Dictionary) -> String:
 	if r.has("date"):
 		lines.append("%s. %s" % [r["date"], r["daylight"]])
 	lines.append("Weather: %s" % r["weather"])
+	if str(r.get("ground", "")) != "":
+		lines.append("Ground: %s" % r["ground"])
 	lines.append("Air %s, feels %s" % [Units.temp(float(r["air_c"]), 0), Units.temp(float(r["felt_c"]), 0)])
 	lines.append("Region: %s, %s" % [r["region"], BIOME_NAMES.get(r["biome"], str(r["biome"]))])
 	var s: Dictionary = r["structure"]

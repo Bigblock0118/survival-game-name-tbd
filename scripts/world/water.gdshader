@@ -19,6 +19,14 @@ uniform sampler2D flow : filter_linear, repeat_disable;
 uniform vec2 world_size = vec2(512.0, 512.0);
 uniform vec2 flow_origin = vec2(0.0, 0.0);
 uniform float flow_max = 2.0;
+// Ice (Ice, SnowView; question 200): the ice on still water at the camera's
+// latitude (cm); running water freezes thinner in proportion to its current
+// and stays open from ice_open_mps. From ice_walk_cm it is solid ice; snow
+// lies on it like on the ground.
+uniform float ice_cm = 0.0;
+uniform float ice_walk_cm = 6.0;
+uniform float ice_open_mps = 0.5;
+uniform float snow_cm = 0.0;
 uniform vec3 shallow_colour : source_color = vec3(0.36, 0.42, 0.30);
 uniform vec3 deep_colour : source_color = vec3(0.04, 0.13, 0.16);
 uniform vec3 foam_colour : source_color = vec3(0.86, 0.89, 0.88);
@@ -110,6 +118,18 @@ void fragment() {
 		ALBEDO = mix(col, foam_colour, foam);
 		ALPHA = mix(alpha, 0.95, foam);
 		ROUGHNESS = mix(0.12, 0.7, foam);
+		// Ice (question 200): over still water, thinner where it runs, solid
+		// and snow-covered from ice_walk_cm.
+		float ice = ice_cm * max(0.0, 1.0 - speed / ice_open_mps);
+		if (ice > 0.3) {
+			float k = clamp(ice / ice_walk_cm, 0.0, 1.0);
+			vec3 ice_col = mix(vec3(0.55, 0.66, 0.72), vec3(0.78, 0.84, 0.88), k);
+			float sn = clamp(snow_cm / 4.0, 0.0, 1.0) * k;
+			ALBEDO = mix(ALBEDO, mix(ice_col, vec3(0.86, 0.89, 0.93), sn), 0.35 + 0.65 * k);
+			ALPHA = mix(ALPHA, 1.0, 0.4 + 0.6 * k);
+			ROUGHNESS = mix(0.2, 0.75, sn);
+			NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, k));
+		}
 	} else {
 		// Side faces: water pouring down a step, or the open side of a pool.
 		float fall = gnoise(vec2(world_pos.x * 4.0 + world_pos.z * 4.0, world_pos.y * 1.5 + TIME * 2.2)).x * 0.5 + 0.5;
