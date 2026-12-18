@@ -20,11 +20,15 @@
 		"structure": {"none": 1.0, "covered": 0.8, "partial": 0.55, "shelter": 0.3, "solid_shelter": 0.18}
 	},
 	"water": {
-		"_about": "Moving water (the river and streams, flow above flow_min within the search radius) plays the stream loop; still water (ponds) the pond loop. Full gain within near_m, falling to 0 at far_m. Read from the world's water distance and flow fields.",
+		"_about": "Moving water (the river and streams, flow above flow_min within the search radius) plays the stream loop; still water (ponds) the pond loop. Full gain within near_m, falling to 0 at far_m. A waterfall (world.fall_spots) roars from falls_far_m away, full within falls_near_m, so it can be found by ear. Read from the world's water distance and flow fields.",
 		"stream_file": "stream",
 		"pond_file": "pond",
 		"stream_db": -8.0,
 		"pond_db": -14.0,
+		"falls_file": "waterfall",
+		"falls_db": -5.0,
+		"falls_near_m": 10.0,
+		"falls_far_m": 110.0,
 		"flow_min": 0.05,
 		"near_m": 3.0,
 		"far_m": 26.0,

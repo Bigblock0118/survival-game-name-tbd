@@ -94,6 +94,16 @@ def stream(seconds=10.0):
     write("stream", buf, 0.7)
 
 
+def waterfall(seconds=12.0):
+    n = int(seconds * RATE)
+    # A steady roar: deep rumble, broad white-water rush and a bright spray
+    # hiss, each swelling a little on its own cycle.
+    rumble = shaped_noise(n, band(40, 260, 1.6)) * periodic_env(n, [(3, 0.12), (7, 0.08)], 1.0)
+    rush = shaped_noise(n, band(250, 2500, 1.4)) * periodic_env(n, [(5, 0.1), (13, 0.06)], 1.0) * 0.8
+    spray = shaped_noise(n, band(2500, 7000, 2.0)) * periodic_env(n, [(4, 0.2), (9, 0.1)], 0.8) * 0.3
+    write("waterfall", rumble + rush + spray, 0.75)
+
+
 def pond(seconds=12.0):
     n = int(seconds * RATE)
     # Slow lapping: low noise that swells and falls a few times per loop.
@@ -371,3 +381,4 @@ if __name__ == "__main__":
     thunder(True, 7.0)
     thunder(False, 8.0)
     leaves()
+    waterfall()
