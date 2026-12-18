@@ -42,13 +42,17 @@ var _surfaces := {}            # "key|tint|flat|tiles" -> Material, shared by bu
 var shadows := true
 var light_shadows := false   # Graphics "Firelight shadows"
 const FIRELIGHT_GROUP := "firelight"
+var _impostors := {}             # pack species -> {"mesh", "material"} of its far view
 var _model_mmis := {}            # model path -> MultiMeshInstance3D (art-pack crops and items)
 var _focus := Vector3(INF, INF, INF)   # camera spot the model scatter was built around
 var _models_dirty := false
 const MODEL_NEAR_M := 14.0       # full-detail models within this, lighter ones out to MODEL_FAR_M
 const MODEL_FAR_M := 40.0        # beyond it plants are sprites and items shapes again
-const TREE_MODEL_M := 25.0       # standing trees with a pack model use it within this (Block)
+const TREE_MODEL_M := 25.0       # standing trees with a pack model use it within this (Block), its baked far view beyond
 const TREE_NEAR_M := 12.0        # full-detail tree model within this, its lighter one beyond
+const TREE_FADE_M := 4.0         # the lighter model hands over to the far view over this, ending at TREE_MODEL_M
+const TREE_NEAR_FADE_M := 2.0    # the full model hands over to the lighter one over this, ending at TREE_NEAR_M
+const IMPOSTOR_PREFIX := "imp."  # tile MultiMesh key of a pack species' far views ("imp.birch")
 const MODEL_REFOCUS_M := 6.0     # rebuild the near-camera models when the camera moves this far
 # Felling (FellingViews): cut marks and chips on trees being chopped, and
 # trees going over.
@@ -261,17 +265,23 @@ func _build_tile(k: Vector2i) -> void:
 		_models_dirty = true
 	var ids: Dictionary = _tile_ids.get(k, {})
 	var trees: Array = []
+	var imps := {}   # pack species -> its trees, drawn as far views
 	var scatter: Array = []
 	for id in ids:
 		var e := entities.get_entity(id)
 		if e.is_empty():
 			continue
 		if e["type"] == "tree":
-			if _tree_model_path(e) == "":   # else drawn as an art-pack model (_rebuild_models)
+			if _tree_pack(e).is_empty():
 				trees.append(e)
+			else:   # its baked far view here, the pack model near the camera (_rebuild_models)
+				var sp := String(e["species"])
+				if not imps.has(sp):
+					imps[sp] = []
+				(imps[sp] as Array).append(e)
 		else:
 			scatter.append(e)
-	if trees.is_empty() and scatter.is_empty():
+	if trees.is_empty() and scatter.is_empty() and imps.is_empty():
 		_free_tile(k)
 		return
 	if not _tiles.has(k):
@@ -280,6 +290,7 @@ func _build_tile(k: Vector2i) -> void:
 	var bufs := _tree_buffers(trees)
 	for key in TREE_PARTS:
 		_set_part(mmis, key, bufs[key])
+	_set_impostors(mmis, imps)
 	var lists := _scatter_lists(scatter)
 	for shape in SCATTER_SHAPES:
 		var list: Array = lists[shape]
@@ -517,13 +528,18 @@ func _rebuild_models() -> void:
 			if e["type"] == "plant":
 				ms = 0.92 + 0.16 * PlantGrowth.stand_hash(e, 9)
 			(models[mp] as Array).append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(ms, ms, ms)), p))
-		for e in entities.within_xz(_focus, TREE_MODEL_M, ["tree"]):
-			var mp := _tree_model_path(e)
-			if mp == "":
+		# Pack trees: every one the dithered hand-over could show before the
+		# camera next moves MODEL_REFOCUS_M (the shaders pick by distance).
+		for e in entities.within_xz(_focus, TREE_MODEL_M + MODEL_REFOCUS_M, ["tree"]):
+			var m := _tree_pack(e)
+			if m.is_empty():
 				continue
-			if not models.has(mp):
-				models[mp] = []
-			(models[mp] as Array).append(_tree_model_xf(e, mp))
+			var d := (e["pos"] as Vector3).distance_to(_focus)
+			var xf := _tree_model_xf(e)
+			for mp in _tree_paths_at(m, d, MODEL_REFOCUS_M):
+				if not models.has(mp):
+					models[mp] = []
+				(models[mp] as Array).append(xf)
 	for mp in _model_mmis:
 		if not models.has(mp) and _model_mmis[mp] != null:
 			(_model_mmis[mp] as MultiMeshInstance3D).multimesh.instance_count = 0
@@ -561,33 +577,61 @@ func _model_path(e: Dictionary, p: Vector3) -> String:
 	return str(list[mini(v, list.size() - 1)])
 
 
-## The art-pack model for a standing tree ("" = built by TreeModels): Block's
-## pack trees (`tree.<species>` in data/textures.json "models") within
-## TREE_MODEL_M of the camera, full detail within TREE_NEAR_M. A wild bee
-## tree keeps its built look so its hollow shows.
-func _tree_model_path(e: Dictionary) -> String:
-	if _focus.x == INF:
-		return ""
-	var p: Vector3 = e["pos"]
-	var d := p.distance_to(_focus)
-	if d > TREE_MODEL_M:
-		return ""
+## Block's pack tree model for a standing tree (`tree.<species>` in
+## data/textures.json "models": near and far lists and its baked far view,
+## "impostor"), or {} when it is built by TreeModels: species without a pack
+## or without a far view, and wild bee trees, which keep their built look so
+## the hollow shows. Not by distance: a pack tree is the same tree at any
+## range (Block: trees shouldn't change as you get closer).
+func _tree_pack(e: Dictionary) -> Dictionary:
 	var m := BlockTextures.model("tree." + str(e.get("species", "")))
-	if m.is_empty() or Bees.has_hive(e):
+	if m.is_empty() or not m.has("impostor") or Bees.has_hive(e):
+		return {}
+	return m
+
+
+## The model file a pack tree is drawn with at distance d ("" = built by
+## TreeModels): the full model within TREE_NEAR_M, the lighter one beyond.
+## Felling uses it for the cut and the fall.
+func _tree_model_path(e: Dictionary) -> String:
+	var m := _tree_pack(e)
+	if m.is_empty():
 		return ""
+	var d := 0.0
+	if _focus.x != INF:
+		d = (e["pos"] as Vector3).distance_to(_focus)
 	var list: Array = m["near"] if d <= TREE_NEAR_M else m["far"]
 	return str(list[0])
 
 
-## Where a pack tree stands: scaled to the tree's height, turned by its id
+## The pack model files that may show a tree at distance d, give or take
+## slack metres: the full one up to TREE_NEAR_M, the lighter one from where
+## it fades in to TREE_MODEL_M (the far view takes over there).
+static func _tree_paths_at(m: Dictionary, d: float, slack: float) -> Array[String]:
+	var out: Array[String] = []
+	var near := str((m["near"] as Array)[0])
+	var far := str((m["far"] as Array)[0])
+	if d <= TREE_NEAR_M + slack:
+		out.append(near)
+	if far != near and d >= TREE_NEAR_M - TREE_NEAR_FADE_M - slack and d <= TREE_MODEL_M + slack:
+		out.append(far)
+	elif far == near and d <= TREE_MODEL_M + slack and not out.has(near):
+		out.append(near)
+	return out
+
+
+## Where a pack tree stands: scaled to the tree's height (by the full model,
+## so the lighter one and the far view match it exactly), turned by its id
 ## (so the one shape doesn't repeat the same way round) and leaned by its
 ## recorded lean, like the built trees.
-func _tree_model_xf(e: Dictionary, mp: String) -> Transform3D:
-	var mesh := ModelMeshes.merged(mp)
+func _tree_model_xf(e: Dictionary, _mp: String = "") -> Transform3D:
 	var top := 10.0
-	if mesh != null:
-		var ab := mesh.get_aabb()
-		top = maxf(1.0, ab.position.y + ab.size.y)
+	var m := _tree_pack(e)
+	if not m.is_empty():
+		var mesh := ModelMeshes.merged(str((m["near"] as Array)[0]))
+		if mesh != null:
+			var ab := mesh.get_aabb()
+			top = maxf(1.0, ab.position.y + ab.size.y)
 	var sc := float(e["height"]) / top
 	var yaw := float(int(e["id"]) * 2654435761 % 6283) / 1000.0
 	var lean := deg_to_rad(float(e.get("lean", 0.0)))
@@ -598,11 +642,116 @@ func _tree_model_xf(e: Dictionary, mp: String) -> Transform3D:
 	return Transform3D(tilt * Basis(Vector3.UP, yaw).scaled(Vector3(sc, sc, sc)), e["pos"])
 
 
+## The far views of a tile's pack trees: one MultiMesh of quads per species
+## (key IMPOSTOR_PREFIX + species), placed like the pack model would be.
+func _set_impostors(mmis: Dictionary, imps: Dictionary) -> void:
+	for key in mmis.keys():
+		if String(key).begins_with(IMPOSTOR_PREFIX) and not imps.has(String(key).trim_prefix(IMPOSTOR_PREFIX)):
+			(mmis[key] as Node).queue_free()
+			mmis.erase(key)
+	for sp in imps:
+		var key: String = IMPOSTOR_PREFIX + String(sp)
+		var list: Array = imps[sp]
+		var mi: MultiMeshInstance3D = mmis.get(key)
+		if mi == null:
+			var look := _impostor_look(String(sp))
+			if look.is_empty():
+				continue
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = look["mesh"]
+			mi = MultiMeshInstance3D.new()
+			mi.multimesh = mm
+			mi.material_override = look["material"]
+			mi.visibility_range_end = view_distance + TILE * 0.75
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mi)
+			mmis[key] = mi
+		mi.multimesh.instance_count = list.size()
+		for i in list.size():
+			mi.multimesh.set_instance_transform(i, _tree_model_xf(list[i]))
+
+
+## A pack species' far view: a unit quad (UV 0..1; the shader turns and sizes
+## it) with an AABB round the whole tree, and its material. Cached per species.
+func _impostor_look(sp: String) -> Dictionary:
+	if _impostors.has(sp):
+		return _impostors[sp]
+	var m := BlockTextures.model("tree." + sp)
+	var look := {}
+	if m.has("impostor"):
+		var imp: Dictionary = m["impostor"]
+		var hw := float(imp["half_w"])
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-1, 1, 0), Vector3(1, 1, 0), Vector3(1, 0, 0), Vector3(-1, 0, 0)])
+		a[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK])
+		a[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
+		a[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		mesh.custom_aabb = AABB(Vector3(-hw, float(imp["y0"]), -hw), Vector3(hw * 2.0, float(imp["y1"]) - float(imp["y0"]), hw * 2.0))
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://scripts/entities/tree_impostor.gdshader")
+		mat.set_shader_parameter("albedo_tex", load(String(imp["albedo"])))
+		mat.set_shader_parameter("normal_tex", load(String(imp["normal"])))
+		for k in ["frames", "cols", "half_w", "y0", "y1"]:
+			mat.set_shader_parameter(k, float(imp[k]))
+		mat.set_shader_parameter("shade", float(imp.get("shade", 1.0)))
+		mat.set_shader_parameter("fade_in", Vector2(TREE_MODEL_M - TREE_FADE_M, TREE_MODEL_M))
+		look = {"mesh": mesh, "material": mat}
+	_impostors[sp] = look
+	return look
+
+
+## A pack tree model as drawn standing: the merged model with its materials
+## swapped for pack_tree.gdshader ones that fade it in and out by distance
+## (the full model out toward TREE_NEAR_M, the lighter one in there and out
+## toward TREE_MODEL_M). The merged mesh itself stays as it is for felling.
+func _faded_tree_mesh(path: String) -> Mesh:
+	var src := ModelMeshes.merged(path)
+	if src == null:
+		return null
+	var fade_in := Vector2(-2.0, -1.0)
+	var fade_out := Vector2(100000.0, 100001.0)
+	var is_near := false
+	var is_far := false
+	for sp in ["birch", "oak", "elm", "pine", "spruce", "yew"]:
+		var m := BlockTextures.model("tree." + sp)
+		if m.is_empty():
+			continue
+		is_near = is_near or (m["near"] as Array).has(path)
+		is_far = is_far or (m["far"] as Array).has(path)
+	if is_near and not is_far:
+		fade_out = Vector2(TREE_NEAR_M - TREE_NEAR_FADE_M, TREE_NEAR_M)
+	else:
+		fade_out = Vector2(TREE_MODEL_M - TREE_FADE_M, TREE_MODEL_M)
+		if is_far and not is_near:
+			fade_in = Vector2(TREE_NEAR_M - TREE_NEAR_FADE_M, TREE_NEAR_M)
+	var out := ArrayMesh.new()
+	var shader: Shader = load("res://scripts/entities/pack_tree.gdshader")
+	for s in src.get_surface_count():
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, src.surface_get_arrays(s))
+		var mat := ShaderMaterial.new()
+		mat.shader = shader
+		var bm := src.surface_get_material(s) as BaseMaterial3D
+		if bm != null:
+			mat.set_shader_parameter("albedo_tex", bm.albedo_texture)
+			mat.set_shader_parameter("has_tex", bm.albedo_texture != null)
+			mat.set_shader_parameter("albedo_color", bm.albedo_color)
+			mat.set_shader_parameter("scissor", bm.alpha_scissor_threshold if bm.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR else 0.5)
+			mat.set_shader_parameter("roughness_v", bm.roughness)
+		mat.set_shader_parameter("fade_in", fade_in)
+		mat.set_shader_parameter("fade_out", fade_out)
+		out.surface_set_material(s, mat)
+	return out
+
+
 func _model_mmi(path: String) -> MultiMeshInstance3D:
 	if _model_mmis.has(path):
 		return _model_mmis[path]
 	var is_tree := path.contains("/trees/")
-	var mesh := ModelMeshes.merged(path) if is_tree else ModelMeshes.mesh(path)
+	var mesh := _faded_tree_mesh(path) if is_tree else ModelMeshes.mesh(path)
 	if mesh == null:
 		_model_mmis[path] = null
 		return null
@@ -696,7 +845,7 @@ func set_shadows(on: bool) -> void:
 	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for t in _tiles.values():
 		for key in t["mmi"]:
-			(t["mmi"][key] as MultiMeshInstance3D).cast_shadow = mode if TREE_PARTS.has(key) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			(t["mmi"][key] as MultiMeshInstance3D).cast_shadow = mode if TREE_PARTS.has(key) or String(key).begins_with(IMPOSTOR_PREFIX) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for mp in _model_mmis:   # pack trees follow the setting (the other models keep theirs)
 		if _model_mmis[mp] != null and String(mp).contains("/trees/"):
 			(_model_mmis[mp] as MultiMeshInstance3D).cast_shadow = mode
