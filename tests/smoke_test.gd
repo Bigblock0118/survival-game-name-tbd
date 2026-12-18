@@ -301,6 +301,7 @@ func _steps() -> Array:
 		["smoke_pack_containers", func() -> void: load("res://tests/smoke_pack_containers.gd").run(self)],
 		["smoke_pack_items", func() -> void: load("res://tests/smoke_pack_items.gd").run(self)],
 		["smoke_piece_models", func() -> void: load("res://tests/smoke_piece_models.gd").run(self)],
+		["smoke_building_joins", func() -> void: load("res://tests/smoke_building_joins.gd").run(self)],
 		["smoke_craft_look", func() -> void: load("res://tests/smoke_craft_look.gd").run(self)],
 		["smoke_water_look", func() -> void: load("res://tests/smoke_water_look.gd").run(self)],
 		["smoke_felling_look", func() -> void: load("res://tests/smoke_felling_look.gd").run(self)],
