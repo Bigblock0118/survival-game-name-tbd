@@ -13,7 +13,9 @@ extends RefCounted
 ## State lives on the woodpile entity: "cover" (the cover items, in order
 ## laid), "lit_h" (game hour lit), "char_h" (hours it needs to char, fixed
 ## when lit). No wood goes on or comes off once earth is on it, and a lit
-## clamp can't be opened until it has charred and cooled.
+## clamp can't be opened until it has charred and cooled. It fails only when
+## made wrong (Block, 2026-12-18): lit with too little earth on it, it burns
+## away to ash ("thin").
 
 
 static func cfg() -> Dictionary:
@@ -183,8 +185,8 @@ static func light(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Stri
 	var st = Inventory.get_slot(inv, addr)
 	if lit(e):
 		return a._fail(pid, "It's already charring.")
-	if cover_loads(e) < cover_need(a, e):
-		return a._fail(pid, "Cover it with earth first (%d of %d loads), or it only burns away." % [cover_loads(e), cover_need(a, e)])
+	if (e.get("stacks", []) as Array).is_empty():
+		return a._fail(pid, "There's no wood under it.")
 	if Embers.is_ember(st["item"]):
 		if Embers.hours_left(a, st) <= 0.0:
 			Inventory.remove(inv, addr, 1)
@@ -196,9 +198,17 @@ static func light(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Stri
 		return a._fail(pid, "Light it with a carried ember or a lit torch.")
 	e["lit_h"] = a.clock.hours
 	e["char_h"] = char_hours(e)
+	# Made wrong (Block: a clamp fails only if it's made wrong): too little
+	# earth lets the air in, and the pile burns away to ash, quicker.
+	if cover_loads(e) < cover_need(a, e):
+		e["thin"] = true
+		e["char_h"] = float(e["char_h"]) * float(cfg().get("thin_time", 0.4))
 	a.entities.changed(id)
 	Journal.note(a, pid, "charcoal")
-	a.feedback.emit(pid, "You push the fire in through a gap in the earth and close it up. The pile starts to smoulder: it will char for about %d game hours, then needs to cool." % roundi(float(e["char_h"])))
+	if bool(e.get("thin", false)):
+		a.feedback.emit(pid, "You push the fire in, but the earth is too thin (%d of %d loads): flames break through and the pile burns hard instead of smouldering." % [cover_loads(e), cover_need(a, e)])
+	else:
+		a.feedback.emit(pid, "You push the fire in through a gap in the earth and close it up. The pile starts to smoulder: it will char for about %d game hours, then needs to cool." % roundi(float(e["char_h"])))
 	return {"ok": true, "action": "light_clamp", "id": id, "hours": float(e["char_h"])}
 
 
@@ -224,6 +234,14 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		return a._fail(pid, "It has charred but is still hot inside. Let it cool, or the charcoal catches fire as the air gets in.")
 	var y := yield_of(a, e)
 	var pos: Vector3 = e["pos"]
+	if bool(e.get("thin", false)):
+		var ash := ceili(Woodpiles.weight(e) * float(Fires.cfg().get("ash_per_kg", 0.05)) / maxf(0.01, float(GameData.item("wood_ash").get("weight", 0.25))))
+		Panning.give_or_drop(a, pid, "wood_ash", ash, pos + Vector3(0, 0.3, 0))
+		for it in e.get("cover", []):
+			Panning.give_or_drop(a, pid, str(it), 1, pos + Vector3(0, 0.3, 0))
+		a.entities.remove(id)
+		a.feedback.emit(pid, "Under the earth there's only ash: with too little cover the air got in and the wood burned away. Heap on enough earth before lighting.")
+		return {"ok": true, "action": "open_clamp", "count": 0, "failed": true}
 	Panning.give_or_drop(a, pid, "charcoal", int(y[0]), pos + Vector3(0, 0.3, 0), float(y[1]))
 	for it in e.get("cover", []):
 		Panning.give_or_drop(a, pid, str(it), 1, pos + Vector3(0, 0.3, 0))
@@ -241,7 +259,9 @@ static func describe(a: GameAuthority, e: Dictionary) -> PackedStringArray:
 			out.append("light it with an ember or a lit torch")
 		return out
 	var left := hours_to_char(a, e)
-	if left > 0.0:
+	if bool(e.get("thin", false)) and left > 0.0:
+		out.append("burning through its thin earth: about %d game hours left" % ceili(left))
+	elif left > 0.0:
 		out.append("charring: about %d game hours left" % ceili(left))
 	elif not can_open(a, e):
 		out.append("charred, cooling")

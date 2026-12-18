@@ -17,7 +17,7 @@ extends RefCounted
 ## Placed things that take what is right-clicked onto them (fed to a fire,
 ## stacked on a woodpile, put into storage, hung on a rack, ground in a
 ## mortar, boiled in a tub). Food aimed at one goes in rather than being eaten.
-const TAKES := ["fire", "woodpile", "storage", "rack", "mortar", "vessel", "sluice"]
+const TAKES := ["fire", "woodpile", "storage", "rack", "mortar", "vessel"]
 
 
 ## The type of the entity aimed at, or "".
@@ -43,7 +43,7 @@ static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 		return true
 	if Embers.is_ember(item) or Traps.is_trap_item(item):
 		return true
-	if Panning.wants(item, target) or Sluices.is_sluice_item(item):
+	if Panning.wants(item, target):
 		return true
 	if Farming.wants(a, item, target):
 		return true

@@ -76,7 +76,7 @@
 	"rack_food_sun_mult": 1.5,
 	"rack_food_fire_mult": 1.5,
 	"rack_food_spoil_mult": 0.35,
-	"_clamp_about": "Charcoal clamp (M8, asked for by Block 2026-12-18; Charcoal). Cover a woodpile with earth: right-click loose dirt or sand (1 load each) or a dirt or sod block (block_loads) onto it until it holds cover_need loads (kg_per_load kg of wood per load, at least min_loads; pit_mult as many when the pile stands in a pit 1 m deep on at least 3 sides). Then light it through the cover with a carried ember or a lit torch. It chars for base_h + h_per_kg per kg, times the slowest condition's time, then needs cool_h to cool before E opens it. Charcoal = kg of wood x yield_per_kg x species and condition yield (x pit_yield in a pit), in pieces of the charcoal item's weight; quality from species and condition q. E on a pile that's being covered takes the top load back; nothing comes off while it chars.",
+	"_clamp_about": "Charcoal clamp (M8, asked for by Block 2026-12-18; Charcoal). Cover a woodpile with earth: right-click loose dirt or sand (1 load each) or a dirt or sod block (block_loads) onto it until it holds cover_need loads (kg_per_load kg of wood per load, at least min_loads; pit_mult as many when the pile stands in a pit 1 m deep on at least 3 sides). Then light it through the cover with a carried ember or a lit torch. It chars for base_h + h_per_kg per kg, times the slowest condition's time, then needs cool_h to cool before E opens it. A clamp fails only when made wrong (Block): lit with less than cover_need, it burns away in thin_time of the time and leaves only wood ash. Charcoal = kg of wood x yield_per_kg x species and condition yield (x pit_yield in a pit), in pieces of the charcoal item's weight; quality from species and condition q. E on a pile that's being covered takes the top load back; nothing comes off while it chars.",
 	"charcoal_clamp": {
 		"kg_per_load": 3.0,
 		"min_loads": 2,
@@ -86,6 +86,7 @@
 		"base_h": 12.0,
 		"h_per_kg": 0.6,
 		"cool_h": 6.0,
+		"thin_time": 0.4,
 		"yield_per_kg": 0.22,
 		"species": {
 			"oak": {"yield": 1.05, "q": 90}, "elm": {"yield": 1.0, "q": 82}, "yew": {"yield": 1.0, "q": 82},

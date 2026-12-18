@@ -13,8 +13,8 @@ extends RefCounted
 ## generated surface along the way (Geology puts it at faults and the
 ## sandstone-shale contact), nearer ore counting more. It reads only the
 ## generator's column data (flow_at, gen_height, gen_block), never blocks, so
-## it fills no chunks. Every panful or sluice load from a bed cell works it a
-## little poorer (the authority's `work`, under "pan").
+## it fills no chunks. Every panful (and later each sluice load) from a bed
+## cell works it a little poorer (the authority's `work`, under "pan").
 
 const ITEM := "panning_dish"
 

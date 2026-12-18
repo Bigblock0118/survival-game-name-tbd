@@ -1,7 +1,7 @@
 {
-	"_about": "Copper working (M8 copper bridge, asked for by Block 2026-12-18). Panning and sluices concentrate copper from stream gravel; smelting comes later. All times are GAME hours unless the key says otherwise. Validated at startup by GameData.",
+	"_about": "Copper working (M8 copper bridge, asked for by Block 2026-12-18). Panning concentrates copper from stream gravel (a sluice comes later, Block); smelting comes later. All times are GAME hours unless the key says otherwise. Validated at startup by GameData.",
 
-	"_placer_about": "How much copper a stream bed holds (Panning.richness, 0-1). From the spot, the current is followed upstream (flow_at) in step_m steps for up to steps steps; at each step the columns within reach_m are checked for copper ore within ore_depth blocks below the generated surface (streams wash out what lies just under their beds). Each ore block found counts exp(-distance / decay_m), so ore just upstream counts most. richness = 1 - exp(-sum / scale). Still water (ponds, below min_flow m/s) doesn't sort grains by weight: still_mult. Every panful or sluice load from a bed cell (cell_m across) works it out a little: pay x exp(-loads / worked_loads).",
+	"_placer_about": "How much copper a stream bed holds (Panning.richness, 0-1). From the spot, the current is followed upstream (flow_at) in step_m steps for up to steps steps; at each step the columns within reach_m are checked for copper ore within ore_depth blocks below the generated surface (streams wash out what lies just under their beds). Each ore block found counts exp(-distance / decay_m), so ore just upstream counts most. richness = 1 - exp(-sum / scale). Still water (ponds, below min_flow m/s) doesn't sort grains by weight: still_mult. Every panful from a bed cell (cell_m across) works it out a little: pay x exp(-loads / worked_loads).",
 	"placer": {
 		"step_m": 8.0,
 		"steps": 25,
@@ -28,20 +28,5 @@
 			{"min": 0.06, "text": "A few green specks among the black sand. Faint colour: the source is far upstream, or off to one side."},
 			{"min": 0.0, "text": "Nothing but grey sand and pebbles. No colour here."}
 		]
-	},
-
-	"_sluice_about": "A plank sluice (Sluices) set in running water at least min_flow m/s, the bed within max_depth_m. Right-click gravel or sand into it (up to max_loads); it washes loads_per_hour x clamp(current / ref_flow, flow_min_mult, flow_max_mult) loads each game hour. Each load gives about grains x richness malachite grains, catch_share of what a pan would keep, and a nugget with chance nugget x richness. E takes the catch, then the sluice itself once it's empty.",
-	"sluice": {
-		"min_flow": 0.1,
-		"max_depth_m": 1.5,
-		"max_loads": 16,
-		"loads_per_hour": 4.0,
-		"ref_flow": 0.4,
-		"flow_min_mult": 0.5,
-		"flow_max_mult": 1.5,
-		"grains": 2.5,
-		"catch_share": 0.8,
-		"nugget": 0.05,
-		"feed": ["gravel", "sand"]
 	}
 }

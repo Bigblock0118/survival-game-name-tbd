@@ -1,19 +1,24 @@
 extends RefCounted
 ## Smoke checks for the start of copper working (M8, asked for by Block,
 ## 2026-12-18): placer copper in stream beds traced upstream (Panning.
-## richness), panning with the panning dish, the plank sluice, native copper
+## richness), panning with the panning dish, native copper
 ## freed from copper ore rock, and the charcoal clamp on a woodpile
 ## (Charcoal). Own file so parallel branches don't collide in smoke_test.gd;
 ## run from there with `t` = the smoke test.
 
 
 static func run(t, site: Vector3i) -> void:
-	print("-- Copper working: placer copper, panning, the sluice, the charcoal clamp")
+	print("-- Copper working: placer copper, panning, the charcoal clamp")
 	var a: GameAuthority = t.authority
 	var w: VoxelWorld = t.world
 	var saved_pos: Vector3 = a.players[1]["pos"]
 	a.survival_frozen = true
 	t.check(GameData.item("native_copper").get("quarried", {}).get("from", "") == "copper_ore", "breaking copper ore can free a native copper nugget (Block)")
+	var flat := func(_look: Array) -> Material: return StandardMaterial3D.new()
+	var hm := HeldModels.build(Panning.ITEM, flat)
+	t.check(hm != null and hm.get_child_count() > 0, "the panning dish has a held model")
+	if hm != null:
+		hm.free()
 
 	# Placer copper: stream beds downstream of copper ore hold colour, most
 	# stream beds hold little or none, and still ponds less than running water.
@@ -63,36 +68,6 @@ static func run(t, site: Vector3i) -> void:
 	var nug := Panning.roll(1.0, 0.0, 1.0, RandomNumberGenerator.new())
 	t.check(nug == Vector2i(0, 1), "a nugget is rolled with chance nugget x richness")
 
-	# The sluice: set in running water, fed gravel, washes it over game hours.
-	t._clear_inv()
-	a.give(1, Sluices.ITEM, 1)
-	a.give(1, "gravel", 6)
-	t._select(Sluices.ITEM)
-	var spot := _bed_spot(w, rich.x, rich.y)
-	t._stand(Vector3(rich.x + 0.5, spot.y * 0.5 + 0.5, rich.y + 0.5))
-	res = a.request_place(1, "", _water_target(spot))
-	var sid := int(res.get("id", -1))
-	t.check(res.get("ok", false) and a.entities.get_entity(sid).get("type", "") == Sluices.TYPE and a.count_item(1, Sluices.ITEM) == 0,
-		"the plank sluice is set in the stream (%s)" % res.get("reason", ""))
-	if sid >= 0:
-		t._select("gravel")
-		for k in 6:
-			a.request_place(1, "", {"kind": "entity", "id": sid})
-		var se := a.entities.get_entity(sid)
-		t.check(int(se["loads"]) == 6 and a.count_item(1, "gravel") == 0, "gravel is shovelled into the sluice (6 loads)")
-		res = a.request_interact(1, {"kind": "entity", "id": sid})
-		t.check(not res.get("ok", true), "nothing to take while the loads still wash")
-		a.cure_now()
-		a.clock.hours += 4.0
-		a.cure_now()
-		se = a.entities.get_entity(sid)
-		t.check(int(se["loads"]) == 0 and int(se["grains"]) > 0, "the current washes the loads over game hours, leaving grains behind the riffles (%d)" % int(se["grains"]))
-		var before := a.count_item(1, "malachite_grains")
-		res = a.request_interact(1, {"kind": "entity", "id": sid})
-		t.check(res.get("ok", false) and a.count_item(1, "malachite_grains") > before, "E takes the catch out of the sluice")
-		res = a.request_interact(1, {"kind": "entity", "id": sid})
-		t.check(res.get("ok", false) and a.entities.get_entity(sid).is_empty() and a.count_item(1, Sluices.ITEM) == 1, "an empty sluice comes back up with E")
-
 	# The charcoal clamp: a woodpile covered with earth, lit, charred, opened.
 	t.check(site != Vector3i(-1, -1, -1), "found a flat site for the charcoal clamp")
 	if site == Vector3i(-1, -1, -1):
@@ -116,9 +91,6 @@ static func run(t, site: Vector3i) -> void:
 	t.check(need_loads >= 2 and not Charcoal.in_pit(a, pile), "a pile on open ground needs %d loads of earth" % need_loads)
 	a.give(1, "dirt", need_loads + 1)
 	a.give_stack(1, _ember(a))
-	t._select("smouldering_amadou")
-	res = a.request_place(1, "", {"kind": "entity", "id": pid})
-	t.check(not res.get("ok", true) and not Charcoal.lit(pile), "an uncovered pile won't be lit as a clamp")
 	t._select("dirt")
 	for k in need_loads:
 		res = a.request_place(1, "", {"kind": "entity", "id": pid})
@@ -138,6 +110,7 @@ static func run(t, site: Vector3i) -> void:
 	t.check(hrs > 12.0 and hrs < 60.0, "it chars for a day or two of game time (%.0f h)" % hrs)
 	res = a.request_interact(1, {"kind": "entity", "id": pid})
 	t.check(not res.get("ok", true) and Charcoal.lit(pile), "a charring clamp can't be opened")
+	a.cure_now()
 	a.clock.hours += hrs + 1.0
 	a.cure_now()
 	t.check(bool(pile.get("charred", false)) and not Charcoal.can_open(a, pile), "once charred it still has to cool")
@@ -153,6 +126,26 @@ static func run(t, site: Vector3i) -> void:
 	var pine := {"pos": Vector3(site) + Vector3(0.5, 1, 0.5), "stacks": [_wood("firewood", "pine", "green", 10)]}
 	var yo := Charcoal.yield_of(a, oak)
 	var yp := Charcoal.yield_of(a, pine)
+	# Made wrong: lit with too little earth, a clamp burns away to ash.
+	t._clear_inv()
+	a.give_stack(1, _wood("firewood", "oak", "seasoned", 12))
+	t._select("firewood")
+	var bad := int(a.request_place(1, "", t._top_target(site)).get("id", -1))
+	for k in 11:
+		a.request_place(1, "", {"kind": "entity", "id": bad})
+	a.give(1, "dirt", 1)
+	t._select("dirt")
+	a.request_place(1, "", {"kind": "entity", "id": bad})
+	a.give_stack(1, _ember(a))
+	t._select("smouldering_amadou")
+	res = a.request_place(1, "", {"kind": "entity", "id": bad})
+	var bp := a.entities.get_entity(bad)
+	t.check(res.get("ok", false) and bool(bp.get("thin", false)), "a clamp lit with too little earth is marked as burning through")
+	a.cure_now()
+	a.clock.hours += float(bp["char_h"]) + float(Charcoal.cfg()["cool_h"]) + 1.0
+	a.cure_now()
+	res = a.request_interact(1, {"kind": "entity", "id": bad})
+	t.check(res.get("failed", false) and a.count_item(1, "charcoal") == 0 and a.count_item(1, "wood_ash") > 0, "and it opens into wood ash, no charcoal: it fails only when made wrong")
 	t.check(int(yp[0]) < int(yo[0]) and float(yp[1]) < float(yo[1]) and Charcoal.char_hours(pine) > Charcoal.char_hours(oak),
 		"green pine gives less, poorer charcoal, slower, than seasoned oak (%d q%d vs %d q%d)" % [int(yp[0]), roundi(float(yp[1])), int(yo[0]), roundi(float(yo[1]))])
 	a.players[1]["pos"] = saved_pos

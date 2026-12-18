@@ -713,7 +713,7 @@ func _on_changed(id: int) -> void:
 		_index(id, e)
 	elif _nodes.has(id) and Haulers.is_hauler(e) and _hauler_look.get(id, -1) == int(Storage.used(e) > 0):
 		return   # a dragged hauler only moved: _process eases it along
-	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive", "sluice"]:
+	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive"]:
 		_nodes[id].queue_free()
 		_nodes.erase(id)
 		_spawn_node(e, false)
@@ -968,8 +968,6 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 		"woodpile":
 			_woodpile_mesh(e, root, mat)
 			_clamp_mesh(e, root)
-		"sluice":
-			_sluice_mesh(e, root, mat)
 		"vessel":
 			wood = _vessel_mesh(e, root, mi, mat)
 		"rack":
@@ -1128,43 +1126,6 @@ func _clamp_mesh(e: Dictionary, root: Node3D) -> void:
 		var sp := FireModels.smoke(0.8, float(int(e.get("id", 0)) % 97))
 		sp.position.y = Woodpiles.height(e) + 0.1
 		root.add_child(sp)
-
-
-## A plank sluice in a stream: a trough of three boards, head into the
-## current, with stick riffles across the bottom and gravel behind them
-## while it washes.
-func _sluice_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
-	mat.albedo_color = Color(0.5, 0.4, 0.28)
-	var f: Array = e.get("facing", [0.0, 1.0])
-	root.rotation.y = atan2(float(f[0]), float(f[1]))
-	var wm := _surf("surface.wood", Color(0.62, 0.5, 0.34), Color(0.9, 0.86, 0.8))
-	var boards := [[Vector3(0, 0.06, 0), Vector3(0.36, 0.03, 1.2)], [Vector3(-0.19, 0.14, 0), Vector3(0.03, 0.2, 1.2)],
-		[Vector3(0.19, 0.14, 0), Vector3(0.03, 0.2, 1.2)], [Vector3(0, 0.16, -0.58), Vector3(0.36, 0.2, 0.03)]]
-	for b in boards:
-		var m := MeshInstance3D.new()
-		var bx := BoxMesh.new()
-		bx.size = b[1]
-		m.mesh = bx
-		m.position = b[0]
-		m.material_override = wm
-		root.add_child(m)
-	var bark := _surf("bark.birch", Color(0.45, 0.36, 0.26), Color.WHITE, 2.0)
-	for k in 4:
-		var r := MeshInstance3D.new()
-		var rb := BoxMesh.new()
-		rb.size = Vector3(0.34, 0.025, 0.025)
-		r.mesh = rb
-		r.position = Vector3(0, 0.09, -0.3 + k * 0.22)
-		r.material_override = bark
-		root.add_child(r)
-	if int(e.get("loads", 0)) > 0 or int(e.get("grains", 0)) > 0:
-		var g := MeshInstance3D.new()
-		var gb := BoxMesh.new()
-		gb.size = Vector3(0.33, 0.03, 0.5)
-		g.mesh = gb
-		g.position = Vector3(0, 0.09, -0.25)
-		g.material_override = _surf("surface.stone", Color(0.5, 0.48, 0.44), Color(0.75, 0.73, 0.7))
-		root.add_child(g)
 
 
 ## A bark tub set down on the ground: pale bark walls, the water surface

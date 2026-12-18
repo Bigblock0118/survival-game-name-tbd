@@ -853,16 +853,6 @@
 				"........",
 				"........"]},
 
-		"plank_sluice": {"name": "Plank sluice (4 planks, 4 sticks, 2 cordage)", "input": "plank", "output": "plank_sluice", "count": 1,
-			"kind": "steps", "tool": "",
-			"stages": [
-				{"verb": "Pierce lashing holes along the board edges", "tool": "carve", "hits": 6, "seconds": 0.6, "uses": {"plank": 2}},
-				{"verb": "Lash a bottom board between two side boards into a trough", "tool": "", "hits": 6, "seconds": 1.0, "uses": {"cordage": 2}},
-				{"verb": "Lash sticks across the bottom as riffles", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"stick": 4}},
-				{"verb": "Fit a splash board at the head", "tool": "", "hits": 2, "seconds": 1.0, "uses": {"plank": 1}}],
-			"surfaces": {"wood": 1.0, "stone": 1.0, "ground": 1.0},
-			"parts": [{"from": "input"}, {"from": "cordage"}]},
-
 		"plank_box": {"name": "Split-plank box (6 planks, 4 cordage)", "input": "plank", "output": "plank_box", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [

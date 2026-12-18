@@ -437,10 +437,8 @@ static func cure_entity(a: GameAuthority, id: int, e: Dictionary, hours: float) 
 			if Husbandry.is_kept(e):
 				Husbandry.step(a, id, e)
 		"woodpile":
-			if Woodpiles.cure(e, hours) or Charcoal.step(a, e):
-				a.entities.changed(id)
-		Sluices.TYPE:
-			if Sluices.step(a, id, e, hours):
+			var charred := Charcoal.step(a, e)
+			if Woodpiles.cure(e, hours) or charred:
 				a.entities.changed(id)
 		"mortar":
 			Mortars.step_food(a, e, hours, a.clock.hours)

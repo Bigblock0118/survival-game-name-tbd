@@ -246,8 +246,8 @@ static func maps_cfg(section: String) -> Variant:
 	return _db()["maps"].get(section, {})
 
 
-## A section of data/metal.json (copper working: "placer", "panning",
-## "sluice"), or {}.
+## A section of data/metal.json (copper working: "placer", "panning"),
+## or {}.
 static func metal_cfg(section: String) -> Dictionary:
 	return _db().get("metal", {}).get(section, {})
 
@@ -257,7 +257,7 @@ static func metal_cfg(section: String) -> Dictionary:
 static func _validate_metal(db: Dictionary, errors: Array[String]) -> void:
 	var mt: Dictionary = db.get("metal", {})
 	var items: Dictionary = db.get("items", {})
-	for sec in ["placer", "panning", "sluice"]:
+	for sec in ["placer", "panning"]:
 		if not mt.has(sec):
 			errors.append("metal.json: no %s section" % sec)
 	for b in mt.get("panning", {}).get("beds", []):
@@ -268,9 +268,6 @@ static func _validate_metal(db: Dictionary, errors: Array[String]) -> void:
 		if float(r.get("min", -1.0)) >= last or str(r.get("text", "")) == "":
 			errors.append("metal.json panning readings: need text, from the richest down")
 		last = float(r.get("min", -1.0))
-	for f in mt.get("sluice", {}).get("feed", []):
-		if not items.has(f):
-			errors.append("metal.json sluice feed %s: not an item" % f)
 	var cl: Dictionary = db.get("fire", {}).get("charcoal_clamp", {})
 	for f in cl.get("cover_items", {}):
 		if not items.has(f) or int(cl["cover_items"][f]) < 1:

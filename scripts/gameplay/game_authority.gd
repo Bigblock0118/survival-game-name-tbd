@@ -585,8 +585,6 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					if not clamp.is_empty():
 						return clamp
 					return Woodpiles.interact(self, pid, int(target["id"]), e)
-				Sluices.TYPE:
-					return Sluices.interact(self, pid, int(target["id"]), e)
 				"vessel":
 					return HotStones.interact(self, pid, int(target["id"]), e)
 				"rack":
@@ -679,8 +677,6 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 			if Charcoal.wants(item, fe):
 				return Charcoal.use(self, pid, int(target["id"]), fe, addr)
 			return Woodpiles.add(self, pid, int(target["id"]), fe, addr)
-		if fe.get("type", "") == Sluices.TYPE:
-			return Sluices.add(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "vessel":
 			if WaterContainers.holds_water(item) and not HotStones.is_vessel_item(item):
 				return HotStones.pour(self, pid, int(target["id"]), fe, addr)
@@ -717,8 +713,6 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return HotStones.set_down(self, pid, addr, target)
 	if Panning.wants(item, target):
 		return Panning.use(self, pid, addr, target)
-	if Sluices.is_sluice_item(item):
-		return Sluices.set_in_stream(self, pid, addr, target)
 	if WaterContainers.holds_water(item):
 		if target.get("kind", "") == "water":
 			if HotStones.is_vessel_item(item) and WaterContainers.water_l(st) >= WaterContainers.capacity(item) - 0.001:
