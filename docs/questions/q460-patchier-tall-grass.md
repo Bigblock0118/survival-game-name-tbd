@@ -22,3 +22,5 @@ Raised by patchier tall grass (2026-12-18):
      Needs both developers (changes Block's 2026-12-18 direction); built as (a) until then.
      **Block chose (c) (2026-12-18, on a card):** nearly full clumps kept closer to the centre.
      Kyle asked for (b); once Kyle agrees to (c), it is a data change in `data/plants.json` "tall_grass" (`fill_min` 0.85, `fill_jitter` 0.1) plus the clump-size checks.
+     **Decided by both (2026-12-18): (b), Kyle's choice.** Block agreed to Kyle's full-size, centred clumps on every grass block, so grass reaches its neighbours and the patchiness comes only from bare blocks.
+     Built: `data/plants.json` "tall_grass" `fill_min` 1.0 and `fill_jitter` 0, with the clump checks in `tests/smoke_grass_scatter.gd` updated.
