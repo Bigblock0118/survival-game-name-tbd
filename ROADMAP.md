@@ -1477,7 +1477,7 @@ Raised by building Block's 2026-12-18 liquids, sap, paint and weir answers (bran
 450. **Broth keeping:** answered by Block (2026-12-18): **(b), broth sours after a game day or two unless boiled again,** like food. Not built yet: broth still keeps forever in a container (needs code).
 451. **Rendered fat setting:** answered by Block (2026-12-18): **(b), it sets back into tallow pieces once cool, unless kept warm by a fire.** Not built yet: rendered fat still stays liquid in its container (needs code).
 452. **Seeing tints:** answered by Block (2026-12-18): **yes, draw tints** on worn clothing and held tools (and hides), on the restyled player model, not only in the name. Not built yet (needs code).
-453. **Sap's window:** first draft runs sap from 12 days before spring to day 16 (about four weeks round the thaw). A new game starts on day 8 of spring, so the first year has only about a week of sap. Options: (a) keep; (b) the whole of spring's first month in the first year only; (c) shift the window later. Recommended: (a). Open.
+453. **Sap's window:** first draft runs sap from 12 days before spring to day 16 (about four weeks round the thaw). A new game starts on day 8 of spring, so the first year has only about a week of sap. Options: (a) keep; (b) the whole of spring's first month in the first year only; (c) shift the window later. Answered by Block (2026-12-18): **(a), keep the window** as built, so the first year has about a week of sap.
 454. **Painted maps:** paint is one more marking tool (a daub each update). Options: (a) leave it; (b) painted marks on the birch bark map fade half as fast; (c) marks drawn in the paint's colour on the map. Recommended: (b). Open.
 
 Raised by the M5 wattle fish weir:
