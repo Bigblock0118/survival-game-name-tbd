@@ -30,6 +30,9 @@ var _sweep: Array = []
 var _sweep_i := 0
 var _player_hash := {}   # pid -> hash last sent
 var _state_hash := {}    # key -> hash last sent
+var _animal_hash := {}   # animal id -> hash of all but its pos and yaw, last seen by note_animals()
+const FAST_ANIMALS := 40      # animals a fast packet (24 bytes each), under the MTU
+const FAST_ANIMAL_M := 256.0  # animals sent to a player only within this
 var _state_next := {}    # key -> msec of the next check
 var running := false
 
@@ -72,6 +75,7 @@ func stop() -> void:
 ## load the host sends every client a fresh snapshot instead of a delta).
 func rebase() -> void:
 	_hash.clear()
+	_animal_hash.clear()
 	_dirty.clear()
 	_removed.clear()
 	for id in entities.entities:
@@ -107,6 +111,7 @@ func _on_changed(id: int) -> void:
 func _on_removed(id: int) -> void:
 	_dirty.erase(id)
 	_hash.erase(id)
+	_animal_hash.erase(id)
 	_removed[id] = true
 
 
@@ -198,14 +203,54 @@ func _sweep_slice() -> void:
 	_sweep_i = end
 
 
+## Once a fast tick, before `fast`: an animal whose state changed apart from
+## where it is and faces is sent whole, reliably, with the next delta.
+func note_animals() -> void:
+	for e in entities.typed("animal"):
+		var id := int(e["id"])
+		var lite: Dictionary = e.duplicate()
+		lite.erase("pos")
+		lite.erase("yaw")
+		var h := lite.hash()
+		if int(_animal_hash.get(id, 0)) != h:
+			if _animal_hash.has(id):
+				_dirty[id] = true
+			_animal_hash[id] = h
+
+
 ## The fast, unreliable part sent every net tick: where each player stands
-## and faces, every animal, and the clock.
-func fast() -> Dictionary:
+## and faces, the clock, and where the animals near `pid` are and face.
+## Packets: the first carries players and the clock; animals go as packed
+## ids and [x, y, z, yaw] floats, at most FAST_ANIMALS a packet, so no
+## packet is split over the network's MTU (whole animal dictionaries for
+## every animal in the world went over it). Any other change to an animal
+## (state, health, goal...) goes reliably as an entity delta (`_dirty`).
+func fast(pid: int = -1) -> Array:
 	var moves := {}
-	for pid in authority.players:
-		var p: Dictionary = authority.players[pid]
-		moves[pid] = [p["pos"], float(p.get("yaw", 0.0))]
-	return {"moves": moves, "animals": entities.typed("animal"), "hours": clock.hours, "scale": clock.time_scale}
+	for p_id in authority.players:
+		var p: Dictionary = authority.players[p_id]
+		moves[p_id] = [p["pos"], float(p.get("yaw", 0.0))]
+	var near: Vector3 = authority.players[pid]["pos"] if authority.players.has(pid) else Vector3.INF
+	var ids := PackedInt64Array()
+	var pos := PackedFloat32Array()
+	for e in entities.typed("animal"):
+		var id := int(e["id"])
+		var ep: Vector3 = e["pos"]
+		if near != Vector3.INF and Vector2(ep.x - near.x, ep.z - near.z).length() > FAST_ANIMAL_M:
+			continue
+		ids.append(id)
+		pos.append_array([ep.x, ep.y, ep.z, float(e.get("yaw", 0.0))])
+	var out: Array = [{"moves": moves, "hours": clock.hours, "scale": clock.time_scale}]
+	var i := 0
+	while i < ids.size():
+		var n := mini(FAST_ANIMALS, ids.size() - i)
+		var d: Dictionary = out[out.size() - 1] if i == 0 else {}
+		d["a_id"] = ids.slice(i, i + n)
+		d["a_pos"] = pos.slice(i * 4, (i + n) * 4)
+		if i > 0:
+			out.append(d)
+		i += n
+	return out
 
 
 # --------------------------------------------------------------------------
@@ -261,12 +306,15 @@ static func apply_fast(d: Dictionary, entities: EntityManager, authority: GameAu
 			continue
 		authority.players[pid]["pos"] = moves[pid][0]
 		authority.players[pid]["yaw"] = moves[pid][1]
-	for a in d.get("animals", []):
-		var e: Dictionary = entities.get_entity(int(a["id"]))
+	var ids: PackedInt64Array = d.get("a_id", PackedInt64Array())
+	var pos: PackedFloat32Array = d.get("a_pos", PackedFloat32Array())
+	for i in mini(ids.size(), pos.size() / 4):
+		var e: Dictionary = entities.get_entity(int(ids[i]))
 		if e.is_empty():
 			continue   # added (reliably) with the next delta
-		e.merge(a, true)
-		entities.moved(int(a["id"]))
+		e["pos"] = Vector3(pos[i * 4], pos[i * 4 + 1], pos[i * 4 + 2])
+		e["yaw"] = pos[i * 4 + 3]
+		entities.moved(int(ids[i]))
 	if d.has("hours"):
 		# Never step back more than a moment: the client's clock runs too.
 		var h := float(d["hours"])
