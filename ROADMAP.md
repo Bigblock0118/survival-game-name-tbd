@@ -37,6 +37,8 @@ The plan for how tools grow from the first stick to iron. Stages 0 to 2 are the 
 
 **Decided by Block:** sharp flakes stay as built. They are struck from a chert nodule with a hammerstone; there are no naturally sharp stones to pick up. Striking a flake is quick and teaches knapping in the first hour.
 
+**Decided by Block (2026-12-18):** the player sees chert as a **chert stone**, not a "chert nodule": a plain, common name. Only the shown text changed (item name, field guide, hints, messages); the item ID stays `chert_nodule`, so saves, recipes and tests keep working.
+
 **Decided by Block:** hammers keep the plan, plus cold-hammering. Stage 3 (early copper, M8) has no metal hammers: stone and wooden hammers do the work, the hammerstone for metal and wooden mallets for woodwork and driving chisels. Casting comes first. New in Stage 3 is cold-hammering: copper edges can be hardened or shaped by hammering them with a hammerstone. Metal hammers, and real forging, still come with bronze (Stage 4).
 
 ### Stage 0: Improvised (from the start, quality up to 40)
