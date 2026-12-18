@@ -76,5 +76,48 @@
 		"fall_r": 1,
 		"hurt": 35.0,
 		"frame": {"ref_span_m": 8.0, "fwd_min": 2, "fwd_max": 8, "side_min": 1, "side_max": 4}
+	},
+
+	"_cold_work_about": "Cold-hammering native copper (Block, question 289, and his rule that over-hammering makes copper brittle until it is annealed; ColdWork). Every hammer blow on a stage with work: true adds 1; annealing in a fire sets it back to 0. When the piece is finished, the blows since the last anneal give the copper's condition (materials.json metal): fewer than hardened_from leaves it soft (annealed, or native if never heated), up to brittle_over work-hardens it, more makes it brittle. A tool keeps its count, so re-edging without annealing adds up; re-edging a brittle edge also costs brittle_loss of its quality.",
+	"cold_work": {
+		"hardened_from": 3,
+		"brittle_over": 9,
+		"brittle_loss": 0.12
+	},
+
+	"_smelting_about": "Crucible smelting and casting (M9; Block: one step, malachite melts straight down to pourable copper, question 651; malachite grains, picked ore and native copper go in, crushed ore must be washed first, question 653; copper needs no added air, bellows only speed it, question 650). Right-click a fired crucible onto a fire to set it in, then right-click charge items onto the fire (charge: the copper each piece gives, kg: malachite is about 55% copper, 80% recovered; picked ore about 30%; native copper nearly all); the copper of the charge and what is already melted may come to the crucible's holds_kg (Block, question 631: 2.5 kg). The crucible's heat moves toward the fire's: burning wood reaches wood_c, burning charcoal charcoal_c (mixed by the fire's charcoal share), embers embers_c, out ambient_c; a bellows pump adds blast_c for pump_h game hours and the heat follows over blast_tau_h instead of tau_h, and burns the fuel blast_burn times as fast. At melt_c and above, each charge piece smelts over smelt_h (ore only on a bed of charcoal: the fire's charcoal share at least reduce_coal) into the pool of partly smelted charge; every lot_kg the pool reaches runs together into lot_kg of molten copper (Block, question 631: copper comes in 0.5 kg lots, so a pour never leaves an odd, unusable amount); the copper is molten while the crucible stays at melt_c. Hold a mould and right-click the fire to pour: the mould's kg of copper makes its casting, of quality between the copper's and the mould's (mould_share). A clay mould cracks with clay_crack chance each pour; every pour wears a mould 1. E lifts the crucible out once it has cooled below lift_c; copper left in it goes with it and melts again next time.",
+	"smelting": {
+		"charge": {"malachite_grains": 0.01, "picked_ore": 0.075, "native_copper": 0.03},
+		"lot_kg": 0.5,
+		"refuse": {
+			"crushed_ore": "Crushed ore is mostly rock: wash it into malachite grains in a pan or a sluice first.",
+			"copper_ore": "Crush it on a stone and pick out the green ore first."
+		},
+		"reduce_coal": 0.6,
+		"melt_c": 1085.0,
+		"smelt_h": 0.75,
+		"wood_c": 900.0,
+		"charcoal_c": 1150.0,
+		"embers_c": 750.0,
+		"ambient_c": 20.0,
+		"blast_c": 220.0,
+		"tau_h": 1.2,
+		"blast_tau_h": 0.35,
+		"pump_h": 0.08,
+		"blast_burn": 2.0,
+		"lift_c": 200.0,
+		"mould_share": 0.4,
+		"clay_crack": 0.15,
+		"_crack_about": "Each time a crucible first comes up to melting heat after it is set in a fire it may crack (Block, question 632: a soft-fired crucible works but cracks more often than a hard-fired one): crack.soft for one fired cool (fire_soft), crack.hard for one fired hot (fire_hard), crack.normal otherwise. A cracked crucible spills what it holds into the ashes and breaks into sherds.",
+		"crack": {"soft": 0.2, "normal": 0.06, "hard": 0.03},
+		"glow": [
+			{"min": 1085, "text": "glowing yellow-white"},
+			{"min": 900, "text": "glowing bright orange"},
+			{"min": 750, "text": "glowing cherry red"},
+			{"min": 550, "text": "glowing dull red"},
+			{"min": 200, "text": "too hot to touch, but not glowing"},
+			{"min": -100, "text": "cool"}
+		]
 	}
 }
+

@@ -18,6 +18,6 @@ Raised by mining and crushing (M8, 2026-12-18). Answered questions stay, marked 
 604. **Taking a frame down:** answered by Block (2026-12-18, on a card): **(b) taking a beam down checks the roof it held.**
      When a beam run is taken down or falls, the roof over the space it could hold is checked again, so a wide roof creaks and falls after the warning.
      Built (first draft, `Mining.after_frame_gone`, called from `Beams._remove_run`, same branch).
-605. **Picked ore and smelting (M9):** answered by Block (2026-12-18, on a card in the smelting work, recorded there as question 653): **(b) with native copper melted.**
-     Malachite grains and picked ore smelt, native copper melts, and crushed ore must be washed first.
-     Smelting itself is M9 (not built here).
+605. **Picked ore and smelting (M9):** answered by Block (2026-12-18, on a card, as question 653): **malachite and native copper.**
+     Malachite grains and picked ore smelt, native copper melts down too, and crushed ore must be washed first.
+     Built (first draft, `Smelting`, branch `claude/project-thread-al5pth`).
