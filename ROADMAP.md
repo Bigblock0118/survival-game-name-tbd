@@ -1530,7 +1530,7 @@ Raised by seasons and weather (`claude/project-thread-obp08i`):
 202. **Winter look:** answered by Block (2026-12-18): **new art now:** winter stages (dead stalks, bare branches) and autumn leaf colour, shown to Block as previews first. Not built yet.
 203. **Local weather:** answered by Block (2026-12-18): **yes, with latitude climates:** fronts move across the map and hills get more rain. Not built yet.
 204. **Rain-shedding clothing:** answered by Block (2026-12-18): **all three:** a woven grass or reed rain cape, a birch bark rain cape and oiled leather, from early to later, each with its art. **Built (first draft, branch `claude/project-thread-u1gq4v-rain-gear`):** see "Rain gear" under seasons and weather; question 410 asks whether capes go over the fur cloak.
-205. **Crops and seasons:** answered by Block (2026-12-18): **winter grains wait:** einkorn and barley sown in autumn sit through winter and ripen early next summer; other crops die in frost. Not built yet.
+205. **Crops and seasons:** answered by Block (2026-12-18): **winter grains wait:** einkorn and barley sown in autumn sit through winter and ripen early next summer; other crops die in frost. **Built (first draft, branch `claude/project-thread-u1gq4v-winter-grain`):** see "Winter grains" under farming seasons.
 
 Raised by the farming art pack:
 
