@@ -23,4 +23,5 @@ Raised by fireclay and the crucible (2026-12-18), all answered by Block (2026-12
      Options: (a) only the crucible until M9; (b) also let fireclay make a fireproof pot that lasts longer over flames; (c) also fireclay bricks for a hearth or kiln (with the updraft kiln suggestion, question 331).
      Recommended: (a).
      **Answered by Block (2026-12-18): (c), also fireclay bricks for a hearth or kiln** (with the updraft kiln suggestion, question 331).
+     Block then added (2026-12-18): **a fireclay cooking pot as well** (option (b), a pot that lasts longer over flames).
      Not built yet (needs code and art).
