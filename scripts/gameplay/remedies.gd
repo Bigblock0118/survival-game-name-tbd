@@ -7,7 +7,9 @@ extends RefCounted
 ## resting: quick leaf poultices give a little over a game minute (1-2 real
 ## seconds), slow dressings and salves give more over 10-30 game minutes
 ## (30 s to 1 min; Block); chewed willow bark eases the Unwell and Sick
-## penalties for some hours; swallowed charcoal settles an upset stomach.
+## penalties for some hours, and willow bark tea (the bark boiled in a pot or
+## tub) for longer, with a drink of water (Block, question 271); swallowed
+## charcoal settles an upset stomach.
 ##
 ## State lives in the player's vitals: "mend" (health still to come),
 ## "mend_rate" (health per game hour), "eased_h" (pain eased for this many
@@ -48,6 +50,8 @@ static func refusal(v: Dictionary, item_id: String) -> String:
 		return ""
 	if float(r.get("eases_h", 0.0)) > 0.0 and not Survival.health_stage(v).is_empty():
 		return ""
+	if float(r.get("water", 0.0)) > 0.0 and float(v.get("water", 100.0)) < 99.5:
+		return ""   # a tea is a drink too
 	if float(r.get("heal", 0.0)) > 0.0:
 		if Survival.health(v) + mend_left(v) >= 99.5:
 			return "You're not hurt." if mend_left(v) <= 0.0 else "You're already mending: what you've used will do."
@@ -85,6 +89,9 @@ static func use(v: Dictionary, item_id: String, quality := 50.0) -> String:
 	if ease > 0.0:
 		v["eased_h"] = maxf(float(v.get("eased_h", 0.0)), ease)
 		parts.append("the aches ease for a while")
+	var drink := float(r.get("water", 0.0))
+	if drink > 0.0:
+		v["water"] = minf(100.0, float(v.get("water", 0.0)) + drink)
 	var settle := float(r.get("settles_h", 0.0))
 	if settle > 0.0 and UnsafeWater.is_ill(v):
 		v["gut_h"] = minf(float(v["gut_h"]), settle)
@@ -149,6 +156,8 @@ static func describe(item_id: String) -> PackedStringArray:
 		lines.append("Remedy: gives back about %d health over %s (better made, a little more)" % [roundi(float(r["heal"])), real_span(float(r.get("minutes", 1.0)))])
 	if float(r.get("eases_h", 0.0)) > 0.0:
 		lines.append("Remedy: eases the Unwell and Sick aches for %d game hours" % roundi(float(r["eases_h"])))
+	if float(r.get("water", 0.0)) > 0.0:
+		lines.append("Also a drink: water +%d" % roundi(float(r["water"])))
 	if float(r.get("settles_h", 0.0)) > 0.0:
 		lines.append("Remedy: settles an upset stomach within %d game hour%s" % [roundi(float(r["settles_h"])), "" if roundi(float(r["settles_h"])) == 1 else "s"])
 	lines.append("Right-click it on the hotbar to use one" if float(r.get("heal", 0.0)) > 0.0 or float(r.get("eases_h", 0.0)) > 0.0

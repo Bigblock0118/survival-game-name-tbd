@@ -941,7 +941,7 @@ Asked for by Block (2026-12-17). Block chose hands-on coiling rows for shaping a
 ## Also in this build: early healing remedies (first draft)
 
 - **Remedies only** (Block's choice): no new injuries; remedies give health back faster than resting, used with a right-click like food. Quick leaves heal a little in 1 to 2 seconds, dressings and salves more over 30 seconds to a minute (Block).
-- **Yarrow** (meadow) and **broadleaf plantain** (damp grass near water) are new wild plants with their own stage sprites (generator `healing_herbs.py`); their leaves are quick poultices. A **moss dressing** (sphagnum and cordage) and a **resin salve** (spruce resin and fat by a fire) are the slow, stronger remedies. **Willow bark** comes with every willow cut and eases the Unwell and Sick penalties for a while. **Charcoal powder** settles an upset stomach.
+- **Yarrow** (meadow) and **broadleaf plantain** (damp grass near water) are new wild plants with their own stage sprites (generator `healing_herbs.py`); their leaves are quick poultices. A **moss dressing** (sphagnum and cordage) and a **resin salve** (spruce resin and fat by a fire) are the slow, stronger remedies. **Willow bark** comes with every willow cut and eases the Unwell and Sick penalties for a while. Boiled in a pot or tub it makes **willow bark tea**, which eases them twice as long and is a drink (Block). **Charcoal powder** settles an upset stomach.
 - HUD badges "Mending" and "Aches eased", a "Remedies" group in the F6 list, and a "Healing remedies" field guide page.
 - Save version 30 (new generated plants can shift generated entity ids). Tests: new `tests/smoke_remedies.gd`.
 

@@ -91,6 +91,19 @@ static func run(t) -> void:
 	t.check(not Remedies.eased(v) and evs.any(func(e): return e.get("kind", "") == "eased"), "the willow bark wears off and says so")
 	v["health"] = 100.0
 	t.check(Remedies.refusal(v, "willow_bark") != "", "a healthy player has nothing to ease")
+	# Willow bark tea (Block, question 271): the bark boiled in a pot or tub.
+	t.check(str(GameData.item("willow_bark").get("boils_into", "")) == "willow_tea" and BlockTextures.icon("willow_tea") != null,
+		"willow bark boils into willow bark tea, which has an icon")
+	v["health"] = 30.0
+	v["water"] = 50.0
+	Remedies.use(v, "willow_tea")
+	t.check(float(v["eased_h"]) > float(GameData.item("willow_bark")["remedy"]["eases_h"]) and float(v["water"]) > 50.0,
+		"the tea eases the aches for longer than chewed bark (%.0f h) and is a drink" % float(v["eased_h"]))
+	v["health"] = 100.0
+	v.erase("eased_h")
+	t.check(Remedies.refusal(v, "willow_tea") == "", "a thirsty player can drink the tea even when well")
+	v["water"] = 100.0
+	t.check(Remedies.refusal(v, "willow_tea") != "", "a well, watered player has no use for the tea")
 
 	# Charcoal settles an upset stomach, and is laid to craft otherwise.
 	t.check(not Remedies.wants(v, "charcoal_powder"), "with a settled stomach, charcoal powder isn't swallowed")
