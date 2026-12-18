@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dn1kmu0dnl6b4"
+path="res://.godot/imported/player_fur.png-e7b811095db33536d448491fa6ed5c6a.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/player_fur.png"
+dest_files=["res://.godot/imported/player_fur.png-e7b811095db33536d448491fa6ed5c6a.image"]
+
+[params]
+
