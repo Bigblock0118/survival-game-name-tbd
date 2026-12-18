@@ -10,8 +10,9 @@ extends RefCounted
 ## across the piece like the icon. Look only. Main thread.
 
 const FILE := "res://assets/models/voxel_items.json"
-## Voxel stand-ins of smooth pack models (question 580), from
-## tools/art/voxelize_models.gd: id -> {"v": cell m, "o": origin, "c": cells}.
+## Cell models (question 580): the pack tools hand-built in Block's sheet 12
+## voxel style by the art generator's tools_voxel.py, in the pack model's
+## frame: id -> {"v": cell m, "o": origin, "c": cells, "lie", "src"}.
 const VOXELIZED := "res://assets/models/voxelized.json"
 ## Prefix of the ground-item model paths EntityViews draws through these.
 const PATH := "voxel:"
@@ -19,6 +20,7 @@ const META := "survival_voxel_items"
 const SHADER := "res://scripts/entities/voxel_pixel.gdshader"
 ## Icon colours are drawn lit; in the world the sun adds its own light.
 const SEEN := 0.66
+
 
 
 static func _cache() -> Dictionary:
@@ -59,9 +61,35 @@ static func ids() -> Array:
 
 ## The boxes of item_id's model (see the header), or [] when it has none.
 static func boxes(item_id: String) -> Array:
-	if not has_model(item_id):
-		return []
-	return (_cache()["boxes"] as Dictionary)[item_id]
+	return (_cache()["boxes"] as Dictionary).get(item_id, [])
+
+
+## How far to lift a voxelized standing model (a pack tool, head up +Y) once
+## it is turned to lie flat on the ground, or -1 when it isn't one.
+static func lie(item_id: String) -> float:
+	if not is_voxelized(item_id):
+		return -1.0
+	return float(((_cache()["cells"] as Dictionary)[item_id] as Dictionary).get("lie", -1.0))
+
+
+## The pack model file (under res://assets/models/) a stand-in was made from.
+static func source(item_id: String) -> String:
+	if not is_voxelized(item_id):
+		return ""
+	return str(((_cache()["cells"] as Dictionary)[item_id] as Dictionary).get("src", ""))
+
+
+## A node drawing key's voxel stand-in in its pack model's frame, for the
+## held view (HeldModels); null when there is none.
+static func node(key: String) -> Node3D:
+	if not is_voxelized(key):
+		return null
+	var root := Node3D.new()
+	root.name = "voxel_" + key
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh(key)
+	root.add_child(mi)
+	return root
 
 
 ## One mesh of item_id's model, a surface per colour; null when it has none.
@@ -162,8 +190,8 @@ static func _cells_mesh(d: Dictionary) -> Mesh:
 	st.commit(out)
 	var m := ShaderMaterial.new()
 	m.shader = load(SHADER)
-	m.set_shader_parameter("albedo", Color(SEEN, SEEN, SEEN))
-	m.set_shader_parameter("texel", v * 0.5)
+	m.set_shader_parameter("albedo", Color.WHITE)   # hand-built cell colours are drawn as given
+	m.set_shader_parameter("texel", v)
 	m.set_shader_parameter("amount", 0.08)
 	out.surface_set_material(0, m)
 	return out

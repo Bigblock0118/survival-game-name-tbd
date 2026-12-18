@@ -8,4 +8,5 @@ Asked for by Block on 2026-12-18, after an audit of art that still needed work; 
 - Items whose approved voxel icon had no model (pottery extras, hides, husbandry, paints, rain capes, racks, woodwork) and Block's sheet 11 reference items (pottery, potsherd, grog, bark box and water container, maps, cattail roots) lie on the ground as box models (`VoxelItems`, 53 items) in crisp square pixels (`voxel_pixel.gdshader`).
 - Young animals have their own look: down-covered ducklings and goslings, striped tuskless piglets, hornless lambs, kids with horn buds, big-headed pups.
 - Tests: `tests/smoke_voxel_look.gd` (every voxel item has a centred model, a ground item near the camera draws through it, the young looks).
-- Left: the tools' ground look (question 580), and the smooth packs.
+- The 32 pack tools are hand-built voxel models (question 580), drawn in the hand (`HeldModels.pack_model`) and lying flat on the ground (`VoxelItems.lie`); racks on the ground are empty frames, since a placed rack draws only what is on it.
+- Left: the other smooth packs.

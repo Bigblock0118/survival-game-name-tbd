@@ -64,6 +64,31 @@ static func run(t) -> void:
 	views._focus = Vector3(0.5, 0, 0.5)
 	t.check(views._model_path(ents.get_entity(iid), Vector3(0.5, 0, 0.5)) == VoxelItems.PATH + "clay_lamp",
 		"a clay lamp on the ground near the camera is drawn as its voxel model")
+	# Pack tools are hand-built voxel models in the hand and lying flat on the
+	# ground (question 580, Block chose hand-built tools first).
+	var knife := ents.add({"type": "item", "item": "stone_knife", "count": 1, "pos": Vector3(0.5, 0, 0.5), "q": 50.0}, false)
+	t.check(views._model_path(ents.get_entity(knife), Vector3(0.5, 0, 0.5)) == VoxelItems.PATH + "stone_knife",
+		"a stone knife on the ground near the camera is drawn as its voxel stand-in")
+	var no_vox: Array[String] = []
+	for tid in HeldModels.PACK:
+		if not VoxelItems.is_voxelized(String(tid)) or VoxelItems.lie(String(tid)) <= 0.0:
+			no_vox.append(String(tid))
+	t.check(no_vox.is_empty(), "every pack tool has a hand-built voxel model that lies flat on the ground (%s)" % ", ".join(no_vox))
+	var held := HeldModels.build("stone_knife", func(_l: Array) -> Material: return StandardMaterial3D.new())
+	t.check(held != null and held.find_child("voxel_stone_knife", true, false) != null,
+		"a held stone knife is its hand-built voxel model")
+	for n in [held]:
+		if n != null:
+			n.free()
+	# The rack lies on its back; the icon's spear would reach past the posts'
+	# ends, so the empty frame is wider than it is long.
+	var rack_long := 0.0
+	var rack_wide := 0.0
+	for b in VoxelItems.boxes("tool_rack"):
+		rack_long = maxf(rack_long, float(b[5]) * 2.0)
+		rack_wide = maxf(rack_wide, float(b[3]) * 2.0)
+	t.check(rack_long > 0.0 and rack_long < rack_wide,
+		"a tool rack on the ground is an empty frame: tools are drawn only when placed on it (%.2f m long, %.2f m wide)" % [rack_long, rack_wide])
 	views.queue_free()
 	ents.queue_free()
 	# Young animals.

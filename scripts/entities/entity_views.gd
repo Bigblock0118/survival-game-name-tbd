@@ -540,9 +540,13 @@ func _rebuild_models() -> void:
 			var at := p
 			if e["type"] == "item":
 				var md := BlockTextures.model("item." + str(e.get("item", "")))
+				var vlie := VoxelItems.lie(str(e.get("item", ""))) if mp.begins_with(VoxelItems.PATH) else -1.0
 				if md.has("lie"):   # made standing: laid flat on the ground
 					b = b * Basis(Vector3.RIGHT, PI * 0.5)
 					at.y += float(md["lie"])
+				elif vlie >= 0.0:   # a voxelized pack tool, laid flat the same way
+					b = b * Basis(Vector3.RIGHT, PI * 0.5)
+					at.y += vlie
 			(models[mp] as Array).append(Transform3D(b, at))
 		# Pack trees: every one the dithered hand-over could show before the
 		# camera next moves MODEL_REFOCUS_M (the shaders pick by distance).
