@@ -1,0 +1,30 @@
+# Field guide update (asked for by Block, playtest notes 2026-12-17, item 3)
+
+Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. Record decisions, status and partly built work for this part of the plan here.
+
+Block's notes: players needed the guidebook constantly, and it didn't match the game.
+It should cover all current content, with a search function and images that show mechanics.
+Contextual hints and "Leads to" lines in the craft panel are a separate item (2); the guide stays the deeper reference.
+
+- **Built (branch `claude/project-thread-1penst`):**
+  - **Content:** written pages for every built system.
+    New chapters: Food and storage (wild foods, bees, acorns and flour, drying and smoking, storage, raiders), Hunting and animals (animals, hunting, butchery, traps), Building (basics and support, walls and doors, beams, roofs, rooms and shelter, cellars, smokehouses, torches and lamps), Maps and Playing together (co-op).
+    New pages in the old chapters: hands, belt and pouch; where to find things; weaving; heads, handles and glue; bone and antler; bows; hide work; swimming; wild plants; tall grass; trails; clothing.
+    Your first day, the HUD, timed jobs, digging, carrying, food, spoilage, water and death were rewritten to match the game; shelter is no longer "planned".
+  - **Generated tables** (`{auto:...}`, numbers from the data files): wild plants and what they give, animals with their ground and hours, traps and what they catch, shelter classes and their warmth, torch and lamp burn times, map tiers.
+  - **Search:** every word must match (title or text), results are one list ranked best first (titles, then written pages, then how often the words appear), each with its chapter and the matching line as a tooltip.
+    Enter opens the best one, Ctrl+F or / jumps to the box, and the words are highlighted on the open page.
+    The text of every page is indexed once per units setting (`GuideBook._index`).
+  - **Pictures:** `{img:NAME}` in a page draws `res://assets/guide/NAME.png` across it; GameData refuses a missing file.
+    F1 help gained a page for hunting, traps, bees, storage and weaving.
+- **Pictures (Block approved preview v1, 2026-12-17):** felling, shelter classes and hide work are on their pages (`assets/guide/`, drawn by `tools/guide/guide_art.py`: PIL, ink on parchment, no numbers with units).
+  The smokehouse page uses Block's own cutaway plate instead of the generated one.
+  Preview v2 (asked for by Block, 2026-12-18: the guide must cover everything added and each topic must have the pictures it needs): digging, knapping, fire stages, beams and rafters, roof corners, weaving, pottery, pit trap, cellar, kept-animal pen, the seasons, blood trails, half steps and stump marks (`tools/guide/guide_art2.py`), with new pages for kept animals, reading the world (I key, journal, clues) and the wider land, and roof corners, half steps, teaching and ground stone added to their pages.
+  Preview v3 (approved by Block, 2026-12-18): healing plants (yarrow, plantain, sphagnum, willow) on the remedies page and carrying water (bucket, waterskin, trough, pouring) on the water page (`tools/guide/guide_art3.py`). and tapping a birch (spout, hanging container, boiling down) on the birch sap page.
+  Next: copper panning once its PR lands; any new system's PR adds its own guide page.
+
+- **Item uses with guide links (asked for by Block, 2026-12-18: "inventory description of items should give information about uses with links to guide pages that correspond").
+  Built (first draft, branch `claude/item-uses-links`):** hovering an item in the inventory shows, under its stats, what it's for (the tool verbs and how to use it, else the first field guide sentence that names it), the recipes it goes into (up to five, then "and N more") and the written guide pages that name it (up to four, planned systems left out) plus its own item page, all as gold links (`ItemUses`, `scripts/data/item_uses.gd`; a `RichTextLabel` under the details in `InventoryPanel`).
+  A click opens the field guide on that page, and closing the guide goes back to the inventory.
+  The guide's own item page ends with a "Read more" line linking the same written pages.
+  Checks in `tests/smoke_item_uses.gd`.

@@ -1,6 +1,6 @@
 # Build report: Stone Age (M3 to M6, with M8 started)
 
-This file started as the Milestone 3 report (survival meters, below) and has grown an "Also in this build" section for each system added since. Where things stand overall, milestone by milestone, is in the status table in `ROADMAP.md`: M4 and M4.1 are built, M5 (building) and M6 (playtest and co-op) are in progress, and M8's copper bridge has started with pottery, panning and the charcoal clamp.
+This file started as the Milestone 3 report (survival meters, below) and has grown an "Also in this build" section for each system added since. Since 2026-12-18 (asked for by Block), new reports are separate files in `docs/report/` instead, so parallel pull requests don't conflict here. Where things stand overall, milestone by milestone, is in the status table in `ROADMAP.md`: M4 and M4.1 are built, M5 (building) and M6 (playtest and co-op) are in progress, and M8's copper bridge has started with pottery, panning and the charcoal clamp.
 
 **Engine:** Godot 4.8 stable, GDScript only. Older reports are in `docs/` (M2 is `docs/REPORT_M2.md`).
 **Tests:**

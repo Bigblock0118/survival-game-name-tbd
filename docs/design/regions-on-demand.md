@@ -1,0 +1,8 @@
+# Regions built on demand (current design)
+
+Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
+
+- Regions are built on demand (first draft): `VoxelWorld.generate(seed, threaded, near)` builds only the regions around `near`, `ensure_regions_near` (from the authority, beside `unload_far`) and any fill of a column builds the rest as players come within `keep_m` + 128 m (`WorldGenerator.build_region`), and before that, further out, they are made in the background a little each frame (`queue_regions_near`, `step_regions` from the authority; `WorldGenerator.start_region` / `step_job`, column data on workers without waiting, entities a few columns a frame, carvings one outcrop a frame; Block chose faster region building), coming out exactly the same; anything that needs a region still being made finishes it at once (`is_building`).
+  While a background region's workers run, the main thread must not lay out the water network of another region (`_ensure_nets` writes what they read); `region_built` hands the region's entities to `GeneratedEntities.add_region` (`EntityManager.add_generated`, signal `generated_added`), which applies changes saved for it (`gen_pending`).
+  Never assume every generated entity exists: only built regions have theirs.
+  Chunks are a dictionary by position (`VoxelWorld.chunks`, made lazily; iterate `all_chunks()`).

@@ -1,0 +1,11 @@
+# Drying, retting, seasoning and smoking (current design)
+
+Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
+
+- Drying and retting take **game time**.
+  Green wood seasons only stacked in a woodpile (`Woodpiles`): raw timber in 48 game hours, firewood in 24, kindling and scraps in 12.
+  Fibre rets in 24 hours only while lying on the ground; birch bark instead dries in 24 hours only hung on a drying rack (`DryingRacks`; an item's `cure_where` overrides its material's rule).
+  The rack also dries raw fish, meat, cattail roots and nettle tops into dried food that keeps far longer (`dries_into`, `dry_h`; faster in sun and by a fire).
+  Right beside a burning or glowing fire the rack smokes raw fish and meat instead (`smokes_into`, `smoke_h`, `Smoking`): quicker, keeps longer, and hardwood smoke beats resinous softwood.
+  Green or fresh stock works at lower quality.
+  Crafted items keep the quality they were made with.
