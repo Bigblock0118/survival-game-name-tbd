@@ -22,6 +22,11 @@ from the repository root, then open the project in Godot (or run
 | `owl_short.wav` | call | two hoots |
 | `owl_long.wav` | call | hoot, pause, then a long quavering hoot (tawny-owl-like) |
 | `rain.wav` | 12 s loop | broad shaped-noise hiss, a soft low wash, many tiny noise ticks (drops) and a few short falling sine "drips" on leaves (its own seed, made last) |
+| `rain_heavy.wav` | 12 s loop | a dense broadband hiss with slow surges, a strong low wash and very many drop ticks (its own seed, made after rain) |
+| `rain_roof.wav` | 10 s loop | soft low-passed noise knocks (rain on thatch or bark overhead), a muffled wash and a few falling sine drips off the eaves (its own seed) |
+| `thunder_near.wav` | one-shot | a tearing broadband crack, then low noise rolling in several swells as it decays (its own seed) |
+| `thunder_far.wav` | one-shot | a low rumble that swells in slowly and rolls away (its own seed) |
+| `leaves.wav` | 10 s loop | bright band noise in fluttering, gusty bursts (leaves rustling in wind; its own seed) |
 
 Loops are seamless: the noise is shaped in the frequency domain (circular) and
 every swell, bubble and crackle wraps round the loop's end. Loop points are

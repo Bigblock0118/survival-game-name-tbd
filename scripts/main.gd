@@ -117,11 +117,12 @@ func _start_world() -> void:
 	snow_view = SnowView.new(world, renderer.opaque_material, renderer.water_material)
 	add_child(snow_view)
 	ambience.setup(authority, local_pid)
+	weather_view.lightning_struck.connect(ambience.thunder)
 	var clues := WorldClues.new()   # rock carvings and chert glints (Block's progression aids)
 	clues.setup(world, entities, player)
 	_pausable(clues)
 	var paint_views := PaintViews.new()
-	paint_views.setup(world)
+	paint_views.setup(world, authority.clock)
 	_pausable(paint_views)
 	var sap_views := SapViews.new()   # spouts and hung containers on tapped birches
 	sap_views.setup(authority, player)
@@ -650,7 +651,9 @@ func _process(delta: float) -> void:
 			_save(SaveSystem.AUTOSAVE, "Autosaved")
 	_update_lighting(delta)
 	LightViews.pick_shadows(get_tree(), player.camera.global_position, views.light_shadows)
-	weather_view.update(clock.hours, player.camera.global_position)
+	weather_view.update(clock.hours, player.camera.global_position, delta, player.camera.far)
+	weather_view.set_light(lighting.last)
+	lighting.flash = weather_view.flash
 	Ice.refresh(world, clock.hours)
 	snow_view.update(clock.hours, player.camera.global_position)
 	_update_hud()
@@ -1074,12 +1077,36 @@ func _light_hint(t: Dictionary, st: Dictionary) -> Array:
 	return ["RMB", "Light the %s from it" % name, not lit and Lights.is_lit(authority, ps) and Lights.hours_left(authority, st) > 0.0]
 
 
+## RMB hints for Block's 2026-12-18 answers: mending a weir, water paint,
+## scraping and tinting with paint, melting fat and filling a lamp with it.
+func _liquid_paint_hint(t: Dictionary, st: Dictionary) -> Array:
+	var item: String = st["item"]
+	if Weirs.wants_mend(authority, item, t):
+		var wb := Weirs.aimed(authority, t)
+		var cond := Weirs.condition(world, wb, authority.clock.hours)
+		return ["RMB", "Mend the weir hurdle with fresh withies (%d%% sound)" % roundi(cond * 100.0), cond < float(Weirs.cfg().get("mend_below", 0.9))]
+	if Paint.wants_mix(authority, local_pid, item, t):
+		return ["RMB", "Stir the powder into water: water paint", true]
+	if Paint.wants_scrape(authority, item, t):
+		return ["RMB", "Scrape the painted mark off", true]
+	if Paint.wants_tint(authority, item, t):
+		return ["RMB", "Rub the paint in: tint it", true]
+	if FoodLiquids.wants_lamp(authority, st, t):
+		return ["RMB", "Pour rendered fat into the lamp", true]
+	if t.get("kind", "") == "entity" and FoodLiquids.wants_melt(authority, local_pid, item, entities.get_entity(t["id"])):
+		return ["RMB", "Melt it into your container as rendered fat", true]
+	return []
+
+
 func _rmb_action(t: Dictionary) -> Array:
 	var st = Inventory.held(authority.inventory(local_pid))
 	if st == null:
 		return []
 	var item: String = st["item"]
 	var name := ItemDefs.item_name(item).to_lower()
+	var liq := _liquid_paint_hint(t, st)
+	if not liq.is_empty():
+		return liq
 	if Lights.wants(authority, item, t):
 		return _light_hint(t, st)
 	if Farming.wants(authority, item, t):
