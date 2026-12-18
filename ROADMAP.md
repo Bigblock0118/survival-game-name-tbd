@@ -1436,7 +1436,7 @@ Raised by M5 cellars and smokehouses:
 
 Raised by the M5 wattle fish weir:
 
-125. **Weir upkeep:** the roadmap says a weir needs upkeep. Not built yet: hurdles in water last as long as on land. Options: (a) hurdles standing in running water lose condition over game days and wash out (fall as their item) unless mended with fresh withies; (b) only the catch drops as a weir ages, until it is mended; (c) no upkeep for now. Recommended: (a), slowly (a season or so). Open.
+125. **Weir upkeep:** answered by Block (2026-12-18): **hurdles standing in running water slowly lose condition (over about a season) and wash out, falling as their item, unless mended with fresh withies.** Not built yet.
 126. **Traps out for winter:** answered by Block (2026-12-18): **it catches nothing while the water is frozen and comes out worn in spring** (not lost). Built with freezing water (question 200).
 
 Raised by M5 Stone Age farming:
