@@ -60,7 +60,8 @@ when this file and they disagree, they win. Keep this file in step with them
   budget (see `FLOW_BUDGET_US`, `SCAN_BUDGET_US`, `TILE_BUDGET_US`).
 - Reading an unfilled chunk column fills it on the spot (5-20 ms): check
   `VoxelWorld.filled` / generator data first, or `prefill` an area on all
-  threads. Non-player ground changes go through `Trails.lay_generated`.
+  threads (while playing: `prefill_start`, then `prefill_poll` later,
+  so the frame never waits on workers). Non-player ground changes go through `Trails.lay_generated`.
 - Never loop over every entity near the player: use an index
   (`item_ids_in_square`, `typed`, `within_xz`).
 
