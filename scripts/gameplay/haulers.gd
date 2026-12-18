@@ -112,10 +112,20 @@ static func load_kg(e: Dictionary) -> float:
 	return kg
 
 
-## What the ground under p is for dragging: "trail" (worn path), "tall_grass",
-## "rough" (among trees, or stony, sandy or gravelly ground) or "open".
+## What the ground under p is for dragging: "snow" (lying snow), "ice"
+## (frozen water), "frozen" (frozen ground; question 150), "trail" (worn
+## path), "tall_grass", "rough" (among trees, or stony, sandy or gravelly
+## ground) or "open".
 static func ground_at(a: GameAuthority, p: Vector3) -> String:
 	var b := Vector3i(floori(p.x), floori(p.y - 0.05), floori(p.z))
+	if a.clock != null and not Climate.is_fixed():
+		var h := a.clock.hours
+		if Snow.lying_cm(a.world, p, h) >= float(Snow.cfg()["show_cm"]):
+			return "snow"
+		if a.world.get_block(b.x, b.y, b.z) == VoxelDefs.WATER and Ice.frozen_at(a.world, b.x, b.z, h):
+			return "ice"
+		if Ice.ground_frozen(a.world, p, h):
+			return "frozen"
 	if Trails.wear_at(a, Vector2i(b.x, b.z)) >= Trails.stage_at("trodden"):
 		return "trail"
 	var bn := BlockRegistry.type_name(a.world.get_block(b.x, b.y, b.z))
@@ -141,7 +151,8 @@ static func speed_mult(a: GameAuthority, pid: int) -> float:
 	if share > 1.0:
 		m = float(hc.get("over_mult", 0.25))
 	var g: Dictionary = hc.get("ground", {})
-	return m * float(g.get(ground_at(a, e["pos"]), 1.0))
+	# Snow and ice ease a sledge a lot, but a hauler never pulls you along.
+	return minf(1.0, m * float(g.get(ground_at(a, e["pos"]), 1.0)))
 
 
 ## The target panel's line for a hauler.

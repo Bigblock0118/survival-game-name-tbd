@@ -40,6 +40,7 @@ var ambience: Ambience
 ## The sun's declination at midsummer, in degrees (the seasons' sun path).
 const MAX_DECLINATION := 23.44
 var weather_view: WeatherView   # rain and snow around the camera (seasons and weather)
+var snow_view: SnowView         # lying snow and ice in the block and water shaders (question 200)
 
 
 func _ready() -> void:
@@ -112,6 +113,8 @@ func _start_world() -> void:
 	add_child(ambience)
 	weather_view = WeatherView.new()
 	add_child(weather_view)
+	snow_view = SnowView.new(world, renderer.opaque_material, renderer.water_material)
+	add_child(snow_view)
 	ambience.setup(authority, local_pid)
 	var clues := WorldClues.new()   # rock carvings and chert glints (Block's progression aids)
 	clues.setup(world, entities, player)
@@ -634,6 +637,8 @@ func _process(delta: float) -> void:
 			_save(SaveSystem.AUTOSAVE, "Autosaved")
 	_update_lighting(delta)
 	weather_view.update(clock.hours, player.camera.global_position)
+	Ice.refresh(world, clock.hours)
+	snow_view.update(clock.hours, player.camera.global_position)
 	_update_hud()
 	ambience.pid = local_pid
 	hud.set_captions(ambience.captions_text if GameSettings.get_value("accessibility", "captions") else "")

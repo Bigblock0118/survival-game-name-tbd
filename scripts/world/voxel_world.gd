@@ -70,6 +70,9 @@ var edit_log: Array[Vector3i] = []
 var growth_log: Array[Vector3i] = []   # the same edits, for grass creeping back (PlantSpread)
 ## Bumped on every block or cell edit: room checks (Shelters) cache on it.
 var edit_count := 0
+## Game hour the ice is read at (Ice.refresh); -1 turns ice off (tests, a
+## fixed climate). Frozen water cells then block movement (Ice.holds).
+var ice_hours := -1.0
 ## Co-op host (NetSync): chunks whose blocks or per-block data changed since the
 ## host last sent them. Only kept while `net_track` is on.
 var net_track := false
@@ -679,6 +682,8 @@ func cell_blocks_box(mx: int, my: int, mz: int, box: AABB) -> bool:
 	var m := get_micro(mx, my, mz)
 	if _solid[m] == 1:
 		return true
+	if m == VoxelDefs.WATER and ice_hours >= 0.0:
+		return Ice.holds(self, mx, my, mz)
 	if m >= _shape.size() or _shape[m] == 0:
 		return false
 	var origin := Vector3(bx, my >> 1, bz)
