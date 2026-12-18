@@ -1,0 +1,117 @@
+class_name SnowView
+extends Node
+## Lying snow and ice on screen (Block, question 200; first draft). Client
+## side only: reads Snow and Ice for the clock's time and sets the block and
+## water shaders' uniforms; never changes the game.
+##
+## Snow shows on the tops of blocks open to the sky. The block shader can't
+## see what is overhead, so this builds a small cover map around the camera
+## (`WIN` metres, one texel a metre, R = the height of the highest thing
+## that covers the column) a few columns a frame, and only while snow lies.
+## A top face at or above its column's cover height gets the snow. Water
+## freezes in the water shader by the current (the flow map it already
+## reads) and the still-water ice thickness at the camera's latitude.
+
+const WIN := 96
+const STEP := 16                # the window moves in whole steps
+const BUDGET_US := 1500         # time spent building per frame
+const UP := 24                  # blocks above the generated surface scanned
+
+var world: VoxelWorld
+var block_mat: ShaderMaterial
+var water_mat: ShaderMaterial
+
+var _img: Image
+var _tex: ImageTexture
+var _origin := Vector2i(1 << 30, 0)   # the shown map's north-west corner
+var _build_origin := Vector2i.ZERO
+var _build_row := -1                  # row being built, -1 when idle
+var _build_edit := -1
+var _shown_edit := -1
+var _next: Image
+var snow_cm := 0.0
+var ice_cm := 0.0
+
+
+func _init(w: VoxelWorld, blocks: ShaderMaterial, water: ShaderMaterial) -> void:
+	name = "SnowView"
+	world = w
+	block_mat = blocks
+	water_mat = water
+	_img = Image.create(WIN, WIN, false, Image.FORMAT_RF)
+	_img.fill(Color(1e6, 0, 0))
+	_tex = ImageTexture.create_from_image(_img)
+	block_mat.set_shader_parameter("cover", _tex)
+	block_mat.set_shader_parameter("cover_size", float(WIN))
+	_set_origin(Vector2i.ZERO)
+	var c := Snow.cfg()
+	block_mat.set_shader_parameter("snow_cm", 0.0)
+	water_mat.set_shader_parameter("ice_cm", 0.0)
+	water_mat.set_shader_parameter("ice_walk_cm", float(c["walk_cm"]))
+	water_mat.set_shader_parameter("ice_open_mps", float(c["open_mps"]))
+
+
+func _set_origin(o: Vector2i) -> void:
+	_origin = o
+	block_mat.set_shader_parameter("cover_origin", Vector2(o))
+
+
+## Each frame from main.
+func update(hours: float, cam: Vector3) -> void:
+	var lat := Climate.latitude_at(world, cam)
+	snow_cm = Snow.depth_cm(hours, lat)
+	ice_cm = Ice.still_cm(hours, lat)
+	block_mat.set_shader_parameter("snow_cm", snow_cm)
+	water_mat.set_shader_parameter("ice_cm", ice_cm)
+	water_mat.set_shader_parameter("snow_cm", snow_cm)
+	if snow_cm < 0.05:
+		_build_row = -1
+		return
+	var want := Vector2i(floori((cam.x - WIN * 0.5) / STEP) * STEP, floori((cam.z - WIN * 0.5) / STEP) * STEP)
+	if _build_row < 0 and (want != _origin or world.edit_count != _shown_edit):
+		_build_origin = want
+		_build_row = 0
+		_build_edit = world.edit_count
+		_next = Image.create(WIN, WIN, false, Image.FORMAT_RF)
+	if _build_row >= 0:
+		_build_some()
+
+
+func _build_some() -> void:
+	var t0 := Time.get_ticks_usec()
+	while _build_row < WIN and Time.get_ticks_usec() - t0 < BUDGET_US:
+		var z := _build_origin.y + _build_row
+		for i in WIN:
+			_next.set_pixel(i, _build_row, Color(cover_height(world, _build_origin.x + i, z), 0, 0))
+		_build_row += 1
+	if _build_row >= WIN:
+		_build_row = -1
+		_img = _next
+		_tex.update(_img)
+		_set_origin(_build_origin)
+		_shown_edit = _build_edit
+
+
+## Height (m) of the highest thing that covers column (x, z): the top of a
+## full block or water, a half block's middle, the base of a shape that covers
+## (a roof's slope lies inside its block). Very high when unknown.
+static func cover_height(w: VoxelWorld, x: int, z: int) -> float:
+	var g := w.gen_height(x, z)
+	if g < 0:
+		return 1e6
+	var y := mini(g + UP, w.size_blocks.y - 1)
+	while y >= 0:
+		var m := w.get_block(x, y, z)
+		if m == VoxelDefs.SUBDIV:
+			if w.is_half_block(x, y, z):
+				return float(y) + 0.5
+			for my in range(y * 2 + 1, y * 2 - 1, -1):
+				for k in 4:
+					if w.is_solid_micro(x * 2 + (k & 1), my, z * 2 + (k >> 1)):
+						return float(my + 1) * 0.5
+		elif m == VoxelDefs.WATER:
+			return float(y + 1)
+		elif m != VoxelDefs.AIR and VoxelDefs.covers(m):
+			return float(y) if w.is_shape_state(m) else float(y + 1)
+		y -= 1
+	return 0.0

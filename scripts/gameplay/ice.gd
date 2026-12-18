@@ -1,0 +1,114 @@
+class_name Ice
+extends RefCounted
+## Ice on ponds and slow water (Block, question 200; first draft). Numbers in
+## data/climate.json "winter"; the hourly ice series comes from `Snow`.
+##
+## Still water cools toward the air over days and then freezes from the
+## top; running water freezes thinner, in proportion to its current, and
+## stays open from `open_mps` (the river's and streams' middles). Ice from
+## `walk_cm` holds a person: the top water cell then blocks movement like a
+## solid cell (`VoxelWorld.cell_blocks_box` asks `holds`, once
+## `world.ice_hours` is set by `refresh`). Nothing is saved: it all comes from
+## the clock and the world seed.
+##
+## Also: containers can't be filled through ice without a tool to break it
+## (`fill_refuse`), fish traps in frozen water catch nothing and come out worn
+## in spring (Block, question 126; `trap_frozen`, `trap_wear`), and frozen
+## ground eases a sledge (question 150; Haulers.ground_at).
+
+
+static func cfg() -> Dictionary:
+	return Snow.cfg()
+
+
+## Tell the world the time, so movement can stand on ice. Called each frame
+## by main and each step by the authority; -1 (never set, as in a fixed
+## climate) turns ice off.
+static func refresh(world: VoxelWorld, hours: float) -> void:
+	if world == null:
+		return
+	world.ice_hours = -1.0 if Climate.is_fixed() else hours
+
+
+## Ice on still water at a time and latitude (cm).
+static func still_cm(hours: float, lat := 0.0) -> float:
+	return Snow.value(hours, lat, "ice")
+
+
+## Ice on the water in column (x, z) (cm): thinner where it runs.
+static func thick_cm(world: VoxelWorld, x: int, z: int, hours: float) -> float:
+	if Climate.is_fixed() or hours < 0.0:
+		return 0.0
+	var cm := still_cm(hours, Climate.latitude_at(world, Vector3(x, 0, z)))
+	if cm <= 0.0:
+		return 0.0
+	var speed := world.flow_at(x, z).length() if world != null else 0.0
+	return cm * maxf(0.0, 1.0 - speed / maxf(0.01, float(cfg()["open_mps"])))
+
+
+## Is the water in column (x, z) frozen hard enough to walk on?
+static func frozen_at(world: VoxelWorld, x: int, z: int, hours: float) -> bool:
+	return thick_cm(world, x, z, hours) >= float(cfg()["walk_cm"])
+
+
+## Does the water cell (micro coordinates) hold like a solid? Only the top
+## water cell of a column freezes.
+static func holds(world: VoxelWorld, mx: int, my: int, mz: int) -> bool:
+	if world.ice_hours < 0.0:
+		return false
+	if world.get_micro(mx, my + 1, mz) == VoxelDefs.WATER:
+		return false
+	return frozen_at(world, mx >> 1, mz >> 1, world.ice_hours)
+
+
+## Is the ground frozen (for dragging)?
+static func ground_frozen(world: VoxelWorld, pos: Vector3, hours: float) -> bool:
+	return still_cm(hours, Climate.latitude_at(world, pos)) >= float(cfg()["frozen_ground_cm"])
+
+
+## Why water at a micro cell can't be reached through the ice ("" when it
+## can): breaking the ice needs a carried tool (any item with a tool block).
+static func fill_refuse(a: GameAuthority, pid: int, mc: Vector3i) -> String:
+	if a.clock == null or not frozen_at(a.world, mc.x >> 1, mc.z >> 1, a.clock.hours):
+		return ""
+	if breaker(a, pid) != "":
+		return ""
+	return "The water is frozen over. Carry a tool to break a hole in the ice."
+
+
+## The id of a carried tool that can break ice ("" if none).
+static func breaker(a: GameAuthority, pid: int) -> String:
+	var inv := a.inventory(pid)
+	for addr in Inventory.addresses(inv):
+		var st = Inventory.get_slot(inv, addr)
+		if st == null:
+			continue
+		var id := str(st.get("item", ""))
+		if ToolDefs.is_tool_item(id):
+			return id
+	return ""
+
+
+## A water trap's hour: true when its water is frozen (no catch, and it
+## counts the hour toward its wear).
+static func trap_frozen(a: GameAuthority, e: Dictionary, hour: float) -> bool:
+	var p: Vector3 = e["pos"]
+	if not frozen_at(a.world, floori(p.x), floori(p.z), hour):
+		return false
+	e["iced_h"] = float(e.get("iced_h", 0.0)) + 1.0
+	return true
+
+
+## Wear a trap took from the ice, applied to its stack when it is taken up:
+## quality lost (Block, question 126: worn, not lost). Returns the loss.
+static func trap_wear(e: Dictionary) -> float:
+	var h := float(e.get("iced_h", 0.0))
+	if h <= 0.0:
+		return 0.0
+	var c := cfg()
+	var loss := minf(float(c["trap_wear_max"]), h * float(c["trap_wear_per_frozen_h"]))
+	var st: Dictionary = e["stack"]
+	if st.has("q"):
+		st["q"] = maxf(1.0, float(st["q"]) - loss)
+	e.erase("iced_h")
+	return loss

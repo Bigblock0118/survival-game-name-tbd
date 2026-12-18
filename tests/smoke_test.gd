@@ -24,6 +24,32 @@ var authority: GameAuthority
 var clock: GameClock
 var banked := {}   # items the test moved out of the inventory to keep slots free
 var main_site := Vector3i(-1, -1, -1)   # the main flat grass test site (setup)
+var script_errors := ScriptErrors.new()   # every SCRIPT ERROR fails the run (see ScriptErrors)
+
+
+## Collects the engine's script errors (parse errors in a loaded test file,
+## calls on null, missing functions). A script error stops only the function
+## it happens in, so a step can lose its checks without any check failing;
+## each step's errors are turned into a failed check instead.
+class ScriptErrors extends Logger:
+	var _mutex := Mutex.new()
+	var _errors: Array[String] = []
+
+	func _log_error(function: String, file: String, line: int, code: String, rationale: String,
+			_editor_notify: bool, error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type != ERROR_TYPE_SCRIPT:
+			return
+		_mutex.lock()
+		_errors.append("%s:%d %s: %s" % [file, line, function, rationale if rationale != "" else code])
+		_mutex.unlock()
+
+	## The errors since the last call.
+	func take() -> Array[String]:
+		_mutex.lock()
+		var out := _errors.duplicate()
+		_errors.clear()
+		_mutex.unlock()
+		return out
 
 
 func check(cond: bool, msg: String) -> void:
@@ -44,6 +70,7 @@ func tick(ms: int) -> void:
 
 
 func _run() -> void:
+	OS.add_logger(script_errors)
 	print("== Milestone 3 smoke test (Godot %s) ==" % Engine.get_version_info()["string"])
 	print("CPU: %s, %d threads" % [OS.get_processor_name(), OS.get_processor_count()])
 	var shard := _shard_arg()
@@ -57,6 +84,7 @@ func _run() -> void:
 	main_site = _find_flat_site()
 	check(main_site != Vector3i(-1, -1, -1), "found a flat grass test site")
 	print("  [setup: %.1f s]" % ((Time.get_ticks_msec() - setup_t0) / 1000.0))
+	_check_script_errors("setup")
 	var steps := _steps()
 	var starts: Array[int] = [0]
 	for name in SHARD_STARTS:
@@ -73,6 +101,7 @@ func _run() -> void:
 		var t0 := Time.get_ticks_msec()
 		(steps[i][1] as Callable).call()
 		print("  [step %s: %.1f s]" % [steps[i][0], (Time.get_ticks_msec() - t0) / 1000.0])
+		_check_script_errors(str(steps[i][0]))
 	report["memory_static_mb"] = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 	print("")
 	print("== Measurements ==")
@@ -80,10 +109,18 @@ func _run() -> void:
 		print("  %s: %s" % [k, str(report[k])])
 	print("")
 	_stop_renderers()
+	_check_script_errors("the end of the run")
+	OS.remove_logger(script_errors)
 	print("== %d passed, %d failed ==" % [passes, fails.size()])
 	for f in fails:
 		print("  FAILED: ", f)
 	quit(1 if fails.size() > 0 else 0)
+
+
+## A failed check for each script error since the last call.
+func _check_script_errors(where: String) -> void:
+	for e in script_errors.take():
+		check(false, "no script error in %s (%s)" % [where, e])
 
 
 ## Stops every chunk renderer from starting mesh jobs in the frames before
@@ -222,6 +259,7 @@ func _steps() -> Array:
 		["smoke_m5_weir", func() -> void: load("res://tests/smoke_m5_weir.gd").run(self)],
 		["smoke_m5_pigments", func() -> void: load("res://tests/smoke_m5_pigments.gd").run(self, _find_flat_site(350, 300))],
 		["smoke_m5_farming", func() -> void: load("res://tests/smoke_m5_farming.gd").run(self, _find_flat_site(230, 330))],
+		["smoke_winter_grain", func() -> void: load("res://tests/smoke_winter_grain.gd").run(self, _find_flat_site(390, 270))],
 		["test_rooms", func() -> void: _test_rooms(_find_flat_site(200, 300))],
 		["test_beams", func() -> void: _test_beams(_find_flat_site(260, 330))],
 		["test_answered_trails", func() -> void: _test_answered_trails(_find_flat_site(420, 300))],
@@ -251,6 +289,7 @@ func _steps() -> Array:
 		["smoke_animal_look", func() -> void: load("res://tests/smoke_animal_look.gd").run(self)],
 		["smoke_playtest_fixes", func() -> void: load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))],
 		["smoke_weather", func() -> void: load("res://tests/smoke_weather.gd").run(self, _find_flat_site(460, 320))],
+		["smoke_winter", func() -> void: load("res://tests/smoke_winter.gd").run(self, _find_flat_site(460, 320))],
 		["smoke_pottery", func() -> void: load("res://tests/smoke_pottery.gd").run(self, _find_flat_site(260, 160))],
 		["smoke_copper_charcoal", func() -> void: load("res://tests/smoke_copper_charcoal.gd").run(self, _find_flat_site(300, 120))],
 		["smoke_water_carriers", func() -> void: load("res://tests/smoke_water_carriers.gd").run(self, _find_flat_site(340, 160))],
