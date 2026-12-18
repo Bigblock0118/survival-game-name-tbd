@@ -45,8 +45,8 @@ const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "
 const WEAR_SLOTS := ["hat", "face", "shirt", "jacket", "belt", "pants", "gloves", "shoes", "back"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
 const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage", "water", "shelter"]
-const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush", "stitch", "flake", "shoot", "till", "hew"]
-const CRAFT_TOOLS := ["", "knap", "carve", "chop", "drive", "scrape", "brush", "stitch", "flake", "hew"]
+const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush", "stitch", "flake", "shoot", "till", "hew", "crush"]
+const CRAFT_TOOLS := ["", "knap", "carve", "chop", "drive", "scrape", "brush", "stitch", "flake", "hew", "crush"]
 const RECIPE_KINDS := ["pattern", "steps", "repair", "weave", "coil"]
 
 const META := "survival_game_data"
@@ -263,8 +263,8 @@ static func maps_cfg(section: String) -> Variant:
 	return _db()["maps"].get(section, {})
 
 
-## A section of data/metal.json (copper working: "placer", "panning"),
-## or {}.
+## A section of data/metal.json (copper working: "placer", "panning",
+## "crushed", "sluice", "fire_setting", "cave_in"), or {}.
 static func metal_cfg(section: String) -> Dictionary:
 	return _db().get("metal", {}).get(section, {})
 
@@ -274,9 +274,17 @@ static func metal_cfg(section: String) -> Dictionary:
 static func _validate_metal(db: Dictionary, errors: Array[String]) -> void:
 	var mt: Dictionary = db.get("metal", {})
 	var items: Dictionary = db.get("items", {})
-	for sec in ["placer", "panning"]:
+	for sec in ["placer", "panning", "crushed", "sluice", "fire_setting", "cave_in"]:
 		if not mt.has(sec):
 			errors.append("metal.json: no %s section" % sec)
+	for f in mt.get("sluice", {}).get("feed", []):
+		if not items.has(f):
+			errors.append("metal.json sluice feed %s: not an item" % f)
+	if not items.has(str(mt.get("crushed", {}).get("item", ""))):
+		errors.append("metal.json crushed item: not an item")
+	for rock in mt.get("cave_in", {}).get("span_m", {}):
+		if BlockRegistry.id(str(rock)) < 0:
+			errors.append("metal.json cave_in span_m %s: not a block" % rock)
 	for b in mt.get("panning", {}).get("beds", []):
 		if BlockRegistry.id(str(b)) < 0:
 			errors.append("metal.json panning bed %s: not a block" % b)

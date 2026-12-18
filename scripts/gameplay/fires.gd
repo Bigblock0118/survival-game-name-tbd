@@ -775,6 +775,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		var fired_n := _fired_count(e)
 		texts.append_array(Pottery.step(e, dt))
 		texts.append_array(Charcoal.fire_beside(a, e, dt))   # a fire against a clamp's mound lights it (Q285)
+		texts.append_array(Mining.fire_set(a, e, dt))   # fire-setting cracks the rock beside it (Q602)
 		if FireSpread.is_wild(e):
 			texts.clear()   # a patch of burning grass doesn't report like a campfire
 		if before != e["stage"] or cooked != cooked_count(e) + Boiling.boiled_count(e) or lay_n != (e["lay"] as Array).size() \

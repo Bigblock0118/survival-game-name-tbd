@@ -539,6 +539,7 @@ func tick(delta: float) -> void:
 	world.step_regions(REGION_BUDGET_MS)
 	WaterFlow.step(self)
 	Dams.step(self)
+	Mining.step(self)   # roofs that were warned come down (Block, question 600)
 	FloatingItems.step_all(self)
 	Maps.step_live(self)
 	if _settle_next.is_empty():
@@ -627,6 +628,8 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return {"ok": true, "action": "workpiece", "id": int(target["id"])}
 				"fire":
 					return Fires.interact(self, pid, int(target["id"]), e)
+				Sluices.TYPE:
+					return Sluices.interact(self, pid, int(target["id"]), e)
 				"woodpile":
 					var clamp := Charcoal.interact(self, pid, int(target["id"]), e)
 					if not clamp.is_empty():
@@ -682,7 +685,8 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					left += 1
 			var extra := ""
 			if work.has(work_key("cell", mc)):
-				extra += "  Cell %.0f%% worked." % (100.0 * float(work[work_key("cell", mc)]) / VoxelDefs.toughness(m))
+				extra += "  Cell %.0f%% worked." % (100.0 * float(work[work_key("cell", mc)]) / Mining.toughness(self, mc, m))
+			extra += Mining.note(self, mc)
 			if work.has(work_key("cut", b)):
 				extra += "  Spade cut in progress."
 			feedback.emit(pid, "%s. Block has %d/8 cells.%s" % [VoxelDefs.material_name(m), left, extra])
@@ -757,6 +761,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 			return Fires.add(self, pid, int(target["id"]), fe, addr)
 		if Embers.is_ember(item) and Bees.is_home(fe):
 			return Bees.smoke(self, pid, int(target["id"]), fe)
+		if fe.get("type", "") == Sluices.TYPE:
+			return Sluices.add(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "woodpile":
 			if Charcoal.wants(item, fe):
 				return Charcoal.use(self, pid, int(target["id"]), fe, addr)
@@ -799,6 +805,10 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return HotStones.set_down(self, pid, addr, target)
 	if Panning.wants(item, target):
 		return Panning.use(self, pid, addr, target)
+	if Sluices.is_sluice_item(item):
+		return Sluices.set_in_stream(self, pid, addr, target)
+	if Mining.wants_quench(self, st, target):
+		return Mining.quench(self, pid, addr, target)   # water on fire-set rock (Block, question 602)
 	if WaterContainers.holds_water(item):
 		if bool(target.get("lay", false)) and target.get("kind", "") != "water":
 			return Liquids.pour_out(self, pid, addr)   # Shift+right-click: pour it out

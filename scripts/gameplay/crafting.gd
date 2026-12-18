@@ -164,6 +164,8 @@ static func tool_word(r: Dictionary) -> String:
 			return "a bone needle or awl"
 		"flake":
 			return "a pressure flaker"
+		"crush":
+			return "a stone maul or hammerstone"
 	return "your hands"
 
 

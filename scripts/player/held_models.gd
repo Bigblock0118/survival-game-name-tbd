@@ -59,7 +59,7 @@ const CHERT_RED := Color(1.14, 0.97, 0.9)
 
 
 static func has_model(tool_id: String) -> bool:
-	return MapModels.has_model(tool_id) or VesselModels.has_model(tool_id) or PACK.has(tool_id) or tool_id in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "wooden_hoe",
+	return MapModels.has_model(tool_id) or VesselModels.has_model(tool_id) or MiningModels.has_model(tool_id) or PACK.has(tool_id) or tool_id in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "wooden_hoe",
 		"hammerstone", "stone_hand_axe", "hafted_stone_axe", "hafted_ground_axe", "hafted_stone_adze", "stone_knife", "tongs", "fire_drill", "bow_drill",
 		"wooden_mallet", "club", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush",
 		"stone_tipped_spear", "bow", "spear_thrower", "bone_awl", "bone_needle", "pressure_flaker",
@@ -99,6 +99,9 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 				fa.position.y = ModelMeshes.top_of(inst) * 0.97
 				inst.add_child(fa)
 			return t
+	if MiningModels.has_model(tool_id):
+		t.add_child(MiningModels.build(tool_id))   # the voxel mining tools
+		return t
 	var packed := pack_model(tool_id)
 	if packed != null:
 		t.add_child(packed)

@@ -40,6 +40,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Lights`
 - `Liquids`
 - `Maps`
+- `Mining`
 - `Mortars`
 - `Panning`
 - `PlantSpread`
@@ -55,6 +56,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Shelters`
 - `Smokehouses`
 - `Smoking`
+- `Sluices`
 - `Smudge`
 - `Sparks`
 - `Spoilage`

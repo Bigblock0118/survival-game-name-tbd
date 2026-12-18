@@ -1,5 +1,5 @@
 {
-	"_about": "Copper working (M8 copper bridge, asked for by Block 2026-12-18). Panning concentrates copper from stream gravel (a sluice comes later, Block); smelting comes later. All times are GAME hours unless the key says otherwise. Validated at startup by GameData.",
+	"_about": "Copper working (M8 copper bridge, asked for by Block 2026-12-18). Panning and the plank sluice concentrate copper from stream gravel and crushed ore; mining breaks the ore out (Mining); smelting comes later (M9). All times are GAME hours unless the key says otherwise. Validated at startup by GameData.",
 
 	"_placer_about": "How much copper a stream bed holds (Panning.richness, 0-1). From the spot, the current is followed upstream (flow_at) in step_m steps for up to steps steps; at each step the columns within reach_m are checked for copper ore within ore_depth blocks below the generated surface (streams wash out what lies just under their beds). Each ore block found counts exp(-distance / decay_m), so ore just upstream counts most. richness = 1 - exp(-sum / scale). Still water (ponds, below min_flow m/s) doesn't sort grains by weight: still_mult. Every panful from a bed cell (cell_m across) works it out a little: pay x exp(-loads / worked_loads).",
 	"placer": {
@@ -28,5 +28,53 @@
 			{"min": 0.06, "text": "A few green specks among the black sand. Faint colour: the source is far upstream, or off to one side."},
 			{"min": 0.0, "text": "Nothing but grey sand and pebbles. No colour here."}
 		]
+	},
+
+	"_crushed_about": "Washing crushed ore (Block, question 601): a panful of crushed ore (one item, from the inventory) in any water gives about grains malachite grains, with a native copper nugget at chance nugget. The bed doesn't matter. A sluice load of crushed ore gives catch_share of that.",
+	"crushed": {
+		"item": "crushed_ore",
+		"grains": 3.0,
+		"nugget": 0.03
+	},
+
+	"_sluice_about": "A plank sluice (Sluices) set in running water at least min_flow m/s, the bed within max_depth_m. Right-click gravel, sand or crushed ore into it (up to max_loads); it washes loads_per_hour x clamp(current / ref_flow, flow_min_mult, flow_max_mult) loads each game hour. A gravel or sand load gives about grains x richness malachite grains, catch_share of what a pan would keep, and a nugget with chance nugget x richness; a crushed ore load gives catch_share of a crushed panful. E takes the catch, then the sluice itself once it's empty. Held until mining and crushing (Block, question 280).",
+	"sluice": {
+		"min_flow": 0.1,
+		"max_depth_m": 1.5,
+		"max_loads": 16,
+		"loads_per_hour": 4.0,
+		"ref_flow": 0.4,
+		"flow_min_mult": 0.5,
+		"flow_max_mult": 1.5,
+		"grains": 2.5,
+		"catch_share": 0.8,
+		"nugget": 0.05,
+		"feed": ["gravel", "sand", "crushed_ore"]
+	},
+
+	"_fire_setting_about": "Fire-setting (Mining; Block, questions 289 and 602): a fire burning strongly (stage fuel) with stone within radius_m of it heats the rock. When it dies down, every stone cell within radius_m cracks: its toughness x (1 - (1 - fire_mult) x f), f = hours burned / full_h (at most 1; under min_h nothing). For hot_h after that, water thrown on the rock within quench_m of the fire (quench_l from a container) cracks it again within quench_m: x quench_mult. Cracking stacks with each firing down to min_mult. Cracked rock spans cracked_span_mult as far unsupported.",
+	"fire_setting": {
+		"radius_m": 1.0,
+		"min_h": 0.5,
+		"full_h": 3.0,
+		"fire_mult": 0.5,
+		"hot_h": 2.0,
+		"quench_m": 1.5,
+		"quench_l": 1.0,
+		"quench_mult": 0.55,
+		"min_mult": 0.15,
+		"cracked_span_mult": 0.6
+	},
+
+	"_cave_in_about": "Cave-ins (Mining; Block, questions 12 and 600). When a cell is dug out under natural rock (the first solid cell within look_up cells above), the open width under that roof is measured along x and z (up to scan cells each way, stopping at walls and at open sky); the narrower is the span. Each rock spans span_m unsupported (cracked rock less). Wider, and not held by a beam frame, the roof creaks and drops dust, and after warn_h falls: fall_cells thick and fall_r cells round the spot turn to their rubble and drop, hurting a player under it by hurt. A frame is a level beam run that bears (Beams) with natural rock or anything solid on top of it: it holds the roof fwd blocks forward and back of the beam and side blocks past its ends, fwd_min..fwd_max and side_min..side_max by its span limit over ref_span_m (stronger, better wood reaches further).",
+	"cave_in": {
+		"look_up": 4,
+		"scan": 24,
+		"span_m": {"granite": 4.0, "limestone": 3.0, "chert": 3.0, "sandstone": 2.0, "shale": 1.5, "copper_ore": 1.5},
+		"warn_h": 0.1,
+		"fall_cells": 2,
+		"fall_r": 1,
+		"hurt": 35.0,
+		"frame": {"ref_span_m": 8.0, "fwd_min": 2, "fwd_max": 8, "side_min": 1, "side_max": 4}
 	}
 }

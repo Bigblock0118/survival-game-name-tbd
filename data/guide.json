@@ -367,6 +367,11 @@
 					]
 				},
 				{
+					"id": "mining",
+					"title": "Mining and crushing ore",
+					"text": ["Copper ore lies in the rock itself. Stone Age miners broke it out with antler picks, heavy stone mauls and fire, and crushed and washed it by hand.", "{img:mining}", "[b]Tools.[/b] An {item:antler_pick} ({recipe:antler_pick}) is a red deer antler with its upper tines cut off: it digs soil and breaks soft rock such as shale, sandstone and copper ore quickly, but sound granite, chert and limestone are too hard for it. A {item:stone_maul} ({recipe:stone_maul}) is a heavy cobble with a groove pecked round it and a bent withy twisted in as a handle: it breaks any rock faster than a {item:hammerstone}.", "[b]Fire-setting.[/b] Lay a fire hard against a rock face and keep it burning strongly for a few hours. When it dies down, the rock beside it cracks: cracked rock breaks faster, and an antler pick can work even hard rock once it is cracked enough. While the rock is still hot, right-click it with water in a container to crack it deeper still. Firing the same face again cracks it further.", "[b]The roof.[/b] Rock overhead holds itself up only so wide: granite spans furthest, shale and copper ore least, and cracked rock less. Dig wider than that and the roof creaks and drops grit; get out from under it, because a moment later it falls in as rubble. To mine wider, set a beam frame: hewn beams run level under the roof, resting on posts or the rock walls on both sides. A frame holds the roof for a few blocks forward and back of it, further the stronger and better its timber.", "{img:crushing}", "[b]Crushing.[/b] Lay {item:copper_ore|copper ore} on a stone surface (Shift + right-click) and choose to crush it ({recipe:crushed_ore}). Pound it with a maul (a hammerstone works, slowly), then pick the rich green lumps out by hand: four lumps of ore give three of {item:crushed_ore} and one of {item:picked_ore}, kept for smelting.", "[b]Washing.[/b] With crushed ore in your pack, right-click any water with a {item:panning_dish}: a few swirls wash a panful into {item:malachite_grains|malachite grains}, the grey grit carried away. A {item:plank_sluice} ({recipe:plank_sluice}) set in running water washes crushed ore, gravel or sand by the load while you work: shovel it in, and take the catch from behind its riffles with E."]
+				},
+				{
 					"id": "dams",
 					"title": "Dams and beaver ponds",
 					"text": [
@@ -903,7 +908,7 @@
 		}
 	],
 	"sources": {
-		"clay_pot": "Pit-fire an {item:unfired_pot}: see {entry:pottery|pottery}.",
+		"clay_pot": "Pit-fire an {item:unfired_pot}: see {entry:pottery|pottery}.", "picked_ore": "Crush {item:copper_ore|copper ore} and pick it over ({recipe:crushed_ore}): see {entry:mining|mining}.",
 		"clay_bowl": "Pit-fire an {item:unfired_bowl}: see {entry:pottery|pottery}.",
 		"storage_jar": "Pit-fire an {item:unfired_jar}: see {entry:pottery|pottery}.",
 		"clay_lamp": "Pit-fire an {item:unfired_lamp}: see {entry:pottery|pottery}.",

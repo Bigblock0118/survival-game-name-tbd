@@ -4,7 +4,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 ## Status
 
-- **M8** (moved from the status table in `ROADMAP.md`, 2026-12-18): Pottery and pit firing (asked for by Block, 2026-12-17): first draft built (PR 160, merged). Panning and the charcoal clamp (asked for by Block, 2026-12-18): first draft on main (PR 167); the plank sluice is built but held on `claude/copper-sluice` (Block: later). Block answered questions 284 to 288 (2026-12-18): M8 keeps geology, pottery, fireclay and charcoal; smelting moved to M9. His pottery, charcoal and stone answers (questions 240 to 244, 285 to 287, 163, in a box-model look): first draft on branch `claude/project-thread-c6touw` (PR 191). The rest: planned
+- **M8** (moved from the status table in `ROADMAP.md`, 2026-12-18): Pottery and pit firing (asked for by Block, 2026-12-17): first draft built (PR 160, merged). Panning and the charcoal clamp (asked for by Block, 2026-12-18): first draft on main (PR 167). Mining and crushing (antler pick, stone maul, fire-setting, cave-ins and beam frames, crushing, the plank sluice back; Block's questions 600 to 602): first draft on branch `claude/project-thread-rro2xr`. Block answered questions 284 to 288 (2026-12-18): M8 keeps geology, pottery, fireclay and charcoal; smelting moved to M9. His pottery, charcoal and stone answers (questions 240 to 244, 285 to 287, 163, in a box-model look): first draft on branch `claude/project-thread-c6touw` (PR 191). The rest: planned
 - **M9** (moved from the status table in `ROADMAP.md`, 2026-12-18): Bellows, furnaces, crucible smelting and casting: planned (listed in the M8 section, marked (M9))
 
 ## Plan
@@ -95,16 +95,25 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
     The dish wears with use.
     On the test seed about 40% of flowing stream beds show some colour and 8% are rich.
     Checks in `tests/smoke_copper_charcoal.gd`.
-  - **The plank sluice is built but held (Block: later),** on local branch `claude/copper-sluice`: a trough of planks with stick riffles set in running water, fed loads of gravel or sand, washing them over game hours (faster in a stronger current) into a catch behind the riffles.
-    It comes back when mining and crushing make lots of material to wash.
+  - **The plank sluice is back with mining and crushing (Block: after mining and crushing, question 280),** built (first draft, branch `claude/project-thread-rro2xr`): a trough of planks with stick riffles set in running water, fed loads of gravel, sand or crushed ore, washing them over game hours (faster in a stronger current, by `WaterPower`) into a catch behind the riffles.
 - **Fully procedural world generation probably begins here (decided by Block):** ore and rock placed by geology, so prospecting reads real surface signs.
   See "Fully procedural world generation" under world generation phase 1.
 - **Copper tool order (decided by Block, 2026-12-18; question 289):** first cold-hammered native copper awls, fishhooks, beads and small blades before smelting; then cast tools from open one-piece moulds (flat axe, chisel, knife, flat hoe blade), hafted like the stone ones, edge cold-hammered and ground; then a copper pick, adze and copper-jawed tongs.
   Copper heads go through the tool-form system as a new edge material.
 - **Early mining tools (decided by Block, 2026-12-18; question 289):** antler picks, a grooved stone maul hafted with a withy, and fire-setting mine copper ore before copper picks exist.
+  - **Built (first draft, branch `claude/project-thread-rro2xr`; asked for by Block, 2026-12-18):** the antler pick breaks rock up to a toughness limit (shale, sandstone, copper ore and limestone, or harder rock once fire-cracked); the grooved stone maul (a hammerstone pecked with a groove and 3 withies) breaks any rock faster than a hammerstone and crushes ore.
+  - **Fire-setting (Block, question 602: fire, then water helps):** a strong fire against rock cracks the stone near it as it dies down, by how long it burned; water thrown on the hot rock soon after cracks it deeper.
+    Cracked rock is softer and spans less unsupported.
+  - **Crushing (Block, question 601: crush, sort, then wash):** copper ore laid on a stone surface is crushed with the maul (a hammerstone works, at half speed), then picked over by hand: 4 ore give 3 crushed ore and 1 picked ore (kept for smelting, question 605).
+    Crushed ore washes into malachite grains in the panning dish in any water, or in the plank sluice.
+  - Next: caves (world generation phase 3), soil roofs (question 603), a frame taken down (question 604).
 - **Mining and cave-ins (decided by Block):** mining for copper ore brings cave-ins. Beams from M5 building, placed as supports, prevent them.
   - **What counts as supported (decided by Block, 2026-12-16; answers question 12):** beams run from floor to ceiling on at least two sides, with a cross-beam between them that also touches the ceiling.
     That frame holds up 2 to 8 blocks forward and back and 1 to 4 blocks to either side; the exact reach comes from the wood's species, quality and condition, by realistic strength (stronger, better-conditioned wood reaches further).
+  - **When a roof falls (decided by Block, 2026-12-18; question 600): by rock strength.**
+    Built (first draft, branch `claude/project-thread-rro2xr`): digging a cell out under natural rock measures the open width under that roof; each rock spans a set width (granite 4 m, limestone and chert 3 m, sandstone 2 m, shale and copper ore 1.5 m, cracked rock 0.6 of that), and wider, the roof creaks and drops grit, then a few game minutes later falls as rubble, hurting anyone under it.
+    A level beam run that bears on posts or the rock walls and touches the roof is the frame; its reach comes from its span limit (species, condition, quality).
+    Soil roofs and taking a frame down are questions 603 and 604.
 - **(M9)** Smelting: a pit or bowl furnace, a fireclay crucible, then a simple furnace.
 - **Cold-hammering:** harden or shape cast copper edges with a hammerstone.
   It also re-edges worn copper tools, and over-hammering makes copper brittle until it's annealed (heated to soften it again) (decided by Block).

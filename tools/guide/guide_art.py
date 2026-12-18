@@ -225,6 +225,8 @@ import guide_art2  # noqa: E402  (more pictures; drawn with the helpers above)
 MORE = guide_art2.pictures(sys.modules[__name__])
 import guide_art3  # noqa: E402  (healing plants, carrying water)
 MORE.update(guide_art3.pictures(sys.modules[__name__]))
+import guide_art4  # noqa: E402  (mining and crushing)
+MORE.update(guide_art4.pictures(sys.modules[__name__]))
 
 ALL = {"felling": felling, "smokehouse": smokehouse, "shelter_classes": shelters, "hide_work": hides}
 ALL.update(MORE)
