@@ -389,7 +389,7 @@
 						"[b]Rain[/b] soaks you slowly while you're out in it (anything that keeps rain off overhead stops it); rain capes, oiled leather or fur treated with tallow or beeswax slow it (see {entry:clothing|clothing}). It puts out fires and torches in the open, and stops wood, bark, food and cut grass drying where it falls on them. Build a roof over your fire and your drying.",
 						"[b]Wind[/b] takes heat off you in the open; walls keep it out (the HUD shows a Wind badge). A closed shelter also evens out the air inside: warmer on a cold night, cooler on a hot afternoon.",
 						"[b]Snow lies[/b] where nothing covers overhead once it falls below freezing, and melts in a thaw or in rain. Deep snow slows your walking, but a {item:plank_sledge|sledge} slides far more easily over snow, ice and frozen ground. Tab's Surroundings panel tells you how deep it lies.",
-						"[b]Ponds freeze[/b] after some days of frost: the water has to cool first, then the ice thickens night by night. Ice from {cm:5} holds you, so you can walk across a frozen pond. Running water freezes thinner, and the middle of a stream or the river stays open. To drink or fill a container through the ice, carry a tool to break a hole. A fish trap left in frozen water catches nothing and comes out worn when you take it up.",
+						"[b]Ponds freeze[/b] after some days of frost: the water has to cool first, then the ice thickens night by night. Ice from {cm:5} holds you, so you can walk across a frozen pond. Running water freezes thinner, and the middle of a stream or the river stays open. To drink or fill a container through the ice, carry a tool to break a hole. A fish trap left in frozen water catches nothing and comes out worn when you take it up. Never swim under ice: you can't come up through it, only back out through open water or a hole.",
 						"[b]Plants follow the year:[/b] nothing grows in winter, wild plants flower and seed in their own months, and wild grain ripens in late summer. The deep ground is coldest in early spring and warmest in early autumn, so a {entry:cellars|cellar} keeps food coolest in spring.",
 						"The top-left panel shows the air temperature and the temperature you [b]need[/b] to stay comfortable. When the air you feel is colder than that, your {entry:temperature|body temperature} starts to fall.",
 						"{auto:comfort}",
@@ -516,7 +516,8 @@
 						"[b]2. Add food.[/b] Right-click raw food onto the fire: with a pot on it, food goes into the pot instead of roasting. {auto:boiling}",
 						"[b]3. Take it out.[/b] E on the fire takes out the boiled food, then the pot itself with whatever water is left.",
 						"[b]Careful:[/b] if you put wood on the embers and the fire flares up, the bark catches and the pot burns, with anything in it. If it boils dry, it burns through. Embers only last about an hour, so don't wait too long.",
-						"Boiled food is about as filling as roasted, keeps more water, and greens lose a little. For more at once, boil with hot stones in a {item:bark_tub} (see {entry:hot_stones|hot-stone boiling})."
+						"Boiled food is about as filling as roasted, keeps more water, and greens lose a little. For more at once, boil with hot stones in a {item:bark_tub} (see {entry:hot_stones|hot-stone boiling}).",
+						"[b]Broth.[/b] Meat, fish, bones or fat boiled in the water leave some of their goodness in it: the water turns to broth. Drink it from the pot, or pour it into another container; boiling it down makes it richer."
 					]
 				},
 				{
@@ -619,7 +620,10 @@
 						"In early spring a birch's sap rises. Carve a {item:sap_spout} from a stick, carry an awl, sharp flake or knife to bore the bark, and right-click the spout onto a standing birch. Then right-click an empty container onto the tapped tree to hang it under the spout.",
 						"{img:sap_tapping}",
 						"Sap drips in slowly, a few litres a day, until the bore heals over after about two weeks. Press E on the tree to take the container down, and E again to pull the spout out to use on another tree. Felling a tapped birch spills what hangs on it.",
-						"Birch sap is a faintly sweet drink. Boiled down it becomes {item:birch_syrup}: about a hundredth of the sap is left, so it takes a lot. Set a pot of sap on a fire (see {entry:boiling|boiling}) and keep pouring more sap in as it boils away; once only syrup is left, press E on the fire to take it out. A tub of sap can be boiled down with hot stones too, though it takes very many."
+						"Birch sap is a faintly sweet drink. Boiled down it becomes {item:birch_syrup}: about a hundredth of the sap is left, so it takes a lot. Set a pot of sap on a fire (see {entry:boiling|boiling}) and keep pouring more sap in as it boils away; once only syrup is left, press E on the fire to take it out. A tub of sap can be boiled down with hot stones too, though it takes very many.",
+						"[b]When it runs.[/b] Sap rises only around the spring thaw, for about four weeks from the end of winter into early spring, and runs weakly on cold nights. Out of season a tapped birch gives nothing.",
+						"[b]Birch wine.[/b] Sap left a few days in a container that doesn't leak ferments into a mild, fizzy birch wine. It no longer boils down into syrup.",
+						"[b]Scars.[/b] A spout pulled out leaves a healed scar on the trunk; the tree is unharmed, and the next bore goes in further round. {item:birch_syrup} also sweetens flatbread in place of honey ({recipe:honey_flatbread_acorn})."
 					]
 				},
 				{
@@ -628,7 +632,10 @@
 					"text": [
 						"Paint is ground pigment worked into fat. Pound {item:red_ochre} or {item:charcoal} in a {item:mortar_stone}, lay the powder down and mix it with animal fat or tallow: {recipe:red_paint} and {recipe:black_paint}, four daubs from each lot.",
 						"Charcoal waits in the cold ashes of a burned-out fire: press E on the fire pit to pick it out.",
-						"Right-click the face of a whole block with paint in hand to daub a mark on it: a hand print, dots, lines, a zigzag, a deer or a sun ring. Press C to pick which. A mark stays until the block is dug out; painting over it replaces it."
+						"Right-click the face of a whole block with paint in hand to daub a mark on it: a hand print, dots, lines, a zigzag, a deer or a sun ring. Press C to pick which. A mark stays until the block is dug out; painting over it replaces it.",
+						"[b]Water paint.[/b] Right-click {item:ochre_powder} or {item:charcoal_powder} at open water, or anywhere while you carry water, to stir it into four daubs of {item:red_water_paint} or {item:black_water_paint}. It's quicker than fat paint, but its marks fade over a few days and rain washes them off a face open to the sky.",
+						"[b]Scraping off.[/b] Right-click a painted face with a scraper or a sharp flake or knife to scrape the mark off without digging the block out.",
+						"[b]Tinting and maps.[/b] Right-click paint onto a tool, a garment or a hide lying on the ground to tint it. Paint also marks a map when you carry no edge to scratch it with, a daub each time."
 					]
 				},
 				{
@@ -639,7 +646,7 @@
 						"[b]Placed storage:[/b] a {item:storage_basket}, a {item:plank_box} (planks split from raw timber with wooden wedges and a mallet), a {item:bark_box} (keeps food longer, more so sealed with pitch) and a {recipe:raised_cache} on a pole tripod that no animal can reach.",
 						"[b]Storage pits:[/b] dig a hole at least half a block deep, walled in on every side, and right-click birch bark or cut grass onto its floor to line it. The cool ground keeps food longer. Food keeps longest in a {entry:cellars|cellar}.",
 						"Animals raid food left alone: see {entry:raiders|raiders}.",
-						"[b]Hauling:[/b] a {recipe:travois} (two poles in a V with a withy deck) and, later, a {recipe:plank_sledge} on carved runners are storage you drag. Set one down, open it with E and press \"Hitch up\": it trails behind you with its load. The heavier it is the slower you go; worn trails pull easiest, tall grass and rough, stony or wooded ground hardest (the sledge most of all). Wading into deep water or pressing \"Unhitch\" lets go.", "[b]Dragging a log:[/b] while you pull a travois or sledge, right-click a felled log beside it with {item:cordage} to lash it on (a travois takes logs up to {m:3} long, a sledge up to {m:5}). It weighs by its length and its wood, more while green. Right-click the hauler with cordage again to cut the log loose."
+						"[b]Hauling:[/b] a {recipe:travois} (two poles in a V with a withy deck) and, later, a {recipe:plank_sledge} on carved runners are storage you drag. Set one down, open it with E and press \"Hitch up\": it trails behind you with its load. The heavier it is the slower you go; worn trails pull easiest, tall grass and rough, stony or wooded ground hardest (the sledge most of all). Wading into deep water or pressing \"Unhitch\" lets go.", "[b]Dragging a log:[/b] while you pull a travois or sledge, right-click a felled log beside it with {item:cordage} to lash it on (a travois takes logs up to {m:3} long, a sledge up to {m:5}). It weighs by its length and its wood, more while green. Open the hauler with E and press \"Cut loose\" (or right-click it with cordage again) to roll the log off beside it."
 					]
 				},
 				{
@@ -698,6 +705,7 @@
 						"[b]Pit traps.[/b] Dig a narrow hole one and a half blocks deep, walled in on all four sides, and set a {item:pit_cover} over it. [b]Drive fences[/b] placed in two arms that meet at the pit turn deer and boar into it.",
 						"[b]Lures.[/b] Right-click {item:castoreum} onto a set land trap: its scent draws animals for a few days.",
 						"[b]Fences and weirs.[/b] A {item:pen_hurdle} (withies woven on stakes) is driven in with a {item:wooden_mallet} carried; no land animal crosses one. Driven into a stream or river bed, hurdles make weir arms: a fish trap or net at the mouth of one catches more often where the water runs, and more at a V of two arms.",
+						"[b]Weir upkeep.[/b] The current wears hurdles standing in running water: in about a season, sooner where it runs hard, one washes out of the bed and floats off. Right-click fresh {item:withies} onto a worn hurdle (or the water over it) to weave it sound again. Hurdles in still water don't wear.",
 						"{img:pit_trap}"
 					]
 				},
@@ -800,6 +808,7 @@
 						"Light a torch by right-clicking it onto a burning fire, or from another lit torch. Hold it, or put it in your off-hand (F) to keep both hands free. C snuffs it and keeps what's left; it burns by game time only while lit. Right-click the ground to push it in. Under water it goes out. A lit torch lights laid tinder.",
 						"{auto:lights}",
 						"The {item:fat_lamp} is set down and filled by right-clicking {item:tallow}, {item:animal_fat} or {item:beeswax} onto it, then lit from a fire or torch: a small, steady light that needs no tending.",
+						"[b]Rendered fat.[/b] Right-click {item:tallow} or {item:animal_fat} onto a burning fire while you carry a container that doesn't leak (seal it with pitch first): it melts into the container as rendered fat. You can't drink it, but right-clicking the container onto a lamp pours fuel into it.",
 						"Burned-down torches are spent."
 					]
 				}
@@ -946,6 +955,8 @@
 		"pyrite": "Brassy pyrite nodules weather out at the grassy foot of the limestone hill, rarer than ochre. Dig one out with a digging stick (hold the left mouse button): 1 nodule a spot, which shows another after about 30 game days.",
 		"red_ochre": "Seams of red ochre show at the grassy foot of the limestone hill. Dig it out with a digging stick (hold the left mouse button): 2 lumps a seam, which shows more after about 20 game days.",
 		"ochre_powder": "Pound {item:red_ochre} in a {item:mortar_stone} with a hammerstone.",
+		"red_water_paint": "Right-click {item:ochre_powder} at open water, or while carrying water: see {entry:painting|pigments and painting}.",
+		"black_water_paint": "Right-click {item:charcoal_powder} at open water, or while carrying water: see {entry:painting|pigments and painting}.",
 		"charcoal": "Left in the cold ashes of a burned-out fire: press E on the fire pit to pick it out. The more wood burned, the more charcoal. For a lot of it, char a woodpile under earth: heap loose dirt, sand or sod over it, light it through the earth with an ember or a lit torch, and open it once it has charred and cooled.",
 		"malachite_grains": "Pan the sand and gravel of a stream bed with a {item:panning_dish}. The green grains settle out where a stream has run past copper ore.",
 		"native_copper": "Now and then in a pan where the stream carries copper, and sometimes freed whole when copper ore rock is broken.",

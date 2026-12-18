@@ -171,7 +171,7 @@ static func run(t, site: Vector3i) -> void:
 	sv.entities = t.entities
 	sv.scan(base)
 	var built := SapViews.build(e2, a.clock.hours)
-	t.check(sv.tap_count() == 1 and built.get_child_count() >= 3, "SapViews draws the spout and the container on the birch")
+	t.check(sv.tap_count() == 1 and built.find_children("*", "MeshInstance3D", true, false).size() >= 3, "SapViews draws the spout and the container on the birch")
 	built.free()
 	for c in sv.get_children():
 		c.free()

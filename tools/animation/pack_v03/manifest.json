@@ -1,0 +1,95 @@
+{
+  "clips": {
+    "axe_chop": {
+      "duration_seconds": 1.6,
+      "events": {
+        "chop_impact": 0.86
+      },
+      "bake_fps": 120,
+      "attachment": "RightGrip with model pivot offset along shaft -0.035m; demonstrated in the example GLBs",
+      "revision": "v03 continuous swing plane and rigid palm anchors"
+    },
+    "digging_stick": {
+      "duration_seconds": 1.72,
+      "events": {
+        "dig_contact": 0.79
+      }
+    },
+    "knapping": {
+      "duration_seconds": 1.65,
+      "events": {
+        "knap_tap_1": 0.41,
+        "knap_tap_2": 1.02
+      }
+    },
+    "fire_drill": {
+      "duration_seconds": 3.3,
+      "events": {
+        "drill_work_start": 0.98
+      }
+    },
+    "spear_throw": {
+      "duration_seconds": 1.78,
+      "events": {
+        "release": 0.86
+      }
+    },
+    "eat": {
+      "duration_seconds": 2.46,
+      "events": {
+        "consume": 0.91
+      }
+    }
+  },
+  "third_person_metrics": {
+    "axe_chop": {
+      "foot_error": 1.4845176670827922e-07,
+      "hand_error": 7.634573255449234e-08
+    },
+    "digging_stick": {
+      "foot_error": 1.4331477926426637e-07,
+      "hand_error": 7.450580596923828e-08
+    },
+    "knapping": {
+      "foot_error": 1.4195262553734816e-07,
+      "hand_error": 6.365778852490731e-08
+    },
+    "fire_drill": {
+      "foot_error": 8.72863420386611e-08
+    },
+    "spear_throw": {
+      "foot_error": 1.4466410755327046e-07,
+      "hand_error": 1.1944189326376765e-07
+    },
+    "eat": {
+      "foot_error": 1.4195262553734816e-07,
+      "hand_error": 4.2146848510894035e-08
+    }
+  },
+  "first_person_metrics": {
+    "axe_chop": {
+      "foot_error": 1.4845176670827922e-07,
+      "hand_error": 7.634573255449234e-08
+    },
+    "digging_stick": {
+      "foot_error": 1.4331477926426637e-07,
+      "hand_error": 7.450580596923828e-08
+    },
+    "knapping": {
+      "foot_error": 1.4195262553734816e-07,
+      "hand_error": 6.365778852490731e-08
+    },
+    "fire_drill": {
+      "foot_error": 8.72863420386611e-08
+    },
+    "spear_throw": {
+      "foot_error": 1.4466410755327046e-07,
+      "hand_error": 1.1944189326376765e-07
+    },
+    "eat": {
+      "foot_error": 1.4195262553734816e-07,
+      "hand_error": 4.2146848510894035e-08
+    }
+  },
+  "revision": "V03 axe-chop correction. All other five clips and examples unchanged from V02."
+}

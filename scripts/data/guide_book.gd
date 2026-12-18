@@ -1003,6 +1003,9 @@ static func _item_text(iid: String) -> String:
 	var best := _best_materials(iid)
 	if best != "":
 		lines.append("[b]Best materials:[/b] " + best)
+	var more := ItemUses.guide_line(iid)
+	if more != "":
+		lines.append(more)
 	return "\n\n".join(lines)
 
 

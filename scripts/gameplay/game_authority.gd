@@ -482,6 +482,8 @@ func _cure_pass(spread: bool) -> void:
 	Embers.burn_out_carried(self)
 	Lights.burn_out(self)
 	Sealing.leak_carried(self, clock.hours - cured_until)
+	SapTaps.ferment_all(self)
+	Weirs.step(self)
 	PlantSpread.step(self)
 	Trails.fade(self, Trails.FADE_SEED_CELLS if spread else -1)
 	cured_until = clock.hours
@@ -697,8 +699,18 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Farming.use(self, pid, addr, target)
 	if Paint.wants(self, item, target):
 		return Paint.apply(self, pid, addr, target)
+	if Paint.wants_tint(self, item, target):
+		return Paint.tint(self, pid, addr, target)
+	if Paint.wants_mix(self, pid, item, target):
+		return Paint.mix(self, pid, addr, target)
+	if Paint.wants_scrape(self, item, target):
+		return Paint.scrape(self, pid, target)
+	if Weirs.wants_mend(self, item, target):
+		return Weirs.mend(self, pid, addr, target)
 	if SapTaps.wants(self, item, target):
 		return SapTaps.use(self, pid, addr, target)
+	if FoodLiquids.wants_lamp(self, st, target):
+		return FoodLiquids.fill_lamp(self, pid, int(target["id"]), entities.get_entity(int(target["id"])), addr)
 	if target.get("kind", "") == "entity":
 		var fe := entities.get_entity(int(target["id"]))
 		if fe.get("type", "") == "fire":
@@ -708,6 +720,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 				return Embers.light(self, pid, int(target["id"]), fe, addr)
 			if SapTaps.wants_pour(fe, st):
 				return SapTaps.pour_into_pot(self, pid, int(target["id"]), fe, addr)
+			if FoodLiquids.wants_melt(self, pid, item, fe):
+				return FoodLiquids.melt(self, pid, int(target["id"]), fe, addr)
 			return Fires.add(self, pid, int(target["id"]), fe, addr)
 		if Embers.is_ember(item) and Bees.is_home(fe):
 			return Bees.smoke(self, pid, int(target["id"]), fe)
@@ -911,6 +925,12 @@ func request_hitch(pid: int) -> Dictionary:
 	return Haulers.toggle(self, pid)
 
 
+## Cut the log lashed onto the open travois or sledge loose beside it
+## (Haulers; Kyle, question 402).
+func request_cut_loose(pid: int) -> Dictionary:
+	return Haulers.cut_loose(self, pid)
+
+
 ## Pick the open storage back up (with its contents if it is small enough).
 func request_store_take_up(pid: int) -> Dictionary:
 	var r := Storage.take_up(self, pid)
@@ -970,6 +990,18 @@ func debug_skip_hours(pid: int, h: float) -> void:
 	clock.hours += h
 	cure_now()
 	inventory_changed.emit(pid)
+
+
+## Debug (F6, asked for by Block): hold the weather at a preset from
+## data/climate.json "debug_weather", or "" for the natural weather again.
+## Shared with co-op clients through NetSync's shared state; not saved.
+func debug_set_weather(pid: int, kind: String) -> void:
+	Climate.set_weather_override(kind)
+	var o := Climate.weather_override()
+	if o == "":
+		feedback.emit(pid, "Weather: natural again.")
+	else:
+		feedback.emit(pid, "Weather held at %s." % str(Climate.cfg("debug_weather")["presets"][o]["name"]))
 
 
 func to_save() -> Dictionary:
