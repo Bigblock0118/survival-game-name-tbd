@@ -125,6 +125,17 @@
 					]
 				},
 				{
+					"id": "spinning",
+					"title": "Spinning and weaving cloth",
+					"text": [
+						"Cloth starts as fibre twisted into thread. Shape clay into {recipe:unfired_whorl} and {recipe:unfired_loom_weight}, pit-fire them (see {entry:pottery|pottery}), and push a fired {item:spindle_whorl} onto a carved stick: {recipe:drop_spindle}.",
+						"[b]Spinning.[/b] Hold the {item:drop_spindle} in your hand with fibre carried and hold right click: each turn of the spindle draws the fibre out and twists it, and after a few turns you have a {item:thread}. You can walk while you spin, but it takes both hands, so keep the off-hand free. Better spindles spin faster; the Spinning skill makes better thread.",
+						"[b]Fibres.[/b] {item:nettle_stalks} spin once retted: leave them lying on the ground for a day first. {item:withies} give their inner bark (willow bast), coarse but strong. {item:raw_wool} from a kept sheep spins straight away and makes the warmest thread, which also keeps its warmth when wet.",
+						"[b]The loom.[/b] Lash {recipe:warp_loom} from poles and cordage with eight fired {item:loom_weight|loom weights} and set it down: it stands facing you. Right-click thread onto it to hang the warp, then press E on it and weave the cloth like any other weave (see {entry:weaving|weaving}), with eight thread for a length of {item:cloth}. Thread can only be woven on a loom. Spare thread can be kept on the loom.",
+						"[b]Sewing.[/b] Cut and sew cloth with thread and a {item:bone_needle} or {item:bone_awl}: {recipe:cloth_tunic}, {recipe:cloth_leggings}, {recipe:cloth_cloak} and {recipe:cloth_blanket}, and bags: a {recipe:cloth_pouch} for a belt loop and a {recipe:cloth_sack} worn on the back. Clothes are as warm as their fibre: wool is warmest and sheds a little rain, willow bast is the coolest. Cloth can't be treated with fat like fur."
+					]
+				},
+				{
 					"id": "pottery",
 					"title": "Pottery and pit firing",
 					"text": [
@@ -138,7 +149,7 @@
 						"[b]The heat.[/b] The fuel sets how hot the pit gets. Any well-seasoned wood, spruce and pine included, gets the pit hot enough to fire pots hard; green, damp or rotten wood burns far cooler. Fired too cool, pots come out soft: they thud when tapped, are weaker and seep more. {item:charcoal} burns hottest of all and fires them hard. Fired pots never break.",
 						"[b]What can go wrong.[/b] The chance a piece cracks falls with good temper, a dry pot, smoothed seams, grass packing and a well-made pot. A cracked piece comes out as {item:potsherd|potsherds}: grind them in a {item:mortar_stone|mortar} into grog, the best temper of all.",
 						"[b]Fired pottery.[/b] A {item:clay_pot} boils food straight over the flames as well as on embers and never burns; boiled dry, only the food is lost. Low-fired clay seeps slowly unless burnished or sealed with pitch. A {item:clay_bowl} serves as a bowl, and a {item:storage_jar} set down is lidded storage that keeps food cool and raiders out.",
-						"[b]More pottery.[/b] {recipe:unfired_lamp}: a {item:clay_lamp} burns fat like the stone lamp and holds a little more. {recipe:unfired_lid}: a {item:pot_lid} set on a pot on the fire brings it to the boil sooner and boils away less water. {recipe:unfired_water_jar}: a {item:water_jar} carries water or ferments mead. {recipe:unfired_tube_hive}: a {item:clay_tube_hive} laid on the ground is a cool, dry home for bees. A {item:pot_lid|pot lid} also closes a {item:water_jar} or a set-down {item:storage_jar}, sealing it like pitch and closing its mouth, so mead or birch wine in it never sours: right-click the jar with the lid, or hold the lid with the water jar carried. Spindle whorls and loom weights wait for spinning and weaving."
+						"[b]More pottery.[/b] {recipe:unfired_lamp}: a {item:clay_lamp} burns fat like the stone lamp and holds a little more. {recipe:unfired_lid}: a {item:pot_lid} set on a pot on the fire brings it to the boil sooner and boils away less water. {recipe:unfired_water_jar}: a {item:water_jar} carries water or ferments mead. {recipe:unfired_tube_hive}: a {item:clay_tube_hive} laid on the ground is a cool, dry home for bees. A {item:pot_lid|pot lid} also closes a {item:water_jar} or a set-down {item:storage_jar}, sealing it like pitch and closing its mouth, so mead or birch wine in it never sours: right-click the jar with the lid, or hold the lid with the water jar carried. {recipe:unfired_whorl} and {recipe:unfired_loom_weight} are for {entry:spinning|spinning and weaving cloth}."
 					]
 				},
 				{
@@ -923,10 +934,9 @@
 		"clay_tube_hive": "Pit-fire an {item:unfired_tube_hive}: see {entry:pottery|pottery}.",
 		"pot_lid": "Pit-fire an {item:unfired_lid}: see {entry:pottery|pottery}.",
 		"water_jar": "Pit-fire an {item:unfired_water_jar}: see {entry:pottery|pottery}.",
-		"spindle_whorl": "Pit-fire an {item:unfired_whorl}: see {entry:pottery|pottery}. Its clay recipe is held until spinning comes in.",
-		"loom_weight": "Pit-fire an {item:unfired_loom_weight}: see {entry:pottery|pottery}. Its clay recipe is held until weaving cloth comes in.",
-		"unfired_whorl": "Not made yet: held until spinning comes in (it is shaped from clay and pit-fired).",
-		"unfired_loom_weight": "Not made yet: held until weaving cloth comes in (it is shaped from clay and pit-fired).",
+		"spindle_whorl": "Pit-fire an {item:unfired_whorl}: see {entry:pottery|pottery}. It weights a {item:drop_spindle}.",
+		"loom_weight": "Pit-fire an {item:unfired_loom_weight}: see {entry:pottery|pottery}. Eight hang the warp of a {item:warp_loom}.",
+		"thread": "Spun from fibre on a {item:drop_spindle}: see {entry:spinning|spinning and weaving cloth}.",
 		"malachite_powder": "Pound {item:malachite_grains} or {item:copper_ore} in a {item:mortar_stone} with a hammerstone.",
 		"shale_slab": "Break shale rock in place: it often splits off a flat slab along its beds. Lay slabs as paving; a fire laid on paving is a hearth that keeps its embers longer.",
 		"potsherd": "A pot that cracks in the firing comes out as potsherds: see {entry:pottery|pottery}.",

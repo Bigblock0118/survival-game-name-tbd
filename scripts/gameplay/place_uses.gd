@@ -47,6 +47,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return Pottery.close_jar(a, pid, addr, target)
 	if FoodLiquids.wants_lamp(a, st, target):
 		return FoodLiquids.fill_lamp(a, pid, int(target["id"]), a.entities.get_entity(int(target["id"])), addr)
+	if Looms.wants(a, item, target):
+		return Looms.warp(a, pid, addr, target)   # spun thread onto a loom
 	if target.get("kind", "") == "entity":
 		var fe := a.entities.get_entity(int(target["id"]))
 		if Husbandry.wants_milk(a, item, target):

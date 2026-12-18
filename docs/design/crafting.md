@@ -21,6 +21,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   - Weaving (M4.1, Block's design) is its own recipe kind `weave` (`Weaving`): rows of X (over) and O (under), worked row by row with left click (over) and right click (under) in the crafting panel.
     Wrong crossings are mistakes, and too many unpick it.
     The basket fish trap is woven.
+  - Spinning thread and weaving cloth on a loom: see [spinning and weaving](spinning-and-weaving.md).
   - Tool forms (M4.1 batch 4, Block's framework): each tool or head names a `form` in `data/tool_forms.json`.
     The form's actions are shared and the item's own `tool` block overrides them (`ToolDefs.tool_data`), and the edge material's `edge_retention` scales durability (`ToolDefs.edge_mult`).
     A head such as the spear point is one item whatever its material.

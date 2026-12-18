@@ -30,6 +30,8 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 	var spot := surface_at(a, target)
 	if spot.has("error"):
 		return a._fail(pid, spot["error"])
+	if Looms.loom_only(str(st["item"])) and str(spot["surface"]) != Looms.SURFACE:
+		return a._fail(pid, "Spun thread is woven on a loom: right-click it onto a warp-weighted loom.")
 	var pos: Vector3 = spot["pos"]
 	if not a._in_reach(pid, pos):
 		return a._fail(pid, "Too far away.")
@@ -40,6 +42,8 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 	a.inventory_changed.emit(pid)
 	var wp := Crafting.make_workpiece(piece, pos, spot["surface"])
 	wp["by"] = pid   # who laid it: an abandoned or unpicked piece goes back to them
+	if spot.has("loom"):
+		wp["loom"] = int(spot["loom"])   # cloth on a loom (Looms)
 	var id := a.entities.add(wp, true)
 	var choices: Array = GameData.recipes_for_input(piece["item"])
 	# Only what can be made on this surface (a grinding recipe needs a sandstone slab).
@@ -95,6 +99,8 @@ static func surface_at(a: GameAuthority, target: Dictionary) -> Dictionary:
 				"where": "on the rock" if surf == "stone" else "on the ground"}
 		"entity":
 			var e := a.entities.get_entity(int(target["id"]))
+			if Looms.is_loom(e):
+				return Looms.spot(a, int(target["id"]), e)   # spun thread warps a loom (Looms)
 			match e.get("type", ""):
 				"stump":
 					return {"pos": (e["pos"] as Vector3) + Vector3(0, float(e["height"]), 0), "surface": "wood", "where": "on the stump"}
@@ -211,6 +217,7 @@ static func weave(a: GameAuthority, pid: int, id: int, cell: int, over: bool) ->
 	if res["ruined"]:
 		var nm := ItemDefs.item_name(e["src"]["item"]).to_lower()
 		a.entities.remove(id)
+		Looms.on_removed(a, e)
 		_give_or_drop(a, pid, (e["src"] as Dictionary).duplicate(true), e["pos"])
 		a.inventory_changed.emit(pid)
 		a.feedback.emit(pid, "Too many mistakes: you unpick the weave and get the %s back." % nm)
@@ -218,8 +225,11 @@ static func weave(a: GameAuthority, pid: int, id: int, cell: int, over: bool) ->
 		out["ruined"] = true
 		return out
 	if res["done"]:
-		return _finish(a, pid, id, e, ht, out)
+		var fin := _finish(a, pid, id, e, ht, out)
+		Looms.on_removed(a, e)   # the finished cloth leaves the loom bare
+		return fin
 	a.entities.changed(id)
+	Looms.on_removed(a, e)   # the cloth grows on the loom
 	return out
 
 
@@ -446,6 +456,7 @@ static func take_back(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	if a.give_stack(pid, e["src"]) == 0:
 		return a._fail(pid, a._room_for(pid, e["src"]["item"]))
 	a.entities.remove(id)
+	Looms.on_removed(a, e)
 	Ownership.tell_owner(a, e, pid, "picked up the %s you laid out to work." % ItemDefs.item_name(e["src"]["item"]).to_lower())
 	return {"ok": true, "action": "take"}
 
@@ -460,6 +471,7 @@ static func _abandon(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	var r := Crafting.recipe_of(e)
 	var nm := ItemDefs.item_name(e["src"]["item"]).to_lower()
 	a.entities.remove(id)
+	Looms.on_removed(a, e)
 	if r.is_empty() or r["kind"] == "pattern":
 		a.feedback.emit(pid, "You abandon the half-worked %s." % nm)
 		Ownership.tell_owner(a, e, pid, "abandoned your half-worked %s." % nm)
