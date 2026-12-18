@@ -162,6 +162,8 @@ static func use_on_vessel(a: GameAuthority, pid: int, id: int, v: Dictionary, ad
 		return a._fail(pid, "")
 	if not a._in_reach(pid, v["pos"]):
 		return a._fail(pid, "Too far away.")
+	if JarLids.has_lid(st):
+		return a._fail(pid, JarLids.refuse(st))
 	var vs: Dictionary = v["stack"]
 	if not draw and (amount(st) <= 0.0001 or room(vs) <= 0.0001):
 		draw = true
@@ -196,6 +198,8 @@ static func pour_out(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 		return a._fail(pid, "")
 	if amount(st) <= 0.0001:
 		return a._fail(pid, "It's already empty.")
+	if JarLids.has_lid(st):
+		return a._fail(pid, JarLids.refuse(st))
 	var liquid := name_of(st)
 	var l := amount(st)
 	empty(st)

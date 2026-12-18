@@ -42,8 +42,11 @@ const DROP_LAYER := 1 << 18   # rain, snow and splashes: drawn, but not a roof f
 
 var world: VoxelWorld   # for the local weather (Weather.place; set by main)
 var entities: EntityManager   # what ground strikes hit (Lightning.target; set by main)
-const BOLT_REACH_M := 512.0   # ground strikes seen and heard this far from the camera
-const BOLT_S := 0.25          # a bolt shows this long (real seconds)
+const BOLT_REACH_M := 768.0   # ground strikes seen and heard this far from the camera (Block, question 550: seen more often)
+const BOLT_S := 0.6           # a bolt shows this long (real seconds), flickering with its return strokes
+## Brightness of a bolt over its life (0 = struck, 1 = gone): the first
+## stroke, a dim gap, two return strokes down the same channel, then fading.
+const BOLT_STROKES := [[0.0, 1.0], [0.12, 0.25], [0.22, 1.0], [0.3, 0.3], [0.38, 0.9], [0.5, 0.6], [1.0, 0.0]]
 var _ground_min := -1         # minute _ground was worked out for
 var _ground := []             # its ground strikes near the camera
 var _ground_done := {}        # "minute:cell" -> true, flashed
@@ -323,7 +326,7 @@ func _flash_from(s: Dictionary) -> void:
 func _step_ground_strikes(hours: float, cam: Vector3, delta: float) -> void:
 	if _bolt != null and _bolt.visible:
 		_bolt_t -= delta
-		_bolt_mat.albedo_color.a = clampf(_bolt_t / BOLT_S, 0.0, 1.0)
+		_bolt_mat.albedo_color.a = bolt_alpha(1.0 - _bolt_t / BOLT_S)
 		if _bolt_t <= 0.0:
 			_bolt.visible = false
 	if world == null or Climate.is_fixed():
@@ -348,12 +351,24 @@ func _step_ground_strikes(hours: float, cam: Vector3, delta: float) -> void:
 		_flash_from({"t": g["t"], "dist_m": maxf(Vector3(end - cam).length(), 5.0),
 			"bearing_deg": rad_to_deg(atan2(v.x, -v.y)), "power": g["power"]})
 		var cell: Vector2i = g["cell"]
-		_show_bolt(end, (cell.x * 73856093) ^ (cell.y * 19349663) ^ minute)
+		_show_bolt(end, (cell.x * 73856093) ^ (cell.y * 19349663) ^ minute, Vector3(end - cam).length())
+
+
+## How bright a bolt is at `f` of its life (0-1), between the BOLT_STROKES keys.
+static func bolt_alpha(f: float) -> float:
+	var prev: Array = BOLT_STROKES[0]
+	for k in BOLT_STROKES:
+		if f < float(k[0]):
+			var t := (f - float(prev[0])) / maxf(0.001, float(k[0]) - float(prev[0]))
+			return clampf(lerpf(float(prev[1]), float(k[1]), t), 0.0, 1.0)
+		prev = k
+	return 0.0
 
 
 ## A jagged bolt from the cloud base down to `end`: crossed ribbons, so it
-## shows from every side. Look only.
-func _show_bolt(end: Vector3, seed_n: int) -> void:
+## shows from every side, wider the further off it is so a far one still
+## reads as a bolt. Look only.
+func _show_bolt(end: Vector3, seed_n: int, dist := 0.0) -> void:
 	if _bolt == null:
 		_bolt = MeshInstance3D.new()
 		_bolt_mat = StandardMaterial3D.new()
@@ -382,7 +397,7 @@ func _show_bolt(end: Vector3, seed_n: int) -> void:
 	for i in n:
 		var a := pts[i]
 		var b := pts[i + 1]
-		var w := 0.35 + 0.25 * (1.0 - float(i) / float(n))
+		var w := (0.35 + 0.25 * (1.0 - float(i) / float(n))) * clampf(dist / 150.0, 1.0, 4.0)
 		for side: Vector3 in [Vector3(w, 0, 0), Vector3(0, 0, w)]:
 			verts.append_array([a - side, a + side, b + side, a - side, b + side, b - side])
 	var arr := []
@@ -392,5 +407,5 @@ func _show_bolt(end: Vector3, seed_n: int) -> void:
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	_bolt.mesh = m
 	_bolt_t = BOLT_S
-	_bolt_mat.albedo_color.a = 1.0
+	_bolt_mat.albedo_color.a = bolt_alpha(0.0)
 	_bolt.visible = true

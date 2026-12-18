@@ -90,6 +90,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		if fe.get("type", "") == "rack":
 			return DryingRacks.add(a, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "storage":
+			if Pickling.wants_pour(st, fe):
+				return Pickling.pour(a, pid, int(target["id"]), fe, addr)   # vinegar for pickling (question 612)
 			return Storage.put(a, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "mortar":
 			return Mortars.add(a, pid, int(target["id"]), fe, addr)

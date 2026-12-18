@@ -23,3 +23,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Laying a fire flattens the stand under it.
   Standing in one hurts; animals run from one (`FireSpread.animal_flees` in `Animals.step`).
   `GameAuthority.fire_spread` (tests turn it off like `wildlife`; `tests/smoke_fire_spread.gd` turns it on).
+- Brick hearths and wearing pots (Block, question 633; first-draft numbers in `data/fire.json` "brick_hearth" and "pot_wear").
+  A `fireclay_brick` lays as `fireclay_paving`; `BrickHearths.is_paving` counts it with shale paving everywhere a hearth or a paved floor is read (`Fires.on_hearth`, `Fires.lay_new`, `Shelters.room_at`).
+  A fire laid on bricks also gets `brick_hearth`: its embers last `embers_mult` as long (`BrickHearths.embers_mult`, instead of `hearth_embers_mult`), and pots fired on it get `level_add` heat and `crack_mult` times the crack chance.
+  A fireproof pot over flames (kindling or fuel, not embers) counts `flame_h` on its stack (`FirePots.wear`, from `Boiling._step_fired`); at its item's `flame_life_h` (clay pot 150 h, fireclay pot 600 h; hard-fired x1.25, soft-fired x0.6) it cracks and is lost with what was in it, and from 25% its line says "fire-worn" (`FirePots.tag`).

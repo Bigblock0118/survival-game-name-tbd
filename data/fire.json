@@ -39,6 +39,8 @@
 	"coal_smoke_cut": 0.8,
 	"_hearth_about": "A hearth (Block, question 163: shale split into flat slabs for hearths and paving): a fire laid on shale paving keeps its embers hearth_embers_mult times longer, the stone holding the heat (first draft).",
 	"hearth_embers_mult": 1.5,
+	"brick_hearth": {"_about": "A hearth of fired fireclay bricks (asked for by Block, 2026-12-18, question 633; BrickHearths; first-draft numbers): a fire laid on fireclay paving is a hearth whose embers last embers_mult times longer (instead of hearth_embers_mult), and pots fired on it get level_add on the firing heat level and crack_mult times the crack chance.", "embers_mult": 2.0, "level_add": 0.15, "crack_mult": 0.75},
+	"pot_wear": {"_about": "Clay cooking pots crack after flame_life_h game hours over open flames (items.json; Block, question 633: the fireclay pot lasts longer). A hard-fired pot lasts hard_mult as long, a soft-fired one soft_mult. From warn_from of its life it says it will crack soon (FirePots; first-draft numbers).", "hard_mult": 1.25, "soft_mult": 0.6, "warn_from": 0.85},
 	"_kindling_about": "How well each kindling piece gets the fuel going: the kindling has to burn catch_minutes / efficiency (mean of the kindling that caught) before fuel catches. Missing = 1.",
 	"kindling_efficiency": {"stick": 0.5, "kindling": 1.0, "wood_scraps": 1.0},
 	"hours_per_kg": 0.5,

@@ -35,6 +35,12 @@ static func loaded(e: Dictionary) -> int:
 	return int((e["load"] as Dictionary).get("count", 0))
 
 
+## Portions that grind together into one (grind_takes; two potsherds make
+## one measure of grog: Block, question 630).
+static func takes(item_id: String) -> int:
+	return maxi(1, int(GameData.item(item_id).get("grind_takes", 1)))
+
+
 static func work_needed(item_id: String) -> float:
 	return maxf(1.0, float(GameData.item(item_id).get("grind_work", 5)))
 
@@ -97,6 +103,10 @@ static func grind(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 	var load: Dictionary = e["load"]
 	if load.is_empty():
 		return a._fail(pid, "The mortar is empty. Put acorns, dried cattail roots or red ochre in it.")
+	var n := takes(load["item"])
+	if loaded(e) < n:
+		return a._fail(pid, "%d %s grind together into one %s: put %d more in." % [n, ItemDefs.item_name(load["item"]).to_lower() + "s",
+			ItemDefs.item_name(GameData.item(load["item"])["grinds_into"]).to_lower().get_slice(" (", 0), n - loaded(e)])
 	if not a._rate_ok(pid, SWING_S):
 		return {"ok": false, "reason": "rate"}
 	var need := work_needed(load["item"])
@@ -105,7 +115,7 @@ static func grind(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 	if float(e["work"]) >= need:
 		e["work"] = 0.0
 		var one := Inventory._piece(load, 1)
-		load["count"] = int(load["count"]) - 1
+		load["count"] = int(load["count"]) - n
 		var out := Quality.make_stack(GameData.item(one["item"])["grinds_into"])
 		if Spoilage.is_spoiling(one):
 			out["spoil"] = Spoilage.frac(one)

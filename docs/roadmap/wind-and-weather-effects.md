@@ -23,11 +23,12 @@ Still stateless from the clock and the world seed: nothing saved, co-op agrees.
   If that can burn by fire spread's lists (a tree, thatch, wattle, a post, a beam, a woodpile, wood lying on a roof...), it catches as a wild fire (`FireSpread.ignite`), which burns, spreads in dry weather and goes out in the rain like any other; stone and the like are hit and nothing happens.
   Nothing that tall: it goes into the ground.
   Players within 150 m are told.
-  The look: `WeatherView` works out the same strikes round the camera (512 m) and flashes, thunders and draws a bolt down to what was hit (`_step_ground_strikes`, `_show_bolt`; look only).
-  At full storm about 3 strikes a game hour come down within 256 m of a player.
-  Tests: `tests/smoke_lightning.gd`.
+  The look: `WeatherView` works out the same strikes round the camera (768 m since question 550) and flashes, thunders and draws a bolt down to what was hit (`_step_ground_strikes`, `_show_bolt`; look only).
+  **Seen often, burning seldom (answered by Block, 2026-12-18, questions 550 and 551), built on `claude/project-thread-ogicun`:** at full storm about 7 or 8 strikes a game hour come down within 256 m of a player (was about 3), and bolts show longer, flicker with their return strokes and are drawn wider far off.
+  Only `fire_share` (35%) of strikes can start a fire, and at most one strike a game hour sets anything alight.
+  A strike can land up to 1.5 km out from its storm, so now and then one comes down where no rain falls; with nothing tall to hit it sets the dry tall grass there alight (no rain falling there, no snow, the ground not wet), counted in the same hourly cap.
+  Tests: `tests/smoke_lightning.gd` (steps `smoke_lightning`, `smoke_lightning_fires`).
   Field guide: "Seasons, weather and air temperature" and "Fire spreading".
-  Open: questions 550-551.
 - **Visual (`WeatherView`):** rain falls as streaks along their own velocity, slanted by the wind, with small splashes where drops land; snow blows sideways; a cloud deck as thick as the weather's cloud drifts with the wind; lightning lights up the clouds and the land (`WorldLighting.flash`); fire smoke leans downwind.
   Shader globals (`project.godot` [shader_globals]: `wind_dir`, `wind_strength`, `wind_gust`, `rain_wet`, `rain_rate`) make plant sprites, leaf cards and tall grass sway and lean downwind, darken and gloss the ground after rain, and run wind waves and rain rings over water.
   Previews shown to Block before merging.

@@ -295,10 +295,10 @@ First draft built on its own branch (numbers in `data/plants.json`, rules in `Ta
   - **Patchier and more random (asked for by Block, 2026-12-18):** "tall grass should spread more across single blocks and density should be more random".
     **First draft built** on `claude/project-thread-s3wlha`: the share of grass blocks carrying a stand now has two layers, wide swaths (`patch_m` 22, `patchiness` 0.8) and small clumps and gaps a few metres across inside them (`fine_m` 6, `fine_swing` 0.6), around a mean of about 60% (was about 70%, almost all between 50% and 90%).
     So some ground is thick, a good share is thin with lone tufts on single blocks, and some is near bare.
-    Each stand's clump also varies in size and spot on its block (`TallGrass.fill_at`, `fill_min`, `fill_jitter`): full clumps on thick ground, smaller off-centre tufts on thin ground, always inside the block.
+    Each stand's clump was first sized and placed by its ground (`TallGrass.fill_at`, `fill_min`, `fill_jitter`): full clumps on thick ground, smaller off-centre tufts on thin ground.
+    Since question 461 (Kyle's choice, agreed by Block, 2026-12-18) every clump is full-size and centred, so grass reaches its neighbours and the patchiness comes only from bare blocks.
     Read as both: more scattered single-block stands, and less even coverage.
     Mean raised back to about 70% by Kyle (2026-12-18, question 460).
-    Open: question 461 (gaps between neighbouring stands).
   - **By light and water (answered by Block, 2026-12-17, question 24):** grass grows thinner under tree crowns (the share x0.3 within 3.5 m of a generated tree, fading out) and thicker on open damp ground (up to +0.2 near water).
     **First draft built** on `claude/answers-grass` (`TallGrass.site_density`, `canopy`; `shade` and `damp` in `data/plants.json`).
     Shade follows the trees the world was generated with, so felling doesn't change it yet.

@@ -98,4 +98,8 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 				extra += "  Spade cut in progress."
 			a.feedback.emit(pid, "%s. Block has %d/8 cells.%s" % [VoxelDefs.material_name(m), left, extra])
 			return {"ok": true, "action": "inspect"}
+		"":
+			var lid := JarLids.lift(a, pid)   # E aiming at nothing: lift the held jar's lid (question 611)
+			if not lid.is_empty():
+				return lid
 	return a._fail(pid, "")

@@ -308,15 +308,15 @@ static func jar_for_lid(a: GameAuthority, pid: int, item_id: String, target: Dic
 	if kind == "entity":
 		var e := a.entities.get_entity(int(target["id"]))
 		if e.get("type", "") == "storage" and e.has("item") and closes(item_id, str(e["item"].get("item", ""))) \
-				and not bool(e["item"].get("sealed", false)):
+				and not e["item"].has("lid"):
 			return {"entity": e}
 		return {}
 	if kind != "":
 		return {}
 	for pair in Inventory.stacks(a.inventory(pid)):
 		var st: Dictionary = pair[1]
-		if closes(item_id, str(st.get("item", ""))) and not bool(st.get("sealed", false)):
-			return {"stack": st}
+		if closes(item_id, str(st.get("item", ""))) and not st.has("lid"):
+			return {"stack": st}   # a jar with pitched seams still takes a lid (question 611)
 	return {}
 
 
@@ -339,6 +339,7 @@ static func close_jar(a: GameAuthority, pid: int, addr: String, target: Dictiona
 		st = e["item"]
 	else:
 		st = got["stack"]
+	JarLids.on_close(st)
 	st["lid"] = Inventory.remove(a.inventory(pid), addr, 1)
 	st["sealed"] = true
 	a.inventory_changed.emit(pid)
@@ -427,6 +428,7 @@ static func crack_chance(p: Dictionary) -> float:
 		+ float(c["seam_crack"]) * int(st.get("seams", 0)) + float(st.get("stress", 0.0))
 	if bool(p.get("packed", false)):
 		ch *= float(c["packed_mult"])
+	ch *= BrickHearths.crack_mult(p)
 	ch *= 1.0 - float(c["quality_cut"]) * clampf(float(st.get("q", 50.0)), 0.0, 100.0) / 100.0
 	return clampf(ch, float(c["min_crack"]), float(c["max_crack"]))
 
@@ -492,7 +494,7 @@ static func step(e: Dictionary, dt: float) -> Array:
 		heat = 1.0
 	elif e["stage"] == "embers":
 		heat = float(cfg()["embers_mult"])
-	var level := heat_level(e)
+	var level := BrickHearths.firing_level(e, heat_level(e))   # hotter on fireclay bricks (question 633)
 	var need := float(cfg()["fire_hours"])
 	var told := false
 	for i in list.size():
@@ -502,6 +504,8 @@ static func step(e: Dictionary, dt: float) -> Array:
 				p["cool_h"] = float(p["cool_h"]) + dt
 			continue
 		p["cool_h"] = 0.0
+		if bool(e.get("brick_hearth", false)):
+			p["brick"] = true
 		if not p.has("dry_at"):
 			p["dry_at"] = dryness(p["stack"])   # how damp it was when the heat reached it
 		if str(p.get("fired", "")) != "":

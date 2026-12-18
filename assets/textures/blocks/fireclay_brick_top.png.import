@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bheifulrmuux5"
+path="res://.godot/imported/fireclay_brick_top.png-e4f0395844ac438cf9eb97c4854d86a7.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/fireclay_brick_top.png"
+dest_files=["res://.godot/imported/fireclay_brick_top.png-e4f0395844ac438cf9eb97c4854d86a7.image"]
+
+[params]
+

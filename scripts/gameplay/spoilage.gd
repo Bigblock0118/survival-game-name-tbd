@@ -87,7 +87,7 @@ static func advance(st: Dictionary, hours: float, mult: float) -> bool:
 	if d.is_empty() or hours <= 0.0:
 		return rotted
 	var f := frac(st)
-	var left := hours * mult
+	var left := hours * mult * Pickling.stack_mult(st)   # pickled food keeps longer (question 612)
 	if f < 1.0:
 		var keeps := float(d["keeps_h"])
 		var need := (1.0 - f) * keeps
