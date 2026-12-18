@@ -123,7 +123,8 @@ static func alarm(a: GameAuthority, e: Dictionary, threat: Vector3, hours: float
 	var hid := int(e.get("herd", -1))
 	var n := 0
 	for o in a.entities.typed("animal"):
-		if int(o["id"]) == int(e["id"]) or o["species"] == "wolf" or Husbandry.is_kept(o) or o["state"] in ["flee", "charge"]:
+		if int(o["id"]) == int(e["id"]) or o["species"] == "wolf" or Husbandry.is_kept(o) or o["state"] in ["flee", "charge"] \
+				or Predators.hunting(o):   # the hunter itself isn't scared off by its own rush
 			continue
 		var d := (o["pos"] as Vector3).distance_to(pos)
 		var kin: bool = (hid >= 0 and int(o.get("herd", -2)) == hid) or (o["species"] == e["species"] and d <= float(c.get("alarm_m", 25.0)))

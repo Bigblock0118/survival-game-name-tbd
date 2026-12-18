@@ -28,6 +28,17 @@ extends RefCounted
 ##   Young grow up after grow_days. Two fed adults of a kind in a pen breed
 ##   every breed_days while the pen has room (space_per cells each). Fed
 ##   fowl lay eggs (Animals.lay).
+## - Manure (Q138, Block 2026-12-18: both): kept animals drop manure items
+##   in their pen and the ground under them gains dung (per-block data
+##   "dung"), which tilling turns into richer plot nutrients (dung_at).
+## - Carried (Q139, Block: full needs, and it can escape): a live item in
+##   the inventory or in placed storage keeps its needs and struggles free
+##   after some hours (step_carried, step_stored); one lying on the ground
+##   wriggles free at once (step_dropped).
+## - Goats and sheep (Q333, Block: both, wild in the hills first): kept ones
+##   that have given birth are in milk (right-click an empty container or
+##   one of milk onto them, liquid "milk"); sheep moult in spring and summer
+##   and E plucks raw wool.
 ## - Dogs: a wolf pup fed meat or fish grows tame; a tame wolf is a dog. It
 ##   follows its owner when out of a pen, never bites, and keeps raiders off
 ##   placed storage near it (Raiders).
@@ -154,14 +165,17 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		if is_young(e):
 			return grab(a, pid, id, e)
 		return a._fail(pid, "The %s is too quick and wary to catch by hand: try a box trap, or catch its young." % Animals.name_of(e).to_lower())
+	if wool_ready(a, e):
+		return pluck(a, pid, id, e)
 	var item := live_item(e["species"], is_young(e))
 	if item == "" or is_dog(e):
 		a.feedback.emit(pid, "%s: %s." % [name_of(e), describe(e)])
 		return {"ok": true, "action": "inspect"}
 	var st := Quality.make_stack(item, 1)
-	for k in ["fed", "health", "born_h", "tame"]:
+	for k in ["fed", "health", "born_h", "tame", "birth_h", "wool_h"]:
 		if e.has(k):
 			st[k] = e[k]
+	st["need_h"] = a.clock.hours
 	if a.give_stack(pid, st) <= 0:
 		return a._fail(pid, a._room_for(pid, item))
 	a.entities.remove(id)
@@ -211,6 +225,10 @@ static func let_out(a: GameAuthority, pid: int, addr: String, target: Dictionary
 	e["born_h"] = float(st.get("born_h", a.clock.hours - 24.0))
 	e["tame"] = float(st.get("tame", 0.0))
 	e["need_h"] = a.clock.hours
+	e["manure_h"] = a.clock.hours
+	e["wool_h"] = float(st.get("wool_h", a.clock.hours))
+	if st.has("birth_h"):
+		e["birth_h"] = float(st["birth_h"])
 	if bool(lv.get("young", false)):
 		e["young"] = true
 	Inventory.remove(inv, addr, 1)
@@ -326,6 +344,9 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 	e["need_h"] = a.clock.hours
 	var pen := pen_of(a, e["pos"])
 	var dog := is_dog(e)
+	# Manure and dung for the hours it was kept (Q138).
+	_drop_manure(a, e)
+	_add_dung(a, e, h)
 	# Run off when not penned (a dog stays with you).
 	if not bool(pen["closed"]) and not dog:
 		e["loose_h"] = float(e.get("loose_h", 0.0)) + h
@@ -353,6 +374,7 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 		a.entities.add(carcass)
 		a.feedback.emit(int(e.get("owner", 1)), "Your %s died of %s." % [nm, "hunger and thirst" if fed <= 0.0 and not watered else ("hunger" if fed <= 0.0 else "thirst")])
 		return true
+	_make_milk(a, e, h)
 	# Growing up.
 	if is_young(e):
 		var gd := float(young_cfg(e["species"]).get("grow_days", 6.0))
@@ -386,6 +408,7 @@ static func _breed(a: GameAuthority, id: int, e: Dictionary, pen: Dictionary) ->
 	if mates < 1 or (crowd + 2) * int(c.get("space_per", 4)) > cells.size():
 		return
 	e["bred_h"] = a.clock.hours
+	e["birth_h"] = a.clock.hours   # in milk from now (goats and sheep, Q333)
 	var y := Animals.make(e["species"], e["pos"])
 	y["kept"] = true
 	y["owner"] = int(e.get("owner", 1))
@@ -453,6 +476,268 @@ static func describe(e: Dictionary) -> String:
 	var s := "Fed %d%%, health %d%%" % [roundi(100.0 * float(e.get("fed", 0.0))), roundi(float(e.get("health", 0.0)))]
 	if e["species"] == "wolf" and not is_dog(e):
 		s += ", %d%% tame" % roundi(100.0 * float(e.get("tame", 0.0)))
+	if float(e.get("milk_l", 0.0)) >= 0.05:
+		s += ", %s of milk waiting" % Units.volume(float(e["milk_l"]))
+	elif in_milk(a_hours(e), e):
+		s += ", in milk"
 	if float(e.get("loose_h", 0.0)) > 0.0:
 		s += ". Not penned: it will run off"
 	return s
+
+
+# --- manure and pen ground (Q138) -----------------------------------------------
+
+## The manure section of the husbandry numbers.
+static func manure_cfg() -> Dictionary:
+	return cfg().get("manure", {})
+
+
+## Drop manure where the animal stands, once every manure_h[species] hours
+## (at most two at once after a long absence; none while a pile of pile_cap
+## already lies near).
+static func _drop_manure(a: GameAuthority, e: Dictionary) -> void:
+	var mc := manure_cfg()
+	var every := float((mc.get("manure_h", {}) as Dictionary).get(e["species"], 0.0))
+	if every <= 0.0:
+		return
+	if is_young(e):
+		every *= 2.0
+	var last := float(e.get("manure_h", a.clock.hours))
+	if not e.has("manure_h"):
+		e["manure_h"] = last
+	var n := int(floor((a.clock.hours - last) / every))
+	if n <= 0:
+		return
+	e["manure_h"] = last + float(n) * every
+	var pos: Vector3 = e["pos"]
+	var lying := 0
+	for it in a.entities.near(pos, float(mc.get("pile_m", 3.0)), "item"):
+		if str(it.get("item", "")) == "manure":
+			lying += 1
+	for i in mini(n, 2):
+		if lying >= int(mc.get("pile_cap", 8)):
+			return
+		a._spawn_item(Quality.make_stack("manure", 1), pos + Vector3(0.15 * float(i), 0.0, 0.0))
+		lying += 1
+
+
+## The ground block an animal stands on.
+static func ground_under(p: Vector3) -> Vector3i:
+	return Vector3i(floori(p.x), floori(p.y - 0.05), floori(p.z))
+
+
+## Grass or dirt under a kept animal gains dung an hour (capped).
+static func _add_dung(a: GameAuthority, e: Dictionary, h: float) -> void:
+	var b := ground_under(e["pos"])
+	var w := a.world
+	if not Farming.tillable(w.ground_block(b.x, b.y, b.z)):
+		return
+	var mc := manure_cfg()
+	var add := float(mc.get("dung_per_h", 0.002)) * h * (0.5 if is_young(e) else 1.0)
+	var now := minf(float(mc.get("dung_max", 0.4)), dung_at(a, b) + add)
+	w.set_block_data(b, "dung", now, a.clock.hours)
+
+
+## Dung built up in the ground block b by penned animals (0 when none).
+static func dung_at(a: GameAuthority, b: Vector3i) -> float:
+	var got := a.world.get_block_data(b, "dung")
+	if got.is_empty():
+		return 0.0
+	return float(got[0])
+
+
+# --- milk and wool (Q333) ---------------------------------------------------------
+
+static func milk_cfg() -> Dictionary:
+	return cfg().get("milk", {})
+
+
+static func a_hours(e: Dictionary) -> float:
+	return float(e.get("need_h", 0.0))
+
+
+## Has this kept adult given birth recently enough to be in milk?
+static func in_milk(hours: float, e: Dictionary) -> bool:
+	var mc := milk_cfg()
+	if not (mc.get("l_per_day", {}) as Dictionary).has(str(e.get("species", ""))) or is_young(e) or not e.has("birth_h"):
+		return false
+	return hours - float(e["birth_h"]) <= float(mc.get("after_birth_days", 90.0)) * 24.0
+
+
+static func _make_milk(a: GameAuthority, e: Dictionary, h: float) -> void:
+	if not in_milk(a.clock.hours, e):
+		return
+	var mc := milk_cfg()
+	if float(e.get("fed", 0.0)) < float(mc.get("min_fed", 0.5)):
+		return
+	var per_h := float((mc["l_per_day"] as Dictionary)[e["species"]]) / 24.0
+	e["milk_l"] = minf(float(mc.get("max_l", 2.0)), float(e.get("milk_l", 0.0)) + per_h * h)
+
+
+## Does right-clicking this item at the target mean milking a kept animal?
+static func wants_milk(a: GameAuthority, item: String, target: Dictionary) -> bool:
+	if target.get("kind", "") != "entity" or not WaterContainers.holds_water(item) or HotStones.is_vessel_item(item):
+		return false
+	var e := a.entities.get_entity(int(target["id"]))
+	return e.get("type", "") == "animal" and is_kept(e) and (milk_cfg().get("l_per_day", {}) as Dictionary).has(str(e.get("species", ""))) \
+		and not is_young(e)
+
+
+## Right-click a container onto a kept goat or sheep: milk it.
+static func milk(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
+	var inv := a.inventory(pid)
+	var st = Inventory.get_slot(inv, addr)
+	var nm := name_of(e).to_lower()
+	if st == null:
+		return a._fail(pid, "")
+	if not a._in_reach(pid, e["pos"]):
+		return a._fail(pid, "Too far away.")
+	if not in_milk(a.clock.hours, e):
+		return a._fail(pid, "The %s has no milk: only one that has had young in your pen gives milk." % nm)
+	var k := Liquids.kind(st)
+	if k != "" and k != "milk":
+		return a._fail(pid, "Empty the %s first: it holds %s." % [ItemDefs.item_name(st["item"]).to_lower(), Liquids.name_of(st)])
+	var have := float(e.get("milk_l", 0.0))
+	if have < 0.05:
+		return a._fail(pid, "The %s has been milked dry. It makes more while it's well fed." % nm)
+	var got := Liquids.add(st, "milk", have)
+	if got <= 0.0:
+		return a._fail(pid, "The %s is full." % ItemDefs.item_name(st["item"]).to_lower())
+	e["milk_l"] = have - got
+	a.inventory_changed.emit(pid)
+	a.entities.changed(id)
+	a.feedback.emit(pid, "You milk the %s: %s of milk." % [nm, Units.volume(got)])
+	return {"ok": true, "action": "milk", "litres": got}
+
+
+static func wool_cfg(species: String) -> Dictionary:
+	return (cfg().get("wool", {}) as Dictionary).get(species, {})
+
+
+## Is a kept adult sheep's fleece loose enough to pluck now?
+static func wool_ready(a: GameAuthority, e: Dictionary) -> bool:
+	var wc := wool_cfg(str(e.get("species", "")))
+	if wc.is_empty() or not is_kept(e) or is_young(e):
+		return false
+	if not (wc.get("seasons", []) as Array).has(Calendar.season(a.clock.hours)):
+		return false
+	return a.clock.hours - float(e.get("wool_h", e.get("born_h", a.clock.hours))) >= float(wc.get("regrow_days", 60.0)) * 24.0
+
+
+## E on a moulting kept sheep: pluck its loose wool by hand.
+static func pluck(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	var wc := wool_cfg(e["species"])
+	var item := str(wc.get("item", "raw_wool"))
+	var n := a.give(pid, item, int(wc.get("count", 4)))
+	if n <= 0:
+		return a._fail(pid, a._room_for(pid, item))
+	e["wool_h"] = a.clock.hours
+	a.entities.changed(id)
+	a.feedback.emit(pid, "The %s is moulting: you pluck %d handfuls of loose wool." % [name_of(e).to_lower(), n])
+	return {"ok": true, "action": "pluck", "item": item, "count": n}
+
+
+# --- live animals carried or stored (Q139) ---------------------------------------
+
+## Hours this live stack holds still before it struggles free (rolled per
+## animal from when it was born).
+static func struggle_h(st: Dictionary) -> float:
+	var r: Array = (cfg().get("carried", {}) as Dictionary).get("struggle_h", [3.0, 6.0])
+	var t := WorldGenerator.hash3(int(float(st.get("born_h", 0.0)) * 7.0), int(float(st.get("need_h", 0.0))), 3, SALT)
+	return lerpf(float(r[0]), float(r[1]), t)
+
+
+## Step a live stack's needs to now. Returns "" (still held), "free"
+## (struggled loose), "dead", or "changed".
+static func step_live_stack(hours_now: float, st: Dictionary) -> String:
+	if not is_live_item(str(st.get("item", ""))):
+		return ""
+	if not st.has("need_h"):
+		st["need_h"] = hours_now
+		st["held_h"] = 0.0
+		return "changed"
+	var h := hours_now - float(st["need_h"])
+	if h < 0.25:
+		return ""
+	var c := cfg()
+	st["need_h"] = hours_now
+	st["held_h"] = float(st.get("held_h", 0.0)) + h
+	var fed := maxf(0.0, float(st.get("fed", 0.6)) - float(c.get("hunger_per_h", 0.02)) * h)
+	st["fed"] = fed
+	# No water while carried: it loses health, twice as fast once hungry.
+	st["health"] = maxf(0.0, float(st.get("health", 80.0)) - float(c.get("health_loss_h", 1.0)) * h * (2.0 if fed <= 0.0 else 1.0))
+	if float(st["health"]) <= 0.0:
+		return "dead"
+	if float(st["held_h"]) >= struggle_h(st):
+		return "free"
+	return "changed"
+
+
+## The animal of a live stack, at pos: a wild one running off, or a carcass.
+static func _release(a: GameAuthority, st: Dictionary, pos: Vector3, dead: bool) -> void:
+	var lv := live_of(str(st["item"]))
+	var e := Animals.make(str(lv["species"]), pos)
+	if bool(lv.get("young", false)):
+		e["young"] = true
+		e["hp"] = float(e["hp"]) * 0.3
+	if dead:
+		a.entities.add(Butchery.make(e))
+		return
+	Animals.scare(a, e, pos + Vector3(0.5, 0, 0.5), Animals.scare_hours(e))
+	a.entities.add(e)
+
+
+## Step every live animal a player carries (with curing).
+static func step_carried(a: GameAuthority) -> void:
+	for pid in a.players:
+		var inv := a.inventory(pid)
+		var addrs: Array = Inventory.addresses(inv)
+		addrs.append("offhand:0")
+		var changed := false
+		for addr in addrs:
+			if str(addr).begins_with("store:"):
+				continue
+			var st = Inventory.get_slot(inv, addr)
+			if st == null:
+				continue
+			var r := step_live_stack(a.clock.hours, st)
+			if r == "":
+				continue
+			changed = true
+			if r == "free" or r == "dead":
+				var nm := ItemDefs.item_name(st["item"]).to_lower()
+				var pos: Vector3 = a.players[pid]["pos"]
+				Inventory.remove(inv, addr, 1)
+				_release(a, st, pos + Vector3(0.8, 0.0, 0.0), r == "dead")
+				a.feedback.emit(pid, ("The %s struggles free and runs off: let a carried animal out in a pen within a few hours." % nm) if r == "free" \
+					else "The %s died while you carried it: it had no water and too little food." % nm)
+		if changed:
+			a.inventory_changed.emit(pid)
+
+
+## Step live animals left in placed storage: they struggle out too.
+static func step_stored(a: GameAuthority, e: Dictionary) -> bool:
+	var items: Array = Storage.contents(e)
+	var changed := false
+	for i in items.size():
+		var st = items[i]
+		if st == null:
+			continue
+		var r := step_live_stack(a.clock.hours, st)
+		if r == "":
+			continue
+		changed = true
+		if r == "free" or r == "dead":
+			items[i] = null
+			_release(a, st, (e["pos"] as Vector3) + Vector3(0.8, 0.0, 0.0), r == "dead")
+	return changed
+
+
+## A live item lying on the ground wriggles free at once.
+static func step_dropped(a: GameAuthority, id: int, e: Dictionary) -> bool:
+	if not is_live_item(str(e.get("item", ""))):
+		return false
+	var st := GameAuthority.entity_stack(e)
+	a.entities.remove(id)
+	_release(a, st, e["pos"], false)
+	return true

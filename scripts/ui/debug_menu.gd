@@ -152,12 +152,13 @@ func _skip_to_season(idx: int) -> void:
 func _weather_text() -> String:
 	if Climate.is_fixed():
 		return "The climate is fixed (no seasons or weather)."
-	var lat := Climate.latitude_at(authority.world, authority.players[pid]["pos"])
-	var w := Weather.report(clock.hours, lat)
+	var where := Weather.place(authority.world, authority.players[pid]["pos"])
+	var lat := float(where["lat"])
+	var w := Weather.report(clock.hours, lat, where)
 	var o := Climate.weather_override()
 	return "%s, %s.   Weather: %s%s, %s.   Wind: %s." % [Calendar.date_text(clock.hours),
 		Calendar.month_name(clock.hours), str(w["name"]), " (held)" if o != "" else "",
-		Units.temp(float(w["air_c"])), Wind.describe(Wind.at(clock.hours))]
+		Units.temp(float(w["air_c"])), Wind.describe(Wind.at(clock.hours, where))]
 
 
 func _player_page() -> VBoxContainer:

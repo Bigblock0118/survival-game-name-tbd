@@ -37,6 +37,7 @@ const CLOUD_SPEED := 0.0012   # deck drift, km per second per m/s of wind
 const CLOUD_LAYER := 1 << 19  # render layer the cloud deck is on, kept out of the drop collider
 const DROP_LAYER := 1 << 18   # rain, snow and splashes: drawn, but not a roof for each other
 
+var world: VoxelWorld   # for the local weather (Weather.place; set by main)
 var rain: GPUParticles3D
 var snow: GPUParticles3D
 var splash: GPUParticles3D
@@ -208,11 +209,12 @@ func set_light(s: Dictionary) -> void:
 ## Each frame from main: the weather at the clock's time, around `cam`.
 ## `far_m` is the camera's far plane (the cloud deck sits just inside it).
 func update(hours: float, cam: Vector3, delta := 0.016, far_m := 180.0) -> void:
-	var w := Weather.report(hours)
+	var where := Weather.place(world, cam)   # local weather (question 203)
+	var w := Weather.report(hours, float(where["lat"]), where)
 	precip = float(w["precip"])
 	kind = str(w["kind"])
 	cloud = float(w["cloud"])
-	wind = Wind.at(hours)
+	wind = Wind.at(hours, where)
 	var mean := float(wind["mean_ms"])
 	var dir: Vector2 = wind["dir"]
 	_gust = lerpf(_gust, float(wind["gust"]), clampf(delta * 3.0, 0.0, 1.0))
@@ -224,10 +226,10 @@ func update(hours: float, cam: Vector3, delta := 0.016, far_m := 180.0) -> void:
 	_slow -= delta
 	if _slow <= 0.0:
 		_slow = 1.0
-		wet = Weather.ground_wet(hours)
+		wet = Weather.ground_wet(hours, where)
 		RenderingServer.global_shader_parameter_set("rain_wet", wet)
 		_blow_smoke(dir, mean)
-	_step_lightning(hours, delta)
+	_step_lightning(hours, delta, where)
 	# Drops and flakes fly with the wind; the box they start in moves upwind
 	# so they still land around the camera.
 	var speed := float(wind["speed_ms"])
@@ -280,13 +282,13 @@ func _blow_smoke(dir: Vector2, mean_ms: float) -> void:
 
 ## A strike in the current game minute flashes once when its time comes;
 ## near strikes flicker. Thunder is Ambience's (lightning_struck).
-func _step_lightning(hours: float, delta: float) -> void:
+func _step_lightning(hours: float, delta: float, where: Dictionary = {}) -> void:
 	flash = maxf(0.0, flash - delta * 5.0)
 	if _flicker > 0.0:
 		_flicker -= delta
 		if _flicker <= 0.0:
 			flash = maxf(flash, 0.6)
-	var s := Weather.lightning(hours)
+	var s := Weather.lightning(hours, where)
 	if s.is_empty() or hours < float(s["t"]) or is_equal_approx(float(s["t"]), _flash_t):
 		return
 	_flash_t = float(s["t"])

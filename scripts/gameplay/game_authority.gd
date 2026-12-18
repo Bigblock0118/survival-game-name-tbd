@@ -159,6 +159,21 @@ func body_of(pid: int) -> String:
 	return str(players[pid].get("body", "male")) if players.has(pid) else "male"
 
 
+## The sneak key held or let go (Block, question 216): prey count a sneaking
+## player as nearly still (AnimalSenses), and others see them crouch.
+func request_sneak(pid: int, on: bool) -> Dictionary:
+	if not players.has(pid):
+		return {"ok": false}
+	players[pid]["sneak"] = on
+	return {"ok": true, "action": "sneak", "sneak": on}
+
+
+## A gesture other players see (co-op emotes, Emotes; asked for by Block):
+## wave, come here, yes, no... Changes nothing in the world.
+func request_emote(pid: int, emote: String) -> Dictionary:
+	return Emotes.request(self, pid, emote)
+
+
 ## Choose the body shown on the equipment screen (and to others in co-op).
 func request_set_body(pid: int, body: String) -> Dictionary:
 	if not players.has(pid) or not body in PlayerModel.BODIES:
@@ -483,6 +498,7 @@ func _cure_pass(spread: bool) -> void:
 	Embers.burn_out_carried(self)
 	Lights.burn_out(self)
 	Sealing.leak_carried(self, clock.hours - cured_until)
+	Husbandry.step_carried(self)
 	SapTaps.ferment_all(self)
 	Weirs.step(self)
 	PlantSpread.step(self)
@@ -623,6 +639,8 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return Storage.open(self, pid, int(target["id"]), e)
 				"mortar":
 					return Mortars.interact(self, pid, int(target["id"]), e)
+				Compost.TYPE:
+					return Compost.interact(self, pid, int(target["id"]), e)
 				"trap":
 					return Traps.interact(self, pid, int(target["id"]), e)
 				"animal":
@@ -712,10 +730,18 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Weirs.mend(self, pid, addr, target)
 	if SapTaps.wants(self, item, target):
 		return SapTaps.use(self, pid, addr, target)
+	if Pottery.wants_burnish(self, item, target):
+		return Pottery.burnish(self, pid, int(target["id"]), entities.get_entity(int(target["id"])))
+	if Pottery.wants_close(self, pid, item, target):
+		return Pottery.close_jar(self, pid, addr, target)
 	if FoodLiquids.wants_lamp(self, st, target):
 		return FoodLiquids.fill_lamp(self, pid, int(target["id"]), entities.get_entity(int(target["id"])), addr)
 	if target.get("kind", "") == "entity":
 		var fe := entities.get_entity(int(target["id"]))
+		if Husbandry.wants_milk(self, item, target):
+			return Husbandry.milk(self, pid, int(target["id"]), fe, addr)
+		if fe.get("type", "") == Compost.TYPE:
+			return Compost.add(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "fire":
 			if FireSpread.wants_douse(fe, st):
 				return FireSpread.douse(self, pid, fe, addr)
@@ -758,6 +784,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Storage.line_pit(self, pid, addr, target)
 	if Mortars.is_mortar_item(item):
 		return Mortars.set_down(self, pid, addr, target)
+	if Compost.is_bin_item(item):
+		return Compost.set_down(self, pid, addr, target)
 	if Bees.is_hive_item(item):
 		return Bees.set_down(self, pid, addr, target)
 	if Embers.is_ember(item):

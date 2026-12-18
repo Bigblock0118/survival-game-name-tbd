@@ -38,6 +38,7 @@ const LIMESTONE := ["surface.stone", Color(0.76, 0.72, 0.64), Color(1.05, 1.02, 
 const ANTLER := ["detail.soft", Color(0.7, 0.62, 0.48), Color(0.8, 0.7, 0.54)]
 const TUSK := ["detail.soft", Color(0.9, 0.86, 0.74), Color(1.0, 0.96, 0.84)]
 const INCISOR := ["detail.soft", Color(0.8, 0.46, 0.2), Color(0.95, 0.58, 0.28)]
+const FIRED_CLAY := ["detail.soft", Color(0.72, 0.5, 0.36), Color(0.86, 0.6, 0.44)]
 
 const PACK_DIR := "res://assets/models/tools/"
 ## Item id -> model file (without _v01.glb) in Block's primitive tool pack.
@@ -58,12 +59,12 @@ const CHERT_RED := Color(1.14, 0.97, 0.9)
 
 
 static func has_model(tool_id: String) -> bool:
-	return MapModels.has_model(tool_id) or PACK.has(tool_id) or tool_id in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "wooden_hoe",
+	return MapModels.has_model(tool_id) or VesselModels.has_model(tool_id) or PACK.has(tool_id) or tool_id in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "wooden_hoe",
 		"hammerstone", "stone_hand_axe", "hafted_stone_axe", "hafted_ground_axe", "hafted_stone_adze", "stone_knife", "tongs", "fire_drill", "bow_drill",
 		"wooden_mallet", "club", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush",
 		"stone_tipped_spear", "bow", "spear_thrower", "bone_awl", "bone_needle", "pressure_flaker",
 		"chert_flake", "mussel_shell", "pyrite", "antler_hammer", "harpoon", "tusk_scraper", "incisor_chisel",
-		"bark_torch", "pitch_torch", "tallow_torch", "mullein_torch", "fat_lamp", "panning_dish"]
+		"bark_torch", "pitch_torch", "tallow_torch", "mullein_torch", "fat_lamp", "clay_lamp", "panning_dish"]
 
 
 ## The model for tool_id, or null when it has none.
@@ -74,6 +75,13 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 		return MapModels.build(tool_id, mat)
 	var t := Node3D.new()
 	t.rotation_degrees = Vector3(-35, 0, 0)
+	if VesselModels.has_model(tool_id):
+		# The voxel water carriers, hanging from the hand by the handle or neck.
+		var v := VesselModels.build(tool_id)
+		v.position.y = -VesselModels.HOLD_AT[tool_id]
+		t.rotation_degrees = Vector3.ZERO
+		t.add_child(v)
+		return t
 	# An art-pack model (data/textures.json "held.<id>", BlockTextures.model)
 	# wins over the built one: grip at the origin, head up +Y, turned to face
 	# forward (+Z) like the built models.
@@ -82,7 +90,14 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 		var inst := ModelMeshes.instance(str((pack["near"] as Array)[0]))
 		if inst != null:
 			inst.rotation_degrees = Vector3(0, -90, 0)
+			inst.position.y = -float(pack.get("grip", 0.0))
 			t.add_child(inst)
+			if GameData.item(tool_id).has("light"):
+				# Where the flame burns (LightViews.anchor): the model's top.
+				var fa := Node3D.new()
+				fa.name = "flame_at"
+				fa.position.y = ModelMeshes.top_of(inst) * 0.97
+				inst.add_child(fa)
 			return t
 	var packed := pack_model(tool_id)
 	if packed != null:
@@ -515,6 +530,26 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 			var fa := Node3D.new()
 			fa.name = "flame_at"
 			fa.position = Vector3(0.05, 0.036, 0)
+			t.add_child(fa)
+		"clay_lamp":
+			# A square clay dish (question 244, box model), fat in it and the wick on its lug.
+			t.rotation_degrees = Vector3(-8, 0, 0)
+			var dish := MeshInstance3D.new()
+			dish.mesh = PotModels.mesh("lamp")
+			dish.material_override = mat.call(FIRED_CLAY)
+			dish.scale = Vector3(0.8, 0.8, 0.8)
+			t.add_child(dish)
+			var fat := MeshInstance3D.new()
+			var fm := BoxMesh.new()   # square, like the box-model dish
+			fm.size = Vector3(0.118, 0.004, 0.118)
+			fat.mesh = fm
+			fat.material_override = mat.call(FAT)
+			fat.position.y = 0.026
+			t.add_child(fat)
+			seg(t, Vector3(0.0, 0.028, 0), Vector3(0.076, 0.038, 0), 0.004, 0.004, mat.call(CORD), 5)
+			var fa := Node3D.new()
+			fa.name = "flame_at"
+			fa.position = Vector3(0.078, 0.04, 0)
 			t.add_child(fa)
 	return t
 

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://d1moo67sbj5d7"
+path="res://.godot/imported/beaver_dam_debris.png-d2041782c75bc1cbbf17bfe1913e0afb.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/beaver_dam_debris.png"
+dest_files=["res://.godot/imported/beaver_dam_debris.png-d2041782c75bc1cbbf17bfe1913e0afb.image"]
+
+[params]
+

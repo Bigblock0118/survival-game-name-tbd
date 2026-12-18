@@ -51,6 +51,11 @@ static func note(a: GameAuthority, edits: Array) -> void:
 
 ## Rise, hold or drain the pools whose time has come, and try new ones.
 static func step(a: GameAuthority) -> void:
+	if not a.world.dam_seeds.is_empty():
+		var seeds: Array = a.world.dam_seeds.duplicate()
+		a.world.dam_seeds.clear()
+		for c in seeds:
+			settle_new(a, c)
 	var now := a.clock.hours
 	for c in a.dam_checks.keys():
 		if float(a.dam_checks[c]) > now:
@@ -82,6 +87,22 @@ static func _try_new(a: GameAuthority, c: Vector2i) -> void:
 	var q := WaterPower.discharge_m3s(w, c.x, c.y, a.clock.hours)
 	a.dams[id] = {"seed": c, "base": level, "level": level, "cols": {}, "spill": [], "q": q,
 		"due": a.clock.hours + float(cfg().get("rise_minutes", 20)) / 60.0}
+
+
+## A dam found already standing (beaver dams, laid with the world): its
+## pool fills to where it spills at once instead of over game time.
+static func settle_new(a: GameAuthority, c: Vector2i) -> void:
+	if _pool_at(a, c) >= 0:
+		return
+	var before := a.dam_next
+	_try_new(a, c)
+	if a.dam_next == before:
+		return
+	var id := before
+	for i in 16:
+		if not a.dams.has(id) or float(a.dams[id].get("due", INF)) == INF:
+			break
+		_step_pool(a, id)
 
 
 ## The pool's next step: rise a block if the dam holds the next height,

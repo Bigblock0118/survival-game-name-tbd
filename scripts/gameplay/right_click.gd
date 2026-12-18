@@ -17,7 +17,7 @@ extends RefCounted
 ## Placed things that take what is right-clicked onto them (fed to a fire,
 ## stacked on a woodpile, put into storage, hung on a rack, ground in a
 ## mortar, boiled in a tub). Food aimed at one goes in rather than being eaten.
-const TAKES := ["fire", "woodpile", "storage", "rack", "mortar", "vessel"]
+const TAKES := ["fire", "woodpile", "storage", "rack", "mortar", "vessel", "compost"]
 
 
 ## The type of the entity aimed at, or "".
@@ -39,6 +39,8 @@ static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 		return true
 	if Storage.is_placeable(item) or Storage.wants_pit(a, pid, item, target):
 		return true
+	if Husbandry.wants_milk(a, item, target) or Compost.is_bin_item(item):
+		return true
 	if Mortars.is_mortar_item(item) or Bees.is_hive_item(item) or DryingRacks.is_rack_item(item) or HotStones.is_pit_liner(item):
 		return true
 	if Embers.is_ember(item) or Traps.is_trap_item(item):
@@ -50,6 +52,8 @@ static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 	if Paint.wants(a, item, target) or Paint.wants_tint(a, item, target) or Paint.wants_mix(a, pid, item, target) or Paint.wants_scrape(a, item, target):
 		return true
 	if SapTaps.wants(a, item, target):
+		return true
+	if Pottery.wants_burnish(a, item, target) or Pottery.wants_close(a, pid, item, target):
 		return true
 	if Weirs.wants_mend(a, item, target):
 		return true

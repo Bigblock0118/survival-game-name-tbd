@@ -17,7 +17,7 @@ const HELD_ROT := Vector3(90, 0, 0)
 
 var authority: GameAuthority
 var local_pid := 1
-var _shown := {}   # pid -> {"node": Node3D, "key": String, "held": String}
+var _shown := {}   # pid -> {"node": Node3D, "key": String, "held": String, "slot": int}
 
 
 func setup(a: GameAuthority) -> void:
@@ -44,18 +44,21 @@ func _process(delta: float) -> void:
 			if not s.is_empty():
 				at = (s["node"] as Node3D).position
 				(s["node"] as Node3D).queue_free()
-			s = {"node": _build(pid, p, inv, body), "key": key}
+			var slot: int = s["slot"] if s.has("slot") else _free_slot()
+			s = {"node": _build(pid, p, inv, body), "key": key, "pid": pid, "slot": slot}
 			(s["node"] as Node3D).position = at
 			_shown[pid] = s
+			LightViews.mark_holder(s["node"], _layer(s))
 		var held = Inventory.held(inv)
 		var held_id: String = "" if held == null else str(held["item"])
 		if held_id != str(s.get("held", "-")):
 			s["held"] = held_id
 			_set_held(s["node"], held_id)
+			LightViews.mark_holder(_hand(s["node"]), _layer(s))
 		# A lit torch or lamp in their hand (Lights): its flame and light. One
 		# in the off-hand lights them too, from the hip (the left hand isn't drawn).
 		var hand := _hand(s["node"])
-		LightViews.set_lit(LightViews.anchor(hand), Lights.glow(authority, held))
+		LightViews.set_lit(LightViews.anchor(hand), Lights.glow(authority, held), _layer(s))
 		LightViews.upright(LightViews.anchor(hand))
 		var off_g := Lights.glow(authority, Inventory.get_slot(inv, "offhand:0"))
 		var hip := (s["node"] as Node3D).get_node_or_null("offhand_light") as Node3D
@@ -64,7 +67,7 @@ func _process(delta: float) -> void:
 			hip.name = "offhand_light"
 			hip.position = Vector3(-0.3, 1.0, 0.0)
 			(s["node"] as Node3D).add_child(hip)
-		LightViews.set_lit(hip, off_g)
+		LightViews.set_lit(hip, off_g, _layer(s))
 		var n: Node3D = s["node"]
 		var target: Vector3 = p["pos"]
 		n.position = target if n.position.distance_to(target) > 4.0 else n.position.lerp(target, clampf(delta * EASE, 0.0, 1.0))
@@ -74,6 +77,7 @@ func _process(delta: float) -> void:
 		var asleep := bool((p["vitals"] as Dictionary).get("asleep", false))
 		WetLook.apply(model, WetLook.share(p["vitals"]))   # rain-soaked look (Block)
 		var tilt := _step_motion(s, delta, n.position, asleep)
+		_step_says(s, delta)
 		model.rotation.x = -PI * 0.5 if asleep else tilt
 		model.position.y = 0.15 if asleep else (0.55 if tilt > 0.0 else 0.0)
 
@@ -85,6 +89,22 @@ const KIND_OF := {"request_swing": "swing", "request_scoop": "scoop", "request_p
 ## How long a remote motion plays (their cooldown isn't sent): seconds,
 ## stretched to the motion's own limits.
 const REMOTE_S := 0.6
+
+
+## The lowest LightViews holder slot (1 to 3) no shown player has: their
+## body and what they hold stay out of their own torch's shadows.
+func _free_slot() -> int:
+	var used := {}
+	for pid in _shown:
+		used[int((_shown[pid] as Dictionary).get("slot", 0))] = true
+	for i in range(1, LightViews.HOLDER_LAYERS.size()):
+		if not used.has(i):
+			return i
+	return LightViews.HOLDER_LAYERS.size() - 1
+
+
+static func _layer(s: Dictionary) -> int:
+	return LightViews.HOLDER_LAYERS[int(s.get("slot", 1))]
 
 
 ## The right hand's holder under the elbow (PlayerModel's rig).
@@ -111,6 +131,9 @@ func act(pid: int, method: String, res: Dictionary = {}) -> void:
 	var s: Dictionary = _shown.get(pid, {})
 	if s.is_empty():
 		return
+	if method == "request_emote":
+		_emote(s, str(res.get("emote", "")) if res.get("ok", false) else "")
+		return
 	var kind: String = KIND_OF.get(method, "swing")
 	var held := str(s.get("held", ""))
 	if kind == "throw":
@@ -123,6 +146,41 @@ func act(pid: int, method: String, res: Dictionary = {}) -> void:
 			s["rig"] = PlayerRig.new_state()
 		(s["rig"] as Dictionary)["worked_s"] = 0.0   # working a workpiece: crouch
 	s["motion_len"] = ActionMotions.duration(motion, REMOTE_S)
+
+
+## An emote (Emotes): its motion on their body for its own time, and what
+## they do written under their name ("waves") while it plays.
+func _emote(s: Dictionary, id: String) -> void:
+	var motion := Emotes.motion_of(id)
+	if motion == "":
+		return
+	s["motion"] = motion
+	s["motion_t"] = 0.0
+	s["motion_len"] = Emotes.seconds(id)
+	var says := (s["node"] as Node3D).get_node_or_null("says") as Label3D
+	if says != null:
+		says.text = Emotes.says(id)
+		says.visible = true
+		says.set_meta("until_s", s["motion_len"])
+
+
+## What the player is doing now (an emote), under their name until it ends.
+func emote_text(pid: int) -> String:
+	var s: Dictionary = _shown.get(pid, {})
+	if s.is_empty():
+		return ""
+	var says := (s["node"] as Node3D).get_node_or_null("says") as Label3D
+	return says.text if says != null and says.visible else ""
+
+
+func _step_says(s: Dictionary, delta: float) -> void:
+	var says := (s["node"] as Node3D).get_node_or_null("says") as Label3D
+	if says == null or not says.visible:
+		return
+	var left: float = float(says.get_meta("until_s", 0.0)) - delta
+	says.set_meta("until_s", left)
+	if left <= 0.0:
+		says.visible = false
 
 
 ## One shown player's body this frame: their stance (PlayerRig: walking,
@@ -138,7 +196,8 @@ func _step_motion(s: Dictionary, delta: float, at: Vector3, asleep := false) -> 
 	var base := {}
 	var tilt := 0.0
 	if not asleep:
-		var r := PlayerRig.step(s["rig"], at, delta, _near_fire(at), _deep(at))
+		var sneak := bool((authority.players.get(int(s.get("pid", -1)), {}) as Dictionary).get("sneak", false)) if authority != null else false
+		var r := PlayerRig.step(s["rig"], at, delta, _near_fire(at), _deep(at), sneak)
 		base = r["pose"]
 		tilt = r["tilt"]
 	var motion := str(s.get("motion", ""))
@@ -196,5 +255,16 @@ func _build(pid: int, p: Dictionary, inv: Dictionary, body: String) -> Node3D:
 	tag.modulate = Maps.player_color(pid)
 	tag.no_depth_test = false
 	root.add_child(tag)
+	# What they do while an emote plays ("waves"), under their name.
+	var says := Label3D.new()
+	says.name = "says"
+	says.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	says.position = Vector3(0, 1.9, 0)
+	says.pixel_size = 0.0035
+	says.font_size = 40
+	says.outline_size = 8
+	says.modulate = UiStyle.TEXT
+	says.visible = false
+	root.add_child(says)
 	add_child(root)
 	return root

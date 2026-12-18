@@ -164,9 +164,27 @@ static func reload_textures() -> bool:
 						imp_ok = false
 				if imp_ok:
 					lists["impostor"] = imp
+			# Where its trunk may be widened (TreeGirth): full below the first
+			# height, none above the second, in model units.
+			if kind == "tree" and entry.has("girth"):
+				var g: Array = entry["girth"] if typeof(entry["girth"]) == TYPE_ARRAY else []
+				if g.size() != 2 or float(g[0]) >= float(g[1]):
+					errors.append("textures.json: model %s girth must be [full_below_m, none_above_m]" % key)
+				else:
+					lists["girth"] = [float(g[0]), float(g[1])]
 		else:
-			var one: Array[String] = [model_dir + String(entry)]
-			lists = {"near": one, "far": one}
+			# An item or held model is a file name, or {"file", "lie", "grip"}:
+			# "lie" lays a model made standing up flat on the ground, raised by
+			# that many metres; "grip" is how far up the model the hand holds it.
+			var fname := str(entry)
+			if typeof(entry) == TYPE_DICTIONARY:
+				fname = String(entry.get("file", ""))
+				for k in ["lie", "grip"]:
+					if entry.has(k):
+						lists[k] = float(entry[k])
+			var one: Array[String] = [model_dir + fname]
+			lists["near"] = one
+			lists["far"] = one
 		var ok := true
 		for lod in ["near", "far"]:
 			for mp in lists[lod]:

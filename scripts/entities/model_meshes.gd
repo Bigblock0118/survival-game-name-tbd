@@ -46,6 +46,23 @@ static func instance(path: String) -> Node3D:
 	return n
 
 
+## The highest point of a model's meshes, in the model's own space (its
+## parts' node transforms applied, not the root's).
+static func top_of(root: Node3D) -> float:
+	var top := -INF
+	var stack: Array = [[root, Transform3D.IDENTITY]]
+	while not stack.is_empty():
+		var it: Array = stack.pop_back()
+		var n: Node = it[0]
+		var xf: Transform3D = it[1]
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+			top = maxf(top, (xf * (n as MeshInstance3D).mesh.get_aabb()).end.y)
+		for c in n.get_children():
+			if c is Node3D:
+				stack.append([c, xf * (c as Node3D).transform])
+	return 0.0 if top == -INF else top
+
+
 static func first_mesh_instance(n: Node) -> MeshInstance3D:
 	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
 		return n
@@ -66,6 +83,11 @@ static func merged(path: String) -> Mesh:
 	if cache.has(key):
 		return cache[key]
 	var out: ArrayMesh = null
+	# A pack tree's widened or slimmed trunk (TreeGirth).
+	if path.contains("#girth="):
+		out = TreeGirth.widened(path)
+		cache[key] = out
+		return out
 	var n := instance(path)
 	if n != null:
 		out = ArrayMesh.new()

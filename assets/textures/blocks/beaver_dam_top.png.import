@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bj5ixj3rxk4ut"
+path="res://.godot/imported/beaver_dam_top.png-6d4a8307ef3c5d542f348ff070a33df6.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/beaver_dam_top.png"
+dest_files=["res://.godot/imported/beaver_dam_top.png-6d4a8307ef3c5d542f348ff070a33df6.image"]
+
+[params]
+

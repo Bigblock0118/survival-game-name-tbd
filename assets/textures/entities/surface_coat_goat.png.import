@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dqv7p040wvkkr"
+path="res://.godot/imported/surface_coat_goat.png-d37f1cf95df2a58b38e0776f4d26b8f9.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_goat.png"
+dest_files=["res://.godot/imported/surface_coat_goat.png-d37f1cf95df2a58b38e0776f4d26b8f9.image"]
+
+[params]
+

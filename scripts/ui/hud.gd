@@ -14,7 +14,7 @@ signal coop_pressed
 signal world_pause_pressed
 
 const HELP := """## Moving and your kit
-Move        WASD, Space jump, Shift sprint, V fly
+Move        WASD, Space jump, Shift sprint, Ctrl sneak, V fly
 Hotbar      1-6 or mouse wheel: choose what you hold
 Use         hold left mouse (empty slot = bare hands)
 Place       right mouse: places the selected block or material
@@ -43,6 +43,8 @@ Goals       Tab: "Current goals" under Surroundings (click to fold)
 Units       Esc → Options... → Accessibility: metric (°C, kg, m) or US
 Co-op       Esc menu → Co-op...: host this game, or join one by
             address (port 7777); the host saves for everyone
+Emotes      hold B, point at a gesture (wave, come here, yes, no...)
+            and let go, or press its number; others see you do it
 Debug       F6 debug menu (items, test kit, time, saves)
             F3 performance   F2 graphics   T +1 hour
             F5 quicksave   F9 quickload   F10 benchmark
