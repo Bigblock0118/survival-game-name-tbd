@@ -76,12 +76,15 @@ static func drink(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	var unsafe := bool(st.get("unsafe", false))
 	var sip := minf(sip_l(), water_l(st))
 	var brew := Bees.sip_extra(a, v, st, sip)
+	var food := Liquids.sip_kcal(a, v, st, sip)
 	st["water_l"] = maxf(0.0, water_l(st) - sip_l())
 	if water_l(st) <= 0.0001:
 		Liquids.empty(st)
 	Survival.drink(v)
 	if brew != "":
 		a.feedback.emit(pid, brew)
+	elif food != "":
+		a.feedback.emit(pid, food)
 	var ill := UnsafeWater.sip(v, unsafe)
 	if ill != "":
 		a.feedback.emit(pid, ill)

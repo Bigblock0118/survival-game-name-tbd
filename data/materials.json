@@ -48,6 +48,8 @@
 			"traits": {"hardness": 25, "toughness": 20, "fracture": 30, "workability": 60, "density": 2400}},
 		"malachite": {"name": "Malachite (copper ore)", "category": "stone",
 			"traits": {"hardness": 30, "toughness": 30, "fracture": 30, "workability": 45, "density": 3200}},
+		"copper": {"name": "Native copper", "category": "bulk",
+			"traits": {"hardness": 30, "toughness": 85, "workability": 85, "density": 8900}},
 
 		"nettle": {"name": "Nettle fibre", "category": "fibre",
 			"traits": {"tensile": 72, "flexibility": 85, "decay_resistance": 40, "workability": 60}},
