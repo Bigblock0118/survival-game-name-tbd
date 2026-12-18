@@ -402,6 +402,8 @@ static func cure_entity(a: GameAuthority, id: int, e: Dictionary, hours: float) 
 			if Embers.burned_out(a, e):
 				a.entities.remove(id)
 				return
+			if Pottery.slumps(a, id, e):
+				return   # greenware in water or soaked by rain is clay again (Q241)
 			# Cut grass dries lying out, but not while rain falls on it (Q24).
 			var gh := hours * Weather.dry_share(a.world, e["pos"], a.clock.hours - hours, a.clock.hours) \
 				if bool(GameData.item(str(e.get("item", ""))).get("rain_delays", false)) else hours

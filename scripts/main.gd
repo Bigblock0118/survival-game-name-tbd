@@ -1103,7 +1103,7 @@ func _rmb_action(t: Dictionary) -> Array:
 		if Charcoal.is_cover_item(item):
 			return ["RMB", "Heap the %s over the pile to make a charcoal clamp" % name, not Charcoal.lit(cl)]
 		if Embers.is_ember(item) or Lights.is_light(item):
-			if Charcoal.cover_loads(cl) < Charcoal.cover_need(authority, cl):
+			if Charcoal.loads(authority, cl) < Charcoal.cover_need(authority, cl):
 				return ["RMB", "Light it (too little earth: it will burn away)", not Charcoal.lit(cl)]
 			return ["RMB", "Light the clamp through its earth", not Charcoal.lit(cl)]
 		return ["RMB", "No more wood goes on a clamp", false]

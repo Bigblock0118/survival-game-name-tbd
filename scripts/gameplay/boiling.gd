@@ -35,7 +35,12 @@ static func water(e: Dictionary) -> float:
 
 
 static func heat_needed_h(e: Dictionary) -> float:
-	return float(cfg()["heat_minutes_per_l"]) / 60.0 * maxf(0.1, water(e))
+	return float(cfg()["heat_minutes_per_l"]) / 60.0 * maxf(0.1, water(e)) * Pottery.lid_mult(e["pot"], "heat_mult")
+
+
+## Litres an hour boiling away from the pot (less under a lid, Q244).
+static func boil_off(e: Dictionary) -> float:
+	return float(cfg()["boil_off_l_per_hour"]) * Pottery.lid_mult(e["pot"], "boil_off_mult")
 
 
 static func boiling(e: Dictionary) -> bool:
@@ -107,6 +112,13 @@ static func take(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictiona
 	if not food.is_empty():
 		return {}
 	var st: Dictionary = e["pot"]["stack"]
+	if e["pot"].has("lid"):
+		var lid: Dictionary = e["pot"]["lid"]
+		if a.give_stack(pid, lid.duplicate(true)) == 0:
+			return a._fail(pid, a._room_for(pid, lid["item"]))
+		e["pot"].erase("lid")
+		a.entities.changed(id)
+		return {"ok": true, "action": "take_lid"}
 	if a.give_stack(pid, st.duplicate(true)) == 0:
 		return a._fail(pid, a._room_for(pid, st["item"]))
 	e.erase("pot")
@@ -139,9 +151,9 @@ static func step(e: Dictionary, dt: float) -> Array:
 		return out
 	var st: Dictionary = pot["stack"]
 	if SapTaps.holds_sap(st):
-		SapTaps.boil_down(st, float(cfg()["boil_off_l_per_hour"]) * dt, pot["food"], out)
+		SapTaps.boil_down(st, boil_off(e) * dt, pot["food"], out)
 		return out
-	st["water_l"] = maxf(0.0, WaterContainers.water_l(st) - float(cfg()["boil_off_l_per_hour"]) * dt)
+	st["water_l"] = maxf(0.0, WaterContainers.water_l(st) - boil_off(e) * dt)
 	if WaterContainers.water_l(st) <= 0.0001:
 		e.erase("pot")
 		out.append("The %s boiled dry and burned through%s." % [nm, ": the food in it is lost" if not (pot["food"] as Array).is_empty() else ""])
@@ -189,9 +201,9 @@ static func _step_fired(e: Dictionary, dt: float) -> Array:
 			out.append("The pot is boiling.")
 		return out
 	if SapTaps.holds_sap(st):
-		SapTaps.boil_down(st, float(cfg()["boil_off_l_per_hour"]) * heat * dt, pot["food"], out)
+		SapTaps.boil_down(st, boil_off(e) * heat * dt, pot["food"], out)
 		return out
-	st["water_l"] = maxf(0.0, WaterContainers.water_l(st) - float(cfg()["boil_off_l_per_hour"]) * heat * dt)
+	st["water_l"] = maxf(0.0, WaterContainers.water_l(st) - boil_off(e) * heat * dt)
 	if WaterContainers.water_l(st) <= 0.0001:
 		st.erase("water_l")
 		var lost := not (pot["food"] as Array).is_empty()
@@ -229,7 +241,7 @@ static func describe(e: Dictionary) -> String:
 	var state := "boiling" if boiling(e) else ("heating, %d%%" % roundi(100.0 * float(pot["heat_h"]) / heat_needed_h(e)) if hot else (
 		"cold: light the fire under it" if fireproof(pot["stack"]) else "cold: set on embers to heat"))
 	var what := "birch sap" if SapTaps.holds_sap(pot["stack"]) else "water"
-	var line := "%s: %s of %s, %s." % [ItemDefs.item_name(pot["stack"]["item"]), Units.volume(water(e)), what, state]
+	var line := "%s%s: %s of %s, %s." % [ItemDefs.item_name(pot["stack"]["item"]), " (lidded)" if pot.has("lid") else "", Units.volume(water(e)), what, state]
 	var parts := PackedStringArray()
 	for f in pot["food"]:
 		var fn := ItemDefs.item_name(f["item"]).to_lower()

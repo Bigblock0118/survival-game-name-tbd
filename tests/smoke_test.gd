@@ -69,7 +69,15 @@ func _run() -> void:
 	if shard.x > 0:
 		lo = starts[shard.x - 1]
 		hi = starts[shard.x]
+	# -- --only=NAME,NAME runs just those steps (after the shared setup), for
+	# checking one system locally; CI never passes it.
+	var only := PackedStringArray()
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			only = arg.trim_prefix("--only=").split(",")
 	for i in range(lo, hi):
+		if not only.is_empty() and not only.has(steps[i][0]):
+			continue
 		var t0 := Time.get_ticks_msec()
 		(steps[i][1] as Callable).call()
 		print("  [step %s: %.1f s]" % [steps[i][0], (Time.get_ticks_msec() - t0) / 1000.0])
@@ -243,6 +251,7 @@ func _steps() -> Array:
 		["smoke_playtest_fixes", func() -> void: load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))],
 		["smoke_weather", func() -> void: load("res://tests/smoke_weather.gd").run(self, _find_flat_site(460, 320))],
 		["smoke_pottery", func() -> void: load("res://tests/smoke_pottery.gd").run(self, _find_flat_site(260, 160))],
+		["smoke_pottery_answers", func() -> void: load("res://tests/smoke_pottery_answers.gd").run(self, _find_flat_site(280, 200))],
 		["smoke_copper_charcoal", func() -> void: load("res://tests/smoke_copper_charcoal.gd").run(self, _find_flat_site(300, 120))],
 		["smoke_water_carriers", func() -> void: load("res://tests/smoke_water_carriers.gd").run(self, _find_flat_site(340, 160))],
 		["smoke_sap", func() -> void: load("res://tests/smoke_sap.gd").run(self, _find_flat_site(150, 200))],

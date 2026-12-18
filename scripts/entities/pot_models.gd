@@ -5,7 +5,10 @@ extends RefCounted
 ## base out, up the outside, over the rim and down the inside to the middle
 ## of the floor, spun round the vertical axis. The base sits at y = 0.
 ## Used for pottery lying on the ground (EntityViews scatter shapes "pot",
-## "bowl", "jar"), pots in a firing pit or on a fire, and the placed jar.
+## "bowl", "jar", and Block's question 244 batch: "lamp", "lid", "tube",
+## "water_jar", "whorl", "loom_weight"), pots in a firing pit or on a fire,
+## the placed jar and the clay tube hive. A ring (whorl, loom weight) starts
+## off the axis and ends where it began, so its hole is walled.
 
 const SEGMENTS := 14
 
@@ -16,7 +19,17 @@ const PROFILES := {
 		[0.09, 0.032], [0.0, 0.012]],
 	"jar": [[0.0, 0.0], [0.08, 0.0], [0.135, 0.05], [0.168, 0.14], [0.165, 0.24], [0.13, 0.32], [0.075, 0.36], [0.07, 0.39],
 		[0.082, 0.415], [0.072, 0.42], [0.06, 0.39], [0.064, 0.36], [0.115, 0.32], [0.152, 0.24], [0.155, 0.14], [0.125, 0.05], [0.0, 0.015]],
+	"lamp": [[0.0, 0.0], [0.04, 0.0], [0.075, 0.012], [0.095, 0.035], [0.1, 0.045], [0.092, 0.046], [0.085, 0.034], [0.065, 0.018], [0.0, 0.012]],
+	"lid": [[0.0, 0.0], [0.11, 0.0], [0.115, 0.012], [0.1, 0.02], [0.03, 0.028], [0.022, 0.05], [0.028, 0.058], [0.0, 0.06]],
+	"water_jar": [[0.0, 0.0], [0.07, 0.0], [0.12, 0.04], [0.15, 0.12], [0.14, 0.2], [0.09, 0.26], [0.05, 0.3], [0.048, 0.36], [0.062, 0.38],
+		[0.052, 0.382], [0.04, 0.36], [0.042, 0.3], [0.08, 0.26], [0.13, 0.2], [0.14, 0.12], [0.11, 0.045], [0.0, 0.012]],
+	"tube": [[0.0, 0.0], [0.11, 0.0], [0.115, 0.22], [0.11, 0.45], [0.095, 0.45], [0.1, 0.22], [0.095, 0.012], [0.0, 0.012]],
+	"whorl": [[0.006, 0.0], [0.03, 0.0], [0.035, 0.008], [0.03, 0.016], [0.006, 0.016], [0.006, 0.0]],
+	"loom_weight": [[0.02, 0.0], [0.06, 0.0], [0.075, 0.03], [0.06, 0.06], [0.02, 0.06], [0.02, 0.0]],
 }
+
+## Scatter shapes drawn with these meshes (EntityViews).
+const SHAPES := ["pot", "bowl", "jar", "lamp", "lid", "water_jar", "tube", "whorl", "loom_weight"]
 
 
 static func has_shape(shape: String) -> bool:
