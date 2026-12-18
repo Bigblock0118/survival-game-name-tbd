@@ -188,6 +188,12 @@ static func _step_fired(e: Dictionary, dt: float) -> Array:
 	var out := []
 	var pot: Dictionary = e["pot"]
 	var st: Dictionary = pot["stack"]
+	if e["stage"] in ["kindling", "fuel"] and FirePots.wear(st, dt):
+		# Worn out by the flames (Block, question 633: fireclay lasts longer).
+		e.erase("pot")
+		out.append("The %s cracked in the flames after long use%s. A fireclay pot stands the fire far longer." % [
+			ItemDefs.item_name(st["item"]).to_lower(), ", spilling what was in it" if WaterContainers.water_l(st) > 0.0001 or not (pot["food"] as Array).is_empty() else ""])
+		return out
 	var heat := _heats(e)
 	if heat <= 0.0:
 		pot["heat_h"] = maxf(0.0, float(pot["heat_h"]) - dt)   # cools off the fire
@@ -243,7 +249,7 @@ static func describe(e: Dictionary) -> String:
 	var state := "boiling" if boiling(e) else ("heating, %d%%" % roundi(100.0 * float(pot["heat_h"]) / heat_needed_h(e)) if hot else (
 		"cold: light the fire under it" if fireproof(pot["stack"]) else "cold: set on embers to heat"))
 	var what := Liquids.name_of(pot["stack"]) if Liquids.kind(pot["stack"]) != "" else "water"
-	var line := "%s%s: %s of %s, %s." % [ItemDefs.item_name(pot["stack"]["item"]), " (lidded)" if pot.has("lid") else "", Units.volume(water(e)), what, state]
+	var line := "%s%s: %s of %s, %s." % [ItemDefs.item_name(pot["stack"]["item"]) + FirePots.tag(pot["stack"]), " (lidded)" if pot.has("lid") else "", Units.volume(water(e)), what, state]
 	var parts := PackedStringArray()
 	for f in pot["food"]:
 		var fn := ItemDefs.item_name(f["item"]).to_lower()

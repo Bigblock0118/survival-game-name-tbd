@@ -62,12 +62,14 @@ const BOXES := {
 	"crucible": [[-4, 0, -4, 4, 1.5, 4], [-5.5, 1.5, -5.5, 5.5, 3.2, 5.5], [-5.5, 3.2, -5.5, 5.5, 8, -3.7], [-5.5, 3.2, 3.7, 5.5, 8, 5.5],
 		[-5.5, 3.2, -3.7, -3.7, 8, 3.7], [3.7, 3.2, -3.7, 5.5, 8, -1.2], [3.7, 3.2, 1.2, 5.5, 8, 3.7], [3.7, 3.2, -1.2, 5.5, 6.6, 1.2],
 		[5.5, 5.4, -1.8, 7.5, 6.6, 1.8]],
+	# A fireclay brick (Block, question 633): a plain block, a shallow frog pressed in its top.
+	"brick": [[-11, 0, -5.5, 11, 5, 5.5], [-11, 5, -5.5, 11, 6.5, -3], [-11, 5, 3, 11, 6.5, 5.5], [-11, 5, -3, -7, 6.5, 3], [7, 5, -3, 11, 6.5, 3]],
 	# A block with a square hole through it.
 	"loom_weight": [[-6, 0, -6, 6, 4, 6], [-6, 8, -6, 6, 12, 6], [-6, 4, -6, -2, 8, 6], [2, 4, -6, 6, 8, 6]],
 }
 
 ## Scatter shapes drawn with these meshes (EntityViews).
-const SHAPES := ["pot", "bowl", "jar", "lamp", "lid", "water_jar", "tube", "whorl", "loom_weight", "crucible"]
+const SHAPES := ["pot", "bowl", "jar", "lamp", "lid", "water_jar", "tube", "whorl", "loom_weight", "crucible", "brick"]
 
 
 static func has_shape(shape: String) -> bool:

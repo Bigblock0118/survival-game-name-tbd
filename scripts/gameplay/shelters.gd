@@ -188,12 +188,11 @@ static func room_at(world: VoxelWorld, start: Vector3i) -> Dictionary:
 		cols[Vector2i(p.x, p.z)] = true
 	var ins := ins_sum / float(ins_n) if ins_n > 0 else 0.0
 	ins = maxf(0.0, ins - float(c["opening_cost"]) * openings)
-	# A shale-paved floor keeps heat in too (Block, question 442): up to
+	# A shale- or brick-paved floor keeps heat in too (Block, question 442): up to
 	# paving_bonus more insulation, by the share of the floor paved.
-	var paving := GameData.voxel_id("SHALE_PAVING")
 	var paved := 0
 	for p in interior:
-		if world.get_block(p.x, p.y, p.z) == paving:
+		if BrickHearths.is_paving(world.get_block(p.x, p.y, p.z)):   # shale or fireclay brick floors
 			paved += 1
 	if paved > 0 and not cols.is_empty():
 		ins = minf(1.0, ins + float(c.get("paving_bonus", 0.0)) * minf(1.0, float(paved) / float(cols.size())))

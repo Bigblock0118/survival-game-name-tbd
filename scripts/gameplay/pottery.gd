@@ -428,6 +428,7 @@ static func crack_chance(p: Dictionary) -> float:
 		+ float(c["seam_crack"]) * int(st.get("seams", 0)) + float(st.get("stress", 0.0))
 	if bool(p.get("packed", false)):
 		ch *= float(c["packed_mult"])
+	ch *= BrickHearths.crack_mult(p)
 	ch *= 1.0 - float(c["quality_cut"]) * clampf(float(st.get("q", 50.0)), 0.0, 100.0) / 100.0
 	return clampf(ch, float(c["min_crack"]), float(c["max_crack"]))
 
@@ -493,7 +494,7 @@ static func step(e: Dictionary, dt: float) -> Array:
 		heat = 1.0
 	elif e["stage"] == "embers":
 		heat = float(cfg()["embers_mult"])
-	var level := heat_level(e)
+	var level := BrickHearths.firing_level(e, heat_level(e))   # hotter on fireclay bricks (question 633)
 	var need := float(cfg()["fire_hours"])
 	var told := false
 	for i in list.size():
@@ -503,6 +504,8 @@ static func step(e: Dictionary, dt: float) -> Array:
 				p["cool_h"] = float(p["cool_h"]) + dt
 			continue
 		p["cool_h"] = 0.0
+		if bool(e.get("brick_hearth", false)):
+			p["brick"] = true
 		if not p.has("dry_at"):
 			p["dry_at"] = dryness(p["stack"])   # how damp it was when the heat reached it
 		if str(p.get("fired", "")) != "":
