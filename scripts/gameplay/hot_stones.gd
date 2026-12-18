@@ -323,27 +323,10 @@ static func is_pit_liner(item_id: String) -> bool:
 	return bool(GameData.item(item_id).get("pit_liner", false))
 
 
-## Right-click a container of water onto a set-down vessel: pour it all in.
+## Right-click a container of water onto a set-down vessel: pour it all in
+## (Liquids does the pouring and drawing now).
 static func pour(a: GameAuthority, pid: int, id: int, v: Dictionary, addr: String) -> Dictionary:
-	var inv := a.inventory(pid)
-	var st = Inventory.get_slot(inv, addr)
-	if st == null or WaterContainers.water_l(st) <= 0.0001:
-		return a._fail(pid, "It's empty: fill it at water first.")
-	if not a._in_reach(pid, v["pos"]):
-		return a._fail(pid, "Too far away.")
-	var vs: Dictionary = v["stack"]
-	var room := WaterContainers.capacity(vs["item"]) - WaterContainers.water_l(vs)
-	if room <= 0.0001:
-		return a._fail(pid, "It's full.")
-	var moved := minf(room, WaterContainers.water_l(st))
-	st["water_l"] = WaterContainers.water_l(st) - moved
-	vs["water_l"] = WaterContainers.water_l(vs) + moved
-	if bool(st.get("unsafe", false)):
-		vs["unsafe"] = true
-	a.inventory_changed.emit(pid)
-	a.entities.changed(id)
-	a.feedback.emit(pid, "You pour in %s (%s)." % [Units.volume(moved), WaterContainers.level_text(vs)])
-	return {"ok": true, "action": "pour", "id": id, "water_l": WaterContainers.water_l(vs)}
+	return Liquids.use_on_vessel(a, pid, id, v, addr, false)
 
 
 ## Right-click raw food onto a set-down tub.
@@ -385,6 +368,9 @@ static func interact(a: GameAuthority, pid: int, id: int, v: Dictionary) -> Dict
 	if not (v["stones"] as Array).is_empty():
 		return a._fail(pid, "Take the stones out with tongs first (%d in it)." % (v["stones"] as Array).size())
 	var st: Dictionary = v["stack"]
+	if Liquids.too_heavy(st):
+		return a._fail(pid, "The %s is too heavy to lift with %s in it: draw it out first (Shift+right-click it with a container)." % [
+			ItemDefs.item_name(st["item"]).to_lower(), Units.volume(Liquids.amount(st))])
 	if a.give_stack(pid, st.duplicate(true)) == 0:
 		return a._fail(pid, a._room_for(pid, st["item"]))
 	a.entities.remove(id)
@@ -403,7 +389,10 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 			v["boil_h"] = maxf(0.0, float(v["boil_h"]) - dt)
 			var st: Dictionary = v["stack"]
 			UnsafeWater.on_boil(st)
-			st["water_l"] = maxf(0.0, WaterContainers.water_l(st) - float(c["boil_off_l_per_hour"]) * dt)
+			if SapTaps.holds_sap(st):
+				SapTaps.boil_down(st, float(c["boil_off_l_per_hour"]) * dt, v["food"], texts)
+			else:
+				st["water_l"] = maxf(0.0, WaterContainers.water_l(st) - float(c["boil_off_l_per_hour"]) * dt)
 			for f in v["food"]:
 				if bool(f.get("boiled", false)):
 					continue

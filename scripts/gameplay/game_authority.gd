@@ -39,6 +39,8 @@ var _settle_accum := 0.0
 var _cure_accum := 0.0
 var _unload_accum := 0.0
 const UNLOAD_INTERVAL := 5.0   # seconds between drops of far untouched terrain
+const REGION_AHEAD_M := 320.0    # regions within keep_m + this are made in the background (VoxelWorld.queue_regions_near)
+const REGION_BUDGET_MS := 3.0    # frame time each frame spends making them (VoxelWorld.step_regions)
 var cured_until := -1.0    # game hour that curing has been applied up to
 ## ActiveArea: 64 m cell (Vector2i) -> `cure_total` when the curing pass last
 ## stepped it; `cure_total` is the game hours all curing passes have covered.
@@ -492,6 +494,10 @@ func tick(delta: float) -> void:
 		# Regions on demand (world generation phase 2): make the regions
 		# players are heading into before they get there.
 		world.ensure_regions_near(pts, world.keep_m + 128.0)
+		# Faster region building (Block): further out, regions are made a
+		# little each frame in the background, well before that.
+		world.queue_regions_near(pts, world.keep_m + REGION_AHEAD_M)
+	world.step_regions(REGION_BUDGET_MS)
 	WaterFlow.step(self)
 	FloatingItems.step_all(self)
 	Maps.step_live(self)
@@ -582,6 +588,9 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 				"fire":
 					return Fires.interact(self, pid, int(target["id"]), e)
 				"woodpile":
+					var clamp := Charcoal.interact(self, pid, int(target["id"]), e)
+					if not clamp.is_empty():
+						return clamp
 					return Woodpiles.interact(self, pid, int(target["id"]), e)
 				"vessel":
 					return HotStones.interact(self, pid, int(target["id"]), e)
@@ -599,13 +608,16 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return Bees.interact(self, pid, int(target["id"]), e)
 				Lights.PLACED:
 					return Lights.take(self, pid, int(target["id"]), e)
+			var tapped := SapTaps.interact(self, pid, int(target["id"]), e)
+			if not tapped.is_empty():
+				return tapped
 			if Bees.has_hive(e):
 				return Bees.gather(self, pid, int(target["id"]), e)
 			if Embers.fungus_left(e) > 0:
 				return Embers.gather(self, pid, int(target["id"]), e)
 			if WildFoods.grubs_left(e) > 0:
 				return WildFoods.gather_grubs(self, pid, int(target["id"]), e)
-			feedback.emit(pid, TreeLogic.describe(e))
+			feedback.emit(pid, (TreeLogic.describe(e) + "  " + SapTaps.describe(self, e)).strip_edges())
 			return {"ok": true, "action": "inspect"}
 		"voxel":
 			var mc: Vector3i = target["micro"]
@@ -661,6 +673,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Farming.use(self, pid, addr, target)
 	if Paint.wants(self, item, target):
 		return Paint.apply(self, pid, addr, target)
+	if SapTaps.wants(self, item, target):
+		return SapTaps.use(self, pid, addr, target)
 	if target.get("kind", "") == "entity":
 		var fe := entities.get_entity(int(target["id"]))
 		if fe.get("type", "") == "fire":
@@ -668,14 +682,18 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 				return Embers.catch_ember(self, pid, int(target["id"]), fe, addr)
 			if Embers.is_ember(item):
 				return Embers.light(self, pid, int(target["id"]), fe, addr)
+			if SapTaps.wants_pour(fe, st):
+				return SapTaps.pour_into_pot(self, pid, int(target["id"]), fe, addr)
 			return Fires.add(self, pid, int(target["id"]), fe, addr)
 		if Embers.is_ember(item) and Bees.is_home(fe):
 			return Bees.smoke(self, pid, int(target["id"]), fe)
 		if fe.get("type", "") == "woodpile":
+			if Charcoal.wants(item, fe):
+				return Charcoal.use(self, pid, int(target["id"]), fe, addr)
 			return Woodpiles.add(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "vessel":
-			if WaterContainers.holds_water(item) and not HotStones.is_vessel_item(item):
-				return HotStones.pour(self, pid, int(target["id"]), fe, addr)
+			if WaterContainers.holds_water(item):
+				return Liquids.use_on_vessel(self, pid, int(target["id"]), fe, addr, bool(target.get("lay", false)))
 			return HotStones.add_food(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "rack":
 			return DryingRacks.add(self, pid, int(target["id"]), fe, addr)
@@ -707,7 +725,11 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Storage.set_down(self, pid, addr, target)
 	if HotStones.is_pit_liner(item):
 		return HotStones.set_down(self, pid, addr, target)
+	if Panning.wants(item, target):
+		return Panning.use(self, pid, addr, target)
 	if WaterContainers.holds_water(item):
+		if bool(target.get("lay", false)) and target.get("kind", "") != "water":
+			return Liquids.pour_out(self, pid, addr)   # Shift+right-click: pour it out
 		if target.get("kind", "") == "water":
 			if HotStones.is_vessel_item(item) and WaterContainers.water_l(st) >= WaterContainers.capacity(item) - 0.001:
 				return HotStones.set_in_stream(self, pid, addr, target)
@@ -719,7 +741,7 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Woodpiles.lay_new(self, pid, addr, target)
 	if Fires.is_tinder(item):
 		return Fires.lay_new(self, pid, addr, target)
-	if Survival.is_food(item):
+	if Survival.is_food(item) or (Remedies.is_remedy(item) and Remedies.wants(vitals(pid), item)):
 		return request_eat(pid, addr)
 	if Workpieces.wants(item, target):
 		return Workpieces.place(self, pid, addr, target)

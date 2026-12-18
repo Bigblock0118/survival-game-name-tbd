@@ -129,6 +129,8 @@ static func step(e: Dictionary, dt: float) -> Array:
 		return out
 	if e["stage"] != "embers":
 		return out
+	if WaterContainers.water_l(pot["stack"]) <= 0.0001:
+		return out   # sap boiled down to syrup: the empty pot just sits (SapTaps)
 	if not boiling(e):
 		pot["heat_h"] = float(pot["heat_h"]) + dt
 		if boiling(e):
@@ -136,6 +138,9 @@ static func step(e: Dictionary, dt: float) -> Array:
 			out.append("The pot is boiling.")
 		return out
 	var st: Dictionary = pot["stack"]
+	if SapTaps.holds_sap(st):
+		SapTaps.boil_down(st, float(cfg()["boil_off_l_per_hour"]) * dt, pot["food"], out)
+		return out
 	st["water_l"] = maxf(0.0, WaterContainers.water_l(st) - float(cfg()["boil_off_l_per_hour"]) * dt)
 	if WaterContainers.water_l(st) <= 0.0001:
 		e.erase("pot")
@@ -183,6 +188,9 @@ static func _step_fired(e: Dictionary, dt: float) -> Array:
 			UnsafeWater.on_boil(st)
 			out.append("The pot is boiling.")
 		return out
+	if SapTaps.holds_sap(st):
+		SapTaps.boil_down(st, float(cfg()["boil_off_l_per_hour"]) * heat * dt, pot["food"], out)
+		return out
 	st["water_l"] = maxf(0.0, WaterContainers.water_l(st) - float(cfg()["boil_off_l_per_hour"]) * heat * dt)
 	if WaterContainers.water_l(st) <= 0.0001:
 		st.erase("water_l")
@@ -220,7 +228,8 @@ static func describe(e: Dictionary) -> String:
 	var hot: bool = e["stage"] == "embers" or (fireproof(pot["stack"]) and e["stage"] in ["kindling", "fuel"])
 	var state := "boiling" if boiling(e) else ("heating, %d%%" % roundi(100.0 * float(pot["heat_h"]) / heat_needed_h(e)) if hot else (
 		"cold: light the fire under it" if fireproof(pot["stack"]) else "cold: set on embers to heat"))
-	var line := "%s: %s of water, %s." % [ItemDefs.item_name(pot["stack"]["item"]), Units.volume(water(e)), state]
+	var what := "birch sap" if SapTaps.holds_sap(pot["stack"]) else "water"
+	var line := "%s: %s of %s, %s." % [ItemDefs.item_name(pot["stack"]["item"]), Units.volume(water(e)), what, state]
 	var parts := PackedStringArray()
 	for f in pot["food"]:
 		var fn := ItemDefs.item_name(f["item"]).to_lower()

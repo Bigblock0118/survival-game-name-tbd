@@ -30,10 +30,7 @@ static func level_text(st: Dictionary) -> String:
 	var w := water_l(st)
 	if w <= 0.0001:
 		return "empty"
-	var what := "pond water (boil it)" if bool(st.get("unsafe", false)) else "water"
-	if st.has("brew_h"):
-		what = "honey water, fermenting into mead"
-	return "%s of %s" % [Units.volume(w), what]
+	return "%s of %s" % [Units.volume(w), Liquids.name_of(st)]
 
 
 ## Right-click water with a container selected: fill it.
@@ -46,6 +43,11 @@ static func fill(a: GameAuthority, pid: int, addr: String, target: Dictionary) -
 		return a._fail(pid, "There's no water there.")
 	if not a._in_reach(pid, GameAuthority.micro_center(mc)):
 		return a._fail(pid, "Too far away.")
+	if not bool(GameData.item(st["item"]).get("lift_full", true)):
+		return a._fail(pid, "Set the %s down and fill it from a bucket or skin." % ItemDefs.item_name(st["item"]).to_lower())
+	var held := Liquids.kind(st)
+	if held != "" and held != Liquids.WATER and held != Liquids.MEAD:
+		return a._fail(pid, "It holds %s: pour it out first (Shift+right-click)." % Liquids.name_of(st))
 	var cap := capacity(st["item"])
 	if water_l(st) >= cap - 0.0001:
 		return a._fail(pid, "It's already full.")
@@ -66,20 +68,23 @@ static func drink(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 		return a._fail(pid, "")
 	if water_l(st) <= 0.0001:
 		return a._fail(pid, "It's empty: right-click water with it to fill it.")
+	if not Liquids.drinkable(st):
+		return a._fail(pid, "You can't drink %s." % Liquids.name_of(st))
 	var v := a.vitals(pid)
 	if float(v["water"]) >= 99.5:
 		return a._fail(pid, "You're not thirsty.")
 	var unsafe := bool(st.get("unsafe", false))
 	var sip := minf(sip_l(), water_l(st))
 	var brew := Bees.sip_extra(a, v, st, sip)
+	var food := Liquids.sip_kcal(a, v, st, sip)
 	st["water_l"] = maxf(0.0, water_l(st) - sip_l())
 	if water_l(st) <= 0.0001:
-		st.erase("water_l")
-		st.erase("unsafe")
-		Bees.clear_brew(st)
+		Liquids.empty(st)
 	Survival.drink(v)
 	if brew != "":
 		a.feedback.emit(pid, brew)
+	elif food != "":
+		a.feedback.emit(pid, food)
 	var ill := UnsafeWater.sip(v, unsafe)
 	if ill != "":
 		a.feedback.emit(pid, ill)

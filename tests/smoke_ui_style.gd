@@ -51,6 +51,22 @@ static func run(t) -> void:
 	for page in ["entry:smokehouses", "entry:wild_foods", "entry:wild_plants", "entry:tool_forms"]:
 		plates.append(GuideBook.images(page).size())
 	t.check(plates == [1, 1, 1, 1], "Block's four plates show on the smokehouse, wild food, wild plant and tool pages %s" % str(plates))
+	var drawn := []
+	for page in ["entry:felling", "entry:shelter", "entry:hide_work"]:
+		drawn.append(GuideBook.images(page).size())
+	t.check(drawn == [1, 1, 1], "the felling, shelter and hide work pages show their pictures %s" % str(drawn))
+	# Preview v2 (2026-12-18): one picture per mechanic page, each file present.
+	var v2 := {"digging": 2, "pattern_work": 1, "fire": 1, "beams": 1, "roofs": 1, "weaving": 1,
+		"pottery": 1, "traps": 1, "cellars": 1, "husbandry": 1, "climate": 1, "hunting": 1, "discovery": 1}
+	var v2_bad := []
+	for id in v2:
+		var imgs: Array = GuideBook.images("entry:" + id)
+		if imgs.size() != int(v2[id]):
+			v2_bad.append("%s %d" % [id, imgs.size()])
+		for path in imgs:
+			if not ResourceLoader.exists(str(path)):
+				v2_bad.append(str(path))
+	t.check(v2_bad.is_empty(), "every mechanic page with a v2 picture shows it, and the files load %s" % str(v2_bad))
 	gp.free()
 
 	# Inventory (Block: use the panel's whole width for its reading text).

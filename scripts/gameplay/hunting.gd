@@ -81,7 +81,7 @@ static func strike(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: 
 static func _hit(a: GameAuthority, pid: int, id: int, e: Dictionary, dmg: float, res: Dictionary) -> void:
 	var nm := Animals.name_of(e).to_lower()
 	res["hit"] = true
-	if Animals.hurt(a, e, dmg):
+	if Animals.hurt(a, e, dmg, pid):
 		var c := Butchery.make(e)
 		a.entities.remove(id)
 		res["carcass"] = a.entities.add(c)
@@ -224,7 +224,7 @@ static func _fly(a: GameAuthority, pid: int, dir: Vector3, roll: float, tool_id:
 			_hit(a, pid, int(target["id"]), target, dmg, res)
 		else:
 			res["missed"] = true
-			Animals.hurt(a, target, 0.0)
+			Animals.hurt(a, target, 0.0, pid)
 			target["hits"] = int(target["hits"]) - 1
 			a.feedback.emit(pid, "You missed the %s." % Animals.name_of(target).to_lower())
 	land.y = a.world.ground_height_at(land.x, land.z, land.y + 1.0)
