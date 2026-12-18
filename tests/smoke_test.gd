@@ -242,6 +242,7 @@ func _steps() -> Array:
 		["smoke_playtest_fixes", func() -> void: load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))],
 		["smoke_weather", func() -> void: load("res://tests/smoke_weather.gd").run(self, _find_flat_site(460, 320))],
 		["smoke_pottery", func() -> void: load("res://tests/smoke_pottery.gd").run(self, _find_flat_site(260, 160))],
+		["smoke_water_carriers", func() -> void: load("res://tests/smoke_water_carriers.gd").run(self, _find_flat_site(340, 160))],
 		["remesh_typical_chunk_ms", func() -> void: report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(main_site) + Vector3(40, 0, 40), 200)],
 		["test_heavy_digging", func() -> void: _test_heavy_digging(main_site)],
 		["test_async_remesh", func() -> void: _test_async_remesh(main_site)],
