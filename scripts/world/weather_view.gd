@@ -240,6 +240,7 @@ func update(hours: float, cam: Vector3, delta := 0.016, far_m := 180.0) -> void:
 		_slow = 1.0
 		wet = Weather.ground_wet(hours, where)
 		RenderingServer.global_shader_parameter_set("rain_wet", wet)
+		SeasonLook.apply(hours, float(where["lat"]))   # leaf colour and fall, dry grass (question 202)
 		_blow_smoke(dir, mean)
 	_step_lightning(hours, delta, where)
 	_step_ground_strikes(hours, cam, delta)

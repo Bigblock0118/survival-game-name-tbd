@@ -35,6 +35,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Hollowing`
 - `HotStones`
 - `Hunting`
+- `Interactions`
 - `LeafLitter`
 - `Lightning`
 - `Lights`
@@ -43,6 +44,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Mining`
 - `Mortars`
 - `Panning`
+- `PlaceUses`
 - `PlantSpread`
 - `PlayerSurvival`
 - `Pottery`

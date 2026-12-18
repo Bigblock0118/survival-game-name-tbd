@@ -624,7 +624,7 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 		for g in d.get("young_gives", []):
 			if not items.has(g.get("item", "")) or int(g.get("count", 0)) < 1 or items[g["item"]].get("category", "") != "food":
 				errors.append("%s: young_gives needs known food items with a count of 1 or more" % w)
-		for g in d.get("gives", []):
+		for g in d.get("gives", []) + d.get("dormant_gives", []):
 			if not items.has(g.get("item", "")) or int(g.get("count", 0)) < 1:
 				errors.append("%s: gives unknown item '%s' or a count below 1" % [w, g.get("item", "")])
 			elif items[g["item"]].get("stage", "") == "raw" and not (db["materials"].has(g.get("material", "")) and db["conditions"].has(db["materials"][g["material"]].get("category", ""))):
@@ -1537,6 +1537,7 @@ const CLIMATE_KEYS := {
 		"fire_per_ms", "fire_max_add", "walk", "names", "local"],
 	"storms": ["min_precip", "min_air_c", "strike_chance", "near_m", "far_m", "ground"],
 	"debug_weather": ["order", "presets"],
+	"season_look": ["lat_days_per_deg", "leaf_out", "dry", "deciduous"],
 	"winter": ["snow_cm_per_h", "melt_cm_per_deg_h", "rain_melt_cm_per_h", "max_cm", "show_cm", "walk_cut_per_cm", "walk_cut_max", "water_cool_per_h", "water_start_c", "freeze_k", "thaw_cm_per_deg_h", "open_mps", "walk_cm", "frozen_ground_cm", "trap_wear_per_frozen_h", "trap_wear_max"],
 }
 const SEASON_IDS := ["spring", "summer", "autumn", "winter"]

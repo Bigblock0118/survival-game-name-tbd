@@ -8,7 +8,7 @@ Raised by seasons and weather (`claude/project-thread-obp08i`):
      **Built (first draft, branch `claude/project-thread-u1gq4v`):** see "Lying snow and ice" under seasons and weather.
 201. **Weather numbers:** answered by Block (2026-12-18): **keep the first-draft numbers.**
 202. **Winter look:** answered by Block (2026-12-18): **new art now:** winter stages (dead stalks, bare branches) and autumn leaf colour, shown to Block as previews first.
-     Not built yet.
+     **Built (first draft, branch `claude/project-thread-u1gq4v`):** see "Winter look" in `docs/roadmap/seasons-and-weather.md`; Block OK'd the previews (2026-12-18).
 203. **Local weather:** answered by Block (2026-12-18): **yes, with latitude climates:** fronts move across the map and hills get more rain.
      **Built (first draft, branch `claude/project-thread-u1gq4v`):** see "Local weather" under seasons and weather.
 204. **Rain-shedding clothing:** answered by Block (2026-12-18): **all three:** a woven grass or reed rain cape, a birch bark rain cape and oiled leather, from early to later, each with its art.
