@@ -5,6 +5,7 @@
 global uniform vec2 wind_dir;
 global uniform float wind_strength;
 global uniform float wind_gust;
+#include "res://scripts/world/season.gdshaderinc"
 
 void vertex() {
 	// Height above the clump's base in metres (pack meshes come in their
@@ -21,6 +22,6 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = COLOR.rgb;
+	ALBEDO = season_dry(COLOR.rgb);   // straw in autumn and winter (question 202)
 	ROUGHNESS = 1.0;
 }

@@ -5,8 +5,12 @@
 // (toward the light in a shadow pass, so the shadow keeps the crown's shape).
 // It fades in over fade_in by the same ramp and dither as pack_tree.gdshader,
 // so the pack model and this view hand over without a swap.
+// Deciduous species follow the season (question 202): the green of the
+// baked leaves turns `autumn_col`, and as they fall some leaf pixels go and
+// the rest turn to the grey-brown haze of a bare crown's twigs.
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://scripts/world/season.gdshaderinc"
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D normal_tex : filter_linear_mipmap_anisotropic, repeat_disable;
@@ -24,11 +28,16 @@ uniform float normal_flat = 0.5;
 // brightness with the model's, measured side by side in the same light.
 uniform float shade = 1.0;
 uniform vec2 fade_in = vec2(21.0, 25.0);
+uniform bool deciduous = false;
+uniform vec3 autumn_col = vec3(0.8, 0.6, 0.2);
+uniform vec4 leaf_turn = vec4(0.2, 0.6, 0.45, 0.95);
+uniform vec3 twig_col = vec3(0.24, 0.21, 0.19);
 
 varying flat float show_in;
 varying flat float frame_a;
 varying flat float frame_b;
 varying flat float frame_t;
+varying flat float tree_seed;
 
 float ramp(vec2 r, float d) {
 	return clamp((d - r.x) / max(r.y - r.x, 0.001), 0.0, 1.0);
@@ -36,6 +45,7 @@ float ramp(vec2 r, float d) {
 
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
+	tree_seed = fract(dot(origin.xz, vec2(0.1371, 0.0713)));
 	show_in = ramp(fade_in, distance(origin, MAIN_CAM_INV_VIEW_MATRIX[3].xyz));
 	// The camera of this pass (the light's in a shadow pass) in model space.
 	vec3 cam = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
@@ -83,8 +93,25 @@ void fragment() {
 	vec4 na4 = texture(normal_tex, ua);
 	vec4 nb4 = texture(normal_tex, ub);
 	float depth = (na4.a * wa + nb4.a * wb) / wsum;
-	ALBEDO = (ca.rgb * wa + cb.rgb * wb) / wsum * mix(inner_shade, 1.0, depth) * shade;
-	ALPHA = max(ca.a, cb.a);
+	vec3 col = (ca.rgb * wa + cb.rgb * wb) / wsum;
+	float alpha = max(ca.a, cb.a);
+	if (deciduous) {
+		float leaf = season_green(col);
+		vec2 cell = floor(UV * 110.0);
+		float n = season_hash(vec3(cell, tree_seed * 61.0));
+		float drop = season_leaf_drop(leaf_turn);
+		if (leaf > 0.15 && n < drop) {
+			// A bare crown keeps about one in five pixels as dark twigs.
+			if (fract(n * 13.7) > 0.2 * smoothstep(0.0, 0.3, depth + 0.1)) {
+				alpha = 0.0;
+			}
+			col = twig_col * mix(0.7, 1.1, fract(n * 5.3));
+		} else {
+			col = mix(col, season_leaf_colour(col, autumn_col, leaf_turn, fract(n * 7.13)), leaf);
+		}
+	}
+	ALBEDO = col * mix(inner_shade, 1.0, depth) * shade;
+	ALPHA = alpha;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	vec3 n = normalize((na4.rgb * wa + nb4.rgb * wb) / wsum * 2.0 - 1.0 + vec3(0.0001));
 	// The baked leaf normals, part way back toward the quad's own so the
