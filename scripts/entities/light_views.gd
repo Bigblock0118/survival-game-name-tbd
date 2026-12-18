@@ -1,13 +1,29 @@
 class_name LightViews
 extends RefCounted
 ## The look of a lit torch or fat lamp (M5 lighting, Lights): a flame on a
-## camera-facing quad (fire_flame.gdshader) and a flickering shadowless omni
-## light. Used by the held view (ActionFeedback), other players
+## camera-facing quad (fire_flame.gdshader) and a flickering omni light. Used by the held view (ActionFeedback), other players
 ## (RemotePlayers) and lights set in the ground (EntityViews). A model marks
 ## where its flame burns with a child Node3D named "flame_at"
 ## (HeldModels builds the torch and lamp models with it). Look only.
+##
+## Held lights cast shadows (asked for by Block) under the Graphics option
+## "Firelight shadows", like fires: each holder (you, or another player) has
+## its own visual layer (HOLDER_LAYERS, `mark_holder`) that its own light
+## leaves out of its shadows (`shadow_caster_mask`), so the hand, arm and
+## torch holding it don't throw a huge shadow over everything. Only the
+## nearest MAX_SHADOWED held lights to the camera cast shadows at once
+## (`pick_shadows`, each frame from main); the rest still light.
 
 const FLAME := "lit_flame"
+## Held lights, for pick_shadows.
+const HELD_GROUP := "held_light"
+## Visual layers 17 to 20: slot 0 is the local player (first-person tool and
+## hands), 1 to 3 other players in co-op (2 to 4 players). Everything is also
+## on layer 1, so cameras and the sun see it as before.
+const HOLDER_LAYERS: Array[int] = [1 << 16, 1 << 17, 1 << 18, 1 << 19]
+## How many held lights cast shadows at once (each omni shadow costs a
+## shadow-atlas slot and six views of the scene around it).
+const MAX_SHADOWED := 2
 
 
 ## The flame anchor in a model, or null.
@@ -18,8 +34,10 @@ static func anchor(model: Node) -> Node3D:
 
 
 ## Show or clear the flame at `at` for the glow Lights.glow gave ({} = out).
-## Rebuilds only when the kind or reach changes.
-static func set_lit(at: Node3D, g: Dictionary) -> void:
+## Rebuilds only when the kind or reach changes. `holder_layer` (one of
+## HOLDER_LAYERS) makes it a held light: it may cast shadows (pick_shadows),
+## never from things on that layer. 0 = a light set in the ground, no shadows.
+static func set_lit(at: Node3D, g: Dictionary, holder_layer := 0) -> void:
 	if at == null:
 		return
 	var key := "" if g.is_empty() else "%s|%.1f" % [g["kind"], float(g["range_m"])]
@@ -54,6 +72,10 @@ static func set_lit(at: Node3D, g: Dictionary) -> void:
 	light.omni_range = float(g["range_m"])
 	light.light_energy = float(g["energy"])
 	light.shadow_enabled = false
+	if holder_layer != 0:
+		light.shadow_caster_mask = 0xFFFFFFFF & ~holder_layer
+		light.shadow_blur = 1.5
+		light.add_to_group(HELD_GROUP)
 	light.position.y = 0.12 if torch else 0.05
 	f.add_child(light)
 	# Flicker: a loop of small random changes (a torch more than a lamp).
@@ -74,3 +96,33 @@ static func upright(at: Node3D) -> void:
 	if f != null and f.is_inside_tree():
 		var p := f.global_position
 		f.global_transform = Transform3D(Basis(), p)
+
+
+## Put every mesh under `root` (a holder's body, tool and hands) on its
+## holder layer as well as the layers it had. Call again after its children
+## are rebuilt. Lights are left alone.
+static func mark_holder(root: Node, layer: int) -> void:
+	if root == null:
+		return
+	if root is VisualInstance3D and not root is Light3D:
+		(root as VisualInstance3D).layers |= layer
+	for c in root.get_children():
+		mark_holder(c, layer)
+
+
+## Let the MAX_SHADOWED held lights nearest to `from` (the camera) cast
+## shadows when `on` (Graphics "Firelight shadows"); the rest don't.
+static func pick_shadows(tree: SceneTree, from: Vector3, on: bool) -> void:
+	if tree == null:
+		return
+	var lights: Array = []
+	for n in tree.get_nodes_in_group(HELD_GROUP):
+		var l := n as OmniLight3D
+		if l != null and l.is_inside_tree():
+			lights.append([l.global_position.distance_squared_to(from), l])
+	lights.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	for i in lights.size():
+		var l: OmniLight3D = lights[i][1]
+		var want := on and i < MAX_SHADOWED
+		if l.shadow_enabled != want:
+			l.shadow_enabled = want

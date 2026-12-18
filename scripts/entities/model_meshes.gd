@@ -83,6 +83,11 @@ static func merged(path: String) -> Mesh:
 	if cache.has(key):
 		return cache[key]
 	var out: ArrayMesh = null
+	# A pack tree's widened or slimmed trunk (TreeGirth).
+	if path.contains("#girth="):
+		out = TreeGirth.widened(path)
+		cache[key] = out
+		return out
 	var n := instance(path)
 	if n != null:
 		out = ArrayMesh.new()
