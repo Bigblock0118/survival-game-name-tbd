@@ -143,3 +143,30 @@ static func _slump(t, a: GameAuthority, site: Vector3i) -> void:
 static func _cell(e: Dictionary, k: int, half: int) -> int:
 	var w := int(e["w"])
 	return Coiling.row_of(e, k) * w + w / 2 + half - 1
+
+
+## Block, question 630: a measure of grog is two potsherds ground together,
+## so 2 clay : 1 grog by count is about a third grog by weight.
+static func run_grog(t, site: Vector3i) -> void:
+	print("-- Grog: two potsherds to a measure (Block, question 630)")
+	var a: GameAuthority = t.authority
+	t.check(Mortars.takes("potsherd") == 2, "two potsherds grind together into one grog")
+	var grog_kg := float(GameData.item("grog")["weight"])
+	var clay_kg := float(GameData.item("clay")["weight"])
+	var share := grog_kg / (2.0 * clay_kg + grog_kg)
+	t.check(share > 0.25 and share < 0.4, "2 clay : 1 grog is about a third grog by weight (%.0f%%)" % (share * 100.0))
+	t.check(absf(grog_kg - 2.0 * float(GameData.item("potsherd")["weight"])) < 0.001, "a measure of grog weighs as much as the two sherds it came from")
+	var pos := Vector3(site.x + 0.5, site.y + 1.0, site.z + 0.5)
+	var id := a.entities.add({"type": "mortar", "pos": pos, "stack": Quality.make_stack("mortar_stone"), "load": Quality.make_stack("potsherd", 1), "work": 0.0, "done": []}, true)
+	var e := a.entities.get_entity(id)
+	a.players[1]["last_swing"] = -100000
+	var r := Mortars.grind(a, 1, id, e, "hammerstone", 50.0)
+	t.check(not bool(r.get("ok", false)) and float(e["work"]) == 0.0, "one potsherd alone won't grind: it needs a second")
+	e["load"]["count"] = 3
+	e["work"] = Mortars.work_needed("potsherd") - 0.01
+	a.players[1]["last_swing"] = -100000
+	r = Mortars.grind(a, 1, id, e, "hammerstone", 50.0)
+	var done: Array = e["done"]
+	t.check(bool(r.get("completed", false)) and done.size() == 1 and done[0]["item"] == "grog" and int(done[0]["count"]) == 1 and Mortars.loaded(e) == 1,
+		"grinding takes two potsherds for one grog")
+	a.entities.remove(id)
