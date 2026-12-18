@@ -1,0 +1,128 @@
+class_name VoxelItems
+extends RefCounted
+## Items lying in the world drawn as the same chunky box model as their
+## voxel icon (asked for by Block, 2026-12-18: the world look matches the
+## approved icon art). The boxes come from assets/models/voxel_items.json,
+## which the art generator's export_voxel_items.py writes from the icon
+## generators (pottery, paints, husbandry, rain capes, racks, woodwork):
+## [x0, y0, z0, x1, y1, z1, r, g, b] in metres, y up, base at 0, centred.
+## Each colour is drawn in square pixels (voxel_pixel.gdshader), about 16
+## across the piece like the icon. Look only. Main thread.
+
+const FILE := "res://assets/models/voxel_items.json"
+## Prefix of the ground-item model paths EntityViews draws through these.
+const PATH := "voxel:"
+const META := "survival_voxel_items"
+const SHADER := "res://scripts/entities/voxel_pixel.gdshader"
+## Icon colours are drawn lit; in the world the sun adds its own light.
+const SEEN := 0.66
+
+
+static func _cache() -> Dictionary:
+	if not Engine.has_meta(META):
+		var d := {}
+		var f := FileAccess.get_file_as_string(FILE)
+		var parsed = JSON.parse_string(f) if f != "" else null
+		d["boxes"] = parsed if parsed is Dictionary else {}
+		d["meshes"] = {}
+		Engine.set_meta(META, d)
+	return Engine.get_meta(META)
+
+
+static func has_model(item_id: String) -> bool:
+	return item_id != "" and not item_id.begins_with("_") and (_cache()["boxes"] as Dictionary).has(item_id)
+
+
+## Every item with a voxel model.
+static func ids() -> Array:
+	var out := []
+	for k in (_cache()["boxes"] as Dictionary):
+		if not String(k).begins_with("_"):
+			out.append(k)
+	return out
+
+
+## The boxes of item_id's model (see the header), or [] when it has none.
+static func boxes(item_id: String) -> Array:
+	if not has_model(item_id):
+		return []
+	return (_cache()["boxes"] as Dictionary)[item_id]
+
+
+## One mesh of item_id's model, a surface per colour; null when it has none.
+static func mesh(item_id: String) -> Mesh:
+	var meshes: Dictionary = _cache()["meshes"]
+	if meshes.has(item_id):
+		return meshes[item_id]
+	var bx := boxes(item_id)
+	var out: ArrayMesh = null
+	if not bx.is_empty():
+		var size := 0.0
+		var lo := Vector3(INF, INF, INF)
+		var hi := -lo
+		for b in bx:
+			lo = lo.min(Vector3(b[0], b[1], b[2]))
+			hi = hi.max(Vector3(b[3], b[4], b[5]))
+		size = maxf(hi.x - lo.x, maxf(hi.y - lo.y, hi.z - lo.z))
+		var by_col := {}   # Color -> SurfaceTool
+		for b in bx:
+			var c := Color8(int(b[6]), int(b[7]), int(b[8]))
+			if not by_col.has(c):
+				var st0 := SurfaceTool.new()
+				st0.begin(Mesh.PRIMITIVE_TRIANGLES)
+				by_col[c] = st0
+			_add_box(by_col[c], Vector3(b[0], b[1], b[2]), Vector3(b[3], b[4], b[5]))
+		out = ArrayMesh.new()
+		for c in by_col:
+			var st: SurfaceTool = by_col[c]
+			st.commit(out)
+			out.surface_set_material(out.get_surface_count() - 1, material(c, size))
+	meshes[item_id] = out
+	return out
+
+
+## A new node showing item_id's model, or null.
+static func build(item_id: String) -> Node3D:
+	var m := mesh(item_id)
+	if m == null:
+		return null
+	var mi := MeshInstance3D.new()
+	mi.name = "Voxel_" + item_id
+	mi.mesh = m
+	return mi
+
+
+## Colour c (as in the icon) in square pixels (voxel_pixel.gdshader), about
+## 16 across the piece like the icon. Shared per colour and pixel size.
+static func material(c: Color, size: float) -> Material:
+	var texel := snappedf(maxf(size, 0.05) / 16.0, 0.001)
+	var mats: Dictionary = _cache().get_or_add("mats", {})
+	var key := "%s|%s" % [c.to_html(false), texel]
+	if mats.has(key):
+		return mats[key]
+	var m := ShaderMaterial.new()
+	m.shader = load(SHADER)
+	var a := c * SEEN
+	a.a = 1.0
+	m.set_shader_parameter("albedo", a)
+	m.set_shader_parameter("texel", texel)
+	mats[key] = m
+	return m
+
+
+static func _add_box(st: SurfaceTool, a: Vector3, b: Vector3) -> void:
+	# Six faces, two triangles each, wound counter-clockwise seen from outside.
+	var faces := [
+		[Vector3.UP, [Vector3(a.x, b.y, a.z), Vector3(b.x, b.y, a.z), Vector3(b.x, b.y, b.z), Vector3(a.x, b.y, b.z)]],
+		[Vector3.DOWN, [Vector3(a.x, a.y, a.z), Vector3(a.x, a.y, b.z), Vector3(b.x, a.y, b.z), Vector3(b.x, a.y, a.z)]],
+		[Vector3.RIGHT, [Vector3(b.x, a.y, a.z), Vector3(b.x, a.y, b.z), Vector3(b.x, b.y, b.z), Vector3(b.x, b.y, a.z)]],
+		[Vector3.LEFT, [Vector3(a.x, a.y, a.z), Vector3(a.x, b.y, a.z), Vector3(a.x, b.y, b.z), Vector3(a.x, a.y, b.z)]],
+		[Vector3.BACK, [Vector3(a.x, a.y, b.z), Vector3(a.x, b.y, b.z), Vector3(b.x, b.y, b.z), Vector3(b.x, a.y, b.z)]],
+		[Vector3.FORWARD, [Vector3(a.x, a.y, a.z), Vector3(b.x, a.y, a.z), Vector3(b.x, b.y, a.z), Vector3(a.x, b.y, a.z)]],
+	]
+	for f in faces:
+		var n: Vector3 = f[0]
+		var q: Array = f[1]
+		for i in [0, 1, 2, 0, 2, 3]:
+			st.set_normal(n)
+			st.add_vertex(q[i])

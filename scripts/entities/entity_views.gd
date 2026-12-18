@@ -589,6 +589,8 @@ func _model_path(e: Dictionary, p: Vector3) -> String:
 	else:
 		if VesselModels.has_model(str(e.get("item", ""))):
 			return VesselModels.PATH + str(e["item"])   # built in code, one mesh
+		if VoxelItems.has_model(str(e.get("item", ""))):
+			return VoxelItems.PATH + str(e["item"])   # the box model of its voxel icon
 		m = BlockTextures.model("item." + str(e.get("item", "")))
 		if m.is_empty():
 			return ""
@@ -683,6 +685,8 @@ static func prewarm_models() -> void:
 					ModelMeshes.merged(str(p))
 				else:
 					ModelMeshes.mesh(str(p))
+	for id in VoxelItems.ids():
+		VoxelItems.mesh(id)   # the voxel ground items, built from boxes
 
 
 ## The far views of a tile's pack trees: one MultiMesh of quads per species
@@ -811,6 +815,8 @@ func _model_mmi(path: String) -> MultiMeshInstance3D:
 	var mesh := _faded_tree_mesh(path) if is_tree else ModelMeshes.mesh(path)
 	if path.begins_with(VesselModels.PATH):
 		mesh = VesselModels.mesh(path.trim_prefix(VesselModels.PATH))
+	elif path.begins_with(VoxelItems.PATH):
+		mesh = VoxelItems.mesh(path.trim_prefix(VoxelItems.PATH))
 	if mesh == null:
 		_model_mmis[path] = null
 		return null

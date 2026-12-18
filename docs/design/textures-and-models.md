@@ -10,5 +10,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Block's farming pack is the first.
   An `item.<id>` or `held.<id>` entry can be a file name or `{"file", "lie", "grip"}`: `lie` lays a model made standing flat on the ground (raised that many metres), `grip` is where the hand holds a held model (a held light gets its `flame_at` at the model's top).
   Block's finished item sheets 01-06, 15 and 16 (`assets/models/items`) are the first to use them; kept hives draw his hive models (`EntityViews._pack_hive`).
+  Items whose voxel icon has no model lie on the ground as the same box model (`VoxelItems`: boxes in `assets/models/voxel_items.json`, written by the art generator's `export_voxel_items.py`; one mesh per item, a surface per colour in `voxel_pixel.gdshader`'s square pixels; paths `voxel:<id>` in `EntityViews._model_mmi`).
+  Young animals have their own look in `AnimalModels` (chicks, striped piglets, hornless kids and lambs, big-headed pups); `EntityViews` still scales them by `Husbandry.scale_of`.
   Anything unlisted keeps its flat colour or drawn icon.
   Style rules: `docs/texture_style.md` (Block's style guide).
