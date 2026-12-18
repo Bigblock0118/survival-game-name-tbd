@@ -1,0 +1,254 @@
+extends RefCounted
+## Smoke checks for crucible smelting and casting (M9; Block, 2026-12-18:
+## one-step smelting, question 651; malachite, picked ore and native copper
+## go in, crushed ore is washed first, question 653; no added air needed,
+## bellows only speed it, question 650; carved sandstone and fired clay
+## moulds, question 652). Own file so parallel branches don't collide in
+## smoke_test.gd; run from there with `t` = the smoke test.
+
+
+static func run(t, site: Vector3i) -> void:
+	print("-- Crucible smelting and casting (M9, Qs 650-653)")
+	t.check(site != Vector3i(-1, -1, -1), "found a flat site for smelting")
+	if site == Vector3i(-1, -1, -1):
+		return
+	var a: GameAuthority = t.authority
+	var saved_pos: Vector3 = a.players[1]["pos"]
+	a.survival_frozen = true
+	t._clear_inv()
+	t._stand(Vector3(site.x + 0.5, site.y + 1, site.z + 2.5))
+	var was := a.world.get_block(site.x, site.y, site.z)
+	a.world.set_block(site.x, site.y, site.z, VoxelDefs.GRANITE)
+	_data(t)
+	_wood_fire(t, a, site)
+	var fid := _charcoal_fire(t, a, site)
+	_pour(t, a, fid)
+	_lift(t, a, fid)
+	t.entities.remove(fid)
+	_bellows(t, a, site)
+	_ore_needs_charcoal(t, a, site)
+	_finish_knife(t, a, site)
+	_mould_recipes(t, a, site)
+	a.world.set_block(site.x, site.y, site.z, was)
+	t._clear_inv()
+	a.update_player_position(1, saved_pos)
+
+
+static func _data(t) -> void:
+	var c := Smelting.cfg()
+	for it in (c["charge"] as Dictionary):
+		t.check(not GameData.item(it).is_empty(), "charge item %s exists" % it)
+	t.check((c["charge"] as Dictionary).has("malachite_grains") and (c["charge"] as Dictionary).has("picked_ore") and (c["charge"] as Dictionary).has("native_copper")
+		and not (c["charge"] as Dictionary).has("crushed_ore"), "malachite grains, picked ore and native copper smelt; crushed ore doesn't (Q653)")
+	t.check(float(c["charcoal_c"]) > float(c["melt_c"]) and float(c["wood_c"]) < float(c["melt_c"]),
+		"a charcoal fire gets past copper's melting point with no added air; a wood fire doesn't (Q650)")
+	for k in ["axe", "chisel", "knife", "hoe"]:
+		var md: Dictionary = GameData.item(k + "_mould").get("mould", {})
+		t.check(not GameData.item(str(md.get("casts", ""))).is_empty() and float(md.get("kg", 0.0)) > 0.0, "the %s mould casts a real item" % k)
+		t.check(str(Pottery.gdef("unfired_%s_mould" % k).get("fires_into", "")) == k + "_mould", "a clay %s mould pit-fires into the mould (Q652)" % k)
+		t.check(not GameData.recipe(k + "_mould").is_empty() and not GameData.recipe("unfired_%s_mould" % k).is_empty(), "%s moulds are carved from sandstone or shaped in clay" % k)
+	for it in ["copper_axe", "copper_chisel", "copper_knife", "copper_hoe", "leather_bellows"]:
+		t.check(not GameData.recipe(it).is_empty() and str(GameData.item(it).get("category", "")) == "tool", "%s is a tool with a recipe" % it)
+	t.check(ToolDefs.tool_data("copper_hoe")["till"]["power"] > ToolDefs.tool_data("wooden_hoe")["till"]["power"], "a copper hoe tills harder than a wooden one")
+	for it in ["leather_bellows", "axe_mould", "unfired_axe_mould", "cast_axe_head", "copper_axe", "copper_chisel", "copper_knife", "copper_hoe"]:
+		t.check(BlockTextures.icon(it) != null, "%s has an icon" % it)
+
+
+static func _fire(t, site: Vector3i, coal: float) -> int:
+	var base := Vector3(site.x + 1.5, site.y + 1, site.z + 0.5)
+	return t.entities.add({"type": "fire", "pos": base, "stage": "fuel", "stage_h": 0.0, "lay": [], "tinder": {}, "cook": [],
+		"burn_h": 40.0, "heat_v": 100.0, "ash": 0.0, "drill": 0, "coal": coal})
+
+
+static func _right_click(t, a: GameAuthority, item: String, fid: int) -> Dictionary:
+	t._select(item)
+	return a.request_place(1, "", {"kind": "entity", "id": fid})
+
+
+static func _run(a: GameAuthority, fid: int, hours: float) -> void:
+	var e := a.entities.get_entity(fid)
+	var n := int(ceil(hours / 0.05))
+	for i in n:
+		Smelting.step(a, e, 0.05)
+
+
+## A wood fire never melts copper.
+static func _wood_fire(t, a: GameAuthority, site: Vector3i) -> void:
+	t._clear_inv()
+	var fid := _fire(t, site, 0.0)
+	a.give(1, "crucible", 1)
+	a.give(1, "native_copper", 4)
+	var r := _right_click(t, a, "crucible", fid)
+	t.check(r.get("action", "") == "set_crucible", "a crucible right-clicked onto a fire beds down in it (%s)" % r.get("reason", ""))
+	r = _right_click(t, a, "native_copper", fid)
+	t.check(r.get("action", "") == "charge", "native copper charges the crucible (%s)" % r.get("reason", ""))
+	_run(a, fid, 8.0)
+	var cr := Smelting.crucible_of(a.entities.get_entity(fid))
+	t.check(not Smelting.molten(cr) and float(cr["t"]) < 1000.0, "a wood fire leaves it %s, short of melting (%.0f C)" % [Smelting.glow(float(cr["t"])), float(cr["t"])])
+	t.entities.remove(fid)
+
+
+## Charcoal alone melts it, slowly; refuses crushed ore; fills to holds_kg.
+static func _charcoal_fire(t, a: GameAuthority, site: Vector3i) -> int:
+	t._clear_inv()
+	var fid := _fire(t, site, 1.0)
+	a.give(1, "crucible", 1)
+	a.give(1, "native_copper", 8)
+	a.give(1, "malachite_grains", 10)
+	a.give(1, "crushed_ore", 1)
+	_right_click(t, a, "crucible", fid)
+	var r := _right_click(t, a, "crushed_ore", fid)
+	t.check(not r.get("ok", false) and a.count_item(1, "crushed_ore") == 1, "crushed ore is refused: wash it first (Q653)")
+	for i in 8:
+		_right_click(t, a, "native_copper", fid)
+	for i in 10:
+		_right_click(t, a, "malachite_grains", fid)
+	var cr := Smelting.crucible_of(a.entities.get_entity(fid))
+	t.check((cr["charge"] as Array).size() == 18 and Smelting.charge_kg(cr) <= Smelting.holds_kg(cr), "the crucible takes 8 nuggets and 10 grains (%s)" % Units.mass(Smelting.charge_kg(cr)))
+	_run(a, fid, 1.5)
+	t.check(not Smelting.molten(cr), "after 1.5 game hours with no bellows it is still heating (%s)" % Smelting.glow(float(cr["t"])))
+	_run(a, fid, 5.0)
+	t.check(Smelting.molten(cr) and (cr["charge"] as Array).is_empty(), "a charcoal fire melts it all down in a few game hours, no bellows (Q650)")
+	var want := 8 * 0.03 * 0.97 + 10 * 0.02 * 0.55 * 0.8
+	t.check(absf(float(cr["cu_kg"]) - want) < 0.002, "native copper melts nearly whole; malachite gives its copper share x yield (%.3f kg)" % float(cr["cu_kg"]))
+	t.check(Fires.describe(a.entities.get_entity(fid)).has(Smelting.describe(a.entities.get_entity(fid))) and Smelting.describe(a.entities.get_entity(fid)).contains("yellow-white"),
+		"inspecting the fire shows the crucible's glow")
+	return fid
+
+
+static func _pour(t, a: GameAuthority, fid: int) -> void:
+	t._clear_inv()
+	var cr := Smelting.crucible_of(a.entities.get_entity(fid))
+	var kg0 := float(cr["cu_kg"])
+	var am := Quality.make_stack("axe_mould")
+	Durability.init(am)
+	a.give_stack(1, am)
+	var r := _right_click(t, a, "axe_mould", fid)
+	t.check(not r.get("ok", false) and absf(float(cr["cu_kg"]) - kg0) < 0.0001, "not enough copper for the axe mould: refused")
+	var km := Quality.make_stack("knife_mould")
+	km["q"] = 80.0
+	Durability.init(km)
+	var d0 := int(km["dur"])
+	a.give_stack(1, km)
+	r = _right_click(t, a, "knife_mould", fid)
+	var out: Dictionary = r.get("output", {})
+	t.check(r.get("action", "") == "pour" and str(out.get("item", "")) == "cast_knife_blade" and a.count_item(1, "cast_knife_blade") == 1,
+		"pouring into a knife mould casts a knife blade (%s)" % r.get("reason", ""))
+	var cond := ""
+	for p in out.get("state", {}).get("parts", []):
+		cond = str(p.get("condition", ""))
+	t.check(cond == "cast", "a casting comes out soft, as cast")
+	var cq := float(cr.get("cu_q", 50.0))
+	t.check(absf(float(out.get("q", 0.0)) - lerpf(cq, 80.0, float(Smelting.cfg()["mould_share"]))) < 1.0, "the mould's quality feeds the casting (Q652) (%.1f)" % float(out.get("q", 0.0)))
+	t.check(absf(float(cr["cu_kg"]) - (kg0 - 0.1)) < 0.0001, "the pour takes the mould's weight of copper")
+	var held = Inventory.get_slot(a.inventory(1), t._addr_of("knife_mould"))
+	t.check(held != null and int(held["dur"]) == d0 - 1, "a stone mould wears a little each pour")
+
+
+static func _lift(t, a: GameAuthority, fid: int) -> void:
+	t._clear_inv()
+	var e := a.entities.get_entity(fid)
+	var r := a.request_interact(1, {"kind": "entity", "id": fid})
+	t.check(a.count_item(1, "crucible") == 0 and not Smelting.crucible_of(e).is_empty(), "a glowing crucible can't be lifted out")
+	e["stage"] = "out"
+	_run(a, fid, 8.0)
+	r = a.request_interact(1, {"kind": "entity", "id": fid})
+	t.check(r.get("action", "") == "take_crucible" and a.count_item(1, "crucible") == 1, "once the fire is out and it has cooled, E lifts the crucible out")
+	var st = Inventory.get_slot(a.inventory(1), t._addr_of("crucible"))
+	t.check(st != null and float(st.get("cu_kg", 0.0)) > 0.0, "the set copper stays in the crucible to melt again")
+
+
+## Bellows: the crucible melts far sooner with a blast.
+static func _bellows(t, a: GameAuthority, site: Vector3i) -> void:
+	t._clear_inv()
+	var fid := _fire(t, site, 1.0)
+	a.give(1, "crucible", 1)
+	a.give(1, "native_copper", 2)
+	a.give(1, "leather_bellows", 1)
+	_right_click(t, a, "crucible", fid)
+	_right_click(t, a, "native_copper", fid)
+	t.tick(5000)
+	var r := _right_click(t, a, "leather_bellows", fid)
+	var e := a.entities.get_entity(fid)
+	t.check(r.get("action", "") == "pump" and Smelting.blasting(a, e) and Smelting.burn_mult(a, e) > 1.0, "pumping the bellows blasts the fire, burning its fuel faster (%s)" % r.get("reason", ""))
+	for i in 30:
+		e["blast_until"] = a.clock.hours + 1.0   # keep pumping
+		Smelting.step(a, e, 0.05)
+	var cr := Smelting.crucible_of(e)
+	t.check(Smelting.molten(cr), "with the bellows going it melts in 1.5 game hours, not 4 (%s)" % Smelting.glow(float(cr["t"])))
+	t.entities.remove(fid)
+
+
+## Ore only gives up its copper on a bed of charcoal.
+static func _ore_needs_charcoal(t, a: GameAuthority, site: Vector3i) -> void:
+	t._clear_inv()
+	var fid := _fire(t, site, 0.3)
+	var e := a.entities.get_entity(fid)
+	a.give(1, "crucible", 1)
+	a.give(1, "picked_ore", 1)
+	_right_click(t, a, "crucible", fid)
+	_right_click(t, a, "picked_ore", fid)
+	for i in 60:
+		e["blast_until"] = a.clock.hours + 1.0
+		Smelting.step(a, e, 0.05)
+	var cr := Smelting.crucible_of(e)
+	t.check(float(cr["t"]) >= float(Smelting.cfg()["melt_c"]) and (cr["charge"] as Array).size() == 1 and float(cr["cu_kg"]) == 0.0,
+		"hot enough, but on a wood fire the ore gives no copper: it needs a charcoal bed")
+	e["coal"] = 1.0
+	for i in 30:
+		Smelting.step(a, e, 0.05)
+	t.check((cr["charge"] as Array).is_empty() and absf(float(cr["cu_kg"]) - 0.3 * 0.3 * 0.8) < 0.001, "on charcoal the picked ore smelts (%.3f kg)" % float(cr["cu_kg"]))
+	t.entities.remove(fid)
+
+
+## A cast blade has its edge hammered hard, then is hafted.
+static func _finish_knife(t, a: GameAuthority, site: Vector3i) -> void:
+	t._clear_inv()
+	a.give_stack(1, Quality.make_stack("cast_knife_blade", 1, [{"material": "copper", "condition": "cast", "q": 60.0}]))
+	a.give(1, "stick", 1)
+	a.give(1, "cordage", 1)
+	t._select("cast_knife_blade")
+	var tgt: Dictionary = t._top_target(site)
+	tgt["lay"] = true
+	var wid := int(a.request_place(1, "", tgt).get("id", -1))
+	a.request_craft_choose(1, wid, "copper_knife")
+	var r: Dictionary = t._work_with(wid, {"hammer": "hammerstone", "": ToolDefs.HAND, "carve": "chert_flake"})
+	var out: Dictionary = r.get("output", {})
+	var cond := ""
+	for p in out.get("state", {}).get("parts", []):
+		if str(p.get("material", "")) == "copper":
+			cond = str(p.get("condition", ""))
+	t.check(r.get("completed", false) and str(out.get("item", "")) == "copper_knife" and cond == "work_hardened",
+		"a cast knife blade, its edge hammered hard and hafted, makes a work-hardened copper knife (%s, %s)" % [cond, r.get("reason", "")])
+	for e in a.entities.near(Vector3(site.x + 0.5, site.y + 1, site.z + 0.5), 3.0, "item"):
+		a.entities.remove(int(e["id"]))
+
+
+static func _mould_recipes(t, a: GameAuthority, site: Vector3i) -> void:
+	t._clear_inv()
+	a.give(1, "sandstone_slab", 1)
+	t._select("sandstone_slab")
+	var tgt: Dictionary = t._top_target(site)
+	tgt["lay"] = true
+	var wid := int(a.request_place(1, "", tgt).get("id", -1))
+	var ch := a.request_craft_choose(1, wid, "chisel_mould")
+	var r: Dictionary = t._work_with(wid, {"knap": "hammerstone", "": ToolDefs.HAND})
+	var out: Dictionary = r.get("output", {})
+	var mat := ""
+	for p in out.get("state", {}).get("parts", []):
+		mat = str(p.get("material", ""))
+	t.check(ch.get("ok", false) and str(out.get("item", "")) == "chisel_mould" and mat == "sandstone" and out.has("dur"),
+		"a sandstone slab is pecked and ground into a stone mould (%s %s)" % [ch.get("reason", ""), r.get("reason", "")])
+	if not a.entities.get_entity(wid).is_empty():
+		a.entities.remove(wid)
+	var fired: Array = Pottery.fired_stacks(Quality.make_stack("unfired_hoe_mould"), false)
+	var fm: Dictionary = fired[0]
+	t.check(str(fm.get("item", "")) == "hoe_mould" and _mat(fm) == "clay", "a pit-fired clay mould is a clay hoe mould")
+	t.check(float(fm.get("q", 0.0)) > 0.0 and Quality.suitability("clay", "normal", "mould_body") > 0.0 and Quality.suitability("sandstone", "sound", "mould_body") > 0.0,
+		"both sandstone and clay suit a mould")
+
+
+static func _mat(st: Dictionary) -> String:
+	for p in st.get("state", {}).get("parts", []):
+		return str(p.get("material", ""))
+	return ""

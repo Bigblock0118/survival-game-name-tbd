@@ -602,15 +602,15 @@
 				},
 				{
 					"id": "charcoal_clamp",
-					"title": "Charcoal clamp",
+					"title": "Charcoal mound",
 					"text": [
-						"Charcoal burns hotter and cleaner than wood. It is made by burning wood slowly with little air, under a mound of earth: a clamp.",
+						"Charcoal burns hotter and cleaner than wood. It is made by burning wood slowly with little air, under a mound of earth: a charcoal mound.",
 						"{img:charcoal_clamp}",
-						"[b]1. Stack the wood[/b] as a {entry:woodpile|woodpile}. Any wood will do, but dry hardwood such as oak gives the most and the best charcoal; green or rotten wood gives less and takes longer. Built in a pit dug into the ground, a clamp needs only half the earth. Dig the pit wider and stack several woodpiles in it side by side: they make one big clamp, covered, lit and opened together.",
+						"[b]1. Stack the wood[/b] as a {entry:woodpile|woodpile}. Any wood will do, but dry hardwood such as oak gives the most and the best charcoal; green or rotten wood gives less and takes longer. Built in a pit dug into the ground, a mound needs only half the earth. Dig the pit wider and stack several woodpiles in it side by side: they make one big mound, covered, lit and opened together.",
 						"[b]2. Heap on earth.[/b] Right-click loose {item:dirt}, {item:sand}, a {item:dirt_block|dirt block} or {item:sod_block|cut sod} onto the pile, until it is covered: the pile tells you how much more it needs. Once earth is on it, no more wood goes in, and E takes the last earth back off.",
 						"[b]3. Light it[/b] with an ember, {item:smouldering_amadou|smouldering amadou} or a lit torch pushed in through the earth, or lay a fire against the mound and keep it burning until the wood inside catches. It smoulders for half a day of game time or more, longer for a bigger pile, then must cool for some hours before you open it.",
 						"[b]4. Open it[/b] with E: you get the {item:charcoal} and your earth back. Opened too early, it is still too hot to touch.",
-						"[b]What goes wrong.[/b] A clamp fails only when it is made wrong: lit with too little earth over it, the air gets in and the wood burns away to {item:wood_ash}.",
+						"[b]What goes wrong.[/b] A mound fails only when it is made wrong: lit with too little earth over it, the air gets in and the wood burns away to {item:wood_ash}.",
 						"[b]Burning charcoal.[/b] Right-click {item:charcoal} onto any fire to add a handful: it burns hot and long with little smoke, so it won't smoke a room or the food on a rack. In a pottery pit it fires pots hard."
 					]
 				}
