@@ -147,16 +147,16 @@ static func text_for(step: String, f: Dictionary) -> String:
 		"chert":
 			var oc := nearest_outcrop(pos, f.get("outcrops", PackedVector2Array(WorldGenerator.OUTCROPS)))
 			if oc.distance_to(Vector2(pos.x, pos.z)) <= WorldGenerator.OUTCROP_RADIUS:
-				return "Chert nodules lie among the stones of this limestone hill."
+				return "Chert stones lie among the stones of this limestone hill."
 			# Some wash down among the bank cobbles too (WorldGenerator.BANK_CHERT).
 			return "Chert turns up among stream cobbles, and lies on the limestone hill to the %s." % direction_word(pos, oc)
 		"edge":
-			return "A chert nodule laid on stone and struck with a hammerstone gives sharp flakes."
+			return "A chert stone laid on rock and struck with a hammerstone gives sharp flakes."
 		"tinder":
 			return "Dry grass or birch bark rubs into a tinder bundle that would take a spark."
 		"timber":
 			if not _has_action(have, "chop"):
-				return "A dead fallen log holds dry raw timber, but only an axe cuts it; a chert nodule knaps into a hand axe."
+				return "A dead fallen log holds dry raw timber, but only an axe cuts it; a chert stone knaps into a hand axe."
 			return "A dead fallen log gives dry raw timber, even on the first day."
 		"drill":
 			return "A dry stick and dry raw timber, carved with a flake, would make a fire drill."
