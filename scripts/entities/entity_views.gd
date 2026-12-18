@@ -21,7 +21,7 @@ var _tree_cache := {}            # tree id -> [shape signature, {part list: pack
 ## cards, one drooping branch each).
 const TREE_PARTS := ["trunks", "branches", "cones", "clusters", "cards", "sprays"]
 const SCATTER_SHAPES := ["rod", "rock", "flake", "bundle", "sheet", "cord", "log", "box", "pile", "plant", "pot", "bowl", "jar",
-	"lamp", "lid", "water_jar", "tube", "whorl", "loom_weight"]
+	"lamp", "lid", "water_jar", "tube", "whorl", "loom_weight", "crucible"]
 const TILE := 64.0               # metres per drawing tile
 const TILE_BUDGET_US := 4000     # time a frame spends rebuilding tiles while streaming
 var _part_mesh := {}             # tree part or scatter shape -> shared Mesh
@@ -397,7 +397,7 @@ static func _shape_mesh(shape: String) -> Mesh:
 			return m
 		"plant":
 			return _cross_quads(0.6, 0.6)
-		"pot", "bowl", "jar", "lamp", "lid", "water_jar", "tube", "whorl", "loom_weight":
+		"pot", "bowl", "jar", "lamp", "lid", "water_jar", "tube", "whorl", "loom_weight", "crucible":
 			return PotModels.mesh(shape)   # turned clay pieces, base at y = 0
 	var b := BoxMesh.new()
 	b.size = Vector3(0.3, 0.22, 0.3)
@@ -509,7 +509,7 @@ func _scatter_lists(scatter: Array) -> Dictionary:
 				lift = 0.025
 			"box":
 				lift = 0.11
-			"pot", "bowl", "jar", "lamp", "lid", "water_jar", "whorl", "loom_weight":
+			"pot", "bowl", "jar", "lamp", "lid", "water_jar", "whorl", "loom_weight", "crucible":
 				lift = 0.0
 			"tube":
 				basis = basis * Basis(Vector3.FORWARD, PI * 0.5)   # a tube hive lies on its side

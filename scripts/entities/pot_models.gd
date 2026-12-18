@@ -6,7 +6,7 @@ extends RefCounted
 ## of the floor, spun round the vertical axis. The base sits at y = 0.
 ## Used for pottery lying on the ground (EntityViews scatter shapes "pot",
 ## "bowl", "jar", and Block's question 244 batch: "lamp", "lid", "tube",
-## "water_jar", "whorl", "loom_weight"), pots in a firing pit or on a fire,
+## "water_jar", "whorl", "loom_weight", and the fireclay "crucible"), pots in a firing pit or on a fire,
 ## the placed jar and the clay tube hive.
 ##
 ## Every clay piece is a chunky box ("voxel") model instead, after Block's
@@ -57,12 +57,17 @@ const BOXES := {
 		[-11.5, 1.2, -9.5, -9.5, 45, 9.5], [9.5, 1.2, -9.5, 11.5, 45, 9.5]],
 	# A flat square ring.
 	"whorl": [[-3.5, 0, -3.5, 3.5, 1.6, -0.8], [-3.5, 0, 0.8, 3.5, 1.6, 3.5], [-3.5, 0, -0.8, -0.8, 1.6, 0.8], [0.8, 0, -0.8, 3.5, 1.6, 0.8]],
+	# A fireclay crucible (Block, question 244): a small thick-walled cup with a
+	# heavy floor and a pouring lip on one side.
+	"crucible": [[-4, 0, -4, 4, 1.5, 4], [-5.5, 1.5, -5.5, 5.5, 3.2, 5.5], [-5.5, 3.2, -5.5, 5.5, 8, -3.7], [-5.5, 3.2, 3.7, 5.5, 8, 5.5],
+		[-5.5, 3.2, -3.7, -3.7, 8, 3.7], [3.7, 3.2, -3.7, 5.5, 8, -1.2], [3.7, 3.2, 1.2, 5.5, 8, 3.7], [3.7, 3.2, -1.2, 5.5, 6.6, 1.2],
+		[5.5, 5.4, -1.8, 7.5, 6.6, 1.8]],
 	# A block with a square hole through it.
 	"loom_weight": [[-6, 0, -6, 6, 4, 6], [-6, 8, -6, 6, 12, 6], [-6, 4, -6, -2, 8, 6], [2, 4, -6, 6, 8, 6]],
 }
 
 ## Scatter shapes drawn with these meshes (EntityViews).
-const SHAPES := ["pot", "bowl", "jar", "lamp", "lid", "water_jar", "tube", "whorl", "loom_weight"]
+const SHAPES := ["pot", "bowl", "jar", "lamp", "lid", "water_jar", "tube", "whorl", "loom_weight", "crucible"]
 
 
 static func has_shape(shape: String) -> bool:

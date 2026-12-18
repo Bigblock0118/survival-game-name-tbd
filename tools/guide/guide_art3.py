@@ -207,4 +207,77 @@ def pictures(g):
         caption(d, bx, "4. Boil it down", "keep pouring sap in;", "syrup is what is left")
         return im
 
-    return {"remedy_plants": remedy_plants, "water_carriers": water_carriers, "sap_tapping": sap_tapping}
+    # --- fireclay and the crucible: 2 clay to 1 grog, a thick little cup --------
+    def fireclay():
+        im, d = g.paper(34)
+        label(d, (W // 2, 40), "Fireclay and the crucible", 34, bold=True)
+        CLAY = (150, 150, 144)
+        FCLAY = (178, 170, 154)
+        GROG = (176, 100, 66)
+        FIRED = (214, 180, 140)
+        gy = 360
+        for x0 in (40, 330, 620, 910):
+            d.line([(x0 + 10, gy), (x0 + 240, gy)], fill=SOFT, width=3)
+
+        def lump(cx, cy, w, h, col, specks=0, seed=1):
+            d.ellipse([cx - w, cy - h, cx + w, cy + h // 3], fill=col, outline=INK, width=3)
+            for k in range(specks):
+                a = (seed * 7 + k * 2.3)
+                r = (0.25 + 0.6 * ((k * 37 + seed) % 10) / 10)
+                x = cx + w * r * math.cos(a) * 0.85
+                y = cy - h * 0.35 + h * 0.45 * r * math.sin(a)
+                d.rectangle([x - 4, y - 4, x + 4, y + 4], fill=GROG)
+
+        # 1. two clay and one grog
+        cx = 165
+        lump(cx - 55, gy - 30, 46, 40, CLAY)
+        lump(cx + 40, gy - 30, 46, 40, CLAY)
+        for row, n in enumerate((7, 5, 3, 1)):   # a stepped heap of grog
+            for k in range(n):
+                x = cx - n * 7 + k * 14
+                y = gy - 92 - row * 13
+                d.rectangle([x, y, x + 14, y + 13], fill=GROG, outline=INK)
+        label(d, (cx, gy - 175), "2 clay  :  1 grog", 24, RED, bold=True)
+        caption(d, cx, "1. Measure it out", "two lumps of clay,", "one of grog")
+        arrow(d, (290, gy - 60), (345, gy - 60), INK, 5, 16)
+
+        # 2. knead into fireclay
+        cx = 455
+        lump(cx - 50, gy - 30, 46, 40, FCLAY, 9, 2)
+        lump(cx + 48, gy - 30, 46, 40, FCLAY, 9, 5)
+        label(d, (cx, gy - 130), "knead until the grog", 19, SOFT)
+        label(d, (cx, gy - 106), "is even all through", 19, SOFT)
+        caption(d, cx, "2. Knead fireclay", "it makes two lumps;", "no other temper needed")
+        arrow(d, (580, gy - 60), (635, gy - 60), INK, 5, 16)
+
+        # 3. the crucible, cut away: thick walls, heavy floor, a lip
+        cx = 745
+        top, bot = gy - 150, gy - 6
+        d.polygon([(cx - 95, top), (cx - 52, top), (cx - 52, bot - 48), (cx + 48, bot - 48), (cx + 48, top + 26),
+                   (cx + 112, top + 20), (cx + 112, top + 38), (cx + 92, top + 42), (cx + 92, bot), (cx - 75, bot),
+                   (cx - 95, bot - 20)], fill=FCLAY, outline=INK)
+        for k in range(10):
+            x = cx - 80 + (k * 53) % 165
+            y = top + 20 + (k * 29) % 110
+            if cx - 52 < x < cx + 48 and y < bot - 48:
+                continue
+            d.rectangle([x - 3, y - 3, x + 3, y + 3], fill=GROG)
+        label(d, (cx - 74, top - 22), "thick walls", 18, SOFT)
+        label(d, (cx + 118, top + 6), "lip", 18, SOFT, anchor="lm")
+        label(d, (cx + 8, bot - 24), "heavy floor", 18, INK)
+        caption(d, cx, "3. Coil a crucible", "from one fireclay,", "like a small pot")
+        arrow(d, (870, gy - 60), (925, gy - 60), INK, 5, 16)
+
+        # 4. dry and fire it hot
+        bx = 1035
+        d.polygon([(bx - 52, gy - 120), (bx + 52, gy - 120), (bx + 48, gy - 40), (bx - 48, gy - 40)], fill=FIRED, outline=INK, width=3)
+        d.rectangle([bx - 36, gy - 120, bx + 36, gy - 100], fill=(140, 110, 84))
+        for k, c in enumerate([(200, 80, 30), (230, 140, 40), (240, 200, 90)]):
+            w = 70 - k * 18
+            d.polygon([(bx - w, gy - 4), (bx, gy - 60 - k * 8), (bx + w, gy - 4)], fill=c)
+        label(d, (bx, gy - 174), "dry, then pit-fire over", 19, SOFT)
+        label(d, (bx, gy - 150), "seasoned wood or charcoal", 19, SOFT)
+        caption(d, bx, "4. Fire it hard", "it waits for", "melting copper")
+        return im
+
+    return {"remedy_plants": remedy_plants, "water_carriers": water_carriers, "sap_tapping": sap_tapping, "fireclay": fireclay}
