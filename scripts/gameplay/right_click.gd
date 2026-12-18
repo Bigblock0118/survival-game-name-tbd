@@ -43,9 +43,13 @@ static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 		return true
 	if Embers.is_ember(item) or Traps.is_trap_item(item):
 		return true
+	if Panning.wants(item, target):
+		return true
 	if Farming.wants(a, item, target):
 		return true
 	if Paint.wants(a, item, target):
+		return true
+	if SapTaps.wants(a, item, target):
 		return true
 	if Sealing.is_pitch(item) and Sealing.wants(a, pid, target):
 		return true

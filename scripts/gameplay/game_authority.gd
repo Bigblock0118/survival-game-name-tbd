@@ -592,6 +592,9 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 				"fire":
 					return Fires.interact(self, pid, int(target["id"]), e)
 				"woodpile":
+					var clamp := Charcoal.interact(self, pid, int(target["id"]), e)
+					if not clamp.is_empty():
+						return clamp
 					return Woodpiles.interact(self, pid, int(target["id"]), e)
 				"vessel":
 					return HotStones.interact(self, pid, int(target["id"]), e)
@@ -609,13 +612,16 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return Bees.interact(self, pid, int(target["id"]), e)
 				Lights.PLACED:
 					return Lights.take(self, pid, int(target["id"]), e)
+			var tapped := SapTaps.interact(self, pid, int(target["id"]), e)
+			if not tapped.is_empty():
+				return tapped
 			if Bees.has_hive(e):
 				return Bees.gather(self, pid, int(target["id"]), e)
 			if Embers.fungus_left(e) > 0:
 				return Embers.gather(self, pid, int(target["id"]), e)
 			if WildFoods.grubs_left(e) > 0:
 				return WildFoods.gather_grubs(self, pid, int(target["id"]), e)
-			feedback.emit(pid, TreeLogic.describe(e))
+			feedback.emit(pid, (TreeLogic.describe(e) + "  " + SapTaps.describe(self, e)).strip_edges())
 			return {"ok": true, "action": "inspect"}
 		"voxel":
 			var mc: Vector3i = target["micro"]
@@ -671,6 +677,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Farming.use(self, pid, addr, target)
 	if Paint.wants(self, item, target):
 		return Paint.apply(self, pid, addr, target)
+	if SapTaps.wants(self, item, target):
+		return SapTaps.use(self, pid, addr, target)
 	if target.get("kind", "") == "entity":
 		var fe := entities.get_entity(int(target["id"]))
 		if fe.get("type", "") == "fire":
@@ -678,10 +686,14 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 				return Embers.catch_ember(self, pid, int(target["id"]), fe, addr)
 			if Embers.is_ember(item):
 				return Embers.light(self, pid, int(target["id"]), fe, addr)
+			if SapTaps.wants_pour(fe, st):
+				return SapTaps.pour_into_pot(self, pid, int(target["id"]), fe, addr)
 			return Fires.add(self, pid, int(target["id"]), fe, addr)
 		if Embers.is_ember(item) and Bees.is_home(fe):
 			return Bees.smoke(self, pid, int(target["id"]), fe)
 		if fe.get("type", "") == "woodpile":
+			if Charcoal.wants(item, fe):
+				return Charcoal.use(self, pid, int(target["id"]), fe, addr)
 			return Woodpiles.add(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "vessel":
 			if WaterContainers.holds_water(item):
@@ -717,6 +729,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Storage.set_down(self, pid, addr, target)
 	if HotStones.is_pit_liner(item):
 		return HotStones.set_down(self, pid, addr, target)
+	if Panning.wants(item, target):
+		return Panning.use(self, pid, addr, target)
 	if WaterContainers.holds_water(item):
 		if bool(target.get("lay", false)) and target.get("kind", "") != "water":
 			return Liquids.pour_out(self, pid, addr)   # Shift+right-click: pour it out
