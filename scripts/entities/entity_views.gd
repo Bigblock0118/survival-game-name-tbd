@@ -1172,11 +1172,15 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			mi.mesh = m
 			mi.position.y = e["height"] * 0.5
 			mat.albedo_color = (TreeLogic.SPECIES[e["species"]]["bark"] as Color).lerp(Color(0.8, 0.7, 0.5), 0.3)
-			wood = _wood_material(e["species"], m, mat.albedo_color)
+			if bool(e.get("burned", false)):   # left by a fire (FireSpread): charred black
+				mat.albedo_color = Color(0.12, 0.1, 0.09)
+			else:
+				wood = _wood_material(e["species"], m, mat.albedo_color)
 			_add_marks(root, WorldClues.stump_marks(e))   # the notch and back cut it was felled by
 			_add_marks(root, FellingViews.stump_extras(e))   # hinge splinters, root buttresses
-			_add_marks(root, FellingViews.chips_mesh(FellingViews.stump_chips(e), float(e["radius"]),
-				FellingViews.stump_chip_sides(e), _foot_seed(e["pos"])))
+			if not bool(e.get("burned", false)):   # no axe chips round a stump fire left
+				_add_marks(root, FellingViews.chips_mesh(FellingViews.stump_chips(e), float(e["radius"]),
+					FellingViews.stump_chip_sides(e), _foot_seed(e["pos"])))
 		"log":
 			var m := CylinderMesh.new()
 			m.top_radius = e["radius"] * 0.85
@@ -2657,6 +2661,9 @@ func _flame_material(kind: int, seed: float, strength: float) -> ShaderMaterial:
 ## glow for embers) and a light whose radius follows the stage (fire.json).
 func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	mat.albedo_color = Color(0.2, 0.18, 0.16)   # ash bed (the root mesh)
+	if FireSpread.is_wild(e):
+		_wild_fire_mesh(e, root)
+		return
 	var sm := _surf("surface.stone", Color(0.45, 0.44, 0.42), Color(0.85, 0.85, 0.85), 4.0)
 	# Block's fireplace pack: the ring, ash and wood that fit this stage
 	# (FireModels.parts); the built ring below only when the pack is missing.
@@ -2826,6 +2833,41 @@ func _fire_rest(e: Dictionary, root: Node3D, sm: Material, look: Dictionary, pac
 	else:
 		_drawn_smoke(root, big, seed)
 	_fire_light(e, root, stage)
+
+
+## A spot set alight by a spreading fire (FireSpread): flames only, no ring
+## or lay, as tall as its flame_m (a burning tree's run up its trunk). Only
+## some grass patches carry a light, so a wide grass fire doesn't add
+## hundreds of lights.
+func _wild_fire_mesh(e: Dictionary, root: Node3D) -> void:
+	var stage := str(e["stage"])
+	if not stage in Fires.BURNING:
+		return
+	var seed := float(int(e["id"]) % 97)
+	var flame := maxf(0.3, float(e.get("flame_m", 1.0)))
+	var fx := FireModels.has_fx()
+	var levels := maxi(1, int(ceil(flame / 1.2)))
+	for i in levels:
+		var g := Node3D.new()
+		var s := flame / float(levels) * 1.4
+		g.scale = Vector3(s, s, s)
+		g.position.y = float(i) * flame / float(levels)
+		if fx:
+			_pack_flames(g, 1.0, seed + i * 11.0)
+		else:
+			_drawn_flames(g, 1.0, seed + i * 11.0)
+		root.add_child(g)
+	if fx:
+		var sp := FireModels.smoke(0.8, seed)
+		sp.position.y = flame + 0.2
+		root.add_child(sp)
+	else:
+		var sm := Node3D.new()
+		sm.position.y = flame * 0.6
+		_drawn_smoke(sm, 1.0, seed)
+		root.add_child(sm)
+	if str(e.get("wild", "")) != "grass" or int(e["id"]) % 5 == 0:
+		_fire_light(e, root, stage)
 
 
 func _fire_coals(root: Node3D, stage: String, seed: float) -> void:
