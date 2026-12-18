@@ -47,7 +47,7 @@ static func started(wp: Dictionary) -> bool:
 
 ## Worked by holding LMB in the world (steps and repair), not on a grid.
 static func is_steps(r: Dictionary) -> bool:
-	return not r.is_empty() and r["kind"] != "pattern" and r["kind"] != "weave"
+	return not r.is_empty() and r["kind"] != "pattern" and r["kind"] != "weave" and r["kind"] != "coil"
 
 
 ## True when every recipe for this item is a repair (a tool, not stock).
@@ -85,6 +85,8 @@ static func choose(wp: Dictionary, rid: String) -> String:
 	wp["recipe"] = rid
 	if Weaving.is_weave(r) and not started(wp):
 		Weaving.start(wp, r)
+	if Coiling.is_coil(r) and not started(wp):
+		Coiling.start(wp, r)
 	if r["kind"] == "pattern" and not started(wp):
 		var rows: Array = GameData.blank(r["blank"])["rows"]
 		wp["h"] = rows.size()
@@ -175,7 +177,7 @@ static func strike_seconds(r: Dictionary, tool_id: String, q: float) -> float:
 ## The ordered stages of a steps or repair recipe. A recipe without "stages"
 ## is one stage, and its "extras" are used when it is done.
 static func stages(r: Dictionary) -> Array:
-	if r.is_empty() or r["kind"] == "pattern" or r["kind"] == "weave":
+	if r.is_empty() or r["kind"] == "pattern" or r["kind"] == "weave" or r["kind"] == "coil":
 		return []
 	if r.has("stages"):
 		return r["stages"]
@@ -191,7 +193,7 @@ static func current_stage(wp: Dictionary) -> Dictionary:
 
 ## Every item the recipe takes from the inventory, over all stages.
 static func all_uses(r: Dictionary) -> Dictionary:
-	if r.get("kind", "") == "pattern" or r.get("kind", "") == "weave":
+	if r.get("kind", "") == "pattern" or r.get("kind", "") == "weave" or r.get("kind", "") == "coil":
 		return r.get("extras", {})
 	var out := {}
 	for sg in stages(r):
@@ -489,6 +491,8 @@ static func progress(wp: Dictionary) -> float:
 		return 0.0
 	if Weaving.is_weave(r):
 		return Weaving.progress(wp)
+	if Coiling.is_coil(r):
+		return Coiling.progress(wp)
 	if is_steps(r):
 		var ss := stages(r)
 		var total := 0
@@ -638,8 +642,8 @@ static func preview(wp: Dictionary, tool_id: String, tool_q: float, body_mods: A
 ## What a ruined piece leaves: flakes for the work done, and a core if
 ## enough stone is left (data: recipes.json "salvage").
 static func salvage_stacks(wp: Dictionary) -> Array:
-	if Weaving.is_weave(recipe_of(wp)):
-		return [(wp["src"] as Dictionary).duplicate(true)]   # unpicked: the stock comes back
+	if Weaving.is_weave(recipe_of(wp)) or Coiling.is_coil(recipe_of(wp)):
+		return [(wp["src"] as Dictionary).duplicate(true)]   # unpicked, or the clay kneaded back: the stock comes back
 	var sv := GameData.salvage(wp["src"]["item"])
 	if sv.is_empty():
 		return []
@@ -687,6 +691,8 @@ static func describe(wp: Dictionary) -> PackedStringArray:
 	lines.append("Making: %s" % r["name"])
 	if Weaving.is_weave(r):
 		lines.append(Weaving.describe_line(wp))
+	if Coiling.is_coil(r):
+		lines.append(Coiling.describe_line(wp))
 	if r["kind"] == "pattern":
 		lines.append("%d of %d cells left to remove.  Mistakes %d (more than %d ruins it)." % [remaining(wp), total_to_remove(r),
 			int(wp["mistakes"]), int(r.get("max_mistakes", 3))])

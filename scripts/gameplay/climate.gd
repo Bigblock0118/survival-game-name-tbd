@@ -10,8 +10,8 @@ extends RefCounted
 ## latitude, so nothing is saved and co-op clients agree with the host.
 ##
 ## Latitude hook: `latitude_at(world, pos)` gives degrees north of the start
-## band, 0 for now. World generation phase 2 (latitude climates) fills it in;
-## temperature and day length already scale with it.
+## band, from world generation; temperature, the year's swing and day length
+## scale with it.
 ##
 ## Fixed climate: tests can pin the calendar to the first day of the game
 ## with no weather (`set_fixed(true)`): the early-spring day from before
@@ -55,10 +55,14 @@ static func season_hours(hours: float) -> float:
 	return fposmod(hours, 24.0) if is_fixed() else hours
 
 
-## Degrees north of the start band at a position (positive is colder).
-## World generation phase 2 fills this in; 0 everywhere for now.
-static func latitude_at(_world: VoxelWorld, _pos: Vector3) -> float:
-	return 0.0
+## Degrees north of the start band at a position (positive is colder): from
+## world generation (`WorldGenerator.latitude_deg`, 0 in the middle of the
+## first map, about 5 degrees a km north, held past 5 km; Block, questions
+## 160 and 164). A fixed climate (tests) keeps it at 0.
+static func latitude_at(_world: VoxelWorld, pos: Vector3) -> float:
+	if is_fixed():
+		return 0.0
+	return WorldGenerator.latitude_deg(pos.z)
 
 
 ## The day's mean air temperature (no weather) at a game time.

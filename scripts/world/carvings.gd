@@ -7,7 +7,7 @@ extends RefCounted
 ## copies its sketch into the player's journal with a link to the guide page
 ## it hints at.
 ##
-## VoxelWorld calls `place` once the chunks are finished; the sites are kept
+## VoxelWorld calls `place_region` as each region is built; the sites are kept
 ## in the world's meta (not saved: the same seed finds them again). Nothing is
 ## written into the blocks, so a carving is drawn only while its four
 ## limestone blocks are still there (`intact`). Numbers and motifs in
@@ -41,24 +41,28 @@ static func sites_of(w: VoxelWorld) -> Array:
 	return w.get_meta(META, [])
 
 
-## Find a face at each outcrop that gets a carving. The first region's four
-## outcrops (the first four centres) always get one, in motif order.
-static func place(w: VoxelWorld) -> void:
-	var out: Array = []
+## Find a face at each outcrop of region r (`outcrops`, the region's own)
+## that gets a carving, and add the sites to the world's meta (world
+## generation phase 2: regions are built on demand, so carvings are found
+## region by region, from VoxelWorld._build_region). Region (0, 0)'s four
+## outcrops always get one, in motif order; others with `chance`.
+static func place_region(w: VoxelWorld, r: Vector2i, outcrops: PackedVector2Array) -> void:
+	var out: Array = sites_of(w).duplicate()
 	var ms := motifs()
 	if ms.is_empty():
-		w.set_meta(META, out)
 		return
 	var chance := float(cfg().get("chance", 0.6))
-	for i in w.outcrops.size():
-		if i >= 4 and WorldGenerator.hash3(i, 3, 0, w.world_seed + SALT) >= chance:
+	var first := r == Vector2i.ZERO
+	var rk := r.x * 131 + r.y * 17
+	for i in outcrops.size():
+		if not (first and i < 4) and WorldGenerator.hash3(i, 3, rk, w.world_seed + SALT) >= chance:
 			continue
-		var f := find_face(w, w.outcrops[i], int(cfg().get("search_m", 36)))
+		var f := find_face(w, outcrops[i], int(cfg().get("search_m", 36)))
 		if f.is_empty():
 			continue
-		var k := i if i < 4 else int(WorldGenerator.hash3(i, 5, 0, w.world_seed + SALT) * ms.size())
+		var k := i if first and i < 4 else int(WorldGenerator.hash3(i, 5, rk, w.world_seed + SALT) * ms.size())
 		f["motif"] = str(ms[k % ms.size()]["id"])
-		f["style"] = STYLES[int(WorldGenerator.hash3(i, 7, 0, w.world_seed + SALT) * 2.0) % 2] if i >= 4 else STYLES[i % 2]
+		f["style"] = STYLES[i % 2] if first and i < 4 else STYLES[int(WorldGenerator.hash3(i, 7, rk, w.world_seed + SALT) * 2.0) % 2]
 		out.append(f)
 	w.set_meta(META, out)
 
@@ -66,8 +70,8 @@ static func place(w: VoxelWorld) -> void:
 ## The nearest bare limestone face, 2 blocks wide and 2 high with open air in
 ## front, searched ring by ring outward from `c` (x, z). {} if none.
 static func find_face(w: VoxelWorld, c: Vector2, search_m: int) -> Dictionary:
-	var cx := int(c.x)
-	var cz := int(c.y)
+	var cx := floori(c.x)
+	var cz := floori(c.y)
 	var tops := {}
 	for r in range(2, search_m + 1):
 		for t in range(-r, r):

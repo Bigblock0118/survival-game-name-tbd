@@ -141,8 +141,8 @@ static func clear_ash(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_i
 	if not a._rate_ok(pid, clear_seconds(tool_id, q)):
 		return {"ok": false, "reason": "rate"}
 	var res := {"ok": true, "action": "clear_ash", "completed": true}
-	if ash_kg(e) <= 0.0001 and not (FireHardening.list(e).is_empty() and (e.get("stones", []) as Array).is_empty() and HeatTreating.buried(e).is_empty()):
-		return a._fail(pid, "Take the stones out first (press E, or use tongs while it burns).")
+	if ash_kg(e) <= 0.0001 and not (FireHardening.list(e).is_empty() and (e.get("stones", []) as Array).is_empty() and HeatTreating.buried(e).is_empty() and Pottery.pieces(e).is_empty()):
+		return a._fail(pid, "Take the stones and pots out first (press E, or use tongs while it burns).")
 	if ash_kg(e) <= 0.0001:
 		a.entities.remove(id)
 		res["action"] = "fill_pit"
@@ -275,6 +275,10 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	var item: String = st["item"]
 	var part := _part(st)
 	var c := cfg()
+	if Pottery.would_set(e, item):
+		return Pottery.set_in(a, pid, id, e, addr)
+	if Pottery.would_pack(e, item):
+		return Pottery.pack(a, pid, id, e, addr)
 	if Smudge.wants(e, st):
 		return Smudge.add(a, pid, id, e, addr)
 	if HeatTreating.would_bury(e, item):
@@ -417,6 +421,9 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 				cook.remove_at(cook.size() - 1)
 			a.entities.changed(id)
 			return {"ok": true, "action": "take_back", "item": st["item"]}
+		var pots := Pottery.take_out(a, pid, id, e)
+		if not pots.is_empty():
+			return pots
 		var ch := Paint.take_charcoal(a, pid, id, e)
 		if not ch.is_empty():
 			return ch
@@ -647,6 +654,9 @@ static func describe(e: Dictionary) -> PackedStringArray:
 	var bt := HeatTreating.describe(e)
 	if bt != "":
 		out.append(bt)
+	var pf := Pottery.describe(e)
+	if pf != "":
+		out.append(pf)
 	var ns := (e.get("stones", []) as Array).size()
 	if ns > 0:
 		out.append("Stones in it: %d (%d hot)." % [ns, HotStones.hot_count(e)])
@@ -683,13 +693,24 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		texts.append_array(HotStones.step_fire(e, dt))
 		texts.append_array(FireHardening.step(e, dt))
 		texts.append_array(HeatTreating.step(e, dt))
+		var fired_n := _fired_count(e)
+		texts.append_array(Pottery.step(e, dt))
 		if before != e["stage"] or cooked != cooked_count(e) + Boiling.boiled_count(e) or lay_n != (e["lay"] as Array).size() \
-				or had_pot != Boiling.has_pot(e) or stones != [(e.get("stones", []) as Array).size(), HotStones.hot_count(e), FireHardening.count_states(e)]:
+				or had_pot != Boiling.has_pot(e) or fired_n != _fired_count(e) or stones != [(e.get("stones", []) as Array).size(), HotStones.hot_count(e), FireHardening.count_states(e)]:
 			a.entities.changed(int(e["id"]))
 		for t in texts:
 			for pid in a.players:
 				if (a.players[pid]["pos"] as Vector3).distance_to(e["pos"]) <= 12.0:
 					a.feedback.emit(pid, t)
+
+
+## Pots in the pit that have had their firing (so a view redraws them).
+static func _fired_count(e: Dictionary) -> int:
+	var n := 0
+	for p in Pottery.pieces(e):
+		if str(p.get("fired", "")) != "":
+			n += 1
+	return n
 
 
 static func cooked_count(e: Dictionary) -> int:

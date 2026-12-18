@@ -378,7 +378,7 @@ static func auto(name: String) -> String:
 			var hi := 0
 			for rid in GameData.recipes():
 				var r := GameData.recipe(rid)
-				if r["kind"] == "pattern" or r["kind"] == "weave":
+				if r["kind"] == "pattern" or r["kind"] == "weave" or r["kind"] == "coil":
 					lo = mini(lo, int(r.get("max_mistakes", 3)))
 					hi = maxi(hi, int(r.get("max_mistakes", 3)))
 			lines.append("Each one multiplies the result by x%.2f (less as your skill grows). A recipe allows %s; one more ruins the piece. Ruined stone leaves some %s." % [
@@ -731,8 +731,11 @@ static func _recipe_text(rid: String) -> String:
 		for k in ex:
 			parts.append("%d %s" % [int(ex[k]), link("item:" + k)])
 		lines.append("[b]Also uses:[/b] %s, from your inventory %s." % [", ".join(parts),
-			"when it's finished" if r["kind"] == "pattern" or r["kind"] == "weave" else "as the step that needs it is done"])
-	if r["kind"] == "weave":
+			"when it's finished" if r["kind"] == "pattern" or r["kind"] == "weave" or r["kind"] == "coil" else "as the step that needs it is done"])
+	if r["kind"] == "coil":
+		lines.append("[b]Method:[/b] coil building. Press E on the clay and build the wall from the base up, %d coils (about %.1f s each): left click a cell in the lit row to lay that coil out to it, matching the dashed outline, then right click to smooth it down into the coil below. Each cell off the outline is a mistake, and so is a coil set more than a cell further out than the one under it; more than %d and the wall slumps back into a lump of clay. A coil never smoothed in leaves a weak seam that may crack in the firing. The best temper you carry is kneaded in with the first coil, and a hammerstone carried burnishes the finished pot. See %s." % [
+			Coiling.total(r), float(r["seconds"]), int(r.get("max_mistakes", 3)), link("entry:pottery", "pottery")])
+	elif r["kind"] == "weave":
 		lines.append("[b]Method:[/b] weaving. Press E on the workpiece and work the grid row by row: left click passes the weft over a crossing, right click under it, to match the pattern (%d crossings, about %.1f s each). A wrong crossing is a mistake; more than %d and you unpick it and get the stock back. See %s." % [
 			Weaving.total(r), float(r["seconds"]), int(r.get("max_mistakes", 3)), link("entry:pattern_work")])
 	elif r["kind"] == "pattern":
@@ -767,6 +770,8 @@ static func _recipe_text(rid: String) -> String:
 		q_from += ", any mistakes, flaws left inside the outline"
 	elif r["kind"] == "weave":
 		q_from += ", any wrong crossings"
+	elif r["kind"] == "coil":
+		q_from += ", any uneven or sagging coils"
 	if r["kind"] != "repair":
 		if (r.get("parts", []) as Array).size() > 1:
 			q_from += ", the quality of the parts you add (they're averaged, capped at the weakest + 20)"
@@ -869,7 +874,7 @@ static func leads_to_names(rid: String) -> Array[String]:
 		if r.get("input", "") == oid or uses.has(oid):
 			found.append([key, str(r["output"])])
 			continue
-		var stg: Array = [r] if r.get("kind", "") == "pattern" or r.get("kind", "") == "weave" else Crafting.stages(r)
+		var stg: Array = [r] if r.get("kind", "") == "pattern" or r.get("kind", "") == "weave" or r.get("kind", "") == "coil" else Crafting.stages(r)
 		for sg in stg:
 			var tl := str(sg.get("tool", ""))
 			if tl != "" and not bool(sg.get("optional", false)) and acts.has(tl):

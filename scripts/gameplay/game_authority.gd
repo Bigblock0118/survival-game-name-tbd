@@ -37,6 +37,8 @@ var flow := {}             # Vector3i block -> game hour water flows into it (Wa
 var floated_until := -1.0  # game hour floating items were last stepped (FloatingItems)
 var _settle_accum := 0.0
 var _cure_accum := 0.0
+var _unload_accum := 0.0
+const UNLOAD_INTERVAL := 5.0   # seconds between drops of far untouched terrain
 var cured_until := -1.0    # game hour that curing has been applied up to
 ## ActiveArea: 64 m cell (Vector2i) -> `cure_total` when the curing pass last
 ## stepped it; `cure_total` is the game hours all curing passes have covered.
@@ -480,6 +482,16 @@ func tick(delta: float) -> void:
 		_cure_accum = 0.0
 		cure_now()
 	survive_now()
+	_unload_accum += delta
+	if _unload_accum >= UNLOAD_INTERVAL:
+		_unload_accum = 0.0
+		var pts: Array = []
+		for pid in players:
+			pts.append(players[pid]["pos"])
+		world.unload_far(pts)
+		# Regions on demand (world generation phase 2): make the regions
+		# players are heading into before they get there.
+		world.ensure_regions_near(pts, world.keep_m + 128.0)
 	WaterFlow.step(self)
 	FloatingItems.step_all(self)
 	Maps.step_live(self)
@@ -959,13 +971,17 @@ func warmth_c(pid: int) -> float:
 	return PlayerSurvival.warmth_c(self, pid)
 
 
-func air_c() -> float:
-	return Survival.air_c(clock.hours)
+## Air temperature now; with a player id, at that player's latitude.
+func air_c(pid := 0) -> float:
+	var lat := 0.0
+	if players.has(pid):
+		lat = Climate.latitude_at(world, players[pid]["pos"])
+	return Survival.air_c(clock.hours, lat)
 
 
 ## Air plus warmth sources: what the player's body feels now.
 func felt_c(pid: int) -> float:
-	return air_c() + warmth_c(pid)
+	return air_c(pid) + warmth_c(pid)
 
 
 ## How deep the water is where the player stands, in metres (0 = dry).

@@ -54,15 +54,17 @@ static func set_pot(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: St
 		return a._fail(pid, "")
 	if has_pot(e):
 		return a._fail(pid, "There's already a pot on it.")
-	if e["stage"] in Fires.BURNING:
+	if e["stage"] in Fires.BURNING and not fireproof(st):
 		return a._fail(pid, "Bark burns in an open flame: set it on the embers once the fire has burned down.")
 	if WaterContainers.water_l(st) <= 0.0001:
-		return a._fail(pid, "Fill it with water first: an empty bark pot would burn.")
+		return a._fail(pid, "Fill it with water first." if fireproof(st) else "Fill it with water first: an empty bark pot would burn.")
 	var piece := Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
 	e["pot"] = {"stack": piece, "heat_h": 0.0, "food": []}
 	a.entities.changed(id)
 	var when := "  It will heat once the fire is down to embers." if e["stage"] != "embers" else ""
+	if fireproof(piece):
+		when = "" if e["stage"] in ["kindling", "fuel", "embers"] else "  It will heat once the fire is lit."
 	a.feedback.emit(pid, "You set the %s on the coals (%s of water). Add raw food to boil it.%s" % [
 		ItemDefs.item_name(piece["item"]).to_lower(), Units.volume(WaterContainers.water_l(piece)), when])
 	return {"ok": true, "action": "pot", "id": id, "position": e["pos"]}
@@ -119,6 +121,8 @@ static func step(e: Dictionary, dt: float) -> Array:
 		return out
 	var pot: Dictionary = e["pot"]
 	var nm := ItemDefs.item_name(pot["stack"]["item"]).to_lower()
+	if fireproof(pot["stack"]):
+		return _step_fired(e, dt)
 	if e["stage"] in Fires.BURNING:
 		e.erase("pot")
 		out.append("The fire flared up under the %s: the bark caught and burned%s." % [nm, ", with the food in it" if not (pot["food"] as Array).is_empty() else ""])
@@ -149,6 +153,56 @@ static func step(e: Dictionary, dt: float) -> Array:
 	return out
 
 
+## A fired clay pot (item "fireproof"): it stands open flame, heats on flames
+## (flame_heat_mult faster) as well as on embers, and boiling dry only loses
+## the food in it (Pottery, 2026-12-17).
+static func fireproof(st: Dictionary) -> bool:
+	return bool(GameData.item(str(st.get("item", ""))).get("fireproof", false))
+
+
+static func _heats(e: Dictionary) -> float:
+	if e["stage"] in ["kindling", "fuel"]:
+		return float(cfg().get("flame_heat_mult", 1.5))
+	return 1.0 if e["stage"] == "embers" else 0.0
+
+
+static func _step_fired(e: Dictionary, dt: float) -> Array:
+	var out := []
+	var pot: Dictionary = e["pot"]
+	var st: Dictionary = pot["stack"]
+	var heat := _heats(e)
+	if heat <= 0.0:
+		pot["heat_h"] = maxf(0.0, float(pot["heat_h"]) - dt)   # cools off the fire
+		return out
+	if WaterContainers.water_l(st) <= 0.0001:
+		pot["heat_h"] = 0.0
+		return out
+	if not boiling(e):
+		pot["heat_h"] = float(pot["heat_h"]) + heat * dt
+		if boiling(e):
+			UnsafeWater.on_boil(st)
+			out.append("The pot is boiling.")
+		return out
+	st["water_l"] = maxf(0.0, WaterContainers.water_l(st) - float(cfg()["boil_off_l_per_hour"]) * heat * dt)
+	if WaterContainers.water_l(st) <= 0.0001:
+		st.erase("water_l")
+		var lost := not (pot["food"] as Array).is_empty()
+		pot["food"] = []
+		pot["heat_h"] = 0.0
+		out.append("The %s boiled dry%s. The pot itself is unharmed." % [ItemDefs.item_name(st["item"]).to_lower(), ": the food in it burned" if lost else ""])
+		return out
+	for f in pot["food"]:
+		if bool(f.get("boiled", false)):
+			continue
+		f["done_h"] = float(f["done_h"]) + dt
+		if float(f["done_h"]) * 60.0 >= boil_minutes(f["item"]):
+			f["boiled"] = true
+			f["item"] = GameData.item(f["item"])["boils_into"]
+			Spoilage.on_cooked(f, true)
+			out.append("The %s is boiled: press E on the fire to take it out." % ItemDefs.item_name(f["item"]).to_lower())
+	return out
+
+
 static func boiled_count(e: Dictionary) -> int:
 	var n := 0
 	if has_pot(e):
@@ -163,7 +217,9 @@ static func describe(e: Dictionary) -> String:
 	if not has_pot(e):
 		return ""
 	var pot: Dictionary = e["pot"]
-	var state := "boiling" if boiling(e) else ("heating, %d%%" % roundi(100.0 * float(pot["heat_h"]) / heat_needed_h(e)) if e["stage"] == "embers" else "cold: set on embers to heat")
+	var hot: bool = e["stage"] == "embers" or (fireproof(pot["stack"]) and e["stage"] in ["kindling", "fuel"])
+	var state := "boiling" if boiling(e) else ("heating, %d%%" % roundi(100.0 * float(pot["heat_h"]) / heat_needed_h(e)) if hot else (
+		"cold: light the fire under it" if fireproof(pot["stack"]) else "cold: set on embers to heat"))
 	var line := "%s: %s of water, %s." % [ItemDefs.item_name(pot["stack"]["item"]), Units.volume(water(e)), state]
 	var parts := PackedStringArray()
 	for f in pot["food"]:

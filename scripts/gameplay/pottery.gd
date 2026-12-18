@@ -1,0 +1,322 @@
+class_name Pottery
+extends RefCounted
+## Clay firing and pottery (asked for by Block, 2026-12-17; first draft). Pots
+## are coil-built from clay (Coiling) into greenware: an unfired pot, bowl or
+## jar (items with "greenware" in data/items.json). Greenware dries over game
+## time, then is pit-fired: set into a bare fire pit, packed with cut grass if
+## you have it, and a fire laid and burned over it. Once it has had enough
+## heat and the pit has cooled, E takes it out fired, or cracked into
+## potsherds, which grind in the mortar into grog: the best temper, and later
+## the grog in fireclay (M8). Numbers in data/fire.json "pottery".
+##
+## Greenware stack keys: "dry" (0 to 1), "stress" (from drying it fast by a
+## fire), "seams" (weak seams from coils never smoothed in) and the flags
+## "temper_<kind>" and "burnished" (both carried onto the fired piece).
+## A fire's pieces live in e["firing"]: [{"stack", "heat_h", "cool_h",
+## "packed", "fired": "" | "fired" | "cracked"}].
+
+
+static func cfg() -> Dictionary:
+	return Fires.cfg().get("pottery", {})
+
+
+static func gdef(item_id: String) -> Dictionary:
+	return GameData.item(item_id).get("greenware", {})
+
+
+static func is_greenware(item_id: String) -> bool:
+	return not gdef(item_id).is_empty()
+
+
+static func dryness(st: Dictionary) -> float:
+	return clampf(float(st.get("dry", 0.0)), 0.0, 1.0)
+
+
+# --- making it (Coiling calls these) ------------------------------------------
+
+## The first coil: knead the best temper carried into the clay (grog, then
+## crushed shell, sand, chopped grass). It is kept in the workpiece's "taken"
+## so abandoning the pot gives it back.
+static func knead_temper(a: GameAuthority, pid: int, e: Dictionary) -> void:
+	var inv := a.inventory(pid)
+	for t in cfg().get("tempers", []):
+		var item := str(t["item"])
+		if Inventory.count_item(inv, item) < int(t["count"]):
+			continue
+		var got: Array = Inventory.take_item(inv, item, int(t["count"]))
+		var taken: Dictionary = e.get("taken", {})
+		taken["temper"] = got
+		e["taken"] = taken
+		var fl: Array = e.get("flags", [])
+		fl.append(str(t["flag"]))
+		e["flags"] = fl
+		a.inventory_changed.emit(pid)
+		a.feedback.emit(pid, "You knead %s into the clay as temper, so it stands the heat of the firing better." % temper_name(str(t["flag"])))
+		return
+	a.feedback.emit(pid, "You have no temper (grog, a mussel shell, sand or cut grass): untempered clay often cracks in the firing.")
+
+
+## The rim is smoothed in: a hammerstone carried burnishes the surface.
+static func burnish_on_finish(a: GameAuthority, pid: int, e: Dictionary) -> void:
+	if Inventory.count_item(a.inventory(pid), str(cfg().get("burnish_tool", "hammerstone"))) <= 0:
+		return
+	var fl: Array = e.get("flags", [])
+	fl.append("burnished")
+	e["flags"] = fl
+	a.feedback.emit(pid, "You rub the leather-hard surface smooth and glossy with your hammerstone: burnished, it will seep less.")
+
+
+static func temper_of(st: Dictionary) -> Dictionary:
+	for t in cfg().get("tempers", []):
+		if bool(st.get(str(t["flag"]), false)):
+			return t
+	return {}
+
+
+static func temper_name(flag: String) -> String:
+	return {"temper_grog": "grog", "temper_shell": "crushed mussel shell", "temper_sand": "sand", "temper_grass": "chopped grass"}.get(flag, "temper")
+
+
+# --- drying -----------------------------------------------------------------------
+
+## Dry one greenware stack by `hours`. by_fire: within fire_dry_m of a
+## burning fire (faster, but it stresses the clay). True if it changed.
+static func dry_stack(st: Dictionary, hours: float, by_fire := false) -> bool:
+	var g := gdef(str(st.get("item", "")))
+	if g.is_empty() or hours <= 0.0 or dryness(st) >= 1.0:
+		return false
+	var c := cfg()
+	var rate := 1.0 / maxf(0.1, float(g.get("dry_h", 30.0)))
+	if by_fire:
+		rate *= float(c["fire_dry_mult"])
+		st["stress"] = minf(float(c["max_stress"]), float(st.get("stress", 0.0)) + float(c["fire_stress_per_h"]) * hours)
+	st["dry"] = minf(1.0, dryness(st) + rate * hours)
+	return true
+
+
+## Carried greenware dries too (the curing pass, Gathering.cure_all).
+static func dry_carried(a: GameAuthority, hours: float) -> void:
+	for pid in a.players:
+		var changed := false
+		for pair in Inventory.stacks(a.inventory(pid)):
+			if dry_stack(pair[1], hours):
+				changed = true
+		if changed:
+			a.inventory_changed.emit(pid)
+
+
+## Greenware lying on the ground: faster beside a burning fire.
+static func dry_item(a: GameAuthority, e: Dictionary, hours: float) -> bool:
+	if not is_greenware(str(e.get("item", ""))) or dryness(e) >= 1.0:
+		return false
+	var by_fire := false
+	for f in a.entities.near(e["pos"], float(cfg()["fire_dry_m"]), "fire"):
+		if f["stage"] in ["kindling", "fuel"]:
+			by_fire = true
+	return dry_stack(e, hours, by_fire)
+
+
+# --- pit firing ---------------------------------------------------------------------
+
+static func pieces(e: Dictionary) -> Array:
+	return e.get("firing", [])
+
+
+static func _pit_bare(e: Dictionary) -> bool:
+	return e["stage"] in ["laid", "out"] and (e["lay"] as Array).is_empty() and (e.get("tinder", {}) as Dictionary).is_empty()
+
+
+static func would_set(e: Dictionary, item_id: String) -> bool:
+	return is_greenware(item_id) and _pit_bare(e)
+
+
+static func would_pack(e: Dictionary, item_id: String) -> bool:
+	if item_id != str(cfg().get("pack_item", "cut_grass")) or not _pit_bare(e):
+		return false
+	for p in pieces(e):
+		if not bool(p.get("packed", false)) and str(p.get("fired", "")) == "":
+			return true
+	return false
+
+
+## Right-click greenware onto a bare fire pit: set it in to be fired.
+static func set_in(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
+	var inv := a.inventory(pid)
+	var st = Inventory.get_slot(inv, addr)
+	if st == null:
+		return a._fail(pid, "")
+	var list := pieces(e)
+	if list.size() >= int(cfg()["max_in_pit"]):
+		return a._fail(pid, "There's no room for more pots in this pit (%d)." % int(cfg()["max_in_pit"]))
+	var piece := Inventory.remove(inv, addr, 1)
+	list.append({"stack": piece, "heat_h": 0.0, "cool_h": 0.0, "packed": false, "fired": ""})
+	e["firing"] = list
+	a.inventory_changed.emit(pid)
+	a.entities.changed(id)
+	var warn := ""
+	if dryness(piece) < 0.999:
+		warn = "  It is still %d%% damp: damp clay bursts in the fire, so let it dry first." % roundi(100.0 * (1.0 - dryness(piece)))
+	a.feedback.emit(pid, "You set the %s in the pit. Pack it round with cut grass if you have it, then lay a fire over it and keep it burning about %s.%s" % [
+		ItemDefs.item_name(piece["item"]).to_lower(), Fires.game_time(float(cfg()["fire_hours"])), warn])
+	return {"ok": true, "action": "set_firing", "id": id, "position": e["pos"]}
+
+
+## Right-click cut grass onto a pit with pots in it: pack them round.
+static func pack(a: GameAuthority, pid: int, id: int, e: Dictionary, _addr: String) -> Dictionary:
+	var c := cfg()
+	var item := str(c["pack_item"])
+	var n := int(c["pack_count"])
+	var inv := a.inventory(pid)
+	if Inventory.count_item(inv, item) < n:
+		return a._fail(pid, "You need %d %s to pack the pots." % [n, ItemDefs.item_name(item).to_lower()])
+	Inventory.take_item(inv, item, n)
+	for p in pieces(e):
+		p["packed"] = true
+	a.inventory_changed.emit(pid)
+	a.entities.changed(id)
+	a.feedback.emit(pid, "You pack grass round the pots: it burns quickly and evens out the heat, so they are less likely to crack.")
+	return {"ok": true, "action": "pack_firing", "id": id, "position": e["pos"]}
+
+
+## The chance one piece cracks in the firing.
+static func crack_chance(p: Dictionary) -> float:
+	var c := cfg()
+	var st: Dictionary = p["stack"]
+	var t := temper_of(st)
+	var tm := float(t.get("crack_mult", c["untempered"]["crack_mult"]))
+	var ch := float(c["crack_base"]) * tm + float(c["damp_crack"]) * (1.0 - float(p.get("dry_at", dryness(st)))) \
+		+ float(c["seam_crack"]) * int(st.get("seams", 0)) + float(st.get("stress", 0.0))
+	if bool(p.get("packed", false)):
+		ch *= float(c["packed_mult"])
+	ch *= 1.0 - float(c["quality_cut"]) * clampf(float(st.get("q", 50.0)), 0.0, 100.0) / 100.0
+	return clampf(ch, float(c["min_crack"]), float(c["max_crack"]))
+
+
+## The fired piece (or potsherds) a fired greenware stack becomes.
+static func fired_stacks(st: Dictionary, cracked: bool) -> Array:
+	var g := gdef(str(st["item"]))
+	if cracked:
+		return [Quality.make_stack("potsherd", int(g.get("sherds", 2)))]
+	var c := cfg()
+	var t := temper_of(st)
+	var q := float(st.get("q", 50.0)) * float(t.get("q_mult", c["untempered"]["q_mult"]))
+	var out := Quality.make_stack(str(g["fires_into"]), 1, [{"material": "clay", "condition": "normal", "q": clampf(q, 1.0, 100.0)}])
+	for k in st:
+		if str(k).begins_with("temper_") or str(k) == "burnished":
+			out[k] = st[k]
+	return [out]
+
+
+## Step one fire's pieces by dt game hours. Returns event texts.
+static func step(e: Dictionary, dt: float) -> Array:
+	var out := []
+	var list := pieces(e)
+	if list.is_empty():
+		return out
+	var heat := 0.0
+	if e["stage"] in ["kindling", "fuel"]:
+		heat = 1.0
+	elif e["stage"] == "embers":
+		heat = float(cfg()["embers_mult"])
+	var need := float(cfg()["fire_hours"])
+	var told := false
+	for i in list.size():
+		var p: Dictionary = list[i]
+		if heat <= 0.0:
+			if float(p["heat_h"]) > 0.0:
+				p["cool_h"] = float(p["cool_h"]) + dt
+			continue
+		p["cool_h"] = 0.0
+		if not p.has("dry_at"):
+			p["dry_at"] = dryness(p["stack"])   # how damp it was when the heat reached it
+		if str(p.get("fired", "")) != "":
+			continue
+		p["heat_h"] = float(p["heat_h"]) + heat * dt
+		if float(p["heat_h"]) < need:
+			continue
+		var rng := RandomNumberGenerator.new()
+		rng.seed = int(e.get("id", 0)) * 7919 + i * 131 + int(float(p["heat_h"]) * 1000.0)
+		p["fired"] = "cracked" if rng.randf() < crack_chance(p) else "fired"
+		if not told:
+			out.append("The pots in the pit have had their firing: let the fire die and the pit cool before you take them out.")
+			told = true
+	return out
+
+
+static func cool(p: Dictionary) -> bool:
+	return float(p["heat_h"]) <= 0.0 or float(p["cool_h"]) >= float(cfg()["cool_hours"])
+
+
+## E on a bare pit with pieces in it: take the last one out once cool.
+## Returns {} when the pit holds none.
+static func take_out(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	var list := pieces(e)
+	if list.is_empty():
+		return {}
+	var p: Dictionary = list[list.size() - 1]
+	if not cool(p):
+		return a._fail(pid, "The pit is still hot: let it cool slowly (about %s more), or the pots will crack in the cold air." % Fires.game_time(float(cfg()["cool_hours"]) - float(p["cool_h"])))
+	var st: Dictionary = p["stack"]
+	var fired := str(p.get("fired", ""))
+	var got: Array = [st.duplicate(true)] if fired == "" else fired_stacks(st, fired == "cracked")
+	for g in got:
+		if a.give_stack(pid, (g as Dictionary).duplicate(true)) == 0:
+			return a._fail(pid, a._room_for(pid, g["item"]))
+	list.remove_at(list.size() - 1)
+	if list.is_empty():
+		e.erase("firing")
+	a.entities.changed(id)
+	a.inventory_changed.emit(pid)
+	var nm := ItemDefs.item_name(st["item"]).to_lower()
+	var text := ""
+	match fired:
+		"fired":
+			text = "You lift out the %s: it rings when tapped." % ItemDefs.item_name(got[0]["item"]).to_lower()
+			Journal.made(a, pid, str(got[0]["item"]))
+		"cracked":
+			text = "The %s cracked in the fire: you pick out %d potsherds. Ground in a mortar they make grog, the best temper." % [nm, int(got[0]["count"])]
+		_:
+			text = "You take the %s back out, unfired." % nm if float(p["heat_h"]) <= 0.0 else \
+				"You take the %s out half-fired: set it back in and give it a longer fire." % nm
+	a.feedback.emit(pid, text)
+	return {"ok": true, "action": "take_firing", "fired": fired, "items": got}
+
+
+static func describe(e: Dictionary) -> String:
+	var list := pieces(e)
+	if list.is_empty():
+		return ""
+	var p: Dictionary = list[0]
+	var need := float(cfg()["fire_hours"])
+	var state := "fired" if str(p.get("fired", "")) != "" else ("heated %s of %s" % [Fires.game_time(float(p["heat_h"])), Fires.game_time(need)]
+		if float(p["heat_h"]) > 0.0 else "not yet fired")
+	if not e["stage"] in ["kindling", "fuel", "embers"] and float(p["heat_h"]) > 0.0:
+		state += ", cooling" if not cool(p) else ", cool"
+	var packed := " packed in grass" if bool(p.get("packed", false)) else ""
+	return "%d pot%s in the pit%s (%s)." % [list.size(), "" if list.size() == 1 else "s", packed, state]
+
+
+## A line for the item details: how dry greenware is, its temper and finish.
+static func describe_line(st: Dictionary) -> String:
+	var item := str(st.get("item", ""))
+	var bits := PackedStringArray()
+	if is_greenware(item):
+		var d := dryness(st)
+		if d >= 1.0:
+			bits.append("Bone dry: ready to fire in a pit")
+		else:
+			var left := (1.0 - d) * float(gdef(item).get("dry_h", 30.0))
+			bits.append("Drying %d%% (about %d game hours left; faster beside a fire, but that strains it)" % [roundi(100.0 * d), ceili(left)])
+		if float(st.get("stress", 0.0)) > 0.0:
+			bits.append("strained by drying fast")
+		if int(st.get("seams", 0)) > 0:
+			bits.append("%d weak seam%s" % [int(st["seams"]), "" if int(st["seams"]) == 1 else "s"])
+	elif GameData.item(item).get("parts", []).size() > 0 and str(GameData.item(item)["parts"][0].get("role", "")) == "clay_body":
+		bits.append("Fired clay")
+	else:
+		return ""
+	var t := temper_of(st)
+	bits.append("tempered with %s" % temper_name(str(t["flag"])) if not t.is_empty() else "untempered")
+	if bool(st.get("burnished", false)):
+		bits.append("burnished")
+	return ", ".join(bits)

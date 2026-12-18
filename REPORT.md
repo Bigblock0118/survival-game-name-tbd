@@ -162,11 +162,11 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 Block's question 52: 28-day seasons of three months, with weather. Built on `claude/project-thread-obp08i`; numbers in `data/climate.json`, rules in `Calendar`, `Climate` and `Weather`.
 
 - The year runs spring, summer, autumn, winter, 28 game days each (three months of about 9 days). The game starts in early spring. Days are about 12½ hours long at the start, 16 at midsummer and 8 at midwinter.
-- Temperatures follow the year (about 7 °C at the start, 20 °C in summer, 0 °C in winter, with cold snaps and hot days) and the weather: cloud narrows the day's swing.
+- Temperatures follow the year (about 7 °C at the start, 20 °C in summer, 0 °C in winter, with cold snaps and hot days) and the weather: cloud narrows the day's swing. Latitude from world generation makes the north colder (about 15 °C at its limit) and the south warmer; Tab's Surroundings names the region by latitude.
 - Weather comes from the world seed and the clock: clear, cloudy, showers and wet spells, snow below freezing, and wind. Nothing is saved, so the save version doesn't change and co-op clients see the same weather.
 - Rain soaks you slowly in the open, wind chills you (a Wind badge), rain puts out fires and torches with nothing overhead, and stops woodpiles, racks and cut grass drying. Plants and crops don't grow in winter, wild plants flower and seed in their months, cellars follow the ground's temperature through the year, and closed shelters even out the inside air (cooler on hot afternoons).
 - Rain and snow fall around the camera; a generated rain loop plays, wind gets louder in windy weather and birds go quiet in rain and winter. Tab's Surroundings panel shows the date, month, weather, sunrise and sunset; the field guide's climate page covers it.
-- Tests: the smoke test runs in a fixed climate (the first day, no weather); `tests/smoke_weather.gd` (78 checks) turns seasons on. Open questions 200 to 205.
+- Tests: the smoke test runs in a fixed climate (the first day, no weather); `tests/smoke_weather.gd` (81 checks) turns seasons on. Open questions 200 to 205.
 
 ## Also in this build: rock carvings and world clues (first draft)
 
@@ -915,6 +915,17 @@ Tests: the smoke test has 10 new checks for this. The boot test now presses the 
 5. **Abandoning half-assembled work:** parts a finished step used (a haft with a socket carved, cordage already wound) are lost if you abandon the piece. Should abandoning give them back?
 6. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90; skill reaches 50 after about 200 strikes. Too harsh, too soft?
 7. **Still open from M2:** curing times, mistake tolerance, bark drying, chert from the ground, weight display, placing from the basket, and broken tools leaving parts (see `ROADMAP.md`). When co-op comes is decided: once the game works solo, after the M6 playtest.
+
+## Also in this build: clay firing and pottery (M8, first draft)
+
+Asked for by Block (2026-12-17). Block chose hands-on coiling rows for shaping a pot.
+- **Coil building (`Coiling`, recipe kind `coil`):** lay clay with Shift+right-click and choose a coiled pot (3 clay), bowl (2) or storage jar (5). E opens a grid of the pot's wall seen from the side. Build from the base up: left click a cell in the lit row lays that coil out to it (mirrored), right click smooths it into the coil below. One mistake per cell off the outline, one more for a coil set more than a cell further out than the one under it (the wall sags); too many and the pot collapses back into clay. A coil never smoothed in is a weak seam. Its own skill, Pottery.
+- **Temper and burnishing:** the first coil kneads in the best temper carried (grog, a mussel shell, sand, then 2 cut grass); none means untempered clay, which cracks twice as often. A hammerstone carried burnishes the finished pot, so it seeps a quarter as much once fired.
+- **Drying (`Pottery`):** greenware dries over 20 to 40 game hours, carried or set down; beside a burning fire three times as fast but with drying stress. It pales as it dries.
+- **Pit firing:** right-click dry greenware onto a bare fire pit (up to 4), pack it with 2 cut grass, lay and burn a fire over it for 2 game hours (embers count half), let the pit cool 2 hours, and E lifts it out: fired, or cracked into potsherds. The crack chance comes from temper, dampness, weak seams, drying stress, packing and the pot's quality. Sherds grind into grog in the mortar.
+- **Fired pottery:** the clay pot (2 l) boils food straight over the flames as well as on embers and never burns; boiled dry, only the food is lost. It seeps slowly unless burnished or sealed with pitch. The clay bowl is a bowl; the clay storage jar is lidded placed storage (food x0.6, sealed x0.35, raiders x0.15).
+- **Art:** 8 icons (generator `pottery_icons.py`), turned meshes for pots, bowls and jars on the ground, in the firing pit, on the fire and as the placed jar (`PotModels`). Guide page "Pottery and pit firing".
+- **Open:** questions 240 to 244. No save version change (new items, stack keys and a fire entity key). Tests: new `tests/smoke_pottery.gd`.
 
 ## Also in this build: M5 roof corners and hips (M5 leftovers, first draft)
 

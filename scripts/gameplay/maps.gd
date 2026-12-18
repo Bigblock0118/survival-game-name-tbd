@@ -183,12 +183,12 @@ static func record(a: GameAuthority, pid: int, st: Dictionary, pos: Vector3, yaw
 static func _classify(w: VoxelWorld, x: float, z: float, recs: Array) -> int:
 	var bx := floori(x)
 	var bz := floori(z)
-	if bx < 0 or bz < 0 or bx >= w.size_blocks.x or bz >= w.size_blocks.z:
+	if not w.in_map_xz(bx, bz):
 		return UNKNOWN
 	var y := w.surface_block_y(bx, bz)
 	if recs.has("water") and w.get_block(bx, y + 1, bz) == VoxelDefs.WATER:
 		return WATER
-	if recs.has("rock") and w.get_block(bx, y, bz) in [VoxelDefs.GRANITE, VoxelDefs.LIMESTONE, VoxelDefs.CHERT]:
+	if recs.has("rock") and VoxelDefs.harvest_class(w.get_block(bx, y, bz)) == VoxelDefs.CLASS_STONE:
 		return ROCK
 	return OPEN
 

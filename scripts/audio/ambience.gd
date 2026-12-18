@@ -196,10 +196,8 @@ static func context(a: GameAuthority, pid: int) -> Dictionary:
 ## flow fields, sampled every 2 m.
 static func water_near(world: VoxelWorld, pos: Vector3, radius: float, flow_min: float) -> Array:
 	var best := [INF, INF]
-	if world.water_dist.is_empty():
+	if not world.has_column_data():
 		return best
-	var sx := world.size_blocks.x
-	var sz := world.size_blocks.z
 	var r := int(radius)
 	for dz in range(-r, r + 1, 2):
 		for dx in range(-r, r + 1, 2):
@@ -208,12 +206,9 @@ static func water_near(world: VoxelWorld, pos: Vector3, radius: float, flow_min:
 				continue
 			var x := floori(pos.x) + dx
 			var z := floori(pos.z) + dz
-			if x < 0 or z < 0 or x >= sx or z >= sz:
+			if world.wdist(x, z) > 0.5:
 				continue
-			var i := x + z * sx
-			if world.water_dist[i] > 0.5:
-				continue
-			var k := 0 if world.water_flow[i].length() > flow_min else 1
+			var k := 0 if world.flow_at(x, z).length() > flow_min else 1
 			if d < float(best[k]):
 				best[k] = d
 	return best

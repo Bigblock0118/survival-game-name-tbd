@@ -18,7 +18,7 @@ static func run(t) -> void:
 			var h := w.surface_block_y(x, z)
 			if w.get_block(x, h + 1, z) != VoxelDefs.WATER or w.get_block(x, h + 2, z) != VoxelDefs.WATER:
 				continue
-			if run.x < 0 and w.water_flow[x + z * sx].length() > 0.3:
+			if run.x < 0 and w.flow_at(x, z).length() > 0.3:
 				run = Vector3i(x, h, z)
 			elif pond.x < 0 and not Traps.running_water(a, Vector3(x + 0.5, h + 1.5, z + 0.5), 8.0, 0.05):
 				pond = Vector3i(x, h, z)

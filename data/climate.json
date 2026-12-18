@@ -77,5 +77,16 @@
 		"even_share": 0.8,
 		"bonus_full_below_c": 14.0,
 		"bonus_none_above_c": 24.0
+	},
+	"regions": {
+		"_about": "Region names in Tab's Surroundings panel by latitude (degrees north of the start band, Climate.latitude_at; world generation runs about 5 degrees a km and holds at 25 past 5 km). A position takes the last band whose min_deg it reaches. The temperature itself comes from temperature.c_per_lat_deg and amp_per_lat_deg.",
+		"bands": [
+			{"min_deg": -1000, "name": "Warm south"},
+			{"min_deg": -15, "name": "Mild south"},
+			{"min_deg": -5, "name": "Temperate lowlands"},
+			{"min_deg": 5, "name": "Cool north"},
+			{"min_deg": 15, "name": "Cold north"},
+			{"min_deg": 22, "name": "Far north"}
+		]
 	}
 }

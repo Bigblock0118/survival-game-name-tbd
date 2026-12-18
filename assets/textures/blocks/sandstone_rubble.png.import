@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b48clmyt2hr47"
+path="res://.godot/imported/sandstone_rubble.png-c7bbcbc5ffcaaa4ac1218b3f957beea4.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/sandstone_rubble.png"
+dest_files=["res://.godot/imported/sandstone_rubble.png-c7bbcbc5ffcaaa4ac1218b3f957beea4.image"]
+
+[params]
+

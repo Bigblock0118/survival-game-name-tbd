@@ -110,6 +110,19 @@
 					]
 				},
 				{
+					"id": "pottery",
+					"title": "Pottery and pit firing",
+					"text": [
+						"[b]1. Build the pot.[/b] Dig {item:clay} from a pond or river bed, lay one with Shift+right-click on a surface and choose a pot: {recipe:unfired_pot}, {recipe:unfired_bowl} or {recipe:unfired_jar}. Press E on it and build the wall from the base up, one coil per row: left click a cell in the lit row to lay the coil out to it, matching the dashed outline, then right click to smooth it down into the coil below.",
+						"An uneven coil, or one set further out than the coil under it can hold, is a mistake; too many and the wall slumps back into a lump of clay. A coil you never smooth in leaves a weak seam that may crack in the fire.",
+						"[b]Temper.[/b] Clay on its own shrinks and cracks in the heat. The best temper you carry is kneaded in with the first coil: {item:grog} first, then a crushed {item:mussel_shell}, {item:sand} or {item:cut_grass}. Carry a {item:hammerstone} and the finished pot is burnished smooth, so it seeps less water once fired.",
+						"[b]2. Let it dry.[/b] Fresh greenware is dark and soft. It pales as it dries over a day or two of game time, carried or set down. Beside a burning fire it dries much faster, but drying it fast strains the clay. Damp clay bursts in the fire.",
+						"[b]3. Pit-fire it.[/b] Right-click the dry pieces onto a bare fire pit (no wood laid on it yet), pack them round with cut grass if you have some, then lay tinder, kindling and wood over them and keep the fire going for a couple of game hours. Let it burn out and the pit cool before E lifts them out: taken out hot, they crack in the cold air.",
+						"[b]What can go wrong.[/b] The chance a piece cracks falls with good temper, a dry pot, smoothed seams, grass packing and a well-made pot. A cracked piece comes out as {item:potsherd|potsherds}: grind them in a {item:mortar_stone|mortar} into grog, the best temper of all.",
+						"[b]Fired pottery.[/b] A {item:clay_pot} boils food straight over the flames as well as on embers and never burns; boiled dry, only the food is lost. Low-fired clay seeps slowly unless burnished or sealed with pitch. A {item:clay_bowl} serves as a bowl, and a {item:storage_jar} set down is lidded storage that keeps food cool and raiders out."
+					]
+				},
+				{
 					"id": "fracture",
 					"title": "Fractures in stone",
 					"text": [
@@ -719,6 +732,11 @@
 		}
 	],
 	"sources": {
+		"clay_pot": "Pit-fire an {item:unfired_pot}: see {entry:pottery|pottery}.",
+		"clay_bowl": "Pit-fire an {item:unfired_bowl}: see {entry:pottery|pottery}.",
+		"storage_jar": "Pit-fire an {item:unfired_jar}: see {entry:pottery|pottery}.",
+		"potsherd": "A pot that cracks in the firing comes out as potsherds: see {entry:pottery|pottery}.",
+		"grog": "Grind {item:potsherd|potsherds} in a {item:mortar_stone|mortar}. The best temper for pottery.",
 		"propolis": "Bees seal their hive with this resin. Each honeycomb you take comes with a lump. Chew it (eat it) to help your health recover, or work it into seams like pitch to seal a container.",
 		"crayfish_cooked": "Cook {item:crayfish_raw} on a {entry:fire|fire}.",
 		"crayfish_boiled": "Boil {item:crayfish_raw} in a bark pot (see {entry:boiling|boiling}).",
@@ -780,6 +798,9 @@
 		"clay": "Loosen clay with a good digging stick, then scoop it up.",
 		"granite_rubble": "Break granite with a hammerstone, then scoop up the rubble.",
 		"limestone_rubble": "Break limestone with a hammerstone, then scoop up the rubble.",
+		"sandstone_rubble": "Break sandstone with a hammerstone, then scoop up the rubble. Sandstone lies in beds under the limestone, where the ground is folded up or broken along a fault.",
+		"shale_rubble": "Break shale with a hammerstone, then scoop up the rubble. Shale is soft, dark and splits along its thin layers; it lies between the sandstone and the limestone.",
+		"copper_ore": "Break green-stained rock with a hammerstone, then scoop up the ore. The green is malachite, a copper ore found in sandstone and shale near faults, where the layers are broken and offset.",
 		"chert": "Break chert rock with a hammerstone, then scoop up the fragments. About one cell in five also frees a sound nodule worth knapping.",
 		"sod_block": "Cut out an intact grass block with a wooden spade.",
 		"dirt_block": "Cut out an intact dirt block with a wooden spade.",

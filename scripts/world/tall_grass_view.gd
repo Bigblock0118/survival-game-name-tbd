@@ -54,7 +54,7 @@ func _process(delta: float) -> void:
 	for dz in range(-RADIUS_CHUNKS, RADIUS_CHUNKS + 1):
 		for dx in range(-RADIUS_CHUNKS, RADIUS_CHUNKS + 1):
 			var cc := center + Vector2i(dx, dz)
-			if cc.x < 0 or cc.y < 0 or cc.x >= world.size_chunks.x or cc.y >= world.size_chunks.z:
+			if not world.in_map_column(cc.x, cc.y):
 				continue
 			if Vector2(dx, dz).length() <= RADIUS_CHUNKS + 0.5:
 				want[cc] = true

@@ -4,7 +4,7 @@ extends RefCounted
 ## authority state (players, workpieces) + clock. A co-op host would persist
 ## exactly this, and a joining player would receive the same data.
 
-const VERSION := 25   # 25 = great mullein (new generated plants shift generated entity ids); 24 = quarter-block terrain (half-height ground blocks: generated chunks, entity heights and ids change); 23 = abandoned camps (new generated entities: fire pits, loot, snares; Camps); 22 = 1024 m map in 512 m regions (Block, Q32: chunks, generated entity ids and layout change); 21 = wild einkorn and barley (new generated plants shift generated entity ids) and tilled plots (Farming); 20 = thicker tree trunks (Block, Q91: 0.2-0.45 m radius; generated trees, logs and stumps change size); 19 = co-op: players who left are kept aside ("away" in the authority state) with their name; 18 = trails (packed earth block, trails state); 17 = the off-hand slot ("offhand" in every inventory) and maps kept on their stacks; 16 = wear slots (worn clothing in the inventory, rough fibre starting clothes); 15 = plant growth stages and natural spread (plants placed in clumps shift generated entity ids); 14 = placed storage: the M4 food stores ("store" entities) folded into grid storage ("storage"); 13 = M4.1 hazel and willow coppice (new generated plants shift generated entity ids); 12 = world details (springs, fords, marsh plants change the generated entity ids); 11 = moving water (pending water flow, breath); 10 = block storage rework (chunk palettes saved as block names, per-block data); 9 = world generation phase 1 (512 m map; generated entities saved as changes only); 5 = M3 survival meters (vitals per player); 6 = M3.1 crafting (flaws, stages, skills); 7 = M4 fire (fire entities, dead fallen logs); 8 = M4 firewood (woodpiles; wood seasons only in a woodpile)
+const VERSION := 29   # 29 = the map past its first 1024 m (west and north of the start too, "span" saved), the water network laid out per region; 28 = regions built on demand as players come near (saves keep changes to regions not built yet, no "generated" count); 27 = generated entities placed per chunk column with ids from the column, and folded and faulted rock with sandstone, shale and copper ore (world generation phase 2, step 3); 26 = terrain filled per chunk column on demand (the half-height top kept in the column data; generated chunk contents unchanged apart from ordering); 25 = great mullein (new generated plants shift generated entity ids); 24 = quarter-block terrain (half-height ground blocks: generated chunks, entity heights and ids change); 23 = abandoned camps (new generated entities: fire pits, loot, snares; Camps); 22 = 1024 m map in 512 m regions (Block, Q32: chunks, generated entity ids and layout change); 21 = wild einkorn and barley (new generated plants shift generated entity ids) and tilled plots (Farming); 20 = thicker tree trunks (Block, Q91: 0.2-0.45 m radius; generated trees, logs and stumps change size); 19 = co-op: players who left are kept aside ("away" in the authority state) with their name; 18 = trails (packed earth block, trails state); 17 = the off-hand slot ("offhand" in every inventory) and maps kept on their stacks; 16 = wear slots (worn clothing in the inventory, rough fibre starting clothes); 15 = plant growth stages and natural spread (plants placed in clumps shift generated entity ids); 14 = placed storage: the M4 food stores ("store" entities) folded into grid storage ("storage"); 13 = M4.1 hazel and willow coppice (new generated plants shift generated entity ids); 12 = world details (springs, fords, marsh plants change the generated entity ids); 11 = moving water (pending water flow, breath); 10 = block storage rework (chunk palettes saved as block names, per-block data); 9 = world generation phase 1 (512 m map; generated entities saved as changes only); 5 = M3 survival meters (vitals per player); 6 = M3.1 crafting (flaws, stages, skills); 7 = M4 fire (fire entities, dead fallen logs); 8 = M4 firewood (woodpiles; wood seasons only in a woodpile)
 const QUICKSAVE := "user://saves/quicksave.sav"
 const AUTOSAVE := "user://saves/autosave.sav"
 
@@ -33,12 +33,13 @@ static func save_game(path: String, world: VoxelWorld, entities: EntityManager,
 static func snapshot(world: VoxelWorld, entities: EntityManager, authority: GameAuthority,
 		clock: GameClock) -> Dictionary:
 	var chunks := {}
-	for c in world.chunks:
+	for c in world.chunks.values():
 		if c.modified:
 			chunks[c.coord] = c.to_save()
 	return {
 		"version": VERSION,
 		"seed": world.world_seed,
+		"span": [world.min_chunks.x, world.min_chunks.z, world.size_chunks.x, world.size_chunks.z],
 		"hours": clock.hours,
 		"chunks": chunks,
 		"entities": GeneratedEntities.to_save(world, entities),
@@ -69,12 +70,25 @@ static func apply_snapshot(data, world: VoxelWorld, entities: EntityManager,
 	if typeof(data) != TYPE_DICTIONARY or int(data.get("version", 0)) != VERSION:
 		return {"ok": false, "error": "Save is from an incompatible version."}
 	var saved: Dictionary = data["chunks"]
-	if int(data["seed"]) != world.world_seed:
+	# The map's span (world generation phase 2): the save's, before the world
+	# is made again from its seed.
+	var sp: Array = data.get("span", [])
+	var span_changed := false
+	if sp.size() == 4:
+		var lo := Vector3i(int(sp[0]), 0, int(sp[1]))
+		var hi := Vector3i(int(sp[2]), world.size_chunks.y, int(sp[3]))
+		if lo != world.min_chunks or hi != world.size_chunks:
+			world.min_chunks = lo
+			world.size_chunks = hi
+			world.min_blocks = lo * VoxelDefs.CHUNK
+			world.size_blocks = hi * VoxelDefs.CHUNK
+			span_changed = true
+	if int(data["seed"]) != world.world_seed or span_changed:
 		world.generate(int(data["seed"]))
 	else:
 		# Rebuild only columns that are edited now or in the save.
 		var cols := {}
-		for c in world.chunks:
+		for c in world.chunks.values():
 			if c.modified:
 				cols[Vector2i(c.coord.x, c.coord.z)] = true
 		for cc in saved:

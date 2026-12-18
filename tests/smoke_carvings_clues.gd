@@ -68,9 +68,9 @@ static func run(t) -> void:
 	var spot_wet := Vector3.ZERO
 	var spot_dry := Vector3.ZERO
 	var sx := w.size_blocks.x
-	for i in range(0, w.water_dist.size(), 97):
-		var wd := w.water_dist[i]
+	for i in range(0, sx * w.size_blocks.z, 97):
 		var x := i % sx
+		var wd := w.wdist(x, i / sx)
 		var z := i / sx
 		var g := Vector3(x + 0.5, float(w.surface_block_y(x, z) + 1), z + 0.5)
 		if wet < 0 and wd > 0.5 and wd <= 2.0:

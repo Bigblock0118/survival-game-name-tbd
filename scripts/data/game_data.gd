@@ -43,7 +43,7 @@ const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"
 const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage", "water", "shelter"]
 const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush", "stitch", "flake", "shoot", "till", "hew"]
 const CRAFT_TOOLS := ["", "knap", "carve", "chop", "drive", "scrape", "brush", "stitch", "flake", "hew"]
-const RECIPE_KINDS := ["pattern", "steps", "repair", "weave"]
+const RECIPE_KINDS := ["pattern", "steps", "repair", "weave", "coil"]
 
 const META := "survival_game_data"
 
@@ -1148,7 +1148,9 @@ static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors:
 			errors.append("%s: part source '%s' is neither input nor an item the recipe uses" % [w, src])
 	if r["kind"] == "weave":
 		errors.append_array(Weaving.validate(w, r))
-	if r["kind"] != "pattern" and r["kind"] != "weave" and not r.has("stages") and int(r.get("hits", 0)) < 1:
+	if r["kind"] == "coil":
+		errors.append_array(Coiling.validate(w, r))
+	if r["kind"] != "pattern" and r["kind"] != "weave" and r["kind"] != "coil" and not r.has("stages") and int(r.get("hits", 0)) < 1:
 		errors.append("%s: steps and repair recipes need hits >= 1" % w)
 	for k in r.get("also", {}):
 		if not (db["items"] as Dictionary).has(k) or int(r["also"][k]) < 1:
@@ -1398,6 +1400,7 @@ const CLIMATE_KEYS := {
 	"effects": ["rain_wet_per_hour", "rain_wet_cap", "snow_wet_mult", "treated_rain_shed", "wind_chill_c", "shelter_wind", "fire_out_h", "small_fire_out_h", "fire_dry_per_hour", "light_out_intensity", "rain_dry_stop"],
 	"plants": ["growth", "months"],
 	"shelter": ["even_share", "bonus_full_below_c", "bonus_none_above_c"],
+	"regions": ["bands"],
 }
 const SEASON_IDS := ["spring", "summer", "autumn", "winter"]
 
@@ -1433,6 +1436,14 @@ static func _validate_climate(db: Dictionary, errors: Array[String]) -> void:
 		for st in ms:
 			if (ms[st] as Array).size() != 2:
 				errors.append("plants.json %s months: '%s' must be [first month, last month]" % [sid, st])
+	var last_min := -INF
+	for b in cl["regions"]["bands"]:
+		if not (b is Dictionary and (b as Dictionary).has("min_deg") and (b as Dictionary).has("name")):
+			errors.append("climate.json regions: each band needs min_deg and name")
+		elif float(b["min_deg"]) <= last_min:
+			errors.append("climate.json regions: bands must rise in min_deg")
+		else:
+			last_min = float(b["min_deg"])
 	for cls in cl["effects"]["shelter_wind"]:
 		var v := float(cl["effects"]["shelter_wind"][cls])
 		if v < 0.0 or v > 1.0:

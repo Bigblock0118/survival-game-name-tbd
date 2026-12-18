@@ -63,7 +63,16 @@ static func run(t, site: Vector3i) -> void:
 	t.check(absf(first_lo - float(sv["night_min_c"])) < 1.0 and absf(first_hi - float(sv["day_max_c"])) < 1.0,
 		"the first day's clear-sky range (%s to %s) matches early spring from before seasons" % [Units.temp(first_lo), Units.temp(first_hi)])
 	t.check(Climate.air_c(mid_winter, 10.0) < Climate.air_c(mid_winter) - 5.0 and Climate.air_c(mid_summer, 10.0) < Climate.air_c(mid_summer), "the latitude hook: further north is colder, most of all in winter")
-	t.check(Climate.latitude_at(w, Vector3(10, 60, 10)) == 0.0, "latitude is 0 everywhere until latitude climates exist")
+	var lat_n := Climate.latitude_at(w, Vector3(10, 60, 512.0 - 2000.0))
+	t.check(absf(Climate.latitude_at(w, Vector3(10, 60, 512))) < 0.01 and lat_n > 9.0 and lat_n < 11.0
+		and Climate.latitude_at(w, Vector3(10, 60, 512.0 - 20000.0)) <= 25.01 and Climate.latitude_at(w, Vector3(10, 60, 9000)) < -5.0,
+		"latitude comes from world generation: 0 in the first map's middle, about 5 degrees a km north, held far out (%.1f at 2 km)" % lat_n)
+	t.check(Surroundings.region_name(0.0) == "Temperate lowlands" and Surroundings.region_name(24.0) == "Far north" and Surroundings.region_name(-20.0) == "Warm south",
+		"the region name follows the latitude")
+	Climate.set_fixed(true)
+	var lat_fixed := Climate.latitude_at(w, Vector3(10, 60, 512.0 - 2000.0))
+	Climate.set_fixed(false)
+	t.check(lat_fixed == 0.0, "a fixed climate (other tests) keeps latitude at 0")
 	t.check(absf(Climate.ground_c(GameClock.START_HOUR) - 6.0) < 0.5 and Climate.ground_c(spring_left + 42.0 * day) > Climate.ground_c(mid_summer)
 		and Climate.ground_c(mid_summer) > Climate.ground_c(GameClock.START_HOUR),
 		"the deep ground is coldest in early spring (%s) and warmest after midsummer: it lags the air" % Units.temp(Climate.ground_c(GameClock.START_HOUR), 0))

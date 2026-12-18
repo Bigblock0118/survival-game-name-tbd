@@ -127,7 +127,11 @@ func _run() -> void:
 	_test_water_world()
 	_test_world_details()
 	load("res://tests/smoke_world_regions.gd").run(self)
+	load("res://tests/smoke_world_fill.gd").run(self)
 	load("res://tests/smoke_quarter_terrain.gd").run(self)
+	load("res://tests/smoke_geology.gd").run(self)
+	load("res://tests/smoke_regions.gd").run(self)
+	load("res://tests/smoke_map_span.gd").run(self)
 	load("res://tests/smoke_streaming.gd").run(self, _find_flat_site(150, 150))
 	_test_save_load(site)
 	_test_block_storage(_find_flat_site(90, 200))
@@ -158,6 +162,7 @@ func _run() -> void:
 	load("res://tests/smoke_craft_look.gd").run(self)
 	load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))
 	load("res://tests/smoke_weather.gd").run(self, _find_flat_site(460, 320))
+	load("res://tests/smoke_pottery.gd").run(self, _find_flat_site(260, 160))
 	report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(site) + Vector3(40, 0, 40), 200)
 	_test_heavy_digging(site)
 	_test_async_remesh(site)
@@ -198,9 +203,16 @@ func _test_generation() -> void:
 	var w2 := VoxelWorld.new()
 	w2.generate(SEED, false)
 	report["gen_single_thread_ms"] = (Time.get_ticks_usec() - t1) / 1000.0
+	# Blocks are filled per column on demand (world generation phase 2): fill
+	# both whole, on all threads and on one, to compare them.
+	var t2 := Time.get_ticks_usec()
+	world.fill_all(true)
+	report["fill_threaded_ms"] = (Time.get_ticks_usec() - t2) / 1000.0
+	w2.fill_all(false)
 	var same := true
-	for i in world.chunks.size():
-		if world.chunks[i].blocks != w2.chunks[i].blocks:
+	same = world.chunks.size() == w2.chunks.size()
+	for k in world.chunks:
+		if not w2.chunks.has(k) or world.chunks[k].blocks != w2.chunks[k].blocks:
 			same = false
 			break
 	check(same, "threaded and single-thread generation are identical (deterministic)")
@@ -208,7 +220,7 @@ func _test_generation() -> void:
 	var counts := {}
 	for m in VoxelDefs.BUILTIN.size():
 		counts[VoxelDefs.material_name(m)] = 0
-	for c in world.chunks:
+	for c in world.chunks.values():
 		for m in VoxelDefs.BUILTIN.size():
 			counts[VoxelDefs.material_name(m)] += c.blocks.count(m)
 	report["block_counts"] = counts
@@ -258,7 +270,7 @@ func _test_world_layout() -> void:
 	var w := world.size_blocks.x
 	for z in range(0, world.size_blocks.z, 2):
 		for x in range(0, w, 2):
-			var h: int = world.heightmap[x + z * w]
+			var h: int = world.gen_height(x, z)
 			hmax = maxi(hmax, h)
 			hmin = mini(hmin, h)
 			if world.get_block(x, h + 1, z) != VoxelDefs.WATER:
@@ -290,12 +302,16 @@ func _test_world_layout() -> void:
 	check(conifers > trees / 5 and conifers < trees, "pine and spruce on the hills, oak and birch below (%d of %d trees)" % [conifers, trees])
 	var ids_ok := true
 	for k in world.generated_entities.size():
-		if int(world.generated_entities[k]["id"]) != k + 1 or is_same(entities.get_entity(k + 1), world.generated_entities[k]):
+		var gid := int(world.generated_entities[k]["id"])
+		var gp: Vector3 = world.generated_entities[k]["pos"]
+		# Camp entities may sit a little off their column; the rest are in it.
+		if not GeneratedEntities.is_generated_id(gid) or entities.get_entity(gid).is_empty() \
+				or is_same(entities.get_entity(gid), world.generated_entities[k]):
 			ids_ok = false
 			break
-	check(ids_ok, "generated entities keep ids 1..N, and the manager holds copies")
+	check(ids_ok, "generated entities have ids from their chunk column, and the manager holds copies")
 	var sv := GeneratedEntities.to_save(world, entities)
-	check((sv["list"] as Array).is_empty() and (sv["removed"] as PackedInt32Array).is_empty(), "an untouched world saves no generated entities")
+	check((sv["list"] as Array).is_empty() and (sv["removed"] as PackedInt64Array).is_empty(), "an untouched world saves no generated entities")
 
 
 func _test_meshing() -> void:
@@ -708,6 +724,35 @@ func _find_flat_site(x0 := 100, z0 := 100) -> Vector3i:
 			if clear:
 				return Vector3i(x, y, z)
 	return Vector3i(-1, -1, -1)
+
+
+## Like _find_flat_site, the nearest such site within max_m of p (or none).
+func _find_flat_site_near(p: Vector3, max_m: float) -> Vector3i:
+	var best := Vector3i(-1, -1, -1)
+	var best_d := max_m
+	var m := int(max_m)
+	for z in range(int(p.z) - m, int(p.z) + m):
+		for x in range(int(p.x) - m, int(p.x) + m):
+			var d := Vector2(x + 2.5, z + 0.5).distance_to(Vector2(p.x, p.z))
+			if d >= best_d or d < 4.0:
+				continue
+			var y := world.surface_block_y(x, z)
+			var ok := true
+			for dx in range(-1, 6):
+				for dz in range(-1, 3):
+					if ok and (world.surface_block_y(x + dx, z + dz) != y or world.get_block(x + dx, y, z + dz) != VoxelDefs.GRASS):
+						ok = false
+			if not ok:
+				continue
+			var c := Vector3(x + 2.5, y + 1, z + 0.5)
+			var clear := true
+			for a in entities.colliders_near(c):
+				if (a as AABB).grow(4.0).has_point(c):
+					clear = false
+			if clear:
+				best = Vector3i(x, y, z)
+				best_d = d
+	return best
 
 
 ## The player's speed factor without the ground underfoot (trails, tall grass).
@@ -1238,7 +1283,7 @@ func _test_swimming() -> void:
 			var top := _water_top(x, z)
 			if top < 0 or top - world.surface_block_y(x, z) < 3:
 				continue
-			var f: Vector2 = world.water_flow[x + z * w]
+			var f: Vector2 = world.flow_at(x, z)
 			if river.x < 0 and f.length() > 0.5:
 				river = Vector3i(x, top, z)
 			elif pond.x < 0 and f == Vector2.ZERO:
@@ -1246,14 +1291,14 @@ func _test_swimming() -> void:
 	check(river.x >= 0 and pond.x >= 0, "found deep river water %s and a deep pond %s" % [river, pond])
 	if river.x < 0 or pond.x < 0:
 		return
-	var rf: Vector2 = world.water_flow[river.x + river.z * w]
+	var rf: Vector2 = world.flow_at(river.x, river.z)
 	check(rf.y > 0.3, "the river runs south, downhill (%s m/s)" % str(rf))
 	var dry := _find_flat_site(60, 60)
-	check(world.water_flow[dry.x + dry.z * w] == Vector2.ZERO, "dry ground has no current")
+	check(world.flow_at(dry.x, dry.z) == Vector2.ZERO, "dry ground has no current")
 	var stream_ok := false
 	for x in range(2, w - 2):
 		for z in range(0, world.size_blocks.z, 4):
-			var f: Vector2 = world.water_flow[x + z * w]
+			var f: Vector2 = world.flow_at(x, z)
 			if f.length() > 0.2 and absf(f.x) > absf(f.y) * 2.0:
 				stream_ok = true
 				break
@@ -1325,10 +1370,10 @@ func _test_world_details() -> void:
 		# Only across this ford's river (a 1024 m map has a river per region column).
 		var fx: int = ford_x[fi]
 		for x in range(maxi(1, fx - 14), mini(w - 1, fx + 15)):
-			if world.water_flow[x + z * w].length() < 0.05:
+			if world.flow_at(x, z).length() < 0.05:
 				var h := world.surface_block_y(x, z)
 				if world.get_block(x, h, z) == VoxelDefs.GRAVEL and world.get_block(x, h + 1, z) == VoxelDefs.AIR \
-						and world.water_dist[x + z * w] <= 4.0:
+						and world.wdist(x, z) <= 4.0:
 					bars += 1
 				continue
 			var top := _water_top(x, z)
@@ -1370,12 +1415,11 @@ func _test_world_details() -> void:
 		if e["type"] != "plant":
 			continue
 		var p: Vector3 = e["pos"]
-		var i := int(floor(p.x)) + int(floor(p.z)) * w
 		if marsh.has(e["species"]):
 			marsh[e["species"]] += 1
-			if world.water_dist[i] > WorldGenerator.MARSH_M + WorldGenerator.STREAM_HALF_WIDTH + 1.5:
+			if world.wdist(int(floor(p.x)), int(floor(p.z))) > WorldGenerator.MARSH_M + WorldGenerator.STREAM_HALF_WIDTH + 1.5:
 				far += 1
-		elif e["species"] == "cattail" and world.water_flow[i] == Vector2.ZERO:
+		elif e["species"] == "cattail" and world.flow_at(int(floor(p.x)), int(floor(p.z))) == Vector2.ZERO:
 			pond_cattails += 1
 	check(int(marsh["reeds"]) >= 10 and int(marsh["rushes"]) >= 10 and int(marsh["sphagnum"]) >= 10,
 		"marsh plants ring the ponds %s" % str(marsh))
@@ -1400,7 +1444,7 @@ func _test_world_details() -> void:
 		for x in range(8, w2 - 8, 3):
 			if _water_top(x, z) < 0:
 				continue
-			if world.water_flow[x + z * w2].length() > 0.3 and river_col.x < 0:
+			if world.flow_at(x, z).length() > 0.3 and river_col.x < 0:
 				river_col = Vector2i(x, z)
 			elif pond_col.x < 0 and UnsafeWater.is_unsafe(world, x, z):
 				pond_col = Vector2i(x, z)
@@ -1447,7 +1491,7 @@ func _test_water_world() -> void:
 	for z in range(40, world.size_blocks.z - 40, 2):
 		for x in range(20, w - 20, 2):
 			var top := _water_top(x, z)
-			if top < 0 or world.water_flow[x + z * w] != Vector2.ZERO:
+			if top < 0 or world.flow_at(x, z) != Vector2.ZERO:
 				continue
 			for d in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
 				var dv: Vector3i = d
@@ -1487,7 +1531,7 @@ func _test_water_world() -> void:
 		var sd := authority.to_save()
 		check(sd.has("flow") and sd.has("floated_until"), "pending water flow is saved")
 		# Natural air over lower water (a fall) never fills: only opened ground does.
-		var h0: int = world.heightmap[edge.x + edge.z * w]
+		var h0: int = world.gen_height(edge.x, edge.z)
 		check(not WaterFlow.feeds(world, Vector3i(edge.x, edge.y + 1, edge.z)) and h0 < edge.y,
 			"air over natural water never fills")
 	# Breath and drowning.
@@ -1531,7 +1575,7 @@ func _test_water_world() -> void:
 	for z in range(60, world.size_blocks.z - 60, 3):
 		for x in range(20, w - 20, 1):
 			var top := _water_top(x, z)
-			if top >= 0 and top - world.surface_block_y(x, z) >= 2 and world.water_flow[x + z * w].length() > 0.5:
+			if top >= 0 and top - world.surface_block_y(x, z) >= 2 and world.flow_at(x, z).length() > 0.5:
 				river = Vector3i(x, top, z)
 				break
 		if river.x >= 0:
@@ -1632,7 +1676,7 @@ func _test_save_load(site: Vector3i) -> void:
 	var work_before := var_to_str(authority.work)
 	var hours_before := clock.hours
 	var modified_before := 0
-	for c in world.chunks:
+	for c in world.chunks.values():
 		if c.modified:
 			modified_before += 1
 	var r := SaveSystem.save_game(path, world, entities, authority, clock, {"pos": Vector3.ZERO})
@@ -1647,7 +1691,7 @@ func _test_save_load(site: Vector3i) -> void:
 	var gsv := GeneratedEntities.to_save(world, entities)
 	check((gsv["list"] as Array).size() < world.generated_entities.size() / 10,
 		"the save keeps only changed generated entities (%d of %d)" % [(gsv["list"] as Array).size(), world.generated_entities.size()])
-	check((gsv["removed"] as PackedInt32Array).size() >= 1, "a removed generated tree is saved as removed")
+	check((gsv["removed"] as PackedInt64Array).size() >= 1, "a removed generated tree is saved as removed")
 	var l := SaveSystem.load_game(path, world, entities, authority, clock)
 	check(l["ok"], "loaded")
 	report["load_ms"] = l.get("ms", -1)
@@ -1658,15 +1702,17 @@ func _test_save_load(site: Vector3i) -> void:
 	check(var_to_str(authority.work) == work_before, "cell damage and cut progress restored")
 	check(is_equal_approx(clock.hours, hours_before), "clock restored")
 	var modified_after := 0
-	for c in world.chunks:
+	for c in world.chunks.values():
 		if c.modified:
 			modified_after += 1
 	check(modified_after == modified_before, "same set of edited chunks (%d)" % modified_after)
 	var fresh := VoxelWorld.new()
 	fresh.generate(SEED, true)
+	fresh.fill_all()
+	world.fill_all()
 	var mismatch := 0
-	for i in world.chunks.size():
-		if not world.chunks[i].modified and world.chunks[i].blocks != fresh.chunks[i].blocks:
+	for k in world.chunks:
+		if not world.chunks[k].modified and world.chunks[k].blocks != fresh.chunks[k].blocks:
 			mismatch += 1
 	check(mismatch == 0, "every unedited chunk matches a fresh generation")
 	fresh.free()
@@ -1708,7 +1754,7 @@ func _test_block_storage(site: Vector3i) -> void:
 	# Uniform chunks share one array; an edit copies it first.
 	var shared := 0
 	var air_chunks: Array[ChunkData] = []
-	for c in world.chunks:
+	for c in world.chunks.values():
 		if c.blocks_shared:
 			shared += 1
 			if c.state_at(0) == VoxelDefs.AIR and air_chunks.size() < 2:
@@ -2243,7 +2289,7 @@ func _test_heavy_digging(site: Vector3i) -> void:
 	report["stress_edits"] = edits
 	report["stress_edit_apply_ms"] = (Time.get_ticks_usec() - t0) / 1000.0
 	var subdiv := 0
-	for c in world.chunks:
+	for c in world.chunks.values():
 		subdiv += c.micro.size()
 	report["stress_subdivided_blocks"] = subdiv
 	report["stress_remesh"] = renderer.build_all_now()
@@ -2833,7 +2879,7 @@ func _test_m2_gathering() -> void:
 		tick(5000)
 		r = authority.request_swing(1, {"kind": "entity", "id": lg["id"]})
 	authority.feedback.disconnect(cut_listen)
-	check(r.get("completed", false) and authority.count_item(1, "billet") == 1, "%d axe swings cut raw timber off the log" % need)
+	check(r.get("completed", false) and authority.count_item(1, "billet") == Gathering.buck_pieces(lg), "%d axe swings cut raw timber off the log (%d pieces)" % [need, Gathering.buck_pieces(lg)])
 	check(_approx(float(lg["length"]), len0 - 0.5, 0.01), "the log is 0.5 m shorter")
 	var bil = Inventory.get_slot(authority.inventory(1), _addr_of("billet"))
 	check(bil != null and bil["state"]["parts"][0]["material"] == lg["species"], "the raw timber is the log's species")
@@ -6544,8 +6590,17 @@ func _test_beekeeping(wild: Dictionary) -> void:
 	var saved_hours := clock.hours
 	check(GameData.recipe("log_hive").get("output", "") == "log_hive" and GameData.recipe("bark_hive").get("output", "") == "bark_hive", "log and bark hives are craftable")
 	_clear_inv()
-	var wp := wild["pos"] as Vector3
-	var site := _find_flat_site(int(wp.x) + 6, int(wp.z))
+	# Flat ground within swarm range of a wild bee tree (this one, or another
+	# with bees if none is near it).
+	var trees: Array = [wild]
+	for t in entities.of_type("tree"):
+		if trees.size() < 12 and not is_same(t, wild) and Bees.has_hive(t) and Bees.bees_in(authority, t):
+			trees.append(t)
+	var site := Vector3i(-1, -1, -1)
+	for t in trees:
+		site = _find_flat_site_near(t["pos"] as Vector3, float(Bees.cfg()["swarm_range_m"]) - 5.0)
+		if site != Vector3i(-1, -1, -1):
+			break
 	check(site != Vector3i(-1, -1, -1), "found ground for a hive near the bee tree")
 	if site == Vector3i(-1, -1, -1):
 		clock.hours = saved_hours
@@ -6784,12 +6839,17 @@ func _test_m41_coppice() -> void:
 	var maxd := 0.0
 	for e in wl:
 		var p: Vector3 = e["pos"]
-		var wd: float = world.water_dist[floori(p.x) + floori(p.z) * world.size_blocks.x]
+		var wd: float = world.wdist(floori(p.x), floori(p.z))
 		maxd = maxf(maxd, wd)
 		if wd > 6.5:
 			ok_bank = false
 	check(ok_bank, "willow grows only near water (furthest %s)" % Units.length(maxd))
+	# A grown stand (about a fifth of generated stands start young).
 	var e: Dictionary = hz[0]
+	for h in hz:
+		if PlantGrowth.ready(h, clock.hours):
+			e = h
+			break
 	var id := int(e["id"])
 	var saved_pos: Vector3 = authority.players[1]["pos"]
 	_put_player((e["pos"] as Vector3) + Vector3(1, 0, 0))
@@ -6919,7 +6979,7 @@ func _test_bee_tie_ins(hive: Dictionary) -> void:
 	# Pollination: a dandelion patch near a colony grows back sooner.
 	var dand: Dictionary = {}
 	for p in entities.of_type("plant"):
-		if p["species"] == "dandelion" and not Gathering.plant_picked(p):
+		if p["species"] == "dandelion" and not Gathering.plant_picked(p) and PlantGrowth.ready(p, clock.hours):
 			dand = p
 			break
 	check(not dand.is_empty(), "found a dandelion patch")
@@ -6927,6 +6987,7 @@ func _test_bee_tie_ins(hive: Dictionary) -> void:
 		var saved_pos: Vector3 = hive["pos"]
 		var saved_bees: bool = hive["bees"]
 		hive["pos"] = (dand["pos"] as Vector3) + Vector3(2, 0, 0)
+		entities.moved(int(hive["id"]))   # keep the spatial index right
 		hive["bees"] = true
 		check(Bees.pollinated(authority, dand), "a colony near a flowering patch pollinates it")
 		_stand((dand["pos"] as Vector3) + Vector3(0.6, 0.3, 0))
@@ -6939,6 +7000,7 @@ func _test_bee_tie_ins(hive: Dictionary) -> void:
 		regrown.erase("picked_h")
 		check(PlantGrowth.ready(regrown, back_h), "a pollinated patch is grown and gatherable once its shorter regrow time has passed")
 		hive["pos"] = saved_pos
+		entities.moved(int(hive["id"]))
 		hive["bees"] = saved_bees
 		dand.erase("picked_h")
 		dand.erase("regrow_mult")
@@ -7271,7 +7333,7 @@ func _test_answered_trails(gs: Vector3i) -> void:
 	for k in authority.trails["wear"]:
 		if Trails.wear_at(authority, k) >= bare_w:
 			trail_cols += 1
-			if world.water_dist[k.x + k.y * world.size_blocks.x] <= 4.0:
+			if world.wdist(k.x, k.y) <= 4.0:
 				at_bank += 1
 	check(trail_cols > 200 and at_bank > 5, "game trails of bare earth run down to the water (%d columns, %d at the bank)" % [trail_cols, at_bank])
 	var again := Trails.seed_game_trails(authority)
@@ -7280,7 +7342,7 @@ func _test_answered_trails(gs: Vector3i) -> void:
 	var hare := Animals.make("hare", Vector3.ZERO)
 	var spot := Vector3.INF
 	for k in authority.trails["wear"]:
-		var wd := world.water_dist[k.x + k.y * world.size_blocks.x]
+		var wd := world.wdist(k.x, k.y)
 		if wd > 12.0 and wd < 20.0:
 			var p = Animals.land_spot(authority, k.x + 0.5, k.y + 0.5, float(world.surface_block_y(k.x, k.y) + 1))
 			if p != null:
@@ -9078,7 +9140,7 @@ func _test_answered_world() -> void:
 			by[g][1] += float(t["drainage"])
 			by[g][2] += 1
 			if str(g) == "grass":
-				var wd := world.water_dist[x + z * w]
+				var wd := world.wdist(x, z)
 				var acc: Array = damp_m if wd < 6.0 else (dry_m if wd > 40.0 else [])
 				if not acc.is_empty():
 					acc[0] += float(t["moisture"])
@@ -9099,23 +9161,22 @@ func _test_answered_world() -> void:
 func _test_answered_grass() -> void:
 	print("-- answered questions: grass overuse, cutting tools, light and water")
 	# Q24: thinner under generated tree crowns, thicker on open damp ground.
-	var cv := TallGrass.canopy(world)
 	var shaded := [0.0, 0]
 	var damp := [0.0, 0]
 	var dry := [0.0, 0]
 	var w := world.size_blocks.x
 	for z in range(0, world.size_blocks.z, 3):
 		for x in range(0, w, 3):
-			var i := x + z * w
+			var cv := TallGrass.canopy_at(world, x, z)
 			var d := TallGrass.site_density(world, x, z)
 			var base := TallGrass.local_density(world.world_seed, x, z)
-			if cv[i] > 200:
+			if cv > 200:
 				shaded[0] += d - base
 				shaded[1] += 1
-			elif cv[i] == 0 and world.water_dist[i] < 6.0:
+			elif cv == 0 and world.wdist(x, z) < 6.0:
 				damp[0] += d - base
 				damp[1] += 1
-			elif cv[i] == 0 and world.water_dist[i] > 30.0:
+			elif cv == 0 and world.wdist(x, z) > 30.0:
 				dry[0] += d - base
 				dry[1] += 1
 	check(shaded[1] > 50 and shaded[0] / shaded[1] < -0.3, "tall grass is much thinner under tree crowns (%.2f over %d columns)" % [shaded[0] / maxf(1, shaded[1]), shaded[1]])
