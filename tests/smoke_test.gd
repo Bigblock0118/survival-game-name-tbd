@@ -292,11 +292,13 @@ func _steps() -> Array:
 		["smoke_animal_look", func() -> void: load("res://tests/smoke_animal_look.gd").run(self)],
 		["smoke_playtest_fixes", func() -> void: load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))],
 		["smoke_weather", func() -> void: load("res://tests/smoke_weather.gd").run(self, _find_flat_site(460, 320))],
+		["smoke_wind", func() -> void: load("res://tests/smoke_wind.gd").run(self, _find_flat_site(460, 320))],
 		["smoke_winter", func() -> void: load("res://tests/smoke_winter.gd").run(self, _find_flat_site(460, 320))],
 		["smoke_pottery", func() -> void: load("res://tests/smoke_pottery.gd").run(self, _find_flat_site(260, 160))],
 		["smoke_copper_charcoal", func() -> void: load("res://tests/smoke_copper_charcoal.gd").run(self, _find_flat_site(300, 120))],
 		["smoke_water_carriers", func() -> void: load("res://tests/smoke_water_carriers.gd").run(self, _find_flat_site(340, 160))],
 		["smoke_sap", func() -> void: load("res://tests/smoke_sap.gd").run(self, _find_flat_site(150, 200))],
+		["smoke_liquids_paint", func() -> void: load("res://tests/smoke_liquids_paint.gd").run(self, _find_flat_site(180, 230))],
 		["remesh_typical_chunk_ms", func() -> void: report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(main_site) + Vector3(40, 0, 40), 200)],
 		["test_heavy_digging", func() -> void: _test_heavy_digging(main_site)],
 		["test_async_remesh", func() -> void: _test_async_remesh(main_site)],
@@ -312,6 +314,7 @@ func _steps() -> Array:
 		["smoke_options_sound", func() -> void: load("res://tests/smoke_options_sound.gd").run(self)],
 		["smoke_world_lighting", func() -> void: load("res://tests/smoke_world_lighting.gd").run(self)],
 		["smoke_motions", func() -> void: load("res://tests/smoke_motions.gd").run(self)],
+		["smoke_motion_pack", func() -> void: load("res://tests/smoke_motion_pack.gd").run(self)],
 		["smoke_review_fixes", func() -> void: load("res://tests/smoke_review_fixes.gd").run(self)],
 		["smoke_player_look", func() -> void: load("res://tests/smoke_player_look.gd").run(self)],
 	]
@@ -3536,6 +3539,8 @@ func _test_tall_grass(site: Vector3i) -> void:
 	var grass_cols := 0
 	var stands := 0
 	var wrong := 0
+	var expected := 0.0
+	var open_share := 0.0
 	for z in range(0, 256, 3):
 		for x in range(0, 256, 3):
 			var y := world.surface_block_y(x, z)
@@ -3543,14 +3548,22 @@ func _test_tall_grass(site: Vector3i) -> void:
 			var sy := TallGrass.stand_y(world, x, z)
 			if top == VoxelDefs.GRASS and world.get_block(x, y + 1, z) == VoxelDefs.AIR:
 				grass_cols += 1
+				expected += TallGrass.site_density(world, x, z)
+				open_share += TallGrass.local_density(world.world_seed, x, z)
 				if sy >= 0:
 					stands += 1
 			elif sy >= 0:
 				wrong += 1
 	var share := float(stands) / maxf(1.0, float(grass_cols))
+	expected /= maxf(1.0, float(grass_cols))
+	open_share /= maxf(1.0, float(grass_cols))
 	report["tall_grass_share"] = share
 	check(wrong == 0, "tall grass grows only on exposed grass blocks")
-	check(absf(share - float(TallGrass.cfg()["density"])) < 0.1, "about the density share of grass blocks carry tall grass (%.2f)" % share)
+	# The swaths and clumps swing the share far either way and are clamped,
+	# so the mean sits a little under the "density" setting (Kyle, question
+	# 460: about 70% of grass blocks), and tree shade thins it further here.
+	check(absf(open_share - float(TallGrass.cfg()["density"])) < 0.1, "about the density share of open grass blocks grows tall grass (%.2f)" % open_share)
+	check(absf(share - expected) < 0.05, "the share of grass blocks with tall grass follows the site density, shade and water included (%.2f, expected %.2f)" % [share, expected])
 	var b := Vector3i(-1, -1, -1)
 	for dz in range(0, 3):
 		for dx in range(0, 6):

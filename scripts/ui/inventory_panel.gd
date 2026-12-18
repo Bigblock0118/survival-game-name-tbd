@@ -37,6 +37,7 @@ var _store_grid: GridContainer
 var _store_item := ""
 var _take: Button
 var _hitch: Button
+var _cut: Button
 var _you: EquipmentView
 ## Weather, temperature, date, season, region and structure status
 ## (Surroundings; Block's shelter decisions, "Player feedback").
@@ -138,6 +139,12 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_hitch.focus_mode = Control.FOCUS_NONE
 	_hitch.pressed.connect(_on_hitch)
 	store_head.add_child(_hitch)
+	_cut = Button.new()
+	_cut.text = "Cut loose"
+	_cut.tooltip_text = "Cut the lashed log loose: it rolls off beside the hauler."
+	_cut.focus_mode = Control.FOCUS_NONE
+	_cut.pressed.connect(_on_cut_loose)
+	store_head.add_child(_cut)
 	_store_grid = GridContainer.new()
 	_store_grid.add_theme_constant_override("h_separation", 4)
 	_store_grid.add_theme_constant_override("v_separation", 4)
@@ -267,6 +274,11 @@ func _on_hitch() -> void:
 	refresh()
 
 
+func _on_cut_loose() -> void:
+	authority.request_cut_loose(pid)
+	refresh()
+
+
 func _on_take_up() -> void:
 	authority.request_store_take_up(pid)
 	refresh()
@@ -297,6 +309,7 @@ func refresh() -> void:
 	_pouch_title.visible = pn > 0
 	_pouch_grid.visible = pn > 0
 	_you.refresh(inv, authority.body_of(pid), EquipmentView.totals_text(authority.vitals(pid), Inventory.worn_stacks(inv)))
+	_you.set_wet(WetLook.share(authority.vitals(pid)))
 	refresh_surroundings()
 	var sel := Inventory.selected_addr(inv)
 	for addr in _slots:
@@ -331,6 +344,7 @@ func _refresh_store(inv: Dictionary) -> void:
 		_take.text = "Take up the lining" if Storage.is_pit(e) else "Pick it up"
 		_hitch.visible = Haulers.is_hauler(e)
 		_hitch.text = "Unhitch" if int(e.get("hitched", -1)) == pid else "Hitch up"
+		_cut.visible = Haulers.is_hauler(e) and e.has("log")
 
 
 func _on_dropped(from: String, to: String, count: int) -> void:

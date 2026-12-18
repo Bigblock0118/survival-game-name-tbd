@@ -30,6 +30,7 @@ const FORWARDED := {
 	"request_store_close": [],
 	"request_store_take_up": [],
 	"request_hitch": [],
+	"request_cut_loose": [],
 	"request_craft_choose": [TYPE_INT, TYPE_STRING],
 	"request_craft_orient": [TYPE_INT, TYPE_STRING],
 	"request_craft_strike": [TYPE_INT, TYPE_INT],
@@ -43,6 +44,7 @@ const FORWARDED := {
 	"debug_give_stack": [TYPE_DICTIONARY],
 	"debug_skip_hours": [TYPE_FLOAT],
 	"debug_refill": [],
+	"debug_set_weather": [TYPE_STRING],
 }
 
 ## Callable(method: String, args: Array): sends a call to the host.
@@ -181,6 +183,10 @@ func request_hitch(_pid: int) -> Dictionary:
 	return _send("request_hitch", [])
 
 
+func request_cut_loose(_pid: int) -> Dictionary:
+	return _send("request_cut_loose", [])
+
+
 func request_store_take_up(_pid: int) -> Dictionary:
 	return _send("request_store_take_up", [])
 
@@ -236,3 +242,7 @@ func debug_skip_hours(_pid: int, h: float) -> void:
 
 func debug_refill(_pid: int) -> void:
 	_send("debug_refill", [])
+
+
+func debug_set_weather(_pid: int, kind: String) -> void:
+	_send("debug_set_weather", [kind])

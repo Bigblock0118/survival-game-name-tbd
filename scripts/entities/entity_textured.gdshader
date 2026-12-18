@@ -12,6 +12,13 @@ shader_type spatial;
 render_mode cull_disabled;
 
 uniform sampler2DArray textures : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+// Wind (WeatherView sets these every frame from Wind; see project.godot
+// [shader_globals]): plant sprites and leaf cards (mode 1) lean downwind
+// with their height above the instance origin and flutter.
+global uniform vec2 wind_dir;
+global uniform float wind_strength;
+global uniform float wind_gust;
+global uniform float rain_wet;
 // Undoes the node's own movement for the bark wrap, so the bark of a tree
 // going over (EntityViews._step_falls) stays put on it.
 uniform mat4 anchor = mat4(1.0);
@@ -24,6 +31,13 @@ varying flat float stem_tiles;
 varying vec3 around;
 varying vec3 obj;
 varying vec3 obj_n;
+// A trunk that changes bark part way up (TreeModels.blend_bark): the upper
+// bark's layer (-1 for none), the band's half height and the upper bark's
+// brightness, and the vertex's height above the middle of the band.
+varying flat float up_layer;
+varying flat float up_half;
+varying flat float up_bright;
+varying float up_rel;
 
 void vertex() {
 	layer = INSTANCE_CUSTOM.r;
@@ -32,12 +46,32 @@ void vertex() {
 	obj = VERTEX * 4.0;
 	obj_n = NORMAL;
 	stem_tiles = 0.0;
+	up_layer = -1.0;
+	up_half = 1.0;
+	up_bright = 1.0;
+	up_rel = 0.0;
 	if (mode > 0.5) {
 		tex_uv = UV;
+		if (mode < 1.5) {
+			vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+			float hh = clamp(wp.y - MODEL_MATRIX[3].y, 0.0, 2.0);
+			float ph = dot(MODEL_MATRIX[3].xz, vec2(0.37, 0.21));
+			float sway = wind_strength * (0.6 + 0.4 * sin(TIME * 1.7 + ph)) + wind_gust * 0.8;
+			float flutter = sin(TIME * 6.0 + ph * 3.0 + wp.x + wp.z) * 0.02 * (wind_strength + 0.15);
+			vec3 disp = vec3(wind_dir.x, 0.0, wind_dir.y) * (sway * 0.12 * hh) + vec3(flutter, 0.0, flutter * 0.7) * hh;
+			mat3 m = mat3(MODEL_MATRIX);
+			VERTEX += vec3(dot(m[0], disp) / dot(m[0], m[0]), dot(m[1], disp) / dot(m[1], m[1]), dot(m[2], disp) / dot(m[2], m[2]));
+		}
 	} else if (INSTANCE_CUSTOM.a > 0.0) {
 		stem_tiles = max(1.0, round(6.2832 * INSTANCE_CUSTOM.a));
 		around = (anchor * MODEL_MATRIX * vec4(VERTEX.x, 0.0, VERTEX.z, 0.0)).xyz;
 		tex_uv = vec2(0.0, -(anchor * MODEL_MATRIX * vec4(VERTEX, 1.0)).y);
+		if (COLOR.r >= 2.0) {
+			up_layer = COLOR.r - 2.0;
+			up_half = max(COLOR.b, 0.01);
+			up_bright = COLOR.a;
+			up_rel = (anchor * MODEL_MATRIX * vec4(VERTEX, 0.0)).y - COLOR.g;
+		}
 	} else {
 		// Cylinder meshes are 1 unit high with radius 1 at the bottom; the
 		// instance scale gives the size in metres.
@@ -71,7 +105,25 @@ void fragment() {
 			vec2 uv2 = vec2(fract(a + 0.5) * stem_tiles, tex_uv.y);
 			vec2 dx = abs(dFdx(uv.x)) < abs(dFdx(uv2.x)) ? dFdx(uv) : dFdx(uv2);
 			vec2 dy = abs(dFdy(uv.x)) < abs(dFdy(uv2.x)) ? dFdy(uv) : dFdy(uv2);
-			ALBEDO = textureGrad(textures, vec3(uv, layer), dx, dy).rgb * bright;
+			vec3 c = textureGrad(textures, vec3(uv, layer), dx, dy).rgb * bright;
+			if (up_layer >= 0.0) {
+				// The plates reach up in uneven tongues: a broad, blurred
+				// read of the lower bark moves the edge up and down round
+				// the trunk, and the raised plates (lighter) hold on longer
+				// than the cracks between them, where the orange shows first.
+				float lum = dot(c / max(bright, 0.01), vec3(0.3, 0.5, 0.2));
+				float ang = a * 6.2832;
+				float tongues = sin(ang * 3.0 + up_half * 17.0) * 0.5
+					+ sin(ang * 7.0 + 1.3 + tex_uv.y * 0.6) * 0.3
+					+ sin(ang * 13.0 + 2.1 - tex_uv.y * 1.7) * 0.2;
+				float edge = up_rel / up_half - tongues * 1.1 - (lum - 0.4) * 1.4;
+				float f = smoothstep(-0.3, 0.3, edge);
+				if (f > 0.0) {
+					vec3 u = textureGrad(textures, vec3(uv, up_layer), dx, dy).rgb * up_bright;
+					c = mix(c, u, f);
+				}
+			}
+			ALBEDO = c;
 		} else {
 			vec4 t = texture(textures, vec3(tex_uv, layer));
 			if (mode > 0.5 && t.a < 0.5) {

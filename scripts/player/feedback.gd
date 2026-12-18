@@ -5,6 +5,8 @@ extends Node3D
 ## synthesised at startup (no audio files). Real art and audio come later.
 
 const RATE := 22050
+## Where the held tool sits under the camera at rest (its pivot's parent).
+const TOOL_ROOT := Vector3(0.34, -0.32, -0.55)
 
 var _sounds := {}
 var _players: Array[AudioStreamPlayer3D] = []
@@ -22,6 +24,7 @@ var _off_id := "-"
 var _motion := ""          # ActionMotions motion playing on the held tool
 var _motion_t := 0.0
 var _motion_len := 0.5
+var _arms_aimed := false  # a baked motion has turned the FpHands forearms
 var _textures: Texture2DArray   # built once, on the first textured held part
 
 
@@ -68,7 +71,7 @@ func setup(camera: Camera3D) -> void:
 		add_child(cp)
 		_particles.append(cp)
 	_tool_root = Node3D.new()
-	_tool_root.position = Vector3(0.34, -0.32, -0.55)
+	_tool_root.position = TOOL_ROOT
 	camera.add_child(_tool_root)
 	_tool_pivot = Node3D.new()
 	_tool_root.add_child(_tool_pivot)
@@ -167,6 +170,13 @@ func set_tool(tool_id: String, hands_look: Array = PlayerModel.SKIN) -> void:
 	_build_tool(tool_id)
 	if show_hands:
 		FpHands.build(_tool_pivot, tool_id, hands_look, _material)
+	_tool_pivot.remove_meta(WetLook.META)   # new meshes: WetLook puts its film back on
+
+
+## Wet hands and tool in first person (WetLook; Block, 2026-12-18), 0-1.
+func set_wet(wet: float) -> void:
+	if _tool_pivot != null:
+		WetLook.apply(_tool_pivot, wet, false)
 
 
 func _build_tool(tool_id: String) -> void:
@@ -321,10 +331,30 @@ func _process(delta: float) -> void:
 		_motion = ""
 		_tool_pivot.position = Vector3.ZERO
 		_tool_pivot.rotation = Vector3.ZERO
+		_aim_arms({})
 		return
 	var fp := ActionMotions.fp_sample(_motion, _motion_t)
 	_tool_pivot.position = fp[0]
 	_tool_pivot.rotation_degrees = fp[1]
+	_aim_arms(ActionMotions.fp_arms(_motion, _motion_t))
+
+
+## Baked motions (the motion pack) reach the forearms to the pack's shoulders
+## apart from the tool: points from the tool root's space into the pivot's.
+## {} puts them back.
+func _aim_arms(arms: Dictionary) -> void:
+	if arms.is_empty() and not _arms_aimed:
+		return
+	_arms_aimed = not arms.is_empty()
+	var hands: Node3D = null
+	for c in _tool_pivot.get_children():
+		if str(c.name).contains("FpHands") and not c.is_queued_for_deletion():
+			hands = c as Node3D
+	var inv := _tool_pivot.transform.affine_inverse()
+	for side in ["r", "l"]:
+		var to = arms.get("arm_" + side)
+		var hand = arms.get("hand_" + side)
+		FpHands.aim(hands, side, null if to == null else inv * (to as Vector3), null if hand == null else inv * (hand as Vector3))
 
 
 ## A quick strike with whatever is held (no target result to pick by).

@@ -86,6 +86,8 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 	if tall:
 		world.set_block(b.x, b.y + 1, b.z, partner_state(s))
 	world.set_block_data(b, DATA_KEY, one, a.clock.hours)
+	if driven and target.get("kind", "") == "water":
+		Weirs.on_set(a, b)   # it wears in running water from now (Block, question 125)
 	return {"ok": true, "action": "place", "block": b, "position": center, "shape": s}
 
 
