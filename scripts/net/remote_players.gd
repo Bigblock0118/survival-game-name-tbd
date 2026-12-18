@@ -45,7 +45,7 @@ func _process(delta: float) -> void:
 				at = (s["node"] as Node3D).position
 				(s["node"] as Node3D).queue_free()
 			var slot: int = s["slot"] if s.has("slot") else _free_slot()
-			s = {"node": _build(pid, p, inv, body), "key": key, "slot": slot}
+			s = {"node": _build(pid, p, inv, body), "key": key, "pid": pid, "slot": slot}
 			(s["node"] as Node3D).position = at
 			_shown[pid] = s
 			LightViews.mark_holder(s["node"], _layer(s))
@@ -157,7 +157,8 @@ func _step_motion(s: Dictionary, delta: float, at: Vector3, asleep := false) -> 
 	var base := {}
 	var tilt := 0.0
 	if not asleep:
-		var r := PlayerRig.step(s["rig"], at, delta, _near_fire(at), _deep(at))
+		var sneak := bool((authority.players.get(int(s.get("pid", -1)), {}) as Dictionary).get("sneak", false)) if authority != null else false
+		var r := PlayerRig.step(s["rig"], at, delta, _near_fire(at), _deep(at), sneak)
 		base = r["pose"]
 		tilt = r["tilt"]
 	var motion := str(s.get("motion", ""))

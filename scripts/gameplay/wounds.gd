@@ -55,11 +55,16 @@ static func settle(a: GameAuthority, e: Dictionary) -> float:
 	return lost
 
 
-## Speed multiplier for a hurt animal: down to slow_mult as health runs out.
+## Speed multiplier for a hurt animal: down to slow_mult as health runs out,
+## and bleeding_mult more while it is still bleeding (Block, 2026-12-18:
+## animals slow while bleeding).
 static func speed_mult(e: Dictionary) -> float:
 	var full := float(Animals.spec(e["species"]).get("hp", 1.0))
 	var hp := clampf(float(e.get("hp", full)) / maxf(0.01, full), 0.0, 1.0)
-	return lerpf(float(cfg().get("slow_mult", 0.55)), 1.0, hp)
+	var m := lerpf(float(cfg().get("slow_mult", 0.55)), 1.0, hp)
+	if bleeding(e):
+		m *= float(cfg().get("bleeding_mult", 0.85))
+	return m
 
 
 ## Step one bleeding animal (each frame): settle its bleeding, drop blood as

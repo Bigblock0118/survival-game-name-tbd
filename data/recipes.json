@@ -668,6 +668,24 @@
 			"extras": {"clay": 4},
 			"coil": ["...####...", "....##....", "..######..", ".########.", ".########.", ".########.", "..######..", "...####..."],
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95}, "parts": [{"from": "input"}]},
+		"unfired_lamp": {"name": "Coiled clay lamp (1 clay, temper)", "input": "clay", "output": "unfired_lamp", "count": 1, "kind": "coil", "tool": "", "skill": "pottery",
+			"verb": "Pinch a shallow dish with a lip for the wick", "seconds": 0.6, "max_mistakes": 2,
+			"coil": [".########.", "..######.."],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95}, "parts": [{"from": "input"}]},
+		"unfired_tube_hive": {"name": "Coiled tube hive (4 clay, temper)", "input": "clay", "output": "unfired_tube_hive", "count": 1, "kind": "coil", "tool": "", "skill": "pottery",
+			"verb": "Roll coils and build a long straight tube", "seconds": 0.6, "max_mistakes": 5,
+			"extras": {"clay": 3},
+			"coil": ["..######..", "..######..", "..######..", "..######..", "..######..", "..######.."],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95}, "parts": [{"from": "input"}]},
+		"unfired_lid": {"name": "Coiled pot lid (1 clay, temper)", "input": "clay", "output": "unfired_lid", "count": 1, "kind": "coil", "tool": "", "skill": "pottery",
+			"verb": "Flatten a disc and pinch a knob on top", "seconds": 0.6, "max_mistakes": 2,
+			"coil": ["....##....", ".########."],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95}, "parts": [{"from": "input"}]},
+		"unfired_water_jar": {"name": "Coiled water jar (6 clay, temper)", "input": "clay", "output": "unfired_water_jar", "count": 1, "kind": "coil", "tool": "", "skill": "pottery",
+			"verb": "Roll coils and build a round jar with a narrow neck", "seconds": 0.6, "max_mistakes": 5,
+			"extras": {"clay": 5},
+			"coil": ["...####...", "...####...", "..######..", ".########.", ".########.", "..######..", "...####..."],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95}, "parts": [{"from": "input"}]},
 
 		"bark_torch": {"name": "Rolled bark torch (2 bark, 1 stick)", "input": "birch_bark", "output": "bark_torch", "count": 1,
 			"kind": "steps", "tool": "",
@@ -940,6 +958,23 @@
 			"surfaces": {"ground": 1.0, "wood": 1.0, "stone": 1.0},
 			"parts": [{"from": "input"}]},
 
+		"clothes_rack": {"name": "Clothes rack (2 stakes, 1 pole, 2 cordage)", "input": "stake", "output": "clothes_rack", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Set two stakes upright a long stride apart", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"stake": 1}},
+				{"verb": "Lash a pole across their tops for the bar", "tool": "", "hits": 6, "seconds": 1.0, "uses": {"pole": 1, "cordage": 2}}],
+			"surfaces": {"ground": 1.0, "wood": 1.0, "stone": 1.0},
+			"parts": [{"from": "input"}]},
+
+		"tool_rack": {"name": "Tool rack (2 stakes, 2 poles, 6 sticks, 3 cordage)", "input": "stake", "output": "tool_rack", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Set two stakes upright and lash a high bar across them", "tool": "", "hits": 6, "seconds": 1.0, "uses": {"stake": 1, "pole": 1, "cordage": 2}},
+				{"verb": "Lash a low bar across near the ground", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"pole": 1, "cordage": 1}},
+				{"verb": "Peg the low bar with sticks to hold the tools' ends", "tool": "carve", "hits": 6, "seconds": 0.8, "uses": {"stick": 6}}],
+			"surfaces": {"ground": 1.0, "wood": 1.0, "stone": 1.0},
+			"parts": [{"from": "input"}]},
+
 		"travois": {"name": "Pole travois (3 poles, 2 sticks, 10 withies, 5 cordage)", "input": "pole", "output": "travois", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [
@@ -1037,6 +1072,9 @@
 			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.85},
 			"parts": []},
 
+		"green_paint": {"name": "Malachite green paint (1 malachite powder, 1 fat or tallow)", "input": "malachite_powder", "output": "green_paint", "count": 4, "kind": "steps", "tool": "",
+			"stages": [{"verb": "Work the ground malachite into fat until it's a smooth paste", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"animal_fat": 1}, "alt": [{"uses": {"tallow": 1}}]}],
+			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.85}, "parts": []},
 		"black_paint": {"name": "Charcoal paint (1 charcoal powder, 1 fat or tallow)", "input": "charcoal_powder", "output": "black_paint", "count": 4,
 			"kind": "steps", "tool": "",
 			"stages": [

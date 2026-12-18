@@ -132,10 +132,13 @@
 						"{img:pottery}",
 						"An uneven coil, or one set further out than the coil under it can hold, is a mistake; too many and the wall slumps back into a lump of clay. A coil you never smooth in leaves a weak seam that may crack in the fire.",
 						"[b]Temper.[/b] Clay on its own shrinks and cracks in the heat. The best temper you carry is kneaded in with the first coil: {item:grog} first, then a crushed {item:mussel_shell}, {item:sand} or {item:cut_grass}. Carry a {item:hammerstone} and the finished pot is burnished smooth, so it seeps less water once fired.",
-						"[b]2. Let it dry.[/b] Fresh greenware is dark and soft. It pales as it dries over a day or two of game time, carried or set down. Beside a burning fire it dries much faster, but drying it fast strains the clay. Damp clay bursts in the fire.",
+						"[b]A fine burnish.[/b] For a better finish, set the drying piece down and watch it: once it is leather-hard (firm, not yet pale), right-click it a few times with a {item:hammerstone}, a smooth river stone. Too soon and the stone smears the wet clay; too late and it only scratches. A finely burnished pot hardly seeps and fires a little better.",
+						"[b]2. Let it dry.[/b] Fresh greenware is dark and soft. It pales as it dries over a day or two of game time, carried or set down. Beside a burning fire it dries much faster, but drying it fast strains the clay. Damp clay bursts in the fire. Keep unfired pieces out of the rain and out of water: soaked, they slump back into a lump of {item:clay}.",
 						"[b]3. Pit-fire it.[/b] Right-click the dry pieces onto a bare fire pit (no wood laid on it yet), pack them round with cut grass if you have some, then lay tinder, kindling and wood over them and keep the fire going for a couple of game hours. Let it burn out and the pit cool before E lifts them out: taken out hot, they crack in the cold air.",
+						"[b]The heat.[/b] The fuel sets how hot the pit gets. Any well-seasoned wood, spruce and pine included, gets the pit hot enough to fire pots hard; green, damp or rotten wood burns far cooler. Fired too cool, pots come out soft: they thud when tapped, are weaker and seep more. {item:charcoal} burns hottest of all and fires them hard. Fired pots never break.",
 						"[b]What can go wrong.[/b] The chance a piece cracks falls with good temper, a dry pot, smoothed seams, grass packing and a well-made pot. A cracked piece comes out as {item:potsherd|potsherds}: grind them in a {item:mortar_stone|mortar} into grog, the best temper of all.",
-						"[b]Fired pottery.[/b] A {item:clay_pot} boils food straight over the flames as well as on embers and never burns; boiled dry, only the food is lost. Low-fired clay seeps slowly unless burnished or sealed with pitch. A {item:clay_bowl} serves as a bowl, and a {item:storage_jar} set down is lidded storage that keeps food cool and raiders out."
+						"[b]Fired pottery.[/b] A {item:clay_pot} boils food straight over the flames as well as on embers and never burns; boiled dry, only the food is lost. Low-fired clay seeps slowly unless burnished or sealed with pitch. A {item:clay_bowl} serves as a bowl, and a {item:storage_jar} set down is lidded storage that keeps food cool and raiders out.",
+						"[b]More pottery.[/b] {recipe:unfired_lamp}: a {item:clay_lamp} burns fat like the stone lamp and holds a little more. {recipe:unfired_lid}: a {item:pot_lid} set on a pot on the fire brings it to the boil sooner and boils away less water. {recipe:unfired_water_jar}: a {item:water_jar} carries water or ferments mead. {recipe:unfired_tube_hive}: a {item:clay_tube_hive} laid on the ground is a cool, dry home for bees. A {item:pot_lid|pot lid} also closes a {item:water_jar} or a set-down {item:storage_jar}, sealing it like pitch: right-click the jar with the lid, or hold the lid with the water jar carried. Spindle whorls and loom weights wait for spinning and weaving."
 					]
 				},
 				{
@@ -396,7 +399,7 @@
 						"{auto:seasons}",
 						"{img:seasons}",
 						"Through the day the air is coldest just before dawn and warmest in the afternoon: {auto:climate}",
-						"[b]Weather[/b] comes in spells: clear and cloudy days, showers, and wet spells that last a day or two. Cloud keeps the nights milder and the days cooler. Below freezing it snows instead of raining. Tab's Surroundings panel names the weather now.",
+						"[b]Weather[/b] comes in spells: clear and cloudy days, showers, and wet spells that last a day or two. Cloud keeps the nights milder and the days cooler. Below freezing it snows instead of raining. Tab's Surroundings panel names the weather now. Weather moves across the land with the wind, mostly from the west-southwest: rain on the hills to the west is often on its way to you, and it can pour in one valley while the next stays dry. The hills catch more rain than low ground, the warm south is drier and the cool north wetter. The wind blows harder on hilltops and ridges and down valleys that run with it; a hollow, the lee of a hill or the shelter of the woods is calmer, and a good place to camp.",
 						"[b]Rain[/b] soaks you slowly while you're out in it (anything that keeps rain off overhead stops it); rain capes, oiled leather or fur treated with tallow or beeswax slow it (see {entry:clothing|clothing}). It puts out fires and torches in the open, and stops wood, bark, food and cut grass drying where it falls on them. Build a roof over your fire and your drying.",
 						"[b]Wind[/b] takes heat off you in the open; walls keep it out (the HUD shows a Wind badge). A closed shelter also evens out the air inside: warmer on a cold night, cooler on a hot afternoon.",
 						"[b]Snow lies[/b] where nothing covers overhead once it falls below freezing, and melts in a thaw or in rain. Deep snow slows your walking, but a {item:plank_sledge|sledge} slides far more easily over snow, ice and frozen ground. Tab's Surroundings panel tells you how deep it lies.",
@@ -572,11 +575,12 @@
 					"text": [
 						"Charcoal burns hotter and cleaner than wood. It is made by burning wood slowly with little air, under a mound of earth: a clamp.",
 						"{img:charcoal_clamp}",
-						"[b]1. Stack the wood[/b] as a {entry:woodpile|woodpile}. Any wood will do, but dry hardwood such as oak gives the most and the best charcoal; green or rotten wood gives less and takes longer. Built in a pit dug into the ground, a clamp needs only half the earth.",
+						"[b]1. Stack the wood[/b] as a {entry:woodpile|woodpile}. Any wood will do, but dry hardwood such as oak gives the most and the best charcoal; green or rotten wood gives less and takes longer. Built in a pit dug into the ground, a clamp needs only half the earth. Dig the pit wider and stack several woodpiles in it side by side: they make one big clamp, covered, lit and opened together.",
 						"[b]2. Heap on earth.[/b] Right-click loose {item:dirt}, {item:sand}, a {item:dirt_block|dirt block} or {item:sod_block|cut sod} onto the pile, until it is covered: the pile tells you how much more it needs. Once earth is on it, no more wood goes in, and E takes the last earth back off.",
-						"[b]3. Light it[/b] with an ember, {item:smouldering_amadou|smouldering amadou} or a lit torch. It smoulders for half a day of game time or more, longer for a bigger pile, then must cool for some hours before you open it.",
+						"[b]3. Light it[/b] with an ember, {item:smouldering_amadou|smouldering amadou} or a lit torch pushed in through the earth, or lay a fire against the mound and keep it burning until the wood inside catches. It smoulders for half a day of game time or more, longer for a bigger pile, then must cool for some hours before you open it.",
 						"[b]4. Open it[/b] with E: you get the {item:charcoal} and your earth back. Opened too early, it is still too hot to touch.",
-						"[b]What goes wrong.[/b] A clamp fails only when it is made wrong: lit with too little earth over it, the air gets in and the wood burns away to {item:wood_ash}."
+						"[b]What goes wrong.[/b] A clamp fails only when it is made wrong: lit with too little earth over it, the air gets in and the wood burns away to {item:wood_ash}.",
+						"[b]Burning charcoal.[/b] Right-click {item:charcoal} onto any fire to add a handful: it burns hot and long with little smoke, so it won't smoke a room or the food on a rack. In a pottery pit it fires pots hard."
 					]
 				}
 			]
@@ -641,7 +645,7 @@
 					"id": "painting",
 					"title": "Pigments and painting",
 					"text": [
-						"Paint is ground pigment worked into fat. Pound {item:red_ochre} or {item:charcoal} in a {item:mortar_stone}, lay the powder down and mix it with animal fat or tallow: {recipe:red_paint} and {recipe:black_paint}, four daubs from each lot.",
+						"Paint is ground pigment worked into fat. Pound {item:red_ochre}, {item:charcoal} or green {item:malachite_grains|malachite} in a {item:mortar_stone}, lay the powder down and mix it with animal fat or tallow: {recipe:red_paint}, {recipe:black_paint} and {recipe:green_paint}, four daubs from each lot.",
 						"Charcoal waits in the cold ashes of a burned-out fire: press E on the fire pit to pick it out.",
 						"Right-click the face of a whole block with paint in hand to daub a mark on it: a hand print, dots, lines, a zigzag, a deer or a sun ring. Press C to pick which. A mark stays until the block is dug out; painting over it replaces it.",
 						"[b]Water paint.[/b] Right-click {item:ochre_powder} or {item:charcoal_powder} at open water, or anywhere while you carry water, to stir it into four daubs of {item:red_water_paint} or {item:black_water_paint}. It's quicker than fat paint, but its marks fade over a few days and rain washes them off a face open to the sky.",
@@ -655,6 +659,7 @@
 					"text": [
 						"Every container is a grid of slots. Containers you wear go on your back; others are set down: right-click one onto the ground and it keeps its contents. Press E to open it above your own inventory, right-click to put the held stack in (any item; food goes in rather than being eaten), and use \"Pick it up\" to take it back (big ones only when empty).",
 						"[b]Placed storage:[/b] a {item:storage_basket}, a {item:plank_box} (planks split from raw timber with wooden wedges and a mallet), a {item:bark_box} (keeps food longer, more so sealed with pitch) and a {recipe:raised_cache} on a pole tripod that no animal can reach.",
+						"[b]Racks:[/b] a {recipe:clothes_rack} (two stakes with a pole lashed across) holds clothing, belt pouches and empty baskets: garments and baskets hang over the bar and small pieces and pouches on the stakes' pegs, and wet fur and leather dry there, faster with a fire beside it. A {recipe:tool_rack} holds only tools, weapons and arrows, leaning against its high bar with their feet in the pegged low bar. Each faces you when you set it up and shows what is on it.",
 						"[b]Storage pits:[/b] dig a hole at least half a block deep, walled in on every side, and right-click birch bark or cut grass onto its floor to line it. The cool ground keeps food longer. Food keeps longest in a {entry:cellars|cellar}.",
 						"Animals raid food left alone: see {entry:raiders|raiders}.",
 						"[b]Hauling:[/b] a {recipe:travois} (two poles in a V with a withy deck) and, later, a {recipe:plank_sledge} on carved runners are storage you drag. Set one down, open it with E and press \"Hitch up\": it trails behind you with its load. The heavier it is the slower you go; worn trails pull easiest, tall grass and rough, stony or wooded ground hardest (the sledge most of all). Wading into deep water or pressing \"Unhitch\" lets go.", "[b]Dragging a log:[/b] while you pull a travois or sledge, right-click a felled log beside it with {item:cordage} to lash it on (a travois takes logs up to {m:3} long, a sledge up to {m:5}). It weighs by its length and its wood, more while green. Open the hauler with E and press \"Cut loose\" (or right-click it with cordage again) to roll the log off beside it."
@@ -681,7 +686,10 @@
 						"Animals live near you on the ground that suits them and keep to their hours. Prey runs from you when you come close. Land animals keep to game trails between water and cover.",
 						"{auto:animals}",
 						"[b]Wolves[/b] come on some nights: they close in and bite, but keep out of firelight and give up when hurt. A [b]wild boar[/b] turns on anyone who hurts it or comes too close and gores until beaten off. Pike and perch live only in wide water (ponds and the river).",
-						"[b]Herds and packs.[/b] Deer, boar, ducks and geese keep together, and when one bolts the rest go with it. Wolves come as a pack: one closes in while the others circle, and they all leave when the leader is beaten off."
+						"[b]Herds and packs.[/b] Deer, boar, ducks and geese keep together, and when one bolts the rest go with it. Wolves come singly on the first nights and as a pack later: one closes in while the others circle, and they all leave when the leader is beaten off.",
+						"[b]Resting.[/b] Outside their hours animals bed down in cover: deer, boar and foxes among trees, hares in tall grass. A bedded animal lies still and lets you come close, then bursts away when you get too near.",
+						"[b]Hunters.[/b] Foxes hunt hares, grouse and ducks; wolves hunt deer and hares when no person is near. They creep up, then rush. Most rushes fail. A kill is left partly eaten while the hunter feeds: drive it off and the rest is yours to butcher. Leave a carcass or meat lying with no one near and no fire burning, and a fox or wolf may come for it and eat some: butcher kills promptly and keep meat in storage or by the fire.",
+						"[b]Raiders.[/b] A fox or wolf that finds food left out near your camp walks up to it and takes some. Keep stores sealed, raised or by a fire."
 					]
 				},
 				{
@@ -691,8 +699,9 @@
 						"[b]Strike[/b] an animal in reach with a {item:club}, {item:throwing_stick} or {item:wooden_spear} (left click). Anything else you hold, or your bare hands, makes a weaker improvised blow; heavier and sharper things hit harder. [b]Throw[/b] a throwing stick or spear at one further off (right click with nothing in reach); it lands where it falls, so go and pick it up.",
 						"[b]Shoot[/b] with a {item:bow} and arrows or a {item:spear_thrower} and darts (right click). A running animal is harder to hit, and further is harder too. Damage scales with the tool's quality. See {entry:archery|bows and spear-throwers}.",
 						"Fish are taken with a {item:leister} or {item:harpoon} in the shallows, or in {entry:traps|traps}, nets and on lines.",
-						"[b]Stalking.[/b] Prey notices you by how you move and what lies between you. Stand still and you can get much closer; run and it bolts from far off. Walls, trunks and tall grass hide you. An animal that stops and stares has half seen you: freeze until it goes back to feeding.",
-						"[b]Wounds.[/b] A hit that doesn't kill makes the animal bleed. It slows, and leaves drops of blood where it runs: follow them. A bad wound brings it down somewhere ahead; a light one clots and it gets away.",
+						"[b]Stalking.[/b] Prey notices you by how you move and what lies between you. Stand still and you can get much closer; run and it bolts from far off. Walls, trunks and tall grass hide you. An animal that stops and stares has half seen you: freeze until it goes back to feeding. Animals go by sight and movement, not scent.",
+						"[b]Sneaking.[/b] Hold Ctrl to creep: you move at a third of a walk with your head low, and animals take you for nearly still. Others see you crouch.",
+						"[b]Wounds.[/b] A hit that doesn't kill makes the animal bleed. It slows, more so while it still bleeds, and leaves drops of blood where it runs: follow them. Animals also tire as they run: keep a herd moving and the slow ones fall behind. A bad wound brings it down somewhere ahead; a light one clots and it gets away.",
 						"A kill leaves a carcass: see {entry:butchery|butchery}.",
 						"{img:blood_trail}"
 					]
@@ -710,7 +719,7 @@
 					"id": "traps",
 					"title": "Traps and fishing",
 					"text": [
-						"Right-click a trap onto the ground (land traps) or onto water (fish traps). Each game hour a set trap may catch an animal that lives there and is active. Press E on it to take the catch as a carcass, or to take the trap back up.",
+						"Right-click a trap onto the ground (land traps) or onto water (fish traps). Each game hour a set trap may catch an animal that lives there and is active, and an animal you can see near a trap may walk straight into it. Press E on it to take the catch as a carcass, or to take the trap back up.",
 						"{auto:traps}",
 						"A snare's cord can snap on a catch: sinew and rawhide hold best, grass worst. A {item:fishing_net} can catch several fish at once.",
 						"[b]Pit traps.[/b] Dig a narrow hole one and a half blocks deep, walled in on all four sides, and set a {item:pit_cover} over it. [b]Drive fences[/b] placed in two arms that meet at the pit turn deer and boar into it.",
@@ -874,6 +883,16 @@
 		"clay_pot": "Pit-fire an {item:unfired_pot}: see {entry:pottery|pottery}.",
 		"clay_bowl": "Pit-fire an {item:unfired_bowl}: see {entry:pottery|pottery}.",
 		"storage_jar": "Pit-fire an {item:unfired_jar}: see {entry:pottery|pottery}.",
+		"clay_lamp": "Pit-fire an {item:unfired_lamp}: see {entry:pottery|pottery}.",
+		"clay_tube_hive": "Pit-fire an {item:unfired_tube_hive}: see {entry:pottery|pottery}.",
+		"pot_lid": "Pit-fire an {item:unfired_lid}: see {entry:pottery|pottery}.",
+		"water_jar": "Pit-fire an {item:unfired_water_jar}: see {entry:pottery|pottery}.",
+		"spindle_whorl": "Pit-fire an {item:unfired_whorl}: see {entry:pottery|pottery}. Its clay recipe is held until spinning comes in.",
+		"loom_weight": "Pit-fire an {item:unfired_loom_weight}: see {entry:pottery|pottery}. Its clay recipe is held until weaving cloth comes in.",
+		"unfired_whorl": "Not made yet: held until spinning comes in (it is shaped from clay and pit-fired).",
+		"unfired_loom_weight": "Not made yet: held until weaving cloth comes in (it is shaped from clay and pit-fired).",
+		"malachite_powder": "Pound {item:malachite_grains} or {item:copper_ore} in a {item:mortar_stone} with a hammerstone.",
+		"shale_slab": "Break shale rock in place: it often splits off a flat slab along its beds. Lay slabs as paving; a fire laid on paving is a hearth that keeps its embers longer.",
 		"potsherd": "A pot that cracks in the firing comes out as potsherds: see {entry:pottery|pottery}.",
 		"grog": "Grind {item:potsherd|potsherds} in a {item:mortar_stone|mortar}. The best temper for pottery.",
 		"birch_syrup": "Boil birch sap down in a pot or tub: see {entry:birch_sap|birch sap and syrup}.",
@@ -909,7 +928,7 @@
 		"smouldering_amadou": "Right-click amadou onto a burning or glowing fire: it catches an ember that keeps for a few game hours. Right-click it onto laid tinder to light the fire without a drill.",
 		"stick": "Fallen under trees: look around the trunks. Felling a tree drops more from its crown. Deadwood is sound; punky (half-rotten) sticks score lower.",
 		"hammerstone": "Rounded stones along the stream banks. Granite or limestone; weathered ones score lower.",
-		"sandstone_slab": "Flat slabs of fine sandstone lying on the gravel bars at the river fords. Set one down and grind axe and adze heads on it.",
+		"sandstone_slab": "Flat slabs of fine sandstone lying on the gravel bars at the river fords, or now and then split whole from sandstone rock you break. Set one down and grind axe and adze heads on it.",
 		"yarrow_leaves": "Picked with E from yarrow, the feathery plants with flat white flower heads on open meadow.",
 		"plantain_leaves": "Picked with E from broadleaf plantain, the low rosettes of broad ribbed leaves on damp grass near the water.",
 		"willow_tea": "Boil willow bark in a pot or tub of water on the embers (or with hot stones) for about ten game minutes, then take the tea out with E.",

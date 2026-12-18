@@ -10,10 +10,19 @@ extends RefCounted
 ## the grog in fireclay (M8). Numbers in data/fire.json "pottery".
 ##
 ## Greenware stack keys: "dry" (0 to 1), "stress" (from drying it fast by a
-## fire), "seams" (weak seams from coils never smoothed in) and the flags
-## "temper_<kind>" and "burnished" (both carried onto the fired piece).
+## fire), "seams" (weak seams from coils never smoothed in), "soak" (rain it
+## has taken), "burnish_n" (strokes of the fine burnish) and the flags
+## "temper_<kind>", "burnished" and "burnished_fine" (carried onto the fired
+## piece, with "fire_soft" or "fire_hard" from the firing heat).
 ## A fire's pieces live in e["firing"]: [{"stack", "heat_h", "cool_h",
-## "packed", "fired": "" | "fired" | "cracked"}].
+## "packed", "level_h" (heat level x hours), "fired": "" | "fired" | "cracked"}].
+##
+## Block's answers of 2026-12-18: burnishing both ways (Q240: the light
+## burnish on finishing, and a better timed one with a smooth stone on
+## leather-hard greenware), rain and water slump greenware back into clay
+## (Q241), the fuel sets the firing heat (Q242: species and dryness; charcoal
+## hottest, Q287), fired pots never break (Q243), and more pottery (Q244:
+## lamps, tube hives, lids, water jars, spindle whorls, loom weights).
 
 
 static func cfg() -> Dictionary:
@@ -47,6 +56,7 @@ static func knead_temper(a: GameAuthority, pid: int, e: Dictionary) -> void:
 		var taken: Dictionary = e.get("taken", {})
 		taken["temper"] = got
 		e["taken"] = taken
+		Workpieces.note_taken_by(e, "temper", pid, got.size())
 		var fl: Array = e.get("flags", [])
 		fl.append(str(t["flag"]))
 		e["flags"] = fl
@@ -64,6 +74,58 @@ static func burnish_on_finish(a: GameAuthority, pid: int, e: Dictionary) -> void
 	fl.append("burnished")
 	e["flags"] = fl
 	a.feedback.emit(pid, "You rub the leather-hard surface smooth and glossy with your hammerstone: burnished, it will seep less.")
+
+
+## Q240: right-click the burnishing stone onto greenware lying on the ground.
+static func wants_burnish(a: GameAuthority, item: String, target: Dictionary) -> bool:
+	if item != str(cfg().get("burnish_tool", "hammerstone")) or target.get("kind", "") != "entity":
+		return false
+	var e := a.entities.get_entity(int(target["id"]))
+	return str(e.get("type", "")) == "item" and is_greenware(str(e.get("item", "")))
+
+
+## One stroke of the fine burnish. Leather-hard only: wet clay smears, dry
+## clay only scratches. burnish_strokes strokes make it burnished_fine.
+static func burnish(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	var c := cfg()
+	if not a._in_reach(pid, e["pos"]):
+		return a._fail(pid, "Too far away.")
+	var nm := ItemDefs.item_name(str(e["item"])).to_lower()
+	if bool(e.get("burnished_fine", false)):
+		return a._fail(pid, "The %s is already burnished to a gloss." % nm)
+	var d := dryness(e)
+	if d < float(c["leather_min"]):
+		return a._fail(pid, "The clay is still too soft: the stone drags and smears it. Let the %s dry to leather-hard first." % nm)
+	if d > float(c["leather_max"]):
+		return a._fail(pid, "The %s is too dry to burnish: the stone only scratches it. Burnish while it is leather-hard, before it pales." % nm)
+	var n := int(e.get("burnish_n", 0)) + 1
+	var need := int(c["burnish_strokes"])
+	if n >= need:
+		e.erase("burnish_n")
+		e["burnished_fine"] = true
+		e["burnished"] = true
+		a.feedback.emit(pid, "You rub the leather-hard %s with the smooth stone until it shines: burnished like this it will hardly seep, and it fires a little better." % nm)
+	else:
+		e["burnish_n"] = n
+		a.feedback.emit(pid, "You rub the stone over the leather-hard clay (%d of %d)." % [n, need])
+	a.entities.changed(id)
+	return {"ok": true, "action": "burnish", "id": id, "done": n >= need}
+
+
+## How much a fired clay stack seeps, from its finish and its firing (Sealing).
+static func leak_mult(st: Dictionary) -> float:
+	var c := cfg()
+	var h: Dictionary = c.get("heat", {})
+	var m := 1.0
+	if bool(st.get("burnished_fine", false)):
+		m *= float(c.get("fine_leak_mult", 1.0))
+	elif bool(st.get("burnished", false)):
+		m *= float(c.get("burnish_leak_mult", 1.0))
+	if bool(st.get("fire_soft", false)):
+		m *= float(h.get("soft_leak_mult", 1.0))
+	elif bool(st.get("fire_hard", false)):
+		m *= float(h.get("hard_leak_mult", 1.0))
+	return m
 
 
 static func temper_of(st: Dictionary) -> Dictionary:
@@ -98,6 +160,8 @@ static func dry_stack(st: Dictionary, hours: float, by_fire := false) -> bool:
 static func dry_carried(a: GameAuthority, hours: float) -> void:
 	for pid in a.players:
 		var changed := false
+		if slump_carried(a, pid):
+			changed = true
 		for pair in Inventory.stacks(a.inventory(pid)):
 			if dry_stack(pair[1], hours):
 				changed = true
@@ -105,15 +169,157 @@ static func dry_carried(a: GameAuthority, hours: float) -> void:
 			a.inventory_changed.emit(pid)
 
 
+## Greenware carried into water deep enough to soak you (carried_soak_m)
+## slumps back into its clay (Block, question 444). True when any did.
+static func slump_carried(a: GameAuthority, pid: int) -> bool:
+	if not a.players[pid].has("pos") or PlayerSurvival.water_depth(a, pid) < float(cfg().get("carried_soak_m", 1.0)):
+		return false
+	var inv := a.inventory(pid)
+	var clay := 0
+	for pair in Inventory.stacks(inv):
+		var st: Dictionary = pair[1]
+		if not is_greenware(str(st.get("item", ""))):
+			continue
+		clay += maxi(1, roundi(clay_of(str(st["item"])) * float(cfg().get("slump_clay", 1.0)) * int(st.get("count", 1))))
+		Inventory.remove(inv, str(pair[0]), int(st.get("count", 1)))
+	if clay == 0:
+		return false
+	Panning.give_or_drop(a, pid, "clay", clay, a.players[pid]["pos"])
+	a.feedback.emit(pid, "The water soaks through: the unfired clay you carried slumps back into lumps of clay.")
+	return true
+
+
 ## Greenware lying on the ground: faster beside a burning fire.
 static func dry_item(a: GameAuthority, e: Dictionary, hours: float) -> bool:
-	if not is_greenware(str(e.get("item", ""))) or dryness(e) >= 1.0:
+	if not is_greenware(str(e.get("item", ""))):
 		return false
+	var c := cfg()
+	# Rain soaks it (Q241); it dries off again slowly.
+	var rain := hours * (1.0 - Weather.dry_share(a.world, e["pos"], a.clock.hours - hours, a.clock.hours))
+	var soak := float(e.get("soak", 0.0))
+	var was := soak
+	soak = maxf(0.0, soak + rain - float(c.get("dry_soak_per_h", 0.5)) * (hours - rain))
+	if soak > 0.0:
+		e["soak"] = soak
+	else:
+		e.erase("soak")
+	if rain > 0.0:
+		return true
+	if dryness(e) >= 1.0:
+		return soak != was
 	var by_fire := false
 	for f in a.entities.near(e["pos"], float(cfg()["fire_dry_m"]), "fire"):
 		if f["stage"] in ["kindling", "fuel"]:
 			by_fire = true
 	return dry_stack(e, hours, by_fire)
+
+
+# --- rain and water (Q241) --------------------------------------------------------
+
+## Raw clay a greenware item was made of (its coil recipe's clay).
+static func clay_of(item_id: String) -> int:
+	for rid in GameData.recipes():
+		var r: Dictionary = GameData.recipe(rid)
+		if str(r.get("output", "")) == item_id and str(r.get("input", "")) == "clay":
+			return 1 + int((r.get("extras", {}) as Dictionary).get("clay", 0))
+	return 1
+
+
+## Greenware on the ground that lies in water, or has soaked up slump_rain_h
+## of rain, slumps back into raw clay. True when it slumped (the entity is
+## replaced by the clay).
+static func slumps(a: GameAuthority, id: int, e: Dictionary) -> bool:
+	if not is_greenware(str(e.get("item", ""))):
+		return false
+	var p: Vector3 = e["pos"]
+	var wet := a.world.get_micro(floori(p.x / VoxelDefs.MICRO_SIZE), floori((p.y + 0.05) / VoxelDefs.MICRO_SIZE), floori(p.z / VoxelDefs.MICRO_SIZE)) == VoxelDefs.WATER
+	if not wet and float(e.get("soak", 0.0)) < float(cfg().get("slump_rain_h", 1.5)):
+		return false
+	var n := maxi(1, roundi(clay_of(str(e["item"])) * float(cfg().get("slump_clay", 1.0)) * int(e.get("count", 1))))
+	a.entities.remove(id)
+	a._spawn_item(Quality.make_stack("clay", n), p)
+	return true
+
+
+# --- lids (Q244) --------------------------------------------------------------------
+
+static func lid_def(item_id: String) -> Dictionary:
+	return GameData.item(item_id).get("pot_lid", {})
+
+
+## A lid right-clicked onto a fire with an unlidded pot on it.
+static func wants_lid(e: Dictionary, item_id: String) -> bool:
+	return not lid_def(item_id).is_empty() and Boiling.has_pot(e) and not (e["pot"] as Dictionary).has("lid")
+
+
+static func put_lid(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
+	var piece := Inventory.remove(a.inventory(pid), addr, 1)
+	e["pot"]["lid"] = piece
+	a.inventory_changed.emit(pid)
+	a.entities.changed(id)
+	a.feedback.emit(pid, "You set the lid on the %s: it comes to the boil sooner and boils away less." % ItemDefs.item_name(e["pot"]["stack"]["item"]).to_lower())
+	return {"ok": true, "action": "lid", "id": id, "position": e["pos"]}
+
+
+## Jars a lid closes (Block, question 445): pot_lid "closes" on the lid item.
+static func closes(lid_item: String, jar_item: String) -> bool:
+	return jar_item in (lid_def(lid_item).get("closes", []) as Array)
+
+
+## The jar a lid right-clicked at `target` would close: a placed storage jar
+## aimed at ({"entity": e}), else the first unsealed jar carried ({"stack": st}).
+static func jar_for_lid(a: GameAuthority, pid: int, item_id: String, target: Dictionary) -> Dictionary:
+	if lid_def(item_id).get("closes", []).is_empty():
+		return {}
+	var kind := str(target.get("kind", ""))
+	if kind == "entity":
+		var e := a.entities.get_entity(int(target["id"]))
+		if e.get("type", "") == "storage" and e.has("item") and closes(item_id, str(e["item"].get("item", ""))) \
+				and not bool(e["item"].get("sealed", false)):
+			return {"entity": e}
+		return {}
+	if kind != "":
+		return {}
+	for pair in Inventory.stacks(a.inventory(pid)):
+		var st: Dictionary = pair[1]
+		if closes(item_id, str(st.get("item", ""))) and not bool(st.get("sealed", false)):
+			return {"stack": st}
+	return {}
+
+
+static func wants_close(a: GameAuthority, pid: int, item_id: String, target: Dictionary) -> bool:
+	return not jar_for_lid(a, pid, item_id, target).is_empty()
+
+
+## Close a jar with the held lid: it is sealed like pitch round the lid
+## (the jar stack keeps the lid under "lid"): water no longer seeps, and food
+## in a placed jar spoils at its sealed_mult (Block, question 445).
+static func close_jar(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
+	var got := jar_for_lid(a, pid, str(Inventory.get_slot(a.inventory(pid), addr)["item"]), target)
+	if got.is_empty():
+		return a._fail(pid, "No open jar here for the lid.")
+	var st: Dictionary
+	if got.has("entity"):
+		var e: Dictionary = got["entity"]
+		if not a._in_reach(pid, e["pos"]):
+			return a._fail(pid, "Too far away.")
+		st = e["item"]
+	else:
+		st = got["stack"]
+	st["lid"] = Inventory.remove(a.inventory(pid), addr, 1)
+	st["sealed"] = true
+	a.inventory_changed.emit(pid)
+	if got.has("entity"):
+		a.entities.changed(int(target["id"]))
+	a.feedback.emit(pid, "You press the lid onto the %s and seal it round: it keeps what's inside far longer." % ItemDefs.item_name(st["item"]).to_lower())
+	return {"ok": true, "action": "lid"}
+
+
+## Multiplier a pot's lid puts on `key` ("heat_mult", "boil_off_mult").
+static func lid_mult(pot: Dictionary, key: String) -> float:
+	if not pot.has("lid"):
+		return 1.0
+	return float(lid_def(str(pot["lid"].get("item", ""))).get(key, 1.0))
 
 
 # --- pit firing ---------------------------------------------------------------------
@@ -192,18 +398,53 @@ static func crack_chance(p: Dictionary) -> float:
 	return clampf(ch, float(c["min_crack"]), float(c["max_crack"]))
 
 
-## The fired piece (or potsherds) a fired greenware stack becomes.
-static func fired_stacks(st: Dictionary, cracked: bool) -> Array:
+## How hot a fire burns for firing pots (Q242): its wood's heat value over
+## the reference, so species and dryness count and charcoal is hottest. A
+## fire with no wood recorded counts as the reference.
+static func heat_level(e: Dictionary) -> float:
+	var hv := float(e.get("heat_v", 0.0))
+	if hv <= 0.0:
+		return 1.0
+	return clampf(hv / float(Fires.cfg()["ref_heat_value"]), 0.1, float(cfg().get("heat", {}).get("max_level", 1.6)))
+
+
+## The mean heat level a piece in the pit has had (1 when it has had none).
+static func piece_level(p: Dictionary) -> float:
+	var h := float(p.get("heat_h", 0.0))
+	return float(p.get("level_h", h)) / h if h > 0.0 else 1.0
+
+
+## "soft", "hard" or "" for a firing at heat level `level`.
+static func firing_kind(level: float) -> String:
+	var h: Dictionary = cfg().get("heat", {})
+	if level < float(h.get("soft_below", 0.0)):
+		return "soft"
+	if level >= float(h.get("hard_from", 99.0)):
+		return "hard"
+	return ""
+
+
+## The fired piece (or potsherds) a fired greenware stack becomes, at the
+## firing's mean heat level.
+static func fired_stacks(st: Dictionary, cracked: bool, level := 1.0) -> Array:
 	var g := gdef(str(st["item"]))
 	if cracked:
 		return [Quality.make_stack("potsherd", int(g.get("sherds", 2)))]
 	var c := cfg()
 	var t := temper_of(st)
 	var q := float(st.get("q", 50.0)) * float(t.get("q_mult", c["untempered"]["q_mult"]))
+	if bool(st.get("burnished_fine", false)):
+		q *= float(c.get("fine_q_mult", 1.0))
+	var kind := firing_kind(level)
+	if kind != "":
+		q *= float(c.get("heat", {}).get(kind + "_q_mult", 1.0))
 	var out := Quality.make_stack(str(g["fires_into"]), 1, [{"material": "clay", "condition": "normal", "q": clampf(q, 1.0, 100.0)}])
 	for k in st:
-		if str(k).begins_with("temper_") or str(k) == "burnished":
+		if str(k).begins_with("temper_") or str(k).begins_with("burnished"):
 			out[k] = st[k]
+	out.erase("burnish_n")
+	if kind != "":
+		out["fire_" + kind] = true
 	return [out]
 
 
@@ -218,6 +459,7 @@ static func step(e: Dictionary, dt: float) -> Array:
 		heat = 1.0
 	elif e["stage"] == "embers":
 		heat = float(cfg()["embers_mult"])
+	var level := heat_level(e)
 	var need := float(cfg()["fire_hours"])
 	var told := false
 	for i in list.size():
@@ -232,6 +474,7 @@ static func step(e: Dictionary, dt: float) -> Array:
 		if str(p.get("fired", "")) != "":
 			continue
 		p["heat_h"] = float(p["heat_h"]) + heat * dt
+		p["level_h"] = float(p.get("level_h", 0.0)) + level * heat * dt
 		if float(p["heat_h"]) < need:
 			continue
 		var rng := RandomNumberGenerator.new()
@@ -258,7 +501,7 @@ static func take_out(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		return a._fail(pid, "The pit is still hot: let it cool slowly (about %s more), or the pots will crack in the cold air." % Fires.game_time(float(cfg()["cool_hours"]) - float(p["cool_h"])))
 	var st: Dictionary = p["stack"]
 	var fired := str(p.get("fired", ""))
-	var got: Array = [st.duplicate(true)] if fired == "" else fired_stacks(st, fired == "cracked")
+	var got: Array = [st.duplicate(true)] if fired == "" else fired_stacks(st, fired == "cracked", piece_level(p))
 	for g in got:
 		if a.give_stack(pid, (g as Dictionary).duplicate(true)) == 0:
 			return a._fail(pid, a._room_for(pid, g["item"]))
@@ -272,6 +515,10 @@ static func take_out(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	match fired:
 		"fired":
 			text = "You lift out the %s: it rings when tapped." % ItemDefs.item_name(got[0]["item"]).to_lower()
+			if bool(got[0].get("fire_soft", false)):
+				text = "You lift out the %s, but it only thuds when tapped: the fire was too cool, so it is soft-fired and weak. Hotter, drier wood or charcoal fires harder." % ItemDefs.item_name(got[0]["item"]).to_lower()
+			elif bool(got[0].get("fire_hard", false)):
+				text = "You lift out the %s: it rings clear when tapped, fired hard in a hot fire." % ItemDefs.item_name(got[0]["item"]).to_lower()
 			Journal.made(a, pid, str(got[0]["item"]))
 		"cracked":
 			text = "The %s cracked in the fire: you pick out %d potsherds. Ground in a mortar they make grog, the best temper." % [nm, int(got[0]["count"])]
@@ -292,6 +539,12 @@ static func describe(e: Dictionary) -> String:
 		if float(p["heat_h"]) > 0.0 else "not yet fired")
 	if not e["stage"] in ["kindling", "fuel", "embers"] and float(p["heat_h"]) > 0.0:
 		state += ", cooling" if not cool(p) else ", cool"
+	if e["stage"] in ["kindling", "fuel", "embers"]:
+		match firing_kind(heat_level(e)):
+			"soft":
+				state += "; the fire burns too cool to fire them hard"
+			"hard":
+				state += "; the fire burns hot"
 	var packed := " packed in grass" if bool(p.get("packed", false)) else ""
 	return "%d pot%s in the pit%s (%s)." % [list.size(), "" if list.size() == 1 else "s", packed, state]
 
@@ -311,12 +564,22 @@ static func describe_line(st: Dictionary) -> String:
 			bits.append("strained by drying fast")
 		if int(st.get("seams", 0)) > 0:
 			bits.append("%d weak seam%s" % [int(st["seams"]), "" if int(st["seams"]) == 1 else "s"])
+		if d >= float(cfg()["leather_min"]) and d <= float(cfg()["leather_max"]) and not bool(st.get("burnished_fine", false)):
+			bits.append("leather-hard: right-click it with a hammerstone where it lies to burnish it")
+		if float(st.get("soak", 0.0)) > 0.0:
+			bits.append("rain-soaked and softening: get it under cover")
 	elif GameData.item(item).get("parts", []).size() > 0 and str(GameData.item(item)["parts"][0].get("role", "")) == "clay_body":
 		bits.append("Fired clay")
 	else:
 		return ""
 	var t := temper_of(st)
 	bits.append("tempered with %s" % temper_name(str(t["flag"])) if not t.is_empty() else "untempered")
-	if bool(st.get("burnished", false)):
+	if bool(st.get("burnished_fine", false)):
+		bits.append("finely burnished")
+	elif bool(st.get("burnished", false)):
 		bits.append("burnished")
+	if bool(st.get("fire_soft", false)):
+		bits.append("soft-fired (the fire was too cool)")
+	elif bool(st.get("fire_hard", false)):
+		bits.append("hard-fired")
 	return ", ".join(bits)

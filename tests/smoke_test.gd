@@ -97,7 +97,15 @@ func _run() -> void:
 	if shard.x > 0:
 		lo = starts[shard.x - 1]
 		hi = starts[shard.x]
+	# -- --only=NAME,NAME runs just those steps (after the shared setup), for
+	# checking one system locally; CI never passes it.
+	var only := PackedStringArray()
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			only = arg.trim_prefix("--only=").split(",")
 	for i in range(lo, hi):
+		if not only.is_empty() and not only.has(steps[i][0]):
+			continue
 		var t0 := Time.get_ticks_msec()
 		(steps[i][1] as Callable).call()
 		print("  [step %s: %.1f s]" % [steps[i][0], (Time.get_ticks_msec() - t0) / 1000.0])
@@ -270,12 +278,14 @@ func _steps() -> Array:
 		["smoke_m5_husbandry", func() -> void: load("res://tests/smoke_m5_husbandry.gd").run(self, _find_flat_site(60, 380))],
 		["smoke_husbandry_answers", func() -> void: load("res://tests/smoke_husbandry_answers.gd").run(self, _find_flat_site(90, 410))],
 		["smoke_animal_ai", func() -> void: load("res://tests/smoke_animal_ai.gd").run(self, _find_flat_site(140, 440))],
+		["smoke_animal_ai2", func() -> void: load("res://tests/smoke_animal_ai2.gd").run(self, _find_flat_site(100, 470))],
 		["smoke_lights", func() -> void: load("res://tests/smoke_lights.gd").run(self, _find_flat_site(420, 220))],
 		["smoke_held_light_shadows", func() -> void: load("res://tests/smoke_held_light_shadows.gd").run(self)],
 		["smoke_guide", func() -> void: load("res://tests/smoke_guide.gd").run(self)],
 		["smoke_ui_style", func() -> void: load("res://tests/smoke_ui_style.gd").run(self)],
 		["smoke_item_uses", func() -> void: load("res://tests/smoke_item_uses.gd").run(self)],
 		["smoke_storage_place", func() -> void: load("res://tests/smoke_storage_place.gd").run(self, _find_flat_site(440, 160))],
+		["smoke_racks", func() -> void: load("res://tests/smoke_racks.gd").run(self, _find_flat_site(460, 120))],
 		["smoke_m5_haulers", func() -> void: load("res://tests/smoke_m5_haulers.gd").run(self, _find_flat_site(300, 420))],
 		["smoke_m5_ground_stone", func() -> void: load("res://tests/smoke_m5_ground_stone.gd").run(self, _find_flat_site(380, 250))],
 		["smoke_m5_mullein", func() -> void: load("res://tests/smoke_m5_mullein.gd").run(self)],
@@ -293,8 +303,10 @@ func _steps() -> Array:
 		["smoke_playtest_fixes", func() -> void: load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))],
 		["smoke_weather", func() -> void: load("res://tests/smoke_weather.gd").run(self, _find_flat_site(460, 320))],
 		["smoke_wind", func() -> void: load("res://tests/smoke_wind.gd").run(self, _find_flat_site(460, 320))],
+		["smoke_local_weather", func() -> void: load("res://tests/smoke_local_weather.gd").run(self, _find_flat_site(460, 320))],
 		["smoke_winter", func() -> void: load("res://tests/smoke_winter.gd").run(self, _find_flat_site(460, 320))],
 		["smoke_pottery", func() -> void: load("res://tests/smoke_pottery.gd").run(self, _find_flat_site(260, 160))],
+		["smoke_pottery_answers", func() -> void: load("res://tests/smoke_pottery_answers.gd").run(self, _find_flat_site(280, 200))],
 		["smoke_copper_charcoal", func() -> void: load("res://tests/smoke_copper_charcoal.gd").run(self, _find_flat_site(300, 120))],
 		["smoke_water_carriers", func() -> void: load("res://tests/smoke_water_carriers.gd").run(self, _find_flat_site(340, 160))],
 		["smoke_sap", func() -> void: load("res://tests/smoke_sap.gd").run(self, _find_flat_site(150, 200))],
@@ -311,6 +323,7 @@ func _steps() -> Array:
 		["smoke_grass_scatter", func() -> void: load("res://tests/smoke_grass_scatter.gd").run(self)],
 		["test_answered_crafting", func() -> void: _test_answered_crafting(_find_flat_site(400, 100))],
 		["test_coop", func() -> void: _test_coop(_find_flat_site(380, 380))],
+		["smoke_coop_workpieces", func() -> void: load("res://tests/smoke_coop_workpieces.gd").run(self, _find_flat_site(390, 140))],
 		["smoke_options_sound", func() -> void: load("res://tests/smoke_options_sound.gd").run(self)],
 		["smoke_world_lighting", func() -> void: load("res://tests/smoke_world_lighting.gd").run(self)],
 		["smoke_motions", func() -> void: load("res://tests/smoke_motions.gd").run(self)],

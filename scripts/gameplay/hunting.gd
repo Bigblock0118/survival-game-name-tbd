@@ -195,7 +195,7 @@ static func shoot(a: GameAuthority, pid: int, dir: Vector3, roll := -1.0) -> Dic
 ## the line meets the ground. Returns the result with "land" set.
 static func _fly(a: GameAuthority, pid: int, dir: Vector3, roll: float, tool_id: String, dmg: float, kind := "throw") -> Dictionary:
 	# A cross wind carries it downwind (Wind; calm in a fixed climate).
-	var d := Wind.deflect(a.clock.hours, dir, kind) if a.clock != null else dir.normalized()
+	var d := Wind.deflect(a.clock.hours, dir, kind, Weather.place(a.world, a.players[pid]["pos"])) if a.clock != null else dir.normalized()
 	var eye := a._eye(pid)
 	var rng := reach_m(tool_id)
 	var ground := VoxelRaycast.cast(a.world, eye, d, rng)

@@ -81,6 +81,7 @@ static func _run(s: Dictionary, start: int, from: int, to: int, lat: float) -> v
 	var rain_melt := float(c["rain_melt_cm_per_h"])
 	var cap := float(c["max_cm"])
 	var cool := float(c["water_cool_per_h"])
+	var where := Weather.place_lat(lat)   # the band's weather (local weather, question 203)
 	var fk := float(c["freeze_k"])
 	var thaw := float(c["thaw_cm_per_deg_h"])
 	var sn: PackedFloat32Array = s["snow"]
@@ -94,7 +95,7 @@ static func _run(s: Dictionary, start: int, from: int, to: int, lat: float) -> v
 	var water := wa[from - 1]
 	for i in range(from, to):
 		var t := float(start + i - 1) + 0.5
-		var w := Weather.at(t)
+		var w := Weather.at(t, where)
 		var air := Climate.air_c(t, lat)
 		var p := float(w["precip"])
 		if p > 0.0 and air < snow_below:

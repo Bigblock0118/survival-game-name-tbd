@@ -158,8 +158,14 @@ static func step_wet(a: GameAuthority, pid: int, hours: float, felt: float) -> v
 
 ## Garments hung on a drying rack dry fast, faster with a fire beside it.
 static func rack_dry(e: Dictionary, hours: float, fire: bool) -> bool:
+	return dry_hung(e["stacks"], hours, fire)
+
+
+## Hung garments (a drying rack's stacks, a clothes rack's contents) dry by
+## `hours`, faster with a fire beside them. True if any came dry.
+static func dry_hung(stacks: Array, hours: float, fire: bool) -> bool:
 	var changed := false
-	for st in e["stacks"]:
+	for st in stacks:
 		if holds_wet(str(st["item"])) and float(st.get("wet", 0.0)) > 0.0:
 			var rate := _wcfg("garment_rack_per_hour", 12.0) * (_wcfg("garment_rack_fire_mult", 3.0) if fire else 1.0)
 			_set_wet(st, float(st["wet"]) - rate * hours)

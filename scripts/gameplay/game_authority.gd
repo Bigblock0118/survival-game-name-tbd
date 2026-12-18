@@ -158,6 +158,15 @@ func body_of(pid: int) -> String:
 	return str(players[pid].get("body", "male")) if players.has(pid) else "male"
 
 
+## The sneak key held or let go (Block, question 216): prey count a sneaking
+## player as nearly still (AnimalSenses), and others see them crouch.
+func request_sneak(pid: int, on: bool) -> Dictionary:
+	if not players.has(pid):
+		return {"ok": false}
+	players[pid]["sneak"] = on
+	return {"ok": true, "action": "sneak", "sneak": on}
+
+
 ## Choose the body shown on the equipment screen (and to others in co-op).
 func request_set_body(pid: int, body: String) -> Dictionary:
 	if not players.has(pid) or not body in PlayerModel.BODIES:
@@ -712,6 +721,10 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Weirs.mend(self, pid, addr, target)
 	if SapTaps.wants(self, item, target):
 		return SapTaps.use(self, pid, addr, target)
+	if Pottery.wants_burnish(self, item, target):
+		return Pottery.burnish(self, pid, int(target["id"]), entities.get_entity(int(target["id"])))
+	if Pottery.wants_close(self, pid, item, target):
+		return Pottery.close_jar(self, pid, addr, target)
 	if FoodLiquids.wants_lamp(self, st, target):
 		return FoodLiquids.fill_lamp(self, pid, int(target["id"]), entities.get_entity(int(target["id"])), addr)
 	if target.get("kind", "") == "entity":
