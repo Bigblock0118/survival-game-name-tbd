@@ -16,7 +16,7 @@ extends RefCounted
 ## and the frames of neighbouring panels line up (Block, 2026-12-18).
 ## Under a sloped roof covering or a ridge cap (the block over a wall, door
 ## or shutter), a copy of the wall panel, stretched like it, fills the gap
-## up to the roof's underside (a cap's beam): the eave over a wall and the
+## up to the roof's underside (a cap's covering slab): the eave over a wall and the
 ## top of a gable end. Over a door or shutter the wall beside it is used.
 ## A sloped covering in line beside a wall panel's end (the eave over a
 ## gable's corner) gets a copy carried on into it the same way, out to the
@@ -227,7 +227,7 @@ static func _beside_roof(st: int, pl: Transform3D, f: Transform3D, aabb: AABB, e
 
 
 ## Three points on the underside of roof piece `rs` (a covering's widest
-## slope, a cap's beam bottom), in the block-local space of the piece being
+## slope, a cap's slab underside), in the block-local space of the piece being
 ## filled, with the roof's block at `off`; [] when there are none.
 static func _roof_points(rs: int, off: Vector3) -> Array:
 	var t := BlockRegistry.tables()
@@ -254,13 +254,14 @@ static func _roof_points(rs: int, off: Vector3) -> Array:
 		b = Vector3(sl[best + 3], a.y + sl[best + 6], a.z)
 		c = Vector3(a.x, a.y + sl[best + 7], sl[best + 5])
 	else:
-		# A ridge cap: up to the bottom of its beam.
+		# A ridge cap: up to the underside of its covering slab (the box
+		# that starts highest), past its beam, so a low cap's ends are closed.
 		var bf: int = (t["box_first"] as PackedInt32Array)[rs]
 		var bc: int = (t["box_count"] as PackedInt32Array)[rs]
 		var bx: PackedFloat32Array = t["boxes"]
-		var y := 1.0
+		var y := 0.0
 		for k in bc:
-			y = minf(y, bx[(bf + k) * 6 + 1])
+			y = maxf(y, bx[(bf + k) * 6 + 1])
 		a = Vector3(0.0, y, 0.0)
 		b = Vector3(1.0, y, 0.0)
 		c = Vector3(0.0, y, 1.0)

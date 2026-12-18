@@ -97,6 +97,26 @@ static func run(t) -> void:
 	t.check(_under_eave(w, cc, gable, we, mesh) == 1, "a gable wall carries on under the eave's covering beside it, out to the post below")
 	t.check(_under_eave(w, cc, gable.slice(0, 2), we, mesh) == 0, "with nothing under the eave's covering the gable wall stops at its own block")
 
+	# A wall under a low ridge cap: filled up to the cap's covering slab, past
+	# its beam, so the slot under the cap's end is closed.
+	var low_cap := BlockRegistry.state_of("bark_cap", {"axis": "z", "level": "low"})
+	var capped := [[Vector3i(0, 0, 1), we], [Vector3i(0, 1, 1), low_cap]]
+	for s in capped:
+		var b: Vector3i = AT + s[0]
+		w.set_block(b.x, b.y, b.z, s[1])
+	var cp: PackedInt32Array = ChunkMesher.build(w.snapshot_for_mesh(cc)).get("pieces", PackedInt32Array())
+	var under_cap := false
+	for i in range(0, cp.size(), PieceModels.STRIDE):
+		if cp[i + 3] == we:
+			for p in BuildingJoins.parts(cp, i):
+				var cut: Color = p[2]
+				var gb := (p[1] as Transform3D) * mesh.get_aabb()
+				under_cap = under_cap or (cut.b < 50.0 and gb.position.y > 0.9)
+	t.check(under_cap, "a wall under a low ridge cap is filled up to the cap's slab, closing the slot at its end")
+	for s in capped:
+		var b: Vector3i = AT + s[0]
+		w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
+
 	# A ridge cap set beside the tops of two rafter rows: the roof is carried
 	# on over it; a cap one block up and low meets the roof by itself.
 	var south := BlockRegistry.state_of("thatch_roof", {"facing": "south", "pitch": "1_1", "part": "low", "frame": "none"})
