@@ -441,7 +441,8 @@ static func cure_entity(a: GameAuthority, id: int, e: Dictionary, hours: float) 
 				Husbandry.step(a, id, e)
 		"woodpile":
 			# Wood seasons only out of the rain (Block): rain on an open pile pauses it.
-			if Woodpiles.cure(e, hours * Weather.dry_share(a.world, e["pos"], a.clock.hours - hours, a.clock.hours)):
+			var charred := Charcoal.step(a, e)
+			if Woodpiles.cure(e, hours * Weather.dry_share(a.world, e["pos"], a.clock.hours - hours, a.clock.hours)) or charred:
 				a.entities.changed(id)
 		"mortar":
 			Mortars.step_food(a, e, hours, a.clock.hours)

@@ -1014,6 +1014,7 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			_fire_mesh(e, root, mat)
 		"woodpile":
 			_woodpile_mesh(e, root, mat)
+			_clamp_mesh(e, root)
 		"vessel":
 			wood = _vessel_mesh(e, root, mi, mat)
 		"rack":
@@ -1175,6 +1176,30 @@ func _woodpile_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> voi
 			w.rotation = Vector3(PI * 0.5, 0, 0)
 			w.position = Vector3(-0.3 + k * 0.15, 0.06 + r * 0.11, 0.0)
 			root.add_child(w)
+
+
+## A charcoal clamp (Charcoal): the woodpile under a low mound of earth, as
+## much as has been heaped on, smoking while it chars.
+func _clamp_mesh(e: Dictionary, root: Node3D) -> void:
+	if not Charcoal.has_cover(e):
+		return
+	var share := clampf(float(Charcoal.cover_loads(e)) / maxf(1.0, float(e.get("cover_need_seen", 0))), 0.35, 1.0) if e.has("cover_need_seen") else 1.0
+	var mound := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.62
+	sm.height = 2.0 * (Woodpiles.height(e) + 0.15) * share
+	sm.radial_segments = 12
+	sm.rings = 6
+	sm.is_hemisphere = true
+	mound.mesh = sm
+	var lit := Charcoal.lit(e) and not bool(e.get("charred", false))
+	mound.material_override = _surf("surface.ash", Color(0.4, 0.31, 0.22), Color(0.55, 0.42, 0.3) if not lit else Color(0.45, 0.36, 0.28))
+	mound.scale = Vector3(1.0, 1.0, 0.75)
+	root.add_child(mound)
+	if lit and FireModels.has_fx():
+		var sp := FireModels.smoke(0.8, float(int(e.get("id", 0)) % 97))
+		sp.position.y = Woodpiles.height(e) + 0.1
+		root.add_child(sp)
 
 
 ## A bark tub set down on the ground: pale bark walls, the water surface
