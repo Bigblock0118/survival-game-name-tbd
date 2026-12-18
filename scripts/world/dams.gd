@@ -1,0 +1,307 @@
+class_name Dams
+extends RefCounted
+## Dams (asked for by Block; he chose real pools behind a closed dam, first
+## draft). Anything solid or sealing the player builds across running water
+## (dirt, sod, stones, clay, logs laid as blocks) is a dam once it closes the
+## channel from bank to bank: the water behind it rises a block at a time to
+## the dam's lowest point (or a low bank), stands still as a pool, and spills
+## over there. The spill is white water (`VoxelWorld.spill_at`) and gives a
+## waterwheel its head of fall (`VoxelWorld.spill_info`, read by
+## `WaterPower.wheel_power_w`). Take a block out of the dam and the pool
+## drains back a block at a time. Beaver dams will use the same pools.
+##
+## How: a pool is a flood at one height through open air (and its own pool
+## water), starting just above the water next to where the player built. If
+## that flood meets a drop (open air under open air, the water would pour
+## down) it leaks: the water can't rise to that height, and the leak spots
+## are where it spills. Natural river water standing at that height
+## upstream is where the pool meets the river. Rising only ever fills air;
+## draining only ever takes away the water a pool added.
+## State: `GameAuthority.dams` (by id), saved; the pools' surface and still
+## current are kept in `VoxelWorld.water_over`. Numbers: data/survival.json
+## "water" "dams".
+
+const SIDES: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+
+
+static func cfg() -> Dictionary:
+	return GameData.survival_cfg("water").get("dams", {})
+
+
+## Edited blocks (from WaterFlow.note_edits): a non-water block set next to
+## running water, or a block of a dam or its pool taken out, gets its water
+## looked at.
+static func note(a: GameAuthority, edits: Array) -> void:
+	var w := a.world
+	var due := a.clock.hours + float(cfg().get("check_minutes", 2)) / 60.0
+	for b in edits:
+		var v: Vector3i = b
+		if w.get_block(v.x, v.y, v.z) == VoxelDefs.WATER:
+			continue
+		for d: Vector2i in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var c := Vector2i(v.x, v.z) + d
+			if w.water_surface(c.x, c.y) < 0:
+				continue
+			var id := _pool_at(a, c)
+			if id >= 0:
+				a.dams[id]["due"] = minf(float(a.dams[id].get("due", due)), due)
+			elif w.flow_at(c.x, c.y).length() > 0.01:
+				a.dam_checks[c] = due
+
+
+## Rise, hold or drain the pools whose time has come, and try new ones.
+static func step(a: GameAuthority) -> void:
+	var now := a.clock.hours
+	for c in a.dam_checks.keys():
+		if float(a.dam_checks[c]) > now:
+			continue
+		a.dam_checks.erase(c)
+		if _pool_at(a, c) < 0:
+			_try_new(a, c)
+	for id in a.dams.keys():
+		var d: Dictionary = a.dams[id]
+		if float(d.get("due", INF)) <= now:
+			_step_pool(a, int(id))
+
+
+## Water at column c could rise a block: start a pool there.
+static func _try_new(a: GameAuthority, c: Vector2i) -> void:
+	var w := a.world
+	var level := w.water_surface(c.x, c.y)
+	if level < 0 or w.get_block(c.x, level, c.y) != VoxelDefs.WATER:
+		return
+	var f := flood(a, c, level + 1, {})
+	if not f["ok"]:
+		return
+	# One pool a stretch: water already in a pool's flood joins that pool.
+	for p in f["blocks"]:
+		if _pool_at(a, p) >= 0:
+			return
+	var id := int(a.dam_next)
+	a.dam_next = id + 1
+	var q := WaterPower.discharge_m3s(w, c.x, c.y, a.clock.hours)
+	a.dams[id] = {"seed": c, "base": level, "level": level, "cols": {}, "spill": [], "q": q,
+		"due": a.clock.hours + float(cfg().get("rise_minutes", 20)) / 60.0}
+
+
+## The pool's next step: rise a block if the dam holds the next height,
+## otherwise settle and spill; drain a block if it leaks at its own height.
+static func _step_pool(a: GameAuthority, id: int) -> void:
+	var w := a.world
+	var d: Dictionary = a.dams[id]
+	var cols: Dictionary = d["cols"]
+	var level := int(d["level"])
+	var seed: Vector2i = d["seed"]
+	d["due"] = INF
+	var rise_h := float(cfg().get("rise_minutes", 20)) / 60.0
+	if level > int(d["base"]):
+		var hold := flood(a, seed, level, cols)
+		if not hold["ok"]:
+			_drain_top(a, id)
+			if a.dams.has(id):
+				a.dams[id]["due"] = a.clock.hours + rise_h
+			return
+	var up := flood(a, seed, level + 1, cols)
+	if up["ok"]:
+		_fill(a, id, level + 1, up["blocks"])
+		d["due"] = a.clock.hours + rise_h
+		return
+	_set_spill(a, id, up["leaks"])
+
+
+## Fill a new top layer of the pool and still its current.
+static func _fill(a: GameAuthority, id: int, y: int, blocks: Array) -> void:
+	var w := a.world
+	var d: Dictionary = a.dams[id]
+	var cols: Dictionary = d["cols"]
+	var r := Rect2i()
+	for p in blocks:
+		var c: Vector2i = p
+		if w.get_block(c.x, y, c.y) != VoxelDefs.AIR:
+			continue
+		w.set_block(c.x, y, c.y, VoxelDefs.WATER)
+		if not cols.has(c):
+			# The generator's own water here, to give back when it drains.
+			cols[c] = [w.water_surface(c.x, c.y), w.flow_at(c.x, c.y), y]
+		w.set_water_over(c.x, c.y, y, Vector2.ZERO)
+		r = Rect2i(c, Vector2i.ONE) if r.size == Vector2i.ZERO else r.expand(c).expand(c + Vector2i.ONE)
+	d["level"] = y
+	_clear_spill(a, id)
+	if r.size != Vector2i.ZERO:
+		w.mark_flow_changed(r)
+
+
+## Take the top layer of the pool away (the dam leaks at its height).
+static func _drain_top(a: GameAuthority, id: int) -> void:
+	var w := a.world
+	var d: Dictionary = a.dams[id]
+	var cols: Dictionary = d["cols"]
+	var level := int(d["level"])
+	var r := Rect2i()
+	for c in cols.keys():
+		var rec: Array = cols[c]
+		if w.get_block(c.x, level, c.y) == VoxelDefs.WATER and level >= int(rec[2]):
+			w.set_block(c.x, level, c.y, VoxelDefs.AIR)
+		if level - 1 >= int(rec[2]):
+			w.set_water_over(c.x, c.y, level - 1, Vector2.ZERO)
+		else:
+			w.clear_water_over(c.x, c.y, int(rec[0]), rec[1])
+			cols.erase(c)
+		r = Rect2i(c, Vector2i.ONE) if r.size == Vector2i.ZERO else r.expand(c).expand(c + Vector2i.ONE)
+	d["level"] = level - 1
+	_clear_spill(a, id)
+	if r.size != Vector2i.ZERO:
+		w.mark_flow_changed(r)
+	if int(d["level"]) <= int(d["base"]):
+		for c in cols.keys():
+			var rec: Array = cols[c]
+			w.clear_water_over(c.x, c.y, int(rec[0]), rec[1])
+		a.dams.erase(id)
+
+
+## The pool is full: it spills where the flood at the next height leaked.
+static func _set_spill(a: GameAuthority, id: int, leaks: Array) -> void:
+	var w := a.world
+	var d: Dictionary = a.dams[id]
+	_clear_spill(a, id)
+	var level := int(d["level"])
+	var out: Array = []
+	var share := float(d.get("q", 0.0)) / maxf(1.0, float(leaks.size()))
+	for p in leaks:
+		var c: Vector2i = p
+		# How far the water falls: down to the water (or ground) below.
+		var y := level
+		while y > 0 and w.get_block(c.x, y, c.y) == VoxelDefs.AIR:
+			y -= 1
+		var head := float(level - y)
+		w.spills[c] = Vector3(1.0, head, share)
+		out.append(c)
+	d["spill"] = out
+	if not out.is_empty():
+		var r := Rect2i(out[0], Vector2i.ONE)
+		for c in out:
+			r = r.expand(c).expand(c + Vector2i.ONE)
+		w.mark_flow_changed(r)
+
+
+static func _clear_spill(a: GameAuthority, id: int) -> void:
+	var d: Dictionary = a.dams[id]
+	for c in d.get("spill", []):
+		a.world.spills.erase(c)
+	d["spill"] = []
+
+
+## The pool holding column c, or -1.
+static func _pool_at(a: GameAuthority, c: Vector2i) -> int:
+	for id in a.dams:
+		var d: Dictionary = a.dams[id]
+		if (d["cols"] as Dictionary).has(c) or d["seed"] == c:
+			return int(id)
+	return -1
+
+
+## Flood at height y from above column `seed` through open air and the
+## pool's own water (`cols`). {"ok": no leak and not too big, "blocks":
+## columns flooded, "leaks": columns where the water would pour down}.
+static func flood(a: GameAuthority, seed: Vector2i, y: int, cols: Dictionary) -> Dictionary:
+	var w := a.world
+	var cap := int(cfg().get("max_pool_blocks", 20000))
+	var out := {"ok": false, "blocks": [], "leaks": []}
+	if y >= w.size_blocks.y - 1 or not _open(w, seed, y, cols):
+		return out
+	var seen := {seed: true}
+	var todo: Array[Vector2i] = [seed]
+	var blocks: Array = []
+	var leaks: Array = []
+	while not todo.is_empty():
+		var c: Vector2i = todo.pop_back()
+		var below := w.get_block(c.x, y - 1, c.y)
+		if below == VoxelDefs.AIR:
+			leaks.append(c)
+			if leaks.size() >= 64:
+				break
+			continue
+		blocks.append(c)
+		if blocks.size() > cap:
+			leaks.append(c)
+			break
+		for s in SIDES:
+			var n := c + s
+			if seen.has(n):
+				continue
+			seen[n] = true
+			if not w.in_map_xz(n.x, n.y) or not w.columns.has(Vector2i(n.x >> 4, n.y >> 4)):
+				leaks.append(c)
+				continue
+			if _open(w, n, y, cols):
+				todo.append(n)
+	out["blocks"] = blocks
+	out["leaks"] = leaks
+	out["ok"] = leaks.is_empty()
+	return out
+
+
+## Can water stand at (c, y)? Open air, or this pool's own water.
+static func _open(w: VoxelWorld, c: Vector2i, y: int, cols: Dictionary) -> bool:
+	var m := w.get_block(c.x, y, c.y)
+	if m == VoxelDefs.AIR:
+		return true
+	return m == VoxelDefs.WATER and cols.has(c)
+
+
+## The head of fall at a spill next to (x, z) within `reach` blocks (for
+## a wheel set beside a dam), or 0.
+static func head_near(w: VoxelWorld, x: int, z: int, reach := 2) -> Vector3:
+	var best := Vector3.ZERO
+	for dz in range(-reach, reach + 1):
+		for dx in range(-reach, reach + 1):
+			var s := w.spill_info(x + dx, z + dz)
+			if s.y > best.y:
+				best = s
+	return best
+
+
+static func to_save(dams: Dictionary) -> Dictionary:
+	var out := {}
+	for id in dams:
+		var d: Dictionary = dams[id]
+		var cols := {}
+		for c in d["cols"]:
+			var rec: Array = d["cols"][c]
+			cols[var_to_str(c)] = [int(rec[0]), var_to_str(rec[1]), int(rec[2])]
+		var sp: Array = []
+		for c in d.get("spill", []):
+			sp.append(var_to_str(c))
+		out[str(id)] = {"seed": var_to_str(d["seed"]), "base": int(d["base"]), "level": int(d["level"]),
+			"q": float(d.get("q", 0.0)), "due": float(d.get("due", INF)) if float(d.get("due", INF)) < INF else -1.0,
+			"cols": cols, "spill": sp}
+	return out
+
+
+## Rebuild the pools from a save and put their water back into the world's
+## column data (the blocks themselves are in the saved chunks).
+static func from_save(a: GameAuthority, data: Variant) -> void:
+	a.dams = {}
+	a.dam_checks = {}
+	a.dam_next = 1
+	if typeof(data) != TYPE_DICTIONARY:
+		return
+	for k in data:
+		var s: Dictionary = data[k]
+		var cols := {}
+		for ck in s.get("cols", {}):
+			var rec: Array = s["cols"][ck]
+			cols[str_to_var(ck)] = [int(rec[0]), str_to_var(str(rec[1])), int(rec[2])]
+		var due := float(s.get("due", -1.0))
+		var d := {"seed": str_to_var(str(s["seed"])), "base": int(s["base"]), "level": int(s["level"]),
+			"q": float(s.get("q", 0.0)), "due": INF if due < 0.0 else due, "cols": cols, "spill": []}
+		var id := int(k)
+		a.dams[id] = d
+		a.dam_next = maxi(a.dam_next, id + 1)
+		for c in cols:
+			a.world.set_water_over(c.x, c.y, int(d["level"]), Vector2.ZERO)
+		var leaks: Array = []
+		for sk in s.get("spill", []):
+			leaks.append(str_to_var(str(sk)))
+		if not leaks.is_empty():
+			_set_spill(a, id, leaks)

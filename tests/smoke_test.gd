@@ -210,6 +210,8 @@ func _steps() -> Array:
 		["smoke_regions", func() -> void: load("res://tests/smoke_regions.gd").run(self)],
 		["smoke_map_span", func() -> void: load("res://tests/smoke_map_span.gd").run(self)],
 		["smoke_region_jobs", func() -> void: load("res://tests/smoke_region_jobs.gd").run(self)],
+		["smoke_water_power", func() -> void: load("res://tests/smoke_water_power.gd").run(self)],
+		["smoke_dams", func() -> void: load("res://tests/smoke_dams.gd").run(self)],
 		["smoke_streaming", func() -> void: load("res://tests/smoke_streaming.gd").run(self, _find_flat_site(150, 150))],
 		["test_save_load", func() -> void: _test_save_load(main_site)],
 		["test_block_storage", func() -> void: _test_block_storage(_find_flat_site(90, 200))],
@@ -261,6 +263,7 @@ func _steps() -> Array:
 		["smoke_world_lighting", func() -> void: load("res://tests/smoke_world_lighting.gd").run(self)],
 		["smoke_motions", func() -> void: load("res://tests/smoke_motions.gd").run(self)],
 		["smoke_review_fixes", func() -> void: load("res://tests/smoke_review_fixes.gd").run(self)],
+		["smoke_player_look", func() -> void: load("res://tests/smoke_player_look.gd").run(self)],
 	]
 
 
