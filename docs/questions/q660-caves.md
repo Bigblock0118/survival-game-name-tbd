@@ -22,7 +22,6 @@ Raised by caves (world generation phase 3, asked for by Block, 2026-12-18). See 
      The first caves are dry: passages keep clear of water by `water_clear_m` and never go below a river or pond, so nothing floods.
      Options: (a) leave caves dry for now; (b) still pools in low spots of cave floors (generator water, like ponds); (c) streams running out of some cave mouths as springs, tied to the drainage basins.
      Recommended: (b) next, (c) with the drainage work.
-667. **Digging inside natural caves:** open (Claude's suggestion).
+667. **Digging inside natural caves:** answered by Block (2026-12-18): **(a) the same cave-in rule as mines.**
      Natural cave roofs stand as generated; digging a cell under one uses the mining cave-in rule (Block, question 600), so breaking a wall in a chamber wider than the rock's span brings warning dust and then a fall.
-     Options: (a) keep it, caves are as dangerous to dig in as mines; (b) natural roofs never fall, only roofs the player opened; (c) natural roofs hold a wider span than dug ones.
-     Recommended: (a).
+     Built (first draft): nothing changes from the mining rule.
