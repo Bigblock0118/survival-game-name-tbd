@@ -25,5 +25,7 @@ Record decisions, status and partly built work for this part of the plan here.
   - Darkness that fades from the openings, cave air near the deep ground's temperature, out of wind and rain.
   - Still pools on some cave floors and springs running from some cave mouths down to the drainage basins' water (question 666; follow-up PR, save version 37).
   - Save version 36.
-- **Not yet:** bat roosts (question 663, waits for bats), cave sounds (drips, echo), co-op checks of cave darkness on clients, and remeshing nearby chunks when a dug pit lets daylight in (only the dug chunk is remeshed).
-- **Next step for whoever picks it up:** cave sounds (drips, echo), then bat roosts once bats exist.
+- **Cave sounds (asked for by Block, 2026-12-18; branch `claude/project-thread-lkugvp`, first draft):** underground the sky's sounds fade, a low still-air loop plays, water drips steadily from a few spots in the roof (into a cave pool when one is near, quicker after rain), and a reverb on the Effects and Ambient buses makes the cave ring, longer in a big chamber.
+  Open questions 710 and 711.
+- **Not yet:** bat roosts (question 663, waits for bats), co-op checks of cave darkness on clients, and remeshing nearby chunks when a dug pit lets daylight in (only the dug chunk is remeshed).
+- **Next step for whoever picks it up:** bat roosts once bats exist (with their squeaks for the cave sounds).

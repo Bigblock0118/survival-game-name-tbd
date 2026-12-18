@@ -28,6 +28,9 @@ from the repository root, then open the project in Godot (or run
 | `thunder_near.wav` | one-shot | a tearing broadband crack, then low noise rolling in several swells as it decays (its own seed) |
 | `thunder_far.wav` | one-shot | a low rumble that swells in slowly and rolls away (its own seed) |
 | `leaves.wav` | 10 s loop | bright band noise in fluttering, gusty bursts (leaves rustling in wind; its own seed) |
+| `cave_air.wav` | 14 s loop | a very low, slowly breathing noise rumble, a faint narrow-band hum and a soft hollow band (still cave air; its own seed) |
+| `drip_1.wav`, `drip_2.wav`, `drip_3.wav` | one-shot | a drop on wet rock: a tiny noise click, a short upward-gliding sine "plink" and a little bright splash noise, each its own pitch (its own seed) |
+| `drip_pool.wav` | one-shot | a drop into a pool: a lower, longer gliding plink (its own seed) |
 
 Loops are seamless: the noise is shaped in the frequency domain (circular) and
 every swell, bubble and crackle wraps round the loop's end. Loop points are

@@ -365,6 +365,44 @@ def fade(x, sec=0.01):
     return x
 
 
+# --- cave sounds (asked for by Block, 2026-12-18) ------------------------------
+# Each has its own generator and runs after waterfall(), so every older file
+# keeps its exact samples.
+
+def cave_air(seconds=14.0):
+    """The still air of a cave: a very low, slowly breathing rumble (air
+    moving through the passages far off) and a faint hollow hum, with no
+    hiss. Quiet under the drips."""
+    r = np.random.default_rng(20261224)
+    n = int(seconds * RATE)
+    rumble = noise_r(r, n, band(25, 140, 2.0)) * env_r(r, n, [(1, 0.25), (2, 0.2), (5, 0.1)], 1.0)
+    hum = noise_r(r, n, band(160, 190, 8.0)) * env_r(r, n, [(1, 0.5), (3, 0.3)], 0.5) * 0.25
+    hollow = noise_r(r, n, band(250, 600, 2.5)) * env_r(r, n, [(2, 0.4), (3, 0.3)], 0.3) * 0.12
+    write("cave_air", rumble + hum + hollow, 0.6)
+
+
+def drip(r, f0, f1, tail, splash):
+    """One drop landing: a short click, then a bright upward-gliding 'plink'
+    (the cavity a drop leaves ringing), with a little splash noise."""
+    m = int(tail * RATE)
+    tt = np.arange(m) / RATE
+    f = f0 + (f1 - f0) * (1 - np.exp(-tt * 60))
+    ring = np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.exp(-tt * (9.0 / tail))
+    click = r.standard_normal(m) * np.exp(-tt * 900) * 0.6
+    wet = noise_r(r, m, band(1500, 6000, 1.4)) * np.exp(-tt * 70) * splash
+    return fade(ring + click + wet, 0.002)
+
+
+def drips():
+    """Water dripping from a cave roof: three drops onto wet rock (each its
+    own pitch) and one into a pool, deeper and longer."""
+    r = np.random.default_rng(20261225)
+    write("drip_1", drip(r, 1250, 1900, 0.16, 0.25), 0.7)
+    write("drip_2", drip(r, 1550, 2400, 0.12, 0.3), 0.7)
+    write("drip_3", drip(r, 980, 1500, 0.2, 0.2), 0.7)
+    write("drip_pool", drip(r, 700, 1300, 0.38, 0.12), 0.75)
+
+
 if __name__ == "__main__":
     wind()
     stream()
@@ -382,3 +420,5 @@ if __name__ == "__main__":
     thunder(False, 8.0)
     leaves()
     waterfall()
+    cave_air()
+    drips()

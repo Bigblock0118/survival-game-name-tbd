@@ -17,6 +17,11 @@ extends Node
 ## swells with Wind's gusts, leaves rustle near trees in wind, and thunder
 ## follows each lightning flash after its distance / the speed of sound
 ## (`thunder`, connected by main to WeatherView.lightning_struck).
+## Cave sounds (asked for by Block, 2026-12-18): underground (by the eye's
+## daylight share, `Caves.eye_sky`) the sky's sounds fade, a low still-air
+## loop plays, water drips steadily from a few spots in the roof (into a cave
+## pool when one is near; quicker after rain) and a reverb on the Effects and
+## Ambient buses makes the cave ring, more in a big chamber (`apply_echo`).
 
 const DIR := "res://assets/sounds/ambient/"
 
@@ -38,6 +43,10 @@ var _rng := RandomNumberGenerator.new()
 var _thunder: Array[AudioStreamPlayer] = []
 var _next_thunder := 0
 var _pending := []         # [seconds left, file, gain] thunder on its way
+var cave_sky := -1.0       # the eye's daylight share, set by main (Caves.eye_sky); -1 works it out here
+var _drips: Array[AudioStreamPlayer3D] = []
+var _spots := []           # dripping places: {"pos", "period", "t", "pool"}
+var _echo := {}            # the echo now applied (eased toward the levels' "echo")
 
 
 static func cfg(section: String) -> Dictionary:
@@ -85,6 +94,14 @@ func setup(a: GameAuthority, player_id: int) -> void:
 		t.bus = GameSettings.BUS_AMBIENT
 		add_child(t)
 		_thunder.append(t)
+	var dc: Dictionary = cfg("cave").get("drips", {})
+	for i in int(dc.get("max_spots", 3)):
+		var d := AudioStreamPlayer3D.new()
+		d.bus = GameSettings.BUS_AMBIENT
+		d.unit_size = 2.5
+		d.max_distance = float(dc.get("keep_m", 14.0)) + 6.0
+		add_child(d)
+		_drips.append(d)
 	for i in 4:
 		var c := AudioStreamPlayer3D.new()
 		c.bus = GameSettings.BUS_AMBIENT
@@ -100,11 +117,12 @@ func _process(delta: float) -> void:
 	_check -= delta
 	if _check <= 0.0:
 		_check = float(cfg("settings").get("check_s", 0.25))
-		_ctx = Ambience.context(authority, pid)
+		_ctx = Ambience.context(authority, pid, cave_sky)
 		_levels = Ambience.levels(_ctx)
 		for bed in _beds:
 			_target[bed] = float(_levels.get(bed, 0.0))
 		_place_fires(_levels.get("fires", []))
+		_place_drips()
 	var fade := clampf(float(cfg("settings").get("fade_per_s", 0.6)) * delta, 0.0, 1.0)
 	for bed in _beds:
 		_gain[bed] = lerpf(float(_gain[bed]), float(_target[bed]), fade)
@@ -120,6 +138,8 @@ func _process(delta: float) -> void:
 		_maybe_call("birds", float(_levels.get("birds", 0.0)), delta)
 		_maybe_call("owls", float(_levels.get("owls", 0.0)), delta)
 	_step_thunder(delta)
+	_step_drips(delta)
+	_ease_echo(fade)
 	for k in _heard.keys():
 		_heard[k] = float(_heard[k]) - delta
 		if float(_heard[k]) <= 0.0:
@@ -128,7 +148,7 @@ func _process(delta: float) -> void:
 
 
 ## Looping beds, in the order they are made.
-const BEDS := ["wind", "stream", "pond", "falls", "rain", "rain_heavy", "rain_roof", "leaves"]
+const BEDS := ["wind", "stream", "pond", "falls", "rain", "rain_heavy", "rain_roof", "leaves", "cave_air"]
 
 
 ## [file, db at gain 1] of a looping bed (data/sound.json).
@@ -144,6 +164,8 @@ static func bed_sound(bed: String) -> Array:
 			return [cfg("rain")["roof_file"], cfg("rain")["roof_db"]]
 		"leaves":
 			return [cfg("leaves")["file"], cfg("leaves")["db"]]
+		"cave_air":
+			return [cfg("cave")["air_file"], cfg("cave")["air_db"]]
 	return [cfg("water")[bed + "_file"], cfg("water")[bed + "_db"]]
 
 
@@ -152,6 +174,7 @@ static func bed_sound(bed: String) -> Array:
 func thunder(strike: Dictionary) -> void:
 	var t := Ambience.thunder_for(strike, str(_ctx.get("structure", "none")), bool(_ctx.get("under", false)))
 	if not t.is_empty():
+		t["gain"] = float(t["gain"]) * float(_levels.get("outside", 1.0))
 		_pending.append([float(t["delay_s"]), str(t["file"]), float(t["gain"])])
 
 
@@ -234,6 +257,105 @@ func _maybe_call(kind: String, gain: float, delta: float) -> void:
 	_heard[kind] = s.get_length() + 2.0
 
 
+## Keep as many dripping spots as the levels ask for, near the ear: drop
+## the ones left behind, find new ones under the roof.
+func _place_drips() -> void:
+	if _ctx.is_empty():
+		return
+	var dc: Dictionary = cfg("cave")["drips"]
+	var want := int(_levels.get("drip_spots", 0))
+	var pos: Vector3 = _ctx["pos"]
+	var keep := float(dc["keep_m"])
+	for i in range(_spots.size() - 1, -1, -1):
+		var sp: Dictionary = _spots[i]
+		if i >= want or (sp["pos"] as Vector3).distance_to(pos) > keep:
+			_spots.remove_at(i)
+	if _spots.size() < want:
+		var sp := Ambience.drip_spot(authority.world, pos, _ctx.get("pool_pos"), _rng)
+		if not sp.is_empty():
+			sp["t"] = _rng.randf() * float(sp["period"])
+			_spots.append(sp)
+
+
+func _step_drips(delta: float) -> void:
+	if _spots.is_empty():
+		return
+	var dc: Dictionary = cfg("cave")["drips"]
+	var quick := 1.0 + float(dc["wet_add"]) * float(_ctx.get("ground_wet", 0.0))
+	for i in mini(_spots.size(), _drips.size()):
+		var sp: Dictionary = _spots[i]
+		sp["t"] = float(sp["t"]) - delta * quick
+		if float(sp["t"]) > 0.0:
+			continue
+		# A steady drip keeps its pace, give or take a little.
+		sp["t"] = float(sp["period"]) * _rng.randf_range(0.85, 1.15)
+		var files: Array = dc["files"]
+		var file := str(dc["pool_file"]) if bool(sp["pool"]) else str(files[int(sp["sound"]) % files.size()])
+		var s := load_sound(file, false)
+		if s == null:
+			continue
+		var p := _drips[i]
+		p.stream = s
+		p.global_position = sp["pos"]
+		p.volume_db = float(dc["db"]) + linear_to_db(clampf(float(_levels.get("cave", 0.0)), 0.3, 1.0))
+		p.pitch_scale = float(sp["pitch"]) * _rng.randf_range(0.97, 1.03)
+		p.play()
+		_heard["drips"] = 3.0
+
+
+## Ease the buses' echo toward the levels' and apply it.
+func _ease_echo(fade: float) -> void:
+	var to: Dictionary = _levels.get("echo", {})
+	var tw := float(to.get("wet", 0.0))
+	var cw := float(_echo.get("wet", 0.0))
+	if tw <= 0.0 and cw <= 0.0:
+		return
+	var e := {"wet": lerpf(cw, tw, fade)}
+	if tw <= 0.0 and float(e["wet"]) < 0.005:
+		e["wet"] = 0.0
+	var moved := absf(float(e["wet"]) - cw)
+	for k in ["room", "predelay_ms", "damping"]:
+		var tv := float(to.get(k, _echo.get(k, 0.5)))
+		e[k] = lerpf(float(_echo.get(k, tv)), tv, fade)
+		moved = maxf(moved, absf(float(e[k]) - float(_echo.get(k, tv))) / (100.0 if k == "predelay_ms" else 1.0))
+	if not _echo.is_empty() and moved < 0.002 and float(e["wet"]) > 0.0:
+		return
+	_echo = e
+	Ambience.apply_echo(e)
+
+
+## The reverb on the Effects and Ambient buses (made the first time): off
+## when wet is under 0.01, else set from `e` ({"wet", "room",
+## "predelay_ms", "damping"}).
+static func apply_echo(e: Dictionary) -> void:
+	for nm in [GameSettings.BUS_EFFECTS, GameSettings.BUS_AMBIENT]:
+		var bi := AudioServer.get_bus_index(nm)
+		if bi < 0:
+			continue
+		var rv: AudioEffectReverb = null
+		var at := -1
+		for k in AudioServer.get_bus_effect_count(bi):
+			if AudioServer.get_bus_effect(bi, k) is AudioEffectReverb:
+				rv = AudioServer.get_bus_effect(bi, k)
+				at = k
+				break
+		var wet := float(e.get("wet", 0.0))
+		if rv == null:
+			if wet < 0.01:
+				continue
+			rv = AudioEffectReverb.new()
+			rv.spread = 0.8
+			rv.hipass = 0.05
+			AudioServer.add_bus_effect(bi, rv)
+			at = AudioServer.get_bus_effect_count(bi) - 1
+		rv.wet = wet
+		rv.dry = 1.0
+		rv.room_size = clampf(float(e.get("room", 0.5)), 0.0, 1.0)
+		rv.predelay_msec = clampf(float(e.get("predelay_ms", 40.0)), 20.0, 500.0)
+		rv.damping = clampf(float(e.get("damping", 0.5)), 0.0, 1.0)
+		AudioServer.set_bus_effect_enabled(bi, at, wet >= 0.01)
+
+
 # --- rules (static, checked by the smoke test) -------------------------------
 
 ## What the player can hear around them: {"pos", "hour", "day" (0-1),
@@ -242,8 +364,15 @@ func _maybe_call(kind: String, gain: float, delta: float) -> void:
 ## moving / still water, INF when out of range), "fall_m" (to the nearest
 ## waterfall), "fires": [{"pos", "stage",
 ## "d"}] nearest first}.
-static func context(a: GameAuthority, pid: int) -> Dictionary:
+static func context(a: GameAuthority, pid: int, sky := -1.0) -> Dictionary:
 	var pos: Vector3 = a.players[pid]["pos"]
+	if sky < 0.0:
+		sky = Caves.eye_sky(a.world, pos + Vector3(0.0, 1.5, 0.0))
+	var cave := {}
+	if sky < 0.999:
+		cave = cave_context(a.world, pos + Vector3(0.0, 1.5, 0.0), float(cfg("cave")["drips"]["pool_m"]))
+		if a.clock != null:
+			cave["ground_wet"] = Weather.ground_wet(a.clock.hours, Weather.place(a.world, pos))
 	var h := a.clock.hour_of_day()
 	var st := Shelters.evaluate(a.world, pos)
 	var trees := a.entities.within_xz(pos, float(cfg("birds")["radius_m"]), ["tree"])
@@ -267,7 +396,122 @@ static func context(a: GameAuthority, pid: int) -> Dictionary:
 		"stream_m": water[0], "pond_m": water[1],
 		"fall_m": fall_near(a.world, pos),
 		"fires": fires,
+		"sky": sky,
+		"room_m": cave.get("room_m", INF),
+		"pool_pos": cave.get("pool_pos"),
+		"ground_wet": float(cave.get("ground_wet", 0.0)),
 	}
+
+
+## Underground around the ear: {"room_m" (how open the space is: the mean
+## free distance of probe rays, 8 level ways and up), "pool_pos" (the top of
+## the nearest cave pool within pool_m, or null)}.
+static func cave_context(w: VoxelWorld, ear: Vector3, pool_m: float) -> Dictionary:
+	var out := {"room_m": room_m(w, ear, int(cfg("cave")["echo"]["probe_m"]))}
+	var best := pool_m * pool_m + 0.01
+	var r := ceili(pool_m)
+	var ex := floori(ear.x)
+	var ez := floori(ear.z)
+	for dz in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var d2 := float(dx * dx + dz * dz)
+			if d2 >= best:
+				continue
+			var top := Caves.pool_at(w, ex + dx, ez + dz)
+			if top < 0 or absf(float(top) - ear.y) > 8.0:
+				continue
+			best = d2
+			out["pool_pos"] = Vector3(ex + dx + 0.5, top + 1.0, ez + dz + 0.5)
+	return out
+
+
+## A block that stops sound: solid, or in a chunk not loaded yet (never
+## filled from here: see "Keep every frame short" in CLAUDE.md).
+static func _stops(w: VoxelWorld, x: int, y: int, z: int) -> bool:
+	var ch = w.chunks.get(Vector3i(x >> 4, y >> 4, z >> 4))
+	if ch == null or (ch as ChunkData).pending:
+		return true
+	var m := w.get_block(x, y, z)
+	return m == VoxelDefs.SUBDIV or VoxelDefs.solid(m)
+
+
+const _PROBES := [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1),
+	Vector3(0.7071, 0, 0.7071), Vector3(-0.7071, 0, 0.7071), Vector3(0.7071, 0, -0.7071), Vector3(-0.7071, 0, -0.7071),
+	Vector3(0, 1, 0)]
+
+
+## How open the space around the ear is: the mean distance (metres, at most
+## probe_m) the probe rays travel before they meet rock.
+static func room_m(w: VoxelWorld, ear: Vector3, probe_m: int) -> float:
+	var sum := 0.0
+	for dir in _PROBES:
+		var d := float(probe_m)
+		for step in range(1, probe_m + 1):
+			var p: Vector3 = ear + (dir as Vector3) * float(step)
+			if _stops(w, floori(p.x), floori(p.y), floori(p.z)):
+				d = float(step) - 0.5
+				break
+		sum += d
+	return sum / float(_PROBES.size())
+
+
+## A dripping spot near `pos`: a cave pool's surface (pool_share of the
+## time, when `pool_pos` is given), else the floor of a column distance_m
+## away that has rock overhead within roof_up_m. {"pos", "period" (seconds
+## between drops), "pool", "sound", "pitch"}, or {} when none was found.
+static func drip_spot(w: VoxelWorld, pos: Vector3, pool_pos, rng: RandomNumberGenerator) -> Dictionary:
+	var dc: Dictionary = cfg("cave")["drips"]
+	var ps: Array = dc["period_s"]
+	var out := {"period": rng.randf_range(float(ps[0]), float(ps[1])), "pool": false,
+		"sound": rng.randi() % 16, "pitch": rng.randf_range(0.9, 1.12)}
+	if pool_pos != null and rng.randf() < float(dc["pool_share"]):
+		out["pos"] = pool_pos as Vector3
+		out["pool"] = true
+		return out
+	var dm: Array = dc["distance_m"]
+	var up := int(dc["roof_up_m"])
+	for attempt in 4:
+		var ang := rng.randf() * TAU
+		var d := rng.randf_range(float(dm[0]), float(dm[1]))
+		var x := floori(pos.x + cos(ang) * d)
+		var z := floori(pos.z + sin(ang) * d)
+		var y := floori(pos.y + 0.5)
+		if _stops(w, x, y, z):
+			continue   # inside the wall
+		var floor_y := y
+		while floor_y > y - 6 and not _stops(w, x, floor_y - 1, z):
+			floor_y -= 1
+		var roof := -1
+		for yy in range(y + 1, y + up + 1):
+			if _stops(w, x, yy, z):
+				roof = yy
+				break
+		if roof < 0 or not _stops(w, x, floor_y - 1, z):
+			continue   # open sky above, or no floor near
+		out["pos"] = Vector3(x + 0.5, floor_y + 0.05, z + 0.5)
+		return out
+	return {}
+
+
+## How deep in a cave the ear is (0 in the open, 1 deep in) from the
+## daylight share at head height.
+static func cave_share(sky: float) -> float:
+	var c := cfg("cave")
+	var full := float(c["full_sky"])
+	return clampf((full - sky) / maxf(0.01, full - float(c["deep_sky"])), 0.0, 1.0)
+
+
+## The echo for a cave share and an openness (metres, `room_m`):
+## {"wet", "room", "predelay_ms", "damping"}; wet 0 in the open.
+static func echo_for(share: float, room: float) -> Dictionary:
+	var e: Dictionary = cfg("cave")["echo"]
+	var t := clampf((room - float(e["small_m"])) / (float(e["large_m"]) - float(e["small_m"])), 0.0, 1.0)
+	var wt: Array = e["wet"]
+	var rm: Array = e["room"]
+	var pd: Array = e["predelay_ms"]
+	var dp: Array = e["damping"]
+	return {"wet": share * lerpf(float(wt[0]), float(wt[1]), t), "room": lerpf(float(rm[0]), float(rm[1]), t),
+		"predelay_ms": lerpf(float(pd[0]), float(pd[1]), t), "damping": lerpf(float(dp[0]), float(dp[1]), t)}
 
 
 ## [metres to the nearest moving water, metres to the nearest still water]
@@ -369,6 +613,20 @@ static func levels(ctx: Dictionary) -> Dictionary:
 	if inside:
 		birds *= 0.5
 		owls *= 0.5
+	# Underground the sky's sounds fade (caves).
+	var cc := cfg("cave")
+	var cave := cave_share(float(ctx.get("sky", 1.0)))
+	var outside := lerpf(1.0, float(cc["outside_keep"]), cave)
+	wind *= outside
+	birds *= outside
+	owls *= outside
+	rain *= outside
+	roof *= outside
+	leaves *= outside
+	var drip_spots := 0
+	if cave >= float(cc["drips"]["min_share"]):
+		drip_spots = mini(ceili(cave * float(cc["drips"]["max_spots"]) - 0.001), int(cc["drips"]["max_spots"]))
+	var echo := echo_for(cave, float(ctx.get("room_m", INF)))
 	if bool(ctx.get("under", false)):
 		var m := float(cfg("settings").get("muffle_under_water", 0.15))
 		wind *= m
@@ -386,7 +644,8 @@ static func levels(ctx: Dictionary) -> Dictionary:
 	rain = clampf(rain, 0.0, 1.0)
 	return {"wind": wind, "stream": stream, "pond": pond, "falls": falls, "rain": rain * (1.0 - heavy_share),
 		"rain_heavy": rain * heavy_share, "rain_roof": clampf(roof, 0.0, 1.0), "leaves": leaves,
-		"birds": birds, "owls": owls, "fires": fires}
+		"birds": birds, "owls": owls, "fires": fires,
+		"cave": cave, "outside": outside, "cave_air": cave * float(cc["air_gain"]), "drip_spots": drip_spots, "echo": echo}
 
 
 ## Sound captions (accessibility): the beds loud enough to notice, plus calls
@@ -417,4 +676,8 @@ static func captions(lv: Dictionary, heard: Array) -> PackedStringArray:
 		out.append("Owl hooting")
 	if heard.has("thunder"):
 		out.append("Thunder")
+	if heard.has("drips"):
+		out.append("Water dripping")
+	if float(lv.get("cave_air", 0.0)) >= 0.4:
+		out.append("Still cave air")
 	return out
