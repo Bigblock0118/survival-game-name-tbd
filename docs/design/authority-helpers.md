@@ -27,6 +27,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Felling`
 - `FireHardening`
 - `Fires`
+- `Furnace`
 - `FireSpread`
 - `Firewood`
 - `Gathering`
@@ -57,6 +58,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Roofs`
 - `SapTaps`
 - `Settling`
+- `ShaftFurnace`
 - `Shapes`
 - `Shelters`
 - `Smelting`

@@ -1,8 +1,9 @@
 class_name Furnace
 extends RefCounted
 ## The bowl furnace (M9): a fired fireclay lining set into a fire pit, with a
-## fireclay tuyere for the bellows. Built to the recommended option of
-## question 680 while Block decides (2026-12-18): copper already melts in an
+## fireclay tuyere for the bellows. Block (2026-12-18, question 680): both
+## furnaces, this bowl furnace first, then the shaft furnace (ShaftFurnace)
+## stacked on it. Copper already melts in an
 ## open charcoal fire (question 650), so the furnace makes it quicker and
 ## hotter on less charcoal, and gives later metals the heat they need.
 ## Numbers in data/metal.json "furnace". Smelting reads heat_bonus,

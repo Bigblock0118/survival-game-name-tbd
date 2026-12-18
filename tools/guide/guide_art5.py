@@ -107,4 +107,52 @@ def pictures(g):
         caption(d, cx, "3. Pour it into a mould", "then hammer the edge hard", "and grind it before hafting")
         return im
 
-    return {"cold_hammering": cold_hammering, "smelting": smelting}
+    FCLAY = (214, 180, 140)
+
+    def coals(d, cx, gy, w, h, n=20, seed=0):
+        for k in range(n):
+            x = cx - w // 2 + (k * 37 + seed) % (w - 18)
+            y = gy - 14 - (k * 23 + seed) % h
+            d.rectangle([x, y, x + 16, y + 11], fill=COAL if k % 3 else (230, 120, 40), outline=INK)
+
+    def bellows(d, x, y):
+        d.polygon([(x - 80, y - 30), (x, y - 14), (x, y + 14), (x - 80, y + 30)], fill=(140, 100, 66), outline=INK, width=3)
+        d.line([(x, y), (x + 40, y)], fill=WOOD, width=9)
+
+    def furnaces():
+        im, d = g.paper(55)
+        label(d, (W // 2, 40), "Furnaces: the bowl furnace, then the shaft", 32, bold=True)
+        gy = 380
+        # 1. the bowl furnace: a fireclay lining in the pit, a tuyere for the bellows
+        cx = 330
+        d.line([(cx - 230, gy), (cx + 230, gy)], fill=INK, width=3)
+        d.polygon([(cx - 130, gy - 110), (cx - 100, gy - 110), (cx - 90, gy - 20), (cx + 90, gy - 20), (cx + 100, gy - 110), (cx + 130, gy - 110),
+                   (cx + 120, gy + 6), (cx - 120, gy + 6)], fill=FCLAY, outline=INK, width=3)
+        coals(d, cx, gy - 18, 170, 70, 18)
+        d.polygon([(cx - 30, gy - 140), (cx + 30, gy - 140), (cx + 22, gy - 70), (cx - 22, gy - 70)], fill=(184, 170, 150), outline=INK, width=3)
+        d.rectangle([cx + 100, gy - 66, cx + 170, gy - 48], fill=FCLAY, outline=INK, width=2)
+        bellows(d, cx + 250, gy - 57)
+        label(d, (cx - 150, 245), "fireclay lining", 18, SOFT)
+        label(d, (cx + 200, 270), "tuyere", 18, SOFT)
+        label(d, (cx, 220), "crucible", 18, SOFT)
+        caption(d, cx, "1. A bowl furnace", "the lining holds the heat: hotter, sooner,", "on less charcoal; the tuyere takes the bellows")
+        # 2. the shaft furnace: ore and charcoal straight in, cakes at the bottom
+        cx = 880
+        d.line([(cx - 200, gy), (cx + 200, gy)], fill=INK, width=3)
+        d.rectangle([cx - 90, 100, cx - 60, gy], fill=FCLAY, outline=INK, width=3)
+        d.rectangle([cx + 60, 100, cx + 90, gy - 70], fill=FCLAY, outline=INK, width=3)
+        d.rectangle([cx + 60, gy - 40, cx + 90, gy], fill=FCLAY, outline=INK, width=3)
+        for k in range(7):
+            y = 130 + k * 30
+            d.rectangle([cx - 56, y, cx + 56, y + 13], fill=COAL, outline=INK)
+            d.rectangle([cx - 40 + (k % 3) * 20, y + 14, cx - 10 + (k % 3) * 20, y + 26], fill=(110, 150, 110), outline=INK)
+        d.ellipse([cx - 50, gy - 30, cx + 50, gy - 4], fill=CU, outline=INK, width=2)
+        d.rectangle([cx + 90, gy - 66, cx + 140, gy - 46], fill=FCLAY, outline=INK, width=2)
+        bellows(d, cx + 220, gy - 56)
+        arrow(d, (cx - 150, 110), (cx - 70, 150), SOFT, 3, 12)
+        label(d, (cx - 170, 92), "ore and charcoal", 18, SOFT)
+        label(d, (cx - 150, gy - 18), "copper cake", 18, SOFT)
+        caption(d, cx, "2. A shaft on top", "ore goes straight in; with the bellows", "copper runs down into cakes")
+        return im
+
+    return {"cold_hammering": cold_hammering, "smelting": smelting, "furnaces": furnaces}
