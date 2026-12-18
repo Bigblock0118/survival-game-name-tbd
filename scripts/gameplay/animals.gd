@@ -170,11 +170,20 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 	var trees := a.entities.near(p, 6.0, "tree").size()
 	if hab == "shore":
 		return p if water_m(a, x, z) <= float(cfg("spawn").get("shore_m", 4.0)) else null
+	if hab == "hills":
+		return p if on_hills(a, x, z) else null
 	if hab == "open" and trees > 0:
 		return null
 	if hab == "forest" and trees < 2:
 		return null
 	return p
+
+
+## Hill ground (the conifer hills biome, wild goats and sheep: Q333): the
+## generator's hill share of the column is at least spawn.hill_share.
+static func on_hills(a: GameAuthority, x: float, z: float) -> bool:
+	var s := a.world.soil_at(floori(x), floori(z))
+	return s.z >= 0 and float(s.z) / 255.0 >= float(cfg("spawn").get("hill_share", 0.5))
 
 
 # --- population ------------------------------------------------------------
@@ -211,7 +220,16 @@ static func keep_population(a: GameAuthority) -> void:
 				var r2 := WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN + 1)
 				var ang := r1 * TAU
 				var d := lerpf(float(sc["radius_min_m"]), float(sc["radius_max_m"]), r2)
-				var p = habitat_spot(a, sp, pp.x + cos(ang) * d, pp.z + sin(ang) * d)
+				var cx := pp.x + cos(ang) * d
+				var cz := pp.z + sin(ang) * d
+				if bool(spec(sp).get("near_lodge", false)):
+					# Beavers keep to the ponds behind their dams (BeaverDams).
+					var lodge = BeaverDams.lodge_near(a.world, pp, far)
+					if lodge != null:
+						var lm := float(BeaverDams.cfg().get("lodge_m", 10.0)) * r2
+						cx = (lodge as Vector3).x + cos(ang) * lm
+						cz = (lodge as Vector3).z + sin(ang) * lm
+				var p = habitat_spot(a, sp, cx, cz)
 				if p != null:
 					# Herds and packs spawn together (AnimalGroups), as many
 					# as fit under max_near.

@@ -53,6 +53,7 @@ var gen: WorldGenerator = null
 var water_over := {}   # chunk column -> {column index: [water top, current]} (dams' pools, Dams)
 var spills := {}       # block column Vector2i -> Vector3(strength, head m, m^3/s) where a dam spills
 var flow_version := 0  # bumped by mark_flow_changed
+var dam_seeds: Array = []   # Vector2i upstream water columns of beaver dams just laid, for Dams to fill their pools
 var _region_queue: Array[Vector2i] = []   # regions to make in the background, nearest first (step_regions)
 var _carve_todo := {}                        # the carvings of the last region made in the background, found one outcrop a frame
 ## Filled chunk columns (Vector2i -> true). Untouched ones further than
@@ -133,12 +134,18 @@ func generate(p_seed: int, threaded := true, near: Array = []) -> void:
 	remove_meta("grass_canopy")   # TallGrass shade, rebuilt from the new trees
 	remove_meta("grass_canopy_trees")
 	set_meta(Carvings.META, [])
+	set_meta(BeaverDams.META, [])
+	dam_seeds.clear()
 	gen = WorldGenerator.new(self, p_seed)
 	_region_queue.clear()
 	_carve_todo = {}
 	if near.is_empty() and (size_chunks.x - min_chunks.x) * (size_chunks.z - min_chunks.z) > 64 * 64 * 4:
 		near = [Vector3(256.0, 0.0, 256.0)]   # a big map: only around the start
 	gen.run(threaded, near.is_empty())
+	for r in gen.built_regions():
+		BeaverDams.place_region(self, r)
+	if not filled.is_empty():
+		BeaverDams.stamp(self, filled.keys())   # columns run() already filled
 	for r in gen.built_regions():
 		_place_carvings(r)   # regions run() made (all of them, with no `near`)
 	if not near.is_empty():
@@ -207,6 +214,7 @@ func _finish_fill(cc: Vector2i) -> void:
 	var track := net_track
 	net_track = false
 	Camps.stamp(self, [cc])
+	BeaverDams.stamp(self, [cc])
 	if on_filled.is_valid():
 		on_filled.call(cc)
 	net_track = track
@@ -411,10 +419,14 @@ func has_column_data() -> bool:
 func set_column(cc: Vector2i, heights: PackedInt32Array, wdists: PackedFloat32Array,
 		flows: PackedVector2Array, grounds: PackedByteArray, tops: PackedInt32Array,
 		halves: PackedByteArray) -> void:
-	# Pools behind dams keep their raised water when a column comes back.
+	# Pools behind dams keep their raised water when a column comes back
+	# (the generator's own is kept beside it for `base_water_surface`).
 	var over: Dictionary = water_over.get(cc, {})
 	for i in over:
 		var o: Array = over[i]
+		if o.size() < 4:
+			o.append(tops[i])
+			o.append(flows[i])
 		tops[i] = int(o[0])
 		flows[i] = o[1]
 	columns[cc] = [heights, wdists, flows, grounds, tops, halves]
@@ -428,7 +440,16 @@ func set_water_over(x: int, z: int, top: int, flow: Vector2) -> void:
 	var i := (x & 15) + (z & 15) * 16
 	if not water_over.has(cc):
 		water_over[cc] = {}
-	(water_over[cc] as Dictionary)[i] = [top, flow]
+	var d: Dictionary = water_over[cc]
+	var rec: Array = [top, flow]
+	var prev = d.get(i)
+	if prev != null and (prev as Array).size() >= 4:
+		rec.append((prev as Array)[2])
+		rec.append((prev as Array)[3])
+	elif columns.has(cc):
+		rec.append(((columns[cc] as Array)[4] as PackedInt32Array)[i])
+		rec.append(((columns[cc] as Array)[2] as PackedVector2Array)[i])
+	d[i] = rec
 	_put_water(cc, i, top, flow)
 
 
@@ -456,6 +477,33 @@ func _put_water(cc: Vector2i, i: int, top: int, flow: Vector2) -> void:
 	flows[i] = flow
 	c[4] = tops
 	c[2] = flows
+
+
+## The generator's own water surface at (x, z), under any dam pool (as
+## `water_surface`): world generation reads this, so a region's features
+## come out the same however the pools stand.
+func base_water_surface(x: int, z: int) -> int:
+	var o = _base_over(x, z)
+	if o == null:
+		return water_surface(x, z)
+	var top: int = (o as Array)[2]
+	return top if top > gen_height(x, z) else -1
+
+
+## The generator's own current at (x, z), under any dam pool.
+func base_flow_at(x: int, z: int) -> Vector2:
+	var o = _base_over(x, z)
+	return flow_at(x, z) if o == null else (o as Array)[3]
+
+
+func _base_over(x: int, z: int) -> Variant:
+	var d = water_over.get(Vector2i(x >> 4, z >> 4))
+	if d == null:
+		return null
+	var o = (d as Dictionary).get((x & 15) + (z & 15) * 16)
+	if o == null or (o as Array).size() < 4:
+		return null
+	return o
 
 
 ## White water where a dam spills (0 to 1; 0 almost everywhere), for the
@@ -695,6 +743,7 @@ func _build_region(r: Vector2i, threaded: bool) -> void:
 func _after_region(r: Vector2i, list: Array, sliced := false) -> void:
 	_region_queue.erase(r)
 	gen._update_stats()
+	BeaverDams.place_region(self, r)   # before refills, which lay its dams
 	TallGrass.add_region_trees(self, r, list)   # shade from the new trees
 	# Columns of this region already filled (they were in a neighbour's ring)
 	# are filled again, now with the region's boulders and camp pieces.
