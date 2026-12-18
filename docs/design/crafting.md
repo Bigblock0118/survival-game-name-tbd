@@ -10,6 +10,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   - Stone has visible flaws; the outline can be moved, turned or flipped before the first strike.
     Flaws near a strike raise the fracture chance; flaws left inside cost quality.
     The grid tints risky cells and the panel breaks the quality down.
+    The panel never grows taller than the window: when a stock has many recipes (a stick has over 20), the recipe list scrolls so the grid stays on screen (`CraftPanel._fit`; Kyle, 2026-12-18).
   - A ruined knap leaves flakes and possibly a core (salvage).
   - Assembly jobs are ordered steps (hold LMB on the workpiece), each with its own tool and parts.
     A step can be optional (skipped when you lack what it uses, the last step too; gluing a hafted head with spruce pitch raises quality, and an `alt` lets it use ochre pitch first for more) or need a fire beside the workpiece (warming resin into pitch).
