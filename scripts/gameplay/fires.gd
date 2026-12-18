@@ -746,7 +746,7 @@ static func fan_mult(a: GameAuthority, e: Dictionary) -> float:
 		return 1.0
 	if not Weather.exposed(a.world, (e["pos"] as Vector3) + Vector3(0, 1.0, 0)):
 		return 1.0
-	return Wind.fire_mult(a.clock.hours)
+	return Wind.fire_mult(a.clock.hours, Weather.place(a.world, e["pos"]))
 
 
 static func step_all(a: GameAuthority, dt: float) -> void:

@@ -113,6 +113,7 @@ func _start_world() -> void:
 	ambience = Ambience.new()
 	add_child(ambience)
 	weather_view = WeatherView.new()
+	weather_view.world = world
 	add_child(weather_view)
 	snow_view = SnowView.new(world, renderer.opaque_material, renderer.water_material)
 	add_child(snow_view)
@@ -671,7 +672,7 @@ func _update_lighting(delta: float) -> void:
 	# Seasons and weather drive the sky: cloud cover and the sun's path
 	# through the year (a fixed climate keeps the lighting data's values).
 	if not Climate.is_fixed():
-		lighting.overcast = float(Weather.at(clock.hours)["cloud"])
+		lighting.overcast = float(Weather.at(clock.hours, Weather.place(world, player.position))["cloud"])
 		lighting.declination = MAX_DECLINATION * Calendar.light_phase(Climate.season_hours(clock.hours))
 	lighting.update(clock.hours, player.camera.global_position, delta, String(_structure.get("class", "none")), lit)
 

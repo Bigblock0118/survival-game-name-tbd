@@ -1518,14 +1518,14 @@ const CLIMATE_KEYS := {
 	"calendar": ["season_days", "months_per_season", "seasons", "season_names", "month_parts", "start_day", "solar_noon_h", "mean_day_h", "longest_day_h", "longest_day", "day_h_per_lat_deg"],
 	"temperature": ["mean_c", "amplitude_c", "warmest_day", "range_c", "range_season_c", "cloud_range_cut", "anomaly_c", "anomaly_period_h", "c_per_lat_deg", "amp_per_lat_deg"],
 	"ground": ["mean_c", "amplitude_c", "lag_days"],
-	"weather": ["front_period_h", "spell_period_h", "front_share", "wind_period_h", "wet", "cloud_lead", "intensity_span", "snow_below_c", "wind_from_precip", "names"],
+	"weather": ["front_period_h", "spell_period_h", "front_share", "wind_period_h", "wet", "cloud_lead", "intensity_span", "snow_below_c", "wind_from_precip", "front_kmh", "band_m", "band_shift_h", "hill_wet", "lat_wet", "names"],
 	"effects": ["rain_wet_per_hour", "rain_wet_cap", "snow_wet_mult", "treated_rain_shed", "wind_chill_c", "shelter_wind", "fire_out_h", "small_fire_out_h", "fire_dry_per_hour", "light_out_intensity", "rain_dry_stop"],
 	"plants": ["growth", "months"],
 	"shelter": ["even_share", "bonus_full_below_c", "bonus_none_above_c"],
 	"regions": ["bands"],
 	"wind": ["calm_ms", "max_ms", "curve", "prevailing_from_deg", "veer_deg", "veer_period_h", "gust_period_h", "gust_share", "storm_gust",
 		"ref_height_m", "roughness_m", "height_mult_max", "air_density", "windmill", "drift_rad_per_ms", "dry_per_ms", "dry_max_add",
-		"fire_per_ms", "fire_max_add", "walk", "names"],
+		"fire_per_ms", "fire_max_add", "walk", "names", "local"],
 	"storms": ["min_precip", "min_air_c", "strike_chance", "near_m", "far_m"],
 	"debug_weather": ["order", "presets"],
 	"winter": ["snow_cm_per_h", "melt_cm_per_deg_h", "rain_melt_cm_per_h", "max_cm", "show_cm", "walk_cut_per_cm", "walk_cut_max", "water_cool_per_h", "water_start_c", "freeze_k", "thaw_cm_per_deg_h", "open_mps", "walk_cm", "frozen_ground_cm", "trap_wear_per_frozen_h", "trap_wear_max"],
@@ -1573,6 +1573,9 @@ static func _validate_climate(db: Dictionary, errors: Array[String]) -> void:
 	for k in ["from_ms", "per_ms", "max_change"]:
 		if not (wc["walk"] as Dictionary).has(k):
 			errors.append("climate.json wind walk: missing '%s'" % k)
+	for k in ["ring_m", "rise_per_m", "max_rise", "sink_per_m", "max_sink", "lee_per_m", "max_lee", "funnel_per_m", "max_funnel", "min_mult", "max_mult", "woods_mult"]:
+		if not (wc["local"] as Dictionary).has(k):
+			errors.append("climate.json wind local: missing '%s'" % k)
 	var last_n := -INF
 	for n in wc["names"]:
 		if not (n is Array and (n as Array).size() == 2) or float(n[0]) <= last_n:

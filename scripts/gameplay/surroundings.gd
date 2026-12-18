@@ -36,10 +36,11 @@ static func report(a: GameAuthority, pid: int) -> Dictionary:
 		st["smokehouse"] = Smokehouses.status_text(a, st["room"], st["interior"])
 	var sh := Climate.season_hours(a.clock.hours)
 	var lat := Climate.latitude_at(a.world, pos)
-	var w := Weather.report(a.clock.hours, lat)
+	var where := Weather.place(a.world, pos)
+	var w := Weather.report(a.clock.hours, lat, where)
 	return {
 		"weather": w["name"],
-		"wind": Wind.at(a.clock.hours),
+		"wind": Wind.at(a.clock.hours, where),
 		"date": Calendar.date_text(sh),
 		"daylight": "Sunrise %s, sunset %s" % [_clock(Calendar.sunrise_h(sh)), _clock(Calendar.sunset_h(sh))],
 		"air_c": a.air_c(pid),
