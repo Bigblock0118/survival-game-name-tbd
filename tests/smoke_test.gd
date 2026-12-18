@@ -10,8 +10,9 @@ const SEED := 20261215
 ## CI runs one job per shard (.github/workflows/smoke-test.yml): keep its
 ## matrix in step with SHARD_STARTS.size() + 1. Balance them by the
 ## "[step ...]" times a run prints.
-## Rebalanced 2026-12-18 (asked for by Block): about equal step time each.
-const SHARD_STARTS: Array[String] = ["test_mover", "smoke_water_power", "smoke_m5_mullein"]
+## Rebalanced 2026-12-18 (asked for by Block) by the mean step times of three
+## main runs: about 150-165 s of steps each (was 127 to 198 s).
+const SHARD_STARTS: Array[String] = ["smoke_regions", "test_save_load", "smoke_crucible"]
 
 var fails: Array[String] = []
 var passes := 0
