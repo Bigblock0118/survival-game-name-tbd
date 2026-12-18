@@ -31,18 +31,18 @@ static func report(a: GameAuthority, pid: int) -> Dictionary:
 	var biome := WorldGenerator.new(a.world, a.world.world_seed).biome_at(pos.x, pos.z)
 	var h := a.clock.hour_of_day()
 	var st := Shelters.evaluate(a.world, pos, true)
+	var lat := Climate.latitude_at(a.world, pos)
 	if st.has("interior"):   # a closed room: is it a cellar or a smokehouse?
-		st["cellar"] = Cellars.status_text(a.world, st["room"], a.air_c(pid), a.clock.hours)
+		st["cellar"] = Cellars.status_text(a.world, st["room"], a.air_c(pid), a.clock.hours, lat)
 		st["smokehouse"] = Smokehouses.status_text(a, st["room"], st["interior"])
 	var sh := Climate.season_hours(a.clock.hours)
-	var lat := Climate.latitude_at(a.world, pos)
 	var where := Weather.place(a.world, pos)
 	var w := Weather.report(a.clock.hours, lat, where)
 	return {
 		"weather": w["name"],
 		"wind": Wind.at(a.clock.hours, where),
 		"date": Calendar.date_text(sh),
-		"daylight": "Sunrise %s, sunset %s" % [_clock(Calendar.sunrise_h(sh)), _clock(Calendar.sunset_h(sh))],
+		"daylight": "Sunrise %s, sunset %s" % [_clock(Calendar.sunrise_h(sh, lat)), _clock(Calendar.sunset_h(sh, lat))],
 		"air_c": a.air_c(pid),
 		"felt_c": a.felt_c(pid),
 		"day": a.clock.day(),
