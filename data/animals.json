@@ -28,7 +28,7 @@
 			"active": [5, 21], "size": [0.5, 0.35, 0.25], "color": [0.45, 0.38, 0.3], "carcass": "duck", "lays": {"item": "bird_egg", "every_h": 36}},
 		"goose": {"name": "Greylag goose", "habitat": "shore", "max_near": 5, "group": [2, 5], "hp": 12, "walk": 0.6, "run": 5.0, "flee_m": 12.0, "rest_flee_mult": 0.6,
 			"active": [5, 21], "size": [0.8, 0.65, 0.35], "color": [0.55, 0.52, 0.46], "carcass": "goose", "lays": {"item": "bird_egg", "every_h": 48}},
-		"beaver": {"name": "Beaver", "habitat": "shore", "max_near": 1, "hp": 25, "walk": 0.5, "run": 3.0, "flee_m": 6.0, "rest_flee_mult": 0.5,
+		"beaver": {"name": "Beaver", "habitat": "shore", "near_lodge": true, "max_near": 1, "hp": 25, "walk": 0.5, "run": 3.0, "flee_m": 6.0, "rest_flee_mult": 0.5,
 			"active": [18, 7], "size": [0.9, 0.35, 0.35], "color": [0.36, 0.26, 0.18], "carcass": "beaver"},
 		"red_deer": {"name": "Red deer", "habitat": "forest", "max_near": 5, "group": [2, 5], "hp": 60, "walk": 1.2, "run": 7.5, "flee_m": 35.0, "rest_flee_mult": 0.6,
 			"active": [16, 9], "size": [1.9, 1.3, 0.5], "color": [0.52, 0.36, 0.24], "carcass": "red_deer"},
