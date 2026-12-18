@@ -588,6 +588,9 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 				"fire":
 					return Fires.interact(self, pid, int(target["id"]), e)
 				"woodpile":
+					var clamp := Charcoal.interact(self, pid, int(target["id"]), e)
+					if not clamp.is_empty():
+						return clamp
 					return Woodpiles.interact(self, pid, int(target["id"]), e)
 				"vessel":
 					return HotStones.interact(self, pid, int(target["id"]), e)
@@ -685,6 +688,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		if Embers.is_ember(item) and Bees.is_home(fe):
 			return Bees.smoke(self, pid, int(target["id"]), fe)
 		if fe.get("type", "") == "woodpile":
+			if Charcoal.wants(item, fe):
+				return Charcoal.use(self, pid, int(target["id"]), fe, addr)
 			return Woodpiles.add(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "vessel":
 			if WaterContainers.holds_water(item):
@@ -720,6 +725,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Storage.set_down(self, pid, addr, target)
 	if HotStones.is_pit_liner(item):
 		return HotStones.set_down(self, pid, addr, target)
+	if Panning.wants(item, target):
+		return Panning.use(self, pid, addr, target)
 	if WaterContainers.holds_water(item):
 		if bool(target.get("lay", false)) and target.get("kind", "") != "water":
 			return Liquids.pour_out(self, pid, addr)   # Shift+right-click: pour it out

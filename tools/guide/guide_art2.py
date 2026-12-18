@@ -446,7 +446,83 @@ def pictures(g):
         caption(d, cx, "A log's end", "the lines show where it will split")
         return im
 
+    # --- panning for copper ------------------------------------------------------------------
+    def panning():
+        im, d = g.paper(19)
+        GREEN = (54, 150, 104)  # malachite
+        label(d, (W // 2, 40), "Panning: follow the green upstream", 34, bold=True)
+        # plan view of a stream with an outcrop upstream
+        d.rectangle([40, 90, 700, 420], fill=GRASS)
+        pts = [(120, 90), (170, 170), (250, 230), (360, 270), (480, 320), (590, 380), (640, 420)]
+        d.line(pts, fill=INK, width=46)
+        d.line(pts, fill=WATER, width=40)
+        d.ellipse([60, 100, 200, 190], fill=STONE, outline=INK, width=3)
+        for k in range(7):
+            x, y = 90 + k * 15, 125 + (k % 3) * 14
+            d.ellipse([x - 7, y - 5, x + 7, y + 5], fill=GREEN)
+        label(d, (210, 120), "green-stained rock", 18, anchor="lm")
+        for (x, y), r in [((250, 230), 0.8), ((360, 270), 0.5), ((480, 320), 0.25), ((590, 380), 0.08)]:
+            n = int(r * 10) + 1
+            rnd = random.Random(x)
+            for _ in range(n):
+                px, py = x + rnd.randint(-14, 14), y + rnd.randint(-9, 9)
+                d.ellipse([px - 4, py - 4, px + 4, py + 4], fill=GREEN)
+        arrow(d, (600, 300), (330, 180), RED, 4, 14)
+        label(d, (520, 210), "richer upstream", 20, RED)
+        caption(d, 370, "Read the colour", "each panful says how much copper lies upstream")
+        # the pan, side view
+        cx, cy = 960, 270
+        d.chord([cx - 170, cy - 70, cx + 170, cy + 70], 0, 180, fill=WOOD, outline=INK, width=4)
+        d.chord([cx - 150, cy - 50, cx + 150, cy + 50], 0, 180, fill=(150, 140, 120))
+        for k in range(6):
+            x = cx + 40 + k * 14
+            d.ellipse([x - 5, cy + 20 - k % 2 * 6, x + 5, cy + 30 - k % 2 * 6], fill=GREEN)
+        d.ellipse([cx + 10, cy + 18, cx + 24, cy + 30], fill=GOLD, outline=INK)
+        for k in range(3):
+            d.arc([cx - 120 + k * 20, cy - 120 + k * 10, cx + 120 - k * 20, cy - 30 + k * 10], 200, 340, fill=SOFT, width=3)
+        label(d, (cx, cy - 140), "swirl it in shallow water", 19, SOFT)
+        label(d, (cx + 40, cy + 90), "green grains, now and then a nugget", 18, anchor="mm")
+        caption(d, cx, "Swirl a panful", "over sand or gravel, right click")
+        return im
+
+    # --- charcoal clamp ----------------------------------------------------------------------
+    def charcoal_clamp():
+        im, d = g.paper(20)
+        label(d, (W // 2, 40), "A charcoal clamp: wood under earth", 34, bold=True)
+        gy = 360
+        for p, (cx, title, sub) in enumerate([(220, "1. Stack the wood", "a woodpile, in a pit if you like"),
+                                               (600, "2. Heap on earth, light it", "dirt, sand or sod over it all"),
+                                               (980, "3. Wait, let it cool", "E opens it: charcoal")]):
+            d.line([(cx - 180, gy), (cx + 180, gy)], fill=INK, width=3)
+            if p < 2:
+                for r in range(3):
+                    for c in range(4 - r):
+                        x = cx - 90 + r * 30 + c * 60
+                        y = gy - 28 - r * 40
+                        d.ellipse([x - 28, y - 20, x + 28, y + 20], fill=WOOD, outline=INK, width=2)
+            if p >= 1:
+                d.pieslice([cx - 170, gy - 190, cx + 170, gy + 190], 180, 360, fill=DIRT if p == 1 else (120, 96, 70), outline=INK, width=3)
+            if p == 1:
+                flame(d, cx - 150, gy - 6, 18)
+                arrow(d, (cx - 220, gy - 100), (cx - 160, gy - 30), RED, 4, 12)
+                label(d, (cx - 225, gy - 120), "ember or torch", 17, RED)
+                for k in range(3):
+                    d.ellipse([cx - 10 + k * 14, gy - 230 - k * 30, cx + 20 + k * 18, gy - 205 - k * 30], fill=(190, 186, 176))
+            if p == 2:
+                d.pieslice([cx - 150, gy - 170, cx + 150, gy + 170], 270, 360, fill=(70, 60, 50))
+                for r in range(3):
+                    for c in range(4 - r):
+                        x = cx - 90 + r * 30 + c * 60
+                        y = gy - 28 - r * 40
+                        if x > cx + 20:
+                            d.ellipse([x - 24, y - 17, x + 24, y + 17], fill=(30, 28, 26), outline=PAPER, width=2)
+                label(d, (cx + 60, gy - 200), "cut away", 17, SOFT)
+            caption(d, cx, title, sub)
+        label(d, (W // 2, 420), "Too little earth and the wood burns away to ash.", 20, RED)
+        return im
+
     return {"digging": digging, "knapping": knapping, "fire_stages": fire_stages, "beams": beams,
             "roof_corners": roof_corners, "weaving": weaving, "pottery": pottery, "pit_trap": pit_trap,
             "cellar": cellar, "pen": pen, "seasons": seasons, "blood_trail": blood_trail,
-            "half_steps": half_steps, "stump_marks": stump_marks}
+            "half_steps": half_steps, "stump_marks": stump_marks,
+            "panning": panning, "charcoal_clamp": charcoal_clamp}

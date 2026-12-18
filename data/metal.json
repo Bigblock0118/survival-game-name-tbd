@@ -1,0 +1,32 @@
+{
+	"_about": "Copper working (M8 copper bridge, asked for by Block 2026-12-18). Panning concentrates copper from stream gravel (a sluice comes later, Block); smelting comes later. All times are GAME hours unless the key says otherwise. Validated at startup by GameData.",
+
+	"_placer_about": "How much copper a stream bed holds (Panning.richness, 0-1). From the spot, the current is followed upstream (flow_at) in step_m steps for up to steps steps; at each step the columns within reach_m are checked for copper ore within ore_depth blocks below the generated surface (streams wash out what lies just under their beds). Each ore block found counts exp(-distance / decay_m), so ore just upstream counts most. richness = 1 - exp(-sum / scale). Still water (ponds, below min_flow m/s) doesn't sort grains by weight: still_mult. Every panful from a bed cell (cell_m across) works it out a little: pay x exp(-loads / worked_loads).",
+	"placer": {
+		"step_m": 8.0,
+		"steps": 25,
+		"reach_m": 3,
+		"ore_depth": 6,
+		"decay_m": 90.0,
+		"scale": 6.0,
+		"min_flow": 0.02,
+		"still_mult": 0.3,
+		"cell_m": 4,
+		"worked_loads": 60.0
+	},
+
+	"_panning_about": "Panning (Panning): right-click stream water with a panning dish where the bed under it is gravel or sand, at most max_depth_m deep. Each right-click is one swirl; swirls finish a panful. A panful gives about grains x richness malachite grains (a fraction is rolled) and a native copper nugget with chance nugget x richness. Every panful tells you what showed in the tail (readings, by richness from the top), so you can follow the colour upstream. The dish wears 1 per panful.",
+	"panning": {
+		"swirls": 5,
+		"max_depth_m": 1.5,
+		"beds": ["sand", "gravel", "loose_sand", "loose_gravel"],
+		"grains": 2.5,
+		"nugget": 0.06,
+		"readings": [
+			{"min": 0.45, "text": "A thick green streak and bright specks in the tail of the pan. Copper ore lies close upstream."},
+			{"min": 0.2, "text": "A good trail of green grains in the tail. Something upstream is shedding copper."},
+			{"min": 0.06, "text": "A few green specks among the black sand. Faint colour: the source is far upstream, or off to one side."},
+			{"min": 0.0, "text": "Nothing but grey sand and pebbles. No colour here."}
+		]
+	}
+}
