@@ -70,7 +70,7 @@
 	"cave_in": {
 		"look_up": 4,
 		"scan": 24,
-		"span_m": {"granite": 4.0, "limestone": 3.0, "chert": 3.0, "sandstone": 2.0, "shale": 1.5, "copper_ore": 1.5},
+		"span_m": {"granite": 4.0, "limestone": 3.0, "chert": 3.0, "sandstone": 2.0, "shale": 1.5, "copper_ore": 1.5, "dirt": 0.5, "grass": 0.5, "clay": 0.5},
 		"warn_h": 0.1,
 		"fall_cells": 2,
 		"fall_r": 1,
