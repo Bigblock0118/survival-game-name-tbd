@@ -20,10 +20,6 @@ extends RefCounted
 ## and weighs by its volume and its wood's density (`log_kg`, heavier green).
 ## Right-click cordage onto the hauler again to cut it loose: the log lies
 ## down beside it. Full blocks stay off haulers.
-##
-## Snow (Block, question 150): `ground_at` gives "snow" where lying snow or
-## frozen ground is (the world's `snow_at`, once question 200 builds it), and
-## each hauler's ground table says how it drags there (the sledge slides).
 
 const SEND_EVERY_M := 1.0
 
@@ -212,9 +208,6 @@ static func ground_at(a: GameAuthority, p: Vector3) -> String:
 	var b := Vector3i(floori(p.x), floori(p.y - 0.05), floori(p.z))
 	if Trails.wear_at(a, Vector2i(b.x, b.z)) >= Trails.stage_at("trodden"):
 		return "trail"
-	# Lying snow or frozen ground (question 150), once the world has it (question 200).
-	if a.world.has_method("snow_at") and bool(a.world.call("snow_at", b.x, b.y, b.z)):
-		return "snow"
 	var bn := BlockRegistry.type_name(a.world.get_block(b.x, b.y, b.z))
 	if bn.contains("rubble") or bn.contains("gravel") or bn.contains("sand") or bn.contains("granite") or bn.contains("limestone") or bn.contains("chert"):
 		return "rough"

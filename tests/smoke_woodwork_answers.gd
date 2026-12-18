@@ -3,13 +3,13 @@ extends RefCounted
 ## dresses hewn posts, beams and planks better (question 187), a hollowed log
 ## pail (question 253), a dugout trough hollowed from a whole log where it
 ## lies with an adze or by charring and scraping (question 252), a log lashed
-## onto a travois or sledge (question 151) and the sledge sliding on snow
-## (question 150, a hook until snow lies). Own file; run from smoke_test.gd
-## with `t` = the smoke test.
+## onto a travois or sledge (question 151). The sledge on snow (question
+## 150) is built with lying snow. Own file; run from smoke_test.gd with `t` =
+## the smoke test.
 
 
 static func run(t, site: Vector3i) -> void:
-	print("-- woodwork and hauling answers (questions 150, 151, 187, 252, 253)")
+	print("-- woodwork and hauling answers (questions 151, 187, 252, 253)")
 	var a: GameAuthority = t.authority
 	var ents: EntityManager = t.entities
 	t.check(site != Vector3i(-1, -1, -1), "found a flat site for the woodwork tests")
@@ -160,8 +160,7 @@ static func _dugout(t, a: GameAuthority, ents: EntityManager, site: Vector3i, gr
 	ents.remove(lid)
 
 
-## Questions 151 and 150: a log lashed onto a hauler, weighed by its length
-## and species; the sledge slides on snow.
+## Question 151: a log lashed onto a hauler, weighed by its length and species.
 static func _hauler_log(t, a: GameAuthority, ents: EntityManager, site: Vector3i, ground: Vector3) -> void:
 	t._clear_inv()
 	a.inventory(1)["back"][0] = null
@@ -207,9 +206,7 @@ static func _hauler_log(t, a: GameAuthority, ents: EntityManager, site: Vector3i
 		"cordage on the travois again cuts the log loose beside it")
 	if not back.is_empty():
 		ents.remove(int(back["id"]))
-	var sg: Dictionary = Haulers.haul_cfg("plank_sledge")["ground"]
-	var tg: Dictionary = Haulers.haul_cfg("travois")["ground"]
-	t.check(float(sg.get("snow", 0.0)) > 1.3 and float(sg["snow"]) > float(tg.get("snow", 1.0)) and float(Haulers.haul_cfg("plank_sledge")["log_max_m"]) > float(Haulers.haul_cfg("travois")["log_max_m"]),
-		"the sledge slides much easier on snow and takes longer logs (question 150 hook)")
+	t.check(float(Haulers.haul_cfg("plank_sledge")["log_max_m"]) > float(Haulers.haul_cfg("travois")["log_max_m"]),
+		"the sledge takes longer logs than the travois")
 	Haulers.unhitch(a, 1)
 	ents.remove(hid)
