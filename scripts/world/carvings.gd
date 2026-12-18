@@ -45,8 +45,9 @@ static func sites_of(w: VoxelWorld) -> Array:
 ## that gets a carving, and add the sites to the world's meta (world
 ## generation phase 2: regions are built on demand, so carvings are found
 ## region by region, from VoxelWorld._build_region). Region (0, 0)'s four
-## outcrops always get one, in motif order; others with `chance`.
-static func place_region(w: VoxelWorld, r: Vector2i, outcrops: PackedVector2Array) -> void:
+## outcrops always get one, in motif order; others with `chance`. `only`:
+## just that outcrop (regions made in the background find one a frame).
+static func place_region(w: VoxelWorld, r: Vector2i, outcrops: PackedVector2Array, only := -1) -> void:
 	var out: Array = sites_of(w).duplicate()
 	var ms := motifs()
 	if ms.is_empty():
@@ -55,6 +56,8 @@ static func place_region(w: VoxelWorld, r: Vector2i, outcrops: PackedVector2Arra
 	var first := r == Vector2i.ZERO
 	var rk := r.x * 131 + r.y * 17
 	for i in outcrops.size():
+		if only >= 0 and i != only:
+			continue   # one outcrop at a time (VoxelWorld.step_regions)
 		if not (first and i < 4) and WorldGenerator.hash3(i, 3, rk, w.world_seed + SALT) >= chance:
 			continue
 		var f := find_face(w, outcrops[i], int(cfg().get("search_m", 36)))

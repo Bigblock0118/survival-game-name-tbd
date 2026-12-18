@@ -192,6 +192,7 @@
 					"title": "Hides, leather and fur",
 					"text": [
 						"Skinning a carcass gives a fresh pelt or hide (see {entry:butchery|butchery}). It rots within a few days, so work it soon.",
+						"{img:hide_work}",
 						"[b]1. Scrape.[/b] Lay the fresh pelt on the ground and flesh it with a {item:scraper} (a pattern of scraping like carving). A {item:grass_brush} brushes it cleaner for better quality.",
 						"[b]2a. Rawhide.[/b] Hang the scraped pelt on a {item:drying_rack}: it dries hard into rawhide, cut into thong or made into a {recipe:rawhide_bag|boiling bag} and pit liners.",
 						"[b]2b. Fur.[/b] Work {item:brains} from the same kind of animal into the scraped pelt (brain-tanning), then hang it on a rack right beside a fire to smoke: it becomes soft tanned fur. [b]Leather[/b]: dehair a deer, boar or wolf hide first, then brain-tan and smoke it.",
@@ -266,6 +267,7 @@
 					"title": "Felling trees",
 					"text": [
 						"Trees need an axe: a {item:stone_hand_axe|stone hand axe} or a {item:hafted_stone_axe|hafted stone axe}.",
+						"{img:felling}",
 						"First cut a [b]notch[/b] on the side you want the tree to fall toward. Then make the [b]back cut[/b] from the opposite side. The box under the crosshair shows which side you're on and how far each cut is.",
 						"The tree comes down as a log. Its crown drops {item:stick|sticks}. Hold LMB on the log with an axe to cut {item:billet|raw timber}, and peel bark off birch logs with a flake. The stump that's left is a good work surface."
 					]
@@ -404,7 +406,8 @@
 					"text": [
 						"Look at the water and [b]hold E[/b] to drink, a sip about every second. Some foods give a little water too. A {item:bark_container} carries a litre: right-click water to fill it, right-click anywhere else to drink from it.",
 						"{auto:water}",
-						"Running water (the river, streams and springs) is safe. Still pond water has a small chance with every sip to make you ill for some hours; boil it first (see {entry:boiling|boiling})."
+						"Running water (the river, streams and springs) is safe. Still pond water has a small chance with every sip to make you ill for some hours; boil it first (see {entry:boiling|boiling}).",
+						"[b]Carrying water to camp:[/b] a {item:bark_bucket} or a {item:waterskin} carries far more than a bark container. Set a {item:log_trough} down at camp as a store. Right-click a tub, bucket or trough that is set down with a container to pour into it; with an empty container, or with Shift held, right-click draws from it instead. Shift+right-click anywhere else pours a container out. Two different liquids never mix: empty one first."
 					]
 				},
 				{
@@ -577,7 +580,8 @@
 					"text": [
 						"Animals live near you on the ground that suits them and keep to their hours. Prey runs from you when you come close. Land animals keep to game trails between water and cover.",
 						"{auto:animals}",
-						"[b]Wolves[/b] come on some nights: they close in and bite, but keep out of firelight and give up when hurt. A [b]wild boar[/b] turns on anyone who hurts it or comes too close and gores until beaten off. Pike and perch live only in wide water (ponds and the river)."
+						"[b]Wolves[/b] come on some nights: they close in and bite, but keep out of firelight and give up when hurt. A [b]wild boar[/b] turns on anyone who hurts it or comes too close and gores until beaten off. Pike and perch live only in wide water (ponds and the river).",
+						"[b]Herds and packs.[/b] Deer, boar, ducks and geese keep together, and when one bolts the rest go with it. Wolves come as a pack: one closes in while the others circle, and they all leave when the leader is beaten off."
 					]
 				},
 				{
@@ -587,6 +591,8 @@
 						"[b]Strike[/b] an animal in reach with a {item:club}, {item:throwing_stick} or {item:wooden_spear} (left click). Anything else you hold, or your bare hands, makes a weaker improvised blow; heavier and sharper things hit harder. [b]Throw[/b] a throwing stick or spear at one further off (right click with nothing in reach); it lands where it falls, so go and pick it up.",
 						"[b]Shoot[/b] with a {item:bow} and arrows or a {item:spear_thrower} and darts (right click). A running animal is harder to hit, and further is harder too. Damage scales with the tool's quality. See {entry:archery|bows and spear-throwers}.",
 						"Fish are taken with a {item:leister} or {item:harpoon} in the shallows, or in {entry:traps|traps}, nets and on lines.",
+						"[b]Stalking.[/b] Prey notices you by how you move and what lies between you. Stand still and you can get much closer; run and it bolts from far off. Walls, trunks and tall grass hide you. An animal that stops and stares has half seen you: freeze until it goes back to feeding.",
+						"[b]Wounds.[/b] A hit that doesn't kill makes the animal bleed. It slows, and leaves drops of blood where it runs: follow them. A bad wound brings it down somewhere ahead; a light one clots and it gets away.",
 						"A kill leaves a carcass: see {entry:butchery|butchery}."
 					]
 				},
@@ -663,6 +669,7 @@
 					"title": "Rooms and shelter",
 					"text": [
 						"The game checks the space around you: it fills the air outward through anything that doesn't seal, and looks for walls, a roof and gaps to open sky. The top left shows the result; the Tab panel's Surroundings say what the next step needs.",
+						"{img:shelter_classes}",
 						"{auto:shelter_classes}",
 						"[b]Insulation[/b] is the average of the walls and roof around you: sod and earth hold heat better than bark and wattle, and quality counts. A room warms up over time, and cools when you open it.",
 						"[b]Fire inside.[/b] A fire burning in a closed room warms it much more; big rooms need more fires. But without a {item:chimney}, smoke fills the room and hurts you: the \"Smoky\" badge warns you.",
@@ -785,6 +792,9 @@
 		"spruce_root": "Dig for it near a standing spruce: loosening dirt or grass within {m:3} of the trunk turns up a root, up to four per tree. Split it into {item:root_lashing} with a sharp flake.",
 		"drying_rack": "Set three {item:stick|sticks} up as an A-frame with a crossbar and lash the joints with {item:root_lashing}. Right-click it onto the ground to set it up, then hang {item:birch_bark} on it: bark dries only on a rack, in 24 game hours. Raw fish, meat, cattail roots and nettle tops dry on it too, one portion at a time, into food that keeps far longer (see {entry:spoilage|spoilage}). E takes back the driest piece, then the empty rack.",
 		"bark_tub": "Fold four {item:birch_bark} strips into a tub and lash the seams with {item:root_lashing}. It holds three times what a {item:bark_container} does: boil in it with hot stones on the ground, or set it on embers as a pot.",
+		"bark_bucket": "Fold four {item:birch_bark} sheets into a tall bucket, stitch the seam with {item:root_lashing} and lash a handle of {item:withies} through the rim; seal the seam with {item:spruce_pitch} or it leaks. It carries water from the stream to camp, sets down like a tub and boils with hot stones.",
+		"waterskin": "Cut two pieces of {item:leather} into a skin, lace the belly seam with {item:cordage} and tie the neck round a stopper; tallow rubbed into the seam stops it seeping. The biggest carrier, but heavy when full, and it can't be set down to boil.",
+		"log_trough": "Hew one side of {item:billet|raw timber} flat and hollow it out with an adze or axe. It is the camp's water store: set it down and fill it from a bucket or skin, since it is far too heavy to carry full. Kept animals drink from it in a pen.",
 		"tongs": "Split a green {item:stick} partway with a sharp flake and bend the arms back: they grip a hot stone.",
 		"spruce_resin": "Scrape it off a standing spruce by holding the left mouse button with a sharp flake: about three lumps a tree, and a scraped tree weeps one more every two game days. Warm it with {item:wood_ash} beside a fire into {item:spruce_pitch}.",
 		"spruce_pitch": "Lay {item:spruce_resin} down as a workpiece beside a burning fire or embers and choose the pitch recipe: warm two lumps until they run, then stir in a scoop of {item:wood_ash} so it sets hard instead of brittle. Makes two. Hafting uses one as an optional glue step: a glued head gives a better tool.",

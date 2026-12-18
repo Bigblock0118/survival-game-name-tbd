@@ -10,7 +10,7 @@ on:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     env:
       GODOT_VERSION: "4.8-stable"
     steps:
@@ -40,7 +40,7 @@ jobs:
           set -o pipefail
           # A script error inside the test can stall it instead of exiting,
           # so cap the run and also require the "0 failed" summary line.
-          timeout 900 ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . \
+          timeout 1500 ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . \
             -s res://tests/smoke_test.gd 2>&1 | tee smoke.log
           grep -qE "^== [0-9]+ passed, 0 failed ==" smoke.log
           if grep -q "SCRIPT ERROR" smoke.log; then

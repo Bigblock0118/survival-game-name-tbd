@@ -53,6 +53,8 @@ var gen: WorldGenerator = null
 var water_over := {}   # chunk column -> {column index: [water top, current]} (dams' pools, Dams)
 var spills := {}       # block column Vector2i -> Vector3(strength, head m, m^3/s) where a dam spills
 var flow_version := 0  # bumped by mark_flow_changed
+var _region_queue: Array[Vector2i] = []   # regions to make in the background, nearest first (step_regions)
+var _carve_todo := {}                        # the carvings of the last region made in the background, found one outcrop a frame
 ## Filled chunk columns (Vector2i -> true). Untouched ones further than
 ## `keep_m` from every player are dropped again (`unload_far`).
 var filled := {}
@@ -93,6 +95,8 @@ var _uniform := {}                       # block state -> shared PackedByteArray
 ## to be made as players come near (`ensure_regions_near`); empty makes every
 ## region (tests, tools).
 func generate(p_seed: int, threaded := true, near: Array = []) -> void:
+	if gen != null and gen.job_region() != null:
+		gen.step_job(-1.0)   # let a background region's workers finish (its data is cleared next)
 	world_seed = p_seed
 	Climate.set_seed(p_seed)   # the weather follows the world seed
 	refresh_tables()
@@ -110,6 +114,8 @@ func generate(p_seed: int, threaded := true, near: Array = []) -> void:
 	remove_meta("grass_canopy_trees")
 	set_meta(Carvings.META, [])
 	gen = WorldGenerator.new(self, p_seed)
+	_region_queue.clear()
+	_carve_todo = {}
 	if near.is_empty() and (size_chunks.x - min_chunks.x) * (size_chunks.z - min_chunks.z) > 64 * 64 * 4:
 		near = [Vector3(256.0, 0.0, 256.0)]   # a big map: only around the start
 	gen.run(threaded, near.is_empty())
@@ -494,7 +500,7 @@ func ensure_regions_near(points: Array, reach: float, threaded := true) -> int:
 		for rz in range(floori((v.z - reach) / R), floori((v.z + reach) / R) + 1):
 			for rx in range(floori((v.x - reach) / R), floori((v.x + reach) / R) + 1):
 				var r := Vector2i(rx, rz)
-				if not gen.region_in_map(r) or gen.is_built(r):
+				if not gen.region_in_map(r) or (gen.is_built(r) and not gen.is_building(r)):
 					continue
 				# Nearest point of the region to v.
 				var dx := maxf(0.0, maxf(rx * R - v.x, v.x - (rx + 1) * R))
@@ -506,16 +512,90 @@ func ensure_regions_near(points: Array, reach: float, threaded := true) -> int:
 	return made
 
 
+## Start making the regions within `reach` metres of `points` in the
+## background (faster region building, asked for by Block): they are queued
+## nearest first and made a little each frame by `step_regions`, so walking
+## into new land doesn't stop the game. `ensure_regions_near` still makes a
+## region at once if a player gets close before it is done.
+func queue_regions_near(points: Array, reach: float) -> int:
+	if gen == null:
+		return 0
+	var R := float(WorldGenerator.REGION)
+	var found: Array = []
+	for p in points:
+		var v: Vector3 = p
+		for rz in range(floori((v.z - reach) / R), floori((v.z + reach) / R) + 1):
+			for rx in range(floori((v.x - reach) / R), floori((v.x + reach) / R) + 1):
+				var r := Vector2i(rx, rz)
+				if not gen.region_in_map(r) or gen.is_built(r) or _region_queue.has(r):
+					continue
+				var dx := maxf(0.0, maxf(rx * R - v.x, v.x - (rx + 1) * R))
+				var dz := maxf(0.0, maxf(rz * R - v.z, v.z - (rz + 1) * R))
+				var d := sqrt(dx * dx + dz * dz)
+				if d <= reach:
+					found.append([d, r])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	for f in found:
+		if not _region_queue.has(f[1]):
+			_region_queue.append(f[1])
+	return found.size()
+
+
+## Work on queued regions for about `budget_ms` of this frame (from the
+## authority every frame): the region in progress (column data on worker
+## threads, then entities a few columns at a time), then its carvings one
+## outcrop at a time, then the next region in the queue.
+func step_regions(budget_ms: float) -> void:
+	if gen == null:
+		return
+	if not _carve_todo.is_empty():
+		_carve_next()
+		return
+	if gen.job_region() == null:
+		while not _region_queue.is_empty():
+			var r: Vector2i = _region_queue.pop_front()
+			if gen.start_region(r):
+				return   # its workers run from now on
+		return
+	var r: Vector2i = gen.job_region()
+	var list = gen.step_job(budget_ms)
+	if list != null:
+		_after_region(r, list, true)
+
+
+## Make the region in progress at once (a player or a fill needs it now).
+func _finish_region_job() -> void:
+	if gen == null or gen.job_region() == null:
+		return
+	var r: Vector2i = gen.job_region()
+	var list = gen.step_job(-1.0)
+	_after_region(r, list, false)
+
+
 func _ensure_region_of(cc: Vector2i) -> void:
 	if gen == null:
 		return
 	var r := WorldGenerator.region_of_column(cc)
-	if gen.region_in_map(r) and not gen.is_built(r):
+	if gen.region_in_map(r) and (not gen.is_built(r) or gen.is_building(r)):
 		_build_region(r, true)
 
 
 func _build_region(r: Vector2i, threaded: bool) -> void:
-	var list := gen.build_region(r, threaded)
+	if gen.job_region() != null:
+		var was: Vector2i = gen.job_region()
+		_finish_region_job()
+		if was == r:
+			return
+	if gen.is_built(r):
+		return
+	_after_region(r, gen.build_region(r, threaded), false)
+
+
+## What follows a new region: refills, carvings, the announcement. Carvings
+## read the region's blocks (filling chunks); `sliced` finds them one outcrop
+## a frame from `step_regions` and announces the region after the last.
+func _after_region(r: Vector2i, list: Array, sliced := false) -> void:
+	_region_queue.erase(r)
 	gen._update_stats()
 	remove_meta("grass_canopy")   # TallGrass shade, rebuilt with the new trees
 	remove_meta("grass_canopy_trees")
@@ -533,17 +613,47 @@ func _build_region(r: Vector2i, threaded: bool) -> void:
 				again.append(cc)
 	if not again.is_empty():
 		regenerate_columns(again)
-	_place_carvings(r)
+	# Announced at once: its entities join the world in the same step as
+	# world.generated_entities (saves compare the two).
 	region_built.emit(r, list)
+	if sliced:
+		_carve_todo = {"r": r, "ocs": _outcrops_in(r), "i": 0}
+	else:
+		_flush_carvings()
+		_place_carvings(r)
 
 
-## Rock carvings on region r's outcrops (read from its blocks).
-func _place_carvings(r: Vector2i) -> void:
+## The next outcrop of the region whose carvings are being found (one a
+## frame: finding a face fills the chunks around it).
+func _carve_next() -> void:
+	var r: Vector2i = _carve_todo["r"]
+	var ocs: PackedVector2Array = _carve_todo["ocs"]
+	var i: int = _carve_todo["i"]
+	if i < ocs.size():
+		Carvings.place_region(self, r, ocs, i)
+	i += 1
+	_carve_todo["i"] = i
+	if i >= ocs.size():
+		_carve_todo = {}
+
+
+func _flush_carvings() -> void:
+	while not _carve_todo.is_empty():
+		_carve_next()
+
+
+## Region r's outcrop centres.
+func _outcrops_in(r: Vector2i) -> PackedVector2Array:
 	var ocs := PackedVector2Array()
 	for o in outcrops:
 		if floori(o.x / WorldGenerator.REGION) == r.x and floori(o.y / WorldGenerator.REGION) == r.y:
 			ocs.append(o)
-	Carvings.place_region(self, r, ocs)
+	return ocs
+
+
+## Rock carvings on region r's outcrops (read from its blocks).
+func _place_carvings(r: Vector2i) -> void:
+	Carvings.place_region(self, r, _outcrops_in(r))
 
 
 ## Make every chunk of column cc (the generator's workers write into them).
@@ -871,10 +981,15 @@ func ground_height_at(x: float, z: float, from_y: float) -> float:
 
 
 func surface_block_y(bx: int, bz: int) -> int:
-	for y in range(size_blocks.y - 1, -1, -1):
-		var m := get_block(bx, y, bz)
-		if m == VoxelDefs.SUBDIV or _solid[m] == 1:
-			return y
+	# Chunks of nothing but air are skipped whole (most of the column).
+	for cy in range(size_chunks.y - 1, -1, -1):
+		var c := chunk_at(Vector3i(bx >> 4, cy, bz >> 4))
+		if c != null and c.is_all_air():
+			continue
+		for y in range(cy * VoxelDefs.CHUNK + VoxelDefs.CHUNK - 1, cy * VoxelDefs.CHUNK - 1, -1):
+			var m := get_block(bx, y, bz)
+			if m == VoxelDefs.SUBDIV or _solid[m] == 1:
+				return y
 	return 0
 
 

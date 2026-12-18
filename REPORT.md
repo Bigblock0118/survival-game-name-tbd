@@ -157,6 +157,10 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
 
+## Also in this build: animal AI pass (first draft)
+
+Asked for by Isabelle in the project thread. Animals steer round walls, steps and fences instead of freezing, and flee along the most direct reachable way (toward trees for forest animals). Prey notice you by how you move and what's between you (`AnimalSenses`): stand still and you get about twice as close, sprint and they bolt from half as far again; walls, trunks and tall grass hide you, and an animal that half-notices you stops and watches first. Deer, boar, ducks, geese and wolves come in groups (`AnimalGroups`): a herd bolts together, and a wolf pack takes turns to lunge while the rest circle, leaving when its leader is beaten off. A wound that doesn't kill bleeds (`Wounds`): the animal slows, leaves a trail of blood drops, and either clots or drops dead where it is. Smoke checks in `tests/smoke_animal_ai.gd`. Open: questions 216 to 220 in ROADMAP.
+
 ## Also in this build: seasons and weather (first draft)
 
 Block's question 52: 28-day seasons of three months, with weather. Built on `claude/project-thread-obp08i`; numbers in `data/climate.json`, rules in `Calendar`, `Climate` and `Weather`.
@@ -915,6 +919,16 @@ Tests: the smoke test has 10 new checks for this. The boot test now presses the 
 5. **Abandoning half-assembled work:** parts a finished step used (a haft with a socket carved, cordage already wound) are lost if you abandon the piece. Should abandoning give them back?
 6. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90; skill reaches 50 after about 200 strikes. Too harsh, too soft?
 7. **Still open from M2:** curing times, mistake tolerance, bark drying, chert from the ground, weight display, placing from the basket, and broken tools leaving parts (see `ROADMAP.md`). When co-op comes is decided: once the game works solo, after the M6 playtest.
+
+## Also in this build: water carriers and liquids (first draft)
+
+Asked for by Block (2026-12-17): buckets for carrying water and other liquid storage in Stone Age forms. Block chose carriers, a trough and pouring.
+- **Birch-bark bucket** (8 l): bark, root lashing and a withy handle, sealed with pitch like the tub; it sets down, boils with hot stones and sits in a stream.
+- **Deerskin waterskin** (12 l): 2 leather laced with cordage, an optional stitched seam and tallow seal; carried, not set down.
+- **Hollowed log trough** (30 l): 2 raw timber hewn out with the adze or an axe; the camp's water store, filled and emptied with a bucket or skin, too heavy to lift while it holds anything.
+- **Pouring (`Liquids`):** right-click a set-down tub, bucket, trough or pit liner with a container to pour in, or to draw out when yours is empty or it's full; Shift+right-click it always draws; Shift+right-click elsewhere pours out. Containers now record a liquid kind (stack `liquid`; no key is water) and different liquids never mix, ready for birch sap.
+- **Art:** 3 icons (generator `icons_water.py`), set-down bucket and trough meshes. Guide: the Water page and three item notes.
+- **Open:** questions 250 to 254. No save version change (new items and a stack key). Tests: new `tests/smoke_water_carriers.gd`.
 
 ## Also in this build: clay firing and pottery (M8, first draft)
 
