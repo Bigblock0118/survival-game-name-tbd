@@ -13,5 +13,5 @@ See "Open questions" in `ROADMAP.md` for the rules.
      Options: (a) keep it a drink; (b) pickling: food soaked in vinegar in a sealed jar keeps much longer; (c) a cleaner for wounds or hides later.
      Recommended: (b), since it rewards the jar and lid again.
 613. **How long it takes:** first draft numbers: mead sours after 10 game days open to the air once it has fermented (`sour_h` 240), birch wine after 4 (`sour_h` 96), in `data/survival.json` hydration "liquids".
-     Options: (a) keep; (b) faster (mead 4 days, wine 2); (c) slower (mead a season, wine 10 days).
-     Recommended: (a).
+     A game month is 9⅓ days, so these are about a real month for mead and two weeks for birch wine.
+     Answered by Block (2026-12-18): **(a), keep these numbers,** and adjust them if they feel off in playtesting.

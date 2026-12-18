@@ -23,4 +23,6 @@ How it works:
 
 Tested: new step `smoke_souring` (`tests/smoke_souring.gd`).
 
-Left: open questions 611 (sipping from a lidded jar), 612 (what vinegar is for) and 613 (timings).
+Block kept the timings for now, to adjust after playtesting (question 613).
+
+Left: open questions 611 (sipping from a lidded jar) and 612 (what vinegar is for).
