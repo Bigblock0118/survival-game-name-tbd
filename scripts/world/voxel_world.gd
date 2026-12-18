@@ -72,6 +72,10 @@ var edit_count := 0
 ## host last sent them. Only kept while `net_track` is on.
 var net_track := false
 var net_dirty := {}                      # chunk coord -> true
+## Called with each chunk column (Vector2i) once the generator has filled it,
+## so generated-looking state kept outside the chunks (game trails) can be
+## laid on it again without marking it as changed by a player.
+var on_filled: Callable
 var _dirty := {}
 var _solid := PackedByteArray()          # BlockRegistry solid table (refreshed by generate)
 var _shape := PackedInt32Array()         # BlockRegistry shape index per state (0 = not a shape)
@@ -169,6 +173,8 @@ func _finish_fill(cc: Vector2i) -> void:
 	var track := net_track
 	net_track = false
 	Camps.stamp(self, [cc])
+	if on_filled.is_valid():
+		on_filled.call(cc)
 	net_track = track
 
 
@@ -788,10 +794,21 @@ func ground_height_at(x: float, z: float, from_y: float) -> float:
 
 
 func surface_block_y(bx: int, bz: int) -> int:
-	for y in range(size_blocks.y - 1, -1, -1):
-		var m := get_block(bx, y, bz)
-		if m == VoxelDefs.SUBDIV or _solid[m] == 1:
-			return y
+	if not in_map_column(bx >> 4, bz >> 4):
+		return 0
+	# Chunks with nothing in them are skipped whole: reading all 128 blocks
+	# one by one cost about 90 us a call (game trails call it thousands of
+	# times as players reach new ground).
+	for cy in range(size_chunks.y - 1, -1, -1):
+		var c := _chunk_raw(Vector3i(bx >> 4, cy, bz >> 4))
+		if c.pending:
+			_fill(bx >> 4, bz >> 4)
+		if c.non_air == 0:
+			continue
+		for y in range(cy * VoxelDefs.CHUNK + VoxelDefs.CHUNK - 1, cy * VoxelDefs.CHUNK - 1, -1):
+			var m := get_block(bx, y, bz)
+			if m == VoxelDefs.SUBDIV or _solid[m] == 1:
+				return y
 	return 0
 
 

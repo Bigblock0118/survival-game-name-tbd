@@ -678,9 +678,29 @@ static func warmth_for(a: GameAuthority, pid: int) -> float:
 	return best
 
 
+## Keys a fire pit can hold and still have nothing to step (Fires.make_fire
+## plus the ashes and charcoal left in it).
+const IDLE_KEYS := ["type", "pos", "stage", "tinder", "lay", "burn_h", "heat_v", "stage_h", "drill", "cook", "id", "ash", "char"]
+
+
+## A cold, empty fire pit (the generated camps' pits, burned-out fires with
+## nothing left in them): stepping it changes nothing, so step_all skips it.
+## Every generated camp in every built region has one.
+static func idle(e: Dictionary) -> bool:
+	if String(e.get("stage", "")) != "out" or not (e.get("cook", []) as Array).is_empty() \
+			or not (e.get("lay", []) as Array).is_empty() or not (e.get("tinder", {}) as Dictionary).is_empty():
+		return false
+	for k in e:
+		if not IDLE_KEYS.has(k):
+			return false
+	return true
+
+
 ## Step every fire by dt; event texts go to players within 12 m.
 static func step_all(a: GameAuthority, dt: float) -> void:
 	for e in a.entities.typed("fire"):
+		if idle(e):
+			continue
 		var before: String = e["stage"]
 		var cooked := cooked_count(e) + Boiling.boiled_count(e)
 		var lay_n := (e["lay"] as Array).size()
