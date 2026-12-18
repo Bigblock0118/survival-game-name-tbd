@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://r0qfgjcccy6t"
+path="res://.godot/imported/surface_coat_pike.png-c741af7f8f42a44c3eb1f2d72568b564.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_pike.png"
+dest_files=["res://.godot/imported/surface_coat_pike.png-c741af7f8f42a44c3eb1f2d72568b564.image"]
+
+[params]
+

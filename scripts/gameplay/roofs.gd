@@ -32,9 +32,23 @@ extends RefCounted
 ## its left; it is held by either straight neighbour it joins (see
 ## `corner_neighbours`). At the end of a hip's ridge the two corners meet
 ## each other: the first is picked from the opposite row running on beside
-## the empty block where the second goes.
+## the empty block where the second goes. A corner is only made when the
+## target asks for one (`roof_corner`: C toggles it while a covering is held,
+## Block, question 210); otherwise the piece stays straight.
+##
+## Thicker roofs (Block, question 105): one block still takes `per_block`
+## coverings, and the same covering right-clicked onto the top of a covered
+## piece lays an extra layer (kept under LAYERS_KEY), each raising the piece's
+## insulation by `layer_bonus` up to `max_layers` extra layers (data/survival.json
+## "shelter" "roof_layers"). A swing takes the top layer off first.
+##
+## Grass thatch (Block, question 106): a covering's `by_material` (roof_cover
+## in data/items.json) scales a piece by what it was made of: thatch tied
+## from grass keeps less heat in than reed (`insulation_mult`), and
+## `wear_mult` is kept for roof wear in the weather, when that is built.
 
 const SOD_KEY := "sod"   # per-block data: the sod laid over a bark covering
+const LAYERS_KEY := "layers"   # per-block data: extra layers laid on a covered piece (an Array of stacks)
 const DIRS := {"north": Vector3i(0, 0, -1), "east": Vector3i(1, 0, 0), "south": Vector3i(0, 0, 1), "west": Vector3i(-1, 0, 0)}
 const OPPOSITE := {"north": "south", "east": "west", "south": "north", "west": "east"}
 const LEFT := {"north": "west", "east": "north", "south": "east", "west": "south"}
@@ -93,6 +107,8 @@ static func lay(a: GameAuthority, pid: int, addr: String, item: String, target: 
 		var normal: Vector3i = target["normal"]
 		var lat := _lateral(s)
 		if normal != lat and normal != -lat:
+			if normal == Vector3i(0, 1, 0) and tn == roof + "_roof" and not world.get_block_data(b, Shapes.DATA_KEY).is_empty():
+				return add_layer(a, pid, addr, item, b)
 			return a._fail(pid, "Aim at the side of a roof piece (across the slope) to cover the next block.")
 		at = b + normal
 		if not world.in_bounds_block(at.x, at.y, at.z) or world.get_block(at.x, at.y, at.z) != VoxelDefs.AIR:
@@ -100,7 +116,10 @@ static func lay(a: GameAuthority, pid: int, addr: String, item: String, target: 
 		if is_corner(s):
 			return a._fail(pid, "Lay the next piece from a straight roof piece.")
 		ns = BlockRegistry.state_of(roof + "_roof", _geometry(s, "none"))
-		var corner := pick_corner(world, at, s)
+		# Corners only when asked for (C toggles straight or corner while a
+		# covering is held; Block, question 210), so a gable's overhang beside
+		# a hip end doesn't turn into a corner by surprise.
+		var corner := pick_corner(world, at, s) if bool(target.get("roof_corner", false)) else {}
 		if not corner.is_empty():
 			corner["frame"] = "none"
 			ns = BlockRegistry.state_of(roof + "_roof", corner)
@@ -126,6 +145,73 @@ static func lay(a: GameAuthority, pid: int, addr: String, item: String, target: 
 	return {"ok": true, "action": "place", "block": at, "position": Vector3(at) + Vector3(0.5, 0.5, 0.5), "shape": ns, "roof": roof}
 
 
+## The roof_layers numbers (data/survival.json "shelter").
+static func layers_cfg() -> Dictionary:
+	return Shelters.cfg().get("roof_layers", {})
+
+
+## The extra layers laid on block b (stacks), oldest first.
+static func layers_at(world: VoxelWorld, b: Vector3i) -> Array:
+	var v := world.get_block_data(b, LAYERS_KEY)
+	if v.is_empty() or typeof(v[0]) != TYPE_ARRAY:
+		return []
+	return v[0]
+
+
+## Lay one more layer of the same covering on a covered roof piece
+## (question 105): it uses per_block items like the first.
+static func add_layer(a: GameAuthority, pid: int, addr: String, item: String, b: Vector3i) -> Dictionary:
+	var world := a.world
+	var rc := cover_of(item)
+	var per := int(rc.get("per_block", 1))
+	var layers := layers_at(world, b).duplicate(true)
+	if layers.size() >= int(layers_cfg().get("max_layers", 3)):
+		return a._fail(pid, "That roof is as thick as it is worth making it.")
+	if not a._in_reach(pid, Vector3(b) + Vector3(0.5, 0.5, 0.5)):
+		return a._fail(pid, "Too far away.")
+	var used := Inventory.remove(a.inventory(pid), addr, per)
+	if used.is_empty():
+		return a._fail(pid, "")
+	a.inventory_changed.emit(pid)
+	layers.append(used)
+	world.set_block_data(b, LAYERS_KEY, layers, a.clock.hours)
+	var s := world.get_block(b.x, b.y, b.z)
+	a.feedback.emit(pid, "You lay another layer on: %d thick now." % (layers.size() + 1))
+	return {"ok": true, "action": "place", "block": b, "position": Vector3(b) + Vector3(0.5, 0.5, 0.5), "shape": s,
+		"roof": str(rc["roof"]), "layers": layers.size()}
+
+
+## How much a roof piece's own covering changes its insulation: extra layers
+## add layer_bonus each (question 105), and what the covering was made of
+## scales it (`by_material`, grass thatch below reed: question 106). 1 for
+## anything that isn't a roof piece.
+static func insulation_mult(world: VoxelWorld, b: Vector3i, s: int) -> float:
+	if not is_roof_state(s):
+		return 1.0
+	var f := 1.0
+	var cov := world.get_block_data(b, Shapes.DATA_KEY)
+	if not cov.is_empty() and typeof(cov[0]) == TYPE_DICTIONARY:
+		f *= material_mult(cov[0], "insulation_mult")
+	var layers := layers_at(world, b)
+	f *= 1.0 + float(layers_cfg().get("layer_bonus", 0.1)) * mini(layers.size(), int(layers_cfg().get("max_layers", 3)))
+	return f
+
+
+## A covering stack's `by_material` factor `key` (1 when none applies).
+static func material_mult(st: Dictionary, key: String) -> float:
+	var bm: Dictionary = cover_of(str(st.get("item", ""))).get("by_material", {})
+	if bm.is_empty():
+		return 1.0
+	var parts: Array = st.get("state", {}).get("parts", [])
+	var mat := ""
+	if not parts.is_empty() and typeof(parts[0]) == TYPE_DICTIONARY:
+		mat = str((parts[0] as Dictionary).get("material", ""))
+	if mat == "":
+		var dp: Array = GameData.item(str(st.get("item", ""))).get("parts", [])
+		mat = str((dp[0] as Dictionary).get("default", "")) if not dp.is_empty() else ""
+	return float((bm.get(mat, {}) as Dictionary).get(key, 1.0))
+
+
 ## A swing at a roof piece takes its top covering off.
 static func take_down(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 	var world := a.world
@@ -138,7 +224,15 @@ static func take_down(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 	var tn := BlockRegistry.type_name(s)
 	var got: Array = []
 	var sod := world.get_block_data(b, SOD_KEY)
-	if tn.begins_with("sod_") and not sod.is_empty():
+	var layers := layers_at(world, b).duplicate(true)
+	if not layers.is_empty():
+		# The top layer first (question 105).
+		got.append(layers.pop_back())
+		if layers.is_empty():
+			world.set_block_data(b, LAYERS_KEY, null, a.clock.hours)
+		else:
+			world.set_block_data(b, LAYERS_KEY, layers, a.clock.hours)
+	elif tn.begins_with("sod_") and not sod.is_empty():
 		got.append(sod[0])
 		_swap(a, b, _restyle(s, "bark"), [SOD_KEY])
 	else:
@@ -146,11 +240,11 @@ static func take_down(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 		if not cov.is_empty():
 			got.append(cov[0])
 		if tn.ends_with("_cap"):
-			_swap(a, b, BlockRegistry.state_of("beam", {"axis": BlockRegistry.property(s, "axis"), "level": BlockRegistry.property(s, "level")}), [Shapes.DATA_KEY, SOD_KEY])
+			_swap(a, b, BlockRegistry.state_of("beam", {"axis": BlockRegistry.property(s, "axis"), "level": BlockRegistry.property(s, "level")}), [Shapes.DATA_KEY, SOD_KEY, LAYERS_KEY])
 		elif BlockRegistry.property(s, "frame") == "rafter":
 			var g := _geometry(s, "")
 			g.erase("frame")
-			_swap(a, b, BlockRegistry.state_of("rafter", g), [Shapes.DATA_KEY, SOD_KEY])
+			_swap(a, b, BlockRegistry.state_of("rafter", g), [Shapes.DATA_KEY, SOD_KEY, LAYERS_KEY])
 		else:
 			Shapes._remove_one(a, b)
 	var res := {"ok": true, "action": "take_down", "block": b, "material": s, "completed": true}
@@ -181,6 +275,9 @@ static func coverings_at(world: VoxelWorld, b: Vector3i) -> Array:
 		var v := world.get_block_data(b, k)
 		if not v.is_empty() and typeof(v[0]) == TYPE_DICTIONARY:
 			out.append((v[0] as Dictionary).duplicate(true))
+	for st in layers_at(world, b):
+		if typeof(st) == TYPE_DICTIONARY:
+			out.append((st as Dictionary).duplicate(true))
 	return out
 
 
@@ -324,7 +421,7 @@ static func _restyle(s: int, roof: String) -> int:
 ## coverings) except the keys in `drop`.
 static func _swap(a: GameAuthority, b: Vector3i, ns: int, drop: Array = []) -> void:
 	var keep := {}
-	for k in [Beams.DATA_KEY, Shapes.DATA_KEY, SOD_KEY]:
+	for k in [Beams.DATA_KEY, Shapes.DATA_KEY, SOD_KEY, LAYERS_KEY]:
 		if drop.has(k):
 			continue
 		var v := a.world.get_block_data(b, k)

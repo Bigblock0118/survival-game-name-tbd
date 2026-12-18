@@ -50,6 +50,14 @@ const MODEL_FAR_M := 40.0        # beyond it plants are sprites and items shapes
 const TREE_MODEL_M := 25.0       # standing trees with a pack model use it within this (Block)
 const TREE_NEAR_M := 12.0        # full-detail tree model within this, its lighter one beyond
 const MODEL_REFOCUS_M := 6.0     # rebuild the near-camera models when the camera moves this far
+# Felling (FellingViews): cut marks and chips on trees being chopped, and
+# trees going over.
+var _chopping := {}              # tree id -> its last state while it is being cut
+var _cut_nodes := {}             # tree id -> Node3D with its cut marks and chips
+var _cut_prof := {}              # tree id -> trunk profile at the cut ("model path|profile")
+var _felled := {}                # felled tree's foot (Vector3i, cm) -> its last state, until its log comes
+var _falls: Array = []           # trees going over: see _start_fall
+var _clipped := {}               # "model path|cut" -> the tree model above the cut (falls)
 
 ## Game clock for plant growth stages (PlantGrowth); plants are redrawn once
 ## a game hour so stands move through their stages. Set by main.
@@ -299,6 +307,8 @@ func _set_part(mmis: Dictionary, key: String, buf: PackedFloat32Array) -> void:
 
 
 func _process(delta: float) -> void:
+	if not _falls.is_empty():
+		_step_falls(delta)
 	# Animals move every frame: ease their nodes toward the authority's state.
 	for id in _animals:
 		var e := entities.get_entity(id)
@@ -691,12 +701,24 @@ func _on_added(id: int, animate: bool) -> void:
 	var e := entities.get_entity(id)
 	if e["type"] == "tree" or e["type"] in SCATTER_TYPES:
 		_index(id, e)
+		if e["type"] == "tree" and int(e.get("chops", 0)) > 0:
+			_update_cuts(id, e)
 	else:
 		_spawn_node(e, animate)
 
 
 func _on_removed(id: int) -> void:
 	_animals.erase(id)
+	if _cut_nodes.has(id):
+		(_cut_nodes[id] as Node).queue_free()
+		_cut_nodes.erase(id)
+	_cut_prof.erase(id)
+	if _chopping.has(id):
+		# Felled, most likely: keep it until its log arrives (Felling adds
+		# the stump and log right after), to draw it going over.
+		var t: Dictionary = _chopping[id]
+		_chopping.erase(id)
+		_felled[_foot_key(t["pos"])] = t
 	_hauler_look.erase(id)
 	if _nodes.has(id):
 		_nodes[id].queue_free()
@@ -711,7 +733,10 @@ func _on_changed(id: int) -> void:
 		return
 	if e["type"] in SCATTER_TYPES or e["type"] == "tree":
 		_index(id, e)
-	elif _nodes.has(id) and Haulers.is_hauler(e) and _hauler_look.get(id, -1) == int(Storage.used(e) > 0):
+		if e["type"] == "tree" and int(e.get("chops", 0)) > 0:
+			_chopping[id] = e.duplicate(true)
+			_update_cuts(id, e)
+	elif _nodes.has(id) and Haulers.is_hauler(e) and _hauler_look.get(id, -1) == _hauler_state(e):
 		return   # a dragged hauler only moved: _process eases it along
 	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive", Compost.TYPE]:
 		_nodes[id].queue_free()
@@ -723,6 +748,15 @@ func _on_reset() -> void:
 	for n in _nodes.values():
 		n.queue_free()
 	_nodes.clear()
+	for n in _cut_nodes.values():
+		(n as Node).queue_free()
+	_cut_nodes.clear()
+	_cut_prof.clear()
+	_chopping.clear()
+	_felled.clear()
+	for f in _falls:
+		(f["node"] as Node).queue_free()
+	_falls.clear()
 	_animals.clear()
 	_hauler_look.clear()
 	for k in _tiles.keys():
@@ -735,6 +769,8 @@ func _on_reset() -> void:
 			_spawn_node(e, false)
 		else:
 			_index(int(e["id"]), e)
+			if e["type"] == "tree" and int(e.get("chops", 0)) > 0:
+				_update_cuts(int(e["id"]), e)
 
 
 ## Packed instance data per tree part for these trees.
@@ -931,29 +967,40 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 		"stump":
 			var m := CylinderMesh.new()
 			m.top_radius = e["radius"]
-			m.bottom_radius = e["radius"] * 1.1
+			m.bottom_radius = e["radius"] * 1.2
 			m.height = e["height"]
-			m.radial_segments = 8
+			m.radial_segments = 14
 			mi.mesh = m
 			mi.position.y = e["height"] * 0.5
 			mat.albedo_color = (TreeLogic.SPECIES[e["species"]]["bark"] as Color).lerp(Color(0.8, 0.7, 0.5), 0.3)
 			wood = _wood_material(e["species"], m, mat.albedo_color)
 			_add_marks(root, WorldClues.stump_marks(e))   # the notch and back cut it was felled by
+			_add_marks(root, FellingViews.stump_extras(e))   # hinge splinters, root buttresses
+			_add_marks(root, FellingViews.chips_mesh(FellingViews.stump_chips(e), float(e["radius"]),
+				FellingViews.stump_chip_sides(e), _foot_seed(e["pos"])))
 		"log":
 			var m := CylinderMesh.new()
 			m.top_radius = e["radius"] * 0.85
 			m.bottom_radius = e["radius"]
 			m.height = e["length"]
-			m.radial_segments = 8
+			m.radial_segments = 12
 			mi.mesh = m
 			mi.position.y = e["length"] * 0.5
 			mat.albedo_color = TreeLogic.SPECIES[e["species"]]["bark"]
 			wood = _wood_material(e["species"], m, mat.albedo_color)
 			_add_marks(root, WorldClues.log_marks(e))   # the lines it splits along
+			_add_marks(root, FellingViews.log_stubs(e))   # broken-off limbs
 			var dir: Vector3 = e["dir"]
 			var axis := Vector3.UP.cross(dir).normalized()
 			var lying := Quaternion(axis, PI * 0.5)
-			if animate:
+			var felled: Dictionary = _felled.get(_foot_key((e["pos"] as Vector3) - Vector3(0, FellingViews.CUT_Y, 0)), {})
+			if animate and not felled.is_empty():
+				# The whole tree goes over (_start_fall); the log shows once it lands.
+				_felled.erase(_foot_key((e["pos"] as Vector3) - Vector3(0, FellingViews.CUT_Y, 0)))
+				root.quaternion = lying
+				root.visible = false
+				_start_fall(felled, e, root)
+			elif animate:
 				var tw := root.create_tween()
 				tw.tween_method(func(t: float): root.quaternion = Quaternion.IDENTITY.slerp(lying, t),
 					0.0, 1.0, 1.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -1215,6 +1262,11 @@ func _bucket_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 	mi.mesh = m
 	mi.position.y = 0.16
 	mat.albedo_color = Color(0.86, 0.84, 0.76)
+	var wooden := str(e["stack"]["item"]) == "log_pail"   # hollowed from a log (question 253)
+	if wooden:
+		m.top_radius = 0.16
+		m.bottom_radius = 0.15
+		mat.albedo_color = Color(0.62, 0.48, 0.31)
 	var fill := Liquids.amount(e["stack"]) / maxf(Liquids.capacity(e["stack"]), 0.001)
 	if fill > 0.01:
 		var wm := CylinderMesh.new()
@@ -1235,31 +1287,41 @@ func _bucket_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 	hm.albedo_color = Color(0.47, 0.38, 0.24)
 	handle.material_override = hm
 	root.add_child(handle)
+	if wooden:
+		return _surf("surface.wood", mat.albedo_color, Color(0.85, 0.85, 0.85), 4.0)
 	return _surf("bark.birch", mat.albedo_color, Color(0.85, 0.85, 0.85), 4.0)
 
 
 ## A hollowed log trough set down (water carriers): a long half log lying
 ## along x with its hollow and water level.
 func _trough_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
+	# A dugout trough hollowed where its log lay (Hollowing) keeps the log's
+	# length, thickness and direction; the hewn trough is 1 m along x.
+	var length := float(e.get("length", 1.0))
+	var r := float(e.get("radius", 0.21))
+	var h := r * 1.4
+	if e.has("dir"):
+		var d: Vector3 = e["dir"]
+		root.rotation.y = atan2(-d.z, d.x)
 	var m := BoxMesh.new()
-	m.size = Vector3(1.0, 0.3, 0.42)
+	m.size = Vector3(length, h, r * 2.0)
 	mi.mesh = m
-	mi.position.y = 0.15
+	mi.position.y = h * 0.5
 	mat.albedo_color = Color(0.6, 0.47, 0.3)
 	var hollow := MeshInstance3D.new()
 	var hm := BoxMesh.new()
-	hm.size = Vector3(0.84, 0.02, 0.3)
+	hm.size = Vector3(length - 0.16, 0.02, r * 1.45)
 	hollow.mesh = hm
 	var hmat := StandardMaterial3D.new()
-	hmat.albedo_color = Color(0.5, 0.38, 0.24)
+	hmat.albedo_color = Color(0.5, 0.38, 0.24) if not e.has("dir") else Color(0.33, 0.26, 0.19)
 	hollow.material_override = hmat
-	hollow.position.y = 0.305
+	hollow.position.y = h + 0.005
 	root.add_child(hollow)
 	var fill := Liquids.amount(e["stack"]) / maxf(Liquids.capacity(e["stack"]), 0.001)
 	if fill > 0.01:
 		var wm := BoxMesh.new()
-		wm.size = Vector3(0.84, 0.01, 0.3)
-		_water_surface(e, root, wm, 0.31 + 0.005 * fill)
+		wm.size = Vector3(length - 0.16, 0.01, r * 1.45)
+		_water_surface(e, root, wm, h + 0.01 + 0.005 * fill)
 	return _surf("bark.oak", mat.albedo_color, Color(0.85, 0.85, 0.85), 3.0)
 
 
@@ -1330,7 +1392,9 @@ func _storage_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standar
 	if Haulers.is_hauler(e):
 		root.rotation.y = float(e.get("yaw", 0.0))
 		_animals[e["id"]] = true   # eased along like an animal while dragged
-		_hauler_look[e["id"]] = int(Storage.used(e) > 0)
+		_hauler_look[e["id"]] = _hauler_state(e)
+		if e.has("log"):
+			_hauler_log(e["log"], root)
 		return _travois_mesh(e, root, mi, mat) if item == "travois" else _sledge_mesh(e, root, mi, mat)
 	var md: Array = Storage.cdef(item).get("model", [0.18, 0.3])
 	var r := float(md[0])
@@ -1510,6 +1574,40 @@ func _hauler_pack(file: String, root: Node3D, back: float, hide: Array) -> Node3
 	n.position.z = back
 	root.add_child(n)
 	return n
+
+
+## What a hauler shows besides moving: a load (1) and a lashed log (2).
+func _hauler_state(e: Dictionary) -> int:
+	return int(Storage.used(e) > 0) + (2 if e.has("log") else 0)
+
+
+## A log lashed onto a hauler (Haulers, question 151): lying along it, its
+## butt dragging behind, with two cord lashings.
+func _hauler_log(lg: Dictionary, root: Node3D) -> void:
+	var r := float(lg.get("radius", 0.2))
+	var length := float(lg.get("length", 2.0))
+	var lm := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = r
+	cm.bottom_radius = r
+	cm.height = length
+	cm.radial_segments = 10
+	lm.mesh = cm
+	lm.rotation.x = PI * 0.5 - 0.12
+	lm.position = Vector3(0, r + 0.12, 0.25 - length * 0.5)
+	lm.material_override = _surf("bark.%s" % str(lg.get("species", "oak")), Color(0.5, 0.4, 0.3), Color.WHITE, 2.0)
+	root.add_child(lm)
+	var cord := _surf("surface.tinder", Color(0.72, 0.64, 0.46), Color(0.85, 0.8, 0.7), 8.0)
+	for z in [0.0, -0.6]:
+		var band := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = r
+		tm.outer_radius = r + 0.02
+		band.mesh = tm
+		band.rotation.x = PI * 0.5
+		band.position = Vector3(0, r + 0.12, z)
+		band.material_override = cord
+		root.add_child(band)
 
 
 ## Where the pack's CargoPoint sits in the hauler root's space.
@@ -2442,3 +2540,257 @@ func _fire_light(e: Dictionary, root: Node3D, stage: String) -> void:
 	var tw := light.create_tween().set_loops()
 	for i in 6:
 		tw.tween_property(light, "light_energy", base * randf_range(0.75, 1.15), randf_range(0.06, 0.16))
+
+
+# --- felling (FellingViews) ------------------------------------------------
+
+static func _foot_key(p: Vector3) -> Vector3i:
+	return Vector3i(roundi(p.x * 100.0), roundi(p.y * 100.0), roundi(p.z * 100.0))
+
+
+static func _foot_seed(p: Vector3) -> int:
+	return roundi(absf(p.x * 73.0 + p.z * 131.0)) + 1
+
+
+## The tilt a standing tree is drawn with (its recorded lean).
+static func _lean_basis(e: Dictionary) -> Basis:
+	var lean := deg_to_rad(float(e.get("lean", 0.0)))
+	if lean <= 0.0:
+		return Basis.IDENTITY
+	var ld := float(e.get("lean_dir", 0.0))
+	return Basis(Vector3.UP.cross(Vector3(cos(ld), 0, sin(ld))).normalized(), lean)
+
+
+## The trunk's shape at the cut for this tree as it is drawn now (an art-pack
+## model near the camera, else the built tree), in its upright frame.
+func _trunk_profile(id: int, e: Dictionary) -> PackedFloat32Array:
+	var mp := _tree_model_path(e)
+	var cached: Array = _cut_prof.get(id, [])
+	if not cached.is_empty() and String(cached[0]) == mp:
+		return cached[1]
+	var prof := PackedFloat32Array()
+	if mp != "":
+		var xf := _tree_model_xf(e, mp)
+		xf.origin = Vector3.ZERO
+		xf = Transform3D(_lean_basis(e).inverse(), Vector3.ZERO) * xf
+		prof = FellingViews.model_profile(ModelMeshes.merged(mp), xf, FellingViews.CUT_Y, 64, float(e["radius"]) * 2.0)
+	else:
+		var corners := PackedVector3Array()
+		var verts: PackedVector3Array = (_part_mesh["trunks"] as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for v in verts:
+			if v.y < -0.49 and Vector2(v.x, v.z).length() > 0.5:
+				var c := Vector3(v.x, 0.0, v.z).normalized()
+				var dup := false
+				for o in corners:
+					dup = dup or o.distance_to(c) < 0.01
+				if not dup:
+					corners.append(c)
+		prof = FellingViews.trunk_profile(TreeModels.build(e)["trunks"], FellingViews.CUT_Y, 360, corners)
+	_cut_prof[id] = [mp, prof]
+	return prof
+
+
+## Redraw the cuts and chips on a tree being chopped.
+func _update_cuts(id: int, e: Dictionary) -> void:
+	if _cut_nodes.has(id):
+		(_cut_nodes[id] as Node).queue_free()
+		_cut_nodes.erase(id)
+	var cut := FellingViews.cut_mesh(e, _trunk_profile(id, e))
+	if cut == null:
+		return
+	var root := Node3D.new()
+	root.position = e["pos"]
+	var marks := MeshInstance3D.new()
+	marks.mesh = cut
+	marks.basis = _lean_basis(e)
+	var mm := WorldClues.marks_material()
+	mm.disable_receive_shadows = true   # a hair outside the bark: the trunk's own shadow would streak it
+	marks.material_override = mm
+	marks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(marks)
+	_add_marks(root, FellingViews.chips_mesh(mini(int(e["chops"]) * 3, 90), float(e["radius"]), e["cuts"], _foot_seed(e["pos"])))
+	add_child(root)
+	_cut_nodes[id] = root
+
+
+## Start drawing tree `t` (its last state) going over toward its log `lg`
+## (the log's node `log_root` stays hidden until it lands): a copy of the
+## tree pivoting on its hinge, stepped by _step_falls.
+func _start_fall(t: Dictionary, lg: Dictionary, log_root: Node3D) -> void:
+	var dir: Vector3 = lg["dir"]
+	dir.y = 0.0
+	dir = dir.normalized()
+	var foot: Vector3 = t["pos"]
+	var hinge := foot + Vector3(0, FellingViews.CUT_Y, 0) + dir * float(t["radius"]) * 0.1
+	var node := Node3D.new()
+	node.position = hinge
+	add_child(node)
+	var to_local := Transform3D(Basis.IDENTITY, -hinge)
+	var trunk: Array = []
+	var crown: Array = []
+	var mat: ShaderMaterial = null
+	var mp := _tree_model_path(t)
+	var mesh: Mesh = null
+	var mxf := Transform3D.IDENTITY
+	if mp != "":
+		mxf = _tree_model_xf(t, mp)
+		mesh = _model_above_cut(mp, FellingViews.CUT_Y / maxf(mxf.basis.get_scale().y, 0.01))
+	if mesh != null:
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.transform = to_local * mxf
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.add_child(mi)
+		crown.append(mi)
+	else:
+		var lists := {}
+		for key in TREE_PARTS:
+			lists[key] = []
+		_tree_parts(t, lists)
+		# The parts' bark and leaves stay put on them as the tree turns
+		# (entity_textured.gdshader's `anchor`).
+		mat = _material.duplicate()
+		for key in TREE_PARTS:
+			var list: Array = []
+			for part in lists[key]:
+				var xf: Transform3D = part[0]
+				if key == "trunks" and xf.origin.y + absf(xf.basis.y.y) * 0.5 < hinge.y:
+					continue   # below the cut: the stump
+				list.append([to_local * xf, part[1], part[2]])
+			if list.is_empty():
+				continue
+			var mmi := _mmi(_part_mesh[key])
+			remove_child(mmi)
+			node.add_child(mmi)
+			mmi.material_override = mat
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var buf := _pack(list)
+			mmi.multimesh.instance_count = buf.size() / 20
+			mmi.multimesh.buffer = buf
+			if key == "trunks":
+				trunk.append(mmi)
+			else:
+				crown.append(mmi)
+	_falls.append({"node": node, "trunk": trunk, "crown": crown, "mat": mat, "t": 0.0,
+		"axis": Vector3.UP.cross(dir).normalized(), "dir": dir, "hinge": hinge,
+		"length": float(t["height"]), "log": log_root, "landed": -1.0, "species": str(t["species"])})
+
+
+## Step the trees going over: turn each on its hinge (FellingViews.fall_angle),
+## and once down show the log, raise dust and leaves, and sink the crown.
+func _step_falls(delta: float) -> void:
+	var done: Array = []
+	for f in _falls:
+		var node: Node3D = f["node"]
+		f["t"] = float(f["t"]) + delta
+		var a := FellingViews.fall_angle(float(f["t"]), float(f["length"]), PI * 0.5)
+		node.basis = Basis(f["axis"], a.x)
+		if a.y > 0.0 and float(f["landed"]) < 0.0:
+			f["landed"] = float(f["t"])
+			var lg: Node3D = f["log"]
+			if is_instance_valid(lg):
+				lg.visible = true
+			for mmi in f["trunk"]:
+				(mmi as Node).queue_free()
+			f["trunk"] = []
+			_landing_burst(f)
+		if float(f["landed"]) >= 0.0:
+			var since := float(f["t"]) - float(f["landed"]) - FellingViews.SETTLE_S
+			if since > 0.0:
+				var k := since / FellingViews.CROWN_FADE_S
+				node.position = (f["hinge"] as Vector3) - Vector3(0, k * k * 2.5, 0)
+				if k >= 1.0:
+					done.append(f)
+		if f["mat"] != null:
+			(f["mat"] as ShaderMaterial).set_shader_parameter("anchor",
+				Transform3D(Basis.IDENTITY, f["hinge"]) * node.transform.affine_inverse())
+	for f in done:
+		(f["node"] as Node).queue_free()
+		_falls.erase(f)
+
+
+## Dust along the trunk and leaves (or needles) from the crown where a
+## felled tree lands.
+func _landing_burst(f: Dictionary) -> void:
+	var dir: Vector3 = f["dir"]
+	var hinge: Vector3 = f["hinge"]
+	var length := float(f["length"])
+	var green: Color = TreeModels.GREEN.get(f["species"], Color(0.27, 0.38, 0.21))
+	for spec in [[hinge + dir * length * 0.35, Vector3(length * 0.3, 0.1, 0.6), Color(0.55, 0.49, 0.38, 0.6), 0.8, 36, 1.8, -0.3],
+			[hinge + dir * length * 0.8, Vector3(length * 0.2, 1.0, 2.0), green, 0.07, 60, 2.6, 1.4]]:
+		var p := CPUParticles3D.new()
+		p.one_shot = true
+		p.explosiveness = 0.85
+		p.amount = int(spec[4])
+		p.lifetime = float(spec[5])
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		p.emission_box_extents = spec[1]
+		p.direction = Vector3.UP
+		p.spread = 70.0
+		p.initial_velocity_min = 0.6
+		p.initial_velocity_max = 2.2
+		p.gravity = Vector3(0, -9.8 * float(spec[6]) * 0.2, 0)
+		p.damping_min = 1.0
+		p.damping_max = 2.5
+		p.scale_amount_min = 0.6
+		p.scale_amount_max = 1.4
+		var q := QuadMesh.new()
+		q.size = Vector2.ONE * float(spec[3])
+		var m := StandardMaterial3D.new()
+		m.albedo_color = spec[2]
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES if float(spec[3]) > 0.2 else BaseMaterial3D.BILLBOARD_DISABLED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if (spec[2] as Color).a < 1.0 else BaseMaterial3D.TRANSPARENCY_DISABLED
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.roughness = 1.0
+		if float(spec[3]) > 0.2:
+			# Dust: soft round puffs that fade out.
+			var gt := GradientTexture2D.new()
+			gt.fill = GradientTexture2D.FILL_RADIAL
+			gt.fill_from = Vector2(0.5, 0.5)
+			gt.fill_to = Vector2(1.0, 0.5)
+			gt.width = 32
+			gt.height = 32
+			var gr := Gradient.new()
+			gr.set_color(0, Color(1, 1, 1, 1))
+			gr.set_color(1, Color(1, 1, 1, 0))
+			gt.gradient = gr
+			m.albedo_texture = gt
+			m.vertex_color_use_as_albedo = true
+			var ramp := Gradient.new()
+			ramp.set_color(0, Color(1, 1, 1, 1))
+			ramp.set_color(1, Color(1, 1, 1, 0))
+			p.color_ramp = ramp
+		q.material = m
+		p.mesh = q
+		p.angle_max = 180.0
+		p.position = spec[0]
+		# Turn the box along the trunk.
+		p.basis = Basis(Vector3.UP, -atan2(dir.z, dir.x))
+		p.emitting = true
+		add_child(p)
+		if is_inside_tree():
+			get_tree().create_timer(float(spec[5]) + 0.5).timeout.connect(p.queue_free)
+
+
+## A tree model without what lies below `y_min` in its own frame (the
+## stump's part and the roots), kept per model and cut height (a pack tree
+## is one shape, scaled per tree).
+func _model_above_cut(mp: String, y_min: float) -> Mesh:
+	var key := "%s|%d" % [mp, roundi(y_min * 50.0)]
+	if _clipped.has(key):
+		return _clipped[key]
+	var src := ModelMeshes.merged(mp)
+	if src == null:
+		return null
+	var out := ArrayMesh.new()
+	for s in src.get_surface_count():
+		var a := src.surface_get_arrays(s)
+		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		var kept := FellingViews.keep_above(a[Mesh.ARRAY_VERTEX], idx, y_min)
+		if kept.is_empty():
+			continue
+		a[Mesh.ARRAY_INDEX] = kept
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		out.surface_set_material(out.get_surface_count() - 1, src.surface_get_material(s))
+	_clipped[key] = out
+	return out

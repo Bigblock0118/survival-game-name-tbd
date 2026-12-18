@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://duwhckd6o5jof"
+path="res://.godot/imported/surface_coat_hare.png-2db5e99cc14b1a95b03ee9332cfed50a.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_hare.png"
+dest_files=["res://.godot/imported/surface_coat_hare.png-2db5e99cc14b1a95b03ee9332cfed50a.image"]
+
+[params]
+

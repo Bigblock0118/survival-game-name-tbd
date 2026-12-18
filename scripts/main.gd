@@ -156,7 +156,7 @@ func _start_world() -> void:
 	player.storage_opened.connect(_open_storage)
 	_start_net(launch)
 	apply_graphics()
-	hud.message("Early spring, day 1. You have nothing. F1 shows the controls, Tab opens the inventory, G the field guide.", 10.0)
+	hud.tip("Early spring, day 1. You have nothing. F1 shows the controls, Tab opens the inventory, G the field guide.", 10.0)
 	if GameSettings.get_value("gameplay", "start_tips"):
 		_start_tips()
 	for e in GameData.errors():
@@ -166,9 +166,9 @@ func _start_world() -> void:
 
 ## The first-day tips (Options → Gameplay → Tips at the start).
 func _start_tips() -> void:
-	hud.message("Look for fallen sticks under the trees, stones along the stream and chert stones on the limestone hill to the east. G → \"Your first day\" walks you through the first tools.", 14.0)
-	hud.message("Right-click a stick or chert stone onto a rock, stump or the ground, then press E on it to choose what to make. F6 opens the debug menu (test kit, items, time).", 16.0)
-	hud.message("Nights are near freezing. Watch your body heat, water, food and rest (top left). Drink at the stream with E; Z sleeps.", 18.0)
+	hud.tip("Look for fallen sticks under the trees, stones along the stream and chert stones on the limestone hill to the east. G → \"Your first day\" walks you through the first tools.", 14.0)
+	hud.tip("Right-click a stick or chert stone onto a rock, stump or the ground, then press E on it to choose what to make. F6 opens the debug menu (test kit, items, time).", 16.0)
+	hud.tip("Nights are near freezing. Watch your body heat, water, food and rest (top left). Drink at the stream with E; Z sleeps.", 18.0)
 
 
 # --- co-op (M6 playtest; NetSession does the networking) ---------------------

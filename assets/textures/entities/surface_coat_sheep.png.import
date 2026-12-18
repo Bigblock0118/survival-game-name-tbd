@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bucsceg4u23d1"
+path="res://.godot/imported/surface_coat_sheep.png-11fefa0f5dc74a8af0b6485117614906.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_sheep.png"
+dest_files=["res://.godot/imported/surface_coat_sheep.png-11fefa0f5dc74a8af0b6485117614906.image"]
+
+[params]
+

@@ -195,6 +195,7 @@ func _steps() -> Array:
 		["test_m41_bows", func() -> void: _test_m41_bows(_find_flat_site(300, 300))],
 		["test_m41_net_and_pit", func() -> void: _test_m41_net_and_pit(_find_flat_site(312, 288))],
 		["test_m41_clothes", func() -> void: _test_m41_clothes(_find_flat_site(330, 240))],
+		["smoke_rain_gear", func() -> void: load("res://tests/smoke_rain_gear.gd").run(self, _find_flat_site(330, 240))],
 		["test_m41_antler_and_more", func() -> void: _test_m41_antler_and_more(_find_flat_site(330, 240))],
 		["test_m41_camp_and_drive", func() -> void: _test_m41_camp_and_drive(_find_flat_site(330, 240))],
 		["test_m41_last_bits", func() -> void: _test_m41_last_bits()],
@@ -239,10 +240,15 @@ func _steps() -> Array:
 		["smoke_m5_mullein", func() -> void: load("res://tests/smoke_m5_mullein.gd").run(self)],
 		["smoke_remedies", func() -> void: load("res://tests/smoke_remedies.gd").run(self)],
 		["smoke_m5_roof_corners", func() -> void: load("res://tests/smoke_m5_roof_corners.gd").run(self, _find_flat_site(200, 420))],
+		["smoke_roof_layers", func() -> void: load("res://tests/smoke_roof_layers.gd").run(self, _find_flat_site(200, 420))],
+		["smoke_woodwork_answers", func() -> void: load("res://tests/smoke_woodwork_answers.gd").run(self, _find_flat_site(300, 420))],
 		["smoke_farming_art", func() -> void: load("res://tests/smoke_farming_art.gd").run(self)],
 		["smoke_fire_art", func() -> void: load("res://tests/smoke_fire_art.gd").run(self)],
 		["smoke_tree_pack", func() -> void: load("res://tests/smoke_tree_pack.gd").run(self)],
 		["smoke_craft_look", func() -> void: load("res://tests/smoke_craft_look.gd").run(self)],
+		["smoke_water_look", func() -> void: load("res://tests/smoke_water_look.gd").run(self)],
+		["smoke_felling_look", func() -> void: load("res://tests/smoke_felling_look.gd").run(self)],
+		["smoke_animal_look", func() -> void: load("res://tests/smoke_animal_look.gd").run(self)],
 		["smoke_playtest_fixes", func() -> void: load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))],
 		["smoke_weather", func() -> void: load("res://tests/smoke_weather.gd").run(self, _find_flat_site(460, 320))],
 		["smoke_pottery", func() -> void: load("res://tests/smoke_pottery.gd").run(self, _find_flat_site(260, 160))],
@@ -258,6 +264,7 @@ func _steps() -> Array:
 		["test_review_fixes", func() -> void: _test_review_fixes()],
 		["test_trails", func() -> void: _test_trails(_find_flat_site(360, 360))],
 		["test_answered_grass", func() -> void: _test_answered_grass()],
+		["smoke_grass_scatter", func() -> void: load("res://tests/smoke_grass_scatter.gd").run(self)],
 		["test_answered_crafting", func() -> void: _test_answered_crafting(_find_flat_site(400, 100))],
 		["test_coop", func() -> void: _test_coop(_find_flat_site(380, 380))],
 		["smoke_options_sound", func() -> void: load("res://tests/smoke_options_sound.gd").run(self)],
@@ -1123,8 +1130,12 @@ func _test_stone() -> void:
 	var x := int(WorldGenerator.OUTCROP_CENTER.x)
 	var z := int(WorldGenerator.OUTCROP_CENTER.y)
 	var y := world.surface_block_y(x, z)
-	var m := world.get_block(x, y, z)
+	var m := world.ground_block(x, y, z)
 	check(m == VoxelDefs.LIMESTONE or m == VoxelDefs.CHERT, "outcrop centre is bare limestone/chert (%s)" % VoxelDefs.material_name(m))
+	# Bare rock can end on a half block (question 192): these checks want a
+	# whole block's top cell.
+	if world.is_half_block(x, y, z):
+		world.set_block(x, y, z, m)
 	_stand(Vector3(x + 1.5, y + 1, z + 0.5))
 	var r := _swing(ToolDefs.HAND, _top_target(Vector3i(x, y, z)))
 	check(not r.get("ok", true), "hands cannot break stone")

@@ -277,7 +277,7 @@
 						"A spade can also cut out a whole intact block (sod or dirt) in one go, which is quicker than digging it cell by cell.",
 						"Breaking chert rock sometimes frees a sound {item:chert_nodule}. Packed earth on well-worn trails is harder to dig (see {entry:trails|trails}).",
 						"Holes are useful: a lined {entry:storage|storage pit}, a {item:pit_cover|pit trap}, a hide-lined boiling pit, or a dug-out {entry:cellars|cellar}.",
-						"[b]Half steps.[/b] Where the ground is halfway up a block, its top is a half-height grass or dirt block, so slopes rise in steps you walk up. Dig one and it breaks into cells like any block. Fill or dig a half step level before building on it, and tilling one makes a whole tilled block.",
+						"[b]Half steps.[/b] Where the ground is halfway up a block, its top is a half-height grass or dirt block, so slopes rise in steps you walk up. Dig one and it breaks into cells like any block. Fill or dig a half step level before building on it or tilling it. Bare rock and the beds of rivers, streams and ponds rise in half steps too.",
 						"{img:half_steps}"
 					]
 				},
@@ -325,7 +325,7 @@
 					"id": "tall_grass",
 					"title": "Tall grass",
 					"text": [
-						"Tall grass grows in swaths on open grass, thicker by the water and thinner under trees. Press E on it to pull it by hand into {item:cut_grass}; with a sharp flake or knife in hand you cut it and get more.",
+						"Tall grass grows on open grass in swaths, clumps and lone tufts, thicker by the water and thinner under trees. Press E on it to pull it by hand into {item:cut_grass}; with a sharp flake or knife in hand you cut it and get more.",
 						"A pulled stand grows back over game time. Pull it again too early and it comes back slower; pulled too often, it dies back to bare dirt.",
 						"Cut grass makes {recipe:grass_twine}, {recipe:tinder_from_grass|tinder}, {recipe:thatch_bundle_grass|thatch}, baskets and stuffing for clothes. Green grass on a fire makes a smoky smudge.",
 						"Bare dirt next to grass turns back into grass over time, and so does laid cut sod."
@@ -386,7 +386,7 @@
 						"{img:seasons}",
 						"Through the day the air is coldest just before dawn and warmest in the afternoon: {auto:climate}",
 						"[b]Weather[/b] comes in spells: clear and cloudy days, showers, and wet spells that last a day or two. Cloud keeps the nights milder and the days cooler. Below freezing it snows instead of raining. Tab's Surroundings panel names the weather now.",
-						"[b]Rain[/b] soaks you slowly while you're out in it (anything that keeps rain off overhead stops it); clothing that sheds rain, or fur treated with tallow or beeswax, slows it. It puts out fires and torches in the open, and stops wood, bark, food and cut grass drying where it falls on them. Build a roof over your fire and your drying.",
+						"[b]Rain[/b] soaks you slowly while you're out in it (anything that keeps rain off overhead stops it); rain capes, oiled leather or fur treated with tallow or beeswax slow it (see {entry:clothing|clothing}). It puts out fires and torches in the open, and stops wood, bark, food and cut grass drying where it falls on them. Build a roof over your fire and your drying.",
 						"[b]Wind[/b] takes heat off you in the open; walls keep it out (the HUD shows a Wind badge). A closed shelter also evens out the air inside: warmer on a cold night, cooler on a hot afternoon.",
 						"[b]Plants follow the year:[/b] nothing grows in winter, wild plants flower and seed in their own months, and wild grain ripens in late summer. The deep ground is coldest in early spring and warmest in early autumn, so a {entry:cellars|cellar} keeps food coolest in spring.",
 						"The top-left panel shows the air temperature and the temperature you [b]need[/b] to stay comfortable. When the air you feel is colder than that, your {entry:temperature|body temperature} starts to fall.",
@@ -415,6 +415,7 @@
 						"[b]Fur[/b] from hare, wolf, beaver or fox makes a {item:fur_cloak}, {item:fur_mitts}, {item:foot_wraps} and a {item:fur_hat}. [b]Leather[/b] from deer or boar makes a {item:leather_tunic}, {item:leather_leggings} and {item:moccasins}. See {entry:hide_work|hide work}.",
 						"Quality matters: better-made clothes are warmer. Stuffing with dry grass, or better with {item:down}, adds warmth. Clothes wear thin by the hours you wear them and keep less warmth as they do; heavy clothes slow you down a little.",
 						"[b]Wet clothes[/b] keep little warmth. Fur and leather soak with you and dry slowly; on a drying rack they dry fast, faster beside a fire. Rubbing {item:tallow} or {item:beeswax} into a fur garment (right-click it into the open air) makes it keep more warmth when wet.",
+						"[b]Rain gear[/b] keeps the rain off so you soak far more slowly. A {item:grass_rain_cape} is twined from cut grass or reeds on a {entry:weaving|weaving} pattern: quick to make, sheds most of the rain, wears out in about ten days. A {item:bark_rain_cape} of birch bark sheets stitched in tiers with root lashing sheds more and lasts twice as long, but is stiff. Both go in the jacket slot, in place of a cloak. Leather rubbed with {item:tallow} or {item:beeswax} becomes oiled leather and sheds rain too: an oiled {item:leather_tunic} best.",
 						"Worn clothes stay on you when you die."
 					]
 				},
@@ -461,7 +462,7 @@
 						"Look at the water and [b]hold E[/b] to drink, a sip about every second. Some foods give a little water too. A {item:bark_container} carries a litre: right-click water to fill it, right-click anywhere else to drink from it.",
 						"{auto:water}",
 						"Running water (the river, streams and springs) is safe. Still pond water has a small chance with every sip to make you ill for some hours; boil it first (see {entry:boiling|boiling}).",
-						"[b]Carrying water to camp:[/b] a {item:bark_bucket} or a {item:waterskin} carries far more than a bark container. Set a {item:log_trough} down at camp as a store. Right-click a tub, bucket or trough that is set down with a container to pour into it; with an empty container, or with Shift held, right-click draws from it instead. Shift+right-click anywhere else pours a container out. Two different liquids never mix: empty one first.",
+						"[b]Carrying water to camp:[/b] a {item:bark_bucket} or a {item:waterskin} carries far more than a bark container. Set a {item:log_trough} down at camp as a store. A {recipe:log_pail} hollowed from raw timber with an adze is heavier than the bark bucket but barely seeps. For a big store, hollow a whole felled log where it lies into a {item:dugout_trough}: right-click it with an adze, or lay a smouldering ember or lit torch on it to char the wood and scrape the char out with a scraper, flake or knife (char it again when the char is gone). Cut a long log down to a trough-length section first. Right-click a tub, bucket or trough that is set down with a container to pour into it; with an empty container, or with Shift held, right-click draws from it instead. Shift+right-click anywhere else pours a container out. Two different liquids never mix: empty one first.",
 						"{img:water_carriers}"
 					]
 				},
@@ -636,7 +637,7 @@
 						"[b]Placed storage:[/b] a {item:storage_basket}, a {item:plank_box} (planks split from raw timber with wooden wedges and a mallet), a {item:bark_box} (keeps food longer, more so sealed with pitch) and a {recipe:raised_cache} on a pole tripod that no animal can reach.",
 						"[b]Storage pits:[/b] dig a hole at least half a block deep, walled in on every side, and right-click birch bark or cut grass onto its floor to line it. The cool ground keeps food longer. Food keeps longest in a {entry:cellars|cellar}.",
 						"Animals raid food left alone: see {entry:raiders|raiders}.",
-						"[b]Hauling:[/b] a {recipe:travois} (two poles in a V with a withy deck) and, later, a {recipe:plank_sledge} on carved runners are storage you drag. Set one down, open it with E and press \"Hitch up\": it trails behind you with its load. The heavier it is the slower you go; worn trails pull easiest, tall grass and rough, stony or wooded ground hardest (the sledge most of all). Wading into deep water or pressing \"Unhitch\" lets go."
+						"[b]Hauling:[/b] a {recipe:travois} (two poles in a V with a withy deck) and, later, a {recipe:plank_sledge} on carved runners are storage you drag. Set one down, open it with E and press \"Hitch up\": it trails behind you with its load. The heavier it is the slower you go; worn trails pull easiest, tall grass and rough, stony or wooded ground hardest (the sledge most of all). Wading into deep water or pressing \"Unhitch\" lets go.", "[b]Dragging a log:[/b] while you pull a travois or sledge, right-click a felled log beside it with {item:cordage} to lash it on (a travois takes logs up to {m:3} long, a sledge up to {m:5}). It weighs by its length and its wood, more while green. Right-click the hauler with cordage again to cut the log loose."
 					]
 				},
 				{
@@ -734,7 +735,7 @@
 						"Building parts are placed as whole blocks with the right mouse button. Swinging at a part (left mouse, with anything) takes it down whole, and you get it back as it was.",
 						"[b]Support.[/b] Placed parts need something under them: the top of a solid block, or a {item:wooden_post} below. Take that away and the part falls and lands as its item, and anything resting on it follows. Natural ground doesn't fall this way.",
 						"[b]Placing.[/b] Hold a piece and right-click the top of a block. The box under the crosshair says why a spot won't take it.",
-						"[b]Posts[/b] are hewn from raw timber with an axe: lay the timber down, choose {recipe:wooden_post}, and hold the left mouse button with the axe. Stand them on the ground to carry beams and walls above.",
+						"[b]Posts[/b] are hewn from raw timber with an axe: lay the timber down, choose {recipe:wooden_post}, and hold the left mouse button with the axe. Stand them on the ground to carry beams and walls above. Posts, beams and planks hewn or dressed with an {item:hafted_stone_adze|adze} come out better finished than with an axe.",
 						"[b]Materials:[/b] cut {item:pole|poles} and {item:withies} from hazel coppice and willow shoots with a sharp edge; split {item:plank|planks} from raw timber with {item:wooden_wedge|wedges} and a {item:wooden_mallet}.",
 						"[b]Bedding.[/b] Press E on the ground under oaks and birches to gather {item:leaf_litter}, and right-click it down to sleep on: you don't need the extra warmth of sleeping on bare ground. A {item:woven_mat} is warmer still.",
 						"Build in this order: posts, beams and rafters ({entry:beams|beams}), a roof ({entry:roofs|roofs}), then walls and a door ({entry:walls|walls and doors}). A closed room keeps you warm: see {entry:shelter|rooms and shelter}."
@@ -765,9 +766,9 @@
 					"title": "Roofs",
 					"text": [
 						"Right-click a covering onto a rafter, onto the piece beside one across the slope, or onto a beam for a ridge cap. Coverings: a {recipe:thatch_bundle} (reeds tied with rushes) or {recipe:thatch_bundle_grass|grass thatch} (cut grass tied with cordage), {recipe:bark_shingles} (flattened birch bark), and cut sod laid over bark.",
-						"Layers stack; a swing takes off the top layer. A covered roof keeps rain off and keeps air and heat in.",
+						"Sod goes over bark. Right-click the same covering onto the top of a covered piece to lay it thicker: each extra layer keeps more heat in, up to three more. A swing takes off the top layer. A covered roof keeps rain off and keeps air and heat in.", "Thatch tied from grass keeps less heat in than reed thatch, and it will rot sooner once roofs weather.",
 						"{img:roof_corners}",
-						"[b]Corners.[/b] Where two rows rising different ways meet, lay a covering in the corner: round the outside it becomes a hip, in an inside angle a valley. Either row it joins holds it up.",
+						"[b]Corners.[/b] A covering is laid as a straight piece unless you press C while holding it, which switches to corners (press again for straight). Where two rows rising different ways meet, a corner piece round the outside becomes a hip, in an inside angle a valley. Either row it joins holds it up. Keep it on straight for a gable's overhang.",
 						"Under a roof you're [b]covered[/b]; with walls too you have a room (see {entry:shelter|rooms and shelter})."
 					]
 				},
@@ -908,6 +909,7 @@
 		"bark_tub": "Fold four {item:birch_bark} strips into a tub and lash the seams with {item:root_lashing}. It holds three times what a {item:bark_container} does: boil in it with hot stones on the ground, or set it on embers as a pot.",
 		"bark_bucket": "Fold four {item:birch_bark} sheets into a tall bucket, stitch the seam with {item:root_lashing} and lash a handle of {item:withies} through the rim; seal the seam with {item:spruce_pitch} or it leaks. It carries water from the stream to camp, sets down like a tub and boils with hot stones.",
 		"waterskin": "Cut two pieces of {item:leather} into a skin, lace the belly seam with {item:cordage} and tie the neck round a stopper; tallow rubbed into the seam stops it seeping. The biggest carrier, but heavy when full, and it can't be set down to boil.",
+		"dugout_trough": "Hollowed from a whole felled log where it lies, with an adze or by charring and scraping: right-click the log. It holds a great deal of water and is far too heavy to carry full.",
 		"log_trough": "Hew one side of {item:billet|raw timber} flat and hollow it out with an adze or axe. It is the camp's water store: set it down and fill it from a bucket or skin, since it is far too heavy to carry full. Kept animals drink from it in a pen.",
 		"tongs": "Split a green {item:stick} partway with a sharp flake and bend the arms back: they grip a hot stone.",
 		"spruce_resin": "Scrape it off a standing spruce by holding the left mouse button with a sharp flake: about three lumps a tree, and a scraped tree weeps one more every two game days. Warm it with {item:wood_ash} beside a fire into {item:spruce_pitch}.",
