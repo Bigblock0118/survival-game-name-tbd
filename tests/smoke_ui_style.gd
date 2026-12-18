@@ -67,6 +67,13 @@ static func run(t) -> void:
 			if not ResourceLoader.exists(str(path)):
 				v2_bad.append(str(path))
 	t.check(v2_bad.is_empty(), "every mechanic page with a v2 picture shows it, and the files load %s" % str(v2_bad))
+	# Preview v3 (2026-12-18): healing plants on the remedies page, water carriers on the water page.
+	var v3_bad := []
+	for id in ["remedies", "water", "birch_sap"]:
+		var imgs3: Array = GuideBook.images("entry:" + id)
+		if imgs3.size() != 1 or not ResourceLoader.exists(str(imgs3[0])):
+			v3_bad.append("%s %s" % [id, str(imgs3)])
+	t.check(v3_bad.is_empty(), "the remedies, water and birch sap pages show their v3 pictures %s" % str(v3_bad))
 	gp.free()
 
 	# Inventory (Block: use the panel's whole width for its reading text).
