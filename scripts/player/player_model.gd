@@ -642,11 +642,12 @@ static func _fur_cloak(torso: Node3D, mat: Callable, look: Array = FUR_WOLF) -> 
 
 
 ## Rain cape (Block, question 204; look after Block's improved rain cape
-## reference): three flared tiers from the shoulders to the knees, each
-## hanging over the one below, with a stand-up collar and a knotted cord tie
-## at the throat. The grass cape is shaggy, straw hanging from every hem; the
-## bark cape is in sheets with brown cut edges and root stitches. Sized over
-## the restyled torso like the fur cloak.
+## reference; slimmed for Kyle, 2026-12-18): three tiers from the shoulders
+## to the knees, each hanging just over the one below, close round the body
+## and only as wide as the chest, with short flaps over the upper arms so the
+## arms hang free, a low neckband and a knotted cord tie at the throat. The
+## grass cape has a short, fine straw fringe at each hem; the bark cape is in
+## sheets with brown cut edges and root stitches.
 static func _rain_cape(torso: Node3D, mat: Callable, bark: bool) -> void:
 	var look: Array = BIRCH if bark else GRASS
 	var m: Material = mat.call(look)
@@ -654,36 +655,45 @@ static func _rain_cape(torso: Node3D, mat: Callable, bark: bool) -> void:
 	var shell: Array = []
 	var hang: Array = []
 	var edge: Array = []
-	var t := 0.04
+	var t := 0.022
+	var w0 := 0.46
+	var d0 := 0.29
 	for i in 3:
-		var top := 0.5 - float(i) * 0.27
-		var h := 0.36
-		var w := 0.56 + float(i) * 0.07
-		var d := 0.42 + float(i) * 0.05
+		var top := 0.5 - float(i) * 0.29
+		var h := 0.34
+		var w := w0 + float(i) * 0.03
+		var d := d0 + float(i) * 0.018
 		var y := top - h * 0.5
 		var bot := top - h
 		shell.append([Vector3(0, y, -d * 0.5 + t * 0.5), Vector3(w, h, t)])                       # back
 		for sx: float in [-1.0, 1.0]:
 			shell.append([Vector3(sx * (w * 0.5 - t * 0.5), y, 0), Vector3(t, h, d)])               # sides
-			shell.append([Vector3(sx * (w * 0.25 + 0.012), y, d * 0.5 - t * 0.5), Vector3(w * 0.5 - 0.024, h, t)])   # front, open down the middle
+			shell.append([Vector3(sx * (w * 0.25 + 0.01), y, d * 0.5 - t * 0.5), Vector3(w * 0.5 - 0.02, h, t)])   # front, open down the middle
 		if bark:
 			# brown cut edges along the hem, and root stitches below the top
 			for z: float in [-d * 0.5, d * 0.5]:
-				edge.append([Vector3(0, bot + 0.012, z + signf(z) * 0.004), Vector3(w + 0.008, 0.024, t + 0.004)])
+				edge.append([Vector3(0, bot + 0.01, z + signf(z) * 0.003), Vector3(w + 0.006, 0.02, t + 0.004)])
 			for sx: float in [-1.0, 1.0]:
-				edge.append([Vector3(sx * (w * 0.5 + 0.002), bot + 0.012, 0), Vector3(t + 0.006, 0.024, d)])
+				edge.append([Vector3(sx * (w * 0.5 + 0.002), bot + 0.01, 0), Vector3(t + 0.004, 0.02, d)])
 				for k in 2:
 					var sxk := sx * (0.08 + float(k) * 0.14)
-					edge.append([Vector3(sxk, top - 0.05, d * 0.5 + 0.004), Vector3(0.03, 0.03, 0.008)])
-					edge.append([Vector3(sxk, top - 0.05, -d * 0.5 - 0.004), Vector3(0.03, 0.03, 0.008)])
+					edge.append([Vector3(sxk, top - 0.05, d * 0.5 + 0.003), Vector3(0.026, 0.026, 0.006)])
+					edge.append([Vector3(sxk, top - 0.05, -d * 0.5 - 0.003), Vector3(0.026, 0.026, 0.006)])
 		else:
-			_tuft_ring(hang, Vector3(0, bot + 0.02, 0), w * 0.5 + 0.005, d * 0.5 + 0.005, 0.05, 0.11, 50 + i * 7, 0.035, 0.022)
-	# Over the shoulders and the collar standing up round the neck.
-	shell.append([Vector3(0, 0.5, -0.01), Vector3(0.56, 0.06, 0.42)])
+			_tuft_ring(hang, Vector3(0, bot + 0.012, 0), w * 0.5 + 0.002, d * 0.5 + 0.002, 0.025, 0.05, 50 + i * 7, 0.022, 0.012)
+	# Over the shoulders (short flaps over the upper arms), and a low band round the neck.
+	shell.append([Vector3(0, 0.505, 0), Vector3(w0, 0.03, d0)])
 	for sx: float in [-1.0, 1.0]:
-		shell.append([Vector3(sx * 0.125, 0.58, 0), Vector3(0.03, 0.1, 0.28)])
-		shell.append([Vector3(sx * 0.075, 0.58, 0.125), Vector3(0.1, 0.1, 0.03)])
-	shell.append([Vector3(0, 0.58, -0.125), Vector3(0.28, 0.1, 0.03)])
+		shell.append([Vector3(sx * 0.29, 0.495, 0), Vector3(0.14, 0.03, 0.17)])
+		shell.append([Vector3(sx * 0.35, 0.4, 0), Vector3(0.02, 0.2, 0.17)])
+		for sz: float in [-1.0, 1.0]:
+			shell.append([Vector3(sx * 0.29, 0.4, sz * 0.075), Vector3(0.14, 0.2, 0.02)])
+		if not bark:
+			_tuft_ring(hang, Vector3(sx * 0.29, 0.31, 0), 0.07, 0.085, 0.02, 0.04, 70 + int(sx), 0.022, 0.012)
+	for sx: float in [-1.0, 1.0]:
+		shell.append([Vector3(sx * 0.1, 0.535, 0), Vector3(0.02, 0.04, 0.22)])
+		shell.append([Vector3(sx * 0.065, 0.535, 0.1), Vector3(0.09, 0.04, 0.02)])
+	shell.append([Vector3(0, 0.535, -0.1), Vector3(0.22, 0.04, 0.02)])
 	_merged(cape, "cape", shell, m)
 	if not hang.is_empty():
 		_merged(cape, "straw", hang, m)
@@ -691,13 +701,13 @@ static func _rain_cape(torso: Node3D, mat: Callable, bark: bool) -> void:
 		_merged(cape, "edges", edge, mat.call(HIDE_DARK))
 	# The tie: two loops and two hanging ends with knots, in cord.
 	var cord: Material = mat.call(CORD)
-	var fz := 0.225
-	_box(cape, Vector3(-0.035, 0.49, fz), Vector3(0.05, 0.03, 0.014), cord)
-	_box(cape, Vector3(0.035, 0.49, fz), Vector3(0.05, 0.03, 0.014), cord)
-	_box(cape, Vector3(0, 0.49, fz + 0.004), Vector3(0.02, 0.024, 0.02), cord).name = "knot"
+	var fz := d0 * 0.5 + 0.006
+	_box(cape, Vector3(-0.03, 0.47, fz), Vector3(0.04, 0.024, 0.01), cord)
+	_box(cape, Vector3(0.03, 0.47, fz), Vector3(0.04, 0.024, 0.01), cord)
+	_box(cape, Vector3(0, 0.47, fz + 0.003), Vector3(0.018, 0.02, 0.016), cord).name = "knot"
 	for sx: float in [-1.0, 1.0]:
-		_box(cape, Vector3(sx * 0.014, 0.43 - (0.01 if sx > 0 else 0.0), fz), Vector3(0.012, 0.1, 0.012), cord)
-		_box(cape, Vector3(sx * 0.016, 0.375 - (0.01 if sx > 0 else 0.0), fz), Vector3(0.024, 0.022, 0.022), cord)
+		_box(cape, Vector3(sx * 0.012, 0.42 - (0.01 if sx > 0 else 0.0), fz), Vector3(0.01, 0.08, 0.01), cord)
+		_box(cape, Vector3(sx * 0.014, 0.375 - (0.01 if sx > 0 else 0.0), fz), Vector3(0.02, 0.018, 0.018), cord)
 
 
 ## Foot wraps: fur bundled round each foot, bound with a leather band and
