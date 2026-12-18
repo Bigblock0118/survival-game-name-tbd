@@ -5,7 +5,7 @@ extends RefCounted
 ## land in a group without a list to keep up. First matching rule wins.
 
 const ALL := "All items"
-const ORDER := ["Building", "Tools", "Hunting and traps", "Fire and light", "Food", "Clothing and gear",
+const ORDER := ["Building", "Tools", "Hunting and traps", "Fire and light", "Food", "Remedies", "Clothing and gear",
 	"Containers", "Blocks and soil", "Parts", "Materials"]
 
 
@@ -23,6 +23,8 @@ static func of(item_id: String) -> String:
 		if td.has("ignite"):
 			return "Fire and light"
 		return "Tools"
+	if d.has("remedy") and cat != "food":
+		return "Remedies"
 	if d.has("light") or d.has("tinder") or d.has("ember"):
 		return "Fire and light"
 	if cat == "food":

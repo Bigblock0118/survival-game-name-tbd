@@ -41,6 +41,8 @@ var _unload_accum := 0.0
 const UNLOAD_INTERVAL := 5.0   # seconds between drops of far untouched terrain
 const CURE_CELLS_PER_FRAME := 3   # active-area cells the spread curing pass steps a frame
 const TRAIL_CELLS_PER_FRAME := 1  # new active-area cells game trails are laid on a frame
+const REGION_AHEAD_M := 320.0    # regions within keep_m + this are made in the background (VoxelWorld.queue_regions_near)
+const REGION_BUDGET_MS := 3.0    # frame time each frame spends making them (VoxelWorld.step_regions)
 var cured_until := -1.0    # game hour that curing has been applied up to
 ## ActiveArea: 64 m cell (Vector2i) -> `cure_total` when the curing pass last
 ## stepped it; `cure_total` is the game hours all curing passes have covered.
@@ -67,6 +69,7 @@ func setup(w: VoxelWorld, e: EntityManager, c: GameClock) -> void:
 	warmth_sources["fire"] = func(pid: int) -> float: return Fires.warmth_for(self, pid)
 	warmth_sources["shelter"] = func(pid: int) -> float: return Shelters.warmth_for(self, pid)
 	world.on_filled = func(cc: Vector2i) -> void: Trails.restamp(self, cc)
+	warmth_sources["wind"] = func(pid: int) -> float: return Weather.wind_chill_for(self, pid)
 
 
 func add_player(id: int, pos: Vector3) -> void:
@@ -503,6 +506,10 @@ func tick(delta: float) -> void:
 		# Regions on demand (world generation phase 2): make the regions
 		# players are heading into before they get there.
 		world.ensure_regions_near(pts, world.keep_m + 128.0)
+		# Faster region building (Block): further out, regions are made a
+		# little each frame in the background, well before that.
+		world.queue_regions_near(pts, world.keep_m + REGION_AHEAD_M)
+	world.step_regions(REGION_BUDGET_MS)
 	WaterFlow.step(self)
 	FloatingItems.step_all(self)
 	Maps.step_live(self)
@@ -685,8 +692,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		if fe.get("type", "") == "woodpile":
 			return Woodpiles.add(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "vessel":
-			if WaterContainers.holds_water(item) and not HotStones.is_vessel_item(item):
-				return HotStones.pour(self, pid, int(target["id"]), fe, addr)
+			if WaterContainers.holds_water(item):
+				return Liquids.use_on_vessel(self, pid, int(target["id"]), fe, addr, bool(target.get("lay", false)))
 			return HotStones.add_food(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "rack":
 			return DryingRacks.add(self, pid, int(target["id"]), fe, addr)
@@ -719,6 +726,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 	if HotStones.is_pit_liner(item):
 		return HotStones.set_down(self, pid, addr, target)
 	if WaterContainers.holds_water(item):
+		if bool(target.get("lay", false)) and target.get("kind", "") != "water":
+			return Liquids.pour_out(self, pid, addr)   # Shift+right-click: pour it out
 		if target.get("kind", "") == "water":
 			if HotStones.is_vessel_item(item) and WaterContainers.water_l(st) >= WaterContainers.capacity(item) - 0.001:
 				return HotStones.set_in_stream(self, pid, addr, target)
@@ -730,7 +739,7 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Woodpiles.lay_new(self, pid, addr, target)
 	if Fires.is_tinder(item):
 		return Fires.lay_new(self, pid, addr, target)
-	if Survival.is_food(item):
+	if Survival.is_food(item) or (Remedies.is_remedy(item) and Remedies.wants(vitals(pid), item)):
 		return request_eat(pid, addr)
 	if Workpieces.wants(item, target):
 		return Workpieces.place(self, pid, addr, target)
@@ -982,13 +991,17 @@ func warmth_c(pid: int) -> float:
 	return PlayerSurvival.warmth_c(self, pid)
 
 
-func air_c() -> float:
-	return Survival.air_c(clock.hours)
+## Air temperature now; with a player id, at that player's latitude.
+func air_c(pid := 0) -> float:
+	var lat := 0.0
+	if players.has(pid):
+		lat = Climate.latitude_at(world, players[pid]["pos"])
+	return Survival.air_c(clock.hours, lat)
 
 
 ## Air plus warmth sources: what the player's body feels now.
 func felt_c(pid: int) -> float:
-	return air_c() + warmth_c(pid)
+	return air_c(pid) + warmth_c(pid)
 
 
 ## How deep the water is where the player stands, in metres (0 = dry).

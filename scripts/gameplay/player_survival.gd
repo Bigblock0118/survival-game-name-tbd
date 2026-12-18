@@ -89,6 +89,13 @@ static func step_all(a: GameAuthority) -> void:
 			live[pid] = [move_act, water_depth(a, pid), Survival.status_key(p["vitals"]), head_under(a, pid)]
 			if live[pid][3]:
 				Lights.douse(a, pid)
+			else:
+				Weather.rain_on_lights(a, pid)
+			# Rain and snow on a player out in them (Weather; Kyle: slowly).
+			var lat := Climate.latitude_at(a.world, p["pos"])
+			live[pid].append(lat)
+			live[pid].append(Weather.exposed(a.world, (p["pos"] as Vector3) + Vector3(0, 1.0, 0)))
+			live[pid].append(Weather.rain_shed(Inventory.worn_stacks(a.inventory(pid))))
 	for i in steps:
 		var t := a.survived_until + (i + 0.5) * step
 		Fires.step_all(a, step)
@@ -99,8 +106,11 @@ static func step_all(a: GameAuthority) -> void:
 			Shelters.step(a, pid, step)
 			Journal.step(a, pid)
 			var act := work_level if t < float(p.get("active_until", -1.0)) else float(live[pid][0])
-			var ctx := {"air_c": Survival.air_c(t), "warmth_c": warmth_c(a, pid), "activity": act, "water_depth_m": live[pid][1], "head_under": live[pid][3],
-				"worn": Inventory.worn_stacks(a.inventory(pid))}
+			var rain := 0.0
+			if live[pid][5]:
+				rain = Weather.wet_per_hour(Weather.report(t, live[pid][4]), live[pid][6])
+			var ctx := {"air_c": Survival.air_c(t, live[pid][4]), "warmth_c": warmth_c(a, pid), "activity": act, "water_depth_m": live[pid][1], "head_under": live[pid][3],
+				"worn": Inventory.worn_stacks(a.inventory(pid)), "rain_wet_per_hour": rain}
 			for ev in Survival.step(v, step, ctx):
 				if ev["kind"] == "death":
 					die(a, pid, ev["cause"])
@@ -233,6 +243,8 @@ static func eat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	if addr == "":
 		addr = Inventory.selected_addr(a.inventory(pid))
 	var st = Inventory.get_slot(a.inventory(pid), addr)
+	if st != null and Remedies.is_remedy(st["item"]) and not Survival.is_food(st["item"]):
+		return use_remedy(a, pid, addr, st)
 	if st == null or not Survival.is_food(st["item"]):
 		return a._fail(pid, "Select some food to eat it.")
 	var item: String = st["item"]
@@ -263,6 +275,20 @@ static func eat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	msg += WildFoods.after_eating(a, pid, v, item)
 	a.feedback.emit(pid, msg)
 	return {"ok": true, "action": "eat", "item": item, "spoiled": bad}
+
+
+## Use one healing remedy from slot `addr` (Remedies; through request_eat).
+static func use_remedy(a: GameAuthority, pid: int, addr: String, st: Dictionary) -> Dictionary:
+	var item: String = st["item"]
+	var v := a.vitals(pid)
+	var why := Remedies.refusal(v, item)
+	if why != "":
+		return a._fail(pid, why)
+	var msg := Remedies.use(v, item, float(st.get("quality", 50.0)))
+	Inventory.remove(a.inventory(pid), addr, 1)
+	a.inventory_changed.emit(pid)
+	a.feedback.emit(pid, msg)
+	return {"ok": true, "action": "remedy", "item": item}
 
 
 ## Lie down and sleep where you are (Z). Time runs faster once every player

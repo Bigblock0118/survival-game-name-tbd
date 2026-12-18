@@ -233,6 +233,28 @@ def owl(long_call):
     return np.concatenate([hoot(0.5, 470, False), gap(0.25), hoot(0.4, 440, False)])
 
 
+def rain(seconds=12.0):
+    """Steady rain (seasons and weather): a broad hiss, a soft low wash and
+    many small drop ticks. Its own generator, run last so the other sounds
+    keep their random numbers."""
+    r = np.random.default_rng(20261218)
+    n = int(seconds * RATE)
+    hiss = shaped_noise(n, band(900, 7000, 1.4)) * periodic_env(n, [(3, 0.12), (7, 0.08)], 1.0)
+    wash = shaped_noise(n, band(120, 600, 1.8)) * 0.35
+    buf = hiss * 0.7 + wash
+    for _ in range(int(seconds * 160)):
+        m = int(r.uniform(0.002, 0.008) * RATE)
+        tick = r.standard_normal(m) * np.exp(-np.arange(m) / (m * 0.2))
+        place_wrapped(buf, int(r.integers(n)), tick * r.uniform(0.05, 0.4))
+    for _ in range(int(seconds * 6)):   # a few heavier drops on leaves
+        m = int(0.03 * RATE)
+        tt = np.arange(m) / RATE
+        f = r.uniform(900, 1800) * np.exp(-tt * 30)
+        drop = np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.exp(-tt * 120)
+        place_wrapped(buf, int(r.integers(n)), drop * r.uniform(0.2, 0.5))
+    write("rain", buf, 0.7)
+
+
 def fade(x, sec=0.01):
     m = min(len(x) // 2, int(sec * RATE))
     x = x.copy()
@@ -251,3 +273,4 @@ if __name__ == "__main__":
         write(name, fade(fn()), 0.7)
     write("owl_short", fade(owl(False)), 0.7)
     write("owl_long", fade(owl(True)), 0.7)
+    rain()

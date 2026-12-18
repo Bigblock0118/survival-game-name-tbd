@@ -2,7 +2,7 @@
 	"_about": "M3 survival meters: climate, body temperature, wetness, hydration, nutrition and fatigue. All rates are per GAME hour (1 game hour = 2 real minutes). The authority steps every player's meters in fixed 1-game-minute steps, so the same inputs always give the same result (co-op host and save files agree). Validated at startup by GameData.",
 
 	"climate": {
-		"_about": "Early-spring air temperature from the time of day: coldest at coldest_hour, warmest at warmest_hour, half-cosine in between (a slow evening fall, a quicker morning rise).",
+		"_about": "The shape of the day: coldest at coldest_hour, warmest at warmest_hour, half-cosine in between (a slow evening fall, a quicker morning rise). Seasons and weather (data/climate.json, Climate) set the day's mean and range; night_min_c and day_max_c are the first day's early-spring numbers from before seasons, used only by a fixed climate (tests, Climate.set_fixed).",
 		"night_min_c": 1.5,
 		"day_max_c": 12.0,
 		"coldest_hour": 5.5,
@@ -62,7 +62,12 @@
 			{"below": 35.0, "name": "Dehydrated", "speed": 0.9, "craft": 0.95, "sprint": true, "fatigue": 1.3},
 			{"below": 15.0, "name": "Severely dehydrated", "speed": 0.75, "craft": 0.85, "sprint": false, "fatigue": 1.5}
 		],
-		"normal_name": "Hydrated"
+		"normal_name": "Hydrated",
+		"liquids": {
+			"_about": "What a container can hold (Liquids). A stack's 'liquid' names one of these; no key means water. 'drink' false refuses sips. Pond water and mead are water with the stack's 'unsafe' or 'brew_h' flags.",
+			"water": {"name": "water", "drink": true},
+			"mead": {"name": "honey water, fermenting into mead", "drink": true}
+		}
 	},
 
 	"nutrition": {
@@ -173,7 +178,7 @@
 		"quality_max": 1.1,
 		"green_mult": 0.85,
 		"cellar": {
-			"_about": "Cellars (M5 PR 5; Block's criteria, question 51): a closed room whose floor is at least depth_m below the average ground level within radius_m, with no open gaps, no windows (shutters) and at most doors_max doors. Food in storage inside keeps cooler: its temperature moves from the air's toward earth_c (the steady temperature of the deep ground; 6 is the early-spring value, when the ground a few metres down is near its coldest, so it should follow the seasons once they exist) by a share from share_min to share_max, by how well the cellar keeps heat out (its insulation).",
+			"_about": "Cellars (M5 PR 5; Block's criteria, question 51): a closed room whose floor is at least depth_m below the average ground level within radius_m, with no open gaps, no windows (shutters) and at most doors_max doors. Food in storage inside keeps cooler: its temperature moves from the air's toward the deep ground's temperature, which follows the seasons (data/climate.json ground, Climate.ground_c: about 6 in early spring, when the ground a few metres down is near its coldest; earth_c is that value, used by a fixed climate in tests) by a share from share_min to share_max, by how well the cellar keeps heat out (its insulation).",
 			"depth_m": 5,
 			"radius_m": 32,
 			"doors_max": 3,
@@ -205,6 +210,14 @@
 			{"below": 15.0, "name": "Gravely ill", "speed": 0.75, "craft": 0.8, "sprint": false}
 		],
 		"normal_name": "Healthy"
+	},
+
+	"remedies": {
+		"_about": "Early healing items (asked for by Block, 'remedies only': no new injuries). An item's remedy block in items.json gives heal health over minutes game minutes (Block: quick remedies give less over 1-2 real seconds, slow ones more over 30 s to 1 min; a game minute is 2 real seconds) (scaled by the item's quality from quality_low at 0 to quality_high at 100), eases_h hours in which the stages named in eases stop slowing you and spoiling your work, or settles_h: an upset stomach ends within that many hours. At most max_mend health can be waiting to come back at once; several remedies flow at the fastest rate among them. First-draft numbers (Remedies).",
+		"max_mend": 50.0,
+		"quality_low": 0.8,
+		"quality_high": 1.2,
+		"eases": ["Unwell", "Sick"]
 	},
 
 	"spoilage": {

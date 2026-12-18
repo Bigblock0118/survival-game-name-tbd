@@ -4,21 +4,24 @@ class_name Surroundings
 ## feedback"): weather, temperature, date, season, region and structure
 ## status where the player stands. Read only.
 ##
-## Hooks for systems not built yet (FIRST DRAFT): weather is always clear
-## and the season always early spring until world generation phase 2 brings
-## seasons, weather and latitude climates; then `weather` and `season` should
-## read them and `region` the player's latitude. The structure status comes
-## from `Shelters.evaluate`, which M5's room evaluation replaces.
+## Weather and season come from Weather and Calendar (world generation
+## phase 2, first draft); the region from the latitude (Climate.latitude_at,
+## `region_name`). The structure status comes from `Shelters.evaluate`.
 
 const BIOME_NAMES := {
 	"lowland_forest": "Lowland forest",
 	"open_plains": "Open plains",
 	"conifer_hills": "Conifer hills",
 }
-## The one climate the world has today (early spring, temperate).
-const REGION := "Temperate lowlands"
-const SEASON := "Early spring"
-const WEATHER := "Clear and dry"
+## Region names by latitude (degrees north of the start band): the first
+## band whose `min_deg` the latitude reaches, from data/climate.json
+## "regions".
+static func region_name(lat: float) -> String:
+	var out := ""
+	for r in Climate.cfg("regions")["bands"]:
+		if lat >= float(r["min_deg"]):
+			out = String(r["name"])
+	return out
 
 
 ## {"weather", "air_c", "felt_c", "day", "time", "season", "region", "biome",
@@ -29,16 +32,21 @@ static func report(a: GameAuthority, pid: int) -> Dictionary:
 	var h := a.clock.hour_of_day()
 	var st := Shelters.evaluate(a.world, pos, true)
 	if st.has("interior"):   # a closed room: is it a cellar or a smokehouse?
-		st["cellar"] = Cellars.status_text(a.world, st["room"], a.air_c())
+		st["cellar"] = Cellars.status_text(a.world, st["room"], a.air_c(pid), a.clock.hours)
 		st["smokehouse"] = Smokehouses.status_text(a, st["room"], st["interior"])
+	var sh := Climate.season_hours(a.clock.hours)
+	var lat := Climate.latitude_at(a.world, pos)
+	var w := Weather.report(a.clock.hours, lat)
 	return {
-		"weather": WEATHER,
-		"air_c": a.air_c(),
+		"weather": w["name"],
+		"date": Calendar.date_text(sh),
+		"daylight": "Sunrise %s, sunset %s" % [_clock(Calendar.sunrise_h(sh)), _clock(Calendar.sunset_h(sh))],
+		"air_c": a.air_c(pid),
 		"felt_c": a.felt_c(pid),
 		"day": a.clock.day(),
 		"time": "%02d:%02d" % [int(h), int(fmod(h, 1.0) * 60.0)],
-		"season": SEASON,
-		"region": REGION,
+		"season": Calendar.month_name(sh),
+		"region": region_name(lat),
 		"biome": biome,
 		"structure": st,
 	}
@@ -48,6 +56,8 @@ static func report(a: GameAuthority, pid: int) -> Dictionary:
 static func text(r: Dictionary) -> String:
 	var lines := PackedStringArray()
 	lines.append("Day %d, %s   %s" % [int(r["day"]), r["time"], r["season"]])
+	if r.has("date"):
+		lines.append("%s. %s" % [r["date"], r["daylight"]])
 	lines.append("Weather: %s" % r["weather"])
 	lines.append("Air %s, feels %s" % [Units.temp(float(r["air_c"]), 0), Units.temp(float(r["felt_c"]), 0)])
 	lines.append("Region: %s, %s" % [r["region"], BIOME_NAMES.get(r["biome"], str(r["biome"]))])
@@ -62,5 +72,10 @@ static func text(r: Dictionary) -> String:
 	if s.has("cellar"):
 		lines.append("  - " + str(s["cellar"]))
 	lines.append("  - " + str(s["smokehouse"]))
-	lines.append("(Weather and seasons come later.)")
 	return "\n".join(lines)
+
+
+## "06:15" from an hour of the day.
+static func _clock(h: float) -> String:
+	var m := roundi(fposmod(h, 24.0) * 60.0)
+	return "%02d:%02d" % [int(m / 60) % 24, m % 60]

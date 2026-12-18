@@ -132,6 +132,7 @@ func _run() -> void:
 	load("res://tests/smoke_geology.gd").run(self)
 	load("res://tests/smoke_regions.gd").run(self)
 	load("res://tests/smoke_map_span.gd").run(self)
+	load("res://tests/smoke_region_jobs.gd").run(self)
 	load("res://tests/smoke_streaming.gd").run(self, _find_flat_site(150, 150))
 	_test_save_load(site)
 	_test_block_storage(_find_flat_site(90, 200))
@@ -148,6 +149,7 @@ func _run() -> void:
 	_test_cellars(_find_flat_site(340, 140))
 	_test_smokehouses(_find_flat_site(380, 200))
 	load("res://tests/smoke_m5_husbandry.gd").run(self, _find_flat_site(60, 380))
+	load("res://tests/smoke_animal_ai.gd").run(self, _find_flat_site(140, 440))
 	load("res://tests/smoke_lights.gd").run(self, _find_flat_site(420, 220))
 	load("res://tests/smoke_guide.gd").run(self)
 	load("res://tests/smoke_ui_style.gd").run(self)
@@ -155,13 +157,16 @@ func _run() -> void:
 	load("res://tests/smoke_m5_haulers.gd").run(self, _find_flat_site(300, 420))
 	load("res://tests/smoke_m5_ground_stone.gd").run(self, _find_flat_site(380, 250))
 	load("res://tests/smoke_m5_mullein.gd").run(self)
+	load("res://tests/smoke_remedies.gd").run(self)
 	load("res://tests/smoke_m5_roof_corners.gd").run(self, _find_flat_site(200, 420))
 	load("res://tests/smoke_farming_art.gd").run(self)
 	load("res://tests/smoke_fire_art.gd").run(self)
 	load("res://tests/smoke_tree_pack.gd").run(self)
 	load("res://tests/smoke_craft_look.gd").run(self)
 	load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))
+	load("res://tests/smoke_weather.gd").run(self, _find_flat_site(460, 320))
 	load("res://tests/smoke_pottery.gd").run(self, _find_flat_site(260, 160))
+	load("res://tests/smoke_water_carriers.gd").run(self, _find_flat_site(340, 160))
 	report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(site) + Vector3(40, 0, 40), 200)
 	_test_heavy_digging(site)
 	_test_async_remesh(site)
@@ -656,6 +661,7 @@ func _setup_authority() -> void:
 	root.add_child(authority)
 	authority.setup(world, entities, clock)
 	authority.wildlife = false   # animals spawn only where a test asks (M4.1)
+	Climate.set_fixed(true)   # seasons and weather only where a test asks (tests/smoke_weather.gd)
 	authority.now_ms = func() -> int: return fake_ms[0]
 	authority.add_player(1, Vector3.ZERO)
 	authority.debug_give_stack(1, Quality.make_stack("bark_basket"))
@@ -6714,8 +6720,9 @@ func _test_m41_animals(site: Vector3i) -> void:
 		entities.remove(int(e["id"]))
 	_put_player(at)
 	check(left, "animals far from every player leave the world")
-	# A hare runs from a player who comes close.
+	# A hare runs from a player who comes close (walking: AnimalSenses).
 	clock.hours = 48.0 + 19.0   # dusk: hares are active
+	AnimalSenses.set_speed(authority, 1, 4.3)
 	var hare := Animals.make("hare", at + Vector3(4, 0, 0))
 	var hid := entities.add(hare)
 	for i in 10:
@@ -8545,7 +8552,8 @@ func _test_m41_species(site: Vector3i) -> void:
 	Animals.step(authority, boar, 0.1)
 	check(boar["state"] == "flee" and float(boar["hp"]) > 0.0, "enough hits drive a boar off")
 	entities.remove(bid)
-	# A deer runs from far off.
+	# A deer runs from far off (from a walking player: AnimalSenses).
+	AnimalSenses.set_speed(authority, 1, 4.3)
 	var deer := Animals.make("red_deer", at + Vector3(20.0, 0, 0))
 	var did := entities.add(deer)
 	Animals.step(authority, deer, 0.1)
@@ -8868,9 +8876,13 @@ func _test_m41_camp_and_drive(site: Vector3i) -> void:
 	var deer := Animals.make("roe_deer", Vector3(fb.x - 0.5, fb.y, fb.z + 0.5))
 	deer["id"] = -1
 	deer["goal"] = Vector3(fb.x + 2.5, fb.y, fb.z + 0.5)
+	# Animal AI pass: a deer steers round a lone piece, but never steps into it.
+	var in_fence := false
 	for i in 40:
 		Animals._move(authority, deer, 2.0, 0.05)
-	check(float((deer["pos"] as Vector3).x) < float(fb.x), "a deer won't walk through it")
+		if Animals.fence_at(authority, deer["pos"]):
+			in_fence = true
+	check(not in_fence, "a deer won't walk through it")
 	var hare := Animals.make("hare", Vector3(fb.x - 0.5, fb.y, fb.z + 0.5))
 	hare["id"] = -1
 	hare["goal"] = Vector3(fb.x + 2.5, fb.y, fb.z + 0.5)

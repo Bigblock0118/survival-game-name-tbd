@@ -92,6 +92,8 @@ when this file and they disagree, they win. Keep this file in step with them
   delete a check to make it pass.
 - New items need an icon in `data/textures.json` and a look in the world
   (`docs/texture_style.md`).
+- A new or changed system also adds or updates its field guide page in
+  `data/guide.json` (with a picture if it helps; Block previews pictures first).
 - Every change keeps `ROADMAP.md` (what's built, partly built with branch and
   next step) and `CLAUDE.md` "Current design" current.
 - Don't delete or rename `.uid` / `.import` files; don't reformat or move

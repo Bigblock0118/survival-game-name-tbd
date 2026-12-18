@@ -37,6 +37,9 @@ var coop_panel: CoopPanel
 var local_pid := 1
 var _menu_open := false
 var ambience: Ambience
+## The sun's declination at midsummer, in degrees (the seasons' sun path).
+const MAX_DECLINATION := 23.44
+var weather_view: WeatherView   # rain and snow around the camera (seasons and weather)
 
 
 func _ready() -> void:
@@ -107,6 +110,8 @@ func _start_world() -> void:
 	views.build_near_now()
 	ambience = Ambience.new()
 	add_child(ambience)
+	weather_view = WeatherView.new()
+	add_child(weather_view)
 	ambience.setup(authority, local_pid)
 	var clues := WorldClues.new()   # rock carvings and chert glints (Block's progression aids)
 	clues.setup(world, entities, player)
@@ -625,6 +630,7 @@ func _process(delta: float) -> void:
 			_autosave_timer = 0.0
 			_save(SaveSystem.AUTOSAVE, "Autosaved")
 	_update_lighting(delta)
+	weather_view.update(clock.hours, player.camera.global_position)
 	_update_hud()
 	ambience.pid = local_pid
 	hud.set_captions(ambience.captions_text if GameSettings.get_value("accessibility", "captions") else "")
@@ -637,6 +643,11 @@ func _process(delta: float) -> void:
 
 func _update_lighting(delta: float) -> void:
 	var lit := not Lights.held_glow(authority, local_pid).is_empty() or Fires.burning_light_near(entities, player.position)
+	# Seasons and weather drive the sky: cloud cover and the sun's path
+	# through the year (a fixed climate keeps the lighting data's values).
+	if not Climate.is_fixed():
+		lighting.overcast = float(Weather.at(clock.hours)["cloud"])
+		lighting.declination = MAX_DECLINATION * Calendar.light_phase(Climate.season_hours(clock.hours))
 	lighting.update(clock.hours, player.camera.global_position, delta, String(_structure.get("class", "none")), lit)
 
 
@@ -645,7 +656,7 @@ func _update_hud() -> void:
 	hud.set_clock(clock.label(), clock.hour_of_day())
 	var v := authority.vitals(local_pid)
 	var worn := Inventory.worn_stacks(inv)
-	hud.set_vitals(v, authority.air_c(), authority.felt_c(local_pid), authority.warmth_breakdown(local_pid), worn)
+	hud.set_vitals(v, authority.air_c(local_pid), authority.felt_c(local_pid), authority.warmth_breakdown(local_pid), worn)
 	hud.set_sleeping(bool(v.get("asleep", false)), "Sleeping...  %s\nTime runs x%.0f.  %.0f h of tiredness left.  Z to get up." % [
 		clock.label(), clock.time_scale, float(v["awake"])])
 	hud.set_inventory(inv)
@@ -1096,6 +1107,12 @@ func _rmb_action(t: Dictionary) -> Array:
 	if Storage.is_placeable(item):
 		return ["RMB", "Set the %s down here as storage" % name, t.get("kind", "") == "voxel"]
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "vessel":
+		if WaterContainers.holds_water(item):
+			var vs: Dictionary = entities.get_entity(t["id"])["stack"]
+			var vn := ItemDefs.item_name(vs["item"]).to_lower()
+			if Input.is_key_pressed(KEY_SHIFT) or Liquids.amount(st) <= 0.0001 or Liquids.room(vs) <= 0.0001:
+				return ["RMB", "Draw from the %s into the %s" % [vn, name], Liquids.amount(vs) > 0.0001 and Liquids.room(st) > 0.0001]
+			return ["RMB", "Pour the %s into the %s (Shift: draw from it)" % [name, vn], true]
 		if Boiling.boils(item):
 			return ["RMB", "Put the %s in the tub to boil" % name, true]
 		return []
@@ -1113,6 +1130,9 @@ func _rmb_action(t: Dictionary) -> Array:
 		return ["RMB", "Start a woodpile here (wood dries only in a woodpile)", t.get("kind", "") == "voxel"]
 	if Fires.is_tinder(item):
 		return ["RMB", "Lay the tinder here to start a fire", t.get("kind", "") == "voxel"]
+	if Remedies.is_remedy(item) and not Survival.is_food(item) and Remedies.wants(authority.vitals(local_pid), item):
+		var rwhy := Remedies.refusal(authority.vitals(local_pid), item)
+		return ["RMB", "Use the %s" % name if rwhy == "" else rwhy, rwhy == ""]
 	if Survival.is_food(item):
 		var why := Survival.refuse_eat(authority.vitals(local_pid), item)
 		return ["RMB", "Eat the %s (%d kcal)" % [name, int(Survival.food_of(item).get("kcal", 0))] if why == "" else why, why == ""]

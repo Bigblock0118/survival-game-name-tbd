@@ -197,6 +197,8 @@ static func dry_food(a: GameAuthority, e: Dictionary, hours: float, now_h: float
 	var house_m := float(house.get("mult", 1.0))
 	var smoke_q := Smoking.smoke_quality(smoke_f) if not smoke_f.is_empty() else 0.0
 	var open_sky := a.world == null or a.world.ground_height_at(pos.x, pos.z, 64.0) <= pos.y + 1.5
+	var rained_on := Weather.exposed(a.world, pos)
+	var rain_stop := maxf(0.01, float(Weather.fx()["rain_dry_stop"]))
 	var slices := maxi(1, ceili(hours / Spoilage.STEP_H))
 	var dt := hours / slices
 	var changed := false
@@ -204,6 +206,8 @@ static func dry_food(a: GameAuthority, e: Dictionary, hours: float, now_h: float
 		var t := now_h - hours + (i + 0.5) * dt
 		var sunny := open_sky and Spoilage.daylight(t)
 		var dry_m := (float(c["rack_food_sun_mult"]) if sunny else 1.0) * (float(c["rack_food_fire_mult"]) if fire else 1.0)
+		if rained_on:   # rain on an open rack stops the drying (Weather)
+			dry_m *= 1.0 - clampf(Weather.precip(t) / rain_stop, 0.0, 1.0)
 		# On a rack the sun dries food rather than spoiling it.
 		var spoil_m := Spoilage.temp_mult(Survival.air_c(t) + warm) * float(c["rack_food_spoil_mult"])
 		for st in food:

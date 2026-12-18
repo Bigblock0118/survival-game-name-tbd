@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cxgwcvnvqu3dg"
+path="res://.godot/imported/plant_yarrow.png-b0327458e378fe6c7bb4ee605fb97552.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_yarrow.png"
+dest_files=["res://.godot/imported/plant_yarrow.png-b0327458e378fe6c7bb4ee605fb97552.image"]
+
+[params]
+

@@ -34,12 +34,19 @@ static func badges(v: Dictionary, felt_c: float, warmth: Dictionary, load_speed 
 		if c > 0.0:
 			out.append(["%s %s" % [String(k).capitalize(), Units.temp_diff(c, 0, true)], WARM,
 				"%s adds %s to the air you feel." % [String(k).capitalize(), Units.temp_diff(c, 0)]])
+		elif c < -0.05:   # wind (Weather), or a shelter keeping a hot day out
+			out.append(["%s %s" % [String(k).capitalize(), Units.temp_diff(c, 0, true)], COLD,
+				"%s takes %s off the air you feel." % [String(k).capitalize(), Units.temp_diff(-c, 0)]])
 	if load_speed < 0.999:
 		out.append(["Heavy load", WARN if sprint_ok else BAD,
 			"Your load slows you to x%.2f%s." % [load_speed, "" if sprint_ok else " and stops you sprinting"]])
 	var groups: Dictionary = Survival.cfg("nutrition")["groups"]
 	for g in Survival.low_groups(v):
 		out.append(["Low %s" % String(groups[g]["name"]).to_lower(), WARN, String(groups[g]["low_name"])])
+	if Remedies.mend_left(v) > 0.0:
+		out.append(["Mending", GOOD, "A remedy is working: about %d more health is coming back." % roundi(Remedies.mend_left(v))])
+	if Remedies.eased(v):
+		out.append(["Aches eased", GOOD, "Willow bark eases the aches: being Unwell or Sick doesn't slow you or spoil your work for about %d more game hours." % ceili(float(v["eased_h"]))])
 	if v.get("asleep", false):
 		out.append(["Asleep", GOOD, "Time runs faster while you sleep. Z gets you up."])
 	return out

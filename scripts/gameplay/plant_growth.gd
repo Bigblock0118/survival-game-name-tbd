@@ -5,9 +5,12 @@ extends RefCounted
 ## by the world generator ("sown_h"); one with neither has been growing since
 ## long before the game began. Growth g counts regrow_days: 1.0 is grown (it
 ## can be gathered, as before), and stages in data/plants.json "stages" are
-## [name, g at which it starts]. Until there are seasons, a grown patch goes
-## round its later stages (flowering, seeding) every "cycle" units of g and
-## back to plain leaf. Size and look vary per stand, from its position.
+## [name, g at which it starts]. Growth runs by the season (Climate: nothing
+## grows in winter). With seasons (question 66), a grown patch shows its
+## seasonal stages (flowering, seeding) by the month (data/climate.json
+## "plants" months, or the species' own "months"); in a fixed climate
+## (tests) it still goes round them every "cycle" units of g, as before
+## seasons. Size and look vary per stand, from its position.
 ## Visual stage and size are read by EntityViews; GameAuthority only asks
 ## ready() before a patch can be gathered.
 
@@ -29,13 +32,15 @@ static func stand_hash(e: Dictionary, salt: int = 0) -> float:
 ## that differs per stand.
 static func growth(e: Dictionary, hours: float) -> float:
 	var d := GameData.plant(e.get("species", ""))
+	if bool(e.get("crop", false)) and e.has("g") and not e.has("picked_h"):
+		return maxf(0.0, float(e["g"]))   # crops keep their own growth (Farming.step)
 	var start = e.get("picked_h", e.get("sown_h"))
 	var g := 0.0
 	if start == null:
 		g = 1.0 + stand_hash(e) * float(d.get("cycle", 1.0)) + hours / _grow_h(d)
 	else:
 		# regrow_mult: bees nearby pollinated it, so it grows back sooner (Bees).
-		g = (hours - float(start)) / (_grow_h(d) * float(e.get("regrow_mult", 1.0)))
+		g = Climate.growing_hours(float(start), hours) / (_grow_h(d) * float(e.get("regrow_mult", 1.0)))
 	return maxf(0.0, g)
 
 
@@ -77,6 +82,8 @@ static func height(e: Dictionary, hours: float) -> float:
 static func stage(e: Dictionary, hours: float) -> String:
 	var d := GameData.plant(e.get("species", ""))
 	var stages: Array = d.get("stages", DEFAULT_STAGES)
+	if not Climate.is_fixed() and not bool(e.get("crop", false)):
+		return seasonal_stage(e, d, stages, hours)
 	var g := cycled(d, growth(e, hours))
 	var out := String(stages[0][0])
 	var min_h := float(d.get("flower_min_height_m", 0.0))
@@ -86,6 +93,46 @@ static func stage(e: Dictionary, hours: float) -> String:
 		if String(s[0]) == "flowering" and min_h > 0.0 and height(e, hours) < min_h:
 			break
 		out = String(s[0])
+	return out
+
+
+## The months (0-11 from early spring) each seasonal stage shows in: the
+## species' own "months", else data/climate.json "plants" months.
+static func stage_months(d: Dictionary) -> Dictionary:
+	return d.get("months", Climate.cfg("plants")["months"])
+
+
+## Is month m within [first, last] (which may wrap past late winter)?
+static func in_months(m: int, r: Array) -> bool:
+	var a := int(r[0])
+	var b := int(r[1])
+	return (m >= a and m <= b) if a <= b else (m >= a or m <= b)
+
+
+## Stage with seasons (question 66): stages that have months (flowering,
+## seeding) show only in those months once the patch is grown; otherwise the
+## patch shows the last stage it has grown into without them.
+static func seasonal_stage(e: Dictionary, d: Dictionary, stages: Array, hours: float) -> String:
+	var g := growth(e, hours)
+	var months := stage_months(d)
+	var out := String(stages[0][0])
+	for s in stages:
+		if months.has(String(s[0])):
+			continue
+		if g + 0.0001 < float(s[1]):
+			break
+		out = String(s[0])
+	if g + 0.0001 < 1.0:
+		return out
+	var m := Calendar.month(hours)
+	var min_h := float(d.get("flower_min_height_m", 0.0))
+	for s in stages:
+		var nm := String(s[0])
+		if not months.has(nm) or not in_months(m, months[nm]):
+			continue
+		if nm == "flowering" and min_h > 0.0 and height(e, hours) < min_h:
+			continue
+		out = nm   # later seasonal stages win (seeding over flowering)
 	return out
 
 
