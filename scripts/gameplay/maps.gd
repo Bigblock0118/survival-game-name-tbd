@@ -273,8 +273,10 @@ static func _record_marks(a: GameAuthority, pg: Dictionary, pos: Vector3, sight:
 # --- the update action ------------------------------------------------------
 
 ## Does the player carry a tool that can mark this map (any of its "needs")?
+## Paint marks any map too (Block, question 156): a daub per update.
 static func marking_tool(a: GameAuthority, pid: int, item_id: String) -> String:
-	return _carried_tool(a, pid, tier_cfg(item_id).get("needs", []))
+	var t := _carried_tool(a, pid, tier_cfg(item_id).get("needs", []))
+	return t if t != "" else Paint.carried(a, pid)
 
 
 static func needs_text(item_id: String) -> String:
@@ -312,7 +314,7 @@ static func stroke(a: GameAuthority, pid: int) -> Dictionary:
 		return a._fail(pid, busy)
 	var mtool := marking_tool(a, pid, item)
 	if mtool == "":
-		return a._fail(pid, "To mark the %s you need %s." % [ItemDefs.item_name(item).to_lower(), needs_text(item)])
+		return a._fail(pid, "To mark the %s you need %s, or paint." % [ItemDefs.item_name(item).to_lower(), needs_text(item)])
 	if not a._rate_ok(pid, float(settings()["stroke_s"])):
 		return {"ok": false, "reason": ""}
 	var p: Dictionary = a.players[pid]
@@ -333,8 +335,11 @@ static func stroke(a: GameAuthority, pid: int) -> Dictionary:
 	if k < 0:
 		return a._fail(pid, "You're off the edge of this page. %s" % ("Turn to another page (M, then the page buttons)." if page_count(st) > 1 else "Start a new map for this area."))
 	var pg := current_page(st)
-	a.feedback.emit(pid, "You mark what you can see onto the %s%s, and where you stand. M to look at it." % [
-		ItemDefs.item_name(item).to_lower(), (" (page %d of %d)" % [int(data(st)["page"]) + 1, page_count(st)]) if page_count(st) > 1 else ""])
+	var painted := ""
+	if Paint.is_paint(mtool) and Paint.use_daub(a, pid, mtool):
+		painted = " in %s paint" % str(Paint.paint_cfg(mtool).get("name", ""))
+	a.feedback.emit(pid, "You mark what you can see onto the %s%s%s, and where you stand. M to look at it." % [
+		ItemDefs.item_name(item).to_lower(), painted, (" (page %d of %d)" % [int(data(st)["page"]) + 1, page_count(st)]) if page_count(st) > 1 else ""])
 	return {"ok": true, "action": "map_update", "cells": k, "page": int(data(st)["page"]), "side": float(pg["side"])}
 
 
@@ -567,8 +572,11 @@ static func touch_stroke(a: GameAuthority, pid: int) -> Dictionary:
 	if busy != "":
 		return a._fail(pid, busy)
 	var tc: Dictionary = cfg["touch"]
-	if _carried_tool(a, pid, tc.get("needs", [])) == "":
-		return a._fail(pid, "To touch up the %s you need %s." % [ItemDefs.item_name(item).to_lower(), needs_text(item)])
+	var ttool := _carried_tool(a, pid, tc.get("needs", []))
+	if ttool == "":
+		ttool = Paint.carried(a, pid)   # paint touches up too (Block, question 156)
+	if ttool == "":
+		return a._fail(pid, "To touch up the %s you need %s, or paint." % [ItemDefs.item_name(item).to_lower(), needs_text(item)])
 	if not a._rate_ok(pid, float(settings()["stroke_s"])):
 		return {"ok": false, "reason": ""}
 	var p: Dictionary = a.players[pid]
@@ -581,6 +589,8 @@ static func touch_stroke(a: GameAuthority, pid: int) -> Dictionary:
 	if int(w["n"]) < need:
 		return {"ok": true, "action": "map_touch_stroke", "progress": float(w["n"]) / need}
 	p.erase("map_work")
+	if Paint.is_paint(ttool):
+		Paint.use_daub(a, pid, ttool)
 	st["q"] = made_q(st)
 	st["worn_h"] = a.clock.hours
 	var fade_h := float(cfg.get("fade_days", 0)) * 24.0
