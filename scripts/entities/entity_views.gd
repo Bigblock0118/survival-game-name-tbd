@@ -531,7 +531,8 @@ func _rebuild_models() -> void:
 				continue
 			var d := (e["pos"] as Vector3).distance_to(_focus)
 			var xf := _tree_model_xf(e)
-			for mp in _tree_paths_at(m, d, MODEL_REFOCUS_M):
+			for base in _tree_paths_at(m, d, MODEL_REFOCUS_M):
+				var mp := _girth_path(e, m, base, xf)
 				if not models.has(mp):
 					models[mp] = []
 				(models[mp] as Array).append(xf)
@@ -596,7 +597,14 @@ func _tree_model_path(e: Dictionary) -> String:
 	if _focus.x != INF:
 		d = (e["pos"] as Vector3).distance_to(_focus)
 	var list: Array = m["near"] if d <= TREE_NEAR_M else m["far"]
-	return str(list[0])
+	return _girth_path(e, m, str(list[0]), _tree_model_xf(e))
+
+
+## A pack model path for this tree's own trunk thickness: the model's copy
+## widened or slimmed toward its radius (TreeGirth; Kyle chose oak and
+## birch trunks that follow the trunk size, 2026-12-18).
+func _girth_path(e: Dictionary, m: Dictionary, base: String, xf: Transform3D) -> String:
+	return TreeGirth.path_for(base, str((m["near"] as Array)[0]), m.get("girth", []), float(e.get("radius", 0.3)), xf.basis.get_scale().y)
 
 
 ## The pack model files that may show a tree at distance d, give or take
@@ -715,8 +723,8 @@ func _faded_tree_mesh(path: String) -> Mesh:
 		var m := BlockTextures.model("tree." + sp)
 		if m.is_empty():
 			continue
-		is_near = is_near or (m["near"] as Array).has(path)
-		is_far = is_far or (m["far"] as Array).has(path)
+		is_near = is_near or (m["near"] as Array).has(TreeGirth.base_of(path))
+		is_far = is_far or (m["far"] as Array).has(TreeGirth.base_of(path))
 	if is_near and not is_far:
 		fade_out = Vector2(TREE_NEAR_M - TREE_NEAR_FADE_M, TREE_NEAR_M)
 	else:

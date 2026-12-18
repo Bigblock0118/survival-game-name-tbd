@@ -163,9 +163,9 @@
 	"model_dir": "res://assets/models/",
 	"_models_note": "3D models (.glb) from art packs, drawn instead of a sprite or shape near the camera (BlockTextures.model, ModelMeshes, EntityViews). plant.<species>_<stage>: near (full detail) and far (lighter) lists, one file per look variant. item.<id>: lying on the ground. held.<id>: in the hand (HeldModels). Farming pack by Block (farming_assets_v01).",
 	"models": {
-		"tree.birch": {"near": ["trees/silver_birch_attached_v04.glb"], "far": ["trees/silver_birch_attached_v04_lod1.glb"],
+		"tree.birch": {"near": ["trees/silver_birch_attached_v04.glb"], "girth": [2.5, 6.0], "far": ["trees/silver_birch_attached_v04_lod1.glb"],
 			"impostor": {"albedo": "trees/impostors/birch_albedo.png", "normal": "trees/impostors/birch_normal.png", "frames": 16, "cols": 4, "half_w": 3.460, "y0": -0.266, "y1": 11.870}},
-		"tree.oak": {"near": ["trees/pedunculate_oak_attached_v04.glb"], "far": ["trees/pedunculate_oak_attached_v04_lod1.glb"],
+		"tree.oak": {"near": ["trees/pedunculate_oak_attached_v04.glb"], "girth": [1.8, 3.2], "far": ["trees/pedunculate_oak_attached_v04_lod1.glb"],
 			"impostor": {"albedo": "trees/impostors/oak_albedo.png", "normal": "trees/impostors/oak_normal.png", "frames": 16, "cols": 4, "half_w": 5.977, "y0": -0.383, "y1": 9.703, "shade": 0.8}},
 		"plant.wild_einkorn_young": {"near": ["farming/crops/plant_wild_einkorn_young_1.glb", "farming/crops/plant_wild_einkorn_young_2.glb"]},
 		"plant.wild_einkorn_mature": {"near": ["farming/crops/plant_wild_einkorn_mature_1.glb", "farming/crops/plant_wild_einkorn_mature_2.glb"], "far": ["farming/crops_lod1/plant_wild_einkorn_mature_1_lod1.glb", "farming/crops_lod1/plant_wild_einkorn_mature_2_lod1.glb"]},
