@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bu7jiepgr71cj"
+path="res://.godot/imported/fireclay_brick_side.png-2bf104505d9f213b9f844158a34132c6.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/fireclay_brick_side.png"
+dest_files=["res://.godot/imported/fireclay_brick_side.png-2bf104505d9f213b9f844158a34132c6.image"]
+
+[params]
+

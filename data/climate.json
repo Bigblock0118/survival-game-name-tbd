@@ -107,7 +107,12 @@
 		"ground": {
 			"_about": "Strikes that come down near players (Block, 2026-12-18): the land is cut into cells cell_m across; each game minute a cell has chance x storminess of a strike at a point in it, handled for cells within reach_m of a player (catch_up_min minutes at most after a jump). A strike hits the tallest block or object more than min_height_m above the ground (the generated surface or water) within attract_m of the point, scanning blocks up to scan_m higher; if it can burn (data/fire.json spread) it catches fire. Nothing that tall: it goes into the ground. Players never get hit. Players within tell_m are told.",
 			"cell_m": 64.0,
-			"chance": 0.0008,
+			"_rate_about": "Block, question 550: strikes are seen often (chance about 3 times the first draft, so a full storm brings 7 or 8 a game hour within reach_m), but only fire_share of them can start a fire, and at most fires_per_hour fires a game hour start from lightning. throw_m: a strike can land up to this far out from the storm it comes from (read there), so now and then one lands ahead of the rain. Block, question 551: a strike with nothing tall to hit sets the dry tall grass where it lands alight, only where no rain is falling there and the ground's wetness (Weather.ground_wet) is under grass_dry_below; it counts toward fires_per_hour.",
+			"chance": 0.0025,
+			"fire_share": 0.35,
+			"fires_per_hour": 1,
+			"throw_m": 1500.0,
+			"grass_dry_below": 0.3,
 			"reach_m": 256.0,
 			"catch_up_min": 5,
 			"attract_m": 20.0,

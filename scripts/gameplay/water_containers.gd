@@ -43,6 +43,8 @@ static func fill(a: GameAuthority, pid: int, addr: String, target: Dictionary) -
 		return a._fail(pid, "There's no water there.")
 	if not a._in_reach(pid, GameAuthority.micro_center(mc)):
 		return a._fail(pid, "Too far away.")
+	if JarLids.has_lid(st):
+		return a._fail(pid, JarLids.refuse(st))
 	var iced := Ice.fill_refuse(a, pid, mc)
 	if iced != "":
 		return a._fail(pid, iced)
@@ -69,6 +71,8 @@ static func drink(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	var st = Inventory.get_slot(a.inventory(pid), addr)
 	if st == null or not holds_water(st["item"]):
 		return a._fail(pid, "")
+	if JarLids.has_lid(st):
+		return a._fail(pid, JarLids.refuse(st))   # lift the lid off to drink (Block, question 611)
 	if water_l(st) <= 0.0001:
 		return a._fail(pid, "It's empty: right-click water with it to fill it.")
 	if not Liquids.drinkable(st):

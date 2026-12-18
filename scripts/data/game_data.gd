@@ -1207,6 +1207,10 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 		"cellar": ["depth_m", "radius_m", "doors_max", "earth_c", "share_min", "share_max"],
 		"smokehouse": ["min_m", "max_m", "ceiling_max_m", "firebox_m", "speed_mult", "hang_mult", "per_block", "hang_max", "smoke_health_per_hour"],
 	}
+	var pk: Dictionary = (sv["spoilage"] as Dictionary).get("pickling", {})   # Pickling (question 612)
+	for k in ["jar_items", "brine_l", "l_per_portion", "jar_mult", "soak_h", "soak_l", "pickled_mult", "never"]:
+		if not pk.has(k):
+			errors.append("survival spoilage.pickling: missing '%s'" % k)
 	for sub in sub_need:
 		var sd: Dictionary = (sv["shelter"] as Dictionary).get(sub, {})
 		for k in sub_need[sub]:
@@ -1596,7 +1600,7 @@ static func _validate_climate(db: Dictionary, errors: Array[String]) -> void:
 	if not errors.is_empty():
 		return
 	var gs: Dictionary = cl["storms"]["ground"]   # ground strikes (Lightning)
-	for k in ["cell_m", "chance", "reach_m", "catch_up_min", "attract_m", "min_height_m", "scan_m", "tell_m"]:
+	for k in ["cell_m", "chance", "reach_m", "catch_up_min", "attract_m", "min_height_m", "scan_m", "tell_m", "fire_share", "fires_per_hour", "throw_m", "grass_dry_below"]:
 		if not gs.has(k):
 			errors.append("climate.json storms ground: missing '%s'" % k)
 		elif float(gs[k]) < 0.0:

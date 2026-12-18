@@ -175,6 +175,7 @@
 		{"name": "shale_paving", "label": "Shale paving", "shape": "paving", "drops": "shale_slab", "color": [0.36, 0.37, 0.4]},
 		{"name": "cloth_blanket", "label": "Cloth blanket", "shape": "bedroll", "drops": "cloth_blanket", "color": [0.72, 0.66, 0.52]},
 		{"name": "stalagmite", "label": "Stalagmite", "shape": "stalagmite", "drops": "limestone_rubble", "color": [0.86, 0.82, 0.72]},
-		{"name": "stalactite", "label": "Stalactite", "shape": "stalactite", "drops": "limestone_rubble", "hangs": true, "color": [0.86, 0.82, 0.72]}
+		{"name": "stalactite", "label": "Stalactite", "shape": "stalactite", "drops": "limestone_rubble", "hangs": true, "color": [0.86, 0.82, 0.72]},
+		{"name": "fireclay_paving", "label": "Fireclay brick hearth", "shape": "paving", "drops": "fireclay_brick", "color": [0.8, 0.66, 0.5]}
 	]
 }
