@@ -8,7 +8,8 @@ extends RefCounted
 ## - it is fully sealed: no open gaps, no windows (shutters), at most
 ##   doors_max doors (shut).
 ## Food in storage inside keeps cooler (Storage.step): its temperature moves
-## from the air's toward earth_c, the steady temperature of the deep ground,
+## from the air's toward the deep ground's temperature (earth_c(hours), which
+## follows the seasons),
 ## by a share that grows with how well the cellar keeps heat out (the room's
 ## insulation, so quality, condition and thick walls all count).
 ## Numbers in data/survival.json "shelter" "cellar".
@@ -63,10 +64,20 @@ static func share_at(world: VoxelWorld, b: Vector3i) -> float:
 	return share
 
 
-## The temperature food at block b keeps, given the air's.
-static func temp_c(world: VoxelWorld, b: Vector3i, air_c: float) -> float:
+## The deep ground's temperature at a game time: it follows the seasons,
+## lagging behind the air (Climate.ground_c); a fixed climate (tests) keeps
+## earth_c, the early-spring value from before seasons. hours < 0: the start.
+static func earth_c(hours := -1.0) -> float:
+	if hours < 0.0 or Climate.is_fixed():
+		return float(cfg()["earth_c"])
+	return Climate.ground_c(hours)
+
+
+## The temperature food at block b keeps, given the air's (at game time
+## `hours`, for the ground's season).
+static func temp_c(world: VoxelWorld, b: Vector3i, air_c: float, hours := -1.0) -> float:
 	var share := share_at(world, b)
-	return air_c if share <= 0.0 else lerpf(air_c, float(cfg()["earth_c"]), share)
+	return air_c if share <= 0.0 else lerpf(air_c, earth_c(hours), share)
 
 
 ## Block of an entity's feet (things set down on a floor).
@@ -76,9 +87,9 @@ static func block_of(pos: Vector3) -> Vector3i:
 
 ## One line for the Surroundings panel: the cellar status of a closed room,
 ## or what a cellar still needs.
-static func status_text(world: VoxelWorld, room: Dictionary, air_c: float) -> String:
+static func status_text(world: VoxelWorld, room: Dictionary, air_c: float, hours := -1.0) -> String:
 	var r := check(world, room)
 	if bool(r["ok"]):
 		return "Cellar: yes; food stored here keeps at about %s (outside %s)" % [
-			Units.temp(lerpf(air_c, float(cfg()["earth_c"]), float(r["share"])), 0), Units.temp(air_c, 0)]
+			Units.temp(lerpf(air_c, earth_c(hours), float(r["share"])), 0), Units.temp(air_c, 0)]
 	return "Cellar: needs " + ", ".join(r["why"])

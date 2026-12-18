@@ -93,6 +93,7 @@ func generate(p_seed: int, threaded := true, near: Array = []) -> void:
 	if gen != null and gen.job_region() != null:
 		gen.step_job(-1.0)   # let a background region's workers finish (its data is cleared next)
 	world_seed = p_seed
+	Climate.set_seed(p_seed)   # the weather follows the world seed
 	refresh_tables()
 	_uniform.clear()
 	columns.clear()
