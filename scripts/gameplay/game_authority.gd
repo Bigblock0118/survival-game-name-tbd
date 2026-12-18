@@ -720,6 +720,10 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Weirs.mend(self, pid, addr, target)
 	if SapTaps.wants(self, item, target):
 		return SapTaps.use(self, pid, addr, target)
+	if Pottery.wants_burnish(self, item, target):
+		return Pottery.burnish(self, pid, int(target["id"]), entities.get_entity(int(target["id"])))
+	if Pottery.wants_close(self, pid, item, target):
+		return Pottery.close_jar(self, pid, addr, target)
 	if FoodLiquids.wants_lamp(self, st, target):
 		return FoodLiquids.fill_lamp(self, pid, int(target["id"]), entities.get_entity(int(target["id"])), addr)
 	if target.get("kind", "") == "entity":
