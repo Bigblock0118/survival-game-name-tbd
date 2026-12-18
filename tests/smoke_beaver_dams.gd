@@ -58,16 +58,16 @@ static func run(t) -> void:
 		if v.x == x and v.z == z:
 			saved[v] = w.get_block_raw(v.x, v.y, v.z)
 			w.set_block(v.x, v.y, v.z, VoxelDefs.AIR)
+	# Only the dams step here (water flow from other tests' holes is left alone).
+	var held: Array = a.world.dam_seeds.duplicate()
+	a.world.dam_seeds.clear()
 	for i in 120:
 		t.clock.hours += 2.0 / 60.0
-		WaterFlow.step(a)
+		Dams.note(a, w.take_edits())
 		Dams.step(a)
 	t.check(not a.dams.has(pool) and w.get_block(seed.x, top, seed.y) != VoxelDefs.WATER, "a breached beaver dam drains its pond")
 	for v in saved:
 		w.set_block(v.x, v.y, v.z, int(saved[v]))
 	w.take_edits()
-	a.flow.clear()
 	a.dam_checks.clear()
-	a.dams.clear()
-	w.spills.clear()
-	w.dam_seeds.clear()
+	w.dam_seeds.append_array(held)
