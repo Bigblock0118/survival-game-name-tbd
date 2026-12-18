@@ -133,6 +133,17 @@
 		"bonus_full_below_c": 14.0,
 		"bonus_none_above_c": 24.0
 	},
+	"season_look": {
+		"_about": "The season's look (Block, question 202, first draft; SeasonLook, scripts/world/season.gdshaderinc). Leaves of the deciduous species turn their autumn colour (linear 0-1 RGB) from turn[0] to turn[1] of the autumn and fall from turn[2] to turn[3] (birch first, oak holding its brown leaves longest); bare through the winter, they come out again over the first leaf_out of the spring. Grass dries to straw: dry.late_summer at the end of summer, up to dry.winter in winter, green again by dry.green_by of the spring. The north is lat_days_per_deg days a degree earlier in autumn and later in spring. code numbers each species for built trees' crowns (entity_textured.gdshader).",
+		"lat_days_per_deg": 0.4,
+		"leaf_out": 0.25,
+		"dry": {"late_summer": 0.2, "winter": 0.85, "green_by": 0.3},
+		"deciduous": {
+			"birch": {"code": 1, "colour": [0.86, 0.66, 0.12], "turn": [0.05, 0.4, 0.3, 0.8]},
+			"oak": {"code": 2, "colour": [0.58, 0.34, 0.12], "turn": [0.2, 0.6, 0.55, 1.0]},
+			"elm": {"code": 3, "colour": [0.8, 0.62, 0.18], "turn": [0.12, 0.45, 0.4, 0.9]}
+		}
+	},
 	"winter": {
 		"_about": "Lying snow and ice (Block, question 200; first draft). Worked out hour by hour from the weather and air temperature since the last midsummer (no snow or ice then), per degree of latitude, so nothing is saved and co-op clients agree. Snow: snow falling (air below weather.snow_below_c) adds snow_cm_per_h times the intensity; above freezing it melts melt_cm_per_deg_h per degree, and rain on it melts rain_melt_cm_per_h more at full intensity; never deeper than max_cm. It lies only where nothing covers overhead. Walking in it costs walk_cut_per_cm of your speed per cm, at most walk_cut_max; it shows (and counts for dragging, show_cm) from show_cm. Water: still water cools toward the air (never below 0) by water_cool_per_h of the gap each hour; once it is at 0 and the air below freezing, ice grows by freeze_k times the frost (degrees below 0) divided by the ice's thickness in cm (ice insulates the water under it, Stefan's law), and melts thaw_cm_per_deg_h per degree above freezing. Running water freezes less: the ice is thinner in proportion to the current up to open_mps, where it stays open. Ice from walk_cm holds a person. The ground counts as frozen (for dragging) once still water has frozen_ground_cm of ice. Fish traps in frozen water catch nothing and lose trap_wear_per_frozen_h of their quality each frozen hour (Block, question 126), at most trap_wear_max.",
 		"snow_cm_per_h": 1.5,

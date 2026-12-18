@@ -710,6 +710,11 @@ func _impostor_look(sp: String) -> Dictionary:
 		for k in ["frames", "cols", "half_w", "y0", "y1"]:
 			mat.set_shader_parameter(k, float(imp[k]))
 		mat.set_shader_parameter("shade", float(imp.get("shade", 1.0)))
+		var leaves := SeasonLook.leaf_params(sp)
+		if not leaves.is_empty():
+			mat.set_shader_parameter("deciduous", true)
+			mat.set_shader_parameter("autumn_col", leaves["autumn_col"])
+			mat.set_shader_parameter("leaf_turn", leaves["turn"])
 		mat.set_shader_parameter("fade_in", Vector2(TREE_MODEL_M - TREE_FADE_M, TREE_MODEL_M))
 		look = {"mesh": mesh, "material": mat}
 	_impostors[sp] = look
@@ -740,6 +745,10 @@ func _faded_tree_mesh(path: String) -> Mesh:
 		fade_out = Vector2(TREE_MODEL_M - TREE_FADE_M, TREE_MODEL_M)
 		if is_far and not is_near:
 			fade_in = Vector2(TREE_NEAR_M - TREE_NEAR_FADE_M, TREE_NEAR_M)
+	var leaves := {}
+	for sp in ["birch", "oak", "elm"]:
+		if path.contains(sp):
+			leaves = SeasonLook.leaf_params(sp)
 	var out := ArrayMesh.new()
 	var shader: Shader = load("res://scripts/entities/pack_tree.gdshader")
 	for s in src.get_surface_count():
@@ -753,6 +762,11 @@ func _faded_tree_mesh(path: String) -> Mesh:
 			mat.set_shader_parameter("albedo_color", bm.albedo_color)
 			mat.set_shader_parameter("scissor", bm.alpha_scissor_threshold if bm.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR else 0.5)
 			mat.set_shader_parameter("roughness_v", bm.roughness)
+			# Leaves follow the season (question 202): the model's leaf texture.
+			if not leaves.is_empty() and bm.albedo_texture != null and bm.albedo_texture.resource_path.contains("_leaf"):
+				mat.set_shader_parameter("leafy", true)
+				mat.set_shader_parameter("autumn_col", leaves["autumn_col"])
+				mat.set_shader_parameter("leaf_turn", leaves["turn"])
 		mat.set_shader_parameter("fade_in", fade_in)
 		mat.set_shader_parameter("fade_out", fade_out)
 		out.surface_set_material(s, mat)
@@ -1016,6 +1030,7 @@ func _tree_parts(e: Dictionary, lists: Dictionary) -> void:
 			var lit := (part[2] as Color).b
 			var tint := card_tex
 			tint.b = lit * rng.randf_range(0.96, 1.04)
+			tint.a = minf((part[2] as Color).a, 0.0)   # deciduous code (season look)
 			local["cards"].append([Transform3D(t.basis * turn, t.origin), part[1], tint])
 			# A dark core behind every other clump hides the gaps between them.
 			odd = not odd

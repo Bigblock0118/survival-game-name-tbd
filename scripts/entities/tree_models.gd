@@ -35,6 +35,12 @@ static func build(e: Dictionary) -> Dictionary:
 		"green": GREEN.get(species, Color(0.27, 0.38, 0.21)) as Color,
 		"local": {"trunks": [], "branches": [], "cones": [], "clusters": [], "cards": [], "sprays": []},
 	}
+	# A deciduous crown carries minus its species code (season look, question 202).
+	var lp := SeasonLook.leaf_params(species)
+	if not lp.is_empty() and (t["crown_tex"] as Color) != UNTEXTURED:
+		var ct: Color = t["crown_tex"]
+		ct.a = -float(lp["code"])
+		t["crown_tex"] = ct
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(e["id"]) * 7919 + 13
 	t["rng"] = rng
