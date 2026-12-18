@@ -157,6 +157,10 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
 
+## Also in this build: winter grains and frost (first draft)
+
+Block's question 205, on `claude/project-thread-u1gq4v-winter-grain`: einkorn and barley sown in autumn grow to a green tuft (40%), wait through the winter and ripen early the next summer. Every other crop (nettles, dandelions, ramps) dies in the first frost below -1 °C at its plot. A crop's reading says when it is waiting for spring. Tests: `tests/smoke_winter_grain.gd`.
+
 ## Also in this build: animal AI pass (first draft)
 
 Asked for by Isabelle in the project thread. Animals steer round walls, steps and fences instead of freezing, and flee along the most direct reachable way (toward trees for forest animals). Prey notice you by how you move and what's between you (`AnimalSenses`): stand still and you get about twice as close, sprint and they bolt from half as far again; walls, trunks and tall grass hide you, and an animal that half-notices you stops and watches first. Deer, boar, ducks, geese and wolves come in groups (`AnimalGroups`): a herd bolts together, and a wolf pack takes turns to lunge while the rest circle, leaving when its leader is beaten off. A wound that doesn't kill bleeds (`Wounds`): the animal slows, leaves a trail of blood drops, and either clots or drops dead where it is. Smoke checks in `tests/smoke_animal_ai.gd`. Open: questions 216 to 220 in ROADMAP.
