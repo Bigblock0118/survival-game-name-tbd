@@ -118,7 +118,8 @@ static func reload_textures() -> bool:
 	# 3D models from art packs (.glb), drawn instead of a sprite or shape near
 	# the camera: "plant.<species>_<stage>" {"near": [files], "far": [files]}
 	# (one file per look variant; far = lighter meshes), "tree.<species>" the
-	# same for standing trees near the camera, "item.<id>" lying on the
+	# same for standing trees near the camera (plus an optional "impostor",
+	# their baked far view), "item.<id>" lying on the
 	# ground and "held.<id>" in the hand, each a file under model_dir.
 	var models := {}
 	var model_dir := String(data.get("model_dir", "res://assets/models/"))
@@ -145,11 +146,37 @@ static func reload_textures() -> bool:
 				lists[lod] = paths
 			if (lists["far"] as Array).is_empty():
 				lists["far"] = lists["near"]
+			# A tree's far view (tools/trees/bake_impostors.gd): albedo and
+			# normal atlases of `frames` views and the quad's size in model
+			# units. Kept as a dictionary, its atlas paths made full.
+			if kind == "tree" and entry.has("impostor"):
+				var imp: Dictionary = (entry["impostor"] as Dictionary).duplicate()
+				var imp_ok := true
+				for k in ["albedo", "normal"]:
+					var ip := model_dir + String(imp.get(k, ""))
+					if not ResourceLoader.exists(ip):
+						errors.append("textures.json: model %s impostor %s missing (%s)" % [key, k, ip])
+						imp_ok = false
+					imp[k] = ip
+				for k in ["frames", "cols", "half_w", "y0", "y1"]:
+					if not imp.has(k):
+						errors.append("textures.json: model %s impostor needs %s" % [key, k])
+						imp_ok = false
+				if imp_ok:
+					lists["impostor"] = imp
+			# Where its trunk may be widened (TreeGirth): full below the first
+			# height, none above the second, in model units.
+			if kind == "tree" and entry.has("girth"):
+				var g: Array = entry["girth"] if typeof(entry["girth"]) == TYPE_ARRAY else []
+				if g.size() != 2 or float(g[0]) >= float(g[1]):
+					errors.append("textures.json: model %s girth must be [full_below_m, none_above_m]" % key)
+				else:
+					lists["girth"] = [float(g[0]), float(g[1])]
 		else:
 			var one: Array[String] = [model_dir + String(entry)]
 			lists = {"near": one, "far": one}
 		var ok := true
-		for lod in lists:
+		for lod in ["near", "far"]:
 			for mp in lists[lod]:
 				if not ResourceLoader.exists(mp):
 					errors.append("textures.json: missing model %s" % mp)

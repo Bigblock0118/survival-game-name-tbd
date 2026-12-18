@@ -84,7 +84,7 @@
 	"_tall_grass_about": "Tall grass grows on top of every exposed grass block, except a seeded share of bare turf (density = the share of grass blocks that carry it). E on the block pulls it by hand: a full stand gives 'yield' cut grass. A stand you pulled grows back over 'regrow_hours' of game time; it can be gathered again once it is at least 'min_growth' grown, giving yield x growth (rounded down, at least 1). height_m is how tall a full stand is drawn.",
 	"_tall_grass_look_about": "Look and spread (asked for by Block, first draft; made patchier and more random by Block, 2026-12-18): grass grows in swaths patch_m wide whose share of grass swings by up to patchiness around density, with small clumps and gaps fine_m wide inside them swinging it by up to fine_swing more (clamped to 0.03-0.98), so some ground is thick, some carries lone tufts on single blocks and some is near bare. models are the clump shapes (TallGrassView), each in its own patches; the last is short turf, which grows where the grass is thin. height is a model's height as a share of height_m; seeds: whether full stands of it can carry seed heads, which seeding_share of stands do, in patches.",
 	"tall_grass": {
-		"density": 0.6,
+		"density": 0.75,
 		"patch_m": 22.0,
 		"patchiness": 0.8,
 		"fine_m": 6.0,
@@ -128,7 +128,7 @@
 	"_trails_about": "Trails from packed ground (asked for by Block, 2026-12-16; Block: a very slow mechanic, the first stages quick and each later one far slower; numbers open: question 75). Each time a walker steps onto another block of soil (grass, dirt, cut dirt, cut sod), that column gains its walkers weight of wear (the player 1). Wear fades by fade_per_day each game day and never passes max_wear. Stages by wear: trodden (tall grass trodden flat and kept short; grass does not creep back onto bare ground), bare (grass worn off: the top becomes dirt), packed (the top is pressed into packed earth). Packed earth whose wear falls back below bare loosens into dirt; grass creeps back once wear falls below trodden. Rules in Trails.",
 	"_trails_answers_about": "Block's answers (2026-12-17): stages at 5, 50 and 300 passes (Q75), wear capped above packed. speed (Q77): walking multipliers on a worn column by stage, and through a tall grass stand grown at least tall_grass_from. sand_tracks_at (Q78): wear at which flat sand churns to loose sand (tracks), smoothing back when it fades below. trample (Q78): plant species flattened on a trodden column (they grow over as if picked). game_trails (Q76): once per world, from one point per every_m cell (chance) whose distance to water is within from_water, a trail runs down the distance-to-water field to the bank (bank, max_len_m) and each soil column gets wear.",
 	"trails": {
-		"walkers": {"player": 1.0, "hare": 0.1, "grouse": 0.05, "wolf": 0.4, "fox": 0.15, "roe_deer": 0.3, "red_deer": 0.6, "boar": 0.6, "beaver": 0.2, "duck": 0.05, "goose": 0.1},
+		"walkers": {"player": 1.0, "hare": 0.1, "grouse": 0.05, "wolf": 0.4, "fox": 0.15, "roe_deer": 0.3, "red_deer": 0.6, "boar": 0.6, "beaver": 0.2, "duck": 0.05, "goose": 0.1, "goat": 0.3, "sheep": 0.3},
 		"stages": {"trodden": 5.0, "bare": 50.0, "packed": 300.0},
 		"max_wear": 450.0,
 		"fade_per_day": 1.0,

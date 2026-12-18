@@ -258,6 +258,7 @@ func _steps() -> Array:
 		["smoke_region_jobs", func() -> void: load("res://tests/smoke_region_jobs.gd").run(self)],
 		["smoke_water_power", func() -> void: load("res://tests/smoke_water_power.gd").run(self)],
 		["smoke_dams", func() -> void: load("res://tests/smoke_dams.gd").run(self)],
+		["smoke_beaver_dams", func() -> void: load("res://tests/smoke_beaver_dams.gd").run(self)],
 		["smoke_streaming", func() -> void: load("res://tests/smoke_streaming.gd").run(self, _find_flat_site(150, 150))],
 		["test_save_load", func() -> void: _test_save_load(main_site)],
 		["test_block_storage", func() -> void: _test_block_storage(_find_flat_site(90, 200))],
@@ -275,8 +276,10 @@ func _steps() -> Array:
 		["test_cellars", func() -> void: _test_cellars(_find_flat_site(340, 140))],
 		["test_smokehouses", func() -> void: _test_smokehouses(_find_flat_site(380, 200))],
 		["smoke_m5_husbandry", func() -> void: load("res://tests/smoke_m5_husbandry.gd").run(self, _find_flat_site(60, 380))],
+		["smoke_husbandry_answers", func() -> void: load("res://tests/smoke_husbandry_answers.gd").run(self, _find_flat_site(90, 410))],
 		["smoke_animal_ai", func() -> void: load("res://tests/smoke_animal_ai.gd").run(self, _find_flat_site(140, 440))],
 		["smoke_lights", func() -> void: load("res://tests/smoke_lights.gd").run(self, _find_flat_site(420, 220))],
+		["smoke_held_light_shadows", func() -> void: load("res://tests/smoke_held_light_shadows.gd").run(self)],
 		["smoke_guide", func() -> void: load("res://tests/smoke_guide.gd").run(self)],
 		["smoke_ui_style", func() -> void: load("res://tests/smoke_ui_style.gd").run(self)],
 		["smoke_item_uses", func() -> void: load("res://tests/smoke_item_uses.gd").run(self)],
@@ -3539,6 +3542,8 @@ func _test_tall_grass(site: Vector3i) -> void:
 	var grass_cols := 0
 	var stands := 0
 	var wrong := 0
+	var expected := 0.0
+	var open_share := 0.0
 	for z in range(0, 256, 3):
 		for x in range(0, 256, 3):
 			var y := world.surface_block_y(x, z)
@@ -3546,14 +3551,22 @@ func _test_tall_grass(site: Vector3i) -> void:
 			var sy := TallGrass.stand_y(world, x, z)
 			if top == VoxelDefs.GRASS and world.get_block(x, y + 1, z) == VoxelDefs.AIR:
 				grass_cols += 1
+				expected += TallGrass.site_density(world, x, z)
+				open_share += TallGrass.local_density(world.world_seed, x, z)
 				if sy >= 0:
 					stands += 1
 			elif sy >= 0:
 				wrong += 1
 	var share := float(stands) / maxf(1.0, float(grass_cols))
+	expected /= maxf(1.0, float(grass_cols))
+	open_share /= maxf(1.0, float(grass_cols))
 	report["tall_grass_share"] = share
 	check(wrong == 0, "tall grass grows only on exposed grass blocks")
-	check(absf(share - float(TallGrass.cfg()["density"])) < 0.1, "about the density share of grass blocks carry tall grass (%.2f)" % share)
+	# The swaths and clumps swing the share far either way and are clamped,
+	# so the mean sits a little under the "density" setting (Kyle, question
+	# 460: about 70% of grass blocks), and tree shade thins it further here.
+	check(absf(open_share - float(TallGrass.cfg()["density"])) < 0.1, "about the density share of open grass blocks grows tall grass (%.2f)" % open_share)
+	check(absf(share - expected) < 0.05, "the share of grass blocks with tall grass follows the site density, shade and water included (%.2f, expected %.2f)" % [share, expected])
 	var b := Vector3i(-1, -1, -1)
 	for dz in range(0, 3):
 		for dx in range(0, 6):
@@ -8861,7 +8874,9 @@ func _test_m41_antler_and_more(site: Vector3i) -> void:
 		"down stuffing is warmer than grass, but loses more of it wet")
 	var mit := GameData.recipe("fur_mitts")
 	var last: Dictionary = mit["stages"][mit["stages"].size() - 1]
-	check((last.get("alt", []) as Array).size() == 1 and last["alt"][0]["uses"].has("down"), "the stuffing step takes down first, grass otherwise")
+	# Raw wool (question 333) is the second choice after down.
+	check((last.get("alt", []) as Array).size() == 2 and last["alt"][0]["uses"].has("down") and last["alt"][1]["uses"].has("raw_wool"),
+		"the stuffing step takes down first, then raw wool, grass otherwise")
 	_clear_inv()
 	_put_player(saved_pos)
 	authority.survival_frozen = false

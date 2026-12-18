@@ -430,6 +430,8 @@ static func cure_entity(a: GameAuthority, id: int, e: Dictionary, hours: float) 
 				return
 			if Pottery.slumps(a, id, e):
 				return   # greenware in water or soaked by rain is clay again (Q241)
+			if Husbandry.step_dropped(a, id, e):
+				return
 			# Cut grass dries lying out, but not while rain falls on it (Q24).
 			var gh := hours * Weather.dry_share(a.world, e["pos"], a.clock.hours - hours, a.clock.hours) \
 				if bool(GameData.item(str(e.get("item", ""))).get("rain_delays", false)) else hours
@@ -474,10 +476,14 @@ static func cure_entity(a: GameAuthority, id: int, e: Dictionary, hours: float) 
 				a.entities.changed(id)
 		"mortar":
 			Mortars.step_food(a, e, hours, a.clock.hours)
+		Compost.TYPE:
+			if Compost.step(a, e, hours):
+				a.entities.changed(id)
 		"beehive":
 			Bees.check_swarm(a, id, e)
 		"storage":
 			var raided := Raiders.step(a, id, e)
+			raided = Husbandry.step_stored(a, e) or raided
 			if Storage.step(a, e, hours, a.clock.hours) or raided:
 				a.entities.changed(id)
 		"rack":

@@ -481,6 +481,7 @@ func _cure_pass(spread: bool) -> void:
 	Embers.burn_out_carried(self)
 	Lights.burn_out(self)
 	Sealing.leak_carried(self, clock.hours - cured_until)
+	Husbandry.step_carried(self)
 	SapTaps.ferment_all(self)
 	Weirs.step(self)
 	PlantSpread.step(self)
@@ -621,6 +622,8 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return Storage.open(self, pid, int(target["id"]), e)
 				"mortar":
 					return Mortars.interact(self, pid, int(target["id"]), e)
+				Compost.TYPE:
+					return Compost.interact(self, pid, int(target["id"]), e)
 				"trap":
 					return Traps.interact(self, pid, int(target["id"]), e)
 				"animal":
@@ -714,6 +717,10 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return FoodLiquids.fill_lamp(self, pid, int(target["id"]), entities.get_entity(int(target["id"])), addr)
 	if target.get("kind", "") == "entity":
 		var fe := entities.get_entity(int(target["id"]))
+		if Husbandry.wants_milk(self, item, target):
+			return Husbandry.milk(self, pid, int(target["id"]), fe, addr)
+		if fe.get("type", "") == Compost.TYPE:
+			return Compost.add(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "fire":
 			if Embers.is_amadou(item):
 				return Embers.catch_ember(self, pid, int(target["id"]), fe, addr)
@@ -754,6 +761,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Storage.line_pit(self, pid, addr, target)
 	if Mortars.is_mortar_item(item):
 		return Mortars.set_down(self, pid, addr, target)
+	if Compost.is_bin_item(item):
+		return Compost.set_down(self, pid, addr, target)
 	if Bees.is_hive_item(item):
 		return Bees.set_down(self, pid, addr, target)
 	if Embers.is_ember(item):
@@ -924,6 +933,12 @@ func request_store_close(pid: int) -> Dictionary:
 ## (Haulers).
 func request_hitch(pid: int) -> Dictionary:
 	return Haulers.toggle(self, pid)
+
+
+## Cut the log lashed onto the open travois or sledge loose beside it
+## (Haulers; Kyle, question 402).
+func request_cut_loose(pid: int) -> Dictionary:
+	return Haulers.cut_loose(self, pid)
 
 
 ## Pick the open storage back up (with its contents if it is small enough).

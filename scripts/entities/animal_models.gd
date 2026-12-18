@@ -25,7 +25,7 @@ const PIX_MEAN := 0.87
 ## shows a surface about this much brighter, so tints are scaled by it.
 const SEEN := 0.66
 const SPECIES := ["hare", "grouse", "trout", "wolf", "pike", "perch", "eel", "duck", "goose", "beaver",
-	"red_deer", "roe_deer", "boar", "fox"]
+	"red_deer", "roe_deer", "boar", "fox", "goat", "sheep"]
 
 ## Per species: the size of one coat pixel in metres (bigger animals have
 ## bigger pixels, like the reference models), the flat colour shown when the
@@ -61,6 +61,12 @@ const LOOK := {
 		"pale": Color(0.4, 0.31, 0.23), "dark": Color(0.14, 0.11, 0.09)},
 	"fox": {"px": 0.022, "flat": Color(0.8, 0.36, 0.12),
 		"pale": Color(0.95, 0.92, 0.86), "dark": Color(0.1, 0.08, 0.07)},
+	# Q333 (Block, 2026-12-18): wild goat (grey-brown, dark stripe and beard)
+	# and wild sheep (a mouflon: red-brown, pale saddle, muzzle and belly).
+	"goat": {"px": 0.03, "flat": Color(0.48, 0.41, 0.32),
+		"pale": Color(0.78, 0.72, 0.62), "dark": Color(0.2, 0.17, 0.14)},
+	"sheep": {"px": 0.03, "flat": Color(0.58, 0.37, 0.22),
+		"pale": Color(0.9, 0.86, 0.78), "dark": Color(0.2, 0.15, 0.12)},
 }
 const EYE := Color(0.05, 0.04, 0.03)
 const NOSE := Color(0.1, 0.09, 0.08)
@@ -132,6 +138,8 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 			_boar(body, ctx, rig)
 		"fox":
 			_fox(body, ctx, rig)
+		"goat", "sheep":
+			_caprine(body, ctx, rig, sp)
 	if dead:
 		_lay_down(body, sp, ctx)
 	return root
@@ -144,7 +152,7 @@ static func _lay_down(body: Node3D, sp: String, ctx: Dictionary) -> void:
 		"pike": Vector3(0.1, 0.12, 0.8), "perch": Vector3(0.05, 0.09, 0.25), "eel": Vector3(0.05, 0.05, 0.7),
 		"duck": Vector3(0.25, 0.35, 0.5), "goose": Vector3(0.35, 0.65, 0.8), "beaver": Vector3(0.35, 0.35, 0.9),
 		"red_deer": Vector3(0.5, 1.3, 1.9), "roe_deer": Vector3(0.3, 0.8, 1.1), "boar": Vector3(0.5, 0.9, 1.4),
-		"fox": Vector3(0.2, 0.4, 0.7)}[sp]
+		"fox": Vector3(0.2, 0.4, 0.7), "goat": Vector3(0.3, 0.8, 1.0), "sheep": Vector3(0.36, 0.8, 1.0)}[sp]
 	var sc := Vector3(0.85, 0.85, 1.0) if bool(ctx["gutted"]) else Vector3.ONE
 	var centre_y := 0.0 if sp in ["trout", "pike", "perch", "eel"] else size.y * 0.5
 	var b := Basis(Vector3.BACK, PI * 0.5) * Basis.from_scale(sc)
@@ -488,6 +496,7 @@ const LEGS_ORANGE := Color(0.94, 0.48, 0.12)
 const HOOF := Color(0.16, 0.12, 0.1)
 const TUSK := Color(0.9, 0.87, 0.76)
 const ANTLER := Color(0.76, 0.66, 0.5)
+const HORN := Color(0.42, 0.37, 0.3)
 
 
 ## Pike: long olive body with pale spots, a long flat duck-bill snout, the
@@ -845,6 +854,80 @@ static func _fox(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 			var front := z > 0.0
 			legs.append(_leg(b, Vector3(W * 0.32 * s, leg_l + 0.03, z), "LegF" if front else "LegH",
 				leg_l + 0.03, 0.055, 0.042, fur, dark, dark, 0.025, 0.06, 0.45))
+	_legs(rig, legs, [0.0, PI, PI, 0.0], leg_l * 1.6, "quad")
+	if rig != null:
+		rig.head = head
+		rig.tail = tail
+		rig.ears = ears
+
+
+## Wild goat and wild sheep (Q333, Block): a short deep body on stocky legs,
+## dark hooves. The goat has a dark stripe down its back, a beard and horns
+## swept back; the sheep (a mouflon) a thick fleece, pale saddle patches,
+## muzzle and belly, and horns curled down beside its head.
+static func _caprine(b: Node3D, ctx: Dictionary, rig: AnimalRig, sp: String) -> void:
+	var goat := sp == "goat"
+	var fur := _coat(ctx)
+	var pale := _m(ctx, "pale")
+	var dark := _m(ctx, "dark")
+	var hoof := _part(ctx, HOOF)
+	var skinned := bool(ctx["skinned"])
+	var L := 0.66 if goat else 0.7
+	var H := 0.3 if goat else 0.34
+	var W := 0.26 if goat else 0.32
+	var leg_l := 0.45 if goat else 0.4
+	var mid := leg_l + H * 0.5
+	box(b, Vector3(0, mid, 0), Vector3(W, H, L), fur)
+	box(b, Vector3(0, mid - H * 0.5 + 0.02, 0.0), Vector3(W + 0.004, 0.04, L * 0.7), pale)
+	if not skinned:
+		if goat:
+			box(b, Vector3(0, mid + H * 0.5 + 0.01, 0), Vector3(0.05, 0.025, L * 0.9), dark)
+		else:
+			box(b, Vector3(0, mid + 0.02, 0), Vector3(W + 0.07, H + 0.07, L * 0.92), fur)
+			for s: float in [-1.0, 1.0]:
+				box(b, Vector3((W * 0.5 + 0.04) * s, mid + 0.04, -L * 0.05), Vector3(0.012, H * 0.45, L * 0.4), pale)
+	var tail := _pivot(b, Vector3(0, mid + H * 0.35, -L * 0.5 - 0.02), "Tail")
+	box(tail, Vector3(0, -0.03, -0.015), Vector3(0.04, 0.08 if goat else 0.1, 0.03), dark if goat else fur)
+	var nl := 0.22 if goat else 0.16
+	var tilt := 0.35
+	var neck_at := Vector3(0, mid + H * 0.15, L * 0.42)
+	var neck := _pivot(b, neck_at, "Neck")
+	neck.rotation.x = tilt
+	box(neck, Vector3(0, nl * 0.5, 0), Vector3(W * 0.55, nl + H * 0.3, W * 0.6), fur)
+	var hl := 0.18 if goat else 0.17
+	var head := _pivot(b, neck_at + Basis(Vector3.RIGHT, tilt) * Vector3(0, nl, 0) + Vector3(0, 0, 0.02), "Head")
+	box(head, Vector3(0, 0, hl * 0.25), Vector3(W * 0.55, hl * 0.6, hl * 0.65), fur)
+	box(head, Vector3(0, -hl * 0.1, hl * 0.65), Vector3(W * 0.36, hl * 0.4, hl * 0.4), fur)
+	box(head, Vector3(0, -hl * 0.12, hl * 0.86), Vector3(W * 0.37, hl * 0.36, hl * 0.06), pale)
+	box(head, Vector3(0, -hl * 0.02, hl * 0.895), Vector3(W * 0.22, hl * 0.14, 0.012), _flat(NOSE * ctx["mul"], true))
+	_box_eyes(head, W * 0.28, hl * 0.1, hl * 0.4, maxf(0.014, hl * 0.08))
+	var ears: Array[Node3D] = []
+	for s: float in [-1.0, 1.0]:
+		var ear := _pivot(head, Vector3(W * 0.28 * s, hl * 0.15, hl * 0.05), "Ear")
+		ear.rotation = Vector3(-0.1, 0, -1.3 * s)
+		box(ear, Vector3(0, hl * 0.22, 0), Vector3(hl * 0.22, hl * 0.45, 0.022), fur)
+		ears.append(ear)
+	if not skinned:
+		var hm := _part(ctx, HORN)
+		for s: float in [-1.0, 1.0]:
+			var horn := _pivot(head, Vector3(0.035 * s if goat else 0.06 * s, hl * 0.3, hl * 0.12), "Horn")
+			if goat:
+				horn.rotation = Vector3(-0.9, 0, -0.12 * s)
+				box(horn, Vector3(0, 0.08, 0), Vector3(0.025, 0.16, 0.03), hm)
+				box(horn, Vector3(0, 0.17, -0.025), Vector3(0.02, 0.06, 0.02), hm, Vector3(-0.6, 0, 0))
+			else:
+				horn.rotation = Vector3(-1.1, 0, -0.35 * s)
+				box(horn, Vector3(0, 0.06, 0), Vector3(0.04, 0.12, 0.05), hm)
+				box(horn, Vector3(0.02 * s, 0.1, 0.06), Vector3(0.035, 0.05, 0.1), hm, Vector3(1.1, 0, 0))
+				box(horn, Vector3(0.03 * s, 0.03, 0.1), Vector3(0.03, 0.08, 0.035), hm, Vector3(0.3, 0, 0))
+		if goat:
+			box(head, Vector3(0, -hl * 0.42, hl * 0.62), Vector3(0.04, 0.09, 0.04), dark)   # beard
+	var legs: Array[Node3D] = []
+	for z: float in [L * 0.36, -L * 0.36]:
+		for s: float in [-1.0, 1.0]:
+			var front := z > 0.0
+			legs.append(_leg(b, Vector3(W * 0.3 * s, leg_l + 0.03, z), "LegF" if front else "LegH",
+				leg_l + 0.03, 0.075, 0.05, fur, pale if not goat else fur, hoof, 0.05, 0.06))
 	_legs(rig, legs, [0.0, PI, PI, 0.0], leg_l * 1.6, "quad")
 	if rig != null:
 		rig.head = head

@@ -653,7 +653,7 @@ const WHERE_NAMES := {"valley": "damp valley ground", "stream_edge": "stream and
 	"outcrop_edge": "around the foot of limestone outcrops", "meadow": "open meadows", "forest": "in the forest", "bank": "on river and stream banks",
 	"marsh": "around ponds"}
 const HABITAT_NAMES := {"open": "open ground", "forest": "forest", "water": "rivers, streams and ponds", "shore": "near the water's edge",
-	"any": "anywhere"}
+	"hills": "the hills", "any": "anywhere"}
 
 
 static func _clock(h: float) -> String:
