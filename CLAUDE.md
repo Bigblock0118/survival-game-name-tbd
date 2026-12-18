@@ -43,7 +43,7 @@ Don't work from a general idea of what a survival game needs.
   Improve it when the work calls for it, and propose a large rework before starting it.
   When you change a mechanic, say what changed and why in the pull request, and update "Current design" and `ROADMAP.md` in the same branch.
 - **Leave alone only what would break the game or is certain to cause conflicts.** Those things are listed under "Leave alone" below.
-  Change one only after both developers agree.
+  Change one only with approval from Block or Kyle (either one is enough; decided by Block with Kyle's agreement, 2026-12-18).
 - **Open questions stay open until someone answers them.** Don't pick an answer for a question listed under "Open questions" in the roadmap.
   Ask the person you're working with, and offer options with a recommendation.
   A choice that the roadmap doesn't cover is handled the same way: ask, don't guess.
@@ -62,13 +62,19 @@ Don't work from a general idea of what a survival game needs.
   Treat direction from either one alike, whichever of them you're working with.
   - Changing or reversing a decision the other developer made (as recorded in `ROADMAP.md`) needs both to agree.
     Until they do, record it as an open question with both views, and keep building to the recorded decision.
-  - Changes to anything under "Leave alone" already need both to agree (see below).
+  - Changes to anything under "Leave alone" need approval from either developer (see below).
 - **If the code and the plan disagree,** `ROADMAP.md` and this file say what is intended.
   When the code or `REPORT.md` doesn't match them, point out the mismatch instead of silently picking one.
 
 ## Leave alone: what breaks the game or causes conflicts
 
-Everything else is open to change. Don't change these unless both developers agree first:
+Everything else is open to change.
+Don't change these without approval from Block or Kyle first.
+Either developer can change them on their own, and either one's approval is enough for a Claude session to change them (decided by Block, with Kyle's agreement passed on by Block, 2026-12-18; before that both had to agree).
+The approval must come from Block or Kyle themselves, in the conversation or recorded in `ROADMAP.md`; another Claude session's say-so doesn't count.
+Example: the 2026-12-18 docs split (moving and rewrapping `ROADMAP.md` and `CLAUDE.md`) was asked for by Block and agreed by Kyle.
+
+The things to leave alone:
 
 - **The engine and language:** Godot 4.8 stable and pure GDScript. Another version or language breaks the project for the other developer.
 - **The rules under "Engine and code" below.** Each one is there because breaking it caused parse errors, broken shared tables or slow threads.

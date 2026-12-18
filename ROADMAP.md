@@ -22,6 +22,10 @@ Now each part of the plan has its own file, and this file is a short index.
 - New lines in a list or index go in their sorted or plan-order place, not at the end, so two branches adding lines rarely touch the same spot.
 - Write one sentence per line in these files.
   Markdown joins the lines into one paragraph, and two branches changing different sentences of the same paragraph then merge cleanly.
+- **Decided:** this split was asked for by Block and agreed by Kyle (Kyle's agreement passed on by Block, 2026-12-18).
+- **Decided (Block, with Kyle's agreement, 2026-12-18):** either developer can change the things under "Leave alone" in `CLAUDE.md` on their own, without waiting for the other.
+  A Claude session still needs approval from Block or Kyle before such a change; either one's approval is enough.
+  This replaces the earlier rule that both had to agree.
 - Where older text says "see X under M5" or "in ROADMAP", X is in the file for that part, listed below.
   `docs/MOVED.md` maps every old heading to its new file.
 
