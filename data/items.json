@@ -289,7 +289,7 @@
 		"wood_scraps": {"name": "Wood scraps", "category": "material", "stage": "raw", "weight": 0.125, "stack": 64, "cure_speed": 4.0, "tinder": true,
 			"parts": [{"role": "fuel", "weight": 1.0, "default": "birch", "default_condition": "seasoned"}],
 			"look": {"shape": "bundle", "color": [0.8, 0.68, 0.5]}},
-		"chert_nodule": {"name": "Chert nodule", "category": "material", "stage": "raw", "weight": 1.2, "stack": 8,
+		"chert_nodule": {"name": "Chert stone", "category": "material", "stage": "raw", "weight": 1.2, "stack": 8,
 			"quarried": {"_about": "Q1 (Block): breaking chert in the ground sometimes frees a sound nodule; rubble otherwise.", "from": "chert", "chance": 0.2},
 			"parts": [{"role": "cutting_edge", "weight": 1.0, "default": "chert", "default_condition": "sound"}],
 			"look": {"shape": "rock", "color": [0.46, 0.39, 0.37]}},
