@@ -101,6 +101,11 @@ var _tree_grid := {}      # Vector2i cell -> trees in it (see _near_trees)
 var _tree_grid_of = null  # the tree list the grid was built from
 var _geo_main: Array[FastNoiseLite] = []   # gen_block's Geology.noises (main thread only)
 var _geo_ids: PackedInt32Array = Geology.ids()   # [sandstone, shale, copper_ore]
+## Each built region's cave passages as laid out (Caves.layout, before the
+## carving lowered the mouths; Caves.STRIDE floats each), for tools and tests.
+var cave_passages := {}
+var _cave_ids := PackedInt32Array()     # Caves.cave_block's [stalagmite, stalactite, clay] (main thread, for workers)
+var _cave_ch := PackedFloat32Array()    # and its chances (data/caves.json "formations")
 ## How far a plant clump reaches from its parent (blocks), and how far
 ## around a column trees are looked at (sticks, deadfall, plant sites).
 const CLUMP_REACH := 6
@@ -142,6 +147,46 @@ func entities_for_column(cc: Vector2i, n: Dictionary) -> Array:
 		frx.append(region_of(r.position.x))
 	out.append_array(GroundStone.place_slabs(self, fz_list, frx, n["river"], r))
 	out.append_array(GroundStone.place_basin_slabs(self, _bfords_of(Vector2i(floori(float(r.position.x) / REGION), floori(float(r.position.y) / REGION))), r))
+	out.append_array(_cave_finds(cc))
+	return out
+
+
+## Finds on the floors of chunk column cc's caves (question 663): old bones,
+## red ochre seams and chert stones washed out of the limestone, deep enough
+## in (data/caves.json "finds"). Last in the column's list, so the ids of
+## everything else stay as they were.
+func _cave_finds(cc: Vector2i) -> Array:
+	var out: Array = []
+	var col = world.columns.get(cc)
+	if col == null or (col as Array).size() < 7 or (col[6] as Dictionary).is_empty():
+		return out
+	var fd: Dictionary = Caves.cfg().get("finds", {})
+	var bone := float(fd.get("bone_chance", 0.0))
+	var ochre := float(fd.get("ochre_chance", 0.0))
+	var chert := float(fd.get("chert_chance", 0.0))
+	var depth := int(_cave_ch[3])
+	var carves: Dictionary = col[6]
+	var heights: PackedInt32Array = col[0]
+	var cis: Array = carves.keys()
+	cis.sort()
+	for ci in cis:
+		var sp: PackedInt32Array = carves[ci]
+		var x: int = cc.x * 16 + (int(ci) & 15)
+		var z: int = cc.y * 16 + (int(ci) >> 4)
+		for s in range(0, sp.size(), 2):
+			var y0 := sp[s]
+			if sp[s + 1] - y0 < 1 or heights[ci] - sp[s + 1] < depth:
+				continue
+			if gen_block(x, y0, z) != VoxelDefs.AIR:
+				continue   # a stalagmite stands there
+			var roll := hash3(x, y0, z, seed + Caves.SALT + 7)
+			var pos := Vector3(x + 0.5, float(y0), z + 0.5)
+			if roll < bone:
+				out.append(_item(Gathering.stack_of("bone", "bone", "sound"), pos))
+			elif roll < bone + ochre:
+				out.append(Gathering.make_plant("ochre_seam", pos))
+			elif roll < bone + ochre + chert:
+				out.append(_item(Gathering.stack_of("chert_nodule", "chert", "sound"), pos))
 	return out
 
 
@@ -157,6 +202,10 @@ func _trees_of_column(cc: Vector2i, n: Dictionary) -> Array:
 func _init(w: VoxelWorld, p_seed: int) -> void:
 	world = w
 	seed = p_seed
+	_cave_ids = PackedInt32Array([BlockRegistry.id("stalagmite"), BlockRegistry.id("stalactite"), VoxelDefs.CLAY])
+	var fm: Dictionary = Caves.cfg().get("formations", {})
+	_cave_ch = PackedFloat32Array([float(fm.get("stalagmite_chance", 0.05)), float(fm.get("stalactite_chance", 0.08)),
+		float(fm.get("clay_share", 0.3)), float(fm.get("formation_depth", 4))])
 
 
 static func hash3(x: int, y: int, z: int, s: int) -> float:
@@ -302,6 +351,7 @@ func run(threaded: bool, all_regions := true) -> void:
 	_tree_cache.clear()
 	_clump_cache.clear()
 	_built.clear()
+	cave_passages.clear()
 	_job = {}
 	world.generated_entities = []
 	world.set_meta(Camps.META, [])
@@ -452,6 +502,12 @@ func _columns_done() -> void:
 	var t1 := Time.get_ticks_usec()
 	_stats["terrain_ms"] = float(_stats.get("terrain_ms", 0.0)) + (t1 - int(_job["t0"])) / 1000.0
 	_job["t1"] = t1
+	# Karst caves (world generation phase 3): carved into the region's
+	# column data before anything is placed on it.
+	var segs := Caves.carve_region(self, _job["r"])
+	cave_passages[_job["r"]] = segs
+	_stats["cave_passages"] = int(_stats.get("cave_passages", 0)) + segs.size() / Caves.STRIDE
+	_stats["caves_ms"] = float(_stats.get("caves_ms", 0.0)) + (Time.get_ticks_usec() - t1) / 1000.0
 	_place_erratics(_job["r"])
 
 
@@ -1365,12 +1421,20 @@ func fill_column(cc: Vector2i) -> void:
 		fresh.resize(VoxelDefs.CHUNK_VOLUME)
 		bufs.append(fresh)
 	var er: Dictionary = world.erratics
+	var carves: Dictionary = (col[6] as Dictionary) if col.size() > 6 else {}
+	var cave_ids := _cave_ids
+	var cave_ch := _cave_ch
 	for lz in 16:
 		var z := cc.y * 16 + lz
 		for lx in 16:
 			var x := cc.x * 16 + lx
 			var ci := lx + lz * 16
 			var h := heights[ci]
+			var cave := PackedInt32Array()
+			if not carves.is_empty():
+				var cs = carves.get(ci)
+				if cs != null:
+					cave = cs
 			var soil := int(grounds[ci * 3 + 1])
 			var surface := int(grounds[ci * 3])
 			var sub := VoxelDefs.DIRT if surface == VoxelDefs.GRASS else surface
@@ -1390,6 +1454,12 @@ func fill_column(cc: Vector2i) -> void:
 					m = Geology.rock(x, y, z, sd, beds, geo_ids)
 					if y == h and half == ROCK_HALF and half_of[m] != 0:
 						m = half_of[m]
+				if not cave.is_empty() and y <= h:
+					var cm := Caves.cave_block(x, y, z, sd, cave, h, cave_ids, cave_ch)
+					if cm == VoxelDefs.AIR or cm >= BlockRegistry.IDENTITY_MAX:
+						continue   # formations are shapes outside the identity palette: Caves.stamp lays them
+					if cm > 0:
+						m = cm
 				var cy := y >> 4
 				bufs[cy][ci + (y & 15) * 256] = m
 				non_air[cy] += 1
@@ -1453,6 +1523,12 @@ func gen_block(x: int, y: int, z: int) -> int:
 		return VoxelDefs.BEDROCK
 	if y > h:
 		return VoxelDefs.WATER if y <= (col[4] as PackedInt32Array)[ci] else VoxelDefs.AIR
+	if (col as Array).size() > 6:
+		var cs = (col[6] as Dictionary).get(ci)
+		if cs != null:
+			var cm := Caves.cave_block(x, y, z, seed, cs, h, _cave_ids, _cave_ch)
+			if cm >= 0:
+				return cm
 	var soil := int(gr[ci * 3 + 1])
 	var surface := int(gr[ci * 3])
 	if y > h - soil:

@@ -76,6 +76,7 @@ The details below are a first-draft plan; the open choices are under "Open quest
     - Builds on the survival meters, plant regrowth (and the plant cycles in question 66 of the plant growth work), animals, fire and fuel needs, and the world generation upgrades.
       Seasons last about 28 game days and weather comes with them (decided by Block, 2026-12-17; question 52).
   - **Phase 3, caves and mountains:** caves need light (M5 torches) and belong with M8 mining and cave-ins; true mountains need a taller world.
+    Caves started 2026-12-18 (asked for by Block): see `docs/roadmap/world-gen-phase-3.md`.
 - **Fully procedural world generation (decided by Block, 2026-12-16; implementation probably begins with the metal ages, M8):** today's map is seeded but laid out by hand in code: one river along a fixed path, three streams from fixed edges, four outcrops at fixed points and one climate.
   The plan is a world built entirely from the seed: river networks found by drainage (water running downhill from springs and joining), lakes and ponds where water collects, biomes from temperature and moisture, mountains, ore bodies and rock types from geology (which M8 prospecting needs: surface signs of copper in the right rock).
   It builds on chunk streaming (phase 2) for a larger or endless map, and makes room for the deferred latitude-based climates.

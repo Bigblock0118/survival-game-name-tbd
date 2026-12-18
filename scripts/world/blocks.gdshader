@@ -5,7 +5,8 @@
 // carries face shade and per-block tint (and the flat material colour on
 // untextured faces, which sample layer 0, plain white). UV.y shifts side
 // textures up (0.5 on a half-height ground block's sides, so its top edge
-// shows the top of the side texture, such as the grass fringe).
+// shows the top of the side texture, such as the grass fringe). The vertex
+// colour's alpha is the daylight share underground (caves), used as AO.
 shader_type spatial;
 
 uniform sampler2DArray blocks : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -66,6 +67,11 @@ void fragment() {
 	ALBEDO = tex * srgb_to_linear(COLOR.rgb) * (1.0 - 0.32 * wet);
 	ROUGHNESS = mix(0.95, 0.45, wet);
 	SPECULAR = mix(0.3, 0.45, wet);
+	// Daylight reaching this face underground (caves, question 661; the
+	// mesher's Caves.shade_vertices): sky light only, so a torch or fire
+	// still lights the rock fully.
+	AO = COLOR.a;
+	AO_LIGHT_AFFECT = 0.0;
 	if (snow_cm > 0.05 && n.y > 0.5) {
 		vec2 cuv = (world_pos.xz - cover_origin) / cover_size;
 		if (cuv.x >= 0.0 && cuv.y >= 0.0 && cuv.x < 1.0 && cuv.y < 1.0

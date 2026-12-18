@@ -53,6 +53,8 @@
 		"SANDSTONE_RUBBLE": {"all": ["sandstone_rubble"]},
 		"SHALE_RUBBLE": {"all": ["shale_rubble"]},
 		"COPPER_ORE_RUBBLE": {"all": ["copper_ore_rubble"]},
+		"STALAGMITE": {"all": ["speleothem"]},
+		"STALACTITE": {"all": ["speleothem"]},
 		"CHERT_RUBBLE": {"all": ["chert_rubble"]},
 		"BEAVER_DAM": {"top": ["beaver_dam_top"], "side": ["beaver_dam_side", "beaver_dam_side_b"], "bottom": ["beaver_dam_top"]},
 		"BEAVER_DAM_DEBRIS": {"all": ["beaver_dam_debris"]}
