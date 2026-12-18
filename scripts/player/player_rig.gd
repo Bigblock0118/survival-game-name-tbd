@@ -29,13 +29,16 @@ static func held(name: String) -> Dictionary:
 	return out
 
 
-## Which stance a player is in: "swim", "sit", "crouch", "move" or "stand".
-## near_fire: a burning fire within the stance's fire_m; deep: in water deeper
-## than chest height.
-static func stance_of(st: Dictionary, near_fire: bool, deep: bool) -> String:
+## Which stance a player is in: "swim", "sneak" (holding the sneak key,
+## Block's question 216: crouched, walking or still), "sit", "crouch", "move"
+## or "stand". near_fire: a burning fire within the stance's fire_m; deep: in
+## water deeper than chest height.
+static func stance_of(st: Dictionary, near_fire: bool, deep: bool, sneak := false) -> String:
 	var c := cfg()
 	if deep:
 		return "swim"
+	if sneak:
+		return "sneak"
 	if float(st["speed"]) > 0.4:
 		return "move"
 	if float(st["worked_s"]) < float(c.get("crouch_s", 2.5)):
@@ -48,7 +51,7 @@ static func stance_of(st: Dictionary, near_fire: bool, deep: bool) -> String:
 ## Advance a player's state to where they now stand and give the pose for this
 ## frame (joint -> degrees, "hips_pos" -> metres) and the body's face-down tilt
 ## in radians (swimming): {"pose", "tilt"}.
-static func step(st: Dictionary, pos: Vector3, delta: float, near_fire: bool, deep: bool) -> Dictionary:
+static func step(st: Dictionary, pos: Vector3, delta: float, near_fire: bool, deep: bool, sneak := false) -> Dictionary:
 	var c := cfg()
 	st["t"] = float(st["t"]) + delta
 	if st["last"] != null and delta > 0.0:
@@ -59,7 +62,7 @@ static func step(st: Dictionary, pos: Vector3, delta: float, near_fire: bool, de
 	var speed: float = st["speed"]
 	st["still_s"] = 0.0 if speed > 0.4 else float(st["still_s"]) + delta
 	st["worked_s"] = float(st["worked_s"]) + delta
-	var stance := stance_of(st, near_fire, deep)
+	var stance := stance_of(st, near_fire, deep, sneak)
 	st["stance"] = stance
 	var g: Dictionary = c.get("gait", {})
 	st["phase"] = fmod(float(st["phase"]) + delta * speed / maxf(0.2, float(g.get("stride_m", 1.5))) * TAU, TAU * 64.0)
@@ -81,6 +84,8 @@ static func step(st: Dictionary, pos: Vector3, delta: float, near_fire: bool, de
 			return {"pose": held("sit"), "tilt": 0.0}
 		"crouch":
 			return {"pose": held("crouch"), "tilt": 0.0}
+		"sneak":
+			return {"pose": _sneak(c.get("sneak", {}), _gait(g, p, speed)), "tilt": 0.0}
 		"move":
 			return {"pose": _gait(g, p, speed), "tilt": 0.0}
 	return {"pose": _idle(c.get("idle", {}), float(st["t"])), "tilt": 0.0}
@@ -105,6 +110,20 @@ static func _gait(g: Dictionary, p: float, speed: float) -> Dictionary:
 		"torso": Vector3(lean, 0, 0),
 		"hips_pos": Vector3(0, -float(g.get("bob_m", 0.03)) * w * (1.0 + run) * absf(s), 0),
 	}
+
+
+## Sneaking: the walk cycle (or standing) bent low, hips down, knees bent.
+static func _sneak(k: Dictionary, gait: Dictionary) -> Dictionary:
+	var pose := gait.duplicate()
+	var hp: Array = k.get("hips_pos", [0, -0.28, 0])
+	pose["hips_pos"] = (pose.get("hips_pos", Vector3.ZERO) as Vector3) + Vector3(float(hp[0]), float(hp[1]), float(hp[2]))
+	for j in ["torso", "neck"]:
+		var a: Array = k.get(j, [0, 0, 0])
+		pose[j] = (pose.get(j, Vector3.ZERO) as Vector3) + Vector3(float(a[0]), float(a[1]), float(a[2]))
+	for side in ["_l", "_r"]:
+		pose["hip" + side] = (pose.get("hip" + side, Vector3.ZERO) as Vector3) + Vector3(float(k.get("hip", -35.0)), 0, 0)
+		pose["knee" + side] = (pose.get("knee" + side, Vector3.ZERO) as Vector3) + Vector3(float(k.get("knee", 50.0)), 0, 0)
+	return pose
 
 
 ## Standing still: a slow breath in the chest and arms.
