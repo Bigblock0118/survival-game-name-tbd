@@ -36,7 +36,9 @@ static func has_tuyere(e: Dictionary) -> bool:
 
 ## Whether a right-click of this item on this fire is furnace work.
 static func wants(item_id: String, e: Dictionary) -> bool:
-	return e.get("type", "") == "fire" and (is_lining(item_id) or is_tuyere(item_id))
+	if e.get("type", "") != "fire":
+		return false
+	return is_lining(item_id) or is_tuyere(item_id) or (item_id == "fireclay" and lined(e))
 
 
 static func _hot(e: Dictionary) -> bool:
@@ -51,6 +53,8 @@ static func use(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	if not a._in_reach(pid, e["pos"]):
 		return a._fail(pid, "Too far away.")
 	var item: String = st["item"]
+	if item == "fireclay":
+		return mend(a, pid, id, e, addr)
 	if is_lining(item):
 		if lined(e):
 			return a._fail(pid, "This fire pit is already lined.")
@@ -76,6 +80,32 @@ static func use(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	a.entities.changed(id)
 	a.feedback.emit(pid, "You set the tuyere through the hole in the lining. Bellows worked here blow straight into the charcoal.")
 	return {"ok": true, "action": "set_tuyere", "id": id}
+
+
+## Mend the most worn of the lining and the shaft with a lump of fireclay
+## (Block, question 692): it gives back mend_dur firings, up to new.
+static func mend(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
+	if _hot(e):
+		return a._fail(pid, "Let the furnace cool before you daub fresh fireclay on it.")
+	var worst: Dictionary = {}
+	var frac := 1.0
+	var parts: Array = [e["furnace"]["st"]]
+	if not ShaftFurnace.shaft_of(e).is_empty():
+		parts.append(ShaftFurnace.shaft_of(e)["st"])
+	for ps in parts:
+		var f := float((ps as Dictionary).get("dur", 0)) / maxf(1.0, float(Durability.max_of(ps)))
+		if f < frac - 0.0001:
+			frac = f
+			worst = ps
+	if worst.is_empty():
+		return a._fail(pid, "The furnace is sound: it needs no mending.")
+	var inv := a.inventory(pid)
+	Inventory.remove(inv, addr, 1)
+	worst["dur"] = mini(Durability.max_of(worst), int(worst["dur"]) + int(cfg().get("mend_dur", 10)))
+	a.inventory_changed.emit(pid)
+	a.entities.changed(id)
+	a.feedback.emit(pid, "You daub fresh fireclay into the cracks of the %s (good for about %d more firings)." % [ItemDefs.item_name(str(worst["item"])).to_lower().replace("fireclay ", ""), int(worst["dur"])])
+	return {"ok": true, "action": "mend_furnace", "id": id}
 
 
 ## Degrees added to the heat a burning fire drives the crucible toward.

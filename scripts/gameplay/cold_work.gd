@@ -5,9 +5,10 @@ extends RefCounted
 ## makes copper brittle until it is annealed in a fire). Numbers in
 ## data/metal.json "cold_work"; recipes mark their stages:
 ## - "work": true: each blow of this stage hardens the copper by 1.
-## - "anneal": true (with "fire": true): heating the piece in a fire beside
-##   the workpiece sets the count back to 0. With no fire burning there the
-##   stage is skipped, with a warning, and the copper keeps hardening.
+## Annealing is its own action (Block, question 654): a copper piece or tool
+## right-clicked onto a burning fire (`anneal`) is heated to a dull red and
+## quenched, which clears its count ("work" on the stack) and leaves the
+## copper soft ("annealed") until it is hammered hard again.
 ## The blows since the last anneal (e["work"]) give the copper's condition
 ## (materials.json "metal") when the piece is finished. Tools keep the count
 ## on the stack ("work"), so re-edging without annealing adds up.
@@ -34,35 +35,17 @@ static func _work(e: Dictionary) -> int:
 	return int(e.get("src", {}).get("work", 0))   # a tool brought back to re-edge
 
 
-## An anneal stage with no fire beside the workpiece is skipped (hammering on
-## cold). Returns true when the stage moved on.
-static func skip_cold_anneal(a: GameAuthority, pid: int, e: Dictionary) -> bool:
-	var ss := Crafting.stages(Crafting.recipe_of(e))
-	var moved := false
-	while int(e.get("stage", 0)) < ss.size() - 1 and int(e["hits"]) == 0:
-		var sg: Dictionary = ss[int(e.get("stage", 0))]
-		if not bool(sg.get("anneal", false)) or Resin.fire_near(a, e["pos"]):
-			break
-		e["stage"] = int(e.get("stage", 0)) + 1
-		moved = true
-		a.feedback.emit(pid, "No fire beside it to anneal the copper: hammering on cold. It grows harder with every blow, and brittle if worked too long.")
-	return moved
-
-
-## One blow (or one swing of an anneal) on the current stage.
+## One blow on the current stage.
 static func hit(e: Dictionary, sg: Dictionary) -> void:
-	if bool(sg.get("anneal", false)):
-		e["work"] = 0
-		e["annealed"] = true
-	elif bool(sg.get("work", false)):
+	if bool(sg.get("work", false)):
 		e["work"] = _work(e) + 1
 
 
 ## Before the finished stack is made: the condition the copper comes out in.
 static func before_finish(e: Dictionary) -> void:
-	if not e.has("work") and not e.has("annealed"):
+	if not e.has("work"):
 		return
-	e["metal_condition"] = condition_for(_work(e), bool(e.get("annealed", false)) or str(_src_condition(e)) == "annealed")
+	e["metal_condition"] = condition_for(_work(e), str(_src_condition(e)) == "annealed")
 
 
 static func _src_condition(e: Dictionary) -> String:
@@ -87,4 +70,53 @@ static func after_finish(a: GameAuthority, pid: int, e: Dictionary, st: Dictiona
 		if cond == "brittle":
 			st["q"] = maxf(1.0, float(st["q"]) * (1.0 - float(cfg().get("brittle_loss", 0.12))))
 	if cond == "brittle":
-		a.feedback.emit(pid, "Hammered too long without annealing, the copper has grown brittle. Heat it in a fire between hammerings to keep it sound.")
+		a.feedback.emit(pid, "Hammered too long without annealing, the copper has grown brittle. Anneal it first next time: right-click it onto a burning fire.")
+
+
+## The copper part of a stack ({} if it has none).
+static func metal_part(st: Dictionary) -> Dictionary:
+	for p in st.get("state", {}).get("parts", []):
+		if GameData.material(str(p.get("material", ""))).get("category", "") == "metal":
+			return p
+	return {}
+
+
+static func _has_metal(item_id: String) -> bool:
+	for p in GameData.item(item_id).get("parts", []):
+		if GameData.material(str(p.get("default", ""))).get("category", "") == "metal":
+			return true
+	return false
+
+
+## Whether right-clicking this item onto this fire anneals it.
+static func wants_anneal(item_id: String, e: Dictionary) -> bool:
+	return e.get("type", "") == "fire" and _has_metal(item_id)
+
+
+## Anneal the held copper (Block, question 654): heat it to a dull red in a
+## burning fire and quench it. Clears its hammer count and leaves it soft.
+static func anneal(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
+	var inv := a.inventory(pid)
+	var st = Inventory.get_slot(inv, addr)
+	if st == null:
+		return a._fail(pid, "Nothing selected.")
+	if not a._in_reach(pid, e["pos"]):
+		return a._fail(pid, "Too far away.")
+	if not (str(e.get("stage", "out")) in ["kindling", "fuel", "embers"]):
+		return a._fail(pid, "Annealing needs a fire with some heat in it: light it, or let it burn down to glowing embers.")
+	if not a._rate_ok(pid, float(cfg().get("anneal_s", 2.0))):
+		return {"ok": false, "reason": "rate"}
+	var p := metal_part(st)
+	var was := str(p.get("condition", ""))
+	if not p.is_empty():
+		p["condition"] = "annealed"
+	st.erase("work")
+	a.inventory_changed.emit(pid)
+	var name := ItemDefs.item_name(str(st["item"])).to_lower()
+	var msg := "You heat the %s to a dull red glow and quench it: the copper is soft again, ready to hammer." % name
+	if was == "brittle":
+		msg += "  The brittleness is gone, though the cracks it left still cost some quality."
+	elif st.has("dur") and was == "work_hardened":
+		msg += "  Its edge is soft now: hammer it hard again (re-edge it) before you use it."
+	a.feedback.emit(pid, msg)
+	return {"ok": true, "action": "anneal", "id": id}
