@@ -77,5 +77,27 @@ static func run(t) -> void:
 	t.check(fm != null and fm.get_shader_parameter("fade_out") == Vector2(EntityViews.TREE_MODEL_M - EntityViews.TREE_FADE_M, EntityViews.TREE_MODEL_M)
 		and fm.get_shader_parameter("fade_in") == Vector2(EntityViews.TREE_NEAR_M - EntityViews.TREE_NEAR_FADE_M, EntityViews.TREE_NEAR_M),
 		"the lighter model fades in from the full one and out into the far view")
+	# Thick and thin trunks (Kyle, 2026-12-18): a pack tree is drawn with
+	# its model's copy widened or slimmed toward its own radius (TreeGirth),
+	# the lighter model on the same step, and only the trunk moves.
+	var girths := []
+	var thin_e := TreeLogic.make_tree("birch", Vector3(30, 0, 2), 12.0, 0.2)
+	var thick_e := TreeLogic.make_tree("birch", Vector3(34, 0, 2), 12.0, 0.45)
+	thin_e["id"] = 900001
+	thick_e["id"] = 900002
+	for ge in [thin_e, thick_e]:
+		var gxf := views._tree_model_xf(ge)
+		var near_p := views._girth_path(ge, views._tree_pack(ge), paths_near[0], gxf)
+		var far_p := views._girth_path(ge, views._tree_pack(ge), paths_mid[1], gxf)
+		var sc := gxf.basis.get_scale().y
+		var tr := TreeGirth.trunk_of(near_p)
+		girths.append([near_p, far_p, float(tr["r"]) * sc, ModelMeshes.merged(near_p)])
+	var thin_r: float = girths[0][2]
+	var thick_r: float = girths[1][2]
+	var crown_same: bool = girths[1][3] != null and absf((girths[1][3] as Mesh).get_aabb().size.y - ModelMeshes.merged(paths_near[0]).get_aabb().size.y) < 0.01
+	t.check(String(girths[1][0]).contains("#girth=") and String(girths[1][1]).contains("#girth=")
+		and String(girths[1][0]).get_slice("#girth=", 1) == String(girths[1][1]).get_slice("#girth=", 1)
+		and thick_r > thin_r * 1.6 and absf(thick_r - 0.45) < 0.12 and crown_same,
+		"oak and birch trunks follow the tree's radius (birch 0.2 m drawn %.2f m, 0.45 m drawn %.2f m), near and far models alike" % [thin_r, thick_r])
 	views.queue_free()
 	ents.queue_free()

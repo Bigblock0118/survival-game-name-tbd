@@ -650,6 +650,7 @@ func _process(delta: float) -> void:
 			_autosave_timer = 0.0
 			_save(SaveSystem.AUTOSAVE, "Autosaved")
 	_update_lighting(delta)
+	LightViews.pick_shadows(get_tree(), player.camera.global_position, views.light_shadows)
 	weather_view.update(clock.hours, player.camera.global_position, delta, player.camera.far)
 	weather_view.set_light(lighting.last)
 	lighting.flash = weather_view.flash
