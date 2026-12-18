@@ -46,6 +46,7 @@ var _mark := "hand"     # paint: which mark a right-click daubs (C cycles, Paint
 var _beam_why := ""
 var _place_why := ""   # the place outline's last message (PlaceClues)
 var _held_key := ""
+var sneaking := false   # Ctrl held on land (Block, question 216): slow, low, nearly still to animals
 var _wind_open := false    # open to the wind here (rechecked every _wind_t s)
 var _wind_t := 0.0
 var _wind_where: Dictionary = {}   # Weather.place here (rechecked with _wind_open)
@@ -86,7 +87,7 @@ func tool_id() -> String:
 
 
 func eye_position() -> Vector3:
-	return global_position + Vector3(0, EYE, 0)
+	return global_position + Vector3(0, camera.position.y if camera != null else EYE, 0)
 
 
 func look_dir() -> Vector3:
@@ -268,6 +269,7 @@ func _physics_process(delta: float) -> void:
 	var wish := basis_yaw * Vector3(input.x, 0, input.y)
 	if wish.length() > 1.0:
 		wish = wish.normalized()
+	var on_land := false
 	if flying:
 		var vert := float(Input.is_key_pressed(KEY_SPACE)) - float(Input.is_key_pressed(KEY_CTRL))
 		velocity = (wish + Vector3(0, vert, 0)) * FLY * (2.5 if Input.is_key_pressed(KEY_SHIFT) else 1.0)
@@ -283,8 +285,13 @@ func _physics_process(delta: float) -> void:
 		velocity = sr["vel"]
 		on_floor = sr["on_floor"]
 	else:
-		var sprint := Input.is_key_pressed(KEY_SHIFT) and authority.can_sprint(player_id)
+		on_land = true
+		var sneak := Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and not asleep and Input.is_key_pressed(KEY_CTRL)
+		_set_sneak(sneak)
+		var sprint := Input.is_key_pressed(KEY_SHIFT) and authority.can_sprint(player_id) and not sneak
 		var speed := (SPRINT if sprint else WALK) * authority.speed_factor(player_id)
+		if sneak:
+			speed = WALK * AnimalSenses.sneak_speed() * authority.speed_factor(player_id)
 		# A strong wind holds you back walking into it out in the open (Wind).
 		_wind_t -= delta
 		if _wind_t <= 0.0:
@@ -308,7 +315,20 @@ func _physics_process(delta: float) -> void:
 			velocity.y = 0.0
 		if r["hit_ceiling"] and velocity.y > 0.0:
 			velocity.y = 0.0
+	if not on_land:
+		_set_sneak(false)   # no sneaking while flying or swimming
+	# The eye drops while sneaking and rises again after.
+	var eye := AnimalSenses.sneak_eye_m() if sneaking else EYE
+	camera.position.y = move_toward(camera.position.y, eye, delta * 3.0)
 	authority.update_player_position(player_id, position)
+
+
+## Tell the authority when the sneak key is pressed or let go.
+func _set_sneak(on: bool) -> void:
+	if on == sneaking:
+		return
+	sneaking = on
+	authority.request_sneak(player_id, on)
 
 
 func _is_loose_target() -> bool:
