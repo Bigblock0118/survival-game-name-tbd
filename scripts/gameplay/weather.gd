@@ -203,7 +203,9 @@ static func fx() -> Dictionary:
 
 
 ## How much of the rain clothing keeps off (0-1): the best rain_shed of the
-## worn clothing, or a fur treatment's.
+## worn clothing (the grass and birch bark rain capes; Block, question 204),
+## or a fat or wax treatment's (treated fur; leather rubbed with fat is oiled
+## leather, its item's `oiled_rain_shed`).
 static func rain_shed(worn: Variant) -> float:
 	if worn == null:
 		return 0.0
@@ -214,7 +216,8 @@ static func rain_shed(worn: Variant) -> float:
 		var cl: Dictionary = GameData.item(str(st.get("item", ""))).get("clothing", {})
 		best = maxf(best, float(cl.get("rain_shed", 0.0)))
 		if bool(st.get("treated", false)):
-			best = maxf(best, float(fx()["treated_rain_shed"]))
+			# Oiled leather (Block, question 204) sheds more than treated fur.
+			best = maxf(best, float(cl.get("oiled_rain_shed", fx()["treated_rain_shed"])))
 	return clampf(best, 0.0, 0.95)
 
 
