@@ -23,9 +23,8 @@ Raised by copper smelting and casting (M9) and cold-hammering native copper (202
 656. **Copper beads:** built as an ornament with no use yet.
      Options: (a) leave them for now; (b) string them on cordage into a necklace worn in a wear slot (no effect, a mark of skill); (c) make them count toward teaching or trade in co-op.
      Recommended: (b), later, with the equipment depth work.
-657. **Pouring without tongs:** built so that pouring needs only a mould in hand (the crucible is lifted with green sticks), and the crucible can only be taken out once it has cooled.
-     Options: (a) keep it until copper-jawed tongs arrive (Block's tool order, step 3); (b) pouring needs the wooden tongs already in the game, which wear fast in the heat; (c) pouring needs tongs, and copper-jawed tongs wear far less.
-     Recommended: (b), since realistic crucible handling needs some grip and the wooden tongs exist.
+657. **Pouring without tongs:** answered by Block (2026-12-18): **(b), pouring needs tongs; the wooden tongs work but wear fast in the heat, and copper-jawed tongs wear far less.**
+     Built (first draft).
 658. **Slag:** smelting leaves no slag item (the waste is skimmed off unseen).
      Options: (a) keep it; (b) each smelt leaves slag, a waste item that can be crushed for the last copper prills; (c) slag piles up in the crucible and must be knocked out, wearing it.
      Recommended: (a) for now.

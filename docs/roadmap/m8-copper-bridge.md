@@ -4,10 +4,11 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 ## Status
 
-- **M8** (moved from the status table in `ROADMAP.md`, 2026-12-18): Pottery and pit firing (asked for by Block, 2026-12-17): first draft built (PR 160, merged). Panning and the charcoal clamp (asked for by Block, 2026-12-18): first draft on main (PR 167). Mining and crushing (antler pick, stone maul, fire-setting, cave-ins and beam frames, crushing, the plank sluice back; Block's questions 600 to 602): first draft on branch `claude/project-thread-rro2xr`. Block answered questions 284 to 288 (2026-12-18): M8 keeps geology, pottery, fireclay and charcoal; smelting moved to M9. His pottery, charcoal and stone answers (questions 240 to 244, 285 to 287, 163, in a box-model look): first draft on branch `claude/project-thread-c6touw` (PR 191). The rest: planned
+- **M8** (moved from the status table in `ROADMAP.md`, 2026-12-18): Pottery and pit firing (asked for by Block, 2026-12-17): first draft built (PR 160, merged). Panning and the charcoal clamp (asked for by Block, 2026-12-18): first draft on main (PR 167). Mining and crushing (antler pick, stone maul, fire-setting, cave-ins and beam frames, crushing, the plank sluice back; Block's questions 600 to 604): first draft on main (PR 239); soil roofs and frames taken down (questions 603 and 604) on branch `claude/project-thread-rro2xr` (PR 233). Block answered questions 284 to 288 (2026-12-18): M8 keeps geology, pottery, fireclay and charcoal; smelting moved to M9. His pottery, charcoal and stone answers (questions 240 to 244, 285 to 287, 163, in a box-model look): first draft on branch `claude/project-thread-c6touw` (PR 191). The rest: planned
 - **M9** (moved from the status table in `ROADMAP.md`, 2026-12-18): Bellows, furnaces, crucible smelting and casting (listed in the M8 section, marked (M9)).
   First draft built on branch `claude/project-thread-al5pth` (asked for by Block, 2026-12-18): cold-hammered native copper, crucible smelting in a charcoal fire, bellows, stone and clay moulds, casting, and the first cast copper tools (flat axe, chisel, knife, hoe).
-  Next: the copper pick, adze and copper-jawed tongs (Block's tool order, step 3), then a simple furnace; open questions 654 to 659.
+  Then (branch `claude/project-thread-al5pth`, after PR 239): the copper pick, adze and copper-jawed tongs (Block's tool order, step 3), pouring with tongs (question 657), the bowl furnace and the shaft furnace (question 690).
+  Next: slag (question 658), bronze and later metals; open questions 654 to 656, 658, 691 and 692.
 
 ## Plan
 
@@ -122,14 +123,15 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
     Cracked rock is softer and spans less unsupported.
   - **Crushing (Block, question 601: crush, sort, then wash):** copper ore laid on a stone surface is crushed with the maul (a hammerstone works, at half speed), then picked over by hand: 4 ore give 3 crushed ore and 1 picked ore (kept for smelting, question 605).
     Crushed ore washes into malachite grains in the panning dish in any water, or in the plank sluice.
-  - Next: caves (world generation phase 3), soil roofs (question 603), a frame taken down (question 604).
+  - Next: caves (world generation phase 3).
 - **Mining and cave-ins (decided by Block):** mining for copper ore brings cave-ins. Beams from M5 building, placed as supports, prevent them.
   - **What counts as supported (decided by Block, 2026-12-16; answers question 12):** beams run from floor to ceiling on at least two sides, with a cross-beam between them that also touches the ceiling.
     That frame holds up 2 to 8 blocks forward and back and 1 to 4 blocks to either side; the exact reach comes from the wood's species, quality and condition, by realistic strength (stronger, better-conditioned wood reaches further).
   - **When a roof falls (decided by Block, 2026-12-18; question 600): by rock strength.**
     Built (first draft, branch `claude/project-thread-rro2xr`): digging a cell out under natural rock measures the open width under that roof; each rock spans a set width (granite 4 m, limestone and chert 3 m, sandstone 2 m, shale and copper ore 1.5 m, cracked rock 0.6 of that), and wider, the roof creaks and drops grit, then a few game minutes later falls as rubble, hurting anyone under it.
     A level beam run that bears on posts or the rock walls and touches the roof is the frame; its reach comes from its span limit (species, condition, quality).
-    Soil roofs and taking a frame down are questions 603 and 604.
+    Natural soil spans about half a metre and falls as loose dirt after the same warning, so a tunnel in earth needs a frame (decided by Block, question 603).
+    Taking a beam frame down checks the roof it held, so a wide roof creaks and falls after the warning (decided by Block, question 604).
 - **(M9)** Smelting: a pit or bowl furnace, a fireclay crucible, then a simple furnace.
   - **One step (decided by Block, 2026-12-18; question 651):** malachite with charcoal melts straight down to pourable copper in the crucible.
   - **What goes in (decided by Block, 2026-12-18; question 653, mining's 605):** malachite grains and picked ore smelt, native copper melts down too, and crushed ore is washed first.
@@ -143,7 +145,12 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
     Smelted copper joins the pourable melt only in whole lots; the rest waits in the crucible as smelted copper (shown as a share of the next lot) until more charge makes up the lot.
   - **Soft-fired crucibles (decided by Block, 2026-12-18; question 632):** they work, but crack more often than hard-fired ones.
     Built: a crucible may crack the first time it reaches melting heat after it is set in a fire (soft-fired 20%, ordinary 6%, hard-fired 3%), spilling what it held into the ashes.
-  - **Not yet:** the simple furnace, fireclay linings and tuyeres (question 633), slag (question 658).
+  - **Pouring needs tongs (decided by Block, 2026-12-18; question 657):** wooden tongs work but wear fast in the heat; copper-jawed tongs hardly wear.
+    Built: tongs carried anywhere in the inventory lift the crucible to pour; each pour takes 8 durability from wooden tongs and 1 from copper-jawed ones.
+  - **Furnaces (decided by Block, 2026-12-18; question 690): both, the bowl furnace first.**
+    Built (first draft, `Furnace`): a fired fireclay lining (4 fireclay, 2 cut grass) set into a cold fire pit makes a bowl furnace, which runs a crucible hotter and sooner on slower-burning charcoal (copper melts in about half the time); a fired fireclay tuyere through its side makes the bellows blow far harder; each firing wears the lining.
+    Built (first draft, `ShaftFurnace`): a fired fireclay shaft (8 fireclay, 4 cut grass) stacked on a bowl furnace with a tuyere takes ore and native copper straight in with the charcoal, no crucible, up to 5 kg of copper; the packed shaft reaches smelting heat only while the bellows are worked; copper runs down into copper cakes, one 0.5 kg lot each (question 631), broken out with E once cool and melted down in a crucible to cast.
+  - **Not yet:** slag (question 658).
 - **Cold-hammering:** harden or shape cast copper edges with a hammerstone.
   - **Built (first draft, branch `claude/project-thread-al5pth`; `ColdWork`):** native copper nuggets hammered on a stone with a hammerstone into an awl, two fishhooks (tied on a line as a copper hook and line, which catches half again as much as a gorge), three beads, or from two nuggets a small blade.
     Every hammer blow hardens the copper; annealing in a fire beside the work softens it again; too many blows since the last anneal make it brittle (weaker, wears sooner).
@@ -151,6 +158,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
     Open questions 654 to 657.
   It also re-edges worn copper tools, and over-hammering makes copper brittle until it's annealed (heated to soften it again) (decided by Block).
 - **(M9)** **First copper tools (Stage 3):** hafted copper-edged axes, adzes, knives, chisels, hoes and basic picks; better scrapers and leather tools; the first metal tongs.
+  - **Built (first draft, branch `claude/project-thread-al5pth`):** the copper pick (breaks rock up to chert, faster than an antler pick; sound granite still needs fire-setting), the copper adze (hews faster than a ground stone one) and copper-jawed tongs, each cast from one 0.5 kg lot in a stone or clay mould, then hammered and hafted; the pick and adze are re-edged like the other copper tools.
   Stone and wooden hammers still do most of the work (the hammerstone for metal, wooden mallets for woodwork and driving chisels), and cold-hammering with a hammerstone hardens or shapes the copper edges.
   These are the first practical full-block tools for hard material, and bulk tools.
   Copper hoes and cutting tools mean larger plots and faster clearing.

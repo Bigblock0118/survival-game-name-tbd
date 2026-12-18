@@ -137,7 +137,22 @@ static func _pour(t, a: GameAuthority, fid: int) -> void:
 	Durability.init(am)
 	a.give_stack(1, am)
 	var r := _right_click(t, a, "axe_mould", fid)
+	t.check(not r.get("ok", false) and absf(float(cr["cu_kg"]) - kg0) < 0.0001, "with no tongs the hot crucible can't be lifted to pour (Q657)")
+	var wt := Quality.make_stack("tongs")
+	Durability.init(wt)
+	var wd0 := int(wt["dur"])
+	a.give_stack(1, wt)
+	r = _right_click(t, a, "axe_mould", fid)
 	t.check(r.get("action", "") == "pour" and absf(float(cr["cu_kg"]) - (kg0 - 0.5)) < 0.0001, "an axe mould takes one 0.5 kg lot (Q631)")
+	var wts = Inventory.get_slot(a.inventory(1), t._addr_of("tongs"))
+	var wear: Dictionary = Smelting.cfg()["pour_tongs"]["wear"]
+	t.check(wts != null and int(wts["dur"]) == wd0 - int(wear["tongs"]), "pouring chars wooden tongs (%d wear)" % (wd0 - int(wts["dur"]) if wts != null else -1))
+	var ct := Quality.make_stack("copper_tongs")
+	Durability.init(ct)
+	var cd0 := int(ct["dur"])
+	a.give_stack(1, ct)
+	t.check(Inventory.area_of(Smelting.pour_tongs(a.inventory(1))) != "" and Inventory.get_slot(a.inventory(1), Smelting.pour_tongs(a.inventory(1)))["item"] == "copper_tongs",
+		"copper-jawed tongs are used before wooden ones")
 	kg0 = float(cr["cu_kg"])
 	var km := Quality.make_stack("knife_mould")
 	km["q"] = 80.0
@@ -159,6 +174,8 @@ static func _pour(t, a: GameAuthority, fid: int) -> void:
 	t.check(not r.get("ok", false), "with no whole lot molten, there's nothing to pour")
 	var held = Inventory.get_slot(a.inventory(1), t._addr_of("knife_mould"))
 	t.check(held != null and int(held["dur"]) == d0 - 1, "a stone mould wears a little each pour")
+	var cts = Inventory.get_slot(a.inventory(1), t._addr_of("copper_tongs"))
+	t.check(cts != null and int(cts["dur"]) == cd0 - int(wear["copper_tongs"]), "copper-jawed tongs hardly wear in the heat")
 
 
 static func _lift(t, a: GameAuthority, fid: int) -> void:
