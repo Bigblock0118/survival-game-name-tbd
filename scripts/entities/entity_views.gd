@@ -42,6 +42,7 @@ var _surfaces := {}            # "key|tint|flat|tiles" -> Material, shared by bu
 var shadows := true
 var light_shadows := false   # Graphics "Firelight shadows"
 const FIRELIGHT_GROUP := "firelight"
+const RAISED_CACHE_DECK := 0.8   # how far up Block's raised cache model its platform is
 var _model_mmis := {}            # model path -> MultiMeshInstance3D (art-pack crops and items)
 var _focus := Vector3(INF, INF, INF)   # camera spot the model scatter was built around
 var _models_dirty := false
@@ -1434,6 +1435,8 @@ func _storage_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standar
 	if Storage.is_pit(e) or String(e["item"]["item"]) == "bark_box":
 		return _store_mesh(e, root, mi, mat)
 	var item: String = e["item"]["item"]
+	if not Haulers.is_hauler(e) and _pack_storage(e, root, mi):
+		return null
 	if item == "raised_cache":
 		return _raised_cache_mesh(e, root, mi, mat)
 	if Haulers.is_hauler(e):
@@ -1483,6 +1486,29 @@ func _storage_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standar
 		if bool(Storage.cdef(item).get("box", false)):
 			mat.uv1_scale = Vector3(3.0, 2.0, 1.0)   # BoxMesh lays its six faces out 3 x 2
 	return null
+
+
+## Placed storage from Block's item pack (`item.<id>` in data/textures.json),
+## at the pack's own size; a raised cache shows a bundle on its platform while
+## it holds anything. False when the container has no pack model.
+func _pack_storage(e: Dictionary, root: Node3D, mi: MeshInstance3D) -> bool:
+	var m := BlockTextures.model("item." + str(e["item"]["item"]))
+	if m.is_empty():
+		return false
+	var inst := ModelMeshes.instance(str((m["near"] as Array)[0]))
+	if inst == null:
+		return false
+	mi.mesh = null
+	root.add_child(inst)
+	if str(e["item"]["item"]) == "raised_cache" and Storage.used(e) > 0:
+		var bundle := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.3, 0.16, 0.26)
+		bundle.mesh = bm
+		bundle.position = Vector3(0, ModelMeshes.top_of(inst) * RAISED_CACHE_DECK + 0.08, 0)
+		bundle.material_override = _surf("surface.tinder", Color(0.5, 0.42, 0.3), Color(0.6, 0.52, 0.4), 6.0)
+		root.add_child(bundle)
+	return true
 
 
 ## A raised food cache: three poles lashed at the top, a woven withy
