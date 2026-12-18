@@ -106,11 +106,12 @@ static func look_at_elevation(elev: float) -> Dictionary:
 ## Everything the world's light needs at a game time (hours since the start).
 ## `night_mult` scales how bright the night is (Graphics "Night brightness").
 ## `overcast` (0-1, weather hook) dims the sun, greys the sky and thickens fog.
-static func state(total_hours: float, night_mult := 1.0, overcast := 0.0) -> Dictionary:
+## `decl_deg` is the sun's declination for the season (NAN reads the data).
+static func state(total_hours: float, night_mult := 1.0, overcast := 0.0, decl_deg := NAN) -> Dictionary:
 	var c := cfg()
 	var hour := fposmod(total_hours, 24.0)
-	var sd := sun_dir(hour)
-	var md := moon_dir(total_hours)
+	var sd := sun_dir(hour, decl_deg)
+	var md := moon_dir(total_hours, decl_deg)
 	var elev := elevation_deg(sd)
 	var look := look_at_elevation(elev)
 	var phase := moon_phase(total_hours)

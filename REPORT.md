@@ -161,6 +161,17 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 
 Asked for by Isabelle in the project thread. Animals steer round walls, steps and fences instead of freezing, and flee along the most direct reachable way (toward trees for forest animals). Prey notice you by how you move and what's between you (`AnimalSenses`): stand still and you get about twice as close, sprint and they bolt from half as far again; walls, trunks and tall grass hide you, and an animal that half-notices you stops and watches first. Deer, boar, ducks, geese and wolves come in groups (`AnimalGroups`): a herd bolts together, and a wolf pack takes turns to lunge while the rest circle, leaving when its leader is beaten off. A wound that doesn't kill bleeds (`Wounds`): the animal slows, leaves a trail of blood drops, and either clots or drops dead where it is. Smoke checks in `tests/smoke_animal_ai.gd`. Open: questions 216 to 220 in ROADMAP.
 
+## Also in this build: seasons and weather (first draft)
+
+Block's question 52: 28-day seasons of three months, with weather. Built on `claude/project-thread-obp08i`; numbers in `data/climate.json`, rules in `Calendar`, `Climate` and `Weather`.
+
+- The year runs spring, summer, autumn, winter, 28 game days each (three months of about 9 days). The game starts in early spring. Days are about 12½ hours long at the start, 16 at midsummer and 8 at midwinter.
+- Temperatures follow the year (about 7 °C at the start, 20 °C in summer, 0 °C in winter, with cold snaps and hot days) and the weather: cloud narrows the day's swing. Latitude from world generation makes the north colder (about 15 °C at its limit) and the south warmer; Tab's Surroundings names the region by latitude.
+- Weather comes from the world seed and the clock: clear, cloudy, showers and wet spells, snow below freezing, and wind. Nothing is saved, so the save version doesn't change and co-op clients see the same weather.
+- Rain soaks you slowly in the open, wind chills you (a Wind badge), rain puts out fires and torches with nothing overhead, and stops woodpiles, racks and cut grass drying. Plants and crops don't grow in winter, wild plants flower and seed in their months, cellars follow the ground's temperature through the year, and closed shelters even out the inside air (cooler on hot afternoons).
+- Rain and snow fall around the camera; a generated rain loop plays, wind gets louder in windy weather and birds go quiet in rain and winter. Tab's Surroundings panel shows the date, month, weather, sunrise and sunset; the field guide's climate page covers it.
+- Tests: the smoke test runs in a fixed climate (the first day, no weather); `tests/smoke_weather.gd` (81 checks) turns seasons on. Open questions 200 to 205.
+
 ## Also in this build: rock carvings and world clues (first draft)
 
 Block's progression aids 3 and 5, the last two of the six. Bare limestone faces at the outcrops carry drawings in ochre or pecked into the rock (a hunt, a fish trap, a fire drill, a thatched shelter); standing in front of one copies its sketch into the journal with a link to the page it hints at (`Carvings`, `WorldClues`). Chert nodules near water twinkle, stumps keep the notch and back cut they were felled with, logs show where they split, and holding part of what a building piece takes shows its outline on the ground with what is still missing (`WorldClues`, `PlaceClues`). Tests: `tests/smoke_carvings_clues.gd`.

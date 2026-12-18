@@ -182,8 +182,11 @@ static func suits(a: GameAuthority, b: Vector3i, species: String) -> float:
 	return clampf(minf(clampf(wet_fit, 0.0, 1.0), 1.0) * fert_fit, float(c.get("min_fit", 0.1)), 1.0)
 
 
-## The seasons hook (Block): crops grow all year until seasons exist.
-static func season_mult(_a: GameAuthority, _species: String) -> float:
+## The seasons hook (Block): crops grow at the season's pace (Climate,
+## data/climate.json "plants" growth; nothing grows in winter).
+static func season_mult(a: GameAuthority, _species: String) -> float:
+	if a != null and a.clock != null:
+		return Climate.growth_mult(a.clock.hours)
 	return 1.0
 
 
@@ -266,7 +269,10 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 	var grow_h := maxf(1.0, float(crop_cfg(e["species"]).get("grow_days", d.get("regrow_days", 3.0))) * 24.0)
 	var fit := suits(a, b, e["species"])
 	var g := float(e.get("g", 0.0))
-	var dg := dt / grow_h * fit * season_mult(a, e["species"])
+	# By season (Climate.growing_hours: nothing grows in winter); a crop's
+	# own season_mult is the hook for species that differ later.
+	var grow_dt := Climate.growing_hours(a.clock.hours - dt, a.clock.hours)
+	var dg := grow_dt / grow_h * fit
 	# The fit while growing counts toward the yield (up to grown).
 	var grow_part := clampf(1.0 - g, 0.0, dg)
 	e["fit_sum"] = float(e.get("fit_sum", 0.0)) + grow_part * fit

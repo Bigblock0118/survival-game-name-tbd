@@ -23,22 +23,11 @@ static func cfg(section: String) -> Dictionary:
 
 # --- climate -------------------------------------------------------------------
 
-## Early-spring air temperature (°C) at a game time. Half-cosine from the
-## coldest hour up to the warmest hour, and another one back down.
-static func air_c(hours: float) -> float:
-	var c := cfg("climate")
-	var lo := float(c["night_min_c"])
-	var hi := float(c["day_max_c"])
-	var cold := float(c["coldest_hour"])
-	var warm := float(c["warmest_hour"])
-	var rise := fposmod(warm - cold, 24.0)
-	var since_cold := fposmod(fmod(hours, 24.0) - cold, 24.0)
-	var f: float   # 0 at the coldest hour, 1 at the warmest
-	if since_cold <= rise:
-		f = (1.0 - cos(PI * since_cold / rise)) * 0.5
-	else:
-		f = (1.0 + cos(PI * (since_cold - rise) / (24.0 - rise))) * 0.5
-	return lerpf(lo, hi, f)
+## Air temperature (degrees C) at a game time: the season, the time of day
+## and the weather (Climate; world generation phase 2). `lat` is degrees
+## north of the start band (Climate.latitude_at).
+static func air_c(hours: float, lat := 0.0) -> float:
+	return Climate.air_c(hours, lat)
 
 
 # --- state -----------------------------------------------------------------------
@@ -202,7 +191,8 @@ static func _low_group_defs(v: Dictionary) -> Array:
 ## Advance one player's vitals by `dt` game hours.
 ## ctx: {"air_c", "warmth_c", "activity" (0-1), "water_depth_m" (how deep the
 ## water is where the player stands, 0 when dry), "worn" (worn clothing
-## stacks, Inventory.worn_stacks)}.
+## stacks, Inventory.worn_stacks), "rain_wet_per_hour" (rain or snow falling
+## on the player, Weather.wet_per_hour; 0 under cover)}.
 ## Returns events: {"kind": "wake"|"collapse"|"death", "text", "cause"}.
 static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	var events := []
@@ -224,7 +214,14 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 		var cap := wet_cap(depth)
 		if float(v["wet"]) < cap:
 			v["wet"] = minf(cap, float(v["wet"]) + float(we["soak_per_hour"]) * dt)
-	if depth <= 0.0 or float(v["wet"]) > wet_cap(depth):
+	# Rain and snow (Weather): slowly, up to a cap below soaked by water;
+	# while it falls on you, you don't dry.
+	var rain := float(ctx.get("rain_wet_per_hour", 0.0))
+	if rain > 0.0 and depth <= 0.0:
+		var rcap := float(GameData.climate("effects")["rain_wet_cap"])
+		if float(v["wet"]) < rcap:
+			v["wet"] = minf(rcap, float(v["wet"]) + rain * dt)
+	elif depth <= 0.0 or float(v["wet"]) > wet_cap(depth):
 		var dry := float(we["dry_base_per_hour"]) + float(we["dry_per_c_hour"]) * maxf(0.0, felt)
 		v["wet"] = maxf(0.0, float(v["wet"]) - dry * dt)
 

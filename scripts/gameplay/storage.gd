@@ -334,7 +334,6 @@ static func step(a: GameAuthority, e: Dictionary, hours: float, now_h: float) ->
 			changed = true
 	var cool := float(pit_cfg().get("pit_cool_c", 0.0)) if is_pit(e) else 0.0
 	var cellar := Cellars.share_at(a.world, Cellars.block_of(e["pos"])) if a.world != null else 0.0
-	var earth := float(Cellars.cfg()["earth_c"])
 	var slices := maxi(1, ceili(hours / Spoilage.STEP_H))
 	var dt := hours / slices
 	var before := Spoilage._tags(stacks)
@@ -343,7 +342,7 @@ static func step(a: GameAuthority, e: Dictionary, hours: float, now_h: float) ->
 		var t := now_h - hours + (i + 0.5) * dt
 		var air := Survival.air_c(t)
 		if cellar > 0.0:   # a cellar holds food near the deep ground's temperature (Cellars)
-			air = lerpf(air, earth, cellar)
+			air = lerpf(air, Cellars.earth_c(t), cellar)
 		var m := Spoilage.temp_mult(air - cool) * mult
 		for st in stacks:
 			if Spoilage.advance(st, dt, m):
