@@ -172,8 +172,8 @@
 						"{img:cold_hammering}",
 						"[b]What you can make.[/b] Lay a {item:native_copper} on a rock and choose: a {item:copper_awl} ({recipe:copper_awl}) that pierces hide like a bone awl, two {item:copper_fishhook|fishhooks} ({recipe:copper_fishhooks}) to tie on a line as a {item:copper_hook_line} ({recipe:copper_hook_line}), which catches more fish than a gorge, three {item:copper_bead|beads} ({recipe:copper_beads}), or, from two nuggets, a {item:copper_blade} ({recipe:copper_blade}).",
 						"[b]Hard, then brittle.[/b] Every blow makes copper harder. A few blows give a hard edge that holds well; too many make it brittle, and a brittle piece is weaker and wears out sooner.",
-						"[b]Annealing.[/b] Heating copper in a fire to a dull red glow makes it soft again. Work beside a burning fire and the recipes anneal the piece between hammerings; with no fire beside you, you hammer on cold, and a long piece of work such as a blade comes out brittle.",
-						"[b]Re-edging.[/b] A worn copper edge is hammered sharp again rather than knapped, and loses nothing. But each re-edging hardens it further: anneal it first, with a fire beside the work, or it will turn brittle."
+						"[b]Annealing.[/b] Right-click a copper piece or tool onto a burning fire: it is heated to a dull red glow and quenched, and comes out soft again, ready to hammer. An annealed edge is soft until you hammer it hard again.",
+						"[b]Re-edging.[/b] A worn copper edge is hammered sharp again rather than knapped, and loses nothing. But each re-edging hardens it further: anneal it in a fire first, or it will turn brittle."
 					]
 				},
 				{
@@ -676,7 +676,7 @@
 						"[b]The tuyere.[/b] A fired fireclay {item:tuyere} ({recipe:unfired_tuyere}) right-clicked onto the furnace goes through the hole in its side, so the bellows blow straight into the coals: a much fiercer blast.",
 						"[b]The shaft furnace.[/b] Stack a fired {item:furnace_shaft} ({recipe:unfired_furnace_shaft}) on a bowl furnace with a tuyere. No crucible: right-click ore or native copper straight in with the charcoal, twice what a crucible takes. The packed shaft chokes the draft, so it only reaches smelting heat while you work the bellows. The copper runs down into {item:copper_cake|copper cakes}, one lot each.",
 						"[b]Opening it.[/b] Let it cool, then press E: first the cakes come out, then the shaft lifts off, then the tuyere and the lining. Melt the cakes in a crucible to cast them.",
-						"[b]Wear.[/b] Each firing to melting heat wears the lining and the shaft a little; in time they crack and must be made again."
+						"[b]Wear and mending.[/b] Each firing to melting heat wears the lining and the shaft a little. Right-click a lump of {item:fireclay} onto the cold furnace to daub fresh clay into its cracks; left unmended, they crack apart in time."
 					]
 				}
 			]

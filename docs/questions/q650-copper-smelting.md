@@ -14,20 +14,16 @@ Raised by copper smelting and casting (M9) and cold-hammering native copper (202
 653. **What goes into the crucible (also mining's question 605):** answered by Block (2026-12-18, on a card): **malachite and native copper.**
      Malachite grains and picked ore smelt; native copper nuggets melt down too, so they can be cast as well as hammered; crushed ore must be washed into grains first.
      Built (first draft).
-654. **Annealing with no fire beside the work:** built so that a recipe's annealing step is skipped, with a warning, when no fire burns beside the workpiece, and the copper keeps hardening (a blade hammered all cold comes out brittle).
-     Options: (a) keep it: the player chooses by where they work; (b) an annealing step always needs a fire, like warming pitch; (c) annealing is a separate action (right-click the piece onto a fire) rather than a recipe step.
-     Recommended: (a).
-655. **Where the charcoal for reducing ore comes from:** built so that ore gives up its copper only while the fire around the crucible is mostly charcoal (its charcoal share at least 0.6); charcoal isn't put into the crucible itself.
-     Options: (a) keep it; (b) the charge also needs charcoal pieces in the crucible, about half the ore's weight; (c) both.
-     Recommended: (a), as it reads simply and the fire must be charcoal to get hot enough anyway.
-656. **Copper beads:** built as an ornament with no use yet.
-     Options: (a) leave them for now; (b) string them on cordage into a necklace worn in a wear slot (no effect, a mark of skill); (c) make them count toward teaching or trade in co-op.
-     Recommended: (b), later, with the equipment depth work.
+654. **Annealing with no fire beside the work:** answered by Block (2026-12-18, on a card): **(c), annealing is its own action.**
+     Right-click a copper piece or tool onto a burning fire to anneal it: it comes out soft, its hammer count cleared; recipes no longer have annealing steps.
+     Built (first draft, `ColdWork.anneal`).
+655. **Where the charcoal for reducing ore comes from:** answered by Block (2026-12-18, on a card): **(a), the fire around it.**
+     Ore gives up its copper only while the fire around the crucible is mostly charcoal; no charcoal goes into the crucible. As built.
+656. **Copper beads:** answered by Block (2026-12-18, on a card): **(b), later: strung on cordage into a necklace worn in a wear slot**, with no effect, as a mark of skill, built with the equipment depth work.
+     Not built yet; beads stay an ornament until then.
 657. **Pouring without tongs:** answered by Block (2026-12-18): **(b), pouring needs tongs; the wooden tongs work but wear fast in the heat, and copper-jawed tongs wear far less.**
      Built (first draft).
-658. **Slag:** smelting leaves no slag item (the waste is skimmed off unseen).
-     Options: (a) keep it; (b) each smelt leaves slag, a waste item that can be crushed for the last copper prills; (c) slag piles up in the crucible and must be knocked out, wearing it.
-     Recommended: (a) for now.
+658. **Slag:** answered by Block (2026-12-18, on a card): **(a), no slag item**; the waste is skimmed off unseen. As built.
 659. **Crucible size: answered by Block (2026-12-18, as question 631).**
      General tools take about 0.5 kg of copper (larger pieces may take more), a crucible holds 2.5 kg of melted copper at most, and smelting works in 0.5 kg lots so no odd unusable amount is left.
      Built: see `docs/roadmap/m8-copper-bridge.md`.

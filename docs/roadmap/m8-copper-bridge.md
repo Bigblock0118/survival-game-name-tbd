@@ -8,7 +8,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 - **M9** (moved from the status table in `ROADMAP.md`, 2026-12-18): Bellows, furnaces, crucible smelting and casting (listed in the M8 section, marked (M9)).
   First draft built on branch `claude/project-thread-al5pth` (asked for by Block, 2026-12-18): cold-hammered native copper, crucible smelting in a charcoal fire, bellows, stone and clay moulds, casting, and the first cast copper tools (flat axe, chisel, knife, hoe).
   Then (branch `claude/project-thread-al5pth`, after PR 239): the copper pick, adze and copper-jawed tongs (Block's tool order, step 3), pouring with tongs (question 657), the bowl furnace and the shaft furnace (question 690).
-  Next: slag (question 658), bronze and later metals; open questions 654 to 656, 658, 691 and 692.
+  Block answered questions 654 to 656, 658, 691 and 692 (2026-12-18): annealing is its own fire action, the pick head takes one lot, worn linings and shafts are mended with fireclay; built on the same branch.
+  Next: the bead necklace (question 656, with equipment depth), bronze and later metals.
 
 ## Plan
 
@@ -144,12 +145,15 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
   - **Furnaces (decided by Block, 2026-12-18; question 690): both, the bowl furnace first.**
     Built (first draft, `Furnace`): a fired fireclay lining (4 fireclay, 2 cut grass) set into a cold fire pit makes a bowl furnace, which runs a crucible hotter and sooner on slower-burning charcoal (copper melts in about half the time); a fired fireclay tuyere through its side makes the bellows blow far harder; each firing wears the lining.
     Built (first draft, `ShaftFurnace`): a fired fireclay shaft (8 fireclay, 4 cut grass) stacked on a bowl furnace with a tuyere takes ore and native copper straight in with the charcoal, no crucible, up to 5 kg of copper; the packed shaft reaches smelting heat only while the bellows are worked; copper runs down into copper cakes, one 0.5 kg lot each (question 631), broken out with E once cool and melted down in a crucible to cast.
-  - **Not yet:** slag (question 658).
+  - **Pick head (decided by Block, question 691):** one 0.5 kg lot, like the other tools.
+  - **Mending (decided by Block, 2026-12-18; question 692):** a worn lining or shaft is mended with fresh fireclay rather than remade: a lump right-clicked onto a cold furnace gives back 10 firings to the more worn of the two.
+  - **Slag (decided by Block, question 658):** no slag item; the waste is skimmed off unseen.
 - **Cold-hammering:** harden or shape cast copper edges with a hammerstone.
   - **Built (first draft, branch `claude/project-thread-al5pth`; `ColdWork`):** native copper nuggets hammered on a stone with a hammerstone into an awl, two fishhooks (tied on a line as a copper hook and line, which catches half again as much as a gorge), three beads, or from two nuggets a small blade.
-    Every hammer blow hardens the copper; annealing in a fire beside the work softens it again; too many blows since the last anneal make it brittle (weaker, wears sooner).
+    Every hammer blow hardens the copper; too many blows since the last anneal make it brittle (weaker, wears sooner).
+    **Annealing is its own action (decided by Block, 2026-12-18; question 654):** right-click a copper piece or tool onto a burning fire and it comes out soft, its hammer count cleared, ready to be hammered again; recipes no longer have annealing steps.
     The blows are kept on a tool, so re-edging without annealing adds up; copper is a new `metal` material with conditions native, as cast, annealed, work-hardened and brittle.
-    Open questions 654 to 657.
+    Charcoal for reducing ore comes from the fire around the crucible (decided by Block, question 655); copper beads will string into a necklace with the equipment depth work (decided by Block, question 656, not built yet); no slag item (decided by Block, question 658).
   It also re-edges worn copper tools, and over-hammering makes copper brittle until it's annealed (heated to soften it again) (decided by Block).
 - **(M9)** **First copper tools (Stage 3):** hafted copper-edged axes, adzes, knives, chisels, hoes and basic picks; better scrapers and leather tools; the first metal tongs.
   - **Built (first draft, branch `claude/project-thread-al5pth`):** the copper pick (breaks rock up to chert, faster than an antler pick; sound granite still needs fire-setting), the copper adze (hews faster than a ground stone one) and copper-jawed tongs, each cast from one 0.5 kg lot in a stone or clay mould, then hammered and hafted; the pick and adze are re-edged like the other copper tools.

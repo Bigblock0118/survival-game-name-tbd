@@ -68,6 +68,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 				return Furnace.use(a, pid, int(target["id"]), fe, addr)   # bowl furnace lining and tuyere (M9)
 			if Smelting.wants(item, fe):
 				return Smelting.use(a, pid, int(target["id"]), fe, addr)   # crucible, charge, mould or bellows (M9)
+			if ColdWork.wants_anneal(item, fe):
+				return ColdWork.anneal(a, pid, int(target["id"]), fe, addr)   # anneal copper in the fire (Q654)
 			if SapTaps.wants_pour(fe, st):
 				return SapTaps.pour_into_pot(a, pid, int(target["id"]), fe, addr)
 			if FoodLiquids.wants_melt(a, pid, item, fe):

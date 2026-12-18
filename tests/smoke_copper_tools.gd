@@ -155,6 +155,9 @@ static func _furnace(t, a: GameAuthority, site: Vector3i) -> void:
 	var fur_h := _hours_to_melt(a, fid)
 	t.check(Smelting.molten(Smelting.crucible_of(e)) and fur_h < open_h * 0.8, "the furnace melts copper sooner (%.2f h against %.2f h in the open)" % [fur_h, open_h])
 	t.check(int(e["furnace"]["st"]["dur"]) == d0 - int(Furnace.cfg()["wear"]), "a firing to melting heat wears the lining")
+	a.give(1, "fireclay", 2)
+	r = _click(t, a, "fireclay", fid)
+	t.check(not r.get("ok", false), "a hot furnace can't be mended")
 	t.tick(5000)
 	a.give(1, "leather_bellows", 1)
 	_click(t, a, "leather_bellows", fid)
@@ -169,6 +172,13 @@ static func _furnace(t, a: GameAuthority, site: Vector3i) -> void:
 	e["blast_until"] = 0.0
 	for i in 200:
 		Smelting.step(a, e, 0.05)
+	e["furnace"]["st"]["dur"] = 5
+	r = _click(t, a, "fireclay", fid)
+	t.check(r.get("action", "") == "mend_furnace" and int(e["furnace"]["st"]["dur"]) == 5 + int(Furnace.cfg()["mend_dur"]) and a.count_item(1, "fireclay") == 1,
+		"a lump of fireclay mends a worn lining (Q692) (%s)" % r.get("reason", ""))
+	e["furnace"]["st"]["dur"] = Durability.max_of(e["furnace"]["st"])
+	r = _click(t, a, "fireclay", fid)
+	t.check(not r.get("ok", false) and a.count_item(1, "fireclay") == 1, "a sound furnace needs no mending")
 	a.request_interact(1, {"kind": "entity", "id": fid})   # lifts the crucible
 	r = a.request_interact(1, {"kind": "entity", "id": fid})
 	t.check(r.get("action", "") == "take_tuyere" and a.count_item(1, "tuyere") == 1, "E on a cold furnace draws the tuyere out (%s)" % r.get("action", r.get("reason", "")))
