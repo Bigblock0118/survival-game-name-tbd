@@ -4,7 +4,7 @@ extends RefCounted
 ## `collect()` gathers what changed since the last call: entities by stable id
 ## (added, changed, removed), edited chunks (blocks and per-block data), each
 ## player's state and the shared authority state (work in progress, tall grass,
-## trails) and the clock. On a client, `apply()` writes such a delta into the
+## trails, dams' pools) and the clock. On a client, `apply()` writes such a delta into the
 ## mirror world, entity manager and ReplicaAuthority. NetSession sends them.
 ##
 ## Changes are found two ways: the entity manager's signals (immediate) and a
@@ -14,7 +14,7 @@ extends RefCounted
 
 const SWEEP_PER_COLLECT := 700
 ## Shared authority state: key -> milliseconds between checks.
-const STATE_EVERY_MS := {"work": 200, "grass": 1000, "trails": 4000, "beams": 1000, "climate": 1000}
+const STATE_EVERY_MS := {"work": 200, "grass": 1000, "trails": 4000, "beams": 1000, "climate": 1000, "dams": 1000}
 ## Player keys that change every frame or matter only on the host.
 const PLAYER_SKIP := ["pos", "yaw", "move_m", "last_swing", "last_sip"]
 
@@ -124,8 +124,28 @@ static func player_hash(p: Dictionary) -> int:
 
 ## The authority state every client mirrors, in its save form.
 func shared_state() -> Dictionary:
-	return {"work": authority.work, "grass": TallGrass.to_save(authority.grass), "trails": Trails.to_save(authority.trails), "beams": authority.beams,
-		"climate": {"weather": Climate.weather_override()}}
+	var out := {}
+	for k in STATE_EVERY_MS:
+		out[k] = shared_part(k)
+	return out
+
+
+## One key of `shared_state()`, so a check builds only the keys that are due.
+func shared_part(k: String) -> Dictionary:
+	match k:
+		"work":
+			return authority.work
+		"grass":
+			return TallGrass.to_save(authority.grass)
+		"trails":
+			return Trails.to_save(authority.trails)
+		"beams":
+			return authority.beams
+		"climate":
+			return {"weather": Climate.weather_override()}
+		"dams":
+			return Dams.to_save(authority.dams)
+	return {}
 
 
 ## Everything that changed since the last call. `sweep` also checks the next
@@ -177,13 +197,13 @@ func collect(now_ms: int, sweep := true) -> Dictionary:
 			_state_next[k] = now_ms + int(STATE_EVERY_MS[k])
 			due.append(k)
 	if not due.is_empty():
-		var st := shared_state()
 		var sv := {}
 		for k in due:
-			var h: int = (st[k] as Dictionary).hash()
+			var part := shared_part(k)
+			var h: int = part.hash()
 			if int(_state_hash.get(k, 0)) != h:
 				_state_hash[k] = h
-				sv[k] = st[k]
+				sv[k] = part
 		if not sv.is_empty():
 			out["state"] = sv
 	return out
@@ -293,6 +313,8 @@ static func apply(d: Dictionary, world: VoxelWorld, entities: EntityManager, aut
 		authority.trails = Trails.from_save(st["trails"])
 	if st.has("beams"):
 		authority.beams = (st["beams"] as Dictionary).duplicate(true)
+	if st.has("dams"):
+		Dams.mirror(authority, st["dams"])   # pools behind dams and their spills
 	if st.has("climate"):
 		Climate.set_weather_override(str((st["climate"] as Dictionary).get("weather", "")))
 	for pid in pl:
