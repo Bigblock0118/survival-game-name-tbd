@@ -62,7 +62,12 @@
 			{"below": 35.0, "name": "Dehydrated", "speed": 0.9, "craft": 0.95, "sprint": true, "fatigue": 1.3},
 			{"below": 15.0, "name": "Severely dehydrated", "speed": 0.75, "craft": 0.85, "sprint": false, "fatigue": 1.5}
 		],
-		"normal_name": "Hydrated"
+		"normal_name": "Hydrated",
+		"liquids": {
+			"_about": "What a container can hold (Liquids). A stack's 'liquid' names one of these; no key means water. 'drink' false refuses sips. Pond water and mead are water with the stack's 'unsafe' or 'brew_h' flags.",
+			"water": {"name": "water", "drink": true},
+			"mead": {"name": "honey water, fermenting into mead", "drink": true}
+		}
 	},
 
 	"nutrition": {

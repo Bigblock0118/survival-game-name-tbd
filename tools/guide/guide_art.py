@@ -221,13 +221,21 @@ def hides():
     return im
 
 
+import guide_art2  # noqa: E402  (more pictures; drawn with the helpers above)
+MORE = guide_art2.pictures(sys.modules[__name__])
+
 ALL = {"felling": felling, "smokehouse": smokehouse, "shelter_classes": shelters, "hide_work": hides}
+ALL.update(MORE)
 
 if __name__ == "__main__":
+    # guide_art.py OUT [NAME ...]: draws every picture, or only the names given.
     out = sys.argv[1]
+    only = sys.argv[2:]
     os.makedirs(out, exist_ok=True)
     ims = []
     for name, fn in ALL.items():
+        if only and name not in only:
+            continue
         im = fn()
         im.save(os.path.join(out, name + ".png"))
         ims.append(im)
