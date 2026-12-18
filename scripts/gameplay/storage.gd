@@ -113,6 +113,9 @@ static func name_of(e: Dictionary) -> String:
 static func spoil_mult(e: Dictionary) -> float:
 	if is_pit(e):
 		return float(GameData.item(e["pit"])["pit_lining"]["spoil_mult"])
+	var pickle := Pickling.jar_mult(e)
+	if pickle >= 0.0:
+		return pickle   # food under vinegar in a lidded jar (Block, question 612)
 	var st: Dictionary = e["item"]
 	var c := cdef(st["item"])
 	if bool(st.get("sealed", false)) and c.has("sealed_mult"):
@@ -431,6 +434,8 @@ static func step(a: GameAuthority, e: Dictionary, hours: float, now_h: float) ->
 		for st in stacks:
 			if Spoilage.advance(st, dt, m):
 				changed = true
+	if Pickling.soak(e, hours):
+		changed = true
 	return changed or Spoilage._tags(stacks) != before
 
 
@@ -444,4 +449,7 @@ static func describe(e: Dictionary) -> PackedStringArray:
 	var r := Raiders.describe(e)
 	if r != "":
 		out.append(r)
+	var pk := Pickling.describe(e)
+	if pk != "":
+		out.append(pk)
 	return out

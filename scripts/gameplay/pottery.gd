@@ -308,15 +308,15 @@ static func jar_for_lid(a: GameAuthority, pid: int, item_id: String, target: Dic
 	if kind == "entity":
 		var e := a.entities.get_entity(int(target["id"]))
 		if e.get("type", "") == "storage" and e.has("item") and closes(item_id, str(e["item"].get("item", ""))) \
-				and not bool(e["item"].get("sealed", false)):
+				and not e["item"].has("lid"):
 			return {"entity": e}
 		return {}
 	if kind != "":
 		return {}
 	for pair in Inventory.stacks(a.inventory(pid)):
 		var st: Dictionary = pair[1]
-		if closes(item_id, str(st.get("item", ""))) and not bool(st.get("sealed", false)):
-			return {"stack": st}
+		if closes(item_id, str(st.get("item", ""))) and not st.has("lid"):
+			return {"stack": st}   # a jar with pitched seams still takes a lid (question 611)
 	return {}
 
 
@@ -339,6 +339,7 @@ static func close_jar(a: GameAuthority, pid: int, addr: String, target: Dictiona
 		st = e["item"]
 	else:
 		st = got["stack"]
+	JarLids.on_close(st)
 	st["lid"] = Inventory.remove(a.inventory(pid), addr, 1)
 	st["sealed"] = true
 	a.inventory_changed.emit(pid)

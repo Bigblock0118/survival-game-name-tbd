@@ -237,6 +237,8 @@ static func same_kind(a: Dictionary, b: Dictionary) -> bool:
 		return false
 	if str(a.get("tint", "")) != str(b.get("tint", "")):
 		return false   # painted hides stay apart (Paint.tint)
+	if Pickling.is_pickled(a) != Pickling.is_pickled(b):
+		return false   # pickled food stays apart from fresh (Pickling)
 	return _materials_key(a) == _materials_key(b)
 
 
@@ -532,7 +534,9 @@ static func label(st: Variant) -> String:
 		s += " [%s %s]" % [Units.volume(float(st["water_l"])), Liquids.name_of(st)]
 	if Sealing.leaks(st):
 		s += " (unsealed: leaks)"
-	s += Souring.tag(st)
+	if st.has("lid"):
+		s += " (lidded)"
+	s += Souring.tag(st) + Pickling.tag(st)
 	return s
 
 
