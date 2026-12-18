@@ -59,7 +59,7 @@ const CHERT_RED := Color(1.14, 0.97, 0.9)
 
 
 static func has_model(tool_id: String) -> bool:
-	return MapModels.has_model(tool_id) or PACK.has(tool_id) or tool_id in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "wooden_hoe",
+	return MapModels.has_model(tool_id) or VesselModels.has_model(tool_id) or PACK.has(tool_id) or tool_id in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "wooden_hoe",
 		"hammerstone", "stone_hand_axe", "hafted_stone_axe", "hafted_ground_axe", "hafted_stone_adze", "stone_knife", "tongs", "fire_drill", "bow_drill",
 		"wooden_mallet", "club", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush",
 		"stone_tipped_spear", "bow", "spear_thrower", "bone_awl", "bone_needle", "pressure_flaker",
@@ -75,6 +75,13 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 		return MapModels.build(tool_id, mat)
 	var t := Node3D.new()
 	t.rotation_degrees = Vector3(-35, 0, 0)
+	if VesselModels.has_model(tool_id):
+		# The voxel water carriers, hanging from the hand by the handle or neck.
+		var v := VesselModels.build(tool_id)
+		v.position.y = -VesselModels.HOLD_AT[tool_id]
+		t.rotation_degrees = Vector3.ZERO
+		t.add_child(v)
+		return t
 	# An art-pack model (data/textures.json "held.<id>", BlockTextures.model)
 	# wins over the built one: grip at the origin, head up +Y, turned to face
 	# forward (+Z) like the built models.
@@ -83,7 +90,14 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 		var inst := ModelMeshes.instance(str((pack["near"] as Array)[0]))
 		if inst != null:
 			inst.rotation_degrees = Vector3(0, -90, 0)
+			inst.position.y = -float(pack.get("grip", 0.0))
 			t.add_child(inst)
+			if GameData.item(tool_id).has("light"):
+				# Where the flame burns (LightViews.anchor): the model's top.
+				var fa := Node3D.new()
+				fa.name = "flame_at"
+				fa.position.y = ModelMeshes.top_of(inst) * 0.97
+				inst.add_child(fa)
 			return t
 	var packed := pack_model(tool_id)
 	if packed != null:

@@ -34,6 +34,7 @@ var _focus_col := Vector2i(-99999, -99999)   # chunk column of the last scan
 var _meshed := {}                # Vector3i -> true: meshed (with or without a mesh) and current
 var _instances := {}             # Vector3i -> MeshInstance3D
 var _tris := {}                  # Vector3i -> int
+var _pieces := {}                # Vector3i -> Node3D of building pieces drawn from models (PieceModels)
 var _in_flight := {}             # Vector3i -> true
 var _pending: Array = []         # coords waiting for a worker
 var _results: Array = []
@@ -352,8 +353,9 @@ func _apply(res: Dictionary) -> void:
 		mesh_ms_samples.remove_at(0)
 	var op: Array = res["opaque"]
 	var wa: Array = res["water"]
+	_set_pieces(cc, res.get("pieces", PackedInt32Array()))
 	if op.is_empty() and wa.is_empty():
-		_set_mesh(cc, null)
+		_set_mesh(cc, null, true)
 		return
 	var mesh := ArrayMesh.new()
 	if not op.is_empty():
@@ -367,9 +369,28 @@ func _apply(res: Dictionary) -> void:
 	_tris[cc] = int(res["tris"])
 
 
-func _set_mesh(cc: Vector3i, mesh: ArrayMesh) -> void:
+## A chunk's building pieces drawn from Block's models (the mesher leaves
+## them out and lists them), replacing the chunk's old ones.
+func _set_pieces(cc: Vector3i, pieces: PackedInt32Array) -> void:
+	var old: Node3D = _pieces.get(cc)
+	if old != null:
+		old.queue_free()
+		_pieces.erase(cc)
+	var node := PieceModels.build(pieces)
+	if node == null:
+		return
+	node.position = Vector3(cc * VoxelDefs.CHUNK)
+	for c in node.get_children():
+		(c as GeometryInstance3D).visibility_range_end = view_distance
+	add_child(node)
+	_pieces[cc] = node
+
+
+func _set_mesh(cc: Vector3i, mesh: ArrayMesh, keep_pieces := false) -> void:
 	var mi: MeshInstance3D = _instances.get(cc)
 	if mesh == null:
+		if not keep_pieces:
+			_set_pieces(cc, PackedInt32Array())
 		if mi != null:
 			mi.queue_free()
 			_instances.erase(cc)
@@ -390,12 +411,18 @@ func set_view_distance(d: float) -> void:
 	_focus_col = Vector2i(-99999, -99999)   # rescan what is in range
 	for mi in _instances.values():
 		(mi as MeshInstance3D).visibility_range_end = d
+	for n in _pieces.values():
+		for c in (n as Node3D).get_children():
+			(c as GeometryInstance3D).visibility_range_end = d
 
 
 func set_shadows(on: bool) -> void:
 	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for mi in _instances.values():
 		(mi as MeshInstance3D).cast_shadow = mode
+	for n in _pieces.values():
+		for c in (n as Node3D).get_children():
+			(c as GeometryInstance3D).cast_shadow = mode
 
 
 func chunk_mesh_count() -> int:

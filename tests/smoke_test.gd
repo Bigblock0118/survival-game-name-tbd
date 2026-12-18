@@ -296,6 +296,9 @@ func _steps() -> Array:
 		["smoke_farming_art", func() -> void: load("res://tests/smoke_farming_art.gd").run(self)],
 		["smoke_fire_art", func() -> void: load("res://tests/smoke_fire_art.gd").run(self)],
 		["smoke_tree_pack", func() -> void: load("res://tests/smoke_tree_pack.gd").run(self)],
+		["smoke_pack_containers", func() -> void: load("res://tests/smoke_pack_containers.gd").run(self)],
+		["smoke_pack_items", func() -> void: load("res://tests/smoke_pack_items.gd").run(self)],
+		["smoke_piece_models", func() -> void: load("res://tests/smoke_piece_models.gd").run(self)],
 		["smoke_craft_look", func() -> void: load("res://tests/smoke_craft_look.gd").run(self)],
 		["smoke_water_look", func() -> void: load("res://tests/smoke_water_look.gd").run(self)],
 		["smoke_felling_look", func() -> void: load("res://tests/smoke_felling_look.gd").run(self)],
@@ -637,9 +640,15 @@ func _test_textures() -> void:
 		var hb: MeshInstance3D = null
 		if hn != null and hn.get_child_count() > 0:
 			hb = hn.get_child(hn.get_child_count() - 1) as MeshInstance3D
-		if hb == null or not (hb.material_override is ShaderMaterial) or hn.get_child_count() < 8:
+		# Drawn from Block's item pack (his hive model, then the bees) or,
+		# without one, built and textured.
+		var from_pack := not BlockTextures.model("item." + hv).is_empty()
+		if from_pack:
+			if hn == null or hn.get_child_count() < 8:
+				hive_bad.append(hv)
+		elif hb == null or not (hb.material_override is ShaderMaterial) or hn.get_child_count() < 8:
 			hive_bad.append(hv)
-	check(hive_bad.is_empty(), "kept log and bark hives are drawn with textures (flat: %s)" % ", ".join(hive_bad))
+	check(hive_bad.is_empty(), "kept log and bark hives are drawn from Block's pack or textured, with bees (flat: %s)" % ", ".join(hive_bad))
 	# Every species has a jointed, textured wildlife model, alive and as a carcass.
 	var no_model: Array[String] = []
 	for sp in Animals.cfg("species"):

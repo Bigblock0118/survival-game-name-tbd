@@ -43,6 +43,7 @@ var _surfaces := {}            # "key|tint|flat|tiles" -> Material, shared by bu
 var shadows := true
 var light_shadows := false   # Graphics "Firelight shadows"
 const FIRELIGHT_GROUP := "firelight"
+const RAISED_CACHE_DECK := 0.8   # how far up Block's raised cache model its platform is
 var _impostors := {}             # pack species -> {"mesh", "material"} of its far view
 var _model_mmis := {}            # model path -> MultiMeshInstance3D (art-pack crops and items)
 var _focus := Vector3(INF, INF, INF)   # camera spot the model scatter was built around
@@ -531,7 +532,14 @@ func _rebuild_models() -> void:
 			var ms := 1.0
 			if e["type"] == "plant":
 				ms = 0.92 + 0.16 * PlantGrowth.stand_hash(e, 9)
-			(models[mp] as Array).append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(ms, ms, ms)), p))
+			var b := Basis(Vector3.UP, yaw).scaled(Vector3(ms, ms, ms))
+			var at := p
+			if e["type"] == "item":
+				var md := BlockTextures.model("item." + str(e.get("item", "")))
+				if md.has("lie"):   # made standing: laid flat on the ground
+					b = b * Basis(Vector3.RIGHT, PI * 0.5)
+					at.y += float(md["lie"])
+			(models[mp] as Array).append(Transform3D(b, at))
 		# Pack trees: every one the dithered hand-over could show before the
 		# camera next moves MODEL_REFOCUS_M (the shaders pick by distance).
 		for e in entities.within_xz(_focus, TREE_MODEL_M + MODEL_REFOCUS_M, ["tree"]):
@@ -575,6 +583,8 @@ func _model_path(e: Dictionary, p: Vector3) -> String:
 			return ""
 		v = PlantGrowth.variant(e, (m["near"] as Array).size())
 	else:
+		if VesselModels.has_model(str(e.get("item", ""))):
+			return VesselModels.PATH + str(e["item"])   # built in code, one mesh
 		m = BlockTextures.model("item." + str(e.get("item", "")))
 		if m.is_empty():
 			return ""
@@ -764,6 +774,8 @@ func _model_mmi(path: String) -> MultiMeshInstance3D:
 		return _model_mmis[path]
 	var is_tree := path.contains("/trees/")
 	var mesh := _faded_tree_mesh(path) if is_tree else ModelMeshes.mesh(path)
+	if path.begins_with(VesselModels.PATH):
+		mesh = VesselModels.mesh(path.trim_prefix(VesselModels.PATH))
 	if mesh == null:
 		_model_mmis[path] = null
 		return null
@@ -1205,7 +1217,7 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 		"trap":
 			wood = _trap_mesh(e, root, mi, mat)
 		"beehive":
-			wood = _hive_mesh(e, root, mi, mat)
+			wood = null if _pack_hive(e, root, mi) else _hive_mesh(e, root, mi, mat)
 		"light":
 			_light_mesh(e, root)
 		"blood":
@@ -1419,6 +1431,15 @@ func _clamp_mesh(e: Dictionary, root: Node3D) -> void:
 func _vessel_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
 	if HotStones.is_pit_liner(str(e["stack"]["item"])):
 		return _liner_mesh(e, root, mi, mat)
+	var vid := str(e["stack"]["item"])
+	if VesselModels.has_model(vid):
+		# Block's voxel pail, trough and waterskin, holding what it holds.
+		var fill := Liquids.amount(e["stack"]) / maxf(Liquids.capacity(e["stack"]), 0.001)
+		mi.mesh = null
+		root.add_child(VesselModels.build(vid, fill, HotStones.boiling(e)))
+		return null
+	if _pack_vessel(e, root, mi):
+		return null
 	match str(GameData.item(str(e["stack"]["item"])).get("vessel_look", "")):
 		"bucket":
 			return _bucket_mesh(e, root, mi, mat)
@@ -1447,6 +1468,35 @@ func _vessel_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 		w.position.y = 0.02 + 0.22 * fill
 		root.add_child(w)
 	return _surf("bark.birch", mat.albedo_color, Color(0.85, 0.85, 0.85), 4.0)
+
+
+## A set-down vessel from Block's container pack (`item.<id>` in
+## data/textures.json "models"): the empty model, or with water in it its
+## `_full` model, whose Water_Surface is lowered to the level held (steaming
+## white when it boils). False when the item has no pack model.
+func _pack_vessel(e: Dictionary, root: Node3D, mi: MeshInstance3D) -> bool:
+	var m := BlockTextures.model("item." + str(e["stack"]["item"]))
+	if m.is_empty():
+		return false
+	var path := str((m["near"] as Array)[0])
+	var fill := Liquids.amount(e["stack"]) / maxf(Liquids.capacity(e["stack"]), 0.001)
+	var full := path.trim_suffix(".glb") + "_full.glb"
+	if fill > 0.01 and ResourceLoader.exists(full):
+		path = full
+	var inst := ModelMeshes.instance(path)
+	if inst == null:
+		return false
+	mi.mesh = null
+	root.add_child(inst)
+	var w := inst.find_child("Water_Surface", true, false) as MeshInstance3D
+	if w != null:
+		var top := w.position.y + w.get_aabb().get_center().y
+		w.position.y -= top * 0.8 * (1.0 - clampf(fill, 0.0, 1.0))   # empty would be near the floor
+		if HotStones.boiling(e):
+			var wm := StandardMaterial3D.new()
+			wm.albedo_color = Color(0.85, 0.88, 0.9)
+			w.material_override = wm
+	return true
 
 
 ## The water surface in a set-down vessel, `fill` of the way from y0 to y1
@@ -1603,6 +1653,8 @@ func _storage_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standar
 		root.add_child(RackModels.build(e))
 		mi.mesh = null
 		return null
+	if not Haulers.is_hauler(e) and _pack_storage(e, root, mi):
+		return null
 	if item == "raised_cache":
 		return _raised_cache_mesh(e, root, mi, mat)
 	if Haulers.is_hauler(e):
@@ -1656,6 +1708,29 @@ func _storage_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standar
 		if bool(Storage.cdef(item).get("box", false)):
 			mat.uv1_scale = Vector3(3.0, 2.0, 1.0)   # BoxMesh lays its six faces out 3 x 2
 	return null
+
+
+## Placed storage from Block's item pack (`item.<id>` in data/textures.json),
+## at the pack's own size; a raised cache shows a bundle on its platform while
+## it holds anything. False when the container has no pack model.
+func _pack_storage(e: Dictionary, root: Node3D, mi: MeshInstance3D) -> bool:
+	var m := BlockTextures.model("item." + str(e["item"]["item"]))
+	if m.is_empty():
+		return false
+	var inst := ModelMeshes.instance(str((m["near"] as Array)[0]))
+	if inst == null:
+		return false
+	mi.mesh = null
+	root.add_child(inst)
+	if str(e["item"]["item"]) == "raised_cache" and Storage.used(e) > 0:
+		var bundle := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.3, 0.16, 0.26)
+		bundle.mesh = bm
+		bundle.position = Vector3(0, ModelMeshes.top_of(inst) * RAISED_CACHE_DECK + 0.08, 0)
+		bundle.material_override = _surf("surface.tinder", Color(0.5, 0.42, 0.3), Color(0.6, 0.52, 0.4), 6.0)
+		root.add_child(bundle)
+	return true
 
 
 ## A raised food cache: three poles lashed at the top, a woven withy
@@ -1898,11 +1973,6 @@ func _mortar_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 	return _surf("surface.stone", mat.albedo_color, STONE_TINT, 3.0)
 
 
-## A kept hive standing upright. The log hive is a hollowed length of raw
-## timber in its own bark; the bark hive a roll of birch bark with an
-## overlapping seam. Both carry a birch-bark lid lashed down with spruce root
-## and a dark entrance at the foot; an occupied hive has bees about the door
-## and a honey-stained entrance.
 ## A compost bin (Compost, Q128): a ring of stakes woven round with withies,
 ## open at the top, with a dark heap inside that rises as it fills and goes
 ## crumbly brown once it has rotted.
@@ -1958,6 +2028,40 @@ func _compost_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standar
 	return weave
 
 
+## A kept hive from Block's item pack (`item.<id>` in data/textures.json),
+## with a few bees at its entrance while a colony lives in it. False when the
+## hive has no pack model (then _hive_mesh builds it).
+func _pack_hive(e: Dictionary, root: Node3D, mi: MeshInstance3D) -> bool:
+	var m := BlockTextures.model("item." + str(e["stack"]["item"]))
+	if m.is_empty():
+		return false
+	var inst := ModelMeshes.instance(str((m["near"] as Array)[0]))
+	if inst == null:
+		return false
+	mi.mesh = null
+	root.add_child(inst)
+	if bool(e.get("bees", false)):
+		var bee_mat := StandardMaterial3D.new()
+		bee_mat.albedo_color = Color(0.2, 0.15, 0.06)
+		var bee_mesh := BoxMesh.new()
+		bee_mesh.size = Vector3(0.009, 0.007, 0.014)
+		for i in 6:
+			var bee := MeshInstance3D.new()
+			bee.mesh = bee_mesh
+			bee.material_override = bee_mat
+			var ang := -0.9 + 0.36 * i
+			var rr := 0.3 + 0.03 * (i % 3)
+			bee.position = Vector3(sin(ang) * rr, 0.06 + 0.035 * ((i * 7) % 4), cos(ang) * rr)
+			bee.rotation.y = ang * 2.0
+			root.add_child(bee)
+	return true
+
+
+## A kept hive standing upright. The log hive is a hollowed length of raw
+## timber in its own bark; the bark hive a roll of birch bark with an
+## overlapping seam. Both carry a birch-bark lid lashed down with spruce root
+## and a dark entrance at the foot; an occupied hive has bees about the door
+## and a honey-stained entrance.
 func _hive_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
 	var st: Dictionary = e["stack"]
 	if str(GameData.item(str(st["item"])).get("beehive", {}).get("look", "")) == "tube":
