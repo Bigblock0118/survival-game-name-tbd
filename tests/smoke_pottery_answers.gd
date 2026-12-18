@@ -69,10 +69,10 @@ static func _batch(t, a: GameAuthority) -> void:
 		"the clay tube hive is a hive that holds more combs than bark")
 	t.check(WaterContainers.holds_water("water_jar") and WaterContainers.capacity("water_jar") > WaterContainers.capacity("clay_pot"),
 		"the clay water jar holds water, more than a pot")
-	# Q447: whorl and loom weight recipes wait for spinning and weaving.
-	t.check(GameData.recipe("unfired_whorl").is_empty() and GameData.recipe("unfired_loom_weight").is_empty()
+	# Q447: whorl and loom weight recipes came back with spinning and weaving (Q332).
+	t.check(not GameData.recipe("unfired_whorl").is_empty() and not GameData.recipe("unfired_loom_weight").is_empty()
 		and str(Pottery.gdef("unfired_whorl").get("fires_into", "")) == "spindle_whorl" and str(Pottery.gdef("unfired_loom_weight").get("fires_into", "")) == "loom_weight",
-		"spindle whorl and loom weight recipes are held (the items stay)")
+		"spindle whorl and loom weight recipes are back now spinning and weaving exist")
 
 
 ## Q240: the light burnish on finishing, and the timed one on leather-hard clay.

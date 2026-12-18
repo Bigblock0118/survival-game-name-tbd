@@ -59,14 +59,21 @@ static func temp_mult(c: float) -> float:
 
 
 ## Is the sun out on things left in the open? With seasons, between sunrise
-## and sunset (Calendar) under a sky that isn't overcast (Weather); a fixed
+## and sunset (Calendar) under a sky that isn't overcast (Weather), at a
+## place (`sky_place` or `Weather.place`; none = the start band); a fixed
 ## climate (tests) keeps the hours from before seasons.
-static func daylight(hours: float) -> bool:
+static func daylight(hours: float, where: Dictionary = {}) -> bool:
 	if not Climate.is_fixed():
-		return Calendar.is_day(hours) and float(Weather.at(hours)["cloud"]) < 0.6
+		return Calendar.is_day(hours, float(where.get("lat", 0.0))) and float(Weather.at(hours, where)["cloud"]) < 0.6
 	var s := cfg()
 	var h := fposmod(hours, 24.0)
 	return h >= float(s["sun_from_hour"]) and h < float(s["sun_to_hour"])
+
+
+## A cheap place for `daylight` (no ground lookups): where the fronts and
+## shower bands are, and the latitude (day length, wetness). Hills are left out.
+static func sky_place(pos: Vector3, lat: float) -> Dictionary:
+	return {"x": pos.x, "z": pos.z, "lat": lat}
 
 
 ## Advance one stack (and anything inside it) by `hours` at rate `mult`.
@@ -126,9 +133,10 @@ static func step_players(a: GameAuthority, hours: float, now_h: float) -> void:
 			continue
 		var before := _tags(food)
 		var warm := PlayerSurvival.warmth_c(a, pid)
+		var lat := Climate.latitude_at(a.world, a.players[pid]["pos"])   # the air where the carrier is
 		var rotted := false
 		for i in slices:
-			var m := temp_mult(Survival.air_c(now_h - hours + (i + 0.5) * dt) + warm)
+			var m := temp_mult(Survival.air_c(now_h - hours + (i + 0.5) * dt, lat) + warm)
 			for st in food:
 				if advance(st, dt, m):
 					rotted = true
@@ -152,12 +160,14 @@ static func step_item(a: GameAuthority, e: Dictionary, hours: float, now_h: floa
 		warm = maxf(warm, Fires.warmth_at(f, pos))
 	var open_sky := a.world == null or a.world.ground_height_at(pos.x, pos.z, 64.0) <= pos.y + 0.3
 	var sun := float(cfg()["sun_mult"])
+	var lat := Climate.latitude_at(a.world, pos)   # the air and sun where it lies
+	var where := sky_place(pos, lat) if open_sky else {}
 	var before := is_spoiling(e)
 	var rotted := false
 	for i in slices:
 		var t := now_h - hours + (i + 0.5) * dt
-		var m := temp_mult(Survival.air_c(t) + warm)
-		if open_sky and daylight(t):
+		var m := temp_mult(Survival.air_c(t, lat) + warm)
+		if open_sky and daylight(t, where):
 			m *= sun
 		if advance(e, dt, m):
 			rotted = true
@@ -232,6 +242,7 @@ static func step_entries(a: GameAuthority, entries: Array, pos: Vector3, hours: 
 		warm = Fires.warmth_at(own_fire, pos)
 	for f in a.entities.near(pos, float(Fires.cfg()["radius_m"]), "fire"):
 		warm = maxf(warm, Fires.warmth_at(f, pos))
+	var lat := Climate.latitude_at(a.world, pos)
 	var slices := maxi(1, ceili(hours / STEP_H))
 	var dt := hours / slices
 	for en in entries:
@@ -240,7 +251,7 @@ static func step_entries(a: GameAuthority, entries: Array, pos: Vector3, hours: 
 		var st := {"item": en["item"], "spoil": float(en.get("spoil", 0.0))}
 		var rotted := false
 		for i in slices:
-			if advance(st, dt, temp_mult(Survival.air_c(now_h - hours + (i + 0.5) * dt) + warm)):
+			if advance(st, dt, temp_mult(Survival.air_c(now_h - hours + (i + 0.5) * dt, lat) + warm)):
 				rotted = true
 				break
 		if rotted:

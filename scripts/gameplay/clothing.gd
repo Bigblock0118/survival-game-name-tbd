@@ -34,9 +34,29 @@ static func slot_of(item_id: String) -> String:
 	return str(GameData.item(item_id).get("wear", ""))
 
 
+## A worn stack's clothing numbers, with its main part's material applied
+## ("by_material": {material: {"comfort_mult", "wet_keep", "rain_shed"}}: cloth
+## garments are warmer and stay warm wet in wool, question 332).
+static func numbers(st: Dictionary) -> Dictionary:
+	var d: Dictionary = GameData.item(st.get("item", "")).get("clothing", {})
+	if not d.has("by_material"):
+		return d
+	var parts: Array = (st.get("state", {}) as Dictionary).get("parts", [])
+	var mat := "" if parts.is_empty() else str(parts[0].get("material", ""))
+	var over: Dictionary = (d["by_material"] as Dictionary).get(mat, {})
+	if over.is_empty():
+		return d
+	var out := d.duplicate()
+	out["comfort_c"] = float(d.get("comfort_c", 0.0)) * float(over.get("comfort_mult", 1.0))
+	for k in ["wet_keep", "rain_shed"]:
+		if over.has(k):
+			out[k] = float(over[k])
+	return out
+
+
 ## Degrees of warmth one worn stack gives (>= 0), with wetness 0-100.
 static func warmth(st: Dictionary, wet: float) -> float:
-	var d: Dictionary = GameData.item(st.get("item", "")).get("clothing", {})
+	var d: Dictionary = numbers(st)
 	if d.is_empty():
 		return 0.0
 	var c := float(d.get("comfort_c", 0.0))
@@ -212,6 +232,9 @@ static func treatable(st: Variant) -> bool:
 	var d := GameData.item(st["item"])
 	if (d["clothing"] as Dictionary).has("rain_shed"):
 		return false
+	var parts: Array = d.get("parts", [])
+	if not parts.is_empty() and str(parts[0].get("role", "")) == "yarn":
+		return false   # woven cloth: fat is for fur and leather
 	return not d.has("starting") and float(d["clothing"].get("wet_keep", 1.0)) < TREATED_KEEP and not bool(st.get("treated", false))
 
 
