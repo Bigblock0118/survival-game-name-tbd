@@ -77,7 +77,7 @@ const MODELS := {
 	"belt": ["belt", "cord_belt", "leather_belt"],
 	"shirt": ["rough_fibre_tunic", "leather_tunic"],
 	"pants": ["rough_fibre_leggings", "leather_leggings"],
-	"jacket": ["fur_cloak"],
+	"jacket": ["fur_cloak", "grass_rain_cape", "bark_rain_cape"],
 	"shoes": ["rough_fibre_wraps", "foot_wraps", "moccasins"],
 	"gloves": ["fur_mitts"],
 	"hat": ["fur_hat"],
@@ -145,6 +145,8 @@ static func build(worn: Dictionary, mat: Callable = Callable(), body := "male") 
 			"jacket":
 				if id == "fur_cloak":
 					_fur_cloak(torso, mat, fur_look(str(mats.get(slot, "")), FUR_WOLF))
+				elif id == "grass_rain_cape" or id == "bark_rain_cape":
+					_rain_cape(torso, mat, id == "bark_rain_cape")
 			"shoes":
 				if id == "foot_wraps":
 					_fur_foot_wraps(hips, mat, fur_look(str(mats.get(slot, "")), FUR_HARE))
@@ -637,6 +639,65 @@ static func _fur_cloak(torso: Node3D, mat: Callable, look: Array = FUR_WOLF) -> 
 	var fz := 0.195
 	_box(cloak, Vector3(0, 0.43, fz), Vector3(0.12, 0.016, 0.014), thong)
 	_box(cloak, Vector3(0, 0.425, fz + 0.012), Vector3(0.075, 0.02, 0.02), mat.call(BONE)).name = "toggle"
+
+
+## Rain cape (Block, question 204; look after Block's improved rain cape
+## reference): three flared tiers from the shoulders to the knees, each
+## hanging over the one below, with a stand-up collar and a knotted cord tie
+## at the throat. The grass cape is shaggy, straw hanging from every hem; the
+## bark cape is in sheets with brown cut edges and root stitches. Sized over
+## the restyled torso like the fur cloak.
+static func _rain_cape(torso: Node3D, mat: Callable, bark: bool) -> void:
+	var look: Array = BIRCH if bark else GRASS
+	var m: Material = mat.call(look)
+	var cape := _pivot(torso, "cloak", Vector3.ZERO)
+	var shell: Array = []
+	var hang: Array = []
+	var edge: Array = []
+	var t := 0.04
+	for i in 3:
+		var top := 0.5 - float(i) * 0.27
+		var h := 0.36
+		var w := 0.56 + float(i) * 0.07
+		var d := 0.42 + float(i) * 0.05
+		var y := top - h * 0.5
+		var bot := top - h
+		shell.append([Vector3(0, y, -d * 0.5 + t * 0.5), Vector3(w, h, t)])                       # back
+		for sx: float in [-1.0, 1.0]:
+			shell.append([Vector3(sx * (w * 0.5 - t * 0.5), y, 0), Vector3(t, h, d)])               # sides
+			shell.append([Vector3(sx * (w * 0.25 + 0.012), y, d * 0.5 - t * 0.5), Vector3(w * 0.5 - 0.024, h, t)])   # front, open down the middle
+		if bark:
+			# brown cut edges along the hem, and root stitches below the top
+			for z: float in [-d * 0.5, d * 0.5]:
+				edge.append([Vector3(0, bot + 0.012, z + signf(z) * 0.004), Vector3(w + 0.008, 0.024, t + 0.004)])
+			for sx: float in [-1.0, 1.0]:
+				edge.append([Vector3(sx * (w * 0.5 + 0.002), bot + 0.012, 0), Vector3(t + 0.006, 0.024, d)])
+				for k in 2:
+					var sxk := sx * (0.08 + float(k) * 0.14)
+					edge.append([Vector3(sxk, top - 0.05, d * 0.5 + 0.004), Vector3(0.03, 0.03, 0.008)])
+					edge.append([Vector3(sxk, top - 0.05, -d * 0.5 - 0.004), Vector3(0.03, 0.03, 0.008)])
+		else:
+			_tuft_ring(hang, Vector3(0, bot + 0.02, 0), w * 0.5 + 0.005, d * 0.5 + 0.005, 0.05, 0.11, 50 + i * 7, 0.035, 0.022)
+	# Over the shoulders and the collar standing up round the neck.
+	shell.append([Vector3(0, 0.5, -0.01), Vector3(0.56, 0.06, 0.42)])
+	for sx: float in [-1.0, 1.0]:
+		shell.append([Vector3(sx * 0.125, 0.58, 0), Vector3(0.03, 0.1, 0.28)])
+		shell.append([Vector3(sx * 0.075, 0.58, 0.125), Vector3(0.1, 0.1, 0.03)])
+	shell.append([Vector3(0, 0.58, -0.125), Vector3(0.28, 0.1, 0.03)])
+	_merged(cape, "cape", shell, m)
+	if not hang.is_empty():
+		_merged(cape, "straw", hang, m)
+	if not edge.is_empty():
+		_merged(cape, "edges", edge, mat.call(HIDE_DARK))
+	# The tie: two loops and two hanging ends with knots, in cord.
+	var cord: Material = mat.call(CORD)
+	var fz := 0.225
+	_box(cape, Vector3(-0.035, 0.49, fz), Vector3(0.05, 0.03, 0.014), cord)
+	_box(cape, Vector3(0.035, 0.49, fz), Vector3(0.05, 0.03, 0.014), cord)
+	_box(cape, Vector3(0, 0.49, fz + 0.004), Vector3(0.02, 0.024, 0.02), cord).name = "knot"
+	for sx: float in [-1.0, 1.0]:
+		_box(cape, Vector3(sx * 0.014, 0.43 - (0.01 if sx > 0 else 0.0), fz), Vector3(0.012, 0.1, 0.012), cord)
+		_box(cape, Vector3(sx * 0.016, 0.375 - (0.01 if sx > 0 else 0.0), fz), Vector3(0.024, 0.022, 0.022), cord)
 
 
 ## Foot wraps: fur bundled round each foot, bound with a leather band and
