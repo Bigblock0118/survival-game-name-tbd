@@ -84,7 +84,7 @@
 	"_tall_grass_about": "Tall grass grows on top of every exposed grass block, except a seeded share of bare turf (density = the share of grass blocks that carry it). E on the block pulls it by hand: a full stand gives 'yield' cut grass. A stand you pulled grows back over 'regrow_hours' of game time; it can be gathered again once it is at least 'min_growth' grown, giving yield x growth (rounded down, at least 1). height_m is how tall a full stand is drawn.",
 	"_tall_grass_look_about": "Look and spread (asked for by Block, first draft; made patchier and more random by Block, 2026-12-18): grass grows in swaths patch_m wide whose share of grass swings by up to patchiness around density, with small clumps and gaps fine_m wide inside them swinging it by up to fine_swing more (clamped to 0.03-0.98), so some ground is thick, some carries lone tufts on single blocks and some is near bare. models are the clump shapes (TallGrassView), each in its own patches; the last is short turf, which grows where the grass is thin. height is a model's height as a share of height_m; seeds: whether full stands of it can carry seed heads, which seeding_share of stands do, in patches.",
 	"tall_grass": {
-		"density": 0.6,
+		"density": 0.75,
 		"patch_m": 22.0,
 		"patchiness": 0.8,
 		"fine_m": 6.0,

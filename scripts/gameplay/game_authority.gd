@@ -924,6 +924,12 @@ func request_hitch(pid: int) -> Dictionary:
 	return Haulers.toggle(self, pid)
 
 
+## Cut the log lashed onto the open travois or sledge loose beside it
+## (Haulers; Kyle, question 402).
+func request_cut_loose(pid: int) -> Dictionary:
+	return Haulers.cut_loose(self, pid)
+
+
 ## Pick the open storage back up (with its contents if it is small enough).
 func request_store_take_up(pid: int) -> Dictionary:
 	var r := Storage.take_up(self, pid)

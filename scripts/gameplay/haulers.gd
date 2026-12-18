@@ -18,8 +18,9 @@ extends RefCounted
 ## cordage; at most the hauler's `log_max_m` long). The log entity is kept on
 ## the hauler under "log" (its species, condition, length, radius and work)
 ## and weighs by its volume and its wood's density (`log_kg`, heavier green).
-## Right-click cordage onto the hauler again to cut it loose: the log lies
-## down beside it. Full blocks stay off haulers.
+## Press "Cut loose" in the hauler's open panel (`cut_loose`; Kyle, question
+## 402) or right-click cordage onto the hauler again to cut it loose: the log
+## lies down beside it. Full blocks stay off haulers.
 
 const SEND_EVERY_M := 1.0
 
@@ -178,8 +179,19 @@ static func lash(a: GameAuthority, pid: int, addr: String, target: Dictionary) -
 	a.entities.remove(id)
 	h["log"] = lg
 	a.entities.changed(int(h["id"]))
-	a.feedback.emit(pid, "You lash the log on (%s). Right-click it with cordage again to cut it loose." % Units.mass(log_kg(lg)))
+	a.feedback.emit(pid, "You lash the log on (%s). Press \"Cut loose\" in its panel, or right-click it with cordage again, to cut it loose." % Units.mass(log_kg(lg)))
 	return {"ok": true, "action": "lash", "id": int(h["id"])}
+
+
+## The "Cut loose" button (Kyle, question 402): cut the log off the open
+## travois or sledge.
+static func cut_loose(a: GameAuthority, pid: int) -> Dictionary:
+	var e := Storage.open_entity(a, pid)
+	if e.is_empty() or not is_hauler(e):
+		return a._fail(pid, "Open a travois or sledge first (E on it).")
+	if not e.has("log"):
+		return a._fail(pid, "There's no log lashed on it.")
+	return _unlash(a, pid, int(e["id"]), e)
 
 
 static func _unlash(a: GameAuthority, pid: int, hid: int, h: Dictionary) -> Dictionary:
