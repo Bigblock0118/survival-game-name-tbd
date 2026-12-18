@@ -119,6 +119,9 @@ func _start_world() -> void:
 	var paint_views := PaintViews.new()
 	paint_views.setup(world)
 	_pausable(paint_views)
+	var sap_views := SapViews.new()   # spouts and hung containers on tapped birches
+	sap_views.setup(authority, player)
+	_pausable(sap_views)
 	var grass_view := TallGrassView.new()
 	grass_view.setup(world, authority, player)
 	_pausable(grass_view)
@@ -728,7 +731,14 @@ func _target_info() -> Array:
 						acts.append(["Hold LMB", "No resin left (it weeps more in a couple of days)", false])
 					else:
 						acts.append(["Hold LMB", "Scrape resin (%d left)" % rl, true])
-				if Bees.has_hive(e):
+				var held_st = Inventory.held(authority.inventory(local_pid))
+				var sap: Array = SapTaps.actions(authority, local_pid, e, "" if held_st == null else str(held_st["item"]))
+				if str(sap[1]) != "":
+					info += "  " + str(sap[1])
+				acts.append_array(sap[0])
+				if SapTaps.tapped(e):
+					pass   # E is taken by the tap (SapTaps.actions)
+				elif Bees.has_hive(e):
 					var bc := Bees.combs(authority, e)
 					info += "  Wild bees in a hollow (%s)." % ("smoked calm" if Bees.smoked(authority, e) else "right-click a smouldering ember to smoke them")
 					acts.append(["E", "Take a honeycomb (%d)" % bc if bc > 0 else "No comb to spare yet", bc > 0])
@@ -1150,6 +1160,9 @@ func _rmb_action(t: Dictionary) -> Array:
 		return ["RMB", "Start a woodpile here (wood dries only in a woodpile)", t.get("kind", "") == "voxel"]
 	if Fires.is_tinder(item):
 		return ["RMB", "Lay the tinder here to start a fire", t.get("kind", "") == "voxel"]
+	if Remedies.is_remedy(item) and not Survival.is_food(item) and Remedies.wants(authority.vitals(local_pid), item):
+		var rwhy := Remedies.refusal(authority.vitals(local_pid), item)
+		return ["RMB", "Use the %s" % name if rwhy == "" else rwhy, rwhy == ""]
 	if Survival.is_food(item):
 		var why := Survival.refuse_eat(authority.vitals(local_pid), item)
 		return ["RMB", "Eat the %s (%d kcal)" % [name, int(Survival.food_of(item).get("kcal", 0))] if why == "" else why, why == ""]

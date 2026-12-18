@@ -49,6 +49,8 @@ static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 		return true
 	if Paint.wants(a, item, target):
 		return true
+	if SapTaps.wants(a, item, target):
+		return true
 	if Sealing.is_pitch(item) and Sealing.wants(a, pid, target):
 		return true
 	if Smokehouses.wants_hang(a, item, target) or Lights.wants(a, item, target) or Clothing.wants_treat(a.inventory(pid), item, target):
@@ -65,9 +67,11 @@ static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 		or Roofs.is_cover_item(item) or not GameData.recipes_for_input(item).is_empty()
 
 
-## Right-clicking food: eat it, unless it goes somewhere (into storage, onto
+## Right-clicking food or a healing remedy (Remedies): use it, unless it goes somewhere (into storage, onto
 ## a fire or rack, into a mortar or tub, a light or fur treatment, mead).
 static func eats(a: GameAuthority, pid: int, item: String, target: Dictionary) -> bool:
+	if Remedies.is_remedy(item) and not Survival.is_food(item):
+		return not target_takes(a, target) and Remedies.wants(a.vitals(pid), item)   # used like food
 	if not Survival.is_food(item) or target_takes(a, target):
 		return false
 	if Lights.wants(a, item, target) or Clothing.wants_treat(a.inventory(pid), item, target) or Farming.wants(a, item, target):

@@ -702,6 +702,13 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 	var sc: Dictionary = items.get("spruce_resin", {}).get("scrape", {})
 	if int(sc.get("per_tree", 0)) < 1 or int(sc.get("swings", 0)) < 1 or float(sc.get("regrow_hours", 0.0)) <= 0.0:
 		errors.append("items.json spruce_resin: scrape needs per_tree, swings and regrow_hours above 0")
+	var tp: Dictionary = items.get("sap_spout", {}).get("tap", {})
+	if not TreeLogic.SPECIES.has(tp.get("species", "")) or float(tp.get("flow_l_per_hour", 0.0)) <= 0.0 \
+			or float(tp.get("run_hours", 0.0)) <= 0.0 or float(tp.get("bore_seconds", 0.0)) <= 0.0 or not tp.get("bore_with", []) is Array:
+		errors.append("items.json sap_spout: tap needs a tree species, and flow_l_per_hour, run_hours and bore_seconds above 0")
+	var fs: Dictionary = items.get("birch_syrup", {}).get("from_sap", {})
+	if float(fs.get("sap_l", 0.0)) <= 0.0 or float(fs.get("portion_l", 0.0)) <= 0.0:
+		errors.append("items.json birch_syrup: from_sap needs sap_l and portion_l above 0")
 	var fg: Dictionary = items.get("horse_hoof_fungus", {}).get("fungus", {})
 	if not TreeLogic.SPECIES.has(fg.get("species", "")) or int(fg.get("per_host", 0)) < 1 \
 			or float(fg.get("chance_log", -1.0)) < 0.0 or float(fg.get("chance_tree", -1.0)) < 0.0:

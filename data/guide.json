@@ -438,8 +438,19 @@
 						"Warmth speeds spoiling up and cold slows it: at {c:20} food spoils about twice as fast as at {c:10}, at {c:0} it almost stops. A fire nearby counts as warmth, and food left lying in the open spoils faster in daylight. Raw fish and greens keep a day or two, roots about a week, leached acorn meal about a month.",
 						"Food of about the same freshness stacks on its own. Very different stacks stay apart, but you can still drag one onto the other: they average.",
 						"[b]Eating spoiling food unboiled[/b] gives less food, leaves you hungrier and lowers your health: the further gone, the worse. [b]Boiling[/b] it ({entry:fire|fire}) makes it safe again, at lower quality: it gives only part of its food value. Roasting doesn't save it.",
-						"[b]Health[/b] (top left) runs from 100 down to 0, and at 0 you die. It recovers slowly while you are fed, watered, warm and rested. Spoiled or raw risky food, bad water, smoke, bee stings and animal attacks hurt it.",
+						"[b]Health[/b] (top left) runs from 100 down to 0, and at 0 you die. It recovers slowly while you are fed, watered, warm and rested. Spoiled or raw risky food, bad water, smoke, bee stings and animal attacks hurt it. {entry:remedies|Remedies} bring it back faster.",
 						"Food keeps far longer dried, smoked or in good {entry:storage|storage}, and much longer in a {entry:cellars|cellar}."
+					]
+				},
+				{
+					"id": "remedies",
+					"title": "Healing remedies",
+					"text": [
+						"Health comes back slowly on its own while you are fed, watered, warm and rested. [b]Remedies[/b] bring it back much faster, wherever you are. Right-click one on the hotbar to use it; the HUD shows [b]Mending[/b] while it works.",
+						"[b]Yarrow[/b] grows on open meadow: feathery leaves under flat white flower heads. Press E on a patch for {item:yarrow_leaves|yarrow leaves} and chew them into a poultice. [b]Broadleaf plantain[/b] grows low on damp grass near the water, a rosette of broad ribbed leaves with thin brown spikes; its {item:plantain_leaves|leaves} are crushed and laid on sores the same way. Leaves work in a moment but give back only a little.",
+						"A {recipe:moss_dressing|moss dressing} is a pad of {item:sphagnum|sphagnum moss} from the marsh round the ponds, tied up with cord: it takes half a minute or so to work and gives far more back. A {recipe:resin_salve|resin salve}, spruce resin warmed by a fire with fat, gives the most, over about a minute. Better-made dressings and salves work a little better, and only so much mending can be waiting at once.",
+						"[b]Willow bark[/b] comes off with the withies when you cut a willow at the water's edge. Chewing a strip eases the aches: for some hours being Unwell or Sick no longer slows you or spoils your work (the HUD shows [b]Aches eased[/b]). Boiled in a pot or tub of water ({entry:boiling|boiling}), the bark makes [b]willow bark tea[/b]: drunk, it eases the aches twice as long and quenches thirst a little. Neither heals anything, and neither can help someone gravely ill.",
+						"{item:charcoal_powder|Charcoal powder}, ground in a mortar from the charcoal in a cold fire pit, settles an upset stomach from bad pond water: right-click it while your stomach is turned and it soon passes. {item:propolis|Propolis} from wild bees still helps at once."
 					]
 				},
 				{
@@ -594,6 +605,15 @@
 						"Set up a {item:drying_rack} and right-click food onto it. Raw fish, meat, cattail roots and nettle tops dry into food that keeps far longer; faster in sun and beside a fire.",
 						"Right beside a burning or glowing fire, fish and meat smoke instead: quicker, and they keep longer still. Hardwood smoke (oak, birch) is better than resinous pine or spruce. Green grass laid on a burning fire makes a smudge that smokes faster.",
 						"A {entry:smokehouses|smokehouse} smokes food on racks and hanging cords faster still. Racks also dry birch bark, hides and wet clothes."
+					]
+				},
+				{
+					"id": "birch_sap",
+					"title": "Birch sap and syrup",
+					"text": [
+						"In early spring a birch's sap rises. Carve a {item:sap_spout} from a stick, carry an awl, sharp flake or knife to bore the bark, and right-click the spout onto a standing birch. Then right-click an empty container onto the tapped tree to hang it under the spout.",
+						"Sap drips in slowly, a few litres a day, until the bore heals over after about two weeks. Press E on the tree to take the container down, and E again to pull the spout out to use on another tree. Felling a tapped birch spills what hangs on it.",
+						"Birch sap is a faintly sweet drink. Boiled down it becomes {item:birch_syrup}: about a hundredth of the sap is left, so it takes a lot. Set a pot of sap on a fire (see {entry:boiling|boiling}) and keep pouring more sap in as it boils away; once only syrup is left, press E on the fire to take it out. A tub of sap can be boiled down with hot stones too, though it takes very many."
 					]
 				},
 				{
@@ -818,6 +838,7 @@
 		"storage_jar": "Pit-fire an {item:unfired_jar}: see {entry:pottery|pottery}.",
 		"potsherd": "A pot that cracks in the firing comes out as potsherds: see {entry:pottery|pottery}.",
 		"grog": "Grind {item:potsherd|potsherds} in a {item:mortar_stone|mortar}. The best temper for pottery.",
+		"birch_syrup": "Boil birch sap down in a pot or tub: see {entry:birch_sap|birch sap and syrup}.",
 		"propolis": "Bees seal their hive with this resin. Each honeycomb you take comes with a lump. Chew it (eat it) to help your health recover, or work it into seams like pitch to seal a container.",
 		"crayfish_cooked": "Cook {item:crayfish_raw} on a {entry:fire|fire}.",
 		"crayfish_boiled": "Boil {item:crayfish_raw} in a bark pot (see {entry:boiling|boiling}).",
@@ -851,6 +872,10 @@
 		"stick": "Fallen under trees: look around the trunks. Felling a tree drops more from its crown. Deadwood is sound; punky (half-rotten) sticks score lower.",
 		"hammerstone": "Rounded stones along the stream banks. Granite or limestone; weathered ones score lower.",
 		"sandstone_slab": "Flat slabs of fine sandstone lying on the gravel bars at the river fords. Set one down and grind axe and adze heads on it.",
+		"yarrow_leaves": "Picked with E from yarrow, the feathery plants with flat white flower heads on open meadow.",
+		"plantain_leaves": "Picked with E from broadleaf plantain, the low rosettes of broad ribbed leaves on damp grass near the water.",
+		"willow_tea": "Boil willow bark in a pot or tub of water on the embers (or with hot stones) for about ten game minutes, then take the tea out with E.",
+		"willow_bark": "Comes with the poles and withies when you cut a willow at the water's edge.",
 		"mullein_leaves": "Picked with E from great mullein, the woolly grey-green rosettes on open meadow. Rubbed into a nest, they make tinder.",
 		"mullein_stalk": "The dried brown flower spike of great mullein, taken with E once the plant has gone to seed. Dipped in fat or pitch, it makes a torch.",
 		"chert_nodule": "Nodules lying on the limestone hill east of the start, or freed now and then by breaking chert rock with a hammerstone. Sound ones knap best; flawed ones fracture more often.",
