@@ -79,6 +79,7 @@ Platform: Godot 4.8 stable, pure GDScript. Minimum spec: an RTX 2060 with 16 GB 
 | M4 | Fire and foraging | First draft built | [m4-fire-and-foraging](docs/roadmap/m4-fire-and-foraging.md) |
 | World gen 1 | A bigger world: biomes (forest, plains, hills), streams joining a river, ponds (decided by Block) | First draft built | [world-gen-phase-1](docs/roadmap/world-gen-phase-1.md) |
 | World gen 2 | A 1024 m map, chunk streaming, an endless map with folded and faulted geology, then seasons and weather (Block, questions 32, 34, 36, 52) | In progress | [world-gen-phase-2](docs/roadmap/world-gen-phase-2.md) |
+| World gen 3 | Caves: limestone karst systems, fissures and rock shelters, formations, finds, darkness and cave air (Block, questions 34 and 660) | First draft built | [world-gen-phase-3](docs/roadmap/world-gen-phase-3.md) |
 | Seasons and weather | 28-day seasons of three months, day length, temperatures through the year, rain, snow and wind, and what they do (Block, questions 52, 15, 24, 66, 89; Kyle, rain soaking); wind and better weather effects (Block, 2026-12-18) | First draft on main; more in progress | [seasons-and-weather](docs/roadmap/seasons-and-weather.md) |
 | M4.1 | Fish, small game and wildlife: the first animals, hunting, trapping, fishing and butchering (decided by Block) | First draft built; more in progress | [m4-1-fish-and-small-game](docs/roadmap/m4-1-fish-and-small-game.md) |
 | Storage | Storage containers on a slot grid (asked for by Block; see "Storage and carrying containers") | First draft built | [storage-and-carrying](docs/roadmap/storage-and-carrying.md) |
@@ -132,6 +133,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [M4: Fire and foraging](docs/roadmap/m4-fire-and-foraging.md)
 - [World generation, phase 1 (decided by Block, 2026-12-16)](docs/roadmap/world-gen-phase-1.md)
 - [World generation, phase 2 (Block, questions 32, 34, 36, 52; started 2026-12-17)](docs/roadmap/world-gen-phase-2.md)
+- [World generation, phase 3: caves (asked for by Block, 2026-12-18)](docs/roadmap/world-gen-phase-3.md)
 - [Seasons and weather, built (first draft, `claude/project-thread-obp08i`; Block, question 52)](docs/roadmap/seasons-and-weather.md)
 - [Wind and better weather effects (asked for by Block, 2026-12-18)](docs/roadmap/wind-and-weather-effects.md)
 - [World lighting (asked for by Block, 2026-12-17)](docs/roadmap/world-lighting.md)

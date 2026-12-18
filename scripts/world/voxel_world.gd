@@ -215,6 +215,7 @@ func _finish_fill(cc: Vector2i) -> void:
 	net_track = false
 	Camps.stamp(self, [cc])
 	BeaverDams.stamp(self, [cc])
+	Caves.stamp(self, cc)
 	if on_filled.is_valid():
 		on_filled.call(cc)
 	net_track = track
@@ -1195,6 +1196,12 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	snap["quads"] = t["quads"]
 	snap["below_world"] = cc.y == 0
 	snap["tex"] = BlockTextures.mesh_table()   # read-only on the worker thread
+	# Darkness underground (caves, question 661): the sky top of each column
+	# around the chunk; empty when the chunk is wholly above the ground.
+	snap["sky"] = Caves.sky_input(self, cc)
+	var cv := GameData.caves_cfg()
+	snap["sky_lit"] = float(cv.get("lit_m", 2.0))
+	snap["sky_fade"] = float(cv.get("fade_m", 6.0))
 	return snap
 
 

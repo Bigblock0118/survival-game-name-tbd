@@ -30,6 +30,7 @@ const ANIMALS_PATH := "res://data/animals.json"
 const FORMS_PATH := "res://data/tool_forms.json"
 const MAPS_PATH := "res://data/maps.json"
 const SOIL_PATH := "res://data/soil.json"
+const CAVES_PATH := "res://data/caves.json"
 const SOUND_PATH := "res://data/sound.json"
 const LIGHTING_PATH := "res://data/lighting.json"
 const DISCOVERY_PATH := "res://data/discovery.json"
@@ -87,6 +88,7 @@ static func reload_data() -> bool:
 	for k in (mpack.get("motions", {}) as Dictionary):
 		mo_m[k] = mpack["motions"][k]
 	var mt := _read(METAL_PATH, errors)
+	var cv := _read(CAVES_PATH, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
 		"conditions": m.get("conditions", {}), "roles": m.get("roles", {}),
@@ -111,12 +113,14 @@ static func reload_data() -> bool:
 		"climate": cl,
 		"motions": mo,
 		"metal": mt,
+		"caves": cv,
 		"errors": errors,
 	}
 	Engine.set_meta(META, db)
 	_validate(db, errors)
 	_validate_blocks(db, errors)
 	_validate_soil(db, errors)
+	_validate_caves(db, errors)
 	_validate_sound(db, errors)
 	_validate_lighting(db, errors)
 	_validate_discovery(db, errors)
@@ -305,6 +309,11 @@ static func _validate_metal(db: Dictionary, errors: Array[String]) -> void:
 			errors.append("fire.json charcoal_clamp condition %s: not a wood condition" % c)
 
 
+## Cave settings (data/caves.json; world generation phase 3, Caves).
+static func caves_cfg() -> Dictionary:
+	return _db()["caves"]
+
+
 ## Soil traits settings (data/soil.json; Block, Q54).
 static func soil_cfg() -> Dictionary:
 	return _db()["soil"]
@@ -484,6 +493,21 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 ## to get it: a recipe that makes it or a line under "sources".
 ## data/blocks.json is loaded by BlockRegistry; its errors are reported here
 ## with the cross-checks against items and the VoxelDefs constants.
+static func _validate_caves(db: Dictionary, errors: Array[String]) -> void:
+	var cv: Dictionary = db.get("caves", {})
+	for k in ["systems_min", "systems_max", "lime_min", "water_clear_m", "margin", "length_min_m", "length_max_m",
+			"step_m", "roof_min", "half_width", "half_height", "lit_m", "fade_m", "eye_dim", "deep_sky", "air_share"]:
+		if not cv.has(k) or float(cv[k]) < 0.0:
+			errors.append("caves.json: %s missing or negative" % k)
+	if int(cv.get("systems_max", 0)) < int(cv.get("systems_min", 0)):
+		errors.append("caves.json: systems_max below systems_min")
+	if int(cv.get("margin", 0)) < 32:
+		errors.append("caves.json: margin must be 32 or more (a neighbour region's border columns are never carved)")
+	for k in ["formations", "finds"]:
+		if not (cv.get(k) is Dictionary):
+			errors.append("caves.json: no %s" % k)
+
+
 static func _validate_soil(db: Dictionary, errors: Array[String]) -> void:
 	var so: Dictionary = db.get("soil", {})
 	var grounds: Dictionary = so.get("grounds", {})

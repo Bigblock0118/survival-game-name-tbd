@@ -404,6 +404,19 @@
 						"[b]Beaver ponds.[/b] Beavers dam the narrow streams of the lowland forest with sticks and mud, and build their lodge, a mound of the same, on the bank above the pond. Their dams hold ponds just like yours. Pull one apart and it breaks into sticks and mud, which give {item:stick|sticks}. The {entry:animals|beavers} themselves keep to the water near their lodge, coming out at dusk.",
 						"Streams run faster in spring, with the melt and after rain, and slower in summer, though their level stays the same."
 					]
+				},
+				{
+					"id": "caves",
+					"title": "Caves, fissures and rock shelters",
+					"text": [
+						"Water seeping through limestone slowly dissolves it, and over ages it hollows out caves. Look for a dark mouth in a limestone hillside: the passage behind it winds on into the hill along the rock beds, with side passages and here and there a wider chamber.",
+						"{img:caves}",
+						"[b]Bring a light.[/b] Daylight reaches only a few steps in from an opening; past that it is black, and only a {item:bark_torch|torch}, a lamp or a fire shows the rock. Light one before you go deep.",
+						"[b]What lies inside.[/b] Stalactites hang from the roofs and stalagmites stand on the floors; break one off for limestone rubble. The floors hold patches of clay, old bones, seams of red ochre and chert stones washed out of the limestone.",
+						"[b]Cave air.[/b] Deep in a cave the air stays close to the warmth of the deep ground: cool in summer and above freezing in winter, out of the wind and the rain. Food kept in a store deep inside keeps as it would in a cellar.",
+						"[b]Fissures and rock shelters.[/b] Along a fault the rock is cracked: narrow fissures open to the sky, a few blocks deep. On steep rocky slopes, shallow overhangs make rock shelters, a dry spot under a stone roof.",
+						"[b]Mind the roof.[/b] A natural cave has stood for ages, but digging into its walls or floor follows the same rule as {entry:mining|a mine}: where the open span under the rock is too wide for it, the roof creaks, drops grit and then falls."
+					]
 				}
 			]
 		},

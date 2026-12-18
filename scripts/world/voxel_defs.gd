@@ -145,6 +145,11 @@ static func drops(m: int) -> String:
 
 
 ## A shape that holds up a shape placed on it (a post).
+## A shape held up by the solid block above it (a stalactite), not below.
+static func hangs(m: int) -> bool:
+	return m >= 0 and m < state_count() and (_t()["hangs"] as PackedByteArray)[m] == 1
+
+
 static func carries(m: int) -> bool:
 	return m >= 0 and m < state_count() and (_t()["carries"] as PackedByteArray)[m] == 1
 

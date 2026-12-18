@@ -417,6 +417,7 @@ static func step(a: GameAuthority, e: Dictionary, hours: float, now_h: float) ->
 			changed = true
 	var cool := float(pit_cfg().get("pit_cool_c", 0.0)) if is_pit(e) else 0.0
 	var cellar := Cellars.share_at(a.world, Cellars.block_of(e["pos"])) if a.world != null else 0.0
+	cellar = maxf(cellar, Caves.air_pull(a.world, e["pos"]))   # deep in a cave too (question 664)
 	var lat := Climate.latitude_at(a.world, e["pos"])   # the air and ground where it stands
 	var slices := maxi(1, ceili(hours / Spoilage.STEP_H))
 	var dt := hours / slices

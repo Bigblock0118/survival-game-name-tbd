@@ -184,6 +184,8 @@ static func take_down(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 static func supported(world: VoxelWorld, b: Vector3i) -> bool:
 	if b.y <= 0:
 		return true
+	if VoxelDefs.hangs(world.get_block(b.x, b.y, b.z)):
+		return VoxelDefs.solid(world.get_block(b.x, b.y + 1, b.z))   # a stalactite (caves)
 	var below := world.get_block(b.x, b.y - 1, b.z)
 	if below == VoxelDefs.SUBDIV:
 		var cells := world.get_cells(b.x, b.y - 1, b.z)
