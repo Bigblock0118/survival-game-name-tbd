@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dmoshqoajulis"
+path="res://.godot/imported/player_hide.png-c78289f60acba54a8b00718a992b6c2a.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/player_hide.png"
+dest_files=["res://.godot/imported/player_hide.png-c78289f60acba54a8b00718a992b6c2a.image"]
+
+[params]
+
