@@ -657,7 +657,10 @@
 						"Animals live near you on the ground that suits them and keep to their hours. Prey runs from you when you come close. Land animals keep to game trails between water and cover.",
 						"{auto:animals}",
 						"[b]Wolves[/b] come on some nights: they close in and bite, but keep out of firelight and give up when hurt. A [b]wild boar[/b] turns on anyone who hurts it or comes too close and gores until beaten off. Pike and perch live only in wide water (ponds and the river).",
-						"[b]Herds and packs.[/b] Deer, boar, ducks and geese keep together, and when one bolts the rest go with it. Wolves come as a pack: one closes in while the others circle, and they all leave when the leader is beaten off."
+						"[b]Herds and packs.[/b] Deer, boar, ducks and geese keep together, and when one bolts the rest go with it. Wolves come singly on the first nights and as a pack later: one closes in while the others circle, and they all leave when the leader is beaten off.",
+						"[b]Resting.[/b] Outside their hours animals bed down in cover: deer, boar and foxes among trees, hares in tall grass. A bedded animal lies still and lets you come close, then bursts away when you get too near.",
+						"[b]Hunters.[/b] Foxes hunt hares, grouse and ducks; wolves hunt deer and hares when no person is near. They creep up, then rush. Most rushes fail. A kill is left partly eaten while the hunter feeds: drive it off and the rest is yours to butcher.",
+						"[b]Raiders.[/b] A fox or wolf that finds food left out near your camp walks up to it and takes some. Keep stores sealed, raised or by a fire."
 					]
 				},
 				{
@@ -667,8 +670,9 @@
 						"[b]Strike[/b] an animal in reach with a {item:club}, {item:throwing_stick} or {item:wooden_spear} (left click). Anything else you hold, or your bare hands, makes a weaker improvised blow; heavier and sharper things hit harder. [b]Throw[/b] a throwing stick or spear at one further off (right click with nothing in reach); it lands where it falls, so go and pick it up.",
 						"[b]Shoot[/b] with a {item:bow} and arrows or a {item:spear_thrower} and darts (right click). A running animal is harder to hit, and further is harder too. Damage scales with the tool's quality. See {entry:archery|bows and spear-throwers}.",
 						"Fish are taken with a {item:leister} or {item:harpoon} in the shallows, or in {entry:traps|traps}, nets and on lines.",
-						"[b]Stalking.[/b] Prey notices you by how you move and what lies between you. Stand still and you can get much closer; run and it bolts from far off. Walls, trunks and tall grass hide you. An animal that stops and stares has half seen you: freeze until it goes back to feeding.",
-						"[b]Wounds.[/b] A hit that doesn't kill makes the animal bleed. It slows, and leaves drops of blood where it runs: follow them. A bad wound brings it down somewhere ahead; a light one clots and it gets away.",
+						"[b]Stalking.[/b] Prey notices you by how you move and what lies between you. Stand still and you can get much closer; run and it bolts from far off. Walls, trunks and tall grass hide you. An animal that stops and stares has half seen you: freeze until it goes back to feeding. Animals go by sight and movement, not scent.",
+						"[b]Sneaking.[/b] Hold Ctrl to creep: you move at a third of a walk with your head low, and animals take you for nearly still. Others see you crouch.",
+						"[b]Wounds.[/b] A hit that doesn't kill makes the animal bleed. It slows, more so while it still bleeds, and leaves drops of blood where it runs: follow them. Animals also tire as they run: keep a herd moving and the slow ones fall behind. A bad wound brings it down somewhere ahead; a light one clots and it gets away.",
 						"A kill leaves a carcass: see {entry:butchery|butchery}.",
 						"{img:blood_trail}"
 					]
@@ -686,7 +690,7 @@
 					"id": "traps",
 					"title": "Traps and fishing",
 					"text": [
-						"Right-click a trap onto the ground (land traps) or onto water (fish traps). Each game hour a set trap may catch an animal that lives there and is active. Press E on it to take the catch as a carcass, or to take the trap back up.",
+						"Right-click a trap onto the ground (land traps) or onto water (fish traps). Each game hour a set trap may catch an animal that lives there and is active, and an animal you can see near a trap may walk straight into it. Press E on it to take the catch as a carcass, or to take the trap back up.",
 						"{auto:traps}",
 						"A snare's cord can snap on a catch: sinew and rawhide hold best, grass worst. A {item:fishing_net} can catch several fish at once.",
 						"[b]Pit traps.[/b] Dig a narrow hole one and a half blocks deep, walled in on all four sides, and set a {item:pit_cover} over it. [b]Drive fences[/b] placed in two arms that meet at the pit turn deer and boar into it.",

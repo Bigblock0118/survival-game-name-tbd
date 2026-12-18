@@ -946,6 +946,24 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	for sp in (an.get("drive_fences", {}) as Dictionary).get("turns", []):
 		if not (an.get("species", {}) as Dictionary).has(sp):
 			errors.append("animals.json drive_fences: unknown species '%s'" % sp)
+	# Animal AI pass D, F, G (Block, question 220).
+	var spc: Dictionary = an.get("species", {})
+	for sp in (an.get("beds", {}) as Dictionary).get("species", {}):
+		if not spc.has(sp) or not str(an["beds"]["species"][sp]) in ["grass", "forest"]:
+			errors.append("animals.json beds: '%s' must be a known species with grass or forest" % sp)
+	for pr in an.get("predators", {}):
+		if not spc.has(pr):
+			errors.append("animals.json predators: unknown species '%s'" % pr)
+		for k in ["prey", "catch"]:
+			for sp in (an["predators"][pr].get(k, {}) as Dictionary):
+				if not spc.has(sp):
+					errors.append("animals.json predators %s %s: unknown species '%s'" % [pr, k, sp])
+	for sp in ((an.get("stamina", {}) as Dictionary).get("run_s", {}) as Dictionary):
+		if not spc.has(sp):
+			errors.append("animals.json stamina run_s: unknown species '%s'" % sp)
+	for k in ["look_m", "trap_mult", "raid_chance", "reach_m", "give_up_s"]:
+		if not (an.get("walk_ins", {}) as Dictionary).has(k):
+			errors.append("animals.json walk_ins: missing '%s'" % k)
 	for it in items:
 		var c: Dictionary = items[it].get("container", {})
 		for k in ["raid_mult", "sealed_raid_mult"]:

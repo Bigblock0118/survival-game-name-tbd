@@ -14,7 +14,7 @@ signal coop_pressed
 signal world_pause_pressed
 
 const HELP := """## Moving and your kit
-Move        WASD, Space jump, Shift sprint, V fly
+Move        WASD, Space jump, Shift sprint, Ctrl sneak, V fly
 Hotbar      1-6 or mouse wheel: choose what you hold
 Use         hold left mouse (empty slot = bare hands)
 Place       right mouse: places the selected block or material
