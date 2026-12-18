@@ -499,6 +499,7 @@ func _cure_pass(spread: bool) -> void:
 	Embers.burn_out_carried(self)
 	Lights.burn_out(self)
 	Sealing.leak_carried(self, clock.hours - cured_until)
+	Souring.step_all(self, clock.hours - cured_until)
 	Husbandry.step_carried(self)
 	SapTaps.ferment_all(self)
 	Weirs.step(self)

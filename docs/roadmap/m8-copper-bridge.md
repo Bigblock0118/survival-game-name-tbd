@@ -48,7 +48,8 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
       Art in a chunky box ("voxel") look after Block's reference sheet of 2026-12-18 (decided by Block): box models (`PotModels.BOXES`) on the ground, in the hand and as the tube hive, and icons drawn from the same boxes (`pottery_icons_voxel.py`, also the malachite powder, green paint and shale slab icons).
       The older pots, bowls, jars, potsherds and grog now have the box look too (Block, question 448).
     - Block's follow-up answers (questions 440 to 448, 2026-12-18), built on the same branch: hammerstone kept for burnishing, a shale hearth counts 1.3 times toward a closed room's warmth, shale paving raises room insulation by up to 0.1, any seasoned wood (spruce too) fires pots hard, carried greenware slumps in water 1 m deep, a pot lid closes and seals a water jar or storage jar, the clay lamp as built, whorl and loom weight recipes held for question 332, and the older pot, bowl, storage jar, potsherd and grog in the box look with voxel icons.
-  - **Next:** grog into fireclay with the fireclay crucible (the rest of question 244), spinning and weaving with the whorls and loom weights (question 332, which brings their recipes back), and mead souring (so a lidded jar can keep it from souring, question 445).
+  - **Next:** grog into fireclay with the fireclay crucible (the rest of question 244), spinning and weaving with the whorls and loom weights (question 332, which brings their recipes back),.
+    Mead souring (question 445) is built on branch `claude/project-thread-yr8xip`: mead and birch wine sour into vinegar in an open-mouthed container, and a lidded jar or a stoppered skin keeps them (Block, question 610; open questions 611 to 613).
 - **Leather** (from Stone Age hide work) for the bellows bags.
 - **A charcoal pit.** Needed because wood alone doesn't burn hot enough to smelt.
   Wood is stacked in a pit, covered with earth and lit from outside.
