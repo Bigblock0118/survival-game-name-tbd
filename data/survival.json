@@ -178,6 +178,7 @@
 		"quality_min": 0.6,
 		"quality_max": 1.1,
 		"green_mult": 0.85,
+		"roof_layers": {"_about": "Thicker roofs (Block, question 105; first-draft numbers): a covered roof piece takes up to max_layers extra layers of the same covering (per_block items each), each adding layer_bonus to its insulation (a share of it), capped at 1.", "layer_bonus": 0.12, "max_layers": 3},
 		"cellar": {
 			"_about": "Cellars (M5 PR 5; Block's criteria, question 51): a closed room whose floor is at least depth_m below the average ground level within radius_m, with no open gaps, no windows (shutters) and at most doors_max doors. Food in storage inside keeps cooler: its temperature moves from the air's toward the deep ground's temperature, which follows the seasons (data/climate.json ground, Climate.ground_c: about 6 in early spring, when the ground a few metres down is near its coldest; earth_c is that value, used by a fixed climate in tests) by a share from share_min to share_max, by how well the cellar keeps heat out (its insulation).",
 			"depth_m": 5,
