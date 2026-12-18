@@ -310,6 +310,7 @@ static func start_mead(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	st["brew_combs"] = int(st.get("brew_combs", 0)) + 1
 	st["brew_kcal"] = float(st.get("brew_kcal", 0.0)) + float(Survival.food_of("honeycomb").get("kcal", 0.0))
 	st["brew_h"] = a.clock.hours
+	st.erase(Souring.AIR_KEY)   # more honey starts the brew again
 	a.inventory_changed.emit(pid)
 	a.feedback.emit(pid, "You squeeze the honey into the %s and keep the wax. Leave it sealed for about %s and it ferments into mead." % [
 		ItemDefs.item_name(st["item"]).to_lower(), Fires.game_time(float(mead_cfg()["ferment_hours"]))])
@@ -335,3 +336,4 @@ static func clear_brew(st: Dictionary) -> void:
 	st.erase("brew_h")
 	st.erase("brew_kcal")
 	st.erase("brew_combs")
+	st.erase(Souring.AIR_KEY)

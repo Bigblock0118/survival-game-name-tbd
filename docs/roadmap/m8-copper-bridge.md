@@ -51,7 +51,8 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
   - **Fireclay and the crucible (asked for by Block, 2026-12-18; the rest of question 244), built (first draft, branch `claude/project-thread-1l6fxd`):** fireclay is kneaded from a fixed 2 clay to 1 grog (Block, question 282), shown in the recipe name, and makes 2 lumps.
     A crucible is coil-built from 1 fireclay (a small thick cup with a pouring lip), needs no other temper, dries and pit-fires like any pot, and slumps back into fireclay when soaked.
     It waits for M9 smelting; open questions 630 to 633 (batch size by weight, what a crucible holds, soft-fired crucibles, other fireclay pieces).
-  - **Next:** spinning and weaving with the whorls and loom weights (question 332, which brings their recipes back), and mead souring (so a lidded jar can keep it from souring, question 445).
+  - **Mead souring (question 445), built (first draft, branch `claude/project-thread-yr8xip`):** mead and birch wine sour into vinegar in an open-mouthed container, and a lidded jar or a stoppered skin keeps them (Block, question 610; open questions 611 and 612; Block kept the timings, question 613).
+  - **Next:** spinning and weaving with the whorls and loom weights (question 332, which brings their recipes back).
 - **Leather** (from Stone Age hide work) for the bellows bags.
 - **A charcoal pit.** Needed because wood alone doesn't burn hot enough to smelt.
   Wood is stacked in a pit, covered with earth and lit from outside.
