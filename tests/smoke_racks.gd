@@ -116,6 +116,50 @@ static func run(t, site: Vector3i) -> void:
 			wet = float(st.get("wet", 0.0))
 	t.check(wet < 80.0, "a wet fur cloak dries hanging on the clothes rack (wet %.0f)" % wet)
 
+	# Belt pouches and empty worn baskets hang there too; a full basket and the pack frame don't (Block, question 490).
+	# Worked from a bare inventory (baskets can't sit in a worn basket), put back afterwards.
+	var inv0 := a.inventory(1)
+	var saved := inv0.duplicate(true)
+	inv0["back"][0] = null
+	t._clear_inv()
+	for item in ["leather_pouch", "grass_basket"]:
+		t._clear_inv()
+		a.give_stack(1, Quality.make_stack(item))
+		if a.inventory(1)["back"][0] != null:   # a basket goes onto your back first: take it in hand
+			Inventory.move(a.inventory(1), "back:0", "hotbar:0")
+		t._select(item)
+		r = a.request_place(1, "", at)
+		t.check(r.get("action", "") == "store" and a.count_item(1, item) == 0, "right-click hangs a %s on the clothes rack (%s)" % [item, r.get("reason", "")])
+	var full_basket := Quality.make_stack("bark_basket")
+	var stuff: Array = []
+	stuff.resize(6)
+	stuff[0] = Quality.make_stack("stick", 2)
+	full_basket["contents"] = stuff
+	t._clear_inv()
+	a.give_stack(1, full_basket)
+	if a.inventory(1)["back"][0] != null:
+		Inventory.move(a.inventory(1), "back:0", "hotbar:0")
+	t._select("bark_basket")
+	r = a.request_place(1, "", at)
+	t.check(not r.get("ok", false) and str(r.get("reason", "")).begins_with("Empty") and a.count_item(1, "bark_basket") == 1, "a basket with something in it isn't hung on the clothes rack (%s)" % r.get("reason", ""))
+	t._clear_inv()
+	a.give_stack(1, Quality.make_stack("pack_frame"))
+	if a.inventory(1)["back"][0] != null:
+		Inventory.move(a.inventory(1), "back:0", "hotbar:0")
+	t._select("pack_frame")
+	r = a.request_place(1, "", at)
+	t.check(not r.get("ok", false) and a.count_item(1, "pack_frame") == 1, "the pack frame doesn't go on the clothes rack (%s)" % r.get("reason", ""))
+	model = RackModels.build(ents.get_entity(cid))
+	hung = 0
+	for c in model.get_children():
+		if str(c.name).begins_with("hung_"):
+			hung += 1
+	t.check(hung == 4 and RackModels.hang_slot("leather_pouch") == "pouch" and RackModels.hang_slot("grass_basket") == "back",
+		"the clothes rack draws the pouch and basket beside the garments (%d)" % hung)
+	model.free()
+	for k in saved:
+		inv0[k] = saved[k]
+
 	# The tool rack: tools and arrows go on and show; clothes don't.
 	var spot := site + Vector3i(2, 0, 0)
 	var top2: Dictionary = t._top_target(spot)

@@ -25,11 +25,11 @@ const SHORT_TOOL_M := 0.35        ## tools shorter than this hang instead of lea
 
 ## Small pieces (hats, mitts, shoes, belts) hang from pegs on the stakes'
 ## outer sides instead of the bar: x out from the stake, height.
-const SMALL_SLOTS := ["shoes", "gloves", "hat", "belt", "face"]
+const SMALL_SLOTS := ["shoes", "gloves", "hat", "belt", "face", "pouch"]
 const PEG_Y := [1.18, 0.86, 0.54]
 
 ## Width of each worn slot's garment along the bar.
-const WIDTHS := {"shirt": 0.42, "jacket": 0.5, "pants": 0.34, "shoes": 0.22, "gloves": 0.22, "hat": 0.22, "belt": 0.12, "face": 0.18}
+const WIDTHS := {"shirt": 0.42, "jacket": 0.5, "pants": 0.34, "shoes": 0.22, "gloves": 0.22, "hat": 0.22, "belt": 0.12, "face": 0.18, "pouch": 0.14, "back": 0.36}
 
 const POLE := ["bark.pine", Color(0.55, 0.45, 0.3), Color(0.82, 0.78, 0.72)]
 
@@ -103,7 +103,7 @@ static func _hang_clothes(root: Node3D, items: Array) -> void:
 	var peg := 0
 	for i in items.size():
 		var st: Dictionary = items[i]
-		if Clothing.slot_of(str(st["item"])) in SMALL_SLOTS and peg < 2 * PEG_Y.size():
+		if hang_slot(str(st["item"])) in SMALL_SLOTS and peg < 2 * PEG_Y.size():
 			var side := -1.0 if peg < PEG_Y.size() else 1.0
 			var g := garment(st)
 			g.position = Vector3(side * (CLOTHES_HALF - 0.08 + 0.11), float(PEG_Y[peg % PEG_Y.size()]) + 0.03, 0)
@@ -118,7 +118,7 @@ static func _hang_clothes(root: Node3D, items: Array) -> void:
 	var total := 0.0
 	for pair in on_bar:
 		var st: Dictionary = pair[1]
-		var w := float(WIDTHS.get(Clothing.slot_of(str(st["item"])), 0.25))
+		var w := float(WIDTHS.get(hang_slot(str(st["item"])), 0.25))
 		widths.append(w)
 		total += w + 0.04
 	var span := 2.0 * CLOTHES_HALF - 0.3
@@ -139,7 +139,7 @@ static func _hang_clothes(root: Node3D, items: Array) -> void:
 ## preview or a peg can draw a garment the same way.
 static func garment(st: Dictionary) -> Node3D:
 	var item := str(st["item"])
-	var slot := Clothing.slot_of(item)
+	var slot := hang_slot(item)
 	var m := PlayerModel.material(look_of(st))
 	var trim := PlayerModel.material(PlayerModel.CORD_DARK)
 	var g := Node3D.new()
@@ -169,9 +169,27 @@ static func garment(st: Dictionary) -> Node3D:
 			for z in [-0.03, 0.03]:
 				_box(g, Vector3(0, -0.2, z), Vector3(0.045, 0.38, 0.014), m)
 			_box(g, Vector3(0, 0.0, 0), Vector3(0.045, 0.02, 0.07), m)
+		"pouch":
+			_box(g, Vector3(0, -0.06, 0), Vector3(0.012, 0.12, 0.012), trim)
+			_box(g, Vector3(0, -0.17, 0), Vector3(0.12, 0.1, 0.05), m)
+			_box(g, Vector3(0, -0.11, 0.0), Vector3(0.13, 0.03, 0.06), m)   # the flap
+		"back":
+			# An empty basket hung by its straps: straps over the bar, the body below.
+			for sx in [-0.1, 0.1]:
+				_box(g, Vector3(sx, -0.08, 0.02), Vector3(0.03, 0.18, 0.012), trim)
+			_box(g, Vector3(0, -0.36, 0.05), Vector3(0.32, 0.4, 0.2), m)
+			_box(g, Vector3(0, -0.16, 0.05), Vector3(0.34, 0.03, 0.22), trim)   # the rim
 		_:
 			_box(g, Vector3(0, -0.1, 0), Vector3(0.16, 0.18, 0.04), m)
 	return g
+
+
+## Where a stack hangs on the clothes rack: its wear slot, "pouch" for a belt
+## pouch, "back" for a worn basket (Block, question 490).
+static func hang_slot(item: String) -> String:
+	if GameData.item(item).has("pouch"):
+		return "pouch"
+	return Clothing.slot_of(item)
 
 
 ## The look of a garment (PlayerModel looks): fur by the species of its hide,

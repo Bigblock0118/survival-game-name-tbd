@@ -60,6 +60,8 @@ static func refuse_item(acc: Dictionary, item: String) -> String:
 		return ""
 	if str(GameData.item(item).get("category", "")) in (acc.get("categories", []) as Array):
 		return ""
+	if item in (acc.get("items", []) as Array):   # named extras (pouches and baskets on the clothes rack)
+		return ""
 	return str(acc.get("say", "That doesn't go in there."))
 
 
@@ -67,7 +69,7 @@ static func refuse_item(acc: Dictionary, item: String) -> String:
 static func rack_of(e: Dictionary) -> String:
 	if is_pit(e):
 		return ""
-	return str(cdef(e["item"]["item"]).get("rack", ""))
+	return str(cdef(str(e.get("item", {}).get("item", ""))).get("rack", ""))
 
 
 static func pit_cfg() -> Dictionary:
@@ -315,6 +317,8 @@ static func put(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	var st = Inventory.get_slot(inv, addr)
 	if st == null:
 		return a._fail(pid, "Nothing selected.")
+	if (st as Dictionary).has("contents") and Inventory.used_slots(st) > 0:
+		return a._fail(pid, "Empty the %s before you store it." % str(GameData.item(str(st["item"])).get("name", st["item"])).to_lower())
 	var v := inv.duplicate(false)
 	v["store"] = contents(e)
 	if not is_pit(e):

@@ -146,7 +146,7 @@
 			"look": {"shape": "box", "color": [0.55, 0.45, 0.3]}},
 		"clothes_rack": {"name": "Clothes rack", "category": "container", "stage": "basic", "weight": 3.0, "stack": 1,
 			"parts": [{"role": "haft", "weight": 1.0, "default": "hazel", "default_condition": "green"}],
-			"container": {"_about": "Two stakes driven in with a pole lashed across (asked for by Block): clothing only hangs over the bar, shown on it; wet fur and leather dry there (Storage, RackModels).", "slots": 6, "grid": [3, 2], "placeable": true, "carry_full": false, "rack": "clothes", "accepts": {"categories": ["clothing"], "say": "Only clothing hangs on the clothes rack."}, "dries_garments": true, "spoil_mult": 1.0, "raid_mult": 0.0},
+			"container": {"_about": "Two stakes driven in with a pole lashed across (asked for by Block): clothing hangs over the bar, belt pouches and empty worn baskets too (Block, question 490), shown on it; wet fur and leather dry there (Storage, RackModels).", "slots": 6, "grid": [3, 2], "placeable": true, "carry_full": false, "rack": "clothes", "accepts": {"categories": ["clothing"], "items": ["bark_pouch", "grass_pouch", "leather_pouch", "bark_basket", "grass_basket", "withy_pack_basket"], "say": "Only clothing, pouches and empty baskets hang on the clothes rack."}, "dries_garments": true, "spoil_mult": 1.0, "raid_mult": 0.0},
 			"look": {"shape": "box", "color": [0.55, 0.45, 0.3]}},
 		"tool_rack": {"name": "Tool rack", "category": "container", "stage": "basic", "weight": 4.5, "stack": 1,
 			"parts": [{"role": "haft", "weight": 1.0, "default": "hazel", "default_condition": "green"}],

@@ -1326,13 +1326,16 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 	if not cg.is_empty() and (cg.size() != 2 or int(cg[0]) * int(cg[1]) != int(d.get("container", {}).get("slots", 0))):
 		_err.call(w, "container grid must be [columns, rows] with columns x rows = slots")
 	var acc: Dictionary = d.get("container", {}).get("accepts", {})
-	if not acc.is_empty():   # racks (Storage.accepts): which categories go in, and why not
+	if not acc.is_empty():   # racks (Storage.accepts): which categories (and items) go in, and why not
 		var cats: Array = acc.get("categories", [])
 		if cats.is_empty() or str(acc.get("say", "")) == "":
 			_err.call(w, "container accepts needs categories and a 'say' line")
 		for c in cats:
 			if not CATEGORIES.has(str(c)):
 				_err.call(w, "container accepts unknown category '%s'" % c)
+		for it in acc.get("items", []):
+			if not (db["items"] as Dictionary).has(str(it)):
+				_err.call(w, "container accepts unknown item '%s'" % it)
 	if d.get("container", {}).has("rack") and not (str(d["container"]["rack"]) in ["clothes", "tools"]):
 		_err.call(w, "container rack must be 'clothes' or 'tools'")
 	if d.get("category", "") == "food":
