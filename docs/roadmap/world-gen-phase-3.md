@@ -18,12 +18,12 @@ Record decisions, status and partly built work for this part of the plan here.
 
 ## Status
 
-- **First draft built, on `claude/project-thread-jg8w1u` (from main, after mining PR 233 merged):**
+- **First draft on main (PR 243, merged 2026-12-18); pools and springs on `claude/project-thread-jg8w1u` in a follow-up PR:**
   - Karst systems: 2 to 4 per region, each from a mouth on a limestone hillside, winding into the hill along the beds with side passages and chambers.
   - Fissures along each region's fault line, open to the sky, and rock shelters cut into steep hillsides.
   - Stalagmites, stalactites and clay patches; bones, red ochre seams and chert stones on cave floors.
   - Darkness that fades from the openings, cave air near the deep ground's temperature, out of wind and rain.
-  - Still pools on some cave floors and springs running from some cave mouths down to the drainage basins' water (question 666).
+  - Still pools on some cave floors and springs running from some cave mouths down to the drainage basins' water (question 666; follow-up PR, save version 37).
   - Save version 36.
 - **Not yet:** bat roosts (question 663, waits for bats), cave sounds (drips, echo), co-op checks of cave darkness on clients, and remeshing nearby chunks when a dug pit lets daylight in (only the dug chunk is remeshed).
 - **Next step for whoever picks it up:** cave sounds (drips, echo), then bat roosts once bats exist.
