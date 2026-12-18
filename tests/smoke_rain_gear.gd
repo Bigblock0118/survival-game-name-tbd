@@ -24,6 +24,7 @@ static func run(t, site: Vector3i) -> void:
 		"a grass cape sheds most rain (%.0f%%), birch bark more (%.0f%%), a fur cloak none" % [Weather.rain_shed([grass]) * 100.0, Weather.rain_shed([bark]) * 100.0])
 	t.check(int(GameData.item("bark_rain_cape")["durability"]) > int(GameData.item("grass_rain_cape")["durability"]),
 		"the bark cape lasts longer than the grass one (early to later)")
+	t.check(not Clothing.treatable(grass) and not Clothing.treatable(bark) and Clothing.treatable(tunic), "fat or wax oils leather, not a grass or bark cape")
 	var w := {"precip": 1.0, "kind": "rain"}
 	t.check(Weather.wet_per_hour(w, Weather.rain_shed([grass])) < Weather.wet_per_hour(w, 0.0) * 0.5, "in a cape you soak far more slowly")
 	# Oiled leather: tallow rubbed into a leather tunic.
@@ -43,6 +44,8 @@ static func run(t, site: Vector3i) -> void:
 	# Making them: the bark cape is stitched in steps, the grass cape woven.
 	t.check(str(GameData.recipe("grass_rain_cape").get("kind", "")) == "weave" and str(GameData.recipe("grass_rain_cape_reeds").get("kind", "")) == "weave",
 		"the grass cape is twined on a weaving pattern, from cut grass or reeds")
+	var saved_pos: Vector3 = a.players[1]["pos"]
+	t._stand(Vector3(site.x + 3.5, site.y + 1, site.z + 1.5))
 	t._give_raw("birch_bark", "birch_bark", "fresh", 6)
 	a.give_stack(1, Quality.make_stack("root_lashing", 4))
 	a.give_stack(1, Quality.make_stack("chert_flake", 1))
@@ -50,9 +53,10 @@ static func run(t, site: Vector3i) -> void:
 	var wp := a.request_place(1, "", t._top_target(site))
 	var wid: int = wp.get("id", -1)
 	var ch := a.request_craft_choose(1, wid, "bark_rain_cape")
-	t.check(ch.get("ok", false), "birch bark laid down can become a rain cape (%s)" % ch.get("reason", wp.get("reason", "")))
+	t.check(ch.get("ok", false), "birch bark laid down can become a rain cape (%s)" % str(ch) + " " + str(wp))
 	t._hold_last("chert_flake")
 	var res: Dictionary = t._work_until_done(wid)
 	t.check(res.get("completed", false) and a.count_item(1, "bark_rain_cape") == 1 and a.count_item(1, "root_lashing") == 0,
 		"six bark sheets and four root lashings stitch into a birch bark rain cape (%s)" % res.get("reason", ""))
 	t._clear_inv()
+	t._stand(saved_pos)

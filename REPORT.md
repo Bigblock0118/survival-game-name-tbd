@@ -157,6 +157,10 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
 
+## Also in this build: rain gear (first draft)
+
+Block's question 204, on `claude/project-thread-u1gq4v-rain-gear`: three ways to stay dry, early to later. The woven grass rain cape (twined from cut grass or reeds on a weaving pattern) sheds 60% of the rain; the birch bark rain cape (six bark sheets stitched with spruce-root lashing) sheds 80% and lasts twice as long; deer or boar leather clothes rubbed with tallow or beeswax become oiled leather (55% tunic, 45% leggings, 35% moccasins). Capes go in the jacket slot (question 410 asks whether they should go over the fur cloak), with icons and a tiered look on the player model. Tests: `tests/smoke_rain_gear.gd`.
+
 ## Also in this build: animal AI pass (first draft)
 
 Asked for by Isabelle in the project thread. Animals steer round walls, steps and fences instead of freezing, and flee along the most direct reachable way (toward trees for forest animals). Prey notice you by how you move and what's between you (`AnimalSenses`): stand still and you get about twice as close, sprint and they bolt from half as far again; walls, trunks and tall grass hide you, and an animal that half-notices you stops and watches first. Deer, boar, ducks, geese and wolves come in groups (`AnimalGroups`): a herd bolts together, and a wolf pack takes turns to lunge while the rest circle, leaving when its leader is beaten off. A wound that doesn't kill bleeds (`Wounds`): the animal slows, leaves a trail of blood drops, and either clots or drops dead where it is. Smoke checks in `tests/smoke_animal_ai.gd`. Open: questions 216 to 220 in ROADMAP.
