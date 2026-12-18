@@ -21,7 +21,9 @@ extends RefCounted
 ##   how well it grew, plus seed back, and the plot loses "draw" nutrients.
 ## - Watering: pour a water container onto a plot. Fertilizing: right-click
 ##   wood ash onto it. E on a plot reads its moisture and fertility.
-## - Seasons: crops grow all year for now; season_mult() is the hook.
+## - Seasons: crops grow at the season's pace (none in winter); frost kills
+##   them, except einkorn and barley, which overwinter (Block, question 205;
+##   frost_kills, overwinter_growth).
 
 const KEY := "plot"
 
@@ -269,6 +271,9 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 	if dt < float(cfg().get("step_h", 1.0)):
 		return false
 	var d := GameData.plant(e["species"])
+	if frost_kills(a, e, a.clock.hours - dt, a.clock.hours):
+		a.entities.remove(id)
+		return true
 	var grow_h := maxf(1.0, float(crop_cfg(e["species"]).get("grow_days", d.get("regrow_days", 3.0))) * 24.0)
 	var fit := suits(a, b, e["species"])
 	var g := float(e.get("g", 0.0))
@@ -276,6 +281,7 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 	# own season_mult is the hook for species that differ later.
 	var grow_dt := Climate.growing_hours(a.clock.hours - dt, a.clock.hours)
 	var dg := grow_dt / grow_h * fit
+	dg = overwinter_growth(a, e, g, dg, grow_dt, fit)
 	# The fit while growing counts toward the yield (up to grown).
 	var grow_part := clampf(1.0 - g, 0.0, dg)
 	e["fit_sum"] = float(e.get("fit_sum", 0.0)) + grow_part * fit
@@ -285,6 +291,41 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 	e["sown_h"] = a.clock.hours - g * PlantGrowth._grow_h(d)
 	a.entities.changed(id)
 	return true
+
+
+## Frost (Block, question 205): does the air at the crop's plot fall below
+## frost_kill_c between two game times? Hardy crops (an overwinter block)
+## never die of it. Checked an hour at a time (at most 240 hours back).
+static func frost_kills(a: GameAuthority, e: Dictionary, from_h: float, to_h: float) -> bool:
+	if Climate.is_fixed() or not (crop_cfg(e["species"]).get("overwinter", {}) as Dictionary).is_empty():
+		return false
+	var kill := float(cfg().get("frost_kill_c", -1.0))
+	var lat := Climate.latitude_at(a.world, e["pos"])
+	var t := maxf(from_h, to_h - 240.0)
+	while t < to_h:
+		t = minf(t + 1.0, to_h)
+		if Climate.air_c(t, lat) < kill:
+			return true
+	return false
+
+
+## Winter grains (Block, question 205): sown in autumn or winter, an
+## overwintering crop grows only to its cap and waits (`wintering`); from
+## spring the rest takes `spring_days` of growing time, so it ripens early
+## the next summer. Returns the growth step to use.
+static func overwinter_growth(a: GameAuthority, e: Dictionary, g: float, dg: float, grow_dt: float, fit: float) -> float:
+	var oc: Dictionary = crop_cfg(e["species"]).get("overwinter", {})
+	if oc.is_empty() or Climate.is_fixed() or g >= 1.0:
+		return dg
+	var cap := float(oc.get("cap", 0.4))
+	var season := Calendar.season(a.clock.hours)
+	if season == "autumn" or season == "winter":
+		if g + dg > cap:
+			e["wintering"] = true
+		return clampf(cap - g, 0.0, dg) if bool(e.get("wintering", false)) or g + dg > cap else dg
+	if bool(e.get("wintering", false)):
+		return grow_dt / maxf(1.0, float(oc.get("spring_days", 28.0)) * 24.0) * (1.0 - cap) * fit
+	return dg
 
 
 ## Seed a wild patch gives when gathered at one of its seed stages
@@ -359,7 +400,10 @@ static func hint(a: GameAuthority, item: String, target: Dictionary) -> Array:
 
 ## The target panel's line for a sown crop.
 static func crop_info(a: GameAuthority, e: Dictionary) -> String:
-	return "Sown in a plot, %d%% grown. %s" % [roundi(100.0 * minf(1.0, float(e.get("g", 0.0)))), reading(a, plot_under(e), e["species"])]
+	var t := "Sown in a plot, %d%% grown. %s" % [roundi(100.0 * minf(1.0, float(e.get("g", 0.0)))), reading(a, plot_under(e), e["species"])]
+	if bool(e.get("wintering", false)) and float(e.get("g", 0.0)) < 1.0:
+		t += " A green tuft: it waits out the winter and ripens early next summer."
+	return t
 
 
 static func fit_word(f: float) -> String:

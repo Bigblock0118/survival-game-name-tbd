@@ -190,6 +190,10 @@ Block asked (2026-12-18) for better weather effects, visual, physical and audibl
 - A wet player looks wet: darker, glossy skin and clothes and dripping, on other players, the Tab view and your own hands (asked for by Block).
 - Tests: `tests/smoke_wind.gd`. Open questions 350 to 354.
 
+## Also in this build: winter grains and frost (first draft)
+
+Block's question 205, on `claude/project-thread-u1gq4v-winter-grain`: einkorn and barley sown in autumn grow to a green tuft (40%), wait through the winter and ripen early the next summer. Every other crop (nettles, dandelions, ramps) dies in the first frost below -1 °C at its plot. A crop's reading says when it is waiting for spring. Tests: `tests/smoke_winter_grain.gd`.
+
 ## Also in this build: rock carvings and world clues (first draft)
 
 Block's progression aids 3 and 5, the last two of the six. Bare limestone faces at the outcrops carry drawings in ochre or pecked into the rock (a hunt, a fish trap, a fire drill, a thatched shelter); standing in front of one copies its sketch into the journal with a link to the page it hints at (`Carvings`, `WorldClues`). Chert nodules near water twinkle, stumps keep the notch and back cut they were felled with, logs show where they split, and holding part of what a building piece takes shows its outline on the ground with what is still missing (`WorldClues`, `PlaceClues`). Tests: `tests/smoke_carvings_clues.gd`.
