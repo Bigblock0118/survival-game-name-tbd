@@ -367,7 +367,7 @@ static func crown_sticks(tree: Dictionary, dir: Vector3, length: float) -> Array
 
 ## Advance curing on every inventory and on items, workpiece stock and logs
 ## in the world by `hours` of game time.
-static func cure_all(a: GameAuthority, hours: float) -> void:
+static func cure_all(a: GameAuthority, hours: float, spread := false) -> void:
 	if hours <= 0.0:
 		return
 	for pid in a.players:
@@ -384,15 +384,41 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 	# streaming, world generation phase 2): each 64 m cell catches up on
 	# every hour it missed when a player comes near it again (ActiveArea).
 	a.cure_total += hours
+	var cells := ActiveArea.cells(a)
+	for cell in cells:
+		# A cell never stepped before owes just this pass.
+		if not a.cell_cured.has(cell):
+			a.cell_cured[cell] = a.cure_total - hours
+	if spread:
+		return   # cure_some steps them over the next frames
+	for cell in cells:
+		cure_cell(a, cell)
+
+
+## Step every entity in active-area cell `cell` by the hours it is owed
+## (`cure_total` since it was last stepped), then mark it stepped.
+static func cure_cell(a: GameAuthority, cell: Vector2i) -> void:
+	var h := a.cure_total - float(a.cell_cured.get(cell, a.cure_total))
+	ActiveArea.mark(a, cell)
+	if h <= 0.0:
+		return
+	for id in a.entities.ids_in_square(Vector2(cell) * ActiveArea.CELL, ActiveArea.CELL):
+		var e: Dictionary = a.entities.get_entity(id)
+		if not e.is_empty():
+			cure_entity(a, id, e, h)
+
+
+## Step up to `n` active-area cells that are owed hours (the spread curing
+## pass, from GameAuthority.tick). Returns how many were stepped.
+static func cure_some(a: GameAuthority, n: int) -> int:
+	var done := 0
 	for cell in ActiveArea.cells(a):
-		var h := ActiveArea.hours_due(a, cell, hours)
-		ActiveArea.mark(a, cell)
-		if h <= 0.0:
-			continue
-		for id in a.entities.ids_in_square(Vector2(cell) * ActiveArea.CELL, ActiveArea.CELL):
-			var e: Dictionary = a.entities.get_entity(id)
-			if not e.is_empty():
-				cure_entity(a, id, e, h)
+		if done >= n:
+			break
+		if a.cure_total - float(a.cell_cured.get(cell, a.cure_total)) > 0.0:
+			cure_cell(a, cell)
+			done += 1
+	return done
 
 
 ## Advance one entity in the world by `hours` (cure_all, for the active area).
