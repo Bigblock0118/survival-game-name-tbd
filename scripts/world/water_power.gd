@@ -122,7 +122,13 @@ static func wheel_power_w(w: VoxelWorld, x: int, z: int, kind: String, width_m :
 		var v := float(s["speed"])
 		var area := width_m * minf(dip_m, float(s["depth_m"]))
 		return 0.5 * rho * area * v * v * v * eff
-	return rho * g * discharge_m3s(w, x, z, hours) * clampf(share, 0.0, 1.0) * maxf(0.0, head_m) * eff
+	var q := discharge_m3s(w, x, z, hours)
+	if head_m <= 0.0:
+		# Beside a dam's spill: its fall and the water over it (Dams).
+		var sp := Dams.head_near(w, x, z)
+		head_m = sp.y
+		q = sp.z
+	return rho * g * q * clampf(share, 0.0, 1.0) * maxf(0.0, head_m) * eff
 
 
 ## How the current changes with the season and the weather at game time

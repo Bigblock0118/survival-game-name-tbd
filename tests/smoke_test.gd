@@ -133,6 +133,7 @@ func _run() -> void:
 	load("res://tests/smoke_regions.gd").run(self)
 	load("res://tests/smoke_map_span.gd").run(self)
 	load("res://tests/smoke_water_power.gd").run(self)
+	load("res://tests/smoke_dams.gd").run(self)
 	load("res://tests/smoke_streaming.gd").run(self, _find_flat_site(150, 150))
 	_test_save_load(site)
 	_test_block_storage(_find_flat_site(90, 200))

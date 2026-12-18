@@ -20,6 +20,8 @@ var world_seed := 1
 ## A region was made (world generation phase 2): its generated entities,
 ## for the entity manager (main adds copies, GeneratedEntities.add_region).
 signal region_built(region: Vector2i, entities: Array)
+## Water surface or current changed in these block columns (dams): the water look re-reads them.
+signal flow_changed(rect: Rect2i)
 
 ## Chunks by coordinate (Vector3i -> ChunkData), made the first time anything
 ## asks for one (`_chunk_raw`): a chunk not filled yet shares the air array
@@ -48,6 +50,9 @@ var columns := {}
 var erratics := {}
 ## The generator that made this world, kept to fill chunk columns on demand.
 var gen: WorldGenerator = null
+var water_over := {}   # chunk column -> {column index: [water top, current]} (dams' pools, Dams)
+var spills := {}       # block column Vector2i -> Vector3(strength, head m, m^3/s) where a dam spills
+var flow_version := 0  # bumped by mark_flow_changed
 ## Filled chunk columns (Vector2i -> true). Untouched ones further than
 ## `keep_m` from every player are dropped again (`unload_far`).
 var filled := {}
@@ -93,6 +98,8 @@ func generate(p_seed: int, threaded := true, near: Array = []) -> void:
 	refresh_tables()
 	_uniform.clear()
 	columns.clear()
+	water_over.clear()
+	spills.clear()
 	erratics.clear()
 	filled.clear()
 	_air = PackedByteArray()
@@ -310,7 +317,71 @@ func has_column_data() -> bool:
 func set_column(cc: Vector2i, heights: PackedInt32Array, wdists: PackedFloat32Array,
 		flows: PackedVector2Array, grounds: PackedByteArray, tops: PackedInt32Array,
 		halves: PackedByteArray) -> void:
+	# Pools behind dams keep their raised water when a column comes back.
+	var over: Dictionary = water_over.get(cc, {})
+	for i in over:
+		var o: Array = over[i]
+		tops[i] = int(o[0])
+		flows[i] = o[1]
 	columns[cc] = [heights, wdists, flows, grounds, tops, halves]
+
+
+## Pools behind dams (Dams; Block chose real pools): set column (x, z)'s
+## water surface and current over the generator's, kept across column
+## reloads. `flow_changed` tells the water look to re-read them.
+func set_water_over(x: int, z: int, top: int, flow: Vector2) -> void:
+	var cc := Vector2i(x >> 4, z >> 4)
+	var i := (x & 15) + (z & 15) * 16
+	if not water_over.has(cc):
+		water_over[cc] = {}
+	(water_over[cc] as Dictionary)[i] = [top, flow]
+	_put_water(cc, i, top, flow)
+
+
+## Back to the generator's water at column (x, z) (a pool drained).
+## `top` and `flow` are the generator's own, kept by the dam.
+func clear_water_over(x: int, z: int, top: int, flow: Vector2) -> void:
+	var cc := Vector2i(x >> 4, z >> 4)
+	var i := (x & 15) + (z & 15) * 16
+	if water_over.has(cc):
+		(water_over[cc] as Dictionary).erase(i)
+		if (water_over[cc] as Dictionary).is_empty():
+			water_over.erase(cc)
+	_put_water(cc, i, top, flow)
+
+
+## Write one column's water surface and current (packed arrays are values:
+## change a copy, then put it back).
+func _put_water(cc: Vector2i, i: int, top: int, flow: Vector2) -> void:
+	var c = columns.get(cc)
+	if c == null:
+		return
+	var tops: PackedInt32Array = c[4]
+	var flows: PackedVector2Array = c[2]
+	tops[i] = top
+	flows[i] = flow
+	c[4] = tops
+	c[2] = flows
+
+
+## White water where a dam spills (0 to 1; 0 almost everywhere), for the
+## water look and for waterwheels (`spill_info`).
+func spill_at(x: int, z: int) -> float:
+	var s = spills.get(Vector2i(x, z))
+	return 0.0 if s == null else float((s as Vector3).x)
+
+
+## A dam's spill at column (x, z): (strength 0 to 1, head of fall in metres,
+## water over it in m^3/s), zero where none.
+func spill_info(x: int, z: int) -> Vector3:
+	var s = spills.get(Vector2i(x, z))
+	return Vector3.ZERO if s == null else s
+
+
+## The water at these block columns changed (a pool rose, fell or spills).
+func mark_flow_changed(rect: Rect2i) -> void:
+	flow_version += 1
+	flow_changed.emit(rect)
 
 
 ## Drop a chunk column's generator data (it regenerates from the seed).
