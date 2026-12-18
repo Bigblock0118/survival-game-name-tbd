@@ -12,6 +12,9 @@ shader_type spatial;
 render_mode cull_disabled;
 
 uniform sampler2DArray textures : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+// Undoes the node's own movement for the bark wrap, so the bark of a tree
+// going over (EntityViews._step_falls) stays put on it.
+uniform mat4 anchor = mat4(1.0);
 
 varying flat float layer;
 varying flat float mode;
@@ -33,8 +36,8 @@ void vertex() {
 		tex_uv = UV;
 	} else if (INSTANCE_CUSTOM.a > 0.0) {
 		stem_tiles = max(1.0, round(6.2832 * INSTANCE_CUSTOM.a));
-		around = (MODEL_MATRIX * vec4(VERTEX.x, 0.0, VERTEX.z, 0.0)).xyz;
-		tex_uv = vec2(0.0, -(MODEL_MATRIX * vec4(VERTEX, 1.0)).y);
+		around = (anchor * MODEL_MATRIX * vec4(VERTEX.x, 0.0, VERTEX.z, 0.0)).xyz;
+		tex_uv = vec2(0.0, -(anchor * MODEL_MATRIX * vec4(VERTEX, 1.0)).y);
 	} else {
 		// Cylinder meshes are 1 unit high with radius 1 at the bottom; the
 		// instance scale gives the size in metres.
