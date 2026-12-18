@@ -130,7 +130,7 @@ The things to leave alone:
   A branch that adds or changes a system also adds or updates its field guide page, with a picture where the mechanic is easier shown than told (asked for by Block, 2026-12-18); pictures are drawn by `tools/guide/guide_art.py`, `guide_art2.py` and `guide_art3.py`.
 - **Numbers with units shown to the player go through `Units`** (`Units.temp`, `temp_diff`, `mass`, `length`, `small`, `volume`), never a hard-coded "°C", "kg" or "m", so the metric/US setting applies.
   Guide text in `data/guide.json` writes them as `{c:37}`, `{dc:10}`, `{m:5}` or `{cm:5}`.
-- **Shader globals** (`wind_dir`, `wind_strength`, `wind_gust`, `rain_wet`, `rain_rate`) are declared in `project.godot` [shader_globals] and set by `WeatherView`.
+- **Shader globals** (`wind_dir`, `wind_strength`, `wind_gust`, `rain_wet`, `rain_rate`, `season_look`) are declared in `project.godot` [shader_globals] and set by `WeatherView`.
   A shader that uses one declares it `global uniform`; a new global needs its entry in `project.godot` too, or every shader using it fails to compile.
 - **Game data lives in `data/*.json`** (blocks, materials, curing, items, quality, carrying, durability, test kit, recipes, survival, fire, animals, tool forms, maps, action motions and the field guide text) and is validated at startup by `GameData`.
   Tune numbers there, not in code.
@@ -198,6 +198,7 @@ Systems, one file each:
 - [Regions built on demand](docs/design/regions-on-demand.md): building regions near players and in the background, chunk dictionary.
 - [Rock and soil traits](docs/design/rock-and-soil.md): geology, faults, copper ore, soil traits.
 - [Seasons, climate and local weather](docs/design/seasons-and-weather.md): calendar, climate by latitude, local weather and wind, rain effects, fixed climate in tests.
+- [Season look: autumn colour and winter](docs/design/season-look.md): the `season_look` shader global, leaf colour and fall, straw grass, dormant winter plant stages.
 - [Shapes, posts and support](docs/design/shapes.md): non-cube block shapes, posts, bedding, support and falling.
 - [Shelters, rooms, cellars and smokehouses](docs/design/shelters-cellars-smokehouses.md): room evaluation, shelter classes, insulation, cellars, smokehouses, indoor smoke.
 - [Spoilage, health and food storage](docs/design/spoilage-and-health.md): food spoiling, health, bowls, storage pits and boxes.

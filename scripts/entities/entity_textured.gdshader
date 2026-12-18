@@ -8,8 +8,12 @@
 // they all share its number of tiles round, wrap by world direction and run
 // up in world height, so the bark flows on across the joints and the root
 // flare of a thick trunk instead of restarting at each segment.
+// a below 0 marks a deciduous built tree's crown (TreeModels: minus
+// SeasonLook's species code): it turns and falls with the season, a clump
+// at a time (question 202).
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://scripts/world/season.gdshaderinc"
 
 uniform sampler2DArray textures : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 // Wind (WeatherView sets these every frame from Wind; see project.godot
@@ -38,6 +42,8 @@ varying flat float up_layer;
 varying flat float up_half;
 varying flat float up_bright;
 varying float up_rel;
+varying flat float decid;
+varying flat float clump_n;
 
 void vertex() {
 	layer = INSTANCE_CUSTOM.r;
@@ -50,6 +56,8 @@ void vertex() {
 	up_half = 1.0;
 	up_bright = 1.0;
 	up_rel = 0.0;
+	decid = INSTANCE_CUSTOM.a < -0.5 ? -INSTANCE_CUSTOM.a : 0.0;
+	clump_n = season_hash(MODEL_MATRIX[3].xyz * 3.1);
 	if (mode > 0.5) {
 		tex_uv = UV;
 		if (mode < 1.5) {
@@ -129,7 +137,17 @@ void fragment() {
 			if (mode > 0.5 && t.a < 0.5) {
 				discard;
 			}
-			ALBEDO = t.rgb * bright;
+			vec3 c = t.rgb * bright;
+			if (decid > 0.5) {
+				// Birch, oak, elm (SeasonLook codes 1-3; data/climate.json "season_look").
+				vec3 acol = decid < 1.5 ? vec3(0.86, 0.66, 0.12) : (decid < 2.5 ? vec3(0.58, 0.34, 0.12) : vec3(0.8, 0.62, 0.18));
+				vec4 turn = decid < 1.5 ? vec4(0.05, 0.4, 0.3, 0.8) : (decid < 2.5 ? vec4(0.2, 0.6, 0.55, 1.0) : vec4(0.12, 0.45, 0.4, 0.9));
+				if (clump_n < season_leaf_drop(turn) * 1.02) {
+					discard;
+				}
+				c = season_leaf_colour(c, acol, turn, fract(clump_n * 7.13));
+			}
+			ALBEDO = c;
 		}
 	}
 	ROUGHNESS = 1.0;
