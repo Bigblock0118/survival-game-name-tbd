@@ -416,7 +416,8 @@ def drips():
     its own bubble size) and into a pool (a bigger, deeper bubble with a soft
     plop). Dry: the game's cave echo (Ambience.apply_echo) adds the ring."""
     r = np.random.default_rng(20261226)
-    write("drip_1", drop(r, 1.9, 0.35, 0.10, True), 0.7)
+    drop(r, 1.9, 0.35, 0.10, True)   # the first drip_1 (Block: not right); drawn so the others keep their samples
+    write("drip_1", drop(np.random.default_rng(20261227), 2.2, 0.22, 0.06, False), 0.7)
     write("drip_2", drop(r, 1.5, 0.45, 0.08, False), 0.7)
     write("drip_3", drop(r, 2.4, 0.30, 0.12, True), 0.7)
     write("drip_pool", drop(r, 3.6, 0.40, 0.30, True), 0.75)
