@@ -45,6 +45,8 @@ var _mark := "hand"     # paint: which mark a right-click daubs (C cycles, Paint
 var _beam_why := ""
 var _place_why := ""   # the place outline's last message (PlaceClues)
 var _held_key := ""
+var _wind_open := false    # open to the wind here (rechecked every _wind_t s)
+var _wind_t := 0.0
 var feedback: ActionFeedback
 
 
@@ -276,6 +278,13 @@ func _physics_process(delta: float) -> void:
 	else:
 		var sprint := Input.is_key_pressed(KEY_SHIFT) and authority.can_sprint(player_id)
 		var speed := (SPRINT if sprint else WALK) * authority.speed_factor(player_id)
+		# A strong wind holds you back walking into it out in the open (Wind).
+		_wind_t -= delta
+		if _wind_t <= 0.0:
+			_wind_t = 0.5
+			_wind_open = authority.clock != null and Weather.exposed(world, position + Vector3(0, 1.0, 0))
+		if _wind_open:
+			speed *= Wind.walk_mult(authority.clock.hours, wish)
 		var accel := 12.0 if on_floor else 3.0
 		var target_v := wish * speed
 		velocity.x = lerpf(velocity.x, target_v.x, clampf(accel * delta, 0.0, 1.0))
@@ -308,6 +317,7 @@ func _process(delta: float) -> void:
 	var off = Inventory.get_slot(inv, "offhand:0")
 	feedback.set_offhand("" if off == null else str(off["item"]))
 	feedback.set_lights(Lights.glow(authority, held), Lights.glow(authority, off))
+	feedback.set_wet(WetLook.share(authority.vitals(player_id)))
 	_update_target()
 	_cooldown = maxf(0.0, _cooldown - delta)
 	var active: bool = input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \

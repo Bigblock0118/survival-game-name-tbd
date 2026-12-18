@@ -51,6 +51,40 @@
 		"names": {"fair_cloud": 0.25, "cloudy_cloud": 0.55, "overcast_cloud": 0.85, "light": 0.35, "heavy": 0.75, "windy": 0.65}
 	},
 
+	"wind": {
+		"_about": "Wind (asked for by Block, 2026-12-18, for future windmills; first draft; Wind in scripts/gameplay/wind.gd). Speed at ref_height_m over open ground: calm_ms plus (max_ms - calm_ms) times Weather's 0-1 wind to the power curve, plus gusts of up to gust_share (and storm_gust more at full rain) of it, changing over about gust_period_h (game hours; 0.012 is under a minute and a half). It blows from prevailing_from_deg (compass, 0 north, 90 east; 250 is west-southwest) and veers up to veer_deg either way over about veer_period_h. Speed grows with height by the log wind profile over ground of roughness_m (metres; forest slows the wind near the ground), capped at height_mult_max times. Windmills (planned): power_w = 0.5 * air_density * area * v^3 * power_coef, from cut_in_ms, held at rated_ms, sails furled from furl_ms. What it does: arrows and darts (shoot) and thrown spears and sticks (throw) drift downwind by drift_rad_per_ms radians per m/s of cross wind; things drying in the open dry dry_per_ms faster per m/s (up to dry_max_add more), an open fire burns its wood fire_per_ms faster per m/s (up to fire_max_add more); above walk.from_ms walking into the wind is slower by walk.per_ms per m/s over it (up to max_change), a little faster with it. names are Beaufort-style words from a speed (m/s) up.",
+		"calm_ms": 0.5,
+		"max_ms": 17.0,
+		"curve": 1.5,
+		"prevailing_from_deg": 250.0,
+		"veer_deg": 80.0,
+		"veer_period_h": 26.0,
+		"gust_period_h": 0.012,
+		"gust_share": 0.45,
+		"storm_gust": 0.35,
+		"ref_height_m": 10.0,
+		"roughness_m": {"open": 0.03, "forest": 0.8, "water": 0.0005},
+		"height_mult_max": 1.6,
+		"air_density": 1.225,
+		"windmill": {"cut_in_ms": 3.0, "rated_ms": 11.0, "furl_ms": 20.0, "power_coef": 0.25},
+		"drift_rad_per_ms": {"shoot": 0.0025, "throw": 0.006},
+		"dry_per_ms": 0.05,
+		"dry_max_add": 0.6,
+		"fire_per_ms": 0.03,
+		"fire_max_add": 0.5,
+		"walk": {"from_ms": 9.0, "per_ms": 0.02, "max_change": 0.25},
+		"names": [[0.0, "Calm"], [1.0, "Light air"], [2.0, "Light breeze"], [3.5, "Gentle breeze"], [5.5, "Moderate breeze"], [8.0, "Fresh breeze"], [11.0, "Strong breeze"], [14.0, "Near gale"], [17.5, "Gale"], [21.0, "Strong gale"], [25.0, "Storm"]]
+	},
+
+	"storms": {
+		"_about": "Thunderstorms (first draft): rain of at least min_precip with the air at least min_air_c is a thunderstorm. Lightning is worked out per game minute from the clock and seed (so co-op players see the same flashes): at full storm a minute has strike_chance of a strike, at a distance between near_m and far_m. Look and sound only; strikes don't start fires yet.",
+		"min_precip": 0.65,
+		"min_air_c": 11.0,
+		"strike_chance": 0.55,
+		"near_m": 250.0,
+		"far_m": 6000.0
+	},
+
 	"effects": {
 		"_about": "What weather does. Rain wets a player out in it (nothing that covers overhead) slowly (Kyle: rain soaks you over time, not all at once like water): rain_wet_per_hour at full intensity, up to rain_wet_cap; snow wets snow_wet_mult as much. Clothing with rain_shed (0-1, data/items.json clothing) or a fur treatment (treated_rain_shed) slows it. Wind takes wind_chill_c off the felt temperature at full wind in the open; a structure class keeps out the share in shelter_wind (covered 0.2 means a roof keeps out a fifth). Rain puts out fires in the open (Block): a fire takes rain_h (hours times intensity) and goes out at fire_out_h on fuel, or small_fire_out_h while it is tinder, kindling or embers; the soaking dries off at fire_dry_per_hour. A lit torch or lamp carried or set out in rain or snow of at least light_out_intensity goes out (Block, question 15). Drying in a woodpile or on a rack, and cut grass on the ground (Block, question 24), stops while rain falls on it: at intensity rain_dry_stop or more it stops entirely, lighter rain slows it.",
 		"rain_wet_per_hour": 30.0,

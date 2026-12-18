@@ -87,6 +87,10 @@ static func flame_texture() -> Texture2D:
 	return _tex("flame_flipbook_4x4")
 
 
+## Smoke particles that the wind blows (WeatherView sets their gravity).
+const SMOKE_GROUP := "wind_smoke"
+
+
 ## Smoke rising from a fire: puffs (one of the pack's four at random) that
 ## rise, spread, drift and fade. `thick` 0..1: thin over a full fire, thicker
 ## from tinder, kindling and embers.
@@ -106,6 +110,7 @@ static func smoke(thick: float, seed: float) -> CPUParticles3D:
 	p.initial_velocity_min = 0.25
 	p.initial_velocity_max = 0.45
 	p.gravity = Vector3(0.05, 0.12, 0.02)   # warm air lifts it; a faint drift
+	p.add_to_group(SMOKE_GROUP)   # WeatherView bends it downwind
 	p.damping_min = 0.05
 	p.damping_max = 0.1
 	p.angle_min = 0.0

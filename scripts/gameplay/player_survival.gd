@@ -110,7 +110,8 @@ static func step_all(a: GameAuthority) -> void:
 			if live[pid][5]:
 				rain = Weather.wet_per_hour(Weather.report(t, live[pid][4]), live[pid][6])
 			var ctx := {"air_c": Survival.air_c(t, live[pid][4]), "warmth_c": warmth_c(a, pid), "activity": act, "water_depth_m": live[pid][1], "head_under": live[pid][3],
-				"worn": Inventory.worn_stacks(a.inventory(pid)), "rain_wet_per_hour": rain}
+				"worn": Inventory.worn_stacks(a.inventory(pid)), "rain_wet_per_hour": rain,
+				"dry_mult": Wind.dry_mult(t) if live[pid][5] else 1.0}
 			for ev in Survival.step(v, step, ctx):
 				if ev["kind"] == "death":
 					die(a, pid, ev["cause"])

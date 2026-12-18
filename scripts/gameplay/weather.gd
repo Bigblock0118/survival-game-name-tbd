@@ -80,8 +80,60 @@ static func report(hours: float, lat := 0.0) -> Dictionary:
 	w["kind"] = "none"
 	if float(w["precip"]) > 0.0:
 		w["kind"] = "snow" if air < float(cfg()["snow_below_c"]) else "rain"
+	w["storm"] = storminess(w) > 0.0
 	w["name"] = describe(w)
 	return w
+
+
+# --- storms and the look of the weather (client views read these) ---------------
+
+## 0-1 how strong a thunderstorm is in a report (0: none): warm, heavy rain.
+static func storminess(w: Dictionary) -> float:
+	var c := cfg("storms")
+	if str(w.get("kind", "none")) != "rain" or float(w.get("air_c", 0.0)) < float(c["min_air_c"]):
+		return 0.0
+	return clampf((float(w["precip"]) - float(c["min_precip"])) / maxf(0.01, 1.0 - float(c["min_precip"])) + 0.25, 0.0, 1.0) \
+		if float(w["precip"]) >= float(c["min_precip"]) else 0.0
+
+
+## The lightning strike in the game minute holding `hours`, if any:
+## {"t" (game hours of the flash), "dist_m", "bearing_deg", "power" 0-1}, or
+## empty. Worked out from the clock and seed alone, so every co-op player
+## sees the same flash. Look and sound only.
+static func lightning(hours: float) -> Dictionary:
+	if Climate.is_fixed():
+		return {}
+	var slot := floori(hours * 60.0)
+	var t0 := float(slot) / 60.0
+	var w := report(t0)
+	var s := storminess(w)
+	if s <= 0.0:
+		return {}
+	var c := cfg("storms")
+	if WorldGenerator.hash3(slot, 9107, 1, Climate.weather_seed()) >= float(c["strike_chance"]) * s:
+		return {}
+	var near := float(c["near_m"])
+	var far := float(c["far_m"])
+	var u := WorldGenerator.hash3(slot, 9107, 2, Climate.weather_seed())
+	return {"t": t0 + WorldGenerator.hash3(slot, 9107, 3, Climate.weather_seed()) / 60.0,
+		"dist_m": near + (far - near) * u * u,
+		"bearing_deg": WorldGenerator.hash3(slot, 9107, 4, Climate.weather_seed()) * 360.0,
+		"power": 0.5 + 0.5 * WorldGenerator.hash3(slot, 9107, 5, Climate.weather_seed())}
+
+
+## 0-1 how wet the open ground looks: rain over the last hours, drying off
+## (faster in wind and warmth). Look only (WeatherView's wet ground).
+static func ground_wet(hours: float) -> float:
+	if Climate.is_fixed():
+		return 0.0
+	var wet := 0.0
+	var t := hours - 6.0
+	while t <= hours + 0.001:
+		var w := at(t)
+		var rain := float(w["precip"]) if Climate.air_c(t) > float(cfg()["snow_below_c"]) else 0.0
+		wet = clampf(wet + rain * 0.5 * 2.5 - 0.5 * (0.18 + 0.25 * float(w["wind"])), 0.0, 1.0)
+		t += 0.5
+	return wet
 
 
 ## Words for a weather report.
@@ -90,7 +142,9 @@ static func describe(w: Dictionary) -> String:
 	var p := float(w["precip"])
 	var cl := float(w["cloud"])
 	var s: String
-	if p > 0.0:
+	if bool(w.get("storm", false)):
+		s = "Thunderstorm"
+	elif p > 0.0:
 		var what := "snow" if w.get("kind", "rain") == "snow" else "rain"
 		if p < float(n["light"]):
 			s = "Light " + what
@@ -221,7 +275,8 @@ static func rain_on_lights(a: GameAuthority, pid: int) -> void:
 
 
 ## Share of the hours from `from_h` to `to_h` that things set out at `pos`
-## keep drying (1 under cover or in dry weather; less while it rains on them).
+## keep drying: 1 under cover, more in dry weather with wind (Wind.dry_mult),
+## less while it rains on them.
 static func dry_share(world: VoxelWorld, pos: Vector3, from_h: float, to_h: float) -> float:
 	if to_h <= from_h or Climate.is_fixed():
 		return 1.0
@@ -233,5 +288,7 @@ static func dry_share(world: VoxelWorld, pos: Vector3, from_h: float, to_h: floa
 	var sum := 0.0
 	for i in n:
 		var t := from_h + (float(i) + 0.5) * span / float(n)
-		sum += 1.0 - clampf(precip(t) / stop, 0.0, 1.0)
+		var p := precip(t)
+		# Rain stops it; in dry weather the wind speeds it (Wind.dry_mult).
+		sum += (1.0 - clampf(p / stop, 0.0, 1.0)) * (Wind.dry_mult(t) if p <= 0.0 else 1.0)
 	return sum / float(n)

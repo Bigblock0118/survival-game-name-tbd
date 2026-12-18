@@ -123,7 +123,7 @@ static func throw(a: GameAuthority, pid: int, dir: Vector3, roll := -1.0) -> Dic
 	var q := float(st.get("q", -1.0))
 	if not a._rate_ok(pid, swing_seconds(tool_id, q)):
 		return {"ok": false, "reason": "rate"}
-	var res := _fly(a, pid, dir, roll, tool_id, damage(tool_id, "throw", q))
+	var res := _fly(a, pid, dir, roll, tool_id, damage(tool_id, "throw", q), "throw")
 	# The thrown tool wears, leaves the hand and lands on the ground.
 	a._wear_held(pid, tool_id, -1, res)
 	if res.has("broke"):
@@ -175,7 +175,7 @@ static func shoot(a: GameAuthority, pid: int, dir: Vector3, roll := -1.0) -> Dic
 	if not a._rate_ok(pid, float(sh.get("draw", 1.0)) / Quality.tool_speed(q)):
 		return {"ok": false, "reason": "rate"}
 	var shot := Inventory.remove(inv, addr, 1)
-	var res := _fly(a, pid, dir, roll, tool_id, shot_damage(st, shot))
+	var res := _fly(a, pid, dir, roll, tool_id, shot_damage(st, shot), "shoot")
 	res["action"] = "shoot"
 	a._wear_held(pid, tool_id, -1, res)
 	var c := cfg()
@@ -193,8 +193,9 @@ static func shoot(a: GameAuthority, pid: int, dir: Vector3, roll := -1.0) -> Dic
 ## Fly a thrown or shot missile along `dir` from the eye: hit the first
 ## animal on the line (by chance with distance and movement) or land where
 ## the line meets the ground. Returns the result with "land" set.
-static func _fly(a: GameAuthority, pid: int, dir: Vector3, roll: float, tool_id: String, dmg: float) -> Dictionary:
-	var d := dir.normalized()
+static func _fly(a: GameAuthority, pid: int, dir: Vector3, roll: float, tool_id: String, dmg: float, kind := "throw") -> Dictionary:
+	# A cross wind carries it downwind (Wind; calm in a fixed climate).
+	var d := Wind.deflect(a.clock.hours, dir, kind) if a.clock != null else dir.normalized()
 	var eye := a._eye(pid)
 	var rng := reach_m(tool_id)
 	var ground := VoxelRaycast.cast(a.world, eye, d, rng)

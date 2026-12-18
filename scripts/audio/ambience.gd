@@ -12,6 +12,11 @@ extends Node
 ##
 ## Seasons and weather (world generation phase 2): a rain loop while it
 ## rains, wind louder in windy weather, fewer birds in rain and in winter.
+## Better weather effects (asked for by Block, 2026-12-18): heavy rain
+## crossfades into its own loop, rain patters on a roof overhead, the wind
+## swells with Wind's gusts, leaves rustle near trees in wind, and thunder
+## follows each lightning flash after its distance / the speed of sound
+## (`thunder`, connected by main to WeatherView.lightning_struck).
 
 const DIR := "res://assets/sounds/ambient/"
 
@@ -30,6 +35,9 @@ var _ctx := {}
 var _levels := {}
 var _heard := {}           # "birds" / "owls" -> seconds a call stays in the captions
 var _rng := RandomNumberGenerator.new()
+var _thunder: Array[AudioStreamPlayer] = []
+var _next_thunder := 0
+var _pending := []         # [seconds left, file, gain] thunder on its way
 
 
 static func cfg(section: String) -> Dictionary:
@@ -54,10 +62,9 @@ func setup(a: GameAuthority, player_id: int) -> void:
 	pid = player_id
 	process_mode = Node.PROCESS_MODE_ALWAYS   # keeps playing in the Esc menu, so volume changes can be heard
 	_rng.seed = 7
-	for bed in ["wind", "stream", "pond", "rain"]:
-		var file: String = cfg("wind")["file"] if bed == "wind" else (cfg("rain")["file"] if bed == "rain" else cfg("water")[bed + "_file"])
+	for bed in BEDS:
 		var p := AudioStreamPlayer.new()
-		p.stream = load_sound(file, true)
+		p.stream = load_sound(String(bed_sound(bed)[0]), true)
 		p.bus = GameSettings.BUS_AMBIENT
 		p.volume_db = -80.0
 		add_child(p)
@@ -73,6 +80,11 @@ func setup(a: GameAuthority, player_id: int) -> void:
 		f.max_distance = float(cfg("fire")["radius_m"]) + 4.0
 		add_child(f)
 		_fires.append(f)
+	for i in 2:
+		var t := AudioStreamPlayer.new()
+		t.bus = GameSettings.BUS_AMBIENT
+		add_child(t)
+		_thunder.append(t)
 	for i in 4:
 		var c := AudioStreamPlayer3D.new()
 		c.bus = GameSettings.BUS_AMBIENT
@@ -97,7 +109,7 @@ func _process(delta: float) -> void:
 	for bed in _beds:
 		_gain[bed] = lerpf(float(_gain[bed]), float(_target[bed]), fade)
 		var p: AudioStreamPlayer = _beds[bed]
-		var db_at_1: float = float(cfg("wind")["db"]) if bed == "wind" else (float(cfg("rain")["db"]) if bed == "rain" else float(cfg("water")[bed + "_db"]))
+		var db_at_1 := float(bed_sound(bed)[1])
 		var g := float(_gain[bed])
 		p.volume_db = db_at_1 + linear_to_db(maxf(g, 0.0001))
 		if g > 0.01 and not p.playing and p.stream != null:
@@ -107,11 +119,75 @@ func _process(delta: float) -> void:
 	if not _ctx.is_empty():
 		_maybe_call("birds", float(_levels.get("birds", 0.0)), delta)
 		_maybe_call("owls", float(_levels.get("owls", 0.0)), delta)
+	_step_thunder(delta)
 	for k in _heard.keys():
 		_heard[k] = float(_heard[k]) - delta
 		if float(_heard[k]) <= 0.0:
 			_heard.erase(k)
 	captions_text = ", ".join(Ambience.captions(_levels, _heard.keys()))
+
+
+## Looping beds, in the order they are made.
+const BEDS := ["wind", "stream", "pond", "rain", "rain_heavy", "rain_roof", "leaves"]
+
+
+## [file, db at gain 1] of a looping bed (data/sound.json).
+static func bed_sound(bed: String) -> Array:
+	match bed:
+		"wind":
+			return [cfg("wind")["file"], cfg("wind")["db"]]
+		"rain":
+			return [cfg("rain")["file"], cfg("rain")["db"]]
+		"rain_heavy":
+			return [cfg("rain")["heavy_file"], cfg("rain")["heavy_db"]]
+		"rain_roof":
+			return [cfg("rain")["roof_file"], cfg("rain")["roof_db"]]
+		"leaves":
+			return [cfg("leaves")["file"], cfg("leaves")["db"]]
+	return [cfg("water")[bed + "_file"], cfg("water")[bed + "_db"]]
+
+
+## A lightning flash was seen (WeatherView.lightning_struck): its thunder
+## is on its way.
+func thunder(strike: Dictionary) -> void:
+	var t := Ambience.thunder_for(strike, str(_ctx.get("structure", "none")), bool(_ctx.get("under", false)))
+	if not t.is_empty():
+		_pending.append([float(t["delay_s"]), str(t["file"]), float(t["gain"])])
+
+
+func _step_thunder(delta: float) -> void:
+	for i in range(_pending.size() - 1, -1, -1):
+		var q: Array = _pending[i]
+		q[0] = float(q[0]) - delta
+		if float(q[0]) > 0.0:
+			continue
+		_pending.remove_at(i)
+		var s := load_sound(String(q[1]), false)
+		if s == null:
+			continue
+		var p := _thunder[_next_thunder]
+		_next_thunder = (_next_thunder + 1) % _thunder.size()
+		p.stream = s
+		p.volume_db = float(cfg("thunder")["db"]) + linear_to_db(maxf(float(q[2]), 0.0001))
+		p.pitch_scale = _rng.randf_range(0.9, 1.08)
+		p.play()
+		_heard["thunder"] = s.get_length()
+
+
+## When and how loud a strike's thunder is heard: {"delay_s" (distance /
+## the speed of sound), "file" (near clap or far rumble), "gain"}.
+static func thunder_for(strike: Dictionary, structure: String, under: bool) -> Dictionary:
+	if strike.is_empty():
+		return {}
+	var c := cfg("thunder")
+	var dist := float(strike["dist_m"])
+	var near := float(c["near_m"])
+	var gain := clampf(float(strike.get("power", 1.0)) * near / maxf(dist, near * 0.5) * 0.5, float(c["min_gain"]), 1.0)
+	if structure == "shelter" or structure == "solid_shelter":
+		gain *= float(c["inside_share"])
+	if under:
+		gain *= float(cfg("settings").get("muffle_under_water", 0.15))
+	return {"delay_s": dist / float(c["speed_ms"]), "file": c["near_file"] if dist < near else c["far_file"], "gain": gain}
 
 
 ## One fire loop per nearby burning fire, its level by stage.
@@ -182,6 +258,7 @@ static func context(a: GameAuthority, pid: int) -> Dictionary:
 	return {
 		"pos": pos, "hour": h, "day": a.clock.daylight() if a.clock != null else GameClock.daylight_at(h),
 		"weather": Weather.report(a.clock.hours) if a.clock != null else {},
+		"wind": Wind.at(a.clock.hours) if a.clock != null else {},
 		"season": Calendar.season(Climate.season_hours(a.clock.hours)) if a.clock != null else "spring",
 		"structure": str(st.get("class", "none")),
 		"under": PlayerSurvival.head_under(a, pid),
@@ -241,11 +318,25 @@ static func levels(ctx: Dictionary) -> Dictionary:
 		wind += float(w["night_add"])
 	var wx: Dictionary = ctx.get("weather", {})
 	wind += float(w.get("weather_add", 0.0)) * float(wx.get("wind", 0.0))
+	var wn: Dictionary = ctx.get("wind", {})
+	var wind_ms := float(wn.get("mean_ms", 0.0))
+	wind += float(w.get("gust_add", 0.0)) * float(wn.get("gust", 0.0)) * clampf(wind_ms / 10.0, 0.0, 1.0)
 	var rc := cfg("rain")
-	var rain := float(wx.get("precip", 0.0)) * float(rc["structure"].get(stc, 1.0))
+	var falling := float(wx.get("precip", 0.0))
+	var rain := falling * float(rc["structure"].get(stc, 1.0))
+	var roof := 0.0
 	if str(wx.get("kind", "rain")) == "snow":
 		rain *= float(rc["snow_share"])
-	wind = clampf(wind * float(w["structure"].get(stc, 1.0)), 0.0, 1.0)
+	else:
+		roof = falling * float(rc["roof"].get(stc, 0.0))
+	var heavy_share := smoothstep(float(rc["heavy_from"]), float(rc["heavy_full"]), falling)
+	var wind_share := float(w["structure"].get(stc, 1.0))
+	wind = clampf(wind * wind_share, 0.0, 1.0)
+	var lc := cfg("leaves")
+	var leaves := clampf(float(ctx.get("trees", 0)) / float(cfg("birds")["full_trees"]), 0.0, 1.0) \
+		* clampf(wind_ms / float(lc["full_ms"]) * (0.8 + 0.4 * float(wn.get("gust", 0.0))), 0.0, 1.0) * wind_share
+	if str(ctx.get("season", "")) == "winter":
+		leaves *= float(lc["winter_share"])
 	var water_share := float(wt["inside_share"]) if inside else 1.0
 	var stream := falloff(float(ctx["stream_m"]), float(wt["near_m"]), float(wt["far_m"])) * water_share
 	var pond := falloff(float(ctx["pond_m"]), float(wt["near_m"]), float(wt["far_m"]) * 0.6) * water_share
@@ -272,13 +363,18 @@ static func levels(ctx: Dictionary) -> Dictionary:
 		birds *= m
 		owls *= m
 		rain *= m
+		roof *= m
+		leaves *= m
 	var fires := []
 	var fc := cfg("fire")
 	for f in ctx.get("fires", []):
 		var g := float(fc["stage_gain"].get(f["stage"], 0.0))
 		if g > 0.0 and fires.size() < int(fc["max_fires"]):
 			fires.append({"pos": f["pos"], "gain": g})
-	return {"wind": wind, "stream": stream, "pond": pond, "rain": clampf(rain, 0.0, 1.0), "birds": birds, "owls": owls, "fires": fires}
+	rain = clampf(rain, 0.0, 1.0)
+	return {"wind": wind, "stream": stream, "pond": pond, "rain": rain * (1.0 - heavy_share),
+		"rain_heavy": rain * heavy_share, "rain_roof": clampf(roof, 0.0, 1.0), "leaves": leaves,
+		"birds": birds, "owls": owls, "fires": fires}
 
 
 ## Sound captions (accessibility): the beds loud enough to notice, plus calls
@@ -291,12 +387,20 @@ static func captions(lv: Dictionary, heard: Array) -> PackedStringArray:
 		out.append("Running water")
 	if float(lv.get("pond", 0.0)) >= 0.15:
 		out.append("Water lapping")
-	if float(lv.get("rain", 0.0)) >= 0.15:
+	if float(lv.get("rain_heavy", 0.0)) >= 0.15:
+		out.append("Heavy rain")
+	elif float(lv.get("rain", 0.0)) + float(lv.get("rain_heavy", 0.0)) >= 0.15:
 		out.append("Rain")
+	if float(lv.get("rain_roof", 0.0)) >= 0.15:
+		out.append("Rain on the roof")
+	if float(lv.get("leaves", 0.0)) >= 0.3:
+		out.append("Leaves rustling")
 	if not (lv.get("fires", []) as Array).is_empty():
 		out.append("Fire crackling")
 	if heard.has("birds"):
 		out.append("Birdsong")
 	if heard.has("owls"):
 		out.append("Owl hooting")
+	if heard.has("thunder"):
+		out.append("Thunder")
 	return out

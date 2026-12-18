@@ -39,6 +39,7 @@ static func report(a: GameAuthority, pid: int) -> Dictionary:
 	var w := Weather.report(a.clock.hours, lat)
 	return {
 		"weather": w["name"],
+		"wind": Wind.at(a.clock.hours),
 		"date": Calendar.date_text(sh),
 		"daylight": "Sunrise %s, sunset %s" % [_clock(Calendar.sunrise_h(sh)), _clock(Calendar.sunset_h(sh))],
 		"air_c": a.air_c(pid),
@@ -59,6 +60,9 @@ static func text(r: Dictionary) -> String:
 	if r.has("date"):
 		lines.append("%s. %s" % [r["date"], r["daylight"]])
 	lines.append("Weather: %s" % r["weather"])
+	if r.has("wind"):
+		var wd: Dictionary = r["wind"]
+		lines.append("Wind: %s, %s" % [Wind.describe(wd), Units.speed(float(wd["mean_ms"]))])
 	lines.append("Air %s, feels %s" % [Units.temp(float(r["air_c"]), 0), Units.temp(float(r["felt_c"]), 0)])
 	lines.append("Region: %s, %s" % [r["region"], BIOME_NAMES.get(r["biome"], str(r["biome"]))])
 	var s: Dictionary = r["structure"]

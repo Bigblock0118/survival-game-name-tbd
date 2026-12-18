@@ -9,6 +9,9 @@
 shader_type spatial;
 
 uniform sampler2DArray blocks : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+// Ground wetness 0..1 after rain (WeatherView from Weather.ground_wet):
+// upward faces darken and turn glossier, sides a little.
+global uniform float rain_wet;
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -37,7 +40,8 @@ void fragment() {
 		uv = vec2(n.z > 0.0 ? world_pos.x : -world_pos.x, -(world_pos.y + voff));
 	}
 	vec3 tex = texture(blocks, vec3(uv, layer)).rgb;
-	ALBEDO = tex * srgb_to_linear(COLOR.rgb);
-	ROUGHNESS = 0.95;
-	SPECULAR = 0.3;
+	float wet = rain_wet * (n.y > 0.5 ? 1.0 : 0.35);
+	ALBEDO = tex * srgb_to_linear(COLOR.rgb) * (1.0 - 0.32 * wet);
+	ROUGHNESS = mix(0.95, 0.45, wet);
+	SPECULAR = mix(0.3, 0.45, wet);
 }

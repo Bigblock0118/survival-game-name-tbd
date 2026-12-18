@@ -277,6 +277,7 @@ func refresh() -> void:
 	_pouch_title.visible = pn > 0
 	_pouch_grid.visible = pn > 0
 	_you.refresh(inv, authority.body_of(pid), EquipmentView.totals_text(authority.vitals(pid), Inventory.worn_stacks(inv)))
+	_you.set_wet(WetLook.share(authority.vitals(pid)))
 	refresh_surroundings()
 	var sel := Inventory.selected_addr(inv)
 	for addr in _slots:

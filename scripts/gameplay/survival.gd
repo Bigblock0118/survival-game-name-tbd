@@ -192,7 +192,8 @@ static func _low_group_defs(v: Dictionary) -> Array:
 ## ctx: {"air_c", "warmth_c", "activity" (0-1), "water_depth_m" (how deep the
 ## water is where the player stands, 0 when dry), "worn" (worn clothing
 ## stacks, Inventory.worn_stacks), "rain_wet_per_hour" (rain or snow falling
-## on the player, Weather.wet_per_hour; 0 under cover)}.
+## on the player, Weather.wet_per_hour; 0 under cover), "dry_mult" (the wind
+## drying a player out in it faster, Wind.dry_mult; 1 under cover)}.
 ## Returns events: {"kind": "wake"|"collapse"|"death", "text", "cause"}.
 static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	var events := []
@@ -222,7 +223,7 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 		if float(v["wet"]) < rcap:
 			v["wet"] = minf(rcap, float(v["wet"]) + rain * dt)
 	elif depth <= 0.0 or float(v["wet"]) > wet_cap(depth):
-		var dry := float(we["dry_base_per_hour"]) + float(we["dry_per_c_hour"]) * maxf(0.0, felt)
+		var dry := (float(we["dry_base_per_hour"]) + float(we["dry_per_c_hour"]) * maxf(0.0, felt)) * float(ctx.get("dry_mult", 1.0))
 		v["wet"] = maxf(0.0, float(v["wet"]) - dry * dt)
 
 	# Body temperature.

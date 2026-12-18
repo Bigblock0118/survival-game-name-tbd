@@ -113,6 +113,7 @@ func _start_world() -> void:
 	weather_view = WeatherView.new()
 	add_child(weather_view)
 	ambience.setup(authority, local_pid)
+	weather_view.lightning_struck.connect(ambience.thunder)
 	var clues := WorldClues.new()   # rock carvings and chert glints (Block's progression aids)
 	clues.setup(world, entities, player)
 	_pausable(clues)
@@ -630,7 +631,9 @@ func _process(delta: float) -> void:
 			_autosave_timer = 0.0
 			_save(SaveSystem.AUTOSAVE, "Autosaved")
 	_update_lighting(delta)
-	weather_view.update(clock.hours, player.camera.global_position)
+	weather_view.update(clock.hours, player.camera.global_position, delta, player.camera.far)
+	weather_view.set_light(lighting.last)
+	lighting.flash = weather_view.flash
 	_update_hud()
 	ambience.pid = local_pid
 	hud.set_captions(ambience.captions_text if GameSettings.get_value("accessibility", "captions") else "")
