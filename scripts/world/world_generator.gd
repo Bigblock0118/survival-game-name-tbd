@@ -499,6 +499,9 @@ func _begin(r: Vector2i) -> void:
 
 ## The column data is in: hand it to the world and place the boulders.
 func _columns_done() -> void:
+	# A background fill (VoxelWorld.prefill_start) may still be reading the
+	# world's columns and erratics, which this writes: let it finish first.
+	world.prefill_poll(true)
 	_assemble(range(_col_todo.size()))
 	_col_todo.clear()
 	_columns.clear()
