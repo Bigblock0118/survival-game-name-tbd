@@ -1,0 +1,69 @@
+# HUD and equipment screen (asked for by Block, 2026-12-16)
+
+Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. Record decisions, status and partly built work for this part of the plan here.
+
+## Status
+
+- **HUD and equipment** (moved from the status table in `ROADMAP.md`, 2026-12-18): HUD pass, player model, wear slots, equipment screen, clothing totals, belts with hang points and quick-draw, HUD size, structure class on the HUD and a Surroundings panel: first draft built, all on main. The Surroundings panel and the HUD structure line read real weather, seasons, regions and M5 room evaluation (first draft on main)
+
+## Plan
+
+Block asked for a better HUD and a player inventory and equipment screen that shows the player model with its worn clothes, bags and belts.
+The plan below is a proposal in three steps; what Block hasn't confirmed is listed under "Open questions" (40–43).
+
+- **HUD pass (first draft built).** Every exact number stays (Kyle, question 5).
+  A meter at its normal stage fades back; one that reaches a stage lights up.
+  Status badges under the meters show what is acting on you now (`HudStatus`): losing heat or warming up, each warmth source with its degrees, a heavy load, a low nutrient group, asleep.
+  A day bar under the clock.
+  The held item's name and use fade out a few seconds after it changes.
+  Food in a slot shows a freshness bar.
+  A repeated message stacks ("x3").
+  F1 help is split into pages by topic (F1 steps through them, then closes).
+- **Wear slots and equipment screen (first draft built).** Block's nine wear slots (see "Hide work", `GameData.WEAR_SLOTS`) are a `worn` area of the inventory: eight slots in `Inventory.WORN_SLOTS` order (hat, face, shirt, jacket, belt, pants, gloves, shoes), addresses `worn:N`; the back slot stays `back:0` (save VERSION 16).
+  Worn items are never counted, taken or auto-picked up for crafting (`worn` is not in `Inventory.AREAS`).
+  A slot refuses an item whose `wear` is another slot; shift-click puts clothing on its empty slot and takes it off into the basket or hotbar.
+  Survival passes the worn stacks to `Survival.comfort_c` through `Clothing.comfort_shift` (M4.1's fur cloak, foot wraps and mitts now keep you warmer when worn), and so do the HUD's "need" temperature and status badges.
+  Tab shows a "Worn" column (`EquipmentView`): the slots around a turnable `PlayerModel` of what you wear, beside the basket grid and hotbar.
+  - Starting clothes: `rough_fibre_tunic`, `rough_fibre_leggings`, `rough_fibre_wraps` (items with `"starting": {"q": 5}`, Poor quality, not craftable, Block's Q63, first numbered 47).
+    They give a very small amount of warmth (Block, Q61: about 1 degree together at their Poor quality); `survival.json`'s `body.comfort_c` is now the comfort temperature with nothing on, raised by the same amount, so play in the starting clothes is unchanged.
+    They never wear out.
+  - Death (Block, Q60): worn clothes never drop; you respawn wearing them. Carried starting clothes go back on if their slot is free.
+  - Clothing condition and mobility (Block, Q57, first draft, `GearWear` and `Clothing`): worn clothing with a `durability` counts game hours of wear at quality 50 (fur cloak 720, mitts 360, foot wraps 240); work, walking and being wet wear it faster.
+    It keeps less warmth as it wears thin (down to half) and falls apart at 0.
+    `clothing.mobility` slows you (fur cloak x0.97), multiplied into `speed_factor`.
+    The equipment screen shows clothing warmth, the temperature you need and mobility under the body, and hovering a piece shows its warmth now, mobility and condition.
+    Wetness protection beyond `wet_keep` waits for rain (Weather).
+    Repairing clothing is not built.
+  - Female body (Block, Q62): the body picker under the model chooses a male or female body (`players[pid].body`, `GameAuthority.request_set_body`, `PlayerModel.build(worn, mat, body)`).
+    The female body is about 1.65 m with narrower shoulders, wider hips, a chest, long hair and a fibre bra worn under everything as well as the loincloth.
+    Preview: /mnt/project-files/previews/player_female_v1.png.
+  - Art: body and clothing surfaces come from `body.py`, the starting-clothes icons from `icons_clothes.py` (Python generators kept outside the repo, like the other art).
+    New worn items need a `PlayerModel` builder for their slot (`MODELS`; the smoke test checks every back-wear item has one).
+  - Belts (Block, Q41-42, first draft, `Belt`): a cord belt (2 loops, 1.5 kg) and a leather belt (3 loops, 2 kg) go in the belt wear slot; each loop holds one tool (`belt:N` inventory addresses, shown under the body on the Tab screen).
+    X (quick-draw) swaps the held item with the next hung tool, or hangs what you hold when nothing is hung.
+    Hung tools show on the player model at the hips, weigh as carried, drop on death (the belt stays on) and spill if the belt wears out.
+    Belt pouches (Block, question 45; built on branch `claude/answers-pouch`): a bark pouch and a woven grass pouch (2 slots each, grass wears out soonest) come before the leather pouch (4 slots); a pouch hangs on a loop, its slots are the `pouch:N` addresses (every hung pouch's slots in loop order, `Belt.pouch_slots`), it holds only small items (unit weight up to `pouch.max_item_kg`, no containers), counts as carried for crafting and pick-up, wears while hung and spills when it breaks (`GearWear`), and is drawn at the hip.
+    X never draws a pouch.
+    Slot counts and wear are first-draft tuning.
+    Icons from `icons_pouches.py`.
+    Icons from `icons_belts.py`.
+  - Load bar (answered by Block, 2026-12-17, question 2: a bar with the number): the bar right of the hotbar fills toward the heaviest load and its label reads the exact weight against it, "Load 12.4 kg / 30 kg (light)", through `Units`.
+    **First draft built** on `claude/answers-load-bar` (`HUD.load_text`).
+  - HUD size (Block, Q43): the "HUD size" button steps through 75-150% (`UiScale`, saved in `user://settings.cfg` like units).
+    It moved from the Esc menu into Esc → Options... → Accessibility with the options menu (2026-12-17).
+  - Structure status and Surroundings (Block's shelter decisions, "Player feedback", recorded with question 51): the HUD shows the structure class where you stand under the air temperature, and the Tab screen has a Surroundings panel with weather, temperature, day and time, season, region and biome, the structure class and what the next tier (and a cellar or smokehouse) needs.
+    First draft, display only: `Shelters.evaluate` is a quick scan for a roof (within 12 m) and walls on each side, so it can tell open air, covered and partial apart; Shelter and Solid shelter need M5's sealed-room evaluation, which should replace `Shelters.evaluate` and keep its result keys.
+    Weather, the date, the season (month) and sunrise and sunset come from `Weather` and `Calendar` (seasons and weather, first draft); the region is named by latitude (`Surroundings.region_name`); the biome is read from the generator's masks (`WorldGenerator.biome_at`).
+    The class doesn't change warmth yet.
+  - The off-hand slot (`offhand:0`, added by the maps work) shows beside the back slot in the inventory panel; worn clothes never drop on death, but the off-hand item does.
+- **Equipment depth (decided by Block, 2026-12-16, from his features document):** clothing and equipment change the survival meters in clear, readable ways, with the same quality and condition rules as tools.
+  - The Tab equipment screen shows the player model with worn items (Block's document lists hat, shirt, jacket or cloak, belt, pants, gloves, shoes or boots and backpack; the decided nine slots also have face or scarf, question 56).
+  - Material, condition and quality of clothing change warmth, wetness protection and mobility.
+    Untreated fur loses more warmth when wet; treated materials shed water better (as in "Wet fur" under "Hide work").
+  - The effects show in the survival meters and when inspecting the clothing.
+  - The weight slowdown and the container system stay as they are; the new layer is how worn items change the meters.
+    Clothing condition (wear) and mobility come now, with the equipment screen (Block, question 57).
+- **Player model (first draft built, decided by Block that this thread builds it).** `PlayerModel.build(worn)` builds a realistic adult of about 1.75 m from joined primitives in real metres, textured with `surface.skin`, `surface.hair` and `surface.hide`, with joint pivots (neck, shoulders, elbows, hips, knees) for posing later.
+  It wears rough fibre starting clothes (decided by Block: not craftable, and lower quality than anything a player can make; they become worn items with the wear slots) and draws worn baskets, the pack frame and the worn belt with its hung tools.
+  The M4.1 fur clothing ships with its own models in `PlayerModel` (Block's rule).
+  Front, three-quarter and back previews went to Block first.

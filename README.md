@@ -7,7 +7,7 @@ The world is built from voxels. 1 m blocks break into 2×2×2 cells of 0.5 m, wh
 **Status:** first drafts of M0 to M3.2 and M4's fire are in the game. The latest is fire (M4: tinder, a fire drill or bow drill, kindling and fuel, heat, embers and roasting food), on top of crafting depth (M3.1: flaws, outline placement, salvage, staged assembly, repair and skill), a metric/US units setting (M3.2) and survival: body heat, wetness, water, food, rest, death and respawn. They are basic and will be updated as development continues. It is playable solo; co-op comes later.
 
 - [`REPORT.md`](REPORT.md) covers the current milestone: what changed, how to try it, and the questions still open.
-- [`ROADMAP.md`](ROADMAP.md) has the full plan: every milestone, feature and open decision.
+- [`ROADMAP.md`](ROADMAP.md) has the full plan: every milestone, feature and open decision. Since 2026-12-18 it is a short index into `docs/roadmap/` (the plan for each part), `docs/questions/` (open questions) and `docs/design/` (how each system works now); see `docs/MOVED.md`.
 - [`CLAUDE.md`](CLAUDE.md) holds the rules for code and workflow. Every contributor, human or Claude, should read it.
 - [`docs/`](docs) keeps the earlier milestone reports.
 

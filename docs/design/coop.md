@@ -1,0 +1,13 @@
+# Co-op and emotes (current design)
+
+Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
+
+- Co-op for the M6 playtest (asked for by Block, first draft): a listen server for 2–4 players over ENet (`NetSession`, node `Main/Net`; Esc → Co-op..., or `-- --host` / `-- --join=ADDRESS --name=NAME`).
+  The host plays as player 1 and runs the only real `GameAuthority`; a client runs a `ReplicaAuthority` that mirrors the host's state and forwards every `request_*` (and the F6 debug calls) from the allow-list `ReplicaAuthority.FORWARDED`, getting a pending result now and the host's answer later (`NetSession.result_arrived`).
+  Player ids come from names (`NetSync.join_player`), not ENet peers; a player who leaves is kept in the authority's `away` (saved) until the same name rejoins.
+  Joining sends `SaveSystem.snapshot`; then `NetSync` sends deltas: entities by id (signals plus a rolling hash sweep), dirty chunks (`VoxelWorld.net_dirty`), players, shared state (work, grass, trails), and fast unreliable positions, animals and the clock (`NetSync.fast(pid)`: animals within `FAST_ANIMAL_M` of that player as packed ids and floats, `FAST_ANIMALS` a packet so none goes over the MTU; any other change to an animal goes reliably, `NetSync.note_animals`).
+  Other players are drawn by `RemotePlayers` (their held item in the right hand; `NetSession.acted` plays the action's motion on their body, `RemotePlayers.act`, and the hit's sounds for the others).
+  `main.gd` reads its own player as `local_pid` (1 solo and on the host).
+  Only the host saves; online, a player's own Esc doesn't pause the world, but the host's Esc menu can pause it for everyone (`NetSession.set_world_paused`; the others see who paused it, and the host refuses their calls meanwhile).
+  Emotes (asked for by Block, first draft): hold B for `EmoteWheel` (eight gestures round the crosshair, pick by pointing or number; main's `_can_emote` says when it may open); the pick calls `Player.emote` → `GameAuthority.request_emote` (`Emotes.request`: known id, awake, `emote_gap_s` apart by real time kept in the authority's meta, nothing saved), in `ReplicaAuthority.FORWARDED` and `NetSession.ACTIONS`; `RemotePlayers.act` plays its `emote_*` motion for the motion's `max_s` and shows its `says` words under the name tag.
+  The list (`emotes`: id, name, says, motion; at most 9) is in `data/motions.json`, checked by `Emotes.validate`.

@@ -1,0 +1,29 @@
+# Playtest fixes, first batch (Block's M6 playtest notes, 2026-12-17; branch `claude/project-thread-p86vz0`)
+
+Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. Record decisions, status and partly built work for this part of the plan here.
+
+Block's notes listed bugs and requests from the first co-op playtest.
+This batch fixes the priority-1 bugs and two requests.
+Every number below is tuning that can change after the next playtest.
+
+- **Inventory icons showed as white squares (fixed):** a slot loaded its icon inside `_draw()` and kept no reference, so Godot freed the texture as soon as the draw returned.
+  `BlockTextures.icon` now keeps every icon it loads.
+- **Fallen logs were targeted from far off (fixed):** a log was hit through its axis-aligned bounding box, so a log lying diagonally filled a square several metres wide.
+  Rays, reach and the aim outline now use the log's own cylinder (`TreeLogic.log_ray_hit`, `log_closest`, `log_corners`).
+- **Animals too fast (tuned):** land runners now flee at about a player's sprint (6.8 m/s) instead of far past it: red deer 12 → 7.5, roe deer 11 → 7, boar 8 → 5.5 (slower than a sprint, so you can get clear of a charge), hare 9 → 7, fox 9 → 6.5, grouse 8 → 6, mallard and goose 7 → 5, wolf 6.5 → 6.
+  Fish and beavers are unchanged.
+- **Co-op menu off-centre (fixed):** it centres on screen like the other panels.
+- **Hunger drained too fast (tuned):** resting burn 80 → 50 kcal an hour and work 70 → 45 extra, so a game day without food leaves you Hungry rather than nearly starving.
+- **Chert hard to find (tuned):** a fifth of the cobbles on stream and river banks and the ford gravel bars are now chert nodules washed down from the hills (`WorldGenerator.BANK_CHERT`; more often weathered or flawed), so chert turns up near water close to spawn as well as on the limestone outcrops.
+  They replace hammerstones in place, so generated entity ids are unchanged.
+- **Every tool and bare hands do damage (asked for by Block):** a held item without its own strike, or an empty hand, makes an improvised blow at an animal: bare hands do 1, anything else 1.5 plus 4 per kg (at most 7), plus 3 with a cutting or chopping edge, quality-scaled like other strikes (`Hunting.strike_data`, `hunting.improvised` in `data/animals.json`).
+  Clubs and spears still hit harder.
+  Damage to other players is not part of this (no PvP).
+- **F6 items sorted into groups (asked for by Block):** the F6 item list has a group picker (Building, Tools, Hunting and traps, Fire and light, Food, Clothing and gear, Containers, Blocks and soil, Parts, Materials; worked out from item data by `ItemCategories`) and a search box.
+  A "Give building kit" button gives every building piece (`test_kit.building` in `data/items.json`), with a one-line reminder of how placing works.
+- **"M5 building doesn't seem to be in" (looked into):** every M5 piece is on main and placed as the F1 help describes.
+  The gap is discovery: nothing in play points from raw timber, poles, withies or reeds to posts, beams, rafters, panels and thatch.
+  The F6 building kit covers testing; the field guide chapter and "leads to" lines are separate work (other threads).
+- **Still open from the notes (other threads):** tall grass and tree-trunk textures, progression hints, the guidebook update and search.
+  Quarter-block terrain has its own entry below.
+  Placeable general storage and the options menu with ambient sound were built alongside (see their own entries).

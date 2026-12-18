@@ -1,0 +1,130 @@
+# M8: Copper bridge
+
+Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. Record decisions, status and partly built work for this part of the plan here.
+
+## Status
+
+- **M8** (moved from the status table in `ROADMAP.md`, 2026-12-18): Pottery and pit firing (asked for by Block, 2026-12-17): first draft built (PR 160, merged). Panning and the charcoal clamp (asked for by Block, 2026-12-18): first draft on main (PR 167); the plank sluice is built but held on `claude/copper-sluice` (Block: later). Block answered questions 284 to 288 (2026-12-18): M8 keeps geology, pottery, fireclay and charcoal; smelting moved to M9. His pottery, charcoal and stone answers (questions 240 to 244, 285 to 287, 163, in a box-model look): first draft on branch `claude/project-thread-c6touw` (PR 191). The rest: planned
+- **M9** (moved from the status table in `ROADMAP.md`, 2026-12-18): Bellows, furnaces, crucible smelting and casting: planned (listed in the M8 section, marked (M9))
+
+## Plan
+
+**Split by Block (2026-12-18, question 284):** M8 keeps geology, prospecting, pottery, fireclay and charcoal.
+Bellows, furnaces, smelting, casting and the first cast copper tools move to **M9, Copper smelting**; they are still listed below, marked **(M9)**, so the chain reads in one place.
+
+Each step is here because a later one needs it: pottery gives grog for fireclay, fireclay lines the furnace and makes the crucible, hides make the bellows, and charcoal and the bellows together reach smelting heat.
+
+- **Pottery and pit firing.** Late Stone Age work, so the bridge starts before any metal.
+  Fired pottery is needed for grog, and so for fireclay.
+  Pots also make boiling direct, bigger and more durable (see "Boiling" under M4 Fire).
+  - **Started now (asked for by Block, 2026-12-17),** ahead of the rest of M8, as Stone Age work.
+  - **Shaping (decided by Block, 2026-12-17): hands-on coiling rows,** not ordered steps or a carving outline.
+    A coil recipe is the pot's wall seen from the side; the pot is built from the base up in the crafting panel, laying each row's coil out to a cell (left click) and smoothing it into the one below (right click).
+    Coils off the outline, or set too far out over the coil below, are mistakes; too many and the wall slumps back into clay.
+    A coil never smoothed in is a weak seam.
+  - **Built (first draft, branch `claude/project-thread-5ti2dd`):**
+    - `Coiling` (recipe kind `coil`, sent as `request_craft_weave`, whose left click lays and right click smooths) and `Pottery` (temper, burnishing, drying, pit firing; numbers in `data/fire.json` "pottery").
+      Its own skill, Pottery.
+    - Coiled pot (3 clay), bowl (2) and storage jar (5) as greenware (`unfired_pot`, `unfired_bowl`, `unfired_jar`; items with `greenware`).
+    - Temper: the best carried is kneaded in with the first coil: grog, a mussel shell (crushed), sand, then cut grass; untempered clay cracks twice as often.
+      A hammerstone carried burnishes the finished pot, so it seeps a quarter as much.
+    - Drying: 20 to 40 game hours carried or set down; three times as fast beside a burning fire, with drying stress that raises the crack chance.
+    - Pit firing: dry greenware set in a bare fire pit (up to 4), packed with cut grass (Block's "packing that keeps pottery from breaking"), a fire burned over it for 2 game hours, then 2 hours to cool before E lifts it out.
+      Crack chance from temper, dampness, weak seams, drying stress, packing and quality; cracked pieces give potsherds, which grind in the mortar into grog.
+    - Fired pottery: the clay pot (2 l, `fireproof`) boils over flames as well as embers and never burns, and boiled dry loses only the food; it seeps slowly unless burnished or sealed with pitch.
+      The clay bowl is a bowl.
+      The clay storage jar is lidded placed storage (food x0.6, sealed x0.35, raiders x0.15).
+    - Art: icons for all 8 items and turned meshes (`PotModels`) on the ground, in the firing pit, on the fire and as the placed jar.
+  - **Block's answers of 2026-12-18 (questions 240 to 244), built (first draft, branch `claude/project-thread-c6touw`):**
+    - Burnishing both ways (Q240): the light burnish on finishing stays; a hammerstone (a smooth river stone) right-clicked a few times onto greenware lying on the ground while it is leather-hard (dry 30 to 70%) gives a fine burnish (`burnished_fine`: seeps 8% as much, fires 5% better).
+      Too wet, the stone smears; too dry, it scratches.
+    - Rain and water (Q241): greenware lying in water slumps back into its clay at once; out in the rain it soaks (`soak`, from `Weather.dry_share`) and slumps after 1.5 game hours of steady rain, drying off again slowly (`Pottery.slumps`, `dry_item`).
+    - Firing heat (Q242): each piece in the pit adds up the fire's heat level (its wood's heat value over the reference: species and dryness, charcoal hottest).
+      Below 0.6 the pots come out soft-fired (quality x0.75, seep 2.5 times as much); from 0.75 hard-fired (x1.08, seep 0.6 as much).
+      Any seasoned wood, spruce too, fires hard (Block, question 443); green or damp wood soft.
+    - Fired pots never break (Q243), as built.
+    - The next pottery batch (Q244): a clay lamp (holds 4.5 game hours of fat), a clay tube hive (5 combs, laid on its side), a pot lid (right-clicked onto a pot on the fire: 0.7 of the time to boil, 0.3 of the boil-off; E takes it off first), a water jar (6 l, carried, for water and mead), spindle whorls (4 from a clay) and loom weights (2 from a clay) for cloth weaving later (question 332; their recipes are held until then, Block, question 447).
+      Each is coil-built and pit-fired.
+      Art in a chunky box ("voxel") look after Block's reference sheet of 2026-12-18 (decided by Block): box models (`PotModels.BOXES`) on the ground, in the hand and as the tube hive, and icons drawn from the same boxes (`pottery_icons_voxel.py`, also the malachite powder, green paint and shale slab icons).
+      The older pots, bowls, jars, potsherds and grog now have the box look too (Block, question 448).
+    - Block's follow-up answers (questions 440 to 448, 2026-12-18), built on the same branch: hammerstone kept for burnishing, a shale hearth counts 1.3 times toward a closed room's warmth, shale paving raises room insulation by up to 0.1, any seasoned wood (spruce too) fires pots hard, carried greenware slumps in water 1 m deep, a pot lid closes and seals a water jar or storage jar, the clay lamp as built, whorl and loom weight recipes held for question 332, and the older pot, bowl, storage jar, potsherd and grog in the box look with voxel icons.
+  - **Next:** grog into fireclay with the fireclay crucible (the rest of question 244), spinning and weaving with the whorls and loom weights (question 332, which brings their recipes back), and mead souring (so a lidded jar can keep it from souring, question 445).
+- **Leather** (from Stone Age hide work) for the bellows bags.
+- **A charcoal pit.** Needed because wood alone doesn't burn hot enough to smelt.
+  Wood is stacked in a pit, covered with earth and lit from outside.
+  The batch size scales with the pit.
+  How much charcoal you get, and how good it is, depends strongly on the wood type and its dryness (the same species and conditions as the M4 fuel table).
+  - **Charcoal is the fuel for hard-firing clay and for smelting (Block, 2026-12-18).** How it changes pottery firing is question 242.
+  - **A clamp fails only when it's made wrong (decided by Block, 2026-12-18; question 283).** No chance failures.
+  - **Built (first draft, branch `claude/project-thread-zwp05b`): the charcoal clamp** (`Charcoal`, numbers in `data/fire.json` "charcoal_clamp").
+    A woodpile is the stack.
+    Right-click loose dirt or sand (1 load each) or a dirt or sod block (4 loads) onto it until it holds one load per 3 kg of wood (at least 2).
+    A pile in a pit 1 m deep on three sides needs half the earth and gives a tenth more.
+    Light it through the earth with a carried ember (used up) or a lit torch.
+    It chars for 12 game hours plus 0.6 per kg (green wood takes 1.5 times as long), smoking under its mound, then cools for 6 hours before E opens it.
+    You get charcoal of 22% of the wood's weight, scaled by species (oak best, spruce least) and condition (green 0.75, punky 0.5), with quality from the same.
+    Lit with too little earth, it burns through in 40% of the time and leaves only wood ash: the one way it fails.
+    Until it's lit, E takes the top load of earth back; once earth is on, no wood goes on.
+    Checks in `tests/smoke_copper_charcoal.gd`.
+  - **Block's answers of 2026-12-18, built (first draft, branch `claude/project-thread-c6touw`):**
+    - A wider pit (Q286): woodpiles within 1.6 m of each other in a pit that closes them in on three sides (counting each other as walls) are one clamp (`Charcoal.group`).
+      Earth heaped on any goes on the least-covered pile and counts for all; they need earth for their total weight, light, char and cool together (`clamp_ids`), and one E opens them all.
+    - Lit by a fire against the mound (Q285): a fire burning within 1.5 m of a covered pile lights the whole clamp after half a game hour (`Charcoal.fire_beside`, from `Fires.step_all`), as well as an ember or lit torch.
+    - Charcoal as fuel (Q287): charcoal is a fuel piece (the `charcoal` material: heat value 115, burn rate 22, so hotter and longer per kg than wood), put on a fire by the handful (6).
+      A fire's `coal` share cuts its smoke: a fire mostly on charcoal doesn't smoke a room or food on a rack.
+      In a pottery pit it fires pots hard (Q242).
+- **Fireclay:** clay plus grog.
+  Grog is crushed fired clay, from broken or spare pottery.
+  Needed for the furnace lining and the crucible, which plain clay can't survive.
+- **(M9)** **Bellows,** made from leather and wood (hides for the bags), which work in bursts.
+  Lower quality means more frequent bursts are needed; intermittent pumping is enough.
+  Needed to push enough air into the fire for smelting heat.
+  More air means higher heat and a faster burn; iron needs a tighter balance (see Iron under "Later ages").
+- Geological prospecting from surface signs. Panning, a sluice and a sieve.
+  - **Copper is fairly common (decided by Block, 2026-12-18; question 281):** easy to find in the Stone Age, while still following logical geology.
+    The world generation thread builds this (mineral veins through any rock, more ore near the surface, loose ore over veins; branch `claude/worldgen-copper`).
+  - **Native copper (decided by Block, 2026-12-18; question 280):** panning turns up native copper nuggets now and then, and breaking copper ore rock sometimes frees one (`quarried` on `native_copper`, 8%).
+    Cold-hammering them into awls, hooks and beads comes with cold-hammering (below).
+  - **Panning now, the sluice later (decided by Block, 2026-12-18; question 280).**
+  - **Built (first draft, branch `claude/project-thread-zwp05b`): panning** (`Panning`, numbers in `data/metal.json` "placer" and "panning").
+    A panning dish is carved from raw timber.
+    Right-click stream water where the bed is sand or gravel, at most 1.5 m deep: five right-clicks swirl a panful, which gives malachite grains (and now and then a native copper nugget) as rich as the bed, and always tells you what showed in the tail of the pan, from "nothing but grey sand" to "a thick green streak".
+    A bed's richness follows the current upstream for up to 200 m and counts copper ore just under the generated surface along the way, nearer ore counting more, so you can follow the colour upstream to the source.
+    Still ponds give a third as much.
+    Each panful works a 4 m patch of bed poorer.
+    The dish wears with use.
+    On the test seed about 40% of flowing stream beds show some colour and 8% are rich.
+    Checks in `tests/smoke_copper_charcoal.gd`.
+  - **The plank sluice is built but held (Block: later),** on local branch `claude/copper-sluice`: a trough of planks with stick riffles set in running water, fed loads of gravel or sand, washing them over game hours (faster in a stronger current) into a catch behind the riffles.
+    It comes back when mining and crushing make lots of material to wash.
+- **Fully procedural world generation probably begins here (decided by Block):** ore and rock placed by geology, so prospecting reads real surface signs.
+  See "Fully procedural world generation" under world generation phase 1.
+- **Copper tool order (decided by Block, 2026-12-18; question 289):** first cold-hammered native copper awls, fishhooks, beads and small blades before smelting; then cast tools from open one-piece moulds (flat axe, chisel, knife, flat hoe blade), hafted like the stone ones, edge cold-hammered and ground; then a copper pick, adze and copper-jawed tongs.
+  Copper heads go through the tool-form system as a new edge material.
+- **Early mining tools (decided by Block, 2026-12-18; question 289):** antler picks, a grooved stone maul hafted with a withy, and fire-setting mine copper ore before copper picks exist.
+- **Mining and cave-ins (decided by Block):** mining for copper ore brings cave-ins. Beams from M5 building, placed as supports, prevent them.
+  - **What counts as supported (decided by Block, 2026-12-16; answers question 12):** beams run from floor to ceiling on at least two sides, with a cross-beam between them that also touches the ceiling.
+    That frame holds up 2 to 8 blocks forward and back and 1 to 4 blocks to either side; the exact reach comes from the wood's species, quality and condition, by realistic strength (stronger, better-conditioned wood reaches further).
+- **(M9)** Smelting: a pit or bowl furnace, a fireclay crucible, then a simple furnace.
+- **Cold-hammering:** harden or shape cast copper edges with a hammerstone.
+  It also re-edges worn copper tools, and over-hammering makes copper brittle until it's annealed (heated to soften it again) (decided by Block).
+- **(M9)** **First copper tools (Stage 3):** hafted copper-edged axes, adzes, knives, chisels, hoes and basic picks; better scrapers and leather tools; the first metal tongs.
+  Stone and wooden hammers still do most of the work (the hammerstone for metal, wooden mallets for woodwork and driving chisels), and cold-hammering with a hammerstone hardens or shapes the copper edges.
+  These are the first practical full-block tools for hard material, and bulk tools.
+  Copper hoes and cutting tools mean larger plots and faster clearing.
+- **(M9)** Casting comes first; forging waits for metal hammers (bronze).
+- **Uses of grass (decided by Block):** packing that keeps pottery from breaking; quick-burning fuel for pit firing; straw-tempered linings for furnaces (see "Tall grass" under M4).
+
+**Suggested additions (Vintage Story and TerraFirmaCraft comparison, added as a suggestion at Block's request, 2026-12-18; not decided; question 331).** Copper mining tools are proposed separately (questions 280 and up).
+
+- **Salt:** rare salt springs in world generation, and brine boiled in clay pots into salt, as in Neolithic salt boiling.
+  Salted meat and fish keep far longer, and salt cures hides.
+  With the pottery follow-ups (TerraFirmaCraft salts and brines food).
+- **Casting moulds:** casting comes first, but no mould is planned.
+  Open moulds carved in sandstone, then clay moulds fired in the pit; the mould's quality feeds the cast head's quality (both games cast into fired clay moulds).
+- **Native copper, cold-worked:** panned native copper hammered with a hammerstone and annealed in a fire into awls, fishhooks and small points, before charcoal or a furnace.
+  This was the earliest real use of copper.
+- **Readable fire heat:** fires and hot metal show heat stages by colour on inspect, needed before smelting and annealing ("every hidden value can be read"; both games show heat by colour).
+- **Streak test:** rub a stone on an unglazed potsherd to tell ores apart (malachite streaks green, ochre red), in place of Vintage Story's prospecting pick readings.
+- **Updraft kiln:** clay and stone, for fewer cracks and the heat to fire crucibles. It can also burn limestone.
+- **Lime:** limestone burned in the kiln into quicklime, for lime plaster, limewash and dehairing hides (TerraFirmaCraft's limewater).

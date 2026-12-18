@@ -1,0 +1,26 @@
+# Deferred features (wanted, no milestone yet)
+
+Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. Record decisions, status and partly built work for this part of the plan here.
+
+- **Dugout canoe (decided by Block):** a log hollowed with fire and an adze, for crossing water and fishing deeper.
+  Waits until world generation has larger bodies of water (decided by Block); world generation phase 1 adds a river and ponds (see "World generation, phase 1").
+  The Pesse canoe from the Netherlands (about 8040–7510 BC) is a hollowed Scots pine log about 3 m long ([Wikipedia](https://en.wikipedia.org/wiki/Pesse_canoe)).
+- **Maps:** now designed by Block (see "Maps" under "Tool stages"); still without a milestone (question 49).
+- **Food preparation and cleanliness:** now designed by Block (see "Food cleanliness" under "Tool stages"); placed in M5 by Block (2026-12-17; question 53).
+- **Storage and preservation:** dedicated smokehouses take smoking further; Block placed them in M5 as rooms with a firebox and chimney (see "Shelter classes" under M5).
+  Smoking over a campfire comes earlier, in the Stone Age (see "Spoilage and preservation" under "Tool stages"), and cellars moved to M5 building (decided by Block).
+  Preservation stacks with container quality and preparation.
+- **Clothing:** leather, fibre and cloth made into wearables.
+  Insulation, durability and mobility come from material quality and crafting care.
+  Clothing works with shelter and fire for body temperature.
+  Includes rainproof or water-resistant layers that slow how fast rain wets you.
+  Basic hide and fur clothing comes earlier, with hide work in M4.1, and its wear slots are decided (see "Hide work" under "Tool stages"); fibre and cloth, layers and rainproofing stay deferred.
+  How condition and mobility work is decided by Block (see "Equipment depth" under "HUD and equipment screen"); when is question 57.
+- **Full seasons and latitude-based climates:** placed by Block with world generation phase 2 (see "Seasons and latitude climates" under world generation phase 1, "Later phases").
+  Seasons are built (first draft); latitude climates come with the endless map.
+- **Weather (first draft built with seasons; see "Seasons and weather, built").** Rain wets you slowly over time, not all at once like water (decided by Kyle after the M3 playtest); rainproof or water-resistant clothing slows it.
+  Rain puts out fires (decided by Block).
+  Drying wood and bark need a place out of the rain (decided by Block; see "Drying" under M4 Fire).
+- **Chiseling (decided by Block):** carving placed blocks into finer shapes.
+  A goal, not needed now.
+  It needs a finer grid than the 0.5 m cells, so it's a large rework: propose it before building it.
