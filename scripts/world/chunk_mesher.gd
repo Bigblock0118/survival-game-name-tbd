@@ -632,6 +632,7 @@ static func build(snap: Dictionary) -> Dictionary:
 	var wu := PackedVector2Array()
 	var wi := PackedInt32Array()
 	var water_col: Color = colors[WATER]
+	water_col.a = 1.0   # the alpha is daylight underground (the water shader's AO)
 
 	var cc: Vector3i = snap["coord"]
 	var wx0 := cc.x * 16
@@ -780,6 +781,10 @@ static func build(snap: Dictionary) -> Dictionary:
 		sky_tops = Caves.tops_from(snap["sky"], cc)
 	if not sky_tops.is_empty():
 		Caves.shade_vertices(ov, on, oc, sky_tops, wy0, float(snap["sky_lit"]), float(snap["sky_fade"]))
+		if wv.size() > 0:
+			# Water underground (cave pools) darkens the same way; the water
+			# shader reads the alpha as AO too.
+			Caves.shade_vertices(wv, wn, wc, sky_tops, wy0, float(snap["sky_lit"]), float(snap["sky_fade"]))
 	return {"coord": snap["coord"], "version": snap["version"],
 		"opaque": _arrays(ov, on, oc, ou, oi), "water": _arrays(wv, wn, wc, wu, wi),
 		"tris": (oi.size() + wi.size()) / 3, "pieces": pieces,

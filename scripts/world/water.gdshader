@@ -83,6 +83,9 @@ vec3 ripples(vec2 p) {
 }
 
 void fragment() {
+	// Daylight share underground (cave pools, Caves.shade_vertices), as AO.
+	AO = COLOR.a;
+	AO_LIGHT_AFFECT = 0.0;
 	ROUGHNESS = 0.12;
 	SPECULAR = 0.3;
 	vec4 fm = texture(flow, (world_pos.xz - flow_origin) / world_size);

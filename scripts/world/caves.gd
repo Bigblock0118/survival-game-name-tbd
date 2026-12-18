@@ -42,7 +42,8 @@ static func cfg() -> Dictionary:
 ## passages (STRIDE floats each). Main thread; the column data of every chunk
 ## column in r must exist.
 static func carve_region(gen: WorldGenerator, r: Vector2i) -> PackedFloat32Array:
-	var segs := layout(gen, r)
+	var mouths: Array = []
+	var segs := layout(gen, r, mouths)
 	if segs.is_empty():
 		return segs
 	var w := gen.world
@@ -66,6 +67,10 @@ static func carve_region(gen: WorldGenerator, r: Vector2i) -> PackedFloat32Array
 	wob.frequency = 0.15
 	for cc in bins:
 		_carve_column(w, cc, segs, bins[cc], wob)
+	# Cave water (Block, question 666): springs first (they lower the ground
+	# outside the caves), then the pools, which need rock all round.
+	gen.cave_springs[r] = _springs(gen, r, mouths)
+	_pools(w, bins.keys())
 	return segs
 
 
@@ -73,7 +78,7 @@ static func carve_region(gen: WorldGenerator, r: Vector2i) -> PackedFloat32Array
 ## column data. Each system starts at a mouth on a limestone hillside, heads
 ## uphill into the hill and winds on along the beds, staying under a roof of
 ## at least `roof_min` blocks and above the bottom of the limestone.
-static func layout(gen: WorldGenerator, r: Vector2i) -> PackedFloat32Array:
+static func layout(gen: WorldGenerator, r: Vector2i, mouths: Array = []) -> PackedFloat32Array:
 	var c := cfg()
 	var out := PackedFloat32Array()
 	var w := gen.world
@@ -101,7 +106,10 @@ static func layout(gen: WorldGenerator, r: Vector2i) -> PackedFloat32Array:
 			var length := rng.randf_range(float(c.get("length_min_m", 50.0)), float(c.get("length_max_m", 200.0)))
 			var rh := float(c.get("half_height", 1.2))
 			var start := Vector3(x + 0.5, h + 1.0 - rh * 0.6, z + 0.5)
+			var n0 := out.size()
 			_walk(gen, geo, rng, out, start, atan2(gz, gx), length, 1.0, true, lo, hi)
+			if out.size() > n0:
+				mouths.append(start)
 			break
 	_fissures(gen, rng, out, r, lo, hi)
 	_shelters(gen, rng, out, lo, hi)
@@ -364,6 +372,255 @@ static func _carve_column(w: VoxelWorld, cc: Vector2i, segs: PackedFloat32Array,
 		col[6] = carves
 	else:
 		col.append(carves)
+
+
+# --- cave water (question 666) ----------------------------------------------
+
+## Still pools (Block, question 666): a flat stretch of the lowest floor of
+## the caves in columns ccs, walled in by rock at its height on every side,
+## holds water one block deep (cfg pools.chance, at most pools.max_cells
+## blocks). Kept per column as col[7]: block index -> the pool's top y.
+static func _pools(w: VoxelWorld, ccs: Array) -> void:
+	var pc: Dictionary = cfg().get("pools", {})
+	var chance := float(pc.get("chance", 0.5))
+	var max_cells := int(pc.get("max_cells", 60))
+	var floors := {}
+	for cc in ccs:
+		var col = w.columns.get(cc)
+		if col == null or (col as Array).size() < 7:
+			continue
+		for ci in (col[6] as Dictionary):
+			var sp: PackedInt32Array = col[6][ci]
+			if sp[1] - sp[0] < 1:
+				continue   # too low to hold water under its roof
+			floors[Vector2i(cc.x * 16 + (int(ci) & 15), cc.y * 16 + (int(ci) >> 4))] = sp[0]
+	var seen := {}
+	var nbrs: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var keys: Array = floors.keys()
+	keys.sort()
+	for p0 in keys:
+		if seen.has(p0):
+			continue
+		var f: int = floors[p0]
+		var comp: Array[Vector2i] = [p0]
+		seen[p0] = true
+		var ok := true
+		var k := 0
+		while k < comp.size():
+			var p: Vector2i = comp[k]
+			k += 1
+			for d in nbrs:
+				var q: Vector2i = p + d
+				if floors.get(q, -999) == f:
+					if not seen.has(q):
+						seen[q] = true
+						comp.append(q)
+					continue
+				if ok and not _rock_at(w, q.x, f, q.y):
+					ok = false
+		if not ok or comp.size() > max_cells:
+			continue
+		var lo: Vector2i = comp[0]
+		if WorldGenerator.hash3(lo.x, f, lo.y, w.gen.seed + SALT + 5) >= chance:
+			continue
+		for p in comp:
+			var col: Array = w.columns[Vector2i(p.x >> 4, p.y >> 4)]
+			if col.size() < 8:
+				col.append({})
+			(col[7] as Dictionary)[(p.x & 15) + (p.y & 15) * 16] = f
+
+
+## True when the generator puts rock (not air, water or a cave) at (x, y, z),
+## from the column data alone; false where the column isn't known.
+static func _rock_at(w: VoxelWorld, x: int, y: int, z: int) -> bool:
+	var col = w.columns.get(Vector2i(x >> 4, z >> 4))
+	if col == null:
+		return false
+	var ci := (x & 15) + (z & 15) * 16
+	if (col[0] as PackedInt32Array)[ci] < y:
+		return false
+	if (col as Array).size() > 6:
+		var sp = (col[6] as Dictionary).get(ci)
+		if sp != null:
+			for s in range(0, (sp as PackedInt32Array).size(), 2):
+				if y >= sp[s] and y <= sp[s + 1]:
+					return false
+	return true
+
+
+## The pool top of block column (x, z) (water from the floor of its lowest
+## span up to it), or -1.
+static func pool_at(w: VoxelWorld, x: int, z: int) -> int:
+	var col = w.columns.get(Vector2i(x >> 4, z >> 4))
+	if col == null or (col as Array).size() < 8:
+		return -1
+	return int((col[7] as Dictionary).get((x & 15) + (z & 15) * 16, -1))
+
+
+## Cave springs (Block, question 666): some karst mouths let out a small
+## stream that runs downhill (4-way steps, never into a cave) until it meets
+## the drainage basins' water, cutting through a lip up to springs.max_cut
+## blocks above its water. Its bed is cut one block under the water, which
+## never rises downstream and stands no higher than the banks either side. Returns the streams'
+## paths (block columns, one PackedVector2Array each); each spring goes to
+## world.springs.
+static func _springs(gen: WorldGenerator, r: Vector2i, mouths: Array) -> Array:
+	var sc: Dictionary = cfg().get("springs", {})
+	var chance := float(sc.get("chance", 0.35))
+	var max_m := int(sc.get("max_m", 160))
+	var max_cut := int(sc.get("max_cut", 3))
+	var mps := float(sc.get("mps", 0.35))
+	var w := gen.world
+	# Keep to the region's own columns, off its edge ring (a neighbour's
+	# ring columns may be filled already).
+	var lo := r * WorldGenerator.REGION + Vector2i(16, 16)
+	var hi := (r + Vector2i.ONE) * WorldGenerator.REGION - Vector2i(17, 17)
+	var out: Array = []
+	var nbrs: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	for m in mouths:
+		var mp: Vector3 = m
+		var start := Vector2i(floori(mp.x), floori(mp.z))
+		if WorldGenerator.hash3(start.x, 0, start.y, gen.seed + SALT + 7) >= chance:
+			continue
+		if not spans_at(w, start.x, start.y).is_empty() or w.gen_height(start.x, start.y) < 0:
+			continue
+		var path := _spring_path(w, start, lo, hi, max_m, int(sc.get("max_visit", 8000)))
+		if path.size() < 3:
+			continue
+		# Water levels: never rising downstream, never above the banks.
+		var levels := PackedInt32Array()
+		var lv := w.gen_height(start.x, start.y)
+		var on := {}
+		for p in path:
+			on[p] = true
+		for p in path:
+			lv = mini(lv, w.gen_height(p.x, p.y))
+			for d in nbrs:
+				var q: Vector2i = p + d
+				if on.has(q) or w.water_surface(q.x, q.y) >= 0:
+					continue
+				var hq := w.gen_height(q.x, q.y)
+				if hq >= 0:
+					lv = mini(lv, hq)
+			levels.append(lv)
+		var cut := 0
+		for i in path.size():
+			cut = maxi(cut, w.gen_height(path[i].x, path[i].y) - levels[i])
+		if cut > max_cut:
+			continue
+		var pts := PackedVector2Array()
+		for i in path.size():
+			var p: Vector2i = path[i]
+			var nxt: Vector2i = path[i + 1] if i + 1 < path.size() else p + (p - path[i - 1])
+			_set_runnel(w, p, levels[i], Vector2(nxt - p) * mps)
+			pts.append(Vector2(p))
+		for p in path:
+			for dz in range(-3, 4):
+				for dx in range(-3, 4):
+					_near_water(w, p.x + dx, p.y + dz, Vector2(dx, dz).length())
+		w.springs.append(Vector3(start.x + 0.5, float(levels[0]) + 1.0, start.y + 0.5))
+		out.append(pts)
+	return out
+
+
+## The way water from a spring at start takes to other water: the path whose
+## highest ground is lowest (as a pool would fill and spill), found by a
+## priority flood over the ground heights (4-way, never into a cave), at most
+## max_m blocks out and inside lo..hi, looking at no more than max_visit
+## blocks (a few milliseconds on the main thread). Ends beside water; empty
+## if none.
+static func _spring_path(w: VoxelWorld, start: Vector2i, lo: Vector2i, hi: Vector2i, max_m: int, max_visit: int) -> Array[Vector2i]:
+	var none: Array[Vector2i] = []
+	var nbrs: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var h0 := w.gen_height(start.x, start.y)
+	var buckets := {h0: [start]}
+	var heads := {h0: 0}   # first in, first out within a height: short paths across flats
+	var parent := {start: start}
+	var key := h0
+	var top := h0
+	var found := Vector2i(-1073741824, 0)
+	var visited := 0
+	while key <= top and visited < max_visit:
+		var b = buckets.get(key)
+		if b == null or int(heads[key]) >= (b as Array).size():
+			key += 1
+			continue
+		var p: Vector2i = (b as Array)[int(heads[key])]
+		heads[key] = int(heads[key]) + 1
+		visited += 1
+		for d in nbrs:
+			var q: Vector2i = p + d
+			if parent.has(q):
+				continue
+			if q.x < lo.x or q.y < lo.y or q.x > hi.x or q.y > hi.y or absi(q.x - start.x) + absi(q.y - start.y) > max_m:
+				continue
+			if w.water_surface(q.x, q.y) >= 0:
+				found = p
+				break
+			if not spans_at(w, q.x, q.y).is_empty():
+				continue
+			var hq := w.gen_height(q.x, q.y)
+			if hq < 0:
+				continue
+			parent[q] = p
+			var k := maxi(hq, key)
+			if not buckets.has(k):
+				buckets[k] = []
+				heads[k] = 0
+			(buckets[k] as Array).append(q)
+			top = maxi(top, k)
+			if k < key:
+				key = k
+		if found.x != -1073741824:
+			break
+	if found.x == -1073741824:
+		return none
+	var path: Array[Vector2i] = []
+	var c := found
+	while c != start:
+		path.append(c)
+		c = parent[c]
+	path.append(start)
+	path.reverse()
+	return path
+
+
+## One block of a cave spring's stream: bed of gravel one block under water
+## standing at level, current flow.
+static func _set_runnel(w: VoxelWorld, p: Vector2i, level: int, flow: Vector2) -> void:
+	var col: Array = w.columns[Vector2i(p.x >> 4, p.y >> 4)]
+	var ci := (p.x & 15) + (p.y & 15) * 16
+	var hs: PackedInt32Array = col[0]
+	var wd: PackedFloat32Array = col[1]
+	var fl: PackedVector2Array = col[2]
+	var gr: PackedByteArray = col[3]
+	var tp: PackedInt32Array = col[4]
+	var hv: PackedByteArray = col[5]
+	hs[ci] = level - 1
+	wd[ci] = 0.0
+	fl[ci] = flow
+	gr[ci * 3] = VoxelDefs.GRAVEL
+	gr[ci * 3 + 1] = 1
+	tp[ci] = level
+	hv[ci] = 0
+	col[0] = hs
+	col[1] = wd
+	col[2] = fl
+	col[3] = gr
+	col[4] = tp
+	col[5] = hv
+
+
+## Bring the generator's distance to water at (x, z) down to d.
+static func _near_water(w: VoxelWorld, x: int, z: int, d: float) -> void:
+	var col = w.columns.get(Vector2i(x >> 4, z >> 4))
+	if col == null:
+		return
+	var wd: PackedFloat32Array = col[1]
+	var ci := (x & 15) + (z & 15) * 16
+	if wd[ci] > d:
+		wd[ci] = d
+		col[1] = wd
 
 
 ## The cave spans of block column (x, z), or an empty array (no cave there

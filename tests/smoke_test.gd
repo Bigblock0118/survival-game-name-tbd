@@ -1576,7 +1576,11 @@ func _test_world_details() -> void:
 					cobbles += 1
 	check(cobbles >= 4, "cobbles lie on the gravel bars at the fords (%d)" % cobbles)
 	# Springs: a pool at the head of every stream, up in the hills.
-	check(world.springs.size() == int(gs.get("streams", 0)), "every stream starts at a spring (%d springs)" % world.springs.size())
+	# Cave springs (question 666) are springs too, each with its own stream.
+	var cave_springs := 0
+	for r in world.gen.cave_springs:
+		cave_springs += (world.gen.cave_springs[r] as Array).size()
+	check(world.springs.size() == int(gs.get("streams", 0)) + cave_springs, "every stream starts at a spring (%d springs, %d at cave mouths)" % [world.springs.size(), cave_springs])
 	var springs_ok := 0
 	for sp in world.springs:
 		var wet := false

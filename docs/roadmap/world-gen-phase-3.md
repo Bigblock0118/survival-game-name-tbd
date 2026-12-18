@@ -14,15 +14,16 @@ Record decisions, status and partly built work for this part of the plan here.
 - **How common (decided by Block, 2026-12-18, question 662):** a few karst systems (2 to 4) per 512 m region where there is limestone.
 - **Contents (decided by Block, 2026-12-18, question 663):** formations plus finds: bones, ochre, chert, and bat roosts once bats exist.
 - **Digging in natural caves (decided by Block, 2026-12-18, question 667):** the same cave-in rule as mines (question 600): widening a natural chamber past the rock's span brings warning dust, then a fall.
-- **Cave water (decided by Block, 2026-12-18, question 666):** pools plus cave springs: still pools in low spots of cave floors, and a small stream out of some cave mouths that joins the drainage basins (to build next).
+- **Cave water (decided by Block, 2026-12-18, question 666):** pools plus cave springs: still pools in low spots of cave floors, and a small stream out of some cave mouths that joins the drainage basins (built).
 
 ## Status
 
-- **First draft built, on `claude/project-thread-jg8w1u` (from main, after mining PR 233 merged):**
+- **First draft on main (PR 243, merged 2026-12-18); pools and springs on `claude/project-thread-jg8w1u` in a follow-up PR:**
   - Karst systems: 2 to 4 per region, each from a mouth on a limestone hillside, winding into the hill along the beds with side passages and chambers.
   - Fissures along each region's fault line, open to the sky, and rock shelters cut into steep hillsides.
   - Stalagmites, stalactites and clay patches; bones, red ochre seams and chert stones on cave floors.
   - Darkness that fades from the openings, cave air near the deep ground's temperature, out of wind and rain.
+  - Still pools on some cave floors and springs running from some cave mouths down to the drainage basins' water (question 666; follow-up PR, save version 37).
   - Save version 36.
-- **Not yet:** cave pools and springs (question 666, decided, next), bat roosts (question 663, waits for bats), cave sounds (drips, echo), co-op checks of cave darkness on clients, and remeshing nearby chunks when a dug pit lets daylight in (only the dug chunk is remeshed).
-- **Next step for whoever picks it up:** build cave pools and springs (question 666) on a branch after this one.
+- **Not yet:** bat roosts (question 663, waits for bats), cave sounds (drips, echo), co-op checks of cave darkness on clients, and remeshing nearby chunks when a dug pit lets daylight in (only the dug chunk is remeshed).
+- **Next step for whoever picks it up:** cave sounds (drips, echo), then bat roosts once bats exist.

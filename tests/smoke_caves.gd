@@ -41,7 +41,7 @@ static func run(t) -> void:
 			var lz := posmod(z, WorldGenerator.REGION)
 			if lx < margin - 8 or lz < margin - 8 or lx >= WorldGenerator.REGION - margin + 8 or lz >= WorldGenerator.REGION - margin + 8:
 				bad_margin += 1
-			if w.wdist(x, z) < water:
+			if w.wdist(x, z) < water and not _by_spring(gen, x, z):
 				bad_water += 1
 			var sp: PackedInt32Array = carves[ci]
 			var h := hs[int(ci)]
@@ -208,6 +208,95 @@ static func run(t) -> void:
 			if gen.gen_block(x, y, z) == VoxelDefs.AIR or gen.gen_block(x, y + 1, z) == VoxelDefs.AIR or gen.gen_block(x, y - 1, z) == VoxelDefs.AIR:
 				open_c += 1
 	t.check(centres > 50 and open_c >= centres * 0.9, "the passages are open along their length (%d of %d centres)" % [open_c, centres])
+	_water(t, w, gen)
+
+
+## Cave water (Block, question 666): still pools on cave floors walled in by
+## rock, and springs whose streams run from cave mouths down to other water.
+static func _water(t, w: VoxelWorld, gen: WorldGenerator) -> void:
+	var pools := 0
+	var leaks := 0
+	var mismatch := 0
+	var filled_ok := 0
+	var sample := Vector3i(0, -1, 0)
+	for cc in w.columns:
+		var col: Array = w.columns[cc]
+		if col.size() < 8:
+			continue
+		for ci in (col[7] as Dictionary):
+			var x: int = cc.x * 16 + (int(ci) & 15)
+			var z: int = cc.y * 16 + (int(ci) >> 4)
+			var f: int = col[7][ci]
+			pools += 1
+			if gen.gen_block(x, f, z) != VoxelDefs.WATER or gen.gen_block(x, f + 1, z) == VoxelDefs.WATER:
+				mismatch += 1
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var b := gen.gen_block(x + d.x, f, z + d.y)
+				if b == VoxelDefs.AIR:
+					leaks += 1
+			if sample.y < 0:
+				sample = Vector3i(x, f, z)
+	t.check(pools > 10, "still pools lie on some cave floors (%d pool blocks)" % pools)
+	t.check(mismatch == 0 and leaks == 0, "each pool is one block deep and walled in by rock (%d wrong, %d leaks)" % [mismatch, leaks])
+	if sample.y >= 0:
+		t.check(w.get_block(sample.x, sample.y, sample.z) == VoxelDefs.WATER, "the filled cave has the pool's water in it")
+	var streams := 0
+	var blocks := 0
+	var bad_level := 0
+	var ends_wet := 0
+	var cave_mouth := 0
+	for r in gen.cave_springs:
+		for pts in gen.cave_springs[r]:
+			var path: PackedVector2Array = pts
+			streams += 1
+			var last := 1 << 30
+			for p in path:
+				var x := int(p.x)
+				var z := int(p.y)
+				blocks += 1
+				var top := w.water_surface(x, z)
+				if top < 0 or top > last:
+					bad_level += 1
+				last = top
+			var e := path[path.size() - 1]
+			var sx := int(path[0].x)
+			var sz := int(path[0].y)
+			if _near_mouth(w, sx, sz):
+				cave_mouth += 1
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var q: Vector2i = Vector2i(int(e.x), int(e.y)) + d
+				if w.water_surface(q.x, q.y) >= 0 and not path.has(Vector2(q)):
+					ends_wet += 1
+					break
+	t.check(streams > 0, "some cave mouths let out a spring (%d streams, %d blocks)" % [streams, blocks])
+	t.check(bad_level == 0, "a cave spring's water never rises downstream (%d bad blocks)" % bad_level)
+	t.check(ends_wet == streams and cave_mouth == streams, "each cave spring rises at a cave mouth and runs into other water (%d of %d reach water, %d at mouths)" % [ends_wet, streams, cave_mouth])
+	var on_list := 0
+	for r in gen.cave_springs:
+		for pts in gen.cave_springs[r]:
+			var p0: Vector2 = (pts as PackedVector2Array)[0]
+			for sp in w.springs:
+				if Vector2(sp.x, sp.z).distance_to(p0 + Vector2(0.5, 0.5)) < 0.1:
+					on_list += 1
+					break
+	t.check(on_list == streams, "cave springs count as springs (safe water to drink nearby)")
+
+
+static func _by_spring(gen: WorldGenerator, x: int, z: int) -> bool:
+	for r in gen.cave_springs:
+		for pts in gen.cave_springs[r]:
+			for p in (pts as PackedVector2Array):
+				if absf(p.x - x) <= 4.0 and absf(p.y - z) <= 4.0:
+					return true
+	return false
+
+
+static func _near_mouth(w: VoxelWorld, x: int, z: int) -> bool:
+	for dz in range(-3, 4):
+		for dx in range(-3, 4):
+			if not Caves.spans_at(w, x + dx, z + dz).is_empty():
+				return true
+	return false
 
 
 static func _near_cave(w: VoxelWorld, x: int, h: int, z: int) -> bool:
