@@ -5,7 +5,9 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 ## Status
 
 - **M8** (moved from the status table in `ROADMAP.md`, 2026-12-18): Pottery and pit firing (asked for by Block, 2026-12-17): first draft built (PR 160, merged). Panning and the charcoal clamp (asked for by Block, 2026-12-18): first draft on main (PR 167). Mining and crushing (antler pick, stone maul, fire-setting, cave-ins and beam frames, crushing, the plank sluice back; Block's questions 600 to 602): first draft on branch `claude/project-thread-rro2xr`. Block answered questions 284 to 288 (2026-12-18): M8 keeps geology, pottery, fireclay and charcoal; smelting moved to M9. His pottery, charcoal and stone answers (questions 240 to 244, 285 to 287, 163, in a box-model look): first draft on branch `claude/project-thread-c6touw` (PR 191). The rest: planned
-- **M9** (moved from the status table in `ROADMAP.md`, 2026-12-18): Bellows, furnaces, crucible smelting and casting: planned (listed in the M8 section, marked (M9))
+- **M9** (moved from the status table in `ROADMAP.md`, 2026-12-18): Bellows, furnaces, crucible smelting and casting (listed in the M8 section, marked (M9)).
+  First draft built on branch `claude/project-thread-al5pth` (asked for by Block, 2026-12-18): cold-hammered native copper, crucible smelting in a charcoal fire, bellows, stone and clay moulds, casting, and the first cast copper tools (flat axe, chisel, knife, hoe).
+  Next: the copper pick, adze and copper-jawed tongs (Block's tool order, step 3), then a simple furnace; open questions 654 to 659.
 
 ## Plan
 
@@ -55,6 +57,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
   - **Next:** spinning and weaving with the whorls and loom weights (question 332, which brings their recipes back).
 - **Leather** (from Stone Age hide work) for the bellows bags.
 - **A charcoal pit.** Needed because wood alone doesn't burn hot enough to smelt.
+  - **Called a "charcoal mound" in the game (decided by Block, 2026-12-18),** wherever the player reads it (hints, the field guide, the journal); the code and data keep their `charcoal_clamp` ids so saves still load.
   Wood is stacked in a pit, covered with earth and lit from outside.
   The batch size scales with the pit.
   How much charcoal you get, and how good it is, depends strongly on the wood type and its dryness (the same species and conditions as the M4 fuel table).
@@ -82,6 +85,8 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
   Needed for the furnace lining and the crucible, which plain clay can't survive.
   - **Built (first draft):** fireclay (2 clay : 1 grog, Block, question 282) and the fireclay crucible; see "Pottery and pit firing" above. The furnace lining waits for M9.
 - **(M9)** **Bellows,** made from leather and wood (hides for the bags), which work in bursts.
+  - **Copper needs no added air (decided by Block, 2026-12-18; question 650):** no blowpipe; a crucible deep in a charcoal fire melts copper slowly on its own, and bellows only speed it up for copper, while later metals will need them.
+  - **Built (first draft, branch `claude/project-thread-al5pth`):** leather bellows (1 leather, 2 planks, 2 cordage, a stick); each right-click on a fire blasts it hotter for a few game minutes (up to four pumps ahead) and burns its fuel twice as fast.
   Lower quality means more frequent bursts are needed; intermittent pumping is enough.
   Needed to push enough air into the fire for smelting heat.
   More air means higher heat and a faster burn; iron needs a tighter balance (see Iron under "Later ages").
@@ -120,13 +125,30 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
     A level beam run that bears on posts or the rock walls and touches the roof is the frame; its reach comes from its span limit (species, condition, quality).
     Soil roofs and taking a frame down are questions 603 and 604.
 - **(M9)** Smelting: a pit or bowl furnace, a fireclay crucible, then a simple furnace.
+  - **One step (decided by Block, 2026-12-18; question 651):** malachite with charcoal melts straight down to pourable copper in the crucible.
+  - **What goes in (decided by Block, 2026-12-18; question 653, mining's 605):** malachite grains and picked ore smelt, native copper melts down too, and crushed ore is washed first.
+  - **Built (first draft, branch `claude/project-thread-al5pth`; `Smelting`, numbers in `data/metal.json` "smelting"):** a fired crucible right-clicked onto a fire beds down in it, and charge items right-clicked onto the fire go into it (up to its 0.5 kg).
+    The crucible's heat moves toward the fire's: wood tops out short of copper's melting point, a fire mostly of charcoal just past it (a few game hours), and bellows far past it (under an hour and a half).
+    Ore gives up its copper only in a fire mostly of charcoal; native copper simply melts.
+    Inspecting the fire reads the crucible's glow by colour (the "readable heat" suggestion, without numbers).
+    A mould held and right-clicked onto the fire pours its piece when enough copper is molten; what is left stays in the crucible, and goes with it when it is lifted out cold.
+  - **Soft-fired crucibles (decided by Block, 2026-12-18; question 632):** they work, but crack more often than hard-fired ones.
+    Built: a crucible may crack the first time it reaches melting heat after it is set in a fire (soft-fired 20%, ordinary 6%, hard-fired 3%), spilling what it held into the ashes.
+  - **Not yet:** the simple furnace, fireclay linings and tuyeres (question 633), slag (question 658).
 - **Cold-hammering:** harden or shape cast copper edges with a hammerstone.
+  - **Built (first draft, branch `claude/project-thread-al5pth`; `ColdWork`):** native copper nuggets hammered on a stone with a hammerstone into an awl, two fishhooks (tied on a line as a copper hook and line, which catches half again as much as a gorge), three beads, or from two nuggets a small blade.
+    Every hammer blow hardens the copper; annealing in a fire beside the work softens it again; too many blows since the last anneal make it brittle (weaker, wears sooner).
+    The blows are kept on a tool, so re-edging without annealing adds up; copper is a new `metal` material with conditions native, as cast, annealed, work-hardened and brittle.
+    Open questions 654 to 657.
   It also re-edges worn copper tools, and over-hammering makes copper brittle until it's annealed (heated to soften it again) (decided by Block).
 - **(M9)** **First copper tools (Stage 3):** hafted copper-edged axes, adzes, knives, chisels, hoes and basic picks; better scrapers and leather tools; the first metal tongs.
   Stone and wooden hammers still do most of the work (the hammerstone for metal, wooden mallets for woodwork and driving chisels), and cold-hammering with a hammerstone hardens or shapes the copper edges.
   These are the first practical full-block tools for hard material, and bulk tools.
   Copper hoes and cutting tools mean larger plots and faster clearing.
 - **(M9)** Casting comes first; forging waits for metal hammers (bronze).
+  - **Moulds of carved stone and fired clay (decided by Block, 2026-12-18; question 652):** open one-piece moulds pecked into a sandstone slab last many pours; clay moulds shaped by hand and pit-fired can crack; the mould's quality feeds the casting.
+  - **Built (first draft, branch `claude/project-thread-al5pth`):** stone and clay moulds for a flat axe, a chisel, a knife blade and a flat hoe blade; castings come out soft ("as cast"), and their recipes hammer the edge hard and grind it before hafting: the copper flat axe, copper chisel, copper knife and copper hoe (tills harder than a wooden hoe), each re-edged by hammering.
+    A stone mould wears 1 a pour; a clay one cracks 15% of the time.
 - **Uses of grass (decided by Block):** packing that keeps pottery from breaking; quick-burning fuel for pit firing; straw-tempered linings for furnaces (see "Tall grass" under M4).
 
 **Suggested additions (Vintage Story and TerraFirmaCraft comparison, added as a suggestion at Block's request, 2026-12-18; not decided; question 331).** Copper mining tools are proposed separately (questions 280 and up).

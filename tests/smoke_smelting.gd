@@ -29,6 +29,7 @@ static func run(t, site: Vector3i) -> void:
 	_ore_needs_charcoal(t, a, site)
 	_finish_knife(t, a, site)
 	_mould_recipes(t, a, site)
+	_crack(t, a, site)
 	a.world.set_block(site.x, site.y, site.z, was)
 	t._clear_inv()
 	a.update_player_position(1, saved_pos)
@@ -62,7 +63,10 @@ static func _fire(t, site: Vector3i, coal: float) -> int:
 
 static func _right_click(t, a: GameAuthority, item: String, fid: int) -> Dictionary:
 	t._select(item)
-	return a.request_place(1, "", {"kind": "entity", "id": fid})
+	var r := a.request_place(1, "", {"kind": "entity", "id": fid})
+	if r.get("action", "") == "set_crucible":
+		Smelting.crucible_of(a.entities.get_entity(fid))["tried"] = true   # no crack roll in these checks (see _crack)
+	return r
 
 
 static func _run(a: GameAuthority, fid: int, hours: float) -> void:
@@ -252,3 +256,27 @@ static func _mat(st: Dictionary) -> String:
 	for p in st.get("state", {}).get("parts", []):
 		return str(p.get("material", ""))
 	return ""
+
+
+## Question 632 (Block): a soft-fired crucible works but cracks more often.
+static func _crack(t, a: GameAuthority, site: Vector3i) -> void:
+	var soft := Quality.make_stack("crucible")
+	soft["fire_soft"] = true
+	var hard := Quality.make_stack("crucible")
+	hard["fire_hard"] = true
+	t.check(Smelting.crack_chance(soft) > Smelting.crack_chance(Quality.make_stack("crucible")) and Smelting.crack_chance(hard) < Smelting.crack_chance(soft)
+		and Smelting.crack_chance(hard) > 0.0, "a soft-fired crucible cracks more often than a hard-fired one (Q632)")
+	var ck: Dictionary = Smelting.cfg()["crack"]
+	var was := float(ck["soft"])
+	ck["soft"] = 1.0
+	t._clear_inv()
+	var fid := _fire(t, site, 1.0)
+	a.give_stack(1, soft)
+	a.give(1, "native_copper", 2)
+	t._select("crucible")
+	a.request_place(1, "", {"kind": "entity", "id": fid})
+	_right_click(t, a, "native_copper", fid)
+	_run(a, fid, 6.0)
+	t.check(Smelting.crucible_of(a.entities.get_entity(fid)).is_empty(), "a crucible that cracks at melting heat is lost with what it held")
+	ck["soft"] = was
+	t.entities.remove(fid)

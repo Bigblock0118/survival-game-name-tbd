@@ -90,7 +90,7 @@ static func set_in(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Str
 	st.erase("cu_q")
 	Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
-	e["crucible"] = {"st": st, "charge": [], "cu_kg": cu, "cu_q": cq, "t": float(cfg()["ambient_c"])}
+	e["crucible"] = {"st": st, "charge": [], "cu_kg": cu, "cu_q": cq, "t": float(cfg()["ambient_c"]), "set_h": a.clock.hours}
 	a.entities.changed(id)
 	a.feedback.emit(pid, "You bed the crucible down in the fire. Right-click malachite grains, picked ore or native copper onto the fire to charge it, and keep the fire fed with charcoal: only a charcoal fire gets hot enough to melt copper.")
 	return {"ok": true, "action": "set_crucible", "id": id}
@@ -185,11 +185,35 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> Array:
 			cr["cu_q"] = (float(cr.get("cu_q", 50.0)) * had + float(ch["q"]) * got) / maxf(had + got, 0.0001)
 			cr["cu_kg"] = had + got
 			charge.remove_at(i)
+	if float(cr["t"]) >= melt and not bool(cr.get("tried", false)):
+		cr["tried"] = true
+		if _cracks(e, cr):
+			e.erase("crucible")
+			out.append("The crucible cracked in the heat: what it held is lost in the ashes.%s" % (
+				"  A soft-fired crucible cracks far more often: fire them hot, on charcoal or seasoned wood." if bool(cr["st"].get("fire_soft", false)) else ""))
+			return out
 	if molten(cr) and not was_molten:
 		out.append("The copper in the crucible is molten (%s). Hold a mould and right-click the fire to pour it." % Units.mass(float(cr["cu_kg"])))
 	elif was_molten and not molten(cr):
 		out.append("The copper in the crucible has cooled and set.")
 	return out
+
+
+## Whether the crucible cracks as it first comes up to melting heat
+## (question 632: soft-fired ones crack more often).
+static func crack_chance(st: Dictionary) -> float:
+	var ck: Dictionary = cfg().get("crack", {})
+	if bool(st.get("fire_soft", false)):
+		return float(ck.get("soft", 0.0))
+	if bool(st.get("fire_hard", false)):
+		return float(ck.get("hard", 0.0))
+	return float(ck.get("normal", 0.0))
+
+
+static func _cracks(e: Dictionary, cr: Dictionary) -> bool:
+	var p := e["pos"] as Vector3
+	var roll := WorldGenerator.hash3(int(p.x * 7.0), int(float(cr.get("set_h", 0.0)) * 60.0), int(p.z * 7.0), 6521)
+	return roll < crack_chance(cr["st"])
 
 
 ## Pour the molten copper into the held mould.

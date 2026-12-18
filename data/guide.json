@@ -154,6 +154,18 @@
 					]
 				},
 				{
+					"id": "cold_hammering",
+					"title": "Hammering native copper",
+					"text": [
+						"The first copper anyone worked was never melted. Native copper, found as nuggets in a pan or freed from copper ore, is soft enough to hammer into shape cold, on a stone, with a {item:hammerstone}.",
+						"{img:cold_hammering}",
+						"[b]What you can make.[/b] Lay a {item:native_copper} on a rock and choose: a {item:copper_awl} ({recipe:copper_awl}) that pierces hide like a bone awl, two {item:copper_fishhook|fishhooks} ({recipe:copper_fishhooks}) to tie on a line as a {item:copper_hook_line} ({recipe:copper_hook_line}), which catches more fish than a gorge, three {item:copper_bead|beads} ({recipe:copper_beads}), or, from two nuggets, a {item:copper_blade} ({recipe:copper_blade}).",
+						"[b]Hard, then brittle.[/b] Every blow makes copper harder. A few blows give a hard edge that holds well; too many make it brittle, and a brittle piece is weaker and wears out sooner.",
+						"[b]Annealing.[/b] Heating copper in a fire to a dull red glow makes it soft again. Work beside a burning fire and the recipes anneal the piece between hammerings; with no fire beside you, you hammer on cold, and a long piece of work such as a blade comes out brittle.",
+						"[b]Re-edging.[/b] A worn copper edge is hammered sharp again rather than knapped, and loses nothing. But each re-edging hardens it further: anneal it first, with a fire beside the work, or it will turn brittle."
+					]
+				},
+				{
 					"id": "fracture",
 					"title": "Fractures in stone",
 					"text": [
@@ -613,6 +625,20 @@
 						"[b]What goes wrong.[/b] A mound fails only when it is made wrong: lit with too little earth over it, the air gets in and the wood burns away to {item:wood_ash}.",
 						"[b]Burning charcoal.[/b] Right-click {item:charcoal} onto any fire to add a handful: it burns hot and long with little smoke, so it won't smoke a room or the food on a rack. In a pottery pit it fires pots hard."
 					]
+				},
+				{
+					"id": "smelting",
+					"title": "Smelting and casting copper",
+					"text": [
+						"Copper melts in a fireclay {item:crucible} set deep in a fire of {item:charcoal}. Wood never burns hot enough; charcoal alone does, slowly.",
+						"{img:smelting}",
+						"[b]1. Set the crucible in.[/b] Right-click a fired crucible onto a fire, then right-click what you want to melt onto the fire to charge it: {item:malachite_grains|malachite grains}, {item:picked_ore|picked ore} or {item:native_copper|native copper}. {item:crushed_ore|Crushed ore} is mostly rock: wash it into grains first.",
+						"[b]2. Keep it burning on charcoal.[/b] The crucible heats toward what the fire gives. Look at it to read its glow: dull red, cherry red, bright orange, then yellow-white, when the copper runs. A fire mostly of charcoal gets there in a few game hours. Ore only gives up its copper in a deep bed of glowing charcoal; native copper simply melts.",
+						"[b]Bellows.[/b] {item:leather_bellows|Leather bellows} ({recipe:leather_bellows}) right-clicked onto the fire blast it white-hot for a few minutes a pump, so the crucible melts many times faster, but the fire eats its fuel faster too.",
+						"[b]3. Pour.[/b] Hold a mould and right-click the fire when the copper is molten. A mould needs enough copper for its piece; what is left stays in the crucible. Moulds are carved from a {item:sandstone_slab} and last many pours, or shaped in clay and pit-fired like a pot, which casts as well but can crack in the heat. A better mould makes a better casting.",
+						"[b]4. Finish it.[/b] A casting comes out soft. Hammer its edge hard, grind it, and haft it: the {item:copper_axe}, {item:copper_chisel}, {item:copper_knife} and {item:copper_hoe}. Re-edge them by hammering, annealing them first now and then.",
+						"[b]Lifting the crucible out.[/b] Let the fire die and the crucible cool, then press E on the fire. Copper left in it melts again the next time it is fired."
+					]
 				}
 			]
 		},
@@ -920,6 +946,10 @@
 		}
 	],
 	"sources": {
+		"cast_axe_head": "Poured into a {item:axe_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
+		"cast_chisel": "Poured into a {item:chisel_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
+		"cast_knife_blade": "Poured into a {item:knife_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
+		"cast_hoe_blade": "Poured into a {item:hoe_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"clay_pot": "Pit-fire an {item:unfired_pot}: see {entry:pottery|pottery}.", "picked_ore": "Crush {item:copper_ore|copper ore} and pick it over ({recipe:crushed_ore}): see {entry:mining|mining}.",
 		"clay_bowl": "Pit-fire an {item:unfired_bowl}: see {entry:pottery|pottery}.",
 		"storage_jar": "Pit-fire an {item:unfired_jar}: see {entry:pottery|pottery}.",

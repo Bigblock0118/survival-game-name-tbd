@@ -45,7 +45,7 @@ const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "
 const WEAR_SLOTS := ["hat", "face", "shirt", "jacket", "belt", "pants", "gloves", "shoes", "back"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
 const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage", "water", "shelter"]
-const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush", "stitch", "flake", "shoot", "till", "hew", "crush"]
+const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush", "stitch", "flake", "shoot", "till", "hew", "crush", "hammer"]
 const CRAFT_TOOLS := ["", "knap", "carve", "chop", "drive", "scrape", "brush", "stitch", "flake", "hew", "crush", "hammer"]
 const RECIPE_KINDS := ["pattern", "steps", "repair", "weave", "coil"]
 
@@ -1243,8 +1243,8 @@ static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors:
 			errors.append("%s: unknown extra item '%s'" % [w, x])
 	var used := (r.get("extras", {}) as Dictionary).duplicate()
 	if r.has("stages"):
-		if r["kind"] != "steps" or (r["stages"] as Array).is_empty() or r.has("extras"):
-			errors.append("%s: 'stages' is for steps recipes, needs at least one stage and replaces 'extras'" % w)
+		if not r["kind"] in ["steps", "repair"] or (r["stages"] as Array).is_empty() or r.has("extras"):
+			errors.append("%s: 'stages' is for steps and repair recipes, needs at least one stage and replaces 'extras'" % w)
 		for i in (r["stages"] as Array).size():
 			var sg: Dictionary = r["stages"][i]
 			if str(sg.get("verb", "")) == "" or not CRAFT_TOOLS.has(sg.get("tool", "?")) or int(sg.get("hits", 0)) < 1 or float(sg.get("seconds", 0.0)) <= 0.0:

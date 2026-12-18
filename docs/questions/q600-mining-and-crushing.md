@@ -17,6 +17,6 @@ Raised by mining and crushing (M8, 2026-12-18). Answered questions stay, marked 
 604. **Taking a frame down:** the roof is checked when a cell is dug out under it, and again when its warning is over, but not when a beam frame holding it is taken down.
      Options: (a) leave it (a frame can be moved without risk); (b) taking a beam down checks the roof it held, so a wide roof creaks and falls after the warning.
      Recommended: (b).
-605. **Picked ore and smelting (M9):** picked ore is kept apart from crushed ore and malachite grains, for smelting later.
-     Options: (a) picked ore and malachite grains both smelt, grains richer per kilogram; (b) only picked ore and grains smelt, crushed ore must be washed first; (c) decide with M9.
-     Recommended: (c).
+605. **Picked ore and smelting (M9):** answered by Block (2026-12-18, on a card, as question 653): **malachite and native copper.**
+     Malachite grains and picked ore smelt, native copper melts down too, and crushed ore must be washed first.
+     Built (first draft, `Smelting`, branch `claude/project-thread-al5pth`).

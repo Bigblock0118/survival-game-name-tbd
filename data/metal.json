@@ -108,6 +108,8 @@
 		"lift_c": 200.0,
 		"mould_share": 0.4,
 		"clay_crack": 0.15,
+		"_crack_about": "Each time a crucible first comes up to melting heat after it is set in a fire it may crack (Block, question 632: a soft-fired crucible works but cracks more often than a hard-fired one): crack.soft for one fired cool (fire_soft), crack.hard for one fired hot (fire_hard), crack.normal otherwise. A cracked crucible spills what it holds into the ashes and breaks into sherds.",
+		"crack": {"soft": 0.2, "normal": 0.06, "hard": 0.03},
 		"glow": [
 			{"min": 1085, "text": "glowing yellow-white"},
 			{"min": 900, "text": "glowing bright orange"},
