@@ -10,6 +10,9 @@ extends RefCounted
 ## across the piece like the icon. Look only. Main thread.
 
 const FILE := "res://assets/models/voxel_items.json"
+## Voxel stand-ins of smooth pack models (question 580), from
+## tools/art/voxelize_models.gd: id -> {"v": cell m, "o": origin, "c": cells}.
+const VOXELIZED := "res://assets/models/voxelized.json"
 ## Prefix of the ground-item model paths EntityViews draws through these.
 const PATH := "voxel:"
 const META := "survival_voxel_items"
@@ -24,13 +27,22 @@ static func _cache() -> Dictionary:
 		var f := FileAccess.get_file_as_string(FILE)
 		var parsed = JSON.parse_string(f) if f != "" else null
 		d["boxes"] = parsed if parsed is Dictionary else {}
+		var f2 := FileAccess.get_file_as_string(VOXELIZED) if FileAccess.file_exists(VOXELIZED) else ""
+		var vx = JSON.parse_string(f2) if f2 != "" else null
+		d["cells"] = vx if vx is Dictionary else {}
 		d["meshes"] = {}
 		Engine.set_meta(META, d)
 	return Engine.get_meta(META)
 
 
 static func has_model(item_id: String) -> bool:
-	return item_id != "" and not item_id.begins_with("_") and (_cache()["boxes"] as Dictionary).has(item_id)
+	return item_id != "" and not item_id.begins_with("_") and ((_cache()["boxes"] as Dictionary).has(item_id) or is_voxelized(item_id))
+
+
+## True when item_id's model is a voxel stand-in of a smooth pack model. Its
+## cells keep the pack model's frame (so its lie and grip still fit).
+static func is_voxelized(item_id: String) -> bool:
+	return item_id != "" and not item_id.begins_with("_") and (_cache()["cells"] as Dictionary).has(item_id)
 
 
 ## Every item with a voxel model.
@@ -38,6 +50,9 @@ static func ids() -> Array:
 	var out := []
 	for k in (_cache()["boxes"] as Dictionary):
 		if not String(k).begins_with("_"):
+			out.append(k)
+	for k in (_cache()["cells"] as Dictionary):
+		if not String(k).begins_with("_") and not out.has(k):
 			out.append(k)
 	return out
 
@@ -54,6 +69,10 @@ static func mesh(item_id: String) -> Mesh:
 	var meshes: Dictionary = _cache()["meshes"]
 	if meshes.has(item_id):
 		return meshes[item_id]
+	if is_voxelized(item_id):
+		var vm := _cells_mesh((_cache()["cells"] as Dictionary)[item_id])
+		meshes[item_id] = vm
+		return vm
 	var bx := boxes(item_id)
 	var out: ArrayMesh = null
 	if not bx.is_empty():
@@ -108,6 +127,57 @@ static func material(c: Color, size: float) -> Material:
 	m.set_shader_parameter("texel", texel)
 	mats[key] = m
 	return m
+
+
+## A voxel stand-in: one cube per cell with its own colour (vertex colour,
+## linear), faces between two filled cells left out, in square pixels two
+## to a cell.
+static func _cells_mesh(d: Dictionary) -> Mesh:
+	var v := float(d.get("v", 0.02))
+	var o_arr: Array = d.get("o", [0, 0, 0])
+	var o := Vector3(float(o_arr[0]), float(o_arr[1]), float(o_arr[2]))
+	var filled := {}
+	for c in d.get("c", []):
+		filled[Vector3i(int(c[0]), int(c[1]), int(c[2]))] = Color8(int(c[3]), int(c[4]), int(c[5]))
+	if filled.is_empty():
+		return null
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var dirs := [Vector3i(0, 1, 0), Vector3i(0, -1, 0), Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
+	for k: Vector3i in filled:
+		var col: Color = (filled[k] as Color).srgb_to_linear()
+		var a := o + Vector3(k) * v
+		var b := a + Vector3(v, v, v)
+		var faces := _faces(a, b)
+		for fi in 6:
+			if filled.has(k + dirs[fi]):
+				continue
+			var f: Array = faces[fi]
+			var q: Array = f[1]
+			for i in [0, 1, 2, 0, 2, 3]:
+				st.set_color(col)
+				st.set_normal(f[0])
+				st.add_vertex(q[i])
+	var out := ArrayMesh.new()
+	st.commit(out)
+	var m := ShaderMaterial.new()
+	m.shader = load(SHADER)
+	m.set_shader_parameter("albedo", Color(SEEN, SEEN, SEEN))
+	m.set_shader_parameter("texel", v * 0.5)
+	m.set_shader_parameter("amount", 0.08)
+	out.surface_set_material(0, m)
+	return out
+
+
+static func _faces(a: Vector3, b: Vector3) -> Array:
+	return [
+		[Vector3.UP, [Vector3(a.x, b.y, a.z), Vector3(b.x, b.y, a.z), Vector3(b.x, b.y, b.z), Vector3(a.x, b.y, b.z)]],
+		[Vector3.DOWN, [Vector3(a.x, a.y, a.z), Vector3(a.x, a.y, b.z), Vector3(b.x, a.y, b.z), Vector3(b.x, a.y, a.z)]],
+		[Vector3.RIGHT, [Vector3(b.x, a.y, a.z), Vector3(b.x, a.y, b.z), Vector3(b.x, b.y, b.z), Vector3(b.x, b.y, a.z)]],
+		[Vector3.LEFT, [Vector3(a.x, a.y, a.z), Vector3(a.x, b.y, a.z), Vector3(a.x, b.y, b.z), Vector3(a.x, a.y, b.z)]],
+		[Vector3.BACK, [Vector3(a.x, a.y, b.z), Vector3(a.x, b.y, b.z), Vector3(b.x, b.y, b.z), Vector3(b.x, a.y, b.z)]],
+		[Vector3.FORWARD, [Vector3(a.x, a.y, a.z), Vector3(b.x, a.y, a.z), Vector3(b.x, b.y, a.z), Vector3(a.x, b.y, a.z)]],
+	]
 
 
 static func _add_box(st: SurfaceTool, a: Vector3, b: Vector3) -> void:

@@ -1,7 +1,8 @@
 // Chunky voxel items (VoxelItems): one flat colour broken into square
 // texture pixels of `texel` metres, each a little lighter or darker by a
 // hash of its cell, so faces read as pixel art without a texture file and
-// stay crisp (no filtering) at any size. Cells are in object space, so a
+// stay crisp (no filtering) at any size. Vertex colours (voxel stand-ins,
+// one colour per cell) multiply the colour. Cells are in object space, so a
 // model's pixels stay put on it wherever it lies. Look only.
 shader_type spatial;
 
@@ -36,6 +37,6 @@ void fragment() {
 	float h = hash3(vec3(cell, face));
 	float h2 = hash3(vec3(floor(cell * 0.5), face + 7.0));
 	float k = 1.0 + amount * (h * 2.0 - 1.0) + amount * 0.5 * (h2 * 2.0 - 1.0);
-	ALBEDO = albedo.rgb * k;
+	ALBEDO = albedo.rgb * COLOR.rgb * k;   // vertex colours: white when a mesh has none
 	ROUGHNESS = 1.0;
 }

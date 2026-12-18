@@ -28,18 +28,23 @@ static func run(t) -> void:
 	print("-- voxel ground items and young animals")
 	var bad: Array[String] = []
 	var ids := VoxelItems.ids()
+	var boxed := 0
 	for id in ids:
-		if not GameData.items().has(id):
+		var cells := VoxelItems.is_voxelized(id)
+		if not cells and not GameData.items().has(id):
 			bad.append(id + " (no such item)")
 			continue
 		var m := VoxelItems.mesh(id)
 		if m == null or m.get_surface_count() == 0:
 			bad.append(id)
 			continue
+		if cells:
+			continue  # voxelized pack models keep the pack model's own frame (and its "lie")
+		boxed += 1
 		var b := m.get_aabb()
 		if b.position.y < -0.001 or b.size.y <= 0.0 or absf(b.get_center().x) > 0.02 or absf(b.get_center().z) > 0.02:
 			bad.append(id + " (not standing centred on the ground)")
-	t.check(ids.size() >= 53 and bad.is_empty(), "%d voxel-icon items have their box model, centred on the ground (%s)" % [ids.size(), ", ".join(bad)])
+	t.check(boxed >= 53 and bad.is_empty(), "%d voxel-icon items have their box model, centred on the ground (%s)" % [boxed, ", ".join(bad)])
 	var want := ["clay_lamp", "pot_lid", "water_jar", "spindle_whorl", "loom_weight", "clay_tube_hive", "kid", "lamb",
 		"goat_hide", "sheepskin", "raw_wool", "manure", "compost", "compost_bin", "green_paint", "red_water_paint",
 		"malachite_powder", "shale_slab", "grass_rain_cape", "tool_rack", "log_pail", "dugout_trough",
