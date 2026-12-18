@@ -583,6 +583,15 @@
 					]
 				},
 				{
+					"id": "birch_sap",
+					"title": "Birch sap and syrup",
+					"text": [
+						"In early spring a birch's sap rises. Carve a {item:sap_spout} from a stick, carry an awl, sharp flake or knife to bore the bark, and right-click the spout onto a standing birch. Then right-click an empty container onto the tapped tree to hang it under the spout.",
+						"Sap drips in slowly, a few litres a day, until the bore heals over after about two weeks. Press E on the tree to take the container down, and E again to pull the spout out to use on another tree. Felling a tapped birch spills what hangs on it.",
+						"Birch sap is a faintly sweet drink. Boiled down it becomes {item:birch_syrup}: about a hundredth of the sap is left, so it takes a lot. Set a pot of sap on a fire (see {entry:boiling|boiling}) and keep pouring more sap in as it boils away; once only syrup is left, press E on the fire to take it out. A tub of sap can be boiled down with hot stones too, though it takes very many."
+					]
+				},
+				{
 					"id": "painting",
 					"title": "Pigments and painting",
 					"text": [
@@ -804,6 +813,7 @@
 		"storage_jar": "Pit-fire an {item:unfired_jar}: see {entry:pottery|pottery}.",
 		"potsherd": "A pot that cracks in the firing comes out as potsherds: see {entry:pottery|pottery}.",
 		"grog": "Grind {item:potsherd|potsherds} in a {item:mortar_stone|mortar}. The best temper for pottery.",
+		"birch_syrup": "Boil birch sap down in a pot or tub: see {entry:birch_sap|birch sap and syrup}.",
 		"propolis": "Bees seal their hive with this resin. Each honeycomb you take comes with a lump. Chew it (eat it) to help your health recover, or work it into seams like pitch to seal a container.",
 		"crayfish_cooked": "Cook {item:crayfish_raw} on a {entry:fire|fire}.",
 		"crayfish_boiled": "Boil {item:crayfish_raw} in a bark pot (see {entry:boiling|boiling}).",

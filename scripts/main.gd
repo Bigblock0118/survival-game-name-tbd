@@ -119,6 +119,9 @@ func _start_world() -> void:
 	var paint_views := PaintViews.new()
 	paint_views.setup(world)
 	_pausable(paint_views)
+	var sap_views := SapViews.new()   # spouts and hung containers on tapped birches
+	sap_views.setup(authority, player)
+	_pausable(sap_views)
 	var grass_view := TallGrassView.new()
 	grass_view.setup(world, authority, player)
 	_pausable(grass_view)
@@ -728,7 +731,14 @@ func _target_info() -> Array:
 						acts.append(["Hold LMB", "No resin left (it weeps more in a couple of days)", false])
 					else:
 						acts.append(["Hold LMB", "Scrape resin (%d left)" % rl, true])
-				if Bees.has_hive(e):
+				var held_st = Inventory.held(authority.inventory(local_pid))
+				var sap: Array = SapTaps.actions(authority, local_pid, e, "" if held_st == null else str(held_st["item"]))
+				if str(sap[1]) != "":
+					info += "  " + str(sap[1])
+				acts.append_array(sap[0])
+				if SapTaps.tapped(e):
+					pass   # E is taken by the tap (SapTaps.actions)
+				elif Bees.has_hive(e):
 					var bc := Bees.combs(authority, e)
 					info += "  Wild bees in a hollow (%s)." % ("smoked calm" if Bees.smoked(authority, e) else "right-click a smouldering ember to smoke them")
 					acts.append(["E", "Take a honeycomb (%d)" % bc if bc > 0 else "No comb to spare yet", bc > 0])
