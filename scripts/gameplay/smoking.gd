@@ -25,8 +25,8 @@ static func smoke_hours(item_id: String) -> float:
 
 ## The fire whose smoke reaches pos, or {}.
 static func fire_at(a: GameAuthority, pos: Vector3) -> Dictionary:
-	for f in a.entities.near(pos, float(cfg()["radius_m"]), "fire"):
-		if f["stage"] in ["kindling", "fuel", "embers"] and Fires.smoke_thickness(f) >= 0.5:
+	for f in Fires.fires_near(a.entities, pos, float(cfg()["radius_m"]), Fires.WORKING):
+		if Fires.smoke_thickness(f) >= 0.5:
 			return f   # a fire mostly on charcoal gives too little smoke (question 287)
 	return {}
 

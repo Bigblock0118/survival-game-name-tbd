@@ -192,9 +192,8 @@ static func scavengeable(a: GameAuthority, f: Dictionary) -> bool:
 	for pid in a.players:
 		if (a.players[pid]["pos"] as Vector3).distance_to(pos) < float(sc.get("player_m", 12.0)):
 			return false
-	for fire in a.entities.near(pos, float(sc.get("fire_m", 8.0)), "fire"):
-		if Fires.light_m(fire) > 0.0:
-			return false
+	if Fires.light_within(a.entities, pos, float(sc.get("fire_m", 8.0))):
+		return false
 	return not Husbandry.dog_near(a, pos)
 
 

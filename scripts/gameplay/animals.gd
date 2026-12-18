@@ -708,10 +708,7 @@ static func fence_at(a: GameAuthority, p: Vector3) -> bool:
 # --- wolves ----------------------------------------------------------------
 
 static func _burning_fire_near(a: GameAuthority, p: Vector3, r: float) -> Dictionary:
-	for f in a.entities.near(p, r, "fire"):
-		if str(f["stage"]) in Fires.BURNING or str(f["stage"]) == "embers":
-			return f
-	return {}
+	return Fires.fire_near(a.entities, p, r, Fires.LIT)
 
 
 static func bite_hours(s: Dictionary) -> float:

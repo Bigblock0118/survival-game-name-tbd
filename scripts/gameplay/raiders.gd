@@ -44,10 +44,8 @@ static func hour_chance(a: GameAuthority, e: Dictionary) -> float:
 	if p <= 0.0 or food_portions(e) == 0:
 		return 0.0
 	var pos: Vector3 = e["pos"]
-	for f in a.entities.near(pos, float(c["fire_m"]), "fire"):
-		if Fires.light_m(f) > 0.0:
-			p *= float(c["fire_mult"])
-			break
+	if Fires.light_within(a.entities, pos, float(c["fire_m"])):
+		p *= float(c["fire_mult"])
 	return p
 
 

@@ -155,9 +155,7 @@ static func step_item(a: GameAuthority, e: Dictionary, hours: float, now_h: floa
 	var slices := maxi(1, ceili(hours / STEP_H))
 	var dt := hours / slices
 	var pos: Vector3 = e["pos"]
-	var warm := 0.0
-	for f in a.entities.near(pos, float(Fires.cfg()["radius_m"]), "fire"):
-		warm = maxf(warm, Fires.warmth_at(f, pos))
+	var warm := Fires.warmth_near(a.entities, pos)
 	var open_sky := a.world == null or a.world.ground_height_at(pos.x, pos.z, 64.0) <= pos.y + 0.3
 	var sun := float(cfg()["sun_mult"])
 	var lat := Climate.latitude_at(a.world, pos)   # the air and sun where it lies
@@ -240,8 +238,7 @@ static func step_entries(a: GameAuthority, entries: Array, pos: Vector3, hours: 
 	var warm := 0.0
 	if not own_fire.is_empty():
 		warm = Fires.warmth_at(own_fire, pos)
-	for f in a.entities.near(pos, float(Fires.cfg()["radius_m"]), "fire"):
-		warm = maxf(warm, Fires.warmth_at(f, pos))
+	warm = maxf(warm, Fires.warmth_near(a.entities, pos))
 	var lat := Climate.latitude_at(a.world, pos)
 	var slices := maxi(1, ceili(hours / STEP_H))
 	var dt := hours / slices

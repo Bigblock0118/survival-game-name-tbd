@@ -21,6 +21,11 @@ extends RefCounted
 ## (GameAuthority.survive_now), so it is deterministic and saves exactly.
 
 const BURNING := ["tinder", "kindling", "fuel"]
+# Which stages count as "a fire nearby", by what the caller needs from it
+# (docs/design/near-checks.md). Pass one to fire_near / fires_near.
+const LIT := ["tinder", "kindling", "fuel", "embers"]   # anything glowing: animals keep off, hints
+const WORKING := ["kindling", "fuel", "embers"]         # a fire to work beside: resin, glue, smoking
+const FLAMING := ["kindling", "fuel"]                   # open flames: drying greenware fast
 
 
 static func cfg() -> Dictionary:
@@ -629,6 +634,45 @@ static func light_m(e: Dictionary) -> float:
 	return float(cfg()["light_m"].get(e["stage"], 0.0))
 
 
+# --- fires near a spot (the one place every system asks) ---------------------------
+
+## Fires within `r` metres of `pos` (a sphere, as EntityManager.near) whose
+## stage is in `stages` (LIT, WORKING, FLAMING or BURNING), in id order.
+static func fires_near(em: EntityManager, pos: Vector3, r: float, stages: Array = LIT) -> Array:
+	var out := []
+	for f in em.near(pos, r, "fire"):
+		if stages.has(str(f.get("stage", ""))):
+			out.append(f)
+	return out
+
+
+## The first fire (lowest id) within `r` of `pos` whose stage is in
+## `stages`, or {}.
+static func fire_near(em: EntityManager, pos: Vector3, r: float, stages: Array = LIT) -> Dictionary:
+	for f in em.near(pos, r, "fire"):
+		if stages.has(str(f.get("stage", ""))):
+			return f
+	return {}
+
+
+## Degrees C the warmest fire adds to the air at `pos` (0 when none reaches
+## it). Looks across the ground like warmth_at, so the two always agree.
+static func warmth_near(em: EntityManager, pos: Vector3) -> float:
+	var best := 0.0
+	for f in em.within_xz(pos, float(cfg()["radius_m"]), ["fire"]):
+		best = maxf(best, warmth_at(f, pos))
+	return best
+
+
+## Whether any fire within `r` of `pos` gives light (light_m above 0): what
+## raiders and predators fear.
+static func light_within(em: EntityManager, pos: Vector3, r: float) -> bool:
+	for f in em.near(pos, r, "fire"):
+		if light_m(f) > 0.0:
+			return true
+	return false
+
+
 ## Whether a fire's light reaches `pos` (look only: world lighting's eye
 ## adaptation).
 static func burning_light_near(em: EntityManager, pos: Vector3) -> bool:
@@ -732,11 +776,7 @@ static func describe(e: Dictionary) -> PackedStringArray:
 
 ## The warmest fire near a player: degrees C it adds to the air they feel.
 static func warmth_for(a: GameAuthority, pid: int) -> float:
-	var pos: Vector3 = a.players[pid]["pos"]
-	var best := 0.0
-	for e in a.entities.near(pos, float(cfg()["radius_m"]), "fire"):
-		best = maxf(best, warmth_at(e, pos))
-	return best
+	return warmth_near(a.entities, a.players[pid]["pos"])
 
 
 ## Keys a fire pit can hold and still have nothing to step (Fires.make_fire
