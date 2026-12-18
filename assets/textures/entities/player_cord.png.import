@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://uh8afr8eaaia"
+path="res://.godot/imported/player_cord.png-0c3f53605093bd4834433b2c17d6f563.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/player_cord.png"
+dest_files=["res://.godot/imported/player_cord.png-0c3f53605093bd4834433b2c17d6f563.image"]
+
+[params]
+
