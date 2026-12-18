@@ -16,6 +16,9 @@ uniform float half_w = 4.0;
 uniform float y0 = 0.0;
 uniform float y1 = 12.0;
 uniform float roughness_v = 0.9;
+// Inside the crown the model shades itself; the far view darkens by the
+// baked crown depth (normal alpha: 0 middle, 1 edge) toward inner_shade.
+uniform float inner_shade = 0.45;
 uniform vec2 fade_in = vec2(21.0, 25.0);
 
 varying flat float show_in;
@@ -68,13 +71,18 @@ void fragment() {
 	vec2 ub = cell_uv(frame_b, UV);
 	vec4 ca = texture(albedo_tex, ua);
 	vec4 cb = texture(albedo_tex, ub);
-	vec4 c = mix(ca, cb, frame_t);
-	ALBEDO = c.rgb;
-	ALPHA = c.a;
+	// Colour weighted by coverage, coverage the union of the two frames so
+	// the crown doesn't thin out between them.
+	float wa = ca.a * (1.0 - frame_t);
+	float wb = cb.a * frame_t;
+	float wsum = max(wa + wb, 0.0001);
+	vec4 na4 = texture(normal_tex, ua);
+	vec4 nb4 = texture(normal_tex, ub);
+	float depth = (na4.a * wa + nb4.a * wb) / wsum;
+	ALBEDO = (ca.rgb * wa + cb.rgb * wb) / wsum * mix(inner_shade, 1.0, depth);
+	ALPHA = max(ca.a, cb.a);
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
-	vec3 na = texture(normal_tex, ua).rgb * 2.0 - 1.0;
-	vec3 nb = texture(normal_tex, ub).rgb * 2.0 - 1.0;
-	vec3 n = normalize(mix(na, nb, frame_t) + vec3(0.0001));
+	vec3 n = normalize((na4.rgb * wa + nb4.rgb * wb) / wsum * 2.0 - 1.0 + vec3(0.0001));
 	NORMAL = normalize((VIEW_MATRIX * vec4(MODEL_NORMAL_MATRIX * n, 0.0)).xyz);
 	ROUGHNESS = roughness_v;
 }

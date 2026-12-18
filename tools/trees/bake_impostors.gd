@@ -2,7 +2,8 @@ extends SceneTree
 ## Bakes the far look of Block's pack trees (birch and oak, v04): each model is
 ## drawn from FRAMES directions round its trunk, orthographic and flat-lit,
 ## into an albedo atlas and a normal atlas (model-space normals, 0..1) under
-## assets/models/trees/impostors/. EntityViews draws a tree further off as one
+## assets/models/trees/impostors/ (its alpha: how far out in the crown, for
+## shading the inside like the model's own shadow). EntityViews draws a tree further off as one
 ## quad showing the frame that faces the camera, so a tree keeps its shape and
 ## colours at any distance (Block: "trees shouldn't change as you get
 ## closer"). The numbers each atlas needs (half_w, y0, y1, frames, cols) are
@@ -27,6 +28,12 @@ render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 uniform sampler2D tex : source_color, filter_linear_mipmap;
 uniform bool has_tex = true;
 uniform float scissor = 0.5;
+uniform vec3 crown_c = vec3(0.0, 6.0, 0.0);
+uniform vec3 crown_r = vec3(3.0, 4.0, 3.0);
+varying vec3 pos;
+void vertex() {
+	pos = VERTEX;
+}
 void fragment() {
 	float a = has_tex ? texture(tex, UV).a : 1.0;
 	if (a < scissor) {
@@ -34,8 +41,10 @@ void fragment() {
 	}
 	vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec3 enc = n * 0.5 + 0.5;
-	// The viewport stores sRGB: hand it the linear value whose sRGB code is enc.
-	ALBEDO = mix(pow((enc + vec3(0.055)) / vec3(1.055), vec3(2.4)), enc / vec3(12.92), lessThan(enc, vec3(0.04045)));
+	ALBEDO = enc;   // the Compatibility renderer stores unshaded albedo as is
+	// Alpha: how far out in the crown this surface is (0 its middle, 1 its
+	// edge), so the far view shades its inside like the model's own shadow.
+	ALPHA = clamp(length((pos - crown_c) / crown_r), 0.05, 1.0);
 }
 """
 
@@ -106,6 +115,8 @@ func _process(_dt: float) -> bool:
 func _start(sp: String) -> void:
 	var mesh := ModelMeshes.merged(SPECIES[sp])
 	var half_w := 0.0
+	var crown := AABB()
+	var crown_first := true
 	var y0 := INF
 	var y1 := -INF
 	for s in mesh.get_surface_count():
@@ -114,6 +125,16 @@ func _start(sp: String) -> void:
 			half_w = maxf(half_w, Vector2(p.x, p.z).length())
 			y0 = minf(y0, p.y)
 			y1 = maxf(y1, p.y)
+	# The crown: the box round everything above a third of the height.
+	for s in mesh.get_surface_count():
+		var v: PackedVector3Array = mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+		for p in v:
+			if p.y > y0 + (y1 - y0) * 0.35:
+				if crown_first:
+					crown = AABB(p, Vector3.ZERO)
+					crown_first = false
+				else:
+					crown = crown.expand(p)
 	half_w *= 1.02
 	var pad := (y1 - y0) * 0.01
 	y0 -= pad
@@ -128,7 +149,7 @@ func _start(sp: String) -> void:
 	# Fit the numbers to whole pixels so the quad and the frame agree.
 	half_w = (y1 - y0) * float(fw) / float(fh) * 0.5
 	var rows := int(ceil(float(FRAMES) / COLS))
-	_cur = {"sp": sp, "mesh": mesh, "half_w": half_w, "y0": y0, "y1": y1, "fw": fw, "fh": fh,
+	_cur = {"sp": sp, "mesh": mesh, "crown": crown, "half_w": half_w, "y0": y0, "y1": y1, "fw": fw, "fh": fh,
 		"atlas": [Image.create(fw * COLS, fh * rows, false, Image.FORMAT_RGBA8), Image.create(fw * COLS, fh * rows, false, Image.FORMAT_RGBA8)]}
 	_vp.size = Vector2i(fw, fh)
 	_cam.size = y1 - y0
@@ -158,6 +179,9 @@ func _shoot() -> void:
 				sm.set_shader_parameter("tex", src.albedo_texture)
 				sm.set_shader_parameter("has_tex", src.albedo_texture != null)
 				sm.set_shader_parameter("scissor", src.alpha_scissor_threshold)
+				var crown: AABB = _cur["crown"]
+				sm.set_shader_parameter("crown_c", crown.get_center())
+				sm.set_shader_parameter("crown_r", crown.size * 0.5)
 				_mi.set_surface_override_material(s, sm)
 	var th := TAU * float(f) / FRAMES
 	var cy := (float(_cur["y0"]) + float(_cur["y1"])) * 0.5
@@ -169,12 +193,12 @@ func _finish() -> void:
 	var sp: String = _cur["sp"]
 	var albedo: Image = _cur["atlas"][0]
 	var normal: Image = _cur["atlas"][1]
-	# The normal atlas keeps the albedo's coverage so both mip down alike.
+	# The normal atlas's alpha is the crown depth (bake shader), 0 where the
+	# albedo is empty so the importer's alpha-border fix fills those pixels.
 	for y in normal.get_height():
 		for x in normal.get_width():
-			var c := normal.get_pixel(x, y)
-			c.a = albedo.get_pixel(x, y).a
-			normal.set_pixel(x, y, c)
+			if albedo.get_pixel(x, y).a < 0.5:
+				normal.set_pixel(x, y, Color(0, 0, 0, 0))
 	albedo.save_png(OUT + "%s_albedo.png" % sp)
 	normal.save_png(OUT + "%s_normal.png" % sp)
 	print("impostor %s: {\"albedo\": \"trees/impostors/%s_albedo.png\", \"normal\": \"trees/impostors/%s_normal.png\", \"frames\": %d, \"cols\": %d, \"half_w\": %.3f, \"y0\": %.3f, \"y1\": %.3f}" % [
