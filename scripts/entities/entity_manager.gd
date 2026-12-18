@@ -214,6 +214,8 @@ func raycast(origin: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
 				if seen.has(id):
 					continue
 				seen[id] = true
+				if entities[id]["type"] == "blood":
+					continue   # blood drops (Wounds) are marks on the ground, never aimed at
 				var box := aabb_of(entities[id])
 				var hit = null
 				if entities[id]["type"] == "log":
