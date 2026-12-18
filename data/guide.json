@@ -350,6 +350,18 @@
 						"[b]North is colder, south is warmer.[/b] The further north you go, the colder the air and the shorter the winter days; the south is milder. Tab's Surroundings names the region you are in by how far north or south it lies. See {entry:climate|seasons and weather}.",
 						"[b]Rock.[/b] Under the soil lie beds of sandstone, shale and limestone over granite, folded and in places broken along a fault. Green-stained {item:copper_ore|copper ore} shows near faults and where sandstone meets shale. Sandstone slabs on the fords grind stone {entry:tool_forms|axe and adze heads}."
 					]
+				},
+				{
+					"id": "panning",
+					"title": "Panning for copper",
+					"text": [
+						"Copper ore weathers out of the rock where it shows at the surface, and streams carry its green grains down into their sand and gravel. A {item:panning_dish}, carved from {item:billet|raw timber} ({recipe:panning_dish}), finds it.",
+						"{img:panning}",
+						"[b]Swirling a panful.[/b] Stand in a stream over a sand or gravel bed in water no deeper than your chest and right-click the water with the dish in hand, a few times over, to wash a panful. Each panful may leave {item:malachite_grains|green malachite grains} and now and then a {item:native_copper} nugget, and always shows you its colour.",
+						"[b]Reading the colour.[/b] A thick green streak means copper ore lies close upstream; a few specks mean it is far off, or to one side; grey sand means none at all. Work your way up the stream toward the richest pans to find the green-stained {item:copper_ore|copper ore} it comes from, often near a fault or where sandstone meets shale (see {entry:wider_land|the wider land}).",
+						"[b]A bed works out.[/b] Every panful takes a little from that patch of the bed, so its pans grow poorer; move along the stream to fresh gravel.",
+						"Breaking copper ore rock sometimes frees a nugget of native copper too."
+					]
 				}
 			]
 		},
@@ -426,8 +438,19 @@
 						"Warmth speeds spoiling up and cold slows it: at {c:20} food spoils about twice as fast as at {c:10}, at {c:0} it almost stops. A fire nearby counts as warmth, and food left lying in the open spoils faster in daylight. Raw fish and greens keep a day or two, roots about a week, leached acorn meal about a month.",
 						"Food of about the same freshness stacks on its own. Very different stacks stay apart, but you can still drag one onto the other: they average.",
 						"[b]Eating spoiling food unboiled[/b] gives less food, leaves you hungrier and lowers your health: the further gone, the worse. [b]Boiling[/b] it ({entry:fire|fire}) makes it safe again, at lower quality: it gives only part of its food value. Roasting doesn't save it.",
-						"[b]Health[/b] (top left) runs from 100 down to 0, and at 0 you die. It recovers slowly while you are fed, watered, warm and rested. Spoiled or raw risky food, bad water, smoke, bee stings and animal attacks hurt it.",
+						"[b]Health[/b] (top left) runs from 100 down to 0, and at 0 you die. It recovers slowly while you are fed, watered, warm and rested. Spoiled or raw risky food, bad water, smoke, bee stings and animal attacks hurt it. {entry:remedies|Remedies} bring it back faster.",
 						"Food keeps far longer dried, smoked or in good {entry:storage|storage}, and much longer in a {entry:cellars|cellar}."
+					]
+				},
+				{
+					"id": "remedies",
+					"title": "Healing remedies",
+					"text": [
+						"Health comes back slowly on its own while you are fed, watered, warm and rested. [b]Remedies[/b] bring it back much faster, wherever you are. Right-click one on the hotbar to use it; the HUD shows [b]Mending[/b] while it works.",
+						"[b]Yarrow[/b] grows on open meadow: feathery leaves under flat white flower heads. Press E on a patch for {item:yarrow_leaves|yarrow leaves} and chew them into a poultice. [b]Broadleaf plantain[/b] grows low on damp grass near the water, a rosette of broad ribbed leaves with thin brown spikes; its {item:plantain_leaves|leaves} are crushed and laid on sores the same way. Leaves work in a moment but give back only a little.",
+						"A {recipe:moss_dressing|moss dressing} is a pad of {item:sphagnum|sphagnum moss} from the marsh round the ponds, tied up with cord: it takes half a minute or so to work and gives far more back. A {recipe:resin_salve|resin salve}, spruce resin warmed by a fire with fat, gives the most, over about a minute. Better-made dressings and salves work a little better, and only so much mending can be waiting at once.",
+						"[b]Willow bark[/b] comes off with the withies when you cut a willow at the water's edge. Chewing a strip eases the aches: for some hours being Unwell or Sick no longer slows you or spoils your work (the HUD shows [b]Aches eased[/b]). Boiled in a pot or tub of water ({entry:boiling|boiling}), the bark makes [b]willow bark tea[/b]: drunk, it eases the aches twice as long and quenches thirst a little. Neither heals anything, and neither can help someone gravely ill.",
+						"{item:charcoal_powder|Charcoal powder}, ground in a mortar from the charcoal in a cold fire pit, settles an upset stomach from bad pond water: right-click it while your stomach is turned and it soon passes. {item:propolis|Propolis} from wild bees still helps at once."
 					]
 				},
 				{
@@ -525,6 +548,19 @@
 						"E on a woodpile takes back the driest piece first. Look at the pile to see how far along each kind of wood is.",
 						"Rain stops a woodpile drying while it falls on it, so a pile in the open dries more slowly in a wet spell; a roof over it keeps it drying."
 					]
+				},
+				{
+					"id": "charcoal_clamp",
+					"title": "Charcoal clamp",
+					"text": [
+						"Charcoal burns hotter and cleaner than wood. It is made by burning wood slowly with little air, under a mound of earth: a clamp.",
+						"{img:charcoal_clamp}",
+						"[b]1. Stack the wood[/b] as a {entry:woodpile|woodpile}. Any wood will do, but dry hardwood such as oak gives the most and the best charcoal; green or rotten wood gives less and takes longer. Built in a pit dug into the ground, a clamp needs only half the earth.",
+						"[b]2. Heap on earth.[/b] Right-click loose {item:dirt}, {item:sand}, a {item:dirt_block|dirt block} or {item:sod_block|cut sod} onto the pile, until it is covered: the pile tells you how much more it needs. Once earth is on it, no more wood goes in, and E takes the last earth back off.",
+						"[b]3. Light it[/b] with an ember, {item:smouldering_amadou|smouldering amadou} or a lit torch. It smoulders for half a day of game time or more, longer for a bigger pile, then must cool for some hours before you open it.",
+						"[b]4. Open it[/b] with E: you get the {item:charcoal} and your earth back. Opened too early, it is still too hot to touch.",
+						"[b]What goes wrong.[/b] A clamp fails only when it is made wrong: lit with too little earth over it, the air gets in and the wood burns away to {item:wood_ash}."
+					]
 				}
 			]
 		},
@@ -569,6 +605,15 @@
 						"Set up a {item:drying_rack} and right-click food onto it. Raw fish, meat, cattail roots and nettle tops dry into food that keeps far longer; faster in sun and beside a fire.",
 						"Right beside a burning or glowing fire, fish and meat smoke instead: quicker, and they keep longer still. Hardwood smoke (oak, birch) is better than resinous pine or spruce. Green grass laid on a burning fire makes a smudge that smokes faster.",
 						"A {entry:smokehouses|smokehouse} smokes food on racks and hanging cords faster still. Racks also dry birch bark, hides and wet clothes."
+					]
+				},
+				{
+					"id": "birch_sap",
+					"title": "Birch sap and syrup",
+					"text": [
+						"In early spring a birch's sap rises. Carve a {item:sap_spout} from a stick, carry an awl, sharp flake or knife to bore the bark, and right-click the spout onto a standing birch. Then right-click an empty container onto the tapped tree to hang it under the spout.",
+						"Sap drips in slowly, a few litres a day, until the bore heals over after about two weeks. Press E on the tree to take the container down, and E again to pull the spout out to use on another tree. Felling a tapped birch spills what hangs on it.",
+						"Birch sap is a faintly sweet drink. Boiled down it becomes {item:birch_syrup}: about a hundredth of the sap is left, so it takes a lot. Set a pot of sap on a fire (see {entry:boiling|boiling}) and keep pouring more sap in as it boils away; once only syrup is left, press E on the fire to take it out. A tub of sap can be boiled down with hot stones too, though it takes very many."
 					]
 				},
 				{
@@ -793,6 +838,7 @@
 		"storage_jar": "Pit-fire an {item:unfired_jar}: see {entry:pottery|pottery}.",
 		"potsherd": "A pot that cracks in the firing comes out as potsherds: see {entry:pottery|pottery}.",
 		"grog": "Grind {item:potsherd|potsherds} in a {item:mortar_stone|mortar}. The best temper for pottery.",
+		"birch_syrup": "Boil birch sap down in a pot or tub: see {entry:birch_sap|birch sap and syrup}.",
 		"propolis": "Bees seal their hive with this resin. Each honeycomb you take comes with a lump. Chew it (eat it) to help your health recover, or work it into seams like pitch to seal a container.",
 		"crayfish_cooked": "Cook {item:crayfish_raw} on a {entry:fire|fire}.",
 		"crayfish_boiled": "Boil {item:crayfish_raw} in a bark pot (see {entry:boiling|boiling}).",
@@ -826,6 +872,10 @@
 		"stick": "Fallen under trees: look around the trunks. Felling a tree drops more from its crown. Deadwood is sound; punky (half-rotten) sticks score lower.",
 		"hammerstone": "Rounded stones along the stream banks. Granite or limestone; weathered ones score lower.",
 		"sandstone_slab": "Flat slabs of fine sandstone lying on the gravel bars at the river fords. Set one down and grind axe and adze heads on it.",
+		"yarrow_leaves": "Picked with E from yarrow, the feathery plants with flat white flower heads on open meadow.",
+		"plantain_leaves": "Picked with E from broadleaf plantain, the low rosettes of broad ribbed leaves on damp grass near the water.",
+		"willow_tea": "Boil willow bark in a pot or tub of water on the embers (or with hot stones) for about ten game minutes, then take the tea out with E.",
+		"willow_bark": "Comes with the poles and withies when you cut a willow at the water's edge.",
 		"mullein_leaves": "Picked with E from great mullein, the woolly grey-green rosettes on open meadow. Rubbed into a nest, they make tinder.",
 		"mullein_stalk": "The dried brown flower spike of great mullein, taken with E once the plant has gone to seed. Dipped in fat or pitch, it makes a torch.",
 		"chert_nodule": "Nodules lying on the limestone hill east of the start, or freed now and then by breaking chert rock with a hammerstone. Sound ones knap best; flawed ones fracture more often.",
@@ -889,7 +939,9 @@
 		"pyrite": "Brassy pyrite nodules weather out at the grassy foot of the limestone hill, rarer than ochre. Dig one out with a digging stick (hold the left mouse button): 1 nodule a spot, which shows another after about 30 game days.",
 		"red_ochre": "Seams of red ochre show at the grassy foot of the limestone hill. Dig it out with a digging stick (hold the left mouse button): 2 lumps a seam, which shows more after about 20 game days.",
 		"ochre_powder": "Pound {item:red_ochre} in a {item:mortar_stone} with a hammerstone.",
-		"charcoal": "Left in the cold ashes of a burned-out fire: press E on the fire pit to pick it out. The more wood burned, the more charcoal.",
+		"charcoal": "Left in the cold ashes of a burned-out fire: press E on the fire pit to pick it out. The more wood burned, the more charcoal. For a lot of it, char a woodpile under earth: heap loose dirt, sand or sod over it, light it through the earth with an ember or a lit torch, and open it once it has charred and cooled.",
+		"malachite_grains": "Pan the sand and gravel of a stream bed with a {item:panning_dish}. The green grains settle out where a stream has run past copper ore.",
+		"native_copper": "Now and then in a pan where the stream carries copper, and sometimes freed whole when copper ore rock is broken.",
 		"charcoal_powder": "Pound {item:charcoal} in a {item:mortar_stone} with a hammerstone.",
 		"ochre_pitch": "Like {item:spruce_pitch}, but stir {item:ochre_powder} into the warm resin instead of wood ash. It glues hafts tougher and better in damp (a higher quality bonus than plain pitch); gluing steps use it first when you carry some.",
 		"rotten_food": "Any food left to spoil completely becomes rotten food. It can't be eaten; composting comes later.",

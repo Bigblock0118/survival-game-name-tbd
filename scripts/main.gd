@@ -119,6 +119,9 @@ func _start_world() -> void:
 	var paint_views := PaintViews.new()
 	paint_views.setup(world)
 	_pausable(paint_views)
+	var sap_views := SapViews.new()   # spouts and hung containers on tapped birches
+	sap_views.setup(authority, player)
+	_pausable(sap_views)
 	var grass_view := TallGrassView.new()
 	grass_view.setup(world, authority, player)
 	_pausable(grass_view)
@@ -728,7 +731,14 @@ func _target_info() -> Array:
 						acts.append(["Hold LMB", "No resin left (it weeps more in a couple of days)", false])
 					else:
 						acts.append(["Hold LMB", "Scrape resin (%d left)" % rl, true])
-				if Bees.has_hive(e):
+				var held_st = Inventory.held(authority.inventory(local_pid))
+				var sap: Array = SapTaps.actions(authority, local_pid, e, "" if held_st == null else str(held_st["item"]))
+				if str(sap[1]) != "":
+					info += "  " + str(sap[1])
+				acts.append_array(sap[0])
+				if SapTaps.tapped(e):
+					pass   # E is taken by the tap (SapTaps.actions)
+				elif Bees.has_hive(e):
 					var bc := Bees.combs(authority, e)
 					info += "  Wild bees in a hollow (%s)." % ("smoked calm" if Bees.smoked(authority, e) else "right-click a smouldering ember to smoke them")
 					acts.append(["E", "Take a honeycomb (%d)" % bc if bc > 0 else "No comb to spare yet", bc > 0])
@@ -870,8 +880,17 @@ func _target_info() -> Array:
 			"woodpile":
 				var wl := Woodpiles.describe(e)
 				title = wl[0].trim_suffix(".")
-				info = "  ·  ".join(wl.slice(1))
-				acts.append(["E", "Take the driest piece", true])
+				if Charcoal.is_clamp(e):
+					title = "Charcoal clamp"
+					wl = Charcoal.describe(authority, e)
+					info = "  ·  ".join(wl)
+					if not Charcoal.lit(e):
+						acts.append(["E", "Take the top load of earth back", true])
+					elif Charcoal.can_open(authority, e):
+						acts.append(["E", "Open it and take the charcoal", true])
+				else:
+					info = "  ·  ".join(wl.slice(1))
+					acts.append(["E", "Take the driest piece", true])
 			"storage":
 				var sl := Storage.describe(e)
 				title = sl[0].get_slice(":", 0)
@@ -1079,6 +1098,17 @@ func _rmb_action(t: Dictionary) -> Array:
 			"fuel":
 				return ["RMB", "Add the %s as fuel" % name, true]
 		return ["RMB", "The %s won't help the fire" % name, false]
+	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "woodpile" and Charcoal.wants(item, entities.get_entity(t["id"])):
+		var cl := entities.get_entity(t["id"])
+		if Charcoal.is_cover_item(item):
+			return ["RMB", "Heap the %s over the pile to make a charcoal clamp" % name, not Charcoal.lit(cl)]
+		if Embers.is_ember(item) or Lights.is_light(item):
+			if Charcoal.cover_loads(cl) < Charcoal.cover_need(authority, cl):
+				return ["RMB", "Light it (too little earth: it will burn away)", not Charcoal.lit(cl)]
+			return ["RMB", "Light the clamp through its earth", not Charcoal.lit(cl)]
+		return ["RMB", "No more wood goes on a clamp", false]
+	if t.get("kind", "") == "water" and Panning.is_pan(item):
+		return ["RMB", "Swirl a panful from the bed", true]
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "woodpile":
 		if Woodpiles.stackable(item):
 			return ["RMB", "Stack the %s on the woodpile to dry" % name, true]
@@ -1130,6 +1160,9 @@ func _rmb_action(t: Dictionary) -> Array:
 		return ["RMB", "Start a woodpile here (wood dries only in a woodpile)", t.get("kind", "") == "voxel"]
 	if Fires.is_tinder(item):
 		return ["RMB", "Lay the tinder here to start a fire", t.get("kind", "") == "voxel"]
+	if Remedies.is_remedy(item) and not Survival.is_food(item) and Remedies.wants(authority.vitals(local_pid), item):
+		var rwhy := Remedies.refusal(authority.vitals(local_pid), item)
+		return ["RMB", "Use the %s" % name if rwhy == "" else rwhy, rwhy == ""]
 	if Survival.is_food(item):
 		var why := Survival.refuse_eat(authority.vitals(local_pid), item)
 		return ["RMB", "Eat the %s (%d kcal)" % [name, int(Survival.food_of(item).get("kcal", 0))] if why == "" else why, why == ""]

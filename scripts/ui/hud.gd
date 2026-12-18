@@ -60,6 +60,9 @@ Repair      right mouse with a worn stone tool or digging stick lays it
 Resin       hold left mouse on a spruce with a sharp flake to scrape
             resin; warm it with wood ash beside a fire into pitch, an
             optional glue step when hafting that raises quality
+Birch sap   right mouse a carved sap spout onto a birch (with an awl
+            or flake carried), then a container: sap fills it; boil
+            it down in a pot on the fire into birch syrup
 
 Felling: notch the side it should fall toward, then back-cut opposite.
 Logs: hold LMB with an axe to cut raw timber. Birch: peel bark with a flake.
