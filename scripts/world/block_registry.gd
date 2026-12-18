@@ -20,7 +20,7 @@ const SUBDIV := 255
 const IDENTITY_MAX := 64
 const HARVEST := {"none": 0, "soil": 1, "stone": 2, "unbreakable": 3, "loose": 4}
 const TYPE_KEYS := ["name", "label", "solid", "harvest", "breaks_to", "toughness", "yields", "falls", "repose", "side_as",
-	"color", "subdivides", "properties", "shape", "shape_by", "open_shape", "drops", "carries", "seals", "covers", "insulation", "half_of", "half_top"]
+	"color", "subdivides", "properties", "shape", "shape_by", "open_shape", "drops", "carries", "seals", "covers", "insulation", "half_of", "half_top", "model"]
 const SHAPE_KEYS := ["boxes", "slopes", "quads"]
 const UNKNOWN := "unknown"
 ## Quarter turns about the vertical axis for each facing value. Shape boxes
@@ -222,6 +222,13 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 	# How well a sealing block keeps heat in (0-1), before its quality and condition.
 	var insul := PackedFloat32Array()
 	insul.resize(size)
+	# Pieces drawn from an art-pack model instead of their shape or faces
+	# (`model` in blocks.json, a data/textures.json model key): 1 + the index
+	# in piece_models, -1 for a two-block piece's upper half (drawn by its
+	# lower half's model), 0 for the mesher.
+	var piece := PackedInt32Array()
+	piece.resize(size)
+	var piece_models: Array[String] = []
 	# Boxes per state (shapes turned to the state's facing, open doors swung).
 	# Half-height natural ground (quarter-block terrain): a half block is the
 	# bottom half of its `half_of` block, stored as one byte like a full block
@@ -335,6 +342,11 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 				state_boxes[s] = _turned(shape_boxes[use], _turns_of(sname))
 				state_slopes[s] = _turned_slopes(shape_slopes[use], _turns_of(sname))
 				state_quads[s] = _turned_quads(shape_quads[use], _turns_of(sname))
+		var mk := String(bd.get("model", ""))
+		if mk != "":
+			if not piece_models.has(mk):
+				piece_models.append(mk)
+			piece[s] = -1 if (names[s] as String).contains("half=upper") else piece_models.find(mk) + 1
 		carries[s] = 1 if bool(bd.get("carries", false)) else 0
 		drops[s] = String(bd.get("drops", ""))
 		var is_open: bool = (names[s] as String).contains("open=true")
@@ -353,7 +365,7 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 		"type_of": type_of, "type_names": type_names, "type_first": type_first, "type_props": type_props,
 		"shape": shape, "carries": carries, "drops": drops, "shape_names": shape_names,
 		"seals": seals, "covers": covers, "insulation": insul, "half_base": half, "half_variant": half_variant,
-		"half_top": half_top, "bed_half_variant": bed_half_variant,
+		"half_top": half_top, "bed_half_variant": bed_half_variant, "piece": piece, "piece_models": piece_models,
 		"box_first": bi[0], "box_count": bi[1], "boxes": bi[2],
 		"slope_first": si_[0], "slope_count": si_[1], "slopes": si_[2],
 		"quad_first": qi[0], "quad_count": qi[1], "quads": qi[2],
