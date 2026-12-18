@@ -76,5 +76,12 @@
 		"fall_r": 1,
 		"hurt": 35.0,
 		"frame": {"ref_span_m": 8.0, "fwd_min": 2, "fwd_max": 8, "side_min": 1, "side_max": 4}
+	},
+
+	"_cold_work_about": "Cold-hammering native copper (Block, question 289, and his rule that over-hammering makes copper brittle until it is annealed; ColdWork). Every hammer blow on a stage with work: true adds 1; annealing in a fire sets it back to 0. When the piece is finished, the blows since the last anneal give the copper's condition (materials.json metal): fewer than hardened_from leaves it soft (annealed, or native if never heated), up to brittle_over work-hardens it, more makes it brittle. A tool keeps its count, so re-edging without annealing adds up; re-edging a brittle edge also costs brittle_loss of its quality.",
+	"cold_work": {
+		"hardened_from": 3,
+		"brittle_over": 9,
+		"brittle_loss": 0.12
 	}
 }

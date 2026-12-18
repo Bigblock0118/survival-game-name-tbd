@@ -166,6 +166,8 @@ static func tool_word(r: Dictionary) -> String:
 			return "a pressure flaker"
 		"crush":
 			return "a stone maul or hammerstone"
+		"hammer":
+			return "a hammerstone"
 	return "your hands"
 
 
@@ -587,6 +589,8 @@ static func output_stack(wp: Dictionary, extras: Dictionary, tool_id: String, to
 			ch["condition"] = p.get("condition", ch.get("condition", ""))
 		elif p.has("condition"):
 			ch["condition"] = p["condition"]   # a scraped pelt is still the same hide
+		if src == "input" and wp.has("metal_condition") and GameData.material(str(ch.get("material", ""))).get("category", "") == "metal":
+			ch["condition"] = wp["metal_condition"]   # hammered hard, or brittle (ColdWork)
 		choices.append(ch)
 	return Quality.make_stack(r["output"], int(r.get("count", 1)), choices, mods_for(wp, tool_id, tool_q, skill) + body_mods)
 

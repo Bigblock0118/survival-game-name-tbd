@@ -46,7 +46,7 @@ const WEAR_SLOTS := ["hat", "face", "shirt", "jacket", "belt", "pants", "gloves"
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
 const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage", "water", "shelter"]
 const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush", "stitch", "flake", "shoot", "till", "hew", "crush"]
-const CRAFT_TOOLS := ["", "knap", "carve", "chop", "drive", "scrape", "brush", "stitch", "flake", "hew", "crush"]
+const CRAFT_TOOLS := ["", "knap", "carve", "chop", "drive", "scrape", "brush", "stitch", "flake", "hew", "crush", "hammer"]
 const RECIPE_KINDS := ["pattern", "steps", "repair", "weave", "coil"]
 
 const META := "survival_game_data"
@@ -403,6 +403,16 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 			total += float(rd["weights"][t])
 		if absf(total - 1.0) > 0.001:
 			_err.call("role " + rid, "weights add up to %.3f, not 1" % total)
+		for wc in rd.get("weights_for", {}):
+			var wsum := 0.0
+			if not (rd.get("also", []) as Array).has(wc):
+				_err.call("role " + rid, "weights_for '%s' is not in its also list" % wc)
+			for t in rd["weights_for"][wc]:
+				if not traits.has(t):
+					_err.call("role " + rid, "unknown trait '%s'" % t)
+				wsum += float(rd["weights_for"][wc][t])
+			if absf(wsum - 1.0) > 0.001:
+				_err.call("role " + rid, "weights_for %s add up to %.3f, not 1" % [wc, wsum])
 	for k in ["tiers", "cap_above_weakest", "modifier_min", "modifier_max", "min", "max", "tool_speed_at_0", "tool_speed_at_100"]:
 		if not quality.has(k):
 			_err.call("quality", "missing '%s'" % k)

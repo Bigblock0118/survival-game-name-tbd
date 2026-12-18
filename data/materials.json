@@ -48,8 +48,8 @@
 			"traits": {"hardness": 25, "toughness": 20, "fracture": 30, "workability": 60, "density": 2400}},
 		"malachite": {"name": "Malachite (copper ore)", "category": "stone",
 			"traits": {"hardness": 30, "toughness": 30, "fracture": 30, "workability": 45, "density": 3200}},
-		"copper": {"name": "Native copper", "category": "bulk",
-			"traits": {"hardness": 30, "toughness": 85, "workability": 85, "density": 8900}},
+		"copper": {"name": "Copper", "category": "metal",
+			"traits": {"hardness": 30, "toughness": 85, "workability": 85, "edge_retention": 45, "density": 8900}},
 
 		"nettle": {"name": "Nettle fibre", "category": "fibre",
 			"traits": {"tensile": 72, "flexibility": 85, "decay_resistance": 40, "workability": 60}},
@@ -89,7 +89,7 @@
 		"charcoal": {"name": "Charcoal", "category": "bulk", "traits": {"heat_value": 115, "burn_rate": 22, "density": 250}}
 	},
 
-	"_conditions_about": "Condition multiplies traits. 'moisture' is the typical moisture % shown to the player for wood.",
+	"_conditions_about": "Condition multiplies traits. Metal conditions are copper's working state (cold-hammering, decided by Block: hammering hardens copper, over-hammering makes it brittle until it is annealed in a fire); ColdWork sets them from the hammer blows a piece took since it was last annealed (data/metal.json cold_work). 'moisture' is the typical moisture % shown to the player for wood.",
 	"conditions": {
 		"wood": {
 			"green": {"name": "Green", "moisture": 60, "mult": {"hardness": 0.85, "toughness": 0.9, "flexibility": 1.15, "workability": 1.25, "heat_value": 0.5}},
@@ -120,6 +120,12 @@
 		},
 		"bulk": {
 			"normal": {"name": "Normal", "mult": {}}
+		},
+		"metal": {
+			"native": {"name": "Native (soft)", "mult": {}},
+			"annealed": {"name": "Annealed (soft)", "mult": {"hardness": 0.9}},
+			"work_hardened": {"name": "Work-hardened", "mult": {"hardness": 1.8, "toughness": 0.92, "edge_retention": 1.5}},
+			"brittle": {"name": "Brittle (over-hammered)", "mult": {"hardness": 1.9, "toughness": 0.45, "edge_retention": 1.1}}
 		}
 	},
 
@@ -138,8 +144,11 @@
 		"withy": {"name": "Withy", "category": "wood", "weights": {"flexibility": 0.7, "toughness": 0.3}},
 		"bow_limb": {"name": "Bow limb", "category": "wood", "weights": {"flexibility": 0.5, "toughness": 0.35, "hardness": 0.15}},
 		"shaft": {"name": "Shaft", "category": "wood", "weights": {"toughness": 0.5, "flexibility": 0.3, "hardness": 0.2}},
-		"cutting_edge": {"name": "Cutting edge", "category": "stone", "also": ["bone"], "weights": {"fracture": 0.55, "hardness": 0.45}},
-		"bone_tool": {"name": "Bone tool", "category": "bone", "weights": {"hardness": 0.5, "toughness": 0.5}},
+		"cutting_edge": {"name": "Cutting edge", "category": "stone", "also": ["bone", "metal"], "weights": {"fracture": 0.55, "hardness": 0.45},
+			"_weights_for_about": "A material of another category is scored by its own weights here: copper takes an edge by being hammered hard, not by fracturing (Quality.suitability).",
+			"weights_for": {"metal": {"hardness": 0.6, "toughness": 0.4}}},
+		"bone_tool": {"name": "Bone tool", "category": "bone", "also": ["metal"], "weights": {"hardness": 0.5, "toughness": 0.5}},
+		"metal_stock": {"name": "Metal", "category": "metal", "weights": {"toughness": 0.5, "workability": 0.5}},
 		"percussor": {"name": "Striking stone", "category": "stone", "weights": {"toughness": 0.65, "hardness": 0.35}},
 		"binding": {"name": "Binding", "category": "fibre", "weights": {"tensile": 0.7, "flexibility": 0.3}},
 		"clay_body": {"name": "Clay body", "category": "bulk", "weights": {"workability": 0.6, "toughness": 0.4}},
