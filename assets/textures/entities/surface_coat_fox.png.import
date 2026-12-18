@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bdkh8kphepv5y"
+path="res://.godot/imported/surface_coat_fox.png-385c1c12830b8a8503a4e2837a0609b5.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_fox.png"
+dest_files=["res://.godot/imported/surface_coat_fox.png-385c1c12830b8a8503a4e2837a0609b5.image"]
+
+[params]
+
