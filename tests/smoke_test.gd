@@ -181,6 +181,7 @@ func _run() -> void:
 	load("res://tests/smoke_options_sound.gd").run(self)
 	load("res://tests/smoke_world_lighting.gd").run(self)
 	load("res://tests/smoke_motions.gd").run(self)
+	load("res://tests/smoke_player_look.gd").run(self)
 	report["memory_static_mb"] = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 	print("")
 	print("== Measurements ==")
