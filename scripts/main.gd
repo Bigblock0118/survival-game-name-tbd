@@ -941,7 +941,7 @@ func _target_info() -> Array:
 				var wl := Woodpiles.describe(e)
 				title = wl[0].trim_suffix(".")
 				if Charcoal.is_clamp(e):
-					title = "Charcoal clamp"
+					title = "Charcoal mound"
 					wl = Charcoal.describe(authority, e)
 					info = "  ·  ".join(wl)
 					if not Charcoal.lit(e):
@@ -1190,12 +1190,12 @@ func _rmb_action(t: Dictionary) -> Array:
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "woodpile" and Charcoal.wants(item, entities.get_entity(t["id"])):
 		var cl := entities.get_entity(t["id"])
 		if Charcoal.is_cover_item(item):
-			return ["RMB", "Heap the %s over the pile to make a charcoal clamp" % name, not Charcoal.lit(cl)]
+			return ["RMB", "Heap the %s over the pile to make a charcoal mound" % name, not Charcoal.lit(cl)]
 		if Embers.is_ember(item) or Lights.is_light(item):
 			if Charcoal.loads(authority, cl) < Charcoal.cover_need(authority, cl):
 				return ["RMB", "Light it (too little earth: it will burn away)", not Charcoal.lit(cl)]
-			return ["RMB", "Light the clamp through its earth", not Charcoal.lit(cl)]
-		return ["RMB", "No more wood goes on a clamp", false]
+			return ["RMB", "Light the mound through its earth", not Charcoal.lit(cl)]
+		return ["RMB", "No more wood goes on a charcoal mound", false]
 	if t.get("kind", "") == "water" and Panning.is_pan(item):
 		if Inventory.count_item(authority.inventory(local_pid), "crushed_ore") > 0:
 			return ["RMB", "Wash a panful of crushed ore", true]

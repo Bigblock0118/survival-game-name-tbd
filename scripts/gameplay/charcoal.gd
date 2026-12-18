@@ -323,7 +323,7 @@ static func fire_beside(a: GameAuthority, f: Dictionary, dt: float) -> Array:
 		if float(w["fire_h"]) < float(c.get("fire_light_h", 0.5)):
 			continue
 		ignite(a, w)
-		out.append("The fire against the mound has caught the wood inside: the clamp is %s." % (
+		out.append("The fire against the mound has caught the wood inside: the charcoal mound is %s." % (
 			"burning through its thin earth" if bool(w.get("thin", false)) else "smouldering under its earth"))
 	return out
 

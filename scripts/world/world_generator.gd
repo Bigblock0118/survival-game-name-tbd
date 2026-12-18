@@ -616,6 +616,8 @@ func _reset_network() -> void:
 	_ford_rx = PackedInt32Array()
 	_outcrops = PackedVector2Array()
 	world.springs = PackedVector3Array()
+	world.falls = {}
+	world.fall_spots = PackedVector3Array()
 	world.outcrops = PackedVector2Array()
 	_net_n = {}
 
@@ -749,7 +751,7 @@ func _ponds_of(r: Vector2i) -> Array[Vector4]:
 	var rr := Rect2(r.x * REGION, r.y * REGION, REGION, REGION)
 	for ch in _chans_of(r):
 		var p0: Vector2 = (ch["pts"] as PackedVector2Array)[0]
-		if rr.has_point(p0):
+		if rr.has_point(p0) and not ch.has("outflow"):   # an outflow starts in its lake
 			out.append(Vector4(p0.x, p0.y, SPRING_RADIUS, float((ch["lev"] as PackedInt32Array)[0])))
 			springs.append(p0)
 	for b in _basins_near(r):
@@ -815,11 +817,36 @@ func _basin(b: Vector2i) -> Dictionary:
 	var bas := Basins.layout(self, b)
 	_basins[b] = bas
 	for ch in bas["chans"]:
+		_note_falls(ch)
+		if ch.has("outflow"):
+			continue   # starts in its lake, not at a spring
 		var p0: Vector2 = (ch["pts"] as PackedVector2Array)[0]
 		if world.in_map_xz(floori(p0.x), floori(p0.y)):
 			world.springs.append(Vector3(p0.x + 0.5, float((ch["lev"] as PackedInt32Array)[0]) + 1.0, p0.y))
 			_streams.append(ch)
 	return bas
+
+
+## Channel ch's waterfalls into world.falls: the block columns across the
+## channel where the water drops, with their drop (Vector3(1, drop in
+## metres, -1: the river's own water), read like a dam's spill.
+func _note_falls(ch: Dictionary) -> void:
+	var pts: PackedVector2Array = ch["pts"]
+	var hw: float = ch["hw"]
+	for f in ch.get("falls", []):
+		var i: int = f[0]
+		var a := pts[i]
+		var b := pts[i + 1]
+		var mid := (a + b) * 0.5
+		var dir := (b - a).normalized()
+		var across := Vector2(-dir.y, dir.x)
+		world.fall_spots.append(Vector3(mid.x, float(f[1]), mid.y))
+		var k := -hw
+		while k <= hw:
+			for along in [-1.0, 0.0, 1.0]:
+				var p: Vector2 = mid + across * k + dir * along
+				world.falls[Vector2i(floori(p.x), floori(p.y))] = Vector3(1.0, float(f[1]), -1.0)
+			k += 0.5
 
 
 ## The basins whose channels can reach region r.
@@ -1236,10 +1263,12 @@ func _column_data(i: int) -> void:
 			var bford := false
 			var bford_lev := -1
 			var pc := Vector2(x + 0.5, z + 0.5)
+			var curtain := -1   # a waterfall's sheet: water up to the fall's top just below its lip
 			for ci in nch:
 				var best := INF
 				var bl := 0
 				var bdir := Vector2.ZERO
+				var bcurt := -1
 				for si in range(c_seg0[ci], c_seg0[ci + 1]):
 					var a := seg_a[si]
 					var ab := seg_b[si] - a
@@ -1249,6 +1278,9 @@ func _column_data(i: int) -> void:
 						best = dd
 						bl = seg_la[si] if t < 0.5 else seg_lb[si]
 						bdir = ab
+						# Just below a waterfall's lip (Basins "falls"), the water
+						# stands to the top of the fall, a sheet over the drop.
+						bcurt = seg_la[si] if seg_la[si] - seg_lb[si] >= 3 and t >= 0.5 and (t - 0.5) * ab.length() <= 1.0 else -1
 				var hw := c_hw[ci]
 				var vw := c_valley[ci]
 				if best < vw:
@@ -1268,6 +1300,7 @@ func _column_data(i: int) -> void:
 				if best < hw and ch_kind == 0:
 					ch_kind = c_kind[ci]
 					ch_level = bl
+					curtain = bcurt
 					var e := best / hw
 					if c_kind[ci] == 1:
 						ch_depth = lerpf(c_deep[ci], 1.0, smoothstep(0.3, 0.85, e))
@@ -1313,7 +1346,7 @@ func _column_data(i: int) -> void:
 				var d2 := clampi(int(round(ch_depth * 2.0)), 2, 6)
 				h = ch_level - (d2 >> 1)
 				bed_half = (d2 & 1) == 1
-				water_top = ch_level
+				water_top = maxi(ch_level, curtain)
 				if ch_kind == 3:
 					surface = VoxelDefs.CLAY if clayn.get_noise_2d(x, z) > -0.1 else VoxelDefs.SAND
 				elif ch_kind == 1 and (at_ford or bford):

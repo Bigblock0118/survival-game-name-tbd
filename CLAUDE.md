@@ -173,7 +173,7 @@ Systems, one file each:
 - [Caves, fissures and rock shelters](docs/design/caves.md): karst systems, fissures, rock shelters, formations, finds, darkness underground, cave air.
 - [Chunk streaming and active areas](docs/design/chunk-streaming.md): meshing near players, entity tiles, active areas, cure catch-up, quiet edits.
 - [Co-op and emotes](docs/design/coop.md): listen server, replica authority, sync, remote players, emotes.
-- [Copper working, charcoal and stones](docs/design/copper-working.md): panning, the charcoal clamp, charcoal fuel, slabs and paving.
+- [Copper working, charcoal and stones](docs/design/copper-working.md): panning, the charcoal mound (`Charcoal`), charcoal fuel, slabs and paving, cold-hammering copper, crucible smelting, moulds and casting.
 - [Crafting](docs/design/crafting.md): pattern crafting, flaws, assembly steps, repair, weaving, tool forms, bone, bows, skills.
 - [Drying, retting, seasoning and smoking](docs/design/drying-and-curing.md): woodpiles, retting, drying racks, smoking.
 - [Farming](docs/design/farming.md): tilling, plots, sowing, crop growth, frost, overwintering grains.

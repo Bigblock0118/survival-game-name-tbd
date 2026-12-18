@@ -60,7 +60,7 @@ const CHERT_RED := Color(1.14, 0.97, 0.9)
 
 
 static func has_model(tool_id: String) -> bool:
-	return MapModels.has_model(tool_id) or VesselModels.has_model(tool_id) or MiningModels.has_model(tool_id) or PACK.has(tool_id) or tool_id in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "wooden_hoe",
+	return MapModels.has_model(tool_id) or VesselModels.has_model(tool_id) or MiningModels.has_model(tool_id) or CopperModels.has_held(tool_id) or PACK.has(tool_id) or tool_id in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "wooden_hoe",
 		"hammerstone", "stone_hand_axe", "hafted_stone_axe", "hafted_ground_axe", "hafted_stone_adze", "stone_knife", "tongs", "fire_drill", "bow_drill",
 		"wooden_mallet", "club", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush",
 		"stone_tipped_spear", "bow", "spear_thrower", "bone_awl", "bone_needle", "pressure_flaker",
@@ -88,7 +88,13 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 	# forward (+Z) like the built models.
 	var pack := BlockTextures.model("held." + tool_id)
 	if not pack.is_empty():
-		var inst := ModelMeshes.instance(str((pack["near"] as Array)[0]))
+		var near := str((pack["near"] as Array)[0])
+		# Its blocky voxel stand-in when there is one (question 580, Block).
+		var inst: Node3D = VoxelItems.node("held." + tool_id)
+		if inst == null and VoxelItems.is_voxelized(tool_id) and near.ends_with(VoxelItems.source(tool_id)):
+			inst = VoxelItems.node(tool_id)
+		if inst == null:
+			inst = ModelMeshes.instance(near)
 		if inst != null:
 			inst.rotation_degrees = Vector3(0, -90, 0)
 			inst.position.y = -float(pack.get("grip", 0.0))
@@ -102,6 +108,9 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 			return t
 	if MiningModels.has_model(tool_id):
 		t.add_child(MiningModels.build(tool_id))   # the voxel mining tools
+		return t
+	if CopperModels.has_held(tool_id):
+		t.add_child(CopperModels.build(tool_id))   # the voxel copper tools and bellows
 		return t
 	var packed := pack_model(tool_id)
 	if packed != null:
@@ -714,6 +723,13 @@ static func paddle(width: float, length: float) -> PackedVector2Array:
 static func pack_model(tool_id: String) -> Node3D:
 	if not PACK.has(tool_id):
 		return null
+	# The blocky voxel stand-in of the pack model (question 580, Block): same
+	# frame, chert already reddened by the voxelizer.
+	var vox := VoxelItems.node(tool_id)
+	if vox != null and VoxelItems.source(tool_id).begins_with("tools/"):
+		return vox
+	if vox != null:
+		vox.free()
 	var path := PACK_DIR + String(PACK[tool_id]) + "_v01.glb"
 	if not ResourceLoader.exists(path):
 		return null

@@ -128,7 +128,7 @@ func _process(delta: float) -> void:
 
 
 ## Looping beds, in the order they are made.
-const BEDS := ["wind", "stream", "pond", "rain", "rain_heavy", "rain_roof", "leaves"]
+const BEDS := ["wind", "stream", "pond", "falls", "rain", "rain_heavy", "rain_roof", "leaves"]
 
 
 ## [file, db at gain 1] of a looping bed (data/sound.json).
@@ -239,7 +239,8 @@ func _maybe_call(kind: String, gain: float, delta: float) -> void:
 ## What the player can hear around them: {"pos", "hour", "day" (0-1),
 ## "structure" (Shelters class), "under" (head under water), "trees",
 ## "tree_pos" (a few nearby trees), "stream_m" / "pond_m" (to the nearest
-## moving / still water, INF when out of range), "fires": [{"pos", "stage",
+## moving / still water, INF when out of range), "fall_m" (to the nearest
+## waterfall), "fires": [{"pos", "stage",
 ## "d"}] nearest first}.
 static func context(a: GameAuthority, pid: int) -> Dictionary:
 	var pos: Vector3 = a.players[pid]["pos"]
@@ -264,6 +265,7 @@ static func context(a: GameAuthority, pid: int) -> Dictionary:
 		"under": PlayerSurvival.head_under(a, pid),
 		"trees": trees.size(), "tree_pos": tree_pos,
 		"stream_m": water[0], "pond_m": water[1],
+		"fall_m": fall_near(a.world, pos),
 		"fires": fires,
 	}
 
@@ -288,6 +290,15 @@ static func water_near(world: VoxelWorld, pos: Vector3, radius: float, flow_min:
 			var k := 0 if world.flow_at(x, z).length() > flow_min else 1
 			if d < float(best[k]):
 				best[k] = d
+	return best
+
+
+## Metres to the nearest generated waterfall (`VoxelWorld.fall_spots`), INF
+## when there is none.
+static func fall_near(world: VoxelWorld, pos: Vector3) -> float:
+	var best := INF
+	for f in world.fall_spots:
+		best = minf(best, Vector2(f.x - pos.x, f.z - pos.z).length())
 	return best
 
 
@@ -340,6 +351,7 @@ static func levels(ctx: Dictionary) -> Dictionary:
 	var water_share := float(wt["inside_share"]) if inside else 1.0
 	var stream := falloff(float(ctx["stream_m"]), float(wt["near_m"]), float(wt["far_m"])) * water_share
 	var pond := falloff(float(ctx["pond_m"]), float(wt["near_m"]), float(wt["far_m"]) * 0.6) * water_share
+	var falls := falloff(float(ctx.get("fall_m", INF)), float(wt["falls_near_m"]), float(wt["falls_far_m"])) * water_share
 	var trees := clampf(float(ctx["trees"]) / float(b["full_trees"]), 0.0, 1.0)
 	var birds := 0.0
 	if day > 0.0:
@@ -372,7 +384,7 @@ static func levels(ctx: Dictionary) -> Dictionary:
 		if g > 0.0 and fires.size() < int(fc["max_fires"]):
 			fires.append({"pos": f["pos"], "gain": g})
 	rain = clampf(rain, 0.0, 1.0)
-	return {"wind": wind, "stream": stream, "pond": pond, "rain": rain * (1.0 - heavy_share),
+	return {"wind": wind, "stream": stream, "pond": pond, "falls": falls, "rain": rain * (1.0 - heavy_share),
 		"rain_heavy": rain * heavy_share, "rain_roof": clampf(roof, 0.0, 1.0), "leaves": leaves,
 		"birds": birds, "owls": owls, "fires": fires}
 
@@ -387,6 +399,8 @@ static func captions(lv: Dictionary, heard: Array) -> PackedStringArray:
 		out.append("Running water")
 	if float(lv.get("pond", 0.0)) >= 0.15:
 		out.append("Water lapping")
+	if float(lv.get("falls", 0.0)) >= 0.15:
+		out.append("Waterfall")
 	if float(lv.get("rain_heavy", 0.0)) >= 0.15:
 		out.append("Heavy rain")
 	elif float(lv.get("rain", 0.0)) + float(lv.get("rain_heavy", 0.0)) >= 0.15:

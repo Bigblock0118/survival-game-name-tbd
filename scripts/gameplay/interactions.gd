@@ -22,6 +22,9 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 				"workpiece":
 					return {"ok": true, "action": "workpiece", "id": int(target["id"])}
 				"fire":
+					var cru := Smelting.interact(a, pid, int(target["id"]), e)
+					if not cru.is_empty():
+						return cru
 					return Fires.interact(a, pid, int(target["id"]), e)
 				Sluices.TYPE:
 					return Sluices.interact(a, pid, int(target["id"]), e)

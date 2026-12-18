@@ -231,6 +231,10 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 	var piece := PackedInt32Array()
 	piece.resize(size)
 	var piece_models: Array[String] = []
+	# Roof joins for the mesher (BuildingJoins): 1 a ridge cap along x, 2 a
+	# ridge cap along z, 3 a sloped roof covering, 0 anything else.
+	var roof_kind := PackedByteArray()
+	roof_kind.resize(size)
 	# Boxes per state (shapes turned to the state's facing, open doors swung).
 	# Half-height natural ground (quarter-block terrain): a half block is the
 	# bottom half of its `half_of` block, stored as one byte like a full block
@@ -349,6 +353,10 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 			if not piece_models.has(mk):
 				piece_models.append(mk)
 			piece[s] = -1 if (names[s] as String).contains("half=upper") else piece_models.find(mk) + 1
+		if tn.ends_with("_cap"):
+			roof_kind[s] = 2 if (names[s] as String).contains("axis=z") else 1
+		elif tn.ends_with("_roof"):
+			roof_kind[s] = 3
 		carries[s] = 1 if bool(bd.get("carries", false)) else 0
 		hangs[s] = 1 if bool(bd.get("hangs", false)) else 0
 		drops[s] = String(bd.get("drops", ""))
@@ -369,7 +377,7 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 		"shape": shape, "carries": carries, "hangs": hangs, "drops": drops, "shape_names": shape_names,
 		"seals": seals, "covers": covers, "insulation": insul, "half_base": half, "half_variant": half_variant,
 		"half_top": half_top, "bed_half_variant": bed_half_variant, "piece": piece, "piece_models": piece_models,
-		"box_first": bi[0], "box_count": bi[1], "boxes": bi[2],
+		"roof_kind": roof_kind, "box_first": bi[0], "box_count": bi[1], "boxes": bi[2],
 		"slope_first": si_[0], "slope_count": si_[1], "slopes": si_[2],
 		"quad_first": qi[0], "quad_count": qi[1], "quads": qi[2],
 		"unknown": int(ids.get(UNKNOWN, 0)), "errors": errors}

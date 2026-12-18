@@ -442,6 +442,7 @@ static func _remove_run(a: GameAuthority, b: Vector3i, id: int) -> Array:
 		if is_run_state(world.get_block(v.x, v.y, v.z)) and id_at(world, v) == id:
 			out.append_array(Roofs.coverings_at(world, v))   # roof laid on it comes down too
 			Shapes._remove_one(a, v)
+	Mining.after_frame_gone(a, rec)   # the roof it held is checked again (Q604)
 	return out
 
 

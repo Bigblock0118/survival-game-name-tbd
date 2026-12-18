@@ -69,6 +69,8 @@ var keep_m := KEEP_M
 var _air := PackedByteArray()            # shared by every chunk not generated yet
 ## Springs where streams rise (water surface position), from the generator.
 var springs := PackedVector3Array()
+var fall_spots := PackedVector3Array()   # one per generated waterfall: (x, drop m, z) at its lip
+var falls := {}   # Vector2i block column -> Vector3(1, drop m, -1): generated waterfalls (Basins), read like spills
 ## Limestone outcrop centres (x, z), from the generator: every 512 m region
 ## has its own (world generation phase 2). Hints point to the nearest.
 var outcrops := PackedVector2Array()
@@ -510,14 +512,15 @@ func _base_over(x: int, z: int) -> Variant:
 ## White water where a dam spills (0 to 1; 0 almost everywhere), for the
 ## water look and for waterwheels (`spill_info`).
 func spill_at(x: int, z: int) -> float:
-	var s = spills.get(Vector2i(x, z))
+	var s = spills.get(Vector2i(x, z), falls.get(Vector2i(x, z)))
 	return 0.0 if s == null else float((s as Vector3).x)
 
 
-## A dam's spill at column (x, z): (strength 0 to 1, head of fall in metres,
-## water over it in m^3/s), zero where none.
+## A dam's spill or a generated waterfall at column (x, z): (strength 0 to
+## 1, head of fall in metres, water over it in m^3/s, or -1 for a waterfall:
+## the river's own), zero where none.
 func spill_info(x: int, z: int) -> Vector3:
-	var s = spills.get(Vector2i(x, z))
+	var s = spills.get(Vector2i(x, z), falls.get(Vector2i(x, z)))
 	return Vector3.ZERO if s == null else s
 
 
@@ -1185,6 +1188,7 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	snap["half_base"] = t["half_base"]
 	snap["half_top"] = t["half_top"]
 	snap["piece"] = t["piece"]
+	snap["roof_kind"] = t["roof_kind"]
 	snap["box_first"] = t["box_first"]
 	snap["box_count"] = t["box_count"]
 	snap["boxes"] = t["boxes"]

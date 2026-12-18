@@ -124,10 +124,17 @@ static func wheel_power_w(w: VoxelWorld, x: int, z: int, kind: String, width_m :
 		return 0.5 * rho * area * v * v * v * eff
 	var q := discharge_m3s(w, x, z, hours)
 	if head_m <= 0.0:
-		# Beside a dam's spill: its fall and the water over it (Dams).
+		# Beside a dam's spill: its fall and the water over it (Dams); beside
+		# a waterfall, its drop on the river's own water.
 		var sp := Dams.head_near(w, x, z)
 		head_m = sp.y
-		q = sp.z
+		if sp.z >= 0.0:
+			q = sp.z
+		elif q <= 0.0:
+			# A wheel on the bank: the river's water running past the fall.
+			for dz in range(-2, 3):
+				for dx in range(-2, 3):
+					q = maxf(q, discharge_m3s(w, x + dx, z + dz, hours))
 	return rho * g * q * clampf(share, 0.0, 1.0) * maxf(0.0, head_m) * eff
 
 

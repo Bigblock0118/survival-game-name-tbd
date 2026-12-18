@@ -21,7 +21,8 @@ var _tree_cache := {}            # tree id -> [shape signature, {part list: pack
 ## cards, one drooping branch each).
 const TREE_PARTS := ["trunks", "branches", "cones", "clusters", "cards", "sprays"]
 const SCATTER_SHAPES := ["rod", "rock", "flake", "bundle", "sheet", "cord", "log", "box", "pile", "plant", "pot", "bowl", "jar",
-	"lamp", "lid", "water_jar", "tube", "whorl", "loom_weight", "crucible", "antler_pick", "stone_maul", "plank_sluice"]
+	"lamp", "lid", "water_jar", "tube", "whorl", "loom_weight", "crucible", "antler_pick", "stone_maul", "plank_sluice",
+	"copper_awl", "copper_blade", "copper_bead", "copper_fishhook", "copper_hook_line", "leather_bellows", "axe_mould", "chisel_mould", "knife_mould", "hoe_mould", "clay_mould", "cast_axe_head", "cast_chisel", "cast_knife_blade", "cast_hoe_blade", "copper_axe", "copper_chisel", "copper_knife", "copper_hoe"]
 const TILE := 64.0               # metres per drawing tile
 const TILE_BUDGET_US := 4000     # time a frame spends rebuilding tiles while streaming
 var _part_mesh := {}             # tree part or scatter shape -> shared Mesh
@@ -401,6 +402,8 @@ static func _shape_mesh(shape: String) -> Mesh:
 			return PotModels.mesh(shape)   # turned clay pieces, base at y = 0
 		"antler_pick", "stone_maul", "plank_sluice":
 			return MiningModels.mesh(shape)   # mining tools, box models
+	if CopperModels.has_model(shape):
+		return CopperModels.mesh(shape)   # copper working, box models
 	var b := BoxMesh.new()
 	b.size = Vector3(0.3, 0.22, 0.3)
 	return b
@@ -521,6 +524,12 @@ func _scatter_lists(scatter: Array) -> Dictionary:
 				lift = 0.04
 			"plank_sluice":
 				lift = 0.0
+			"copper_awl", "copper_blade", "copper_fishhook", "copper_axe", "copper_chisel", "copper_knife", "copper_hoe":
+				basis = basis * Basis(Vector3.FORWARD, PI * 0.5)   # a tool lies on its side
+				lift = 0.015
+			"leather_bellows", "axe_mould", "chisel_mould", "knife_mould", "hoe_mould", "clay_mould", "copper_bead", "copper_hook_line", \
+					"cast_axe_head", "cast_chisel", "cast_knife_blade", "cast_hoe_blade":
+				lift = 0.0
 		lists[shape].append([Transform3D(basis, p + Vector3(0, lift, 0)), item_color(e),
 			tex_data("detail." + ground_detail(e["item"]), 2, 1.25)])
 	return lists
@@ -547,9 +556,13 @@ func _rebuild_models() -> void:
 			var at := p
 			if e["type"] == "item":
 				var md := BlockTextures.model("item." + str(e.get("item", "")))
+				var vlie := VoxelItems.lie(str(e.get("item", ""))) if mp.begins_with(VoxelItems.PATH) else -1.0
 				if md.has("lie"):   # made standing: laid flat on the ground
 					b = b * Basis(Vector3.RIGHT, PI * 0.5)
 					at.y += float(md["lie"])
+				elif vlie >= 0.0:   # a voxelized pack tool, laid flat the same way
+					b = b * Basis(Vector3.RIGHT, PI * 0.5)
+					at.y += vlie
 			(models[mp] as Array).append(Transform3D(b, at))
 		# Pack trees: every one the dithered hand-over could show before the
 		# camera next moves MODEL_REFOCUS_M (the shaders pick by distance).
@@ -596,6 +609,8 @@ func _model_path(e: Dictionary, p: Vector3) -> String:
 	else:
 		if VesselModels.has_model(str(e.get("item", ""))):
 			return VesselModels.PATH + str(e["item"])   # built in code, one mesh
+		if VoxelItems.has_model(str(e.get("item", ""))):
+			return VoxelItems.PATH + str(e["item"])   # the box model of its voxel icon
 		m = BlockTextures.model("item." + str(e.get("item", "")))
 		if m.is_empty():
 			return ""
@@ -690,6 +705,8 @@ static func prewarm_models() -> void:
 					ModelMeshes.merged(str(p))
 				else:
 					ModelMeshes.mesh(str(p))
+	for id in VoxelItems.ids():
+		VoxelItems.mesh(id)   # the voxel ground items, built from boxes
 
 
 ## The far views of a tile's pack trees: one MultiMesh of quads per species
@@ -818,6 +835,8 @@ func _model_mmi(path: String) -> MultiMeshInstance3D:
 	var mesh := _faded_tree_mesh(path) if is_tree else ModelMeshes.mesh(path)
 	if path.begins_with(VesselModels.PATH):
 		mesh = VesselModels.mesh(path.trim_prefix(VesselModels.PATH))
+	elif path.begins_with(VoxelItems.PATH):
+		mesh = VoxelItems.mesh(path.trim_prefix(VoxelItems.PATH))
 	if mesh == null:
 		_model_mmis[path] = null
 		return null

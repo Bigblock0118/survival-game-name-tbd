@@ -61,7 +61,7 @@
 					"id": "finding",
 					"title": "Where to find things",
 					"text": [
-						"The land is about {m:512} across. Lowland forest of oak, birch and elm lies along the river, open grassy plains lie further out, and conifer hills of pine and spruce rise in the north, with thin soil over rock. Two rivers run down from north to south with streams joining them, and ponds sit in the hollows. Further out the land falls toward lakes: each lake lies at the low point of its own valley, a couple of kilometres across, with rivers running down into it from springs below the ridges, so following water downhill always leads to a lake.",
+						"The land is about {m:512} across. Lowland forest of oak, birch and elm lies along the river, open grassy plains lie further out, and conifer hills of pine and spruce rise in the north, with thin soil over rock. Two rivers run down from north to south with streams joining them, and ponds sit in the hollows. Further out the land falls toward lakes: each lake lies at the low point of its own valley, a couple of kilometres across, with rivers running down into it from springs below the ridges, so following water downhill always leads to a lake. Many lakes spill over the lowest saddle of their ridge into the next valley, so a river leaving a lake leads on down to another, lower lake; some lakes have no way out. Where a river comes down off the hills it sometimes drops over a waterfall: listen for its roar, which carries a long way, and follow it.",
 						"[b]Along the water:[/b] {item:hammerstone|hammerstones} and gravel on the banks, knee-deep fords with gravel bars, cattails in the shallows, crayfish and mussels at the stream edge, willow shoots on the banks, reeds, rushes and sphagnum moss around the ponds, and every stream starts at a spring pool in the hills.",
 						"[b]Limestone outcrops[/b] stand out pale against the grass. {item:chert_nodule|Chert stones} lie on the ground there (some also wash down onto the banks and gravel bars), and breaking the chert rock with a hammerstone sometimes frees another. {item:pyrite|Pyrite} and {item:red_ochre|red ochre} lie at the foot of the outcrops.",
 						"[b]In the forest:[/b] {item:stick|sticks} under the trees, dead fallen logs (dry wood from day one, and beetle grubs), {item:horse_hoof_fungus|horse-hoof fungus} on birches, resin on spruces, hollow oaks with wild bees, acorns under oaks, hazel coppice, and yew in the understorey.",
@@ -162,6 +162,18 @@
 						"[b]2. Coil a crucible.[/b] Lay a lump of fireclay and choose {recipe:unfired_crucible}: a small cup with thick walls, a heavy floor and a lip to pour from, coiled like any pot (see {entry:pottery|pottery}). The grog is already in the fireclay, so no other temper is kneaded in and the crucible cracks less in the firing.",
 						"[b]3. Dry it and fire it.[/b] Like any greenware: keep it out of the rain, let it dry pale, then pit-fire it. Seasoned wood or {item:charcoal} fires it hard. Soaked before firing, it slumps back into fireclay.",
 						"A fired {item:crucible} waits for copper smelting: melting copper in it needs a furnace and bellows, which come later."
+					]
+				},
+				{
+					"id": "cold_hammering",
+					"title": "Hammering native copper",
+					"text": [
+						"The first copper anyone worked was never melted. Native copper, found as nuggets in a pan or freed from copper ore, is soft enough to hammer into shape cold, on a stone, with a {item:hammerstone}.",
+						"{img:cold_hammering}",
+						"[b]What you can make.[/b] Lay a {item:native_copper} on a rock and choose: a {item:copper_awl} ({recipe:copper_awl}) that pierces hide like a bone awl, two {item:copper_fishhook|fishhooks} ({recipe:copper_fishhooks}) to tie on a line as a {item:copper_hook_line} ({recipe:copper_hook_line}), which catches more fish than a gorge, three {item:copper_bead|beads} ({recipe:copper_beads}), or, from two nuggets, a {item:copper_blade} ({recipe:copper_blade}).",
+						"[b]Hard, then brittle.[/b] Every blow makes copper harder. A few blows give a hard edge that holds well; too many make it brittle, and a brittle piece is weaker and wears out sooner.",
+						"[b]Annealing.[/b] Heating copper in a fire to a dull red glow makes it soft again. Work beside a burning fire and the recipes anneal the piece between hammerings; with no fire beside you, you hammer on cold, and a long piece of work such as a blade comes out brittle.",
+						"[b]Re-edging.[/b] A worn copper edge is hammered sharp again rather than knapped, and loses nothing. But each re-edging hardens it further: anneal it first, with a fire beside the work, or it will turn brittle."
 					]
 				},
 				{
@@ -392,7 +404,7 @@
 				{
 					"id": "mining",
 					"title": "Mining and crushing ore",
-					"text": ["Copper ore lies in the rock itself. Stone Age miners broke it out with antler picks, heavy stone mauls and fire, and crushed and washed it by hand.", "{img:mining}", "[b]Tools.[/b] An {item:antler_pick} ({recipe:antler_pick}) is a red deer antler with its upper tines cut off: it digs soil and breaks soft rock such as shale, sandstone and copper ore quickly, but sound granite, chert and limestone are too hard for it. A {item:stone_maul} ({recipe:stone_maul}) is a heavy cobble with a groove pecked round it and a bent withy twisted in as a handle: it breaks any rock faster than a {item:hammerstone}.", "[b]Fire-setting.[/b] Lay a fire hard against a rock face and keep it burning strongly for a few hours. When it dies down, the rock beside it cracks: cracked rock breaks faster, and an antler pick can work even hard rock once it is cracked enough. While the rock is still hot, right-click it with water in a container to crack it deeper still. Firing the same face again cracks it further.", "[b]The roof.[/b] Rock overhead holds itself up only so wide: granite spans furthest, shale and copper ore least, and cracked rock less. Dig wider than that and the roof creaks and drops grit; get out from under it, because a moment later it falls in as rubble. To mine wider, set a beam frame: hewn beams run level under the roof, resting on posts or the rock walls on both sides. A frame holds the roof for a few blocks forward and back of it, further the stronger and better its timber.", "{img:crushing}", "[b]Crushing.[/b] Lay {item:copper_ore|copper ore} on a stone surface (Shift + right-click) and choose to crush it ({recipe:crushed_ore}). Pound it with a maul (a hammerstone works, slowly), then pick the rich green lumps out by hand: four lumps of ore give three of {item:crushed_ore} and one of {item:picked_ore}, kept for smelting.", "[b]Washing.[/b] With crushed ore in your pack, right-click any water with a {item:panning_dish}: a few swirls wash a panful into {item:malachite_grains|malachite grains}, the grey grit carried away. A {item:plank_sluice} ({recipe:plank_sluice}) set in running water washes crushed ore, gravel or sand by the load while you work: shovel it in, and take the catch from behind its riffles with E."]
+					"text": ["Copper ore lies in the rock itself. Stone Age miners broke it out with antler picks, heavy stone mauls and fire, and crushed and washed it by hand.", "{img:mining}", "[b]Tools.[/b] An {item:antler_pick} ({recipe:antler_pick}) is a red deer antler with its upper tines cut off: it digs soil and breaks soft rock such as shale, sandstone and copper ore quickly, but sound granite, chert and limestone are too hard for it. A {item:stone_maul} ({recipe:stone_maul}) is a heavy cobble with a groove pecked round it and a bent withy twisted in as a handle: it breaks any rock faster than a {item:hammerstone}.", "[b]Fire-setting.[/b] Lay a fire hard against a rock face and keep it burning strongly for a few hours. When it dies down, the rock beside it cracks: cracked rock breaks faster, and an antler pick can work even hard rock once it is cracked enough. While the rock is still hot, right-click it with water in a container to crack it deeper still. Firing the same face again cracks it further.", "[b]The roof.[/b] Rock overhead holds itself up only so wide: granite spans furthest, shale and copper ore least, and cracked rock less. Dig wider than that and the roof creaks and drops grit; get out from under it, because a moment later it falls in as rubble. To mine wider, set a beam frame: hewn beams run level under the roof, resting on posts or the rock walls on both sides. A frame holds the roof for a few blocks forward and back of it, further the stronger and better its timber. Taking a frame down leaves the roof to hold itself again, so get clear first. Earth holds far less than rock: a tunnel in dirt or clay wider than a narrow slot needs a frame, or it slumps in as loose dirt.", "{img:crushing}", "[b]Crushing.[/b] Lay {item:copper_ore|copper ore} on a stone surface (Shift + right-click) and choose to crush it ({recipe:crushed_ore}). Pound it with a maul (a hammerstone works, slowly), then pick the rich green lumps out by hand: four lumps of ore give three of {item:crushed_ore} and one of {item:picked_ore}, kept for smelting.", "[b]Washing.[/b] With crushed ore in your pack, right-click any water with a {item:panning_dish}: a few swirls wash a panful into {item:malachite_grains|malachite grains}, the grey grit carried away. A {item:plank_sluice} ({recipe:plank_sluice}) set in running water washes crushed ore, gravel or sand by the load while you work: shovel it in, and take the catch from behind its riffles with E."]
 				},
 				{
 					"id": "dams",
@@ -626,16 +638,31 @@
 				},
 				{
 					"id": "charcoal_clamp",
-					"title": "Charcoal clamp",
+					"title": "Charcoal mound",
 					"text": [
-						"Charcoal burns hotter and cleaner than wood. It is made by burning wood slowly with little air, under a mound of earth: a clamp.",
+						"Charcoal burns hotter and cleaner than wood. It is made by burning wood slowly with little air, under a mound of earth: a charcoal mound.",
 						"{img:charcoal_clamp}",
-						"[b]1. Stack the wood[/b] as a {entry:woodpile|woodpile}. Any wood will do, but dry hardwood such as oak gives the most and the best charcoal; green or rotten wood gives less and takes longer. Built in a pit dug into the ground, a clamp needs only half the earth. Dig the pit wider and stack several woodpiles in it side by side: they make one big clamp, covered, lit and opened together.",
+						"[b]1. Stack the wood[/b] as a {entry:woodpile|woodpile}. Any wood will do, but dry hardwood such as oak gives the most and the best charcoal; green or rotten wood gives less and takes longer. Built in a pit dug into the ground, a mound needs only half the earth. Dig the pit wider and stack several woodpiles in it side by side: they make one big mound, covered, lit and opened together.",
 						"[b]2. Heap on earth.[/b] Right-click loose {item:dirt}, {item:sand}, a {item:dirt_block|dirt block} or {item:sod_block|cut sod} onto the pile, until it is covered: the pile tells you how much more it needs. Once earth is on it, no more wood goes in, and E takes the last earth back off.",
 						"[b]3. Light it[/b] with an ember, {item:smouldering_amadou|smouldering amadou} or a lit torch pushed in through the earth, or lay a fire against the mound and keep it burning until the wood inside catches. It smoulders for half a day of game time or more, longer for a bigger pile, then must cool for some hours before you open it.",
 						"[b]4. Open it[/b] with E: you get the {item:charcoal} and your earth back. Opened too early, it is still too hot to touch.",
-						"[b]What goes wrong.[/b] A clamp fails only when it is made wrong: lit with too little earth over it, the air gets in and the wood burns away to {item:wood_ash}.",
+						"[b]What goes wrong.[/b] A mound fails only when it is made wrong: lit with too little earth over it, the air gets in and the wood burns away to {item:wood_ash}.",
 						"[b]Burning charcoal.[/b] Right-click {item:charcoal} onto any fire to add a handful: it burns hot and long with little smoke, so it won't smoke a room or the food on a rack. In a pottery pit it fires pots hard."
+					]
+				},
+				{
+					"id": "smelting",
+					"title": "Smelting and casting copper",
+					"text": [
+						"Copper melts in a fireclay {item:crucible} set deep in a fire of {item:charcoal}. Wood never burns hot enough; charcoal alone does, slowly.",
+						"{img:smelting}",
+						"[b]1. Set the crucible in.[/b] Right-click a fired crucible onto a fire, then right-click what you want to melt onto the fire to charge it: {item:malachite_grains|malachite grains}, {item:picked_ore|picked ore} or {item:native_copper|native copper}. {item:crushed_ore|Crushed ore} is mostly rock: wash it into grains first.",
+						"[b]2. Keep it burning on charcoal.[/b] The crucible heats toward what the fire gives. Look at it to read its glow: dull red, cherry red, bright orange, then yellow-white, when the copper runs. A fire mostly of charcoal gets there in a few game hours. Ore only gives up its copper in a deep bed of glowing charcoal; native copper simply melts.",
+						"[b]Bellows.[/b] {item:leather_bellows|Leather bellows} ({recipe:leather_bellows}) right-clicked onto the fire blast it white-hot for a few minutes a pump, so the crucible melts many times faster, but the fire eats its fuel faster too.",
+						"[b]Lots of copper.[/b] Smelted copper runs together in lots, each just enough for one tool, and a crucible holds five. Charge it with enough for a whole lot: about fifty malachite grains, seven or eight lumps of picked ore, or seventeen native copper nuggets. A part-smelted remainder waits in the crucible for the next charge.",
+						"[b]3. Pour.[/b] Hold a mould and right-click the fire when the copper is molten. Each pour takes one lot; the rest stays in the crucible. Moulds are carved from a {item:sandstone_slab} and last many pours, or shaped in clay and pit-fired like a pot, which casts as well but can crack in the heat. A better mould makes a better casting.",
+						"[b]4. Finish it.[/b] A casting comes out soft. Hammer its edge hard, grind it, and haft it: the {item:copper_axe}, {item:copper_chisel}, {item:copper_knife} and {item:copper_hoe}. Re-edge them by hammering, annealing them first now and then.",
+						"[b]Lifting the crucible out.[/b] Let the fire die and the crucible cool, then press E on the fire. Copper left in it melts again the next time it is fired."
 					]
 				}
 			]
@@ -945,6 +972,10 @@
 		}
 	],
 	"sources": {
+		"cast_axe_head": "Poured into a {item:axe_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
+		"cast_chisel": "Poured into a {item:chisel_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
+		"cast_knife_blade": "Poured into a {item:knife_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
+		"cast_hoe_blade": "Poured into a {item:hoe_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"clay_pot": "Pit-fire an {item:unfired_pot}: see {entry:pottery|pottery}.", "picked_ore": "Crush {item:copper_ore|copper ore} and pick it over ({recipe:crushed_ore}): see {entry:mining|mining}.",
 		"clay_bowl": "Pit-fire an {item:unfired_bowl}: see {entry:pottery|pottery}.",
 		"storage_jar": "Pit-fire an {item:unfired_jar}: see {entry:pottery|pottery}.",

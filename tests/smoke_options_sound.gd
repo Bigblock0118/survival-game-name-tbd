@@ -177,6 +177,15 @@ static func _ambience(t) -> void:
 	far["stream_m"] = 40.0
 	t.check(t._approx(float(Ambience.levels(river)["stream"]), 1.0) and float(Ambience.levels(far)["stream"]) == 0.0
 		and float(lv["stream"]) == 0.0, "running water is loud beside it and silent far away")
+	var fall_near := base.duplicate()
+	fall_near["fall_m"] = 5.0
+	var fall_far := base.duplicate()
+	fall_far["fall_m"] = 60.0
+	var fn_lv := Ambience.levels(fall_near)
+	t.check(t._approx(float(fn_lv["falls"]), 1.0) and float(Ambience.levels(fall_far)["falls"]) > 0.2 and float(lv["falls"]) == 0.0
+		and Ambience.captions(fn_lv, []).has("Waterfall"), "a waterfall roars beside it and can still be heard a long way off")
+	var fall_s := Ambience.load_sound("waterfall", true) as AudioStreamWAV
+	t.check(fall_s != null and fall_s.loop_mode == AudioStreamWAV.LOOP_FORWARD, "the waterfall sound loads as a loop")
 	var fires := base.duplicate()
 	fires["fires"] = [{"pos": Vector3(101, 30, 100), "stage": "fuel", "d": 1.0}, {"pos": Vector3(105, 30, 100), "stage": "embers", "d": 5.0},
 		{"pos": Vector3(106, 30, 100), "stage": "laid", "d": 6.0}]
