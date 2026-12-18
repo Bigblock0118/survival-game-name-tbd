@@ -15,6 +15,7 @@ Raised by fireclay and the crucible (2026-12-18), open. See "Open questions" in 
 632. **Soft-fired crucibles:** a crucible fired cool comes out soft-fired, like any pot, and nothing else happens yet.
      Options: (a) in M9 a soft-fired crucible cracks in the furnace more often; (b) a crucible must be hard-fired before it can be used at all; (c) firing heat doesn't matter for crucibles.
      Recommended: (a).
+     **Answered by Block (2026-12-18): (a), a soft-fired crucible works but cracks in the furnace more often** (built with M9 smelting).
 633. **Other fireclay pieces before M9:** fireclay makes only the crucible now; the furnace lining and tuyeres come with M9.
      Options: (a) only the crucible until M9; (b) also let fireclay make a fireproof pot that lasts longer over flames; (c) also fireclay bricks for a hearth or kiln (with the updraft kiln suggestion, question 331).
      Recommended: (a).
