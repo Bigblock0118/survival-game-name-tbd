@@ -25,5 +25,6 @@ Asked for by Block (2026-12-18), on branch `claude/project-thread-lkugvp`.
 
 ## Left
 
-- Open questions 710 (mines sound like caves?) and 711 (echo strength).
+- Block answered question 710 (deep mines sound like caves: yes) and 711 (keep the echo subtle).
+- Block found the first drip sounds unconvincing; they were remade from van den Doel's bubble model, and the still-air loop was turned down to a very low level (-26 dB).
 - Bat squeaks come with bat roosts, once bats exist.

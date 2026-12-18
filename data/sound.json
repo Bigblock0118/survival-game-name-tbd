@@ -96,7 +96,7 @@
 		"deep_sky": 0.3,
 		"outside_keep": 0.12,
 		"air_file": "cave_air",
-		"air_db": -16.0,
+		"air_db": -26.0,
 		"air_gain": 0.8,
 		"drips": {
 			"_about": "Water dripping from the roof: up to max_spots dripping places near the ear, each a spot under rock (a roof within roof_up_m) distance_m away, dripping steadily every period_s seconds (its own pace). How many spots = ceil(share x max_spots) once the share passes min_share. Dripping quickens after rain (period / (1 + wet_add x Weather.ground_wet)). Where a cave pool lies within pool_m, pool_share of new spots drip into it (a deeper plink).",
