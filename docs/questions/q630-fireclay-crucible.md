@@ -25,4 +25,4 @@ Raised by fireclay and the crucible (2026-12-18), all answered by Block (2026-12
      **Answered by Block (2026-12-18): (c), also fireclay bricks for a hearth or kiln** (with the updraft kiln suggestion, question 331).
      Block then added (2026-12-18): **a fireclay cooking pot as well** (option (b), a pot that lasts longer over flames).
      Built on `claude/project-thread-ogicun`: the fireclay cooking pot (3 fireclay, coiled) and fireclay bricks (3 fireclay), laid flat as a brick hearth (`BrickHearths`, `FirePots`); the kiln itself comes with question 331.
-     Follow-up questions 670 and 671.
+     Follow-up questions 670 and 671 (answered by Block: keep as built).

@@ -12,4 +12,4 @@ Branch `claude/project-thread-ogicun` (asked for by Block), building answers rec
   New icons (`unfired_fireclay_pot`, `fireclay_pot`, `unfired_fireclay_brick`, `fireclay_brick`) and brick hearth textures, from `pottery_icons_voxel.py` and `fireclay_brick_tex.py` (Block's generator folder); preview `previews/fireclay-pieces/fireclay_pieces_icons_v2.png` in the project files.
 - New smoke steps: `smoke_lightning_fires`, `smoke_jar_lids`, `smoke_pickling`, `smoke_grog`, `smoke_fireclay_pieces`.
 - No save format change (new keys on stacks and fires default to absent).
-- Open: questions 670 (clay pot wear numbers) and 671 (bricks per hearth square, brick walls).
+- Questions 670 and 671 answered by Block: keep the pot wear numbers until a playtest, and one brick per hearth square until the kiln.
