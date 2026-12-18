@@ -250,8 +250,7 @@ static func pack_mesh(name: String) -> ArrayMesh:
 			arr[Mesh.ARRAY_COLOR] = cols
 			arr[Mesh.ARRAY_INDEX] = both
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-			var mat := _material()
-			mat.cull_mode = BaseMaterial3D.CULL_BACK
+			var mat := _material(true)
 			out.surface_set_material(out.get_surface_count() - 1, mat)
 	root.free()
 	return out
@@ -267,11 +266,11 @@ static func olive(c: Color) -> Color:
 	return Color(clampf(d.r * 1.06 * k, 0, 1), clampf(d.g * 0.98 * k, 0, 1), clampf(d.b * 1.04 * k, 0, 1), 1.0)
 
 
-static func _material() -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.roughness = 1.0
+## Vertex-coloured grass that sways in the wind (grass_sway.gdshaderinc);
+## `back_only` culls back faces, for pack meshes wound both ways.
+static func _material(back_only := false) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://scripts/world/tall_grass_back.gdshader" if back_only else "res://scripts/world/tall_grass.gdshader")
 	return mat
 
 

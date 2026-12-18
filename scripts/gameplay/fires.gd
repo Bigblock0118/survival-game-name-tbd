@@ -511,7 +511,8 @@ static func _catch(e: Dictionary) -> Dictionary:
 
 
 ## Advance one fire by dt game hours. Returns player-facing event texts.
-static func step(e: Dictionary, dt: float) -> Array:
+## `fan`: how much faster the wind makes it burn (fan_mult; 1 indoors or calm).
+static func step(e: Dictionary, dt: float, fan := 1.0) -> Array:
 	var out := []
 	var c := cfg()
 	var stage: String = e["stage"]
@@ -530,7 +531,7 @@ static func step(e: Dictionary, dt: float) -> Array:
 				_set_stage(e, "out")
 				out.append("The tinder burned out before anything caught. Lay dry kindling (sticks) on the tinder before you light it.")
 		"kindling", "fuel":
-			e["burn_h"] = float(e["burn_h"]) - dt
+			e["burn_h"] = float(e["burn_h"]) - dt * fan
 			if float(e["burn_h"]) <= 0.0:
 				e["burn_h"] = 0.0
 				_set_stage(e, "embers")
@@ -697,6 +698,15 @@ static func idle(e: Dictionary) -> bool:
 
 
 ## Step every fire by dt; event texts go to players within 12 m.
+## Wind fans a fire in the open: it burns its wood faster (Wind.fire_mult).
+static func fan_mult(a: GameAuthority, e: Dictionary) -> float:
+	if a == null or a.clock == null or Climate.is_fixed():
+		return 1.0
+	if not Weather.exposed(a.world, (e["pos"] as Vector3) + Vector3(0, 1.0, 0)):
+		return 1.0
+	return Wind.fire_mult(a.clock.hours)
+
+
 static func step_all(a: GameAuthority, dt: float) -> void:
 	for e in a.entities.typed("fire"):
 		if idle(e):
@@ -706,7 +716,8 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		var lay_n := (e["lay"] as Array).size()
 		var had_pot := Boiling.has_pot(e)
 		var stones := [(e.get("stones", []) as Array).size(), HotStones.hot_count(e), FireHardening.count_states(e)]
-		var texts := step(e, dt)
+		var fan := fan_mult(a, e) if str(e["stage"]) in ["kindling", "fuel"] else 1.0
+		var texts := step(e, dt, fan)
 		var drowned := Weather.rain_on_fire(a, e, dt)   # rain puts fires out (Block)
 		if drowned != "":
 			texts.append(drowned)

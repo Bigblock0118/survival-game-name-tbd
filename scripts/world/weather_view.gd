@@ -1,48 +1,114 @@
 class_name WeatherView
 extends Node3D
-## Falling rain and snow around the camera (seasons and weather; first
-## draft). Client side only: reads Weather for the clock's time and draws
-## particles; never changes the game. Drops stop on whatever is overhead
-## (a height-field collider that follows the camera), so rain doesn't fall
-## inside a roofed hut. No texture files: rain is thin pale streaks, snow
-## small soft flakes (shown to Block as a preview before merging).
+## How the weather looks around the camera (seasons and weather; better
+## weather effects and wind, asked for by Block 2026-12-18; first draft).
+## Client side only: reads Weather and Wind for the clock's time and draws;
+## never changes the game.
 ##
-## The sky's cloud cover is the lighting's job: main passes Weather's
-## "cloud" to the sky (see ROADMAP, seasons and weather).
+## - Rain: thin streaks along their own velocity (rain_streak.gdshader), so
+##   wind slants them, with a splash where each drop lands (a sub-emitter at
+##   collision). Drops stop on whatever is overhead (a height-field collider
+##   that follows the camera), so rain doesn't fall inside a roofed hut.
+## - Snow: soft flakes, blown sideways by the wind and swirling.
+## - Clouds: a deck drifting with the wind (clouds.gdshader), as thick as
+##   Weather's cloud; the sky's own colours stay the lighting's job.
+## - Lightning in thunderstorms (Weather.lightning): a flash on the clouds
+##   and the land (`flash`, read by main for WorldLighting) and the signal
+##   `lightning_struck` (Ambience plays the thunder after the light).
+## - The shader globals in project.godot [shader_globals], for everything
+##   else that moves in the wind or looks wet: wind_dir, wind_strength and
+##   wind_gust (plants, leaves, tall grass, water waves), rain_wet (ground
+##   darkening after rain, Weather.ground_wet) and rain_rate (rings on water).
+## - Fire smoke (FireModels.SMOKE_GROUP) leans downwind.
+## No texture files.
+
+signal lightning_struck(strike: Dictionary)
 
 const AREA_M := 22.0          # half-width of the box drops fall in
 const HEIGHT_M := 14.0
-const RAIN_MAX := 6000
-const SNOW_MAX := 3000
+const RAIN_MAX := 9000
+const SNOW_MAX := 4000
+const SPLASH_MAX := 2500
+const RAIN_FALL_MS := 9.0     # drops fall at about this speed
+const SNOW_FALL_MS := 1.1
+const SNOW_BLOW_MAX := 5.0    # flakes blow sideways at most this fast (m/s)
+const STRENGTH_FULL_MS := 14.0  # wind_strength is 1 at this mean speed
+const CLOUD_SPEED := 0.0012   # deck drift, km per second per m/s of wind
+const CLOUD_LAYER := 1 << 19  # render layer the cloud deck is on, kept out of the drop collider
+const DROP_LAYER := 1 << 18   # rain, snow and splashes: drawn, but not a roof for each other
 
 var rain: GPUParticles3D
 var snow: GPUParticles3D
+var splash: GPUParticles3D
 var collider: GPUParticlesCollisionHeightField3D
+var clouds: MeshInstance3D
+var cloud_mat: ShaderMaterial
+var rain_mat: ShaderMaterial
+var snow_mat: StandardMaterial3D
 var precip := 0.0
 var kind := "none"
+var cloud := 0.0
+var wind := {}
+var wet := 0.0
+var strength := 0.0           # 0-1 wind_strength last passed to the shaders
+var flash := 0.0              # 0-1 lightning light now, decaying
+var light := 1.0              # how bright the sky's light is, 0-1 (set_light)
+var _flash_t := -1.0
+var _flicker := 0.0
+var _cloud_off := Vector2.ZERO
+var _slow := 0.0
+var _gust := 0.0
 
 
 func _ready() -> void:
 	name = "WeatherView"
-	rain = _make(RAIN_MAX, _rain_mesh(), Vector3(0, -11.0, 0), 1.4, 0.05)
-	snow = _make(SNOW_MAX, _snow_mesh(), Vector3(0, -1.1, 0), 12.0, 0.6)
+	rain_mat = ShaderMaterial.new()
+	rain_mat.shader = load("res://scripts/world/rain_streak.gdshader")
+	rain = _make(RAIN_MAX, _rain_mesh(), Vector3(0, -RAIN_FALL_MS, 0), 1.4, 0.03, true)
+	snow = _make(SNOW_MAX, _snow_mesh(), Vector3(0, -SNOW_FALL_MS, 0), 12.0, 0.6, false)
+	splash = _make_splash()
+	var rm: ParticleProcessMaterial = rain.process_material
+	rm.sub_emitter_mode = ParticleProcessMaterial.SUB_EMITTER_AT_COLLISION
+	rm.sub_emitter_amount_at_collision = 1
+	rain.sub_emitter = rain.get_path_to(splash)
 	collider = GPUParticlesCollisionHeightField3D.new()
 	collider.size = Vector3(AREA_M * 2.0, HEIGHT_M * 2.0, AREA_M * 2.0)
 	collider.resolution = GPUParticlesCollisionHeightField3D.RESOLUTION_256
 	collider.follow_camera_enabled = true
 	collider.update_mode = GPUParticlesCollisionHeightField3D.UPDATE_MODE_ALWAYS
+	# The cloud dome around the camera would read as a roof over everything,
+	# and drops drawn into the height field would stop the drops behind them.
+	collider.heightfield_mask = 0xFFFFF & ~CLOUD_LAYER & ~DROP_LAYER
 	add_child(collider)
+	clouds = MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 1.0
+	sphere.height = 2.0
+	sphere.radial_segments = 32
+	sphere.rings = 16
+	sphere.is_hemisphere = true
+	clouds.mesh = sphere
+	cloud_mat = ShaderMaterial.new()
+	cloud_mat.shader = load("res://scripts/world/clouds.gdshader")
+	cloud_mat.render_priority = -100   # behind rain and water
+	clouds.material_override = cloud_mat
+	clouds.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	clouds.layers = CLOUD_LAYER
+	clouds.extra_cull_margin = 16384.0
+	clouds.visible = false
+	add_child(clouds)
 
 
-func _make(count: int, mesh: Mesh, vel: Vector3, life: float, spread: float) -> GPUParticles3D:
+func _make(count: int, mesh: Mesh, vel: Vector3, life: float, spread: float, align: bool) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	p.amount = count
 	p.lifetime = life
 	p.preprocess = life
 	p.local_coords = false
 	p.emitting = false
-	p.visibility_aabb = AABB(Vector3(-AREA_M, -HEIGHT_M * 1.5, -AREA_M), Vector3(AREA_M * 2.0, HEIGHT_M * 3.0, AREA_M * 2.0))
+	p.visibility_aabb = AABB(Vector3(-AREA_M * 2.0, -HEIGHT_M * 1.5, -AREA_M * 2.0), Vector3(AREA_M * 4.0, HEIGHT_M * 3.0, AREA_M * 4.0))
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.layers = DROP_LAYER
 	var m := ParticleProcessMaterial.new()
 	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	# Drops start anywhere in a tall box, so the air fills at once (no wait
@@ -53,13 +119,41 @@ func _make(count: int, mesh: Mesh, vel: Vector3, life: float, spread: float) -> 
 	m.initial_velocity_min = vel.length() * 0.9
 	m.initial_velocity_max = vel.length() * 1.1
 	m.gravity = Vector3.ZERO
-	if spread > 0.3:   # snow drifts
+	m.particle_flag_align_y = align
+	if not align:   # snow swirls
 		m.turbulence_enabled = true
 		m.turbulence_noise_strength = 0.6
 		m.turbulence_noise_scale = 6.0
 	m.collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT
 	p.process_material = m
 	p.draw_pass_1 = mesh
+	add_child(p)
+	return p
+
+
+## Tiny droplets thrown up where a drop lands (rain's sub-emitter).
+func _make_splash() -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.amount = SPLASH_MAX
+	p.lifetime = 0.3
+	p.local_coords = false
+	p.emitting = false
+	p.visibility_aabb = rain.visibility_aabb
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.layers = DROP_LAYER
+	var m := ParticleProcessMaterial.new()
+	m.direction = Vector3.UP
+	m.spread = 55.0
+	m.initial_velocity_min = 0.6
+	m.initial_velocity_max = 1.5
+	m.gravity = Vector3(0, -9.8, 0)
+	m.scale_min = 0.6
+	m.scale_max = 1.2
+	p.process_material = m
+	var q := QuadMesh.new()
+	q.size = Vector2(0.025, 0.025)
+	q.material = _mat(Color(0.8, 0.84, 0.9, 0.5), BaseMaterial3D.BILLBOARD_PARTICLES)
+	p.draw_pass_1 = q
 	add_child(p)
 	return p
 
@@ -75,31 +169,130 @@ static func _mat(color: Color, billboard: int) -> StandardMaterial3D:
 	return mat
 
 
-static func _rain_mesh() -> QuadMesh:
+func _rain_mesh() -> QuadMesh:
 	var q := QuadMesh.new()
-	q.size = Vector2(0.012, 0.55)
-	# Streaks turn to face the camera around their own (falling) axis.
-	q.material = _mat(Color(0.78, 0.82, 0.88, 0.28), BaseMaterial3D.BILLBOARD_FIXED_Y)
+	q.size = Vector2(1.0, 1.0)   # the shader sizes it (width_m, length_m)
+	q.material = rain_mat
 	return q
 
 
-static func _snow_mesh() -> QuadMesh:
+func _snow_mesh() -> QuadMesh:
 	var q := QuadMesh.new()
 	q.size = Vector2(0.07, 0.07)
-	q.material = _mat(Color(0.96, 0.97, 1.0, 0.85), BaseMaterial3D.BILLBOARD_ENABLED)
+	snow_mat = _mat(Color(0.96, 0.97, 1.0, 0.85), BaseMaterial3D.BILLBOARD_ENABLED)
+	q.material = snow_mat
 	return q
+
+
+## From main with the lighting's latest state (WorldLighting.last): tints
+## the clouds and dims rain and snow at night.
+func set_light(s: Dictionary) -> void:
+	if s.is_empty():
+		return
+	var day := 1.0 if not bool(s.get("light_is_moon", false)) else 0.0
+	var energy := clampf(float(s.get("light_energy", 1.0)), 0.0, 1.0) * day
+	var amb := clampf(float(s.get("ambient_energy", 0.5)), 0.0, 1.0)
+	light = clampf(maxf(energy, amb * 0.6), 0.06, 1.0)
+	var hor: Color = s.get("sky_horizon", Color(0.7, 0.78, 0.86))
+	var sun: Color = s.get("light_color", Color.WHITE)
+	var lit := hor.lerp(sun, 0.35).lerp(Color(1, 1, 1), 0.35 * light) * (0.35 + 0.75 * light)
+	cloud_mat.set_shader_parameter("lit_col", Color(minf(lit.r, 1.0), minf(lit.g, 1.0), minf(lit.b, 1.0)))
+	cloud_mat.set_shader_parameter("dark_col", lit * 0.5)
+	# Drops and flakes catch the light from the whole sky, so they stay
+	# visible under heavy cloud; at night they fade with it.
+	var shine := 0.5 + 0.5 * light
+	rain_mat.set_shader_parameter("light", shine)
+	snow_mat.albedo_color = Color(0.96 * shine, 0.97 * shine, 1.0 * shine, 0.85)
 
 
 ## Each frame from main: the weather at the clock's time, around `cam`.
-func update(hours: float, cam: Vector3) -> void:
+## `far_m` is the camera's far plane (the cloud deck sits just inside it).
+func update(hours: float, cam: Vector3, delta := 0.016, far_m := 180.0) -> void:
 	var w := Weather.report(hours)
 	precip = float(w["precip"])
 	kind = str(w["kind"])
+	cloud = float(w["cloud"])
+	wind = Wind.at(hours)
+	var mean := float(wind["mean_ms"])
+	var dir: Vector2 = wind["dir"]
+	_gust = lerpf(_gust, float(wind["gust"]), clampf(delta * 3.0, 0.0, 1.0))
+	strength = clampf(mean / STRENGTH_FULL_MS, 0.0, 1.0)
+	RenderingServer.global_shader_parameter_set("wind_dir", dir)
+	RenderingServer.global_shader_parameter_set("wind_strength", strength)
+	RenderingServer.global_shader_parameter_set("wind_gust", _gust * strength)
+	RenderingServer.global_shader_parameter_set("rain_rate", precip if kind == "rain" else 0.0)
+	_slow -= delta
+	if _slow <= 0.0:
+		_slow = 1.0
+		wet = Weather.ground_wet(hours)
+		RenderingServer.global_shader_parameter_set("rain_wet", wet)
+		_blow_smoke(dir, mean)
+	_step_lightning(hours, delta)
+	# Drops and flakes fly with the wind; the box they start in moves upwind
+	# so they still land around the camera.
+	var speed := float(wind["speed_ms"])
+	var rain_h := Vector2(dir.x, dir.y) * speed * 0.9
+	var snow_h := Vector2(dir.x, dir.y) * minf(speed * 0.6, SNOW_BLOW_MAX)
 	var top := cam + Vector3(0, HEIGHT_M * 0.35, 0)
-	rain.global_position = top
-	snow.global_position = top
+	var rain_back := rain_h * (HEIGHT_M * 0.6 / RAIN_FALL_MS)
+	var snow_back := (snow_h * (HEIGHT_M * 0.6 / SNOW_FALL_MS)).limit_length(AREA_M * 0.8)
+	rain.global_position = top - Vector3(rain_back.x, 0, rain_back.y)
+	snow.global_position = top - Vector3(snow_back.x, 0, snow_back.y)
+	_aim(rain, Vector3(rain_h.x, -RAIN_FALL_MS, rain_h.y))
+	_aim(snow, Vector3(snow_h.x, -SNOW_FALL_MS, snow_h.y))
 	collider.global_position = cam
 	rain.amount_ratio = precip if kind == "rain" else 0.0
 	snow.amount_ratio = precip if kind == "snow" else 0.0
 	rain.emitting = kind == "rain" and precip > 0.0
 	snow.emitting = kind == "snow" and precip > 0.0
+	# Heavier rain is drawn a little longer and denser looking.
+	rain_mat.set_shader_parameter("length_m", 0.6 + 0.5 * precip)
+	# Clouds.
+	_cloud_off += dir * mean * CLOUD_SPEED * delta
+	clouds.visible = cloud > 0.02 and not Climate.is_fixed()
+	if clouds.visible:
+		clouds.global_position = cam
+		clouds.scale = Vector3.ONE * far_m * 0.85
+		cloud_mat.set_shader_parameter("cover", cloud)
+		cloud_mat.set_shader_parameter("offset", _cloud_off)
+		cloud_mat.set_shader_parameter("flash", flash)
+
+
+func _aim(p: GPUParticles3D, vel: Vector3) -> void:
+	var m: ParticleProcessMaterial = p.process_material
+	var d := vel.normalized()
+	if m.direction.distance_to(d) < 0.01:
+		return
+	m.direction = d
+	m.initial_velocity_min = vel.length() * 0.9
+	m.initial_velocity_max = vel.length() * 1.1
+
+
+## Fire smoke leans downwind (stronger wind, flatter smoke).
+func _blow_smoke(dir: Vector2, mean_ms: float) -> void:
+	if not is_inside_tree():
+		return
+	var push := minf(mean_ms * 0.07, 1.2)
+	var g := Vector3(dir.x * push + 0.02, 0.12, dir.y * push + 0.01)
+	for n in get_tree().get_nodes_in_group(FireModels.SMOKE_GROUP):
+		(n as CPUParticles3D).gravity = g
+
+
+## A strike in the current game minute flashes once when its time comes;
+## near strikes flicker. Thunder is Ambience's (lightning_struck).
+func _step_lightning(hours: float, delta: float) -> void:
+	flash = maxf(0.0, flash - delta * 5.0)
+	if _flicker > 0.0:
+		_flicker -= delta
+		if _flicker <= 0.0:
+			flash = maxf(flash, 0.6)
+	var s := Weather.lightning(hours)
+	if s.is_empty() or hours < float(s["t"]) or is_equal_approx(float(s["t"]), _flash_t):
+		return
+	_flash_t = float(s["t"])
+	var near := float(Weather.cfg("storms")["near_m"])
+	var dist := float(s["dist_m"])
+	flash = clampf(float(s["power"]) * near * 4.0 / maxf(dist, near * 4.0), 0.15, 1.0)
+	if dist < near * 6.0:
+		_flicker = 0.12
+	lightning_struck.emit(s)
