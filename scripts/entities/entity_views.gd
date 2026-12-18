@@ -22,7 +22,8 @@ var _tree_cache := {}            # tree id -> [shape signature, {part list: pack
 const TREE_PARTS := ["trunks", "branches", "cones", "clusters", "cards", "sprays"]
 const SCATTER_SHAPES := ["rod", "rock", "flake", "bundle", "sheet", "cord", "log", "box", "pile", "plant", "pot", "bowl", "jar",
 	"lamp", "lid", "water_jar", "tube", "whorl", "loom_weight", "crucible", "antler_pick", "stone_maul", "plank_sluice",
-	"copper_awl", "copper_blade", "copper_bead", "copper_fishhook", "copper_hook_line", "leather_bellows", "axe_mould", "chisel_mould", "knife_mould", "hoe_mould", "clay_mould", "cast_axe_head", "cast_chisel", "cast_knife_blade", "cast_hoe_blade", "copper_axe", "copper_chisel", "copper_knife", "copper_hoe"]
+	"copper_awl", "copper_blade", "copper_bead", "copper_fishhook", "copper_hook_line", "leather_bellows", "axe_mould", "chisel_mould", "knife_mould", "hoe_mould", "clay_mould", "cast_axe_head", "cast_chisel", "cast_knife_blade", "cast_hoe_blade", "copper_axe", "copper_chisel", "copper_knife", "copper_hoe",
+	"pick_mould", "adze_mould", "tong_jaws_mould", "cast_pick_head", "cast_adze_head", "cast_tong_jaws", "copper_pick", "copper_adze", "copper_tongs", "furnace_lining", "tuyere", "furnace_shaft", "copper_cake"]
 const TILE := 64.0               # metres per drawing tile
 const TILE_BUDGET_US := 4000     # time a frame spends rebuilding tiles while streaming
 var _part_mesh := {}             # tree part or scatter shape -> shared Mesh
@@ -524,11 +525,12 @@ func _scatter_lists(scatter: Array) -> Dictionary:
 				lift = 0.04
 			"plank_sluice":
 				lift = 0.0
-			"copper_awl", "copper_blade", "copper_fishhook", "copper_axe", "copper_chisel", "copper_knife", "copper_hoe":
+			"copper_awl", "copper_blade", "copper_fishhook", "copper_axe", "copper_chisel", "copper_knife", "copper_hoe", "copper_pick", "copper_adze", "copper_tongs":
 				basis = basis * Basis(Vector3.FORWARD, PI * 0.5)   # a tool lies on its side
 				lift = 0.015
 			"leather_bellows", "axe_mould", "chisel_mould", "knife_mould", "hoe_mould", "clay_mould", "copper_bead", "copper_hook_line", \
-					"cast_axe_head", "cast_chisel", "cast_knife_blade", "cast_hoe_blade":
+					"cast_axe_head", "cast_chisel", "cast_knife_blade", "cast_hoe_blade", "pick_mould", "adze_mould", "tong_jaws_mould", \
+					"cast_pick_head", "cast_adze_head", "cast_tong_jaws", "furnace_lining", "tuyere", "furnace_shaft", "copper_cake":
 				lift = 0.0
 		lists[shape].append([Transform3D(basis, p + Vector3(0, lift, 0)), item_color(e),
 			tex_data("detail." + ground_detail(e["item"]), 2, 1.25)])
@@ -2199,6 +2201,30 @@ func _fire_rest(e: Dictionary, root: Node3D, sm: Material, look: Dictionary, pac
 			stm.material_override = sm
 		stm.position = Vector3(-0.12 + 0.08 * (i % 4), 0.05, -0.06 + 0.12 * (i / 4))
 		root.add_child(stm)
+	if Furnace.lined(e):   # a bowl furnace: the fireclay lining set into the pit (M9)
+		var fl := CopperModels.build("furnace_lining")
+		fl.scale = Vector3.ONE * 1.6
+		root.add_child(fl)
+		if Furnace.has_tuyere(e):
+			var tu := CopperModels.build("tuyere")
+			tu.rotation.y = PI * 0.5
+			tu.position = Vector3(0.3, 0.1, 0.0)
+			root.add_child(tu)
+		if not ShaftFurnace.shaft_of(e).is_empty():
+			var sf := CopperModels.build("furnace_shaft")
+			sf.scale = Vector3.ONE * 1.6
+			sf.position.y = 0.27
+			root.add_child(sf)
+	var cru := Smelting.crucible_of(e)
+	if not cru.is_empty():   # the crucible bedded in the coals, glowing as it heats
+		var cm := MeshInstance3D.new()
+		cm.mesh = PotModels.mesh("crucible")
+		var cc := item_color(cru["st"])
+		var hot := clampf((float(cru.get("t", 20.0)) - 500.0) / 700.0, 0.0, 1.0)
+		var glow := cc.lerp(Color(1.0, 0.55, 0.2), hot)
+		cm.material_override = _surf("detail.soft", glow, glow * (1.2 + hot), 4.0)
+		cm.position.y = 0.05
+		root.add_child(cm)
 	if not stage in Fires.BURNING and stage != "embers":
 		return
 	var big := {"tinder": 0.35, "kindling": 0.6, "fuel": 1.0, "embers": 0.0}.get(stage, 0.0) as float
