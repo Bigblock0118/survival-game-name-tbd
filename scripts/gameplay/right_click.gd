@@ -53,7 +53,7 @@ static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 		return true
 	if SapTaps.wants(a, item, target):
 		return true
-	if Pottery.wants_burnish(a, item, target):
+	if Pottery.wants_burnish(a, item, target) or Pottery.wants_close(a, pid, item, target):
 		return true
 	if Weirs.wants_mend(a, item, target):
 		return true

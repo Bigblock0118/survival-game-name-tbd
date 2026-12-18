@@ -9,8 +9,9 @@ extends RefCounted
 ## "water_jar", "whorl", "loom_weight"), pots in a firing pit or on a fire,
 ## the placed jar and the clay tube hive.
 ##
-## Block's question 244 pieces are chunky box ("voxel") models instead, after
-## his reference sheet of 2026-12-18 (`BOXES`, in centimetres: x0, y0, z0, x1,
+## Every clay piece is a chunky box ("voxel") model instead, after Block's
+## reference sheet of 2026-12-18 (question 244's pieces; pots, bowls and
+## storage jars since question 448) (`BOXES`, in centimetres: x0, y0, z0, x1,
 ## y1, z1 with the base at y = 0 and the middle at x = z = 0). The icon
 ## generator (textures/generator/pottery_icons_voxel.py) draws the same boxes,
 ## so keep the two in step.
@@ -26,8 +27,22 @@ const PROFILES := {
 		[0.082, 0.415], [0.072, 0.42], [0.06, 0.39], [0.064, 0.36], [0.115, 0.32], [0.152, 0.24], [0.155, 0.14], [0.125, 0.05], [0.0, 0.015]],
 }
 
-## Box models (centimetres) for the question 244 pieces.
+## Box models (centimetres): the question 244 pieces, and since Block's
+## question 448 the older pot, bowl and storage jar too (PROFILES stays for
+## turned shapes that have no boxes, such as the panning dish).
 const BOXES := {
+	# A cooking pot: foot, round belly in steps, shoulder and an open neck.
+	"pot": [[-6.5, 0, -6.5, 6.5, 1.5, 6.5], [-9.5, 1.5, -9.5, 9.5, 4, 9.5], [-11.5, 4, -11.5, 11.5, 15, 11.5],
+		[-9.5, 15, -9.5, 9.5, 19, 9.5], [-8.5, 19, -8.5, 8.5, 23, -7], [-8.5, 19, 7, 8.5, 23, 8.5],
+		[-8.5, 19, -7, -7, 23, 7], [7, 19, -7, 8.5, 23, 7]],
+	# A wide open bowl: a thick floor and walls stepping out to the rim.
+	"bowl": [[-6, 0, -6, 6, 1.5, 6], [-10.5, 1.5, -10.5, 10.5, 3, 10.5],
+		[-12, 3, -12, 12, 6, -10.5], [-12, 3, 10.5, 12, 6, 12], [-12, 3, -10.5, -10.5, 6, 10.5], [10.5, 3, -10.5, 12, 6, 10.5],
+		[-14, 6, -14, 14, 9, -12.5], [-14, 6, 12.5, 14, 9, 14], [-14, 6, -12.5, -12.5, 9, 12.5], [12.5, 6, -12.5, 14, 9, 12.5]],
+	# A big storage jar: foot, wide belly, stepped shoulder and a short neck.
+	"jar": [[-10, 0, -10, 10, 2, 10], [-14, 2, -14, 14, 7, 14], [-16.5, 7, -16.5, 16.5, 27, 16.5],
+		[-13, 27, -13, 13, 32, 13], [-9, 32, -9, 9, 36, 9], [-7.5, 36, -7.5, 7.5, 42, -6], [-7.5, 36, 6, 7.5, 42, 7.5],
+		[-7.5, 36, -6, -6, 42, 6], [6, 36, -6, 7.5, 42, 6]],
 	# A square dish on a low foot with a lug for the wick.
 	"lamp": [[-6, 0, -6, 6, 1, 6], [-9, 1, -9, 9, 2, 9], [-9, 2, -9, 9, 5, -7.5], [-9, 2, 7.5, 9, 5, 9],
 		[-9, 2, -7.5, -7.5, 5, 7.5], [7.5, 2, -7.5, 9, 5, 7.5], [9, 3, -1.5, 12, 5, 1.5]],

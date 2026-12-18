@@ -184,6 +184,9 @@
 		"quality_min": 0.6,
 		"quality_max": 1.1,
 		"green_mult": 0.85,
+		"_paving_about": "Shale paving and hearths in a room (Block, questions 441 and 442; first-draft numbers): a fire laid on shale paving (a hearth) counts hearth_boost times toward a closed room's warmth, besides its longer embers (fire.json hearth_embers_mult); a paved floor adds up to paving_bonus to the room's insulation, by the share of its floor paved.",
+		"hearth_boost": 1.3,
+		"paving_bonus": 0.1,
 		"roof_layers": {"_about": "Thicker roofs (Block, question 105; first-draft numbers): a covered roof piece takes up to max_layers extra layers of the same covering (per_block items each), each adding layer_bonus to its insulation (a share of it), capped at 1.", "layer_bonus": 0.12, "max_layers": 3},
 		"cellar": {
 			"_about": "Cellars (M5 PR 5; Block's criteria, question 51): a closed room whose floor is at least depth_m below the average ground level within radius_m, with no open gaps, no windows (shutters) and at most doors_max doors. Food in storage inside keeps cooler: its temperature moves from the air's toward the deep ground's temperature, which follows the seasons (data/climate.json ground, Climate.ground_c: about 6 in early spring, when the ground a few metres down is near its coldest; earth_c is that value, used by a fixed climate in tests) by a share from share_min to share_max, by how well the cellar keeps heat out (its insulation).",

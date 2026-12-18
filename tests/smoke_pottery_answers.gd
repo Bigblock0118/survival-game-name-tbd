@@ -5,7 +5,10 @@ extends RefCounted
 ## pottery batch (Q244: lamp, tube hive, lid, water jar, whorls, loom
 ## weights), charcoal as fuel (Q287), wide-pit clamps (Q286) lit by a fire
 ## against the mound (Q285), and sandstone slabs, shale paving and hearths,
-## malachite paint (Q163). Own file so parallel branches don't collide in
+## malachite paint (Q163), and Block's follow-up answers (Q441-448: hearths
+## and paving warming a room, spruce firing hard, carried greenware slumping
+## when you wade deep, lids sealing jars, whorl and loom weight recipes held,
+## box models for the older pottery). Own file so parallel branches don't collide in
 ## smoke_test.gd; run from there with `t` = the smoke test.
 
 
@@ -26,13 +29,15 @@ static func run(t, site: Vector3i) -> void:
 	_lid(t, a, site)
 	_clamps(t, a, site)
 	_stones(t, a, site)
+	_room(t, a, site)
+	_jar_lids(t, a, site)
 	t._clear_inv()
 	a.update_player_position(1, saved_pos)
 
 
 ## Q244: the new coil recipes, what they fire into and how they're drawn.
 static func _batch(t, a: GameAuthority) -> void:
-	for rid in ["unfired_lamp", "unfired_tube_hive", "unfired_lid", "unfired_water_jar", "unfired_whorl", "unfired_loom_weight"]:
+	for rid in ["unfired_lamp", "unfired_tube_hive", "unfired_lid", "unfired_water_jar"]:
 		var r := GameData.recipe(rid)
 		var g := Pottery.gdef(str(r.get("output", "")))
 		var fired := str(g.get("fires_into", ""))
@@ -49,8 +54,12 @@ static func _batch(t, a: GameAuthority) -> void:
 			top = maxf(top, float(b[4]) * 0.01)
 		var box := m.get_aabb()
 		boxed = boxed and m.get_surface_count() == 1 and absf(box.position.y) < 0.001 and absf(box.end.y - top) < 0.001
-	t.check(boxed and PotModels.BOXES.size() == 6 and absf(PotModels.mesh("water_jar").get_aabb().size.y - 0.40) < 0.001,
-		"the new pottery pieces are box models standing on y = 0 (water jar 40 cm tall)")
+	var all_boxed := true
+	for shape in PotModels.SHAPES:
+		all_boxed = all_boxed and PotModels.BOXES.has(shape)
+	t.check(boxed and all_boxed and absf(PotModels.mesh("water_jar").get_aabb().size.y - 0.40) < 0.001
+		and absf(PotModels.mesh("jar").get_aabb().size.y - 0.42) < 0.001,
+		"every clay piece, the older pot, bowl and jar too (Q448), is a box model standing on y = 0 (water jar 40 cm, storage jar 42 cm)")
 	var flat := func(_k): return StandardMaterial3D.new()
 	t.check(HeldModels.build("clay_lamp", flat) != null and LightViews.anchor(HeldModels.build("clay_lamp", flat)) != null,
 		"the box-model clay lamp builds in the hand with a flame anchor")
@@ -60,8 +69,10 @@ static func _batch(t, a: GameAuthority) -> void:
 		"the clay tube hive is a hive that holds more combs than bark")
 	t.check(WaterContainers.holds_water("water_jar") and WaterContainers.capacity("water_jar") > WaterContainers.capacity("clay_pot"),
 		"the clay water jar holds water, more than a pot")
-	t.check(int(GameData.recipe("unfired_whorl")["count"]) == 4 and int(GameData.recipe("unfired_loom_weight")["count"]) == 2,
-		"one clay makes 4 spindle whorls or 2 loom weights")
+	# Q447: whorl and loom weight recipes wait for spinning and weaving.
+	t.check(GameData.recipe("unfired_whorl").is_empty() and GameData.recipe("unfired_loom_weight").is_empty()
+		and str(Pottery.gdef("unfired_whorl").get("fires_into", "")) == "spindle_whorl" and str(Pottery.gdef("unfired_loom_weight").get("fires_into", "")) == "loom_weight",
+		"spindle whorl and loom weight recipes are held (the items stay)")
 
 
 ## Q240: the light burnish on finishing, and the timed one on leather-hard clay.
@@ -145,13 +156,17 @@ static func _heat(t, a: GameAuthority, site: Vector3i) -> void:
 	var ref := float(Fires.cfg()["ref_heat_value"])
 	var cool := {"heat_v": Quality.trait_value("birch", "green", "heat_value")}
 	var hot := {"heat_v": Quality.trait_value("charcoal", "seasoned", "heat_value")}
+	var spruce := {"heat_v": Quality.trait_value("spruce", "seasoned", "heat_value")}
 	t.check(Pottery.firing_kind(Pottery.heat_level(cool)) == "soft" and Pottery.firing_kind(Pottery.heat_level(hot)) == "hard"
-		and Pottery.firing_kind(Pottery.heat_level({"heat_v": ref})) == "", "green wood fires soft, seasoned birch normal, charcoal hard")
+		and Pottery.firing_kind(Pottery.heat_level({"heat_v": ref})) == "hard" and Pottery.firing_kind(0.7) == "",
+		"green wood fires soft, seasoned birch and charcoal hard, part-seasoned wood normal")
+	t.check(Pottery.firing_kind(Pottery.heat_level(spruce)) == "hard",
+		"seasoned spruce alone fires pots hard (Q443, level %.2f)" % Pottery.heat_level(spruce))
 	var pot := Quality.make_stack("unfired_pot")
 	pot["q"] = 60.0
 	var soft: Dictionary = Pottery.fired_stacks(pot, false, Pottery.heat_level(cool))[0]
 	var hard: Dictionary = Pottery.fired_stacks(pot, false, Pottery.heat_level(hot))[0]
-	var mid: Dictionary = Pottery.fired_stacks(pot, false, 1.0)[0]
+	var mid: Dictionary = Pottery.fired_stacks(pot, false, 0.7)[0]
 	t.check(bool(soft.get("fire_soft", false)) and float(soft["q"]) < float(mid["q"]) and Pottery.leak_mult(soft) > Pottery.leak_mult(mid)
 		and bool(hard.get("fire_hard", false)) and float(hard["q"]) > float(mid["q"]),
 		"soft-fired pots are weaker and seep more; hard-fired ones are better (q %.0f / %.0f / %.0f)" % [float(soft["q"]), float(mid["q"]), float(hard["q"])])
@@ -300,3 +315,99 @@ static func _stones(t, a: GameAuthority, site: Vector3i) -> void:
 		a.world.set_block(b.x, b.y, b.z, keep[0])
 	if keep[1] != VoxelDefs.SUBDIV:
 		a.world.set_block(b.x, b.y + 1, b.z, keep[1])
+
+
+## Q441, Q442, Q444: in a small room dug into the ground, a shale-paved floor
+## keeps more heat in and a fire on a hearth warms the room more; flooded,
+## the water is deep enough to slump the greenware you carry.
+static func _room(t, a: GameAuthority, site: Vector3i) -> void:
+	var w := a.world
+	var changed: Array = []
+	var f := site.y - 6
+	for x in 3:
+		for z in 3:
+			for y in [f, f + 1]:
+				changed.append([Vector3i(site.x + x, y, site.z + z), w.get_block_raw(site.x + x, y, site.z + z)])
+				w.set_block(site.x + x, y, site.z + z, VoxelDefs.AIR)
+	var b := Vector3i(site.x + 1, f, site.z + 1)
+	var room0 := Shelters.room_at(w, b)
+	var c := Shelters.cfg()
+	t.check(bool(room0["closed"]) and float(room0["insulation"]) < 1.0 - float(c["paving_bonus"]), "a room dug into the ground is closed (insulation %.2f)" % float(room0["insulation"]))
+	# Q444: flood it and stand in it with greenware carried.
+	for x in 3:
+		for z in 3:
+			for y in [f, f + 1]:
+				w.set_block(site.x + x, y, site.z + z, VoxelDefs.WATER)
+	t._clear_inv()
+	a.give(1, "unfired_pot", 1)
+	a.give(1, "unfired_lamp", 2)
+	a.players[1]["pos"] = Vector3(b.x + 0.5, f + 1.6, b.z + 0.5)
+	var shallow := PlayerSurvival.water_depth(a, 1)
+	Pottery.dry_carried(a, 0.05)
+	t.check(a.count_item(1, "unfired_pot") == 1, "wading shallow (%s) leaves carried greenware alone" % Units.length(shallow))
+	a.players[1]["pos"] = Vector3(b.x + 0.5, f, b.z + 0.5)
+	var deep := PlayerSurvival.water_depth(a, 1)
+	Pottery.dry_carried(a, 0.05)
+	var clay := Pottery.clay_of("unfired_pot") + 2 * Pottery.clay_of("unfired_lamp")
+	t.check(deep >= float(Pottery.cfg()["carried_soak_m"]) and a.count_item(1, "unfired_pot") == 0 and a.count_item(1, "unfired_lamp") == 0
+		and a.count_item(1, "clay") == clay,
+		"in water %s deep the greenware you carry slumps back into %d clay (Q444)" % [Units.length(deep), clay])
+	t._clear_inv()
+	for x in 3:
+		for z in 3:
+			for y in [f, f + 1]:
+				w.set_block(site.x + x, y, site.z + z, VoxelDefs.AIR)
+	# Q442: pave the floor.
+	var pave := GameData.voxel_id("SHALE_PAVING")
+	for x in 3:
+		for z in 3:
+			w.set_block(site.x + x, f, site.z + z, pave)
+	var room1 := Shelters.room_at(w, b)
+	t.check(bool(room1["closed"]) and int(room1["paved"]) == 9
+		and absf(float(room1["insulation"]) - float(room0["insulation"]) - float(c["paving_bonus"])) < 0.001,
+		"a shale-paved floor raises the room's insulation (%.2f to %.2f, Q442)" % [float(room0["insulation"]), float(room1["insulation"])])
+	# Q441: a fire on the paving is a hearth and warms the room more.
+	var fire := Fires.make_fire(Vector3(b.x + 0.5, f + 1.0 / 16.0, b.z + 0.5))
+	fire["stage"] = "fuel"
+	fire["burn_h"] = 2.0
+	var fid := a.entities.add(fire, true)
+	var st := {"room": room1, "interior": room1["interior"]}
+	var plain := Shelters.fire_c(a, st, 0.6)
+	a.entities.get_entity(fid)["hearth"] = true
+	var hearth := Shelters.fire_c(a, st, 0.6)
+	t.check(plain > 0.0 and absf(hearth - plain * float(c["hearth_boost"])) < 0.001,
+		"a fire on a shale hearth warms a closed room more (%s against %s, Q441)" % [Units.temp_diff(hearth), Units.temp_diff(plain)])
+	a.entities.remove(fid)
+	changed.reverse()
+	for ch in changed:
+		var p: Vector3i = ch[0]
+		if int(ch[1]) != VoxelDefs.SUBDIV:
+			w.set_block(p.x, p.y, p.z, int(ch[1]))
+
+
+## Q445: a pot lid closes a carried water jar or a placed storage jar and
+## seals it like pitch.
+static func _jar_lids(t, a: GameAuthority, site: Vector3i) -> void:
+	t._clear_inv()
+	t._stand(Vector3(site.x + 0.5, site.y + 1, site.z + 2.5))
+	a.give(1, "water_jar", 1)
+	a.give(1, "pot_lid", 2)
+	t._select("pot_lid")
+	t.check(RightClick.sends(a, 1, "pot_lid", {}), "a held lid with a water jar carried is sent as a right-click")
+	var res := a.request_place(1, "", {})
+	var jar = null
+	for pair in Inventory.stacks(a.inventory(1)):
+		if pair[1]["item"] == "water_jar":
+			jar = pair[1]
+	t.check(res.get("ok", false) and jar != null and bool(jar.get("sealed", false)) and jar.has("lid") and not Sealing.leaks(jar)
+		and a.count_item(1, "pot_lid") == 1, "a lid closes and seals the water jar you carry")
+	var e := {"type": "storage", "pos": Vector3(site.x + 0.5, site.y + 1, site.z + 1.5), "item": Quality.make_stack("storage_jar")}
+	var id := a.entities.add(e, true)
+	var open := Storage.spoil_mult(a.entities.get_entity(id))
+	t._select("pot_lid")
+	res = a.request_place(1, "", {"kind": "entity", "id": id})
+	var se := a.entities.get_entity(id)
+	t.check(res.get("ok", false) and bool(se["item"].get("sealed", false)) and Storage.spoil_mult(se) < open
+		and a.count_item(1, "pot_lid") == 0, "a lid on a placed storage jar seals it: food keeps longer (%.2f to %.2f)" % [open, Storage.spoil_mult(se)])
+	a.entities.remove(id)
+	t._clear_inv()

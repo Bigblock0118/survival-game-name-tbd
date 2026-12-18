@@ -135,10 +135,10 @@
 						"[b]A fine burnish.[/b] For a better finish, set the drying piece down and watch it: once it is leather-hard (firm, not yet pale), right-click it a few times with a {item:hammerstone}, a smooth river stone. Too soon and the stone smears the wet clay; too late and it only scratches. A finely burnished pot hardly seeps and fires a little better.",
 						"[b]2. Let it dry.[/b] Fresh greenware is dark and soft. It pales as it dries over a day or two of game time, carried or set down. Beside a burning fire it dries much faster, but drying it fast strains the clay. Damp clay bursts in the fire. Keep unfired pieces out of the rain and out of water: soaked, they slump back into a lump of {item:clay}.",
 						"[b]3. Pit-fire it.[/b] Right-click the dry pieces onto a bare fire pit (no wood laid on it yet), pack them round with cut grass if you have some, then lay tinder, kindling and wood over them and keep the fire going for a couple of game hours. Let it burn out and the pit cool before E lifts them out: taken out hot, they crack in the cold air.",
-						"[b]The heat.[/b] The fuel sets how hot the pit gets. Dry hardwood such as oak burns hottest of the woods; resinous spruce and willow burn cooler, and green or rotten wood far cooler. Fired too cool, pots come out soft: they thud when tapped, are weaker and seep more. {item:charcoal} burns hottest of all and fires them hard. Fired pots never break.",
+						"[b]The heat.[/b] The fuel sets how hot the pit gets. Any well-seasoned wood, spruce and pine included, gets the pit hot enough to fire pots hard; green, damp or rotten wood burns far cooler. Fired too cool, pots come out soft: they thud when tapped, are weaker and seep more. {item:charcoal} burns hottest of all and fires them hard. Fired pots never break.",
 						"[b]What can go wrong.[/b] The chance a piece cracks falls with good temper, a dry pot, smoothed seams, grass packing and a well-made pot. A cracked piece comes out as {item:potsherd|potsherds}: grind them in a {item:mortar_stone|mortar} into grog, the best temper of all.",
 						"[b]Fired pottery.[/b] A {item:clay_pot} boils food straight over the flames as well as on embers and never burns; boiled dry, only the food is lost. Low-fired clay seeps slowly unless burnished or sealed with pitch. A {item:clay_bowl} serves as a bowl, and a {item:storage_jar} set down is lidded storage that keeps food cool and raiders out.",
-						"[b]More pottery.[/b] {recipe:unfired_lamp}: a {item:clay_lamp} burns fat like the stone lamp and holds a little more. {recipe:unfired_lid}: a {item:pot_lid} set on a pot on the fire brings it to the boil sooner and boils away less water. {recipe:unfired_water_jar}: a {item:water_jar} carries water or ferments mead. {recipe:unfired_tube_hive}: a {item:clay_tube_hive} laid on the ground is a cool, dry home for bees. {recipe:unfired_whorl} and {recipe:unfired_loom_weight} are for spinning thread and weaving cloth, which come later."
+						"[b]More pottery.[/b] {recipe:unfired_lamp}: a {item:clay_lamp} burns fat like the stone lamp and holds a little more. {recipe:unfired_lid}: a {item:pot_lid} set on a pot on the fire brings it to the boil sooner and boils away less water. {recipe:unfired_water_jar}: a {item:water_jar} carries water or ferments mead. {recipe:unfired_tube_hive}: a {item:clay_tube_hive} laid on the ground is a cool, dry home for bees. A {item:pot_lid|pot lid} also closes a {item:water_jar} or a set-down {item:storage_jar}, sealing it like pitch: right-click the jar with the lid, or hold the lid with the water jar carried. Spindle whorls and loom weights wait for spinning and weaving."
 					]
 				},
 				{
@@ -882,8 +882,10 @@
 		"clay_tube_hive": "Pit-fire an {item:unfired_tube_hive}: see {entry:pottery|pottery}.",
 		"pot_lid": "Pit-fire an {item:unfired_lid}: see {entry:pottery|pottery}.",
 		"water_jar": "Pit-fire an {item:unfired_water_jar}: see {entry:pottery|pottery}.",
-		"spindle_whorl": "Pit-fire an {item:unfired_whorl}: see {entry:pottery|pottery}.",
-		"loom_weight": "Pit-fire an {item:unfired_loom_weight}: see {entry:pottery|pottery}.",
+		"spindle_whorl": "Pit-fire an {item:unfired_whorl}: see {entry:pottery|pottery}. Its clay recipe is held until spinning comes in.",
+		"loom_weight": "Pit-fire an {item:unfired_loom_weight}: see {entry:pottery|pottery}. Its clay recipe is held until weaving cloth comes in.",
+		"unfired_whorl": "Not made yet: held until spinning comes in (it is shaped from clay and pit-fired).",
+		"unfired_loom_weight": "Not made yet: held until weaving cloth comes in (it is shaped from clay and pit-fired).",
 		"malachite_powder": "Pound {item:malachite_grains} or {item:copper_ore} in a {item:mortar_stone} with a hammerstone.",
 		"shale_slab": "Break shale rock in place: it often splits off a flat slab along its beds. Lay slabs as paving; a fire laid on paving is a hearth that keeps its embers longer.",
 		"potsherd": "A pot that cracks in the firing comes out as potsherds: see {entry:pottery|pottery}.",

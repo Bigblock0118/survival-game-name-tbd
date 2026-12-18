@@ -455,7 +455,7 @@
 			"greenware": {"fires_into": "pot_lid", "dry_h": 10, "sherds": 1}, "parts": [{"role": "clay_body", "label": "Clay", "weight": 1.0, "default": "clay", "default_condition": "normal"}],
 			"look": {"shape": "lid", "color": [0.58, 0.58, 0.56]}},
 		"pot_lid": {"name": "Clay pot lid", "category": "part", "stage": "basic", "weight": 0.3, "stack": 1,
-			"pot_lid": {"_about": "Right-click onto a fire with a pot on it (Block, question 244): the pot heats heat_mult as long to the boil and boils away boil_off_mult as much water. E takes it off again before the pot.", "heat_mult": 0.7, "boil_off_mult": 0.3},
+			"pot_lid": {"_about": "Right-click onto a fire with a pot on it (Block, question 244): the pot heats heat_mult as long to the boil and boils away boil_off_mult as much water. E takes it off again before the pot. Right-clicked onto a placed storage jar, or with a water jar carried, it closes and seals that jar like pitch (closes; Block, question 445).", "heat_mult": 0.7, "boil_off_mult": 0.3, "closes": ["water_jar", "storage_jar"]},
 			"parts": [{"role": "clay_body", "label": "Fired clay", "weight": 1.0, "default": "clay", "default_condition": "normal"}],
 			"look": {"shape": "lid", "color": [0.72, 0.5, 0.36]}},
 		"unfired_water_jar": {"name": "Unfired water jar", "category": "part", "stage": "basic", "weight": 3.0, "stack": 1,

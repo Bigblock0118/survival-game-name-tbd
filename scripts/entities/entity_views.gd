@@ -1561,18 +1561,22 @@ func _storage_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standar
 	var r := float(md[0])
 	var h := float(md[1])
 	if PotModels.has_shape(str(Storage.cdef(item).get("shape", ""))):
-		# A clay storage jar: the turned jar with a bark lid tied over its mouth.
+		# A clay storage jar: the box jar with a bark or clay lid over its mouth.
 		mi.mesh = PotModels.mesh(str(Storage.cdef(item)["shape"]))
 		mat.albedo_color = item_color(e["item"])
 		var lid := MeshInstance3D.new()
-		var lm := CylinderMesh.new()
-		lm.top_radius = 0.1
-		lm.bottom_radius = 0.1
-		lm.height = 0.015
-		lm.radial_segments = 10
-		lid.mesh = lm
-		lid.position.y = 0.425
-		lid.material_override = _surf("bark.birch", Color(0.86, 0.84, 0.76), Color(0.85, 0.85, 0.85), 4.0)
+		if (e["item"] as Dictionary).has("lid"):   # closed with a clay lid (question 445)
+			lid.mesh = PotModels.mesh("lid")
+			lid.scale = Vector3(0.75, 0.75, 0.75)
+			lid.position.y = 0.42
+			var lc := item_color(e["item"]["lid"])
+			lid.material_override = _surf("detail.soft", lc, lc * 1.2, 4.0)
+		else:   # a square of bark tied over its mouth
+			var lm := BoxMesh.new()
+			lm.size = Vector3(0.18, 0.015, 0.18)
+			lid.mesh = lm
+			lid.position.y = 0.4275
+			lid.material_override = _surf("bark.birch", Color(0.86, 0.84, 0.76), Color(0.85, 0.85, 0.85), 4.0)
 		root.add_child(lid)
 		return _surf("detail.soft", mat.albedo_color, mat.albedo_color * 1.2, 4.0)
 	if bool(Storage.cdef(item).get("box", false)):

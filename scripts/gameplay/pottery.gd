@@ -159,11 +159,33 @@ static func dry_stack(st: Dictionary, hours: float, by_fire := false) -> bool:
 static func dry_carried(a: GameAuthority, hours: float) -> void:
 	for pid in a.players:
 		var changed := false
+		if slump_carried(a, pid):
+			changed = true
 		for pair in Inventory.stacks(a.inventory(pid)):
 			if dry_stack(pair[1], hours):
 				changed = true
 		if changed:
 			a.inventory_changed.emit(pid)
+
+
+## Greenware carried into water deep enough to soak you (carried_soak_m)
+## slumps back into its clay (Block, question 444). True when any did.
+static func slump_carried(a: GameAuthority, pid: int) -> bool:
+	if not a.players[pid].has("pos") or PlayerSurvival.water_depth(a, pid) < float(cfg().get("carried_soak_m", 1.0)):
+		return false
+	var inv := a.inventory(pid)
+	var clay := 0
+	for pair in Inventory.stacks(inv):
+		var st: Dictionary = pair[1]
+		if not is_greenware(str(st.get("item", ""))):
+			continue
+		clay += maxi(1, roundi(clay_of(str(st["item"])) * float(cfg().get("slump_clay", 1.0)) * int(st.get("count", 1))))
+		Inventory.remove(inv, str(pair[0]), int(st.get("count", 1)))
+	if clay == 0:
+		return false
+	Panning.give_or_drop(a, pid, "clay", clay, a.players[pid]["pos"])
+	a.feedback.emit(pid, "The water soaks through: the unfired clay you carried slumps back into lumps of clay.")
+	return true
 
 
 ## Greenware lying on the ground: faster beside a burning fire.
@@ -236,6 +258,60 @@ static func put_lid(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: St
 	a.entities.changed(id)
 	a.feedback.emit(pid, "You set the lid on the %s: it comes to the boil sooner and boils away less." % ItemDefs.item_name(e["pot"]["stack"]["item"]).to_lower())
 	return {"ok": true, "action": "lid", "id": id, "position": e["pos"]}
+
+
+## Jars a lid closes (Block, question 445): pot_lid "closes" on the lid item.
+static func closes(lid_item: String, jar_item: String) -> bool:
+	return jar_item in (lid_def(lid_item).get("closes", []) as Array)
+
+
+## The jar a lid right-clicked at `target` would close: a placed storage jar
+## aimed at ({"entity": e}), else the first unsealed jar carried ({"stack": st}).
+static func jar_for_lid(a: GameAuthority, pid: int, item_id: String, target: Dictionary) -> Dictionary:
+	if lid_def(item_id).get("closes", []).is_empty():
+		return {}
+	var kind := str(target.get("kind", ""))
+	if kind == "entity":
+		var e := a.entities.get_entity(int(target["id"]))
+		if e.get("type", "") == "storage" and e.has("item") and closes(item_id, str(e["item"].get("item", ""))) \
+				and not bool(e["item"].get("sealed", false)):
+			return {"entity": e}
+		return {}
+	if kind != "":
+		return {}
+	for pair in Inventory.stacks(a.inventory(pid)):
+		var st: Dictionary = pair[1]
+		if closes(item_id, str(st.get("item", ""))) and not bool(st.get("sealed", false)):
+			return {"stack": st}
+	return {}
+
+
+static func wants_close(a: GameAuthority, pid: int, item_id: String, target: Dictionary) -> bool:
+	return not jar_for_lid(a, pid, item_id, target).is_empty()
+
+
+## Close a jar with the held lid: it is sealed like pitch round the lid
+## (the jar stack keeps the lid under "lid"): water no longer seeps, and food
+## in a placed jar spoils at its sealed_mult (Block, question 445).
+static func close_jar(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
+	var got := jar_for_lid(a, pid, str(Inventory.get_slot(a.inventory(pid), addr)["item"]), target)
+	if got.is_empty():
+		return a._fail(pid, "No open jar here for the lid.")
+	var st: Dictionary
+	if got.has("entity"):
+		var e: Dictionary = got["entity"]
+		if not a._in_reach(pid, e["pos"]):
+			return a._fail(pid, "Too far away.")
+		st = e["item"]
+	else:
+		st = got["stack"]
+	st["lid"] = Inventory.remove(a.inventory(pid), addr, 1)
+	st["sealed"] = true
+	a.inventory_changed.emit(pid)
+	if got.has("entity"):
+		a.entities.changed(int(target["id"]))
+	a.feedback.emit(pid, "You press the lid onto the %s and seal it round: it keeps what's inside far longer." % ItemDefs.item_name(st["item"]).to_lower())
+	return {"ok": true, "action": "lid"}
 
 
 ## Multiplier a pot's lid puts on `key` ("heat_mult", "boil_off_mult").
