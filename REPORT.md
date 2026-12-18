@@ -161,6 +161,10 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
 
+## Also in this build: co-op emotes (first draft)
+
+Asked for by Block (2026-12-18), on `claude/project-thread-pw1qj8`: hold B for a wheel of eight gestures (wave, come here, yes, look there, cheer, stop, no, shrug); point and let go, or press its number. Other players see your body make the gesture and read what you do under your name ("waves"). Goes through the host like any other action; nothing is saved. Open questions 560-562 (key, which emotes, seeing your own).
+
 ## Also in this build: compost, manure, carried animals, wild goats and sheep (first draft)
 
 Block's answers to questions 128, 138, 139 and 333 (2026-12-18). A compost bin turns green waste into compost over game days; kept animals drop manure and leave the pen ground richer for tilling; manure and compost feed a plot more slowly-fading than ash. A live animal carried keeps its needs and struggles free after a few hours. Wild goats and wild sheep herd on the hills: their kids and lambs are caught by hand, kept ones that have bred give milk, and moulting sheep give raw wool, which stuffs clothing. Goat hide tans to leather and sheepskin to a warm tanned fleece for a cloak, foot wraps, mitts and a hat. Checks in `tests/smoke_husbandry_answers.gd`.

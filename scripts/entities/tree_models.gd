@@ -34,6 +34,7 @@ static func build(e: Dictionary) -> Dictionary:
 		"crown_tex": EntityViews.tex_data("foliage." + species),
 		"green": GREEN.get(species, Color(0.27, 0.38, 0.21)) as Color,
 		"local": {"trunks": [], "branches": [], "cones": [], "clusters": [], "cards": [], "sprays": []},
+		"wood": [],
 	}
 	# A deciduous crown carries minus its species code (season look, question 202).
 	var lp := SeasonLook.leaf_params(species)
@@ -82,6 +83,9 @@ static func seg(t: Dictionary, a: Vector3, b: Vector3, thick: float, trunk: bool
 	var local: Dictionary = t["local"]
 	var bark: Color = t["bark"]
 	var tx: Color = t["bark_tex"] if tex == null else tex
+	# Where the wood is, so leaf masses can be joined to it (twig_to).
+	if thick >= 0.02:
+		(t["wood"] as Array).append(b)
 	if trunk:
 		local["trunks"].append([Transform3D(basis, (a + b) * 0.5), bark, tx])
 	else:
@@ -220,6 +224,24 @@ static func shell(t: Dictionary, centre: Vector3, rad: Vector3, count: int, size
 		var sz := size * rng.randf_range(0.8, 1.2)
 		var shade := clampf(0.5 + 0.5 * y, 0.0, 1.0) * 0.7 + depth * 0.3
 		clump(t, c, Vector3(sz, sz * flat * rng.randf_range(0.85, 1.15), sz), rng.randf() * TAU, shade)
+		twig_to(t, c, sz)
+
+
+## A leaf mass is never left floating (asked for by Kyle): a twig runs to
+## it from the nearest wood already drawn, ending inside it. Uses no random
+## numbers, so every tree keeps the rest of its shape.
+static func twig_to(t: Dictionary, c: Vector3, sz: float) -> void:
+	var best := Vector3.INF
+	var best_d := INF
+	for w in t["wood"]:
+		var d := (w as Vector3).distance_squared_to(c)
+		if d < best_d:
+			best_d = d
+			best = w
+	if best_d == INF or sqrt(best_d) < sz * 0.6:
+		return
+	var end := c.lerp(best, sz * 0.35 / sqrt(best_d))
+	seg(t, best, end, clampf(float(t["r"]) * 0.12, 0.025, 0.06), false)
 
 
 static func flat_dir(yaw: float) -> Vector3:
@@ -397,7 +419,9 @@ static func _pine(t: Dictionary) -> void:
 	var first: int = (t["local"]["trunks"] as Array).size()
 	stem(t, line, r, r * 0.3, EntityViews.tex_data("bark.pine", 0, 0.8), 1.3)
 	if upper_tex != UNTEXTURED:
-		blend_bark(t, first, along(line, split).y, h * rng.randf_range(0.05, 0.08), upper_tex)
+		# The band's height from `split`, not a new random number, so every
+		# pine keeps the shape it had.
+		blend_bark(t, first, along(line, split).y, h * (0.05 + 0.03 * fposmod(split * 37.0, 1.0)), upper_tex)
 		t["branch_tex"] = upper_tex
 	if open:
 		_pine_open(t, line, top)

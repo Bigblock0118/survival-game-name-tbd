@@ -567,6 +567,16 @@ func _corners(corners: Array, c: Color) -> void:
 		_hl_mesh.surface_add_vertex(corners[e[1]])
 
 
+## An emote from the wheel (Emotes): the host checks it and shows it to the
+## others (NetSession.ACTIONS); here only the held item moves, in first person.
+func emote(id: String) -> void:
+	var res := authority.request_emote(player_id, id)
+	if not res.get("ok", false):
+		return
+	feedback.play_motion(Emotes.motion_of(id), Emotes.seconds(id))
+	acted.emit("request_emote", res, {})
+
+
 ## Right click: place one of the selected hotbar item, or lay craftable
 ## stock down as a workpiece.
 func _place() -> void:
