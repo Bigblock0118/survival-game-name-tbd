@@ -34,6 +34,7 @@ const CORNERS := [
 	Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(1, 1, 0), Vector3(0, 1, 0),
 ]
 const WATER_DROP := 0.12
+const WATER_DEEP := 6         # depth (blocks) past which water counts as deep
 const CS := 0.5   # cell size
 const AIR := 0
 const BEDROCK := 1
@@ -78,6 +79,33 @@ static func _layer(tex: PackedInt32Array, m: int, d: int, h: int) -> float:
 ## Append one quad to the given vertex, normal, colour and index arrays.
 ## uu carries the texture layer in UV.x; the shader derives texture
 ## coordinates from the world position, so 0.5 m cells line up with blocks.
+## Water depth and bank share at a top corner (padded x, z of the corner's
+## +x/+z column, padded y of the water surface block): the four columns
+## that meet there, each counted as water down from y (at most WATER_DEEP
+## blocks), or as bank.
+static func _water_corner(pad: PackedInt32Array, cx: int, y: int, cz: int) -> Vector2:
+	var depth := 0.0
+	var bank := 0.0
+	for o in 4:
+		var x := cx - 1 + (o & 1)
+		var z := cz - 1 + (o >> 1)
+		if x < 0 or z < 0 or x >= P or z >= P:
+			continue
+		var p := x + z * P + y * P2
+		if pad[p] != WATER:
+			bank += 0.25
+			continue
+		var n := 0
+		var yy := y
+		while yy >= 0 and pad[x + z * P + yy * P2] == WATER and n < WATER_DEEP:
+			n += 1
+			yy -= 1
+		if yy < 0:
+			n = WATER_DEEP   # deeper than this chunk shows
+		depth += float(n) * 0.25
+	return Vector2(depth, bank)
+
+
 static func _quad(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array, ii: PackedInt32Array,
 		corners: PackedVector3Array, normals: PackedVector3Array, origin: Vector3, s: float, d: int, col: Color, layer: float,
 		voff := 0.0) -> void:
@@ -542,6 +570,12 @@ static func build(snap: Dictionary) -> Dictionary:
 							continue
 						var base := wv.size()
 						_quad(wv, wn, wc, wu, wi, corners, normals, bpos, 1.0, d, water_col, 0.0)
+						if d == 2:
+							# Per corner: UV.x the water's depth (mean of the four
+							# columns around it, banks counting 0), UV.y how much of
+							# the bank meets it, for the shader's colour and foam.
+							for k in range(base, base + 4):
+								wu[k] = _water_corner(pad, x + int(round(wv[k].x - bpos.x)), y, z + int(round(wv[k].z - bpos.z)))
 						if top_open:
 							# Lower the water surface slightly below the bank.
 							for k in range(base, base + 4):
