@@ -35,7 +35,7 @@ const CLIENT_RATE_SLACK := 0.75   # see GameAuthority._rate_ok
 ## hear, for swings and scoops at a target).
 const ACTIONS := ["request_swing", "request_scoop", "request_place", "request_throw",
 	"request_craft_strike", "request_craft_weave", "request_map_stroke",
-	"request_map_touch", "request_eat", "request_drink"]
+	"request_map_touch", "request_eat", "request_drink", "request_emote"]
 
 var world: VoxelWorld
 var entities: EntityManager

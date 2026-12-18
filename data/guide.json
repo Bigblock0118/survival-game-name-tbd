@@ -889,6 +889,15 @@
 						"A player who leaves is kept as they were, and comes back as they left when they rejoin with the same name. Your own Esc doesn't pause the world online, but the host's Esc menu can pause it for everyone.",
 						"[b]Teaching.[/b] Practise a craft beside another player who is far more skilled at it and you learn faster: the bigger their lead, the more. They gain a little from teaching you too."
 					]
+				},
+				{
+					"id": "emotes",
+					"title": "Emotes",
+					"text": [
+						"Hold B and a wheel of gestures opens round the crosshair: wave, come here, yes, look there, cheer, stop, no and shrug. Move the mouse toward one and let go of B, or press its number. Letting go in the middle, right-clicking or Esc does nothing.",
+						"The others see your body make the gesture, and what you do written under your name while it lasts. In your own view only what you hold moves. Nodding and shaking your head show mostly to the others.",
+						"Emotes say what words can't across a valley: wave to be seen, point at game or a good stone, call someone over, warn them to stop."
+					]
 				}
 			]
 		}
