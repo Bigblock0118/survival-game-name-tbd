@@ -29,9 +29,14 @@ static func run(t) -> void:
 			if w.chunk_at(Vector3i(x >> 4, y >> 4, z >> 4)).modified:
 				continue
 			tried += 1
-			if w.gen.gen_block(x, y, z) != w.get_block_raw(x, y, z):
+			var gb := w.gen.gen_block(x, y, z)
+			var fb := w.get_block_raw(x, y, z)
+			# Game trails wear grass to dirt without marking the chunk edited.
+			var trail := (gb == VoxelDefs.GRASS and fb == VoxelDefs.DIRT) \
+				or (gb == BlockRegistry.id("grass_half") and fb == BlockRegistry.id("dirt_half"))
+			if gb != fb and not trail:
 				bad += 1
-	t.check(tried > 3000 and bad == 0, "the generator's gen_block matches the filled blocks (%d of %d differ)" % [bad, tried])
+	t.check(tried > 3000 and bad == 0, "the generator's gen_block matches the filled blocks, game trails aside (%d of %d differ)" % [bad, tried])
 
 	# Unload: far untouched columns go back to waiting; an edited one stays.
 	var keep := w.keep_m

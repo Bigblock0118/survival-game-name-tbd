@@ -37,7 +37,9 @@ static func feeds(world: VoxelWorld, b: Vector3i) -> bool:
 ## queue the ones water will flow into.
 static func note_edits(a: GameAuthority) -> void:
 	var due := a.clock.hours + float(GameData.survival_cfg("water")["fill_minutes"]) / 60.0
-	for b in a.world.take_edits():
+	var edits := a.world.take_edits()
+	Dams.note(a, edits)   # dams across running water (Block chose real pools)
+	for b in edits:
 		_consider(a, b, due)
 		_consider(a, b + Vector3i(0, -1, 0), due)
 		for d in SIDES:
