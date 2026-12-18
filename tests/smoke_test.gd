@@ -195,6 +195,7 @@ func _steps() -> Array:
 		["test_m41_bows", func() -> void: _test_m41_bows(_find_flat_site(300, 300))],
 		["test_m41_net_and_pit", func() -> void: _test_m41_net_and_pit(_find_flat_site(312, 288))],
 		["test_m41_clothes", func() -> void: _test_m41_clothes(_find_flat_site(330, 240))],
+		["smoke_rain_gear", func() -> void: load("res://tests/smoke_rain_gear.gd").run(self, _find_flat_site(330, 240))],
 		["test_m41_antler_and_more", func() -> void: _test_m41_antler_and_more(_find_flat_site(330, 240))],
 		["test_m41_camp_and_drive", func() -> void: _test_m41_camp_and_drive(_find_flat_site(330, 240))],
 		["test_m41_last_bits", func() -> void: _test_m41_last_bits()],
