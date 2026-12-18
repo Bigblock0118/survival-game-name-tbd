@@ -560,6 +560,8 @@ func _reset_network() -> void:
 	_ford_rx = PackedInt32Array()
 	_outcrops = PackedVector2Array()
 	world.springs = PackedVector3Array()
+	world.falls = {}
+	world.fall_spots = PackedVector3Array()
 	world.outcrops = PackedVector2Array()
 	_net_n = {}
 
@@ -759,6 +761,7 @@ func _basin(b: Vector2i) -> Dictionary:
 	var bas := Basins.layout(self, b)
 	_basins[b] = bas
 	for ch in bas["chans"]:
+		_note_falls(ch)
 		if ch.has("outflow"):
 			continue   # starts in its lake, not at a spring
 		var p0: Vector2 = (ch["pts"] as PackedVector2Array)[0]
@@ -766,6 +769,28 @@ func _basin(b: Vector2i) -> Dictionary:
 			world.springs.append(Vector3(p0.x + 0.5, float((ch["lev"] as PackedInt32Array)[0]) + 1.0, p0.y))
 			_streams.append(ch)
 	return bas
+
+
+## Channel ch's waterfalls into world.falls: the block columns across the
+## channel where the water drops, with their drop (Vector3(1, drop in
+## metres, -1: the river's own water), read like a dam's spill.
+func _note_falls(ch: Dictionary) -> void:
+	var pts: PackedVector2Array = ch["pts"]
+	var hw: float = ch["hw"]
+	for f in ch.get("falls", []):
+		var i: int = f[0]
+		var a := pts[i]
+		var b := pts[i + 1]
+		var mid := (a + b) * 0.5
+		var dir := (b - a).normalized()
+		var across := Vector2(-dir.y, dir.x)
+		world.fall_spots.append(Vector3(mid.x, float(f[1]), mid.y))
+		var k := -hw
+		while k <= hw:
+			for along in [-1.0, 0.0, 1.0]:
+				var p: Vector2 = mid + across * k + dir * along
+				world.falls[Vector2i(floori(p.x), floori(p.y))] = Vector3(1.0, float(f[1]), -1.0)
+			k += 0.5
 
 
 ## The basins whose channels can reach region r.

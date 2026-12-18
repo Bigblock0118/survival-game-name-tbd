@@ -43,6 +43,10 @@ const OUT_GAP := 0.6             # radians: no river radiates this close to a la
 const OUT_CUT := 22.0            # a lake spills over its ridge only where the saddle is at most this above it
 const SINK_LEVEL := 16           # a closed lake's level; each lake up its chain a block higher
 const CHAIN_MAX := 4             # up to this many blocks (longer chains run level at the top)
+const FALL_CHANCE := 0.25        # a basin river may get a waterfall (Block: easy to find, not too common)
+const FALL_MIN := 3              # a waterfall drops this many blocks or more
+const FALL_MAX := 6
+const FALL_RUN := 6              # points upstream of it whose banks must stand above the raised water
 const OUT_GRID := 40.0           # metres between the points an outflow's course is searched over
 const OUT_MARGIN := 520.0        # and how far round the two lakes it may swing
 const OUT_FREE := 8.0            # ground up to this above the water costs nothing extra to cut
@@ -469,7 +473,7 @@ static func in_first(p: Vector2, margin: float) -> bool:
 ## per point), "hw" (half width), "valley", "deep" (deepest, m), "mps",
 ## "rect" (its reach), "parent" (river index for a stream, else -1), "at"
 ## (the parent's point it joins at), "outflow" (only on a lake's outflow:
-## the basin it runs to)}. A ford: {"pos", "dir" (downstream),
+## the basin it runs to), "falls" ([point index, drop]: waterfalls)}. A ford: {"pos", "dir" (downstream),
 ## "hw", "lev", "key"}.
 static func layout(gen: WorldGenerator, b: Vector2i) -> Dictionary:
 	var s := gen.seed
@@ -555,7 +559,11 @@ static func _layout_generic(gen: WorldGenerator, bas: Dictionary) -> void:
 		var key := _key(b, i, 0)
 		var pts := _path(gen, [src, mouth], minf(70.0, (last - lk.z) * 0.1), key)
 		pts = _keep_in(pts, b, s)
-		var lev := _levels(gen, pts, int(lk.w), bas, RIVER_RISE)
+		# Some rivers come down off high ground over a waterfall.
+		var fall := 0
+		if WorldGenerator.hash3(key, SALT + 50, 3, s) < FALL_CHANCE:
+			fall = FALL_MIN + int(WorldGenerator.hash3(key, SALT + 51, 3, s) * (FALL_MAX - FALL_MIN + 1))
+		var lev := _levels(gen, pts, int(lk.w), bas, RIVER_RISE, fall)
 		var ri := _add(bas, RIVER, key, pts, lev, 4.5, 22.0, 2.5, -1, -1)
 		_add_streams(gen, bas, ri, 2 + int(WorldGenerator.hash3(b.x * 7 + i, SALT + 13, b.y, s) * 2.0))
 	_add_fords(bas)
@@ -667,8 +675,13 @@ static func _keep_in(pts: PackedVector2Array, b: Vector2i, s: int) -> PackedVect
 ## Water levels from the mouth (`mouth`) up to the spring: never below the
 ## basin's slope above its lake, and rising a block at most every `rise`
 ## metres while the ground beside it is at least 3 blocks higher, so the
-## water never runs uphill.
-static func _levels(gen: WorldGenerator, pts: PackedVector2Array, mouth: int, bas: Dictionary, rise: float) -> PackedInt32Array:
+## water never runs uphill. `fall` (blocks, 0 for none): one waterfall where
+## the river first comes down off ground high enough, in the middle of its
+## course, that its banks stand above the raised water for FALL_RUN points
+## upstream (natural ledges at the edge of the hills); the water drops
+## `fall` blocks at once there (`_add` lists it in "falls").
+static func _levels(gen: WorldGenerator, pts: PackedVector2Array, mouth: int, bas: Dictionary, rise: float,
+		fall := 0) -> PackedInt32Array:
 	var s := gen.seed
 	var n := gen._net_noises()
 	var rel: float = bas["rel"]
@@ -690,8 +703,22 @@ static func _levels(gen: WorldGenerator, pts: PackedVector2Array, mouth: int, ba
 		elif run >= rise and WorldGenerator.natural_height(p.x, p.y, n["large"], n["detail"], n["hills"], n["ridge"], t) - 3.0 > lv:
 			lv += 1
 			run = 0.0
+		if fall > 0 and i >= FALL_RUN and i < k - 1 - k / 5 and i > k / 5 and lv == lev[i + 1] \
+				and _banks_above(pts, i, lv + fall + 2, s, n):
+			lv += fall
+			run = 0.0
+			fall = 0
 		lev[i] = lv
 	return lev
+
+
+## Is the natural ground at least `top` at point i and FALL_RUN points upstream?
+static func _banks_above(pts: PackedVector2Array, i: int, top: int, s: int, n: Dictionary) -> bool:
+	for j in range(i, i - FALL_RUN - 1, -1):
+		var p := pts[j]
+		if WorldGenerator.natural_height(p.x, p.y, n["large"], n["detail"], n["hills"], n["ridge"], tilt_at(p.x, p.y, s)) < top:
+			return false
+	return true
 
 
 static func _add(bas: Dictionary, kind: int, key: int, pts: PackedVector2Array, lev: PackedInt32Array,
@@ -702,7 +729,11 @@ static func _add(bas: Dictionary, kind: int, key: int, pts: PackedVector2Array, 
 		lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.y))
 		hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.y))
 	var reach := valley + 4.0
-	var ch := {"kind": kind, "key": key, "pts": pts, "lev": lev, "hw": hw, "valley": valley, "deep": deep,
+	var falls: Array = []   # [point index, drop in blocks]: the water falls between that point and the next
+	for i in lev.size() - 1:
+		if lev[i] - lev[i + 1] >= FALL_MIN:
+			falls.append([i, lev[i] - lev[i + 1]])
+	var ch := {"falls": falls, "kind": kind, "key": key, "pts": pts, "lev": lev, "hw": hw, "valley": valley, "deep": deep,
 		"rect": Rect2(lo - Vector2(reach, reach), hi - lo + Vector2(reach, reach) * 2.0), "parent": parent, "at": at}
 	var list: Array = bas["chans"]
 	list.append(ch)

@@ -109,6 +109,12 @@ The order (planned by Claude in the "Build world generation phase 2" thread, eac
      Save VERSION 35 (generated worlds outside the first map change).
      Tests in `tests/smoke_basins.gd` (`_outflows`).
      Open: questions 640 to 642 (641 built as (b), to confirm).
+   - **Waterfalls, first draft, on `claude/worldgen-outflows` (asked for by Block, 2026-12-18: they generate naturally in some places, easy to find but not extremely common):** about one basin river in four (`Basins.FALL_CHANCE`) may get a waterfall, where it first comes down off ground high enough, away from its spring and mouth.
+     The water drops 3 to 6 blocks at once (`FALL_MIN`, `FALL_MAX`), only where the natural banks stand above the raised water for 6 points (48 m) upstream (`Basins._levels`, `_banks_above`), so falls sit at natural ledges at the edge of the hills; the seed gives about 0.8 a basin.
+     Each channel lists its falls (`"falls"`: point index, drop); `WorldGenerator._note_falls` puts the columns across the drop in `VoxelWorld.falls` (read by `spill_at` / `spill_info` like a dam's spill: white water in the water look, and the head of fall for an overshot wheel, on the river's own water) and one spot per fall in `VoxelWorld.fall_spots`.
+     A waterfall roars (`waterfall.wav` from `tools/audio/make_ambient.py`, `Ambience` bed "falls", `data/sound.json` "water" `falls_*`): full within 10 m and heard out to 110 m, caption "Waterfall", so a player can find one by ear.
+     Tests in `tests/smoke_basins.gd` (`_waterfalls`) and `tests/smoke_options_sound.gd`.
+     Not yet: no plunge pool dug below a fall, no spray or mist particles, falls only on basin rivers (none in the first map); questions 643 and 644.
    - **Co-op sync of dam pools, first draft, on `claude/worldgen-outflows`:** the pools behind dams (player dams and beaver ponds) and their spills are part of the shared state clients mirror (`NetSync` key "dams", checked every second, sent when changed; `Dams.mirror` gives the old pools' columns back to the generator's water, rebuilds the host's pools and spills, and tells the water look).
      Tests in `tests/smoke_dams.gd`.
    - **Next:** deltas and waterfalls, or freezing by lake size, if wanted.

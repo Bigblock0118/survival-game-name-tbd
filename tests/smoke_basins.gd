@@ -204,6 +204,7 @@ static func _outflows(t, seed: int) -> void:
 					if Basins.dist_to(av, sp) < 50.0:
 						clear = false
 	t.check(clear, "no stream rises on another lake's outflow")
+	_waterfalls(t, w)
 	# Water in it: a point halfway along stands at its level.
 	if wet_ch.is_empty():
 		t.check(false, "an outflow crosses the test map")
@@ -223,3 +224,62 @@ static func _outflows(t, seed: int) -> void:
 				wet += 1
 		t.check(tried >= 1 and wet == tried, "an outflow has water in it at its lake's level (%d of %d points)" % [wet, tried])
 	w.free()
+
+
+## Waterfalls (asked for by Block: easy to find, not extremely common): some
+## basin rivers drop a few blocks at once where they come down off high
+## ground, with banks above the water upstream; the drop is white water and
+## gives a waterwheel its head, like a dam's spill.
+static func _waterfalls(t, w: VoxelWorld) -> void:
+	var gen := w.gen
+	var falls: Array = []
+	var basins := 0
+	for bz in range(-3, 4):
+		for bx in range(-3, 4):
+			if bx == 0 and bz == 0:
+				continue
+			basins += 1
+			for ch in gen._basin(Vector2i(bx, bz))["chans"]:
+				for f in ch.get("falls", []):
+					falls.append([ch, f])
+	t.check(falls.size() >= basins / 4 and falls.size() <= basins * 2,
+		"some basin rivers have a waterfall: easy to find, not on every river (%d in %d basins)" % [falls.size(), basins])
+	var drops_ok := true
+	for e in falls:
+		var drop: int = e[1][1]
+		if drop < Basins.FALL_MIN or drop > Basins.FALL_MAX or int((e[0] as Dictionary)["kind"]) != Basins.RIVER:
+			drops_ok = false
+	t.check(drops_ok, "each waterfall drops %d to %d blocks, on a river" % [Basins.FALL_MIN, Basins.FALL_MAX])
+	# One in the test map: water above and below it, the drop between, banks
+	# above the raised water, white water and a waterwheel's head.
+	var seen := false
+	for e in falls:
+		var ch: Dictionary = e[0]
+		var i: int = e[1][0]
+		var drop: int = e[1][1]
+		var pts: PackedVector2Array = ch["pts"]
+		var lev: PackedInt32Array = ch["lev"]
+		var up := pts[i - 1]
+		var down := pts[i + 2]
+		if not (w.in_map_xz(floori(up.x), floori(up.y)) and w.in_map_xz(floori(down.x), floori(down.y))):
+			continue
+		for p in [up, down]:
+			gen.build_region(Vector2i(floori((p as Vector2).x / WorldGenerator.REGION), floori((p as Vector2).y / WorldGenerator.REGION)), true)
+		seen = true
+		var wu := w.water_surface(floori(up.x), floori(up.y))
+		var wd := w.water_surface(floori(down.x), floori(down.y))
+		t.check(wu == lev[i - 1] and wd == lev[i + 2] and wu - wd >= drop,
+			"a waterfall's river stands %d blocks higher above it than below (%d over %d)" % [drop, wu, wd])
+		var dir := (pts[i] - pts[i - 1]).normalized()
+		var across := Vector2(-dir.y, dir.x)
+		var bank := up + across * (float(ch["hw"]) + 6.0)
+		t.check(w.gen_height(floori(bank.x), floori(bank.y)) > wu, "and its banks above the fall stand over the water")
+		var mid := (pts[i] + pts[i + 1]) * 0.5
+		var sp := w.spill_info(floori(mid.x), floori(mid.y))
+		t.check(sp.y == float(drop) and w.spill_at(floori(mid.x), floori(mid.y)) > 0.0, "the waterfall is white water with a head of %d m" % drop)
+		var side := mid + across * (float(ch["hw"]) + 1.0)
+		var watts := WaterPower.wheel_power_w(w, floori(side.x), floori(side.y), "overshot", 1.0, 0.5)
+		t.check(watts > 0.0, "an overshot wheel beside a waterfall makes power from its drop (%.0f W)" % watts)
+		break
+	if not seen:
+		t.check(false, "a waterfall lies in the test map")

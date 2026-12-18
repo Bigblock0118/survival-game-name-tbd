@@ -11,6 +11,7 @@ from the repository root, then open the project in Godot (or run
 |---|---|---|
 | `wind.wav` | 16 s loop | low and high bands of shaped noise with slow periodic gusts and a faint whistle |
 | `stream.wav` | 10 s loop | band-passed noise plus a few hundred short rising sine "bubbles" |
+| `waterfall.wav` | 12 s loop | a steady roar: low rumble, broad rush and a bright spray hiss of shaped noise, each swelling slightly |
 | `pond.wav` | 12 s loop | low noise in slow swells (lapping) and a few soft plops |
 | `fire.wav` | 8 s loop | low brown-noise roar, a little hiss, clustered noise clicks (crackles) and soft pops |
 | `bird_trill.wav` | call | a descending trill of short frequency sweeps with a flourish (finch-like) |
