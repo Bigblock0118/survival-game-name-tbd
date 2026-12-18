@@ -22,7 +22,7 @@ var _tree_cache := {}            # tree id -> [shape signature, {part list: pack
 const TREE_PARTS := ["trunks", "branches", "cones", "clusters", "cards", "sprays"]
 const SCATTER_SHAPES := ["rod", "rock", "flake", "bundle", "sheet", "cord", "log", "box", "pile", "plant", "pot", "bowl", "jar"]
 const TILE := 64.0               # metres per drawing tile
-const TILE_BUDGET := 3           # tiles rebuilt per frame while streaming
+const TILE_BUDGET_US := 4000     # time a frame spends rebuilding tiles while streaming
 var _part_mesh := {}             # tree part or scatter shape -> shared Mesh
 ## Tile key (Vector2i) -> {"mmi": {part or shape: MultiMeshInstance3D}};
 ## only built tiles are here.
@@ -223,8 +223,12 @@ func _rebuild_tiles(all := false) -> void:
 			# A built tile out of range keeps its old look until freed.
 			_dirty_tiles.erase(k)
 	want.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _tile_dist(a, p) < _tile_dist(b, p))
-	var n := want.size() if all else mini(want.size(), TILE_BUDGET)
-	for i in n:
+	# Nearest first, until TILE_BUDGET_US has gone (always one): a fixed
+	# count of tiles held some frames 30-60 ms where tiles are full.
+	var t0 := Time.get_ticks_usec()
+	for i in want.size():
+		if not all and i > 0 and Time.get_ticks_usec() - t0 >= TILE_BUDGET_US:
+			break
 		_build_tile(want[i])
 		_dirty_tiles.erase(want[i])
 
@@ -591,6 +595,23 @@ func _tree_model_xf(e: Dictionary, mp: String) -> Transform3D:
 	if lean > 0.0:
 		tilt = Basis(Vector3.UP.cross(Vector3(cos(ld), 0, sin(ld))).normalized(), lean)
 	return Transform3D(tilt * Basis(Vector3.UP, yaw).scaled(Vector3(sc, sc, sc)), e["pos"])
+
+
+## Load every art-pack model the world draws (trees, plants, ground items)
+## now, behind the loading screen: loaded the first time one came near the
+## camera, each held that frame for 50-150 ms.
+static func prewarm_models() -> void:
+	for key in BlockTextures.model_keys():
+		var k := String(key)
+		if not (k.begins_with("tree.") or k.begins_with("plant.") or k.begins_with("item.")):
+			continue
+		var m := BlockTextures.model(k)
+		for list in [m.get("near", []), m.get("far", [])]:
+			for p in list:
+				if k.begins_with("tree."):
+					ModelMeshes.merged(str(p))
+				else:
+					ModelMeshes.mesh(str(p))
 
 
 func _model_mmi(path: String) -> MultiMeshInstance3D:

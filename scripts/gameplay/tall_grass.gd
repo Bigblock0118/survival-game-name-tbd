@@ -166,6 +166,31 @@ static func canopy_column(world: VoxelWorld, cc: Vector2i) -> PackedByteArray:
 	return cv
 
 
+## Region r was just made with these generated entities: add its trees to
+## the tree lookup (when it was made already) and forget the shade of the
+## columns their crowns can reach, instead of every column's and the whole
+## lookup (rebuilt from every generated tree, it held a frame for 70 ms).
+static func add_region_trees(world: VoxelWorld, r: Vector2i, list: Array) -> void:
+	if world.has_meta("grass_canopy_trees"):
+		var by_col: Dictionary = world.get_meta("grass_canopy_trees")
+		for e in list:
+			if str(e.get("type", "")) != "tree":
+				continue
+			var p: Vector3 = e["pos"]
+			var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
+			if not by_col.has(cc):
+				by_col[cc] = []
+			(by_col[cc] as Array).append(p)
+	if not world.has_meta("grass_canopy"):
+		return
+	var cache: Dictionary = world.get_meta("grass_canopy")
+	var per := WorldGenerator.REGION / VoxelDefs.CHUNK
+	var reach := int(ceil(float((cfg().get("shade", {}) as Dictionary).get("crown_m", 0.0)) / 16.0)) + 1
+	for cc in cache.keys():
+		if cc.x >= r.x * per - reach and cc.x < (r.x + 1) * per + reach and cc.y >= r.y * per - reach and cc.y < (r.y + 1) * per + reach:
+			cache.erase(cc)
+
+
 static func _trees_by_column(world: VoxelWorld) -> Dictionary:
 	if world.has_meta("grass_canopy_trees"):
 		return world.get_meta("grass_canopy_trees")

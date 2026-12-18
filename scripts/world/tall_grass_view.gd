@@ -14,10 +14,11 @@ extends Node3D
 ## chunk in that column is edited (ChunkData.version, compared every
 ## EDIT_CHECK_SECONDS rather than every frame). Columns with pulled
 ## stands redraw when the grass state changes, and every REGROW_SECONDS while
-## they grow back. A few columns are built per frame, nearest first.
+## they grow back. Columns are scanned a few rows a frame (SCAN_BUDGET_US),
+## nearest first.
 
 const RADIUS_CHUNKS := 3
-const COLUMNS_PER_FRAME := 2
+const SCAN_BUDGET_US := 3000   # time a frame spends finding stands
 const REGROW_SECONDS := 4.0
 const EDIT_CHECK_SECONDS := 0.5   # how often chunk edit versions are compared
 ## Subdued olive from docs/texture_style.md (about RGB 88, 102, 56), darker
@@ -35,6 +36,7 @@ var _cols := {}               # Vector2i chunk column -> {"nodes", "sig", "stand
 var _seen_grass := -1
 var _regrow_timer := 0.0
 var _edit_timer := 0.0
+var _job := {}                # column being scanned: {"cc", "z" (next row), "stands", "sig"}
 
 
 func setup(w: VoxelWorld, a: GameAuthority, follow: Node3D) -> void:
@@ -76,21 +78,31 @@ func _process(delta: float) -> void:
 	if check_edits:
 		_edit_timer = 0.0
 	var todo: Array = []
+	if not _job.is_empty() and not want.has(_job["cc"]):
+		_job = {}   # walked away from it
+	if not _job.is_empty():
+		todo.append([-1.0, _job["cc"], true])   # finish the column begun first
 	for cc in want:
+		if not _job.is_empty() and cc == _job["cc"]:
+			continue
 		var col: Dictionary = _cols.get(cc, {})
 		if col.is_empty() or (check_edits and int(col["sig"]) != _signature(cc)):
 			todo.append([Vector2(cc - center).length(), cc, true])
 		elif (grass_changed or regrow) and (col["growing"] or _has_cut(cc)):
 			todo.append([Vector2(cc - center).length(), cc, false])
 	todo.sort_custom(func(x, y): return x[0] < y[0])
-	var budget := COLUMNS_PER_FRAME
+	var t0 := Time.get_ticks_usec()
 	for t in todo:
 		var cc: Vector2i = t[1]
 		if t[2]:
-			if budget <= 0:
+			# Columns are scanned a few rows a frame, nearest first, one at a
+			# time (a whole column at once held a frame for about 15 ms).
+			if _job.is_empty():
+				_job = {"cc": cc, "z": 0, "stands": [], "sig": _signature(cc)}
+			elif _job["cc"] != cc:
 				continue
-			budget -= 1
-			_scan(cc)
+			if not _scan_rows(t0):
+				continue
 		_draw(cc)
 
 
@@ -109,18 +121,25 @@ func _has_cut(cc: Vector2i) -> bool:
 	return false
 
 
-## Find the stands in a chunk column: [x, top y, z, look hash, model, seeds,
-## fill ([size, dx, dz] from TallGrass.fill_at)] each.
-func _scan(cc: Vector2i) -> void:
-	var stands: Array = []
+## Find the stands in the chunk column being scanned (`_job`), a row of
+## blocks at a time until SCAN_BUDGET_US has passed since `t0`: [x, top y,
+## z, look hash, model, seeds, fill ([size, dx, dz] from TallGrass.fill_at)]
+## each. Returns true once the column is done (its stands kept for _draw).
+func _scan_rows(t0: int) -> bool:
+	var cc: Vector2i = _job["cc"]
+	var stands: Array = _job["stands"]
 	var x0 := cc.x * VoxelDefs.CHUNK
 	var z0 := cc.y * VoxelDefs.CHUNK
 	var ws := world.world_seed
-	for z in range(z0, z0 + VoxelDefs.CHUNK):
+	while int(_job["z"]) < VoxelDefs.CHUNK:
+		if Time.get_ticks_usec() - t0 >= SCAN_BUDGET_US:
+			return false
+		var z := z0 + int(_job["z"])
 		for x in range(x0, x0 + VoxelDefs.CHUNK):
 			var y := TallGrass.stand_y(world, x, z)
 			if y >= 0:
 				stands.append([x, TallGrass.stand_base(world, x, y, z), z, TallGrass.column_hash(ws, x, z), TallGrass.model_at(ws, x, z), TallGrass.seeds_at(ws, x, z), TallGrass.fill_at(ws, x, z)])
+		_job["z"] = int(_job["z"]) + 1
 	var col: Dictionary = _cols.get(cc, {})
 	if col.is_empty():
 		var nodes: Array = []
@@ -136,8 +155,10 @@ func _scan(cc: Vector2i) -> void:
 			nodes.append(node)
 		col = {"nodes": nodes}
 		_cols[cc] = col
-	col["sig"] = _signature(cc)
+	col["sig"] = _job["sig"]
 	col["stands"] = stands
+	_job = {}
+	return true
 
 
 func _draw(cc: Vector2i) -> void:

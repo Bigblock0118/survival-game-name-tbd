@@ -255,7 +255,10 @@ static func lay_generated(w: VoxelWorld, x: int, y: int, z: int, m: int) -> void
 	if c == null:
 		return
 	var was := c.modified
+	var quiet := w.quiet_edits
+	w.quiet_edits = true   # not a player's edit: no water, dam or regrowth checks
 	w.set_ground(x, y, z, m)
+	w.quiet_edits = quiet
 	c.modified = was
 
 
@@ -276,6 +279,17 @@ static func seed_some(a: GameAuthority, per_call: int) -> int:
 				break
 	if fresh.is_empty():
 		return 0
+	# The trails read the ground of their cells: fill those chunk columns
+	# (and a ring round them) on all threads first, not one by one.
+	var cols: Array = []
+	var per := int(ActiveArea.CELL) / VoxelDefs.CHUNK
+	for k in fresh:
+		var c: Vector2i = k
+		for cz in range(c.y * per - 1, (c.y + 1) * per + 1):
+			for cx in range(c.x * per - 1, (c.x + 1) * per + 1):
+				if a.world.in_map_column(cx, cz):
+					cols.append(Vector2i(cx, cz))
+	a.world.prefill(cols)
 	return seed_game_trails(a, fresh)
 
 

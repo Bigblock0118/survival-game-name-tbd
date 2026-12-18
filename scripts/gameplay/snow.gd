@@ -42,10 +42,14 @@ static func reset() -> void:
 
 
 ## The whole game hour of the last midsummer at or before `hours`.
+## Worked out from whole years after the first midsummer, not as `hours`
+## less the time since midsummer: that subtraction rounds either side of the
+## whole hour as the clock moves, and each flip started the series again
+## (about 2,000 steps, a 70 ms hitch every few frames while walking).
 static func anchor_hour(hours: float) -> int:
-	var yd := Calendar.year_days()
-	var back := fposmod(Calendar.day_of_year(hours) - float(Calendar.cfg()["longest_day"]), yd)
-	return floori(hours - back * 24.0)
+	var year_h := Calendar.year_days() * 24.0
+	var first := (float(Calendar.cfg()["longest_day"]) - float(Calendar.cfg()["start_day"])) * 24.0
+	return floori(first + floorf((hours - first) / year_h) * year_h)
 
 
 ## The series for one degree of latitude, run up to the hour after `hours`:

@@ -310,6 +310,7 @@ func _steps() -> Array:
 		["smoke_motions", func() -> void: load("res://tests/smoke_motions.gd").run(self)],
 		["smoke_review_fixes", func() -> void: load("res://tests/smoke_review_fixes.gd").run(self)],
 		["smoke_player_look", func() -> void: load("res://tests/smoke_player_look.gd").run(self)],
+		["smoke_hitches", func() -> void: load("res://tests/smoke_hitches.gd").run(self, _find_flat_site(420, 300))],
 	]
 
 

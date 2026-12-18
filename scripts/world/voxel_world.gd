@@ -75,6 +75,12 @@ var edit_log: Array[Vector3i] = []
 var growth_log: Array[Vector3i] = []   # the same edits, for grass creeping back (PlantSpread)
 ## Bumped on every block or cell edit: room checks (Shelters) cache on it.
 var edit_count := 0
+## True while natural ground changes are written (`Trails.lay_generated`:
+## worn trails, grass creeping back). They still remesh and reach co-op
+## clients, but aren't logged for water, dams or regrowth and leave
+## `edit_count` alone, so caches of what covers or walls a spot (snow cover,
+## shelters, cellars) aren't thrown away for a change of soil.
+var quiet_edits := false
 ## Game hour the ice is read at (Ice.refresh); -1 turns ice off (tests, a
 ## fixed climate). Frozen water cells then block movement (Ice.holds).
 var ice_hours := -1.0
@@ -141,7 +147,7 @@ func generate(p_seed: int, threaded := true, near: Array = []) -> void:
 func regenerate_columns(cols: Array) -> void:
 	for col in cols:
 		_reset_column(col)
-		_fill(col.x, col.y)
+	prefill(cols)   # on all worker threads (one at a time here held a frame)
 	for col in cols:
 		for cy in size_chunks.y:
 			for d in [Vector3i.ZERO, Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
@@ -608,8 +614,7 @@ func _build_region(r: Vector2i, threaded: bool) -> void:
 func _after_region(r: Vector2i, list: Array, sliced := false) -> void:
 	_region_queue.erase(r)
 	gen._update_stats()
-	remove_meta("grass_canopy")   # TallGrass shade, rebuilt with the new trees
-	remove_meta("grass_canopy_trees")
+	TallGrass.add_region_trees(self, r, list)   # shade from the new trees
 	# Columns of this region already filled (they were in a neighbour's ring)
 	# are filled again, now with the region's boulders and camp pieces.
 	var per := WorldGenerator.REGION / VoxelDefs.CHUNK
@@ -942,14 +947,15 @@ func get_block_data(b: Vector3i, name: String, cell := -1) -> Array:
 
 
 func _mark_edit(c: ChunkData, bx: int, by: int, bz: int) -> void:
-	if log_edits:
+	if log_edits and not quiet_edits:
 		edit_log.append(Vector3i(bx, by, bz))
 		growth_log.append(Vector3i(bx, by, bz))
 	if net_track:
 		net_dirty[c.coord] = true
 	c.modified = true
 	c.version += 1
-	edit_count += 1
+	if not quiet_edits:
+		edit_count += 1
 	_dirty[c.coord] = true
 	var lx := bx & 15
 	var ly := by & 15
@@ -987,6 +993,12 @@ func ground_height_at(x: float, z: float, from_y: float) -> float:
 	var mz := floori(z * 2.0)
 	var my := floori(from_y * 2.0)
 	while my >= 0:
+		# A filled chunk of nothing but air is passed whole (animal spawns
+		# start at the top of the world: 250 cells of sky, cell by cell).
+		var c := _chunk_raw(Vector3i(mx >> 5, my >> 5, mz >> 5))
+		if c != null and not c.pending and c.is_all_air():
+			my = (my >> 5) * 32 - 1
+			continue
 		if _solid[get_micro(mx, my, mz)] == 1:
 			return (my + 1) * 0.5
 		my -= 1
