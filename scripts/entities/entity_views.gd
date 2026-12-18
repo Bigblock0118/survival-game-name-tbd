@@ -1593,6 +1593,12 @@ func _storage_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standar
 	if Storage.is_pit(e) or String(e["item"]["item"]) == "bark_box":
 		return _store_mesh(e, root, mi, mat)
 	var item: String = e["item"]["item"]
+	if Storage.rack_of(e) != "":
+		# Clothes and tool racks: a pole frame with what is stored on it (RackModels).
+		root.rotation.y = float(e.get("yaw", 0.0))
+		root.add_child(RackModels.build(e))
+		mi.mesh = null
+		return null
 	if item == "raised_cache":
 		return _raised_cache_mesh(e, root, mi, mat)
 	if Haulers.is_hauler(e):
