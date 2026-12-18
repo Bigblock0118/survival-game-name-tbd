@@ -84,11 +84,22 @@ static func load_game(path: String, world: VoxelWorld, entities: EntityManager,
 	return r
 
 
+## Why a save from `version` can't load, for the player (code review,
+## 2026-12-18): while the game is in development a save loads only in a
+## build with the same VERSION, and many updates change it (question 734).
+static func version_error(version: int) -> String:
+	if version > VERSION:
+		return "This save is from a newer build of the game (save version %d, this build reads %d): update the game to load it." % [version, VERSION]
+	return "This save is from an older build of the game (save version %d, this build reads %d). While the game is in development, an update that changes the world or the save format can't load older saves: start a new game." % [version, VERSION]
+
+
 ## Load a snapshot (a save file's contents, or what a co-op host sent).
 static func apply_snapshot(data, world: VoxelWorld, entities: EntityManager,
 		authority: GameAuthority, clock: GameClock) -> Dictionary:
-	if typeof(data) != TYPE_DICTIONARY or int(data.get("version", 0)) != VERSION:
-		return {"ok": false, "error": "Save is from an incompatible version."}
+	if typeof(data) != TYPE_DICTIONARY:
+		return {"ok": false, "error": "The save file is damaged."}
+	if int(data.get("version", 0)) != VERSION:
+		return {"ok": false, "error": version_error(int(data.get("version", 0)))}
 	var saved: Dictionary = data["chunks"]
 	# The map's span (world generation phase 2): the save's, before the world
 	# is made again from its seed.

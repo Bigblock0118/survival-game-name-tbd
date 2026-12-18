@@ -412,6 +412,10 @@ func _h_welcome(pid: int, size: int, data: PackedByteArray) -> void:
 		return
 	local_pid = pid
 	Climate.set_weather_override(str((snap as Dictionary).get("weather", "")))
+	var hv := int((snap as Dictionary).get("version", 0))
+	if hv != SaveSystem.VERSION:
+		_drop("The host runs a different build of the game (save version %d, yours %d): both need the same build to play together." % [hv, SaveSystem.VERSION])
+		return
 	var r := SaveSystem.apply_snapshot(snap, world, entities, authority, clock)
 	if not r["ok"]:
 		_drop(str(r["error"]))

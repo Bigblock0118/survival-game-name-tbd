@@ -16,3 +16,24 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Workpieces, traps and placed storage record who set them as `by`; kept animals keep their `owner`; things from before have none, and nobody is told about them.
   `Ownership.tell_owner` sends the owner a message naming who did what ("Kyle emptied your snare: hare."), or keeps it in their player dict as `news` (at most `NEWS_MAX`, saved with `away`) while they are away; `GameAuthority.tick` hands it over once they are back (`Ownership.deliver`).
   Taking from storage is told per move (`Storage.peek_take` before the move, `Storage.touched` after); putting things in tells nobody.
+
+## What runs only on the host
+
+Written after the second code review (asked for by Block, 2026-12-18).
+The host's `GameAuthority` is the only thing that simulates; a client's `ReplicaAuthority.tick` only clears its edit lists, and its `cure_now` and `survive_now` do nothing.
+Everything below runs on the host and reaches clients only through `NetSync`:
+
+- Every frame (`GameAuthority.tick`): animals (`Animals.step_all`, with `AnimalSenses`, `AnimalGroups`, `Predators`, `Husbandry`), population (`Animals.keep_population`, every `check_s`), curing cells (`Gathering.cure_some`), game trails (`Trails.seed_some`), regions built and unloaded (`VoxelWorld.ensure_regions_near`, `queue_regions_near`, `step_regions`, `unload_far`), water flow (`WaterFlow`), dams (`Dams`), warned roofs falling (`Mining.step`), floating items (`FloatingItems`), live maps (`Maps.step_live`), slumping waves (`Settling`), lake ice (`Ice.refresh`), owner news (`Ownership.deliver`).
+- Every game minute (`PlayerSurvival.step_all`): survival meters, weather on players, wet clothes, gear wear, shelters, the journal, fires (`Fires.step_all`, which steps wild fire spread, `FireSpread`), hot stones and everything cooking or boiling on a fire.
+- Every cure pass (`GameAuthority._cure_pass`, every `CURE_INTERVAL`): plant growth and spread (`PlantSpread`), curing, souring and fermenting, sap, weirs, embers burning out, carried animals' needs, trail fading.
+- The clock, the weather and the climate (`Climate`, `Weather`, `Wind`) are read from the host's state (`NetSync.shared_state()`: `climate`, `weather`), so every player sees the same rain and season.
+
+## Checklist for a new system (co-op)
+
+- Every change goes through a `request_*` on `GameAuthority` (or a helper it forwards to); the client never edits the world, an entity or an inventory itself.
+- A new `request_*`, or a debug call the F6 panel makes, gets its entry in `ReplicaAuthority.FORWARDED` (argument types after the player id) and an override in `ReplicaAuthority` if the client should show something at once; the smoke test fails if a `request_*` is missing from `FORWARDED`.
+- Anything that changes over time is stepped from the host's tick, survival step or cure pass above, from game time (`clock.hours`), never from the frame clock or `Time`, so a client that joins late sees the same thing.
+- State clients must see lives in entities, chunks, the player dict, or `NetSync.shared_state()`; a new kind of shared authority state gets its key there.
+- UI and player code read the local player as `main.local_pid` or a panel's `pid`, never a literal `1`.
+- Things players own record who set them (`by`) and tell the owner through `Ownership.tell_owner` when someone else takes or kills them (question 530).
+- Test it with a client: at least a smoke check that the call is forwarded, and, for anything a client sees change over time, a check through `NetSync` (see `_test_coop` in `tests/smoke_test.gd` and `tests/smoke_coop_workpieces.gd`).

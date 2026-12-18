@@ -1,8 +1,8 @@
 extends RefCounted
-## Smoke checks for the shared "what is near" lookups (code review, asked for
-## by Block, 2026-12-18; docs/design/near-checks.md): EntityManager.near()
-## reaches any radius, and the Fires helpers every system uses to ask about
-## a fire nearby. Own file so parallel branches don't collide in
+## Smoke checks for the second code review (asked for by Block, 2026-12-18):
+## the shared "what is near" lookups (docs/design/near-checks.md):
+## EntityManager.near() reaches any radius, and the Fires helpers every
+## system uses to ask about a fire nearby; the save version message. Own file so parallel branches don't collide in
 ## smoke_test.gd; run from there with `t` = the smoke test.
 
 
@@ -67,3 +67,12 @@ static func run(t) -> void:
 	t.check(int(got_prey.get("id", -1)) == did, "a wolf senses a deer %.0f m away (inside its %.0f m sense)" % [far, float(c.get("sense_m", 45.0))])
 	a.entities.remove(did)
 	a.entities.remove(wid)
+
+	# A save from another build says which build made it and what to do.
+	var old := SaveSystem.version_error(SaveSystem.VERSION - 1)
+	var newer := SaveSystem.version_error(SaveSystem.VERSION + 1)
+	t.check(old.contains(str(SaveSystem.VERSION - 1)) and old.contains("older") and old.contains("new game"),
+		"an older save's message names its version and says to start a new game")
+	t.check(newer.contains("newer") and newer.contains("update"), "a newer save's message says to update the game")
+	var r := SaveSystem.apply_snapshot({"version": SaveSystem.VERSION - 1}, a.world, a.entities, a, a.clock)
+	t.check(not bool(r["ok"]) and str(r["error"]) == old, "loading an older save is refused with that message")
