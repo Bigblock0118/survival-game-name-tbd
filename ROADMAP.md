@@ -1635,7 +1635,7 @@ Raised by the Vintage Story and TerraFirmaCraft comparison (2026-12-18):
 420. **Milk keeping:** milk (question 333) is a drink that never goes off in its container. Options: (a) it sours over a day or two into soured milk, then curds and cheese as a way to keep it; (b) it keeps as it is until cheese comes with pottery; (c) leave it. Recommended: (a). Open (raised while building question 333, 2026-12-18).
 421. **Catching grown goats and sheep:** answered by Block (2026-12-18): **(a), grown ones can be driven** with drive fences into a pit or a hurdle pen and kept, besides catching kids and lambs. Not built yet (needs code).
 422. **Compost in winter:** answered by Block (2026-12-18): **(c), the bigger the heap, the less the cold slows it** (a big heap stays warm inside). Built now: every heap rots at a third of the pace below 5 °C; the size rule is not built yet (needs code).
-423. **Rich pen ground:** dung in the ground under a pen never fades until it is tilled. Options: (a) it fades slowly, like fertilizer on a plot; (b) it stays until tilled, as now; (c) it also makes grass there grow back faster. Recommended: (a). Open.
+423. **Rich pen ground:** answered by Block (2026-12-18): **(c), it stays until tilled, and grass on it grows back faster.** Built now: dung stays until tilled; the faster grass regrowth is not built yet (needs code).
 
 Raised by patchier tall grass (2026-12-18):
 
