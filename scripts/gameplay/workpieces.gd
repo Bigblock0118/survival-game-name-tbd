@@ -259,6 +259,28 @@ static func coil(a: GameAuthority, pid: int, id: int, e: Dictionary, cell: int, 
 	return out
 
 
+## A recipe's `tool_bonus` ({form, action, name, mult}): a named quality
+## bonus when every stage worked with `action` was done with a tool of that
+## `form` (posts, beams and planks dressed with the adze; Block, question 187).
+static func _note_tool_form(r: Dictionary, sg: Dictionary, tool_id: String, e: Dictionary) -> void:
+	var tb: Dictionary = r.get("tool_bonus", {})
+	if tb.is_empty() or str(sg.get("tool", "")) != str(tb.get("action", "")):
+		return
+	if ToolDefs.form_of(tool_id) == str(tb.get("form", "")):
+		e["tool_form_n"] = int(e.get("tool_form_n", 0)) + 1
+	else:
+		e["tool_form_miss"] = true
+
+
+static func _apply_tool_bonus(r: Dictionary, e: Dictionary) -> void:
+	var tb: Dictionary = r.get("tool_bonus", {})
+	if tb.is_empty() or int(e.get("tool_form_n", 0)) == 0 or bool(e.get("tool_form_miss", false)):
+		return
+	var bs: Array = e.get("bonuses", [])
+	bs.append([str(tb.get("name", "Well dressed")), float(tb.get("mult", 1.0))])
+	e["bonuses"] = bs
+
+
 ## Too many mistakes: the piece is gone, but knapping leaves salvage.
 static func _ruin(a: GameAuthority, pid: int, id: int, e: Dictionary, kind: String, out: Dictionary) -> void:
 	var salvage := Crafting.salvage_stacks(e)
@@ -341,6 +363,7 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 		var fl: Array = e.get("flags", [])
 		fl.append(str(sg["flag"]))   # carried onto the finished stack (stuffed with grass)
 		e["flags"] = fl
+	_note_tool_form(r, sg, ht[0], e)
 	var ss := Crafting.stages(r)
 	if int(e.get("stage", 0)) + 1 >= ss.size():
 		return _finish(a, pid, id, e, ht, out)
@@ -457,7 +480,7 @@ static func optional_unmet(a: GameAuthority, pid: int, sg: Dictionary) -> String
 	if need == "":
 		return ""
 	for pair in Inventory.stacks(a.inventory(pid)):
-		if ToolDefs.tool_data(pair[1]["item"]).has(need):
+		if Crafting.tool_ok(sg, str(pair[1]["item"])):
 			return ""
 	return Crafting.tool_word(sg).trim_prefix("a ").trim_prefix("an ")
 
@@ -536,6 +559,7 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Arra
 			return a._fail(pid, "You need %s to finish it." % miss)
 		for k in ex:
 			extras[k] = Inventory.take_item(a.inventory(pid), k, int(ex[k]))
+	_apply_tool_bonus(r, e)
 	var kind := Skills.kind_of(r)
 	var st := Crafting.output_stack(e, extras, ht[0], ht[1], a.craft_mods(pid), a.skill_level(pid, kind))
 	if bool(e.get("sealed", false)):

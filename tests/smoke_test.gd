@@ -238,6 +238,8 @@ func _steps() -> Array:
 		["smoke_m5_mullein", func() -> void: load("res://tests/smoke_m5_mullein.gd").run(self)],
 		["smoke_remedies", func() -> void: load("res://tests/smoke_remedies.gd").run(self)],
 		["smoke_m5_roof_corners", func() -> void: load("res://tests/smoke_m5_roof_corners.gd").run(self, _find_flat_site(200, 420))],
+		["smoke_roof_layers", func() -> void: load("res://tests/smoke_roof_layers.gd").run(self, _find_flat_site(200, 420))],
+		["smoke_woodwork_answers", func() -> void: load("res://tests/smoke_woodwork_answers.gd").run(self, _find_flat_site(300, 420))],
 		["smoke_farming_art", func() -> void: load("res://tests/smoke_farming_art.gd").run(self)],
 		["smoke_fire_art", func() -> void: load("res://tests/smoke_fire_art.gd").run(self)],
 		["smoke_tree_pack", func() -> void: load("res://tests/smoke_tree_pack.gd").run(self)],
@@ -1126,8 +1128,12 @@ func _test_stone() -> void:
 	var x := int(WorldGenerator.OUTCROP_CENTER.x)
 	var z := int(WorldGenerator.OUTCROP_CENTER.y)
 	var y := world.surface_block_y(x, z)
-	var m := world.get_block(x, y, z)
+	var m := world.ground_block(x, y, z)
 	check(m == VoxelDefs.LIMESTONE or m == VoxelDefs.CHERT, "outcrop centre is bare limestone/chert (%s)" % VoxelDefs.material_name(m))
+	# Bare rock can end on a half block (question 192): these checks want a
+	# whole block's top cell.
+	if world.is_half_block(x, y, z):
+		world.set_block(x, y, z, m)
 	_stand(Vector3(x + 1.5, y + 1, z + 0.5))
 	var r := _swing(ToolDefs.HAND, _top_target(Vector3i(x, y, z)))
 	check(not r.get("ok", true), "hands cannot break stone")
