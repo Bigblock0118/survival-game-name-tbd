@@ -30,14 +30,28 @@ static func run(t) -> void:
 	var hv: PackedInt32Array = tb["half_variant"]
 	var gh := BlockRegistry.id("grass_half")
 	t.check(gh > 0 and gh < BlockRegistry.IDENTITY_MAX and hb[gh] == VoxelDefs.GRASS and hv[VoxelDefs.GRASS] == gh
-		and hv[VoxelDefs.DIRT] == BlockRegistry.id("dirt_half") and hv[VoxelDefs.GRANITE] == 0,
-		"half blocks of grass, dirt, sand, gravel, clay and packed earth sit in the identity palette (grass_half = %d)" % gh)
+		and hv[VoxelDefs.DIRT] == BlockRegistry.id("dirt_half") and hv[VoxelDefs.GRANITE] == BlockRegistry.id("granite_half")
+		and hv[VoxelDefs.WATER] == 0,
+		"half blocks of ground and rock sit in the identity palette (grass_half = %d)" % gh)
+	var bh: PackedInt32Array = tb["bed_half_variant"]
+	var ht: PackedInt32Array = tb["half_top"]
+	var last := 0
+	for n in ["granite_half", "limestone_half", "chert_half", "sandstone_half", "shale_half", "copper_ore_half", "sand_bed_half", "gravel_bed_half", "clay_bed_half"]:
+		last = maxi(last, BlockRegistry.id(n))
+	t.check(last > 0 and last < BlockRegistry.IDENTITY_MAX and hv[VoxelDefs.SAND] == BlockRegistry.id("sand_half")
+		and bh[VoxelDefs.SAND] == BlockRegistry.id("sand_bed_half") and ht[bh[VoxelDefs.SAND]] == VoxelDefs.WATER and ht[gh] == VoxelDefs.AIR,
+		"rock and water-bed half blocks are in the identity palette too, bed halves topped with water (question 192)")
 
-	# The generator leaves plenty of half-height tops on dry soil and none on
-	# rock or under water, at no extra memory: half blocks are single bytes.
+	# The generator leaves plenty of half-height tops on dry soil, bare rock and
+	# water beds (question 192), at no extra memory: half blocks are single bytes.
 	var halves := 0
 	var tops := 0
 	var wet_half := 0
+	var dry_bed := 0
+	var rock_half := 0
+	var rock_halves := []
+	for n in ["granite_half", "limestone_half", "chert_half", "sandstone_half", "shale_half", "copper_ore_half"]:
+		rock_halves.append(BlockRegistry.id(n))
 	var micro_in_gen := 0
 	for z in range(512, 1024, 4):
 		for x in range(512, 1024, 4):
@@ -47,6 +61,10 @@ static func run(t) -> void:
 				halves += 1
 				if w.get_block(x, y + 1, z) == VoxelDefs.WATER:
 					wet_half += 1
+					if w.get_micro(x * 2, y * 2 + 1, z * 2) != VoxelDefs.WATER:
+						dry_bed += 1
+				elif rock_halves.has(w.get_block_raw(x, y, z)):
+					rock_half += 1
 	for cz in range(32, 64):
 		for cx in range(32, 64):
 			for cy in w.size_chunks.y:
@@ -56,7 +74,8 @@ static func run(t) -> void:
 	var share := float(halves) / maxf(1.0, float(tops))
 	t.report["half_block_share"] = share
 	t.check(share > 0.2 and share < 0.7, "about half the dry ground tops out on a half block (%.0f%%)" % (share * 100.0))
-	t.check(wet_half == 0, "no half block lies under water (%d)" % wet_half)
+	t.check(wet_half > 0 and dry_bed == 0, "river, stream and pond beds step in half metres too, water filling the upper half (%d, %d dry)" % [wet_half, dry_bed])
+	t.check(rock_half > 0, "bare rock tops out on half blocks too (%d)" % rock_half)
 	t.check(micro_in_gen == 0, "generated half blocks cost no cell storage (%d subdivided blocks in untouched chunks)" % micro_in_gen)
 
 	var s := _half_site(w)
@@ -150,15 +169,20 @@ static func run(t) -> void:
 		"the other cells stay as they were (grass below, air above)")
 	w.set_block(s.x, s.y, s.z, gh)
 
-	# Tilling a half block heaps it into a whole tilled block (a raised bed).
+	# Tilling a half block is refused until it is levelled (Block, question 190).
 	var b := s
+	t.check(Farming.wants(a, "digging_stick_refined", {"kind": "voxel", "micro": Vector3i(b.x * 2, b.y * 2 + 1, b.z * 2), "normal": Vector3i(0, 1, 0)}),
+		"a tilling tool aimed at a half block still goes to farming (to hear why not)")
+	var r0 := Farming.till(a, 1, "digging_stick_refined", b)
+	t.check(not r0.get("ok", true) and w.get_block_raw(b.x, b.y, b.z) == gh, "tilling half-height grass is refused until it is levelled")
+	w.set_block(b.x, b.y, b.z, VoxelDefs.GRASS)
 	var strokes := 0
 	while w.get_block(b.x, b.y, b.z) != Farming.tilled_id() and strokes < 30:
 		var r := Farming.till(a, 1, "digging_stick_refined", b)
 		strokes += 1
 		if not r.get("ok", false):
 			break
-	t.check(w.get_block(b.x, b.y, b.z) == Farming.tilled_id(), "tilling half-height grass makes a whole tilled block (%d strokes)" % strokes)
+	t.check(w.get_block(b.x, b.y, b.z) == Farming.tilled_id(), "once levelled to a whole block it tills (%d strokes)" % strokes)
 	w.set_block(b.x, b.y, b.z, gh)
 
 	# A save keeps an edited half block by name.

@@ -90,6 +90,7 @@ var _dirty := {}
 var _solid := PackedByteArray()          # BlockRegistry solid table (refreshed by generate)
 var _shape := PackedInt32Array()         # BlockRegistry shape index per state (0 = not a shape)
 var _half := PackedInt32Array()          # BlockRegistry half_base: half-height ground state -> its full block (0 = none)
+var _half_top := PackedInt32Array()      # BlockRegistry half_top: what fills a half block's upper half (air, or water on a bed)
 var _uniform := {}                       # block state -> shared PackedByteArray for uniform chunks
 
 
@@ -302,6 +303,7 @@ func refresh_tables() -> void:
 	_solid = VoxelDefs.solid_table()
 	_shape = BlockRegistry.tables()["shape"]
 	_half = BlockRegistry.tables()["half_base"]
+	_half_top = BlockRegistry.tables()["half_top"]
 
 
 ## A chunk the generator just wrote: identity palette, no data, and a uniform
@@ -740,7 +742,7 @@ func get_micro(mx: int, my: int, mz: int) -> int:
 	if b != VoxelDefs.SUBDIV:
 		var s: int = b if b < c.identity else c.palette[b]
 		if _half[s] != 0:
-			return _half[s] if (my & 1) == 0 else VoxelDefs.AIR
+			return _half[s] if (my & 1) == 0 else _half_top[s]
 		return s
 	b = (c.micro[bi] as PackedByteArray)[(mx & 1) + (mz & 1) * 2 + (my & 1) * 4]
 	return b if b < c.identity else c.palette[b]
@@ -1038,6 +1040,7 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	snap["side_as"] = t["side_as"]
 	snap["shape"] = t["shape"]
 	snap["half_base"] = t["half_base"]
+	snap["half_top"] = t["half_top"]
 	snap["box_first"] = t["box_first"]
 	snap["box_count"] = t["box_count"]
 	snap["boxes"] = t["boxes"]
