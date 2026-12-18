@@ -247,12 +247,14 @@ static func seed_some(a: GameAuthority, per_call: int, spread := false) -> int:
 				break
 	if fresh.is_empty():
 		return 0
+	if spread and not a.world.prefill_poll():
+		return 0   # the last batch is still being filled
 	# The trails read the ground of the columns they cross: fill those on all
 	# threads first, not one by one on this one. Each look ahead follows the
 	# trails until they reach a column not filled yet; when `spread` (the
-	# authority's tick) one such batch is filled a frame, one column per
-	# worker thread (about 10 ms), and the cells are laid once a look ahead
-	# needs nothing more.
+	# authority's tick) one such batch, a column per worker thread, is filled
+	# in the background between frames, and the cells are laid once a look
+	# ahead needs nothing more.
 	var only := {}
 	for k in fresh:
 		only[k] = true
@@ -264,7 +266,16 @@ static func seed_some(a: GameAuthority, per_call: int, spread := false) -> int:
 			break
 		var cols: Array = need.keys()
 		if spread:
-			a.world.prefill(cols.slice(0, batch))
+			# Started without waiting, only in regions already made (making one
+			# here would hold the frame; the authority makes them as players
+			# come near), and finished by a later call.
+			var ready: Array = []
+			for cc in cols:
+				if a.world.region_ready(cc):
+					ready.append(cc)
+					if ready.size() >= batch:
+						break
+			a.world.prefill_start(ready)
 			return 0
 		a.world.prefill(cols)
 	return seed_game_trails(a, fresh)

@@ -135,6 +135,7 @@ static func run(t, site: Vector3i) -> void:
 			var d0 := done.size()
 			Trails.seed_some(a, 1, true)
 			calls += 1
+			OS.delay_msec(2)   # a frame passes: background fills get on
 			most = maxi(most, w.filled.size() - f0)
 			if done.size() == d0 and w.filled.size() > f0:
 				fill_only += 1
@@ -143,3 +144,13 @@ static func run(t, site: Vector3i) -> void:
 		a.players[1]["pos"] = saved_pos
 		for k in set_aside:
 			done.erase(k)
+		# A column filled in the background: touching it before its workers are
+		# done waits for them, and it is filled once.
+		w.unload_far(keep_pts)
+		var cc := Vector2i(floori(far.x) >> 4, floori(far.z) >> 4)
+		var started := w.prefill_start([cc])
+		var b := w.get_block(floori(far.x), 2, floori(far.z))
+		t.check(started == 1 and w.filled.has(cc) and w.prefill_poll() and b != VoxelDefs.AIR,
+			"a column filled in the background is finished when something touches it first (%d started)" % started)
+		w.prefill_start([cc + Vector2i(1, 0)])
+		t.check(w.prefill_poll(true) and w.filled.has(cc + Vector2i(1, 0)), "and waiting for the background fills finishes them")
