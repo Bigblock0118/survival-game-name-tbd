@@ -1,0 +1,204 @@
+class_name Lightning
+extends RefCounted
+
+## Lightning that strikes the ground (Block, 2026-12-18; first draft). In a
+## thunderstorm, the land is cut into cells (`cell_m`); each game minute a
+## cell may take a strike at a point in it, worked out from the clock and the
+## world seed alone (like Weather.lightning), so co-op players agree.
+## Block's rule: a strike hits any block or object standing more than
+## `min_height_m` (4 m) above the ground near where it comes down, the
+## tallest first (`attract_m` round the point); if what it hits can burn
+## (FireSpread's lists: trees, thatch, wattle, posts, woodpiles, wood lying
+## about...), it catches fire as a wild fire. Nothing that tall: it goes into
+## the ground and nothing happens. Lightning never hits players (Block,
+## question 351).
+##
+## The far flashes of Weather.lightning (250 m and beyond) stay look and
+## sound only; these ground strikes are the ones within `reach_m` of a player.
+## Numbers in data/climate.json "storms" "ground".
+
+const SALT := 9311
+## Entity types a strike can hit (players, animals, fires and blood never).
+const OBJECT_TYPES := ["tree", "item", "storage", "rack", "woodpile", "trap", "beehive", "vessel", "mortar",
+	"workpiece", "log", "stump", "carcass", "light"]
+
+
+static func cfg() -> Dictionary:
+	return Weather.cfg("storms")["ground"]
+
+
+## The strike in cell `cell` during game minute `minute`, if any:
+## {"t" game hours, "x", "z", "power" 0-1, "cell"}, or {}. Cheap when there
+## is none: the weather at the cell is only read when its roll could pass.
+static func strike_in(world, cell: Vector2i, minute: int) -> Dictionary:
+	if Climate.is_fixed():
+		return {}
+	var c := cfg()
+	var ws := Climate.weather_seed()
+	var roll := WorldGenerator.hash3(cell.x * 7919 + minute, cell.y, SALT, ws)
+	var chance := float(c["chance"])
+	if roll >= chance:
+		return {}
+	var size := float(c["cell_m"])
+	var x := (cell.x + WorldGenerator.hash3(cell.x, cell.y * 31 + minute, SALT + 1, ws)) * size
+	var z := (cell.y + WorldGenerator.hash3(cell.x * 13 + minute, cell.y, SALT + 2, ws)) * size
+	var t0 := float(minute) / 60.0
+	var where := Weather.place(world, Vector3(x, 0.0, z))
+	var s := Weather.storminess(Weather.report(t0, float(where["lat"]), where))
+	if roll >= chance * s:
+		return {}
+	return {"t": t0 + WorldGenerator.hash3(minute, cell.x, cell.y + SALT, ws) / 60.0, "x": x, "z": z,
+		"power": 0.6 + 0.4 * WorldGenerator.hash3(cell.y, minute, cell.x + SALT, ws), "cell": cell}
+
+
+## Every strike during game minute `minute` in the cells within `reach` m of
+## `centre` (across the ground), nearest cell rows first.
+static func strikes_near(world, centre: Vector3, reach: float, minute: int) -> Array:
+	var out := []
+	if Climate.is_fixed():
+		return out
+	var size := float(cfg()["cell_m"])
+	var r := ceili(reach / size)
+	var k := Vector2i(floori(centre.x / size), floori(centre.z / size))
+	for dz in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var cell := k + Vector2i(dx, dz)
+			var s := strike_in(world, cell, minute)
+			if s.is_empty():
+				continue
+			if Vector2(float(s["x"]) - centre.x, float(s["z"]) - centre.z).length() <= reach:
+				out.append(s)
+	return out
+
+
+## Top of the ground at column (x, z): the generated surface, or the water
+## over it (a strike over water needs something 4 m above the water).
+static func ground_y(world, x: int, z: int) -> float:
+	var g: int = world.gen_height(x, z)
+	return float(maxi(g, world.water_surface(x, z)) + 1)
+
+
+## What a strike coming down at (x, z) hits: the tallest block or object more
+## than min_height_m above the ground within attract_m, nearest first among
+## equals. {"kind": "block" | entity type, "top" (y), "at" (Vector3i, block)
+## or "id" (entity), "pos" (where it lands)}, or {} (it goes into the ground).
+## Reads only; the authority and the weather look both call it.
+static func target(world, entities, x: float, z: float) -> Dictionary:
+	var c := cfg()
+	var attract := float(c["attract_m"])
+	var min_h := float(c["min_height_m"])
+	var scan := int(c["scan_m"])
+	var best := {}
+	var best_top := -INF
+	var best_d := INF
+	var r := ceili(attract)
+	var bx := floori(x)
+	var bz := floori(z)
+	for dz in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var cx := bx + dx
+			var cz := bz + dz
+			var d := Vector2(cx + 0.5 - x, cz + 0.5 - z).length()
+			if d > attract or not world.in_map_xz(cx, cz) or world.gen_height(cx, cz) < 0:
+				continue
+			var g := ground_y(world, cx, cz)
+			var lo := int(g + min_h)   # a block at this y has its top over min_h
+			# The highest block in the column within the scan.
+			for y in range(lo + scan, lo - 1, -1):
+				if not world.in_bounds_block(cx, y, cz):
+					continue
+				var s: int = world.get_block(cx, y, cz)
+				if s == VoxelDefs.AIR or s == VoxelDefs.WATER:
+					continue
+				var top := float(y + 1)
+				if top > best_top or (top == best_top and d < best_d):
+					best_top = top
+					best_d = d
+					best = {"kind": "block", "top": top, "at": Vector3i(cx, y, cz), "pos": Vector3(cx + 0.5, top, cz + 0.5)}
+				break
+	if entities != null:
+		for e in entities.within_xz(Vector3(x, 0.0, z), attract, OBJECT_TYPES):
+			var ep: Vector3 = e["pos"]
+			var top := ep.y + (float(e.get("height", 0.0)) if str(e["type"]) == "tree" else 0.3)
+			if top - ground_y(world, floori(ep.x), floori(ep.z)) <= min_h:
+				continue
+			var d := Vector2(ep.x - x, ep.z - z).length()
+			if top > best_top or (top == best_top and d < best_d):
+				best_top = top
+				best_d = d
+				best = {"kind": str(e["type"]), "top": top, "id": int(e["id"]), "pos": Vector3(ep.x, top, ep.z)}
+	return best
+
+
+## A strike at (x, z) on the authority: what it hits, and whether that
+## catches fire (through FireSpread.ignite, so it burns, spreads, warms and
+## goes out in rain like any wild fire). Returns {"hit": target or {},
+## "fire": fire id or -1}. Players near hear about it.
+static func strike(a: GameAuthority, x: float, z: float) -> Dictionary:
+	var hit := target(a.world, a.entities, x, z)
+	var out := {"hit": hit, "fire": -1}
+	if hit.is_empty():
+		return out
+	var cand := candidate(a, hit)
+	if not cand.is_empty() and not FireSpread.burning_keys(a).has(cand["key"]):
+		out["fire"] = FireSpread.ignite(a, cand)
+	_tell(a, hit, int(out["fire"]) >= 0)
+	return out
+
+
+## The FireSpread candidate for what was hit, or {} when it can't burn.
+static func candidate(a: GameAuthority, hit: Dictionary) -> Dictionary:
+	if str(hit["kind"]) == "block":
+		var b: Vector3i = hit["at"]
+		var bd := FireSpread.block_def(a.world.get_block(b.x, b.y, b.z))
+		if bd.is_empty():
+			return {}
+		return {"key": "b:%d,%d,%d" % [b.x, b.y, b.z], "kind": "block", "at": b,
+			"pos": Vector3(b.x + 0.5, b.y + 0.1, b.z + 0.5), "catch": float(bd["catch"])}
+	var e := a.entities.get_entity(int(hit["id"]))
+	if e.is_empty():
+		return {}
+	var k := 0.0
+	match str(e["type"]):
+		"tree":
+			k = FireSpread.tree_catch(e)
+		"woodpile":
+			k = FireSpread.woodpile_catch(e)
+		"item":
+			k = FireSpread.item_catch(GameAuthority.entity_stack(e))
+	if k <= 0.0:
+		return {}
+	return {"key": "e:%d" % int(e["id"]), "kind": str(e["type"]), "id": int(e["id"]), "pos": e["pos"], "catch": k}
+
+
+static func _tell(a: GameAuthority, hit: Dictionary, burning: bool) -> void:
+	var tell := float(cfg()["tell_m"])
+	var p: Vector3 = hit["pos"]
+	var what := "a tree" if str(hit["kind"]) == "tree" else "something standing tall"
+	var text := "Lightning strikes %s nearby%s" % [what, ", and it catches fire!" if burning else "."]
+	for pid in a.players:
+		var pp: Vector3 = a.players[pid]["pos"]
+		if Vector2(pp.x - p.x, pp.z - p.z).length() <= tell:
+			a.feedback.emit(pid, text)
+
+
+## Every ground strike since the last call, near any player (from
+## Fires.step_all each game minute). A minute is handled once it is over;
+## after a long jump only the last few minutes are (`catch_up_min`).
+static func step_all(a: GameAuthority) -> void:
+	if a.clock == null or Climate.is_fixed() or a.players.is_empty():
+		return
+	var now := floori(a.clock.hours * 60.0) - 1   # the last whole minute
+	var last := int(a.get_meta("lightning_minute", now - 1))
+	if now <= last:
+		return
+	a.set_meta("lightning_minute", now)   # authority state that is never saved: the strikes are a function of the clock
+	var reach := float(cfg()["reach_m"])
+	for minute in range(maxi(last + 1, now - int(cfg()["catch_up_min"]) + 1), now + 1):
+		var done := {}
+		for pid in a.players:
+			for s in strikes_near(a.world, a.players[pid]["pos"], reach, minute):
+				if done.has(s["cell"]):
+					continue
+				done[s["cell"]] = true
+				strike(a, float(s["x"]), float(s["z"]))

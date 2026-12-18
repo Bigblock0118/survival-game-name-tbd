@@ -125,6 +125,7 @@ func _start_world() -> void:
 	add_child(ambience)
 	weather_view = WeatherView.new()
 	weather_view.world = world
+	weather_view.entities = entities
 	add_child(weather_view)
 	snow_view = SnowView.new(world, renderer.opaque_material, renderer.water_material)
 	add_child(snow_view)

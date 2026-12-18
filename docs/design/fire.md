@@ -17,3 +17,9 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Chert buried under a bare fire pit, with a fire burned over it and left to cool, comes out heat-treated: it knaps more cleanly (`HeatTreating`).
   A burned-out fire leaves a fire pit; ash builds up and chokes the fire at 2 kg until a wooden spade scoops it out as wood ash.
   Fires are drawn from Block's fireplace pack (`FireModels`: the campfire model's parts that fit the stage, flipbook flames, smoke puff and spark particles); the light stays in `EntityViews._fire_mesh`.
+  Fire spread (asked for by Kyle, first draft): `FireSpread` (data/fire.json "spread"), stepped from `Fires.step_all` each game minute; only what "spread" lists can burn (Kyle): tall grass, the listed block types, woodpiles, wood and fibre items, standing trees.
+  A campfire in its pit never spreads (Kyle); a lit torch right-clicked on a flammable thing (Shift for tall grass) sets it alight (`FireSpread.torch`, before `Lights` in `request_place`).
+  A wild fire (a fire entity with `wild`, `key`, `at`/`target`, `flame_m`, drawn as flames only by `EntityViews._wild_fire_mesh`) lights them by a seeded roll from catch, dryness (season x `Weather.ground_wet`, none in rain or snow; `fixed_dryness` in a fixed climate), distance and wind (further downwind); at embers it burns out (`burn_out`: grass counts as pulled and grows back faster, burned columns kept in the grass state's `burned` give a tilled plot ash fertility, `FireSpread.ash_fert` in `Farming.till`; pieces and roof coverings go, a tree leaves a `burned` stump), put out ("out", by rain or a water container right-clicked on it, `FireSpread.douse`) it leaves the thing.
+  Laying a fire flattens the stand under it.
+  Standing in one hurts; animals run from one (`FireSpread.animal_flees` in `Animals.step`).
+  `GameAuthority.fire_spread` (tests turn it off like `wildlife`; `tests/smoke_fire_spread.gd` turns it on).

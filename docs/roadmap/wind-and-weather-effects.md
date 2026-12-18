@@ -14,8 +14,20 @@ Still stateless from the clock and the world seed: nothing saved, co-op agrees.
   No windmill is built (question 350).
 - **Physical:** a cross wind bends thrown spears and sticks and, less, arrows and darts (`Wind.deflect` in `Hunting._fly`); wind fans an open fire so it burns its wood faster, up to 1.5x (`Fires.fan_mult`); things dry faster in the open in wind: woodpiles, racks, cut grass and a wet player (`Wind.dry_mult`, up to 1.6x); walking into a strong wind (above 9 m/s) in the open is slower and with it a little faster (`Wind.walk_mult`).
 - **Storms (`data/climate.json` "storms"):** warm heavy rain is a thunderstorm; lightning strikes are decided per game minute from the clock and seed (`Weather.lightning`: time, distance, bearing, power), so every player sees the same flash.
-  Look and sound only (question 351).
+  These far flashes (250 m and beyond) stay look and sound only; strikes near players are the ground strikes below.
   `Weather.ground_wet` says how wet the open ground looks after the last hours of rain, drying faster in wind.
+- **Lightning strikes and fires (decided by Block, 2026-12-18, widening his answer to question 351): "Lightning should hit any block or object over 4 m from the ground; if the object is flammable it should cause fire."** Lightning never hits players (Block, question 351).
+  **First draft built on `claude/project-thread-7zfaf7`, stacked on Kyle's fire spread (PR 210), since a struck thing burns as one of its wild fires** (`Lightning`, `scripts/gameplay/lightning.gd`; numbers in `data/climate.json` "storms" "ground"): the land is cut into 64 m cells, and in a thunderstorm each cell has a small chance a game minute of a strike at a point in it, worked out from the clock and seed (`Lightning.strike_in`, `strikes_near`), so co-op players see the same strikes.
+  The authority handles every strike within 256 m of a player once its minute is over (`Lightning.step_all`, from `Fires.step_all`).
+  A strike hits the tallest block or object whose top is more than 4 m above the ground (the generated surface, or the water over it) within 20 m of where it comes down (`Lightning.target`: blocks scanned up to 32 m higher, and trees, placed storage, racks, woodpiles, items and the like; never players or animals).
+  If that can burn by fire spread's lists (a tree, thatch, wattle, a post, a beam, a woodpile, wood lying on a roof...), it catches as a wild fire (`FireSpread.ignite`), which burns, spreads in dry weather and goes out in the rain like any other; stone and the like are hit and nothing happens.
+  Nothing that tall: it goes into the ground.
+  Players within 150 m are told.
+  The look: `WeatherView` works out the same strikes round the camera (512 m) and flashes, thunders and draws a bolt down to what was hit (`_step_ground_strikes`, `_show_bolt`; look only).
+  At full storm about 3 strikes a game hour come down within 256 m of a player.
+  Tests: `tests/smoke_lightning.gd`.
+  Field guide: "Seasons, weather and air temperature" and "Fire spreading".
+  Open: questions 550-551.
 - **Visual (`WeatherView`):** rain falls as streaks along their own velocity, slanted by the wind, with small splashes where drops land; snow blows sideways; a cloud deck as thick as the weather's cloud drifts with the wind; lightning lights up the clouds and the land (`WorldLighting.flash`); fire smoke leans downwind.
   Shader globals (`project.godot` [shader_globals]: `wind_dir`, `wind_strength`, `wind_gust`, `rain_wet`, `rain_rate`) make plant sprites, leaf cards and tall grass sway and lean downwind, darken and gloss the ground after rain, and run wind waves and rain rings over water.
   Previews shown to Block before merging.
@@ -27,4 +39,5 @@ Still stateless from the clock and the world seed: nothing saved, co-op agrees.
 - **Tests:** `tests/smoke_wind.gd`.
 - **Debug weather and season controls (asked for by Block, 2026-12-18):** the F6 debug menu's Weather page holds the weather at a preset (clear, overcast, rain, heavy rain, thunderstorm, snow, gale; `data/climate.json` "debug_weather", `Climate.set_weather_override`, `GameAuthority.debug_set_weather`, shared with co-op players, never saved; snow and thunderstorm also set the air temperature they need) until Natural is picked, and jumps the clock forward to the first day of the next spring, summer, autumn or winter at the same time of day (`DebugMenu.hours_to_season`).
   A fixed climate (tests) ignores held weather.
-- **Not built yet:** windmills (question 350: a bronze age post mill for grain, decided by Block), lightning setting tall trees alight (351: a rare strike leaves a burning snag, never players, decided by Block), wind spreading fires (352: downwind to dry grass, woodpiles and thatch in dry weather, to build soon, decided by Block).
+- **Not built yet:** windmills (question 350: a bronze age post mill for grain, decided by Block).
+  Lightning fires (351) are built on `claude/project-thread-7zfaf7` and wind spreading fires (352) with fire spread (PR 210): see above and under M4.

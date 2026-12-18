@@ -60,6 +60,8 @@ var debug_warmth_c := 0.0   # F6 stand-in for fire and shelter
 var survival_frozen := false   # F6 / tests: meters don't change
 ## Animals (M4.1): spawn and move them each frame (tests turn this off).
 var wildlife := true
+## Fire spread (FireSpread; tests turn it off except where a test asks).
+var fire_spread := true
 var _animal_accum := 0.0
 ## Milliseconds source for swing-rate validation (tests replace it).
 var now_ms: Callable = func() -> int: return Time.get_ticks_msec()
@@ -711,6 +713,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Haulers.lash(self, pid, addr, target)
 	if Smokehouses.wants_hang(self, item, target):
 		return Smokehouses.hang(self, pid, addr, target)
+	if FireSpread.wants_torch(self, st, target):
+		return FireSpread.torch(self, pid, addr, target)   # a lit torch sets it alight (Kyle, question 521)
 	if Lights.wants(self, item, target):
 		return Lights.use(self, pid, addr, target)
 	if Farming.wants(self, item, target):
@@ -740,6 +744,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		if fe.get("type", "") == Compost.TYPE:
 			return Compost.add(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "fire":
+			if FireSpread.wants_douse(fe, st):
+				return FireSpread.douse(self, pid, fe, addr)
 			if Embers.is_amadou(item):
 				return Embers.catch_ember(self, pid, int(target["id"]), fe, addr)
 			if Embers.is_ember(item):

@@ -63,6 +63,8 @@ static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 		return true
 	if Smokehouses.wants_hang(a, item, target) or Lights.wants(a, item, target) or Clothing.wants_treat(a.inventory(pid), item, target):
 		return true
+	if Lights.is_torch(item) and FireSpread.wants_torch(a, Inventory.get_slot(a.inventory(pid), Inventory.selected_addr(a.inventory(pid))), target):
+		return true
 	if item == "honeycomb" and Bees.wants_mead(a, pid, target):
 		return true
 	if target_type(a, target) == "trap" and Traps.is_lure(item):

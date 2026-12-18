@@ -26,6 +26,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Felling`
 - `FireHardening`
 - `Fires`
+- `FireSpread`
 - `Firewood`
 - `Gathering`
 - `GearWear`
@@ -35,6 +36,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `HotStones`
 - `Hunting`
 - `LeafLitter`
+- `Lightning`
 - `Lights`
 - `Liquids`
 - `Maps`

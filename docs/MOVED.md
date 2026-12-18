@@ -119,10 +119,12 @@ A branch that edited `ROADMAP.md` or `CLAUDE.md` before the split will conflict 
 | Raised by the frame hitches pass (2026-12-18) | [docs/questions/q540-frame-hitches-pass.md](questions/q540-frame-hitches-pass.md) |
 | Raised by patchier tall grass (2026-12-18) | [docs/questions/q460-patchier-tall-grass.md](questions/q460-patchier-tall-grass.md) |
 | Raised by the winter, snow, ice and rain gear build (2026-12-18) | [docs/questions/q410-winter.md](questions/q410-winter.md) |
+| Raised by the fire spread build (2026-12-18) | [docs/questions/q520-fire-spread-build.md](questions/q520-fire-spread-build.md) |
+| Raised by lightning strikes (2026-12-18) | [docs/questions/q550-lightning-strikes.md](questions/q550-lightning-strikes.md) |
+| Raised by co-op emotes (2026-12-18), open | [docs/questions/q560-co-op-emotes.md](questions/q560-co-op-emotes.md) |
 | Raised by the code health review (2026-12-18) | [docs/questions/q530-code-health-review.md](questions/q530-code-health-review.md) |
 | Raised by the clothes rack and tool rack (2026-12-18), all answered by Block (2026-12-18) | [docs/questions/q490-clothes-rack-and-tool-rack.md](questions/q490-clothes-rack-and-tool-rack.md) |
 | Raised by Block's item sheets 15 and 16 (2026-12-18) | [docs/questions/q500-block-item-sheets-15-and-16.md](questions/q500-block-item-sheets-15-and-16.md) |
-| Raised by co-op emotes (2026-12-18), open | [docs/questions/q560-co-op-emotes.md](questions/q560-co-op-emotes.md) |
 
 ## `CLAUDE.md` "Current design" bullets
 

@@ -4,7 +4,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 ## Status
 
-- **World gen 2** (moved from the status table in `ROADMAP.md`, 2026-12-18): Step 1, the 1024 m map in 512 m regions: first draft built (PR 129, merged). Step 2, chunk streaming (drawing and simulation around players): first draft built (PR 134). Step 3 groundwork, terrain filled per chunk column on demand and far untouched terrain dropped: first draft built (PR 143). Generated entities per chunk column and folded, faulted geology with sandstone, shale and copper ore: first draft built (PR 152). Regions built on demand as players come near: first draft on main (PR 156). The endless map and latitude are on main too. Next: no fixed map edge, latitude, drainage basins; seasons and weather are their own thread (see "World generation, phase 2")
+- **World gen 2** (moved from the status table in `ROADMAP.md`, 2026-12-18): Step 1, the 1024 m map in 512 m regions: first draft built (PR 129, merged). Step 2, chunk streaming (drawing and simulation around players): first draft built (PR 134). Step 3 groundwork, terrain filled per chunk column on demand and far untouched terrain dropped: first draft built (PR 143). Generated entities per chunk column and folded, faulted geology with sandstone, shale and copper ore: first draft built (PR 152). Regions built on demand as players come near: first draft on main (PR 156). The endless map and latitude are on main too. Drainage basins (~2 km, question 161): first draft on `claude/worldgen-drainage`. Next: co-op sync of dam pools; seasons and weather are their own thread (see "World generation, phase 2")
 
 ## Plan
 
@@ -59,7 +59,7 @@ The order (planned by Claude in the "Build world generation phase 2" thread, eac
      The map is still 1024 m (4 regions), so nothing is saved yet: building a region takes about 2 s on the main thread, a hitch to move onto worker threads later.
    - **The map past its first 1024 m, first draft, on `claude/worldgen-no-edge` (stacked on `claude/worldgen-regions`; Block, questions 160 and 164):** a new game opens 16 regions (about 8 km) on every side of the start (`VoxelWorld.set_span`, `WorldGenerator.SPAN_REGIONS`), west and north of it too, so coordinates go negative (`min_blocks`, `in_map_xz`, `in_map_column`; code uses `floori` and `>>`, never `int()` or `/`, on positions).
      The water network is laid out per region (`_streams_of`, `_fords_of`, `_ponds_of`, `_outcrops_of`), salted by stable keys.
-     Rivers keep running south for ever: past the first map they drop a block every 640 m (`RIVER_STEP_OUT`) and the land and rock beds tilt with them (`WorldGenerator.tilt`), rising to the north, so valleys keep their depth and rivers stay above the map floor out to the span's ends.
+     Rivers keep running south for ever: past the first map they drop a block every 640 m (`RIVER_STEP_OUT`) and the land and rock beds tilt with them (`WorldGenerator.tilt`, since replaced by drainage basins below), rising to the north, so valleys keep their depth and rivers stay above the map floor out to the span's ends.
      The water current map is a 1024 m window that follows the player (`ChunkRenderer.FLOW_WIN`), tall grass shade is worked out per chunk column, and saves keep the span.
      Latitude (`WorldGenerator.latitude_deg`, degrees north of the start band, 5 a km, 0 in the middle of the first map) runs about 5 km each way and holds at its ends beyond that; the seasons thread's `Climate.latitude_at` reads it.
      Save version 29.
@@ -90,7 +90,16 @@ The order (planned by Claude in the "Build world generation phase 2" thread, eac
      Numbers in `data/survival.json` "water" "dams" "beaver"; field guide entry "Dams and beaver ponds" (also covers player dams).
      Save VERSION 33 (generated worlds change).
      Not yet: beavers don't build or mend dams, fell trees or swim to the lodge; no guide picture yet.
-   - **Next:** drainage basins (~2 km, question 161).
+   - **Drainage basins, first draft, on `claude/worldgen-drainage` (Block, question 161; Block said go ahead, 2026-12-18):** past the first 1024 m the land is laid out in drainage basins 2 km across (`Basins`, `scripts/world/basins.gd`, static: cell `CELL` from `ORIGIN`, so basin (0, 0) is the square round the first map).
+     Each basin has a lake at its low point (`Basins.lake`, in the middle fifth of its cell, 60-110 m across with a lobed shore, `WorldGenerator.pond_r`), and the ground rises from it a block every 300 m (`SLOPE_M`) up to the ridges between basins (`Basins.tilt_at`: the lowest of the cones of the basins around; workers use `cones_for` / `tilt_from`).
+     This replaces the old north-south tilt (`WorldGenerator.tilt` is gone; `natural_height` takes the tilt, and Geology's rock beds follow it).
+     Each basin gets 3 to 5 rivers rising at springs below its ridges and running in any direction into its lake, each with 2 or 3 streams joining it (`Basins.layout`, cached per basin by `WorldGenerator._basin`; channels are polylines with a water level per point that never rises downstream, rising a block at most every 64 m for rivers and 22 m for streams while the ground beside is higher), and fords with gravel bars and cobbles on the rivers.
+     The first 1024 m map keeps its layout exactly (no tilt inside it, `WorldGenerator.in_first_map`): its two rivers rise at springs just north of it and run on south of it into the start basin's lake, with a river down each side joining them.
+     Springs, bank cobbles, sandstone slabs at fords (`GroundStone.place_basin_slabs`) and beaver dam sites (`BeaverDams.place_region` also tries basin streams) follow the channels.
+     Save VERSION 34 (generated worlds outside the first map change).
+     Tests in `tests/smoke_basins.gd`; `tests/smoke_map_span.gd` updated.
+     Not yet: lakes have no outflow (each basin drains into its own lake), no deltas or waterfalls, ponds and lakes don't freeze differently by size.
+   - **Next:** co-op sync of dam pools (`water_over`, spills); lake outflows between basins if wanted.
 4. **Seasons and weather (question 52).** Moved to its own thread, "Add seasons and weather", by Block (2026-12-17). 28-day seasons, each about 3 months (Block), with rain and snow; plants follow the seasons (question 66); rain delays grass drying (question 24) and puts out torches (question 15); cellar temperatures follow the seasons; shelters even out the inside temperature (question 89).
    Latitude reaches it through `Climate.latitude_at(world, pos)` (degrees north of the start band), which step 3 fills in.
    **First draft built** on `claude/project-thread-obp08i` (PR 144; see "Seasons and weather, built").

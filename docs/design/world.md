@@ -7,8 +7,12 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Placement reads `WorldGenerator.gen_block`, never blocks.
   Columns no player has changed are dropped again beyond `keep_m` of every player (`unload_far`).
   Never touch a chunk with `chunk_at` just to check it: that fills it (`_chunk_raw` doesn't).
-  The map is laid out in 512 m regions (`WorldGenerator.REGION`): each region column has its own river stepping down from north to south (`river_center(z, seed, noise, rx)`), and each region its own three streams joining it, four limestone outcrops (`_outcrops`) and three fords, all from the seed; region (0, 0) keeps the phase 1 layout (`STREAMS`, `OUTCROPS`, `FORD_Z`).
+  The map is laid out in 512 m regions (`WorldGenerator.REGION`), each with four limestone outcrops (`_outcrops`).
+  The first 1024 m map (`WorldGenerator.in_first_map`) keeps its strip layout: a river per region column stepping down from north to south (`river_center(z, seed, noise, rx)`), streams and fords per region, region (0, 0) the phase 1 layout (`STREAMS`, `OUTCROPS`, `FORD_Z`).
+  Everywhere else water follows drainage basins (Block, question 161; first draft): `Basins` (`scripts/world/basins.gd`, static) splits the land into 2 km cells, each with a lake at its low point, ground rising from it to the ridges (`Basins.tilt_at`, the tilt every height and rock bed takes; workers use `cones_for` / `tilt_from`; 0 inside the first map), and rivers and streams as polylines with a never-rising water level per point running into it (`Basins.layout`, cached by `WorldGenerator._basin`; `_chans_of(region)` gives the channels reaching a region, rivers first; `_bfords_of` its fords).
+  The first map's two rivers rise at springs north of it (`river_level` levels) and run on south into the start basin's lake.
+  Lakes and wide ponds have lobed shores (`WorldGenerator.pond_r`).
   A chunk column never straddles a region edge.
   The map opens `WorldGenerator.SPAN_REGIONS` regions (about 8 km) on every side of the start (`VoxelWorld.set_span`; Block, questions 160 and 164), so positions go negative: check them with `in_map_xz` / `in_map_column` (from `min_blocks` to `size_blocks`), and use `floori` and `>>`, never `int()` or `/`, to turn them into chunk or region coordinates.
-  Past the first 1024 m rivers keep dropping south (`RIVER_STEP_OUT`) and the land tilts with them (`WorldGenerator.tilt`); latitude is `WorldGenerator.latitude_deg(z)` (0 in the middle of the first map, about 5 km each way, held beyond).
+  Latitude is `WorldGenerator.latitude_deg(z)` (0 in the middle of the first map, about 5 km each way, held beyond).
   Outcrop centres are kept in `VoxelWorld.outcrops` (hints point to the nearest one).

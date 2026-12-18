@@ -138,7 +138,27 @@ Rain comes with weather.)
     Food drying joins the rack with spoilage (decided by Block).
 - Heat and light radius, which feeds body temperature. (Built.)
 - **Rain puts out fires (decided by Block).** **Built with weather (first draft):** rain or snow on a fire with nothing covering it overhead soaks it; it goes out after about 45 minutes of full rain on fuel, or 12 minutes as tinder, kindling or embers, and dries off again when the rain stops (`Weather.rain_on_fire`).
-  Fire spread is deferred.
+  Fire spread is built (see the next item).
+- **Fire spread (asked for by Kyle, 2026-12-18; answers question 352).** Kyle chose that fire spreads to everything flammable, standing trees included, and that **only flammable things can burn** (decided by Kyle).
+  **First draft built on `claude/project-thread-l4od36`** (`FireSpread`, numbers in `data/fire.json` "spread"):
+  - **What burns:** tall grass stands, the block types listed in "spread" "blocks" (leaf bedding, the reed mat, thatch and bark roofs and ridge caps, wattle and bark wall panels, hurdle and plank doors, the plank shutter, pen hurdles, drive fences, posts, beams and rafters), woodpiles (not a charcoal clamp under its earth), dropped items whose main material is wood or fibre (not one holding water), and standing trees.
+    Ground, stone, sod and the chimney never burn.
+  - **Starting one (decided by Kyle, 2026-12-18, questions 521 and the follow-up):** a campfire in its pit never spreads.
+    A spreading fire is started on purpose: a lit torch right-clicked onto a flammable building piece, a tree, a woodpile or wood or fibre on the ground sets it alight (Shift+right-click for tall grass, so a plain right-click still pushes the torch into the ground; `FireSpread.torch`).
+    Lightning is the other way (Block, question 351): a strike on a flammable thing more than 4 m up sets it alight (see "Lightning strikes and fires" under seasons and weather; branch `claude/project-thread-7zfaf7`).
+  - **Spreading:** anything that catches becomes a "wild" fire entity (the fire entity with `wild`, `key`, `at` or `target`, `flame_m`), so it warms, lights, saves, reaches co-op clients and is put out by rain like a campfire.
+    A wild fire lights what is within its own reach (grass 1.6 m, built pieces and woodpiles 1.8 m, a tree crown 4.5 m).
+    The chance each game minute grows with the target's catch, dryness, nearness and the wind: fire reaches up to 2.5x further downwind and less upwind.
+    Dryness is the season's value (spring 0.6, summer 1, autumn 0.8, winter 0.3) times how dry the ground is (`Weather.ground_wet`); rain overhead and lying snow stop it.
+    Trees catch slowly (resinous pine and spruce most, oak and elm least) and burn for about 1.5 game hours.
+  - **What it leaves:** burned grass counts as pulled and grows back twice as fast, and ground tilled within 480 game hours of a burn starts with the fertility of a dressing of wood ash (decided by Kyle, question 522; the grass state's `burned`, `FireSpread.ash_fert`); roof coverings burn off to their bare rafter or beam (which can burn next); a beam or rafter run burns whole; other pieces burn away; woodpiles and dropped items are lost; a burned tree leaves a charred stump (`burned`).
+    Nothing burned drops an item.
+  - **Animals (decided by Kyle, question 523):** prey and predators within 18 m of a burning wild fire run from it (`FireSpread.animal_flees`, from `Animals.step`).
+  - **Safety and fighting it:** laying a fire flattens the grass stand under it.
+    A water container right-clicked onto a wild fire puts out every wild fire within 1.2 m for 1 litre (`FireSpread.douse`).
+    Standing in a wild fire costs 90 health a game hour.
+  - **Performance:** at most 300 spots burn at once; grass lookups are cached per step; only some burning grass patches carry a light.
+  - Open: question 520 (numbers).
 - **Flint and pyrite sparks (decided by Block, 2026-12-16):** strike a flint or chert edge against pyrite to throw sparks into tinder or amadou.
   Faster than a drill but needs pyrite, a rarer find (a new stone, found in outcrops).
   It pairs with the amadou ember-catcher (tall grass, PR 19).

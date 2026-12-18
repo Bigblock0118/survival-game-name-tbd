@@ -7,6 +7,7 @@ Raised by world generation phase 2, step 3 (the endless map):
 160. **How far latitude runs:** answered by Block (2026-12-17): **about 5 km each way** from the temperate start; north (-z) gets colder up to arctic, south warmer.
      Read through `Climate.latitude_at` (the seasons thread's hook).
 161. **Rivers on an endless map:** answered by Block (2026-12-17): **drainage basins after strips.** First one river per 512 m strip running north to south forever with streams joining it (as built now), then drainage basins about 2 km across, where streams join rivers that run downhill into a lake, in any direction.
+     Drainage basins first draft built on `claude/worldgen-drainage` (Block said go ahead, 2026-12-18): the strips stay only in the first 1024 m map, whose rivers now drain into the start basin's lake.
 162. **Rocks and ore now:** answered by Block (2026-12-17): **add sandstone, shale and copper ore** (malachite-stained rock, with textures) along with folding and faulting today's limestone, chert and granite, so M8 prospecting has real surface signs.
      Tin and iron come with their ages.
      Built, first draft, on `claude/worldgen-endless-map` (`Geology`).

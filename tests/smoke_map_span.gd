@@ -39,11 +39,17 @@ static func run(t) -> void:
 		and WorldGenerator.river_level(5000) > 0,
 		"rivers keep dropping from north to south past the old map (%d, %d, %d, %d)" % [WorldGenerator.river_level(-2000),
 			WorldGenerator.river_level(0), WorldGenerator.river_level(3000), WorldGenerator.river_level(5000)])
-	t.check(WorldGenerator.tilt(-3000.0) > 4.0 and WorldGenerator.tilt(500.0) == 0.0 and WorldGenerator.tilt(4000.0) < -4.0,
-		"the land rises north of the first map and falls south of it, and the first map stays as it was")
+	# Drainage basins (Block, question 161): the land slopes down to each
+	# basin's lake; the first map stays flat as it was.
+	t.check(Basins.tilt_at(500.0, -3000.0, seed) > Basins.tilt_at(500.0, -500.0, seed) and Basins.tilt_at(500.0, -500.0, seed) > 0.0
+		and Basins.tilt_at(10.0, 10.0, seed) == 0.0 and Basins.tilt_at(1000.0, 1000.0, seed) == 0.0,
+		"the land rises north of the first map and the first map stays as it was")
 	var far_s := (WorldGenerator.SPAN_REGIONS + 2) * WorldGenerator.REGION
-	t.check(WorldGenerator.river_level(far_s) >= 4 and WorldGenerator.tilt(-far_s) < 20.0,
-		"out at the span's ends rivers stay above the map floor and the hills under its roof (river %d)" % WorldGenerator.river_level(far_s))
+	var hi := 0.0
+	for p in [Vector2(far_s, far_s), Vector2(-far_s, -far_s), Vector2(-far_s, far_s), Vector2(far_s, -far_s), Vector2(0, far_s)]:
+		hi = maxf(hi, Basins.tilt_at(p.x, p.y, seed))
+	t.check(WorldGenerator.river_level(far_s) >= 4 and hi < 20.0,
+		"out at the span's ends rivers stay above the map floor and the hills under its roof (tilt %.1f)" % hi)
 	# Latitude (Block, questions 160 and 164): about 5 km each way, north
 	# colder, held at its ends past that while the land keeps going.
 	var lat_n := WorldGenerator.latitude_deg(-4000.0)
@@ -53,11 +59,22 @@ static func run(t) -> void:
 		and WorldGenerator.latitude_deg(-7000.0) > lat_n and WorldGenerator.latitude_deg(9000.0) == WorldGenerator.latitude_deg(8000.0)
 		and WorldGenerator.SPAN_REGIONS * WorldGenerator.REGION > WorldGenerator.LATITUDE_M + 2000,
 		"latitude is 0 at the start, rises north and falls south, and holds past 5 km where the land goes on (%.1f, %.1f)" % [lat_n, lat_s])
-	var n := w.gen._noises()
-	var rz := -300
-	var rx := floori(WorldGenerator.river_center(rz, seed, n["river"], -1))
-	var bed_water := w.get_block(rx, WorldGenerator.river_level(rz), rz) == VoxelDefs.WATER
-	t.check(bed_water and w.wdist(rx, rz) < 2.0, "region (-1, -1) has its own river with water in it (x %d)" % rx)
+	var wet := 0
+	var tried := 0
+	for ch in w.gen._chans_of(Vector2i(-1, -1)) + w.gen._chans_of(Vector2i(-1, 0)):
+		if int(ch["kind"]) != Basins.RIVER:
+			continue
+		var pts: PackedVector2Array = ch["pts"]
+		var lev: PackedInt32Array = ch["lev"]
+		var k := pts.size() / 2
+		var px := floori(pts[k].x)
+		var pz := floori(pts[k].y)
+		if px >= 0 or not w.in_map_xz(px, pz):
+			continue
+		tried += 1
+		if w.get_block(px, lev[k], pz) == VoxelDefs.WATER and w.wdist(px, pz) < 2.0:
+			wet += 1
+	t.check(tried > 0 and wet == tried, "regions west of the start have basin rivers with water in them (%d of %d)" % [wet, tried])
 	# Region (-1, 0): streams, springs and entities with ids from their columns.
 	var springs_west := 0
 	for sp in w.springs:
