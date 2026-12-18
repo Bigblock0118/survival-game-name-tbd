@@ -503,7 +503,7 @@ func tick(delta: float) -> void:
 		_cure_accum = 0.0
 		_cure_pass(true)
 	Gathering.cure_some(self, CURE_CELLS_PER_FRAME)
-	Trails.seed_some(self, TRAIL_CELLS_PER_FRAME)
+	Trails.seed_some(self, TRAIL_CELLS_PER_FRAME, true)
 	survive_now()
 	_unload_accum += delta
 	if _unload_accum >= UNLOAD_INTERVAL:

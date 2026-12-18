@@ -198,44 +198,12 @@ static func seed_game_trails(a: GameAuthority, cells: Array = []) -> int:
 	var w := a.world
 	if gt.is_empty() or not w.has_column_data():
 		return 0
-	var every := int(gt.get("every_m", 40))
-	var lo := float(gt.get("from_water", [12, 60])[0])
-	var hi := float(gt.get("from_water", [12, 60])[1])
 	var wear := float(gt.get("wear", 120.0))
-	var bank := float(gt.get("bank", 3.5))
 	var laid := 0
-	# The start grid (every `every` m from 0): only its points in the given
-	# cells, or over the whole map.
-	var pts: Array[Vector2i] = []
-	if only.is_empty():
-		for cz in range(ceili(float(w.min_blocks.z) / every) * every, w.size_blocks.z, every):
-			for cx in range(ceili(float(w.min_blocks.x) / every) * every, w.size_blocks.x, every):
-				pts.append(Vector2i(cx, cz))
-	else:
-		var cs := ActiveArea.CELL
-		var keys: Array = only.keys()
-		keys.sort()
-		for k in keys:
-			var cell: Vector2i = k
-			for cz in range(ceili(float(cell.y * cs) / every) * every, (cell.y + 1) * cs, every):
-				for cx in range(ceili(float(cell.x * cs) / every) * every, (cell.x + 1) * cs, every):
-					pts.append(Vector2i(cx, cz))
-		pts.sort_custom(func(p: Vector2i, q: Vector2i) -> bool: return p.y < q.y or (p.y == q.y and p.x < q.x))
-	for pt in pts:
-		var cx := pt.x
-		var cz := pt.y
-		var x := cx + int(WorldGenerator.hash3(cx, 1, cz, SALT_TRAILS + w.world_seed) * every)
-		var z := cz + int(WorldGenerator.hash3(cx, 2, cz, SALT_TRAILS + w.world_seed) * every)
-		if not w.in_bounds_block(x, 0, z):
-			continue
-		var d0 := w.wdist(x, z)
-		if d0 < lo or d0 > hi or WorldGenerator.hash3(cx, 3, cz, SALT_TRAILS + w.world_seed) > float(gt.get("chance", 0.6)):
-			continue
-		var path := _downhill(w, x, z, bank, int(gt.get("max_len_m", 100)))
-		if path.size() < 6:
-			continue
+	var hc := heights(a)
+	for path in _paths(a, only):
 		for k in path:
-			var y := w.surface_block_y(k.x, k.y)
+			var y := _sy(w, k, hc)
 			var m := w.ground_block(k.x, y, k.y)
 			if not (m in WEARS or m == VoxelDefs.CLAY) or w.get_block(k.x, y + 1, k.y) != VoxelDefs.AIR:
 				continue
@@ -265,7 +233,7 @@ static func lay_generated(w: VoxelWorld, x: int, y: int, z: int, m: int) -> void
 ## Lay seeded game trails on a few active cells that don't have them yet
 ## (from GameAuthority.tick, `per_call` cells a frame; -1 every one), so
 ## reaching new ground never lays them all in one frame.
-static func seed_some(a: GameAuthority, per_call: int) -> int:
+static func seed_some(a: GameAuthority, per_call: int, spread := false) -> int:
 	if bool(a.trails.get("seeded", false)) or per_call == 0:
 		return 0
 	if not a.trails.has("seeded_cells"):
@@ -279,17 +247,26 @@ static func seed_some(a: GameAuthority, per_call: int) -> int:
 				break
 	if fresh.is_empty():
 		return 0
-	# The trails read the ground of their cells: fill those chunk columns
-	# (and a ring round them) on all threads first, not one by one.
-	var cols: Array = []
-	var per := int(ActiveArea.CELL) / VoxelDefs.CHUNK
+	# The trails read the ground of the columns they cross: fill those on all
+	# threads first, not one by one on this one. Each look ahead follows the
+	# trails until they reach a column not filled yet; when `spread` (the
+	# authority's tick) one such batch is filled a frame, one column per
+	# worker thread (about 10 ms), and the cells are laid once a look ahead
+	# needs nothing more.
+	var only := {}
 	for k in fresh:
-		var c: Vector2i = k
-		for cz in range(c.y * per - 1, (c.y + 1) * per + 1):
-			for cx in range(c.x * per - 1, (c.x + 1) * per + 1):
-				if a.world.in_map_column(cx, cz):
-					cols.append(Vector2i(cx, cz))
-	a.world.prefill(cols)
+		only[k] = true
+	var batch := maxi(1, WorkerThreads.count())
+	for i in 8:   # the trails stop at their first unfilled column, so a few rounds
+		var need := {}
+		_paths(a, only, need)
+		if need.is_empty():
+			break
+		var cols: Array = need.keys()
+		if spread:
+			a.world.prefill(cols.slice(0, batch))
+			return 0
+		a.world.prefill(cols)
 	return seed_game_trails(a, fresh)
 
 
@@ -329,8 +306,12 @@ static func restamp(a: GameAuthority, cc: Vector2i) -> int:
 
 ## Columns from (x, z) down the distance-to-water field to the bank: each step
 ## goes to the neighbour nearest water that isn't a climb over 1 m.
-static func _downhill(w: VoxelWorld, x: int, z: int, bank: float, max_len: int) -> Array[Vector2i]:
+## With `need` (seed_some's look ahead), a step onto a column not filled yet
+## adds it to `need` and stops the trail there (empty result) rather than
+## fill it on this thread.
+static func _downhill(w: VoxelWorld, x: int, z: int, bank: float, max_len: int, need = null, hc: Dictionary = {}) -> Array[Vector2i]:
 	var out: Array[Vector2i] = [Vector2i(x, z)]
+	var none: Array[Vector2i] = []
 	var cur := Vector2i(x, z)
 	for i in max_len:
 		var here := w.wdist(cur.x, cur.y)
@@ -338,10 +319,16 @@ static func _downhill(w: VoxelWorld, x: int, z: int, bank: float, max_len: int) 
 			return out
 		var best := cur
 		var bd := here
-		var hy := w.surface_block_y(cur.x, cur.y)
+		if need != null and _unfilled(w, cur, need):
+			return none
+		var hy := _sy(w, cur, hc)
 		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
 			var n: Vector2i = cur + d
-			if not w.in_bounds_block(n.x, 0, n.y) or absi(w.surface_block_y(n.x, n.y) - hy) > 1:
+			if not w.in_bounds_block(n.x, 0, n.y):
+				continue
+			if need != null and _unfilled(w, n, need):
+				return none
+			if absi(_sy(w, n, hc) - hy) > 1:
 				continue
 			var nd := w.wdist(n.x, n.y)
 			if nd < bd - 0.05:
@@ -408,3 +395,82 @@ static func from_save(d) -> Dictionary:
 	return {"wear": (d.get("wear", {}) as Dictionary).duplicate(true), "fade_h": float(d.get("fade_h", -1.0)),
 		"tracks": (d.get("tracks", {}) as Dictionary).duplicate(), "was": (d.get("was", {}) as Dictionary).duplicate(),
 		"seeded": bool(d.get("seeded", false)), "seeded_cells": (d.get("seeded_cells", {}) as Dictionary).duplicate()}
+
+
+## The game trails starting in `only` (ActiveArea cells; empty: the whole
+## map), each the columns from its start down to the bank. Read from the
+## generator's data and the ground; with `need`, columns not filled yet are
+## collected there instead of filled (see `_downhill`), so `seed_some` can
+## fill them on all threads before laying.
+static func _paths(a: GameAuthority, only: Dictionary, need = null) -> Array:
+	var gt: Dictionary = cfg().get("game_trails", {})
+	var w := a.world
+	var out: Array = []
+	if gt.is_empty() or not w.has_column_data():
+		return out
+	var every := int(gt.get("every_m", 40))
+	var lo := float(gt.get("from_water", [12, 60])[0])
+	var hi := float(gt.get("from_water", [12, 60])[1])
+	var bank := float(gt.get("bank", 3.5))
+	var hc := heights(a)
+	# The start grid (every `every` m from 0): only its points in the given
+	# cells, or over the whole map.
+	var pts: Array[Vector2i] = []
+	if only.is_empty():
+		for cz in range(ceili(float(w.min_blocks.z) / every) * every, w.size_blocks.z, every):
+			for cx in range(ceili(float(w.min_blocks.x) / every) * every, w.size_blocks.x, every):
+				pts.append(Vector2i(cx, cz))
+	else:
+		var cs := ActiveArea.CELL
+		var keys: Array = only.keys()
+		keys.sort()
+		for k in keys:
+			var cell: Vector2i = k
+			for cz in range(ceili(float(cell.y * cs) / every) * every, (cell.y + 1) * cs, every):
+				for cx in range(ceili(float(cell.x * cs) / every) * every, (cell.x + 1) * cs, every):
+					pts.append(Vector2i(cx, cz))
+		pts.sort_custom(func(p: Vector2i, q: Vector2i) -> bool: return p.y < q.y or (p.y == q.y and p.x < q.x))
+	for pt in pts:
+		var cx := pt.x
+		var cz := pt.y
+		var x := cx + int(WorldGenerator.hash3(cx, 1, cz, SALT_TRAILS + w.world_seed) * every)
+		var z := cz + int(WorldGenerator.hash3(cx, 2, cz, SALT_TRAILS + w.world_seed) * every)
+		if not w.in_bounds_block(x, 0, z):
+			continue
+		var d0 := w.wdist(x, z)
+		if d0 < lo or d0 > hi or WorldGenerator.hash3(cx, 3, cz, SALT_TRAILS + w.world_seed) > float(gt.get("chance", 0.6)):
+			continue
+		var path := _downhill(w, x, z, bank, int(gt.get("max_len_m", 100)), need, hc)
+		if path.size() < 6:
+			continue
+		out.append(path)
+	return out
+
+
+## Column of block (x, z) not filled yet: noted in `need`.
+static func _unfilled(w: VoxelWorld, b: Vector2i, need: Dictionary) -> bool:
+	var cc := Vector2i(b.x >> 4, b.y >> 4)
+	if w.filled.has(cc) or not w.in_map_column(cc.x, cc.y):
+		return false
+	need[cc] = true
+	return true
+
+
+## Ground heights the trails have read (column -> surface_block_y), kept on
+## the authority (never saved) while no block changes (`edit_count`): the
+## look ahead and the laying read the same columns many times, at tens of
+## microseconds each.
+static func heights(a: GameAuthority) -> Dictionary:
+	var m: Dictionary = a.get_meta("trail_heights", {})
+	if int(m.get("ec", -1)) != a.world.edit_count or (m.get("h", {}) as Dictionary).size() > 200000:
+		m = {"ec": a.world.edit_count, "h": {}}
+		a.set_meta("trail_heights", m)
+	return m["h"]
+
+
+static func _sy(w: VoxelWorld, b: Vector2i, hc: Dictionary) -> int:
+	var y = hc.get(b)
+	if y == null:
+		y = w.surface_block_y(b.x, b.y)
+		hc[b] = y
+	return y

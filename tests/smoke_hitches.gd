@@ -99,3 +99,47 @@ static func run(t, site: Vector3i) -> void:
 	var key := r._flow_region_key(r._flow_origin)
 	t.check(not key.is_empty() and key == r._flow_regions and not r._flow_stale(c),
 		"a finished flow map isn't stale until a region over it is made, the focus moves or the flow changes")
+
+	# Game trails on new ground: from the tick, a few columns are filled a
+	# frame and the cell is laid once all of them are.
+	if not bool(a.trails.get("seeded", false)):
+		var saved_pos: Vector3 = a.players[1]["pos"]
+		if not a.trails.has("seeded_cells"):
+			a.trails["seeded_cells"] = {}
+		var done: Dictionary = a.trails["seeded_cells"]
+		# Only the far cells are new here: the ones round the test site
+		# are set aside (and given back after).
+		var set_aside: Array = []
+		a.players[1]["pos"] = saved_pos
+		for k in ActiveArea.cells(a):
+			if not done.has(k):
+				done[k] = true
+				set_aside.append(k)
+		# The far corner of the map, its columns dropped as if never visited.
+		var lo := Vector2(w.min_blocks.x + 100, w.min_blocks.z + 100)
+		var hi := Vector2(w.size_blocks.x - 100, w.size_blocks.z - 100)
+		var far_x := lo.x if absf(saved_pos.x - lo.x) > absf(saved_pos.x - hi.x) else hi.x
+		var far_z := lo.y if absf(saved_pos.z - lo.y) > absf(saved_pos.z - hi.y) else hi.y
+		var far := Vector3(far_x, saved_pos.y, far_z)
+		var keep_pts: Array = []
+		for pid in a.players:
+			keep_pts.append(a.players[pid]["pos"])
+		w.unload_far(keep_pts)
+		a.players[1]["pos"] = far
+		var n0 := done.size()
+		var most := 0
+		var fill_only := 0
+		var calls := 0
+		while calls < 400 and done.size() < n0 + 3:
+			var f0 := w.filled.size()
+			var d0 := done.size()
+			Trails.seed_some(a, 1, true)
+			calls += 1
+			most = maxi(most, w.filled.size() - f0)
+			if done.size() == d0 and w.filled.size() > f0:
+				fill_only += 1
+		t.check(most <= maxi(1, WorkerThreads.count()) and fill_only > 0 and done.size() >= n0 + 3,
+			"new ground's trails fill a few columns a frame, then lay the cell (at most %d columns a frame, %d fill-only frames, %d cells laid)" % [most, fill_only, done.size() - n0])
+		a.players[1]["pos"] = saved_pos
+		for k in set_aside:
+			done.erase(k)
