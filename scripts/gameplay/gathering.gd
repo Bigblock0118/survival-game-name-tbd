@@ -48,11 +48,18 @@ static func regrow_left(a: GameAuthority, e: Dictionary) -> float:
 
 ## What E on the patch gives now: [{item, count, material, condition}],
 ## minus anything left behind last time ("left" when the pack was full).
-static func plant_gives(e: Dictionary) -> Array:
+## In winter a stand in its "dormant" stage gives its dormant_gives instead
+## (dead stalks: fibre, nothing to eat; Block, question 411), when the hours
+## are given.
+static func plant_gives(e: Dictionary, hours := -1.0) -> Array:
 	if e.has("left"):
 		return e["left"]
 	var out := []
-	for g in GameData.plant(e["species"]).get("gives", []):
+	var d := GameData.plant(e["species"])
+	var key := "gives"
+	if hours >= 0.0 and d.has("dormant_gives") and PlantGrowth.stage(e, hours) == "dormant":
+		key = "dormant_gives"
+	for g in d.get(key, []):
 		out.append((g as Dictionary).duplicate())
 	if e.has("stalks"):   # saves from before M4 foraging
 		out[0]["count"] = int(e["stalks"])
@@ -175,7 +182,8 @@ static func _gather(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dicti
 	var left := []
 	var got := PackedStringArray()
 	var total := 0
-	for g in plant_gives(e):
+	var gives := plant_gives(e, a.clock.hours)
+	for g in gives:
 		var st := _give_stack(g)
 		var n := a.give_stack(pid, st)
 		total += n
@@ -186,7 +194,7 @@ static func _gather(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dicti
 			rest["count"] = int(g["count"]) - n
 			left.append(rest)
 	if total <= 0:
-		return a._fail(pid, a._room_for(pid, str(plant_gives(e)[0]["item"])))
+		return a._fail(pid, a._room_for(pid, str(gives[0]["item"])))
 	var seeds := Farming.wild_seeds(e, a.clock.hours)
 	if not seeds.is_empty():
 		var sn := a.give_stack(pid, _give_stack(seeds))
@@ -207,7 +215,9 @@ static func _gather(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dicti
 	var tip := ""
 	if str(GameData.plant(e["species"]).get("tip", "")) != "":
 		tip = "  " + str(GameData.plant(e["species"])["tip"])
-	if e["species"] == "nettle":
+	if e["species"] == "nettle" and gives[0].get("condition", "") == "retted":
+		tip = "  Dead winter stalks: the weather has retted them already, so they're ready to twist into cordage."
+	elif e["species"] == "nettle":
 		tip = "  Spread the stalks on the ground for a day to ret before twisting cordage; boil the tops to eat them."
 	a.feedback.emit(pid, "Gathered %s.%s%s" % [", ".join(got), "  No room for the rest: it's still on the plant." if not left.is_empty() else "", tip])
 	return {"ok": true, "action": "gather", "count": total}
