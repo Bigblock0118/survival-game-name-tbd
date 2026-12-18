@@ -252,7 +252,8 @@ static func lay_new(a: GameAuthority, pid: int, addr: String, target: Dictionary
 	if not a._in_reach(pid, pos):
 		return a._fail(pid, "Too far away.")
 	for f in a.entities.near(pos, 1.2, "fire"):
-		return add(a, pid, int(f["id"]), f, addr)
+		if not FireSpread.is_wild(f):
+			return add(a, pid, int(f["id"]), f, addr)
 	for f in a.entities.near(pos, 0.6, "workpiece"):
 		return a._fail(pid, "There's a workpiece there.")
 	if not Storage.at(a, pos).is_empty():
@@ -261,6 +262,8 @@ static func lay_new(a: GameAuthority, pid: int, addr: String, target: Dictionary
 	var res := add(a, pid, id, a.entities.get_entity(id), addr)
 	if not res.get("ok", false):
 		a.entities.remove(id)   # e.g. green scraps: no empty fire left behind
+	else:
+		FireSpread.clear_under(a, pos)   # laying it flattens the grass under it
 	return res
 
 
@@ -620,6 +623,9 @@ static func stage_name(e: Dictionary) -> String:
 static func describe(e: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	var c := cfg()
+	if FireSpread.is_wild(e):
+		out.append(FireSpread.describe(e))
+		return out
 	var line := stage_name(e)
 	match str(e["stage"]):
 		"tinder":
@@ -726,6 +732,8 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		texts.append_array(HeatTreating.step(e, dt))
 		var fired_n := _fired_count(e)
 		texts.append_array(Pottery.step(e, dt))
+		if FireSpread.is_wild(e):
+			texts.clear()   # a patch of burning grass doesn't report like a campfire
 		if before != e["stage"] or cooked != cooked_count(e) + Boiling.boiled_count(e) or lay_n != (e["lay"] as Array).size() \
 				or had_pot != Boiling.has_pot(e) or fired_n != _fired_count(e) or stones != [(e.get("stones", []) as Array).size(), HotStones.hot_count(e), FireHardening.count_states(e)]:
 			a.entities.changed(int(e["id"]))
@@ -733,6 +741,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 			for pid in a.players:
 				if (a.players[pid]["pos"] as Vector3).distance_to(e["pos"]) <= 12.0:
 					a.feedback.emit(pid, t)
+	FireSpread.step_all(a, dt)   # fires set what is near them alight (Kyle)
 
 
 ## Pots in the pit that have had their firing (so a view redraws them).

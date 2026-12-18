@@ -59,6 +59,8 @@ var debug_warmth_c := 0.0   # F6 stand-in for fire and shelter
 var survival_frozen := false   # F6 / tests: meters don't change
 ## Animals (M4.1): spawn and move them each frame (tests turn this off).
 var wildlife := true
+## Fire spread (FireSpread; tests turn it off except where a test asks).
+var fire_spread := true
 var _animal_accum := 0.0
 ## Milliseconds source for swing-rate validation (tests replace it).
 var now_ms: Callable = func() -> int: return Time.get_ticks_msec()
@@ -713,6 +715,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 	if target.get("kind", "") == "entity":
 		var fe := entities.get_entity(int(target["id"]))
 		if fe.get("type", "") == "fire":
+			if FireSpread.wants_douse(fe, st):
+				return FireSpread.douse(self, pid, fe, addr)
 			if Embers.is_amadou(item):
 				return Embers.catch_ember(self, pid, int(target["id"]), fe, addr)
 			if Embers.is_ember(item):
