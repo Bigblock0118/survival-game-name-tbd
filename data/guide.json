@@ -192,6 +192,7 @@
 					"title": "Hides, leather and fur",
 					"text": [
 						"Skinning a carcass gives a fresh pelt or hide (see {entry:butchery|butchery}). It rots within a few days, so work it soon.",
+						"{img:hide_work}",
 						"[b]1. Scrape.[/b] Lay the fresh pelt on the ground and flesh it with a {item:scraper} (a pattern of scraping like carving). A {item:grass_brush} brushes it cleaner for better quality.",
 						"[b]2a. Rawhide.[/b] Hang the scraped pelt on a {item:drying_rack}: it dries hard into rawhide, cut into thong or made into a {recipe:rawhide_bag|boiling bag} and pit liners.",
 						"[b]2b. Fur.[/b] Work {item:brains} from the same kind of animal into the scraped pelt (brain-tanning), then hang it on a rack right beside a fire to smoke: it becomes soft tanned fur. [b]Leather[/b]: dehair a deer, boar or wolf hide first, then brain-tan and smoke it.",
@@ -266,6 +267,7 @@
 					"title": "Felling trees",
 					"text": [
 						"Trees need an axe: a {item:stone_hand_axe|stone hand axe} or a {item:hafted_stone_axe|hafted stone axe}.",
+						"{img:felling}",
 						"First cut a [b]notch[/b] on the side you want the tree to fall toward. Then make the [b]back cut[/b] from the opposite side. The box under the crosshair shows which side you're on and how far each cut is.",
 						"The tree comes down as a log. Its crown drops {item:stick|sticks}. Hold LMB on the log with an axe to cut {item:billet|raw timber}, and peel bark off birch logs with a flake. The stump that's left is a good work surface."
 					]
@@ -663,6 +665,7 @@
 					"title": "Rooms and shelter",
 					"text": [
 						"The game checks the space around you: it fills the air outward through anything that doesn't seal, and looks for walls, a roof and gaps to open sky. The top left shows the result; the Tab panel's Surroundings say what the next step needs.",
+						"{img:shelter_classes}",
 						"{auto:shelter_classes}",
 						"[b]Insulation[/b] is the average of the walls and roof around you: sod and earth hold heat better than bark and wattle, and quality counts. A room warms up over time, and cools when you open it.",
 						"[b]Fire inside.[/b] A fire burning in a closed room warms it much more; big rooms need more fires. But without a {item:chimney}, smoke fills the room and hurts you: the \"Smoky\" badge warns you.",
