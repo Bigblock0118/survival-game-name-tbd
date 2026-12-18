@@ -17,7 +17,13 @@ extends RefCounted
 ## "gameplay/hints"; turning them on again shows the hidden ones again).
 
 const SECTION := "hints"
-const STEPS := ["sticks", "digging_stick", "hammerstone", "chert", "edge", "tinder", "timber", "drill", "fire", "shelter"]
+const STEPS := ["sticks", "digging_stick", "hammerstone", "chert", "edge", "tinder", "timber", "drill", "fire", "shelter",
+	"pottery", "copper", "charcoal", "crucible", "mould", "casting"]
+## The copper age steps after the shelter (asked for by Block, 2026-12-18):
+## each is done by carrying anything it or a later step makes.
+const FIRED := ["clay_pot", "clay_bowl", "storage_jar", "water_jar", "pot_lid", "clay_lamp", "potsherd", "grog", "fireclay", "unfired_crucible", "fireclay_pot"]
+const COPPER_FINDS := ["malachite_grains", "copper_ore", "native_copper", "crushed_ore", "picked_ore"]
+const CAST := ["copper_axe", "copper_knife", "copper_chisel", "copper_hoe", "copper_pick", "copper_adze", "copper_tongs", "copper_cake"]
 const FIRE_NEAR_M := 8.0
 const CHERT_ITEMS := ["chert_nodule", "chert_flake", "chert_core", "stone_hand_axe", "stone_axe_head", "scraper", "stone_knife"]
 const DRILLS := ["fire_drill", "bow_drill", "pyrite"]
@@ -94,6 +100,17 @@ static func done_steps(f: Dictionary) -> Dictionary:
 	d["drill"] = _has_any(have, DRILLS)
 	d["fire"] = bool(f.get("fire", false))
 	d["shelter"] = bool(f.get("sheltered", false))
+	d["pottery"] = _has_any(have, FIRED)
+	d["copper"] = _has_any(have, COPPER_FINDS)
+	d["charcoal"] = have.has("charcoal")
+	d["crucible"] = have.has("crucible")
+	var mould := false
+	var cast := _has_any(have, CAST)
+	for id in have:
+		mould = mould or GameData.item(str(id)).has("mould")
+		cast = cast or str(id).begins_with("cast_")
+	d["mould"] = mould
+	d["casting"] = cast
 	return d
 
 
@@ -164,6 +181,22 @@ static func text_for(step: String, f: Dictionary) -> String:
 			return "Tinder laid on the ground, with sticks and timber on it, would catch from the drill."
 		"shelter":
 			return str(shelter_hint(have)[1])
+		"pottery":
+			return "Clay from a pond or river bed, coiled into a pot and fired in a pit, would hold water over flames."
+		"copper":
+			if have.has("panning_dish"):
+				return "Swirled over a stream's sand or gravel, the pan would show green grains where copper lies upstream."
+			return "A shallow dish carved from dry raw timber would show what a stream's gravel carries."
+		"charcoal":
+			return "Copper wants more heat than wood gives: a woodpile smothered under earth chars into charcoal."
+		"crucible":
+			if not _has_any(have, ["potsherd", "grog", "fireclay"]):
+				return "A fired pot knocked into sherds and ground to grog, kneaded into clay, makes fireclay."
+			return "Fireclay coiled into a small, thick cup and pit-fired would make a crucible to melt copper in."
+		"mould":
+			return "A hollow pecked into a sandstone slab, or cut in clay and fired, would give molten copper a shape."
+		"casting":
+			return "Ore in a crucible deep in charcoal glows yellow-white when the copper runs; pour it, holding tongs."
 	return ""
 
 

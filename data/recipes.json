@@ -1086,6 +1086,16 @@
 			"surfaces": {"stone": 1.0, "ground": 1.0},
 			"parts": [{"from": "input"}, {"from": "withies"}]},
 
+		"break_clay_pot": {"name": "Break a fired pot into 3 potsherds (for grog)", "input": "clay_pot", "output": "potsherd", "count": 3,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Knock the pot apart on the stone with a hammerstone", "tool": "crush", "hits": 3, "seconds": 1.0}],
+			"surfaces": {"stone": 1.0, "ground": 1.0}, "parts": []},
+		"break_clay_bowl": {"name": "Break a fired bowl into 2 potsherds (for grog)", "input": "clay_bowl", "output": "potsherd", "count": 2,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Knock the bowl apart on the stone with a hammerstone", "tool": "crush", "hits": 2, "seconds": 1.0}],
+			"surfaces": {"stone": 1.0, "ground": 1.0}, "parts": []},
 		"crushed_ore": {"name": "Crush copper ore (4 ore: 3 crushed, 1 picked)", "input": "copper_ore", "output": "crushed_ore", "count": 3, "also": {"picked_ore": 1},
 			"kind": "steps", "tool": "",
 			"stages": [

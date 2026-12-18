@@ -131,6 +131,14 @@
     {"id": "carcass", "on": ["carcass"], "with": [["action:butcher"]], "text": "Skin first, then the guts, then joint it. Nothing should go to waste: hide, sinew, bone, fat."},
     {"id": "carcass_bare", "on": ["carcass"], "with": [], "text": "I'd need a sharp edge to skin and joint this."},
     {"id": "bone", "on": ["item:bone"], "with": [["hammerstone"]], "text": "Cracked with a stone, this would give marrow and splinters to grind into an awl or a needle."},
+    {"id": "clay_pot_sherds", "on": ["item:clay_pot", "item:clay_bowl"], "with": [["hammerstone"]], "text": "If I needed grit for fireclay, this would knock apart into sherds on a flat stone."},
+    {"id": "potsherd", "on": ["item:potsherd"], "with": [], "text": "Fired clay never softens again. Pounded to grit in a mortar, it would stiffen fresh clay against great heat."},
+    {"id": "copper_ore", "on": ["item:copper_ore", "block:copper_ore"], "with": [], "text": "Green-stained stone, heavy for its size. Crushed on a rock, the greenest bits could be picked out."},
+    {"id": "malachite", "on": ["item:malachite_grains", "item:picked_ore"], "with": [], "text": "Green and heavy. Enough of it, in a fire far hotter than wood gives, might run out as metal."},
+    {"id": "native_copper", "on": ["item:native_copper"], "with": [], "text": "Soft enough to dent with a stone. Hammered cold it would take an edge; melted with more, it could be cast."},
+    {"id": "charcoal", "on": ["item:charcoal"], "with": [], "text": "Light, black and clean. It burns hotter than any wood: hot enough, perhaps, to melt that green stone."},
+    {"id": "crucible", "on": ["item:crucible"], "with": [], "text": "Thick-walled and small. Bedded deep in glowing charcoal, it could hold whatever melts."},
+    {"id": "cast_head", "on": ["item:cast_axe_head", "item:cast_knife_blade", "item:cast_chisel", "item:cast_hoe_blade"], "with": [], "text": "Soft from the mould. Hammered hard at the edge and hafted, it would outlast any stone."},
     {"id": "water", "on": ["water"], "with": [["bark_container", "bark_tub", "bladder_flask"]], "text": "Pond water is safer boiled. Running water is cleaner."}
   ]
 }

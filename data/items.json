@@ -476,7 +476,7 @@
 		"panning_dish": {"name": "Panning dish", "category": "tool", "stage": "basic", "weight": 0.9, "stack": 1, "durability": 200,
 			"parts": [{"role": "vessel_wall", "weight": 1.0, "default": "birch", "default_condition": "seasoned"}],
 			"look": {"shape": "bowl", "color": [0.6, 0.47, 0.32]}},
-		"charcoal": {"name": "Charcoal", "category": "material", "weight": 0.05, "stack": 32, "grinds_into": "charcoal_powder", "grind_work": 3,
+		"charcoal": {"name": "Charcoal", "category": "material", "weight": 0.05, "stack": 96, "grinds_into": "charcoal_powder", "grind_work": 3,
 			"fuel_material": "charcoal",
 			"look": {"shape": "rock", "color": [0.12, 0.11, 0.1]}},
 		"charcoal_powder": {"water_paint": {"_about": "Right-click the powder at open water, or anywhere while carrying water_l of water in a container, to stir it into count daubs of water paint (Paint.mix; Block, question 155).", "makes": "black_water_paint", "count": 4, "water_l": 0.1}, "name": "Charcoal powder", "category": "material", "weight": 0.05, "stack": 32,

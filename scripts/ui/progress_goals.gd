@@ -14,7 +14,14 @@ const GOALS := [
 	["fire", "Light a fire"],
 	["night_fire", "Keep a fire going through the night"],
 	["shelter", "Build an enclosed shelter"],
+	["pottery", "Fire a clay pot"],
+	["copper", "Find copper"],
+	["charcoal", "Make charcoal"],
+	["casting", "Cast a copper tool"],
 ]
+## Goals reached by carrying what a next-step hint's step makes (the copper
+## age; asked for by Block, 2026-12-18).
+const STEP_GOALS := ["pottery", "copper", "charcoal", "casting"]
 const SHOWN := 3
 const NIGHT_FROM := 21.0     # a fire seen burning from this hour...
 const NIGHT_TO := 5.0        # ...to this one counts as burning at night
@@ -53,6 +60,10 @@ func observe(f: Dictionary) -> void:
 		done["fire"] = true
 	if bool(f.get("sheltered", false)):
 		done["shelter"] = true
+	var steps := ProgressHints.done_steps(f)
+	for g in STEP_GOALS:
+		if bool(steps.get(g, false)):
+			done[g] = true
 	var h := float(f.get("hour", 12.0))
 	var ids: Array = f.get("fire_ids", [])
 	if is_night(h):
