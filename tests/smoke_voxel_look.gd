@@ -55,6 +55,25 @@ static func run(t) -> void:
 		if not VoxelItems.has_model(id):
 			missing.append(id)
 	t.check(missing.is_empty(), "pottery, hides, husbandry, paints, capes, racks and woodwork lie as their voxel models (%s)" % ", ".join(missing))
+	# Item sheets 07-10, 12-14 and 17 (Block's manifest), hand-built in his
+	# sheet 12 style: every item has its voxel ground model.
+	var sheets := ["gosling", "fish_trap", "fishing_net", "pit_cover", "gorge_line", "spear_point", "bone_splinter", "bow_stave", "unstrung_bow", "bowstring",
+		"arrowhead", "birch_tar", "hare_pelt", "hare_pelt_scraped", "hare_pelt_brained", "cattail_flatbread", "cattail_gruel", "acorn_flatbread", "acorn_gruel", "rotten_food",
+		"pole", "withies", "snare", "deadfall", "box_trap", "live_hare", "live_grouse", "piglet", "wolf_pup", "duckling",
+		"fish_cooked", "fish_boiled", "meat_raw", "meat_cooked", "meat_boiled", "acorns", "acorn_meal", "fish_dried", "meat_dried", "fish_smoked",
+		"meat_smoked", "cattail_root_dried", "nettle_tops_dried", "acorn_grits", "cattail_flour", "ramps", "ramps_boiled", "nettle_tops", "nettle_tops_boiled", "mullein_leaves",
+		"yarrow_leaves", "plantain_leaves", "willow_bark", "willow_tea", "moss_dressing", "resin_salve", "mullein_stalk", "dandelion_greens", "dandelion_greens_boiled", "fish_raw",
+		"stone_axe_head", "stone_adze_head", "ground_axe_head", "ground_adze_head", "haft", "cordage", "spruce_root", "root_lashing", "sandstone_slab", "mortar_stone",
+		"drying_rack", "wooden_bowl", "bark_bowl", "unfired_pot", "unfired_bowl", "smouldering_amadou", "wood_ash", "bark_tub", "firewood", "kindling",
+		"wood_scraps", "chert_nodule", "chert_core", "nettle_stalks", "reeds", "rushes", "sphagnum", "cut_grass", "birch_bark", "tinder_bundle",
+		"sap_spout", "birch_syrup", "spruce_pitch", "ochre_pitch", "red_ochre", "ochre_powder", "malachite_grains", "native_copper", "panning_dish", "charcoal",
+		"charcoal_powder", "red_paint", "black_paint", "horse_hoof_fungus", "amadou", "dirt", "sand", "gravel", "clay", "granite_rubble",
+		"limestone_rubble", "sandstone_rubble", "shale_rubble", "copper_ore", "chert", "sod_block", "dirt_block", "hafted_ground_axe", "hafted_stone_adze", "bark_basket"]
+	var no_sheet: Array[String] = []
+	for id in sheets:
+		if not VoxelItems.has_model(id) or not GameData.items().has(id):
+			no_sheet.append(id)
+	t.check(sheets.size() == 120 and no_sheet.is_empty(), "the 120 items of sheets 07-10, 12-14 and 17 lie as their voxel models (%s)" % ", ".join(no_sheet))
 	# A ground item near the camera draws through the voxel model.
 	var ents := EntityManager.new()
 	var views := EntityViews.new(ents)
