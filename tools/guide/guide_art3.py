@@ -153,4 +153,58 @@ def pictures(g):
         label(d, (W // 2, 470), "Shift+right-click anywhere else pours a container out. Two liquids never mix.", 20, INK)
         return im
 
-    return {"remedy_plants": remedy_plants, "water_carriers": water_carriers}
+    # --- birch sap: spout in the trunk, container hung under it ----------------
+    def sap_tapping():
+        im, d = g.paper(33)
+        label(d, (W // 2, 40), "Tapping a birch in early spring", 34, bold=True)
+        BIRCH = (232, 228, 214)
+        gy = 420
+        # 1. carve a spout
+        cx = 170
+        d.rounded_rectangle([cx - 80, 200, cx + 80, 222], 8, fill=WOOD, outline=INK, width=3)
+        d.polygon([(cx + 80, 204), (cx + 110, 211), (cx + 80, 218)], fill=WOOD, outline=INK)
+        d.line([(cx - 70, 211), (cx + 95, 211)], fill=BARK, width=3)
+        label(d, (cx, 260), "a stick carved into", 19, SOFT)
+        label(d, (cx, 284), "a sap spout", 19, SOFT)
+        caption(d, cx, "1. Carve a spout", "carry an awl, flake", "or knife to bore")
+        # 2/3. the tapped tree
+        tx = 600
+        d.rectangle([tx - 70, 70, tx + 70, gy], fill=BIRCH, outline=INK, width=4)
+        for k, y in enumerate(range(95, gy - 10, 38)):
+            x0 = tx - 60 + (k * 37) % 70
+            d.line([(x0, y), (x0 + 28 + (k % 3) * 10, y)], fill=INK, width=4)
+        d.line([(30, gy), (W - 30, gy)], fill=SOFT, width=3)
+        # spout and drip
+        sy = 230
+        d.ellipse([tx + 60, sy - 8, tx + 76, sy + 8], fill=(120, 90, 60), outline=INK)
+        d.polygon([(tx + 70, sy - 6), (tx + 150, sy + 6), (tx + 150, sy + 14), (tx + 70, sy + 8)], fill=WOOD, outline=INK, width=2)
+        for k in range(3):
+            y = sy + 30 + k * 22
+            d.ellipse([tx + 144, y, tx + 152, y + 12], fill=(170, 196, 206), outline=SOFT)
+        # hanging container
+        cy = 340
+        d.line([(tx + 70, sy + 40), (tx + 120, cy - 50)], fill=BARK, width=3)
+        d.line([(tx + 70, sy + 40), (tx + 180, cy - 50)], fill=BARK, width=3)
+        d.polygon([(tx + 100, cy - 50), (tx + 200, cy - 50), (tx + 190, cy + 20), (tx + 110, cy + 20)], fill=(204, 186, 150), outline=INK, width=3)
+        d.rectangle([tx + 108, cy - 40, tx + 192, cy - 30], fill=(170, 196, 206))
+        label(d, (tx - 100, sy), "2. right-click the", 19, INK, anchor="rm")
+        label(d, (tx - 100, sy + 24), "spout onto a birch", 19, INK, anchor="rm")
+        label(d, (tx - 100, cy - 10), "3. right-click an empty", 19, INK, anchor="rm")
+        label(d, (tx - 100, cy + 14), "container onto the tree", 19, INK, anchor="rm")
+        label(d, (tx + 215, cy - 10), "sap drips in", 19, SOFT, anchor="lm")
+        label(d, (tx + 215, cy + 14), "until the bore heals", 19, SOFT, anchor="lm")
+        label(d, (tx + 215, sy - 30), "E takes the container down,", 18, INK, anchor="lm")
+        label(d, (tx + 215, sy - 6), "E again pulls the spout", 18, INK, anchor="lm")
+        # 4. boil down
+        bx = 1060
+        d.polygon([(bx - 50, 300), (bx + 50, 300), (bx + 40, 370), (bx - 40, 370)], fill=(150, 112, 80), outline=INK, width=3)
+        for k, c in enumerate([(200, 80, 30), (230, 140, 40), (240, 200, 90)]):
+            w = 50 - k * 14
+            d.polygon([(bx - w, gy - 5), (bx, 375 - k * 6), (bx + w, gy - 5)], fill=c)
+        for k in range(3):
+            x = bx - 24 + k * 24
+            d.line([(x + 6 * math.sin(t / 3.0), 290 - t * 4) for t in range(12)], fill=SOFT, width=2)
+        caption(d, bx, "4. Boil it down", "keep pouring sap in;", "syrup is what is left")
+        return im
+
+    return {"remedy_plants": remedy_plants, "water_carriers": water_carriers, "sap_tapping": sap_tapping}
