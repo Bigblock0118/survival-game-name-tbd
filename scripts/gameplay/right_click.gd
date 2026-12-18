@@ -47,9 +47,11 @@ static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 		return true
 	if Farming.wants(a, item, target):
 		return true
-	if Paint.wants(a, item, target):
+	if Paint.wants(a, item, target) or Paint.wants_tint(a, item, target) or Paint.wants_mix(a, pid, item, target) or Paint.wants_scrape(a, item, target):
 		return true
 	if SapTaps.wants(a, item, target):
+		return true
+	if Weirs.wants_mend(a, item, target):
 		return true
 	if Sealing.is_pitch(item) and Sealing.wants(a, pid, target):
 		return true
