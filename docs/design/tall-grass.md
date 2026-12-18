@@ -1,0 +1,9 @@
+# Tall grass (current design)
+
+Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
+
+- Tall grass (asked for by Block, first draft): numbers in `data/plants.json`, rules in `TallGrass`, drawn by `TallGrassView`.
+  It grows on exposed grass blocks in wide swaths with small clumps and gaps inside them (about 70% on average, Kyle, question 460; from near bare with lone tufts on single blocks to thick; `fine_m`, `fine_swing`; Block, 2026-12-18), each clump sized and placed on its block by `TallGrass.fill_at` (smaller and off-centre on thin ground), in four clump shapes with seed heads on some full stands (models from Block's tall grass pack in `assets/models/tall_grass`, named by each shape's `mesh`, about 0.9 m tall) and is not an entity: only pulled stands are saved, in the authority's `grass` state.
+  E on the grass block pulls it by hand into fresh cut grass (a held flake or knife cuts it for more, `cut`; Block, Q22); a pulled stand grows back over game time, slower each time it is pulled early, and dies back to dirt after too many (`overuse`, the grass state's `strain`; Block, Q21).
+  Grass is thinner under generated tree crowns and thicker by water (`TallGrass.site_density`; Block, Q24).
+  Cut grass makes grass twine (cordage with a grass part) and tinder bundles.

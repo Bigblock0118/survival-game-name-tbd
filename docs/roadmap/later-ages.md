@@ -1,0 +1,39 @@
+# Later ages
+
+Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. Record decisions, status and partly built work for this part of the plan here.
+
+- **Bronze (Stage 4):** alloying.
+  - Tools: alloy edges, specialised harvesting tools, better hoes, metal hammers (forging becomes practical), better tongs and bellows, finer cutting tools.
+  - Farming: larger plots and faster clearing.
+  - More controlled smelting, and the first forging.
+  - **Wooden blowers:** hand-cranked, then belt-driven.
+- **Iron (Stage 5):** a bloomery, where the airflow has to be balanced: more air means higher heat, but the fuel also burns faster.
+  Too little air never reaches the heat; too much wastes charcoal.
+  - Tools: iron and steel tools that hold an edge far longer; specialised tools for mining, forestry, farming and building.
+    Metal hammers are needed for proper forging.
+  - Powered blowers (metal bearings, better power transfer).
+  - Then larger furnaces, with tighter airflow and heat balance.
+  - Farming: an ard or plough (with draft animals), fertilizing at scale, irrigation, larger-scale farming.
+  - Straw-tempered bloomery linings (decided by Block; see "Tall grass" under M4).
+- **Lighting through the ages (decided by Block):** after M5's torches, candles, lanterns and other light sources used in history, changing with each age.
+
+- **Suggested additions (Vintage Story and TerraFirmaCraft comparison, added as a suggestion at Block's request, 2026-12-18; not decided; question 332):**
+  - **Spinning and weaving cloth:** a drop spindle (thread from nettle, flax or lime bast) and a warp-weighted loom with clay weights, after pottery.
+    It opens the deferred cloth clothing and layers, and could come in the Stone Age (question 244 lists spindle whorls and loom weights).
+    - **Built (first draft, branch `claude/project-thread-ojkr31`; Block answered question 332 "soon", 2026-12-18, and chose how it plays in questions 570-573):** the clay whorl and loom weight recipes are back (question 447).
+      A **drop spindle** (a carved stick with a fired whorl pushed on) spins carried fibre into **thread** while you hold right click, a turn at a time (8 turns at quality 50, fewer with a better spindle), and you can walk while you spin; it needs the off-hand free (`Spinning`, the `spin` block on fibre items, the Spinning skill).
+      Fibres: retted nettle stalks (2 a thread; fresh ones are refused until retted), withies (2, for their willow bast) and raw wool (1).
+      Thread quality comes from the new `yarn` role (tensile, flexibility, workability) and the new `wool` material.
+      The **warp-weighted loom** (3 poles, 4 cordage, 8 loom weights) is placed storage (rack `loom`, keeps spare thread) standing facing you; thread right-clicked onto it is laid as a weave on the loom (`Looms`, surface `loom`, the only surface for the `cloth` recipe: 8 thread, 6 rows of plain tabby, 4 mistakes allowed), and E on the loom opens the weave.
+      The cloth grows on the loom as it is woven (`RackModels.loom`, the loom entity's `web`).
+      **Cloth** keeps its fibre and is sewn with thread and a needle or awl into a **cloth tunic** (2 cloth, 4 thread), **cloth leggings** (1, 3), a **cloth cloak** (2, 3, pinned; sheds a little rain) and a **cloth blanket** (bedding, 2 cloth, 2 thread), and bags (Block, question 573): a **cloth pouch** for a belt loop (1 cloth, 2 thread; 3 slots) and a **cloth sack** worn on the back (2 cloth, 3 thread, 2 cordage; 8 slots, set down as storage), both hung on the clothes rack.
+      Their warmth follows the fibre (`by_material` in the item's `clothing`, `Clothing.numbers`): wool warmest and keeping most warmth wet, willow bast coolest; cloth can't be treated with fat.
+      Voxel icons (`icons_cloth_voxel.py`), player-model garments in three fibre colours, a held spindle model and a spin motion.
+    - **Next:** flax as a fibre (wild flax, retted, finer thread; later, Block, question 572); a spin progress bar on the HUD; picking up a loom with cloth on it should give the weave back.
+  - **Soaking vessels:** one process (a lined pit or storage jar, a liquid and game time) for oak-bark tanning, brining and lime.
+    Barrels come with metal tools (both games soak, brine and tan in barrels).
+  - **Arsenical copper:** copper smelted from mixed ores comes out harder, a step between copper and tin bronze.
+
+- **Kinetics and automation** in the spirit of Create.
+- **Industry** (19th–20th century).
+  - Paper-like grass fibre (decided by Block; see "Tall grass" under M4).

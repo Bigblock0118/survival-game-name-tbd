@@ -1,0 +1,171 @@
+# Art and textures
+
+Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. Record decisions, status and partly built work for this part of the plan here.
+
+## Status
+
+- **Art** (moved from the status table in `ROADMAP.md`, 2026-12-18): Every block, standing tree (bark, leaves and needles, varied natural shapes), fallen log, stump (bark and end grain), built piece (fire pit, rack, woodpile, vessel, workpiece), item on the ground, held item, every wild plant and the batch 1 wildlife (hare, grouse, trout, wolf) textured, and every current item has an icon. Tall grass art: with the tall grass work. Plant growth stages: two looks per stage for every plant, four tall grass clump shapes (asked for by Block)
+
+## Plan
+
+- **Resolution (decided by Block):** 64×64 textures, one per 1 m block face. A 0.5 m cell shows its quarter of the texture.
+- **How they're drawn (decided by Block):** a texture array (one image per layer) sampled with world-position UVs, so cells and whole blocks line up seamlessly.
+  It's still one material and one draw call per chunk.
+  Blocks with no art keep their flat colour, so art can be added a few blocks at a time.
+- **Style guide (written by Block):** `docs/texture_style.md` is the baseline for all block textures: clean stylized realism, flat neutral lighting, seamless tiling, variants that only rearrange detail, matching related faces, subdued olive grass and warm brown dirt.
+- **Who makes it (decided by Block):** Block handed the texture work to Claude.
+  The first set is generated procedurally (no licensing concerns) and approved by Block from preview sheets.
+- **Order (asked for by Block):** first slice (built: grass top and side, dirt, granite, loose dirt, granite rubble, cut sod and cut dirt, and a chert item icon), then the rest of the blocks currently in the game (built and approved by Block: bedrock, limestone with a bedded side, chert, sand, gravel, clay and their loose and rubble forms; water stays as it is), then trees, plants and other objects in the world (built: bark for oak, birch, pine and spruce, pine and spruce crowns, and a cut-out nettle sprite; Block asked for them to be styled on the real species: grey fissured oak, papery silver birch, flaky Scots pine, scaly Norway spruce).
+  Tall grass art belongs to the tall grass work.
+- **Trees (decided by Block):** every tree is in leaf or needle (this replaces the bare early-spring oak and birch), and trees grow in natural ways, each one noticeably different.
+  Built: species shapes (spruce spire of drooping tiers, Scots pine with a long bare trunk and flat-topped crown, oak with a short trunk, spreading limbs and broad crown, slender birch with a narrow crown, sometimes in a clump of stems), varied per tree by its id (limb count, proportions, lopsided crowns, forked oaks), and the tree's recorded lean (the one felling uses) now shows.
+  Crowns are not solid shapes (Block: perfect spheres look wrong): leaf and needle clumps are cut-out leaf cards round a small dark core, and spruce whorls are rings of drooping branch cards.
+- **Tree shapes from reference photos (asked for by Kyle, 2026-12-16; built):** every species was reworked against Wikimedia Commons photos of the real tree, and Kyle approved the look before it went to Block.
+  Shapes live in `TreeModels` (`scripts/entities/tree_models.gd`): each tree is a crooked branching skeleton (limbs bend, wander and taper, with a root flare at the foot) plus a crown shell of leaf clumps over it, shaded darker low and inside and lighter on top and outside.
+  Pedunculate oak: a short bole splitting low into crooked limbs under a broad, lumpy dome.
+  Silver birch: a white stem with a dark, rugged foot (`bark.birch_base`) and a narrow, airy oval crown of hanging twigs.
+  Scots pine: grey-brown plated bark low down, fox-orange flakes higher up (`bark.pine_upper`); most grow as in a stand (tall clean trunk with dead stubs, dense oval crown on the top half), about a third as open-grown trees (a few big climbing limbs, a broad bushy crown).
+  Norway spruce: a dense, wide cone nearly to the ground, each whorl with a ring of shorter in-between branches below it.
+  Wych elm: a fork into big climbing, arching limbs under a broad, billowing crown.
+  Yew: a solid, dark, rounded cone on a fluted trunk, its skirt hanging low.
+  Each tree's instance data is cached, so felling one no longer rebuilds the whole forest (about 45 ms instead of 160 ms on the test map); the forest draws about 5.5 million triangles instead of 3.2 million.
+  Every number is a first-draft choice, open to change.
+- **Brighter spring leaves (asked for by Kyle, 2026-12-17; later):** the leaf art is darker than fresh early-spring foliage, which the reference photos show as a light yellow-green.
+  Brighten the broadleaf greens (oak, birch, elm) for spring in a later pass, not in the tree-shape rework.
+  This changes Block's leaf card art, so agree the look with Block first.
+- **Icons, logs and built pieces (built):** every item has a painted inventory icon; fallen logs and stumps have bark and end grain; fire pits (stone ring, ash bed, charred wood, tinder), drying racks, woodpiles, bark tubs and pots, stone mortars (worn hollow, coarse or ground meal in it), bark food boxes (lid, cord bands, pitch seam when sealed), storage pits (overlapping bark sheets or a cut-grass mat, wrapped food on it) and workpieces are textured; items lying on the ground keep their colour over a stone, wood, fibre or soft detail texture.
+- **New items ship with textures (decided by Block):** once every current item is textured, each new item, placed piece or world object is designed with its textures (inventory icon, and its look in the world) in the same pull request that adds it.
+  The smoke test already fails when an item has no icon.
+- **Held tools (asked for by Block):** the first-person held view (in `ActionFeedback`) now uses the same textures: wood, bark, stone and chert parts sized in metres, every hand tool built from joined, distinct parts in `HeldModels` (asked for by Block: tools more refined, parts connected and distinct): bark-on or peeled shafts, carved and fire-hardened points, knapped biface heads with flake scars, heads set through the haft with pitch and lashing, a flake knife in a bound handle, split-stick tongs bound at the hinge, a bow drill with its cord round the spindle.
+  Any other item is held as its ground shape over its detail texture.
+  Block chose to texture the built pieces first, then the held view.
+  Better held models are still open; animation is below.
+- **Next art (decided by Block):** once the tools and items are done and Block is happy with their models, add a basic character model, then design the look of the wildlife that has been implemented.
+  Block then chose wildlife first (2026-12-16); the character body moved to the HUD and equipment screen work (`PlayerModel`).
+- **Action animations (asked for by Block, 2026-12-17; first draft, branch `claude/project-thread-twa88t`):** every player action has a motion, in first person (the held tool's pivot in `ActionFeedback`) and in third person on `PlayerModel` (what co-op players see, `RemotePlayers.act` from `NetSession.acted`).
+  Keyframes are data in `data/motions.json` (validated by `GameData`), sampled by `ActionMotions`: 18 motions (chop, strike, dig, scoop, hand scoop, till, knap, cut, fire drill, bow drill saw, stab, throw, shoot, gather, place, eat, drink, mark a map).
+  A motion is picked from the result's action, then the held item, its tool form, then what kind of thing the player did; it stretches to the swing's time within its own limits.
+  Third-person keys turn joints from their rest pose, can move the hips (crouching at the fire drill) and turn the tool in the hand (`held`).
+  Eating and drinking are now sent to other players too.
+  Preview shown to Block before wiring: `previews/animations/motions_preview_v1.gif` in the project files.
+  Every pose and timing is a first draft, open to tuning in the data file.
+  **Crafting behind the panel (decided by Block, question 177):** each strike, cut, assembly step or crossing in the crafting panel plays the held tool's motion in your own view behind the panel (`CraftPanel.worked`).
+  **Other players' stances (decided by Block, question 176: walk, run, swim and idle, plus crouch and sit):** `PlayerRig` gives co-op bodies a walk-to-run cycle from their speed, a slow breath standing still, a face-down swim stroke in water deeper than the chest, sitting down after standing still 3 s within 3 m of a burning or glowing fire, and a crouch for 2.5 s after each strike at a workpiece; action motions play over the stance (the arms knap while the legs stay crouched).
+  The game has no crouch key, so crouching is shown only while working.
+  Numbers in `data/motions.json` "stances".
+  **First-person hands (decided by Block, question 175: option b):** `FpHands` draws your right fist and forearm round the held item, and the left hand up the shaft of a two-handed tool (both edges of a two-handed map), as boxes in the body's style, in skin or in the fur of worn mitts; they hang under the tool's pivot, so they move with every motion.
+  An empty hand is drawn as the bare hand.
+  Numbers in `data/motions.json` "fp_hands" (branch `claude/fp-hands`).
+  The off-hand slot's item is still drawn without an arm (option c, not chosen).
+- **Block's motion pack v03 (sent by Block, 2026-12-18; first draft, branch `claude/project-thread-oe9g7s`):** six authored clips (axe chop, digging stick, knapping, fire drill, spear throw, eat; Godot GLB libraries on a 28-bone humanoid, first and third person, with the v03 axe fix: the axe held rigidly at the right grip) replace the hand-made `chop`, `dig`, `knap`, `drill`, `throw` and `eat`.
+  The game keeps its own box body and first-person hands, so the clips are **baked onto them** rather than played on a skinned skeleton: `tools/animation/bake_motion_pack.gd` (run headless; the pack's source files are in `tools/animation/pack_v03/`) retargets each bone's turn from the pack's rest pose (its T-pose with the arms let down) onto `PlayerModel`'s joints, puts the tool holder (`held`) where the pack's `RightGrip` holds the tool (the pack's axe is the same model as the tool pack's, so the grip lines up), and in first person moves the tool's pivot to the pack's grip under its camera, the forearms toward the pack's shoulders and the left fist to the pack's left grip (`FpHands.aim`).
+  It writes `data/motion_pack.json` (quaternion keys, thinned where linear interpolation is within 0.8 degrees), whose motions replace `data/motions.json`'s of the same name (`GameData`); baked motions slerp between keys instead of easing (`ActionMotions.is_baked`, `fp_arms`).
+  Each clip eases in from the game's rest pose and back over a tenth of its length, lands at the pack's event (axe `chop_impact` at 0.86 s of 1.6 s, and so on) and plays at its own length or down to half of it when the action is quicker.
+  Chopping, digging, the fire drill and throwing move the legs too; eating and knapping leave the legs to the co-op stance (crouched while knapping).
+  The other 12 motions stay hand-made.
+  Preview: `previews/animations/pack_v03/` in the project files.
+  Open: questions 470 to 473.
+- **Wildlife (first draft):** `AnimalModels` builds the hare, grouse, brown trout and wolf from boxes in real metres (chunky shapes in the spirit of Vintage Story's animals, asked for by Block), textured with fur, feather and skin layers (`surface.fur_hare`, `fur_wolf`, `feathers_grouse`, `skin_trout`).
+  An `AnimalRig` swings the legs (bounding hare, trotting wolf, stepping grouse), bobs the head, flicks the ears and beats the fish's tail from how fast the animal moves, and looks about when idle; render clock only, no game state.
+  Carcasses lie on their side, show bare flesh (`surface.flesh`) once skinned or plucked, shrink once gutted and turn dull green-grey as they spoil.
+  Proportions and colours are a first draft, open to change.
+- **Art status, for whoever picks it up next (2026-12-16):**
+  - Done and on main: every block, tree, log and stump, plant, built piece (including the mortar and food stores), item on the ground, held tool and item icon; wildlife models for the hare, grouse, brown trout and wolf (box style asked for by Block in PR 61, darker carcass flesh).
+  - M4.1 follow-up (asked for by Block): traps are textured (snare noose, deadfall stone on a figure-4, woven-withy fish trap with `surface.weave`, gorge line) and show a catch as its carcass model; drying-rack pieces are drawn as what they are (split fish, meat strips, root and nettle bundles, pelts and hides, darker when dried, browner when smoked); the mallet, club, throwing stick, wooden spear, leister, scraper and grass brush have held models.
+    Kept beehives are textured too: the log hive in its own bark, the bark hive a rolled birch-bark tube with a seam, both with a birch-bark lid lashed with spruce root, and bees about the entrance of an occupied hive.
+    Batch 4 art (asked for by Block, 2026-12-17): held models for the stone-tipped spear, bow, spear-thrower, bone awl, bone needle, pressure flaker, chert flake, mussel shell and pyrite, and textured fishing nets and pit covers.
+  - Player body (asked for by Block, 2026-12-17): `PlayerModel` is now built from boxes like the wildlife, in a Vintage Story-like style (cube head, box torso, limbs, hands and feet), and every worn item (fibre clothes, fur cloak, foot wraps, mitts, baskets, pack frame, belts) is drawn as boxes too.
+    Joint pivots and node names are unchanged, so poses, the equipment screen and co-op players work as before.
+    New worn items should keep the box style.
+  - Restyle from Block's reference sheets (asked for by Block, 2026-12-18; first draft, branch `claude/project-thread-4qq81o`): the body and clothes follow three reference pictures Block sent.
+    A bigger cube head with block eyes, nose and ears, a hair cap with a fringe and locks before the ears; crisp chunky texels (new `surface.player_skin`, `_hair`, `_fibre`, `_hide`, `_fur` and `_cord` layers from the generator `player_pixel.py`, read with nearest filtering by `scripts/player/player_surface.gdshader`, one texel about 1.5 cm).
+    Fur is shaggy: rings and fringes of tufts merged into one mesh per piece (`PlayerModel._merged`, `_fringe`, `_tuft_ring`).
+    Tunics have a flared hem, a neck slit and sleeve hems (the leather tunic laced across the slit); leggings are loose with bands below the knee and at the ankle; the cord belt is knotted at the front with two hanging ends; fur mitts have leather bracers bound with cord; fur foot wraps have a leather band, cross lacing and a shaggy fur cuff; moccasins and fibre wraps are cross-laced; the fur hat has a cord band; the pack frame has three lashed rungs, a leather bag and a bedroll.
+    **The fur cloak closes with a carved bone toggle on its neck thong (decided by Block, 2026-12-18: chosen instead of the reference's cross pendant).** Joints and node names are unchanged.
+    Preview: `previews/player/restyle/player_restyle_v1.png` in the project files.
+  - Clay colour (asked for by Block, 2026-12-17): clay is grey: the clay and loose clay blocks, the raw clay icon and their flat colours.
+  - Chert colour (asked for by Block, 2026-12-17): chert has a slight red shading: the chert rock and rubble blocks, the chert, nodule, core and flake icons, the stone heads on chert tool icons, held chert heads (`HeldModels.CHERT`) and the flat and ground colours.
+  - M6 playtest art (asked for by Block, 2026-12-17, from his playtest notes):
+    - Tall grass uses Block's tall grass pack (`assets/models/tall_grass/*.glb`: sparse, meadow, dense and seeded clumps).
+      Each grass shape in `data/plants.json` names its `mesh`, and full seeding stands draw `seeded_mesh` instead.
+      Clumps sit centred on their block and turn by quarter turns only, so they stay inside it.
+      `TallGrassView.pack_mesh` rebuilds each one with both sides wound to face front, with upward-leaning normals and the colours pulled a little toward the style guide's olive.
+      The old drawn blades had shown their backs black.
+      Grass is now about 0.9 m tall (`height_m`), the height the pack was made at; the drawn blades remain as a fallback.
+    - Thick trunks (radius 0.2 to 0.45 m since question 91): every segment of a trunk carries the trunk's base radius (custom data alpha), so `entity_textured.gdshader` wraps them all with the same number of bark tiles.
+      The bark follows world direction and height, so it runs on across joints and the root flare instead of restarting at each segment.
+      Trunk segments taper less (top 0.9) and overlap at bends, so thick trunks show no steps or notches.
+      A trunk span that would taper more than that is cut into pieces that each taper at most 8%, so no trunk steps in part way up.
+      The Scots pine's grey, plated lower bark gives way to its orange upper bark over a ragged band a metre or two high (`TreeModels.blend_bark`; the shader blends the two barks in uneven tongues, the plates holding on longer than the cracks), not at a hard line (asked for by Kyle, 2026-12-18).
+      The filler leaf clumps that round out a crown (`TreeModels.shell`) had no branch reaching them, so some floated; each now gets a twig from the nearest wood already drawn (`TreeModels.twig_to`, no random numbers, so every tree keeps its shape; asked for by Kyle, 2026-12-18).
+    - Foliage and bark (Block's six-species tree pack v03): the leaf cards and crown textures of all six species (oak, birch, elm, pine, spruce, yew; spruce as its drooping spray) are rebuilt from the pack's shoot atlases at 64 px, toned a little toward the game's subdued greens (yew darker, as in life).
+      The oak, elm and spruce trunk bark comes from the pack's new bark.
+      The pack's full tree models (70,000 to 113,000 triangles each) are near-detail models and too heavy for a whole forest, so trees stay built by `TreeModels`.
+      See question 142.
+    - Birch and oak near the player (Block's birch and oak fix pack v04, Block's choice on question 142): within 25 m (`EntityViews.TREE_MODEL_M`) every birch and oak is the pack's model (full detail within 12 m, its lighter version beyond; `tree.<species>` in `data/textures.json` "models", `assets/models/trees`, all parts merged by `ModelMeshes.merged`), sized to the tree's height, turned by its id and leaned.
+      Wild bee trees stay built so their hollow shows.
+      Each model is about 66,000 to 170,000 triangles, so Block should check the frame rate in a dense birch or oak wood; `TREE_MODEL_M` can be lowered if needed.
+    - Trees keep their look at every distance (asked for by Block, 2026-12-18: "trees shouldn't change as you get closer"; first draft, branch `claude/tree-same-look`): birches and oaks used to swap from the built tree to the pack model at 25 m.
+      Now they are the pack tree at every distance: beyond 25 m a baked far view of the pack model (16 views, `tools/trees/bake_impostors.gd`), handing over to the lighter model and then the full one by a dithered fade instead of a swap.
+      Pine, spruce, elm and yew are built at every distance and never changed.
+      If the other four species get pack models (question 142), they need far views baked the same way.
+    - Tools (Block's primitive tool pack v01): the 32 tools in it (digging sticks, spade, hand axe and hafted axe, knife, flake, mallet, club, throwing stick, spears, bow, arrow, dart, spear-thrower, leister, harpoon, scrapers, grass brush, awl, needle, flakers, hammers, pyrite, mussel shell, tongs, fire drill and bow drill kits) use its icons (at 64 px) and its models as held models (`HeldModels.PACK`, `assets/models/tools`; their textures stay as the pack made them while question 140 is open).
+      Chert in both is given the game's slight red.
+      The built models stay as the fallback when a pack file is missing.
+    - Foraged food (Block's foraged food pack v01): the 17 foraged foods and resources (beeswax, honeycomb, beetle grubs raw and roasted, bird's eggs raw, boiled and roasted, crayfish, mussels and snails raw, boiled and cooked, the mussel shell) use its icons at 64 px and lie on the ground as its models (`item.<id>` in `data/textures.json` "models", `assets/models/foraged`).
+      The mussel shell keeps the tool pack's icon and held model.
+      The pack's group pickups are enlarged for readability (a crayfish is about 0.4 m long).
+    - Fire (Block's fireplace and smoke pack v01): a fire is drawn from the pack's campfire models (`FireModels`, `assets/models/fire`), keeping only the parts that fit its state: a laid fire with kindling and fuel shows the pack's lay, a fire on its fuel or embers its charred logs and glowing ember bed, a burned-out pit its cold ash and charcoal; smaller lays are still drawn stick by stick so you see what you laid.
+      Flames are the pack's 4×4 flipbook on camera-facing cards (`fire_flame.gdshader` kind 3), smoke is particle puffs from its four smoke sprites, and a fire on its fuel spits sparks.
+      The fire's light is unchanged.
+      Not used yet: the stone hearth models (no hearth item exists; proposed to Block) and the pack's fire icons (fires have no item).
+    - Haulers (Block's hauling sled pack v01): the pole travois and the plank sledge use the pack's models (turned to face the puller) and icons; the sledge keeps its own 2 m traces in place of the pack's short tow rope, and a load shows at the pack's cargo point.
+      The pack's sample stone cargo is not used.
+    - Water carriers (Block, 2026-12-18: his voxel water containers reference, "use those, not the rounded ones"; the rounded models of his birds, fish and containers pack v01 are not used): the birch-bark pail, log trough and waterskin are built from boxes in chunky pixel textures like the animals (`VesselModels`, `scripts/entities/vessel_models.gd`; `surface.pix_birch`, `_wood`, `_leather`, `_water` from the generator's `vessel_pix.py`).
+      A set-down pail or trough shows its water at the level it holds (white when boiling), ground items use the same model as one mesh (`VesselModels.mesh`, paths `built:<id>` in `EntityViews._model_mmi`) and the hand holds them by the handle or neck (`HeldModels`).
+      Icons are rendered from the models.
+      The pack's 14 animals are not used: Block compared them with the box animals side by side and kept the chunky box animals (decided by Block, 2026-12-18).
+    - Items, sheets 01-06 (Block's finished item sheets, 2026-12-18; made from the placeholder sheets he was sent): 82 items have his model and icon (`assets/models/items/<id>.glb`, `item.<id>` in `data/textures.json`, icons scaled to 64 px): torches, fat lamp, hives, honeyed foods, propolis, every pelt, hide, fur, rawhide and leather stage, the fur and leather clothes, belts and pouches, bone, sinew, fat, marrow, tallow, antler, tusk, incisor, hooves, fish skin, glue, bladder and stomach pieces, castoreum, down and the down bedroll.
+      Models made standing (torches, the cloak, tunic and leggings, antler pieces, points and incisors) lie flat on the ground (`"lie"`: lift in metres).
+      The torches, fat lamp and incisor chisel are also held from the pack (`held.<id>` with `"grip"`, the hand's height up the model; `HeldModels` adds the torch's `flame_at` at its top), torches stuck in the ground and the lamp set down use the same model, kept hives are his hives (`EntityViews._pack_hive`, with bees at them), and the paunch and rawhide boiling bags set down are his bags.
+      Worn clothes on the player keep the box look (his clothes are static, not fitted).
+      Sheets 15 (construction) and 16 (baskets, timber, clothing), 30 more items (2026-12-18): rafter pole, thatch bundle, bark shingles, the wattle and bark wall panels, both doors, the shutter, stake, pen hurdle, drive fence, woven mat, chimney block, leaf litter, spruce resin, the grass, withy and storage baskets, wooden wedge, plank, split-plank box, raised cache, the rough fibre starting clothes, pack frame, stick, raw timber, wooden post and hewn beam.
+      Panels, doors, shutter, stake, hurdle, fence, post, the pack frame and the fibre tunic and leggings lie flat on the ground.
+      Placed storage with a pack model (the three baskets, the box, the pack frame and the raised cache) is drawn from it at the pack's own size (`EntityViews._pack_storage`; the raised cache shows a bundle on its platform while it holds anything, `RAISED_CACHE_DECK`).
+      Placed building pieces use his models too (Block, question 500, 2026-12-18: models for walls, doors and fences): the wattle and bark wall panels, both doors, the shutter, the chimney block, pen hurdles and drive fences name their model with `model` in `data/blocks.json`; the mesher leaves those states out and lists them, and `ChunkRenderer` draws them per chunk as MultiMeshes (`PieceModels`: centred, flush against the far face or swung open on the hinge, turned to the facing; a door's upper half is drawn by its lower half's model).
+      Collision, raycasts, sealing and support still use the block shapes.
+      Beams, rafters and roof coverings stay block shapes, since their runs and slopes vary.
+      Partly done: sheets 07-14 and 17 are still being made by Block (listed in his manifest); each comes in the same way.
+    - Terrain: Block's terrain albedo pack (bedrock, limestone top and side, chert rock and rubble, both sands, gravel, clay, and the loose sand, gravel, clay and limestone rubble) replaces those 13 block textures at 64 px.
+      The pack's large soft blotches are toned down so a repeat per block doesn't read as a grid.
+      Block's later colours are kept: chert slightly red, clay grey.
+  - Knapping and carving look (asked for by Block, 2026-12-17: "Knapping and carving systems need to be improved visually"; first draft, previews shown to Block): on the craft panel the stock is drawn in its own material (`CraftLook`: the stone or wood detail art tinted by the item colour, as one piece with chamfered corners and a bevelled rim), knapped edges show flake scars and untouched nodule edges a pale cortex, carved edges show fresh pale wood and the rest bark, the outline to keep is a dashed gold line, stock to remove is shaded, risk is an amber or red rim, flaws are hairline cracks, and each strike throws chips or shavings.
+    Knapping and carving also happen where the piece lies (Block chose "both": work it in the world and push the look further): once a recipe is chosen with E, aiming at the piece picks a cell (`WorkpieceModels.cell_at`), the player draws it as a box (white to strike, amber or red by risk, gold on the outline, dim when it can't be struck) and left click strikes it through `request_craft_strike` with chips and a sound; stock outside the outline is darker on the piece itself.
+    The panel still picks the recipe, places the outline and can strike too.
+    In the world a pattern workpiece is one shaped piece (`WorkpieceModels`: a lens-shaped, flat-faceted biface for stone, a rounded barked stick for wood, thickest inside and thin at the rim) with the struck-off flakes or shavings lying round it, in place of a cube per cell.
+    Looks only.
+  - Water look (asked for by Block, 2026-12-18: "Improve water textures"; first draft, previews shown to Block): water is tinted by its depth (clear and green-brown in the shallows, dark blue-green further out; the mesher writes each top corner's depth and bank share into the water UVs, `ChunkMesher._water_corner`), ripples are drifting gradient noise that follows the current, a broken foam line laps the banks, fast water gets foam streaks along the current, and white water churns wherever the surface steps down a block (the flow map's blue channel, `ChunkRenderer.white_water`) and streams down falling faces.
+    Dams (thread "Build world generation phase 2", branch `claude/worldgen-dams`) feed it through the column flow data, `VoxelWorld.flow_changed` (rebuilds the flow map) and `VoxelWorld.spill_at` (extra white water at a spill or wheel race), both read only if present.
+    Looks only.
+  - Felling look (asked for by Block, 2026-12-18: "Felling tree visuals need improvement"; Block chose the whole moment; first draft, previews shown to Block): a tree being chopped shows each side's cut on the bark as a notch mouth (pale floor, shaded roof) that grows with the cuts, the back cut as a dark kerf creeping round the trunk, and wood chips on the cut sides (`FellingViews.cut_mesh`, `chips_mesh`; fitted to the trunk as drawn, built polygons or an art-pack model, `trunk_profile` / `model_profile`).
+    When it is felled the whole tree, crown and all, turns on its hinge, gathering speed like a real stem (`FellingViews.fall_angle`, sped up by `FALL_RATE`), bounces, raises dust and leaves, and its crown sinks away while the log appears (`EntityViews._start_fall`, `_step_falls`; an art-pack tree falls without what lies below the cut, `keep_above`).
+    Stumps have low root flares, hinge splinters and chips, logs broken-off limb stubs.
+    Looks only.
+    Not built: a thud sound.
+  - Animal look (asked for by Block, 2026-12-18: "Use these as reference to improve all the animals", with a 14-picture reference sheet; first draft, previews shown to Block): every species is rebuilt in the references' chunky pixel style: its own pixel coat (`surface.coat_<species>`, bigger pixels on bigger animals), markings as boxes (fox bib and black socks, wolf pale socks, mallard green head, white ring and blue speculum, boar crest, snout disc and tusks, beaver incisors, deer bibs and rump patches, perch bars and red fins, trout and pike spots, grouse brow and fanned tail), a segmented eel.
+    Carcasses, skinned carcasses and young use the same models.
+    Not built: a hen mallard look and seasonal coats.
+  - Farming art pack (made by Block, farming_assets_v01, 2026-12-17): his 3D models replace the generated farming art.
+    Wild einkorn and barley draw as his crop models (young, mature, ripe, two clumps each) within 40 m of the camera, the full-detail meshes within 14 m and his lighter LOD1 meshes beyond, then the old sprites; the nine farming items lying on the ground use his item models near the camera; the held wooden hoe is his model; his tilled soil albedo and ten icons are scaled down to 64 px.
+    Models are listed in `data/textures.json` "models" (`BlockTextures.model`, loaded by `ModelMeshes`, drawn by `EntityViews` in one MultiMesh per model file).
+    His normal and roughness maps aren't used (blocks are albedo only).
+    Built on `claude/m5-farming-art`.
+    Open: question 140 (texture size of model packs), and big sown fields haven't been profiled on the minimum spec yet.
+  - Partly done: none in this area.
+  - Next: each new species needs an `AnimalModels` entry (a `_<species>` builder, a `LOOK` row and `has_model`; the smoke test fails without one), in the same box style.
+    Species already planned by Block: pike, perch, eel, ducks, geese, beaver, red and roe deer, boar, fox.
+    Each new item or placed piece ships with its art (Block's rule).
+  - How the art is made: Python generators (numpy and PIL) render at 256 px and scale down to 64 (`texlib.py`, `surf.py`, `plants.py`, `icons.py`, `animals.py` and others), kept outside the repo; ask Block for them.
+    Previews are rendered headless under Xvfb with a throwaway SceneTree script copied into the project as `_shot.gd` and deleted afterwards (never commit it or its `.uid`).
+- **Wild plants (built):** ramps, cattail and dandelion sprites join nettle, and each species has a `height_m` in `data/plants.json`.
+- Open questions: see 18–20 under "Open questions".

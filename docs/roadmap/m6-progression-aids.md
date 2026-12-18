@@ -1,0 +1,64 @@
+# Immersive progression aids (decided by Block, 2026-12-17)
+
+Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. Record decisions, status and partly built work for this part of the plan here.
+
+## Status
+
+- **Progression aids** (moved from the status table in `ROADMAP.md`, 2026-12-18): Inspect thoughts: first draft (PR 127). Abandoned camps: first draft (PR 132). Journal and teaching: first drafts (PRs 135, 137). Carvings and clues: first drafts on main (PR 145). All six built
+
+## Plan
+
+Block chose all six ideas from the field guide work's proposal, to teach the early game through the world and the character rather than through menus.
+They build on the next-step hints and "Leads to" lines above, and the field guide stays the deeper reference.
+Built in order of early-game impact, one pull request per idea or small batch.
+Numbers live in `data/discovery.json`.
+
+1. **Inspect thoughts:** press Inspect on an item or object (Block's brief said E; he then chose a separate key, I, question 141) and the character remarks on it in their own words, for example "This edge would bite into a haft if it were bound tight." A remark shows only once the other parts it involves are carried, so it reads as the character noticing, not a recipe list.
+   - **Built (first draft, branch `claude/project-thread-av4bjk`):** `Thoughts` (`scripts/ui/thoughts.gd`) picks a remark from `data/discovery.json` "thoughts" (about 50, for the first days: sticks, stone, flakes, axe heads and hafts, trees, logs and stumps, bark, roots, resin, tinder and drills, fire, clay, limestone, gravel, coppice, reeds, cattails, carcasses, bone and water).
+     Each thought names its subjects (`item:ID`, `tree`, `tree:SPECIES`, `log`, `stump`, `plant:SPECIES`, `block:TYPE`, `fire`, `carcass`, `water`) and the groups of things that must be carried (an item, or `action:NAME` for any carried tool with that action); the one needing the most carried parts wins.
+     Inspect has its own key, **I** (decided by Block, question 141): I at a thing inspects it, I aimed at nothing inspects the held item, and E stays gather, pick up and open only.
+     With nothing that fits what is carried, the character says nothing comes to mind yet.
+     Hovering an item in the inventory shows its thought under the details.
+     Shown as a quoted line in a warmer colour (`HUD.thought`).
+     Read-only, like the hints (no `request_*`), so every co-op player gets their own.
+2. **Abandoned camps:** world generation places a few old campsites: a cold fire pit with a drill beside it, a snare on a game trail, a half-built lean-to, a knapping spot with flakes and a broken axe head.
+   The player learns by seeing what was possible and can loot a few starter parts.
+   - **Built (first draft, branch `claude/progression-camps`):** `Camps` (`scripts/world/camps.gd`) places five camps per 512 m region (`data/discovery.json` "camps"): the first 30 to 70 m from the spawn area with every part, the others spread over the map at least 90 m apart, each with a cold fire pit plus two of the other parts.
+     Sites are open, nearly flat grass or dirt 8 to 60 m from water and clear of trees.
+     A camp has a cold fire pit (a burned-out fire with a little ash) with a worn fire drill, dry firewood and birch bark beside it; a half-built lean-to (two wooden posts and a wattle panel standing, with seasoned poles, withies and cord lying by them); a knapping spot (flakes, a core, a botched and worn axe head and a hammerstone); and a snare set a few metres off toward water.
+     Everything is ordinary items, entities and placed pieces, so it is looted and taken down as usual.
+     Camp entities are generated entities added after the deadfall, so the earlier ids keep their numbers; the lean-to's blocks are stamped by `VoxelWorld` once the chunks are finished (and again for regenerated columns on load), as generator output rather than edits.
+     Save version 23 (new generated entities).
+     The field guide's "Where to find things" mentions them.
+   - **Hook for world generation phase 2:** `Camps.place(gen, trees)` is one call at the end of `WorldGenerator.run`, and `Camps.stamp(world, cols)` is called from `VoxelWorld.generate` and `regenerate_columns`.
+     With the 1024 m map (PR 129) camps scale by region; once generation goes per chunk column (phase 2 step 3, endless map), sites must be found per region from the seed and position rather than from global entity order.
+     Done on `claude/worldgen-regions`: `Camps.place_region` finds each region's sites as it is built.
+3. **Carvings on rock:** ochre or pecked drawings on the limestone outcrops show something people once did.
+   Finding one adds its sketch to the field guide, so the guide's pictures turn up in the world as well.
+   Block approved the preview (2026-12-17, "Go"): four drawings (hunters and a stag, fish and a woven trap, a fire drill, a thatched shelter), in a mix of ochre and pecked by site.
+   - **Built (first draft, branch `claude/project-thread-av4bjk`):** `Carvings` (`scripts/world/carvings.gd`; numbers and motifs in `data/discovery.json` "carvings") finds a bare limestone face (2 by 2 blocks, open air in front) at each outcrop that gets one, searching outward ring by ring from its centre: the first region's four outcrops always get one each, in motif order, the rest with `chance`.
+     Called from `VoxelWorld.generate` once the chunks are finished; the sites live in the world's meta and nothing is written into the blocks, so a carving vanishes when any of its blocks is dug away (`Carvings.intact`).
+     `WorldClues` draws each as a decal on its face (`assets/textures/carvings/`).
+     Standing within 6 m in front of one copies it into the journal once (`Carvings.step` from `Journal.step`; the journal page shows the sketch from `assets/guide/carving_<id>.png`, what it shows and a link to the guide page it hints at: hunting, traps, fire, building).
+     The art comes from `/mnt/project-files/previews/aids/carvings_art.py`.
+     Hook for world generation phase 2: `Carvings.place(world)` searches the finished blocks, so per-column generation will need it run per outcrop as its chunks are made.
+4. **A personal journal tab in the guide:** it records what the player has made, found and learned ("First fire, day 1") and suggests a next step from their own history.
+   Every page of the guide stays open (decided by Block).
+   - **Built (first draft, branch `claude/progression-journal`):** "Your journal" sits at the top of the field guide's list (`Journal`, `scripts/gameplay/journal.gd`; texts in `data/discovery.json` "journal").
+     It notes each thing the first time: made (a finished workpiece), found (a first pickup of something not made), the first fire lit, the first animal of each kind brought down, the first time in a closed shelter and coming upon an old camp, each with its day ("First fire, day 1"), newest first.
+     The suggestion at the top comes from the player's own history: the newest thing made or found that a recipe could turn into something not made yet ("Stone axe head could become a hafted stone axe.", a link to the recipe), else the next-step hint.
+     The entries live in the player's state (`players[pid]["journal"]`), so they are saved and reach co-op clients; the authority writes them where those things happen (no new `request_*`).
+     Nothing in the guide is locked.
+5. **Clues in the world:** a chert nodule glints on wet gravel, a stump's cut face shows the notch, a felled log shows where it would split, and the place-preview outline appears for building parts before the player can afford them.
+   Block approved the preview (2026-12-17, "Go").
+   - **Built (first draft, branch `claude/project-thread-av4bjk`):** numbers in `data/discovery.json` "clues".
+     Chert nodules lying within 3 m of water twinkle (`WorldClues.glint_spots`, `twinkle`: a sparkle sprite each, within 18 m of the player, at most 24).
+     Felling keeps the fall direction and how it went on the stump (`fall`, `cut`), and `EntityViews` draws the notch wedge, the back cut's step and the torn hinge on its top (`WorldClues.stump_marks`; no notch when it was felled without one).
+     Logs show two cracks across each end, darker once dry (`WorldClues.log_marks`).
+     Holding something that goes into a building piece (withies, bark, stakes) and aiming at open ground shows the nearest such piece's outline in grey with a red edge, with a message saying what it needs and what is still missing (`PlaceClues`, drawn by `Player._draw_place_clue`); once you carry all of it there is no outline, because you can make it.
+6. **Teaching in co-op:** working beside another player who has the skill gives a small bonus to skill gain, so players pass knowledge on the way people really did.
+   - **Built (first draft, on main):** `Teaching` (`scripts/gameplay/teaching.gd`; numbers in `data/discovery.json` "teaching").
+     When a player practises a skill (every knapping strike, carving cut, assembly step, weave and finished piece goes through `Workpieces._practice`), another player within 6 m, awake and at least 10 skill levels ahead in that skill raises the gain: up to half as much again, reached at a lead of 40 levels (the best teacher nearby counts).
+     The learner is told once when someone starts teaching them a skill ("Working beside Kyle, you pick up something of their knapping.").
+     The teacher gains a little skill too: a fifth of the learner's practice (`teacher_share`; Block, question 171).
+     It runs on the host's authority, so it needs no new forwarded call.

@@ -1,0 +1,30 @@
+# Readable early progression (asked for by Block, 2026-12-17, from the M6 playtest)
+
+Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. Record decisions, status and partly built work for this part of the plan here.
+
+Block's brief: make the path from nothing to fire, then shelter, readable in the world without living in the field guide.
+No pop-up tutorials; prefer the crosshair box and the craft panel; hints read as observations, not instructions; the field guide stays the deeper reference.
+His priority: (1) contextual next-step hints, (2) a "Leads to" line on recipes, (3) a small goals list only if the first two are not enough.
+
+- **Built (first draft, branch `claude/project-thread-qfxlhv`):**
+  - **Next-step hints (`ProgressHints`, `scripts/ui/progress_hints.gd`):** one short line, first in the crosshair box and since 2026-12-18 in the tips box at the top right (see below) for the step after the furthest one the player has reached: sticks, a digging stick, a hammerstone, chert, sharp flakes, tinder, dry raw timber, a fire drill, a lit fire, then shelter.
+    Skipping a step never leaves an old hint behind.
+    The hint for a stick in the hand aimed at the ground names right-click.
+    The chert hint points to the nearest limestone hill by compass direction.
+    The facts behind the hints were checked against world generation (hammerstones lie by the streams and river, chert nodules on the four limestone hills and, since the playtest fixes, among the bank cobbles too; the smoke test checks both).
+  - **Shelter in parts** (asked for by the M5 work, because building was hard to find): poles and withies from hazel and willow, then a wattle panel, then a rafter or hewn beam for the roof, then thatch from reeds, rushes or cut grass with cordage.
+    Holding clay or limestone rubble at the ground says Shift+RMB lays it to craft (a chimney block, a fat lamp).
+  - A lit fire and a shelter are remembered for the session once reached.
+    H hides the shown hint; Esc → Options → Gameplay → "Next-step hints" turns them all off and on (on again shows the hidden ones).
+    Both are player settings in `user://settings.cfg`, not in the save.
+  - **Where hints and tips show (decided by Block, 2026-12-18):** help tips and hints sit in the top right of the screen, not on the crosshair.
+    The next-step hint and the first-day tips (with the opening "Early spring, day 1" line) share one tips box there (`HUD.set_hint`, `HUD.tip`), under the minimap when an off-hand map shows it; tips fade out like messages and the box hides when empty.
+    The crosshair box keeps only what you aim at and its actions.
+    Built on `claude/project-thread-j0kbah`.
+  - Hints read only the local player's inventory, held item, target, nearby fires and structure class, so each co-op player sees their own; nothing goes through the authority.
+  - **"Leads to" line (`GuideBook.leads_to`):** under each recipe in the craft panel, one quiet line: what the output does in the world (raw timber, birch bark, fire, loose earth), fire for tinder and fuel, what a building part makes (shelter walls, a roof frame, a roof, a smokehouse), then the recipes that take it, then the recipes its tool actions can work.
+    Recipes in the field guide's first-day walkthrough (plus tinder and the fire drill) come first; at most three, then "and more".
+- **Goals list (priority 3; Block decided to build it, 2026-12-17, question 135; first draft, branch `claude/project-thread-qfxlhv`):** `ProgressGoals` (`scripts/ui/progress_goals.gd`) shows "Current goals" in the Tab panel under Surroundings: the next 3 not yet done of make a stone tool, make a hafted tool (a tool with a haft and a binding), light a fire, keep a fire going through the night (the same fire burning near the player at night, 21:00 to 05:00, and again before 10:00), and build an enclosed shelter, with "N of 5 early goals done".
+  The header folds it away (kept in `user://settings.cfg`).
+  Goals reached stay done for the session; like hidden hints they aren't saved (question 136).
+  Read-only, from the same facts as the hints, so each co-op player sees their own.

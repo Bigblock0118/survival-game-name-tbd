@@ -44,6 +44,7 @@ var _unload_accum := 0.0
 const UNLOAD_INTERVAL := 5.0   # seconds between drops of far untouched terrain
 const CURE_CELLS_PER_FRAME := 3   # active-area cells the spread curing pass steps a frame
 const TRAIL_CELLS_PER_FRAME := 1  # new active-area cells game trails are laid on a frame
+const ENSURE_AHEAD_M := 128.0    # regions within keep_m + this are made at once (VoxelWorld.ensure_regions_near)
 const REGION_AHEAD_M := 320.0    # regions within keep_m + this are made in the background (VoxelWorld.queue_regions_near)
 const REGION_BUDGET_MS := 3.0    # frame time each frame spends making them (VoxelWorld.step_regions)
 var cured_until := -1.0    # game hour that curing has been applied up to
@@ -59,6 +60,8 @@ var debug_warmth_c := 0.0   # F6 stand-in for fire and shelter
 var survival_frozen := false   # F6 / tests: meters don't change
 ## Animals (M4.1): spawn and move them each frame (tests turn this off).
 var wildlife := true
+## Fire spread (FireSpread; tests turn it off except where a test asks).
+var fire_spread := true
 var _animal_accum := 0.0
 ## Milliseconds source for swing-rate validation (tests replace it).
 var now_ms: Callable = func() -> int: return Time.get_ticks_msec()
@@ -518,7 +521,7 @@ func tick(delta: float) -> void:
 		_cure_accum = 0.0
 		_cure_pass(true)
 	Gathering.cure_some(self, CURE_CELLS_PER_FRAME)
-	Trails.seed_some(self, TRAIL_CELLS_PER_FRAME)
+	Trails.seed_some(self, TRAIL_CELLS_PER_FRAME, true)
 	survive_now()
 	_unload_accum += delta
 	if _unload_accum >= UNLOAD_INTERVAL:
@@ -529,7 +532,7 @@ func tick(delta: float) -> void:
 		world.unload_far(pts)
 		# Regions on demand (world generation phase 2): make the regions
 		# players are heading into before they get there.
-		world.ensure_regions_near(pts, world.keep_m + 128.0)
+		world.ensure_regions_near(pts, world.keep_m + ENSURE_AHEAD_M)
 		# Faster region building (Block): further out, regions are made a
 		# little each frame in the background, well before that.
 		world.queue_regions_near(pts, world.keep_m + REGION_AHEAD_M)
@@ -713,6 +716,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Haulers.lash(self, pid, addr, target)
 	if Smokehouses.wants_hang(self, item, target):
 		return Smokehouses.hang(self, pid, addr, target)
+	if FireSpread.wants_torch(self, st, target):
+		return FireSpread.torch(self, pid, addr, target)   # a lit torch sets it alight (Kyle, question 521)
 	if Lights.wants(self, item, target):
 		return Lights.use(self, pid, addr, target)
 	if Farming.wants(self, item, target):
@@ -744,6 +749,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		if fe.get("type", "") == Compost.TYPE:
 			return Compost.add(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "fire":
+			if FireSpread.wants_douse(fe, st):
+				return FireSpread.douse(self, pid, fe, addr)
 			if Embers.is_amadou(item):
 				return Embers.catch_ember(self, pid, int(target["id"]), fe, addr)
 			if Embers.is_ember(item):

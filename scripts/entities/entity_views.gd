@@ -23,7 +23,7 @@ const TREE_PARTS := ["trunks", "branches", "cones", "clusters", "cards", "sprays
 const SCATTER_SHAPES := ["rod", "rock", "flake", "bundle", "sheet", "cord", "log", "box", "pile", "plant", "pot", "bowl", "jar",
 	"lamp", "lid", "water_jar", "tube", "whorl", "loom_weight"]
 const TILE := 64.0               # metres per drawing tile
-const TILE_BUDGET := 3           # tiles rebuilt per frame while streaming
+const TILE_BUDGET_US := 4000     # time a frame spends rebuilding tiles while streaming
 var _part_mesh := {}             # tree part or scatter shape -> shared Mesh
 ## Tile key (Vector2i) -> {"mmi": {part or shape: MultiMeshInstance3D}};
 ## only built tiles are here.
@@ -229,8 +229,12 @@ func _rebuild_tiles(all := false) -> void:
 			# A built tile out of range keeps its old look until freed.
 			_dirty_tiles.erase(k)
 	want.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _tile_dist(a, p) < _tile_dist(b, p))
-	var n := want.size() if all else mini(want.size(), TILE_BUDGET)
-	for i in n:
+	# Nearest first, until TILE_BUDGET_US has gone (always one): a fixed
+	# count of tiles held some frames 30-60 ms where tiles are full.
+	var t0 := Time.get_ticks_usec()
+	for i in want.size():
+		if not all and i > 0 and Time.get_ticks_usec() - t0 >= TILE_BUDGET_US:
+			break
 		_build_tile(want[i])
 		_dirty_tiles.erase(want[i])
 
@@ -662,6 +666,23 @@ func _tree_model_xf(e: Dictionary, _mp: String = "") -> Transform3D:
 	if lean > 0.0:
 		tilt = Basis(Vector3.UP.cross(Vector3(cos(ld), 0, sin(ld))).normalized(), lean)
 	return Transform3D(tilt * Basis(Vector3.UP, yaw).scaled(Vector3(sc, sc, sc)), e["pos"])
+
+
+## Load every art-pack model the world draws (trees, plants, ground items)
+## now, behind the loading screen: loaded the first time one came near the
+## camera, each held that frame for 50-150 ms.
+static func prewarm_models() -> void:
+	for key in BlockTextures.model_keys():
+		var k := String(key)
+		if not (k.begins_with("tree.") or k.begins_with("plant.") or k.begins_with("item.")):
+			continue
+		var m := BlockTextures.model(k)
+		for list in [m.get("near", []), m.get("far", [])]:
+			for p in list:
+				if k.begins_with("tree."):
+					ModelMeshes.merged(str(p))
+				else:
+					ModelMeshes.mesh(str(p))
 
 
 ## The far views of a tile's pack trees: one MultiMesh of quads per species
@@ -1151,11 +1172,15 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			mi.mesh = m
 			mi.position.y = e["height"] * 0.5
 			mat.albedo_color = (TreeLogic.SPECIES[e["species"]]["bark"] as Color).lerp(Color(0.8, 0.7, 0.5), 0.3)
-			wood = _wood_material(e["species"], m, mat.albedo_color)
+			if bool(e.get("burned", false)):   # left by a fire (FireSpread): charred black
+				mat.albedo_color = Color(0.12, 0.1, 0.09)
+			else:
+				wood = _wood_material(e["species"], m, mat.albedo_color)
 			_add_marks(root, WorldClues.stump_marks(e))   # the notch and back cut it was felled by
 			_add_marks(root, FellingViews.stump_extras(e))   # hinge splinters, root buttresses
-			_add_marks(root, FellingViews.chips_mesh(FellingViews.stump_chips(e), float(e["radius"]),
-				FellingViews.stump_chip_sides(e), _foot_seed(e["pos"])))
+			if not bool(e.get("burned", false)):   # no axe chips round a stump fire left
+				_add_marks(root, FellingViews.chips_mesh(FellingViews.stump_chips(e), float(e["radius"]),
+					FellingViews.stump_chip_sides(e), _foot_seed(e["pos"])))
 		"log":
 			var m := CylinderMesh.new()
 			m.top_radius = e["radius"] * 0.85
@@ -2636,6 +2661,9 @@ func _flame_material(kind: int, seed: float, strength: float) -> ShaderMaterial:
 ## glow for embers) and a light whose radius follows the stage (fire.json).
 func _fire_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	mat.albedo_color = Color(0.2, 0.18, 0.16)   # ash bed (the root mesh)
+	if FireSpread.is_wild(e):
+		_wild_fire_mesh(e, root)
+		return
 	var sm := _surf("surface.stone", Color(0.45, 0.44, 0.42), Color(0.85, 0.85, 0.85), 4.0)
 	# Block's fireplace pack: the ring, ash and wood that fit this stage
 	# (FireModels.parts); the built ring below only when the pack is missing.
@@ -2805,6 +2833,41 @@ func _fire_rest(e: Dictionary, root: Node3D, sm: Material, look: Dictionary, pac
 	else:
 		_drawn_smoke(root, big, seed)
 	_fire_light(e, root, stage)
+
+
+## A spot set alight by a spreading fire (FireSpread): flames only, no ring
+## or lay, as tall as its flame_m (a burning tree's run up its trunk). Only
+## some grass patches carry a light, so a wide grass fire doesn't add
+## hundreds of lights.
+func _wild_fire_mesh(e: Dictionary, root: Node3D) -> void:
+	var stage := str(e["stage"])
+	if not stage in Fires.BURNING:
+		return
+	var seed := float(int(e["id"]) % 97)
+	var flame := maxf(0.3, float(e.get("flame_m", 1.0)))
+	var fx := FireModels.has_fx()
+	var levels := maxi(1, int(ceil(flame / 1.2)))
+	for i in levels:
+		var g := Node3D.new()
+		var s := flame / float(levels) * 1.4
+		g.scale = Vector3(s, s, s)
+		g.position.y = float(i) * flame / float(levels)
+		if fx:
+			_pack_flames(g, 1.0, seed + i * 11.0)
+		else:
+			_drawn_flames(g, 1.0, seed + i * 11.0)
+		root.add_child(g)
+	if fx:
+		var sp := FireModels.smoke(0.8, seed)
+		sp.position.y = flame + 0.2
+		root.add_child(sp)
+	else:
+		var sm := Node3D.new()
+		sm.position.y = flame * 0.6
+		_drawn_smoke(sm, 1.0, seed)
+		root.add_child(sm)
+	if str(e.get("wild", "")) != "grass" or int(e["id"]) % 5 == 0:
+		_fire_light(e, root, stage)
 
 
 func _fire_coals(root: Node3D, stage: String, seed: float) -> void:

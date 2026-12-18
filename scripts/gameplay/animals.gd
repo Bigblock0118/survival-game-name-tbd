@@ -148,10 +148,17 @@ static func water_spot(a: GameAuthority, x: float, z: float, min_depth: float) -
 ## of the 5 x 5 points 2 m apart around it are water.
 static func wide_water(a: GameAuthority, x: float, z: float) -> bool:
 	var n := 0
+	var miss := 0
 	for dz in range(-2, 3):
 		for dx in range(-2, 3):
 			if water_spot(a, x + dx * 2.0, z + dz * 2.0, 0.5) != null:
 				n += 1
+				if n >= 17:
+					return true
+			else:
+				miss += 1
+				if miss > 8:   # 17 of 25 can't be reached any more
+					return false
 	return n >= 17
 
 
@@ -303,6 +310,8 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 		return
 	if Husbandry.is_young(e) and _step_young(a, e, dt):
 		return
+	if FireSpread.animal_flees(a, e, spec(e["species"]), dt):
+		return   # run from a spreading fire (Kyle, question 523)
 	if e["species"] == "wolf":
 		_step_wolf(a, e, dt)
 		return

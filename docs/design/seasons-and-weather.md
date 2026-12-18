@@ -1,0 +1,18 @@
+# Seasons, climate and local weather (current design)
+
+Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
+
+- Seasons and weather (world generation phase 2, first draft; Block, question 52): numbers in `data/climate.json`.
+  `Calendar` (`scripts/core/calendar.gd`, static) gives the season, month (three a season of 28 days, so 9⅓ days), year, day length, sunrise and sunset and `daylight(hours, lat)` from game hours; the game starts on day 8 of spring.
+  `Climate` gives the air temperature (`air_c(hours, lat)`: the year's curve, the day's swing from survival.json "climate" hours, cloud and a weather anomaly; `Survival.air_c` forwards here), the deep ground's (`ground_c`, cellars through `Cellars.earth_c(hours)`), plant growth by season (`growing_hours`, `growth_mult`) and the latitude `latitude_at(world, pos)` (world generation's `WorldGenerator.latitude_deg(z)`; 0 in a fixed climate; the player's air, `GameAuthority.air_c(pid)`, the HUD and Surroundings use it, and Surroundings names the region by latitude band, `Surroundings.region_name` from `data/climate.json` "regions").
+  `Weather.at(hours)` is smooth noise from the world seed (`Climate.set_seed`, called by `VoxelWorld.generate`): cloud, precipitation, wind, anomaly; `report` adds rain or snow and the words.
+  Local weather (Block, question 203; first draft): `at(hours, where)` takes a place (`Weather.place(world, pos)`: x, z, hill share, latitude; empty is the start of the map, as before): fronts move across the map with the prevailing wind (`local_hours`, `front_kmh`), showers fall in bands across them (`band_m`, `band_shift_h`), hills and latitude shift how wet it is (`wet_shift`: `hill_wet`, `lat_wet`).
+  Anything that reads the weather at a spot passes its place (`Wind.at`, `precip`, `report`, `ground_wet`, `lightning` take it too); lying snow uses `Weather.place_lat`; the temperature anomaly stays map-wide.
+  Local wind (Block, question 354; first draft): a place also carries the generated ground round it (`Wind.terrain`: `ring` of heights 40 m out, `woods`), and `Wind.local_mult` makes ridges windier, hollows and the lee of high ground calmer, valleys along the wind funnel it and woods shelter it (`data/climate.json` "wind" "local"); `Wind.at` scales its speeds by it, wind chill too, and `Wind.sample` leaves woods to its forest roughness.
+  `Wind.biome_at` is a cached `WorldGenerator.biome_at` for hot paths.
+  Nothing is saved: everything is a function of the clock and seed, so co-op clients agree.
+  Effects: rain soaks a player with nothing overhead slowly (`rain_wet_per_hour` in the survival step ctx; `Weather.rain_shed` from clothing `rain_shed` or a fur treatment), wind is a negative warmth source ("wind"), rain puts out fires (`Weather.rain_on_fire` from `Fires.step_all`) and lights (`rain_on_lights`, `puts_out_light`), and `Weather.dry_share` slows woodpiles, racks and items marked `rain_delays` (cut grass).
+  Shelters even out the inside air (`Shelters.even_c`, `bonus_share`; Block, question 89).
+  `Weather.exposed` scans up for a block that covers (`Shelters.roofed`).
+  The sky follows them: `main._update_lighting` sets `WorldLighting.overcast` from the weather's cloud and `WorldLighting.declination` from `Calendar.light_phase` (`SkyLight.state` takes it), unless the climate is fixed.
+  `WeatherView` (main, client side) draws rain and snow particles around the camera, stopped by a height-field collider.

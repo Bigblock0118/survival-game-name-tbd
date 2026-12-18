@@ -1,0 +1,36 @@
+# Crafting (current design)
+
+Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
+
+- Crafting (M2, deepened in M3.1) is **pattern-based for now**: lay stock on a surface as a workpiece, choose a recipe, knap or carve grid cells off the edge to match the outline.
+  The plan is to move to action-based crafting once the core systems are fleshed out; recipes describe only the target (outline, steps), so that switch changes the input, not the data.
+  Recipes live in `data/recipes.json`.
+  - The look (asked for by Block, first draft): `CraftLook` draws the panel grid (stock in its stone or wood art with flake scars or fresh cuts, cortex or bark, a dashed outline, flying chips), `WorkpieceModels` the piece in the world (one shaped mesh, thickest inside, with the struck-off flakes or shavings around it, stock outside the outline darker).
+    Cells can also be struck where the piece lies: the player aims at a cell (`WorkpieceModels.cell_at`, target `cell`), draws it by risk and left click sends `request_craft_strike` (Block).
+  - Stone has visible flaws; the outline can be moved, turned or flipped before the first strike.
+    Flaws near a strike raise the fracture chance; flaws left inside cost quality.
+    The grid tints risky cells and the panel breaks the quality down.
+  - A ruined knap leaves flakes and possibly a core (salvage).
+  - Assembly jobs are ordered steps (hold LMB on the workpiece), each with its own tool and parts.
+    A step can be optional (skipped when you lack what it uses, the last step too; gluing a hafted head with spruce pitch raises quality, and an `alt` lets it use ochre pitch first for more) or need a fire beside the workpiece (warming resin into pitch).
+  - Worn stone edges and wooden points can be re-edged: full durability, a bit lower quality each time.
+    A stone knife (a sharp flake in a handle) can instead get a new flake (`replace_part` repair).
+  - A hafted tool that breaks leaves the part that survived (`breaks_leave` in `data/items.json`, rolled once in `Salvage.broken_tool`; Block, Q4).
+    Abandoning started assembly, repair or weaving gives the piece and every part used back unchanged; abandoned knapping or carving is lost (`Workpieces._abandon`; Block, Q16).
+    In co-op the piece goes back to whoever laid it (workpiece `by`) and each part to whoever put it in (`taken_by` beside `taken`, kept by `Workpieces.note_taken_by`; anything that adds to `taken` calls it), or is dropped at the piece if that player has left (`Workpieces._give_back`); a weave or coil that unpicks itself does the same.
+  - Weaving (M4.1, Block's design) is its own recipe kind `weave` (`Weaving`): rows of X (over) and O (under), worked row by row with left click (over) and right click (under) in the crafting panel.
+    Wrong crossings are mistakes, and too many unpick it.
+    The basket fish trap is woven.
+  - Spinning thread and weaving cloth on a loom: see [spinning and weaving](spinning-and-weaving.md).
+  - Tool forms (M4.1 batch 4, Block's framework): each tool or head names a `form` in `data/tool_forms.json`.
+    The form's actions are shared and the item's own `tool` block overrides them (`ToolDefs.tool_data`), and the edge material's `edge_retention` scales durability (`ToolDefs.edge_mult`).
+    A head such as the spear point is one item whatever its material.
+    Hafting glue steps try birch tar first, then ochre pitch, then spruce pitch.
+    A stage can name a tool `form` as well as its action (the plank's optional adze dressing), and a recipe's `tool_bonus` ({form, action, name, mult}) adds a named quality bonus when every stage with that action used that form (posts and beams hewn with the adze; Block, question 187).
+  - Bone working (M4.1 batch 4): bone is a material (a role's `also` list lets `cutting_edge` take it, so the spear point can be bone).
+    A hammerstone cracks a bone into splinters, ground on stone into an awl or eyed needle (`stitch` action) or a bone point; a whole bone makes a pressure flaker (`flake` action).
+    Optional steps that need a tool (pressure-flaking points and scrapers, stitching fur clothing) run only when that tool is carried, and add a named quality bonus.
+  - Bows (M4.1 batch 4): a recipe can name its own `flaws` range (the knots in a bow stave).
+    Ammunition is its own item category (`ammo`: stacks, no durability, `ammo.damage`); a launcher's `shoot` tool action names its ammunition, range, power and draw (`Hunting.shoot`, right click).
+    The bow shoots arrows, the spear-thrower darts.
+  - Knapping, carving and assembly skills grow with practice and are kept through death.

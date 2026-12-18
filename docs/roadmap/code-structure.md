@@ -1,0 +1,56 @@
+# Code structure
+
+Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. Record decisions, status and partly built work for this part of the plan here.
+
+## Status
+
+- **Block storage** (moved from the status table in `ROADMAP.md`, 2026-12-18): Step 1 (states, palettes, per-block data, saves by name): first draft built. Step 2, shapes (posts and bedding, support and falling): first draft built. Facing, two-block pieces, opening pieces, beams, rafters, sloped roofs and corner pieces: first draft on main (M5)
+
+## Plan
+
+- **Block storage that can grow:** Block decided that the plan leaves room for many block types with variants and properties (see "Blocks and materials"), so the world's block storage has to grow, in time for M5, where a good portion of the new block types arrive (decided by Block).
+  How (decided by Block, 2026-12-16; question 13; design: [proposal](https://claude.ai/artifact/WdHk3AVJfrvwhCdqsCK2sL)):
+  - **16-bit block states.** A new `data/blocks.json` defines each block type and its properties (species, condition, facing, shape), validated by `GameData`.
+    A registry expands every combination into a numbered state at startup (up to 65,536), with property tables in packed arrays in `Engine` metadata for worker threads.
+    Today's 20 materials come first, in today's order, so their numbers and the `VoxelDefs` constants stay; its fixed arrays become accessors.
+  - **Chunk palettes.** Each chunk keeps its 1-byte block array and 8-byte cell arrays, now holding indices into a per-chunk palette of up to 255 state IDs (255 stays the subdivided marker).
+    Every chunk starts with the identity palette for natural terrain, so the generator keeps writing raw bytes.
+    Uniform chunks (all air, all one stone) store no array.
+  - **Per-block data.** Values that change with game time and don't change the look (moisture, fertility, crop growth, curing) and links to larger objects (beam ID) live in a sparse dictionary per chunk, keyed by block or cell, stored as a value plus the game time it was set and computed when read.
+    Anything the mesher or collision must see is part of the state ID instead.
+  - **Saves.** Palettes are saved as block names, so new block types never break a save; unknown names load as a placeholder block and are reported.
+    The rework bumps `SaveSystem.VERSION` once.
+  - **Shapes.** A shape table (boxes in 1/16 m, plus sloped faces) is drawn by a separate mesher loop for non-full shapes only, and used by the voxel mover and raycast: `floor_cover`, `panel`, `post`, `fence`, `beam`, `roof`, and oriented `slab` and `stairs`.
+    Shapes are 1 m blocks in the first version; cells stay cubes.
+  - **Phasing (decided by Block):** (1) block storage, one branch with no gameplay change; then world generation phase 2 (chunk streaming) builds on it; (2) shapes (Block chose to build shapes before chunk streaming, 2026-12-16), with posts and bedding as first users and a benchmark case for a built-up chunk; (3) M5 building content, one system per branch.
+- **Split up `game_authority.gd` (planned by Block; done before the rest of M4, decided by Block and agreed by Kyle).** It had grown past 1,150 lines, which made parallel work and reviews harder.
+  It now keeps only the `request_*` gateway, shared checks and the wiring (about 700 lines), and forwards to focused helpers: `Digging` (cells, spade cuts, placing), `Felling` (trees), `Settling` (slumping, items settling) and `PlayerSurvival` (the M3 meters, death, eating, drinking and sleeping), besides `Gathering`, `Workpieces` and `Fires`.
+  - New systems go in their own helper, not in `game_authority.gd`.
+- **Smoke test in parallel shards (2026-12-18):** the suite outgrew CI's single 15-minute run (main's 743e05d was cut off).
+  Block approved raising the cap to 1500 s (PR 166).
+  On top of that, `tests/smoke_test.gd` now runs as named, timed steps after a shared setup, and CI runs four shards side by side (`--shard=I/4`, split at `SHARD_STARTS`), each passing on its own, with one `smoke` job that passes only when all four do.
+  Locally a plain run still runs everything.
+  The same branch fixed the boot test's 5 failures on main (laying a stick aimed at a pit wall after the digging; it now finds a block top first).
+  Rules for adding steps are in `CLAUDE.md` (Workflow).
+  A follow-up makes every script error during a run (a test file that doesn't parse, a call on null) fail its step through a `Logger`, after a broken test file was found to be skipped with the run still ending "0 failed" (reported by the weather thread).
+
+- **Frame hitches pass (asked for by Block, 2026-12-18: "improve world rendering to reduce lag and hiccups"; branch `claude/project-thread-f02hzq`):** measured by walking the player 5 m/s for a minute through the real game with a timer on every `_process` and on the parts of `GameAuthority.tick` (a 4-core 2.1 GHz cloud machine, no GPU).
+  The lag was main-thread hitches, not drawing.
+  Before: 36.5 ms a frame on average, 645 of 3,570 frames over 50 ms, one 8 s freeze.
+  After: about 11 ms, 44 frames over 50 ms, worst about 0.3 s.
+  Nothing looks or plays differently.
+  Fixed:
+  - `Snow.anchor_hour` flipped between two hours as the clock moved (float rounding), so the snow series started again (~2,000 steps, ~70 ms) every few frames through `speed_factor`.
+    Now worked out in whole years after the first midsummer (same values).
+  - Game trails laid by `Trails.lay_generated` counted as player edits: they woke water flow and dam floods along the river (once 5 s), regrowth checks, and cleared the snow, shelter and cellar caches.
+    They now write with `VoxelWorld.quiet_edits`.
+  - The regions the authority's first tick made on the spot (an 8 s freeze a few seconds in) are made behind the loading screen and after a quickload (`main._ready_regions`, `GameAuthority.ENSURE_AHEAD_M`).
+  - The water flow map (~300 ms) was rebuilt whenever any region was made anywhere; now only for regions over its window, and built 2 ms a frame while the old one shows (byte for byte the same map).
+  - Smaller ones: floating items look only at items (`EntityManager.item_ids_in_square`) and skip dry unfilled columns; `ground_height_at` passes empty sky chunks whole (animal spawns); `Animals.wide_water` stops once its answer is known; a new region adds its trees to the tall grass shade lookup instead of rebuilding it from every tree; refills, carving searches and game-trail cells fill their columns on all threads (`prefill`); tall grass scans, snow cover and entity tiles run against a time budget each frame; pack models load behind the loading screen (`EntityViews.prewarm_models`).
+  - Game trails on new ground walked their paths through chunk columns no one had filled, filling them one by one on the main thread (40-230 ms a cell).
+    `Trails.seed_some` now looks ahead along the trails, fills the columns they reach on all threads a few a frame, and lays the cell once nothing more is needed; the heights it reads are kept while no block changes (`Trails.heights`).
+    Those fills run in the background between frames (`VoxelWorld.prefill_start` / `prefill_poll`), since a fill that waited could sit behind a background region's workers for up to 0.7 s.
+    The same trails come out.
+    After this, a re-measured walk on today's main: about 12 ms a frame, 44 frames over 50 ms, worst about 0.29 s (a new region's entities).
+  - Still there (next step, question 540): a new region's entities joining the world (~100 ms once a region), one tile full of trees (~20-60 ms now and then), chunk columns filled on the main thread when something first touches one (~5-20 ms each), and a region built at once when walking faster than the background builds them.
+    GPU cost (draw calls, shadows, grass and tree counts) wasn't measured here: it needs a run on Block's machine (F10 benchmark).

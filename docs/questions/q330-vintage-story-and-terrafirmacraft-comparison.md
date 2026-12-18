@@ -1,0 +1,20 @@
+# Questions 330 to 333, 420 to 423
+
+Moved here from the "Open questions" section of `ROADMAP.md` on 2026-12-18 (asked for by Block), so parallel pull requests stop editing the same lines. Answered questions stay, marked answered, so their numbers are never reused. See "Open questions" in `ROADMAP.md` for the rules.
+
+Raised by the Vintage Story and TerraFirmaCraft comparison (2026-12-18):
+
+330. **Stone Age suggestions from the Vintage Story and TerraFirmaCraft comparison** answered by Block (2026-12-18): **falls and sprains, one-pot stews and daub first;** the rest (mushrooms with look-alikes, crab apple and sloe, summer heat, the flint sickle, the saddle quern, resprouting stumps and saplings, the dugout canoe) follow in their milestones.
+     Not built yet.
+331. **Copper bridge suggestions from the comparison** answered by Block (2026-12-18): **all of them, in roadmap order:** salt, casting moulds, cold-worked native copper, readable fire heat, the streak test, an updraft kiln and lime.
+     Not built yet.
+332. **Later-age suggestions from the comparison** answered by Block (2026-12-18): **all three soon:** spinning and weaving cloth (on the clay spindle whorls and loom weights of question 244), soaking vessels, and arsenical copper (which needs smelting, so it comes with M9).
+     Spinning and weaving: first draft on branch `claude/project-thread-ojkr31` (see [later ages](../roadmap/later-ages.md); Block answered questions 570-573); soaking vessels and arsenical copper not built yet.
+333. **Where dairy and wool come from:** answered by Block (2026-12-18): **both, in order:** wild goats or sheep in the hills first (caught and kept for milk and wool), then aurochs tamed over generations once they exist.
+     **Which first: both goats and sheep (decided by Block, 2026-12-18).** Goats and sheep built (first draft), on main (PR 184); aurochs not yet.
+420. **Milk keeping:** answered by Block (2026-12-18): **(a), milk sours over a day or two into soured milk, then curds and cheese are the way to keep it.** Not built yet: milk still never goes off in its container (needs code).
+421. **Catching grown goats and sheep:** answered by Block (2026-12-18): **(a), grown ones can be driven** with drive fences into a pit or a hurdle pen and kept, besides catching kids and lambs.
+     Not built yet (needs code).
+422. **Compost in winter:** answered by Block (2026-12-18): **(c), the bigger the heap, the less the cold slows it** (a big heap stays warm inside).
+     Built now: every heap rots at a third of the pace below 5 °C; the size rule is not built yet (needs code).
+423. **Rich pen ground:** answered by Block (2026-12-18): **(c), it stays until tilled, and grass on it grows back faster.** Built now: dung stays until tilled; the faster grass regrowth is not built yet (needs code).

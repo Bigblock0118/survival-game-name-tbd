@@ -98,12 +98,23 @@
 		}
 	},
 	"storms": {
-		"_about": "Thunderstorms (first draft): rain of at least min_precip with the air at least min_air_c is a thunderstorm. Lightning is worked out per game minute from the clock and seed (so co-op players see the same flashes): at full storm a minute has strike_chance of a strike, at a distance between near_m and far_m. Look and sound only; strikes don't start fires yet.",
+		"_about": "Thunderstorms (first draft): rain of at least min_precip with the air at least min_air_c is a thunderstorm. Lightning is worked out per game minute from the clock and seed (so co-op players see the same flashes): at full storm a minute has strike_chance of a strike, at a distance between near_m and far_m. These far flashes are look and sound only; strikes near players come from \"ground\" (Lightning).",
 		"min_precip": 0.65,
 		"min_air_c": 11.0,
 		"strike_chance": 0.55,
 		"near_m": 250.0,
-		"far_m": 6000.0
+		"far_m": 6000.0,
+		"ground": {
+			"_about": "Strikes that come down near players (Block, 2026-12-18): the land is cut into cells cell_m across; each game minute a cell has chance x storminess of a strike at a point in it, handled for cells within reach_m of a player (catch_up_min minutes at most after a jump). A strike hits the tallest block or object more than min_height_m above the ground (the generated surface or water) within attract_m of the point, scanning blocks up to scan_m higher; if it can burn (data/fire.json spread) it catches fire. Nothing that tall: it goes into the ground. Players never get hit. Players within tell_m are told.",
+			"cell_m": 64.0,
+			"chance": 0.0008,
+			"reach_m": 256.0,
+			"catch_up_min": 5,
+			"attract_m": 20.0,
+			"min_height_m": 4.0,
+			"scan_m": 32,
+			"tell_m": 150.0
+		}
 	},
 
 	"effects": {
