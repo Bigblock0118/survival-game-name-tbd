@@ -4,6 +4,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
 
 - Spoilage and health (M4): each food has a fresh life and a spoiling time (`spoil` in `data/items.json`); a stack's `spoil` fraction runs 0–1 fresh, 1–2 spoiling, then it becomes rotten food (`Spoilage`, numbers in `data/survival.json`).
   Warmth speeds it, cold slows it, sunlight speeds food left out.
+  The warmth is the air at the food's latitude (`Climate.latitude_at`; carried food at the carrier's), and the sunlight follows that latitude's sunrise and sunset and the cloud there.
   Food auto-stacks only with close freshness; by hand it always merges, averaging.
   Eating spoiling food unboiled costs health and kcal; boiling makes it safe at lower quality.
   Health (0–100) recovers while fed, watered, warm and rested; 0 is death.

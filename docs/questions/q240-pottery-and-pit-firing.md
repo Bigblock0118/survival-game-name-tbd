@@ -14,3 +14,4 @@ Raised by pottery and pit firing:
 243. **Breaking fired pots:** answered by Block (2026-12-18): **never break:** fired pots stay unbreakable.
 244. **More pottery:** answered by Block (2026-12-18): **all of them,** a batch at a time: clay lamps, clay tube beehives, lids, jars for cooking, mead and water, spindle whorls and loom weights, then the fireclay crucible.
      Built, all but the crucible (branch `claude/project-thread-c6touw`); the cooking jar is the fired clay pot.
+     The fireclay crucible is built too (branch `claude/project-thread-1l6fxd`; questions 630 to 633).

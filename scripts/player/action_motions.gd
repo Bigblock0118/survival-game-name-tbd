@@ -21,7 +21,7 @@ extends RefCounted
 ## {"pos": metres, "rot": quaternion} for the tool's pivot.
 
 const JOINTS := ["held", "hips", "torso", "neck", "shoulder_l", "shoulder_r", "elbow_l", "elbow_r", "hip_l", "hip_r", "knee_l", "knee_r"]
-const KINDS := ["swing", "scoop", "place", "throw", "shoot", "eat", "drink", "map", "gather"]
+const KINDS := ["swing", "scoop", "place", "throw", "shoot", "eat", "drink", "map", "spin", "gather"]
 
 
 static func _data() -> Dictionary:

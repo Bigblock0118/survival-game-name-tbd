@@ -532,6 +532,7 @@ static func label(st: Variant) -> String:
 		s += " [%s %s]" % [Units.volume(float(st["water_l"])), Liquids.name_of(st)]
 	if Sealing.leaks(st):
 		s += " (unsealed: leaks)"
+	s += Souring.tag(st)
 	return s
 
 

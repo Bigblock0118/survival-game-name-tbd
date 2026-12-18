@@ -34,11 +34,10 @@ His order: connection and player ids, the request bridge, remote player models, 
     Not saved.
   - **Maps:** marking runs on the host, so every player's arrow lands on the page by player id, in their colour (checked with two players in the smoke test).
   - **Shared workpieces (code health review, Block chose "co-op fixes, then file splits", 2026-12-18; branch `claude/project-thread-170jz1`):** a laid workpiece keeps who laid it (`by`) and who put each part in (`taken_by`, beside `taken`).
-    Taking a half-made piece apart, or a weave or coiled pot unpicking itself, gives the piece back to whoever laid it and each part to whoever put it in; a part whose owner has left the game is dropped at the piece.
-    Before this, everything went to whoever took it apart.
-    Pieces from older saves have no record and still go to whoever takes them apart.
+    Others' things (decided by Block, Q530, 2026-12-18): everything is shared like one camp, and the owner is told.
+    Taking a half-made piece apart, or a weave or coiled pot unpicking itself, gives the piece and every part to whoever does it ("if Kyle starts a pot and I remove pieces they should go into my inventory", Block); this replaced a first draft that gave each part back to whoever put it in.
+    Whoever laid a workpiece or put a part in, set a trap, set down storage or keeps an animal is told by name when someone else finishes, takes apart or picks up the piece, empties or takes up the trap, takes from or picks up the storage, or kills the animal; a player who is away hears it when they next join (`Ownership`).
     Checked with two players in `tests/smoke_coop_workpieces.gd`.
-    Who may work, finish or take apart another player's piece at all is open question 530.
   - **Emotes (asked for by Block, 2026-12-18: "hand wave, stop gesture, shrug, yes, no, etc."; first draft, branch `claude/project-thread-pw1qj8`):** hold B and a wheel of eight gestures opens round the crosshair (`EmoteWheel`): wave, come here, yes, look there, cheer, stop, no and shrug.
     Point the mouse at one and let go of B, or press its number; the middle, right click or Esc cancels, and the camera holds still while it is open.
     The pick goes through `GameAuthority.request_emote` (forwarded for clients, at most one every half second, refused while asleep; `Emotes`), and the host passes it on like any other visible action (`NetSession.ACTIONS`).
