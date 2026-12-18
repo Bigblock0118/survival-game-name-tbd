@@ -96,7 +96,7 @@ static func run(t) -> void:
 	t.check(has_wet and not has_dry, "chert glints by the water, not far from it")
 	var lo := 1.0
 	var hi := 0.0
-	for k in 40:
+	for k in 80:   # 4 s: longer than the longest twinkle period (about 3 s), whatever the id
 		var v := WorldClues.twinkle(k * 0.05, id_wet)
 		lo = minf(lo, v)
 		hi = maxf(hi, v)
