@@ -262,6 +262,7 @@ func _steps() -> Array:
 		["smoke_options_sound", func() -> void: load("res://tests/smoke_options_sound.gd").run(self)],
 		["smoke_world_lighting", func() -> void: load("res://tests/smoke_world_lighting.gd").run(self)],
 		["smoke_motions", func() -> void: load("res://tests/smoke_motions.gd").run(self)],
+		["smoke_player_look", func() -> void: load("res://tests/smoke_player_look.gd").run(self)],
 	]
 
 
