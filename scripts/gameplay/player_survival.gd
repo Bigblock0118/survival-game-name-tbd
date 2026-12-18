@@ -221,6 +221,9 @@ static func drink(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 		return a._fail(pid, "There's no water there.")
 	if not a._in_reach(pid, GameAuthority.micro_center(mc)):
 		return a._fail(pid, "Too far away to drink.")
+	var iced := Ice.fill_refuse(a, pid, mc)
+	if iced != "":
+		return a._fail(pid, iced)
 	var hy := Survival.cfg("hydration")
 	var now: int = a.now_ms.call()
 	if now - int(a.players[pid]["last_sip"]) < int(float(hy["sip_seconds"]) * 1000.0 * 0.9):
