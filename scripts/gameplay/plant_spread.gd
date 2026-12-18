@@ -185,7 +185,10 @@ static func creep_grass(a: GameAuthority, hours: float) -> int:
 			var chance := float(c["creep_per_day"]) * hours / 24.0
 			turn = WorldGenerator.hash3(k.x, SALT + floori(a.clock.hours), k.y, 8191) < chance
 		if turn:
-			w.set_ground(k.x, y, k.y, VoxelDefs.GRASS)
+			# Natural regrowth, like a game trail wearing in: a chunk no player
+			# changed stays unchanged (not saved, can unload; a refill from
+			# the generator gives grass there anyway).
+			Trails.lay_generated(w, k.x, y, k.y, VoxelDefs.GRASS)
 			bare.erase(k)
 			# The new grass grows a stand in from nothing (TallGrass growth).
 			a.grass["cut"][k] = a.clock.hours

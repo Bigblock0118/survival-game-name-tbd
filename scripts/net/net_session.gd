@@ -221,9 +221,10 @@ func poll(delta: float) -> void:
 		if _fast >= FAST_S:
 			_fast = 0.0
 			if not _peer_pid.is_empty():
-				var f := sync.fast()
+				sync.note_animals()
 				for peer in _peer_pid:
-					_h_fast.rpc_id(peer, f)
+					for f in sync.fast(int(_peer_pid[peer])):
+						_h_fast.rpc_id(peer, f)
 	elif mode == "client" and _joined and _fast >= FAST_S:
 		_fast = 0.0
 		var ra := authority as ReplicaAuthority
