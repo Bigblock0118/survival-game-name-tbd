@@ -104,11 +104,11 @@ The order (planned by Claude in the "Build world generation phase 2" thread, eac
      The start basin neither spills nor takes another basin's water, so the first map's rivers are unchanged.
      The outflow's course (`Basins.outflow_path`, cached per seed) is a search over a 40 m grid in the two basins' cells that makes ground above the lake dear, so it winds round the hills and over the lowest saddle; a lake stays closed when every way would cut more than 22 m (`OUT_CUT`) through its ridge.
      It is a river channel in the spilling basin's layout (`"outflow"`: the basin it runs to), wider than the others (5 m half width, 26 m valley), from inside one lake into the other, falling a block at a time spread evenly along the way, with no spring and no streams of its own.
-     Lakes step down along each chain so outflows really fall (Block chose, question 641, 2026-12-18): a closed lake sits at level 16 (`SINK_LEVEL`) and each lake spilling into it a block higher, up to 4 blocks (`CHAIN_MAX`; the top of a longer chain runs level), worked out by `Basins.level_of` following `Basins.spills_to` (no outflow when every way over the ridge is too high).
+     Lakes step down along each chain so outflows really fall (Block asked for the outflows to change before pushing, 2026-12-18; built as option (b) of question 641, waiting on his confirmation): a closed lake sits at level 16 (`SINK_LEVEL`) and each lake spilling into it a block higher, up to 4 blocks (`CHAIN_MAX`; the top of a longer chain runs level), worked out by `Basins.level_of` following `Basins.spills_to` (no outflow when every way over the ridge is too high).
      Neither basin radiates a river within about 35 degrees of an outflow or inflow (`OUT_GAP`), and the receiving basin keeps its streams' springs off the inflow (`"avoid"` in its layout).
      Save VERSION 35 (generated worlds outside the first map change).
      Tests in `tests/smoke_basins.gd` (`_outflows`).
-     Open: questions 640 and 642 (641 answered).
+     Open: questions 640 to 642 (641 built as (b), to confirm).
    - **Co-op sync of dam pools, first draft, on `claude/worldgen-outflows`:** the pools behind dams (player dams and beaver ponds) and their spills are part of the shared state clients mirror (`NetSync` key "dams", checked every second, sent when changed; `Dams.mirror` gives the old pools' columns back to the generator's water, rebuilds the host's pools and spills, and tells the water look).
      Tests in `tests/smoke_dams.gd`.
    - **Next:** deltas and waterfalls, or freezing by lake size, if wanted.
