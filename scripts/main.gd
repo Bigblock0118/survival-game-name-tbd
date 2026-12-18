@@ -117,6 +117,7 @@ func _start_world() -> void:
 	snow_view = SnowView.new(world, renderer.opaque_material, renderer.water_material)
 	add_child(snow_view)
 	ambience.setup(authority, local_pid)
+	weather_view.lightning_struck.connect(ambience.thunder)
 	var clues := WorldClues.new()   # rock carvings and chert glints (Block's progression aids)
 	clues.setup(world, entities, player)
 	_pausable(clues)
@@ -649,7 +650,9 @@ func _process(delta: float) -> void:
 			_autosave_timer = 0.0
 			_save(SaveSystem.AUTOSAVE, "Autosaved")
 	_update_lighting(delta)
-	weather_view.update(clock.hours, player.camera.global_position)
+	weather_view.update(clock.hours, player.camera.global_position, delta, player.camera.far)
+	weather_view.set_light(lighting.last)
+	lighting.flash = weather_view.flash
 	Ice.refresh(world, clock.hours)
 	snow_view.update(clock.hours, player.camera.global_position)
 	_update_hud()

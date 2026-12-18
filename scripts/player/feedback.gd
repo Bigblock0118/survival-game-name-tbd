@@ -167,6 +167,13 @@ func set_tool(tool_id: String, hands_look: Array = PlayerModel.SKIN) -> void:
 	_build_tool(tool_id)
 	if show_hands:
 		FpHands.build(_tool_pivot, tool_id, hands_look, _material)
+	_tool_pivot.remove_meta(WetLook.META)   # new meshes: WetLook puts its film back on
+
+
+## Wet hands and tool in first person (WetLook; Block, 2026-12-18), 0-1.
+func set_wet(wet: float) -> void:
+	if _tool_pivot != null:
+		WetLook.apply(_tool_pivot, wet, false)
 
 
 func _build_tool(tool_id: String) -> void:

@@ -67,6 +67,7 @@ func _process(delta: float) -> void:
 		# The camera looks down -Z at yaw 0; the model faces +Z.
 		model.rotation.y = lerp_angle(model.rotation.y, float(p.get("yaw", 0.0)) + PI, clampf(delta * EASE, 0.0, 1.0))
 		var asleep := bool((p["vitals"] as Dictionary).get("asleep", false))
+		WetLook.apply(model, WetLook.share(p["vitals"]))   # rain-soaked look (Block)
 		var tilt := _step_motion(s, delta, n.position, asleep)
 		model.rotation.x = -PI * 0.5 if asleep else tilt
 		model.position.y = 0.15 if asleep else (0.55 if tilt > 0.0 else 0.0)
