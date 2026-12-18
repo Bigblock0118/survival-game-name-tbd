@@ -104,11 +104,12 @@ The order (planned by Claude in the "Build world generation phase 2" thread, eac
      The start basin neither spills nor takes another basin's water, so the first map's rivers are unchanged.
      The outflow's course (`Basins.outflow_path`, cached per seed) is a search over a 40 m grid in the two basins' cells that makes ground above the lake dear, so it winds round the hills and over the lowest saddle; a lake stays closed when every way would cut more than 22 m (`OUT_CUT`) through its ridge.
      It is a river channel in the spilling basin's layout (`"outflow"`: the basin it runs to), wider than the others (5 m half width, 26 m valley), from inside one lake into the other, falling a block at a time spread evenly along the way, with no spring and no streams of its own.
-     Lakes step down along each chain so outflows really fall (Block asked for the outflows to change before pushing, 2026-12-18; built as option (b) of question 641, waiting on his confirmation): a closed lake sits at level 16 (`SINK_LEVEL`) and each lake spilling into it a block higher, up to 4 blocks (`CHAIN_MAX`; the top of a longer chain runs level), worked out by `Basins.level_of` following `Basins.spills_to` (no outflow when every way over the ridge is too high).
+     Lakes step down along each chain so outflows really fall (decided by Block, question 641, 2026-12-18): a closed lake sits at level 16 (`SINK_LEVEL`) and each lake spilling into it a block higher, up to 4 blocks (`CHAIN_MAX`; the top of a longer chain runs level), worked out by `Basins.level_of` following `Basins.spills_to` (no outflow when every way over the ridge is too high).
      Neither basin radiates a river within about 35 degrees of an outflow or inflow (`OUT_GAP`), and the receiving basin keeps its streams' springs off the inflow (`"avoid"` in its layout).
      Save VERSION 35 (generated worlds outside the first map change).
      Tests in `tests/smoke_basins.gd` (`_outflows`).
-     Open: questions 640 to 642 (641 built as (b), to confirm).
+     Some lakes stay closed (decided by Block, question 640, 2026-12-18).
+     Open: question 642.
    - **Waterfalls, first draft, on `claude/worldgen-outflows` (asked for by Block, 2026-12-18: they generate naturally in some places, easy to find but not extremely common):** about one basin river in four (`Basins.FALL_CHANCE`) may get a waterfall, where it first comes down off ground high enough, away from its spring and mouth.
      The water drops 3 to 6 blocks at once (`FALL_MIN`, `FALL_MAX`), only where the natural banks stand above the raised water for 6 points (48 m) upstream (`Basins._levels`, `_banks_above`), so falls sit at natural ledges at the edge of the hills; the seed gives about 0.8 a basin.
      Just below the lip the water stands to the top of the fall for about a metre (`WorldGenerator._column_data` "curtain"), so a sheet of water covers the whole drop.
