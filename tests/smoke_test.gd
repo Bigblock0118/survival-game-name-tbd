@@ -278,6 +278,7 @@ func _steps() -> Array:
 		["smoke_m5_husbandry", func() -> void: load("res://tests/smoke_m5_husbandry.gd").run(self, _find_flat_site(60, 380))],
 		["smoke_husbandry_answers", func() -> void: load("res://tests/smoke_husbandry_answers.gd").run(self, _find_flat_site(90, 410))],
 		["smoke_animal_ai", func() -> void: load("res://tests/smoke_animal_ai.gd").run(self, _find_flat_site(140, 440))],
+		["smoke_animal_ai2", func() -> void: load("res://tests/smoke_animal_ai2.gd").run(self, _find_flat_site(100, 470))],
 		["smoke_lights", func() -> void: load("res://tests/smoke_lights.gd").run(self, _find_flat_site(420, 220))],
 		["smoke_held_light_shadows", func() -> void: load("res://tests/smoke_held_light_shadows.gd").run(self)],
 		["smoke_guide", func() -> void: load("res://tests/smoke_guide.gd").run(self)],

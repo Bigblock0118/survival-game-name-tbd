@@ -330,6 +330,11 @@ func _process(delta: float) -> void:
 		n.position = n.position.lerp(e["pos"], minf(1.0, delta * 12.0))
 		n.rotation.y = lerp_angle(n.rotation.y, float(e.get("yaw", 0.0)), minf(1.0, delta * 8.0))
 		n.scale = Vector3.ONE * Husbandry.scale_of(e)   # young are smaller, grow up in place
+		var lie := str(e.get("state", "")) == "bed"
+		for ch in n.get_children():
+			if ch is AnimalRig and (ch as AnimalRig).lying != lie:
+				(ch as AnimalRig).lying = lie   # bedded down (AnimalBeds)
+				(ch as AnimalRig).lie_drop = Animals.size_of(e).y * 0.35
 	if _streaming():
 		_stream_tiles(focus_node.global_position)
 	if clock != null and floori(clock.hours) != _plant_hour:
@@ -1207,9 +1212,51 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 	_nodes[e["id"]] = root
 
 
-## A blood drop from a wounded animal (Wounds): a few dark red splashes
-## flat on the ground, bigger where it bled more, turned by its id.
+## A blood drop from a wounded animal (Wounds): one of the four patterns in
+## Block's blood decal atlas (tools/fx/blood_art.py; question 219), flat on
+## the ground, turned and picked by its id, bigger where it bled more, darker
+## and browner the older it is when drawn. Falls back to plain splashes if the
+## atlas is missing.
+const BLOOD_ATLAS := "res://assets/textures/fx/blood_drops_2x2.png"
+
+
 func _blood_mesh(e: Dictionary, mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
+	var amount := float(e.get("amount", 0.5))
+	var id := int(e.get("id", 0))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mat.roughness = 0.45
+	var tex: Texture2D = load(BLOOD_ATLAS) if ResourceLoader.exists(BLOOD_ATLAS) else null
+	if tex == null:
+		_blood_splashes(e, mi, mat)
+		return
+	var v := int(WorldGenerator.hash3(id, 3, 0, 8811) * 4.0) % 4
+	var u0 := 0.5 * float(v % 2)
+	var v0 := 0.5 * float(v / 2)
+	var half := 0.18 + 0.14 * clampf(amount, 0.0, 1.0)
+	var ang := WorldGenerator.hash3(id, 4, 0, 8811) * TAU
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	var corners := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
+	var pts := []
+	for c in corners:
+		var r := (c as Vector2).rotated(ang) * half
+		pts.append([Vector3(r.x, 0.02, r.y), Vector2(u0 + (c.x + 1.0) * 0.25, v0 + (c.y + 1.0) * 0.25)])
+	for tri in [[0, 2, 1], [0, 3, 2]]:
+		for k in tri:
+			st.set_uv(pts[k][1])
+			st.add_vertex(pts[k][0])
+	mi.mesh = st.commit()
+	var fresh := 1.0
+	if clock != null:
+		fresh = clampf(1.0 - (clock.hours - float(e.get("h", 0.0))) / maxf(0.01, float(Wounds.cfg().get("fade_h", 24.0))), 0.0, 1.0)
+	mat.albedo_texture = tex
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(1, 1, 1).lerp(Color(0.55, 0.42, 0.36), 1.0 - fresh)
+	mat.albedo_color.a = lerpf(0.55, 1.0, fresh)
+
+
+func _blood_splashes(e: Dictionary, mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
 	var amount := float(e.get("amount", 0.5))
 	var id := int(e.get("id", 0))
 	var st := SurfaceTool.new()
@@ -1227,9 +1274,7 @@ func _blood_mesh(e: Dictionary, mi: MeshInstance3D, mat: StandardMaterial3D) -> 
 			st.add_vertex(c + Vector3(cos(a1), 0, sin(a1)) * r)
 			st.add_vertex(c + Vector3(cos(a0), 0, sin(a0)) * r)
 	mi.mesh = st.commit()
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mat.albedo_color = Color(0.32, 0.03, 0.03)
-	mat.roughness = 0.45
 
 
 ## World clues on a stump or log (Block's progression aid 5): marks drawn
