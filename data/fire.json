@@ -163,5 +163,29 @@
 	"_smoke_about": "Smoking (decided by Block: over a campfire, with racks and suitable fuel). A drying rack within radius_m of a fire burning or glowing (kindling, fuel or embers) smokes food that has smokes_into, in place of drying it, over the item's smoke_h game hours of smoke; it spoils at spoil_mult meanwhile. The smoked food's quality (its food value) comes from the fire's last wood group: wood_quality (resinous softwood gives bitter, sooty smoke).",
 	"smoke": {"radius_m": 1.6, "spoil_mult": 0.15, "wood_quality": {"hardwood": 100, "softwood": 75, "default": 80},
 		"_smudge_about": "M4.1 grass uses (decided by Block): fresh (green) cut grass right-clicked onto a burning or glowing fire smoulders into a thick smudge for hours_per_grass game hours a bundle (up to max_h ahead). While it lasts, racks in that fire's smoke smoke rate_mult times faster, at least at quality (cool, clean smoke). Smudge smoke will keep biting insects off once they exist. First-draft numbers.",
-		"smudge": {"hours_per_grass": 0.5, "max_h": 4.0, "rate_mult": 1.5, "quality": 90}}
+		"smudge": {"hours_per_grass": 0.5, "max_h": 4.0, "rate_mult": 1.5, "quality": 90}},
+	"_spread_about": "Fire spread (asked for by Kyle, 2026-12-18; FireSpread). Only things listed here can ever burn (Kyle): tall grass stands, the block types in blocks (built pieces, thatch and bark roofs, bedding), woodpiles, standing trees and dropped items whose main material's category is in items.categories. A campfire in its pit never spreads (Kyle, question 521). A spot already burning (a wild fire: a fire entity with wild) can light a flammable thing within its reach_m, reached further downwind (downwind_reach share of the reach at full wind) and less upwind. Chance per game hour = base_per_hour x the source's mult x the target's catch x dryness x falloff by distance x (1 + wind_rate x downwind share x wind); checked every game minute with a seeded roll. Dryness: fixed_dryness in a fixed climate; otherwise the season's value x (1 - ground wetness), 0 while it rains or snow lies. A wild fire burns hours game hours (trees: tree.hours x radius / 0.3), then whatever it was is gone: grass is burned short and grows back regrow_mult times as long (faster; Kyle, question 522), and ground tilled there within ash_hours starts with fert like wood ash, built pieces and roof coverings burn away, a tree leaves a burned stump, a woodpile and dropped items are lost. Standing within hurt_m of a wild fire costs hurt_per_hour health. A water container right-clicked onto a wild fire puts out every wild fire within douse_m for douse_l litres; rain puts them out as it does campfires. Laying a fire on a grass stand flattens it. Animals within animal_flee_m of a wild fire run from it (Kyle, question 523). max_burning caps how many spots burn at once (performance). First-draft numbers.",
+	"spread": {
+		"base_per_hour": 9.0, "wind_rate": 2.0, "downwind_reach": 1.5, "upwind_cut": 0.6, "max_burning": 300,
+		"fixed_dryness": 0.5, "season_dryness": {"spring": 0.6, "summer": 1.0, "autumn": 0.8, "winter": 0.3},
+		"hurt_m": 0.8, "hurt_per_hour": 90.0, "douse_m": 1.2, "douse_l": 1.0,
+		"animal_flee_m": 18.0, "ground": {"regrow_mult": 0.5, "fert": 0.15, "ash_hours": 480.0},
+		"sources": {"grass": {"reach_m": 1.6, "mult": 1.0},
+			"block": {"reach_m": 1.8, "mult": 1.0}, "woodpile": {"reach_m": 1.8, "mult": 1.0},
+			"item": {"reach_m": 1.2, "mult": 0.5}, "tree": {"reach_m": 4.5, "mult": 0.7}},
+		"grass": {"catch": 0.9, "hours": 0.1, "heat": 0.5, "flame_m": 0.8},
+		"blocks": {
+			"leaf_bedding": {"catch": 0.9, "hours": 0.15}, "woven_mat": {"catch": 0.7, "hours": 0.3},
+			"thatch_roof": {"catch": 1.0, "hours": 0.5}, "thatch_cap": {"catch": 1.0, "hours": 0.5},
+			"bark_roof": {"catch": 0.6, "hours": 0.6}, "bark_cap": {"catch": 0.6, "hours": 0.6},
+			"wattle_wall": {"catch": 0.5, "hours": 0.8}, "bark_wall": {"catch": 0.6, "hours": 0.7},
+			"hurdle_door": {"catch": 0.5, "hours": 0.7}, "pen_hurdle": {"catch": 0.5, "hours": 0.7},
+			"drive_fence": {"catch": 0.4, "hours": 0.8},
+			"plank_door": {"catch": 0.25, "hours": 1.5}, "plank_shutter": {"catch": 0.25, "hours": 1.2},
+			"post": {"catch": 0.15, "hours": 2.0}, "beam": {"catch": 0.15, "hours": 2.0}, "rafter": {"catch": 0.2, "hours": 1.5}},
+		"woodpile": {"catch": 0.5, "green_catch": 0.1, "max_hours": 6.0},
+		"items": {"categories": ["wood", "fibre"], "catch": 0.6, "green_catch": 0.15, "hours": 0.2},
+		"tree": {"catch": 0.12, "hours": 1.5, "flame_m": 3.0,
+			"species": {"pine": 1.6, "spruce": 1.8, "birch": 1.1, "yew": 0.8, "oak": 0.5, "elm": 0.5}}
+	}
 }
