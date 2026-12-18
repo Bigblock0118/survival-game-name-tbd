@@ -41,6 +41,8 @@ const STREAM_RISE := 22.0        # a stream every this many (WorldGenerator.STRE
 const SALT := 211
 const OUT_GAP := 0.6             # radians: no river radiates this close to a lake's outflow or an inflow
 const OUT_CUT := 22.0            # a lake spills over its ridge only where the saddle is at most this above it
+const SINK_LEVEL := 16           # a closed lake's level; each lake up its chain a block higher
+const CHAIN_MAX := 4             # up to this many blocks (longer chains run level at the top)
 const OUT_GRID := 40.0           # metres between the points an outflow's course is searched over
 const OUT_MARGIN := 520.0        # and how far round the two lakes it may swing
 const OUT_FREE := 8.0            # ground up to this above the water costs nothing extra to cut
@@ -207,7 +209,36 @@ static func owner_at(x: float, z: float, s: int) -> Vector3:
 	return Vector3(who.x, who.y, second - best)
 
 
-## The water level of basin b's lake.
+## A lake's level from where it sits in its chain of spilling lakes (Block
+## chose lakes stepping down so outflows fall): a closed lake at SINK_LEVEL,
+## each lake spilling into it a block higher, up to CHAIN_MAX blocks (main
+## thread: it follows the outflows). The start lake keeps its own level.
+static func level_of(gen: WorldGenerator, b: Vector2i) -> int:
+	var s := gen.seed
+	if b == Vector2i.ZERO:
+		return lake_level(b, s)
+	var h := 0
+	var c := b
+	for i in CHAIN_MAX:
+		var nb := spills_to(gen, c)
+		if nb == c:
+			break
+		h += 1
+		c = nb
+	return SINK_LEVEL + h
+
+
+## The basin b's lake really spills into: drains_to, unless every way over
+## the ridge is too high (then b, a closed lake).
+static func spills_to(gen: WorldGenerator, b: Vector2i) -> Vector2i:
+	var to := drains_to(b, gen.seed)
+	if to == b or outflow_path(gen, b, to).is_empty():
+		return b
+	return to
+
+
+## The base water level of basin b's lake (before its place in a chain;
+## the outflow search measures cuts from it).
 static func lake_level(b: Vector2i, s: int) -> int:
 	var l := lake(b, s)
 	if b == Vector2i.ZERO:
@@ -443,7 +474,7 @@ static func in_first(p: Vector2, margin: float) -> bool:
 static func layout(gen: WorldGenerator, b: Vector2i) -> Dictionary:
 	var s := gen.seed
 	var l := lake(b, s)
-	var ll := lake_level(b, s)
+	var ll := level_of(gen, b)
 	var out := {"b": b, "lake": Vector4(l.x, l.y, l.z, ll), "chans": [], "fords": [], "rel": l.w, "ll": ll,
 		"drains_to": b, "inflows": [], "avoid": []}
 	if b == Vector2i.ZERO:
@@ -463,14 +494,19 @@ static func _layout_generic(gen: WorldGenerator, bas: Dictionary) -> void:
 	# this one (laid by them; kept clear of here). No river radiates along
 	# either.
 	var gaps: Array[float] = []
-	var to := drains_to(b, s)
+	var to := spills_to(gen, b)
 	if to != b:
 		var op := outflow_path(gen, b, to)
 		if not op.is_empty():
+			# From this lake's level down to the next one's, a block at a time
+			# spread evenly along the way.
 			var ll: int = bas["ll"]
+			var ld := mini(ll, level_of(gen, to))
 			var lev := PackedInt32Array()
 			lev.resize(op.size())
-			lev.fill(maxi(ll, lake_level(to, s)))
+			for i in op.size():
+				lev[i] = ll - floori(float(ll - ld) * i / (op.size() - 1))
+			lev[op.size() - 1] = ld
 			var oi := _add(bas, RIVER, _key(b, 0, 4), op, lev, OUT_HW, OUT_VALLEY, 2.5, -1, -1)
 			(bas["chans"][oi] as Dictionary)["outflow"] = to
 			(bas["chans"][oi] as Dictionary)["outflow_lake"] = lake(to, s)
@@ -479,7 +515,7 @@ static func _layout_generic(gen: WorldGenerator, bas: Dictionary) -> void:
 	bas["inflows"] = []
 	for d in SIDES4:
 		var nb := b + d
-		if nb == Vector2i.ZERO or drains_to(nb, s) != b:
+		if nb == Vector2i.ZERO or spills_to(gen, nb) != b:
 			continue
 		var ip := outflow_path(gen, nb, b)
 		if ip.is_empty():

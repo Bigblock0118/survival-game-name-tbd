@@ -54,7 +54,7 @@ static func run(t) -> void:
 				if parent >= 0:
 					into = ((list[parent] as Dictionary)["lev"] as PackedInt32Array)[int(ch["at"])]
 				elif ch.has("outflow"):
-					into = Basins.lake_level(ch["outflow"], seed)
+					into = Basins.level_of(gen, ch["outflow"])
 				elif b == Vector2i.ZERO and (ch["pts"] as PackedVector2Array)[lev.size() - 1].y >= -0.5 \
 						and (ch["pts"] as PackedVector2Array)[lev.size() - 1].y <= 0.5:
 					into = WorldGenerator.river_level(0)   # a start head joining the first map's river
@@ -175,6 +175,22 @@ static func _outflows(t, seed: int) -> void:
 				if i == 199:
 					ends = false
 	t.check(ends and Basins.drains_to(Vector2i.ZERO, seed) == Vector2i.ZERO, "lakes drain from lake to lake into a closed one, never in a loop")
+	# Lakes step down along each chain, so outflows fall to the next lake.
+	var falls := 0
+	var level_runs := 0
+	for bz in range(-2, 3):
+		for bx in range(-2, 3):
+			var b := Vector2i(bx, bz)
+			var to := Basins.spills_to(gen, b)
+			if to == b:
+				continue
+			var hi := Basins.level_of(gen, b)
+			var lo := Basins.level_of(gen, to)
+			if lo < hi:
+				falls += 1
+			elif lo == hi and hi == Basins.SINK_LEVEL + Basins.CHAIN_MAX:
+				level_runs += 1   # the top of a chain longer than CHAIN_MAX
+	t.check(falls >= 6 and falls + level_runs == outs, "each spilling lake sits above the lake it spills into (%d fall, %d level at a long chain's top, of %d)" % [falls, level_runs, outs])
 	# The receiving basin keeps its rivers and streams out of an outflow's way.
 	var clear := true
 	for bz in range(-2, 3):
