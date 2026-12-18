@@ -19,8 +19,11 @@ var sky_mat: ShaderMaterial
 ## not at all, up to `eyes.max_boost`). See `SkyLight.eye_target`.
 var eye := 1.0
 var adapt := true
-## Weather hook: 0 clear, 1 fully overcast.
+## Weather hook: 0 clear, 1 fully overcast (main sets it from `Weather.at`).
 var overcast := 0.0
+## Seasons hook: the sun's declination in degrees (NAN = the data's fixed
+## value; main sets it from `Calendar.light_phase`).
+var declination := NAN
 ## Graphics "Night brightness" as a multiplier (1 = as tuned).
 var night_mult := 1.0
 var last := {}
@@ -82,7 +85,7 @@ func apply_graphics(view_m: float, shadows: bool, shadow_m: float, bloom: bool, 
 ## Set the light for a game time (hours since the start). `eye` is where the
 ## camera is, for the morning mist that lies over low ground.
 func update(total_hours: float, eye_pos: Vector3, delta: float, shelter := "none", local_light := false) -> void:
-	var s := SkyLight.state(total_hours, night_mult, overcast)
+	var s := SkyLight.state(total_hours, night_mult, overcast, declination)
 	last = s
 	var ld: Vector3 = s["light_dir"]
 	if ld.y > 0.02:

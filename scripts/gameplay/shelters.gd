@@ -262,15 +262,43 @@ static func target_c(a: GameAuthority, pid: int) -> float:
 	var st := evaluate(a.world, pos)
 	match String(st["class"]):
 		"covered":
-			return float(c["covered_c"])
+			return float(c["covered_c"]) * bonus_share(a, pid)
 		"partial":
-			return float(c["partial_c"])
+			return float(c["partial_c"]) * bonus_share(a, pid)
 		"shelter", "solid_shelter":
 			var room: Dictionary = st["room"]
 			var ins := float(room["insulation"])
 			var base := float(c["solid_c"] if st["class"] == "solid_shelter" else c["shelter_c"]) * ins
-			return base + fire_c(a, st, ins)
+			return base * bonus_share(a, pid) + even_c(a, pid, ins) + fire_c(a, st, ins)
 	return 0.0
+
+
+## Seasons (Block, question 89): a closed room evens out the inside air,
+## pulling it toward the day's mean by the room's insulation, so it is
+## cooler on a hot afternoon and warmer on a cold night. Degrees C added
+## (negative when the outside is above the day's mean). data/climate.json
+## "shelter". Nothing in a fixed climate (tests), as before seasons.
+static func even_c(a: GameAuthority, pid: int, ins: float) -> float:
+	if a.clock == null or Climate.is_fixed():
+		return 0.0
+	var lat := Climate.latitude_at(a.world, a.players[pid]["pos"])
+	var air := Climate.air_c(a.clock.hours, lat)
+	var mean := Climate.day_mean_c(a.clock.hours, lat)
+	var share := clampf(float(Climate.cfg("shelter")["even_share"]) * ins, 0.0, 1.0)
+	return (mean - air) * share
+
+
+## How much of a structure's flat warmth bonus applies: all of it in cold
+## air, fading out as the air warms (Block, question 89: on hot days a
+## shelter shouldn't add heat). 1 in a fixed climate.
+static func bonus_share(a: GameAuthority, pid: int) -> float:
+	if a.clock == null or Climate.is_fixed():
+		return 1.0
+	var sc := Climate.cfg("shelter")
+	var air := Climate.air_c(a.clock.hours, Climate.latitude_at(a.world, a.players[pid]["pos"]))
+	var lo := float(sc["bonus_full_below_c"])
+	var hi := float(sc["bonus_none_above_c"])
+	return clampf((hi - air) / maxf(0.01, hi - lo), 0.0, 1.0)
 
 
 ## Extra warmth from fires burning inside a closed room: each fire's heat,
@@ -378,6 +406,11 @@ static func ground_avg(world: VoxelWorld, bx: int, bz: int) -> float:
 
 
 ## Is there something that covers within `up` blocks above b (b excluded)?
+## Public for Weather (rain reaches a spot with nothing over it).
+static func roofed(world: VoxelWorld, b: Vector3i, up: int) -> bool:
+	return _roofed(world, b, up)
+
+
 static func _roofed(world: VoxelWorld, b: Vector3i, up: int) -> bool:
 	for dy in range(1, up + 1):
 		if _covers(world, b.x, b.y + dy, b.z):

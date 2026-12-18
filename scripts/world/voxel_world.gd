@@ -89,6 +89,7 @@ var _uniform := {}                       # block state -> shared PackedByteArray
 ## region (tests, tools).
 func generate(p_seed: int, threaded := true, near: Array = []) -> void:
 	world_seed = p_seed
+	Climate.set_seed(p_seed)   # the weather follows the world seed
 	refresh_tables()
 	_uniform.clear()
 	columns.clear()
