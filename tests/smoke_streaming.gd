@@ -105,6 +105,7 @@ static func _active_area(t, site: Vector3i) -> void:
 	var here := Vector3(site) + Vector3(0.5, 1.0, 0.5)
 	var away := here + (Vector3(500, 0, 0) if site.x < 500 else Vector3(-500, 0, 0))
 	a.players[1]["pos"] = here
+	a.cure_now()   # starts the curing clock when no earlier check has (a smoke shard run alone)
 	var near_id := em.add(Gathering.stack_of("nettle_stalks", "nettle", "fresh", 2).merged({"type": "item", "pos": here + Vector3(1, 0, 0)}))
 	var far_pos := away + Vector3(0, 0, 0)
 	var far_id := em.add(Gathering.stack_of("nettle_stalks", "nettle", "fresh", 2).merged({"type": "item", "pos": far_pos}))
