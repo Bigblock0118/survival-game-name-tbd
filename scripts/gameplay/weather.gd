@@ -6,9 +6,18 @@ extends RefCounted
 ##
 ## Weather is smooth noise over game time seeded by the world seed: big
 ## systems (fronts) that change over a couple of days, shorter spells on top,
-## and a slow temperature anomaly. It is the same everywhere on the map for
-## now, and stateless, so saves keep nothing and co-op clients compute the
-## same sky as the host. How often it rains or snows follows the season.
+## and a slow temperature anomaly. It is stateless, so saves keep nothing and
+## co-op clients compute the same sky as the host. How often it rains or snows
+## follows the season.
+##
+## Local weather (Block, question 203; first draft): asked for at a place
+## (`place(world, pos)`), the weather systems move across the map with the
+## prevailing wind (`front_kmh`: a spot downwind gets the same front later),
+## showers fall in bands along a front (`band_m`, `band_shift_h`), the hills
+## get rain more often (`hill_wet`, by the generator's hill share) and the
+## latitude changes how wet it is (`lat_wet`). Asked for with no place it is
+## the weather at the start of the map, as before. The temperature anomaly
+## stays map-wide.
 ##
 ## What it does (the rules are here, the callers are in PlayerSurvival, Fires,
 ## Gathering and Shelters):
@@ -25,6 +34,7 @@ const L_FRONT := 9101
 const L_SPELL := 9102
 const L_WIND := 9103
 const L_ANOM := 9104
+const L_BAND := 9108
 ## Spread of the combined wetness noise, used to turn it into an even 0-1
 ## share (measured over many simulated years; see the smoke test).
 const WET_SD := 0.184
@@ -48,27 +58,89 @@ static func noise(hours: float, period_h: float, layer: int) -> float:
 	return lerpf(_knot(i, layer), _knot(i + 1, layer), f)
 
 
+## Where the weather is asked for (Block, question 203): {"x", "z" (metres),
+## "hill" 0-1 (the generator's hill share there), "lat" (degrees)}. Cheap:
+## one column lookup, nothing filled.
+static func place(world, pos: Vector3) -> Dictionary:
+	var hill := 0.0
+	if world != null:
+		var s: Vector3i = world.soil_at(floori(pos.x), floori(pos.z))
+		if s.z > 0:
+			hill = float(s.z) / 255.0
+	return {"x": pos.x, "z": pos.z, "hill": hill, "lat": Climate.latitude_at(world, pos)}
+
+
+## A place on the latitude's line through the start (x 0, no hills): the
+## weather a whole latitude band gets on average (lying snow, Snow).
+static func place_lat(lat: float) -> Dictionary:
+	var z := float(WorldGenerator.TILT_SOUTH) * 0.5 - lat * 1000.0 / WorldGenerator.LAT_DEG_PER_KM
+	return {"x": 0.0, "z": z, "hill": 0.0, "lat": lat}
+
+
+## The game hours of the front (big systems and wind) and of the showers at a
+## place: a spot further along the way the fronts travel gets them later,
+## and shower bands are shifted along the front.
+static func local_hours(hours: float, where: Dictionary) -> Vector2:
+	if where.is_empty():
+		return Vector2(hours, hours)
+	var c := cfg()
+	var d := Wind._to_dir(float(Wind.cfg()["prevailing_from_deg"]))
+	var x := float(where["x"])
+	var z := float(where["z"])
+	var along := x * d.x + z * d.y
+	var across := -x * d.y + z * d.x
+	var tf := hours - along / maxf(1.0, float(c["front_kmh"]) * 1000.0)
+	# Measured from the band through the start, so the start keeps its weather.
+	var band := noise(across, float(c["band_m"]), L_BAND) - noise(0.0, float(c["band_m"]), L_BAND)
+	var ts := tf + band * 2.0 * float(c["band_shift_h"])
+	return Vector2(tf, ts)
+
+
+## How much wetter (+) or drier (-) a place's climate is: hills, latitude.
+static func wet_shift(where: Dictionary) -> float:
+	if where.is_empty():
+		return 0.0
+	var c := cfg()
+	return float(c["hill_wet"]) * float(where.get("hill", 0.0)) + lat_wet(float(where.get("lat", 0.0)))
+
+
+## The latitude's share of extra wetness, from the `lat_wet` table ([deg, add]
+## pairs, rising), held at its ends.
+static func lat_wet(lat: float) -> float:
+	var t: Array = cfg()["lat_wet"]
+	if lat <= float(t[0][0]):
+		return float(t[0][1])
+	for i in range(1, t.size()):
+		if lat <= float(t[i][0]):
+			var a := float(t[i - 1][0])
+			var b := float(t[i][0])
+			return lerpf(float(t[i - 1][1]), float(t[i][1]), (lat - a) / maxf(0.001, b - a))
+	return float(t[t.size() - 1][1])
+
+
 ## The weather at a game time, without the temperature words:
 ## {"cloud" 0-1, "precip" 0-1 (intensity), "wind" 0-1, "anomaly_c",
-##  "wetness" 0-1 (how unsettled, evened out)}.
-## A fixed climate (tests) is clear, still and on the seasonal mean.
-static func at(hours: float) -> Dictionary:
+##  "wetness" 0-1 (how unsettled, evened out)}, at a place (`place`) or, with
+## none, at the start of the map. A fixed climate (tests) is clear, still and
+## on the seasonal mean; held weather (F6) is the same everywhere.
+static func at(hours: float, where: Dictionary = {}) -> Dictionary:
 	if Climate.is_fixed():
 		return {"cloud": 0.0, "precip": 0.0, "wind": 0.0, "anomaly_c": 0.0, "wetness": 0.0}
 	var o := Climate.weather_override()
 	if o != "":
 		return _preset(hours, o)
 	var c := cfg()
-	var raw := float(c["front_share"]) * noise(hours, float(c["front_period_h"]), L_FRONT) \
-		+ (1.0 - float(c["front_share"])) * noise(hours, float(c["spell_period_h"]), L_SPELL)
+	var lh := local_hours(hours, where)
+	var raw := float(c["front_share"]) * noise(lh.x, float(c["front_period_h"]), L_FRONT) \
+		+ (1.0 - float(c["front_share"])) * noise(lh.y, float(c["spell_period_h"]), L_SPELL)
 	# An even 0-1 share: wetness above 1 - wet happens about `wet` of the time.
 	var u := 1.0 / (1.0 + exp(-1.702 * (raw - 0.5) / WET_SD))
 	var wet := float((c["wet"] as Dictionary).get(Calendar.season(hours), 0.3))
-	var start := 1.0 - wet
+	var start := clampf(1.0 - wet - wet_shift(where), 0.05, 0.98)
 	var cloud := clampf((u - (start - float(c["cloud_lead"]))) / float(c["cloud_lead"]), 0.0, 1.0)
 	cloud = maxf(cloud, 0.15 * u)
 	var precip := clampf((u - start) / float(c["intensity_span"]), 0.0, 1.0) if u > start else 0.0
-	var wind := clampf(noise(hours, float(c["wind_period_h"]), L_WIND) * 0.8 + float(c["wind_from_precip"]) * precip, 0.0, 1.0)
+	var wind := clampf(noise(lh.x, float(c["wind_period_h"]), L_WIND) * 0.8 + float(c["wind_from_precip"]) * precip, 0.0, 1.0)
 	var t := Climate.cfg("temperature")
 	var anom := (noise(hours, float(t["anomaly_period_h"]), L_ANOM) * 2.0 - 1.0) * float(t["anomaly_c"])
 	return {"cloud": cloud, "precip": precip, "wind": wind, "anomaly_c": anom, "wetness": u}
@@ -89,8 +161,8 @@ static func _preset(hours: float, kind: String) -> Dictionary:
 
 ## The weather with its kind and words: at() plus "kind" ("none", "rain" or
 ## "snow"), "air_c" and "name" ("Light rain, windy").
-static func report(hours: float, lat := 0.0) -> Dictionary:
-	var w := at(hours).duplicate()
+static func report(hours: float, lat := 0.0, where: Dictionary = {}) -> Dictionary:
+	var w := at(hours, where).duplicate()
 	var air := Climate.air_c(hours, lat)
 	w["air_c"] = air
 	w["kind"] = "none"
@@ -116,12 +188,12 @@ static func storminess(w: Dictionary) -> float:
 ## {"t" (game hours of the flash), "dist_m", "bearing_deg", "power" 0-1}, or
 ## empty. Worked out from the clock and seed alone, so every co-op player
 ## sees the same flash. Look and sound only.
-static func lightning(hours: float) -> Dictionary:
+static func lightning(hours: float, where: Dictionary = {}) -> Dictionary:
 	if Climate.is_fixed():
 		return {}
 	var slot := floori(hours * 60.0)
 	var t0 := float(slot) / 60.0
-	var w := report(t0)
+	var w := report(t0, float(where.get("lat", 0.0)), where)
 	var s := storminess(w)
 	if s <= 0.0:
 		return {}
@@ -139,13 +211,13 @@ static func lightning(hours: float) -> Dictionary:
 
 ## 0-1 how wet the open ground looks: rain over the last hours, drying off
 ## (faster in wind and warmth). Look only (WeatherView's wet ground).
-static func ground_wet(hours: float) -> float:
+static func ground_wet(hours: float, where: Dictionary = {}) -> float:
 	if Climate.is_fixed():
 		return 0.0
 	var wet := 0.0
 	var t := hours - 6.0
 	while t <= hours + 0.001:
-		var w := at(t)
+		var w := at(t, where)
 		var rain := float(w["precip"]) if Climate.air_c(t) > float(cfg()["snow_below_c"]) else 0.0
 		wet = clampf(wet + rain * 0.5 * 2.5 - 0.5 * (0.18 + 0.25 * float(w["wind"])), 0.0, 1.0)
 		t += 0.5
@@ -182,8 +254,8 @@ static func describe(w: Dictionary) -> String:
 
 
 ## Rain or snow intensity (0-1) falling now.
-static func precip(hours: float) -> float:
-	return float(at(hours)["precip"])
+static func precip(hours: float, where: Dictionary = {}) -> float:
+	return float(at(hours, where)["precip"])
 
 
 # --- cover ------------------------------------------------------------------------
@@ -237,7 +309,7 @@ static func wet_per_hour(w: Dictionary, shed: float) -> float:
 static func wind_chill_for(a: GameAuthority, pid: int) -> float:
 	if a.clock == null or Climate.is_fixed():
 		return 0.0
-	var wind := float(at(a.clock.hours)["wind"])
+	var wind := float(at(a.clock.hours, place(a.world, a.players[pid]["pos"]))["wind"])
 	if wind <= 0.0:
 		return 0.0
 	var st := Shelters.evaluate(a.world, a.players[pid]["pos"])
@@ -254,7 +326,7 @@ static func rain_on_fire(a: GameAuthority, e: Dictionary, dt: float) -> String:
 	if not stage in ["tinder", "kindling", "fuel", "embers"]:
 		e.erase("rain_h")
 		return ""
-	var w := report(a.clock.hours)
+	var w := report(a.clock.hours, 0.0, place(a.world, e["pos"]))
 	var soak := float(e.get("rain_h", 0.0))
 	if float(w["precip"]) > 0.0 and exposed(a.world, e["pos"]):
 		soak += float(w["precip"]) * dt
@@ -278,17 +350,19 @@ static func rain_on_fire(a: GameAuthority, e: Dictionary, dt: float) -> String:
 static func puts_out_light(a: GameAuthority, pos: Vector3) -> bool:
 	if a.clock == null or Climate.is_fixed():
 		return false
-	return precip(a.clock.hours) >= float(fx()["light_out_intensity"]) and exposed(a.world, pos)
+	return precip(a.clock.hours, place(a.world, pos)) >= float(fx()["light_out_intensity"]) and exposed(a.world, pos)
 
 
 ## Puts out the lights a player carries when rain or snow falls on them.
 static func rain_on_lights(a: GameAuthority, pid: int) -> void:
 	if a.clock == null or Climate.is_fixed():
 		return
-	var w := report(a.clock.hours)
+	var pos: Vector3 = a.players[pid]["pos"]
+	var where := place(a.world, pos)
+	var w := report(a.clock.hours, float(where["lat"]), where)
 	if float(w["precip"]) < float(fx()["light_out_intensity"]):
 		return
-	if not exposed(a.world, a.players[pid]["pos"] + Vector3(0, 1.0, 0)):
+	if not exposed(a.world, pos + Vector3(0, 1.0, 0)):
 		return
 	Lights.douse(a, pid, "The %s puts your light out." % ("snow" if w["kind"] == "snow" else "rain"))
 
@@ -302,12 +376,13 @@ static func dry_share(world: VoxelWorld, pos: Vector3, from_h: float, to_h: floa
 	if not exposed(world, pos):
 		return 1.0
 	var stop := maxf(0.01, float(fx()["rain_dry_stop"]))
+	var where := place(world, pos)
 	var span := to_h - from_h
 	var n := clampi(int(ceil(span)), 1, 96)
 	var sum := 0.0
 	for i in n:
 		var t := from_h + (float(i) + 0.5) * span / float(n)
-		var p := precip(t)
+		var p := precip(t, where)
 		# Rain stops it; in dry weather the wind speeds it (Wind.dry_mult).
-		sum += (1.0 - clampf(p / stop, 0.0, 1.0)) * (Wind.dry_mult(t) if p <= 0.0 else 1.0)
+		sum += (1.0 - clampf(p / stop, 0.0, 1.0)) * (Wind.dry_mult(t, where) if p <= 0.0 else 1.0)
 	return sum / float(n)

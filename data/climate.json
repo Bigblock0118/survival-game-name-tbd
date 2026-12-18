@@ -38,7 +38,7 @@
 	},
 
 	"weather": {
-		"_about": "Weather is drawn from smooth noise over game time, seeded by the world seed (the same everywhere on the map for now; latitude only shifts the temperature). front_period_h and spell_period_h are how fast the big weather systems and the short showers change; front_share is how much of the 'wetness' comes from the big systems. A season's wet value (0-1) is about the share of the time it rains or snows. Cloud builds up over cloud_lead below that point; precipitation intensity (0-1) rises over intensity_span above it. Below snow_below_c it snows instead of raining. Wind (0-1) comes from its own noise plus wind_from_precip times the intensity. Names: thresholds for the weather words.",
+		"_about": "Weather is drawn from smooth noise over game time, seeded by the world seed (at the start of the map; see _about_local for how it changes from place to place). front_period_h and spell_period_h are how fast the big weather systems and the short showers change; front_share is how much of the 'wetness' comes from the big systems. A season's wet value (0-1) is about the share of the time it rains or snows. Cloud builds up over cloud_lead below that point; precipitation intensity (0-1) rises over intensity_span above it. Below snow_below_c it snows instead of raining. Wind (0-1) comes from its own noise plus wind_from_precip times the intensity. Names: thresholds for the weather words.",
 		"front_period_h": 40.0,
 		"spell_period_h": 9.0,
 		"front_share": 0.65,
@@ -48,6 +48,12 @@
 		"intensity_span": 0.18,
 		"snow_below_c": 0.5,
 		"wind_from_precip": 0.45,
+		"_about_local": "Local weather (Block, question 203). Asked for at a place, the weather systems move across the map with the prevailing wind (wind.prevailing_from_deg) at front_kmh (km per game hour), so a spot downwind gets a front later; showers fall in bands across the front band_m wide, shifted up to band_shift_h game hours either way. hill_wet is added to the wet share at the top of the hills (the generator's hill share 0-1), so hills rain more often and harder. lat_wet: [latitude degrees, wet share added] pairs, rising, held at the ends: the warm south is drier, the cool north wetter, the far north drier again. With no place (the start of the map) none of this applies.",
+		"front_kmh": 2.0,
+		"band_m": 1500.0,
+		"band_shift_h": 6.0,
+		"hill_wet": 0.12,
+		"lat_wet": [[-25.0, -0.08], [-10.0, -0.03], [0.0, 0.0], [12.0, 0.03], [25.0, -0.04]],
 		"names": {"fair_cloud": 0.25, "cloudy_cloud": 0.55, "overcast_cloud": 0.85, "light": 0.35, "heavy": 0.75, "windy": 0.65}
 	},
 

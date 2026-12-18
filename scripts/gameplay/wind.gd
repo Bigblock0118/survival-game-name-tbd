@@ -30,13 +30,14 @@ static func cfg() -> Dictionary:
 ## The wind at a game time, at the reference height over open ground:
 ## {"from_deg", "dir": Vector2 (blowing to), "mean_ms" (steady speed),
 ##  "gust" (0-1 share of a gust now), "speed_ms" (mean plus the gust),
-##  "strength" (Weather's 0-1 wind)}. A fixed climate (tests) is calm.
-static func at(hours: float) -> Dictionary:
+##  "strength" (Weather's 0-1 wind)}, at a place (Weather.place; none: the
+## start of the map). A fixed climate (tests) is calm.
+static func at(hours: float, where: Dictionary = {}) -> Dictionary:
 	var c := cfg()
 	if Climate.is_fixed():
 		return {"from_deg": float(c["prevailing_from_deg"]), "dir": _to_dir(float(c["prevailing_from_deg"])),
 			"mean_ms": 0.0, "gust": 0.0, "speed_ms": 0.0, "strength": 0.0}
-	var w := Weather.at(hours)
+	var w := Weather.at(hours, where)
 	var strength := float(w["wind"])
 	var mean := float(c["calm_ms"]) + (float(c["max_ms"]) - float(c["calm_ms"])) * pow(strength, float(c["curve"]))
 	var veer := (Weather.noise(hours, float(c["veer_period_h"]), L_DIR) * 2.0 - 1.0) * float(c["veer_deg"])
@@ -57,8 +58,8 @@ static func _to_dir(from_deg: float) -> Vector2:
 
 
 ## The wind as a world-space velocity (m/s, horizontal) at a game time.
-static func velocity(hours: float) -> Vector3:
-	var w := at(hours)
+static func velocity(hours: float, where: Dictionary = {}) -> Vector3:
+	var w := at(hours, where)
 	var d: Vector2 = w["dir"]
 	return Vector3(d.x, 0.0, d.y) * float(w["speed_ms"])
 
@@ -96,7 +97,7 @@ static func power_w(speed_ms: float, area_m2: float) -> float:
 ## "forest" in the forest and conifer biomes, else "open"), "height_m"
 ## (above the generated ground there) and "speed_ms" scaled to that height.
 static func sample(world, pos: Vector3, hours: float) -> Dictionary:
-	var w := at(hours)
+	var w := at(hours, Weather.place(world, pos))
 	var kind := ground_kind(world, pos)
 	var x := floori(pos.x)
 	var z := floori(pos.z)
@@ -157,8 +158,8 @@ static func describe(w: Dictionary) -> String:
 ## A projectile's aim bent downwind: `kind` "shoot" (arrows, darts) or
 ## "throw" (spears, throwing sticks). Only the sideways part of the wind
 ## pushes it; a head or tail wind changes little over these ranges.
-static func deflect(hours: float, aim: Vector3, kind: String) -> Vector3:
-	var v := velocity(hours)
+static func deflect(hours: float, aim: Vector3, kind: String, where: Dictionary = {}) -> Vector3:
+	var v := velocity(hours, where)
 	if v.length_squared() < 0.0001:
 		return aim
 	var d := aim.normalized()
@@ -170,25 +171,25 @@ static func deflect(hours: float, aim: Vector3, kind: String) -> Vector3:
 
 ## How much faster things dry in the open in this wind (1 when calm), for
 ## woodpiles, racks, cut grass and a player's wet clothes.
-static func dry_mult(hours: float) -> float:
+static func dry_mult(hours: float, where: Dictionary = {}) -> float:
 	var c := cfg()
-	return 1.0 + minf(float(at(hours)["mean_ms"]) * float(c["dry_per_ms"]), float(c["dry_max_add"]))
+	return 1.0 + minf(float(at(hours, where)["mean_ms"]) * float(c["dry_per_ms"]), float(c["dry_max_add"]))
 
 
 ## How much faster an open fire burns its wood in this wind (1 when calm).
-static func fire_mult(hours: float) -> float:
+static func fire_mult(hours: float, where: Dictionary = {}) -> float:
 	var c := cfg()
-	return 1.0 + minf(float(at(hours)["mean_ms"]) * float(c["fire_per_ms"]), float(c["fire_max_add"]))
+	return 1.0 + minf(float(at(hours, where)["mean_ms"]) * float(c["fire_per_ms"]), float(c["fire_max_add"]))
 
 
 ## Walking speed multiplier for moving along `move` (world x, z) in the wind
 ## at a spot that isn't sheltered: slower into a strong wind, a little faster
 ## with it at the back. 1 below walk.from_ms.
-static func walk_mult(hours: float, move: Vector3) -> float:
+static func walk_mult(hours: float, move: Vector3, where: Dictionary = {}) -> float:
 	var m := Vector2(move.x, move.z)
 	if m.length_squared() < 0.0001:
 		return 1.0
-	var w := at(hours)
+	var w := at(hours, where)
 	var c: Dictionary = cfg()["walk"]
 	var over := float(w["speed_ms"]) - float(c["from_ms"])
 	if over <= 0.0:

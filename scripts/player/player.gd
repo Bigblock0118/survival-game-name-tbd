@@ -48,6 +48,7 @@ var _place_why := ""   # the place outline's last message (PlaceClues)
 var _held_key := ""
 var _wind_open := false    # open to the wind here (rechecked every _wind_t s)
 var _wind_t := 0.0
+var _wind_where: Dictionary = {}   # Weather.place here (rechecked with _wind_open)
 var feedback: ActionFeedback
 
 
@@ -289,8 +290,9 @@ func _physics_process(delta: float) -> void:
 		if _wind_t <= 0.0:
 			_wind_t = 0.5
 			_wind_open = authority.clock != null and Weather.exposed(world, position + Vector3(0, 1.0, 0))
+			_wind_where = Weather.place(world, position)
 		if _wind_open:
-			speed *= Wind.walk_mult(authority.clock.hours, wish)
+			speed *= Wind.walk_mult(authority.clock.hours, wish, _wind_where)
 		var accel := 12.0 if on_floor else 3.0
 		var target_v := wish * speed
 		velocity.x = lerpf(velocity.x, target_v.x, clampf(accel * delta, 0.0, 1.0))
