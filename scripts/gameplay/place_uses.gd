@@ -62,6 +62,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 				return Embers.catch_ember(a, pid, int(target["id"]), fe, addr)
 			if Embers.is_ember(item):
 				return Embers.light(a, pid, int(target["id"]), fe, addr)
+			if Furnace.wants(item, fe):
+				return Furnace.use(a, pid, int(target["id"]), fe, addr)   # bowl furnace lining and tuyere (M9)
 			if Smelting.wants(item, fe):
 				return Smelting.use(a, pid, int(target["id"]), fe, addr)   # crucible, charge, mould or bellows (M9)
 			if SapTaps.wants_pour(fe, st):

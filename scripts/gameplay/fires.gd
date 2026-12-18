@@ -706,6 +706,9 @@ static func describe(e: Dictionary) -> PackedStringArray:
 	var pf := Pottery.describe(e)
 	if pf != "":
 		out.append(pf)
+	var fu := Furnace.describe(e)
+	if fu != "":
+		out.append(fu)
 	var sm := Smelting.describe(e)
 	if sm != "":
 		out.append(sm)
