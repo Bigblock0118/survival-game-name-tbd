@@ -47,6 +47,7 @@ static func knead_temper(a: GameAuthority, pid: int, e: Dictionary) -> void:
 		var taken: Dictionary = e.get("taken", {})
 		taken["temper"] = got
 		e["taken"] = taken
+		Workpieces.note_taken_by(e, "temper", pid, got.size())
 		var fl: Array = e.get("flags", [])
 		fl.append(str(t["flag"]))
 		e["flags"] = fl
