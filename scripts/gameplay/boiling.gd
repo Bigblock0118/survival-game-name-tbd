@@ -164,6 +164,7 @@ static func step(e: Dictionary, dt: float) -> Array:
 		f["done_h"] = float(f["done_h"]) + dt
 		if float(f["done_h"]) * 60.0 >= boil_minutes(f["item"]):
 			f["boiled"] = true
+			FoodLiquids.on_boiled(st, str(f["item"]))   # broth (Block, question 254)
 			f["item"] = GameData.item(f["item"])["boils_into"]
 			Spoilage.on_cooked(f, true)
 			out.append("The %s is boiled: press E on the fire to take it out." % ItemDefs.item_name(f["item"]).to_lower())
@@ -205,7 +206,7 @@ static func _step_fired(e: Dictionary, dt: float) -> Array:
 		return out
 	st["water_l"] = maxf(0.0, WaterContainers.water_l(st) - boil_off(e) * heat * dt)
 	if WaterContainers.water_l(st) <= 0.0001:
-		st.erase("water_l")
+		Liquids.empty(st)   # forget broth and the like too
 		var lost := not (pot["food"] as Array).is_empty()
 		pot["food"] = []
 		pot["heat_h"] = 0.0
@@ -217,6 +218,7 @@ static func _step_fired(e: Dictionary, dt: float) -> Array:
 		f["done_h"] = float(f["done_h"]) + dt
 		if float(f["done_h"]) * 60.0 >= boil_minutes(f["item"]):
 			f["boiled"] = true
+			FoodLiquids.on_boiled(st, str(f["item"]))   # broth (Block, question 254)
 			f["item"] = GameData.item(f["item"])["boils_into"]
 			Spoilage.on_cooked(f, true)
 			out.append("The %s is boiled: press E on the fire to take it out." % ItemDefs.item_name(f["item"]).to_lower())
@@ -240,7 +242,7 @@ static func describe(e: Dictionary) -> String:
 	var hot: bool = e["stage"] == "embers" or (fireproof(pot["stack"]) and e["stage"] in ["kindling", "fuel"])
 	var state := "boiling" if boiling(e) else ("heating, %d%%" % roundi(100.0 * float(pot["heat_h"]) / heat_needed_h(e)) if hot else (
 		"cold: light the fire under it" if fireproof(pot["stack"]) else "cold: set on embers to heat"))
-	var what := "birch sap" if SapTaps.holds_sap(pot["stack"]) else "water"
+	var what := Liquids.name_of(pot["stack"]) if Liquids.kind(pot["stack"]) != "" else "water"
 	var line := "%s%s: %s of %s, %s." % [ItemDefs.item_name(pot["stack"]["item"]), " (lidded)" if pot.has("lid") else "", Units.volume(water(e)), what, state]
 	var parts := PackedStringArray()
 	for f in pot["food"]:
