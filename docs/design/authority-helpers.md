@@ -12,6 +12,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Belt`
 - `Boiling`
 - `Bowls`
+- `BrickHearths`
 - `Butchery`
 - `Cellars`
 - `Charcoal`
@@ -26,6 +27,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Emotes`
 - `Felling`
 - `FireHardening`
+- `FirePots`
 - `Fires`
 - `FireSpread`
 - `Firewood`
@@ -37,6 +39,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `HotStones`
 - `Hunting`
 - `Interactions`
+- `JarLids`
 - `LeafLitter`
 - `Lightning`
 - `Lights`
@@ -47,6 +50,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Mortars`
 - `Ownership`
 - `Panning`
+- `Pickling`
 - `PlaceUses`
 - `PlantSpread`
 - `PlayerSurvival`
