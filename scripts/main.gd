@@ -1127,6 +1127,12 @@ func _rmb_action(t: Dictionary) -> Array:
 	if Storage.is_placeable(item):
 		return ["RMB", "Set the %s down here as storage" % name, t.get("kind", "") == "voxel"]
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "vessel":
+		if WaterContainers.holds_water(item):
+			var vs: Dictionary = entities.get_entity(t["id"])["stack"]
+			var vn := ItemDefs.item_name(vs["item"]).to_lower()
+			if Input.is_key_pressed(KEY_SHIFT) or Liquids.amount(st) <= 0.0001 or Liquids.room(vs) <= 0.0001:
+				return ["RMB", "Draw from the %s into the %s" % [vn, name], Liquids.amount(vs) > 0.0001 and Liquids.room(st) > 0.0001]
+			return ["RMB", "Pour the %s into the %s (Shift: draw from it)" % [name, vn], true]
 		if Boiling.boils(item):
 			return ["RMB", "Put the %s in the tub to boil" % name, true]
 		return []

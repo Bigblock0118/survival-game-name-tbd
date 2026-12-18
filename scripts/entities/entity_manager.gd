@@ -165,6 +165,8 @@ static func aabb_of(e: Dictionary) -> AABB:
 		"woodpile":
 			return AABB(p - Vector3(0.45, 0, 0.3), Vector3(0.9, Woodpiles.height(e) + (0.15 if Charcoal.has_cover(e) else 0.0), 0.6))
 		"vessel":
+			if str(GameData.item(str(e.get("stack", {}).get("item", ""))).get("vessel_look", "")) == "trough":
+				return AABB(p - Vector3(0.5, 0, 0.21), Vector3(1.0, 0.32, 0.42))
 			return AABB(p - Vector3(0.22, 0, 0.22), Vector3(0.44, 0.3, 0.44))
 		"rack":
 			return AABB(p - Vector3(0.5, 0, 0.2), Vector3(1.0, 1.0, 0.4))

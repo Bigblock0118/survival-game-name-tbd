@@ -685,8 +685,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 				return Charcoal.use(self, pid, int(target["id"]), fe, addr)
 			return Woodpiles.add(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "vessel":
-			if WaterContainers.holds_water(item) and not HotStones.is_vessel_item(item):
-				return HotStones.pour(self, pid, int(target["id"]), fe, addr)
+			if WaterContainers.holds_water(item):
+				return Liquids.use_on_vessel(self, pid, int(target["id"]), fe, addr, bool(target.get("lay", false)))
 			return HotStones.add_food(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "rack":
 			return DryingRacks.add(self, pid, int(target["id"]), fe, addr)
@@ -721,6 +721,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 	if Panning.wants(item, target):
 		return Panning.use(self, pid, addr, target)
 	if WaterContainers.holds_water(item):
+		if bool(target.get("lay", false)) and target.get("kind", "") != "water":
+			return Liquids.pour_out(self, pid, addr)   # Shift+right-click: pour it out
 		if target.get("kind", "") == "water":
 			if HotStones.is_vessel_item(item) and WaterContainers.water_l(st) >= WaterContainers.capacity(item) - 0.001:
 				return HotStones.set_in_stream(self, pid, addr, target)
