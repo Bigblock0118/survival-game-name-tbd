@@ -64,6 +64,7 @@ func setup(w: VoxelWorld, e: EntityManager, c: GameClock) -> void:
 	world.log_edits = true
 	warmth_sources["fire"] = func(pid: int) -> float: return Fires.warmth_for(self, pid)
 	warmth_sources["shelter"] = func(pid: int) -> float: return Shelters.warmth_for(self, pid)
+	warmth_sources["wind"] = func(pid: int) -> float: return Weather.wind_chill_for(self, pid)
 
 
 func add_player(id: int, pos: Vector3) -> void:
@@ -972,13 +973,17 @@ func warmth_c(pid: int) -> float:
 	return PlayerSurvival.warmth_c(self, pid)
 
 
-func air_c() -> float:
-	return Survival.air_c(clock.hours)
+## Air temperature now; with a player id, at that player's latitude.
+func air_c(pid := 0) -> float:
+	var lat := 0.0
+	if players.has(pid):
+		lat = Climate.latitude_at(world, players[pid]["pos"])
+	return Survival.air_c(clock.hours, lat)
 
 
 ## Air plus warmth sources: what the player's body feels now.
 func felt_c(pid: int) -> float:
-	return air_c() + warmth_c(pid)
+	return air_c(pid) + warmth_c(pid)
 
 
 ## How deep the water is where the player stands, in metres (0 = dry).

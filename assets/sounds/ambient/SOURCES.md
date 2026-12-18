@@ -21,6 +21,7 @@ from the repository root, then open the project in Godot (or run
 | `bird_coo.wav` | call | a soft four-note coo (pigeon-like) |
 | `owl_short.wav` | call | two hoots |
 | `owl_long.wav` | call | hoot, pause, then a long quavering hoot (tawny-owl-like) |
+| `rain.wav` | 12 s loop | broad shaped-noise hiss, a soft low wash, many tiny noise ticks (drops) and a few short falling sine "drips" on leaves (its own seed, made last) |
 
 Loops are seamless: the noise is shaped in the frequency domain (circular) and
 every swell, bubble and crackle wraps round the loop's end. Loop points are
