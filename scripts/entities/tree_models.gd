@@ -413,7 +413,9 @@ static func _pine(t: Dictionary) -> void:
 	var first: int = (t["local"]["trunks"] as Array).size()
 	stem(t, line, r, r * 0.3, EntityViews.tex_data("bark.pine", 0, 0.8), 1.3)
 	if upper_tex != UNTEXTURED:
-		blend_bark(t, first, along(line, split).y, h * rng.randf_range(0.05, 0.08), upper_tex)
+		# The band's height from `split`, not a new random number, so every
+		# pine keeps the shape it had.
+		blend_bark(t, first, along(line, split).y, h * (0.05 + 0.03 * fposmod(split * 37.0, 1.0)), upper_tex)
 		t["branch_tex"] = upper_tex
 	if open:
 		_pine_open(t, line, top)
