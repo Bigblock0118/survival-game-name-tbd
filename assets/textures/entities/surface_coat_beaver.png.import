@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dqvrokjwefq0g"
+path="res://.godot/imported/surface_coat_beaver.png-da1b3788574c710745b9d3d3faada88f.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_beaver.png"
+dest_files=["res://.godot/imported/surface_coat_beaver.png-da1b3788574c710745b9d3d3faada88f.image"]
+
+[params]
+
