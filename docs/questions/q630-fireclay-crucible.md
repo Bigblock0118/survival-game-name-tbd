@@ -1,6 +1,6 @@
 # Questions 630 to 639
 
-Raised by fireclay and the crucible (2026-12-18), open. See "Open questions" in `ROADMAP.md` for the rules.
+Raised by fireclay and the crucible (2026-12-18), all answered by Block (2026-12-18). See "Open questions" in `ROADMAP.md` for the rules.
 
 630. **How much fireclay a batch makes:** built as 2 clay and 1 grog kneaded into 2 lumps of fireclay (0.66 kg each), keeping the weight.
      A grog item is a handful (0.12 kg) against a 0.6 kg lump of clay, so by weight the batch is only about a tenth grog, where real fireclay bodies are a quarter to a third.
@@ -22,3 +22,5 @@ Raised by fireclay and the crucible (2026-12-18), open. See "Open questions" in 
 633. **Other fireclay pieces before M9:** fireclay makes only the crucible now; the furnace lining and tuyeres come with M9.
      Options: (a) only the crucible until M9; (b) also let fireclay make a fireproof pot that lasts longer over flames; (c) also fireclay bricks for a hearth or kiln (with the updraft kiln suggestion, question 331).
      Recommended: (a).
+     **Answered by Block (2026-12-18): (c), also fireclay bricks for a hearth or kiln** (with the updraft kiln suggestion, question 331).
+     Not built yet (needs code and art).
