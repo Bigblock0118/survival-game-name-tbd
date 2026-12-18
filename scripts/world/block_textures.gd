@@ -164,6 +164,14 @@ static func reload_textures() -> bool:
 						imp_ok = false
 				if imp_ok:
 					lists["impostor"] = imp
+			# Where its trunk may be widened (TreeGirth): full below the first
+			# height, none above the second, in model units.
+			if kind == "tree" and entry.has("girth"):
+				var g: Array = entry["girth"] if typeof(entry["girth"]) == TYPE_ARRAY else []
+				if g.size() != 2 or float(g[0]) >= float(g[1]):
+					errors.append("textures.json: model %s girth must be [full_below_m, none_above_m]" % key)
+				else:
+					lists["girth"] = [float(g[0]), float(g[1])]
 		else:
 			var one: Array[String] = [model_dir + String(entry)]
 			lists = {"near": one, "far": one}
