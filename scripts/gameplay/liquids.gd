@@ -19,6 +19,10 @@ extends RefCounted
 const WATER := "water"
 const MEAD := "mead"
 const BREW_KEYS := ["brew_h", "brew_kcal", "brew_combs"]
+## Stack keys that hold an amount of something dissolved in the liquid and
+## split with it when it is poured: birch sap's syrup content (SapTaps) and
+## the food boiled out into broth (FoodLiquids).
+const SHARED_KEYS := ["sugar_l", "broth_kcal"]
 
 
 static func defs() -> Dictionary:
@@ -77,7 +81,9 @@ static func empty(st: Dictionary) -> void:
 	st.erase("water_l")
 	st.erase("liquid")
 	st.erase("unsafe")
-	st.erase("sugar_l")   # birch sap's syrup content (SapTaps)
+	for k in SHARED_KEYS:
+		st.erase(k)
+	st.erase("sap_h")   # when the sap was drawn (SapTaps ferments it)
 	for k in BREW_KEYS:
 		st.erase(k)
 
@@ -121,10 +127,18 @@ static func transfer(from: Dictionary, to: Dictionary, litres: float = -1.0) -> 
 		to["liquid"] = k
 	if bool(from.get("unsafe", false)):
 		to["unsafe"] = true
-	if from.has("sugar_l"):   # birch sap carries its syrup content along (SapTaps)
-		var sugar := float(from["sugar_l"]) * moved / amount(from)
-		to["sugar_l"] = float(to.get("sugar_l", amount(to) if kind(to) != "" else 0.0)) + sugar
-		from["sugar_l"] = float(from["sugar_l"]) - sugar
+	if from.has("sap_h"):   # sap's age goes along, mixed by litres (SapTaps)
+		var had := amount(to) if not was_empty else 0.0
+		to["sap_h"] = (float(to.get("sap_h", from["sap_h"])) * had + float(from["sap_h"]) * moved) / maxf(had + moved, 0.0001)
+	for key in SHARED_KEYS:   # what's dissolved in it goes along, by share
+		if not from.has(key):
+			continue
+		var part := float(from[key]) * moved / amount(from)
+		var base := 0.0
+		if key == "sugar_l" and kind(to) != "":
+			base = amount(to)   # sap from elsewhere: count it as fresh
+		to[key] = float(to.get(key, base)) + part
+		from[key] = float(from[key]) - part
 	to["water_l"] = amount(to) + moved
 	from["water_l"] = amount(from) - moved
 	if amount(from) <= 0.0001:
@@ -192,9 +206,14 @@ static func too_heavy(st: Dictionary) -> bool:
 ## A sip of a liquid with food in it (liquids "kcal_per_l", such as birch
 ## sap): add its energy. Returns a line to show, or "".
 static func sip_kcal(a: GameAuthority, v: Dictionary, st: Dictionary, sip: float) -> String:
-	var per_l := float((defs().get(kind(st), {}) as Dictionary).get("kcal_per_l", 0.0))
-	if per_l <= 0.0 or a == null:
+	var d: Dictionary = defs().get(kind(st), {})
+	var kcal := float(d.get("kcal_per_l", 0.0)) * sip
+	if st.has("broth_kcal") and amount(st) > 0.0001:
+		# Broth (FoodLiquids): the food boiled out into it, shared by litres.
+		var part := float(st["broth_kcal"]) * minf(1.0, sip / amount(st))
+		st["broth_kcal"] = float(st["broth_kcal"]) - part
+		kcal += part
+	if kcal <= 0.0 or a == null:
 		return ""
-	var kcal := per_l * sip
 	v["kcal"] = minf(float(Survival.cfg("nutrition")["max_kcal"]), float(v["kcal"]) + kcal)
-	return "%s: faintly sweet (%+d kcal)." % [name_of(st).capitalize(), roundi(kcal)]
+	return "%s: %s (%+d kcal)." % [name_of(st).capitalize(), str(d.get("taste", "faintly sweet")), roundi(kcal)]

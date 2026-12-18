@@ -19,6 +19,12 @@ uniform sampler2D flow : filter_linear, repeat_disable;
 uniform vec2 world_size = vec2(512.0, 512.0);
 uniform vec2 flow_origin = vec2(0.0, 0.0);
 uniform float flow_max = 2.0;
+// Wind ruffles the surface into waves running downwind (more on wide still
+// water than it looks on streams); rain_rate (a global, 0..1) adds
+// expanding rings where drops land.
+global uniform vec2 wind_dir;
+global uniform float wind_strength;
+global uniform float rain_rate;
 // Ice (Ice, SnowView; question 200): the ice on still water at the camera's
 // latitude (cm); running water freezes thinner in proportion to its current
 // and stays open from ice_open_mps. From ice_walk_cm it is solid ice; snow
@@ -92,7 +98,30 @@ void fragment() {
 		vec3 r1 = ripples(p + vec2(3.7, 1.3) - f * ph1 * 1.4);
 		vec3 r = mix(r0, r1, w);
 		float strength = (0.10 + clamp(speed, 0.0, 1.0) * 0.18) * clamp(1.4 - length(fwidth(world_pos.xz)) * 3.0, 0.3, 1.0);
-		vec3 n = normalize(vec3(-r.y * strength, 1.0, -r.z * strength));
+		vec2 slope = r.yz * strength;
+		// Wind waves: two trains along the wind, scrolling downwind.
+		vec2 wd = normalize(wind_dir + vec2(0.0001, 0.0));
+		vec2 wp = vec2(dot(world_pos.xz, wd), dot(world_pos.xz, vec2(-wd.y, wd.x)));
+		float k1 = wp.x * 2.4 - TIME * 3.0 + sin(wp.y * 0.7) * 0.8;
+		float k2 = wp.x * 4.1 + wp.y * 1.3 - TIME * 4.6;
+		float wa = wind_strength * 0.22;
+		slope += wd * (cos(k1) * 2.4 * wa + cos(k2) * 4.1 * wa * 0.4);
+		// Rain rings: a grid of cells, each with a drop at its own time.
+		if (rain_rate > 0.0) {
+			for (int i = 0; i < 2; i++) {
+				vec2 g = world_pos.xz * (i == 0 ? 2.2 : 3.1) + float(i) * 7.3;
+				vec2 cell = floor(g);
+				vec2 h = fract(sin(vec2(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)))) * 43758.5453);
+				float tt = fract(TIME * 0.9 + h.x);
+				if (h.y < rain_rate) {
+					vec2 d = fract(g) - (0.25 + 0.5 * h);
+					float dist = length(d);
+					float ring = sin((dist - tt * 0.45) * 60.0) * smoothstep(0.08, 0.0, abs(dist - tt * 0.45)) * (1.0 - tt);
+					slope += (dist > 0.001 ? d / dist : vec2(0.0)) * ring * 0.35;
+				}
+			}
+		}
+		vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
 		NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 		// Depth colour: clear and bed-tinted in the shallows, deep further out.
 		float deep = 1.0 - exp(-water.x * depth_falloff);
