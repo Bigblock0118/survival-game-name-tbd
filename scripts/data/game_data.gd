@@ -1421,6 +1421,10 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 			_err.call(w, "part default '%s' is not %s" % [dm, roles[role]["category"]])
 		elif not conditions[materials[dm]["category"]].has(p.get("default_condition", "")):
 			_err.call(w, "part default condition '%s' unknown" % p.get("default_condition", ""))
+		# Optional "materials": the only materials the part can be (the field guide's Best materials).
+		for pm in p.get("materials", []):
+			if not materials.has(str(pm)):
+				_err.call(w, "part materials: unknown material '%s'" % pm)
 	if not parts.is_empty() and absf(total - 1.0) > 0.001:
 		_err.call(w, "part weights add up to %.3f, not 1" % total)
 	if not parts.is_empty() and not d.has("stage"):
