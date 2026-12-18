@@ -191,6 +191,7 @@ func _steps() -> Array:
 		["test_items", func() -> void: _test_items(main_site)],
 		["test_m2_crafting", func() -> void: _test_m2_crafting(_find_flat_site(150, 60))],
 		["test_crafting_depth", func() -> void: _test_crafting_depth()],
+		["test_loose_waste", func() -> void: _test_loose_waste()],
 		["test_m2_gathering", func() -> void: _test_m2_gathering()],
 		["test_m2_curing", func() -> void: _test_m2_curing()],
 		["test_tall_grass", func() -> void: _test_tall_grass(_find_flat_site(60, 160))],
@@ -2815,6 +2816,73 @@ func _nodule_wp(cond: String, rid: String, id: int) -> Dictionary:
 	wp["id"] = id
 	Crafting.choose(wp, rid)
 	return wp
+
+
+## Waste cut free of the outline falls away by itself (Kyle, 2026-12-18), in
+## knapping and carving alike: the work ends once the shape is free.
+func _test_loose_waste() -> void:
+	print("-- pattern work: loose waste falls away")
+	var knap := _nodule_wp("sound", "hand_axe", 7300)
+	knap["flaws"] = []
+	_check_loose_waste(knap, "knapping")
+	var carve := Crafting.make_workpiece(Gathering.stack_of("stick", "oak", "seasoned"), Vector3.ZERO, "wood")
+	carve["id"] = 7301
+	Crafting.choose(carve, "basic_digging_stick")
+	carve["flaws"] = []
+	_check_loose_waste(carve, "carving")
+
+
+## Clear all waste but one cell beside the outline (a) and its waste
+## neighbour b, joined to the piece only through a, then strike a.
+func _check_loose_waste(wp: Dictionary, what: String) -> void:
+	var w := int(wp["w"])
+	var h := int(wp["h"])
+	var g: String = wp["grid"]
+	var a := -1
+	var b := -1
+	for y in h:
+		for x in w:
+			if g[y * w + x] != "#" or Crafting.outline(wp, x, y) != ".":
+				continue
+			var by_outline := false
+			for n in Crafting.NEIGHBOURS:
+				if Crafting.cell(wp, x + n.x, y + n.y) == "#" and Crafting.outline(wp, x + n.x, y + n.y) == "#":
+					by_outline = true
+			if not by_outline:
+				continue
+			for n in Crafting.NEIGHBOURS:
+				var q := Vector2i(x + n.x, y + n.y)
+				if a >= 0 or Crafting.cell(wp, q.x, q.y) != "#" or Crafting.outline(wp, q.x, q.y) != ".":
+					continue
+				var free := true
+				for m in Crafting.NEIGHBOURS:
+					if Crafting.cell(wp, q.x + m.x, q.y + m.y) == "#" and Crafting.outline(wp, q.x + m.x, q.y + m.y) == "#":
+						free = false
+				if free:
+					a = y * w + x
+					b = q.y * w + q.x
+	if a < 0 or b < 0:
+		check(false, "%s: test stock has a waste cell by the outline and one clear of it" % what)
+		return
+	var g2 := ""
+	for i in g.length():
+		if g[i] == "#" and Crafting.outline(wp, i % w, i / w) == "." and i != a and i != b:
+			g2 += "."
+		else:
+			g2 += g[i]
+	wp["grid"] = g2
+	var keep := _outline_cells(wp).size()
+	check(Crafting.remaining(wp) == 2, "%s: two waste cells left before the last strike" % what)
+	var res := Crafting.strike(wp, a, 100.0)
+	var fell := int(res["loose"]) + (1 if int(res["extra"]) == b else 0)
+	check(int(res["mistake"]) == 0 and bool(res["done"]) and fell >= 1,
+		"%s: the last strike finishes the piece, and the waste cut free falls away (%d fell)" % [what, fell])
+	check(Crafting.remaining(wp) == 0 and (wp["grid"] as String).count("#") == keep,
+		"%s: only the outline is left" % what)
+	# Waste still joined to the outline stays put.
+	var still := wp.duplicate(true)
+	still["grid"] = g
+	check(Crafting.drop_loose(still) == 0, "%s: untouched stock loses nothing" % what)
 
 
 func _test_crafting_depth() -> void:

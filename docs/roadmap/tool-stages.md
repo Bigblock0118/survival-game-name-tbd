@@ -17,6 +17,8 @@ Striking a flake is quick and teaches knapping in the first hour.
 **Decided by Block (2026-12-18):** the player sees chert as a **chert stone**, not a "chert nodule": a plain, common name.
 Only the shown text changed (item name, field guide, hints, messages); the item ID stays `chert_nodule`, so saves, recipes and tests keep working.
 
+**Decided by Kyle (2026-12-18):** in knapping and carving, waste that is cut free of the outline falls away by itself, so the piece is done once its shape is free; a stray corner of stock no longer has to be struck off cell by cell.
+
 **Decided by Block:** hammers keep the plan, plus cold-hammering.
 Stage 3 (early copper, M8) has no metal hammers: stone and wooden hammers do the work, the hammerstone for metal and wooden mallets for woodwork and driving chisels.
 Casting comes first.

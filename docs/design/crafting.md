@@ -8,6 +8,8 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   - The look (asked for by Block, first draft): `CraftLook` draws the panel grid (stock in its stone or wood art with flake scars or fresh cuts, cortex or bark, a dashed outline, flying chips), `WorkpieceModels` the piece in the world (one shaped mesh, thickest inside, with the struck-off flakes or shavings around it, stock outside the outline darker).
     Cells can also be struck where the piece lies: the player aims at a cell (`WorkpieceModels.cell_at`, target `cell`), draws it by risk and left click sends `request_craft_strike` (Block).
   - Stone has visible flaws; the outline can be moved, turned or flipped before the first strike.
+  - Waste cut free of the outline falls away by itself (asked for by Kyle, 2026-12-18): after every strike, stock no longer joined side to side to any outline cell is removed (`Crafting.drop_loose`), so a piece finishes as soon as its shape is free instead of waiting for a stray corner to be struck off cell by cell.
+    It works the same in knapping and carving, is never a mistake, and the strike's result carries `loose` (cells that fell).
     Flaws near a strike raise the fracture chance; flaws left inside cost quality.
     The grid tints risky cells and the panel breaks the quality down.
   - A ruined knap leaves flakes and possibly a core (salvage).
