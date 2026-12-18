@@ -598,13 +598,16 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return Bees.interact(self, pid, int(target["id"]), e)
 				Lights.PLACED:
 					return Lights.take(self, pid, int(target["id"]), e)
+			var tapped := SapTaps.interact(self, pid, int(target["id"]), e)
+			if not tapped.is_empty():
+				return tapped
 			if Bees.has_hive(e):
 				return Bees.gather(self, pid, int(target["id"]), e)
 			if Embers.fungus_left(e) > 0:
 				return Embers.gather(self, pid, int(target["id"]), e)
 			if WildFoods.grubs_left(e) > 0:
 				return WildFoods.gather_grubs(self, pid, int(target["id"]), e)
-			feedback.emit(pid, TreeLogic.describe(e))
+			feedback.emit(pid, (TreeLogic.describe(e) + "  " + SapTaps.describe(self, e)).strip_edges())
 			return {"ok": true, "action": "inspect"}
 		"voxel":
 			var mc: Vector3i = target["micro"]
@@ -660,6 +663,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Farming.use(self, pid, addr, target)
 	if Paint.wants(self, item, target):
 		return Paint.apply(self, pid, addr, target)
+	if SapTaps.wants(self, item, target):
+		return SapTaps.use(self, pid, addr, target)
 	if target.get("kind", "") == "entity":
 		var fe := entities.get_entity(int(target["id"]))
 		if fe.get("type", "") == "fire":
@@ -667,6 +672,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 				return Embers.catch_ember(self, pid, int(target["id"]), fe, addr)
 			if Embers.is_ember(item):
 				return Embers.light(self, pid, int(target["id"]), fe, addr)
+			if SapTaps.wants_pour(fe, st):
+				return SapTaps.pour_into_pot(self, pid, int(target["id"]), fe, addr)
 			return Fires.add(self, pid, int(target["id"]), fe, addr)
 		if Embers.is_ember(item) and Bees.is_home(fe):
 			return Bees.smoke(self, pid, int(target["id"]), fe)

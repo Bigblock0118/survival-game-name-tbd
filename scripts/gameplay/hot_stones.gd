@@ -403,7 +403,10 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 			v["boil_h"] = maxf(0.0, float(v["boil_h"]) - dt)
 			var st: Dictionary = v["stack"]
 			UnsafeWater.on_boil(st)
-			st["water_l"] = maxf(0.0, WaterContainers.water_l(st) - float(c["boil_off_l_per_hour"]) * dt)
+			if SapTaps.holds_sap(st):
+				SapTaps.boil_down(st, float(c["boil_off_l_per_hour"]) * dt, v["food"], texts)
+			else:
+				st["water_l"] = maxf(0.0, WaterContainers.water_l(st) - float(c["boil_off_l_per_hour"]) * dt)
 			for f in v["food"]:
 				if bool(f.get("boiled", false)):
 					continue
