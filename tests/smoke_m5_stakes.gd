@@ -38,9 +38,13 @@ static func run(t, site: Vector3i) -> void:
 	var hare := Animals.make("hare", Vector3(hb.x + 0.5, hb.y, hb.z - 1.5))
 	hare["id"] = -1
 	hare["goal"] = Vector3(hb.x + 0.5, hb.y, hb.z + 2.5)
+	# Animal AI pass: it may walk round a lone hurdle, but never through it.
+	var through := false
 	for i in 40:
 		Animals._move(a, hare, 2.0, 0.05)
-	t.check(float((hare["pos"] as Vector3).z) < float(hb.z) + 1.0, "a hare doesn't get past it")
+		if Animals.fenced_off(a, "hare", hare["pos"]):
+			through = true
+	t.check(not through, "a hare doesn't get past it")
 	w.set_block(hb.x, hb.y, hb.z, VoxelDefs.AIR)
 	# Mallet and wedge: the best firewood split.
 	var mallet_n := Firewood.firewood_count("wooden_mallet", 50.0)
