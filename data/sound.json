@@ -14,6 +14,8 @@
 		"low_y": 28.0,
 		"per_m_up": 0.015,
 		"night_add": 0.1,
+		"weather_add": 0.45,
+		"_weather_about": "weather_add: extra gain at full wind (Weather).",
 		"structure": {"none": 1.0, "covered": 0.8, "partial": 0.55, "shelter": 0.3, "solid_shelter": 0.18}
 	},
 	"water": {
@@ -37,7 +39,10 @@
 		"open_share": 0.3,
 		"dawn_h": [5.5, 8.0],
 		"dawn_add": 0.5,
-		"distance_m": [6.0, 22.0]
+		"distance_m": [6.0, 22.0],
+		"rain_quiet": 0.8,
+		"winter_share": 0.35,
+		"_weather_about": "Birds call less in rain (gain x (1 - rain_quiet x intensity)) and in winter (x winter_share)."
 	},
 	"owls": {
 		"_about": "An owl now and then at night (between from_h and to_h) when trees are near.",
@@ -47,6 +52,13 @@
 		"from_h": 20.5,
 		"to_h": 5.0,
 		"distance_m": [15.0, 35.0]
+	},
+	"rain": {
+		"_about": "Seasons and weather: a rain loop while it rains (Weather), its gain the rain's intensity times the structure class's share (a roof drums but keeps it duller; a closed room muffles it). Snow falls almost silently (snow_share).",
+		"file": "rain",
+		"db": -6.0,
+		"structure": {"none": 1.0, "covered": 0.85, "partial": 0.7, "shelter": 0.35, "solid_shelter": 0.25},
+		"snow_share": 0.1
 	},
 	"fire": {
 		"_about": "A crackling loop at each of the nearest max_fires burning fires within radius_m, its level by stage.",

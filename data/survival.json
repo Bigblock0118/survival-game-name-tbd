@@ -2,7 +2,7 @@
 	"_about": "M3 survival meters: climate, body temperature, wetness, hydration, nutrition and fatigue. All rates are per GAME hour (1 game hour = 2 real minutes). The authority steps every player's meters in fixed 1-game-minute steps, so the same inputs always give the same result (co-op host and save files agree). Validated at startup by GameData.",
 
 	"climate": {
-		"_about": "Early-spring air temperature from the time of day: coldest at coldest_hour, warmest at warmest_hour, half-cosine in between (a slow evening fall, a quicker morning rise).",
+		"_about": "The shape of the day: coldest at coldest_hour, warmest at warmest_hour, half-cosine in between (a slow evening fall, a quicker morning rise). Seasons and weather (data/climate.json, Climate) set the day's mean and range; night_min_c and day_max_c are the first day's early-spring numbers from before seasons, used only by a fixed climate (tests, Climate.set_fixed).",
 		"night_min_c": 1.5,
 		"day_max_c": 12.0,
 		"coldest_hour": 5.5,
@@ -173,7 +173,7 @@
 		"quality_max": 1.1,
 		"green_mult": 0.85,
 		"cellar": {
-			"_about": "Cellars (M5 PR 5; Block's criteria, question 51): a closed room whose floor is at least depth_m below the average ground level within radius_m, with no open gaps, no windows (shutters) and at most doors_max doors. Food in storage inside keeps cooler: its temperature moves from the air's toward earth_c (the steady temperature of the deep ground; 6 is the early-spring value, when the ground a few metres down is near its coldest, so it should follow the seasons once they exist) by a share from share_min to share_max, by how well the cellar keeps heat out (its insulation).",
+			"_about": "Cellars (M5 PR 5; Block's criteria, question 51): a closed room whose floor is at least depth_m below the average ground level within radius_m, with no open gaps, no windows (shutters) and at most doors_max doors. Food in storage inside keeps cooler: its temperature moves from the air's toward the deep ground's temperature, which follows the seasons (data/climate.json ground, Climate.ground_c: about 6 in early spring, when the ground a few metres down is near its coldest; earth_c is that value, used by a fixed climate in tests) by a share from share_min to share_max, by how well the cellar keeps heat out (its insulation).",
 			"depth_m": 5,
 			"radius_m": 32,
 			"doors_max": 3,
