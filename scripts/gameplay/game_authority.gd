@@ -39,6 +39,8 @@ var _settle_accum := 0.0
 var _cure_accum := 0.0
 var _unload_accum := 0.0
 const UNLOAD_INTERVAL := 5.0   # seconds between drops of far untouched terrain
+const REGION_AHEAD_M := 320.0    # regions within keep_m + this are made in the background (VoxelWorld.queue_regions_near)
+const REGION_BUDGET_MS := 3.0    # frame time each frame spends making them (VoxelWorld.step_regions)
 var cured_until := -1.0    # game hour that curing has been applied up to
 ## ActiveArea: 64 m cell (Vector2i) -> `cure_total` when the curing pass last
 ## stepped it; `cure_total` is the game hours all curing passes have covered.
@@ -492,6 +494,10 @@ func tick(delta: float) -> void:
 		# Regions on demand (world generation phase 2): make the regions
 		# players are heading into before they get there.
 		world.ensure_regions_near(pts, world.keep_m + 128.0)
+		# Faster region building (Block): further out, regions are made a
+		# little each frame in the background, well before that.
+		world.queue_regions_near(pts, world.keep_m + REGION_AHEAD_M)
+	world.step_regions(REGION_BUDGET_MS)
 	WaterFlow.step(self)
 	FloatingItems.step_all(self)
 	Maps.step_live(self)

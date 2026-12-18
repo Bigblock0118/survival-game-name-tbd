@@ -1,0 +1,127 @@
+class_name AnimalSenses
+extends RefCounted
+## Stalking (animal AI pass, first draft): how close a player can get before
+## a prey animal bolts. The alarm distance is the species' flee distance
+## times the player's motion (standing still lets you get much closer,
+## sprinting scares it from further off) times cover (blocks, trunks and
+## tall grass between you). Fish only feel motion; wolves hunt by scent and
+## don't use this. Numbers in data/animals.json "senses".
+##
+## Each player's ground speed is smoothed every frame by `track` and kept in
+## the authority's meta (never saved: it is only the last second of motion).
+
+const META := "animal_senses"
+
+
+static func cfg() -> Dictionary:
+	return GameData.animals_cfg("senses")
+
+
+## Smooth each player's ground speed (m/s) over the frame. Called once a
+## frame from Animals.step_all, before the animals step.
+static func track(a: GameAuthority, dt: float) -> void:
+	if dt <= 0.0:
+		return
+	var m: Dictionary = a.get_meta(META, {})
+	var k := clampf(dt * float(cfg().get("smoothing", 4.0)), 0.0, 1.0)
+	for pid in a.players:
+		var p: Vector3 = a.players[pid]["pos"]
+		if not m.has(pid):
+			m[pid] = {"pos": p, "speed": 0.0}
+			continue
+		var r: Dictionary = m[pid]
+		var was: Vector3 = r["pos"]
+		var d := Vector2(p.x - was.x, p.z - was.z).length()
+		var v := d / dt if d < 3.0 else 0.0   # a longer jump is a teleport
+		r["speed"] = lerpf(float(r["speed"]), v, k)
+		r["pos"] = p
+	a.set_meta(META, m)
+
+
+## A player's smoothed ground speed in m/s (0 before the first frame).
+static func speed_of(a: GameAuthority, pid: int) -> float:
+	var m: Dictionary = a.get_meta(META, {})
+	return float((m.get(pid, {}) as Dictionary).get("speed", 0.0))
+
+
+## For tests and teleports: set a player's smoothed speed outright.
+static func set_speed(a: GameAuthority, pid: int, v: float) -> void:
+	var m: Dictionary = a.get_meta(META, {})
+	m[pid] = {"pos": a.players[pid]["pos"], "speed": v}
+	a.set_meta(META, m)
+
+
+## How the player's motion scales the alarm distance: still_mult standing
+## still, 1 at walking pace, sprint_mult at a sprint.
+static func motion_mult(speed: float) -> float:
+	var c := cfg()
+	var still := float(c.get("still_mps", 0.4))
+	var walk := float(c.get("walk_mps", 4.3))
+	var sprint := float(c.get("sprint_mps", 6.8))
+	if speed <= still:
+		return float(c.get("still_mult", 0.45))
+	if speed <= walk:
+		return lerpf(float(c.get("still_mult", 0.45)), 1.0, (speed - still) / maxf(0.01, walk - still))
+	return lerpf(1.0, float(c.get("sprint_mult", 1.5)), clampf((speed - walk) / maxf(0.01, sprint - walk), 0.0, 1.0))
+
+
+## How cover between an animal at `from` and a player at `to` (both feet
+## positions) scales the alarm distance: blocks in the way, trunks near the
+## line of sight, tall grass where the player stands.
+static func cover_mult(a: GameAuthority, from: Vector3, eye_h: float, to: Vector3) -> float:
+	var c := cfg()
+	var eye := from + Vector3(0, maxf(0.2, eye_h), 0)
+	var head := to + Vector3(0, 1.5, 0)
+	var seg := head - eye
+	var length := seg.length()
+	if length < 1.6:
+		return 1.0
+	var mult := 1.0
+	# Solid blocks (or sealing pieces such as walls and doors) in the way.
+	var n := int(length / 0.5)
+	for i in range(2, n - 1):
+		var q := eye + seg * (float(i) / float(n))
+		var b := a.world.get_block(floori(q.x), floori(q.y), floori(q.z))
+		if VoxelDefs.solid(b) or (VoxelDefs.is_shape(b) and VoxelDefs.seals(b)):
+			mult *= float(c.get("blocked_mult", 0.55))
+			break
+	# Trunks close to the line of sight (tree queries every 6 m along it).
+	var flat := Vector3(seg.x, 0, seg.z)
+	var fl := flat.length()
+	if fl > 0.01:
+		var dir := flat / fl
+		var seen := {}
+		var tm := float(c.get("tree_m", 0.8))
+		var trees := 0
+		var steps := int(ceil(fl / 6.0))
+		for i in range(steps + 1):
+			var q := Vector3(from.x, from.y, from.z) + dir * minf(fl, i * 6.0)
+			for t in a.entities.near(q, 5.0, "tree"):
+				var id := int(t["id"])
+				if seen.has(id):
+					continue
+				seen[id] = true
+				var tp: Vector3 = t["pos"]
+				var rel := Vector3(tp.x - from.x, 0, tp.z - from.z)
+				var along := rel.dot(dir)
+				if along <= 0.5 or along >= fl - 0.5:
+					continue
+				if (rel - dir * along).length() <= float(t.get("radius", 0.3)) + tm:
+					trees += 1
+		mult *= pow(float(c.get("tree_mult", 0.85)), trees)
+	if TallGrass.at_block(a, Vector3i(floori(to.x), floori(to.y - 0.05), floori(to.z))) >= 0.6:
+		mult *= float(c.get("grass_mult", 0.8))
+	return maxf(mult, float(c.get("min_cover_mult", 0.5)) if mult < 1.0 else 1.0)
+
+
+## The distance at which this animal bolts from player `pid` at distance d.
+## `base` is the species' flee distance (already scaled while resting).
+static func alarm_distance(a: GameAuthority, e: Dictionary, pid: int, base: float) -> float:
+	var d := base * motion_mult(speed_of(a, pid))
+	if str(Animals.spec(e["species"]).get("habitat", "")) == "water":
+		return d
+	var reach := base * float(cfg().get("sprint_mult", 1.5)) * float(cfg().get("alert_mult", 1.5))
+	var pp: Vector3 = a.players[pid]["pos"]
+	if (e["pos"] as Vector3).distance_to(pp) > reach:
+		return d   # far beyond any alarm: skip the line-of-sight work
+	return d * cover_mult(a, e["pos"], Animals.size_of(e).y * 0.85, pp)
