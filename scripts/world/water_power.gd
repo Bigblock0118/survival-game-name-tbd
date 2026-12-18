@@ -1,0 +1,131 @@
+class_name WaterPower
+extends RefCounted
+## Flowing water as a power source (asked for by Block: set flowing water up
+## so waterwheels plug in easily later). One query for everything that reads
+## running water (waterwheels, panning and sluices, mills): what the water
+## at a column is doing, how much flows down the channel, and how much power
+## a wheel of a kind could take from it. Read-only and static: it changes
+## nothing, so it needs no `request_*`, and co-op clients get the same
+## answers from their mirrored world. Numbers in data/survival.json "water"
+## "power". The wind thread's windmills follow the same shape (watts).
+##
+## Where the water comes from: the generator's current (`VoxelWorld.flow_at`)
+## and water surface for the river and streams; still water (ponds, holes the
+## player let fill) has no current. `flow_mult` is the hook for the seasons
+## (spring floods, summer lows, frozen streams): 1 for now (question 166).
+
+const KINDS := ["undershot", "breastshot", "overshot"]
+
+
+static func cfg() -> Dictionary:
+	return GameData.survival_cfg("water").get("power", {})
+
+
+## What the water at block column (x, z) is doing, at game time `hours`:
+## water (bool), kind ("running", "still" or "none"), surface_y (top water
+## block, -1 without), depth_m, velocity (Vector2, m/s, x and z), speed
+## (m/s), dir (unit Vector2 or zero) and slope (metres the surface falls per
+## metre downstream, from the generator's levels).
+static func sample(w: VoxelWorld, x: int, z: int, hours := 0.0) -> Dictionary:
+	var out := {"water": false, "kind": "none", "surface_y": -1, "depth_m": 0.0,
+		"velocity": Vector2.ZERO, "speed": 0.0, "dir": Vector2.ZERO, "slope": 0.0}
+	var top := w.water_surface(x, z)
+	if top < 0 or w.get_block(x, top, z) != VoxelDefs.WATER:
+		return out
+	var depth := 0
+	var y := top
+	while y > 0 and w.get_block(x, y, z) == VoxelDefs.WATER:
+		depth += 1
+		y -= 1
+	var v := w.flow_at(x, z) * flow_mult(hours)
+	out["water"] = true
+	out["surface_y"] = top
+	out["depth_m"] = float(depth)
+	out["velocity"] = v
+	out["speed"] = v.length()
+	if v.length() > 0.01:
+		out["kind"] = "running"
+		out["dir"] = v.normalized()
+		out["slope"] = _slope(w, x, z, v.normalized())
+	else:
+		out["kind"] = "still"
+	return out
+
+
+## How far the water surface falls per metre downstream: the surface
+## slope_m along the current upstream and downstream (following the channel
+## a metre at a time), over the distance between (0 where it ends sooner).
+static func _slope(w: VoxelWorld, x: int, z: int, dir: Vector2) -> float:
+	var d := int(cfg().get("slope_m", 64))
+	var up := _follow(w, Vector2(x + 0.5, z + 0.5), -1.0, d)
+	var down := _follow(w, Vector2(x + 0.5, z + 0.5), 1.0, d)
+	var dist := (up as Vector3).z + (down as Vector3).z
+	if dist < 1.0:
+		return 0.0
+	var ya := w.water_surface(floori(up.x), floori(up.y))
+	var yb := w.water_surface(floori(down.x), floori(down.y))
+	return maxf(0.0, float(ya - yb)) / dist
+
+
+## Walk from p along (way +1) or against (-1) the current for up to n
+## metres while there is running water: (x, z, metres walked).
+static func _follow(w: VoxelWorld, p: Vector2, way: float, n: int) -> Vector3:
+	var walked := 0
+	for k in n:
+		var v := w.flow_at(floori(p.x), floori(p.y))
+		if v.length() < 0.01:
+			break
+		var q := p + v.normalized() * way
+		if w.water_surface(floori(q.x), floori(q.y)) < 0 or w.flow_at(floori(q.x), floori(q.y)).length() < 0.01:
+			break
+		p = q
+		walked += 1
+	return Vector3(p.x, p.y, walked)
+
+
+## Water flowing down the channel through column (x, z), m^3 a second: the
+## speed times the depth of every water column across the current, walked
+## out to the banks (at most discharge_reach blocks each side).
+static func discharge_m3s(w: VoxelWorld, x: int, z: int, hours := 0.0) -> float:
+	var s := sample(w, x, z, hours)
+	if s["kind"] != "running":
+		return 0.0
+	var dir: Vector2 = s["dir"]
+	var across := Vector2(-dir.y, dir.x)
+	var reach := int(cfg().get("discharge_reach", 24))
+	var q := float(s["speed"]) * float(s["depth_m"])
+	for side in [-1.0, 1.0]:
+		for k in range(1, reach + 1):
+			var cx := floori(x + 0.5 + across.x * k * side)
+			var cz := floori(z + 0.5 + across.y * k * side)
+			var c := sample(w, cx, cz, hours)
+			if not c["water"]:
+				break
+			# Only the speed along this channel's current counts.
+			q += maxf(0.0, (c["velocity"] as Vector2).dot(dir)) * float(c["depth_m"])
+	return q
+
+
+## Power in watts a wheel of `kind` takes at column (x, z):
+## undershot: paddles `width_m` wide dipped `dip_m` into the current
+## (half the water's kinetic power through the dipped area times the wheel's
+## efficiency); breastshot and overshot: `head_m` of fall the builder gives
+## the water (a dam or race), on `share` of the channel's discharge.
+static func wheel_power_w(w: VoxelWorld, x: int, z: int, kind: String, width_m := 1.0, dip_m := 0.5,
+		head_m := 0.0, share := 1.0, hours := 0.0) -> float:
+	var c := cfg()
+	var rho := float(c.get("water_kg_m3", 1000.0))
+	var g := float(c.get("gravity", 9.81))
+	var eff := float(c.get(kind + "_eff", 0.0))
+	if kind == "undershot":
+		var s := sample(w, x, z, hours)
+		var v := float(s["speed"])
+		var area := width_m * minf(dip_m, float(s["depth_m"]))
+		return 0.5 * rho * area * v * v * v * eff
+	return rho * g * discharge_m3s(w, x, z, hours) * clampf(share, 0.0, 1.0) * maxf(0.0, head_m) * eff
+
+
+## How the current changes with the season and the weather at game time
+## `hours` (the seasons hook). 1 for now: question 166.
+static func flow_mult(_hours: float) -> float:
+	return 1.0

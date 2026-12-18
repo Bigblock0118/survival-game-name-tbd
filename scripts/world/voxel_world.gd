@@ -335,6 +335,17 @@ func flow_at(x: int, z: int) -> Vector2:
 	return (c[2] as PackedVector2Array)[(x & 15) + (z & 15) * 16]
 
 
+## Generator water surface of column (x, z): the top water block, or -1
+## where there is no water or the column isn't loaded (WaterPower).
+func water_surface(x: int, z: int) -> int:
+	var c = columns.get(Vector2i(x >> 4, z >> 4))
+	if c == null:
+		return -1
+	var i := (x & 15) + (z & 15) * 16
+	var top: int = (c[4] as PackedInt32Array)[i]
+	return top if top > (c[0] as PackedInt32Array)[i] else -1
+
+
 ## Generator surface height of column (x, z) (before any edit); -1 where not
 ## loaded.
 func gen_height(x: int, z: int) -> int:
