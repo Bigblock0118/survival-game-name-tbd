@@ -14,8 +14,8 @@ extends RefCounted
 ## takes the vessel down, then pulls the spout out for reuse. Felling a tapped
 ## birch drops both.
 ##
-## The vessel's stack holds "liquid": "birch_sap" in "water_l" (the water
-## carriers' liquid kinds), plus "sugar_l": litres of sap's worth of syrup
+## The vessel's stack holds "liquid": "birch_sap" in "water_l" (Liquids,
+## data/survival.json hydration "liquids"), plus "sugar_l": litres of sap's worth of syrup
 ## that went in (sap boiled down stays as sweet as the sap it came from).
 ## Boiling sap in a pot on a fire, or in a tub with hot stones, boils the water
 ## off; once only the syrup is left it becomes birch_syrup portions, one per
@@ -125,14 +125,15 @@ static func settle(a: GameAuthority, e: Dictionary) -> float:
 
 ## Pour `litres` of fresh sap into a stack that is empty or already holds sap.
 static func add_sap(st: Dictionary, litres: float) -> void:
-	st["liquid"] = SAP
-	st["water_l"] = WaterContainers.water_l(st) + litres
-	st["sugar_l"] = float(st.get("sugar_l", 0.0)) + litres
-	st.erase("unsafe")
+	if Liquids.kind(st) == "":
+		Liquids.empty(st)
+	var got := Liquids.add(st, SAP, litres) if litres > 0.0 else 0.0
+	if Liquids.kind(st) == SAP:
+		st["sugar_l"] = float(st.get("sugar_l", 0.0)) + got
 
 
 static func holds_sap(st: Dictionary) -> bool:
-	return str(st.get("liquid", "")) == SAP and WaterContainers.water_l(st) > 0.0001
+	return Liquids.kind(st) == SAP
 
 
 static func _tap(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
@@ -157,8 +158,8 @@ static func _hang(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Stri
 		return a._fail(pid, "Something already hangs under the spout. Press E to take it down.")
 	var inv := a.inventory(pid)
 	var st = Inventory.get_slot(inv, addr)
-	if WaterContainers.water_l(st) > 0.0001 and str(st.get("liquid", "")) != SAP:
-		return a._fail(pid, "Empty it first: sap would mix with what's in it.")
+	if Liquids.kind(st) != "" and Liquids.kind(st) != SAP:
+		return a._fail(pid, "It holds %s: pour it out first (Shift+right-click), or sap would mix with it." % Liquids.name_of(st))
 	if WaterContainers.water_l(st) >= WaterContainers.capacity(st["item"]) - 0.0001:
 		return a._fail(pid, "It's already full.")
 	var piece := Inventory.remove(inv, addr, 1)
@@ -227,8 +228,7 @@ static func on_felled(a: GameAuthority, e: Dictionary) -> void:
 
 
 static func _empty(st: Dictionary) -> void:
-	for k in ["water_l", "liquid", "sugar_l", "unsafe"]:
-		st.erase(k)
+	Liquids.empty(st)
 
 
 ## Where the spout sits: on the trunk, at chest height, on its south side.
@@ -288,25 +288,11 @@ static func wants_pour(fire: Dictionary, st: Dictionary) -> bool:
 static func pour_into_pot(a: GameAuthority, pid: int, id: int, fire: Dictionary, addr: String) -> Dictionary:
 	var st = Inventory.get_slot(a.inventory(pid), addr)
 	var pot: Dictionary = fire["pot"]["stack"]
-	var room := WaterContainers.capacity(pot["item"]) - WaterContainers.water_l(pot)
-	if room <= 0.0001:
+	if Liquids.room(pot) <= 0.0001:
 		return a._fail(pid, "The pot is full.")
-	var have := WaterContainers.water_l(st)
-	var moved := minf(room, have)
-	var sugar := float(st.get("sugar_l", have)) * moved / have
-	if not holds_sap(pot):
-		pot["sugar_l"] = 0.0
-	elif not pot.has("sugar_l"):
-		pot["sugar_l"] = WaterContainers.water_l(pot)
-	pot["liquid"] = SAP
-	pot["water_l"] = WaterContainers.water_l(pot) + moved
-	pot["sugar_l"] = float(pot["sugar_l"]) + sugar
-	pot.erase("unsafe")
-	if have - moved <= 0.0001:
-		_empty(st)
-	else:
-		st["water_l"] = have - moved
-		st["sugar_l"] = float(st.get("sugar_l", have)) - sugar
+	if Liquids.kind(pot) == "":
+		Liquids.empty(pot)
+	var moved := Liquids.transfer(st, pot)
 	a.inventory_changed.emit(pid)
 	a.entities.changed(id)
 	a.feedback.emit(pid, "You pour %s of birch sap into the pot to boil down." % Units.volume(moved))

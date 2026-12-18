@@ -136,6 +136,24 @@ static func run(t, site: Vector3i) -> void:
 	t.check(held != null and absf(WaterContainers.water_l(held) - 0.5) < 0.001, "the rest of the sap stays in the container")
 	t.entities.remove(fid)
 
+	# Sap carries its sugar when poured from one container to another, and
+	# a sip of it is a faintly sweet drink.
+	var src := Quality.make_stack("bark_tub")
+	SapTaps.add_sap(src, 2.0)
+	var dst := Quality.make_stack("bark_container")
+	var mv := Liquids.transfer(src, dst)
+	t.check(absf(mv - 1.0) < 0.001 and SapTaps.holds_sap(dst) and absf(float(dst["sugar_l"]) - 1.0) < 0.001 and absf(float(src["sugar_l"]) - 1.0) < 0.001,
+		"pouring sap moves its sugar along with it")
+	t._clear_inv()
+	a.give_stack(1, dst)
+	t._select("bark_container")
+	var v := a.vitals(1)
+	v["water"] = 50.0
+	var k0 := float(v["kcal"])
+	r = WaterContainers.drink(a, 1, Inventory.selected_addr(a.inventory(1)))
+	t.check(r.get("ok", false) and float(v["water"]) > 50.0 and float(v["kcal"]) > k0, "a sip of birch sap quenches thirst and gives a little energy (%+.1f kcal)" % (float(v["kcal"]) - k0))
+	t._clear_inv()
+
 	# A tub of sap boiled with hot stones boils down too.
 	var tub := Quality.make_stack("bark_tub")
 	SapTaps.add_sap(tub, portion)

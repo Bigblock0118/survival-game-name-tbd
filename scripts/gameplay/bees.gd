@@ -287,7 +287,8 @@ static func mead_vessel(a: GameAuthority, pid: int) -> Dictionary:
 		var st: Dictionary = pair[1]
 		if WaterContainers.holds_water(st["item"]) and not Sealing.leaks(st) \
 				and WaterContainers.water_l(st) >= WaterContainers.capacity(st["item"]) - 0.001 \
-				and int(st.get("brew_combs", 0)) < int(mead_cfg()["max_combs"]):
+				and int(st.get("brew_combs", 0)) < int(mead_cfg()["max_combs"]) \
+				and Liquids.kind(st) in [Liquids.WATER, Liquids.MEAD]:
 			return st
 	return {}
 
