@@ -15,4 +15,6 @@ Raised by lightning strikes (2026-12-18):
      Should one landing in open country set dry tall grass alight where it lands (it does in real grassland in a dry storm)?
      Options: (a) no, only things over 4 m (as now); (b) yes, dry grass where it lands, only when the ground is dry (no rain at that spot).
      Recommended: (a) for now.
-     Open.
+     **Answered by Block (2026-12-18): (b), dry grass where it lands catches, only when there is no rain at that spot.**
+     These count toward the roughly one fire-starting strike a game hour of question 550.
+     Not built yet (needs code).
