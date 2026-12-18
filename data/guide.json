@@ -12,8 +12,8 @@
 					"text": [
 						"You start with nothing but rough fibre clothes. This is one way through the first days. Every step links to its recipe or material, and the box under the crosshair always lists what you can do with what you're looking at.",
 						"[b]1. Water and sticks.[/b] Drink at a stream or the river (look at the water and hold E). Pick up {item:stick|sticks} under the trees (E). Right-click one onto the ground, press E on it and make an {recipe:improvised_digging_stick|improvised digging stick} with your bare hands.",
-						"[b]2. Stones.[/b] Rounded {item:hammerstone|hammerstones} lie along the river and stream banks. {item:chert_nodule|Chert nodules} wash down onto stream and river banks and gravel bars, and lie on the pale limestone outcrops (see {entry:finding|where to find things}).",
-						"[b]3. First edges.[/b] Lay a nodule on a rock and strike {recipe:sharp_flakes|sharp flakes} off it with the hammerstone. Lay another and knap a {recipe:hand_axe|stone hand axe}.",
+						"[b]2. Stones.[/b] Rounded {item:hammerstone|hammerstones} lie along the river and stream banks. {item:chert_nodule|Chert stones} wash down onto stream and river banks and gravel bars, and lie on the pale limestone outcrops (see {entry:finding|where to find things}).",
+						"[b]3. First edges.[/b] Lay a chert stone on a rock and strike {recipe:sharp_flakes|sharp flakes} off it with the hammerstone. Lay another and knap a {recipe:hand_axe|stone hand axe}.",
 						"[b]4. Carving.[/b] With a {item:chert_flake|sharp flake} selected, carve sticks into a {recipe:basic_digging_stick|basic digging stick} and an {recipe:haft|axe haft}. A flake also peels {item:birch_bark|birch bark} off birches and cuts {item:cut_grass|grass}.",
 						"[b]5. Cordage.[/b] Gather {item:nettle_stalks|nettle stalks} (E on a nettle patch) and leave them on the ground for a day to ret, then twist {recipe:cordage|cordage}. {recipe:grass_twine|Grass twine} is quicker but weaker.",
 						"[b]6. A real axe.[/b] Knap a {recipe:axe_head|stone axe head}, then bind head, haft and cordage into a {recipe:hafted_stone_axe|hafted stone axe}. Fold a {recipe:bark_basket|bark basket} to carry more.",
@@ -63,7 +63,7 @@
 					"text": [
 						"The land is about {m:512} across. Lowland forest of oak, birch and elm lies along the river, open grassy plains lie further out, and conifer hills of pine and spruce rise in the north, with thin soil over rock. A river runs down from north to south, three streams join it, and ponds sit in the hollows.",
 						"[b]Along the water:[/b] {item:hammerstone|hammerstones} and gravel on the banks, knee-deep fords with gravel bars, cattails in the shallows, crayfish and mussels at the stream edge, willow shoots on the banks, reeds, rushes and sphagnum moss around the ponds, and every stream starts at a spring pool in the hills.",
-						"[b]Limestone outcrops[/b] stand out pale against the grass. {item:chert_nodule|Chert nodules} lie on the ground there (some also wash down onto the banks and gravel bars), and breaking the chert rock with a hammerstone sometimes frees another. {item:pyrite|Pyrite} and {item:red_ochre|red ochre} lie at the foot of the outcrops.",
+						"[b]Limestone outcrops[/b] stand out pale against the grass. {item:chert_nodule|Chert stones} lie on the ground there (some also wash down onto the banks and gravel bars), and breaking the chert rock with a hammerstone sometimes frees another. {item:pyrite|Pyrite} and {item:red_ochre|red ochre} lie at the foot of the outcrops.",
 						"[b]In the forest:[/b] {item:stick|sticks} under the trees, dead fallen logs (dry wood from day one, and beetle grubs), {item:horse_hoof_fungus|horse-hoof fungus} on birches, resin on spruces, hollow oaks with wild bees, acorns under oaks, hazel coppice, and yew in the understorey.",
 						"[b]On open ground:[/b] tall grass, dandelions, snails in the damp grass, and nests by the water. Animals keep to their own ground: see {entry:animals|animals}.",
 						"[b]Old camps:[/b] people camped here before you. A cold fire pit marks each one, often with a drill and wood left beside it, and some have a half-built lean-to, a knapping spot with flakes, or a snare still set. What lies there is yours to take, and what was built shows what can be made.",
@@ -92,7 +92,7 @@
 					"id": "workpieces",
 					"title": "Laying stock down (workpieces)",
 					"text": [
-						"Crafting happens in the world. Select craft stock on the hotbar (a stick, nodule, raw timber, nettle stalks, bark or an axe head) and right-click it onto a rock, a stump, a log or the ground. It becomes a [b]workpiece[/b].",
+						"Crafting happens in the world. Select craft stock on the hotbar (a stick, chert stone, raw timber, nettle stalks, bark or an axe head) and right-click it onto a rock, a stump, a log or the ground. It becomes a [b]workpiece[/b].",
 						"Press E on the workpiece and choose what to make. Until you start working it, \"Pick it back up\" returns the stock. Once you start, abandoning it takes assembly, repair or weaving apart and gives back everything it used, unchanged; abandoned knapping or carving is lost.",
 						"[b]The surface matters.[/b] Stone is best for knapping, wood for carving. The ground works for everything, at lower quality.",
 						"{auto:surfaces}"
@@ -142,16 +142,16 @@
 					"id": "fracture",
 					"title": "Fractures in stone",
 					"text": [
-						"Stone can crack the wrong way. Each strike has a chance to knock off a neighbouring cell as well, and if that cell is part of the outline it counts as a mistake. The chance depends on the nodule's condition and your hammerstone's quality, rises next to {entry:flaws|flaws}, and falls as your {entry:skill|knapping skill} grows.",
+						"Stone can crack the wrong way. Each strike has a chance to knock off a neighbouring cell as well, and if that cell is part of the outline it counts as a mistake. The chance depends on the stone's condition and your hammerstone's quality, rises next to {entry:flaws|flaws}, and falls as your {entry:skill|knapping skill} grows.",
 						"{auto:fracture}",
-						"Pick sound nodules for important pieces such as a {recipe:axe_head|stone axe head}, and keep flawed ones for {recipe:sharp_flakes|sharp flakes}."
+						"Pick sound chert stones for important pieces such as a {recipe:axe_head|stone axe head}, and keep flawed ones for {recipe:sharp_flakes|sharp flakes}."
 					]
 				},
 				{
 					"id": "flaws",
 					"title": "Flaws in the stock",
 					"text": [
-						"Nodules have visible flaws: cracks and inclusions, shown as dark marks on the grid. The poorer the stone, the more there are. {auto:flaws}",
+						"Chert stones have visible flaws: cracks and inclusions, shown as dark marks on the grid. The poorer the stone, the more there are. {auto:flaws}",
 						"A flaw you strike off is gone. A flaw left inside the outline stays in the finished tool and lowers its quality. Place the outline (move, turn, flip) before your first strike to keep as many as you can outside it, and take care striking next to the rest."
 					]
 				},
@@ -159,7 +159,7 @@
 					"id": "salvage",
 					"title": "When a knap fails (salvage)",
 					"text": [
-						"Too many mistakes ruin the piece, but not all of the stone is lost: the flakes you struck off and what is left of the nodule can still be used. {auto:salvage}",
+						"Too many mistakes ruin the piece, but not all of the stone is lost: the flakes you struck off and what is left of the stone can still be used. {auto:salvage}",
 						"A ruined carving leaves nothing useful yet."
 					]
 				},
@@ -277,7 +277,7 @@
 						"A spade can also cut out a whole intact block (sod or dirt) in one go, which is quicker than digging it cell by cell.",
 						"Breaking chert rock sometimes frees a sound {item:chert_nodule}. Packed earth on well-worn trails is harder to dig (see {entry:trails|trails}).",
 						"Holes are useful: a lined {entry:storage|storage pit}, a {item:pit_cover|pit trap}, a hide-lined boiling pit, or a dug-out {entry:cellars|cellar}.",
-						"[b]Half steps.[/b] Where the ground is halfway up a block, its top is a half-height grass or dirt block, so slopes rise in steps you walk up. Dig one and it breaks into cells like any block. Fill or dig a half step level before building on it, and tilling one makes a whole tilled block.",
+						"[b]Half steps.[/b] Where the ground is halfway up a block, its top is a half-height grass or dirt block, so slopes rise in steps you walk up. Dig one and it breaks into cells like any block. Fill or dig a half step level before building on it or tilling it. Bare rock and the beds of rivers, streams and ponds rise in half steps too.",
 						"{img:half_steps}"
 					]
 				},
@@ -325,7 +325,7 @@
 					"id": "tall_grass",
 					"title": "Tall grass",
 					"text": [
-						"Tall grass grows in swaths on open grass, thicker by the water and thinner under trees. Press E on it to pull it by hand into {item:cut_grass}; with a sharp flake or knife in hand you cut it and get more.",
+						"Tall grass grows on open grass in swaths, clumps and lone tufts, thicker by the water and thinner under trees. Press E on it to pull it by hand into {item:cut_grass}; with a sharp flake or knife in hand you cut it and get more.",
 						"A pulled stand grows back over game time. Pull it again too early and it comes back slower; pulled too often, it dies back to bare dirt.",
 						"Cut grass makes {recipe:grass_twine}, {recipe:tinder_from_grass|tinder}, {recipe:thatch_bundle_grass|thatch}, baskets and stuffing for clothes. Green grass on a fire makes a smoky smudge.",
 						"Bare dirt next to grass turns back into grass over time, and so does laid cut sod."
@@ -386,13 +386,15 @@
 						"{img:seasons}",
 						"Through the day the air is coldest just before dawn and warmest in the afternoon: {auto:climate}",
 						"[b]Weather[/b] comes in spells: clear and cloudy days, showers, and wet spells that last a day or two. Cloud keeps the nights milder and the days cooler. Below freezing it snows instead of raining. Tab's Surroundings panel names the weather now.",
-						"[b]Rain[/b] soaks you slowly while you're out in it (anything that keeps rain off overhead stops it); clothing that sheds rain, or fur treated with tallow or beeswax, slows it. It puts out fires and torches in the open, and stops wood, bark, food and cut grass drying where it falls on them. Build a roof over your fire and your drying.",
+						"[b]Rain[/b] soaks you slowly while you're out in it (anything that keeps rain off overhead stops it); rain capes, oiled leather or fur treated with tallow or beeswax slow it (see {entry:clothing|clothing}). It puts out fires and torches in the open, and stops wood, bark, food and cut grass drying where it falls on them. Build a roof over your fire and your drying.",
 						"[b]Wind[/b] takes heat off you in the open; walls keep it out (the HUD shows a Wind badge). A closed shelter also evens out the air inside: warmer on a cold night, cooler on a hot afternoon.",
+						"[b]Snow lies[/b] where nothing covers overhead once it falls below freezing, and melts in a thaw or in rain. Deep snow slows your walking, but a {item:plank_sledge|sledge} slides far more easily over snow, ice and frozen ground. Tab's Surroundings panel tells you how deep it lies.",
+						"[b]Ponds freeze[/b] after some days of frost: the water has to cool first, then the ice thickens night by night. Ice from {cm:5} holds you, so you can walk across a frozen pond. Running water freezes thinner, and the middle of a stream or the river stays open. To drink or fill a container through the ice, carry a tool to break a hole. A fish trap left in frozen water catches nothing and comes out worn when you take it up.",
 						"[b]Plants follow the year:[/b] nothing grows in winter, wild plants flower and seed in their own months, and wild grain ripens in late summer. The deep ground is coldest in early spring and warmest in early autumn, so a {entry:cellars|cellar} keeps food coolest in spring.",
 						"The top-left panel shows the air temperature and the temperature you [b]need[/b] to stay comfortable. When the air you feel is colder than that, your {entry:temperature|body temperature} starts to fall.",
 						"{auto:comfort}",
 						"A new game starts at 08:00, when it is still only a few degrees. Keep moving and keep dry. Nights are the dangerous part until there is {entry:fire|fire} and {entry:shelter|shelter}.",
-						"Climates that change across a larger world (colder to the north) come later."
+						"The further north you go, the colder the winters, the deeper the snow and the harder the ice."
 					]
 				},
 				{
@@ -415,6 +417,7 @@
 						"[b]Fur[/b] from hare, wolf, beaver or fox makes a {item:fur_cloak}, {item:fur_mitts}, {item:foot_wraps} and a {item:fur_hat}. [b]Leather[/b] from deer or boar makes a {item:leather_tunic}, {item:leather_leggings} and {item:moccasins}. See {entry:hide_work|hide work}.",
 						"Quality matters: better-made clothes are warmer. Stuffing with dry grass, or better with {item:down}, adds warmth. Clothes wear thin by the hours you wear them and keep less warmth as they do; heavy clothes slow you down a little.",
 						"[b]Wet clothes[/b] keep little warmth. Fur and leather soak with you and dry slowly; on a drying rack they dry fast, faster beside a fire. Rubbing {item:tallow} or {item:beeswax} into a fur garment (right-click it into the open air) makes it keep more warmth when wet.",
+						"[b]Rain gear[/b] keeps the rain off so you soak far more slowly. A {item:grass_rain_cape} is twined from cut grass or reeds on a {entry:weaving|weaving} pattern: quick to make, sheds most of the rain, wears out in about ten days. A {item:bark_rain_cape} of birch bark sheets stitched in tiers with root lashing sheds more and lasts twice as long, but is stiff. Both go in the jacket slot, in place of a cloak. Leather rubbed with {item:tallow} or {item:beeswax} becomes oiled leather and sheds rain too: an oiled {item:leather_tunic} best.",
 						"Worn clothes stay on you when you die."
 					]
 				},
@@ -461,7 +464,7 @@
 						"Look at the water and [b]hold E[/b] to drink, a sip about every second. Some foods give a little water too. A {item:bark_container} carries a litre: right-click water to fill it, right-click anywhere else to drink from it.",
 						"{auto:water}",
 						"Running water (the river, streams and springs) is safe. Still pond water has a small chance with every sip to make you ill for some hours; boil it first (see {entry:boiling|boiling}).",
-						"[b]Carrying water to camp:[/b] a {item:bark_bucket} or a {item:waterskin} carries far more than a bark container. Set a {item:log_trough} down at camp as a store. Right-click a tub, bucket or trough that is set down with a container to pour into it; with an empty container, or with Shift held, right-click draws from it instead. Shift+right-click anywhere else pours a container out. Two different liquids never mix: empty one first.",
+						"[b]Carrying water to camp:[/b] a {item:bark_bucket} or a {item:waterskin} carries far more than a bark container. Set a {item:log_trough} down at camp as a store. A {recipe:log_pail} hollowed from raw timber with an adze is heavier than the bark bucket but barely seeps. For a big store, hollow a whole felled log where it lies into a {item:dugout_trough}: right-click it with an adze, or lay a smouldering ember or lit torch on it to char the wood and scrape the char out with a scraper, flake or knife (char it again when the char is gone). Cut a long log down to a trough-length section first. Right-click a tub, bucket or trough that is set down with a container to pour into it; with an empty container, or with Shift held, right-click draws from it instead. Shift+right-click anywhere else pours a container out. Two different liquids never mix: empty one first.",
 						"{img:water_carriers}"
 					]
 				},
@@ -493,7 +496,7 @@
 						"[b]Dry wood:[/b] a fire drill must be made from dry wood (seasoned or deadwood). Fresh-felled trees are green and only season stacked in a {entry:woodpile|woodpile}, so look for dead fallen logs in the woods: {item:billet|raw timber} cut from them is dry straight away. Fallen sticks under trees are dry too.",
 						"[b]1. Lay it.[/b] Right-click a tinder bundle (or dry {item:wood_scraps}) onto the ground or a rock. Right-click {item:kindling} or sticks onto it as kindling, and {item:firewood} or {item:billet|raw timber} as fuel.",
 						"[b]2. Light it.[/b] Hold the left mouse button on it with a drill selected. Lighting never fails, but damp tinder takes more strokes: {auto:tinder}",
-						"[b]Heat-treating chert:[/b] right-click a {item:chert_nodule} or {item:chert_core} onto a bare, cold fire pit (nothing laid on it) to bury it, up to 4. Lay and light a fire over it and keep it burning about 3 game hours, then let the pit go cold for about 8 hours (the next day) and press E on the bare pit to dig the stones out. Treated chert comes out glossy and red: it fractures more cleanly when knapped and gives a better edge. Now and then one crazes in the heat and comes out flawed. A nodule put on a fire that is laid or burning heats as a hot stone instead.",
+						"[b]Heat-treating chert:[/b] right-click a {item:chert_nodule} or {item:chert_core} onto a bare, cold fire pit (nothing laid on it) to bury it, up to 4. Lay and light a fire over it and keep it burning about 3 game hours, then let the pit go cold for about 8 hours (the next day) and press E on the bare pit to dig the stones out. Treated chert comes out glossy and red: it fractures more cleanly when knapped and gives a better edge. Now and then one crazes in the heat and comes out flawed. A chert stone put on a fire that is laid or burning heats as a hot stone instead.",
 						"[b]Sparks:[/b] a {item:pyrite} held on the hotbar lights laid tinder faster than any drill. Carry a striker of flint or chert (a {item:chert_flake}, a {item:chert_nodule}, a {item:chert_core} or a {item:stone_hand_axe}) and hold the left mouse button on the tinder. Pyrite sparks are weak: on their own they only catch in very dry tinder, such as dried birch bark. Carry {item:amadou} and the sparks are caught on it first, so any tinder will do, it takes half the strikes, and one piece is used up.",
 						"[b]3. Build it up.[/b] Tinder burns only a few minutes: dry kindling on it catches at once. Once the kindling has burned a few minutes, the fuel catches and the fire burns well: {auto:kindling} Raw timber put straight on burning tinder would smother it. Once a fire burns well, even green wood catches, but it burns cool.",
 						"[b]Fuel:[/b] how long each piece burns, by wood (seasoned): {auto:fuel}",
@@ -521,7 +524,7 @@
 					"id": "hot_stones",
 					"title": "Boiling with hot stones",
 					"text": [
-						"[b]What you need:[/b] a {item:bark_tub} of water, {item:tongs}, a burning fire, and stones: {item:hammerstone|hammerstones} or {item:chert_nodule|chert nodules}.",
+						"[b]What you need:[/b] a {item:bark_tub} of water, {item:tongs}, a burning fire, and stones: {item:hammerstone|hammerstones} or {item:chert_nodule|chert stones}.",
 						"[b]1. Heat the stones.[/b] Right-click stones onto the fire. They heat while it burns or glows.",
 						"[b]2. Set the tub down.[/b] Fill it at water, then right-click it onto the ground near the fire. Right-click raw food into it.",
 						"[b]3. Move the stones.[/b] With tongs, hold the left mouse button on the fire to lift out a hot stone, then on the tub to drop it in. Be quick: it cools in the tongs.",
@@ -643,7 +646,7 @@
 						"[b]Placed storage:[/b] a {item:storage_basket}, a {item:plank_box} (planks split from raw timber with wooden wedges and a mallet), a {item:bark_box} (keeps food longer, more so sealed with pitch) and a {recipe:raised_cache} on a pole tripod that no animal can reach.",
 						"[b]Storage pits:[/b] dig a hole at least half a block deep, walled in on every side, and right-click birch bark or cut grass onto its floor to line it. The cool ground keeps food longer. Food keeps longest in a {entry:cellars|cellar}.",
 						"Animals raid food left alone: see {entry:raiders|raiders}.",
-						"[b]Hauling:[/b] a {recipe:travois} (two poles in a V with a withy deck) and, later, a {recipe:plank_sledge} on carved runners are storage you drag. Set one down, open it with E and press \"Hitch up\": it trails behind you with its load. The heavier it is the slower you go; worn trails pull easiest, tall grass and rough, stony or wooded ground hardest (the sledge most of all). Wading into deep water or pressing \"Unhitch\" lets go."
+						"[b]Hauling:[/b] a {recipe:travois} (two poles in a V with a withy deck) and, later, a {recipe:plank_sledge} on carved runners are storage you drag. Set one down, open it with E and press \"Hitch up\": it trails behind you with its load. The heavier it is the slower you go; worn trails pull easiest, tall grass and rough, stony or wooded ground hardest (the sledge most of all). Wading into deep water or pressing \"Unhitch\" lets go.", "[b]Dragging a log:[/b] while you pull a travois or sledge, right-click a felled log beside it with {item:cordage} to lash it on (a travois takes logs up to {m:3} long, a sledge up to {m:5}). It weighs by its length and its wood, more while green. Right-click the hauler with cordage again to cut the log loose."
 					]
 				},
 				{
@@ -730,7 +733,7 @@
 						"Building parts are placed as whole blocks with the right mouse button. Swinging at a part (left mouse, with anything) takes it down whole, and you get it back as it was.",
 						"[b]Support.[/b] Placed parts need something under them: the top of a solid block, or a {item:wooden_post} below. Take that away and the part falls and lands as its item, and anything resting on it follows. Natural ground doesn't fall this way.",
 						"[b]Placing.[/b] Hold a piece and right-click the top of a block. The box under the crosshair says why a spot won't take it.",
-						"[b]Posts[/b] are hewn from raw timber with an axe: lay the timber down, choose {recipe:wooden_post}, and hold the left mouse button with the axe. Stand them on the ground to carry beams and walls above.",
+						"[b]Posts[/b] are hewn from raw timber with an axe: lay the timber down, choose {recipe:wooden_post}, and hold the left mouse button with the axe. Stand them on the ground to carry beams and walls above. Posts, beams and planks hewn or dressed with an {item:hafted_stone_adze|adze} come out better finished than with an axe.",
 						"[b]Materials:[/b] cut {item:pole|poles} and {item:withies} from hazel coppice and willow shoots with a sharp edge; split {item:plank|planks} from raw timber with {item:wooden_wedge|wedges} and a {item:wooden_mallet}.",
 						"[b]Bedding.[/b] Press E on the ground under oaks and birches to gather {item:leaf_litter}, and right-click it down to sleep on: you don't need the extra warmth of sleeping on bare ground. A {item:woven_mat} is warmer still.",
 						"Build in this order: posts, beams and rafters ({entry:beams|beams}), a roof ({entry:roofs|roofs}), then walls and a door ({entry:walls|walls and doors}). A closed room keeps you warm: see {entry:shelter|rooms and shelter}."
@@ -761,9 +764,9 @@
 					"title": "Roofs",
 					"text": [
 						"Right-click a covering onto a rafter, onto the piece beside one across the slope, or onto a beam for a ridge cap. Coverings: a {recipe:thatch_bundle} (reeds tied with rushes) or {recipe:thatch_bundle_grass|grass thatch} (cut grass tied with cordage), {recipe:bark_shingles} (flattened birch bark), and cut sod laid over bark.",
-						"Layers stack; a swing takes off the top layer. A covered roof keeps rain off and keeps air and heat in.",
+						"Sod goes over bark. Right-click the same covering onto the top of a covered piece to lay it thicker: each extra layer keeps more heat in, up to three more. A swing takes off the top layer. A covered roof keeps rain off and keeps air and heat in.", "Thatch tied from grass keeps less heat in than reed thatch, and it will rot sooner once roofs weather.",
 						"{img:roof_corners}",
-						"[b]Corners.[/b] Where two rows rising different ways meet, lay a covering in the corner: round the outside it becomes a hip, in an inside angle a valley. Either row it joins holds it up.",
+						"[b]Corners.[/b] A covering is laid as a straight piece unless you press C while holding it, which switches to corners (press again for straight). Where two rows rising different ways meet, a corner piece round the outside becomes a hip, in an inside angle a valley. Either row it joins holds it up. Keep it on straight for a gable's overhang.",
 						"Under a roof you're [b]covered[/b]; with walls too you have a room (see {entry:shelter|rooms and shelter})."
 					]
 				},
@@ -890,7 +893,7 @@
 		"willow_bark": "Comes with the poles and withies when you cut a willow at the water's edge.",
 		"mullein_leaves": "Picked with E from great mullein, the woolly grey-green rosettes on open meadow. Rubbed into a nest, they make tinder.",
 		"mullein_stalk": "The dried brown flower spike of great mullein, taken with E once the plant has gone to seed. Dipped in fat or pitch, it makes a torch.",
-		"chert_nodule": "Nodules lying on the limestone hill east of the start, or freed now and then by breaking chert rock with a hammerstone. Sound ones knap best; flawed ones fracture more often.",
+		"chert_nodule": "Chert stones lying on the limestone hill east of the start, or freed now and then by breaking chert rock with a hammerstone. Sound ones knap best; flawed ones fracture more often.",
 		"nettle_stalks": "Nettle patches grow on grass about {m:5} to {m:14} from the stream. Press E on a patch to gather 4 fresh stalks (and 2 {item:nettle_tops}). A picked patch grows back in about four game days.",
 		"nettle_tops": "Gathered with the stalks from a nettle patch (E). A young patch gives just a top, the most tender eating, but no stalks. Raw tops sting: boil them in a bark pot or tub first.",
 		"nettle_tops_boiled": "Boil {item:nettle_tops} in a bark pot or tub (see {entry:boiling|boiling}).",
@@ -905,6 +908,7 @@
 		"bark_tub": "Fold four {item:birch_bark} strips into a tub and lash the seams with {item:root_lashing}. It holds three times what a {item:bark_container} does: boil in it with hot stones on the ground, or set it on embers as a pot.",
 		"bark_bucket": "Fold four {item:birch_bark} sheets into a tall bucket, stitch the seam with {item:root_lashing} and lash a handle of {item:withies} through the rim; seal the seam with {item:spruce_pitch} or it leaks. It carries water from the stream to camp, sets down like a tub and boils with hot stones.",
 		"waterskin": "Cut two pieces of {item:leather} into a skin, lace the belly seam with {item:cordage} and tie the neck round a stopper; tallow rubbed into the seam stops it seeping. The biggest carrier, but heavy when full, and it can't be set down to boil.",
+		"dugout_trough": "Hollowed from a whole felled log where it lies, with an adze or by charring and scraping: right-click the log. It holds a great deal of water and is far too heavy to carry full.",
 		"log_trough": "Hew one side of {item:billet|raw timber} flat and hollow it out with an adze or axe. It is the camp's water store: set it down and fill it from a bucket or skin, since it is far too heavy to carry full. Kept animals drink from it in a pen.",
 		"tongs": "Split a green {item:stick} partway with a sharp flake and bend the arms back: they grip a hot stone.",
 		"spruce_resin": "Scrape it off a standing spruce by holding the left mouse button with a sharp flake: about three lumps a tree, and a scraped tree weeps one more every two game days. Warm it with {item:wood_ash} beside a fire into {item:spruce_pitch}.",
@@ -922,7 +926,7 @@
 		"sandstone_rubble": "Break sandstone with a hammerstone, then scoop up the rubble. Sandstone lies in beds under the limestone, where the ground is folded up or broken along a fault.",
 		"shale_rubble": "Break shale with a hammerstone, then scoop up the rubble. Shale is soft, dark and splits along its thin layers; it lies between the sandstone and the limestone.",
 		"copper_ore": "Break green-stained rock with a hammerstone, then scoop up the ore. The green is malachite, a copper ore found in sandstone and shale near faults, where the layers are broken and offset.",
-		"chert": "Break chert rock with a hammerstone, then scoop up the fragments. About one cell in five also frees a sound nodule worth knapping.",
+		"chert": "Break chert rock with a hammerstone, then scoop up the fragments. About one cell in five also frees a sound chert stone worth knapping.",
 		"sod_block": "Cut out an intact grass block with a wooden spade.",
 		"dirt_block": "Cut out an intact dirt block with a wooden spade.",
 		"fish_smoked": "Hang {item:fish_raw} on a {item:drying_rack} set up beside a burning or glowing fire (right next to it): it smokes instead of drying, in about 16 game hours of smoke, and then keeps about two months. Hardwood smoke (birch, oak) gives the best fish; resinous spruce or pine leaves it bitter, with less food value.",
@@ -937,12 +941,12 @@
 		"cattail_flour": "Pound {item:cattail_root_dried} in a {item:mortar_stone}. The flour keeps for months; bake it into flatbread on a fire or boil it into gruel.",
 		"cattail_flatbread": "Right-click {item:cattail_flour} onto a fire to bake it on the hot stones and embers.",
 		"cattail_gruel": "Boil {item:cattail_flour} in a pot or tub. Filling and wet, but it doesn't keep.",
-		"nettle_seed": "Gather a nettle patch while it is flowering (E) and some seed comes with the stalks. Right-click it onto a tilled plot to sow nettles.",
-		"dandelion_seed": "Gather dandelions while they are seeding (the white clocks) and you get their seed too. Right-click it onto a tilled plot to sow dandelions.",
+		"nettle_seed": "Gather a nettle patch while it is flowering (E) and some seed comes with the stalks. Right-click it onto a tilled plot to sow nettles. Frost kills the young crop, so sow it in spring or summer.",
+		"dandelion_seed": "Gather dandelions while they are seeding (the white clocks) and you get their seed too. Right-click it onto a tilled plot to sow dandelions. Frost kills the young crop, so sow it in spring or summer.",
 		"einkorn_ears": "Wild einkorn grows in thin stands on open meadows: press E on a ripe (golden) stand. Pound the ears in a {item:mortar_stone} with a hammerstone to thresh out {item:einkorn_grain}.",
 		"barley_ears": "Wild barley grows in thin stands on open meadows, with long whiskers on its ears: press E on a ripe stand. Pound the ears in a {item:mortar_stone} to thresh out {item:barley_grain}.",
-		"einkorn_grain": "Threshed from {item:einkorn_ears} in a stone mortar. Sow 2 in a tilled plot (right-click), or grind it in the mortar into {item:grain_flour}.",
-		"barley_grain": "Threshed from {item:barley_ears} in a stone mortar. Barley stands drier soil than einkorn. Sow 2 in a tilled plot, or grind it into {item:grain_flour}.",
+		"einkorn_grain": "Threshed from {item:einkorn_ears} in a stone mortar. Sow 2 in a tilled plot (right-click), or grind it in the mortar into {item:grain_flour}. Sown in autumn, it waits out the winter as a green tuft and ripens early the next summer.",
+		"barley_grain": "Threshed from {item:barley_ears} in a stone mortar. Barley stands drier soil than einkorn. Sow 2 in a tilled plot, or grind it into {item:grain_flour}. Sown in autumn, it waits out the winter as a green tuft and ripens early the next summer.",
 		"grain_flour": "Ground from einkorn or barley grain in a {item:mortar_stone}. It keeps for months: bake it into flatbread on a fire or boil it into gruel.",
 		"grain_flatbread": "Right-click {item:grain_flour} onto a fire to bake it on the hot stones and embers.",
 		"grain_gruel": "Boil {item:grain_flour} in a pot or tub. Filling, but it doesn't keep.",
@@ -1014,6 +1018,6 @@
 		"fish_boiled": "Boil {item:fish_raw} in a bark pot (see {entry:boiling|boiling}).",
 		"meat_boiled": "Boil {item:meat_raw} in a bark pot (see {entry:boiling|boiling}).",
 		"meat_cooked": "Cook {item:meat_raw} on a {entry:fire|fire}.",
-		"chert_core": "Left over when a knap of a chert nodule is ruined with enough stone still on it (see {entry:salvage|salvage}). Strike the last flakes off it."
+		"chert_core": "Left over when a knap of a chert stone is ruined with enough stone still on it (see {entry:salvage|salvage}). Strike the last flakes off it."
 	}
 }

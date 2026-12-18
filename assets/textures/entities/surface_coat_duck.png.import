@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b2ysr8ceb584i"
+path="res://.godot/imported/surface_coat_duck.png-7b1644970dea4bb49e5ae0cce4ee57f1.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_duck.png"
+dest_files=["res://.godot/imported/surface_coat_duck.png-7b1644970dea4bb49e5ae0cce4ee57f1.image"]
+
+[params]
+

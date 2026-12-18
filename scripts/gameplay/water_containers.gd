@@ -43,6 +43,9 @@ static func fill(a: GameAuthority, pid: int, addr: String, target: Dictionary) -
 		return a._fail(pid, "There's no water there.")
 	if not a._in_reach(pid, GameAuthority.micro_center(mc)):
 		return a._fail(pid, "Too far away.")
+	var iced := Ice.fill_refuse(a, pid, mc)
+	if iced != "":
+		return a._fail(pid, iced)
 	if not bool(GameData.item(st["item"]).get("lift_full", true)):
 		return a._fail(pid, "Set the %s down and fill it from a bucket or skin." % ItemDefs.item_name(st["item"]).to_lower())
 	var held := Liquids.kind(st)

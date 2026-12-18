@@ -9,6 +9,14 @@
 shader_type spatial;
 
 uniform sampler2DArray blocks : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+// Lying snow (Snow, SnowView; question 200): its depth in cm, and a cover map
+// around the camera (R = height of the highest thing covering each 1 m
+// column, from cover_origin over cover_size metres). A top face at or above
+// its column's cover height is open to the sky and gets the snow.
+uniform float snow_cm = 0.0;
+uniform sampler2D cover : filter_nearest, repeat_disable;
+uniform vec2 cover_origin = vec2(0.0);
+uniform float cover_size = 96.0;
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -26,6 +34,18 @@ vec3 srgb_to_linear(vec3 c) {
 	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
 }
 
+float snow_hash(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float snow_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(snow_hash(i), snow_hash(i + vec2(1.0, 0.0)), f.x),
+		mix(snow_hash(i + vec2(0.0, 1.0)), snow_hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
 void fragment() {
 	vec2 uv;
 	vec3 n = world_normal;
@@ -40,4 +60,16 @@ void fragment() {
 	ALBEDO = tex * srgb_to_linear(COLOR.rgb);
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.3;
+	if (snow_cm > 0.05 && n.y > 0.5) {
+		vec2 cuv = (world_pos.xz - cover_origin) / cover_size;
+		if (cuv.x >= 0.0 && cuv.y >= 0.0 && cuv.x < 1.0 && cuv.y < 1.0
+				&& world_pos.y >= texture(cover, cuv).r - 0.02) {
+			// Patchy at first, whole once it is a few cm deep.
+			float patch = snow_noise(world_pos.xz * 1.3) * 0.6 + snow_noise(world_pos.xz * 4.1) * 0.4;
+			float cover_share = smoothstep(0.0, 1.0, snow_cm / 6.0 - patch * 0.9 + 0.2);
+			vec3 snow = vec3(0.86, 0.89, 0.93) * (0.94 + 0.06 * snow_noise(world_pos.xz * 9.0));
+			ALBEDO = mix(ALBEDO, snow, clamp(cover_share, 0.0, 1.0));
+			ROUGHNESS = mix(ROUGHNESS, 0.8, cover_share);
+		}
+	}
 }

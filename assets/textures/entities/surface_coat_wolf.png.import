@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cyqjepkktjy5e"
+path="res://.godot/imported/surface_coat_wolf.png-be94a745cd41929d2a57ee928c13ed01.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_wolf.png"
+dest_files=["res://.godot/imported/surface_coat_wolf.png-be94a745cd41929d2a57ee928c13ed01.image"]
+
+[params]
+
