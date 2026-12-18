@@ -1572,7 +1572,7 @@ static func _validate_climate(db: Dictionary, errors: Array[String]) -> void:
 	if not errors.is_empty():
 		return
 	var gs: Dictionary = cl["storms"]["ground"]   # ground strikes (Lightning)
-	for k in ["cell_m", "chance", "reach_m", "catch_up_min", "attract_m", "min_height_m", "scan_m", "tell_m"]:
+	for k in ["cell_m", "chance", "reach_m", "catch_up_min", "attract_m", "min_height_m", "scan_m", "tell_m", "fire_share", "fires_per_hour", "throw_m", "grass_dry_below"]:
 		if not gs.has(k):
 			errors.append("climate.json storms ground: missing '%s'" % k)
 		elif float(gs[k]) < 0.0:

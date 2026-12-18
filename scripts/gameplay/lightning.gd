@@ -16,6 +16,16 @@ extends RefCounted
 ## The far flashes of Weather.lightning (250 m and beyond) stay look and
 ## sound only; these ground strikes are the ones within `reach_m` of a player.
 ## Numbers in data/climate.json "storms" "ground".
+##
+## Seen often, burning seldom (Block, question 550): strikes come down often
+## enough to watch in a storm, but only a `fire_share` of them can start a
+## fire, and at most `fires_per_hour` (one) a game hour sets anything alight.
+## A strike is thrown out of its storm by up to `throw_m` (the storm is
+## read where it was thrown from), so now and then one lands ahead of the
+## rain. One with nothing tall to hit sets the dry tall grass where it lands
+## alight, but only where no rain is falling and the ground is dry
+## (`grass_dry_below`; Block, question 551); those count toward the hourly
+## cap too.
 
 const SALT := 9311
 ## Entity types a strike can hit (players, animals, fires and blood never).
@@ -28,8 +38,9 @@ static func cfg() -> Dictionary:
 
 
 ## The strike in cell `cell` during game minute `minute`, if any:
-## {"t" game hours, "x", "z", "power" 0-1, "cell"}, or {}. Cheap when there
-## is none: the weather at the cell is only read when its roll could pass.
+## {"t" game hours, "x", "z", "power" 0-1, "cell", "fire_roll" 0-1}, or {}.
+## Cheap when there is none: the weather is only read when its roll could
+## pass, at the storm it was thrown from (up to throw_m away).
 static func strike_in(world, cell: Vector2i, minute: int) -> Dictionary:
 	if Climate.is_fixed():
 		return {}
@@ -43,12 +54,16 @@ static func strike_in(world, cell: Vector2i, minute: int) -> Dictionary:
 	var x := (cell.x + WorldGenerator.hash3(cell.x, cell.y * 31 + minute, SALT + 1, ws)) * size
 	var z := (cell.y + WorldGenerator.hash3(cell.x * 13 + minute, cell.y, SALT + 2, ws)) * size
 	var t0 := float(minute) / 60.0
-	var where := Weather.place(world, Vector3(x, 0.0, z))
+	var ang := WorldGenerator.hash3(cell.x + minute, cell.y * 17, SALT + 3, ws) * TAU
+	var u := WorldGenerator.hash3(cell.x * 5, cell.y + minute, SALT + 4, ws)
+	var throw := float(c.get("throw_m", 0.0)) * u * u
+	var where := Weather.place(world, Vector3(x + cos(ang) * throw, 0.0, z + sin(ang) * throw))
 	var s := Weather.storminess(Weather.report(t0, float(where["lat"]), where))
 	if roll >= chance * s:
 		return {}
 	return {"t": t0 + WorldGenerator.hash3(minute, cell.x, cell.y + SALT, ws) / 60.0, "x": x, "z": z,
-		"power": 0.6 + 0.4 * WorldGenerator.hash3(cell.y, minute, cell.x + SALT, ws), "cell": cell}
+		"power": 0.6 + 0.4 * WorldGenerator.hash3(cell.y, minute, cell.x + SALT, ws), "cell": cell,
+		"fire_roll": WorldGenerator.hash3(minute * 3, cell.y, cell.x + SALT + 5, ws)}
 
 
 ## Every strike during game minute `minute` in the cells within `reach` m of
@@ -132,18 +147,83 @@ static func target(world, entities, x: float, z: float) -> Dictionary:
 
 ## A strike at (x, z) on the authority: what it hits, and whether that
 ## catches fire (through FireSpread.ignite, so it burns, spreads, warms and
-## goes out in rain like any wild fire). Returns {"hit": target or {},
-## "fire": fire id or -1}. Players near hear about it.
-static func strike(a: GameAuthority, x: float, z: float) -> Dictionary:
+## goes out in rain like any wild fire). With nothing tall to hit, the dry
+## tall grass where it lands (grass_candidate). `fire_roll` (0-1, from
+## strike_in) must come under fire_share, and no other strike may have
+## started a fire this game hour (question 550). Returns {"hit": target or
+## {}, "fire": fire id or -1, "grass": true when it landed in grass}.
+## Players near hear about it.
+static func strike(a: GameAuthority, x: float, z: float, fire_roll := 0.0) -> Dictionary:
 	var hit := target(a.world, a.entities, x, z)
 	var out := {"hit": hit, "fire": -1}
+	var cand := {}
 	if hit.is_empty():
-		return out
-	var cand := candidate(a, hit)
-	if not cand.is_empty() and not FireSpread.burning_keys(a).has(cand["key"]):
+		cand = grass_candidate(a, x, z)
+		if cand.is_empty():
+			return out   # into bare or wet ground: nothing happens
+		out["grass"] = true
+	else:
+		cand = candidate(a, hit)
+	if not cand.is_empty() and may_light(a, fire_roll) and not FireSpread.burning_keys(a).has(cand["key"]):
 		out["fire"] = FireSpread.ignite(a, cand)
-	_tell(a, hit, int(out["fire"]) >= 0)
+		if int(out["fire"]) >= 0:
+			a.set_meta(FIRE_HOUR_KEY, hour_now(a))
+	if not hit.is_empty():
+		_tell(a, hit, int(out["fire"]) >= 0)
+	elif int(out["fire"]) >= 0:
+		_tell(a, {"kind": "grass", "pos": cand["pos"]}, true)
 	return out
+
+
+## Authority meta: the game hour a strike last started a fire. Never saved
+## (like lightning_minute): after a load at most one more fire that hour.
+const FIRE_HOUR_KEY := "lightning_fire_hour"
+
+
+static func hour_now(a: GameAuthority) -> int:
+	return floori(a.clock.hours) if a.clock != null else 0
+
+
+## May a strike with this roll start a fire now: under fire_share, and the
+## hour's fire (fires_per_hour, one) not yet spent (Block, question 550).
+static func may_light(a: GameAuthority, fire_roll: float) -> bool:
+	var c := cfg()
+	if fire_roll >= float(c.get("fire_share", 1.0)):
+		return false
+	if int(c.get("fires_per_hour", 1)) <= 0:
+		return false
+	return int(a.get_meta(FIRE_HOUR_KEY, -1)) != hour_now(a)
+
+
+## The tall grass where a strike with nothing tall to hit lands, as a
+## FireSpread candidate, or {} when there is none or it is wet: rain falling
+## on that spot, lying snow, or ground still wet from rain (Block, question
+## 551: dry grass catches only where there is no rain).
+static func grass_candidate(a: GameAuthority, x: float, z: float) -> Dictionary:
+	var bx := floori(x)
+	var bz := floori(z)
+	var gy := TallGrass.stand_y(a.world, bx, bz)
+	if gy < 0:
+		return {}
+	var hours := a.clock.hours if a.clock != null else 0.0
+	var g := TallGrass.growth(a.grass, bx, bz, hours)
+	if g < float(TallGrass.cfg()["min_growth"]):
+		return {}
+	var pos := Vector3(bx + 0.5, TallGrass.stand_base(a.world, bx, gy, bz), bz + 0.5)
+	if not dry_spot(a, pos, hours):
+		return {}
+	return {"key": "g:%d,%d" % [bx, bz], "kind": "grass", "at": Vector3i(bx, gy, bz), "pos": pos,
+		"catch": float(FireSpread.cfg()["grass"]["catch"]) * g}
+
+
+## No rain falling at `pos`, no snow lying and the ground dry enough there.
+static func dry_spot(a: GameAuthority, pos: Vector3, hours: float) -> bool:
+	var where := Weather.place(a.world, pos)
+	if float(Weather.at(hours, where)["precip"]) > 0.0:
+		return false
+	if Snow.lying_cm(a.world, pos, hours) > 0.0:
+		return false
+	return Weather.ground_wet(hours, where) < float(cfg().get("grass_dry_below", 0.3))
 
 
 ## The FireSpread candidate for what was hit, or {} when it can't burn.
@@ -174,7 +254,7 @@ static func candidate(a: GameAuthority, hit: Dictionary) -> Dictionary:
 static func _tell(a: GameAuthority, hit: Dictionary, burning: bool) -> void:
 	var tell := float(cfg()["tell_m"])
 	var p: Vector3 = hit["pos"]
-	var what := "a tree" if str(hit["kind"]) == "tree" else "something standing tall"
+	var what := "a tree" if str(hit["kind"]) == "tree" else ("the dry grass" if str(hit["kind"]) == "grass" else "something standing tall")
 	var text := "Lightning strikes %s nearby%s" % [what, ", and it catches fire!" if burning else "."]
 	for pid in a.players:
 		var pp: Vector3 = a.players[pid]["pos"]
@@ -201,4 +281,4 @@ static func step_all(a: GameAuthority) -> void:
 				if done.has(s["cell"]):
 					continue
 				done[s["cell"]] = true
-				strike(a, float(s["x"]), float(s["z"]))
+				strike(a, float(s["x"]), float(s["z"]), float(s.get("fire_roll", 0.0)))
