@@ -1,7 +1,7 @@
 class_name ProgressHints
 extends RefCounted
 ## Contextual next-step hints for the early game (decided by Block, M6
-## playtest): one short observation in the crosshair box about the next step
+## playtest): one short observation in the tips box, top right (Block), about the next step
 ## from nothing to tools, fire and shelter, shown only while the player is
 ## missing that step. Read-only: it looks at the local player's inventory,
 ## what they hold and aim at, fires near them and the structure class where
