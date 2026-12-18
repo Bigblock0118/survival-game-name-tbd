@@ -399,7 +399,8 @@
 					"text": [
 						"Look at the water and [b]hold E[/b] to drink, a sip about every second. Some foods give a little water too. A {item:bark_container} carries a litre: right-click water to fill it, right-click anywhere else to drink from it.",
 						"{auto:water}",
-						"Running water (the river, streams and springs) is safe. Still pond water has a small chance with every sip to make you ill for some hours; boil it first (see {entry:boiling|boiling})."
+						"Running water (the river, streams and springs) is safe. Still pond water has a small chance with every sip to make you ill for some hours; boil it first (see {entry:boiling|boiling}).",
+						"[b]Carrying water to camp:[/b] a {item:bark_bucket} or a {item:waterskin} carries far more than a bark container. Set a {item:log_trough} down at camp as a store. Right-click a tub, bucket or trough that is set down with a container to pour into it; with an empty container, or with Shift held, right-click draws from it instead. Shift+right-click anywhere else pours a container out. Two different liquids never mix: empty one first."
 					]
 				},
 				{
@@ -780,6 +781,9 @@
 		"spruce_root": "Dig for it near a standing spruce: loosening dirt or grass within {m:3} of the trunk turns up a root, up to four per tree. Split it into {item:root_lashing} with a sharp flake.",
 		"drying_rack": "Set three {item:stick|sticks} up as an A-frame with a crossbar and lash the joints with {item:root_lashing}. Right-click it onto the ground to set it up, then hang {item:birch_bark} on it: bark dries only on a rack, in 24 game hours. Raw fish, meat, cattail roots and nettle tops dry on it too, one portion at a time, into food that keeps far longer (see {entry:spoilage|spoilage}). E takes back the driest piece, then the empty rack.",
 		"bark_tub": "Fold four {item:birch_bark} strips into a tub and lash the seams with {item:root_lashing}. It holds three times what a {item:bark_container} does: boil in it with hot stones on the ground, or set it on embers as a pot.",
+		"bark_bucket": "Fold four {item:birch_bark} sheets into a tall bucket, stitch the seam with {item:root_lashing} and lash a handle of {item:withies} through the rim; seal the seam with {item:spruce_pitch} or it leaks. It carries water from the stream to camp, sets down like a tub and boils with hot stones.",
+		"waterskin": "Cut two pieces of {item:leather} into a skin, lace the belly seam with {item:cordage} and tie the neck round a stopper; tallow rubbed into the seam stops it seeping. The biggest carrier, but heavy when full, and it can't be set down to boil.",
+		"log_trough": "Hew one side of {item:billet|raw timber} flat and hollow it out with an adze or axe. It is the camp's water store: set it down and fill it from a bucket or skin, since it is far too heavy to carry full. Kept animals drink from it in a pen.",
 		"tongs": "Split a green {item:stick} partway with a sharp flake and bend the arms back: they grip a hot stone.",
 		"spruce_resin": "Scrape it off a standing spruce by holding the left mouse button with a sharp flake: about three lumps a tree, and a scraped tree weeps one more every two game days. Warm it with {item:wood_ash} beside a fire into {item:spruce_pitch}.",
 		"spruce_pitch": "Lay {item:spruce_resin} down as a workpiece beside a burning fire or embers and choose the pitch recipe: warm two lumps until they run, then stir in a scoop of {item:wood_ash} so it sets hard instead of brittle. Makes two. Hafting uses one as an optional glue step: a glued head gives a better tool.",
