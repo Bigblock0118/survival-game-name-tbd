@@ -24,3 +24,58 @@ static func run(t) -> void:
 			if ab.position.y > 0.05 or ab.position.y + ab.size.y < 8.0:
 				bad.append("%s %s: stands %s" % [sp, lod, ab])
 	t.check(bad.is_empty(), "the birch and oak pack trees load near and far, every part merged, standing on the ground (%s)" % ", ".join(bad))
+	# Block: trees shouldn't change as you get closer. Each pack species has a
+	# baked far view sized like its full model, and EntityViews draws a pack
+	# tree the same tree at every distance: its far view in the tiles always,
+	# the model files only near, handing over by distance in the shaders.
+	var bad_imp: Array[String] = []
+	for sp in ["birch", "oak"]:
+		var m := BlockTextures.model("tree." + sp)
+		if not m.has("impostor"):
+			bad_imp.append(sp + ": no far view")
+			continue
+		var imp: Dictionary = m["impostor"]
+		var tex: Texture2D = load(String(imp["albedo"]))
+		var ntex: Texture2D = load(String(imp["normal"]))
+		var cols := int(imp["cols"])
+		var rows := int(ceil(float(imp["frames"]) / cols))
+		if tex == null or ntex == null or tex.get_size() != ntex.get_size():
+			bad_imp.append(sp + ": atlases")
+			continue
+		var fw := tex.get_width() / cols
+		var fh := tex.get_height() / rows
+		var want := 2.0 * float(imp["half_w"]) / (float(imp["y1"]) - float(imp["y0"]))
+		if absf(float(fw) / fh - want) > 0.02:
+			bad_imp.append("%s: frame %dx%d vs quad %.3f" % [sp, fw, fh, want])
+		var ab := ModelMeshes.merged(str((m["far"] as Array)[0])).get_aabb()   # the view it was baked from
+		if float(imp["y0"]) > ab.position.y or float(imp["y1"]) < ab.position.y + ab.size.y:
+			bad_imp.append(sp + ": far view shorter than the model")
+	t.check(bad_imp.is_empty(), "birch and oak have baked far views matching their models (%s)" % ", ".join(bad_imp))
+	var ents := EntityManager.new()
+	var views := EntityViews.new(ents)
+	t.get_root().add_child(ents)
+	t.get_root().add_child(views)
+	var birch := TreeLogic.make_tree("birch", Vector3(2, 0, 2), 12.0, 0.25)
+	var bid := ents.add(birch, false)
+	var pine := TreeLogic.make_tree("pine", Vector3(6, 0, 2), 14.0, 0.3)
+	ents.add(pine, false)
+	views.build_near_now()
+	var tile: Dictionary = views._tiles.get(EntityViews.tile_of(Vector3(2, 0, 2)), {})
+	var mmis: Dictionary = tile.get("mmi", {})
+	var imp_mi: MultiMeshInstance3D = mmis.get(EntityViews.IMPOSTOR_PREFIX + "birch")
+	t.check(imp_mi != null and imp_mi.multimesh.instance_count == 1 and mmis.has("trunks"),
+		"a birch is drawn from its far view in the tiles and a pine stays built (%s)" % ", ".join(PackedStringArray(mmis.keys())))
+	var be := ents.get_entity(bid)
+	var xf := views._tree_model_xf(be)
+	var paths_near := EntityViews._tree_paths_at(views._tree_pack(be), 3.0, 0.0)
+	var paths_mid := EntityViews._tree_paths_at(views._tree_pack(be), 11.0, 0.0)
+	var paths_far := EntityViews._tree_paths_at(views._tree_pack(be), 30.0, 0.0)
+	t.check(paths_near.size() == 1 and paths_mid.size() == 2 and paths_far.is_empty() and absf(xf.basis.get_scale().y * (ModelMeshes.merged(paths_near[0]).get_aabb().end.y) - 12.0) < 0.05,
+		"near it is the full model, handing over to the lighter one round %d m, both sized to the tree" % int(EntityViews.TREE_NEAR_M))
+	var faded := views._faded_tree_mesh(paths_mid[1])
+	var fm := faded.surface_get_material(0) as ShaderMaterial if faded != null else null
+	t.check(fm != null and fm.get_shader_parameter("fade_out") == Vector2(EntityViews.TREE_MODEL_M - EntityViews.TREE_FADE_M, EntityViews.TREE_MODEL_M)
+		and fm.get_shader_parameter("fade_in") == Vector2(EntityViews.TREE_NEAR_M - EntityViews.TREE_NEAR_FADE_M, EntityViews.TREE_NEAR_M),
+		"the lighter model fades in from the full one and out into the far view")
+	views.queue_free()
+	ents.queue_free()
