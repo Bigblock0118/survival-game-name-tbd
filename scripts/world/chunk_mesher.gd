@@ -216,6 +216,97 @@ static func _slope_faces(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pac
 			ii.append(base + 3)
 
 
+## A ridge saddle for the ridge cap at pad index p (Block asked that building
+## pieces join seamlessly): where a roof covering beside the cap rises toward
+## it and ends above the cap's top, two slabs carry each side's roof on to an
+## apex over the cap's middle, at that side's pitch, so no slit shows between
+## the cap and the roof edges. Slopes (8 floats each, like the registry's) in
+## the cap's block; empty when the cap already meets the roof.
+static func _ridge_saddle(pad: PackedInt32Array, p: int, m: int, roof_kind: PackedByteArray,
+		boxes: PackedFloat32Array, box_first: PackedInt32Array, box_count: PackedInt32Array,
+		slopes: PackedFloat32Array, slope_first: PackedInt32Array, slope_count: PackedInt32Array) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var along_x := roof_kind[m] == 1   # the ridge runs along x: its sides are -z and +z
+	var cap_top := 0.0
+	for k in box_count[m]:
+		cap_top = maxf(cap_top, boxes[(box_first[m] + k) * 6 + 4])
+	var step := P if along_x else 1
+	# Per side (-1, +1): the roof edge's top, its thickness, its rise per metre.
+	var tops := PackedFloat32Array([-1.0, -1.0])
+	var thick := PackedFloat32Array([0.0, 0.0])
+	var rise := PackedFloat32Array([0.0, 0.0])
+	for si in 2:
+		var sgn := -1 if si == 0 else 1
+		var n: int = pad[p + sgn * step]
+		if n >= roof_kind.size() or roof_kind[n] != 3 or n >= slope_count.size() or slope_count[n] == 0:
+			continue
+		# The covering's slab is its widest slope (a rafter's is narrow).
+		var best := -1
+		var area := 0.0
+		for k in slope_count[n]:
+			var i := (slope_first[n] + k) * 8
+			var a := (slopes[i + 3] - slopes[i]) * (slopes[i + 5] - slopes[i + 2])
+			if a > area:
+				area = a
+				best = i
+		if best < 0:
+			continue
+		var lo := Vector3(slopes[best], slopes[best + 1], slopes[best + 2])
+		var hi := Vector3(slopes[best + 3], slopes[best + 4], slopes[best + 5])
+		var sx := slopes[best + 6]
+		var sz := slopes[best + 7]
+		# The shared face in the neighbour's block, and how its slab rises
+		# toward it (it must rise toward the cap and reach the face).
+		var face := 1.0 if sgn < 0 else 0.0
+		var u := 0.0
+		var r := 0.0
+		if along_x:
+			if absf(hi.z - lo.z) < 0.01 or (face == 1.0 and hi.z < 0.99) or (face == 0.0 and lo.z > 0.01):
+				continue
+			u = (face - lo.z) / (hi.z - lo.z)
+			r = sz / (hi.z - lo.z) * (-1.0 if sgn > 0 else 1.0)
+			if absf(sx) > 0.01:
+				continue
+			tops[si] = lo.y + (hi.y - lo.y) + sz * u
+		else:
+			if absf(hi.x - lo.x) < 0.01 or (face == 1.0 and hi.x < 0.99) or (face == 0.0 and lo.x > 0.01):
+				continue
+			u = (face - lo.x) / (hi.x - lo.x)
+			r = sx / (hi.x - lo.x) * (-1.0 if sgn > 0 else 1.0)
+			if absf(sz) > 0.01:
+				continue
+			tops[si] = lo.y + (hi.y - lo.y) + sx * u
+		if r <= 0.01:
+			tops[si] = -1.0
+			continue
+		thick[si] = hi.y - lo.y
+		rise[si] = r
+	if tops[0] < 0.0 and tops[1] < 0.0:
+		return out
+	if maxf(tops[0], tops[1]) <= cap_top + 0.02:
+		return out
+	# A lone side is mirrored, so the ridge is closed both ways.
+	for si in 2:
+		if tops[si] < 0.0:
+			tops[si] = tops[1 - si]
+			thick[si] = thick[1 - si]
+			rise[si] = rise[1 - si]
+	var apex := maxf(tops[0] + rise[0] * 0.5, tops[1] + rise[1] * 0.5)
+	for si in 2:
+		var edge_bot := tops[si] - thick[si]
+		var apex_bot := apex - thick[si]
+		var a0 := 0.0 if si == 0 else 0.5
+		var a1 := a0 + 0.5
+		# Bottom at the start of the half (a0), and the rise across it.
+		var y0 := edge_bot if si == 0 else apex_bot
+		var dy := (apex_bot - edge_bot) if si == 0 else (edge_bot - apex_bot)
+		if along_x:
+			out.append_array([0.0, y0, a0, 1.0, y0 + thick[si], a1, 0.0, dy])
+		else:
+			out.append_array([a0, y0, 0.0, a1, y0 + thick[si], 1.0, dy, 0.0])
+	return out
+
+
 ## Faces of a shape block's quads (roof corners and hips): a slab over a
 ## footprint whose surface is raised by a height at each corner, split into
 ## two flat triangles along its diagonal (ring corners 0 and 2). The top and
@@ -477,6 +568,7 @@ static func build(snap: Dictionary) -> Dictionary:
 	# Texture layer table (BlockTextures.mesh_table). Without one every face
 	# keeps its flat colour.
 	var piece: PackedInt32Array = snap.get("piece", PackedInt32Array())
+	var roof_kind: PackedByteArray = snap.get("roof_kind", PackedByteArray())
 	var pieces := PackedInt32Array()   # x, y, z, state of each piece drawn from a model
 	var tex: PackedInt32Array = snap.get("tex", PackedInt32Array())
 	if tex.size() < op.size() * BlockTextures.STRIDE:
@@ -519,7 +611,13 @@ static func build(snap: Dictionary) -> Dictionary:
 				var bpos := Vector3(x - 1, y - 1, z - 1)
 				if m < piece.size() and piece[m] != 0:
 					if piece[m] > 0:
-						pieces.append_array([x - 1, y - 1, z - 1, m])
+						# Its neighbours (+x, -x, +z, -z) and what is over its top
+						# go with it, for the joins PieceModels draws (BuildingJoins).
+						var top := p + P2
+						if pad[top] < piece.size() and piece[pad[top]] < 0:
+							top += P2   # over a door's upper half
+						pieces.append_array([x - 1, y - 1, z - 1, m, pad[p + 1], pad[p - 1], pad[p + P], pad[p - P],
+							pad[top] if top < pad.size() else AIR])
 					continue
 				if halfp[p] == 1:
 					_half_faces(ov, on, oc, ou, oi, corners, normals, pad, coff, cells, op, off, tdx, tdy, tdz, p, bpos,
@@ -565,6 +663,12 @@ static func build(snap: Dictionary) -> Dictionary:
 					_slope_faces(ov, on, oc, ou, oi, corners, normals, m, bpos, slopes, slope_first[m], slope_count[m],
 						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z))
 					continue
+				if shp[m] > 0 and m < roof_kind.size() and (roof_kind[m] == 1 or roof_kind[m] == 2):
+					# A ridge cap below the roof edges beside it: close the ridge.
+					var saddle := _ridge_saddle(pad, p, m, roof_kind, boxes, box_first, box_count, slopes, slope_first, slope_count)
+					if not saddle.is_empty():
+						_slope_faces(ov, on, oc, ou, oi, corners, normals, m, bpos, saddle, 0, saddle.size() / 8,
+							colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z))
 				if shp[m] > 0:
 					_shape_faces(ov, on, oc, ou, oi, corners, normals, pad, op, off, p, m, bpos, boxes, box_first[m], box_count[m],
 						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z))

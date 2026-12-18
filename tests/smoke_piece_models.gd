@@ -23,7 +23,7 @@ static func run(t) -> void:
 	var res := ChunkMesher.build(w.snapshot_for_mesh(cc))
 	var pieces: PackedInt32Array = res.get("pieces", PackedInt32Array())
 	var found := []
-	for i in range(0, pieces.size(), 4):
+	for i in range(0, pieces.size(), PieceModels.STRIDE):
 		found.append(pieces[i + 3])
 	t.check(found.size() == 3 and wall in found and lower in found and chim in found and not (upper in found) and not (post in found),
 		"the mesher lists the wall, the door (once) and the chimney as models, and leaves the post a shape (%s)" % str(found))

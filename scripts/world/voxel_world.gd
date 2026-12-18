@@ -1184,6 +1184,7 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	snap["half_base"] = t["half_base"]
 	snap["half_top"] = t["half_top"]
 	snap["piece"] = t["piece"]
+	snap["roof_kind"] = t["roof_kind"]
 	snap["box_first"] = t["box_first"]
 	snap["box_count"] = t["box_count"]
 	snap["boxes"] = t["boxes"]
