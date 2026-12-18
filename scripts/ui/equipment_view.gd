@@ -131,6 +131,12 @@ func refresh(inv: Dictionary, body := "male", totals := "") -> void:
 	_turntable.add_child(_model)
 
 
+## The model in the Tab view looks as wet as you are (WetLook), 0-1.
+func set_wet(wet: float) -> void:
+	if _model != null:
+		WetLook.apply(_model, wet)
+
+
 ## The clothing totals line: warmth from clothing, the comfort temperature
 ## it leaves you needing, and mobility. worn: Inventory.worn_stacks.
 static func totals_text(v: Dictionary, worn: Array) -> String:

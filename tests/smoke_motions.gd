@@ -39,8 +39,8 @@ static func run(t) -> void:
 			all_move = false
 	t.check(all_rest, "every motion starts and ends at rest (first person)")
 	t.check(all_move, "every motion moves the held tool and the body at its impact")
-	t.check(is_equal_approx(ActionMotions.duration("chop", 5.0), 1.4) and is_equal_approx(ActionMotions.duration("chop", 0.1), 0.35)
-		and is_equal_approx(ActionMotions.duration("chop", 0.8), 0.8), "a motion stretches to the action's time within its limits")
+	t.check(is_equal_approx(ActionMotions.duration("strike", 5.0), 1.0) and is_equal_approx(ActionMotions.duration("strike", 0.1), 0.3)
+		and is_equal_approx(ActionMotions.duration("strike", 0.5), 0.5), "a motion stretches to the action's time within its limits")
 	# Third person: posing turns the joints and returns them to rest.
 	var model := PlayerModel.build({})
 	var sh: Node3D = model.get_node("hips/torso/shoulder_r")
@@ -85,7 +85,9 @@ static func _hands(t) -> void:
 	t.check(FpHands.layout("hands")["right"] != FpHands.layout("stone_knife")["right"], "an empty hand sits lower than a fist round a grip")
 	var holder := Node3D.new()
 	var built := FpHands.build(holder, "digging_stick_basic", PlayerModel.SKIN, PlayerModel.material)
-	t.check(built.get_child_count() == 6, "two fists with thumbs and two forearms are built (%d parts)" % built.get_child_count())
+	var hl := built.get_node_or_null("hand_l")
+	t.check(built.get_child_count() == 5 and hl != null and hl.get_child_count() == 2,
+		"two fists with thumbs (the left in its own node) and two forearms are built (%d parts)" % built.get_child_count())
 	holder.free()
 	t.check(FpHands.look_of({"worn": []}) == PlayerModel.SKIN, "bare hands are skin")
 	var worn := []
@@ -131,7 +133,7 @@ static func _rig(t) -> void:
 	var knee: Node3D = model.get_node("hips/hip_l/knee_l")
 	var sh: Node3D = model.get_node("hips/torso/shoulder_r")
 	t.check(rad_to_deg(knee.rotation.x - float((knee.get_meta("rest_rot") as Vector3).x)) > 80.0
-		and rad_to_deg(sh.rotation.x - float((sh.get_meta("rest_rot") as Vector3).x)) < -40.0,
+		and rad_to_deg(sh.quaternion.angle_to(Quaternion.from_euler(sh.get_meta("rest_rot")))) > 20.0,
 		"a crouched player knapping keeps the legs bent while the arm strikes")
 	model.free()
 	# A co-op player who knaps at a workpiece crouches on the other screen.

@@ -13,6 +13,12 @@ extends RefCounted
 ## from their rest rotation, and "hips_pos" moves the hips (metres) for
 ## kneeling and crouching. "held" turns the tool in the hand (the holder
 ## RemotePlayers puts under elbow_r).
+##
+## Baked motions (data/motion_pack.json, "baked": true; Block's motion pack,
+## retargeted by tools/animation/bake_motion_pack.gd) replace the hand-made
+## motion of the same name. Their keys are dense and play linearly: rotations
+## are quaternions from the joint's rest (slerped), the first-person key is
+## {"pos": metres, "rot": quaternion} for the tool's pivot.
 
 const JOINTS := ["held", "hips", "torso", "neck", "shoulder_l", "shoulder_r", "elbow_l", "elbow_r", "hip_l", "hip_r", "knee_l", "knee_r"]
 const KINDS := ["swing", "scoop", "place", "throw", "shoot", "eat", "drink", "map", "gather"]
@@ -79,7 +85,7 @@ static func _ease(a: float) -> float:
 
 ## The two keys around t in a key list (rest at 0 and 1) and the eased blend:
 ## [key_a or null, key_b or null, blend].
-static func _bracket(keys: Array, t: float) -> Array:
+static func _bracket(keys: Array, t: float, eased := true) -> Array:
 	t = clampf(t, 0.0, 1.0)
 	var prev_t := 0.0
 	var prev = null
@@ -87,11 +93,26 @@ static func _bracket(keys: Array, t: float) -> Array:
 		var kt: float = float(k[0])
 		if t <= kt:
 			var span := maxf(0.0001, kt - prev_t)
-			return [prev, k, _ease((t - prev_t) / span)]
+			var a := (t - prev_t) / span
+			return [prev, k, _ease(a) if eased else a]
 		prev_t = kt
 		prev = k
 	var tail := maxf(0.0001, 1.0 - prev_t)
-	return [prev, null, _ease((t - prev_t) / tail)]
+	var a2 := (t - prev_t) / tail
+	return [prev, null, _ease(a2) if eased else a2]
+
+
+static func _q(a) -> Quaternion:
+	if a == null:
+		return Quaternion.IDENTITY
+	var arr: Array = a
+	return Quaternion(float(arr[0]), float(arr[1]), float(arr[2]), float(arr[3])).normalized()
+
+
+## Whether a motion is baked from the motion pack (quaternion keys, linear).
+static func is_baked(motion: String) -> bool:
+	var m: Dictionary = (_data().get("motions", {}) as Dictionary).get(motion, {})
+	return bool(m.get("baked", false))
 
 
 static func _v(a) -> Vector3:
@@ -104,6 +125,14 @@ static func _v(a) -> Vector3:
 ## First-person offset of the held tool at t: [position (m), rotation (deg)].
 static func fp_sample(motion: String, t: float) -> Array:
 	var m: Dictionary = (_data().get("motions", {}) as Dictionary).get(motion, {})
+	if bool(m.get("baked", false)):
+		var bb := _bracket(m.get("fp", []), t, false)
+		var ka: Dictionary = {} if bb[0] == null else bb[0][1]
+		var kb: Dictionary = {} if bb[1] == null else bb[1][1]
+		var pos := _v(ka.get("pos")).lerp(_v(kb.get("pos")), bb[2])
+		var rot := _q(ka.get("rot")).slerp(_q(kb.get("rot")), bb[2])
+		var e := rot.get_euler() * (180.0 / PI)
+		return [pos, e]
 	var b := _bracket(m.get("fp", []), t)
 	var pa := Vector3.ZERO if b[0] == null else _v(b[0][1])
 	var ra := Vector3.ZERO if b[0] == null else _v(b[0][2])
@@ -113,11 +142,33 @@ static func fp_sample(motion: String, t: float) -> Array:
 	return [pa.lerp(pb, w), ra.lerp(rb, w)]
 
 
-## Third-person joint offsets at t: joint -> degrees (and "hips_pos" -> m).
-## Joints missing from a key are at rest in it.
+## Where a baked motion's forearms reach at t: the pack's shoulders, under
+## ActionFeedback's tool root (not the pivot): {"arm_r", "arm_l"} -> Vector3,
+## and "hand_l", where the left fist goes (two-handed tools),
+## {} for a hand-made motion (FpHands.aim).
+static func fp_arms(motion: String, t: float) -> Dictionary:
+	var m: Dictionary = (_data().get("motions", {}) as Dictionary).get(motion, {})
+	if not bool(m.get("baked", false)):
+		return {}
+	var bb := _bracket(m.get("fp", []), t, false)
+	var ka: Dictionary = {} if bb[0] == null else bb[0][1]
+	var kb: Dictionary = {} if bb[1] == null else bb[1][1]
+	var out := {}
+	for side in ["arm_r", "arm_l", "hand_l"]:
+		if ka.has(side) and kb.has(side):
+			out[side] = _v(ka[side]).lerp(_v(kb[side]), bb[2])
+		elif ka.has(side) or kb.has(side):
+			out[side] = _v(ka.get(side, kb.get(side)))
+	return out
+
+
+## Third-person joint offsets at t: joint -> degrees (and "hips_pos" -> m);
+## for a baked motion joint -> Quaternion from the joint's rest. Joints
+## missing from a key are at rest in it.
 static func tp_sample(motion: String, t: float) -> Dictionary:
 	var m: Dictionary = (_data().get("motions", {}) as Dictionary).get(motion, {})
-	var b := _bracket(m.get("tp", []), t)
+	var baked := bool(m.get("baked", false))
+	var b := _bracket(m.get("tp", []), t, not baked)
 	var ja: Dictionary = {} if b[0] == null else b[0][1]
 	var jb: Dictionary = {} if b[1] == null else b[1][1]
 	var w: float = b[2]
@@ -125,7 +176,10 @@ static func tp_sample(motion: String, t: float) -> Dictionary:
 	for j in ja.keys() + jb.keys():
 		if out.has(j):
 			continue
-		out[j] = _v(ja.get(j)).lerp(_v(jb.get(j)), w)
+		if baked and j != "hips_pos":
+			out[j] = _q(ja.get(j)).slerp(_q(jb.get(j)), w)
+		else:
+			out[j] = _v(ja.get(j)).lerp(_v(jb.get(j)), w)
 	return out
 
 
@@ -149,8 +203,11 @@ static func pose(model: Node3D, motion: String, t: float, base: Dictionary = {})
 			n.set_meta("rest_rot", n.rotation)
 			n.set_meta("rest_pos", n.position)
 		var rest_r: Vector3 = n.get_meta("rest_rot")
-		var off: Vector3 = offs.get(j, Vector3.ZERO)
-		n.rotation = rest_r + off * (PI / 180.0)
+		var off = offs.get(j, Vector3.ZERO)
+		if off is Quaternion:
+			n.quaternion = Quaternion.from_euler(rest_r) * (off as Quaternion)
+		else:
+			n.rotation = rest_r + (off as Vector3) * (PI / 180.0)
 		if j == "hips":
 			var rest_p: Vector3 = n.get_meta("rest_pos")
 			n.position = rest_p + (offs.get("hips_pos", Vector3.ZERO) as Vector3)
@@ -181,6 +238,17 @@ static func validate(mo: Dictionary, errors: Array[String]) -> void:
 				if kt <= last or kt >= 1.0:
 					errors.append("motions.json: %s %s keys must have t rising between 0 and 1" % [name, view])
 				last = kt
+				if bool(m.get("baked", false)):
+					if k.size() != 2 or not (k[1] is Dictionary):
+						errors.append("motions.json: baked %s %s key needs [t, {...}]" % [name, view])
+						continue
+					for j in (k[1] as Dictionary):
+						var size := 3 if j in ["pos", "hips_pos", "arm_r", "arm_l", "hand_l"] else 4
+						if (view == "fp" and not j in ["pos", "rot", "arm_r", "arm_l", "hand_l"]) or (view == "tp" and not j in JOINTS and j != "hips_pos"):
+							errors.append("motions.json: baked %s %s names unknown key '%s'" % [name, view, j])
+						elif ((k[1] as Dictionary)[j] as Array).size() != size:
+							errors.append("motions.json: baked %s %s '%s' needs %d numbers" % [name, view, j, size])
+					continue
 				if view == "fp" and (k.size() != 3 or (k[1] as Array).size() != 3 or (k[2] as Array).size() != 3):
 					errors.append("motions.json: %s fp key needs [t, [x,y,z], [x,y,z]]" % name)
 				if view == "tp":

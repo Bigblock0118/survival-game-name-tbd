@@ -71,14 +71,63 @@ static func build(parent: Node3D, item_id: String, look: Array, mat: Callable) -
 	var wrist_off := _v(c.get("wrist"), Vector3(0.012, -0.055, 0.05)) - _v(c.get("at"), Vector3.ZERO)
 	var elbow := _v(c.get("elbow"), Vector3(0.13, -0.34, 0.42))
 	_fist(root, right, fist, tilt, m)
-	PlayerModel._strap(root, right + wrist_off, elbow, w, w, m)
+	_arm(root, "arm_r", right + wrist_off, elbow, w, m)
 	if lay["left"] != null:
 		var left: Vector3 = lay["left"]
-		_fist(root, left, fist, tilt, m)
-		PlayerModel._strap(root, left + Vector3(-wrist_off.x, wrist_off.y, wrist_off.z), lay["left_elbow"], w, w, m)
+		# The left fist sits in its own node, so a baked motion can move it off
+		# the shaft to where the motion pack puts the left hand.
+		var hl := Node3D.new()
+		hl.name = "hand_l"
+		hl.position = left
+		hl.set_meta("rest", left)
+		root.add_child(hl)
+		_fist(hl, Vector3.ZERO, fist, tilt, m)
+		var lw := Vector3(-wrist_off.x, wrist_off.y, wrist_off.z)
+		_arm(root, "arm_l", left + lw, lay["left_elbow"], w, m)
+		(root.get_node("arm_l") as Node3D).set_meta("wrist_off", lw)
+		for mi in hl.get_children():
+			(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for mi in root.get_children():
-		(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if mi is GeometryInstance3D:
+			(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return root
+
+
+## A forearm from the wrist to the elbow, named so a baked motion can turn it
+## (aim) about the wrist; it keeps its rest direction and length as meta.
+static func _arm(parent: Node3D, n: String, wrist: Vector3, elbow: Vector3, w: float, m: Material) -> void:
+	var mi := PlayerModel._strap(parent, wrist, elbow, w, w, m)
+	mi.name = n
+	mi.set_meta("wrist", wrist)
+	mi.set_meta("len", wrist.distance_to(elbow))
+	mi.set_meta("rest_dir", (elbow - wrist).normalized())
+
+
+## Stretch a forearm ("r" or "l") of the hands built by build() from its
+## wrist to `to` (a point in the tool pivot's space: where the motion pack
+## puts that shoulder, ActionMotions.fp_arms); null puts it back at rest.
+## hand (left only) moves the left fist there first; null keeps it on the shaft.
+static func aim(hands: Node3D, side: String, to, hand = null) -> void:
+	if hands == null:
+		return
+	var mi := hands.get_node_or_null("arm_" + side) as MeshInstance3D
+	if mi == null:
+		return
+	var a: Vector3 = mi.get_meta("wrist")
+	var hl := hands.get_node_or_null("hand_l") as Node3D
+	if side == "l" and hl != null:
+		hl.position = hl.get_meta("rest") if hand == null or to == null else hand as Vector3
+		a = hl.position + (mi.get_meta("wrist_off") as Vector3)
+	var rest_len := float(mi.get_meta("len"))
+	var y: Vector3 = mi.get_meta("rest_dir")
+	var length := rest_len
+	if to != null and ((to as Vector3) - a).length() > 0.05:
+		y = ((to as Vector3) - a).normalized()
+		length = ((to as Vector3) - a).length()
+	var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
+	if x.dot(Vector3.RIGHT) < 0.0:
+		x = -x
+	mi.transform = Transform3D(Basis(x, y * (length / rest_len), x.cross(y)), a + y * length * 0.5)
 
 
 ## A fist: a box leaning with the shaft, and a thumb wrapped over the grip.
