@@ -12,9 +12,6 @@ extends RefCounted
 ## `lat` arguments are degrees north of the start band (Climate.latitude_at);
 ## 0 is today's temperate climate.
 
-## The sun's declination at midsummer (degrees): the sky's sun path.
-const SUN_DECL_MAX_DEG := 23.44
-
 
 static func cfg() -> Dictionary:
 	return GameData.climate("calendar")
@@ -128,17 +125,6 @@ static func daylight(hours: float, lat := 0.0) -> float:
 	if h <= rise or h >= rise + len_h:
 		return 0.0
 	return clampf(sin((h - rise) / len_h * PI), 0.0, 1.0)
-
-
-## The sky's latitude (degrees, for SkyLight's sun path) at a game latitude
-## (degrees north of the start band): the one whose midsummer day is as long
-## as this calendar's there, so the sun seen in the sky rises and sets when
-## the game says it does. About 51 at the start band, 62 at the north limit.
-static func sky_latitude_deg(lat := 0.0) -> float:
-	var c := cfg()
-	var longest := clampf(float(c["longest_day_h"]) + float(c["day_h_per_lat_deg"]) * lat, 12.05, 23.95)
-	var half := longest / 24.0 * PI   # the sun's hour angle at sunset, radians
-	return rad_to_deg(atan(-cos(half) / tan(deg_to_rad(SUN_DECL_MAX_DEG))))
 
 
 ## Is the sun up?

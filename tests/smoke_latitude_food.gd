@@ -1,14 +1,14 @@
 extends RefCounted
 ## Smoke checks for latitude in food keeping and the sky (seasons and
 ## weather follow-up, asked for by Block 2026-12-18): spoilage, storage,
-## cellars, drying racks, carcasses and the sun's path use the latitude
-## where they are (Climate.latitude_at) instead of the start band's. Kept in
+## cellars, drying racks and carcasses use the air where they are
+## (Climate.latitude_at) instead of the start band's. Kept in
 ## its own file; run from smoke_test.gd with `t` = the smoke test. Turns
 ## seasons on and puts the fixed climate back at the end.
 
 
 static func run(t) -> void:
-	print("-- latitude: food keeping and the sky")
+	print("-- latitude: food keeping")
 	var a: GameAuthority = t.authority
 	var w: VoxelWorld = a.world
 	Climate.set_fixed(false)
@@ -62,21 +62,5 @@ static func run(t) -> void:
 		"in winter the sun is up later far north, so a rack there gets no sun yet when it already shines at the start")
 	t.check(Calendar.day_length_h(mid_summer, lat_n) > Calendar.day_length_h(mid_summer) + 1.5,
 		"Surroundings' sunrise and sunset follow the latitude (longer summer days north)")
-
-	# --- the sky's latitude matches the calendar's days -----------------------------------
-	var sl0 := Calendar.sky_latitude_deg(0.0)
-	var sln := Calendar.sky_latitude_deg(lat_n)
-	t.check(sl0 > 45.0 and sl0 < 56.0 and sln > sl0 + 5.0 and sln < 70.0 and Calendar.sky_latitude_deg(-25.0) > 10.0,
-		"the sky's latitude moves north with the player (%.0f at the start, %.0f at %.0f degrees north)" % [sl0, sln, lat_n])
-	var worst := 0.0
-	for lat in [0.0, lat_n, lat_s]:
-		var sky_lat := Calendar.sky_latitude_deg(lat)
-		var decl := Calendar.SUN_DECL_MAX_DEG * Calendar.light_phase(Climate.season_hours(mid_summer))
-		var rise := fposmod(Calendar.sunrise_h(mid_summer, lat), 24.0)
-		worst = maxf(worst, absf(SkyLight.elevation_deg(SkyLight.sun_dir(rise, decl, sky_lat))))
-	t.check(worst < 2.0, "the sun seen in the sky rises when the calendar says it does, at every latitude (worst %.1f degrees off)" % worst)
-	var noon_s := SkyLight.elevation_deg(SkyLight.state(12.5, 1.0, 0.0, 0.0, sl0)["sun_dir"])
-	var noon_n := SkyLight.elevation_deg(SkyLight.state(12.5, 1.0, 0.0, 0.0, sln)["sun_dir"])
-	t.check(noon_n < noon_s - 5.0, "the noon sun stands lower far north")
 
 	Climate.set_fixed(true)
