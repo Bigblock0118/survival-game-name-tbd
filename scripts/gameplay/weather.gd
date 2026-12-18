@@ -287,7 +287,7 @@ static func rain_shed(worn: Variant) -> float:
 	for st in worn:
 		if st == null:
 			continue
-		var cl: Dictionary = GameData.item(str(st.get("item", ""))).get("clothing", {})
+		var cl: Dictionary = Clothing.numbers(st)   # wool cloth sheds more (question 332)
 		best = maxf(best, float(cl.get("rain_shed", 0.0)))
 		if bool(st.get("treated", false)):
 			# Oiled leather (Block, question 204) sheds more than treated fur.

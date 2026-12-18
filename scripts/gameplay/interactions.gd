@@ -38,6 +38,9 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 				"rack":
 					return DryingRacks.interact(a, pid, int(target["id"]), e)
 				"storage":
+					var web := Looms.interact(a, int(target["id"]))
+					if not web.is_empty():
+						return web   # the cloth on a loom
 					return Storage.open(a, pid, int(target["id"]), e)
 				"mortar":
 					return Mortars.interact(a, pid, int(target["id"]), e)

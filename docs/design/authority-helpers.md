@@ -41,9 +41,11 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Lightning`
 - `Lights`
 - `Liquids`
+- `Looms`
 - `Maps`
 - `Mining`
 - `Mortars`
+- `Ownership`
 - `Panning`
 - `PlaceUses`
 - `PlantSpread`
@@ -64,6 +66,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Smudge`
 - `Souring`
 - `Sparks`
+- `Spinning`
 - `Spoilage`
 - `Storage` (which took over `FoodStores`)
 - `Surroundings`

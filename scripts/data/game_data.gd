@@ -1379,16 +1379,16 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 	var acc: Dictionary = d.get("container", {}).get("accepts", {})
 	if not acc.is_empty():   # racks (Storage.accepts): which categories (and items) go in, and why not
 		var cats: Array = acc.get("categories", [])
-		if cats.is_empty() or str(acc.get("say", "")) == "":
-			_err.call(w, "container accepts needs categories and a 'say' line")
+		if (cats.is_empty() and (acc.get("items", []) as Array).is_empty()) or str(acc.get("say", "")) == "":
+			_err.call(w, "container accepts needs categories or items and a 'say' line")
 		for c in cats:
 			if not CATEGORIES.has(str(c)):
 				_err.call(w, "container accepts unknown category '%s'" % c)
 		for it in acc.get("items", []):
 			if not (db["items"] as Dictionary).has(str(it)):
 				_err.call(w, "container accepts unknown item '%s'" % it)
-	if d.get("container", {}).has("rack") and not (str(d["container"]["rack"]) in ["clothes", "tools"]):
-		_err.call(w, "container rack must be 'clothes' or 'tools'")
+	if d.get("container", {}).has("rack") and not (str(d["container"]["rack"]) in ["clothes", "tools", "loom"]):
+		_err.call(w, "container rack must be 'clothes', 'tools' or 'loom'")
 	if d.get("category", "") == "food":
 		var fd: Dictionary = d.get("food", {})
 		if fd.is_empty() or float(fd.get("kcal", -1.0)) < 0.0 or float(fd.get("bulk", 0.0)) <= 0.0:

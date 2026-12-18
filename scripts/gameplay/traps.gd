@@ -107,7 +107,7 @@ static func set_trap(a: GameAuthority, pid: int, addr: String, target: Dictionar
 			break
 	var trap := Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
-	var id := a.entities.add({"type": "trap", "kind": kind, "pos": pos, "stack": trap, "kept": kept,
+	var id := a.entities.add({"type": "trap", "kind": kind, "pos": pos, "stack": trap, "kept": kept, "by": pid,
 		"rolled_h": a.clock.hours, "catch": "", "caught_h": -1.0}, true)
 	var how := "  It may catch something within a few game hours; check it with E."
 	if used != "":
@@ -378,6 +378,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		e["catch"] = ""
 		e["rolled_h"] = a.clock.hours
 		a.entities.changed(id)
+		Ownership.tell_owner(a, e, pid, "took the live %s out of your %s." % [ItemDefs.item_name(got["item"]).to_lower(), nm])
 		a.feedback.emit(pid, "The %s holds a %s, alive. Let it out in a pen (right-click the ground inside it).  It's set again." % [nm, ItemDefs.item_name(got["item"]).to_lower()])
 		return {"ok": true, "action": "take_live", "species": lsp, "item": got["item"]}
 	if str(e["catch"]) != "":
@@ -410,12 +411,14 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 			msg += "  It's set again."
 			a.entities.changed(id)
 		a.feedback.emit(pid, msg)
+		Ownership.tell_owner(a, e, pid, "emptied your %s: %s." % [nm, Animals.name_of({"species": sp}).to_lower() if n == 1 else "%d %s" % [n, Animals.name_of({"species": sp}).to_lower()]])
 		return res
 	var worn := Ice.trap_wear(e)
 	if not _give_back(a, pid, e, true):
 		return a._fail(pid, a._room_for(pid, e["kind"]))
 	a.entities.remove(id)
 	a.feedback.emit(pid, "You take up the %s.%s" % [nm, "  The ice has worn it." if worn > 0.0 else ""])
+	Ownership.tell_owner(a, e, pid, "took up your %s and kept it." % nm)
 	return {"ok": true, "action": "take_trap"}
 
 

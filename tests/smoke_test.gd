@@ -10,7 +10,8 @@ const SEED := 20261215
 ## CI runs one job per shard (.github/workflows/smoke-test.yml): keep its
 ## matrix in step with SHARD_STARTS.size() + 1. Balance them by the
 ## "[step ...]" times a run prints.
-const SHARD_STARTS: Array[String] = ["test_m4_embers", "test_m41_last_bits", "test_answered_trails"]
+## Rebalanced 2026-12-18 (asked for by Block): about equal step time each.
+const SHARD_STARTS: Array[String] = ["test_mover", "smoke_water_power", "smoke_m5_mullein"]
 
 var fails: Array[String] = []
 var passes := 0
@@ -314,6 +315,7 @@ func _steps() -> Array:
 		["smoke_pottery", func() -> void: load("res://tests/smoke_pottery.gd").run(self, _find_flat_site(260, 160))],
 		["smoke_pottery_answers", func() -> void: load("res://tests/smoke_pottery_answers.gd").run(self, _find_flat_site(280, 200))],
 		["smoke_crucible", func() -> void: load("res://tests/smoke_crucible.gd").run(self, _find_flat_site(290, 220))],
+		["smoke_spinning", func() -> void: load("res://tests/smoke_spinning.gd").run(self, _find_flat_site(240, 260))],
 		["smoke_copper_charcoal", func() -> void: load("res://tests/smoke_copper_charcoal.gd").run(self, _find_flat_site(300, 120))],
 		["smoke_mining", func() -> void: load("res://tests/smoke_mining.gd").run(self, _find_flat_site(320, 140))],
 		["smoke_cold_work", func() -> void: load("res://tests/smoke_cold_work.gd").run(self, _find_flat_site(330, 150))],
