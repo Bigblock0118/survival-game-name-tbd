@@ -166,8 +166,8 @@ func _start_world() -> void:
 
 ## The first-day tips (Options → Gameplay → Tips at the start).
 func _start_tips() -> void:
-	hud.tip("Look for fallen sticks under the trees, stones along the stream and chert nodules on the limestone hill to the east. G → \"Your first day\" walks you through the first tools.", 14.0)
-	hud.tip("Right-click a stick or nodule onto a rock, stump or the ground, then press E on it to choose what to make. F6 opens the debug menu (test kit, items, time).", 16.0)
+	hud.tip("Look for fallen sticks under the trees, stones along the stream and chert stones on the limestone hill to the east. G → \"Your first day\" walks you through the first tools.", 14.0)
+	hud.tip("Right-click a stick or chert stone onto a rock, stump or the ground, then press E on it to choose what to make. F6 opens the debug menu (test kit, items, time).", 16.0)
 	hud.tip("Nights are near freezing. Watch your body heat, water, food and rest (top left). Drink at the stream with E; Z sleeps.", 18.0)
 
 
