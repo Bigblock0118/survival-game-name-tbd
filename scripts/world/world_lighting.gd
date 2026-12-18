@@ -26,6 +26,7 @@ var overcast := 0.0
 var declination := NAN
 ## Graphics "Night brightness" as a multiplier (1 = as tuned).
 var night_mult := 1.0
+var flash := 0.0           # lightning light 0-1 (WeatherView.flash, set by main)
 var last := {}
 var _view_m := 160.0
 var _mist_y := NAN
@@ -95,7 +96,8 @@ func update(total_hours: float, eye_pos: Vector3, delta: float, shelter := "none
 	# Moonlight shadows are softer and fainter.
 	sun.shadow_opacity = 0.6 if bool(s["light_is_moon"]) else 1.0
 	env.ambient_light_color = s["ambient"]
-	env.ambient_light_energy = float(s["ambient_energy"])
+	env.ambient_light_energy = float(s["ambient_energy"]) + flash * 1.6
+	env.background_energy_multiplier = 1.0 + flash * 2.5
 	env.fog_light_color = s["fog"]
 	env.fog_light_energy = float(s["fog_energy"])
 	# Morning mist: height fog that settles a little below the eye and

@@ -399,6 +399,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 				f["done_h"] = float(f["done_h"]) + dt
 				if float(f["done_h"]) * 60.0 >= Boiling.boil_minutes(f["item"]):
 					f["boiled"] = true
+					FoodLiquids.on_boiled(st, str(f["item"]))   # broth (Block, question 254)
 					f["item"] = GameData.item(f["item"])["boils_into"]
 					Spoilage.on_cooked(f, true)
 					texts.append("The %s in the tub is boiled: press E on it." % ItemDefs.item_name(f["item"]).to_lower())

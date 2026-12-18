@@ -35,6 +35,9 @@ const LIGHTING_PATH := "res://data/lighting.json"
 const DISCOVERY_PATH := "res://data/discovery.json"
 const CLIMATE_PATH := "res://data/climate.json"
 const MOTIONS_PATH := "res://data/motions.json"
+## Block's motion pack baked onto the game's rigs (tools/animation/bake_motion_pack.gd);
+## its motions replace motions.json's of the same name.
+const MOTION_PACK_PATH := "res://data/motion_pack.json"
 const METAL_PATH := "res://data/metal.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste", "clothing", "ammo"]
@@ -79,6 +82,10 @@ static func reload_data() -> bool:
 	var dc := _read(DISCOVERY_PATH, errors)
 	var cl := _read(CLIMATE_PATH, errors)
 	var mo := _read(MOTIONS_PATH, errors)
+	var mpack := _read(MOTION_PACK_PATH, errors)
+	var mo_m: Dictionary = mo.get("motions", {})
+	for k in (mpack.get("motions", {}) as Dictionary):
+		mo_m[k] = mpack["motions"][k]
 	var mt := _read(METAL_PATH, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
@@ -1019,7 +1026,7 @@ static func _validate_maps(db: Dictionary, errors: Array[String]) -> void:
 static func _validate_sound(db: Dictionary, errors: Array[String]) -> void:
 	var sd: Dictionary = db["sound"]
 	var files: Array = []
-	for sec in ["wind", "water", "birds", "owls", "fire", "rain"]:
+	for sec in ["wind", "water", "birds", "owls", "fire", "rain", "thunder", "leaves"]:
 		if not sd.has(sec):
 			errors.append("sound.json: missing section '%s'" % sec)
 			continue
@@ -1037,6 +1044,18 @@ static func _validate_sound(db: Dictionary, errors: Array[String]) -> void:
 		var v := float(w.get("structure", {}).get(cls, -1.0))
 		if v < 0.0 or v > 1.0:
 			errors.append("sound.json wind: structure share for '%s' must be 0 to 1" % cls)
+	var rn: Dictionary = sd.get("rain", {})
+	if float(rn.get("heavy_full", 0.0)) <= float(rn.get("heavy_from", 0.0)):
+		errors.append("sound.json rain: heavy_full must be above heavy_from")
+	for cls in ["none", "covered", "partial", "shelter", "solid_shelter"]:
+		var v := float(rn.get("roof", {}).get(cls, -1.0))
+		if v < 0.0 or v > 1.0:
+			errors.append("sound.json rain: roof share for '%s' must be 0 to 1" % cls)
+	var th: Dictionary = sd.get("thunder", {})
+	if float(th.get("speed_ms", 0.0)) <= 0.0 or float(th.get("near_m", 0.0)) <= 0.0:
+		errors.append("sound.json thunder: speed_ms and near_m must be above 0")
+	if float(sd.get("leaves", {}).get("full_ms", 0.0)) <= 0.0:
+		errors.append("sound.json leaves: full_ms must be above 0")
 	var wt: Dictionary = sd.get("water", {})
 	if float(wt.get("far_m", 0.0)) <= float(wt.get("near_m", 0.0)):
 		errors.append("sound.json water: far_m must be above near_m")
@@ -1464,6 +1483,11 @@ const CLIMATE_KEYS := {
 	"plants": ["growth", "months"],
 	"shelter": ["even_share", "bonus_full_below_c", "bonus_none_above_c"],
 	"regions": ["bands"],
+	"wind": ["calm_ms", "max_ms", "curve", "prevailing_from_deg", "veer_deg", "veer_period_h", "gust_period_h", "gust_share", "storm_gust",
+		"ref_height_m", "roughness_m", "height_mult_max", "air_density", "windmill", "drift_rad_per_ms", "dry_per_ms", "dry_max_add",
+		"fire_per_ms", "fire_max_add", "walk", "names"],
+	"storms": ["min_precip", "min_air_c", "strike_chance", "near_m", "far_m"],
+	"debug_weather": ["order", "presets"],
 	"winter": ["snow_cm_per_h", "melt_cm_per_deg_h", "rain_melt_cm_per_h", "max_cm", "show_cm", "walk_cut_per_cm", "walk_cut_max", "water_cool_per_h", "water_start_c", "freeze_k", "thaw_cm_per_deg_h", "open_mps", "walk_cm", "frozen_ground_cm", "trap_wear_per_frozen_h", "trap_wear_max"],
 }
 const SEASON_IDS := ["spring", "summer", "autumn", "winter"]
@@ -1500,6 +1524,21 @@ static func _validate_climate(db: Dictionary, errors: Array[String]) -> void:
 		for st in ms:
 			if (ms[st] as Array).size() != 2:
 				errors.append("plants.json %s months: '%s' must be [first month, last month]" % [sid, st])
+	var wc: Dictionary = cl["wind"]
+	if float(wc["max_ms"]) <= float(wc["calm_ms"]) or float(wc["gust_period_h"]) <= 0.0 or float(wc["veer_period_h"]) <= 0.0:
+		errors.append("climate.json wind: max_ms must exceed calm_ms and periods must be positive")
+	for k in ["cut_in_ms", "rated_ms", "furl_ms", "power_coef"]:
+		if not (wc["windmill"] as Dictionary).has(k):
+			errors.append("climate.json wind windmill: missing '%s'" % k)
+	for k in ["from_ms", "per_ms", "max_change"]:
+		if not (wc["walk"] as Dictionary).has(k):
+			errors.append("climate.json wind walk: missing '%s'" % k)
+	var last_n := -INF
+	for n in wc["names"]:
+		if not (n is Array and (n as Array).size() == 2) or float(n[0]) <= last_n:
+			errors.append("climate.json wind names: [speed, name] pairs rising in speed")
+			break
+		last_n = float(n[0])
 	var last_min := -INF
 	for b in cl["regions"]["bands"]:
 		if not (b is Dictionary and (b as Dictionary).has("min_deg") and (b as Dictionary).has("name")):
@@ -1508,6 +1547,14 @@ static func _validate_climate(db: Dictionary, errors: Array[String]) -> void:
 			errors.append("climate.json regions: bands must rise in min_deg")
 		else:
 			last_min = float(b["min_deg"])
+	var dw: Dictionary = cl["debug_weather"]["presets"]
+	for k in cl["debug_weather"]["order"]:
+		if not dw.has(k):
+			errors.append("climate.json debug_weather: order names unknown preset '%s'" % k)
+	for k in dw:
+		for f in ["name", "cloud", "precip", "wind"]:
+			if not (dw[k] as Dictionary).has(f):
+				errors.append("climate.json debug_weather preset '%s': missing '%s'" % [k, f])
 	for cls in cl["effects"]["shelter_wind"]:
 		var v := float(cl["effects"]["shelter_wind"][cls])
 		if v < 0.0 or v > 1.0:

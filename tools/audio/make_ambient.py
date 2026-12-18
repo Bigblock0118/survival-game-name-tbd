@@ -255,6 +255,98 @@ def rain(seconds=12.0):
     write("rain", buf, 0.7)
 
 
+# --- weather effects (better weather effects and wind, 2026-12-18) -----------
+# Each has its own generator and runs after rain(), so every older file keeps
+# its exact samples.
+
+def noise_r(r, n, gain_fn):
+    """shaped_noise with its own generator r."""
+    spec = np.fft.rfft(r.standard_normal(n))
+    f = np.fft.rfftfreq(n, 1.0 / RATE)
+    return np.fft.irfft(spec * gain_fn(f), n)
+
+
+def env_r(r, n, cycles_and_depths, base=1.0):
+    t = np.arange(n) / n
+    e = np.full(n, base)
+    for cyc, depth in cycles_and_depths:
+        e += depth * np.sin(2 * np.pi * (cyc * t + r.random()))
+    return np.maximum(e, 0.0)
+
+
+def rain_heavy(seconds=12.0):
+    """A downpour: a dense roaring hiss, a strong low wash and very many drop
+    ticks, with slow surges."""
+    r = np.random.default_rng(20261219)
+    n = int(seconds * RATE)
+    hiss = noise_r(r, n, band(600, 8000, 1.2)) * env_r(r, n, [(2, 0.18), (5, 0.12)], 1.0)
+    wash = noise_r(r, n, band(80, 500, 1.6)) * env_r(r, n, [(1, 0.2), (3, 0.15)], 1.0) * 0.7
+    buf = hiss * 0.8 + wash
+    for _ in range(int(seconds * 420)):
+        m = int(r.uniform(0.002, 0.007) * RATE)
+        tick = r.standard_normal(m) * np.exp(-np.arange(m) / (m * 0.2))
+        place_wrapped(buf, int(r.integers(n)), tick * r.uniform(0.05, 0.35))
+    write("rain_heavy", buf, 0.75)
+
+
+def rain_roof(seconds=10.0):
+    """Rain on a roof overhead (thatch, bark, sod): dull close patter of soft
+    knocks, a muffled wash and slow drips off the eaves."""
+    r = np.random.default_rng(20261220)
+    n = int(seconds * RATE)
+    wash = noise_r(r, n, band(150, 1400, 1.8)) * env_r(r, n, [(2, 0.15), (5, 0.1)], 1.0) * 0.5
+    buf = wash.copy()
+    for _ in range(int(seconds * 220)):
+        m = int(r.uniform(0.006, 0.02) * RATE)
+        tt = np.arange(m) / RATE
+        knock = r.standard_normal(m) * np.exp(-tt * r.uniform(180, 400))
+        knock = np.convolve(knock, np.ones(6) / 6.0, mode="same")   # soften: a dull tap
+        place_wrapped(buf, int(r.integers(n)), knock * r.uniform(0.2, 0.9))
+    for _ in range(int(seconds * 1.5)):   # drips off the eaves
+        m = int(0.06 * RATE)
+        tt = np.arange(m) / RATE
+        f = r.uniform(500, 900) * np.exp(-tt * 12)
+        drip = np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.exp(-tt * 60)
+        place_wrapped(buf, int(r.integers(n)), drip * r.uniform(0.4, 0.8))
+    write("rain_roof", buf, 0.7)
+
+
+def thunder(near, seconds):
+    """A thunderclap: near, a sharp tearing crack then a long rolling rumble;
+    far, only a low rumble swelling in slowly."""
+    r = np.random.default_rng(20261221 if near else 20261222)
+    n = int(seconds * RATE)
+    t = np.arange(n) / RATE
+    rumble = noise_r(r, n, band(25, 180 if near else 110, 2.0))
+    rolls = np.zeros(n)
+    for _ in range(9 if near else 6):   # rolling swells as the sound arrives from along the bolt
+        c = r.uniform(0.2, seconds * 0.7)
+        w = r.uniform(0.3, 1.2)
+        rolls += r.uniform(0.4, 1.0) * np.exp(-((t - c) / w) ** 2)
+    attack = 0.02 if near else 0.8
+    env = (1 - np.exp(-t / attack)) * np.exp(-t / (seconds * 0.35)) * (0.5 + rolls)
+    buf = rumble * env
+    if near:
+        m = int(0.35 * RATE)
+        tt = np.arange(m) / RATE
+        crack = noise_r(r, m, band(300, 6000, 1.0)) * np.exp(-tt * 14)
+        crack += noise_r(r, m, band(60, 800, 1.2)) * np.exp(-tt * 6) * 0.8
+        buf[:m] += crack * 2.5
+    write("thunder_near" if near else "thunder_far", fade(buf, 0.05), 0.9)
+
+
+def leaves(seconds=10.0):
+    """Leaves rustling in the wind: bright noise in gusty bursts."""
+    r = np.random.default_rng(20261223)
+    n = int(seconds * RATE)
+    rustle = noise_r(r, n, band(1500, 7000, 1.6))
+    flutter = noise_r(r, n, band(0.5, 6, 1.0))
+    flutter = np.maximum(flutter / (np.max(np.abs(flutter)) + 1e-9), 0.0) ** 1.5
+    gust = env_r(r, n, [(1, 0.4), (3, 0.3), (7, 0.2)], 0.6)
+    body = noise_r(r, n, band(400, 1500, 1.6)) * 0.3
+    write("leaves", (rustle + body) * (0.25 + flutter) * gust, 0.6)
+
+
 def fade(x, sec=0.01):
     m = min(len(x) // 2, int(sec * RATE))
     x = x.copy()
@@ -274,3 +366,8 @@ if __name__ == "__main__":
     write("owl_short", fade(owl(False)), 0.7)
     write("owl_long", fade(owl(True)), 0.7)
     rain()
+    rain_heavy()
+    rain_roof()
+    thunder(True, 7.0)
+    thunder(False, 8.0)
+    leaves()
