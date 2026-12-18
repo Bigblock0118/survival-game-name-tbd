@@ -142,6 +142,18 @@
 					]
 				},
 				{
+					"id": "fireclay",
+					"title": "Fireclay and the crucible",
+					"text": [
+						"Ordinary clay softens and cracks in the heat it takes to melt copper. [b]Fireclay[/b] is clay opened with {item:grog}, crushed fired clay, so it stands that heat: always 2 lumps of clay to 1 grog.",
+						"{img:fireclay}",
+						"[b]1. Knead fireclay.[/b] Carry 2 {item:clay} and 1 {item:grog}, lay one clay with Shift+right-click on a surface and choose {recipe:fireclay}. Fold the grog in, then knead the second lump through it by hand. You get 2 lumps of {item:fireclay}. Grind {item:potsherd|potsherds} from cracked pots in a {item:mortar_stone|mortar} for the grog.",
+						"[b]2. Coil a crucible.[/b] Lay a lump of fireclay and choose {recipe:unfired_crucible}: a small cup with thick walls, a heavy floor and a lip to pour from, coiled like any pot (see {entry:pottery|pottery}). The grog is already in the fireclay, so no other temper is kneaded in and the crucible cracks less in the firing.",
+						"[b]3. Dry it and fire it.[/b] Like any greenware: keep it out of the rain, let it dry pale, then pit-fire it. Seasoned wood or {item:charcoal} fires it hard. Soaked before firing, it slumps back into fireclay.",
+						"A fired {item:crucible} waits for copper smelting: melting copper in it needs a furnace and bellows, which come later."
+					]
+				},
+				{
 					"id": "fracture",
 					"title": "Fractures in stone",
 					"text": [
@@ -917,7 +929,8 @@
 		"malachite_powder": "Pound {item:malachite_grains} or {item:copper_ore} in a {item:mortar_stone} with a hammerstone.",
 		"shale_slab": "Break shale rock in place: it often splits off a flat slab along its beds. Lay slabs as paving; a fire laid on paving is a hearth that keeps its embers longer.",
 		"potsherd": "A pot that cracks in the firing comes out as potsherds: see {entry:pottery|pottery}.",
-		"grog": "Grind {item:potsherd|potsherds} in a {item:mortar_stone|mortar}. The best temper for pottery.",
+		"grog": "Grind {item:potsherd|potsherds} in a {item:mortar_stone|mortar}. The best temper for pottery, and the grog in {recipe:fireclay} (2 clay to 1 grog).",
+		"crucible": "Pit-fire an {item:unfired_crucible}: see {entry:fireclay|fireclay and the crucible}.",
 		"birch_syrup": "Boil birch sap down in a pot or tub: see {entry:birch_sap|birch sap and syrup}.",
 		"propolis": "Bees seal their hive with this resin. Each honeycomb you take comes with a lump. Chew it (eat it) to help your health recover, or work it into seams like pitch to seal a container.",
 		"crayfish_cooked": "Cook {item:crayfish_raw} on a {entry:fire|fire}.",

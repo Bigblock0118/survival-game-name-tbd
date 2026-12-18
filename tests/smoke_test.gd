@@ -312,6 +312,7 @@ func _steps() -> Array:
 		["smoke_season_look", func() -> void: load("res://tests/smoke_season_look.gd").run(self, _find_flat_site(460, 320))],
 		["smoke_pottery", func() -> void: load("res://tests/smoke_pottery.gd").run(self, _find_flat_site(260, 160))],
 		["smoke_pottery_answers", func() -> void: load("res://tests/smoke_pottery_answers.gd").run(self, _find_flat_site(280, 200))],
+		["smoke_crucible", func() -> void: load("res://tests/smoke_crucible.gd").run(self, _find_flat_site(290, 220))],
 		["smoke_copper_charcoal", func() -> void: load("res://tests/smoke_copper_charcoal.gd").run(self, _find_flat_site(300, 120))],
 		["smoke_fire_spread", func() -> void: load("res://tests/smoke_fire_spread.gd").run(self, _find_flat_site(360, 160))],
 		["smoke_lightning", func() -> void: load("res://tests/smoke_lightning.gd").run(self, _find_flat_site(380, 180))],
