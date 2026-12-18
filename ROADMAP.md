@@ -1504,7 +1504,7 @@ Raised by M5 roof corners and hips:
 
 Raised by M5 haulers:
 
-150. **Hauler numbers:** answered by Block (2026-12-18): **keep the numbers,** and lying snow and frozen ground (question 200) make the sledge much easier to drag. Not built yet.
+150. **Hauler numbers:** answered by Block (2026-12-18): **keep the numbers,** and lying snow and frozen ground (question 200) make the sledge much easier to drag. **Built (first draft):** `Haulers.ground_at` gives snow, ice and frozen ground; the plank sledge's mult there is 1.8, 1.7 and 1.3 (capped at 1).
 151. **Logs and blocks on a hauler:** answered by Block (2026-12-18): **a hauler can also take one felled log lashed on,** dragged with it and weighed by its length and species; full blocks stay off haulers. Not built yet.
 
 Raised by M5 pigments and painting:
@@ -1514,7 +1514,7 @@ Raised by M5 pigments and painting:
 
 Raised by seasons and weather (`claude/project-thread-obp08i`):
 
-200. **Snow on the ground and ice:** answered by Block (2026-12-18): **snow lies and water freezes,** as its own pull request: snow builds up as a thin layer on exposed blocks, slows walking, eases the sledge (question 150) and melts; ponds and slow streams freeze so you can walk on them. Not built yet.
+200. **Snow on the ground and ice:** answered by Block (2026-12-18): **snow lies and water freezes,** as its own pull request: snow builds up as a thin layer on exposed blocks, slows walking, eases the sledge (question 150) and melts; ponds and slow streams freeze so you can walk on them. **Built (first draft, branch `claude/project-thread-u1gq4v`):** see "Lying snow and ice" under seasons and weather.
 201. **Weather numbers:** answered by Block (2026-12-18): **keep the first-draft numbers.**
 202. **Winter look:** answered by Block (2026-12-18): **new art now:** winter stages (dead stalks, bare branches) and autumn leaf colour, shown to Block as previews first. Not built yet.
 203. **Local weather:** answered by Block (2026-12-18): **yes, with latitude climates:** fronts move across the map and hills get more rain. Not built yet.
