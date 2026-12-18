@@ -171,11 +171,19 @@ static func aabb_of(e: Dictionary) -> AABB:
 		"rack":
 			return AABB(p - Vector3(0.5, 0, 0.2), Vector3(1.0, 1.0, 0.4))
 		"storage":
+			if Storage.rack_of(e) != "":
+				var hs := RackModels.size_of(Storage.rack_of(e))
+				var yaw := float(e.get("yaw", 0.0))
+				var ex := absf(cos(yaw)) * hs.x + absf(sin(yaw)) * hs.z
+				var ez := absf(sin(yaw)) * hs.x + absf(cos(yaw)) * hs.z
+				return AABB(p - Vector3(ex, 0, ez), Vector3(2.0 * ex, hs.y, 2.0 * ez))
 			var g := Storage.grid_of(e)
 			var w := 0.3 + 0.07 * g.x
 			return AABB(p - Vector3(w * 0.5, 0, w * 0.5), Vector3(w, 0.2 + 0.06 * g.y, w))
 		"mortar":
 			return AABB(p - Vector3(0.25, 0, 0.25), Vector3(0.5, 0.25, 0.5))
+		Compost.TYPE:
+			return AABB(p - Vector3(0.4, 0, 0.4), Vector3(0.8, 0.5, 0.8))
 		"light":
 			return AABB(p - Vector3(0.12, 0, 0.12), Vector3(0.24, 0.6 if Lights.is_torch(str(e["stack"]["item"])) else 0.12, 0.24))
 		"animal":

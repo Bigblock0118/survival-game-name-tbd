@@ -20,7 +20,8 @@ var _tree_cache := {}            # tree id -> [shape signature, {part list: pack
 ## needle clumps), cards (the clumps' leaf cards) and sprays (spruce branch
 ## cards, one drooping branch each).
 const TREE_PARTS := ["trunks", "branches", "cones", "clusters", "cards", "sprays"]
-const SCATTER_SHAPES := ["rod", "rock", "flake", "bundle", "sheet", "cord", "log", "box", "pile", "plant", "pot", "bowl", "jar"]
+const SCATTER_SHAPES := ["rod", "rock", "flake", "bundle", "sheet", "cord", "log", "box", "pile", "plant", "pot", "bowl", "jar",
+	"lamp", "lid", "water_jar", "tube", "whorl", "loom_weight"]
 const TILE := 64.0               # metres per drawing tile
 const TILE_BUDGET := 3           # tiles rebuilt per frame while streaming
 var _part_mesh := {}             # tree part or scatter shape -> shared Mesh
@@ -329,6 +330,11 @@ func _process(delta: float) -> void:
 		n.position = n.position.lerp(e["pos"], minf(1.0, delta * 12.0))
 		n.rotation.y = lerp_angle(n.rotation.y, float(e.get("yaw", 0.0)), minf(1.0, delta * 8.0))
 		n.scale = Vector3.ONE * Husbandry.scale_of(e)   # young are smaller, grow up in place
+		var lie := str(e.get("state", "")) == "bed"
+		for ch in n.get_children():
+			if ch is AnimalRig and (ch as AnimalRig).lying != lie:
+				(ch as AnimalRig).lying = lie   # bedded down (AnimalBeds)
+				(ch as AnimalRig).lie_drop = Animals.size_of(e).y * 0.35
 	if _streaming():
 		_stream_tiles(focus_node.global_position)
 	if clock != null and floori(clock.hours) != _plant_hour:
@@ -386,7 +392,7 @@ static func _shape_mesh(shape: String) -> Mesh:
 			return m
 		"plant":
 			return _cross_quads(0.6, 0.6)
-		"pot", "bowl", "jar":
+		"pot", "bowl", "jar", "lamp", "lid", "water_jar", "tube", "whorl", "loom_weight":
 			return PotModels.mesh(shape)   # turned clay pieces, base at y = 0
 	var b := BoxMesh.new()
 	b.size = Vector3(0.3, 0.22, 0.3)
@@ -498,8 +504,11 @@ func _scatter_lists(scatter: Array) -> Dictionary:
 				lift = 0.025
 			"box":
 				lift = 0.11
-			"pot", "bowl", "jar":
+			"pot", "bowl", "jar", "lamp", "lid", "water_jar", "whorl", "loom_weight":
 				lift = 0.0
+			"tube":
+				basis = basis * Basis(Vector3.FORWARD, PI * 0.5)   # a tube hive lies on its side
+				lift = 0.11
 		lists[shape].append([Transform3D(basis, p + Vector3(0, lift, 0)), item_color(e),
 			tex_data("detail." + ground_detail(e["item"]), 2, 1.25)])
 	return lists
@@ -531,7 +540,8 @@ func _rebuild_models() -> void:
 				continue
 			var d := (e["pos"] as Vector3).distance_to(_focus)
 			var xf := _tree_model_xf(e)
-			for mp in _tree_paths_at(m, d, MODEL_REFOCUS_M):
+			for base in _tree_paths_at(m, d, MODEL_REFOCUS_M):
+				var mp := _girth_path(e, m, base, xf)
 				if not models.has(mp):
 					models[mp] = []
 				(models[mp] as Array).append(xf)
@@ -596,7 +606,14 @@ func _tree_model_path(e: Dictionary) -> String:
 	if _focus.x != INF:
 		d = (e["pos"] as Vector3).distance_to(_focus)
 	var list: Array = m["near"] if d <= TREE_NEAR_M else m["far"]
-	return str(list[0])
+	return _girth_path(e, m, str(list[0]), _tree_model_xf(e))
+
+
+## A pack model path for this tree's own trunk thickness: the model's copy
+## widened or slimmed toward its radius (TreeGirth; Kyle chose oak and
+## birch trunks that follow the trunk size, 2026-12-18).
+func _girth_path(e: Dictionary, m: Dictionary, base: String, xf: Transform3D) -> String:
+	return TreeGirth.path_for(base, str((m["near"] as Array)[0]), m.get("girth", []), float(e.get("radius", 0.3)), xf.basis.get_scale().y)
 
 
 ## The pack model files that may show a tree at distance d, give or take
@@ -715,8 +732,8 @@ func _faded_tree_mesh(path: String) -> Mesh:
 		var m := BlockTextures.model("tree." + sp)
 		if m.is_empty():
 			continue
-		is_near = is_near or (m["near"] as Array).has(path)
-		is_far = is_far or (m["far"] as Array).has(path)
+		is_near = is_near or (m["near"] as Array).has(TreeGirth.base_of(path))
+		is_far = is_far or (m["far"] as Array).has(TreeGirth.base_of(path))
 	if is_near and not is_far:
 		fade_out = Vector2(TREE_NEAR_M - TREE_NEAR_FADE_M, TREE_NEAR_M)
 	else:
@@ -887,7 +904,7 @@ func _on_changed(id: int) -> void:
 			_update_cuts(id, e)
 	elif _nodes.has(id) and Haulers.is_hauler(e) and _hauler_look.get(id, -1) == _hauler_state(e):
 		return   # a dragged hauler only moved: _process eases it along
-	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive"]:
+	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive", Compost.TYPE]:
 		_nodes[id].queue_free()
 		_nodes.erase(id)
 		_spawn_node(e, false)
@@ -1176,6 +1193,8 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			wood = _storage_mesh(e, root, mi, mat)
 		"mortar":
 			wood = _mortar_mesh(e, root, mi, mat)
+		Compost.TYPE:
+			wood = _compost_mesh(e, root, mi, mat)
 		"animal":
 			_animal_mesh(e, root, mi, mat, false)
 			root.rotation.y = float(e.get("yaw", 0.0))
@@ -1197,9 +1216,51 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 	_nodes[e["id"]] = root
 
 
-## A blood drop from a wounded animal (Wounds): a few dark red splashes
-## flat on the ground, bigger where it bled more, turned by its id.
+## A blood drop from a wounded animal (Wounds): one of the four patterns in
+## Block's blood decal atlas (tools/fx/blood_art.py; question 219), flat on
+## the ground, turned and picked by its id, bigger where it bled more, darker
+## and browner the older it is when drawn. Falls back to plain splashes if the
+## atlas is missing.
+const BLOOD_ATLAS := "res://assets/textures/fx/blood_drops_2x2.png"
+
+
 func _blood_mesh(e: Dictionary, mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
+	var amount := float(e.get("amount", 0.5))
+	var id := int(e.get("id", 0))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mat.roughness = 0.45
+	var tex: Texture2D = load(BLOOD_ATLAS) if ResourceLoader.exists(BLOOD_ATLAS) else null
+	if tex == null:
+		_blood_splashes(e, mi, mat)
+		return
+	var v := int(WorldGenerator.hash3(id, 3, 0, 8811) * 4.0) % 4
+	var u0 := 0.5 * float(v % 2)
+	var v0 := 0.5 * float(v / 2)
+	var half := 0.18 + 0.14 * clampf(amount, 0.0, 1.0)
+	var ang := WorldGenerator.hash3(id, 4, 0, 8811) * TAU
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	var corners := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
+	var pts := []
+	for c in corners:
+		var r := (c as Vector2).rotated(ang) * half
+		pts.append([Vector3(r.x, 0.02, r.y), Vector2(u0 + (c.x + 1.0) * 0.25, v0 + (c.y + 1.0) * 0.25)])
+	for tri in [[0, 2, 1], [0, 3, 2]]:
+		for k in tri:
+			st.set_uv(pts[k][1])
+			st.add_vertex(pts[k][0])
+	mi.mesh = st.commit()
+	var fresh := 1.0
+	if clock != null:
+		fresh = clampf(1.0 - (clock.hours - float(e.get("h", 0.0))) / maxf(0.01, float(Wounds.cfg().get("fade_h", 24.0))), 0.0, 1.0)
+	mat.albedo_texture = tex
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(1, 1, 1).lerp(Color(0.55, 0.42, 0.36), 1.0 - fresh)
+	mat.albedo_color.a = lerpf(0.55, 1.0, fresh)
+
+
+func _blood_splashes(e: Dictionary, mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
 	var amount := float(e.get("amount", 0.5))
 	var id := int(e.get("id", 0))
 	var st := SurfaceTool.new()
@@ -1217,9 +1278,7 @@ func _blood_mesh(e: Dictionary, mi: MeshInstance3D, mat: StandardMaterial3D) -> 
 			st.add_vertex(c + Vector3(cos(a1), 0, sin(a1)) * r)
 			st.add_vertex(c + Vector3(cos(a0), 0, sin(a0)) * r)
 	mi.mesh = st.commit()
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mat.albedo_color = Color(0.32, 0.03, 0.03)
-	mat.roughness = 0.45
 
 
 ## World clues on a stump or log (Block's progression aid 5): marks drawn
@@ -1538,6 +1597,12 @@ func _storage_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standar
 	if Storage.is_pit(e) or String(e["item"]["item"]) == "bark_box":
 		return _store_mesh(e, root, mi, mat)
 	var item: String = e["item"]["item"]
+	if Storage.rack_of(e) != "":
+		# Clothes and tool racks: a pole frame with what is stored on it (RackModels).
+		root.rotation.y = float(e.get("yaw", 0.0))
+		root.add_child(RackModels.build(e))
+		mi.mesh = null
+		return null
 	if item == "raised_cache":
 		return _raised_cache_mesh(e, root, mi, mat)
 	if Haulers.is_hauler(e):
@@ -1551,18 +1616,22 @@ func _storage_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standar
 	var r := float(md[0])
 	var h := float(md[1])
 	if PotModels.has_shape(str(Storage.cdef(item).get("shape", ""))):
-		# A clay storage jar: the turned jar with a bark lid tied over its mouth.
+		# A clay storage jar: the box jar with a bark or clay lid over its mouth.
 		mi.mesh = PotModels.mesh(str(Storage.cdef(item)["shape"]))
 		mat.albedo_color = item_color(e["item"])
 		var lid := MeshInstance3D.new()
-		var lm := CylinderMesh.new()
-		lm.top_radius = 0.1
-		lm.bottom_radius = 0.1
-		lm.height = 0.015
-		lm.radial_segments = 10
-		lid.mesh = lm
-		lid.position.y = 0.425
-		lid.material_override = _surf("bark.birch", Color(0.86, 0.84, 0.76), Color(0.85, 0.85, 0.85), 4.0)
+		if (e["item"] as Dictionary).has("lid"):   # closed with a clay lid (question 445)
+			lid.mesh = PotModels.mesh("lid")
+			lid.scale = Vector3(0.75, 0.75, 0.75)
+			lid.position.y = 0.42
+			var lc := item_color(e["item"]["lid"])
+			lid.material_override = _surf("detail.soft", lc, lc * 1.2, 4.0)
+		else:   # a square of bark tied over its mouth
+			var lm := BoxMesh.new()
+			lm.size = Vector3(0.18, 0.015, 0.18)
+			lid.mesh = lm
+			lid.position.y = 0.4275
+			lid.material_override = _surf("bark.birch", Color(0.86, 0.84, 0.76), Color(0.85, 0.85, 0.85), 4.0)
 		root.add_child(lid)
 		return _surf("detail.soft", mat.albedo_color, mat.albedo_color * 1.2, 4.0)
 	if bool(Storage.cdef(item).get("box", false)):
@@ -1834,8 +1903,89 @@ func _mortar_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 ## overlapping seam. Both carry a birch-bark lid lashed down with spruce root
 ## and a dark entrance at the foot; an occupied hive has bees about the door
 ## and a honey-stained entrance.
+## A compost bin (Compost, Q128): a ring of stakes woven round with withies,
+## open at the top, with a dark heap inside that rises as it fills and goes
+## crumbly brown once it has rotted.
+func _compost_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
+	var r := 0.36
+	var h := 0.42
+	# The floor of the bin, then the woven wall as 12 thin panels (seen from
+	# inside and out: the bin is open at the top).
+	var floor_m := CylinderMesh.new()
+	floor_m.top_radius = r
+	floor_m.bottom_radius = r
+	floor_m.height = 0.02
+	floor_m.radial_segments = 12
+	mi.mesh = floor_m
+	mi.position = Vector3(0, 0.01, 0)
+	mat.albedo_color = Color(0.5, 0.42, 0.28)
+	var weave := _surf("surface.weave", mat.albedo_color, Color(0.78, 0.7, 0.56), 6.0)
+	for i in 12:
+		var ang := TAU * (float(i) + 0.5) / 12.0
+		var pan := MeshInstance3D.new()
+		var pb := BoxMesh.new()
+		pb.size = Vector3(2.0 * r * sin(PI / 12.0) + 0.01, h, 0.03)
+		pan.mesh = pb
+		pan.material_override = weave
+		pan.position = Vector3(cos(ang) * r, h * 0.5, sin(ang) * r)
+		pan.rotation.y = -ang + PI * 0.5
+		root.add_child(pan)
+	var stake_m := _surf("surface.wood", Color(0.52, 0.42, 0.28), Color(0.8, 0.72, 0.6), 4.0)
+	for i in 6:
+		var ang := TAU * float(i) / 6.0
+		var st := MeshInstance3D.new()
+		var sb := BoxMesh.new()
+		sb.size = Vector3(0.045, h + 0.12, 0.045)
+		st.mesh = sb
+		st.material_override = stake_m
+		st.position = Vector3(cos(ang) * (r + 0.01), (h + 0.12) * 0.5, sin(ang) * (r + 0.01))
+		root.add_child(st)
+	var units := Compost.held_units(e)
+	if units > 0:
+		var fill := clampf(float(units) / float(Compost.cfg().get("capacity", 48)), 0.1, 1.0)
+		var heap := MeshInstance3D.new()
+		var hm := CylinderMesh.new()
+		hm.top_radius = r * 0.85
+		hm.bottom_radius = r * 0.95
+		hm.height = h * fill
+		hm.radial_segments = 12
+		heap.mesh = hm
+		heap.position = Vector3(0, h * fill * 0.5, 0)
+		var rotted := Compost.ready_count(e) > 0 and (e.get("loads", []) as Array).is_empty()
+		var tint := Color(0.26, 0.19, 0.12) if rotted else Color(0.42, 0.4, 0.22)
+		heap.material_override = _surf("detail.soft" if rotted else "detail.fibre", tint, tint, 4.0)
+		root.add_child(heap)
+	return weave
+
+
 func _hive_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
 	var st: Dictionary = e["stack"]
+	if str(GameData.item(str(st["item"])).get("beehive", {}).get("look", "")) == "tube":
+		# A fired clay tube hive (question 244) lying on its side, its open
+		# end stopped with a clay plug that has the entrance hole.
+		mi.mesh = PotModels.mesh("tube")
+		mi.rotation = Vector3(0, 0, PI * 0.5)
+		mi.position = Vector3(0.225, 0.115, 0)
+		mat.albedo_color = Color(0.72, 0.5, 0.36)
+		var plug := MeshInstance3D.new()
+		var pm := BoxMesh.new()   # square, like the box-model tube
+		pm.size = Vector3(0.02, 0.19, 0.19)
+		plug.mesh = pm
+		plug.position = Vector3(-0.215, 0.115, 0)
+		var plm := StandardMaterial3D.new()
+		plm.albedo_color = Color(0.6, 0.42, 0.3)
+		plug.material_override = plm
+		root.add_child(plug)
+		var hole := MeshInstance3D.new()
+		var hm := BoxMesh.new()
+		hm.size = Vector3(0.012, 0.03, 0.05)
+		hole.mesh = hm
+		hole.position = Vector3(-0.228, 0.07, 0)
+		var holm := StandardMaterial3D.new()
+		holm.albedo_color = Color(0.3, 0.2, 0.07) if bool(e.get("bees", false)) else Color(0.06, 0.045, 0.03)
+		hole.material_override = holm
+		root.add_child(hole)
+		return null
 	var log_hive := str(st["item"]) == "log_hive"
 	var species := "oak"
 	for p: Dictionary in st.get("parts", []):

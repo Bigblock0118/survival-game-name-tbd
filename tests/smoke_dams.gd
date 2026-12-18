@@ -8,6 +8,11 @@ static func run(t) -> void:
 	print("-- dams hold back real pools")
 	var a: GameAuthority = t.authority
 	var w: VoxelWorld = t.world
+	# Pools already standing and beaver dams still to fill (laid with the
+	# world as columns fill) are set aside while this test builds its own.
+	var others: Dictionary = a.dams.duplicate(true)
+	a.dams.clear()
+	t.set_meta("held_dam_seeds", [])
 	var spot := _find_stream(w)
 	if spot.is_empty():
 		t.check(false, "the test map has a narrow running stream to dam")
@@ -88,8 +93,9 @@ static func run(t) -> void:
 	w.take_edits()
 	a.flow.clear()
 	a.dam_checks.clear()
-	a.dams.clear()
-	w.spills.clear()
+	a.dams = others
+	w.dam_seeds.append_array(t.get_meta("held_dam_seeds"))
+	t.remove_meta("held_dam_seeds")
 	t.clock.hours = maxf(t.clock.hours, hours0)
 
 
@@ -97,7 +103,11 @@ static func _run_hours(t, a: GameAuthority, hours: float) -> void:
 	var steps := int(ceil(hours * 60.0 / 2.0))
 	for i in steps:
 		t.clock.hours += 2.0 / 60.0
+		(t.get_meta("held_dam_seeds") as Array).append_array(a.world.dam_seeds)
+		a.world.dam_seeds.clear()
 		WaterFlow.step(a)
+		(t.get_meta("held_dam_seeds") as Array).append_array(a.world.dam_seeds)
+		a.world.dam_seeds.clear()
 		Dams.step(a)
 
 

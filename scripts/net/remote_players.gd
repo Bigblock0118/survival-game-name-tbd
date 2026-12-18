@@ -17,7 +17,7 @@ const HELD_ROT := Vector3(90, 0, 0)
 
 var authority: GameAuthority
 var local_pid := 1
-var _shown := {}   # pid -> {"node": Node3D, "key": String, "held": String}
+var _shown := {}   # pid -> {"node": Node3D, "key": String, "held": String, "slot": int}
 
 
 func setup(a: GameAuthority) -> void:
@@ -44,18 +44,21 @@ func _process(delta: float) -> void:
 			if not s.is_empty():
 				at = (s["node"] as Node3D).position
 				(s["node"] as Node3D).queue_free()
-			s = {"node": _build(pid, p, inv, body), "key": key}
+			var slot: int = s["slot"] if s.has("slot") else _free_slot()
+			s = {"node": _build(pid, p, inv, body), "key": key, "pid": pid, "slot": slot}
 			(s["node"] as Node3D).position = at
 			_shown[pid] = s
+			LightViews.mark_holder(s["node"], _layer(s))
 		var held = Inventory.held(inv)
 		var held_id: String = "" if held == null else str(held["item"])
 		if held_id != str(s.get("held", "-")):
 			s["held"] = held_id
 			_set_held(s["node"], held_id)
+			LightViews.mark_holder(_hand(s["node"]), _layer(s))
 		# A lit torch or lamp in their hand (Lights): its flame and light. One
 		# in the off-hand lights them too, from the hip (the left hand isn't drawn).
 		var hand := _hand(s["node"])
-		LightViews.set_lit(LightViews.anchor(hand), Lights.glow(authority, held))
+		LightViews.set_lit(LightViews.anchor(hand), Lights.glow(authority, held), _layer(s))
 		LightViews.upright(LightViews.anchor(hand))
 		var off_g := Lights.glow(authority, Inventory.get_slot(inv, "offhand:0"))
 		var hip := (s["node"] as Node3D).get_node_or_null("offhand_light") as Node3D
@@ -64,7 +67,7 @@ func _process(delta: float) -> void:
 			hip.name = "offhand_light"
 			hip.position = Vector3(-0.3, 1.0, 0.0)
 			(s["node"] as Node3D).add_child(hip)
-		LightViews.set_lit(hip, off_g)
+		LightViews.set_lit(hip, off_g, _layer(s))
 		var n: Node3D = s["node"]
 		var target: Vector3 = p["pos"]
 		n.position = target if n.position.distance_to(target) > 4.0 else n.position.lerp(target, clampf(delta * EASE, 0.0, 1.0))
@@ -85,6 +88,22 @@ const KIND_OF := {"request_swing": "swing", "request_scoop": "scoop", "request_p
 ## How long a remote motion plays (their cooldown isn't sent): seconds,
 ## stretched to the motion's own limits.
 const REMOTE_S := 0.6
+
+
+## The lowest LightViews holder slot (1 to 3) no shown player has: their
+## body and what they hold stay out of their own torch's shadows.
+func _free_slot() -> int:
+	var used := {}
+	for pid in _shown:
+		used[int((_shown[pid] as Dictionary).get("slot", 0))] = true
+	for i in range(1, LightViews.HOLDER_LAYERS.size()):
+		if not used.has(i):
+			return i
+	return LightViews.HOLDER_LAYERS.size() - 1
+
+
+static func _layer(s: Dictionary) -> int:
+	return LightViews.HOLDER_LAYERS[int(s.get("slot", 1))]
 
 
 ## The right hand's holder under the elbow (PlayerModel's rig).
@@ -138,7 +157,8 @@ func _step_motion(s: Dictionary, delta: float, at: Vector3, asleep := false) -> 
 	var base := {}
 	var tilt := 0.0
 	if not asleep:
-		var r := PlayerRig.step(s["rig"], at, delta, _near_fire(at), _deep(at))
+		var sneak := bool((authority.players.get(int(s.get("pid", -1)), {}) as Dictionary).get("sneak", false)) if authority != null else false
+		var r := PlayerRig.step(s["rig"], at, delta, _near_fire(at), _deep(at), sneak)
 		base = r["pose"]
 		tilt = r["tilt"]
 	var motion := str(s.get("motion", ""))

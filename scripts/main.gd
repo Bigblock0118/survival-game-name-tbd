@@ -113,6 +113,7 @@ func _start_world() -> void:
 	ambience = Ambience.new()
 	add_child(ambience)
 	weather_view = WeatherView.new()
+	weather_view.world = world
 	add_child(weather_view)
 	snow_view = SnowView.new(world, renderer.opaque_material, renderer.water_material)
 	add_child(snow_view)
@@ -650,6 +651,7 @@ func _process(delta: float) -> void:
 			_autosave_timer = 0.0
 			_save(SaveSystem.AUTOSAVE, "Autosaved")
 	_update_lighting(delta)
+	LightViews.pick_shadows(get_tree(), player.camera.global_position, views.light_shadows)
 	weather_view.update(clock.hours, player.camera.global_position, delta, player.camera.far)
 	weather_view.set_light(lighting.last)
 	lighting.flash = weather_view.flash
@@ -670,7 +672,7 @@ func _update_lighting(delta: float) -> void:
 	# Seasons and weather drive the sky: cloud cover and the sun's path
 	# through the year (a fixed climate keeps the lighting data's values).
 	if not Climate.is_fixed():
-		lighting.overcast = float(Weather.at(clock.hours)["cloud"])
+		lighting.overcast = float(Weather.at(clock.hours, Weather.place(world, player.position))["cloud"])
 		lighting.declination = MAX_DECLINATION * Calendar.light_phase(Climate.season_hours(clock.hours))
 	lighting.update(clock.hours, player.camera.global_position, delta, String(_structure.get("class", "none")), lit)
 
@@ -1148,7 +1150,7 @@ func _rmb_action(t: Dictionary) -> Array:
 		if Charcoal.is_cover_item(item):
 			return ["RMB", "Heap the %s over the pile to make a charcoal clamp" % name, not Charcoal.lit(cl)]
 		if Embers.is_ember(item) or Lights.is_light(item):
-			if Charcoal.cover_loads(cl) < Charcoal.cover_need(authority, cl):
+			if Charcoal.loads(authority, cl) < Charcoal.cover_need(authority, cl):
 				return ["RMB", "Light it (too little earth: it will burn away)", not Charcoal.lit(cl)]
 			return ["RMB", "Light the clamp through its earth", not Charcoal.lit(cl)]
 		return ["RMB", "No more wood goes on a clamp", false]

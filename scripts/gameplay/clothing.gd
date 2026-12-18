@@ -10,7 +10,9 @@ extends RefCounted
 ##   stuffed_c  extra degrees when stuffed with grass (Block's grass uses);
 ##              stuffed with down instead (stack flag "down", M4.1 leftovers)
 ##              it gives DOWN_MULT times as much but keeps only DOWN_WET_KEEP
-##              of it when soaked
+##              of it when soaked; with raw wool (flag "wool", Q333) it
+##              gives WOOL_MULT as much and keeps WOOL_WET_KEEP wet (wool
+##              stays warm when wet)
 ## A stack marked "treated" (fur treated with fat or beeswax, M4.1 batch 5)
 ## keeps treated_keep of its warmth when wet instead. The worn area itself
 ## (the equipment screen) is built by the HUD thread and passes the worn
@@ -20,6 +22,8 @@ const Q_FLOOR := 0.6        ## share of the warmth a quality-0 piece still gives
 const TREATED_KEEP := 0.8
 const DOWN_MULT := 1.6
 const DOWN_WET_KEEP := 0.2
+const WOOL_MULT := 1.3
+const WOOL_WET_KEEP := 0.8
 
 
 static func is_clothing(item_id: String) -> bool:
@@ -42,6 +46,9 @@ static func warmth(st: Dictionary, wet: float) -> float:
 	if bool(st.get("down", false)):
 		stuff = float(d.get("stuffed_c", 0.0)) * DOWN_MULT
 		stuff_keep = DOWN_WET_KEEP
+	elif bool(st.get("wool", false)):
+		stuff = float(d.get("stuffed_c", 0.0)) * WOOL_MULT
+		stuff_keep = WOOL_WET_KEEP
 	elif bool(st.get("stuffed", false)):
 		stuff = float(d.get("stuffed_c", 0.0))
 	var q := float(st.get("q", 50.0))
@@ -151,8 +158,14 @@ static func step_wet(a: GameAuthority, pid: int, hours: float, felt: float) -> v
 
 ## Garments hung on a drying rack dry fast, faster with a fire beside it.
 static func rack_dry(e: Dictionary, hours: float, fire: bool) -> bool:
+	return dry_hung(e["stacks"], hours, fire)
+
+
+## Hung garments (a drying rack's stacks, a clothes rack's contents) dry by
+## `hours`, faster with a fire beside them. True if any came dry.
+static func dry_hung(stacks: Array, hours: float, fire: bool) -> bool:
 	var changed := false
-	for st in e["stacks"]:
+	for st in stacks:
 		if holds_wet(str(st["item"])) and float(st.get("wet", 0.0)) > 0.0:
 			var rate := _wcfg("garment_rack_per_hour", 12.0) * (_wcfg("garment_rack_fire_mult", 3.0) if fire else 1.0)
 			_set_wet(st, float(st["wet"]) - rate * hours)

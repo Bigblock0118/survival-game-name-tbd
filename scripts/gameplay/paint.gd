@@ -160,11 +160,12 @@ static func strength(world: VoxelWorld, b: Vector3i, face: int, m: Array, now: f
 	if not Weather.exposed(world, Vector3(o) + Vector3(0.5, 0.0, 0.5)):
 		return left
 	var wash := 0.0
+	var where := Weather.place(world, Vector3(o))
 	var t := from
 	var per := 1.0 / maxf(0.1, float(wc.get("rain_wash_h", 4.0)))
 	while t < now and wash < left:
 		var nxt := minf(now, floorf(t) + 1.0)
-		wash += Weather.precip((t + nxt) * 0.5) * per * (nxt - t)
+		wash += Weather.precip((t + nxt) * 0.5, where) * per * (nxt - t)
 		t = nxt
 	return clampf(left - wash, 0.0, 1.0)
 

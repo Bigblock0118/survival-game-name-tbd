@@ -72,6 +72,8 @@
 		"wolf_hide": {"name": "Wolf hide", "category": "hide", "traits": {"toughness": 70, "flexibility": 70, "tensile": 70, "decay_resistance": 40, "warmth": 85}},
 		"beaver_hide": {"name": "Beaver pelt", "category": "hide", "traits": {"toughness": 60, "flexibility": 75, "tensile": 55, "decay_resistance": 50, "warmth": 95}},
 		"fox_hide": {"name": "Fox pelt", "category": "hide", "traits": {"toughness": 40, "flexibility": 85, "tensile": 45, "decay_resistance": 35, "warmth": 85}},
+		"goat_hide": {"name": "Goat hide", "category": "hide", "traits": {"toughness": 65, "flexibility": 75, "tensile": 70, "decay_resistance": 40, "warmth": 55}},
+		"sheep_hide": {"name": "Sheepskin", "category": "hide", "traits": {"toughness": 40, "flexibility": 80, "tensile": 45, "decay_resistance": 35, "warmth": 92}},
 		"deer_hide": {"name": "Deer hide", "category": "hide", "traits": {"toughness": 70, "flexibility": 80, "tensile": 75, "decay_resistance": 40, "warmth": 60}},
 		"boar_hide": {"name": "Boar hide", "category": "hide", "traits": {"toughness": 90, "flexibility": 50, "tensile": 80, "decay_resistance": 45, "warmth": 50}},
 
@@ -83,7 +85,8 @@
 		"soil": {"name": "Soil", "category": "bulk", "traits": {}},
 		"sand": {"name": "Sand", "category": "bulk", "traits": {}},
 		"gravel": {"name": "Gravel", "category": "bulk", "traits": {}},
-		"clay": {"name": "Clay", "category": "bulk", "traits": {"workability": 70, "toughness": 50}}
+		"clay": {"name": "Clay", "category": "bulk", "traits": {"workability": 70, "toughness": 50}},
+		"charcoal": {"name": "Charcoal", "category": "bulk", "traits": {"heat_value": 115, "burn_rate": 22, "density": 250}}
 	},
 
 	"_conditions_about": "Condition multiplies traits. 'moisture' is the typical moisture % shown to the player for wood.",

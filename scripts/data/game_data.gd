@@ -880,8 +880,8 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 		for k in ["hp", "walk", "run"]:
 			if float(d.get(k, 0.0)) <= 0.0:
 				errors.append("%s: '%s' must be above 0" % [w, k])
-		if not ["open", "forest", "water", "shore", "any"].has(d.get("habitat", "")):
-			errors.append("%s: habitat must be open, forest, water, shore or any" % w)
+		if not ["open", "forest", "water", "shore", "hills", "any"].has(d.get("habitat", "")):
+			errors.append("%s: habitat must be open, forest, water, shore, hills or any" % w)
 		if bool(d.get("charge", false)):
 			for k in ["charge_m", "bite_m", "bite_s", "bite_damage", "flee_after_hits", "flee_hp"]:
 				if not d.has(k):
@@ -946,6 +946,26 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	for f in hb.get("dog", {}).get("tames_with", []):
 		if not items.has(f):
 			errors.append("animals.json husbandry dog: unknown item '%s'" % f)
+	# Manure, milk and wool (Q138, Q333) and the compost heap (Q128).
+	for sp in (hb.get("manure", {}) as Dictionary).get("manure_h", {}):
+		if not (an.get("species", {}) as Dictionary).has(sp):
+			errors.append("animals.json husbandry manure: unknown species '%s'" % sp)
+	if not items.has("manure"):
+		errors.append("animals.json husbandry manure: the 'manure' item is missing")
+	for sp in (hb.get("milk", {}) as Dictionary).get("l_per_day", {}):
+		if not (an.get("species", {}) as Dictionary).has(sp):
+			errors.append("animals.json husbandry milk: unknown species '%s'" % sp)
+	for sp in hb.get("wool", {}):
+		if not (an.get("species", {}) as Dictionary).has(sp) or not items.has(str(hb["wool"][sp].get("item", ""))):
+			errors.append("animals.json husbandry wool %s: needs a known species and item" % sp)
+	if (hb.get("carried", {}).get("struggle_h", []) as Array).size() != 2:
+		errors.append("animals.json husbandry carried: struggle_h must be [min, max]")
+	for it in ((db.get("soil", {}) as Dictionary).get("compost", {}) as Dictionary).get("takes", {}):
+		if not items.has(it):
+			errors.append("soil.json compost takes: unknown item '%s'" % it)
+	for it in ((db.get("soil", {}) as Dictionary).get("farming", {}) as Dictionary).get("fertilizers", {}):
+		if not items.has(it):
+			errors.append("soil.json farming fertilizers: unknown item '%s'" % it)
 	for tk in an.get("traps", {}):
 		for sp in an["traps"][tk].get("live_young", []):
 			if not hb.get("young", {}).has(sp):
@@ -953,6 +973,31 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	for sp in (an.get("drive_fences", {}) as Dictionary).get("turns", []):
 		if not (an.get("species", {}) as Dictionary).has(sp):
 			errors.append("animals.json drive_fences: unknown species '%s'" % sp)
+	# Animal AI pass D, F, G (Block, question 220).
+	var spc: Dictionary = an.get("species", {})
+	for sp in (an.get("beds", {}) as Dictionary).get("species", {}):
+		if not spc.has(sp) or not str(an["beds"]["species"][sp]) in ["grass", "forest"]:
+			errors.append("animals.json beds: '%s' must be a known species with grass or forest" % sp)
+	for pr in an.get("predators", {}):
+		if not spc.has(pr):
+			errors.append("animals.json predators: unknown species '%s'" % pr)
+		for k in ["prey", "catch"]:
+			for sp in (an["predators"][pr].get(k, {}) as Dictionary):
+				if not spc.has(sp):
+					errors.append("animals.json predators %s %s: unknown species '%s'" % [pr, k, sp])
+	for sp in ((an.get("stamina", {}) as Dictionary).get("run_s", {}) as Dictionary):
+		if not spc.has(sp):
+			errors.append("animals.json stamina run_s: unknown species '%s'" % sp)
+	for k in ["look_m", "trap_mult", "raid_chance", "reach_m", "give_up_s"]:
+		if not (an.get("walk_ins", {}) as Dictionary).has(k):
+			errors.append("animals.json walk_ins: missing '%s'" % k)
+	var scv: Dictionary = an.get("scavenge", {})   # Block, question 430
+	for k in ["chance", "look_m", "player_m", "reach_m", "give_up_s", "carcass_eats", "take", "items"]:
+		if not scv.has(k):
+			errors.append("animals.json scavenge: missing '%s'" % k)
+	for it in scv.get("items", []):
+		if not items.has(it):
+			errors.append("animals.json scavenge items: unknown item '%s'" % it)
 	for it in items:
 		var c: Dictionary = items[it].get("container", {})
 		for k in ["raid_mult", "sealed_raid_mult"]:
@@ -1305,6 +1350,19 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 	var cg: Array = d.get("container", {}).get("grid", [])
 	if not cg.is_empty() and (cg.size() != 2 or int(cg[0]) * int(cg[1]) != int(d.get("container", {}).get("slots", 0))):
 		_err.call(w, "container grid must be [columns, rows] with columns x rows = slots")
+	var acc: Dictionary = d.get("container", {}).get("accepts", {})
+	if not acc.is_empty():   # racks (Storage.accepts): which categories (and items) go in, and why not
+		var cats: Array = acc.get("categories", [])
+		if cats.is_empty() or str(acc.get("say", "")) == "":
+			_err.call(w, "container accepts needs categories and a 'say' line")
+		for c in cats:
+			if not CATEGORIES.has(str(c)):
+				_err.call(w, "container accepts unknown category '%s'" % c)
+		for it in acc.get("items", []):
+			if not (db["items"] as Dictionary).has(str(it)):
+				_err.call(w, "container accepts unknown item '%s'" % it)
+	if d.get("container", {}).has("rack") and not (str(d["container"]["rack"]) in ["clothes", "tools"]):
+		_err.call(w, "container rack must be 'clothes' or 'tools'")
 	if d.get("category", "") == "food":
 		var fd: Dictionary = d.get("food", {})
 		if fd.is_empty() or float(fd.get("kcal", -1.0)) < 0.0 or float(fd.get("bulk", 0.0)) <= 0.0:
@@ -1460,14 +1518,14 @@ const CLIMATE_KEYS := {
 	"calendar": ["season_days", "months_per_season", "seasons", "season_names", "month_parts", "start_day", "solar_noon_h", "mean_day_h", "longest_day_h", "longest_day", "day_h_per_lat_deg"],
 	"temperature": ["mean_c", "amplitude_c", "warmest_day", "range_c", "range_season_c", "cloud_range_cut", "anomaly_c", "anomaly_period_h", "c_per_lat_deg", "amp_per_lat_deg"],
 	"ground": ["mean_c", "amplitude_c", "lag_days"],
-	"weather": ["front_period_h", "spell_period_h", "front_share", "wind_period_h", "wet", "cloud_lead", "intensity_span", "snow_below_c", "wind_from_precip", "names"],
+	"weather": ["front_period_h", "spell_period_h", "front_share", "wind_period_h", "wet", "cloud_lead", "intensity_span", "snow_below_c", "wind_from_precip", "front_kmh", "band_m", "band_shift_h", "hill_wet", "lat_wet", "names"],
 	"effects": ["rain_wet_per_hour", "rain_wet_cap", "snow_wet_mult", "treated_rain_shed", "wind_chill_c", "shelter_wind", "fire_out_h", "small_fire_out_h", "fire_dry_per_hour", "light_out_intensity", "rain_dry_stop"],
 	"plants": ["growth", "months"],
 	"shelter": ["even_share", "bonus_full_below_c", "bonus_none_above_c"],
 	"regions": ["bands"],
 	"wind": ["calm_ms", "max_ms", "curve", "prevailing_from_deg", "veer_deg", "veer_period_h", "gust_period_h", "gust_share", "storm_gust",
 		"ref_height_m", "roughness_m", "height_mult_max", "air_density", "windmill", "drift_rad_per_ms", "dry_per_ms", "dry_max_add",
-		"fire_per_ms", "fire_max_add", "walk", "names"],
+		"fire_per_ms", "fire_max_add", "walk", "names", "local"],
 	"storms": ["min_precip", "min_air_c", "strike_chance", "near_m", "far_m"],
 	"debug_weather": ["order", "presets"],
 	"winter": ["snow_cm_per_h", "melt_cm_per_deg_h", "rain_melt_cm_per_h", "max_cm", "show_cm", "walk_cut_per_cm", "walk_cut_max", "water_cool_per_h", "water_start_c", "freeze_k", "thaw_cm_per_deg_h", "open_mps", "walk_cm", "frozen_ground_cm", "trap_wear_per_frozen_h", "trap_wear_max"],
@@ -1515,6 +1573,9 @@ static func _validate_climate(db: Dictionary, errors: Array[String]) -> void:
 	for k in ["from_ms", "per_ms", "max_change"]:
 		if not (wc["walk"] as Dictionary).has(k):
 			errors.append("climate.json wind walk: missing '%s'" % k)
+	for k in ["ring_m", "rise_per_m", "max_rise", "sink_per_m", "max_sink", "lee_per_m", "max_lee", "funnel_per_m", "max_funnel", "min_mult", "max_mult", "woods_mult"]:
+		if not (wc["local"] as Dictionary).has(k):
+			errors.append("climate.json wind local: missing '%s'" % k)
 	var last_n := -INF
 	for n in wc["names"]:
 		if not (n is Array and (n as Array).size() == 2) or float(n[0]) <= last_n:

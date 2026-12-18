@@ -183,8 +183,8 @@ static func run(t, site: Vector3i) -> void:
 	var wv := WeatherView.new()
 	(t.root as Window).add_child(wv)
 	wv.update(windy_h, here, 0.5, 180.0)
-	t.check(wv.strength > 0.0 and is_equal_approx(wv.strength, clampf(float(Wind.at(windy_h)["mean_ms"]) / WeatherView.STRENGTH_FULL_MS, 0.0, 1.0)),
-		"WeatherView passes the wind to the shaders")
+	t.check(wv.strength > 0.0 and is_equal_approx(wv.strength, clampf(float(Wind.at(windy_h, Weather.place(wv.world, here))["mean_ms"]) / WeatherView.STRENGTH_FULL_MS, 0.0, 1.0)),
+		"WeatherView passes the local wind (question 203) to the shaders")
 	wv.queue_free()
 
 	# --- F6 weather and season controls (Block, 2026-12-18) --------------------
