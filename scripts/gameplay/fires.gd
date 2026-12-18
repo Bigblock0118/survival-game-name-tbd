@@ -706,6 +706,12 @@ static func describe(e: Dictionary) -> PackedStringArray:
 	var pf := Pottery.describe(e)
 	if pf != "":
 		out.append(pf)
+	var fu := Furnace.describe(e)
+	if fu != "":
+		out.append(fu)
+	var shd := ShaftFurnace.describe(e)
+	if shd != "":
+		out.append(shd)
 	var sm := Smelting.describe(e)
 	if sm != "":
 		out.append(sm)
@@ -780,6 +786,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		texts.append_array(Pottery.step(e, dt))
 		texts.append_array(Charcoal.fire_beside(a, e, dt))   # a fire against a clamp's mound lights it (Q285)
 		texts.append_array(Mining.fire_set(a, e, dt))
+		texts.append_array(ShaftFurnace.step(a, e, dt))   # ore smelting straight down in a shaft furnace (M9)
 		texts.append_array(Smelting.step(a, e, dt))   # a crucible in the fire heats, smelts and melts (M9)   # fire-setting cracks the rock beside it (Q602)
 		if FireSpread.is_wild(e):
 			texts.clear()   # a patch of burning grass doesn't report like a campfire
