@@ -394,6 +394,11 @@ static func loom(root: Node3D, web: Dictionary, spare: int) -> void:
 		_stick(root, Vector3(x, -0.05, 0.04), Vector3(x, LOOM_BEAM_Y + 0.12, top_z - 0.02), 0.035, wood)
 		_lash(root, Vector3(x, LOOM_BEAM_Y, top_z), cord)
 	_stick(root, Vector3(-LOOM_HALF - 0.04, LOOM_BEAM_Y, top_z), Vector3(LOOM_HALF + 0.04, LOOM_BEAM_Y, top_z), 0.04, wood)   # cloth beam
+	# Squared caps on the post tops and the beam ends (Block's reference sheet, 2026-12-18).
+	for x in [-LOOM_HALF + 0.05, LOOM_HALF - 0.05]:
+		_box(root, Vector3(x, LOOM_BEAM_Y + 0.15, top_z - 0.02), Vector3(0.1, 0.07, 0.1), wood).name = "cap"
+	for x in [-LOOM_HALF - 0.07, LOOM_HALF + 0.07]:
+		_box(root, Vector3(x, LOOM_BEAM_Y, top_z), Vector3(0.07, 0.11, 0.11), wood).name = "beam_end"
 	var hy := 1.05
 	_stick(root, Vector3(-LOOM_HALF + 0.05, hy, plane.call(hy) + 0.07), Vector3(LOOM_HALF - 0.05, hy, plane.call(hy) + 0.07), 0.018, peeled)   # heddle bar
 	var sy := 0.78
@@ -403,16 +408,22 @@ static func loom(root: Node3D, web: Dictionary, spare: int) -> void:
 	# The warp: threads in groups, one group to each weight.
 	var span := 2.0 * (LOOM_HALF - 0.14)
 	var wtop := LOOM_BEAM_Y - 0.03
-	var wbot := LOOM_WEIGHT_Y + 0.07
+	var wbot := LOOM_WEIGHT_Y + 0.16   # each group ends in a tie down to its weight
 	var mid := (wtop + wbot) * 0.5
 	var slope := atan2(-top_z, LOOM_BEAM_Y)
 	for i in LOOM_WEIGHTS * 3:
 		var x := -span * 0.5 + span * (float(i) + 0.5) / float(LOOM_WEIGHTS * 3)
 		_box(root, Vector3(x, mid, plane.call(mid)), Vector3(0.006, wtop - wbot, 0.006), thread, Vector3(slope, 0, 0))
+	# A short fringe of warp ends hanging over the beam.
+	for i in LOOM_WEIGHTS * 3:
+		var x := -span * 0.5 + span * (float(i) + 0.5) / float(LOOM_WEIGHTS * 3)
+		_box(root, Vector3(x, wtop - 0.06, plane.call(wtop - 0.06) + 0.03), Vector3(0.018, 0.1, 0.012), thread).name = "fringe"
 	var weight_mesh := PotModels.build_boxes(PotModels.BOXES["loom_weight"])
-	var clay := PlayerModel.material(["", Color(0.72, 0.5, 0.36), Color(1, 1, 1)])
+	var clay := PlayerModel.material(["", Color(0.4, 0.18, 0.1), Color(1, 1, 1)])
 	for i in LOOM_WEIGHTS:
 		var x := -span * 0.5 + span * (float(i) + 0.5) / float(LOOM_WEIGHTS)
+		var ty := LOOM_WEIGHT_Y + 0.11
+		_box(root, Vector3(x, ty, plane.call(ty)), Vector3(0.008, 0.1, 0.008), thread).name = "tie"
 		var mi := MeshInstance3D.new()
 		mi.mesh = weight_mesh
 		mi.material_override = clay

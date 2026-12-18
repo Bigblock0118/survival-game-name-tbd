@@ -840,8 +840,20 @@ static func _cloth_tunic(hips: Node3D, torso: Node3D, mat: Callable, female: boo
 	var tunic := _tunic(hips, torso, cloth, hem, female, true)
 	tunic.name = "cloth_tunic"
 	var p: Vector3 = _dims(female)["pelvis"]
-	_box(hips, Vector3(0, 0.08, 0), Vector3(p.x + 0.076, 0.034, p.z + 0.07), hem)   # woven band
-	_box(hips, Vector3(p.x * 0.3, 0.02, p.z * 0.5 + 0.04), Vector3(0.022, 0.1, 0.012), hem)   # its tied end
+	# After Block's reference sheet (2026-12-18): a V neck and a braided
+	# leather-brown belt with its end hanging at the front.
+	var vee: Material = mat.call(["", (look[1] as Color).darkened(0.55), Color(1, 1, 1)])
+	var front := (0.153 if female else 0.124) + 0.002
+	for i in 4:
+		var w := 0.09 - 0.022 * float(i)
+		_box(torso, Vector3(0, 0.43 - 0.03 * float(i), front), Vector3(w, 0.03, 0.006), vee).name = "vee"
+	var braid: Material = mat.call(["surface.player_cord", Color(0.36, 0.23, 0.13), Color(0.52, 0.36, 0.24)])
+	var knot: Material = mat.call(["surface.player_cord", Color(0.26, 0.16, 0.09), Color(0.38, 0.26, 0.17)])
+	_box(hips, Vector3(0, 0.08, 0), Vector3(p.x + 0.076, 0.036, p.z + 0.07), braid)   # braided belt
+	for i in 6:
+		_box(hips, Vector3(-p.x * 0.42 + p.x * 0.168 * float(i), 0.08 + (0.006 if i % 2 else -0.006), (p.z + 0.07) * 0.5 + 0.003),
+			Vector3(0.022, 0.012, 0.006), knot).name = "braid"
+	_box(hips, Vector3(p.x * 0.18, 0.0, (p.z + 0.07) * 0.5 + 0.006), Vector3(0.024, 0.14, 0.012), braid).name = "belt_end"
 
 
 ## Cloth leggings: the leggings' cut in cloth, a drawstring at the waist and
