@@ -25,6 +25,8 @@ extends RefCounted
 ##   store:N     the slots of placed storage the player has open (Storage).
 ##               Only in a view from Storage.view: the authority adds the
 ##               open container's slot array under "store", never saved.
+##               A rack's view also carries "store_accepts" (its accepts
+##               block): only those categories go in (Storage.refuse_item).
 ## A stack: {"item", "count", "q", "state", ["dur"] for tools,
 ##           ["contents"] for containers}.
 ## Capacity comes from slots and stack sizes; weight only slows the carrier.
@@ -217,6 +219,9 @@ static func refuse(inv: Dictionary, addr: String, st: Dictionary) -> String:
 		"store":
 			if st.has("contents") and used_slots(st) > 0:
 				return "Empty the %s before you store it." % name.to_lower()
+			var rack_why := Storage.refuse_item(inv.get("store_accepts", {}), str(st["item"]))
+			if rack_why != "":
+				return rack_why
 	if int(st["count"]) > stack_limit(st["item"]):
 		return "Only %d fit in one slot." % stack_limit(st["item"])
 	return ""

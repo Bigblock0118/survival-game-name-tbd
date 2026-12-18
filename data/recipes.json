@@ -877,6 +877,23 @@
 			"surfaces": {"ground": 1.0, "wood": 1.0, "stone": 1.0},
 			"parts": [{"from": "input"}]},
 
+		"clothes_rack": {"name": "Clothes rack (2 stakes, 1 pole, 2 cordage)", "input": "stake", "output": "clothes_rack", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Set two stakes upright a long stride apart", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"stake": 1}},
+				{"verb": "Lash a pole across their tops for the bar", "tool": "", "hits": 6, "seconds": 1.0, "uses": {"pole": 1, "cordage": 2}}],
+			"surfaces": {"ground": 1.0, "wood": 1.0, "stone": 1.0},
+			"parts": [{"from": "input"}]},
+
+		"tool_rack": {"name": "Tool rack (2 stakes, 2 poles, 6 sticks, 3 cordage)", "input": "stake", "output": "tool_rack", "count": 1,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Set two stakes upright and lash a high bar across them", "tool": "", "hits": 6, "seconds": 1.0, "uses": {"stake": 1, "pole": 1, "cordage": 2}},
+				{"verb": "Lash a low bar across near the ground", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"pole": 1, "cordage": 1}},
+				{"verb": "Peg the low bar with sticks to hold the tools' ends", "tool": "carve", "hits": 6, "seconds": 0.8, "uses": {"stick": 6}}],
+			"surfaces": {"ground": 1.0, "wood": 1.0, "stone": 1.0},
+			"parts": [{"from": "input"}]},
+
 		"travois": {"name": "Pole travois (3 poles, 2 sticks, 10 withies, 5 cordage)", "input": "pole", "output": "travois", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [
