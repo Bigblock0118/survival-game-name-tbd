@@ -692,6 +692,7 @@ func _impostor_look(sp: String) -> Dictionary:
 		mat.set_shader_parameter("normal_tex", load(String(imp["normal"])))
 		for k in ["frames", "cols", "half_w", "y0", "y1"]:
 			mat.set_shader_parameter(k, float(imp[k]))
+		mat.set_shader_parameter("shade", float(imp.get("shade", 1.0)))
 		mat.set_shader_parameter("fade_in", Vector2(TREE_MODEL_M - TREE_FADE_M, TREE_MODEL_M))
 		look = {"mesh": mesh, "material": mat}
 	_impostors[sp] = look

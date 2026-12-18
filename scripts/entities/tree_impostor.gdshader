@@ -18,7 +18,11 @@ uniform float y1 = 12.0;
 uniform float roughness_v = 0.9;
 // Inside the crown the model shades itself; the far view darkens by the
 // baked crown depth (normal alpha: 0 middle, 1 edge) toward inner_shade.
-uniform float inner_shade = 0.45;
+uniform float inner_shade = 0.6;
+uniform float normal_flat = 0.5;
+// Per species (textures.json impostor "shade"): evens the far view's overall
+// brightness with the model's, measured side by side in the same light.
+uniform float shade = 1.0;
 uniform vec2 fade_in = vec2(21.0, 25.0);
 
 varying flat float show_in;
@@ -79,10 +83,12 @@ void fragment() {
 	vec4 na4 = texture(normal_tex, ua);
 	vec4 nb4 = texture(normal_tex, ub);
 	float depth = (na4.a * wa + nb4.a * wb) / wsum;
-	ALBEDO = (ca.rgb * wa + cb.rgb * wb) / wsum * mix(inner_shade, 1.0, depth);
+	ALBEDO = (ca.rgb * wa + cb.rgb * wb) / wsum * mix(inner_shade, 1.0, depth) * shade;
 	ALPHA = max(ca.a, cb.a);
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	vec3 n = normalize((na4.rgb * wa + nb4.rgb * wb) / wsum * 2.0 - 1.0 + vec3(0.0001));
-	NORMAL = normalize((VIEW_MATRIX * vec4(MODEL_NORMAL_MATRIX * n, 0.0)).xyz);
+	// The baked leaf normals, part way back toward the quad's own so the
+	// crown takes the light as evenly as the many-layered model does.
+	NORMAL = normalize(mix(normalize((VIEW_MATRIX * vec4(MODEL_NORMAL_MATRIX * n, 0.0)).xyz), NORMAL, normal_flat));
 	ROUGHNESS = roughness_v;
 }
