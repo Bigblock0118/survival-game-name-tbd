@@ -161,6 +161,7 @@ func _run() -> void:
 	load("res://tests/smoke_tree_pack.gd").run(self)
 	load("res://tests/smoke_craft_look.gd").run(self)
 	load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))
+	load("res://tests/smoke_weather.gd").run(self, _find_flat_site(460, 320))
 	load("res://tests/smoke_pottery.gd").run(self, _find_flat_site(260, 160))
 	load("res://tests/smoke_water_carriers.gd").run(self, _find_flat_site(340, 160))
 	load("res://tests/smoke_sap.gd").run(self, _find_flat_site(150, 200))
@@ -657,6 +658,7 @@ func _setup_authority() -> void:
 	root.add_child(authority)
 	authority.setup(world, entities, clock)
 	authority.wildlife = false   # animals spawn only where a test asks (M4.1)
+	Climate.set_fixed(true)   # seasons and weather only where a test asks (tests/smoke_weather.gd)
 	authority.now_ms = func() -> int: return fake_ms[0]
 	authority.add_player(1, Vector3.ZERO)
 	authority.debug_give_stack(1, Quality.make_stack("bark_basket"))

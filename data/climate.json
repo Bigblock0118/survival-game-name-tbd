@@ -1,0 +1,92 @@
+{
+	"_about": "Seasons and weather (world generation phase 2, question 52; first draft). Read by Calendar (scripts/core/calendar.gd), Climate and Weather (scripts/gameplay). All of it is worked out from the game clock and the world seed, so nothing here is saved and co-op clients get the same answer as the host. Validated at startup by GameData.",
+
+	"calendar": {
+		"_about": "A year is four seasons of season_days game days (Block, question 52: about 28), spring first. A season is about three months (Block, 2026-12-17), so each season has months_per_season months of season_days / months_per_season days (9 1/3), named early, mid and late. start_day is the day of the year at the game's start (00:00 on day 1), counted from the first day of spring: 8 puts the first game day in early spring, about a week before the spring equinox. Day length: mean_day_h at the equinoxes, longest_day_h at longest_day (day of the year; midsummer), shortest at the opposite point. solar_noon_h is the hour of the sun's highest point.",
+		"season_days": 28,
+		"months_per_season": 3,
+		"seasons": ["spring", "summer", "autumn", "winter"],
+		"season_names": {"spring": "Spring", "summer": "Summer", "autumn": "Autumn", "winter": "Winter"},
+		"month_parts": ["Early", "Mid", "Late"],
+		"start_day": 8.0,
+		"solar_noon_h": 12.5,
+		"mean_day_h": 12.0,
+		"longest_day_h": 16.25,
+		"longest_day": 34.5,
+		"day_h_per_lat_deg": 0.12
+	},
+
+	"temperature": {
+		"_about": "Air temperature (degrees C). The day's mean follows a sine over the year: mean_c, plus or minus amplitude_c, warmest at warmest_day (day of the year; the coldest half a year later). The day's range (coldest hour to warmest hour, at the hours in survival.json climate) is range_c, plus range_season_c times how long the day is compared with the equinox (summer days swing more), cut by up to cloud_range_cut when the sky is overcast. Weather adds a slow anomaly of up to anomaly_c either way, changing over about anomaly_period_h. Going north (latitude, degrees north of the start band, Climate.latitude_at) costs c_per_lat_deg on the mean and adds amp_per_lat_deg to the yearly swing. The start numbers give about 1.5 to 12 degrees on the first day, as before seasons.",
+		"mean_c": 10.0,
+		"amplitude_c": 10.0,
+		"warmest_day": 42.0,
+		"range_c": 10.5,
+		"range_season_c": 1.5,
+		"cloud_range_cut": 0.6,
+		"anomaly_c": 4.0,
+		"anomaly_period_h": 60.0,
+		"c_per_lat_deg": 0.6,
+		"amp_per_lat_deg": 0.25
+	},
+
+	"ground": {
+		"_about": "The deep ground's temperature (cellars, Cellars and Storage): it follows the year's mean air temperature with a smaller swing (amplitude_c) and lags lag_days behind it, so a cellar is coldest in early spring (6 degrees at the start, the old fixed earth_c) and warmest in early autumn.",
+		"mean_c": 10.0,
+		"amplitude_c": 4.0,
+		"lag_days": 22.0
+	},
+
+	"weather": {
+		"_about": "Weather is drawn from smooth noise over game time, seeded by the world seed (the same everywhere on the map for now; latitude only shifts the temperature). front_period_h and spell_period_h are how fast the big weather systems and the short showers change; front_share is how much of the 'wetness' comes from the big systems. A season's wet value (0-1) is about the share of the time it rains or snows. Cloud builds up over cloud_lead below that point; precipitation intensity (0-1) rises over intensity_span above it. Below snow_below_c it snows instead of raining. Wind (0-1) comes from its own noise plus wind_from_precip times the intensity. Names: thresholds for the weather words.",
+		"front_period_h": 40.0,
+		"spell_period_h": 9.0,
+		"front_share": 0.65,
+		"wind_period_h": 14.0,
+		"wet": {"spring": 0.3, "summer": 0.22, "autumn": 0.34, "winter": 0.3},
+		"cloud_lead": 0.3,
+		"intensity_span": 0.18,
+		"snow_below_c": 0.5,
+		"wind_from_precip": 0.45,
+		"names": {"fair_cloud": 0.25, "cloudy_cloud": 0.55, "overcast_cloud": 0.85, "light": 0.35, "heavy": 0.75, "windy": 0.65}
+	},
+
+	"effects": {
+		"_about": "What weather does. Rain wets a player out in it (nothing that covers overhead) slowly (Kyle: rain soaks you over time, not all at once like water): rain_wet_per_hour at full intensity, up to rain_wet_cap; snow wets snow_wet_mult as much. Clothing with rain_shed (0-1, data/items.json clothing) or a fur treatment (treated_rain_shed) slows it. Wind takes wind_chill_c off the felt temperature at full wind in the open; a structure class keeps out the share in shelter_wind (covered 0.2 means a roof keeps out a fifth). Rain puts out fires in the open (Block): a fire takes rain_h (hours times intensity) and goes out at fire_out_h on fuel, or small_fire_out_h while it is tinder, kindling or embers; the soaking dries off at fire_dry_per_hour. A lit torch or lamp carried or set out in rain or snow of at least light_out_intensity goes out (Block, question 15). Drying in a woodpile or on a rack, and cut grass on the ground (Block, question 24), stops while rain falls on it: at intensity rain_dry_stop or more it stops entirely, lighter rain slows it.",
+		"rain_wet_per_hour": 30.0,
+		"rain_wet_cap": 85.0,
+		"snow_wet_mult": 0.25,
+		"treated_rain_shed": 0.3,
+		"wind_chill_c": 5.0,
+		"shelter_wind": {"none": 0.0, "covered": 0.2, "partial": 0.6, "shelter": 1.0, "solid_shelter": 1.0},
+		"fire_out_h": 0.75,
+		"small_fire_out_h": 0.2,
+		"fire_dry_per_hour": 1.0,
+		"light_out_intensity": 0.2,
+		"rain_dry_stop": 0.5
+	},
+
+	"plants": {
+		"_about": "Plants and crops follow the seasons (question 66: seasons replace the flowering cycle). Growth runs at growth[season] times its normal pace, so nothing grows in winter. A grown wild patch shows its later stages by the month (0-11, from early spring): each stage name lists [first month, last month]; outside them it shows its last stage before flowering. A species can override these with its own 'months' in data/plants.json. Crops (Farming.season_mult) use the same growth numbers.",
+		"growth": {"spring": 1.0, "summer": 1.1, "autumn": 0.5, "winter": 0.0},
+		"months": {"flowering": [2, 4], "seeding": [5, 7]}
+	},
+
+	"shelter": {
+		"_about": "Steadier inside temperature (Block, question 89: when seasons come, shelters even out the inside air, so they also keep you cooler). Inside a Shelter or Solid shelter the air moves toward the day's mean by even_share times the room's insulation, so hot afternoons are cooler and cold nights warmer. The shelter's flat warmth bonus (survival.json shelter) fades out as the outside air warms from bonus_full_below_c to bonus_none_above_c, so a shelter no longer adds heat on a hot day.",
+		"even_share": 0.8,
+		"bonus_full_below_c": 14.0,
+		"bonus_none_above_c": 24.0
+	},
+	"regions": {
+		"_about": "Region names in Tab's Surroundings panel by latitude (degrees north of the start band, Climate.latitude_at; world generation runs about 5 degrees a km and holds at 25 past 5 km). A position takes the last band whose min_deg it reaches. The temperature itself comes from temperature.c_per_lat_deg and amp_per_lat_deg.",
+		"bands": [
+			{"min_deg": -1000, "name": "Warm south"},
+			{"min_deg": -15, "name": "Mild south"},
+			{"min_deg": -5, "name": "Temperate lowlands"},
+			{"min_deg": 5, "name": "Cool north"},
+			{"min_deg": 15, "name": "Cold north"},
+			{"min_deg": 22, "name": "Far north"}
+		]
+	}
+}
