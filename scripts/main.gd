@@ -34,6 +34,7 @@ var _spawn_point := Vector3.ZERO
 ## for us when joined).
 var net: NetSession
 var remote_players: RemotePlayers
+var emote_wheel: EmoteWheel
 var coop_panel: CoopPanel
 var local_pid := 1
 var _menu_open := false
@@ -168,6 +169,11 @@ func _start_world() -> void:
 	guide_panel.setup()
 	guide_panel.journal_text = func() -> String: return Journal.page_text(authority, local_pid)
 	craft_panel.guide_requested.connect(func(page): _open_guide(page, craft_panel.wp_id))
+	# Hold B: the emote wheel (co-op emotes, Emotes; Block).
+	emote_wheel = EmoteWheel.new()
+	hud.add_child(emote_wheel)
+	emote_wheel.can_open = _can_emote
+	emote_wheel.picked.connect(func(id): player.emote(id))
 	player.workpiece_opened.connect(_open_workpiece)
 	player.inspected.connect(_on_inspected)
 	player.storage_opened.connect(_open_storage)
@@ -179,6 +185,17 @@ func _start_world() -> void:
 	for e in GameData.errors():
 		hud.message("DATA ERROR: " + e, 30.0)
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+## The emote wheel opens only in play: no menu or panel open, the mouse
+## captured and the player awake.
+func _can_emote() -> bool:
+	if _menu_open or not player.input_enabled or Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED:
+		return false
+	for panel in [inv_panel, debug_menu, craft_panel, map_panel, guide_panel, coop_panel]:
+		if panel != null and panel.visible:
+			return false
+	return not bool(authority.vitals(local_pid).get("asleep", false))
 
 
 ## The first-day tips (Options → Gameplay → Tips at the start).
