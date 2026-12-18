@@ -11,7 +11,8 @@ Raised by the code health review (2026-12-18):
 
 531. **Splitting the biggest files (code health review, Block chose to do it after the open pull requests that touch them merge, 2026-12-18):** `entity_views.gd` (about 2,900 lines) and the right-click chains in `GameAuthority.request_place` and `request_interact` (each new system adds a `wants`/`use` pair) are the files that grow fastest.
      Plan: move the right-click chain into a small router helper the authority forwards to, keeping the same order, and move the trap, hive, rack, clamp and other placed-piece meshes out of `entity_views.gd` into their own view helpers.
-     Not started: five of the seven open pull requests on 2026-12-18 edit these files.
+     **Built (first draft, branch `claude/project-thread-170jz1`, after the blocking pull requests merged; Block asked to start, 2026-12-18):** the right-click chain is `PlaceUses.route` and the E chain is `Interactions.route` (same order, unchanged behaviour; `request_place` and `request_interact` only find the stack and forward), and the trap, beehive, compost bin, mortar, pit liner, bucket, trough and food store meshes moved to `PieceMeshes` (`entity_views.gd` 3,205 to 2,552 lines; `game_authority.gd` 1,157 to 954).
+     A new right-click use goes in `PlaceUses`, a new E use in `Interactions`, a new placed piece's mesh in `PieceMeshes` or its own helper.
 
 480. **Shadows from torches and lamps set in the ground:** held lights now cast shadows (asked for by Block, 2026-12-18), but a torch pushed into the ground or a lamp set down still lights without shadows.
      Options: (a) **they cast shadows too, sharing the cap of 2 nearest shadowed lights with held ones** (recommended: a torch-lit room looks right, and the cap keeps the cost the same); (b) they cast shadows with their own cap, like fires (looks best, costs more with many torches); (c) leave them shadowless.
