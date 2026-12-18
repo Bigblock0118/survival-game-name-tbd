@@ -17,6 +17,10 @@ var entities := {}       # id -> Dictionary (has "id" and "type")
 var next_id := 1
 var _buckets := {}       # Vector2i -> Array of ids
 var _keys := {}          # id -> Array of bucket keys
+## Items again on their own (FloatingItems looks only at items, among the
+## thousands of trees and plants around a player).
+var _item_buckets := {}  # Vector2i -> Array of item ids
+var _item_keys := {}     # item id -> Array of bucket keys
 ## Every entity type is indexed (`typed`, `of_type`), so a step that wants
 ## one type (fires every game minute, lights, beehives) doesn't scan the
 ## ~28,000 trees, plants and items of a 1024 m map.
@@ -109,6 +113,8 @@ func replace_all(list: Array, p_next_id: int) -> void:
 	entities.clear()
 	_buckets.clear()
 	_keys.clear()
+	_item_buckets.clear()
+	_item_keys.clear()
 	_typed.clear()
 	next_id = p_next_id
 	for e in list:
@@ -300,6 +306,24 @@ func ids_in_square(corner: Vector2, size: float) -> Array:
 	return out
 
 
+## Ids of items (type "item") whose position lies in the square from
+## `corner` (x, z) `size` metres across, in id order: `ids_in_square` for
+## items alone.
+func item_ids_in_square(corner: Vector2, size: float) -> Array:
+	var ids := {}
+	var b0 := Vector2i(floori(corner.x / BUCKET), floori(corner.y / BUCKET))
+	var b1 := Vector2i(floori((corner.x + size) / BUCKET), floori((corner.y + size) / BUCKET))
+	for bz in range(b0.y, b1.y + 1):
+		for bx in range(b0.x, b1.x + 1):
+			for id in _item_buckets.get(Vector2i(bx, bz), []):
+				var p: Vector3 = entities[id]["pos"]
+				if p.x >= corner.x and p.x < corner.x + size and p.z >= corner.y and p.z < corner.y + size:
+					ids[id] = true
+	var out := ids.keys()
+	out.sort()
+	return out
+
+
 func items_near(pos: Vector3, radius: float) -> Array:
 	var out := []
 	var k := Vector2i(floori(pos.x / BUCKET), floori(pos.z / BUCKET))
@@ -323,9 +347,18 @@ func _bucket_add(id: int) -> void:
 			_buckets[key].append(id)
 			keys.append(key)
 	_keys[id] = keys
+	if entities[id]["type"] == "item":
+		for key in keys:
+			if not _item_buckets.has(key):
+				_item_buckets[key] = []
+			_item_buckets[key].append(id)
+		_item_keys[id] = keys
 
 
 func _bucket_remove(id: int) -> void:
 	for key in _keys.get(id, []):
 		(_buckets[key] as Array).erase(id)
 	_keys.erase(id)
+	for key in _item_keys.get(id, []):
+		(_item_buckets[key] as Array).erase(id)
+	_item_keys.erase(id)

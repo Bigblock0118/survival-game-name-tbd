@@ -54,6 +54,17 @@ when this file and they disagree, they win. Keep this file in step with them
   (`scripts/data/game_data.gd`). Renaming a key, item id or recipe id means
   updating every use and the validation in the same change.
 
+## Keep frames short (no hitches)
+
+- Per-frame work must be tiny or run a little each frame against a time
+  budget (see `FLOW_BUDGET_US`, `SCAN_BUDGET_US`, `TILE_BUDGET_US`).
+- Reading an unfilled chunk column fills it on the spot (5-20 ms): check
+  `VoxelWorld.filled` / generator data first, or `prefill` an area on all
+  threads (while playing: `prefill_start`, then `prefill_poll` later,
+  so the frame never waits on workers). Non-player ground changes go through `Trails.lay_generated`.
+- Never loop over every entity near the player: use an index
+  (`item_ids_in_square`, `typed`, `within_xz`).
+
 ## GDScript pitfalls that have broken the build
 
 - `:=` can't infer from a Dictionary or untyped Array read: write

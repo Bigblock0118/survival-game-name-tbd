@@ -299,3 +299,8 @@ static func icon(item_id: String) -> Texture2D:
 ## {"near": [paths], "far": [paths]} (one path per look variant), or {}.
 static func model(key: String) -> Dictionary:
 	return (_db().get("models", {}) as Dictionary).get(key, {})
+
+
+## Every key with a 3D model (see `model`).
+static func model_keys() -> Array:
+	return (_db().get("models", {}) as Dictionary).keys()

@@ -60,7 +60,11 @@ static func place_region(w: VoxelWorld, r: Vector2i, outcrops: PackedVector2Arra
 			continue   # one outcrop at a time (VoxelWorld.step_regions)
 		if not (first and i < 4) and WorldGenerator.hash3(i, 3, rk, w.world_seed + SALT) >= chance:
 			continue
-		var f := find_face(w, outcrops[i], int(cfg().get("search_m", 36)))
+		var search := int(cfg().get("search_m", 36))
+		# The search reads the ground around the outcrop: fill those columns
+		# on all threads first (one by one they held a frame ~250 ms).
+		w.prefill(w.columns_near(Vector3(outcrops[i].x, 0.0, outcrops[i].y), search + 2))
+		var f := find_face(w, outcrops[i], search)
 		if f.is_empty():
 			continue
 		var k := i if first and i < 4 else int(WorldGenerator.hash3(i, 5, rk, w.world_seed + SALT) * ms.size())
