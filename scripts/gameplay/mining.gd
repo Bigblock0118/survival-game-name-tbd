@@ -170,10 +170,17 @@ static func quench(a: GameAuthority, pid: int, addr: String, target: Dictionary)
 
 # --- cave-ins --------------------------------------------------------------------
 
-## How wide (metres) the rock of cell state m spans unsupported, or -1 when
-## it isn't natural rock that caves in.
+## Natural rock or soil that caves in (soil: question 603, Block). Placed
+## sod and packed earth aren't listed in span_m, so built roofs never fall.
+static func caves(m: int) -> bool:
+	var hc := VoxelDefs.harvest_class(m)
+	return (hc == VoxelDefs.CLASS_STONE or hc == VoxelDefs.CLASS_SOIL) and VoxelDefs.breaks_to(m) > 0
+
+
+## How wide (metres) the rock or soil of cell state m spans unsupported, or -1
+## when it isn't natural rock or soil that caves in.
 static func span_limit(a: GameAuthority, mc: Vector3i, m: int) -> float:
-	if VoxelDefs.harvest_class(m) != VoxelDefs.CLASS_STONE:
+	if not caves(m):
 		return -1.0
 	var spans: Dictionary = ccfg().get("span_m", {})
 	var tn := BlockRegistry.type_name(m)
@@ -275,7 +282,35 @@ static func after_open(a: GameAuthority, mc: Vector3i) -> void:
 			return   # already coming down
 	pend.append([rc.x, rc.y, rc.z, a.clock.hours + float(ccfg().get("warn_h", 0.1))])
 	a.work[PENDING] = pend
-	_tell_near(a, GameAuthority.micro_center(rc), "The roof creaks and grit trickles down: it is too wide here to hold up unsupported. Get out from under it, or prop it with a beam frame!")
+	var what := "Earth trickles down from the roof" if VoxelDefs.harvest_class(a.world.get_micro(rc.x, rc.y, rc.z)) == VoxelDefs.CLASS_SOIL else "The roof creaks and grit trickles down"
+	_tell_near(a, GameAuthority.micro_center(rc), what + ": it is too wide here to hold up unsupported. Get out from under it, or prop it with a beam frame!")
+
+
+## A beam run was taken down or fell (question 604, Block): check the roof
+## over the open space it could have held, one column per block, so a roof
+## that is now too wide creaks and falls after the same warning.
+static func after_frame_gone(a: GameAuthority, rec: Dictionary) -> void:
+	if str(rec.get("kind", "beam")) != "beam":
+		return
+	var blocks: Array = rec.get("blocks", [])
+	if blocks.is_empty():
+		return
+	var fc: Dictionary = ccfg().get("frame", {})
+	var fwd := int(fc.get("fwd_max", 8))
+	var side := int(fc.get("side_max", 4))
+	var b0: Vector3i = blocks[0]
+	var b1: Vector3i = blocks[blocks.size() - 1]
+	var lo := Vector3i(mini(b0.x, b1.x), b0.y, mini(b0.z, b1.z))
+	var hi := Vector3i(maxi(b0.x, b1.x), b0.y, maxi(b0.z, b1.z))
+	var d: Vector3i = rec.get("dir", Vector3i(1, 0, 0))
+	var ex := side if d.x != 0 else fwd
+	var ez := side if d.z != 0 else fwd
+	for bz in range(lo.z - ez, hi.z + ez + 1):
+		for bx in range(lo.x - ex, hi.x + ex + 1):
+			var mc := Vector3i(bx * 2, b0.y * 2 + 1, bz * 2)
+			if VoxelDefs.solid(a.world.get_micro(mc.x, mc.y, mc.z)):
+				continue
+			after_open(a, mc)
 
 
 static func _tell_near(a: GameAuthority, pos: Vector3, text: String) -> void:
@@ -315,6 +350,7 @@ static func collapse(a: GameAuthority, rc: Vector3i) -> int:
 		return 0
 	if VoxelDefs.solid(a.world.get_micro(rc.x, rc.y - 1, rc.z)) or span_under(a.world, rc) <= lim + 0.001:
 		return 0
+	var soil := VoxelDefs.harvest_class(m) == VoxelDefs.CLASS_SOIL
 	var c := ccfg()
 	var r := int(c.get("fall_r", 1))
 	var thick := int(c.get("fall_cells", 2))
@@ -328,7 +364,7 @@ static func collapse(a: GameAuthority, rc: Vector3i) -> int:
 			for dy in thick:
 				var cm := col + Vector3i(0, dy, 0)
 				var s := a.world.get_micro(cm.x, cm.y, cm.z)
-				if VoxelDefs.harvest_class(s) != VoxelDefs.CLASS_STONE or VoxelDefs.breaks_to(s) < 0:
+				if span_limit(a, cm, s) < 0.0:
 					break
 				a.world.set_micro(cm.x, cm.y, cm.z, VoxelDefs.breaks_to(s))
 				forget(a, cm)
@@ -342,8 +378,8 @@ static func collapse(a: GameAuthority, rc: Vector3i) -> int:
 		var pp: Vector3 = a.players[pid]["pos"]
 		if Vector2(pp.x - at.x, pp.z - at.z).length() <= (r + 1.5) * VoxelDefs.MICRO_SIZE and pp.y < at.y and at.y - pp.y < 3.0:
 			Survival.hurt(a.vitals(pid), float(c.get("hurt", 35.0)))
-			a.feedback.emit(pid, "The roof comes down on you in a roar of rock!")
-	_tell_near(a, at, "With a crack and a roar, the unsupported roof falls in.")
+			a.feedback.emit(pid, "The roof comes down on you in a rush of earth!" if soil else "The roof comes down on you in a roar of rock!")
+	_tell_near(a, at, "The unsupported earth overhead slumps in." if soil else "With a crack and a roar, the unsupported roof falls in.")
 	return n
 
 

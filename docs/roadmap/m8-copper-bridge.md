@@ -4,7 +4,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 ## Status
 
-- **M8** (moved from the status table in `ROADMAP.md`, 2026-12-18): Pottery and pit firing (asked for by Block, 2026-12-17): first draft built (PR 160, merged). Panning and the charcoal clamp (asked for by Block, 2026-12-18): first draft on main (PR 167). Mining and crushing (antler pick, stone maul, fire-setting, cave-ins and beam frames, crushing, the plank sluice back; Block's questions 600 to 602): first draft on branch `claude/project-thread-rro2xr`. Block answered questions 284 to 288 (2026-12-18): M8 keeps geology, pottery, fireclay and charcoal; smelting moved to M9. His pottery, charcoal and stone answers (questions 240 to 244, 285 to 287, 163, in a box-model look): first draft on branch `claude/project-thread-c6touw` (PR 191). The rest: planned
+- **M8** (moved from the status table in `ROADMAP.md`, 2026-12-18): Pottery and pit firing (asked for by Block, 2026-12-17): first draft built (PR 160, merged). Panning and the charcoal clamp (asked for by Block, 2026-12-18): first draft on main (PR 167). Mining and crushing (antler pick, stone maul, fire-setting, cave-ins and beam frames, crushing, the plank sluice back; Block's questions 600 to 604): first draft on branch `claude/project-thread-rro2xr`. Block answered questions 284 to 288 (2026-12-18): M8 keeps geology, pottery, fireclay and charcoal; smelting moved to M9. His pottery, charcoal and stone answers (questions 240 to 244, 285 to 287, 163, in a box-model look): first draft on branch `claude/project-thread-c6touw` (PR 191). The rest: planned
 - **M9** (moved from the status table in `ROADMAP.md`, 2026-12-18): Bellows, furnaces, crucible smelting and casting: planned (listed in the M8 section, marked (M9))
 
 ## Plan
@@ -111,14 +111,15 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
     Cracked rock is softer and spans less unsupported.
   - **Crushing (Block, question 601: crush, sort, then wash):** copper ore laid on a stone surface is crushed with the maul (a hammerstone works, at half speed), then picked over by hand: 4 ore give 3 crushed ore and 1 picked ore (kept for smelting, question 605).
     Crushed ore washes into malachite grains in the panning dish in any water, or in the plank sluice.
-  - Next: caves (world generation phase 3), soil roofs (question 603), a frame taken down (question 604).
+  - Next: caves (world generation phase 3).
 - **Mining and cave-ins (decided by Block):** mining for copper ore brings cave-ins. Beams from M5 building, placed as supports, prevent them.
   - **What counts as supported (decided by Block, 2026-12-16; answers question 12):** beams run from floor to ceiling on at least two sides, with a cross-beam between them that also touches the ceiling.
     That frame holds up 2 to 8 blocks forward and back and 1 to 4 blocks to either side; the exact reach comes from the wood's species, quality and condition, by realistic strength (stronger, better-conditioned wood reaches further).
   - **When a roof falls (decided by Block, 2026-12-18; question 600): by rock strength.**
     Built (first draft, branch `claude/project-thread-rro2xr`): digging a cell out under natural rock measures the open width under that roof; each rock spans a set width (granite 4 m, limestone and chert 3 m, sandstone 2 m, shale and copper ore 1.5 m, cracked rock 0.6 of that), and wider, the roof creaks and drops grit, then a few game minutes later falls as rubble, hurting anyone under it.
     A level beam run that bears on posts or the rock walls and touches the roof is the frame; its reach comes from its span limit (species, condition, quality).
-    Soil roofs and taking a frame down are questions 603 and 604.
+    Natural soil spans about half a metre and falls as loose dirt after the same warning, so a tunnel in earth needs a frame (decided by Block, question 603).
+    Taking a beam frame down checks the roof it held, so a wide roof creaks and falls after the warning (decided by Block, question 604).
 - **(M9)** Smelting: a pit or bowl furnace, a fireclay crucible, then a simple furnace.
 - **Cold-hammering:** harden or shape cast copper edges with a hammerstone.
   It also re-edges worn copper tools, and over-hammering makes copper brittle until it's annealed (heated to soften it again) (decided by Block).
