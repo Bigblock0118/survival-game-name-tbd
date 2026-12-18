@@ -107,7 +107,7 @@ static func lay(a: GameAuthority, pid: int, addr: String, item: String, target: 
 		var normal: Vector3i = target["normal"]
 		var lat := _lateral(s)
 		if normal != lat and normal != -lat:
-			if tn == roof + "_roof" and not world.get_block_data(b, Shapes.DATA_KEY).is_empty():
+			if normal == Vector3i(0, 1, 0) and tn == roof + "_roof" and not world.get_block_data(b, Shapes.DATA_KEY).is_empty():
 				return add_layer(a, pid, addr, item, b)
 			return a._fail(pid, "Aim at the side of a roof piece (across the slope) to cover the next block.")
 		at = b + normal

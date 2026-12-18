@@ -37,12 +37,29 @@ static func _adze_bonus(t, a: GameAuthority, site: Vector3i) -> void:
 	var q := {}
 	for tool in ["hafted_stone_axe", "hafted_stone_adze"]:
 		t._clear_inv()
-		a.give_stack(1, Gathering.stack_of("billet", "oak", "seasoned", 1))
+		# Poor stock, so neither beam reaches the stage ceiling.
+		var bst := Gathering.stack_of("billet", "oak", "seasoned", 1)
+		bst["q"] = 20.0
+		a.give_stack(1, bst)
 		var wid: int = t._lay_and_choose("billet", "hewn_beam", site)
 		var r: Dictionary = t._work_with(wid, {"hew": tool})
 		q[tool] = float(r.get("output", {}).get("q", 0.0))
-	t.check(q["hafted_stone_adze"] > q["hafted_stone_axe"] + 0.5,
-		"a beam hewn with the adze is better dressed than with an axe (%.1f vs %.1f)" % [q["hafted_stone_adze"], q["hafted_stone_axe"]])
+	# Skill from the rest of the run can push both to the stage ceiling, so
+	# the bonus line is checked directly too.
+	var beam: Dictionary = GameData.recipes()["hewn_beam"]
+	var with_adze := {}
+	var with_axe := {}
+	var mixed := {}
+	for sg in beam["stages"]:
+		Workpieces._note_tool_form(beam, sg, "hafted_stone_adze", with_adze)
+		Workpieces._note_tool_form(beam, sg, "hafted_stone_axe", with_axe)
+		Workpieces._note_tool_form(beam, sg, "hafted_stone_adze" if mixed.is_empty() else "hafted_stone_axe", mixed)
+	for e in [with_adze, with_axe, mixed]:
+		Workpieces._apply_tool_bonus(beam, e)
+	t.check(str((with_adze.get("bonuses", [[""]]) as Array)[0][0]) == "Adze-dressed" and not with_axe.has("bonuses") and not mixed.has("bonuses"),
+		"a beam hewn all the way with the adze gets the Adze-dressed bonus; with an axe, or only partly, it doesn't")
+	t.check(q["hafted_stone_adze"] >= q["hafted_stone_axe"],
+		"a beam hewn with the adze is at least as good as with an axe (%.1f vs %.1f)" % [q["hafted_stone_adze"], q["hafted_stone_axe"]])
 	var recipe: Dictionary = GameData.recipes()["plank"]
 	var last: Dictionary = (recipe["stages"] as Array).back()
 	t.check(bool(last.get("optional", false)) and str(last.get("form", "")) == "adze" and str(last.get("tool", "")) == "hew",

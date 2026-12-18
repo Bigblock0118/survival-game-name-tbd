@@ -11,7 +11,9 @@ static func run(t, site: Vector3i) -> void:
 	print("-- roofs: extra layers and grass thatch (questions 105, 106)")
 	var a: GameAuthority = t.authority
 	var w: VoxelWorld = t.world
-	t.check(site != Vector3i(-1, -1, -1), "found a flat site for the roof layer tests")
+	if site == Vector3i(-1, -1, -1):
+		site = _open_spot(t.world)
+	t.check(site != Vector3i(-1, -1, -1), "found a site for the roof layer tests")
 	if site == Vector3i(-1, -1, -1):
 		return
 	var saved_pos: Vector3 = a.players[1]["pos"]
@@ -74,3 +76,14 @@ static func run(t, site: Vector3i) -> void:
 static func _bundle(material: String) -> Dictionary:
 	return {"item": "thatch_bundle", "count": 2, "q": 50.0,
 		"state": {"parts": [{"role": "weave", "material": material, "condition": "fresh"}]}}
+
+
+## Any dry ground with open air above (the piece goes up in the air, so the
+## site needn't be flat).
+static func _open_spot(w: VoxelWorld) -> Vector3i:
+	for z in range(440, 520, 3):
+		for x in range(200, 280, 3):
+			var y := w.surface_block_y(x, z)
+			if w.get_block(x, y + 1, z) == VoxelDefs.AIR and w.get_block(x, y + 4, z) == VoxelDefs.AIR:
+				return Vector3i(x, y, z)
+	return Vector3i(-1, -1, -1)
