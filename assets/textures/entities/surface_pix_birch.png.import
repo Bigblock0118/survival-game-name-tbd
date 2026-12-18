@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://4yqj4uo8js60"
+path="res://.godot/imported/surface_pix_birch.png-f736e263eb496436ea8955c85ebdd734.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_pix_birch.png"
+dest_files=["res://.godot/imported/surface_pix_birch.png-f736e263eb496436ea8955c85ebdd734.image"]
+
+[params]
+

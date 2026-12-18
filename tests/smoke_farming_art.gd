@@ -34,7 +34,7 @@ static func run(t) -> void:
 	t.check(mi != null and mi.mesh.get_aabb().size.y > 1.0, "the held wooden hoe is the pack's model")
 	if hoe != null:
 		hoe.free()
-	t.check(BlockTextures.model("plant.nettle_mature").is_empty() and BlockTextures.model("item.stick").is_empty(),
+	t.check(BlockTextures.model("plant.nettle_mature").is_empty() and BlockTextures.model("item.limestone_rubble").is_empty(),
 		"plants and items without a model keep their sprites and shapes")
 	var img: Image = load("res://assets/textures/blocks/tilled_soil_1.png")
 	t.check(img != null and img.get_width() == 64 and BlockTextures.icon("einkorn_ears") != null, "tilled soil stays 64 px and the pack's icons load")
