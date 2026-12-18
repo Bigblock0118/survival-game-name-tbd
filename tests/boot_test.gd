@@ -131,6 +131,10 @@ func _run() -> void:
 	await _frames(2)
 	_expect(not main.debug_menu.visible and not paused, "Esc closes the debug menu")
 	main.authority.debug_refill(1)   # the skips above ran the survival meters; start the rest fresh
+	# A cold night in the skips can kill the player (seasons and weather), and
+	# a respawn gives them a new inventory: read it again.
+	print("deaths during the skips: ", main.authority.players[1].get("deaths", 0))
+	inv = main.authority.inventory(1)
 	print("hud target text: ", main._target_text())
 	# M2: lay a stick down in front of the player and open the craft panel.
 	main.authority.give_stack(1, Gathering.stack_of("stick", "oak", "deadwood", 2))

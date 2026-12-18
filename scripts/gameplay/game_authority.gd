@@ -39,6 +39,8 @@ var _settle_accum := 0.0
 var _cure_accum := 0.0
 var _unload_accum := 0.0
 const UNLOAD_INTERVAL := 5.0   # seconds between drops of far untouched terrain
+const REGION_AHEAD_M := 320.0    # regions within keep_m + this are made in the background (VoxelWorld.queue_regions_near)
+const REGION_BUDGET_MS := 3.0    # frame time each frame spends making them (VoxelWorld.step_regions)
 var cured_until := -1.0    # game hour that curing has been applied up to
 ## ActiveArea: 64 m cell (Vector2i) -> `cure_total` when the curing pass last
 ## stepped it; `cure_total` is the game hours all curing passes have covered.
@@ -64,6 +66,7 @@ func setup(w: VoxelWorld, e: EntityManager, c: GameClock) -> void:
 	world.log_edits = true
 	warmth_sources["fire"] = func(pid: int) -> float: return Fires.warmth_for(self, pid)
 	warmth_sources["shelter"] = func(pid: int) -> float: return Shelters.warmth_for(self, pid)
+	warmth_sources["wind"] = func(pid: int) -> float: return Weather.wind_chill_for(self, pid)
 
 
 func add_player(id: int, pos: Vector3) -> void:
@@ -491,6 +494,10 @@ func tick(delta: float) -> void:
 		# Regions on demand (world generation phase 2): make the regions
 		# players are heading into before they get there.
 		world.ensure_regions_near(pts, world.keep_m + 128.0)
+		# Faster region building (Block): further out, regions are made a
+		# little each frame in the background, well before that.
+		world.queue_regions_near(pts, world.keep_m + REGION_AHEAD_M)
+	world.step_regions(REGION_BUDGET_MS)
 	WaterFlow.step(self)
 	FloatingItems.step_all(self)
 	Maps.step_live(self)
@@ -970,13 +977,17 @@ func warmth_c(pid: int) -> float:
 	return PlayerSurvival.warmth_c(self, pid)
 
 
-func air_c() -> float:
-	return Survival.air_c(clock.hours)
+## Air temperature now; with a player id, at that player's latitude.
+func air_c(pid := 0) -> float:
+	var lat := 0.0
+	if players.has(pid):
+		lat = Climate.latitude_at(world, players[pid]["pos"])
+	return Survival.air_c(clock.hours, lat)
 
 
 ## Air plus warmth sources: what the player's body feels now.
 func felt_c(pid: int) -> float:
-	return air_c() + warmth_c(pid)
+	return air_c(pid) + warmth_c(pid)
 
 
 ## How deep the water is where the player stands, in metres (0 = dry).

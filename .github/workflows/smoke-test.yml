@@ -2,17 +2,27 @@ name: Smoke test
 
 # The gate: every pull request (and every push to main) must pass the
 # headless smoke test on Godot 4.8 stable before it is merged.
+# The suite outgrew one job, so it runs as parallel shards
+# (tests/smoke_test.gd -- --shard=I/N; keep the matrix in step with
+# SHARD_STARTS there). The "smoke" job at the end passes only when every
+# shard passed, so there is still one check to look at.
 on:
   pull_request:
   push:
     branches: [main]
 
 jobs:
-  smoke:
+  shard:
+    name: smoke shard ${{ matrix.shard }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     env:
       GODOT_VERSION: "4.8-stable"
+      SHARDS: 4
     steps:
       - uses: actions/checkout@v4
 
@@ -35,13 +45,13 @@ jobs:
       - name: Import project (builds the class_name cache)
         run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . --import
 
-      - name: Run smoke test
+      - name: Run smoke test shard ${{ matrix.shard }} of ${{ env.SHARDS }}
         run: |
           set -o pipefail
           # A script error inside the test can stall it instead of exiting,
           # so cap the run and also require the "0 failed" summary line.
-          timeout 900 ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . \
-            -s res://tests/smoke_test.gd 2>&1 | tee smoke.log
+          timeout 1500 ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . \
+            -s res://tests/smoke_test.gd -- --shard=${{ matrix.shard }}/${SHARDS} 2>&1 | tee smoke.log
           grep -qE "^== [0-9]+ passed, 0 failed ==" smoke.log
           if grep -q "SCRIPT ERROR" smoke.log; then
             echo "Script errors found in the smoke test output"; exit 1
@@ -51,5 +61,17 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: smoke-log
+          name: smoke-log-${{ matrix.shard }}
           path: smoke.log
+
+  smoke:
+    name: smoke
+    if: always()
+    needs: shard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every shard passed
+        run: |
+          if [ "${{ needs.shard.result }}" != "success" ]; then
+            echo "A smoke test shard failed or was cut off: ${{ needs.shard.result }}"; exit 1
+          fi
