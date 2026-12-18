@@ -560,7 +560,7 @@ static func _validate_guide(db: Dictionary, errors: Array[String]) -> void:
 					ok = entries.has(id)
 				"auto":
 					ok = GUIDE_AUTOS.has(id)
-				"c", "dc", "m":
+				"c", "dc", "m", "cm":
 					ok = id.is_valid_int()
 				"img":
 					ok = ResourceLoader.exists(GuideBook.image_path(id))
@@ -1453,6 +1453,7 @@ const CLIMATE_KEYS := {
 	"plants": ["growth", "months"],
 	"shelter": ["even_share", "bonus_full_below_c", "bonus_none_above_c"],
 	"regions": ["bands"],
+	"winter": ["snow_cm_per_h", "melt_cm_per_deg_h", "rain_melt_cm_per_h", "max_cm", "show_cm", "walk_cut_per_cm", "walk_cut_max", "water_cool_per_h", "water_start_c", "freeze_k", "thaw_cm_per_deg_h", "open_mps", "walk_cm", "frozen_ground_cm", "trap_wear_per_frozen_h", "trap_wear_max"],
 }
 const SEASON_IDS := ["spring", "summer", "autumn", "winter"]
 

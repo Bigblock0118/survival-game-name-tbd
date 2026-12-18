@@ -20,7 +20,7 @@ const SUBDIV := 255
 const IDENTITY_MAX := 64
 const HARVEST := {"none": 0, "soil": 1, "stone": 2, "unbreakable": 3, "loose": 4}
 const TYPE_KEYS := ["name", "label", "solid", "harvest", "breaks_to", "toughness", "yields", "falls", "repose", "side_as",
-	"color", "subdivides", "properties", "shape", "shape_by", "open_shape", "drops", "carries", "seals", "covers", "insulation", "half_of"]
+	"color", "subdivides", "properties", "shape", "shape_by", "open_shape", "drops", "carries", "seals", "covers", "insulation", "half_of", "half_top"]
 const SHAPE_KEYS := ["boxes", "slopes", "quads"]
 const UNKNOWN := "unknown"
 ## Quarter turns about the vertical axis for each facing value. Shape boxes
@@ -231,6 +231,12 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 	half.resize(size)
 	var half_variant := PackedInt32Array()  # full block -> its half state (0 = none)
 	half_variant.resize(size)
+	# What fills a half block's upper half (Block, question 192): air on dry
+	# ground, water on a river, stream or pond bed ('half_top': "water").
+	var half_top := PackedInt32Array()
+	half_top.resize(size)
+	var bed_half_variant := PackedInt32Array()  # full block -> its under-water half state (0 = none)
+	bed_half_variant.resize(size)
 	var state_boxes: Array = []
 	state_boxes.resize(size)
 	var state_slopes: Array = []
@@ -288,9 +294,14 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 				if s >= IDENTITY_MAX:
 					errors.append("blocks.json: half block %s must be within the first %d states (the generator writes it)" % [tn, IDENTITY_MAX])
 				half[s] = full
-				half_variant[full] = s
+				var up := _type_state(bd.get("half_top", ""), type_names, type_first, tn, "half_top", errors, 0)
+				half_top[s] = up
+				if up == 0:
+					half_variant[full] = s
+				else:
+					bed_half_variant[full] = s
 				for ci in 8:
-					cells[s * 8 + ci] = full if ci < 4 else 0
+					cells[s * 8 + ci] = full if ci < 4 else up
 		var sh := String(bd.get("shape", ""))
 		if sh != "":
 			var si := shape_names.find(sh)
@@ -342,6 +353,7 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 		"type_of": type_of, "type_names": type_names, "type_first": type_first, "type_props": type_props,
 		"shape": shape, "carries": carries, "drops": drops, "shape_names": shape_names,
 		"seals": seals, "covers": covers, "insulation": insul, "half_base": half, "half_variant": half_variant,
+		"half_top": half_top, "bed_half_variant": bed_half_variant,
 		"box_first": bi[0], "box_count": bi[1], "boxes": bi[2],
 		"slope_first": si_[0], "slope_count": si_[1], "slopes": si_[2],
 		"quad_first": qi[0], "quad_count": qi[1], "quads": qi[2],

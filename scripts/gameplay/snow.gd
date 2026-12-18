@@ -1,0 +1,187 @@
+class_name Snow
+extends RefCounted
+## Lying snow (Block, question 200; first draft). Numbers in
+## data/climate.json "winter".
+##
+## Stateless like the weather: the snow depth (and the ice on still water,
+## `Ice`) is worked out hour by hour from the weather and air temperature
+## since the last midsummer, when there is none, for each whole degree of
+## latitude. The hourly series is kept in Engine metadata (the shared-table
+## rule) and only grows forward as the clock runs, so a query costs a lookup;
+## nothing is saved and co-op clients get the host's snow.
+##
+## Snow lies only where nothing covers overhead (`Weather.exposed`). It slows
+## walking (`walk_mult`, in GameAuthority.speed_factor) and makes a sledge
+## much easier to drag (Haulers.ground_at "snow"; question 150).
+
+const META := "survival_winter_series"
+## Most hours one query will simulate before giving up on catching up
+## (more than a year: a query never needs that).
+const MAX_STEPS := 4000
+
+
+static func cfg() -> Dictionary:
+	return GameData.climate("winter")
+
+
+static func _state() -> Dictionary:
+	if not Engine.has_meta(META):
+		Engine.set_meta(META, {"seed": -1, "fixed": false, "b": {}})
+	var s: Dictionary = Engine.get_meta(META)
+	if int(s["seed"]) != Climate.weather_seed() or bool(s["fixed"]) != Climate.is_fixed():
+		s["seed"] = Climate.weather_seed()
+		s["fixed"] = Climate.is_fixed()
+		s["b"] = {}
+	return s
+
+
+## Forget every series (tests that change the climate numbers).
+static func reset() -> void:
+	if Engine.has_meta(META):
+		Engine.remove_meta(META)
+
+
+## The whole game hour of the last midsummer at or before `hours`.
+static func anchor_hour(hours: float) -> int:
+	var yd := Calendar.year_days()
+	var back := fposmod(Calendar.day_of_year(hours) - float(Calendar.cfg()["longest_day"]), yd)
+	return floori(hours - back * 24.0)
+
+
+## The series for one degree of latitude, run up to the hour after `hours`:
+## {"start": first hour, "snow", "ice", "water": PackedFloat32Array per hour
+## (the value at the start of that hour)}.
+static func series(hours: float, lat_b: int) -> Dictionary:
+	var st := _state()
+	var bs: Dictionary = st["b"]
+	var start := anchor_hour(hours)
+	var s: Dictionary = bs.get(lat_b, {})
+	if s.is_empty() or int(s["start"]) != start:
+		var c0 := cfg()
+		s = {"start": start, "snow": PackedFloat32Array([0.0]), "ice": PackedFloat32Array([0.0]),
+			"water": PackedFloat32Array([float(c0["water_start_c"])])}
+		bs[lat_b] = s
+	var need := floori(hours) - start + 2
+	var have := (s["snow"] as PackedFloat32Array).size()
+	if need > have:
+		_run(s, start, have, mini(need, have + MAX_STEPS), float(lat_b))
+	return s
+
+
+## Steps a series from index `from` (exclusive of its last value) to `to`.
+static func _run(s: Dictionary, start: int, from: int, to: int, lat: float) -> void:
+	var c := cfg()
+	var snow_below := float(Weather.cfg()["snow_below_c"])
+	var fall := float(c["snow_cm_per_h"])
+	var melt := float(c["melt_cm_per_deg_h"])
+	var rain_melt := float(c["rain_melt_cm_per_h"])
+	var cap := float(c["max_cm"])
+	var cool := float(c["water_cool_per_h"])
+	var fk := float(c["freeze_k"])
+	var thaw := float(c["thaw_cm_per_deg_h"])
+	var sn: PackedFloat32Array = s["snow"]
+	var ic: PackedFloat32Array = s["ice"]
+	var wa: PackedFloat32Array = s["water"]
+	sn.resize(to)
+	ic.resize(to)
+	wa.resize(to)
+	var snow := sn[from - 1]
+	var ice := ic[from - 1]
+	var water := wa[from - 1]
+	for i in range(from, to):
+		var t := float(start + i - 1) + 0.5
+		var w := Weather.at(t)
+		var air := Climate.air_c(t, lat)
+		var p := float(w["precip"])
+		if p > 0.0 and air < snow_below:
+			snow += fall * p
+		elif p > 0.0 and snow > 0.0:
+			snow -= rain_melt * p
+		if air > 0.0:
+			snow -= melt * air
+		snow = clampf(snow, 0.0, cap)
+		# Still water: it cools to 0 before ice forms, and ice insulates.
+		if ice <= 0.0:
+			water = maxf(0.0, water + (air - water) * cool)
+			if water < 0.5 and air < 0.0:
+				ice = fk * -air
+		elif air < 0.0:
+			ice += fk * -air / maxf(ice, 1.0)
+		else:
+			ice -= thaw * air
+			if ice <= 0.0:
+				ice = 0.0
+				water = 0.0
+		sn[i] = snow
+		ic[i] = ice
+		wa[i] = water
+	s["snow"] = sn
+	s["ice"] = ic
+	s["water"] = wa
+
+
+## A series value at a game time, between its hours.
+static func value(hours: float, lat: float, key: String) -> float:
+	if Climate.is_fixed():
+		return 0.0
+	var lat_b := roundi(lat)
+	var s := series(hours, lat_b)
+	var arr: PackedFloat32Array = s[key]
+	var x := hours - float(int(s["start"]))
+	var i := clampi(floori(x), 0, arr.size() - 1)
+	var j := mini(i + 1, arr.size() - 1)
+	return lerpf(arr[i], arr[j], clampf(x - float(i), 0.0, 1.0))
+
+
+## Depth of snow on open ground (cm) at a time and latitude.
+static func depth_cm(hours: float, lat := 0.0) -> float:
+	return value(hours, lat, "snow")
+
+
+## Depth of snow lying at a spot (cm): 0 under cover or in water.
+static func lying_cm(world: VoxelWorld, pos: Vector3, hours: float) -> float:
+	if Climate.is_fixed():
+		return 0.0
+	var d := depth_cm(hours, Climate.latitude_at(world, pos))
+	if d <= 0.0:
+		return 0.0
+	if world != null:
+		var b := Vector3i(floori(pos.x), floori(pos.y + 0.05), floori(pos.z))
+		if world.in_bounds_block(b.x, b.y, b.z) and world.get_block(b.x, b.y, b.z) == VoxelDefs.WATER:
+			return 0.0
+	if not exposed(world, pos):
+		return 0.0
+	return d
+
+
+## Is a spot open to the sky? Cached per block until a block changes, since
+## walking asks every frame.
+static func exposed(world: VoxelWorld, pos: Vector3) -> bool:
+	if world == null:
+		return true
+	var st := _state()
+	var key := Vector3i(floori(pos.x), floori(pos.y + 0.05), floori(pos.z))
+	var cache: Dictionary = st.get("exp", {})
+	if int(st.get("exp_edit", -1)) != world.edit_count or cache.size() > 4096:
+		cache = {}
+		st["exp"] = cache
+		st["exp_edit"] = world.edit_count
+	if not cache.has(key):
+		cache[key] = Weather.exposed(world, pos)
+	return bool(cache[key])
+
+
+## Walking speed multiplier for the snow at a player's feet.
+static func walk_mult(world: VoxelWorld, pos: Vector3, hours: float) -> float:
+	var d := lying_cm(world, pos, hours)
+	if d < float(cfg()["show_cm"]):
+		return 1.0
+	var c := cfg()
+	return 1.0 - minf(float(c["walk_cut_max"]), d * float(c["walk_cut_per_cm"]))
+
+
+## Words for the Surroundings panel ("" without snow).
+static func describe(cm: float) -> String:
+	if cm < float(cfg()["show_cm"]):
+		return ""
+	return "Snow lying, %s deep" % Units.small(cm)

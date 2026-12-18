@@ -159,9 +159,23 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
 
+## Also in this build: rain gear (first draft)
+
+Block's question 204, on `claude/project-thread-u1gq4v-rain-gear`: three ways to stay dry, early to later. The woven grass rain cape (twined from cut grass or reeds on a weaving pattern) sheds 60% of the rain; the birch bark rain cape (six bark sheets stitched with spruce-root lashing) sheds 80% and lasts twice as long; deer or boar leather clothes rubbed with tallow or beeswax become oiled leather (55% tunic, 45% leggings, 35% moccasins). Capes go in the jacket slot (question 410 asks whether they should go over the fur cloak), with icons and a tiered look on the player model. Tests: `tests/smoke_rain_gear.gd`.
+
 ## Also in this build: animal AI pass (first draft)
 
 Asked for by Isabelle in the project thread. Animals steer round walls, steps and fences instead of freezing, and flee along the most direct reachable way (toward trees for forest animals). Prey notice you by how you move and what's between you (`AnimalSenses`): stand still and you get about twice as close, sprint and they bolt from half as far again; walls, trunks and tall grass hide you, and an animal that half-notices you stops and watches first. Deer, boar, ducks, geese and wolves come in groups (`AnimalGroups`): a herd bolts together, and a wolf pack takes turns to lunge while the rest circle, leaving when its leader is beaten off. A wound that doesn't kill bleeds (`Wounds`): the animal slows, leaves a trail of blood drops, and either clots or drops dead where it is. Smoke checks in `tests/smoke_animal_ai.gd`. Open: questions 216 to 220 in ROADMAP.
+
+## Also in this build: lying snow and frozen ponds (first draft)
+
+Block's question 200 ("snow lies and water freezes"), with frozen fish traps (question 126) and the sledge on snow (question 150). Built on `claude/project-thread-u1gq4v`; rules in `Snow` and `Ice`, numbers in `data/climate.json` "winter".
+
+- Snow builds up where nothing covers overhead when it snows below freezing, and melts in a thaw or in rain. It slows walking, shows white on open block tops, and Tab's Surroundings says how deep it lies. The north gets far more of it than the start, the south almost none.
+- Still water cools over some days of frost, then freezes from the top and thickens night by night; running water freezes thinner and the middle of a stream or the river stays open. Ice from 5 cm holds you, so you can walk across a frozen pond. Drinking or filling through the ice needs a carried tool.
+- A fish trap left in frozen water catches nothing and comes out worn (lower quality) when you take it up. A sledge drags much more easily on snow, ice and frozen ground.
+- Snow depth and ice are worked out from the weather and the clock, so nothing is saved: no save version change, and co-op clients agree with the host.
+- Tests: `tests/smoke_winter.gd`.
 
 ## Also in this build: seasons and weather (first draft)
 
@@ -173,6 +187,10 @@ Block's question 52: 28-day seasons of three months, with weather. Built on `cla
 - Rain soaks you slowly in the open, wind chills you (a Wind badge), rain puts out fires and torches with nothing overhead, and stops woodpiles, racks and cut grass drying. Plants and crops don't grow in winter, wild plants flower and seed in their months, cellars follow the ground's temperature through the year, and closed shelters even out the inside air (cooler on hot afternoons).
 - Rain and snow fall around the camera; a generated rain loop plays, wind gets louder in windy weather and birds go quiet in rain and winter. Tab's Surroundings panel shows the date, month, weather, sunrise and sunset; the field guide's climate page covers it.
 - Tests: the smoke test runs in a fixed climate (the first day, no weather); `tests/smoke_weather.gd` (81 checks) turns seasons on. Open questions 200 to 205.
+
+## Also in this build: winter grains and frost (first draft)
+
+Block's question 205, on `claude/project-thread-u1gq4v-winter-grain`: einkorn and barley sown in autumn grow to a green tuft (40%), wait through the winter and ripen early the next summer. Every other crop (nettles, dandelions, ramps) dies in the first frost below -1 °C at its plot. A crop's reading says when it is waiting for spring. Tests: `tests/smoke_winter_grain.gd`.
 
 ## Also in this build: rock carvings and world clues (first draft)
 
