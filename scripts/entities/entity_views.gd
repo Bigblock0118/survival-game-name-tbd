@@ -1182,6 +1182,11 @@ func _woodpile_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> voi
 func _vessel_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
 	if HotStones.is_pit_liner(str(e["stack"]["item"])):
 		return _liner_mesh(e, root, mi, mat)
+	match str(GameData.item(str(e["stack"]["item"])).get("vessel_look", "")):
+		"bucket":
+			return _bucket_mesh(e, root, mi, mat)
+		"trough":
+			return _trough_mesh(e, root, mi, mat)
 	var m := CylinderMesh.new()
 	m.top_radius = 0.2
 	m.bottom_radius = 0.17
@@ -1205,6 +1210,77 @@ func _vessel_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 		w.position.y = 0.02 + 0.22 * fill
 		root.add_child(w)
 	return _surf("bark.birch", mat.albedo_color, Color(0.85, 0.85, 0.85), 4.0)
+
+
+## The water surface in a set-down vessel, `fill` of the way from y0 to y1
+## (steaming white when it boils).
+func _water_surface(e: Dictionary, root: Node3D, mesh: Mesh, y: float) -> void:
+	var w := MeshInstance3D.new()
+	w.mesh = mesh
+	var wmat := StandardMaterial3D.new()
+	wmat.albedo_color = Color(0.85, 0.88, 0.9) if HotStones.boiling(e) else Color(0.2, 0.3, 0.35)
+	w.material_override = wmat
+	w.position.y = y
+	root.add_child(w)
+
+
+## A birch-bark bucket set down (water carriers): a tall bark body, its
+## water level and a bent withy handle over the top.
+func _bucket_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
+	var m := CylinderMesh.new()
+	m.top_radius = 0.15
+	m.bottom_radius = 0.13
+	m.height = 0.32
+	m.radial_segments = 10
+	mi.mesh = m
+	mi.position.y = 0.16
+	mat.albedo_color = Color(0.86, 0.84, 0.76)
+	var fill := Liquids.amount(e["stack"]) / maxf(Liquids.capacity(e["stack"]), 0.001)
+	if fill > 0.01:
+		var wm := CylinderMesh.new()
+		wm.top_radius = 0.135
+		wm.bottom_radius = 0.135
+		wm.height = 0.01
+		_water_surface(e, root, wm, 0.02 + 0.28 * fill)
+	var handle := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.135
+	tm.outer_radius = 0.15
+	tm.rings = 16
+	tm.ring_segments = 4
+	handle.mesh = tm
+	handle.rotation = Vector3(PI * 0.5, 0, 0)
+	handle.position.y = 0.32
+	var hm := StandardMaterial3D.new()
+	hm.albedo_color = Color(0.47, 0.38, 0.24)
+	handle.material_override = hm
+	root.add_child(handle)
+	return _surf("bark.birch", mat.albedo_color, Color(0.85, 0.85, 0.85), 4.0)
+
+
+## A hollowed log trough set down (water carriers): a long half log lying
+## along x with its hollow and water level.
+func _trough_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
+	var m := BoxMesh.new()
+	m.size = Vector3(1.0, 0.3, 0.42)
+	mi.mesh = m
+	mi.position.y = 0.15
+	mat.albedo_color = Color(0.6, 0.47, 0.3)
+	var hollow := MeshInstance3D.new()
+	var hm := BoxMesh.new()
+	hm.size = Vector3(0.84, 0.02, 0.3)
+	hollow.mesh = hm
+	var hmat := StandardMaterial3D.new()
+	hmat.albedo_color = Color(0.5, 0.38, 0.24)
+	hollow.material_override = hmat
+	hollow.position.y = 0.305
+	root.add_child(hollow)
+	var fill := Liquids.amount(e["stack"]) / maxf(Liquids.capacity(e["stack"]), 0.001)
+	if fill > 0.01:
+		var wm := BoxMesh.new()
+		wm.size = Vector3(0.84, 0.01, 0.3)
+		_water_surface(e, root, wm, 0.31 + 0.005 * fill)
+	return _surf("bark.oak", mat.albedo_color, Color(0.85, 0.85, 0.85), 3.0)
 
 
 ## A rawhide liner pegged into a pit (M4.1 leftovers): a hide bowl filling
