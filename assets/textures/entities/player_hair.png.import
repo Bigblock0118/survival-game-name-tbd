@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b5i7vqbgwu4ek"
+path="res://.godot/imported/player_hair.png-eef2c1b321e7aaceaf6b9f7f8f807c8b.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/player_hair.png"
+dest_files=["res://.godot/imported/player_hair.png-eef2c1b321e7aaceaf6b9f7f8f807c8b.image"]
+
+[params]
+

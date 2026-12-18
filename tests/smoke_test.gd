@@ -210,6 +210,8 @@ func _steps() -> Array:
 		["smoke_regions", func() -> void: load("res://tests/smoke_regions.gd").run(self)],
 		["smoke_map_span", func() -> void: load("res://tests/smoke_map_span.gd").run(self)],
 		["smoke_region_jobs", func() -> void: load("res://tests/smoke_region_jobs.gd").run(self)],
+		["smoke_water_power", func() -> void: load("res://tests/smoke_water_power.gd").run(self)],
+		["smoke_dams", func() -> void: load("res://tests/smoke_dams.gd").run(self)],
 		["smoke_streaming", func() -> void: load("res://tests/smoke_streaming.gd").run(self, _find_flat_site(150, 150))],
 		["test_save_load", func() -> void: _test_save_load(main_site)],
 		["test_block_storage", func() -> void: _test_block_storage(_find_flat_site(90, 200))],
@@ -261,6 +263,8 @@ func _steps() -> Array:
 		["smoke_options_sound", func() -> void: load("res://tests/smoke_options_sound.gd").run(self)],
 		["smoke_world_lighting", func() -> void: load("res://tests/smoke_world_lighting.gd").run(self)],
 		["smoke_motions", func() -> void: load("res://tests/smoke_motions.gd").run(self)],
+		["smoke_review_fixes", func() -> void: load("res://tests/smoke_review_fixes.gd").run(self)],
+		["smoke_player_look", func() -> void: load("res://tests/smoke_player_look.gd").run(self)],
 	]
 
 
@@ -1787,10 +1791,24 @@ func _test_save_load(site: Vector3i) -> void:
 	world.fill_all()
 	var mismatch := 0
 	for k in world.chunks:
-		if not world.chunks[k].modified and world.chunks[k].blocks != fresh.chunks[k].blocks:
+		if not world.chunks[k].modified and world.chunks[k].blocks != fresh.chunks[k].blocks \
+				and not _only_trail_dirt(world.chunks[k], fresh.chunks[k]):
 			mismatch += 1
-	check(mismatch == 0, "every unedited chunk matches a fresh generation")
+	check(mismatch == 0, "every unedited chunk matches a fresh generation (apart from game trails worn to dirt)")
 	fresh.free()
+
+
+## True when chunk `c` differs from the generator's `g` only where game
+## trails wore grass to dirt (laid without marking the chunk edited).
+static func _only_trail_dirt(c: ChunkData, g: ChunkData) -> bool:
+	var grass := [VoxelDefs.GRASS, BlockRegistry.id("grass_half")]
+	var dirt := [VoxelDefs.DIRT, BlockRegistry.id("dirt_half")]
+	for i in VoxelDefs.CHUNK_VOLUME:
+		var a := c.state(c.blocks[i])
+		var b := g.state(g.blocks[i])
+		if a != b and not (grass.has(b) and dirt[grass.find(b)] == a):
+			return false
+	return true
 
 
 ## Block storage rework: block states from data/blocks.json, chunk palettes,

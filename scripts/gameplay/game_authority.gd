@@ -34,11 +34,16 @@ var beams := {}   # beam id -> placed beam or rafter run (see Beams)
 ## Granular slumping (Settling): cells to check in the next wave.
 var _settle_next := {}     # Vector3i -> true
 var flow := {}             # Vector3i block -> game hour water flows into it (WaterFlow)
+var dams := {}         # dam id -> pool record (Dams)
+var dam_checks := {}   # block column Vector2i -> game hour its water is looked at for a new dam (Dams)
+var dam_next := 1
 var floated_until := -1.0  # game hour floating items were last stepped (FloatingItems)
 var _settle_accum := 0.0
 var _cure_accum := 0.0
 var _unload_accum := 0.0
 const UNLOAD_INTERVAL := 5.0   # seconds between drops of far untouched terrain
+const CURE_CELLS_PER_FRAME := 3   # active-area cells the spread curing pass steps a frame
+const TRAIL_CELLS_PER_FRAME := 1  # new active-area cells game trails are laid on a frame
 const REGION_AHEAD_M := 320.0    # regions within keep_m + this are made in the background (VoxelWorld.queue_regions_near)
 const REGION_BUDGET_MS := 3.0    # frame time each frame spends making them (VoxelWorld.step_regions)
 var cured_until := -1.0    # game hour that curing has been applied up to
@@ -66,6 +71,7 @@ func setup(w: VoxelWorld, e: EntityManager, c: GameClock) -> void:
 	world.log_edits = true
 	warmth_sources["fire"] = func(pid: int) -> float: return Fires.warmth_for(self, pid)
 	warmth_sources["shelter"] = func(pid: int) -> float: return Shelters.warmth_for(self, pid)
+	world.on_filled = func(cc: Vector2i) -> void: Trails.restamp(self, cc)
 	warmth_sources["wind"] = func(pid: int) -> float: return Weather.wind_chill_for(self, pid)
 
 
@@ -470,14 +476,21 @@ func settling() -> bool:
 ## Advance slumping by game time (called every frame by main).
 ## Apply curing (seasoning, retting) up to the clock's current time.
 func cure_now() -> void:
+	_cure_pass(false)
+
+
+## The curing pass. Spread (from tick): the active area's cells only take
+## the hours they are owed, and `Gathering.cure_some` steps a few of them
+## each frame, so the pass never lands in one frame (it took about 20 ms).
+func _cure_pass(spread: bool) -> void:
 	if cured_until < 0.0:
 		cured_until = clock.hours
-	Gathering.cure_all(self, clock.hours - cured_until)
+	Gathering.cure_all(self, clock.hours - cured_until, spread)
 	Embers.burn_out_carried(self)
 	Lights.burn_out(self)
 	Sealing.leak_carried(self, clock.hours - cured_until)
 	PlantSpread.step(self)
-	Trails.fade(self)
+	Trails.fade(self, Trails.FADE_SEED_CELLS if spread else -1)
 	cured_until = clock.hours
 
 
@@ -491,7 +504,9 @@ func tick(delta: float) -> void:
 	_cure_accum += delta
 	if _cure_accum >= Gathering.CURE_INTERVAL:
 		_cure_accum = 0.0
-		cure_now()
+		_cure_pass(true)
+	Gathering.cure_some(self, CURE_CELLS_PER_FRAME)
+	Trails.seed_some(self, TRAIL_CELLS_PER_FRAME)
 	survive_now()
 	_unload_accum += delta
 	if _unload_accum >= UNLOAD_INTERVAL:
@@ -508,6 +523,7 @@ func tick(delta: float) -> void:
 		world.queue_regions_near(pts, world.keep_m + REGION_AHEAD_M)
 	world.step_regions(REGION_BUDGET_MS)
 	WaterFlow.step(self)
+	Dams.step(self)
 	FloatingItems.step_all(self)
 	Maps.step_live(self)
 	if _settle_next.is_empty():
@@ -960,7 +976,7 @@ func debug_skip_hours(pid: int, h: float) -> void:
 func to_save() -> Dictionary:
 	settle_all()
 	return {"players": players.duplicate(true), "work": work.duplicate(), "cured_until": cured_until,
-		"survived_until": survived_until, "grass": TallGrass.to_save(grass), "trails": Trails.to_save(trails), "flow": WaterFlow.to_save(flow),
+		"survived_until": survived_until, "grass": TallGrass.to_save(grass), "trails": Trails.to_save(trails), "flow": WaterFlow.to_save(flow), "dams": Dams.to_save(dams), "dam_next": dam_next,
 		"floated_until": floated_until, "away": away.duplicate(true), "beams": beams.duplicate(true),
 		"cell_cured": cell_cured.duplicate(), "cure_total": cure_total}
 
@@ -973,6 +989,8 @@ func from_save(d: Dictionary) -> void:
 	grass = TallGrass.from_save(d.get("grass"))
 	trails = Trails.from_save(d.get("trails"))
 	flow = WaterFlow.from_save(d.get("flow"))
+	Dams.from_save(self, d.get("dams"))
+	dam_next = maxi(dam_next, int(d.get("dam_next", 1)))
 	floated_until = float(d.get("floated_until", -1.0))
 	away = (d.get("away", {}) as Dictionary).duplicate(true)
 	beams = (d.get("beams", {}) as Dictionary).duplicate(true)
