@@ -18,10 +18,9 @@ Raised by caves (world generation phase 3, asked for by Block, 2026-12-18). See 
 665. **Fissures and rock shelters where sandstone and granite are rare:** answered by Block (2026-12-18): **(a) prefer sandstone and granite, else any rock.**
      The rock beds put limestone on top nearly everywhere (sandstone and granite lie 10 or more blocks down except in deep valleys), so each fissure or shelter tries for sandstone or granite first and, failing that, forms in any natural rock.
      Built (first draft).
-666. **Cave pools and streams:** open (Claude's suggestion).
+666. **Cave pools and streams:** answered by Block (2026-12-18): **(c) pools plus cave springs.**
      The first caves are dry: passages keep clear of water by `water_clear_m` and never go below a river or pond, so nothing floods.
-     Options: (a) leave caves dry for now; (b) still pools in low spots of cave floors (generator water, like ponds); (c) streams running out of some cave mouths as springs, tied to the drainage basins.
-     Recommended: (b) next, (c) with the drainage work.
+     To build: still pools in low spots of cave floors (generator water, like ponds), and a small stream running out of some cave mouths as a spring, joining the drainage basins.
 667. **Digging inside natural caves:** answered by Block (2026-12-18): **(a) the same cave-in rule as mines.**
      Natural cave roofs stand as generated; digging a cell under one uses the mining cave-in rule (Block, question 600), so breaking a wall in a chamber wider than the rock's span brings warning dust and then a fall.
      Built (first draft): nothing changes from the mining rule.
