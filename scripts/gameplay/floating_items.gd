@@ -51,12 +51,17 @@ static func step_all(a: GameAuthority) -> void:
 	# scanning every entity of a 1024 m map took about 60 ms a step.
 	var ids: Array = []
 	for cell in ActiveArea.cells(a):
-		ids.append_array(a.entities.ids_in_square(Vector2(cell) * ActiveArea.CELL, ActiveArea.CELL))
+		ids.append_array(a.entities.item_ids_in_square(Vector2(cell) * ActiveArea.CELL, ActiveArea.CELL))
 	for id in ids:
 		var e: Dictionary = a.entities.get_entity(id)
 		if e.is_empty() or e["type"] != "item" or not floats(e):
 			continue
 		var p: Vector3 = e["pos"]
+		# A column not filled yet is the generator's: dry there means dry,
+		# and reading its cells would fill it on this frame (a hitch).
+		if not a.world.filled.has(Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)) \
+				and a.world.water_surface(floori(p.x), floori(p.z)) < 0:
+			continue
 		var surf := surface_over(a.world, p)
 		if surf == -INF:
 			continue
