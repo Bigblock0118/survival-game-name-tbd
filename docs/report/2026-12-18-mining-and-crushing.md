@@ -17,3 +17,4 @@ No save version change: the new state is new keys in the authority's `work` and 
 Tested: `tests/smoke_mining.gd` (step `smoke_mining`, 69 checks), the full smoke test (its 5 data-validation failures fixed and those steps re-run, 0 failed) and the boot test.
 
 Left: caves (world generation phase 3), soil roofs (question 603), taking a frame down (question 604), what smelts (question 605, M9).
+- Block's answers to questions 603 and 604 (2026-12-18): natural dirt, grass and clay roofs span about half a metre and fall as loose dirt after the warning; taking a beam frame down (or one falling) checks the roof it held.
