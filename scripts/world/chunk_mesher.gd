@@ -304,7 +304,44 @@ static func _ridge_saddle(pad: PackedInt32Array, p: int, m: int, roof_kind: Pack
 			out.append_array([0.0, y0, a0, 1.0, y0 + thick[si], a1, 0.0, dy])
 		else:
 			out.append_array([a0, y0, 0.0, a1, y0 + thick[si], 1.0, dy, 0.0])
+	# The end profile for _ridge_end: the cap's top, each edge's top, the apex.
+	out.append_array([cap_top, tops[0], apex, tops[1]])
 	return out
+
+
+## The end of a ridge saddle where the ridge stops (e = 0 at the block's low
+## side along the ridge, 1 at its high side): one face, from the cap's top up
+## to the saddle's top outline, so the gap under the saddle doesn't show.
+## `saddle` is _ridge_saddle's result (its last 4 floats are the profile).
+static func _ridge_end(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array,
+		ii: PackedInt32Array, m: int, bpos: Vector3, along_x: bool, e: int, saddle: PackedFloat32Array,
+		colors: PackedColorArray, side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array,
+		tint: float, h: int) -> void:
+	var k := saddle.size() - 4
+	var cap := saddle[k]
+	var prof := [Vector2(0.0, cap), Vector2(0.0, saddle[k + 1]), Vector2(0.5, saddle[k + 2]), Vector2(1.0, saddle[k + 3]), Vector2(1.0, cap)]
+	var at := float(e)
+	var pts := PackedVector3Array()
+	for q in prof:
+		var v: Vector2 = q
+		pts.append(bpos + (Vector3(at, v.y, v.x) if along_x else Vector3(v.x, v.y, at)))
+	var d := (0 if e == 1 else 1) if along_x else (4 if e == 1 else 5)
+	var nrm: Vector3 = NORMALS[d]
+	var col := _col(colors, side_as, shade, tex, m, d, tint)
+	var layer := _layer(tex, m, d, h)
+	# Both windings, so the face shows from either side whatever the culling.
+	for flip in 2:
+		var base := vv.size()
+		for v in pts:
+			vv.append(v)
+			nn.append(nrm if flip == 0 else -nrm)
+			cc.append(col)
+			uu.append(Vector2(layer, 0.0))
+		for t in [[0, 1, 2], [0, 2, 3], [0, 3, 4]]:
+			if flip == 0:
+				ii.append_array([base + t[0], base + t[1], base + t[2]])
+			else:
+				ii.append_array([base + t[0], base + t[2], base + t[1]])
 
 
 ## Faces of a shape block's quads (roof corners and hips): a slab over a
@@ -667,8 +704,17 @@ static func build(snap: Dictionary) -> Dictionary:
 					# A ridge cap below the roof edges beside it: close the ridge.
 					var saddle := _ridge_saddle(pad, p, m, roof_kind, boxes, box_first, box_count, slopes, slope_first, slope_count)
 					if not saddle.is_empty():
-						_slope_faces(ov, on, oc, ou, oi, corners, normals, m, bpos, saddle, 0, saddle.size() / 8,
-							colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z))
+						var rt := _tint(wx0 + x, wy0 + y, wz0 + z, 0)
+						var rh := _hash(wx0 + x, wy0 + y, wz0 + z)
+						_slope_faces(ov, on, oc, ou, oi, corners, normals, m, bpos, saddle, 0, 2,
+							colors, side_as, shade, tex, rt, rh)
+						# Close the saddle's ends where the ridge stops (a gable end).
+						var along := 1 if roof_kind[m] == 1 else P
+						for e in 2:
+							var n: int = pad[p + (along if e == 1 else -along)]
+							if n >= roof_kind.size() or roof_kind[n] != roof_kind[m]:
+								_ridge_end(ov, on, oc, ou, oi, m, bpos, roof_kind[m] == 1, e, saddle,
+									colors, side_as, shade, tex, rt, rh)
 				if shp[m] > 0:
 					_shape_faces(ov, on, oc, ou, oi, corners, normals, pad, op, off, p, m, bpos, boxes, box_first[m], box_count[m],
 						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z))

@@ -47,36 +47,34 @@ static func run(t) -> void:
 	var i1: int = at.get(Vector3i(1, 0, 0), -1)
 	t.check(i1 >= 0 and pieces[i1 + 5] == post and pieces[i1 + 4] == wn,
 		"a piece carries the states beside it (-x a post, +x the next wall)")
-	var p1 := BuildingJoins.parts(pieces, i1) if i1 >= 0 else []
 	var reach := false
 	var filled := false
-	for p in p1:
-		var cut: Color = p[2]
-		var xf: Transform3D = p[1]
-		if cut.b < 50.0:
-			filled = xf.origin.y > 0.9
-		elif cut != PieceModels.NO_CUT:
-			var bb := _kept(p, mesh)
-			reach = reach or (bb.position.x < -0.3 and bb.end.x <= 0.02)
-	t.check(reach, "a wall reaches on to the post beside it")
+	if i1 >= 0:
+		for p in BuildingJoins.parts(pieces, i1):
+			var cut: Color = p[2]
+			var xf: Transform3D = p[1]
+			if cut.b < 50.0:
+				filled = xf.origin.y > 0.9
+			else:
+				var bb := _kept(p, mesh)
+				reach = absf(bb.position.x + 0.395) < 0.01 and absf(bb.end.x - 1.0) < 0.01
+	t.check(reach, "a wall is stretched on to the post beside it, its frame meeting the post")
 	t.check(filled, "a wall under a roof covering gets a copy filling up to the roof's underside")
 	var i2: int = at.get(Vector3i(2, 0, 0), -1)
 	var i3: int = at.get(Vector3i(2, 0, 1), -1)
 	var cut_back := false
 	if i2 >= 0:
 		for p in BuildingJoins.parts(pieces, i2):
-			var cut: Color = p[2]
-			if cut.b > 50.0 and cut != PieceModels.NO_CUT:
-				# The kept part of this panel ends at the crossing wall's far face.
-				var kb := _kept(p, mesh)
-				cut_back = kb.end.x < 0.6 and kb.end.x > 0.5
-	t.check(cut_back, "at an outside corner the wall is cut back to the crossing wall, no stub sticking out")
+			# Narrowed to end at the crossing wall's far face.
+			var kb := _kept(p, mesh)
+			cut_back = absf(kb.position.x) < 0.01 and kb.end.x < 0.6 and kb.end.x > 0.5
+	t.check(cut_back, "at an outside corner the wall is narrowed back to the crossing wall, no stub sticking out")
 	var closes := false
 	if i3 >= 0:
 		for p in BuildingJoins.parts(pieces, i3):
 			var bb := _kept(p, mesh)
-			closes = closes or (bb.position.z < -0.45 and bb.position.z > -0.6)
-	t.check(closes, "the crossing wall reaches across to the corner wall's middle")
+			closes = closes or (absf(bb.position.z + 0.5) < 0.01 and absf(bb.end.z - 1.0) < 0.01)
+	t.check(closes, "the crossing wall is stretched across to the corner wall's middle")
 	var node := PieceModels.build(pieces)
 	var shown := 0
 	var uses_cut := true
@@ -86,7 +84,7 @@ static func run(t) -> void:
 			shown += mmi.multimesh.instance_count
 			uses_cut = uses_cut and mmi.multimesh.use_custom_data and mmi.material_override is ShaderMaterial
 		node.free()
-	t.check(shown >= 6 and uses_cut, "joins are drawn as extra cut instances of the piece models (%d)" % shown)
+	t.check(shown == 4 and uses_cut, "each piece is one instance, plus the fill under the roof, drawn with the cutting material (%d)" % shown)
 	for s in spots:
 		var b: Vector3i = AT + s[0]
 		w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
@@ -102,7 +100,7 @@ static func run(t) -> void:
 	var roof_tris := _tris(w, cc, roof) - base
 	var cap_tris := _tris(w, cc, [[Vector3i(0, 0, 1), cap_high]]) - base
 	var both := _tris(w, cc, roof + [[Vector3i(0, 0, 1), cap_high]]) - base
-	t.check(both == roof_tris + cap_tris + 24, "a ridge cap below the roof edges gets a saddle of two slabs (%d vs %d + %d)" % [both, roof_tris, cap_tris])
+	t.check(both == roof_tris + cap_tris + 24 + 12, "a ridge cap below the roof edges gets a saddle of two slabs, closed at both ends (%d vs %d + %d)" % [both, roof_tris, cap_tris])
 	var low_tris := _tris(w, cc, [[Vector3i(0, 1, 1), cap_low]]) - base
 	var flush := _tris(w, cc, roof + [[Vector3i(0, 1, 1), cap_low]]) - base
 	t.check(flush == roof_tris + low_tris, "a cap that already meets the roof edges gets none")

@@ -11,13 +11,17 @@ extends RefCounted
 ## - nothing in line, but a wall panel crossing beside it (an outside
 ##   corner): the panel is cut back to that wall's far face, so no stub sticks
 ##   out past the corner.
+## A panel that reaches or is cut back is stretched or narrowed to its new
+## length (not cut or copied), so its frame meets what it joins on both ends
+## and the frames of neighbouring panels line up (Block, 2026-12-18).
 ## Under a sloped roof covering or a ridge cap (the block over a wall, door
-## or shutter), a copy of the wall panel fills the gap up to the roof's
-## underside (a cap's beam): the eave over a wall and the top of a gable end. Over a door or shutter the
-## wall beside it is used.
+## or shutter), a copy of the wall panel, stretched like it, fills the gap
+## up to the roof's underside (a cap's beam): the eave over a wall and the
+## top of a gable end. Over a door or shutter the wall beside it is used.
 ##
 ## Every part is [model path, transform in the block, cut] where the cut is
-## piece_clip.gdshader's custom data in the model's own space. Ridge caps
+## piece_clip.gdshader's custom data in the model's own space (the fill under
+## a roof is cut along the roof's underside). Ridge caps
 ## close against the roof in the mesher (`ChunkMesher._ridge_saddle`).
 
 const JOINS: Array[String] = ["wattle_wall", "bark_wall"]
@@ -47,17 +51,20 @@ static func parts(pieces: PackedInt32Array, i: int) -> Array:
 		for ell in [-1, 1]:
 			var e := _end(st, pl, ell, nb)
 			if e.has("reach"):
-				var l: float = e["reach"]
-				var a := 0.5 - l if ell > 0 else -0.5
-				var xf := pl * Transform3D(Basis.IDENTITY, Vector3(ell * l, 0.0, 0.0)) * f
-				out.append([path, xf, _range_cut(f, a, a + l)])
+				if ell > 0:
+					hi = 0.5 + float(e["reach"])
+				else:
+					lo = -0.5 - float(e["reach"])
 			elif e.has("cut"):
 				if ell > 0:
 					hi = e["cut"]
 				else:
 					lo = e["cut"]
-	out.push_front([path, pl * f, _range_cut(f, lo, hi) if lo > -0.5 or hi < 0.5 else PieceModels.NO_CUT])
-	var fill := _under_roof(st, pieces[i + 8], nb)
+	# The panel is stretched (or narrowed) to span lo..hi, so its frame still
+	# meets whatever it reaches or is cut back to, and the grids line up.
+	var span := Transform3D(Basis.from_scale(Vector3(hi - lo, 1.0, 1.0)), Vector3((hi + lo) * 0.5, 0.0, 0.0))
+	out.append([path, pl * span * f, PieceModels.NO_CUT])
+	var fill := _under_roof(st, pieces[i + 8], nb, span)
 	if not fill.is_empty():
 		out.append(fill)
 	return out
@@ -133,15 +140,9 @@ static func _end(st: int, pl: Transform3D, ell: int, nb: Dictionary) -> Dictiona
 	return {}
 
 
-## The cut keeping fitted x from a to b, in the model's own space.
-static func _range_cut(f: Transform3D, a: float, b: float) -> Color:
-	var sx := f.basis.x.x
-	return Color((a - f.origin.x) / sx - 0.001, (b - f.origin.x) / sx + 0.001, 99.0, 0.0)
-
-
 ## A wall panel's copy filling up to the underside of the roof covering or
 ## ridge cap over a piece, or [] when there is none (or no wall to copy).
-static func _under_roof(st: int, over: int, nb: Dictionary) -> Array:
+static func _under_roof(st: int, over: int, nb: Dictionary, span: Transform3D) -> Array:
 	var t := BlockRegistry.tables()
 	var rk: PackedByteArray = t["roof_kind"]
 	if over < 0 or over >= rk.size() or rk[over] == 0:
@@ -201,7 +202,9 @@ static func _under_roof(st: int, over: int, nb: Dictionary) -> Array:
 		c = Vector3(0.0, y + h, 1.0)
 	var aabb := mesh.get_aabb()
 	var f := PieceModels.fit(src, aabb)
-	var xf := Transform3D(Basis.IDENTITY, Vector3(0.0, h, 0.0)) * PieceModels.place(src, f * aabb) * f
+	if src != st:
+		span = Transform3D.IDENTITY
+	var xf := Transform3D(Basis.IDENTITY, Vector3(0.0, h, 0.0)) * PieceModels.place(src, f * aabb) * span * f
 	var inv := xf.affine_inverse()
 	var plane := Plane(inv * a, inv * b, inv * c)
 	if plane.normal.y < 0.0:
