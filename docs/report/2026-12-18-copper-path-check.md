@@ -1,7 +1,7 @@
 # Copper path end-to-end check (2026-12-18)
 
 Asked for by Block (2026-12-18), on branch `claude/project-thread-eqc44i`: a playtest-readiness check of the copper path, from stone tools to a cast and hafted copper axe, on main after PR 240.
-The copper pick, adze, tongs and furnaces (PR 242) were still open, so they are not in it.
+The copper pick, adze, tongs and furnaces (PR 242) merged while it ran; main was merged in, and the pour carries wooden tongs as question 657 needs.
 
 What was checked:
 - A new smoke step, `smoke_copper_path` (`tests/smoke_copper_path.gd`), runs the path through the same requests the game makes, with game time passed through the authority so the real fire, charcoal mound, drying and pit firing all run as in play.
@@ -12,7 +12,7 @@ What was checked:
 Fixed on this branch:
 - Copper smelted from ore or nuggets came out at quality 0: raw material has no quality (`Quality.NONE`, -1), and the crucible averaged that in as a number, so every casting came out at less than half its mould's quality (a copper axe at about 36, below a stone axe).
   `Smelting.charge_q` now counts a piece with no quality as 50, as the code's own default meant; the same axe now comes out at about 56.
-  The shaft furnace in PR 242 reads charge quality the same way and needs the same change.
+  The shaft furnace (PR 242) read charge quality the same way and now uses `Smelting.charge_q` too.
 - The field guide's fireclay page said melting copper "needs a furnace and bellows, which come later"; it now says a charcoal fire alone melts it and bellows only make it quicker, as the smelting page does.
 
 Found, not changed (questions 680 to 682, and smaller notes):

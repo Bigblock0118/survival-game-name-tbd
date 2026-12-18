@@ -1,0 +1,28 @@
+# World generation, phase 3: caves (asked for by Block, 2026-12-18)
+
+Part of the plan in `ROADMAP.md`.
+Record decisions, status and partly built work for this part of the plan here.
+
+## Plan
+
+- **Placed by Block (2026-12-17, question 34):** caves come with M8 mining and cave-ins, using the lighting built in M5; true mountains need a taller world and are not part of this step.
+- **Started by Block (2026-12-18):** "Start on caves", after mining and crushing (PR 233, now on main).
+- **Which caves (decided by Block, 2026-12-18, question 660):** karst plus small fissure caves: solution caves in the limestone, plus narrow cracks and shallow rock shelters in sandstone and granite.
+- **Fissures and shelters in other rock (decided by Block, 2026-12-18, question 665):** they prefer sandstone and granite, and otherwise form in any natural rock.
+- **Cave air (decided by Block, 2026-12-18, question 664):** steady like a cellar: near the deep ground's temperature at the latitude, out of the wind, and food stored deep inside keeps as in a cellar.
+- **Darkness (decided by Block, 2026-12-18, question 661):** dark past the entrance; deeper in, only a torch, lamp or fire lights the rock.
+- **How common (decided by Block, 2026-12-18, question 662):** a few karst systems (2 to 4) per 512 m region where there is limestone.
+- **Contents (decided by Block, 2026-12-18, question 663):** formations plus finds: bones, ochre, chert, and bat roosts once bats exist.
+- **Digging in natural caves (decided by Block, 2026-12-18, question 667):** the same cave-in rule as mines (question 600): widening a natural chamber past the rock's span brings warning dust, then a fall.
+- **Cave water (decided by Block, 2026-12-18, question 666):** pools plus cave springs: still pools in low spots of cave floors, and a small stream out of some cave mouths that joins the drainage basins (to build next).
+
+## Status
+
+- **First draft built, on `claude/project-thread-jg8w1u` (from main, after mining PR 233 merged):**
+  - Karst systems: 2 to 4 per region, each from a mouth on a limestone hillside, winding into the hill along the beds with side passages and chambers.
+  - Fissures along each region's fault line, open to the sky, and rock shelters cut into steep hillsides.
+  - Stalagmites, stalactites and clay patches; bones, red ochre seams and chert stones on cave floors.
+  - Darkness that fades from the openings, cave air near the deep ground's temperature, out of wind and rain.
+  - Save version 36.
+- **Not yet:** cave pools and springs (question 666, decided, next), bat roosts (question 663, waits for bats), cave sounds (drips, echo), co-op checks of cave darkness on clients, and remeshing nearby chunks when a dug pit lets daylight in (only the dug chunk is remeshed).
+- **Next step for whoever picks it up:** build cave pools and springs (question 666) on a branch after this one.

@@ -90,6 +90,8 @@ static func use(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 static func set_in(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
 	if not crucible_of(e).is_empty():
 		return a._fail(pid, "There's already a crucible in this fire.")
+	if not ShaftFurnace.shaft_of(e).is_empty():
+		return a._fail(pid, "This is a shaft furnace: the ore goes straight in, no crucible. Lift the shaft off (E, once it's cool) to use a crucible.")
 	var inv := a.inventory(pid)
 	var st: Dictionary = (Inventory.get_slot(inv, addr) as Dictionary).duplicate(true)
 	st["count"] = 1
@@ -161,7 +163,7 @@ static func blasting(a: GameAuthority, e: Dictionary) -> bool:
 
 ## How much faster the blast burns the fire's fuel.
 static func burn_mult(a: GameAuthority, e: Dictionary) -> float:
-	return float(cfg()["blast_burn"]) if blasting(a, e) else 1.0
+	return (float(cfg()["blast_burn"]) if blasting(a, e) else 1.0) * Furnace.burn_mult(e)
 
 
 ## The heat the crucible moves toward in this fire.
@@ -170,11 +172,11 @@ static func target_c(a: GameAuthority, e: Dictionary) -> float:
 	var t := float(c["ambient_c"])
 	match str(e["stage"]):
 		"kindling", "fuel":
-			t = lerpf(float(c["wood_c"]), float(c["charcoal_c"]), clampf(float(e.get("coal", 0.0)), 0.0, 1.0))
+			t = lerpf(float(c["wood_c"]), float(c["charcoal_c"]), clampf(float(e.get("coal", 0.0)), 0.0, 1.0)) + Furnace.heat_bonus(e)
 		"embers":
 			t = float(c["embers_c"])
 	if blasting(a, e) and t > float(c["ambient_c"]):
-		t += float(c["blast_c"])
+		t += float(c["blast_c"]) * Furnace.blast_mult(e)
 	return t
 
 
@@ -186,7 +188,7 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> Array:
 	var c := cfg()
 	var was_molten := molten(cr)
 	var tt := target_c(a, e)
-	var tau := float(c["blast_tau_h"]) if blasting(a, e) else float(c["tau_h"])
+	var tau := (float(c["blast_tau_h"]) if blasting(a, e) else float(c["tau_h"])) * Furnace.tau_mult(e)
 	cr["t"] = tt + (float(cr["t"]) - tt) * exp(-dt / maxf(tau, 0.01))
 	var melt := float(c["melt_c"])
 	if float(cr["t"]) >= melt:
@@ -214,6 +216,13 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> Array:
 			cr["cu_q"] = (float(cr.get("cu_q", 50.0)) * cu0 + float(cr.get("pool_q", 50.0)) * lot_kg()) / (cu0 + lot_kg())
 			cr["cu_kg"] = cu0 + lot_kg()
 			cr["pool"] = maxf(0.0, float(cr["pool"]) - lot_kg())
+	if float(cr["t"]) < float(c["lift_c"]):
+		cr.erase("fired")   # cooled right down: the next heat is a new firing
+	if float(cr["t"]) >= melt and not bool(cr.get("fired", false)):
+		cr["fired"] = true   # each firing up to melting heat wears a furnace lining
+		var worn := Furnace.wear_firing(a, e)
+		if worn != "":
+			out.append(worn)
 	if float(cr["t"]) >= melt and not bool(cr.get("tried", false)):
 		cr["tried"] = true
 		if _cracks(e, cr):
@@ -256,6 +265,9 @@ static func pour(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 			return a._fail(pid, "There's no copper melted in the crucible yet: copper runs together %s at a time.%s" % [Units.mass(lot_kg()), _contents(cr)])
 		return a._fail(pid, "The copper isn't molten: the crucible is %s. Keep the charcoal burning%s." % [glow(float(cr["t"])), "" if a.count_item(pid, "leather_bellows") > 0 else ", or work it with bellows"])
 	var inv := a.inventory(pid)
+	var tg := pour_tongs(inv)
+	if bool(c.get("pour_tongs", {}).get("needs", false)) and tg == "":
+		return a._fail(pid, "You need tongs to lift the hot crucible and pour: wooden tongs will do, though the heat chars them.")
 	var ms: Dictionary = Inventory.get_slot(inv, addr)
 	var md: Dictionary = GameData.item(str(ms["item"]))["mould"]
 	var need := float(md["kg"])
@@ -279,6 +291,13 @@ static func pour(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 		Inventory.remove(inv, addr, 1)
 		res["mould_worn"] = true
 		msg += "  The mould is worn out."
+	if tg != "" and bool(c.get("pour_tongs", {}).get("needs", false)):
+		var ts: Dictionary = Inventory.get_slot(inv, tg)
+		var tname := ItemDefs.item_name(str(ts["item"])).to_lower()
+		if Durability.wear(ts, float(c["pour_tongs"]["wear"].get(str(ts["item"]), 1.0))):
+			Inventory.remove(inv, tg, 1)
+			res["tongs_burnt"] = true
+			msg += "  The %s are charred through." % tname
 	_give(a, pid, cast, e["pos"])
 	a.inventory_changed.emit(pid)
 	a.entities.changed(id)
@@ -286,6 +305,23 @@ static func pour(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 		msg += "  %s of copper is left in the crucible." % Units.mass(float(cr["cu_kg"]))
 	a.feedback.emit(pid, msg)
 	return res
+
+
+## The tongs used to lift the crucible to pour: the address of the carried
+## tongs that the heat wears least ("" if none; question 657).
+static func pour_tongs(inv: Dictionary) -> String:
+	var wear: Dictionary = cfg().get("pour_tongs", {}).get("wear", {})
+	var best := ""
+	var bw := INF
+	for ad in Inventory.addresses(inv):
+		var st = Inventory.get_slot(inv, ad)
+		if st == null or not ToolDefs.tool_data(str(st["item"])).has("tongs"):
+			continue
+		var w := float(wear.get(str(st["item"]), 1.0))
+		if w < bw:
+			bw = w
+			best = ad
+	return best
 
 
 static func _mould_material(st: Dictionary) -> String:

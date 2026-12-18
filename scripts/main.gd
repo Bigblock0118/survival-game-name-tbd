@@ -650,6 +650,8 @@ func _quickload() -> void:
 
 
 var _structure_t := 0.0   # seconds until the HUD's structure class is checked again
+var _cave_t := 0.0        # seconds until the eye's daylight underground is checked again
+var _cave_sky := 1.0      # the eye's daylight share underground (Caves.eye_sky)
 var _structure := {}      # the last structure class where the local player stands
 var hints := ProgressHints.new()   # next-step hints for the local player (H hides one)
 var goals := ProgressGoals.new()   # the local player's early goals (Tab, under Surroundings)
@@ -703,6 +705,12 @@ func _update_lighting(delta: float) -> void:
 	if not Climate.is_fixed():
 		lighting.overcast = float(Weather.at(clock.hours, Weather.place(world, player.position))["cloud"])
 		lighting.declination = MAX_DECLINATION * Calendar.light_phase(Climate.season_hours(clock.hours))
+	# Underground (caves, question 661): the eye's daylight share.
+	_cave_t -= delta
+	if _cave_t <= 0.0:
+		_cave_t = 0.25
+		_cave_sky = Caves.eye_sky(world, player.camera.global_position)
+	lighting.cave_sky = lerpf(lighting.cave_sky, _cave_sky, clampf(delta * 3.0, 0.0, 1.0))
 	lighting.update(clock.hours, player.camera.global_position, delta, String(_structure.get("class", "none")), lit)
 
 

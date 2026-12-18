@@ -54,12 +54,14 @@ static func run(t) -> void:
 			var cut: Color = p[2]
 			var xf: Transform3D = p[1]
 			if cut.b < 50.0:
-				filled = xf.origin.y > 0.9
+				# Over the post too, to its middle, so the post's top is closed.
+				var fill_box := xf * mesh.get_aabb()
+				filled = xf.origin.y > 0.9 and absf(fill_box.position.x + 0.5) < 0.02
 			else:
 				var bb := _kept(p, mesh)
 				reach = absf(bb.position.x + 0.395) < 0.01 and absf(bb.end.x - 1.0) < 0.01
 	t.check(reach, "a wall is stretched on to the post beside it, its frame meeting the post")
-	t.check(filled, "a wall under a roof covering gets a copy filling up to the roof's underside")
+	t.check(filled, "a wall under a roof covering gets a copy filling up to the roof's underside, on over the post's top")
 	var i2: int = at.get(Vector3i(2, 0, 0), -1)
 	var i3: int = at.get(Vector3i(2, 0, 1), -1)
 	var cut_back := false
@@ -94,7 +96,7 @@ static func run(t) -> void:
 	# nothing under the covering (the roof hangs out) there is none.
 	var eave := BlockRegistry.state_of("thatch_roof", {"facing": "south", "pitch": "1_1", "part": "low", "frame": "none"})
 	var gable := [[Vector3i(0, 1, 1), we], [Vector3i(0, 1, 0), eave], [Vector3i(0, 0, 0), post]]
-	t.check(_under_eave(w, cc, gable, we, mesh) == 1, "a gable wall carries on under the eave's covering beside it, out to the post below")
+	t.check(_under_eave(w, cc, gable, we, mesh) >= 1, "a gable wall carries on under the eave's covering beside it, out to the post below")
 	t.check(_under_eave(w, cc, gable.slice(0, 2), we, mesh) == 0, "with nothing under the eave's covering the gable wall stops at its own block")
 
 	# A wall under a low ridge cap: filled up to the cap's covering slab, past
@@ -117,6 +119,45 @@ static func run(t) -> void:
 		var b: Vector3i = AT + s[0]
 		w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
 
+	# Question 580 (Block): a door beside a post gets a strip of wall panel
+	# across to the post's face, the door's full height.
+	var dl := BlockRegistry.state_of("plank_door", {"facing": "north", "half": "lower"})
+	var du := BlockRegistry.state_of("plank_door", {"facing": "north", "half": "upper"})
+	var dparts := _parts_at(w, cc, [[Vector3i(0, 0, 0), dl], [Vector3i(0, 1, 0), du],
+		[Vector3i(-1, 0, 0), post], [Vector3i(-1, 1, 0), post]], Vector3i(0, 0, 0))
+	var strips := 0
+	for p in dparts:
+		if p[0] == PieceModels.path_of(wn):
+			var sb := (p[1] as Transform3D) * mesh.get_aabb()
+			if absf(sb.position.x + 0.395) < 0.02 and absf(sb.end.x) < 0.02:
+				strips += 1
+	t.check(strips == 2, "a door beside a post gets a wall strip across to the post, both blocks high (%d)" % strips)
+
+	# Question 581 (Block): a wall under a hip corner is filled following both
+	# halves of its fold, each kept to its own stretch of the wall.
+	var hip := BlockRegistry.state_of("thatch_roof", {"facing": "south", "pitch": "1_1", "part": "low", "corner": "outer"})
+	var hparts := _parts_at(w, cc, [[Vector3i(0, 0, 0), wn], [Vector3i(0, 1, 0), hip]], Vector3i(0, 0, 0))
+	var halves := 0
+	var left_end := false
+	var right_end := false
+	for p in hparts:
+		var cut: Color = p[2]
+		if cut.b < 50.0:
+			halves += 1
+			left_end = left_end or cut.r < -8.0
+			right_end = right_end or cut.g > 8.0
+	t.check(halves == 2 and left_end and right_end, "a wall under a hip corner is filled under both halves of the fold (%d)" % halves)
+
+	# Question 582 (Block): under a steep 2:1 roof the fill is stacked a block
+	# higher where the roof rises more than a block over the wall.
+	var steep := BlockRegistry.state_of("thatch_roof", {"facing": "south", "pitch": "2_1", "part": "low"})
+	var sparts := _parts_at(w, cc, [[Vector3i(0, 0, 0), we], [Vector3i(0, 1, 0), steep]], Vector3i(0, 0, 0))
+	var stacked := false
+	for p in sparts:
+		var cut: Color = p[2]
+		stacked = stacked or (cut.b < 50.0 and (p[1] as Transform3D).origin.y > 1.9)
+	t.check(stacked, "under a steep roof the fill is stacked a block higher")
+
 	# A ridge cap set beside the tops of two rafter rows: the roof is carried
 	# on over it; a cap one block up and low meets the roof by itself.
 	var south := BlockRegistry.state_of("thatch_roof", {"facing": "south", "pitch": "1_1", "part": "low", "frame": "none"})
@@ -132,6 +173,23 @@ static func run(t) -> void:
 	var low_tris := _tris(w, cc, [[Vector3i(0, 1, 1), cap_low]]) - base
 	var flush := _tris(w, cc, roof + [[Vector3i(0, 1, 1), cap_low]]) - base
 	t.check(flush == roof_tris + low_tris, "a cap that already meets the roof edges gets none")
+
+
+## The parts BuildingJoins draws for the piece at `at` with `spots` set
+## ([offset from AT, state]), cleared after.
+static func _parts_at(w: VoxelWorld, cc: Vector3i, spots: Array, at: Vector3i) -> Array:
+	for s in spots:
+		var b: Vector3i = AT + s[0]
+		w.set_block(b.x, b.y, b.z, s[1])
+	var ps: PackedInt32Array = ChunkMesher.build(w.snapshot_for_mesh(cc)).get("pieces", PackedInt32Array())
+	var out := []
+	for i in range(0, ps.size(), PieceModels.STRIDE):
+		if Vector3i(ps[i], ps[i + 1], ps[i + 2]) + cc * 16 - AT == at:
+			out = BuildingJoins.parts(ps, i)
+	for s in spots:
+		var b: Vector3i = AT + s[0]
+		w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
+	return out
 
 
 ## How many parts of the wall `we` reach under a covering at -z, out to a

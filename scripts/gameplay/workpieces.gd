@@ -327,7 +327,6 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	if r["kind"] == "pattern" or r["kind"] == "weave" or r["kind"] == "coil":
 		return a._fail(pid, "Aim at a cell on its edge to strike it, or press E for the outline." if r["kind"] == "pattern" else "Press E to work it.")
 	_skip_optional(a, pid, id, e)
-	ColdWork.skip_cold_anneal(a, pid, e)   # no fire to anneal copper in: hammer on cold
 	var sg := stage_variant(a, pid, Crafting.current_stage(e))
 	var ht := a.held_tool(pid)
 	var busy := Hands.craft_reason(a, pid, ht[0], str(sg.get("tool", "")))
