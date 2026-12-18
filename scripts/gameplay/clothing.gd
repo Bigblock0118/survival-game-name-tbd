@@ -191,10 +191,14 @@ static func is_treatment(item_id: String) -> bool:
 
 
 ## Fur or leather clothing that loses warmth when wet and isn't treated yet.
+## Rain capes (their own `rain_shed`) already shed rain: fat does nothing for
+## grass or bark.
 static func treatable(st: Variant) -> bool:
 	if st == null or not (st is Dictionary) or not is_clothing(str(st.get("item", ""))):
 		return false
 	var d := GameData.item(st["item"])
+	if (d["clothing"] as Dictionary).has("rain_shed"):
+		return false
 	return not d.has("starting") and float(d["clothing"].get("wet_keep", 1.0)) < TREATED_KEEP and not bool(st.get("treated", false))
 
 

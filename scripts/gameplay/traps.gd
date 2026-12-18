@@ -45,6 +45,8 @@ static func set_trap(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		if target.get("kind", "") != "water":
 			return a._fail(pid, "Set the %s in water (right-click the water's surface)." % nm)
 		var tp: Vector3 = target["position"]
+		if Ice.frozen_at(a.world, floori(tp.x), floori(tp.z), a.clock.hours):
+			return a._fail(pid, "The water is frozen over: the %s can't go in until it thaws." % nm)
 		var spot = Animals.water_spot(a, tp.x, tp.z, float(Animals.cfg("spawn")["min_water_depth_m"]))
 		if spot == null:
 			return a._fail(pid, "The water is too shallow here for the %s." % nm)
@@ -161,6 +163,8 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 	while a.clock.hours - float(e["rolled_h"]) >= 1.0:
 		e["rolled_h"] = float(e["rolled_h"]) + 1.0
 		var hour := int(floor(float(e["rolled_h"])))
+		if in_water(e["kind"]) and Ice.trap_frozen(a, e, float(e["rolled_h"])):
+			continue   # frozen in: no catch this hour (question 126)
 		var k := 0
 		var odds := lured_catch(e, catch)
 		for sp in odds:
@@ -407,10 +411,11 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 			a.entities.changed(id)
 		a.feedback.emit(pid, msg)
 		return res
+	var worn := Ice.trap_wear(e)
 	if not _give_back(a, pid, e, true):
 		return a._fail(pid, a._room_for(pid, e["kind"]))
 	a.entities.remove(id)
-	a.feedback.emit(pid, "You take up the %s." % nm)
+	a.feedback.emit(pid, "You take up the %s.%s" % [nm, "  The ice has worn it." if worn > 0.0 else ""])
 	return {"ok": true, "action": "take_trap"}
 
 
@@ -427,6 +432,8 @@ static func _give_back(a: GameAuthority, pid: int, e: Dictionary, with_trap: boo
 
 static func describe(e: Dictionary) -> String:
 	var t := "%s, set" % ItemDefs.item_name(e["kind"])
+	if float(e.get("iced_h", 0.0)) > 0.0:
+		t += ", worn by ice"
 	if str(e["catch"]) != "":
 		t += ": caught a %s" % Animals.name_of({"species": e["catch"]}).to_lower()
 		if bool(kind_cfg(e["kind"]).get("live", false)):

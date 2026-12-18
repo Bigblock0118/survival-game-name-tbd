@@ -26,6 +26,7 @@ var craft_panel: CraftPanel
 var map_panel: MapPanel
 var guide_panel: GuidePanel
 var _guide_return_wp := -1   # workpiece to reopen when the guide closes
+var _guide_return_inv := false   # reopen the inventory when the guide closes (a link in its details)
 var _tool_q := -1.0
 var _spawn_point := Vector3.ZERO
 ## Co-op (M6 playtest): the network session, the other players' models and
@@ -40,6 +41,7 @@ var ambience: Ambience
 ## The sun's declination at midsummer, in degrees (the seasons' sun path).
 const MAX_DECLINATION := 23.44
 var weather_view: WeatherView   # rain and snow around the camera (seasons and weather)
+var snow_view: SnowView         # lying snow and ice in the block and water shaders (question 200)
 
 
 func _ready() -> void:
@@ -112,6 +114,8 @@ func _start_world() -> void:
 	add_child(ambience)
 	weather_view = WeatherView.new()
 	add_child(weather_view)
+	snow_view = SnowView.new(world, renderer.opaque_material, renderer.water_material)
+	add_child(snow_view)
 	ambience.setup(authority, local_pid)
 	var clues := WorldClues.new()   # rock carvings and chert glints (Block's progression aids)
 	clues.setup(world, entities, player)
@@ -134,6 +138,7 @@ func _start_world() -> void:
 	hud.add_child(inv_panel)
 	inv_panel.goals = goals
 	inv_panel.setup(authority, player)
+	inv_panel.guide_requested.connect(_guide_from_inventory)
 	debug_menu = DebugMenu.new()
 	hud.add_child(debug_menu)
 	debug_menu.setup(authority, clock)
@@ -515,13 +520,24 @@ func _open_guide(page: String, return_wp := -1) -> void:
 
 func _close_guide() -> void:
 	var back_to := _guide_return_wp
+	var to_inv := _guide_return_inv
 	_close_panels()
 	if back_to >= 0 and not entities.get_entity(back_to).is_empty():
 		_open_workpiece(back_to)
+	elif to_inv:
+		_toggle_panel(inv_panel)
+
+
+## A guide link in the inventory's item details: open that page, and come back
+## to the inventory when the guide closes.
+func _guide_from_inventory(page: String) -> void:
+	_open_guide(page)
+	_guide_return_inv = true
 
 
 func _close_panels() -> void:
 	_guide_return_wp = -1
+	_guide_return_inv = false
 	for panel in [inv_panel, debug_menu, craft_panel, guide_panel, map_panel, coop_panel]:
 		if panel.visible:
 			panel.call("close")
@@ -634,6 +650,8 @@ func _process(delta: float) -> void:
 			_save(SaveSystem.AUTOSAVE, "Autosaved")
 	_update_lighting(delta)
 	weather_view.update(clock.hours, player.camera.global_position)
+	Ice.refresh(world, clock.hours)
+	snow_view.update(clock.hours, player.camera.global_position)
 	_update_hud()
 	ambience.pid = local_pid
 	hud.set_captions(ambience.captions_text if GameSettings.get_value("accessibility", "captions") else "")
