@@ -1160,6 +1160,8 @@ func _clamp_mesh(e: Dictionary, root: Node3D) -> void:
 func _vessel_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
 	if HotStones.is_pit_liner(str(e["stack"]["item"])):
 		return _liner_mesh(e, root, mi, mat)
+	if _pack_vessel(e, root, mi):
+		return null
 	match str(GameData.item(str(e["stack"]["item"])).get("vessel_look", "")):
 		"bucket":
 			return _bucket_mesh(e, root, mi, mat)
@@ -1188,6 +1190,35 @@ func _vessel_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 		w.position.y = 0.02 + 0.22 * fill
 		root.add_child(w)
 	return _surf("bark.birch", mat.albedo_color, Color(0.85, 0.85, 0.85), 4.0)
+
+
+## A set-down vessel from Block's container pack (`item.<id>` in
+## data/textures.json "models"): the empty model, or with water in it its
+## `_full` model, whose Water_Surface is lowered to the level held (steaming
+## white when it boils). False when the item has no pack model.
+func _pack_vessel(e: Dictionary, root: Node3D, mi: MeshInstance3D) -> bool:
+	var m := BlockTextures.model("item." + str(e["stack"]["item"]))
+	if m.is_empty():
+		return false
+	var path := str((m["near"] as Array)[0])
+	var fill := Liquids.amount(e["stack"]) / maxf(Liquids.capacity(e["stack"]), 0.001)
+	var full := path.trim_suffix(".glb") + "_full.glb"
+	if fill > 0.01 and ResourceLoader.exists(full):
+		path = full
+	var inst := ModelMeshes.instance(path)
+	if inst == null:
+		return false
+	mi.mesh = null
+	root.add_child(inst)
+	var w := inst.find_child("Water_Surface", true, false) as MeshInstance3D
+	if w != null:
+		var top := w.position.y + w.get_aabb().get_center().y
+		w.position.y -= top * 0.8 * (1.0 - clampf(fill, 0.0, 1.0))   # empty would be near the floor
+		if HotStones.boiling(e):
+			var wm := StandardMaterial3D.new()
+			wm.albedo_color = Color(0.85, 0.88, 0.9)
+			w.material_override = wm
+	return true
 
 
 ## The water surface in a set-down vessel, `fill` of the way from y0 to y1
