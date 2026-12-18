@@ -494,7 +494,7 @@
 				"........"]},
 
 		"hewn_beam": {"name": "Hewn beam (1 raw timber, 1 m of beam)", "input": "billet", "output": "hewn_beam", "count": 1,
-			"kind": "steps", "tool": "",
+			"kind": "steps", "tool": "", "tool_bonus": {"form": "adze", "action": "hew", "name": "Adze-dressed", "mult": 1.08},
 			"stages": [
 				{"verb": "Hew two opposite faces flat", "tool": "hew", "hits": 5, "seconds": 1.0},
 				{"verb": "Hew the other two faces square", "tool": "hew", "hits": 5, "seconds": 1.0}],
@@ -529,7 +529,7 @@
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
 			"parts": [{"from": "input"}]},
 		"wooden_post": {"name": "Wooden post (1 raw timber)", "input": "billet", "output": "wooden_post", "count": 1,
-			"kind": "steps", "tool": "",
+			"kind": "steps", "tool": "", "tool_bonus": {"form": "adze", "action": "hew", "name": "Adze-dressed", "mult": 1.08},
 			"stages": [
 				{"verb": "Hew the raw timber square along its length", "tool": "hew", "hits": 4, "seconds": 1.0},
 				{"verb": "Hew a point on the foot", "tool": "hew", "hits": 2, "seconds": 1.0}],
@@ -813,7 +813,8 @@
 			"stages": [
 				{"verb": "Tap a wedge into the end grain", "tool": "drive", "hits": 3, "seconds": 0.8, "uses": {"wooden_wedge": 1}},
 				{"verb": "Drive the wedge down the length to split off boards", "tool": "drive", "hits": 8, "seconds": 0.8},
-				{"verb": "Hew the split faces flat", "tool": "carve", "hits": 6, "seconds": 0.6}],
+				{"verb": "Hew the split faces flat", "tool": "carve", "hits": 6, "seconds": 0.6},
+				{"verb": "Dress the boards smooth with an adze", "tool": "hew", "form": "adze", "hits": 3, "seconds": 1.0, "optional": true, "bonus": ["Adze-dressed", 1.08]}],
 			"surfaces": {"wood": 1.0, "stone": 0.95, "ground": 0.9},
 			"parts": [{"from": "input"}]},
 
@@ -1154,6 +1155,14 @@
 				{"verb": "Hollow the trough out with the adze or axe", "tool": "hew", "hits": 12, "seconds": 1.0},
 				{"verb": "Hew the ends square and smooth the inside", "tool": "hew", "hits": 4, "seconds": 1.0}],
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0}, "parts": [{"from": "input"}]},
+		"log_pail": {"name": "Hollowed log pail (1 raw timber, 2 withies)", "input": "billet", "output": "log_pail", "count": 1, "kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Hew a short section of the raw timber round", "tool": "hew", "hits": 4, "seconds": 1.0},
+				{"verb": "Hollow it out with the adze, leaving a thick base", "tool": "hew", "form": "adze", "hits": 10, "seconds": 1.0},
+				{"verb": "Bore two holes through the rim for the handle", "tool": "carve", "hits": 3, "seconds": 0.7},
+				{"verb": "Bend a withy handle through the holes and peg it", "tool": "", "hits": 3, "seconds": 1.0, "uses": {"withies": 2}},
+				{"verb": "Rub pitch into the end grain so it doesn't seep", "tool": "", "hits": 2, "seconds": 1.0, "uses": {"spruce_pitch": 1}, "optional": true, "seal": true}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0}, "parts": [{"from": "input"}, {"from": "withies"}]},
 		"incisor_chisel": {"name": "Beaver incisor chisel (an incisor, a stick, 1 cordage)", "input": "beaver_incisor", "output": "incisor_chisel", "count": 1, "kind": "steps", "tool": "",
 			"stages": [{"verb": "Split the end of a stick to take the tooth", "tool": "carve", "hits": 3, "seconds": 0.7, "uses": {"stick": 1}},
 				{"verb": "Seat the incisor in the split", "tool": "", "hits": 2, "seconds": 1.0},

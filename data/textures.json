@@ -388,6 +388,8 @@
 		"bark_bucket": "bark_bucket",
 		"waterskin": "waterskin",
 		"log_trough": "log_trough",
+		"log_pail": "log_pail",
+		"dugout_trough": "dugout_trough",
 		"beaver_incisor": "beaver_incisor",
 		"incisor_chisel": "incisor_chisel",
 		"down_bedroll": "down_bedroll",
