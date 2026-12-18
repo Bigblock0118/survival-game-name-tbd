@@ -774,6 +774,12 @@ static func build(snap: Dictionary) -> Dictionary:
 					elif op[nmat] == 0:
 						_quad(ov, on, oc, ou, oi, corners, normals, bpos, 1.0, d, _col(colors, side_as, shade, tex, m, d, btint),
 							_layer(tex, m, d, bh))
+	# Daylight underground (caves, question 661): in the colour's alpha.
+	var sky_tops := PackedInt32Array()
+	if snap.has("sky"):
+		sky_tops = Caves.tops_from(snap["sky"], cc)
+	if not sky_tops.is_empty():
+		Caves.shade_vertices(ov, on, oc, sky_tops, wy0, float(snap["sky_lit"]), float(snap["sky_fade"]))
 	return {"coord": snap["coord"], "version": snap["version"],
 		"opaque": _arrays(ov, on, oc, ou, oi), "water": _arrays(wv, wn, wc, wu, wi),
 		"tris": (oi.size() + wi.size()) / 3, "pieces": pieces,

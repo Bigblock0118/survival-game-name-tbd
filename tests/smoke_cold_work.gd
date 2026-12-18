@@ -2,7 +2,7 @@ extends RefCounted
 ## Smoke checks for cold-hammering native copper (Block, question 289: awls,
 ## fishhooks, beads and small blades hammered from native copper before
 ## smelting; over-hammering makes copper brittle until it is annealed in a
-## fire). Own file so parallel branches don't collide in smoke_test.gd; run
+## fire, which is its own action: question 654). Own file so parallel branches don't collide in smoke_test.gd; run
 ## from there with `t` = the smoke test.
 
 const TOOLS := {"hammer": "hammerstone", "": "hand", "carve": "chert_flake"}
@@ -21,17 +21,13 @@ static func run(t, site: Vector3i) -> void:
 	var was := a.world.get_block(site.x, site.y, site.z)
 	a.world.set_block(site.x, site.y, site.z, VoxelDefs.GRANITE)   # an anvil stone to hammer on
 	_data(t)
-	var awl := _make(t, a, site, "native_copper", "copper_awl", 1, true)
-	t.check(not awl.is_empty() and _cond(awl) == "work_hardened" and int(awl.get("work", -1)) == 4,
-		"an awl annealed between hammerings comes out work-hardened, 4 blows since the anneal (%s, %s)" % [_cond(awl), awl.get("work", "-")])
-	var cold := _make(t, a, site, "native_copper", "copper_blade", 2, false)
-	var warm := _make(t, a, site, "native_copper", "copper_blade", 2, true)
-	t.check(_cond(cold) == "brittle" and int(cold.get("work", 0)) == 13,
-		"a blade hammered with no fire to anneal it comes out brittle (%s, %s blows)" % [_cond(cold), cold.get("work", "-")])
-	t.check(_cond(warm) == "work_hardened" and float(warm.get("q", 0.0)) > float(cold.get("q", 0.0)),
-		"annealed between hammerings it is work-hardened and better (q %.1f vs %.1f)" % [float(warm.get("q", 0.0)), float(cold.get("q", 0.0))])
-	t.check(int(warm.get("dur", 0)) > int(cold.get("dur", 0)), "the sound blade lasts longer than the brittle one (%d vs %d)" % [int(warm.get("dur", 0)), int(cold.get("dur", 0))])
-	_reedge(t, a, site, warm)
+	var awl := _make(t, a, site, "native_copper", "copper_awl", 1, false)
+	t.check(not awl.is_empty() and _cond(awl) == "work_hardened" and int(awl.get("work", -1)) == 9,
+		"an awl hammered from a nugget comes out work-hardened, 9 blows (%s, %s)" % [_cond(awl), awl.get("work", "-")])
+	var blade := _make(t, a, site, "native_copper", "copper_blade", 2, false)
+	t.check(_cond(blade) == "work_hardened" and int(blade.get("work", 0)) == 9,
+		"a small blade from two nuggets comes out work-hardened, 9 blows (%s, %s)" % [_cond(blade), blade.get("work", "-")])
+	_reedge(t, a, site, blade)
 	var hooks := _make(t, a, site, "native_copper", "copper_fishhooks", 1, true)
 	t.check(str(hooks.get("item", "")) == "copper_fishhook" and int(hooks.get("count", 0)) == 2, "1 native copper makes 2 fishhooks")
 	var beads := _make(t, a, site, "native_copper", "copper_beads", 1, true)
@@ -107,8 +103,9 @@ static func _work(t, a: GameAuthority, site: Vector3i, item: String, recipe: Str
 	return st
 
 
-## Re-edging: each cold re-edge adds blows until the edge goes brittle;
-## annealing first sets the count back.
+## Re-edging: each re-edge adds blows until the edge goes brittle; annealing
+## is its own action (Block, question 654): right-click the piece onto a
+## burning fire, which clears the count and leaves it soft.
 static func _reedge(t, a: GameAuthority, site: Vector3i, blade: Dictionary) -> void:
 	if blade.is_empty():
 		return
@@ -118,19 +115,27 @@ static func _reedge(t, a: GameAuthority, site: Vector3i, blade: Dictionary) -> v
 	t._clear_inv()
 	a.give_stack(1, st)
 	var once := _work(t, a, site, "copper_blade", "reedge_copper_blade", false)
-	t.check(_cond(once) == "work_hardened" and int(once.get("work", 0)) == 8 and int(once.get("dur", 0)) > 10 and absf(float(once.get("q", 0.0)) - q0) < 0.01,
-		"re-edging cold restores the edge and adds 3 blows (%s, %s)" % [_cond(once), once.get("work", "-")])
+	t.check(_cond(once) == "brittle" and int(once.get("work", 0)) == 12 and int(once.get("dur", 0)) > 10 and float(once.get("q", 0.0)) < q0,
+		"re-edged without annealing first, the hammered blade goes brittle and loses quality (%s, %s)" % [_cond(once), once.get("work", "-")])
 	if once.is_empty():
 		return
+	t.check(ColdWork.wants_anneal("copper_blade", {"type": "fire"}) and ColdWork.wants_anneal("cast_axe_head", {"type": "fire"}) and not ColdWork.wants_anneal("stick", {"type": "fire"}),
+		"copper pieces and tools can be annealed in a fire")
+	var fid := _fire(t, site)
+	var e := a.entities.get_entity(fid)
 	once["dur"] = 10
 	t._clear_inv()
 	a.give_stack(1, once)
-	var twice := _work(t, a, site, "copper_blade", "reedge_copper_blade", false)
-	t.check(_cond(twice) == "brittle" and float(twice.get("q", 0.0)) < q0, "re-edged cold again it goes brittle and loses quality (%s, q %.1f)" % [_cond(twice), float(twice.get("q", 0.0))])
-	if twice.is_empty():
-		return
-	twice["dur"] = 10
-	t._clear_inv()
-	a.give_stack(1, twice)
-	var annealed := _work(t, a, site, "copper_blade", "reedge_copper_blade", true)
-	t.check(_cond(annealed) == "work_hardened" and int(annealed.get("work", 0)) == 3, "annealed before re-edging, it is sound again (%s, %s)" % [_cond(annealed), annealed.get("work", "-")])
+	e["stage"] = "out"
+	t._select("copper_blade")
+	var r := a.request_place(1, "", {"kind": "entity", "id": fid})
+	t.check(not r.get("ok", false), "a cold fire can't anneal copper")
+	e["stage"] = "fuel"
+	t.tick(3000)
+	r = a.request_place(1, "", {"kind": "entity", "id": fid})
+	var ann = Inventory.get_slot(a.inventory(1), t._addr_of("copper_blade"))
+	t.check(r.get("action", "") == "anneal" and ann != null and _cond(ann) == "annealed" and not (ann as Dictionary).has("work"),
+		"right-clicked onto a burning fire, the blade is annealed: soft, its hammer count cleared (%s)" % r.get("reason", ""))
+	t.entities.remove(fid)
+	var again := _work(t, a, site, "copper_blade", "reedge_copper_blade", false)
+	t.check(_cond(again) == "work_hardened" and int(again.get("work", 0)) == 3, "annealed, then re-edged, it is work-hardened again (%s, %s)" % [_cond(again), again.get("work", "-")])

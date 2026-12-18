@@ -1,0 +1,29 @@
+# Caves, fissures and rock shelters (current design)
+
+World generation phase 3 (asked for by Block, 2026-12-18; questions 660 to 667).
+This is how the game works right now: an early draft that may change.
+When a branch changes this system, it updates this file in the same pull request.
+
+- `Caves` (`scripts/world/caves.gd`, static) lays out a region's caves once its column data exists (`WorldGenerator._columns_done`, main thread) from the seed and that data: karst systems, fissures and rock shelters, as passages (elliptic capsules: two end points, a half width and a half height; `Caves.STRIDE` floats each).
+  Numbers in `data/caves.json` (validated by `GameData`).
+- Karst systems (Block, question 660): each starts at a mouth on a limestone hillside (enough limestone under it, away from water) and winds uphill into the hill in 3 m steps, staying `roof_min` blocks under the ground and above the bottom of the limestone, with side passages and the odd chamber.
+  Passages have flat floors and rough walls.
+- Fissures follow each region's fault line (`Geology.fault_of`), open to the sky and a few blocks deep; rock shelters are short wide overhangs cut into steep hillsides.
+  Both look for sandstone or granite first and otherwise form in any rock (Block, question 665).
+- Carving: each chunk column's data gets its cave's open spans per block column (`VoxelWorld.columns[cc][6]`: column index to `[bottom, top]` pairs).
+  Where a span reaches within `roof_min` of the ground, the column's height is lowered to the cave floor (bare rock): the mouth, read by `gen_height`, placement and everything else.
+  Caves keep `margin` blocks from region edges, so a neighbouring region's early border columns are never carved and regions come out the same in any build order.
+  Caves keep `water_clear_m` from water and never go under a river or pond (they are dry; question 666).
+- Blocks: `Caves.cave_block` gives the cave's block at a point (air, a clay floor patch, or a formation), read by `WorldGenerator.fill_column` (worker threads) and `gen_block`.
+  Stalagmites and stalactites are shapes (`stalagmite`, `stalactite` in `data/blocks.json`, texture `speleothem`) outside the identity palette, so the fill leaves their blocks open and `Caves.stamp` sets them after the fill as generator output (a changed chunk keeps its own blocks).
+  A stalactite `hangs`: it is held up by the solid block above it (`Shapes.supported`).
+  Taken down, a formation gives limestone rubble.
+- Finds (question 663): `WorldGenerator._cave_finds` puts old bones, red ochre seams (`ochre_seam` plants) and chert stones on cave floors deep enough in, last in each column's entity list.
+- Darkness (question 661): a block face gets daylight by how far across it is from a column open to the sky at its height: full within `lit_m`, none past `lit_m + fade_m`.
+  The mesher works it out (`Caves.sky_input` on the main thread, `tops_from`, `sky_field` and `shade_vertices` on the worker) only near caves or player digging, and puts it in the vertex colour's alpha; `blocks.gdshader` uses it as ambient occlusion, so torches and fires still light the rock fully and the sun is kept out by the rock's shadows.
+  A column's sky top is its generated ground, or lower where a player dug it open (`Caves.sky_top`; what stands above the ground, such as huts, doesn't darken).
+  The eye's share (`Caves.eye_sky`, every 0.25 s from `main`) dims the ambient light on everything else (`WorldLighting.cave_sky`, `eye_dim`).
+- Cave air (Block, question 664: steady like a cellar): `Caves.air_pull` (by the daylight share at head height) pulls the air toward `Cellars.earth_c` at the latitude: a warmth source "cave" for players, no wind chill deep in, and food in placed storage keeps as in a cellar.
+  Caves already keep off rain (`Weather.exposed`).
+- Digging in a natural cave uses the mining cave-in rule (question 600; question 667 asks whether it should).
+- Checks in `tests/smoke_caves.gd`.

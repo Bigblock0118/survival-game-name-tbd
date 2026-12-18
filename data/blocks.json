@@ -18,6 +18,8 @@
 		"pen_hurdle": {"boxes": [[1, 0, 7, 3, 16, 9], [7, 0, 7, 9, 16, 9], [13, 0, 7, 15, 16, 9], [0, 2, 7, 16, 14, 9]]},
 		"floor_cover": {"boxes": [[0, 0, 0, 16, 2, 16]]},
 		"stone_slab": {"boxes": [[1, 0, 2, 15, 3, 14]]},
+		"stalagmite": {"boxes": [[4, 0, 4, 12, 4, 12], [5, 4, 5, 11, 9, 11], [6, 9, 6, 10, 13, 10], [7, 13, 7, 9, 16, 9]]},
+		"stalactite": {"boxes": [[4, 12, 4, 12, 16, 12], [5, 7, 5, 11, 12, 11], [6, 3, 6, 10, 7, 10], [7, 0, 7, 9, 3, 9]]},
 		"paving": {"boxes": [[0, 0, 0, 16, 1, 16]]},
 		"bedroll": {"boxes": [[1, 0, 2, 15, 3, 14]]},
 		"panel": {"boxes": [[0, 0, 7, 16, 16, 9]]},
@@ -172,6 +174,8 @@
 		{"name": "beaver_dam_debris", "label": "Dam sticks and mud", "solid": true, "harvest": "loose", "toughness": 0.8, "yields": "stick", "falls": true, "repose": 1, "insulation": 0.5, "color": [0.36, 0.29, 0.21]},
 		{"name": "shale_paving", "label": "Shale paving", "shape": "paving", "drops": "shale_slab", "color": [0.36, 0.37, 0.4]},
 		{"name": "cloth_blanket", "label": "Cloth blanket", "shape": "bedroll", "drops": "cloth_blanket", "color": [0.72, 0.66, 0.52]},
+		{"name": "stalagmite", "label": "Stalagmite", "shape": "stalagmite", "drops": "limestone_rubble", "color": [0.86, 0.82, 0.72]},
+		{"name": "stalactite", "label": "Stalactite", "shape": "stalactite", "drops": "limestone_rubble", "hangs": true, "color": [0.86, 0.82, 0.72]},
 		{"name": "fireclay_paving", "label": "Fireclay brick hearth", "shape": "paving", "drops": "fireclay_brick", "color": [0.8, 0.66, 0.5]}
 	]
 }

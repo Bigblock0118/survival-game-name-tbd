@@ -318,6 +318,9 @@ static func wind_chill_for(a: GameAuthority, pid: int) -> float:
 		return 0.0
 	var st := Shelters.evaluate(a.world, a.players[pid]["pos"])
 	var keep := float((fx()["shelter_wind"] as Dictionary).get(str(st["class"]), 0.0))
+	# Deep in a cave the wind doesn't reach (question 664).
+	var cave := Caves.pull_for(a, pid) / maxf(0.01, float(Caves.cfg().get("air_share", 0.85)))
+	keep = maxf(keep, clampf(cave, 0.0, 1.0))
 	return -float(fx()["wind_chill_c"]) * wind * (1.0 - keep)
 
 

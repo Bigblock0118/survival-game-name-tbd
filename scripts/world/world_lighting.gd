@@ -27,6 +27,11 @@ var declination := NAN
 ## Graphics "Night brightness" as a multiplier (1 = as tuned).
 var night_mult := 1.0
 var flash := 0.0           # lightning light 0-1 (WeatherView.flash, set by main)
+## Daylight share at the eye underground (Caves.eye_sky, set by main; 1 in
+## the open): dims the ambient light on everything that isn't a block face
+## (those carry their own, question 661), and the sun or moon (whose
+## shadows through thick rock can leak), by up to caves.json eye_dim.
+var cave_sky := 1.0
 var last := {}
 var _view_m := 160.0
 var _mist_y := NAN
@@ -92,14 +97,18 @@ func update(total_hours: float, eye_pos: Vector3, delta: float, shelter := "none
 	if ld.y > 0.02:
 		sun.basis = Basis.looking_at(-ld, Vector3.UP if absf(ld.y) < 0.99 else Vector3.FORWARD)
 	sun.light_energy = float(s["light_energy"]) if ld.y > 0.02 else 0.0
+	# Deep in a cave the sun and moon don't reach the eye's surroundings
+	# (their shadows through thick rock can leak; question 661).
+	var cave_mult := 1.0 - float(GameData.caves_cfg().get("eye_dim", 0.9)) * (1.0 - clampf(cave_sky, 0.0, 1.0))
+	sun.light_energy *= cave_mult
 	sun.light_color = s["light_color"]
 	# Moonlight shadows are softer and fainter.
 	sun.shadow_opacity = 0.6 if bool(s["light_is_moon"]) else 1.0
 	env.ambient_light_color = s["ambient"]
-	env.ambient_light_energy = float(s["ambient_energy"]) + flash * 1.6
+	env.ambient_light_energy = (float(s["ambient_energy"]) + flash * 1.6) * cave_mult
 	env.background_energy_multiplier = 1.0 + flash * 2.5
 	env.fog_light_color = s["fog"]
-	env.fog_light_energy = float(s["fog_energy"])
+	env.fog_light_energy = float(s["fog_energy"]) * cave_mult
 	# Morning mist: height fog that settles a little below the eye and
 	# follows the ground slowly as you move.
 	var fc: Dictionary = SkyLight.cfg()["fog"]
