@@ -120,7 +120,7 @@ static func low_groups(v: Dictionary) -> Array[String]:
 
 ## Every effect that applies now: [stage dict, ...] including nutrient groups.
 static func _effects(v: Dictionary) -> Array:
-	var out := [temp_stage(v), water_stage(v), food_stage(v), rest_stage(v), health_stage(v)]
+	var out := [temp_stage(v), water_stage(v), food_stage(v), rest_stage(v), Remedies.acting_health_stage(v)]
 	var groups: Dictionary = cfg("nutrition")["groups"]
 	for g in low_groups(v):
 		out.append(groups[g])
@@ -286,6 +286,7 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	if br0 > 30.0 and br <= 30.0:
 		events.append({"kind": "breath", "text": "You're running out of breath. Get to the surface!"})
 	events.append_array(UnsafeWater.step(v, dt))
+	events.append_array(Remedies.step(v, dt))   # yarrow, moss, salve, willow bark
 	# Health recovers slowly while fed, watered, warm and rested.
 	if not UnsafeWater.is_ill(v) and food_stage(v).is_empty() and water_stage(v).is_empty() and float(v["core"]) >= float(b["shiver_below"]) \
 			and (asleep or rest_stage(v).is_empty()):

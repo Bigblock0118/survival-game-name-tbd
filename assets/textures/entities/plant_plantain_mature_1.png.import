@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ceo7s3unufgij"
+path="res://.godot/imported/plant_plantain_mature_1.png-9fbf4b7510dc259821acc4c5c0eb9940.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_plantain_mature_1.png"
+dest_files=["res://.godot/imported/plant_plantain_mature_1.png-9fbf4b7510dc259821acc4c5c0eb9940.image"]
+
+[params]
+
