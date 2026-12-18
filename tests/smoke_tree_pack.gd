@@ -47,7 +47,7 @@ static func run(t) -> void:
 		var want := 2.0 * float(imp["half_w"]) / (float(imp["y1"]) - float(imp["y0"]))
 		if absf(float(fw) / fh - want) > 0.02:
 			bad_imp.append("%s: frame %dx%d vs quad %.3f" % [sp, fw, fh, want])
-		var ab := ModelMeshes.merged(str((m["near"] as Array)[0])).get_aabb()
+		var ab := ModelMeshes.merged(str((m["far"] as Array)[0])).get_aabb()   # the view it was baked from
 		if float(imp["y0"]) > ab.position.y or float(imp["y1"]) < ab.position.y + ab.size.y:
 			bad_imp.append(sp + ": far view shorter than the model")
 	t.check(bad_imp.is_empty(), "birch and oak have baked far views matching their models (%s)" % ", ".join(bad_imp))
