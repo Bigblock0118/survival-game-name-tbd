@@ -20,7 +20,7 @@ const CATEGORY_NAMES := {"material": "Raw material", "part": "Part", "tool": "To
 	"food": "Food", "waste": "Waste", "bulk": "Loose material", "block": "Block"}
 const TOOL_VERBS := {"loosen": "loosens soil", "break": "breaks rock", "scoop": "scoops loose material",
 	"cut": "cuts out whole blocks", "chop": "fells trees and cuts logs", "knap": "knaps stone",
-	"carve": "carves wood", "strip": "peels bark", "ignite": "lights fires"}
+	"carve": "carves wood", "strip": "peels bark", "ignite": "lights fires", "tongs": "lifts a hot crucible to pour it"}
 ## How to use each tool action, for the HUD's held-item line.
 const HUD_HOW := {"loosen": "hold LMB on soil to loosen it", "break": "hold LMB on rock to break it",
 	"scoop": "hold LMB on loose ground to scoop it up", "cut": "hold LMB to cut out a whole block",
@@ -888,6 +888,10 @@ static func leads_to_names(rid: String) -> Array[String]:
 		var n := ItemDefs.item_name(str(pair[1])).to_lower()
 		if not out.has(n):
 			out.append(n)
+	# Uses out in the world (smelting, washing, casting, firing, grinding).
+	for u in WorldUses.leads(oid):
+		if not out.has(str(u["name"])):
+			out.append(str(u["name"]))
 	return out
 
 
@@ -1000,6 +1004,9 @@ static func _item_text(iid: String) -> String:
 			tool_for.append(link("recipe:" + rid))
 	if not tool_for.is_empty():
 		lines.append("[b]The tool for:[/b] %s." % ", ".join(tool_for))
+	var world := WorldUses.sentence(iid)
+	if world != "":
+		lines.append("[b]Leads to:[/b] " + world)
 	var best := _best_materials(iid)
 	if best != "":
 		lines.append("[b]Best materials:[/b] " + best)
@@ -1007,6 +1014,48 @@ static func _item_text(iid: String) -> String:
 	if more != "":
 		lines.append(more)
 	return "\n\n".join(lines)
+
+
+## A material scoring below this for the part is no real choice (soil for a clay body).
+const BEST_MIN_Q := 10.0
+
+
+## The materials item `iid` can be made of, traced back through how it is
+## made (its "material", a part's "materials" list, the greenware it is fired
+## from, the recipe stock it is made from), or null when any material fit
+## for its part can be.
+static func _possible_materials(iid: String, depth: int):
+	var d := GameData.item(iid)
+	if d.has("material"):
+		return [str(d["material"])]
+	var parts: Array = d.get("parts", [])
+	if parts.size() == 1 and (parts[0] as Dictionary).has("materials"):
+		return (parts[0] as Dictionary)["materials"]
+	if depth > 4:
+		return null
+	var out := []
+	var traced := false
+	for other in GameData.items():
+		if str(GameData.item(other).get("greenware", {}).get("fires_into", "")) == iid:
+			var m = _possible_materials(other, depth + 1)
+			if m == null:
+				return null
+			out.append_array(m)
+			traced = true
+	for rid in GameData.recipes_making(iid):
+		var r := GameData.recipe(rid)
+		var from_input := str(r.get("input", "")) != ""
+		for pt in r.get("parts", []):
+			if str((pt as Dictionary).get("from", "")) != "input":
+				from_input = false
+		if not from_input:
+			return null
+		var m = _possible_materials(str(r["input"]), depth + 1)
+		if m == null:
+			return null
+		out.append_array(m)
+		traced = true
+	return out if traced else null
 
 
 ## For single-part items: each possible material's quality in the default
@@ -1017,10 +1066,16 @@ static func _best_materials(iid: String) -> String:
 		return ""
 	var p: Dictionary = parts[0]
 	var cond: String = p.get("default_condition", "")
+	var can = _possible_materials(iid, 0)
 	var scored := []
 	for mid in GameData.materials_for_role(p["role"]):
-		var st := Quality.make_stack(iid, 1, [{"material": mid, "condition": cond}])
-		scored.append([float(st.get("q", 0.0)), str(GameData.material(mid).get("name", mid))])
+		# Only materials the item can really be made of (copper path check, 2026-12-18):
+		# ones this condition applies to, fit for the role, and that its sources can give.
+		var cat := str(GameData.material(mid).get("category", ""))
+		if not GameData.condition(cat, cond).is_empty() and (can == null or (can as Array).has(mid)):
+			var st := Quality.make_stack(iid, 1, [{"material": mid, "condition": cond}])
+			if float(st.get("q", 0.0)) >= BEST_MIN_Q:
+				scored.append([float(st.get("q", 0.0)), str(GameData.material(mid).get("name", mid))])
 	if scored.size() < 2:
 		return ""
 	scored.sort_custom(func(a, b): return a[0] > b[0])
