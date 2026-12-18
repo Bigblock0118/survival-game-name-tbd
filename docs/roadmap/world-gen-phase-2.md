@@ -4,7 +4,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 ## Status
 
-- **World gen 2** (moved from the status table in `ROADMAP.md`, 2026-12-18): Step 1, the 1024 m map in 512 m regions: first draft built (PR 129, merged). Step 2, chunk streaming (drawing and simulation around players): first draft built (PR 134). Step 3 groundwork, terrain filled per chunk column on demand and far untouched terrain dropped: first draft built (PR 143). Generated entities per chunk column and folded, faulted geology with sandstone, shale and copper ore: first draft built (PR 152). Regions built on demand as players come near: first draft on main (PR 156). The endless map and latitude are on main too. Drainage basins (~2 km, question 161): first draft on `claude/worldgen-drainage`. Next: co-op sync of dam pools; seasons and weather are their own thread (see "World generation, phase 2")
+- **World gen 2** (moved from the status table in `ROADMAP.md`, 2026-12-18): Step 1, the 1024 m map in 512 m regions: first draft built (PR 129, merged). Step 2, chunk streaming (drawing and simulation around players): first draft built (PR 134). Step 3 groundwork, terrain filled per chunk column on demand and far untouched terrain dropped: first draft built (PR 143). Generated entities per chunk column and folded, faulted geology with sandstone, shale and copper ore: first draft built (PR 152). Regions built on demand as players come near: first draft on main (PR 156). The endless map and latitude are on main too. Drainage basins (~2 km, question 161): first draft on main (PR 223). Lake outflows and co-op sync of dam pools: first draft on `claude/worldgen-outflows`. Next: seasons and weather are their own thread (see "World generation, phase 2")
 
 ## Plan
 
@@ -90,7 +90,7 @@ The order (planned by Claude in the "Build world generation phase 2" thread, eac
      Numbers in `data/survival.json` "water" "dams" "beaver"; field guide entry "Dams and beaver ponds" (also covers player dams).
      Save VERSION 33 (generated worlds change).
      Not yet: beavers don't build or mend dams, fell trees or swim to the lodge; no guide picture yet.
-   - **Drainage basins, first draft, on `claude/worldgen-drainage` (Block, question 161; Block said go ahead, 2026-12-18):** past the first 1024 m the land is laid out in drainage basins 2 km across (`Basins`, `scripts/world/basins.gd`, static: cell `CELL` from `ORIGIN`, so basin (0, 0) is the square round the first map).
+   - **Drainage basins, first draft, on main (PR 223; Block, question 161; Block said go ahead, 2026-12-18):** past the first 1024 m the land is laid out in drainage basins 2 km across (`Basins`, `scripts/world/basins.gd`, static: cell `CELL` from `ORIGIN`, so basin (0, 0) is the square round the first map).
      Each basin has a lake at its low point (`Basins.lake`, in the middle fifth of its cell, 60-110 m across with a lobed shore, `WorldGenerator.pond_r`), and the ground rises from it a block every 300 m (`SLOPE_M`) up to the ridges between basins (`Basins.tilt_at`: the lowest of the cones of the basins around; workers use `cones_for` / `tilt_from`).
      This replaces the old north-south tilt (`WorldGenerator.tilt` is gone; `natural_height` takes the tilt, and Geology's rock beds follow it).
      Each basin gets 3 to 5 rivers rising at springs below its ridges and running in any direction into its lake, each with 2 or 3 streams joining it (`Basins.layout`, cached per basin by `WorldGenerator._basin`; channels are polylines with a water level per point that never rises downstream, rising a block at most every 64 m for rivers and 22 m for streams while the ground beside is higher), and fords with gravel bars and cobbles on the rivers.
@@ -98,8 +98,29 @@ The order (planned by Claude in the "Build world generation phase 2" thread, eac
      Springs, bank cobbles, sandstone slabs at fords (`GroundStone.place_basin_slabs`) and beaver dam sites (`BeaverDams.place_region` also tries basin streams) follow the channels.
      Save VERSION 34 (generated worlds outside the first map change).
      Tests in `tests/smoke_basins.gd`; `tests/smoke_map_span.gd` updated.
-     Not yet: lakes have no outflow (each basin drains into its own lake), no deltas or waterfalls, ponds and lakes don't freeze differently by size.
-   - **Next:** co-op sync of dam pools (`water_over`, spills); lake outflows between basins if wanted.
+     Not yet: no deltas or waterfalls, ponds and lakes don't freeze differently by size.
+   - **Lake outflows, first draft, on `claude/worldgen-outflows` (Block said to start them, 2026-12-18):** a lake spills into the next valley.
+     Each basin has a drainage potential from the seed (`Basins.potential`); its lake spills into the side neighbour with the lowest potential if that is lower than its own (`Basins.drains_to`), so chains of lakes end in closed lakes and never loop (about a third of lakes stay closed).
+     The start basin neither spills nor takes another basin's water, so the first map's rivers are unchanged.
+     The outflow's course (`Basins.outflow_path`, cached per seed) is a search over a 40 m grid in the two basins' cells that makes ground above the lake dear, so it winds round the hills and over the lowest saddle; a lake stays closed when every way would cut more than 22 m (`OUT_CUT`) through its ridge.
+     It is a river channel in the spilling basin's layout (`"outflow"`: the basin it runs to), wider than the others (5 m half width, 26 m valley), from inside one lake into the other, falling a block at a time spread evenly along the way, with no spring and no streams of its own.
+     Lakes step down along each chain so outflows really fall (decided by Block, question 641, 2026-12-18): a closed lake sits at level 16 (`SINK_LEVEL`) and each lake spilling into it a block higher, up to 4 blocks (`CHAIN_MAX`; the top of a longer chain runs level), worked out by `Basins.level_of` following `Basins.spills_to` (no outflow when every way over the ridge is too high).
+     Neither basin radiates a river within about 35 degrees of an outflow or inflow (`OUT_GAP`), and the receiving basin keeps its streams' springs off the inflow (`"avoid"` in its layout).
+     Save VERSION 35 (generated worlds outside the first map change).
+     Tests in `tests/smoke_basins.gd` (`_outflows`).
+     Some lakes stay closed (decided by Block, question 640, 2026-12-18).
+     The start lake stays closed (decided by Block, question 642, 2026-12-18).
+   - **Waterfalls, first draft, on `claude/worldgen-outflows` (asked for by Block, 2026-12-18: they generate naturally in some places, easy to find but not extremely common):** about one basin river in four (`Basins.FALL_CHANCE`) may get a waterfall, where it first comes down off ground high enough, away from its spring and mouth.
+     The water drops 3 to 6 blocks at once (`FALL_MIN`, `FALL_MAX`), only where the natural banks stand above the raised water for 6 points (48 m) upstream (`Basins._levels`, `_banks_above`), so falls sit at natural ledges at the edge of the hills; the seed gives about 0.8 a basin.
+     Just below the lip the water stands to the top of the fall for about a metre (`WorldGenerator._column_data` "curtain"), so a sheet of water covers the whole drop.
+     Each channel lists its falls (`"falls"`: point index, drop); `WorldGenerator._note_falls` puts the columns across the drop in `VoxelWorld.falls` (read by `spill_at` / `spill_info` like a dam's spill: white water in the water look, and the head of fall for an overshot wheel, on the river's own water) and one spot per fall in `VoxelWorld.fall_spots`.
+     A waterfall roars (`waterfall.wav` from `tools/audio/make_ambient.py`, `Ambience` bed "falls", `data/sound.json` "water" `falls_*`): full within 10 m and heard out to 110 m, caption "Waterfall", so a player can find one by ear.
+     Tests in `tests/smoke_basins.gd` (`_waterfalls`) and `tests/smoke_options_sound.gd`.
+     In-game preview `previews/worldgen/waterfall_ingame_v1.png` (shot script `previews/worldgen/_shot_falls.gd`, env PX PZ).
+     Not yet: no plunge pool dug below a fall, no spray or mist particles, falls only on basin rivers (none in the first map); questions 643 and 644 (after a playtest).
+   - **Co-op sync of dam pools, first draft, on `claude/worldgen-outflows`:** the pools behind dams (player dams and beaver ponds) and their spills are part of the shared state clients mirror (`NetSync` key "dams", checked every second, sent when changed; `Dams.mirror` gives the old pools' columns back to the generator's water, rebuilds the host's pools and spills, and tells the water look).
+     Tests in `tests/smoke_dams.gd`.
+   - **Next:** deltas and waterfalls, or freezing by lake size, if wanted.
 4. **Seasons and weather (question 52).** Moved to its own thread, "Add seasons and weather", by Block (2026-12-17). 28-day seasons, each about 3 months (Block), with rain and snow; plants follow the seasons (question 66); rain delays grass drying (question 24) and puts out torches (question 15); cellar temperatures follow the seasons; shelters even out the inside temperature (question 89).
    Latitude reaches it through `Climate.latitude_at(world, pos)` (degrees north of the start band), which step 3 fills in.
    **First draft built** on `claude/project-thread-obp08i` (PR 144; see "Seasons and weather, built").

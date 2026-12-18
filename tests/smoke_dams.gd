@@ -76,6 +76,24 @@ static func run(t) -> void:
 	t.check(a.dams.size() == copy.size() and int(a.dams[pool_id]["level"]) == lvl
 		and (a.dams[pool_id]["cols"] as Dictionary).size() == (copy[pool_id]["cols"] as Dictionary).size(),
 		"pools come back from a save")
+	# Co-op: the host's pools reach clients in the shared state, and a
+	# client's mirror follows them both ways (filled and drained).
+	var ns := NetSync.new(w, t.entities, a, t.clock)
+	var shared_dams: Dictionary = ns.shared_state().get("dams", {})
+	t.check(shared_dams.size() == a.dams.size() and NetSync.STATE_EVERY_MS.has("dams"),
+		"dams' pools are part of the state co-op players mirror (%d)" % shared_dams.size())
+	var sent: Dictionary = ns.collect(0, false).get("state", {})
+	t.check(sent.has("dams"), "and the host sends them")
+	var spill_n := (a.dams[pool_id]["spill"] as Array).size()
+	var fv := w.flow_version
+	NetSync.apply({"state": {"dams": {}}}, w, t.entities, a, 1)
+	t.check(a.dams.is_empty() and w.water_surface(up.x, up.y) == level and not w.spills.has(sp),
+		"a pool gone on the host clears from a client's world (%d)" % w.water_surface(up.x, up.y))
+	NetSync.apply({"state": {"dams": shared_dams}}, w, t.entities, a, 1)
+	t.check(a.dams.size() == 1 and w.water_surface(up.x, up.y) == lvl and w.flow_at(up.x, up.y).length() < 0.01
+		and (a.dams[pool_id]["spill"] as Array).size() == spill_n and w.spill_info(sp.x, sp.y).x > 0.0,
+		"a host's pool and its spill show in a client's world")
+	t.check(w.flow_version > fv, "and the client's water look re-reads them")
 	# Breach the dam: dig the wall out at the channel and the pool drains.
 	for y in range(level - 1, top + 1):
 		var b := Vector3i(c.x, y, c.y)

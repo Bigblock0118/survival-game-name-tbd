@@ -299,6 +299,42 @@ static func to_save(dams: Dictionary) -> Dictionary:
 	return out
 
 
+## Co-op client (NetSync): replace the mirrored pools with the host's
+## (`to_save` form). The old pools' water goes back to the generator's
+## first, so a pool that drained or shrank on the host clears here too, and
+## the water look re-reads every column either touched.
+static func mirror(a: GameAuthority, data: Variant) -> void:
+	var w := a.world
+	var r := Rect2i()
+	for id in a.dams:
+		var d: Dictionary = a.dams[id]
+		for c in d.get("spill", []):
+			w.spills.erase(c)
+			r = _grow(r, c)
+		var cols: Dictionary = d["cols"]
+		for c in cols:
+			var rec: Array = cols[c]
+			w.clear_water_over(c.x, c.y, int(rec[0]), rec[1])
+			r = _grow(r, c)
+	from_save(a, data)
+	for id in a.dams:
+		var d: Dictionary = a.dams[id]
+		for c in d["cols"]:
+			r = _grow(r, c)
+		for c in d.get("spill", []):
+			r = _grow(r, c)
+	# The host fills beaver ponds; the client only mirrors them.
+	w.dam_seeds.clear()
+	if r.size != Vector2i.ZERO:
+		w.mark_flow_changed(r)
+
+
+static func _grow(r: Rect2i, c: Vector2i) -> Rect2i:
+	if r.size == Vector2i.ZERO:
+		return Rect2i(c, Vector2i.ONE)
+	return r.expand(c).expand(c + Vector2i.ONE)
+
+
 ## Rebuild the pools from a save and put their water back into the world's
 ## column data (the blocks themselves are in the saved chunks).
 static func from_save(a: GameAuthority, data: Variant) -> void:
