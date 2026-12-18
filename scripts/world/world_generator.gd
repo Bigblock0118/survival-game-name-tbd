@@ -104,6 +104,8 @@ var _geo_ids: PackedInt32Array = Geology.ids()   # [sandstone, shale, copper_ore
 ## Each built region's cave passages as laid out (Caves.layout, before the
 ## carving lowered the mouths; Caves.STRIDE floats each), for tools and tests.
 var cave_passages := {}
+## Cave springs of each region built: their streams' block columns (Caves._springs).
+var cave_springs := {}
 var _cave_ids := PackedInt32Array()     # Caves.cave_block's [stalagmite, stalactite, clay] (main thread, for workers)
 var _cave_ch := PackedFloat32Array()    # and its chances (data/caves.json "formations")
 ## How far a plant clump reaches from its parent (blocks), and how far
@@ -352,6 +354,7 @@ func run(threaded: bool, all_regions := true) -> void:
 	_clump_cache.clear()
 	_built.clear()
 	cave_passages.clear()
+	cave_springs.clear()
 	_job = {}
 	world.generated_entities = []
 	world.set_meta(Camps.META, [])
@@ -1422,6 +1425,7 @@ func fill_column(cc: Vector2i) -> void:
 		bufs.append(fresh)
 	var er: Dictionary = world.erratics
 	var carves: Dictionary = (col[6] as Dictionary) if col.size() > 6 else {}
+	var pools: Dictionary = (col[7] as Dictionary) if col.size() > 7 else {}
 	var cave_ids := _cave_ids
 	var cave_ch := _cave_ch
 	for lz in 16:
@@ -1457,8 +1461,10 @@ func fill_column(cc: Vector2i) -> void:
 				if not cave.is_empty() and y <= h:
 					var cm := Caves.cave_block(x, y, z, sd, cave, h, cave_ids, cave_ch)
 					if cm == VoxelDefs.AIR or cm >= BlockRegistry.IDENTITY_MAX:
-						continue   # formations are shapes outside the identity palette: Caves.stamp lays them
-					if cm > 0:
+						if pools.is_empty() or y > int(pools.get(ci, -1)):
+							continue   # formations are shapes outside the identity palette: Caves.stamp lays them
+						m = VoxelDefs.WATER   # a still cave pool (question 666)
+					elif cm > 0:
 						m = cm
 				var cy := y >> 4
 				bufs[cy][ci + (y & 15) * 256] = m
@@ -1528,6 +1534,9 @@ func gen_block(x: int, y: int, z: int) -> int:
 		if cs != null:
 			var cm := Caves.cave_block(x, y, z, seed, cs, h, _cave_ids, _cave_ch)
 			if cm >= 0:
+				if (cm == VoxelDefs.AIR or cm >= BlockRegistry.IDENTITY_MAX) and (col as Array).size() > 7 \
+						and y <= int((col[7] as Dictionary).get(ci, -1)):
+					return VoxelDefs.WATER
 				return cm
 	var soil := int(gr[ci * 3 + 1])
 	var surface := int(gr[ci * 3])

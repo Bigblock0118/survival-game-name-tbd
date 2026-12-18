@@ -511,6 +511,14 @@ static func _validate_caves(db: Dictionary, errors: Array[String]) -> void:
 			errors.append("caves.json: %s missing or negative" % k)
 	if int(cv.get("systems_max", 0)) < int(cv.get("systems_min", 0)):
 		errors.append("caves.json: systems_max below systems_min")
+	for sec in [["pools", ["chance", "max_cells"]], ["springs", ["chance", "max_m", "max_cut", "max_visit", "mps"]]]:
+		var d = cv.get(sec[0])
+		if not (d is Dictionary):
+			errors.append("caves.json: %s missing" % sec[0])
+			continue
+		for k in sec[1]:
+			if not (d as Dictionary).has(k) or float(d[k]) < 0.0:
+				errors.append("caves.json: %s.%s missing or negative" % [sec[0], k])
 	if int(cv.get("margin", 0)) < 32:
 		errors.append("caves.json: margin must be 32 or more (a neighbour region's border columns are never carved)")
 	for k in ["formations", "finds"]:
