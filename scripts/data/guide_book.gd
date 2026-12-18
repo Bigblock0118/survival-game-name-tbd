@@ -396,7 +396,7 @@ static func auto(name: String) -> String:
 			for cond in ["sound", "weathered", "flawed", "heat_treated"]:
 				var fr := GameData.flaw_range("stone", cond)
 				fl.append("%s %s" % [cond, ("%d" % int(fr[0])) if int(fr[0]) == int(fr[1]) else "%d-%d" % [int(fr[0]), int(fr[1])]])
-			lines.append("Flaws per nodule: %s. A strike on or next to a flaw is %.0f%% more likely to fracture, per flaw. Each flaw left inside the finished outline costs x%.2f quality." % [
+			lines.append("Flaws per stone: %s. A strike on or next to a flaw is %.0f%% more likely to fracture, per flaw. Each flaw left inside the finished outline costs x%.2f quality." % [
 				", ".join(fl), 100.0 * float(GameData.craft_cfg()["flaw_fracture"]), 1.0 - float(GameData.craft_cfg()["flaw_penalty"])])
 		"salvage":
 			for iid in GameData.items():
