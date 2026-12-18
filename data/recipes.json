@@ -843,6 +843,22 @@
 			"surfaces": {"wood": 1.0, "stone": 1.0, "ground": 0.95},
 			"parts": [{"from": "input"}, {"from": "cordage"}]},
 
+		"panning_dish": {"name": "Panning dish (1 raw timber)", "input": "billet", "output": "panning_dish", "count": 1,
+			"kind": "pattern", "blank": "billet", "tool": "carve", "seconds": 0.45, "max_mistakes": 3,
+			"surfaces": {"wood": 1.0, "stone": 0.95, "ground": 0.9},
+			"parts": [{"from": "input"}],
+			"pattern": [
+				"........",
+				"........",
+				".######.",
+				"########",
+				"########",
+				"########",
+				".######.",
+				"..####..",
+				"........",
+				"........"]},
+
 		"plank_box": {"name": "Split-plank box (6 planks, 4 cordage)", "input": "plank", "output": "plank_box", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [
