@@ -40,6 +40,7 @@ var ambience: Ambience
 ## The sun's declination at midsummer, in degrees (the seasons' sun path).
 const MAX_DECLINATION := 23.44
 var weather_view: WeatherView   # rain and snow around the camera (seasons and weather)
+var snow_view: SnowView         # lying snow and ice in the block and water shaders (question 200)
 
 
 func _ready() -> void:
@@ -112,6 +113,8 @@ func _start_world() -> void:
 	add_child(ambience)
 	weather_view = WeatherView.new()
 	add_child(weather_view)
+	snow_view = SnowView.new(world, renderer.opaque_material, renderer.water_material)
+	add_child(snow_view)
 	ambience.setup(authority, local_pid)
 	var clues := WorldClues.new()   # rock carvings and chert glints (Block's progression aids)
 	clues.setup(world, entities, player)
@@ -156,7 +159,7 @@ func _start_world() -> void:
 	player.storage_opened.connect(_open_storage)
 	_start_net(launch)
 	apply_graphics()
-	hud.message("Early spring, day 1. You have nothing. F1 shows the controls, Tab opens the inventory, G the field guide.", 10.0)
+	hud.tip("Early spring, day 1. You have nothing. F1 shows the controls, Tab opens the inventory, G the field guide.", 10.0)
 	if GameSettings.get_value("gameplay", "start_tips"):
 		_start_tips()
 	for e in GameData.errors():
@@ -166,9 +169,9 @@ func _start_world() -> void:
 
 ## The first-day tips (Options → Gameplay → Tips at the start).
 func _start_tips() -> void:
-	hud.message("Look for fallen sticks under the trees, stones along the stream and chert stones on the limestone hill to the east. G → \"Your first day\" walks you through the first tools.", 14.0)
-	hud.message("Right-click a stick or chert stone onto a rock, stump or the ground, then press E on it to choose what to make. F6 opens the debug menu (test kit, items, time).", 16.0)
-	hud.message("Nights are near freezing. Watch your body heat, water, food and rest (top left). Drink at the stream with E; Z sleeps.", 18.0)
+	hud.tip("Look for fallen sticks under the trees, stones along the stream and chert stones on the limestone hill to the east. G → \"Your first day\" walks you through the first tools.", 14.0)
+	hud.tip("Right-click a stick or chert stone onto a rock, stump or the ground, then press E on it to choose what to make. F6 opens the debug menu (test kit, items, time).", 16.0)
+	hud.tip("Nights are near freezing. Watch your body heat, water, food and rest (top left). Drink at the stream with E; Z sleeps.", 18.0)
 
 
 # --- co-op (M6 playtest; NetSession does the networking) ---------------------
@@ -634,6 +637,8 @@ func _process(delta: float) -> void:
 			_save(SaveSystem.AUTOSAVE, "Autosaved")
 	_update_lighting(delta)
 	weather_view.update(clock.hours, player.camera.global_position)
+	Ice.refresh(world, clock.hours)
+	snow_view.update(clock.hours, player.camera.global_position)
 	_update_hud()
 	ambience.pid = local_pid
 	hud.set_captions(ambience.captions_text if GameSettings.get_value("accessibility", "captions") else "")

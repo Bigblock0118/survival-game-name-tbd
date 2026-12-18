@@ -41,6 +41,7 @@ var _last_hl_key := ""
 var _beam_start := {}   # first click of a beam or rafter run: {block, level, item}
 var _beam_pitch := ""   # "" = automatic, or a fixed 1_2, 1_1, 2_1 (C cycles)
 var _inset := "middle"  # wall panels, doors, shutters: "middle" or "flush" (C toggles)
+var _roof_corner := false   # roof coverings: laid straight, or as a hip or valley corner where rows meet (C toggles; Block, question 210)
 var _mark := "hand"     # paint: which mark a right-click daubs (C cycles, Paint.MARKS)
 var _beam_why := ""
 var _place_why := ""   # the place outline's last message (PlaceClues)
@@ -171,6 +172,11 @@ func _cycle_pitch() -> void:
 	var st = Inventory.held(authority.inventory(player_id))
 	if st != null and _takes_inset(str(st["item"])):
 		_toggle_inset()
+		return
+	if st != null and Roofs.is_cover_item(str(st["item"])) and not Roofs.cover_of(str(st["item"])).has("over"):
+		_roof_corner = not _roof_corner
+		_last_hl_key = ""
+		authority.feedback.emit(player_id, "Roofing: a hip or valley corner where two roof rows meet." if _roof_corner else "Roofing: straight pieces (a gable's overhang stays straight).")
 		return
 	if st != null and Paint.is_paint(str(st["item"])):
 		_mark = Paint.next_mark(_mark)
@@ -560,6 +566,8 @@ func _place() -> void:
 		pt["inset"] = _inset
 	if Paint.is_paint(str(st["item"])):
 		pt["mark"] = _mark
+	if Roofs.is_cover_item(str(st["item"])):
+		pt["roof_corner"] = _roof_corner
 	if Input.is_key_pressed(KEY_SHIFT):
 		pt["lay"] = true   # clay or rubble: lay it down to craft with (Workpieces.wants)
 	var res := authority.request_place(player_id, "", pt)
