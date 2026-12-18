@@ -148,7 +148,8 @@ func load_speed_factor(pid: int) -> float:
 ## tall grass, Trails.ground_speed).
 func speed_factor(pid: int) -> float:
 	return load_speed_factor(pid) * Survival.speed_mult(vitals(pid)) * Clothing.mobility(Inventory.worn_stacks(inventory(pid))) \
-		* Trails.ground_speed(self, players[pid]["pos"]) * Haulers.speed_mult(self, pid)
+		* Trails.ground_speed(self, players[pid]["pos"]) * Haulers.speed_mult(self, pid) \
+		* (Snow.walk_mult(world, players[pid]["pos"], clock.hours) if clock != null else 1.0)
 
 
 ## The player's body ("male" or "female", PlayerModel.BODIES; Block, Q62).
@@ -487,6 +488,8 @@ func _cure_pass(spread: bool) -> void:
 
 
 func tick(delta: float) -> void:
+	if clock != null:
+		Ice.refresh(world, clock.hours)
 	if wildlife:
 		_animal_accum += delta
 		if _animal_accum >= float(Animals.cfg("spawn")["check_s"]):
