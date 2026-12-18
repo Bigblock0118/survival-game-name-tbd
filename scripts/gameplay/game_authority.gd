@@ -44,6 +44,7 @@ var _unload_accum := 0.0
 const UNLOAD_INTERVAL := 5.0   # seconds between drops of far untouched terrain
 const CURE_CELLS_PER_FRAME := 3   # active-area cells the spread curing pass steps a frame
 const TRAIL_CELLS_PER_FRAME := 1  # new active-area cells game trails are laid on a frame
+const ENSURE_AHEAD_M := 128.0    # regions within keep_m + this are made at once (VoxelWorld.ensure_regions_near)
 const REGION_AHEAD_M := 320.0    # regions within keep_m + this are made in the background (VoxelWorld.queue_regions_near)
 const REGION_BUDGET_MS := 3.0    # frame time each frame spends making them (VoxelWorld.step_regions)
 var cured_until := -1.0    # game hour that curing has been applied up to
@@ -518,7 +519,7 @@ func tick(delta: float) -> void:
 		_cure_accum = 0.0
 		_cure_pass(true)
 	Gathering.cure_some(self, CURE_CELLS_PER_FRAME)
-	Trails.seed_some(self, TRAIL_CELLS_PER_FRAME)
+	Trails.seed_some(self, TRAIL_CELLS_PER_FRAME, true)
 	survive_now()
 	_unload_accum += delta
 	if _unload_accum >= UNLOAD_INTERVAL:
@@ -529,7 +530,7 @@ func tick(delta: float) -> void:
 		world.unload_far(pts)
 		# Regions on demand (world generation phase 2): make the regions
 		# players are heading into before they get there.
-		world.ensure_regions_near(pts, world.keep_m + 128.0)
+		world.ensure_regions_near(pts, world.keep_m + ENSURE_AHEAD_M)
 		# Faster region building (Block): further out, regions are made a
 		# little each frame in the background, well before that.
 		world.queue_regions_near(pts, world.keep_m + REGION_AHEAD_M)
