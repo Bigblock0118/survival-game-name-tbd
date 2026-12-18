@@ -681,6 +681,10 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Sealing.seal(self, pid, addr, target)
 	if Roofs.wants(self, pid, item, target):
 		return Roofs.lay(self, pid, addr, item, target)
+	if Hollowing.wants(self, item, target):
+		return Hollowing.use(self, pid, addr, target)
+	if Haulers.wants_lash(self, pid, item, target):
+		return Haulers.lash(self, pid, addr, target)
 	if Smokehouses.wants_hang(self, item, target):
 		return Smokehouses.hang(self, pid, addr, target)
 	if Lights.wants(self, item, target):

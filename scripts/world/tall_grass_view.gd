@@ -5,8 +5,9 @@ extends Node3D
 ## tussock, turf from data/plants.json "models", plus the seeded stand drawn
 ## instead on full seeding stands), each instance one clump scaled by how far
 ## the stand has grown back. The clumps are Block's tall grass pack
-## (assets/models/tall_grass, named by each model's "mesh"), centred on the
-## block and turned by quarter turns only so they stay inside it. Visual only:
+## (assets/models/tall_grass, named by each model's "mesh"), sized and set
+## on the block by TallGrass.fill_at and turned by quarter turns only so they
+## stay inside it. Visual only:
 ## reads the world and GameAuthority.grass, never changes them.
 ##
 ## Stand positions per chunk column are cached and found again only when a
@@ -108,7 +109,8 @@ func _has_cut(cc: Vector2i) -> bool:
 	return false
 
 
-## Find the stands in a chunk column: [x, top y, z, look hash, model, seeds] each.
+## Find the stands in a chunk column: [x, top y, z, look hash, model, seeds,
+## fill ([size, dx, dz] from TallGrass.fill_at)] each.
 func _scan(cc: Vector2i) -> void:
 	var stands: Array = []
 	var x0 := cc.x * VoxelDefs.CHUNK
@@ -118,7 +120,7 @@ func _scan(cc: Vector2i) -> void:
 		for x in range(x0, x0 + VoxelDefs.CHUNK):
 			var y := TallGrass.stand_y(world, x, z)
 			if y >= 0:
-				stands.append([x, TallGrass.stand_base(world, x, y, z), z, TallGrass.column_hash(ws, x, z), TallGrass.model_at(ws, x, z), TallGrass.seeds_at(ws, x, z)])
+				stands.append([x, TallGrass.stand_base(world, x, y, z), z, TallGrass.column_hash(ws, x, z), TallGrass.model_at(ws, x, z), TallGrass.seeds_at(ws, x, z), TallGrass.fill_at(ws, x, z)])
 	var col: Dictionary = _cols.get(cc, {})
 	if col.is_empty():
 		var nodes: Array = []
@@ -162,10 +164,13 @@ func _draw(cc: Vector2i) -> void:
 		if bool(s[5]) and g >= 1.0:   # a full seeding stand shows its seed stalks
 			m = _meshes.size() - 1
 			mh = 1.2
-		var hh := h * mh * g * (0.85 + r2 * 0.3) / _mesh_h[m]
-		var wide := 0.92 + r3 * 0.08   # the pack stays within its block: never wider
+		var fill: Array = s[6]
+		var size := float(fill[0])
+		# Smaller tufts on thin ground are a little shorter too.
+		var hh := h * mh * g * (0.85 + r2 * 0.3) * lerpf(0.8, 1.0, size) / _mesh_h[m]
+		var wide := (0.92 + r3 * 0.08) * size   # the pack stays within its block: never wider
 		var basis := Basis(Vector3.UP, float(int(r2 * 4.0)) * PI * 0.5).scaled(Vector3(wide, hh, wide))
-		var pos := Vector3(float(s[0]) + 0.5, float(s[1]), float(s[2]) + 0.5)
+		var pos := Vector3(float(s[0]) + 0.5 + float(fill[1]), float(s[1]), float(s[2]) + 0.5 + float(fill[2]))
 		var tint := 0.9 + r3 * 0.18
 		var c := Color(tint, tint * (0.97 + r2 * 0.06), tint, 1.0)
 		per[m].append([Transform3D(basis, pos), c])
