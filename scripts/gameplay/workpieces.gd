@@ -327,6 +327,7 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	if r["kind"] == "pattern" or r["kind"] == "weave" or r["kind"] == "coil":
 		return a._fail(pid, "Aim at a cell on its edge to strike it, or press E for the outline." if r["kind"] == "pattern" else "Press E to work it.")
 	_skip_optional(a, pid, id, e)
+	ColdWork.skip_cold_anneal(a, pid, e)   # no fire to anneal copper in: hammer on cold
 	var sg := stage_variant(a, pid, Crafting.current_stage(e))
 	var ht := a.held_tool(pid)
 	var busy := Hands.craft_reason(a, pid, ht[0], str(sg.get("tool", "")))
@@ -348,6 +349,7 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	if not a._rate_ok(pid, Crafting.strike_seconds(sg, ht[0], ht[1])):
 		return {"ok": false, "reason": "rate"}
 	e["hits"] = int(e["hits"]) + 1
+	ColdWork.hit(e, sg)
 	var out := {"ok": true, "action": "craft", "progress": Crafting.progress(e), "stage": int(e.get("stage", 0))}
 	if sg.get("tool", "") != "":
 		a._wear_held(pid, ht[0], -1, out)
@@ -613,8 +615,10 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Arra
 		for k in ex:
 			extras[k] = Inventory.take_item(a.inventory(pid), k, int(ex[k]))
 	_apply_tool_bonus(r, e)
+	ColdWork.before_finish(e)
 	var kind := Skills.kind_of(r)
 	var st := Crafting.output_stack(e, extras, ht[0], ht[1], a.craft_mods(pid), a.skill_level(pid, kind))
+	ColdWork.after_finish(a, pid, e, st)
 	if bool(e.get("sealed", false)):
 		st["sealed"] = true
 	for f in e.get("flags", []):

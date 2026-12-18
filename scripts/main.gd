@@ -933,7 +933,7 @@ func _target_info() -> Array:
 				var wl := Woodpiles.describe(e)
 				title = wl[0].trim_suffix(".")
 				if Charcoal.is_clamp(e):
-					title = "Charcoal clamp"
+					title = "Charcoal mound"
 					wl = Charcoal.describe(authority, e)
 					info = "  ·  ".join(wl)
 					if not Charcoal.lit(e):
@@ -950,6 +950,11 @@ func _target_info() -> Array:
 				if Haulers.is_hauler(e):
 					info = Haulers.describe(authority, e)
 				acts.append(["E", "Open it (Hitch up to drag it)" if Haulers.is_hauler(e) else "Open it", true])
+			"sluice":
+				var sl := Sluices.describe(e)
+				title = sl[0]
+				info = "  ·  ".join(sl.slice(1))
+				acts.append(["E", "Take the catch" if int(e.get("grains", 0)) + int(e.get("nuggets", 0)) > 0 else "Pick it up", true])
 			"mortar":
 				var ml := Mortars.describe(e)
 				title = ml[0].get_slice(":", 0)
@@ -1177,14 +1182,22 @@ func _rmb_action(t: Dictionary) -> Array:
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "woodpile" and Charcoal.wants(item, entities.get_entity(t["id"])):
 		var cl := entities.get_entity(t["id"])
 		if Charcoal.is_cover_item(item):
-			return ["RMB", "Heap the %s over the pile to make a charcoal clamp" % name, not Charcoal.lit(cl)]
+			return ["RMB", "Heap the %s over the pile to make a charcoal mound" % name, not Charcoal.lit(cl)]
 		if Embers.is_ember(item) or Lights.is_light(item):
 			if Charcoal.loads(authority, cl) < Charcoal.cover_need(authority, cl):
 				return ["RMB", "Light it (too little earth: it will burn away)", not Charcoal.lit(cl)]
-			return ["RMB", "Light the clamp through its earth", not Charcoal.lit(cl)]
-		return ["RMB", "No more wood goes on a clamp", false]
+			return ["RMB", "Light the mound through its earth", not Charcoal.lit(cl)]
+		return ["RMB", "No more wood goes on a charcoal mound", false]
 	if t.get("kind", "") == "water" and Panning.is_pan(item):
+		if Inventory.count_item(authority.inventory(local_pid), "crushed_ore") > 0:
+			return ["RMB", "Wash a panful of crushed ore", true]
 		return ["RMB", "Swirl a panful from the bed", true]
+	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "sluice":
+		return ["RMB", "Shovel the %s into the sluice" % name if Sluices.feeds(item) else "Only gravel, sand or crushed ore goes in a sluice", Sluices.feeds(item)]
+	if t.get("kind", "") == "water" and Sluices.is_sluice_item(item):
+		return ["RMB", "Set the sluice in the stream", true]
+	if Mining.wants_quench(authority, Inventory.get_slot(authority.inventory(local_pid), Inventory.selected_addr(authority.inventory(local_pid))), t):
+		return ["RMB", "Throw water on the hot rock to crack it", true]
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "woodpile":
 		if Woodpiles.stackable(item):
 			return ["RMB", "Stack the %s on the woodpile to dry" % name, true]

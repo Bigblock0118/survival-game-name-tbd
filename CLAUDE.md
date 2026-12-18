@@ -172,7 +172,7 @@ Systems, one file each:
 - [Block states, palettes and per-block data](docs/design/block-states.md): 16-bit block states from `data/blocks.json`, chunk palettes, per-block data.
 - [Chunk streaming and active areas](docs/design/chunk-streaming.md): meshing near players, entity tiles, active areas, cure catch-up, quiet edits.
 - [Co-op and emotes](docs/design/coop.md): listen server, replica authority, sync, remote players, emotes.
-- [Copper working, charcoal and stones](docs/design/copper-working.md): panning, the charcoal clamp, charcoal fuel, slabs and paving.
+- [Copper working, charcoal and stones](docs/design/copper-working.md): panning, the charcoal mound (`Charcoal`), charcoal fuel, slabs and paving, cold-hammering copper, crucible smelting, moulds and casting.
 - [Crafting](docs/design/crafting.md): pattern crafting, flaws, assembly steps, repair, weaving, tool forms, bone, bows, skills.
 - [Drying, retting, seasoning and smoking](docs/design/drying-and-curing.md): woodpiles, retting, drying racks, smoking.
 - [Farming](docs/design/farming.md): tilling, plots, sowing, crop growth, frost, overwintering grains.
@@ -186,6 +186,7 @@ Systems, one file each:
 - [Inventory, off-hand and carrying](docs/design/inventory.md): hotbar, back container, wear slots, off-hand, stack sizes, weight.
 - [Lying snow and ice](docs/design/snow-and-ice.md): lying snow, pond ice, frozen traps, snow and ice views.
 - [Maps](docs/design/maps.md): map tiers, marking, reading, the live slab minimap, wear.
+- [Mining, fire-setting, cave-ins and crushing](docs/design/mining.md): antler pick, stone maul, cracked rock, roofs and beam frames, crushing, washing crushed ore.
 - [Moving water, water look and fords](docs/design/water-in-the-world.md): currents, swimming, water flow, the water shader, chert on the banks.
 - [Options and ambient sound](docs/design/options-and-sound.md): options menu, settings file, sound buses, ambience.
 - [Pigments and painting](docs/design/paint.md): charcoal and ochre paint, painted marks, water paint, tint, scraping.

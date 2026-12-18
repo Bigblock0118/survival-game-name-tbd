@@ -135,7 +135,23 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       Placed building pieces use his models too (Block, question 500, 2026-12-18: models for walls, doors and fences): the wattle and bark wall panels, both doors, the shutter, the chimney block, pen hurdles and drive fences name their model with `model` in `data/blocks.json`; the mesher leaves those states out and lists them, and `ChunkRenderer` draws them per chunk as MultiMeshes (`PieceModels`: centred, flush against the far face or swung open on the hinge, turned to the facing; a door's upper half is drawn by its lower half's model).
       Collision, raycasts, sealing and support still use the block shapes.
       Beams, rafters and roof coverings stay block shapes, since their runs and slopes vary.
-      Partly done: sheets 07-14 and 17 are still being made by Block (listed in his manifest); each comes in the same way.
+      Sheets 07-10, 12-14 and 17 (120 items in Block's manifest): Block asked Claude to make them (2026-12-18) following the style rules, hand-built in the style of his sheet 12 ground picture; icons and ground models come from the art generator's `items_sheets_voxel.py` (ground models through `VoxelItems`, like sheet 11).
+      Waiting on Block's review of the previews (previews/item-sheets/ in the project files).
+    - **Every model and texture is blocky voxel (decided by Block, 2026-12-18):** "All models and textures should be using a blocky voxel style"; some art packs were sent without checking the style.
+      An audit of every `.glb` on main (share of each model's surface that is flat box faces) found only sheets 15 and 16 (30 models) fully blocky; sheets 01-06 (82), the primitive tool pack (32), the farming (30), foraged (17), fireplace (4), sled (2), tall grass (4) and birch and oak (4) models are smooth or rounded.
+      The list is `previews/art-audit/smooth_models_2026-12-18.md` in the project files.
+      **How (decided by Block, question 580):** automatic conversion was tried and dropped (too fine at 32 cells across, details lost at 16 and 12).
+      Models are hand-built in the style of Block's sheet 12 ground models: flat clean tones, thin parts one cell thick, cord bands and flake scars.
+      Done: the 32 primitive tool pack tools, in the hand and lying on the ground (generator `tools_voxel.py`, `assets/models/voxelized.json`).
+      Next: the other smooth packs (sheets 01-06, farming, foraged, fire, haulers, trees, tall grass) where Block's own remade sheets don't cover them; ask Block which group comes next.
+      Block's sheet 11 reference (2026-12-18: unfired and fired pottery, potsherd, grog, lidded bark box, bark water container, the four maps, the cattail roots, each with its shape on the ground) is the target look for those items.
+    - **Ground items match their voxel icons (asked for by Block, 2026-12-18; first draft, branch `claude/project-thread-wjeas5`):** items whose approved voxel icon had no model lay on the ground as plain shapes.
+      They now lie as the same box model (`VoxelItems`, `assets/models/voxel_items.json`, written by the art generator's `export_voxel_items.py` from the icon generators and `sheet11_voxel.py`): the pottery extras, goat and sheep hides, kid, lamb, wool, manure, compost and the compost bin, paints, malachite powder, shale slab, rain capes, clothes and tool racks, log pail and dugout trough, and Block's sheet 11 items (53 in all).
+      Faces are crisp square pixels from `voxel_pixel.gdshader` (no texture file), about 16 across a piece like the icons.
+      Tools on the ground lie flat as their hand-built voxel models (question 580).
+    - **Young animals have their own look (asked for by Block, 2026-12-18; first draft, same branch):** young were the adult model shrunk, so a duckling had the drake's green head, a piglet tusks and a lamb horns.
+      Now ducklings and goslings are down-covered chicks (dark brown and yellow, olive-yellow) with big heads and dark bills, piglets are striped with no crest or tusks and a short snout, kids show horn buds and lambs no horns, both with big heads on long legs, and wolf pups are darker with a big head, short muzzle, big paws and a short tail (`AnimalModels`, `ctx["young"]` from `Husbandry.is_young`).
+      Carcasses keep the adult look.
     - Terrain: Block's terrain albedo pack (bedrock, limestone top and side, chert rock and rubble, both sands, gravel, clay, and the loose sand, gravel, clay and limestone rubble) replaces those 13 block textures at 64 px.
       The pack's large soft blotches are toned down so a repeat per block doesn't read as a grid.
       Block's later colours are kept: chert slightly red, clay grey.

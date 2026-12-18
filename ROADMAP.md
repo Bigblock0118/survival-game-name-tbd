@@ -90,7 +90,7 @@ Platform: Godot 4.8 stable, pure GDScript. Minimum spec: an RTX 2060 with 16 GB 
 | Options and sound | An options menu (graphics, sound, accessibility, gameplay) and ambient sound (asked for by Block, playtest notes 2026-12-17, item 5) | First draft on main | [m6-options-and-sound](docs/roadmap/m6-options-and-sound.md) |
 | Water carriers | Buckets and other liquid storage in Stone Age forms (asked for by Block, 2026-12-17; see "Water carriers and liquids") | First draft on main | [water-carriers-and-liquids](docs/roadmap/water-carriers-and-liquids.md) |
 | M8 | Copper bridge | In progress | [m8-copper-bridge](docs/roadmap/m8-copper-bridge.md) |
-| M9 | Copper smelting (split from M8 by Block, 2026-12-18; question 284) | Planned | [m8-copper-bridge](docs/roadmap/m8-copper-bridge.md) |
+| M9 | Copper smelting (split from M8 by Block, 2026-12-18; question 284) | First draft built (branch `claude/project-thread-al5pth`) | [m8-copper-bridge](docs/roadmap/m8-copper-bridge.md) |
 | Later | Bronze, iron, kinetics, industry | Not started | [later-ages](docs/roadmap/later-ages.md) |
 | Art | Block and item textures (decided by Block; see "Art and textures") | Ongoing: every current item textured | [art-and-textures](docs/roadmap/art-and-textures.md) |
 | HUD and equipment | A tighter HUD, and a Tab equipment screen with the player model wearing clothes, bags and belts (asked for by Block, 2026-12-16) | First draft built | [hud-and-equipment](docs/roadmap/hud-and-equipment.md) |

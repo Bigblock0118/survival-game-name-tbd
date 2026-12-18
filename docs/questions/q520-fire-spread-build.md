@@ -6,7 +6,7 @@ Raised by the fire spread build (2026-12-18):
 
 520. **Fire spread numbers:** first drafts in `data/fire.json` "spread": a grass patch burns 6 game minutes, a tree about 1.5 hours; fire reaches up to 2.5x further downwind.
      Too tame or too fierce?
-     Open.
+     **Answered by Block (2026-12-18): keep these numbers,** and tune them after a playtest.
 521. **A stone ring round a campfire:** today only the ground matters (pull the grass round it).
      Should a ring of stones set round a fire (the unused hearth models in Block's fireplace pack) stop its sparks?
      Recommended: yes, a hearth ring item that blocks campfire sparks.

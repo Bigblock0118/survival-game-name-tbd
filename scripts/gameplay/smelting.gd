@@ -1,0 +1,347 @@
+class_name Smelting
+extends RefCounted
+## Crucible smelting and casting (M9, copper). Numbers in data/metal.json
+## "smelting". Block's answers (2026-12-18): smelting is one step, malachite
+## and charcoal melt straight down to pourable copper (question 651);
+## malachite grains, picked ore and native copper go in, crushed ore is
+## washed first (question 653, mining's 605); copper needs no added air, so a
+## charcoal fire melts it slowly and bellows only speed it up (question 650);
+## moulds are carved sandstone or pit-fired clay, and the mould's quality
+## feeds the cast (question 652).
+##
+## The crucible sits in a fire entity as e["crucible"]:
+##   {"st": the crucible stack, "charge": [{"item", "cu", "q", "h"}],
+##    "pool": copper smelted but short of a whole lot, "pool_q",
+##    "cu_kg": molten or set copper (whole lots), "cu_q", "t": degrees C}
+## Block (question 631): general tools take 0.5 kg of copper; a crucible
+## holds 2.5 kg at most, and copper runs together in 0.5 kg lots
+## ("lot_kg"), so there is never an odd, unusable amount.
+## and e["blast_until"] (game hours) after a bellows pump.
+
+
+static func cfg() -> Dictionary:
+	return GameData.metal_cfg("smelting")
+
+
+static func is_crucible(item_id: String) -> bool:
+	return GameData.item(item_id).has("crucible")
+
+
+static func is_mould(item_id: String) -> bool:
+	return GameData.item(item_id).has("mould")
+
+
+static func is_bellows(item_id: String) -> bool:
+	return item_id == "leather_bellows"
+
+
+static func crucible_of(e: Dictionary) -> Dictionary:
+	return e.get("crucible", {})
+
+
+static func holds_kg(cr: Dictionary) -> float:
+	return float(GameData.item(str(cr["st"]["item"])).get("crucible", {}).get("holds_kg", 0.5))
+
+
+## The copper the crucible holds and will hold once its charge has melted.
+static func charge_kg(cr: Dictionary) -> float:
+	var kg := float(cr.get("cu_kg", 0.0)) + float(cr.get("pool", 0.0))
+	for c in cr.get("charge", []):
+		kg += float(c["cu"])
+	return kg
+
+
+static func lot_kg() -> float:
+	return float(cfg().get("lot_kg", 0.5))
+
+
+static func molten(cr: Dictionary) -> bool:
+	return not cr.is_empty() and float(cr.get("cu_kg", 0.0)) > 0.0 and float(cr.get("t", 0.0)) >= float(cfg()["melt_c"])
+
+
+## Whether a right-click of this item on this fire is smelting work.
+static func wants(item_id: String, e: Dictionary) -> bool:
+	if e.get("type", "") != "fire":
+		return false
+	if is_crucible(item_id) or is_mould(item_id) or is_bellows(item_id):
+		return true
+	if crucible_of(e).is_empty():
+		return false
+	return (cfg()["charge"] as Dictionary).has(item_id) or (cfg()["refuse"] as Dictionary).has(item_id)
+
+
+static func use(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
+	var inv := a.inventory(pid)
+	var st = Inventory.get_slot(inv, addr)
+	if st == null:
+		return a._fail(pid, "Nothing selected.")
+	if not a._in_reach(pid, e["pos"]):
+		return a._fail(pid, "Too far away.")
+	var item: String = st["item"]
+	if is_bellows(item):
+		return pump(a, pid, id, e)
+	if is_mould(item):
+		return pour(a, pid, id, e, addr)
+	if is_crucible(item):
+		return set_in(a, pid, id, e, addr)
+	return add_charge(a, pid, id, e, addr)
+
+
+static func set_in(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
+	if not crucible_of(e).is_empty():
+		return a._fail(pid, "There's already a crucible in this fire.")
+	var inv := a.inventory(pid)
+	var st: Dictionary = (Inventory.get_slot(inv, addr) as Dictionary).duplicate(true)
+	st["count"] = 1
+	var cu := float(st.get("cu_kg", 0.0))
+	var cq := float(st.get("cu_q", 50.0))
+	var pool := float(st.get("pool", 0.0))
+	var pq := float(st.get("pool_q", 50.0))
+	for k in ["cu_kg", "cu_q", "pool", "pool_q"]:
+		st.erase(k)
+	Inventory.remove(inv, addr, 1)
+	a.inventory_changed.emit(pid)
+	e["crucible"] = {"st": st, "charge": [], "cu_kg": cu, "cu_q": cq, "pool": pool, "pool_q": pq, "t": float(cfg()["ambient_c"]), "set_h": a.clock.hours}
+	a.entities.changed(id)
+	a.feedback.emit(pid, "You bed the crucible down in the fire. Right-click malachite grains, picked ore or native copper onto the fire to charge it, and keep the fire fed with charcoal: only a charcoal fire gets hot enough to melt copper.")
+	return {"ok": true, "action": "set_crucible", "id": id}
+
+
+static func add_charge(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
+	var c := cfg()
+	var inv := a.inventory(pid)
+	var st: Dictionary = Inventory.get_slot(inv, addr)
+	var item: String = st["item"]
+	if (c["refuse"] as Dictionary).has(item):
+		return a._fail(pid, str(c["refuse"][item]))
+	var cr := crucible_of(e)
+	var cu := float(c["charge"][item])
+	if charge_kg(cr) + cu > holds_kg(cr) + 0.0001:
+		return a._fail(pid, "The crucible is full: it holds %s of copper." % Units.mass(holds_kg(cr)))
+	Inventory.remove(inv, addr, 1)
+	a.inventory_changed.emit(pid)
+	(cr["charge"] as Array).append({"item": item, "cu": cu, "q": float(st.get("q", 50.0)), "h": 0.0})
+	a.entities.changed(id)
+	var n := floori((charge_kg(cr) + 0.0001) / lot_kg())
+	a.feedback.emit(pid, "Into the crucible: %s. Enough for %d cast%s of %s, and %d%% of the next (%s of copper at most)." % [
+		ItemDefs.item_name(item).to_lower(), n, "" if n == 1 else "s", Units.mass(lot_kg()),
+		roundi(100.0 * fmod(charge_kg(cr) + 0.0001, lot_kg()) / lot_kg()), Units.mass(holds_kg(cr))])
+	return {"ok": true, "action": "charge", "id": id}
+
+
+## A bellows pump: the fire burns hotter for pump_h game hours.
+static func pump(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	if not str(e["stage"]) in ["kindling", "fuel", "embers"]:
+		return a._fail(pid, "There's nothing burning to blow on.")
+	var ht := a.held_tool(pid)
+	if not a._rate_ok(pid, 0.6):
+		return {"ok": false, "reason": "rate"}
+	var now := a.clock.hours
+	e["blast_until"] = maxf(float(e.get("blast_until", 0.0)), now) + float(cfg()["pump_h"]) * clampf(float(ht[1]) / 50.0, 0.6, 1.2)
+	e["blast_until"] = minf(float(e["blast_until"]), now + float(cfg()["pump_h"]) * 4.0)
+	var out := {"ok": true, "action": "pump", "id": id}
+	a._wear_held(pid, ht[0], -1, out)
+	a.entities.changed(id)
+	a.feedback.emit(pid, "You pump the bellows: the fire roars white-hot under the blast.")
+	return out
+
+
+static func blasting(a: GameAuthority, e: Dictionary) -> bool:
+	return a != null and a.clock != null and float(e.get("blast_until", 0.0)) > a.clock.hours
+
+
+## How much faster the blast burns the fire's fuel.
+static func burn_mult(a: GameAuthority, e: Dictionary) -> float:
+	return float(cfg()["blast_burn"]) if blasting(a, e) else 1.0
+
+
+## The heat the crucible moves toward in this fire.
+static func target_c(a: GameAuthority, e: Dictionary) -> float:
+	var c := cfg()
+	var t := float(c["ambient_c"])
+	match str(e["stage"]):
+		"kindling", "fuel":
+			t = lerpf(float(c["wood_c"]), float(c["charcoal_c"]), clampf(float(e.get("coal", 0.0)), 0.0, 1.0))
+		"embers":
+			t = float(c["embers_c"])
+	if blasting(a, e) and t > float(c["ambient_c"]):
+		t += float(c["blast_c"])
+	return t
+
+
+static func step(a: GameAuthority, e: Dictionary, dt: float) -> Array:
+	var out := []
+	var cr := crucible_of(e)
+	if cr.is_empty() or dt <= 0.0:
+		return out
+	var c := cfg()
+	var was_molten := molten(cr)
+	var tt := target_c(a, e)
+	var tau := float(c["blast_tau_h"]) if blasting(a, e) else float(c["tau_h"])
+	cr["t"] = tt + (float(cr["t"]) - tt) * exp(-dt / maxf(tau, 0.01))
+	var melt := float(c["melt_c"])
+	if float(cr["t"]) >= melt:
+		var reducing := float(e.get("coal", 0.0)) >= float(c["reduce_coal"]) and str(e["stage"]) in ["kindling", "fuel"]
+		var charge: Array = cr["charge"]
+		for i in range(charge.size() - 1, -1, -1):
+			var ch: Dictionary = charge[i]
+			var native := str(ch["item"]) == "native_copper"
+			if not native and not reducing:
+				if not bool(cr.get("warned", false)):
+					cr["warned"] = true
+					out.append("The ore in the crucible won't give up its copper: it needs a deep bed of glowing charcoal around it, not wood.")
+				continue
+			ch["h"] = float(ch["h"]) + dt
+			if float(ch["h"]) < float(c["smelt_h"]):
+				continue
+			var got := float(ch["cu"])
+			var had := float(cr.get("pool", 0.0))
+			cr["pool_q"] = (float(cr.get("pool_q", 50.0)) * had + float(ch["q"]) * got) / maxf(had + got, 0.0001)
+			cr["pool"] = had + got
+			charge.remove_at(i)
+		# Whole lots of the pool run together into molten copper (question 631).
+		while float(cr.get("pool", 0.0)) + 0.0001 >= lot_kg():
+			var cu0 := float(cr.get("cu_kg", 0.0))
+			cr["cu_q"] = (float(cr.get("cu_q", 50.0)) * cu0 + float(cr.get("pool_q", 50.0)) * lot_kg()) / (cu0 + lot_kg())
+			cr["cu_kg"] = cu0 + lot_kg()
+			cr["pool"] = maxf(0.0, float(cr["pool"]) - lot_kg())
+	if float(cr["t"]) >= melt and not bool(cr.get("tried", false)):
+		cr["tried"] = true
+		if _cracks(e, cr):
+			e.erase("crucible")
+			out.append("The crucible cracked in the heat: what it held is lost in the ashes.%s" % (
+				"  A soft-fired crucible cracks far more often: fire them hot, on charcoal or seasoned wood." if bool(cr["st"].get("fire_soft", false)) else ""))
+			return out
+	if molten(cr) and not was_molten:
+		out.append("The copper in the crucible is molten (%s). Hold a mould and right-click the fire to pour it." % Units.mass(float(cr["cu_kg"])))
+	elif was_molten and not molten(cr):
+		out.append("The copper in the crucible has cooled and set.")
+	return out
+
+
+## Whether the crucible cracks as it first comes up to melting heat
+## (question 632: soft-fired ones crack more often).
+static func crack_chance(st: Dictionary) -> float:
+	var ck: Dictionary = cfg().get("crack", {})
+	if bool(st.get("fire_soft", false)):
+		return float(ck.get("soft", 0.0))
+	if bool(st.get("fire_hard", false)):
+		return float(ck.get("hard", 0.0))
+	return float(ck.get("normal", 0.0))
+
+
+static func _cracks(e: Dictionary, cr: Dictionary) -> bool:
+	var p := e["pos"] as Vector3
+	var roll := WorldGenerator.hash3(int(p.x * 7.0), int(float(cr.get("set_h", 0.0)) * 60.0), int(p.z * 7.0), 6521)
+	return roll < crack_chance(cr["st"])
+
+
+## Pour the molten copper into the held mould.
+static func pour(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
+	var c := cfg()
+	var cr := crucible_of(e)
+	if cr.is_empty():
+		return a._fail(pid, "There's no crucible in this fire to pour from.")
+	if not molten(cr):
+		if float(cr.get("cu_kg", 0.0)) <= 0.0:
+			return a._fail(pid, "There's no copper melted in the crucible yet: copper runs together %s at a time.%s" % [Units.mass(lot_kg()), _contents(cr)])
+		return a._fail(pid, "The copper isn't molten: the crucible is %s. Keep the charcoal burning%s." % [glow(float(cr["t"])), "" if a.count_item(pid, "leather_bellows") > 0 else ", or work it with bellows"])
+	var inv := a.inventory(pid)
+	var ms: Dictionary = Inventory.get_slot(inv, addr)
+	var md: Dictionary = GameData.item(str(ms["item"]))["mould"]
+	var need := float(md["kg"])
+	if float(cr["cu_kg"]) + 0.0001 < need:
+		return a._fail(pid, "Not enough copper for that mould: it takes %s and the crucible holds %s. Smelt more into it." % [Units.mass(need), Units.mass(float(cr["cu_kg"]))])
+	var mq := float(ms.get("q", 50.0))
+	var q := lerpf(float(cr.get("cu_q", 50.0)), mq, float(c["mould_share"]))
+	var cast := Quality.make_stack(str(md["casts"]), 1, [{"material": "copper", "condition": "cast", "q": clampf(q, 1.0, 100.0)}])
+	cr["cu_kg"] = float(cr["cu_kg"]) - need
+	if float(cr["cu_kg"]) < 0.001:
+		cr["cu_kg"] = 0.0
+	var clay := _mould_material(ms) == "clay"
+	var cracked := clay and WorldGenerator.hash3(id, int(a.clock.hours * 60.0), roundi(float(cr["cu_kg"]) * 1000.0), 6511) < float(c["clay_crack"])
+	var res := {"ok": true, "action": "pour", "id": id, "output": cast}
+	var msg := "You pour the copper into the mould. It sets into a %s." % ItemDefs.item_name(str(md["casts"])).to_lower()
+	if cracked:
+		Inventory.remove(inv, addr, 1)
+		res["mould_cracked"] = true
+		msg += "  The clay mould cracked in the heat."
+	elif Durability.wear(ms, 1.0):
+		Inventory.remove(inv, addr, 1)
+		res["mould_worn"] = true
+		msg += "  The mould is worn out."
+	_give(a, pid, cast, e["pos"])
+	a.inventory_changed.emit(pid)
+	a.entities.changed(id)
+	if float(cr["cu_kg"]) > 0.0:
+		msg += "  %s of copper is left in the crucible." % Units.mass(float(cr["cu_kg"]))
+	a.feedback.emit(pid, msg)
+	return res
+
+
+static func _mould_material(st: Dictionary) -> String:
+	for p in st.get("state", {}).get("parts", []):
+		return str(p.get("material", ""))
+	return ""
+
+
+## E on a fire with a crucible: lift it out once it has cooled.
+static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	var cr := crucible_of(e)
+	if cr.is_empty():
+		return {}
+	if float(cr["t"]) >= float(cfg()["lift_c"]):
+		a.feedback.emit(pid, "The crucible is %s.%s  Let the fire die and the crucible cool before you lift it out." % [glow(float(cr["t"])), _contents(cr)])
+		return {"ok": true, "action": "inspect"}
+	var st: Dictionary = (cr["st"] as Dictionary).duplicate(true)
+	if float(cr.get("cu_kg", 0.0)) > 0.0:
+		st["cu_kg"] = cr["cu_kg"]
+		st["cu_q"] = cr.get("cu_q", 50.0)
+	if float(cr.get("pool", 0.0)) > 0.0001:
+		st["pool"] = cr["pool"]   # partly smelted charge, short of a whole lot
+		st["pool_q"] = cr.get("pool_q", 50.0)
+	if a.give_stack(pid, st) == 0:
+		return a._fail(pid, a._room_for(pid, str(st["item"])))
+	for ch in cr["charge"]:
+		_give(a, pid, Quality.make_stack(str(ch["item"]), 1), e["pos"])
+	e.erase("crucible")
+	a.inventory_changed.emit(pid)
+	a.entities.changed(id)
+	a.feedback.emit(pid, "You lift the crucible out of the ashes.%s" % ("" if not st.has("cu_kg") else "  The copper set inside it melts again the next time it's fired."))
+	return {"ok": true, "action": "take_crucible"}
+
+
+## The colour a crucible glows at this heat (readable heat, no numbers).
+static func glow(t: float) -> String:
+	for g in cfg()["glow"]:
+		if t >= float(g["min"]):
+			return str(g["text"])
+	return "cool"
+
+
+static func _contents(cr: Dictionary) -> String:
+	var parts := PackedStringArray()
+	if (cr["charge"] as Array).size() > 0:
+		parts.append("%d piece%s of charge" % [(cr["charge"] as Array).size(), "" if (cr["charge"] as Array).size() == 1 else "s"])
+	if float(cr.get("cu_kg", 0.0)) > 0.0:
+		parts.append("%s of copper, %s" % [Units.mass(float(cr["cu_kg"])), "molten" if molten(cr) else "set"])
+	if float(cr.get("pool", 0.0)) > 0.0001:
+		parts.append("smelted ore for %d%% of the next %s" % [roundi(100.0 * float(cr["pool"]) / lot_kg()), Units.mass(lot_kg())])
+	return "" if parts.is_empty() else "  It holds " + " and ".join(parts) + "."
+
+
+## A line for the fire's inspect text.
+static func describe(e: Dictionary) -> String:
+	var cr := crucible_of(e)
+	if cr.is_empty():
+		return ""
+	return "A crucible sits in it, %s.%s" % [glow(float(cr["t"])), _contents(cr)]
+
+
+static func _give(a: GameAuthority, pid: int, st: Dictionary, pos: Vector3) -> void:
+	var n := int(st.get("count", 1))
+	var got := a.give_stack(pid, st)
+	if got < n:
+		var rest := st.duplicate(true)
+		rest["count"] = n - got
+		a._spawn_item(rest, pos)
