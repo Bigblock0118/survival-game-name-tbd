@@ -175,6 +175,10 @@ static func strike(a: GameAuthority, pid: int, id: int, cell: int) -> Dictionary
 			"It broke along a flaw and" if along else "That", int(e["mistakes"]), int(r.get("max_mistakes", 3))])
 	elif along:
 		a.feedback.emit(pid, "It broke along a flaw, but clear of the outline.")
+	if int(res["loose"]) > 0:
+		out["loose"] = int(res["loose"])
+		if not res["done"]:
+			a.feedback.emit(pid, "A loose piece of waste falls away.")
 	a._wear_held(pid, ht[0], -1, out)
 	_practice(a, pid, kind, float(Skills.cfg()["xp_per_action"]))
 	if res["ruined"]:

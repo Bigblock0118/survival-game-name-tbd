@@ -429,7 +429,8 @@ static func strike_risk(wp: Dictionary, i: int, tool_q: float, skill := 0.0, too
 
 
 ## Strike cell i (already checked with refuse_strike). Returns
-## {"mistake": int (0-2), "extra": cell index or -1, "done", "ruined"}.
+## {"mistake": int (0-2), "extra": cell index or -1, "loose": cells of waste
+## that fell away with it (see drop_loose), "done", "ruined"}.
 static func strike(wp: Dictionary, i: int, tool_q: float, skill := 0.0, tool_id := "") -> Dictionary:
 	var r := recipe_of(wp)
 	var w := int(wp["w"])
@@ -451,10 +452,50 @@ static func strike(wp: Dictionary, i: int, tool_q: float, skill := 0.0, tool_id 
 				extra = c.y * w + c.x
 				if _remove(wp, c.x, c.y):
 					mistakes += 1
+	var loose := drop_loose(wp)
 	wp["strikes"] = int(wp["strikes"]) + 1
 	wp["mistakes"] = int(wp["mistakes"]) + mistakes
 	var ruined := int(wp["mistakes"]) > int(r.get("max_mistakes", 3))
-	return {"mistake": mistakes, "extra": extra, "done": not ruined and remaining(wp) == 0, "ruined": ruined}
+	return {"mistake": mistakes, "extra": extra, "loose": loose,
+		"done": not ruined and remaining(wp) == 0, "ruined": ruined}
+
+
+## Stock no longer joined (side to side) to any part of the outline falls
+## away by itself (Kyle): once a cut runs right round a corner of waste, it
+## comes off whole instead of waiting to be struck cell by cell. Returns how
+## many cells fell. Waste still joined to the outline stays.
+static func drop_loose(wp: Dictionary) -> int:
+	var w := int(wp["w"])
+	var h := int(wp["h"])
+	var g: String = wp["grid"]
+	var seen := PackedByteArray()
+	seen.resize(w * h)
+	var todo: Array[Vector2i] = []
+	for y in h:
+		for x in w:
+			if g[y * w + x] == "#" and outline(wp, x, y) == "#":
+				seen[y * w + x] = 1
+				todo.append(Vector2i(x, y))
+	if todo.is_empty():
+		return 0
+	while not todo.is_empty():
+		var c: Vector2i = todo.pop_back()
+		for n in NEIGHBOURS:
+			var q: Vector2i = c + n
+			if q.x < 0 or q.y < 0 or q.x >= w or q.y >= h:
+				continue
+			var j := q.y * w + q.x
+			if seen[j] == 0 and g[j] == "#":
+				seen[j] = 1
+				todo.append(q)
+	var fell := 0
+	for i in g.length():
+		if g[i] == "#" and seen[i] == 0:
+			g = g.substr(0, i) + "." + g.substr(i + 1)
+			fell += 1
+	if fell > 0:
+		wp["grid"] = g
+	return fell
 
 
 ## The stone's own fracture chance per strike, before flaws and skill.
