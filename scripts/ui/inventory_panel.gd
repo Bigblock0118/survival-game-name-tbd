@@ -26,6 +26,11 @@ var _load: Label
 const INFO_FONT := 14
 
 var _details: Label
+## Uses and field guide links under the details (ItemUses; asked for by Block,
+## 2026-12-18). A click on a link asks main to open the guide on that page.
+var _uses: RichTextLabel
+var _uses_iid := "?"        # the item _uses was built for (rebuilt only on change)
+signal guide_requested(page: String)
 var _store_box: VBoxContainer
 var _store_title: Label
 var _store_grid: GridContainer
@@ -191,10 +196,25 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_details.custom_minimum_size = Vector2(380, 0)
 	_details.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_details.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_details.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_details.add_theme_font_size_override("font_size", INFO_FONT)
 	_details.add_theme_constant_override("line_spacing", 2)
-	dp.add_child(_details)
+	var dbox := VBoxContainer.new()
+	dbox.add_theme_constant_override("separation", 8)
+	dp.add_child(dbox)
+	dbox.add_child(_details)
+	_uses = RichTextLabel.new()
+	_uses.bbcode_enabled = true
+	_uses.fit_content = true
+	_uses.scroll_active = false
+	_uses.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_uses.custom_minimum_size = Vector2(380, 0)
+	_uses.add_theme_font_size_override("normal_font_size", INFO_FONT)
+	_uses.add_theme_font_size_override("bold_font_size", INFO_FONT)
+	_uses.add_theme_color_override("default_color", UiStyle.TEXT)
+	_uses.meta_underlined = true
+	_uses.meta_clicked.connect(func(meta): guide_requested.emit(str(meta)))
+	dbox.add_child(_uses)
 	outer.add_child(HSeparator.new())
 	outer.add_child(info)
 	visible = false
@@ -366,6 +386,7 @@ func _show_details() -> void:
 	var st = Inventory.get_slot(authority.inventory_view(pid), hovered) if hovered != "" else null
 	if st == null:
 		_details.text = empty_help()
+		_set_uses("")
 		return
 	var lines := Quality.describe(st)
 	if (st as Dictionary).has("contents"):
@@ -384,6 +405,16 @@ func _show_details() -> void:
 		lines.append("")
 		lines.append(Thoughts.quoted(th))
 	_details.text = "\n".join(lines)
+	_set_uses(str(st["item"]))
+
+
+## What the item is for and where the field guide covers it, with links.
+func _set_uses(iid: String) -> void:
+	if iid == _uses_iid:
+		return
+	_uses_iid = iid
+	_uses.text = "" if iid == "" else "\n".join(ItemUses.describe(iid, "#" + UiStyle.ACCENT.to_html(false)))
+	_uses.visible = _uses.text != ""
 
 
 ## Drag a slot here to drop it on the ground in front of you.
