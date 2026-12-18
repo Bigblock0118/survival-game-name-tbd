@@ -350,6 +350,18 @@
 						"[b]North is colder, south is warmer.[/b] The further north you go, the colder the air and the shorter the winter days; the south is milder. Tab's Surroundings names the region you are in by how far north or south it lies. See {entry:climate|seasons and weather}.",
 						"[b]Rock.[/b] Under the soil lie beds of sandstone, shale and limestone over granite, folded and in places broken along a fault. Green-stained {item:copper_ore|copper ore} shows near faults and where sandstone meets shale. Sandstone slabs on the fords grind stone {entry:tool_forms|axe and adze heads}."
 					]
+				},
+				{
+					"id": "panning",
+					"title": "Panning for copper",
+					"text": [
+						"Copper ore weathers out of the rock where it shows at the surface, and streams carry its green grains down into their sand and gravel. A {item:panning_dish}, carved from {item:billet|raw timber} ({recipe:panning_dish}), finds it.",
+						"{img:panning}",
+						"[b]Swirling a panful.[/b] Stand in a stream over a sand or gravel bed in water no deeper than your chest and right-click the water with the dish in hand, a few times over, to wash a panful. Each panful may leave {item:malachite_grains|green malachite grains} and now and then a {item:native_copper} nugget, and always shows you its colour.",
+						"[b]Reading the colour.[/b] A thick green streak means copper ore lies close upstream; a few specks mean it is far off, or to one side; grey sand means none at all. Work your way up the stream toward the richest pans to find the green-stained {item:copper_ore|copper ore} it comes from, often near a fault or where sandstone meets shale (see {entry:wider_land|the wider land}).",
+						"[b]A bed works out.[/b] Every panful takes a little from that patch of the bed, so its pans grow poorer; move along the stream to fresh gravel.",
+						"Breaking copper ore rock sometimes frees a nugget of native copper too."
+					]
 				}
 			]
 		},
@@ -524,6 +536,19 @@
 						"[b]Drying:[/b] wood dries only stacked in a woodpile. Right-click {item:firewood} onto the ground to start one, then right-click any wood onto it: raw timber, firewood, kindling, scraps or sticks. {auto:woodpile} Wood in your pack, and logs lying out, don't dry.",
 						"E on a woodpile takes back the driest piece first. Look at the pile to see how far along each kind of wood is.",
 						"Rain stops a woodpile drying while it falls on it, so a pile in the open dries more slowly in a wet spell; a roof over it keeps it drying."
+					]
+				},
+				{
+					"id": "charcoal_clamp",
+					"title": "Charcoal clamp",
+					"text": [
+						"Charcoal burns hotter and cleaner than wood. It is made by burning wood slowly with little air, under a mound of earth: a clamp.",
+						"{img:charcoal_clamp}",
+						"[b]1. Stack the wood[/b] as a {entry:woodpile|woodpile}. Any wood will do, but dry hardwood such as oak gives the most and the best charcoal; green or rotten wood gives less and takes longer. Built in a pit dug into the ground, a clamp needs only half the earth.",
+						"[b]2. Heap on earth.[/b] Right-click loose {item:dirt}, {item:sand}, a {item:dirt_block|dirt block} or {item:sod_block|cut sod} onto the pile, until it is covered: the pile tells you how much more it needs. Once earth is on it, no more wood goes in, and E takes the last earth back off.",
+						"[b]3. Light it[/b] with an ember, {item:smouldering_amadou|smouldering amadou} or a lit torch. It smoulders for half a day of game time or more, longer for a bigger pile, then must cool for some hours before you open it.",
+						"[b]4. Open it[/b] with E: you get the {item:charcoal} and your earth back. Opened too early, it is still too hot to touch.",
+						"[b]What goes wrong.[/b] A clamp fails only when it is made wrong: lit with too little earth over it, the air gets in and the wood burns away to {item:wood_ash}."
 					]
 				}
 			]
