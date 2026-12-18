@@ -83,6 +83,8 @@ static func run(t) -> void:
 	var girths := []
 	var thin_e := TreeLogic.make_tree("birch", Vector3(30, 0, 2), 12.0, 0.2)
 	var thick_e := TreeLogic.make_tree("birch", Vector3(34, 0, 2), 12.0, 0.45)
+	thin_e["id"] = 900001
+	thick_e["id"] = 900002
 	for ge in [thin_e, thick_e]:
 		var gxf := views._tree_model_xf(ge)
 		var near_p := views._girth_path(ge, views._tree_pack(ge), paths_near[0], gxf)
