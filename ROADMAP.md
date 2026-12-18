@@ -1475,7 +1475,7 @@ Raised by M5 cellars and smokehouses:
 Raised by building Block's 2026-12-18 liquids, sap, paint and weir answers (branch `claude/project-thread-izmrp6`):
 
 450. **Broth keeping:** answered by Block (2026-12-18): **(b), broth sours after a game day or two unless boiled again,** like food. Not built yet: broth still keeps forever in a container (needs code).
-451. **Rendered fat setting:** rendered fat stays liquid in its container; real tallow sets solid once cool. Options: (a) keep it liquid (simple); (b) it sets back into tallow pieces unless kept warm by a fire; (c) only bone grease and marrow fat stay soft. Recommended: (a) until cooking uses it. Open.
+451. **Rendered fat setting:** answered by Block (2026-12-18): **(b), it sets back into tallow pieces once cool, unless kept warm by a fire.** Not built yet: rendered fat still stays liquid in its container (needs code).
 452. **Seeing tints:** a tinted tool, garment or hide shows its tint only in its name. Draw tints on worn clothing and held tools now that the player restyle (PR 175) is on main? Recommended: yes. Open.
 453. **Sap's window:** first draft runs sap from 12 days before spring to day 16 (about four weeks round the thaw). A new game starts on day 8 of spring, so the first year has only about a week of sap. Options: (a) keep; (b) the whole of spring's first month in the first year only; (c) shift the window later. Recommended: (a). Open.
 454. **Painted maps:** paint is one more marking tool (a daub each update). Options: (a) leave it; (b) painted marks on the birch bark map fade half as fast; (c) marks drawn in the paint's colour on the map. Recommended: (b). Open.
