@@ -1,7 +1,7 @@
 class_name Furnace
 extends RefCounted
 ## The bowl furnace (M9): a fired fireclay lining set into a fire pit, with a
-## fireclay tuyere for the bellows. Block (2026-12-18, question 680): both
+## fireclay tuyere for the bellows. Block (2026-12-18, question 690): both
 ## furnaces, this bowl furnace first, then the shaft furnace (ShaftFurnace)
 ## stacked on it. Copper already melts in an
 ## open charcoal fire (question 650), so the furnace makes it quicker and

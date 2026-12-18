@@ -1,7 +1,7 @@
 extends RefCounted
 ## Smoke checks for the copper pick, adze and copper-jawed tongs (Block's
 ## copper tool order, step 3) and the bowl furnace (fireclay lining and
-## tuyere; question 680). Own file so parallel branches don't collide in
+## tuyere; question 690). Own file so parallel branches don't collide in
 ## smoke_test.gd; run from there with `t` = the smoke test.
 
 
@@ -177,7 +177,7 @@ static func _furnace(t, a: GameAuthority, site: Vector3i) -> void:
 	t.entities.remove(fid)
 
 
-## The shaft furnace (question 680: both, the bowl furnace first): a shaft
+## The shaft furnace (question 690: both, the bowl furnace first): a shaft
 ## on a bowl furnace with a tuyere; ore straight in, no crucible; smelting
 ## heat only with the bellows; copper comes out as 0.5 kg cakes, which melt
 ## down again in a crucible.

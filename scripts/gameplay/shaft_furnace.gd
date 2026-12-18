@@ -1,6 +1,6 @@
 class_name ShaftFurnace
 extends RefCounted
-## The shaft furnace (M9; Block, 2026-12-18, question 680: both furnaces,
+## The shaft furnace (M9; Block, 2026-12-18, question 690: both furnaces,
 ## the bowl furnace first). A fired fireclay shaft stacked on a bowl furnace
 ## that has a tuyere: ore and native copper go straight in with the charcoal,
 ## no crucible, and the copper runs down into a cake at the bottom, in

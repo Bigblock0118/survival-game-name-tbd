@@ -7,8 +7,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 - **M8** (moved from the status table in `ROADMAP.md`, 2026-12-18): Pottery and pit firing (asked for by Block, 2026-12-17): first draft built (PR 160, merged). Panning and the charcoal clamp (asked for by Block, 2026-12-18): first draft on main (PR 167). Mining and crushing (antler pick, stone maul, fire-setting, cave-ins and beam frames, crushing, the plank sluice back; Block's questions 600 to 602): first draft on branch `claude/project-thread-rro2xr`. Block answered questions 284 to 288 (2026-12-18): M8 keeps geology, pottery, fireclay and charcoal; smelting moved to M9. His pottery, charcoal and stone answers (questions 240 to 244, 285 to 287, 163, in a box-model look): first draft on branch `claude/project-thread-c6touw` (PR 191). The rest: planned
 - **M9** (moved from the status table in `ROADMAP.md`, 2026-12-18): Bellows, furnaces, crucible smelting and casting (listed in the M8 section, marked (M9)).
   First draft built on branch `claude/project-thread-al5pth` (asked for by Block, 2026-12-18): cold-hammered native copper, crucible smelting in a charcoal fire, bellows, stone and clay moulds, casting, and the first cast copper tools (flat axe, chisel, knife, hoe).
-  Then (branch `claude/project-thread-al5pth`, after PR 239): the copper pick, adze and copper-jawed tongs (Block's tool order, step 3), pouring with tongs (question 657), the bowl furnace and the shaft furnace (question 680).
-  Next: slag (question 658), bronze and later metals; open questions 654 to 656, 658, 681 and 682.
+  Then (branch `claude/project-thread-al5pth`, after PR 239): the copper pick, adze and copper-jawed tongs (Block's tool order, step 3), pouring with tongs (question 657), the bowl furnace and the shaft furnace (question 690).
+  Next: slag (question 658), bronze and later metals; open questions 654 to 656, 658, 691 and 692.
 
 ## Plan
 
@@ -140,7 +140,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
     Built: a crucible may crack the first time it reaches melting heat after it is set in a fire (soft-fired 20%, ordinary 6%, hard-fired 3%), spilling what it held into the ashes.
   - **Pouring needs tongs (decided by Block, 2026-12-18; question 657):** wooden tongs work but wear fast in the heat; copper-jawed tongs hardly wear.
     Built: tongs carried anywhere in the inventory lift the crucible to pour; each pour takes 8 durability from wooden tongs and 1 from copper-jawed ones.
-  - **Furnaces (decided by Block, 2026-12-18; question 680): both, the bowl furnace first.**
+  - **Furnaces (decided by Block, 2026-12-18; question 690): both, the bowl furnace first.**
     Built (first draft, `Furnace`): a fired fireclay lining (4 fireclay, 2 cut grass) set into a cold fire pit makes a bowl furnace, which runs a crucible hotter and sooner on slower-burning charcoal (copper melts in about half the time); a fired fireclay tuyere through its side makes the bellows blow far harder; each firing wears the lining.
     Built (first draft, `ShaftFurnace`): a fired fireclay shaft (8 fireclay, 4 cut grass) stacked on a bowl furnace with a tuyere takes ore and native copper straight in with the charcoal, no crucible, up to 5 kg of copper; the packed shaft reaches smelting heat only while the bellows are worked; copper runs down into copper cakes, one 0.5 kg lot each (question 631), broken out with E once cool and melted down in a crucible to cast.
   - **Not yet:** slag (question 658).
