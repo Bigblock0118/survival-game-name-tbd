@@ -43,6 +43,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Looms`
 - `Maps`
 - `Mortars`
+- `Ownership`
 - `Panning`
 - `PlaceUses`
 - `PlantSpread`
