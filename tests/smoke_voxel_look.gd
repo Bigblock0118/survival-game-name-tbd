@@ -74,6 +74,40 @@ static func run(t) -> void:
 		if not VoxelItems.has_model(id) or not GameData.items().has(id):
 			no_sheet.append(id)
 	t.check(sheets.size() == 120 and no_sheet.is_empty(), "the 120 items of sheets 07-10, 12-14 and 17 lie as their voxel models (%s)" % ", ".join(no_sheet))
+	# Item sheets 01-06 and the foraged-food and farming packs, rebuilt from
+	# their smooth pack models in Block's voxel style (2026-12-18): box models
+	# on the ground, cells in the pack frame for the held ones.
+	var packs := [
+		"log_hive", "bark_hive", "honeyed_meat", "honeyed_fish", "honey_flatbread", "propolis", "hide_pit_liner", "fur_cloak", "foot_wraps",
+		"fur_mitts", "leather_tunic", "leather_leggings", "moccasins", "fur_hat", "feathers", "sinew", "bone", "animal_fat", "bone_marrow",
+		"tallow", "beaver_pelt", "beaver_pelt_scraped", "beaver_pelt_brained", "beaver_fur", "beaver_rawhide", "fox_pelt", "fox_pelt_scraped",
+		"fox_pelt_brained", "fox_fur", "fox_rawhide", "red_deer_hide", "red_deer_hide_scraped", "red_deer_hide_bare", "red_deer_rawhide",
+		"roe_deer_hide", "roe_deer_hide_scraped", "roe_deer_hide_bare", "roe_deer_rawhide", "boar_hide", "boar_hide_scraped", "boar_hide_bare",
+		"boar_rawhide", "antler", "antler_tine", "barbed_point", "boar_tusk", "fish_skin", "hooves", "hide_scraps", "hide_glue", "bladder",
+		"stomach", "bladder_flask", "paunch_bag", "beaver_incisor", "down_bedroll", "castoreum", "down", "rotten_hide", "brains", "rawhide_bag",
+		"hare_fur", "hare_rawhide", "wolf_pelt", "wolf_pelt_scraped", "wolf_hide_bare", "wolf_pelt_brained", "wolf_fur", "wolf_rawhide",
+		"hide_brained", "cord_belt", "leather_belt", "bark_pouch", "grass_pouch", "leather_pouch", "leather", "beeswax", "beetle_grubs",
+		"beetle_grubs_roasted", "bird_egg", "bird_egg_boiled", "bird_egg_roasted", "crayfish_boiled", "crayfish_cooked", "crayfish_raw",
+		"honeycomb", "mussels_boiled", "mussels_cooked", "mussels_raw", "snails_boiled", "snails_cooked", "snails_raw", "barley_ears",
+		"barley_grain", "dandelion_seed", "einkorn_ears", "einkorn_grain", "grain_flatbread", "grain_flour", "grain_gruel", "nettle_seed"]
+	var still_smooth: Array[String] = []
+	for id in packs:
+		if not VoxelItems.has_model(id) or VoxelItems.is_voxelized(id) or not GameData.items().has(id):
+			still_smooth.append(id)
+	var held_ids := ["mullein_torch", "pitch_torch", "tallow_torch", "bark_torch", "fat_lamp", "incisor_chisel", "wooden_hoe"]
+	for id in held_ids:
+		if not VoxelItems.is_voxelized(id) or not BlockTextures.model("held." + id)["near"][0].ends_with(VoxelItems.source(id)):
+			still_smooth.append(id + " (held)")
+	t.check(packs.size() == 101 and still_smooth.is_empty(), "the 101 ground and 7 held smooth pack items (sheets 01-06, foraged food, farming) are voxel models (%s)" % ", ".join(still_smooth))
+	var torch := HeldModels.build("pitch_torch", func(_l: Array) -> Material: return StandardMaterial3D.new())
+	t.check(torch != null and torch.find_child("voxel_pitch_torch", true, false) != null and torch.find_child("flame_at", true, false) != null,
+		"a held pitch torch is its voxel model, with its flame at the top")
+	var lamp := HeldModels.build("fat_lamp", func(_l: Array) -> Material: return StandardMaterial3D.new())
+	t.check(lamp != null and lamp.find_child("voxel_fat_lamp", true, false) != null and VoxelItems.lie("fat_lamp") < 0.0,
+		"a held fat lamp is its voxel model, and it sits upright on the ground")
+	for n in [torch, lamp]:
+		if n != null:
+			n.free()
 	# A ground item near the camera draws through the voxel model.
 	var ents := EntityManager.new()
 	var views := EntityViews.new(ents)
@@ -83,6 +117,18 @@ static func run(t) -> void:
 	views._focus = Vector3(0.5, 0, 0.5)
 	t.check(views._model_path(ents.get_entity(iid), Vector3(0.5, 0, 0.5)) == VoxelItems.PATH + "clay_lamp",
 		"a clay lamp on the ground near the camera is drawn as its voxel model")
+	# A box model is built lying down: the pack's "lie" (made standing) isn't
+	# applied to it again, so a cloak lies flat; a placed hive is its voxel model.
+	var cloak := ents.add({"type": "item", "item": "fur_cloak", "count": 1, "pos": Vector3(2.5, 0, 0.5), "q": 50.0}, false)
+	t.check(views._model_path(ents.get_entity(cloak), Vector3(2.5, 0, 0.5)) == VoxelItems.PATH + "fur_cloak"
+		and VoxelItems.mesh("fur_cloak").get_aabb().size.y < 0.15, "a fur cloak on the ground is its voxel model, folded flat")
+	var hive_root := Node3D.new()
+	var hive_mi := MeshInstance3D.new()
+	hive_mi.mesh = BoxMesh.new()
+	t.check(views._pack_hive({"stack": Quality.make_stack("log_hive"), "bees": true}, hive_root, hive_mi) and hive_mi.mesh == null
+		and hive_root.find_child("Voxel_log_hive", true, false) != null, "a placed log hive is drawn as its voxel model")
+	hive_root.free()
+	hive_mi.free()
 	# Pack tools are hand-built voxel models in the hand and lying flat on the
 	# ground (question 580, Block chose hand-built tools first).
 	var knife := ents.add({"type": "item", "item": "stone_knife", "count": 1, "pos": Vector3(0.5, 0, 0.5), "q": 50.0}, false)
