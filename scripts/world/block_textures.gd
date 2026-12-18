@@ -146,10 +146,20 @@ static func reload_textures() -> bool:
 			if (lists["far"] as Array).is_empty():
 				lists["far"] = lists["near"]
 		else:
-			var one: Array[String] = [model_dir + String(entry)]
-			lists = {"near": one, "far": one}
+			# An item or held model is a file name, or {"file", "lie", "grip"}:
+			# "lie" lays a model made standing up flat on the ground, raised by
+			# that many metres; "grip" is how far up the model the hand holds it.
+			var fname := str(entry)
+			if typeof(entry) == TYPE_DICTIONARY:
+				fname = String(entry.get("file", ""))
+				for k in ["lie", "grip"]:
+					if entry.has(k):
+						lists[k] = float(entry[k])
+			var one: Array[String] = [model_dir + fname]
+			lists["near"] = one
+			lists["far"] = one
 		var ok := true
-		for lod in lists:
+		for lod in ["near", "far"]:
 			for mp in lists[lod]:
 				if not ResourceLoader.exists(mp):
 					errors.append("textures.json: missing model %s" % mp)
