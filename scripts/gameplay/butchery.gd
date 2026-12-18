@@ -116,6 +116,8 @@ static func describe(e: Dictionary) -> String:
 	var t := "%s carcass" % str(Animals.spec(e["species"]).get("name", e["species"]))
 	if e.has("killed_by"):
 		t += ", part eaten by a %s" % Animals.name_of({"species": e["killed_by"]}).to_lower()
+	elif e.has("scavenged_by"):
+		t += ", picked at by a %s" % Animals.name_of({"species": e["scavenged_by"]}).to_lower()
 	var st := current(e)
 	if not st.is_empty():
 		t += " (next: %s)" % str(st["verb"]).to_lower()

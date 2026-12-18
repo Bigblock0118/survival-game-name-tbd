@@ -880,8 +880,8 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 		for k in ["hp", "walk", "run"]:
 			if float(d.get(k, 0.0)) <= 0.0:
 				errors.append("%s: '%s' must be above 0" % [w, k])
-		if not ["open", "forest", "water", "shore", "any"].has(d.get("habitat", "")):
-			errors.append("%s: habitat must be open, forest, water, shore or any" % w)
+		if not ["open", "forest", "water", "shore", "hills", "any"].has(d.get("habitat", "")):
+			errors.append("%s: habitat must be open, forest, water, shore, hills or any" % w)
 		if bool(d.get("charge", false)):
 			for k in ["charge_m", "bite_m", "bite_s", "bite_damage", "flee_after_hits", "flee_hp"]:
 				if not d.has(k):
@@ -946,6 +946,26 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	for f in hb.get("dog", {}).get("tames_with", []):
 		if not items.has(f):
 			errors.append("animals.json husbandry dog: unknown item '%s'" % f)
+	# Manure, milk and wool (Q138, Q333) and the compost heap (Q128).
+	for sp in (hb.get("manure", {}) as Dictionary).get("manure_h", {}):
+		if not (an.get("species", {}) as Dictionary).has(sp):
+			errors.append("animals.json husbandry manure: unknown species '%s'" % sp)
+	if not items.has("manure"):
+		errors.append("animals.json husbandry manure: the 'manure' item is missing")
+	for sp in (hb.get("milk", {}) as Dictionary).get("l_per_day", {}):
+		if not (an.get("species", {}) as Dictionary).has(sp):
+			errors.append("animals.json husbandry milk: unknown species '%s'" % sp)
+	for sp in hb.get("wool", {}):
+		if not (an.get("species", {}) as Dictionary).has(sp) or not items.has(str(hb["wool"][sp].get("item", ""))):
+			errors.append("animals.json husbandry wool %s: needs a known species and item" % sp)
+	if (hb.get("carried", {}).get("struggle_h", []) as Array).size() != 2:
+		errors.append("animals.json husbandry carried: struggle_h must be [min, max]")
+	for it in ((db.get("soil", {}) as Dictionary).get("compost", {}) as Dictionary).get("takes", {}):
+		if not items.has(it):
+			errors.append("soil.json compost takes: unknown item '%s'" % it)
+	for it in ((db.get("soil", {}) as Dictionary).get("farming", {}) as Dictionary).get("fertilizers", {}):
+		if not items.has(it):
+			errors.append("soil.json farming fertilizers: unknown item '%s'" % it)
 	for tk in an.get("traps", {}):
 		for sp in an["traps"][tk].get("live_young", []):
 			if not hb.get("young", {}).has(sp):
@@ -971,6 +991,13 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	for k in ["look_m", "trap_mult", "raid_chance", "reach_m", "give_up_s"]:
 		if not (an.get("walk_ins", {}) as Dictionary).has(k):
 			errors.append("animals.json walk_ins: missing '%s'" % k)
+	var scv: Dictionary = an.get("scavenge", {})   # Block, question 430
+	for k in ["chance", "look_m", "player_m", "reach_m", "give_up_s", "carcass_eats", "take", "items"]:
+		if not scv.has(k):
+			errors.append("animals.json scavenge: missing '%s'" % k)
+	for it in scv.get("items", []):
+		if not items.has(it):
+			errors.append("animals.json scavenge items: unknown item '%s'" % it)
 	for it in items:
 		var c: Dictionary = items[it].get("container", {})
 		for k in ["raid_mult", "sealed_raid_mult"]:

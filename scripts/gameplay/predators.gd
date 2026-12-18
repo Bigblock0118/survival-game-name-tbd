@@ -12,6 +12,11 @@ extends RefCounted
 ## States on the predator: "stalk" and "chase" (with "prey", the target's id,
 ## "chase_h" the rush's start and "will_catch"), "feed" (until "feed_until_h")
 ## and "hunt_rest_h" (no new hunt before it).
+##
+## Scavenging (Block, question 430): with no prey about, a predator may walk
+## to a carcass or meat lying on the ground that no player is near, like a
+## raider, and eat some of it: state "scavenge" (with "food", the target's
+## id, and "scav_h"), then "feed". Numbers in data/animals.json "scavenge".
 
 const SALT := 7741
 
@@ -25,7 +30,7 @@ static func is_predator(species: String) -> bool:
 
 
 static func hunting(e: Dictionary) -> bool:
-	return str(e.get("state", "")) in ["stalk", "chase", "feed"]
+	return str(e.get("state", "")) in ["stalk", "chase", "feed", "scavenge"]
 
 
 static func _h(seconds: float) -> float:
@@ -46,12 +51,14 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> bool:
 			return false
 		"stalk", "chase":
 			return _pursue(a, e, c, dt)
+		"scavenge":
+			return _go_scavenge(a, e, c, dt)
 	if a.clock.hours < float(e.get("hunt_rest_h", -1.0)) or a.clock.hours < float(e.get("prey_pick_h", -1.0)):
 		return false
 	e["prey_pick_h"] = a.clock.hours + _h(1.0)
 	var prey := pick_prey(a, e, c)
 	if prey.is_empty():
-		return false
+		return start_scavenge(a, e, dt)
 	e["prey"] = int(prey["id"])
 	e["state"] = "stalk"
 	return _pursue(a, e, c, dt)
@@ -139,7 +146,7 @@ static func _rush(a: GameAuthority, e: Dictionary, prey: Dictionary, c: Dictiona
 
 ## The predator gives up (rest_h before it hunts again).
 static func _stop(a: GameAuthority, e: Dictionary, rest_h: float) -> void:
-	for k in ["prey", "chase_h", "will_catch", "feed_until_h"]:
+	for k in ["prey", "chase_h", "will_catch", "feed_until_h", "food", "scav_h"]:
 		e.erase(k)
 	e["state"] = "idle"
 	e["until_h"] = a.clock.hours
@@ -162,3 +169,108 @@ static func kill(a: GameAuthority, e: Dictionary, prey: Dictionary, c: Dictionar
 	e["feed_until_h"] = a.clock.hours + float(c.get("feed_h", 1.0))
 	e["goal"] = e["pos"]
 	return cid
+
+
+static func scav_cfg() -> Dictionary:
+	return GameData.animals_cfg("scavenge")
+
+
+## Is this carcass or ground item food a scavenger would go for, left where
+## no player is near and no burning fire guards it?
+static func scavengeable(a: GameAuthority, f: Dictionary) -> bool:
+	var sc := scav_cfg()
+	match str(f.get("type", "")):
+		"carcass":
+			if float(f.get("yield", 1.0)) < float(sc.get("min_yield", 0.15)):
+				return false
+		"item":
+			if not (sc.get("items", []) as Array).has(str(f.get("item", ""))) or int(f.get("count", 0)) <= 0:
+				return false
+		_:
+			return false
+	var pos: Vector3 = f["pos"]
+	for pid in a.players:
+		if (a.players[pid]["pos"] as Vector3).distance_to(pos) < float(sc.get("player_m", 12.0)):
+			return false
+	for fire in a.entities.near(pos, float(sc.get("fire_m", 8.0)), "fire"):
+		if Fires.light_m(fire) > 0.0:
+			return false
+	return not Husbandry.dog_near(a, pos)
+
+
+## The nearest food to scavenge within look_m, or {}.
+static func pick_food(a: GameAuthority, e: Dictionary) -> Dictionary:
+	var sc := scav_cfg()
+	var pos: Vector3 = e["pos"]
+	var look := float(sc.get("look_m", 30.0))
+	var best := {}
+	var best_d := INF
+	for t in ["carcass", "item"]:
+		for f in a.entities.near(pos, look, t):
+			var d := (f["pos"] as Vector3).distance_to(pos)
+			if d < best_d and scavengeable(a, f):
+				best_d = d
+				best = f
+	return best
+
+
+## With no prey about: roll whether to go for food left lying (chance per
+## pick), and head for it. True when it set off.
+static func start_scavenge(a: GameAuthority, e: Dictionary, dt: float) -> bool:
+	var sc := scav_cfg()
+	if sc.is_empty():
+		return false
+	var roll := WorldGenerator.hash3(int(e.get("id", 0)), int(a.clock.hours * 600.0), 3, SALT)
+	if roll >= float(sc.get("chance", 0.5)):
+		return false
+	var f := pick_food(a, e)
+	if f.is_empty():
+		return false
+	e["food"] = int(f["id"])
+	e["scav_h"] = a.clock.hours
+	e["state"] = "scavenge"
+	return _go_scavenge(a, e, cfg(e["species"]), dt)
+
+
+static func _go_scavenge(a: GameAuthority, e: Dictionary, c: Dictionary, dt: float) -> bool:
+	var sc := scav_cfg()
+	var f := a.entities.get_entity(int(e.get("food", -1)))
+	if f.is_empty() or not scavengeable(a, f) \
+			or a.clock.hours - float(e.get("scav_h", 0.0)) > _h(float(sc.get("give_up_s", 40.0))):
+		_stop(a, e, float(c.get("rest_h", 6.0)) * 0.25)
+		return false
+	var fp: Vector3 = f["pos"]
+	var pos: Vector3 = e["pos"]
+	if Vector2(fp.x - pos.x, fp.z - pos.z).length() <= float(sc.get("reach_m", 1.0)):
+		eat_at(a, e, f, c)
+		return true
+	e["goal"] = Vector3(fp.x, pos.y, fp.z)
+	if not Animals._move(a, e, float(Animals.spec(e["species"])["walk"]), dt):
+		_stop(a, e, float(c.get("rest_h", 6.0)) * 0.25)
+		return false
+	return true
+
+
+## It eats some of the food where it lies: a share of a carcass's yield, or a
+## few portions of meat or fish, then feeds there a while.
+static func eat_at(a: GameAuthority, e: Dictionary, f: Dictionary, c: Dictionary) -> void:
+	var sc := scav_cfg()
+	var fid := int(f["id"])
+	if str(f["type"]) == "carcass":
+		f["yield"] = float(f.get("yield", 1.0)) * (1.0 - clampf(float(sc.get("carcass_eats", 0.25)), 0.0, 0.95))
+		f["scavenged_by"] = str(e["species"])
+		a.entities.changed(fid)
+	else:
+		var tr: Array = sc.get("take", [1, 2])
+		var want := int(tr[0]) + int(WorldGenerator.hash3(int(e.get("id", 0)), fid, int(a.clock.hours), SALT) * float(int(tr[1]) - int(tr[0]) + 1))
+		var left := int(f["count"]) - mini(want, int(tr[1]))
+		if left <= 0:
+			a.entities.remove(fid)
+		else:
+			f["count"] = left
+			a.entities.changed(fid)
+	for k in ["food", "scav_h"]:
+		e.erase(k)
+	e["state"] = "feed"
+	e["feed_until_h"] = a.clock.hours + float(c.get("feed_h", 1.0)) * float(sc.get("feed_share", 0.5))
+	e["goal"] = e["pos"]

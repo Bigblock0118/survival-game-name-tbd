@@ -19,9 +19,11 @@
 		"fox": {"prey": {"hare": 1.0, "grouse": 1.0, "duck": 0.6}, "catch": {"hare": 0.35, "grouse": 0.3, "duck": 0.3}, "sense_m": 25.0, "rush_m": 6.0, "notice_mult": 0.35, "kill_m": 0.8, "chase_s": 6.0, "catch_speed": 1.3, "miss_speed": 0.85, "eats": 0.5, "feed_h": 1.0, "rest_h": 6.0},
 		"wolf": {"prey": {"roe_deer": 1.0, "red_deer": 0.6, "hare": 0.4, "boar": 0.2}, "catch": {"roe_deer": 0.35, "red_deer": 0.25, "hare": 0.3, "boar": 0.15}, "sense_m": 45.0, "rush_m": 12.0, "notice_mult": 0.4, "kill_m": 1.4, "chase_s": 12.0, "catch_speed": 1.25, "miss_speed": 0.85, "eats": 0.4, "feed_h": 2.0, "rest_h": 8.0}
 	},
+	"_scavenge_about": "Scavenging (Block, question 430): a fox or wolf out hunting with no prey within its sense_m may, with chance per pick, walk to the nearest carcass or meat or fish (items) lying on the ground within look_m that no player is within player_m of, no burning fire within fire_m and no dog guards, like a raider. Within reach_m it eats carcass_eats of a carcass's yield (not below min_yield) or take [min, max] portions of the items, then feeds there feed_share of its feed_h. It gives up after give_up_s seconds.",
+	"scavenge": {"chance": 0.5, "look_m": 30.0, "player_m": 12.0, "fire_m": 8.0, "reach_m": 1.0, "give_up_s": 40.0, "carcass_eats": 0.25, "min_yield": 0.15, "take": [1, 2], "feed_share": 0.5, "items": ["meat_raw", "meat_cooked", "meat_boiled", "meat_dried", "meat_smoked", "fish_raw", "fish_cooked", "fish_boiled", "fish_dried", "fish_smoked", "animal_fat", "bone_marrow", "brains"]},
 	"_walk_ins_about": "Walk-ins (animal AI pass F, Block, question 220, alongside the hourly rolls for animals nobody sees): when an idle live animal picks where to go next, a set trap within look_m that would catch its kind (where it lives, in its hours) draws it in with chance trap_mult x that trap's hourly catch chance (lures count), and a raider species (Raiders) may head for placed storage holding food within look_m with chance raid_chance x the raider's weight x the container's raid_mult (less by a lit fire). Reaching within reach_m, it is caught (the trap holds it as its catch) or takes a few portions and runs off. It gives up after give_up_s seconds.",
 	"walk_ins": {"look_m": 30.0, "trap_mult": 0.5, "raid_chance": 0.05, "reach_m": 0.8, "give_up_s": 40.0},
-	"spawn": {"radius_min_m": 24, "radius_max_m": 48, "despawn_m": 80, "check_s": 4.0, "tries": 8, "min_water_depth_m": 0.5, "shore_m": 4},
+	"spawn": {"radius_min_m": 24, "radius_max_m": 48, "despawn_m": 80, "check_s": 4.0, "tries": 8, "min_water_depth_m": 0.5, "shore_m": 4, "hill_share": 0.5},
 	"_species_about": "lays (M4.1 leftovers, first draft): a live bird lays an egg item on the ground about every every_h game hours while not fleeing, unless 3 of them already lie within 4 m (no seasons yet). hp: hit points. walk/run: m per second (the player walks 4.3 and sprints 6.8; land runners were slowed after the M6 playtest so a sprinting player can keep a fleeing deer in throwing range for a moment and get clear of a charging boar). flee_m: a player this close makes it run (rest_flee_mult times as close while resting outside active hours). active: [from, to] hours of day it moves about. size: [length, height, width] m. carcass: butchery steps when killed. Wolves: sense_m (finds a player), bite_damage health every bite_s within bite_m, fire_fear_m (keeps that far from a burning fire), gives up after taking flee_after_hits hits or below flee_hp share of hp. Batch 5 (first draft): habitat 'shore' is dry land within spawn.shore_m of water; a species with wide_water (pike, perch) keeps to the ponds and the river: at least two thirds of a 9 m square around it is water, which the narrow streams aren't. A species with 'charge' (the boar) turns on a player who hurts it or comes within charge_m: it runs at them and gores (bite_damage every bite_s within bite_m) until flee_after_hits hits or flee_hp, then runs.",
 	"species": {
 		"hare": {"name": "Hare", "habitat": "open", "max_near": 3, "hp": 8, "walk": 1.0, "run": 7.0, "flee_m": 10.0, "rest_flee_mult": 0.4,
@@ -40,7 +42,7 @@
 			"active": [5, 21], "size": [0.5, 0.35, 0.25], "color": [0.45, 0.38, 0.3], "carcass": "duck", "lays": {"item": "bird_egg", "every_h": 36}},
 		"goose": {"name": "Greylag goose", "habitat": "shore", "max_near": 5, "group": [2, 5], "hp": 12, "walk": 0.6, "run": 5.0, "flee_m": 12.0, "rest_flee_mult": 0.6,
 			"active": [5, 21], "size": [0.8, 0.65, 0.35], "color": [0.55, 0.52, 0.46], "carcass": "goose", "lays": {"item": "bird_egg", "every_h": 48}},
-		"beaver": {"name": "Beaver", "habitat": "shore", "max_near": 1, "hp": 25, "walk": 0.5, "run": 3.0, "flee_m": 6.0, "rest_flee_mult": 0.5,
+		"beaver": {"name": "Beaver", "habitat": "shore", "near_lodge": true, "max_near": 1, "hp": 25, "walk": 0.5, "run": 3.0, "flee_m": 6.0, "rest_flee_mult": 0.5,
 			"active": [18, 7], "size": [0.9, 0.35, 0.35], "color": [0.36, 0.26, 0.18], "carcass": "beaver"},
 		"red_deer": {"name": "Red deer", "habitat": "forest", "max_near": 5, "group": [2, 5], "hp": 60, "walk": 1.2, "run": 7.5, "flee_m": 35.0, "rest_flee_mult": 0.6,
 			"active": [16, 9], "size": [1.9, 1.3, 0.5], "color": [0.52, 0.36, 0.24], "carcass": "red_deer"},
@@ -51,6 +53,10 @@
 			"charge": true, "charge_m": 5.0, "bite_m": 1.3, "bite_s": 2.0, "bite_damage": 14.0, "flee_after_hits": 3, "flee_hp": 0.35},
 		"fox": {"name": "Red fox", "habitat": "forest", "max_near": 1, "hp": 10, "walk": 1.0, "run": 6.5, "flee_m": 15.0, "rest_flee_mult": 0.5,
 			"active": [18, 8], "size": [0.7, 0.4, 0.2], "color": [0.62, 0.36, 0.18], "carcass": "fox"},
+		"goat": {"name": "Wild goat", "habitat": "hills", "max_near": 4, "group": [2, 5], "hp": 32, "walk": 1.0, "run": 6.5, "flee_m": 22.0, "rest_flee_mult": 0.6,
+			"active": [5, 21], "size": [1.0, 0.75, 0.3], "color": [0.5, 0.42, 0.32], "carcass": "goat"},
+		"sheep": {"name": "Wild sheep", "habitat": "hills", "max_near": 4, "group": [3, 6], "hp": 34, "walk": 0.9, "run": 6.0, "flee_m": 24.0, "rest_flee_mult": 0.6,
+			"active": [5, 21], "size": [1.1, 0.75, 0.35], "color": [0.56, 0.42, 0.3], "carcass": "sheep"},
 		"wolf": {"name": "Wolf", "habitat": "any", "max_near": 3, "group": [2, 3], "hp": 45, "walk": 1.4, "run": 6.0, "flee_m": 0.0, "rest_flee_mult": 1.0,
 			"active": [0, 24], "size": [1.1, 0.8, 0.35], "color": [0.42, 0.4, 0.37], "carcass": "wolf",
 			"night": true, "night_from": 21, "night_to": 5, "night_chance": 0.4, "first_day": 2, "packs_from_night": 5,
@@ -105,7 +111,15 @@
 		"fox": {"spoils_as": "meat_raw", "steps": [
 			{"verb": "Skin", "swings": 5, "gives": [["fox_pelt", 1]]},
 			{"verb": "Gut", "swings": 2, "gives": []},
-			{"verb": "Joint", "swings": 4, "gives": [["meat_raw", 1], ["bone", 2], ["sinew", 1], ["brains", 1]]}]}
+			{"verb": "Joint", "swings": 4, "gives": [["meat_raw", 1], ["bone", 2], ["sinew", 1], ["brains", 1]]}]},
+		"goat": {"spoils_as": "meat_raw", "steps": [
+			{"verb": "Skin", "swings": 9, "gives": [["goat_hide", 1], ["hide_scraps", 1]]},
+			{"verb": "Gut", "swings": 4, "gives": [["bladder", 1], ["stomach", 1]]},
+			{"verb": "Joint", "swings": 10, "gives": [["meat_raw", 5], ["bone", 4], ["sinew", 2], ["animal_fat", 1], ["brains", 1], ["hooves", 4]]}]},
+		"sheep": {"spoils_as": "meat_raw", "steps": [
+			{"verb": "Skin", "swings": 9, "gives": [["sheepskin", 1], ["hide_scraps", 1]]},
+			{"verb": "Gut", "swings": 4, "gives": [["animal_fat", 1], ["bladder", 1], ["stomach", 1]]},
+			{"verb": "Joint", "swings": 10, "gives": [["meat_raw", 5], ["bone", 4], ["sinew", 2], ["animal_fat", 1], ["brains", 1], ["hooves", 4]]}]}
 	},
 	"_hunting_about": "Hits: a strike or throw does the tool's damage x (damage_q_min + quality / 100 x (1 - damage_q_min)) to an animal; an animal hit and not killed runs. Throws: hit chance is 1 out to sure_share of the tool's range, then falls to far_chance at full range, times moving_mult if the animal is running. A thrown tool lands where it hit or stopped, and is picked up with E. A bow or spear-thrower (batch 4) shoots one arrow or dart: its damage is the ammunition's ammo.damage x the launcher's shoot.power, moved by the mean quality of the two; range is the launcher's; a shot breaks with ammo_break_hit (on a hit) or ammo_break_miss, otherwise it lands like a throw.",
 	"hunting": {"damage_q_min": 0.6, "sure_share": 0.4, "far_chance": 0.35, "moving_mult": 0.6, "aim_slack_m": 0.25, "ammo_break_hit": 0.25, "ammo_break_miss": 0.1,
@@ -132,7 +146,9 @@
 			"boar": {"item": "piglet", "chance": 0.5, "count": [2, 4], "grow_days": 8, "size": 0.4},
 			"wolf": {"item": "wolf_pup", "chance": 0.25, "count": [1, 2], "grow_days": 8, "size": 0.45},
 			"duck": {"item": "duckling", "chance": 0.4, "count": [2, 5], "grow_days": 4, "size": 0.4},
-			"goose": {"item": "gosling", "chance": 0.4, "count": [2, 4], "grow_days": 5, "size": 0.4}
+			"goose": {"item": "gosling", "chance": 0.4, "count": [2, 4], "grow_days": 5, "size": 0.4},
+			"goat": {"item": "kid", "chance": 0.4, "count": [1, 2], "grow_days": 8, "size": 0.45},
+			"sheep": {"item": "lamb", "chance": 0.45, "count": [1, 2], "grow_days": 8, "size": 0.45}
 		},
 		"live_items": {"hare": "live_hare", "grouse": "live_grouse"},
 		"eats": {
@@ -141,13 +157,23 @@
 			"duck": ["beetle_grubs", "snails_raw", "crayfish_raw", "cut_grass", "nettle_tops", "acorn_meal", "einkorn_grain", "barley_grain"],
 			"goose": ["cut_grass", "dandelion_greens", "nettle_tops", "acorn_meal", "cattail_root", "einkorn_grain", "barley_grain"],
 			"grouse": ["beetle_grubs", "dandelion_greens", "nettle_tops", "acorn_meal", "einkorn_grain", "barley_grain"],
-			"hare": ["cut_grass", "dandelion_greens", "nettle_tops", "ramps"]
+			"hare": ["cut_grass", "dandelion_greens", "nettle_tops", "ramps"],
+			"goat": ["cut_grass", "dandelion_greens", "nettle_tops", "ramps", "acorns", "leaf_litter", "einkorn_grain", "barley_grain"],
+			"sheep": ["cut_grass", "dandelion_greens", "nettle_tops", "einkorn_grain", "barley_grain"]
 		},
 		"portion": 0.35, "hunger_per_h": 0.02, "health_gain_h": 0.5, "health_loss_h": 1.0, "cover_mult": 2.0,
 		"water_m": 1.5, "pen_max_cells": 400, "escape_h": 6.0, "space_per": 4,
-		"breed_days": {"boar": 10, "duck": 6, "goose": 8, "grouse": 6, "hare": 5},
+		"breed_days": {"boar": 10, "duck": 6, "goose": 8, "grouse": 6, "hare": 5, "goat": 12, "sheep": 12},
 		"lay_fed": 0.3,
-		"dog": {"tames_with": ["meat_raw", "fish_raw", "bone"], "tame_per_feed": 0.2, "follow_m": 4.0, "guard_m": 12.0}
+		"dog": {"tames_with": ["meat_raw", "fish_raw", "bone"], "tame_per_feed": 0.2, "follow_m": 4.0, "guard_m": 12.0},
+		"_manure_about": "Q138 (Block, 2026-12-18: both). Each kept animal drops one manure item where it stands every manure_h[species] game hours (a pile is skipped while pile_cap manure items already lie within pile_m), and the grass or dirt block under it gains dung_per_h fertility an hour (up to dung_max, kept in the block's per-block data 'dung'); tilling that block adds the dung to the plot's nutrients, so a moved pen leaves rich ground.",
+		"manure": {"manure_h": {"boar": 36, "goat": 48, "sheep": 48, "wolf": 72, "duck": 96, "goose": 72, "grouse": 120, "hare": 120}, "pile_m": 3.0, "pile_cap": 8, "dung_per_h": 0.002, "dung_max": 0.4},
+		"_carried_about": "Q139 (Block, 2026-12-18: full needs, and it can escape). A live animal carried (or left in placed storage) keeps its needs: fed falls hunger_per_h, it has no water so it loses health_loss_h an hour (twice that once fed is 0) and dies (its carcass is dropped by you). After struggle_h [min, max] game hours carried (rolled per animal) it struggles free and runs. A live item lying on the ground wriggles free at the next curing step.",
+		"carried": {"struggle_h": [3.0, 6.0]},
+		"_milk_about": "Q333 (Block, 2026-12-18: wild goats and sheep in the hills first). A kept adult goat or sheep that gave birth within after_birth_days is in milk: it makes l_per_day litres a day (up to max_l waiting) while fed at least min_fed. Right-click an empty container or one holding milk onto it to milk it (liquid 'milk').",
+		"milk": {"l_per_day": {"goat": 1.5, "sheep": 1.0}, "after_birth_days": 90, "max_l": 2.0, "min_fed": 0.5},
+		"_wool_about": "Wild sheep moult each spring: E on a kept adult sheep plucks count raw wool while the season is in seasons and at least regrow_days have passed since it was last plucked (or since it was let out).",
+		"wool": {"sheep": {"item": "raw_wool", "count": 4, "regrow_days": 60, "seasons": ["spring", "summer"]}}
 	},
 	"_raiders_about": "Raiders of stored food (Raiders; decided by Block: animals raid stored food, raised caches out of reach and sealed or covered pits protect it). Each whole game hour with no player within player_m, placed storage holding food is raided with chance base_chance x the container's raid_mult (sealed_raid_mult once sealed; a pit lining's raid_mult; 0 = out of reach) x the species' weight, by the first active species that rolls; fire_mult applies while a lit fire is within fire_m. take = [min, max] portions.",
 	"raiders": {"base_chance": 0.02, "species": {"fox": 1.0, "wolf": 0.6}, "take": [1, 3], "fire_m": 8.0, "fire_mult": 0.4, "player_m": 12.0}

@@ -240,6 +240,53 @@ static func run(t, site: Vector3i) -> void:
 	t.check(left < 6 and str(store.get("raided", {}).get("by", "")) == "fox" and rf["state"] == "flee",
 		"it takes some of the acorns and runs off (%d left)" % left)
 	a.entities.remove(sid)
+	_clear(a)
+
+	# --- scavenging (Block, question 430) ------------------------------------
+	t._stand(far)
+	var sf := Animals.make("fox", at)
+	a.entities.add(sf)
+	var left_c := Butchery.make({"species": "hare", "pos": at + Vector3(6, 0, 0)})
+	var lcid := a.entities.add(left_c)
+	var went := false
+	for i in 400:
+		a.clock.hours += 0.01
+		sf["state"] = "idle"
+		sf.erase("prey_pick_h")
+		sf.erase("hunt_rest_h")
+		if Predators.start_scavenge(a, sf, 0.05):
+			went = true
+			break
+	t.check(went and sf["state"] == "scavenge" and int(sf.get("food", -1)) == lcid, "a fox with no prey about heads for a carcass left lying")
+	for i in 600:
+		Animals.step(a, sf, 0.05)
+		if sf["state"] != "scavenge":
+			break
+	t.check(float(left_c.get("yield", 1.0)) < 0.99 and str(left_c.get("scavenged_by", "")) == "fox" and sf["state"] == "feed",
+		"it eats some of it and feeds there (%d%% left)" % int(float(left_c.get("yield", 1.0)) * 100.0))
+	t.check(Butchery.describe(left_c).contains("picked at"), "aiming at the carcass says something has picked at it")
+	t._stand(at + Vector3(8, 0, 0))
+	t.check(not Predators.scavengeable(a, left_c) and Predators.pick_food(a, sf).is_empty(), "food with a player close by is left alone")
+	t._stand(far)
+	a.entities.remove(lcid)
+	var mid := a._spawn_item(Quality.make_stack("meat_raw", 4), at + Vector3(5, 0, 0))
+	var acid := a._spawn_item(Quality.make_stack("acorns", 4), at + Vector3(3, 0, 0))
+	sf["state"] = "idle"
+	sf.erase("feed_until_h")
+	t.check(int(Predators.pick_food(a, sf).get("id", -1)) == mid, "it goes for raw meat on the ground, not acorns")
+	sf["food"] = mid
+	sf["scav_h"] = a.clock.hours
+	sf["state"] = "scavenge"
+	for i in 600:
+		Animals.step(a, sf, 0.05)
+		if sf["state"] != "scavenge":
+			break
+	var meat := a.entities.get_entity(mid)
+	t.check(not meat.is_empty() and int(meat["count"]) < 4 and int(meat["count"]) >= 2 and sf["state"] == "feed",
+		"it takes a portion or two of the meat (%d left)" % (int(meat.get("count", 0))))
+	a.entities.remove(mid)
+	a.entities.remove(acid)
+	_clear(a)
 
 	# --- tiring and bleeding (Block, 2026-12-18) -----------------------------
 	var tr := Animals.make("roe_deer", at)
