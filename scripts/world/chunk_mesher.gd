@@ -476,6 +476,8 @@ static func build(snap: Dictionary) -> Dictionary:
 	var quads: PackedFloat32Array = snap.get("quads", PackedFloat32Array())
 	# Texture layer table (BlockTextures.mesh_table). Without one every face
 	# keeps its flat colour.
+	var piece: PackedInt32Array = snap.get("piece", PackedInt32Array())
+	var pieces := PackedInt32Array()   # x, y, z, state of each piece drawn from a model
 	var tex: PackedInt32Array = snap.get("tex", PackedInt32Array())
 	if tex.size() < op.size() * BlockTextures.STRIDE:
 		tex = PackedInt32Array()
@@ -515,6 +517,10 @@ static func build(snap: Dictionary) -> Dictionary:
 				if m == AIR:
 					continue
 				var bpos := Vector3(x - 1, y - 1, z - 1)
+				if m < piece.size() and piece[m] != 0:
+					if piece[m] > 0:
+						pieces.append_array([x - 1, y - 1, z - 1, m])
+					continue
 				if halfp[p] == 1:
 					_half_faces(ov, on, oc, ou, oi, corners, normals, pad, coff, cells, op, off, tdx, tdy, tdz, p, bpos,
 						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z))
@@ -618,5 +624,5 @@ static func build(snap: Dictionary) -> Dictionary:
 							_layer(tex, m, d, bh))
 	return {"coord": snap["coord"], "version": snap["version"],
 		"opaque": _arrays(ov, on, oc, ou, oi), "water": _arrays(wv, wn, wc, wu, wi),
-		"tris": (oi.size() + wi.size()) / 3,
+		"tris": (oi.size() + wi.size()) / 3, "pieces": pieces,
 		"ms": (Time.get_ticks_usec() - t0) / 1000.0}
