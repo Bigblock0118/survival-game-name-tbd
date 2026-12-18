@@ -11,6 +11,7 @@ Raised by co-op emotes (2026-12-18), open:
 561. **Which emotes:** built with eight (wave, come here, yes, look there, cheer, stop, no, shrug), which fill the wheel.
      Options: (a) keep these eight; (b) swap some for others (sit down, follow me, danger, quiet, thank you); (c) a second ring or page for more.
      Recommended: (a), and swap on request after a playtest.
+     **Answered by Block (2026-12-18): (a), keep these eight,** and swap some after a playtest if needed.
 562. **Seeing your own emote:** others see your whole body; in your own view only the held item moves (and a nod or head shake barely shows).
      Options: (a) keep it; (b) also a short message at the top ("You wave."); (c) your own body shown briefly in a small corner view.
      Recommended: (a).
