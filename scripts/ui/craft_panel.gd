@@ -27,6 +27,7 @@ var pid := 1
 var wp_id := -1
 var _title: Label
 var _recipes: VBoxContainer
+var _recipe_scroll: ScrollContainer
 var _place_row: HBoxContainer
 var _place_btns := {}
 var _grid: CraftGrid
@@ -65,8 +66,14 @@ func setup(a: GameAuthority) -> void:
 	var cap := Label.new()
 	cap.text = "Make"
 	left.add_child(cap)
+	# A stick has 20-odd recipes: the list scrolls when the panel would
+	# otherwise be taller than the window (Kyle, 2026-12-18; see _fit()).
+	_recipe_scroll = ScrollContainer.new()
+	_recipe_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left.add_child(_recipe_scroll)
 	_recipes = VBoxContainer.new()
-	left.add_child(_recipes)
+	_recipes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_recipe_scroll.add_child(_recipes)
 	_take = Button.new()
 	_take.pressed.connect(_on_take)
 	left.add_child(_take)
@@ -120,8 +127,26 @@ func open_on(id: int) -> void:
 	_cooldown = 0.0
 	refresh()
 	visible = true
-	size = get_combined_minimum_size()
-	position = ((get_viewport_rect().size - size) * 0.5).round()
+	_fit()
+
+
+const FIT_MARGIN := 16.0
+const MIN_LIST_H := 120.0
+
+
+## Size the panel to its content and centre it, but never taller than the
+## window: the recipe list gives up height and scrolls instead, so the grid
+## and the title stay on screen.
+func _fit() -> void:
+	var vp := get_viewport_rect().size
+	var list_h := _recipes.get_combined_minimum_size().y
+	_recipe_scroll.custom_minimum_size.y = list_h
+	var excess := get_combined_minimum_size().y - (vp.y - 2.0 * FIT_MARGIN)
+	if excess > 0.0:
+		_recipe_scroll.custom_minimum_size.y = maxf(MIN_LIST_H, list_h - excess)
+	reset_size()
+	position = ((vp - size) * 0.5).round()
+	position.y = maxf(position.y, FIT_MARGIN) if size.y <= vp.y else 0.0
 
 
 func open() -> void:
@@ -157,6 +182,7 @@ func refresh() -> void:
 		return
 	_title.text = "Workpiece: %s" % ItemDefs.item_name(e["src"]["item"])
 	for c in _recipes.get_children():
+		_recipes.remove_child(c)   # so the list's size is the new rows only
 		c.queue_free()
 	var started := Crafting.started(e)
 	var worn := Durability.fraction(e["src"]) < 0.999

@@ -168,6 +168,17 @@ func _run() -> void:
 	_expect(main.craft_panel.visible and not player.input_enabled, "E on the workpiece opens the craft panel and keeps it open")
 	if main.craft_panel.visible:
 		print("craft info before choosing: ", main.craft_panel._info.text.replace("\n", " | "))
+		# Headless windows are tiny: size it like a 720p screen and fit again.
+		var win_was: Vector2i = main.get_window().size
+		main.get_window().size = Vector2i(1280, 720)
+		await _frames(1)
+		main.craft_panel._fit()
+		var vp_h: float = main.craft_panel.get_viewport_rect().size.y
+		print("craft panel y %.0f..%.0f of %.0f" % [main.craft_panel.position.y, main.craft_panel.position.y + main.craft_panel.size.y, vp_h])
+		_expect(main.craft_panel.position.y >= 0.0 and main.craft_panel.position.y + main.craft_panel.size.y <= vp_h + 0.5,
+			"the craft panel fits the window (the recipe list scrolls instead of pushing the grid off the top)")
+		main.get_window().size = win_was
+		await _frames(1)
 		main.craft_panel._on_choose("basic_digging_stick")
 		await _frames(2)
 		main.authority.request_select(1, 0)   # refined digging stick: can't carve
