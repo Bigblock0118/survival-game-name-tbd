@@ -38,6 +38,7 @@ var _in_flight := {}             # Vector3i -> true
 var _pending: Array = []         # coords waiting for a worker
 var _results: Array = []
 var _mutex := Mutex.new()
+var _tasks: Array[int] = []      # worker tasks not yet waited for (freed with them on exit)
 
 # stats
 var total_tris := 0
@@ -283,11 +284,30 @@ func _dispatch() -> void:
 			continue
 		_in_flight[cc] = true
 		var snap := world.snapshot_for_mesh(cc)
-		WorkerThreadPool.add_task(_work.bind(snap), false, "mesh")
+		_tasks.append(WorkerThreadPool.add_task(_work.bind(snap), false, "mesh"))
 
 
 func _work(snap: Dictionary) -> void:
 	_deliver(snap, ChunkMesher.build(snap))
+
+
+## Release finished worker tasks.
+func _reap_tasks() -> void:
+	var i := 0
+	while i < _tasks.size():
+		if WorkerThreadPool.is_task_completed(_tasks[i]):
+			WorkerThreadPool.wait_for_task_completion(_tasks[i])
+			_tasks.remove_at(i)
+		else:
+			i += 1
+
+
+## Leaving the tree (quitting): wait for meshing still running, which would
+## otherwise deliver into a freed renderer and crash the exit (signal 11).
+func _exit_tree() -> void:
+	for t in _tasks:
+		WorkerThreadPool.wait_for_task_completion(t)
+	_tasks.clear()
 
 
 ## Queue a mesh result for upload (worker thread side).
@@ -302,6 +322,7 @@ func _deliver(snap: Dictionary, res: Dictionary) -> void:
 
 
 func _upload(budget: int) -> void:
+	_reap_tasks()
 	_mutex.lock()
 	var take := _results.slice(0, budget)
 	_results = _results.slice(budget)
