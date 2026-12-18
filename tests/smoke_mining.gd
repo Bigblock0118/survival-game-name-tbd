@@ -167,10 +167,37 @@ static func _cave_in(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void
 	t.check(not Mining.framed(a, Vector3i(rc.x, rc.y, (lo.z + 5 + 8) * 2)), "a frame holds the roof only so far along the tunnel")
 	a.beams[bid]["limit_m"] = 1.0
 	t.check(not Mining.framed(a, rc), "a beam too weak for its span holds nothing")
+	# Taking the frame down checks the roof it held (Block, question 604).
+	a.beams[bid]["limit_m"] = 6.0
+	var rec: Dictionary = a.beams[bid]
 	a.beams.erase(bid)
-	# Soil overhead isn't rock: it doesn't count (question 603 is open).
-	t.check(Mining.span_limit(a, rc, BlockRegistry.id("dirt")) < 0.0, "only natural rock roofs cave in for now")
+	Mining.after_frame_gone(a, rec)
+	t.check(a.work.has(Mining.PENDING), "taking the frame down sets the wide roof it held creaking (Block, question 604)")
 	a.work.erase(Mining.PENDING)
+	# Soil spans about half a metre and falls as loose dirt (Block, question 603).
+	t.check(is_equal_approx(Mining.span_limit(a, rc, BlockRegistry.id("dirt")), 0.5), "natural soil spans about half a metre (Block, question 603)")
+	t.check(Mining.span_limit(a, rc, BlockRegistry.id("cut_sod")) < 0.0 and Mining.span_limit(a, rc, BlockRegistry.id("packed_earth")) < 0.0, "placed sod and packed earth never cave in")
+	_fill(w, lo, hi + Vector3i(0, 1, 0), VoxelDefs.AIR)
+	_fill(w, lo, hi, BlockRegistry.id("dirt"))
+	var y0 := (lo.y + 1) * 2
+	for y in range(y0, y0 + 4):
+		for z in range((lo.z + 2) * 2, (lo.z + 9) * 2 + 2):
+			w.set_micro(x0, y, z, VoxelDefs.AIR)
+	top = Vector3i(x0, y0 + 3, (lo.z + 5) * 2)
+	Mining.after_open(a, top)
+	t.check(not a.work.has(Mining.PENDING), "a half-metre slot in earth stands")
+	for y in range(y0, y0 + 4):
+		for z in range((lo.z + 2) * 2, (lo.z + 9) * 2 + 2):
+			w.set_micro(x0 + 1, y, z, VoxelDefs.AIR)
+	rc = Mining.roof_over(w, top)
+	Mining.after_open(a, top)
+	t.check(a.work.has(Mining.PENDING), "a 1 m tunnel in earth sets the roof trickling (span %.1f m)" % Mining.span_under(w, rc))
+	a.clock.hours += float(Mining.ccfg()["warn_h"]) + 0.01
+	var fell := Mining.collapse(a, rc)
+	a.work.erase(Mining.PENDING)
+	t.check(fell > 0 and VoxelDefs.is_loose(w.get_micro(rc.x, rc.y, rc.z)), "after the warning the earth roof falls in as loose dirt (%d cells)" % fell)
+	a.vitals(1)["health"] = health0
+	a.settle_all()
 	_fill(w, lo, hi + Vector3i(0, 1, 0), VoxelDefs.AIR)
 
 
