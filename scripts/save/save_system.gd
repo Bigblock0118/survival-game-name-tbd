@@ -15,11 +15,29 @@ static func save_game(path: String, world: VoxelWorld, entities: EntityManager,
 	var data := snapshot(world, entities, authority, clock)
 	data["player_view"] = player_view
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path).get_base_dir())
-	var f := FileAccess.open_compressed(path, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+	# Written beside the save and swapped in only once complete, so a crash
+	# or power cut while saving leaves the last good save (or its backup).
+	var tmp := path + ".tmp"
+	var f := FileAccess.open_compressed(tmp, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	if f == null:
 		return {"ok": false, "error": "Could not write %s" % path}
 	f.store_var(data)
+	var err := f.get_error()
 	f.close()
+	if err != OK:
+		DirAccess.remove_absolute(tmp)
+		return {"ok": false, "error": "Could not write %s" % path}
+	var bak := path + ".bak"
+	if FileAccess.file_exists(path):
+		if FileAccess.file_exists(bak):
+			DirAccess.remove_absolute(bak)
+		DirAccess.rename_absolute(path, bak)
+	if DirAccess.rename_absolute(tmp, path) != OK:
+		if FileAccess.file_exists(bak):
+			DirAccess.rename_absolute(bak, path)
+		return {"ok": false, "error": "Could not write %s" % path}
+	if FileAccess.file_exists(bak):
+		DirAccess.remove_absolute(bak)
 	var size := 0
 	var rf := FileAccess.open(path, FileAccess.READ)
 	if rf != null:
@@ -50,6 +68,8 @@ static func snapshot(world: VoxelWorld, entities: EntityManager, authority: Game
 static func load_game(path: String, world: VoxelWorld, entities: EntityManager,
 		authority: GameAuthority, clock: GameClock) -> Dictionary:
 	var t0 := Time.get_ticks_usec()
+	if not FileAccess.file_exists(path) and FileAccess.file_exists(path + ".bak"):
+		path += ".bak"   # a save was cut off between swapping the files
 	if not FileAccess.file_exists(path):
 		return {"ok": false, "error": "No save at %s" % path}
 	var f := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
@@ -83,6 +103,9 @@ static func apply_snapshot(data, world: VoxelWorld, entities: EntityManager,
 			world.min_blocks = lo * VoxelDefs.CHUNK
 			world.size_blocks = hi * VoxelDefs.CHUNK
 			span_changed = true
+	# Game trails are laid again on every chunk column the generator fills
+	# (Trails.restamp), so the save's trails come first.
+	authority.trails = Trails.from_save((data["authority"] as Dictionary).get("trails"))
 	if int(data["seed"]) != world.world_seed or span_changed:
 		world.generate(int(data["seed"]))
 	else:
