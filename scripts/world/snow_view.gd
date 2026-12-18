@@ -26,6 +26,8 @@ var _tex: ImageTexture
 var _origin := Vector2i(1 << 30, 0)   # the shown map's north-west corner
 var _build_origin := Vector2i.ZERO
 var _build_row := -1                  # row being built, -1 when idle
+var _build_col := 0                   # next column of that row
+var _reuse := Rect2i()                # world columns copied from the shown map
 var _build_edit := -1
 var _shown_edit := -1
 var _next: Image
@@ -71,25 +73,39 @@ func update(hours: float, cam: Vector3) -> void:
 	if _build_row < 0 and (want != _origin or world.edit_count != _shown_edit):
 		_build_origin = want
 		_build_row = 0
-		_build_edit = world.edit_count
+		_build_col = 0
 		_next = Image.create(WIN, WIN, false, Image.FORMAT_RF)
+		# Moved on with nothing edited: the part of the shown map that is
+		# still in the window is copied over and only the new strip is found.
+		_reuse = Rect2i()
+		if world.edit_count == _shown_edit and _origin.x < (1 << 29):
+			var keep := Rect2i(_origin, Vector2i(WIN, WIN)).intersection(Rect2i(want, Vector2i(WIN, WIN)))
+			if keep.has_area():
+				_next.blit_rect(_img, Rect2i(keep.position - _origin, keep.size), keep.position - want)
+				_reuse = keep
+		_build_edit = world.edit_count
 	if _build_row >= 0:
 		_build_some()
 
 
 func _build_some() -> void:
 	var t0 := Time.get_ticks_usec()
-	while _build_row < WIN and Time.get_ticks_usec() - t0 < BUDGET_US:
+	while _build_row < WIN:
 		var z := _build_origin.y + _build_row
-		for i in WIN:
-			_next.set_pixel(i, _build_row, Color(cover_height(world, _build_origin.x + i, z), 0, 0))
+		while _build_col < WIN:
+			if (_build_col & 15) == 0 and Time.get_ticks_usec() - t0 >= BUDGET_US:
+				return
+			var x := _build_origin.x + _build_col
+			if not _reuse.has_point(Vector2i(x, z)):
+				_next.set_pixel(_build_col, _build_row, Color(cover_height(world, x, z), 0, 0))
+			_build_col += 1
+		_build_col = 0
 		_build_row += 1
-	if _build_row >= WIN:
-		_build_row = -1
-		_img = _next
-		_tex.update(_img)
-		_set_origin(_build_origin)
-		_shown_edit = _build_edit
+	_build_row = -1
+	_img = _next
+	_tex.update(_img)
+	_set_origin(_build_origin)
+	_shown_edit = _build_edit
 
 
 ## Height (m) of the highest thing that covers column (x, z): the top of a

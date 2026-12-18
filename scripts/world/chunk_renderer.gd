@@ -18,8 +18,18 @@ var water_material: ShaderMaterial
 ## Chunk columns filled from the generator per frame at most (see _dispatch).
 const FILL_BUDGET := 2
 var _flow_seed := -1              # world seed the flow map was built for
-var _flow_cols := -1              # world.columns.size() then (new regions change it)
+var _flow_dirty := false          # the world's flow changed (dams): build again
+var _flow_regions: Array = []     # made regions over the window when built (_flow_region_key)
 var _flow_origin := Vector2i.ZERO # the flow window's north-west corner
+const FLOW_BUDGET_US := 2000      # time a frame spends building the next flow map
+# The flow map being built (_start_flow, _flow_step); phase -1 when none.
+var _fj_phase := -1
+var _fj_i := 0
+var _fj_bytes := PackedByteArray()
+var _fj_tops := PackedInt32Array()
+var _fj_wet := PackedInt32Array()
+var _fj_steps := PackedInt32Array()
+var _fj_white := PackedFloat32Array()
 const WHITE_REACH := 3            # columns white water spreads from a step in the surface
 const FLOW_WIN := 1024            # metres across the flow window (a multiple of 128)
 var view_distance := 160.0
@@ -62,68 +72,152 @@ func _init(w: VoxelWorld) -> void:
 	water_material.shader = load(WATER_SHADER)
 	water_material.set_shader_parameter("flow_max", FLOW_MAX)
 	if world.has_signal("flow_changed"):   # dams (world generation's branch)
-		world.connect("flow_changed", func(_r) -> void: _flow_cols = -1)
+		world.connect("flow_changed", func(_r) -> void: _flow_dirty = true)
 	refresh_flow(Vector3(512.0, 0.0, 512.0))
 
 
 ## Upload the world's current as a flow map for the water shader: a
 ## window of FLOW_WIN metres around `center` (the map no longer has a fixed
 ## size, world generation phase 2). Rebuilt when the focus leaves the middle
-## of the window, when new column data is made (regions built on demand),
-## when the world says its flow changed (`flow_changed`, dams) or when the
-## world is generated from another seed. RG is the current; B is white water
-## (`white_water`): where the surface steps down to a neighbour's, fading
-## over WHITE_REACH columns, or the world's own `spill_at` where it has one.
+## of the window, when a region overlapping the window is made (regions
+## built on demand), when the world says its flow changed (`flow_changed`,
+## dams) or when the world is generated from another seed. RG is the
+## current; B is white water (`white_water`): where the surface steps down
+## to a neighbour's, fading over WHITE_REACH columns, or the world's own
+## `spill_at` where it has one.
+## This builds it all at once (startup, tests); while playing, `_process`
+## builds the next map a little each frame (`_flow_step`, FLOW_BUDGET_US)
+## and the shader keeps the old one until it is done: built in one go it
+## held a frame for about 300 ms.
 func refresh_flow(center := Vector3.ZERO) -> void:
-	var w := FLOW_WIN
-	var d := FLOW_WIN
+	_start_flow(center)
+	_flow_step(-1)
+
+
+## Begin building the flow map around `center`.
+func _start_flow(center: Vector3) -> void:
 	_flow_seed = world.world_seed
-	_flow_cols = world.columns.size()
+	_flow_dirty = false
 	var ox := floori((center.x - FLOW_WIN * 0.5) / 128.0) * 128
 	var oz := floori((center.z - FLOW_WIN * 0.5) / 128.0) * 128
 	_flow_origin = Vector2i(ox, oz)
+	_flow_regions = _flow_region_key(_flow_origin)
+	_fj_phase = -1
 	if not world.has_column_data():
 		return
-	var bytes := PackedByteArray()
-	bytes.resize(w * d * 3)
-	bytes.fill(128)   # still water where no column is loaded
-	var tops := PackedInt32Array()
-	tops.resize(w * d)
-	tops.fill(-1)     # water surface y per column, -1 where dry
-	var wet := PackedInt32Array()
-	for cz in range(oz >> 4, (oz + d) >> 4):
-		for cx in range(ox >> 4, (ox + w) >> 4):
-			var col = world.columns.get(Vector2i(cx, cz))
-			if col == null:
-				continue
-			var fl: PackedVector2Array = col[2]
-			var hs: PackedInt32Array = col[0]
-			var ts: PackedInt32Array = col[4]
-			var x0: int = cx * 16 - ox
-			var z0: int = cz * 16 - oz
-			for lz in 16:
-				for lx in 16:
-					var ci := lx + lz * 16
-					var f := fl[ci]
-					var k := (x0 + lx) + (z0 + lz) * w
-					var i := k * 3
-					bytes[i] = clampi(int(round((0.5 + f.x / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
-					bytes[i + 1] = clampi(int(round((0.5 + f.y / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
-					bytes[i + 2] = 0
-					if ts[ci] > hs[ci]:
-						tops[k] = ts[ci]
-						wet.append(k)
-	var white := white_water(tops, wet, w, d)
-	var spill := world.has_method("spill_at")
-	for k in wet:
-		var b := white[k]
-		if spill:
-			b = maxf(b, float(world.call("spill_at", ox + k % w, oz + k / w)))
-		bytes[k * 3 + 2] = clampi(int(round(b * 255.0)), 0, 255)
-	var img := Image.create_from_data(w, d, false, Image.FORMAT_RGB8, bytes)
-	water_material.set_shader_parameter("flow", ImageTexture.create_from_image(img))
-	water_material.set_shader_parameter("world_size", Vector2(w, d))
-	water_material.set_shader_parameter("flow_origin", Vector2(ox, oz))
+	_fj_bytes = PackedByteArray()
+	_fj_bytes.resize(FLOW_WIN * FLOW_WIN * 3)
+	_fj_bytes.fill(128)   # still water where no column is loaded
+	_fj_tops = PackedInt32Array()
+	_fj_tops.resize(FLOW_WIN * FLOW_WIN)
+	_fj_tops.fill(-1)     # water surface y per column, -1 where dry
+	_fj_wet = PackedInt32Array()
+	_fj_steps = PackedInt32Array()
+	_fj_white = PackedFloat32Array()
+	_fj_white.resize(FLOW_WIN * FLOW_WIN)
+	_fj_i = 0
+	_fj_phase = 0
+
+
+## Work on the flow map being built for about `budget_us` microseconds (all
+## of it with a negative budget): the chunk columns' current and water
+## surface, then the white water's steps and spread, then the spills, then
+## the upload. Returns true when no build is left.
+func _flow_step(budget_us: int) -> bool:
+	var t0 := Time.get_ticks_usec()
+	var n := FLOW_WIN / 16
+	while _fj_phase >= 0:
+		if budget_us >= 0 and Time.get_ticks_usec() - t0 >= budget_us:
+			return false
+		match _fj_phase:
+			0:   # one chunk column
+				if _fj_i >= n * n:
+					_fj_phase = 1
+					_fj_i = 0
+					continue
+				_flow_column(_flow_origin.x, _flow_origin.y, _fj_i % n, _fj_i / n)
+				_fj_i += 1
+			1:   # where the surface steps (lips and feet)
+				var to := mini(_fj_i + 2048, _fj_wet.size())
+				_white_steps(_fj_tops, _fj_wet, FLOW_WIN, FLOW_WIN, _fj_i, to, _fj_steps)
+				_fj_i = to
+				if _fj_i >= _fj_wet.size():
+					_fj_phase = 2
+					_fj_i = 0
+			2:   # white water fading out from them
+				var to := mini(_fj_i + 64, _fj_steps.size())
+				_white_spread(_fj_tops, _fj_steps, FLOW_WIN, FLOW_WIN, _fj_i, to, _fj_white)
+				_fj_i = to
+				if _fj_i >= _fj_steps.size():
+					_fj_phase = 3
+					_fj_i = 0
+			3:   # the world's own spills (dams), into the blue channel
+				var to := mini(_fj_i + 2048, _fj_wet.size())
+				var spill := world.has_method("spill_at")
+				for j in range(_fj_i, to):
+					var k := _fj_wet[j]
+					var b := _fj_white[k]
+					if spill:
+						b = maxf(b, float(world.call("spill_at", _flow_origin.x + k % FLOW_WIN, _flow_origin.y + k / FLOW_WIN)))
+					_fj_bytes[k * 3 + 2] = clampi(int(round(b * 255.0)), 0, 255)
+				_fj_i = to
+				if _fj_i >= _fj_wet.size():
+					_fj_phase = 4
+			4:
+				var img := Image.create_from_data(FLOW_WIN, FLOW_WIN, false, Image.FORMAT_RGB8, _fj_bytes)
+				water_material.set_shader_parameter("flow", ImageTexture.create_from_image(img))
+				water_material.set_shader_parameter("world_size", Vector2(FLOW_WIN, FLOW_WIN))
+				water_material.set_shader_parameter("flow_origin", Vector2(_flow_origin))
+				_fj_phase = -1
+				_fj_bytes = PackedByteArray()
+				_fj_tops = PackedInt32Array()
+				_fj_wet = PackedInt32Array()
+				_fj_steps = PackedInt32Array()
+				_fj_white = PackedFloat32Array()
+	return true
+
+
+## The current and water surface of chunk column (i, j) of the window whose
+## north-west corner is (ox, oz), into the map being built.
+func _flow_column(ox: int, oz: int, i: int, j: int) -> void:
+	var cx := (ox >> 4) + i
+	var cz := (oz >> 4) + j
+	var col = world.columns.get(Vector2i(cx, cz))
+	if col == null:
+		return
+	var w := FLOW_WIN
+	var fl: PackedVector2Array = col[2]
+	var hs: PackedInt32Array = col[0]
+	var ts: PackedInt32Array = col[4]
+	var x0: int = cx * 16 - ox
+	var z0: int = cz * 16 - oz
+	for lz in 16:
+		for lx in 16:
+			var ci := lx + lz * 16
+			var f := fl[ci]
+			var k := (x0 + lx) + (z0 + lz) * w
+			var bi := k * 3
+			_fj_bytes[bi] = clampi(int(round((0.5 + f.x / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
+			_fj_bytes[bi + 1] = clampi(int(round((0.5 + f.y / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
+			_fj_bytes[bi + 2] = 0
+			if ts[ci] > hs[ci]:
+				_fj_tops[k] = ts[ci]
+				_fj_wet.append(k)
+
+
+## Which made regions overlap the flow window at origin o (a new one there
+## means new water to show; one made elsewhere doesn't).
+func _flow_region_key(o: Vector2i) -> Array:
+	var gen = world.get("gen")
+	if gen == null:
+		return [world.columns.size()]
+	var key: Array = []
+	var R := WorldGenerator.REGION
+	for rz in range(floori(float(o.y) / R), floori(float(o.y + FLOW_WIN - 1) / R) + 1):
+		for rx in range(floori(float(o.x) / R), floori(float(o.x + FLOW_WIN - 1) / R) + 1):
+			var r := Vector2i(rx, rz)
+			key.append(gen.region_in_map(r) and gen.is_built(r) and not gen.is_building(r))
+	return key
 
 
 ## White water from 0 to 1 per column of a w x d window, given each column's
@@ -135,7 +229,16 @@ static func white_water(tops: PackedInt32Array, wet: PackedInt32Array, w: int, d
 	var out := PackedFloat32Array()
 	out.resize(w * d)
 	var steps := PackedInt32Array()
-	for k in wet:
+	_white_steps(tops, wet, w, d, 0, wet.size(), steps)
+	_white_spread(tops, steps, w, d, 0, steps.size(), out)
+	return out
+
+
+## The wet columns wet[from..to) whose surface steps against a wet
+## neighbour's, appended to `steps`.
+static func _white_steps(tops: PackedInt32Array, wet: PackedInt32Array, w: int, d: int, from: int, to: int, steps: PackedInt32Array) -> void:
+	for j in range(from, to):
+		var k := wet[j]
 		var t := tops[k]
 		var x := k % w
 		var z := k / w
@@ -144,7 +247,13 @@ static func white_water(tops: PackedInt32Array, wet: PackedInt32Array, w: int, d
 				or (z + 1 < d and tops[k + w] >= 0 and absi(tops[k + w] - t) >= 1) \
 				or (z > 0 and tops[k - w] >= 0 and absi(tops[k - w] - t) >= 1):
 			steps.append(k)
-	for k in steps:
+
+
+## White water fading out over WHITE_REACH columns from steps[from..to),
+## kept at the highest value in `out`.
+static func _white_spread(tops: PackedInt32Array, steps: PackedInt32Array, w: int, d: int, from: int, to: int, out: PackedFloat32Array) -> void:
+	for j in range(from, to):
+		var k := steps[j]
 		var x := k % w
 		var z := k / w
 		for dz in range(-WHITE_REACH, WHITE_REACH + 1):
@@ -159,11 +268,10 @@ static func white_water(tops: PackedInt32Array, wet: PackedInt32Array, w: int, d
 				var v := 1.0 - Vector2(dx, dz).length() / float(WHITE_REACH + 1)
 				if v > out[q]:
 					out[q] = v
-	return out
 
 
 func _flow_stale(p: Vector3) -> bool:
-	if _flow_seed != world.world_seed or _flow_cols != world.columns.size():
+	if _flow_dirty or _flow_seed != world.world_seed or _flow_region_key(_flow_origin) != _flow_regions:
 		return true
 	var c := Vector2(_flow_origin) + Vector2(FLOW_WIN, FLOW_WIN) * 0.5
 	return absf(p.x - c.x) > FLOW_WIN * 0.25 or absf(p.z - c.y) > FLOW_WIN * 0.25
@@ -173,8 +281,12 @@ func _process(_delta: float) -> void:
 	var fp := Vector3(512.0, 0.0, 512.0)   # no focus (tests): the first 1024 m map
 	if focus_node != null and is_instance_valid(focus_node):
 		fp = focus_node.global_position
-	if _flow_stale(fp):
-		refresh_flow(fp)
+	# One flow map is built at a time; a change while it is built starts the
+	# next one after it.
+	if _fj_phase < 0 and _flow_stale(fp):
+		_start_flow(fp)
+	if _fj_phase >= 0:
+		_flow_step(FLOW_BUDGET_US)
 	if focus_node != null and is_instance_valid(focus_node):
 		stream_around(focus_node.global_position)
 	_collect_dirty()
