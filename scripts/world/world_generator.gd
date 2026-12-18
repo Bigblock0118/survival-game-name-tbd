@@ -99,6 +99,7 @@ const TREE_MARGIN := 12
 var _tree_cache := {}
 var _built := {}          # Vector2i region -> true once build_region made it
 var _col_todo: Array[Vector2i] = []   # the chunk columns _column_data(i) makes (build_region)
+var _job: Dictionary = {}   # the region being made (build_region, start_region): r, stage data
 var _stats := {}
 var _ignore_erratics := false   # gen_block leaves erratics out (entity placement)
 var _place_noises := {}  # _noises() kept for _trees_around
@@ -290,6 +291,7 @@ func run(threaded: bool, all_regions := true) -> void:
 	_tree_cache.clear()
 	_clump_cache.clear()
 	_built.clear()
+	_job = {}
 	world.generated_entities = []
 	world.set_meta(Camps.META, [])
 	_reset_network()
@@ -339,12 +341,76 @@ func is_built(r: Vector2i) -> bool:
 ## (placement near its edge looks a little way out), its erratic boulders,
 ## then its generated entities column by column and its camps. Returns the
 ## new entities (also appended to world.generated_entities). Deterministic:
-## a region comes out the same whichever regions were made before it.
+## a region comes out the same whichever regions were made before it, and
+## whether it was made at once here or a little each frame (`start_region`).
 func build_region(r: Vector2i, threaded: bool) -> Array:
+	if _job.has("r"):
+		return []   # finish the region in progress first (VoxelWorld does)
 	if _built.has(r) or not region_in_map(r):
 		return []
+	_begin(r)
+	if threaded and _col_todo.size() > 1:
+		var gid := WorkerThreadPool.add_group_task(_column_data, _col_todo.size(), WorkerThreads.count(), true, "worldgen")
+		WorkerThreadPool.wait_for_group_task_completion(gid)
+	else:
+		for i in _col_todo.size():
+			_column_data(i)
+	_columns_done()
+	_place_some(-1)
+	return _finish_job()
+
+
+## Start making region r in the background (faster region building, asked
+## for by Block): its column data is worked out on worker threads while the
+## game runs, then `step_job` places its entities a few columns a frame.
+## One region at a time; false when one is already being made, r is made or
+## outside the map.
+func start_region(r: Vector2i) -> bool:
+	if _job.has("r") or _built.has(r) or not region_in_map(r):
+		return false
+	_begin(r)
+	if _col_todo.size() > 0:
+		_job["gid"] = WorkerThreadPool.add_group_task(_column_data, _col_todo.size(), WorkerThreads.count(), true, "worldgen")
+	else:
+		_columns_done()
+	return true
+
+
+## The region being made in the background, or null.
+func job_region() -> Variant:
+	return _job.get("r")
+
+
+## True while region r is being made in the background.
+func is_building(r: Vector2i) -> bool:
+	return _job.has("r") and _job["r"] == r
+
+
+## Work on the region in progress for about `budget_ms` of this frame.
+## Returns its entities once it is finished (as build_region does), else
+## null. `budget_ms` < 0 finishes it now, waiting for its workers.
+func step_job(budget_ms: float) -> Variant:
+	if not _job.has("r"):
+		return null
+	if _job.has("gid"):
+		var gid: int = _job["gid"]
+		if budget_ms >= 0.0 and not WorkerThreadPool.is_group_task_completed(gid):
+			return null
+		WorkerThreadPool.wait_for_group_task_completion(gid)
+		_job.erase("gid")
+		_columns_done()
+		if budget_ms >= 0.0:
+			return null   # assembling took this frame's share
+	if not _place_some(budget_ms):
+		return null
+	return _finish_job()
+
+
+## Lay out the network around r and list the chunk columns to work out
+## (main thread). The column workers read only what this made.
+func _begin(r: Vector2i) -> void:
 	_built[r] = true
-	var t0 := Time.get_ticks_usec()
+	_job = {"r": r, "t0": Time.get_ticks_usec(), "k": 0, "by_col": {}, "order": [], "trees": []}
 	var per := REGION / VoxelDefs.CHUNK
 	var c0 := r * per
 	# The water network and outcrops of every region whose columns are made
@@ -360,43 +426,66 @@ func build_region(r: Vector2i, threaded: bool) -> Array:
 	_columns.clear()
 	for i in _col_todo.size():
 		_columns.append({})
-	if threaded and _col_todo.size() > 1:
-		var gid := WorkerThreadPool.add_group_task(_column_data, _col_todo.size(), WorkerThreads.count(), true, "worldgen")
-		WorkerThreadPool.wait_for_group_task_completion(gid)
-	else:
-		for i in _col_todo.size():
-			_column_data(i)
-	_assemble(range(_col_todo.size()))
-	var t1 := Time.get_ticks_usec()
-	_place_erratics(r)
-	# Generated entities are placed chunk column by chunk column: each
-	# column's from the seed and the column data around it alone, with ids
-	# from the column (GeneratedEntities.id_for). Erratics are left out while
-	# placing (they belong to their own region, which may not be made yet)
-	# and anything that would stand in one is dropped afterwards.
-	var n := _place_noises
-	var by_col := {}
-	var order: Array[Vector2i] = []
-	var trees: Array = []
-	_ignore_erratics = true
+	var order: Array = _job["order"]
 	for cz in range(c0.y, c0.y + per):
 		for cx in range(c0.x, c0.x + per):
-			var cc := Vector2i(cx, cz)
-			if not world.in_map_column(cx, cz):
-				continue
-			var list: Array = []
-			for e in entities_for_column(cc, n):
-				if not _in_erratic(e["pos"]):
-					list.append(e)
-			by_col[cc] = list
-			order.append(cc)
-			for e in list:
-				if e["type"] == "tree":
-					trees.append(e)
+			if world.in_map_column(cx, cz):
+				order.append(Vector2i(cx, cz))
+
+
+## The column data is in: hand it to the world and place the boulders.
+func _columns_done() -> void:
+	_assemble(range(_col_todo.size()))
+	_col_todo.clear()
+	_columns.clear()
+	var t1 := Time.get_ticks_usec()
+	_stats["terrain_ms"] = float(_stats.get("terrain_ms", 0.0)) + (t1 - int(_job["t0"])) / 1000.0
+	_job["t1"] = t1
+	_place_erratics(_job["r"])
+
+
+## Place the generated entities of the next chunk columns, for about
+## `budget_ms` (all of them when < 0). True when every column is done.
+## Each column's from the seed and the column data around it alone, with ids
+## from the column (GeneratedEntities.id_for). Erratics are left out while
+## placing (they belong to their own region, which may not be made yet) and
+## anything that would stand in one is dropped afterwards.
+func _place_some(budget_ms: float) -> bool:
+	var order: Array = _job["order"]
+	var by_col: Dictionary = _job["by_col"]
+	var trees: Array = _job["trees"]
+	var k: int = _job["k"]
+	var t0 := Time.get_ticks_usec()
+	var n := _place_noises
+	_ignore_erratics = true
+	while k < order.size():
+		var cc: Vector2i = order[k]
+		var list: Array = []
+		for e in entities_for_column(cc, n):
+			if not _in_erratic(e["pos"]):
+				list.append(e)
+		by_col[cc] = list
+		for e in list:
+			if e["type"] == "tree":
+				trees.append(e)
+		k += 1
+		if budget_ms >= 0.0 and (Time.get_ticks_usec() - t0) / 1000.0 >= budget_ms:
+			break
 	_ignore_erratics = false
+	_job["k"] = k
+	_job["feat_us"] = int(_job.get("feat_us", 0)) + (Time.get_ticks_usec() - t0)
+	return k >= order.size()
+
+
+## Camps, ids and the region's entity list, last.
+func _finish_job() -> Array:
+	var r: Vector2i = _job["r"]
+	var order: Array = _job["order"]
+	var by_col: Dictionary = _job["by_col"]
+	var t2 := Time.get_ticks_usec()
 	# Abandoned camps (Block's progression aids): found per region, each
 	# camp's entities going to its column, last.
-	for e in Camps.place_region(self, r, trees):
+	for e in Camps.place_region(self, r, _job["trees"]):
 		var p: Vector3 = e["pos"]
 		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
 		if by_col.has(cc):
@@ -408,9 +497,8 @@ func build_region(r: Vector2i, threaded: bool) -> Array:
 			(list[k] as Dictionary)["id"] = GeneratedEntities.id_for(cc, k)
 		out.append_array(list)
 	world.generated_entities.append_array(out)
-	var t2 := Time.get_ticks_usec()
-	_stats["terrain_ms"] = float(_stats.get("terrain_ms", 0.0)) + (t1 - t0) / 1000.0
-	_stats["features_ms"] = float(_stats.get("features_ms", 0.0)) + (t2 - t1) / 1000.0
+	_stats["features_ms"] = float(_stats.get("features_ms", 0.0)) + (int(_job.get("feat_us", 0)) + Time.get_ticks_usec() - t2) / 1000.0
+	_job = {}
 	return out
 
 

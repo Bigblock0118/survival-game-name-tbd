@@ -989,10 +989,37 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			wood = _hive_mesh(e, root, mi, mat)
 		"light":
 			_light_mesh(e, root)
+		"blood":
+			_blood_mesh(e, mi, mat)
 	mi.material_override = wood if wood != null else mat
 	root.add_child(mi)
 	add_child(root)
 	_nodes[e["id"]] = root
+
+
+## A blood drop from a wounded animal (Wounds): a few dark red splashes
+## flat on the ground, bigger where it bled more, turned by its id.
+func _blood_mesh(e: Dictionary, mi: MeshInstance3D, mat: StandardMaterial3D) -> void:
+	var amount := float(e.get("amount", 0.5))
+	var id := int(e.get("id", 0))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	for k in 3 + int(amount * 3.0):
+		var ang := WorldGenerator.hash3(id, k, 0, 8811) * TAU
+		var off := WorldGenerator.hash3(id, k, 1, 8811) * 0.18 * (0.5 + amount)
+		var r := 0.025 + WorldGenerator.hash3(id, k, 2, 8811) * 0.05 * (0.5 + amount)
+		var c := Vector3(cos(ang) * off, 0.02, sin(ang) * off)
+		for j in 6:   # a small hexagon fan per splash
+			var a0 := TAU * j / 6.0
+			var a1 := TAU * (j + 1) / 6.0
+			st.add_vertex(c)
+			st.add_vertex(c + Vector3(cos(a1), 0, sin(a1)) * r)
+			st.add_vertex(c + Vector3(cos(a0), 0, sin(a0)) * r)
+	mi.mesh = st.commit()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mat.albedo_color = Color(0.32, 0.03, 0.03)
+	mat.roughness = 0.45
 
 
 ## World clues on a stump or log (Block's progression aid 5): marks drawn
