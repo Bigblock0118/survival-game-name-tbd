@@ -553,7 +553,7 @@ static func _validate_guide(db: Dictionary, errors: Array[String]) -> void:
 					ok = entries.has(id)
 				"auto":
 					ok = GUIDE_AUTOS.has(id)
-				"c", "dc", "m":
+				"c", "dc", "m", "cm":
 					ok = id.is_valid_int()
 				"img":
 					ok = ResourceLoader.exists(GuideBook.image_path(id))
