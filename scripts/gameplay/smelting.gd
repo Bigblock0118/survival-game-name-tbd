@@ -107,6 +107,15 @@ static func set_in(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Str
 	return {"ok": true, "action": "set_crucible", "id": id}
 
 
+## The quality a charge piece brings to the copper. Ore and nuggets are raw
+## material with no quality of their own (Quality.NONE), which counts as 50,
+## the middle, not as -1: before this, copper smelted from them came out at
+## quality 0 and every casting at under half its mould's quality.
+static func charge_q(st: Dictionary) -> float:
+	var q := float(st.get("q", Quality.NONE))
+	return q if q >= 0.0 else 50.0
+
+
 static func add_charge(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
 	var c := cfg()
 	var inv := a.inventory(pid)
@@ -120,7 +129,7 @@ static func add_charge(a: GameAuthority, pid: int, id: int, e: Dictionary, addr:
 		return a._fail(pid, "The crucible is full: it holds %s of copper." % Units.mass(holds_kg(cr)))
 	Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
-	(cr["charge"] as Array).append({"item": item, "cu": cu, "q": float(st.get("q", 50.0)), "h": 0.0})
+	(cr["charge"] as Array).append({"item": item, "cu": cu, "q": charge_q(st), "h": 0.0})
 	a.entities.changed(id)
 	var n := floori((charge_kg(cr) + 0.0001) / lot_kg())
 	a.feedback.emit(pid, "Into the crucible: %s. Enough for %d cast%s of %s, and %d%% of the next (%s of copper at most)." % [

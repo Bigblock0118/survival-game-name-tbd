@@ -8,6 +8,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 - **M9** (moved from the status table in `ROADMAP.md`, 2026-12-18): Bellows, furnaces, crucible smelting and casting (listed in the M8 section, marked (M9)).
   First draft built on branch `claude/project-thread-al5pth` (asked for by Block, 2026-12-18): cold-hammered native copper, crucible smelting in a charcoal fire, bellows, stone and clay moulds, casting, and the first cast copper tools (flat axe, chisel, knife, hoe).
   Next: the copper pick, adze and copper-jawed tongs (Block's tool order, step 3), then a simple furnace; open questions 654 to 659.
+  End-to-end check of the copper path (asked for by Block, 2026-12-18; branch `claude/project-thread-eqc44i`): the path from ore to a hafted copper axe runs through the real game as smoke step `smoke_copper_path`; fixed smelted copper coming out at quality 0 and the fireclay guide page; open questions 680 to 682 (grog only from cracked pots, charcoal and ore per tool, hints past the shelter).
 
 ## Plan
 

@@ -161,7 +161,7 @@
 						"[b]1. Knead fireclay.[/b] Carry 2 {item:clay} and 1 {item:grog}, lay one clay with Shift+right-click on a surface and choose {recipe:fireclay}. Fold the grog in, then knead the second lump through it by hand. You get 2 lumps of {item:fireclay}. Grind {item:potsherd|potsherds} from cracked pots in a {item:mortar_stone|mortar} for the grog.",
 						"[b]2. Coil a crucible.[/b] Lay a lump of fireclay and choose {recipe:unfired_crucible}: a small cup with thick walls, a heavy floor and a lip to pour from, coiled like any pot (see {entry:pottery|pottery}). The grog is already in the fireclay, so no other temper is kneaded in and the crucible cracks less in the firing.",
 						"[b]3. Dry it and fire it.[/b] Like any greenware: keep it out of the rain, let it dry pale, then pit-fire it. Seasoned wood or {item:charcoal} fires it hard. Soaked before firing, it slumps back into fireclay.",
-						"A fired {item:crucible} waits for copper smelting: melting copper in it needs a furnace and bellows, which come later."
+						"A fired {item:crucible} is ready for copper: set it deep in a fire of {item:charcoal} and charge it with ore or native copper (see {entry:smelting|smelting and casting}). Charcoal alone melts copper; bellows only make it quicker."
 					]
 				},
 				{
