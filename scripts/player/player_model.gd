@@ -63,7 +63,7 @@ const MODELS := {
 	"belt": ["belt", "cord_belt", "leather_belt"],
 	"shirt": ["rough_fibre_tunic", "leather_tunic"],
 	"pants": ["rough_fibre_leggings", "leather_leggings"],
-	"jacket": ["fur_cloak"],
+	"jacket": ["fur_cloak", "grass_rain_cape", "bark_rain_cape"],
 	"shoes": ["rough_fibre_wraps", "foot_wraps", "moccasins"],
 	"gloves": ["fur_mitts"],
 	"hat": ["fur_hat"],
@@ -123,6 +123,8 @@ static func build(worn: Dictionary, mat: Callable = Callable(), body := "male") 
 			"jacket":
 				if id == "fur_cloak":
 					_fur_cloak(torso, mat, fur_look(str(mats.get(slot, "")), FUR_WOLF))
+				elif id == "grass_rain_cape" or id == "bark_rain_cape":
+					_rain_cape(torso, mat, id == "bark_rain_cape")
 			"shoes":
 				if id == "foot_wraps":
 					_fur_foot_wraps(hips, mat, fur_look(str(mats.get(slot, "")), FUR_HARE))
@@ -432,6 +434,27 @@ static func _fur_cloak(torso: Node3D, mat: Callable, look: Array = FUR_WOLF) -> 
 	_box(cloak, Vector3(0, 0.45, 0.13), Vector3(0.12, 0.016, 0.012), thong)
 	_box(cloak, Vector3(0, 0.45, 0.136), Vector3(0.03, 0.03, 0.02), thong)
 	_box(cloak, Vector3(0.008, 0.4, 0.136), Vector3(0.01, 0.09, 0.01), thong)
+
+
+## Rain cape (Block, question 204): a cape from the shoulders to the knees,
+## wider at the hem, in tiers that overlap like thatch: twined grass, or birch
+## bark sheets stitched with root. Tied at the neck.
+static func _rain_cape(torso: Node3D, mat: Callable, bark: bool) -> void:
+	var look: Array = BIRCH if bark else GRASS
+	var m: Material = mat.call(look)
+	var cape := _pivot(torso, "cloak", Vector3.ZERO)
+	# Three tiers, each a little wider and further out than the one above.
+	for i in 3:
+		var y := 0.34 - float(i) * 0.33
+		var w := 0.5 + float(i) * 0.06
+		var d := 0.05 + float(i) * 0.015
+		_box(cape, Vector3(0, y, -0.15 - float(i) * 0.012), Vector3(w, 0.36, d), m)          # back
+		for sx: float in [-1.0, 1.0]:
+			_box(cape, Vector3(sx * (w * 0.5 - 0.02), y, -0.03), Vector3(0.05, 0.36, 0.24 + float(i) * 0.02), m)   # sides
+			_box(cape, Vector3(sx * (w * 0.5 - 0.06), y, 0.1 + float(i) * 0.012), Vector3(0.1, 0.36, d), m)       # front edges
+	_box(cape, Vector3(0, 0.49, -0.02), Vector3(0.52, 0.1, 0.3), m)   # over the shoulders
+	var tie: Material = mat.call(HIDE_DARK)
+	_box(cape, Vector3(0, 0.45, 0.13), Vector3(0.12, 0.016, 0.012), tie)
 
 
 ## Foot wraps: bulky hare-fur bundles round each foot and ankle, laced.
