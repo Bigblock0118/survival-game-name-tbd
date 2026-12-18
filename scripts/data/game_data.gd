@@ -1487,7 +1487,7 @@ const CLIMATE_KEYS := {
 	"regions": ["bands"],
 	"wind": ["calm_ms", "max_ms", "curve", "prevailing_from_deg", "veer_deg", "veer_period_h", "gust_period_h", "gust_share", "storm_gust",
 		"ref_height_m", "roughness_m", "height_mult_max", "air_density", "windmill", "drift_rad_per_ms", "dry_per_ms", "dry_max_add",
-		"fire_per_ms", "fire_max_add", "walk", "names"],
+		"fire_per_ms", "fire_max_add", "walk", "names", "local"],
 	"storms": ["min_precip", "min_air_c", "strike_chance", "near_m", "far_m"],
 	"debug_weather": ["order", "presets"],
 	"winter": ["snow_cm_per_h", "melt_cm_per_deg_h", "rain_melt_cm_per_h", "max_cm", "show_cm", "walk_cut_per_cm", "walk_cut_max", "water_cool_per_h", "water_start_c", "freeze_k", "thaw_cm_per_deg_h", "open_mps", "walk_cm", "frozen_ground_cm", "trap_wear_per_frozen_h", "trap_wear_max"],
@@ -1535,6 +1535,9 @@ static func _validate_climate(db: Dictionary, errors: Array[String]) -> void:
 	for k in ["from_ms", "per_ms", "max_change"]:
 		if not (wc["walk"] as Dictionary).has(k):
 			errors.append("climate.json wind walk: missing '%s'" % k)
+	for k in ["ring_m", "rise_per_m", "max_rise", "sink_per_m", "max_sink", "lee_per_m", "max_lee", "funnel_per_m", "max_funnel", "min_mult", "max_mult", "woods_mult"]:
+		if not (wc["local"] as Dictionary).has(k):
+			errors.append("climate.json wind local: missing '%s'" % k)
 	var last_n := -INF
 	for n in wc["names"]:
 		if not (n is Array and (n as Array).size() == 2) or float(n[0]) <= last_n:

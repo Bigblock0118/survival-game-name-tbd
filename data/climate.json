@@ -71,6 +71,8 @@
 		"ref_height_m": 10.0,
 		"roughness_m": {"open": 0.03, "forest": 0.8, "water": 0.0005},
 		"height_mult_max": 1.6,
+		"_about_local": "Local wind (Block, question 354, first draft; Wind.local_mult): the generated ground ring_m out in 8 directions against the ground here. Standing above it (relief, metres) speeds the wind by rise_per_m per metre (up to max_rise); below it slows it by sink_per_m (up to max_sink); higher ground upwind (the lee) slows it by lee_per_m (up to max_lee); a valley whose sides stand higher than the ground along the wind funnels it by funnel_per_m (up to max_funnel). The result is held between min_mult and max_mult, then woods (forest and conifer biomes, away from water) multiply it by woods_mult near the ground; Wind.sample leaves woods to its forest roughness instead.",
+		"local": {"ring_m": 40.0, "rise_per_m": 0.03, "max_rise": 0.5, "sink_per_m": 0.03, "max_sink": 0.45, "lee_per_m": 0.03, "max_lee": 0.35, "funnel_per_m": 0.025, "max_funnel": 0.3, "min_mult": 0.35, "max_mult": 1.6, "woods_mult": 0.6},
 		"air_density": 1.225,
 		"windmill": {"cut_in_ms": 3.0, "rated_ms": 11.0, "furl_ms": 20.0, "power_coef": 0.25},
 		"drift_rad_per_ms": {"shoot": 0.0025, "throw": 0.006},

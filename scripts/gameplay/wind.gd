@@ -9,7 +9,10 @@ extends RefCounted
 ## 0-1 "wind" (stronger in rain and storms); this adds a direction that veers
 ## slowly about a prevailing wind, short gusts, and how speed grows with
 ## height above the ground and drops over rough ground (forest), which is
-## what a windmill's sails will read.
+## what a windmill's sails will read. Local wind (Block, question 354): hills
+## and ridges catch more, hollows, valleys and the lee of high ground less,
+## valleys along the wind funnel it and woods shelter it (local_mult, from
+## the ground round a place in Weather.place).
 ##
 ## Directions: `from_deg` is where the wind blows FROM, compass degrees
 ## (0 north, 90 east; north is -z, east +x). `dir` is the way it blows TO, a
@@ -46,8 +49,103 @@ static func at(hours: float, where: Dictionary = {}) -> Dictionary:
 	var g := Weather.noise(hours, float(c["gust_period_h"]), L_GUST)
 	var gust := clampf((g - 0.45) / 0.55, 0.0, 1.0)
 	gust = gust * gust * (float(c["gust_share"]) + float(c["storm_gust"]) * float(w["precip"]))
-	return {"from_deg": from, "dir": _to_dir(from), "mean_ms": mean, "gust": gust,
-		"speed_ms": mean * (1.0 + gust), "strength": strength}
+	var dir := _to_dir(from)
+	var lm := local_mult(where, dir)
+	mean *= lm
+	return {"from_deg": from, "dir": dir, "mean_ms": mean, "gust": gust,
+		"speed_ms": mean * (1.0 + gust), "strength": strength, "local_mult": lm}
+
+
+# --- local wind (Block, question 354) -----------------------------------------------
+
+## Cached biome noises for `woods` (WorldGenerator builds a dozen noises per
+## biome_at call, too slow for every place). Recomputed if the seed changes
+## or the static is re-initialised, so it is only a cache.
+static var _biome_seed := -1
+static var _biome_noises: Dictionary = {}
+
+
+## The biome layer at a column through cached noises (WorldGenerator.biome_at).
+static func biome_at(world, x: float, z: float) -> String:
+	if world == null:
+		return "open_plains"
+	var sd: int = world.world_seed
+	if sd != _biome_seed or _biome_noises.is_empty():
+		_biome_noises = WorldGenerator.new(world, sd)._noises()
+		_biome_seed = sd
+	if WorldGenerator.hill_mask(x, z, _biome_noises["hills"]) > 0.5:
+		return "conifer_hills"
+	if WorldGenerator.plains_mask(x, z, _biome_noises["plains"]) > 0.5:
+		return "open_plains"
+	return "lowland_forest"
+
+
+## The ground round a place that turns the wind there, for Weather.place:
+## {"ring": PackedFloat32Array of the generated ground height at RING
+## directions `local.ring_m` out, less the height here (positive: higher
+## ground), "woods": true in the forest and conifer biomes away from
+## water}. Empty where the ground isn't loaded.
+const RING := 8
+static func terrain(world, pos: Vector3) -> Dictionary:
+	if world == null:
+		return {}
+	var x := floori(pos.x)
+	var z := floori(pos.z)
+	var h0: int = world.gen_height(x, z)
+	if h0 < 0:
+		return {}
+	var r := float((cfg()["local"] as Dictionary)["ring_m"])
+	var ring := PackedFloat32Array()
+	ring.resize(RING)
+	for k in RING:
+		var a := TAU * float(k) / float(RING)
+		var h: int = world.gen_height(floori(pos.x + cos(a) * r), floori(pos.z + sin(a) * r))
+		ring[k] = float(h - h0) if h >= 0 else 0.0
+	var woods: bool = world.wdist(x, z) > 0.5 and biome_at(world, pos.x, pos.z) != "open_plains"
+	return {"ring": ring, "woods": woods}
+
+
+## The ring's height difference in world direction `d` (x, z), between samples.
+static func _ring_at(ring: PackedFloat32Array, d: Vector2) -> float:
+	var f := fposmod(atan2(d.y, d.x), TAU) / TAU * float(RING)
+	var i := floori(f) % RING
+	var t := f - floorf(f)
+	return lerpf(ring[i], ring[(i + 1) % RING], t)
+
+
+## How the ground at a place changes the wind blowing toward `dir` (1 on open
+## level ground or with no place; numbers in data/climate.json "wind"
+## "local"): a spot standing above the ground round it (a hilltop, ridge)
+## catches more, a hollow or valley floor less, the lee of higher ground
+## upwind less again, a valley running with the wind funnels it (its sides
+## higher than the ground along it), and woods shelter the ground under them.
+## Wind.sample leaves woods to its forest roughness instead.
+static func local_mult(where: Dictionary, dir: Vector2) -> float:
+	if not where.has("ring"):
+		return 1.0
+	var c: Dictionary = cfg()["local"]
+	var ring: PackedFloat32Array = where["ring"]
+	var sum := 0.0
+	for v in ring:
+		sum += v
+	var relief := -sum / float(ring.size())   # positive: standing above the ground round
+	var m := 1.0
+	if relief > 0.0:
+		m += minf(relief * float(c["rise_per_m"]), float(c["max_rise"]))
+	else:
+		m -= minf(-relief * float(c["sink_per_m"]), float(c["max_sink"]))
+	var upwind := _ring_at(ring, -dir)
+	if upwind > 0.0:
+		m -= minf(upwind * float(c["lee_per_m"]), float(c["max_lee"]))
+	var side := Vector2(-dir.y, dir.x)
+	var sides := (_ring_at(ring, side) + _ring_at(ring, -side)) * 0.5
+	var along := (_ring_at(ring, dir) + upwind) * 0.5
+	if sides > along:
+		m += minf((sides - along) * float(c["funnel_per_m"]), float(c["max_funnel"]))
+	m = clampf(m, float(c["min_mult"]), float(c["max_mult"]))
+	if bool(where.get("woods", false)):
+		m *= float(c["woods_mult"])
+	return m
 
 
 ## Unit vector (world x, z) the wind blows toward, for wind from `from_deg`.
@@ -97,7 +195,9 @@ static func power_w(speed_ms: float, area_m2: float) -> float:
 ## "forest" in the forest and conifer biomes, else "open"), "height_m"
 ## (above the generated ground there) and "speed_ms" scaled to that height.
 static func sample(world, pos: Vector3, hours: float) -> Dictionary:
-	var w := at(hours, Weather.place(world, pos))
+	var where := Weather.place(world, pos)
+	where.erase("woods")   # the forest roughness below stands for the trees here
+	var w := at(hours, where)
 	var kind := ground_kind(world, pos)
 	var x := floori(pos.x)
 	var z := floori(pos.z)
@@ -120,8 +220,7 @@ static func ground_kind(world, pos: Vector3) -> String:
 	var z := floori(pos.z)
 	if world.wdist(x, z) <= 0.5:
 		return "water"
-	var b := WorldGenerator.new(world, world.world_seed).biome_at(pos.x, pos.z)
-	return "open" if b == "open_plains" else "forest"
+	return "open" if biome_at(world, pos.x, pos.z) == "open_plains" else "forest"
 
 
 ## Power (watts) sails of `area_m2` swept area at `pos` take from the wind at

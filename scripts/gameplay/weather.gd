@@ -67,7 +67,9 @@ static func place(world, pos: Vector3) -> Dictionary:
 		var s: Vector3i = world.soil_at(floori(pos.x), floori(pos.z))
 		if s.z > 0:
 			hill = float(s.z) / 255.0
-	return {"x": pos.x, "z": pos.z, "hill": hill, "lat": Climate.latitude_at(world, pos)}
+	var out := {"x": pos.x, "z": pos.z, "hill": hill, "lat": Climate.latitude_at(world, pos)}
+	out.merge(Wind.terrain(world, pos))   # the ground that turns the wind here (question 354)
+	return out
 
 
 ## A place on the latitude's line through the start (x 0, no hills): the
@@ -309,7 +311,9 @@ static func wet_per_hour(w: Dictionary, shed: float) -> float:
 static func wind_chill_for(a: GameAuthority, pid: int) -> float:
 	if a.clock == null or Climate.is_fixed():
 		return 0.0
-	var wind := float(at(a.clock.hours, place(a.world, a.players[pid]["pos"]))["wind"])
+	var where := place(a.world, a.players[pid]["pos"])
+	var wind := float(at(a.clock.hours, where)["wind"])
+	wind *= float(Wind.at(a.clock.hours, where).get("local_mult", 1.0))   # hills, hollows, woods (question 354)
 	if wind <= 0.0:
 		return 0.0
 	var st := Shelters.evaluate(a.world, a.players[pid]["pos"])

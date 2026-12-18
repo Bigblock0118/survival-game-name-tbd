@@ -112,6 +112,57 @@ static func run(t, site: Vector3i) -> void:
 	var rep := Weather.report(h0, float(here["lat"]), here)
 	t.check(rep["precip"] == Weather.at(h0, here)["precip"] and rep.has("name"), "the weather report at a place uses its local weather")
 
+	# --- local wind (Block, question 354) -----------------------------------------------
+	var wd := Vector2(1.0, 0.0)   # blowing toward +x (east)
+	var level := {"ring": _ring(func(_d: Vector2) -> float: return 0.0)}
+	var top := {"ring": _ring(func(_d: Vector2) -> float: return -12.0)}
+	var hollow := {"ring": _ring(func(_d: Vector2) -> float: return 12.0)}
+	var lee := {"ring": _ring(func(d: Vector2) -> float: return 10.0 if d.x < -0.5 else 0.0)}
+	var with_valley := {"ring": _ring(func(d: Vector2) -> float: return 10.0 * absf(d.y))}
+	var across_valley := {"ring": _ring(func(d: Vector2) -> float: return 10.0 * absf(d.x))}
+	var m_level := Wind.local_mult(level, wd)
+	t.check(is_equal_approx(m_level, 1.0) and Wind.local_mult({}, wd) == 1.0 and Wind.local_mult(origin, wd) == 1.0,
+		"level open ground, or no ground known, leaves the wind as it is")
+	t.check(Wind.local_mult(top, wd) > 1.2, "a hilltop or ridge catches more wind (%.2fx)" % Wind.local_mult(top, wd))
+	t.check(Wind.local_mult(hollow, wd) < 0.8, "a hollow is sheltered (%.2fx)" % Wind.local_mult(hollow, wd))
+	t.check(Wind.local_mult(lee, wd) < 0.9 and Wind.local_mult(lee, -wd) > Wind.local_mult(lee, wd) + 0.2,
+		"the lee of higher ground upwind is sheltered (%.2fx), not its windward side (%.2fx)" % [Wind.local_mult(lee, wd), Wind.local_mult(lee, -wd)])
+	t.check(Wind.local_mult(with_valley, wd) > Wind.local_mult(across_valley, wd) + 0.2,
+		"a valley running with the wind funnels it (%.2fx) more than one across it (%.2fx)" % [Wind.local_mult(with_valley, wd), Wind.local_mult(across_valley, wd)])
+	var wooded := level.duplicate()
+	wooded["woods"] = true
+	t.check(Wind.local_mult(wooded, wd) < 0.75, "woods shelter the ground under them (%.2fx)" % Wind.local_mult(wooded, wd))
+	var lc: Dictionary = Wind.cfg()["local"]
+	var lo := 9.0
+	var hi := 0.0
+	for p in [top, hollow, lee, with_valley, across_valley]:
+		lo = minf(lo, Wind.local_mult(p, wd))
+		hi = maxf(hi, Wind.local_mult(p, wd))
+	t.check(lo >= float(lc["min_mult"]) - 0.001 and hi <= float(lc["max_mult"]) + 0.001, "local wind stays within its limits")
+	var on_top := origin.duplicate()
+	on_top.merge(top)
+	var wa := Wind.at(h0, origin)
+	var wb := Wind.at(h0, on_top)
+	t.check(float(wb["mean_ms"]) > float(wa["mean_ms"]) and is_equal_approx(float(wb["mean_ms"]) / float(wa["mean_ms"]), float(wb["local_mult"]))
+		and wb["from_deg"] == wa["from_deg"], "Wind.at scales the speed by the ground there and keeps its direction")
+	t.check((here["ring"] as PackedFloat32Array).size() == Wind.RING and here.has("woods") and not far.has("ring"),
+		"a real place reads the generated ground round it (woods: %s)" % str(here["woods"]))
+	var woods_place := here.duplicate()
+	woods_place["woods"] = true
+	t.check(float(Wind.sample(w, pos, h0)["mean_ms"]) > 0.0 and Wind.local_mult(woods_place, wd) < Wind.local_mult(here.merged({"woods": false}, true), wd),
+		"a windmill's sample leaves woods to the forest roughness")
+	var found_top := false
+	var found_low := false
+	for dx in range(-1024, 1025, 48):
+		for dz in range(-1024, 1025, 48):
+			var pl2 := Weather.place(w, Vector3(pos.x + dx, 60.0, pos.z + dz))
+			if not pl2.has("ring"):
+				continue
+			var lm2 := Wind.local_mult(pl2.merged({"woods": false}, true), wd)
+			found_top = found_top or lm2 > 1.15
+			found_low = found_low or lm2 < 0.85
+	t.check(found_top and found_low, "the generated land has windier high spots and sheltered low ones")
+
 	# --- held weather and the fixed climate are the same everywhere ---------------------
 	Climate.set_weather_override("rain")
 	t.check(Weather.at(h0, origin) == Weather.at(h0, east) and Weather.at(h0, east) == Weather.at(h0, {"x": 0.0, "z": 0.0, "hill": 1.0, "lat": 20.0}),
@@ -120,3 +171,13 @@ static func run(t, site: Vector3i) -> void:
 	Climate.set_fixed(true)
 	t.check(float(Weather.at(h0, {"x": 0.0, "z": 0.0, "hill": 1.0, "lat": 12.0})["precip"]) == 0.0
 		and Weather.precip(h0, east) == 0.0, "a fixed climate (tests) has no weather anywhere")
+
+
+## A ring of ground heights (Wind.terrain's shape) from a function of direction.
+static func _ring(f: Callable) -> PackedFloat32Array:
+	var r := PackedFloat32Array()
+	for k in Wind.RING:
+		var a := TAU * float(k) / float(Wind.RING)
+		r.append(float(f.call(Vector2(cos(a), sin(a)))))
+	return r
+
