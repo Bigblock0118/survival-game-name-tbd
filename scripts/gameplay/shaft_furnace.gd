@@ -72,7 +72,7 @@ static func use(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 		return a._fail(pid, "The shaft is full: it smelts %s of copper at a time." % Units.mass(holds_kg(sh)))
 	Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
-	(sh["charge"] as Array).append({"item": item, "cu": cu, "q": float((st as Dictionary).get("q", 50.0)), "h": 0.0})
+	(sh["charge"] as Array).append({"item": item, "cu": cu, "q": Smelting.charge_q(st), "h": 0.0})
 	a.entities.changed(id)
 	var n := floori((charge_kg(sh) + 0.0001) / Smelting.lot_kg())
 	a.feedback.emit(pid, "Into the shaft with the charcoal: %s. Enough for %d copper cake%s (%s of copper at most). Work the bellows through the tuyere to bring it to smelting heat." % [

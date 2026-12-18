@@ -7,9 +7,14 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 - **M8** (moved from the status table in `ROADMAP.md`, 2026-12-18): Pottery and pit firing (asked for by Block, 2026-12-17): first draft built (PR 160, merged). Panning and the charcoal clamp (asked for by Block, 2026-12-18): first draft on main (PR 167). Mining and crushing (antler pick, stone maul, fire-setting, cave-ins and beam frames, crushing, the plank sluice back; Block's questions 600 to 604): first draft on main (PR 239); soil roofs and frames taken down (questions 603 and 604) on branch `claude/project-thread-rro2xr` (PR 233). Block answered questions 284 to 288 (2026-12-18): M8 keeps geology, pottery, fireclay and charcoal; smelting moved to M9. His pottery, charcoal and stone answers (questions 240 to 244, 285 to 287, 163, in a box-model look): first draft on branch `claude/project-thread-c6touw` (PR 191). The rest: planned
 - **M9** (moved from the status table in `ROADMAP.md`, 2026-12-18): Bellows, furnaces, crucible smelting and casting (listed in the M8 section, marked (M9)).
   First draft built on branch `claude/project-thread-al5pth` (asked for by Block, 2026-12-18): cold-hammered native copper, crucible smelting in a charcoal fire, bellows, stone and clay moulds, casting, and the first cast copper tools (flat axe, chisel, knife, hoe).
+<<<<<<< HEAD
+  Next: the copper pick, adze and copper-jawed tongs (Block's tool order, step 3), then a simple furnace; open questions 654 to 659.
+  End-to-end check of the copper path (asked for by Block, 2026-12-18; branch `claude/project-thread-eqc44i`): the path from ore to a hafted copper axe runs through the real game as smoke step `smoke_copper_path`; fixed smelted copper coming out at quality 0 and the fireclay guide page; open questions 680 to 682 (grog only from cracked pots, charcoal and ore per tool, hints past the shelter).
+=======
   Then (branch `claude/project-thread-al5pth`, after PR 239): the copper pick, adze and copper-jawed tongs (Block's tool order, step 3), pouring with tongs (question 657), the bowl furnace and the shaft furnace (question 690).
   Block answered questions 654 to 656, 658, 691 and 692 (2026-12-18): annealing is its own fire action, the pick head takes one lot, worn linings and shafts are mended with fireclay; built on the same branch.
   Next: the bead necklace (question 656, with equipment depth), bronze and later metals.
+>>>>>>> origin/main
 
 ## Plan
 
