@@ -633,6 +633,7 @@ func _process(delta: float) -> void:
 			_autosave_timer = 0.0
 			_save(SaveSystem.AUTOSAVE, "Autosaved")
 	_update_lighting(delta)
+	LightViews.pick_shadows(get_tree(), player.camera.global_position, views.light_shadows)
 	weather_view.update(clock.hours, player.camera.global_position)
 	_update_hud()
 	ambience.pid = local_pid

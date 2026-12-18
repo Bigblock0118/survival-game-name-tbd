@@ -144,14 +144,16 @@ func set_offhand(item_id: String) -> void:
 	var model := HeldModels.build(item_id, _material)
 	if model != null:
 		_off_root.add_child(model)
+		LightViews.mark_holder(model, LightViews.HOLDER_LAYERS[0])
 
 
 ## Flames and light on a held torch or lamp (Lights.glow of the hand's and
-## the off-hand's stacks; {} = unlit). Called every frame.
+## the off-hand's stacks; {} = unlit). Called every frame. They are your
+## held lights (LightViews holder slot 0): your tool and hands never shadow them.
 func set_lights(main_g: Dictionary, off_g: Dictionary) -> void:
 	for pair in [[_tool_pivot, main_g], [_off_root, off_g]]:
 		var at := LightViews.anchor(pair[0])
-		LightViews.set_lit(at, pair[1])
+		LightViews.set_lit(at, pair[1], LightViews.HOLDER_LAYERS[0])
 		LightViews.upright(at)
 
 
@@ -167,6 +169,7 @@ func set_tool(tool_id: String, hands_look: Array = PlayerModel.SKIN) -> void:
 	_build_tool(tool_id)
 	if show_hands:
 		FpHands.build(_tool_pivot, tool_id, hands_look, _material)
+	LightViews.mark_holder(_tool_pivot, LightViews.HOLDER_LAYERS[0])
 
 
 func _build_tool(tool_id: String) -> void:
