@@ -90,6 +90,9 @@ when this file and they disagree, they win. Keep this file in step with them
   godot --headless --path . -s res://tests/smoke_test.gd   # ends "0 failed"
   godot --headless --path . -s res://tests/boot_test.gd    # "BOOT TEST DONE"
   ```
+- The smoke test is a list of named steps (`_steps()` in
+  `tests/smoke_test.gd`); add a new check as a new row there. CI runs it in
+  4 shards (`-- --shard=I/4`), so a step must not rely on an earlier step.
 - New behaviour gets new checks in `tests/smoke_test.gd`. Never weaken or
   delete a check to make it pass.
 - New items need an icon in `data/textures.json` and a look in the world
