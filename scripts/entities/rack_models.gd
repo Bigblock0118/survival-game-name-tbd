@@ -29,7 +29,7 @@ const SMALL_SLOTS := ["shoes", "gloves", "hat", "belt", "face", "pouch"]
 const PEG_Y := [1.18, 0.86, 0.54]
 
 ## Width of each worn slot's garment along the bar.
-const WIDTHS := {"shirt": 0.42, "jacket": 0.5, "pants": 0.34, "shoes": 0.22, "gloves": 0.22, "hat": 0.22, "belt": 0.12, "face": 0.18, "pouch": 0.14, "back": 0.36}
+const WIDTHS := {"shirt": 0.42, "jacket": 0.5, "pants": 0.34, "shoes": 0.22, "gloves": 0.22, "hat": 0.22, "belt": 0.12, "face": 0.18, "pouch": 0.14, "back": 0.38}
 
 const POLE := ["bark.pine", Color(0.55, 0.45, 0.3), Color(0.82, 0.78, 0.72)]
 
@@ -170,18 +170,35 @@ static func garment(st: Dictionary) -> Node3D:
 				_box(g, Vector3(0, -0.2, z), Vector3(0.045, 0.38, 0.014), m)
 			_box(g, Vector3(0, 0.0, 0), Vector3(0.045, 0.02, 0.07), m)
 		"pouch":
+			var pm := PlayerModel.material(_carrier_look(item))
 			_box(g, Vector3(0, -0.06, 0), Vector3(0.012, 0.12, 0.012), trim)
-			_box(g, Vector3(0, -0.17, 0), Vector3(0.12, 0.1, 0.05), m)
-			_box(g, Vector3(0, -0.11, 0.0), Vector3(0.13, 0.03, 0.06), m)   # the flap
+			_box(g, Vector3(0, -0.17, 0), Vector3(0.12, 0.1, 0.05), pm)
+			_box(g, Vector3(0, -0.13, 0.026), Vector3(0.124, 0.045, 0.008), pm)   # the flap
 		"back":
-			# An empty basket hung by its straps: straps over the bar, the body below.
-			for sx in [-0.1, 0.1]:
+			# An empty basket hung by its straps from the bar, in the same look
+			# as worn on the back (PlayerModel._back_item).
+			var bm := PlayerModel.material(_carrier_look(item))
+			var sz := Vector3(0.34, 0.48, 0.28) if item == "withy_pack_basket" else Vector3(0.3, 0.38, 0.24)
+			for sx in [-0.09, 0.09]:
 				_box(g, Vector3(sx, -0.08, 0.02), Vector3(0.03, 0.18, 0.012), trim)
-			_box(g, Vector3(0, -0.36, 0.05), Vector3(0.32, 0.4, 0.2), m)
-			_box(g, Vector3(0, -0.16, 0.05), Vector3(0.34, 0.03, 0.22), trim)   # the rim
+			var top := -0.15
+			_box(g, Vector3(0, top - sz.y * 0.5, 0.02 + sz.z * 0.5), sz, bm)
+			_box(g, Vector3(0, top - 0.015, 0.02 + sz.z * 0.5), Vector3(sz.x + 0.024, 0.035, sz.z + 0.024), trim)   # rim
+			_box(g, Vector3(0, top - sz.y + 0.02, 0.02 + sz.z * 0.5), Vector3(sz.x + 0.014, 0.024, sz.z + 0.014), trim)
 		_:
 			_box(g, Vector3(0, -0.1, 0), Vector3(0.16, 0.18, 0.04), m)
 	return g
+
+
+## The look of a pouch or basket on the rack: birch bark, woven grass, withy or leather.
+static func _carrier_look(item: String) -> Array:
+	if item.begins_with("grass_"):
+		return PlayerModel.GRASS
+	if item.begins_with("withy_"):
+		return PlayerModel.WITHY
+	if item.begins_with("leather_"):
+		return PlayerModel.HIDE
+	return ["bark.birch", Color(0.82, 0.8, 0.74), Color(0.72, 0.7, 0.65)]
 
 
 ## Where a stack hangs on the clothes rack: its wear slot, "pouch" for a belt
