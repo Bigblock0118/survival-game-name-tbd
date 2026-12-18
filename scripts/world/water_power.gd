@@ -132,6 +132,28 @@ static func wheel_power_w(w: VoxelWorld, x: int, z: int, kind: String, width_m :
 
 
 ## How the current changes with the season and the weather at game time
-## `hours` (the seasons hook). 1 for now: question 166.
-static func flow_mult(_hours: float) -> float:
-	return 1.0
+## `hours` (Block, question 166: the current changes, levels stay). Spring
+## melt runs strongest and summer weakest, eased between the middles of the
+## seasons (`season_mult`), and rain over the last day raises it
+## (`rain_gain` times the mean rain). 1 in a fixed climate (tests).
+static func flow_mult(hours: float) -> float:
+	if Climate.is_fixed():
+		return 1.0
+	var c: Dictionary = cfg().get("seasonal", {})
+	var mults: Dictionary = c.get("season_mult", {})
+	var names: Array = Calendar.cfg()["seasons"]
+	# Position in the year in seasons, measured from the middle of spring.
+	var pos := fposmod(Calendar.day_of_year(hours) / Calendar.season_days() - 0.5, 4.0)
+	var i := int(floor(pos))
+	var f := pos - float(i)
+	f = f * f * (3.0 - 2.0 * f)
+	var a := float(mults.get(str(names[i % 4]), 1.0))
+	var b := float(mults.get(str(names[(i + 1) % 4]), 1.0))
+	var m := lerpf(a, b, f)
+	var rain := 0.0
+	var n := int(c.get("rain_samples", 5))
+	var span := float(c.get("rain_hours", 24.0))
+	for k in n:
+		rain += Weather.precip(hours - span * float(k) / float(maxi(1, n - 1)))
+	m *= 1.0 + float(c.get("rain_gain", 0.6)) * rain / float(maxi(1, n))
+	return clampf(m, float(c.get("min", 0.4)), float(c.get("max", 2.0)))

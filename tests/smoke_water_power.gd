@@ -36,4 +36,16 @@ static func run(t) -> void:
 			and WaterPower.discharge_m3s(w, pond.x, pond.y) == 0.0, "still water turns no wheel")
 	else:
 		t.check(false, "the test map has still water to sample")
-	t.check(WaterPower.flow_mult(0.0) == 1.0, "the seasons hook leaves the current as it is for now")
+	t.check(WaterPower.flow_mult(0.0) == 1.0, "a fixed climate leaves the current as it is")
+	# Block, question 166: the current changes with the seasons and rain, levels stay.
+	Climate.set_fixed(false)
+	var spring_h := (Calendar.season_days() * 0.5 - float(Calendar.cfg()["start_day"])) * 24.0
+	var summer_h := spring_h + Calendar.season_days() * 24.0
+	var ms := WaterPower.flow_mult(spring_h)
+	var mu := WaterPower.flow_mult(summer_h)
+	var s1 := WaterPower.sample(w, x, z, spring_h)
+	var s2 := WaterPower.sample(w, x, z, summer_h)
+	Climate.set_fixed(true)
+	t.check(ms > 1.0 and mu < 1.0 and ms > mu * 1.4, "spring melt runs the river faster than summer (x%.2f, x%.2f)" % [ms, mu])
+	t.check(float(s1["speed"]) > float(s2["speed"]) and int(s1["surface_y"]) == int(s2["surface_y"]),
+		"the current changes but the water level stays")
