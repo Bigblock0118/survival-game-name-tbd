@@ -195,38 +195,53 @@ static func seed_game_trails(a: GameAuthority, cells: Array = []) -> int:
 		a.trails["seeded"] = true
 	var gt: Dictionary = cfg().get("game_trails", {})
 	var w := a.world
-	if gt.is_empty() or w.water_dist.is_empty():
+	if gt.is_empty() or not w.has_column_data():
 		return 0
 	var every := int(gt.get("every_m", 40))
 	var lo := float(gt.get("from_water", [12, 60])[0])
 	var hi := float(gt.get("from_water", [12, 60])[1])
 	var wear := float(gt.get("wear", 120.0))
 	var bank := float(gt.get("bank", 3.5))
-	var sx := w.size_blocks.x
 	var laid := 0
-	for cz in range(0, w.size_blocks.z, every):
-		for cx in range(0, sx, every):
-			if not only.is_empty() and not only.has(Vector2i(floori(cx / ActiveArea.CELL), floori(cz / ActiveArea.CELL))):
+	# The start grid (every `every` m from 0): only its points in the given
+	# cells, or over the whole map.
+	var pts: Array[Vector2i] = []
+	if only.is_empty():
+		for cz in range(ceili(float(w.min_blocks.z) / every) * every, w.size_blocks.z, every):
+			for cx in range(ceili(float(w.min_blocks.x) / every) * every, w.size_blocks.x, every):
+				pts.append(Vector2i(cx, cz))
+	else:
+		var cs := ActiveArea.CELL
+		var keys: Array = only.keys()
+		keys.sort()
+		for k in keys:
+			var cell: Vector2i = k
+			for cz in range(ceili(float(cell.y * cs) / every) * every, (cell.y + 1) * cs, every):
+				for cx in range(ceili(float(cell.x * cs) / every) * every, (cell.x + 1) * cs, every):
+					pts.append(Vector2i(cx, cz))
+		pts.sort_custom(func(p: Vector2i, q: Vector2i) -> bool: return p.y < q.y or (p.y == q.y and p.x < q.x))
+	for pt in pts:
+		var cx := pt.x
+		var cz := pt.y
+		var x := cx + int(WorldGenerator.hash3(cx, 1, cz, SALT_TRAILS + w.world_seed) * every)
+		var z := cz + int(WorldGenerator.hash3(cx, 2, cz, SALT_TRAILS + w.world_seed) * every)
+		if not w.in_bounds_block(x, 0, z):
+			continue
+		var d0 := w.wdist(x, z)
+		if d0 < lo or d0 > hi or WorldGenerator.hash3(cx, 3, cz, SALT_TRAILS + w.world_seed) > float(gt.get("chance", 0.6)):
+			continue
+		var path := _downhill(w, x, z, bank, int(gt.get("max_len_m", 100)))
+		if path.size() < 6:
+			continue
+		for k in path:
+			var y := w.surface_block_y(k.x, k.y)
+			var m := w.ground_block(k.x, y, k.y)
+			if not (m in WEARS or m == VoxelDefs.CLAY) or w.get_block(k.x, y + 1, k.y) != VoxelDefs.AIR:
 				continue
-			var x := cx + int(WorldGenerator.hash3(cx, 1, cz, SALT_TRAILS + w.world_seed) * every)
-			var z := cz + int(WorldGenerator.hash3(cx, 2, cz, SALT_TRAILS + w.world_seed) * every)
-			if not w.in_bounds_block(x, 0, z):
-				continue
-			var d0 := w.water_dist[x + z * sx]
-			if d0 < lo or d0 > hi or WorldGenerator.hash3(cx, 3, cz, SALT_TRAILS + w.world_seed) > float(gt.get("chance", 0.6)):
-				continue
-			var path := _downhill(w, x, z, bank, int(gt.get("max_len_m", 100)))
-			if path.size() < 6:
-				continue
-			for k in path:
-				var y := w.surface_block_y(k.x, k.y)
-				var m := w.ground_block(k.x, y, k.y)
-				if not (m in WEARS or m == VoxelDefs.CLAY) or w.get_block(k.x, y + 1, k.y) != VoxelDefs.AIR:
-					continue
-				a.trails["wear"][k] = [maxf(wear, wear_at(a, k)), a.clock.hours]
-				if m == VoxelDefs.GRASS or m == VoxelDefs.CUT_SOD:
-					w.set_ground(k.x, y, k.y, VoxelDefs.DIRT)
-			laid += 1
+			a.trails["wear"][k] = [maxf(wear, wear_at(a, k)), a.clock.hours]
+			if m == VoxelDefs.GRASS or m == VoxelDefs.CUT_SOD:
+				w.set_ground(k.x, y, k.y, VoxelDefs.DIRT)
+		laid += 1
 	return laid
 
 
@@ -234,10 +249,9 @@ static func seed_game_trails(a: GameAuthority, cells: Array = []) -> int:
 ## goes to the neighbour nearest water that isn't a climb over 1 m.
 static func _downhill(w: VoxelWorld, x: int, z: int, bank: float, max_len: int) -> Array[Vector2i]:
 	var out: Array[Vector2i] = [Vector2i(x, z)]
-	var sx := w.size_blocks.x
 	var cur := Vector2i(x, z)
 	for i in max_len:
-		var here := w.water_dist[cur.x + cur.y * sx]
+		var here := w.wdist(cur.x, cur.y)
 		if here <= bank:
 			return out
 		var best := cur
@@ -247,7 +261,7 @@ static func _downhill(w: VoxelWorld, x: int, z: int, bank: float, max_len: int) 
 			var n: Vector2i = cur + d
 			if not w.in_bounds_block(n.x, 0, n.y) or absi(w.surface_block_y(n.x, n.y) - hy) > 1:
 				continue
-			var nd := w.water_dist[n.x + n.y * sx]
+			var nd := w.wdist(n.x, n.y)
 			if nd < bd - 0.05:
 				bd = nd
 				best = n

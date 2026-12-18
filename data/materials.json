@@ -44,6 +44,10 @@
 			"traits": {"hardness": 75, "toughness": 82, "fracture": 10, "workability": 15, "density": 2700}},
 		"sandstone": {"name": "Sandstone", "category": "stone",
 			"traits": {"hardness": 45, "toughness": 40, "fracture": 30, "workability": 40, "density": 2300}},
+		"shale": {"name": "Shale", "category": "stone",
+			"traits": {"hardness": 25, "toughness": 20, "fracture": 30, "workability": 60, "density": 2400}},
+		"malachite": {"name": "Malachite (copper ore)", "category": "stone",
+			"traits": {"hardness": 30, "toughness": 30, "fracture": 30, "workability": 45, "density": 3200}},
 
 		"nettle": {"name": "Nettle fibre", "category": "fibre",
 			"traits": {"tensile": 72, "flexibility": 85, "decay_resistance": 40, "workability": 60}},
@@ -77,7 +81,7 @@
 		"soil": {"name": "Soil", "category": "bulk", "traits": {}},
 		"sand": {"name": "Sand", "category": "bulk", "traits": {}},
 		"gravel": {"name": "Gravel", "category": "bulk", "traits": {}},
-		"clay": {"name": "Clay", "category": "bulk", "traits": {}}
+		"clay": {"name": "Clay", "category": "bulk", "traits": {"workability": 70, "toughness": 50}}
 	},
 
 	"_conditions_about": "Condition multiplies traits. 'moisture' is the typical moisture % shown to the player for wood.",
@@ -133,6 +137,7 @@
 		"bone_tool": {"name": "Bone tool", "category": "bone", "weights": {"hardness": 0.5, "toughness": 0.5}},
 		"percussor": {"name": "Striking stone", "category": "stone", "weights": {"toughness": 0.65, "hardness": 0.35}},
 		"binding": {"name": "Binding", "category": "fibre", "weights": {"tensile": 0.7, "flexibility": 0.3}},
+		"clay_body": {"name": "Clay body", "category": "bulk", "weights": {"workability": 0.6, "toughness": 0.4}},
 		"weave": {"name": "Woven body", "category": "fibre", "weights": {"flexibility": 0.4, "tensile": 0.2, "decay_resistance": 0.4}},
 		"vessel_wall": {"name": "Vessel wall", "category": "wood", "weights": {"toughness": 0.5, "decay_resistance": 0.5}},
 		"fuel": {"name": "Fuel", "category": "wood", "weights": {"heat_value": 1.0}},

@@ -909,6 +909,17 @@ Tests: the smoke test has 10 new checks for this. The boot test now presses the 
 6. **Crafting-depth tuning:** a flaw next to a strike adds 40% fracture chance and one left inside costs x0.90; re-edging costs x0.90; skill reaches 50 after about 200 strikes. Too harsh, too soft?
 7. **Still open from M2:** curing times, mistake tolerance, bark drying, chert from the ground, weight display, placing from the basket, and broken tools leaving parts (see `ROADMAP.md`). When co-op comes is decided: once the game works solo, after the M6 playtest.
 
+## Also in this build: clay firing and pottery (M8, first draft)
+
+Asked for by Block (2026-12-17). Block chose hands-on coiling rows for shaping a pot.
+- **Coil building (`Coiling`, recipe kind `coil`):** lay clay with Shift+right-click and choose a coiled pot (3 clay), bowl (2) or storage jar (5). E opens a grid of the pot's wall seen from the side. Build from the base up: left click a cell in the lit row lays that coil out to it (mirrored), right click smooths it into the coil below. One mistake per cell off the outline, one more for a coil set more than a cell further out than the one under it (the wall sags); too many and the pot collapses back into clay. A coil never smoothed in is a weak seam. Its own skill, Pottery.
+- **Temper and burnishing:** the first coil kneads in the best temper carried (grog, a mussel shell, sand, then 2 cut grass); none means untempered clay, which cracks twice as often. A hammerstone carried burnishes the finished pot, so it seeps a quarter as much once fired.
+- **Drying (`Pottery`):** greenware dries over 20 to 40 game hours, carried or set down; beside a burning fire three times as fast but with drying stress. It pales as it dries.
+- **Pit firing:** right-click dry greenware onto a bare fire pit (up to 4), pack it with 2 cut grass, lay and burn a fire over it for 2 game hours (embers count half), let the pit cool 2 hours, and E lifts it out: fired, or cracked into potsherds. The crack chance comes from temper, dampness, weak seams, drying stress, packing and the pot's quality. Sherds grind into grog in the mortar.
+- **Fired pottery:** the clay pot (2 l) boils food straight over the flames as well as on embers and never burns; boiled dry, only the food is lost. It seeps slowly unless burnished or sealed with pitch. The clay bowl is a bowl; the clay storage jar is lidded placed storage (food x0.6, sealed x0.35, raiders x0.15).
+- **Art:** 8 icons (generator `pottery_icons.py`), turned meshes for pots, bowls and jars on the ground, in the firing pit, on the fire and as the placed jar (`PotModels`). Guide page "Pottery and pit firing".
+- **Open:** questions 240 to 244. No save version change (new items, stack keys and a fire entity key). Tests: new `tests/smoke_pottery.gd`.
+
 ## Also in this build: M5 roof corners and hips (M5 leftovers, first draft)
 
 - A covering laid beside a roof piece, where a row rising the other way meets that block, comes out as a corner piece: an outer corner (the hip of a hip roof) or an inner corner (the valley of an L). At the end of a hip's ridge the two corners meet each other. Every covering (thatch, bark, sod over bark) at every pitch has both corners.

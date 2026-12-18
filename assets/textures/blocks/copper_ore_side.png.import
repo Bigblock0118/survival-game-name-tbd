@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bjvj4wm3qygdx"
+path="res://.godot/imported/copper_ore_side.png-d7d3db838bce95a63674088e1457129f.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/copper_ore_side.png"
+dest_files=["res://.godot/imported/copper_ore_side.png-d7d3db838bce95a63674088e1457129f.image"]
+
+[params]
+

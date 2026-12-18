@@ -3,7 +3,7 @@ extends RefCounted
 ## Soil traits per column (Block, Q54): base quality, hardness, nutrients,
 ## moisture and drainage, generated with the world so M5 farming can read
 ## them. Static and read-only: the generator records each column's top soil
-## block, its depth and its hill share in VoxelWorld.soil_ground; the numbers
+## block, its depth and its hill share in VoxelWorld.soil_at; the numbers
 ## are in data/soil.json. No mechanic reads these yet.
 
 const TRAITS := ["hardness", "nutrients", "moisture", "drainage"]
@@ -17,14 +17,12 @@ static func cfg() -> Dictionary:
 ## top soil type name), "depth" (blocks) and "quality". {} on bare rock or
 ## outside the world.
 static func traits(world: VoxelWorld, x: int, z: int) -> Dictionary:
-	if x < 0 or z < 0 or x >= world.size_blocks.x or z >= world.size_blocks.z:
+	var sg := world.soil_at(x, z)
+	if sg.x < 0:
 		return {}
-	var i := x + z * world.size_blocks.x
-	if i * 3 + 2 >= world.soil_ground.size():
-		return {}
-	var top := int(world.soil_ground[i * 3])
-	var depth := int(world.soil_ground[i * 3 + 1])
-	var hill := float(world.soil_ground[i * 3 + 2]) / 255.0
+	var top := sg.x
+	var depth := sg.y
+	var hill := float(sg.z) / 255.0
 	if top == 0 or depth <= 0:
 		return {}
 	var c := cfg()
@@ -37,9 +35,9 @@ static func traits(world: VoxelWorld, x: int, z: int) -> Dictionary:
 		t[k] = float(base.get(k, 0.5))
 	# Damp ground near water: wetter, drains worse.
 	var near := float(c.get("damp_within", 0.0))
-	if near > 0.0 and i < world.water_dist.size():
+	if near > 0.0 and world.wdist(x, z) < INF:
 		var lo := WorldGenerator.STREAM_HALF_WIDTH
-		var damp := 1.0 - clampf((world.water_dist[i] - lo) / maxf(near - lo, 0.1), 0.0, 1.0)
+		var damp := 1.0 - clampf((world.wdist(x, z) - lo) / maxf(near - lo, 0.1), 0.0, 1.0)
 		t["moisture"] += float(c.get("damp_moisture", 0.0)) * damp
 		t["drainage"] -= float(c.get("damp_drainage", 0.0)) * damp
 	# Hills: poorer, better drained; thin soil poorer still.
@@ -48,9 +46,9 @@ static func traits(world: VoxelWorld, x: int, z: int) -> Dictionary:
 	if depth <= 1:
 		t["nutrients"] -= float(c.get("thin_nutrients", 0.0))
 	# Leaf mould under tree crowns.
-	var cv := TallGrass.canopy(world)
-	if i < cv.size() and cv[i] > 0:
-		t["nutrients"] += float(c.get("canopy_nutrients", 0.0)) * float(cv[i]) / 255.0
+	var shade := TallGrass.canopy_at(world, x, z)
+	if shade > 0:
+		t["nutrients"] += float(c.get("canopy_nutrients", 0.0)) * float(shade) / 255.0
 	# A smooth field so neighbouring ground is alike but the land varies.
 	var v := float(c.get("variation", 0.0))
 	if v > 0.0:

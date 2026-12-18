@@ -378,6 +378,7 @@ static func cure_all(a: GameAuthority, hours: float) -> void:
 				changed = true
 		if changed:
 			a.inventory_changed.emit(pid)
+	Pottery.dry_carried(a, hours)
 	Spoilage.step_players(a, hours, a.clock.hours)
 	# Only entities in the active area near players are stepped (chunk
 	# streaming, world generation phase 2): each 64 m cell catches up on
@@ -401,7 +402,7 @@ static func cure_entity(a: GameAuthority, id: int, e: Dictionary, hours: float) 
 			if Embers.burned_out(a, e):
 				a.entities.remove(id)
 				return
-			var cured := Curing.advance(e, hours, Curing.GROUND)
+			var cured := Curing.advance(e, hours, Curing.GROUND) or Pottery.dry_item(a, e, hours)
 			var spoiled := Spoilage.step_item(a, e, hours, a.clock.hours)
 			if Sealing.leak(e, hours) or cured or spoiled:
 				a.entities.changed(id)

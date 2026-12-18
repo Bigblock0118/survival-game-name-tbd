@@ -20,9 +20,9 @@ const SIDES: Array[Vector3i] = [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(
 static func feeds(world: VoxelWorld, b: Vector3i) -> bool:
 	if world.get_block(b.x, b.y, b.z) != VoxelDefs.AIR:
 		return false
-	if b.x < 0 or b.z < 0 or b.x >= world.size_blocks.x or b.z >= world.size_blocks.z:
+	if not world.in_map_xz(b.x, b.z):
 		return false
-	if world.heightmap.is_empty() or b.y > world.heightmap[b.x + b.z * world.size_blocks.x]:
+	if not world.has_column_data() or b.y > world.gen_height(b.x, b.z):
 		return false
 	if world.get_block(b.x, b.y + 1, b.z) == VoxelDefs.WATER:
 		return true

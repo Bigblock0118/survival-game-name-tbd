@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://d1nojn4fu1ato"
+path="res://.godot/imported/shale_top.png-1d69584396a57b1654abfe888f34c936.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/shale_top.png"
+dest_files=["res://.godot/imported/shale_top.png-1d69584396a57b1654abfe888f34c936.image"]
+
+[params]
+

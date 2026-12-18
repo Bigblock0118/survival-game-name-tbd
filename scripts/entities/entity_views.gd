@@ -20,7 +20,7 @@ var _tree_cache := {}            # tree id -> [shape signature, {part list: pack
 ## needle clumps), cards (the clumps' leaf cards) and sprays (spruce branch
 ## cards, one drooping branch each).
 const TREE_PARTS := ["trunks", "branches", "cones", "clusters", "cards", "sprays"]
-const SCATTER_SHAPES := ["rod", "rock", "flake", "bundle", "sheet", "cord", "log", "box", "pile", "plant"]
+const SCATTER_SHAPES := ["rod", "rock", "flake", "bundle", "sheet", "cord", "log", "box", "pile", "plant", "pot", "bowl", "jar"]
 const TILE := 64.0               # metres per drawing tile
 const TILE_BUDGET := 3           # tiles rebuilt per frame while streaming
 var _part_mesh := {}             # tree part or scatter shape -> shared Mesh
@@ -108,6 +108,9 @@ func _init(e: EntityManager) -> void:
 	e.entity_removed.connect(_on_removed)
 	e.entity_changed.connect(_on_changed)
 	e.entities_reset.connect(_on_reset)
+	e.generated_added.connect(func(ids: Array) -> void:
+		for id in ids:
+			_on_added(int(id), false))
 
 
 func _mmi(mesh: Mesh) -> MultiMeshInstance3D:
@@ -362,6 +365,8 @@ static func _shape_mesh(shape: String) -> Mesh:
 			return m
 		"plant":
 			return _cross_quads(0.6, 0.6)
+		"pot", "bowl", "jar":
+			return PotModels.mesh(shape)   # turned clay pieces, base at y = 0
 	var b := BoxMesh.new()
 	b.size = Vector3(0.3, 0.22, 0.3)
 	return b
@@ -472,6 +477,8 @@ func _scatter_lists(scatter: Array) -> Dictionary:
 				lift = 0.025
 			"box":
 				lift = 0.11
+			"pot", "bowl", "jar":
+				lift = 0.0
 		lists[shape].append([Transform3D(basis, p + Vector3(0, lift, 0)), item_color(e),
 			tex_data("detail." + ground_detail(e["item"]), 2, 1.25)])
 	return lists
@@ -654,6 +661,8 @@ static func item_color(st: Dictionary) -> Color:
 			col = col.lerp(Color(0.45, 0.55, 0.25), 0.35)
 		elif not parts.is_empty() and parts[0]["condition"] == "punky":
 			col = col.darkened(0.3)
+		if d.has("greenware"):
+			col = col.darkened(0.3 * (1.0 - Pottery.dryness(st)))   # wet clay is darker; it pales as it dries
 		return col
 	if not st.get("state", {}).get("parts", []).is_empty():
 		return ItemSlot._part_color(st, 0)
@@ -1223,6 +1232,21 @@ func _storage_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standar
 	var md: Array = Storage.cdef(item).get("model", [0.18, 0.3])
 	var r := float(md[0])
 	var h := float(md[1])
+	if PotModels.has_shape(str(Storage.cdef(item).get("shape", ""))):
+		# A clay storage jar: the turned jar with a bark lid tied over its mouth.
+		mi.mesh = PotModels.mesh(str(Storage.cdef(item)["shape"]))
+		mat.albedo_color = item_color(e["item"])
+		var lid := MeshInstance3D.new()
+		var lm := CylinderMesh.new()
+		lm.top_radius = 0.1
+		lm.bottom_radius = 0.1
+		lm.height = 0.015
+		lm.radial_segments = 10
+		lid.mesh = lm
+		lid.position.y = 0.425
+		lid.material_override = _surf("bark.birch", Color(0.86, 0.84, 0.76), Color(0.85, 0.85, 0.85), 4.0)
+		root.add_child(lid)
+		return _surf("detail.soft", mat.albedo_color, mat.albedo_color * 1.2, 4.0)
 	if bool(Storage.cdef(item).get("box", false)):
 		var b := BoxMesh.new()
 		b.size = Vector3(r * 2.0, h, r * 1.4)
@@ -2102,7 +2126,14 @@ func _fire_rest(e: Dictionary, root: Node3D, sm: Material, look: Dictionary, pac
 		hs.rotation = Vector3(0, i * 1.2, PI * 0.42)
 		hs.position = Vector3(0.3 - 0.1 * i, 0.12, 0.1 * i)
 		root.add_child(hs)
-	if Boiling.has_pot(e):
+	if Boiling.has_pot(e) and Boiling.fireproof(e["pot"]["stack"]):   # a fired clay pot sat in the fire
+		var cp := MeshInstance3D.new()
+		cp.mesh = PotModels.mesh("pot")
+		var pc := item_color(e["pot"]["stack"])
+		cp.material_override = _surf("detail.soft", pc, pc * 1.2, 4.0)
+		cp.position.y = 0.03
+		root.add_child(cp)
+	elif Boiling.has_pot(e):
 		var pm := MeshInstance3D.new()
 		var box := BoxMesh.new()
 		box.size = Vector3(0.22, 0.14, 0.16)
@@ -2110,6 +2141,34 @@ func _fire_rest(e: Dictionary, root: Node3D, sm: Material, look: Dictionary, pac
 		pm.material_override = _surf("bark.birch", Color(0.86, 0.84, 0.76), Color(0.85, 0.85, 0.85), 4.0)
 		pm.position.y = 0.12
 		root.add_child(pm)
+	var pots := Pottery.pieces(e)
+	for i in pots.size():   # pots set in the pit to be fired, mouth down, packed in grass
+		var fp := MeshInstance3D.new()
+		var st: Dictionary = pots[i]["stack"]
+		var fired := str(pots[i].get("fired", ""))
+		fp.mesh = PotModels.mesh(EntityViews.shape_of(st["item"]) if PotModels.has_shape(EntityViews.shape_of(st["item"])) else "pot")
+		var col := item_color(st)
+		if fired == "fired":
+			col = item_color({"item": Pottery.gdef(st["item"]).get("fires_into", st["item"])})
+		elif fired == "cracked":
+			col = Color(0.45, 0.34, 0.28)
+		fp.material_override = _surf("detail.soft", col, col * 1.2, 4.0)
+		var ang := TAU * float(i) / maxf(1.0, pots.size()) + 0.4
+		fp.position = Vector3(cos(ang) * 0.14, 0.24, sin(ang) * 0.14) if pots.size() > 1 else Vector3(0, 0.24, 0)
+		fp.rotation = Vector3(PI, ang, 0.0)   # turned mouth down, as pots are set in a firing
+		fp.scale = Vector3.ONE * 0.85
+		root.add_child(fp)
+		if bool(pots[i].get("packed", false)) and fired == "":
+			var gm := MeshInstance3D.new()
+			var gs := SphereMesh.new()
+			gs.radius = 0.13
+			gs.height = 0.16
+			gs.radial_segments = 8
+			gs.rings = 4
+			gm.mesh = gs
+			gm.position = fp.position + Vector3(0, -0.1, 0)
+			gm.material_override = _surf("surface.tinder", Color(0.55, 0.55, 0.3), Color(0.65, 0.62, 0.4), 4.0)
+			root.add_child(gm)
 	for i in (e.get("stones", []) as Array).size():   # stones heating in it
 		var stm := MeshInstance3D.new()
 		stm.mesh = _shape_mesh("rock")

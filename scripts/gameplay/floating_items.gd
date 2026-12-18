@@ -67,7 +67,7 @@ static func step_all(a: GameAuthority) -> void:
 				break
 			var n := q + Vector3(cur.x, 0.0, cur.y) * real_s
 			# Against a bank (no water at the same level) or the map edge, it stops.
-			if n.x < 0.5 or n.z < 0.5 or n.x > a.world.size_blocks.x - 0.5 or n.z > a.world.size_blocks.z - 0.5:
+			if n.x < a.world.min_blocks.x + 0.5 or n.z < a.world.min_blocks.z + 0.5 or n.x > a.world.size_blocks.x - 0.5 or n.z > a.world.size_blocks.z - 0.5:
 				break
 			var ns := surface_over(a.world, Vector3(n.x, q.y - 0.3, n.z))
 			if ns == -INF:

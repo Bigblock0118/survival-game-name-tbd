@@ -1,8 +1,8 @@
 // Water surface (moving water, asked for by Block). The vertex colour carries
 // the water colour and alpha, as before. Small ripples are drawn into the
 // normal from the world position; on the river and streams they drift
-// downstream with the current, read from a flow map of the whole world
-// (`flow`: RG = current x, z, stored as 0.5 + v / (2 * flow_max)). Ponds stay
+// downstream with the current, read from a flow map of the area around the
+// player (`flow`, from `flow_origin` over `world_size` metres: RG = current x, z, stored as 0.5 + v / (2 * flow_max)). Ponds stay
 // still apart from a slow shimmer. Two offset phases are blended so the
 // pattern never stretches (the usual flow-map trick).
 shader_type spatial;
@@ -10,6 +10,7 @@ render_mode blend_mix, cull_disabled;
 
 uniform sampler2D flow : filter_linear, repeat_disable;
 uniform vec2 world_size = vec2(512.0, 512.0);
+uniform vec2 flow_origin = vec2(0.0, 0.0);
 uniform float flow_max = 2.0;
 
 varying vec3 world_pos;
@@ -41,7 +42,7 @@ void fragment() {
 	ROUGHNESS = 0.08;
 	SPECULAR = 0.6;
 	if (world_normal.y > 0.5) {
-		vec2 f = (texture(flow, world_pos.xz / world_size).rg - 0.5) * 2.0 * flow_max;
+		vec2 f = (texture(flow, (world_pos.xz - flow_origin) / world_size).rg - 0.5) * 2.0 * flow_max;
 		float t = TIME * 0.6;
 		float ph0 = fract(t);
 		float ph1 = fract(t + 0.5);

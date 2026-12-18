@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://nxois2u31huj"
+path="res://.godot/imported/shale_side.png-c0be520ef2310d59056d023582a768ee.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/shale_side.png"
+dest_files=["res://.godot/imported/shale_side.png-c0be520ef2310d59056d023582a768ee.image"]
+
+[params]
+

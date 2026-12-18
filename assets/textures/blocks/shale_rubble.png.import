@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cy81c7mfle21t"
+path="res://.godot/imported/shale_rubble.png-10b12bea22e5477673e408180116a79b.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/shale_rubble.png"
+dest_files=["res://.godot/imported/shale_rubble.png-10b12bea22e5477673e408180116a79b.image"]
+
+[params]
+

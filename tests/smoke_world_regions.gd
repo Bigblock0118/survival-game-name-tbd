@@ -26,7 +26,7 @@ static func run(t) -> void:
 			var z := rz * WorldGenerator.REGION + 200
 			var found := false
 			for x in range(rx * WorldGenerator.REGION + 200, rx * WorldGenerator.REGION + 400):
-				var f: Vector2 = w.water_flow[x + z * sx]
+				var f: Vector2 = w.flow_at(x, z)
 				# The river runs south (+z), faster than any stream.
 				if f.y > 0.3 and f.length() > 0.5:
 					found = true

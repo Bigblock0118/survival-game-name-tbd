@@ -70,11 +70,19 @@ func _pausable(n: Node) -> Node:
 func _start_world() -> void:
 	clock = _pausable(GameClock.new())
 	world = _pausable(VoxelWorld.new())
-	world.generate(WORLD_SEED)
+	# The map past the first 1024 m (world generation phase 2): regions open
+	# on every side of the start (WorldGenerator.SPAN_REGIONS).
+	var span := WorldGenerator.SPAN_REGIONS
+	world.set_span(span, span, span, span)
+	# Only the regions around the start are made now; the rest are made as
+	# players come near (world generation phase 2, regions on demand).
+	world.generate(WORLD_SEED, true, [SPAWN_HINT])
 	entities = _pausable(EntityManager.new())
 	views = _pausable(EntityViews.new(entities))
 	views.clock = clock
 	GeneratedEntities.spawn_all(world, entities)
+	world.region_built.connect(func(_r: Vector2i, list: Array) -> void:
+		GeneratedEntities.add_region(world, entities, list))
 	renderer = _pausable(ChunkRenderer.new(world))
 	var launch := NetSession.launch()
 	authority = _pausable(ReplicaAuthority.new() if launch["mode"] == "join" else GameAuthority.new())
@@ -285,8 +293,12 @@ func _on_respawned(pid: int, pos: Vector3) -> void:
 	_close_panels()
 
 
+## Where the spawn search starts (also where the first regions are made).
+const SPAWN_HINT := Vector3(108, 0, 128)
+
+
 func _find_spawn() -> Vector3:
-	var c := Vector2i(108, 128)
+	var c := Vector2i(int(SPAWN_HINT.x), int(SPAWN_HINT.z))
 	for r in range(0, 60):
 		for dz in range(-r, r + 1):
 			for dx in range(-r, r + 1):
@@ -335,6 +347,8 @@ func apply_graphics() -> void:
 	var shadows := bool(GameSettings.get_value("graphics", "shadows"))
 	renderer.set_view_distance(view)
 	views.set_view_distance(view)
+	# Untouched far terrain is dropped beyond what the renderer may still draw.
+	world.keep_m = maxf(VoxelWorld.KEEP_M, view + 160.0)
 	vp.msaa_3d = GameSettings.msaa_mode(int(GameSettings.get_value("graphics", "msaa")))
 	vp.scaling_3d_scale = float(GameSettings.get_value("graphics", "render_scale")) / 100.0
 	lighting.apply_graphics(view, shadows, float(GameSettings.get_value("graphics", "shadow_m")),

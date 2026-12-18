@@ -15,8 +15,6 @@ static func cfg() -> Dictionary:
 ## water within safe_flow_within blocks and no spring within spring_within.
 static func is_unsafe(world: VoxelWorld, x: int, z: int) -> bool:
 	var c := cfg()
-	var sx := world.size_blocks.x
-	var sz := world.size_blocks.z
 	for sp in world.springs:
 		if Vector2(sp.x - (x + 0.5), sp.z - (z + 0.5)).length() <= float(c["spring_within"]):
 			return false
@@ -25,9 +23,7 @@ static func is_unsafe(world: VoxelWorld, x: int, z: int) -> bool:
 		for dx in range(-r, r + 1):
 			var nx := x + dx
 			var nz := z + dz
-			if nx < 0 or nz < 0 or nx >= sx or nz >= sz:
-				continue
-			if world.water_flow[nx + nz * sx].length() > 0.05:
+			if world.flow_at(nx, nz).length() > 0.05:
 				return false
 	return true
 
