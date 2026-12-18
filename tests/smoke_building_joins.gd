@@ -89,6 +89,14 @@ static func run(t) -> void:
 		var b: Vector3i = AT + s[0]
 		w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
 
+	# A gable wall with the eave's covering in line beside its end: a copy of
+	# the wall carries on under the covering out to the post below it; with
+	# nothing under the covering (the roof hangs out) there is none.
+	var eave := BlockRegistry.state_of("thatch_roof", {"facing": "south", "pitch": "1_1", "part": "low", "frame": "none"})
+	var gable := [[Vector3i(0, 1, 1), we], [Vector3i(0, 1, 0), eave], [Vector3i(0, 0, 0), post]]
+	t.check(_under_eave(w, cc, gable, we, mesh) == 1, "a gable wall carries on under the eave's covering beside it, out to the post below")
+	t.check(_under_eave(w, cc, gable.slice(0, 2), we, mesh) == 0, "with nothing under the eave's covering the gable wall stops at its own block")
+
 	# A ridge cap set beside the tops of two rafter rows: the roof is carried
 	# on over it; a cap one block up and low meets the roof by itself.
 	var south := BlockRegistry.state_of("thatch_roof", {"facing": "south", "pitch": "1_1", "part": "low", "frame": "none"})
@@ -104,6 +112,28 @@ static func run(t) -> void:
 	var low_tris := _tris(w, cc, [[Vector3i(0, 1, 1), cap_low]]) - base
 	var flush := _tris(w, cc, roof + [[Vector3i(0, 1, 1), cap_low]]) - base
 	t.check(flush == roof_tris + low_tris, "a cap that already meets the roof edges gets none")
+
+
+## How many parts of the wall `we` reach under a covering at -z, out to a
+## post's far face, with `spots` set (cleared after).
+static func _under_eave(w: VoxelWorld, cc: Vector3i, spots: Array, we: int, mesh: Mesh) -> int:
+	for s in spots:
+		var b: Vector3i = AT + s[0]
+		w.set_block(b.x, b.y, b.z, s[1])
+	var gp: PackedInt32Array = ChunkMesher.build(w.snapshot_for_mesh(cc)).get("pieces", PackedInt32Array())
+	var n := 0
+	for i in range(0, gp.size(), PieceModels.STRIDE):
+		if gp[i + 3] != we:
+			continue
+		for p in BuildingJoins.parts(gp, i):
+			var cut: Color = p[2]
+			var gb := (p[1] as Transform3D) * mesh.get_aabb()
+			if cut.b < 50.0 and gb.position.z < -0.6 and gb.position.z > -0.65 and gb.end.z < 0.01:
+				n += 1
+	for s in spots:
+		var b: Vector3i = AT + s[0]
+		w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
+	return n
 
 
 ## The block-local box of what a part keeps of its model (its cut's x range).

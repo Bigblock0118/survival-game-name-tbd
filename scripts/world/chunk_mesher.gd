@@ -648,13 +648,15 @@ static func build(snap: Dictionary) -> Dictionary:
 				var bpos := Vector3(x - 1, y - 1, z - 1)
 				if m < piece.size() and piece[m] != 0:
 					if piece[m] > 0:
-						# Its neighbours (+x, -x, +z, -z) and what is over its top
-						# go with it, for the joins PieceModels draws (BuildingJoins).
+						# Its neighbours (+x, -x, +z, -z), what is over its top and
+						# what is under each neighbour go with it, for the joins
+						# PieceModels draws (BuildingJoins).
 						var top := p + P2
 						if pad[top] < piece.size() and piece[pad[top]] < 0:
 							top += P2   # over a door's upper half
 						pieces.append_array([x - 1, y - 1, z - 1, m, pad[p + 1], pad[p - 1], pad[p + P], pad[p - P],
-							pad[top] if top < pad.size() else AIR])
+							pad[top] if top < pad.size() else AIR,
+							pad[p + 1 - P2], pad[p - 1 - P2], pad[p + P - P2], pad[p - P - P2]])
 					continue
 				if halfp[p] == 1:
 					_half_faces(ov, on, oc, ou, oi, corners, normals, pad, coff, cells, op, off, tdx, tdy, tdz, p, bpos,

@@ -5,8 +5,8 @@ extends RefCounted
 ## fences; Block, question 500). A block type names its model with `model` in
 ## data/blocks.json (a data/textures.json model key, `item.<id>`); the mesher
 ## leaves those states out and lists them (`pieces` in its result, STRIDE
-## ints each: x, y, z, state, the states at +x, -x, +z and -z, and the state
-## over its top), and ChunkRenderer draws them as MultiMeshes from here.
+## ints each: x, y, z, state, the states at +x, -x, +z and -z, the state
+## over its top, and the states under the +x, -x, +z and -z neighbours), and ChunkRenderer draws them as MultiMeshes from here.
 ## Collision, raycasts, sealing and support still use the block's shape boxes.
 ## Main thread only.
 ##
@@ -17,7 +17,7 @@ extends RefCounted
 ## filled up under a roof). Pieces use `piece_clip.gdshader`, which keeps the
 ## part of an instance its custom data allows.
 
-const STRIDE := 9
+const STRIDE := 13
 const NO_CUT := Color(-9.0, 9.0, 99.0, 0.0)
 const MAT_META := "survival_piece_materials"
 const CLIP_SHADER := preload("res://scripts/world/piece_clip.gdshader")

@@ -18,6 +18,9 @@ extends RefCounted
 ## or shutter), a copy of the wall panel, stretched like it, fills the gap
 ## up to the roof's underside (a cap's beam): the eave over a wall and the
 ## top of a gable end. Over a door or shutter the wall beside it is used.
+## A sloped covering in line beside a wall panel's end (the eave over a
+## gable's corner) gets a copy carried on into it the same way, out to the
+## corner below, so the gable triangle under the eave is closed.
 ##
 ## Every part is [model path, transform in the block, cut] where the cut is
 ## piece_clip.gdshader's custom data in the model's own space (the fill under
@@ -32,7 +35,7 @@ const LINE_META := "survival_piece_lines"
 
 
 ## The parts to draw for the piece at `pieces[i]` (PieceModels.STRIDE ints:
-## x, y, z, state, +x, -x, +z, -z, over its top).
+## x, y, z, state, +x, -x, +z, -z, over its top, under +x, -x, +z, -z).
 static func parts(pieces: PackedInt32Array, i: int) -> Array:
 	var st := pieces[i + 3]
 	var out := []
@@ -45,6 +48,8 @@ static func parts(pieces: PackedInt32Array, i: int) -> Array:
 	var pl := PieceModels.place(st, f * aabb)
 	var nb := {Vector3i(1, 0, 0): pieces[i + 4], Vector3i(-1, 0, 0): pieces[i + 5],
 		Vector3i(0, 0, 1): pieces[i + 6], Vector3i(0, 0, -1): pieces[i + 7]}
+	var under := {Vector3i(1, 0, 0): pieces[i + 9], Vector3i(-1, 0, 0): pieces[i + 10],
+		Vector3i(0, 0, 1): pieces[i + 11], Vector3i(0, 0, -1): pieces[i + 12]}
 	var lo := -0.5
 	var hi := 0.5
 	if JOINS.has(BlockRegistry.type_name(st)) and not line_of(st).is_empty():
@@ -67,6 +72,11 @@ static func parts(pieces: PackedInt32Array, i: int) -> Array:
 	var fill := _under_roof(st, pieces[i + 8], nb, span)
 	if not fill.is_empty():
 		out.append(fill)
+	if JOINS.has(BlockRegistry.type_name(st)) and not line_of(st).is_empty():
+		for ell in [-1, 1]:
+			var side := _beside_roof(st, pl, f, aabb, ell, nb, under)
+			if not side.is_empty():
+				out.append(side)
 	return out
 
 
@@ -168,13 +178,67 @@ static func _under_roof(st: int, over: int, nb: Dictionary, span: Transform3D) -
 	if mesh == null:
 		return []
 	var h := 2.0 if BlockRegistry.state_name(st).contains("half=") else 1.0
+	var pts := _roof_points(over, Vector3(0.0, h, 0.0))
+	if pts.is_empty():
+		return []
+	var aabb := mesh.get_aabb()
+	var f := PieceModels.fit(src, aabb)
+	if src != st:
+		span = Transform3D.IDENTITY
+	var xf := Transform3D(Basis.IDENTITY, Vector3(0.0, h, 0.0)) * PieceModels.place(src, f * aabb) * span * f
+	return _clipped(path, xf, aabb, pts)
+
+
+## A wall panel's copy carried on into a sloped roof covering beside its end
+## (the covering at the eave, sitting in line with a gable wall), filling the
+## gable triangle under it out to the corner below (`under`: the states under
+## each neighbour), or [] when there is none.
+static func _beside_roof(st: int, pl: Transform3D, f: Transform3D, aabb: AABB, ell: int, nb: Dictionary, under: Dictionary) -> Array:
+	var rk: PackedByteArray = BlockRegistry.tables()["roof_kind"]
+	var dv := pl.basis.x * float(ell)
+	var d := Vector3i(roundi(dv.x), 0, roundi(dv.z))
+	var q: int = nb.get(d, -1)
+	if q < 0 or q >= rk.size() or rk[q] != 3:
+		return []
+	# Out to the corner under the covering: past a post there, to the far face
+	# of a wall crossing there, or across the block over a wall running on.
+	# Nothing under it (the roof hangs out past the walls): no fill.
+	var me := line_of(st)
+	var u: int = under.get(d, -1)
+	var r := 0.0
+	if u >= 0 and u < 0xFFFF and BlockRegistry.type_name(u) == POST:
+		r = 0.5 + POST_HALF
+	else:
+		var ul := line_of(u) if u >= 0 and u < 0xFFFF else {}
+		if ul.is_empty():
+			return []
+		if ul["axis"] == me["axis"]:
+			r = 1.0
+		else:
+			var cq: float = (ul["c"] as Vector3).dot(Vector3(absi(d.x), 0, absi(d.z)))
+			r = minf(1.0, (cq if (d.x + d.z) > 0 else 1.0 - cq) + float(ul["t"]) * 0.5)
+	var lo := 0.5 if ell > 0 else -0.5 - r
+	var hi := 0.5 + r if ell > 0 else -0.5
+	var span := Transform3D(Basis.from_scale(Vector3(hi - lo, 1.0, 1.0)), Vector3((hi + lo) * 0.5, 0.0, 0.0))
+	var pts := _roof_points(q, Vector3(d))
+	if pts.is_empty():
+		return []
+	return _clipped(PieceModels.path_of(st), pl * span * f, aabb, pts)
+
+
+## Three points on the underside of roof piece `rs` (a covering's widest
+## slope, a cap's beam bottom), in the block-local space of the piece being
+## filled, with the roof's block at `off`; [] when there are none.
+static func _roof_points(rs: int, off: Vector3) -> Array:
+	var t := BlockRegistry.tables()
+	var rk: PackedByteArray = t["roof_kind"]
 	var a := Vector3.ZERO
 	var b := Vector3.ZERO
 	var c := Vector3.ZERO
-	if rk[over] == 3:
+	if rk[rs] == 3:
 		# A covering: its slab is its widest slope (a rafter's is narrow).
-		var first: int = (t["slope_first"] as PackedInt32Array)[over]
-		var count: int = (t["slope_count"] as PackedInt32Array)[over]
+		var first: int = (t["slope_first"] as PackedInt32Array)[rs]
+		var count: int = (t["slope_count"] as PackedInt32Array)[rs]
 		var sl: PackedFloat32Array = t["slopes"]
 		var best := -1
 		var area := 0.0
@@ -186,27 +250,29 @@ static func _under_roof(st: int, over: int, nb: Dictionary, span: Transform3D) -
 				best = j
 		if best < 0:
 			return []
-		a = Vector3(sl[best], sl[best + 1] + h, sl[best + 2])
+		a = Vector3(sl[best], sl[best + 1], sl[best + 2])
 		b = Vector3(sl[best + 3], a.y + sl[best + 6], a.z)
 		c = Vector3(a.x, a.y + sl[best + 7], sl[best + 5])
 	else:
 		# A ridge cap: up to the bottom of its beam.
-		var bf: int = (t["box_first"] as PackedInt32Array)[over]
-		var bc: int = (t["box_count"] as PackedInt32Array)[over]
+		var bf: int = (t["box_first"] as PackedInt32Array)[rs]
+		var bc: int = (t["box_count"] as PackedInt32Array)[rs]
 		var bx: PackedFloat32Array = t["boxes"]
 		var y := 1.0
 		for k in bc:
 			y = minf(y, bx[(bf + k) * 6 + 1])
-		a = Vector3(0.0, y + h, 0.0)
-		b = Vector3(1.0, y + h, 0.0)
-		c = Vector3(0.0, y + h, 1.0)
-	var aabb := mesh.get_aabb()
-	var f := PieceModels.fit(src, aabb)
-	if src != st:
-		span = Transform3D.IDENTITY
-	var xf := Transform3D(Basis.IDENTITY, Vector3(0.0, h, 0.0)) * PieceModels.place(src, f * aabb) * span * f
+		a = Vector3(0.0, y, 0.0)
+		b = Vector3(1.0, y, 0.0)
+		c = Vector3(0.0, y, 1.0)
+	return [a + off, b + off, c + off]
+
+
+## The part [path, xf, cut] for a model at `xf` cut along the plane through
+## `pts` (kept below it), or [] when nothing of it is left or the plane is
+## too steep to cut along.
+static func _clipped(path: String, xf: Transform3D, aabb: AABB, pts: Array) -> Array:
 	var inv := xf.affine_inverse()
-	var plane := Plane(inv * a, inv * b, inv * c)
+	var plane := Plane(inv * (pts[0] as Vector3), inv * (pts[1] as Vector3), inv * (pts[2] as Vector3))
 	if plane.normal.y < 0.0:
 		plane = -plane
 	if plane.normal.y < 0.05:
