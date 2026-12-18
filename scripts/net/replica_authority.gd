@@ -31,6 +31,7 @@ const FORWARDED := {
 	"request_store_close": [],
 	"request_store_take_up": [],
 	"request_hitch": [],
+	"request_cut_loose": [],
 	"request_craft_choose": [TYPE_INT, TYPE_STRING],
 	"request_craft_orient": [TYPE_INT, TYPE_STRING],
 	"request_craft_strike": [TYPE_INT, TYPE_INT],
@@ -185,6 +186,10 @@ func request_store_close(_pid: int) -> Dictionary:
 
 func request_hitch(_pid: int) -> Dictionary:
 	return _send("request_hitch", [])
+
+
+func request_cut_loose(_pid: int) -> Dictionary:
+	return _send("request_cut_loose", [])
 
 
 func request_store_take_up(_pid: int) -> Dictionary:
