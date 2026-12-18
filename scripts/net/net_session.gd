@@ -284,6 +284,7 @@ func _c_hello(p_name: String, protocol: int, save_version: int) -> void:
 	var pid := NetSync.join_player(authority, player_name_clean, spawn_point)
 	authority.players[pid]["rate_slack"] = CLIENT_RATE_SLACK
 	var snap := SaveSystem.snapshot(world, entities, authority, clock)
+	snap["weather"] = Climate.weather_override()   # F6 debug weather (not saved)
 	var pk := NetSync.pack(snap)
 	_h_welcome.rpc_id(peer, pid, pk[0], pk[1])
 	_peer_pid[peer] = pid
@@ -409,6 +410,7 @@ func _h_welcome(pid: int, size: int, data: PackedByteArray) -> void:
 		_drop("The host's world did not arrive whole.")
 		return
 	local_pid = pid
+	Climate.set_weather_override(str((snap as Dictionary).get("weather", "")))
 	var r := SaveSystem.apply_snapshot(snap, world, entities, authority, clock)
 	if not r["ok"]:
 		_drop(str(r["error"]))

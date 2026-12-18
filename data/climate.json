@@ -76,6 +76,19 @@
 		"names": [[0.0, "Calm"], [1.0, "Light air"], [2.0, "Light breeze"], [3.5, "Gentle breeze"], [5.5, "Moderate breeze"], [8.0, "Fresh breeze"], [11.0, "Strong breeze"], [14.0, "Near gale"], [17.5, "Gale"], [21.0, "Strong gale"], [25.0, "Storm"]]
 	},
 
+	"debug_weather": {
+		"_about": "F6 debug menu weather presets (asked for by Block, 2026-12-18): picking one holds the weather at these values until Natural is picked again (Climate.set_weather_override; shared with co-op players, never saved). cloud, precip and wind are 0-1 like Weather.at; mean_c, when given, moves the day's mean air temperature there (at latitude 0) so snow is cold enough to fall and a thunderstorm warm enough to happen. order is the order of the buttons.",
+		"order": ["clear", "cloudy", "rain", "heavy_rain", "storm", "snow", "gale"],
+		"presets": {
+			"clear": {"name": "Clear", "cloud": 0.0, "precip": 0.0, "wind": 0.1},
+			"cloudy": {"name": "Overcast", "cloud": 0.9, "precip": 0.0, "wind": 0.3},
+			"rain": {"name": "Rain", "cloud": 0.95, "precip": 0.5, "wind": 0.35},
+			"heavy_rain": {"name": "Heavy rain", "cloud": 1.0, "precip": 0.9, "wind": 0.5},
+			"storm": {"name": "Thunderstorm", "cloud": 1.0, "precip": 1.0, "wind": 0.8, "mean_c": 20.0},
+			"snow": {"name": "Snow", "cloud": 0.95, "precip": 0.6, "wind": 0.4, "mean_c": -5.0},
+			"gale": {"name": "Gale", "cloud": 0.5, "precip": 0.0, "wind": 1.0}
+		}
+	},
 	"storms": {
 		"_about": "Thunderstorms (first draft): rain of at least min_precip with the air at least min_air_c is a thunderstorm. Lightning is worked out per game minute from the clock and seed (so co-op players see the same flashes): at full storm a minute has strike_chance of a strike, at a distance between near_m and far_m. Look and sound only; strikes don't start fires yet.",
 		"min_precip": 0.65,

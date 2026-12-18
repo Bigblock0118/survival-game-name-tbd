@@ -1462,6 +1462,7 @@ const CLIMATE_KEYS := {
 		"ref_height_m", "roughness_m", "height_mult_max", "air_density", "windmill", "drift_rad_per_ms", "dry_per_ms", "dry_max_add",
 		"fire_per_ms", "fire_max_add", "walk", "names"],
 	"storms": ["min_precip", "min_air_c", "strike_chance", "near_m", "far_m"],
+	"debug_weather": ["order", "presets"],
 }
 const SEASON_IDS := ["spring", "summer", "autumn", "winter"]
 
@@ -1520,6 +1521,14 @@ static func _validate_climate(db: Dictionary, errors: Array[String]) -> void:
 			errors.append("climate.json regions: bands must rise in min_deg")
 		else:
 			last_min = float(b["min_deg"])
+	var dw: Dictionary = cl["debug_weather"]["presets"]
+	for k in cl["debug_weather"]["order"]:
+		if not dw.has(k):
+			errors.append("climate.json debug_weather: order names unknown preset '%s'" % k)
+	for k in dw:
+		for f in ["name", "cloud", "precip", "wind"]:
+			if not (dw[k] as Dictionary).has(f):
+				errors.append("climate.json debug_weather preset '%s': missing '%s'" % [k, f])
 	for cls in cl["effects"]["shelter_wind"]:
 		var v := float(cl["effects"]["shelter_wind"][cls])
 		if v < 0.0 or v > 1.0:

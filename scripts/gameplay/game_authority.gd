@@ -952,6 +952,18 @@ func debug_skip_hours(pid: int, h: float) -> void:
 	inventory_changed.emit(pid)
 
 
+## Debug (F6, asked for by Block): hold the weather at a preset from
+## data/climate.json "debug_weather", or "" for the natural weather again.
+## Shared with co-op clients through NetSync's shared state; not saved.
+func debug_set_weather(pid: int, kind: String) -> void:
+	Climate.set_weather_override(kind)
+	var o := Climate.weather_override()
+	if o == "":
+		feedback.emit(pid, "Weather: natural again.")
+	else:
+		feedback.emit(pid, "Weather held at %s." % str(Climate.cfg("debug_weather")["presets"][o]["name"]))
+
+
 func to_save() -> Dictionary:
 	settle_all()
 	return {"players": players.duplicate(true), "work": work.duplicate(), "cured_until": cured_until,

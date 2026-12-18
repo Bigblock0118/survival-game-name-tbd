@@ -187,6 +187,47 @@ static func run(t, site: Vector3i) -> void:
 		"WeatherView passes the wind to the shaders")
 	wv.queue_free()
 
+	# --- F6 weather and season controls (Block, 2026-12-18) --------------------
+	var fine_h := _find_hour(30.0, func(hh: float) -> bool: return float(Weather.at(hh)["precip"]) == 0.0)
+	a.debug_set_weather(1, "storm")
+	var sr := Weather.report(fine_h)
+	t.check(Climate.weather_override() == "storm" and str(sr["kind"]) == "rain" and bool(sr["storm"]) and float(Wind.at(fine_h)["mean_ms"]) > 9.0,
+		"the debug menu can hold a thunderstorm, with its rain and wind (%s)" % sr["name"])
+	var struck := false
+	for mn in 240:
+		if not Weather.lightning(fine_h + float(mn) / 60.0).is_empty():
+			struck = true
+			break
+	t.check(struck, "a held thunderstorm brings lightning")
+	a.debug_set_weather(1, "snow")
+	var nr := Weather.report(fine_h)
+	t.check(str(nr["kind"]) == "snow" and Climate.day_mean_c(fine_h) < 0.0, "held snow is cold enough to fall as snow")
+	a.debug_set_weather(1, "clear")
+	t.check(float(Weather.at(fine_h)["cloud"]) == 0.0 and float(Weather.at(fine_h)["precip"]) == 0.0, "held clear weather has no cloud or rain")
+	a.debug_set_weather(1, "no such weather")
+	t.check(Climate.weather_override() == "", "an unknown preset falls back to the natural weather")
+	a.debug_set_weather(1, "rain")
+	var ns := NetSync.new(w, t.entities, a, a.clock)
+	var shared: Dictionary = ns.shared_state()
+	Climate.set_weather_override("")
+	NetSync.apply({"state": {"climate": shared["climate"]}}, w, t.entities, a, 1)
+	t.check(str(shared["climate"]["weather"]) == "rain" and Climate.weather_override() == "rain",
+		"held weather reaches co-op players through the shared state")
+	Climate.set_fixed(true)
+	t.check(float(Weather.at(fine_h)["precip"]) == 0.0, "a fixed climate (tests) ignores held weather")
+	Climate.set_fixed(false)
+	a.debug_set_weather(1, "")
+	t.check(Weather.at(fine_h) == Weather.at(fine_h) and float(Weather.at(fine_h)["precip"]) == 0.0, "Natural gives the clock's own weather back")
+	var ok_seasons := true
+	for start in [0.0, 13.5, 30.0 * 24.0 + 7.0, 100.0 * 24.0]:
+		for i in 4:
+			var dh: float = DebugMenu.hours_to_season(float(start), i)
+			var to: float = float(start) + dh
+			if Calendar.season_index(to) != i or Calendar.day_of_season(to) != 1 or dh < 24.0 - 0.001 \
+					or not is_equal_approx(fposmod(to, 24.0), fposmod(start, 24.0)):
+				ok_seasons = false
+	t.check(ok_seasons, "the season jumps land on the first day of each season at the same time of day, always ahead")
+
 	Climate.set_fixed(true)
 	RenderingServer.global_shader_parameter_set("wind_strength", 0.0)
 	a.clock.hours = saved_h

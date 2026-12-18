@@ -55,6 +55,9 @@ static func noise(hours: float, period_h: float, layer: int) -> float:
 static func at(hours: float) -> Dictionary:
 	if Climate.is_fixed():
 		return {"cloud": 0.0, "precip": 0.0, "wind": 0.0, "anomaly_c": 0.0, "wetness": 0.0}
+	var o := Climate.weather_override()
+	if o != "":
+		return _preset(hours, o)
 	var c := cfg()
 	var raw := float(c["front_share"]) * noise(hours, float(c["front_period_h"]), L_FRONT) \
 		+ (1.0 - float(c["front_share"])) * noise(hours, float(c["spell_period_h"]), L_SPELL)
@@ -69,6 +72,19 @@ static func at(hours: float) -> Dictionary:
 	var t := Climate.cfg("temperature")
 	var anom := (noise(hours, float(t["anomaly_period_h"]), L_ANOM) * 2.0 - 1.0) * float(t["anomaly_c"])
 	return {"cloud": cloud, "precip": precip, "wind": wind, "anomaly_c": anom, "wetness": u}
+
+
+## A debug preset (F6) in the shape of at(): its cloud, rain and wind, and an
+## anomaly that moves the day's mean to the preset's mean_c when it has one.
+static func _preset(hours: float, kind: String) -> Dictionary:
+	var p: Dictionary = Climate.cfg("debug_weather")["presets"][kind]
+	var t := Climate.cfg("temperature")
+	var anom := (noise(hours, float(t["anomaly_period_h"]), L_ANOM) * 2.0 - 1.0) * float(t["anomaly_c"])
+	if p.has("mean_c"):
+		anom = float(p["mean_c"]) - Climate.seasonal_mean_c(hours)
+	var precip := float(p["precip"])
+	return {"cloud": float(p["cloud"]), "precip": precip, "wind": float(p["wind"]), "anomaly_c": anom,
+		"wetness": 1.0 if precip > 0.0 else 0.5 * float(p["cloud"])}
 
 
 ## The weather with its kind and words: at() plus "kind" ("none", "rain" or
