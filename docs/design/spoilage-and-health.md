@@ -1,0 +1,11 @@
+# Spoilage, health and food storage (current design)
+
+Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
+
+- Spoilage and health (M4): each food has a fresh life and a spoiling time (`spoil` in `data/items.json`); a stack's `spoil` fraction runs 0–1 fresh, 1–2 spoiling, then it becomes rotten food (`Spoilage`, numbers in `data/survival.json`).
+  Warmth speeds it, cold slows it, sunlight speeds food left out.
+  Food auto-stacks only with close freshness; by hand it always merges, averaging.
+  Eating spoiling food unboiled costs health and kcal; boiling makes it safe at lower quality.
+  Health (0–100) recovers while fed, watered, warm and rested; 0 is death.
+  A carried bowl is needed to bake flour or meal into flatbread and to eat gruel (`Bowls`).
+  Food keeps longer in a lidded bark box (more so sealed with pitch) or a bark- or grass-lined storage pit dug in the ground; both are grid storage (`Storage`, with each container's `spoil_mult`).

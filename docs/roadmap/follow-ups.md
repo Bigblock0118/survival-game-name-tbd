@@ -1,0 +1,27 @@
+# Follow-ups from M2, M3.1 and M3
+
+Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. Record decisions, status and partly built work for this part of the plan here.
+
+## Follow-ups from M2
+
+- Move crafting from pattern-based to action-based once the core systems are fleshed out, as Block decided for M2.
+- **Drying (decided by Block):** moved into M4 (decided by Block); see "Drying" under M4 Fire.
+- Nettle patches should regrow.
+- Breaking chert in the ground yields knappable nodules sometimes (answered by Block, 2026-12-17, question 1): **first draft built** on `claude/answers-crafting`.
+  Each chert cell broken has a 20% chance (`quarried` on the nodule in `data/items.json`, `Salvage.quarry`) to free a sound nodule; the cell still turns to rubble.
+- A workpiece resting on a log stays where it is if the log is cut up underneath it.
+- Knapping and carving play the held tool's motion behind the crafting panel (question 177); the panel itself shows no hands.
+- When a planned system is built, fill in its field guide page in `data/guide.json`: remove its `status`, and describe how it really works.
+
+## Follow-ups from M3.1
+
+- Flaws exist only in stone. Wood has none yet (knots would be the equivalent).
+- A ruined carving leaves nothing; offcuts could matter once fire arrives (M4).
+- When crafting becomes action-based, the recipes stay as they are: only how a cell comes off changes.
+
+## Follow-ups from M3
+
+- Rain and weather as a source of wetness (built with seasons and weather: rain soaks you slowly, up to 85 of 100): slow, gradual soaking, reduced by rain-resistant clothing.
+- Clothing changes the comfortable temperature: first through basic hide and fur clothing, with hide work (see "Hide work" under "Tool stages"); the full clothing system is deferred.
+- Eating and drinking from the inventory panel, not only the hotbar.
+- Water safety (illness from stream water) is not modelled.

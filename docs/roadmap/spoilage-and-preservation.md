@@ -1,0 +1,52 @@
+# Spoilage and preservation (decided by Block)
+
+Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. Record decisions, status and partly built work for this part of the plan here.
+
+Simple spoilage comes in the Stone Age, with preservation right after it.
+
+- **Spoilage:** food spoils over game days.
+  - **Rate (decided by Block):** warmth and direct sunlight both make food spoil faster; cold slows it.
+    Sunlight only affects food stored in the world, not food you carry (decided by Block).
+  - **Stacks (decided by Block):** food of close freshness stacks on its own; bigger differences go in separate stacks, but you can still stack them by hand.
+    Combining always averages the spoil times.
+  - **How it shows (decided by Block):** fresh food shows its name and the time until it starts to spoil.
+    Once it starts spoiling it shows as spoiled, with how far along it is (for example "Spoiled cattail root, 40%"), until it is completely spoiled.
+  - **Spoiled food (decided by Block):** completely spoiled food becomes a rotten item, a separate item which can go into compost; other uses may come later.
+    Boiling makes partly spoiled food usable, at lower quality (see "Boiling" under M4 Fire).
+  - **Eating it unboiled (decided by Block):** eating partly spoiled food without boiling it lowers health and increases hunger.
+  - **Health (decided by Block):** a new health meter from 0 to 100 comes with spoilage.
+    Spoiled food lowers it now; animals, falls and injuries can later.
+    It recovers slowly while you're fed, watered, warm and rested.
+    At 0 you die, like the other meters.
+  - **Built (first draft):** each food has a fresh life and a spoiling time in `data/items.json` (raw fish keeps 18 game hours, greens 36, cattail roots a week, leached acorn meal a month, at 10 °C).
+    The rate doubles every 10 °C warmer and halves every 10 °C colder, almost stops at freezing, counts nearby fire as warmth, and is 1.5× in daylight under open sky for food lying in the world.
+    Food merges on its own within 15% of a fresh life of each other.
+    Eating spoiling food unboiled gives less food, costs up to 150 kcal and up to 40 health.
+    Boiling it gives fresh boiled food at quality 100 minus up to 60, which scales its food value; roasting doesn't save it.
+    Rotten food is a new "waste" item.
+    Health recovers 1.5 an hour while fed, watered, warm and rested.
+    All numbers are first-draft tuning in `data/survival.json` and `data/items.json`.
+  - **Low-health stages (decided by Block):** health has stages: Unwell below 70, Sick below 40 and Gravely ill below 15.
+    They lower crafting quality and, from Sick, movement speed.
+    Gravely ill also stops sprinting.
+- **Preservation, also in M4 (decided by Block):**
+  - A drying rack (moved here from the "not yet placed" list). The same rack dries bark (decided by Block; see "Drying" under M4 Fire).
+    - **Order (decided by Block):** the rack is built now for bark; drying food on it is added with spoilage, which gives it a purpose.
+      (Rack built for bark; see "Drying" under M4 Fire.)
+    - **Food drying built (first draft):** raw fish, raw meat, cattail roots and nettle tops hang on the rack one portion at a time and dry into dried fish, dried meat, dried cattail root and dried nettle (30, 36, 48 and 12 game hours; 1.5× faster in daylight under open sky and 1.5× by a fire).
+      While drying they spoil at 0.35× the usual rate, and sunlight on a rack doesn't add to spoiling.
+      Fresh food dries into fresh dried food; food already spoiling stays spoiled.
+      Dried food keeps a month or more (dried cattail root about three months), weighs less, fills less and gives no water; it boils into the boiled version.
+      Which foods dry, and all the numbers, are a first draft open to change.
+  - Smoking food over a campfire, with racks and suitable fuel (moved here from the deferred "Storage and preservation" entry). It needs M4 fire.
+    - **Built (first draft, `Smoking`):** a drying rack within 1.6 m of a burning or glowing fire smokes raw fish (16 game hours) and raw meat (24) into smoked fish and meat, which keep about two months (dried keeps one).
+      Food spoils at 0.15x while in smoke.
+      The fuel matters: the fire's last wood sets the quality, hardwood 100 and resinous softwood 75 (bitter, less food value).
+      Other rack food still dries.
+      Which foods smoke, the hours and the qualities are first-draft choices, open to change.
+      Green-grass smudge smoke stays with M4.1 (grass uses).
+- **Later:** cellars come with M5 building (see "M5: Building"), built as rooms that meet a cellar's criteria; smokehouses are built the same way (decided by Block, 2026-12-16).
+  Cleanliness is designed (see "Food cleanliness") but not yet placed.
+
+Where it goes (decided by Block): spoilage comes with food, so it arrives with M4 foraging, before M5's cellars, which need it.
+Preservation follows right after it, within M4 (decided by Block).

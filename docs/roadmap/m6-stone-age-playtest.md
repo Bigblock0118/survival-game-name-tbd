@@ -1,0 +1,15 @@
+# M6: Stone Age playtest and tuning
+
+Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. Record decisions, status and partly built work for this part of the plan here.
+
+## Status
+
+- **M6** (moved from the status table in `ROADMAP.md`, 2026-12-18): Co-op playtest (listen server, join by address, remote players, world and entity sync, rejoin, other players' held tools, swings and work sounds): first draft on main (PRs 85, 86); host pause for everyone on main (PR 99). First playtest held (2026-12-17); its first batch of bug fixes and tuning is on main (PR 120; see M6). Progression hints and "Leads to" lines: first draft on main (PRs 123, 126). Action animations (first person and co-op bodies): first draft on main; Block's motion pack v03 baked onto them: first draft on main (PR 189). Co-op emotes (hold B; wave, come here, yes, look there, cheer, stop, no, shrug): first draft on branch `claude/project-thread-pw1qj8`. More tuning: planned
+
+## Plan
+
+- Success criteria: by night 3 a player can have a hafted tool, a fire that keeps going and an enclosed shelter. Night 1 is dangerous but fair.
+- A friction budget: find the steps that are tedious rather than interesting, and cut or speed them up.
+- **Settled in the playtest (decided by Block):** curing times (1 game day to ret, 2 to season), mistake tolerance (each mistake ×0.92, 2–3 allowed per recipe) and the crafting-depth numbers (a flaw next to a strike adds 40% fracture chance and one left inside costs ×0.90; re-edging costs ×0.90 quality; skill reaches 50 after about 200 strikes).
+
+- **Suggested: falls and injuries (Vintage Story and TerraFirmaCraft comparison, added as a suggestion at Block's request, 2026-12-18; not decided; question 330).** Fall damage by height and load, and a sprain that slows you for a few game hours, so health and the early healing remedies have injuries to deal with (health planned falls "later"; both games hurt you on a fall).

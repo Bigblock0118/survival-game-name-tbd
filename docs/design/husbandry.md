@@ -1,0 +1,13 @@
+# Husbandry: young animals, pens, manure, milk and wool (current design)
+
+Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
+
+- Husbandry (M5 leftovers, first draft; capture chosen by Block: young by hand and live traps): `Husbandry` (numbers in `data/animals.json` "husbandry").
+  Some wild boar, wolves, ducks and geese spawn with young (`young`, `mother`; smaller by `Husbandry.scale_of`, never bite or charge, `Animals._step_young`); E grabs a young one as a live item (`live` on the item: species and youth) and its mother turns on you.
+  The box trap is a trap kind with `live` (its catch comes out as a live item, `live_young` species as young).
+  A live item right-clicked onto the ground lets the animal out as a kept animal (`kept`, `owner`, `fed`, `health`, `born_h`, `tame`, `need_h`): `Husbandry.step` (from curing) runs its needs hourly against its pen (`Husbandry.pen_of`: a flood fill bounded by pen hurdles, drive fences and wall pieces), and it runs off unpenned, dies of hunger or thirst as a carcass, grows up and breeds; `Husbandry.step_move` walks it (a dog follows its owner).
+  Food right-clicked onto a kept animal feeds it (`Husbandry.wants_feed`, also in `RightClick`); a fed wolf pup tames into a dog that keeps `Raiders` off (`Husbandry.dog_near`).
+  Kept animals are never despawned, and a young carcass gives less (`yield`).
+  Manure, carrying and dairy (Block's answers to questions 138, 139 and 333, first draft; numbers in "husbandry" "manure", "carried", "milk", "wool"): a kept animal drops `manure` items where it stands every `manure_h` hours and adds `dung` per-block data to the grass or dirt under it (`Husbandry.dung_at`, added to a plot's nutrients by `Farming.till`); a live stack carried (`Husbandry.step_carried` from `cure_now`, including the off-hand) or in placed storage (`step_stored`) keeps `need_h`, `fed`, `health` and `held_h`, dies as a carcass or struggles free as a wild animal after `struggle_h`, and one lying on the ground frees itself (`step_dropped` in the curing pass).
+  Wild goats and sheep (`habitat: hills`, `Animals.on_hills` by the generator's hill share) give kids and lambs; a kept adult that gave birth (`birth_h`, set by `_breed`) is in milk (`milk_l`, `Husbandry.wants_milk`/`milk` from `request_place` and `RightClick`, liquid `milk`), and E on a moulting kept sheep plucks raw wool (`wool_ready`, `pluck`, `wool_h`).
+  Raw wool stuffs clothing (stage `alt` flag `wool`, `Clothing.WOOL_MULT`).
