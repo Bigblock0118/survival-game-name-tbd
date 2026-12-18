@@ -58,7 +58,12 @@ static func temp_mult(c: float) -> float:
 	return clampf(pow(2.0, (c - float(s["ref_c"])) / float(s["double_per_c"])), float(s["min_mult"]), float(s["max_mult"]))
 
 
+## Is the sun out on things left in the open? With seasons, between sunrise
+## and sunset (Calendar) under a sky that isn't overcast (Weather); a fixed
+## climate (tests) keeps the hours from before seasons.
 static func daylight(hours: float) -> bool:
+	if not Climate.is_fixed():
+		return Calendar.is_day(hours) and float(Weather.at(hours)["cloud"]) < 0.6
 	var s := cfg()
 	var h := fposmod(hours, 24.0)
 	return h >= float(s["sun_from_hour"]) and h < float(s["sun_to_hour"])

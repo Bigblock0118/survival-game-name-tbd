@@ -297,7 +297,7 @@
 			"parts": [{"role": "binding", "weight": 1.0, "default": "rush", "default_condition": "fresh"}], "look": {"shape": "bundle", "color": [0.27, 0.39, 0.2]}},
 		"sphagnum": {"name": "Sphagnum moss", "category": "material", "stage": "raw", "weight": 0.1, "stack": 16,
 			"parts": [{"role": "weave", "weight": 1.0, "default": "sphagnum", "default_condition": "fresh"}], "look": {"shape": "pile", "color": [0.58, 0.62, 0.34]}},
-		"cut_grass": {"name": "Cut grass", "category": "material", "stage": "raw", "weight": 0.05, "stack": 32, "pit_lining": {"count": 8, "spoil_mult": 0.65, "raid_mult": 0.5},
+		"cut_grass": {"name": "Cut grass", "category": "material", "stage": "raw", "weight": 0.05, "stack": 32, "rain_delays": true, "pit_lining": {"count": 8, "spoil_mult": 0.65, "raid_mult": 0.5},
 			"parts": [{"role": "binding", "weight": 1.0, "default": "grass", "default_condition": "fresh"}],
 			"look": {"shape": "bundle", "color": [0.42, 0.47, 0.25]}},
 		"birch_bark": {"name": "Birch bark", "category": "material", "stage": "raw", "weight": 0.2, "stack": 16, "pit_lining": {"count": 4, "spoil_mult": 0.5, "raid_mult": 0.35}, "cure_where": "rack", "cure_verb": "Drying", "cure_to_name": "dry",
