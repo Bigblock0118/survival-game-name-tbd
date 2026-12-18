@@ -166,6 +166,12 @@ func request_sneak(pid: int, on: bool) -> Dictionary:
 	return {"ok": true, "action": "sneak", "sneak": on}
 
 
+## A gesture other players see (co-op emotes, Emotes; asked for by Block):
+## wave, come here, yes, no... Changes nothing in the world.
+func request_emote(pid: int, emote: String) -> Dictionary:
+	return Emotes.request(self, pid, emote)
+
+
 ## Choose the body shown on the equipment screen (and to others in co-op).
 func request_set_body(pid: int, body: String) -> Dictionary:
 	if not players.has(pid) or not body in PlayerModel.BODIES:

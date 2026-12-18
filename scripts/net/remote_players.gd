@@ -77,6 +77,7 @@ func _process(delta: float) -> void:
 		var asleep := bool((p["vitals"] as Dictionary).get("asleep", false))
 		WetLook.apply(model, WetLook.share(p["vitals"]))   # rain-soaked look (Block)
 		var tilt := _step_motion(s, delta, n.position, asleep)
+		_step_says(s, delta)
 		model.rotation.x = -PI * 0.5 if asleep else tilt
 		model.position.y = 0.15 if asleep else (0.55 if tilt > 0.0 else 0.0)
 
@@ -130,6 +131,9 @@ func act(pid: int, method: String, res: Dictionary = {}) -> void:
 	var s: Dictionary = _shown.get(pid, {})
 	if s.is_empty():
 		return
+	if method == "request_emote":
+		_emote(s, str(res.get("emote", "")) if res.get("ok", false) else "")
+		return
 	var kind: String = KIND_OF.get(method, "swing")
 	var held := str(s.get("held", ""))
 	if kind == "throw":
@@ -142,6 +146,41 @@ func act(pid: int, method: String, res: Dictionary = {}) -> void:
 			s["rig"] = PlayerRig.new_state()
 		(s["rig"] as Dictionary)["worked_s"] = 0.0   # working a workpiece: crouch
 	s["motion_len"] = ActionMotions.duration(motion, REMOTE_S)
+
+
+## An emote (Emotes): its motion on their body for its own time, and what
+## they do written under their name ("waves") while it plays.
+func _emote(s: Dictionary, id: String) -> void:
+	var motion := Emotes.motion_of(id)
+	if motion == "":
+		return
+	s["motion"] = motion
+	s["motion_t"] = 0.0
+	s["motion_len"] = Emotes.seconds(id)
+	var says := (s["node"] as Node3D).get_node_or_null("says") as Label3D
+	if says != null:
+		says.text = Emotes.says(id)
+		says.visible = true
+		says.set_meta("until_s", s["motion_len"])
+
+
+## What the player is doing now (an emote), under their name until it ends.
+func emote_text(pid: int) -> String:
+	var s: Dictionary = _shown.get(pid, {})
+	if s.is_empty():
+		return ""
+	var says := (s["node"] as Node3D).get_node_or_null("says") as Label3D
+	return says.text if says != null and says.visible else ""
+
+
+func _step_says(s: Dictionary, delta: float) -> void:
+	var says := (s["node"] as Node3D).get_node_or_null("says") as Label3D
+	if says == null or not says.visible:
+		return
+	var left: float = float(says.get_meta("until_s", 0.0)) - delta
+	says.set_meta("until_s", left)
+	if left <= 0.0:
+		says.visible = false
 
 
 ## One shown player's body this frame: their stance (PlayerRig: walking,
@@ -216,5 +255,16 @@ func _build(pid: int, p: Dictionary, inv: Dictionary, body: String) -> Node3D:
 	tag.modulate = Maps.player_color(pid)
 	tag.no_depth_test = false
 	root.add_child(tag)
+	# What they do while an emote plays ("waves"), under their name.
+	var says := Label3D.new()
+	says.name = "says"
+	says.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	says.position = Vector3(0, 1.9, 0)
+	says.pixel_size = 0.0035
+	says.font_size = 40
+	says.outline_size = 8
+	says.modulate = UiStyle.TEXT
+	says.visible = false
+	root.add_child(says)
 	add_child(root)
 	return root

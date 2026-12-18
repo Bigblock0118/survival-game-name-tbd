@@ -231,6 +231,122 @@
 				[0.25, {"torso": [-5, 20, 0], "shoulder_r": [-80, 0, 0], "elbow_r": [-100, 0, 0], "shoulder_l": [-70, 0, 0], "elbow_l": [-40, 0, 0], "held": [60, 0, 0]}],
 				[0.4, {"torso": [20, -15, 0], "shoulder_r": [-80, 0, 0], "elbow_r": [-5, 0, 0], "shoulder_l": [-75, 0, 0], "elbow_l": [-10, 0, 0], "held": [120, 0, 0]}]
 			]
+		},
+		"emote_wave": {
+			"impact": 0.5, "min_s": 2.0, "max_s": 2.0,
+			"fp": [
+				[0.18, [-0.06, 0.3, -0.05], [0, 0, 18]],
+				[0.32, [0.02, 0.3, -0.05], [0, 0, -18]],
+				[0.46, [-0.06, 0.3, -0.05], [0, 0, 18]],
+				[0.6, [0.02, 0.3, -0.05], [0, 0, -18]],
+				[0.74, [-0.06, 0.3, -0.05], [0, 0, 18]],
+				[0.86, [-0.02, 0.28, -0.05], [0, 0, 0]]
+			],
+			"tp": [
+				[0.18, {"neck": [0, -8, 0], "shoulder_r": [0, 0, -150], "elbow_r": [0, 0, -30]}],
+				[0.32, {"neck": [0, -8, 0], "shoulder_r": [0, 0, -150], "elbow_r": [0, 0, 25]}],
+				[0.46, {"neck": [0, -8, 0], "shoulder_r": [0, 0, -150], "elbow_r": [0, 0, -30]}],
+				[0.6, {"neck": [0, -8, 0], "shoulder_r": [0, 0, -150], "elbow_r": [0, 0, 25]}],
+				[0.74, {"neck": [0, -8, 0], "shoulder_r": [0, 0, -150], "elbow_r": [0, 0, -30]}],
+				[0.86, {"shoulder_r": [0, 0, -145], "elbow_r": [0, 0, 0]}]
+			]
+		},
+		"emote_beckon": {
+			"impact": 0.5, "min_s": 1.6, "max_s": 1.6,
+			"fp": [
+				[0.15, [0, 0.04, -0.14], [-10, 0, 0]],
+				[0.3, [0, 0.14, 0.04], [40, 0, 0]],
+				[0.45, [0, 0.04, -0.14], [-10, 0, 0]],
+				[0.6, [0, 0.14, 0.04], [40, 0, 0]],
+				[0.75, [0, 0.04, -0.14], [-10, 0, 0]]
+			],
+			"tp": [
+				[0.15, {"neck": [0, 0, 8], "shoulder_r": [-75, 0, 0], "elbow_r": [-10, 0, 0]}],
+				[0.3, {"neck": [0, 0, 8], "shoulder_r": [-70, 0, 0], "elbow_r": [-100, 0, 0]}],
+				[0.45, {"neck": [0, 0, 8], "shoulder_r": [-75, 0, 0], "elbow_r": [-10, 0, 0]}],
+				[0.6, {"neck": [0, 0, 8], "shoulder_r": [-70, 0, 0], "elbow_r": [-100, 0, 0]}],
+				[0.75, {"neck": [0, 0, 8], "shoulder_r": [-75, 0, 0], "elbow_r": [-10, 0, 0]}]
+			]
+		},
+		"emote_stop": {
+			"impact": 0.3, "min_s": 1.6, "max_s": 1.6,
+			"fp": [
+				[0.15, [0, 0.1, 0.06], [20, 0, 0]],
+				[0.3, [0, 0.16, -0.22], [-5, 0, 0]],
+				[0.8, [0, 0.16, -0.2], [-5, 0, 0]]
+			],
+			"tp": [
+				[0.15, {"torso": [-3, 0, 0], "shoulder_r": [-70, 0, -6], "shoulder_l": [-70, 0, 6], "elbow_r": [-70, 0, 0], "elbow_l": [-70, 0, 0]}],
+				[0.3, {"torso": [-5, 0, 0], "neck": [-4, 0, 0], "shoulder_r": [-85, 0, -8], "shoulder_l": [-85, 0, 8], "elbow_r": [-15, 0, 0], "elbow_l": [-15, 0, 0]}],
+				[0.8, {"torso": [-5, 0, 0], "neck": [-4, 0, 0], "shoulder_r": [-85, 0, -8], "shoulder_l": [-85, 0, 8], "elbow_r": [-15, 0, 0], "elbow_l": [-15, 0, 0]}]
+			]
+		},
+		"emote_point": {
+			"impact": 0.3, "min_s": 1.6, "max_s": 1.6,
+			"fp": [
+				[0.25, [0.02, 0.12, -0.3], [-8, 0, 0]],
+				[0.8, [0.02, 0.12, -0.3], [-8, 0, 0]]
+			],
+			"tp": [
+				[0.25, {"torso": [4, -12, 0], "neck": [-6, 10, 0], "shoulder_r": [-100, 0, 0], "elbow_r": [-4, 0, 0]}],
+				[0.8, {"torso": [4, -12, 0], "neck": [-6, 10, 0], "shoulder_r": [-100, 0, 0], "elbow_r": [-4, 0, 0]}]
+			]
+		},
+		"emote_yes": {
+			"impact": 0.2, "min_s": 1.2, "max_s": 1.2,
+			"fp": [
+				[0.2, [0, -0.03, 0], [8, 0, 0]],
+				[0.4, [0, 0.005, 0], [-2, 0, 0]],
+				[0.6, [0, -0.03, 0], [8, 0, 0]],
+				[0.8, [0, 0.005, 0], [-1, 0, 0]]
+			],
+			"tp": [
+				[0.2, {"neck": [24, 0, 0]}],
+				[0.4, {"neck": [-4, 0, 0]}],
+				[0.6, {"neck": [24, 0, 0]}],
+				[0.8, {"neck": [-2, 0, 0]}]
+			]
+		},
+		"emote_no": {
+			"impact": 0.17, "min_s": 1.2, "max_s": 1.2,
+			"fp": [
+				[0.17, [-0.025, 0, 0], [0, 7, 0]],
+				[0.37, [0.025, 0, 0], [0, -7, 0]],
+				[0.57, [-0.025, 0, 0], [0, 7, 0]],
+				[0.77, [0.02, 0, 0], [0, -6, 0]]
+			],
+			"tp": [
+				[0.17, {"neck": [0, 32, 0]}],
+				[0.37, {"neck": [0, -32, 0]}],
+				[0.57, {"neck": [0, 32, 0]}],
+				[0.77, {"neck": [0, -26, 0]}]
+			]
+		},
+		"emote_shrug": {
+			"impact": 0.4, "min_s": 1.4, "max_s": 1.4,
+			"fp": [
+				[0.3, [0.06, 0.05, -0.04], [0, -15, -20]],
+				[0.7, [0.06, 0.05, -0.04], [0, -15, -20]]
+			],
+			"tp": [
+				[0.3, {"torso": [-3, 0, 0], "neck": [0, 0, 14], "shoulder_r": [-10, 0, -20], "shoulder_l": [-10, 0, 20], "elbow_r": [-80, -45, 0], "elbow_l": [-80, 45, 0]}],
+				[0.7, {"torso": [-3, 0, 0], "neck": [0, 0, 14], "shoulder_r": [-10, 0, -20], "shoulder_l": [-10, 0, 20], "elbow_r": [-80, -45, 0], "elbow_l": [-80, 45, 0]}]
+			]
+		},
+		"emote_cheer": {
+			"impact": 0.4, "min_s": 1.6, "max_s": 1.6,
+			"fp": [
+				[0.2, [0, 0.34, -0.1], [30, 0, 0]],
+				[0.4, [0, 0.44, -0.1], [50, 0, 0]],
+				[0.6, [0, 0.34, -0.1], [30, 0, 0]],
+				[0.8, [0, 0.44, -0.1], [50, 0, 0]]
+			],
+			"tp": [
+				[0.2, {"neck": [-12, 0, 0], "shoulder_r": [-15, 0, -155], "shoulder_l": [-15, 0, 155], "elbow_r": [-60, 0, 0], "elbow_l": [-60, 0, 0]}],
+				[0.4, {"hips_pos": [0, 0.04, 0], "neck": [-15, 0, 0], "shoulder_r": [-10, 0, -165], "shoulder_l": [-10, 0, 165], "elbow_r": [0, 0, 0], "elbow_l": [0, 0, 0]}],
+				[0.6, {"neck": [-12, 0, 0], "shoulder_r": [-15, 0, -155], "shoulder_l": [-15, 0, 155], "elbow_r": [-60, 0, 0], "elbow_l": [-60, 0, 0]}],
+				[0.8, {"hips_pos": [0, 0.04, 0], "neck": [-15, 0, 0], "shoulder_r": [-10, 0, -165], "shoulder_l": [-10, 0, 165], "elbow_r": [0, 0, 0], "elbow_l": [0, 0, 0]}]
+			]
 		}
 	},
 	"by_action": {"loosen": "", "break": "", "scoop": "scoop", "chop": "chop", "strip": "cut", "cut": "", "gather": "gather", "harvest": "gather", "pickup": "gather", "pick_up": "gather", "take": "gather", "take_catch": "gather", "drink": "drink", "light": "", "map_stroke": "map", "map_touch_stroke": "map", "till": "till", "throw": "throw", "strike": "", "scrape": "cut"},
@@ -238,6 +354,18 @@
 	"by_form": {"flake": "cut", "scraper": "cut", "knife": "cut", "chisel": "cut", "awl": "cut", "needle": "cut", "flaker": "knap", "hand_axe": "chop", "axe": "chop", "axe_head": "chop", "point": "stab", "arrowhead": "cut"},
 	"by_kind": {"swing": "strike", "scoop": "hand_scoop", "place": "place", "throw": "throw", "shoot": "shoot", "eat": "eat", "drink": "drink", "map": "map", "spin": "spin", "gather": "gather"},
 	"default": "strike",
+	"_about_emotes": "emotes: gestures for co-op (Emotes; asked for by Block, 2026-12-18). Hold B for the emote wheel, point at one and let go (or press its number). Each has an id, the name on the wheel, what others read under your name while it plays (says, after your name: 'Kyle waves') and its motion (an emote_* motion above, played for its max_s seconds). Listed clockwise from the top of the wheel.",
+	"emotes": [
+		{"id": "wave", "name": "Wave", "says": "waves", "motion": "emote_wave"},
+		{"id": "beckon", "name": "Come here", "says": "beckons you over", "motion": "emote_beckon"},
+		{"id": "yes", "name": "Yes", "says": "nods yes", "motion": "emote_yes"},
+		{"id": "point", "name": "Look there", "says": "points", "motion": "emote_point"},
+		{"id": "cheer", "name": "Cheer", "says": "cheers", "motion": "emote_cheer"},
+		{"id": "stop", "name": "Stop", "says": "signals stop", "motion": "emote_stop"},
+		{"id": "no", "name": "No", "says": "shakes their head", "motion": "emote_no"},
+		{"id": "shrug", "name": "Shrug", "says": "shrugs", "motion": "emote_shrug"}
+	],
+	"emote_gap_s": 0.5,
 	"_about_stances": "stances: what other players' bodies do between actions (PlayerRig). gait: walk and run cycle numbers (stride_m metres per step cycle, run_m_s the speed of a full run, swing angles in degrees, bob_m metres the hips dip each step). idle: a slow breath (breath_s seconds, degrees). sit, crouch, swim: held poses (joint -> degrees, hips_pos metres) that actions play over; swim also has a stroke (degrees) and tilt (degrees the body leans face-down). sit_after_s: standing still this long within fire_m of a burning fire sits down. crouch_s: a player stays crouched this long after working a workpiece.",
 	"stances": {"gait": {"stride_m": 1.5, "run_m_s": 4.2, "walk_hip": 26, "run_hip": 42, "walk_knee": 30, "run_knee": 70, "walk_arm": 20, "run_arm": 45, "run_elbow": -70, "walk_lean": 3, "run_lean": 12, "bob_m": 0.03}, "idle": {"breath_s": 4.0, "torso": 1.5, "arms": 2.5}, "sit": {"hips_pos": [0, -0.72, 0], "torso": [10, 0, 0], "neck": [5, 0, 0], "hip_l": [-80, 0, -8], "hip_r": [-80, 0, 8], "knee_l": [115, 0, 0], "knee_r": [115, 0, 0], "shoulder_l": [-45, 0, 0], "shoulder_r": [-45, 0, 0], "elbow_l": [-30, 0, 0], "elbow_r": [-30, 0, 0]}, "crouch": {"hips_pos": [0, -0.42, 0], "torso": [30, 0, 0], "neck": [15, 0, 0], "hip_l": [-80, 0, 0], "hip_r": [-80, 0, 0], "knee_l": [95, 0, 0], "knee_r": [95, 0, 0]}, "swim": {"tilt": 70, "stroke": 45, "pose": {"neck": [-55, 0, 0], "shoulder_l": [-150, 0, -10], "shoulder_r": [-150, 0, 10], "elbow_l": [-20, 0, 0], "elbow_r": [-20, 0, 0]}}, "sneak": {"hips_pos": [0, -0.28, 0], "torso": [28, 0, 0], "neck": [-12, 0, 0], "hip": -35, "knee": 50}, "sit_after_s": 3.0, "fire_m": 3.0, "crouch_s": 2.5},
 	"_about_fp_hands": "fp_hands: your own hands in first person (FpHands; Block, question 175). Places are metres in the held tool's pivot frame (x right, y up, z toward you), so the hands move with every motion. fist: the right fist's size and centre; wrist and elbow: where the right forearm runs (the elbow is off screen); tilt: degrees the fist leans forward with the tool's shaft. loose: the fist's centre for items with no tool model (food, stones). left: two-handed tools' left hand, grip_m metres up the shaft from the right hand, its elbow off screen lower left. maps: map tiers are held by both edges (right and left fist centres). arm_w: forearm thickness. Bare skin uses PlayerModel's skin; worn fur mitts draw in their fur.",

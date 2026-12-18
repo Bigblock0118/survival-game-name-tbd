@@ -12,6 +12,7 @@ extends GameAuthority
 const FORWARDED := {
 	"request_set_body": [TYPE_STRING],
 	"request_sneak": [TYPE_BOOL],
+	"request_emote": [TYPE_STRING],
 	"request_swing": [TYPE_DICTIONARY],
 	"request_throw": [TYPE_VECTOR3],
 	"request_scoop": [TYPE_DICTIONARY],
@@ -106,6 +107,10 @@ func update_player_facing(id: int, yaw: float) -> void:
 
 func request_sneak(_pid: int, on: bool) -> Dictionary:
 	return _send("request_sneak", [on])
+
+
+func request_emote(_pid: int, emote: String) -> Dictionary:
+	return _send("request_emote", [emote], {"action": "emote", "emote": emote})
 
 
 func request_set_body(_pid: int, body: String) -> Dictionary:

@@ -123,6 +123,7 @@ static func reload_data() -> bool:
 	_validate_metal(db, errors)
 	_validate_climate(db, errors)
 	ActionMotions.validate(mo, errors)
+	Emotes.validate(mo, errors)
 	for e in errors:
 		push_warning("GameData: " + e)
 	return errors.is_empty()
