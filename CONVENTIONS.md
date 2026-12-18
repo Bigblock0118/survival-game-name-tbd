@@ -10,7 +10,10 @@ when this file and they disagree, they win. Keep this file in step with them
 
 - Do one small, specific task at a time. Read the files it touches before
   editing them; find code with `git grep -n "func name" -- scripts`.
-- Never load `ROADMAP.md` whole (it is huge): grep for the section you need.
+- `ROADMAP.md` is a short index (split up on 2026-12-18). Read only the
+  file for your part of the game: the plan in `docs/roadmap/<part>.md`, how
+  the system works now in `docs/design/<system>.md`, open questions in
+  `docs/questions/`. `docs/MOVED.md` says where old sections went.
 - After each change run the smoke test (below). If it fails, fix that before
   doing anything else. Never weaken a check to make it pass.
 - Ask before committing, pushing or opening a pull request.
@@ -24,11 +27,12 @@ when this file and they disagree, they win. Keep this file in step with them
 - Two developers, Block and Kyle, with equal say. `ROADMAP.md` is the plan:
   build what it lists, the way it describes. Don't invent features or answer
   its open questions; ask the person you're working with.
-- Record any decision you're given in `ROADMAP.md` as "(decided by Block)" or
-  "(decided by Kyle)".
-- New open questions in `ROADMAP.md` are numbered: check `main` and every open
-  pull request for the highest number in use and pick a clearly higher one
-  (parallel branches have collided before).
+- Record any decision you're given in the `docs/roadmap/` file for that part
+  of the game as "(decided by Block)" or "(decided by Kyle)".
+- New open questions go in a new file, `docs/questions/q<NNN>-<topic>.md`.
+  Each feature takes its own block of ten numbers: look at the file names in
+  `docs/questions/` on `main` and every open pull request, and start at the
+  next free ten above the highest (parallel branches have collided before).
 
 ## Architecture (never break these)
 
@@ -112,7 +116,10 @@ when this file and they disagree, they win. Keep this file in step with them
   (`docs/texture_style.md`).
 - A new or changed system also adds or updates its field guide page in
   `data/guide.json` (with a picture if it helps; Block previews pictures first).
-- Every change keeps `ROADMAP.md` (what's built, partly built with branch and
-  next step) and `CLAUDE.md` "Current design" current.
+- Every change keeps the plan and design current: the part's file in
+  `docs/roadmap/` (what's built, partly built with branch and next step) and
+  the system's file in `docs/design/`. A build report is a new file in
+  `docs/report/`. Write one sentence per line in these files, and add list
+  lines in their sorted place, not at the end, so branches merge cleanly.
 - Don't delete or rename `.uid` / `.import` files; don't reformat or move
   whole files.

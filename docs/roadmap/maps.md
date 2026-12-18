@@ -1,0 +1,90 @@
+# Maps (decided by Block, 2026-12-16)
+
+Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. Record decisions, status and partly built work for this part of the plan here.
+
+## Status
+
+- **Maps** (moved from the status table in `ROADMAP.md`, 2026-12-18): Four tiers (crude stone, birch bark, wooden slab, bound wooden map), marking with R, live slab minimap in the off-hand, hand-turned pages: first draft on main (PR 74). Block's answers to questions 50, 70, 71, 73 and 74 (sight scaling, wear and touch-ups, death damage, carving one-handed, bow two-handed) on main (PR 81); question 72 (worn trails on the better maps) answered and built (PR 97)
+
+## Plan
+
+From Block's features document. Maps are physical items the player makes and improves. They are never automatic or free.
+
+- **Position arrow:** a simple directional arrow, in the map's art style, shows where the player is and which way they face, updating in real time.
+  Each player's arrow has its own colour, and the system is ready to show every player's arrow once co-op exists.
+- **Held in the off-hand:** a map works as a minimap only while held in the off-hand.
+  That limits actions that need both hands and gives carried weight a purpose.
+  The game has no off-hand yet; Block decided it gets one (2026-12-16, see question 50).
+- **Updating:** a map held in the off-hand updates the arrow and its data in real time.
+  A map that isn't held needs a short action (an animation) to update its area and the player's recorded position.
+- **Coverage in real distances:** the test world is 512 × 512 m.
+  The first one or two tiers cover less (for example 128–256 m on a side); good-quality higher Stone Age maps cover up to about 1024 × 1024 m; later tiers cover very large areas, so a few pages serve tens of thousands of blocks or long journeys.
+- **Pages:** players can carry several maps.
+  Early maps are switched by hand; later, better maps stack their pages and show the right one for where the player is.
+  Regions can be named to keep them organised (optional).
+- **What gets recorded:** the player doesn't have to mark every detail.
+  Significant places visited or marked are recorded; higher quality fills in more useful information.
+- **Materials and quality:** early maps are carved or painted on wood, bark or stone.
+  Better tools, materials and crafting quality improve clarity, durability, precision and coverage.
+  Maps are items: carried, dropped, stored, damaged or destroyed.
+- **Stone Age tiers (decided by Block, 2026-12-16):**
+  - **Crude stone** (pecked or scratched limestone or fieldstone): the least detail; can't be used in the off-hand.
+  - **Birch bark:** simple scratched marks; cracks and fades over time; can't be used in the off-hand.
+  - **Thin wooden slab:** clearer carved or ochre detail; the first practical portable minimap tier.
+  - **Larger bound or multi-page wooden maps:** bigger coverage, but too large and heavy for the off-hand.
+  - **Look (Block's concept art, 2026-12-16):** [`docs/concepts/map_tiers_stone_age.jpg`](docs/concepts/map_tiers_stone_age.jpg) shows the four tiers: a pecked stone slab, a curling bark sheet that rolls up, a wooden slab with a cord through a hole and ochre accents, and a book of wooden boards bound to a rod with cord.
+    Map art follows it and `docs/texture_style.md`.
+    The symbols on it (peaks, trees, rivers, a sun) suggest the map's own art style, which the position arrow matches.
+- **Connections:** the quality, material condition and tool-stage rules; pigments and painting (M5); co-op player markers.
+- **When (decided by Block, 2026-12-16):** now, before M5: Block asked for the four Stone Age tiers to be built straight away (closes question 49).
+  Later tiers come with each later age.
+- **The off-hand (decided by Block, 2026-12-16):** a real off-hand slot for general use, not only for maps.
+  Any one-handed item can go in it; items marked `two_handed` can't.
+  Two-handed work is **blocked** while the off-hand is full, not slowed (decided by Block, 2026-12-16); press F to put the off-hand item away.
+  **Which work is two-handed (decided by Block, 2026-12-16, Q50):** realistic logic: using a digging stick, wooden spade, hafted axe, fire drill, bow drill, spear or leister, and any action that needs a braced stance or both hands on the tool.
+  One-handed actions stay open with the off-hand full: eating, drinking, using a flake or knife, placing small items.
+- **Coverage (decided by Block, 2026-12-16, Q70):** keep the Stone Age sizes: stone 96–160 m, bark 128–224 m, thin slab 192–320 m, bound 256–512 m per page (up to 4 pages).
+  Future tiers follow the same pattern: each age roughly doubles useful coverage, while the early maps of an age stay smaller and less convenient.
+- **Marking pace and sight (decided by Block, 2026-12-16, Q71):** strokes and update range scale with tier: low tiers see less and take more strokes, higher tiers see further in fewer.
+  The range should be large enough that marking isn't tedious but within a believable visual distance for the era (roughly what a person could observe and remember from a vantage point).
+- **Damage and fading (decided by Block, 2026-12-16, Q73):** lower tiers lose quality over time (fade, crack, blur); the player can touch them up to restore quality (a short action with fitting tools or pigments).
+  Higher tiers don't fade from age alone; they lose quality only if the player dies carrying them.
+  Optional later: wetness and fire can damage any map.
+- **Off-hand use (decided by Block, 2026-12-16, Q74):** set by tier, size and weight: crude stone and birch bark are too heavy or brittle (two-handed, not in the off-hand); the thin slab is light and durable enough (off-hand); larger bound maps are too big and heavy (two-handed).
+- **Built (first draft, 2026-12-16; branch `claude/project-thread-1apdpu`):** numbers in `data/maps.json`, rules in `Maps`, the off-hand in `Hands`.
+  The sizes, sight scaling, wear rules and off-hand tiers were decided by Block (questions 50, 70, 71, 73, 74); the exact numbers are first-draft tuning.
+  - **The off-hand slot:** `offhand:0` in every inventory, kept out of crafting's areas but weighed and dropped on death.
+    F swaps the held hotbar item with it; it shows right of the hotbar and beside the Back slot on the Tab screen.
+    Two-handed items (`two_handed` in `data/items.json`: digging sticks, the spade, the hafted axe, fire and bow drills, spears, the leister, the bow, and the stone, bark and bound maps) can't go in it.
+    While it holds anything, using (swinging, throwing or shooting) a two-handed tool, knapping, hewing, driving wedges, weaving, felling or splitting with an axe, and marking or touching up a map are refused with a message (blocked, Block's answer to question 50).
+    Carving with a flake or knife stays open (one-handed, per Block's answer); the bow was added to the two-handed list as a both-hands tool (`claude/maps-answers`).
+  - **Making the four tiers:** crude stone map (a flat fieldstone rubbed flat and pecked with a hammerstone); birch bark map (one sheet trimmed and pressed); wooden slab map (a plank hewn thin and scraped, a cord through a corner hole, and an optional ochre step that adds quality and ochre accents); bound wooden map (four planks hewn to leaves and bound to a pole spine with three cordage, optional ochre).
+  - **Marking (the update action):** hold R with a map in hand.
+    After a few strokes it marks the ground within sight.
+    Scaled by tier (Block, Q71; `claude/maps-answers`): stone 8 strokes and 24 m, bark 6 and 32 m, slab 5 and 48 m, bound 4 and 64 m onto the current page, and your arrow: where you stood, which way you faced, and when.
+    It needs the off-hand free and a carried tool that can mark it: a hammerstone or a sharp edge for stone, a sharp edge for the others.
+    Walking off mid-way starts it again.
+  - **Pages and coverage:** a page is laid out centred where it is first marked, and keeps its size: the side grows with quality (stone 96 to 160 m, bark 128 to 224 m, slab 192 to 320 m, bound 256 to 512 m a page) over a grid of 12, 16, 24 or 32 squares a side.
+    The bound map has four pages, turned by hand ([ and ] or buttons on the map screen); a good one covers about 1024 m.
+    Off the page's edge, marking fails and says so.
+    A page can be named.
+  - **What each tier shows:** water and bare rock on every tier, hills (ground at or above `hill_y`) on every tier, forest from bark up, and your fires, storage, woodpiles and traps (marks) on the slab and bound maps.
+    Lower quality draws symbols less exactly.
+    Scratched bark fades: squares marked more than 20 game days ago drop out.
+  - **Wear and touch-ups (Block, Q73; built on `claude/maps-answers`):** the stone and bark maps lose quality with age (`wear` in `data/maps.json`: stone 0.5 and bark 1.5 quality a game day, never below 10), drawn as blurred marks, pits on stone and cracks on bark.
+    Hold Shift+R with one in hand (a few strokes, the off-hand free, a hammerstone or sharp edge for stone, a sharp edge for bark) to touch it up: back to the quality it was made at, and its still-visible bark squares count as freshly marked (faded ones are gone).
+    The slab and bound maps don't age; dying while carrying one costs it 15 quality for good (`death_q_loss`; the touch-up can't undo it).
+    Touch-ups use tools only so far: pigments wait for M5 painting.
+  - **Reading it:** M opens the map in hand (or else in the off-hand) on the map screen (`MapPanel`, drawn by `MapCanvas` in each tier's look).
+    The wooden slab held in the off-hand is live: it marks the ground every 4 m you walk without any action and shows as a minimap at the top right, with your arrow moving in real time.
+    Other maps show your arrow where you last marked it.
+  - **Arrows and co-op:** each page keeps every player's last arrow by player id, drawn in that player's colour (`player_colors` in `data/maps.json`).
+  - **Art:** icons (generator `icons_maps.py`), held models for the main hand and the off-hand (`MapModels`, after Block's concept art), a look per tier on the map screen; on the ground they use the plain sheet shape for now.
+    Preview: `previews/maps/maps_preview_v1.png` in the project files.
+  - **Worn trails (Block, question 72; built on `claude/project-thread-1apdpu`):** the slab and bound maps also record trails (`trails` in their `records`).
+    Marking sets each map square in sight from `Trails` wear: a square with at least `trail_cols` (2) columns walked bare shows a dashed trail, drawn heavier where they are packed earth, and squares in sight are set afresh so a grown-over trail drops off at the next marking.
+    Merely trodden grass and a single worn spot aren't drawn.
+    The live slab draws them on the minimap as you walk.
+    Stone and bark maps record no trails.
+  - **Not built yet:** wet or burned maps (optional later, Block), pages that turn themselves (later tiers), shared marks between players.
+    Marking with paint is built (`Maps.marking_tool` falls back to a carried paint; question 156).

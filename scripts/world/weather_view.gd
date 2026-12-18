@@ -15,6 +15,9 @@ extends Node3D
 ## - Lightning in thunderstorms (Weather.lightning): a flash on the clouds
 ##   and the land (`flash`, read by main for WorldLighting) and the signal
 ##   `lightning_struck` (Ambience plays the thunder after the light).
+##   Ground strikes near the camera (Lightning, Block 2026-12-18) flash too
+##   and draw a bolt down to what they hit (`Lightning.target`), the same
+##   strikes the authority sets alight, worked out from the clock and seed.
 ## - The shader globals in project.godot [shader_globals], for everything
 ##   else that moves in the wind or looks wet: wind_dir, wind_strength and
 ##   wind_gust (plants, leaves, tall grass, water waves), rain_wet (ground
@@ -38,6 +41,15 @@ const CLOUD_LAYER := 1 << 19  # render layer the cloud deck is on, kept out of t
 const DROP_LAYER := 1 << 18   # rain, snow and splashes: drawn, but not a roof for each other
 
 var world: VoxelWorld   # for the local weather (Weather.place; set by main)
+var entities: EntityManager   # what ground strikes hit (Lightning.target; set by main)
+const BOLT_REACH_M := 512.0   # ground strikes seen and heard this far from the camera
+const BOLT_S := 0.25          # a bolt shows this long (real seconds)
+var _ground_min := -1         # minute _ground was worked out for
+var _ground := []             # its ground strikes near the camera
+var _ground_done := {}        # "minute:cell" -> true, flashed
+var _bolt: MeshInstance3D
+var _bolt_mat: StandardMaterial3D
+var _bolt_t := 0.0
 var rain: GPUParticles3D
 var snow: GPUParticles3D
 var splash: GPUParticles3D
@@ -228,8 +240,10 @@ func update(hours: float, cam: Vector3, delta := 0.016, far_m := 180.0) -> void:
 		_slow = 1.0
 		wet = Weather.ground_wet(hours, where)
 		RenderingServer.global_shader_parameter_set("rain_wet", wet)
+		SeasonLook.apply(hours, float(where["lat"]))   # leaf colour and fall, dry grass (question 202)
 		_blow_smoke(dir, mean)
 	_step_lightning(hours, delta, where)
+	_step_ground_strikes(hours, cam, delta)
 	# Drops and flakes fly with the wind; the box they start in moves upwind
 	# so they still land around the camera.
 	var speed := float(wind["speed_ms"])
@@ -292,9 +306,91 @@ func _step_lightning(hours: float, delta: float, where: Dictionary = {}) -> void
 	if s.is_empty() or hours < float(s["t"]) or is_equal_approx(float(s["t"]), _flash_t):
 		return
 	_flash_t = float(s["t"])
+	_flash_from(s)
+
+
+func _flash_from(s: Dictionary) -> void:
 	var near := float(Weather.cfg("storms")["near_m"])
 	var dist := float(s["dist_m"])
 	flash = clampf(float(s["power"]) * near * 4.0 / maxf(dist, near * 4.0), 0.15, 1.0)
 	if dist < near * 6.0:
 		_flicker = 0.12
 	lightning_struck.emit(s)
+
+
+## Ground strikes (Lightning) near the camera: a flash, thunder and a bolt
+## down to what each one hits.
+func _step_ground_strikes(hours: float, cam: Vector3, delta: float) -> void:
+	if _bolt != null and _bolt.visible:
+		_bolt_t -= delta
+		_bolt_mat.albedo_color.a = clampf(_bolt_t / BOLT_S, 0.0, 1.0)
+		if _bolt_t <= 0.0:
+			_bolt.visible = false
+	if world == null or Climate.is_fixed():
+		return
+	var minute := floori(hours * 60.0)
+	if minute != _ground_min:
+		_ground_min = minute
+		_ground = Lightning.strikes_near(world, cam, BOLT_REACH_M, minute)
+		for k in _ground_done.keys():
+			if int(str(k).get_slice(":", 0)) < minute - 1:
+				_ground_done.erase(k)
+	for g in _ground:
+		var key := "%d:%s" % [minute, str(g["cell"])]
+		if hours < float(g["t"]) or _ground_done.has(key):
+			continue
+		_ground_done[key] = true
+		var hit := Lightning.target(world, entities, float(g["x"]), float(g["z"]))
+		var end := Vector3(float(g["x"]), Lightning.ground_y(world, floori(float(g["x"])), floori(float(g["z"]))), float(g["z"]))
+		if not hit.is_empty():
+			end = hit["pos"]
+		var v := Vector2(end.x - cam.x, end.z - cam.z)
+		_flash_from({"t": g["t"], "dist_m": maxf(Vector3(end - cam).length(), 5.0),
+			"bearing_deg": rad_to_deg(atan2(v.x, -v.y)), "power": g["power"]})
+		var cell: Vector2i = g["cell"]
+		_show_bolt(end, (cell.x * 73856093) ^ (cell.y * 19349663) ^ minute)
+
+
+## A jagged bolt from the cloud base down to `end`: crossed ribbons, so it
+## shows from every side. Look only.
+func _show_bolt(end: Vector3, seed_n: int) -> void:
+	if _bolt == null:
+		_bolt = MeshInstance3D.new()
+		_bolt_mat = StandardMaterial3D.new()
+		_bolt_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_bolt_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_bolt_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_bolt_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_bolt_mat.albedo_color = Color(0.85, 0.9, 1.0, 1.0)
+		_bolt.material_override = _bolt_mat
+		_bolt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_bolt.layers = DROP_LAYER
+		_bolt.extra_cull_margin = 4096.0
+		add_child(_bolt)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_n
+	var pts := PackedVector3Array()
+	var top := end + Vector3(rng.randf_range(-15.0, 15.0), 140.0, rng.randf_range(-15.0, 15.0))
+	var n := 14
+	for i in n + 1:
+		var f := float(i) / float(n)
+		var p := top.lerp(end, f)
+		if i > 0 and i < n:
+			p += Vector3(rng.randf_range(-4.0, 4.0), 0.0, rng.randf_range(-4.0, 4.0)) * (1.0 - f * 0.6)
+		pts.append(p)
+	var verts := PackedVector3Array()
+	for i in n:
+		var a := pts[i]
+		var b := pts[i + 1]
+		var w := 0.35 + 0.25 * (1.0 - float(i) / float(n))
+		for side: Vector3 in [Vector3(w, 0, 0), Vector3(0, 0, w)]:
+			verts.append_array([a - side, a + side, b + side, a - side, b + side, b - side])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	_bolt.mesh = m
+	_bolt_t = BOLT_S
+	_bolt_mat.albedo_color.a = 1.0
+	_bolt.visible = true

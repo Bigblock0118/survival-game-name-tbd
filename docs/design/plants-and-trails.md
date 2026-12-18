@@ -1,0 +1,12 @@
+# Plant growth, spread and trails (current design)
+
+Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
+
+- Plant growth and spread (asked for by Block, first draft): wild plant patches grow through stages over game time from when they were picked or sown (`PlantGrowth`; `stages` in `data/plants.json`), can be gathered once grown (young greens give a little food early, `young_gives`; Block, Q67), and show flowering and seeding in their months (`months`, seasons; a fixed climate keeps the old `cycle`); growth runs by the season (`Climate.growing_hours`).
+  Each stage has two look variants (`plant.<species>_<stage>` in `data/textures.json`, a list of files).
+  Cattails grow to 2–3 m per stand and flower only past 2 m.
+  World generation places plants in colonies and clumps (`PlantPlacement`, `cluster`/`patch_m`/`patch_cover`); about a fifth start young (`sown_h`).
+  During play, grown patches near a player seed young stands nearby up to a crowding limit, and bare dirt the player opened beside grass (or laid cut sod) turns back into grass (`PlantSpread`, run from `GameAuthority.cure_now`; edits reach it through `VoxelWorld.take_growth_edits`, a second log beside water flow's `take_edits`; state in the authority's `grass` dict as `bare` and `spread_h`; spread-born stands carry `spread_born`).
+  Trails (asked for by Block, first draft): each step the player or a land animal takes onto another soil block adds wear to that column (`Trails`, `trails` in `data/plants.json`, state in the authority's `trails` dict); wear fades over game time.
+  A slow mechanic (Block): stages come quickly at first and each later one takes far more walking (`stages`: trodden, bare, packed).
+  Trodden tall grass is kept flat and grass doesn't creep back onto a used path; bare ground turns to dirt; heavily walked ground becomes the `packed_earth` block (harder to dig, grows nothing; Block's Q75 numbers 5/50/300), trails are faster to walk and tall grass slower (`Trails.ground_speed`, Q77), the world starts with game trails to water and land animals keep to routes between water and cover (`Trails.seed_game_trails`, `Animals.route_goal`, Q76), sand takes tracks, clay packs and walkers trample plant patches (Q78), and packed ground loosens back into dirt as its wear fades.

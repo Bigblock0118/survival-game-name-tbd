@@ -1,0 +1,72 @@
+# Authority helpers
+
+`game_authority.gd` was split into focused helpers before the rest of M4 (planned by Block, agreed by Kyle). The authority keeps only the `request_*` gateway and the wiring, and forwards to these. Moved here from "Leave alone" in `CLAUDE.md` on 2026-12-18 (asked for by Block), so adding a helper no longer edits a shared line.
+
+A new system's logic goes in a new focused helper that the authority forwards to. Add it to this list in its sorted place.
+
+- `AnimalBeds`
+- `AnimalGroups`
+- `Animals`
+- `AnimalSenses`
+- `Beams`
+- `Belt`
+- `Boiling`
+- `Bowls`
+- `Butchery`
+- `Cellars`
+- `Charcoal`
+- `Climate`
+- `Clothing`
+- `Coiling`
+- `Compost`
+- `Digging`
+- `Doors`
+- `DryingRacks`
+- `Emotes`
+- `Felling`
+- `FireHardening`
+- `Fires`
+- `FireSpread`
+- `Firewood`
+- `Gathering`
+- `GearWear`
+- `Hands` (the off-hand)
+- `HeatTreating`
+- `Hollowing`
+- `HotStones`
+- `Hunting`
+- `LeafLitter`
+- `Lightning`
+- `Lights`
+- `Liquids`
+- `Maps`
+- `Mortars`
+- `Panning`
+- `PlantSpread`
+- `PlayerSurvival`
+- `Pottery`
+- `Predators`
+- `Raiders`
+- `Resin`
+- `Roofs`
+- `SapTaps`
+- `Settling`
+- `Shapes`
+- `Shelters`
+- `Smokehouses`
+- `Smoking`
+- `Smudge`
+- `Sparks`
+- `Spoilage`
+- `Storage` (which took over `FoodStores`)
+- `Surroundings`
+- `Trails`
+- `Traps`
+- `WalkIns`
+- `WaterContainers`
+- `Weather`
+- `Weaving`
+- `Wind`
+- `Woodpiles`
+- `Workpieces`
+- `Wounds`

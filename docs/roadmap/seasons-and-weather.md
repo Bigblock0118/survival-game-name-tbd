@@ -1,0 +1,75 @@
+# Seasons and weather, built (first draft, `claude/project-thread-obp08i`; Block, question 52)
+
+Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. Record decisions, status and partly built work for this part of the plan here.
+
+## Status
+
+- **Seasons and weather** (moved from the status table in `ROADMAP.md`, 2026-12-18): First draft on main (PR 144); wind, storms and better weather effects on main (PR 177; see "Wind and better weather effects"). Lying snow and frozen ponds (questions 200, 126, 150), rain gear (question 204) and winter grains (question 205) on main. Local weather (question 203) and local wind (question 354) on main (PR 222). The winter look (question 202) and winter stands (question 411): first draft on `claude/project-thread-u1gq4v`. Next: seasonal animals and bees, windmills. Questions 350 to 354 answered by Block (350 to 353 not built yet)
+
+## Plan
+
+Built in its own thread ("Add seasons and weather", asked for by Block, 2026-12-17) alongside world generation steps 2 and 3.
+Everything is worked out from the game clock and the world seed, so nothing new is saved (no save version change) and co-op clients compute the same weather as the host.
+Numbers in `data/climate.json`; rules in `Calendar` (`scripts/core/calendar.gd`), `Climate` and `Weather`.
+
+- **Calendar:** four seasons of 28 game days (Block, question 52), spring first; each season has three months of 9⅓ days, named early, mid and late (Block, 2026-12-17: a season is about three months).
+  The game starts on day 8 of spring (early spring, a week before the equinox).
+  Day length follows the year: about 12½ hours at the start, 16 at midsummer, 8 at midwinter, with sunrise and sunset in Tab's Surroundings panel.
+  `GameClock.daylight()` is now seasonal; `GameClock.daylight_at` stays the first day's curve.
+  The moon (3 cycles a season, one a month) belongs to the lighting work (`SkyLight`), which takes the sun's declination from `Calendar.light_phase`.
+- **Temperature:** the day's mean follows the year (about 7 °C at the start, 20 °C in midsummer, 0 °C in midwinter), with a day's swing of about 9 to 12 °C (wider in summer, narrower under cloud) and a slow weather anomaly of up to 4 °C either way.
+  The first day matches the early-spring numbers from before seasons (1.5 to 12 °C).
+  `Survival.air_c(hours, lat)` forwards to `Climate.air_c`, so survival warmth, spoilage, racks, storage and cellars all follow it.
+- **Weather:** smooth noise over game time from the world seed (fronts over a couple of days, shorter showers): cloud, rain or snow intensity and wind.
+  It rains or snows about 30% of the time in spring, 22% in summer, 34% in autumn and 30% in winter, as snow below 0.5 °C.
+  The same weather everywhere on the map for now.
+- **What it does:** rain soaks a player out in it slowly, up to 85 of 100 (Kyle: not all at once like water); snow a quarter as much; clothing `rain_shed` or a fur treatment slows it.
+  **Rain gear (Block, question 204; first draft, branch `claude/project-thread-u1gq4v-rain-gear`):** three tiers, early to later: the woven grass rain cape (twined on a weaving pattern from cut grass or reeds; sheds 60%), the birch bark rain cape (six bark sheets stitched with spruce-root lashing; sheds 80%, heavier, slows you a little more) and oiled leather (deer or boar leather clothes treated with tallow or beeswax shed more than treated fur: `oiled_rain_shed` per garment, 55% tunic, 45% leggings, 35% moccasins).
+  The best garment worn counts.
+  Capes go in the jacket slot, so a cape or the fur cloak, not both (Block, question 410), each with an icon and its own look on the player model.
+  Both capes are slim on the player (decided by Kyle, 2026-12-18: the first look was too puffy): close round the body, as wide as the chest, short flaps over the upper arms and the arms free.
+  Wind chills a player in the open by up to 5 °C, less inside a structure (warmth source "wind", a HUD badge).
+  Rain puts out fires (Block) and lights (Block, question 15) with nothing overhead.
+  Rain stops drying in woodpiles and on racks and slows cut grass drying on the ground (Block, question 24; item `rain_delays`).
+  "Overhead" means any block that covers (`VoxelDefs.covers`), up to the sky.
+- **Plants and crops:** nothing grows in winter, autumn at half pace (`Climate.growing_hours`, exact across season boundaries); grown wild patches flower and seed in their months (question 66; species `months` in `data/plants.json`: dandelions flower in early spring, nettles in summer, wild grain ripens from mid summer to early autumn, great mullein flowers through summer and its dry seed stalks, the torch stalks, stand from early autumn to early spring).
+- **Shelters even out the inside air (Block, question 89):** a Shelter or Solid shelter pulls the air toward the day's mean by its insulation, so it is cooler on a hot afternoon and warmer on a cold night; the flat shelter bonus fades out as the outside air warms from 14 to 24 °C.
+- **Cellars:** the deep ground follows the year, coldest in early spring and warmest in early autumn (`Climate.ground_c`).
+- **Sight and sound:** rain streaks and snowflakes fall around the camera and stop on anything overhead (`WeatherView`, no texture files); a generated rain loop (`tools/audio/make_ambient.py`), louder wind in windy weather and fewer birds in rain and in winter (`Ambience`).
+  The sky's cloud cover is for the lighting work: `lighting.overcast = Weather.at(hours)["cloud"]`.
+  Improved with wind (see "Wind and better weather effects").
+- **Latitude:** `Climate.latitude_at(world, pos)` (degrees north of the start band) reads world generation's `WorldGenerator.latitude_deg(z)` (0 in the middle of the first map, about 5 degrees a km north, held at 25 past 5 km; Block, questions 160 and 164); going north costs 0.6 °C a degree (about 15 °C colder at the north limit, 15 °C warmer at the south) and widens the yearly swing and day length.
+  The player's air, the HUD and Surroundings use the player's latitude; Surroundings names the region by latitude band (`data/climate.json` "regions": Warm south to Far north).
+  Spoilage, racks, storage and cellars still read the start band's air, and the sky keeps the lighting data's latitude (next steps).
+- **Tests:** the smoke test runs in a fixed climate (`Climate.set_fixed(true)`: the first day, no weather, the old flowering cycle), the way `wildlife = false` keeps animals out; `tests/smoke_weather.gd` turns seasons and weather on and checks them.
+- **Lying snow and ice (Block, question 200: "snow lies and water freezes", its own pull request; first draft, branch `claude/project-thread-u1gq4v`, thread "Add winter snow, ice and rain gear"):** `Snow` and `Ice` (numbers in `data/climate.json` "winter") work out the snow depth and the ice on still water hour by hour from the weather and air temperature since the last midsummer, per whole degree of latitude, kept in Engine metadata and only run forward, so nothing is saved (no save version change) and co-op clients agree.
+  Snow falling below freezing adds up to 1.5 cm an hour (most 60 cm), melts in a thaw (0.07 cm a degree-hour) and in rain; it lies only where nothing covers overhead, slows walking (1.2% a cm, at most 45%, in `speed_factor`) and shows on Tab's Surroundings ("Ground:").
+  Still water cools toward the air over days and then freezes from the top, thickening by Stefan's law (thin ice grows fast, thick ice slowly), and thaws above freezing; running water freezes thinner in proportion to its current and stays open from 0.5 m/s (the middles of streams and the river).
+  Ice from 5 cm holds a person: the top water cell blocks movement (`VoxelWorld.ice_hours`, set by `Ice.refresh` from main and the authority, asked by `VoxelWorld.cell_blocks_box`).
+  On the test seed the start latitude gets snow on 10 to 30 winter days and only brief hard ice; 5 degrees north, about 40 snow days and 17 days of walkable ice; 20 degrees north, snow all winter and ice to 40 cm.
+  Drinking or filling a container through the ice needs a carried tool to break it.
+  Fish traps (Block, question 126): a water trap in frozen water catches nothing and loses 0.15 quality an hour frozen in (at most 30), applied when taken up ("worn by ice"); traps can't be set in frozen water.
+  The sledge (Block, question 150): `Haulers.ground_at` reads "snow", "ice" and "frozen" ground (still-water ice of 3 cm or more), where the sledge drags 1.8, 1.7 and 1.3 times easier (the travois barely changes), and no hauler ever makes you faster than walking unhitched.
+  Looks: `SnowView` (client side) builds a small cover map round the camera only while snow lies, so the block shader whitens top faces open to the sky (patchy at first, whole from a few cm), and the water shader shows ice by the current and snow on it.
+  Field guide: seasons page.
+  Checks in `tests/smoke_winter.gd`.
+  Not built: snow on trees, plants and built pieces, snow drifts, falling through thin ice, animals on ice.
+- **Local weather (Block, question 203: "yes, with latitude climates": fronts move across the map and hills get more rain; first draft, branch `claude/project-thread-u1gq4v`):** `Weather.at(hours, where)` takes a place (`Weather.place(world, pos)`: x, z, the generator's hill share, latitude).
+  The weather systems move across the map with the prevailing west-southwest wind at `front_kmh` (2 km a game hour), so a spot downwind gets a front later; showers fall in bands across the front (`band_m`, shifted up to `band_shift_h`), so it can rain in one valley and not the next (about 7% of hours differ 4 km apart); the hills rain more often and harder (`hill_wet`: about 44% of hours at the top against 33% on low ground); and the latitude shifts how wet it is (`lat_wet`: the warm south drier, the cool north wetter, the far north drier again).
+  With no place it is the weather at the start, as before.
+  The player's soaking and drying, fires and lights going out, racks and woodpiles drying, water paint washing off, the wind (`Wind.at(hours, where)`, so gusts and walking into the wind follow the local front), Surroundings, the F6 weather line, the sky's cloud, rain and lightning around the camera (`WeatherView.world`) and the ambient sound all read the weather where they are.
+  Lying snow takes each latitude band's weather on its line through the start (`Weather.place_lat`).
+  Map-wide still: the temperature anomaly and its cloud (so the air is the same at one latitude), and the river current's rain (`WaterPower.flow_mult`).
+  Numbers in `data/climate.json` "weather"; tests `tests/smoke_local_weather.gd`.
+- **Local wind (Block, question 354: "yes, hills, valleys and woods shelter or funnel the wind, together with local weather"; first draft, branch `claude/project-thread-u1gq4v`):** `Weather.place` also reads the generated ground 40 m round a place in 8 directions and whether it is wooded (`Wind.terrain`: `ring`, `woods`), and `Wind.local_mult(where, dir)` turns that into a speed multiplier for the wind blowing that way: a hilltop or ridge standing above the ground round it catches more (about 1.35× for 12 m up), a hollow or valley floor less, the lee of higher ground upwind less again, a valley running with the wind funnels it (its sides higher than the ground along it) and woods shelter the ground under them (0.6×); held between 0.35× and 1.6×.
+  `Wind.at(hours, where)` scales its speeds by it (`local_mult` in its result), so wind chill (`Weather.wind_chill_for`), walking into the wind, drying, fanned fires, shots and throws, Surroundings, the sway and the wind sound all feel it.
+  A windmill's `Wind.sample` uses the ground shape but leaves woods to its forest roughness.
+  Numbers in `data/climate.json` "wind" "local"; tests in `tests/smoke_local_weather.gd`.
+- **Winter look (Block, question 202; first draft, branch `claude/project-thread-u1gq4v`):** birch, oak and elm leaves turn their autumn colours (birch yellow first, oak orange-brown last, elm between) and fall a few at a time through the autumn, each tree on its own schedule, near and far; trees stand bare through the winter and leaf out over the first quarter of spring; the colder north turns earlier and leafs out later; pines and spruces stay green.
+  Grass (blocks and tall grass) dries toward straw from late summer and greens again in early spring.
+  Nettles, cattails, reeds, rushes, hazel and willow show a `dormant` winter stage (dead stalks, bleached cattails bursting into fluff, golden reeds, bare hazel with catkins, red willow rods).
+  A dead winter nettle gives only stalks, already retted, and nothing to eat (Block, question 411).
+  Look only otherwise: worked out from the clock, nothing saved. Design in `docs/design/season-look.md`; tests `tests/smoke_season_look.gd`.
+- **Not built yet (next steps):** seasonal animals (spring eggs, fewer animals in winter), bees overwintering and swarming, mud on trails (question 77), thatch leaks (question 106), rain counted as watering crops.
+- **Suggested: heat in summer (Vintage Story and TerraFirmaCraft comparison, added as a suggestion at Block's request, 2026-12-18; not decided; question 330).** The body only handles cold.
+  Heavy clothing and work in warm air could raise thirst and fatigue, with no new meter (TerraFirmaCraft raises thirst in hot climates).

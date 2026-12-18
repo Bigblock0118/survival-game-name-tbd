@@ -44,7 +44,9 @@ const SPRING_RADIUS := 2.5      # the pool a stream rises from
 const FORD_Z := [150, 310, 450]  # rough ford positions down the river (+/- 12)
 const FORD_HALF := 5.0           # a ford is this many blocks either side of its z
 const BAR_WIDTH := 3.0           # gravel bar beside the channel at a ford
-const MARSH_M := 6.0             # marsh plants grow this far beyond a pond's edge
+const MARSH_M := 6.0
+const LAKE_MIN := 20.0            # ponds wider than this are lakes (pond_r)
+const LAKE_LOBE := 0.25             # marsh plants grow this far beyond a pond's edge
 ## The first outcrop is the original one (tests and saves know it). These are
 ## region (0, 0)'s; other regions get OUTCROPS_PER_REGION from the seed.
 const OUTCROP_CENTER := Vector2(176, 160)
@@ -86,6 +88,9 @@ var _net_fords := {}
 var _net_outcrops := {}
 var _net_ponds := {}
 var _net_n := {}
+var _basins := {}      # Vector2i basin -> Basins.layout (drainage basins, Block, question 161)
+var _net_chan := {}    # Vector2i region -> the basin channels reaching it
+var _net_bford := {}   # Vector2i region -> the basin fords in it
 var _hab_oc := PackedVector2Array()   # outcrops near the column being placed (_habitat)
 ## Current speeds (m/s) from data/survival.json "water", read on the main thread.
 var _river_mps := 0.9
@@ -136,6 +141,7 @@ func entities_for_column(cc: Vector2i, n: Dictionary) -> Array:
 	for k in fz_list.size():
 		frx.append(region_of(r.position.x))
 	out.append_array(GroundStone.place_slabs(self, fz_list, frx, n["river"], r))
+	out.append_array(GroundStone.place_basin_slabs(self, _bfords_of(Vector2i(floori(float(r.position.x) / REGION), floori(float(r.position.y) / REGION))), r))
 	return out
 
 
@@ -207,17 +213,6 @@ static func river_level(z: int) -> int:
 	return RIVER_TOP - REGION / RIVER_STEP - (TILT_SOUTH - REGION) / RIVER_STEP_FAR - (z - TILT_SOUTH) / RIVER_STEP_OUT
 
 
-## How far the land (and the rock beds) are raised at z, in blocks: 0 over
-## the first 1024 m map, rising north of it and falling south of it as the
-## rivers do (world generation phase 2: the map past its old edge).
-static func tilt(z: float) -> float:
-	if z < 0.0:
-		return -z / RIVER_STEP_OUT
-	if z > TILT_SOUTH:
-		return -(z - TILT_SOUTH) / RIVER_STEP_OUT
-	return 0.0
-
-
 ## Degrees north of the start band at z (north is -z), 0 in the middle of the
 ## first 1024 m map: about 5 km each way,
 ## held at its ends beyond that (Block, questions 160 and 164). Climate's
@@ -241,6 +236,17 @@ static func pond_key(p: Vector4) -> int:
 	return (int(p.x) * 31 + int(p.y) * 977) & 0xFFFF
 
 
+## A pond's radius toward (x, z): a lake (radius over LAKE_MIN) has a
+## lobed shore, up to LAKE_LOBE wider or narrower; smaller ponds are round.
+## Static: workers call it.
+static func pond_r(p: Vector4, x: float, z: float) -> float:
+	if p.z <= LAKE_MIN:
+		return p.z
+	var k := pond_key(p)
+	var a := atan2(z - p.y, x - p.x)
+	return p.z * (1.0 + LAKE_LOBE * (0.65 * sin(3.0 * a + float(k % 7)) + 0.35 * sin(5.0 * a + float(k % 11))))
+
+
 ## Region column of block column x (the river that x drains to).
 static func region_of(x: float) -> int:
 	return int(floor(x / REGION))
@@ -255,12 +261,13 @@ static func hill_mask(x: float, z: float, hills: FastNoiseLite) -> float:
 	return smoothstep(0.08, 0.42, hills.get_noise_2d(x, z))
 
 
-## Ground height before valleys, ponds and outcrops are cut in.
+## Ground height before valleys, ponds and outcrops are cut in. t: how far
+## the land is raised there (`Basins.tilt_at`, 0 over the first map).
 static func natural_height(x: float, z: float, large: FastNoiseLite, detail: FastNoiseLite,
-		hills: FastNoiseLite, ridge: FastNoiseLite) -> float:
+		hills: FastNoiseLite, ridge: FastNoiseLite, t: float) -> float:
 	var hm := hill_mask(x, z, hills)
 	var rg := 1.0 - absf(ridge.get_noise_2d(x, z)) * 2.0
-	return 30.0 + tilt(z) + large.get_noise_2d(x, z) * 6.0 + detail.get_noise_2d(x, z) * 2.0 + hm * (20.0 + rg * 12.0)
+	return 30.0 + t + large.get_noise_2d(x, z) * 6.0 + detail.get_noise_2d(x, z) * 2.0 + hm * (20.0 + rg * 12.0)
 
 
 ## Distance from (x, z) to the nearest outcrop centre, in outcrop radii (with noise).
@@ -544,6 +551,9 @@ func _reset_network() -> void:
 	_net_fords.clear()
 	_net_outcrops.clear()
 	_net_ponds.clear()
+	_basins.clear()
+	_net_chan.clear()
+	_net_bford.clear()
 	_streams.clear()
 	_ponds.clear()
 	_fords = PackedInt32Array()
@@ -564,6 +574,7 @@ func _ensure_nets(r: Vector2i, reach: int) -> void:
 	_streams_of(r)
 	for dz in range(-reach, reach + 1):
 		for dx in range(-reach, reach + 1):
+			_chans_of(r + Vector2i(dx, dz))
 			_ponds_of(r + Vector2i(dx, dz))
 			_fords_of(r + Vector2i(dx, dz))
 
@@ -620,7 +631,7 @@ func _streams_of(r: Vector2i) -> Array:
 		while (side < 0 and x >= x_src) or (side > 0 and x <= x_src):
 			var zc := stream_z(x, z0, phase, stream)
 			run_len += 1
-			if run_len >= STREAM_RISE and natural_height(x, zc, large, detail, hills, ridge) - 3.0 > lev:
+			if run_len >= STREAM_RISE and natural_height(x, zc, large, detail, hills, ridge, Basins.tilt_at(x, zc, seed)) - 3.0 > lev:
 				lev += 1
 				run_len = 0
 			levels[x - lo] = lev
@@ -643,7 +654,7 @@ func _fords_of(r: Vector2i) -> PackedInt32Array:
 		return _net_fords[r]
 	var out := PackedInt32Array()
 	_net_fords[r] = out
-	if not _region_ok(r):
+	if not _region_ok(r) or not in_first_map(r):
 		return out
 	var d := world.size_blocks.z
 	for k in FORD_Z.size():
@@ -678,6 +689,18 @@ func _ponds_of(r: Vector2i) -> Array[Vector4]:
 		var sp: Vector3 = st["spring"]
 		out.append(Vector4(sp.x, sp.z, SPRING_RADIUS, sp.y))
 		springs.append(Vector2(sp.x, sp.z))
+	# Drainage basins: the spring pools of their rivers and streams, and lakes.
+	var rr := Rect2(r.x * REGION, r.y * REGION, REGION, REGION)
+	for ch in _chans_of(r):
+		var p0: Vector2 = (ch["pts"] as PackedVector2Array)[0]
+		if rr.has_point(p0):
+			out.append(Vector4(p0.x, p0.y, SPRING_RADIUS, float((ch["lev"] as PackedInt32Array)[0])))
+			springs.append(p0)
+	for b in _basins_near(r):
+		var lk: Vector4 = _basin(b)["lake"]
+		if rr.has_point(Vector2(lk.x, lk.y)):
+			out.append(lk)
+			springs.append(Vector2(lk.x, lk.y))
 	var near_oc := _outcrops_near(r)
 	var per := REGION / POND_CELL
 	var gz1 := mini((r.y + 1) * per, floori(float(world.size_blocks.z) / POND_CELL))
@@ -698,12 +721,14 @@ func _ponds_of(r: Vector2i) -> Array[Vector4]:
 				for sp in springs:
 					if sp.distance_to(Vector2(px, pz)) < rad + 20.0:
 						clash = true
+				if _lake_dist(px, pz) < rad + 24.0:
+					clash = true
 				for p in out:
 					if Vector2(p.x, p.y).distance_to(Vector2(px, pz)) < p.z + rad + 12.0:
 						clash = true
 				if clash:
 					continue
-				var lev := int(floor(natural_height(px, pz, large, detail, hills, ridge))) - 1
+				var lev := int(floor(natural_height(px, pz, large, detail, hills, ridge, Basins.tilt_at(px, pz, seed)))) - 1
 				out.append(Vector4(px, pz, rad, lev))
 				_ponds.append(Vector4(px, pz, rad, lev))
 	return out
@@ -720,11 +745,85 @@ func _junction_near(rx: int, z: int) -> bool:
 	return false
 
 
+## True for the four regions of the first 1024 m map, which keep the strip
+## layout (a river per region column, STREAMS-style streams, FORD_Z fords).
+static func in_first_map(r: Vector2i) -> bool:
+	return r.x >= 0 and r.y >= 0 and r.x * REGION < Basins.FIRST and r.y * REGION < Basins.FIRST
+
+
+## Drainage basin b, laid out once (main thread); its springs in the map go
+## to world.springs.
+func _basin(b: Vector2i) -> Dictionary:
+	if _basins.has(b):
+		return _basins[b]
+	var bas := Basins.layout(self, b)
+	_basins[b] = bas
+	for ch in bas["chans"]:
+		var p0: Vector2 = (ch["pts"] as PackedVector2Array)[0]
+		if world.in_map_xz(floori(p0.x), floori(p0.y)):
+			world.springs.append(Vector3(p0.x + 0.5, float((ch["lev"] as PackedInt32Array)[0]) + 1.0, p0.y))
+			_streams.append(ch)
+	return bas
+
+
+## The basins whose channels can reach region r.
+func _basins_near(r: Vector2i) -> Array:
+	var c := Basins.cell_of(r.x * REGION + REGION * 0.5, r.y * REGION + REGION * 0.5)
+	var out: Array = []
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			out.append(c + Vector2i(dx, dz))
+	return out
+
+
+## The basin channels (rivers, streams) reaching region r, rivers first
+## (main thread; workers read the cache after _ensure_nets).
+func _chans_of(r: Vector2i) -> Array:
+	if _net_chan.has(r):
+		return _net_chan[r]
+	var rr := Rect2(r.x * REGION, r.y * REGION, REGION, REGION).grow(8.0)
+	var rivers: Array = []
+	var streams: Array = []
+	var fords: Array = []
+	for b in _basins_near(r):
+		var bas := _basin(b)
+		for ch in bas["chans"]:
+			if (ch["rect"] as Rect2).intersects(rr):
+				if int(ch["kind"]) == Basins.RIVER:
+					rivers.append(ch)
+				else:
+					streams.append(ch)
+		for f in bas["fords"]:
+			if Rect2(r.x * REGION, r.y * REGION, REGION, REGION).has_point(f["pos"]):
+				fords.append(f)
+	rivers.append_array(streams)
+	_net_chan[r] = rivers
+	_net_bford[r] = fords
+	return rivers
+
+
+## The basin fords in region r.
+func _bfords_of(r: Vector2i) -> Array:
+	_chans_of(r)
+	return _net_bford[r]
+
+
+## Distance from (x, z) to the nearest lake's edge.
+func _lake_dist(x: float, z: float) -> float:
+	var best := INF
+	for b in _basins_near(Vector2i(floori(x / REGION), floori(z / REGION))):
+		var lk: Vector4 = _basin(b)["lake"]
+		best = minf(best, Vector2(x, z).distance_to(Vector2(lk.x, lk.y)) - lk.z * (1.0 + LAKE_LOBE))
+	return best
+
+
 ## The streams to lay out in region r: [side, z0, phase, region column].
 ## Region (0, 0) keeps STREAMS; every other region gets as many, one in
 ## each third of its north-south span, rising on a side picked from the seed.
 func _stream_specs(r: Vector2i, d: int) -> Array:
 	var out: Array = []
+	if not in_first_map(r):
+		return out   # drainage basins lay out the rest (Basins)
 	if r == Vector2i.ZERO:
 		for st in STREAMS:
 			out.append([int(st[0]), float(st[1]), float(st[2]), 0])
@@ -838,11 +937,17 @@ func _net_noises() -> Dictionary:
 ## Distance from (x, z) to the nearest river or stream centre line.
 func _channel_dist(x: float, z: float, river: FastNoiseLite, stream: FastNoiseLite) -> float:
 	var rx := region_of(x)
-	var best := absf(x - river_center(z, seed, river, rx))
-	var nx := rx + (1 if fposmod(x, REGION) >= REGION * 0.5 else -1)
-	if nx * REGION >= world.min_blocks.x and nx * REGION < world.size_blocks.x:
-		best = minf(best, absf(x - river_center(z, seed, river, nx)))
 	var rz := floori(z / REGION)
+	var best := INF
+	# The first map's strip rivers (Basins: the rest are basin channels).
+	if z >= 0.0 and z < Basins.FIRST:
+		for k in [rx, rx + (1 if fposmod(x, REGION) >= REGION * 0.5 else -1)]:
+			if k >= 0 and k * REGION < Basins.FIRST and k * REGION >= world.min_blocks.x and k * REGION < world.size_blocks.x:
+				best = minf(best, absf(x - river_center(z, seed, river, k)))
+	var p := Vector2(x, z)
+	for ch in _chans_of(Vector2i(rx, rz)):
+		if (ch["rect"] as Rect2).grow(40.0).has_point(p):
+			best = minf(best, Basins.dist_to(ch, p))
 	for dz in range(-1, 2):
 		for s in _streams_of(Vector2i(rx, rz + dz)):
 			if x >= int(s["x0"]) and x <= int(s["x1"]):
@@ -944,12 +1049,62 @@ func _column_data(i: int) -> void:
 	var centre := Vector2(cx * 16 + 8, cz * 16 + 8)
 	var ponds := PackedVector4Array()
 	for p in near_ponds:
-		if centre.distance_to(Vector2(p.x, p.y)) < p.z * 2.0 + CULL_M:
+		if centre.distance_to(Vector2(p.x, p.y)) < p.z * (2.0 + 2.0 * LAKE_LOBE) + CULL_M:
 			ponds.append(p)
 	var outcrops := PackedVector2Array()
 	for o in near_oc:
 		if centre.distance_to(o) < OUTCROP_RADIUS * 1.6 + 24.0:
 			outcrops.append(o)
+	# Drainage basins (Block, question 161): the land's tilt, and the basin
+	# channels and fords near this chunk column as packed copies. The first
+	# map keeps its strip river and streams and no basin channel reaches it.
+	var crect := Rect2(cx * 16, cz * 16, 16, 16)
+	var cones := Basins.cones_for(crect, sd)
+	var strip := in_first_map(reg)
+	var c_seg0 := PackedInt32Array()   # per channel: its first segment in the seg arrays
+	var c_hw := PackedFloat32Array()
+	var c_valley := PackedFloat32Array()
+	var c_deep := PackedFloat32Array()
+	var c_kind := PackedInt32Array()
+	var seg_a := PackedVector2Array()
+	var seg_b := PackedVector2Array()
+	var seg_la := PackedInt32Array()
+	var seg_lb := PackedInt32Array()
+	var bf_pos := PackedVector2Array()
+	var bf_dir := PackedVector2Array()
+	var bf_hw := PackedFloat32Array()
+	if not strip:
+		for ch in _net_chan.get(reg, []):
+			var reach: float = float(ch["valley"]) + 1.0
+			var cr := crect.grow(reach)
+			if not (ch["rect"] as Rect2).intersects(cr):
+				continue
+			var pts: PackedVector2Array = ch["pts"]
+			var lev: PackedInt32Array = ch["lev"]
+			var first := seg_a.size()
+			for pi in pts.size() - 1:
+				var a := pts[pi]
+				var b := pts[pi + 1]
+				if minf(a.x, b.x) > cr.end.x or maxf(a.x, b.x) < cr.position.x or minf(a.y, b.y) > cr.end.y or maxf(a.y, b.y) < cr.position.y:
+					continue
+				seg_a.append(a)
+				seg_b.append(b)
+				seg_la.append(lev[pi])
+				seg_lb.append(lev[pi + 1])
+			if seg_a.size() == first:
+				continue
+			c_seg0.append(first)
+			c_hw.append(float(ch["hw"]))
+			c_valley.append(float(ch["valley"]))
+			c_deep.append(float(ch["deep"]))
+			c_kind.append(int(ch["kind"]))
+		for f in _net_bford.get(reg, []):
+			if crect.grow(FORD_HALF + 12.0).has_point(f["pos"]):
+				bf_pos.append(f["pos"])
+				bf_dir.append(f["dir"])
+				bf_hw.append(float(f["hw"]))
+	var nch := c_seg0.size()
+	c_seg0.append(seg_a.size())
 	for lz in 16:
 		var z := cz * 16 + lz
 		var rc := river_center(z, sd, rivern, rx)
@@ -962,7 +1117,7 @@ func _column_data(i: int) -> void:
 				at_ford = true
 		for lx in 16:
 			var x := cx * 16 + lx
-			var fh := natural_height(x, z, large, detail, hillsn, ridgen)
+			var fh := natural_height(x, z, large, detail, hillsn, ridgen, Basins.tilt_from(cones, x, z))
 			var hm := hill_mask(x, z, hillsn)
 			var surface := VoxelDefs.GRASS
 			var sub := VoxelDefs.DIRT
@@ -987,7 +1142,7 @@ func _column_data(i: int) -> void:
 			var ch_depth := 1.0   # water depth in metres, rounded to 0.5 m below
 			var ch_kind := 0   # 1 river, 2 stream, 3 pond
 			var flow := Vector2.ZERO
-			var dr := absf(float(x) - rc)
+			var dr := absf(float(x) - rc) if strip else INF
 			if dr < RIVER_VALLEY:
 				var t := smoothstep(RIVER_HALF_WIDTH, RIVER_VALLEY, dr)
 				fh = maxf(lerpf(rl + 1.0, fh, t), rl + 1.0)
@@ -1019,11 +1174,60 @@ func _column_data(i: int) -> void:
 					var sdz := stream_z(x + 1, s_z0[si], s_ph[si], streamn) - stream_z(x - 1, s_z0[si], s_ph[si], streamn)
 					var e := ds / STREAM_HALF_WIDTH
 					flow = Vector2(2.0, sdz).normalized() * (-1.0 if s_side[si] > 0 else 1.0) * stream_mps * (1.0 - 0.6 * e * e)
+			# Basin channels: each pulls the ground down to its nearest
+			# point's level like the strip river and streams; rivers first.
+			var bbar := false
+			var bford := false
+			var bford_lev := -1
+			var pc := Vector2(x + 0.5, z + 0.5)
+			for ci in nch:
+				var best := INF
+				var bl := 0
+				var bdir := Vector2.ZERO
+				for si in range(c_seg0[ci], c_seg0[ci + 1]):
+					var a := seg_a[si]
+					var ab := seg_b[si] - a
+					var t := clampf((pc - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+					var dd := pc.distance_to(a + ab * t)
+					if dd < best:
+						best = dd
+						bl = seg_la[si] if t < 0.5 else seg_lb[si]
+						bdir = ab
+				var hw := c_hw[ci]
+				var vw := c_valley[ci]
+				if best < vw:
+					var t := smoothstep(hw, vw, best)
+					fh = maxf(lerpf(bl + 1.0, fh, t), bl + 1.0)
+				wd = minf(wd, best - hw + STREAM_HALF_WIDTH)
+				var ford_here := false
+				if c_kind[ci] == 1:
+					for fi in bf_pos.size():
+						var rel := pc - bf_pos[fi]
+						var fd := bf_dir[fi]
+						if absf(rel.dot(fd)) <= FORD_HALF and absf(rel.dot(Vector2(-fd.y, fd.x))) < bf_hw[fi] + BAR_WIDTH:
+							ford_here = true
+					if ford_here and best >= hw and best < hw + BAR_WIDTH and ch_kind == 0:
+						bbar = true
+						bford_lev = bl
+				if best < hw and ch_kind == 0:
+					ch_kind = c_kind[ci]
+					ch_level = bl
+					var e := best / hw
+					if c_kind[ci] == 1:
+						ch_depth = lerpf(c_deep[ci], 1.0, smoothstep(0.3, 0.85, e))
+						if ford_here:
+							ch_depth = 1.0
+							bford = true
+						flow = bdir.normalized() * river_mps * (1.0 - 0.6 * e * e)
+					else:
+						ch_depth = lerpf(2.0, 1.0, smoothstep(0.7, 1.9, best))
+						flow = bdir.normalized() * stream_mps * (1.0 - 0.6 * e * e)
 			for p in ponds:
-				var dp := Vector2(x, z).distance_to(Vector2(p.x, p.y)) / p.z
+				var pr := pond_r(p, x, z)
+				var dp := Vector2(x, z).distance_to(Vector2(p.x, p.y)) / pr
 				# Distance to water counts every pond, near or far (small spring
 				# pools too), so marsh and other placement read it right.
-				wd = minf(wd, (dp - 1.0) * p.z + STREAM_HALF_WIDTH)
+				wd = minf(wd, (dp - 1.0) * pr + STREAM_HALF_WIDTH)
 				if dp > 2.0:
 					continue
 				var pl := int(p.w)
@@ -1037,9 +1241,13 @@ func _column_data(i: int) -> void:
 			var water_top := -1
 			var bed_half := false
 			var bar := at_ford and ch_kind == 0 and dr >= RIVER_HALF_WIDTH and dr < RIVER_HALF_WIDTH + BAR_WIDTH
+			var bar_lev := rl
+			if bbar and ch_kind == 0:
+				bar = true
+				bar_lev = bford_lev
 			if bar:
 				# A gravel bar flush with the water, a step down from the bank.
-				h = rl
+				h = bar_lev
 				surface = VoxelDefs.GRAVEL
 				sub = VoxelDefs.GRAVEL
 				soil = 2
@@ -1052,7 +1260,7 @@ func _column_data(i: int) -> void:
 				water_top = ch_level
 				if ch_kind == 3:
 					surface = VoxelDefs.CLAY if clayn.get_noise_2d(x, z) > -0.1 else VoxelDefs.SAND
-				elif ch_kind == 1 and at_ford:
+				elif ch_kind == 1 and (at_ford or bford):
 					surface = VoxelDefs.GRAVEL
 				else:
 					surface = VoxelDefs.SAND if bedn.get_noise_2d(x, z) > 0.0 else VoxelDefs.GRAVEL
@@ -1401,6 +1609,81 @@ static func _item(st: Dictionary, pos: Vector3) -> Dictionary:
 ## Milestone 2 gathering: fallen sticks under trees, cobbles (hammerstones)
 ## along the stream, chert nodules on the limestone hill, nettle patches in
 ## the damp valley. Deterministic from the seed.
+## Cobbles along the banks of the drainage basins' rivers and streams (a
+## sample every 5 m along each channel, either side) and on their fords'
+## gravel bars, in chunk column rect r of region reg.
+func _basin_cobbles(r: Rect2i, reg: Vector2i) -> Array:
+	var out: Array = []
+	if in_first_map(reg):
+		return out
+	var rf := Rect2(r).grow(8.0)
+	for ch in _chans_of(reg):
+		if not (ch["rect"] as Rect2).intersects(rf):
+			continue
+		var pts: PackedVector2Array = ch["pts"]
+		var hw: float = ch["hw"]
+		var salt := int(ch["key"]) * 1000
+		var along := 0.0
+		for i in pts.size() - 1:
+			var a := pts[i]
+			var b := pts[i + 1]
+			var seg := a.distance_to(b)
+			if seg <= 0.0:
+				continue
+			var d := (b - a) / seg
+			var nrm := Vector2(-d.y, d.x)
+			var t := fposmod(-along, 5.0)
+			while t < seg:
+				var c := a + d * t
+				var key := int(along + t)
+				t += 5.0
+				if not rf.has_point(c):
+					continue
+				for side in [-1, 1]:
+					var hz := hash3(key + salt, 40 + side, 1, seed)
+					if hz > 0.7:
+						continue
+					var q: Vector2 = c + nrm * float(side) * (hw + 0.5 + hash3(key + salt, 42, side, seed) * 2.5)
+					var x := floori(q.x)
+					var z := floori(q.y)
+					if not r.has_point(Vector2i(x, z)):
+						continue
+					var g := _ground(x, z, 0.3 + hz * 0.4, 0.5)
+					if g == Vector3.INF:
+						continue
+					if hash3(key + salt, 49, side, seed) < BANK_CHERT:
+						var hc := hash3(key + salt, 54, side, seed)
+						out.append(_item(Gathering.stack_of("chert_nodule", "chert", "flawed" if hc < 0.25 else ("weathered" if hc < 0.6 else "sound")), g))
+						continue
+					var mat := "limestone" if hash3(key + salt, 43, side, seed) < 0.3 else "granite"
+					var cond := "weathered" if hash3(key + salt, 44, side, seed) < 0.3 else "sound"
+					out.append(_item(Gathering.stack_of("hammerstone", mat, cond), g))
+			along += seg
+	for f in _bfords_of(reg):
+		var fp: Vector2 = f["pos"]
+		if not rf.grow(8.0).has_point(fp):
+			continue
+		var fd: Vector2 = f["dir"]
+		var nrm := Vector2(-fd.y, fd.x)
+		var fi: int = f["key"]
+		var hw: float = f["hw"]
+		for j in 8:
+			var side := -1.0 if j % 2 == 0 else 1.0
+			var q := fp + fd * (hash3(fi, 45, j, seed) * 9.0 - 4.5) + nrm * side * (hw + 0.3 + hash3(fi, 46, j, seed) * (BAR_WIDTH - 0.6))
+			var x := floori(q.x)
+			var z := floori(q.y)
+			if not r.has_point(Vector2i(x, z)) or _wdist(x, z) > BAR_WIDTH + STREAM_HALF_WIDTH:
+				continue
+			var g := _ground(x, z, 0.2 + hash3(fi, 47, j, seed) * 0.6, 0.5)
+			if g == Vector3.INF:
+				continue
+			if hash3(fi, 49, j, seed) < BANK_CHERT:
+				out.append(_item(Gathering.stack_of("chert_nodule", "chert", "weathered"), g))
+				continue
+			out.append(_item(Gathering.stack_of("hammerstone", "limestone" if hash3(fi, 48, j, seed) < 0.3 else "granite", "sound"), g))
+	return out
+
+
 func _place_scatter(n: Dictionary, trees: Array, r: Rect2i) -> Array:
 	var out: Array = []
 	for t in trees:
@@ -1426,10 +1709,12 @@ func _place_scatter(n: Dictionary, trees: Array, r: Rect2i) -> Array:
 	# Cobbles (hammerstones) along both banks of the river and every stream.
 	var banks: Array = []   # [x, z, half width, salt]
 	var rx := region_of(r.position.x)
+	var reg := Vector2i(rx, floori(float(r.position.y) / REGION))
 	# Only the sample points inside r (every 5 blocks from 4 along the river,
 	# from x0 + 2 along a stream), stepped to directly.
-	for z in range(_first_step(world.min_blocks.z + 4, 5, r.position.y), mini(world.size_blocks.z - 4, r.end.y), 5):
-		banks.append([river_center(z, seed, river, rx), float(z), RIVER_HALF_WIDTH, rx * 100000, true])
+	if in_first_map(reg):
+		for z in range(_first_step(world.min_blocks.z + 4, 5, r.position.y), mini(world.size_blocks.z - 4, r.end.y), 5):
+			banks.append([river_center(z, seed, river, rx), float(z), RIVER_HALF_WIDTH, rx * 100000, true])
 	for s in _streams_col(r):
 		var x0 := int(s["x0"]) + 2
 		for x in range(_first_step(x0, 5, r.position.x), mini(int(s["x1"]) - 1, r.end.x), 5):
@@ -1484,6 +1769,7 @@ func _place_scatter(n: Dictionary, trees: Array, r: Rect2i) -> Array:
 				out.append(_item(Gathering.stack_of("chert_nodule", "chert", "weathered"), g))
 				continue
 			out.append(_item(Gathering.stack_of("hammerstone", mat, "sound"), g))
+	out.append_array(_basin_cobbles(r, reg))
 	var outcrop: FastNoiseLite = n["outcrop"]
 	_outcrop_noise = outcrop
 	var cell := 5
@@ -1639,7 +1925,7 @@ func _place_marsh(sp: String, dens: float, salt: int, taken: Dictionary, r: Rect
 	for pi in near_ponds.size():
 		var p := near_ponds[pi]
 		var pk := pond_key(p)
-		var reach := int(p.z + MARSH_M) + 1
+		var reach := int(p.z * (1.0 + LAKE_LOBE) + MARSH_M) + 1
 		if not Rect2i(floori(p.x) - reach - 2, floori(p.y) - reach - 2, reach * 2 + 5, reach * 2 + 5).intersects(r):
 			continue
 		for dz in range(-reach, reach + 1, 2):
@@ -1648,7 +1934,7 @@ func _place_marsh(sp: String, dens: float, salt: int, taken: Dictionary, r: Rect
 				var z := floori(p.y) + dz + int(hash3(dx, 65 + salt, dz + pk, seed) * 2.0)
 				if not r.has_point(Vector2i(x, z)):
 					continue
-				var beyond := Vector2(x + 0.5, z + 0.5).distance_to(Vector2(p.x, p.y)) - p.z
+				var beyond := Vector2(x + 0.5, z + 0.5).distance_to(Vector2(p.x, p.y)) - pond_r(p, x + 0.5, z + 0.5)
 				if beyond < 0.5 or beyond > MARSH_M or taken.has(Vector2i(x, z)):
 					continue
 				# Thicker close to the water, and in patches along the shore.
@@ -1677,7 +1963,7 @@ func _place_pond_shallows(sp: String, dens: float, salt: int, taken: Dictionary,
 	for pi in near_ponds.size():
 		var p := near_ponds[pi]
 		var pk := pond_key(p)
-		var reach := int(p.z) + 1
+		var reach := int(p.z * (1.0 + LAKE_LOBE)) + 1
 		if not Rect2i(floori(p.x) - reach - 1, floori(p.y) - reach - 1, reach * 2 + 3, reach * 2 + 3).intersects(r):
 			continue
 		for dz in range(-reach, reach + 1, 2):
@@ -1686,7 +1972,7 @@ func _place_pond_shallows(sp: String, dens: float, salt: int, taken: Dictionary,
 				var z := floori(p.y) + dz
 				if not r.has_point(Vector2i(x, z)):
 					continue
-				var inside := p.z - Vector2(x + 0.5, z + 0.5).distance_to(Vector2(p.x, p.y))
+				var inside := pond_r(p, x + 0.5, z + 0.5) - Vector2(x + 0.5, z + 0.5).distance_to(Vector2(p.x, p.y))
 				if inside < 0.0 or inside > 3.0 or taken.has(Vector2i(x, z)):
 					continue
 				var w := dens * PlantPlacement.parent_weight(pd, x, z, salt + 7, seed) * PlantPlacement.mean_clump(pd)

@@ -1,0 +1,62 @@
+# Co-op for the playtest (asked for by Block, 2026-12-16)
+
+Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. Record decisions, status and partly built work for this part of the plan here.
+
+Block's brief: a minimal listen-server co-op for 2–4 players, built on the co-op-ready authority, so the Stone Age playtest can be played together.
+No dedicated server, voice chat, anti-cheat or full animal AI networking in this step.
+His order: connection and player ids, the request bridge, remote player models, voxel and entity sync, join in progress and disconnects, then checking maps and shared fires, storage and workpieces with 2 and then 3–4 players.
+
+- **Built (first draft, branch `claude/project-thread-ld30io`):**
+  - **Connection:** Godot's high-level multiplayer over ENet (`NetSession`, node `Main/Net`).
+    The host plays as player 1.
+    Esc → Co-op... hosts (port 7777 by default) or joins by address and name; joining restarts into the host's world.
+    Command line: `-- --host` or `-- --join=ADDRESS --name=NAME [--port=N]`.
+  - **Player ids:** not ENet peer ids.
+    The host gives each name the next free id (2, 3, 4) and the same id every time it joins, so a player who drops and rejoins gets their character back.
+    A player who leaves is set aside with everything they carry (the authority's `away`, saved), so nothing steps their meters while they are gone.
+    A second player under a name already playing is refused.
+  - **Request bridge:** a client runs a `ReplicaAuthority` (a `GameAuthority` that simulates nothing).
+    Every `request_*` and the F6 debug calls go to the host, which runs them as the sender's player, only from an explicit allow-list with argument types (`ReplicaAuthority.FORWARDED`).
+    The client gets a pending result at once and the host's answer after (sounds, opening a workpiece or storage).
+    Remote swings get a little more rate slack for network jitter (`rate_slack`).
+  - **Join in progress:** the host sends the joining player a snapshot (the same data as a save: `SaveSystem.snapshot`), and the client loads it into its own copy of the world (generated from the same seed).
+  - **Sync (`NetSync`):** ten times a second the host sends what changed: entities by stable id (added, changed, removed; a rolling hash sweep also catches changes made without a signal), edited chunks (blocks and per-block data, `VoxelWorld.net_dirty`), each player's state (inventory, meters, skills) and the shared state (work in progress, tall grass, trails).
+    Fifteen times a second, unreliably: every player's position and facing, every animal, and the clock.
+  - **Other players:** drawn as their `PlayerModel` with their body and what they wear, their name above them in their map arrow colour, lying down while asleep (`RemotePlayers`).
+  - **What other players do (second step, branch `claude/project-thread-ld30io`):** their held item is drawn in their right hand (`HeldModels`), and when they swing, scoop, place, throw, strike or weave a workpiece or mark a map, the host tells everyone else (`NetSession.acted`): their arm swings and the chips and sounds play where they hit.
+  - **Saves:** only the host saves and loads; the autosave (every 5 minutes by default; Options → Gameplay sets it) includes every player, those set aside too.
+    The host can't quickload while others are connected.
+    Online, a player's own Esc menu doesn't pause the world.
+  - **Host pause (Block, question 88; branch `claude/project-thread-ld30io`):** the host's Esc menu has "Pause for everyone" (and then "Resume for everyone").
+    The world stops on every machine, the others see "<host> paused the game." at the top of the screen, and while paused the host refuses every forwarded call and ignores moves (`NetSession.set_world_paused`, `world_pause_changed`).
+    A player who joins a paused game is told at once.
+    Stopping hosting lifts the pause.
+    Not saved.
+  - **Maps:** marking runs on the host, so every player's arrow lands on the page by player id, in their colour (checked with two players in the smoke test).
+  - **Shared workpieces (code health review, Block chose "co-op fixes, then file splits", 2026-12-18; branch `claude/project-thread-170jz1`):** a laid workpiece keeps who laid it (`by`) and who put each part in (`taken_by`, beside `taken`).
+    Taking a half-made piece apart, or a weave or coiled pot unpicking itself, gives the piece back to whoever laid it and each part to whoever put it in; a part whose owner has left the game is dropped at the piece.
+    Before this, everything went to whoever took it apart.
+    Pieces from older saves have no record and still go to whoever takes them apart.
+    Checked with two players in `tests/smoke_coop_workpieces.gd`.
+    Who may work, finish or take apart another player's piece at all is open question 530.
+  - **Emotes (asked for by Block, 2026-12-18: "hand wave, stop gesture, shrug, yes, no, etc."; first draft, branch `claude/project-thread-pw1qj8`):** hold B and a wheel of eight gestures opens round the crosshair (`EmoteWheel`): wave, come here, yes, look there, cheer, stop, no and shrug.
+    Point the mouse at one and let go of B, or press its number; the middle, right click or Esc cancels, and the camera holds still while it is open.
+    The pick goes through `GameAuthority.request_emote` (forwarded for clients, at most one every half second, refused while asleep; `Emotes`), and the host passes it on like any other visible action (`NetSession.ACTIONS`).
+    Other players see your body make the gesture (`emote_*` motions in `data/motions.json`, which also lists the emotes: name on the wheel, motion, and the words shown under your name while it plays, such as "waves").
+    In your own view only what you hold moves.
+    Nothing is saved.
+    Field guide page "Emotes" under "Playing together", F1 help line.
+    Preview shown to Block: `previews/emotes/` in the project files.
+    Open questions 560-562.
+- **Tested:** the smoke test runs a host and a client over real ENet on loopback in one process, each with its own world: joining, matching worlds and entities, the client's position and swings reaching the host, dug cells, dropped items, added and removed entities, the sweep, inventories and meters, map arrows by player id, remote models, leaving, the save keeping a player who left, and rejoining.
+  Two game processes (host and client, headless) also join on loopback.
+- **Not built yet / next steps:**
+  - A playtest with 2, then 3–4 real players (step 6 of the brief), on a LAN or a forwarded port.
+  - Other players' walk, run, swim and idle motions are built (`PlayerRig`); their off-hand item isn't drawn yet (only the light from a lit torch or lamp in it).
+  - Animals on clients ease toward each update (the entity views already smooth them), with up to a tenth of a second of lag.
+  - The whole 512 m world is sent as edits only, so a big save makes a big join snapshot; chunk streaming (world generation phase 2) changes this.
+  - What a player leaves behind: the brief allowed keeping their items in the world; they keep them (decided by Block, 2026-12-17; question 86).
+- **Open questions from the brief:** two-handed items (50, 74), map coverage, marking and damage (70, 71, 73) were answered by Block on the maps branch (`claude/project-thread-1apdpu`); 72 was answered by Block on 2026-12-17 (see "Open questions").
+  None of them changes the co-op work: the host runs the map rules for everyone, so all players see the same result whatever the numbers.
+  Shelter (51): Block answered it (shelter classes, see M5).
+  The first-draft structure status (`Shelters.evaluate`) reads only the world and the position it is given, so each player, host or client, sees the class where they stand; Block asked that the real room evaluation (M5) also works with several players inside the same structure (see M5).

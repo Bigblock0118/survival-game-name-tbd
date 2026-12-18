@@ -1,6 +1,6 @@
 # Build report: Stone Age (M3 to M6, with M8 started)
 
-This file started as the Milestone 3 report (survival meters, below) and has grown an "Also in this build" section for each system added since. Where things stand overall, milestone by milestone, is in the status table in `ROADMAP.md`: M4 and M4.1 are built, M5 (building) and M6 (playtest and co-op) are in progress, and M8's copper bridge has started with pottery, panning and the charcoal clamp.
+This file started as the Milestone 3 report (survival meters, below) and has grown an "Also in this build" section for each system added since. Since 2026-12-18 (asked for by Block), new reports are separate files in `docs/report/` instead, so parallel pull requests don't conflict here. Where things stand overall, milestone by milestone, is in the status table in `ROADMAP.md`: M4 and M4.1 are built, M5 (building) and M6 (playtest and co-op) are in progress, and M8's copper bridge has started with pottery, panning and the charcoal clamp.
 
 **Engine:** Godot 4.8 stable, GDScript only. Older reports are in `docs/` (M2 is `docs/REPORT_M2.md`).
 **Tests:**
@@ -180,6 +180,15 @@ Asked for by Isabelle in the project thread. Animals steer round walls, steps an
 ## Also in this build: the rest of the animal AI pass (first draft)
 
 Block's answers to questions 216-220, built on `claude/project-thread-d12qny`. Hold **Ctrl** to sneak: a third of the walking pace, eye lowered, and prey take you for nearly still; co-op players see you crouch. Animals go by sight and motion, not scent. Wolves come one at a time for the first four nights, then in packs. Outside their hours hares, grouse, deer, boar and foxes bed down in cover (tall grass for hares, trees for the rest), lie still and let you come close, then burst away (`AnimalBeds`). Foxes hunt hares, grouse and ducks, and wolves hunt deer and hares when no one is near: they creep up and rush, most rushes fail, and a kill is left part eaten while the hunter feeds, yours to scavenge once you drive it off (`Predators`). Animals you can see now walk into set traps, and foxes and wolves walk up to food left out and take some, alongside the hourly rolls (`WalkIns`). Running tires animals out and bleeding slows them more (Block). Animals no longer get stuck at blocks: goals are only as far as they can really walk, flight checks its path, and an animal that makes no headway gives up its goal. Blood drops use a decal texture (preview pending Block's OK). With no prey about, foxes and wolves also walk to a carcass or meat left on the ground with no one near and eat some (Block, question 430). Walk-ins stay on top of the hourly rolls until a playtest (Block, question 431). Checks in `tests/smoke_animal_ai2.gd`.
+
+## Also in this build: autumn colour and the winter look (first draft)
+
+Block's question 202 ("new art now", previews OK'd 2026-12-18) and question 411. Built on `claude/project-thread-u1gq4v`; rules in `SeasonLook`, numbers in `data/climate.json` "season_look".
+
+- Birch, oak and elm leaves turn in autumn (birch yellow first, oak orange-brown last) and fall a few at a time, near and far; bare through winter, back over early spring; pines and spruces stay green. The north turns sooner.
+- Grass dries toward straw from late summer and greens up in spring.
+- Nettles, cattails, reeds, rushes, hazel and willow have winter sprites (generator `plants_winter.py`). A winter nettle gives only retted stalks, nothing to eat.
+- Look only: nothing saved, and tests in a fixed climate see summer. Checks in `tests/smoke_season_look.gd`.
 
 ## Also in this build: lying snow and frozen ponds (first draft)
 

@@ -125,6 +125,7 @@ func _start_world() -> void:
 	add_child(ambience)
 	weather_view = WeatherView.new()
 	weather_view.world = world
+	weather_view.entities = entities
 	add_child(weather_view)
 	snow_view = SnowView.new(world, renderer.opaque_material, renderer.water_material)
 	add_child(snow_view)
@@ -824,7 +825,7 @@ func _target_info() -> Array:
 						acts.append(crmb)
 					return [title, info, acts]
 				var pg := PackedStringArray()
-				for g in Gathering.plant_gives(e):
+				for g in Gathering.plant_gives(e, authority.clock.hours):
 					pg.append("%d %s" % [int(g["count"]), ItemDefs.item_name(g["item"]).to_lower()])
 				if Gathering.plant_picked(e) and not e.has("left"):
 					info = "Picked clean: grows back in about %s" % Fires.game_time(Gathering.regrow_left(authority, e))
