@@ -257,8 +257,8 @@ static func context(a: GameAuthority, pid: int) -> Dictionary:
 	fires.sort_custom(func(x, y): return float(x["d"]) < float(y["d"]))
 	return {
 		"pos": pos, "hour": h, "day": a.clock.daylight() if a.clock != null else GameClock.daylight_at(h),
-		"weather": Weather.report(a.clock.hours) if a.clock != null else {},
-		"wind": Wind.at(a.clock.hours) if a.clock != null else {},
+		"weather": Weather.report(a.clock.hours, Climate.latitude_at(a.world, pos), Weather.place(a.world, pos)) if a.clock != null else {},
+		"wind": Wind.at(a.clock.hours, Weather.place(a.world, pos)) if a.clock != null else {},
 		"season": Calendar.season(Climate.season_hours(a.clock.hours)) if a.clock != null else "spring",
 		"structure": str(st.get("class", "none")),
 		"under": PlayerSurvival.head_under(a, pid),

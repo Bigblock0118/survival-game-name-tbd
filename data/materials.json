@@ -85,7 +85,8 @@
 		"soil": {"name": "Soil", "category": "bulk", "traits": {}},
 		"sand": {"name": "Sand", "category": "bulk", "traits": {}},
 		"gravel": {"name": "Gravel", "category": "bulk", "traits": {}},
-		"clay": {"name": "Clay", "category": "bulk", "traits": {"workability": 70, "toughness": 50}}
+		"clay": {"name": "Clay", "category": "bulk", "traits": {"workability": 70, "toughness": 50}},
+		"charcoal": {"name": "Charcoal", "category": "bulk", "traits": {"heat_value": 115, "burn_rate": 22, "density": 250}}
 	},
 
 	"_conditions_about": "Condition multiplies traits. 'moisture' is the typical moisture % shown to the player for wood.",

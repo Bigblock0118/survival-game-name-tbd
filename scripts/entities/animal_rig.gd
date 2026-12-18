@@ -15,6 +15,11 @@ var tail: Node3D = null
 var ears: Array[Node3D] = []
 var stride_m := 0.5          # metres per full gait cycle at a walk
 var jitter := 0.0
+## Bedded down (AnimalBeds, state "bed"): EntityViews sets these; the body
+## sinks by lie_drop metres with the legs folded under it.
+var lying := false
+var lie_drop := 0.0
+var _base_y := NAN
 
 var _last := Vector3.ZERO
 var _have_last := false
@@ -33,6 +38,15 @@ func _process(delta: float) -> void:
 		_speed = lerpf(_speed, minf(v, 15.0), clampf(delta * 8.0, 0.0, 1.0))
 	_last = gp
 	_have_last = true
+	if is_nan(_base_y):
+		_base_y = position.y
+	position.y = move_toward(position.y, _base_y - (lie_drop if lying else 0.0), delta * 0.8)
+	if lying and gait != "fish":
+		for i in legs.size():
+			legs[i].rotation.x = lerpf(legs[i].rotation.x, 1.3 if i % 2 == 0 else -1.3, clampf(delta * 3.0, 0.0, 1.0))
+		if head != null:
+			head.rotation = Vector3(0.25, sin(_t * 0.2 + jitter) * 0.3, 0.0)
+		return
 	var moving := clampf(_speed / 0.4, 0.0, 1.0)
 	_phase += delta * (_speed / stride_m) * TAU
 	match gait:

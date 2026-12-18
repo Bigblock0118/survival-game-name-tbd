@@ -83,6 +83,24 @@ static func night_on(a: GameAuthority, species: String) -> bool:
 	return WorldGenerator.hash3(night, 0, 0, SALT_NIGHT) < float(s["night_chance"])
 
 
+## Which night of the game this is for a night species (1 = the first).
+static func night_number(a: GameAuthority, species: String) -> int:
+	var s := spec(species)
+	return int(floor((a.clock.hours - float(s.get("night_from", 21))) / 24.0)) + 1
+
+
+## Before its packs_from_night, a pack species comes singly (Block, question
+## 218: lone wolves for the first few nights, packs of 2 to 3 later).
+static func lone_night(a: GameAuthority, species: String) -> bool:
+	var s := spec(species)
+	return s.has("packs_from_night") and night_number(a, species) < int(s["packs_from_night"])
+
+
+## How many of a species may be near a player now: one at a time on a lone night.
+static func max_near_now(a: GameAuthority, species: String) -> int:
+	return 1 if lone_night(a, species) else int(spec(species)["max_near"])
+
+
 static func _rand(e: Dictionary, a: GameAuthority, salt: int) -> float:
 	return WorldGenerator.hash3(int(e.get("id", 0)), int(a.clock.hours * 600.0), salt, 0)
 
@@ -206,7 +224,8 @@ static func keep_population(a: GameAuthority) -> void:
 			for e in a.entities.typed("animal"):
 				if e["species"] == sp and not Husbandry.is_kept(e) and not Husbandry.is_young(e) and (e["pos"] as Vector3).distance_to(pp) <= far:
 					n += 1
-			if n >= int(spec(sp)["max_near"]):
+			var max_n := max_near_now(a, sp)
+			if n >= max_n:
 				continue
 			for t in int(sc["tries"]):
 				var r1 := WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN)
@@ -227,10 +246,12 @@ static func keep_population(a: GameAuthority) -> void:
 					# Herds and packs spawn together (AnimalGroups), as many
 					# as fit under max_near.
 					var gr := AnimalGroups.group_range(sp)
+					if lone_night(a, sp):
+						gr = [1, 1]   # the first nights' wolves come singly (Block, question 218)
 					var size := 1
 					if int(gr[1]) > 1:
 						var r3 := WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN + 2)
-						size = mini(int(gr[0]) + int(floor(r3 * float(int(gr[1]) - int(gr[0]) + 1))), int(spec(sp)["max_near"]) - n)
+						size = mini(int(gr[0]) + int(floor(r3 * float(int(gr[1]) - int(gr[0]) + 1))), max_n - n)
 						if size < int(gr[0]):
 							break
 					var e := make(sp, p)
@@ -290,7 +311,7 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 		return
 	var pos: Vector3 = e["pos"]
 	var np := _nearest_player(a, pos)
-	var base := flee_distance(a, e)
+	var base := flee_distance(a, e) * AnimalBeds.lie_mult(e)
 	var fd := AnimalSenses.alarm_distance(a, e, np[0], base) if np[0] >= 0 else 0.0
 	var fleeing: bool = e["state"] == "flee"
 	if np[0] >= 0 and (float(np[1]) < fd or (fleeing and float(np[1]) < base * 1.8)):
@@ -310,6 +331,15 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 	if fleeing:
 		e["state"] = "idle"
 		e["until_h"] = a.clock.hours
+		e.erase("flush_h")
+	# Outside its hours it beds down in cover (AnimalBeds); a fox out hunting
+	# stalks and rushes its prey (Predators).
+	if Predators.hunting(e) and not active(e["species"], a.clock.hour_of_day()):
+		Predators._stop(a, e, 0.0)   # its hours are over: no more hunting tonight
+	if AnimalBeds.step(a, e, s, dt):
+		return
+	if active(e["species"], a.clock.hour_of_day()) and Predators.step(a, e, dt):
+		return
 	# Between the alarm distance and alert_mult times it, an active animal on
 	# land stops and watches the player: the hunter's cue to freeze.
 	var on_land: bool = str(s.get("habitat", "")) != "water"
@@ -329,6 +359,9 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 				var leads := AnimalGroups.leader_of(a, e).is_empty()
 				var back = AnimalGroups.herd_goal(a, e)
 				var route = null
+				var walk_in = WalkIns.pick(a, e) if back == null else null
+				if walk_in != null:
+					back = walk_in   # a trap or a food store draws it in (WalkIns)
 				if back == null and leads and _rand(e, a, SALT_WANDER + 3) < float(cfg("routes").get("chance", 0.0)):
 					route = route_goal(a, e)
 				if back != null:
@@ -338,9 +371,14 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 				else:
 					var ang := _rand(e, a, SALT_WANDER) * TAU
 					var d := 2.0 + _rand(e, a, SALT_WANDER + 1) * 5.0
-					e["goal"] = AnimalGroups.clamp_to_herd(a, e, pos + Vector3(cos(ang) * d, 0, sin(ang) * d))
+					var want := AnimalGroups.clamp_to_herd(a, e, pos + Vector3(cos(ang) * d, 0, sin(ang) * d))
+					# Only as far as it can really walk that way (no goals up a cliff).
+					var end = path_end(a, e, pos, want - pos)
+					e["goal"] = end if end != null else pos
 				e["state"] = "walk"
 		"walk":
+			if WalkIns.step(a, e):
+				return   # walked into a trap: caught
 			if not _move(a, e, float(s["walk"]), dt) or Vector2(pos.x, pos.z).distance_to(Vector2((e["goal"] as Vector3).x, (e["goal"] as Vector3).z)) < 0.3:
 				e["state"] = "idle"
 				e["until_h"] = a.clock.hours + 0.02 + _rand(e, a, SALT_WANDER + 2) * 0.1
@@ -354,6 +392,10 @@ static func scare_hours(e: Dictionary) -> float:
 
 ## Set an animal fleeing from `threat` for `hours` game hours.
 static func scare(a: GameAuthority, e: Dictionary, threat: Vector3, hours: float) -> void:
+	if AnimalBeds.bedded(e):
+		AnimalBeds.flush(a, e)   # bursts from its bed, scared for longer
+		hours *= AnimalBeds.scare_mult(true)
+	e.erase("walk_in")
 	e["state"] = "flee"
 	e["threat"] = threat
 	e["scared_h"] = maxf(float(e.get("scared_h", 0.0)), a.clock.hours + hours)
@@ -368,7 +410,8 @@ static func _flee(a: GameAuthority, e: Dictionary, s: Dictionary, dt: float) -> 
 	if a.clock.hours >= float(e.get("flee_pick_h", -1.0)) or Vector2(pos.x - g.x, pos.z - g.z).length() < 1.5:
 		e["goal"] = flee_goal(a, e, e.get("threat", pos))
 		e["flee_pick_h"] = a.clock.hours + 24.0 / GameClock.REAL_SECONDS_PER_DAY
-	_move(a, e, float(s["run"]), dt)
+	if not _move(a, e, float(s["run"]) * AnimalBeds.burst(a, e), dt):
+		e["flee_pick_h"] = -1.0   # blocked: pick another way next step
 
 
 ## Where to run from `threat`: of the directions within about 125 degrees of
@@ -383,16 +426,28 @@ static func flee_goal(a: GameAuthority, e: Dictionary, threat: Vector3) -> Vecto
 	away = away.normalized()
 	var step_m := float(AnimalSenses.cfg().get("flee_step_m", 8.0))
 	var forest: bool = str(spec(e["species"]).get("habitat", "")) == "forest"
+	var was := Vector3.ZERO
+	if e["state"] == "flee" and e.has("goal"):
+		was = (e["goal"] as Vector3) - pos
+		was.y = 0.0
+		was = was.normalized() if was.length() > 0.5 else Vector3.ZERO
 	var best := pos + away * step_m
 	var best_score := -INF
-	for ang in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.2, -2.2]:
+	for ang in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.2, -2.2, 2.7, -2.7, PI]:
+		if best_score > -INF and absf(float(ang)) > 2.3:
+			break   # cornered only: then even back past the threat
 		var dir := away.rotated(Vector3.UP, ang)
-		if _reach_spot(a, e, pos, dir * step_m * 0.4) == null:
-			continue
-		var end = _reach_spot(a, e, pos, dir * step_m)
+		# Walk the way out in small steps (as _move will), so a cliff, a
+		# bank or a wall partway along isn't taken for open ground.
+		var end = path_end(a, e, pos, dir * step_m)
 		if end == null:
 			continue
-		var score := dir.dot(away)
+		var frac := Vector2((end as Vector3).x - pos.x, (end as Vector3).z - pos.z).length() / step_m
+		if frac < 0.4:
+			continue
+		# Prefer a clear run, and keep to the way it was already going rather
+		# than turning back and forth as the threat moves.
+		var score := dir.dot(away) + frac * 0.25 + (dir.dot(was) * 0.4 if was != Vector3.ZERO else 0.0)
 		if forest and a.entities.near(end, 4.0, "tree").size() >= 2:
 			score += 0.35
 		if score > best_score:
@@ -420,6 +475,28 @@ static func _reach_spot(a: GameAuthority, e: Dictionary, pos: Vector3, v: Vector
 	if _water_at(a, p + Vector3(0, 0.1, 0)):
 		return null
 	return p
+
+
+## How far this animal can really get along `v` from `pos`, stepping 0.5 m
+## at a time the way _move does (each step a _step_spot from the last).
+## Returns the last spot reached, or null when the first step is blocked.
+static func path_end(a: GameAuthority, e: Dictionary, pos: Vector3, v: Vector3) -> Variant:
+	var flat := Vector3(v.x, 0, v.z)
+	var length := flat.length()
+	if length < 0.01:
+		return null
+	var dir := flat / length
+	var at := pos
+	var got = null
+	var n := int(ceil(length / 0.5))
+	for i in n:
+		var stepv := dir * minf(0.5, length - i * 0.5)
+		var nxt = _step_spot(a, e, at, stepv)
+		if nxt == null:
+			break
+		at = nxt
+		got = nxt
+	return got
 
 
 ## A wild young one: it runs from a close player (slower than its mother)
@@ -475,8 +552,9 @@ static func route_goal(a: GameAuthority, e: Dictionary) -> Variant:
 		var x := pos.x + cos(ang) * step_m
 		var z := pos.z + sin(ang) * step_m
 		var p = land_spot(a, x, z, pos.y)
-		if p == null:
-			continue
+		if p == null or path_end(a, e, pos, (p as Vector3) - pos) == null \
+				or ((path_end(a, e, pos, (p as Vector3) - pos) as Vector3) - (p as Vector3)).length() > 0.8:
+			continue   # not walkable straight there
 		var wd := water_m(a, x, z)
 		var score := (here - wd) if to == "water" else (wd - here)
 		score += minf(Trails.wear_at(a, Vector2i(floori(x), floori(z))), 60.0) / 60.0 * float(rc.get("trail_pull_m", 3.0))
@@ -494,7 +572,11 @@ static func _move(a: GameAuthority, e: Dictionary, speed: float, dt: float) -> b
 	var len := to.length()
 	if len < 0.05:
 		return false
-	speed *= Wounds.speed_mult(e)
+	if not _progressing(a, e, len):
+		e["goal"] = pos   # no nearer for a while (stuck on something): give up this goal
+		return false
+	AnimalStamina.step(a, e, speed, dt)   # running tires it (Block, 2026-12-18)
+	speed *= Wounds.speed_mult(e) * AnimalStamina.speed_mult(e)
 	var dir := to / len
 	var stepl := minf(len, speed * dt)
 	var stepv := dir * stepl
@@ -529,6 +611,22 @@ static func _move(a: GameAuthority, e: Dictionary, speed: float, dt: float) -> b
 	e["yaw"] = atan2(stepv.x, stepv.z)
 	Trails.step(a, e["species"], pos, nxt)
 	a.entities.moved(int(e["id"]))
+	return true
+
+
+## Is the animal still getting nearer its goal? It must gain stuck_gain_m on
+## its best distance within stuck_s seconds of game time (steering round an
+## obstacle that it can't get past shuffles it to and fro without that).
+## "prog" keeps [goal, best distance, game hour of the best].
+static func _progressing(a: GameAuthority, e: Dictionary, dist: float) -> bool:
+	var g: Vector3 = e["goal"]
+	var pr: Array = e.get("prog", [])
+	if pr.size() != 3 or (pr[0] as Vector3).distance_to(g) > 0.3 or dist < float(pr[1]) - 0.3:
+		e["prog"] = [g, dist, a.clock.hours]
+		return true
+	if a.clock.hours - float(pr[2]) > 3.0 * 24.0 / GameClock.REAL_SECONDS_PER_DAY:
+		e.erase("prog")
+		return false
 	return true
 
 
@@ -629,8 +727,12 @@ static func _step_wolf(a: GameAuthority, e: Dictionary, dt: float) -> void:
 		_move(a, e, float(s["run"]), dt)
 		return
 	if float(np[1]) > float(s["sense_m"]):
-		e["state"] = "idle"
+		# No player to hunt: it hunts deer and hares instead (Predators).
+		if not Predators.step(a, e, dt) and not Predators.hunting(e):
+			e["state"] = "idle"
 		return
+	if Predators.hunting(e):
+		Predators._stop(a, e, 0.0)   # a player close by: it turns on them
 	e["state"] = "hunt"
 	var fear := float(s["fire_fear_m"])
 	var fire := _burning_fire_near(a, pp, fear)
@@ -742,6 +844,7 @@ static func describe(a: GameAuthority, e: Dictionary) -> String:
 		t += " (bleeding)"
 	elif float(e["hp"]) < float(s["hp"]):
 		t += " (wounded)"
+	t += AnimalStamina.describe(e)
 	match str(e["state"]):
 		"alert":
 			t += ", watching you"
@@ -753,6 +856,14 @@ static func describe(a: GameAuthority, e: Dictionary) -> String:
 			t += ", charging"
 		"leave":
 			t += ", slinking off"
+		"bed":
+			t += ", bedded down"
+		"stalk":
+			t += ", stalking"
+		"chase":
+			t += ", chasing"
+		"feed":
+			t += ", feeding on a kill"
 		_:
 			if not active(e["species"], a.clock.hour_of_day()):
 				t += ", resting"

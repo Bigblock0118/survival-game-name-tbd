@@ -107,11 +107,12 @@ static func step_all(a: GameAuthority) -> void:
 			Journal.step(a, pid)
 			var act := work_level if t < float(p.get("active_until", -1.0)) else float(live[pid][0])
 			var rain := 0.0
+			var where := Weather.place(a.world, p["pos"])   # local weather (question 203)
 			if live[pid][5]:
-				rain = Weather.wet_per_hour(Weather.report(t, live[pid][4]), live[pid][6])
+				rain = Weather.wet_per_hour(Weather.report(t, live[pid][4], where), live[pid][6])
 			var ctx := {"air_c": Survival.air_c(t, live[pid][4]), "warmth_c": warmth_c(a, pid), "activity": act, "water_depth_m": live[pid][1], "head_under": live[pid][3],
 				"worn": Inventory.worn_stacks(a.inventory(pid)), "rain_wet_per_hour": rain,
-				"dry_mult": Wind.dry_mult(t) if live[pid][5] else 1.0}
+				"dry_mult": Wind.dry_mult(t, where) if live[pid][5] else 1.0}
 			for ev in Survival.step(v, step, ctx):
 				if ev["kind"] == "death":
 					die(a, pid, ev["cause"])

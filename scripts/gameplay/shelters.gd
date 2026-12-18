@@ -188,10 +188,19 @@ static func room_at(world: VoxelWorld, start: Vector3i) -> Dictionary:
 		cols[Vector2i(p.x, p.z)] = true
 	var ins := ins_sum / float(ins_n) if ins_n > 0 else 0.0
 	ins = maxf(0.0, ins - float(c["opening_cost"]) * openings)
+	# A shale-paved floor keeps heat in too (Block, question 442): up to
+	# paving_bonus more insulation, by the share of the floor paved.
+	var paving := GameData.voxel_id("SHALE_PAVING")
+	var paved := 0
+	for p in interior:
+		if world.get_block(p.x, p.y, p.z) == paving:
+			paved += 1
+	if paved > 0 and not cols.is_empty():
+		ins = minf(1.0, ins + float(c.get("paving_bonus", 0.0)) * minf(1.0, float(paved) / float(cols.size())))
 	var closed := not too_big and openings <= int(c["openings_max"])
 	return {"closed": closed, "too_big": too_big, "cells": interior.size(), "area": cols.size(),
 		"width": hi.x - lo.x + 1, "depth": hi.z - lo.z + 1, "ceiling": hi.y - lo.y + 1,
-		"openings": openings, "insulation": ins, "interior": interior,
+		"openings": openings, "insulation": ins, "interior": interior, "paved": paved,
 		"floor_y": lo.y, "lo": lo, "hi": hi,
 		"doors": (pieces["doors"] as Dictionary).size(), "shutters": (pieces["shutters"] as Dictionary).size(),
 		"chimneys": (pieces["chimneys"] as Dictionary).keys()}
@@ -306,7 +315,8 @@ static func bonus_share(a: GameAuthority, pid: int) -> float:
 
 ## Extra warmth from fires burning inside a closed room: each fire's heat,
 ## times fire_boost and the room's insulation, spread over the room (a room
-## up to heat_easy_m square heats normally from one fire).
+## up to heat_easy_m square heats normally from one fire). A fire on a shale
+## hearth counts hearth_boost times.
 static func fire_c(a: GameAuthority, st: Dictionary, ins: float) -> float:
 	var c := cfg()
 	var interior: Dictionary = st.get("interior", {})
@@ -323,7 +333,10 @@ static func fire_c(a: GameAuthority, st: Dictionary, ins: float) -> float:
 		var fb := Vector3i(floori(fp.x), floori(fp.y + 0.05), floori(fp.z))
 		if not interior.has(fb):
 			continue
-		total += Fires.warmth_at(e, fp + Vector3(1.0, 0.0, 0.0))
+		var w := Fires.warmth_at(e, fp + Vector3(1.0, 0.0, 0.0))
+		if bool(e.get("hearth", false)):
+			w *= float(c.get("hearth_boost", 1.0))   # a shale hearth gives the room more (Block, question 441)
+		total += w
 	return total * float(c["fire_boost"]) * ins * minf(1.0, easy / maxf(1.0, float(room["area"])))
 
 

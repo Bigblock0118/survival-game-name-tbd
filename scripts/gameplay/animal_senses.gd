@@ -4,7 +4,9 @@ extends RefCounted
 ## a prey animal bolts. The alarm distance is the species' flee distance
 ## times the player's motion (standing still lets you get much closer,
 ## sprinting scares it from further off) times cover (blocks, trunks and
-## tall grass between you). Fish only feel motion; wolves hunt by scent and
+## tall grass between you). Holding the sneak key (Ctrl; Block, question
+## 216) counts as nearly still. Animals notice by sight and motion only, never
+## scent on the wind (Block, question 217). Fish only feel motion; wolves hunt by scent and
 ## don't use this. Numbers in data/animals.json "senses".
 ##
 ## Each player's ground speed is smoothed every frame by `track` and kept in
@@ -114,10 +116,35 @@ static func cover_mult(a: GameAuthority, from: Vector3, eye_h: float, to: Vector
 	return maxf(mult, float(c.get("min_cover_mult", 0.5)) if mult < 1.0 else 1.0)
 
 
+## Is this player holding the sneak key (Block, question 216)?
+static func sneaking(a: GameAuthority, pid: int) -> bool:
+	return bool((a.players.get(pid, {}) as Dictionary).get("sneak", false))
+
+
+## How the player's motion scales the alarm distance, sneaking counted: a
+## sneaking player at no more than a slow walk is nearly still (sneak_mult).
+static func player_motion_mult(a: GameAuthority, pid: int) -> float:
+	var speed := speed_of(a, pid)
+	var m := motion_mult(speed)
+	var c := cfg()
+	if sneaking(a, pid) and speed <= float(c.get("walk_mps", 4.3)) * float(c.get("sneak_speed", 0.34)) * 1.4:
+		m = minf(m, float(c.get("sneak_mult", 0.55)))
+	return m
+
+
+## The walking pace share while sneaking, and the eye height then (metres).
+static func sneak_speed() -> float:
+	return float(cfg().get("sneak_speed", 0.34))
+
+
+static func sneak_eye_m() -> float:
+	return float(cfg().get("sneak_eye_m", 1.15))
+
+
 ## The distance at which this animal bolts from player `pid` at distance d.
 ## `base` is the species' flee distance (already scaled while resting).
 static func alarm_distance(a: GameAuthority, e: Dictionary, pid: int, base: float) -> float:
-	var d := base * motion_mult(speed_of(a, pid))
+	var d := base * player_motion_mult(a, pid)
 	if str(Animals.spec(e["species"]).get("habitat", "")) == "water":
 		return d
 	var reach := base * float(cfg().get("sprint_mult", 1.5)) * float(cfg().get("alert_mult", 1.5))

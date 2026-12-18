@@ -313,7 +313,7 @@ static func smoky(a: GameAuthority, st: Dictionary) -> bool:
 		any = Vector3(p)
 		break
 	for f in a.entities.within_xz(any, float(Shelters.cfg()["room_max_m"]), ["fire"]):
-		if BURNING.has(str(f.get("stage", ""))) and interior.has(Cellars.block_of(f["pos"])):
+		if BURNING.has(str(f.get("stage", ""))) and interior.has(Cellars.block_of(f["pos"])) and Fires.smoke_thickness(f) >= 0.5:
 			return true
 	return false
 
