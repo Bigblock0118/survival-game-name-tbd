@@ -699,10 +699,13 @@ func _process(delta: float) -> void:
 func _update_lighting(delta: float) -> void:
 	var lit := not Lights.held_glow(authority, local_pid).is_empty() or Fires.burning_light_near(entities, player.position)
 	# Seasons and weather drive the sky: cloud cover and the sun's path
-	# through the year (a fixed climate keeps the lighting data's values).
+	# through the year and by latitude (a fixed climate keeps the lighting
+	# data's values).
 	if not Climate.is_fixed():
 		lighting.overcast = float(Weather.at(clock.hours, Weather.place(world, player.position))["cloud"])
 		lighting.declination = MAX_DECLINATION * Calendar.light_phase(Climate.season_hours(clock.hours))
+		# The sun's path follows how far north the player is (day length as the calendar's).
+		lighting.latitude = Calendar.sky_latitude_deg(Climate.latitude_at(world, player.position))
 	lighting.update(clock.hours, player.camera.global_position, delta, String(_structure.get("class", "none")), lit)
 
 
