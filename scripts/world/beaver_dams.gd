@@ -66,7 +66,33 @@ static func place_region(w: VoxelWorld, r: Vector2i) -> void:
 		for i in range(0, n, 3):
 			var x := x0 + (start + i) % n
 			var z := floori(WorldGenerator.stream_z(float(x), float(st["z0"]), float(st["phase"]), noise))
-			var s := _site_at(w, gen, x, z, levels, lo)
+			var s := _site_at(w, gen, x, z, levels, lo, true)
+			if not s.is_empty():
+				s["r"] = r
+				found.append(s)
+				break
+	# Drainage basin streams (any direction): the ones rising in this region.
+	var rr := Rect2(r.x * WorldGenerator.REGION, r.y * WorldGenerator.REGION, WorldGenerator.REGION, WorldGenerator.REGION)
+	for ch in gen._chans_of(r):
+		if int(ch["kind"]) != Basins.STREAM:
+			continue
+		var pts: PackedVector2Array = ch["pts"]
+		if not rr.has_point(pts[0]):
+			continue
+		k += 1
+		if WorldGenerator.hash3(k, 61, salt, gen.seed) > chance:
+			continue
+		var i0 := int(margin / Basins.STEP)
+		var n := pts.size() - 2 * i0
+		if n <= 0:
+			continue
+		var start := int(WorldGenerator.hash3(k, 62, salt, gen.seed) * float(n))
+		for i in n:
+			var p := pts[i0 + (start + i) % n]
+			if not rr.grow(-16.0).has_point(p):
+				continue   # only where the region's own column data is
+			var d := pts[mini(i0 + (start + i) % n + 1, pts.size() - 1)] - pts[maxi(i0 + (start + i) % n - 1, 0)]
+			var s := _site_at(w, gen, floori(p.x), floori(p.y), PackedInt32Array(), 0, absf(d.x) >= absf(d.y))
 			if not s.is_empty():
 				s["r"] = r
 				found.append(s)
@@ -77,70 +103,88 @@ static func place_region(w: VoxelWorld, r: Vector2i) -> void:
 
 
 ## A dam site at stream column (x, z), or {} if the stream doesn't suit
-## there. The stream runs along x here.
-static func _site_at(w: VoxelWorld, gen: WorldGenerator, x: int, z: int, levels: PackedInt32Array, lo: int) -> Dictionary:
+## there. The stream runs along x here when `along_x`, else along z (the
+## dam then spans x); `levels` (indexed by x - lo) only for a strip stream.
+static func _site_at(w: VoxelWorld, gen: WorldGenerator, x0: int, z0: int, levels: PackedInt32Array, lo: int, along_x: bool) -> Dictionary:
+	# Work in (u, v): u along the stream, v across it.
+	var at := func(u: int, v: int) -> Vector2i:
+		return Vector2i(u, v) if along_x else Vector2i(v, u)
+	var u0 := x0 if along_x else z0
+	var v0 := z0 if along_x else x0
 	var c := cfg()
-	var li := x - lo
-	if li < 3 or li >= levels.size() - 3:
-		return {}
-	var level := levels[li]
-	if level < 0 or w.base_water_surface(x, z) != level:
+	var level := w.base_water_surface(x0, z0)
+	if not levels.is_empty():
+		var li := x0 - lo
+		if li < 3 or li >= levels.size() - 3:
+			return {}
+		level = levels[li]
+	if level < 0 or w.base_water_surface(x0, z0) != level:
 		return {}
 	for d in range(-3, 4):
-		if levels[li + d] != level or w.base_water_surface(x + d, z) != level:
+		var q: Vector2i = at.call(u0 + d, v0)
+		if (not levels.is_empty() and levels[x0 - lo + d] != level) or w.base_water_surface(q.x, q.y) != level:
 			return {}   # not on one of the stream's steps
-	var f := w.base_flow_at(x, z)
-	if absf(f.x) < 0.03:
+	var f := w.base_flow_at(x0, z0)
+	var fu := f.x if along_x else f.y
+	if absf(fu) < 0.03:
 		return {}
-	if gen.biome_at(float(x), float(z)) != "lowland_forest":
+	if gen.biome_at(float(x0), float(z0)) != "lowland_forest":
 		return {}
 	var top := level + int(c.get("height", 1))
 	var reach := int(c.get("bank_reach", 6))
-	# Across the channel (along z) out to banks as high as the dam's top.
-	var zs: Array[int] = []
+	var gh := func(u: int, v: int) -> int:
+		var q: Vector2i = at.call(u, v)
+		return w.gen_height(q.x, q.y)
+	var ws := func(u: int, v: int) -> int:
+		var q: Vector2i = at.call(u, v)
+		return w.base_water_surface(q.x, q.y)
+	# Across the channel out to banks as high as the dam's top.
+	var vs: Array[int] = []
 	for way in [-1, 1]:
-		var zz := z if way == 1 else z - 1
+		var vv := v0 if way == 1 else v0 - 1
 		var steps := 0
 		while true:
 			if steps > reach + int(c.get("max_width", 6)):
 				return {}
-			if w.base_water_surface(x, zz) < 0 and w.gen_height(x, zz) >= top:
+			if int(ws.call(u0, vv)) < 0 and int(gh.call(u0, vv)) >= top:
 				break
-			if w.gen_height(x, zz) < 0:
+			if int(gh.call(u0, vv)) < 0:
 				return {}
-			zs.append(zz)
-			zz += way
+			vs.append(vv)
+			vv += way
 			steps += 1
 	var wet := 0
-	for zz in zs:
-		if w.base_water_surface(x, zz) >= 0:
+	for vv in vs:
+		if int(ws.call(u0, vv)) >= 0:
 			wet += 1
 	if wet > int(c.get("max_width", 6)):
 		return {}
-	var up := -1 if f.x > 0.0 else 1
+	var up := -1 if fu > 0.0 else 1
 	var dam_cols := {}
-	for zz in zs:
-		dam_cols[Vector2i(x, zz)] = true
-	if not _holds(w, Vector2i(x + up, z), top, dam_cols, int(c.get("max_pool_cols", 4000))):
+	for vv in vs:
+		dam_cols[at.call(u0, vv)] = true
+	var seed_col: Vector2i = at.call(u0 + up, v0)
+	if not _holds(w, seed_col, top, dam_cols, int(c.get("max_pool_cols", 4000))):
 		return {}   # the water would find its way round
 	var blocks: Array = []
-	for zz in zs:
-		for y in range(w.gen_height(x, zz) + 1, top + 1):
-			blocks.append(Vector3i(x, y, zz))
+	for vv in vs:
+		var q: Vector2i = at.call(u0, vv)
+		for y in range(w.gen_height(q.x, q.y) + 1, top + 1):
+			blocks.append(Vector3i(q.x, y, q.y))
 	# The lodge: a 2 x 2 mound two blocks high on the bank upstream.
-	var zl: int = zs.max() + 1
-	var lx := x + up * int(c.get("lodge_up", 6))
-	var lodge := Vector3(lx + 0.5, float(w.gen_height(lx, zl)) + 1.0, zl + 0.5)
-	for dx in 2:
-		for dz in 2:
-			var bx := lx + dx * up
-			var bz: int = zl + dz
-			if w.base_water_surface(bx, bz) >= 0 or w.gen_height(bx, bz) < 0:
+	var vl: int = vs.max() + 1
+	var ul := u0 + up * int(c.get("lodge_up", 6))
+	var lq: Vector2i = at.call(ul, vl)
+	var lodge := Vector3(lq.x + 0.5, float(w.gen_height(lq.x, lq.y)) + 1.0, lq.y + 0.5)
+	for du in 2:
+		for dv in 2:
+			var q: Vector2i = at.call(ul + du * up, vl + dv)
+			if w.base_water_surface(q.x, q.y) >= 0 or w.gen_height(q.x, q.y) < 0:
 				continue
-			var g := w.gen_height(bx, bz)
+			var g := w.gen_height(q.x, q.y)
 			for y in range(g + 1, g + 3):
-				blocks.append(Vector3i(bx, y, bz))
-	return {"x": x, "z": z, "level": level, "top": top, "up": up, "seed": Vector2i(x + up, z),
+				blocks.append(Vector3i(q.x, y, q.y))
+	return {"x": x0, "z": z0, "level": level, "top": top, "up": up, "seed": seed_col,
 		"blocks": blocks, "lodge": lodge}
 
 
