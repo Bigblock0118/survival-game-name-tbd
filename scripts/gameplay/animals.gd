@@ -264,6 +264,8 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 		return
 	if Husbandry.is_young(e) and _step_young(a, e, dt):
 		return
+	if FireSpread.animal_flees(a, e, spec(e["species"]), dt):
+		return   # run from a spreading fire (Kyle, question 523)
 	if e["species"] == "wolf":
 		_step_wolf(a, e, dt)
 		return

@@ -504,7 +504,7 @@
 						"[b]Embers:[/b] when the wood runs out the fire glows for an hour. Dry kindling or fuel put on the embers brings it back without drilling again. After that it's a cold fire pit: lay new tinder in it.",
 						"[b]Ash:[/b] every piece that burns leaves ash in the pit. {auto:ash}",
 						"[b]Cooking:[/b] right-click raw food onto a burning or glowing fire (up to four portions). It cooks in a few minutes; press E on the fire to take it off. E on an unlit fire takes back the last piece you put on it.",
-						"Rain or snow puts out a fire in the open (a big fire on fuel lasts a while longer than tinder or embers); a roof over it keeps it going. A burning fire can set dry grass, wood and thatch right beside it alight: see {entry:fire_spread|Fire spreading}."
+						"Rain or snow puts out a fire in the open (a big fire on fuel lasts a while longer than tinder or embers); a roof over it keeps it going. A fire in its pit never spreads; a torch can set grass, wood and thatch alight: see {entry:fire_spread|Fire spreading}."
 					]
 				},
 				{
@@ -512,11 +512,11 @@
 					"title": "Fire spreading",
 					"text": [
 						"[b]What burns:[/b] only things that really burn: tall grass, leaf bedding and reed mats, thatch and bark roofs, wattle, bark and plank walls, doors and hurdles, posts, beams and rafters, woodpiles, wood and fibre lying on the ground, and standing trees. Earth, stone, sod and the chimney never burn.",
-						"[b]How it spreads:[/b] a {entry:fire|campfire} that is burning (not just embers) now and then throws a spark into flammable things right beside it. Whatever catches burns in turn and can light what is next to it, so dry grass can carry a fire a long way. A burning tree reaches the crowns of the trees around it.",
+						"[b]Starting one:[/b] a {entry:fire|campfire} in its pit never spreads. To set something alight on purpose, light a torch and right-click it onto a wall, roof, woodpile, tree or wood on the ground; Shift+right-click sets tall grass alight. [b]How it spreads:[/b] whatever catches burns in turn and can light what is next to it, so dry grass can carry a fire a long way. A burning tree reaches the crowns of the trees around it. Animals run from it.",
 						"[b]Wind and weather:[/b] fire runs fastest downwind and reaches further that way; it hardly creeps against the wind. Dry weather and summer make everything catch more easily; rain, wet ground and lying snow stop it, and rain puts out what is burning in the open.",
-						"[b]Keeping your camp safe:[/b] laying a fire flattens the grass under it, but not around it. Pull the {entry:tall_grass|tall grass} in a ring round your fire, keep woodpiles and thatch a few steps away, and build your fire downwind of your shelter.",
+						"[b]Keeping your camp safe:[/b] keep torches away from thatch, woodpiles and dry grass you want to keep, and clear the {entry:tall_grass|tall grass} between a fire you start and your camp.",
 						"[b]Putting it out:[/b] right-click a container of water onto the flames: about a litre puts out everything burning within arm's reach. A grass fire burns out by itself once nothing is left beside it.",
-						"[b]What it leaves:[/b] burned grass grows back like pulled grass. Roof coverings burn off their rafters, and walls, doors, beams, woodpiles and dropped wood burn away with nothing left. A burned tree leaves a charred stump.",
+						"[b]What it leaves:[/b] burned grass grows back faster than pulled grass, and ground tilled where it burned starts richer, as if dressed with wood ash. Roof coverings burn off their rafters, and walls, doors, beams, woodpiles and dropped wood burn away with nothing left. A burned tree leaves a charred stump.",
 						"[b]Danger:[/b] standing in the flames burns you quickly. Step out onto bare ground or ground that has already burned."
 					]
 				},

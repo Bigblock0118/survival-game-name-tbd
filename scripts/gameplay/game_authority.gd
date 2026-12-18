@@ -694,6 +694,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Haulers.lash(self, pid, addr, target)
 	if Smokehouses.wants_hang(self, item, target):
 		return Smokehouses.hang(self, pid, addr, target)
+	if FireSpread.wants_torch(self, st, target):
+		return FireSpread.torch(self, pid, addr, target)   # a lit torch sets it alight (Kyle, question 521)
 	if Lights.wants(self, item, target):
 		return Lights.use(self, pid, addr, target)
 	if Farming.wants(self, item, target):

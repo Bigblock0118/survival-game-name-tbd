@@ -1,8 +1,8 @@
 class_name FireSpread
 extends RefCounted
-## Fire spread (asked for by Kyle, 2026-12-18; first draft). A burning
-## campfire, or a spot already burning, can set flammable things near it
-## alight: tall grass, built pieces and roof coverings, bedding, woodpiles,
+## Fire spread (asked for by Kyle, 2026-12-18; first draft). A spot already
+## burning can set flammable things near it alight (a campfire in its pit
+## never spreads: Kyle, question 521): tall grass, built pieces and roof coverings, bedding, woodpiles,
 ## dropped wood and fibre, and standing trees. Only what data/fire.json
 ## "spread" lists can ever burn (Kyle: only flammable things). Numbers live
 ## there; GameAuthority and Fires call in here, and every change goes through
@@ -123,9 +123,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 	var alive := []
 	for f in fires:
 		if not is_wild(f):
-			if SOURCES.has(str(f["stage"])):
-				alive.append(f)
-			continue
+			continue   # a campfire in its pit never spreads (Kyle, question 521)
 		if SOURCES.has(str(f["stage"])):
 			alive.append(f)
 			continue
@@ -146,8 +144,8 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 	for f in alive:
 		if count >= int(c["max_burning"]):
 			break
-		var src := str(f.get("wild", "campfire"))
-		var sc: Dictionary = (c["sources"] as Dictionary).get(src, c["sources"]["campfire"])
+		var src := str(f.get("wild", "grass"))
+		var sc: Dictionary = (c["sources"] as Dictionary).get(src, c["sources"]["grass"])
 		var pos: Vector3 = f["pos"]
 		var cell := Vector2i(floori(pos.x / 8.0), floori(pos.z / 8.0))
 		if not dry_cache.has(cell):
@@ -313,7 +311,7 @@ static func burn_out(a: GameAuthority, f: Dictionary) -> void:
 			var b: Vector3i = f["at"]
 			var k := Vector2i(b.x, b.z)
 			a.grass["cut"][k] = a.clock.hours if a.clock != null else 0.0
-			a.grass["version"] = int(a.grass["version"]) + 1
+			mark_burned(a, k)
 		"block":
 			burn_block(a, f["at"])
 		"woodpile", "item":
@@ -325,6 +323,72 @@ static func burn_out(a: GameAuthority, f: Dictionary) -> void:
 				a.entities.remove(int(t["id"]))
 				a.entities.add({"type": "stump", "species": t["species"], "pos": t["pos"], "radius": t["radius"],
 					"height": 1.2, "burned": true}, false)
+				var tp: Vector3 = t["pos"]
+				for dz in range(-1, 2):
+					for dx in range(-1, 2):
+						mark_burned(a, Vector2i(floori(tp.x) + dx, floori(tp.z) + dz))
+
+
+## Burned ground (Kyle, question 522): the column (x, z) burned now. Its
+## grass grows back faster (TallGrass.regrow_hours) and ground tilled there
+## soon after starts with the ash's fertility (Farming.till, ash_fert).
+## Kept in the grass state's "burned" (Vector2i -> game hour), forgotten
+## after ground.ash_hours.
+static func mark_burned(a: GameAuthority, k: Vector2i) -> void:
+	var now := a.clock.hours if a.clock != null else 0.0
+	var burned: Dictionary = a.grass.get("burned", {})
+	a.grass["burned"] = burned
+	burned[k] = now
+	var keep := float(cfg()["ground"]["ash_hours"])
+	if burned.size() % 64 == 0:   # now and then, forget old burns
+		for o in burned.keys():
+			if now - float(burned[o]) > keep:
+				burned.erase(o)
+	a.grass["version"] = int(a.grass["version"]) + 1
+
+
+## Game hour column (x, z) last burned, or -1 (none within ground.ash_hours).
+static func burned_at(state: Dictionary, x: int, z: int, now: float) -> float:
+	var h = (state.get("burned", {}) as Dictionary).get(Vector2i(x, z))
+	if h == null or now - float(h) > float(cfg()["ground"]["ash_hours"]):
+		return -1.0
+	return float(h)
+
+
+## Fertility (and the hour it dates from) a plot tilled at (x, z) starts
+## with: the ash of a recent burn, as much as a dressing of wood ash.
+static func ash_fert(a: GameAuthority, x: int, z: int) -> Array:
+	var now := a.clock.hours if a.clock != null else 0.0
+	var h := burned_at(a.grass, x, z, now)
+	if h < 0.0:
+		return [0.0, now]
+	return [float(cfg()["ground"]["fert"]), h]
+
+
+## Animals run from a wild fire within animal_flee_m (Kyle, question 523):
+## prey and predators alike. Returns true when this animal is fleeing it
+## (Animals.step then does nothing else this frame).
+static func animal_flees(a: GameAuthority, e: Dictionary, s: Dictionary, dt: float) -> bool:
+	var pos: Vector3 = e["pos"]
+	var r := float(cfg()["animal_flee_m"])
+	var best := r + 1.0
+	var at := Vector3.ZERO
+	for f in a.entities.within_xz(pos, r, ["fire"]):
+		if not is_wild(f) or not SOURCES.has(str(f["stage"])):
+			continue
+		var d := (f["pos"] as Vector3).distance_to(pos)
+		if d < best:
+			best = d
+			at = f["pos"]
+	if best > r:
+		return false
+	if str(e.get("state", "")) != "flee":
+		Animals.scare(a, e, at, Animals.scare_hours(e))
+	else:
+		e["threat"] = at
+		e["scared_h"] = maxf(float(e.get("scared_h", 0.0)), a.clock.hours + Animals.scare_hours(e))
+	Animals._flee(a, e, s, dt)
+	return true
 
 
 ## Burn away the flammable block at b: roof coverings go back to their bare
@@ -373,6 +437,67 @@ static func hurt_players(a: GameAuthority, dt: float) -> void:
 			p.erase("in_fire")
 
 
+# --- setting it alight ------------------------------------------------------------
+
+## What a lit torch right-clicked at `target` would set alight (Kyle,
+## question 521: fires spread only once started on purpose), as a candidate
+## for ignite, or {}. Tall grass only with Shift (target "lay"), so a plain
+## right-click still pushes the torch into the ground.
+static func torch_target(a: GameAuthority, st, target: Dictionary) -> Dictionary:
+	if st == null or not Lights.is_torch(str(st["item"])) or not Lights.is_lit(a, st):
+		return {}
+	match str(target.get("kind", "")):
+		"entity":
+			var e := a.entities.get_entity(int(target.get("id", -1)))
+			var t := str(e.get("type", ""))
+			if not t in ["tree", "woodpile", "item"]:
+				return {}
+			var k := 0.0
+			match t:
+				"tree":
+					k = tree_catch(e)
+				"woodpile":
+					k = woodpile_catch(e)
+				"item":
+					k = item_catch(GameAuthority.entity_stack(e))
+			if k <= 0.0:
+				return {}
+			return {"key": "e:%d" % int(e["id"]), "kind": t, "id": int(e["id"]), "pos": e["pos"], "catch": k}
+		"voxel":
+			if not target.has("micro"):
+				return {}
+			var b := GameAuthority.block_of(target["micro"])
+			var bd := block_def(a.world.get_block(b.x, b.y, b.z))
+			if not bd.is_empty():
+				return {"key": "b:%d,%d,%d" % [b.x, b.y, b.z], "kind": "block", "at": b,
+					"pos": Vector3(b.x + 0.5, b.y + 0.1, b.z + 0.5), "catch": float(bd["catch"])}
+			if bool(target.get("lay", false)) and TallGrass.at_block(a, b) >= float(TallGrass.cfg()["min_growth"]):
+				return {"key": "g:%d,%d" % [b.x, b.z], "kind": "grass", "at": b,
+					"pos": Vector3(b.x + 0.5, TallGrass.stand_base(a.world, b.x, b.y, b.z), b.z + 0.5), "catch": 1.0}
+	return {}
+
+
+static func wants_torch(a: GameAuthority, st, target: Dictionary) -> bool:
+	return not torch_target(a, st, target).is_empty()
+
+
+## A lit torch held to something flammable: it catches at once.
+static func torch(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
+	var st = Inventory.get_slot(a.inventory(pid), addr)
+	var cand := torch_target(a, st, target)
+	if cand.is_empty():
+		return a._fail(pid, "")
+	if not a._in_reach(pid, cand["pos"]):
+		return a._fail(pid, "Too far away.")
+	if burning_keys(a).has(str(cand["key"])):
+		return a._fail(pid, "It's already burning.")
+	if dryness(a, cand["pos"]) <= 0.0:
+		return a._fail(pid, "It's too wet to catch.")
+	var id := ignite(a, cand)
+	a.feedback.emit(pid, "You hold the torch to it and it catches. Fire spreads to dry grass, wood and thatch nearby, fastest downwind: keep clear.")
+	return {"ok": true, "action": "set_alight", "fire": id, "position": cand["pos"]}
+
+
 # --- putting it out ---------------------------------------------------------------
 
 ## A water container right-clicked onto a burning wild fire.
@@ -408,7 +533,7 @@ static func put_out(a: GameAuthority, f: Dictionary) -> void:
 	a.entities.changed(int(f["id"]))
 
 
-## Laying a fire on a tall grass stand flattens it (cleared ground under it).
+## Laying a fire on a tall grass stand flattens it (a cleared pit under it).
 static func clear_under(a: GameAuthority, pos: Vector3) -> void:
 	var x := floori(pos.x)
 	var z := floori(pos.z)

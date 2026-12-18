@@ -23,7 +23,7 @@ static func cfg() -> Dictionary:
 ## back (Vector2i(x, z) -> pulls; Block, Q21): it regrows slower each time
 ## and dies back to bare ground at "die_after".
 static func new_state() -> Dictionary:
-	return {"cut": {}, "version": 0, "bare": {}, "spread_h": -1.0, "strain": {}}
+	return {"cut": {}, "version": 0, "bare": {}, "spread_h": -1.0, "strain": {}, "burned": {}}
 
 
 ## 0-1 hash for column (x, z) of this seed. Stands use it for whether the
@@ -214,7 +214,13 @@ static func growth(state: Dictionary, x: int, z: int, hours: float) -> float:
 static func regrow_hours(state: Dictionary, x: int, z: int) -> float:
 	var c := cfg()
 	var n := int((state.get("strain", {}) as Dictionary).get(Vector2i(x, z), 0))
-	return float(c["regrow_hours"]) * (1.0 + float((c.get("overuse", {}) as Dictionary).get("slower_per_pull", 0.0)) * n)
+	var h := float(c["regrow_hours"]) * (1.0 + float((c.get("overuse", {}) as Dictionary).get("slower_per_pull", 0.0)) * n)
+	# Burned ground grows back faster (Kyle, question 522; FireSpread).
+	var cut = state["cut"].get(Vector2i(x, z))
+	var burned = (state.get("burned", {}) as Dictionary).get(Vector2i(x, z))
+	if cut != null and burned != null and absf(float(cut) - float(burned)) < 0.001:
+		h *= float(FireSpread.cfg()["ground"]["regrow_mult"])
+	return h
 
 
 ## Does the held tool cut grass (a sharp flake, a knife; Block, Q22)?
@@ -306,7 +312,7 @@ static func _prune(a: GameAuthority) -> void:
 static func to_save(state: Dictionary) -> Dictionary:
 	return {"cut": (state["cut"] as Dictionary).duplicate(), "version": int(state["version"]),
 		"bare": (state.get("bare", {}) as Dictionary).duplicate(), "spread_h": float(state.get("spread_h", -1.0)),
-		"strain": (state.get("strain", {}) as Dictionary).duplicate()}
+		"strain": (state.get("strain", {}) as Dictionary).duplicate(), "burned": (state.get("burned", {}) as Dictionary).duplicate()}
 
 
 ## Saves made before tall grass have no grass state: every stand is grown.
@@ -315,4 +321,4 @@ static func from_save(d) -> Dictionary:
 		return new_state()
 	return {"cut": (d.get("cut", {}) as Dictionary).duplicate(), "version": int(d.get("version", 0)) + 1,
 		"bare": (d.get("bare", {}) as Dictionary).duplicate(), "spread_h": float(d.get("spread_h", -1.0)),
-		"strain": (d.get("strain", {}) as Dictionary).duplicate()}
+		"strain": (d.get("strain", {}) as Dictionary).duplicate(), "burned": (d.get("burned", {}) as Dictionary).duplicate()}

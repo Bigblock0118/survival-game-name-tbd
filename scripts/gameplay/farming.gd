@@ -142,7 +142,8 @@ static func till(a: GameAuthority, pid: int, tool_id: String, b: Vector3i) -> Di
 		return {"ok": true, "action": "till", "progress": done}
 	a.work.erase(key)
 	w.set_block(b.x, b.y, b.z, tilled_id())
-	w.set_block_data(b, KEY, {"nut": float(t.get("nutrients", 0.5)), "fert": 0.0, "fert_h": a.clock.hours, "wet": 0.0, "wet_h": a.clock.hours}, a.clock.hours)
+	var ash := FireSpread.ash_fert(a, b.x, b.z)   # recently burned ground is richer (Kyle, question 522)
+	w.set_block_data(b, KEY, {"nut": float(t.get("nutrients", 0.5)), "fert": ash[0], "fert_h": ash[1], "wet": 0.0, "wet_h": a.clock.hours}, a.clock.hours)
 	a.feedback.emit(pid, "You break up the ground into a tilled plot. %s" % reading(a, b))
 	return {"ok": true, "action": "till", "progress": 1.0, "completed": true}
 

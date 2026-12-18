@@ -58,6 +58,12 @@ static func run(t, site: Vector3i) -> void:
 			Fires.step_all(a, MINUTE)
 		t.check(a.grass["cut"].has(Vector2i(spot.x, spot.z)) and not a.entities.entities.has(id),
 			"a burned-out grass fire leaves the stand burned short, and goes")
+		var now := a.clock.hours
+		t.check(FireSpread.burned_at(a.grass, spot.x, spot.z, now) >= 0.0
+			and TallGrass.regrow_hours(a.grass, spot.x, spot.z) < float(TallGrass.cfg()["regrow_hours"]) - 0.01,
+			"burned grass grows back faster than pulled grass (Kyle)")
+		t.check(float(FireSpread.ash_fert(a, spot.x, spot.z)[0]) > 0.0 and float(FireSpread.ash_fert(a, spot.x + 500, spot.z)[0]) == 0.0,
+			"ground tilled where it burned starts richer, like a dressing of wood ash (Kyle)")
 		_clear_wild(a)
 
 	# A built piece burns away; stone beside it doesn't.
@@ -70,21 +76,29 @@ static func run(t, site: Vector3i) -> void:
 	src["burn_h"] = 4.0
 	src["heat_v"] = 60.0
 	var src_id := a.entities.add(src, false)
-	sc["base_per_hour"] = 1000.0   # campfire sparks are rare: make this one quick
-	var seen := false
-	for c in FireSpread.candidates(a, src["pos"], 1.4):
-		if c["kind"] == "block" and c["at"] == b:
-			seen = true
-	t.check(seen, "the campfire can reach the wattle panel beside it")
 	var caught := false
-	for i in 120:
+	for i in 60:
 		Fires.step_all(a, MINUTE)
 		if _wild_count(a, "block") > 0:
 			caught = true
-			break
-	t.check(caught, "a burning campfire beside a wattle panel sets it alight")
+	t.check(not caught, "a campfire in its pit never spreads, even beside a wattle panel (Kyle)")
 	a.entities.remove(src_id)
-	sc["base_per_hour"] = 0.0   # from here on nothing new catches
+	sc["base_per_hour"] = 0.0   # from here on nothing new catches by itself
+	# A lit torch held to the panel sets it alight (Kyle).
+	t._clear_inv()
+	a.give(1, "bark_torch", 1)
+	t._select("bark_torch")
+	var torch = Inventory.get_slot(a.inventory(1), t._addr_of("bark_torch"))
+	Lights._light_on(a, torch)
+	a.players[1]["pos"] = Vector3(b.x - 1.5, b.y, b.z + 0.5)
+	var tgt := {"kind": "voxel", "micro": b * 2, "normal": Vector3i(-1, 0, 0)}
+	t.check(RightClick.sends(a, 1, "bark_torch", tgt), "the player sends a lit torch's right-click at a wattle panel")
+	var tr_res := a.request_place(1, "", tgt)
+	t.check(tr_res.get("ok", false) and str(tr_res.get("action", "")) == "set_alight" and _wild_count(a, "block") == 1,
+		"a lit torch right-clicked on a wattle panel sets it alight (%s)" % [tr_res])
+	Lights._light_off(a, torch)
+	t.check(not FireSpread.wants_torch(a, torch, tgt), "an unlit torch sets nothing alight")
+	t._clear_inv()
 	for i in 70:
 		Fires.step_all(a, MINUTE)
 	t.check(w.get_block(b.x, b.y, b.z) == VoxelDefs.AIR, "the wattle panel burns away")
@@ -107,6 +121,24 @@ static func run(t, site: Vector3i) -> void:
 		t.check(not a.entities.entities.has(tid) and not stumps.is_empty() and bool(stumps[0].get("burned", false)),
 			"the burned tree leaves a charred stump")
 		_clear_wild(a)
+
+	# Animals run from a fire (Kyle).
+	if spot.x > -9999:
+		a.grass["cut"].erase(Vector2i(spot.x, spot.z))
+		var hc := FireSpread.candidates(a, Vector3(spot.x + 0.5, spot.y + 1.0, spot.z + 0.5), 0.8)
+		var hf := -1
+		for c in hc:
+			if c["kind"] == "grass" and c["at"] == spot:
+				hf = FireSpread.ignite(a, c)
+		var fp: Vector3 = a.entities.get_entity(hf)["pos"]
+		var hare := Animals.make("hare", fp + Vector3(6.0, 0, 0))
+		var hid := a.entities.add(hare, false)
+		var he := a.entities.get_entity(hid)
+		t.check(FireSpread.animal_flees(a, he, Animals.spec("hare"), 0.1) and str(he["state"]) == "flee"
+			and (he["threat"] as Vector3).distance_to(fp) < 0.01, "an animal near a spreading fire runs from it (Kyle)")
+		a.entities.remove(hid)
+		_clear_wild(a)
+		a.grass["cut"].erase(Vector2i(spot.x, spot.z))
 
 	# Standing in it hurts; water puts it out and leaves what it was burning.
 	if spot.x > -9999:
