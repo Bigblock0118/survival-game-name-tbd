@@ -149,6 +149,7 @@ func _run() -> void:
 	_test_cellars(_find_flat_site(340, 140))
 	_test_smokehouses(_find_flat_site(380, 200))
 	load("res://tests/smoke_m5_husbandry.gd").run(self, _find_flat_site(60, 380))
+	load("res://tests/smoke_husbandry_answers.gd").run(self, _find_flat_site(90, 410))
 	load("res://tests/smoke_animal_ai.gd").run(self, _find_flat_site(140, 440))
 	load("res://tests/smoke_lights.gd").run(self, _find_flat_site(420, 220))
 	load("res://tests/smoke_guide.gd").run(self)

@@ -55,6 +55,17 @@ static func is_fertilizer(item_id: String) -> bool:
 	return (cfg().get("fertilizers", {}) as Dictionary).has(item_id)
 
 
+## A fertilizer's {"add", "half_h"}: a plain number in the data adds that
+## and fades at fert_half_h; {"add", "half_h"} gives its own fading time
+## (manure and compost, Q128 and Q138).
+static func fertilizer(item_id: String) -> Dictionary:
+	var v = (cfg().get("fertilizers", {}) as Dictionary).get(item_id, 0.0)
+	var half := float(cfg().get("fert_half_h", 480.0))
+	if v is Dictionary:
+		return {"add": float((v as Dictionary).get("add", 0.0)), "half_h": float((v as Dictionary).get("half_h", half))}
+	return {"add": float(v), "half_h": half}
+
+
 ## The block a right-click aims at: a block (for a top face, the one below
 ## the face) or the block under an aimed crop. Vector3i(-1, -1, -1) if none.
 static func aimed_block(a: GameAuthority, target: Dictionary) -> Vector3i:
@@ -108,7 +119,7 @@ static func use(a: GameAuthority, pid: int, addr: String, target: Dictionary) ->
 			return fertilize(a, pid, addr, b)
 		if WaterContainers.holds_water(item):
 			return water(a, pid, addr, b)
-		return a._fail(pid, "It's tilled already. Sow seed in it, water it or spread ash on it.")
+		return a._fail(pid, "It's tilled already. Sow seed in it, water it or spread ash, manure or compost on it.")
 	return till(a, pid, item, b)
 
 
@@ -136,8 +147,10 @@ static func till(a: GameAuthority, pid: int, tool_id: String, b: Vector3i) -> Di
 		a.work[key] = done
 		return {"ok": true, "action": "till", "progress": done}
 	a.work.erase(key)
+	# Ground a pen stood on is richer (Q138): its dung goes into the nutrients.
+	var dung := Husbandry.dung_at(a, b)
 	w.set_block(b.x, b.y, b.z, tilled_id())
-	w.set_block_data(b, KEY, {"nut": float(t.get("nutrients", 0.5)), "fert": 0.0, "fert_h": a.clock.hours, "wet": 0.0, "wet_h": a.clock.hours}, a.clock.hours)
+	w.set_block_data(b, KEY, {"nut": minf(1.0, float(t.get("nutrients", 0.5)) + dung), "fert": 0.0, "fert_h": a.clock.hours, "wet": 0.0, "wet_h": a.clock.hours}, a.clock.hours)
 	a.feedback.emit(pid, "You break up the ground into a tilled plot. %s" % reading(a, b))
 	return {"ok": true, "action": "till", "progress": 1.0, "completed": true}
 
@@ -168,7 +181,7 @@ static func moisture(a: GameAuthority, b: Vector3i) -> float:
 ## every fert_half_h game hours: never a permanent upgrade).
 static func fertility(a: GameAuthority, b: Vector3i) -> float:
 	var p := plot(a, b)
-	var left := pow(0.5, maxf(0.0, a.clock.hours - float(p.get("fert_h", 0.0))) / float(cfg().get("fert_half_h", 480.0)))
+	var left := pow(0.5, maxf(0.0, a.clock.hours - float(p.get("fert_h", 0.0))) / float(p.get("fert_half", cfg().get("fert_half_h", 480.0))))
 	return clampf(float(p.get("nut", 0.5)) + float(p.get("fert", 0.0)) * left, 0.0, 1.0)
 
 
@@ -236,10 +249,16 @@ static func fertilize(a: GameAuthority, pid: int, addr: String, b: Vector3i) -> 
 	var inv := a.inventory(pid)
 	var st = Inventory.get_slot(inv, addr)
 	var item: String = st["item"]
-	var add := float((cfg().get("fertilizers", {}) as Dictionary)[item])
+	var fz := fertilizer(item)
+	var add := float(fz["add"])
 	var p := plot(a, b)
-	var left := pow(0.5, maxf(0.0, a.clock.hours - float(p.get("fert_h", 0.0))) / float(cfg().get("fert_half_h", 480.0)))
-	p["fert"] = minf(float(p.get("fert", 0.0)) * left + add, float(cfg().get("fert_max", 0.5)))
+	var old_half := float(p.get("fert_half", cfg().get("fert_half_h", 480.0)))
+	var left := pow(0.5, maxf(0.0, a.clock.hours - float(p.get("fert_h", 0.0))) / old_half)
+	var kept := float(p.get("fert", 0.0)) * left
+	p["fert"] = minf(kept + add, float(cfg().get("fert_max", 0.5)))
+	# Manure and compost fade more slowly than ash (Q138): the plot's fading
+	# time is the mix of what is still working in it, by amount.
+	p["fert_half"] = (kept * old_half + add * float(fz["half_h"])) / maxf(kept + add, 0.0001)
 	p["fert_h"] = a.clock.hours
 	_save(a, b, p)
 	Inventory.remove(inv, addr, 1)
@@ -385,5 +404,5 @@ static func reading(a: GameAuthority, b: Vector3i, species := "") -> String:
 			word = "too wet for it"
 		out += " %s likes moisture near %s: this %s." % [str(GameData.plant(species).get("name", species)), _pct(need), word]
 		if f < float(cfg().get("rich", 0.7)) * 0.6:
-			out += " Poor soil: spread wood ash on it."
+			out += " Poor soil: spread wood ash, manure or compost on it."
 	return out

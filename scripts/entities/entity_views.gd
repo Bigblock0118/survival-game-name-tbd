@@ -713,7 +713,7 @@ func _on_changed(id: int) -> void:
 		_index(id, e)
 	elif _nodes.has(id) and Haulers.is_hauler(e) and _hauler_look.get(id, -1) == int(Storage.used(e) > 0):
 		return   # a dragged hauler only moved: _process eases it along
-	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive"]:
+	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive", Compost.TYPE]:
 		_nodes[id].queue_free()
 		_nodes.erase(id)
 		_spawn_node(e, false)
@@ -976,6 +976,8 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			wood = _storage_mesh(e, root, mi, mat)
 		"mortar":
 			wood = _mortar_mesh(e, root, mi, mat)
+		Compost.TYPE:
+			wood = _compost_mesh(e, root, mi, mat)
 		"animal":
 			_animal_mesh(e, root, mi, mat, false)
 			root.rotation.y = float(e.get("yaw", 0.0))
@@ -1583,6 +1585,61 @@ func _mortar_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 ## overlapping seam. Both carry a birch-bark lid lashed down with spruce root
 ## and a dark entrance at the foot; an occupied hive has bees about the door
 ## and a honey-stained entrance.
+## A compost bin (Compost, Q128): a ring of stakes woven round with withies,
+## open at the top, with a dark heap inside that rises as it fills and goes
+## crumbly brown once it has rotted.
+func _compost_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
+	var r := 0.36
+	var h := 0.42
+	# The floor of the bin, then the woven wall as 12 thin panels (seen from
+	# inside and out: the bin is open at the top).
+	var floor_m := CylinderMesh.new()
+	floor_m.top_radius = r
+	floor_m.bottom_radius = r
+	floor_m.height = 0.02
+	floor_m.radial_segments = 12
+	mi.mesh = floor_m
+	mi.position = Vector3(0, 0.01, 0)
+	mat.albedo_color = Color(0.5, 0.42, 0.28)
+	var weave := _surf("surface.weave", mat.albedo_color, Color(0.78, 0.7, 0.56), 6.0)
+	for i in 12:
+		var ang := TAU * (float(i) + 0.5) / 12.0
+		var pan := MeshInstance3D.new()
+		var pb := BoxMesh.new()
+		pb.size = Vector3(2.0 * r * sin(PI / 12.0) + 0.01, h, 0.03)
+		pan.mesh = pb
+		pan.material_override = weave
+		pan.position = Vector3(cos(ang) * r, h * 0.5, sin(ang) * r)
+		pan.rotation.y = -ang + PI * 0.5
+		root.add_child(pan)
+	var stake_m := _surf("surface.wood", Color(0.52, 0.42, 0.28), Color(0.8, 0.72, 0.6), 4.0)
+	for i in 6:
+		var ang := TAU * float(i) / 6.0
+		var st := MeshInstance3D.new()
+		var sb := BoxMesh.new()
+		sb.size = Vector3(0.045, h + 0.12, 0.045)
+		st.mesh = sb
+		st.material_override = stake_m
+		st.position = Vector3(cos(ang) * (r + 0.01), (h + 0.12) * 0.5, sin(ang) * (r + 0.01))
+		root.add_child(st)
+	var units := Compost.held_units(e)
+	if units > 0:
+		var fill := clampf(float(units) / float(Compost.cfg().get("capacity", 48)), 0.1, 1.0)
+		var heap := MeshInstance3D.new()
+		var hm := CylinderMesh.new()
+		hm.top_radius = r * 0.85
+		hm.bottom_radius = r * 0.95
+		hm.height = h * fill
+		hm.radial_segments = 12
+		heap.mesh = hm
+		heap.position = Vector3(0, h * fill * 0.5, 0)
+		var rotted := Compost.ready_count(e) > 0 and (e.get("loads", []) as Array).is_empty()
+		var tint := Color(0.26, 0.19, 0.12) if rotted else Color(0.42, 0.4, 0.22)
+		heap.material_override = _surf("detail.soft" if rotted else "detail.fibre", tint, tint, 4.0)
+		root.add_child(heap)
+	return weave
+
+
 func _hive_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
 	var st: Dictionary = e["stack"]
 	var log_hive := str(st["item"]) == "log_hive"

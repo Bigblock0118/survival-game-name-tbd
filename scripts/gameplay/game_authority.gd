@@ -467,6 +467,7 @@ func cure_now() -> void:
 	Embers.burn_out_carried(self)
 	Lights.burn_out(self)
 	Sealing.leak_carried(self, clock.hours - cured_until)
+	Husbandry.step_carried(self)
 	PlantSpread.step(self)
 	Trails.fade(self)
 	cured_until = clock.hours
@@ -600,6 +601,8 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 					return Storage.open(self, pid, int(target["id"]), e)
 				"mortar":
 					return Mortars.interact(self, pid, int(target["id"]), e)
+				Compost.TYPE:
+					return Compost.interact(self, pid, int(target["id"]), e)
 				"trap":
 					return Traps.interact(self, pid, int(target["id"]), e)
 				"animal":
@@ -677,6 +680,10 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return SapTaps.use(self, pid, addr, target)
 	if target.get("kind", "") == "entity":
 		var fe := entities.get_entity(int(target["id"]))
+		if Husbandry.wants_milk(self, item, target):
+			return Husbandry.milk(self, pid, int(target["id"]), fe, addr)
+		if fe.get("type", "") == Compost.TYPE:
+			return Compost.add(self, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "fire":
 			if Embers.is_amadou(item):
 				return Embers.catch_ember(self, pid, int(target["id"]), fe, addr)
@@ -715,6 +722,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Storage.line_pit(self, pid, addr, target)
 	if Mortars.is_mortar_item(item):
 		return Mortars.set_down(self, pid, addr, target)
+	if Compost.is_bin_item(item):
+		return Compost.set_down(self, pid, addr, target)
 	if Bees.is_hive_item(item):
 		return Bees.set_down(self, pid, addr, target)
 	if Embers.is_ember(item):

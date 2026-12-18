@@ -17,7 +17,7 @@ extends RefCounted
 const SURFACE_SHADER := "res://scripts/entities/surface_textured.gdshader"
 const META := "survival_animal_model_materials"
 const SPECIES := ["hare", "grouse", "trout", "wolf", "pike", "perch", "eel", "duck", "goose", "beaver",
-	"red_deer", "roe_deer", "boar", "fox"]
+	"red_deer", "roe_deer", "boar", "fox", "goat", "sheep"]
 
 ## Per species: texture layer, tiles per metre, and tints for the roles
 ## fur (main coat), pale (belly, muzzle, throat) and dark (tips, wings, fins).
@@ -52,6 +52,13 @@ const LOOK := {
 		"fur": Color(0.55, 0.48, 0.42), "pale": Color(0.7, 0.62, 0.55), "dark": Color(0.3, 0.27, 0.25)},
 	"fox": {"layer": "surface.fur_hare", "tiles": 5.0, "flat": Color(0.62, 0.36, 0.18),
 		"fur": Color(1.35, 0.78, 0.45), "pale": Color(1.6, 1.55, 1.48), "dark": Color(0.35, 0.28, 0.24)},
+	# Q333 (Block, 2026-12-18): wild goat (grey-brown, dark stripe, beard,
+	# swept-back horns) and wild sheep (a mouflon: red-brown, pale saddle and
+	# belly, a thick fleece and curled horns).
+	"goat": {"layer": "surface.fur_wolf", "tiles": 4.0, "flat": Color(0.5, 0.42, 0.32),
+		"fur": Color(0.95, 0.82, 0.66), "pale": Color(1.25, 1.15, 1.0), "dark": Color(0.38, 0.32, 0.28)},
+	"sheep": {"layer": "surface.fur_wolf", "tiles": 5.0, "flat": Color(0.56, 0.42, 0.3),
+		"fur": Color(1.1, 0.78, 0.55), "pale": Color(1.55, 1.48, 1.35), "dark": Color(0.45, 0.36, 0.3)},
 }
 const EYE := Color(0.05, 0.04, 0.03)
 const NOSE := Color(0.1, 0.09, 0.08)
@@ -60,6 +67,7 @@ const COMB := Color(0.72, 0.16, 0.1)
 const BEAK := Color(0.2, 0.18, 0.16)
 const LEGS := Color(0.45, 0.4, 0.36)
 const PLUCKED := Color(0.44, 0.33, 0.27)
+const HORN := Color(0.42, 0.37, 0.3)
 
 
 static func has_model(species: String) -> bool:
@@ -111,7 +119,7 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 			_bird(body, ctx, rig, sp)
 		"beaver":
 			_beaver(body, ctx, rig)
-		"red_deer", "roe_deer", "boar", "fox":
+		"red_deer", "roe_deer", "boar", "fox", "goat", "sheep":
 			_quad(body, ctx, rig, sp)
 	if dead:
 		_lay_down(body, sp, ctx)
@@ -125,7 +133,7 @@ static func _lay_down(body: Node3D, sp: String, ctx: Dictionary) -> void:
 		"pike": Vector3(0.1, 0.12, 0.8), "perch": Vector3(0.05, 0.09, 0.25), "eel": Vector3(0.05, 0.05, 0.7),
 		"duck": Vector3(0.25, 0.35, 0.5), "goose": Vector3(0.35, 0.65, 0.8), "beaver": Vector3(0.35, 0.35, 0.9),
 		"red_deer": Vector3(0.5, 1.3, 1.9), "roe_deer": Vector3(0.3, 0.8, 1.1), "boar": Vector3(0.5, 0.9, 1.4),
-		"fox": Vector3(0.2, 0.4, 0.7)}[sp]
+		"fox": Vector3(0.2, 0.4, 0.7), "goat": Vector3(0.3, 0.75, 1.0), "sheep": Vector3(0.35, 0.75, 1.1)}[sp]
 	var sc := Vector3(0.85, 0.85, 1.0) if bool(ctx["gutted"]) else Vector3.ONE
 	var centre_y := 0.0 if sp in ["trout", "pike", "perch", "eel"] else size.y * 0.5
 	var b := Basis(Vector3.BACK, PI * 0.5) * Basis.from_scale(sc)
@@ -551,6 +559,8 @@ static func _quad(b: Node3D, ctx: Dictionary, rig: AnimalRig, sp: String) -> voi
 		"roe_deer": [0.72, 0.32, 0.26, 0.52, 0.06, 0.2, 0.08],
 		"boar": [0.95, 0.5, 0.42, 0.36, 0.1, 0.3, 0.2],
 		"fox": [0.48, 0.18, 0.15, 0.24, 0.045, 0.14, 0.09],
+		"goat": [0.66, 0.3, 0.26, 0.45, 0.05, 0.18, 0.08],
+		"sheep": [0.7, 0.34, 0.32, 0.4, 0.05, 0.17, 0.07],
 	}[sp]
 	var L := float(p[0])
 	var H := float(p[1])
@@ -567,9 +577,15 @@ static func _quad(b: Node3D, ctx: Dictionary, rig: AnimalRig, sp: String) -> voi
 	else:
 		box(b, Vector3(0, mid, 0), Vector3(W, H, L), fur)
 		box(b, Vector3(0, mid - H * 0.45, 0), Vector3(W * 0.9, 0.04, L * 0.85), pale)
-		if sp != "fox":
+		if sp in ["red_deer", "roe_deer"]:
 			box(b, Vector3(0, mid + 0.02, -L * 0.5), Vector3(W * 0.8, H * 0.7, 0.04), _flat(WHITE * ctx["mul"]) if not bool(ctx["skinned"]) else pale)
-	var neck_up := 0.0 if sp == "boar" else (0.35 if sp == "red_deer" else (0.22 if sp == "roe_deer" else 0.05))
+		if sp == "goat" and not bool(ctx["skinned"]):
+			box(b, Vector3(0, mid + H * 0.5 + 0.01, 0), Vector3(0.05, 0.03, L * 0.9), dark)   # dark stripe down the back
+		if sp == "sheep" and not bool(ctx["skinned"]):
+			box(b, Vector3(0, mid + 0.02, 0), Vector3(W + 0.08, H + 0.08, L * 0.92), fur)   # the fleece
+			box(b, Vector3(W * 0.5 + 0.045, mid + 0.04, -L * 0.05), Vector3(0.012, H * 0.45, L * 0.4), pale)   # pale saddle patch
+			box(b, Vector3(-W * 0.5 - 0.045, mid + 0.04, -L * 0.05), Vector3(0.012, H * 0.45, L * 0.4), pale)
+	var neck_up := 0.0 if sp == "boar" else (0.35 if sp == "red_deer" else (0.22 if sp in ["roe_deer", "goat"] else (0.14 if sp == "sheep" else 0.05)))
 	if neck_up > 0.0:
 		box(b, Vector3(0, mid + H * 0.4 + neck_up * 0.4, L * 0.48), Vector3(W * 0.55, neck_up + 0.1, W * 0.6), fur, Vector3(-0.5, 0, 0))
 	var head := _pivot(b, Vector3(0, mid + H * 0.35 + neck_up, L * 0.5 + 0.04), "Head")
@@ -595,6 +611,16 @@ static func _quad(b: Node3D, ctx: Dictionary, rig: AnimalRig, sp: String) -> voi
 	if sp == "boar":
 		for sgn: float in [-1.0, 1.0]:
 			box(head, Vector3(0.06 * sgn, -0.06, hl * 0.6 + sn * 0.6), Vector3(0.018, 0.06, 0.018), _flat(TUSK), Vector3(-0.4, 0, 0.3 * sgn))
+	if sp == "goat" and not bool(ctx["skinned"]):
+		var gh := _flat(HORN * ctx["mul"])
+		for sgn: float in [-1.0, 1.0]:
+			box(head, Vector3(0.035 * sgn, hl * 0.45, hl * 0.05), Vector3(0.025, 0.2, 0.03), gh, Vector3(-0.9, 0, -0.1 * sgn))
+		box(head, Vector3(0, -hl * 0.35, hl * 0.6), Vector3(0.04, 0.09, 0.04), dark)   # beard
+	if sp == "sheep" and not bool(ctx["skinned"]):
+		var sh := _flat(HORN * ctx["mul"])
+		for sgn: float in [-1.0, 1.0]:
+			box(head, Vector3(0.07 * sgn, hl * 0.3, -hl * 0.05), Vector3(0.035, 0.12, 0.05), sh, Vector3(-1.2, 0, 0))
+			box(head, Vector3(0.1 * sgn, hl * 0.05, -0.02), Vector3(0.035, 0.1, 0.045), sh, Vector3(0.4, 0, 0))
 	var tail := _pivot(b, Vector3(0, mid + H * 0.3, -L * 0.5), "Tail")
 	if sp == "fox":
 		var hang := _pivot(tail, Vector3.ZERO, "Hang")

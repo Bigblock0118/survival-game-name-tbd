@@ -163,11 +163,20 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 	var trees := a.entities.near(p, 6.0, "tree").size()
 	if hab == "shore":
 		return p if water_m(a, x, z) <= float(cfg("spawn").get("shore_m", 4.0)) else null
+	if hab == "hills":
+		return p if on_hills(a, x, z) else null
 	if hab == "open" and trees > 0:
 		return null
 	if hab == "forest" and trees < 2:
 		return null
 	return p
+
+
+## Hill ground (the conifer hills biome, wild goats and sheep: Q333): the
+## generator's hill share of the column is at least spawn.hill_share.
+static func on_hills(a: GameAuthority, x: float, z: float) -> bool:
+	var s := a.world.soil_at(floori(x), floori(z))
+	return s.z >= 0 and float(s.z) / 255.0 >= float(cfg("spawn").get("hill_share", 0.5))
 
 
 # --- population ------------------------------------------------------------

@@ -67,7 +67,8 @@
 			"_about": "What a container can hold (Liquids). A stack's 'liquid' names one of these; no key means water. 'drink' false refuses sips. Pond water and mead are water with the stack's 'unsafe' or 'brew_h' flags.",
 			"water": {"name": "water", "drink": true},
 			"mead": {"name": "honey water, fermenting into mead", "drink": true},
-			"birch_sap": {"name": "birch sap", "drink": true, "kcal_per_l": 35.0, "_about": "Tapped from birches (SapTaps); about 1% sugar. kcal_per_l is the energy a sip gives, by its litres. Boiled down it becomes birch syrup."}
+			"birch_sap": {"name": "birch sap", "drink": true, "kcal_per_l": 35.0, "_about": "Tapped from birches (SapTaps); about 1% sugar. kcal_per_l is the energy a sip gives, by its litres. Boiled down it becomes birch syrup."},
+			"milk": {"name": "milk", "drink": true, "kcal_per_l": 650.0, "_about": "Milked from a kept goat or sheep in milk (Husbandry, Q333)."}
 		}
 	},
 
