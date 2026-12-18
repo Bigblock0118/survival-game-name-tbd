@@ -999,6 +999,8 @@
 		"manure": "Kept animals drop it in their pen. Right-click it onto a tilled plot: it feeds the soil more than wood ash and for longer. It rots down on the compost too.",
 		"compost": "Dig it out of a {item:compost_bin} once the green waste in it has rotted. Right-click it onto a tilled plot: it feeds the soil for a long time.",
 		"compost_bin": "Right-click it onto the ground, then right-click cut grass, leaf litter, rotten food or manure onto it. E takes out the compost once it has rotted.",
+		"goat_rawhide": "Hang a scraped or dehaired goat hide on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide thong (cordage).",
+		"sheep_rawhide": "Hang a scraped sheepskin on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide thong (cordage).",
 		"goat_hide": "Skin a wild goat carcass (hold the left mouse button with a sharp edge). Scrape it soon with a {item:scraper}, then dehair it for leather or dry it into rawhide.",
 		"sheepskin": "Skin a wild sheep carcass (hold the left mouse button with a sharp edge). Scrape it soon with a {item:scraper} and brain-tan it, fleece on, into a warm tanned sheepskin.",
 		"sheepskin_fur": "Smoke a brain-tanned sheepskin beside a fire. It makes a fur cloak, foot wraps, mitts and a hat, warmer than most furs.",

@@ -157,6 +157,10 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
 
+## Also in this build: compost, manure, carried animals, wild goats and sheep (first draft)
+
+Block's answers to questions 128, 138, 139 and 333 (2026-12-18). A compost bin turns green waste into compost over game days; kept animals drop manure and leave the pen ground richer for tilling; manure and compost feed a plot more slowly-fading than ash. A live animal carried keeps its needs and struggles free after a few hours. Wild goats and wild sheep herd on the hills: their kids and lambs are caught by hand, kept ones that have bred give milk, and moulting sheep give raw wool, which stuffs clothing. Goat hide tans to leather and sheepskin to a warm tanned fleece for a cloak, foot wraps, mitts and a hat. Checks in `tests/smoke_husbandry_answers.gd`.
+
 ## Also in this build: animal AI pass (first draft)
 
 Asked for by Isabelle in the project thread. Animals steer round walls, steps and fences instead of freezing, and flee along the most direct reachable way (toward trees for forest animals). Prey notice you by how you move and what's between you (`AnimalSenses`): stand still and you get about twice as close, sprint and they bolt from half as far again; walls, trunks and tall grass hide you, and an animal that half-notices you stops and watches first. Deer, boar, ducks, geese and wolves come in groups (`AnimalGroups`): a herd bolts together, and a wolf pack takes turns to lunge while the rest circle, leaving when its leader is beaten off. A wound that doesn't kill bleeds (`Wounds`): the animal slows, leaves a trail of blood drops, and either clots or drops dead where it is. Smoke checks in `tests/smoke_animal_ai.gd`. Open: questions 216 to 220 in ROADMAP.

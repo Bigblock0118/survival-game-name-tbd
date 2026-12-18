@@ -8713,7 +8713,9 @@ func _test_m41_antler_and_more(site: Vector3i) -> void:
 		"down stuffing is warmer than grass, but loses more of it wet")
 	var mit := GameData.recipe("fur_mitts")
 	var last: Dictionary = mit["stages"][mit["stages"].size() - 1]
-	check((last.get("alt", []) as Array).size() == 1 and last["alt"][0]["uses"].has("down"), "the stuffing step takes down first, grass otherwise")
+	# Raw wool (question 333) is the second choice after down.
+	check((last.get("alt", []) as Array).size() == 2 and last["alt"][0]["uses"].has("down") and last["alt"][1]["uses"].has("raw_wool"),
+		"the stuffing step takes down first, then raw wool, grass otherwise")
 	_clear_inv()
 	_put_player(saved_pos)
 	authority.survival_frozen = false
