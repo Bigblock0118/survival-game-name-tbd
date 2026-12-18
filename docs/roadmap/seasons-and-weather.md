@@ -4,7 +4,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 ## Status
 
-- **Seasons and weather** (moved from the status table in `ROADMAP.md`, 2026-12-18): First draft on main (PR 144); wind, storms and better weather effects on main (PR 177; see "Wind and better weather effects"). Lying snow and frozen ponds (questions 200, 126, 150), rain gear (question 204) and winter grains (question 205) on main. Local weather (question 203) and local wind (question 354) on `claude/project-thread-u1gq4v`. Next: the winter look (question 202), seasonal animals and bees, windmills. Questions 350 to 354 answered by Block (350 to 353 not built yet)
+- **Seasons and weather** (moved from the status table in `ROADMAP.md`, 2026-12-18): First draft on main (PR 144); wind, storms and better weather effects on main (PR 177; see "Wind and better weather effects"). Lying snow and frozen ponds (questions 200, 126, 150), rain gear (question 204) and winter grains (question 205) on main. Local weather (question 203) and local wind (question 354) on main (PR 222). The winter look (question 202) and winter stands (question 411): first draft on `claude/project-thread-u1gq4v`. Next: seasonal animals and bees, windmills. Questions 350 to 354 answered by Block (350 to 353 not built yet)
 
 ## Plan
 
@@ -65,6 +65,11 @@ Numbers in `data/climate.json`; rules in `Calendar` (`scripts/core/calendar.gd`)
   `Wind.at(hours, where)` scales its speeds by it (`local_mult` in its result), so wind chill (`Weather.wind_chill_for`), walking into the wind, drying, fanned fires, shots and throws, Surroundings, the sway and the wind sound all feel it.
   A windmill's `Wind.sample` uses the ground shape but leaves woods to its forest roughness.
   Numbers in `data/climate.json` "wind" "local"; tests in `tests/smoke_local_weather.gd`.
-- **Not built yet (next steps):** a winter look for plants and leaf fall (question 202); seasonal animals (spring eggs, fewer animals in winter), bees overwintering and swarming, mud on trails (question 77), thatch leaks (question 106), rain counted as watering crops.
+- **Winter look (Block, question 202; first draft, branch `claude/project-thread-u1gq4v`):** birch, oak and elm leaves turn their autumn colours (birch yellow first, oak orange-brown last, elm between) and fall a few at a time through the autumn, each tree on its own schedule, near and far; trees stand bare through the winter and leaf out over the first quarter of spring; the colder north turns earlier and leafs out later; pines and spruces stay green.
+  Grass (blocks and tall grass) dries toward straw from late summer and greens again in early spring.
+  Nettles, cattails, reeds, rushes, hazel and willow show a `dormant` winter stage (dead stalks, bleached cattails bursting into fluff, golden reeds, bare hazel with catkins, red willow rods).
+  A dead winter nettle gives only stalks, already retted, and nothing to eat (Block, question 411).
+  Look only otherwise: worked out from the clock, nothing saved. Design in `docs/design/season-look.md`; tests `tests/smoke_season_look.gd`.
+- **Not built yet (next steps):** seasonal animals (spring eggs, fewer animals in winter), bees overwintering and swarming, mud on trails (question 77), thatch leaks (question 106), rain counted as watering crops.
 - **Suggested: heat in summer (Vintage Story and TerraFirmaCraft comparison, added as a suggestion at Block's request, 2026-12-18; not decided; question 330).** The body only handles cold.
   Heavy clothing and work in warm air could raise thirst and fatigue, with no new meter (TerraFirmaCraft raises thirst in hot climates).
