@@ -84,6 +84,7 @@ static func empty(st: Dictionary) -> void:
 	for k in SHARED_KEYS:
 		st.erase(k)
 	st.erase("sap_h")   # when the sap was drawn (SapTaps ferments it)
+	st.erase(Souring.AIR_KEY)   # hours open to the air (Souring)
 	for k in BREW_KEYS:
 		st.erase(k)
 
@@ -130,6 +131,11 @@ static func transfer(from: Dictionary, to: Dictionary, litres: float = -1.0) -> 
 	if from.has("sap_h"):   # sap's age goes along, mixed by litres (SapTaps)
 		var had := amount(to) if not was_empty else 0.0
 		to["sap_h"] = (float(to.get("sap_h", from["sap_h"])) * had + float(from["sap_h"]) * moved) / maxf(had + moved, 0.0001)
+	if from.has(Souring.AIR_KEY) or to.has(Souring.AIR_KEY):   # hours open to the air, mixed by litres (Souring)
+		var had_l := amount(to) if not was_empty else 0.0
+		var mixed := (float(to.get(Souring.AIR_KEY, 0.0)) * had_l + float(from.get(Souring.AIR_KEY, 0.0)) * moved) / maxf(had_l + moved, 0.0001)
+		if mixed > 0.0:
+			to[Souring.AIR_KEY] = mixed
 	for key in SHARED_KEYS:   # what's dissolved in it goes along, by share
 		if not from.has(key):
 			continue
