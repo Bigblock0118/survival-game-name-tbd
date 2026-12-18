@@ -7,7 +7,7 @@ Raised by fireclay and the crucible (2026-12-18), all answered by Block (2026-12
      Options: (a) keep it, the count ratio is what the player reads; (b) make a grog item a bigger measure (grinding 2 potsherds into 1 heavier grog), so 2 : 1 by count is about right by weight too; (c) make it 2 clay and 3 grog, shown as 2 : 1 by weight in the recipe name.
      Recommended: (b), since it keeps Block's 2 : 1 in the name and makes the mix realistic.
      **Answered by Block (2026-12-18): (b), a grog item becomes a bigger measure** (2 potsherds ground into 1 heavier grog), so 2 clay : 1 grog by count is about a third grog by weight.
-     Not built yet (needs a data and recipe change).
+     Built on `claude/project-thread-ogicun`: `potsherd` has `grind_takes` 2 and weighs 0.3 kg, a measure of `grog` 0.6 kg, and a lump of fireclay 0.9 kg.
 631. **How much a crucible holds:** built as `holds_kg` 0.5 on the item, read by nothing yet (smelting is M9).
      Real Chalcolithic crucibles held a few hundred grams of copper, enough for a flat axe.
      Options: (a) 0.5 kg, about one flat axe a melt; (b) a small (0.3 kg) and a large (1 kg) crucible; (c) decide with M9.
@@ -24,4 +24,5 @@ Raised by fireclay and the crucible (2026-12-18), all answered by Block (2026-12
      Recommended: (a).
      **Answered by Block (2026-12-18): (c), also fireclay bricks for a hearth or kiln** (with the updraft kiln suggestion, question 331).
      Block then added (2026-12-18): **a fireclay cooking pot as well** (option (b), a pot that lasts longer over flames).
-     Not built yet (needs code and art).
+     Built on `claude/project-thread-ogicun`: the fireclay cooking pot (3 fireclay, coiled) and fireclay bricks (3 fireclay), laid flat as a brick hearth (`BrickHearths`, `FirePots`); the kiln itself comes with question 331.
+     Follow-up questions 670 and 671 (answered by Block: keep as built).

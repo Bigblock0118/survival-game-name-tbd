@@ -112,7 +112,7 @@ static func smoke_thickness(e: Dictionary) -> float:
 ## Fire laid on shale paving: a hearth (question 163).
 static func on_hearth(a: GameAuthority, pos: Vector3) -> bool:
 	var b := Vector3i(floori(pos.x), floori(pos.y - 0.02), floori(pos.z))
-	return a.world.get_block(b.x, b.y, b.z) == GameData.voxel_id("SHALE_PAVING")
+	return BrickHearths.is_paving(a.world.get_block(b.x, b.y, b.z))   # shale or fireclay bricks (question 633)
 
 
 # --- ash -----------------------------------------------------------------------
@@ -264,7 +264,7 @@ static func lay_new(a: GameAuthority, pid: int, addr: String, target: Dictionary
 	var c := GameAuthority.micro_center(mc)
 	var pos := Vector3(c.x, (mc.y + 1) * VoxelDefs.MICRO_SIZE, c.z)
 	var pb := GameAuthority.block_of(mc)
-	if a.world.get_block(pb.x, pb.y, pb.z) == GameData.voxel_id("SHALE_PAVING"):
+	if BrickHearths.is_paving(a.world.get_block(pb.x, pb.y, pb.z)):
 		# Laid on shale paving: a hearth (question 163), on the flags' top face.
 		if VoxelDefs.solid(a.world.get_block(pb.x, pb.y + 1, pb.z)):
 			return a._fail(pid, "No room on top.")
@@ -287,6 +287,9 @@ static func lay_new(a: GameAuthority, pid: int, addr: String, target: Dictionary
 	var fire := make_fire(pos)
 	if on_hearth(a, pos):
 		fire["hearth"] = true
+		var hb := Vector3i(floori(pos.x), floori(pos.y - 0.02), floori(pos.z))
+		if BrickHearths.is_brick(a.world.get_block(hb.x, hb.y, hb.z)):
+			fire["brick_hearth"] = true
 	var id := a.entities.add(fire, true)
 	var res := add(a, pid, id, a.entities.get_entity(id), addr)
 	if not res.get("ok", false):
@@ -580,7 +583,7 @@ static func step(e: Dictionary, dt: float, fan := 1.0) -> Array:
 				_set_stage(e, "embers")
 				out.append("The fire has burned down to embers. Put dry wood on it soon to keep it.")
 		"embers":
-			var eh := float(c["embers_hours"]) * (float(c.get("hearth_embers_mult", 1.0)) if bool(e.get("hearth", false)) else 1.0)
+			var eh := float(c["embers_hours"]) * BrickHearths.embers_mult(e)
 			if float(e["stage_h"]) >= eh:
 				_set_stage(e, "out")
 				e["heat_v"] = 0.0

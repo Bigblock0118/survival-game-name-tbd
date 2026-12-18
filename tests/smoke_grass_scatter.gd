@@ -46,29 +46,16 @@ static func run(t) -> void:
 				if not any:
 					lone += 1
 	t.check(lone > 200, "thin ground carries lone tufts on single blocks (%d)" % lone)
-	# Clumps: smaller and off-centre on thin ground, never leaving the block.
+	# Clumps: full-size and centred on every grass block, so neighbours meet
+	# (Kyle's choice, agreed by Block, question 461).
 	var inside := true
-	var sizes := {}
-	var thin_size := [0.0, 0]
-	var thick_size := [0.0, 0]
-	var offs := 0
+	var full := true
 	for z in range(0, 300, 2):
 		for x in range(0, 300, 2):
 			var f := TallGrass.fill_at(ws, x, z)
 			var size := float(f[0])
 			var off := Vector2(float(f[1]), float(f[2])).length()
 			inside = inside and size > 0.0 and size <= 1.0 and off + 0.445 * size <= 0.4451
-			sizes[int(size * 10.0)] = true
-			if off > 0.05:
-				offs += 1
-			var d := TallGrass.local_density(ws, x, z)
-			if d < 0.3:
-				thin_size[0] += size
-				thin_size[1] += 1
-			elif d > 0.8:
-				thick_size[0] += size
-				thick_size[1] += 1
+			full = full and is_equal_approx(size, 1.0) and off < 0.001
 	t.check(inside, "every grass clump stays inside its own block")
-	t.check(thin_size[1] > 0 and thick_size[1] > 0 and thin_size[0] / thin_size[1] + 0.2 < thick_size[0] / thick_size[1],
-		"tufts on thin ground are smaller than clumps on thick ground (%.2f vs %.2f)" % [thin_size[0] / maxf(1, thin_size[1]), thick_size[0] / maxf(1, thick_size[1])])
-	t.check(sizes.size() >= 5 and offs > 1000, "clump sizes and spots vary from block to block (%d sizes, %d off-centre)" % [sizes.size(), offs])
+	t.check(full, "every grass clump is full-size and centred, reaching the clumps beside it (question 461)")

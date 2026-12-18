@@ -12,6 +12,7 @@ static func run(t, site: Vector3i) -> void:
 	var a: GameAuthority = t.authority
 	var w: VoxelWorld = t.world
 	var gc: Dictionary = Lightning.cfg()
+	a.remove_meta(Lightning.FIRE_HOUR_KEY)
 	var saved_attract := float(gc["attract_m"])
 	gc["attract_m"] = 2.0   # only the spot under test
 	var x := site.x + 2
@@ -89,7 +90,7 @@ static func run(t, site: Vector3i) -> void:
 			if found.is_empty():
 				found = s
 				found["m"] = m
-	t.check(n > 0, "a thunderstorm brings ground strikes near the player (%d in a game hour)" % n)
+	t.check(n >= 3, "a thunderstorm brings ground strikes near the player often (%d in a game hour; Block, question 550)" % n)
 	if not found.is_empty():
 		var s2 := Lightning.strike_in(w, found["cell"], int(found["m"]))
 		t.check(is_equal_approx(float(s2["x"]), float(found["x"])) and is_equal_approx(float(s2["t"]), float(found["t"])),
@@ -115,7 +116,75 @@ static func run(t, site: Vector3i) -> void:
 	Climate.set_fixed(true)
 
 
+## Block, questions 550 and 551: strikes start a fire only now and then (a
+## share of them, at most one fire a game hour), and a strike with nothing
+## tall to hit lights dry tall grass where no rain is falling.
+static func run_fires(t, site: Vector3i) -> void:
+	print("-- Lightning: at most one fire a game hour, dry grass catches")
+	var a: GameAuthority = t.authority
+	var w: VoxelWorld = t.world
+	var gc: Dictionary = Lightning.cfg()
+	var saved_attract := float(gc["attract_m"])
+	gc["attract_m"] = 2.0
+	a.remove_meta(Lightning.FIRE_HOUR_KEY)
+	var x := site.x + 2
+	var z := site.z + 1
+	var g := int(Lightning.ground_y(w, x, z))
+	var p1 := Vector3(float(x) + 0.5, g, float(z) + 0.5)
+	var p2 := p1 + Vector3(8.0, 0.0, 0.0)
+	var t1 := a.entities.add(TreeLogic.make_tree("pine", p1, 12.0, 0.3), false)
+	var t2 := a.entities.add(TreeLogic.make_tree("pine", Vector3(p2.x, Lightning.ground_y(w, floori(p2.x), floori(p2.z)), p2.z), 12.0, 0.3), false)
+	var share := float(gc["fire_share"])
+	var r := Lightning.strike(a, p1.x, p1.z, share + 0.01)
+	t.check(str(r["hit"].get("kind", "")) == "tree" and int(r["fire"]) == -1,
+		"a strike whose roll is over fire_share hits the tree but starts no fire (seen, not burning)")
+	r = Lightning.strike(a, p1.x, p1.z, 0.0)
+	t.check(int(r["fire"]) >= 0, "a strike under fire_share sets the tall tree alight")
+	r = Lightning.strike(a, p2.x, p2.z, 0.0)
+	t.check(str(r["hit"].get("kind", "")) == "tree" and int(r["fire"]) == -1,
+		"a second fire-starting strike in the same game hour starts no fire (at most one an hour)")
+	var saved_h: float = a.clock.hours
+	a.clock.hours = floorf(saved_h) + 1.2
+	r = Lightning.strike(a, p2.x, p2.z, 0.0)
+	t.check(int(r["fire"]) >= 0, "in the next game hour a strike can start a fire again")
+	a.clock.hours = saved_h
+	_clear(a, w, x, z, g)
+	a.entities.remove(t1)
+	a.entities.remove(t2)
+
+	# Dry tall grass where a strike with nothing tall to hit lands.
+	var spot := Vector2i(-99999, 0)
+	for dz in range(-24, 25):
+		for dx in range(-24, 25):
+			if spot.x != -99999:
+				break
+			var gx := site.x + dx
+			var gz := site.z + dz
+			if not Lightning.grass_candidate(a, float(gx) + 0.5, float(gz) + 0.5).is_empty() \
+					and Lightning.target(w, a.entities, float(gx) + 0.5, float(gz) + 0.5).is_empty():
+				spot = Vector2i(gx, gz)
+	t.check(spot.x != -99999, "the test ground has a stand of dry tall grass in the open")
+	if spot.x != -99999:
+		var sx := float(spot.x) + 0.5
+		var sz := float(spot.y) + 0.5
+		r = Lightning.strike(a, sx, sz, 0.0)
+		var fe := a.entities.get_entity(int(r["fire"]))
+		t.check(bool(r.get("grass", false)) and not fe.is_empty() and str(fe.get("wild", "")) == "grass",
+			"a strike with nothing tall about sets the dry tall grass where it lands alight (Block, question 551)")
+		_clear(a, w, x, z, g)
+		Climate.set_fixed(false)
+		Climate.set_weather_override("storm")
+		t.check(Lightning.grass_candidate(a, sx, sz).is_empty(), "grass under falling rain doesn't catch from a strike")
+		r = Lightning.strike(a, sx, sz, 0.0)
+		t.check(int(r["fire"]) == -1, "a strike into rain-soaked grass starts no fire")
+		Climate.set_weather_override("")
+		Climate.set_fixed(true)
+	gc["attract_m"] = saved_attract
+	a.remove_meta(Lightning.FIRE_HOUR_KEY)
+
+
 static func _clear(a: GameAuthority, w: VoxelWorld, x: int, z: int, g: int) -> void:
+	a.remove_meta(Lightning.FIRE_HOUR_KEY)
 	for f in a.entities.typed("fire"):
 		if FireSpread.is_wild(f):
 			a.entities.remove(int(f["id"]))
