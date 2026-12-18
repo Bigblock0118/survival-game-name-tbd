@@ -693,7 +693,7 @@ func _ponds_of(r: Vector2i) -> Array[Vector4]:
 	var rr := Rect2(r.x * REGION, r.y * REGION, REGION, REGION)
 	for ch in _chans_of(r):
 		var p0: Vector2 = (ch["pts"] as PackedVector2Array)[0]
-		if rr.has_point(p0):
+		if rr.has_point(p0) and not ch.has("outflow"):   # an outflow starts in its lake
 			out.append(Vector4(p0.x, p0.y, SPRING_RADIUS, float((ch["lev"] as PackedInt32Array)[0])))
 			springs.append(p0)
 	for b in _basins_near(r):
@@ -759,6 +759,8 @@ func _basin(b: Vector2i) -> Dictionary:
 	var bas := Basins.layout(self, b)
 	_basins[b] = bas
 	for ch in bas["chans"]:
+		if ch.has("outflow"):
+			continue   # starts in its lake, not at a spring
 		var p0: Vector2 = (ch["pts"] as PackedVector2Array)[0]
 		if world.in_map_xz(floori(p0.x), floori(p0.y)):
 			world.springs.append(Vector3(p0.x + 0.5, float((ch["lev"] as PackedInt32Array)[0]) + 1.0, p0.y))

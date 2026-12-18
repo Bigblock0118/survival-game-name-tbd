@@ -1,0 +1,9 @@
+# Lake outflows and co-op dam sync (2026-12-18)
+
+Branch `claude/worldgen-outflows`, asked for by Block (2026-12-18: start on the world generation leftovers).
+
+- Lakes spill into the next valley: a lake drains into the lowest side neighbour basin by a seeded potential, over the lowest saddle, through a wide river channel at the lakes' level (`Basins.drains_to`, `Basins.outflow_path`). About a third of lakes stay closed; the start basin is unchanged.
+- Co-op: dam pools and their spills (player dams and beaver ponds) are mirrored on clients through the shared state (`NetSync` "dams", `Dams.mirror`).
+- Save VERSION 35.
+- Tests: `tests/smoke_basins.gd` (outflows), `tests/smoke_dams.gd` (co-op mirror).
+- Open questions 640 to 642 (`docs/questions/q640-lake-outflows.md`).
