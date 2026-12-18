@@ -24,6 +24,7 @@ const FORWARDED := {
 	"request_snuff": [],
 	"request_quick_draw": [],
 	"request_map_stroke": [],
+	"request_spin": [],
 	"request_map_touch": [],
 	"request_map_page": [TYPE_STRING, TYPE_INT],
 	"request_map_name": [TYPE_STRING, TYPE_STRING],
@@ -162,6 +163,10 @@ func request_quick_draw(_pid: int) -> Dictionary:
 
 func request_map_stroke(_pid: int) -> Dictionary:
 	return _send("request_map_stroke", [])
+
+
+func request_spin(_pid: int) -> Dictionary:
+	return _send("request_spin", [])
 
 
 func request_map_touch(_pid: int) -> Dictionary:

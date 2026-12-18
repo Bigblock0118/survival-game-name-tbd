@@ -61,6 +61,12 @@ const LEATHER_LOOKS := {
 	"deer_hide": ["surface.player_hide", Color(0.5, 0.36, 0.25), Color(1.04, 0.98, 0.9)],
 	"boar_hide": ["surface.player_hide", Color(0.42, 0.3, 0.21), Color(0.82, 0.76, 0.7)],
 }
+## Woven cloth and spun thread by fibre (question 332): nettle, willow bast, wool.
+const CLOTH_LOOKS := {
+	"nettle": ["surface.player_fibre", Color(0.52, 0.52, 0.42), Color(0.84, 0.86, 0.74)],
+	"willow_bast": ["surface.player_fibre", Color(0.5, 0.39, 0.26), Color(0.8, 0.66, 0.48)],
+	"wool": ["surface.player_fibre", Color(0.66, 0.6, 0.5), Color(0.98, 0.92, 0.8)],
+}
 const EYES := ["", Color(0.08, 0.07, 0.06), Color(1, 1, 1)]
 const CORD := ["surface.player_cord", Color(0.7, 0.58, 0.4), Color(1, 1, 1)]
 const CORD_DARK := ["surface.player_cord", Color(0.5, 0.4, 0.28), Color(0.72, 0.66, 0.58)]
@@ -73,11 +79,11 @@ const GRASS_COIL := ["detail.fibre", Color(0.66, 0.6, 0.38), Color(0.84, 0.76, 0
 
 ## Worn items that have a model, by slot.
 const MODELS := {
-	"back": ["bark_basket", "grass_basket", "storage_basket", "pack_frame", "withy_pack_basket"],
+	"back": ["bark_basket", "grass_basket", "storage_basket", "pack_frame", "withy_pack_basket", "cloth_sack"],
 	"belt": ["belt", "cord_belt", "leather_belt"],
-	"shirt": ["rough_fibre_tunic", "leather_tunic"],
-	"pants": ["rough_fibre_leggings", "leather_leggings"],
-	"jacket": ["fur_cloak", "grass_rain_cape", "bark_rain_cape"],
+	"shirt": ["rough_fibre_tunic", "leather_tunic", "cloth_tunic"],
+	"pants": ["rough_fibre_leggings", "leather_leggings", "cloth_leggings"],
+	"jacket": ["fur_cloak", "grass_rain_cape", "bark_rain_cape", "cloth_cloak"],
 	"shoes": ["rough_fibre_wraps", "foot_wraps", "moccasins"],
 	"gloves": ["fur_mitts"],
 	"hat": ["fur_hat"],
@@ -132,11 +138,15 @@ static func build(worn: Dictionary, mat: Callable = Callable(), body := "male") 
 					_fibre_tunic(hips, torso, mat, female)
 				elif id == "leather_tunic":
 					_leather_tunic(hips, torso, mat, female, leather_look(str(mats.get(slot, ""))))
+				elif id == "cloth_tunic":
+					_cloth_tunic(hips, torso, mat, female, cloth_look(str(mats.get(slot, ""))))
 			"pants":
 				if id == "rough_fibre_leggings":
 					_fibre_leggings(hips, mat)
 				elif id == "leather_leggings":
 					_leather_leggings(hips, mat, leather_look(str(mats.get(slot, ""))))
+				elif id == "cloth_leggings":
+					_cloth_leggings(hips, mat, cloth_look(str(mats.get(slot, ""))))
 			"back":
 				_back_item(torso, id, mat)
 			"belt":
@@ -147,6 +157,8 @@ static func build(worn: Dictionary, mat: Callable = Callable(), body := "male") 
 					_fur_cloak(torso, mat, fur_look(str(mats.get(slot, "")), FUR_WOLF))
 				elif id == "grass_rain_cape" or id == "bark_rain_cape":
 					_rain_cape(torso, mat, id == "bark_rain_cape")
+				elif id == "cloth_cloak":
+					_cloth_cloak(torso, mat, cloth_look(str(mats.get(slot, ""))))
 			"shoes":
 				if id == "foot_wraps":
 					_fur_foot_wraps(hips, mat, fur_look(str(mats.get(slot, "")), FUR_HARE))
@@ -166,6 +178,16 @@ static func build(worn: Dictionary, mat: Callable = Callable(), body := "male") 
 ## The fur look for a hide material (fallback when unknown or not given).
 static func fur_look(material_id: String, fallback: Array) -> Array:
 	return FUR_LOOKS.get(material_id, fallback)
+
+
+## The cloth look for a thread's fibre (nettle by default).
+static func cloth_look(material_id: String) -> Array:
+	return CLOTH_LOOKS.get(material_id, CLOTH_LOOKS["nettle"])
+
+
+## The same look a shade darker, for hems, seams and bands.
+static func cloth_dark(look: Array) -> Array:
+	return [look[0], (look[1] as Color).darkened(0.22), (look[2] as Color) * 0.76]
 
 
 ## The leather look for a hide material (deer by default).
@@ -536,6 +558,21 @@ static func _back_item(torso: Node3D, id: String, mat: Callable) -> void:
 			_box(back, Vector3(0, y0 + sz.y * 0.5, -sz.z * 0.5), sz, m)
 			_box(back, Vector3(0, y0 + sz.y - 0.015, -sz.z * 0.5), Vector3(sz.x + 0.024, 0.035, sz.z + 0.024), cord)   # rim
 			_box(back, Vector3(0, y0 + 0.02, -sz.z * 0.5), Vector3(sz.x + 0.014, 0.024, sz.z + 0.014), cord)
+		"cloth_sack":
+			# A soft sack (question 573): a full belly narrowing to a neck
+			# gathered by its drawstring, the mouth folded over.
+			var look := cloth_look("nettle")
+			var cloth: Material = mat.call(look)
+			var dark: Material = mat.call(cloth_dark(look))
+			var body: Array = []
+			body.append([Vector3(0, 0.17, -0.13), Vector3(0.32, 0.3, 0.24)])
+			body.append([Vector3(0, 0.33, -0.13), Vector3(0.26, 0.06, 0.2)])
+			body.append([Vector3(0, 0.03, -0.13), Vector3(0.28, 0.04, 0.2)])
+			_merged(back, "sack", body, cloth)
+			_box(back, Vector3(0, 0.39, -0.13), Vector3(0.14, 0.06, 0.12), cloth)    # gathered neck
+			_box(back, Vector3(0, 0.38, -0.13), Vector3(0.152, 0.022, 0.132), cord)  # drawstring
+			_box(back, Vector3(0, 0.445, -0.13), Vector3(0.2, 0.05, 0.16), dark)     # mouth folded over
+			_box(back, Vector3(0, 0.17, -0.252), Vector3(0.2, 0.012, 0.006), dark)    # a seam
 		"pack_frame":
 			# Two uprights rising past the shoulders, three rungs lashed
 			# across, a leather bag strapped on and a bedroll on top.
@@ -791,3 +828,52 @@ static func _fur_hat(torso: Node3D, mat: Callable, look: Array) -> void:
 	_box(hat, Vector3(0, top + 0.01, 0.0), Vector3(HEAD.x + 0.04, 0.1, HEAD.z + 0.04), fur)
 	_box(hat, Vector3(0, top - 0.035, 0.0), Vector3(HEAD.x + 0.056, 0.018, HEAD.z + 0.056), mat.call(CORD))   # band
 	_box(hat, Vector3(0, top - 0.072, 0.0), Vector3(HEAD.x + 0.06, 0.06, HEAD.z + 0.06), fur)   # brim
+
+
+# --- woven cloth (question 332) ---------------------------------------------------------
+
+## Cloth tunic: the tunic cut with sleeves to the wrist, a darker hemmed
+## neck, cuffs and hem, and a woven band tied round the waist.
+static func _cloth_tunic(hips: Node3D, torso: Node3D, mat: Callable, female: bool, look: Array) -> void:
+	var cloth: Material = mat.call(look)
+	var hem: Material = mat.call(cloth_dark(look))
+	var tunic := _tunic(hips, torso, cloth, hem, female, true)
+	tunic.name = "cloth_tunic"
+	var p: Vector3 = _dims(female)["pelvis"]
+	_box(hips, Vector3(0, 0.08, 0), Vector3(p.x + 0.076, 0.034, p.z + 0.07), hem)   # woven band
+	_box(hips, Vector3(p.x * 0.3, 0.02, p.z * 0.5 + 0.04), Vector3(0.022, 0.1, 0.012), hem)   # its tied end
+
+
+## Cloth leggings: the leggings' cut in cloth, a drawstring at the waist and
+## darker bands at the knee and ankle.
+static func _cloth_leggings(hips: Node3D, mat: Callable, look: Array) -> void:
+	_leggings(hips, mat.call(look), mat.call(cloth_dark(look)))
+	var female := str(hips.get_parent().get_meta("body", "male")) == "female"
+	var p: Vector3 = _dims(female)["pelvis"]
+	_box(hips, Vector3(0, 0.065, p.z * 0.5 + 0.017), Vector3(0.05, 0.012, 0.008), mat.call(CORD))   # drawstring knot
+
+
+## Cloth cloak: a wide length of cloth over the shoulders and down the back
+## to the knees, with a folded edge at the neck and a carved pin at the right
+## shoulder; darker hems.
+static func _cloth_cloak(torso: Node3D, mat: Callable, look: Array) -> void:
+	var cloth: Material = mat.call(look)
+	var hem: Material = mat.call(cloth_dark(look))
+	var cloak := _pivot(torso, "cloak", Vector3.ZERO)
+	var shell: Array = []
+	shell.append([Vector3(0, 0.03, -0.155), Vector3(0.52, 0.94, 0.026)])     # the back, shoulders to knees
+	for sx: float in [-1.0, 1.0]:
+		shell.append([Vector3(sx * 0.262, 0.12, -0.08), Vector3(0.026, 0.76, 0.16)])   # falls down the sides
+		shell.append([Vector3(sx * 0.2, 0.505, 0.0), Vector3(0.15, 0.03, 0.31)])        # over the shoulders
+		shell.append([Vector3(sx * 0.29, 0.4, 0.0), Vector3(0.03, 0.22, 0.2)])          # over the upper arms
+	shell.append([Vector3(-0.1, 0.3, 0.13), Vector3(0.2, 0.42, 0.024)])       # left front, pinned across
+	_merged(cloak, "cloth", shell, cloth)
+	var edges: Array = []
+	edges.append([Vector3(0, -0.435, -0.155), Vector3(0.524, 0.03, 0.03)])     # hem
+	edges.append([Vector3(0, 0.525, -0.02), Vector3(0.3, 0.04, 0.28)])         # folded neck edge
+	for sx: float in [-1.0, 1.0]:
+		edges.append([Vector3(sx * 0.262, -0.26, -0.08), Vector3(0.03, 0.03, 0.164)])
+	edges.append([Vector3(0.0, 0.3, 0.143), Vector3(0.02, 0.42, 0.006)])       # the front edge
+	_merged(cloak, "hems", edges, hem)
+	_box(cloak, Vector3(0.14, 0.45, 0.145), Vector3(0.09, 0.016, 0.016), mat.call(BONE)).name = "pin"
+

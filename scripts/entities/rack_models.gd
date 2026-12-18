@@ -33,8 +33,21 @@ const WIDTHS := {"shirt": 0.42, "jacket": 0.5, "pants": 0.34, "shoes": 0.22, "gl
 
 const POLE := ["bark.pine", Color(0.55, 0.45, 0.3), Color(0.82, 0.78, 0.72)]
 
+## The warp-weighted loom (Looms): two uprights leaning back a little, the
+## cloth beam across their tops, a heddle bar and shed rod across the warp,
+## and the warp threads hanging to a row of clay loom weights.
+const LOOM_HALF := 0.75
+const LOOM_BEAM_Y := 1.75
+const LOOM_LEAN := 0.22          ## how far back the tops lean (m)
+const LOOM_WEIGHT_Y := 0.32      ## where the weights hang
+const LOOM_WEIGHTS := 8
 
-## The rack for storage entity `e` (Storage.rack_of: "clothes" or "tools").
+
+static func thread_look(material_id: String) -> Array:
+	return PlayerModel.cloth_look(material_id)
+
+
+## The rack for storage entity `e` (Storage.rack_of: "clothes", "tools" or "loom").
 static func build(e: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Rack"
@@ -46,6 +59,8 @@ static func build(e: Dictionary) -> Node3D:
 	if kind == "clothes":
 		_clothes_frame(root)
 		_hang_clothes(root, items)
+	elif kind == "loom":
+		loom(root, e.get("web", {}), items.size())
 	else:
 		_tool_frame(root)
 		_lean_tools(root, items)
@@ -55,6 +70,8 @@ static func build(e: Dictionary) -> Node3D:
 ## Half extents of a rack's footprint (along its bar, across it) and height,
 ## for aiming at it (EntityManager.aabb_of through Storage).
 static func size_of(kind: String) -> Vector3:
+	if kind == "loom":
+		return Vector3(LOOM_HALF + 0.05, LOOM_BEAM_Y + 0.12, 0.3)
 	return Vector3(CLOTHES_HALF + 0.05, CLOTHES_BAR_Y + 0.1, 0.22) if kind == "clothes" else Vector3(TOOL_HALF + 0.05, TOOL_HIGH_Y + 0.15, 0.3)
 
 
@@ -219,6 +236,8 @@ static func look_of(st: Dictionary) -> Array:
 		return PlayerModel.FUR_LOOKS[mat_id]
 	if PlayerModel.LEATHER_LOOKS.has(mat_id):
 		return PlayerModel.LEATHER_LOOKS[mat_id]
+	if item.begins_with("cloth_"):
+		return PlayerModel.cloth_look(mat_id)   # woven cloth by its fibre (question 332)
 	if item.begins_with("rough_fibre"):
 		return PlayerModel.FIBRE
 	if item == "cord_belt":
@@ -357,3 +376,62 @@ static func _stick(parent: Node3D, a: Vector3, b: Vector3, r: float, m: Material
 ## A few turns of cord where a bar crosses a stake.
 static func _lash(parent: Node3D, at: Vector3, m: Material) -> void:
 	_box(parent, at, Vector3(0.075, 0.05, 0.075), m)
+
+
+# --- the loom ---------------------------------------------------------------------
+
+## The loom frame with its warp and weights, the cloth woven so far (`web`:
+## {"share", "mat"}, Looms) rolled down from the beam, and a ball of thread on
+## the foot of each upright for spare thread kept on it.
+static func loom(root: Node3D, web: Dictionary, spare: int) -> void:
+	var wood := PlayerModel.material(POLE)
+	var peeled := PlayerModel.material(HeldModels.PEELED)
+	var cord := PlayerModel.material(HeldModels.CORD)
+	var top_z := -LOOM_LEAN
+	# A point on the warp plane at height y (it leans back with the uprights).
+	var plane := func(y: float) -> float: return lerpf(0.0, top_z, clampf(y / LOOM_BEAM_Y, 0.0, 1.0))
+	for x in [-LOOM_HALF + 0.05, LOOM_HALF - 0.05]:
+		_stick(root, Vector3(x, -0.05, 0.04), Vector3(x, LOOM_BEAM_Y + 0.12, top_z - 0.02), 0.035, wood)
+		_lash(root, Vector3(x, LOOM_BEAM_Y, top_z), cord)
+	_stick(root, Vector3(-LOOM_HALF - 0.04, LOOM_BEAM_Y, top_z), Vector3(LOOM_HALF + 0.04, LOOM_BEAM_Y, top_z), 0.04, wood)   # cloth beam
+	var hy := 1.05
+	_stick(root, Vector3(-LOOM_HALF + 0.05, hy, plane.call(hy) + 0.07), Vector3(LOOM_HALF - 0.05, hy, plane.call(hy) + 0.07), 0.018, peeled)   # heddle bar
+	var sy := 0.78
+	_stick(root, Vector3(-LOOM_HALF + 0.05, sy, plane.call(sy) - 0.03), Vector3(LOOM_HALF - 0.05, sy, plane.call(sy) - 0.03), 0.022, peeled)   # shed rod
+	var mat := str(web.get("mat", "nettle"))
+	var thread := PlayerModel.material(thread_look(mat))
+	# The warp: threads in groups, one group to each weight.
+	var span := 2.0 * (LOOM_HALF - 0.14)
+	var wtop := LOOM_BEAM_Y - 0.03
+	var wbot := LOOM_WEIGHT_Y + 0.07
+	var mid := (wtop + wbot) * 0.5
+	var slope := atan2(-top_z, LOOM_BEAM_Y)
+	for i in LOOM_WEIGHTS * 3:
+		var x := -span * 0.5 + span * (float(i) + 0.5) / float(LOOM_WEIGHTS * 3)
+		_box(root, Vector3(x, mid, plane.call(mid)), Vector3(0.006, wtop - wbot, 0.006), thread, Vector3(slope, 0, 0))
+	var weight_mesh := PotModels.build_boxes(PotModels.BOXES["loom_weight"])
+	var clay := PlayerModel.material(["", Color(0.72, 0.5, 0.36), Color(1, 1, 1)])
+	for i in LOOM_WEIGHTS:
+		var x := -span * 0.5 + span * (float(i) + 0.5) / float(LOOM_WEIGHTS)
+		var mi := MeshInstance3D.new()
+		mi.mesh = weight_mesh
+		mi.material_override = clay
+		mi.position = Vector3(x, LOOM_WEIGHT_Y - 0.06, plane.call(LOOM_WEIGHT_Y) + (0.012 if i % 2 == 0 else -0.012))
+		mi.rotation = Vector3(PI * 0.5, 0, 0)   # hung by the hole
+		mi.name = "weight_%d" % i
+		root.add_child(mi)
+	# The cloth woven so far, from the beam down (a warp-weighted loom is woven top down).
+	var share := clampf(float(web.get("share", 0.0)), 0.0, 1.0)
+	if not web.is_empty():
+		var full := (wtop - 0.05) - (hy + 0.1)
+		var h := maxf(0.04, full * share)
+		var cy := wtop - 0.05 - h * 0.5
+		var c := _box(root, Vector3(0, cy, plane.call(cy) + 0.008), Vector3(span + 0.04, h, 0.012), PlayerModel.material(thread_look(mat)), Vector3(slope, 0, 0))
+		c.name = "cloth"
+		_box(root, Vector3(0, wtop - 0.02, top_z + 0.02), Vector3(span + 0.06, 0.05, 0.05), PlayerModel.material(thread_look(mat)))   # rolled on the beam
+	# Spare thread kept on the loom: balls at the foot of the uprights.
+	for i in mini(spare, 4):
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var ball := _box(root, Vector3(side * (LOOM_HALF - 0.05), 0.04 + 0.08 * float(i / 2), 0.13), Vector3(0.08, 0.08, 0.08), thread)
+		ball.name = "spare_%d" % i
+

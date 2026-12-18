@@ -161,6 +161,10 @@ So night 1 is dangerous but not lethal for a dry player, which fits "lethal only
 - You can't eat or drink from the inventory panel, only from the hotbar.
 - There is no overheating. Early spring never gets warm enough for it.
 
+## Also in this build: spinning and weaving cloth (first draft)
+
+Block answered question 332 "soon" and chose how it plays (questions 570-573). A drop spindle (a carved stick with a fired clay whorl) spins carried fibre into thread while you hold right click, a turn at a time, and you can walk while spinning: retted nettle stalks, withies (willow bast) or raw wool. The clay whorl and loom weight recipes are back (question 447). The warp-weighted loom (3 poles, 4 cordage, 8 loom weights) is set down facing you; right-click thread onto it and weave a length of cloth in rows of over and under, and the cloth grows on the loom as you go. Cloth keeps its fibre and is sewn with thread and a needle or awl into a tunic, leggings, a cloak, a blanket (bedding), a belt pouch and a sack worn on the back. Wool is warmest and keeps most warmth wet; willow bast is the coolest. Voxel icons, player-model garments and the sack in three fibre colours, a loom model and a held spindle. New smoke step `smoke_spinning`. No save version change: the new blanket block is added at the end of `data/blocks.json`, and spinning progress isn't kept across a reload.
+
 ## Also in this build: compost, manure, carried animals, wild goats and sheep (first draft)
 
 Block's answers to questions 128, 138, 139 and 333 (2026-12-18). A compost bin turns green waste into compost over game days; kept animals drop manure and leave the pen ground richer for tilling; manure and compost feed a plot more slowly-fading than ash. A live animal carried keeps its needs and struggles free after a few hours. Wild goats and wild sheep herd on the hills: their kids and lambs are caught by hand, kept ones that have bred give milk, and moulting sheep give raw wool, which stuffs clothing. Goat hide tans to leather and sheepskin to a warm tanned fleece for a cloak, foot wraps, mitts and a hat. Checks in `tests/smoke_husbandry_answers.gd`.

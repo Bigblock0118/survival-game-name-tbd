@@ -628,6 +628,9 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 				"rack":
 					return DryingRacks.interact(self, pid, int(target["id"]), e)
 				"storage":
+					var web := Looms.interact(self, int(target["id"]))
+					if not web.is_empty():
+						return web   # the cloth on a loom
 					return Storage.open(self, pid, int(target["id"]), e)
 				"mortar":
 					return Mortars.interact(self, pid, int(target["id"]), e)
@@ -726,6 +729,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return Pottery.close_jar(self, pid, addr, target)
 	if FoodLiquids.wants_lamp(self, st, target):
 		return FoodLiquids.fill_lamp(self, pid, int(target["id"]), entities.get_entity(int(target["id"])), addr)
+	if Looms.wants(self, item, target):
+		return Looms.warp(self, pid, addr, target)   # spun thread onto a loom
 	if target.get("kind", "") == "entity":
 		var fe := entities.get_entity(int(target["id"]))
 		if Husbandry.wants_milk(self, item, target):
@@ -898,6 +903,13 @@ func request_map_stroke(pid: int) -> Dictionary:
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
 	return Maps.stroke(self, pid)
+
+
+## Hold right click with a drop spindle: one turn of spinning thread (Spinning).
+func request_spin(pid: int) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return Spinning.stroke(self, pid)
 
 
 ## One stroke of touching up the worn map in hand (hold Shift+R; Maps).

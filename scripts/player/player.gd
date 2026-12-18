@@ -364,6 +364,20 @@ func _process(delta: float) -> void:
 				feedback.play_motion(ActionMotions.pick(tool_id(), "map"), _cooldown)
 				acted.emit("request_map_stroke", rm, {})
 			return
+	if input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \
+			and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and held != null and Spinning.is_spindle(str(held["item"])) \
+			and RightClick.target_type(authority, target) != "storage" and not authority.vitals(player_id).get("asleep", false):
+		# Hold right click with a drop spindle: spin carried fibre into thread,
+		# a turn at a time, walking or standing (Spinning).
+		var rs := authority.request_spin(player_id)
+		var turn := float(Spinning.spindle_cfg(str(held["item"])).get("stroke_s", 0.7))
+		_cooldown = turn if rs.get("ok", false) or rs.get("reason", "") == "rate" else 1.5
+		if rs.get("reason", "") == "rate":
+			_cooldown = 0.05
+		if rs.get("ok", false):
+			feedback.play_motion(ActionMotions.pick(str(held["item"]), "spin"), turn)
+			acted.emit("request_spin", rs, {})
+		return
 	if active and Input.is_key_pressed(KEY_E) and target.get("kind", "") == "water":
 		# Hold E at water: drink sip by sip.
 		var rd := authority.request_drink(player_id, target["micro"])
@@ -578,6 +592,8 @@ func _place() -> void:
 			feedback.play_motion("eat", 0.8)
 			acted.emit("request_eat", re, {})
 		return
+	if st != null and Spinning.is_spindle(str(st["item"])) and not into:
+		return   # held right click spins (_process; Spinning)
 	if st != null and (Hunting.can_throw(st["item"]) or Hunting.can_shoot(st["item"])) and not into:
 		# Right-click a throwing stick or spear: throw it where you look; a bow
 		# or spear-thrower shoots an arrow or dart.
