@@ -204,7 +204,16 @@ static func keep_population(a: GameAuthority) -> void:
 				var r2 := WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN + 1)
 				var ang := r1 * TAU
 				var d := lerpf(float(sc["radius_min_m"]), float(sc["radius_max_m"]), r2)
-				var p = habitat_spot(a, sp, pp.x + cos(ang) * d, pp.z + sin(ang) * d)
+				var cx := pp.x + cos(ang) * d
+				var cz := pp.z + sin(ang) * d
+				if bool(spec(sp).get("near_lodge", false)):
+					# Beavers keep to the ponds behind their dams (BeaverDams).
+					var lodge = BeaverDams.lodge_near(a.world, pp, far)
+					if lodge != null:
+						var lm := float(BeaverDams.cfg().get("lodge_m", 10.0)) * r2
+						cx = (lodge as Vector3).x + cos(ang) * lm
+						cz = (lodge as Vector3).z + sin(ang) * lm
+				var p = habitat_spot(a, sp, cx, cz)
 				if p != null:
 					# Herds and packs spawn together (AnimalGroups), as many
 					# as fit under max_near.

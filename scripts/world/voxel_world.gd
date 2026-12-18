@@ -53,6 +53,7 @@ var gen: WorldGenerator = null
 var water_over := {}   # chunk column -> {column index: [water top, current]} (dams' pools, Dams)
 var spills := {}       # block column Vector2i -> Vector3(strength, head m, m^3/s) where a dam spills
 var flow_version := 0  # bumped by mark_flow_changed
+var dam_seeds: Array = []   # Vector2i upstream water columns of beaver dams just laid, for Dams to fill their pools
 var _region_queue: Array[Vector2i] = []   # regions to make in the background, nearest first (step_regions)
 var _carve_todo := {}                        # the carvings of the last region made in the background, found one outcrop a frame
 ## Filled chunk columns (Vector2i -> true). Untouched ones further than
@@ -113,12 +114,18 @@ func generate(p_seed: int, threaded := true, near: Array = []) -> void:
 	remove_meta("grass_canopy")   # TallGrass shade, rebuilt from the new trees
 	remove_meta("grass_canopy_trees")
 	set_meta(Carvings.META, [])
+	set_meta(BeaverDams.META, [])
+	dam_seeds.clear()
 	gen = WorldGenerator.new(self, p_seed)
 	_region_queue.clear()
 	_carve_todo = {}
 	if near.is_empty() and (size_chunks.x - min_chunks.x) * (size_chunks.z - min_chunks.z) > 64 * 64 * 4:
 		near = [Vector3(256.0, 0.0, 256.0)]   # a big map: only around the start
 	gen.run(threaded, near.is_empty())
+	for r in gen.built_regions():
+		BeaverDams.place_region(self, r)
+	if not filled.is_empty():
+		BeaverDams.stamp(self, filled.keys())   # columns run() already filled
 	for r in gen.built_regions():
 		_place_carvings(r)   # regions run() made (all of them, with no `near`)
 	if not near.is_empty():
@@ -183,6 +190,7 @@ func _finish_fill(cc: Vector2i) -> void:
 	var track := net_track
 	net_track = false
 	Camps.stamp(self, [cc])
+	BeaverDams.stamp(self, [cc])
 	net_track = track
 
 
@@ -597,6 +605,7 @@ func _build_region(r: Vector2i, threaded: bool) -> void:
 func _after_region(r: Vector2i, list: Array, sliced := false) -> void:
 	_region_queue.erase(r)
 	gen._update_stats()
+	BeaverDams.place_region(self, r)   # before refills, which lay its dams
 	remove_meta("grass_canopy")   # TallGrass shade, rebuilt with the new trees
 	remove_meta("grass_canopy_trees")
 	# Columns of this region already filled (they were in a neighbour's ring)

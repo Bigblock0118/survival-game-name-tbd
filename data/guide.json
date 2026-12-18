@@ -362,6 +362,17 @@
 						"[b]A bed works out.[/b] Every panful takes a little from that patch of the bed, so its pans grow poorer; move along the stream to fresh gravel.",
 						"Breaking copper ore rock sometimes frees a nugget of native copper too."
 					]
+				},
+				{
+					"id": "dams",
+					"title": "Dams and beaver ponds",
+					"text": [
+						"Running water can be held back. Build a wall of earth, sod, stone or any solid block right across a stream, from one bank to the other. Once it closes the channel, the water behind it starts to rise, a block at a time over game time, until it stands level with the lowest point of the wall or of the banks. There the pond spills over.",
+						"[b]Where it spills.[/b] The overflow pours down as white water. That fall is what a waterwheel will one day use: the higher the pond stands above the water below, the more work the falling water can do.",
+						"[b]Breaking a dam.[/b] Take a block out of the wall and the pond drains back through the gap, a block at a time, until the stream runs at its old level again. A wall that doesn't reach both banks holds nothing back: the water goes round.",
+						"[b]Beaver ponds.[/b] Beavers dam the narrow streams of the lowland forest with sticks and mud, and build their lodge, a mound of the same, on the bank above the pond. Their dams hold ponds just like yours. Pull one apart and it breaks into sticks and mud, which give {item:stick|sticks}. The {entry:animals|beavers} themselves keep to the water near their lodge, coming out at dusk.",
+						"Streams run faster in spring, with the melt and after rain, and slower in summer, though their level stays the same."
+					]
 				}
 			]
 		},

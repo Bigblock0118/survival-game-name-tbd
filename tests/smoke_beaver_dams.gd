@@ -1,0 +1,73 @@
+extends RefCounted
+## Smoke checks for beaver dams (world generation phase 2; BeaverDams on the
+## dam pools Block chose). Own file so parallel branches don't collide in
+## smoke_test.gd; run from there with `t` = the smoke test.
+
+
+static func run(t) -> void:
+	print("-- beaver dams")
+	var a: GameAuthority = t.authority
+	var w: VoxelWorld = t.world
+	var dam := BlockRegistry.id("beaver_dam")
+	var debris := BlockRegistry.id("beaver_dam_debris")
+	t.check(VoxelDefs.breaks_to(dam) == debris and VoxelDefs.cell_yield(debris) == "stick",
+		"a beaver dam breaks into dam sticks and mud, which give sticks")
+	t.check(VoxelDefs.solid(dam) and VoxelDefs.seals(dam), "a beaver dam is solid and holds water back")
+	var sites: Array = []
+	for s in BeaverDams.sites_of(w):
+		if not s.has("none"):
+			sites.append(s)
+	t.check(not sites.is_empty(), "streams in lowland forest have beaver dams (%d)" % sites.size())
+	if sites.is_empty():
+		return
+	# Found again from the seed, the same.
+	var s0: Dictionary = sites[0]
+	var r0: Vector2i = s0["r"]
+	var keep: Array = BeaverDams.sites_of(w).duplicate()
+	w.set_meta(BeaverDams.META, [])
+	BeaverDams.place_region(w, r0)
+	var again: Array = BeaverDams.sites_of(w).filter(func(s): return not s.has("none"))
+	t.check(not again.is_empty() and again[0]["x"] == s0["x"] and again[0]["z"] == s0["z"],
+		"beaver dams come from the seed (found again in the same place)")
+	w.set_meta(BeaverDams.META, keep)
+	# The dam stands across the channel and its pool is filled at once.
+	var x: int = s0["x"]
+	var z: int = s0["z"]
+	var level: int = s0["level"]
+	var top: int = s0["top"]
+	var seed: Vector2i = s0["seed"]
+	t.check(w.get_block(x, top, z) == dam and w.get_block(x, level, z) == dam,
+		"the dam stands in the stream to a block above the water")
+	var lodge: Vector3 = s0["lodge"]
+	t.check(w.get_block(floori(lodge.x), floori(lodge.y), floori(lodge.z)) == dam, "the beavers' lodge stands on the bank upstream")
+	Dams.step(a)
+	var pool := -1
+	for id in a.dams:
+		if a.dams[id]["seed"] == seed or (a.dams[id]["cols"] as Dictionary).has(seed):
+			pool = int(id)
+	t.check(pool >= 0 and int(a.dams[pool]["level"]) == top and w.get_block(seed.x, top, seed.y) == VoxelDefs.WATER,
+		"the pond behind it stands at the dam's top (%d -> %d)" % [level, int(a.dams[pool]["level"]) if pool >= 0 else -1])
+	t.check(pool >= 0 and not (a.dams[pool]["spill"] as Array).is_empty(), "and spills over it")
+	t.check(BeaverDams.lodge_near(w, lodge + Vector3(20, 0, 0), 40.0) != null and BeaverDams.lodge_near(w, lodge + Vector3(500, 0, 0), 40.0) == null,
+		"beavers find a lodge only near it")
+	t.check(bool(Animals.spec("beaver").get("near_lodge", false)), "beavers spawn around their lodge")
+	# Pull the dam apart in the channel: the pond drains.
+	var saved := {}
+	for b in s0["blocks"]:
+		var v: Vector3i = b
+		if v.x == x and v.z == z:
+			saved[v] = w.get_block_raw(v.x, v.y, v.z)
+			w.set_block(v.x, v.y, v.z, VoxelDefs.AIR)
+	for i in 120:
+		t.clock.hours += 2.0 / 60.0
+		WaterFlow.step(a)
+		Dams.step(a)
+	t.check(not a.dams.has(pool) and w.get_block(seed.x, top, seed.y) != VoxelDefs.WATER, "a breached beaver dam drains its pond")
+	for v in saved:
+		w.set_block(v.x, v.y, v.z, int(saved[v]))
+	w.take_edits()
+	a.flow.clear()
+	a.dam_checks.clear()
+	a.dams.clear()
+	w.spills.clear()
+	w.dam_seeds.clear()
