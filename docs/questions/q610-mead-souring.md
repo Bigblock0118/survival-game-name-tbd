@@ -9,9 +9,13 @@ See "Open questions" in `ROADMAP.md` for the rules.
 611. **Drinking from a lidded jar:** sipping from a lidded water jar doesn't take the lid off today, so mead in it keeps for good.
      Options: (a) keep as built; (b) each sip lets in a little air (adds some hours toward souring); (c) the lid must be taken off (E) to drink, and the jar is open until it goes back on.
      Recommended: (a) for now, (c) if lids should be a real chore.
+     **Answered by Block (2026-12-18): (c), the lid must be taken off (E) to drink, and the jar is open, and souring, until the lid goes back on.**
+     Not built yet (needs code).
 612. **What vinegar is for:** soured mead and birch wine become `vinegar`, which today is only a sour drink with a little food energy.
      Options: (a) keep it a drink; (b) pickling: food soaked in vinegar in a sealed jar keeps much longer; (c) a cleaner for wounds or hides later.
      Recommended: (b), since it rewards the jar and lid again.
+     **Answered by Block (2026-12-18): (b), pickling:** food soaked in vinegar in a sealed jar keeps much longer.
+     Not built yet (needs code).
 613. **How long it takes:** first draft numbers: mead sours after 10 game days open to the air once it has fermented (`sour_h` 240), birch wine after 4 (`sour_h` 96), in `data/survival.json` hydration "liquids".
      A game month is 9⅓ days, so these are about a real month for mead and two weeks for birch wine.
      Answered by Block (2026-12-18): **(a), keep these numbers,** and adjust them if they feel off in playtesting.
