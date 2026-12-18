@@ -9,6 +9,9 @@
 shader_type spatial;
 
 uniform sampler2DArray blocks : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+// Ground wetness 0..1 after rain (WeatherView from Weather.ground_wet):
+// upward faces darken and turn glossier, sides a little.
+global uniform float rain_wet;
 // Lying snow (Snow, SnowView; question 200): its depth in cm, and a cover map
 // around the camera (R = height of the highest thing covering each 1 m
 // column, from cover_origin over cover_size metres). A top face at or above
@@ -57,9 +60,10 @@ void fragment() {
 		uv = vec2(n.z > 0.0 ? world_pos.x : -world_pos.x, -(world_pos.y + voff));
 	}
 	vec3 tex = texture(blocks, vec3(uv, layer)).rgb;
-	ALBEDO = tex * srgb_to_linear(COLOR.rgb);
-	ROUGHNESS = 0.95;
-	SPECULAR = 0.3;
+	float wet = rain_wet * (n.y > 0.5 ? 1.0 : 0.35);
+	ALBEDO = tex * srgb_to_linear(COLOR.rgb) * (1.0 - 0.32 * wet);
+	ROUGHNESS = mix(0.95, 0.45, wet);
+	SPECULAR = mix(0.3, 0.45, wet);
 	if (snow_cm > 0.05 && n.y > 0.5) {
 		vec2 cuv = (world_pos.xz - cover_origin) / cover_size;
 		if (cuv.x >= 0.0 && cuv.y >= 0.0 && cuv.x < 1.0 && cuv.y < 1.0
