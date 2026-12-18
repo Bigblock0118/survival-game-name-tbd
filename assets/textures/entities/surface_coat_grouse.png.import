@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bdhu7gije3il7"
+path="res://.godot/imported/surface_coat_grouse.png-79dc1c2d3385ba079cc403f15c576c5a.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_grouse.png"
+dest_files=["res://.godot/imported/surface_coat_grouse.png-79dc1c2d3385ba079cc403f15c576c5a.image"]
+
+[params]
+

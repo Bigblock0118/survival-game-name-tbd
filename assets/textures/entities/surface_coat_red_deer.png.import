@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://rrjdnl7vtujo"
+path="res://.godot/imported/surface_coat_red_deer.png-cd0a8838f759bef297a93cf8b2a0ee6d.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_red_deer.png"
+dest_files=["res://.godot/imported/surface_coat_red_deer.png-cd0a8838f759bef297a93cf8b2a0ee6d.image"]
+
+[params]
+

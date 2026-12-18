@@ -40,10 +40,37 @@ static func grows_at(world_seed: int, x: int, z: int) -> bool:
 	return column_hash(world_seed, x, z) < local_density(world_seed, x, z)
 
 
+## The share of grass blocks carrying a stand around (x, z). Two layers
+## (Block, 2026-12-18: patchier, more random): wide swaths ("patch_m",
+## "patchiness") and small clumps and gaps inside them ("fine_m",
+## "fine_swing"), so thick stands, thin ground with lone tufts on single
+## blocks and near-bare openings all occur, not an even carpet.
 static func local_density(world_seed: int, x: int, z: int) -> float:
 	var c := cfg()
 	var f := PlantPlacement.field(x + 0.5, z + 0.5, float(c.get("patch_m", 18.0)), SALT + 1, world_seed)
-	return clampf(float(c["density"]) + (f - 0.5) * 2.0 * float(c.get("patchiness", 0.0)), 0.03, 0.98)
+	var d := float(c["density"]) + (f - 0.5) * 2.0 * float(c.get("patchiness", 0.0))
+	var fine_m := float(c.get("fine_m", 0.0))
+	if fine_m > 0.0:
+		var g := PlantPlacement.field(x + 0.5, z + 0.5, fine_m, SALT + 4, world_seed)
+		d += (g - 0.5) * 2.0 * float(c.get("fine_swing", 0.0))
+	return clampf(d, 0.03, 0.98)
+
+
+## How a stand sits on its block (Block, 2026-12-18): [size, dx, dz]. size
+## is the clump's width as a share of a full block clump: full on thick
+## ground, smaller on thin ground ("fill_min" at a share of 0), swung at
+## random per block by "fill_jitter". A smaller clump is set off-centre at
+## random by up to the room it leaves, so it stays inside its block.
+static func fill_at(world_seed: int, x: int, z: int) -> Array:
+	var c := cfg()
+	var lo := float(c.get("fill_min", 1.0))
+	var r := WorldGenerator.hash3(x, SALT + 5, z, world_seed)
+	var size := lerpf(lo, 1.0, local_density(world_seed, x, z)) + (r - 0.5) * float(c.get("fill_jitter", 0.0))
+	size = clampf(size, 0.35, 1.0)
+	var room := maxf(0.0, (1.0 - size) * 0.445)
+	var a := WorldGenerator.hash3(x, SALT + 6, z, world_seed) * TAU
+	var k := sqrt(WorldGenerator.hash3(x, SALT + 7, z, world_seed)) * room
+	return [size, cos(a) * k, sin(a) * k]
 
 
 ## Which clump model grows at (x, z): an index into "models". Each model

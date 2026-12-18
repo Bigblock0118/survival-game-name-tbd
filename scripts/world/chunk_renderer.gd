@@ -20,6 +20,7 @@ const FILL_BUDGET := 2
 var _flow_seed := -1              # world seed the flow map was built for
 var _flow_cols := -1              # world.columns.size() then (new regions change it)
 var _flow_origin := Vector2i.ZERO # the flow window's north-west corner
+const WHITE_REACH := 3            # columns white water spreads from a step in the surface
 const FLOW_WIN := 1024            # metres across the flow window (a multiple of 128)
 var view_distance := 160.0
 var upload_budget := 24          # meshes uploaded per frame
@@ -59,14 +60,19 @@ func _init(w: VoxelWorld) -> void:
 	water_material = ShaderMaterial.new()
 	water_material.shader = load(WATER_SHADER)
 	water_material.set_shader_parameter("flow_max", FLOW_MAX)
+	if world.has_signal("flow_changed"):   # dams (world generation's branch)
+		world.connect("flow_changed", func(_r) -> void: _flow_cols = -1)
 	refresh_flow(Vector3(512.0, 0.0, 512.0))
 
 
 ## Upload the world's current as a flow map for the water shader: a
 ## window of FLOW_WIN metres around `center` (the map no longer has a fixed
 ## size, world generation phase 2). Rebuilt when the focus leaves the middle
-## of the window, when new column data is made (regions built on demand)
-## or when the world is generated from another seed.
+## of the window, when new column data is made (regions built on demand),
+## when the world says its flow changed (`flow_changed`, dams) or when the
+## world is generated from another seed. RG is the current; B is white water
+## (`white_water`): where the surface steps down to a neighbour's, fading
+## over WHITE_REACH columns, or the world's own `spill_at` where it has one.
 func refresh_flow(center := Vector3.ZERO) -> void:
 	var w := FLOW_WIN
 	var d := FLOW_WIN
@@ -78,26 +84,81 @@ func refresh_flow(center := Vector3.ZERO) -> void:
 	if not world.has_column_data():
 		return
 	var bytes := PackedByteArray()
-	bytes.resize(w * d * 2)
+	bytes.resize(w * d * 3)
 	bytes.fill(128)   # still water where no column is loaded
+	var tops := PackedInt32Array()
+	tops.resize(w * d)
+	tops.fill(-1)     # water surface y per column, -1 where dry
+	var wet := PackedInt32Array()
 	for cz in range(oz >> 4, (oz + d) >> 4):
 		for cx in range(ox >> 4, (ox + w) >> 4):
 			var col = world.columns.get(Vector2i(cx, cz))
 			if col == null:
 				continue
 			var fl: PackedVector2Array = col[2]
+			var hs: PackedInt32Array = col[0]
+			var ts: PackedInt32Array = col[4]
 			var x0: int = cx * 16 - ox
 			var z0: int = cz * 16 - oz
 			for lz in 16:
 				for lx in 16:
-					var f := fl[lx + lz * 16]
-					var i := ((x0 + lx) + (z0 + lz) * w) * 2
+					var ci := lx + lz * 16
+					var f := fl[ci]
+					var k := (x0 + lx) + (z0 + lz) * w
+					var i := k * 3
 					bytes[i] = clampi(int(round((0.5 + f.x / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
 					bytes[i + 1] = clampi(int(round((0.5 + f.y / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
-	var img := Image.create_from_data(w, d, false, Image.FORMAT_RG8, bytes)
+					bytes[i + 2] = 0
+					if ts[ci] > hs[ci]:
+						tops[k] = ts[ci]
+						wet.append(k)
+	var white := white_water(tops, wet, w, d)
+	var spill := world.has_method("spill_at")
+	for k in wet:
+		var b := white[k]
+		if spill:
+			b = maxf(b, float(world.call("spill_at", ox + k % w, oz + k / w)))
+		bytes[k * 3 + 2] = clampi(int(round(b * 255.0)), 0, 255)
+	var img := Image.create_from_data(w, d, false, Image.FORMAT_RGB8, bytes)
 	water_material.set_shader_parameter("flow", ImageTexture.create_from_image(img))
 	water_material.set_shader_parameter("world_size", Vector2(w, d))
 	water_material.set_shader_parameter("flow_origin", Vector2(ox, oz))
+
+
+## White water from 0 to 1 per column of a w x d window, given each column's
+## water surface (`tops`, -1 where dry) and the wet columns (`wet`, indices):
+## 1 at a column whose surface is a block or more above a wet neighbour's
+## (the lip) and at that neighbour (the foot), fading over WHITE_REACH
+## columns around them.
+static func white_water(tops: PackedInt32Array, wet: PackedInt32Array, w: int, d: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(w * d)
+	var steps := PackedInt32Array()
+	for k in wet:
+		var t := tops[k]
+		var x := k % w
+		var z := k / w
+		if (x + 1 < w and tops[k + 1] >= 0 and absi(tops[k + 1] - t) >= 1) \
+				or (x > 0 and tops[k - 1] >= 0 and absi(tops[k - 1] - t) >= 1) \
+				or (z + 1 < d and tops[k + w] >= 0 and absi(tops[k + w] - t) >= 1) \
+				or (z > 0 and tops[k - w] >= 0 and absi(tops[k - w] - t) >= 1):
+			steps.append(k)
+	for k in steps:
+		var x := k % w
+		var z := k / w
+		for dz in range(-WHITE_REACH, WHITE_REACH + 1):
+			for dx in range(-WHITE_REACH, WHITE_REACH + 1):
+				var xx := x + dx
+				var zz := z + dz
+				if xx < 0 or zz < 0 or xx >= w or zz >= d:
+					continue
+				var q := xx + zz * w
+				if tops[q] < 0:
+					continue
+				var v := 1.0 - Vector2(dx, dz).length() / float(WHITE_REACH + 1)
+				if v > out[q]:
+					out[q] = v
+	return out
 
 
 func _flow_stale(p: Vector3) -> bool:
