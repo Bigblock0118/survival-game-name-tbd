@@ -22,9 +22,16 @@ extends RefCounted
 ## birch_syrup's from_sap.sap_l litres of sap (`boil_down`), taken out like
 ## boiled food. Numbers in data/items.json: sap_spout "tap" and birch_syrup
 ## "from_sap".
+##
+## Block's answers (2026-12-18): sap runs only around the thaw in early spring
+## and weaker on cold nights (`season_mult`, question 263); sap left in a
+## container that doesn't leak ferments into birch wine (`ferment`, question
+## 261); a spout pulled out leaves a healed scar on the trunk (`tap_scars`,
+## question 265).
 
 const SAP := "birch_sap"
 const SYRUP := "birch_syrup"
+const WINE := "birch_wine"
 
 
 static func cfg() -> Dictionary:
@@ -91,14 +98,44 @@ static func flow_l_per_hour(e: Dictionary) -> float:
 	return float(c["flow_l_per_hour"]) * lerpf(float(c["poor_spout_mult"]), 1.0, clampf(q / 100.0, 0.0, 1.0))
 
 
-## Seasons hook: sap rises in early spring. Until seasons come (world
-## generation phase 2) the season is always early spring (Surroundings).
-static func season_mult() -> float:
-	return 1.0
+## How strongly sap runs at game hour `hours` (0-1): only around the thaw in
+## early spring (tap "season"), and weaker when the air is cold (tap "cold").
+## A fixed climate (tests) always runs at full flow.
+static func season_mult(hours: float, lat := 0.0) -> float:
+	if Climate.is_fixed():
+		return 1.0
+	var sc: Dictionary = cfg().get("season", {})
+	var day := Calendar.day_of_year(hours)
+	if day > Calendar.year_days() * 0.5:
+		day -= Calendar.year_days()   # late winter counts back from spring
+	var from := float(sc.get("from_day", 0.0))
+	var to := float(sc.get("to_day", Calendar.season_days()))
+	if day < from or day > to:
+		return 0.0
+	var ramp := maxf(0.01, float(sc.get("ramp_days", 1.0)))
+	var m := clampf(minf(day - from, to - day) / ramp, 0.0, 1.0)
+	var cc: Dictionary = cfg().get("cold", {})
+	if not cc.is_empty():
+		var air := Climate.air_c(hours, lat)
+		var t := clampf((air - float(cc["stop_c"])) / maxf(0.01, float(cc["full_c"]) - float(cc["stop_c"])), 0.0, 1.0)
+		m *= lerpf(float(cc["cold_mult"]), 1.0, t)
+	return m
+
+
+## True when sap is rising at all at `hours` (for the words).
+static func in_season(hours: float) -> bool:
+	if Climate.is_fixed():
+		return true
+	var sc: Dictionary = cfg().get("season", {})
+	var day := Calendar.day_of_year(hours)
+	if day > Calendar.year_days() * 0.5:
+		day -= Calendar.year_days()
+	return day >= float(sc.get("from_day", 0.0)) and day <= float(sc.get("to_day", Calendar.season_days()))
 
 
 ## Litres of sap the hanging vessel has gained since it was last settled, at
-## game hour `now` (read-only: the views draw the level from it).
+## game hour `now` (read-only: the views draw the level from it). The flow is
+## summed hour by hour through the season and the night's cold.
 static func gain_l(e: Dictionary, now: float) -> float:
 	var v = vessel(e)
 	if v == null:
@@ -107,8 +144,16 @@ static func gain_l(e: Dictionary, now: float) -> float:
 	var to := minf(now, heals_h(e))
 	if to <= from:
 		return 0.0
-	var room := WaterContainers.capacity(v["item"]) - WaterContainers.water_l(v)
-	return clampf(flow_l_per_hour(e) * season_mult() * (to - from), 0.0, maxf(0.0, room))
+	var room := maxf(0.0, WaterContainers.capacity(v["item"]) - WaterContainers.water_l(v))
+	var lat := float(e["tap"].get("lat", 0.0))
+	var flow := flow_l_per_hour(e)
+	var total := 0.0
+	var t := from
+	while t < to and total < room:
+		var nxt := minf(to, floorf(t) + 1.0)
+		total += flow * season_mult((t + nxt) * 0.5, lat) * (nxt - t)
+		t = nxt
+	return clampf(total, 0.0, room)
 
 
 ## Bring the hanging vessel's sap up to now. Returns litres added.
@@ -119,17 +164,70 @@ static func settle(a: GameAuthority, e: Dictionary) -> float:
 	var got := gain_l(e, a.clock.hours)
 	e["tap"]["last_h"] = a.clock.hours
 	if got > 0.0:
-		add_sap(v, got)
+		add_sap(v, got, a.clock.hours)
 	return got
 
 
 ## Pour `litres` of fresh sap into a stack that is empty or already holds sap.
-static func add_sap(st: Dictionary, litres: float) -> void:
+## `now` (game hours, -1 = unknown) dates it: `sap_h` is the litre-weighted
+## time the sap in it was drawn, which `ferment` counts from.
+static func add_sap(st: Dictionary, litres: float, now := -1.0) -> void:
 	if Liquids.kind(st) == "":
 		Liquids.empty(st)
+	var had := Liquids.amount(st) if Liquids.kind(st) == SAP else 0.0
 	var got := Liquids.add(st, SAP, litres) if litres > 0.0 else 0.0
 	if Liquids.kind(st) == SAP:
 		st["sugar_l"] = float(st.get("sugar_l", 0.0)) + got
+		if now >= 0.0 and got > 0.0:
+			st["sap_h"] = (float(st.get("sap_h", now)) * had + now * got) / maxf(had + got, 0.0001)
+
+
+# --- birch wine (Block, question 261) ---------------------------------------
+
+static func ferment_hours() -> float:
+	return float(cfg().get("ferment_hours", 72.0))
+
+
+## Sap that has sat ferment_hours in a container that doesn't leak becomes
+## birch wine. Undated sap (from before this) starts counting at `now`.
+## Returns true when it turned.
+static func ferment(st: Dictionary, now: float) -> bool:
+	if Liquids.kind(st) != SAP:
+		return false
+	if not st.has("sap_h"):
+		st["sap_h"] = now
+		return false
+	if Sealing.leaks(st) or now - float(st["sap_h"]) < ferment_hours():
+		return false
+	var l := Liquids.amount(st)
+	Liquids.empty(st)
+	Liquids.add(st, WINE, l)
+	return true
+
+
+## Ferment the sap carried by players, kept in placed storage and standing in
+## set-down vessels (from the authority's curing pass). Sap hanging under a
+## spout keeps getting fresh sap and doesn't turn.
+static func ferment_all(a: GameAuthority) -> void:
+	var now := a.clock.hours
+	for pid in a.players:
+		var turned := false
+		for pair in Inventory.stacks(a.inventory(pid)):
+			if ferment(pair[1], now):
+				turned = true
+		if turned:
+			a.inventory_changed.emit(pid)
+			a.feedback.emit(pid, "The birch sap you carry has fermented into a mild birch wine.")
+	for v in a.entities.typed("vessel"):
+		if ferment(v["stack"], now):
+			a.entities.changed(int(v["id"]))
+	for e in a.entities.typed("storage"):
+		var any := false
+		for st in Storage.contents(e):
+			if st is Dictionary and ferment(st, now):
+				any = true
+		if any:
+			a.entities.changed(int(e["id"]))
 
 
 static func holds_sap(st: Dictionary) -> bool:
@@ -147,7 +245,8 @@ static func _tap(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	var inv := a.inventory(pid)
 	var piece := Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
-	e["tap"] = {"h": a.clock.hours, "spout": piece}
+	e["tap"] = {"h": a.clock.hours, "spout": piece, "lat": Climate.latitude_at(a.world, e["pos"]),
+		"ang": next_angle(e)}
 	a.entities.changed(id)
 	a.feedback.emit(pid, "You bore into the birch with the %s and drive the spout in. Sap beads at its lip: hang a container under it." % ItemDefs.item_name(tool).to_lower())
 	return {"ok": true, "action": "tap", "id": id, "position": _spout_pos(e)}
@@ -192,19 +291,25 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	var spout: Dictionary = (e["tap"]["spout"] as Dictionary).duplicate(true)
 	if a.give_stack(pid, spout) == 0:
 		return a._fail(pid, a._room_for(pid, "sap_spout"))
+	add_scar(e)
 	e.erase("tap")
 	a.entities.changed(id)
-	a.feedback.emit(pid, "You work the spout out of the bore. The birch will heal over the hole.")
+	a.feedback.emit(pid, "You work the spout out of the bore. The birch will heal over the hole, leaving a scar.")
 	return {"ok": true, "action": "take_spout"}
 
 
 ## A line for looking at a tapped birch (TreeLogic.describe adds it).
 static func describe(a: GameAuthority, e: Dictionary) -> String:
 	if not tapped(e):
-		return ""
+		var n := scars(e).size()
+		if n == 0:
+			return ""
+		return "%s on the trunk: someone tapped this birch before." % ("An old tap scar" if n == 1 else "%d old tap scars" % n)
 	settle(a, e)
 	var v = vessel(e)
 	var run := "Sap is running from the spout." if running(a, e) else "The bore has healed over: no more sap runs."
+	if running(a, e) and not in_season(a.clock.hours):
+		run = "The bore is open, but sap only rises around the spring thaw."
 	if v == null:
 		return "%s Nothing hangs under it." % run
 	return "%s The %s under it holds %s of %s." % [run, ItemDefs.item_name(v["item"]).to_lower(),
@@ -231,10 +336,41 @@ static func _empty(st: Dictionary) -> void:
 	Liquids.empty(st)
 
 
-## Where the spout sits: on the trunk, at chest height, on its south side.
+## Where the spout sits: on the trunk, at chest height, the first on its
+## south side and each later bore further round (`next_angle`).
 static func _spout_pos(e: Dictionary) -> Vector3:
+	var ang := float((e.get("tap", {}) as Dictionary).get("ang", 0.0))
+	return bore_pos(e, ang)
+
+
+## A point on the bark at bore height, `ang` radians round from south.
+static func bore_pos(e: Dictionary, ang: float) -> Vector3:
 	var r := float(e.get("radius", 0.3))
-	return (e["pos"] as Vector3) + Vector3(0.0, float(cfg().get("height_m", 1.0)), r)
+	return (e["pos"] as Vector3) + Vector3(sin(ang) * r, float(cfg().get("height_m", 1.0)), cos(ang) * r)
+
+
+# --- scars (Block, question 265) --------------------------------------------
+
+## Angles (radians from south) of the healed bores on a birch's trunk.
+static func scars(e: Dictionary) -> Array:
+	return e.get("tap_scars", [])
+
+
+## Where the next bore goes: round from the last scar, so a new tap doesn't
+## sit in an old one.
+static func next_angle(e: Dictionary) -> float:
+	return float(scars(e).size()) * deg_to_rad(float(cfg().get("scar_step_deg", 70.0)))
+
+
+## The bore heals over into a scar (the tree is unharmed).
+static func add_scar(e: Dictionary) -> void:
+	if not tapped(e):
+		return
+	var list: Array = scars(e).duplicate()
+	list.append(float(e["tap"].get("ang", 0.0)))
+	while list.size() > int(cfg().get("max_scars", 8)):
+		list.pop_front()
+	e["tap_scars"] = list
 
 
 # --- boiling sap down into syrup --------------------------------------------
