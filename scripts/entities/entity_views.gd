@@ -711,7 +711,7 @@ func _on_changed(id: int) -> void:
 		return
 	if e["type"] in SCATTER_TYPES or e["type"] == "tree":
 		_index(id, e)
-	elif _nodes.has(id) and Haulers.is_hauler(e) and _hauler_look.get(id, -1) == int(Storage.used(e) > 0):
+	elif _nodes.has(id) and Haulers.is_hauler(e) and _hauler_look.get(id, -1) == _hauler_state(e):
 		return   # a dragged hauler only moved: _process eases it along
 	elif _nodes.has(id) and e["type"] in ["log", "workpiece", "fire", "woodpile", "vessel", "rack", "mortar", "storage", "carcass", "trap", "beehive"]:
 		_nodes[id].queue_free()
@@ -1213,6 +1213,11 @@ func _bucket_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 	mi.mesh = m
 	mi.position.y = 0.16
 	mat.albedo_color = Color(0.86, 0.84, 0.76)
+	var wooden := str(e["stack"]["item"]) == "log_pail"   # hollowed from a log (question 253)
+	if wooden:
+		m.top_radius = 0.16
+		m.bottom_radius = 0.15
+		mat.albedo_color = Color(0.62, 0.48, 0.31)
 	var fill := Liquids.amount(e["stack"]) / maxf(Liquids.capacity(e["stack"]), 0.001)
 	if fill > 0.01:
 		var wm := CylinderMesh.new()
@@ -1233,31 +1238,41 @@ func _bucket_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 	hm.albedo_color = Color(0.47, 0.38, 0.24)
 	handle.material_override = hm
 	root.add_child(handle)
+	if wooden:
+		return _surf("surface.wood", mat.albedo_color, Color(0.85, 0.85, 0.85), 4.0)
 	return _surf("bark.birch", mat.albedo_color, Color(0.85, 0.85, 0.85), 4.0)
 
 
 ## A hollowed log trough set down (water carriers): a long half log lying
 ## along x with its hollow and water level.
 func _trough_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
+	# A dugout trough hollowed where its log lay (Hollowing) keeps the log's
+	# length, thickness and direction; the hewn trough is 1 m along x.
+	var length := float(e.get("length", 1.0))
+	var r := float(e.get("radius", 0.21))
+	var h := r * 1.4
+	if e.has("dir"):
+		var d: Vector3 = e["dir"]
+		root.rotation.y = atan2(-d.z, d.x)
 	var m := BoxMesh.new()
-	m.size = Vector3(1.0, 0.3, 0.42)
+	m.size = Vector3(length, h, r * 2.0)
 	mi.mesh = m
-	mi.position.y = 0.15
+	mi.position.y = h * 0.5
 	mat.albedo_color = Color(0.6, 0.47, 0.3)
 	var hollow := MeshInstance3D.new()
 	var hm := BoxMesh.new()
-	hm.size = Vector3(0.84, 0.02, 0.3)
+	hm.size = Vector3(length - 0.16, 0.02, r * 1.45)
 	hollow.mesh = hm
 	var hmat := StandardMaterial3D.new()
-	hmat.albedo_color = Color(0.5, 0.38, 0.24)
+	hmat.albedo_color = Color(0.5, 0.38, 0.24) if not e.has("dir") else Color(0.33, 0.26, 0.19)
 	hollow.material_override = hmat
-	hollow.position.y = 0.305
+	hollow.position.y = h + 0.005
 	root.add_child(hollow)
 	var fill := Liquids.amount(e["stack"]) / maxf(Liquids.capacity(e["stack"]), 0.001)
 	if fill > 0.01:
 		var wm := BoxMesh.new()
-		wm.size = Vector3(0.84, 0.01, 0.3)
-		_water_surface(e, root, wm, 0.31 + 0.005 * fill)
+		wm.size = Vector3(length - 0.16, 0.01, r * 1.45)
+		_water_surface(e, root, wm, h + 0.01 + 0.005 * fill)
 	return _surf("bark.oak", mat.albedo_color, Color(0.85, 0.85, 0.85), 3.0)
 
 
@@ -1328,7 +1343,9 @@ func _storage_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standar
 	if Haulers.is_hauler(e):
 		root.rotation.y = float(e.get("yaw", 0.0))
 		_animals[e["id"]] = true   # eased along like an animal while dragged
-		_hauler_look[e["id"]] = int(Storage.used(e) > 0)
+		_hauler_look[e["id"]] = _hauler_state(e)
+		if e.has("log"):
+			_hauler_log(e["log"], root)
 		return _travois_mesh(e, root, mi, mat) if item == "travois" else _sledge_mesh(e, root, mi, mat)
 	var md: Array = Storage.cdef(item).get("model", [0.18, 0.3])
 	var r := float(md[0])
@@ -1508,6 +1525,40 @@ func _hauler_pack(file: String, root: Node3D, back: float, hide: Array) -> Node3
 	n.position.z = back
 	root.add_child(n)
 	return n
+
+
+## What a hauler shows besides moving: a load (1) and a lashed log (2).
+func _hauler_state(e: Dictionary) -> int:
+	return int(Storage.used(e) > 0) + (2 if e.has("log") else 0)
+
+
+## A log lashed onto a hauler (Haulers, question 151): lying along it, its
+## butt dragging behind, with two cord lashings.
+func _hauler_log(lg: Dictionary, root: Node3D) -> void:
+	var r := float(lg.get("radius", 0.2))
+	var length := float(lg.get("length", 2.0))
+	var lm := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = r
+	cm.bottom_radius = r
+	cm.height = length
+	cm.radial_segments = 10
+	lm.mesh = cm
+	lm.rotation.x = PI * 0.5 - 0.12
+	lm.position = Vector3(0, r + 0.12, 0.25 - length * 0.5)
+	lm.material_override = _surf("bark.%s" % str(lg.get("species", "oak")), Color(0.5, 0.4, 0.3), Color.WHITE, 2.0)
+	root.add_child(lm)
+	var cord := _surf("surface.tinder", Color(0.72, 0.64, 0.46), Color(0.85, 0.8, 0.7), 8.0)
+	for z in [0.0, -0.6]:
+		var band := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = r
+		tm.outer_radius = r + 0.02
+		band.mesh = tm
+		band.rotation.x = PI * 0.5
+		band.position = Vector3(0, r + 0.12, z)
+		band.material_override = cord
+		root.add_child(band)
 
 
 ## Where the pack's CargoPoint sits in the hauler root's space.
