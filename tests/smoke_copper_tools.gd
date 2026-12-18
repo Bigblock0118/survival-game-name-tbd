@@ -23,6 +23,7 @@ static func run(t, site: Vector3i) -> void:
 	_finish(t, a, site, "cast_adze_head", "copper_adze", {"haft": 1, "cordage": 1})
 	_finish(t, a, site, "cast_tong_jaws", "copper_tongs", {"stick": 2, "cordage": 1})
 	_furnace(t, a, site)
+	_shaft(t, a, site)
 	a.world.set_block(site.x, site.y, site.z, was)
 	t._clear_inv()
 	a.update_player_position(1, saved_pos)
@@ -43,10 +44,10 @@ static func _data(t) -> void:
 	t.check(ToolDefs.form_of("copper_adze") == "adze", "a copper adze is an adze (hews and hollows like one)")
 	t.check(ToolDefs.tool_data("copper_tongs").has("tongs"), "copper-jawed tongs work as tongs")
 	for it in ["pick_mould", "unfired_pick_mould", "cast_pick_head", "copper_pick", "adze_mould", "cast_adze_head", "copper_adze", "tong_jaws_mould", "cast_tong_jaws", "copper_tongs",
-			"unfired_furnace_lining", "furnace_lining", "unfired_tuyere", "tuyere"]:
+			"unfired_furnace_lining", "furnace_lining", "unfired_tuyere", "tuyere", "unfired_furnace_shaft", "furnace_shaft", "copper_cake"]:
 		t.check(BlockTextures.icon(it) != null, "%s has an icon" % it)
 		t.check(CopperModels.has_model(EntityViews.shape_of(it)), "%s has a voxel model" % it)
-	for it in ["furnace_lining", "tuyere"]:
+	for it in ["furnace_lining", "tuyere", "furnace_shaft"]:
 		var un: String = "unfired_" + str(it)
 		t.check(str(Pottery.gdef(un).get("fires_into", "")) == it and not GameData.recipe(un).is_empty(), "a fireclay %s is shaped, then pit-fired" % it.replace("_", " "))
 	var fired: Array = Pottery.fired_stacks(Quality.make_stack("unfired_furnace_lining"), false)
@@ -173,4 +174,60 @@ static func _furnace(t, a: GameAuthority, site: Vector3i) -> void:
 	t.check(r.get("action", "") == "take_tuyere" and a.count_item(1, "tuyere") == 1, "E on a cold furnace draws the tuyere out (%s)" % r.get("action", r.get("reason", "")))
 	r = a.request_interact(1, {"kind": "entity", "id": fid})
 	t.check(r.get("action", "") == "take_lining" and a.count_item(1, "furnace_lining") == 1 and not Furnace.lined(e), "then lifts the lining out")
+	t.entities.remove(fid)
+
+
+## The shaft furnace (question 680: both, the bowl furnace first): a shaft
+## on a bowl furnace with a tuyere; ore straight in, no crucible; smelting
+## heat only with the bellows; copper comes out as 0.5 kg cakes, which melt
+## down again in a crucible.
+static func _shaft(t, a: GameAuthority, site: Vector3i) -> void:
+	t._clear_inv()
+	var fid := _fire(t, site, "out")
+	var e := a.entities.get_entity(fid)
+	var sst := Quality.make_stack("furnace_shaft")
+	Durability.init(sst)
+	a.give_stack(1, sst)
+	var ls := Quality.make_stack("furnace_lining")
+	Durability.init(ls)
+	a.give_stack(1, ls)
+	a.give(1, "tuyere", 1)
+	var r := _click(t, a, "furnace_shaft", fid)
+	t.check(not r.get("ok", false), "a shaft needs a lined pit with a tuyere under it")
+	_click(t, a, "furnace_lining", fid)
+	_click(t, a, "tuyere", fid)
+	r = _click(t, a, "furnace_shaft", fid)
+	var sh := ShaftFurnace.shaft_of(e)
+	t.check(r.get("action", "") == "stack_shaft" and not sh.is_empty(), "a fired shaft stacks on the bowl furnace (%s)" % r.get("reason", ""))
+	a.give(1, "crucible", 1)
+	r = _click(t, a, "crucible", fid)
+	t.check(not r.get("ok", false) and Smelting.crucible_of(e).is_empty(), "a shaft furnace takes no crucible")
+	a.give(1, "picked_ore", 20)
+	a.give(1, "crushed_ore", 1)
+	r = _click(t, a, "crushed_ore", fid)
+	t.check(not r.get("ok", false), "crushed ore is refused here too: wash it first")
+	for i in 20:
+		_click(t, a, "picked_ore", fid)
+	t.check((sh["charge"] as Array).size() == 20 and absf(ShaftFurnace.charge_kg(sh) - 1.5) < 0.001, "20 picked ore go straight in: 1.5 kg of copper")
+	t.check(ShaftFurnace.holds_kg(sh) > Smelting.holds_kg({"st": {"item": "crucible"}}), "a shaft smelts more at a time than a crucible holds")
+	e["stage"] = "fuel"
+	for i in 120:
+		ShaftFurnace.step(a, e, 0.05)
+	t.check(float(sh["t"]) < float(Smelting.cfg()["melt_c"]) and int(sh.get("cakes", 0)) == 0, "without the bellows the packed shaft never reaches smelting heat (%.0f C)" % float(sh["t"]))
+	for i in 60:
+		e["blast_until"] = a.clock.hours + 1.0   # keep the bellows going
+		ShaftFurnace.step(a, e, 0.05)
+	t.check(int(sh.get("cakes", 0)) == 3 and (sh["charge"] as Array).is_empty(), "with the bellows through the tuyere it smelts down into 3 copper cakes (%d)" % int(sh.get("cakes", 0)))
+	t.check(" ".join(Fires.describe(e)).contains("shaft"), "inspecting the fire shows the shaft")
+	r = a.request_interact(1, {"kind": "entity", "id": fid})
+	t.check(r.get("action", "") == "inspect" and a.count_item(1, "copper_cake") == 0, "a hot shaft can't be opened")
+	e["stage"] = "out"
+	e["blast_until"] = 0.0
+	for i in 200:
+		ShaftFurnace.step(a, e, 0.05)
+	r = a.request_interact(1, {"kind": "entity", "id": fid})
+	t.check(r.get("action", "") == "take_cakes" and a.count_item(1, "copper_cake") == 3, "once cool, E breaks out the copper cakes")
+	r = a.request_interact(1, {"kind": "entity", "id": fid})
+	t.check(r.get("action", "") == "take_shaft" and a.count_item(1, "furnace_shaft") == 1, "then lifts the shaft off")
+	t.check(absf(float(Smelting.cfg()["charge"]["copper_cake"]) - Smelting.lot_kg()) < 0.0001, "a copper cake melts down in a crucible as one 0.5 kg lot")
 	t.entities.remove(fid)

@@ -967,6 +967,8 @@
 		"cast_adze_head": "Poured into a {item:adze_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"cast_tong_jaws": "Poured into a {item:tong_jaws_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"furnace_lining": "Shaped from fireclay and cut grass as an {item:unfired_furnace_lining}, dried, then fired in a pit: see {entry:smelting|smelting and casting}.",
+		"furnace_shaft": "Built from fireclay and cut grass as an {item:unfired_furnace_shaft}, dried, then fired in a pit: see {entry:smelting|smelting and casting}.",
+		"copper_cake": "Broken out of the bottom of a shaft furnace after a smelt: see {entry:smelting|smelting and casting}.",
 		"tuyere": "Rolled from fireclay as an {item:unfired_tuyere}, dried, then fired in a pit: see {entry:smelting|smelting and casting}.",
 		"clay_pot": "Pit-fire an {item:unfired_pot}: see {entry:pottery|pottery}.", "picked_ore": "Crush {item:copper_ore|copper ore} and pick it over ({recipe:crushed_ore}): see {entry:mining|mining}.",
 		"clay_bowl": "Pit-fire an {item:unfired_bowl}: see {entry:pottery|pottery}.",

@@ -25,6 +25,9 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 					var cru := Smelting.interact(a, pid, int(target["id"]), e)
 					if not cru.is_empty():
 						return cru
+					var sha := ShaftFurnace.interact(a, pid, int(target["id"]), e)
+					if not sha.is_empty():
+						return sha
 					var fur := Furnace.interact(a, pid, int(target["id"]), e)
 					if not fur.is_empty():
 						return fur

@@ -90,6 +90,8 @@ static func use(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 static func set_in(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
 	if not crucible_of(e).is_empty():
 		return a._fail(pid, "There's already a crucible in this fire.")
+	if not ShaftFurnace.shaft_of(e).is_empty():
+		return a._fail(pid, "This is a shaft furnace: the ore goes straight in, no crucible. Lift the shaft off (E, once it's cool) to use a crucible.")
 	var inv := a.inventory(pid)
 	var st: Dictionary = (Inventory.get_slot(inv, addr) as Dictionary).duplicate(true)
 	st["count"] = 1
