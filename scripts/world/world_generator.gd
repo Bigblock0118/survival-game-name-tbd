@@ -1207,10 +1207,12 @@ func _column_data(i: int) -> void:
 			var bford := false
 			var bford_lev := -1
 			var pc := Vector2(x + 0.5, z + 0.5)
+			var curtain := -1   # a waterfall's sheet: water up to the fall's top just below its lip
 			for ci in nch:
 				var best := INF
 				var bl := 0
 				var bdir := Vector2.ZERO
+				var bcurt := -1
 				for si in range(c_seg0[ci], c_seg0[ci + 1]):
 					var a := seg_a[si]
 					var ab := seg_b[si] - a
@@ -1220,6 +1222,9 @@ func _column_data(i: int) -> void:
 						best = dd
 						bl = seg_la[si] if t < 0.5 else seg_lb[si]
 						bdir = ab
+						# Just below a waterfall's lip (Basins "falls"), the water
+						# stands to the top of the fall, a sheet over the drop.
+						bcurt = seg_la[si] if seg_la[si] - seg_lb[si] >= 3 and t >= 0.5 and (t - 0.5) * ab.length() <= 1.0 else -1
 				var hw := c_hw[ci]
 				var vw := c_valley[ci]
 				if best < vw:
@@ -1239,6 +1244,7 @@ func _column_data(i: int) -> void:
 				if best < hw and ch_kind == 0:
 					ch_kind = c_kind[ci]
 					ch_level = bl
+					curtain = bcurt
 					var e := best / hw
 					if c_kind[ci] == 1:
 						ch_depth = lerpf(c_deep[ci], 1.0, smoothstep(0.3, 0.85, e))
@@ -1284,7 +1290,7 @@ func _column_data(i: int) -> void:
 				var d2 := clampi(int(round(ch_depth * 2.0)), 2, 6)
 				h = ch_level - (d2 >> 1)
 				bed_half = (d2 & 1) == 1
-				water_top = ch_level
+				water_top = maxi(ch_level, curtain)
 				if ch_kind == 3:
 					surface = VoxelDefs.CLAY if clayn.get_noise_2d(x, z) > -0.1 else VoxelDefs.SAND
 				elif ch_kind == 1 and (at_ford or bford):
