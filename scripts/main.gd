@@ -880,8 +880,17 @@ func _target_info() -> Array:
 			"woodpile":
 				var wl := Woodpiles.describe(e)
 				title = wl[0].trim_suffix(".")
-				info = "  ·  ".join(wl.slice(1))
-				acts.append(["E", "Take the driest piece", true])
+				if Charcoal.is_clamp(e):
+					title = "Charcoal clamp"
+					wl = Charcoal.describe(authority, e)
+					info = "  ·  ".join(wl)
+					if not Charcoal.lit(e):
+						acts.append(["E", "Take the top load of earth back", true])
+					elif Charcoal.can_open(authority, e):
+						acts.append(["E", "Open it and take the charcoal", true])
+				else:
+					info = "  ·  ".join(wl.slice(1))
+					acts.append(["E", "Take the driest piece", true])
 			"storage":
 				var sl := Storage.describe(e)
 				title = sl[0].get_slice(":", 0)
@@ -1089,6 +1098,17 @@ func _rmb_action(t: Dictionary) -> Array:
 			"fuel":
 				return ["RMB", "Add the %s as fuel" % name, true]
 		return ["RMB", "The %s won't help the fire" % name, false]
+	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "woodpile" and Charcoal.wants(item, entities.get_entity(t["id"])):
+		var cl := entities.get_entity(t["id"])
+		if Charcoal.is_cover_item(item):
+			return ["RMB", "Heap the %s over the pile to make a charcoal clamp" % name, not Charcoal.lit(cl)]
+		if Embers.is_ember(item) or Lights.is_light(item):
+			if Charcoal.cover_loads(cl) < Charcoal.cover_need(authority, cl):
+				return ["RMB", "Light it (too little earth: it will burn away)", not Charcoal.lit(cl)]
+			return ["RMB", "Light the clamp through its earth", not Charcoal.lit(cl)]
+		return ["RMB", "No more wood goes on a clamp", false]
+	if t.get("kind", "") == "water" and Panning.is_pan(item):
+		return ["RMB", "Swirl a panful from the bed", true]
 	if t.get("kind", "") == "entity" and entities.get_entity(t["id"]).get("type", "") == "woodpile":
 		if Woodpiles.stackable(item):
 			return ["RMB", "Stack the %s on the woodpile to dry" % name, true]

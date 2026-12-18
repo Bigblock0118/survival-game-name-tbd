@@ -63,7 +63,7 @@ static func has_model(tool_id: String) -> bool:
 		"wooden_mallet", "club", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush",
 		"stone_tipped_spear", "bow", "spear_thrower", "bone_awl", "bone_needle", "pressure_flaker",
 		"chert_flake", "mussel_shell", "pyrite", "antler_hammer", "harpoon", "tusk_scraper", "incisor_chisel",
-		"bark_torch", "pitch_torch", "tallow_torch", "mullein_torch", "fat_lamp"]
+		"bark_torch", "pitch_torch", "tallow_torch", "mullein_torch", "fat_lamp", "panning_dish"]
 
 
 ## The model for tool_id, or null when it has none.
@@ -478,6 +478,16 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 			fa.name = "flame_at"
 			fa.position = Vector3(0, flame_y, 0)
 			t.add_child(fa)
+		"panning_dish":
+			# A wide, shallow dish carved from one piece of wood, held tilted
+			# toward you as if swirling a panful.
+			t.rotation_degrees = Vector3(-20, 0, 0)
+			var dish := MeshInstance3D.new()
+			dish.mesh = PotModels.build([[0.0, 0.0], [0.06, 0.0], [0.15, 0.025], [0.2, 0.05], [0.205, 0.062], [0.192, 0.062],
+				[0.14, 0.033], [0.055, 0.012], [0.0, 0.012]])
+			dish.material_override = mat.call(WOOD)
+			dish.position = Vector3(0, 0.05, 0.12)
+			t.add_child(dish)
 		"fat_lamp":
 			# A pecked limestone bowl held flat, fat in the hollow and a wick
 			# resting on the rim.
