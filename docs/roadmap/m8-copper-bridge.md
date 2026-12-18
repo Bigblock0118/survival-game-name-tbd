@@ -127,11 +127,14 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
 - **(M9)** Smelting: a pit or bowl furnace, a fireclay crucible, then a simple furnace.
   - **One step (decided by Block, 2026-12-18; question 651):** malachite with charcoal melts straight down to pourable copper in the crucible.
   - **What goes in (decided by Block, 2026-12-18; question 653, mining's 605):** malachite grains and picked ore smelt, native copper melts down too, and crushed ore is washed first.
-  - **Built (first draft, branch `claude/project-thread-al5pth`; `Smelting`, numbers in `data/metal.json` "smelting"):** a fired crucible right-clicked onto a fire beds down in it, and charge items right-clicked onto the fire go into it (up to its 0.5 kg).
+  - **Built (first draft, branch `claude/project-thread-al5pth`; `Smelting`, numbers in `data/metal.json` "smelting"):** a fired crucible right-clicked onto a fire beds down in it, and charge items right-clicked onto the fire go into it (up to 2.5 kg of copper).
     The crucible's heat moves toward the fire's: wood tops out short of copper's melting point, a fire mostly of charcoal just past it (a few game hours), and bellows far past it (under an hour and a half).
     Ore gives up its copper only in a fire mostly of charcoal; native copper simply melts.
     Inspecting the fire reads the crucible's glow by colour (the "readable heat" suggestion, without numbers).
     A mould held and right-clicked onto the fire pours its piece when enough copper is molten; what is left stays in the crucible, and goes with it when it is lifted out cold.
+  - **Crucible size and lots (decided by Block, 2026-12-18; question 631):** general tools take about 0.5 kg of copper, with exceptions for larger pieces if needed; a crucible holds 2.5 kg of melted copper at most; smelting works in 0.5 kg lots so the player is never left with an odd, unusable amount.
+    Built: the flat axe, chisel, knife and hoe moulds each take one 0.5 kg lot; a malachite grain gives 0.01 kg of copper, a piece of picked ore 0.075 kg and a native nugget 0.03 kg (about 50 grains, 7 or 8 picked ore or 17 nuggets a lot).
+    Smelted copper joins the pourable melt only in whole lots; the rest waits in the crucible as smelted copper (shown as a share of the next lot) until more charge makes up the lot.
   - **Soft-fired crucibles (decided by Block, 2026-12-18; question 632):** they work, but crack more often than hard-fired ones.
     Built: a crucible may crack the first time it reaches melting heat after it is set in a fire (soft-fired 20%, ordinary 6%, hard-fired 3%), spilling what it held into the ashes.
   - **Not yet:** the simple furnace, fireclay linings and tuyeres (question 633), slag (question 658).

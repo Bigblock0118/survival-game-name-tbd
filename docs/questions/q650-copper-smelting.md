@@ -29,5 +29,6 @@ Raised by copper smelting and casting (M9) and cold-hammering native copper (202
 658. **Slag:** smelting leaves no slag item (the waste is skimmed off unseen).
      Options: (a) keep it; (b) each smelt leaves slag, a waste item that can be crushed for the last copper prills; (c) slag piles up in the crucible and must be knocked out, wearing it.
      Recommended: (a) for now.
-659. **Crucible size (question 631, still open):** the crucible keeps the 0.5 kg charge it was built with; a flat axe takes 0.35 kg of copper, which takes about two full charges of malachite grains (copper about 55% of malachite, 80% recovered) or one of native copper.
-     Question 631 stays open for Block to decide; this only records how it plays now.
+659. **Crucible size: answered by Block (2026-12-18, as question 631).**
+     General tools take about 0.5 kg of copper (larger pieces may take more), a crucible holds 2.5 kg of melted copper at most, and smelting works in 0.5 kg lots so no odd unusable amount is left.
+     Built: see `docs/roadmap/m8-copper-bridge.md`.

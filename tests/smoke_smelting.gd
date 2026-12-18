@@ -92,31 +92,40 @@ static func _wood_fire(t, a: GameAuthority, site: Vector3i) -> void:
 	t.entities.remove(fid)
 
 
-## Charcoal alone melts it, slowly; refuses crushed ore; fills to holds_kg.
+## Charcoal alone melts it, slowly; refuses crushed ore; copper runs
+## together in 0.5 kg lots and the crucible holds 2.5 kg (Block, question 631).
 static func _charcoal_fire(t, a: GameAuthority, site: Vector3i) -> int:
 	t._clear_inv()
 	var fid := _fire(t, site, 1.0)
 	a.give(1, "crucible", 1)
-	a.give(1, "native_copper", 8)
-	a.give(1, "malachite_grains", 10)
+	a.give(1, "native_copper", 30)
+	a.give(1, "malachite_grains", 64)
 	a.give(1, "crushed_ore", 1)
 	_right_click(t, a, "crucible", fid)
+	var cr := Smelting.crucible_of(a.entities.get_entity(fid))
+	t.check(absf(Smelting.holds_kg(cr) - 2.5) < 0.001 and absf(Smelting.lot_kg() - 0.5) < 0.001, "a crucible holds 2.5 kg of copper, in 0.5 kg lots (Q631)")
 	var r := _right_click(t, a, "crushed_ore", fid)
 	t.check(not r.get("ok", false) and a.count_item(1, "crushed_ore") == 1, "crushed ore is refused: wash it first (Q653)")
-	for i in 8:
+	for i in 20:
 		_right_click(t, a, "native_copper", fid)
-	for i in 10:
+	for i in 50:
 		_right_click(t, a, "malachite_grains", fid)
-	var cr := Smelting.crucible_of(a.entities.get_entity(fid))
-	t.check((cr["charge"] as Array).size() == 18 and Smelting.charge_kg(cr) <= Smelting.holds_kg(cr), "the crucible takes 8 nuggets and 10 grains (%s)" % Units.mass(Smelting.charge_kg(cr)))
+	t.check((cr["charge"] as Array).size() == 70 and absf(Smelting.charge_kg(cr) - 1.1) < 0.001, "20 nuggets and 50 grains hold 1.1 kg of copper (%s)" % Units.mass(Smelting.charge_kg(cr)))
 	_run(a, fid, 1.5)
 	t.check(not Smelting.molten(cr), "after 1.5 game hours with no bellows it is still heating (%s)" % Smelting.glow(float(cr["t"])))
 	_run(a, fid, 5.0)
 	t.check(Smelting.molten(cr) and (cr["charge"] as Array).is_empty(), "a charcoal fire melts it all down in a few game hours, no bellows (Q650)")
-	var want := 8 * 0.03 * 0.97 + 10 * 0.02 * 0.55 * 0.8
-	t.check(absf(float(cr["cu_kg"]) - want) < 0.002, "native copper melts nearly whole; malachite gives its copper share x yield (%.3f kg)" % float(cr["cu_kg"]))
+	t.check(absf(float(cr["cu_kg"]) - 1.0) < 0.001 and absf(float(cr["pool"]) - 0.1) < 0.001,
+		"it runs together as two whole 0.5 kg lots; the 0.1 kg over waits as smelted ore (%.3f, %.3f)" % [float(cr["cu_kg"]), float(cr["pool"])])
 	t.check(Fires.describe(a.entities.get_entity(fid)).has(Smelting.describe(a.entities.get_entity(fid))) and Smelting.describe(a.entities.get_entity(fid)).contains("yellow-white"),
 		"inspecting the fire shows the crucible's glow")
+	var full := 0
+	a.give(1, "malachite_grains", 160)
+	for i in 160:
+		if _right_click(t, a, "malachite_grains", fid).get("ok", false):
+			full += 1
+	t.check(full > 0 and full < 160 and absf(Smelting.charge_kg(cr) - 2.5) < 0.001, "the crucible takes no more than 2.5 kg of copper (%s)" % Units.mass(Smelting.charge_kg(cr)))
+	cr["charge"] = []   # take the extra grains back out for the pour checks
 	return fid
 
 
@@ -128,7 +137,8 @@ static func _pour(t, a: GameAuthority, fid: int) -> void:
 	Durability.init(am)
 	a.give_stack(1, am)
 	var r := _right_click(t, a, "axe_mould", fid)
-	t.check(not r.get("ok", false) and absf(float(cr["cu_kg"]) - kg0) < 0.0001, "not enough copper for the axe mould: refused")
+	t.check(r.get("action", "") == "pour" and absf(float(cr["cu_kg"]) - (kg0 - 0.5)) < 0.0001, "an axe mould takes one 0.5 kg lot (Q631)")
+	kg0 = float(cr["cu_kg"])
 	var km := Quality.make_stack("knife_mould")
 	km["q"] = 80.0
 	Durability.init(km)
@@ -144,7 +154,9 @@ static func _pour(t, a: GameAuthority, fid: int) -> void:
 	t.check(cond == "cast", "a casting comes out soft, as cast")
 	var cq := float(cr.get("cu_q", 50.0))
 	t.check(absf(float(out.get("q", 0.0)) - lerpf(cq, 80.0, float(Smelting.cfg()["mould_share"]))) < 1.0, "the mould's quality feeds the casting (Q652) (%.1f)" % float(out.get("q", 0.0)))
-	t.check(absf(float(cr["cu_kg"]) - (kg0 - 0.1)) < 0.0001, "the pour takes the mould's weight of copper")
+	t.check(absf(float(cr["cu_kg"])) < 0.0001, "the second pour takes the last lot: nothing odd is left over")
+	r = _right_click(t, a, "knife_mould", fid)
+	t.check(not r.get("ok", false), "with no whole lot molten, there's nothing to pour")
 	var held = Inventory.get_slot(a.inventory(1), t._addr_of("knife_mould"))
 	t.check(held != null and int(held["dur"]) == d0 - 1, "a stone mould wears a little each pour")
 
@@ -159,7 +171,7 @@ static func _lift(t, a: GameAuthority, fid: int) -> void:
 	r = a.request_interact(1, {"kind": "entity", "id": fid})
 	t.check(r.get("action", "") == "take_crucible" and a.count_item(1, "crucible") == 1, "once the fire is out and it has cooled, E lifts the crucible out")
 	var st = Inventory.get_slot(a.inventory(1), t._addr_of("crucible"))
-	t.check(st != null and float(st.get("cu_kg", 0.0)) > 0.0, "the set copper stays in the crucible to melt again")
+	t.check(st != null and absf(float(st.get("pool", 0.0)) - 0.1) < 0.001, "the part-smelted remainder stays in the crucible for next time")
 
 
 ## Bellows: the crucible melts far sooner with a blast.
@@ -167,10 +179,11 @@ static func _bellows(t, a: GameAuthority, site: Vector3i) -> void:
 	t._clear_inv()
 	var fid := _fire(t, site, 1.0)
 	a.give(1, "crucible", 1)
-	a.give(1, "native_copper", 2)
+	a.give(1, "native_copper", 17)
 	a.give(1, "leather_bellows", 1)
 	_right_click(t, a, "crucible", fid)
-	_right_click(t, a, "native_copper", fid)
+	for i in 17:
+		_right_click(t, a, "native_copper", fid)
 	t.tick(5000)
 	var r := _right_click(t, a, "leather_bellows", fid)
 	var e := a.entities.get_entity(fid)
@@ -190,18 +203,20 @@ static func _ore_needs_charcoal(t, a: GameAuthority, site: Vector3i) -> void:
 	var e := a.entities.get_entity(fid)
 	a.give(1, "crucible", 1)
 	a.give(1, "picked_ore", 1)
+	a.give(1, "native_copper", 1)
 	_right_click(t, a, "crucible", fid)
 	_right_click(t, a, "picked_ore", fid)
+	_right_click(t, a, "native_copper", fid)
 	for i in 60:
 		e["blast_until"] = a.clock.hours + 1.0
 		Smelting.step(a, e, 0.05)
 	var cr := Smelting.crucible_of(e)
-	t.check(float(cr["t"]) >= float(Smelting.cfg()["melt_c"]) and (cr["charge"] as Array).size() == 1 and float(cr["cu_kg"]) == 0.0,
+	t.check(float(cr["t"]) >= float(Smelting.cfg()["melt_c"]) and (cr["charge"] as Array).size() == 1 and absf(float(cr["pool"]) - 0.03) < 0.0001,
 		"hot enough, but on a wood fire the ore gives no copper: it needs a charcoal bed")
 	e["coal"] = 1.0
 	for i in 30:
 		Smelting.step(a, e, 0.05)
-	t.check((cr["charge"] as Array).is_empty() and absf(float(cr["cu_kg"]) - 0.3 * 0.3 * 0.8) < 0.001, "on charcoal the picked ore smelts (%.3f kg)" % float(cr["cu_kg"]))
+	t.check((cr["charge"] as Array).is_empty() and absf(float(cr["pool"]) - 0.105) < 0.001, "on charcoal the picked ore smelts too (%.3f kg)" % float(cr["pool"]))
 	t.entities.remove(fid)
 
 
@@ -272,10 +287,11 @@ static func _crack(t, a: GameAuthority, site: Vector3i) -> void:
 	t._clear_inv()
 	var fid := _fire(t, site, 1.0)
 	a.give_stack(1, soft)
-	a.give(1, "native_copper", 2)
+	a.give(1, "native_copper", 17)
 	t._select("crucible")
 	a.request_place(1, "", {"kind": "entity", "id": fid})
-	_right_click(t, a, "native_copper", fid)
+	for i in 17:
+		_right_click(t, a, "native_copper", fid)
 	_run(a, fid, 6.0)
 	t.check(Smelting.crucible_of(a.entities.get_entity(fid)).is_empty(), "a crucible that cracks at melting heat is lost with what it held")
 	ck["soft"] = was

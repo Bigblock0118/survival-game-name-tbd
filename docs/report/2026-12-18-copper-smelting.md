@@ -15,6 +15,7 @@ What the player sees:
 How it works: see `docs/design/copper-working.md`.
 No save version change: new keys on fire entities and stacks, and copper's material category moved from bulk to metal (old native copper stacks carry no parts).
 
-Tested: `tests/smoke_cold_work.gd` and `tests/smoke_smelting.gd` (steps `smoke_cold_work`, `smoke_smelting`, 134 checks), the full smoke test and the boot test.
+Tested: `tests/smoke_cold_work.gd` and `tests/smoke_smelting.gd` (steps `smoke_cold_work`, `smoke_smelting`, 139 checks), the full smoke test and the boot test.
 
-Left: the copper pick, adze and copper-jawed tongs (step 3 of the tool order), a simple furnace with fireclay lining and tuyeres, slag; open questions 654 to 659 (and 631 to 633 from the crucible).
+Left: the copper pick, adze and copper-jawed tongs (step 3 of the tool order), a simple furnace with fireclay lining and tuyeres, slag; open questions 654 to 658 (and 630 and 633 from the crucible).
+Question 631 (Block): a 2.5 kg crucible, 0.5 kg tool moulds, copper in 0.5 kg lots.
