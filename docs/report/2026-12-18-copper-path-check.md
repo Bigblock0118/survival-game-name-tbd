@@ -15,12 +15,15 @@ Fixed on this branch:
   The shaft furnace (PR 242) read charge quality the same way and now uses `Smelting.charge_q` too.
 - The field guide's fireclay page said melting copper "needs a furnace and bellows, which come later"; it now says a charcoal fire alone melts it and bellows only make it quicker, as the smelting page does.
 
-Found, not changed (questions 680 to 682, and smaller notes):
-- Grog comes only from pots that crack in the firing (question 680).
-- One copper tool costs about 13 ore and 76 charcoal (question 681).
-- Hints, goals, thoughts and journal suggestions stop before the copper age (question 682).
+Block's answers, built on the same branch (questions 680 to 682):
+- Grog: a sound fired pot or bowl laid on a stone (Shift + right-click, now also for an empty pot) breaks up with a hammerstone into potsherds.
+- Cost: a charcoal mound gives about 6 times as much charcoal (24 oak firewood make about 160, two lots' worth instead of a third of one); charcoal stacks to 96.
+- Hints: the next-step hints, Current goals, inspect thoughts and the guide's tool stages page go on through the copper age.
+
+Found, not changed (smaller notes):
+- One copper tool still takes about 13 lumps of copper ore.
+- Journal suggestions follow recipes only, so they go quiet at the crucible and moulds.
 - Clay moulds are a steps recipe, so no temper is ever kneaded in: they always fire as untempered clay (about 12% crack), then crack 15% a pour.
-- Smelting fills the pack: 76 charcoal is three stacks of 32.
 - On the ground, crushed ore, picked ore and fireclay are drawn as plain piles and rocks; the rest of the path has its own models.
 - Item pages for things used outside recipes (malachite grains, picked ore, charcoal, the crucible, moulds) have no "Leads to" line, only "Read more" links.
 - The "Best materials" lines on the mould and cast head pages list odd materials (chert first for a cast copper head).

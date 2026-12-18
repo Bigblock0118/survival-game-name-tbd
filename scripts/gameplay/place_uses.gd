@@ -129,6 +129,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return Mining.quench(a, pid, addr, target)   # water on fire-set rock (Block, question 602)
 	if WaterContainers.holds_water(item):
 		if bool(target.get("lay", false)) and target.get("kind", "") != "water":
+			if WaterContainers.water_l(st) <= 0.0 and Workpieces.wants(item, target):
+				return Workpieces.place(a, pid, addr, target)   # an empty pot laid down to break up for sherds
 			return Liquids.pour_out(a, pid, addr)   # Shift+right-click: pour it out
 		if target.get("kind", "") == "water":
 			if HotStones.is_vessel_item(item) and WaterContainers.water_l(st) >= WaterContainers.capacity(item) - 0.001:

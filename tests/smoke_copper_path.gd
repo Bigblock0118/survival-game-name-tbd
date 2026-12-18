@@ -28,6 +28,7 @@ static func run(t, site: Vector3i) -> void:
 	_find_ore(t, w)
 	var ore := _ore(t, a, w, site)
 	var charcoal := _charcoal(t, a, site)
+	_grog(t, a, site)
 	var pit := _crucible_and_mould(t, a, site)
 	if not pit.is_empty():
 		var cast := _smelt_and_pour(t, a, site, ore, charcoal, pit)
@@ -166,6 +167,24 @@ static func _charcoal(t, a: GameAuthority, site: Vector3i) -> int:
 	var n := a.count_item(1, "charcoal")
 	t.check(n > 0, "24 seasoned oak firewood under %d loads of earth char in %.0f game hours into %d charcoal" % [need, hrs, n])
 	return n
+
+
+## Grog from a sound fired pot broken up on a stone (Block, 2026-12-18).
+static func _grog(t, a: GameAuthority, site: Vector3i) -> void:
+	t._clear_inv()
+	t._stand(Vector3(site.x + 0.5, site.y + 1, site.z + 2.0))
+	a.give(1, "clay_pot", 1)
+	t._select("clay_pot")
+	var tgt: Dictionary = t._top_target(site)
+	tgt["lay"] = true
+	var pr := a.request_place(1, "", tgt)
+	var wid := int(pr.get("id", -1))
+	var ch := a.request_craft_choose(1, wid, "break_clay_pot")
+	var r: Dictionary = t._work_with(wid, {"crush": "hammerstone"})
+	t.tick(100)
+	_pick_up(a, site, "potsherd")
+	t.check(ch.get("ok", false) and r.get("completed", false) and a.count_item(1, "potsherd") == 3,
+		"a sound fired pot knocked apart with a hammerstone gives 3 potsherds for grog (%s %s)" % [ch.get("reason", ""), r.get("reason", "")])
 
 
 ## Fireclay kneaded, a crucible coiled, a clay axe mould shaped, both dried and
@@ -357,6 +376,8 @@ static func _smelt_and_pour(t, a: GameAuthority, site: Vector3i, ore: Dictionary
 	t.check(molten, "fed charcoal by the handful, the crucible melts a lot in %.1f game hours (%d charcoal, fire share %.2f, %s)" % [hours, used, float(f.get("coal", 0.0)), Smelting.glow(float(cr["t"]))])
 	print("    smelting one 0.5 kg lot took %.1f game hours (%.0f real minutes) and %d charcoal (a mound of 24 oak firewood gave %d); right-clicks of charcoal: %d" % [hours, hours * 2.0, used, charcoal, used / int(GameData.fire_cfg().get("charcoal_handful", 6))])
 	t.check(gaps == 0, "the charcoal fire never died back while fed (%d gaps)" % gaps)
+	t.check(used <= 2 * charcoal, "a lot takes no more charcoal than two mounds give (Block, 2026-12-18: %d charcoal, a mound gives %d)" % [used, charcoal])
+	t.check(int(GameData.item("charcoal")["stack"]) * 2 >= used, "that much charcoal fits in two pack slots (stacks of %d)" % int(GameData.item("charcoal")["stack"]))
 	if not molten:
 		a.entities.remove(fid)
 		return {}
