@@ -7,6 +7,7 @@ Raised by co-op emotes (2026-12-18), open:
 560. **The emote key and wheel:** built as hold B for a wheel round the crosshair, pick by pointing or by number (B was free).
      Options: (a) keep it; (b) a different key; (c) also let the number row pick an emote while a modifier (such as Alt) is held, with no wheel.
      Recommended: (a).
+     **Answered by Block (2026-12-18): (a), keep hold B for the wheel.**
 561. **Which emotes:** built with eight (wave, come here, yes, look there, cheer, stop, no, shrug), which fill the wheel.
      Options: (a) keep these eight; (b) swap some for others (sit down, follow me, danger, quiet, thank you); (c) a second ring or page for more.
      Recommended: (a), and swap on request after a playtest.
