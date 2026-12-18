@@ -1199,6 +1199,13 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 	for g in sv["nutrition"].get("groups", {}):
 		if not FOOD_KEYS.has(g):
 			errors.append("survival nutrition: group '%s' is not a food key" % g)
+	# Liquids that sour (Souring) name a liquid they turn into.
+	var liq: Dictionary = sv["hydration"].get("liquids", {})
+	for lk in liq:
+		if not liq[lk] is Dictionary or not (liq[lk] as Dictionary).has("sour_h"):
+			continue
+		if float(liq[lk]["sour_h"]) <= 0.0 or not liq.has(str(liq[lk].get("sours_into", ""))):
+			errors.append("survival hydration liquids.%s: sour_h must be > 0 and sours_into a liquid" % lk)
 
 
 static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors: Array[String]) -> void:

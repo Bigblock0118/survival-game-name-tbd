@@ -60,6 +60,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Smoking`
 - `Sluices`
 - `Smudge`
+- `Souring`
 - `Sparks`
 - `Spoilage`
 - `Storage` (which took over `FoodStores`)

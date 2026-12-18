@@ -205,12 +205,12 @@ static func dry_food(a: GameAuthority, e: Dictionary, hours: float, now_h: float
 	var changed := false
 	for i in slices:
 		var t := now_h - hours + (i + 0.5) * dt
-		var sunny := open_sky and Spoilage.daylight(t)
+		var sunny := open_sky and Spoilage.daylight(t, where)
 		var dry_m := (float(c["rack_food_sun_mult"]) if sunny else 1.0) * (float(c["rack_food_fire_mult"]) if fire else 1.0)
 		if rained_on:   # rain on an open rack stops the drying (Weather)
 			dry_m *= 1.0 - clampf(Weather.precip(t, where) / rain_stop, 0.0, 1.0)
 		# On a rack the sun dries food rather than spoiling it.
-		var spoil_m := Spoilage.temp_mult(Survival.air_c(t) + warm) * float(c["rack_food_spoil_mult"])
+		var spoil_m := Spoilage.temp_mult(Survival.air_c(t, float(where["lat"])) + warm) * float(c["rack_food_spoil_mult"])
 		for st in food:
 			var in_smoke := not smoke_f.is_empty() and Smoking.smokes(st["item"])
 			if Spoilage.advance(st, dt, spoil_m * (float(Smoking.cfg()["spoil_mult"]) if in_smoke else 1.0)):
