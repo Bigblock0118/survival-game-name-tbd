@@ -34,6 +34,11 @@ static func suitability(material_id: String, condition_id: String, role_id: Stri
 		return 0.0
 	var s := 0.0
 	var w: Dictionary = rd["weights"]
+	# Another category the role also takes may be scored its own way (copper
+	# takes an edge by hammering, not by fracture).
+	var wf: Dictionary = rd.get("weights_for", {})
+	if wf.has(str(md["category"])):
+		w = wf[str(md["category"])]
 	for t in w:
 		s += float(w[t]) * trait_value(material_id, condition_id, t)
 	return clampf(s, 0.0, 100.0)

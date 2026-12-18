@@ -178,6 +178,9 @@ static func use(a: GameAuthority, pid: int, addr: String, target: Dictionary) ->
 	if not a._in_reach(pid, GameAuthority.micro_center(mc)):
 		return a._fail(pid, "Too far away.")
 	var c := cfg()
+	var ore := str(GameData.metal_cfg("crushed").get("item", "crushed_ore"))
+	if Inventory.count_item(a.inventory(pid), ore) > 0:
+		return wash_crushed(a, pid, st, mc, ore)   # crushed ore is washed first (Block, question 601)
 	var bd := bed_under(a.world, mc)
 	var bed: Vector3i = bd[0]
 	if bed.y < 0 or float(bd[1]) > float(c.get("max_depth_m", 1.5)) + 0.001:
@@ -212,3 +215,33 @@ static func use(a: GameAuthority, pid: int, addr: String, target: Dictionary) ->
 		found = " You pick out %d malachite grain%s." % [got.x, "" if got.x == 1 else "s"]
 	a.feedback.emit(pid, reading(r) + found)
 	return {"ok": true, "action": "pan", "progress": 1.0, "completed": true, "grains": got.x, "nuggets": got.y, "richness": r}
+
+
+## One swirl of a panful of crushed ore (carried) in any water: the bed doesn't
+## matter. A full panful uses one crushed ore and gives malachite grains and
+## sometimes a nugget (data/metal.json "crushed").
+static func wash_crushed(a: GameAuthority, pid: int, st: Dictionary, mc: Vector3i, ore: String) -> Dictionary:
+	var c := cfg()
+	var p: Dictionary = st.get("pan", {})
+	if str(p.get("at", "")) != ore:
+		p = {"at": ore, "n": 0}
+	p["n"] = int(p["n"]) + 1
+	var need := maxi(1, int(c.get("swirls", 5)))
+	if int(p["n"]) < need:
+		st["pan"] = p
+		a.inventory_changed.emit(pid)
+		return {"ok": true, "action": "pan", "progress": float(p["n"]) / need}
+	st.erase("pan")
+	Inventory.take_item(a.inventory(pid), ore, 1)
+	var oc := GameData.metal_cfg("crushed")
+	var got := roll(1.0, float(oc.get("grains", 3.0)), float(oc.get("nugget", 0.03)), rng_for(a, mc.x, mc.z, pid * 13 + 5))
+	var pos := GameAuthority.micro_center(mc)
+	give_or_drop(a, pid, "malachite_grains", got.x, pos)
+	give_or_drop(a, pid, "native_copper", got.y, pos)
+	a._wear_held(pid, ITEM, -1, {"ok": true})
+	a.inventory_changed.emit(pid)
+	var what := "%d malachite grain%s" % [got.x, "" if got.x == 1 else "s"]
+	if got.y > 0:
+		what += " and a nugget of native copper"
+	a.feedback.emit(pid, "You wash a panful of crushed ore: the grey rock dust swirls away and %s stay in the pan." % what)
+	return {"ok": true, "action": "pan", "progress": 1.0, "completed": true, "grains": got.x, "nuggets": got.y, "crushed": true}

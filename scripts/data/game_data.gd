@@ -45,8 +45,8 @@ const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "
 const WEAR_SLOTS := ["hat", "face", "shirt", "jacket", "belt", "pants", "gloves", "shoes", "back"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
 const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage", "water", "shelter"]
-const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush", "stitch", "flake", "shoot", "till", "hew"]
-const CRAFT_TOOLS := ["", "knap", "carve", "chop", "drive", "scrape", "brush", "stitch", "flake", "hew"]
+const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush", "stitch", "flake", "shoot", "till", "hew", "crush", "hammer"]
+const CRAFT_TOOLS := ["", "knap", "carve", "chop", "drive", "scrape", "brush", "stitch", "flake", "hew", "crush", "hammer"]
 const RECIPE_KINDS := ["pattern", "steps", "repair", "weave", "coil"]
 
 const META := "survival_game_data"
@@ -263,8 +263,8 @@ static func maps_cfg(section: String) -> Variant:
 	return _db()["maps"].get(section, {})
 
 
-## A section of data/metal.json (copper working: "placer", "panning"),
-## or {}.
+## A section of data/metal.json (copper working: "placer", "panning",
+## "crushed", "sluice", "fire_setting", "cave_in"), or {}.
 static func metal_cfg(section: String) -> Dictionary:
 	return _db().get("metal", {}).get(section, {})
 
@@ -274,9 +274,17 @@ static func metal_cfg(section: String) -> Dictionary:
 static func _validate_metal(db: Dictionary, errors: Array[String]) -> void:
 	var mt: Dictionary = db.get("metal", {})
 	var items: Dictionary = db.get("items", {})
-	for sec in ["placer", "panning"]:
+	for sec in ["placer", "panning", "crushed", "sluice", "fire_setting", "cave_in"]:
 		if not mt.has(sec):
 			errors.append("metal.json: no %s section" % sec)
+	for f in mt.get("sluice", {}).get("feed", []):
+		if not items.has(f):
+			errors.append("metal.json sluice feed %s: not an item" % f)
+	if not items.has(str(mt.get("crushed", {}).get("item", ""))):
+		errors.append("metal.json crushed item: not an item")
+	for rock in mt.get("cave_in", {}).get("span_m", {}):
+		if BlockRegistry.id(str(rock)) < 0:
+			errors.append("metal.json cave_in span_m %s: not a block" % rock)
 	for b in mt.get("panning", {}).get("beds", []):
 		if BlockRegistry.id(str(b)) < 0:
 			errors.append("metal.json panning bed %s: not a block" % b)
@@ -395,6 +403,16 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 			total += float(rd["weights"][t])
 		if absf(total - 1.0) > 0.001:
 			_err.call("role " + rid, "weights add up to %.3f, not 1" % total)
+		for wc in rd.get("weights_for", {}):
+			var wsum := 0.0
+			if not (rd.get("also", []) as Array).has(wc):
+				_err.call("role " + rid, "weights_for '%s' is not in its also list" % wc)
+			for t in rd["weights_for"][wc]:
+				if not traits.has(t):
+					_err.call("role " + rid, "unknown trait '%s'" % t)
+				wsum += float(rd["weights_for"][wc][t])
+			if absf(wsum - 1.0) > 0.001:
+				_err.call("role " + rid, "weights_for %s add up to %.3f, not 1" % [wc, wsum])
 	for k in ["tiers", "cap_above_weakest", "modifier_min", "modifier_max", "min", "max", "tool_speed_at_0", "tool_speed_at_100"]:
 		if not quality.has(k):
 			_err.call("quality", "missing '%s'" % k)
@@ -1225,8 +1243,8 @@ static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors:
 			errors.append("%s: unknown extra item '%s'" % [w, x])
 	var used := (r.get("extras", {}) as Dictionary).duplicate()
 	if r.has("stages"):
-		if r["kind"] != "steps" or (r["stages"] as Array).is_empty() or r.has("extras"):
-			errors.append("%s: 'stages' is for steps recipes, needs at least one stage and replaces 'extras'" % w)
+		if not r["kind"] in ["steps", "repair"] or (r["stages"] as Array).is_empty() or r.has("extras"):
+			errors.append("%s: 'stages' is for steps and repair recipes, needs at least one stage and replaces 'extras'" % w)
 		for i in (r["stages"] as Array).size():
 			var sg: Dictionary = r["stages"][i]
 			if str(sg.get("verb", "")) == "" or not CRAFT_TOOLS.has(sg.get("tool", "?")) or int(sg.get("hits", 0)) < 1 or float(sg.get("seconds", 0.0)) <= 0.0:

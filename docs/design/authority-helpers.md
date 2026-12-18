@@ -18,6 +18,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Climate`
 - `Clothing`
 - `Coiling`
+- `ColdWork`
 - `Compost`
 - `Digging`
 - `Doors`
@@ -42,6 +43,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Liquids`
 - `Looms`
 - `Maps`
+- `Mining`
 - `Mortars`
 - `Ownership`
 - `Panning`
@@ -57,8 +59,10 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Settling`
 - `Shapes`
 - `Shelters`
+- `Smelting`
 - `Smokehouses`
 - `Smoking`
+- `Sluices`
 - `Smudge`
 - `Souring`
 - `Sparks`

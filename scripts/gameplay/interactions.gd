@@ -22,7 +22,12 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 				"workpiece":
 					return {"ok": true, "action": "workpiece", "id": int(target["id"])}
 				"fire":
+					var cru := Smelting.interact(a, pid, int(target["id"]), e)
+					if not cru.is_empty():
+						return cru
 					return Fires.interact(a, pid, int(target["id"]), e)
+				Sluices.TYPE:
+					return Sluices.interact(a, pid, int(target["id"]), e)
 				"woodpile":
 					var clamp := Charcoal.interact(a, pid, int(target["id"]), e)
 					if not clamp.is_empty():
@@ -81,7 +86,8 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 					left += 1
 			var extra := ""
 			if a.work.has(a.work_key("cell", mc)):
-				extra += "  Cell %.0f%% worked." % (100.0 * float(a.work[a.work_key("cell", mc)]) / VoxelDefs.toughness(m))
+				extra += "  Cell %.0f%% worked." % (100.0 * float(a.work[a.work_key("cell", mc)]) / Mining.toughness(a, mc, m))
+			extra += Mining.note(a, mc)
 			if a.work.has(a.work_key("cut", b)):
 				extra += "  Spade cut in progress."
 			a.feedback.emit(pid, "%s. Block has %d/8 cells.%s" % [VoxelDefs.material_name(m), left, extra])

@@ -382,7 +382,7 @@ func work_progress(pid: int, target: Dictionary) -> float:
 			if ToolDefs.can_cut(tool_id, world.get_block(b.x, b.y, b.z)):
 				return float(work.get(work_key("cut", b), 0)) / ToolDefs.cut_swings(tool_id, world.get_block(b.x, b.y, b.z))
 			var m := world.get_micro(mc.x, mc.y, mc.z)
-			return float(work.get(work_key("cell", mc), 0.0)) / VoxelDefs.toughness(m) if VoxelDefs.solid(m) else 0.0
+			return float(work.get(work_key("cell", mc), 0.0)) / Mining.toughness(self, mc, m) if VoxelDefs.solid(m) else 0.0
 		"entity":
 			var e := entities.get_entity(int(target["id"]))
 			match e.get("type", ""):
@@ -543,6 +543,7 @@ func tick(delta: float) -> void:
 	world.step_regions(REGION_BUDGET_MS)
 	WaterFlow.step(self)
 	Dams.step(self)
+	Mining.step(self)   # roofs that were warned come down (Block, question 600)
 	FloatingItems.step_all(self)
 	Maps.step_live(self)
 	if _settle_next.is_empty():

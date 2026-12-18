@@ -706,6 +706,9 @@ static func describe(e: Dictionary) -> PackedStringArray:
 	var pf := Pottery.describe(e)
 	if pf != "":
 		out.append(pf)
+	var sm := Smelting.describe(e)
+	if sm != "":
+		out.append(sm)
 	var ns := (e.get("stones", []) as Array).size()
 	if ns > 0:
 		out.append("Stones in it: %d (%d hot)." % [ns, HotStones.hot_count(e)])
@@ -765,6 +768,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		var had_pot := Boiling.has_pot(e)
 		var stones := [(e.get("stones", []) as Array).size(), HotStones.hot_count(e), FireHardening.count_states(e)]
 		var fan := fan_mult(a, e) if str(e["stage"]) in ["kindling", "fuel"] else 1.0
+		fan *= Smelting.burn_mult(a, e)   # bellows burn the fuel faster (M9)
 		var texts := step(e, dt, fan)
 		var drowned := Weather.rain_on_fire(a, e, dt)   # rain puts fires out (Block)
 		if drowned != "":
@@ -775,6 +779,8 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		var fired_n := _fired_count(e)
 		texts.append_array(Pottery.step(e, dt))
 		texts.append_array(Charcoal.fire_beside(a, e, dt))   # a fire against a clamp's mound lights it (Q285)
+		texts.append_array(Mining.fire_set(a, e, dt))
+		texts.append_array(Smelting.step(a, e, dt))   # a crucible in the fire heats, smelts and melts (M9)   # fire-setting cracks the rock beside it (Q602)
 		if FireSpread.is_wild(e):
 			texts.clear()   # a patch of burning grass doesn't report like a campfire
 		if before != e["stage"] or cooked != cooked_count(e) + Boiling.boiled_count(e) or lay_n != (e["lay"] as Array).size() \

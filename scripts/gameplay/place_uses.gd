@@ -62,6 +62,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 				return Embers.catch_ember(a, pid, int(target["id"]), fe, addr)
 			if Embers.is_ember(item):
 				return Embers.light(a, pid, int(target["id"]), fe, addr)
+			if Smelting.wants(item, fe):
+				return Smelting.use(a, pid, int(target["id"]), fe, addr)   # crucible, charge, mould or bellows (M9)
 			if SapTaps.wants_pour(fe, st):
 				return SapTaps.pour_into_pot(a, pid, int(target["id"]), fe, addr)
 			if FoodLiquids.wants_melt(a, pid, item, fe):
@@ -69,6 +71,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 			return Fires.add(a, pid, int(target["id"]), fe, addr)
 		if Embers.is_ember(item) and Bees.is_home(fe):
 			return Bees.smoke(a, pid, int(target["id"]), fe)
+		if fe.get("type", "") == Sluices.TYPE:
+			return Sluices.add(a, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "woodpile":
 			if Charcoal.wants(item, fe):
 				return Charcoal.use(a, pid, int(target["id"]), fe, addr)
@@ -111,6 +115,10 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return HotStones.set_down(a, pid, addr, target)
 	if Panning.wants(item, target):
 		return Panning.use(a, pid, addr, target)
+	if Sluices.is_sluice_item(item):
+		return Sluices.set_in_stream(a, pid, addr, target)
+	if Mining.wants_quench(a, st, target):
+		return Mining.quench(a, pid, addr, target)   # water on fire-set rock (Block, question 602)
 	if WaterContainers.holds_water(item):
 		if bool(target.get("lay", false)) and target.get("kind", "") != "water":
 			return Liquids.pour_out(a, pid, addr)   # Shift+right-click: pour it out

@@ -32,6 +32,9 @@ static func swing_voxel(a: GameAuthority, pid: int, tool_id: String, q: float, m
 			"break":
 				return a._fail(pid, "%s is too hard to break with %s." % [VoxelDefs.material_name(m), tool_name])
 		return a._fail(pid, "You can't dig %s with %s." % [VoxelDefs.material_name(m).to_lower(), tool_name])
+	var too_hard := Mining.refuse(a, tool_id, mc, m) if not cutting else ""
+	if too_hard != "":
+		return a._fail(pid, too_hard)   # the antler pick needs soft or fire-cracked rock
 	if ToolDefs.action_for(m) == "scoop" and not cutting:
 		var why := a._room_for(pid, VoxelDefs.cell_yield(m))
 		if why != "":
@@ -52,7 +55,7 @@ static func hit_cell(a: GameAuthority, pid: int, tool_id: String, mc: Vector3i, 
 	var dmg: float = ToolDefs.profile_for(tool_id, m)["damage"]
 	var key := GameAuthority.work_key("cell", mc)
 	var total: float = float(a.work.get(key, 0.0)) + dmg
-	var tough: float = VoxelDefs.toughness(m)
+	var tough: float = Mining.toughness(a, mc, m)   # fire-cracked rock is softer
 	if total + 0.0001 < tough:
 		a.work[key] = total
 		return {"ok": true, "action": action, "material": m, "progress": total / tough, "removed": 0}
@@ -63,6 +66,7 @@ static func hit_cell(a: GameAuthority, pid: int, tool_id: String, mc: Vector3i, 
 		return {"ok": true, "action": action, "material": m, "progress": 1.0, "removed": 1, "completed": true}
 	var into: int = VoxelDefs.breaks_to(m)
 	a.world.set_micro(mc.x, mc.y, mc.z, into)
+	Mining.forget(a, mc)
 	var root := Gathering.dig_root(a, pid, mc, m)
 	var quarried := Salvage.quarry(a, pid, mc, m) if action == "break" else ""
 	a.work.erase(GameAuthority.work_key("cut", GameAuthority.block_of(mc)))
@@ -77,6 +81,7 @@ static func remove_cell(a: GameAuthority, mc: Vector3i) -> void:
 	a.work.erase(GameAuthority.work_key("cut", GameAuthority.block_of(mc)))
 	a.disturb(mc)
 	Settling.items(a, GameAuthority.micro_center(mc))
+	Mining.after_open(a, mc)   # a roof too wide for its rock caves in (Block, question 600)
 
 
 ## Full-block cut with a spade. Progress is stored on the block, so stopping
