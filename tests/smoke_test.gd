@@ -259,6 +259,7 @@ func _steps() -> Array:
 		["smoke_m5_weir", func() -> void: load("res://tests/smoke_m5_weir.gd").run(self)],
 		["smoke_m5_pigments", func() -> void: load("res://tests/smoke_m5_pigments.gd").run(self, _find_flat_site(350, 300))],
 		["smoke_m5_farming", func() -> void: load("res://tests/smoke_m5_farming.gd").run(self, _find_flat_site(230, 330))],
+		["smoke_winter_grain", func() -> void: load("res://tests/smoke_winter_grain.gd").run(self, _find_flat_site(390, 270))],
 		["test_rooms", func() -> void: _test_rooms(_find_flat_site(200, 300))],
 		["test_beams", func() -> void: _test_beams(_find_flat_site(260, 330))],
 		["test_answered_trails", func() -> void: _test_answered_trails(_find_flat_site(420, 300))],
