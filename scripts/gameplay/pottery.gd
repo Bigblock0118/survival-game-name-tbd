@@ -23,6 +23,11 @@ extends RefCounted
 ## (Q241), the fuel sets the firing heat (Q242: species and dryness; charcoal
 ## hottest, Q287), fired pots never break (Q243), and more pottery (Q244:
 ## lamps, tube hives, lids, water jars, spindle whorls, loom weights).
+##
+## Fireclay and the crucible (Block, question 282 and 244): fireclay is clay
+## kneaded with grog at a fixed 2 to 1 (a steps recipe). Coil-built pieces
+## made of it are tempered already (`PRE_TEMPERED`), and slump back into
+## fireclay, not clay (`body_of`). The fired crucible waits for M9 smelting.
 
 
 static func cfg() -> Dictionary:
@@ -47,6 +52,13 @@ static func dryness(st: Dictionary) -> float:
 ## crushed shell, sand, chopped grass). It is kept in the workpiece's "taken"
 ## so abandoning the pot gives it back.
 static func knead_temper(a: GameAuthority, pid: int, e: Dictionary) -> void:
+	var flag := str(PRE_TEMPERED.get(str(Crafting.recipe_of(e).get("input", "")), ""))
+	if flag != "":
+		var fl0: Array = e.get("flags", [])
+		fl0.append(flag)
+		e["flags"] = fl0
+		a.feedback.emit(pid, "The grog is already kneaded through the fireclay: it needs no other temper.")
+		return
 	var inv := a.inventory(pid)
 	for t in cfg().get("tempers", []):
 		var item := str(t["item"])
@@ -64,6 +76,11 @@ static func knead_temper(a: GameAuthority, pid: int, e: Dictionary) -> void:
 		a.feedback.emit(pid, "You knead %s into the clay as temper, so it stands the heat of the firing better." % temper_name(str(t["flag"])))
 		return
 	a.feedback.emit(pid, "You have no temper (grog, a mussel shell, sand or cut grass): untempered clay often cracks in the firing.")
+
+
+## Bodies that carry their own temper: a piece coiled from one gets the flag
+## at once, and nothing more is kneaded in.
+const PRE_TEMPERED := {"fireclay": "temper_grog"}
 
 
 ## The rim is smoothed in: a hammerstone carried burnishes the surface.
@@ -175,16 +192,18 @@ static func slump_carried(a: GameAuthority, pid: int) -> bool:
 	if not a.players[pid].has("pos") or PlayerSurvival.water_depth(a, pid) < float(cfg().get("carried_soak_m", 1.0)):
 		return false
 	var inv := a.inventory(pid)
-	var clay := 0
+	var back := {}   # body item -> count
 	for pair in Inventory.stacks(inv):
 		var st: Dictionary = pair[1]
 		if not is_greenware(str(st.get("item", ""))):
 			continue
-		clay += maxi(1, roundi(clay_of(str(st["item"])) * float(cfg().get("slump_clay", 1.0)) * int(st.get("count", 1))))
+		var body := body_of(str(st["item"]))
+		back[body] = int(back.get(body, 0)) + maxi(1, roundi(clay_of(str(st["item"])) * float(cfg().get("slump_clay", 1.0)) * int(st.get("count", 1))))
 		Inventory.remove(inv, str(pair[0]), int(st.get("count", 1)))
-	if clay == 0:
+	if back.is_empty():
 		return false
-	Panning.give_or_drop(a, pid, "clay", clay, a.players[pid]["pos"])
+	for body in back:
+		Panning.give_or_drop(a, pid, str(body), int(back[body]), a.players[pid]["pos"])
 	a.feedback.emit(pid, "The water soaks through: the unfired clay you carried slumps back into lumps of clay.")
 	return true
 
@@ -216,13 +235,27 @@ static func dry_item(a: GameAuthority, e: Dictionary, hours: float) -> bool:
 
 # --- rain and water (Q241) --------------------------------------------------------
 
-## Raw clay a greenware item was made of (its coil recipe's clay).
+## Lumps of clay (or fireclay) a greenware item was made of (its coil recipe).
 static func clay_of(item_id: String) -> int:
+	var r := _coil_recipe(item_id)
+	if r.is_empty():
+		return 1
+	return 1 + int((r.get("extras", {}) as Dictionary).get(str(r["input"]), 0))
+
+
+## What a greenware item slumps back into: its coil recipe's input, raw clay
+## or fireclay.
+static func body_of(item_id: String) -> String:
+	var r := _coil_recipe(item_id)
+	return "clay" if r.is_empty() else str(r["input"])
+
+
+static func _coil_recipe(item_id: String) -> Dictionary:
 	for rid in GameData.recipes():
 		var r: Dictionary = GameData.recipe(rid)
-		if str(r.get("output", "")) == item_id and str(r.get("input", "")) == "clay":
-			return 1 + int((r.get("extras", {}) as Dictionary).get("clay", 0))
-	return 1
+		if str(r.get("output", "")) == item_id and str(r.get("kind", "")) == "coil":
+			return r
+	return {}
 
 
 ## Greenware on the ground that lies in water, or has soaked up slump_rain_h
@@ -237,7 +270,7 @@ static func slumps(a: GameAuthority, id: int, e: Dictionary) -> bool:
 		return false
 	var n := maxi(1, roundi(clay_of(str(e["item"])) * float(cfg().get("slump_clay", 1.0)) * int(e.get("count", 1))))
 	a.entities.remove(id)
-	a._spawn_item(Quality.make_stack("clay", n), p)
+	a._spawn_item(Quality.make_stack(body_of(str(e["item"])), n), p)
 	return true
 
 

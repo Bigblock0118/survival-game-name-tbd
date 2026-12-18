@@ -107,7 +107,7 @@ static func swing(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 static func spoil(a: GameAuthority, e: Dictionary, hours: float) -> bool:
 	var before := float(e["spoil"])
 	var st := {"item": carcass_cfg(e["kind"])["spoils_as"], "count": 1, "spoil": before}
-	Spoilage.advance(st, hours, Spoilage.temp_mult(Survival.air_c(a.clock.hours)))
+	Spoilage.advance(st, hours, Spoilage.temp_mult(Survival.air_c(a.clock.hours, Climate.latitude_at(a.world, e["pos"]))))
 	e["spoil"] = float(st.get("spoil", 2.0)) if st["item"] != Spoilage.cfg()["rotten_item"] else 2.0
 	return int(before) != int(e["spoil"])
 

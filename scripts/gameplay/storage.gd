@@ -201,6 +201,9 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		ent["yaw"] = atan2(pp.x - pos.x, pp.z - pos.z)
 	var id := a.entities.add(ent, true)
 	if cdef(st["item"]).has("rack"):
+		if rack_of(a.entities.get_entity(id)) == "loom":
+			a.feedback.emit(pid, "You set the loom up. Right-click spun thread onto it to warp it and weave cloth.")
+			return {"ok": true, "action": "set_down_storage", "id": id, "position": pos}
 		a.feedback.emit(pid, "You set the %s up. Right-click %s onto it to hang them there; E opens it." % [
 			ItemDefs.item_name(st["item"]).to_lower(), "clothing" if rack_of(a.entities.get_entity(id)) == "clothes" else "tools, weapons or arrows"])
 		return {"ok": true, "action": "set_down_storage", "id": id, "position": pos}
@@ -385,15 +388,16 @@ static func step(a: GameAuthority, e: Dictionary, hours: float, now_h: float) ->
 			changed = true
 	var cool := float(pit_cfg().get("pit_cool_c", 0.0)) if is_pit(e) else 0.0
 	var cellar := Cellars.share_at(a.world, Cellars.block_of(e["pos"])) if a.world != null else 0.0
+	var lat := Climate.latitude_at(a.world, e["pos"])   # the air and ground where it stands
 	var slices := maxi(1, ceili(hours / Spoilage.STEP_H))
 	var dt := hours / slices
 	var before := Spoilage._tags(stacks)
 	var mult := spoil_mult(e)
 	for i in slices:
 		var t := now_h - hours + (i + 0.5) * dt
-		var air := Survival.air_c(t)
+		var air := Survival.air_c(t, lat)
 		if cellar > 0.0:   # a cellar holds food near the deep ground's temperature (Cellars)
-			air = lerpf(air, Cellars.earth_c(t), cellar)
+			air = lerpf(air, Cellars.earth_c(t, lat), cellar)
 		var m := Spoilage.temp_mult(air - cool) * mult
 		for st in stacks:
 			if Spoilage.advance(st, dt, m):

@@ -35,13 +35,16 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Hollowing`
 - `HotStones`
 - `Hunting`
+- `Interactions`
 - `LeafLitter`
 - `Lightning`
 - `Lights`
 - `Liquids`
+- `Looms`
 - `Maps`
 - `Mortars`
 - `Panning`
+- `PlaceUses`
 - `PlantSpread`
 - `PlayerSurvival`
 - `Pottery`
@@ -56,7 +59,9 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Smokehouses`
 - `Smoking`
 - `Smudge`
+- `Souring`
 - `Sparks`
+- `Spinning`
 - `Spoilage`
 - `Storage` (which took over `FoodStores`)
 - `Surroundings`

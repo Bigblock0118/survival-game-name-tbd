@@ -20,6 +20,16 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 - **Suggested additions (Vintage Story and TerraFirmaCraft comparison, added as a suggestion at Block's request, 2026-12-18; not decided; question 332):**
   - **Spinning and weaving cloth:** a drop spindle (thread from nettle, flax or lime bast) and a warp-weighted loom with clay weights, after pottery.
     It opens the deferred cloth clothing and layers, and could come in the Stone Age (question 244 lists spindle whorls and loom weights).
+    - **Built (first draft, branch `claude/project-thread-ojkr31`; Block answered question 332 "soon", 2026-12-18, and chose how it plays in questions 570-573):** the clay whorl and loom weight recipes are back (question 447).
+      A **drop spindle** (a carved stick with a fired whorl pushed on) spins carried fibre into **thread** while you hold right click, a turn at a time (8 turns at quality 50, fewer with a better spindle), and you can walk while you spin; it needs the off-hand free (`Spinning`, the `spin` block on fibre items, the Spinning skill).
+      Fibres: retted nettle stalks (2 a thread; fresh ones are refused until retted), withies (2, for their willow bast) and raw wool (1).
+      Thread quality comes from the new `yarn` role (tensile, flexibility, workability) and the new `wool` material.
+      The **warp-weighted loom** (3 poles, 4 cordage, 8 loom weights) is placed storage (rack `loom`, keeps spare thread) standing facing you; thread right-clicked onto it is laid as a weave on the loom (`Looms`, surface `loom`, the only surface for the `cloth` recipe: 8 thread, 6 rows of plain tabby, 4 mistakes allowed), and E on the loom opens the weave.
+      The cloth grows on the loom as it is woven (`RackModels.loom`, the loom entity's `web`).
+      **Cloth** keeps its fibre and is sewn with thread and a needle or awl into a **cloth tunic** (2 cloth, 4 thread), **cloth leggings** (1, 3), a **cloth cloak** (2, 3, pinned; sheds a little rain) and a **cloth blanket** (bedding, 2 cloth, 2 thread), and bags (Block, question 573): a **cloth pouch** for a belt loop (1 cloth, 2 thread; 3 slots) and a **cloth sack** worn on the back (2 cloth, 3 thread, 2 cordage; 8 slots, set down as storage), both hung on the clothes rack.
+      Their warmth follows the fibre (`by_material` in the item's `clothing`, `Clothing.numbers`): wool warmest and keeping most warmth wet, willow bast coolest; cloth can't be treated with fat.
+      Voxel icons (`icons_cloth_voxel.py`), player-model garments in three fibre colours, a held spindle model and a spin motion.
+    - **Next:** flax as a fibre (wild flax, retted, finer thread; later, Block, question 572); a spin progress bar on the HUD; picking up a loom with cloth on it should give the weave back.
   - **Soaking vessels:** one process (a lined pit or storage jar, a liquid and game time) for oak-bark tanning, brining and lime.
     Barrels come with metal tools (both games soak, brine and tan in barrels).
   - **Arsenical copper:** copper smelted from mixed ores comes out harder, a step between copper and tin bronze.

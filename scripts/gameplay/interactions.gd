@@ -1,0 +1,89 @@
+class_name Interactions
+## What E on an entity or a block does (GameAuthority.request_interact
+## forwards here; Q531, code health review, decided by Block 2026-12-18).
+## Entities go by type first, then by what they carry (sap taps, bee
+## trees, fungus, grubs); blocks open doors, read tilled soil, pull tall
+## grass or gather leaf litter, else describe the block.
+
+
+static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
+	match target.get("kind", ""):
+		"entity":
+			var e := a.entities.get_entity(int(target["id"]))
+			if e.is_empty():
+				return a._fail(pid, "")
+			if not a._in_reach(pid, a._closest_on(pid, EntityManager.aabb_of(e))):
+				return a._fail(pid, "Too far away.")
+			match e["type"]:
+				"item":
+					return a._pickup(pid, int(target["id"]), e)
+				"plant":
+					return Gathering.gather_plant(a, pid, int(target["id"]), e)
+				"workpiece":
+					return {"ok": true, "action": "workpiece", "id": int(target["id"])}
+				"fire":
+					return Fires.interact(a, pid, int(target["id"]), e)
+				"woodpile":
+					var clamp := Charcoal.interact(a, pid, int(target["id"]), e)
+					if not clamp.is_empty():
+						return clamp
+					return Woodpiles.interact(a, pid, int(target["id"]), e)
+				"vessel":
+					return HotStones.interact(a, pid, int(target["id"]), e)
+				"rack":
+					return DryingRacks.interact(a, pid, int(target["id"]), e)
+				"storage":
+					var web := Looms.interact(a, int(target["id"]))
+					if not web.is_empty():
+						return web   # the cloth on a loom
+					return Storage.open(a, pid, int(target["id"]), e)
+				"mortar":
+					return Mortars.interact(a, pid, int(target["id"]), e)
+				Compost.TYPE:
+					return Compost.interact(a, pid, int(target["id"]), e)
+				"trap":
+					return Traps.interact(a, pid, int(target["id"]), e)
+				"animal":
+					return Husbandry.interact(a, pid, int(target["id"]), e)
+				"beehive":
+					return Bees.interact(a, pid, int(target["id"]), e)
+				Lights.PLACED:
+					return Lights.take(a, pid, int(target["id"]), e)
+			var tapped := SapTaps.interact(a, pid, int(target["id"]), e)
+			if not tapped.is_empty():
+				return tapped
+			if Bees.has_hive(e):
+				return Bees.gather(a, pid, int(target["id"]), e)
+			if Embers.fungus_left(e) > 0:
+				return Embers.gather(a, pid, int(target["id"]), e)
+			if WildFoods.grubs_left(e) > 0:
+				return WildFoods.gather_grubs(a, pid, int(target["id"]), e)
+			a.feedback.emit(pid, (TreeLogic.describe(e) + "  " + SapTaps.describe(a, e)).strip_edges())
+			return {"ok": true, "action": "inspect"}
+		"voxel":
+			var mc: Vector3i = target["micro"]
+			var b := a.block_of(mc)
+			if Doors.is_openable(a.world.get_block(b.x, b.y, b.z)):
+				return Doors.toggle(a, pid, b)
+			if Farming.is_tilled(a.world.get_block(b.x, b.y, b.z)):
+				a.feedback.emit(pid, "Tilled soil. %s" % Farming.reading(a, b))
+				return {"ok": true, "action": "inspect"}
+			var grass := TallGrass.at_block(a, b)
+			var litter := LeafLitter.under_trees(a, b) and a._in_reach(pid, a.micro_center(mc))
+			if grass >= 0.0 and a._in_reach(pid, a.micro_center(mc)) and (TallGrass.yield_at(grass) > 0 or not litter):
+				return TallGrass.gather(a, pid, b)
+			if litter:
+				return LeafLitter.gather(a, pid, b)
+			var m := a.world.get_micro(mc.x, mc.y, mc.z)
+			var left := 0
+			for v in a.world.get_cells(b.x, b.y, b.z):
+				if VoxelDefs.solid(v):
+					left += 1
+			var extra := ""
+			if a.work.has(a.work_key("cell", mc)):
+				extra += "  Cell %.0f%% worked." % (100.0 * float(a.work[a.work_key("cell", mc)]) / VoxelDefs.toughness(m))
+			if a.work.has(a.work_key("cut", b)):
+				extra += "  Spade cut in progress."
+			a.feedback.emit(pid, "%s. Block has %d/8 cells.%s" % [VoxelDefs.material_name(m), left, extra])
+			return {"ok": true, "action": "inspect"}
+	return a._fail(pid, "")

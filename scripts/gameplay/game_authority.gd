@@ -499,6 +499,7 @@ func _cure_pass(spread: bool) -> void:
 	Embers.burn_out_carried(self)
 	Lights.burn_out(self)
 	Sealing.leak_carried(self, clock.hours - cured_until)
+	Souring.step_all(self, clock.hours - cured_until)
 	Husbandry.step_carried(self)
 	SapTaps.ferment_all(self)
 	Weirs.step(self)
@@ -611,83 +612,7 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 # --------------------------------------------------------------------------
 
 func request_interact(pid: int, target: Dictionary) -> Dictionary:
-	match target.get("kind", ""):
-		"entity":
-			var e := entities.get_entity(int(target["id"]))
-			if e.is_empty():
-				return _fail(pid, "")
-			if not _in_reach(pid, _closest_on(pid, EntityManager.aabb_of(e))):
-				return _fail(pid, "Too far away.")
-			match e["type"]:
-				"item":
-					return _pickup(pid, int(target["id"]), e)
-				"plant":
-					return Gathering.gather_plant(self, pid, int(target["id"]), e)
-				"workpiece":
-					return {"ok": true, "action": "workpiece", "id": int(target["id"])}
-				"fire":
-					return Fires.interact(self, pid, int(target["id"]), e)
-				"woodpile":
-					var clamp := Charcoal.interact(self, pid, int(target["id"]), e)
-					if not clamp.is_empty():
-						return clamp
-					return Woodpiles.interact(self, pid, int(target["id"]), e)
-				"vessel":
-					return HotStones.interact(self, pid, int(target["id"]), e)
-				"rack":
-					return DryingRacks.interact(self, pid, int(target["id"]), e)
-				"storage":
-					return Storage.open(self, pid, int(target["id"]), e)
-				"mortar":
-					return Mortars.interact(self, pid, int(target["id"]), e)
-				Compost.TYPE:
-					return Compost.interact(self, pid, int(target["id"]), e)
-				"trap":
-					return Traps.interact(self, pid, int(target["id"]), e)
-				"animal":
-					return Husbandry.interact(self, pid, int(target["id"]), e)
-				"beehive":
-					return Bees.interact(self, pid, int(target["id"]), e)
-				Lights.PLACED:
-					return Lights.take(self, pid, int(target["id"]), e)
-			var tapped := SapTaps.interact(self, pid, int(target["id"]), e)
-			if not tapped.is_empty():
-				return tapped
-			if Bees.has_hive(e):
-				return Bees.gather(self, pid, int(target["id"]), e)
-			if Embers.fungus_left(e) > 0:
-				return Embers.gather(self, pid, int(target["id"]), e)
-			if WildFoods.grubs_left(e) > 0:
-				return WildFoods.gather_grubs(self, pid, int(target["id"]), e)
-			feedback.emit(pid, (TreeLogic.describe(e) + "  " + SapTaps.describe(self, e)).strip_edges())
-			return {"ok": true, "action": "inspect"}
-		"voxel":
-			var mc: Vector3i = target["micro"]
-			var b := block_of(mc)
-			if Doors.is_openable(world.get_block(b.x, b.y, b.z)):
-				return Doors.toggle(self, pid, b)
-			if Farming.is_tilled(world.get_block(b.x, b.y, b.z)):
-				feedback.emit(pid, "Tilled soil. %s" % Farming.reading(self, b))
-				return {"ok": true, "action": "inspect"}
-			var grass := TallGrass.at_block(self, b)
-			var litter := LeafLitter.under_trees(self, b) and _in_reach(pid, micro_center(mc))
-			if grass >= 0.0 and _in_reach(pid, micro_center(mc)) and (TallGrass.yield_at(grass) > 0 or not litter):
-				return TallGrass.gather(self, pid, b)
-			if litter:
-				return LeafLitter.gather(self, pid, b)
-			var m := world.get_micro(mc.x, mc.y, mc.z)
-			var left := 0
-			for v in world.get_cells(b.x, b.y, b.z):
-				if VoxelDefs.solid(v):
-					left += 1
-			var extra := ""
-			if work.has(work_key("cell", mc)):
-				extra += "  Cell %.0f%% worked." % (100.0 * float(work[work_key("cell", mc)]) / VoxelDefs.toughness(m))
-			if work.has(work_key("cut", b)):
-				extra += "  Spade cut in progress."
-			feedback.emit(pid, "%s. Block has %d/8 cells.%s" % [VoxelDefs.material_name(m), left, extra])
-			return {"ok": true, "action": "inspect"}
-	return _fail(pid, "")
+	return Interactions.route(self, pid, target)
 
 
 ## Place one unit from inventory slot `addr` ("" = the selected hotbar slot)
@@ -698,134 +623,7 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 	var st = Inventory.get_slot(inventory(pid), addr)
 	if st == null:
 		return _fail(pid, "Nothing selected to place.")
-	var item: String = st["item"]
-	if item == "honeycomb" and Bees.wants_mead(self, pid, target):
-		return Bees.start_mead(self, pid, addr)
-	if Clothing.wants_treat(inventory(pid), item, target):
-		return Clothing.treat(self, pid, addr)
-	if Sealing.is_pitch(item) and Sealing.wants(self, pid, target):
-		return Sealing.seal(self, pid, addr, target)
-	if Roofs.wants(self, pid, item, target):
-		return Roofs.lay(self, pid, addr, item, target)
-	if Hollowing.wants(self, item, target):
-		return Hollowing.use(self, pid, addr, target)
-	if Haulers.wants_lash(self, pid, item, target):
-		return Haulers.lash(self, pid, addr, target)
-	if Smokehouses.wants_hang(self, item, target):
-		return Smokehouses.hang(self, pid, addr, target)
-	if FireSpread.wants_torch(self, st, target):
-		return FireSpread.torch(self, pid, addr, target)   # a lit torch sets it alight (Kyle, question 521)
-	if Lights.wants(self, item, target):
-		return Lights.use(self, pid, addr, target)
-	if Farming.wants(self, item, target):
-		return Farming.use(self, pid, addr, target)
-	if Paint.wants(self, item, target):
-		return Paint.apply(self, pid, addr, target)
-	if Paint.wants_tint(self, item, target):
-		return Paint.tint(self, pid, addr, target)
-	if Paint.wants_mix(self, pid, item, target):
-		return Paint.mix(self, pid, addr, target)
-	if Paint.wants_scrape(self, item, target):
-		return Paint.scrape(self, pid, target)
-	if Weirs.wants_mend(self, item, target):
-		return Weirs.mend(self, pid, addr, target)
-	if SapTaps.wants(self, item, target):
-		return SapTaps.use(self, pid, addr, target)
-	if Pottery.wants_burnish(self, item, target):
-		return Pottery.burnish(self, pid, int(target["id"]), entities.get_entity(int(target["id"])))
-	if Pottery.wants_close(self, pid, item, target):
-		return Pottery.close_jar(self, pid, addr, target)
-	if FoodLiquids.wants_lamp(self, st, target):
-		return FoodLiquids.fill_lamp(self, pid, int(target["id"]), entities.get_entity(int(target["id"])), addr)
-	if target.get("kind", "") == "entity":
-		var fe := entities.get_entity(int(target["id"]))
-		if Husbandry.wants_milk(self, item, target):
-			return Husbandry.milk(self, pid, int(target["id"]), fe, addr)
-		if fe.get("type", "") == Compost.TYPE:
-			return Compost.add(self, pid, int(target["id"]), fe, addr)
-		if fe.get("type", "") == "fire":
-			if FireSpread.wants_douse(fe, st):
-				return FireSpread.douse(self, pid, fe, addr)
-			if Embers.is_amadou(item):
-				return Embers.catch_ember(self, pid, int(target["id"]), fe, addr)
-			if Embers.is_ember(item):
-				return Embers.light(self, pid, int(target["id"]), fe, addr)
-			if SapTaps.wants_pour(fe, st):
-				return SapTaps.pour_into_pot(self, pid, int(target["id"]), fe, addr)
-			if FoodLiquids.wants_melt(self, pid, item, fe):
-				return FoodLiquids.melt(self, pid, int(target["id"]), fe, addr)
-			return Fires.add(self, pid, int(target["id"]), fe, addr)
-		if Embers.is_ember(item) and Bees.is_home(fe):
-			return Bees.smoke(self, pid, int(target["id"]), fe)
-		if fe.get("type", "") == "woodpile":
-			if Charcoal.wants(item, fe):
-				return Charcoal.use(self, pid, int(target["id"]), fe, addr)
-			return Woodpiles.add(self, pid, int(target["id"]), fe, addr)
-		if fe.get("type", "") == "vessel":
-			if WaterContainers.holds_water(item):
-				return Liquids.use_on_vessel(self, pid, int(target["id"]), fe, addr, bool(target.get("lay", false)))
-			return HotStones.add_food(self, pid, int(target["id"]), fe, addr)
-		if fe.get("type", "") == "rack":
-			return DryingRacks.add(self, pid, int(target["id"]), fe, addr)
-		if fe.get("type", "") == "storage":
-			return Storage.put(self, pid, int(target["id"]), fe, addr)
-		if fe.get("type", "") == "mortar":
-			return Mortars.add(self, pid, int(target["id"]), fe, addr)
-		if fe.get("type", "") == "trap" and Traps.is_lure(item):
-			return Traps.lure(self, pid, int(target["id"]), fe, addr)
-		if fe.get("type", "") == "beehive" and item == "beeswax":
-			return Bees.bait(self, pid, int(target["id"]), fe, addr)
-		if Husbandry.wants_feed(self, item, target):
-			return Husbandry.feed(self, pid, int(target["id"]), fe, addr)
-	if Husbandry.is_live_item(item):
-		return Husbandry.let_out(self, pid, addr, target)
-	if Traps.is_trap_item(item):
-		return Traps.set_trap(self, pid, addr, target)
-	if Storage.wants_pit(self, pid, item, target):
-		return Storage.line_pit(self, pid, addr, target)
-	if Mortars.is_mortar_item(item):
-		return Mortars.set_down(self, pid, addr, target)
-	if Compost.is_bin_item(item):
-		return Compost.set_down(self, pid, addr, target)
-	if Bees.is_hive_item(item):
-		return Bees.set_down(self, pid, addr, target)
-	if Embers.is_ember(item):
-		return Embers.not_here(self, pid, addr)
-	if DryingRacks.is_rack_item(item):
-		return DryingRacks.set_up(self, pid, addr, target)
-	if Storage.is_placeable(item):
-		return Storage.set_down(self, pid, addr, target)
-	if HotStones.is_pit_liner(item):
-		return HotStones.set_down(self, pid, addr, target)
-	if Panning.wants(item, target):
-		return Panning.use(self, pid, addr, target)
-	if WaterContainers.holds_water(item):
-		if bool(target.get("lay", false)) and target.get("kind", "") != "water":
-			return Liquids.pour_out(self, pid, addr)   # Shift+right-click: pour it out
-		if target.get("kind", "") == "water":
-			if HotStones.is_vessel_item(item) and WaterContainers.water_l(st) >= WaterContainers.capacity(item) - 0.001:
-				return HotStones.set_in_stream(self, pid, addr, target)
-			return WaterContainers.fill(self, pid, addr, target)
-		if HotStones.is_vessel_item(item) and target.get("kind", "") == "voxel":
-			return HotStones.set_down(self, pid, addr, target)
-		return WaterContainers.drink(self, pid, addr)
-	if Woodpiles.starts_pile(item):
-		return Woodpiles.lay_new(self, pid, addr, target)
-	if Fires.is_tinder(item):
-		return Fires.lay_new(self, pid, addr, target)
-	if Survival.is_food(item) or (Remedies.is_remedy(item) and Remedies.wants(vitals(pid), item)):
-		return request_eat(pid, addr)
-	if Workpieces.wants(item, target):
-		return Workpieces.place(self, pid, addr, target)
-	if Shapes.is_shape_item(item):
-		return Shapes.place(self, pid, addr, item, target)
-	if target.get("kind", "") != "voxel":
-		return _fail(pid, "Aim at the ground or a block face.")
-	if ItemDefs.places_block(item) >= 0:
-		return Digging.place_block(self, pid, addr, item, target)
-	if ItemDefs.places_cell(item) >= 0:
-		return Digging.place_cell(self, pid, addr, item, target)
-	return _fail(pid, "%s can't be placed." % ItemDefs.item_name(item))
+	return PlaceUses.route(self, pid, addr, st, target)
 
 
 ## Drop `count` units (-1 = all) from a slot onto the ground at `at`.
@@ -911,6 +709,13 @@ func request_map_stroke(pid: int) -> Dictionary:
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
 	return Maps.stroke(self, pid)
+
+
+## Hold right click with a drop spindle: one turn of spinning thread (Spinning).
+func request_spin(pid: int) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return Spinning.stroke(self, pid)
 
 
 ## One stroke of touching up the worn map in hand (hold Shift+R; Maps).

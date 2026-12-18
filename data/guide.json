@@ -125,6 +125,17 @@
 					]
 				},
 				{
+					"id": "spinning",
+					"title": "Spinning and weaving cloth",
+					"text": [
+						"Cloth starts as fibre twisted into thread. Shape clay into {recipe:unfired_whorl} and {recipe:unfired_loom_weight}, pit-fire them (see {entry:pottery|pottery}), and push a fired {item:spindle_whorl} onto a carved stick: {recipe:drop_spindle}.",
+						"[b]Spinning.[/b] Hold the {item:drop_spindle} in your hand with fibre carried and hold right click: each turn of the spindle draws the fibre out and twists it, and after a few turns you have a {item:thread}. You can walk while you spin, but it takes both hands, so keep the off-hand free. Better spindles spin faster; the Spinning skill makes better thread.",
+						"[b]Fibres.[/b] {item:nettle_stalks} spin once retted: leave them lying on the ground for a day first. {item:withies} give their inner bark (willow bast), coarse but strong. {item:raw_wool} from a kept sheep spins straight away and makes the warmest thread, which also keeps its warmth when wet.",
+						"[b]The loom.[/b] Lash {recipe:warp_loom} from poles and cordage with eight fired {item:loom_weight|loom weights} and set it down: it stands facing you. Right-click thread onto it to hang the warp, then press E on it and weave the cloth like any other weave (see {entry:weaving|weaving}), with eight thread for a length of {item:cloth}. Thread can only be woven on a loom. Spare thread can be kept on the loom.",
+						"[b]Sewing.[/b] Cut and sew cloth with thread and a {item:bone_needle} or {item:bone_awl}: {recipe:cloth_tunic}, {recipe:cloth_leggings}, {recipe:cloth_cloak} and {recipe:cloth_blanket}, and bags: a {recipe:cloth_pouch} for a belt loop and a {recipe:cloth_sack} worn on the back. Clothes are as warm as their fibre: wool is warmest and sheds a little rain, willow bast is the coolest. Cloth can't be treated with fat like fur."
+					]
+				},
+				{
 					"id": "pottery",
 					"title": "Pottery and pit firing",
 					"text": [
@@ -138,7 +149,19 @@
 						"[b]The heat.[/b] The fuel sets how hot the pit gets. Any well-seasoned wood, spruce and pine included, gets the pit hot enough to fire pots hard; green, damp or rotten wood burns far cooler. Fired too cool, pots come out soft: they thud when tapped, are weaker and seep more. {item:charcoal} burns hottest of all and fires them hard. Fired pots never break.",
 						"[b]What can go wrong.[/b] The chance a piece cracks falls with good temper, a dry pot, smoothed seams, grass packing and a well-made pot. A cracked piece comes out as {item:potsherd|potsherds}: grind them in a {item:mortar_stone|mortar} into grog, the best temper of all.",
 						"[b]Fired pottery.[/b] A {item:clay_pot} boils food straight over the flames as well as on embers and never burns; boiled dry, only the food is lost. Low-fired clay seeps slowly unless burnished or sealed with pitch. A {item:clay_bowl} serves as a bowl, and a {item:storage_jar} set down is lidded storage that keeps food cool and raiders out.",
-						"[b]More pottery.[/b] {recipe:unfired_lamp}: a {item:clay_lamp} burns fat like the stone lamp and holds a little more. {recipe:unfired_lid}: a {item:pot_lid} set on a pot on the fire brings it to the boil sooner and boils away less water. {recipe:unfired_water_jar}: a {item:water_jar} carries water or ferments mead. {recipe:unfired_tube_hive}: a {item:clay_tube_hive} laid on the ground is a cool, dry home for bees. A {item:pot_lid|pot lid} also closes a {item:water_jar} or a set-down {item:storage_jar}, sealing it like pitch: right-click the jar with the lid, or hold the lid with the water jar carried. Spindle whorls and loom weights wait for spinning and weaving."
+						"[b]More pottery.[/b] {recipe:unfired_lamp}: a {item:clay_lamp} burns fat like the stone lamp and holds a little more. {recipe:unfired_lid}: a {item:pot_lid} set on a pot on the fire brings it to the boil sooner and boils away less water. {recipe:unfired_water_jar}: a {item:water_jar} carries water or ferments mead. {recipe:unfired_tube_hive}: a {item:clay_tube_hive} laid on the ground is a cool, dry home for bees. A {item:pot_lid|pot lid} also closes a {item:water_jar} or a set-down {item:storage_jar}, sealing it like pitch and closing its mouth, so mead or birch wine in it never sours: right-click the jar with the lid, or hold the lid with the water jar carried. {recipe:unfired_whorl} and {recipe:unfired_loom_weight} are for {entry:spinning|spinning and weaving cloth}."
+					]
+				},
+				{
+					"id": "fireclay",
+					"title": "Fireclay and the crucible",
+					"text": [
+						"Ordinary clay softens and cracks in the heat it takes to melt copper. [b]Fireclay[/b] is clay opened with {item:grog}, crushed fired clay, so it stands that heat: always 2 lumps of clay to 1 grog.",
+						"{img:fireclay}",
+						"[b]1. Knead fireclay.[/b] Carry 2 {item:clay} and 1 {item:grog}, lay one clay with Shift+right-click on a surface and choose {recipe:fireclay}. Fold the grog in, then knead the second lump through it by hand. You get 2 lumps of {item:fireclay}. Grind {item:potsherd|potsherds} from cracked pots in a {item:mortar_stone|mortar} for the grog.",
+						"[b]2. Coil a crucible.[/b] Lay a lump of fireclay and choose {recipe:unfired_crucible}: a small cup with thick walls, a heavy floor and a lip to pour from, coiled like any pot (see {entry:pottery|pottery}). The grog is already in the fireclay, so no other temper is kneaded in and the crucible cracks less in the firing.",
+						"[b]3. Dry it and fire it.[/b] Like any greenware: keep it out of the rain, let it dry pale, then pit-fire it. Seasoned wood or {item:charcoal} fires it hard. Soaked before firing, it slumps back into fireclay.",
+						"A fired {item:crucible} waits for copper smelting: melting copper in it needs a furnace and bellows, which come later."
 					]
 				},
 				{
@@ -409,7 +432,7 @@
 						"The top-left panel shows the air temperature and the temperature you [b]need[/b] to stay comfortable. When the air you feel is colder than that, your {entry:temperature|body temperature} starts to fall.",
 						"{auto:comfort}",
 						"A new game starts at 08:00, when it is still only a few degrees. Keep moving and keep dry. Nights are the dangerous part until there is {entry:fire|fire} and {entry:shelter|shelter}.",
-						"The further north you go, the colder the winters, the deeper the snow and the harder the ice."
+						"The further north you go, the colder the winters, the deeper the snow and the harder the ice. Food keeps longer in the cool north and spoils faster in the warm south, and a {entry:cellars|cellar} dug far north stays colder. Summer days are longer up north and winter days shorter, so food set out to dry gets more sun in summer and less in winter."
 					]
 				},
 				{
@@ -621,7 +644,7 @@
 						"[b]Wild bees[/b] live in some hollow oaks. Light {item:amadou} at a fire so it smoulders, then right-click it onto the tree to smoke the bees calm, and press E for a {item:honeycomb}. Unsmoked bees sting. Taking the last comb drives the colony out.",
 						"Eating a comb leaves its {item:beeswax}, and each comb comes with {item:propolis}, which helps you heal or seals a container like pitch.",
 						"[b]Kept hives.[/b] Make a {recipe:log_hive} or {recipe:bark_hive} and set it down within reach of a wild bee tree. A swarm moves in after some game days, sooner if you rub beeswax inside. Combs build over the days, faster with flowering plants nearby.",
-						"[b]Honey[/b] preserves cooked meat and fish ({recipe:honeyed_meat}, {recipe:honeyed_fish}) and sweetens flatbread. A comb put into a full watertight container ferments into mead over a few game days."
+						"[b]Honey[/b] preserves cooked meat and fish ({recipe:honeyed_meat}, {recipe:honeyed_fish}) and sweetens flatbread. A comb put into a full watertight container ferments into mead over a few game days. Once it is mead, keep it closed: mead left in an open-mouthed container sours into vinegar after some days in the air, even if its seams are pitched. Press a {item:pot_lid|lid} onto a {item:water_jar}, or carry it in a {item:waterskin} or {item:bladder_flask} tied shut, and it keeps."
 					]
 				},
 				{
@@ -651,7 +674,7 @@
 						"Sap drips in slowly, a few litres a day, until the bore heals over after about two weeks. Press E on the tree to take the container down, and E again to pull the spout out to use on another tree. Felling a tapped birch spills what hangs on it.",
 						"Birch sap is a faintly sweet drink. Boiled down it becomes {item:birch_syrup}: about a hundredth of the sap is left, so it takes a lot. Set a pot of sap on a fire (see {entry:boiling|boiling}) and keep pouring more sap in as it boils away; once only syrup is left, press E on the fire to take it out. A tub of sap can be boiled down with hot stones too, though it takes very many.",
 						"[b]When it runs.[/b] Sap rises only around the spring thaw, for about four weeks from the end of winter into early spring, and runs weakly on cold nights. Out of season a tapped birch gives nothing.",
-						"[b]Birch wine.[/b] Sap left a few days in a container that doesn't leak ferments into a mild, fizzy birch wine. It no longer boils down into syrup.",
+						"[b]Birch wine.[/b] Sap left a few days in a container that doesn't leak ferments into a mild, fizzy birch wine. It no longer boils down into syrup. Birch wine sours into vinegar even sooner than mead in an open container; a lidded jar or a tied skin keeps it.",
 						"[b]Scars.[/b] A spout pulled out leaves a healed scar on the trunk; the tree is unharmed, and the next bore goes in further round. {item:birch_syrup} also sweetens flatbread in place of honey ({recipe:honey_flatbread_acorn})."
 					]
 				},
@@ -910,14 +933,14 @@
 		"clay_tube_hive": "Pit-fire an {item:unfired_tube_hive}: see {entry:pottery|pottery}.",
 		"pot_lid": "Pit-fire an {item:unfired_lid}: see {entry:pottery|pottery}.",
 		"water_jar": "Pit-fire an {item:unfired_water_jar}: see {entry:pottery|pottery}.",
-		"spindle_whorl": "Pit-fire an {item:unfired_whorl}: see {entry:pottery|pottery}. Its clay recipe is held until spinning comes in.",
-		"loom_weight": "Pit-fire an {item:unfired_loom_weight}: see {entry:pottery|pottery}. Its clay recipe is held until weaving cloth comes in.",
-		"unfired_whorl": "Not made yet: held until spinning comes in (it is shaped from clay and pit-fired).",
-		"unfired_loom_weight": "Not made yet: held until weaving cloth comes in (it is shaped from clay and pit-fired).",
+		"spindle_whorl": "Pit-fire an {item:unfired_whorl}: see {entry:pottery|pottery}. It weights a {item:drop_spindle}.",
+		"loom_weight": "Pit-fire an {item:unfired_loom_weight}: see {entry:pottery|pottery}. Eight hang the warp of a {item:warp_loom}.",
+		"thread": "Spun from fibre on a {item:drop_spindle}: see {entry:spinning|spinning and weaving cloth}.",
 		"malachite_powder": "Pound {item:malachite_grains} or {item:copper_ore} in a {item:mortar_stone} with a hammerstone.",
 		"shale_slab": "Break shale rock in place: it often splits off a flat slab along its beds. Lay slabs as paving; a fire laid on paving is a hearth that keeps its embers longer.",
 		"potsherd": "A pot that cracks in the firing comes out as potsherds: see {entry:pottery|pottery}.",
-		"grog": "Grind {item:potsherd|potsherds} in a {item:mortar_stone|mortar}. The best temper for pottery.",
+		"grog": "Grind {item:potsherd|potsherds} in a {item:mortar_stone|mortar}. The best temper for pottery, and the grog in {recipe:fireclay} (2 clay to 1 grog).",
+		"crucible": "Pit-fire an {item:unfired_crucible}: see {entry:fireclay|fireclay and the crucible}.",
 		"birch_syrup": "Boil birch sap down in a pot or tub: see {entry:birch_sap|birch sap and syrup}.",
 		"propolis": "Bees seal their hive with this resin. Each honeycomb you take comes with a lump. Chew it (eat it) to help your health recover, or work it into seams like pitch to seal a container.",
 		"crayfish_cooked": "Cook {item:crayfish_raw} on a {entry:fire|fire}.",
