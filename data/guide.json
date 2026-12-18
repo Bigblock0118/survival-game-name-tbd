@@ -717,7 +717,19 @@
 						"Some sows, wolves, ducks and geese lead their young about. Press E on a young one to grab it, and get clear: its mother turns on you. A {recipe:box_trap} catches animals alive instead of killing them.",
 						"Build a pen first: {recipe:stake|stakes} pointed from poles, woven with withies into {recipe:pen_hurdle|pen hurdles}, driven in with a {item:wooden_mallet} carried. No land animal crosses a hurdle; walls and {item:drive_fence|drive fences} close a pen too. Right-click the live animal onto the ground inside it.",
 						"Right-click food onto a kept animal to feed it. It needs water too: build the pen beside a stream or pond, or set a filled tub inside. Unpenned it runs off; left hungry or thirsty it dies. Fed and kept, it grows up and breeds, and penned birds lay eggs.",
-						"A wolf pup fed again and again grows tame into a dog. A dog follows you and keeps {entry:raiders|raiders} away from your stores. Kept animals stay put however far you go."
+						"A wolf pup fed again and again grows tame into a dog. A dog follows you and keeps {entry:raiders|raiders} away from your stores. Kept animals stay put however far you go.",
+						"[b]Carrying them.[/b] A live animal you carry still gets hungry, and has nothing to drink, so it weakens. After a few hours it struggles free and runs off, and one left too long hungry dies in your hands. Get it to a pen quickly. Put down on the open ground it wriggles away at once, and one shut in a basket or box gets out too.",
+						"[b]Goats and sheep.[/b] Wild goats and wild sheep graze the hills in small herds. Their young follow close: grab a {item:kid} or a {item:lamb} with E. Kept, they eat cut grass and greens; goats browse leaf litter and acorns too. A goat or ewe that has had young in your pen is in milk: right-click an empty water container onto it to milk it. Sheep moult in spring and summer: press E on a kept sheep then to pluck its loose {item:raw_wool}.",
+						"[b]Manure.[/b] Kept animals drop {item:manure} in their pen, and the ground they stand on grows richer. Till a patch where a pen stood and the plot starts out well fed. See {entry:composting|compost and manure}."
+					]
+				},
+				{
+					"id": "composting",
+					"title": "Compost and manure",
+					"text": [
+						"A tilled plot's fertility runs down with every harvest. {item:wood_ash} brings it back a little for a while; {item:manure} and {item:compost} bring back more, and for much longer. Right-click either onto a tilled plot to work it in.",
+						"[b]The compost bin.[/b] Drive {item:stake|stakes} into a ring and weave {item:withies} round them: a {recipe:compost_bin}. Right-click it onto the ground, then right-click green waste onto it: cut grass, leaf litter, nettle tops, rotten food, hide scraps, manure or ash.",
+						"[b]Waiting.[/b] It rots down over about two weeks of game days, much slower in the cold. Press E on the bin to read how far along it is, and to dig out the compost once it's ready. An empty bin is picked back up with E."
 					]
 				}
 			]
@@ -913,7 +925,7 @@
 		"tongs": "Split a green {item:stick} partway with a sharp flake and bend the arms back: they grip a hot stone.",
 		"spruce_resin": "Scrape it off a standing spruce by holding the left mouse button with a sharp flake: about three lumps a tree, and a scraped tree weeps one more every two game days. Warm it with {item:wood_ash} beside a fire into {item:spruce_pitch}.",
 		"spruce_pitch": "Lay {item:spruce_resin} down as a workpiece beside a burning fire or embers and choose the pitch recipe: warm two lumps until they run, then stir in a scoop of {item:wood_ash} so it sets hard instead of brittle. Makes two. Hafting uses one as an optional glue step: a glued head gives a better tool.",
-		"wood_ash": "Scoop it out of a cold fire pit with a {item:wooden_spade} (hold the left mouse button on the pit). It tempers {item:spruce_pitch}, and will be fertilizer once farming arrives.",
+		"wood_ash": "Scoop it out of a cold fire pit with a {item:wooden_spade} (hold the left mouse button on the pit). It tempers {item:spruce_pitch}, and fertilizes a tilled plot.",
 		"firewood": "Split from {item:billet|raw timber}: drop it on the ground (Q) and hold the left mouse button on it with an axe. A hafted axe gives more firewood than a hand axe, which leaves more offcuts. Firewood keeps the timber's wood and dryness, and seasons twice as fast in a {entry:woodpile|woodpile}.",
 		"kindling": "Offcuts from splitting {item:billet|raw timber}, or made from {item:firewood} or a {item:stick} lying on the ground: hold the left mouse button on it with an axe (split it) or a {item:chert_flake} (shave it). Split kindling gets fuel going twice as fast as whole sticks.",
 		"wood_scraps": "Shavings and splinters left over whenever you split wood or make kindling. Dry scraps are tinder: right-click them onto the ground to start a fire. Green scraps won't take a spark until they've seasoned in a {entry:woodpile|woodpile}. On a fire that already has tinder, they count as kindling.",
@@ -999,6 +1011,17 @@
 		"stomach": "Gut a red deer or wild boar. Clean and lace it into a {item:paunch_bag} for hot-stone boiling.",
 		"beaver_incisor": "Joint a beaver: two orange incisors, hard enough to carve wood. Set one in a split stick for a {item:incisor_chisel}.",
 		"castoreum": "Gut a beaver. Smear it on a snare or deadfall (right-click the set trap) to draw foxes, wolves and, near water, beavers for about three game days.",
+		"raw_wool": "Pluck it by hand from a kept wild sheep while it moults in spring and summer (E), or pull it from a sheepskin as you scrape it. It stuffs mitts, foot wraps and moccasins, warmer than grass, and keeps most of its warmth when wet.",
+		"kid": "Wild goats lead their kids about the hills: press E on one to grab it, then let it out in a pen within a few hours, before it struggles free.",
+		"lamb": "Wild sheep lead their lambs about the hills: press E on one to grab it, then let it out in a pen within a few hours, before it struggles free.",
+		"manure": "Kept animals drop it in their pen. Right-click it onto a tilled plot: it feeds the soil more than wood ash and for longer. It rots down on the compost too.",
+		"compost": "Dig it out of a {item:compost_bin} once the green waste in it has rotted. Right-click it onto a tilled plot: it feeds the soil for a long time.",
+		"compost_bin": "Right-click it onto the ground, then right-click cut grass, leaf litter, rotten food or manure onto it. E takes out the compost once it has rotted.",
+		"goat_rawhide": "Hang a scraped or dehaired goat hide on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide thong (cordage).",
+		"sheep_rawhide": "Hang a scraped sheepskin on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide thong (cordage).",
+		"goat_hide": "Skin a wild goat carcass (hold the left mouse button with a sharp edge). Scrape it soon with a {item:scraper}, then dehair it for leather or dry it into rawhide.",
+		"sheepskin": "Skin a wild sheep carcass (hold the left mouse button with a sharp edge). Scrape it soon with a {item:scraper} and brain-tan it, fleece on, into a warm tanned sheepskin.",
+		"sheepskin_fur": "Smoke a brain-tanned sheepskin beside a fire. It makes a fur cloak, foot wraps, mitts and a hat, warmer than most furs.",
 		"down": "Pluck a mallard or greylag goose. It stuffs mitts, foot wraps and moccasins warmer than grass, but it loses most of that when wet.",
 		"rotten_hide": "A fresh or scraped hide left too long rots. Scrape it soon and dry or tan it.",
 		"brains": "Joint a hare or wolf carcass. Every animal has about enough brains to tan its own hide; they spoil within a day.",

@@ -267,6 +267,7 @@ func _steps() -> Array:
 		["test_cellars", func() -> void: _test_cellars(_find_flat_site(340, 140))],
 		["test_smokehouses", func() -> void: _test_smokehouses(_find_flat_site(380, 200))],
 		["smoke_m5_husbandry", func() -> void: load("res://tests/smoke_m5_husbandry.gd").run(self, _find_flat_site(60, 380))],
+		["smoke_husbandry_answers", func() -> void: load("res://tests/smoke_husbandry_answers.gd").run(self, _find_flat_site(90, 410))],
 		["smoke_animal_ai", func() -> void: load("res://tests/smoke_animal_ai.gd").run(self, _find_flat_site(140, 440))],
 		["smoke_lights", func() -> void: load("res://tests/smoke_lights.gd").run(self, _find_flat_site(420, 220))],
 		["smoke_guide", func() -> void: load("res://tests/smoke_guide.gd").run(self)],
@@ -8862,7 +8863,9 @@ func _test_m41_antler_and_more(site: Vector3i) -> void:
 		"down stuffing is warmer than grass, but loses more of it wet")
 	var mit := GameData.recipe("fur_mitts")
 	var last: Dictionary = mit["stages"][mit["stages"].size() - 1]
-	check((last.get("alt", []) as Array).size() == 1 and last["alt"][0]["uses"].has("down"), "the stuffing step takes down first, grass otherwise")
+	# Raw wool (question 333) is the second choice after down.
+	check((last.get("alt", []) as Array).size() == 2 and last["alt"][0]["uses"].has("down") and last["alt"][1]["uses"].has("raw_wool"),
+		"the stuffing step takes down first, then raw wool, grass otherwise")
 	_clear_inv()
 	_put_player(saved_pos)
 	authority.survival_frozen = false

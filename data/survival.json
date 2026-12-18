@@ -70,7 +70,8 @@
 			"birch_sap": {"name": "birch sap", "drink": true, "kcal_per_l": 35.0, "taste": "faintly sweet", "_about": "Tapped from birches (SapTaps); about 1% sugar. kcal_per_l is the energy a sip gives, by its litres. Boiled down it becomes birch syrup. Left in a container that doesn't leak it ferments into birch wine (SapTaps.ferment)."},
 			"birch_wine": {"name": "birch wine", "drink": true, "kcal_per_l": 30.0, "taste": "tart, fizzy and a little heady", "_about": "Birch sap that sat in a container that doesn't leak for ferment_hours (sap_spout tap, Block, question 261): a mild wine like kvass. It no longer boils down into syrup."},
 			"broth": {"name": "broth", "drink": true, "taste": "savoury and warming", "_about": "Water that meat, fish or bones were boiled in (FoodLiquids, Block, question 254). Each boiled item's broth_kcal (data/items.json) goes into the stack's broth_kcal, shared out by litres as it is sipped or poured, so boiling it down makes it richer."},
-			"rendered_fat": {"name": "rendered fat", "drink": false, "melt_l": 0.1, "melts": ["tallow", "animal_fat"], "fuel_l": 0.1, "_about": "Tallow or animal fat melted at a burning fire into a container (FoodLiquids, Block, question 254): melt_l per piece. Poured onto a fat lamp it fuels it (fuel_l per lamp fuel_h). Too rich to drink."}
+			"rendered_fat": {"name": "rendered fat", "drink": false, "melt_l": 0.1, "melts": ["tallow", "animal_fat"], "fuel_l": 0.1, "_about": "Tallow or animal fat melted at a burning fire into a container (FoodLiquids, Block, question 254): melt_l per piece. Poured onto a fat lamp it fuels it (fuel_l per lamp fuel_h). Too rich to drink."},
+			"milk": {"name": "milk", "drink": true, "kcal_per_l": 650.0, "_about": "Milked from a kept goat or sheep in milk (Husbandry, Q333)."}
 		}
 	},
 
