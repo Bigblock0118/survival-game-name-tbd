@@ -115,14 +115,44 @@ static func stem(t: Dictionary, pts: Array, r0: float, r1: float, tex = null, fl
 	for i in range(1, pts.size()):
 		var p0: Vector3 = pts[i - 1]
 		var p1: Vector3 = pts[i]
+		var span := p0.distance_to(p1)
 		var th := lerpf(r0, r1, run / maxf(total, 0.01))
-		# Each segment but the last runs a little into the next, so a bend
-		# in a thick trunk shows no notch where the two meet.
-		var over := Vector3.ZERO
-		if i < pts.size() - 1:
-			over = (p1 - p0).normalized() * th * 0.6
-		seg(t, p0, p1 + over, th, true, tex)
-		run += p0.distance_to(p1)
+		var th_end := lerpf(r0, r1, (run + span) / maxf(total, 0.01))
+		# A trunk segment narrows to 0.9 of its base, so a span that tapers
+		# more is cut into pieces that each taper less: the next piece then
+		# starts no thinner than the last one ended, and the trunk shows no
+		# ledge part way up.
+		var pieces := 1
+		if th_end < th * 0.92 and th_end > 0.0:
+			pieces = mini(8, ceili(log(th_end / th) / log(0.92)))
+		for k in pieces:
+			var a0 := p0.lerp(p1, float(k) / pieces)
+			var a1 := p0.lerp(p1, float(k + 1) / pieces)
+			var tk := lerpf(th, th_end, float(k) / pieces)
+			# Each segment but the last runs a little into the next, so a
+			# bend in a thick trunk shows no notch where the two meet.
+			var over := Vector3.ZERO
+			if i < pts.size() - 1 or k < pieces - 1:
+				over = (a1 - a0).normalized() * tk * 0.6
+			seg(t, a0, a1 + over, tk, true, tex)
+		run += span
+
+
+## Blends the trunk segments from index `first` on into a second bark
+## (`upper`, a tex_data colour) above the height `at` (tree-local metres),
+## over a band `half` metres either side. The segments' instance colour
+## carries it for entity_textured.gdshader: r the upper bark's layer + 2
+## (above any colour, so the shader tells them apart), g the
+## band's height above the segment's centre, b `half`, a its brightness.
+## (A textured trunk segment's colour is otherwise unused.)
+static func blend_bark(t: Dictionary, first: int, at: float, half: float, upper: Color) -> void:
+	var trunks: Array = t["local"]["trunks"]
+	for i in range(first, trunks.size()):
+		var part: Array = trunks[i]
+		var tx: Color = part[2]
+		if tx.r < 0.0:
+			continue
+		part[1] = Color(upper.r + 2.0, at - (part[0] as Transform3D).origin.y, half, upper.b)
 
 
 ## A limb from `a` heading along `dir`: `n` segments of `length / n`, each
@@ -374,24 +404,17 @@ static func _pine(t: Dictionary) -> void:
 	var bend := side * h * rng.randf_range(0.0, 0.04)
 	var top := Vector3(0, h * (0.8 if open else 0.94), 0) + bend
 	var line: Array = [Vector3.ZERO, Vector3(0, h * 0.35, 0) + bend * 0.1, Vector3(0, h * 0.65, 0) + bend * 0.45, top]
-	# The thick, plated lower bark gives way to thin, fox-orange flakes.
+	# The thick, plated lower bark gives way to thin, fox-orange flakes, not
+	# at a line but over a band a metre or two high where grey plates reach
+	# up in tongues into the orange (asked for by Kyle): one stem in the
+	# lower bark, each segment told where the band is (blend_bark).
 	var upper_tex := EntityViews.tex_data("bark.pine_upper")
 	var split := rng.randf_range(0.18, 0.3) if open else rng.randf_range(0.3, 0.45)
+	var first: int = (t["local"]["trunks"] as Array).size()
+	stem(t, line, r, r * 0.3, EntityViews.tex_data("bark.pine", 0, 0.8), 1.3)
 	if upper_tex != UNTEXTURED:
-		var mid := along(line, split)
-		var lower: Array = [Vector3.ZERO]
-		var upper: Array = [mid]
-		for p in line.slice(1):
-			if (p as Vector3).y < mid.y:
-				lower.append(p)
-			else:
-				upper.append(p)
-		lower.append(mid)
-		stem(t, lower, r, lerpf(r, r * 0.3, split), EntityViews.tex_data("bark.pine", 0, 0.8), 1.3)
-		stem(t, upper, lerpf(r, r * 0.3, split), r * 0.3, upper_tex, 1.0)
+		blend_bark(t, first, along(line, split).y, h * rng.randf_range(0.05, 0.08), upper_tex)
 		t["branch_tex"] = upper_tex
-	else:
-		stem(t, line, r, r * 0.3, null, 1.3)
 	if open:
 		_pine_open(t, line, top)
 	else:
