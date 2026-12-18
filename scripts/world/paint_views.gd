@@ -5,6 +5,10 @@ extends Node3D
 ## the world's per-block data (`paint`), so it works the same on co-op
 ## clients. The marks come from one atlas (assets/textures/paint/marks.png,
 ## Paint.MARKS in order, white on clear) tinted by the paint's colour.
+## Water paint marks (Block, question 155) fade with Paint.strength: they are
+## drawn on a second, alpha-blended surface at that strength, and gone once
+## it is nearly nothing. The signature rounds the strength, so a fading mark
+## is rebuilt a few times a game day at most.
 
 const ATLAS := "res://assets/textures/paint/marks.png"
 const RANGE_CHUNKS := 3          # chunks around the camera, across
@@ -13,14 +17,21 @@ const SIZE := 0.42               # half the mark's side, in metres
 const LIFT := 0.006              # off the face, against z-fighting
 
 var world: VoxelWorld
+var clock: GameClock             # for water paint fading (null: drawn full)
 var _meshes := {}                # chunk coord -> MeshInstance3D
 var _sigs := {}                  # chunk coord -> paint signature drawn
 var _timer := 0.0
 var _mat: StandardMaterial3D
+var _wet_mat: StandardMaterial3D
 
 
-func setup(w: VoxelWorld) -> void:
+func now_h() -> float:
+	return clock.hours if clock != null else 0.0
+
+
+func setup(w: VoxelWorld, c: GameClock = null) -> void:
 	world = w
+	clock = c
 
 
 func _process(delta: float) -> void:
@@ -44,7 +55,7 @@ func scan(p: Vector3) -> void:
 				var c := world.chunk_at(Vector3i(cx, cy, cz))
 				if c == null or c.data.is_empty():
 					continue
-				var entries := _paint_in(c)
+				var entries := _paint_in(c, world, now_h())
 				if entries.is_empty():
 					continue
 				seen[c.coord] = true
@@ -65,8 +76,9 @@ func mesh_count() -> int:
 	return _meshes.size()
 
 
-## [[block, face index, mark, colour name], ...] for chunk c.
-static func _paint_in(c: ChunkData) -> Array:
+## [[block, face index, mark, colour name, strength (-1 = fat paint, else 0-1
+## in tenths)], ...] for chunk c at game hour `now`.
+static func _paint_in(c: ChunkData, w: VoxelWorld = null, now := 0.0) -> Array:
 	var out: Array = []
 	for key in c.data:
 		var k := int(key)
@@ -79,7 +91,12 @@ static func _paint_in(c: ChunkData) -> Array:
 		var faces: Dictionary = d["paint"][0]
 		for f in faces:
 			var m: Array = faces[f]
-			out.append([b, int(f), str(m[0]), str(m[1])])
+			var sgt := -1.0
+			if m.size() >= 3:
+				sgt = snappedf(Paint.strength(w, b, int(f), m, now), 0.1)
+				if sgt < 0.05:
+					continue   # faded or washed off
+			out.append([b, int(f), str(m[0]), str(m[1]), sgt])
 	out.sort_custom(func(x, y): return str(x) < str(y))
 	return out
 
@@ -98,10 +115,32 @@ func _material() -> StandardMaterial3D:
 	return _mat
 
 
+## Water paint: blended by the vertex alpha (its strength).
+func _wet_material() -> StandardMaterial3D:
+	if _wet_mat == null:
+		_wet_mat = _material().duplicate() as StandardMaterial3D
+		_wet_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return _wet_mat
+
+
 func _build(coord: Vector3i, entries: Array) -> void:
 	if _meshes.has(coord):
 		(_meshes[coord] as Node).queue_free()
 		_meshes.erase(coord)
+	var holder := Node3D.new()
+	var fat: Array = []
+	var wet: Array = []
+	for en in entries:
+		(wet if float(en[4]) >= 0.0 else fat).append(en)
+	if not fat.is_empty():
+		holder.add_child(_mesh_of(fat, _material()))
+	if not wet.is_empty():
+		holder.add_child(_mesh_of(wet, _wet_material()))
+	add_child(holder)
+	_meshes[coord] = holder
+
+
+func _mesh_of(entries: Array, mat: Material) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n_marks := float(Paint.MARKS.size())
@@ -115,6 +154,8 @@ func _build(coord: Vector3i, entries: Array) -> void:
 			right = Vector3(1, 0, 0) if n.y > 0 else Vector3(-1, 0, 0)
 		var centre := Vector3(b) + Vector3(0.5, 0.5, 0.5) + nf * (0.5 + LIFT)
 		var col := Paint.colour_of(str(en[3]))
+		if float(en[4]) >= 0.0:
+			col.a = float(en[4])
 		var i := float(Paint.mark_index(str(en[2])))
 		var u0 := i / n_marks
 		var u1 := (i + 1.0) / n_marks
@@ -129,7 +170,6 @@ func _build(coord: Vector3i, entries: Array) -> void:
 			st.add_vertex(v[0])
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	mi.material_override = _material()
+	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-	_meshes[coord] = mi
+	return mi
