@@ -211,9 +211,10 @@ static func weave(a: GameAuthority, pid: int, id: int, cell: int, over: bool) ->
 	if res["ruined"]:
 		var nm := ItemDefs.item_name(e["src"]["item"]).to_lower()
 		a.entities.remove(id)
-		var to := _give_back(a, pid, int(e.get("by", pid)), (e["src"] as Dictionary).duplicate(true), e["pos"])
-		a.feedback.emit(pid, ("Too many mistakes: you unpick the weave and get the %s back." % nm) if to == pid
-			else ("Too many mistakes: you unpick the weave. The %s goes back to whoever laid it." % nm))
+		_give_or_drop(a, pid, (e["src"] as Dictionary).duplicate(true), e["pos"])
+		a.inventory_changed.emit(pid)
+		a.feedback.emit(pid, "Too many mistakes: you unpick the weave and get the %s back." % nm)
+		Ownership.tell_owner(a, e, pid, "unpicked your %s weave after too many mistakes; the %s went to them." % [nm, nm])
 		out["ruined"] = true
 		return out
 	if res["done"]:
@@ -248,9 +249,10 @@ static func coil(a: GameAuthority, pid: int, id: int, e: Dictionary, cell: int, 
 	if res["ruined"]:
 		var nm := ItemDefs.item_name(e["src"]["item"]).to_lower()
 		a.entities.remove(id)
-		var to := _give_back(a, pid, int(e.get("by", pid)), (e["src"] as Dictionary).duplicate(true), e["pos"])
-		a.feedback.emit(pid, ("Too many mistakes: the wall slumps and the pot collapses. You knead the %s back into a lump." % nm) if to == pid
-			else "Too many mistakes: the wall slumps and the pot collapses. The clay goes back to whoever laid it.")
+		_give_or_drop(a, pid, (e["src"] as Dictionary).duplicate(true), e["pos"])
+		a.inventory_changed.emit(pid)
+		a.feedback.emit(pid, "Too many mistakes: the wall slumps and the pot collapses. You knead the %s back into a lump." % nm)
+		Ownership.tell_owner(a, e, pid, "let your pot collapse after too many mistakes; the %s went to them." % nm)
 		out["ruined"] = true
 		return out
 	if res["done"]:
@@ -291,6 +293,7 @@ static func _ruin(a: GameAuthority, pid: int, id: int, e: Dictionary, kind: Stri
 	out["ruined"] = true
 	out["salvage"] = salvage
 	var nm := ItemDefs.item_name(e["src"]["item"]).to_lower()
+	Ownership.tell_owner(a, e, pid, "ruined your half-worked %s." % nm)
 	if salvage.is_empty():
 		a.feedback.emit(pid, "Too many mistakes: the %s is ruined." % nm)
 		return
@@ -443,50 +446,59 @@ static func take_back(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	if a.give_stack(pid, e["src"]) == 0:
 		return a._fail(pid, a._room_for(pid, e["src"]["item"]))
 	a.entities.remove(id)
+	Ownership.tell_owner(a, e, pid, "picked up the %s you laid out to work." % ItemDefs.item_name(e["src"]["item"]).to_lower())
 	return {"ok": true, "action": "take"}
 
 
 ## Abandon a started workpiece. Assembly, repair and weaving give back every
 ## part as it went in, the piece it started from and whatever finished steps
 ## used (Q16, answered by Block 2026-12-17); a knapped or carved piece has
-## lost its cells, so it is gone.
+## lost its cells, so it is gone. In co-op everything goes to whoever takes
+## it apart, and whoever laid the piece or put parts in is told (Q530,
+## answered by Block 2026-12-18).
 static func _abandon(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
 	var r := Crafting.recipe_of(e)
 	var nm := ItemDefs.item_name(e["src"]["item"]).to_lower()
 	a.entities.remove(id)
 	if r.is_empty() or r["kind"] == "pattern":
 		a.feedback.emit(pid, "You abandon the half-worked %s." % nm)
+		Ownership.tell_owner(a, e, pid, "abandoned your half-worked %s." % nm)
 		return {"ok": true, "action": "abandon", "returned": []}
 	var back: Array = [(e["src"] as Dictionary).duplicate(true)]
-	var owners: Array = [int(e.get("by", pid))]
 	var taken: Dictionary = e.get("taken", {})
-	var taken_by: Dictionary = e.get("taken_by", {})
 	for k in taken:
-		var who: Array = taken_by.get(k, [])
-		var i := 0
 		for st in taken[k]:
 			back.append((st as Dictionary).duplicate(true))
-			owners.append(int(who[i]) if i < who.size() else pid)
-			i += 1
 	var names := PackedStringArray()
-	var others := 0
-	for j in back.size():
-		var st: Dictionary = back[j]
-		if _give_back(a, pid, int(owners[j]), st, e["pos"]) == pid:
-			names.append(Inventory.label(st))
+	for st in back:
+		_give_or_drop(a, pid, st, e["pos"])
+		names.append(Inventory.label(st))
+	a.inventory_changed.emit(pid)
+	a.feedback.emit(pid, "You take the %s apart and get back %s." % [nm, ", ".join(names)])
+	for who in contributors(e):
+		if who == Ownership.owner_of(e):
+			Ownership.tell(a, who, pid, "took apart your %s and kept the parts." % nm)
 		else:
-			others += 1
-	var msg := "You take the %s apart" % nm
-	if not names.is_empty():
-		msg += " and get back %s" % ", ".join(names)
-	if others > 0:
-		msg += "; the parts others put in go back to them"
-	a.feedback.emit(pid, msg + ".")
-	return {"ok": true, "action": "abandon", "returned": back, "owners": owners}
+			Ownership.tell(a, who, pid, "took apart the %s you put parts into and kept the parts." % nm)
+	return {"ok": true, "action": "abandon", "returned": back}
+
+
+## Everyone who laid workpiece `e` or put a part into it, once each, the
+## one who laid it first (none for pieces from before co-op recorded it).
+static func contributors(e: Dictionary) -> Array:
+	var out: Array = []
+	if int(e.get("by", 0)) > 0:
+		out.append(int(e["by"]))
+	var tb: Dictionary = e.get("taken_by", {})
+	for k in tb:
+		for w in tb[k]:
+			if int(w) > 0 and not out.has(int(w)):
+				out.append(int(w))
+	return out
 
 
 ## Record who put `n` stacks of part `k` into workpiece `e` ("taken_by",
-## beside "taken", same order), so taking it apart gives each their own back.
+## beside "taken", same order), so they can be told if it is taken apart.
 static func note_taken_by(e: Dictionary, k: String, pid: int, n: int) -> void:
 	var tb: Dictionary = e.get("taken_by", {})
 	var who: Array = tb.get(k, [])
@@ -494,22 +506,6 @@ static func note_taken_by(e: Dictionary, k: String, pid: int, n: int) -> void:
 		who.append(pid)
 	tb[k] = who
 	e["taken_by"] = tb
-
-
-## Give `st` back to `owner` (in co-op, whoever laid the piece or put the
-## part in), or to `pid` (who took it apart) when no owner is known. An owner
-## who has left the game gets it dropped at the piece. Returns the player
-## it went to (-1 when dropped).
-static func _give_back(a: GameAuthority, pid: int, owner: int, st: Dictionary, pos: Vector3) -> int:
-	var to := owner if owner > 0 else pid
-	if not a.players.has(to):
-		a._spawn_item(st, pos)
-		return -1
-	_give_or_drop(a, to, st, pos)
-	a.inventory_changed.emit(to)
-	if to != pid:
-		a.feedback.emit(to, "%s you put into a piece came back to you when it was taken apart." % Inventory.label(st))
-	return to
 
 
 ## "2 more cordage, 1 more haft" for what the inventory lacks, or "".
@@ -631,4 +627,5 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Arra
 		Journal.made(a, pid, str(st["item"]))
 	var verb := "Re-edged" if r["kind"] == "repair" else "Made"
 	a.feedback.emit(pid, "%s: %s.%s" % [verb, Inventory.label(st), "" if dropped < 0 else "  No room: left where you worked."])
+	Ownership.tell_owner(a, e, pid, "finished the %s you started and kept it." % ItemDefs.item_name(str(st["item"])).to_lower())
 	return out

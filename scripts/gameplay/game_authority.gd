@@ -524,6 +524,9 @@ func tick(delta: float) -> void:
 	Gathering.cure_some(self, CURE_CELLS_PER_FRAME)
 	Trails.seed_some(self, TRAIL_CELLS_PER_FRAME, true)
 	survive_now()
+	for pid in players:
+		if players[pid].has("news"):
+			Ownership.deliver(self, pid)   # co-op: what others did to their things while away (Q530)
 	_unload_accum += delta
 	if _unload_accum >= UNLOAD_INTERVAL:
 		_unload_accum = 0.0
@@ -664,10 +667,11 @@ func _pickup(pid: int, id: int, e: Dictionary) -> Dictionary:
 
 ## Move units between slots (merge, move into an empty slot, or swap).
 func request_move(pid: int, from: String, to: String, count := -1) -> Dictionary:
+	var took := Storage.peek_take(self, pid, from, to)
 	var why := Inventory.move(Storage.view(self, pid), from, to, count)
 	if why != "":
 		return _fail(pid, why)
-	Storage.touched(self, pid, from, to)
+	Storage.touched(self, pid, from, to, took)
 	inventory_changed.emit(pid)
 	return {"ok": true, "action": "move"}
 
@@ -731,10 +735,11 @@ func request_map_name(pid: int, addr: String, text: String) -> Dictionary:
 ## Shift-click: send a stack between the hotbar and the basket.
 func request_quick_move(pid: int, addr: String) -> Dictionary:
 	var v := Storage.view(self, pid)
+	var took := Storage.peek_take(self, pid, addr, "")
 	var why := Inventory.quick_move(v, addr)
 	if why != "":
 		return _fail(pid, why)
-	Storage.touched(self, pid, addr, "store:0" if v.has("store") else addr)
+	Storage.touched(self, pid, addr, "store:0" if v.has("store") else addr, took)
 	inventory_changed.emit(pid)
 	return {"ok": true, "action": "move"}
 
