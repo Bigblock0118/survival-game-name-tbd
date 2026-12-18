@@ -784,6 +784,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 			for pid in a.players:
 				if (a.players[pid]["pos"] as Vector3).distance_to(e["pos"]) <= 12.0:
 					a.feedback.emit(pid, t)
+	Lightning.step_all(a)   # strikes on anything tall near players can set it alight (Block)
 	FireSpread.step_all(a, dt)   # fires set what is near them alight (Kyle)
 
 

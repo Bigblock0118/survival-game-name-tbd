@@ -1526,7 +1526,7 @@ const CLIMATE_KEYS := {
 	"wind": ["calm_ms", "max_ms", "curve", "prevailing_from_deg", "veer_deg", "veer_period_h", "gust_period_h", "gust_share", "storm_gust",
 		"ref_height_m", "roughness_m", "height_mult_max", "air_density", "windmill", "drift_rad_per_ms", "dry_per_ms", "dry_max_add",
 		"fire_per_ms", "fire_max_add", "walk", "names", "local"],
-	"storms": ["min_precip", "min_air_c", "strike_chance", "near_m", "far_m"],
+	"storms": ["min_precip", "min_air_c", "strike_chance", "near_m", "far_m", "ground"],
 	"debug_weather": ["order", "presets"],
 	"winter": ["snow_cm_per_h", "melt_cm_per_deg_h", "rain_melt_cm_per_h", "max_cm", "show_cm", "walk_cut_per_cm", "walk_cut_max", "water_cool_per_h", "water_start_c", "freeze_k", "thaw_cm_per_deg_h", "open_mps", "walk_cm", "frozen_ground_cm", "trap_wear_per_frozen_h", "trap_wear_max"],
 }
@@ -1544,6 +1544,12 @@ static func _validate_climate(db: Dictionary, errors: Array[String]) -> void:
 				errors.append("climate.json %s: missing '%s'" % [sec, k])
 	if not errors.is_empty():
 		return
+	var gs: Dictionary = cl["storms"]["ground"]   # ground strikes (Lightning)
+	for k in ["cell_m", "chance", "reach_m", "catch_up_min", "attract_m", "min_height_m", "scan_m", "tell_m"]:
+		if not gs.has(k):
+			errors.append("climate.json storms ground: missing '%s'" % k)
+		elif float(gs[k]) < 0.0:
+			errors.append("climate.json storms ground: '%s' can't be negative" % k)
 	if cl["calendar"]["seasons"] != SEASON_IDS:
 		errors.append("climate.json calendar: seasons must be %s" % [SEASON_IDS])
 	if float(cl["calendar"]["season_days"]) <= 0.0 or int(cl["calendar"]["months_per_season"]) < 1:
