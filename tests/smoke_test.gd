@@ -6,6 +6,11 @@ extends SceneTree
 ## Exit code 0 = all checks passed.
 
 const SEED := 20261215
+## Where each CI shard after the first begins, by step name (see _steps()).
+## CI runs one job per shard (.github/workflows/smoke-test.yml): keep its
+## matrix in step with SHARD_STARTS.size() + 1. Balance them by the
+## "[step ...]" times a run prints.
+const SHARD_STARTS: Array[String] = ["test_m4_embers", "test_m41_last_bits", "test_answered_trails"]
 
 var fails: Array[String] = []
 var passes := 0
@@ -18,6 +23,7 @@ var renderer: ChunkRenderer
 var authority: GameAuthority
 var clock: GameClock
 var banked := {}   # items the test moved out of the inventory to keep slots free
+var main_site := Vector3i(-1, -1, -1)   # the main flat grass test site (setup)
 
 
 func check(cond: bool, msg: String) -> void:
@@ -40,162 +46,224 @@ func tick(ms: int) -> void:
 func _run() -> void:
 	print("== Milestone 3 smoke test (Godot %s) ==" % Engine.get_version_info()["string"])
 	print("CPU: %s, %d threads" % [OS.get_processor_name(), OS.get_processor_count()])
+	var shard := _shard_arg()
+	if shard.x > 0:
+		print("== shard %d of %d ==" % [shard.x, shard.y])
+	# Setup every shard needs: the world, its meshes, the authority, a test site.
+	var setup_t0 := Time.get_ticks_msec()
 	_test_generation()
 	_test_meshing()
-	_test_textures()
-	report["mesh_thread_scaling"] = Benchmark.thread_scaling(world, 96)
-	_test_data()
-	_test_guide()
-	_test_units()
-	_test_hud()
-	_test_player_model()
-	_test_wear_slots()
-	_test_quality()
-	_test_inventory()
-	_test_durability_rules()
 	_setup_authority()
-	_test_wear_death()
-	_report_tool_times()
-	var site := _find_flat_site()
-	check(site != Vector3i(-1, -1, -1), "found a flat grass test site")
-	_test_raycast(site)
-	_test_digging(site)
-	_test_spade_and_place(site)
-	_test_loose_placement(site)
-	_test_slumping(_find_flat_site(110, 20))
-	_test_stone()
-	_test_trees()
-	_test_items(site)
-	_test_m2_crafting(_find_flat_site(150, 60))
-	_test_crafting_depth()
-	_test_m2_gathering()
-	_test_m2_curing()
-	_test_tall_grass(_find_flat_site(60, 160))
-	_test_m3_survival()
-	_test_m4_fire(_find_flat_site(180, 120))
-	_test_m4_firewood(_find_flat_site(200, 140))
-	_test_m4_fire_pit(_find_flat_site(200, 140))
-	_test_m4_water_containers(_find_flat_site(200, 140))
-	_test_m4_boiling(_find_flat_site(200, 140))
-	_test_m4_hot_stones(_find_flat_site(206, 146))
-	_test_m4_drying_rack(_find_flat_site(212, 152))
-	_test_m4_fire_hardening(_find_flat_site(218, 158))
-	_test_m4_resin_glue(_find_flat_site(224, 164))
-	_test_m4_stone_knife(_find_flat_site(230, 170))
-	_test_m4_foraging_plants()
-	_test_m4_cattail()
-	_test_plant_growth()
-	_test_m4_spoilage(_find_flat_site(236, 176))
-	_test_m4_food_drying(_find_flat_site(242, 182))
-	_test_m4_acorns(_find_flat_site(248, 188))
-	_test_m4_mortar(_find_flat_site(254, 194))
-	_test_m4_ochre_glue()
-	_test_m4_sparks(_find_flat_site(242, 200))
-	_test_m4_heat_treating(_find_flat_site(236, 206))
-	_test_m4_smoking(_find_flat_site(230, 212))
-	_test_m4_bowls_storage(_find_flat_site(224, 218))
-	_test_m4_embers(_find_flat_site(236, 176))
-	_test_m41_animals(_find_flat_site(300, 300))
-	_test_m41_coppice()
-	_test_m41_traps(_find_flat_site(320, 260))
-	_test_m41_weaving(_find_flat_site(326, 250))
-	_test_storage(_find_flat_site(300, 260))
-	_test_planks_and_frames(_find_flat_site(310, 280))
-	_test_offhand_and_maps(_find_flat_site(340, 300))
-	_test_wild_foods()
-	load("res://tests/smoke_hints.gd").run(self)
-	load("res://tests/smoke_discovery.gd").run(self)
-	load("res://tests/smoke_camps.gd").run(self)
-	load("res://tests/smoke_journal.gd").run(self)
-	load("res://tests/smoke_teaching.gd").run(self)
-	load("res://tests/smoke_carvings_clues.gd").run(self)
-	_test_m41_hides(_find_flat_site(330, 240))
-	_test_m41_tool_forms(_find_flat_site(334, 232))
-	_test_m41_bone_working(_find_flat_site(346, 244))
-	_test_m41_fat_and_marrow(_find_flat_site(346, 244))
-	_test_m41_raiders(_find_flat_site(346, 244))
-	_test_m41_species(_find_flat_site(330, 260))
-	_test_m41_bows(_find_flat_site(300, 300))
-	_test_m41_net_and_pit(_find_flat_site(312, 288))
-	_test_m41_clothes(_find_flat_site(330, 240))
-	_test_m41_antler_and_more(_find_flat_site(330, 240))
-	_test_m41_camp_and_drive(_find_flat_site(330, 240))
-	_test_m41_last_bits()
-	_test_tool_wear()
-	_test_mover(_find_flat_site(20, 150))
-	_test_swimming()
-	_test_water_world()
-	_test_world_details()
-	load("res://tests/smoke_world_regions.gd").run(self)
-	load("res://tests/smoke_world_fill.gd").run(self)
-	load("res://tests/smoke_quarter_terrain.gd").run(self)
-	load("res://tests/smoke_geology.gd").run(self)
-	load("res://tests/smoke_regions.gd").run(self)
-	load("res://tests/smoke_map_span.gd").run(self)
-	load("res://tests/smoke_region_jobs.gd").run(self)
-	load("res://tests/smoke_streaming.gd").run(self, _find_flat_site(150, 150))
-	_test_save_load(site)
-	_test_block_storage(_find_flat_site(90, 200))
-	_test_shapes(_find_flat_site(120, 230))
-	_test_walls(_find_flat_site(150, 260))
-	load("res://tests/smoke_m5_stakes.gd").run(self, _find_flat_site(170, 280))
-	load("res://tests/smoke_m5_weir.gd").run(self)
-	load("res://tests/smoke_m5_pigments.gd").run(self, _find_flat_site(350, 300))
-	load("res://tests/smoke_m5_farming.gd").run(self, _find_flat_site(230, 330))
-	_test_rooms(_find_flat_site(200, 300))
-	_test_beams(_find_flat_site(260, 330))
-	_test_answered_trails(_find_flat_site(420, 300))
-	_test_roofs(_find_flat_site(300, 380))
-	_test_cellars(_find_flat_site(340, 140))
-	_test_smokehouses(_find_flat_site(380, 200))
-	load("res://tests/smoke_m5_husbandry.gd").run(self, _find_flat_site(60, 380))
-	load("res://tests/smoke_animal_ai.gd").run(self, _find_flat_site(140, 440))
-	load("res://tests/smoke_lights.gd").run(self, _find_flat_site(420, 220))
-	load("res://tests/smoke_guide.gd").run(self)
-	load("res://tests/smoke_ui_style.gd").run(self)
-	load("res://tests/smoke_storage_place.gd").run(self, _find_flat_site(440, 160))
-	load("res://tests/smoke_m5_haulers.gd").run(self, _find_flat_site(300, 420))
-	load("res://tests/smoke_m5_ground_stone.gd").run(self, _find_flat_site(380, 250))
-	load("res://tests/smoke_m5_mullein.gd").run(self)
-	load("res://tests/smoke_remedies.gd").run(self)
-	load("res://tests/smoke_m5_roof_corners.gd").run(self, _find_flat_site(200, 420))
-	load("res://tests/smoke_farming_art.gd").run(self)
-	load("res://tests/smoke_fire_art.gd").run(self)
-	load("res://tests/smoke_tree_pack.gd").run(self)
-	load("res://tests/smoke_craft_look.gd").run(self)
-	load("res://tests/smoke_water_look.gd").run(self)
-	load("res://tests/smoke_felling_look.gd").run(self)
-	load("res://tests/smoke_animal_look.gd").run(self)
-	load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))
-	load("res://tests/smoke_weather.gd").run(self, _find_flat_site(460, 320))
-	load("res://tests/smoke_pottery.gd").run(self, _find_flat_site(260, 160))
-	load("res://tests/smoke_copper_charcoal.gd").run(self, _find_flat_site(300, 120))
-	load("res://tests/smoke_water_carriers.gd").run(self, _find_flat_site(340, 160))
-	load("res://tests/smoke_sap.gd").run(self, _find_flat_site(150, 200))
-	report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(site) + Vector3(40, 0, 40), 200)
-	_test_heavy_digging(site)
-	_test_async_remesh(site)
-	_test_answered_pouch()
-	_test_debug_time()
-	_test_answered_world()
-	_test_review_fixes()
-	_test_trails(_find_flat_site(360, 360))
-	_test_answered_grass()
-	_test_answered_crafting(_find_flat_site(400, 100))
-	_test_coop(_find_flat_site(380, 380))
-	load("res://tests/smoke_options_sound.gd").run(self)
-	load("res://tests/smoke_world_lighting.gd").run(self)
-	load("res://tests/smoke_motions.gd").run(self)
+	main_site = _find_flat_site()
+	check(main_site != Vector3i(-1, -1, -1), "found a flat grass test site")
+	print("  [setup: %.1f s]" % ((Time.get_ticks_msec() - setup_t0) / 1000.0))
+	var steps := _steps()
+	var starts: Array[int] = [0]
+	for name in SHARD_STARTS:
+		for i in steps.size():
+			if steps[i][0] == name:
+				starts.append(i)
+	starts.append(steps.size())
+	var lo := 0
+	var hi := steps.size()
+	if shard.x > 0:
+		lo = starts[shard.x - 1]
+		hi = starts[shard.x]
+	for i in range(lo, hi):
+		var t0 := Time.get_ticks_msec()
+		(steps[i][1] as Callable).call()
+		print("  [step %s: %.1f s]" % [steps[i][0], (Time.get_ticks_msec() - t0) / 1000.0])
 	report["memory_static_mb"] = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 	print("")
 	print("== Measurements ==")
 	for k in report:
 		print("  %s: %s" % [k, str(report[k])])
 	print("")
+	_stop_renderers()
 	print("== %d passed, %d failed ==" % [passes, fails.size()])
 	for f in fails:
 		print("  FAILED: ", f)
 	quit(1 if fails.size() > 0 else 0)
+
+
+## Stops every chunk renderer from starting mesh jobs in the frames before
+## quitting, and lets the jobs already on worker threads finish: quitting
+## while one runs crashes the engine at exit (a smoke shard can end with
+## chunks still queued).
+func _stop_renderers() -> void:
+	for n in root.find_children("*", "ChunkRenderer", true, false):
+		var r := n as ChunkRenderer
+		r.set_process(false)
+		var guard := 0
+		while not r._in_flight.is_empty() and guard < 20000:
+			r._upload(1000)
+			OS.delay_msec(1)
+			guard += 1
+
+
+## "--shard=I/N" after "--" runs only the I-th of the N step groups (CI runs
+## them as parallel jobs); without it every step runs. Returns (I, N), or
+## (0, 0) for a full run.
+func _shard_arg() -> Vector2i:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shard="):
+			var parts := a.trim_prefix("--shard=").split("/")
+			var i := int(parts[0])
+			var n := SHARD_STARTS.size() + 1
+			if parts.size() > 1 and int(parts[1]) != n:
+				check(false, "smoke test has %d shards, not %s" % [n, parts[1]])
+			if i >= 1 and i <= n:
+				return Vector2i(i, n)
+			check(false, "no shard %s" % a)
+	return Vector2i(0, 0)
+
+
+## Every check after setup, in order: [name, callable]. Shards are contiguous
+## runs of these, split at SHARD_STARTS.
+func _steps() -> Array:
+	return [
+		["test_textures", func() -> void: _test_textures()],
+		["mesh_thread_scaling", func() -> void: report["mesh_thread_scaling"] = Benchmark.thread_scaling(world, 96)],
+		["test_data", func() -> void: _test_data()],
+		["test_guide", func() -> void: _test_guide()],
+		["test_units", func() -> void: _test_units()],
+		["test_hud", func() -> void: _test_hud()],
+		["test_player_model", func() -> void: _test_player_model()],
+		["test_wear_slots", func() -> void: _test_wear_slots()],
+		["test_quality", func() -> void: _test_quality()],
+		["test_inventory", func() -> void: _test_inventory()],
+		["test_durability_rules", func() -> void: _test_durability_rules()],
+		["test_wear_death", func() -> void: _test_wear_death()],
+		["report_tool_times", func() -> void: _report_tool_times()],
+		["test_raycast", func() -> void: _test_raycast(main_site)],
+		["test_digging", func() -> void: _test_digging(main_site)],
+		["test_spade_and_place", func() -> void: _test_spade_and_place(main_site)],
+		["test_loose_placement", func() -> void: _test_loose_placement(main_site)],
+		["test_slumping", func() -> void: _test_slumping(_find_flat_site(110, 20))],
+		["test_stone", func() -> void: _test_stone()],
+		["test_trees", func() -> void: _test_trees()],
+		["test_items", func() -> void: _test_items(main_site)],
+		["test_m2_crafting", func() -> void: _test_m2_crafting(_find_flat_site(150, 60))],
+		["test_crafting_depth", func() -> void: _test_crafting_depth()],
+		["test_m2_gathering", func() -> void: _test_m2_gathering()],
+		["test_m2_curing", func() -> void: _test_m2_curing()],
+		["test_tall_grass", func() -> void: _test_tall_grass(_find_flat_site(60, 160))],
+		["test_m3_survival", func() -> void: _test_m3_survival()],
+		["test_m4_fire", func() -> void: _test_m4_fire(_find_flat_site(180, 120))],
+		["test_m4_firewood", func() -> void: _test_m4_firewood(_find_flat_site(200, 140))],
+		["test_m4_fire_pit", func() -> void: _test_m4_fire_pit(_find_flat_site(200, 140))],
+		["test_m4_water_containers", func() -> void: _test_m4_water_containers(_find_flat_site(200, 140))],
+		["test_m4_boiling", func() -> void: _test_m4_boiling(_find_flat_site(200, 140))],
+		["test_m4_hot_stones", func() -> void: _test_m4_hot_stones(_find_flat_site(206, 146))],
+		["test_m4_drying_rack", func() -> void: _test_m4_drying_rack(_find_flat_site(212, 152))],
+		["test_m4_fire_hardening", func() -> void: _test_m4_fire_hardening(_find_flat_site(218, 158))],
+		["test_m4_resin_glue", func() -> void: _test_m4_resin_glue(_find_flat_site(224, 164))],
+		["test_m4_stone_knife", func() -> void: _test_m4_stone_knife(_find_flat_site(230, 170))],
+		["test_m4_foraging_plants", func() -> void: _test_m4_foraging_plants()],
+		["test_m4_cattail", func() -> void: _test_m4_cattail()],
+		["test_plant_growth", func() -> void: _test_plant_growth()],
+		["test_m4_spoilage", func() -> void: _test_m4_spoilage(_find_flat_site(236, 176))],
+		["test_m4_food_drying", func() -> void: _test_m4_food_drying(_find_flat_site(242, 182))],
+		["test_m4_acorns", func() -> void: _test_m4_acorns(_find_flat_site(248, 188))],
+		["test_m4_mortar", func() -> void: _test_m4_mortar(_find_flat_site(254, 194))],
+		["test_m4_ochre_glue", func() -> void: _test_m4_ochre_glue()],
+		["test_m4_sparks", func() -> void: _test_m4_sparks(_find_flat_site(242, 200))],
+		["test_m4_heat_treating", func() -> void: _test_m4_heat_treating(_find_flat_site(236, 206))],
+		["test_m4_smoking", func() -> void: _test_m4_smoking(_find_flat_site(230, 212))],
+		["test_m4_bowls_storage", func() -> void: _test_m4_bowls_storage(_find_flat_site(224, 218))],
+		["test_m4_embers", func() -> void: _test_m4_embers(_find_flat_site(236, 176))],
+		["test_m41_animals", func() -> void: _test_m41_animals(_find_flat_site(300, 300))],
+		["test_m41_coppice", func() -> void: _test_m41_coppice()],
+		["test_m41_traps", func() -> void: _test_m41_traps(_find_flat_site(320, 260))],
+		["test_m41_weaving", func() -> void: _test_m41_weaving(_find_flat_site(326, 250))],
+		["test_storage", func() -> void: _test_storage(_find_flat_site(300, 260))],
+		["test_planks_and_frames", func() -> void: _test_planks_and_frames(_find_flat_site(310, 280))],
+		["test_offhand_and_maps", func() -> void: _test_offhand_and_maps(_find_flat_site(340, 300))],
+		["test_wild_foods", func() -> void: _test_wild_foods()],
+		["smoke_hints", func() -> void: load("res://tests/smoke_hints.gd").run(self)],
+		["smoke_discovery", func() -> void: load("res://tests/smoke_discovery.gd").run(self)],
+		["smoke_camps", func() -> void: load("res://tests/smoke_camps.gd").run(self)],
+		["smoke_journal", func() -> void: load("res://tests/smoke_journal.gd").run(self)],
+		["smoke_teaching", func() -> void: load("res://tests/smoke_teaching.gd").run(self)],
+		["smoke_carvings_clues", func() -> void: load("res://tests/smoke_carvings_clues.gd").run(self)],
+		["test_m41_hides", func() -> void: _test_m41_hides(_find_flat_site(330, 240))],
+		["test_m41_tool_forms", func() -> void: _test_m41_tool_forms(_find_flat_site(334, 232))],
+		["test_m41_bone_working", func() -> void: _test_m41_bone_working(_find_flat_site(346, 244))],
+		["test_m41_fat_and_marrow", func() -> void: _test_m41_fat_and_marrow(_find_flat_site(346, 244))],
+		["test_m41_raiders", func() -> void: _test_m41_raiders(_find_flat_site(346, 244))],
+		["test_m41_species", func() -> void: _test_m41_species(_find_flat_site(330, 260))],
+		["test_m41_bows", func() -> void: _test_m41_bows(_find_flat_site(300, 300))],
+		["test_m41_net_and_pit", func() -> void: _test_m41_net_and_pit(_find_flat_site(312, 288))],
+		["test_m41_clothes", func() -> void: _test_m41_clothes(_find_flat_site(330, 240))],
+		["test_m41_antler_and_more", func() -> void: _test_m41_antler_and_more(_find_flat_site(330, 240))],
+		["test_m41_camp_and_drive", func() -> void: _test_m41_camp_and_drive(_find_flat_site(330, 240))],
+		["test_m41_last_bits", func() -> void: _test_m41_last_bits()],
+		["test_tool_wear", func() -> void: _test_tool_wear()],
+		["test_mover", func() -> void: _test_mover(_find_flat_site(20, 150))],
+		["test_swimming", func() -> void: _test_swimming()],
+		["test_water_world", func() -> void: _test_water_world()],
+		["test_world_details", func() -> void: _test_world_details()],
+		["smoke_world_regions", func() -> void: load("res://tests/smoke_world_regions.gd").run(self)],
+		["smoke_world_fill", func() -> void: load("res://tests/smoke_world_fill.gd").run(self)],
+		["smoke_quarter_terrain", func() -> void: load("res://tests/smoke_quarter_terrain.gd").run(self)],
+		["smoke_geology", func() -> void: load("res://tests/smoke_geology.gd").run(self)],
+		["smoke_regions", func() -> void: load("res://tests/smoke_regions.gd").run(self)],
+		["smoke_map_span", func() -> void: load("res://tests/smoke_map_span.gd").run(self)],
+		["smoke_region_jobs", func() -> void: load("res://tests/smoke_region_jobs.gd").run(self)],
+		["smoke_streaming", func() -> void: load("res://tests/smoke_streaming.gd").run(self, _find_flat_site(150, 150))],
+		["test_save_load", func() -> void: _test_save_load(main_site)],
+		["test_block_storage", func() -> void: _test_block_storage(_find_flat_site(90, 200))],
+		["test_shapes", func() -> void: _test_shapes(_find_flat_site(120, 230))],
+		["test_walls", func() -> void: _test_walls(_find_flat_site(150, 260))],
+		["smoke_m5_stakes", func() -> void: load("res://tests/smoke_m5_stakes.gd").run(self, _find_flat_site(170, 280))],
+		["smoke_m5_weir", func() -> void: load("res://tests/smoke_m5_weir.gd").run(self)],
+		["smoke_m5_pigments", func() -> void: load("res://tests/smoke_m5_pigments.gd").run(self, _find_flat_site(350, 300))],
+		["smoke_m5_farming", func() -> void: load("res://tests/smoke_m5_farming.gd").run(self, _find_flat_site(230, 330))],
+		["test_rooms", func() -> void: _test_rooms(_find_flat_site(200, 300))],
+		["test_beams", func() -> void: _test_beams(_find_flat_site(260, 330))],
+		["test_answered_trails", func() -> void: _test_answered_trails(_find_flat_site(420, 300))],
+		["test_roofs", func() -> void: _test_roofs(_find_flat_site(300, 380))],
+		["test_cellars", func() -> void: _test_cellars(_find_flat_site(340, 140))],
+		["test_smokehouses", func() -> void: _test_smokehouses(_find_flat_site(380, 200))],
+		["smoke_m5_husbandry", func() -> void: load("res://tests/smoke_m5_husbandry.gd").run(self, _find_flat_site(60, 380))],
+		["smoke_animal_ai", func() -> void: load("res://tests/smoke_animal_ai.gd").run(self, _find_flat_site(140, 440))],
+		["smoke_lights", func() -> void: load("res://tests/smoke_lights.gd").run(self, _find_flat_site(420, 220))],
+		["smoke_guide", func() -> void: load("res://tests/smoke_guide.gd").run(self)],
+		["smoke_ui_style", func() -> void: load("res://tests/smoke_ui_style.gd").run(self)],
+		["smoke_storage_place", func() -> void: load("res://tests/smoke_storage_place.gd").run(self, _find_flat_site(440, 160))],
+		["smoke_m5_haulers", func() -> void: load("res://tests/smoke_m5_haulers.gd").run(self, _find_flat_site(300, 420))],
+		["smoke_m5_ground_stone", func() -> void: load("res://tests/smoke_m5_ground_stone.gd").run(self, _find_flat_site(380, 250))],
+		["smoke_m5_mullein", func() -> void: load("res://tests/smoke_m5_mullein.gd").run(self)],
+		["smoke_remedies", func() -> void: load("res://tests/smoke_remedies.gd").run(self)],
+		["smoke_m5_roof_corners", func() -> void: load("res://tests/smoke_m5_roof_corners.gd").run(self, _find_flat_site(200, 420))],
+		["smoke_farming_art", func() -> void: load("res://tests/smoke_farming_art.gd").run(self)],
+		["smoke_fire_art", func() -> void: load("res://tests/smoke_fire_art.gd").run(self)],
+		["smoke_tree_pack", func() -> void: load("res://tests/smoke_tree_pack.gd").run(self)],
+		["smoke_craft_look", func() -> void: load("res://tests/smoke_craft_look.gd").run(self)],
+		["smoke_water_look", func() -> void: load("res://tests/smoke_water_look.gd").run(self)],
+		["smoke_felling_look", func() -> void: load("res://tests/smoke_felling_look.gd").run(self)],
+		["smoke_animal_look", func() -> void: load("res://tests/smoke_animal_look.gd").run(self)],
+		["smoke_playtest_fixes", func() -> void: load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))],
+		["smoke_weather", func() -> void: load("res://tests/smoke_weather.gd").run(self, _find_flat_site(460, 320))],
+		["smoke_pottery", func() -> void: load("res://tests/smoke_pottery.gd").run(self, _find_flat_site(260, 160))],
+		["smoke_copper_charcoal", func() -> void: load("res://tests/smoke_copper_charcoal.gd").run(self, _find_flat_site(300, 120))],
+		["smoke_water_carriers", func() -> void: load("res://tests/smoke_water_carriers.gd").run(self, _find_flat_site(340, 160))],
+		["smoke_sap", func() -> void: load("res://tests/smoke_sap.gd").run(self, _find_flat_site(150, 200))],
+		["remesh_typical_chunk_ms", func() -> void: report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(main_site) + Vector3(40, 0, 40), 200)],
+		["test_heavy_digging", func() -> void: _test_heavy_digging(main_site)],
+		["test_async_remesh", func() -> void: _test_async_remesh(main_site)],
+		["test_answered_pouch", func() -> void: _test_answered_pouch()],
+		["test_debug_time", func() -> void: _test_debug_time()],
+		["test_answered_world", func() -> void: _test_answered_world()],
+		["test_review_fixes", func() -> void: _test_review_fixes()],
+		["test_trails", func() -> void: _test_trails(_find_flat_site(360, 360))],
+		["test_answered_grass", func() -> void: _test_answered_grass()],
+		["test_answered_crafting", func() -> void: _test_answered_crafting(_find_flat_site(400, 100))],
+		["test_coop", func() -> void: _test_coop(_find_flat_site(380, 380))],
+		["smoke_options_sound", func() -> void: load("res://tests/smoke_options_sound.gd").run(self)],
+		["smoke_world_lighting", func() -> void: load("res://tests/smoke_world_lighting.gd").run(self)],
+		["smoke_motions", func() -> void: load("res://tests/smoke_motions.gd").run(self)],
+	]
 
 
 # ---------------------------------------------------------------------------

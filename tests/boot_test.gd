@@ -131,6 +131,10 @@ func _run() -> void:
 	await _frames(2)
 	_expect(not main.debug_menu.visible and not paused, "Esc closes the debug menu")
 	main.authority.debug_refill(1)   # the skips above ran the survival meters; start the rest fresh
+	# A cold night in the skips can kill the player (seasons and weather), and
+	# a respawn gives them a new inventory: read it again.
+	print("deaths during the skips: ", main.authority.players[1].get("deaths", 0))
+	inv = main.authority.inventory(1)
 	print("hud target text: ", main._target_text())
 	# M2: lay a stick down in front of the player and open the craft panel.
 	main.authority.give_stack(1, Gathering.stack_of("stick", "oak", "deadwood", 2))
@@ -141,10 +145,15 @@ func _run() -> void:
 			stick_addr = a2
 	print("stick to hotbar:4: ", main.authority.request_move(1, stick_addr, "hotbar:4").get("ok", false))
 	player.select_slot(4)
-	player.pitch = -1.2
-	player._apply_look()
-	await _frames(3)
-	print("holding for workpiece: ", Inventory.label(Inventory.held(inv)))
+	# Aim at the top of a block: the digging above (and the half-metre steps
+	# of quarter-block terrain) can leave a pit wall where a fixed pitch lands.
+	for look in [-1.2, -1.3, -1.4, -1.1, -1.5, -1.0]:
+		player.pitch = look
+		player._apply_look()
+		await _frames(3)
+		if player.target.get("kind", "") == "voxel" and player.target.get("normal", Vector3i.ZERO) == Vector3i(0, 1, 0):
+			break
+	print("holding for workpiece: ", Inventory.label(Inventory.held(inv)), "  aimed at: ", player.target.get("micro", ""), " ", player.target.get("normal", ""))
 	var wp_before: int = main.entities.of_type("workpiece").size()
 	var rmb := InputEventMouseButton.new()
 	rmb.button_index = MOUSE_BUTTON_RIGHT
