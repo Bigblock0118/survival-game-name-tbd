@@ -28,6 +28,9 @@ from the repository root, then open the project in Godot (or run
 | `thunder_near.wav` | one-shot | a tearing broadband crack, then low noise rolling in several swells as it decays (its own seed) |
 | `thunder_far.wav` | one-shot | a low rumble that swells in slowly and rolls away (its own seed) |
 | `leaves.wav` | 10 s loop | bright band noise in fluttering, gusty bursts (leaves rustling in wind; its own seed) |
+| `cave_air.wav` | 14 s loop | a very low, slowly breathing noise rumble, a faint narrow-band hum and a soft hollow band (still cave air; its own seed) |
+| `drip_1.wav`, `drip_2.wav`, `drip_3.wav` | one-shot | a drop into a small puddle, from van den Doel's bubble model ("Physically based models for liquid sounds", 2005): a soft low noise tap, then the trapped air bubble's ring, a sine at its Minnaert pitch (3.26 / radius) gliding up and damped by the model's rate; sometimes a smaller second bubble; each its own bubble size (its own seed). Dry: the game's cave echo adds the ring |
+| `drip_pool.wav` | one-shot | a drop into a pool: the same model with a bigger, deeper bubble and a stronger plop (its own seed) |
 
 Loops are seamless: the noise is shaped in the frequency domain (circular) and
 every swell, bubble and crackle wraps round the loop's end. Loop points are

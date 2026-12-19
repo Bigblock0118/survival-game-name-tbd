@@ -365,6 +365,63 @@ def fade(x, sec=0.01):
     return x
 
 
+# --- cave sounds (asked for by Block, 2026-12-18) ------------------------------
+# Each has its own generator and runs after waterfall(), so every older file
+# keeps its exact samples.
+
+def cave_air(seconds=14.0):
+    """The still air of a cave: a very low, slowly breathing rumble (air
+    moving through the passages far off) and a faint hollow hum, with no
+    hiss. Quiet under the drips."""
+    r = np.random.default_rng(20261224)
+    n = int(seconds * RATE)
+    rumble = noise_r(r, n, band(25, 140, 2.0)) * env_r(r, n, [(1, 0.25), (2, 0.2), (5, 0.1)], 1.0)
+    hum = noise_r(r, n, band(160, 190, 8.0)) * env_r(r, n, [(1, 0.5), (3, 0.3)], 0.5) * 0.25
+    hollow = noise_r(r, n, band(250, 600, 2.5)) * env_r(r, n, [(2, 0.4), (3, 0.3)], 0.3) * 0.12
+    write("cave_air", rumble + hum + hollow, 0.6)
+
+
+def bubble(radius_mm, rise, amp=1.0, seconds=0.25):
+    """The ring of the air bubble a falling drop traps under the water
+    (van den Doel 2005, "Physically based models for liquid sounds"): a sine
+    at the bubble's Minnaert pitch (about 3.26 / radius Hz) that glides up as
+    it rises to the surface and dies away fast, damping d = 0.13 / r +
+    0.0072 / r^1.5 per second (r in metres). This upward 'bloop' is what makes
+    a drop sound like water."""
+    r_m = radius_mm / 1000.0
+    f0 = 3.26 / r_m
+    d = 0.13 / r_m + 0.0072 * r_m ** -1.5
+    n = int(seconds * RATE)
+    tt = np.arange(n) / RATE
+    f = f0 * (1.0 + rise * d * tt)
+    return amp * np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.exp(-d * tt) * (1 - np.exp(-tt / 0.0004))
+
+
+def drop(r, radius_mm, rise, thump, second):
+    """One drop landing in a small puddle: a soft low impact tap, the bubble
+    ring, and sometimes a smaller second bubble a few hundredths later."""
+    n = int(0.3 * RATE)
+    tt = np.arange(n) / RATE
+    tap = noise_r(r, n, band(150, 900, 2.0)) * np.exp(-tt / 0.003) * thump
+    out = tap + np.concatenate([np.zeros(int(0.002 * RATE)), bubble(radius_mm, rise, 1.0, 0.3)])[:n]
+    if second:
+        at = int(r.uniform(0.012, 0.04) * RATE)
+        b2 = bubble(radius_mm * r.uniform(0.55, 0.8), rise * 1.2, r.uniform(0.25, 0.45), 0.3)
+        out[at:] += b2[:n - at]
+    return fade(out, 0.004)
+
+
+def drips():
+    """Water dripping from a cave roof into small puddles (three drops, each
+    its own bubble size) and into a pool (a bigger, deeper bubble with a soft
+    plop). Dry: the game's cave echo (Ambience.apply_echo) adds the ring."""
+    r = np.random.default_rng(20261226)
+    drop(r, 1.9, 0.35, 0.10, True)   # the first drip_1 (Block: not right); drawn so the others keep their samples
+    write("drip_1", drop(np.random.default_rng(20261227), 2.2, 0.22, 0.06, False), 0.7)
+    write("drip_2", drop(r, 1.5, 0.45, 0.08, False), 0.7)
+    write("drip_3", drop(r, 2.4, 0.30, 0.12, True), 0.7)
+    write("drip_pool", drop(r, 3.6, 0.40, 0.30, True), 0.75)
+
 if __name__ == "__main__":
     wind()
     stream()
@@ -382,3 +439,5 @@ if __name__ == "__main__":
     thunder(False, 8.0)
     leaves()
     waterfall()
+    cave_air()
+    drips()
