@@ -12,9 +12,16 @@ Part of "Current design" in `CLAUDE.md`. This is how the game works right now: a
   Join a co-op game takes a name, address and port and starts the game as a client.
   Options opens the same `OptionsPanel` as Esc → Options....
   Esc on a page goes back to the main page.
-  Leather look from `UiStyle` like the in-game menus, on a dark backdrop with a faint warm glow.
-  Block's painted title picture goes behind it (question 751: decided, art to come): `StartMenu.TITLE_ART` (`res://assets/ui/title.png`) is drawn covering the screen when the file exists.
-  The shading is one smooth radial gradient (`StartMenu._Vignette`, a stretched `GradientTexture2D`), not stacked rectangles, which showed as steps over the picture: over the picture it darkens the edges so the menu stays readable; without it, it is an opaque warm glow, dithered by a small shader so the dark gradient shows no rings.
+  Leather look from `UiStyle` like the in-game menus.
+  Behind it is Block's campfire title picture (question 751), a short looping video: `StartMenu.TITLE_VIDEO` (`res://assets/ui/title.ogv`, Ogg Theora, the only video Godot plays without plugins) on a `VideoStreamPlayer` with `loop` on, over its first frame as a still (`StartMenu.TITLE_ART`, `res://assets/ui/title.png`), which is all a headless run shows.
+  The loop is seamless because the clip's last 2 seconds are cross-faded into its first 2 (made with ffmpeg, see `assets/ui/SOURCES.md`).
+  The video has no sound: the loop's cross-faded sound track made Godot hang while opening the file (the same video with no sound, or the uncut clip with its sound, open fine), so it was left out.
+  The camera pans gently (asked for by Block): the picture is drawn `PAN_ZOOM` (1.12) times larger than the window inside a clipping holder (`TitleArt/Pan`) and `StartMenu.pan_rect` drifts it side to side over `PAN_PERIOD_S` (60 s), with a slight rise and fall kept low so the fire shows under the menu; it always covers the window.
+  On the main page the menu column ends at `MENU_BOTTOM` (0.8 of the window) so the campfire shows below it; the taller pages use the whole window.
+  The shading is one smooth radial gradient (`StartMenu._Vignette`, a stretched `GradientTexture2D`), not stacked rectangles, which showed as steps over the picture: over the picture it dims everything (Block: keep the video dark, like his mockup), least around the fire and most at the edges, so the menu stays readable; without the picture, it is an opaque warm glow, dithered by a small shader so the dark gradient shows no rings.
+  The title is a logo picture (`StartMenu.TITLE_LOGO`, `res://assets/ui/title_logo.png`; after Block's mockup): "Stone" in cracked stone, a small "and" between two rules, "Embers" in glowing molten orange, in the heading font, drawn by `tools/ui/make_title_logo.py`; it is smaller on the pages with tall panels, and without the file the name is plain text.
+  Under it is the line "From the Stone Age onward." (Block's wording).
+  Any of the three files can be replaced by a new one of the same name; the picture is best wide with the fire low and near the middle.
 - Worlds (`SaveSlots`): each world is a folder `user://saves/<id>/` (the id comes from its name: `my_camp`, then `my_camp_2`) holding `save.sav` (Esc → Save, F5, and the save made when the world starts), its last `SaveSlots.AUTOSAVES` (3) autosaves (`autosave.sav`, `autosave_2.sav`, `autosave_3.sav`, newest first: `SaveSlots.rotate_autosaves` moves them down one before each autosave and drops the oldest; Block, question 753) and `world.cfg` (name, seed, created, last played, seconds played, game hours and save version at the last save), which the menu reads without opening the save.
   The save files themselves are `SaveSystem`'s, unchanged (no save version change).
   `SaveSlots.note_saved` updates `world.cfg` after every save; main counts unpaused seconds between saves for the time played.

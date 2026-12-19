@@ -17,7 +17,7 @@ var started := {}          # the last launch asked for: {"world", "load", "seed"
 var options: OptionsPanel
 var page := ""             # "main", "new", "load", "join" or "options"
 
-var _title: Label
+var _title: Control   # the logo picture, or the name as text without it
 var _panel: PanelContainer
 var _box: VBoxContainer
 var _notice: Label
@@ -31,8 +31,24 @@ var host_on := false
 var host_name := "Player"
 var host_port := NetSession.DEFAULT_PORT
 
-## Block's title picture (question 751), shown behind the menu when present.
+## Block's title picture (question 751), shown behind the menu when present:
+## his campfire video, looping, with its first frame as the still under it.
 const TITLE_ART := "res://assets/ui/title.png"
+const TITLE_VIDEO := "res://assets/ui/title.ogv"
+## The title logo (stone "Stone", glowing "Embers"; Block's mockup), drawn by
+## tools/ui/make_title_logo.py. Smaller on the pages with tall panels.
+const TITLE_LOGO := "res://assets/ui/title_logo.png"
+const LOGO_H := 236.0
+const MENU_BOTTOM := 0.8
+const LOGO_H_SMALL := 132.0
+## The gentle camera pan Block asked for: the picture is drawn a little larger
+## than the window and drifts slowly side to side (and a little up and down).
+const PAN_ZOOM := 1.12
+const PAN_PERIOD_S := 60.0
+var _pan: Control = null
+var _col: VBoxContainer = null
+var _pan_aspect := 16.0 / 9.0
+var _pan_t := 0.0
 
 
 func _ready() -> void:
@@ -61,20 +77,84 @@ func _ready() -> void:
 		_start({"join": nl})
 
 
+## The title picture behind the menu: a clipped holder ("TitleArt") whose
+## child ("Pan") holds the still and, over it, the looping video.
+func _build_title_art() -> void:
+	var has_pic := ResourceLoader.exists(TITLE_ART)
+	var has_video := ResourceLoader.exists(TITLE_VIDEO)
+	if not has_pic and not has_video:
+		return
+	var holder := Control.new()
+	holder.name = "TitleArt"
+	holder.clip_contents = true
+	holder.set_anchors_preset(Control.PRESET_FULL_RECT)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(holder)
+	_pan = Control.new()
+	_pan.name = "Pan"
+	_pan.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(_pan)
+	if has_pic:
+		var pic := TextureRect.new()
+		pic.name = "Still"
+		pic.texture = load(TITLE_ART)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_SCALE
+		pic.set_anchors_preset(Control.PRESET_FULL_RECT)
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_pan.add_child(pic)
+		var ts := pic.texture.get_size()
+		if ts.y > 0.0:
+			_pan_aspect = ts.x / ts.y
+	# Headless runs (the tests) keep the still: nothing is drawn to decode for.
+	if has_video and DisplayServer.get_name() != "headless":
+		var vid := VideoStreamPlayer.new()
+		vid.name = "Video"
+		vid.stream = load(TITLE_VIDEO)
+		vid.expand = true
+		vid.loop = true
+		vid.set_anchors_preset(Control.PRESET_FULL_RECT)
+		vid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if AudioServer.get_bus_index(GameSettings.BUS_AMBIENT) >= 0:
+			vid.bus = GameSettings.BUS_AMBIENT   # the fire's sound follows the Ambient slider
+		_pan.add_child(vid)
+		vid.play()
+	_place_pan()
+
+
+## Where the panned picture sits `t` seconds in: it always covers `view`.
+static func pan_rect(view: Vector2, aspect: float, t: float) -> Rect2:
+	var sz := Vector2(view.x, view.x / aspect)
+	if sz.y < view.y:
+		sz = Vector2(view.y * aspect, view.y)
+	sz *= PAN_ZOOM
+	var spare := sz - view
+	var a := TAU * t / PAN_PERIOD_S
+	# Side to side; only a slight rise and fall, kept low so the fire shows under the menu.
+	var f := Vector2(0.5 + 0.5 * sin(a), 0.9 + 0.1 * sin(a * 0.5 + 1.0))
+	return Rect2(-spare * f, sz)
+
+
+func _place_pan() -> void:
+	if _pan == null:
+		return
+	var r := pan_rect(size, _pan_aspect, _pan_t)
+	_pan.position = r.position
+	_pan.size = r.size
+
+
+func _process(delta: float) -> void:
+	if _pan != null:
+		_pan_t += delta
+		_place_pan()
+
+
 func _build() -> void:
 	var bg := ColorRect.new()
 	bg.color = Color(0.07, 0.06, 0.045)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	if ResourceLoader.exists(TITLE_ART):
-		var pic := TextureRect.new()
-		pic.name = "TitleArt"
-		pic.texture = load(TITLE_ART)
-		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		pic.set_anchors_preset(Control.PRESET_FULL_RECT)
-		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(pic)
+	_build_title_art()
 	var shade := _Vignette.new(has_node("TitleArt"))
 	shade.name = "Shade"
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -82,20 +162,32 @@ func _build() -> void:
 	add_child(shade)
 	var col := VBoxContainer.new()
 	col.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_col = col
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", 18)
 	add_child(col)
-	_title = Label.new()
-	_title.text = game_title()
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.add_theme_font_override("font", UiStyle.heading_font())
-	_title.add_theme_font_size_override("font_size", 54)
-	_title.add_theme_color_override("font_color", UiStyle.ACCENT)
-	_title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	_title.add_theme_constant_override("outline_size", 10)
+	if ResourceLoader.exists(TITLE_LOGO):
+		var logo := TextureRect.new()
+		logo.name = "TitleLogo"
+		logo.texture = load(TITLE_LOGO)
+		logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		logo.custom_minimum_size = Vector2(0, LOGO_H)
+		logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_title = logo
+	else:
+		var lab := Label.new()
+		lab.text = game_title()
+		lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lab.add_theme_font_override("font", UiStyle.heading_font())
+		lab.add_theme_font_size_override("font_size", 54)
+		lab.add_theme_color_override("font_color", UiStyle.ACCENT)
+		lab.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+		lab.add_theme_constant_override("outline_size", 10)
+		_title = lab
 	col.add_child(_title)
 	var sub := Label.new()
-	sub.text = "From the Stone Age onward. You start with nothing."
+	sub.text = "From the Stone Age onward."
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
 	col.add_child(sub)
@@ -150,6 +242,12 @@ func show_page(p: String) -> void:
 	_older = ""
 	_panel.visible = p != "options"
 	_title.visible = p != "options"
+	if _title is TextureRect:
+		_title.custom_minimum_size.y = LOGO_H if p == "main" else LOGO_H_SMALL
+	# The main menu sits higher over the title picture, so the campfire shows below it;
+	# the taller pages keep the whole window.
+	_col.anchor_bottom = MENU_BOTTOM if p == "main" and has_node("TitleArt") else 1.0
+	_col.offset_bottom = 0.0
 	if p == "options":
 		options.open()
 		return
@@ -503,16 +601,19 @@ void fragment() {
 		g.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CUBIC
 		var t := GradientTexture2D.new()
 		if over_picture:
-			g.set_color(0, Color(0.02, 0.015, 0.01, 0.0))
+			# Dim all over (Block: keep the video dark, like his mockup), darker at the edges.
+			g.set_color(0, Color(0.02, 0.015, 0.01, 0.28))
 			g.set_color(1, Color(0.02, 0.015, 0.01, 0.8))
-			g.add_point(0.4, Color(0.02, 0.015, 0.01, 0.0))
-			t.fill_to = Vector2(1.1, 0.5)
+			g.add_point(0.4, Color(0.02, 0.015, 0.01, 0.34))
+			t.fill_from = Vector2(0.5, 0.66)   # lightest around the fire, low in the picture
+			t.fill_to = Vector2(1.15, 0.66)
 		else:
 			# Opaque warm glow over the plain background, dithered so the
 			# dark gradient shows no rings.
 			var edge := Color(0.07, 0.06, 0.045)
 			g.set_color(0, edge.lerp(Color(0.2, 0.15, 0.08), 0.75))
 			g.set_color(1, edge)
+			t.fill_from = Vector2(0.5, 0.5)
 			t.fill_to = Vector2(1.0, 0.5)
 			var sh := Shader.new()
 			sh.code = DITHER
@@ -521,7 +622,6 @@ void fragment() {
 		t.gradient = g
 		t.fill = GradientTexture2D.FILL_RADIAL
 		t.use_hdr = true
-		t.fill_from = Vector2(0.5, 0.5)
 		t.width = 512
 		t.height = 512
 		texture = t

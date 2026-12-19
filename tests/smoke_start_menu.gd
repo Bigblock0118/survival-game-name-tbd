@@ -109,6 +109,25 @@ static func _menu(t) -> void:
 	t.check(shade != null and shade.texture is GradientTexture2D
 		and (shade.texture as GradientTexture2D).fill == GradientTexture2D.FILL_RADIAL,
 		"the menu's shading is one smooth radial gradient, not stepped rectangles")
+	# Block's campfire title picture (question 751), with the gentle pan he asked for.
+	var art := m.get_node_or_null("TitleArt") as Control
+	var still := m.get_node_or_null("TitleArt/Pan/Still") as TextureRect
+	t.check(art != null and art.clip_contents and still != null and still.texture != null
+		and ResourceLoader.exists(StartMenu.TITLE_VIDEO) and load(StartMenu.TITLE_VIDEO) is VideoStream,
+		"the title picture sits behind the menu, with its looping video in the project")
+	var logo := m.find_child("TitleLogo", true, false) as TextureRect
+	t.check(logo != null and logo.texture != null and logo.visible, "the title is the stone and embers logo picture")
+	var view := Vector2(1600, 900)
+	var covers := true
+	var moved := 0.0
+	var first := StartMenu.pan_rect(view, 736.0 / 384.0, 0.0)
+	for i in 97:
+		var r := StartMenu.pan_rect(view, 736.0 / 384.0, float(i) * 0.5)
+		covers = covers and r.position.x <= 0.0 and r.position.y <= 0.0 and r.end.x >= view.x and r.end.y >= view.y
+		moved = maxf(moved, absf(r.position.x - first.position.x))
+	var step := StartMenu.pan_rect(view, 736.0 / 384.0, 1.0).position.distance_to(first.position)
+	t.check(covers and moved > 60.0 and step < 20.0,
+		"the picture pans slowly side to side and always covers the window")
 	var texts := []
 	_button_texts(m._box, texts)
 	t.check(texts.has("New game") and texts.has("Load game") and texts.has("Join a co-op game") and texts.has("Options") and texts.has("Quit"),
