@@ -11,3 +11,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 771. **E on a woodpile with only one kind of wood:** built to take a piece straight away (as before), and to open the list only when the pile holds two or more kinds.
      Options: (a) **keep it** (recommended: there is nothing to choose with one kind); (b) always open the list, so E on a woodpile always does the same thing.
+     **Answered by Block (2026-12-19): (a), keep it.**
