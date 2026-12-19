@@ -177,7 +177,8 @@ static func text_for(step: String, f: Dictionary) -> String:
 			if oc.distance_to(Vector2(pos.x, pos.z)) <= WorldGenerator.OUTCROP_RADIUS:
 				return "Pick up a chert stone (E) from among the stones of this limestone hill."
 			# Some wash down among the bank cobbles too (WorldGenerator.BANK_CHERT).
-			return "Find a chert stone among the stream cobbles, or on the limestone hill to the %s." % direction_word(pos, oc)
+			# No compass direction (Block, question 750: no directional hints).
+			return "Find a chert stone among the stream cobbles, or on a limestone hill."
 		"edge":
 			return "Right-click a chert stone onto rock, press E, choose sharp flakes and strike it with the hammerstone."
 		"tinder":

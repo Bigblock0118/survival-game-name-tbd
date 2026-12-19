@@ -24,6 +24,15 @@ var _notice: Label
 var _busy: Label
 var _confirm_delete := ""  # the world whose Delete is waiting for a second press
 var _renaming := ""        # the world whose name is being edited
+var _older := ""           # the world whose older saves are listed
+## "Host for co-op" on New game and Load game (Block, question 754): the
+## world started is hosted (NetSession launch mode "host"), as with `--host`.
+var host_on := false
+var host_name := "Player"
+var host_port := NetSession.DEFAULT_PORT
+
+## Block's title picture (question 751), shown behind the menu when present.
+const TITLE_ART := "res://assets/ui/title.png"
 
 
 func _ready() -> void:
@@ -32,17 +41,19 @@ func _ready() -> void:
 	UiStyle.apply(get_tree().root)
 	UiScale.apply(get_tree().root)
 	if change_scene:   # not in the smoke test, which keeps its own window
+		get_tree().set_auto_accept_quit(true)   # main turns it off to save on close
 		GameSettings.apply_audio()
 		GameSettings.apply_window(get_window())
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 	_build()
 	SaveSlots.adopt_legacy()
 	var nl := NetSession.launch()
+	host_on = nl["mode"] == "host"   # `-- --host` turns the switch on
+	host_name = str(nl.get("name", "Player"))
+	host_port = int(nl.get("port", NetSession.DEFAULT_PORT))
 	if str(nl.get("notice", "")) != "":
 		_notice.text = str(nl["notice"])
 		NetSession.set_launch(nl.merged({"notice": ""}, true))
-	elif nl["mode"] == "host":
-		_notice.text = "Started with --host: the world you start or load is hosted for co-op on port %d." % int(nl["port"])
 	show_page("main")
 	# `-- --join=ADDRESS` on the command line goes straight into the game.
 	if nl["mode"] == "join" and not Engine.has_meta("net_launch") and change_scene:
@@ -54,6 +65,15 @@ func _build() -> void:
 	bg.color = Color(0.07, 0.06, 0.045)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
+	if ResourceLoader.exists(TITLE_ART):
+		var pic := TextureRect.new()
+		pic.name = "TitleArt"
+		pic.texture = load(TITLE_ART)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		pic.set_anchors_preset(Control.PRESET_FULL_RECT)
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(pic)
 	var shade := _Vignette.new()
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -125,6 +145,7 @@ func show_page(p: String) -> void:
 	page = p
 	_confirm_delete = ""
 	_renaming = ""
+	_older = ""
 	_panel.visible = p != "options"
 	_title.visible = p != "options"
 	if p == "options":
@@ -164,8 +185,9 @@ func _new_page() -> void:
 	var name_edit := _field("World name", SaveSlots.next_name())
 	name_edit.name = "WorldName"
 	name_edit.max_length = SaveSlots.NAME_MAX
-	var note := _note("Early spring, day 1. You start with nothing, near a stream, with a limestone hill to the east. Each world keeps its own save and autosave.")
+	var note := _note("Early spring, day 1. You start with nothing, near a stream. Every new world is different, and keeps its own save and autosaves.")
 	note.name = "Note"
+	_host_rows()
 	var row := _row()
 	var go := _button("Start", func(): new_game(name_edit.text), row)
 	go.name = "Start"
@@ -190,6 +212,8 @@ func _load_page() -> void:
 	scroll.add_child(list)
 	for w in worlds:
 		list.add_child(_world_row(w))
+	if not worlds.is_empty():
+		_host_rows()
 	_button("Back", func(): show_page("main"))
 
 
@@ -247,11 +271,30 @@ func _world_row(w: Dictionary) -> Control:
 	var load_btn := _button("Load", func(): _play(w, SaveSlots.newest_save(id)), row)
 	load_btn.name = "Load"
 	load_btn.disabled = not bool(w["loadable"])
-	if bool(w["autosave"]) and FileAccess.file_exists(SaveSlots.save_path(id)):
-		var other := SaveSlots.autosave_path(id) if SaveSlots.newest_save(id) == SaveSlots.save_path(id) else SaveSlots.save_path(id)
-		var alt := _button("Load the older autosave" if other == SaveSlots.autosave_path(id) else "Load the older save", func(): _play(w, other), row)
-		alt.name = "LoadOther"
-		alt.disabled = not bool(w["loadable"])
+	var all := SaveSlots.saves(id)
+	if all.size() > 1:
+		# The world's save and its last few autosaves (Block, question 753).
+		var toggle := func() -> void:
+			_older = "" if _older == id else id
+			_refresh_load()
+		var ob := _button("Hide older saves" if _older == id else "Older saves (%d)" % (all.size() - 1), toggle, row)
+		ob.name = "Older"
+		ob.disabled = not bool(w["loadable"])
+		if _older == id:
+			var olist := VBoxContainer.new()
+			olist.name = "OlderList"
+			box.add_child(olist)
+			for i in range(1, all.size()):
+				var s: Dictionary = all[i]
+				var orow := HBoxContainer.new()
+				orow.add_theme_constant_override("separation", 8)
+				olist.add_child(orow)
+				var path: String = s["path"]
+				_button("Load", func(): _play(w, path), orow).name = "LoadOlder%d" % i
+				var ol := Label.new()
+				ol.text = SaveSlots.save_label(s)
+				ol.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
+				orow.add_child(ol)
 	var ren := func() -> void:
 		_renaming = id
 		_refresh_load()
@@ -300,7 +343,7 @@ func _join_page() -> void:
 
 ## New game: a world folder of its own, played from a new world.
 func new_game(world_name: String) -> void:
-	var w := SaveSlots.create(world_name, SaveSlots.DEFAULT_SEED)
+	var w := SaveSlots.create(world_name, SaveSlots.random_seed())
 	_start({"world": w["id"], "load": "", "seed": int(w["seed"])})
 
 
@@ -324,7 +367,9 @@ func _start(l: Dictionary) -> void:
 	else:
 		SaveSlots.set_launch(l)
 		var nl := NetSession.launch()
-		if nl["mode"] == "join":
+		if host_on:
+			NetSession.set_launch(nl.merged({"mode": "host", "port": host_port, "name": host_name}, true))
+		elif nl["mode"] != "":
 			NetSession.set_launch(nl.merged({"mode": ""}, true))
 	if not change_scene:
 		return
@@ -346,6 +391,41 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 # --- small builders ---------------------------------------------------------------
+
+## The "Host for co-op" switch, with your name and the port while it is on.
+func _host_rows() -> void:
+	var sw := CheckButton.new()
+	sw.name = "Host"
+	sw.text = "Host for co-op (others can join this world)"
+	sw.button_pressed = host_on
+	_box.add_child(sw)
+	var r := _row()
+	r.name = "HostDetails"
+	r.visible = host_on
+	var nl := Label.new()
+	nl.text = "Your name"
+	r.add_child(nl)
+	var ne := LineEdit.new()
+	ne.name = "HostName"
+	ne.text = host_name
+	ne.max_length = 24
+	ne.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ne.text_changed.connect(func(t: String):
+		var n := t.strip_edges()
+		host_name = n if n != "" else "Player")
+	r.add_child(ne)
+	var pl := Label.new()
+	pl.text = "Port"
+	r.add_child(pl)
+	var port := SpinBox.new()
+	port.min_value = 1024
+	port.max_value = 65535
+	port.value = host_port
+	port.value_changed.connect(func(v: float): host_port = int(v))
+	r.add_child(port)
+	sw.toggled.connect(func(on: bool):
+		host_on = on
+		r.visible = on)
 
 ## Focus a field once it is on screen (not if its page was already left).
 func _focus_later(c: Control) -> void:

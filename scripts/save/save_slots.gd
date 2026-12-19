@@ -2,7 +2,8 @@ class_name SaveSlots
 extends RefCounted
 ## Worlds on disk for the start screen (asked for by Block, 2026-12-19): each
 ## world is a folder under user://saves/ holding its save (save.sav, written
-## by Save and F5), its autosave (autosave.sav) and a small world.cfg the menu
+## by Save and F5), its last AUTOSAVES autosaves (autosave.sav, autosave_2.sav...)
+## and a small world.cfg the menu
 ## reads without opening the save itself (name, seed, when it was made and
 ## last played, time played, the in-game date and the save version).
 ## The save files are SaveSystem's, unchanged.
@@ -20,9 +21,13 @@ const META := "game_launch"
 ## What the world from saves made before the start screen is called.
 const LEGACY_NAME := "Earlier game"
 const NAME_MAX := 32
-## The world every new game starts in for now (main's WORLD_SEED): the
-## first-day tips and the spawn search are made for it (question 750).
+## The world main plays without the start screen (main's WORLD_SEED, the
+## editor and the boot test). New games from the start screen get a random
+## seed (Block, question 750).
 const DEFAULT_SEED := 20261215
+## Autosaves kept per world, newest first: autosave.sav, autosave_2.sav,
+## autosave_3.sav (Block, question 753: about three rolling autosaves).
+const AUTOSAVES := 3
 ## Engine metadata that moves the saves folder (the smoke test uses its own,
 ## so it never touches the player's worlds).
 const ROOT_META := "save_slots_root"
@@ -65,21 +70,63 @@ static func autosave_path(id: String) -> String:
 	return SaveSystem.AUTOSAVE if id == "" else "%s/%s" % [dir_of(id), AUTO_FILE]
 
 
+## A world's autosave number `n` (1 = the newest, autosave.sav).
+static func autosave_n_path(id: String, n: int) -> String:
+	return autosave_path(id) if n <= 1 else "%s/autosave_%d.sav" % [dir_of(id), n]
+
+
+## Before an autosave: the older ones move down one (the oldest is dropped),
+## so the last AUTOSAVES autosaves are kept. Not without the start screen.
+static func rotate_autosaves(id: String) -> void:
+	if id == "":
+		return
+	for n in range(AUTOSAVES, 1, -1):
+		var older := autosave_n_path(id, n)
+		var newer := autosave_n_path(id, n - 1)
+		if not FileAccess.file_exists(newer):
+			continue
+		if FileAccess.file_exists(older):
+			DirAccess.remove_absolute(older)
+		DirAccess.rename_absolute(newer, older)
+
+
+## Every save a world has, newest first: {"path", "auto" (bool), "time" (unix)}.
+static func saves(id: String) -> Array:
+	var out := []
+	var paths := [save_path(id)]
+	for n in range(1, AUTOSAVES + 1):
+		paths.append(autosave_n_path(id, n))
+	for i in paths.size():
+		var p: String = paths[i]
+		if FileAccess.file_exists(p):
+			out.append({"path": p, "auto": p != save_path(id), "time": FileAccess.get_modified_time(p), "order": i})
+	# Newest first; within the same second, in file order (autosave before autosave_2).
+	out.sort_custom(func(a, b): return int(a["time"]) > int(b["time"]) or (int(a["time"]) == int(b["time"]) and int(a["order"]) < int(b["order"])))
+	return out
+
+
+## "Autosave, 2026-12-19 01:58" for the menu's list of a world's saves.
+static func save_label(s: Dictionary) -> String:
+	return "%s, %s" % ["Autosave" if bool(s["auto"]) else "Save", time_text(int(s["time"]))]
+
+
+static func time_text(unix: int) -> String:
+	return Time.get_datetime_string_from_unix_time(unix + _utc_offset_s(), true).left(16)
+
+
+## A seed for a new world (Block, question 750: every new world is different).
+static func random_seed() -> int:
+	return randi() % 2000000000 + 1
+
+
 static func info_path(id: String) -> String:
 	return "%s/%s" % [dir_of(id), INFO_FILE]
 
 
-## The newer of a world's save and autosave ("" when it has neither).
+## The newest of a world's save and autosaves ("" when it has none).
 static func newest_save(id: String) -> String:
-	var best := ""
-	var best_t := -1
-	for p in [save_path(id), autosave_path(id)]:
-		if FileAccess.file_exists(p):
-			var t := FileAccess.get_modified_time(p)
-			if t > best_t:
-				best_t = t
-				best = p
-	return best
+	var all := saves(id)
+	return "" if all.is_empty() else str(all[0]["path"])
 
 
 # --- listing --------------------------------------------------------------------
@@ -115,6 +162,7 @@ static func info(id: String) -> Dictionary:
 	}
 	out["saved"] = newest_save(id) != ""
 	out["autosave"] = FileAccess.file_exists(autosave_path(id))
+	out["saves"] = saves(id).size()
 	out["loadable"] = out["saved"] and int(out["version"]) == SaveSystem.VERSION
 	return out
 
@@ -135,7 +183,7 @@ static func describe(w: Dictionary) -> String:
 		parts.append(date_text(float(w["hours"])))
 	parts.append("played " + played_text(float(w["play_s"])))
 	if int(w["played"]) > 0:
-		parts.append("last played " + Time.get_datetime_string_from_unix_time(int(w["played"]) + _utc_offset_s(), true).left(16))
+		parts.append("last played " + time_text(int(w["played"])))
 	var line := " · ".join(parts)
 	if not bool(w["saved"]):
 		line += "\nNot saved yet."

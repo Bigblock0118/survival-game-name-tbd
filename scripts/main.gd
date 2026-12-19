@@ -56,6 +56,9 @@ var snow_view: SnowView         # lying snow and ice in the block and water shad
 func _ready() -> void:
 	UserDataMove.run()   # main.tscn run on its own skips the start screen
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# The window's close button saves first, like Esc → Quit game (Block,
+	# question 752): main handles the close request (_notification).
+	get_tree().set_auto_accept_quit(false)
 	GameSettings.apply_audio()
 	GameSettings.apply_window(get_window())
 	_build_environment()
@@ -262,7 +265,7 @@ func _can_emote() -> bool:
 
 ## The first-day tips (Options → Gameplay → Tips at the start).
 func _start_tips() -> void:
-	hud.tip("Look for fallen sticks under the trees, stones along the stream and chert stones on the limestone hill to the east. G → \"Your first day\" walks you through the first tools.", 14.0)
+	hud.tip("Look for fallen sticks under the trees, stones along the stream and chert stones on limestone hills. G → \"Your first day\" walks you through the first tools.", 14.0)
 	hud.tip("Right-click a stick or chert stone onto a rock, stump or the ground, then press E on it to choose what to make. F6 opens the debug menu (test kit, items, time).", 16.0)
 	hud.tip("Nights are near freezing: have a fire going by dusk and sleep beside it (Z). The first day stays dry. Watch your body heat, water, food and rest (top left); drink at the stream with E.", 18.0)
 
@@ -478,8 +481,19 @@ func _option_changed(section: String, _key: String) -> void:
 				hints.show_hidden()   # turning hints on again shows the hidden ones
 
 
+var _close_asked := false   # a close request already tried to save (a second one quits)
+
+
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		# Save and quit; if the save fails the game stays open with the
+		# reason, and closing again quits without saving.
+		if not _ready_done or _close_asked:
+			get_tree().quit()
+			return
+		_close_asked = true
+		_leave_game(true)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		GameSettings.apply_audio(false)
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		GameSettings.apply_audio(true)
@@ -772,6 +786,7 @@ func _process(delta: float) -> void:
 		var every := GameSettings.autosave_s()
 		if every > 0.0 and _autosave_timer >= every and not net.is_client():
 			_autosave_timer = 0.0
+			SaveSlots.rotate_autosaves(world_id)   # keep the last few (Block, question 753)
 			_save(SaveSlots.autosave_path(world_id), "Autosaved")
 	_update_lighting(delta)
 	LightViews.pick_shadows(get_tree(), player.camera.global_position, views.light_shadows)

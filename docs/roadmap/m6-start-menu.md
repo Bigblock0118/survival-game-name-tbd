@@ -18,4 +18,12 @@ It isn't tied to a milestone; it serves the M6 playtest, like the options menu.
   - The Esc menu gained Main menu and Quit game (both save first), and Quicksave/Quickload became Save and Load last save.
   - Leaving a co-op game, or losing the host, goes back to the start screen.
   - How it works: `docs/design/start-menu.md`.
-- **Next:** Block's answers to questions 750 to 754 (seeds, a backdrop picture, saving on window close, more autosaves, hosting from the menu).
+- **Decided (Block, 2026-12-19, questions 750 to 754):**
+  - 750: every new world gets a random seed, and directional hints such as "a limestone hill to the east" are removed.
+  - 751: a painted title picture from Block's art behind the start screen.
+  - 752: closing the window saves first.
+  - 753: keep about 3 rolling autosaves per world.
+  - 754: a "Host for co-op" switch on New game and Load game.
+- **Built (branch `claude/project-thread-18r4ii`, second pass):** 750, 752, 753 and 754 as decided; the menu shows a world's older saves to load.
+  751 is wired (`assets/ui/title.png` is drawn behind the menu when it exists) and waits on Block's picture.
+- **Next:** Block's title picture (751).
