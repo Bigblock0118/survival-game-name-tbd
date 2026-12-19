@@ -2,12 +2,35 @@
 // tall_grass_back.gdshader; globals set by WeatherView from Wind). Blades
 // lean downwind by their height above the clump's base, gusts push them
 // further, and each clump sways at its own phase.
+// Clumps come in at the edge of the grass by distance from the camera
+// (Block, 2026-12-19: grass popped in a 16 m square at a time): between
+// grass_fade.x and grass_fade.y metres each clump, at its own distance, rises
+// out of the ground and fills in by an ordered dither. `appear` (0 to 1, set
+// per chunk column by TallGrassView) brings a newly found column in the same
+// way over a moment, wherever it is.
 global uniform vec2 wind_dir;
 global uniform float wind_strength;
 global uniform float wind_gust;
 #include "res://scripts/world/season.gdshaderinc"
+#include "res://scripts/entities/fade_dither.gdshaderinc"
+
+uniform vec2 grass_fade = vec2(34.0, 46.0);
+// How low a clump starts (share of its height) and the share of the band one
+// clump takes to come in; the rest spreads the clumps' own distances out.
+uniform float grass_low = 0.35;
+uniform float grass_ramp = 0.4;
+instance uniform float appear = 1.0;
+
+varying flat float grass_show;
 
 void vertex() {
+	float gd = distance(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
+	float band = max(grass_fade.y - grass_fade.x, 0.001);
+	float own = band * clamp(grass_ramp, 0.05, 1.0);
+	float start = grass_fade.x + fade_hash(MODEL_MATRIX[3].xz) * (band - own);
+	grass_show = (1.0 - clamp((gd - start) / own, 0.0, 1.0)) * clamp(appear, 0.0, 1.0);
+	// A clump that is all the way out is drawn as nothing at all.
+	VERTEX *= grass_show > 0.0 ? vec3(1.0, mix(grass_low, 1.0, grass_show), 1.0) : vec3(0.0);
 	// Height above the clump's base in metres (pack meshes come in their
 	// own units, scaled by the instance transform).
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -22,6 +45,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (grass_show < 1.0 && fade_bayer4(FRAGCOORD.xy) >= grass_show) {
+		discard;
+	}
 	ALBEDO = season_dry(COLOR.rgb);   // straw in autumn and winter (question 202)
 	ROUGHNESS = 1.0;
 }

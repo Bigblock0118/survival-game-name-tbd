@@ -39,6 +39,14 @@ var focus_node: Node3D = null
 var view_distance := 160.0
 var _focus_tile := Vector2i(-99999, -99999)
 var _material: ShaderMaterial
+## The scatter's copies of it (plant sprites, item shapes), which fade by
+## distance (fade_dither.gdshaderinc): out toward the edge of the view, and
+## the second also in where a near model hands over to its sprite or shape.
+var _scatter_material: ShaderMaterial
+var _scatter_fade_material: ShaderMaterial
+var _plain_fade := {}            # ModelFade's swapped materials, shared between models
+var _item_pairs := {}            # item id -> its models (_model_pair), found once
+var _modelled := {}              # plant species -> true when a stage of it has a model
 var _log_shader: Shader
 var _surface_shader: Shader
 var _flame_shader: Shader
@@ -53,6 +61,14 @@ var _focus := Vector3(INF, INF, INF)   # camera spot the model scatter was built
 var _models_dirty := false
 const MODEL_NEAR_M := 14.0       # full-detail models within this, lighter ones out to MODEL_FAR_M
 const MODEL_FAR_M := 40.0        # beyond it plants are sprites and items shapes again
+## Plants and ground items hand over by a dither instead of swapping (Block,
+## 2026-12-19: plants popped in), each at its own distance.
+const MODEL_FADE_M := 5.0        # a model hands over to its sprite or shape over this, ending at MODEL_FAR_M
+const MODEL_NEAR_FADE_M := 2.0   # the full model hands over to the lighter one over this, ending at MODEL_NEAR_M
+const MODEL_JITTER_M := 1.5      # how far either way one plant's or item's hand-over is moved (fade_dither.gdshaderinc's FADE_INSTANCE_JITTER)
+const EDGE_FADE_M := 24.0        # sprites and shapes thin out over this, ending at the view distance
+const EDGE_JITTER_M := 6.0       # and each at its own distance, this far either way
+const FADE_PREFIX := "fade."     # tile MultiMesh key of the sprites or shapes of things with a near model ("fade.plant")
 const TREE_MODEL_M := 25.0       # standing trees with a pack model use it within this (Block), its baked far view beyond
 const TREE_NEAR_M := 12.0        # full-detail tree model within this, its lighter one beyond
 const TREE_FADE_M := 4.0         # the lighter model hands over to the far view over this, ending at TREE_MODEL_M
@@ -90,6 +106,12 @@ func _init(e: EntityManager) -> void:
 	_material = ShaderMaterial.new()
 	_material.shader = load(ENTITY_SHADER)
 	_material.set_shader_parameter("textures", BlockTextures.texture_array())
+	_scatter_material = _material.duplicate()
+	_scatter_material.set_shader_parameter("fade_jitter", EDGE_JITTER_M)
+	_scatter_fade_material = _material.duplicate()
+	_scatter_fade_material.set_shader_parameter("fade_in", Vector2(MODEL_FAR_M - MODEL_FADE_M, MODEL_FAR_M))
+	_scatter_fade_material.set_shader_parameter("fade_jitter", MODEL_JITTER_M)
+	_set_edge_fade()
 	var trunk_mesh := CylinderMesh.new()
 	trunk_mesh.top_radius = 0.9   # gentle, so joints on thick trunks don't step in
 	trunk_mesh.bottom_radius = 1.0
@@ -255,27 +277,27 @@ func build_near_now() -> void:
 	_rebuild_tiles(true)
 
 
+## The scatter thins out toward the view distance, where the ground ends.
+## The band is at least as far out as the models' hand-over; the things with
+## a near model keep that hand-over's jitter, so the two looks still match.
+func _set_edge_fade() -> void:
+	var to := maxf(view_distance, MODEL_FAR_M + EDGE_FADE_M)
+	_scatter_material.set_shader_parameter("fade_out", Vector2(to - EDGE_FADE_M + EDGE_JITTER_M, to - EDGE_JITTER_M))
+	_scatter_fade_material.set_shader_parameter("fade_out", Vector2(to - EDGE_FADE_M + MODEL_JITTER_M, to - MODEL_JITTER_M))
+
+
 func set_view_distance(d: float) -> void:
 	view_distance = d
+	_set_edge_fade()
 	_focus_tile = Vector2i(-99999, -99999)
 	for t in _tiles.values():
 		for mi in (t["mmi"] as Dictionary).values():
 			(mi as GeometryInstance3D).visibility_range_end = d + TILE * 0.75
 
 
-## Mark the tiles within r of p for redrawing (the models with them).
-func _dirty_near(p: Vector3, r: float) -> void:
-	for dz in range(floori((p.z - r) / TILE), floori((p.z + r) / TILE) + 1):
-		for dx in range(floori((p.x - r) / TILE), floori((p.x + r) / TILE) + 1):
-			var k := Vector2i(dx, dz)
-			if _tile_ids.has(k):
-				_dirty_tiles[k] = true
-	_models_dirty = true
-
-
 ## Draw tile k's trees and scatter (an empty tile frees its MultiMeshes).
 func _build_tile(k: Vector2i) -> void:
-	if _focus.x != INF and _tile_dist(k, _focus) <= MODEL_FAR_M:
+	if _focus.x != INF and _tile_dist(k, _focus) <= MODEL_FAR_M + MODEL_REFOCUS_M + MODEL_JITTER_M:
 		_models_dirty = true
 	var ids: Dictionary = _tile_ids.get(k, {})
 	var trees: Array = []
@@ -307,8 +329,9 @@ func _build_tile(k: Vector2i) -> void:
 	_set_impostors(mmis, imps)
 	var lists := _scatter_lists(scatter)
 	for shape in SCATTER_SHAPES:
-		var list: Array = lists[shape]
-		_set_part(mmis, shape, _pack(list) if not list.is_empty() else PackedFloat32Array())
+		for key in [shape, FADE_PREFIX + shape]:
+			var list: Array = lists.get(key, [])
+			_set_part(mmis, key, _pack(list) if not list.is_empty() else PackedFloat32Array())
 
 
 ## Put packed instance data into a tile's MultiMesh for one part, making it
@@ -321,9 +344,13 @@ func _set_part(mmis: Dictionary, key: String, buf: PackedFloat32Array) -> void:
 		return
 	var mi: MultiMeshInstance3D = mmis.get(key)
 	if mi == null:
-		mi = _mmi(_part_mesh[key])
+		var faded := key.begins_with(FADE_PREFIX)
+		var part := key.trim_prefix(FADE_PREFIX)
+		mi = _mmi(_part_mesh[part])
 		mi.visibility_range_end = view_distance + TILE * 0.75
-		var scatter := SCATTER_SHAPES.has(key)
+		var scatter := SCATTER_SHAPES.has(part)
+		if scatter:
+			mi.material_override = _scatter_fade_material if faded else _scatter_material
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and not scatter else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mmis[key] = mi
 	var mm := mi.multimesh
@@ -361,16 +388,15 @@ func _process_step(delta: float) -> void:
 		# Plants move through their growth stages: redraw the built tiles.
 		for k in _tiles:
 			_dirty_tiles[k] = true
-	# Art-pack models near the camera: when it moves, the tiles around the
-	# old and new spots swap sprites and models.
+	# Art-pack models near the camera: when it moves, the set of models is
+	# found again around the new spot. The tiles stay as they are: the
+	# shaders hand over between a model and its sprite or shape by distance.
 	var cam: Camera3D = null
 	if is_inside_tree():
 		cam = get_viewport().get_camera_3d()
 	if cam != null and cam.global_position.distance_to(_focus) > MODEL_REFOCUS_M:
-		if _focus.x != INF:
-			_dirty_near(_focus, MODEL_FAR_M)
 		_focus = cam.global_position
-		_dirty_near(_focus, MODEL_FAR_M)
+		_models_dirty = true
 	_rebuild_tiles()
 	if _models_dirty:
 		_rebuild_models()
@@ -506,10 +532,13 @@ func _scatter_lists(scatter: Array) -> Dictionary:
 		var t: String = e["type"]
 		var p: Vector3 = e["pos"]
 		var yaw := float(int(e["id"]) * 2654435761 % 6283) / 1000.0
-		if _model_path(e, p) != "":
-			continue   # drawn as an art-pack model near the camera (_rebuild_models)
+		# Something with an art-pack model is drawn as that near the camera
+		# (_rebuild_models); its sprite or shape fades in where it ends.
+		var pre := "" if _model_pair(e).is_empty() else FADE_PREFIX
 		if t == "plant":
-			lists["plant"].append(_plant_instance(e, p, yaw))
+			if not lists.has(pre + "plant"):
+				lists[pre + "plant"] = []
+			lists[pre + "plant"].append(_plant_instance(e, p, yaw))
 			continue
 		var shape := shape_of(e["item"])
 		var basis := Basis(Vector3.UP, yaw)
@@ -544,24 +573,31 @@ func _scatter_lists(scatter: Array) -> Dictionary:
 					"cast_axe_head", "cast_chisel", "cast_knife_blade", "cast_hoe_blade", "pick_mould", "adze_mould", "tong_jaws_mould", \
 					"cast_pick_head", "cast_adze_head", "cast_tong_jaws", "furnace_lining", "tuyere", "furnace_shaft", "copper_cake":
 				lift = 0.0
-		lists[shape].append([Transform3D(basis, p + Vector3(0, lift, 0)), item_color(e),
+		if not lists.has(pre + shape):
+			lists[pre + shape] = []
+		lists[pre + shape].append([Transform3D(basis, p + Vector3(0, lift, 0)), item_color(e),
 			tex_data("detail." + ground_detail(e["item"]), 2, 1.25)])
 	return lists
 
 
 ## Art-pack models for the plants and ground items within MODEL_FAR_M of the
-## camera (the tiles leave those out of their sprites and shapes).
+## camera, and every one the dithered hand-over could show before the camera
+## next moves MODEL_REFOCUS_M: each carries its own band of distances
+## (ModelFade.band) and the shaders show it by where the camera is now, as
+## the tiles' sprites and shapes fade in beyond.
 func _rebuild_models() -> void:
 	_models_dirty = false
-	var models := {}   # model path -> [Transform3D]
+	var models := {}   # model path -> [Transform3D], or [[Transform3D, white, band]] (as _pack takes them) for plants and items
 	if _focus.x != INF:
-		for e in entities.within_xz(_focus, MODEL_FAR_M, SCATTER_TYPES):
+		var slack := MODEL_REFOCUS_M + MODEL_JITTER_M
+		for e in entities.within_xz(_focus, MODEL_FAR_M + slack, SCATTER_TYPES):
 			var p: Vector3 = e["pos"]
-			var mp := _model_path(e, p)
-			if mp == "":
+			var pair := _model_pair(e)
+			if pair.is_empty():
 				continue
-			if not models.has(mp):
-				models[mp] = []
+			var shown := model_paths_at(pair, p.distance_to(_focus), slack)
+			if shown.is_empty():
+				continue
 			var yaw := float(int(e["id"]) * 2654435761 % 6283) / 1000.0
 			var ms := 1.0
 			if e["type"] == "plant":
@@ -570,7 +606,7 @@ func _rebuild_models() -> void:
 			var at := p
 			if e["type"] == "item":
 				var md := BlockTextures.model("item." + str(e.get("item", "")))
-				var vlie := VoxelItems.lie(str(e.get("item", ""))) if mp.begins_with(VoxelItems.PATH) else -1.0
+				var vlie := VoxelItems.lie(str(e.get("item", ""))) if pair[0].begins_with(VoxelItems.PATH) else -1.0
 				if VoxelItems.has_model(str(e.get("item", ""))) and not VoxelItems.is_voxelized(str(e.get("item", ""))):
 					pass   # a voxel box model is built lying down already
 				elif md.has("lie"):   # made standing: laid flat on the ground
@@ -579,7 +615,10 @@ func _rebuild_models() -> void:
 				elif vlie >= 0.0:   # a voxelized pack tool, laid flat the same way
 					b = b * Basis(Vector3.RIGHT, PI * 0.5)
 					at.y += vlie
-			(models[mp] as Array).append(Transform3D(b, at))
+			for mp in shown:
+				if not models.has(mp):
+					models[mp] = []
+				(models[mp] as Array).append([Transform3D(b, at), Color.WHITE, model_band(pair, mp)])
 		# Pack trees: every one the dithered hand-over could show before the
 		# camera next moves MODEL_REFOCUS_M (the shaders pick by distance).
 		for e in entities.within_xz(_focus, TREE_MODEL_M + MODEL_REFOCUS_M, ["tree"]):
@@ -613,36 +652,106 @@ func _rebuild_models() -> void:
 			continue
 		var xs: Array = models[mp]
 		mi.multimesh.instance_count = xs.size()
+		if mi.multimesh.use_custom_data:   # a plant or item: transform, white, band in one go
+			mi.multimesh.buffer = _pack(xs)
+			continue
 		for i in xs.size():
 			mi.multimesh.set_instance_transform(i, xs[i])
 
 
 ## The art-pack model to draw a plant or ground item with ("" = its sprite
 ## or shape): only near the camera, full detail closest, lighter further.
+## Where the two hand over, both are drawn (model_paths_at).
 func _model_path(e: Dictionary, p: Vector3) -> String:
 	if _focus.x == INF:
 		return ""
 	var d := p.distance_to(_focus)
 	if d > MODEL_FAR_M:
 		return ""
+	var pair := _model_pair(e)
+	if pair.is_empty():
+		return ""
+	return pair[0] if d <= MODEL_NEAR_M else pair[1]
+
+
+## The art-pack models of a plant or ground item, whatever its distance:
+## [full detail, lighter] (the same file twice when it has one), or [] when
+## it is only ever its sprite or shape.
+func _model_pair(e: Dictionary) -> Array[String]:
+	var none: Array[String] = []
 	var m: Dictionary
 	var v := 0
 	if e["type"] == "plant":
+		var sp := str(e.get("species", ""))
+		if not _species_modelled(sp):
+			return none   # most species: a sprite at every stage
 		var hours := clock.hours if clock != null else GameClock.START_HOUR
-		m = BlockTextures.model("plant.%s_%s" % [e.get("species", ""), PlantGrowth.stage(e, hours)])
+		m = BlockTextures.model("plant.%s_%s" % [sp, PlantGrowth.stage(e, hours)])
 		if m.is_empty():
-			return ""
+			return none
 		v = PlantGrowth.variant(e, (m["near"] as Array).size())
 	else:
-		if VesselModels.has_model(str(e.get("item", ""))):
-			return VesselModels.PATH + str(e["item"])   # built in code, one mesh
-		if VoxelItems.has_model(str(e.get("item", ""))):
-			return VoxelItems.PATH + str(e["item"])   # the box model of its voxel icon
-		m = BlockTextures.model("item." + str(e.get("item", "")))
-		if m.is_empty():
-			return ""
-	var list: Array = m["near"] if d <= MODEL_NEAR_M else m["far"]
-	return str(list[mini(v, list.size() - 1)])
+		var item := str(e.get("item", ""))
+		if _item_pairs.has(item):
+			return _item_pairs[item]
+		var one := ""
+		if VesselModels.has_model(item):
+			one = VesselModels.PATH + item   # built in code, one mesh
+		elif VoxelItems.has_model(item):
+			one = VoxelItems.PATH + item   # the box model of its voxel icon
+		var found: Array[String] = []
+		if one != "":
+			found = [one, one]
+		else:
+			m = BlockTextures.model("item." + item)
+			if not m.is_empty():
+				found = [str((m["near"] as Array)[0]), str((m["far"] as Array)[0])]
+		_item_pairs[item] = found
+		return found
+	var near: Array = m["near"]
+	var far: Array = m["far"]
+	var pair: Array[String] = [str(near[mini(v, near.size() - 1)]), str(far[mini(v, far.size() - 1)])]
+	return pair
+
+
+## True when any growth stage of a plant species has an art-pack model.
+func _species_modelled(sp: String) -> bool:
+	if not _modelled.has(sp):
+		var any := false
+		for key in BlockTextures.model_keys():
+			any = any or String(key).begins_with("plant.%s_" % sp)
+		_modelled[sp] = any
+	return _modelled[sp]
+
+
+## Which of a plant's or item's models (`pair` from _model_pair) may show at
+## distance d, give or take slack metres: the full one up to MODEL_NEAR_M,
+## the lighter one from where it fades in to MODEL_FAR_M, where the sprite
+## or shape takes over.
+static func model_paths_at(pair: Array[String], d: float, slack: float) -> Array[String]:
+	var out: Array[String] = []
+	if d > MODEL_FAR_M + slack:
+		return out
+	if pair[0] == pair[1]:
+		out.append(pair[0])
+		return out
+	if d <= MODEL_NEAR_M + slack:
+		out.append(pair[0])
+	if d >= MODEL_NEAR_M - MODEL_NEAR_FADE_M - slack:
+		out.append(pair[1])
+	return out
+
+
+## The band of distances model `mp` of `pair` is shown over, as its
+## instance's custom data (ModelFade.band).
+static func model_band(pair: Array[String], mp: String) -> Color:
+	var far_out := Vector2(MODEL_FAR_M - MODEL_FADE_M, MODEL_FAR_M)
+	var near_swap := Vector2(MODEL_NEAR_M - MODEL_NEAR_FADE_M, MODEL_NEAR_M)
+	if pair[0] == pair[1]:
+		return ModelFade.band(ModelFade.NO_FADE_IN, far_out)
+	if mp == pair[0]:
+		return ModelFade.band(ModelFade.NO_FADE_IN, near_swap)
+	return ModelFade.band(near_swap, far_out)
 
 
 ## Block's pack tree model for a standing tree (`tree.<species>` in
@@ -885,6 +994,13 @@ func _model_mmi(path: String) -> MultiMeshInstance3D:
 		return null
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
+	if not is_tree:
+		# A plant or item: each instance carries its band of distances.
+		# (With custom data and no colours a model's vertex colour comes out
+		# black, so the instances carry white.)
+		mesh = ModelFade.mesh(mesh, _plain_fade)
+		mm.use_custom_data = true
+		mm.use_colors = true
 	mm.mesh = mesh
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
