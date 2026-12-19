@@ -7,6 +7,10 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Every option is a row in `GameSettings.OPTIONS` (section, key, default, kind, range or choices, label), kept in `user://settings.cfg`, never in the save; a new option is a new row (the menu builds itself from the table) and main applies it in `_option_changed` / `apply_graphics`.
   F2 still cycles the presets (`apply_quality`).
   Text size (asked for by Block, 2026-12-19) is the row `accessibility/text_size` (75-150%, default 100%), shown after the HUD size button (`OptionsPanel.AFTER_BUTTONS`) and applied by the panel itself through `TextSize` when the slider is let go (a click applies at once), since it resizes the panel too.
+  Wide and big screens (asked for by Block, 2026-12-19): on a window taller than 1080 pixels the whole interface grows with its height (`UiScale.screen_factor`, 1440p 135%, 4K 200%, times HUD size; the option `accessibility/hud_auto`, on by default), re-applied when the window is resized.
+  `accessibility/hud_width` (Full screen, 21:9, 16:9) keeps the HUD's edge panels inside a centred box of that shape (`GameSettings.hud_inset`).
+  The field of view row shows how wide the vertical angle is on the current screen (`GameSettings.fov_wide`), and a first windowed start on a big screen grows the 1600×900 window (`UiScale.fit_window`).
+  Both new rows sit after the HUD size button (`OptionsPanel.AFTER_BUTTONS`); open questions 880 to 883.
   Sound runs on buses made at startup under Master: `Effects` (swings and hits, `ActionFeedback`), `Ambient` and `Music` (`GameSettings.apply_audio`).
   `Ambience` (client side, reads only) plays looped wind (louder up high and at night, quieter by shelter class), running water and pond lapping (by distance, from `VoxelWorld.water_dist` and `water_flow`), a waterfall roar heard from about 110 m (`VoxelWorld.fall_spots`, bed "falls"), bird calls by day from nearby trees (dawn chorus), owls at night and a crackle at each of the 3 nearest burning fires; numbers in `data/sound.json` (validated by `GameData`).
   Its rules are static (`Ambience.context`, `levels`, `captions`).

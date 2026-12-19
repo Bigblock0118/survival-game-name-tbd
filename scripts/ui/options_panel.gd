@@ -13,7 +13,7 @@ signal closed
 
 const TABS := [["graphics", "Graphics"], ["sound", "Sound"], ["accessibility", "Accessibility"], ["gameplay", "Gameplay"]]
 ## Options shown after their tab's buttons rather than in table order.
-const AFTER_BUTTONS := ["accessibility/text_size"]
+const AFTER_BUTTONS := ["accessibility/hud_auto", "accessibility/hud_width", "accessibility/text_size"]
 
 var persist := true       # tests set false so the settings file is never touched
 var _tabs: TabContainer
@@ -138,6 +138,8 @@ func _apply_option(o: Array, v: Variant) -> void:
 		GameSettings.set_value(o[0], o[1], v, persist)
 	if o[0] == "accessibility" and o[1] == "text_size" and not _dragging:
 		_apply_text_size()
+	if o[0] == "accessibility" and o[1] == "hud_auto":
+		UiScale.apply(get_tree().root if is_inside_tree() else null)
 	refresh()
 	changed.emit(o[0], o[1])
 
@@ -191,12 +193,15 @@ static func _choice_text(o: Array, c: Variant) -> String:
 			return "No limit" if int(c) == 0 else "%d fps" % int(c)
 		"gameplay/autosave_min":
 			return "Off" if int(c) == 0 else "Every %d min" % int(c)
+		"accessibility/hud_width":
+			return {"full": "Full screen", "21:9": "21:9 (ultrawide)", "16:9": "16:9"}[c]
 	return str(c)
 
 
 func reset_all() -> void:
 	GameSettings.reset(persist)
 	_apply_text_size()
+	UiScale.apply(get_tree().root if is_inside_tree() else null)
 	refresh()
 	for o in GameSettings.OPTIONS:
 		changed.emit(o[0], o[1])
