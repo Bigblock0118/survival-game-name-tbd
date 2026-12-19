@@ -1,8 +1,8 @@
 extends RefCounted
-## Smoke checks for the birch and oak pack trees, rebuilt as voxel trees
-## (question 702, from birch_oak_tree_fix_v04): both species name one voxel
-## model, near and far, that loads as one merged mesh with every part (trunk,
-## branches, leaves), standing on the ground at about the height the pack gave. Own file so parallel branches don't collide in
+## Smoke checks for Block's birch and oak pack trees (birch_oak_tree_fix_v04):
+## both species name near and far models that load as one merged mesh with
+## every part (trunk, branches, leaves), standing on the ground at about the
+## height the pack gives. Own file so parallel branches don't collide in
 ## smoke_test.gd; run from there with `t` = the smoke test.
 
 
@@ -17,13 +17,13 @@ static func run(t) -> void:
 		for lod in ["near", "far"]:
 			var path := str((m[lod] as Array)[0])
 			var mesh := ModelMeshes.merged(path)
-			if path != VoxelItems.PATH + "tree." + sp or mesh == null or mesh.get_surface_count() < 3:
+			if mesh == null or mesh.get_surface_count() < 5:
 				bad.append("%s %s: %s surfaces" % [sp, lod, mesh.get_surface_count() if mesh != null else 0])
 				continue
 			var ab := mesh.get_aabb()
 			if ab.position.y > 0.05 or ab.position.y + ab.size.y < 8.0:
 				bad.append("%s %s: stands %s" % [sp, lod, ab])
-	t.check(bad.is_empty(), "the birch and oak voxel trees load near and far, every part merged, standing on the ground (%s)" % ", ".join(bad))
+	t.check(bad.is_empty(), "the birch and oak pack trees load near and far, every part merged, standing on the ground (%s)" % ", ".join(bad))
 	# Block: trees shouldn't change as you get closer. Each pack species has a
 	# baked far view sized like its full model, and EntityViews draws a pack
 	# tree the same tree at every distance: its far view in the tiles always,
@@ -70,22 +70,13 @@ static func run(t) -> void:
 	var paths_near := EntityViews._tree_paths_at(views._tree_pack(be), 3.0, 0.0)
 	var paths_mid := EntityViews._tree_paths_at(views._tree_pack(be), 11.0, 0.0)
 	var paths_far := EntityViews._tree_paths_at(views._tree_pack(be), 30.0, 0.0)
-	# The voxel tree is light enough to be its own far model: one model from
-	# up close to where the far view takes over.
-	t.check(paths_near.size() == 1 and paths_mid == paths_near and paths_far.is_empty() and absf(xf.basis.get_scale().y * (ModelMeshes.merged(paths_near[0]).get_aabb().end.y) - 12.0) < 0.05,
-		"near and mid-way it is the one voxel model, sized to the tree")
-	var faded := views._faded_tree_mesh(paths_mid[0])
+	t.check(paths_near.size() == 1 and paths_mid.size() == 2 and paths_far.is_empty() and absf(xf.basis.get_scale().y * (ModelMeshes.merged(paths_near[0]).get_aabb().end.y) - 12.0) < 0.05,
+		"near it is the full model, handing over to the lighter one round %d m, both sized to the tree" % int(EntityViews.TREE_NEAR_M))
+	var faded := views._faded_tree_mesh(paths_mid[1])
 	var fm := faded.surface_get_material(0) as ShaderMaterial if faded != null else null
-	var vcol_all := faded != null
-	var leafy := 0
-	if faded != null:
-		for si in faded.get_surface_count():
-			var sm := faded.surface_get_material(si) as ShaderMaterial
-			vcol_all = vcol_all and sm.get_shader_parameter("use_vcol") == true
-			leafy += int(sm.get_shader_parameter("leafy") == true)
 	t.check(fm != null and fm.get_shader_parameter("fade_out") == Vector2(EntityViews.TREE_MODEL_M - EntityViews.TREE_FADE_M, EntityViews.TREE_MODEL_M)
-		and fm.get_shader_parameter("fade_in") == Vector2(-2.0, -1.0) and vcol_all and leafy == 1,
-		"the voxel tree fades out into the far view, drawn in its cell colours with its leaves following the season (leafy surfaces %d)" % leafy)
+		and fm.get_shader_parameter("fade_in") == Vector2(EntityViews.TREE_NEAR_M - EntityViews.TREE_NEAR_FADE_M, EntityViews.TREE_NEAR_M),
+		"the lighter model fades in from the full one and out into the far view")
 	# Thick and thin trunks (Kyle, 2026-12-18): a pack tree is drawn with
 	# its model's copy widened or slimmed toward its own radius (TreeGirth),
 	# the lighter model on the same step, and only the trunk moves.
@@ -97,7 +88,7 @@ static func run(t) -> void:
 	for ge in [thin_e, thick_e]:
 		var gxf := views._tree_model_xf(ge)
 		var near_p := views._girth_path(ge, views._tree_pack(ge), paths_near[0], gxf)
-		var far_p := views._girth_path(ge, views._tree_pack(ge), paths_mid[0], gxf)
+		var far_p := views._girth_path(ge, views._tree_pack(ge), paths_mid[1], gxf)
 		var sc := gxf.basis.get_scale().y
 		var tr := TreeGirth.trunk_of(near_p)
 		girths.append([near_p, far_p, float(tr["r"]) * sc, ModelMeshes.merged(near_p)])
