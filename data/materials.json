@@ -60,6 +60,7 @@
 			"traits": {"tensile": 62, "flexibility": 70, "decay_resistance": 60, "workability": 50}},
 		"birch_bark": {"name": "Birch bark strip", "category": "fibre",
 			"traits": {"tensile": 35, "flexibility": 45, "decay_resistance": 85, "workability": 70}},
+		"mullein": {"name": "Mullein down", "category": "fibre", "_about": "The woolly hairs of mullein leaves, rubbed into a tinder nest (Block, 2026-12-19: easing the first fire). Tinder only.", "traits": {"tensile": 5, "flexibility": 90, "decay_resistance": 20, "workability": 90}},
 		"grass": {"name": "Grass", "category": "fibre",
 			"traits": {"tensile": 30, "flexibility": 75, "decay_resistance": 15, "workability": 85}},
 		"mussel_shell": {"name": "Mussel shell", "category": "stone",

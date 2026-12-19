@@ -124,7 +124,8 @@ static func run(t, site: Vector3i) -> void:
 	var dry_h := _find_hour(GameClock.START_HOUR, func(h: float) -> bool: return float(Weather.at(h)["cloud"]) < 0.1)
 	var windy_h := _find_hour(GameClock.START_HOUR, func(h: float) -> bool: return float(Weather.at(h)["wind"]) > 0.6)
 	t.check(wet_h > 0.0 and dry_h > 0.0 and windy_h > 0.0, "the weather has rainy, clear and windy spells")
-	t.check(Weather.report(wet_h)["name"].to_lower().contains("rain") and not Weather.report(dry_h)["name"].to_lower().contains("rain"),
+	var wet_name := str(Weather.report(wet_h)["name"]).to_lower()
+	t.check((wet_name.contains("rain") or wet_name.contains("thunder")) and not Weather.report(dry_h)["name"].to_lower().contains("rain"),
 		"weather words: '%s' when it rains, '%s' when it's clear" % [Weather.report(wet_h)["name"], Weather.report(dry_h)["name"]])
 	var r_cloud := Climate.day_range_c(wet_h, 1.0)
 	t.check(r_cloud < Climate.day_range_c(wet_h, 0.0), "cloud cover narrows the day's temperature swing")

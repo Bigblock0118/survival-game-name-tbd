@@ -142,10 +142,28 @@ static func at(hours: float, where: Dictionary = {}) -> Dictionary:
 	var cloud := clampf((u - (start - float(c["cloud_lead"]))) / float(c["cloud_lead"]), 0.0, 1.0)
 	cloud = maxf(cloud, 0.15 * u)
 	var precip := clampf((u - start) / float(c["intensity_span"]), 0.0, 1.0) if u > start else 0.0
+	var held := dry_start_share(hours)   # a dry first day (Block, 2026-12-19)
+	if held < 1.0:
+		precip *= held
+		cloud = minf(cloud, lerpf(float(c["dry_start"]["cloud_cap"]), 1.0, held))
 	var wind := clampf(noise(lh.x, float(c["wind_period_h"]), L_WIND) * 0.8 + float(c["wind_from_precip"]) * precip, 0.0, 1.0)
 	var t := Climate.cfg("temperature")
 	var anom := (noise(hours, float(t["anomaly_period_h"]), L_ANOM) * 2.0 - 1.0) * float(t["anomaly_c"])
 	return {"cloud": cloud, "precip": precip, "wind": wind, "anomaly_c": anom, "wetness": u}
+
+
+## How much of the natural rain and snow falls at this game time, 0-1: none
+## before climate.json weather.dry_start.dry_until_h (day 1 and the first
+## night stay dry; asked for by Block, 2026-12-19), rising smoothly to all of
+## it over fade_h after. Pure in game time, so co-op clients agree.
+static func dry_start_share(hours: float) -> float:
+	var d: Dictionary = cfg()["dry_start"]
+	var t := (hours - float(d["dry_until_h"])) / maxf(0.01, float(d["fade_h"]))
+	if t <= 0.0:
+		return 0.0
+	if t >= 1.0:
+		return 1.0
+	return t * t * (3.0 - 2.0 * t)
 
 
 ## A debug preset (F6) in the shape of at(): its cloud, rain and wind, and an

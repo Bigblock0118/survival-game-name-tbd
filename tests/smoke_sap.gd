@@ -149,6 +149,7 @@ static func run(t, site: Vector3i) -> void:
 	t._select("bark_container")
 	var v := a.vitals(1)
 	v["water"] = 50.0
+	v["kcal"] = 1000.0   # a new game starts full (Block, 2026-12-19): leave room for the sip's energy
 	var k0 := float(v["kcal"])
 	r = WaterContainers.drink(a, 1, Inventory.selected_addr(a.inventory(1)))
 	t.check(r.get("ok", false) and float(v["water"]) > 50.0 and float(v["kcal"]) > k0, "a sip of birch sap quenches thirst and gives a little energy (%+.1f kcal)" % (float(v["kcal"]) - k0))
