@@ -1,7 +1,7 @@
 class_name TallGrassView
 extends Node3D
 ## Draws tall grass (TallGrass) near the player: one MultiMeshInstance3D per
-## 16x16 chunk column within RADIUS_CHUNKS and clump model (meadow, fine,
+## 16x16 chunk column within DRAW_M and clump model (meadow, fine,
 ## tussock, turf from data/plants.json "models", plus the seeded stand drawn
 ## instead on full seeding stands), each instance one clump scaled by how far
 ## the stand has grown back. The clumps are Block's tall grass pack
@@ -16,8 +16,20 @@ extends Node3D
 ## stands redraw when the grass state changes, and every REGROW_SECONDS while
 ## they grow back. Columns are scanned a few rows a frame (SCAN_BUDGET_US),
 ## nearest first.
+##
+## Grass comes in smoothly (Block, 2026-12-19: it popped in a 16 m square at
+## a time). Every column with a point within DRAW_M of the player is drawn, so
+## the grass reaches the same distance all round, and the shader
+## (grass_sway.gdshaderinc) brings each clump in between FADE_FROM_M and
+## FADE_TO_M of the camera: it rises out of the ground and fills in by a
+## dither, each clump at its own distance. A column found late (a new game,
+## a respawn, running) comes in over APPEAR_SECONDS the same way.
 
-const RADIUS_CHUNKS := 3
+const FADE_FROM_M := 34.0     # clumps start to go beyond this distance from the camera
+const FADE_TO_M := 46.0       # and none are left beyond this
+const DRAW_M := 46.0          # columns with a point this near the player are drawn: every one the fade can show (34 to 41 of them; 37 before)
+const KEEP_M := 54.0          # a drawn column is dropped once all of it is further than this
+const APPEAR_SECONDS := 0.6   # a newly found column's clumps come in over this
 const SCAN_BUDGET_US := 3000   # time a frame spends finding stands
 const REGROW_SECONDS := 4.0
 const EDIT_CHECK_SECONDS := 0.5   # how often chunk edit versions are compared
@@ -37,6 +49,7 @@ var _seen_grass := -1
 var _regrow_timer := 0.0
 var _edit_timer := 0.0
 var _job := {}                # column being scanned: {"cc", "z" (next row), "stands", "sig"}
+var _appearing := {}          # Vector2i chunk column -> how far in it is (0 to 1), while under 1
 
 
 func setup(w: VoxelWorld, a: GameAuthority, follow: Node3D) -> void:
@@ -52,20 +65,22 @@ func _process(delta: float) -> void:
 	if world == null or target == null:
 		return
 	var p := target.global_position if target.is_inside_tree() else target.position
-	var center := Vector2i(floori(p.x / VoxelDefs.CHUNK), floori(p.z / VoxelDefs.CHUNK))
+	_step_appearing(delta)
+	# Columns to draw, and the wider set a drawn column is kept in, so one on
+	# the line isn't found again with every step back and forth.
 	var want := {}
-	for dz in range(-RADIUS_CHUNKS, RADIUS_CHUNKS + 1):
-		for dx in range(-RADIUS_CHUNKS, RADIUS_CHUNKS + 1):
-			var cc := center + Vector2i(dx, dz)
-			if not world.in_map_column(cc.x, cc.y):
-				continue
-			if Vector2(dx, dz).length() <= RADIUS_CHUNKS + 0.5:
-				want[cc] = true
+	for cc in columns_within(p, DRAW_M):
+		if world.in_map_column(cc.x, cc.y):
+			want[cc] = true
 	for cc in _cols.keys():
 		if not want.has(cc):
+			if column_distance(cc, p) <= KEEP_M:
+				want[cc] = true
+				continue
 			for nd in _cols[cc]["nodes"]:
 				(nd as Node).queue_free()
 			_cols.erase(cc)
+			_appearing.erase(cc)
 	var grass_v := int(authority.grass["version"])
 	var grass_changed := grass_v != _seen_grass
 	_seen_grass = grass_v
@@ -87,9 +102,9 @@ func _process(delta: float) -> void:
 			continue
 		var col: Dictionary = _cols.get(cc, {})
 		if col.is_empty() or (check_edits and int(col["sig"]) != _signature(cc)):
-			todo.append([Vector2(cc - center).length(), cc, true])
+			todo.append([column_distance(cc, p), cc, true])
 		elif (grass_changed or regrow) and (col["growing"] or _has_cut(cc)):
-			todo.append([Vector2(cc - center).length(), cc, false])
+			todo.append([column_distance(cc, p), cc, false])
 	todo.sort_custom(func(x, y): return x[0] < y[0])
 	var t0 := Time.get_ticks_usec()
 	for t in todo:
@@ -104,6 +119,42 @@ func _process(delta: float) -> void:
 			if not _scan_rows(t0):
 				continue
 		_draw(cc)
+
+
+## Horizontal distance from p to the nearest point of chunk column cc.
+static func column_distance(cc: Vector2i, p: Vector3) -> float:
+	var c := float(VoxelDefs.CHUNK)
+	var dx := maxf(0.0, maxf(cc.x * c - p.x, p.x - (cc.x + 1) * c))
+	var dz := maxf(0.0, maxf(cc.y * c - p.z, p.z - (cc.y + 1) * c))
+	return Vector2(dx, dz).length()
+
+
+## The chunk columns with a point within r metres of p: every spot that near
+## lies in one of them, so the grass ends at the same distance all round.
+static func columns_within(p: Vector3, r: float) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var c := float(VoxelDefs.CHUNK)
+	for cz in range(floori((p.z - r) / c), floori((p.z + r) / c) + 1):
+		for cx in range(floori((p.x - r) / c), floori((p.x + r) / c) + 1):
+			var cc := Vector2i(cx, cz)
+			if column_distance(cc, p) <= r:
+				out.append(cc)
+	return out
+
+
+## Bring newly found columns in (the shader's `appear`, per node).
+func _step_appearing(delta: float) -> void:
+	for cc in _appearing.keys():
+		var a := minf(1.0, float(_appearing[cc]) + delta / APPEAR_SECONDS)
+		if not _cols.has(cc):
+			_appearing.erase(cc)
+			continue
+		for nd in _cols[cc]["nodes"]:
+			(nd as GeometryInstance3D).set_instance_shader_parameter("appear", a)
+		if a >= 1.0:
+			_appearing.erase(cc)
+		else:
+			_appearing[cc] = a
 
 
 ## Sum of the edit versions of the chunks in a chunk column.
@@ -151,10 +202,12 @@ func _scan_rows(t0: int) -> bool:
 			mm.use_colors = true
 			mm.mesh = m
 			node.multimesh = mm
+			node.set_instance_shader_parameter("appear", 0.0)
 			add_child(node)
 			nodes.append(node)
 		col = {"nodes": nodes}
 		_cols[cc] = col
+		_appearing[cc] = 0.0
 	col["sig"] = _job["sig"]
 	col["stands"] = stands
 	_job = {}
@@ -325,6 +378,7 @@ static func olive(c: Color) -> Color:
 static func _material(back_only := false) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://scripts/world/tall_grass_back.gdshader" if back_only else "res://scripts/world/tall_grass.gdshader")
+	mat.set_shader_parameter("grass_fade", Vector2(FADE_FROM_M, FADE_TO_M))
 	return mat
 
 

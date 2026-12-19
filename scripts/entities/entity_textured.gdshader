@@ -11,9 +11,13 @@
 // a below 0 marks a deciduous built tree's crown (TreeModels: minus
 // SeasonLook's species code): it turns and falls with the season, a clump
 // at a time (question 202).
+// Plant sprites and item shapes (the scatter) fade by distance
+// (fade_dither.gdshaderinc): out toward the edge of the view, and in where
+// a plant's or item's near model hands over to it. Trees set no fade.
 shader_type spatial;
 render_mode cull_disabled;
 #include "res://scripts/world/season.gdshaderinc"
+#include "res://scripts/entities/fade_dither.gdshaderinc"
 
 uniform sampler2DArray textures : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 // Wind (WeatherView sets these every frame from Wind; see project.godot
@@ -44,8 +48,10 @@ varying flat float up_bright;
 varying float up_rel;
 varying flat float decid;
 varying flat float clump_n;
+varying flat vec2 fade_show;
 
 void vertex() {
+	fade_show = fade_levels(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
 	layer = INSTANCE_CUSTOM.r;
 	mode = INSTANCE_CUSTOM.g;
 	bright = INSTANCE_CUSTOM.b;
@@ -95,6 +101,9 @@ vec3 srgb_to_linear(vec3 c) {
 }
 
 void fragment() {
+	if (fade_hidden(fade_show, FRAGCOORD.xy)) {
+		discard;
+	}
 	if (layer < 0.0) {
 		ALBEDO = srgb_to_linear(COLOR.rgb);
 	} else {

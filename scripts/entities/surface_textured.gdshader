@@ -3,7 +3,10 @@
 // mesh gets texture without UVs. Grain runs along the object's Y axis (the
 // length of a rod). tint multiplies the texture; a layer below 0 shows the
 // flat colour instead. Vertex colours, where a mesh has them, multiply it.
+// A model lying in the world fades by distance (fade_dither.gdshaderinc: its
+// band comes per instance from EntityViews); anything else always shows.
 shader_type spatial;
+#include "res://scripts/entities/fade_dither.gdshaderinc"
 
 uniform sampler2DArray textures : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float layer = -1.0;
@@ -13,13 +16,18 @@ uniform float tiles = 3.0;   // texture repeats per metre
 
 varying vec3 p;
 varying vec3 nrm;
+varying flat vec2 fade_show;
 
 void vertex() {
 	p = VERTEX * tiles;
 	nrm = NORMAL;
+	fade_show = fade_instance_levels(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz, INSTANCE_CUSTOM);
 }
 
 void fragment() {
+	if (fade_hidden(fade_show, FRAGCOORD.xy)) {
+		discard;
+	}
 	if (layer < 0.0) {
 		ALBEDO = flat_colour.rgb;
 	} else {
