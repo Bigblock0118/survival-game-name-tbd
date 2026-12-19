@@ -15,7 +15,8 @@ Every number below is tuning that can change after the next playtest.
   - Cattail roots carry about their real energy: 100 kcal raw (was 60), and everything made from them scaled the same way.
   - Also from Block's notes ("hunger is too fast"): a new game starts with a full belly (3,000 kcal, was 2,400) and "Hungry" starts below 1,200 kcal (was 1,500).
   - **Calories drain slower (asked for by Block, 2026-12-19):** 35 kcal an hour resting (was 50), 30 more working (was 45), 30 more shivering (was 40).
-  - Raising meat and fish toward their real energy was offered and not chosen (question 760).
+  - Raising meat and fish toward their real energy was offered and not chosen in the digestion set.
+  - **Meat and fish energy (decided by Block, 2026-12-19, question 760):** after a playtest with the new burn, raise meat, fish, fat and marrow part way toward their real energy (somewhere between today's third and real values; the number is picked from the playtest).
 - **First fire (asked for by Block, 2026-12-19; built, first draft):**
   - Two dry sticks make a fire drill (recipe `fire_drill_sticks`: the hearth board split from the second stick with a flake), so the first fire no longer needs a knapped hand axe and a dead log; the raw timber recipe stays.
   - Fire drills last four times as long (Block: "low durability of fire starters"): 600 strokes at quality 50, about 15 fires with fresh birch bark (bow drill 1,200).
