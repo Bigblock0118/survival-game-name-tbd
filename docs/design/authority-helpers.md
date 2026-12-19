@@ -76,6 +76,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Spoilage`
 - `Storage` (which took over `FoodStores`)
 - `Surroundings`
+- `TakeUp` (hold E: pick a placed thing up whole)
 - `Trails`
 - `Traps`
 - `WalkIns`

@@ -1,6 +1,6 @@
-# Survival crafting game: rules for Claude Code sessions
+# Stone and Embers: rules for Claude Code sessions
 
-A hardcore, realism-focused survival crafting game: Stone Age → copper/bronze/iron → industrial.
+Stone and Embers (named by Block, 2026-12-19) is a hardcore, realism-focused survival crafting game: Stone Age → copper/bronze/iron → industrial.
 Read `REPORT.md` first: it describes the current milestone, what changed and what is still open.
 Then read `ROADMAP.md`: it has the full plan, with every milestone, feature and open decision discussed so far.
 
@@ -194,7 +194,7 @@ Systems, one file each:
 - [Mining, fire-setting, cave-ins and crushing](docs/design/mining.md): antler pick, stone maul, cracked rock, roofs and beam frames, crushing, washing crushed ore.
 - [Moving water, water look and fords](docs/design/water-in-the-world.md): currents, swimming, water flow, the water shader, chert on the banks.
 - [Nearby lookups: distance, reach and fire heat](docs/design/near-checks.md): `EntityManager.near` and `within_xz`, the shared fire-near helpers, reach, players near a spot.
-- [Options and ambient sound](docs/design/options-and-sound.md): options menu, settings file, sound buses, ambience.
+- [Options and ambient sound](docs/design/options-and-sound.md): options menu, settings file, sound buses, ambience, cave sounds, animal sounds.
 - [Pigments and painting](docs/design/paint.md): charcoal and ochre paint, painted marks, water paint, tint, scraping.
 - [Planks, stakes, pen hurdles and weirs](docs/design/planks-stakes-weirs.md): planks, wedges and mallet, stakes, pen hurdles, fish weirs and their upkeep.
 - [Plant growth, spread and trails](docs/design/plants-and-trails.md): growth stages, spread, grass creeping back, trails and packed earth.

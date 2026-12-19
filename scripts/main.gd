@@ -25,6 +25,7 @@ var _ready_done := false
 var inv_panel: InventoryPanel
 var debug_menu: DebugMenu
 var craft_panel: CraftPanel
+var woodpile_panel: WoodpilePanel   # E on a woodpile of mixed wood: pick what to take
 var map_panel: MapPanel
 var guide_panel: GuidePanel
 var _guide_return_wp := -1   # workpiece to reopen when the guide closes
@@ -53,6 +54,7 @@ var snow_view: SnowView         # lying snow and ice in the block and water shad
 
 
 func _ready() -> void:
+	UserDataMove.run()   # main.tscn run on its own skips the start screen
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	GameSettings.apply_audio()
 	GameSettings.apply_window(get_window())
@@ -171,6 +173,10 @@ func _start_world() -> void:
 	craft_panel.setup(authority)
 	craft_panel.finished.connect(_close_panels)
 	craft_panel.worked.connect(func(motion, secs): player.feedback.play_motion(motion, secs))
+	woodpile_panel = WoodpilePanel.new()
+	hud.add_child(woodpile_panel)
+	woodpile_panel.setup(authority)
+	woodpile_panel.finished.connect(_close_panels)
 	map_panel = MapPanel.new()
 	hud.add_child(map_panel)
 	map_panel.setup(authority)
@@ -187,6 +193,7 @@ func _start_world() -> void:
 	player.workpiece_opened.connect(_open_workpiece)
 	player.inspected.connect(_on_inspected)
 	player.storage_opened.connect(_open_storage)
+	player.woodpile_opened.connect(_open_woodpile)
 	_start_net(launch)
 	var loaded := _open_launched_world(launch)
 	apply_graphics()
@@ -247,7 +254,7 @@ func _back_to_menu(notice: String) -> void:
 func _can_emote() -> bool:
 	if _menu_open or not player.input_enabled or Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED:
 		return false
-	for panel in [inv_panel, debug_menu, craft_panel, map_panel, guide_panel, coop_panel]:
+	for panel in [inv_panel, debug_menu, craft_panel, woodpile_panel, map_panel, guide_panel, coop_panel]:
 		if panel != null and panel.visible:
 			return false
 	return not bool(authority.vitals(local_pid).get("asleep", false))
@@ -308,7 +315,7 @@ func _on_net_joined(pid: int) -> void:
 	local_pid = pid
 	player.player_id = pid
 	remote_players.local_pid = pid
-	for panel in [inv_panel, debug_menu, craft_panel, map_panel]:
+	for panel in [inv_panel, debug_menu, craft_panel, woodpile_panel, map_panel]:
 		panel.set("pid", pid)
 	debug_menu.spawn.pid = pid
 	player.position = authority.players[pid]["pos"]
@@ -331,6 +338,8 @@ func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 				_open_workpiece(int(res["id"]))
 			elif res.get("action", "") == "open_storage":
 				_open_storage(int(res["id"]))
+			elif res.get("action", "") == "open_woodpile":
+				_open_woodpile(int(res["id"]))
 
 
 ## Another player swung, scooped, struck, placed, threw, ate or drank: play
@@ -497,7 +506,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				hud.options.close()
 			elif guide_panel.visible:
 				_close_guide()
-			elif inv_panel.visible or debug_menu.visible or craft_panel.visible or map_panel.visible or coop_panel.visible:
+			elif inv_panel.visible or debug_menu.visible or craft_panel.visible or woodpile_panel.visible or map_panel.visible or coop_panel.visible:
 				_close_panels()
 			else:
 				_set_paused(not _menu_open)
@@ -618,7 +627,7 @@ func _guide_from_inventory(page: String) -> void:
 func _close_panels() -> void:
 	_guide_return_wp = -1
 	_guide_return_inv = false
-	for panel in [inv_panel, debug_menu, craft_panel, guide_panel, map_panel, coop_panel]:
+	for panel in [inv_panel, debug_menu, craft_panel, woodpile_panel, guide_panel, map_panel, coop_panel]:
 		if panel.visible:
 			panel.call("close")
 	player.input_enabled = true
@@ -633,6 +642,17 @@ func _open_workpiece(id: int) -> void:
 	craft_panel.open_on(id)
 	player.input_enabled = false
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+## E on a woodpile of more than one kind of wood: the list to pick from.
+func _open_woodpile(id: int) -> void:
+	if _menu_open:
+		return
+	_close_panels()
+	woodpile_panel.open_on(id)
+	if woodpile_panel.visible:
+		player.input_enabled = false
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
 
 ## E on placed storage: the inventory opens with its slot grid on top.
@@ -805,7 +825,8 @@ func _update_hud() -> void:
 	var hint := hints.hint(hf)
 	_hint_id = str(hint.get("id", ""))
 	hud.set_hint(str(hint.get("text", "")))
-	hud.set_progress(maxf(Maps.work_progress(authority, local_pid), authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))
+	hud.set_progress(maxf(maxf(Maps.work_progress(authority, local_pid), player.take_up_progress()),
+		authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))
 	hud.set_minimap(Maps.minimap_view(authority, local_pid))
 	if hud.perf_visible():
 		hud.set_perf(_perf_text())
@@ -1023,7 +1044,7 @@ func _target_info() -> Array:
 						acts.append(["E", "Open it and take the charcoal", true])
 				else:
 					info = "  ·  ".join(wl.slice(1))
-					acts.append(["E", "Take the driest piece", true])
+					acts.append(["E", "Take the driest piece" if (e["stacks"] as Array).size() <= 1 else "Choose which wood to take", true])
 			"storage":
 				var sl := Storage.describe(e)
 				title = sl[0].get_slice(":", 0)
@@ -1119,6 +1140,8 @@ func _target_info() -> Array:
 					acts.append(["E", "Pick it up", true])
 				else:
 					acts.append(["E", "Inspect", true])
+		if TakeUp.holds(e):
+			acts.append(["Hold E", TakeUp.label(e), true])   # pick it up whole (Block, 2026-12-19)
 		var rmb := _rmb_action(t)
 		if not rmb.is_empty():
 			acts.append(rmb)

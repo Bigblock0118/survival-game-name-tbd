@@ -20,7 +20,7 @@ when this file and they disagree, they win. Keep this file in step with them
 
 ## The project
 
-- Hardcore, realism-focused survival crafting game. Godot 4.8 stable only,
+- Stone and Embers: a hardcore, realism-focused survival crafting game. Godot 4.8 stable only,
   pure GDScript: no C#, GDExtensions, engine modules or plugins. Godot `.gdshader` files are allowed.
   A shader's `global uniform` (wind, rain wetness) must also be listed in
   `project.godot` [shader_globals].

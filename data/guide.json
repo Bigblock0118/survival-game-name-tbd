@@ -637,7 +637,7 @@
 						"[b]Splitting:[/b] drop {item:billet|raw timber} on the ground (Q) and hold the left mouse button on it with an axe. {auto:splitting}",
 						"[b]Kindling:[/b] hold the left mouse button with an axe or a {item:chert_flake} on {item:firewood} or a {item:stick} lying on the ground: it becomes {item:kindling} and {item:wood_scraps}.",
 						"[b]Drying:[/b] wood dries only stacked in a woodpile. Right-click {item:firewood} onto the ground to start one, then right-click any wood onto it: raw timber, firewood, kindling, scraps or sticks. {auto:woodpile} Wood in your pack, and logs lying out, don't dry.",
-						"E on a woodpile takes back the driest piece first. Look at the pile to see how far along each kind of wood is.",
+						"E on a woodpile with one kind of wood takes back a piece. With several kinds on it, E opens a list of its wood, driest first, showing how far along each kind is: take one piece or all of a kind. Hold E to take the whole pile, as much as you can carry.",
 						"Rain stops a woodpile drying while it falls on it, so a pile in the open dries more slowly in a wet spell; a roof over it keeps it drying."
 					]
 				},
@@ -758,7 +758,7 @@
 					"id": "storage",
 					"title": "Storage",
 					"text": [
-						"Every container is a grid of slots. Containers you wear go on your back; others are set down: right-click one onto the ground and it keeps its contents. Press E to open it above your own inventory, right-click to put the held stack in (any item; food goes in rather than being eaten), and use \"Pick it up\" to take it back (big ones only when empty).",
+						"Every container is a grid of slots. Containers you wear go on your back; others are set down: right-click one onto the ground and it keeps its contents. Press E to open it above your own inventory, right-click to put the held stack in (any item; food goes in rather than being eaten), and use \"Pick it up\" to take it back (big ones only when empty). Quicker: hold E on it. A big one empties into your hotbar and basket and comes up with it; a small one comes up with everything still inside.",
 						"[b]Placed storage:[/b] a {item:storage_basket}, a {item:plank_box} (planks split from raw timber with wooden wedges and a mallet), a {item:bark_box} (keeps food longer, more so sealed with pitch) and a {recipe:raised_cache} on a pole tripod that no animal can reach.",
 						"[b]Racks:[/b] a {recipe:clothes_rack} (two stakes with a pole lashed across) holds clothing, belt pouches and empty baskets: garments and baskets hang over the bar and small pieces and pouches on the stakes' pegs, and wet fur and leather dry there, faster with a fire beside it. A {recipe:tool_rack} holds only tools, weapons and arrows, leaning against its high bar with their feet in the pegged low bar. Each faces you when you set it up and shows what is on it.",
 						"[b]Storage pits:[/b] dig a hole at least half a block deep, walled in on every side, and right-click birch bark or cut grass onto its floor to line it. The cool ground keeps food longer. Food keeps longest in a {entry:cellars|cellar}.",
@@ -789,6 +789,7 @@
 						"[b]Wolves[/b] come on some nights: they close in and bite, but keep out of firelight and give up when hurt. A [b]wild boar[/b] turns on anyone who hurts it or comes too close and gores until beaten off. Pike and perch live only in wide water (ponds and the river).",
 						"[b]Herds and packs.[/b] Deer, boar, ducks and geese keep together, and when one bolts the rest go with it. Wolves come singly on the first nights and as a pack later: one closes in while the others circle, and they all leave when the leader is beaten off.",
 						"[b]Resting.[/b] Outside their hours animals bed down in cover: deer, boar and foxes among trees, hares in tall grass. A bedded animal lies still and lets you come close, then bursts away when you get too near.",
+						"[b]Listening.[/b] Animals give themselves away by ear. Deer bark when they bolt, a boar snorts, a hare thumps, a grouse bursts up with a whirr of wings, a beaver slaps the water before it dives. Stags roar in the autumn rut, wolves howl on the nights they are about, and you hear hoofbeats and padding feet close by. A growl near you at night means a wolf is closing in. With sound captions on (Options, Accessibility) each sound is named.",
 						"[b]Hunters.[/b] Foxes hunt hares, grouse and ducks; wolves hunt deer and hares when no person is near. They creep up, then rush. Most rushes fail. A kill is left partly eaten while the hunter feeds: drive it off and the rest is yours to butcher. Leave a carcass or meat lying with no one near and no fire burning, and a fox or wolf may come for it and eat some: butcher kills promptly and keep meat in storage or by the fire.",
 						"[b]Raiders.[/b] A fox or wolf that finds food left out near your camp walks up to it and takes some. Keep stores sealed, raised or by a fire."
 					]
