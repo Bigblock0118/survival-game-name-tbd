@@ -54,6 +54,7 @@ var snow_view: SnowView         # lying snow and ice in the block and water shad
 
 
 func _ready() -> void:
+	UserDataMove.run()   # main.tscn run on its own skips the start screen
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	GameSettings.apply_audio()
 	GameSettings.apply_window(get_window())
