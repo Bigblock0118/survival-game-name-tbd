@@ -57,8 +57,9 @@ Tools wear out with use; better quality lasts longer.
 ## Crafting
 Craft       right mouse with stock (stick, chert stone, raw timber, stalks,
             bark, axe head) lays it on a rock, stump, log or the ground;
-            E on it: choose what to make, place the outline away from
-            flaws, then knap/carve the grid (hover a cell for its risk)
+            E on it: pick what to make from the list by the crosshair;
+            knap/carve it where it lies: R turns the outline, right
+            mouse moves it, left mouse strikes the aimed cell off
             Assembly: hold left mouse on it, one step after another
 Repair      right mouse with a worn stone tool or digging stick lays it
             down; hold left mouse on it to re-edge (a bit worse each time)
@@ -157,6 +158,9 @@ var _target_sub: Label
 var _actions: VBoxContainer
 var _actions_key := ""
 var _target_title := ""
+## Drop the crosshair box lower, clear of a piece being knapped or carved
+## under the crosshair (main sets it while one is aimed at).
+var target_low := false
 var _hint_row: HBoxContainer
 var _hint: Label
 var _tips_box: PanelContainer   # top right: the next-step hint and help tips
@@ -600,7 +604,8 @@ func _process(delta: float) -> void:
 	_bottom.size = _bottom.get_combined_minimum_size()
 	_bottom.position = Vector2(roundf((vs.x - _bottom.size.x) * 0.5), vs.y - _bottom.size.y - 12.0)
 	_target_box.size = _target_box.get_combined_minimum_size()
-	_target_box.position = Vector2(roundf((vs.x - _target_box.size.x) * 0.5), roundf(vs.y * 0.5 + 34.0))
+	var drop := 34.0 if not target_low else vs.y * 0.17
+	_target_box.position = Vector2(roundf((vs.x - _target_box.size.x) * 0.5), roundf(minf(vs.y * 0.5 + drop, vs.y - _target_box.size.y - _bottom.size.y - 16.0)))
 	_clock_panel.size = _clock_panel.get_combined_minimum_size()
 	_vitals_panel.position = Vector2(14, _clock_panel.position.y + _clock_panel.size.y + 6.0)
 	_msg_box.size = _msg_box.get_combined_minimum_size()

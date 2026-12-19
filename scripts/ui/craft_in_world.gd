@@ -1,0 +1,211 @@
+class_name CraftInWorld
+extends RefCounted
+## Knapping and carving where the piece lies, without the crafting window
+## (Block's playtest, 2026-12-19: "knapping and carving systems are supposed
+## to be in world"; Block chose the short list by the crosshair, question
+## 780). Read-only helpers for the UI: what the pick list offers, the line
+## under the crosshair (what is being made, the quality if finished now, what
+## striking the aimed cell risks) and its key rows. Every change still goes
+## through GameAuthority (request_craft_choose, _orient, _strike, _take_back).
+
+const TAKE := "_take"   # the pick list's last row: pick the stock back up, or abandon the work
+
+
+## True when the work on this piece happens in the world (pattern, steps,
+## repair, or nothing chosen yet); weaving and coil pots still open the
+## crafting window (question 781).
+static func in_world(e: Dictionary) -> bool:
+	var r := Crafting.recipe_of(e)
+	return not (Weaving.is_weave(r) or Coiling.is_coil(r))
+
+
+## The pick list for a workpiece: one row per recipe that takes its stock,
+## then the take-back row. Each row: {"id", "label", "tag", "ok", "why",
+## "current"}. Rows that can't be chosen now come after the rest, greyed with
+## the reason.
+static func rows(e: Dictionary) -> Array:
+	var ok_rows := []
+	var no_rows := []
+	var started := Crafting.started(e)
+	var worn := Durability.fraction(e["src"]) < 0.999
+	for rid in GameData.recipes_for_input(str(e["src"]["item"])):
+		var r := GameData.recipe(rid)
+		var why := ""
+		if started and str(e["recipe"]) != rid:
+			why = "Work has started on something else."
+		elif r["kind"] == "repair" and not worn:
+			why = "Still sharp: nothing to re-edge yet."
+		elif not (r["surfaces"] as Dictionary).has(e["surface"]):
+			var on := PackedStringArray()
+			for s in r["surfaces"]:
+				on.append(str(GameData.surfaces().get(s, s)).to_lower())
+			why = "Made only on %s." % " or ".join(on)
+		var row := {"id": rid, "label": str(r["name"]), "tag": tag_of(r), "ok": why == "", "why": why,
+			"current": str(e["recipe"]) == rid}
+		if why == "":
+			ok_rows.append(row)
+		else:
+			no_rows.append(row)
+	var out := ok_rows + no_rows
+	out.append({"id": TAKE, "label": "Abandon it (the work is lost)" if started and not Crafting.is_steps(Crafting.recipe_of(e)) else (
+		"Take it apart" if started else "Pick it back up"), "tag": "", "ok": true, "why": "", "current": false})
+	return out
+
+
+## The row to start on: the recipe already chosen, else the first that can be.
+static func first_row(list: Array) -> int:
+	for i in list.size():
+		if bool(list[i]["current"]):
+			return i
+	for i in list.size():
+		if bool(list[i]["ok"]):
+			return i
+	return 0
+
+
+## A short word for how a recipe is worked.
+static func tag_of(r: Dictionary) -> String:
+	match str(r["kind"]):
+		"pattern":
+			return Skills.kind_name(Skills.kind_of(r)).to_lower()
+		"weave":
+			return "weaving"
+		"coil":
+			return "coiling"
+		"repair":
+			return "re-edge"
+	var n := Crafting.stages(r).size()
+	return "%d step%s" % [n, "" if n == 1 else "s"]
+
+
+## Detail lines for a pick-list row: what it needs and what it leads to.
+static func row_detail(e: Dictionary, row: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	if str(row["id"]) == TAKE:
+		if Crafting.started(e) and not Crafting.is_steps(Crafting.recipe_of(e)):
+			out.append("Knapped or carved work can't be undone: what is left goes to waste.")
+		else:
+			out.append("The %s and every part put in come back to you." % ItemDefs.item_name(str(e["src"]["item"])).to_lower())
+		return out
+	var r := GameData.recipe(str(row["id"]))
+	if not bool(row["ok"]):
+		out.append(str(row["why"]))
+	var first: Dictionary = r if r["kind"] in ["pattern", "weave", "coil"] else Crafting.stages(r)[0]
+	match str(r["kind"]):
+		"pattern":
+			out.append("Strike off %d cells around the outline with %s." % [Crafting.total_to_remove(r), Crafting.tool_word(r)])
+		"weave", "coil":
+			out.append("Worked in the crafting window, with %s." % Crafting.tool_word(r))
+		_:
+			out.append("First: %s, with %s." % [str(first["verb"]).to_lower(), Crafting.tool_word(first)])
+	if bool(row["current"]) and Crafting.is_steps(r):
+		var dl := Crafting.describe(e)
+		for i in range(2, dl.size()):
+			out.append(dl[i])   # every step, the one you're on marked
+	var lt := GuideBook.leads_to(str(row["id"]))
+	if lt != "":
+		out.append(lt)
+	return out
+
+
+## The workpiece as it would be with `rid` chosen, for the outline preview on
+## the stone while the list is open; {} when there is nothing to preview.
+static func preview(e: Dictionary, rid: String) -> Dictionary:
+	if rid == "" or rid == TAKE or Crafting.started(e):
+		return {}
+	var r := GameData.recipe(rid)
+	if r.is_empty() or r["kind"] != "pattern":
+		return {}
+	var c := e.duplicate(true)
+	if Crafting.choose(c, rid) != "":
+		return {}
+	return c
+
+
+## The field guide page for what is on the piece: its recipe, or the stock.
+static func guide_page(e: Dictionary, rid := "") -> String:
+	if rid == "" or rid == TAKE:
+		rid = str(e.get("recipe", ""))
+	return "recipe:" + rid if rid != "" else "item:" + str(e["src"]["item"])
+
+
+## "If finished now" in one line, with what moves it most (the crafting
+## window's quality breakdown, shortened for under the crosshair).
+static func quality_line(a: GameAuthority, pid: int, e: Dictionary) -> String:
+	var ht := a.held_tool(pid)
+	var skill := a.skill_level(pid, Skills.kind_of(Crafting.recipe_of(e)))
+	var pv := Crafting.preview(e, ht[0], ht[1], a.craft_mods(pid), skill)
+	if pv.is_empty():
+		return ""
+	var bits := PackedStringArray()
+	for l in pv.get("lines", []):
+		var f := float(l[1])
+		if absf(f - 1.0) >= 0.005:
+			bits.append("%s x%.2f" % [str(l[0]).to_lower(), f])
+	var s := "If finished now: quality %d (stock %d" % [roundi(float(pv["final"])), roundi(float(pv["base"]))]
+	if not bits.is_empty():
+		s += "; " + ", ".join(bits)
+	if bool(pv["limited"]):
+		s += "; held at the stage's limit of %d" % int(pv["ceiling"])
+	return s + ")"
+
+
+## What striking cell `i` would do, for the line under the crosshair.
+static func cell_line(a: GameAuthority, pid: int, e: Dictionary, i: int) -> String:
+	var w := int(e["w"])
+	var bits := PackedStringArray()
+	if Crafting.is_flaw(e, i):
+		bits.append("A flaw" + (" inside the outline: it lowers the quality if it stays." if Crafting.outline(e, i % w, i / w) == "#" else "."))
+	var why := Crafting.refuse_strike(e, i)
+	if why != "":
+		bits.append(why)
+		return " ".join(bits)
+	var ht := a.held_tool(pid)
+	var skill := a.skill_level(pid, Skills.kind_of(Crafting.recipe_of(e)))
+	var rk := Crafting.strike_risk(e, i, ht[1], skill, ht[0])
+	if rk["mistake"]:
+		bits.append("Part of the outline: striking it is a mistake.")
+	elif not Crafting.on_edge(e, i % w, i / w):
+		bits.append("Not on the edge yet: work in from the rim.")
+	elif float(rk["fracture"]) > 0.0:
+		bits.append("Fracture chance %d%%; %d%% that it takes part of the outline." % [
+			roundi(100.0 * float(rk["fracture"])), roundi(100.0 * float(rk["outline"]))])
+	else:
+		bits.append("Safe to strike off.")
+	return " ".join(bits)
+
+
+## The crosshair box for a knapping or carving piece: [title, info, actions]
+## (HUD.set_target). `cell` is the aimed cell, or -1.
+static func pattern_target(a: GameAuthority, pid: int, e: Dictionary, cell: int) -> Array:
+	var r := Crafting.recipe_of(e)
+	var ht := a.held_tool(pid)
+	var title := "%s: %s" % [str(r["name"]), Skills.kind_name(Skills.kind_of(r)).to_lower()]
+	var info := PackedStringArray()
+	var head := "%d of %d cells left  ·  mistakes %d of %d" % [Crafting.remaining(e), Crafting.total_to_remove(r),
+		int(e["mistakes"]), int(r.get("max_mistakes", 3))]
+	var fl := Crafting.flaws_present(e).size()
+	if fl > 0:
+		head += "  ·  flaws %d (%d inside the outline)" % [fl, Crafting.flaws_in_outline(e)]
+	info.append(head)
+	var ql := quality_line(a, pid, e)
+	if ql != "":
+		info.append(ql)
+	var acts: Array = []
+	var w := int(e["w"])
+	if not Crafting.tool_ok(r, ht[0]):
+		acts.append(["LMB", "Strike: needs %s" % Crafting.tool_word(r), false])
+	elif cell >= 0:
+		info.append(cell_line(a, pid, e, cell))
+		var can := Crafting.refuse_strike(e, cell) == "" and Crafting.on_edge(e, cell % w, cell / w)
+		acts.append(["LMB", "Strike off this cell (%s s)" % ("%.1f" % Crafting.strike_seconds(r, ht[0], ht[1])), can])
+	else:
+		acts.append(["LMB", "Aim at a cell on the edge, outside the gold outline", false])
+	if not Crafting.started(e):
+		acts.append(["RMB", "Move the outline here", cell >= 0])
+		acts.append(["R", "Turn the outline  ·  Shift+R: mirror it", true])
+		acts.append(["E", "Choose something else to make", true])
+	else:
+		acts.append(["E", "What to make  ·  abandon it", true])
+	acts.append(["G", "Field guide for this", true])
+	return [title, "\n".join(info), acts]
