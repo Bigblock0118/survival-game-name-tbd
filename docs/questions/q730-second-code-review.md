@@ -12,6 +12,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 731. **What "a fire nearby" means:** systems used five different tests, now named stage sets in `Fires` (`docs/design/near-checks.md`): animals keep off anything glowing, embers included (`LIT`); resin, glue and smoking need kindling, fuel or embers, not a fire still on its tinder (`WORKING`); greenware dries fast only by open flames (`FLAMING`); drying racks, clothes racks, spoilage and players' warmth go by the fire's warmth (`warmth_near`); raiders and predators by its light (`light_within`).
      The review moved every one to the shared helpers without changing what it means.
      Options: (a) **keep these meanings** (recommended: each fits what the system needs); (b) one meaning everywhere (for example any glowing fire).
+     **Answered by Block (2026-12-19): (a), keep these meanings.**
 
 732. **A big grass fire costs a frame hitch:** each burning spot costs about 0.26 ms per game minute (measured on a 4-core 2.3 GHz cloud machine, after this branch made it a third cheaper), so at the cap of 300 burning spots (`max_burning`, Kyle) one game minute's step takes about 80 ms, every 2 real seconds, and more while sleeping speeds the clock.
      A fire of 60 to 80 spots (what a dry grass fire reached in a test) costs about 20 ms a game minute.
