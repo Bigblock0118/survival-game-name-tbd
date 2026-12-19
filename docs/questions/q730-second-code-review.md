@@ -28,3 +28,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
      This branch made the message say which build made the save and what to do; co-op joiners on a different build are told so before the world is sent.
      Options: (a) **accept wipes while the world keeps changing, with the clearer message** (recommended for now); (b) keep player progress across a world change: an older save starts a fresh world from its seed and carries the players over (inventory, worn clothes, skills, journal, vitals), dropping the built world; (c) a migration step for each version bump (keeps everything, costs work in every branch that bumps).
      (b) could come before a wider playtest.
+     **Answered by Block (2026-12-19): (a), accept wipes while the world keeps changing, with the clearer message.**
