@@ -234,6 +234,8 @@ static func make_meshes() -> Array[ArrayMesh]:
 static func pack_mesh(name: String) -> ArrayMesh:
 	if name == "":
 		return null
+	if name.begins_with(VoxelItems.PATH):
+		return voxel_mesh(name.trim_prefix(VoxelItems.PATH))
 	var path := MESH_DIR + name + ".glb"
 	if not ResourceLoader.exists(path):
 		return null
@@ -274,6 +276,37 @@ static func pack_mesh(name: String) -> ArrayMesh:
 			var mat := _material(true)
 			out.surface_set_material(out.get_surface_count() - 1, mat)
 	root.free()
+	return out
+
+
+## A voxel clump (question 702: VoxelItems scene "grass.<name>", built by
+## the art generator's scenes_voxel.py in the pack clump's frame), rebuilt
+## with this view's material: its cell colours are already the style guide's
+## olive and drawn as given, and its normals lean up like
+## the pack clumps'. The cubes are closed, so back faces are culled as they
+## are. Null when there is no such scene.
+static func voxel_mesh(key: String) -> ArrayMesh:
+	if not VoxelItems.has_scene(key):
+		return null
+	var src := VoxelItems.mesh(key)
+	if src == null:
+		return null
+	var out := ArrayMesh.new()
+	for si in src.get_surface_count():
+		var a := src.surface_get_arrays(si)
+		var cols: PackedColorArray = a[Mesh.ARRAY_COLOR]
+		var nrm: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		for k in nrm.size():
+			nrm[k] = (nrm[k] * 0.35 + Vector3.UP).normalized()
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = a[Mesh.ARRAY_VERTEX]
+		arr[Mesh.ARRAY_NORMAL] = nrm
+		arr[Mesh.ARRAY_COLOR] = cols
+		if a[Mesh.ARRAY_INDEX] != null:
+			arr[Mesh.ARRAY_INDEX] = a[Mesh.ARRAY_INDEX]
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		out.surface_set_material(out.get_surface_count() - 1, _material(true))
 	return out
 
 

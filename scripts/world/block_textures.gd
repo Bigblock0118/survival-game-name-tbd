@@ -142,7 +142,7 @@ static func reload_textures() -> bool:
 			for lod in ["near", "far"]:
 				var paths: Array[String] = []
 				for fname in entry.get(lod, []):
-					paths.append(model_dir + String(fname))
+					paths.append(_model_path(model_dir, String(fname)))
 				lists[lod] = paths
 			if (lists["far"] as Array).is_empty():
 				lists["far"] = lists["near"]
@@ -182,13 +182,18 @@ static func reload_textures() -> bool:
 				for k in ["lie", "grip"]:
 					if entry.has(k):
 						lists[k] = float(entry[k])
-			var one: Array[String] = [model_dir + fname]
+			var one: Array[String] = [_model_path(model_dir, fname)]
 			lists["near"] = one
 			lists["far"] = one
 		var ok := true
 		for lod in ["near", "far"]:
 			for mp in lists[lod]:
-				if not ResourceLoader.exists(mp):
+				if String(mp).begins_with(VoxelItems.PATH):
+					var vk := String(mp).trim_prefix(VoxelItems.PATH)
+					if not VoxelItems.has_model(vk) and not VoxelItems.has_scene(vk):
+						errors.append("textures.json: missing voxel model %s" % mp)
+						ok = false
+				elif not ResourceLoader.exists(mp):
 					errors.append("textures.json: missing model %s" % mp)
 					ok = false
 		if ok:
@@ -299,6 +304,12 @@ static func icon(item_id: String) -> Texture2D:
 ## {"near": [paths], "far": [paths]} (one path per look variant), or {}.
 static func model(key: String) -> Dictionary:
 	return (_db().get("models", {}) as Dictionary).get(key, {})
+
+
+## A model entry's path: a file under model_dir, or "voxel:<key>" for a
+## blocky voxel model (VoxelItems) kept as it is.
+static func _model_path(model_dir: String, fname: String) -> String:
+	return fname if fname.begins_with(VoxelItems.PATH) else model_dir + fname
 
 
 ## Every key with a 3D model (see `model`).

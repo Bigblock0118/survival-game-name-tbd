@@ -27,6 +27,8 @@ static func run(t) -> void:
 			bad.append("%s picks %s sticks=%s" % [e["stage"], p["file"], p["sticks"]])
 			continue
 		var n := FireModels.build(p)
+		if not FireModels.path(str(p["file"])).begins_with(VoxelItems.PATH):
+			bad.append("%s: not the voxel campfire" % p["file"])
 		if n == null:
 			bad.append("%s: no model" % p["file"])
 			continue
@@ -46,7 +48,7 @@ static func run(t) -> void:
 		"the fire pack's flame flipbook, smoke puffs and spark sprites load")
 	var hb: Array[String] = []
 	for f in ["travois", "wooden_sled"]:
-		var n := ModelMeshes.instance("res://assets/models/haulers/%s.glb" % f)
+		var n := ModelMeshes.instance(VoxelItems.PATH + "hauler." + f)   # voxel since question 702
 		if n == null or n.get_node_or_null("CargoPoint") == null:
 			hb.append(f)
 		if n != null:

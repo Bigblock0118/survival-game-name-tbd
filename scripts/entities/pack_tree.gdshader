@@ -15,6 +15,8 @@ render_mode cull_disabled;
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool has_tex = true;
+// Voxel trees (question 702): each cell's colour is its vertex colour.
+uniform bool use_vcol = false;
 uniform vec4 albedo_color : source_color = vec4(1.0);
 uniform float scissor = 0.5;
 uniform float roughness_v = 0.9;
@@ -57,6 +59,9 @@ void fragment() {
 	vec4 c = albedo_color;
 	if (has_tex) {
 		c *= texture(albedo_tex, UV);
+	}
+	if (use_vcol) {
+		c.rgb *= COLOR.rgb;
 	}
 	if (leafy) {
 		// One number per small cell of the crown, so leaves go in clusters.

@@ -1,13 +1,13 @@
 class_name FireModels
 extends RefCounted
-## The look of a fire from Block's fireplace pack (assets/models/fire): the
-## stone ring, ash bed and wood of each stage are the pack's campfire models
-## with only the parts that fit the fire's state left in, and the flames,
+## The look of a fire from Block's fireplace pack: the stone ring, ash bed
+## and wood of each stage are its campfire models (hand-built voxel scenes
+## since question 702, "voxel:fire.<file>", same part names) with only the
+## parts that fit the fire's state left in, and the flames,
 ## smoke and sparks are camera-facing sprites from its flipbooks
 ## (assets/textures/fx). FireMeshes._fire_mesh calls it; looks only, game
 ## state never reads any of it. Main thread only.
 
-const DIR := "res://assets/models/fire/"
 const FX := "res://assets/textures/fx/"
 ## Every campfire model starts with these: scorched soil, stone ring, ash bed.
 const BASE: Array[String] = ["Scorched ground", "Rough stone ring", "Uneven ash bed"]
@@ -57,9 +57,10 @@ static func parts(e: Dictionary) -> Dictionary:
 
 
 ## The fire's model with only the parts in `p` (from parts()), or null when
-## the pack file is missing.
+## its voxel scene is missing.
 static func build(p: Dictionary) -> Node3D:
-	var n := ModelMeshes.instance(DIR + str(p["file"]) + ".glb")
+	# The pack's campfires rebuilt as voxel scenes (question 702), same parts.
+	var n := ModelMeshes.instance(path(str(p["file"])))
 	if n == null:
 		return null
 	var show: Array = p["show"]
@@ -70,6 +71,11 @@ static func build(p: Dictionary) -> Node3D:
 			else:
 				(c as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	return n
+
+
+## The model path of campfire stage `file`: its voxel scene (question 702).
+static func path(file: String) -> String:
+	return VoxelItems.PATH + "fire." + file
 
 
 static func _tex(name: String) -> Texture2D:

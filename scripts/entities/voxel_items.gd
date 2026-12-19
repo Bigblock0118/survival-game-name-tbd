@@ -14,6 +14,13 @@ const FILE := "res://assets/models/voxel_items.json"
 ## voxel style by the art generator's tools_voxel.py, in the pack model's
 ## frame: id -> {"v": cell m, "o": origin, "c": cells, "lie", "src"}.
 const VOXELIZED := "res://assets/models/voxelized.json"
+## Voxel scenes (questions 701-702): the last smooth art packs (wild barley
+## and einkorn stages, campfire stages, travois and sledge, tall grass
+## clumps, the pack birch and oak) rebuilt by the art generator's
+## scenes_voxel.py in their pack's frame, with the pack's part names and
+## marker points: key -> {"v", "parts": {name: {"c", "tag"}}, "points",
+## "standard"}. Drawn through "voxel:<key>" model paths (ModelMeshes).
+const SCENES := "res://assets/models/voxel_scenes.json"
 ## Prefix of the ground-item model paths EntityViews draws through these.
 const PATH := "voxel:"
 const META := "survival_voxel_items"
@@ -32,6 +39,9 @@ static func _cache() -> Dictionary:
 		var f2 := FileAccess.get_file_as_string(VOXELIZED) if FileAccess.file_exists(VOXELIZED) else ""
 		var vx = JSON.parse_string(f2) if f2 != "" else null
 		d["cells"] = vx if vx is Dictionary else {}
+		var f3 := FileAccess.get_file_as_string(SCENES) if FileAccess.file_exists(SCENES) else ""
+		var sc = JSON.parse_string(f3) if f3 != "" else null
+		d["scenes"] = sc if sc is Dictionary else {}
 		d["meshes"] = {}
 		Engine.set_meta(META, d)
 	return Engine.get_meta(META)
@@ -57,6 +67,54 @@ static func ids() -> Array:
 		if not String(k).begins_with("_") and not out.has(k):
 			out.append(k)
 	return out
+
+
+## True when key ("fire.campfire_burning", "tree.oak", ...) is a voxel scene.
+static func has_scene(key: String) -> bool:
+	return key != "" and not key.begins_with("_") and (_cache()["scenes"] as Dictionary).has(key)
+
+
+## Every voxel scene key.
+static func scene_keys() -> Array:
+	var out := []
+	for k in (_cache()["scenes"] as Dictionary):
+		if not String(k).begins_with("_"):
+			out.append(k)
+	return out
+
+
+## A new node for voxel scene key, laid out like the pack model it stands
+## in for: a MeshInstance3D per named part and a Node3D per marker point.
+## Null when there is none. Part meshes are built once and shared.
+static func scene(key: String) -> Node3D:
+	if not has_scene(key):
+		return null
+	var d: Dictionary = (_cache()["scenes"] as Dictionary)[key]
+	var meshes: Dictionary = _cache()["meshes"]
+	var root := Node3D.new()
+	root.name = key.replace(".", "_")
+	var parts: Dictionary = d.get("parts", {})
+	for pname in parts:
+		var mk := "%s#%s" % [key, pname]
+		if not meshes.has(mk):
+			var p: Dictionary = parts[pname]
+			var cd := {"v": d.get("v", 0.025), "o": [0, 0, 0], "c": p.get("c", [])}
+			meshes[mk] = _cells_mesh(cd, bool(d.get("standard", false)), str(p.get("tag", "")))
+		var m: Mesh = meshes[mk]
+		if m == null:
+			continue
+		var mi := MeshInstance3D.new()
+		mi.name = String(pname)
+		mi.mesh = m
+		root.add_child(mi)
+	var pts: Dictionary = d.get("points", {})
+	for pn in pts:
+		var a: Array = pts[pn]
+		var n := Node3D.new()
+		n.name = String(pn)
+		n.position = Vector3(float(a[0]), float(a[1]), float(a[2]))
+		root.add_child(n)
+	return root
 
 
 ## The boxes of item_id's model (see the header), or [] when it has none.
@@ -97,6 +155,8 @@ static func mesh(item_id: String) -> Mesh:
 	var meshes: Dictionary = _cache()["meshes"]
 	if meshes.has(item_id):
 		return meshes[item_id]
+	if has_scene(item_id):
+		return ModelMeshes.merged(PATH + item_id)   # a scene, its parts in one mesh
 	if is_voxelized(item_id):
 		var vm := _cells_mesh((_cache()["cells"] as Dictionary)[item_id])
 		meshes[item_id] = vm
@@ -159,8 +219,10 @@ static func material(c: Color, size: float) -> Material:
 
 ## A voxel stand-in: one cube per cell with its own colour (vertex colour,
 ## linear), faces between two filled cells left out, in square pixels two
-## to a cell.
-static func _cells_mesh(d: Dictionary) -> Mesh:
+## to a cell. A standard one (the voxel trees) gets a plain vertex-colour
+## StandardMaterial3D named by tag instead, which the tree views swap for
+## their own shader ("leaf" marks the leaves that follow the season).
+static func _cells_mesh(d: Dictionary, standard: bool = false, tag: String = "") -> Mesh:
 	var v := float(d.get("v", 0.02))
 	var o_arr: Array = d.get("o", [0, 0, 0])
 	var o := Vector3(float(o_arr[0]), float(o_arr[1]), float(o_arr[2]))
@@ -188,6 +250,13 @@ static func _cells_mesh(d: Dictionary) -> Mesh:
 				st.add_vertex(q[i])
 	var out := ArrayMesh.new()
 	st.commit(out)
+	if standard:
+		var sm := StandardMaterial3D.new()
+		sm.vertex_color_use_as_albedo = true
+		sm.roughness = 0.9
+		sm.resource_name = tag
+		out.surface_set_material(0, sm)
+		return out
 	var m := ShaderMaterial.new()
 	m.shader = load(SHADER)
 	m.set_shader_parameter("albedo", Color.WHITE)   # hand-built cell colours are drawn as given
