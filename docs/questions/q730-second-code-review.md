@@ -18,6 +18,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
      A fire of 60 to 80 spots (what a dry grass fire reached in a test) costs about 20 ms a game minute.
      Options: (a) lower `max_burning` to about 100 (fires stay smaller); (b) **spread each game minute's spread rolls over the next frames against a time budget, with the same outcome** (recommended: no change to how fire plays, but more code in Kyle's `FireSpread`); (c) leave it.
      Kyle made the cap, so (a) needs his agreement.
+     **Answered by Block (2026-12-19): (b), spread each game minute's spread rolls over the next frames against a time budget, same outcome; Kyle's cap of 300 stays** (not built yet; it changes Kyle's `FireSpread`, so check Kyle isn't working on it first).
 
 733. **Kept animals far from every player still step every frame:** about 27 µs each, so 50 kept animals cost about 1.5 ms a frame and 200 about 5.5 ms, wherever their pens are.
      Options: (a) **leave it until herds get large** (recommended: small now, and stepping them less often risks a long step carrying an animal through a thin pen hurdle); (b) step those more than 64 m from every player a few times a second instead, keeping each step short.
