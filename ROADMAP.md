@@ -31,7 +31,9 @@ Now each part of the plan has its own file, and this file is a short index.
 
 ## Vision
 
-A hardcore, realism-focused survival crafting game.
+**Stone and Embers** is a hardcore, realism-focused survival crafting game.
+**Decided (Block, 2026-12-19):** the game is called "Stone and Embers", replacing the placeholder "Survival Crafting (name TBD)".
+The GitHub repository keeps its old name (`survival-game-name-tbd`) until Block renames it in the repository settings.
 You start with nothing in an early-spring wilderness and work your way from the Stone Age through copper, bronze and iron to early industry.
 It draws on Vintage Story, TerraFirmaCraft and Create.
 

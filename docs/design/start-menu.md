@@ -15,6 +15,10 @@ Part of "Current design" in `CLAUDE.md`. This is how the game works right now: a
   The save files themselves are `SaveSystem`'s, unchanged (no save version change).
   `SaveSlots.note_saved` updates `world.cfg` after every save; main counts unpaused seconds between saves for the time played.
   Saves from before the start screen (`user://saves/quicksave.sav` and `autosave.sav`) move into a world called "Earlier game" the first time the start screen opens (`SaveSlots.adopt_legacy`, which reads the old save once for its seed, date and version).
+  The game was renamed "Stone and Embers" on 2026-12-19 (Block), and Godot keeps `user://` in a folder named after the project (`%APPDATA%\Godot\app_userdata\<name>` on Windows).
+  So the first time the renamed game starts (`StartMenu._ready`, or `main._ready` when `main.tscn` runs on its own), `UserDataMove.run` copies every file from the old name's folder (`UserDataMove.OLD_NAMES`) into the new one: worlds, old quicksaves, `settings.cfg`, benchmark files.
+  It copies and never moves, so the old folder stays as a backup; it never overwrites a file the new folder already has, skips Godot's `logs` and shader caches, and writes `user://copied_from_old_name.txt` so it runs once.
+  A later rename adds the outgoing name to the front of `OLD_NAMES`.
   `SaveSlots.ROOT_META` moves the saves folder (the smoke test uses its own, so it never touches the player's worlds).
 - How the menu starts the game: it sets `SaveSlots.launch()` (`{"world", "load", "seed"}`, kept in `Engine` metadata like `NetSession.launch()`) and changes to `scenes/main.tscn`.
   `main._start_world` generates the world from the launch's seed (every new world uses `SaveSlots.DEFAULT_SEED` for now, question 750), then `_open_launched_world` loads the chosen save (and meshes around the loaded position behind the loading text) or, for a new world, saves it at once so Continue finds it.
@@ -27,4 +31,4 @@ Part of "Current design" in `CLAUDE.md`. This is how the game works right now: a
   A client leaves without saving.
   The pause panel centres itself on its contents (`HUD._center_pause`).
   Closing the window (the title bar's X) still quits without saving (question 752).
-- Checks in `tests/smoke_start_menu.gd` (step `smoke_start_menu`).
+- Checks in `tests/smoke_start_menu.gd` (step `smoke_start_menu`) and, for the copy from the old name's folder, `tests/smoke_user_data_move.gd` (step `smoke_user_data_move`).

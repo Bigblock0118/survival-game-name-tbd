@@ -27,6 +27,7 @@ var _renaming := ""        # the world whose name is being edited
 
 
 func _ready() -> void:
+	UserDataMove.run()   # worlds and settings from before the game was named
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	UiStyle.apply(get_tree().root)
 	UiScale.apply(get_tree().root)
@@ -113,10 +114,9 @@ func _build() -> void:
 	add_child(options)
 
 
-## The game's name from the project settings, without "(name TBD)".
+## The game's name, from the project settings (also the window title).
 static func game_title() -> String:
-	var n := str(ProjectSettings.get_setting("application/config/name", "Survival"))
-	return n.replace("(name TBD)", "").strip_edges()
+	return str(ProjectSettings.get_setting("application/config/name", "Stone and Embers"))
 
 
 # --- pages --------------------------------------------------------------------
