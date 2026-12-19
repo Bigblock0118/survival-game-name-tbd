@@ -802,6 +802,7 @@
 					"title": "Hunting",
 					"text": [
 						"[b]Strike[/b] an animal in reach with a {item:club}, {item:throwing_stick} or {item:wooden_spear} (left click). Anything else you hold, or your bare hands, makes a weaker improvised blow; heavier and sharper things hit harder. [b]Throw[/b] a throwing stick or spear at one further off (right click with nothing in reach); it lands where it falls, so go and pick it up.",
+						"[b]Thrust.[/b] A {item:wooden_spear}, {item:stone_tipped_spear}, {item:leister} or {item:harpoon} jabs straight where you look (left click), about {m:1} further than a club reaches, even at nothing in reach. You needn't be dead on: a thrust that passes just beside a running animal still catches it. Ground and rock stop it; grass and water don't, so you can spear a fish below the surface.",
 						"[b]Shoot[/b] with a {item:bow} and arrows or a {item:spear_thrower} and darts (right click). A running animal is harder to hit, and further is harder too. Damage scales with the tool's quality. See {entry:archery|bows and spear-throwers}.",
 						"Fish are taken with a {item:leister} or {item:harpoon} in the shallows, or in {entry:traps|traps}, nets and on lines.",
 						"[b]Stalking.[/b] Prey notices you by how you move and what lies between you. Stand still and you can get much closer; run and it bolts from far off. Walls, trunks and tall grass hide you. An animal that stops and stares has half seen you: freeze until it goes back to feeding. Animals go by sight and movement, not scent.",

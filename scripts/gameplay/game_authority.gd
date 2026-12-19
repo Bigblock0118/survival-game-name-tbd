@@ -432,6 +432,13 @@ func request_swing(pid: int, target: Dictionary) -> Dictionary:
 	return _fail(pid, "")
 
 
+## Thrust the held spear, leister or harpoon along `dir` (left click; Thrust).
+func request_thrust(pid: int, dir: Vector3) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return Thrust.thrust(self, pid, dir)
+
+
 ## Throw the held throwing stick or spear along `dir` (right click with
 ## nothing in reach; Hunting).
 func request_throw(pid: int, dir: Vector3) -> Dictionary:

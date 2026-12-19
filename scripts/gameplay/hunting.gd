@@ -1,7 +1,8 @@
 class_name Hunting
 extends RefCounted
 ## Hunting (M4.1, first draft; tools decided by Block): strike an animal
-## within reach with a club, throwing stick or wooden spear (left click), or
+## within reach with a club, throwing stick or wooden spear (left click; a
+## spear, leister or harpoon thrusts further along the look line, Thrust), or
 ## throw a throwing stick or spear at one further off (right click with
 ## nothing in reach). A bow or spear-thrower shoots arrows or darts instead
 ## (right click; batch 4). A kill leaves a carcass for Butchery. Called through
@@ -68,6 +69,12 @@ static func swing_seconds(tool_id: String, q: float) -> float:
 static func strike(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float) -> Dictionary:
 	if not a._rate_ok(pid, swing_seconds(tool_id, q)):
 		return {"ok": false, "reason": "rate"}
+	return land_strike(a, pid, id, e, tool_id, q)
+
+
+## The blow itself, once the swing's time is allowed: a strike at the aimed
+## animal, or a spear's thrust (Thrust) at the one it met.
+static func land_strike(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float) -> Dictionary:
 	var res := {"ok": true, "action": "strike"}
 	var dmg := damage(tool_id, "strike", q)
 	# A leister's prongs are made for fish.
