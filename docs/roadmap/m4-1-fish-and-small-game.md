@@ -32,9 +32,11 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
   Rawhide cord waits for hide work (batch 3).
   Every number is a first draft.
   - **Deadfall finished (decided by Block, 2026-12-19: "Full deadfall", after finding it didn't seem fully implemented in play; branch `claude/project-thread-1hscq4`):** the stone falls on a catch and stays down until E props it up again; food right-clicked onto it baits the trigger (greens, roots, acorns and grain draw hares and grouse, meat, fish, fat, eggs and grubs draw foxes and grouse; unbaited or stale bait catches less); any rock's rubble or a sandstone slab is the weight, and only a slab is heavy enough to kill a fox; the look shows the stone propped or fallen, the slab or rubble and the bait.
-    Every number is a first draft; open choices are questions 801 to 803.
+    Every number is a first draft; open choices are questions 802 and 803.
     - **False springs (decided by Block, 2026-12-19, question 800; not built yet):** a set deadfall has a small chance each game hour (about 1 in 100) of falling with nothing under it, the bait gone, more often with a poor-quality trigger, so checking traps matters.
       Next step: an hourly empty-fall roll in the deadfall's step (`Traps`), scaled by trigger quality, with a smoke check.
+    - **A log as the weight (decided by Block, 2026-12-19, question 801; not built yet):** right-clicking a set deadfall trigger with a felled log lying nearby uses that log as the weight (the log entity is used up, or moved onto the trigger).
+      Next step: find a log entity within reach of the trigger in the deadfall's right-click, decide with Block how heavy a log counts (a fox-killing weight like the slab, or not), and draw the log in the propped and fallen looks.
 - **Built, batch 3 (first draft, `Clothing`, `Smudge`, hide data in `data/materials.json` and `data/items.json`):** fresh pelts spoil and are fleshed with the stone scraper (a new `scrape` craft action), with an optional grass-brush step that raises quality (Block's grass broom or brush for cleaning hides).
   Scraped pelts dry on a rack into **rawhide**, which cuts into **rawhide thong** cordage and laces into a **rawhide boiling bag** for hot-stone boiling (the hide container).
   **Brain tanning:** the brains from jointing an animal are worked into a scraped pelt, then smoke beside a fire sets the tan (tanned fur); a dehaired wolf hide gives **leather** the same way.
