@@ -601,23 +601,30 @@ func _process(delta: float) -> void:
 			l.modulate.a = clampf(_messages[i][1] / 0.6, 0.0, 1.0)
 			i += 1
 	var vs := _root.get_viewport_rect().size
+	# HUD width: the edge panels keep inside a centred box on wide screens.
+	var inset := GameSettings.hud_inset(vs)
+	var left := 14.0 + inset
+	var right := vs.x - inset
+	_clock_panel.position.x = left
+	_minimap.position.x = right - _minimap.size.x - 12.0
+	_perf.position.x = right - 420.0
 	_bottom.size = _bottom.get_combined_minimum_size()
 	_bottom.position = Vector2(roundf((vs.x - _bottom.size.x) * 0.5), vs.y - _bottom.size.y - 12.0)
 	_target_box.size = _target_box.get_combined_minimum_size()
 	var drop := 34.0 if not target_low else vs.y * 0.17
 	_target_box.position = Vector2(roundf((vs.x - _target_box.size.x) * 0.5), roundf(minf(vs.y * 0.5 + drop, vs.y - _target_box.size.y - _bottom.size.y - 16.0)))
 	_clock_panel.size = _clock_panel.get_combined_minimum_size()
-	_vitals_panel.position = Vector2(14, _clock_panel.position.y + _clock_panel.size.y + 6.0)
+	_vitals_panel.position = Vector2(left, _clock_panel.position.y + _clock_panel.size.y + 6.0)
 	_msg_box.size = _msg_box.get_combined_minimum_size()
-	_msg_box.position = Vector2(14, _bottom.position.y - _msg_box.size.y - 16.0)
+	_msg_box.position = Vector2(left, _bottom.position.y - _msg_box.size.y - 16.0)
 	_step_tips(delta)
 	_tips_box.size = _tips_box.get_combined_minimum_size()
 	var tips_y := 12.0
 	if _minimap.visible:
 		tips_y = _minimap.position.y + _minimap.size.y + 6.0
-	_tips_box.position = Vector2(vs.x - _tips_box.size.x - 14.0, tips_y)
+	_tips_box.position = Vector2(right - _tips_box.size.x - 14.0, tips_y)
 	_captions.size = _captions.get_combined_minimum_size()
-	_captions.position = Vector2(vs.x - _captions.size.x - 14.0, _bottom.position.y - _captions.size.y - 16.0)
+	_captions.position = Vector2(right - _captions.size.x - 14.0, _bottom.position.y - _captions.size.y - 16.0)
 	# The held item stays readable; it brightens for a moment when it changes.
 	_held_time = maxf(0.0, _held_time - delta)
 	# The held item's name and use show when it changes, then fade out (the

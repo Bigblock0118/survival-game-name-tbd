@@ -50,6 +50,8 @@ const OPTIONS := [
 	["accessibility", "invert_y", false, "bool", [], "Invert mouse Y"],
 	["accessibility", "captions", false, "bool", [], "Sound captions"],
 	["accessibility", "message_s", 100, "range", [50, 300, 25], "Message time"],
+	["accessibility", "hud_auto", true, "bool", [], "Bigger HUD on big screens"],
+	["accessibility", "hud_width", "full", "choice", ["full", "21:9", "16:9"], "HUD width"],
 	["accessibility", "text_size", 100, "range", [75, 150, 5], "Text size"],
 	["gameplay", "autosave_min", 5, "choice", [0, 2, 5, 10, 15], "Autosave"],
 	["gameplay", "start_tips", true, "bool", [], "Tips at the start"],
@@ -180,7 +182,7 @@ static func value_text(section: String, key: String) -> String:
 		"accessibility/text_size":
 			return "%d%%" % int(v)
 		"graphics/fov":
-			return "%d°" % int(v)
+			return "%d° (%d° wide)" % [int(v), roundi(fov_wide(float(v), screen_aspect()))]
 		"graphics/window":
 			return String(v).capitalize()
 		"graphics/max_fps":
@@ -232,6 +234,7 @@ static func apply_window(w: Window) -> void:
 		_:
 			if w.mode == Window.MODE_FULLSCREEN or w.mode == Window.MODE_EXCLUSIVE_FULLSCREEN:
 				w.mode = Window.MODE_WINDOWED
+			UiScale.fit_window(w)
 
 
 static func msaa_mode(x: int) -> Viewport.MSAA:
@@ -245,6 +248,21 @@ static func msaa_mode(x: int) -> Viewport.MSAA:
 	return Viewport.MSAA_DISABLED
 
 
+## The field of view slider is the camera's vertical angle (Godot keeps the
+## height, so a wider screen sees more to the sides). How wide that is across
+## a screen of `aspect` (width / height): 75° is 108° on 16:9, 122° on 21:9.
+static func fov_wide(v_deg: float, aspect: float) -> float:
+	return rad_to_deg(2.0 * atan(tan(deg_to_rad(v_deg) * 0.5) * aspect))
+
+
+## The game window's width / height (16:9 when there is no window).
+static func screen_aspect() -> float:
+	if DisplayServer.get_name() == "headless":
+		return 16.0 / 9.0
+	var sz := DisplayServer.window_get_size()
+	return 16.0 / 9.0 if sz.y <= 0 else float(sz.x) / float(sz.y)
+
+
 # --- accessibility and gameplay ------------------------------------------------
 
 ## Mouse look scale (1.0 = the old fixed sensitivity).
@@ -254,6 +272,27 @@ static func mouse_scale() -> float:
 
 static func invert_y() -> bool:
 	return bool(get_value("accessibility", "invert_y"))
+
+
+## HUD width (asked for by Block, 2026-12-19, widescreen): on a screen wider
+## than the chosen shape, the panels that sit at the left and right edges
+## (clock, meters, messages, minimap, tips, captions) keep inside a centred
+## box that shape wide, so they stay near where you look. 0 = full width.
+static func hud_aspect() -> float:
+	match String(get_value("accessibility", "hud_width")):
+		"21:9":
+			return 21.0 / 9.0
+		"16:9":
+			return 16.0 / 9.0
+	return 0.0
+
+
+## How far in from each side the edge panels sit on a screen `vs` big.
+static func hud_inset(vs: Vector2) -> float:
+	var a := hud_aspect()
+	if a <= 0.0:
+		return 0.0
+	return maxf(0.0, roundf((vs.x - vs.y * a) * 0.5))
 
 
 ## How long HUD messages stay, as a multiplier.
