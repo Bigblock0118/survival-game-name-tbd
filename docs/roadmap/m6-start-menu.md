@@ -26,4 +26,6 @@ It isn't tied to a milestone; it serves the M6 playtest, like the options menu.
     Next step: Block sends or picks the picture; it goes in `assets/ui/` and the start screen draws it scaled to fill the window.
   - **Save when the window closes (decided by Block, 2026-12-19, question 752):** the title bar's X saves the world first, like Esc → Quit game.
     Next step: handle the close request (`NOTIFICATION_WM_CLOSE_REQUEST` with auto-quit off) to save in a world, and quit straight away on the start screen or as a co-op client.
-- **Next:** Block's answers to questions 753 and 754 (seeds, a backdrop picture, saving on window close, more autosaves, hosting from the menu).
+  - **Rolling autosaves (decided by Block, 2026-12-19, question 753):** each world keeps its last few autosaves (about 3) beside its save, so a bad moment can be undone further back.
+    Next step: rotate `autosave.sav` into numbered older copies in `SaveSlots`, and list them under Load game's older saves.
+- **Next:** Block's answer to question 754 (seeds, a backdrop picture, saving on window close, more autosaves, hosting from the menu).
