@@ -105,6 +105,10 @@ static func _menu(t) -> void:
 	m.change_scene = false
 	t.get_root().add_child(m)
 	m.options.persist = false
+	var shade := m.get_node_or_null("Shade") as TextureRect
+	t.check(shade != null and shade.texture is GradientTexture2D
+		and (shade.texture as GradientTexture2D).fill == GradientTexture2D.FILL_RADIAL,
+		"the menu's shading is one smooth radial gradient, not stepped rectangles")
 	var texts := []
 	_button_texts(m._box, texts)
 	t.check(texts.has("New game") and texts.has("Load game") and texts.has("Join a co-op game") and texts.has("Options") and texts.has("Quit"),

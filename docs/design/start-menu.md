@@ -14,6 +14,7 @@ Part of "Current design" in `CLAUDE.md`. This is how the game works right now: a
   Esc on a page goes back to the main page.
   Leather look from `UiStyle` like the in-game menus, on a dark backdrop with a faint warm glow.
   Block's painted title picture goes behind it (question 751: decided, art to come): `StartMenu.TITLE_ART` (`res://assets/ui/title.png`) is drawn covering the screen when the file exists.
+  The shading is one smooth radial gradient (`StartMenu._Vignette`, a stretched `GradientTexture2D`), not stacked rectangles, which showed as steps over the picture: over the picture it darkens the edges so the menu stays readable; without it, it is an opaque warm glow, dithered by a small shader so the dark gradient shows no rings.
 - Worlds (`SaveSlots`): each world is a folder `user://saves/<id>/` (the id comes from its name: `my_camp`, then `my_camp_2`) holding `save.sav` (Esc → Save, F5, and the save made when the world starts), its last `SaveSlots.AUTOSAVES` (3) autosaves (`autosave.sav`, `autosave_2.sav`, `autosave_3.sav`, newest first: `SaveSlots.rotate_autosaves` moves them down one before each autosave and drops the oldest; Block, question 753) and `world.cfg` (name, seed, created, last played, seconds played, game hours and save version at the last save), which the menu reads without opening the save.
   The save files themselves are `SaveSystem`'s, unchanged (no save version change).
   `SaveSlots.note_saved` updates `world.cfg` after every save; main counts unpaused seconds between saves for the time played.

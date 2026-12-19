@@ -75,7 +75,8 @@ func _build() -> void:
 		pic.set_anchors_preset(Control.PRESET_FULL_RECT)
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(pic)
-	var shade := _Vignette.new()
+	var shade := _Vignette.new(has_node("TitleArt"))
+	shade.name = "Shade"
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
@@ -485,16 +486,44 @@ func _field(label: String, value: String) -> LineEdit:
 	return e
 
 
-## A soft warm glow behind the menu, darker toward the edges.
-class _Vignette extends Control:
-	func _draw() -> void:
-		var s := size
-		var steps := 24
-		for i in steps:
-			var f := float(i) / steps
-			var inset := s * 0.5 * f * 0.9
-			draw_rect(Rect2(inset, s - inset * 2.0), Color(0.2, 0.15, 0.08, 0.06), true)
+## Smooth shading behind the menu, one stretched radial gradient (no stepped
+## rectangles): a warm glow in the middle on the plain background, or darker
+## edges over the title picture so the menu text stays readable.
+class _Vignette extends TextureRect:
+	const DITHER := """shader_type canvas_item;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	float n = fract(sin(dot(FRAGCOORD.xy, vec2(12.9898, 78.233))) * 43758.5453);
+	COLOR = vec4(c.rgb + (n - 0.5) / 255.0, c.a);
+}
+"""
 
-	func _notification(what: int) -> void:
-		if what == NOTIFICATION_RESIZED:
-			queue_redraw()
+	func _init(over_picture: bool = false) -> void:
+		var g := Gradient.new()
+		g.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CUBIC
+		var t := GradientTexture2D.new()
+		if over_picture:
+			g.set_color(0, Color(0.02, 0.015, 0.01, 0.0))
+			g.set_color(1, Color(0.02, 0.015, 0.01, 0.8))
+			g.add_point(0.4, Color(0.02, 0.015, 0.01, 0.0))
+			t.fill_to = Vector2(1.1, 0.5)
+		else:
+			# Opaque warm glow over the plain background, dithered so the
+			# dark gradient shows no rings.
+			var edge := Color(0.07, 0.06, 0.045)
+			g.set_color(0, edge.lerp(Color(0.2, 0.15, 0.08), 0.75))
+			g.set_color(1, edge)
+			t.fill_to = Vector2(1.0, 0.5)
+			var sh := Shader.new()
+			sh.code = DITHER
+			material = ShaderMaterial.new()
+			(material as ShaderMaterial).shader = sh
+		t.gradient = g
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.use_hdr = true
+		t.fill_from = Vector2(0.5, 0.5)
+		t.width = 512
+		t.height = 512
+		texture = t
+		expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		stretch_mode = TextureRect.STRETCH_SCALE
