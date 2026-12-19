@@ -127,6 +127,7 @@ The things to leave alone:
   Work for land far from every player (a region made in the background) never lands in one frame, and its column workers leave threads free for chunk fills (`WorkerThreads.background_count()`).
   The chunk mesher doesn't fill columns on the main thread for a chunk ahead of the player: it starts the fill on the workers and comes back (`ChunkRenderer._dispatch`, `VoxelWorld.mesh_columns_unfilled`).
   To find a hitch, time each `_process` and the parts of `GameAuthority.tick` while walking through the real game, and look at the worst frames, not the average.
+  The F10 benchmark's report breaks the frame down by part (`FrameTimes`); a new system that does real work every frame marks its part with `FrameTimes.add` or `lap`, so it shows there.
 - The Godot debugger (editor F5) serialises worker threads.
   `WorkerThreads.count()` drops to 1 when it's attached.
   Take real thread numbers via `run_without_debugger.bat`.

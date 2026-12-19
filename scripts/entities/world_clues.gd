@@ -153,6 +153,12 @@ func _update_glints(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	_process_step(delta)
+	FrameTimes.add("carvings and clues (WorldClues)", t0)   # F10 report: where frame time goes
+
+
+func _process_step(delta: float) -> void:
 	_time += delta
 	_update_carvings()
 	_update_glints(delta)
