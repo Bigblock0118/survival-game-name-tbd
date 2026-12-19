@@ -44,7 +44,7 @@
 						"[b]Top left:[/b] the day and time, the air temperature and the temperature you need, the kind of shelter you stand in (see {entry:shelter|rooms and shelter}), then your meters with their exact numbers: [b]Body[/b] (core temperature), [b]Water[/b], [b]Food[/b] (energy), [b]Rest[/b] (hours awake), [b]Clothes[/b] (wetness) and [b]Health[/b], and a [b]Diet[/b] line with your four nutrient groups. A meter that's fine fades back; one that has reached a stage lights up, and a message appears whenever one changes stage.",
 						"[b]Badges[/b] under the meters say what is acting on you now: losing heat, a fire's or a room's warmth, a heavy load, a nutrient running low, smoke in the room.",
 						"[b]Tab[/b] opens the inventory and your equipment: the clothes you wear on a turnable model of your body, and a Surroundings panel with the weather, temperature, region, biome and what the room you're in needs to count as a better shelter, a cellar or a smokehouse.",
-						"F1 lists every control. G opens this guide. M reads a map you hold. Esc → Options... holds graphics, sound, metric or US units and the HUD size; the Esc menu also holds co-op."
+						"F1 lists every control. G opens this guide. M reads a map you hold. Esc → Options... holds graphics, sound, metric or US units, the HUD size and the text size; the Esc menu also holds co-op."
 					]
 				},
 				{
@@ -337,6 +337,7 @@
 					"title": "Carrying",
 					"text": [
 						"You have a 6-slot hotbar, a container on your back (a basket or pack frame), an off-hand slot, and with a belt, tool loops and a pouch (see {entry:hands_belt|hands, belt and pouch}). Full blocks stack to 16, loose cells and small items to 64 or less, and tools don't stack.",
+						"{item:stick|Sticks}, {item:firewood}, {item:kindling} and {item:wood_scraps|wood scraps} of any tree bundle together, one stack each for green, dry and rotten wood. The bundle remembers each stick: inspect it to see them. Laying one down to carve takes the best stick for the job.",
 						"{auto:carry}",
 						"Containers that you set down (boxes, storage baskets, caches) hold much more: see {entry:storage|storage}."
 					]
@@ -564,14 +565,14 @@
 					"id": "fire",
 					"title": "Fire",
 					"text": [
-						"[b]What you need:[/b] a {item:tinder_bundle} (shred a sheet of {item:birch_bark}), a few dry {item:stick|sticks} for kindling, {item:billet|raw timber} for fuel, and a {item:fire_drill} or {item:bow_drill}. The first fire needs no axe: two dry fallen sticks carved with a {item:chert_flake|sharp flake} make a {recipe:fire_drill_sticks|fire drill} (one shaved into the spindle, the other split into a hearth board), and a fire of sticks alone burns, though it burns down fast.",
+						"[b]What you need:[/b] a {item:tinder_bundle} (shred a sheet of {item:birch_bark}), a few dry {item:stick|sticks} for kindling, {item:billet|raw timber} for fuel, and a {item:fire_drill} or {item:bow_drill}. The first fire needs no axe: two dry fallen sticks carved with a {item:chert_flake|sharp flake} make a {recipe:fire_drill_sticks|fire drill} (one shaved into the spindle, the other split into a hearth board), and a fire of sticks alone burns well: once the kindling is going, dry sticks added to it burn as fuel, though each burns down in minutes.",
 						"{img:fire_stages}",
 						"[b]Dry wood:[/b] a fire drill must be made from dry wood (seasoned or deadwood). Fresh-felled trees are green and only season stacked in a {entry:woodpile|woodpile}, so look for dead fallen logs in the woods: {item:billet|raw timber} cut from them is dry straight away. Fallen sticks under trees are dry too.",
 						"[b]1. Lay it.[/b] Right-click a tinder bundle (or dry {item:wood_scraps}) onto the ground or a rock. Right-click {item:kindling} or sticks onto it as kindling, and {item:firewood} or {item:billet|raw timber} as fuel.",
 						"[b]2. Light it.[/b] Hold the left mouse button on it with a drill selected. Lighting never fails, but damp tinder takes more strokes: {auto:tinder}",
 						"[b]Heat-treating chert:[/b] right-click a {item:chert_nodule} or {item:chert_core} onto a bare, cold fire pit (nothing laid on it) to bury it, up to 4. Lay and light a fire over it and keep it burning about 3 game hours, then let the pit go cold for about 8 hours (the next day) and press E on the bare pit to dig the stones out. Treated chert comes out glossy and red: it fractures more cleanly when knapped and gives a better edge. Now and then one crazes in the heat and comes out flawed. A chert stone put on a fire that is laid or burning heats as a hot stone instead.",
 						"[b]Sparks:[/b] a {item:pyrite} held on the hotbar lights laid tinder faster than any drill. Carry a striker of flint or chert (a {item:chert_flake}, a {item:chert_nodule}, a {item:chert_core} or a {item:stone_hand_axe}) and hold the left mouse button on the tinder. Pyrite sparks are weak: on their own they only catch in very dry tinder, such as dried birch bark. Carry {item:amadou} and the sparks are caught on it first, so any tinder will do, it takes half the strikes, and one piece is used up.",
-						"[b]3. Build it up.[/b] Tinder burns only a few minutes: dry kindling on it catches at once. Once the kindling has burned a few minutes, the fuel catches and the fire burns well: {auto:kindling} Raw timber put straight on burning tinder would smother it. Green or punky wood laid on burning kindling hisses and smokes, then catches after about twice as long as dry wood; once a fire burns well, even green wood catches at once. Either way it burns cool. Keep three or four dry sticks going so the kindling lasts until the fuel catches.",
+						"[b]3. Build it up.[/b] Tinder burns only a few minutes: dry kindling on it catches at once. Once the kindling has burned a few minutes, the fuel catches and the fire burns well: {auto:kindling} Raw timber put straight on burning tinder would smother it. Green or punky wood laid on burning kindling hisses and smokes, then catches after about twice as long as dry wood; once a fire burns well, even green wood catches at once. Either way it burns cool. Keep three or four dry sticks going so the kindling lasts until the fuel catches. Dry sticks put on once the kindling has burned a few minutes count as fuel: they bring the fire to full heat but each lasts only minutes, so keep feeding them or add raw timber.",
 						"[b]Fuel:[/b] how long each piece burns, by wood (seasoned): {auto:fuel}",
 						"[b]Heat:[/b] {auto:fire_heat} Being near a fire also dries wet clothes faster, because drying follows the warmth you feel.",
 						"[b]Embers:[/b] when the wood runs out the fire glows for an hour. Dry kindling or fuel put on the embers brings it back without drilling again. After that it's a cold fire pit: lay new tinder in it.",
@@ -826,6 +827,9 @@
 						"A snare's cord can snap on a catch: sinew and rawhide hold best, grass worst. A {item:fishing_net} can catch several fish at once.",
 						"[b]Deadfalls.[/b] A {recipe:deadfall|deadfall trigger} needs a heavy stone carried with it: rubble of any rock, or a {item:sandstone_slab} (taken first if you carry one). Only a slab is heavy enough to kill a fox; rubble takes hares and grouse. Right-click food onto the set deadfall to bait it: greens, roots, acorns or grain draw hares and grouse, meat, fish, fat, eggs or grubs draw foxes and grouse. Unbaited, or once the bait goes stale after a couple of days, it catches less often.",
 						"When it catches, the stone falls and stays down: E takes the catch, E again props the stone back on the trigger (bait it again), and E once more takes it up with its stone.",
+						"A deadfall also falls now and then with nothing under it (wind, a mouse, a thief at the bait), and the bait is gone: check your traps. Each fall may crack the trigger's notches, and a cracked trigger is spent; a well-made trigger falls empty and cracks less often.",
+						"[b]A log as the weight.[/b] Set the trigger right beside a felled log, or right-click the log with it, and the log is propped on it instead of a stone; cut the log short first, as only a short one can be lifted. A log is heavy enough for foxes. Taking the deadfall up leaves the log where it lay.",
+						"{img:deadfall}",
 						"[b]Pit traps.[/b] Dig a narrow hole one and a half blocks deep, walled in on all four sides, and set a {item:pit_cover} over it. [b]Drive fences[/b] placed in two arms that meet at the pit turn deer and boar into it.",
 						"[b]Lures.[/b] Right-click {item:castoreum} onto a set land trap: its scent draws animals for a few days.",
 						"[b]Fences and weirs.[/b] A {item:pen_hurdle} (withies woven on stakes) is driven in with a {item:wooden_mallet} carried; no land animal crosses one. Driven into a stream or river bed, hurdles make weir arms: a fish trap or net at the mouth of one catches more often where the water runs, and more at a V of two arms.",
@@ -1063,7 +1067,7 @@
 		"willow_bark": "Comes with the poles and withies when you cut a willow at the water's edge.",
 		"mullein_leaves": "Picked with E from great mullein, the woolly grey-green rosettes on open meadow. Rubbed into a nest, they make tinder.",
 		"mullein_stalk": "The dried brown flower spike of great mullein, taken with E once the plant has gone to seed. Dipped in fat or pitch, it makes a torch.",
-		"chert_nodule": "Chert stones lying on the limestone hill east of the start, or freed now and then by breaking chert rock with a hammerstone. Sound ones knap best; flawed ones fracture more often.",
+		"chert_nodule": "Chert stones lying on limestone hills, or freed now and then by breaking chert rock with a hammerstone. Sound ones knap best; flawed ones fracture more often.",
 		"nettle_stalks": "Nettle patches grow on grass about {m:5} to {m:14} from the stream. Press E on a patch to gather 4 fresh stalks (and 2 {item:nettle_tops}). A picked patch grows back in about four game days.",
 		"nettle_tops": "Gathered with the stalks from a nettle patch (E). A young patch gives just a top, the most tender eating, but no stalks. Raw tops sting: boil them in a bark pot or tub first.",
 		"nettle_tops_boiled": "Boil {item:nettle_tops} in a bark pot or tub (see {entry:boiling|boiling}).",

@@ -39,8 +39,9 @@ static func _ladder(t) -> void:
 		and ProgressHints.text_for("hammerstone", _f({})).contains("stream"), "a digging stick: hammerstones along the streams")
 	var hs := {"digging_stick_improvised": 1, "hammerstone": 1}
 	t.check(_next(_f(hs)) == "chert" and ProgressHints.text_for("chert", _f(hs)).contains("stream"), "a hammerstone: chert next, by the streams or on the hill")
-	t.check(ProgressHints.text_for("chert", _f(hs)).ends_with("east."),
-		"from the spawn the chert hint points (south-)east, to the nearest limestone hill (%s)" % ProgressHints.text_for("chert", _f(hs)))
+	var ch := ProgressHints.text_for("chert", _f(hs))
+	t.check(ch.ends_with("on a limestone hill.") and not ["north", "south", "east", "west"].any(func(w): return ch.contains(w)),
+		"away from a hill the chert hint names no direction (Block, question 750) (%s)" % ch)
 	var oc: Vector2 = WorldGenerator.OUTCROPS[0]
 	t.check(ProgressHints.text_for("chert", _f(hs, {"pos": Vector3(oc.x + 3, 40, oc.y)})).contains("this limestone hill"),
 		"standing on the hill, the chert hint says so")

@@ -16,6 +16,7 @@ In his suggested order they come fifth, after the bugs, progression clarity, the
     Graphics: a Low/Medium/High preset (F2 still cycles it; changing any value by hand makes it Custom), view distance, shadows and shadow distance, anti-aliasing, render scale, ambient occlusion, field of view, window mode (windowed, fullscreen, borderless), V-Sync and a frame limit.
     Sound: master, effects and ambient volume, and muting while the game is in the background.
     Accessibility: mouse sensitivity, invert mouse Y, sound captions (a line on the HUD naming what can be heard: wind, running water, birdsong, fire), how long messages stay, units and HUD size (both moved here from the Esc menu).
+    Text size, a slider below HUD size (asked for by Block, 2026-12-19; branch `claude/project-thread-49w5td`; see `docs/roadmap/hud-and-equipment.md`).
     Gameplay: autosave interval (off to every 15 minutes) and the first-day tips.
     Reset to defaults.
     Everything is a player setting in `user://settings.cfg`, not in the save (`GameSettings`).

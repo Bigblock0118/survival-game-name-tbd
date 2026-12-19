@@ -97,6 +97,18 @@ static func catch_minutes(e: Dictionary) -> float:
 	return float(cfg()["catch_minutes"]) / clampf(float(e.get("kindle_eff", 1.0)), 0.05, 1.0)
 
 
+## A kindling piece that burns as fuel once the fire is going (fire.json
+## fuel_once_going: thick dry sticks; Block, question 761).
+static func stick_fuel(item_id: String) -> bool:
+	return item_id in (cfg().get("fuel_once_going", []) as Array)
+
+
+## The fire is going: on fuel, or its kindling has burned long enough for
+## fuel to catch.
+static func going(e: Dictionary) -> bool:
+	return str(e["stage"]) == "fuel" or (str(e["stage"]) == "kindling" and float(e["stage_h"]) * 60.0 >= catch_minutes(e))
+
+
 ## Minutes the kindling must burn before green or punky wood catches on it.
 static func damp_catch_minutes(e: Dictionary) -> float:
 	return catch_minutes(e) * float(cfg().get("damp_catch_mult", 2.0))
@@ -538,6 +550,8 @@ static func _catch(e: Dictionary) -> Dictionary:
 	for pc in lay:
 		var kind := piece_kind(pc["item"])
 		var dry := piece_dry(pc)
+		if kind == "kindling" and dry and going(e) and stick_fuel(str(pc["item"])):
+			kind = "fuel"   # thick dry sticks feed a fire that is going (Block, question 761)
 		var ok := false
 		match stage:
 			"tinder":

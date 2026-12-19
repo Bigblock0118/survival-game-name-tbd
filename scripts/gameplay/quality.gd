@@ -10,7 +10,8 @@ extends RefCounted
 ##   tiers        = Poor <25, Crude 25-45, Fair 45-65, Good 65-85, Fine 85+
 ##
 ## Items stack only within the same tier (and the same material and
-## condition); a stack keeps the count-weighted average quality.
+## condition); a stack keeps the count-weighted average quality. Bundling
+## items (sticks) stack across trees and tiers when equally dry (Bundles).
 
 const NONE := -1.0   # items without quality (bulk material, cut blocks)
 
@@ -156,6 +157,9 @@ static func describe(st: Dictionary) -> PackedStringArray:
 			lines.append("  %s: %s, %s%s  ->  %s %d  (weight %.1f)" % [p["label"], md.get("name", p["material"]),
 				cd.get("name", p["condition"]), moist, GameData.role(p["role"]).get("name", p["role"]).to_lower(), roundi(p["q"]), p["weight"]])
 			calc.append({"q": p["q"], "weight": p["weight"]})
+		var bundle := Bundles.describe(st)
+		if bundle != "":
+			lines.append(bundle)
 		var r := compute(calc, state.get("mods", []), state["stage"])
 		if calc.size() > 1:
 			lines.append("Weighted mean %.1f; weakest part %d + %d = cap %d%s" % [r["mean"], roundi(r["weakest"]),
@@ -165,7 +169,7 @@ static func describe(st: Dictionary) -> PackedStringArray:
 		if r["limited_by_stage"]:
 			lines.append("Limited by the %s stage ceiling (%d)" % [GameData.stage_name(state["stage"]).to_lower(), int(r["ceiling"])])
 		if int(st.get("count", 1)) > 1 and absf(r["final"] - q) > 0.5:
-			lines.append("Stack average %d (items of the same tier averaged)" % roundi(q))
+			lines.append("Stack average %d (%s averaged)" % [roundi(q), "the bundle's sticks" if bundle != "" else "items of the same tier"])
 	if d.has("tool") and q >= 0.0:
 		lines.append("Work speed x%.2f from quality" % tool_speed(q))
 	if st.has("dur") and d.has("wear"):

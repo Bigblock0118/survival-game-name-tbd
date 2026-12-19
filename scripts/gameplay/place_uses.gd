@@ -99,6 +99,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 			return Traps.lure(a, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "trap" and Traps.takes_bait(str(fe.get("kind", "")), item):
 			return Traps.bait(a, pid, int(target["id"]), fe, addr)
+		if fe.get("type", "") == "log" and Traps.is_trap_item(item) and Traps.takes_log(item):
+			return Traps.set_trap(a, pid, addr, target)   # a felled log as the deadfall's weight (question 801)
 		if fe.get("type", "") == "beehive" and item == "beeswax":
 			return Bees.bait(a, pid, int(target["id"]), fe, addr)
 		if Husbandry.wants_feed(a, item, target):

@@ -228,11 +228,14 @@ static func refuse(inv: Dictionary, addr: String, st: Dictionary) -> String:
 
 
 ## Stacks merge only with the same item, quality tier and materials; items
-## with durability or contents never merge. Food of very different freshness
+## with durability or contents never merge. Bundling items (sticks) merge
+## across trees and tiers when equally dry (Bundles). Food of very different freshness
 ## merges only by hand (Inventory.add checks Spoilage.close).
 static func same_kind(a: Dictionary, b: Dictionary) -> bool:
 	if a["item"] != b["item"] or a.has("contents") or b.has("contents") or a.has("dur") or b.has("dur"):
 		return false
+	if Bundles.is_bundle(a) and Bundles.is_bundle(b):
+		return Bundles.same(a, b)   # sticks of any tree, as dry (Bundles; Block, Q820)
 	if Quality.tier(a["q"]) != Quality.tier(b["q"]):
 		return false
 	if str(a.get("tint", "")) != str(b.get("tint", "")):
@@ -339,13 +342,19 @@ static func add(inv: Dictionary, st: Dictionary) -> int:
 		return 0
 	var added := 0
 	var lim := stack_limit(st["item"])
+	# A bundle hands its sticks over in order, so each part placed takes the
+	# next ones (Bundles); `st` itself still isn't changed.
+	var bundle := Bundles.is_bundle(st)
+	var rest: Dictionary = st.duplicate(true) if bundle else st
 	for addr in _area_addrs(inv, "hotbar") + _area_addrs(inv, "pack") + _area_addrs(inv, "pouch"):
 		var cur = get_slot(inv, addr)
 		if cur == null or left <= 0 or not same_kind(cur, st) or not Spoilage.close(cur, st):
 			continue
 		var n := mini(lim - int(cur["count"]), left)
 		if n > 0:
-			_merge(cur, st, n)
+			_merge(cur, rest, n)
+			if bundle:
+				Bundles.drop_front(rest, n)
 			left -= n
 			added += n
 	for addr in _auto_order(inv, st["item"]):
@@ -353,12 +362,14 @@ static func add(inv: Dictionary, st: Dictionary) -> int:
 			break
 		if get_slot(inv, addr) != null:
 			continue
-		var piece := _piece(st, mini(left, lim))
+		var piece := _piece(rest, mini(left, lim))
 		if refuse(inv, addr, piece) != "":
 			continue
 		_put(inv, addr, piece)
 		left -= int(piece["count"])
 		added += int(piece["count"])
+		if bundle:
+			Bundles.drop_front(rest, int(piece["count"]))
 	return added
 
 
@@ -366,9 +377,12 @@ static func add(inv: Dictionary, st: Dictionary) -> int:
 ## freshness average by count.
 static func _merge(dst: Dictionary, src: Dictionary, n: int) -> void:
 	var have := int(dst["count"])
-	dst["q"] = _avg(dst["q"], have, src["q"], n)
 	if dst.has("cure") or src.has("cure"):
 		dst["cure"] = (float(dst.get("cure", 0.0)) * have + float(src.get("cure", 0.0)) * n) / float(have + n)
+	if Bundles.is_bundle(dst) and Bundles.is_bundle(src):
+		Bundles.merge(dst, src, n)   # the tally, count and average quality
+		return
+	dst["q"] = _avg(dst["q"], have, src["q"], n)
 	if dst.has("spoil") or src.has("spoil"):
 		# Food of different freshness averages (decided by Block).
 		dst["spoil"] = (float(dst.get("spoil", 0.0)) * have + float(src.get("spoil", 0.0)) * n) / float(have + n)
@@ -382,6 +396,8 @@ static func _avg(qa: float, na: int, qb: float, nb: int) -> float:
 
 
 static func _piece(st: Dictionary, n: int) -> Dictionary:
+	if Bundles.is_bundle(st):
+		return Bundles.piece(st, n)   # the next n sticks of a bundle
 	var p := st.duplicate(true)
 	p["count"] = n
 	return p
@@ -394,7 +410,10 @@ static func remove(inv: Dictionary, addr: String, n: int) -> Dictionary:
 		return {}
 	n = mini(n, int(cur["count"]))
 	var piece := _piece(cur, n)
-	cur["count"] = int(cur["count"]) - n
+	if Bundles.is_bundle(cur):
+		Bundles.drop_front(cur, n)
+	else:
+		cur["count"] = int(cur["count"]) - n
 	if int(cur["count"]) <= 0:
 		_put(inv, addr, null)
 	return piece
@@ -516,7 +535,9 @@ static func label(st: Variant) -> String:
 	var s: String = Spoilage.display_name(st, d.get("name", st["item"]))
 	if d.get("stage", "") == "raw":
 		var parts: Array = st.get("state", {}).get("parts", [])
-		if not parts.is_empty():
+		if Bundles.mixed(st):
+			s += " (%s, mixed wood)" % Bundles.dryness_of(st)
+		elif not parts.is_empty():
 			var md := GameData.material(parts[0]["material"])
 			s += " (%s %s)" % [parts[0]["condition"], (md.get("name", "") as String).get_slice(" ", 0).to_lower()]
 	if int(st["count"]) > 1:

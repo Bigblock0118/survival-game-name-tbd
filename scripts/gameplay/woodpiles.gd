@@ -103,17 +103,13 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	return {"ok": true, "action": "stack", "id": id, "position": e["pos"]}
 
 
-## Merge a piece into the pile's stacks (same item, wood and condition merge;
-## seasoning progress averages, as in the inventory).
+## Merge a piece into the pile's stacks (same item, wood and condition merge,
+## and sticks of any tree when equally dry; seasoning progress averages, as
+## in the inventory).
 static func _put(e: Dictionary, piece: Dictionary) -> void:
 	for st in e["stacks"]:
 		if Inventory.same_kind(st, piece):
-			var have := int(st["count"])
-			var n := int(piece["count"])
-			if st.has("cure") or piece.has("cure"):
-				st["cure"] = (float(st.get("cure", 0.0)) * have + float(piece.get("cure", 0.0)) * n) / float(have + n)
-			st["q"] = (float(st["q"]) * have + float(piece["q"]) * n) / float(have + n)
-			st["count"] = have + n
+			Inventory._merge(st, piece, int(piece["count"]))   # bundles keep their tally (Bundles)
 			return
 	(e["stacks"] as Array).append(piece.duplicate(true))
 

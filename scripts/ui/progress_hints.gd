@@ -177,7 +177,8 @@ static func text_for(step: String, f: Dictionary) -> String:
 			if oc.distance_to(Vector2(pos.x, pos.z)) <= WorldGenerator.OUTCROP_RADIUS:
 				return "Pick up a chert stone (E) from among the stones of this limestone hill."
 			# Some wash down among the bank cobbles too (WorldGenerator.BANK_CHERT).
-			return "Find a chert stone among the stream cobbles, or on the limestone hill to the %s." % direction_word(pos, oc)
+			# No compass direction (Block, question 750: no directional hints).
+			return "Find a chert stone among the stream cobbles, or on a limestone hill."
 		"edge":
 			return "Right-click a chert stone onto rock, press E, choose sharp flakes and strike it with the hammerstone."
 		"tinder":
@@ -188,8 +189,8 @@ static func text_for(step: String, f: Dictionary) -> String:
 			return "Right-click tinder onto the ground, add 3 or 4 dry sticks, then hold LMB on it with the drill."
 		"timber":
 			if not _has_action(have, "chop"):
-				return "Sticks burn fast. Knap a hand axe and cut dry raw timber from a dead fallen log: it burns for hours."
-			return "Sticks burn fast. Cut dry raw timber from a dead fallen log with your axe: it burns for hours."
+				return "Sticks burn out in minutes. Knap a hand axe, cut dry raw timber from a dead fallen log: it burns for hours."
+			return "Sticks burn out in minutes. Cut dry raw timber from a dead fallen log with your axe: it burns for hours."
 		"shelter":
 			return str(shelter_hint(have)[1])
 		"pottery":

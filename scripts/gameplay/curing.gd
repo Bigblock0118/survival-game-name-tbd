@@ -60,12 +60,15 @@ static func advance(st: Dictionary, hours: float, place: String) -> bool:
 	if float(st["cure"]) < float(r["hours"]):
 		return false
 	var p: Dictionary = st["state"]["parts"][0]
+	var tally := Bundles.kinds(st) if Bundles.is_bundle(st) else {}
 	var fresh := Quality.make_stack(st["item"], int(st["count"]), [{"material": p["material"], "condition": r["to"]}])
 	for k in st.keys():
 		if not k in ["type", "pos", "id"]:
 			st.erase(k)
 	for k in fresh:
 		st[k] = fresh[k]
+	if tally.size() > 1:
+		Bundles.apply(st, Bundles.recondition(tally, r["to"]))   # every stick in a bundle seasons
 	return true
 
 

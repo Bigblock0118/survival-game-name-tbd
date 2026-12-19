@@ -1036,6 +1036,8 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 			for sp in bgs[g].get("draws", []):
 				if not (an["traps"][tk].get("catch", {}) as Dictionary).has(sp):
 					errors.append("animals.json traps %s baits %s: '%s' isn't in its catch" % [tk, g, sp])
+		if an["traps"][tk].has("quality_mult") and (an["traps"][tk]["quality_mult"] as Array).size() != 2:
+			errors.append("animals.json traps %s: quality_mult must be [least, most]" % tk)
 		for sp in an["traps"][tk].get("heavy_species", []):
 			if not (an["traps"][tk].get("catch", {}) as Dictionary).has(sp):
 				errors.append("animals.json traps %s heavy_species: '%s' isn't in its catch" % [tk, sp])
