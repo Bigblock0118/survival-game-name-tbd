@@ -145,6 +145,43 @@ static func run(t) -> void:
 	for n in [held]:
 		if n != null:
 			n.free()
+	# The spinning, weaving and cloth items lie as voxel models too, built
+	# lying, centred on the ground (Kyle, 2026-12-19: no plain shapes left).
+	var cloth_bad: Array[String] = []
+	for id in ["drop_spindle", "thread", "cloth", "cloth_blanket", "cloth_tunic", "cloth_leggings", "cloth_cloak",
+			"cloth_sack", "cloth_pouch", "warp_loom"]:
+		var cm := VoxelItems.mesh(id) if VoxelItems.has_model(id) else null
+		if cm == null or not GameData.items().has(id) or VoxelItems.lie(id) >= 0.0:
+			cloth_bad.append(id)
+			continue
+		var cb := cm.get_aabb()
+		if absf(cb.position.y) > 0.001 or absf(cb.get_center().x) > 0.03 or absf(cb.get_center().z) > 0.03:
+			cloth_bad.append(id + " (not lying centred on the ground)")
+	var cloak_id := ents.add({"type": "item", "item": "cloth_cloak", "count": 1, "pos": Vector3(4.5, 0, 0.5), "q": 50.0}, false)
+	if views._model_path(ents.get_entity(cloak_id), Vector3(4.5, 0, 0.5)) != VoxelItems.PATH + "cloth_cloak":
+		cloth_bad.append("cloth_cloak (not drawn as its model)")
+	t.check(cloth_bad.is_empty(), "spinning, weaving and cloth items lie as their voxel models (%s)" % ", ".join(cloth_bad))
+	# A travois or sledge dropped as an item is its voxel hauler model, not a plain rod or box.
+	var hauler_bad: Array[String] = []
+	for hp in [["travois", "hauler.travois"], ["plank_sledge", "hauler.wooden_sled"]]:
+		var hid2 := ents.add({"type": "item", "item": hp[0], "count": 1, "pos": Vector3(6.5, 0, 0.5), "q": 50.0}, false)
+		if views._model_path(ents.get_entity(hid2), Vector3(6.5, 0, 0.5)) != VoxelItems.PATH + hp[1] or VoxelItems.mesh(hp[1]) == null:
+			hauler_bad.append(hp[0])
+	t.check(hauler_bad.is_empty(), "a travois or plank sledge lying as an item is its voxel hauler model (%s)" % ", ".join(hauler_bad))
+	# The last smooth held models (ground axe and adze, panning dish) are voxel
+	# cells, the head up and the grip at the hand.
+	var held_bad: Array[String] = []
+	for hid in ["hafted_ground_axe", "hafted_stone_adze", "panning_dish"]:
+		var hn := HeldModels.build(hid, func(_l: Array) -> Material: return StandardMaterial3D.new())
+		if hn == null or hn.find_child("voxel_held_" + hid, true, false) == null:
+			held_bad.append(hid)
+		elif hid != "panning_dish":
+			var hb := VoxelItems.mesh("held." + hid).get_aabb()
+			if hb.size.y < 0.4 or hb.position.y > 0.0 or hb.end.y < 0.3:
+				held_bad.append(hid + " (not standing with its grip at the hand)")
+		if hn != null:
+			hn.free()
+	t.check(held_bad.is_empty(), "held ground axe, adze and panning dish are voxel models (%s)" % ", ".join(held_bad))
 	# The rack lies on its back; the icon's spear would reach past the posts'
 	# ends, so the empty frame is wider than it is long.
 	var rack_long := 0.0
