@@ -22,10 +22,9 @@ Every number below is tuning that can change after the next playtest.
   - Fire drills last four times as long (Block: "low durability of fire starters"): 600 strokes at quality 50, about 15 fires with fresh birch bark (bow drill 1,200).
   - Damp wood (Block: "fire not starting because of wood moisture"): green or punky wood on burning kindling catches after twice the usual kindling time, smoky and cool; it still never catches from tinder or embers alone, and the drill still needs dry wood.
   - Mullein leaves make very dry tinder (90%).
-  - **Sticks as fuel (decided by Block, 2026-12-19, question 761; not built yet):** once a fire is going, thick dry sticks count as fuel, so a fire fed only sticks reaches the fuel stage and full heat.
-    Next step: let dry sticks feed a fire past kindling (`data/fire.json` and `Fires`), and update the first-night hints and the fire guide page that ask for raw timber.
+  - **Sticks as fuel (decided by Block, 2026-12-19, question 761; built, first draft):** once a fire is going, thick dry sticks count as fuel, so a fire fed only sticks reaches the fuel stage and full heat (`data/fire.json` `fuel_once_going`, `Fires.going`); sticks on tinder or new kindling are still kindling, and each lasts only minutes.
 - **A dry first day (asked for by Block, 2026-12-19; built):** no rain or snow before 06:00 on day 2, the weather fading back in over the morning; never overcast until then.
 - **Direct hints through the first night (asked for by Block, 2026-12-19; built, first draft):** the early hint lines say what to do and which key does it; raw timber comes after the first fire; from 15:00 the steps to a fire start with "Before dark:"; once a fire is lit and before a shelter, at night the hint says to go back to the fire, load it before sleeping, or sleep beside it (Z).
   The third start tip says to have a fire by dusk and sleep beside it.
   - **Fires while sleeping (decided by Block, 2026-12-19, question 762):** leave it as built: a fire burns at its usual rate while time runs fast in sleep, and loading it first is the player's job.
-- **Next step:** Block plays the first day again, then meat and fish energy is raised part way (question 760) and sticks become fuel (question 761).
+- **Next step:** Block plays the first day again, then meat and fish energy is raised part way (question 760).
