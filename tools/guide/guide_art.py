@@ -231,6 +231,8 @@ import guide_art5  # noqa: E402  (cold-hammering copper, smelting and casting)
 MORE.update(guide_art5.pictures(sys.modules[__name__]))
 import guide_art6  # noqa: E402  (caves)
 MORE.update(guide_art6.pictures(sys.modules[__name__]))
+import guide_art7  # noqa: E402  (the deadfall)
+MORE.update(guide_art7.pictures(sys.modules[__name__]))
 
 ALL = {"felling": felling, "smokehouse": smokehouse, "shelter_classes": shelters, "hide_work": hides}
 ALL.update(MORE)

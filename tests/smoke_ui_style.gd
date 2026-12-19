@@ -55,9 +55,10 @@ static func run(t) -> void:
 	for page in ["entry:felling", "entry:shelter", "entry:hide_work"]:
 		drawn.append(GuideBook.images(page).size())
 	t.check(drawn == [1, 1, 1], "the felling, shelter and hide work pages show their pictures %s" % str(drawn))
-	# Preview v2 (2026-12-18): one picture per mechanic page, each file present.
+	# Preview v2 (2026-12-18): one picture per mechanic page, each file present
+	# (traps has the pit trap and, since 2026-12-19, the deadfall; Block, question 803).
 	var v2 := {"digging": 2, "pattern_work": 1, "fire": 1, "beams": 1, "roofs": 1, "weaving": 1,
-		"pottery": 1, "traps": 1, "cellars": 1, "husbandry": 1, "climate": 1, "hunting": 1, "discovery": 1}
+		"pottery": 1, "traps": 2, "cellars": 1, "husbandry": 1, "climate": 1, "hunting": 1, "discovery": 1}
 	var v2_bad := []
 	for id in v2:
 		var imgs: Array = GuideBook.images("entry:" + id)
