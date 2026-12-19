@@ -271,14 +271,50 @@ static func keep_population(a: GameAuthority) -> void:
 
 # --- stepping --------------------------------------------------------------
 
+## Kept animals further than this from every player step only every
+## FAR_STEP_S (Block, question 733: about 27 us each a frame, wherever the pen).
+const FAR_KEPT_M := 64.0
+## A far kept animal's step: never longer than a slow frame's (MAX_DT), so it
+## can't carry an animal through a pen hurdle a frame step wouldn't.
+const FAR_STEP_S := MAX_DT
+const FAR_META := "animals_far_kept"
+
+
 ## Step every animal by `dt` real seconds (capped). Called each frame.
+## Kept animals far from every player bank the time and step FAR_STEP_S at a
+## time (5 steps a second), staggered by id so they don't all step at once.
 static func step_all(a: GameAuthority, dt: float) -> void:
 	dt = minf(dt, MAX_DT)
 	AnimalSenses.track(a, dt)
-	for e in a.entities.typed("animal"):
-		if a.entities.get_entity(int(e["id"])).is_empty():
+	var far: Dictionary = a.get_meta(FAR_META) if a.has_meta(FAR_META) else {}
+	var animals := a.entities.typed("animal")
+	for e in animals:
+		var id := int(e["id"])
+		if a.entities.get_entity(id).is_empty():
 			continue   # bled out earlier this frame (a herd member's alarm can't revive it)
+		if Husbandry.is_kept(e) and far_from_players(a, e["pos"]):
+			var acc: float = float(far.get(id, fposmod(float(id) * 0.618, 1.0) * FAR_STEP_S)) + dt
+			if acc < FAR_STEP_S:
+				far[id] = acc
+				continue
+			far[id] = acc - FAR_STEP_S
+			step(a, e, FAR_STEP_S)
+			continue
+		far.erase(id)
 		step(a, e, dt)
+	if far.size() > 64 and far.size() > animals.size():
+		for id in far.keys():
+			if a.entities.get_entity(int(id)).is_empty():
+				far.erase(id)
+	a.set_meta(FAR_META, far)
+
+
+## Is pos further than FAR_KEPT_M from every player?
+static func far_from_players(a: GameAuthority, pos: Vector3) -> bool:
+	for pid in a.players:
+		if (a.players[pid]["pos"] as Vector3).distance_squared_to(pos) < FAR_KEPT_M * FAR_KEPT_M:
+			return false
+	return true
 
 
 static func _nearest_player(a: GameAuthority, p: Vector3) -> Array:

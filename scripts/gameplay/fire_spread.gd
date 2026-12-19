@@ -129,18 +129,26 @@ static func burning_keys(a: GameAuthority) -> Dictionary:
 ## One game-minute step of spread from every burning fire: what it lights,
 ## wild fires that burned out or were put out, and players standing in them.
 ## Called from Fires.step_all after the fires have stepped.
+## The spread rolls themselves run as a job over the next frames, a few fires
+## a frame against BUDGET_US (Block, question 732: a 300-spot grass fire cost
+## about 80 ms in one frame); work() rolls it from GameAuthority.tick, from
+## the next frame on (this one already stepped every fire).
+## Fires roll in the same order with the same seeded rolls, and the next
+## minute (or a save) finishes what is left first, so the outcome is the same
+## as rolling it all at once.
 static func step_all(a: GameAuthority, dt: float) -> void:
 	if not a.fire_spread:
 		return
+	finish(a)   # last minute's spread first, so the minutes stay in order
 	var fires := a.entities.typed("fire")
 	var c := cfg()
 	# Spent or put-out wild fires first.
-	var alive := []
+	var alive: Array[int] = []
 	for f in fires:
 		if not is_wild(f):
 			continue   # a campfire in its pit never spreads (Kyle, question 521)
 		if SOURCES.has(str(f["stage"])):
-			alive.append(f)
+			alive.append(int(f["id"]))
 			continue
 		if str(f["stage"]) == "embers":   # its fuel is spent (rain or water leave it "out")
 			burn_out(a, f)
@@ -149,38 +157,94 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		return
 	dt = minf(dt, 2.0 / 60.0)   # a debug time jump rolls as two minutes, not a blaze everywhere
 	var burning := burning_keys(a)
-	var count := burning.size()
 	var hours := a.clock.hours if a.clock != null else 0.0
 	var wind := Wind.at(hours)
-	var wdir: Vector2 = wind["dir"]
-	var wstr := float(wind["strength"])
-	var dry_cache := {}
-	var cols := {}   # column -> grass stand y, looked up once a step
-	for f in alive:
-		if count >= int(c["max_burning"]):
-			break
-		var src := str(f.get("wild", "grass"))
-		var sc: Dictionary = (c["sources"] as Dictionary).get(src, c["sources"]["grass"])
-		var pos: Vector3 = f["pos"]
-		var cell := Vector2i(floori(pos.x / 8.0), floori(pos.z / 8.0))
-		if not dry_cache.has(cell):
-			dry_cache[cell] = dryness(a, pos)
-		var dry := float(dry_cache[cell])
-		if dry <= 0.0:
-			continue
-		var reach := float(sc["reach_m"])
-		var far := reach * (1.0 + float(c["downwind_reach"]) * wstr)
-		var ctx := {"src": f, "mult": float(sc["mult"]), "dry": dry, "reach": reach, "wdir": wdir, "wstr": wstr,
-			"dt": dt, "minute": int(floor(hours * 60.0 + 0.5))}
-		for cand in candidates(a, pos, far, src == "tree", cols):
-			if burning.has(cand["key"]):
-				continue
-			if _rolls(a, ctx, cand):
-				var id := ignite(a, cand)
-				if id >= 0:
-					burning[cand["key"]] = true
-					count += 1
+	a.set_meta(JOB_META, {"ids": alive, "i": 0, "burning": burning, "count": burning.size(), "max": int(c["max_burning"]),
+		"wdir": wind["dir"], "wstr": float(wind["strength"]), "dt": dt, "minute": int(floor(hours * 60.0 + 0.5)),
+		"dry_cache": {}, "cols": {}})
+	if budget_us(a) <= 0:
+		finish(a)   # no budget (tests): roll it all now; otherwise the next frames' work() rolls it
 	hurt_players(a, dt)
+
+
+const JOB_META := "fire_spread_job"
+const BUDGET_META := "fire_spread_budget_us"
+## Microseconds of spread rolls a frame (each burning spot costs about 0.26 ms
+## on a 4-core cloud machine, so ~6 spots a frame: 300 take ~50 frames, well
+## inside the 2 real seconds of a game minute at 30 fps).
+const BUDGET_US := 1500
+
+
+## The spread budget a frame in microseconds; 0 = no limit (the smoke test's
+## shared setup, so checks see a minute's spread at once).
+static func budget_us(a: GameAuthority) -> int:
+	return int(a.get_meta(BUDGET_META)) if a.has_meta(BUDGET_META) else BUDGET_US
+
+
+static func set_budget_us(a: GameAuthority, us: int) -> void:
+	a.set_meta(BUDGET_META, us)
+
+
+## Is a game minute's spread still being rolled?
+static func pending(a: GameAuthority) -> bool:
+	return a.has_meta(JOB_META)
+
+
+## Carry on the current minute's spread rolls for up to the frame budget.
+static func work(a: GameAuthority) -> void:
+	_run(a, budget_us(a))
+
+
+## Roll whatever is left of the current minute's spread now.
+static func finish(a: GameAuthority) -> void:
+	_run(a, 0)
+
+
+static func _run(a: GameAuthority, budget: int) -> void:
+	if not a.has_meta(JOB_META):
+		return
+	var job: Dictionary = a.get_meta(JOB_META)
+	var ids: Array[int] = job["ids"]
+	var t0 := Time.get_ticks_usec()
+	while int(job["i"]) < ids.size() and int(job["count"]) < int(job["max"]):
+		if budget > 0 and Time.get_ticks_usec() - t0 >= budget:
+			return
+		var id := ids[int(job["i"])]
+		job["i"] = int(job["i"]) + 1
+		_spread_from(a, job, id)
+	a.remove_meta(JOB_META)
+
+
+## The spread rolls from one burning fire (by id) in the current job.
+static func _spread_from(a: GameAuthority, job: Dictionary, id: int) -> void:
+	var f := a.entities.get_entity(id)
+	if f.is_empty() or not SOURCES.has(str(f["stage"])):
+		return   # put out or gone since the minute began
+	var c := cfg()
+	var src := str(f.get("wild", "grass"))
+	var sc: Dictionary = (c["sources"] as Dictionary).get(src, c["sources"]["grass"])
+	var pos: Vector3 = f["pos"]
+	var cell := Vector2i(floori(pos.x / 8.0), floori(pos.z / 8.0))
+	var dry_cache: Dictionary = job["dry_cache"]
+	if not dry_cache.has(cell):
+		dry_cache[cell] = dryness(a, pos)
+	var dry := float(dry_cache[cell])
+	if dry <= 0.0:
+		return
+	var wstr := float(job["wstr"])
+	var reach := float(sc["reach_m"])
+	var far := reach * (1.0 + float(c["downwind_reach"]) * wstr)
+	var ctx := {"src": f, "mult": float(sc["mult"]), "dry": dry, "reach": reach, "wdir": job["wdir"], "wstr": wstr,
+		"dt": float(job["dt"]), "minute": int(job["minute"])}
+	var burning: Dictionary = job["burning"]
+	for cand in candidates(a, pos, far, src == "tree", job["cols"]):
+		if burning.has(cand["key"]):
+			continue
+		if _rolls(a, ctx, cand):
+			var nid := ignite(a, cand)
+			if nid >= 0:
+				burning[cand["key"]] = true
+				job["count"] = int(job["count"]) + 1
 
 
 ## Everything flammable within `far` metres (across the ground) of pos:

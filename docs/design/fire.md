@@ -28,6 +28,8 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Laying a fire flattens the stand under it.
   Standing in one hurts; animals run from one (`FireSpread.animal_flees` in `Animals.step`, which reads the wild fires from `FireSpread.wild_fires`, a list kept until an entity is added or removed, `EntityManager.adds_removes`).
   Which block states can burn is a table by state (`FireSpread.flammable_states`), so the search round each burning spot doesn't look up every block by name (code review, 2026-12-18).
+  Each game minute's spread rolls run as a job over the following frames (Block, question 732): `FireSpread.step_all` clears spent fires and queues the burning ones; `FireSpread.work` (from `GameAuthority.tick`) rolls them in the same order with the same seeded rolls for up to `BUDGET_US` a frame; the next minute and `SaveSystem.snapshot` `finish` what is left first; the smoke test's setup sets no budget (`set_budget_us(a, 0)`) so its checks see a minute's spread at once.
+  Burning grass never lasts long enough to fire-set rock, so `Mining.fire_set` skips grass fires.
 - Asking whether a fire is near (lit, one to work beside, open flames, its warmth or its light) goes through `Fires.fire_near`, `fires_near`, `warmth_near` and `light_within` with the stage sets `Fires.LIT`, `WORKING`, `FLAMING` (code review, 2026-12-18); see `docs/design/near-checks.md`.
   `GameAuthority.fire_spread` (tests turn it off like `wildlife`; `tests/smoke_fire_spread.gd` turns it on).
 - Brick hearths and wearing pots (Block, question 633; first-draft numbers in `data/fire.json` "brick_hearth" and "pot_wear").

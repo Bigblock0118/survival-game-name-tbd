@@ -8,6 +8,7 @@ Use these helpers instead of writing a new loop, so every system means the same 
 ## Finding entities near a spot
 
 - `EntityManager.near(pos, r, type)`: entities of one type whose position is within `r` metres of `pos` in 3D (a sphere), in id order.
+  When few entities of the type exist at all (`EntityManager.NEAR_FEW_TYPED`, 32) it checks those directly instead of every entity in the buckets (a woodpile search beside each spot of a big grass fire read every fire around it).
   Any radius works: it looks as many 8 m buckets (`EntityManager.BUCKET`) out as `r` needs.
   Until 2026-12-18 it looked only one bucket out, so a radius past about 8 m silently missed things in some directions: wolves and foxes sensed prey at 8–16 m instead of their 25–45 m `sense_m`, scavengers and animals walking into traps or storage looked 8–16 m instead of 30 m, a guard dog covered about 8 m of its 12 m, and a large room's heat could leave out fires far from the corner it measured from.
 - `EntityManager.within_xz(pos, r, types)`: entities of several types within `r` metres across the ground, at any height (maps, fire spread, smokehouses).

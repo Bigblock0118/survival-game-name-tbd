@@ -101,6 +101,8 @@ static func _rock_near(a: GameAuthority, pos: Vector3, r: float) -> bool:
 static func fire_set(a: GameAuthority, e: Dictionary, dt: float) -> Array:
 	var out := []
 	var c := fcfg()
+	if str(e.get("wild", "")) == "grass" and float(FireSpread.cfg()["grass"]["hours"]) < float(c.get("min_h", 0.5)):
+		return out   # burning grass never lasts long enough to fire-set rock (skips a rock search per spot of a grass fire)
 	var stage := str(e.get("stage", ""))
 	if stage == "fuel":
 		if not e.has("rock_near"):
