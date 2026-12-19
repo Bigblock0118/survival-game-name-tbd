@@ -22,4 +22,6 @@ It isn't tied to a milestone; it serves the M6 playtest, like the options menu.
   - **A random world each time (decided by Block, 2026-12-19, question 750):** every New game picks a random seed instead of the standard world (seed 20261215).
     The first-day tips and hints lose their directions (such as "a limestone hill to the east"), since they only fit the standard world (decided by Block, 2026-12-19).
     Next step: remove the directions from the tips and hints, check the spawn search on many seeds, store the seed in the world's info file, and keep tests on the fixed seed.
-- **Next:** Block's answers to questions 751 to 754 (seeds, a backdrop picture, saving on window close, more autosaves, hosting from the menu).
+  - **A painted title picture (decided by Block, 2026-12-19, question 751):** a still title picture from Block's art behind the leather menu, instead of the plain dark screen.
+    Next step: Block sends or picks the picture; it goes in `assets/ui/` and the start screen draws it scaled to fill the window.
+- **Next:** Block's answers to questions 752 to 754 (seeds, a backdrop picture, saving on window close, more autosaves, hosting from the menu).
