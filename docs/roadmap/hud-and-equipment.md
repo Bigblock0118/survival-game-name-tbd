@@ -53,7 +53,7 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
     It moved from the Esc menu into Esc → Options... → Accessibility with the options menu (2026-12-17).
   - Text size (asked for by Block, 2026-12-19: "a text size slider to go along with gui scale"): a Text size slider just below HUD size, 75-150%, which scales only the text, so words can grow without the panels taking more of the screen (`TextSize`).
     **First draft built** on `claude/project-thread-49w5td`.
-    Open choices: questions 810 and 811.
+    Decided by Kyle (2026-12-19): keep 75-150% (question 810), and the text inside fixed boxes follows HUD size only (811).
   - Wide and big screens (asked for by Block, 2026-12-19: "is there anything we can do to make the game display better on widescreen?"; Block plays on a 21:9 screen of 5160×2161): the interface grows with the screen's height above 1080 pixels (on by default, can be turned off), a HUD width option (Full screen, 21:9, 16:9) keeps the edge panels near the middle, the field of view row shows how wide the view is, and a first windowed start grows the window on a big screen.
     **First draft built** on `claude/project-thread-qtobof` (report `docs/report/2026-12-19-widescreen.md`).
     Open choices: questions 880 to 883.

@@ -25,4 +25,4 @@ Branch `claude/project-thread-wxlxwa`.
 
 - The water's edge is still at least 1 m deep: a shallow 0.5 m shelf under the water at the bank would taper it under the water too (question 920).
 - A fall over a slanting lip still steps a block at a time, like the rest of the blocky world (question 921).
-- A deeper plunge pool and spray or mist at a fall's foot are still question 644.
+- A deeper plunge pool and spray or mist at a fall's foot (decided by Kyle, 2026-12-19, question 644), to come with the water look work.

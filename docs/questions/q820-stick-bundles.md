@@ -15,6 +15,9 @@ See "Open questions" in `ROADMAP.md` for the rules.
 822. **Which stick comes off a bundle first:** built as the front stick's kind first, then the most common kinds, and laying a stick to carve brings the best one for carving (the highest mean suitability over the parts the stick's recipes make) to the front.
      A stick put on the fire, a woodpile or a stage that uses sticks takes the front one.
      Options: (a) **keep it** (recommended: simple and predictable, and carving gets the best wood); (b) fires and woodpiles take the worst stick first, keeping the good ones for crafting; (c) a choice in the inventory of which kind to pull out.
+     **Answered by Kyle (2026-12-19): (b), fires and woodpiles take the worst stick first,** keeping the good ones for crafting; laying a stick to carve still brings the best one.
+     Not built yet (needs code).
 
 823. **Punky sticks as their own bundle:** rotten sticks (about 1 in 5 fallen sticks) still take a slot of their own, apart from green and dry.
      Options: (a) **keep them apart** (recommended: they are poor fuel and poor stock, and you can see at a glance to drop them); (b) join them with the green bundle, as "not dry"; (c) stop leaving punky sticks on the ground.
+     **Answered by Kyle (2026-12-19): (a), keep them apart.**
