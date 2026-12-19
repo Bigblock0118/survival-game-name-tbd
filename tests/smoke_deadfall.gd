@@ -124,11 +124,12 @@ static func _falls(t, site: Vector3i) -> void:
 	var hare: Dictionary = t.entities.get_entity(t.entities.add(Animals.make("hare", e["pos"] + Vector3(0.3, 0, 0)), true))
 	WalkIns.caught(t.authority, hare, e)
 	t.check(str(e["catch"]) == "hare" and Traps.is_sprung(e), "a hare walking into a deadfall springs it")
-	t.authority.request_interact(1, {"kind": "entity", "id": tid})
+	# Hold E on a fallen deadfall: the catch out, the stone propped, all taken up.
+	t.authority.request_take_up(1, {"kind": "entity", "id": tid})
+	t.check(t.entities.get_entity(tid).is_empty() and t.authority.count_item(1, "deadfall") == 1 and t.authority.count_item(1, "granite_rubble") == 1,
+		"holding E on a fallen deadfall takes out the catch and takes it up with its stone")
 	for c in t.entities.near(e["pos"], 2.0, "carcass"):
 		t.entities.remove(int(c["id"]))
-	t.authority.request_interact(1, {"kind": "entity", "id": tid})
-	t.authority.request_interact(1, {"kind": "entity", "id": tid})
 
 
 static func _looks(t) -> void:
