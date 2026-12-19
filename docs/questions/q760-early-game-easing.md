@@ -13,3 +13,4 @@ Each stays open until Block or Kyle answers it.
 762. **Sleeping by a fire:** while asleep, time runs 10 times faster and a fire on sticks burns out in minutes of real time, so you wake cold.
      Options: (a) leave it (the night hint says to load the fire first); (b) a fire burns slower while banked (embers kept under ash) for the night; (c) wake the sleeper when the fire beside them falls to embers.
      Recommended: (c).
+     **Answered by Block (2026-12-19): (a), leave it; the night hint already says to load the fire before sleeping.**

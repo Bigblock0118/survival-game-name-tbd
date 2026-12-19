@@ -27,4 +27,5 @@ Every number below is tuning that can change after the next playtest.
 - **A dry first day (asked for by Block, 2026-12-19; built):** no rain or snow before 06:00 on day 2, the weather fading back in over the morning; never overcast until then.
 - **Direct hints through the first night (asked for by Block, 2026-12-19; built, first draft):** the early hint lines say what to do and which key does it; raw timber comes after the first fire; from 15:00 the steps to a fire start with "Before dark:"; once a fire is lit and before a shelter, at night the hint says to go back to the fire, load it before sleeping, or sleep beside it (Z).
   The third start tip says to have a fire by dusk and sleep beside it.
-- **Next step:** Block plays the first day again; open questions 760 to 762.
+  - **Fires while sleeping (decided by Block, 2026-12-19, question 762):** leave it as built: a fire burns at its usual rate while time runs fast in sleep, and loading it first is the player's job.
+- **Next step:** Block plays the first day again, then meat and fish energy is raised part way (question 760) and sticks become fuel (question 761).
