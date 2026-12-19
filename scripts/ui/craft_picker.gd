@@ -187,7 +187,7 @@ func _row_label(t: String, col: Color, fs: int) -> Label:
 func _place() -> void:
 	var vp := get_viewport_rect().size
 	size = get_combined_minimum_size()
-	position = Vector2(roundf(vp.x * 0.5 + 60.0), roundf(clampf(vp.y * 0.5 - size.y * 0.5, 8.0, maxf(8.0, vp.y - size.y - 8.0))))
+	position = Vector2(roundf(vp.x * 0.5 + maxf(60.0, vp.x * 0.12)), roundf(clampf(vp.y * 0.5 - size.y * 0.5, 8.0, maxf(8.0, vp.y - size.y - 8.0))))
 
 
 func _input(event: InputEvent) -> void:

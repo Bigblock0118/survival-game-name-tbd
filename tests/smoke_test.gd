@@ -2641,7 +2641,7 @@ func _test_m2_crafting(site: Vector3i) -> void:
 		"laying stock down says what to press next (\"%s\")" % last_said)
 	# Raw timber now has two pattern recipes (spade, bowl), so the one-recipe message is checked with the spade alone.
 	var t_spade := Workpieces.next_step_text("billet", "on the stump", ["wooden_spade"])
-	check(t_spade.contains("Press E on it to place the outline and work it into: Wooden spade"), "one pattern recipe: the message names it (\"%s\")" % t_spade)
+	check(t_spade.contains("gold outline") and t_spade.contains("to make: Wooden spade"), "one pattern recipe: the message names it and says to strike it where it lies (\"%s\")" % t_spade)
 	var t_two := Workpieces.next_step_text("billet", "on the stump", GameData.recipes_for_input("billet"))
 	check(t_two.contains("Press E on it to choose what to make"), "raw timber (spade, bowl) asks which to make (\"%s\")" % t_two)
 	var t_cord := Workpieces.next_step_text("nettle_stalks", "on the ground", GameData.recipes_for_input("nettle_stalks"))
