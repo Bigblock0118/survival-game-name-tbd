@@ -5,6 +5,7 @@ class_name GameSettings
 ## carry across worlds and don't touch co-op state. Values live in Engine
 ## metadata (see CLAUDE.md on static vars). Units and HUD size keep their own
 ## classes (Units, UiScale); the options menu shows them under Accessibility.
+## Text size is an option here; TextSize applies it to the interface.
 ##
 ## Reading: GameSettings.get_value("sound", "master"). Writing:
 ## set_value(section, key, v, persist) clamps to the option's range; tests
@@ -42,19 +43,24 @@ const OPTIONS := [
 	["sound", "master", 80, "range", [0, 100, 5], "Master volume"],
 	["sound", "effects", 100, "range", [0, 100, 5], "Effects"],
 	["sound", "ambient", 70, "range", [0, 100, 5], "Ambient"],
+	["sound", "music", 50, "range", [0, 100, 5], "Music"],
+	["sound", "music_often", 50, "range", [0, 100, 10], "Music frequency"],
 	["sound", "mute_unfocused", true, "bool", [], "Mute when in the background"],
 	["accessibility", "mouse_sens", 100, "range", [20, 300, 10], "Mouse sensitivity"],
 	["accessibility", "invert_y", false, "bool", [], "Invert mouse Y"],
 	["accessibility", "captions", false, "bool", [], "Sound captions"],
 	["accessibility", "message_s", 100, "range", [50, 300, 25], "Message time"],
+	["accessibility", "text_size", 100, "range", [75, 150, 5], "Text size"],
 	["gameplay", "autosave_min", 5, "choice", [0, 2, 5, 10, 15], "Autosave"],
 	["gameplay", "start_tips", true, "bool", [], "Tips at the start"],
 	["gameplay", "hints", true, "bool", [], "Next-step hints"],
 ]
 
-## Audio buses made at startup (under Master): effects (swings, hits) and ambient.
+## Audio buses made at startup (under Master): effects (swings, hits),
+## ambient and music (MusicPlayer).
 const BUS_EFFECTS := "Effects"
 const BUS_AMBIENT := "Ambient"
+const BUS_MUSIC := "Music"
 
 
 static func option(section: String, key: String) -> Array:
@@ -171,6 +177,8 @@ static func value_text(section: String, key: String) -> String:
 			return "Off" if int(v) == 0 else "%dx" % int(v)
 		"graphics/render_scale", "sound/master", "sound/effects", "sound/ambient", "accessibility/mouse_sens", "accessibility/message_s":
 			return "%d%%" % int(v)
+		"accessibility/text_size":
+			return "%d%%" % int(v)
 		"graphics/fov":
 			return "%d°" % int(v)
 		"graphics/window":
@@ -191,11 +199,11 @@ static func volume_db(pct: float) -> float:
 	return -80.0 if pct <= 0.0 else linear_to_db(pct / 100.0)
 
 
-## Make the Effects and Ambient buses if they're missing, then set every
+## Make the Effects, Ambient and Music buses if they're missing, then set every
 ## bus volume from the settings. `focused` false mutes all when the window is
 ## in the background and that option is on.
 static func apply_audio(focused := true) -> void:
-	for nm in [BUS_EFFECTS, BUS_AMBIENT]:
+	for nm in [BUS_EFFECTS, BUS_AMBIENT, BUS_MUSIC]:
 		if AudioServer.get_bus_index(nm) < 0:
 			AudioServer.add_bus()
 			var i := AudioServer.bus_count - 1
@@ -206,6 +214,7 @@ static func apply_audio(focused := true) -> void:
 	AudioServer.set_bus_mute(0, mute)
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(BUS_EFFECTS), volume_db(float(get_value("sound", "effects"))))
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(BUS_AMBIENT), volume_db(float(get_value("sound", "ambient"))))
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(BUS_MUSIC), volume_db(float(get_value("sound", "music"))))
 
 
 # --- graphics (the window part; main applies the rest to its scene) --------------

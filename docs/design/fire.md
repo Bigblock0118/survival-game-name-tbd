@@ -8,6 +8,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Lighting never fails by chance: damp tinder, a poor drill or cold, tired hands only add strokes.
   Only dry wood (seasoned or deadwood) catches from tinder, and green wood can't make a drill; dead fallen logs give dry wood from day 1.
   Green or punky wood laid on burning kindling catches once the kindling has burned `damp_catch_mult` (2) times `catch_minutes` (Block, 2026-12-19: fires failed on wood moisture; `Fires.damp_catch_minutes`), and burns cool; it never catches from tinder or embers alone.
+  Thick dry sticks count as fuel once the fire is going (decided by Block, 2026-12-19, question 761): a stick is kindling on tinder or on new kindling, but a dry one put on kindling that has burned `catch_minutes`, or on a fire already on fuel, burns as fuel (`data/fire.json` `fuel_once_going`, `Fires.stick_fuel` and `Fires.going` in `_catch`), so a fire fed only sticks reaches the fuel stage and full heat; each still lasts only as long as its weight gives (minutes).
   Two dry sticks make a fire drill (`fire_drill_sticks`: the hearth board split from the second stick with a flake; Block, 2026-12-19), so the first fire needs no axe; the raw timber recipe stays.
   A fire drill lasts 600 strokes at quality 50 (bow drill 1,200), about 15 fires with fresh birch bark (Block, 2026-12-19: drills wore out after a fire or two).
   Mullein leaves rub into a tinder bundle of mullein down (material `mullein`, 90% dry fresh).

@@ -129,6 +129,7 @@ The things to leave alone:
   Take real thread numbers via `run_without_debugger.bat`.
 - **UI look (Block, style B):** colours, fonts, nine-patch art (`assets/ui/`, from Block's art pack via `tools/ui/import_ui_art.py`) and Themes come from `UiStyle` (leather for the HUD and menus, parchment for the field guide).
   New panels use `HUD.panel_style()` or the root Theme instead of their own colours; new UI art goes in `assets/ui/` with its margins in `UiStyle.MARGINS`.
+  Set font sizes with the Theme or `add_theme_font_size_override` so the text size option scales them (`TextSize`); a size passed to `draw_string` doesn't follow it.
   Never cache a Theme or Font in `Engine` metadata: it outlives the renderer and crashes headless runs at exit.
 - **Field guide pictures** (`{img:NAME}` in `data/guide.json`, files in `assets/guide/`) are shown to Block as previews before they go in, like other new art, and carry no numbers with units: the page text carries those through `Units`.
   A branch that adds or changes a system also adds or updates its field guide page, with a picture where the mechanic is easier shown than told (asked for by Block, 2026-12-18); pictures are drawn by `tools/guide/guide_art.py`, `guide_art2.py` and `guide_art3.py`.
@@ -188,13 +189,13 @@ Systems, one file each:
 - [Hide work and clothing](docs/design/hide-work-and-clothing.md): pelts to rawhide, fur and leather, clothing, rain gear, fur treatment, M4.1 leftovers.
 - [HUD, field guide, player model and equipment](docs/design/hud-and-equipment.md): HUD meters and badges, field guide, item uses, player model, wear slots, belts, pouches.
 - [Husbandry: young animals, pens, manure, milk and wool](docs/design/husbandry.md): young animals, live traps, kept animals, pens, manure, carrying, milk, wool.
-- [Inventory, off-hand and carrying](docs/design/inventory.md): hotbar, back container, wear slots, off-hand, stack sizes, weight.
+- [Inventory, off-hand and carrying](docs/design/inventory.md): hotbar, back container, wear slots, off-hand, stack sizes, stick bundles (`Bundles`), weight.
 - [Lying snow and ice](docs/design/snow-and-ice.md): lying snow, pond ice, frozen traps, snow and ice views.
 - [Maps](docs/design/maps.md): map tiers, marking, reading, the live slab minimap, wear.
 - [Mining, fire-setting, cave-ins and crushing](docs/design/mining.md): antler pick, stone maul, cracked rock, roofs and beam frames, crushing, washing crushed ore.
 - [Moving water, water look and fords](docs/design/water-in-the-world.md): currents, swimming, water flow, the water shader, chert on the banks.
 - [Nearby lookups: distance, reach and fire heat](docs/design/near-checks.md): `EntityManager.near` and `within_xz`, the shared fire-near helpers, reach, players near a spot.
-- [Options and ambient sound](docs/design/options-and-sound.md): options menu, settings file, sound buses, ambience, cave sounds, animal sounds.
+- [Options and ambient sound](docs/design/options-and-sound.md): options menu, settings file, sound buses, ambience, cave sounds, animal sounds, background music.
 - [Pigments and painting](docs/design/paint.md): charcoal and ochre paint, painted marks, water paint, tint, scraping.
 - [Planks, stakes, pen hurdles and weirs](docs/design/planks-stakes-weirs.md): planks, wedges and mallet, stakes, pen hurdles, fish weirs and their upkeep.
 - [Plant growth, spread and trails](docs/design/plants-and-trails.md): growth stages, spread, grass creeping back, trails and packed earth.

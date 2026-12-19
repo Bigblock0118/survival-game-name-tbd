@@ -26,6 +26,11 @@ extends RefCounted
 
 const NEIGHBOURS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 const ORIENT_OPS := ["left", "right", "up", "down", "turn", "flip", "flip_v"]
+## Outline moves made on the piece in the world (knapping and carving where it
+## lies; Block, 2026-12-19): "turn_fit" and "flip_fit" turn or mirror the
+## outline about its middle and slide it to the nearest place it fits;
+## "at:X,Y" puts its middle on grid cell (X, Y), or as near as it fits.
+const WORLD_OPS := ["turn_fit", "flip_fit"]
 
 
 static func make_workpiece(src: Dictionary, pos: Vector3, surface: String) -> Dictionary:
@@ -287,6 +292,8 @@ static func orient(wp: Dictionary, op: String) -> String:
 	var rot := int(wp.get("rot", 0))
 	var fx := bool(wp.get("fx", false))
 	var fy := bool(wp.get("fy", false))
+	if op in WORLD_OPS or op.begins_with("at:"):
+		return _orient_fit(wp, r, op)
 	match op:
 		"left":
 			ox -= 1
@@ -312,6 +319,64 @@ static func orient(wp: Dictionary, op: String) -> String:
 	wp["fx"] = fx
 	wp["fy"] = fy
 	return ""
+
+
+## The world moves (WORLD_OPS, "at:X,Y"): the new turn or mirror, then the
+## fitting place nearest the wanted middle. "" or why not.
+static func _orient_fit(wp: Dictionary, r: Dictionary, op: String) -> String:
+	var rot := int(wp.get("rot", 0))
+	var fx := bool(wp.get("fx", false))
+	var fy := bool(wp.get("fy", false))
+	var mid := outline_middle(wp)
+	if op == "turn_fit":
+		rot = (rot + 1) % 4
+	elif op == "flip_fit":
+		fx = not fx
+	else:
+		var xy := op.substr(3).split(",")
+		if xy.size() != 2 or not xy[0].is_valid_int() or not xy[1].is_valid_int():
+			return "Unknown move."
+		mid = Vector2(int(xy[0]), int(xy[1]))
+	var at = _nearest_fit(wp, r, mid, rot, fx, fy)
+	if at == null:
+		return "The outline doesn't fit on the stock that way."
+	var o: Vector2i = at
+	if o == Vector2i(int(wp.get("ox", 0)), int(wp.get("oy", 0))) and rot == int(wp.get("rot", 0)) and fx == bool(wp.get("fx", false)):
+		return "The outline can't go any nearer there."
+	wp["ox"] = o.x
+	wp["oy"] = o.y
+	wp["rot"] = rot
+	wp["fx"] = fx
+	return ""
+
+
+## The outline's size on the grid for a turn (rotated width, height).
+static func _outline_size(r: Dictionary, rot: int) -> Vector2i:
+	var pat: Array = r["pattern"]
+	var pw := (pat[0] as String).length()
+	var ph := pat.size()
+	return Vector2i(pw, ph) if rot % 2 == 0 else Vector2i(ph, pw)
+
+
+## The middle of the placed outline, in grid cells.
+static func outline_middle(wp: Dictionary) -> Vector2:
+	var sz := _outline_size(recipe_of(wp), int(wp.get("rot", 0)))
+	return Vector2(int(wp.get("ox", 0)) + (sz.x - 1) * 0.5, int(wp.get("oy", 0)) + (sz.y - 1) * 0.5)
+
+
+## The offset that fits the outline (this turn and mirror) with its middle
+## nearest `mid`, or null when it fits nowhere.
+static func _nearest_fit(wp: Dictionary, r: Dictionary, mid: Vector2, rot: int, fx: bool, fy: bool) -> Variant:
+	var sz := _outline_size(r, rot)
+	var best = null
+	var best_d := INF
+	for oy in range(-sz.y, int(wp["h"]) + 1):
+		for ox in range(-sz.x, int(wp["w"]) + 1):
+			var d := (Vector2(ox + (sz.x - 1) * 0.5, oy + (sz.y - 1) * 0.5) - mid).length_squared()
+			if d < best_d and _fits(wp, r, ox, oy, rot, fx, fy):
+				best_d = d
+				best = Vector2i(ox, oy)
+	return best
 
 
 static func can_orient(wp: Dictionary, op: String) -> bool:

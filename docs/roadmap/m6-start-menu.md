@@ -18,12 +18,13 @@ It isn't tied to a milestone; it serves the M6 playtest, like the options menu.
   - The Esc menu gained Main menu and Quit game (both save first), and Quicksave/Quickload became Save and Load last save.
   - Leaving a co-op game, or losing the host, goes back to the start screen.
   - How it works: `docs/design/start-menu.md`.
-- **Decided (Block, 2026-12-19, questions 750 to 754):**
-  - 750: every new world gets a random seed, and directional hints such as "a limestone hill to the east" are removed.
-  - 751: a painted title picture from Block's art behind the start screen.
-  - 752: closing the window saves first.
-  - 753: keep about 3 rolling autosaves per world.
-  - 754: a "Host for co-op" switch on New game and Load game.
-- **Built (branch `claude/project-thread-18r4ii`, second pass):** 750, 752, 753 and 754 as decided; the menu shows a world's older saves to load.
-  751 is wired (`assets/ui/title.png` is drawn behind the menu when it exists) and waits on Block's picture.
+- **Decided (Block, 2026-12-19, questions 750 to 754), built on branch `claude/project-thread-18r4ii` (second pass) except 751:**
+  - **A random world each time (decided by Block, 2026-12-19, question 750):** every New game picks a random seed instead of the standard world (seed 20261215).
+    The first-day tips and hints lose their directions (such as "a limestone hill to the east") (decided by Block, 2026-12-19).
+    Built: random seeds (stored in the world's info file), directions removed from the first-day tip, the chert hint, the chert guide line and the New game page; spawns checked on 6 random seeds; tests keep the fixed seed.
+  - **A painted title picture (decided by Block, 2026-12-19, question 751):** a still title picture from Block's art behind the leather menu.
+    Wired: `assets/ui/title.png` is drawn covering the window when it exists. Next step: Block sends the picture; it goes in its own small PR.
+  - **Save when the window closes (decided by Block, 2026-12-19, question 752):** built; the title bar's X saves the world first, like Esc → Quit game.
+  - **Rolling autosaves (decided by Block, 2026-12-19, question 753):** built; each world keeps its last 3 autosaves, listed under Load game's Older saves.
+  - **Host from the menu (decided by Block, 2026-12-19, question 754):** built; New game and Load game have a "Host for co-op" switch (name and port); hosting from Esc → Co-op stays too.
 - **Next:** Block's title picture (751).

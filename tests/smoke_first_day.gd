@@ -14,6 +14,7 @@ static func run(t, site: Vector3i) -> void:
 	_digestion(t)
 	_mullein(t)
 	_damp_wood(t)
+	_sticks_as_fuel(t)
 	_stick_drill(t, site)
 
 
@@ -112,6 +113,55 @@ static func _damp_wood(t) -> void:
 	var drill := Quality.make_stack("fire_drill")
 	var bark := Fires.strokes_needed({"tinder": {"material": "birch_bark", "condition": "fresh"}}, "fire_drill", 50.0)
 	t.check(float(drill.get("dur", 0)) / bark >= 12.0, "a fire drill lights a dozen or more fires with fresh bark (%.0f strokes, %d a fire)" % [float(drill.get("dur", 0)), bark])
+
+
+static func _stick_fire(stick: Dictionary) -> Dictionary:
+	var e := Fires.make_fire(Vector3.ZERO)
+	e["stage"] = "kindling"
+	e["burn_h"] = 2.0
+	e["kindle_eff"] = 0.5
+	e["kindle_n"] = 2
+	e["lay"] = [stick]
+	return e
+
+
+## Thick dry sticks count as fuel once the fire is going (Block, question 761).
+static func _sticks_as_fuel(t) -> void:
+	var dry := {"item": "stick", "material": "birch", "condition": "deadwood"}
+	t.check(Fires.stick_fuel("stick") and not Fires.stick_fuel("kindling"), "sticks are listed in fire.json fuel_once_going, split kindling is not")
+	var e := _stick_fire(dry.duplicate())
+	Fires.step(e, 0.5 / 60.0)
+	t.check(e["stage"] == "kindling" and (e["lay"] as Array).is_empty() and int(e["kindle_n"]) == 3,
+		"a dry stick on new kindling catches at once as kindling")
+	e = _stick_fire(dry.duplicate())
+	e["lay"] = []
+	var need := Fires.catch_minutes(e)
+	for m in int(need) - 4:
+		Fires.step(e, 1.0 / 60.0)
+	e["lay"] = [dry.duplicate()]   # put on a few minutes before the kindling is going
+	Fires.step(e, 1.0 / 60.0)
+	t.check(e["stage"] == "kindling" and int(e["kindle_n"]) == 3, "a dry stick put on before the kindling is going still burns as kindling")
+	e = _stick_fire(dry.duplicate())
+	e["lay"] = []
+	var caught_at := -1.0
+	for m in 60:
+		if float(m) >= need and (e["lay"] as Array).is_empty() and caught_at < 0.0 and e["stage"] == "kindling":
+			e["lay"] = [dry.duplicate()]
+		Fires.step(e, 1.0 / 60.0)
+		if e["stage"] == "fuel":
+			caught_at = float(m + 1)
+			break
+	t.check(caught_at >= need - 0.01 and caught_at <= need + 1.01,
+		"a dry stick on kindling that is going takes it to the fuel stage (after %.0f minutes, fuel catches at %.0f)" % [caught_at, need])
+	e = _stick_fire({"item": "stick", "material": "pine", "condition": "punky"})
+	for m in int(ceil(Fires.damp_catch_minutes(e))) + 2:
+		Fires.step(e, 1.0 / 60.0)
+	t.check(e["stage"] == "kindling" and (e["lay"] as Array).is_empty(), "a punky stick still burns only as kindling")
+	e = _stick_fire(dry.duplicate())
+	e["stage"] = "fuel"
+	e["stage_h"] = 0.0
+	Fires.step(e, 0.5 / 60.0)
+	t.check(e["stage"] == "fuel" and (e["lay"] as Array).is_empty(), "a stick added to a fire on fuel keeps it on fuel")
 
 
 static func _stick_drill(t, site: Vector3i) -> void:
