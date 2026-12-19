@@ -1,6 +1,6 @@
-# Survival crafting game: rules for Claude Code sessions
+# Stone and Embers: rules for Claude Code sessions
 
-A hardcore, realism-focused survival crafting game: Stone Age → copper/bronze/iron → industrial.
+Stone and Embers (named by Block, 2026-12-19) is a hardcore, realism-focused survival crafting game: Stone Age → copper/bronze/iron → industrial.
 Read `REPORT.md` first: it describes the current milestone, what changed and what is still open.
 Then read `ROADMAP.md`: it has the full plan, with every milestone, feature and open decision discussed so far.
 

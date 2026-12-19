@@ -1,4 +1,4 @@
-# Survival Crafting (name TBD)
+# Stone and Embers
 
 A hardcore, realism-focused survival crafting game that runs from the Stone Age through copper, bronze and iron to early industry. It draws on Vintage Story, TerraFirmaCraft and Create.
 
@@ -18,6 +18,7 @@ The world is built from voxels. 1 m blocks break into 2×2×2 cells of 0.5 m, wh
    The game opens on the start screen: continue the last world, start a new one, load, rename or delete a world, join a co-op game, or change the options.
    Each world keeps its own save and autosave in `user://saves/<world>/`.
    Running `scenes/main.tscn` on its own (F6 in the editor) skips the start screen and uses the old quicksave.
+   The game was called "Survival Crafting (name TBD)" before 2026-12-19; the first time the renamed game starts, it copies your worlds and settings from the old name's folder (`UserDataMove`), and leaves that folder as it was.
 
 The Godot debugger (editor F5) slows the threaded world builder down to one thread. For real performance numbers, run `run_without_debugger.bat` (Windows). Edit `GODOT` at the top of the file if Godot isn't on your PATH.
 
