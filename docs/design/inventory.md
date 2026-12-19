@@ -2,6 +2,11 @@
 
 Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
 
+- Picking up set-down things (asked for by Block after the 2026-12-19 playtest; Block chose hold E on a card): **hold E** (`TakeUp.HOLD_S`, 0.4 s) on a placed thing picks it up whole with what is in or on it (`request_take_up`, `TakeUp`).
+  It works on laid workpieces, unlit fires (their tinder and wood), woodpiles, placed storage, drying racks, tubs, mortars, compost bins, traps, empty hives, sluices and set-down lights.
+  What is inside comes into the inventory first, as far as it fits, and the thing itself last, so nothing is dropped: a big basket is emptied into your slots and then picked up, a small one comes up full, a rack's bark comes off and then the rack.
+  It never takes a burning fire, a charcoal mound, a hive with bees, a hitched hauler or an animal, and never throws away a half-knapped or half-carved workpiece (that stays a choice in its panel).
+  On these, a tap of E acts when E comes up (so the hold can be told apart); looking away cancels; the HUD's work bar fills while E is held, and the target box shows "Hold E".
 - Inventory:
   - A 6-slot hotbar, a container worn on the back, eight wear slots for clothing (see HUD below), and an off-hand slot (`offhand:0`, `Hands`; asked for by Block): F swaps the held item into it.
     It holds any item not marked `two_handed` in `data/items.json`, and while it is full, two-handed work (swinging, throwing or shooting a two-handed tool, knapping, hewing, wedges, weaving, felling and splitting, marking or touching up a map) is refused: blocked rather than slowed (decided by Block).

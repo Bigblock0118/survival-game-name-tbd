@@ -4,6 +4,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
 
 - Storage (asked for by Block): every container is a slot grid like Minecraft and Vintage Story (decided by Block), its shape in `data/items.json` (`container.grid`).
   A placeable container right-clicked onto the ground becomes placed storage (`Storage`, entity type `storage`) that keeps its contents; E opens its grid above your own, right-click puts the held stack in (any item; food goes in rather than being eaten), and the panel's "Pick it up" takes it back (big storage only when empty).
+  Hold E on it (`TakeUp`, see `inventory.md`) empties a big one into your inventory and picks it up in one go, or picks up a small one with its contents.
   Which right-clicks the player sends to `request_place` is decided by `RightClick` (`sends`, `eats`): a new kind of right-click use needs a line there, or the player never sends it.
   Placed storage keeps its spot (no tinder, trap, block or cell on or in it; it drops when dug out from under, `Storage.settle` from `Settling.items`).
   Moves into open storage use the `store:N` slot addresses of `Storage.view`, never saved.
