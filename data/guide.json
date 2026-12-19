@@ -44,7 +44,7 @@
 						"[b]Top left:[/b] the day and time, the air temperature and the temperature you need, the kind of shelter you stand in (see {entry:shelter|rooms and shelter}), then your meters with their exact numbers: [b]Body[/b] (core temperature), [b]Water[/b], [b]Food[/b] (energy), [b]Rest[/b] (hours awake), [b]Clothes[/b] (wetness) and [b]Health[/b], and a [b]Diet[/b] line with your four nutrient groups. A meter that's fine fades back; one that has reached a stage lights up, and a message appears whenever one changes stage.",
 						"[b]Badges[/b] under the meters say what is acting on you now: losing heat, a fire's or a room's warmth, a heavy load, a nutrient running low, smoke in the room.",
 						"[b]Tab[/b] opens the inventory and your equipment: the clothes you wear on a turnable model of your body, and a Surroundings panel with the weather, temperature, region, biome and what the room you're in needs to count as a better shelter, a cellar or a smokehouse.",
-						"F1 lists every control. G opens this guide. M reads a map you hold. Esc → Options... holds graphics, sound, metric or US units and the HUD size; the Esc menu also holds co-op."
+						"F1 lists every control. G opens this guide. M reads a map you hold. Esc → Options... holds graphics, sound, metric or US units, the HUD size and the text size; the Esc menu also holds co-op."
 					]
 				},
 				{

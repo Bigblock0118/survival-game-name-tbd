@@ -5,6 +5,7 @@ class_name GameSettings
 ## carry across worlds and don't touch co-op state. Values live in Engine
 ## metadata (see CLAUDE.md on static vars). Units and HUD size keep their own
 ## classes (Units, UiScale); the options menu shows them under Accessibility.
+## Text size is an option here; TextSize applies it to the interface.
 ##
 ## Reading: GameSettings.get_value("sound", "master"). Writing:
 ## set_value(section, key, v, persist) clamps to the option's range; tests
@@ -49,6 +50,7 @@ const OPTIONS := [
 	["accessibility", "invert_y", false, "bool", [], "Invert mouse Y"],
 	["accessibility", "captions", false, "bool", [], "Sound captions"],
 	["accessibility", "message_s", 100, "range", [50, 300, 25], "Message time"],
+	["accessibility", "text_size", 100, "range", [75, 150, 5], "Text size"],
 	["gameplay", "autosave_min", 5, "choice", [0, 2, 5, 10, 15], "Autosave"],
 	["gameplay", "start_tips", true, "bool", [], "Tips at the start"],
 	["gameplay", "hints", true, "bool", [], "Next-step hints"],
@@ -174,6 +176,8 @@ static func value_text(section: String, key: String) -> String:
 		"graphics/msaa":
 			return "Off" if int(v) == 0 else "%dx" % int(v)
 		"graphics/render_scale", "sound/master", "sound/effects", "sound/ambient", "accessibility/mouse_sens", "accessibility/message_s":
+			return "%d%%" % int(v)
+		"accessibility/text_size":
 			return "%d%%" % int(v)
 		"graphics/fov":
 			return "%d°" % int(v)

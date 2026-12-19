@@ -216,6 +216,7 @@ func _ready() -> void:
 	UiStyle.apply(get_tree().root)
 	UiStyle.apply_layer(self)
 	UiScale.apply(get_tree().root)
+	TextSize.watch(get_tree())
 
 
 func _init() -> void:

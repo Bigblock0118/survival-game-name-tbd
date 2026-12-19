@@ -4,18 +4,23 @@ extends PanelContainer
 ## draft): tabs for graphics, sound, accessibility and gameplay, built from
 ## GameSettings.OPTIONS. Every change is saved at once and announced with
 ## `changed`; main applies it. Units and HUD size (their own classes) sit
-## under Accessibility. Centred on the screen whatever its size or the HUD size.
+## under Accessibility, with text size (TextSize) just below HUD size, which
+## this panel applies itself when the slider is let go. Centred on the screen
+## whatever its size, the HUD size or the text size.
 
 signal changed(section: String, key: String)
 signal closed
 
 const TABS := [["graphics", "Graphics"], ["sound", "Sound"], ["accessibility", "Accessibility"], ["gameplay", "Gameplay"]]
+## Options shown after their tab's buttons rather than in table order.
+const AFTER_BUTTONS := ["accessibility/text_size"]
 
 var persist := true       # tests set false so the settings file is never touched
 var _tabs: TabContainer
 var _rows := {}           # "section/key" -> [control, value Label or null]
 var _units: Button
 var _hud_size: Button
+var _dragging := false    # a slider is held: text size waits until it's let go
 
 
 func _init() -> void:
@@ -41,7 +46,7 @@ func _init() -> void:
 		grid.add_theme_constant_override("v_separation", 8)
 		_tabs.add_child(grid)
 		for o in GameSettings.OPTIONS:
-			if o[0] == t[0]:
+			if o[0] == t[0] and not AFTER_BUTTONS.has("%s/%s" % [o[0], o[1]]):
 				_add_row(grid, o)
 		if t[0] == "accessibility":
 			_units = _button_row(grid, "Units", func():
@@ -53,6 +58,9 @@ func _init() -> void:
 				UiScale.apply(get_tree().root if is_inside_tree() else null)
 				refresh()
 				changed.emit("accessibility", "hud_size"))
+		for o in GameSettings.OPTIONS:
+			if o[0] == t[0] and AFTER_BUTTONS.has("%s/%s" % [o[0], o[1]]):
+				_add_row(grid, o)
 	var brow := HBoxContainer.new()
 	brow.add_theme_constant_override("separation", 8)
 	box.add_child(brow)
@@ -95,6 +103,8 @@ func _add_row(grid: GridContainer, o: Array) -> void:
 			s.step = float(r[2])
 			s.custom_minimum_size = Vector2(200, 0)
 			s.value_changed.connect(func(v): _apply_option(o, v))
+			s.drag_started.connect(func(): _dragging = true)
+			s.drag_ended.connect(func(_moved): _drag_ended(o))
 			ctl = s
 	ctl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_child(ctl)
@@ -126,8 +136,22 @@ func _apply_option(o: Array, v: Variant) -> void:
 			GameSettings.use_preset(int(v), persist)
 	else:
 		GameSettings.set_value(o[0], o[1], v, persist)
+	if o[0] == "accessibility" and o[1] == "text_size" and not _dragging:
+		_apply_text_size()
 	refresh()
 	changed.emit(o[0], o[1])
+
+
+## Text size resizes this panel too, so while its slider is dragged only the
+## value shows; the text changes when the slider is let go.
+func _drag_ended(o: Array) -> void:
+	_dragging = false
+	if o[0] == "accessibility" and o[1] == "text_size":
+		_apply_text_size()
+
+
+func _apply_text_size() -> void:
+	TextSize.apply(get_tree().root if is_inside_tree() else self)
 
 
 ## Show every control at its stored value.
@@ -172,6 +196,7 @@ static func _choice_text(o: Array, c: Variant) -> String:
 
 func reset_all() -> void:
 	GameSettings.reset(persist)
+	_apply_text_size()
 	refresh()
 	for o in GameSettings.OPTIONS:
 		changed.emit(o[0], o[1])
