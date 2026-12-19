@@ -707,6 +707,8 @@ static func prewarm_models() -> void:
 		var m := BlockTextures.model(k)
 		for list in [m.get("near", []), m.get("far", [])]:
 			for p in list:
+				if String(p).begins_with(VoxelItems.PATH):
+					continue   # voxel models are built below
 				if k.begins_with("tree."):
 					ModelMeshes.merged(str(p))
 				else:

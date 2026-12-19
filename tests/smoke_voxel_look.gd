@@ -96,7 +96,7 @@ static func run(t) -> void:
 			still_smooth.append(id)
 	var held_ids := ["mullein_torch", "pitch_torch", "tallow_torch", "bark_torch", "fat_lamp", "incisor_chisel", "wooden_hoe"]
 	for id in held_ids:
-		if not VoxelItems.is_voxelized(id) or not BlockTextures.model("held." + id)["near"][0].ends_with(VoxelItems.source(id)):
+		if not VoxelItems.is_voxelized(id) or str(BlockTextures.model("held." + id)["near"][0]) != VoxelItems.PATH + id:
 			still_smooth.append(id + " (held)")
 	t.check(packs.size() == 101 and still_smooth.is_empty(), "the 101 ground and 7 held smooth pack items (sheets 01-06, foraged food, farming) are voxel models (%s)" % ", ".join(still_smooth))
 	var torch := HeldModels.build("pitch_torch", func(_l: Array) -> Material: return StandardMaterial3D.new())

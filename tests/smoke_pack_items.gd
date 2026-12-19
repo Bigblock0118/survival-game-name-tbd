@@ -17,8 +17,8 @@ static func run(t) -> void:
 		if m.is_empty() or ModelMeshes.mesh(str((m["near"] as Array)[0])) == null:
 			bad.append(id)
 	t.check(bad.is_empty(), "items from Block's sheets 15 and 16 lie on the ground as his models (%s)" % ", ".join(bad))
-	t.check(BlockTextures.model("item.mullein_torch").has("lie") and not BlockTextures.model("item.bone").has("lie"),
-		"a model made standing (a torch) is marked to lie flat; one made lying (a bone) isn't")
+	t.check(BlockTextures.model("item.wattle_panel").has("lie") and not BlockTextures.model("item.stick").has("lie"),
+		"a model made standing (a wattle panel) is marked to lie flat; one made lying (a stick) isn't")
 	var held := HeldModels.build("pitch_torch", PlayerModel.material)
 	var fa := LightViews.anchor(held)
 	t.check(fa != null and fa.position.y > 0.5, "a torch in the hand has its flame at the top")

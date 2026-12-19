@@ -91,6 +91,8 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 		var near := str((pack["near"] as Array)[0])
 		# Its blocky voxel stand-in when there is one (question 580, Block).
 		var inst: Node3D = VoxelItems.node("held." + tool_id)
+		if inst == null and near.begins_with(VoxelItems.PATH):
+			inst = VoxelItems.node(near.trim_prefix(VoxelItems.PATH))   # "voxel:<id>": its voxel model
 		if inst == null and VoxelItems.is_voxelized(tool_id) and near.ends_with(VoxelItems.source(tool_id)):
 			inst = VoxelItems.node(tool_id)
 		if inst == null:

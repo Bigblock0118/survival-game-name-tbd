@@ -693,7 +693,7 @@ func _test_textures() -> void:
 			hb = hn.get_child(hn.get_child_count() - 1) as MeshInstance3D
 		# Drawn from Block's item pack (his hive model, then the bees) or,
 		# without one, built and textured.
-		var from_pack := not BlockTextures.model("item." + hv).is_empty()
+		var from_pack := not BlockTextures.model("item." + hv).is_empty() or VoxelItems.has_model(hv)
 		if from_pack:
 			if hn == null or hn.get_child_count() < 8:
 				hive_bad.append(hv)
