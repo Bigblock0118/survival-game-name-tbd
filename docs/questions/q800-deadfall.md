@@ -17,3 +17,4 @@ Block chose the full deadfall (bait, the stone falling and being propped again, 
 803. **A field guide picture.** The guide explains the deadfall in text only.
      Options: (a) text is enough; (b) a picture of the figure-4 set under a slab, and fallen on a hare (shown as a preview first).
      Recommended: (b) if the text proves hard to follow in play.
+     **Answered by Block (2026-12-19): (b), add a picture of the figure-4 set under a slab and fallen on a hare, shown to Block as a preview first** (not drawn yet).
