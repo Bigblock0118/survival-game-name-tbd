@@ -145,6 +145,20 @@ static func run(t) -> void:
 	for n in [held]:
 		if n != null:
 			n.free()
+	# The last smooth held models (ground axe and adze, panning dish) are voxel
+	# cells, the head up and the grip at the hand.
+	var held_bad: Array[String] = []
+	for hid in ["hafted_ground_axe", "hafted_stone_adze", "panning_dish"]:
+		var hn := HeldModels.build(hid, func(_l: Array) -> Material: return StandardMaterial3D.new())
+		if hn == null or hn.find_child("voxel_held_" + hid, true, false) == null:
+			held_bad.append(hid)
+		elif hid != "panning_dish":
+			var hb := VoxelItems.mesh("held." + hid).get_aabb()
+			if hb.size.y < 0.4 or hb.position.y > 0.0 or hb.end.y < 0.3:
+				held_bad.append(hid + " (not standing with its grip at the hand)")
+		if hn != null:
+			hn.free()
+	t.check(held_bad.is_empty(), "held ground axe, adze and panning dish are voxel models (%s)" % ", ".join(held_bad))
 	# The rack lies on its back; the icon's spear would reach past the posts'
 	# ends, so the empty frame is wider than it is long.
 	var rack_long := 0.0

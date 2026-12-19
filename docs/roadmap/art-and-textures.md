@@ -164,6 +164,12 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       Faces are crisp square pixels from `voxel_pixel.gdshader` (no texture file), about 16 across a piece like the icons.
       Crushed ore, picked ore and fireclay, the last plain shapes on the copper path, followed (copper path polish, asked for by Block, 2026-12-18): new icons and ground models from the art generator's `copper_ground_voxel.py`, built with the sheet builders so they sit beside copper ore, malachite grains and clay.
       Tools on the ground lie flat as their hand-built voxel models (question 580).
+    - **Last non-voxel item art (asked for by Kyle, 2026-12-19: "look for any textures that are not voxel based for items ... gen new models keeping the same art style"; first draft, branch `claude/project-thread-hiqsch`):** an audit of every item's icon, ground look and held look found three gaps.
+      The 32 pack tool icons were still renders of the smooth pack models (their models went voxel under question 580): they are rendered from the voxel cells.
+      The held ground axe, ground adze and panning dish were smooth built models: they are voxel cells made from their ground models, checked against the chop motion in first person (asked for by Kyle, 2026-12-19: "make sure the animations work").
+      The items lying on the ground as plain shapes (the cloth and spinning items, the loom, travois and sledge) are left to Block's ground items work (question 950 and on), which covers them.
+      Previews: `voxel-items/` in the project files.
+      Still smooth, not items: some placed pieces are built from round parts in code (traps, sap spouts, racks' poles, the placed loom, rope on the haulers, fire stones; question 961).
     - **Young animals have their own look (asked for by Block, 2026-12-18; first draft, same branch):** young were the adult model shrunk, so a duckling had the drake's green head, a piglet tusks and a lamb horns.
       Now ducklings and goslings are down-covered chicks (dark brown and yellow, olive-yellow) with big heads and dark bills, piglets are striped with no crest or tusks and a short snout, kids show horn buds and lambs no horns, both with big heads on long legs, and wolf pups are darker with a big head, short muzzle, big paws and a short tail (`AnimalModels`, `ctx["young"]` from `Husbandry.is_young`).
       Carcasses keep the adult look.
