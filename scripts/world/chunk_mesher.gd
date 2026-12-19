@@ -82,8 +82,11 @@ static func _layer(tex: PackedInt32Array, m: int, d: int, h: int) -> float:
 ## Water depth and bank share at a top corner (padded x, z of the corner's
 ## +x/+z column, padded y of the water surface block): the four columns
 ## that meet there, each counted as water down from y (at most WATER_DEEP
-## blocks), or as bank.
-static func _water_corner(pad: PackedInt32Array, cx: int, y: int, cz: int) -> Vector2:
+## blocks), or as bank. A subdivided column (a half block on a river bed, a
+## dug block water has flowed into) counts half a block of water where its
+## upper cell at the corner is water.
+static func _water_corner(pad: PackedInt32Array, cx: int, y: int, cz: int,
+		coff := PackedInt32Array(), cells := PackedInt32Array()) -> Vector2:
 	var depth := 0.0
 	var bank := 0.0
 	for o in 4:
@@ -92,18 +95,93 @@ static func _water_corner(pad: PackedInt32Array, cx: int, y: int, cz: int) -> Ve
 		if x < 0 or z < 0 or x >= P or z >= P:
 			continue
 		var p := x + z * P + y * P2
-		if pad[p] != WATER:
+		var n := 0.0
+		var yy := y
+		if pad[p] == SUBDIV and not coff.is_empty() and coff[p] >= 0:
+			# The cell of this column that touches the corner, upper layer.
+			if cells[coff[p] + (1 - (o & 1)) + (1 - (o >> 1)) * 2 + 4] != WATER:
+				bank += 0.25
+				continue
+			n = 0.5
+			yy -= 1
+		elif pad[p] != WATER:
 			bank += 0.25
 			continue
-		var n := 0
-		var yy := y
 		while yy >= 0 and pad[x + z * P + yy * P2] == WATER and n < WATER_DEEP:
-			n += 1
+			n += 1.0
 			yy -= 1
 		if yy < 0:
 			n = WATER_DEEP   # deeper than this chunk shows
-		depth += float(n) * 0.25
+		depth += n * 0.25
 	return Vector2(depth, bank)
+
+
+## Material at cell (cx, cy, cz) counted from block p's own cells (each -1 to
+## 2, so a neighbouring block's touching cell): a whole block gives itself.
+static func _cell_at(pad: PackedInt32Array, coff: PackedInt32Array, cells: PackedInt32Array, p: int,
+		cx: int, cy: int, cz: int) -> int:
+	var q := p + (cx >> 1) + (cz >> 1) * P + (cy >> 1) * P2
+	if q < 0 or q >= pad.size():
+		return AIR
+	var m: int = pad[q]
+	if m != SUBDIV:
+		return m
+	return cells[coff[q] + (cx & 1) + (cz & 1) * 2 + (cy & 1) * 4]
+
+
+## True when the water surface just below block q's floor is lowered (water
+## with air over it, block or upper cells): a water face beside q reaches
+## WATER_DROP further down so no seam shows at a step or a fall's foot.
+static func _drop_below(pad: PackedInt32Array, coff: PackedInt32Array, cells: PackedInt32Array, q: int) -> bool:
+	var b := q - P2
+	if b < 0:
+		return false
+	if pad[b] == WATER:
+		return true
+	if pad[b] == SUBDIV:
+		for ci in range(4, 8):
+			if cells[coff[b] + ci] == WATER:
+				return true
+	return false
+
+
+## Water faces of the water cells in subdivided block p (a half block with
+## water over it on a bed, or a dug block water has flowed into): each open
+## face against air, the top lowered like a water block's, sides reaching
+## down over a lowered surface below.
+static func _water_cells(wv: PackedVector3Array, wn: PackedVector3Array, wc: PackedColorArray, wu: PackedVector2Array,
+		wi: PackedInt32Array, corners: PackedVector3Array, normals: PackedVector3Array, pad: PackedInt32Array,
+		coff: PackedInt32Array, cells: PackedInt32Array, tdx: PackedInt32Array, tdy: PackedInt32Array,
+		tdz: PackedInt32Array, p: int, bpos: Vector3, x: int, y: int, z: int, water_col: Color) -> void:
+	var co: int = coff[p]
+	for ci in 8:
+		if cells[co + ci] != WATER:
+			continue
+		var cx := ci & 1
+		var cz := (ci >> 1) & 1
+		var cy := ci >> 2
+		var origin := bpos + Vector3(cx, cy, cz) * CS
+		var top_open := _cell_at(pad, coff, cells, p, cx, cy + 1, cz) == AIR
+		for d in 6:
+			if d == 3:
+				continue
+			var nx: int = cx + tdx[d]
+			var ny: int = cy + tdy[d]
+			var nz: int = cz + tdz[d]
+			if _cell_at(pad, coff, cells, p, nx, ny, nz) != AIR:
+				continue
+			var base := wv.size()
+			_quad(wv, wn, wc, wu, wi, corners, normals, origin, CS, d, water_col, 0.0)
+			if d == 2:
+				for k in range(base, base + 4):
+					wu[k] = _water_corner(pad, x + int(round(wv[k].x - bpos.x)), y, z + int(round(wv[k].z - bpos.z)), coff, cells)
+			var low := d != 2 and _cell_at(pad, coff, cells, p, nx, ny - 1, nz) == WATER
+			for k in range(base, base + 4):
+				if wv[k].y > origin.y + 0.25:
+					if top_open:
+						wv[k] = wv[k] - Vector3(0, WATER_DROP, 0)
+				elif low:
+					wv[k] = wv[k] - Vector3(0, WATER_DROP, 0)
 
 
 static func _quad(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array, ii: PackedInt32Array,
@@ -662,13 +740,17 @@ static func build(snap: Dictionary) -> Dictionary:
 				if halfp[p] == 1:
 					_half_faces(ov, on, oc, ou, oi, corners, normals, pad, coff, cells, op, off, tdx, tdy, tdz, p, bpos,
 						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z))
+					if cells[coff[p] + 4] == WATER:
+						_water_cells(wv, wn, wc, wu, wi, corners, normals, pad, coff, cells, tdx, tdy, tdz, p, bpos, x, y, z, water_col)
 					continue
 				if m == SUBDIV:
 					# Per-cell faces of a subdivided block.
 					var co: int = coff[p]
+					var wet := false
 					for ci in 8:
 						var cm: int = cells[co + ci]
 						if op[cm] == 0:
+							wet = wet or cm == WATER
 							continue
 						var cx := ci & 1
 						var cz := (ci >> 1) & 1
@@ -694,6 +776,8 @@ static func build(snap: Dictionary) -> Dictionary:
 									tint = _tint((wx0 + x) * 2 + cx, (wy0 + y) * 2 + cy, (wz0 + z) * 2 + cz, 1)
 								_quad(ov, on, oc, ou, oi, corners, normals, bpos + Vector3(cx, cy, cz) * CS, CS, d,
 									_col(colors, side_as, shade, tex, cm, d, tint), _layer(tex, cm, d, bh))
+					if wet:
+						_water_cells(wv, wn, wc, wu, wi, corners, normals, pad, coff, cells, tdx, tdy, tdz, p, bpos, x, y, z, water_col)
 					continue
 				if shp[m] > 0 and m < quad_count.size() and quad_count[m] > 0:
 					_quad_faces(ov, on, oc, ou, oi, m, bpos, quads, quad_first[m], quad_count[m],
@@ -725,7 +809,41 @@ static func build(snap: Dictionary) -> Dictionary:
 				if m == WATER:
 					var top_open := pad[p + P2] == AIR
 					for d in 6:
-						if d == 3 or pad[p + off[d]] != AIR:
+						if d == 3:
+							continue
+						var q: int = p + off[d]
+						var nmat: int = pad[q]
+						if nmat == SUBDIV:
+							# Against a half block or a dug block: 0.5 m quads
+							# where its touching cell is air, so no hole shows
+							# where water meets the open half of a block.
+							for a in 2:
+								for b in 2:
+									var fx: int
+									var fy: int
+									var fz: int
+									match d:
+										0: fx = 1; fy = a; fz = b
+										1: fx = 0; fy = a; fz = b
+										2: fx = a; fy = 1; fz = b
+										4: fx = a; fy = b; fz = 1
+										_: fx = a; fy = b; fz = 0
+									if cells[coff[q] + ((fx + tdx[d]) & 1) + ((fz + tdz[d]) & 1) * 2 + ((fy + tdy[d]) & 1) * 4] != AIR:
+										continue
+									var sb := wv.size()
+									var so := bpos + Vector3(fx, fy, fz) * CS
+									_quad(wv, wn, wc, wu, wi, corners, normals, so, CS, d, water_col, 0.0)
+									if d == 2:
+										for k in range(sb, sb + 4):
+											wu[k] = _water_corner(pad, x + int(round(wv[k].x - bpos.x)), y, z + int(round(wv[k].z - bpos.z)), coff, cells)
+									var sl := d != 2 and fy == 0 and _drop_below(pad, coff, cells, q)
+									for k in range(sb, sb + 4):
+										if wv[k].y > bpos.y + 0.75 and (top_open or d == 2):
+											wv[k] = wv[k] - Vector3(0, WATER_DROP, 0)
+										elif sl and wv[k].y < bpos.y + 0.25:
+											wv[k] = wv[k] - Vector3(0, WATER_DROP, 0)
+							continue
+						if nmat != AIR:
 							continue
 						var base := wv.size()
 						_quad(wv, wn, wc, wu, wi, corners, normals, bpos, 1.0, d, water_col, 0.0)
@@ -734,12 +852,17 @@ static func build(snap: Dictionary) -> Dictionary:
 							# columns around it, banks counting 0), UV.y how much of
 							# the bank meets it, for the shader's colour and foam.
 							for k in range(base, base + 4):
-								wu[k] = _water_corner(pad, x + int(round(wv[k].x - bpos.x)), y, z + int(round(wv[k].z - bpos.z)))
-						if top_open:
-							# Lower the water surface slightly below the bank.
-							for k in range(base, base + 4):
-								if wv[k].y > bpos.y + 0.5:
+								wu[k] = _water_corner(pad, x + int(round(wv[k].x - bpos.x)), y, z + int(round(wv[k].z - bpos.z)), coff, cells)
+						# A side over a lowered water surface (a step down, a
+						# waterfall's foot) reaches down to it: no seam.
+						var low := d != 2 and _drop_below(pad, coff, cells, q)
+						for k in range(base, base + 4):
+							if wv[k].y > bpos.y + 0.5:
+								# Lower the water surface slightly below the bank.
+								if top_open:
 									wv[k] = wv[k] - Vector3(0, WATER_DROP, 0)
+							elif low:
+								wv[k] = wv[k] - Vector3(0, WATER_DROP, 0)
 					continue
 				# Fast reject: buried block (all six neighbours opaque full blocks).
 				if (op[pad[p + 1]] & op[pad[p - 1]] & op[pad[p + P2]] & op[pad[p - P2]] & op[pad[p + P]] & op[pad[p - P]]) == 1:

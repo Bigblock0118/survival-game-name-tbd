@@ -11,7 +11,7 @@
 // the world marks it, 0 elsewhere). Two offset phases are blended so the
 // pattern never stretches (the usual flow-map trick). Fast water gets foam
 // streaks along the current; water pouring down a step (side faces) gets
-// falling white streaks. Ponds stay still apart from a slow shimmer.
+// falling white streaks, faint from behind. Ponds stay still apart from a slow shimmer.
 shader_type spatial;
 render_mode blend_mix, cull_disabled;
 
@@ -169,5 +169,12 @@ void fragment() {
 		ALBEDO = mix(mix(shallow_colour, deep_colour, 0.5), foam_colour, foam);
 		ALPHA = mix(0.88, 0.97, foam);
 		ROUGHNESS = mix(0.1, 0.7, foam);
+		// Seen from behind (from above a fall's lip, through the surface, or
+		// from inside the water) the sheet is the water's inside: keep it
+		// faint so the steps of a fall over a slanting lip don't stand up
+		// out of the surface like fins.
+		if (!FRONT_FACING) {
+			ALPHA *= 0.25;
+		}
 	}
 }
