@@ -789,6 +789,7 @@
 						"[b]Wolves[/b] come on some nights: they close in and bite, but keep out of firelight and give up when hurt. A [b]wild boar[/b] turns on anyone who hurts it or comes too close and gores until beaten off. Pike and perch live only in wide water (ponds and the river).",
 						"[b]Herds and packs.[/b] Deer, boar, ducks and geese keep together, and when one bolts the rest go with it. Wolves come singly on the first nights and as a pack later: one closes in while the others circle, and they all leave when the leader is beaten off.",
 						"[b]Resting.[/b] Outside their hours animals bed down in cover: deer, boar and foxes among trees, hares in tall grass. A bedded animal lies still and lets you come close, then bursts away when you get too near.",
+						"[b]Listening.[/b] Animals give themselves away by ear. Deer bark when they bolt, a boar snorts, a hare thumps, a grouse bursts up with a whirr of wings, a beaver slaps the water before it dives. Stags roar in the autumn rut, wolves howl on the nights they are about, and you hear hoofbeats and padding feet close by. A growl near you at night means a wolf is closing in. With sound captions on (Options, Accessibility) each sound is named.",
 						"[b]Hunters.[/b] Foxes hunt hares, grouse and ducks; wolves hunt deer and hares when no person is near. They creep up, then rush. Most rushes fail. A kill is left partly eaten while the hunter feeds: drive it off and the rest is yours to butcher. Leave a carcass or meat lying with no one near and no fire burning, and a fox or wolf may come for it and eat some: butcher kills promptly and keep meat in storage or by the fire.",
 						"[b]Raiders.[/b] A fox or wolf that finds food left out near your camp walks up to it and takes some. Keep stores sealed, raised or by a fire."
 					]
@@ -975,6 +976,7 @@
 						"Each player has their own body, meters, inventory and skills. Everything in the world is shared: fires, buildings, stores, animals and traps.",
 						"[b]Others' things.[/b] You can finish or take apart another player's half-made piece, empty their traps, take from their baskets and pits, and kill their kept animals. Whatever comes of it is yours, every part of a piece you take apart included. They are told who did it, straight away, or when they next join if they are away.",
 						"A player who leaves is kept as they were, and comes back as they left when they rejoin with the same name. Your own Esc doesn't pause the world online, but the host's Esc menu can pause it for everyone.",
+						"You can also join from the start screen (Join a co-op game). Leaving, or losing the host, takes you back to the start screen.",
 						"[b]Teaching.[/b] Practise a craft beside another player who is far more skilled at it and you learn faster: the bigger their lead, the more. They gain a little from teaching you too."
 					]
 				},

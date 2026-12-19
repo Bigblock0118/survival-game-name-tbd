@@ -122,6 +122,7 @@ static func reload_data() -> bool:
 	_validate_soil(db, errors)
 	_validate_caves(db, errors)
 	_validate_sound(db, errors)
+	AnimalSounds.validate(db["sound"], db["animals"], errors)
 	_validate_lighting(db, errors)
 	_validate_discovery(db, errors)
 	_validate_metal(db, errors)

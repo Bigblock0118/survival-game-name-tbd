@@ -31,7 +31,9 @@ Now each part of the plan has its own file, and this file is a short index.
 
 ## Vision
 
-A hardcore, realism-focused survival crafting game.
+**Stone and Embers** is a hardcore, realism-focused survival crafting game.
+**Decided (Block, 2026-12-19):** the game is called "Stone and Embers", replacing the placeholder "Survival Crafting (name TBD)".
+The GitHub repository keeps its old name (`survival-game-name-tbd`) until Block renames it in the repository settings.
 You start with nothing in an early-spring wilderness and work your way from the Stone Age through copper, bronze and iron to early industry.
 It draws on Vintage Story, TerraFirmaCraft and Create.
 
@@ -89,6 +91,7 @@ Platform: Godot 4.8 stable, pure GDScript. Minimum spec: an RTX 2060 with 16 GB 
 | Progression aids | Six immersive ways to learn the early game: inspect thoughts, abandoned camps, rock carvings, a journal, clues in the world, teaching in co-op (decided by Block, 2026-12-17; see M6 "Immersive progression aids") | First draft built (all six) | [m6-progression-aids](docs/roadmap/m6-progression-aids.md) |
 | Healing | Early healing remedies (asked for by Block, 2026-12-17; "remedies only") | First draft on main | [m4-fire-and-foraging](docs/roadmap/m4-fire-and-foraging.md) |
 | Options and sound | An options menu (graphics, sound, accessibility, gameplay) and ambient sound (asked for by Block, playtest notes 2026-12-17, item 5) | First draft on main | [m6-options-and-sound](docs/roadmap/m6-options-and-sound.md) |
+| Start screen | A start screen and main menu: worlds with their own saves, load, rename, delete, join co-op, options (asked for by Block, 2026-12-19) | First draft built (branch `claude/project-thread-18r4ii`) | [m6-start-menu](docs/roadmap/m6-start-menu.md) |
 | Water carriers | Buckets and other liquid storage in Stone Age forms (asked for by Block, 2026-12-17; see "Water carriers and liquids") | First draft on main | [water-carriers-and-liquids](docs/roadmap/water-carriers-and-liquids.md) |
 | M8 | Copper bridge | In progress | [m8-copper-bridge](docs/roadmap/m8-copper-bridge.md) |
 | M9 | Copper smelting (split from M8 by Block, 2026-12-18; question 284) | First draft built (branch `claude/project-thread-al5pth`) | [m8-copper-bridge](docs/roadmap/m8-copper-bridge.md) |
@@ -150,6 +153,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [Quarter-block terrain (Block's playtest notes 2026-12-17, priority 6; branch `claude/project-thread-q81tpm`)](docs/roadmap/m6-quarter-block-terrain.md)
 - [Options menu and ambient sound (asked for by Block, playtest notes 2026-12-17, item 5)](docs/roadmap/m6-options-and-sound.md)
 - [Easing the early game: hunger, first fire, dry first day, first-night hints (Block's playtest, 2026-12-19)](docs/roadmap/m6-early-game-easing.md)
+- [Start screen and main menu (asked for by Block, 2026-12-19)](docs/roadmap/m6-start-menu.md)
 - [M8: Copper bridge](docs/roadmap/m8-copper-bridge.md)
 - [Later ages](docs/roadmap/later-ages.md)
 - [Co-op (moved to the end of the plan; decided by Block)](docs/roadmap/coop-full.md)

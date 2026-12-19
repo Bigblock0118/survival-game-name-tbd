@@ -20,7 +20,7 @@ when this file and they disagree, they win. Keep this file in step with them
 
 ## The project
 
-- Hardcore, realism-focused survival crafting game. Godot 4.8 stable only,
+- Stone and Embers: a hardcore, realism-focused survival crafting game. Godot 4.8 stable only,
   pure GDScript: no C#, GDExtensions, engine modules or plugins. Godot `.gdshader` files are allowed.
   A shader's `global uniform` (wind, rain wetness) must also be listed in
   `project.godot` [shader_globals].
@@ -80,6 +80,8 @@ when this file and they disagree, they win. Keep this file in step with them
 - Inventory slots can be `null`: use `var st = ...` (Variant), not `:=`.
 - Don't name a static function after a `Script`/`Object` method (`is_tool`,
   `_get`, `_set`, `_init`, ...).
+- `get_meta(key, null)` still errors on a missing key: use
+  `get_meta(key) if has_meta(key) else null` or a non-null default.
 - Shared tables live in `Engine` metadata behind accessors (see `GameData`),
   not in static vars.
 - Worker-thread code (mesher, generator) calls only static functions and
