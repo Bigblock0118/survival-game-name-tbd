@@ -32,18 +32,77 @@ const PENDING := "gen_pending"   # world meta: saved changes to regions not made
 ## Fill a fresh manager with copies of the generated entities (same ids).
 static func spawn_all(world: VoxelWorld, entities: EntityManager) -> void:
 	world.set_meta(PENDING, {"removed": {}, "changed": {}})
+	world.set_meta(QUEUE, [])   # `_copies` has every region made so far
 	entities.replace_all(_copies(world), 1)
+
+
+const QUEUE := "gen_join"   # world meta: regions whose entities are still joining, [{"list", "i"}]
+const JOIN_BUDGET_US := 1500   # time a frame spends taking a background region's entities in
 
 
 ## A region was made while playing (VoxelWorld.region_built): add copies of
 ## its entities, minus the ones a loaded save removed and with the ones it
-## changed, which were kept waiting for this region.
-static func add_region(world: VoxelWorld, entities: EntityManager, list: Array) -> void:
+## changed, which were kept waiting for this region. `slowly` (a region made
+## in the background, far from every player; the frame hitches pass,
+## 2026-12-19: adding a region's thousands of entities in one frame held it
+## ~100 ms): they join over the next frames instead (`join_some`, from the
+## authority's tick). A region made at once, and a save, take in whatever is
+## still joining first (`join_all`), so the order regions join in is kept.
+static func add_region(world: VoxelWorld, entities: EntityManager, list: Array, slowly := false) -> void:
+	if slowly:
+		var q: Array = world.get_meta(QUEUE, [])
+		q.append({"list": list, "i": 0})
+		world.set_meta(QUEUE, q)
+		return
+	join_all(world, entities)
+	_join(world, entities, list, 0, list.size())
+
+
+## How many generated entities of regions made in the background are still
+## to join the world.
+static func joining(world: VoxelWorld) -> int:
+	var n := 0
+	for job in world.get_meta(QUEUE, []):
+		n += (job["list"] as Array).size() - int(job["i"])
+	return n
+
+
+## Take in entities of regions made in the background for about
+## `budget_us` of this frame.
+static func join_some(world: VoxelWorld, entities: EntityManager, budget_us := JOIN_BUDGET_US) -> void:
+	var q: Array = world.get_meta(QUEUE, [])
+	if q.is_empty():
+		return
+	var t0 := Time.get_ticks_usec()
+	while not q.is_empty():
+		var job: Dictionary = q[0]
+		var list: Array = job["list"]
+		var i: int = job["i"]
+		var to := mini(i + 64, list.size())
+		_join(world, entities, list, i, to)
+		job["i"] = to
+		if to >= list.size():
+			q.pop_front()
+		if Time.get_ticks_usec() - t0 >= budget_us:
+			break
+
+
+## Take in everything still joining, now (a save, a region made at once).
+static func join_all(world: VoxelWorld, entities: EntityManager) -> void:
+	var q: Array = world.get_meta(QUEUE, [])
+	while not q.is_empty():
+		var job: Dictionary = q.pop_front()
+		var list: Array = job["list"]
+		_join(world, entities, list, int(job["i"]), list.size())
+
+
+static func _join(world: VoxelWorld, entities: EntityManager, list: Array, from: int, to: int) -> void:
 	var pend: Dictionary = world.get_meta(PENDING, {"removed": {}, "changed": {}})
 	var removed: Dictionary = pend["removed"]
 	var changed: Dictionary = pend["changed"]
 	var out: Array = []
-	for e in list:
+	for k in range(from, to):
+		var e: Dictionary = list[k]
 		var id := int(e["id"])
 		if removed.has(id):
 			removed.erase(id)
@@ -52,13 +111,14 @@ static func add_region(world: VoxelWorld, entities: EntityManager, list: Array) 
 			out.append(changed[id])
 			changed.erase(id)
 			continue
-		out.append((e as Dictionary).duplicate(true))
+		out.append(e.duplicate(true))
 	entities.add_generated(out)
 
 
 ## Save data: generated entities only where they differ from the pristine
 ## copy, plus saved changes still waiting for a region not made yet.
 static func to_save(world: VoxelWorld, entities: EntityManager) -> Dictionary:
+	join_all(world, entities)   # entities still joining would read as removed
 	var removed := PackedInt64Array()
 	var list := []
 	for pristine in world.generated_entities:
@@ -100,6 +160,7 @@ static func from_save(world: VoxelWorld, entities: EntityManager, data: Dictiona
 		else:
 			by_id[id] = e
 	world.set_meta(PENDING, pend)
+	world.set_meta(QUEUE, [])   # `_copies` had every region made so far
 	var ids := by_id.keys()
 	ids.sort()
 	var list := []

@@ -207,11 +207,46 @@ static func on_hills(a: GameAuthority, x: float, z: float) -> bool:
 # --- population ------------------------------------------------------------
 
 ## Spawn animals near players up to each species' max_near, and remove those
-## that every player has left far behind.
+## that every player has left far behind. All at once (tests, tools); the
+## game's tick spreads the spawning over frames (`queue_population`).
 static func keep_population(a: GameAuthority) -> void:
+	_despawn_far(a)
+	for pid in a.players:
+		for sp in cfg("species"):
+			_spawn_species(a, pid, sp)
+
+
+const SPAWN_META := "animals_spawn_queue"
+
+
+## The same, with the spawning left for `spawn_queued`, one species for one
+## player a frame (the frame hitches pass, 2026-12-19: trying every species'
+## spots in one frame held it 30-40 ms where many were short, as when
+## walking into new land).
+static func queue_population(a: GameAuthority) -> void:
+	_despawn_far(a)
+	var q: Array = []
+	for pid in a.players:
+		for sp in cfg("species"):
+			q.append([pid, sp])
+	a.set_meta(SPAWN_META, q)
+
+
+## Spawn the next queued species for its player (called each frame).
+static func spawn_queued(a: GameAuthority) -> void:
+	if not a.has_meta(SPAWN_META):
+		return
+	var q: Array = a.get_meta(SPAWN_META)
+	if q.is_empty():
+		return
+	var next: Array = q.pop_front()
+	if a.players.has(next[0]):
+		_spawn_species(a, next[0], next[1])
+
+
+static func _despawn_far(a: GameAuthority) -> void:
 	Wounds.fade(a)
-	var sc := cfg("spawn")
-	var far := float(sc["despawn_m"])
+	var far := float(cfg("spawn")["despawn_m"])
 	for e in a.entities.typed("animal"):
 		if Husbandry.is_kept(e):
 			continue
@@ -221,52 +256,57 @@ static func keep_population(a: GameAuthority) -> void:
 				near_any = true
 		if not near_any:
 			a.entities.remove(int(e["id"]))
+
+
+## Bring species `sp` near player `pid` up to its max_near: one herd, pack
+## or animal at the first spot of its habitat found.
+static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
+	var sc := cfg("spawn")
+	var far := float(sc["despawn_m"])
 	var hour := a.clock.hour_of_day()
-	for pid in a.players:
-		var pp: Vector3 = a.players[pid]["pos"]
-		for sp in cfg("species"):
-			if not night_on(a, sp):
-				continue
-			var n := 0
-			for e in a.entities.typed("animal"):
-				if e["species"] == sp and not Husbandry.is_kept(e) and not Husbandry.is_young(e) and (e["pos"] as Vector3).distance_to(pp) <= far:
-					n += 1
-			var max_n := max_near_now(a, sp)
-			if n >= max_n:
-				continue
-			for t in int(sc["tries"]):
-				var r1 := WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN)
-				var r2 := WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN + 1)
-				var ang := r1 * TAU
-				var d := lerpf(float(sc["radius_min_m"]), float(sc["radius_max_m"]), r2)
-				var cx := pp.x + cos(ang) * d
-				var cz := pp.z + sin(ang) * d
-				if bool(spec(sp).get("near_lodge", false)):
-					# Beavers keep to the ponds behind their dams (BeaverDams).
-					var lodge = BeaverDams.lodge_near(a.world, pp, far)
-					if lodge != null:
-						var lm := float(BeaverDams.cfg().get("lodge_m", 10.0)) * r2
-						cx = (lodge as Vector3).x + cos(ang) * lm
-						cz = (lodge as Vector3).z + sin(ang) * lm
-				var p = habitat_spot(a, sp, cx, cz)
-				if p != null:
-					# Herds and packs spawn together (AnimalGroups), as many
-					# as fit under max_near.
-					var gr := AnimalGroups.group_range(sp)
-					if lone_night(a, sp):
-						gr = [1, 1]   # the first nights' wolves come singly (Block, question 218)
-					var size := 1
-					if int(gr[1]) > 1:
-						var r3 := WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN + 2)
-						size = mini(int(gr[0]) + int(floor(r3 * float(int(gr[1]) - int(gr[0]) + 1))), max_n - n)
-						if size < int(gr[0]):
-							break
-					var e := make(sp, p)
-					e["until_h"] = hour
-					var eid := a.entities.add(e)
-					Husbandry.spawn_young(a, eid, e)
-					AnimalGroups.spawn_members(a, eid, e, size)
+	var pp: Vector3 = a.players[pid]["pos"]
+	if not night_on(a, sp):
+		return
+	var n := 0
+	for e in a.entities.typed("animal"):
+		if e["species"] == sp and not Husbandry.is_kept(e) and not Husbandry.is_young(e) and (e["pos"] as Vector3).distance_to(pp) <= far:
+			n += 1
+	var max_n := max_near_now(a, sp)
+	if n >= max_n:
+		return
+	for t in int(sc["tries"]):
+		var r1 := WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN)
+		var r2 := WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN + 1)
+		var ang := r1 * TAU
+		var d := lerpf(float(sc["radius_min_m"]), float(sc["radius_max_m"]), r2)
+		var cx := pp.x + cos(ang) * d
+		var cz := pp.z + sin(ang) * d
+		if bool(spec(sp).get("near_lodge", false)):
+			# Beavers keep to the ponds behind their dams (BeaverDams).
+			var lodge = BeaverDams.lodge_near(a.world, pp, far)
+			if lodge != null:
+				var lm := float(BeaverDams.cfg().get("lodge_m", 10.0)) * r2
+				cx = (lodge as Vector3).x + cos(ang) * lm
+				cz = (lodge as Vector3).z + sin(ang) * lm
+		var p = habitat_spot(a, sp, cx, cz)
+		if p != null:
+			# Herds and packs spawn together (AnimalGroups), as many
+			# as fit under max_near.
+			var gr := AnimalGroups.group_range(sp)
+			if lone_night(a, sp):
+				gr = [1, 1]   # the first nights' wolves come singly (Block, question 218)
+			var size := 1
+			if int(gr[1]) > 1:
+				var r3 := WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN + 2)
+				size = mini(int(gr[0]) + int(floor(r3 * float(int(gr[1]) - int(gr[0]) + 1))), max_n - n)
+				if size < int(gr[0]):
 					break
+			var e := make(sp, p)
+			e["until_h"] = hour
+			var eid := a.entities.add(e)
+			Husbandry.spawn_young(a, eid, e)
+			AnimalGroups.spawn_members(a, eid, e, size)
+			break
 
 
 # --- stepping --------------------------------------------------------------

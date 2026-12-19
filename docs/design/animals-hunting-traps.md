@@ -4,6 +4,8 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
 
 - Animals (M4.1 batch 1, first draft): numbers in `data/animals.json`.
   `Animals` keeps hares (open ground), grouse (forest), brown trout (water) and, on some nights, wolves near each player; batch 5 adds pike and perch (only in wide water, `wide_water`: ponds and the river), eels (night), mallards, greylag geese and beavers on the shore (`habitat: shore`, within `spawn.shore_m` of water), red and roe deer, the wild boar (`charge`: it turns on a player who hurts it or comes close, and gores until beaten off) and the red fox.
+  The spawn check (every `spawn.check_s`) sends far animals away at once and queues every species for every player (`Animals.queue_population`); the authority's tick then tries one species for one player a frame (`spawn_queued`), since trying every species' spots in one frame held it 30 to 40 ms on new land (the stutter pass, asked for by Block, 2026-12-19).
+  `Animals.keep_population` still does it all at once, for tests and tools; the same animals spawn either way.
   Their models follow Block's animal reference sheet (2026-12-18): chunky boxes with each species' own pixel coat and markings (see Textures).
   Beaver and fox pelts tan into fur; deer and boar hides dehair for leather; a red deer gives an antler (entity type `animal`, removed when every player is far off); prey runs from a close player, wolves close in, bite, keep out of firelight and give up when hurt.
   Movement uses the frame's real time; timers use game time.

@@ -104,7 +104,7 @@ var _geo_ids: PackedInt32Array = Geology.ids()   # [sandstone, shale, copper_ore
 ## Each built region's cave passages as laid out (Caves.layout, before the
 ## carving lowered the mouths; Caves.STRIDE floats each), for tools and tests.
 var cave_passages := {}
-## Cave springs of each region built: their streams' block columns (Caves._springs).
+## Cave springs of each region built: their streams' block columns (Caves.water_some).
 var cave_springs := {}
 var _cave_ids := PackedInt32Array()     # Caves.cave_block's [stalagmite, stalactite, clay] (main thread, for workers)
 var _cave_ch := PackedFloat32Array()    # and its chances (data/caves.json "formations")
@@ -349,7 +349,9 @@ func build_region(r: Vector2i, threaded: bool) -> Array:
 
 ## Start making region r in the background (faster region building, asked
 ## for by Block): its column data is worked out on worker threads while the
-## game runs, then `step_job` places its entities a few columns a frame.
+## game runs (on `WorkerThreads.background_count()` of them, so chunk fills
+## and meshing started meanwhile still find a free one), then `step_job`
+## carves its caves and places its entities a few columns a frame.
 ## One region at a time; false when one is already being made, r is made or
 ## outside the map.
 func start_region(r: Vector2i) -> bool:
@@ -357,9 +359,10 @@ func start_region(r: Vector2i) -> bool:
 		return false
 	_begin(r)
 	if _col_todo.size() > 0:
-		_job["gid"] = WorkerThreadPool.add_group_task(_column_data, _col_todo.size(), WorkerThreads.count(), true, "worldgen")
+		_job["gid"] = WorkerThreadPool.add_group_task(_column_data, _col_todo.size(), WorkerThreads.background_count(), true, "worldgen")
 	else:
-		_columns_done()
+		_columns_in()
+		_job["phase"] = "caves"
 	return true
 
 
@@ -376,18 +379,46 @@ func is_building(r: Vector2i) -> bool:
 ## Work on the region in progress for about `budget_ms` of this frame.
 ## Returns its entities once it is finished (as build_region does), else
 ## null. `budget_ms` < 0 finishes it now, waiting for its workers.
+## The steps, each a frame's share or more frames (the frame hitches pass,
+## 2026-12-19: the caves and the hand-over ran in one frame, ~110 ms):
+## the column workers; their data handed to the world; the caves laid out;
+## carved a few columns a frame; cave water and boulders; the entities a few
+## columns a frame; camps and ids.
 func step_job(budget_ms: float) -> Variant:
 	if not _job.has("r"):
 		return null
+	var now := budget_ms < 0.0
 	if _job.has("gid"):
 		var gid: int = _job["gid"]
-		if budget_ms >= 0.0 and not WorkerThreadPool.is_group_task_completed(gid):
+		if not now and not WorkerThreadPool.is_group_task_completed(gid):
 			return null
 		WorkerThreadPool.wait_for_group_task_completion(gid)
 		_job.erase("gid")
-		_columns_done()
-		if budget_ms >= 0.0:
+		_columns_in()
+		_job["phase"] = "caves"
+		if not now:
 			return null   # assembling took this frame's share
+	if _job.get("phase", "") == "caves":
+		if not _job.has("cave"):
+			_job["cave"] = Caves.carve_begin(self, _job["r"])
+			if not now:
+				return null
+		if not Caves.carve_some(self, _job["cave"], budget_ms):
+			return null
+		_job["phase"] = "water"
+		if not now:
+			return null
+	if _job.get("phase", "") == "water":
+		if not Caves.water_some(self, _job["r"], _job["cave"], budget_ms):
+			return null
+		if not now and not _job.has("watered"):
+			_job["watered"] = true
+			return null   # the pools get a frame of their own
+		_caves_done(_job["cave"])
+		_job.erase("cave")
+		_job["phase"] = "place"
+		if not now:
+			return null
 	if not _place_some(budget_ms):
 		return null
 	return _finish_job()
@@ -420,8 +451,17 @@ func _begin(r: Vector2i) -> void:
 				order.append(Vector2i(cx, cz))
 
 
-## The column data is in: hand it to the world and place the boulders.
+## The column data is in: hand it to the world, carve the caves and place
+## the boulders (a region made at once; `step_job` does the same in steps).
 func _columns_done() -> void:
+	_columns_in()
+	var st := Caves.carve_begin(self, _job["r"])
+	Caves.carve_some(self, st, -1.0)
+	_caves_done(st)
+
+
+## The column data is in: hand it to the world.
+func _columns_in() -> void:
 	# A background fill (VoxelWorld.prefill_start) may still be reading the
 	# world's columns and erratics, which this writes: let it finish first.
 	world.prefill_poll(true)
@@ -431,12 +471,17 @@ func _columns_done() -> void:
 	var t1 := Time.get_ticks_usec()
 	_stats["terrain_ms"] = float(_stats.get("terrain_ms", 0.0)) + (t1 - int(_job["t0"])) / 1000.0
 	_job["t1"] = t1
-	# Karst caves (world generation phase 3): carved into the region's
-	# column data before anything is placed on it.
-	var segs := Caves.carve_region(self, _job["r"])
+
+
+## Karst caves (world generation phase 3) are carved into the region's
+## column data before anything is placed on it: their water, then the
+## boulders. `st` is Caves.carve_begin's state with every column carved.
+func _caves_done(st: Dictionary) -> void:
+	# Fill workers read the world's erratics, which the boulders add to.
+	world.prefill_poll(true)
+	var segs := Caves.carve_end(self, _job["r"], st)
 	cave_passages[_job["r"]] = segs
 	_stats["cave_passages"] = int(_stats.get("cave_passages", 0)) + segs.size() / Caves.STRIDE
-	_stats["caves_ms"] = float(_stats.get("caves_ms", 0.0)) + (Time.get_ticks_usec() - t1) / 1000.0
 	_place_erratics(_job["r"])
 
 

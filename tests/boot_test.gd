@@ -277,6 +277,20 @@ func _run() -> void:
 	main.clock.hours = 12.0
 	await _frames(5)
 	print("noon light energy: ", main.sun.light_energy)
+	# The meters and status badges follow on a slower beat than the rest of
+	# the HUD (the stutter pass, 2026-12-19); a direct call refreshes them.
+	var beats := 0
+	for i in 30:
+		var was: float = main._hud_slow_t
+		await process_frame
+		if main._hud_slow_t > was:
+			beats += 1
+	_expect(beats >= 1 and beats <= 10 and main._hud_slow_t <= main.HUD_SLOW_S, "the HUD's meters refresh every few frames, not each one (%d of 30)" % beats)
+	main._hud_slow_t = 0.05
+	main._update_hud(false)
+	_expect(is_equal_approx(main._hud_slow_t, 0.05), "a quick HUD update leaves the meters for their beat")
+	main._update_hud()
+	_expect(is_equal_approx(main._hud_slow_t, main.HUD_SLOW_S), "a full HUD update refreshes the meters at once")
 	Benchmark.SWEEP_SECONDS  # const access check
 	main.benchmark.finished.connect(func(path, summary): print("benchmark: ", summary, " -> ", path))
 	main.benchmark.run(main)

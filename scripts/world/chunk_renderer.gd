@@ -17,6 +17,8 @@ var opaque_material: ShaderMaterial
 var water_material: ShaderMaterial
 ## Chunk columns filled from the generator per frame at most (see _dispatch).
 const FILL_BUDGET := 2
+const FILL_BATCH := 12           # chunk columns filled on the worker threads at a time, ahead of meshing (_dispatch)
+const FILL_SCAN := 48            # queued chunks looked at in a frame while they wait for such a fill
 var _flow_seed := -1              # world seed the flow map was built for
 var _flow_dirty := false          # the world's flow changed (dams): build again
 var _flow_regions: Array = []     # made regions over the window when built (_flow_region_key)
@@ -374,7 +376,17 @@ func _collect_dirty() -> void:
 			_pending.append(cc)
 
 
-func _dispatch() -> void:
+## Hand queued chunks to the mesh workers. A chunk whose columns (its own
+## and the four beside it) aren't filled yet: while following a focus, they
+## are filled on the worker threads first, a batch at a time, and the chunk
+## waits its turn in the queue (the frame hitches pass, 2026-12-19: filling
+## them here held a frame up to ~95 ms); `now` (flush), or no focus, fills
+## them on this thread, at most FILL_BUDGET a call.
+func _dispatch(now := false) -> void:
+	var ahead := not now and focus_node != null and is_instance_valid(focus_node)
+	var idle := ahead and world.prefill_poll()   # the last batch is in: the next can start
+	var batch: Array = []
+	var waiting := 0
 	var i := 0
 	var fills := 0
 	while i < _pending.size() and _in_flight.size() < max_in_flight:
@@ -382,9 +394,29 @@ func _dispatch() -> void:
 		if _in_flight.has(cc):
 			i += 1
 			continue
+		if ahead and not idle and not world.mesh_columns_made(cc):
+			# Looking at a chunk makes it, which waits for a fill still
+			# running (VoxelWorld._chunk_raw): leave it until the fill is in.
+			i += 1
+			waiting += 1
+			if waiting >= FILL_SCAN:
+				break
+			continue
+		var need := world.columns_to_fill(cc)
+		if need > 0 and ahead:
+			var cols := world.mesh_columns_unfilled(cc)
+			if world.regions_ready(cols):
+				if idle and batch.size() < FILL_BATCH:
+					for col in cols:
+						if not batch.has(col):
+							batch.append(col)
+				i += 1
+				waiting += 1
+				if waiting >= FILL_SCAN:
+					break   # the rest of the queue is further out still
+				continue
 		# Filling a column from the generator costs a few ms: at most
 		# FILL_BUDGET a frame (always at least one chunk's worth).
-		var need := world.columns_to_fill(cc)
 		if need > 0 and fills > 0 and fills + need > FILL_BUDGET:
 			i += 1
 			continue
@@ -398,6 +430,8 @@ func _dispatch() -> void:
 		_in_flight[cc] = true
 		var snap := world.snapshot_for_mesh(cc)
 		_tasks.append(WorkerThreadPool.add_task(_work.bind(snap), false, "mesh"))
+	if not batch.is_empty():
+		world.prefill_start(batch)
 
 
 func _work(snap: Dictionary) -> void:
@@ -585,6 +619,6 @@ func build_all_now() -> Dictionary:
 func flush() -> void:
 	while pending_count() > 0:
 		_collect_dirty()
-		_dispatch()
+		_dispatch(true)
 		_upload(1000)
 		OS.delay_msec(1)

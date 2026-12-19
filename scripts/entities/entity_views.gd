@@ -26,6 +26,7 @@ const SCATTER_SHAPES := ["rod", "rock", "flake", "bundle", "sheet", "cord", "log
 	"pick_mould", "adze_mould", "tong_jaws_mould", "cast_pick_head", "cast_adze_head", "cast_tong_jaws", "copper_pick", "copper_adze", "copper_tongs", "furnace_lining", "tuyere", "furnace_shaft", "copper_cake"]
 const TILE := 64.0               # metres per drawing tile
 const TILE_BUDGET_US := 4000     # time a frame spends rebuilding tiles while streaming
+const MODEL_BUDGET_US := 3000    # time a frame spends building the meshes of near models not drawn before
 var _part_mesh := {}             # tree part or scatter shape -> shared Mesh
 ## Tile key (Vector2i) -> {"mmi": {part or shape: MultiMeshInstance3D}};
 ## only built tiles are here.
@@ -236,6 +237,11 @@ func _rebuild_tiles(all := false) -> void:
 	var t0 := Time.get_ticks_usec()
 	for i in want.size():
 		if not all and i > 0 and Time.get_ticks_usec() - t0 >= TILE_BUDGET_US:
+			break
+		# A tile of trees not drawn before builds each tree's shape first
+		# (a full tile held a frame 40-70 ms): against the same budget, the
+		# tile following once they are all in (the frame hitches pass, 2026-12-19).
+		if not all and not _warm_tile(want[i], t0):
 			break
 		_build_tile(want[i])
 		_dirty_tiles.erase(want[i])
@@ -584,7 +590,18 @@ func _rebuild_models() -> void:
 	for mp in _model_mmis:
 		if not models.has(mp) and _model_mmis[mp] != null:
 			(_model_mmis[mp] as MultiMeshInstance3D).multimesh.instance_count = 0
+	# A model not drawn before has its mesh built first (a tree's trunk at a
+	# new girth, a pack model's parts merged: up to ~80 ms for several in one
+	# frame). While streaming, MODEL_BUDGET_US of them a frame (always one);
+	# the rest follow on the next frames (the frame hitches pass, 2026-12-19).
+	var t0 := Time.get_ticks_usec()
+	var made := 0
 	for mp in models:
+		if not _model_mmis.has(mp):
+			if _streaming() and made > 0 and Time.get_ticks_usec() - t0 >= MODEL_BUDGET_US:
+				_models_dirty = true
+				continue
+			made += 1
 		var mi := _model_mmi(mp)
 		if mi == null:
 			continue
@@ -711,6 +728,8 @@ static func prewarm_models() -> void:
 					continue   # voxel models are built below
 				if k.begins_with("tree."):
 					ModelMeshes.merged(str(p))
+					for gp in TreeGirth.all_paths(str(p), m.get("girth", [])):
+						ModelMeshes.merged(gp)   # every trunk thickness too
 				else:
 					ModelMeshes.mesh(str(p))
 	for id in VoxelItems.ids():
@@ -1036,20 +1055,7 @@ func _tree_buffers(trees: Array) -> Dictionary:
 	# felling one tree only joins the kept arrays of its tile.
 	var kept: Array = []
 	for e in trees:
-		var id := int(e["id"])
-		var sig := "%s|%s|%s|%s|%s|%s" % [e["species"], e["height"], e["radius"], e.get("lean", 0.0), e.get("lean_dir", 0.0), e["pos"]]
-		var cached: Array = _tree_cache.get(id, [])
-		if cached.is_empty() or String(cached[0]) != sig:
-			var lists := {}
-			for key in TREE_PARTS:
-				lists[key] = []
-			_tree_parts(e, lists)
-			var packed := {}
-			for key in TREE_PARTS:
-				packed[key] = _pack(lists[key])
-			cached = [sig, packed]
-			_tree_cache[id] = cached
-		kept.append(cached[1])
+		kept.append(_tree_packed(e))
 	var out := {}
 	for key in TREE_PARTS:
 		var buf := PackedFloat32Array()
@@ -1057,6 +1063,46 @@ func _tree_buffers(trees: Array) -> Dictionary:
 			buf.append_array((pk as Dictionary)[key])
 		out[key] = buf
 	return out
+
+
+static func _tree_sig(e: Dictionary) -> String:
+	return "%s|%s|%s|%s|%s|%s" % [e["species"], e["height"], e["radius"], e.get("lean", 0.0), e.get("lean_dir", 0.0), e["pos"]]
+
+
+## A built tree's packed instance data ({part list: buffer}), from the cache
+## or built now.
+func _tree_packed(e: Dictionary) -> Dictionary:
+	var id := int(e["id"])
+	var sig := _tree_sig(e)
+	var cached: Array = _tree_cache.get(id, [])
+	if cached.is_empty() or String(cached[0]) != sig:
+		var lists := {}
+		for key in TREE_PARTS:
+			lists[key] = []
+		_tree_parts(e, lists)
+		var packed := {}
+		for key in TREE_PARTS:
+			packed[key] = _pack(lists[key])
+		cached = [sig, packed]
+		_tree_cache[id] = cached
+	return cached[1]
+
+
+## Build the shapes of tile k's trees that aren't in the cache yet, until
+## TILE_BUDGET_US has gone since `t0` (always at least one). True when the
+## tile's trees are all in, so `_build_tile` only joins them.
+func _warm_tile(k: Vector2i, t0: int) -> bool:
+	for id in _tile_ids.get(k, {}):
+		var e := entities.get_entity(id)
+		if e.is_empty() or e["type"] != "tree" or not _tree_pack(e).is_empty():
+			continue
+		var cached: Array = _tree_cache.get(int(id), [])
+		if not cached.is_empty() and String(cached[0]) == _tree_sig(e):
+			continue
+		_tree_packed(e)
+		if Time.get_ticks_usec() - t0 >= TILE_BUDGET_US:
+			return false
+	return true
 
 
 ## Instance parts ([Transform3D, colour, custom data]) as a MultiMesh buffer:

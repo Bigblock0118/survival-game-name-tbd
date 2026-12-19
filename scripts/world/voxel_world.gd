@@ -20,6 +20,10 @@ var world_seed := 1
 ## A region was made (world generation phase 2): its generated entities,
 ## for the entity manager (main adds copies, GeneratedEntities.add_region).
 signal region_built(region: Vector2i, entities: Array)
+## True while `region_built` is announcing a region made in the background,
+## far from every player: listeners may take its things in over some frames
+## (GeneratedEntities.add_region).
+var region_in_background := false
 ## Water surface or current changed in these block columns (dams): the water look re-reads them.
 signal flow_changed(rect: Rect2i)
 
@@ -55,7 +59,8 @@ var spills := {}       # block column Vector2i -> Vector3(strength, head m, m^3/
 var flow_version := 0  # bumped by mark_flow_changed
 var dam_seeds: Array = []   # Vector2i upstream water columns of beaver dams just laid, for Dams to fill their pools
 var _region_queue: Array[Vector2i] = []   # regions to make in the background, nearest first (step_regions)
-var _carve_todo := {}                        # the carvings of the last region made in the background, found one outcrop a frame
+var _carve_todo: Array = []                  # carvings of regions made in the background, found one outcrop at a time: [{"r", "i", "oc"}]
+var _carve_wait: Array = []                  # the same, waiting for a region around the outcrop to be made
 ## Filled chunk columns (Vector2i -> true). Untouched ones further than
 ## `keep_m` from every player are dropped again (`unload_far`).
 var filled := {}
@@ -64,6 +69,7 @@ var filled := {}
 ## finishes its job (`_end_async`), so no column is ever filled twice.
 var _async_fill := {}
 var _async_jobs: Array = []
+const CARVE_BUDGET_US := 2000   # time a frame spends looking for a carving's rock face (_carve_next)
 const KEEP_M := 384.0
 var keep_m := KEEP_M
 var _air := PackedByteArray()            # shared by every chunk not generated yet
@@ -140,7 +146,8 @@ func generate(p_seed: int, threaded := true, near: Array = []) -> void:
 	dam_seeds.clear()
 	gen = WorldGenerator.new(self, p_seed)
 	_region_queue.clear()
-	_carve_todo = {}
+	_carve_todo.clear()
+	_carve_wait.clear()
 	if near.is_empty() and (size_chunks.x - min_chunks.x) * (size_chunks.z - min_chunks.z) > 64 * 64 * 4:
 		near = [Vector3(256.0, 0.0, 256.0)]   # a big map: only around the start
 	gen.run(threaded, near.is_empty())
@@ -333,6 +340,36 @@ func columns_to_fill(cc: Vector3i) -> int:
 		if c != null and c.pending:
 			n += 1
 	return n
+
+
+## The columns chunk cc's mesh reads (its own and the four beside it) that
+## are not filled yet, for `prefill_start`.
+func mesh_columns_unfilled(cc: Vector3i) -> Array:
+	var out: Array = []
+	for d in [Vector3i.ZERO, Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+		var c := _chunk_raw(Vector3i(cc.x + d.x, 0, cc.z + d.z))
+		if c != null and c.pending:
+			out.append(Vector2i(cc.x + d.x, cc.z + d.z))
+	return out
+
+
+## True when the chunks of every column chunk cc's mesh reads exist already,
+## so looking at them makes none (making a chunk waits for a fill that is
+## still running on the worker threads, `_chunk_raw`).
+func mesh_columns_made(cc: Vector3i) -> bool:
+	for d in [Vector3i.ZERO, Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+		if in_map_column(cc.x + d.x, cc.z + d.z) and not chunks.has(Vector3i(cc.x + d.x, 0, cc.z + d.z)):
+			return false
+	return true
+
+
+## True when the regions of all these chunk columns (Vector2i) are made, so
+## filling them makes no region first.
+func regions_ready(cols: Array) -> bool:
+	for cc in cols:
+		if not region_ready(cc):
+			return false
+	return true
 
 
 ## Chunk columns within r metres of p (Vector3), for `prefill`.
@@ -771,33 +808,80 @@ func _after_region(r: Vector2i, list: Array, sliced := false) -> void:
 				again.append(cc)
 	if not again.is_empty():
 		regenerate_columns(again)
-	# Announced at once: its entities join the world in the same step as
-	# world.generated_entities (saves compare the two).
+	# Announced at once. A region made at once has its entities join the
+	# world in the same step; one made in the background may have them join
+	# over the next frames (GeneratedEntities.add_region), and a save takes
+	# the rest in first (saves compare them with world.generated_entities).
+	region_in_background = sliced
 	region_built.emit(r, list)
-	if sliced:
-		_carve_todo = {"r": r, "ocs": _outcrops_in(r), "i": 0}
-	else:
+	region_in_background = false
+	# Outcrops that waited for this region can be searched now.
+	var still: Array = []
+	for item in _carve_wait:
+		if _carve_ready(item):
+			_carve_todo.append(item)
+		else:
+			still.append(item)
+	_carve_wait = still
+	var ocs := _outcrops_in(r)
+	for i in ocs.size():
+		if Carvings.wants(self, r, i):
+			_carve_todo.append({"r": r, "i": i, "oc": ocs[i]})
+	if not sliced:
 		_flush_carvings()
-		_place_carvings(r)
 
 
-## The next outcrop of the region whose carvings are being found (one a
-## frame: finding a face fills the chunks around it).
-func _carve_next() -> void:
-	var r: Vector2i = _carve_todo["r"]
-	var ocs: PackedVector2Array = _carve_todo["ocs"]
-	var i: int = _carve_todo["i"]
-	if i < ocs.size():
-		Carvings.place_region(self, r, ocs, i)
-	i += 1
-	_carve_todo["i"] = i
-	if i >= ocs.size():
-		_carve_todo = {}
+## The chunk columns a carving search around outcrop `oc` reads.
+func _carve_columns(oc: Vector2) -> Array:
+	return columns_near(Vector3(oc.x, 0.0, oc.y), Carvings.search_m() + 2)
+
+
+## True when every region the search around this outcrop reads is made (so
+## filling its columns makes no region first).
+func _carve_ready(item: Dictionary) -> bool:
+	return regions_ready(_carve_columns(item["oc"]))
+
+
+## The next outcrop whose carving is to be found (the frame hitches pass,
+## 2026-12-19). An outcrop whose search reaches into a region not made yet
+## waits for that region (`_carve_wait`) instead of making it at once, so
+## finding carvings never makes a region. For a region made in the
+## background the outcrop's columns are filled on the worker threads without
+## waiting, and the face is looked for once they are in, a little each
+## frame; `now` (a region made at once) waits for the fill and finishes the
+## outcrop.
+func _carve_next(now := false) -> void:
+	var item: Dictionary = _carve_todo[0]
+	if not item.has("cols"):
+		if not _carve_ready(item):
+			_carve_todo.pop_front()
+			_carve_wait.append(item)
+			return
+		item["cols"] = _carve_columns(item["oc"])
+	if now:
+		prefill(item["cols"])
+	else:
+		prefill_poll()
+		for cc in item["cols"]:
+			if _async_fill.has(cc):
+				return   # still being filled
+		if prefill_start(item["cols"]) > 0:
+			return   # started now (or dropped as far terrain since and started again)
+	if not item.has("search"):
+		item["search"] = {}
+	if Carvings.place_some(self, item["r"], item["oc"], int(item["i"]), item["search"], -1 if now else CARVE_BUDGET_US):
+		_carve_todo.pop_front()
 
 
 func _flush_carvings() -> void:
 	while not _carve_todo.is_empty():
-		_carve_next()
+		_carve_next(true)
+
+
+## Outcrops of regions made in the background whose carvings are still to be
+## found (being searched, or waiting for a region beside them).
+func carvings_pending() -> int:
+	return _carve_todo.size() + _carve_wait.size()
 
 
 ## Region r's outcrop centres.
@@ -809,9 +893,14 @@ func _outcrops_in(r: Vector2i) -> PackedVector2Array:
 	return ocs
 
 
-## Rock carvings on region r's outcrops (read from its blocks).
+## Rock carvings on region r's outcrops (read from its blocks), at once;
+## an outcrop beside a region not made yet waits for it (`_carve_next`).
 func _place_carvings(r: Vector2i) -> void:
-	Carvings.place_region(self, r, _outcrops_in(r))
+	var ocs := _outcrops_in(r)
+	for i in ocs.size():
+		if Carvings.wants(self, r, i):
+			_carve_todo.append({"r": r, "i": i, "oc": ocs[i]})
+	_flush_carvings()
 
 
 ## Make every chunk of column cc (the generator's workers write into them).

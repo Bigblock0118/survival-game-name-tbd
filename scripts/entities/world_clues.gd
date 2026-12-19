@@ -75,7 +75,10 @@ func _update_carvings() -> void:
 	_edits = world.edit_count
 	var sites := Carvings.sites_of(world)
 	for i in mini(sites.size(), _decals.size()):
-		_decals[i].visible = Carvings.intact(world, sites[i])
+		# Far sites in ground not loaded are as they were found: reading
+		# their blocks would fill that ground on this thread (110-220 ms a
+		# time, the frame hitches pass, 2026-12-19).
+		_decals[i].visible = Carvings.untouched(world, sites[i]) or Carvings.intact(world, sites[i])
 
 
 # --- chert glints --------------------------------------------------------------

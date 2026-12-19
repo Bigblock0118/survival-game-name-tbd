@@ -4,6 +4,8 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
 
 - HUD (pass asked for by Block, first draft): exact numbers on every meter (Kyle, Q5); meters at their normal stage fade back.
   Status badges under the meters come from `HudStatus.badges` (losing heat, warmth sources, heavy load, low nutrients).
+  The meters and status badges are worked out five times a second (`main.HUD_SLOW_S`, 0.2 s), not every frame: their warmth sums and text cost about 2 ms a frame (the stutter pass, asked for by Block, 2026-12-19; question 901 asks whether that beat is right).
+  The crosshair, the target lines, the held item and everything else on the HUD still follow every frame, and a direct `main._update_hud()` refreshes all of it.
   F1 help is the `HELP` text split into pages at `## ` lines.
   The field guide (G, `GuideBook`, `GuidePanel`, a parchment book: `UiStyle.paper_theme`) has a written page per system plus generated recipe and item pages; its search needs every word, ranks titles first and highlights the words on the page (Ctrl+F or /).
   Hovering an item in the inventory shows its uses under the details (`ItemUses`, asked for by Block: what it's for, recipes it goes into, the written guide pages naming it and its own page, as links); a click opens the guide there (`InventoryPanel.guide_requested`) and closing the guide returns to the inventory.
