@@ -218,7 +218,7 @@ Systems, one file each:
 - [Storage, racks and raiders](docs/design/storage.md): slot-grid containers, placed storage, racks, raiders.
 - [Survival meters](docs/design/survival.md): meters, warmth sources, wetness, death and respawn, energy burn.
 - [Tall grass](docs/design/tall-grass.md): swaths and clumps, pulling and cutting, regrowth.
-- [Textures and models](docs/design/textures-and-models.md): texture array, item icons, entity shaders, animal models, art-pack models.
+- [Textures and models](docs/design/textures-and-models.md): texture array, item icons, entity shaders, animal models, art-pack models, ground item models and size (`GroundLook`).
 - [Torches and lamps](docs/design/lights.md): torches and fat lamps, held light, snuffing, relighting.
 - [Trees, tree shapes and felling](docs/design/trees-and-felling.md): species, tree models and far views, notch-and-back-cut felling, logs and raw timber.
 - [Walls, doors and openings](docs/design/walls-and-openings.md): facing, two-block pieces, doors, panels, seals and covers, piece models.

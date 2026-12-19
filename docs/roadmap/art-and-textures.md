@@ -192,6 +192,10 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
     His normal and roughness maps aren't used (blocks are albedo only).
     Built on `claude/m5-farming-art`.
     Open: question 140 (texture size of model packs), and big sown fields haven't been profiled on the minimum spec yet.
+  - Ground items (asked for by Block, 2026-12-19: "A lot of items are either hard to see or still need texture when placed on the ground", naming bones and grass; first draft, previews shown to Block): every item now lies on the ground as a model.
+    The last 62 that were one-colour shapes (copper tools, moulds and castings, furnace parts, crucible, fireclay pot and bricks, cloth and spinning items, antler pick, stone maul, sluice) are voxel box models built from their icons' boxes (art generator `ground_missing_voxel.py`), and a travois or sledge set down as an item is its voxel hauler model.
+    Small things are drawn larger on the ground only (`GroundLook`: up to 1.6x under 12 cm, easing to life size at 60 cm), tall grass where something lies is drawn pressed flat (`TallGrassView`), and fresh cut grass is paler than the turf with pale cut ends.
+    Built on `claude/project-thread-o1hqt3`; the size boost and the pressed grass wait on Block's choice (questions 920 and 921).
   - Partly done: none in this area.
   - Next: each new species needs an `AnimalModels` entry (a `_<species>` builder, a `LOOK` row and `has_model`; the smoke test fails without one), in the same box style.
     Species already planned by Block: pike, perch, eel, ducks, geese, beaver, red and roe deer, boar, fox.

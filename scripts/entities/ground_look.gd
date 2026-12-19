@@ -1,0 +1,38 @@
+class_name GroundLook
+extends RefCounted
+## How big an item lying on the ground is drawn (asked for by Block,
+## 2026-12-19: bones, flakes, cut grass and other small things were specks a
+## few metres away). Small things are drawn larger than life on the ground
+## only (in the hand, in racks and in the inventory they keep their size):
+## BOOST times under FULL_BELOW_M, easing to life size at NONE_ABOVE_M, by
+## the model's longest side. Look only.
+
+const BOOST := 1.6            # how much larger the smallest things are drawn
+const FULL_BELOW_M := 0.12    # things this long or shorter get the whole boost
+const NONE_ABOVE_M := 0.6     # things this long or longer are drawn life size
+## Tall grass where something lies is drawn pressed flat (TallGrassView):
+## this share of its height, this much wider.
+const GRASS_FLAT := 0.18
+const GRASS_WIDE := 1.1
+
+
+## The scale an item whose model is `longest` metres at its longest side is
+## drawn at on the ground: boost for the smallest, 1 for anything big.
+static func scale_for(longest: float) -> float:
+	var boost := BOOST
+	var lo := FULL_BELOW_M
+	var hi := NONE_ABOVE_M
+	if longest <= 0.0 or longest >= hi:
+		return 1.0
+	if longest <= lo:
+		return boost
+	var t := (longest - lo) / (hi - lo)
+	return lerpf(boost, 1.0, t * t * (3.0 - 2.0 * t))
+
+
+## The longest side of a mesh's bounds.
+static func longest_of(m: Mesh) -> float:
+	if m == null:
+		return 0.0
+	var s := m.get_aabb().size
+	return maxf(s.x, maxf(s.y, s.z))

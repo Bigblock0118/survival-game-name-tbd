@@ -69,6 +69,17 @@ static func ids() -> Array:
 	return out
 
 
+## Items lying on the ground drawn as a whole voxel scene: the haulers, as
+## they stand when set down (2026-12-19; they were a bare rod and box).
+const ITEM_SCENES := {"travois": "hauler.travois", "plank_sledge": "hauler.wooden_sled"}
+
+
+## The voxel scene key item_id is drawn as on the ground, or "".
+static func item_scene(item_id: String) -> String:
+	var k := str(ITEM_SCENES.get(item_id, ""))
+	return k if has_scene(k) else ""
+
+
 ## True when key ("fire.campfire_burning", "tree.oak", ...) is a voxel scene.
 static func has_scene(key: String) -> bool:
 	return key != "" and not key.begins_with("_") and (_cache()["scenes"] as Dictionary).has(key)

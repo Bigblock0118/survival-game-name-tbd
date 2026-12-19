@@ -46,6 +46,7 @@ var _scatter_material: ShaderMaterial
 var _scatter_fade_material: ShaderMaterial
 var _plain_fade := {}            # ModelFade's swapped materials, shared between models
 var _item_pairs := {}            # item id -> its models (_model_pair), found once
+var _ground_scales := {}         # near model path -> how much larger it is drawn on the ground (GroundLook)
 var _modelled := {}              # plant species -> true when a stage of it has a model
 var _log_shader: Shader
 var _surface_shader: Shader
@@ -592,27 +593,11 @@ func _rebuild_models() -> void:
 			var shown := model_paths_at(pair, p.distance_to(_focus), slack)
 			if shown.is_empty():
 				continue
-			var yaw := float(int(e["id"]) * 2654435761 % 6283) / 1000.0
-			var ms := 1.0
-			if e["type"] == "plant":
-				ms = 0.92 + 0.16 * PlantGrowth.stand_hash(e, 9)
-			var b := Basis(Vector3.UP, yaw).scaled(Vector3(ms, ms, ms))
-			var at := p
-			if e["type"] == "item":
-				var md := BlockTextures.model("item." + str(e.get("item", "")))
-				var vlie := VoxelItems.lie(str(e.get("item", ""))) if pair[0].begins_with(VoxelItems.PATH) else -1.0
-				if VoxelItems.has_model(str(e.get("item", ""))) and not VoxelItems.is_voxelized(str(e.get("item", ""))):
-					pass   # a voxel box model is built lying down already
-				elif md.has("lie"):   # made standing: laid flat on the ground
-					b = b * Basis(Vector3.RIGHT, PI * 0.5)
-					at.y += float(md["lie"])
-				elif vlie >= 0.0:   # a voxelized pack tool, laid flat the same way
-					b = b * Basis(Vector3.RIGHT, PI * 0.5)
-					at.y += vlie
+			var xf := _scatter_model_xf(e, pair)
 			for mp in shown:
 				if not models.has(mp):
 					models[mp] = []
-				(models[mp] as Array).append([Transform3D(b, at), Color.WHITE, model_band(pair, mp)])
+				(models[mp] as Array).append([xf, Color.WHITE, model_band(pair, mp)])
 		# Pack trees: every one the dithered hand-over could show before the
 		# camera next moves MODEL_REFOCUS_M (the shaders pick by distance).
 		for e in entities.within_xz(_focus, TREE_MODEL_M + MODEL_REFOCUS_M, ["tree"]):
@@ -651,6 +636,55 @@ func _rebuild_models() -> void:
 			continue
 		for i in xs.size():
 			mi.multimesh.set_instance_transform(i, xs[i])
+
+
+## Where the near model of a plant or ground item `e` (its models `pair`)
+## is drawn: turned by its id, a plant varied in size, an item laid flat
+## when its model was made standing and drawn larger when small (GroundLook).
+func _scatter_model_xf(e: Dictionary, pair: Array[String]) -> Transform3D:
+	var p: Vector3 = e["pos"]
+	var yaw := float(int(e["id"]) * 2654435761 % 6283) / 1000.0
+	var ms := 1.0
+	if e["type"] == "plant":
+		ms = 0.92 + 0.16 * PlantGrowth.stand_hash(e, 9)
+	var b := Basis(Vector3.UP, yaw).scaled(Vector3(ms, ms, ms))
+	var at := p
+	if e["type"] == "item":
+		var md := BlockTextures.model("item." + str(e.get("item", "")))
+		var vlie := VoxelItems.lie(str(e.get("item", ""))) if pair[0].begins_with(VoxelItems.PATH) else -1.0
+		# Small things are drawn larger on the ground (GroundLook).
+		var gs := _ground_scale(pair[0])
+		b = b.scaled(Vector3(gs, gs, gs))
+		if VoxelItems.has_model(str(e.get("item", ""))) and not VoxelItems.is_voxelized(str(e.get("item", ""))):
+			pass   # a voxel box model is built lying down already
+		elif md.has("lie"):   # made standing: laid flat on the ground
+			b = b * Basis(Vector3.RIGHT, PI * 0.5)
+			at.y += float(md["lie"]) * gs
+		elif vlie >= 0.0:   # a voxelized pack tool, laid flat the same way
+			b = b * Basis(Vector3.RIGHT, PI * 0.5)
+			at.y += vlie * gs
+	return Transform3D(b, at)
+
+
+## How much larger the ground item drawn with near model `mp` is shown
+## (GroundLook.scale_for its longest side). A pack model whose mesh isn't
+## built yet counts as life size until it is (the models are rebuilt then).
+func _ground_scale(mp: String) -> float:
+	if _ground_scales.has(mp):
+		return _ground_scales[mp]
+	var m: Mesh = null
+	if mp.begins_with(VesselModels.PATH):
+		m = VesselModels.mesh(mp.trim_prefix(VesselModels.PATH))
+	elif mp.begins_with(VoxelItems.PATH):
+		m = VoxelItems.mesh(mp.trim_prefix(VoxelItems.PATH))
+	elif _model_mmis.has(mp):
+		if _model_mmis[mp] != null:
+			m = (_model_mmis[mp] as MultiMeshInstance3D).multimesh.mesh
+	else:
+		_models_dirty = true
+		return 1.0
+	_ground_scales[mp] = GroundLook.scale_for(GroundLook.longest_of(m))
+	return _ground_scales[mp]
 
 
 ## The art-pack model to draw a plant or ground item with ("" = its sprite
@@ -693,6 +727,8 @@ func _model_pair(e: Dictionary) -> Array[String]:
 			one = VesselModels.PATH + item   # built in code, one mesh
 		elif VoxelItems.has_model(item):
 			one = VoxelItems.PATH + item   # the box model of its voxel icon
+		elif VoxelItems.item_scene(item) != "":
+			one = VoxelItems.PATH + VoxelItems.item_scene(item)   # a hauler, as set down
 		var found: Array[String] = []
 		if one != "":
 			found = [one, one]
