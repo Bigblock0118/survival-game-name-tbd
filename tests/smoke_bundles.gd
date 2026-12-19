@@ -10,7 +10,15 @@ extends RefCounted
 
 static func run(t, site: Vector3i) -> void:
 	print("-- sticks bundle by dryness")
-	t.check(Bundles.on("stick") and not Bundles.on("billet"), "sticks bundle; raw timber doesn't (question 821 is open)")
+	t.check(Bundles.on("stick") and Bundles.on("firewood") and Bundles.on("kindling") and Bundles.on("wood_scraps")
+		and not Bundles.on("billet"), "sticks, firewood, kindling and scraps bundle; raw timber doesn't (Block, question 821)")
+	var inv0 := Inventory.create()
+	Inventory.add(inv0, Gathering.stack_of("kindling", "oak", "seasoned", 3))
+	Inventory.add(inv0, Gathering.stack_of("kindling", "pine", "deadwood", 2))
+	Inventory.add(inv0, Gathering.stack_of("firewood", "birch", "seasoned", 2))
+	Inventory.add(inv0, Gathering.stack_of("firewood", "elm", "seasoned", 2))
+	t.check(Inventory.stacks(inv0).size() == 2 and Inventory.count_item(inv0, "kindling") == 5 and Inventory.count_item(inv0, "firewood") == 4,
+		"dry kindling of two trees shares a slot, and so does dry firewood")
 	t.check(Bundles.dryness("deadwood") == "dry" and Bundles.dryness("seasoned") == "dry"
 		and Bundles.dryness("green") == "green" and Bundles.dryness("punky") == "punky",
 		"dead and seasoned wood are both dry; green and punky stay apart")

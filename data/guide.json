@@ -337,7 +337,7 @@
 					"title": "Carrying",
 					"text": [
 						"You have a 6-slot hotbar, a container on your back (a basket or pack frame), an off-hand slot, and with a belt, tool loops and a pouch (see {entry:hands_belt|hands, belt and pouch}). Full blocks stack to 16, loose cells and small items to 64 or less, and tools don't stack.",
-						"{item:stick|Sticks} of any tree bundle together, one stack each for green, dry and rotten wood. The bundle remembers each stick: inspect it to see them. Laying one down to carve takes the best stick for the job.",
+						"{item:stick|Sticks}, {item:firewood}, {item:kindling} and {item:wood_scraps|wood scraps} of any tree bundle together, one stack each for green, dry and rotten wood. The bundle remembers each stick: inspect it to see them. Laying one down to carve takes the best stick for the job.",
 						"{auto:carry}",
 						"Containers that you set down (boxes, storage baskets, caches) hold much more: see {entry:storage|storage}."
 					]

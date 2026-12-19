@@ -8,9 +8,9 @@ See "Open questions" in `ROADMAP.md` for the rules.
      Options were (a) **bundle by dryness**, (b) drop the tree from sticks, (c) only merge dead and seasoned wood.
      Block chose (a): sticks of any tree stack together, one stack each for green, dry and punky wood, and the stack keeps a tally of its sticks so fire and crafting still see each stick's tree and state.
 
-821. **Bundles for other small wood:** kindling (stacks to 32), firewood (16) and wood scraps (64) split by tree and state the same way sticks did.
-     Built for sticks only; the switch is one key, `"bundle": true` on the item in `data/items.json`.
-     Options: (a) **bundle kindling, firewood and wood scraps too** (recommended: they are gathered and split in the same mixed woods and only burn, where the tally keeps each piece's heat); (b) sticks only, as built; (c) choose item by item.
+821. **Bundles for other small wood (answered by Block, 2026-12-19: "yes do those too"):** kindling (stacks to 32), firewood (16) and wood scraps (64) split by tree and state the same way sticks did.
+     Options were (a) bundle kindling, firewood and wood scraps too, (b) sticks only, (c) choose item by item.
+     Block chose (a): all three carry `"bundle": true` in `data/items.json`. Raw timber, planks and poles still stack by tree.
 
 822. **Which stick comes off a bundle first:** built as the front stick's kind first, then the most common kinds, and laying a stick to carve brings the best one for carving (the highest mean suitability over the parts the stick's recipes make) to the front.
      A stick put on the fire, a woodpile or a stage that uses sticks takes the front one.

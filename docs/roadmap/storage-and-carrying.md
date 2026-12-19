@@ -18,8 +18,8 @@ Design: [proposal](https://claude.ai/artifact/YTaR1eESKiYwuouYjUdsjq).
   - **Easier pick-up (asked for by Block, playtest 2026-12-19: "need to be able to pick up placed items easier"; built, first draft):** Block chose **hold E** (2026-12-19, on a card): holding E on any set-down thing picks it up whole with what is in it, as far as there is room, and a tap of E keeps doing what it did (`TakeUp`; see `docs/design/inventory.md`).
     The hold is 0.4 s (decided by Block, 2026-12-19, question 770).
   - **Stick bundles (asked for by Block, playtest 2026-12-19: "sticks should have less variables so collecting them doesn't clog the inventory"; built, first draft):** Block chose **bundle by dryness** (2026-12-19, on a card, question 820): sticks of any tree stack together, one stack each for green, dry and punky wood, keeping a tally of each stick's tree and state (`Bundles`; see `docs/design/inventory.md`).
-    Kindling, firewood and wood scraps split the same way; whether they bundle too is question 821 (one data key each).
-    Open questions 821 to 823.
+    Kindling, firewood and wood scraps bundle the same way (decided by Block, 2026-12-19, question 821).
+    Open questions 822 and 823.
   An empty container can be stored inside another; a full one can't.
   The M4 food stores (the lidded bark box and the lined storage pit) are part of it: each container has its own spoil rate (`container.spoil_mult`, `sealed_mult`; a pit's comes from its lining), food in any set-down container spoils at that rate out of the sun (default 1, the shade rate, for open baskets), and anything else in it cures as if carried.
   Placed storage, fires, racks, woodpiles, tubs and mortars can't share a spot.

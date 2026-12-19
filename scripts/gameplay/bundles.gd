@@ -18,8 +18,8 @@ extends RefCounted
 ## scaled to the new count when it is next read (kinds), so counts never go
 ## wrong, only which tree the missing sticks were.
 ##
-## Which items bundle is data: "bundle": true on the item (items.json).
-## Only sticks so far; kindling, firewood and wood scraps wait on question 821.
+## Which items bundle is data: "bundle": true on the item (items.json):
+## sticks, and firewood, kindling and wood scraps (Block, question 821).
 
 
 static func on(item_id: String) -> bool:

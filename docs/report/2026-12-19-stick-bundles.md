@@ -14,6 +14,7 @@ Branch `claude/project-thread-pbf5q9`.
 ## What changed
 
 - Sticks of any tree now stack together, one stack each for green, dry (dead or seasoned) and punky wood.
+- Firewood, kindling and wood scraps bundle the same way (Block, question 821: "yes do those too").
 - The stack keeps a tally of its sticks by tree and state (`"mix"`), shown on inspect ("Bundle: 3 birch (dead, sound), 2 oak (seasoned)"), and the slot reads "Stick (dry, mixed wood)".
 - Its quality is the average of its sticks; a stick taken off is a real single stick with its own quality.
 - Sticks leave in a fixed order (the front kind, then the most common), so splitting, moving, putting on a fire or a woodpile, and taking for a recipe stage keep the tally exact.
@@ -22,7 +23,7 @@ Branch `claude/project-thread-pbf5q9`.
 
 ## How it works
 
-- `Bundles` (`scripts/gameplay/bundles.gd`) holds the tally logic; `Inventory.same_kind`, `_merge`, `_piece`, `remove` and `add` call it for items with `"bundle": true` in `data/items.json` (only `stick` so far, question 821).
+- `Bundles` (`scripts/gameplay/bundles.gd`) holds the tally logic; `Inventory.same_kind`, `_merge`, `_piece`, `remove` and `add` call it for items with `"bundle": true` in `data/items.json` (`stick`, `firewood`, `kindling`, `wood_scraps`).
 - `Woodpiles._put` now merges through `Inventory._merge`; `Curing.advance` reconditions a bundle's tally; `Workpieces.place` picks the best stick (`Bundles.best_for_crafting`); `Quality.describe` lists the tally.
 - Code that only lowers a stack's `count` still works: the tally is scaled to the count when next read.
 - No save change: `"mix"` is a new optional key on a stack, and old saves have single-kind stacks.
