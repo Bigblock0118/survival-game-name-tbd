@@ -241,6 +241,7 @@ func _steps() -> Array:
 		["test_m41_animals", func() -> void: _test_m41_animals(_find_flat_site(300, 300))],
 		["test_m41_coppice", func() -> void: _test_m41_coppice()],
 		["test_m41_traps", func() -> void: _test_m41_traps(_find_flat_site(320, 260))],
+		["smoke_deadfall", func() -> void: load("res://tests/smoke_deadfall.gd").run(self, _find_flat_site(320, 260))],
 		["test_m41_weaving", func() -> void: _test_m41_weaving(_find_flat_site(326, 250))],
 		["test_storage", func() -> void: _test_storage(_find_flat_site(300, 260))],
 		["test_planks_and_frames", func() -> void: _test_planks_and_frames(_find_flat_site(310, 280))],

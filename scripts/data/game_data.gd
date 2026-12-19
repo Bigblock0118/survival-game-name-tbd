@@ -1022,6 +1022,22 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 		for sp in an["traps"][tk].get("live_young", []):
 			if not hb.get("young", {}).has(sp):
 				errors.append("animals.json traps %s: live_young species '%s' has no husbandry young" % [tk, sp])
+		# Kept stones, bait groups and heavy-only species (the deadfall).
+		for k in ["keeps", "bait"]:
+			for iid in an["traps"][tk].get(k, []):
+				if not items.has(iid):
+					errors.append("animals.json traps %s %s: unknown item '%s'" % [tk, k, iid])
+		var bgs: Dictionary = an["traps"][tk].get("baits", {})
+		for g in bgs:
+			for iid in bgs[g].get("items", []):
+				if not items.has(iid):
+					errors.append("animals.json traps %s baits %s: unknown item '%s'" % [tk, g, iid])
+			for sp in bgs[g].get("draws", []):
+				if not (an["traps"][tk].get("catch", {}) as Dictionary).has(sp):
+					errors.append("animals.json traps %s baits %s: '%s' isn't in its catch" % [tk, g, sp])
+		for sp in an["traps"][tk].get("heavy_species", []):
+			if not (an["traps"][tk].get("catch", {}) as Dictionary).has(sp):
+				errors.append("animals.json traps %s heavy_species: '%s' isn't in its catch" % [tk, sp])
 	for sp in (an.get("drive_fences", {}) as Dictionary).get("turns", []):
 		if not (an.get("species", {}) as Dictionary).has(sp):
 			errors.append("animals.json drive_fences: unknown species '%s'" % sp)
