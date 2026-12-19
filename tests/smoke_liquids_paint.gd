@@ -58,6 +58,7 @@ static func _broth(t, a: GameAuthority, base: Vector3) -> void:
 	t._select("bark_container")
 	var v := a.vitals(1)
 	v["water"] = 50.0
+	v["kcal"] = 1000.0   # a new game starts full (Block, 2026-12-19): leave room for the sip's energy
 	var k0 := float(v["kcal"])
 	var r := WaterContainers.drink(a, 1, Inventory.selected_addr(a.inventory(1)))
 	t.check(r.get("ok", false) and float(v["kcal"]) > k0 and float(v["water"]) > 50.0, "a sip of broth quenches thirst and feeds a little (%+.1f kcal)" % (float(v["kcal"]) - k0))

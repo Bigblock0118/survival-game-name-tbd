@@ -6,5 +6,8 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Fire and shelter warm players through `GameAuthority.warmth_sources`.
   Water wets you in proportion to its depth where you stand (soaked at chest height).
   Death drops everything carried where you died and respawns you at the spawn point.
-  Energy burn was lowered after the M6 playtest (50 kcal an hour resting, 45 more working).
+  Energy burn was lowered after the M6 playtest (50 kcal an hour resting, 45 more working), and again by Block on 2026-12-19 (35 resting, 30 more working, 30 more shivering).
+  Easing the early game (Block, 2026-12-19, "the realistic digestion set"): a new game starts with a full belly (3,000 kcal), the stomach empties at 30 bulk an hour (a full meal in about 3 game hours, like a real stomach), so raw cattail roots alone can cover a working hour, nutrient groups fade at 0.4 an hour, and "Hungry" starts below 1,200 kcal.
+  A food stage with `heals` (Hungry) doesn't stop health recovering; Very hungry and Starving do (`Survival.step`).
+  Cattail roots and everything made from them carry about 1⅔ times their old energy (raw root 100 kcal).
   Food comes from foraging (M4: wild plants in `data/plants.json`, gathered with E, regrowing over game days) and from F6.

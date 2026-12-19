@@ -97,6 +97,7 @@ static func run(t) -> void:
 	t.check(kinds.get("water_jar", "") == "birch_wine", "the curing pass leaves wine in a lidded jar alone")
 	var v := a.vitals(1)
 	v["water"] = 50.0
+	v["kcal"] = 1000.0   # a new game starts full (Block, 2026-12-19): leave room for the sip's energy
 	var k0 := float(v["kcal"])
 	t._select("bark_container")
 	var r: Dictionary = a.request_place(1, "", {})
