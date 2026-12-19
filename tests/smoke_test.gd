@@ -674,7 +674,7 @@ func _test_textures() -> void:
 		if kind == "snare" and (tn == null or tn.find_child("Animal_hare", true, false) == null):
 			tex_bad.append("snare catch model")
 	for item in ["fish_raw", "meat_smoked", "cattail_root_dried", "nettle_tops", "hare_pelt_scraped", "wolf_pelt_scraped", "wolf_hide_bare", "birch_bark"]:
-		if not (ev._rack_look(item)[1] is ShaderMaterial):
+		if not (StorageMeshes._rack_look(ev, item)[1] is ShaderMaterial):
 			tex_bad.append(item)
 	check(tex_bad.is_empty(), "traps, caught game and drying-rack pieces are textured (flat: %s)" % ", ".join(tex_bad))
 	# Kept beehives (log and bark) are textured, with bees about an occupied one.

@@ -4,7 +4,7 @@ extends RefCounted
 ## stone ring, ash bed and wood of each stage are the pack's campfire models
 ## with only the parts that fit the fire's state left in, and the flames,
 ## smoke and sparks are camera-facing sprites from its flipbooks
-## (assets/textures/fx). EntityViews._fire_mesh calls it; looks only, game
+## (assets/textures/fx). FireMeshes._fire_mesh calls it; looks only, game
 ## state never reads any of it. Main thread only.
 
 const DIR := "res://assets/models/fire/"

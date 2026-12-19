@@ -10,7 +10,7 @@ extends RefCounted
 ## form in data/tool_forms.json).
 ##
 ## Sandstone slabs lie on the gravel bars at the fords (`place_slabs`, run per
-## chunk column from `WorldGenerator.entities_for_column`). A slab is
+## chunk column from `GenPlacement.entities_for_column`). A slab is
 ## carried as an item and right-clicked down as the `sandstone_slab` shape
 ## block (Shapes keeps the item); a workpiece laid on its top face lies on
 ## the "sandstone" surface (`slab_spot`, from Workpieces.surface_at).
