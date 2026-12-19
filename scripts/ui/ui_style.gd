@@ -170,7 +170,7 @@ static func page() -> StyleBox:
 static func theme() -> Theme:
 	var t := Theme.new()
 	t.default_font = font()
-	t.default_font_size = 15
+	TextSize.theme_size(t, 15)
 	var normal := art_box("keycap_dark", Vector4(10, 4, 10, 4))
 	var hover := art_box("keycap_dark", Vector4(10, 4, 10, 4))
 	if hover is StyleBoxTexture:
@@ -248,7 +248,7 @@ static func _give(c: Node, t: Theme) -> void:
 static func paper_theme() -> Theme:
 	var t := Theme.new()
 	t.default_font = font()
-	t.default_font_size = 15
+	TextSize.theme_size(t, 15)
 	t.set_color("font_color", "Label", INK)
 	t.set_color("default_color", "RichTextLabel", INK)
 	t.set_font("bold_font", "RichTextLabel", font(true))

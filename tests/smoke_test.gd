@@ -376,6 +376,7 @@ func _steps() -> Array:
 		["smoke_emotes", func() -> void: load("res://tests/smoke_emotes.gd").run(self)],
 		["smoke_options_sound", func() -> void: load("res://tests/smoke_options_sound.gd").run(self)],
 		["smoke_start_menu", func() -> void: load("res://tests/smoke_start_menu.gd").run(self)],
+		["smoke_text_size", func() -> void: load("res://tests/smoke_text_size.gd").run(self)],
 		["smoke_user_data_move", func() -> void: load("res://tests/smoke_user_data_move.gd").run(self)],
 		["smoke_world_lighting", func() -> void: load("res://tests/smoke_world_lighting.gd").run(self)],
 		["smoke_motions", func() -> void: load("res://tests/smoke_motions.gd").run(self)],

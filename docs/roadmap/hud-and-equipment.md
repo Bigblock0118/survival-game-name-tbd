@@ -51,6 +51,9 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
     **First draft built** on `claude/answers-load-bar` (`HUD.load_text`).
   - HUD size (Block, Q43): the "HUD size" button steps through 75-150% (`UiScale`, saved in `user://settings.cfg` like units).
     It moved from the Esc menu into Esc → Options... → Accessibility with the options menu (2026-12-17).
+  - Text size (asked for by Block, 2026-12-19: "a text size slider to go along with gui scale"): a Text size slider just below HUD size, 75-150%, which scales only the text, so words can grow without the panels taking more of the screen (`TextSize`).
+    **First draft built** on `claude/project-thread-49w5td`.
+    Open choices: questions 810 and 811.
   - Structure status and Surroundings (Block's shelter decisions, "Player feedback", recorded with question 51): the HUD shows the structure class where you stand under the air temperature, and the Tab screen has a Surroundings panel with weather, temperature, day and time, season, region and biome, the structure class and what the next tier (and a cellar or smokehouse) needs.
     First draft, display only: `Shelters.evaluate` is a quick scan for a roof (within 12 m) and walls on each side, so it can tell open air, covered and partial apart; Shelter and Solid shelter need M5's sealed-room evaluation, which should replace `Shelters.evaluate` and keep its result keys.
     Weather, the date, the season (month) and sunrise and sunset come from `Weather` and `Calendar` (seasons and weather, first draft); the region is named by latitude (`Surroundings.region_name`); the biome is read from the generator's masks (`WorldGenerator.biome_at`).

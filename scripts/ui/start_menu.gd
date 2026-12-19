@@ -31,6 +31,7 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	UiStyle.apply(get_tree().root)
 	UiScale.apply(get_tree().root)
+	TextSize.watch(get_tree())
 	if change_scene:   # not in the smoke test, which keeps its own window
 		GameSettings.apply_audio()
 		GameSettings.apply_window(get_window())
