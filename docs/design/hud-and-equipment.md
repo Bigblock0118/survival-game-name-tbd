@@ -25,3 +25,6 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Item icons are cached by `BlockTextures.icon` (a texture only loaded inside `_draw()` is freed straight after).
   The F6 item list is grouped and searchable (`ItemCategories`) and gives a building kit (`test_kit.building`).
   Esc → Options... → Accessibility's HUD size scales the whole interface (`UiScale`, `user://settings.cfg`).
+  Text size, just below it, scales only the text (`TextSize`, the option `accessibility/text_size`, 75-150%; asked for by Block, 2026-12-19).
+  `UiStyle`'s Themes take their default size from `TextSize.theme_size`, and a Control's own size (`add_theme_font_size_override`, also `normal_font_size` and the other RichTextLabel sizes) is kept as its base and shown at base × text size: `TextSize.watch` scales Controls as they enter the tree and `TextSize.apply` rescales every one (3D branches skipped).
+  New UI sets its sizes that way and gets text size for free; text drawn with `draw_string` (slot counts and key hints, the emote wheel, map notes, the weave grid) keeps its size so it can't spill out of its fixed box, and follows HUD size only.
