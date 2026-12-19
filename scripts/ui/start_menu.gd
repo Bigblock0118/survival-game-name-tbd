@@ -103,10 +103,10 @@ func _build() -> void:
 	var ver := Label.new()
 	ver.text = "Save version %d" % SaveSystem.VERSION
 	ver.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
-	ver.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
 	ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	ver.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	ver.position = Vector2(-12, -12)
 	add_child(ver)
 	options = OptionsPanel.new()
 	options.closed.connect(func(): show_page("main"))
@@ -363,6 +363,7 @@ func _button(text: String, cb: Callable, parent: Control = null) -> Button:
 		b.custom_minimum_size = Vector2(0, 38)
 		_box.add_child(b)
 	else:
+		b.custom_minimum_size = Vector2(96, 0)
 		parent.add_child(b)
 	return b
 
@@ -403,7 +404,7 @@ func _field(label: String, value: String) -> LineEdit:
 	return e
 
 
-## A soft dark edge around the screen behind the menu.
+## A soft warm glow behind the menu, darker toward the edges.
 class _Vignette extends Control:
 	func _draw() -> void:
 		var s := size
@@ -411,7 +412,7 @@ class _Vignette extends Control:
 		for i in steps:
 			var f := float(i) / steps
 			var inset := s * 0.5 * f * 0.9
-			draw_rect(Rect2(inset, s - inset * 2.0), Color(0.16, 0.12, 0.07, 0.035), true)
+			draw_rect(Rect2(inset, s - inset * 2.0), Color(0.2, 0.15, 0.08, 0.06), true)
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_RESIZED:
