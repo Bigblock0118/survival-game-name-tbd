@@ -37,6 +37,13 @@ Branch `claude/project-thread-72mfio`; open questions 730 to 734 in `docs/questi
 - A save from another build says which save version it is, which this build reads, and what to do (`SaveSystem.version_error`); a co-op client on another build is told so before the host's world is sent.
   Question 734 asks whether to keep player progress across world changes.
 
+## File splits
+
+- `world_generator.gd` 2,181 to 1,558 lines: the entities each chunk column is generated with (trees, sticks, cobbles, chert, plants, marsh and shallows plants, deadfall, cave finds) moved to `GenPlacement` (`scripts/world/gen_placement.gd`), static functions given the generator.
+  A SHA-256 hash of all 30,814 generated entities on the test world is the same before and after.
+- `entity_views.gd` 2,642 to 1,858 lines: fire, wild fire and set-down light meshes moved to `FireMeshes`, travois and sledge meshes to `HaulerMeshes`, vessels, placed storage, the raised cache and racks to `StorageMeshes`, each given the `EntityViews` like `PieceMeshes`.
+- Nothing plays or looks different; callers outside the files (`Camps`, the smoke test) were updated in the same branch.
+
 ## Tests
 
 - `tests/smoke_review_two.gd`: `near()` past 8 m in id order, the fire-near stage sets, warmth and light, a wolf sensing a deer at 36 m, the save version messages, `surface_block_y` against a walk down 289 columns, kept cover updating when a wall goes up and comes down, the wild fire list and an animal fleeing a new wild fire.

@@ -5,6 +5,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
 - World (world generation phase 1, first draft; 1024 m from phase 2, Block, Q32): a 1024 × 128 × 1024 map.
   Generating a world makes the generator's data per column (surface height, water distance, current, soil, water surface; `VoxelWorld.columns`, per chunk column, read only through `gen_height`, `wdist`, `flow_at` and `soil_at`), the water network and the generated entities; a chunk column's blocks are filled from that data the first time anything reads or writes it (`ChunkData.pending`, `VoxelWorld._fill`; `prefill` fills an area on all threads; tests that read `chunks[...].blocks` directly call `fill_all` first).
   Placement reads `WorldGenerator.gen_block`, never blocks.
+  The entities a chunk column is generated with (trees, sticks, cobbles, chert, plants, marsh and shallows plants, deadfall, cave finds) are placed by `GenPlacement` (`scripts/world/gen_placement.gd`, static functions given the generator, run on the main thread from `WorldGenerator._place_some`), moved out of `world_generator.gd` by the second code review (2026-12-18) with the same order and rolls, so generated entity ids are unchanged.
   Columns no player has changed are dropped again beyond `keep_m` of every player (`unload_far`).
   Never touch a chunk with `chunk_at` just to check it: that fills it (`_chunk_raw` doesn't).
   The map is laid out in 512 m regions (`WorldGenerator.REGION`), each with four limestone outcrops (`_outcrops`).
