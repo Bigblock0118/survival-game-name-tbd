@@ -42,6 +42,19 @@ static func _slots(t) -> void:
 	t.check(not bool(a["saved"]) and not bool(a["loadable"]) and SaveSlots.describe(a).contains("Not saved yet"),
 		"a world not saved yet can't be loaded and says so")
 	_touch(SaveSlots.autosave_path(a["id"]))
+	SaveSlots.rotate_autosaves(a["id"])
+	t.check(FileAccess.file_exists(SaveSlots.autosave_n_path(a["id"], 2)) and not FileAccess.file_exists(SaveSlots.autosave_path(a["id"])),
+		"before an autosave the last one moves down to autosave_2")
+	for i in SaveSlots.AUTOSAVES + 1:
+		_touch(SaveSlots.autosave_path(a["id"]))
+		SaveSlots.rotate_autosaves(a["id"])
+	_touch(SaveSlots.autosave_path(a["id"]))
+	var kept := 0
+	for n in range(1, SaveSlots.AUTOSAVES + 2):
+		if FileAccess.file_exists(SaveSlots.autosave_n_path(a["id"], n)):
+			kept += 1
+	t.check(kept == SaveSlots.AUTOSAVES and SaveSlots.saves(a["id"]).size() == SaveSlots.AUTOSAVES,
+		"a world keeps its last %d autosaves, the oldest dropped (Block, question 753)" % SaveSlots.AUTOSAVES)
 	SaveSlots.note_saved(a["id"], 24.0 * 3 + 10.0, 125.0)
 	SaveSlots.note_saved(a["id"], 24.0 * 3 + 12.0, 3600.0)
 	var a2 := SaveSlots.info(a["id"])
@@ -106,8 +119,30 @@ static func _menu(t) -> void:
 	name_edit.text = "Spring camp"
 	(m._box.find_child("Start", true, false) as Button).pressed.emit()
 	var made := SaveSlots.info(str(m.started.get("world", "")))
-	t.check(made.get("name", "") == "Spring camp" and str(m.started["load"]) == "" and int(m.started["seed"]) == SaveSlots.DEFAULT_SEED
+	t.check(made.get("name", "") == "Spring camp" and str(m.started["load"]) == "" and int(m.started["seed"]) == int(made["seed"])
 		and SaveSlots.launch() == m.started, "Start makes the world's folder and tells the game to begin it new")
+	var seeds := {}
+	for i in 5:
+		seeds[SaveSlots.random_seed()] = true
+	t.check(seeds.size() >= 4 and int(made["seed"]) > 0, "each new world gets a random seed (Block, question 750)")
+	t.check(not (m._box.find_child("Note", true, false) as Label).text.contains("east"), "the New game page names no direction")
+	t.check(NetSession.launch()["mode"] == "", "without the Host switch the game isn't hosted")
+	m.show_page("new")
+	var sw := m._box.find_child("Host", true, false) as CheckButton
+	t.check(sw != null and not (m._box.find_child("HostDetails", true, false) as Control).visible, "New game has a Host for co-op switch, off")
+	sw.button_pressed = true
+	(m._box.find_child("HostName", true, false) as LineEdit).text_changed.emit("Kyle")
+	t.check((m._box.find_child("HostDetails", true, false) as Control).visible, "turning it on shows your name and the port")
+	m.show_page("main")
+	m.show_page("load")
+	t.check((m._box.find_child("Host", true, false) as CheckButton).button_pressed, "Load game has the same switch, still on")
+	m._start({"world": made["id"], "load": "", "seed": made["seed"]})
+	var hl := NetSession.launch()
+	t.check(hl["mode"] == "host" and hl["name"] == "Kyle" and int(hl["port"]) == NetSession.DEFAULT_PORT,
+		"with the switch on the world starts hosted for co-op (Block, question 754)")
+	m.host_on = false
+	m._start({"world": made["id"], "load": "", "seed": made["seed"]})
+	t.check(NetSession.launch()["mode"] == "", "and with it off again, not hosted")
 	m.show_page("load")
 	var rows := m._box.find_child("Worlds", true, false)
 	t.check(rows != null and rows.get_child_count() == SaveSlots.list().size(), "Load game lists every world")
@@ -118,6 +153,17 @@ static func _menu(t) -> void:
 	(prow.find_child("Load", true, false) as Button).pressed.emit()
 	t.check(m.started["world"] == played["id"] and m.started["load"] == SaveSlots.newest_save(played["id"]),
 		"Load plays a world from its newest save")
+	(prow.find_child("Older", true, false) as Button).pressed.emit()
+	rows = m._box.find_child("Worlds", true, false)
+	prow = rows.find_child(played["id"], false, false)
+	var olist: Node = prow.find_child("OlderList", true, false)
+	var all := SaveSlots.saves(played["id"])
+	t.check(olist != null and olist.get_child_count() == all.size() - 1, "Older saves lists the world's other saves (%d)" % (all.size() - 1))
+	if olist != null and olist.get_child_count() > 0:
+		(olist.get_child(olist.get_child_count() - 1).find_child("LoadOlder*", true, false) as Button).pressed.emit()
+		t.check(m.started["load"] == all[-1]["path"], "and loads the one picked")
+	rows = m._box.find_child("Worlds", true, false)
+	row = rows.find_child(made["id"], false, false)
 	(row.find_child("Rename", true, false) as Button).pressed.emit()
 	rows = m._box.find_child("Worlds", true, false)
 	var ed := rows.find_child("NameEdit", true, false) as LineEdit
@@ -155,6 +201,9 @@ static func _pause_menu(t) -> void:
 	hud.menu_pressed.connect(func(): went[0] = true)
 	_find_button(hud._pause, "Main menu").pressed.emit()
 	t.check(went[0], "Main menu asks main to save and go back to the start screen")
+	var main_src := FileAccess.get_file_as_string("res://scripts/main.gd")
+	t.check(main_src.contains("set_auto_accept_quit(false)") and main_src.contains("NOTIFICATION_WM_CLOSE_REQUEST:\n\t\t# Save"),
+		"closing the window in game saves first (Block, question 752)")
 	hud.set_paused(true)
 	var sz := hud._pause.get_combined_minimum_size()
 	t.check(absf(hud._pause.offset_left + sz.x * 0.5) <= 1.0 and absf(hud._pause.offset_top + sz.y * 0.5) <= 1.0,

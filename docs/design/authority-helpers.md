@@ -21,6 +21,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Coiling`
 - `ColdWork`
 - `Compost`
+- `CraftChoices`
 - `Digging`
 - `Doors`
 - `DryingRacks`
@@ -34,6 +35,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Firewood`
 - `Gathering`
 - `GearWear`
+- `HandAssembly`
 - `Hands` (the off-hand)
 - `HeatTreating`
 - `Hollowing`

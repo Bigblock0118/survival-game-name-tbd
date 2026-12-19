@@ -177,7 +177,8 @@ static func text_for(step: String, f: Dictionary) -> String:
 			if oc.distance_to(Vector2(pos.x, pos.z)) <= WorldGenerator.OUTCROP_RADIUS:
 				return "Pick up a chert stone (E) from among the stones of this limestone hill."
 			# Some wash down among the bank cobbles too (WorldGenerator.BANK_CHERT).
-			return "Find a chert stone among the stream cobbles, or on the limestone hill to the %s." % direction_word(pos, oc)
+			# No compass direction (Block, question 750: no directional hints).
+			return "Find a chert stone among the stream cobbles, or on a limestone hill."
 		"edge":
 			return "Right-click a chert stone onto rock, press E, choose sharp flakes and strike it with the hammerstone."
 		"tinder":
@@ -263,6 +264,8 @@ static func night_hint(f: Dictionary, done: Dictionary) -> Array:
 ## A hint for what is in the hand, before the ladder: clay and limestone
 ## rubble place as ground unless laid to craft with Shift+RMB.
 static func held_hint(f: Dictionary) -> Array:
+	if str(f.get("hand_craft", "")) != "":
+		return ["hand_craft", str(f["hand_craft"])]   # two parts in the hands: hold R (HandAssembly)
 	if str(f.get("aim", "")) != "voxel":
 		return []
 	match str(f.get("held", "")):
@@ -288,7 +291,8 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 	return {"have": carried(inv), "held": "" if held == null else str(held["item"]),
 		"aim": str(target.get("kind", "")), "pos": pos, "fire": not fire_ids.is_empty(), "fire_ids": fire_ids, "fire_h": fire_h, "outcrops": authority.world.outcrops,
 		"hour": authority.clock.hour_of_day() if authority.clock != null else 12.0,
-		"sheltered": SHELTERED.has(str(structure.get("class", "")))}
+		"sheltered": SHELTERED.has(str(structure.get("class", ""))),
+		"hand_craft": HandAssembly.hint_text(authority, pid) if Inventory.get_slot(inv, Hands.OFFHAND) != null and held != null else ""}
 
 
 ## {"id", "text"} of the hint to show now, or {} (hints off, all steps done,

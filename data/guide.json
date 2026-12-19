@@ -96,6 +96,7 @@
 						"Crafting happens in the world. Select craft stock on the hotbar (a stick, chert stone, raw timber, nettle stalks, bark or an axe head) and right-click it onto a rock, a stump, a log or the ground. It becomes a [b]workpiece[/b].",
 						"Press E on the workpiece: a short list of what it can become opens beside the crosshair. Scroll or move the mouse to pick (for knapping and carving the outline shows on the piece as you go), then left click or E to take it. Until you start working it, \"Pick it back up\" at the bottom of the list returns the stock. Once you start, abandoning it takes assembly, repair or weaving apart and gives back everything it used, unchanged; abandoned knapping or carving is lost.",
 						"[b]The surface matters.[/b] Stone is best for knapping, wood for carving. The ground works for everything, at lower quality.",
+						"[b]Choosing is quick.[/b] What you can make now comes first, under headings; what you lack parts or a tool for is greyed at the bottom and says what's missing. The tool in your hand narrows the list to what it starts (\"Show more\" lists the rest). The crosshair names the likely craft before you lay the stock down, and laying the same stock again picks what you made from it last time (E changes it before you start).",
 						"{auto:surfaces}"
 					]
 				},
@@ -211,6 +212,7 @@
 						"Some jobs aren't shaping but steady work in ordered steps: splitting and twisting cordage, carving a socket in a haft, seating an axe head and binding it, folding and stitching a basket. Choose the recipe, close the panel and hold the left mouse button on the workpiece. Each swing moves the current step on; when it's done, the next one starts.",
 						"Each step names its tool. Most are done by hand, but some need a cutting tool selected (a {item:chert_flake|sharp flake} or {item:stone_hand_axe|hand axe}), for example carving the socket in a haft. A few need a fire right beside the workpiece, such as warming resin into pitch.",
 						"Parts a step uses (a haft, cordage, bark) must be in your inventory while you do that step. They're taken when the step is done, and their quality counts. E on the workpiece lists every step and what it needs.",
+						"[b]In your two hands.[/b] Hold one part and put the other in your off-hand (F), for example an axe head and a haft, or a pole and a spear point, then hold R: the job is worked in your hands with no workpiece and no list. A step that needs a tool uses the best one you carry, and the parts are taken only when the last step is done. Knapping, hewing and hammering copper still need a workpiece.",
 						"[b]Optional steps[/b] are skipped when you lack what they use, but raise the quality when done: gluing a hafted head (with {item:birch_tar}, else {item:ochre_pitch}, else {item:spruce_pitch}), pressure-flaking an edge with a {item:pressure_flaker}, stitching with a {item:bone_needle}. A step that needs a tool you don't carry is skipped too."
 					]
 				},
@@ -827,6 +829,9 @@
 						"A snare's cord can snap on a catch: sinew and rawhide hold best, grass worst. A {item:fishing_net} can catch several fish at once.",
 						"[b]Deadfalls.[/b] A {recipe:deadfall|deadfall trigger} needs a heavy stone carried with it: rubble of any rock, or a {item:sandstone_slab} (taken first if you carry one). Only a slab is heavy enough to kill a fox; rubble takes hares and grouse. Right-click food onto the set deadfall to bait it: greens, roots, acorns or grain draw hares and grouse, meat, fish, fat, eggs or grubs draw foxes and grouse. Unbaited, or once the bait goes stale after a couple of days, it catches less often.",
 						"When it catches, the stone falls and stays down: E takes the catch, E again props the stone back on the trigger (bait it again), and E once more takes it up with its stone.",
+						"A deadfall also falls now and then with nothing under it (wind, a mouse, a thief at the bait), and the bait is gone: check your traps. Each fall may crack the trigger's notches, and a cracked trigger is spent; a well-made trigger falls empty and cracks less often.",
+						"[b]A log as the weight.[/b] Set the trigger right beside a felled log, or right-click the log with it, and the log is propped on it instead of a stone; cut the log short first, as only a short one can be lifted. A log is heavy enough for foxes. Taking the deadfall up leaves the log where it lay.",
+						"{img:deadfall}",
 						"[b]Pit traps.[/b] Dig a narrow hole one and a half blocks deep, walled in on all four sides, and set a {item:pit_cover} over it. [b]Drive fences[/b] placed in two arms that meet at the pit turn deer and boar into it.",
 						"[b]Lures.[/b] Right-click {item:castoreum} onto a set land trap: its scent draws animals for a few days.",
 						"[b]Fences and weirs.[/b] A {item:pen_hurdle} (withies woven on stakes) is driven in with a {item:wooden_mallet} carried; no land animal crosses one. Driven into a stream or river bed, hurdles make weir arms: a fish trap or net at the mouth of one catches more often where the water runs, and more at a V of two arms.",
@@ -1064,7 +1069,7 @@
 		"willow_bark": "Comes with the poles and withies when you cut a willow at the water's edge.",
 		"mullein_leaves": "Picked with E from great mullein, the woolly grey-green rosettes on open meadow. Rubbed into a nest, they make tinder.",
 		"mullein_stalk": "The dried brown flower spike of great mullein, taken with E once the plant has gone to seed. Dipped in fat or pitch, it makes a torch.",
-		"chert_nodule": "Chert stones lying on the limestone hill east of the start, or freed now and then by breaking chert rock with a hammerstone. Sound ones knap best; flawed ones fracture more often.",
+		"chert_nodule": "Chert stones lying on limestone hills, or freed now and then by breaking chert rock with a hammerstone. Sound ones knap best; flawed ones fracture more often.",
 		"nettle_stalks": "Nettle patches grow on grass about {m:5} to {m:14} from the stream. Press E on a patch to gather 4 fresh stalks (and 2 {item:nettle_tops}). A picked patch grows back in about four game days.",
 		"nettle_tops": "Gathered with the stalks from a nettle patch (E). A young patch gives just a top, the most tender eating, but no stalks. Raw tops sting: boil them in a bark pot or tub first.",
 		"nettle_tops_boiled": "Boil {item:nettle_tops} in a bark pot or tub (see {entry:boiling|boiling}).",

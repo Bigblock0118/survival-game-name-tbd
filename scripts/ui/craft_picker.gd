@@ -6,8 +6,10 @@ extends PanelContainer
 ## scroll or move the mouse up and down to pick, and the outline of the
 ## highlighted recipe shows on the stone itself (`preview`). Left click or E
 ## takes it, G opens its field guide page, right click or Esc closes. 1-9
-## still change the held tool. Rows come from CraftInWorld.rows; the choice
-## goes out through signals and main sends it to GameAuthority.
+## still change the held tool. Rows come from CraftInWorld.rows (ordered,
+## grouped and narrowed by CraftChoices); headings are skipped, and "Show N
+## more" lists what the held tool doesn't start. The choice goes out through
+## signals and main sends it to GameAuthority.
 
 signal chosen(id: int, rid: String)
 signal take_back(id: int)
@@ -26,6 +28,7 @@ var pid := 1
 var wp_id := -1
 var _rows: Array = []
 var _sel := 0
+var _show_all := false   # "Show N more" taken: list what the held tool doesn't start too
 var _travel := 0.0
 var _lmb_down := false
 var _title: Label
@@ -74,6 +77,7 @@ func open_on(id: int) -> void:
 	wp_id = id
 	_travel = 0.0
 	_lmb_down = false
+	_show_all = false
 	_refresh(true)
 	visible = true
 
@@ -107,7 +111,13 @@ func preview() -> Dictionary:
 func move(step: int) -> void:
 	if _rows.is_empty():
 		return
-	_sel = clampi(_sel + step, 0, _rows.size() - 1)
+	var to := clampi(_sel + step, 0, _rows.size() - 1)
+	var dir := 1 if step >= 0 else -1
+	while to >= 0 and to < _rows.size() and bool(_rows[to].get("heading", false)):
+		to += dir   # headings are only labels
+	if to < 0 or to >= _rows.size():
+		to = _sel
+	_sel = to
 	_redraw()
 
 
@@ -118,6 +128,10 @@ func take() -> void:
 		close()
 		return
 	var row: Dictionary = _rows[_sel]
+	if str(row["id"]) == CraftInWorld.MORE:
+		_show_all = not _show_all
+		_refresh(false)
+		return
 	if not bool(row["ok"]):
 		authority.feedback.emit(pid, str(row["why"]))
 		return
@@ -134,7 +148,7 @@ func _refresh(reset: bool) -> void:
 	if e.is_empty():
 		return
 	var keep := selected_id()
-	_rows = CraftInWorld.rows(e)
+	_rows = CraftInWorld.rows(e, authority, pid, _show_all)
 	_sel = CraftInWorld.first_row(_rows)
 	if not reset:
 		for i in _rows.size():
@@ -154,13 +168,16 @@ func _redraw() -> void:
 		_list.add_child(_row_label("      ▲ %d more" % first, UiStyle.TEXT_DIM, 11))
 	for i in range(first, last):
 		var row: Dictionary = _rows[i]
+		if bool(row.get("heading", false)):
+			_list.add_child(_row_label("  " + str(row["label"]), Color(UiStyle.ACCENT, 0.6), 11))
+			continue
 		var txt := ("▶ " if i == _sel else "   ") + str(row["label"])
 		if str(row["tag"]) != "":
 			txt += "   · " + str(row["tag"])
 		if bool(row["current"]):
 			txt += "   (chosen)"
 		var col := UiStyle.ACCENT if i == _sel else UiStyle.TEXT
-		if not bool(row["ok"]):
+		if not bool(row["ok"]) or bool(row.get("greyed", false)):
 			col = Color(col, 0.45)
 		_list.add_child(_row_label(txt, col, 14))
 	if last < _rows.size():
@@ -235,7 +252,7 @@ func _input(event: InputEvent) -> void:
 				guide_requested.emit(page)
 		elif k >= KEY_1 and k <= KEY_9 and k - KEY_1 < Inventory.hotbar_size(inv):
 			authority.request_select(pid, k - KEY_1)
-			_redraw()
+			_refresh(false)   # the held tool narrows the list
 		else:
 			return
 		get_viewport().set_input_as_handled()

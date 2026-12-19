@@ -35,6 +35,8 @@ var _cell_info: Label
 var _legend: Label
 var _info: Label
 var _take: Button
+var _filter: LineEdit
+var _show_all := false   # list every recipe, not just what the held tool starts
 var _cooldown := 0.0
 
 
@@ -66,6 +68,13 @@ func setup(a: GameAuthority) -> void:
 	var cap := Label.new()
 	cap.text = "Make"
 	left.add_child(cap)
+	# A few letters filter a long list (CraftChoices; Block, 2026-12-19).
+	_filter = LineEdit.new()
+	_filter.placeholder_text = "Type to filter..."
+	_filter.clear_button_enabled = true
+	_filter.add_theme_font_size_override("font_size", 12)
+	_filter.text_changed.connect(func(_t): _fill_list(); _fit())
+	left.add_child(_filter)
 	# A stick has 20-odd recipes: the list scrolls when the panel would
 	# otherwise be taller than the window (Kyle, 2026-12-18; see _fit()).
 	_recipe_scroll = ScrollContainer.new()
@@ -125,6 +134,8 @@ func setup(a: GameAuthority) -> void:
 func open_on(id: int) -> void:
 	wp_id = id
 	_cooldown = 0.0
+	_show_all = false
+	_filter.text = ""
 	refresh()
 	visible = true
 	_fit()
@@ -181,39 +192,8 @@ func refresh() -> void:
 	if e.is_empty():
 		return
 	_title.text = "Workpiece: %s" % ItemDefs.item_name(e["src"]["item"])
-	for c in _recipes.get_children():
-		_recipes.remove_child(c)   # so the list's size is the new rows only
-		c.queue_free()
+	_fill_list()
 	var started := Crafting.started(e)
-	var worn := Durability.fraction(e["src"]) < 0.999
-	for rid in GameData.recipes_for_input(e["src"]["item"]):
-		var r := GameData.recipe(rid)
-		var b := Button.new()
-		b.text = ("> " if e["recipe"] == rid else "   ") + r["name"]
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.disabled = (started and e["recipe"] != rid) or (r["kind"] == "repair" and not worn)
-		var first: Dictionary = r if r["kind"] == "pattern" or r["kind"] == "weave" or r["kind"] == "coil" else Crafting.stages(r)[0]
-		b.tooltip_text = "%s  ·  %s" % ["knapping/carving grid" if r["kind"] == "pattern" else "%d steps, first: %s" % [
-			Crafting.stages(r).size(), str(first["verb"]).to_lower()], Crafting.tool_word(first)]
-		if r["kind"] == "weave":
-			b.tooltip_text = "weaving grid: %d crossings, left click over, right click under" % Weaving.total(r)
-		if r["kind"] == "coil":
-			b.tooltip_text = "coil building: %d coils, left click lays each, right click smooths it in" % Coiling.total(r)
-		if r["kind"] == "repair" and not worn:
-			b.tooltip_text = "Still sharp: nothing to re-edge yet."
-		b.pressed.connect(_on_choose.bind(rid))
-		_recipes.add_child(b)
-		# One quiet line of what it opens up (Block, M6 playtest).
-		var lt := GuideBook.leads_to(rid)
-		if lt != "":
-			var ll := Label.new()
-			ll.text = "      " + lt
-			ll.add_theme_font_size_override("font_size", 11)
-			ll.modulate = Color(1, 1, 1, 0.55)
-			ll.clip_text = true
-			ll.custom_minimum_size = Vector2(240, 0)
-			ll.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_recipes.add_child(ll)
 	_take.text = "Abandon it" if started else "Pick it back up"
 	var r2 := Crafting.recipe_of(e)
 	var weave := Weaving.is_weave(r2)
@@ -255,6 +235,76 @@ func refresh() -> void:
 		lines.append("Your state (%s) costs x%.2f quality. Rest, eat, drink and warm up to work better." % [
 			authority.body_summary(pid), float(body[0])])
 	_info.text = "\n".join(lines)
+
+
+## The recipe list (CraftChoices): what the held tool starts and can be made
+## now first, headings on a long list, what's missing greyed at the bottom,
+## a row to show the rest, and the typed filter.
+func _fill_list() -> void:
+	var e := workpiece()
+	for c in _recipes.get_children():
+		_recipes.remove_child(c)   # so the list's size is the new rows only
+		c.queue_free()
+	if e.is_empty():
+		return
+	var all := CraftChoices.entries(authority, pid, e)
+	_filter.visible = CraftChoices.wants_filter(all)
+	var vis := CraftChoices.visible_entries(all, authority.held_tool(pid)[0], _filter.text if _filter.visible else "", _show_all)
+	for row in vis["rows"]:
+		if row.has("heading"):
+			var hl := Label.new()
+			hl.text = str(row["heading"])
+			hl.add_theme_font_size_override("font_size", 12)
+			hl.add_theme_color_override("font_color", Color(0.95, 0.8, 0.45, 0.9))
+			hl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_recipes.add_child(hl)
+			continue
+		_recipes.add_child(_recipe_button(e, row))
+		var sub := ""
+		if not bool(row["ready"]):
+			sub = "Needs " + str(row["why"])
+		else:
+			sub = GuideBook.leads_to(str(row["rid"]))   # one quiet line of what it opens up (Block, M6 playtest)
+		if sub != "":
+			var ll := Label.new()
+			ll.text = "      " + sub
+			ll.add_theme_font_size_override("font_size", 11)
+			ll.modulate = Color(1, 0.75, 0.6, 0.7) if not bool(row["ready"]) else Color(1, 1, 1, 0.55)
+			ll.clip_text = true
+			ll.custom_minimum_size = Vector2(240, 0)
+			ll.tooltip_text = sub
+			ll.mouse_filter = Control.MOUSE_FILTER_PASS
+			_recipes.add_child(ll)
+	if int(vis["hidden"]) > 0 or _show_all:
+		var more := Button.new()
+		more.flat = true
+		more.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		more.add_theme_font_size_override("font_size", 12)
+		more.text = "Show %d more (other tools)" % int(vis["hidden"]) if not _show_all else "Show only what the %s starts" % ToolDefs.label(authority.held_tool(pid)[0]).to_lower()
+		more.pressed.connect(func(): _show_all = not _show_all; _fill_list(); _fit())
+		_recipes.add_child(more)
+
+
+func _recipe_button(e: Dictionary, row: Dictionary) -> Button:
+	var rid := str(row["rid"])
+	var r := GameData.recipe(rid)
+	var b := Button.new()
+	b.text = ("> " if bool(row["chosen"]) else "   ") + str(row["name"])
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.disabled = not bool(row["choosable"])
+	if not bool(row["ready"]):
+		b.modulate = Color(1, 1, 1, 0.5)   # greyed: still choosable, to fetch what's missing as you work
+	var first: Dictionary = r if r["kind"] == "pattern" or r["kind"] == "weave" or r["kind"] == "coil" else Crafting.stages(r)[0]
+	b.tooltip_text = "%s  ·  %s" % ["knapping/carving grid" if r["kind"] == "pattern" else "%d steps, first: %s" % [
+		Crafting.stages(r).size(), str(first["verb"]).to_lower()], Crafting.tool_word(first)]
+	if r["kind"] == "weave":
+		b.tooltip_text = "weaving grid: %d crossings, left click over, right click under" % Weaving.total(r)
+	if r["kind"] == "coil":
+		b.tooltip_text = "coil building: %d coils, left click lays each, right click smooths it in" % Coiling.total(r)
+	if not bool(row["ready"]):
+		b.tooltip_text += "\nNeeds " + str(row["why"])
+	b.pressed.connect(_on_choose.bind(rid))
+	return b
 
 
 ## "If finished now" with what pushes the quality up or down.
