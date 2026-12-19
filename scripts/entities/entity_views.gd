@@ -906,6 +906,7 @@ func _impostor_look(sp: String) -> Dictionary:
 			mat.set_shader_parameter("deciduous", true)
 			mat.set_shader_parameter("autumn_col", leaves["autumn_col"])
 			mat.set_shader_parameter("leaf_turn", leaves["turn"])
+			mat.set_shader_parameter("spring_lift", SeasonLook.model_lift())
 		mat.set_shader_parameter("fade_in", Vector2(TREE_MODEL_M - TREE_FADE_M, TREE_MODEL_M))
 		look = {"mesh": mesh, "material": mat}
 	_impostors[sp] = look
@@ -962,6 +963,7 @@ func _faded_tree_mesh(path: String) -> Mesh:
 				mat.set_shader_parameter("leafy", true)
 				mat.set_shader_parameter("autumn_col", leaves["autumn_col"])
 				mat.set_shader_parameter("leaf_turn", leaves["turn"])
+				mat.set_shader_parameter("spring_lift", SeasonLook.model_lift())
 		mat.set_shader_parameter("fade_in", fade_in)
 		mat.set_shader_parameter("fade_out", fade_out)
 		out.surface_set_material(s, mat)

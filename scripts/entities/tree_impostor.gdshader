@@ -32,6 +32,8 @@ uniform bool deciduous = false;
 uniform vec3 autumn_col = vec3(0.8, 0.6, 0.2);
 uniform vec4 leaf_turn = vec4(0.2, 0.6, 0.45, 0.95);
 uniform vec3 twig_col = vec3(0.24, 0.21, 0.19);
+// Fresh spring leaves (Kyle, 2026-12-19): SeasonLook.model_lift().
+uniform vec3 spring_lift = vec3(0.45, 1.22, 1.12);
 
 varying flat float show_in;
 varying flat float frame_a;
@@ -107,7 +109,7 @@ void fragment() {
 			}
 			col = twig_col * mix(0.7, 1.1, fract(n * 5.3));
 		} else {
-			col = mix(col, season_leaf_colour(col, autumn_col, leaf_turn, fract(n * 7.13)), leaf);
+			col = mix(col, season_leaf_colour(season_spring_leaf(col, spring_lift), autumn_col, leaf_turn, fract(n * 7.13)), leaf);
 		}
 	}
 	ALBEDO = col * mix(inner_shade, 1.0, depth) * shade;

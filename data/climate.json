@@ -159,6 +159,15 @@
 			"birch": {"code": 1, "colour": [0.86, 0.66, 0.12], "turn": [0.05, 0.4, 0.3, 0.8]},
 			"oak": {"code": 2, "colour": [0.58, 0.34, 0.12], "turn": [0.2, 0.6, 0.55, 1.0]},
 			"elm": {"code": 3, "colour": [0.8, 0.62, 0.18], "turn": [0.12, 0.45, 0.4, 0.9]}
+		},
+		"evergreen": {"pine": {"code": 4}, "spruce": {"code": 5}, "yew": {"code": 6}},
+		"spring": {
+			"_about": "Spring growth (asked for by Kyle, 2026-12-19, from his approved previews; first draft). Fresh leaves are brighter and yellower: from the start of spring to fresh_until of it the spring look is full, then it fades out by summer_by of the summer. Leaf greens (hue 0.12-0.45, saturation above 0.15, in sRGB) move toward hue and their brightness and saturation are multiplied, each lift being [hue pull, brightness, saturation]: lift_cards on built trees' leaf cards and crowns, lift_models on Block's pack oak and birch models and their far views. The evergreens (pine, spruce, yew; codes in evergreen) instead show lime new shoots: on their cut-out sprays the pixels within tip_px of the edge, in tip_share of tip_cell-px patches, blend toward tip_colour by tip_strength; their solid crowns get flecks in speck_share of speck_cell-px cells by speck_strength. The shader keeps a copy of these numbers (season.gdshaderinc; the smoke test checks they match).",
+			"fresh_until": 0.5, "summer_by": 0.35,
+			"hue": 0.235,
+			"lift_cards": [0.6, 1.85, 1.2], "lift_models": [0.45, 1.22, 1.12],
+			"tip_colour": [150, 200, 70], "tip_strength": 0.55, "tip_px": 2, "tip_cell": 4, "tip_share": 0.55,
+			"speck_cell": 2, "speck_share": 0.16, "speck_strength": 0.45
 		}
 	},
 	"winter": {

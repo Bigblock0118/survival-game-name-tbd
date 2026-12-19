@@ -36,11 +36,12 @@ static func build(e: Dictionary) -> Dictionary:
 		"local": {"trunks": [], "branches": [], "cones": [], "clusters": [], "cards": [], "sprays": []},
 		"wood": [],
 	}
-	# A deciduous crown carries minus its species code (season look, question 202).
-	var lp := SeasonLook.leaf_params(species)
-	if not lp.is_empty() and (t["crown_tex"] as Color) != UNTEXTURED:
+	# A crown carries minus its species code (season look, question 202): the
+	# deciduous ones turn and fall, the evergreens show spring shoots (Kyle).
+	var code := SeasonLook.crown_code(species)
+	if code > 0 and (t["crown_tex"] as Color) != UNTEXTURED:
 		var ct: Color = t["crown_tex"]
-		ct.a = -float(lp["code"])
+		ct.a = -float(code)
 		t["crown_tex"] = ct
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(e["id"]) * 7919 + 13
@@ -563,6 +564,7 @@ static func _spruce(t: Dictionary) -> void:
 				b = b.scaled(Vector3(length, length * 0.75, length))
 				var tint := spray_tex
 				tint.b = lerpf(0.72, 1.08, shade) * rng.randf_range(0.92, 1.06) * (0.92 if ring == 1 else 1.0)
+				tint.a = minf(crown_tex.a, 0.0)   # spring shoots (season look)
 				local["sprays"].append([Transform3D(b, off * 0.5 + Vector3(0, ry, 0)), green, tint])
 	# Spire: a few small upturned sprays round the leader.
 	if spray_tex != UNTEXTURED:
@@ -572,6 +574,7 @@ static func _spruce(t: Dictionary) -> void:
 			var b := (Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, -1.0)).scaled(Vector3(length, length * 0.7, length))
 			var tint := spray_tex
 			tint.b = 1.05
+			tint.a = minf(crown_tex.a, 0.0)
 			local["sprays"].append([Transform3D(b, Vector3(0, h * 0.94, 0)), green, tint])
 
 
