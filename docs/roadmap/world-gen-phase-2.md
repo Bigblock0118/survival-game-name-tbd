@@ -118,7 +118,8 @@ The order (planned by Claude in the "Build world generation phase 2" thread, eac
      Tests in `tests/smoke_basins.gd` (`_waterfalls`) and `tests/smoke_options_sound.gd`.
      In-game preview `previews/worldgen/waterfall_ingame_v1.png` (shot script `previews/worldgen/_shot_falls.gd`, env PX PZ).
      The banks beside the sheet stand at the fall's top for 1.5 m past the lip, so the sheet pours from a notch in the ledge (asked for by Block, 2026-12-19: no gaps in waterfalls; see `docs/roadmap/water-edges.md`).
-     Not yet: no plunge pool dug below a fall, no spray or mist particles, falls only on basin rivers (none in the first map); questions 643 and 644 (after a playtest).
+     Not yet: no plunge pool dug below a fall, no spray or mist particles, falls only on basin rivers (none in the first map).
+     Decided by Kyle (2026-12-19): keep how common falls are (question 643), and later, with the water look work, dig a deeper plunge pool below each fall with spray and mist at its foot (question 644).
    - **Co-op sync of dam pools, first draft, on `claude/worldgen-outflows`:** the pools behind dams (player dams and beaver ponds) and their spills are part of the shared state clients mirror (`NetSync` key "dams", checked every second, sent when changed; `Dams.mirror` gives the old pools' columns back to the generator's water, rebuilds the host's pools and spills, and tells the water look).
      Tests in `tests/smoke_dams.gd`.
    - **Next:** deltas and waterfalls, or freezing by lake size, if wanted.
