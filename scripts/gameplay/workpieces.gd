@@ -38,6 +38,10 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 	for e in a.entities.of_type("workpiece"):
 		if (e["pos"] as Vector3).distance_to(pos) < MIN_GAP:
 			return a._fail(pid, "There's already a workpiece there.")
+	# From a bundle of sticks, the one best for carving is laid (Bundles).
+	var best := Bundles.best_for_crafting(st)
+	if best != "":
+		Bundles.pick(st, best)
 	var piece := Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
 	var wp := Crafting.make_workpiece(piece, pos, spot["surface"])
@@ -66,7 +70,7 @@ static func next_step_text(item: String, where: String, choices: Array) -> Strin
 	var r := GameData.recipe(choices[0])
 	var made: String = r["name"]
 	if r["kind"] == "pattern":
-		return head + " Press E on it to place the outline and work it into: %s." % made
+		return head + " Strike off the stock outside the gold outline on it (left click, from the rim in) to make: %s. R turns the outline, right click moves it." % made
 	if r["kind"] == "weave":
 		return head + " Press E on it to weave it into: %s (left click over, right click under)." % made
 	if r["kind"] == "coil":

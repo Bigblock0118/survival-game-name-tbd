@@ -63,6 +63,66 @@ static func distances(e: Dictionary) -> PackedInt32Array:
 	return d
 
 
+## Thickness at each cell centre from `distances`: a lens (stone) or a round
+## (wood) profile, 0 where there is no stock.
+static func cell_heights(dist: PackedInt32Array, stone: bool) -> PackedFloat32Array:
+	var maxd := 1
+	for v in dist:
+		maxd = maxi(maxd, v)
+	var top_t := STONE_T if stone else WOOD_T
+	var cell_t := PackedFloat32Array()
+	cell_t.resize(dist.size())
+	for i in dist.size():
+		if dist[i] <= 0:
+			continue
+		var f := float(dist[i]) / float(maxd)
+		var s := sqrt(f) if not stone else f * (2.0 - f)
+		cell_t[i] = top_t * (EDGE_T + (1.0 - EDGE_T) * s)
+	return cell_t
+
+
+## The outline to keep, drawn on the piece where it lies (knapping and
+## carving in the world; Block, 2026-12-19): pairs of points, a dash along
+## each cell edge between a cell inside the outline and one outside it (or
+## the stock's rim), just above the surface there. With `rim`, the edge of
+## the stock itself instead (the blank, for the pick list's preview while the
+## piece still lies as it was laid).
+static func outline_lines(e: Dictionary, rim := false) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var r := Crafting.recipe_of(e)
+	if r.is_empty() or r["kind"] != "pattern" or int(e.get("w", 0)) == 0:
+		return out
+	var w := int(e["w"])
+	var h := int(e["h"])
+	var cs := SPAN_M / float(maxi(w, h))
+	var p: Vector3 = e["pos"]
+	var stone := CraftLook.kind_of(e) == "stone"
+	var cell_t := cell_heights(distances(e), stone)
+	var lift := 0.004 + (STONE_T if stone else WOOD_T) * 0.06
+	for y in h:
+		for x in w:
+			if (Crafting.cell(e, x, y) if rim else Crafting.outline(e, x, y)) != "#":
+				continue
+			var t := cell_t[y * w + x] * (1.22 if stone else 1.0) + lift
+			var x0 := p.x + (x - w * 0.5) * cs
+			var z0 := p.z + (y - h * 0.5) * cs
+			# [neighbour offset, edge start, edge end] in cells from (x0, z0).
+			for side in [[Vector2i(0, -1), Vector2(0, 0), Vector2(1, 0)], [Vector2i(0, 1), Vector2(0, 1), Vector2(1, 1)],
+					[Vector2i(-1, 0), Vector2(0, 0), Vector2(0, 1)], [Vector2i(1, 0), Vector2(1, 0), Vector2(1, 1)]]:
+				var n: Vector2i = side[0]
+				var nk := Crafting.cell(e, x + n.x, y + n.y) if rim else Crafting.outline(e, x + n.x, y + n.y)
+				if nk == "#" and x + n.x >= 0 and y + n.y >= 0 and x + n.x < w and y + n.y < h:
+					continue
+				var a: Vector2 = side[1]
+				var b: Vector2 = side[2]
+				# A dash: the middle 70% of the edge, so corners read as a dashed line.
+				var da := a.lerp(b, 0.15)
+				var db := a.lerp(b, 0.85)
+				out.append(Vector3(x0 + da.x * cs, p.y + t, z0 + da.y * cs))
+				out.append(Vector3(x0 + db.x * cs, p.y + t, z0 + db.y * cs))
+	return out
+
+
 ## The piece's top surface as a height field over the grid's corners, its
 ## rim walls down to the ground, coloured per vertex (cortex or bark, worked
 ## faces, body). Stone is flat shaded so the facets show.
@@ -72,19 +132,8 @@ static func mesh(e: Dictionary) -> ArrayMesh:
 	var stone := CraftLook.kind_of(e) == "stone"
 	var cs := SPAN_M / float(maxi(w, h))
 	var dist := distances(e)
-	var maxd := 1
-	for v in dist:
-		maxd = maxi(maxd, v)
 	var top_t := STONE_T if stone else WOOD_T
-	# Thickness at each cell centre: a lens (stone) or a round (wood) profile.
-	var cell_t := PackedFloat32Array()
-	cell_t.resize(w * h)
-	for i in w * h:
-		if dist[i] <= 0:
-			continue
-		var f := float(dist[i]) / float(maxd)
-		var s := sqrt(f) if not stone else f * (2.0 - f)
-		cell_t[i] = top_t * (EDGE_T + (1.0 - EDGE_T) * s)
+	var cell_t := cell_heights(dist, stone)
 	# Corner heights: the mean of the present cells around each corner, with
 	# a little seeded wobble on stone (uneven flake scars).
 	var ch := PackedFloat32Array()
