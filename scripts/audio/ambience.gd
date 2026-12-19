@@ -22,6 +22,9 @@ extends Node
 ## loop plays, water drips steadily from a few spots in the roof (into a cave
 ## pool when one is near; quicker after rain) and a reverb on the Effects and
 ## Ambient buses makes the cave ring, more in a big chamber (`apply_echo`).
+## Animal sounds (asked for by Block, playtest 2026-12-19): calls, alarms and
+## footsteps come from its child `AnimalSounds`, muffled like the sky's
+## sounds; their captions join these.
 
 const DIR := "res://assets/sounds/ambient/"
 
@@ -47,6 +50,7 @@ var cave_sky := -1.0       # the eye's daylight share, set by main (Caves.eye_sk
 var _drips: Array[AudioStreamPlayer3D] = []
 var _spots := []           # dripping places: {"pos", "period", "t", "pool"}
 var _echo := {}            # the echo now applied (eased toward the levels' "echo")
+var animals: AnimalSounds  # the animals' calls, alarms and footsteps
 
 
 static func cfg(section: String) -> Dictionary:
@@ -109,6 +113,9 @@ func setup(a: GameAuthority, player_id: int) -> void:
 		c.max_distance = 60.0
 		add_child(c)
 		_calls.append(c)
+	animals = AnimalSounds.new()
+	add_child(animals)
+	animals.setup(a, player_id)
 
 
 func _process(delta: float) -> void:
@@ -123,6 +130,9 @@ func _process(delta: float) -> void:
 			_target[bed] = float(_levels.get(bed, 0.0))
 		_place_fires(_levels.get("fires", []))
 		_place_drips()
+		animals.pid = pid
+		animals.share = AnimalSounds.share_for(_ctx, _levels)
+		animals.season = str(_ctx.get("season", "spring"))
 	var fade := clampf(float(cfg("settings").get("fade_per_s", 0.6)) * delta, 0.0, 1.0)
 	for bed in _beds:
 		_gain[bed] = lerpf(float(_gain[bed]), float(_target[bed]), fade)
@@ -144,7 +154,9 @@ func _process(delta: float) -> void:
 		_heard[k] = float(_heard[k]) - delta
 		if float(_heard[k]) <= 0.0:
 			_heard.erase(k)
-	captions_text = ", ".join(Ambience.captions(_levels, _heard.keys()))
+	var caps := Ambience.captions(_levels, _heard.keys())
+	caps.append_array(animals.captions())
+	captions_text = ", ".join(caps)
 
 
 ## Looping beds, in the order they are made.
