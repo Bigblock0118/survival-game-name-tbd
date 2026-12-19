@@ -5,7 +5,7 @@ The start screen's first draft (branch `claude/project-thread-18r4ii`) is built 
 750. **New worlds and seeds.** Every new world is the same standard world (seed 20261215): the spawn search and the first-day tips ("a limestone hill to the east") are made for it.
      Options: (a) keep the standard world for now; (b) add a seed field on New game, blank meaning the standard world; (c) a random world each time.
      Recommended: (a) until the spawn search and tips are checked on other seeds, then (b).
-     **Answered by Block (2026-12-19): (c), a random world each time** (not built yet; the spawn search and the first-day tips need checking on other seeds first).
+     **Answered by Block (2026-12-19): (c), a random world each time** and the first-day tips drop their directions (such as "a limestone hill to the east") instead of reading them from the world (Block, 2026-12-19; not built yet).
 751. **The start screen's backdrop.** It is a plain dark screen with the leather menu.
      Options: (a) a slow camera pan over a real world behind the menu (costs a few seconds of world generation before the menu shows); (b) a painted title picture from Block's art; (c) keep it plain.
      Recommended: (b), since (a) slows every start.

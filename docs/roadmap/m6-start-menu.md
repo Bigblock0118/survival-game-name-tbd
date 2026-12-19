@@ -20,5 +20,6 @@ It isn't tied to a milestone; it serves the M6 playtest, like the options menu.
   - How it works: `docs/design/start-menu.md`.
 - **Decided, not built yet:**
   - **A random world each time (decided by Block, 2026-12-19, question 750):** every New game picks a random seed instead of the standard world (seed 20261215).
-    Next step: check the spawn search on many seeds, make the first-day tips that name the standard world's places (such as "a limestone hill to the east") read from the world around the spawn, store the seed in the world's info file, and keep tests on the fixed seed.
+    The first-day tips and hints lose their directions (such as "a limestone hill to the east"), since they only fit the standard world (decided by Block, 2026-12-19).
+    Next step: remove the directions from the tips and hints, check the spawn search on many seeds, store the seed in the world's info file, and keep tests on the fixed seed.
 - **Next:** Block's answers to questions 751 to 754 (seeds, a backdrop picture, saving on window close, more autosaves, hosting from the menu).
