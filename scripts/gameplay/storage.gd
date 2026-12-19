@@ -412,10 +412,7 @@ static func step(a: GameAuthority, e: Dictionary, hours: float, now_h: float) ->
 			changed = true
 	if not is_pit(e) and bool(cdef(e["item"]["item"]).get("dries_garments", false)):
 		# Wet fur and leather hung on a clothes rack dry like on a drying rack.
-		var fire := false
-		for f in a.entities.near(e["pos"], float(DryingRacks.cfg()["radius_m"]), "fire"):
-			if Fires.warmth_at(f, e["pos"]) > 0.0:
-				fire = true
+		var fire := Fires.warmth_near(a.entities, e["pos"]) > 0.0
 		if Clothing.dry_hung(stacks, hours, fire):
 			changed = true
 	var cool := float(pit_cfg().get("pit_cool_c", 0.0)) if is_pit(e) else 0.0

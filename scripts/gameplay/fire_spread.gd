@@ -41,6 +41,21 @@ static func block_def(s: int) -> Dictionary:
 	return (cfg()["blocks"] as Dictionary).get(BlockRegistry.type_name(s), {})
 
 
+## Which block states can burn (block_def not empty), as a table by state:
+## candidates reads it for every block near every burning spot, each game
+## minute (code review, 2026-12-18: block_def by name cost ~2 us a block).
+static func flammable_states() -> PackedByteArray:
+	var n := VoxelDefs.state_count()
+	var tbl: PackedByteArray = Engine.get_meta("fire_flammable_states", PackedByteArray())
+	if tbl.size() != n:
+		tbl = PackedByteArray()
+		tbl.resize(n)
+		for st in n:
+			tbl[st] = 0 if block_def(st).is_empty() else 1
+		Engine.set_meta("fire_flammable_states", tbl)
+	return tbl
+
+
 ## Does a dropped item (stack) burn: its main material is wood or fibre?
 ## Returns its catch (0 = it never burns).
 static func item_catch(st: Dictionary) -> float:
@@ -183,6 +198,7 @@ static func candidates(a: GameAuthority, pos: Vector3, far: float, from_tree := 
 	var gc: Dictionary = c["grass"]
 	var dy_lo := -1
 	var dy_hi := 6 if from_tree else 2
+	var burns := flammable_states()
 	for dz in range(-r, r + 1):
 		for dx in range(-r, r + 1):
 			var x := bx + dx
@@ -205,9 +221,10 @@ static func candidates(a: GameAuthority, pos: Vector3, far: float, from_tree := 
 				var y := by + dy
 				if not world.in_bounds_block(x, y, z):
 					continue
-				var bd := block_def(world.get_block(x, y, z))
-				if bd.is_empty():
+				var st := world.get_block(x, y, z)
+				if st < 0 or st >= burns.size() or burns[st] == 0:
 					continue
+				var bd := block_def(st)
 				out.append({"key": "b:%d,%d,%d" % [x, y, z], "kind": "block", "at": Vector3i(x, y, z),
 					"pos": Vector3(x + 0.5, y + 0.1, z + 0.5), "catch": float(bd["catch"])})
 	for e in a.entities.within_xz(pos, far, ["woodpile", "item", "tree"]):
@@ -369,14 +386,20 @@ static func ash_fert(a: GameAuthority, x: int, z: int) -> Array:
 ## prey and predators alike. Returns true when this animal is fleeing it
 ## (Animals.step then does nothing else this frame).
 static func animal_flees(a: GameAuthority, e: Dictionary, s: Dictionary, dt: float) -> bool:
+	var wild := wild_fires(a)
+	if wild.is_empty():
+		return false   # nothing burning wild anywhere: most frames, for every animal
 	var pos: Vector3 = e["pos"]
 	var r := float(cfg()["animal_flee_m"])
 	var best := r + 1.0
 	var at := Vector3.ZERO
-	for f in a.entities.within_xz(pos, r, ["fire"]):
-		if not is_wild(f) or not SOURCES.has(str(f["stage"])):
+	for f in wild:
+		if not SOURCES.has(str(f["stage"])):
 			continue
-		var d := (f["pos"] as Vector3).distance_to(pos)
+		var fp: Vector3 = f["pos"]
+		if Vector2(fp.x - pos.x, fp.z - pos.z).length() > r:
+			continue
+		var d := fp.distance_to(pos)
 		if d < best:
 			best = d
 			at = f["pos"]
@@ -389,6 +412,25 @@ static func animal_flees(a: GameAuthority, e: Dictionary, s: Dictionary, dt: flo
 		e["scared_h"] = maxf(float(e.get("scared_h", 0.0)), a.clock.hours + Animals.scare_hours(e))
 	Animals._flee(a, e, s, dt)
 	return true
+
+
+## Every wild fire entity (any stage), kept until an entity is added or
+## removed: animals ask every frame whether one is near (code review,
+## 2026-12-18; a ground search cost ~25 us per animal per frame).
+static func wild_fires(a: GameAuthority) -> Array:
+	var em := a.entities
+	var c = a.get_meta("wild_fires", null)
+	if c != null and int(c[0]) == em.adds_removes and c[2] == em:
+		return c[1]
+	var out := []
+	var ids := em.ids_of_type("fire")
+	ids.sort()   # id order, like the ground search it replaces
+	for id in ids:
+		var f: Dictionary = em.entities[id]
+		if is_wild(f):
+			out.append(f)
+	a.set_meta("wild_fires", [em.adds_removes, out, em])
+	return out
 
 
 ## Burn away the flammable block at b: roof coverings go back to their bare

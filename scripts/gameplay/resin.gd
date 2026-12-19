@@ -55,7 +55,4 @@ static func scrape(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: 
 
 ## A stage that needs a fire: is a burning or glowing one beside the workpiece?
 static func fire_near(a: GameAuthority, pos: Vector3) -> bool:
-	for f in a.entities.near(pos, float(GameData.fire_cfg()["work_fire_m"]), "fire"):
-		if str(f["stage"]) in ["kindling", "fuel", "embers"]:
-			return true
-	return false
+	return not Fires.fire_near(a.entities, pos, float(GameData.fire_cfg()["work_fire_m"]), Fires.WORKING).is_empty()

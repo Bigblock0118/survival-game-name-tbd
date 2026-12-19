@@ -226,10 +226,7 @@ static func dry_item(a: GameAuthority, e: Dictionary, hours: float) -> bool:
 		return true
 	if dryness(e) >= 1.0:
 		return soak != was
-	var by_fire := false
-	for f in a.entities.near(e["pos"], float(cfg()["fire_dry_m"]), "fire"):
-		if f["stage"] in ["kindling", "fuel"]:
-			by_fire = true
+	var by_fire := not Fires.fire_near(a.entities, e["pos"], float(cfg()["fire_dry_m"]), Fires.FLAMING).is_empty()
 	return dry_stack(e, hours, by_fire)
 
 

@@ -67,7 +67,9 @@ when this file and they disagree, they win. Keep this file in step with them
   threads (while playing: `prefill_start`, then `prefill_poll` later,
   so the frame never waits on workers). Non-player ground changes go through `Trails.lay_generated`.
 - Never loop over every entity near the player: use an index
-  (`item_ids_in_square`, `typed`, `within_xz`).
+  (`item_ids_in_square`, `typed`, `within_xz`). Ask "is a fire near"
+  through `Fires.fire_near` / `warmth_near` / `light_within`
+  (docs/design/near-checks.md).
 
 ## GDScript pitfalls that have broken the build
 

@@ -174,10 +174,7 @@ static func dry_food(a: GameAuthority, e: Dictionary, hours: float, now_h: float
 	# Wet fur and leather garments (M4.1 leftovers) dry fastest here.
 	var garments_dried := false
 	if hours > 0.0:
-		var near_fire := false
-		for f in a.entities.near(e["pos"], float(cfg()["radius_m"]), "fire"):
-			if Fires.warmth_at(f, e["pos"]) > 0.0:
-				near_fire = true
+		var near_fire := Fires.warmth_near(a.entities, e["pos"]) > 0.0
 		garments_dried = Clothing.rack_dry(e, hours, near_fire)
 	var food := []
 	for st in e["stacks"]:
@@ -187,9 +184,7 @@ static func dry_food(a: GameAuthority, e: Dictionary, hours: float, now_h: float
 		return garments_dried
 	var c := cfg()
 	var pos: Vector3 = e["pos"]
-	var warm := 0.0
-	for f in a.entities.near(pos, float(c["radius_m"]), "fire"):
-		warm = maxf(warm, Fires.warmth_at(f, pos))
+	var warm := Fires.warmth_near(a.entities, pos)
 	var fire := warm > 0.0
 	# A working smokehouse smokes from its firebox, faster (Smokehouses).
 	var house := Smokehouses.smoke_at(a, pos, bool(e.get("hung", false)))

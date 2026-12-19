@@ -151,4 +151,35 @@ static func alarm_distance(a: GameAuthority, e: Dictionary, pid: int, base: floa
 	var pp: Vector3 = a.players[pid]["pos"]
 	if (e["pos"] as Vector3).distance_to(pp) > reach:
 		return d   # far beyond any alarm: skip the line-of-sight work
-	return d * cover_mult(a, e["pos"], Animals.size_of(e).y * 0.85, pp)
+	return d * cover_kept(a, e, pid, pp)
+
+
+## cover_mult for this animal and player, kept between frames (code review,
+## 2026-12-18): walking the line of sight costs about 0.3 ms at 40 m, and
+## every animal near a player asked for it every frame (about 15 ms a frame
+## with a full herd around). It is worked out again once the animal or the
+## player has moved COVER_MOVE_M, a block has changed, or COVER_KEEP_S
+## seconds of game time have passed (trees felled, grass cut). Kept in the
+## authority's meta, never saved.
+const COVER_META := "animal_cover"
+const COVER_MOVE_M := 0.5
+const COVER_KEEP_S := 1.0
+
+
+static func cover_kept(a: GameAuthority, e: Dictionary, pid: int, pp: Vector3) -> float:
+	var m: Dictionary = a.get_meta(COVER_META, {})
+	var key := Vector2i(int(e.get("id", -1)), pid)
+	var pos: Vector3 = e["pos"]
+	var ec := a.world.edit_count if a.world != null else 0
+	var now := a.clock.hours if a.clock != null else 0.0
+	var keep_h := COVER_KEEP_S * 24.0 / GameClock.REAL_SECONDS_PER_DAY
+	var c = m.get(key)
+	if c != null and (c[0] as Vector3).distance_to(pos) < COVER_MOVE_M and (c[1] as Vector3).distance_to(pp) < COVER_MOVE_M \
+			and int(c[2]) == ec and now >= float(c[3]) and now - float(c[3]) < keep_h:
+		return float(c[4])
+	var mult := cover_mult(a, pos, Animals.size_of(e).y * 0.85, pp)
+	if m.size() > 4096:
+		m.clear()   # animals come and go: start afresh now and then
+	m[key] = [pos, pp, ec, now, mult]
+	a.set_meta(COVER_META, m)
+	return mult
