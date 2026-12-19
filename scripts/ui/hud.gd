@@ -590,6 +590,12 @@ func _build_pause() -> void:
 # --- per frame ---------------------------------------------------------------
 
 func _process(delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	_process_step(delta)
+	FrameTimes.add("HUD (hud.gd)", t0)   # F10 report: where frame time goes
+
+
+func _process_step(delta: float) -> void:
 	var i := 0
 	while i < _messages.size():
 		_messages[i][1] -= delta

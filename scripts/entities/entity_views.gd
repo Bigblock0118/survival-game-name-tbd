@@ -332,6 +332,12 @@ func _set_part(mmis: Dictionary, key: String, buf: PackedFloat32Array) -> void:
 
 
 func _process(delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	_process_step(delta)
+	FrameTimes.add("trees and things (EntityViews)", t0)   # F10 report: where frame time goes
+
+
+func _process_step(delta: float) -> void:
 	if not _falls.is_empty():
 		_step_falls(delta)
 	# Animals move every frame: ease their nodes toward the authority's state.

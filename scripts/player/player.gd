@@ -356,6 +356,12 @@ func select_slot(i: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	_physics_process_step(delta)
+	FrameTimes.add("player physics step", t0)   # F10 report: where frame time goes
+
+
+func _physics_process_step(delta: float) -> void:
 	if not input_enabled:
 		return
 	var input := Vector2.ZERO
@@ -438,6 +444,12 @@ func _is_loose_target() -> bool:
 
 
 func _process(delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	_process_step(delta)
+	FrameTimes.add("player", t0)   # F10 report: where frame time goes
+
+
+func _process_step(delta: float) -> void:
 	var inv := authority.inventory(player_id)
 	var held = Inventory.held(inv)
 	feedback.set_tool(str(held["item"]) if held != null and (Maps.is_map(str(held["item"])) or Lights.is_light(str(held["item"]))) else tool_id(), FpHands.look_of(inv))

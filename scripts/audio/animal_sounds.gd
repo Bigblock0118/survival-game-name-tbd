@@ -86,6 +86,12 @@ func setup(a: GameAuthority, player_id: int) -> void:
 
 
 func _process(delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	_process_step(delta)
+	FrameTimes.add("animal sounds", t0)   # F10 report: where frame time goes
+
+
+func _process_step(delta: float) -> void:
 	if authority == null or not authority.players.has(pid) or authority.entities == null:
 		return
 	_time += delta

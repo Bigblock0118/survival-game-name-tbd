@@ -49,6 +49,12 @@ func setup(w: VoxelWorld, a: GameAuthority, follow: Node3D) -> void:
 
 
 func _process(delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	_process_step(delta)
+	FrameTimes.add("tall grass (TallGrassView)", t0)   # F10 report: where frame time goes
+
+
+func _process_step(delta: float) -> void:
 	if world == null or target == null:
 		return
 	var p := target.global_position if target.is_inside_tree() else target.position
