@@ -50,6 +50,8 @@ static func save_game(path: String, world: VoxelWorld, entities: EntityManager,
 ## to a joining player (NetSession), and save_game writes it to disk.
 static func snapshot(world: VoxelWorld, entities: EntityManager, authority: GameAuthority,
 		clock: GameClock) -> Dictionary:
+	if authority != null:
+		FireSpread.finish(authority)   # a minute's spread still rolling over frames is saved done
 	var chunks := {}
 	for c in world.chunks.values():
 		if c.modified:

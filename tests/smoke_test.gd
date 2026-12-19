@@ -389,6 +389,7 @@ func _steps() -> Array:
 		["smoke_motion_pack", func() -> void: load("res://tests/smoke_motion_pack.gd").run(self)],
 		["smoke_review_fixes", func() -> void: load("res://tests/smoke_review_fixes.gd").run(self)],
 		["smoke_review_two", func() -> void: load("res://tests/smoke_review_two.gd").run(self, _find_flat_site(420, 300))],
+		["smoke_review_answers", func() -> void: load("res://tests/smoke_review_answers.gd").run(self, _find_flat_site(360, 160))],
 		["smoke_player_look", func() -> void: load("res://tests/smoke_player_look.gd").run(self)],
 		["smoke_hitches", func() -> void: load("res://tests/smoke_hitches.gd").run(self, _find_flat_site(420, 300))],
 	]
@@ -868,6 +869,7 @@ func _setup_authority() -> void:
 	authority.setup(world, entities, clock)
 	authority.wildlife = false   # animals spawn only where a test asks (M4.1)
 	authority.fire_spread = false   # fires spread only where a test asks (tests/smoke_fire_spread.gd)
+	FireSpread.set_budget_us(authority, 0)   # a minute's spread rolls at once here; smoke_review_answers checks the frame budget
 	Climate.set_fixed(true)   # seasons and weather only where a test asks (tests/smoke_weather.gd)
 	authority.now_ms = func() -> int: return fake_ms[0]
 	authority.add_player(1, Vector3.ZERO)

@@ -266,8 +266,25 @@ func raycast(origin: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
 ## vertical) of `pos`, in id order. Any radius: it looks as many buckets out
 ## as the radius needs (before 2026-12-18 it looked only one bucket out, so a
 ## radius past BUCKET silently missed things; docs/design/near-checks.md).
+## When few entities of the type exist at all (NEAR_FEW_TYPED), it checks
+## those instead of every entity in the buckets: a woodpile search beside each
+## of 300 grass-fire spots read every fire in the buckets (~17 us a call).
+const NEAR_FEW_TYPED := 32
+
+
 func near(pos: Vector3, radius: float, t: String) -> Array:
 	var seen := {}
+	var of_t: Dictionary = _typed.get(t, {})
+	if of_t.size() <= NEAR_FEW_TYPED:
+		for id in of_t:
+			if (entities[id]["pos"] as Vector3).distance_to(pos) <= radius:
+				seen[id] = true
+		var few := seen.keys()
+		few.sort()
+		var fout := []
+		for id in few:
+			fout.append(entities[id])
+		return fout
 	var r := maxi(1, ceili(radius / BUCKET))
 	var k := Vector2i(floori(pos.x / BUCKET), floori(pos.z / BUCKET))
 	for dz in range(-r, r + 1):
