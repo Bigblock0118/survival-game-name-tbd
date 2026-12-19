@@ -229,6 +229,7 @@ func _steps() -> Array:
 		["test_offhand_and_maps", func() -> void: _test_offhand_and_maps(_find_flat_site(340, 300))],
 		["test_wild_foods", func() -> void: _test_wild_foods()],
 		["smoke_hints", func() -> void: load("res://tests/smoke_hints.gd").run(self)],
+		["smoke_first_day", func() -> void: load("res://tests/smoke_first_day.gd").run(self, _find_flat_site(270, 110))],
 		["smoke_discovery", func() -> void: load("res://tests/smoke_discovery.gd").run(self)],
 		["smoke_camps", func() -> void: load("res://tests/smoke_camps.gd").run(self)],
 		["smoke_journal", func() -> void: load("res://tests/smoke_journal.gd").run(self)],
@@ -5415,7 +5416,7 @@ func _test_m3_survival() -> void:
 	# Drain rates.
 	var day := _sim(32.0, 24.0, 0.0, 0.0, 15.0)
 	check(float(day[0]["water"]) < 60.0 and float(day[0]["water"]) > 30.0, "a day without drinking: thirsty (%d%%)" % roundi(float(day[0]["water"])))
-	check(float(day[0]["kcal"]) < 1500.0 and float(day[0]["kcal"]) > 800.0, "a day without eating leaves you hungry, not starving (%d kcal left; burn lowered after the M6 playtest)" % roundi(float(day[0]["kcal"])))
+	check(float(day[0]["kcal"]) < 2600.0 and float(day[0]["kcal"]) > 1500.0, "a day without eating, from the full start, leaves you short of Hungry, nowhere near starving (%d kcal left; burn lowered after the M6 playtest and again by Block, 2026-12-19, full start)" % roundi(float(day[0]["kcal"])))
 	check(float(day[0]["awake"]) > 24.0 and Survival.rest_name(day[0]) == "Very tired", "a day awake: very tired")
 
 	# The authority steps in fixed game minutes: chunked == one jump.
@@ -5449,7 +5450,7 @@ func _test_m3_survival() -> void:
 	kcal0 = authority.vitals(1)["kcal"]
 	clock.hours += 0.5
 	authority.survive_now()
-	check(worked > kcal0 - float(authority.vitals(1)["kcal"]) + 20.0, "working burns more food than resting")
+	check(worked > kcal0 - float(authority.vitals(1)["kcal"]) + 10.0, "working burns more food than resting (%.0f vs %.0f kcal in half an hour)" % [worked, kcal0 - float(authority.vitals(1)["kcal"])])
 
 	# Effects: speed, sprint, crafting.
 	authority.debug_refill(1)
@@ -5479,7 +5480,7 @@ func _test_m3_survival() -> void:
 	authority.debug_give_stack(1, Quality.make_stack("cattail_root", 10))
 	_select("cattail_root")
 	var r := authority.request_eat(1, "")
-	check(r.get("ok", false) and _approx(float(authority.vitals(1)["kcal"]), 560.0) and _have("cattail_root") == 9, "eating a cattail root: +60 kcal, one fewer")
+	check(r.get("ok", false) and _approx(float(authority.vitals(1)["kcal"]), 600.0) and _have("cattail_root") == 9, "eating a cattail root: +100 kcal, one fewer")
 	r = authority.request_place(1, "", {})
 	check(r.get("ok", false) and _have("cattail_root") == 8, "right-click with food selected eats it")
 	var ate := 2
@@ -5572,7 +5573,7 @@ func _test_m3_survival() -> void:
 	clock.hours = floorf(clock.hours / 24.0) * 24.0 + 24.0 + 2.0
 	authority.survived_until = clock.hours - 0.5
 	authority.survive_now()
-	check(died.size() == 1 and died[0][1] == "hypothermia", "core below 28 °C: death by hypothermia")
+	check(died.size() == 1 and died[0][1] == "hypothermia", "core below 28 °C: death by hypothermia (%s)" % [died])
 	check(Inventory.stacks(authority.inventory(1)).is_empty() and authority.inventory(1)["back"][0] == null, "you respawn with nothing")
 	var left := {}
 	for id in entities.items_near(death_at, 2.0):

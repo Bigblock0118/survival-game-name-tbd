@@ -289,7 +289,8 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	events.append_array(UnsafeWater.step(v, dt))
 	events.append_array(Remedies.step(v, dt))   # yarrow, moss, salve, willow bark
 	# Health recovers slowly while fed, watered, warm and rested.
-	if not UnsafeWater.is_ill(v) and food_stage(v).is_empty() and water_stage(v).is_empty() and float(v["core"]) >= float(b["shiver_below"]) \
+	# Mild hunger (a food stage with "heals") doesn't stop healing (Block, 2026-12-19).
+	if not UnsafeWater.is_ill(v) and (food_stage(v).is_empty() or bool(food_stage(v).get("heals", false))) and water_stage(v).is_empty() and float(v["core"]) >= float(b["shiver_below"]) \
 			and (asleep or rest_stage(v).is_empty()):
 		v["health"] = minf(100.0, health(v) + float(cfg("health")["recover_per_hour"]) * dt)
 
