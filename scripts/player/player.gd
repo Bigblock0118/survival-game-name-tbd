@@ -500,6 +500,12 @@ func _process_step(delta: float) -> void:
 			feedback.play_motion(ActionMotions.pick(str(held["item"]), "spin"), turn)
 			acted.emit("request_spin", rs, {})
 		return
+	if input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \
+			and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not Input.is_key_pressed(KEY_E) \
+			and not target.has("cell") and held != null and _wants_thrust(str(held["item"])) \
+			and not authority.vitals(player_id).get("asleep", false):
+		_thrust(held)
+		return
 	if active and Input.is_key_pressed(KEY_E) and target.get("kind", "") == "water":
 		# Hold E at water: drink sip by sip.
 		var rd := authority.request_drink(player_id, target["micro"])
@@ -541,6 +547,36 @@ func _process_step(delta: float) -> void:
 		feedback.on_swing(res, t, _cooldown)
 		swing_result.emit(res, t)
 		_last_hl_key = ""   # redraw highlight with new damage
+
+
+## Left click with a spear, leister or harpoon thrusts (Thrust) when an
+## animal is on the thrust line, or nothing else is aimed at (the air, water);
+## at a block or another thing in reach it swings as before.
+func _wants_thrust(item: String) -> bool:
+	if not Thrust.can_thrust(item):
+		return false
+	var kind := str(target.get("kind", ""))
+	if kind == "" or kind == "water":
+		return true
+	if kind == "entity" and entities.get_entity(int(target["id"])).get("type", "") == "animal":
+		return true
+	var f := Thrust.find(world, entities, eye_position(), look_dir(), item)
+	return not f.is_empty() and float(f["distance"]) <= float(target.get("distance", INF)) + 0.5
+
+
+func _thrust(held: Dictionary) -> void:
+	var item := str(held["item"])
+	var rt := authority.request_thrust(player_id, look_dir())
+	_cooldown = Hunting.swing_seconds(item, float(held.get("q", -1.0)))
+	if rt.get("reason", "") == "rate":
+		_cooldown = 0.05
+	elif not rt.get("ok", false) and not rt.get("pending", false):
+		_cooldown = 0.5
+	var at: Vector3 = rt.get("position", eye_position() + look_dir() * Thrust.reach_m(item))
+	var tt := {"position": at, "normal": Vector3i(roundi(-look_dir().x), 0, roundi(-look_dir().z))}
+	feedback.on_swing(rt, tt, _cooldown)
+	acted.emit("request_thrust", rt, tt)
+	_last_hl_key = ""   # redraw the highlight
 
 
 func _update_target() -> void:

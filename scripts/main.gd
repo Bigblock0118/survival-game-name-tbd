@@ -360,7 +360,7 @@ func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 ## they hit.
 func _on_net_acted(pid: int, method: String, res: Dictionary, target: Dictionary) -> void:
 	remote_players.act(pid, method, res)
-	if method in ["request_swing", "request_scoop"] and target.has("position"):
+	if method in ["request_swing", "request_scoop", "request_thrust"] and target.has("position"):
 		player.feedback.effects(res, target)
 	elif method == "request_place" and res.get("ok", false) and res.has("position"):
 		player.feedback.play("place", res["position"], -4.0)
@@ -1181,7 +1181,9 @@ func _target_info() -> Array:
 				elif Husbandry.is_young(e):
 					title = "Young " + title.to_lower()
 					acts.append(["E", "Grab it (its mother may turn on you)", true])
-				if Hunting.can_strike(tool):
+				if Thrust.can_thrust(tool):
+					acts.append(["LMB", "Thrust the %s" % ItemDefs.item_name(tool).to_lower(), true])
+				elif Hunting.can_strike(tool):
 					acts.append(["LMB", "Strike it", true])
 				else:
 					acts.append(["LMB", "Strike it (weak: a club, throwing stick or spear hits harder)", true])
