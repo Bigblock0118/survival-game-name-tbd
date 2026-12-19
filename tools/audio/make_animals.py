@@ -1,7 +1,12 @@
-"""Generate the animals' sounds (assets/sounds/animals/*.wav).
+"""Generate the animals' sounds that have no free recording yet.
 
 Calls, alarm sounds and footsteps for the animals on the map (asked for by
-Block, playtest 2026-12-19). Like tools/audio/make_ambient.py, every sound is
+Block, playtest 2026-12-19). The first draft made all of them here; Block
+then chose free CC0 recordings (question 790), so most files in
+assets/sounds/animals/ are now cut from recordings (tools/audio/
+cut_recording.py; sources in assets/sounds/animals/SOURCES.md). By default
+this script only remakes the ones still generated (GENERATED below): naming
+another sound overwrites its recording. Like tools/audio/make_ambient.py, every sound is
 synthesised here: no recordings and no third-party samples, so the output
 belongs to the project (see assets/sounds/animals/SOURCES.md). Run from the
 repository root:
@@ -754,8 +759,12 @@ SOUNDS = {
 }
 
 
+# No free CC0 recording found yet (2026-12-19): these stay generated.
+GENERATED = ["fox_yelp", "goat_snort", "hare_scream", "beaver_slap", "run_hop"]
+
+
 if __name__ == "__main__":
-    names = sys.argv[1:] or list(SOUNDS)
+    names = sys.argv[1:] or GENERATED
     for nm in names:
         fn, peak = SOUNDS[nm]
         write(nm, fn(), peak)

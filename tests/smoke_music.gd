@@ -33,6 +33,12 @@ static func _rules(t) -> void:
 	var errs: Array[String] = []
 	MusicPlayer.validate({"music": {"gap_min": [10.0, 5.0], "tracks": [{"file": "missing.ogg", "times": ["noon"]}]}}, errs)
 	t.check(errs.size() == 3, "bad music data (gaps, a missing file, an unknown time) is caught at startup (%d)" % errs.size())
+	var all_tracks: Array = c.get("tracks", [])
+	var covered := true
+	for ph in ["dawn", "day", "dusk", "night"]:
+		for se in ["spring", "summer", "autumn", "winter"]:
+			covered = covered and MusicPlayer.pick(all_tracks, ph, se, [], 0.5) != ""
+	t.check(all_tracks.size() >= 8 and covered, "%d pieces, and one fits every part of the day in every season" % all_tracks.size())
 	var good: Array[String] = []
 	MusicPlayer.validate(GameData.sound(), good)
 	t.check(good.is_empty(), "sound.json's music section passes its checks (%s)" % [good])
