@@ -1,5 +1,5 @@
 extends SceneTree
-## Bakes the far look of the pack trees (birch and oak, voxel since question 702): each model is
+## Bakes the far look of Block's pack trees (birch and oak, v04): each model is
 ## drawn from FRAMES directions round its trunk, orthographic and flat-lit,
 ## into an albedo atlas and a normal atlas (model-space normals, 0..1) under
 ## assets/models/trees/impostors/ (its alpha: how far out in the crown, for
@@ -18,9 +18,8 @@ const COLS := 4
 const FRAME_MAX := 512    # longest side of one frame in pixels
 const OUT := "res://assets/models/trees/impostors/"
 const SPECIES := {
-	# The voxel birch and oak (question 702) that replaced the v04 pack models.
-	"birch": "voxel:tree.birch",
-	"oak": "voxel:tree.oak",
+	"birch": "res://assets/models/trees/silver_birch_attached_v04_lod1.glb",
+	"oak": "res://assets/models/trees/pedunculate_oak_attached_v04_lod1.glb",
 }
 
 const NORMAL_SHADER := """
