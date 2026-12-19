@@ -11,5 +11,6 @@ Asked while rebuilding item sheets 01-06 and the foraged-food and farming packs 
 - **701. The farming pack's wild barley and einkorn plants (20 growth-stage models)?** Answered.
   They are still smooth: (a) hand-build them in the same voxel style (Claude's recommendation, with previews first); (b) wait for Block's own sheet.
   **Answered by Block (2026-12-19): (a), hand-build them in the same voxel style, with previews first** (not done yet).
-- **702. The fireplace, sled, tall grass and tree packs?** Open.
+- **702. The fireplace, sled, tall grass and tree packs?** Answered.
   The campfire stages (4), travois and sledge (2), tall grass clumps (4) and pack birch and oak (4) are still smooth; which group comes next, and should trees and tall grass (which other threads own) stay as they are for now?
+  **Answered by Block (2026-12-19): all four groups are rebuilt in voxel style (campfire stages, travois and sledge, tall grass clumps, pack birch and oak), with previews first and in step with the threads that own trees and tall grass** (not done yet).
