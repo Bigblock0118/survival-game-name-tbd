@@ -18,4 +18,7 @@ It isn't tied to a milestone; it serves the M6 playtest, like the options menu.
   - The Esc menu gained Main menu and Quit game (both save first), and Quicksave/Quickload became Save and Load last save.
   - Leaving a co-op game, or losing the host, goes back to the start screen.
   - How it works: `docs/design/start-menu.md`.
-- **Next:** Block's answers to questions 750 to 754 (seeds, a backdrop picture, saving on window close, more autosaves, hosting from the menu).
+- **Decided, not built yet:**
+  - **A random world each time (decided by Block, 2026-12-19, question 750):** every New game picks a random seed instead of the standard world (seed 20261215).
+    Next step: check the spawn search on many seeds, make the first-day tips that name the standard world's places (such as "a limestone hill to the east") read from the world around the spawn, store the seed in the world's info file, and keep tests on the fixed seed.
+- **Next:** Block's answers to questions 751 to 754 (seeds, a backdrop picture, saving on window close, more autosaves, hosting from the menu).
