@@ -22,9 +22,12 @@ It isn't tied to a milestone; it serves the M6 playtest, like the options menu.
   - **A random world each time (decided by Block, 2026-12-19, question 750):** every New game picks a random seed instead of the standard world (seed 20261215).
     The first-day tips and hints lose their directions (such as "a limestone hill to the east") (decided by Block, 2026-12-19).
     Built: random seeds (stored in the world's info file), directions removed from the first-day tip, the chert hint, the chert guide line and the New game page; spawns checked on 6 random seeds; tests keep the fixed seed.
-  - **A painted title picture (decided by Block, 2026-12-19, question 751):** a still title picture from Block's art behind the leather menu.
-    Wired: `assets/ui/title.png` is drawn covering the window when it exists. Next step: Block sends the picture; it goes in its own small PR.
+  - **A title picture (decided by Block, 2026-12-19, question 751):** Block's campfire picture behind the leather menu.
+    Built: Block sent it as a short video of a campfire in the forest at dusk; it loops behind the menu with the camera gently panning (asked for by Block), kept dark like his mockup (asked for by Block).
+    The title is a stone and glowing-ember logo after Block's mockup, with the line "From the Stone Age onward." under it (Block's wording; "You start with nothing" dropped).
+    The menu's shading is a smooth gradient instead of stepped rectangles.
+    The video plays without its sound (the looped sound track made Godot hang opening the file); a fire sound for the menu is not built.
   - **Save when the window closes (decided by Block, 2026-12-19, question 752):** built; the title bar's X saves the world first, like Esc → Quit game.
   - **Rolling autosaves (decided by Block, 2026-12-19, question 753):** built; each world keeps its last 3 autosaves, listed under Load game's Older saves.
   - **Host from the menu (decided by Block, 2026-12-19, question 754):** built; New game and Load game have a "Host for co-op" switch (name and port); hosting from Esc → Co-op stays too.
-- **Next:** Block's title picture (751).
+- **Next:** nothing planned; Block may send a sharper picture or video (the first is 736 by 384) or his own logo art, which replace the files in `assets/ui/` by name.
