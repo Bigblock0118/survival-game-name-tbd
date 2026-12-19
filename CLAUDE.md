@@ -210,6 +210,7 @@ Systems, one file each:
 - [Shelters, rooms, cellars and smokehouses](docs/design/shelters-cellars-smokehouses.md): room evaluation, shelter classes, insulation, cellars, smokehouses, indoor smoke.
 - [Spinning and weaving cloth](docs/design/spinning-and-weaving.md): drop spindle, thread, the warp-weighted loom, cloth clothing and bags.
 - [Spoilage, health and food storage](docs/design/spoilage-and-health.md): food spoiling, health, bowls, storage pits and boxes.
+- [Start screen, main menu and worlds](docs/design/start-menu.md): the start screen, world save folders (`SaveSlots`), Continue/New/Load, the Esc menu's Main menu and Quit game.
 - [Storage, racks and raiders](docs/design/storage.md): slot-grid containers, placed storage, racks, raiders.
 - [Survival meters](docs/design/survival.md): meters, warmth sources, wetness, death and respawn, energy burn.
 - [Tall grass](docs/design/tall-grass.md): swaths and clumps, pulling and cutting, regrowth.

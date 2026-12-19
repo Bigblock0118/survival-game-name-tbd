@@ -1,0 +1,19 @@
+# Open questions 750 to 754: start screen and main menu (asked for by Block, 2026-12-19)
+
+The start screen's first draft (branch `claude/project-thread-18r4ii`) is built to the most likely reading of Block's ask; these choices are still open.
+
+750. **New worlds and seeds.** Every new world is the same standard world (seed 20261215): the spawn search and the first-day tips ("a limestone hill to the east") are made for it.
+     Options: (a) keep the standard world for now; (b) add a seed field on New game, blank meaning the standard world; (c) a random world each time.
+     Recommended: (a) until the spawn search and tips are checked on other seeds, then (b).
+751. **The start screen's backdrop.** It is a plain dark screen with the leather menu.
+     Options: (a) a slow camera pan over a real world behind the menu (costs a few seconds of world generation before the menu shows); (b) a painted title picture from Block's art; (c) keep it plain.
+     Recommended: (b), since (a) slows every start.
+752. **Closing the window.** The title bar's X quits without saving, as before; Esc → Quit game saves first.
+     Options: (a) save on the X too; (b) leave it as it is.
+     Recommended: (a).
+753. **More saves per world.** Each world keeps one save and one autosave.
+     Options: (a) keep that; (b) keep the last few autosaves (for example 3) so a bad moment can be undone further back; (c) named manual saves per world.
+     Recommended: (b) later, if playtests ask for it.
+754. **Hosting from the start screen.** Hosting is started in game (Esc → Co-op... → Host), or with `-- --host`.
+     Options: (a) leave it in game; (b) add a "Host for co-op" switch on New game and Load game.
+     Recommended: (b) if co-op playtests start from the menu often.

@@ -1,0 +1,197 @@
+extends RefCounted
+## Smoke checks for the start screen and main menu (asked for by Block,
+## 2026-12-19): worlds in their own save folders (SaveSlots), the start
+## screen's pages (StartMenu) and the Esc menu's Main menu and Quit game.
+## Kept in its own file so parallel branches don't collide in smoke_test.gd;
+## run from there with `t` = the smoke test. Works in its own saves folder
+## (SaveSlots.ROOT_META), so the player's worlds are never touched.
+
+const TEST_ROOT := "user://smoke_start_menu_saves"
+
+
+static func run(t) -> void:
+	print("-- start screen and main menu")
+	var had_net := Engine.has_meta("net_launch")
+	var net_launch = Engine.get_meta("net_launch") if had_net else null
+	_wipe(TEST_ROOT)
+	Engine.set_meta(SaveSlots.ROOT_META, TEST_ROOT)
+	_slots(t)
+	_legacy(t)
+	_menu(t)
+	_pause_menu(t)
+	_wipe(TEST_ROOT)
+	Engine.remove_meta(SaveSlots.ROOT_META)
+	SaveSlots.clear_launch()
+	if had_net:
+		Engine.set_meta("net_launch", net_launch)
+	elif Engine.has_meta("net_launch"):
+		Engine.remove_meta("net_launch")
+
+
+static func _slots(t) -> void:
+	t.check(SaveSlots.list().is_empty() and SaveSlots.latest().is_empty() and SaveSlots.next_name() == "World 1",
+		"with no worlds the list is empty and the first new world is called World 1")
+	var a := SaveSlots.create("  My Camp!  ", SaveSlots.DEFAULT_SEED)
+	var b := SaveSlots.create("My camp", SaveSlots.DEFAULT_SEED)
+	t.check(a["id"] == "my_camp" and b["id"] == "my_camp_2" and a["name"] == "My Camp!",
+		"each world gets its own folder named after it (my_camp, then my_camp_2), and keeps its name as typed, trimmed")
+	t.check(SaveSlots.save_path(a["id"]) == TEST_ROOT + "/my_camp/save.sav" and SaveSlots.autosave_path(a["id"]) == TEST_ROOT + "/my_camp/autosave.sav",
+		"a world's save and autosave live in its folder")
+	t.check(SaveSlots.save_path("") == SaveSystem.QUICKSAVE and SaveSlots.autosave_path("") == SaveSystem.AUTOSAVE,
+		"without the start screen (no world) the old quicksave and autosave paths are kept")
+	t.check(not bool(a["saved"]) and not bool(a["loadable"]) and SaveSlots.describe(a).contains("Not saved yet"),
+		"a world not saved yet can't be loaded and says so")
+	_touch(SaveSlots.autosave_path(a["id"]))
+	SaveSlots.note_saved(a["id"], 24.0 * 3 + 10.0, 125.0)
+	SaveSlots.note_saved(a["id"], 24.0 * 3 + 12.0, 3600.0)
+	var a2 := SaveSlots.info(a["id"])
+	t.check(bool(a2["loadable"]) and SaveSlots.newest_save(a["id"]) == SaveSlots.autosave_path(a["id"]),
+		"once it has a save of this build's version it can load, from its newest save (here the autosave)")
+	t.check(t._approx(float(a2["play_s"]), 3725.0) and t._approx(float(a2["hours"]), 84.0),
+		"each save adds the time played and keeps the in-game date")
+	var line := SaveSlots.describe(a2)
+	t.check(line.contains("Day 4 (") and line.contains(SaveSlots.date_text(84.0)) and line.contains("played 1 h 2 min"),
+		"the world's line reads its in-game date and time played (%s)" % line.replace("\n", " / "))
+	var cf := ConfigFile.new()
+	cf.load(SaveSlots.info_path(b["id"]))
+	cf.set_value("world", "version", SaveSystem.VERSION - 1)
+	cf.set_value("world", "played", 1)
+	cf.save(SaveSlots.info_path(b["id"]))
+	_touch(SaveSlots.save_path(b["id"]))
+	var b2 := SaveSlots.info(b["id"])
+	t.check(not bool(b2["loadable"]) and SaveSlots.describe(b2).contains("older build"),
+		"a world saved by an older build can't load, and its line says why")
+	t.check(SaveSlots.latest()["id"] == a["id"] and SaveSlots.list()[0]["id"] == a["id"],
+		"the most recently played world comes first and is the one Continue plays")
+	SaveSlots.rename(a["id"], "   ")
+	t.check(SaveSlots.info(a["id"])["name"] == "World", "a world renamed to nothing is called World")
+	SaveSlots.rename(a["id"], "A very long name for a world that goes on and on")
+	t.check(str(SaveSlots.info(a["id"])["name"]).length() == SaveSlots.NAME_MAX, "names are cut to %d letters" % SaveSlots.NAME_MAX)
+	t.check(not SaveSlots.delete("../escape") and not SaveSlots.delete(""), "Delete refuses a path outside the saves folder")
+	t.check(SaveSlots.delete(b["id"]) and not DirAccess.dir_exists_absolute(SaveSlots.dir_of(b["id"])) and SaveSlots.list().size() == 1,
+		"Delete removes a world's folder and its saves")
+
+
+## Saves from before the start screen move into a world of their own.
+static func _legacy(t) -> void:
+	var q := TEST_ROOT + "/" + SaveSystem.QUICKSAVE.get_file()
+	var f := FileAccess.open_compressed(q, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+	f.store_var({"version": SaveSystem.VERSION, "seed": 77, "hours": 50.0})
+	f.close()
+	var id := SaveSlots.adopt_legacy()
+	var w := SaveSlots.info(id) if id != "" else {}
+	t.check(id != "" and w["name"] == SaveSlots.LEGACY_NAME and int(w["seed"]) == 77 and t._approx(float(w["hours"]), 50.0)
+		and bool(w["loadable"]) and not FileAccess.file_exists(q) and FileAccess.file_exists(SaveSlots.save_path(id)),
+		"an old quicksave becomes the world \"%s\", with its seed and date, and loads from there" % SaveSlots.LEGACY_NAME)
+	t.check(SaveSlots.adopt_legacy() == "", "and is moved only once")
+	SaveSlots.delete(id)
+
+
+static func _menu(t) -> void:
+	var m := StartMenu.new()
+	m.change_scene = false
+	t.get_root().add_child(m)
+	m.options.persist = false
+	var texts := []
+	_button_texts(m._box, texts)
+	t.check(texts.has("New game") and texts.has("Load game") and texts.has("Join a co-op game") and texts.has("Options") and texts.has("Quit"),
+		"the main menu has New game, Load game, Join a co-op game, Options and Quit")
+	var cont := _find_button(m._box, "Continue")
+	var last := SaveSlots.latest()
+	t.check(cont != null and not cont.disabled and cont.text == "Continue: %s" % last["name"],
+		"Continue names the last world played")
+	m.show_page("new")
+	var name_edit := m._box.find_child("WorldName", true, false) as LineEdit
+	t.check(name_edit != null and name_edit.text == SaveSlots.next_name(), "New game offers the next free world name")
+	name_edit.text = "Spring camp"
+	(m._box.find_child("Start", true, false) as Button).pressed.emit()
+	var made := SaveSlots.info(str(m.started.get("world", "")))
+	t.check(made.get("name", "") == "Spring camp" and str(m.started["load"]) == "" and int(m.started["seed"]) == SaveSlots.DEFAULT_SEED
+		and SaveSlots.launch() == m.started, "Start makes the world's folder and tells the game to begin it new")
+	m.show_page("load")
+	var rows := m._box.find_child("Worlds", true, false)
+	t.check(rows != null and rows.get_child_count() == SaveSlots.list().size(), "Load game lists every world")
+	var row: Node = rows.find_child(made["id"], false, false)
+	t.check(row != null and (row.find_child("Load", true, false) as Button).disabled, "a world with no save yet can't be loaded")
+	var played: Dictionary = SaveSlots.latest()
+	var prow: Node = rows.find_child(played["id"], false, false)
+	(prow.find_child("Load", true, false) as Button).pressed.emit()
+	t.check(m.started["world"] == played["id"] and m.started["load"] == SaveSlots.newest_save(played["id"]),
+		"Load plays a world from its newest save")
+	(row.find_child("Rename", true, false) as Button).pressed.emit()
+	rows = m._box.find_child("Worlds", true, false)
+	var ed := rows.find_child("NameEdit", true, false) as LineEdit
+	t.check(ed != null, "Rename turns the name into a field")
+	if ed != null:
+		ed.text = "Summer camp"
+		ed.text_submitted.emit(ed.text)
+	t.check(SaveSlots.info(made["id"])["name"] == "Summer camp", "and Enter keeps the new name")
+	rows = m._box.find_child("Worlds", true, false)
+	(rows.find_child(made["id"], false, false).find_child("Delete", true, false) as Button).pressed.emit()
+	t.check(DirAccess.dir_exists_absolute(SaveSlots.dir_of(made["id"])), "Delete asks first: nothing is deleted on the first press")
+	rows = m._box.find_child("Worlds", true, false)
+	(rows.find_child(made["id"], false, false).find_child("ConfirmDelete", true, false) as Button).pressed.emit()
+	t.check(not DirAccess.dir_exists_absolute(SaveSlots.dir_of(made["id"])), "the second press deletes the world")
+	m.show_page("join")
+	(m._box.find_child("Join", true, false) as Button).pressed.emit()
+	t.check(NetSession.launch()["mode"] == "join" and SaveSlots.launch().is_empty(),
+		"Join a co-op game starts the game as a client, with no world of its own")
+	NetSession.set_launch(NetSession.launch().merged({"mode": ""}, true))
+	m.show_page("options")
+	t.check(m.options.visible and not m._panel.visible, "Options opens the options panel in the menu's place")
+	m.options.close()
+	t.check(m.page == "main" and m._panel.visible and not m.options.visible, "and Back returns to the main menu")
+	m.queue_free()
+
+
+static func _pause_menu(t) -> void:
+	var hud := HUD.new()
+	t.get_root().add_child(hud)
+	var texts := []
+	_button_texts(hud._pause, texts)
+	t.check(texts.has("Save (F5)") and texts.has("Load last save (F9)") and texts.has("Main menu") and texts.has("Quit game"),
+		"the Esc menu has Save, Load last save, Main menu and Quit game")
+	var went := [false]
+	hud.menu_pressed.connect(func(): went[0] = true)
+	_find_button(hud._pause, "Main menu").pressed.emit()
+	t.check(went[0], "Main menu asks main to save and go back to the start screen")
+	hud.set_paused(true)
+	var sz := hud._pause.get_combined_minimum_size()
+	t.check(absf(hud._pause.offset_left + sz.x * 0.5) <= 1.0 and absf(hud._pause.offset_top + sz.y * 0.5) <= 1.0,
+		"the Esc menu is centred on the screen")
+	hud.set_paused(false)
+	hud.queue_free()
+
+
+static func _touch(path: String) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_8(0)
+	f.close()
+
+
+static func _wipe(dir: String) -> void:
+	var d := DirAccess.open(dir)
+	if d == null:
+		return
+	for sub in d.get_directories():
+		_wipe(dir + "/" + sub)
+	for f in d.get_files():
+		d.remove(f)
+	DirAccess.remove_absolute(dir)
+
+
+static func _button_texts(n: Node, out: Array) -> void:
+	for c in n.get_children():
+		if c is Button:
+			out.append((c as Button).text)
+		_button_texts(c, out)
+
+
+static func _find_button(n: Node, prefix: String) -> Button:
+	for c in n.get_children():
+		if c is Button and (c as Button).text.begins_with(prefix):
+			return c
+		var b := _find_button(c, prefix)
+		if b != null:
+			return b
+	return null

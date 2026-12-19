@@ -10,6 +10,7 @@ signal resume_pressed
 signal save_pressed
 signal load_pressed
 signal quit_pressed
+signal menu_pressed   # Esc → Main menu: save and go back to the start screen (StartMenu)
 signal coop_pressed
 signal world_pause_pressed
 
@@ -47,7 +48,7 @@ Emotes      hold B, point at a gesture (wave, come here, yes, no...)
             and let go, or press its number; others see you do it
 Debug       F6 debug menu (items, test kit, time, saves)
             F3 performance   F2 graphics   T +1 hour
-            F5 quicksave   F9 quickload   F10 benchmark
+            F5 save   F9 load last save   F10 benchmark
 
 Digging is two steps: loosen or break the ground, then scoop it up.
 Tools wear out with use; better quality lasts longer.
@@ -542,8 +543,7 @@ func _build_pause() -> void:
 	_pause = PanelContainer.new()
 	_pause.add_theme_stylebox_override("panel", panel_style(Color(0.05, 0.05, 0.04, 0.9)))
 	_pause.set_anchors_preset(Control.PRESET_CENTER)
-	_pause.position = Vector2(-130, -160)
-	_pause.size = Vector2(260, 320)
+	_pause.custom_minimum_size = Vector2(260, 0)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	_pause.add_child(box)
@@ -551,8 +551,9 @@ func _build_pause() -> void:
 	title.text = "Paused"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
-	for pair in [["Resume", resume_pressed], ["Co-op...", coop_pressed], ["Quicksave (F5)", save_pressed],
-			["Quickload (F9)", load_pressed], ["Quit", quit_pressed]]:
+	# Main menu and Quit game save first (main._leave_game).
+	for pair in [["Resume", resume_pressed], ["Co-op...", coop_pressed], ["Save (F5)", save_pressed],
+			["Load last save (F9)", load_pressed], ["Main menu", menu_pressed], ["Quit game", quit_pressed]]:
 		var b := Button.new()
 		b.text = pair[0]
 		b.pressed.connect(pair[1].emit)
@@ -714,8 +715,19 @@ func set_perf(text: String) -> void:
 func set_paused(p: bool) -> void:
 	_paused = p
 	_pause.visible = p
+	_center_pause()
 	if not p:
 		options.visible = false
+
+
+## Keep the pause menu centred as its buttons come and go (the host's
+## "Pause for everyone").
+func _center_pause() -> void:
+	var sz := _pause.get_combined_minimum_size()
+	_pause.offset_left = -roundf(sz.x * 0.5)
+	_pause.offset_right = roundf(sz.x * 0.5)
+	_pause.offset_top = -roundf(sz.y * 0.5)
+	_pause.offset_bottom = roundf(sz.y * 0.5)
 
 
 ## Esc → Options...: the options panel takes the pause menu's place.
@@ -742,6 +754,7 @@ func captions_text() -> String:
 ## the notice everyone sees while the host has the world paused.
 func set_world_pause(hosting: bool, paused: bool, note: String) -> void:
 	_world_pause_btn.visible = hosting
+	_center_pause()
 	_world_pause_btn.text = "Resume for everyone" if paused else "Pause for everyone"
 	_world_pause_note.text = note
 	_world_pause_note.visible = note != ""
