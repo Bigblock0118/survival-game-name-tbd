@@ -20,7 +20,9 @@ Use         hold left mouse (empty slot = bare hands)
 Place       right mouse: places the selected block or material
 Scoop       hold E on loose material (by hand, whatever you hold)
 Pick up     E on an item on the ground; E on nettles or tall grass
-            gathers them
+            gathers them. Hold E on anything you set down (a basket,
+            rack, tub, trap, laid stock, woodpile...) picks it up
+            whole, with what's in it, as far as you have room
 Inspect     I at anything, or at nothing for what you hold: your own
             thoughts on it, given what you carry. Hover an item in
             Tab for the same
@@ -73,7 +75,8 @@ Firewood    drop raw timber (Q) and hold left mouse on it with an axe
             to split it; an axe or sharp flake on firewood or a stick
             makes kindling (and scraps: dry scraps are tinder)
 Woodpile    right mouse with firewood starts one; stack any wood on it.
-            Wood dries only in a woodpile; E takes the driest piece
+            Wood dries only in a woodpile; E takes a piece, or with
+            several kinds on it opens a list to pick which wood to take
 Rack        right mouse with a drying rack sets it up; hang birch bark
             on it to dry (bark dries only on a rack); E takes it back
 Harden      right mouse a digging stick onto embers to fire-harden its

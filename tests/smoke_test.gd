@@ -292,6 +292,7 @@ func _steps() -> Array:
 		["smoke_item_uses", func() -> void: load("res://tests/smoke_item_uses.gd").run(self)],
 		["smoke_storage_place", func() -> void: load("res://tests/smoke_storage_place.gd").run(self, _find_flat_site(440, 160))],
 		["smoke_racks", func() -> void: load("res://tests/smoke_racks.gd").run(self, _find_flat_site(460, 120))],
+		["smoke_take_up", func() -> void: load("res://tests/smoke_take_up.gd").run(self, _find_flat_site(470, 140))],
 		["smoke_m5_haulers", func() -> void: load("res://tests/smoke_m5_haulers.gd").run(self, _find_flat_site(300, 420))],
 		["smoke_m5_ground_stone", func() -> void: load("res://tests/smoke_m5_ground_stone.gd").run(self, _find_flat_site(380, 250))],
 		["smoke_m5_mullein", func() -> void: load("res://tests/smoke_m5_mullein.gd").run(self)],
@@ -4254,8 +4255,14 @@ func _test_m4_firewood(site: Vector3i) -> void:
 	check(Woodpiles.describe(pile).size() == 1 + (pile["stacks"] as Array).size() and str(Woodpiles.describe(pile)[0]).contains("Woodpile"), "the pile describes its wood")
 	_clear_inv()
 	r = authority.request_interact(1, _fire_at(pid_))
+	check(r.get("action", "") == "open_woodpile", "E on a pile of two kinds of wood opens the woodpile list (Block, 2026-12-19)")
+	var fi := -1
+	for i in (pile["stacks"] as Array).size():
+		if pile["stacks"][i]["item"] == "firewood":
+			fi = i
+	r = authority.request_woodpile_take(1, pid_, fi, "firewood", 1)
 	var took = Inventory.get_slot(authority.inventory(1), _addr_of("firewood"))
-	check(r.get("action", "") == "take" and took != null and took["state"]["parts"][0]["condition"] == "seasoned", "E takes back the driest piece first (seasoned firewood)")
+	check(r.get("action", "") == "take" and took != null and took["state"]["parts"][0]["condition"] == "seasoned", "the list takes the chosen wood (seasoned firewood)")
 	Gathering.cure_all(authority, 48.0)
 	check(pile["stacks"][0]["state"]["parts"][0]["condition"] == "seasoned" if pile["stacks"].size() == 1 else true, "raw timber seasons in 48 hours in the pile")
 	# Full pile.

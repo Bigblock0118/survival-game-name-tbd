@@ -620,6 +620,17 @@ func request_interact(pid: int, target: Dictionary) -> Dictionary:
 	return Interactions.route(self, pid, target)
 
 
+## Hold E on a placed thing: pick it up whole, with what is in it (TakeUp).
+func request_take_up(pid: int, target: Dictionary) -> Dictionary:
+	return TakeUp.route(self, pid, target)
+
+
+## The woodpile list: take `count` pieces (-1: all that fit) of the chosen
+## wood off pile `id` (Woodpiles).
+func request_woodpile_take(pid: int, id: int, index: int, item: String, count: int) -> Dictionary:
+	return Woodpiles.take_chosen(self, pid, id, index, item, count)
+
+
 ## Place one unit from inventory slot `addr` ("" = the selected hotbar slot)
 ## at the aimed face.
 func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:

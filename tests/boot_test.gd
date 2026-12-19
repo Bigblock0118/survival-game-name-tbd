@@ -345,6 +345,43 @@ func _test_firewood_prompts(main: Node, player: Node) -> void:
 	print("woodpile prompts: ", main._target_text())
 	_expect(main._target_text().contains("Take the driest") and main._target_text().contains("Stack the firewood"),
 		"looking at a woodpile, the HUD offers to stack wood and take the driest piece")
+	_expect(main._target_text().contains("Hold E"), "the HUD offers hold E to take the whole woodpile")
+	Woodpiles._put(pile, Gathering.stack_of("billet", "oak", "green", 2))
+	_expect(main._target_text().contains("Choose which wood"), "with two kinds of wood on it, E offers the woodpile list")
+	main._open_woodpile(pid_)
+	_expect(main.woodpile_panel.visible and main.woodpile_panel._rows.get_child_count() == 2 and not player.input_enabled,
+		"the woodpile list opens with a row per kind of wood")
+	main._close_panels()
+	_expect(not main.woodpile_panel.visible and player.input_enabled, "the woodpile list closes")
+	# Player: E let go early on a placed thing is a tap; held, it takes it up.
+	player.target = {"kind": "entity", "id": pid_, "distance": 1.0, "position": pile["pos"], "normal": Vector3i(1, 0, 0)}
+	inv["hotbar"][0] = null
+	var before_n := Woodpiles.piece_count(pile)
+	player._e_hold_id = pid_
+	player._e_hold_t = 0.0
+	player._step_e_hold(0.05)
+	_expect(player._e_hold_id == -1 and main.woodpile_panel.visible, "a quick tap of E on a mixed pile opens the list")
+	main._close_panels()
+	var ev := InputEventKey.new()
+	ev.keycode = KEY_E
+	ev.physical_keycode = KEY_E
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	Input.flush_buffered_events()
+	if Input.is_key_pressed(KEY_E):
+		player._e_hold_id = pid_
+		player._e_hold_t = 0.0
+		player._step_e_hold(TakeUp.HOLD_S * 0.5)
+		_expect(player.take_up_progress() > 0.4 and player.take_up_progress() < 0.6 and Woodpiles.piece_count(pile) == before_n,
+			"holding E fills the bar and takes nothing yet")
+		player._step_e_hold(TakeUp.HOLD_S * 0.6)
+		_expect(main.entities.get_entity(pid_).is_empty() and player.take_up_progress() == 0.0, "held long enough, E takes the whole pile")
+	else:
+		print("  (E can't be held in this headless run: hold path not checked here)")
+	ev = ev.duplicate()
+	ev.pressed = false
+	Input.parse_input_event(ev)
+	Input.flush_buffered_events()
 	main.entities.remove(bid)
 	main.entities.remove(pid_)
 	inv["hotbar"][0] = keep_slot
