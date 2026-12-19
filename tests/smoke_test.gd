@@ -378,6 +378,7 @@ func _steps() -> Array:
 		["test_answered_crafting", func() -> void: _test_answered_crafting(_find_flat_site(400, 100))],
 		["test_coop", func() -> void: _test_coop(_find_flat_site(380, 380))],
 		["smoke_coop_workpieces", func() -> void: load("res://tests/smoke_coop_workpieces.gd").run(self, _find_flat_site(390, 140))],
+		["smoke_craft_choices", func() -> void: load("res://tests/smoke_craft_choices.gd").run(self, _find_flat_site(430, 160))],
 		["smoke_emotes", func() -> void: load("res://tests/smoke_emotes.gd").run(self)],
 		["smoke_options_sound", func() -> void: load("res://tests/smoke_options_sound.gd").run(self)],
 		["smoke_start_menu", func() -> void: load("res://tests/smoke_start_menu.gd").run(self)],

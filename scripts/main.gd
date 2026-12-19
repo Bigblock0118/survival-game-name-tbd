@@ -816,6 +816,10 @@ func _on_inspected(target: Dictionary) -> void:
 
 
 var _hint_id := ""
+## CraftChoices.likely by stock item and surface, for the crosshair box: a
+## stick's list costs about a millisecond to work out, so it is kept until
+## what the player carries changes (count and held item in the key).
+var _likely_cache := {}
 
 
 func _process(delta: float) -> void:
@@ -886,7 +890,7 @@ func _update_hud() -> void:
 	var hint := hints.hint(hf)
 	_hint_id = str(hint.get("id", ""))
 	hud.set_hint(str(hint.get("text", "")))
-	hud.set_progress(maxf(maxf(Maps.work_progress(authority, local_pid), player.take_up_progress()),
+	hud.set_progress(maxf(maxf(Maps.work_progress(authority, local_pid), maxf(player.take_up_progress(), HandAssembly.progress(authority, local_pid))),
 		authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))
 	hud.set_minimap(Maps.minimap_view(authority, local_pid))
 	if hud.perf_visible():
@@ -1007,7 +1011,9 @@ func _target_info() -> Array:
 				title = wl[0]
 				if r.is_empty():
 					info = "Nothing chosen yet"
-					acts.append(["E", "Choose what to make", true])
+					# Name the likely craft so the list rarely needs reading (CraftChoices; Block).
+					var lk := _likely_craft(e)
+					acts.append(["E", "Choose what to make" if lk == "" else "Choose what to make (likely: %s)" % str(GameData.recipe(lk)["name"]).get_slice(" (", 0).to_lower(), true])
 				else:
 					info = wl[1] if wl.size() > 1 else ""
 					if r["kind"] == "weave":
@@ -1425,13 +1431,30 @@ func _rmb_action(t: Dictionary) -> Array:
 	if not GameData.recipes_for_input(item).is_empty() and Crafting.refuse_lay(st) == "":
 		var spot := Workpieces.surface_at(authority, t)
 		if not spot.has("error"):
-			return ["RMB", "Lay the %s here %s" % [name, "to re-edge it" if Crafting.repair_only(item) else "to craft with it"], true]
+			if Crafting.repair_only(item):
+				return ["RMB", "Lay the %s here to re-edge it" % name, true]
+			var lk := _likely_craft(Crafting.make_workpiece(st, Vector3.ZERO, str(spot["surface"])))
+			return ["RMB", "Lay the %s here to craft with it%s" % [name, "" if lk == "" else " (likely: %s)" % str(GameData.recipe(lk)["name"]).get_slice(" (", 0).to_lower()], true]
 		if t.get("kind", "") == "voxel":
 			return ["RMB", str(spot["error"]), false]
 		return []
 	if t.get("kind", "") == "voxel" and ItemDefs.placeable(item):
 		return ["RMB", "Place the %s" % name, true]
 	return []
+
+
+## The likely craft from this (stand-in) workpiece's stock, cached (see
+## _likely_cache).
+func _likely_craft(e: Dictionary) -> String:
+	var inv := authority.inventory(local_pid)
+	var held = Inventory.held(inv)
+	var key := "%s|%s|%s|%s|%s" % [e["src"]["item"], e["surface"], "" if held == null else str(held["item"]),
+		str(Inventory.weight(inv)), CraftChoices.last_pick(authority, local_pid, str(e["src"]["item"]))]
+	if not _likely_cache.has(key):
+		if _likely_cache.size() > 32:
+			_likely_cache.clear()
+		_likely_cache[key] = CraftChoices.likely(authority, local_pid, e)
+	return str(_likely_cache[key])
 
 
 func _step_text(tool: String, m: int) -> String:

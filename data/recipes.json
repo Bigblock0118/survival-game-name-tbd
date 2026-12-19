@@ -82,6 +82,22 @@
 			"########"]}
 	},
 
+	"_choices_about": "How the list of what a workpiece can become is ordered and grouped (CraftChoices; asked for by Block, 2026-12-19). groups: the headings, in order (a recipe's group is worked out from what it makes; group_of overrides it). A list with group_min or more rows gets headings; one with filter_min or more recipes gets a box to type a few letters into.",
+	"choices": {
+		"groups": ["Tools", "Hunting and traps", "Fire and light", "Building", "Containers", "Clothing", "Pottery", "Parts", "Materials", "Repair"],
+		"group_min": 8,
+		"filter_min": 12,
+		"group_of": {
+			"drying_rack": "Building",
+			"raised_cache": "Building",
+			"sap_spout": "Tools",
+			"warp_loom": "Tools",
+			"map_bark": "Tools",
+			"map_slab": "Tools",
+			"map_bound": "Tools"
+		}
+	},
+
 	"recipes": {
 		"improvised_digging_stick": {"name": "Improvised digging stick", "input": "stick", "output": "digging_stick_improvised", "count": 1,
 			"kind": "steps", "verb": "Snap to length and break a point", "tool": "", "hits": 3, "seconds": 0.8,

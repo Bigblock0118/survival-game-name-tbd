@@ -464,6 +464,16 @@ func _process(delta: float) -> void:
 				feedback.play_motion(ActionMotions.pick(tool_id(), "map"), _cooldown)
 				acted.emit("request_map_stroke", rm, {})
 			return
+		# Hold R with one part in each hand (a head and a haft): join them
+		# in the hands, no workpiece and no list (HandAssembly; Block).
+		if HandAssembly.match_recipe(authority, player_id) != "":
+			var hw := authority.request_hand_work(player_id)
+			var hs := HandAssembly.swing_seconds(authority, player_id)
+			_cooldown = 0.05 if hw.get("reason", "") == "rate" else (maxf(hs, 0.3) if hw.get("ok", false) or hw.get("pending", false) else 1.5)
+			if hw.get("ok", false) or hw.get("pending", false):
+				feedback.play_motion(ActionMotions.pick("hands", "gather"), _cooldown)
+				acted.emit("request_hand_work", hw, {})
+			return
 	if input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \
 			and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and held != null and Spinning.is_spindle(str(held["item"])) \
 			and RightClick.target_type(authority, target) != "storage" and not authority.vitals(player_id).get("asleep", false):

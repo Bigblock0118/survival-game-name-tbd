@@ -98,7 +98,7 @@ static func reload_data() -> bool:
 		"curing": m.get("curing", {}), "beams": m.get("beams", {}),
 		"recipes": rc.get("recipes", {}), "blanks": rc.get("blanks", {}), "surfaces": rc.get("surfaces", {}),
 		"craft": rc.get("settings", {}), "flaws": rc.get("flaws", {}), "salvage": rc.get("salvage", {}),
-		"skill": rc.get("skill", {}),
+		"skill": rc.get("skill", {}), "choices": rc.get("choices", {}),
 		"guide": gd.get("chapters", []), "sources": gd.get("sources", {}),
 		"survival": sv,
 		"fire": fr,
@@ -222,6 +222,12 @@ static func surfaces() -> Dictionary:
 
 static func craft_cfg() -> Dictionary:
 	return _db()["craft"]
+
+
+## How recipe lists are ordered and grouped (data/recipes.json "choices";
+## CraftChoices).
+static func craft_choices() -> Dictionary:
+	return _db()["choices"]
 
 
 ## [fewest, most] visible flaws for stock of this material category and
@@ -482,6 +488,7 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 			_err.call("recipes skill", "names needs an entry for '%s'" % t)
 	for rid in db["recipes"]:
 		_validate_recipe(rid, db["recipes"][rid], db, errors)
+	_validate_choices(db, errors)
 	_validate_guide(db, errors)
 	_validate_survival(db["survival"], errors)
 	for k in ["span_min_m", "span_max_m", "quality_mult_min", "quality_mult_max", "search_m", "free_top"]:
@@ -1293,6 +1300,24 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 			continue
 		if float(liq[lk]["sour_h"]) <= 0.0 or not liq.has(str(liq[lk].get("sours_into", ""))):
 			errors.append("survival hydration liquids.%s: sour_h must be > 0 and sours_into a liquid" % lk)
+
+
+## data/recipes.json "choices" (CraftChoices): group names in order, and
+## overrides that name real recipes and listed groups.
+static func _validate_choices(db: Dictionary, errors: Array[String]) -> void:
+	var ch: Dictionary = db["choices"]
+	var groups: Array = ch.get("groups", [])
+	if groups.is_empty():
+		errors.append("recipes.json: choices needs 'groups' (the headings, in order)")
+	for k in ["group_min", "filter_min"]:
+		if int(ch.get(k, 0)) < 1:
+			errors.append("recipes.json: choices needs '%s' of at least 1" % k)
+	var over: Dictionary = ch.get("group_of", {})
+	for rid in over:
+		if not (db["recipes"] as Dictionary).has(rid):
+			errors.append("recipes.json: choices group_of names unknown recipe '%s'" % rid)
+		if not groups.has(over[rid]):
+			errors.append("recipes.json: choices group_of '%s' uses '%s', which isn't in groups" % [rid, over[rid]])
 
 
 static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors: Array[String]) -> void:

@@ -20,6 +20,16 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     The aimed cell is boxed by risk and the crosshair box breaks the quality down.
     A stick has over 20 recipes: the pick list shows nine at a time and scrolls (the crafting window's list scrolls too, `CraftPanel._fit`; Kyle, 2026-12-18).
   - A ruined knap leaves flakes and possibly a core (salvage).
+  - Choosing what to make (Block, 2026-12-19; `CraftChoices`, open questions 830 to 836): every list that picks a recipe takes its rows from `CraftChoices.entries` and `visible_entries`.
+    What can be made now comes first, by group heading (`data/recipes.json` "choices"); what lacks parts, a carried tool, dry wood or the right surface comes last under "Missing something", greyed, saying what it lacks, and can still be chosen.
+    The held tool narrows the list to what it starts (plus work by hand), with the rest behind "Show N more"; an empty hand shows all, and on long lists in the crafting window a few typed letters filter by the start of each word.
+    The pick list by the crosshair gets the same rows through `CraftInWorld.rows(e, authority, pid, show_all)`, with heading rows the selection skips.
+    The last recipe chosen from each stock item is kept in the player (`craft_last`, saved with the player) and heads the list; laying that stock again sets the piece to it at once (E still changes it before the first strike).
+    The crosshair box names the likely craft (`CraftChoices.likely`: last pick, then the field guide's early loop, then what the held tool starts and isn't carried yet) for stock in hand at a spot to lay it and for an unchosen workpiece.
+  - Assembly in the hands (Block, 2026-12-19; `HandAssembly`, `request_hand_work`): with a recipe's stock in one hand and a part it uses in the other (an axe head and a haft), holding R works the steps recipe swing by swing with no workpiece and no list.
+    Tool stages use the best carried tool for the action, which wears; optional glue runs when its items are carried; a fire stage needs a fire beside the player.
+    Nothing is taken until the last swing, when the off-hand's part goes first; the piece's quality is worked out as on a workpiece on the recipe's lowest surface.
+    Knapping, hewing, driving wedges, cold-hammering and sealing still need a workpiece; swapping what a hand holds drops the job.
   - Assembly jobs are ordered steps (hold LMB on the workpiece), each with its own tool and parts.
     A step can be optional (skipped when you lack what it uses, the last step too; gluing a hafted head with spruce pitch raises quality, and an `alt` lets it use ochre pitch first for more) or need a fire beside the workpiece (warming resin into pitch).
   - Worn stone edges and wooden points can be re-edged: full durability, a bit lower quality each time.
