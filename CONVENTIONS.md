@@ -80,6 +80,8 @@ when this file and they disagree, they win. Keep this file in step with them
 - Inventory slots can be `null`: use `var st = ...` (Variant), not `:=`.
 - Don't name a static function after a `Script`/`Object` method (`is_tool`,
   `_get`, `_set`, `_init`, ...).
+- `get_meta(key, null)` still errors on a missing key: use
+  `get_meta(key) if has_meta(key) else null` or a non-null default.
 - Shared tables live in `Engine` metadata behind accessors (see `GameData`),
   not in static vars.
 - Worker-thread code (mesher, generator) calls only static functions and

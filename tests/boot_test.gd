@@ -7,6 +7,9 @@ extends SceneTree
 ## Exits 1 if any "CHECK FAILED" line was printed.
 
 var failures := 0
+## Script errors, and engine errors raised by game code (smoke_test's logger),
+## fail the boot test too: they stop or quietly break the code they happen in.
+var script_errors = preload("res://tests/smoke_test.gd").ScriptErrors.new()
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -24,6 +27,7 @@ func _frames(n: int) -> void:
 
 
 func _run() -> void:
+	OS.add_logger(script_errors)
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	var guard := 0
@@ -200,6 +204,7 @@ func _run() -> void:
 		_expect(not main.craft_panel.visible and player.input_enabled, "E closes the craft panel again")
 	await _test_guide_and_prompts(main, player)
 	await _test_firewood_prompts(main, player)
+	await _test_store_by_right_click(main, player)
 	# M3: survival meters through the real HUD and keys.
 	await _frames(2)
 	print("hud air: ", main.hud._air.text)
@@ -257,6 +262,8 @@ func _run() -> void:
 	while main.benchmark.running:
 		await process_frame
 	await _frames(5)
+	var errs: Array = script_errors.take()
+	_expect(errs.is_empty(), "no script errors while playing (%d: %s)" % [errs.size(), errs.slice(0, 5)])
 	print("BOOT CHECKS: %d failed" % failures)
 	print("BOOT TEST DONE")
 	quit(1 if failures > 0 else 0)
@@ -347,6 +354,44 @@ func _test_firewood_prompts(main: Node, player: Node) -> void:
 		"looking at a woodpile, the HUD offers to stack wood and take the driest piece")
 	main.entities.remove(bid)
 	main.entities.remove(pid_)
+	inv["hotbar"][0] = keep_slot
+	inv["sel"] = keep_sel
+	player.target = keep_target
+	await _frames(1)
+
+
+## Right-click an item into a basket through the player's own path. Storing
+## gives a result with no position; the place sound used to read one and
+## stopped _place with a script error (Block's playtest, 2026-12-19).
+func _test_store_by_right_click(main: Node, player: Node) -> void:
+	var a: GameAuthority = main.authority
+	var inv: Dictionary = a.inventory(1)
+	var keep_target: Dictionary = player.target
+	var keep_slot = inv["hotbar"][0]
+	var keep_sel: int = inv["sel"]
+	await _frames(1)
+	script_errors.take()
+	var at: Vector3 = a.players[1]["pos"] + Vector3(0.8, 0.0, 0.0)
+	var basket := Quality.make_stack("grass_basket")
+	basket["contents"] = [null, null, null, null, null, null]
+	var sid: int = main.entities.add({"type": "storage", "pos": at, "item": basket, "by": 1}, true)
+	inv["hotbar"][0] = Quality.make_stack("fish_cooked", 1)
+	inv["sel"] = 0
+	player.target = {"kind": "entity", "id": sid, "distance": 1.0, "position": at, "normal": Vector3i(1, 0, 0)}
+	var placed := []
+	var on_acted := func(what: String, res: Dictionary, _t: Dictionary) -> void:
+		if what == "request_place":
+			placed.append(res)
+	player.acted.connect(on_acted)
+	player._place()
+	player.acted.disconnect(on_acted)
+	var stored: Array = (main.entities.get_entity(sid)["item"] as Dictionary)["contents"]
+	var errs: Array = script_errors.take()
+	print("stored by right-click: ", placed, " errors: ", errs)
+	_expect(placed.size() == 1 and not (placed[0] as Dictionary).has("position") and stored.any(func(x): return x != null),
+		"right-clicking food into a basket stores it (a result with no position)")
+	_expect(errs.is_empty(), "storing by right-click raises no script error (%s)" % [errs])
+	main.entities.remove(sid)
 	inv["hotbar"][0] = keep_slot
 	inv["sel"] = keep_sel
 	player.target = keep_target

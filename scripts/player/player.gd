@@ -243,8 +243,7 @@ func _place_run(item: String) -> void:
 	var res := authority.request_place(player_id, "", t)
 	if res.get("ok", false):
 		_beam_start = {}
-		if res.has("position"):
-			feedback.play("place", res["position"], -4.0)
+		feedback.play("place", place_sound_at(res, t, position), -4.0)
 		feedback.play_motion("place", 0.3)
 		acted.emit("request_place", res, t)
 	_last_hl_key = ""
@@ -630,10 +629,24 @@ func _place() -> void:
 		pt["lay"] = true   # clay or rubble: lay it down to craft with (Workpieces.wants)
 	var res := authority.request_place(player_id, "", pt)
 	if res.get("ok", false):
-		feedback.play("place", res["position"], -4.0)
+		# Not every right-click use says where it happened (storing, treating,
+		# smoking bees...): the sound then comes from what was aimed at.
+		feedback.play("place", place_sound_at(res, pt, position), -4.0)
 		feedback.play_motion("place", 0.3)
 		acted.emit("request_place", res, pt)
 		_last_hl_key = ""
+
+
+## Where a successful request_place's sound plays: the result's position,
+## else the aimed-at target's, else `fallback` (the player).
+static func place_sound_at(res: Dictionary, target: Dictionary, fallback: Vector3) -> Vector3:
+	for d: Dictionary in [res, target]:
+		var p = d.get("position")
+		if p is Vector3:
+			return p
+		if p is Vector3i:
+			return Vector3(p)
+	return fallback
 
 
 ## Q: drop one of the selected item; Ctrl+Q: the whole stack.

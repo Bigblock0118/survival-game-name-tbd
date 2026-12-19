@@ -109,6 +109,8 @@ The things to leave alone:
 - **Don't name a static function after a built-in `Script` or `Object` method.** For example, `ToolDefs.is_tool()` resolves to `Script.is_tool()` and fails with "Expected 0 arguments".
   That's why it is `is_tool_item()`.
   The same goes for `Object` virtuals such as `_get`, `_set` and `_init`: a static `_get(a, b, c)` fails to parse ("signature doesn't match the parent").
+- **`get_meta(key, null)` still errors when the key is missing:** a `null` default counts as no default.
+  Use `get_meta(key) if has_meta(key) else null`, or a non-null default such as `{}` (a missing `wild_fires` key flooded Block's debugger, 2026-12-19).
 - **Static vars on `class_name` scripts can be re-initialised** when another script first touches them.
   Shared tables live in `Engine` metadata behind accessor functions (see `GameData`).
 - **Worker threads** (WorkerThreadPool mesher and generator): call only static functions and touch only locals and packed arrays.
@@ -240,6 +242,8 @@ Two people work on this repository, each possibly with their own Claude session.
     A new top-level check is a new row in `_steps()`; a step must not rely on state left by an earlier step that may be in another shard.
     When the shards drift out of balance, move the `SHARD_STARTS` names by the printed step times; to change the shard count, change `SHARD_STARTS` and the workflow matrix together.
     Every script error during a run (a test file that doesn't parse, a call on null) is caught by the smoke test's `ScriptErrors` logger and fails the step it happened in, since a script error only stops the function it is in and would otherwise skip checks silently.
+    The logger also catches an engine error raised by a call from game code under `scripts/` (a missing `get_meta` key, a bad argument to a built-in, a game `push_error`), which the game survives but shows in the debugger; a check that triggers one on purpose takes it with `script_errors.take()` and checks it.
+    The boot test uses the same logger and fails on any of these while playing.
 - **Run it locally before committing** (and the boot test for UI or input changes):
   ```
   godot --headless --path . --import                    # after adding a class_name
