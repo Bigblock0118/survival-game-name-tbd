@@ -5,7 +5,7 @@ config_version=5
 
 config/name="Survival Crafting (name TBD)"
 config/description="Realism survival crafting, Stone Age to industrial, in a dual-resolution voxel world."
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/start_menu.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
 [display]

@@ -170,11 +170,11 @@ func _player_page() -> VBoxContainer:
 
 
 func _game_page() -> VBoxContainer:
-	var p := _page("Game", "Hotkeys: F1 controls · F2 graphics · F3 performance · F5 quicksave · "
-		+ "F9 quickload · F10 benchmark · T +1 hour · V fly")
+	var p := _page("Game", "Hotkeys: F1 controls · F2 graphics · F3 performance · F5 save · "
+		+ "F9 load last save · F10 benchmark · T +1 hour · V fly")
 	var r1 := _row(p, "Save")
-	_button(r1, "Quicksave (F5)", func(): action.emit("save"))
-	_button(r1, "Quickload (F9)", func(): action.emit("load"))
+	_button(r1, "Save (F5)", func(): action.emit("save"))
+	_button(r1, "Load last save (F9)", func(): action.emit("load"))
 	var r2 := _row(p, "Display")
 	_button(r2, "Next graphics preset (F2)", func(): action.emit("quality"))
 	_button(r2, "Performance overlay (F3)", func(): action.emit("perf"))

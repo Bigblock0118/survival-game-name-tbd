@@ -33,17 +33,35 @@ var script_errors := ScriptErrors.new()   # every SCRIPT ERROR fails the run (se
 ## calls on null, missing functions). A script error stops only the function
 ## it happens in, so a step can lose its checks without any check failing;
 ## each step's errors are turned into a failed check instead.
+## An engine error raised by a call from game code (get_meta on a missing key,
+## a bad argument to a built-in) counts too: the call goes on with an empty
+## value, which hides the bug in a test but shows in the real game's debugger
+## (wild_fires' get_meta, 2026-12-19). Those are told apart by a GDScript
+## frame in their backtrace that is not this test runner's own code.
 class ScriptErrors extends Logger:
 	var _mutex := Mutex.new()
 	var _errors: Array[String] = []
 
 	func _log_error(function: String, file: String, line: int, code: String, rationale: String,
-			_editor_notify: bool, error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+			_editor_notify: bool, error_type: int, script_backtraces: Array[ScriptBacktrace]) -> void:
+		var where := ""
 		if error_type != ERROR_TYPE_SCRIPT:
-			return
+			where = _game_frame(script_backtraces)
+			if where == "":
+				return
 		_mutex.lock()
-		_errors.append("%s:%d %s: %s" % [file, line, function, rationale if rationale != "" else code])
+		_errors.append("%s:%d %s: %s%s" % [file, line, function, rationale if rationale != "" else code, where])
 		_mutex.unlock()
+
+	## " (from FILE:LINE)" for the innermost game-script frame, or "".
+	static func _game_frame(bts: Array[ScriptBacktrace]) -> String:
+		for bt in bts:
+			if bt.get_language_name() != "GDScript" or bt.get_frame_count() == 0:
+				continue
+			var f := bt.get_frame_file(0)
+			if f.begins_with("res://scripts/"):
+				return " (from %s:%d)" % [f, bt.get_frame_line(0)]
+		return ""
 
 	## The errors since the last call.
 	func take() -> Array[String]:
@@ -356,6 +374,7 @@ func _steps() -> Array:
 		["smoke_coop_workpieces", func() -> void: load("res://tests/smoke_coop_workpieces.gd").run(self, _find_flat_site(390, 140))],
 		["smoke_emotes", func() -> void: load("res://tests/smoke_emotes.gd").run(self)],
 		["smoke_options_sound", func() -> void: load("res://tests/smoke_options_sound.gd").run(self)],
+		["smoke_start_menu", func() -> void: load("res://tests/smoke_start_menu.gd").run(self)],
 		["smoke_world_lighting", func() -> void: load("res://tests/smoke_world_lighting.gd").run(self)],
 		["smoke_motions", func() -> void: load("res://tests/smoke_motions.gd").run(self)],
 		["smoke_motion_pack", func() -> void: load("res://tests/smoke_motion_pack.gd").run(self)],
@@ -2034,6 +2053,8 @@ func _test_block_storage(site: Vector3i) -> void:
 	for k in 255 - BlockRegistry.IDENTITY_MAX:
 		full.set_state(k, p0 + k)
 	check(full.palette.size() == 255 and full.index_of(p0 + 200) == -1, "a full chunk palette (255 states) refuses a new state")
+	var said := script_errors.take()   # the refusal is reported as an error on purpose
+	check(said.size() == 1 and said[0].contains("palette full"), "the full palette says so as an error (%s)" % [said])
 	full.set_state(0, VoxelDefs.AIR)
 	check(full.index_of(p0 + 200) >= 0 and full.state_at(1) == p0 + 1, "unused palette entries are dropped to make room")
 	# Clean up while the test states still exist, then put the real registry back.
