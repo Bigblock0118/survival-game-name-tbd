@@ -101,13 +101,12 @@ static func _sledge_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshI
 	return ev._surf("surface.wood", mat.albedo_color, Color(0.85, 0.8, 0.72), 4.0)
 
 
-## A hauler from Block's sled pack (assets/models/haulers/<file>.glb), turned
+## A hauler from Block's sled pack (hand-built voxel scene "hauler.<file>"
+## since question 702, in the pack's frame with its CargoPoint), turned
 ## to face +Z like the built ones (the pack faces -Z) and moved `back` along
 ## Z; `hide` names pack parts left out. Null when the file is missing.
 static func _hauler_pack(ev: EntityViews, file: String, root: Node3D, back: float, hide: Array) -> Node3D:
-	# The pack's haulers rebuilt as voxel scenes (question 702), same frame.
-	var vk := "hauler." + file
-	var n := ModelMeshes.instance(VoxelItems.PATH + vk if VoxelItems.has_scene(vk) else "res://assets/models/haulers/%s.glb" % file)
+	var n := ModelMeshes.instance(VoxelItems.PATH + "hauler." + file)
 	if n == null:
 		return null
 	for c in n.get_children():
