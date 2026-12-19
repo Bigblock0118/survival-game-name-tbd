@@ -12,7 +12,9 @@ extends RefCounted
 ## "kept" (stacks given back with it), "rolled_h", "catch" (species or ""),
 ## "caught_h", "lure" and "lure_until_h" while a scent lure works,
 ## "bait" and "bait_until_h" while bait is on it, "sprung" once a trap that
-## springs (the deadfall) has fallen}.
+## springs (the deadfall) has fallen, "fell_empty" when it fell on nothing,
+## "cracked" when its trigger cracked in the fall, "log" (a felled log taken
+## in as its weight, put back as a log when it is taken up)}.
 
 const SALT := 4471
 
@@ -57,7 +59,17 @@ static func set_trap(a: GameAuthority, pid: int, addr: String, target: Dictionar
 	var kc := kind_cfg(kind)
 	var nm := set_name(kind)
 	var pos: Vector3
-	if in_water(kind):
+	var aimed_log := {}
+	if target.get("kind", "") == "entity" and takes_log(kind):
+		# Right-clicked onto a felled log: set it on the ground beside the log's
+		# nearest point, the log to be propped on it (Block, question 801).
+		aimed_log = a.entities.get_entity(int(target["id"]))
+		if str(aimed_log.get("type", "")) != "log":
+			return a._fail(pid, "Set the %s on top of the ground." % nm)
+		pos = spot_by_log(a, pid, aimed_log)
+		if a.world.get_micro(floori(pos.x / VoxelDefs.MICRO_SIZE), floori(pos.y / VoxelDefs.MICRO_SIZE), floori(pos.z / VoxelDefs.MICRO_SIZE)) != VoxelDefs.AIR:
+			return a._fail(pid, "No room beside the log.")
+	elif in_water(kind):
 		if target.get("kind", "") != "water":
 			return a._fail(pid, "Set the %s in water (right-click the water's surface)." % nm)
 		var tp: Vector3 = target["position"]
@@ -87,12 +99,17 @@ static func set_trap(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		return a._fail(pid, "There's a trap set here already.")
 	if not Storage.at(a, pos).is_empty():
 		return a._fail(pid, "There's storage there.")
-	# What it needs: bait used up, or a stone kept with it.
+	# What it needs: bait used up, or a stone kept with it (or a felled log
+	# beside it, for a trap that takes one).
 	var kept := []
 	var used := ""
+	var lg := aimed_log if not aimed_log.is_empty() else log_near(a, kind, pos)
+	var log_why := log_refuse(kind, lg)
+	if not aimed_log.is_empty() and log_why != "":
+		return a._fail(pid, log_why)
 	for k in ["bait", "keeps"]:
 		var need: Array = kc.get(k, [])
-		if need.is_empty():
+		if need.is_empty() or (k == "keeps" and not lg.is_empty() and log_why == ""):
 			continue
 		var found := ""
 		for iid in need:
@@ -103,7 +120,10 @@ static func set_trap(a: GameAuthority, pid: int, addr: String, target: Dictionar
 			var names := PackedStringArray()
 			for iid in need:
 				names.append(ItemDefs.item_name(str(iid)).to_lower())
-			return a._fail(pid, "The %s needs %s: %s." % [nm, "bait" if k == "bait" else "a heavy stone", " or ".join(names)])
+			if k == "keeps" and log_why != "":
+				return a._fail(pid, log_why + "  Or carry a heavy stone: %s." % " or ".join(names))
+			return a._fail(pid, "The %s needs %s: %s.%s" % [nm, "bait" if k == "bait" else "a heavy stone", " or ".join(names),
+				"  Or set it right beside a felled log." if k == "keeps" and takes_log(kind) else ""])
 		var from := ""
 		for ad in Inventory.addresses(inv):
 			var s2 = Inventory.get_slot(inv, ad)
@@ -123,13 +143,19 @@ static func set_trap(a: GameAuthority, pid: int, addr: String, target: Dictionar
 			break
 	var trap := Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
-	var id := a.entities.add({"type": "trap", "kind": kind, "pos": pos, "stack": trap, "kept": kept, "by": pid,
-		"rolled_h": a.clock.hours, "catch": "", "caught_h": -1.0}, true)
+	var te := {"type": "trap", "kind": kind, "pos": pos, "stack": trap, "kept": kept, "by": pid,
+		"rolled_h": a.clock.hours, "catch": "", "caught_h": -1.0}
+	if not lg.is_empty() and log_why == "":
+		te["log"] = take_log(a, lg)
+	var id := a.entities.add(te, true)
 	var how := "  It may catch something within a few game hours; check it with E."
 	if used != "":
 		how = "  Baited with %s.%s" % [ItemDefs.item_name(used).to_lower(), how]
 	if not kept.is_empty():
 		how = "  You prop the %s up on it.%s" % [ItemDefs.item_name(kept[0]["item"]).to_lower(), how]
+	elif te.has("log"):
+		how = "  You lift the end of the %s log (%s) and prop it on the trigger.%s" % [
+			log_name(te["log"]).to_lower(), Units.mass(Haulers.log_kg(te["log"])), how]
 	if not (kc.get("baits", {}) as Dictionary).is_empty():
 		how += "  Right-click food onto it to bait it."
 	a.feedback.emit(pid, "You set the %s.%s" % [nm, how])
@@ -195,6 +221,12 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 				caught(e, sp, float(e["rolled_h"]))
 				changed = true
 				break
+		if not changed and springs(str(e["kind"])) \
+				and WorldGenerator.hash3(id, hour, 101, SALT) < float(kind_cfg(e["kind"]).get("false_spring_h", 0.0)) * trigger_mult(e):
+			# It fell with nothing under it (wind, a mouse, a thief at the bait;
+			# Block, question 800).
+			_fall(e, float(e["rolled_h"]), true)
+			changed = true
 		if changed:
 			break
 	return changed
@@ -322,9 +354,33 @@ static func caught(e: Dictionary, species: String, h: float) -> void:
 	e["catch"] = species
 	e["caught_h"] = h
 	if springs(str(e["kind"])):
-		e["sprung"] = true
+		_fall(e, h, false)
 	e.erase("bait")
 	e.erase("bait_until_h")
+
+
+## A trap that springs falls at game hour h, on a catch or on nothing; its
+## trigger's notches may crack (Block, question 802), less often the better
+## it was made.
+static func _fall(e: Dictionary, h: float, empty: bool) -> void:
+	e["sprung"] = true
+	e["fell_empty"] = empty
+	e.erase("bait")
+	e.erase("bait_until_h")
+	var kc := kind_cfg(str(e["kind"]))
+	if WorldGenerator.hash3(int(e.get("id", 0)), int(floor(h)), 102, SALT) < float(kc.get("crack_chance", 0.0)) * trigger_mult(e):
+		e["cracked"] = true
+
+
+## How much more often a poorly made trigger falls empty or cracks:
+## quality_ref / its quality, clamped to quality_mult [least, most].
+static func trigger_mult(e: Dictionary) -> float:
+	var kc := kind_cfg(str(e["kind"]))
+	var q := float((e.get("stack", {}) as Dictionary).get("q", -1.0))
+	if q < 0.0:
+		return 1.0
+	var lim: Array = kc.get("quality_mult", [1.0, 1.0])
+	return clampf(float(kc.get("quality_ref", 50.0)) / maxf(q, 1.0), float(lim[0]), float(lim[1]))
 
 
 ## The catch chances this hour (at rolled_h): the kind's own, less the
@@ -340,7 +396,76 @@ static func weight_kg(e: Dictionary) -> float:
 	var kg := 0.0
 	for k in e.get("kept", []):
 		kg += Inventory.stack_weight(k)
+	if e.has("log"):
+		kg += Haulers.log_kg(e["log"])
 	return kg
+
+
+# --- a felled log as the weight (Block, question 801) ---------------------------
+
+static func takes_log(kind: String) -> bool:
+	return float(kind_cfg(kind).get("log_m", 0.0)) > 0.0
+
+
+## The felled log lying within log_m of a deadfall set at pos, or {}.
+static func log_near(a: GameAuthority, kind: String, pos: Vector3) -> Dictionary:
+	var r := float(kind_cfg(kind).get("log_m", 0.0))
+	if r <= 0.0:
+		return {}
+	var best := {}
+	var best_d := r
+	for le in a.entities.near(pos, r + float(kind_cfg(kind).get("log_max_m", 3.0)) + 1.0, "log"):
+		var dd := TreeLogic.log_closest(le, pos).distance_to(pos)
+		if dd <= best_d:
+			best_d = dd
+			best = le
+	return best
+
+
+## Why this log can't be propped on a deadfall ("" = it can, or no log).
+static func log_refuse(kind: String, lg: Dictionary) -> String:
+	if lg.is_empty():
+		return ""
+	var max_m := float(kind_cfg(kind).get("log_max_m", 3.0))
+	if float(lg.get("length", 0.0)) > max_m + 0.001:
+		return "That log is too long to lift onto a trigger: cut it down to %s or less first." % Units.length(max_m, 1)
+	return ""
+
+
+## Where a deadfall right-clicked onto a log goes: on the ground beside the
+## point of the log nearest the player.
+static func spot_by_log(a: GameAuthority, pid: int, lg: Dictionary) -> Vector3:
+	var me := a._eye(pid) - Vector3(0, GameAuthority.EYE_HEIGHT, 0)
+	var p := TreeLogic.log_closest(lg, me)
+	var side := Vector3(me.x - p.x, 0, me.z - p.z)
+	if side.length() < 0.01:
+		side = (lg["dir"] as Vector3).cross(Vector3.UP)
+	p += side.normalized() * (float(lg.get("radius", 0.2)) + 0.25)
+	p.y = a.world.ground_height_at(p.x, p.z, p.y + 2.0)
+	return p
+
+
+## Take the log entity into the trap: kept whole, with where it lay.
+static func take_log(a: GameAuthority, lg: Dictionary) -> Dictionary:
+	var out := lg.duplicate(true)
+	out.erase("id")
+	a.entities.remove(int(lg["id"]))
+	return out
+
+
+## Lay the trap's log back in the world where it lay before.
+static func _put_log_back(a: GameAuthority, e: Dictionary) -> void:
+	if not e.has("log"):
+		return
+	var lg: Dictionary = (e["log"] as Dictionary).duplicate(true)
+	lg["type"] = "log"
+	a.entities.add(lg, false)
+	e.erase("log")
+
+
+static func log_name(lg: Dictionary) -> String:
+	var sp := str(lg.get("species", ""))
+	return str(TreeLogic.SPECIES[sp]["name"]) if TreeLogic.SPECIES.has(sp) else "Felled"
 
 
 ## Species in heavy_species are only killed under a stone of heavy_kg or
@@ -540,8 +665,13 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 			msg += "  The cord snapped: the snare is spent."
 			_give_back(a, pid, e, false)
 			a.entities.remove(id)
+		elif is_sprung(e) and bool(e.get("cracked", false)):
+			res["spent"] = true
+			msg += "  The trigger's notches cracked when it fell: it's spent.%s" % ("  You take back the stone." if not (e.get("kept", []) as Array).is_empty() else "")
+			_give_back(a, pid, e, false)
+			a.entities.remove(id)
 		elif is_sprung(e):
-			msg += "  The stone is down: press E to prop it up again, then bait it."
+			msg += "  The %s is down: press E to prop it up again, then bait it." % ("log" if e.has("log") else "stone")
 			a.entities.changed(id)
 		elif bool(kind_cfg(e["kind"]).get("single_use_bait", false)):
 			msg += "  The bait is gone: take it up and set it again with fresh bait."
@@ -556,11 +686,20 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		# A fallen deadfall: lift the stone and set the trigger under it again.
 		if not a._in_reach(pid, e["pos"]):
 			return a._fail(pid, "Too far away.")
+		var empty_note := "It fell with nothing under it, and the bait is gone.  " if bool(e.get("fell_empty", false)) else ""
+		if bool(e.get("cracked", false)):
+			_give_back(a, pid, e, false)
+			a.entities.remove(id)
+			a.feedback.emit(pid, "%sThe trigger's notches cracked when it fell: it's spent.%s" % [empty_note,
+				"  You take back the stone." if not (e.get("kept", []) as Array).is_empty() else ""])
+			Ownership.tell_owner(a, e, pid, "found your %s fallen with its trigger cracked." % nm)
+			return {"ok": true, "action": "trap_spent", "id": id}
 		e["sprung"] = false
+		e.erase("fell_empty")
 		e["rolled_h"] = a.clock.hours
 		a.entities.changed(id)
-		a.feedback.emit(pid, "You lift the stone and prop it on the trigger again.%s  E again takes it up." % (
-			"  Right-click food onto it to bait it." if not (kind_cfg(e["kind"]).get("baits", {}) as Dictionary).is_empty() else ""))
+		a.feedback.emit(pid, "%sYou lift the %s and prop it on the trigger again.%s  E again takes it up." % [empty_note, "log" if e.has("log") else "stone",
+			"  Right-click food onto it to bait it." if not (kind_cfg(e["kind"]).get("baits", {}) as Dictionary).is_empty() else ""])
 		return {"ok": true, "action": "reset_trap", "id": id}
 	var worn := Ice.trap_wear(e)
 	if not _give_back(a, pid, e, true):
@@ -579,6 +718,7 @@ static func _give_back(a: GameAuthority, pid: int, e: Dictionary, with_trap: boo
 	for k in e.get("kept", []):
 		if a.give_stack(pid, (k as Dictionary).duplicate(true)) <= 0:
 			a._spawn_item(k, e["pos"])
+	_put_log_back(a, e)
 	return true
 
 
@@ -587,6 +727,12 @@ static func describe(e: Dictionary) -> String:
 	var kept: Array = e.get("kept", [])
 	if not kept.is_empty():
 		t += " under a %s" % ItemDefs.item_name(str((kept[0] as Dictionary)["item"])).to_lower()
+	elif e.has("log"):
+		t += " under a %s log" % log_name(e["log"]).to_lower()
+	if is_sprung(e) and bool(e.get("fell_empty", false)):
+		t += ", on nothing"
+	if bool(e.get("cracked", false)):
+		t += ", its trigger cracked"
 	if str(e.get("bait", "")) != "":
 		t += ", baited with %s" % ItemDefs.item_name(str(e["bait"])).to_lower()
 	if float(e.get("iced_h", 0.0)) > 0.0:

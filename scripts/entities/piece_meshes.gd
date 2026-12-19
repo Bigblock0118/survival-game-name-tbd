@@ -532,6 +532,21 @@ static func trap_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshInst
 			mi.mesh = b
 			mat.albedo_color = Color(0.62, 0.52, 0.4) if slab else Color(0.55, 0.53, 0.5)
 			body = ev._surf("surface.stone", mat.albedo_color, EntityViews.STONE_TINT, 4.0)
+			if e.has("log"):
+				# A felled log as the weight (question 801): its far end on the
+				# ground, the near end propped over the trigger, or fallen flat.
+				var lg: Dictionary = e["log"]
+				var lr := clampf(float(lg.get("radius", 0.15)), 0.06, 0.35)
+				var ld: Vector3 = lg.get("dir", Vector3(1, 0, 0))
+				ld.y = 0.0
+				ld = ld.normalized() if ld.length() > 0.01 else Vector3(1, 0, 0)
+				var fallen := Traps.is_sprung(e)
+				var near := Vector3(0, lr + (0.1 if str(e.get("catch", "")) != "" else 0.0) if fallen else lr + 0.2, 0) - ld * 0.15
+				var far := near + ld * float(lg.get("length", 2.0))
+				far.y = lr
+				mi.mesh = null
+				body = ev._surf("bark." + str(lg.get("species", "pine")), Color(0.45, 0.36, 0.26), Color.WHITE, 4.0)
+				root.add_child(EntityViews._stick_between(near, far, lr, body))
 			if Traps.is_sprung(e):
 				# Fallen: the stone lies flat (tipped up over a catch under its
 				# far edge) and the trigger sticks lie scattered.
