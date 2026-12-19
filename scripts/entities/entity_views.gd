@@ -559,7 +559,9 @@ func _rebuild_models() -> void:
 			if e["type"] == "item":
 				var md := BlockTextures.model("item." + str(e.get("item", "")))
 				var vlie := VoxelItems.lie(str(e.get("item", ""))) if mp.begins_with(VoxelItems.PATH) else -1.0
-				if md.has("lie"):   # made standing: laid flat on the ground
+				if VoxelItems.has_model(str(e.get("item", ""))) and not VoxelItems.is_voxelized(str(e.get("item", ""))):
+					pass   # a voxel box model is built lying down already
+				elif md.has("lie"):   # made standing: laid flat on the ground
 					b = b * Basis(Vector3.RIGHT, PI * 0.5)
 					at.y += float(md["lie"])
 				elif vlie >= 0.0:   # a voxelized pack tool, laid flat the same way
@@ -700,6 +702,8 @@ static func prewarm_models() -> void:
 		var k := String(key)
 		if not (k.begins_with("tree.") or k.begins_with("plant.") or k.begins_with("item.")):
 			continue
+		if k.begins_with("item.") and VoxelItems.has_model(k.trim_prefix("item.")):
+			continue   # drawn as its voxel model; the pack file is never loaded
 		var m := BlockTextures.model(k)
 		for list in [m.get("near", []), m.get("far", [])]:
 			for p in list:
@@ -1541,6 +1545,8 @@ func _vessel_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 ## `_full` model, whose Water_Surface is lowered to the level held (steaming
 ## white when it boils). False when the item has no pack model.
 func _pack_vessel(e: Dictionary, root: Node3D, mi: MeshInstance3D) -> bool:
+	if _voxel_placed(str(e["stack"]["item"]), root, mi):
+		return true   # the bags are opaque, so no water surface shows
 	var m := BlockTextures.model("item." + str(e["stack"]["item"]))
 	if m.is_empty():
 		return false
@@ -1866,14 +1872,15 @@ func _hauler_bundle(root: Node3D, pack: Node3D, r: float, h: float) -> void:
 ## with a few bees at its entrance while a colony lives in it. False when the
 ## hive has no pack model (then PieceMeshes.hive_mesh builds it).
 func _pack_hive(e: Dictionary, root: Node3D, mi: MeshInstance3D) -> bool:
-	var m := BlockTextures.model("item." + str(e["stack"]["item"]))
-	if m.is_empty():
-		return false
-	var inst := ModelMeshes.instance(str((m["near"] as Array)[0]))
-	if inst == null:
-		return false
-	mi.mesh = null
-	root.add_child(inst)
+	if not _voxel_placed(str(e["stack"]["item"]), root, mi):
+		var m := BlockTextures.model("item." + str(e["stack"]["item"]))
+		if m.is_empty():
+			return false
+		var inst := ModelMeshes.instance(str((m["near"] as Array)[0]))
+		if inst == null:
+			return false
+		mi.mesh = null
+		root.add_child(inst)
 	if bool(e.get("bees", false)):
 		var bee_mat := StandardMaterial3D.new()
 		bee_mat.albedo_color = Color(0.2, 0.15, 0.06)
@@ -1888,6 +1895,20 @@ func _pack_hive(e: Dictionary, root: Node3D, mi: MeshInstance3D) -> bool:
 			bee.position = Vector3(sin(ang) * rr, 0.06 + 0.035 * ((i * 7) % 4), cos(ang) * rr)
 			bee.rotation.y = ang * 2.0
 			root.add_child(bee)
+	return true
+
+
+## A placed hive or bag drawn as its blocky voxel model (Block: all models
+## voxel, 2026-12-18), the same one it lies on the ground as; false when the
+## item has no voxel box model.
+func _voxel_placed(item_id: String, root: Node3D, mi: MeshInstance3D) -> bool:
+	if VoxelItems.is_voxelized(item_id) or VoxelItems.boxes(item_id).is_empty():
+		return false
+	var node := VoxelItems.build(item_id)
+	if node == null:
+		return false
+	mi.mesh = null
+	root.add_child(node)
 	return true
 
 

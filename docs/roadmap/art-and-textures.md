@@ -143,7 +143,10 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       **How (decided by Block, question 580):** automatic conversion was tried and dropped (too fine at 32 cells across, details lost at 16 and 12).
       Models are hand-built in the style of Block's sheet 12 ground models: flat clean tones, thin parts one cell thick, cord bands and flake scars.
       Done: the 32 primitive tool pack tools, in the hand and lying on the ground (generator `tools_voxel.py`, `assets/models/voxelized.json`).
-      Next: the other smooth packs (sheets 01-06, farming, foraged, fire, haulers, trees, tall grass) where Block's own remade sheets don't cover them; ask Block which group comes next.
+      Done (asked for by Block, 2026-12-18 22:44 UTC; first draft, branch `claude/project-thread-kezgxs`): sheets 01-06 (76 items), the foraged-food pack (16 items) and the farming pack's items (9, plus the held wooden hoe), with new icons, from the art generator's `items_packs_voxel.py`.
+      Ground items are box models (`VoxelItems`); torches, the fat lamp, the incisor chisel and the hoe are cells in their pack model's frame (`voxelized.json`), so their grip and flame stay where they were; placed hives and bags draw the same box model.
+      Previews: `previews/pack-voxel/` in the project files.
+      Next: the farming pack's wild barley and einkorn plants, the fireplace, sled, tall grass and tree packs (questions 700-702).
       Block's sheet 11 reference (2026-12-18: unfired and fired pottery, potsherd, grog, lidded bark box, bark water container, the four maps, the cattail roots, each with its shape on the ground) is the target look for those items.
     - **Ground items match their voxel icons (asked for by Block, 2026-12-18; first draft, branch `claude/project-thread-wjeas5`):** items whose approved voxel icon had no model lay on the ground as plain shapes.
       They now lie as the same box model (`VoxelItems`, `assets/models/voxel_items.json`, written by the art generator's `export_voxel_items.py` from the icon generators and `sheet11_voxel.py`): the pottery extras, goat and sheep hides, kid, lamb, wool, manure, compost and the compost bin, paints, malachite powder, shale slab, rain capes, clothes and tool racks, log pail and dugout trough, and Block's sheet 11 items (53 in all).
