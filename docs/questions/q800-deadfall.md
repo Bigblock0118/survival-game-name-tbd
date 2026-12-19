@@ -13,6 +13,7 @@ Block chose the full deadfall (bait, the stone falling and being propped again, 
 802. **Trigger wear.** The carved trigger never wears out.
      Options: (a) leave it; (b) a chance its notches crack each time it falls, lower with a better-quality trigger, like the snare's cord snapping.
      Recommended: (b).
+     **Answered by Block (2026-12-19): (b), a chance the notches crack each time it falls, lower with a better-quality trigger** (not built yet).
 803. **A field guide picture.** The guide explains the deadfall in text only.
      Options: (a) text is enough; (b) a picture of the figure-4 set under a slab, and fallen on a hare (shown as a preview first).
      Recommended: (b) if the text proves hard to follow in play.
