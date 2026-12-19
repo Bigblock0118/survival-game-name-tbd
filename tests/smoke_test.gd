@@ -279,6 +279,7 @@ func _steps() -> Array:
 		["smoke_caves", func() -> void: load("res://tests/smoke_caves.gd").run(self)],
 		["smoke_cave_sound", func() -> void: load("res://tests/smoke_cave_sound.gd").run(self)],
 		["smoke_animal_sounds", func() -> void: load("res://tests/smoke_animal_sounds.gd").run(self)],
+		["smoke_music", func() -> void: load("res://tests/smoke_music.gd").run(self)],
 		["smoke_regions", func() -> void: load("res://tests/smoke_regions.gd").run(self)],
 		["smoke_map_span", func() -> void: load("res://tests/smoke_map_span.gd").run(self)],
 		["smoke_basins", func() -> void: load("res://tests/smoke_basins.gd").run(self)],
@@ -330,6 +331,7 @@ func _steps() -> Array:
 		["smoke_piece_models", func() -> void: load("res://tests/smoke_piece_models.gd").run(self)],
 		["smoke_building_joins", func() -> void: load("res://tests/smoke_building_joins.gd").run(self)],
 		["smoke_craft_look", func() -> void: load("res://tests/smoke_craft_look.gd").run(self)],
+		["smoke_craft_world", func() -> void: load("res://tests/smoke_craft_world.gd").run(self)],
 		["smoke_water_look", func() -> void: load("res://tests/smoke_water_look.gd").run(self)],
 		["smoke_felling_look", func() -> void: load("res://tests/smoke_felling_look.gd").run(self)],
 		["smoke_animal_look", func() -> void: load("res://tests/smoke_animal_look.gd").run(self)],
@@ -2667,7 +2669,7 @@ func _test_m2_crafting(site: Vector3i) -> void:
 		"laying stock down says what to press next (\"%s\")" % last_said)
 	# Raw timber now has two pattern recipes (spade, bowl), so the one-recipe message is checked with the spade alone.
 	var t_spade := Workpieces.next_step_text("billet", "on the stump", ["wooden_spade"])
-	check(t_spade.contains("Press E on it to place the outline and work it into: Wooden spade"), "one pattern recipe: the message names it (\"%s\")" % t_spade)
+	check(t_spade.contains("gold outline") and t_spade.contains("to make: Wooden spade"), "one pattern recipe: the message names it and says to strike it where it lies (\"%s\")" % t_spade)
 	var t_two := Workpieces.next_step_text("billet", "on the stump", GameData.recipes_for_input("billet"))
 	check(t_two.contains("Press E on it to choose what to make"), "raw timber (spade, bowl) asks which to make (\"%s\")" % t_two)
 	var t_cord := Workpieces.next_step_text("nettle_stalks", "on the ground", GameData.recipes_for_input("nettle_stalks"))

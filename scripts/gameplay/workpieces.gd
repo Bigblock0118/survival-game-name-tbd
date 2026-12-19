@@ -70,7 +70,7 @@ static func next_step_text(item: String, where: String, choices: Array) -> Strin
 	var r := GameData.recipe(choices[0])
 	var made: String = r["name"]
 	if r["kind"] == "pattern":
-		return head + " Press E on it to place the outline and work it into: %s." % made
+		return head + " Strike off the stock outside the gold outline on it (left click, from the rim in) to make: %s. R turns the outline, right click moves it." % made
 	if r["kind"] == "weave":
 		return head + " Press E on it to weave it into: %s (left click over, right click under)." % made
 	if r["kind"] == "coil":

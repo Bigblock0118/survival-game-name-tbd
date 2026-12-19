@@ -5,14 +5,20 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
 - Crafting (M2, deepened in M3.1) is **pattern-based for now**: lay stock on a surface as a workpiece, choose a recipe, knap or carve grid cells off the edge to match the outline.
   The plan is to move to action-based crafting once the core systems are fleshed out; recipes describe only the target (outline, steps), so that switch changes the input, not the data.
   Recipes live in `data/recipes.json`.
-  - The look (asked for by Block, first draft): `CraftLook` draws the panel grid (stock in its stone or wood art with flake scars or fresh cuts, cortex or bark, a dashed outline, flying chips), `WorkpieceModels` the piece in the world (one shaped mesh, thickest inside, with the struck-off flakes or shavings around it, stock outside the outline darker).
-    Cells can also be struck where the piece lies: the player aims at a cell (`WorkpieceModels.cell_at`, target `cell`), draws it by risk and left click sends `request_craft_strike` (Block).
-  - Stone has visible flaws; the outline can be moved, turned or flipped before the first strike.
+  - **Worked in the world, not in a window (Block's playtest, 2026-12-19).** E on a workpiece opens a short list beside the crosshair (`CraftPicker`, question 780): what the stock can become (rows from `CraftInWorld.rows`, makeable first, the rest greyed with why), then picking it back up, taking it apart or abandoning it.
+    The mouse stays captured: scroll or move the mouse to pick, left click (taken on release, so the held button doesn't strike) or E takes it, G opens the highlighted recipe's guide page, right click, Esc or Q closes.
+    While a knapping or carving recipe is highlighted, its outline is drawn on the stone inside the blank's edge (`CraftInWorld.preview`, `player.outline_preview`).
+    Weaving and coil pots still open the crafting window (`CraftPanel`) once chosen (`CraftInWorld.in_world`; question 781).
+  - The look (asked for by Block, first draft): `WorkpieceModels` draws the piece in the world (one shaped mesh, thickest inside, with the struck-off flakes or shavings around it, stock outside the outline darker), and the player draws the outline to keep as a dashed gold line on it (`WorkpieceModels.outline_lines`).
+    `CraftLook` still draws the crafting window's grid for weaving and coiling.
+    The player aims at a cell (`WorkpieceModels.cell_at`, target `cell`), draws it by risk (white, amber, red, gold on the outline, dim when it can't be struck) and left click sends `request_craft_strike` (Block).
+  - The crosshair box at a knapping or carving piece (`CraftInWorld.pattern_target`) shows cells left, mistakes, flaws, "If finished now" with what moves the quality, the aimed cell's risk and the keys; it sits lower while you aim at the piece (`HUD.target_low`).
+  - Stone has visible flaws; the outline can be moved, turned or flipped before the first strike: on the piece, R turns it and Shift+R mirrors it (sliding to the nearest place it fits; `Crafting` ops `turn_fit`, `flip_fit`), and right-clicking a cell moves its middle there (`at:X,Y`).
   - Waste cut free of the outline falls away by itself (asked for by Kyle, 2026-12-18): after every strike, stock no longer joined side to side to any outline cell is removed (`Crafting.drop_loose`), so a piece finishes as soon as its shape is free instead of waiting for a stray corner to be struck off cell by cell.
     It works the same in knapping and carving, is never a mistake, and the strike's result carries `loose` (cells that fell).
     Flaws near a strike raise the fracture chance; flaws left inside cost quality.
-    The grid tints risky cells and the panel breaks the quality down.
-    The panel never grows taller than the window: when a stock has many recipes (a stick has over 20), the recipe list scrolls so the grid stays on screen (`CraftPanel._fit`; Kyle, 2026-12-18).
+    The aimed cell is boxed by risk and the crosshair box breaks the quality down.
+    A stick has over 20 recipes: the pick list shows nine at a time and scrolls (the crafting window's list scrolls too, `CraftPanel._fit`; Kyle, 2026-12-18).
   - A ruined knap leaves flakes and possibly a core (salvage).
   - Assembly jobs are ordered steps (hold LMB on the workpiece), each with its own tool and parts.
     A step can be optional (skipped when you lack what it uses, the last step too; gluing a hafted head with spruce pitch raises quality, and an `alt` lets it use ochre pitch first for more) or need a fire beside the workpiece (warming resin into pitch).
@@ -23,6 +29,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     In co-op the piece and every part go to whoever takes it apart, and whoever laid it (workpiece `by`) or put a part in (`taken_by` beside `taken`, kept by `Workpieces.note_taken_by`; anything that adds to `taken` calls it) is told (Block, Q530; see "Others' things" in `docs/design/coop.md`); a weave or coil that unpicks itself does the same.
   - Weaving (M4.1, Block's design) is its own recipe kind `weave` (`Weaving`): rows of X (over) and O (under), worked row by row with left click (over) and right click (under) in the crafting panel.
     Wrong crossings are mistakes, and too many unpick it.
+    It is chosen from the pick list like everything else, then worked in the crafting window (question 781).
     The basket fish trap is woven.
   - Spinning thread and weaving cloth on a loom: see [spinning and weaving](spinning-and-weaving.md).
   - Tool forms (M4.1 batch 4, Block's framework): each tool or head names a `form` in `data/tool_forms.json`.

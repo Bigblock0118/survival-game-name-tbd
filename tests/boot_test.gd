@@ -169,39 +169,60 @@ func _run() -> void:
 	_expect(player.target.get("kind", "") == "entity", "the crosshair is on the new workpiece")
 	root.push_input(_key(KEY_E))
 	await _frames(3)
-	_expect(main.craft_panel.visible and not player.input_enabled, "E on the workpiece opens the craft panel and keeps it open")
-	if main.craft_panel.visible:
-		print("craft info before choosing: ", main.craft_panel._info.text.replace("\n", " | "))
-		# Headless windows are tiny: size it like a 720p screen and fit again.
+	# Knapping and carving happen in the world (Block, question 780): E opens
+	# the short list by the crosshair, not the crafting window.
+	var pk: CraftPicker = main.craft_picker
+	_expect(pk.visible and not main.craft_panel.visible and not player.input_enabled,
+		"E on the workpiece opens the pick list by the crosshair, not the crafting window")
+	if pk.visible:
 		var win_was: Vector2i = main.get_window().size
 		main.get_window().size = Vector2i(1280, 720)
 		await _frames(1)
-		main.craft_panel._fit()
-		var vp_h: float = main.craft_panel.get_viewport_rect().size.y
-		print("craft panel y %.0f..%.0f of %.0f" % [main.craft_panel.position.y, main.craft_panel.position.y + main.craft_panel.size.y, vp_h])
-		_expect(main.craft_panel.position.y >= 0.0 and main.craft_panel.position.y + main.craft_panel.size.y <= vp_h + 0.5,
-			"the craft panel fits the window (the recipe list scrolls instead of pushing the grid off the top)")
+		pk._redraw()
+		var vp: Vector2 = pk.get_viewport_rect().size
+		print("pick list at %s size %s of %s" % [pk.position, pk.size, vp])
+		_expect(pk.position.y >= 0.0 and pk.position.y + pk.size.y <= vp.y + 0.5 and pk.position.x > vp.x * 0.5,
+			"the pick list fits the window, right of the crosshair (a stick's 20 recipes scroll)")
 		main.get_window().size = win_was
 		await _frames(1)
-		main.craft_panel._on_choose("basic_digging_stick")
+		var want := -1
+		for i in pk._rows.size():
+			if str(pk._rows[i]["id"]) == "basic_digging_stick":
+				want = i
+		for i in absi(want - pk._sel):
+			var wheel := InputEventMouseButton.new()
+			wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN if want > pk._sel else MOUSE_BUTTON_WHEEL_UP
+			wheel.pressed = true
+			root.push_input(wheel)
 		await _frames(2)
+		_expect(pk.selected_id() == "basic_digging_stick" and not player.outline_preview.is_empty(),
+			"scrolling picks a carving and its outline is previewed on the stick")
+		var sel_before: int = Inventory.selected(inv)
+		var lp := InputEventMouseButton.new()
+		lp.button_index = MOUSE_BUTTON_LEFT
+		lp.pressed = true
+		root.push_input(lp)
+		await _frames(2)
+		_expect(pk.visible, "the list stays open while the button is down")
+		var lr := InputEventMouseButton.new()
+		lr.button_index = MOUSE_BUTTON_LEFT
+		lr.pressed = false
+		root.push_input(lr)
+		await _frames(3)
+		var wpe: Dictionary = main.entities.of_type("workpiece")[-1]
+		_expect(not pk.visible and player.input_enabled and str(wpe["recipe"]) == "basic_digging_stick" and not Crafting.started(wpe)
+			and Inventory.selected(inv) == sel_before and player.outline_preview.is_empty(),
+			"letting go takes the digging stick, closes the list and strikes nothing")
 		main.authority.request_select(1, 0)   # refined digging stick: can't carve
-		await _frames(1)
-		print("craft info: ", main.craft_panel._info.text.replace("\n", " | "))
-		var cp: CraftPanel = main.craft_panel
-		_expect(cp._info.text.contains("If finished now") and cp._info.text.contains("Skill: Carving"), "the craft panel shows the quality breakdown and the skill line")
-		_expect(cp._place_row.visible and (cp._place_btns["turn"] as Button).disabled and not (cp._place_btns["flip"] as Button).disabled,
-			"before the first cut, Flip can place the stick outline (Turn can't: it wouldn't fit)")
-		var flip_b: Button = cp._place_btns["flip"]
-		flip_b.pressed.emit()
-		await _frames(1)
-		_expect(bool(cp.workpiece().get("fx", false)), "pressing Flip mirrors the outline")
-		cp._grid._set_hover(0)
-		print("cell info: ", cp._cell_info.text)
-		_expect(cp._cell_info.text.contains("Safe to remove"), "hovering a waste cell says what striking it risks")
-		root.push_input(_key(KEY_E))
 		await _frames(2)
-		_expect(not main.craft_panel.visible and player.input_enabled, "E closes the craft panel again")
+		print("in-world target: ", main._target_text())
+		_expect(main._target_text().contains("If finished now") and main._target_text().contains("[R] Turn the outline"),
+			"the crosshair box shows the quality if finished now and how to place the outline")
+		var sr := _key(KEY_R)
+		sr.shift_pressed = true
+		root.push_input(sr)
+		await _frames(2)
+		_expect(bool(main.entities.get_entity(int(wpe["id"])).get("fx", false)), "Shift+R at the stick mirrors its outline")
 	await _test_guide_and_prompts(main, player)
 	await _test_firewood_prompts(main, player)
 	await _test_store_by_right_click(main, player)
@@ -284,43 +305,35 @@ func _test_guide_and_prompts(main: Node, player: Node) -> void:
 	player.target = keep_target
 	root.push_input(_key(KEY_G))
 	await _frames(2)
-	_expect(main.guide_panel.visible and not player.input_enabled and main.guide_panel.current_page() == "entry:first_day",
-		"G opens the field guide on 'Your first day'")
+	print("G at the workpiece: ", main.guide_panel.current_page())
+	_expect(main.guide_panel.visible and not player.input_enabled and main.guide_panel.current_page() == "recipe:basic_digging_stick",
+		"G at a piece being carved opens its recipe in the field guide")
 	main.guide_panel._text.meta_clicked.emit("item:hammerstone")
 	await _frames(1)
 	_expect(main.guide_panel.current_page() == "item:hammerstone", "clicking a link opens that page")
 	main.guide_panel.go_back()
-	_expect(main.guide_panel.current_page() == "entry:first_day", "Back returns to the page before")
+	_expect(main.guide_panel.current_page() == "recipe:basic_digging_stick", "Back returns to the page before")
 	root.push_input(_key(KEY_G))
 	await _frames(2)
 	_expect(not main.guide_panel.visible and player.input_enabled, "G closes the guide and gives back control")
 	root.push_input(_key(KEY_E))
 	await _frames(3)
-	_expect(main.craft_panel.visible, "E reopens the craft panel")
-	if not main.craft_panel.visible:
+	var pk: CraftPicker = main.craft_picker
+	_expect(pk.visible and pk.selected_id() == "basic_digging_stick", "E reopens the pick list on the recipe chosen")
+	if not pk.visible:
 		return
-	var wp: int = main.craft_panel.wp_id
-	var gb := _button(main.craft_panel, "Field guide")
-	_expect(gb != null, "the craft panel has a field guide button")
-	if gb != null:
-		gb.pressed.emit()
-		await _frames(2)
-		print("guide from the craft panel: ", main.guide_panel.current_page())
-		_expect(main.guide_panel.visible and main.guide_panel.current_page() == "recipe:basic_digging_stick",
-			"the craft panel's guide button opens the chosen recipe")
-		root.push_input(_key(KEY_ESCAPE))
-		await _frames(2)
-		_expect(not main.guide_panel.visible and main.craft_panel.visible and main.craft_panel.wp_id == wp and not paused,
-			"Esc closes the guide and goes back to the workpiece")
+	var wp: int = pk.wp_id
 	root.push_input(_key(KEY_G))
 	await _frames(2)
-	_expect(main.guide_panel.visible and not main.craft_panel.visible, "G from the craft panel opens the guide too")
-	root.push_input(_key(KEY_G))
+	_expect(main.guide_panel.visible and main.guide_panel.current_page() == "recipe:basic_digging_stick" and not pk.visible,
+		"G in the pick list opens the highlighted recipe")
+	root.push_input(_key(KEY_ESCAPE))
 	await _frames(2)
-	_expect(main.craft_panel.visible, "G closes it and goes back to the workpiece")
-	root.push_input(_key(KEY_E))
+	_expect(not main.guide_panel.visible and pk.visible and pk.wp_id == wp and not paused,
+		"Esc closes the guide and goes back to the pick list")
+	root.push_input(_key(KEY_ESCAPE))
 	await _frames(2)
-	_expect(not main.craft_panel.visible and player.input_enabled, "E closes the craft panel")
+	_expect(not pk.visible and player.input_enabled and not main._menu_open, "Esc closes the pick list without opening the menu")
 
 
 ## M4 firewood: the crosshair box offers splitting, kindling and the

@@ -1,51 +1,56 @@
 # Animal sound sources
 
-Every file here is **generated** by `tools/audio/make_animals.py` (numpy; each
-sound has its own seed, taken from its name). No recordings, samples or
-third-party sounds are used, so the files belong to the project with no licence
-terms to follow. These are placeholders (Block, 2026-12-19: to be improved;
-question 790). To change a sound, edit the script and run
-`python3 tools/audio/make_animals.py [name ...]` from the repository root, then
-run `godot --headless --path . --import` to re-import.
+Animal calls, alarms and footsteps (asked for by Block, playtest 2026-12-19).
+Block chose free public-domain (CC0) recordings for them (question 790), so most files here are cut from CC0 recordings on Freesound (freesound.org), listed below with the author's name.
+CC0 needs no credit; the authors are listed anyway, with thanks, and so the source of every file can be checked.
+Each was cut with `tools/audio/cut_recording.py` from the Freesound preview of the recording (`<source> <file>.wav` plus the settings shown).
+Files ending `_b` or `_c` are extra recordings of the same sound, picked at random (`files` in `data/sound.json` "animals" "sounds").
 
-Voices use a source-and-filter model: glottal pulses following a pitch curve
-(with jitter, shimmer, breath noise, roughness and sometimes a subharmonic)
-through a few formant resonances that can move over the call.
+| File | Recording (Freesound) | Author | Licence | Cut |
+|---|---|---|---|---|
+| `wolf_howl.wav` | [Cooper Creek 20160313_014852 solitary wolf howl very clear.wav](https://freesound.org/people/betchkal/sounds/500646/) | betchkal | CC0 | `--len 7 --hp 150` |
+| `wolf_chorus.wav` | [wolves.wav](https://freesound.org/people/Paresh/sounds/158780/) | Paresh | CC0 | `--len 8 --hp 150` |
+| `wolf_chorus_b.wav` | [Howling wolves](https://freesound.org/people/Kingcornz/sounds/378334/) | Kingcornz | CC0 | `--len 7 --hp 150` |
+| `wolf_growl.wav` | [Dog Growling Snarling Grumbling](https://freesound.org/people/qubodup/sounds/122183/) | qubodup | CC0 | `--len 2 --hp 60` |
+| `wolf_snarl.wav` | [Dog Growling Snarling Grumbling](https://freesound.org/people/qubodup/sounds/122183/) | qubodup | CC0 | `--len 0.8 --rank 1 --hp 100` |
+| `wolf_yelp.wav` | [Dog's Yelping 7](https://freesound.org/people/unfa/sounds/160478/) | unfa | CC0 | `--len 0.6 --hp 200` |
+| `wolf_yelp_b.wav` | [Barking and Yelping](https://freesound.org/people/qubodup/sounds/827541/) | qubodup | CC0 | `--len 0.6 --hp 200` |
+| `fox_bark.wav` | [Fox Barking](https://freesound.org/people/gadzooks/sounds/397655/) | gadzooks | CC0 | `--len 2.5 --hp 200` |
+| `fox_bark_b.wav` | [foxBark2.wav](https://freesound.org/people/Setzilla/sounds/173208/) | Setzilla | CC0 | `--len 2.0 --hp 200` |
+| `fox_scream.wav` | [Fox scream in the forest](https://freesound.org/people/nielstii/sounds/554308/) | nielstii | CC0 | `--len 1.6 --hp 300` |
+| `fox_scream_b.wav` | [Fox Screams](https://freesound.org/people/Soundburst/sounds/634005/) | Soundburst | CC0 | `--len 1.6 --hp 300` |
+| `deer_roar.wav` | [Deer rut - Brame Cerf .wav](https://freesound.org/people/L.Finck/sounds/653532/) | L.Finck | CC0 | `--len 4.5 --hp 60` |
+| `deer_roar_b.wav` | [Deer rut - Brame Cerf 02.wav](https://freesound.org/people/L.Finck/sounds/653533/) | L.Finck | CC0 | `--len 4.5 --hp 60` |
+| `deer_bark.wav` | [barkingroedeer.wav](https://freesound.org/people/raoul_slayer/sounds/203593/) | raoul_slayer | CC0 | `--len 2.2 --hp 150` |
+| `deer_bark_b.wav` | [Deer barking.m4a](https://freesound.org/people/Spamanator/sounds/569926/) | Spamanator | CC0 | `--len 2.2 --hp 150` |
+| `deer_bleat.wav` | [baby deer4.wav](https://freesound.org/people/motchka/sounds/369795/) | motchka | CC0 | `--len 1.0 --hp 200` |
+| `boar_grunt_1.wav` | [Wild boars](https://freesound.org/people/felix.blume/sounds/612995/) | felix.blume | CC0 | `--len 2.0 --hp 60` |
+| `boar_grunt_2.wav` | [wild boars bassing by](https://freesound.org/people/bruno.auzet/sounds/810908/) | bruno.auzet | CC0 | `--len 1.0 --hp 60` |
+| `boar_grunt_c.wav` | [Pig grunts](https://freesound.org/people/gerainsan/sounds/421734/) | gerainsan | CC0 | `--len 1.5 --hp 60` |
+| `boar_snort.wav` | [Pig - Multiple Snorts 1 - 96kHz.wav](https://freesound.org/people/JarredGibb/sounds/233184/) | JarredGibb | CC0 | `--len 1.0 --hp 100` |
+| `boar_squeal.wav` | [wild boar squeak field recording with tascam dr-70d & Rode NTG4+](https://freesound.org/people/Garuda1982/sounds/425241/) | Garuda1982 | CC0 | `--len 1.2 --hp 300` |
+| `boar_squeal_b.wav` | [Pig in slop squealing](https://freesound.org/people/mrmunk/sounds/344972/) | mrmunk | CC0 | `--len 1.2 --hp 300` |
+| `goat_bleat.wav` | [Single Goat Bleating 2x](https://freesound.org/people/Kinoton/sounds/581240/) | Kinoton | CC0 | `--len 1.2 --hp 150` |
+| `sheep_baa_1.wav` | [Ewe Shetland Sheep Baa](https://freesound.org/people/satoristudios3/sounds/692900/) | satoristudios3 | CC0 | `--len 1.5 --hp 120` |
+| `sheep_baa_2.wav` | [Sheep baaing 5 - Norwegian sheep expressing itself concisely](https://freesound.org/people/michaelperfect/sounds/710300/) | michaelperfect | CC0 | `--len 1.5 --hp 120` |
+| `duck_quack.wav` | [Duck_quack_1_Sweden.wav](https://freesound.org/people/calodas/sounds/188376/) | calodas | CC0 | `--len 2.0 --hp 200` |
+| `duck_alarm.wav` | [Mallard Duck Quack Flying Away.wav](https://freesound.org/people/WavJunction.com/sounds/456770/) | WavJunction.com | CC0 | `--len 2.0 --hp 200` |
+| `wings_flap.wav` | [duck take off.wav](https://freesound.org/people/bruno.auzet/sounds/525085/) | bruno.auzet | CC0 | `--len 1.6 --hp 120` |
+| `goose_honk.wav` | [Goose Honks - Multiple](https://freesound.org/people/el_boss/sounds/740196/) | el_boss | CC0 | `--len 2.0 --hp 200` |
+| `goose_honk_b.wav` | [Canada Geese Honks](https://freesound.org/people/Kinoton/sounds/423346/) | Kinoton | CC0 | `--len 2.0 --hp 200` |
+| `goose_hiss.wav` | [Goose Hiss](https://freesound.org/people/el_boss/sounds/740195/) | el_boss | CC0 | `--len 1.5 --hp 300` |
+| `grouse_call.wav` | [Pic-de-bure-lagopedes.wav](https://freesound.org/people/aurelien.leveque/sounds/588558/) | aurelien.leveque | CC0 | `--len 2.0 --rank 1 --hp 300` |
+| `grouse_call_b.wav` | [Pic-de-bure-lagopedes.wav](https://freesound.org/people/aurelien.leveque/sounds/588558/) | aurelien.leveque | CC0 | `--len 2.0 --rank 2 --hp 300` |
+| `grouse_call_c.wav` | [Pic-de-bure-lagopedes.wav](https://freesound.org/people/aurelien.leveque/sounds/588558/) | aurelien.leveque | CC0 | `--len 2.0 --rank 0 --hp 300` |
+| `grouse_flush.wav` | [Beating wings of a pigeon](https://freesound.org/people/gerardcatala/sounds/153277/) | gerardcatala | CC0 | `--len 1.2 --hp 150` |
+| `grouse_flush_b.wav` | [pigeon_take_off](https://freesound.org/people/sinewave1kHz/sounds/207387/) | sinewave1kHz | CC0 | `--len 1.5 --hp 150` |
+| `hare_thump.wav` | [Rabbit Thump on Soil](https://freesound.org/people/kessir/sounds/386007/) | kessir | CC0 | `--len 0.8 --hp 40 --denoise 0.5` |
+| `fish_splash.wav` | [Fish Splashing Release 1.wav](https://freesound.org/people/paulprit/sounds/507094/) | paulprit | CC0 | `--len 1.0 --hp 100` |
+| `fish_splash_b.wav` | [Tiny Splash](https://freesound.org/people/dslrguide/sounds/321490/) | dslrguide | CC0 | `--len 1.0 --hp 100` |
+| `run_hooves.wav` | [horse_galloping.wav](https://freesound.org/people/telezon/sounds/368583/) | telezon | CC0 | `--len 3.6 --loop --hp 60 --denoise 0.5` |
+| `walk_hooves.wav` | [R13-32-Horse in Tall Grass.wav](https://freesound.org/people/craigsmith/sounds/479704/) | craigsmith | CC0 | `--len 4.3 --loop --hp 60 --denoise 0.5` |
+| `run_paws.wav` | [Dog Running Past](https://freesound.org/people/qubodup/sounds/827320/) | qubodup | CC0 | `--len 2.3 --loop --hp 80 --denoise 0.5` |
+| `walk_paws.wav` | [Animal footsteps on dry leaves](https://freesound.org/people/melle_teich/sounds/628400/) | melle_teich | CC0 | `--len 4.3 --loop --hp 80 --denoise 0.5` |
 
-| File | What it is | How it is made |
-|---|---|---|
-| `wolf_howl.wav` | a lone wolf howling | smooth pulses swooping 300 to 500 Hz with a slow waver, through a dark "oo-ah" tract |
-| `wolf_chorus.wav` | wolves howling together | three howls on their own pitches, overlapping |
-| `wolf_growl.wav` | a growl | a rough, creaky voice under 100 Hz through a closed low throat |
-| `wolf_snarl.wav` | a snarl as it bites | a harsh open-mouthed rasp and a click of teeth |
-| `wolf_yelp.wav` | a yelp of pain | a high cry jumping up and falling away |
-| `fox_bark.wav` | a fox barking at night | four hoarse "wow" calls a beat apart |
-| `fox_scream.wav` | a vixen's scream | a long harsh wavering shriek near 1 kHz |
-| `fox_yelp.wav` | a yelp of pain | like the wolf's, higher and shorter |
-| `deer_roar.wav` | a stag roaring in the rut | a deep rough roar with sinking formants, then three grunts |
-| `deer_bark.wav` | a deer's alarm bark | two short hoarse "boh" barks (roe deer play it higher) |
-| `deer_bleat.wav` | a deer bleating | a nasal wavering "mehh" |
-| `boar_grunt_1.wav` | a boar rooting | a run of short low nasal grunts |
-| `boar_grunt_2.wav` | a boar's deep grunt | one long rumbling grunt |
-| `boar_snort.wav` | a boar's alarm snort | two blasts of noise through snout resonances |
-| `boar_squeal.wav` | a squeal | a very high harsh piercing cry |
-| `goat_bleat.wav` | a goat bleating | a bright pulse train quavering 17 times a second, "m" into "eh" |
-| `goat_snort.wav` | a goat's snort | a sharp sneezing burst of noise |
-| `sheep_baa_1.wav` | a ewe's "baa" | a lower, fuller bleat with a slower waver |
-| `sheep_baa_2.wav` | a young sheep's "baa" | higher and shorter |
-| `duck_quack.wav` | a mallard's call | a loud buzzy nasal quack, then a falling run of softer ones |
-| `duck_alarm.wav` | a startled duck | six quick loud quacks |
-| `goose_honk.wav` | geese honking | three nasal two-toned honks |
-| `goose_hiss.wav` | a goose hissing | a long hiss with a faint rasp of voice |
-| `wings_flap.wav` | a duck or goose taking off | a splash and slowing whooshing wingbeats |
-| `grouse_call.wav` | a red grouse's "go-back" | croaking runs of fast clicks through formants, quickening |
-| `grouse_flush.wav` | a grouse bursting up | a whirr of very fast wingbeats |
-| `hare_scream.wav` | a hare's scream | a shrill rough cry |
-| `hare_thump.wav` | a hare's warning thumps | two low thuds |
-| `beaver_slap.wav` | a beaver's tail slap | a sharp crack and a heavy splash with bubbles |
-| `fish_splash.wav` | a fish darting off | a small splash with bubbles |
-| `run_hooves.wav` | loop: galloping hooves | four hoofbeats a stride (thud and scuff) |
-| `walk_hooves.wav` | loop: hooves walking | four soft footfalls a stride and grass brushing |
-| `run_paws.wav` | loop: paws running | quick soft padded footfalls and grass |
-| `walk_paws.wav` | loop: paws walking | soft pads and grass brushing |
-| `run_hop.wav` | loop: a hare bounding | paired hind-foot thumps and light fore-foot touches |
+Still generated by `tools/audio/make_animals.py` (numpy, no recordings; no free CC0 recording found yet): `fox_yelp.wav`, `goat_snort.wav`, `hare_scream.wav`, `beaver_slap.wav` and `run_hop.wav`.
+That script's voice model (glottal pulses through moving formants) and footstep rhythms are described in its header.

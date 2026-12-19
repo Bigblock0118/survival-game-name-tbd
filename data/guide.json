@@ -94,7 +94,7 @@
 					"title": "Laying stock down (workpieces)",
 					"text": [
 						"Crafting happens in the world. Select craft stock on the hotbar (a stick, chert stone, raw timber, nettle stalks, bark or an axe head) and right-click it onto a rock, a stump, a log or the ground. It becomes a [b]workpiece[/b].",
-						"Press E on the workpiece and choose what to make. Until you start working it, \"Pick it back up\" returns the stock. Once you start, abandoning it takes assembly, repair or weaving apart and gives back everything it used, unchanged; abandoned knapping or carving is lost.",
+						"Press E on the workpiece: a short list of what it can become opens beside the crosshair. Scroll or move the mouse to pick (for knapping and carving the outline shows on the piece as you go), then left click or E to take it. Until you start working it, \"Pick it back up\" at the bottom of the list returns the stock. Once you start, abandoning it takes assembly, repair or weaving apart and gives back everything it used, unchanged; abandoned knapping or carving is lost.",
 						"[b]The surface matters.[/b] Stone is best for knapping, wood for carving. The ground works for everything, at lower quality.",
 						"{auto:surfaces}"
 					]
@@ -103,15 +103,15 @@
 					"id": "pattern_work",
 					"title": "Knapping and carving (pattern work)",
 					"text": [
-						"Shaped tools are knapped from stone or carved from wood on a grid. The grid shows the blank. The outline is the shape to keep; the cells outside it have to come off.",
+						"Shaped tools are knapped from stone or carved from wood on the piece itself, where it lies. The stock is worked cell by cell. A dashed gold outline on the piece is the shape to keep; the stock outside it is darker and has to come off.",
 						"{img:knapping}",
-						"[b]Place the outline first.[/b] Before the first strike, the arrows above the grid move the outline on the stock, and Turn and Flip turn or mirror it. Use this to keep {entry:flaws|flaws} outside the piece. Once you strike, the outline is fixed.",
-						"Click a cell to strike it, or hold the mouse button and move to keep going. You can only strike a cell on the edge: work inward from the outside, like real flaking or whittling. Waste you cut right off from the outline falls away by itself, so the piece is done as soon as its shape is free.",
-						"[b]Read the grid before you strike.[/b] Edge cells you could strike are tinted by risk: amber when a {entry:fracture|fracture} there could cost part of the outline, red when that chance is high. Hover over a cell to see the numbers.",
-						"Hold the right tool on the hotbar while you work: a {item:hammerstone|hammerstone} knaps stone; a {item:chert_flake|sharp flake} or {item:stone_hand_axe|stone hand axe} carves wood. 1-6 switches tools without closing the grid.",
+						"[b]Place the outline first.[/b] Before the first strike, right-click a cell to move the outline's middle there, press R to turn it a quarter turn, or Shift+R to mirror it. Use this to keep {entry:flaws|flaws} outside the piece. Once you strike, the outline is fixed.",
+						"Aim at a cell and left click to strike it, or hold the button and sweep along the edge to keep going. You can only strike a cell on the edge: work inward from the outside, like real flaking or whittling. Waste you cut right off from the outline falls away by itself, so the piece is done as soon as its shape is free.",
+						"[b]Read the piece before you strike.[/b] The aimed cell is boxed white when it is safe, amber when a {entry:fracture|fracture} there could cost part of the outline, red when that chance is high, and gold when it is part of the outline. The box under the crosshair gives the numbers.",
+						"Hold the right tool on the hotbar while you work: a {item:hammerstone|hammerstone} knaps stone; a {item:chert_flake|sharp flake} or {item:stone_hand_axe|stone hand axe} carves wood. 1-6 switches tools.",
 						"[b]Mistakes.[/b] Striking a cell inside the outline is a mistake. {auto:mistakes}",
-						"The panel shows \"If finished now\": the quality you'd get if the last cell came off now, and what pushes it up or down (surface, mistakes, flaws, tool, skill, your state).",
-						"[b]Weaving[/b] (a {item:fish_trap|fish trap} from {item:withies|withies}) uses its own grid: each cell is a crossing of weft and warp, and the pattern shows which way each one goes. Work row by row: left click passes the weft over a crossing, right click under it. A crossing that doesn't match is a mistake; too many and you unpick the weave and get the withies back. Weaving is its own skill."
+						"The box under the crosshair shows \"If finished now\": the quality you'd get if the last cell came off now, and what pushes it up or down (surface, mistakes, flaws, tool, skill, your state).",
+						"[b]Weaving[/b] (a {item:fish_trap|fish trap} from {item:withies|withies}) still opens its own grid in the crafting window: each cell is a crossing of weft and warp, and the pattern shows which way each one goes. Work row by row: left click passes the weft over a crossing, right click under it. A crossing that doesn't match is a mistake; too many and you unpick the weave and get the withies back. Weaving is its own skill."
 					]
 				},
 				{
@@ -272,7 +272,7 @@
 					"text": [
 						"You get better at what you do often. Knapping, carving and assembly each have their own skill, from 0 to 100. Every strike or swing counts, and finishing a piece counts more. Skill is kept when you die.",
 						"{auto:skill}",
-						"The craft panel shows your skill for the work in front of you and what it does there."
+						"The box under the crosshair shows what your skill does to the work in front of you."
 					]
 				},
 				{
@@ -549,7 +549,7 @@
 						"The Rest meter counts hours awake. It builds faster while you work, and when you're thirsty, hungry, low on starch or shivering.",
 						"{auto:rest}",
 						"Press [b]Z[/b] to lie down anywhere, and Z again to get up. Sleeping on the bare ground needs {dc:3} more warmth (see {entry:climate|climate}); sleep on bedding to avoid that: {item:leaf_litter|leaf litter} from under oaks and birches, or a {item:woven_mat|woven mat}, which is warmer still (see {entry:building|building}).",
-						"Tiredness lowers the quality of what you craft. The craft panel says how much your state costs."
+						"Tiredness lowers the quality of what you craft. The box under the crosshair, at a piece you are working, says how much your state costs."
 					]
 				},
 				{
