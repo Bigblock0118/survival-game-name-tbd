@@ -6,7 +6,7 @@ extends RefCounted
 ## smoke_test.gd; run from there with `t` = the smoke test.
 
 
-static func run(t) -> void:
+static func run(t, site: Vector3i) -> void:
 	print("-- near checks: lookups past 8 m, shared fire-near helpers")
 	var em := EntityManager.new()
 	var p0 := Vector3(4.5, 40.0, 4.5)
@@ -76,3 +76,63 @@ static func run(t) -> void:
 	t.check(newer.contains("newer") and newer.contains("update"), "a newer save's message says to update the game")
 	var r := SaveSystem.apply_snapshot({"version": SaveSystem.VERSION - 1}, a.world, a.entities, a, a.clock)
 	t.check(not bool(r["ok"]) and str(r["error"]) == old, "loading an older save is refused with that message")
+
+	# surface_block_y reads the block arrays straight: the same answer as
+	# walking get_block down the column, on every column near the site.
+	var w: VoxelWorld = a.world
+	var bad := 0
+	var n := 0
+	for dz in range(-24, 25, 3):
+		for dx in range(-24, 25, 3):
+			var x := site.x + dx
+			var z := site.z + dz
+			var want := 0
+			for y in range(w.size_blocks.y - 1, -1, -1):
+				var m := w.get_block(x, y, z)
+				if m == VoxelDefs.SUBDIV or VoxelDefs.solid(m):
+					want = y
+					break
+			n += 1
+			if w.surface_block_y(x, z) != want:
+				bad += 1
+	t.check(bad == 0, "surface_block_y matches a walk down the column on %d columns (%d differ)" % [n, bad])
+	t.check(w.surface_block_y(w.min_blocks.x - 50, 0) == 0, "surface_block_y off the map is 0")
+
+	# An animal's cover from a player is kept between frames, and worked out
+	# again once a block changes or either of them moves.
+	var sy := w.surface_block_y(site.x, site.z)
+	var pp := Vector3(site.x + 0.5, sy + 1.0, site.z + 0.5)
+	var was_pos: Vector3 = a.players[1]["pos"]
+	a.players[1]["pos"] = pp
+	var hy := w.surface_block_y(site.x + 20, site.z)
+	var hind := Animals.make("red_deer", Vector3(site.x + 20.5, hy + 1.0, site.z + 0.5))
+	var hid := a.entities.add(hind)
+	hind = a.entities.get_entity(hid)
+	var fresh := AnimalSenses.cover_mult(a, hind["pos"], Animals.size_of(hind).y * 0.85, pp)
+	t.check(is_equal_approx(AnimalSenses.cover_kept(a, hind, 1, pp), fresh), "kept cover starts as the line-of-sight answer")
+	t.check(is_equal_approx(AnimalSenses.cover_kept(a, hind, 1, pp), fresh), "and stays it while nothing moves")
+	var wall := Vector3i(site.x + 10, sy + 1, site.z)
+	var keep_walls := []
+	for dy in range(0, 3):
+		keep_walls.append(w.get_block(wall.x, wall.y + dy, wall.z))
+		w.set_block(wall.x, wall.y + dy, wall.z, VoxelDefs.GRANITE)
+	var walled := AnimalSenses.cover_kept(a, hind, 1, pp)
+	t.check(walled < fresh, "a wall built between them counts at once (%.2f, was %.2f)" % [walled, fresh])
+	for dy in range(0, 3):
+		w.set_block(wall.x, wall.y + dy, wall.z, int(keep_walls[dy]))
+	t.check(is_equal_approx(AnimalSenses.cover_kept(a, hind, 1, pp), fresh), "and taking it down counts too")
+
+	# Animals look for wild fires through a list kept until entities change.
+	var n_wild := FireSpread.wild_fires(a).size()
+	var wf := Fires.make_fire(hind["pos"] + Vector3(3, 0, 0))
+	wf["wild"] = "grass"
+	wf["stage"] = "fuel"
+	var wfid := a.entities.add(wf)
+	t.check(FireSpread.wild_fires(a).size() == n_wild + 1, "a new wild fire joins the list at once")
+	var spread_was := a.fire_spread
+	t.check(FireSpread.animal_flees(a, hind, Animals.spec("red_deer"), 0.05), "an animal 3 m from a new wild fire runs from it")
+	a.entities.remove(wfid)
+	t.check(FireSpread.wild_fires(a).size() == n_wild, "a wild fire put out leaves the list at once")
+	a.fire_spread = spread_was
+	a.entities.remove(hid)
+	a.players[1]["pos"] = was_pos

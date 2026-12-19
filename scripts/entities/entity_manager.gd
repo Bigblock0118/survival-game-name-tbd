@@ -25,6 +25,9 @@ var _item_keys := {}     # item id -> Array of bucket keys
 ## one type (fires every game minute, lights, beehives) doesn't scan the
 ## ~28,000 trees, plants and items of a 1024 m map.
 var _typed := {}         # type -> {id: true}
+## Counts entities added or removed (any type), so a cache of a few entities
+## of one type (FireSpread.wild_burning) knows when to look again.
+var adds_removes := 0
 
 
 func add(data: Dictionary, animate := false) -> int:
@@ -44,6 +47,7 @@ func remove(id: int) -> void:
 	_bucket_remove(id)
 	(_typed.get(entities[id]["type"], {}) as Dictionary).erase(id)
 	entities.erase(id)
+	adds_removes += 1
 	entity_removed.emit(id)
 
 
@@ -104,6 +108,12 @@ func get_entity(id: int) -> Dictionary:
 	return entities.get(id, {})
 
 
+## Ids of every entity of a type, unsorted (cheaper than `typed` when the
+## order doesn't matter). Read only.
+func ids_of_type(t: String) -> Array:
+	return (_typed.get(t, {}) as Dictionary).keys()
+
+
 ## Entities of a type, in id order (same as `typed`).
 func of_type(t: String) -> Array:
 	return typed(t)
@@ -116,6 +126,7 @@ func replace_all(list: Array, p_next_id: int) -> void:
 	_item_buckets.clear()
 	_item_keys.clear()
 	_typed.clear()
+	adds_removes += 1
 	next_id = p_next_id
 	for e in list:
 		var d: Dictionary = (e as Dictionary).duplicate(true)
@@ -128,6 +139,7 @@ func replace_all(list: Array, p_next_id: int) -> void:
 
 
 func _index_add(e: Dictionary) -> void:
+	adds_removes += 1
 	if not _typed.has(e["type"]):
 		_typed[e["type"]] = {}
 	_typed[e["type"]][int(e["id"])] = true

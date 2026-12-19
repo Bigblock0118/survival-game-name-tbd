@@ -118,6 +118,7 @@ The things to leave alone:
   Reading a chunk column no one has filled yet fills it from the generator on the calling thread (about 5 to 20 ms here): skip columns the generator's data already answers (`VoxelWorld.filled`, `water_surface`, `gen_height`) or fill a known area first on all threads with `VoxelWorld.prefill(columns_near(...))`, or while playing start it without waiting (`prefill_start`, finished by `prefill_poll`; a waiting fill can sit behind a background region's workers for half a second).
   Ground changes that aren't a player's edit go through `Trails.lay_generated` (`VoxelWorld.quiet_edits`), so they don't wake water, dams or regrowth or clear caches keyed on `edit_count`.
   Look things up through an index (`EntityManager.item_ids_in_square`, `typed`, `within_xz`), never every entity near a player.
+  Ask "what is near" (entities, a fire, its warmth or light, reach) through the shared helpers in `docs/design/near-checks.md`, so every system means the same by it.
   Load art the world will draw behind the loading screen (`EntityViews.prewarm_models`).
   To find a hitch, time each `_process` and the parts of `GameAuthority.tick` while walking through the real game, and look at the worst frames, not the average.
 - The Godot debugger (editor F5) serialises worker threads.
@@ -189,6 +190,7 @@ Systems, one file each:
 - [Maps](docs/design/maps.md): map tiers, marking, reading, the live slab minimap, wear.
 - [Mining, fire-setting, cave-ins and crushing](docs/design/mining.md): antler pick, stone maul, cracked rock, roofs and beam frames, crushing, washing crushed ore.
 - [Moving water, water look and fords](docs/design/water-in-the-world.md): currents, swimming, water flow, the water shader, chert on the banks.
+- [Nearby lookups: distance, reach and fire heat](docs/design/near-checks.md): `EntityManager.near` and `within_xz`, the shared fire-near helpers, reach, players near a spot.
 - [Options and ambient sound](docs/design/options-and-sound.md): options menu, settings file, sound buses, ambience.
 - [Pigments and painting](docs/design/paint.md): charcoal and ochre paint, painted marks, water paint, tint, scraping.
 - [Planks, stakes, pen hurdles and weirs](docs/design/planks-stakes-weirs.md): planks, wedges and mallet, stakes, pen hurdles, fish weirs and their upkeep.
@@ -253,6 +255,7 @@ Two people work on this repository, each possibly with their own Claude session.
   - The system's file in `docs/design/` gets its current design; this file gets any workflow change, and a line in "Current design" for a new system.
   - A branch that builds something writes its report as a new file, `docs/report/<yyyy-mm-dd>-<topic>.md`, instead of adding an "Also in this build" section to `REPORT.md`.
 - **Co-op (M6):** a new `request_*` (or a debug call the F6 panel uses) also needs its override in `ReplicaAuthority` and an entry in `ReplicaAuthority.FORWARDED`, or clients can't use it.
+  The full checklist for a new system, and the list of what runs only on the host, are in `docs/design/coop.md`.
   UI and player code read the local player's id (`main.local_pid`, a panel's `pid`), never a literal `1`.
   State that clients must see lives in entities, chunks, the player dict or `NetSync.shared_state()`; a new kind of shared authority state is added there.
 - **Pull before starting** (`git pull` on `main`), then branch from it.

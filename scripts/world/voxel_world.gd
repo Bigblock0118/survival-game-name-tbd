@@ -1140,15 +1140,22 @@ func ground_height_at(x: float, z: float, from_y: float) -> float:
 
 
 func surface_block_y(bx: int, bz: int) -> int:
-	# Chunks of nothing but air are skipped whole (most of the column).
+	# Chunks of nothing but air are skipped whole (most of the column), and
+	# the rest are read straight from their block arrays as get_block would
+	# (code review, 2026-12-18: get_block per level cost ~35 us a column,
+	# which tall grass, fire spread and animal senses ask for often).
+	if not in_bounds_block(bx, 0, bz):
+		return 0
+	var base := (bx & 15) + (bz & 15) * 16
 	for cy in range(size_chunks.y - 1, -1, -1):
 		var c := chunk_at(Vector3i(bx >> 4, cy, bz >> 4))
-		if c != null and c.is_all_air():
+		if c == null or c.is_all_air():
 			continue
-		for y in range(cy * VoxelDefs.CHUNK + VoxelDefs.CHUNK - 1, cy * VoxelDefs.CHUNK - 1, -1):
-			var m := get_block(bx, y, bz)
-			if m == VoxelDefs.SUBDIV or _solid[m] == 1:
-				return y
+		for ly in range(VoxelDefs.CHUNK - 1, -1, -1):
+			var b: int = c.blocks[base + ly * 256]
+			var st: int = b if b < c.identity else c.state(b)
+			if _half[st] != 0 or st == VoxelDefs.SUBDIV or _solid[st] == 1:
+				return cy * VoxelDefs.CHUNK + ly
 	return 0
 
 
