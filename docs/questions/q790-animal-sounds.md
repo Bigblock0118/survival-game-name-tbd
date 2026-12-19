@@ -3,8 +3,8 @@
 Raised by animal sounds (asked for by Block, playtest 2026-12-19). See "Open questions" in `ROADMAP.md` for the rules.
 
 790. **How to make the better animal sounds.** Block (2026-12-19): the generated first draft goes in now as placeholders, but the sounds need to be improved.
-     Open: how. Options: public-domain (CC0) recordings of each animal, trimmed and levelled, with every source listed; keep generating with a more detailed voice model per animal; or a mix, recordings for voices (howls, bleats, quacks, barks) and generated footsteps, splashes and wingbeats.
-     Recommended: the mix. This also touches question 120 (generated or recorded sounds).
+     Answered by Block (2026-12-19): **free public-domain (CC0) recordings**, trimmed and levelled, with every source listed (chosen over generating with more detail, or recordings for voices only).
+     Next: replace the placeholders with CC0 recordings on a follow-up branch, previews first.
 791. **Their own volume slider?** Built: animal sounds play on the Ambient bus, so the Ambient volume setting covers them.
      Open: give animals their own slider (they matter for hunting), or keep them under Ambient.
 792. **Seasonal calls.** Built: a red deer stag roars only in the autumn rut, a fox screams only on winter nights, and a roe buck barks a little in summer; other calls go on all year.
