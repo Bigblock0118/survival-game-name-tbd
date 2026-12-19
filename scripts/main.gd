@@ -23,6 +23,7 @@ var _ready_done := false
 var inv_panel: InventoryPanel
 var debug_menu: DebugMenu
 var craft_panel: CraftPanel
+var craft_picker: CraftPicker   # what to make, by the crosshair (knapping and carving in the world)
 var map_panel: MapPanel
 var guide_panel: GuidePanel
 var _guide_return_wp := -1   # workpiece to reopen when the guide closes
@@ -170,6 +171,15 @@ func _start_world() -> void:
 	guide_panel.setup()
 	guide_panel.journal_text = func() -> String: return Journal.page_text(authority, local_pid)
 	craft_panel.guide_requested.connect(func(page): _open_guide(page, craft_panel.wp_id))
+	# E on a workpiece: the short list by the crosshair (Block, question 780).
+	craft_picker = CraftPicker.new()
+	hud.add_child(craft_picker)
+	craft_picker.setup(authority)
+	craft_picker.chosen.connect(_on_pick_chosen)
+	craft_picker.take_back.connect(func(id): authority.request_craft_take_back(local_pid, id))
+	craft_picker.guide_requested.connect(func(page): _open_guide(page, craft_picker.wp_id))
+	craft_picker.closed.connect(func(): if not _menu_open: player.input_enabled = true)
+	craft_picker.preview_changed.connect(func(): player.set_outline_preview(craft_picker.preview()))
 	# Hold B: the emote wheel (co-op emotes, Emotes; Block).
 	emote_wheel = EmoteWheel.new()
 	hud.add_child(emote_wheel)
@@ -193,7 +203,7 @@ func _start_world() -> void:
 func _can_emote() -> bool:
 	if _menu_open or not player.input_enabled or Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED:
 		return false
-	for panel in [inv_panel, debug_menu, craft_panel, map_panel, guide_panel, coop_panel]:
+	for panel in [inv_panel, debug_menu, craft_panel, map_panel, guide_panel, coop_panel, craft_picker]:
 		if panel != null and panel.visible:
 			return false
 	return not bool(authority.vitals(local_pid).get("asleep", false))
@@ -257,7 +267,7 @@ func _on_net_joined(pid: int) -> void:
 	local_pid = pid
 	player.player_id = pid
 	remote_players.local_pid = pid
-	for panel in [inv_panel, debug_menu, craft_panel, map_panel]:
+	for panel in [inv_panel, debug_menu, craft_panel, map_panel, craft_picker]:
 		panel.set("pid", pid)
 	debug_menu.spawn.pid = pid
 	player.position = authority.players[pid]["pos"]
@@ -458,6 +468,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				_close_guide()
 			elif craft_panel.visible:
 				_open_guide(craft_panel.guide_page(), craft_panel.wp_id)
+			elif _aimed_workpiece() >= 0:
+				# G at a piece being worked in the world: its recipe's page.
+				_open_guide(CraftInWorld.guide_page(entities.get_entity(_aimed_workpiece())))
 			else:
 				_open_guide("")
 		KEY_F6:
@@ -568,7 +581,7 @@ func _guide_from_inventory(page: String) -> void:
 func _close_panels() -> void:
 	_guide_return_wp = -1
 	_guide_return_inv = false
-	for panel in [inv_panel, debug_menu, craft_panel, guide_panel, map_panel, coop_panel]:
+	for panel in [inv_panel, debug_menu, craft_panel, guide_panel, map_panel, coop_panel, craft_picker]:
 		if panel.visible:
 			panel.call("close")
 	player.input_enabled = true
@@ -580,9 +593,38 @@ func _open_workpiece(id: int) -> void:
 	if _menu_open:
 		return
 	_close_panels()
-	craft_panel.open_on(id)
+	var e := entities.get_entity(id)
+	if not e.is_empty() and CraftInWorld.in_world(e):
+		# Knapping, carving and assembly are worked on the piece where it
+		# lies: E only opens the short list of what to make (question 780).
+		craft_picker.pid = local_pid
+		craft_picker.open_on(id)
+		player.input_enabled = false
+		return
+	craft_panel.open_on(id)   # weaving and coil pots still use the window (question 781)
 	player.input_enabled = false
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+## A recipe taken from the short list: weaving and coil pots go on to the
+## crafting window; knapping and carving say how to go on in the world.
+func _on_pick_chosen(id: int, rid: String) -> void:
+	var res := authority.request_craft_choose(local_pid, id, rid)
+	if not res.get("ok", false):
+		return
+	var r := GameData.recipe(rid)
+	if Weaving.is_weave(r) or Coiling.is_coil(r):
+		_open_workpiece(id)
+	elif r["kind"] == "pattern":
+		hud.tip("Strike off the stock outside the gold outline, cell by cell from the rim (left click). Before the first strike, R turns the outline and right click moves it.", 10.0)
+
+
+## The workpiece under the crosshair, or -1.
+func _aimed_workpiece() -> int:
+	var t := player.target
+	if t.get("kind", "") != "entity":
+		return -1
+	return int(t["id"]) if entities.get_entity(int(t["id"])).get("type", "") == "workpiece" else -1
 
 
 ## E on placed storage: the inventory opens with its slot grid on top.
@@ -727,6 +769,10 @@ func _update_hud() -> void:
 	hud.set_load(authority.carry_kg(local_pid), authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), authority.heavy_kg())
 	hud.set_status(HudStatus.badges(v, authority.felt_c(local_pid), authority.warmth_breakdown(local_pid), authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn, bool(authority.players.get(local_pid, {}).get("smoky", false))))
 	var info := _target_info()
+	var awp := _aimed_workpiece()
+	hud.target_low = awp >= 0 and str(Crafting.recipe_of(entities.get_entity(awp)).get("kind", "")) == "pattern"
+	if craft_picker.visible:
+		info = ["", "", []]   # the pick list stands in for the crosshair box
 	hud.set_target(info[0], info[1], info[2])
 	var hf := ProgressHints.facts(authority, local_pid, player.target, _structure)
 	goals.observe(hf)
@@ -859,9 +905,7 @@ func _target_info() -> Array:
 					if r["kind"] == "weave":
 						acts.append(["E", "Open the weave and work it", true])
 					elif r["kind"] == "pattern":
-						if wl.size() > 2:
-							info = "%s  ·  %s" % [wl[1], wl[2]]
-						acts.append(["E", "Open the grid and work it" if Crafting.started(e) else "Place the outline and work it", true])
+						return CraftInWorld.pattern_target(authority, local_pid, e, int(t.get("cell", -1)))
 					else:
 						var sg := Crafting.current_stage(e)
 						var ss := Crafting.stages(r)
@@ -878,7 +922,7 @@ func _target_info() -> Array:
 							acts.append(["Hold LMB", "%s: needs %s" % [sg["verb"], miss], false])
 						else:
 							acts.append(["Hold LMB", str(sg["verb"]), true])
-						acts.append(["E", "Every step", true])
+						acts.append(["E", "What to make  ·  take it apart", true])
 			"fire":
 				var fl := Fires.describe(e)
 				title = "Fire: " + fl[0].trim_suffix(".")

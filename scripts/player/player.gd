@@ -46,6 +46,9 @@ var _mark := "hand"     # paint: which mark a right-click daubs (C cycles, Paint
 var _beam_why := ""
 var _place_why := ""   # the place outline's last message (PlaceClues)
 var _held_key := ""
+## The outline of the recipe highlighted in the pick list, drawn on the stone
+## while the list is open (CraftPicker.preview; question 780).
+var outline_preview := {}
 var sneaking := false   # Ctrl held on land (Block, question 216): slow, low, nearly still to animals
 var _wind_open := false    # open to the wind here (rechecked every _wind_t s)
 var _wind_t := 0.0
@@ -150,9 +153,60 @@ func _unhandled_input(event: InputEvent) -> void:
 				authority.request_snuff(player_id)
 			else:
 				_cycle_pitch()
+		elif event.keycode == KEY_R and _turn_outline(event.shift_pressed):
+			pass   # R at a piece before the first strike: turn (Shift: mirror) its outline
 		elif event.keycode == KEY_V:
 			flying = not flying
 			velocity = Vector3.ZERO
+
+
+## The aimed knapping or carving piece whose outline can still be placed
+## (no strike yet), or {}.
+func _placeable_outline() -> Dictionary:
+	if target.get("kind", "") != "entity":
+		return {}
+	var e := entities.get_entity(int(target["id"]))
+	if e.get("type", "") != "workpiece" or str(Crafting.recipe_of(e).get("kind", "")) != "pattern" or Crafting.started(e):
+		return {}
+	return e
+
+
+## R at a piece before the first strike: turn its outline a quarter turn,
+## Shift+R mirrors it; either slides it to the nearest place it fits
+## (Crafting.WORLD_OPS). False when R isn't for that here (a held map).
+func _turn_outline(mirror: bool) -> bool:
+	var held = Inventory.held(authority.inventory(player_id))
+	if held != null and Maps.is_map(str(held["item"])):
+		return false
+	var e := _placeable_outline()
+	if e.is_empty():
+		return false
+	var res := authority.request_craft_orient(player_id, int(target["id"]), "flip_fit" if mirror else "turn_fit")
+	if res.get("ok", false):
+		feedback.play("place", e["pos"], -14.0)
+	_last_hl_key = ""
+	return true
+
+
+## Right click on a cell of a piece before the first strike: the outline's
+## middle goes there, or as near as it fits.
+func _move_outline() -> bool:
+	if not target.has("cell"):
+		return false
+	var e := _placeable_outline()
+	if e.is_empty():
+		return false
+	var c := int(target["cell"])
+	var res := authority.request_craft_orient(player_id, int(target["id"]), "at:%d,%d" % [c % int(e["w"]), c / int(e["w"])])
+	if res.get("ok", false):
+		feedback.play("place", e["pos"], -14.0)
+	_last_hl_key = ""
+	return true
+
+
+func set_outline_preview(wp: Dictionary) -> void:
+	outline_preview = wp
+	_last_hl_key = ""
 
 
 func _apply_look() -> void:
@@ -464,11 +518,16 @@ func _update_target() -> void:
 
 func _draw_highlight() -> void:
 	_hl_mesh.clear_surfaces()
-	if target.is_empty() and _beam_start.is_empty():
+	if target.is_empty() and _beam_start.is_empty() and outline_preview.is_empty():
 		return
 	_hl_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
 	if not _beam_start.is_empty():
 		_draw_run_preview()
+	if not outline_preview.is_empty():
+		_outline(outline_preview, true)   # the blank's edge, then the outline in it
+		_outline(outline_preview)
+		_hl_mesh.surface_end()
+		return
 	if target.is_empty():
 		_hl_mesh.surface_end()
 		return
@@ -489,8 +548,10 @@ func _draw_highlight() -> void:
 			_box(AABB(Vector3(mc) * 0.5, Vector3.ONE * 0.5).grow(0.008), col)
 	else:
 		var e := entities.get_entity(target["id"])
-		if e.get("type", "") == "workpiece" and target.has("cell"):
-			_workpiece_cell(e, int(target["cell"]))
+		if e.get("type", "") == "workpiece" and str(Crafting.recipe_of(e).get("kind", "")) == "pattern":
+			_outline(e)
+			if target.has("cell"):
+				_workpiece_cell(e, int(target["cell"]))
 		elif e.get("type", "") == "log":
 			_corners(TreeLogic.log_corners(e), col)
 		elif not e.is_empty():
@@ -518,6 +579,16 @@ func _workpiece_cell(e: Dictionary, i: int) -> void:
 		if Crafting.outline(e, x, y) == "#":
 			c = Color(1.0, 0.85, 0.35, 0.55)   # part of the outline: striking it is a mistake
 	_box(WorkpieceModels.cell_box(e, i).grow(0.004), c)
+
+
+## The outline to keep, a dashed gold line on the piece itself (knapping and
+## carving in the world; WorkpieceModels.outline_lines).
+func _outline(e: Dictionary, rim := false) -> void:
+	var pts := WorkpieceModels.outline_lines(e, rim)
+	var c := Color(1.0, 0.82, 0.3, 1.0) if not rim else Color(1, 1, 1, 0.45)
+	for p in pts:
+		_hl_mesh.surface_set_color(c)
+		_hl_mesh.surface_add_vertex(p)
 
 
 ## The run that a second click would place, in green, or in red when it
@@ -594,6 +665,8 @@ func emote(id: String) -> void:
 ## Right click: place one of the selected hotbar item, or lay craftable
 ## stock down as a workpiece.
 func _place() -> void:
+	if _move_outline():
+		return
 	var st = Inventory.held(authority.inventory(player_id))
 	var into: bool = RightClick.target_type(authority, target) in ["fire", "woodpile", "storage"]   # fed or put in, not thrown
 	if st != null and RightClick.eats(authority, player_id, st["item"], target):
