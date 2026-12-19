@@ -348,7 +348,7 @@
 					"id": "swimming",
 					"title": "Water, swimming and drowning",
 					"text": [
-						"The river and streams flow: the current carries you, and floating wood and fibre drift downstream. Water fills holes you dig beside it, but never rises above its own level.",
+						"The river and streams flow: the current carries you, and floating wood and fibre drift downstream. Water fills holes you dig beside it, cell by cell too: it runs into a dug step or over a half block at its level, but never rises above its own level. Banks step down to the water on a half block.",
 						"In deep water you swim: you float, Space rises, Ctrl sinks, and you pull yourself out at a bank. Under water you hold your breath; when it runs out you start to drown.",
 						"Cold water cools you faster the deeper you stand in it, and wading soaks your clothes. A torch goes out under water. Cross at the fords: knee-deep with gravel bars.",
 						"Still pond water can make you ill unless you boil it first. Running water is safe. See {entry:water|water}."

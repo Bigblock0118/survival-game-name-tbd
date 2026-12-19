@@ -281,6 +281,10 @@ static func _waterfalls(t, w: VoxelWorld) -> void:
 		var below := mid + dir * 2.5
 		t.check(w.water_surface(floori(sheet.x), floori(sheet.y)) == lev[i] and w.water_surface(floori(below.x), floori(below.y)) == lev[i + 1],
 			"a sheet of water stands over the drop just below the lip, down to the pool below")
+		var fdir := (pts[i + 1] - pts[i]).normalized()   # the fall's own segment
+		var beside := mid + fdir * 0.6 + Vector2(-fdir.y, fdir.x) * (float(ch["hw"]) + 1.0)
+		t.check(w.gen_height(floori(beside.x), floori(beside.y)) >= lev[i] + 1,
+			"the banks beside the sheet stand at the fall's top, so it pours from a notch in the ledge (no gap beside it)")
 		var side := mid + across * (float(ch["hw"]) + 1.0)
 		var watts := WaterPower.wheel_power_w(w, floori(side.x), floori(side.y), "overshot", 1.0, 0.5)
 		t.check(watts > 0.0, "an overshot wheel beside a waterfall makes power from its drop (%.0f W)" % watts)
