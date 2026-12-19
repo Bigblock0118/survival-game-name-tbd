@@ -189,7 +189,8 @@ static func reload_textures() -> bool:
 		for lod in ["near", "far"]:
 			for mp in lists[lod]:
 				if String(mp).begins_with(VoxelItems.PATH):
-					if not VoxelItems.has_model(String(mp).trim_prefix(VoxelItems.PATH)):
+					var vk := String(mp).trim_prefix(VoxelItems.PATH)
+					if not VoxelItems.has_model(vk) and not VoxelItems.has_scene(vk):
 						errors.append("textures.json: missing voxel model %s" % mp)
 						ok = false
 				elif not ResourceLoader.exists(mp):

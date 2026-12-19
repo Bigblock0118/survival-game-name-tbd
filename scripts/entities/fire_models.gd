@@ -59,7 +59,8 @@ static func parts(e: Dictionary) -> Dictionary:
 ## The fire's model with only the parts in `p` (from parts()), or null when
 ## the pack file is missing.
 static func build(p: Dictionary) -> Node3D:
-	var n := ModelMeshes.instance(DIR + str(p["file"]) + ".glb")
+	# The pack's campfires rebuilt as voxel scenes (question 702), same parts.
+	var n := ModelMeshes.instance(path(str(p["file"])))
 	if n == null:
 		return null
 	var show: Array = p["show"]
@@ -70,6 +71,14 @@ static func build(p: Dictionary) -> Node3D:
 			else:
 				(c as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	return n
+
+
+## The model path of campfire stage `file`: its voxel scene (question 702,
+## "voxel:fire.<file>") when there is one, else the pack's .glb.
+static func path(file: String) -> String:
+	if VoxelItems.has_scene("fire." + file):
+		return VoxelItems.PATH + "fire." + file
+	return DIR + file + ".glb"
 
 
 static func _tex(name: String) -> Texture2D:

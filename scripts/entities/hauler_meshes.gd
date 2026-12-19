@@ -105,7 +105,9 @@ static func _sledge_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshI
 ## to face +Z like the built ones (the pack faces -Z) and moved `back` along
 ## Z; `hide` names pack parts left out. Null when the file is missing.
 static func _hauler_pack(ev: EntityViews, file: String, root: Node3D, back: float, hide: Array) -> Node3D:
-	var n := ModelMeshes.instance("res://assets/models/haulers/%s.glb" % file)
+	# The pack's haulers rebuilt as voxel scenes (question 702), same frame.
+	var vk := "hauler." + file
+	var n := ModelMeshes.instance(VoxelItems.PATH + vk if VoxelItems.has_scene(vk) else "res://assets/models/haulers/%s.glb" % file)
 	if n == null:
 		return null
 	for c in n.get_children():

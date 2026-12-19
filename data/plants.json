@@ -94,14 +94,14 @@
 		"fill_jitter": 0.0,
 		"model_patch_m": 26.0,
 		"seeding_share": 0.35,
-		"_models_about": "Clump shapes. mesh: a model from Block's tall grass pack (assets/models/tall_grass, pivot on the block top, within 0.445 m of the centre; turned by 90 degrees only so it stays inside its block); height: the shape's height as a share of height_m. seeded_mesh is drawn instead on full stands that seed. Without a mesh a shape falls back to drawn blades.",
+		"_models_about": "Clump shapes. mesh: a voxel clump (voxel:grass.<name>, VoxelItems scene from Block's tall grass pack, question 702; pivot on the block top, within 0.445 m of the centre; turned by 90 degrees only so it stays inside its block); height: the shape's height as a share of height_m. seeded_mesh is drawn instead on full stands that seed. Without a mesh a shape falls back to drawn blades.",
 		"models": [
-			{"name": "meadow", "height": 1.0, "seeds": true, "mesh": "tall_grass_meadow_v01"},
-			{"name": "fine", "height": 1.1, "seeds": true, "mesh": "tall_grass_dense_v01"},
-			{"name": "tussock", "height": 0.82, "seeds": true, "mesh": "tall_grass_sparse_v01"},
-			{"name": "turf", "height": 0.45, "seeds": false, "mesh": "tall_grass_sparse_v01"}
+			{"name": "meadow", "height": 1.0, "seeds": true, "mesh": "voxel:grass.tall_grass_meadow"},
+			{"name": "fine", "height": 1.1, "seeds": true, "mesh": "voxel:grass.tall_grass_dense"},
+			{"name": "tussock", "height": 0.82, "seeds": true, "mesh": "voxel:grass.tall_grass_sparse"},
+			{"name": "turf", "height": 0.45, "seeds": false, "mesh": "voxel:grass.tall_grass_sparse"}
 		],
-		"seeded_mesh": "tall_grass_seeded_v01",
+		"seeded_mesh": "voxel:grass.tall_grass_seeded",
 		"yield": 3,
 		"_cut_about": "Block, Q22: a sharp edge (a held tool with one of these actions: flake, knife, hand axe) cuts a stand at the base for yield instead of the hand-pulled 3, and wears the tool.",
 		"cut": {"actions": ["carve"], "yield": 5},

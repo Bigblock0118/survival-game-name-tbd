@@ -32,8 +32,15 @@ static func mesh(path: String) -> Mesh:
 	return m
 
 
-## A new instance of the model's scene, or null.
+## A new instance of the model's scene, or null. "voxel:<key>" paths are
+## built by VoxelItems (a voxel scene, a voxelized stand-in or a box model).
 static func instance(path: String) -> Node3D:
+	if path.begins_with(VoxelItems.PATH):
+		var key := path.trim_prefix(VoxelItems.PATH)
+		if VoxelItems.has_scene(key):
+			return VoxelItems.scene(key)
+		var vn := VoxelItems.node(key)
+		return vn if vn != null else VoxelItems.build(key)
 	if path == "" or not ResourceLoader.exists(path):
 		return null
 	var ps = load(path)

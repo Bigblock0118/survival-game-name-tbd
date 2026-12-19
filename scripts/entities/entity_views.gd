@@ -826,7 +826,11 @@ func _faded_tree_mesh(path: String) -> Mesh:
 			mat.set_shader_parameter("scissor", bm.alpha_scissor_threshold if bm.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR else 0.5)
 			mat.set_shader_parameter("roughness_v", bm.roughness)
 			# Leaves follow the season (question 202): the model's leaf texture.
-			if not leaves.is_empty() and bm.albedo_texture != null and bm.albedo_texture.resource_path.contains("_leaf"):
+			# A voxel tree's cells carry their colours (question 702); its
+			# leaf part's material is named "leaf".
+			mat.set_shader_parameter("use_vcol", bm.vertex_color_use_as_albedo)
+			var leaf_part := bm.resource_name == "leaf" or (bm.albedo_texture != null and bm.albedo_texture.resource_path.contains("_leaf"))
+			if not leaves.is_empty() and leaf_part:
 				mat.set_shader_parameter("leafy", true)
 				mat.set_shader_parameter("autumn_col", leaves["autumn_col"])
 				mat.set_shader_parameter("leaf_turn", leaves["turn"])
@@ -836,14 +840,20 @@ func _faded_tree_mesh(path: String) -> Mesh:
 	return out
 
 
+## True for a standing tree model's path: a pack .glb under trees/ or a voxel
+## tree ("voxel:tree.<species>", question 702), girth copies included.
+static func is_tree_path(path: String) -> bool:
+	return path.contains("/trees/") or path.begins_with(VoxelItems.PATH + "tree.")
+
+
 func _model_mmi(path: String) -> MultiMeshInstance3D:
 	if _model_mmis.has(path):
 		return _model_mmis[path]
-	var is_tree := path.contains("/trees/")
+	var is_tree := is_tree_path(path)
 	var mesh := _faded_tree_mesh(path) if is_tree else ModelMeshes.mesh(path)
 	if path.begins_with(VesselModels.PATH):
 		mesh = VesselModels.mesh(path.trim_prefix(VesselModels.PATH))
-	elif path.begins_with(VoxelItems.PATH):
+	elif path.begins_with(VoxelItems.PATH) and not is_tree:
 		mesh = VoxelItems.mesh(path.trim_prefix(VoxelItems.PATH))
 	if mesh == null:
 		_model_mmis[path] = null
@@ -940,7 +950,7 @@ func set_shadows(on: bool) -> void:
 		for key in t["mmi"]:
 			(t["mmi"][key] as MultiMeshInstance3D).cast_shadow = mode if TREE_PARTS.has(key) or String(key).begins_with(IMPOSTOR_PREFIX) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for mp in _model_mmis:   # pack trees follow the setting (the other models keep theirs)
-		if _model_mmis[mp] != null and String(mp).contains("/trees/"):
+		if _model_mmis[mp] != null and is_tree_path(String(mp)):
 			(_model_mmis[mp] as MultiMeshInstance3D).cast_shadow = mode
 
 
