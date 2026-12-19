@@ -15,8 +15,7 @@ const FILE := "res://assets/models/voxel_items.json"
 ## frame: id -> {"v": cell m, "o": origin, "c": cells, "lie", "src"}.
 const VOXELIZED := "res://assets/models/voxelized.json"
 ## More cell models in the same format, merged with VOXELIZED (Kyle,
-## 2026-12-19): ground models of the spinning, weaving and cloth items (built
-## lying, no "lie") and held models of the ground axe, adze and panning dish
+## 2026-12-19): held models of the ground axe, adze and panning dish
 ## ("held.<id>", named by `held.<id>` entries in data/textures.json). Written
 ## by tools/items/items_voxel_extra.py; kept apart so the art generator can
 ## rewrite voxelized.json without losing them.
