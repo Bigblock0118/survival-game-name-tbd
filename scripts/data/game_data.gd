@@ -123,6 +123,7 @@ static func reload_data() -> bool:
 	_validate_caves(db, errors)
 	_validate_sound(db, errors)
 	AnimalSounds.validate(db["sound"], db["animals"], errors)
+	MusicPlayer.validate(db["sound"], errors)
 	_validate_lighting(db, errors)
 	_validate_discovery(db, errors)
 	_validate_metal(db, errors)
@@ -1029,6 +1030,22 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 		for sp in an["traps"][tk].get("live_young", []):
 			if not hb.get("young", {}).has(sp):
 				errors.append("animals.json traps %s: live_young species '%s' has no husbandry young" % [tk, sp])
+		# Kept stones, bait groups and heavy-only species (the deadfall).
+		for k in ["keeps", "bait"]:
+			for iid in an["traps"][tk].get(k, []):
+				if not items.has(iid):
+					errors.append("animals.json traps %s %s: unknown item '%s'" % [tk, k, iid])
+		var bgs: Dictionary = an["traps"][tk].get("baits", {})
+		for g in bgs:
+			for iid in bgs[g].get("items", []):
+				if not items.has(iid):
+					errors.append("animals.json traps %s baits %s: unknown item '%s'" % [tk, g, iid])
+			for sp in bgs[g].get("draws", []):
+				if not (an["traps"][tk].get("catch", {}) as Dictionary).has(sp):
+					errors.append("animals.json traps %s baits %s: '%s' isn't in its catch" % [tk, g, sp])
+		for sp in an["traps"][tk].get("heavy_species", []):
+			if not (an["traps"][tk].get("catch", {}) as Dictionary).has(sp):
+				errors.append("animals.json traps %s heavy_species: '%s' isn't in its catch" % [tk, sp])
 	for sp in (an.get("drive_fences", {}) as Dictionary).get("turns", []):
 		if not (an.get("species", {}) as Dictionary).has(sp):
 			errors.append("animals.json drive_fences: unknown species '%s'" % sp)
@@ -1631,7 +1648,7 @@ const CLIMATE_KEYS := {
 	"calendar": ["season_days", "months_per_season", "seasons", "season_names", "month_parts", "start_day", "solar_noon_h", "mean_day_h", "longest_day_h", "longest_day", "day_h_per_lat_deg"],
 	"temperature": ["mean_c", "amplitude_c", "warmest_day", "range_c", "range_season_c", "cloud_range_cut", "anomaly_c", "anomaly_period_h", "c_per_lat_deg", "amp_per_lat_deg"],
 	"ground": ["mean_c", "amplitude_c", "lag_days"],
-	"weather": ["front_period_h", "spell_period_h", "front_share", "wind_period_h", "wet", "cloud_lead", "intensity_span", "snow_below_c", "wind_from_precip", "front_kmh", "band_m", "band_shift_h", "hill_wet", "lat_wet", "names"],
+	"weather": ["front_period_h", "spell_period_h", "front_share", "wind_period_h", "wet", "cloud_lead", "intensity_span", "snow_below_c", "wind_from_precip", "front_kmh", "band_m", "band_shift_h", "hill_wet", "lat_wet", "dry_start", "names"],
 	"effects": ["rain_wet_per_hour", "rain_wet_cap", "snow_wet_mult", "treated_rain_shed", "wind_chill_c", "shelter_wind", "fire_out_h", "small_fire_out_h", "fire_dry_per_hour", "light_out_intensity", "rain_dry_stop"],
 	"plants": ["growth", "months"],
 	"shelter": ["even_share", "bonus_full_below_c", "bonus_none_above_c"],

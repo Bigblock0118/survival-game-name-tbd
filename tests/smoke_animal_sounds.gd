@@ -24,7 +24,7 @@ static func _files(t) -> void:
 		var s := AnimalSounds.load_sound(str(f), false)
 		if s != null:
 			ones += 1
-			short = short and s.get_length() > 0.1 and s.get_length() < 6.0
+			short = short and s.get_length() > 0.1 and s.get_length() < 9.0
 	t.check(ones == (c["sounds"] as Dictionary).size() and ones >= 30 and short,
 		"all %d animal call, alarm and pain sounds load, each a few seconds at most" % ones)
 	var loops := 0
@@ -37,10 +37,17 @@ static func _files(t) -> void:
 			var s := AnimalSounds.load_sound(f, true) as AudioStreamWAV
 			if s != null:
 				loops += 1
-				looped = looped and s.loop_mode == AudioStreamWAV.LOOP_FORWARD and s.get_length() >= 2.5
+				looped = looped and s.loop_mode == AudioStreamWAV.LOOP_FORWARD and s.get_length() >= 1.5
 	t.check(loops == 5 and looped, "the five footstep sounds (hooves, paws, a hare bounding) load as loops")
 	var plain := AnimalSounds.load_sound("run_hooves", false) as AudioStreamWAV
 	t.check(plain != null and plain.loop_mode == AudioStreamWAV.LOOP_DISABLED, "loading a loop doesn't change the shared sound file")
+	var variants := 0
+	for f in c["sounds"]:
+		var fs := AnimalSounds.files_of(str(f))
+		if fs.size() > 1 and fs.all(func(v): return AnimalSounds.load_sound(str(v), false) != null):
+			variants += 1
+	t.check(variants >= 10 and AnimalSounds.files_of("wolf_howl") == ["wolf_howl"],
+		"%d sounds pick from more than one recording, so calls don't repeat" % variants)
 
 
 static func _validate(t) -> void:

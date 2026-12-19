@@ -67,7 +67,7 @@ static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 		return true
 	if item == "honeycomb" and Bees.wants_mead(a, pid, target):
 		return true
-	if target_type(a, target) == "trap" and Traps.is_lure(item):
+	if target_type(a, target) == "trap" and (Traps.is_lure(item) or Traps.wants_bait(a, item, target)):
 		return true
 	if target_type(a, target) == "beehive" and item == "beeswax":
 		return true
@@ -86,6 +86,6 @@ static func eats(a: GameAuthority, pid: int, item: String, target: Dictionary) -
 		return false
 	if Lights.wants(a, item, target) or Clothing.wants_treat(a.inventory(pid), item, target) or Farming.wants(a, item, target):
 		return false
-	if Husbandry.wants_feed(a, item, target):
+	if Husbandry.wants_feed(a, item, target) or Traps.wants_bait(a, item, target):
 		return false
 	return not (item == "honeycomb" and Bees.wants_mead(a, pid, target))

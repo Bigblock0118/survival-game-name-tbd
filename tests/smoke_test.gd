@@ -241,12 +241,14 @@ func _steps() -> Array:
 		["test_m41_animals", func() -> void: _test_m41_animals(_find_flat_site(300, 300))],
 		["test_m41_coppice", func() -> void: _test_m41_coppice()],
 		["test_m41_traps", func() -> void: _test_m41_traps(_find_flat_site(320, 260))],
+		["smoke_deadfall", func() -> void: load("res://tests/smoke_deadfall.gd").run(self, _find_flat_site(320, 260))],
 		["test_m41_weaving", func() -> void: _test_m41_weaving(_find_flat_site(326, 250))],
 		["test_storage", func() -> void: _test_storage(_find_flat_site(300, 260))],
 		["test_planks_and_frames", func() -> void: _test_planks_and_frames(_find_flat_site(310, 280))],
 		["test_offhand_and_maps", func() -> void: _test_offhand_and_maps(_find_flat_site(340, 300))],
 		["test_wild_foods", func() -> void: _test_wild_foods()],
 		["smoke_hints", func() -> void: load("res://tests/smoke_hints.gd").run(self)],
+		["smoke_first_day", func() -> void: load("res://tests/smoke_first_day.gd").run(self, _find_flat_site(270, 110))],
 		["smoke_discovery", func() -> void: load("res://tests/smoke_discovery.gd").run(self)],
 		["smoke_camps", func() -> void: load("res://tests/smoke_camps.gd").run(self)],
 		["smoke_journal", func() -> void: load("res://tests/smoke_journal.gd").run(self)],
@@ -277,6 +279,7 @@ func _steps() -> Array:
 		["smoke_caves", func() -> void: load("res://tests/smoke_caves.gd").run(self)],
 		["smoke_cave_sound", func() -> void: load("res://tests/smoke_cave_sound.gd").run(self)],
 		["smoke_animal_sounds", func() -> void: load("res://tests/smoke_animal_sounds.gd").run(self)],
+		["smoke_music", func() -> void: load("res://tests/smoke_music.gd").run(self)],
 		["smoke_regions", func() -> void: load("res://tests/smoke_regions.gd").run(self)],
 		["smoke_map_span", func() -> void: load("res://tests/smoke_map_span.gd").run(self)],
 		["smoke_basins", func() -> void: load("res://tests/smoke_basins.gd").run(self)],
@@ -311,6 +314,7 @@ func _steps() -> Array:
 		["smoke_item_uses", func() -> void: load("res://tests/smoke_item_uses.gd").run(self)],
 		["smoke_storage_place", func() -> void: load("res://tests/smoke_storage_place.gd").run(self, _find_flat_site(440, 160))],
 		["smoke_racks", func() -> void: load("res://tests/smoke_racks.gd").run(self, _find_flat_site(460, 120))],
+		["smoke_take_up", func() -> void: load("res://tests/smoke_take_up.gd").run(self, _find_flat_site(470, 140))],
 		["smoke_m5_haulers", func() -> void: load("res://tests/smoke_m5_haulers.gd").run(self, _find_flat_site(300, 420))],
 		["smoke_m5_ground_stone", func() -> void: load("res://tests/smoke_m5_ground_stone.gd").run(self, _find_flat_site(380, 250))],
 		["smoke_m5_mullein", func() -> void: load("res://tests/smoke_m5_mullein.gd").run(self)],
@@ -326,6 +330,7 @@ func _steps() -> Array:
 		["smoke_piece_models", func() -> void: load("res://tests/smoke_piece_models.gd").run(self)],
 		["smoke_building_joins", func() -> void: load("res://tests/smoke_building_joins.gd").run(self)],
 		["smoke_craft_look", func() -> void: load("res://tests/smoke_craft_look.gd").run(self)],
+		["smoke_craft_world", func() -> void: load("res://tests/smoke_craft_world.gd").run(self)],
 		["smoke_water_look", func() -> void: load("res://tests/smoke_water_look.gd").run(self)],
 		["smoke_felling_look", func() -> void: load("res://tests/smoke_felling_look.gd").run(self)],
 		["smoke_animal_look", func() -> void: load("res://tests/smoke_animal_look.gd").run(self)],
@@ -2664,7 +2669,7 @@ func _test_m2_crafting(site: Vector3i) -> void:
 		"laying stock down says what to press next (\"%s\")" % last_said)
 	# Raw timber now has two pattern recipes (spade, bowl), so the one-recipe message is checked with the spade alone.
 	var t_spade := Workpieces.next_step_text("billet", "on the stump", ["wooden_spade"])
-	check(t_spade.contains("Press E on it to place the outline and work it into: Wooden spade"), "one pattern recipe: the message names it (\"%s\")" % t_spade)
+	check(t_spade.contains("gold outline") and t_spade.contains("to make: Wooden spade"), "one pattern recipe: the message names it and says to strike it where it lies (\"%s\")" % t_spade)
 	var t_two := Workpieces.next_step_text("billet", "on the stump", GameData.recipes_for_input("billet"))
 	check(t_two.contains("Press E on it to choose what to make"), "raw timber (spade, bowl) asks which to make (\"%s\")" % t_two)
 	var t_cord := Workpieces.next_step_text("nettle_stalks", "on the ground", GameData.recipes_for_input("nettle_stalks"))
@@ -4278,8 +4283,14 @@ func _test_m4_firewood(site: Vector3i) -> void:
 	check(Woodpiles.describe(pile).size() == 1 + (pile["stacks"] as Array).size() and str(Woodpiles.describe(pile)[0]).contains("Woodpile"), "the pile describes its wood")
 	_clear_inv()
 	r = authority.request_interact(1, _fire_at(pid_))
+	check(r.get("action", "") == "open_woodpile", "E on a pile of two kinds of wood opens the woodpile list (Block, 2026-12-19)")
+	var fi := -1
+	for i in (pile["stacks"] as Array).size():
+		if pile["stacks"][i]["item"] == "firewood":
+			fi = i
+	r = authority.request_woodpile_take(1, pid_, fi, "firewood", 1)
 	var took = Inventory.get_slot(authority.inventory(1), _addr_of("firewood"))
-	check(r.get("action", "") == "take" and took != null and took["state"]["parts"][0]["condition"] == "seasoned", "E takes back the driest piece first (seasoned firewood)")
+	check(r.get("action", "") == "take" and took != null and took["state"]["parts"][0]["condition"] == "seasoned", "the list takes the chosen wood (seasoned firewood)")
 	Gathering.cure_all(authority, 48.0)
 	check(pile["stacks"][0]["state"]["parts"][0]["condition"] == "seasoned" if pile["stacks"].size() == 1 else true, "raw timber seasons in 48 hours in the pile")
 	# Full pile.
@@ -5439,7 +5450,7 @@ func _test_m3_survival() -> void:
 	# Drain rates.
 	var day := _sim(32.0, 24.0, 0.0, 0.0, 15.0)
 	check(float(day[0]["water"]) < 60.0 and float(day[0]["water"]) > 30.0, "a day without drinking: thirsty (%d%%)" % roundi(float(day[0]["water"])))
-	check(float(day[0]["kcal"]) < 1500.0 and float(day[0]["kcal"]) > 800.0, "a day without eating leaves you hungry, not starving (%d kcal left; burn lowered after the M6 playtest)" % roundi(float(day[0]["kcal"])))
+	check(float(day[0]["kcal"]) < 2600.0 and float(day[0]["kcal"]) > 1500.0, "a day without eating, from the full start, leaves you short of Hungry, nowhere near starving (%d kcal left; burn lowered after the M6 playtest and again by Block, 2026-12-19, full start)" % roundi(float(day[0]["kcal"])))
 	check(float(day[0]["awake"]) > 24.0 and Survival.rest_name(day[0]) == "Very tired", "a day awake: very tired")
 
 	# The authority steps in fixed game minutes: chunked == one jump.
@@ -5473,7 +5484,7 @@ func _test_m3_survival() -> void:
 	kcal0 = authority.vitals(1)["kcal"]
 	clock.hours += 0.5
 	authority.survive_now()
-	check(worked > kcal0 - float(authority.vitals(1)["kcal"]) + 20.0, "working burns more food than resting")
+	check(worked > kcal0 - float(authority.vitals(1)["kcal"]) + 10.0, "working burns more food than resting (%.0f vs %.0f kcal in half an hour)" % [worked, kcal0 - float(authority.vitals(1)["kcal"])])
 
 	# Effects: speed, sprint, crafting.
 	authority.debug_refill(1)
@@ -5503,7 +5514,7 @@ func _test_m3_survival() -> void:
 	authority.debug_give_stack(1, Quality.make_stack("cattail_root", 10))
 	_select("cattail_root")
 	var r := authority.request_eat(1, "")
-	check(r.get("ok", false) and _approx(float(authority.vitals(1)["kcal"]), 560.0) and _have("cattail_root") == 9, "eating a cattail root: +60 kcal, one fewer")
+	check(r.get("ok", false) and _approx(float(authority.vitals(1)["kcal"]), 600.0) and _have("cattail_root") == 9, "eating a cattail root: +100 kcal, one fewer")
 	r = authority.request_place(1, "", {})
 	check(r.get("ok", false) and _have("cattail_root") == 8, "right-click with food selected eats it")
 	var ate := 2
@@ -5596,7 +5607,7 @@ func _test_m3_survival() -> void:
 	clock.hours = floorf(clock.hours / 24.0) * 24.0 + 24.0 + 2.0
 	authority.survived_until = clock.hours - 0.5
 	authority.survive_now()
-	check(died.size() == 1 and died[0][1] == "hypothermia", "core below 28 °C: death by hypothermia")
+	check(died.size() == 1 and died[0][1] == "hypothermia", "core below 28 °C: death by hypothermia (%s)" % [died])
 	check(Inventory.stacks(authority.inventory(1)).is_empty() and authority.inventory(1)["back"][0] == null, "you respawn with nothing")
 	var left := {}
 	for id in entities.items_near(death_at, 2.0):

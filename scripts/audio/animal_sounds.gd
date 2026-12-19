@@ -151,14 +151,16 @@ func _sound_event(e: Dictionary, ev: String) -> void:
 		_play(str(f), e)
 
 
-## Play one sound at an animal (following it while it plays).
-func _play(file: String, e: Dictionary) -> void:
+## Play one sound at an animal (following it while it plays): one of the
+## sound's recordings, picked at random.
+func _play(sound: String, e: Dictionary) -> void:
 	if share <= 0.01:
 		return
-	var s := _stream(file, false)
+	var files := AnimalSounds.files_of(sound)
+	var s := _stream(str(files[_rng.randi() % files.size()]), false)
 	if s == null:
 		return
-	var sc := AnimalSounds.sound_cfg(file)
+	var sc := AnimalSounds.sound_cfg(sound)
 	var p := _voices[_next]
 	_voice_id[_next] = int(e.get("id", -1))
 	_next = (_next + 1) % _voices.size()
@@ -239,6 +241,13 @@ func captions() -> PackedStringArray:
 
 
 # --- rules (static, checked by the smoke test) -------------------------------
+
+## The recordings a sound picks from (sound.json "sounds" files; default
+## the sound's own name).
+static func files_of(sound: String) -> Array:
+	var f: Array = sound_cfg(sound).get("files", [])
+	return f if not f.is_empty() else [sound]
+
 
 static func as_list(v) -> Array:
 	if v is Array:
@@ -372,6 +381,8 @@ static func validate(sd: Dictionary, animals: Dictionary, errors: Array[String])
 				named[str(gaits[g][k])] = "gait %s" % g
 	for f in sounds:
 		named[str(f)] = "sounds"
+		for v in sounds[f].get("files", []):
+			named[str(v)] = "sounds %s" % f
 		if float(sounds[f].get("unit_m", 0.0)) <= 0.0 or float(sounds[f].get("far_m", 0.0)) <= float(sounds[f].get("unit_m", 0.0)):
 			errors.append("sound.json animals: sound '%s' needs unit_m above 0 and far_m above it" % f)
 	for sp in c.get("species", {}):

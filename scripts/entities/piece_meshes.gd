@@ -524,17 +524,41 @@ static func trap_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshInst
 			root.add_child(EntityViews._stick_between(Vector3(0.0, 0.3, 0.0), Vector3(0.0, 0.5, 0.0), 0.01, stick))
 			root.add_child(EntityViews._stick_between(Vector3(-0.12, 0.31, 0.0), Vector3(0.39, 0.62, 0.0), 0.009, stick))
 		"deadfall":
+			# The propped stone: a broad flat slab, or a smaller lump of rubble.
+			var kept: Array = e.get("kept", [])
+			var slab := not kept.is_empty() and str((kept[0] as Dictionary)["item"]) == "sandstone_slab"
 			var b := BoxMesh.new()
-			b.size = Vector3(0.4, 0.08, 0.3)
+			b.size = Vector3(0.6, 0.1, 0.45) if slab else Vector3(0.4, 0.08, 0.3)
 			mi.mesh = b
-			mi.position = Vector3(0, 0.12, -0.04)
-			mi.rotation.x = 0.55
-			mat.albedo_color = Color(0.55, 0.53, 0.5)
+			mat.albedo_color = Color(0.62, 0.52, 0.4) if slab else Color(0.55, 0.53, 0.5)
 			body = ev._surf("surface.stone", mat.albedo_color, EntityViews.STONE_TINT, 4.0)
-			# Figure-4 trigger under the raised edge: upright, diagonal, bait bar.
-			root.add_child(EntityViews._stick_between(Vector3(0.0, 0.0, 0.1), Vector3(0.0, 0.2, 0.1), 0.01, stick))
-			root.add_child(EntityViews._stick_between(Vector3(-0.12, 0.02, 0.02), Vector3(0.02, 0.24, 0.12), 0.009, stick))
-			root.add_child(EntityViews._stick_between(Vector3(-0.16, 0.06, 0.06), Vector3(0.14, 0.06, 0.06), 0.008, stick))
+			if Traps.is_sprung(e):
+				# Fallen: the stone lies flat (tipped up over a catch under its
+				# far edge) and the trigger sticks lie scattered.
+				var has_catch := str(e.get("catch", "")) != ""
+				mi.position = Vector3(0, 0.1 if has_catch else 0.05, 0.08)
+				mi.rotation.x = -0.18 if has_catch else 0.0
+				root.add_child(EntityViews._stick_between(Vector3(-0.3, 0.01, -0.2), Vector3(-0.1, 0.01, -0.28), 0.01, stick))
+				root.add_child(EntityViews._stick_between(Vector3(0.18, 0.01, -0.22), Vector3(0.36, 0.01, -0.12), 0.009, stick))
+				root.add_child(EntityViews._stick_between(Vector3(0.3, 0.01, 0.02), Vector3(0.34, 0.01, 0.3), 0.008, stick))
+			else:
+				mi.position = Vector3(0, 0.12, -0.04)
+				mi.rotation.x = 0.55
+				# Figure-4 trigger under the raised edge: upright, diagonal, bait bar.
+				root.add_child(EntityViews._stick_between(Vector3(0.0, 0.0, 0.1), Vector3(0.0, 0.2, 0.1), 0.01, stick))
+				root.add_child(EntityViews._stick_between(Vector3(-0.12, 0.02, 0.02), Vector3(0.02, 0.24, 0.12), 0.009, stick))
+				root.add_child(EntityViews._stick_between(Vector3(-0.16, 0.06, 0.06), Vector3(0.14, 0.06, 0.06), 0.008, stick))
+				if str(e.get("bait", "")) != "":
+					# Bait on the end of the bait bar: green for greens and seeds, red for meat.
+					var bait := MeshInstance3D.new()
+					var bm := BoxMesh.new()
+					bm.size = Vector3(0.05, 0.035, 0.05)
+					bait.mesh = bm
+					bait.position = Vector3(0.14, 0.075, 0.06)
+					var bmat := StandardMaterial3D.new()
+					bmat.albedo_color = Color(0.62, 0.22, 0.18) if Traps.bait_group(str(e["kind"]), str(e["bait"])) == "meat" else Color(0.42, 0.56, 0.22)
+					bait.material_override = bmat
+					root.add_child(bait)
 		"gorge_line":
 			var c := CylinderMesh.new()
 			c.top_radius = 0.015

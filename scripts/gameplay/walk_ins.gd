@@ -50,10 +50,10 @@ static func pick(a: GameAuthority, e: Dictionary) -> Variant:
 ## The hourly catch chance this trap has for this species now (0 when it
 ## wouldn't catch it: full, wrong kind or place, or the animal's off hours).
 static func trap_odds(a: GameAuthority, t: Dictionary, species: String, hour: float) -> float:
-	if str(t.get("catch", "")) != "":
+	if str(t.get("catch", "")) != "" or Traps.is_sprung(t):
 		return 0.0
 	var catch: Dictionary = Traps.kind_cfg(str(t.get("kind", ""))).get("catch", {})
-	var odds := Traps.lured_catch(t, catch)
+	var odds := Traps.odds_now(t, catch)
 	if not odds.has(species) or not Animals.active(species, hour) or not Traps.lives_here(a, species, t["pos"]):
 		return 0.0
 	return float(odds[species])
@@ -91,10 +91,9 @@ static func step(a: GameAuthority, e: Dictionary) -> bool:
 
 ## The animal walks into the trap: the trap holds it as its catch.
 static func caught(a: GameAuthority, e: Dictionary, t: Dictionary) -> bool:
-	if str(t.get("catch", "")) != "":
+	if str(t.get("catch", "")) != "" or Traps.is_sprung(t):
 		return false
-	t["catch"] = str(e["species"])
-	t["caught_h"] = a.clock.hours
+	Traps.caught(t, str(e["species"]), a.clock.hours)
 	t["rolled_h"] = a.clock.hours
 	t["walked_in"] = true
 	a.entities.remove(int(e["id"]))

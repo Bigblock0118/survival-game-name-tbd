@@ -15,6 +15,8 @@ Design: [proposal](https://claude.ai/artifact/YTaR1eESKiYwuouYjUdsjq).
   Opening placed storage shows its grid above your backpack and hotbar; drag, split and shift-click work across them.
 - **One system (first draft, `Storage`):** a placeable container is set down with right-click and becomes placed storage that keeps its contents; E opens it, right-click with an item puts the stack in, "Pick it up" in the panel takes it back.
   Small baskets are picked up full (`carry_full`); big storage must be emptied first.
+  - **Easier pick-up (asked for by Block, playtest 2026-12-19: "need to be able to pick up placed items easier"; built, first draft):** Block chose **hold E** (2026-12-19, on a card): holding E on any set-down thing picks it up whole with what is in it, as far as there is room, and a tap of E keeps doing what it did (`TakeUp`; see `docs/design/inventory.md`).
+    The hold is 0.4 s (decided by Block, 2026-12-19, question 770).
   An empty container can be stored inside another; a full one can't.
   The M4 food stores (the lidded bark box and the lined storage pit) are part of it: each container has its own spoil rate (`container.spoil_mult`, `sealed_mult`; a pit's comes from its lining), food in any set-down container spoils at that rate out of the sun (default 1, the shade rate, for open baskets), and anything else in it cures as if carried.
   Placed storage, fires, racks, woodpiles, tubs and mortars can't share a spot.

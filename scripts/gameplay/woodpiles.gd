@@ -7,8 +7,9 @@ extends RefCounted
 ## A woodpile is an entity {"type": "woodpile", "pos", "stacks": [stack]},
 ## each stack an ordinary inventory stack (item, count, q, state, cure).
 ## Right-click firewood onto the ground to start one; right-click any wood
-## (data/fire.json woodpile_items) onto it to stack it; E takes back the
-## driest piece. Rain doesn't exist yet: when weather comes, a pile has to be
+## (data/fire.json woodpile_items) onto it to stack it; E takes a piece
+## back, or opens a list of the kinds in it to pick from; hold E takes the
+## whole pile (TakeUp). Rain doesn't exist yet: when weather comes, a pile has to be
 ## out of the rain to dry (a roof helps but isn't required).
 
 
@@ -119,38 +120,89 @@ static func _put(e: Dictionary, piece: Dictionary) -> void:
 
 ## Index of the driest stack: seasoned or dead wood first, then the green
 ## stack furthest along.
-static func _driest(e: Dictionary) -> int:
+static func driest(e: Dictionary) -> int:
 	var best := -1
 	var best_v := -1.0
 	var stacks: Array = e["stacks"]
 	for i in stacks.size():
-		var st: Dictionary = stacks[i]
-		var v := 1000.0 if Fires.stack_dry(st) else float(st.get("cure", 0.0))
+		var v := _dryness(stacks[i])
 		if v > best_v:
 			best_v = v
 			best = i
 	return best
 
 
-## E on a pile: take back one piece of the driest wood. An empty pile goes.
+static func _dryness(st: Dictionary) -> float:
+	return 1000.0 if Fires.stack_dry(st) else float(st.get("cure", 0.0))
+
+
+## The pile's stacks, driest first (the order the woodpile list shows).
+static func by_dryness(e: Dictionary) -> Array:
+	var out: Array = (e["stacks"] as Array).duplicate()
+	out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return _dryness(x) > _dryness(y))
+	return out
+
+
+## E on a pile. One kind of wood in it: take back a piece of it. Several
+## kinds: open the woodpile list, where the player picks which to take
+## (asked for by Block after the 2026-12-19 playtest). An empty pile goes.
 static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
-	var i := _driest(e)
-	if i < 0:
+	var stacks: Array = e["stacks"]
+	if stacks.is_empty():
 		a.entities.remove(id)
 		return {"ok": true, "action": "inspect"}
+	if stacks.size() > 1:
+		return {"ok": true, "action": "open_woodpile", "id": id}
+	var item := str(stacks[0]["item"])
+	if take(a, pid, id, e, 0, 1) == 0:
+		return a._fail(pid, a._room_for(pid, item))
+	return {"ok": true, "action": "take", "item": item}
+
+
+## The woodpile list: take `count` pieces (-1: as many as fit) of the stack
+## at `index`. `item` must match what is there, so a list that was drawn
+## before the pile changed can't take the wrong wood: when the index has
+## moved, the first stack of that item is used.
+static func take_chosen(a: GameAuthority, pid: int, id: int, index: int, item: String, count: int) -> Dictionary:
+	var e := a.entities.get_entity(id)
+	if e.get("type", "") != "woodpile" or Charcoal.is_clamp(e):
+		return a._fail(pid, "The woodpile is gone.")
+	if not a._in_reach(pid, a._closest_on(pid, EntityManager.aabb_of(e))):
+		return a._fail(pid, "Too far away.")
+	var stacks: Array = e["stacks"]
+	if index < 0 or index >= stacks.size() or str(stacks[index]["item"]) != item:
+		index = -1
+		for i in stacks.size():
+			if str(stacks[i]["item"]) == item:
+				index = i
+				break
+	if index < 0:
+		return a._fail(pid, "There's no %s left on the pile." % ItemDefs.item_name(item).to_lower())
+	var n := take(a, pid, id, e, index, count)
+	if n == 0:
+		return a._fail(pid, a._room_for(pid, item))
+	a.feedback.emit(pid, "You take %d %s off the woodpile." % [n, ItemDefs.item_name(item).to_lower()])
+	return {"ok": true, "action": "take", "item": item, "count": n}
+
+
+## Move up to `count` pieces (-1: all that fit) of stack `i` into the
+## player's inventory. Returns how many moved; an emptied pile goes.
+static func take(a: GameAuthority, pid: int, id: int, e: Dictionary, i: int, count: int) -> int:
 	var st: Dictionary = e["stacks"][i]
-	var one := st.duplicate(true)
-	one["count"] = 1
-	if a.give_stack(pid, one) == 0:
-		return a._fail(pid, a._room_for(pid, st["item"]))
-	st["count"] = int(st["count"]) - 1
+	var want := int(st["count"]) if count < 0 else mini(count, int(st["count"]))
+	var some := st.duplicate(true)
+	some["count"] = want
+	var n := a.give_stack(pid, some)
+	if n <= 0:
+		return 0
+	st["count"] = int(st["count"]) - n
 	if int(st["count"]) <= 0:
 		(e["stacks"] as Array).remove_at(i)
 	if (e["stacks"] as Array).is_empty():
 		a.entities.remove(id)
 	else:
 		a.entities.changed(id)
-	return {"ok": true, "action": "take", "item": one["item"]}
+	return n
 
 
 ## Season everything in the pile by `hours`. True if anything changed condition.

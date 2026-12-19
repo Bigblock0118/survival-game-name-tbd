@@ -1,0 +1,31 @@
+# Easing the early game (Block's playtest, 2026-12-19; branch `claude/project-thread-sm577a`)
+
+Part of the plan in `ROADMAP.md`.
+Record decisions, status and partly built work for this part of the plan here.
+
+Block's playtest notes of 2026-12-19 said the food and hunger system was too punishing early on, the first fire was too hard to make, the first day shouldn't rain, and the early hints should be more direct and guide the player through the first night.
+Picking up placed items, choosing what to take from a woodpile, in-world knapping and animal sounds are other threads.
+Every number below is tuning that can change after the next playtest.
+
+- **Hunger (decided by Block, 2026-12-19: the "realistic digestion set" on a card; built, first draft):**
+  - The stomach empties at 30 bulk a game hour (was 15), a full meal in about 3 game hours like a real stomach, so raw cattail roots alone can cover a working hour.
+    Before, even unlimited raw roots let in about 64 kcal an hour while work burned about 95.
+  - Being just "Hungry" no longer stops health recovering; Very hungry and Starving still do.
+  - Nutrient groups fade at 0.4 an hour (was 0.8): low after about 2.5 game days from the start instead of 1.3.
+  - Cattail roots carry about their real energy: 100 kcal raw (was 60), and everything made from them scaled the same way.
+  - Also from Block's notes ("hunger is too fast"): a new game starts with a full belly (3,000 kcal, was 2,400) and "Hungry" starts below 1,200 kcal (was 1,500).
+  - **Calories drain slower (asked for by Block, 2026-12-19):** 35 kcal an hour resting (was 50), 30 more working (was 45), 30 more shivering (was 40).
+  - Raising meat and fish toward their real energy was offered and not chosen in the digestion set.
+  - **Meat and fish energy (decided by Block, 2026-12-19, question 760):** after a playtest with the new burn, raise meat, fish, fat and marrow part way toward their real energy (somewhere between today's third and real values; the number is picked from the playtest).
+- **First fire (asked for by Block, 2026-12-19; built, first draft):**
+  - Two dry sticks make a fire drill (recipe `fire_drill_sticks`: the hearth board split from the second stick with a flake), so the first fire no longer needs a knapped hand axe and a dead log; the raw timber recipe stays.
+  - Fire drills last four times as long (Block: "low durability of fire starters"): 600 strokes at quality 50, about 15 fires with fresh birch bark (bow drill 1,200).
+  - Damp wood (Block: "fire not starting because of wood moisture"): green or punky wood on burning kindling catches after twice the usual kindling time, smoky and cool; it still never catches from tinder or embers alone, and the drill still needs dry wood.
+  - Mullein leaves make very dry tinder (90%).
+  - **Sticks as fuel (decided by Block, 2026-12-19, question 761; not built yet):** once a fire is going, thick dry sticks count as fuel, so a fire fed only sticks reaches the fuel stage and full heat.
+    Next step: let dry sticks feed a fire past kindling (`data/fire.json` and `Fires`), and update the first-night hints and the fire guide page that ask for raw timber.
+- **A dry first day (asked for by Block, 2026-12-19; built):** no rain or snow before 06:00 on day 2, the weather fading back in over the morning; never overcast until then.
+- **Direct hints through the first night (asked for by Block, 2026-12-19; built, first draft):** the early hint lines say what to do and which key does it; raw timber comes after the first fire; from 15:00 the steps to a fire start with "Before dark:"; once a fire is lit and before a shelter, at night the hint says to go back to the fire, load it before sleeping, or sleep beside it (Z).
+  The third start tip says to have a fire by dusk and sleep beside it.
+  - **Fires while sleeping (decided by Block, 2026-12-19, question 762):** leave it as built: a fire burns at its usual rate while time runs fast in sleep, and loading it first is the player's job.
+- **Next step:** Block plays the first day again, then meat and fish energy is raised part way (question 760) and sticks become fuel (question 761).

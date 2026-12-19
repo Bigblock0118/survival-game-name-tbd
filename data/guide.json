@@ -18,7 +18,7 @@
 						"[b]5. Cordage.[/b] Gather {item:nettle_stalks|nettle stalks} (E on a nettle patch) and leave them on the ground for a day to ret, then twist {recipe:cordage|cordage}. {recipe:grass_twine|Grass twine} is quicker but weaker.",
 						"[b]6. A real axe.[/b] Knap a {recipe:axe_head|stone axe head}, then bind head, haft and cordage into a {recipe:hafted_stone_axe|hafted stone axe}. Fold a {recipe:bark_basket|bark basket} to carry more.",
 						"[b]7. Food.[/b] Pick greens and dig roots (see {entry:wild_plants|wild plants}), gather shellfish and eggs ({entry:wild_foods|wild foods}), and set a {recipe:snare|snare} for hares ({entry:traps|traps}). Cook on a {entry:fire|fire}.",
-						"[b]8. Fire and a roof.[/b] Make a {recipe:fire_drill|fire drill}, collect dry wood from dead fallen logs and light a fire before the first night: nights are close to freezing. Then lean a roof over yourself (see {entry:building|building}) and gather {item:leaf_litter|leaf litter} to sleep on.",
+						"[b]8. Fire and a roof.[/b] Carve two dry fallen sticks into a {recipe:fire_drill_sticks|fire drill} (no axe needed), light a fire before the first night, and keep it fed with dry wood from dead fallen logs: nights are close to freezing. Then lean a roof over yourself (see {entry:building|building}) and gather {item:leaf_litter|leaf litter} to sleep on.",
 						"Stuck? Every item has a page saying where it comes from and what it makes: search this guide for its name (Ctrl+F)."
 					]
 				},
@@ -94,7 +94,7 @@
 					"title": "Laying stock down (workpieces)",
 					"text": [
 						"Crafting happens in the world. Select craft stock on the hotbar (a stick, chert stone, raw timber, nettle stalks, bark or an axe head) and right-click it onto a rock, a stump, a log or the ground. It becomes a [b]workpiece[/b].",
-						"Press E on the workpiece and choose what to make. Until you start working it, \"Pick it back up\" returns the stock. Once you start, abandoning it takes assembly, repair or weaving apart and gives back everything it used, unchanged; abandoned knapping or carving is lost.",
+						"Press E on the workpiece: a short list of what it can become opens beside the crosshair. Scroll or move the mouse to pick (for knapping and carving the outline shows on the piece as you go), then left click or E to take it. Until you start working it, \"Pick it back up\" at the bottom of the list returns the stock. Once you start, abandoning it takes assembly, repair or weaving apart and gives back everything it used, unchanged; abandoned knapping or carving is lost.",
 						"[b]The surface matters.[/b] Stone is best for knapping, wood for carving. The ground works for everything, at lower quality.",
 						"[b]Choosing is quick.[/b] What you can make now comes first, under headings; what you lack parts or a tool for is greyed at the bottom and says what's missing. The tool in your hand narrows the list to what it starts (\"Show more\" lists the rest), and on a long list a few typed letters find a recipe. The crosshair names the likely craft before you lay the stock down, and laying the same stock again picks what you made from it last time (E changes it before you start).",
 						"{auto:surfaces}"
@@ -104,15 +104,15 @@
 					"id": "pattern_work",
 					"title": "Knapping and carving (pattern work)",
 					"text": [
-						"Shaped tools are knapped from stone or carved from wood on a grid. The grid shows the blank. The outline is the shape to keep; the cells outside it have to come off.",
+						"Shaped tools are knapped from stone or carved from wood on the piece itself, where it lies. The stock is worked cell by cell. A dashed gold outline on the piece is the shape to keep; the stock outside it is darker and has to come off.",
 						"{img:knapping}",
-						"[b]Place the outline first.[/b] Before the first strike, the arrows above the grid move the outline on the stock, and Turn and Flip turn or mirror it. Use this to keep {entry:flaws|flaws} outside the piece. Once you strike, the outline is fixed.",
-						"Click a cell to strike it, or hold the mouse button and move to keep going. You can only strike a cell on the edge: work inward from the outside, like real flaking or whittling. Waste you cut right off from the outline falls away by itself, so the piece is done as soon as its shape is free.",
-						"[b]Read the grid before you strike.[/b] Edge cells you could strike are tinted by risk: amber when a {entry:fracture|fracture} there could cost part of the outline, red when that chance is high. Hover over a cell to see the numbers.",
-						"Hold the right tool on the hotbar while you work: a {item:hammerstone|hammerstone} knaps stone; a {item:chert_flake|sharp flake} or {item:stone_hand_axe|stone hand axe} carves wood. 1-6 switches tools without closing the grid.",
+						"[b]Place the outline first.[/b] Before the first strike, right-click a cell to move the outline's middle there, press R to turn it a quarter turn, or Shift+R to mirror it. Use this to keep {entry:flaws|flaws} outside the piece. Once you strike, the outline is fixed.",
+						"Aim at a cell and left click to strike it, or hold the button and sweep along the edge to keep going. You can only strike a cell on the edge: work inward from the outside, like real flaking or whittling. Waste you cut right off from the outline falls away by itself, so the piece is done as soon as its shape is free.",
+						"[b]Read the piece before you strike.[/b] The aimed cell is boxed white when it is safe, amber when a {entry:fracture|fracture} there could cost part of the outline, red when that chance is high, and gold when it is part of the outline. The box under the crosshair gives the numbers.",
+						"Hold the right tool on the hotbar while you work: a {item:hammerstone|hammerstone} knaps stone; a {item:chert_flake|sharp flake} or {item:stone_hand_axe|stone hand axe} carves wood. 1-6 switches tools.",
 						"[b]Mistakes.[/b] Striking a cell inside the outline is a mistake. {auto:mistakes}",
-						"The panel shows \"If finished now\": the quality you'd get if the last cell came off now, and what pushes it up or down (surface, mistakes, flaws, tool, skill, your state).",
-						"[b]Weaving[/b] (a {item:fish_trap|fish trap} from {item:withies|withies}) uses its own grid: each cell is a crossing of weft and warp, and the pattern shows which way each one goes. Work row by row: left click passes the weft over a crossing, right click under it. A crossing that doesn't match is a mistake; too many and you unpick the weave and get the withies back. Weaving is its own skill."
+						"The box under the crosshair shows \"If finished now\": the quality you'd get if the last cell came off now, and what pushes it up or down (surface, mistakes, flaws, tool, skill, your state).",
+						"[b]Weaving[/b] (a {item:fish_trap|fish trap} from {item:withies|withies}) still opens its own grid in the crafting window: each cell is a crossing of weft and warp, and the pattern shows which way each one goes. Work row by row: left click passes the weft over a crossing, right click under it. A crossing that doesn't match is a mistake; too many and you unpick the weave and get the withies back. Weaving is its own skill."
 					]
 				},
 				{
@@ -274,7 +274,7 @@
 					"text": [
 						"You get better at what you do often. Knapping, carving and assembly each have their own skill, from 0 to 100. Every strike or swing counts, and finishing a piece counts more. Skill is kept when you die.",
 						"{auto:skill}",
-						"The craft panel shows your skill for the work in front of you and what it does there."
+						"The box under the crosshair shows what your skill does to the work in front of you."
 					]
 				},
 				{
@@ -459,7 +459,7 @@
 						"{auto:seasons}",
 						"{img:seasons}",
 						"Through the day the air is coldest just before dawn and warmest in the afternoon: {auto:climate}",
-						"[b]Weather[/b] comes in spells: clear and cloudy days, showers, and wet spells that last a day or two. Cloud keeps the nights milder and the days cooler. Below freezing it snows instead of raining. Tab's Surroundings panel names the weather now. Weather moves across the land with the wind, mostly from the west-southwest: rain on the hills to the west is often on its way to you, and it can pour in one valley while the next stays dry. The hills catch more rain than low ground, the warm south is drier and the cool north wetter. The wind blows harder on hilltops and ridges and down valleys that run with it; a hollow, the lee of a hill or the shelter of the woods is calmer, and a good place to camp.",
+						"[b]Weather[/b] comes in spells: clear and cloudy days, showers, and wet spells that last a day or two. Cloud keeps the nights milder and the days cooler. The first day and night are always dry, so a new camp can get its first fire going. Below freezing it snows instead of raining. Tab's Surroundings panel names the weather now. Weather moves across the land with the wind, mostly from the west-southwest: rain on the hills to the west is often on its way to you, and it can pour in one valley while the next stays dry. The hills catch more rain than low ground, the warm south is drier and the cool north wetter. The wind blows harder on hilltops and ridges and down valleys that run with it; a hollow, the lee of a hill or the shelter of the woods is calmer, and a good place to camp.",
 						"[b]Rain[/b] soaks you slowly while you're out in it (anything that keeps rain off overhead stops it); rain capes, oiled leather or fur treated with tallow or beeswax slow it (see {entry:clothing|clothing}). It puts out fires and torches in the open, and stops wood, bark, food and cut grass drying where it falls on them. Build a roof over your fire and your drying.",
 						"[b]Wind[/b] takes heat off you in the open; walls keep it out (the HUD shows a Wind badge). A closed shelter also evens out the air inside: warmer on a cold night, cooler on a hot afternoon.",
 						"[b]Thunderstorms[/b] come with warm, heavy rain. Lightning strikes whatever stands more than {m:4} above the ground near where it comes down, the tallest thing first: a tall tree, a high roof, a post or a stack of blocks. If what it hits can burn, it catches fire (see {entry:fire_spread|Fire spreading}); in heavy rain the fire soon goes out again. It never strikes a person, but don't build the tallest thing around out of thatch. You see many strikes in a storm, but only now and then does one start a fire, at most about one a game hour. A strike that finds nothing tall goes into the ground; where no rain is falling there and the grass is dry, it can set the tall grass alight.",
@@ -516,7 +516,7 @@
 						"Warmth speeds spoiling up and cold slows it: at {c:20} food spoils about twice as fast as at {c:10}, at {c:0} it almost stops. A fire nearby counts as warmth, and food left lying in the open spoils faster in daylight. Raw fish and greens keep a day or two, roots about a week, leached acorn meal about a month.",
 						"Food of about the same freshness stacks on its own. Very different stacks stay apart, but you can still drag one onto the other: they average.",
 						"[b]Eating spoiling food unboiled[/b] gives less food, leaves you hungrier and lowers your health: the further gone, the worse. [b]Boiling[/b] it ({entry:fire|fire}) makes it safe again, at lower quality: it gives only part of its food value. Roasting doesn't save it.",
-						"[b]Health[/b] (top left) runs from 100 down to 0, and at 0 you die. It recovers slowly while you are fed, watered, warm and rested. Spoiled or raw risky food, bad water, smoke, bee stings and animal attacks hurt it. {entry:remedies|Remedies} bring it back faster.",
+						"[b]Health[/b] (top left) runs from 100 down to 0, and at 0 you die. It recovers slowly while you are fed (just Hungry is fine), watered, warm and rested. Spoiled or raw risky food, bad water, smoke, bee stings and animal attacks hurt it. {entry:remedies|Remedies} bring it back faster.",
 						"Food keeps far longer dried, smoked or in good {entry:storage|storage}, and much longer in a {entry:cellars|cellar}."
 					]
 				},
@@ -550,7 +550,7 @@
 						"The Rest meter counts hours awake. It builds faster while you work, and when you're thirsty, hungry, low on starch or shivering.",
 						"{auto:rest}",
 						"Press [b]Z[/b] to lie down anywhere, and Z again to get up. Sleeping on the bare ground needs {dc:3} more warmth (see {entry:climate|climate}); sleep on bedding to avoid that: {item:leaf_litter|leaf litter} from under oaks and birches, or a {item:woven_mat|woven mat}, which is warmer still (see {entry:building|building}).",
-						"Tiredness lowers the quality of what you craft. The craft panel says how much your state costs."
+						"Tiredness lowers the quality of what you craft. The box under the crosshair, at a piece you are working, says how much your state costs."
 					]
 				},
 				{
@@ -566,14 +566,14 @@
 					"id": "fire",
 					"title": "Fire",
 					"text": [
-						"[b]What you need:[/b] a {item:tinder_bundle} (shred a sheet of {item:birch_bark}), a few dry {item:stick|sticks} for kindling, {item:billet|raw timber} for fuel, and a {item:fire_drill} or {item:bow_drill}.",
+						"[b]What you need:[/b] a {item:tinder_bundle} (shred a sheet of {item:birch_bark}), a few dry {item:stick|sticks} for kindling, {item:billet|raw timber} for fuel, and a {item:fire_drill} or {item:bow_drill}. The first fire needs no axe: two dry fallen sticks carved with a {item:chert_flake|sharp flake} make a {recipe:fire_drill_sticks|fire drill} (one shaved into the spindle, the other split into a hearth board), and a fire of sticks alone burns, though it burns down fast.",
 						"{img:fire_stages}",
 						"[b]Dry wood:[/b] a fire drill must be made from dry wood (seasoned or deadwood). Fresh-felled trees are green and only season stacked in a {entry:woodpile|woodpile}, so look for dead fallen logs in the woods: {item:billet|raw timber} cut from them is dry straight away. Fallen sticks under trees are dry too.",
 						"[b]1. Lay it.[/b] Right-click a tinder bundle (or dry {item:wood_scraps}) onto the ground or a rock. Right-click {item:kindling} or sticks onto it as kindling, and {item:firewood} or {item:billet|raw timber} as fuel.",
 						"[b]2. Light it.[/b] Hold the left mouse button on it with a drill selected. Lighting never fails, but damp tinder takes more strokes: {auto:tinder}",
 						"[b]Heat-treating chert:[/b] right-click a {item:chert_nodule} or {item:chert_core} onto a bare, cold fire pit (nothing laid on it) to bury it, up to 4. Lay and light a fire over it and keep it burning about 3 game hours, then let the pit go cold for about 8 hours (the next day) and press E on the bare pit to dig the stones out. Treated chert comes out glossy and red: it fractures more cleanly when knapped and gives a better edge. Now and then one crazes in the heat and comes out flawed. A chert stone put on a fire that is laid or burning heats as a hot stone instead.",
 						"[b]Sparks:[/b] a {item:pyrite} held on the hotbar lights laid tinder faster than any drill. Carry a striker of flint or chert (a {item:chert_flake}, a {item:chert_nodule}, a {item:chert_core} or a {item:stone_hand_axe}) and hold the left mouse button on the tinder. Pyrite sparks are weak: on their own they only catch in very dry tinder, such as dried birch bark. Carry {item:amadou} and the sparks are caught on it first, so any tinder will do, it takes half the strikes, and one piece is used up.",
-						"[b]3. Build it up.[/b] Tinder burns only a few minutes: dry kindling on it catches at once. Once the kindling has burned a few minutes, the fuel catches and the fire burns well: {auto:kindling} Raw timber put straight on burning tinder would smother it. Once a fire burns well, even green wood catches, but it burns cool.",
+						"[b]3. Build it up.[/b] Tinder burns only a few minutes: dry kindling on it catches at once. Once the kindling has burned a few minutes, the fuel catches and the fire burns well: {auto:kindling} Raw timber put straight on burning tinder would smother it. Green or punky wood laid on burning kindling hisses and smokes, then catches after about twice as long as dry wood; once a fire burns well, even green wood catches at once. Either way it burns cool. Keep three or four dry sticks going so the kindling lasts until the fuel catches.",
 						"[b]Fuel:[/b] how long each piece burns, by wood (seasoned): {auto:fuel}",
 						"[b]Heat:[/b] {auto:fire_heat} Being near a fire also dries wet clothes faster, because drying follows the warmth you feel.",
 						"[b]Embers:[/b] when the wood runs out the fire glows for an hour. Dry kindling or fuel put on the embers brings it back without drilling again. After that it's a cold fire pit: lay new tinder in it.",
@@ -639,7 +639,7 @@
 						"[b]Splitting:[/b] drop {item:billet|raw timber} on the ground (Q) and hold the left mouse button on it with an axe. {auto:splitting}",
 						"[b]Kindling:[/b] hold the left mouse button with an axe or a {item:chert_flake} on {item:firewood} or a {item:stick} lying on the ground: it becomes {item:kindling} and {item:wood_scraps}.",
 						"[b]Drying:[/b] wood dries only stacked in a woodpile. Right-click {item:firewood} onto the ground to start one, then right-click any wood onto it: raw timber, firewood, kindling, scraps or sticks. {auto:woodpile} Wood in your pack, and logs lying out, don't dry.",
-						"E on a woodpile takes back the driest piece first. Look at the pile to see how far along each kind of wood is.",
+						"E on a woodpile with one kind of wood takes back a piece. With several kinds on it, E opens a list of its wood, driest first, showing how far along each kind is: take one piece or all of a kind. Hold E to take the whole pile, as much as you can carry.",
 						"Rain stops a woodpile drying while it falls on it, so a pile in the open dries more slowly in a wet spell; a roof over it keeps it drying."
 					]
 				},
@@ -760,7 +760,7 @@
 					"id": "storage",
 					"title": "Storage",
 					"text": [
-						"Every container is a grid of slots. Containers you wear go on your back; others are set down: right-click one onto the ground and it keeps its contents. Press E to open it above your own inventory, right-click to put the held stack in (any item; food goes in rather than being eaten), and use \"Pick it up\" to take it back (big ones only when empty).",
+						"Every container is a grid of slots. Containers you wear go on your back; others are set down: right-click one onto the ground and it keeps its contents. Press E to open it above your own inventory, right-click to put the held stack in (any item; food goes in rather than being eaten), and use \"Pick it up\" to take it back (big ones only when empty). Quicker: hold E on it. A big one empties into your hotbar and basket and comes up with it; a small one comes up with everything still inside.",
 						"[b]Placed storage:[/b] a {item:storage_basket}, a {item:plank_box} (planks split from raw timber with wooden wedges and a mallet), a {item:bark_box} (keeps food longer, more so sealed with pitch) and a {recipe:raised_cache} on a pole tripod that no animal can reach.",
 						"[b]Racks:[/b] a {recipe:clothes_rack} (two stakes with a pole lashed across) holds clothing, belt pouches and empty baskets: garments and baskets hang over the bar and small pieces and pouches on the stakes' pegs, and wet fur and leather dry there, faster with a fire beside it. A {recipe:tool_rack} holds only tools, weapons and arrows, leaning against its high bar with their feet in the pegged low bar. Each faces you when you set it up and shows what is on it.",
 						"[b]Storage pits:[/b] dig a hole at least half a block deep, walled in on every side, and right-click birch bark or cut grass onto its floor to line it. The cool ground keeps food longer. Food keeps longest in a {entry:cellars|cellar}.",
@@ -826,6 +826,8 @@
 						"Right-click a trap onto the ground (land traps) or onto water (fish traps). Each game hour a set trap may catch an animal that lives there and is active, and an animal you can see near a trap may walk straight into it. Press E on it to take the catch as a carcass, or to take the trap back up.",
 						"{auto:traps}",
 						"A snare's cord can snap on a catch: sinew and rawhide hold best, grass worst. A {item:fishing_net} can catch several fish at once.",
+						"[b]Deadfalls.[/b] A {recipe:deadfall|deadfall trigger} needs a heavy stone carried with it: rubble of any rock, or a {item:sandstone_slab} (taken first if you carry one). Only a slab is heavy enough to kill a fox; rubble takes hares and grouse. Right-click food onto the set deadfall to bait it: greens, roots, acorns or grain draw hares and grouse, meat, fish, fat, eggs or grubs draw foxes and grouse. Unbaited, or once the bait goes stale after a couple of days, it catches less often.",
+						"When it catches, the stone falls and stays down: E takes the catch, E again props the stone back on the trigger (bait it again), and E once more takes it up with its stone.",
 						"[b]Pit traps.[/b] Dig a narrow hole one and a half blocks deep, walled in on all four sides, and set a {item:pit_cover} over it. [b]Drive fences[/b] placed in two arms that meet at the pit turn deer and boar into it.",
 						"[b]Lures.[/b] Right-click {item:castoreum} onto a set land trap: its scent draws animals for a few days.",
 						"[b]Fences and weirs.[/b] A {item:pen_hurdle} (withies woven on stakes) is driven in with a {item:wooden_mallet} carried; no land animal crosses one. Driven into a stream or river bed, hurdles make weir arms: a fish trap or net at the mouth of one catches more often where the water runs, and more at a V of two arms.",

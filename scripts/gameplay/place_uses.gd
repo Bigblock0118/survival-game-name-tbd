@@ -97,6 +97,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 			return Mortars.add(a, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "trap" and Traps.is_lure(item):
 			return Traps.lure(a, pid, int(target["id"]), fe, addr)
+		if fe.get("type", "") == "trap" and Traps.takes_bait(str(fe.get("kind", "")), item):
+			return Traps.bait(a, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "beehive" and item == "beeswax":
 			return Bees.bait(a, pid, int(target["id"]), fe, addr)
 		if Husbandry.wants_feed(a, item, target):

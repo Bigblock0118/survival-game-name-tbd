@@ -1103,7 +1103,7 @@ static func pattern(page: String) -> Dictionary:
 ## One line on what the held item is for ("" if nothing useful to say).
 static func purpose(iid: String) -> String:
 	if iid == "":
-		return "Hands: E picks up and gathers; hold E to scoop loose ground or to drink at water"
+		return "Hands: E picks up and gathers; hold E to scoop loose ground, drink at water or pick up something you set down"
 	var d := GameData.item(iid)
 	if Survival.is_food(iid):
 		return "Food: right-click to eat one (%d kcal)" % int(Survival.food_of(iid).get("kcal", 0))

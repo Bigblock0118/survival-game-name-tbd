@@ -22,6 +22,7 @@ The details are first-draft ideas, and the open choices are under "Open question
   A placed snare is an entity stepped in game time, like a fire, in its own helper.
   Snares rarely survive; the best evidence is indirect (small, shy antelope at Panga ya Saidi, Kenya, back to about 78,000 years ago).
 - **Deadfall** (Stage 1, optional): a stone or log propped on a carved stick trigger.
+  Built in M4.1 and finished 2026-12-19 (Block chose the full version): baited trigger, the stone falls and is propped again, a heavy slab for foxes; a felled log right-clicked onto the trigger as the weight is decided (Block, question 801) and not built yet.
   Common in ethnography, but no dated Stone Age find, so it is plausible rather than proven.
 - **Basket fish trap** (Stage 1): a funnel basket woven from withies and bound with root lashing (built in M4), set in the stream.
   The reliable passive fish supply; it catches unselectively.
