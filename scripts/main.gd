@@ -710,6 +710,7 @@ func _update_lighting(delta: float) -> void:
 	if _cave_t <= 0.0:
 		_cave_t = 0.25
 		_cave_sky = Caves.eye_sky(world, player.camera.global_position)
+		ambience.cave_sky = _cave_sky   # cave sounds hear by the same share
 	lighting.cave_sky = lerpf(lighting.cave_sky, _cave_sky, clampf(delta * 3.0, 0.0, 1.0))
 	lighting.update(clock.hours, player.camera.global_position, delta, String(_structure.get("class", "none")), lit)
 

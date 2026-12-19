@@ -610,7 +610,7 @@
 			"look": {"shape": "cord", "color": [0.66, 0.5, 0.36]}},
 		"sandstone_slab": {"name": "Sandstone slab", "category": "part", "stage": "basic", "weight": 9.0, "stack": 1, "places_shape": "SANDSTONE_SLAB",
 			"quarried": {"_about": "Block (question 163): sandstone beds are quarried into grinding slabs as well as found at the fords.", "from": "sandstone", "chance": 0.12},
-			"parts": [{"role": "percussor", "label": "Stone", "weight": 1.0, "default": "sandstone", "default_condition": "sound"}],
+			"parts": [{"role": "percussor", "label": "Stone", "weight": 1.0, "default": "sandstone", "default_condition": "sound", "materials": ["sandstone"]}],
 			"look": {"shape": "rock", "color": [0.74, 0.62, 0.45]}},
 		"shale_slab": {"name": "Shale slab", "category": "part", "stage": "basic", "weight": 6.0, "stack": 4, "places_shape": "SHALE_PAVING",
 			"quarried": {"_about": "Block (question 163): shale splits along its beds into flat slabs, for hearths and paving. A fire laid on paving is a hearth.", "from": "shale", "chance": 0.3},

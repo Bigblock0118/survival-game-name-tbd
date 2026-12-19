@@ -1114,6 +1114,27 @@ static func _validate_sound(db: Dictionary, errors: Array[String]) -> void:
 				files.append(d[k])
 			elif String(k) == "files":
 				files.append_array(d[k])
+	var cv: Dictionary = sd.get("cave", {})
+	if cv.is_empty():
+		errors.append("sound.json: missing section 'cave'")
+	else:
+		var dr: Dictionary = cv.get("drips", {})
+		files.append(cv.get("air_file", ""))
+		files.append(dr.get("pool_file", ""))
+		files.append_array(dr.get("files", []))
+		if float(cv.get("full_sky", 0.0)) <= float(cv.get("deep_sky", 1.0)):
+			errors.append("sound.json cave: full_sky must be above deep_sky")
+		var ps: Array = dr.get("period_s", [])
+		var dm: Array = dr.get("distance_m", [])
+		if ps.size() != 2 or float(ps[0]) <= 0.0 or float(ps[1]) < float(ps[0]) or dm.size() != 2 or float(dm[1]) < float(dm[0]):
+			errors.append("sound.json cave drips: period_s and distance_m must be [low, high] above 0")
+		var ec: Dictionary = cv.get("echo", {})
+		if float(ec.get("large_m", 0.0)) <= float(ec.get("small_m", 0.0)):
+			errors.append("sound.json cave echo: large_m must be above small_m")
+		for k in ["wet", "room", "damping"]:
+			var pr: Array = ec.get(k, [])
+			if pr.size() != 2 or float(pr[0]) < 0.0 or float(pr[0]) > 1.0 or float(pr[1]) < 0.0 or float(pr[1]) > 1.0:
+				errors.append("sound.json cave echo: %s must be two values 0 to 1" % k)
 	for f in files:
 		if not ResourceLoader.exists("res://assets/sounds/ambient/%s.wav" % f):
 			errors.append("sound.json: no sound file assets/sounds/ambient/%s.wav" % f)
@@ -1400,6 +1421,10 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 			_err.call(w, "part default '%s' is not %s" % [dm, roles[role]["category"]])
 		elif not conditions[materials[dm]["category"]].has(p.get("default_condition", "")):
 			_err.call(w, "part default condition '%s' unknown" % p.get("default_condition", ""))
+		# Optional "materials": the only materials the part can be (the field guide's Best materials).
+		for pm in p.get("materials", []):
+			if not materials.has(str(pm)):
+				_err.call(w, "part materials: unknown material '%s'" % pm)
 	if not parts.is_empty() and absf(total - 1.0) > 0.001:
 		_err.call(w, "part weights add up to %.3f, not 1" % total)
 	if not parts.is_empty() and not d.has("stage"):

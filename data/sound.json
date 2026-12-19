@@ -90,6 +90,40 @@
 		"full_ms": 10.0,
 		"winter_share": 0.3
 	},
+	"cave": {
+		"_about": "Cave sounds (asked for by Block, 2026-12-18). How deep in a cave the ear is comes from the daylight share at head height (Caves.eye_sky, the same rule as the darkness): cave share = (full_sky - sky) / (full_sky - deep_sky), clamped 0-1. Sounds from the sky (wind, rain, leaves, birds, owls, thunder) fade to outside_keep of their level deep in. A low still-air loop plays at air_gain x the share.",
+		"full_sky": 0.95,
+		"deep_sky": 0.3,
+		"outside_keep": 0.12,
+		"air_file": "cave_air",
+		"air_db": -26.0,
+		"air_gain": 0.8,
+		"drips": {
+			"_about": "Water dripping from the roof: up to max_spots dripping places near the ear, each a spot under rock (a roof within roof_up_m) distance_m away, dripping steadily every period_s seconds (its own pace). How many spots = ceil(share x max_spots) once the share passes min_share. Dripping quickens after rain (period / (1 + wet_add x Weather.ground_wet)). Where a cave pool lies within pool_m, pool_share of new spots drip into it (a deeper plink).",
+			"files": ["drip_1", "drip_2", "drip_3"],
+			"pool_file": "drip_pool",
+			"db": -6.0,
+			"max_spots": 3,
+			"min_share": 0.25,
+			"distance_m": [2.0, 10.0],
+			"roof_up_m": 10,
+			"period_s": [1.6, 7.0],
+			"wet_add": 1.0,
+			"pool_m": 10.0,
+			"pool_share": 0.5,
+			"keep_m": 14.0
+		},
+		"echo": {
+			"_about": "Echo: a reverb on the Effects and Ambient buses (Ambience.apply_echo), so swings, hits and the cave's own sounds ring. How open the space is = the mean free distance of probe rays (8 level directions and straight up, at most probe_m) from the head. wet = share x lerp(wet[0], wet[1], openness); room size and the delay before the first reflections grow with openness (room, predelay_ms); damping falls (big bare chambers ring brighter). Off when wet is under 0.01.",
+			"probe_m": 16,
+			"small_m": 2.0,
+			"large_m": 12.0,
+			"wet": [0.18, 0.5],
+			"room": [0.35, 0.92],
+			"predelay_ms": [20.0, 110.0],
+			"damping": [0.65, 0.3]
+		}
+	},
 	"fire": {
 		"_about": "A crackling loop at each of the nearest max_fires burning fires within radius_m, its level by stage.",
 		"file": "fire",

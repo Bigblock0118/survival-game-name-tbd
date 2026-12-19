@@ -30,5 +30,6 @@ When a branch changes this system, it updates this file in the same pull request
   The eye's share (`Caves.eye_sky`, every 0.25 s from `main`) dims the ambient light on everything else (`WorldLighting.cave_sky`, `eye_dim`).
 - Cave air (Block, question 664: steady like a cellar): `Caves.air_pull` (by the daylight share at head height) pulls the air toward `Cellars.earth_c` at the latitude: a warmth source "cave" for players, no wind chill deep in, and food in placed storage keeps as in a cellar.
   Caves already keep off rain (`Weather.exposed`).
+- Cave sounds (asked for by Block, 2026-12-18): `Ambience` hears how deep in a cave the ear is from the same daylight share (`Ambience.cave_share`, from `Caves.eye_sky`, which `main` hands it); see `docs/design/options-and-sound.md`.
 - Digging in a natural cave uses the mining cave-in rule (question 600; question 667 asks whether it should).
 - Checks in `tests/smoke_caves.gd`.

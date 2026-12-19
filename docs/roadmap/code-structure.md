@@ -30,6 +30,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Block approved raising the cap to 1500 s (PR 166).
   On top of that, `tests/smoke_test.gd` now runs as named, timed steps after a shared setup, and CI runs four shards side by side (`--shard=I/4`, split at `SHARD_STARTS`), each passing on its own, with one `smoke` job that passes only when all four do.
   Locally a plain run still runs everything.
+  Rebalanced again 2026-12-18 (asked for by Block): `SHARD_STARTS` is `smoke_regions`, `test_save_load`, `smoke_crucible`, from the mean step times of three main runs (see `docs/report/2026-12-18-shard-rebalance.md`).
   The same branch fixed the boot test's 5 failures on main (laying a stick aimed at a pit wall after the digging; it now finds a block top first).
   Rules for adding steps are in `CLAUDE.md` (Workflow).
   A follow-up makes every script error during a run (a test file that doesn't parse, a call on null) fail its step through a `Logger`, after a broken test file was found to be skipped with the run still ending "0 failed" (reported by the weather thread).
