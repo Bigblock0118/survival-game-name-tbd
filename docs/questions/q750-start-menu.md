@@ -21,3 +21,4 @@ The start screen's first draft (branch `claude/project-thread-18r4ii`) is built 
 754. **Hosting from the start screen.** Hosting is started in game (Esc → Co-op... → Host), or with `-- --host`.
      Options: (a) leave it in game; (b) add a "Host for co-op" switch on New game and Load game.
      Recommended: (b) if co-op playtests start from the menu often.
+     **Answered by Block (2026-12-19): (b), a "Host for co-op" switch on New game and Load game** (not built yet).

@@ -28,4 +28,6 @@ It isn't tied to a milestone; it serves the M6 playtest, like the options menu.
     Next step: handle the close request (`NOTIFICATION_WM_CLOSE_REQUEST` with auto-quit off) to save in a world, and quit straight away on the start screen or as a co-op client.
   - **Rolling autosaves (decided by Block, 2026-12-19, question 753):** each world keeps its last few autosaves (about 3) beside its save, so a bad moment can be undone further back.
     Next step: rotate `autosave.sav` into numbered older copies in `SaveSlots`, and list them under Load game's older saves.
-- **Next:** Block's answer to question 754 (seeds, a backdrop picture, saving on window close, more autosaves, hosting from the menu).
+  - **Host from the menu (decided by Block, 2026-12-19, question 754):** New game and Load game get a "Host for co-op" switch, so the world opens for others as it loads; hosting from Esc → Co-op stays too.
+    Next step: pass a host flag through the `game_launch` meta to `main`, which starts hosting once the world is up, as `-- --host` does.
+- **Next:** build the decided items above (questions 750 to 754 are answered).
