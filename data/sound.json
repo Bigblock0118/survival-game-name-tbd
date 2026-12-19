@@ -6,6 +6,19 @@
 		"fade_per_s": 0.6,
 		"muffle_under_water": 0.15
 	},
+	"music": {
+		"_about": "Background music (asked for by Block, 2026-12-19): a quiet piece now and then with long quiet gaps between (Block's choice), so the world's own sounds carry most of the time. MusicPlayer (under Ambience) waits first_min minutes after the game starts, then gap_min minutes after each piece, both times the Music frequency setting's scale (1 at 50, half at 75, a quarter at 100, twice at 25; 0 turns music off). The wait runs dawn_dusk_mult times faster between dawn_h and dusk_h hours, so pieces come more often at dawn and dusk. A track: file (in dir), times (dawn, day, dusk, night; empty = any), seasons (empty = any), title, author, source. Not one of the last no_repeat pieces again. db: loudness at full Music volume; fade_s: fade-in.",
+		"dir": "res://assets/music/",
+		"db": -6.0,
+		"fade_s": 6.0,
+		"first_min": [3.0, 6.0],
+		"gap_min": [10.0, 20.0],
+		"dawn_h": [5.0, 8.0],
+		"dusk_h": [18.0, 21.0],
+		"dawn_dusk_mult": 2.0,
+		"no_repeat": 2,
+		"tracks": []
+	},
 	"animals": {
 		"_about": "Animal sounds (asked for by Block, playtest 2026-12-19; first draft). AnimalSounds (scripts/audio/animal_sounds.gd, under Ambience) listens to the animals within hear_m of the ear every check_s: calls now and then while they go about their day, a sound when their state changes (alert: stops to watch; alarm: bolts; charge: a boar charging, a wolf or fox closing in; hurt: hit; bite: bites a player; death: killed, heard where its carcass lies), and footsteps from the nearest max_steps animals on the move (run within run_m, walk within walk_m). Files in assets/sounds/animals/, made by tools/audio/make_animals.py. One-shots follow their animal. When a herd bolts together only one of them sounds each event within herd_gap_s. Inside a closed room x inside_share; underground the cave's outside share; under water the settings' muffle.",
 		"check_s": 0.25,

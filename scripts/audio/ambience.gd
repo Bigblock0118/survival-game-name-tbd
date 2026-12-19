@@ -24,7 +24,8 @@ extends Node
 ## Ambient buses makes the cave ring, more in a big chamber (`apply_echo`).
 ## Animal sounds (asked for by Block, playtest 2026-12-19): calls, alarms and
 ## footsteps come from its child `AnimalSounds`, muffled like the sky's
-## sounds; their captions join these.
+## sounds; their captions join these. Background music (asked for by Block,
+## 2026-12-19) comes from its child `MusicPlayer`, on the Music bus.
 
 const DIR := "res://assets/sounds/ambient/"
 
@@ -51,6 +52,7 @@ var _drips: Array[AudioStreamPlayer3D] = []
 var _spots := []           # dripping places: {"pos", "period", "t", "pool"}
 var _echo := {}            # the echo now applied (eased toward the levels' "echo")
 var animals: AnimalSounds  # the animals' calls, alarms and footsteps
+var music: MusicPlayer     # background music now and then
 
 
 static func cfg(section: String) -> Dictionary:
@@ -116,6 +118,9 @@ func setup(a: GameAuthority, player_id: int) -> void:
 	animals = AnimalSounds.new()
 	add_child(animals)
 	animals.setup(a, player_id)
+	music = MusicPlayer.new()
+	add_child(music)
+	music.setup(a.clock)
 
 
 func _process(delta: float) -> void:
@@ -133,6 +138,7 @@ func _process(delta: float) -> void:
 		animals.pid = pid
 		animals.share = AnimalSounds.share_for(_ctx, _levels)
 		animals.season = str(_ctx.get("season", "spring"))
+		music.season = animals.season
 	var fade := clampf(float(cfg("settings").get("fade_per_s", 0.6)) * delta, 0.0, 1.0)
 	for bed in _beds:
 		_gain[bed] = lerpf(float(_gain[bed]), float(_target[bed]), fade)
