@@ -13,6 +13,7 @@ The start screen's first draft (branch `claude/project-thread-18r4ii`) is built 
 752. **Closing the window.** The title bar's X quits without saving, as before; Esc → Quit game saves first.
      Options: (a) save on the X too; (b) leave it as it is.
      Recommended: (a).
+     **Answered by Block (2026-12-19): (a), save on the X too** (not built yet).
 753. **More saves per world.** Each world keeps one save and one autosave.
      Options: (a) keep that; (b) keep the last few autosaves (for example 3) so a bad moment can be undone further back; (c) named manual saves per world.
      Recommended: (b) later, if playtests ask for it.
