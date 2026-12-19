@@ -17,6 +17,11 @@ extends Node3D
 ## they grow back. Columns are scanned a few rows a frame (SCAN_BUDGET_US),
 ## nearest first.
 ##
+## Where something lies on a stand (an item entity on that block), the stand
+## is drawn pressed flat (GroundLook.GRASS_FLAT), so whatever was dropped in
+## the grass can be seen (Block, 2026-12-19). Each drawn column keeps the
+## ids of the items on it, compared every EDIT_CHECK_SECONDS.
+##
 ## Grass comes in smoothly (Block, 2026-12-19: it popped in a 16 m square at
 ## a time). Every column with a point within DRAW_M of the player is drawn, so
 ## the grass reaches the same distance all round, and the shader
@@ -111,6 +116,8 @@ func _process_step(delta: float) -> void:
 			todo.append([column_distance(cc, p), cc, true])
 		elif (grass_changed or regrow) and (col["growing"] or _has_cut(cc)):
 			todo.append([column_distance(cc, p), cc, false])
+		elif check_edits and col.has("stands") and int(col.get("isig", 0)) != _item_sig(cc):
+			todo.append([column_distance(cc, p), cc, false])   # something dropped or picked up
 	todo.sort_custom(func(x, y): return x[0] < y[0])
 	var t0 := Time.get_ticks_usec()
 	for t in todo:
@@ -169,6 +176,27 @@ func _signature(cc: Vector2i) -> int:
 	for cy in world.size_chunks.y:
 		s += world.chunk_at(Vector3i(cc.x, cy, cc.y)).version * (cy + 1)
 	return s
+
+
+## The ids of the items lying in chunk column cc, sorted.
+func _items_in(cc: Vector2i) -> Array:
+	if authority == null or authority.entities == null:
+		return []
+	return authority.entities.item_ids_in_square(Vector2(cc.x * VoxelDefs.CHUNK, cc.y * VoxelDefs.CHUNK), float(VoxelDefs.CHUNK))
+
+
+func _item_sig(cc: Vector2i) -> int:
+	return hash(_items_in(cc))
+
+
+## Blocks (x, z) where the items `ids` lie, with the height each lies at:
+## the stands there are drawn pressed flat.
+func _pressed(ids: Array) -> Dictionary:
+	var out := {}
+	for id in ids:
+		var p: Vector3 = authority.entities.get_entity(int(id)).get("pos", Vector3.ZERO)
+		out[Vector2i(floori(p.x), floori(p.z))] = p.y
+	return out
 
 
 func _has_cut(cc: Vector2i) -> bool:
@@ -230,30 +258,17 @@ func _draw(cc: Vector2i) -> void:
 	for i in _meshes.size():
 		per.append([])
 	var growing := false
+	var ids := _items_in(cc)
+	col["isig"] = hash(ids)
+	var pressed := _pressed(ids)
 	for s in stands:
 		var g := TallGrass.growth(authority.grass, int(s[0]), int(s[2]), hours)
 		if g < 1.0:
 			growing = true
 		if g < 0.05:
 			continue
-		var r: float = s[3]
-		var r2 := fposmod(r * 7.31, 1.0)
-		var r3 := fposmod(r * 13.7, 1.0)
-		var m: int = mini(int(s[4]), _meshes.size() - 2)
-		var mh := float((models[m] as Dictionary).get("height", 1.0)) if m < models.size() else 1.0
-		if bool(s[5]) and g >= 1.0:   # a full seeding stand shows its seed stalks
-			m = _meshes.size() - 1
-			mh = 1.2
-		var fill: Array = s[6]
-		var size := float(fill[0])
-		# Smaller tufts on thin ground are a little shorter too.
-		var hh := h * mh * g * (0.85 + r2 * 0.3) * lerpf(0.8, 1.0, size) / _mesh_h[m]
-		var wide := (0.92 + r3 * 0.08) * size   # the pack stays within its block: never wider
-		var basis := Basis(Vector3.UP, float(int(r2 * 4.0)) * PI * 0.5).scaled(Vector3(wide, hh, wide))
-		var pos := Vector3(float(s[0]) + 0.5 + float(fill[1]), float(s[1]), float(s[2]) + 0.5 + float(fill[2]))
-		var tint := 0.9 + r3 * 0.18
-		var c := Color(tint, tint * (0.97 + r2 * 0.06), tint, 1.0)
-		per[m].append([Transform3D(basis, pos), c])
+		var inst := _stand_instance(s, g, pressed, h, models)
+		per[int(inst[0])].append([inst[1], inst[2]])
 	var nodes: Array = col["nodes"]
 	for i in nodes.size():
 		var mm: MultiMesh = (nodes[i] as MultiMeshInstance3D).multimesh
@@ -264,6 +279,35 @@ func _draw(cc: Vector2i) -> void:
 			mm.set_instance_color(k, list[k][1])
 		(nodes[i] as Node3D).visible = not list.is_empty()
 	col["growing"] = growing
+
+
+## How stand s (as _scan_rows finds it) grown back to g is drawn: [mesh
+## index, Transform3D, Color]; pressed flat where `pressed` (_pressed) has
+## something lying on its block. h and models: TallGrass.cfg()'s height_m
+## and models.
+func _stand_instance(s: Array, g: float, pressed: Dictionary, h: float, models: Array) -> Array:
+	var r: float = s[3]
+	var r2 := fposmod(r * 7.31, 1.0)
+	var r3 := fposmod(r * 13.7, 1.0)
+	var m: int = mini(int(s[4]), _meshes.size() - 2)
+	var mh := float((models[m] as Dictionary).get("height", 1.0)) if m < models.size() else 1.0
+	if bool(s[5]) and g >= 1.0:   # a full seeding stand shows its seed stalks
+		m = _meshes.size() - 1
+		mh = 1.2
+	var fill: Array = s[6]
+	var size := float(fill[0])
+	# Smaller tufts on thin ground are a little shorter too.
+	var hh := h * mh * g * (0.85 + r2 * 0.3) * lerpf(0.8, 1.0, size) / _mesh_h[m]
+	var wide := (0.92 + r3 * 0.08) * size   # the pack stays within its block: never wider
+	var at := Vector2i(int(s[0]), int(s[2]))
+	if pressed.has(at) and absf(float(pressed[at]) - float(s[1])) < 0.6:
+		hh *= GroundLook.GRASS_FLAT   # something lies here: the stand is pressed flat
+		wide = minf(wide * GroundLook.GRASS_WIDE, 1.0)
+	var basis := Basis(Vector3.UP, float(int(r2 * 4.0)) * PI * 0.5).scaled(Vector3(wide, hh, wide))
+	var pos := Vector3(float(s[0]) + 0.5 + float(fill[1]), float(s[1]), float(s[2]) + 0.5 + float(fill[2]))
+	var tint := 0.9 + r3 * 0.18
+	var c := Color(tint, tint * (0.97 + r2 * 0.06), tint, 1.0)
+	return [m, Transform3D(basis, pos), c]
 
 
 ## The clump meshes: one per model in data/plants.json (its "mesh" from
