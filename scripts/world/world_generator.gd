@@ -23,6 +23,11 @@ const RIVER_HALF_WIDTH := 5.0
 ## rock itself comes from Geology (fill_column, gen_block). 255 is never a state.
 const ROCK_HALF := 255
 const RIVER_VALLEY := 26.0
+# Banks taper into the water (asked for by Block, 2026-12-19): within
+# BANK_TAPER metres of the water's edge the bank floor dips BANK_DIP lower,
+# so the ground ends on a half block at the water before the full bank.
+const BANK_TAPER := 2.5
+const BANK_DIP := 0.5
 const RIVER_TOP := 24           # river level at the north edge (z = 0)
 const RIVER_STEP := 128         # the river drops a block every this many blocks (first region)
 const RIVER_STEP_FAR := 256     # and every this many beyond it, so far valleys stay shallow
@@ -1202,7 +1207,8 @@ func _column_data(i: int) -> void:
 			var dr := absf(float(x) - rc) if strip else INF
 			if dr < RIVER_VALLEY:
 				var t := smoothstep(RIVER_HALF_WIDTH, RIVER_VALLEY, dr)
-				fh = maxf(lerpf(rl + 1.0, fh, t), rl + 1.0)
+				var fl := rl + 1.0 - BANK_DIP * (1.0 - smoothstep(RIVER_HALF_WIDTH, RIVER_HALF_WIDTH + BANK_TAPER, dr))
+				fh = maxf(lerpf(fl, fh, t), fl)
 			wd = dr - RIVER_HALF_WIDTH + STREAM_HALF_WIDTH
 			if dr < RIVER_HALF_WIDTH:
 				ch_kind = 1
@@ -1221,7 +1227,8 @@ func _column_data(i: int) -> void:
 				var ds := absf(float(z) - stream_z(x, s_z0[si], s_ph[si], streamn))
 				if ds < VALLEY_HALF_WIDTH:
 					var t := smoothstep(STREAM_HALF_WIDTH, VALLEY_HALF_WIDTH, ds)
-					fh = maxf(lerpf(sl + 1.0, fh, t), sl + 1.0)
+					var fl := sl + 1.0 - BANK_DIP * (1.0 - smoothstep(STREAM_HALF_WIDTH, STREAM_HALF_WIDTH + BANK_TAPER, ds))
+					fh = maxf(lerpf(fl, fh, t), fl)
 				wd = minf(wd, ds)
 				if ds < STREAM_HALF_WIDTH and ch_kind == 0:
 					ch_kind = 2
@@ -1243,11 +1250,17 @@ func _column_data(i: int) -> void:
 				var bl := 0
 				var bdir := Vector2.ZERO
 				var bcurt := -1
+				var fall_bank := -1   # the fall's top, for banks beside a waterfall's sheet
 				for si in range(c_seg0[ci], c_seg0[ci + 1]):
 					var a := seg_a[si]
 					var ab := seg_b[si] - a
 					var t := clampf((pc - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
 					var dd := pc.distance_to(a + ab * t)
+					if seg_la[si] - seg_lb[si] >= 3 and t >= 0.5 and (t - 0.5) * ab.length() <= 1.5:
+						# The banks beside the sheet stand at the fall's top
+						# too, so the sheet pours from a notch in the ledge
+						# instead of standing free of it (Block, 2026-12-19).
+						fall_bank = maxi(fall_bank, seg_la[si])
 					if dd < best:
 						best = dd
 						bl = seg_la[si] if t < 0.5 else seg_lb[si]
@@ -1259,7 +1272,8 @@ func _column_data(i: int) -> void:
 				var vw := c_valley[ci]
 				if best < vw:
 					var t := smoothstep(hw, vw, best)
-					fh = maxf(lerpf(bl + 1.0, fh, t), bl + 1.0)
+					var fl := maxi(bl, fall_bank) + 1.0 - BANK_DIP * (1.0 - smoothstep(hw, hw + BANK_TAPER, best))
+					fh = maxf(lerpf(fl, fh, t), fl)
 				wd = minf(wd, best - hw + STREAM_HALF_WIDTH)
 				var ford_here := false
 				if c_kind[ci] == 1:
@@ -1295,7 +1309,8 @@ func _column_data(i: int) -> void:
 					continue
 				var pl := int(p.w)
 				var t := smoothstep(1.0, 2.0, dp)
-				fh = maxf(lerpf(pl + 1.0, fh, t), pl + 1.0)
+				var fl := pl + 1.0 - BANK_DIP * (1.0 - smoothstep(0.0, BANK_TAPER, (dp - 1.0) * pr))
+				fh = maxf(lerpf(fl, fh, t), fl)
 				if dp < 1.0 and ch_kind == 0:
 					ch_kind = 3
 					ch_level = pl

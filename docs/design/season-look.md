@@ -7,3 +7,7 @@ Part of "Current design" in `CLAUDE.md`, in its own file so parallel pull reques
   Plants with a `dormant` stage (stage threshold 99, so the fixed-climate cycle never reaches it; shown by its `months`) show winter sprites; `dormant_gives` replaces `gives` then (`Gathering.plant_gives(e, hours)`; Block, question 411).
   New entity PNGs must be imported as Image like their neighbours, or `BlockTextures` skips them.
 
+- Spring growth (asked for by Kyle, 2026-12-19; first draft): `season_look.w` (`SeasonLook._fresh`, data "season_look" "spring") is 1 from the start of spring to `fresh_until` and fades to 0 by `summer_by` of the summer.
+  Deciduous leaf greens are pulled toward the spring hue and lifted (`season_spring_leaf` in `season.gdshaderinc`, done in sRGB): built crowns and cards by `SPRING_LIFT_CARDS`, pack trees and far views by their `spring_lift` uniform (`SeasonLook.model_lift`).
+  Built crowns of the evergreens carry codes 4 to 6 (`SeasonLook.crown_code`, data "evergreen"; spruce sprays too), and `entity_textured.gdshader` gives them lime shoots (`season_spring_shoot`): on cut-out sprays, texels within `tip_px` of the cut-out edge in hashed patches, on solid crowns hashed flecks.
+  The shader's `SPRING_*` constants copy the data; the smoke test checks they match.

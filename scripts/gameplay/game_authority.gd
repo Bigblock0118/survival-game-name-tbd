@@ -432,6 +432,13 @@ func request_swing(pid: int, target: Dictionary) -> Dictionary:
 	return _fail(pid, "")
 
 
+## Thrust the held spear, leister or harpoon along `dir` (left click; Thrust).
+func request_thrust(pid: int, dir: Vector3) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return Thrust.thrust(self, pid, dir)
+
+
 ## Throw the held throwing stick or spear along `dir` (right click with
 ## nothing in reach; Hunting).
 func request_throw(pid: int, dir: Vector3) -> Dictionary:
@@ -510,6 +517,7 @@ func _cure_pass(spread: bool) -> void:
 
 
 func tick(delta: float) -> void:
+	var t := Time.get_ticks_usec()   # FrameTimes laps: the F10 report's breakdown
 	if clock != null:
 		Ice.refresh(world, clock.hours)
 	if wildlife:
@@ -519,6 +527,7 @@ func tick(delta: float) -> void:
 			Animals.queue_population(self)
 		Animals.spawn_queued(self)   # one species for one player a frame
 		Animals.step_all(self, delta)
+	t = FrameTimes.lap("tick: animals", t)
 	_cure_accum += delta
 	if _cure_accum >= Gathering.CURE_INTERVAL:
 		_cure_accum = 0.0
@@ -526,7 +535,9 @@ func tick(delta: float) -> void:
 	Gathering.cure_some(self, CURE_CELLS_PER_FRAME)
 	FireSpread.work(self)   # a big grass fire's spread rolls, a few each frame (question 732)
 	Trails.seed_some(self, TRAIL_CELLS_PER_FRAME, true)
+	t = FrameTimes.lap("tick: curing, fire spread, trails", t)
 	survive_now()
+	t = FrameTimes.lap("tick: survival (every game minute)", t)
 	for pid in players:
 		if players[pid].has("news"):
 			Ownership.deliver(self, pid)   # co-op: what others did to their things while away (Q530)
@@ -543,13 +554,17 @@ func tick(delta: float) -> void:
 		# Faster region building (Block): further out, regions are made a
 		# little each frame in the background, well before that.
 		world.queue_regions_near(pts, world.keep_m + REGION_AHEAD_M)
+	t = FrameTimes.lap("tick: unloading, region checks", t)
 	world.step_regions(REGION_BUDGET_MS)
 	GeneratedEntities.join_some(world, entities)   # a background region's entities, a few each frame
+	t = FrameTimes.lap("tick: new land (regions, entities joining)", t)
 	WaterFlow.step(self)
 	Dams.step(self)
 	Mining.step(self)   # roofs that were warned come down (Block, question 600)
+	t = FrameTimes.lap("tick: water flow, dams, mining", t)
 	FloatingItems.step_all(self)
 	Maps.step_live(self)
+	t = FrameTimes.lap("tick: floating items, live map", t)
 	if _settle_next.is_empty():
 		_settle_accum = 0.0
 		return

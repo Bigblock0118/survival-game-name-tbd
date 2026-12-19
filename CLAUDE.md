@@ -127,6 +127,7 @@ The things to leave alone:
   Work for land far from every player (a region made in the background) never lands in one frame, and its column workers leave threads free for chunk fills (`WorkerThreads.background_count()`).
   The chunk mesher doesn't fill columns on the main thread for a chunk ahead of the player: it starts the fill on the workers and comes back (`ChunkRenderer._dispatch`, `VoxelWorld.mesh_columns_unfilled`).
   To find a hitch, time each `_process` and the parts of `GameAuthority.tick` while walking through the real game, and look at the worst frames, not the average.
+  The F10 benchmark's report breaks the frame down by part (`FrameTimes`); a new system that does real work every frame marks its part with `FrameTimes.add` or `lap`, so it shows there.
 - The Godot debugger (editor F5) serialises worker threads.
   `WorkerThreads.count()` drops to 1 when it's attached.
   Take real thread numbers via `run_without_debugger.bat`.
@@ -196,7 +197,7 @@ Systems, one file each:
 - [Lying snow and ice](docs/design/snow-and-ice.md): lying snow, pond ice, frozen traps, snow and ice views.
 - [Maps](docs/design/maps.md): map tiers, marking, reading, the live slab minimap, wear.
 - [Mining, fire-setting, cave-ins and crushing](docs/design/mining.md): antler pick, stone maul, cracked rock, roofs and beam frames, crushing, washing crushed ore.
-- [Moving water, water look and fords](docs/design/water-in-the-world.md): currents, swimming, water flow, the water shader, chert on the banks.
+- [Moving water, water look and fords](docs/design/water-in-the-world.md): currents, swimming, water flow (cell by cell too), the water shader, water at its edges (half blocks, steps, falls), tapered banks, chert on the banks.
 - [Nearby lookups: distance, reach and fire heat](docs/design/near-checks.md): `EntityManager.near` and `within_xz`, the shared fire-near helpers, reach, players near a spot.
 - [Options and ambient sound](docs/design/options-and-sound.md): options menu, settings file, sound buses, ambience, cave sounds, animal sounds, background music.
 - [Pigments and painting](docs/design/paint.md): charcoal and ochre paint, painted marks, water paint, tint, scraping.

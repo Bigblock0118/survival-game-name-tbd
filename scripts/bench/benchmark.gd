@@ -58,6 +58,7 @@ func run(m: Node) -> void:
 			fps["render_cpu_ms"], fps["render_gpu_ms"], 1000.0 / fps["render_gpu_ms"]])
 	else:
 		lines.append("  render time per frame: not available on this renderer")
+	lines.append_array(breakdown_lines(fps))
 	var hz := DisplayServer.screen_get_refresh_rate()
 	if hz > 0.0 and absf(fps["avg_fps"] - hz) < 2.0:
 		lines.append("  NOTE: average FPS matches the monitor refresh rate (%.0f Hz). A driver setting" % hz)
@@ -166,6 +167,29 @@ func _sweep() -> Dictionary:
 	var elapsed := 0.0
 	var draw := 0
 	var prims := 0
+	# Where each frame's main-thread time goes (FrameTimes): the game's own
+	# parts mark themselves, and three spans are timed from the engine's
+	# signals: every node's _process, drawing, and the time between frames.
+	FrameTimes.start()
+	var marks := {"proc": 0, "pre": 0, "post": 0}
+	var on_proc := func() -> void:   # a new frame's _process starts: the last frame is complete
+		marks["proc"] = Time.get_ticks_usec()
+		if int(marks["post"]) > 0:
+			FrameTimes.add(SPAN_BETWEEN, int(marks["post"]))
+		FrameTimes.next_frame()
+	var on_pre := func() -> void:
+		marks["pre"] = Time.get_ticks_usec()
+		if int(marks["proc"]) > 0:
+			FrameTimes.add(SPAN_PROCESS, int(marks["proc"]))
+	var on_post := func() -> void:
+		if int(marks["pre"]) > 0:
+			FrameTimes.add(SPAN_DRAW, int(marks["pre"]))
+		marks["post"] = Time.get_ticks_usec()
+	get_tree().process_frame.connect(on_proc)
+	RenderingServer.frame_pre_draw.connect(on_pre)
+	RenderingServer.frame_post_draw.connect(on_post)
+	var phys_s := 0.0
+	var mon_n := 0
 	while elapsed < SWEEP_SECONDS:
 		await get_tree().process_frame
 		var dt := get_process_delta_time()
@@ -176,10 +200,16 @@ func _sweep() -> Dictionary:
 		player._apply_look()
 		draw = maxi(draw, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
 		prims = maxi(prims, int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)))
+		phys_s += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)
+		mon_n += 1
 		if elapsed > 0.5:
 			rcpu += RenderingServer.viewport_get_measured_render_time_cpu(vp_rid) + RenderingServer.get_frame_setup_time_cpu()
 			rgpu += RenderingServer.viewport_get_measured_render_time_gpu(vp_rid)
 			rn += 1
+	get_tree().process_frame.disconnect(on_proc)
+	RenderingServer.frame_pre_draw.disconnect(on_pre)
+	RenderingServer.frame_post_draw.disconnect(on_post)
+	var parts := FrameTimes.stop()
 	player.yaw = yaw0
 	player.pitch = pitch0
 	player._apply_look()
@@ -199,4 +229,67 @@ func _sweep() -> Dictionary:
 		worst_total += sorted[sorted.size() - 1 - k]
 	return {"avg_fps": 1000.0 / (total / frames.size()), "low1_fps": 1000.0 / (worst_total / worst_count),
 		"worst_ms": sorted[-1], "draw_calls": draw, "primitives": prims,
-		"render_cpu_ms": rcpu / maxf(1.0, rn), "render_gpu_ms": rgpu / maxf(1.0, rn)}
+		"render_cpu_ms": rcpu / maxf(1.0, rn), "render_gpu_ms": rgpu / maxf(1.0, rn),
+		"frame_ms": total / frames.size(), "parts": parts,
+		"physics_ms": phys_s * 1000.0 / maxf(1.0, mon_n)}
+
+
+const SPAN_PROCESS := "= every node's _process"
+const SPAN_DRAW := "= drawing (the renderer's work on the main thread)"
+const SPAN_BETWEEN := "= between frames (physics, input, the window, waiting on the GPU)"
+const TICK_PREFIX := "tick: "
+
+
+## The report's lines on where the sweep's frame time went (FrameTimes).
+func breakdown_lines(fps: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var parts: Array = fps.get("parts", {}).get("parts", [])
+	if parts.is_empty():
+		return out
+	var by := {}
+	for p in parts:
+		by[String(p[0])] = p
+	out.append("")
+	out.append("Where each frame's time goes on the main thread (ms per frame, average / worst frame):")
+	out.append("  whole frame                 %6.2f" % float(fps.get("frame_ms", 0.0)))
+	for k in [SPAN_PROCESS, SPAN_DRAW, SPAN_BETWEEN]:
+		if by.has(k):
+			out.append("  %s   %.2f / %.1f" % [k.trim_prefix("= "), by[k][1], by[k][2]])
+	out.append("    of which the physics engine (its own monitor)   %.2f" % float(fps.get("physics_ms", 0.0)))
+	out.append("  Parts of _process, most time first:")
+	var named := 0.0
+	for p in parts:
+		var k := String(p[0])
+		if k.begins_with("= ") or k.begins_with(TICK_PREFIX):
+			continue
+		out.append("    %-44s %6.2f / %.1f" % [k, p[1], p[2]])
+		if k != "player physics step":
+			named += float(p[1])
+		if k.begins_with("game tick"):
+			for q in parts:
+				if String(q[0]).begins_with(TICK_PREFIX):
+					out.append("      %-42s %6.2f / %.1f" % [String(q[0]).trim_prefix(TICK_PREFIX), q[1], q[2]])
+	if by.has(SPAN_PROCESS):
+		out.append("    %-44s %6.2f" % ["not named above (other nodes, the engine)", maxf(0.0, float(by[SPAN_PROCESS][1]) - named)])
+	out.append("  (player physics step runs in the physics part, between frames.)")
+	out.append(counts_line())
+	out.append(settings_line())
+	return out
+
+
+## How much there is to step and draw, for reading the times above.
+func counts_line() -> String:
+	var animals: int = main.entities.typed("animal").size()
+	return "Counts: %d entities (%d animals), %d nodes, %d chunk meshes, %d chunks in memory, physics %d ticks/s, %d active bodies, %d collision pairs" % [
+		main.entities.entities.size(), animals, int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
+		main.renderer.chunk_mesh_count(), main.world.chunks.size(), Engine.physics_ticks_per_second,
+		int(Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS)), int(Performance.get_monitor(Performance.PHYSICS_3D_COLLISION_PAIRS))]
+
+
+## The graphics options the run used.
+func settings_line() -> String:
+	var keys := ["view_m", "shadows", "shadow_m", "msaa", "render_scale", "ssao", "bloom", "light_shadows", "fov", "window"]
+	var bits: Array[String] = []
+	for k in keys:
+		bits.append("%s %s" % [k, GameSettings.value_text("graphics", k)])
+	return "Settings: " + ", ".join(bits) + " (vsync and frame limit off for the sweep)"

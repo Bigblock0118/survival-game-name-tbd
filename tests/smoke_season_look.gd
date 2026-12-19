@@ -48,6 +48,40 @@ static func run(t, site: Vector3i) -> void:
 		var vt := "vec4(%s, %s, %s, %s)" % [str(snappedf(turn.x, 0.01)), str(snappedf(turn.y, 0.01)), str(snappedf(turn.z, 0.01)), str(snappedf(turn.w, 0.01))]
 		t.check(shader_text.contains(vc) and shader_text.contains(vt), "entity_textured.gdshader's %s colours match data/climate.json (%s %s)" % [sp, vc, vt])
 	t.check(SeasonLook.leaf_params("pine").is_empty() and SeasonLook.leaf_params("spruce").is_empty(), "pines and spruces stay green")
+	# Spring growth (Kyle, 2026-12-19): fresh leaves and the evergreens' shoots.
+	var sc: Dictionary = c["spring"]
+	t.check(SeasonLook.state(_at(0, 0.3), 0.0).w == 1.0, "early spring: full spring growth")
+	var fade := SeasonLook.state(_at(1, float(sc["summer_by"]) * 0.5), 0.0).w
+	t.check(fade > 0.0 and fade < 1.0, "it fades out in early summer (%.2f)" % fade)
+	t.check(SeasonLook.state(_at(1, 0.6), 0.0).w == 0.0 and SeasonLook.state(_at(2, 0.5), 0.0).w == 0.0
+		and SeasonLook.state(_at(3, 0.5), 0.0).w == 0.0, "no spring growth from midsummer to the end of winter")
+	t.check(SeasonLook.state(_at(0, float(sc["fresh_until"]) + 0.3), 30.0).w > SeasonLook.state(_at(0, float(sc["fresh_until"]) + 0.3), 0.0).w,
+		"further north the spring growth comes later")
+	var codes := {}
+	for sp in ["birch", "oak", "elm", "pine", "spruce", "yew"]:
+		codes[SeasonLook.crown_code(sp)] = sp
+	t.check(codes.size() == 6 and not codes.has(0), "every built species has its own crown code (%s)" % str(codes))
+	for sp in ["pine", "spruce", "yew"]:
+		t.check(SeasonLook.crown_code(sp) >= 4, "%s gets spring shoots, not autumn colour" % sp)
+	var inc := FileAccess.get_file_as_string("res://scripts/world/season.gdshaderinc")
+	var lc: Array = sc["lift_cards"]
+	var tc: Array = sc["tip_colour"]
+	var consts := {
+		"SPRING_HUE = %s;" % str(float(sc["hue"])): "hue",
+		"SPRING_LIFT_CARDS = vec3(%s, %s, %s);" % [str(float(lc[0])), str(float(lc[1])), str(float(lc[2]))]: "lift_cards",
+		"SPRING_TIP = vec3(%s, %s, %s) / 255.0;" % [str(float(tc[0])), str(float(tc[1])), str(float(tc[2]))]: "tip_colour",
+		"SPRING_TIP_STRENGTH = %s;" % str(float(sc["tip_strength"])): "tip_strength",
+		"SPRING_TIP_PX = %s;" % str(float(sc["tip_px"])): "tip_px",
+		"SPRING_TIP_CELL = %s;" % str(float(sc["tip_cell"])): "tip_cell",
+		"SPRING_TIP_SHARE = %s;" % str(float(sc["tip_share"])): "tip_share",
+		"SPRING_SPECK_CELL = %s;" % str(float(sc["speck_cell"])): "speck_cell",
+		"SPRING_SPECK_SHARE = %s;" % str(float(sc["speck_share"])): "speck_share",
+		"SPRING_SPECK_STRENGTH = %s;" % str(float(sc["speck_strength"])): "speck_strength",
+	}
+	for k in consts:
+		t.check(inc.contains(k), "season.gdshaderinc's spring %s matches data/climate.json (%s)" % [consts[k], k])
+	var ml := SeasonLook.model_lift()
+	t.check(ml.y > 1.0 and ml.z >= 1.0 and ml.x > 0.0, "pack oaks and birches get a brighter spring too (%s)" % str(ml))
 	# Winter stages of the plants, with their art.
 	var winter_h := _at(3, 0.5)
 	var summer_h := _at(1, 0.5)

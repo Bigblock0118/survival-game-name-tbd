@@ -359,6 +359,12 @@ func _set_part(mmis: Dictionary, key: String, buf: PackedFloat32Array) -> void:
 
 
 func _process(delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	_process_step(delta)
+	FrameTimes.add("trees and things (EntityViews)", t0)   # F10 report: where frame time goes
+
+
+func _process_step(delta: float) -> void:
 	if not _falls.is_empty():
 		_step_falls(delta)
 	# Animals move every frame: ease their nodes toward the authority's state.
@@ -906,6 +912,7 @@ func _impostor_look(sp: String) -> Dictionary:
 			mat.set_shader_parameter("deciduous", true)
 			mat.set_shader_parameter("autumn_col", leaves["autumn_col"])
 			mat.set_shader_parameter("leaf_turn", leaves["turn"])
+			mat.set_shader_parameter("spring_lift", SeasonLook.model_lift())
 		mat.set_shader_parameter("fade_in", Vector2(TREE_MODEL_M - TREE_FADE_M, TREE_MODEL_M))
 		look = {"mesh": mesh, "material": mat}
 	_impostors[sp] = look
@@ -962,6 +969,7 @@ func _faded_tree_mesh(path: String) -> Mesh:
 				mat.set_shader_parameter("leafy", true)
 				mat.set_shader_parameter("autumn_col", leaves["autumn_col"])
 				mat.set_shader_parameter("leaf_turn", leaves["turn"])
+				mat.set_shader_parameter("spring_lift", SeasonLook.model_lift())
 		mat.set_shader_parameter("fade_in", fade_in)
 		mat.set_shader_parameter("fade_out", fade_out)
 		out.surface_set_material(s, mat)

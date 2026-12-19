@@ -33,7 +33,7 @@ const FAST_S := 1.0 / 15.0      # positions and animals, 15 per second
 const CLIENT_RATE_SLACK := 0.75   # see GameAuthority._rate_ok
 ## Calls the other players see as a motion of the body (ActionMotions; and
 ## hear, for swings and scoops at a target).
-const ACTIONS := ["request_swing", "request_scoop", "request_place", "request_throw",
+const ACTIONS := ["request_swing", "request_scoop", "request_place", "request_throw", "request_thrust",
 	"request_craft_strike", "request_craft_weave", "request_map_stroke",
 	"request_map_touch", "request_spin", "request_eat", "request_drink", "request_emote", "request_take_up"]
 

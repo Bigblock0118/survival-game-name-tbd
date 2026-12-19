@@ -15,6 +15,7 @@ const FORWARDED := {
 	"request_emote": [TYPE_STRING],
 	"request_swing": [TYPE_DICTIONARY],
 	"request_throw": [TYPE_VECTOR3],
+	"request_thrust": [TYPE_VECTOR3],
 	"request_scoop": [TYPE_DICTIONARY],
 	"request_interact": [TYPE_DICTIONARY],
 	"request_take_up": [TYPE_DICTIONARY],
@@ -126,6 +127,10 @@ func request_swing(_pid: int, target: Dictionary) -> Dictionary:
 
 func request_throw(_pid: int, dir: Vector3) -> Dictionary:
 	return _send("request_throw", [dir])
+
+
+func request_thrust(_pid: int, dir: Vector3) -> Dictionary:
+	return _send("request_thrust", [dir])
 
 
 func request_scoop(_pid: int, target: Dictionary) -> Dictionary:
