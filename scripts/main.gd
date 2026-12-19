@@ -360,7 +360,7 @@ func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 ## they hit.
 func _on_net_acted(pid: int, method: String, res: Dictionary, target: Dictionary) -> void:
 	remote_players.act(pid, method, res)
-	if method in ["request_swing", "request_scoop"] and target.has("position"):
+	if method in ["request_swing", "request_scoop", "request_thrust"] and target.has("position"):
 		player.feedback.effects(res, target)
 	elif method == "request_place" and res.get("ok", false) and res.has("position"):
 		player.feedback.play("place", res["position"], -4.0)
@@ -825,8 +825,10 @@ var _likely_cache := {}
 func _process(delta: float) -> void:
 	if not _ready_done:
 		return
+	var t := Time.get_ticks_usec()   # FrameTimes laps: the F10 report's breakdown
 	if not get_tree().paused:
 		authority.tick(delta)
+		t = FrameTimes.lap("game tick (GameAuthority.tick)", t)
 		_played_s += delta
 		_autosave_timer += delta
 		var every := GameSettings.autosave_s()
@@ -836,13 +838,16 @@ func _process(delta: float) -> void:
 			_save(SaveSlots.autosave_path(world_id), "Autosaved")
 	_update_lighting(delta)
 	LightViews.pick_shadows(get_tree(), player.camera.global_position, views.light_shadows)
+	t = FrameTimes.lap("sky and lighting", t)
 	weather_view.update(clock.hours, player.camera.global_position, delta, player.camera.far)
 	weather_view.set_light(lighting.last)
 	lighting.flash = weather_view.flash
 	Ice.refresh(world, clock.hours)
 	snow_view.update(clock.hours, player.camera.global_position)
+	t = FrameTimes.lap("weather, snow and ice", t)
 	_hud_slow_t -= delta
 	_update_hud(_hud_slow_t <= 0.0)
+	t = FrameTimes.lap("HUD text (main._update_hud)", t)
 	ambience.pid = local_pid
 	hud.set_captions(ambience.captions_text if GameSettings.get_value("accessibility", "captions") else "")
 	_structure_t -= delta
@@ -850,6 +855,7 @@ func _process(delta: float) -> void:
 		_structure_t = 0.5
 		_structure = Shelters.evaluate(world, authority.players[local_pid]["pos"])
 		hud.set_structure(_structure)
+	FrameTimes.lap("shelter check and the rest of main", t)
 
 
 func _update_lighting(delta: float) -> void:
@@ -1175,7 +1181,9 @@ func _target_info() -> Array:
 				elif Husbandry.is_young(e):
 					title = "Young " + title.to_lower()
 					acts.append(["E", "Grab it (its mother may turn on you)", true])
-				if Hunting.can_strike(tool):
+				if Thrust.can_thrust(tool):
+					acts.append(["LMB", "Thrust the %s" % ItemDefs.item_name(tool).to_lower(), true])
+				elif Hunting.can_strike(tool):
 					acts.append(["LMB", "Strike it", true])
 				else:
 					acts.append(["LMB", "Strike it (weak: a club, throwing stick or spear hits harder)", true])

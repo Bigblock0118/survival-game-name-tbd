@@ -4,7 +4,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 ## Status
 
-- **Seasons and weather** (moved from the status table in `ROADMAP.md`, 2026-12-18): First draft on main (PR 144); wind, storms and better weather effects on main (PR 177; see "Wind and better weather effects"). Lying snow and frozen ponds (questions 200, 126, 150), rain gear (question 204) and winter grains (question 205) on main. Local weather (question 203) and local wind (question 354) on main (PR 222). The winter look (question 202) and winter stands (question 411): first draft on `claude/project-thread-u1gq4v`. Next: seasonal animals and bees, windmills. Questions 350 to 354 answered by Block (350 to 353 not built yet)
+- **Seasons and weather** (moved from the status table in `ROADMAP.md`, 2026-12-18): First draft on main (PR 144); wind, storms and better weather effects on main (PR 177; see "Wind and better weather effects"). Lying snow and frozen ponds (questions 200, 126, 150), rain gear (question 204) and winter grains (question 205) on main. Local weather (question 203) and local wind (question 354) on main (PR 222). The winter look (question 202) and winter stands (question 411): first draft on `claude/project-thread-u1gq4v`. Spring growth (Kyle, 2026-12-19): first draft on `claude/project-thread-dh6jsj`. Next: seasonal animals and bees, windmills. Questions 350 to 354 answered by Block (350 to 353 not built yet)
 
 ## Plan
 
@@ -74,6 +74,10 @@ Numbers in `data/climate.json`; rules in `Calendar` (`scripts/core/calendar.gd`)
   Nettles, cattails, reeds, rushes, hazel and willow show a `dormant` winter stage (dead stalks, bleached cattails bursting into fluff, golden reeds, bare hazel with catkins, red willow rods).
   A dead winter nettle gives only stalks, already retted, and nothing to eat (Block, question 411).
   Look only otherwise: worked out from the clock, nothing saved. Design in `docs/design/season-look.md`; tests `tests/smoke_season_look.gd`.
+- **Spring growth (asked for by Kyle, 2026-12-19; decided by Kyle from his approved previews, `docs/previews/trees/`; first draft, branch `claude/project-thread-dh6jsj`):** through the early spring, fresh oak, birch and elm leaves are a brighter, yellower green that fades into the summer colour by early summer (built crowns and cards, Block's pack models and their far views).
+  The evergreens show it as real ones do: pale lime new shoots in patches at the tips of pine, spruce and yew sprays, and lime flecks on their solid crowns.
+  It is `season_look.w` (`SeasonLook._fresh`), with numbers in `data/climate.json` "season_look" "spring"; built crowns carry `SeasonLook.crown_code` (evergreens 4 to 6).
+  Open question 910 (`docs/questions/q910-spring-growth.md`): should the spring grass green up brighter too?
 - **Not built yet (next steps):** seasonal animals (spring eggs, fewer animals in winter), bees overwintering and swarming, mud on trails (question 77), thatch leaks (question 106), rain counted as watering crops.
 - **Suggested: heat in summer (Vintage Story and TerraFirmaCraft comparison, added as a suggestion at Block's request, 2026-12-18; not decided; question 330).** The body only handles cold.
   Heavy clothing and work in warm air could raise thirst and fatigue, with no new meter (TerraFirmaCraft raises thirst in hot climates).

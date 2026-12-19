@@ -393,6 +393,12 @@ func effects(res: Dictionary, target: Dictionary) -> void:
 			else:
 				play("chip" if stony else "thud", at, -4.0)
 				burst(at, normal, col, 8)
+		"thrust":   # a spear's jab (Thrust): a thud on a hit, a whiff past
+			if res.get("hit", false):
+				play("thud", at, -3.0)
+				burst(at, normal, Color(0.45, 0.1, 0.08), 6)
+			else:
+				play("whiff", at, -6.0)
 		"strike":   # knapping or carving a workpiece where it lies
 			var stony := str(res.get("look", "")) == "stone"
 			play("chip" if stony else "chop", at, -6.0)

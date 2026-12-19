@@ -33,6 +33,8 @@ uniform float roughness_v = 0.9;
 uniform bool leafy = false;
 uniform vec3 autumn_col = vec3(0.8, 0.6, 0.2);
 uniform vec4 leaf_turn = vec4(0.2, 0.6, 0.45, 0.95);
+// Fresh spring leaves (Kyle, 2026-12-19): SeasonLook.model_lift().
+uniform vec3 spring_lift = vec3(0.45, 1.22, 1.12);
 
 varying flat vec2 fade_show;
 varying vec3 leaf_pos;
@@ -67,7 +69,7 @@ void fragment() {
 		if (n < season_leaf_drop(leaf_turn) * 1.02) {
 			discard;
 		}
-		c.rgb = season_leaf_colour(c.rgb, autumn_col, leaf_turn, fract(n * 7.13 + tree_seed));
+		c.rgb = season_leaf_colour(season_spring_leaf(c.rgb, spring_lift), autumn_col, leaf_turn, fract(n * 7.13 + tree_seed));
 	}
 	ALBEDO = c.rgb;
 	ALPHA = c.a;

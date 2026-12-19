@@ -279,7 +279,13 @@ func _flow_stale(p: Vector3) -> bool:
 	return absf(p.x - c.x) > FLOW_WIN * 0.25 or absf(p.z - c.y) > FLOW_WIN * 0.25
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	_process_step(delta)
+	FrameTimes.add("chunk meshes (ChunkRenderer)", t0)   # F10 report: where frame time goes
+
+
+func _process_step(_delta: float) -> void:
 	var fp := Vector3(512.0, 0.0, 512.0)   # no focus (tests): the first 1024 m map
 	if focus_node != null and is_instance_valid(focus_node):
 		fp = focus_node.global_position

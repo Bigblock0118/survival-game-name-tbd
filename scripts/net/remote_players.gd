@@ -84,7 +84,7 @@ func _process(delta: float) -> void:
 
 ## Which motion kind each acted call is (ActionMotions.KINDS).
 const KIND_OF := {"request_swing": "swing", "request_scoop": "scoop", "request_place": "place",
-	"request_throw": "throw", "request_craft_strike": "swing", "request_craft_weave": "gather", "request_take_up": "gather",
+	"request_throw": "throw", "request_thrust": "swing", "request_craft_strike": "swing", "request_craft_weave": "gather", "request_take_up": "gather",
 	"request_map_stroke": "map", "request_map_touch": "map", "request_spin": "spin", "request_eat": "eat", "request_drink": "drink"}
 ## How long a remote motion plays (their cooldown isn't sent): seconds,
 ## stretched to the motion's own limits.

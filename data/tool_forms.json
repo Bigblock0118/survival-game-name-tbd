@@ -23,6 +23,6 @@
 		"bow": {"name": "Bow", "tool": {"shoot": {"ammo": "arrow", "range_m": 45, "power": 1.0, "draw": 1.4}}},
 		"spear_thrower": {"name": "Spear-thrower", "tool": {"shoot": {"ammo": "dart", "range_m": 32, "power": 1.0, "draw": 1.1}}},
 		"spear": {"name": "Spear", "edge_role": "cutting_edge", "hafting": ["lashed", "glued"],
-			"tool": {"strike": {"swing": 1.0, "damage": 14}, "throw": {"damage": 12, "range_m": 12}}}
+			"tool": {"strike": {"swing": 1.0, "damage": 14, "reach_m": 4.5}, "throw": {"damage": 12, "range_m": 12}}}
 	}
 }

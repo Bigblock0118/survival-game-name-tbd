@@ -79,6 +79,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Storage` (which took over `FoodStores`)
 - `Surroundings`
 - `TakeUp` (hold E: pick a placed thing up whole)
+- `Thrust` (left click with a spear, leister or harpoon: a jab along the look line)
 - `Trails`
 - `Traps`
 - `WalkIns`

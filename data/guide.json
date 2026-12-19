@@ -348,7 +348,7 @@
 					"id": "swimming",
 					"title": "Water, swimming and drowning",
 					"text": [
-						"The river and streams flow: the current carries you, and floating wood and fibre drift downstream. Water fills holes you dig beside it, but never rises above its own level.",
+						"The river and streams flow: the current carries you, and floating wood and fibre drift downstream. Water fills holes you dig beside it, cell by cell too: it runs into a dug step or over a half block at its level, but never rises above its own level. Banks step down to the water on a half block.",
 						"In deep water you swim: you float, Space rises, Ctrl sinks, and you pull yourself out at a bank. Under water you hold your breath; when it runs out you start to drown.",
 						"Cold water cools you faster the deeper you stand in it, and wading soaks your clothes. A torch goes out under water. Cross at the fords: knee-deep with gravel bars.",
 						"Still pond water can make you ill unless you boil it first. Running water is safe. See {entry:water|water}."
@@ -360,7 +360,7 @@
 					"text": [
 						"Plants grow in patches and clumps. Press E on a grown patch to gather it by hand; some must be dug or cut (the box under the crosshair says which tool). Hazel coppice and willow shoots are cut into {item:pole|poles} and {item:withies}.",
 						"{img:wild_grains}",
-						"[b]Growth.[/b] Every patch grows through stages over game days, from when it was last picked: young, grown, flowering and seeding. Young greens give a little food early. Picked patches grow back, and grown patches seed young ones nearby, up to a crowding limit. Bees near a flowering patch help it come back sooner.", "[b]Autumn and winter.[/b] Birches turn yellow first, oaks orange-brown later, and they stand bare from late autumn until the leaves come back in early spring; pines and spruces stay green. Grass dries to straw. Nettles, cattails, reeds, rushes, hazel and willow die back for the winter: a dead nettle gives only its stalks, already retted by the weather and ready for cordage, with nothing to eat until spring.",
+						"[b]Growth.[/b] Every patch grows through stages over game days, from when it was last picked: young, grown, flowering and seeding. Young greens give a little food early. Picked patches grow back, and grown patches seed young ones nearby, up to a crowding limit. Bees near a flowering patch help it come back sooner.", "[b]Autumn and winter.[/b] Birches turn yellow first, oaks orange-brown later, and they stand bare from late autumn until the leaves come back in early spring, a fresh bright yellow-green at first that darkens into summer; pines, spruces and yews stay green, with pale lime new shoots at their tips in spring. Grass dries to straw. Nettles, cattails, reeds, rushes, hazel and willow die back for the winter: a dead nettle gives only its stalks, already retted by the weather and ready for cordage, with nothing to eat until spring.",
 						"{auto:wild_plants}",
 						"Cattails grow 2-3 m tall per stand and only flower when tall. Acorns are bitter until leached (see {entry:acorns|acorns and flour})."
 					]
@@ -802,6 +802,7 @@
 					"title": "Hunting",
 					"text": [
 						"[b]Strike[/b] an animal in reach with a {item:club}, {item:throwing_stick} or {item:wooden_spear} (left click). Anything else you hold, or your bare hands, makes a weaker improvised blow; heavier and sharper things hit harder. [b]Throw[/b] a throwing stick or spear at one further off (right click with nothing in reach); it lands where it falls, so go and pick it up.",
+						"[b]Thrust.[/b] A {item:wooden_spear}, {item:stone_tipped_spear}, {item:leister} or {item:harpoon} jabs straight where you look (left click), about {m:1} further than a club reaches, even at nothing in reach. You needn't be dead on: a thrust that passes just beside a running animal still catches it. Ground and rock stop it; grass and water don't, so you can spear a fish below the surface.",
 						"[b]Shoot[/b] with a {item:bow} and arrows or a {item:spear_thrower} and darts (right click). A running animal is harder to hit, and further is harder too. Damage scales with the tool's quality. See {entry:archery|bows and spear-throwers}.",
 						"Fish are taken with a {item:leister} or {item:harpoon} in the shallows, or in {entry:traps|traps}, nets and on lines.",
 						"[b]Stalking.[/b] Prey notices you by how you move and what lies between you. Stand still and you can get much closer; run and it bolts from far off. Walls, trunks and tall grass hide you. An animal that stops and stares has half seen you: freeze until it goes back to feeding. Animals go by sight and movement, not scent.",
