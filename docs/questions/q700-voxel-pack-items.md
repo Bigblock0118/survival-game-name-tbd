@@ -3,10 +3,11 @@
 Part of the open questions in `ROADMAP.md`.
 Asked while rebuilding item sheets 01-06 and the foraged-food and farming packs as voxel models (2026-12-18, branch `claude/project-thread-kezgxs`, asked for by Block).
 
-- **700. Delete the smooth pack files these replace?** Open.
+- **700. Delete the smooth pack files these replace?** Answered.
   The 104 `.glb` files of sheets 01-06, the foraged-food pack and the farming pack's items (and their `.import` files) stay on disk and in `data/textures.json` (the held torches, fat lamp, incisor chisel and hoe find their voxel model through that entry's file), but nothing loads them any more.
   (a) Delete them and point the `held.<id>` entries at the voxel models (smaller download; Claude's recommendation once Block has approved the look).
   (b) Keep them for now, in case a voxel model is sent back.
+  **Answered by Block (2026-12-19): (a), delete them and point the `held.<id>` entries at the voxel models** (not done yet).
 - **701. The farming pack's wild barley and einkorn plants (20 growth-stage models)?** Open.
   They are still smooth: (a) hand-build them in the same voxel style (Claude's recommendation, with previews first); (b) wait for Block's own sheet.
 - **702. The fireplace, sled, tall grass and tree packs?** Open.
