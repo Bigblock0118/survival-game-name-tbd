@@ -16,6 +16,7 @@ static func run(t, site: Vector3i) -> void:
 	var saved_pos: Vector3 = a.players[1]["pos"]
 	a.survival_frozen = true
 	t._clear_inv()
+	var saved_back = a.inventory(1)["back"][0]
 	t._stand(Vector3(site.x + 0.5, site.y + 1, site.z + 0.5) + Vector3(0, 0, -1.2))
 	var top: Dictionary = t._top_target(site)
 
@@ -112,8 +113,8 @@ static func run(t, site: Vector3i) -> void:
 	r = a.request_take_up(1, {"kind": "entity", "id": sid})
 	var bk = null
 	for pair in Inventory.stacks(a.inventory(1)):
-		if str(pair[1]["item"]) == "bark_basket" and str(pair[0]) != "back:0":
-			bk = pair[1]
+		if str(pair[1]["item"]) == "bark_basket" and Storage.used({"type": "storage", "item": pair[1]}) > 0:
+			bk = pair[1]   # wherever it went (a free back slot wears it)
 	t.check(r.get("ok", false) and ents.get_entity(sid).is_empty() and bk != null and Storage.used({"type": "storage", "item": bk}) == 1,
 		"a bark basket comes up with the sticks still in it")
 
@@ -161,6 +162,7 @@ static func run(t, site: Vector3i) -> void:
 		ents.remove(fid)
 	else:
 		t.check(false, "dry scraps lay a fire for the take-up test (%s)" % r.get("reason", ""))
+	a.inventory(1)["back"][0] = saved_back
 	_done(t, a, saved_pos)
 
 
