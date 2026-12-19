@@ -128,6 +128,7 @@ Rain comes with weather.)
   - **Built for wood (first draft):** wood seasons only stacked in a woodpile (the `Woodpiles` helper).
     Carried wood, loose wood on the ground and logs no longer season.
     Right-click firewood onto the ground to start a pile (raw timber and sticks are craft stock, so right-click lays them as a workpiece); any wood can then be stacked on it, up to 36 kg; E takes back the driest piece.
+    - **Choosing what to take (asked for by Block, playtest 2026-12-19: "need a way to choose what to pull from a woodpile"; built, first draft):** Block chose **a list** (2026-12-19, on a card): E on a pile holding more than one kind of wood opens a list of its wood, driest first, with "Take 1" and "Take all" on each row; with one kind, E still takes a piece straight away; hold E takes the whole pile (see `docs/design/drying-and-curing.md`).
     How a pile is started, its size and the take-back order are first-draft choices, open to change.
   - **Built for bark (first draft):** the drying rack is a steps recipe (4 sticks set up as an A-frame with a crossbar, 2 root lashing).
     Right-click it onto the ground to set it up; right-click birch bark onto it to hang it (up to 12 pieces).
