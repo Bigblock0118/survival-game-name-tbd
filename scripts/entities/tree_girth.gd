@@ -75,6 +75,19 @@ static func path_for(path: String, ref: String, girth: Array, radius: float, sc:
 	return "%s#girth=%s,%s,%s" % [path, k, girth[0], girth[1]]
 
 
+## Every widened or slimmed copy's path of a model (none without girth
+## heights), for building them all behind the loading screen: a copy built
+## when its first tree came near held that frame for 50 to 80 ms.
+static func all_paths(path: String, girth: Array) -> Array[String]:
+	var out: Array[String] = []
+	if girth.size() < 2:
+		return out
+	for k in STEPS:
+		if not is_equal_approx(float(k), 1.0):
+			out.append("%s#girth=%s,%s,%s" % [path, k, girth[0], girth[1]])
+	return out
+
+
 ## The model file a girth path was made from.
 static func base_of(path: String) -> String:
 	return path.get_slice("#girth=", 0)

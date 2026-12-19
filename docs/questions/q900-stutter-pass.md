@@ -1,0 +1,13 @@
+# Questions 900 to 909
+
+Raised by the stutter pass (asked for by Block, 2026-12-19: "what can we do to reduce lag").
+Answered questions stay, marked answered, so their numbers are never reused.
+See "Open questions" in `ROADMAP.md` for the rules.
+
+900. **What next for lag, after the stutter pass?** Block chose "stutter and per-frame costs" first (2026-12-19), and that is built: see "Stutter pass" in `docs/roadmap/code-structure.md`.
+     The rest of the ranked list is not chosen yet.
+     Measured at the start point on Medium (160 m view): 4.3 million triangles in range, of which tall grass 1.6 million, the built trees (pine, spruce, elm, yew) 1.5 million with no lighter far version, the 20 nearest pack birches and oaks 0.6 million (about 30,000 each, all casting shadows) and the ground 0.5 million; the sun's shadow pass draws about a million more.
+     Block's own F10 run (i7-12700F, RTX 4070, High, with the debugger attached) was held back by the main thread, not the graphics card: 38 FPS with 5.5 ms of render CPU and 8.2 ms of GPU time.
+     Options: (a) **a clean F10 run from Block first** (started with `run_without_debugger.bat`, at his own resolution), then choose from its numbers (recommended: the debugger runs every worker thread's job one at a time, so that run can't say what the game costs him when played normally); (b) lighter far versions of the built trees and thinner tall grass far away, which changes how the distance looks a little; (c) an upscaling option (FSR) beside the render scale, for big screens like Block's 5160×2161; (d) go on with main-thread costs: the animals' step (about 1.3 to 2.7 ms a frame near a player) and a background region's entity placing (single columns up to about 35 ms).
+901. **The HUD meters' beat:** built as five times a second (0.2 s) for the meters and status badges, every frame for everything else on the HUD.
+     Options: (a) **keep 0.2 s** (recommended: the meters move slowly, and it saves about 2 ms a frame); (b) every frame for the bars, 0.2 s only for their text and the badges, if the bars look steppy in play.

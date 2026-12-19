@@ -40,13 +40,20 @@ static func cfg() -> Dictionary:
 
 ## Lay out region r's caves and carve them into its column data. Returns the
 ## passages (STRIDE floats each). Main thread; the column data of every chunk
-## column in r must exist.
+## column in r must exist. A region made in the background does the same in
+## steps (`carve_begin`, `carve_some` a few columns a frame, `carve_end`):
+## in one frame it held the game ~110 ms (the frame hitches pass, 2026-12-19).
 static func carve_region(gen: WorldGenerator, r: Vector2i) -> PackedFloat32Array:
+	var st := carve_begin(gen, r)
+	carve_some(gen, st, -1.0)
+	return carve_end(gen, r, st)
+
+
+## Lay out region r's caves and list the chunk columns they cut: the state
+## `carve_some` and `carve_end` work from.
+static func carve_begin(gen: WorldGenerator, r: Vector2i) -> Dictionary:
 	var mouths: Array = []
 	var segs := layout(gen, r, mouths)
-	if segs.is_empty():
-		return segs
-	var w := gen.world
 	var bins := {}
 	for i in range(0, segs.size(), STRIDE):
 		var rw := segs[i + 6]
@@ -65,13 +72,61 @@ static func carve_region(gen: WorldGenerator, r: Vector2i) -> PackedFloat32Array
 	var wob := FastNoiseLite.new()
 	wob.seed = gen.seed + SALT
 	wob.frequency = 0.15
-	for cc in bins:
-		_carve_column(w, cc, segs, bins[cc], wob)
-	# Cave water (Block, question 666): springs first (they lower the ground
-	# outside the caves), then the pools, which need rock all round.
-	gen.cave_springs[r] = _springs(gen, r, mouths)
-	_pools(w, bins.keys())
+	return {"segs": segs, "mouths": mouths, "bins": bins, "keys": bins.keys(), "k": 0, "wob": wob}
+
+
+## Carve the next chunk columns for about `budget_ms` (all of them when
+## < 0), always at least one. True when every column is carved.
+static func carve_some(gen: WorldGenerator, st: Dictionary, budget_ms: float) -> bool:
+	var keys: Array = st["keys"]
+	var bins: Dictionary = st["bins"]
+	var segs: PackedFloat32Array = st["segs"]
+	var k: int = st["k"]
+	var t0 := Time.get_ticks_usec()
+	while k < keys.size():
+		_carve_column(gen.world, keys[k], segs, bins[keys[k]], st["wob"])
+		k += 1
+		if budget_ms >= 0.0 and (Time.get_ticks_usec() - t0) / 1000.0 >= budget_ms:
+			break
+	st["k"] = k
+	return k >= keys.size()
+
+
+## Cave water (Block, question 666), once every column is carved: springs
+## first (they lower the ground outside the caves), then the pools, which
+## need rock all round. Returns the passages. Springs not yet traced by
+## `water_some` are traced here.
+static func carve_end(gen: WorldGenerator, r: Vector2i, st: Dictionary) -> PackedFloat32Array:
+	var segs: PackedFloat32Array = st["segs"]
+	if segs.is_empty():
+		return segs
+	water_some(gen, r, st, -1.0)
+	gen.cave_springs[r] = st["springs"]
+	_pools(gen.world, st["keys"])
 	return segs
+
+
+## Trace the cave springs of the next mouths for about `budget_ms` (all of
+## them when < 0). True when every mouth is done. A spring's search for
+## water looks at up to springs.max_visit blocks, 30 ms and more when it
+## finds none, so it stops and picks up again inside the search too.
+static func water_some(gen: WorldGenerator, r: Vector2i, st: Dictionary, budget_ms: float) -> bool:
+	if not st.has("springs"):
+		st["springs"] = []
+		st["wi"] = 0
+		st["search"] = {}
+	var mouths: Array = st["mouths"]
+	if (st["segs"] as PackedFloat32Array).is_empty():
+		return true
+	var t_end := -1 if budget_ms < 0.0 else Time.get_ticks_usec() + int(budget_ms * 1000.0)
+	while int(st["wi"]) < mouths.size():
+		if not _spring(gen, r, mouths[int(st["wi"])], st, t_end):
+			return false
+		st["wi"] = int(st["wi"]) + 1
+		st["search"] = {}
+		if t_end >= 0 and Time.get_ticks_usec() >= t_end and int(st["wi"]) < mouths.size():
+			return false
+	return true
 
 
 ## The passages of region r (STRIDE floats each), from the seed and the
@@ -464,10 +519,11 @@ static func pool_at(w: VoxelWorld, x: int, z: int) -> int:
 ## never rises downstream and stands no higher than the banks either side. Returns the streams'
 ## paths (block columns, one PackedVector2Array each); each spring goes to
 ## world.springs.
-static func _springs(gen: WorldGenerator, r: Vector2i, mouths: Array) -> Array:
+## One mouth's spring is added to st["springs"]. False when its search for
+## water ran out of time (t_end, usec; < 0 = none): call again with the
+## same st to go on.
+static func _spring(gen: WorldGenerator, r: Vector2i, mp: Vector3, st: Dictionary, t_end: int) -> bool:
 	var sc: Dictionary = cfg().get("springs", {})
-	var chance := float(sc.get("chance", 0.35))
-	var max_m := int(sc.get("max_m", 160))
 	var max_cut := int(sc.get("max_cut", 3))
 	var mps := float(sc.get("mps", 0.35))
 	var w := gen.world
@@ -475,52 +531,54 @@ static func _springs(gen: WorldGenerator, r: Vector2i, mouths: Array) -> Array:
 	# ring columns may be filled already).
 	var lo := r * WorldGenerator.REGION + Vector2i(16, 16)
 	var hi := (r + Vector2i.ONE) * WorldGenerator.REGION - Vector2i(17, 17)
-	var out: Array = []
 	var nbrs: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
-	for m in mouths:
-		var mp: Vector3 = m
-		var start := Vector2i(floori(mp.x), floori(mp.z))
-		if WorldGenerator.hash3(start.x, 0, start.y, gen.seed + SALT + 7) >= chance:
-			continue
+	var start := Vector2i(floori(mp.x), floori(mp.z))
+	var search: Dictionary = st["search"]
+	if search.is_empty():
+		if WorldGenerator.hash3(start.x, 0, start.y, gen.seed + SALT + 7) >= float(sc.get("chance", 0.35)):
+			return true
 		if not spans_at(w, start.x, start.y).is_empty() or w.gen_height(start.x, start.y) < 0:
-			continue
-		var path := _spring_path(w, start, lo, hi, max_m, int(sc.get("max_visit", 8000)))
-		if path.size() < 3:
-			continue
-		# Water levels: never rising downstream, never above the banks.
-		var levels := PackedInt32Array()
-		var lv := w.gen_height(start.x, start.y)
-		var on := {}
-		for p in path:
-			on[p] = true
-		for p in path:
-			lv = mini(lv, w.gen_height(p.x, p.y))
-			for d in nbrs:
-				var q: Vector2i = p + d
-				if on.has(q) or w.water_surface(q.x, q.y) >= 0:
-					continue
-				var hq := w.gen_height(q.x, q.y)
-				if hq >= 0:
-					lv = mini(lv, hq)
-			levels.append(lv)
-		var cut := 0
-		for i in path.size():
-			cut = maxi(cut, w.gen_height(path[i].x, path[i].y) - levels[i])
-		if cut > max_cut:
-			continue
-		var pts := PackedVector2Array()
-		for i in path.size():
-			var p: Vector2i = path[i]
-			var nxt: Vector2i = path[i + 1] if i + 1 < path.size() else p + (p - path[i - 1])
-			_set_runnel(w, p, levels[i], Vector2(nxt - p) * mps)
-			pts.append(Vector2(p))
-		for p in path:
-			for dz in range(-3, 4):
-				for dx in range(-3, 4):
-					_near_water(w, p.x + dx, p.y + dz, Vector2(dx, dz).length())
-		w.springs.append(Vector3(start.x + 0.5, float(levels[0]) + 1.0, start.y + 0.5))
-		out.append(pts)
-	return out
+			return true
+	var found = _spring_path_some(w, start, lo, hi, int(sc.get("max_m", 160)), int(sc.get("max_visit", 8000)), search, t_end)
+	if found == null:
+		return false
+	var path: Array[Vector2i] = found
+	if path.size() < 3:
+		return true
+	# Water levels: never rising downstream, never above the banks.
+	var levels := PackedInt32Array()
+	var lv := w.gen_height(start.x, start.y)
+	var on := {}
+	for p in path:
+		on[p] = true
+	for p in path:
+		lv = mini(lv, w.gen_height(p.x, p.y))
+		for d in nbrs:
+			var q: Vector2i = p + d
+			if on.has(q) or w.water_surface(q.x, q.y) >= 0:
+				continue
+			var hq := w.gen_height(q.x, q.y)
+			if hq >= 0:
+				lv = mini(lv, hq)
+		levels.append(lv)
+	var cut := 0
+	for i in path.size():
+		cut = maxi(cut, w.gen_height(path[i].x, path[i].y) - levels[i])
+	if cut > max_cut:
+		return true
+	var pts := PackedVector2Array()
+	for i in path.size():
+		var p: Vector2i = path[i]
+		var nxt: Vector2i = path[i + 1] if i + 1 < path.size() else p + (p - path[i - 1])
+		_set_runnel(w, p, levels[i], Vector2(nxt - p) * mps)
+		pts.append(Vector2(p))
+	for p in path:
+		for dz in range(-3, 4):
+			for dx in range(-3, 4):
+				_near_water(w, p.x + dx, p.y + dz, Vector2(dx, dz).length())
+	w.springs.append(Vector3(start.x + 0.5, float(levels[0]) + 1.0, start.y + 0.5))
+	(st["springs"] as Array).append(pts)
+	return true
 
 
 ## The way water from a spring at start takes to other water: the path whose
@@ -530,21 +588,41 @@ static func _springs(gen: WorldGenerator, r: Vector2i, mouths: Array) -> Array:
 ## blocks (a few milliseconds on the main thread). Ends beside water; empty
 ## if none.
 static func _spring_path(w: VoxelWorld, start: Vector2i, lo: Vector2i, hi: Vector2i, max_m: int, max_visit: int) -> Array[Vector2i]:
+	return _spring_path_some(w, start, lo, hi, max_m, max_visit, {}, -1)
+
+
+## `_spring_path` in steps: null when the clock passes t_end (usec; < 0 =
+## no limit) with the flood kept in `ps`, to go on from at the next call.
+static func _spring_path_some(w: VoxelWorld, start: Vector2i, lo: Vector2i, hi: Vector2i, max_m: int, max_visit: int, ps: Dictionary, t_end: int) -> Variant:
 	var none: Array[Vector2i] = []
 	var nbrs: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
-	var h0 := w.gen_height(start.x, start.y)
-	var buckets := {h0: [start]}
-	var heads := {h0: 0}   # first in, first out within a height: short paths across flats
-	var parent := {start: start}
-	var key := h0
-	var top := h0
+	if ps.is_empty():
+		var h0 := w.gen_height(start.x, start.y)
+		ps["buckets"] = {h0: [start]}
+		ps["heads"] = {h0: 0}   # first in, first out within a height: short paths across flats
+		ps["parent"] = {start: start}
+		ps["key"] = h0
+		ps["top"] = h0
+		ps["visited"] = 0
+	var buckets: Dictionary = ps["buckets"]
+	var heads: Dictionary = ps["heads"]
+	var parent: Dictionary = ps["parent"]
+	var key: int = ps["key"]
+	var top: int = ps["top"]
 	var found := Vector2i(-1073741824, 0)
-	var visited := 0
+	var visited: int = ps["visited"]
+	var n := 0
 	while key <= top and visited < max_visit:
 		var b = buckets.get(key)
 		if b == null or int(heads[key]) >= (b as Array).size():
 			key += 1
 			continue
+		n += 1
+		if t_end >= 0 and (n & 63) == 0 and Time.get_ticks_usec() >= t_end:
+			ps["key"] = key
+			ps["top"] = top
+			ps["visited"] = visited
+			return null
 		var p: Vector2i = (b as Array)[int(heads[key])]
 		heads[key] = int(heads[key]) + 1
 		visited += 1

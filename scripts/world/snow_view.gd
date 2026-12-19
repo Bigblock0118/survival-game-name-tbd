@@ -61,6 +61,7 @@ func _set_origin(o: Vector2i) -> void:
 ## Each frame from main.
 func update(hours: float, cam: Vector3) -> void:
 	var lat := Climate.latitude_at(world, cam)
+	Snow.warm_near(hours, lat)   # the next latitudes' snow, a little each frame
 	snow_cm = Snow.depth_cm(hours, lat)
 	ice_cm = Ice.still_cm(hours, lat)
 	block_mat.set_shader_parameter("snow_cm", snow_cm)

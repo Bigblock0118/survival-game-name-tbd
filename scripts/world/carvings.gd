@@ -41,52 +41,102 @@ static func sites_of(w: VoxelWorld) -> Array:
 	return w.get_meta(META, [])
 
 
+static func search_m() -> int:
+	return int(cfg().get("search_m", 36))
+
+
+## True when outcrop `i` of region r gets a carving if a face is found:
+## region (0, 0)'s first four always, others with `chance`.
+static func wants(w: VoxelWorld, r: Vector2i, i: int) -> bool:
+	if motifs().is_empty():
+		return false
+	if r == Vector2i.ZERO and i < 4:
+		return true
+	return WorldGenerator.hash3(i, 3, r.x * 131 + r.y * 17, w.world_seed + SALT) < float(cfg().get("chance", 0.6))
+
+
 ## Find a face at each outcrop of region r (`outcrops`, the region's own)
-## that gets a carving, and add the sites to the world's meta (world
-## generation phase 2: regions are built on demand, so carvings are found
-## region by region, from VoxelWorld._build_region). Region (0, 0)'s four
-## outcrops always get one, in motif order; others with `chance`. `only`:
-## just that outcrop (regions made in the background find one a frame).
-static func place_region(w: VoxelWorld, r: Vector2i, outcrops: PackedVector2Array, only := -1) -> void:
-	var out: Array = sites_of(w).duplicate()
-	var ms := motifs()
-	if ms.is_empty():
-		return
-	var chance := float(cfg().get("chance", 0.6))
-	var first := r == Vector2i.ZERO
-	var rk := r.x * 131 + r.y * 17
+## that gets a carving, and add the sites to the world's meta. Fills the
+## columns around each outcrop, making their regions if need be: tests and
+## tools. The game finds carvings from VoxelWorld (`_place_carvings` as a
+## region is made, `_carve_next` one outcrop at a time), which waits for the
+## regions around an outcrop instead.
+static func place_region(w: VoxelWorld, r: Vector2i, outcrops: PackedVector2Array) -> void:
 	for i in outcrops.size():
-		if only >= 0 and i != only:
-			continue   # one outcrop at a time (VoxelWorld.step_regions)
-		if not (first and i < 4) and WorldGenerator.hash3(i, 3, rk, w.world_seed + SALT) >= chance:
+		if not wants(w, r, i):
 			continue
-		var search := int(cfg().get("search_m", 36))
 		# The search reads the ground around the outcrop: fill those columns
 		# on all threads first (one by one they held a frame ~250 ms).
-		w.prefill(w.columns_near(Vector3(outcrops[i].x, 0.0, outcrops[i].y), search + 2))
-		var f := find_face(w, outcrops[i], search)
-		if f.is_empty():
-			continue
-		var k := i if first and i < 4 else int(WorldGenerator.hash3(i, 5, rk, w.world_seed + SALT) * ms.size())
-		f["motif"] = str(ms[k % ms.size()]["id"])
-		f["style"] = STYLES[i % 2] if first and i < 4 else STYLES[int(WorldGenerator.hash3(i, 7, rk, w.world_seed + SALT) * 2.0) % 2]
-		out.append(f)
+		w.prefill(w.columns_near(Vector3(outcrops[i].x, 0.0, outcrops[i].y), search_m() + 2))
+		place_one(w, r, outcrops[i], i)
+
+
+## The carving of outcrop `i` of region r, at `oc`, if it has a face: added
+## to the world's sites. Its columns are filled already (or are filled here,
+## one by one).
+static func place_one(w: VoxelWorld, r: Vector2i, oc: Vector2, i: int) -> void:
+	place_some(w, r, oc, i, {}, -1)
+
+
+## The same over frames: searches for about `budget_us` (all of it when
+## < 0) and returns true once the outcrop is done, with its carving added if
+## it has a face. `st` keeps the search between calls.
+static func place_some(w: VoxelWorld, r: Vector2i, oc: Vector2, i: int, st: Dictionary, budget_us: int) -> bool:
+	if not wants(w, r, i):
+		return true
+	var got = find_face_some(w, oc, search_m(), st, budget_us)
+	if got == null:
+		return false
+	var f: Dictionary = got
+	if f.is_empty():
+		return true
+	var ms := motifs()
+	var first := r == Vector2i.ZERO
+	var rk := r.x * 131 + r.y * 17
+	var k := i if first and i < 4 else int(WorldGenerator.hash3(i, 5, rk, w.world_seed + SALT) * ms.size())
+	f["motif"] = str(ms[k % ms.size()]["id"])
+	f["style"] = STYLES[i % 2] if first and i < 4 else STYLES[int(WorldGenerator.hash3(i, 7, rk, w.world_seed + SALT) * 2.0) % 2]
+	var out: Array = sites_of(w).duplicate()
+	out.append(f)
 	w.set_meta(META, out)
+	return true
 
 
 ## The nearest bare limestone face, 2 blocks wide and 2 high with open air in
 ## front, searched ring by ring outward from `c` (x, z). {} if none.
 static func find_face(w: VoxelWorld, c: Vector2, search_m: int) -> Dictionary:
+	return find_face_some(w, c, search_m, {}, -1)
+
+
+## The same search, for about `budget_us` of this frame (a whole search that
+## finds nothing held a frame ~130 ms; the frame hitches pass, 2026-12-19):
+## null while there is more to search (call again with the same `st`, which
+## keeps the place), else the face or {}. `budget_us` < 0 searches it all.
+static func find_face_some(w: VoxelWorld, c: Vector2, search_m: int, st: Dictionary, budget_us: int) -> Variant:
 	var cx := floori(c.x)
 	var cz := floori(c.y)
-	var tops := {}
-	for r in range(2, search_m + 1):
-		for t in range(-r, r):
+	if not st.has("tops"):
+		st["tops"] = {}
+		st["r"] = 2
+		st["t"] = -2
+	var tops: Dictionary = st["tops"]
+	var r: int = st["r"]
+	var t: int = st["t"]
+	var t0 := Time.get_ticks_usec()
+	while r <= search_m:
+		while t < r:
 			for p: Vector2i in [Vector2i(cx + t, cz - r), Vector2i(cx + r, cz + t), Vector2i(cx - t, cz + r), Vector2i(cx - r, cz - t)]:
 				for d in DIRS:
 					var f := _face_at(w, p, d, tops)
 					if not f.is_empty():
 						return f
+			t += 1
+			if budget_us >= 0 and (t & 3) == 0 and Time.get_ticks_usec() - t0 >= budget_us:
+				st["r"] = r
+				st["t"] = t
+				return null
+		r += 1
+		t = -r
 	return {}
 
 
@@ -122,6 +172,16 @@ static func intact(w: VoxelWorld, s: Dictionary) -> bool:
 		if not w.in_bounds_block(b.x, b.y, b.z) or w.get_block(b.x, b.y, b.z) != VoxelDefs.LIMESTONE:
 			return false
 	return true
+
+
+## True when the carving's blocks can't have changed since it was found:
+## its chunk columns aren't filled (far terrain no one has touched is
+## dropped, VoxelWorld.unload_far, and a column a player changed is kept).
+## Lets a check of every site skip the far ones without filling them.
+static func untouched(w: VoxelWorld, s: Dictionary) -> bool:
+	var b: Vector3i = s["base"]
+	var r: Vector3i = b + Vector3i(s["right"])
+	return not w.filled.has(Vector2i(b.x >> 4, b.z >> 4)) and not w.filled.has(Vector2i(r.x >> 4, r.z >> 4))
 
 
 static func _open_front(w: VoxelWorld, s: Dictionary) -> bool:

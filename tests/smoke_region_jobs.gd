@@ -47,6 +47,9 @@ static func run(t) -> void:
 	t.check(same and h == b.gen_height(700, 200) and a.get_block(700, h, 200) == b.get_block(700, h, 200)
 		and str(Carvings.sites_of(a)) == str(Carvings.sites_of(b)),
 		"made in the background, the region is the same as made at once (%d things, carvings and ground)" % a.generated_entities.size())
+	t.check(str(a.gen.cave_springs) == str(b.gen.cave_springs) and a.springs == b.springs
+		and str(a.gen.cave_passages) == str(b.gen.cave_passages),
+		"and so are its caves and their springs, carved and traced a little each frame (%d springs)" % a.springs.size())
 	# A region still being made is finished at once when a player gets close
 	# or a column of it is touched.
 	var c := _world(seed)

@@ -72,6 +72,30 @@ static func series(hours: float, lat_b: int) -> Dictionary:
 	return s
 
 
+## Run the series of the latitudes either side of `lat`'s a few hours
+## further each call (SnowView, every frame): walking into the next degree
+## of latitude otherwise started its series from midsummer in one frame
+## (about 100 ms; the frame hitches pass, 2026-12-19). `series` finishes
+## whatever is still missing when the value is asked for.
+static func warm_near(hours: float, lat: float, steps := 24) -> void:
+	if Climate.is_fixed():
+		return
+	var st := _state()
+	var bs: Dictionary = st["b"]
+	var start := anchor_hour(hours)
+	for lat_b in [roundi(lat) - 1, roundi(lat) + 1]:
+		var s: Dictionary = bs.get(lat_b, {})
+		if s.is_empty() or int(s["start"]) != start:
+			var c0 := cfg()
+			s = {"start": start, "snow": PackedFloat32Array([0.0]), "ice": PackedFloat32Array([0.0]),
+				"water": PackedFloat32Array([float(c0["water_start_c"])])}
+			bs[lat_b] = s
+		var need := floori(hours) - start + 2
+		var have := (s["snow"] as PackedFloat32Array).size()
+		if need > have:
+			_run(s, start, have, mini(need, have + steps), float(lat_b))
+
+
 ## Steps a series from index `from` (exclusive of its last value) to `to`.
 static func _run(s: Dictionary, start: int, from: int, to: int, lat: float) -> void:
 	var c := cfg()

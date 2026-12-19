@@ -123,6 +123,9 @@ The things to leave alone:
   Look things up through an index (`EntityManager.item_ids_in_square`, `typed`, `within_xz`), never every entity near a player.
   Ask "what is near" (entities, a fire, its warmth or light, reach) through the shared helpers in `docs/design/near-checks.md`, so every system means the same by it.
   Load art the world will draw behind the loading screen (`EntityViews.prewarm_models`).
+  A long job that can't be made short keeps its place and goes on next frame: it takes a state dictionary and a budget and says whether it finished (`Caves.carve_some` and `water_some`, `Carvings.place_some`, `GeneratedEntities.join_some`, `Animals.spawn_queued`; the stutter pass, asked for by Block, 2026-12-19), and its all-at-once form (budget below 0) stays for tests, saves and regions made at once, with a smoke check that both give the same result.
+  Work for land far from every player (a region made in the background) never lands in one frame, and its column workers leave threads free for chunk fills (`WorkerThreads.background_count()`).
+  The chunk mesher doesn't fill columns on the main thread for a chunk ahead of the player: it starts the fill on the workers and comes back (`ChunkRenderer._dispatch`, `VoxelWorld.mesh_columns_unfilled`).
   To find a hitch, time each `_process` and the parts of `GameAuthority.tick` while walking through the real game, and look at the worst frames, not the average.
 - The Godot debugger (editor F5) serialises worker threads.
   `WorkerThreads.count()` drops to 1 when it's attached.

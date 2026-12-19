@@ -54,7 +54,7 @@ static func step_all(a: GameAuthority) -> void:
 		ids.append_array(a.entities.item_ids_in_square(Vector2(cell) * ActiveArea.CELL, ActiveArea.CELL))
 	for id in ids:
 		var e: Dictionary = a.entities.get_entity(id)
-		if e.is_empty() or e["type"] != "item" or not floats(e):
+		if e.is_empty() or e["type"] != "item":
 			continue
 		var p: Vector3 = e["pos"]
 		# A column not filled yet is the generator's: dry there means dry,
@@ -62,8 +62,11 @@ static func step_all(a: GameAuthority) -> void:
 		if not a.world.filled.has(Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)) \
 				and a.world.water_surface(floori(p.x), floori(p.z)) < 0:
 			continue
+		# Is it in water, before what it is made of: most items lie on dry
+		# ground, and looking up every part's material for each of them cost
+		# 15-35 ms a step in a full area (the frame hitches pass, 2026-12-19).
 		var surf := surface_over(a.world, p)
-		if surf == -INF:
+		if surf == -INF or not floats(e):
 			continue
 		var q := Vector3(p.x, surf - SINK, p.z)
 		for i in steps:

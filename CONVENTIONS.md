@@ -63,6 +63,11 @@ when this file and they disagree, they win. Keep this file in step with them
 
 - Per-frame work must be tiny or run a little each frame against a time
   budget (see `FLOW_BUDGET_US`, `SCAN_BUDGET_US`, `TILE_BUDGET_US`).
+  A long job keeps its place and goes on next frame (`Caves.water_some`,
+  `Carvings.place_some`, `GeneratedEntities.join_some`); checking the
+  clock only between big pieces is not enough.
+- Work for land far from every player (a background region) never waits
+  in one frame: its entities join over frames, its caves are cut in steps.
 - Reading an unfilled chunk column fills it on the spot (5-20 ms): check
   `VoxelWorld.filled` / generator data first, or `prefill` an area on all
   threads (while playing: `prefill_start`, then `prefill_poll` later,

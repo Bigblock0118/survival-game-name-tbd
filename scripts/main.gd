@@ -111,7 +111,7 @@ func _start_world() -> void:
 	views.clock = clock
 	GeneratedEntities.spawn_all(world, entities)
 	world.region_built.connect(func(_r: Vector2i, list: Array) -> void:
-		GeneratedEntities.add_region(world, entities, list))
+		GeneratedEntities.add_region(world, entities, list, world.region_in_background))
 	renderer = _pausable(ChunkRenderer.new(world))
 	var launch := NetSession.launch()
 	authority = _pausable(ReplicaAuthority.new() if launch["mode"] == "join" else GameAuthority.new())
@@ -841,7 +841,8 @@ func _process(delta: float) -> void:
 	lighting.flash = weather_view.flash
 	Ice.refresh(world, clock.hours)
 	snow_view.update(clock.hours, player.camera.global_position)
-	_update_hud()
+	_hud_slow_t -= delta
+	_update_hud(_hud_slow_t <= 0.0)
 	ambience.pid = local_pid
 	hud.set_captions(ambience.captions_text if GameSettings.get_value("accessibility", "captions") else "")
 	_structure_t -= delta
@@ -868,17 +869,31 @@ func _update_lighting(delta: float) -> void:
 	lighting.update(clock.hours, player.camera.global_position, delta, String(_structure.get("class", "none")), lit)
 
 
-func _update_hud() -> void:
+## How often the meters and status badges are worked out again (seconds):
+## they change slowly, and their warmth sums and text cost about a fifth of
+## the game's own frame time when redone every frame (the frame hitches
+## pass, 2026-12-19). The rest of the HUD follows every frame.
+const HUD_SLOW_S := 0.2
+var _hud_slow_t := 0.0
+
+
+## `slow`: also the meters and the status badges (`_process` passes true
+## every HUD_SLOW_S; a direct call refreshes everything).
+func _update_hud(slow := true) -> void:
 	var inv := authority.inventory(local_pid)
 	hud.set_clock(clock.label(), clock.hour_of_day())
 	var v := authority.vitals(local_pid)
 	var worn := Inventory.worn_stacks(inv)
-	hud.set_vitals(v, authority.air_c(local_pid), authority.felt_c(local_pid), authority.warmth_breakdown(local_pid), worn)
+	if slow:
+		_hud_slow_t = HUD_SLOW_S
+		var felt := authority.felt_c(local_pid)
+		var warmth := authority.warmth_breakdown(local_pid)
+		hud.set_vitals(v, authority.air_c(local_pid), felt, warmth, worn)
+		hud.set_status(HudStatus.badges(v, felt, warmth, authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn, bool(authority.players.get(local_pid, {}).get("smoky", false))))
 	hud.set_sleeping(bool(v.get("asleep", false)), "Sleeping...  %s\nTime runs x%.0f.  %.0f h of tiredness left.  Z to get up." % [
 		clock.label(), clock.time_scale, float(v["awake"])])
 	hud.set_inventory(inv)
 	hud.set_load(authority.carry_kg(local_pid), authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), authority.heavy_kg())
-	hud.set_status(HudStatus.badges(v, authority.felt_c(local_pid), authority.warmth_breakdown(local_pid), authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn, bool(authority.players.get(local_pid, {}).get("smoky", false))))
 	var info := _target_info()
 	var awp := _aimed_workpiece()
 	hud.target_low = awp >= 0 and str(Crafting.recipe_of(entities.get_entity(awp)).get("kind", "")) == "pattern"
