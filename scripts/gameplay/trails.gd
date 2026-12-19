@@ -377,6 +377,15 @@ static func fade(a: GameAuthority, seed_cells := -1) -> int:
 	var sand_at := float(cfg().get("sand_tracks_at", 1.0))
 	for k in wear.keys():
 		var now := wear_at(a, k)
+		# A column not filled (never reached, or dropped by `unload_far`) holds
+		# only generator ground: no packed earth or sand tracks to undo, and
+		# reading it would fill it here, 5-20 ms each (a 0.9 s hitch an hour
+		# after a long walk, 2026-12-19 bug test). Its wear still fades.
+		if not w.filled.has(Vector2i(k.x >> 4, k.y >> 4)):
+			tracks.erase(k)
+			if now <= 0.0:
+				wear.erase(k)
+			continue
 		if now < bare:
 			var y := w.surface_block_y(k.x, k.y)
 			if w.ground_block(k.x, y, k.y) == pk:

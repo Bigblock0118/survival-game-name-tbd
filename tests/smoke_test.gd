@@ -7823,6 +7823,34 @@ func _test_trails(gs: Vector3i) -> void:
 	PlantSpread.creep_grass(authority, 24.0 * 365.0)
 	check(world.get_block(gs.x + 2, gs.y, gs.z) == VoxelDefs.GRASS, "grass creeps back over an abandoned trail")
 	check(Trails.fade(authority) == 0, "fading runs at most once a game hour")
+	# Wear on a column that isn't filled (dropped by unload_far after a long
+	# walk) fades without filling it on the main thread (2026-12-19 bug test:
+	# a 0.9 s hitch an hour after walking far).
+	var kf := Vector2i(-1, -1)
+	world.prefill_poll(true)
+	for i in range(3, 200):
+		var cand := Vector2i(gs.x - i * 16, gs.z - i * 16)
+		var cc := Vector2i(cand.x >> 4, cand.y >> 4)
+		if not world.in_bounds_block(cand.x, 0, cand.y) or not world.filled.has(cc):
+			continue
+		var touched := false
+		for cy in world.size_chunks.y:
+			if world.chunk_at(Vector3i(cc.x, cy, cc.y)).modified:
+				touched = true
+		if not touched:
+			world._reset_column(cc)   # as unload_far drops it
+			kf = cand
+			break
+	check(kf.x >= 0, "the test finds an untouched column to drop")
+	if kf.x >= 0:
+		var cf := Vector2i(kf.x >> 4, kf.y >> 4)
+		authority.trails["wear"][kf] = [float(stg["bare"]) * 0.5, clock.hours]
+		clock.hours += 2.0
+		Trails.fade(authority)
+		check(not world.filled.has(cf) and authority.trails["wear"].has(kf), "fading keeps an unfilled column's wear without filling it")
+		clock.hours += float(c["max_wear"]) / float(c["fade_per_day"]) * 24.0 + 1.0
+		Trails.fade(authority)
+		check(not world.filled.has(cf) and not authority.trails["wear"].has(kf), "an unfilled column's wear fades to nothing and is forgotten")
 	authority.update_player_position(pid, keep_pos)
 
 

@@ -87,6 +87,11 @@ func _ready() -> void:
 ## seconds just after it started.
 func _ready_regions(at: Vector3) -> void:
 	world.ensure_regions_near([at], world.keep_m + GameAuthority.ENSURE_AHEAD_M)
+	# Start the next ring in the background now, not at the first region
+	# check 5 s in: a player who set off at once reached a diagonal region
+	# before it was begun, and it was made in one frame (0.6 s here; 2026-12-19
+	# bug test).
+	world.queue_regions_near([at], world.keep_m + GameAuthority.REGION_AHEAD_M)
 
 
 func _pausable(n: Node) -> Node:
