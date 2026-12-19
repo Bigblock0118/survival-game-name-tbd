@@ -9,7 +9,7 @@ The start screen's first draft (branch `claude/project-thread-18r4ii`) is built 
 751. **The start screen's backdrop.** It is a plain dark screen with the leather menu.
      Options: (a) a slow camera pan over a real world behind the menu (costs a few seconds of world generation before the menu shows); (b) a painted title picture from Block's art; (c) keep it plain.
      Recommended: (b), since (a) slows every start.
-     **Answered by Block (2026-12-19): (b), a painted title picture from Block's art** (wired; waiting on the picture).
+     **Answered by Block (2026-12-19): (b), a painted title picture from Block's art** (built: his campfire video, looping, with a gentle camera pan and a stone and embers logo after his mockup).
 752. **Closing the window.** The title bar's X quits without saving, as before; Esc → Quit game saves first.
      Options: (a) save on the X too; (b) leave it as it is.
      Recommended: (a).

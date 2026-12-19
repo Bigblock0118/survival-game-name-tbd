@@ -7,5 +7,6 @@
 *.jpg binary
 *.wav binary
 *.ogg binary
+*.ogv binary
 *.glb binary
 *.res binary
