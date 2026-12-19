@@ -17,6 +17,8 @@ const FORWARDED := {
 	"request_throw": [TYPE_VECTOR3],
 	"request_scoop": [TYPE_DICTIONARY],
 	"request_interact": [TYPE_DICTIONARY],
+	"request_take_up": [TYPE_DICTIONARY],
+	"request_woodpile_take": [TYPE_INT, TYPE_INT, TYPE_STRING, TYPE_INT],
 	"request_place": [TYPE_STRING, TYPE_DICTIONARY],
 	"request_drop": [TYPE_STRING, TYPE_INT, TYPE_VECTOR3],
 	"request_move": [TYPE_STRING, TYPE_STRING, TYPE_INT],
@@ -131,6 +133,14 @@ func request_scoop(_pid: int, target: Dictionary) -> Dictionary:
 
 func request_interact(_pid: int, target: Dictionary) -> Dictionary:
 	return _send("request_interact", [target])
+
+
+func request_take_up(_pid: int, target: Dictionary) -> Dictionary:
+	return _send("request_take_up", [target])
+
+
+func request_woodpile_take(_pid: int, id: int, index: int, item: String, count: int) -> Dictionary:
+	return _send("request_woodpile_take", [id, index, item, count])
 
 
 func request_place(_pid: int, addr: String, target: Dictionary) -> Dictionary:

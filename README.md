@@ -1,4 +1,4 @@
-# Survival Crafting (name TBD)
+# Stone and Embers
 
 A hardcore, realism-focused survival crafting game that runs from the Stone Age through copper, bronze and iron to early industry. It draws on Vintage Story, TerraFirmaCraft and Create.
 
@@ -15,6 +15,10 @@ The world is built from voxels. 1 m blocks break into 2×2×2 cells of 0.5 m, wh
 
 1. Install **Godot 4.8 stable**. No other version is supported.
 2. Open `project.godot` in Godot and press **F5**.
+   The game opens on the start screen: continue the last world, start a new one, load, rename or delete a world, join a co-op game, or change the options.
+   Each world keeps its own save and autosave in `user://saves/<world>/`.
+   Running `scenes/main.tscn` on its own (F6 in the editor) skips the start screen and uses the old quicksave.
+   The game was called "Survival Crafting (name TBD)" before 2026-12-19; the first time the renamed game starts, it copies your worlds and settings from the old name's folder (`UserDataMove`), and leaves that folder as it was.
 
 The Godot debugger (editor F5) slows the threaded world builder down to one thread. For real performance numbers, run `run_without_debugger.bat` (Windows). Edit `GODOT` at the top of the file if Godot isn't on your PATH.
 
@@ -40,7 +44,8 @@ A new game starts with nothing. To skip ahead, press **F6** for the debug menu: 
 | Tab | Inventory |
 | G | Field guide: recipes, materials and tools, how each mechanic works, survival topics |
 | Q / Ctrl+Q | Drop one / drop the stack |
-| F5 / F9 | Quicksave / quickload |
+| F5 / F9 | Save / load the last save (of the world you are playing) |
+| Esc | Menu: resume, options, co-op, save, load, back to the main menu or quit (both save first) |
 | F6 | Debug menu: spawn items, test kit, time skips, fly, back to spawn, saves, graphics, benchmark |
 | F3, F10, T | Performance overlay, benchmark, skip 1 hour |
 
@@ -49,14 +54,14 @@ A new game starts with nothing. To skip ahead, press **F6** for the debug menu: 
 | Path | What's there |
 |---|---|
 | `data/` | Game data in JSON: materials, curing, items, quality, durability, the test kit, recipes, survival (`survival.json`), fire (`fire.json`) and the field guide's written text (`guide.json`). It is validated at startup; tune numbers here, not in code. |
-| `scenes/` | `main.tscn`, the only scene. Everything else is built in code. |
+| `scenes/` | `start_menu.tscn` (the start screen, the game's first scene) and `main.tscn` (the game). Everything else is built in code. |
 | `scripts/core/` | Game clock and worker-thread helpers. |
 | `scripts/world/` | The sparse voxel world: chunks, meshing, raycasts and world generation. |
 | `scripts/entities/` | Trees, logs, dropped items, plants, workpieces and fires, plus how they are drawn. |
 | `scripts/gameplay/` | `GameAuthority` (the single gateway for every change), inventory, quality, durability, crafting, gathering, curing, survival meters and fire (`fires.gd`). |
 | `scripts/player/` | Player controller, voxel movement and hit feedback. |
 | `scripts/ui/` | HUD, inventory, craft panel, field guide and debug menu. |
-| `scripts/save/` | Save and load. |
+| `scripts/save/` | Save and load (`SaveSystem`), and the worlds the start screen lists (`SaveSlots`). |
 | `scripts/bench/` | The F10 benchmark. |
 | `tests/` | The headless smoke test (the merge gate) and the boot test. |
 | `.github/workflows/` | CI that runs the smoke test on every pull request and every push to `main`. |

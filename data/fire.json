@@ -10,7 +10,10 @@
 	"_dry_about": "Wood counts as dry when its condition's moisture (data/materials.json conditions) is at most max_moisture: seasoned (15) and deadwood (20) are dry; green (60) and punky (45) are not. Only dry wood catches from tinder or kindling, makes kindling, or makes a fire drill.",
 	"max_moisture": 25,
 
-	"_tinder_about": "Tinder dryness 0-100 by material and condition. Lighting always works; damp tinder just needs more drilling: the strokes needed are divided by dryness/100 (never more than max_drill_factor times as many).",
+	"_damp_about": "Damp wood on a lively fire (Block, 2026-12-19: fires failed on wood moisture): green or punky kindling and fuel laid on a fire whose kindling is burning catch once the kindling has burned damp_catch_mult times catch_minutes, hissing and smoking, and burn cool (green wood has half the heat value). They still never catch from tinder or embers alone.",
+	"damp_catch_mult": 2.0,
+
+	"_tinder_about": "Tinder dryness 0-100 by material and condition. Mullein down (from mullein leaves; Block, 2026-12-19) is the driest tinder on day 1. Lighting always works; damp tinder just needs more drilling: the strokes needed are divided by dryness/100 (never more than max_drill_factor times as many).",
 	"tinder": {
 		"birch_bark": {"fresh": 75, "retted": 95, "rotten": 30},
 		"pine": {"green": 0, "seasoned": 95, "deadwood": 90, "punky": 40},
@@ -19,7 +22,7 @@
 		"oak": {"green": 0, "seasoned": 75, "deadwood": 70, "punky": 35},
 		"elm": {"green": 0, "seasoned": 70, "deadwood": 65, "punky": 35},
 		"yew": {"green": 0, "seasoned": 75, "deadwood": 70, "punky": 35},
-		"grass": {"fresh": 30, "retted": 90, "rotten": 25}
+		"grass": {"fresh": 30, "retted": 90, "rotten": 25}, "mullein": {"fresh": 90, "retted": 95, "rotten": 30}
 	},
 	"_wood_tinder_about": "Wood scraps (shavings and splinters from splitting) are tinder by their wood. Green scraps won't take a spark at all (0): season them in a woodpile first. Resinous pine catches best.",
 	"max_drill_factor": 4.0,

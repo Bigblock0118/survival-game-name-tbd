@@ -10,7 +10,9 @@ extends RefCounted
 ##
 ## Entity: {"type": "trap", "kind", "pos", "stack" (the trap item),
 ## "kept" (stacks given back with it), "rolled_h", "catch" (species or ""),
-## "caught_h", "lure" and "lure_until_h" while a scent lure works}.
+## "caught_h", "lure" and "lure_until_h" while a scent lure works,
+## "bait" and "bait_until_h" while bait is on it, "sprung" once a trap that
+## springs (the deadfall) has fallen}.
 
 const SALT := 4471
 
@@ -31,6 +33,20 @@ static func in_water(kind: String) -> bool:
 	return bool(kind_cfg(kind).get("water", false))
 
 
+## What the set trap is called ("deadfall" for a set deadfall trigger).
+static func set_name(kind: String) -> String:
+	return str(kind_cfg(kind).get("set_name", ItemDefs.item_name(kind))).to_lower()
+
+
+## Does this kind fall on its catch and need propping up again (deadfall)?
+static func springs(kind: String) -> bool:
+	return bool(kind_cfg(kind).get("springs", false))
+
+
+static func is_sprung(e: Dictionary) -> bool:
+	return bool(e.get("sprung", false))
+
+
 ## Right click a trap item onto the ground (land traps) or onto water.
 static func set_trap(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
 	var inv := a.inventory(pid)
@@ -39,7 +55,7 @@ static func set_trap(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		return a._fail(pid, "")
 	var kind: String = st["item"]
 	var kc := kind_cfg(kind)
-	var nm := ItemDefs.item_name(kind).to_lower()
+	var nm := set_name(kind)
 	var pos: Vector3
 	if in_water(kind):
 		if target.get("kind", "") != "water":
@@ -112,6 +128,10 @@ static func set_trap(a: GameAuthority, pid: int, addr: String, target: Dictionar
 	var how := "  It may catch something within a few game hours; check it with E."
 	if used != "":
 		how = "  Baited with %s.%s" % [ItemDefs.item_name(used).to_lower(), how]
+	if not kept.is_empty():
+		how = "  You prop the %s up on it.%s" % [ItemDefs.item_name(kept[0]["item"]).to_lower(), how]
+	if not (kc.get("baits", {}) as Dictionary).is_empty():
+		how += "  Right-click food onto it to bait it."
 	a.feedback.emit(pid, "You set the %s.%s" % [nm, how])
 	return {"ok": true, "action": "set_trap", "id": id, "position": pos}
 
@@ -151,7 +171,7 @@ static func lives_here(a: GameAuthority, species: String, pos: Vector3) -> bool:
 
 ## Roll each whole game hour since the last roll. Called with curing.
 static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
-	if str(e["catch"]) != "":
+	if str(e["catch"]) != "" or is_sprung(e):
 		e["rolled_h"] = a.clock.hours
 		return false
 	var changed := false
@@ -166,14 +186,13 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 		if in_water(e["kind"]) and Ice.trap_frozen(a, e, float(e["rolled_h"])):
 			continue   # frozen in: no catch this hour (question 126)
 		var k := 0
-		var odds := lured_catch(e, catch)
+		var odds := odds_now(e, catch)
 		for sp in odds:
 			k += 1
 			if not Animals.active(sp, fmod(float(hour), 24.0)) or not lives_here(a, sp, e["pos"]):
 				continue
 			if WorldGenerator.hash3(id, hour, k, SALT) < float(odds[sp]):
-				e["catch"] = sp
-				e["caught_h"] = float(e["rolled_h"])
+				caught(e, sp, float(e["rolled_h"]))
 				changed = true
 				break
 		if changed:
@@ -297,6 +316,123 @@ static func weir_catch(kind: String, catch: Dictionary, arms: int) -> Dictionary
 	return out
 
 
+## The trap takes `species` at game hour `h`: a trap that springs falls on
+## it, and the bait is eaten. Also used by an animal walking in (WalkIns).
+static func caught(e: Dictionary, species: String, h: float) -> void:
+	e["catch"] = species
+	e["caught_h"] = h
+	if springs(str(e["kind"])):
+		e["sprung"] = true
+	e.erase("bait")
+	e.erase("bait_until_h")
+
+
+## The catch chances this hour (at rolled_h): the kind's own, less the
+## species its weight is too light for, then bait, then a scent lure.
+static func odds_now(e: Dictionary, catch: Dictionary) -> Dictionary:
+	return lured_catch(e, baited_catch(e, weighted_catch(e, catch)))
+
+
+# --- the deadfall: its weight and bait (finished 2026-12-19, Block chose the full version) ---
+
+## The weight propped on the trap (the kept stones), in kg.
+static func weight_kg(e: Dictionary) -> float:
+	var kg := 0.0
+	for k in e.get("kept", []):
+		kg += Inventory.stack_weight(k)
+	return kg
+
+
+## Species in heavy_species are only killed under a stone of heavy_kg or
+## more (a fox under a sandstone slab, not a lump of rubble).
+static func weighted_catch(e: Dictionary, catch: Dictionary) -> Dictionary:
+	var kc := kind_cfg(str(e["kind"]))
+	var heavy: Array = kc.get("heavy_species", [])
+	if heavy.is_empty() or weight_kg(e) >= float(kc.get("heavy_kg", 0.0)):
+		return catch
+	var out := catch.duplicate()
+	for sp in heavy:
+		out.erase(sp)
+	return out
+
+
+## The bait group an item belongs to on this kind of trap ("" if none).
+static func bait_group(kind: String, item_id: String) -> String:
+	var bgs: Dictionary = kind_cfg(kind).get("baits", {})
+	for g in bgs:
+		if (bgs[g].get("items", []) as Array).has(item_id):
+			return str(g)
+	return ""
+
+
+static func takes_bait(kind: String, item_id: String) -> bool:
+	return bait_group(kind, item_id) != ""
+
+
+## Is `item` right-clicked at `target` bait for the set trap aimed at?
+## (RightClick: then food goes on the bait stick rather than being eaten.)
+static func wants_bait(a: GameAuthority, item: String, target: Dictionary) -> bool:
+	if target.get("kind", "") != "entity":
+		return false
+	var e := a.entities.get_entity(int(target["id"]))
+	return str(e.get("type", "")) == "trap" and takes_bait(str(e.get("kind", "")), item)
+
+
+## A trap with 'baits': species the bait draws are caught at the full
+## chance, others (and all of them unbaited or with stale bait) at
+## unbaited_mult.
+static func baited_catch(e: Dictionary, catch: Dictionary) -> Dictionary:
+	var kc := kind_cfg(str(e["kind"]))
+	var bgs: Dictionary = kc.get("baits", {})
+	if bgs.is_empty():
+		return catch
+	var draws: Array = []
+	var bait := str(e.get("bait", ""))
+	if bait != "" and float(e["rolled_h"]) <= float(e.get("bait_until_h", -1.0)):
+		draws = bgs.get(bait_group(str(e["kind"]), bait), {}).get("draws", [])
+	var m := float(kc.get("unbaited_mult", 1.0))
+	var out := catch.duplicate()
+	for sp in out:
+		if not draws.has(sp):
+			out[sp] = float(out[sp]) * m
+	return out
+
+
+## Right-click a bait item onto a set trap that takes bait (the deadfall's
+## bait stick): one is used, fresh for bait_hours game hours.
+static func bait(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
+	var inv := a.inventory(pid)
+	var st = Inventory.get_slot(inv, addr)
+	if st == null or not takes_bait(str(e["kind"]), st["item"]):
+		return a._fail(pid, "")
+	var nm := set_name(str(e["kind"]))
+	if not a._in_reach(pid, e["pos"]):
+		return a._fail(pid, "Too far away.")
+	if str(e["catch"]) != "":
+		return a._fail(pid, "Take the catch out of the %s first (E)." % nm)
+	if is_sprung(e):
+		return a._fail(pid, "The %s has fallen: prop it up again first (E)." % nm)
+	var item: String = st["item"]
+	Inventory.remove(inv, addr, 1)
+	a.inventory_changed.emit(pid)
+	var kc := kind_cfg(str(e["kind"]))
+	var fresh := str(e.get("bait", "")) != "" and a.clock.hours <= float(e.get("bait_until_h", -1.0))
+	e["bait"] = item
+	e["bait_until_h"] = a.clock.hours + float(kc.get("bait_hours", 48.0))
+	a.entities.changed(id)
+	var draws: Array = kc.get("baits", {}).get(bait_group(str(e["kind"]), item), {}).get("draws", [])
+	var who := PackedStringArray()
+	for sp in draws:
+		if weighted_catch(e, {sp: 1.0}).has(sp):
+			who.append(Animals.name_of({"species": sp}).to_lower() + "s")
+	var msg := "You %s the %s's bait stick with %s" % ["re-bait" if fresh else "bait", nm, ItemDefs.item_name(item).to_lower()]
+	msg += (": it draws %s for about %d game days." % [" and ".join(who), int(round(float(kc.get("bait_hours", 48.0)) / 24.0))]) if not who.is_empty() else "."
+	if (kc.get("heavy_species", []) as Array).size() > 0 and weight_kg(e) < float(kc.get("heavy_kg", 0.0)):
+		msg += "  Its stone is too light to kill a fox: a heavier one (a %s) would." % ItemDefs.item_name("sandstone_slab").to_lower()
+	a.feedback.emit(pid, msg)
+	return {"ok": true, "action": "bait_trap", "id": id}
+
+
 # --- scent lures (M4.1 leftovers, decided by Block 2026-12-17) -------------------
 
 static func lure_cfg(item_id: String) -> Dictionary:
@@ -331,7 +467,7 @@ static func lure(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	if st == null or not is_lure(st["item"]):
 		return a._fail(pid, "")
 	var lc := lure_cfg(st["item"])
-	var nm := ItemDefs.item_name(e["kind"]).to_lower()
+	var nm := set_name(str(e["kind"]))
 	if not (lc.get("traps", []) as Array).has(e["kind"]):
 		return a._fail(pid, "%s works on a snare or deadfall on land, not on the %s." % [ItemDefs.item_name(st["item"]), nm])
 	if not a._in_reach(pid, e["pos"]):
@@ -367,7 +503,7 @@ static func break_chance(e: Dictionary) -> float:
 
 ## E on a trap: take the catch (left as a carcass by it), or take it up.
 static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
-	var nm := ItemDefs.item_name(e["kind"]).to_lower()
+	var nm := set_name(str(e["kind"]))
 	if str(e["catch"]) != "" and bool(kind_cfg(e["kind"]).get("live", false)):
 		# A live trap (box trap): the animal comes out alive (Husbandry).
 		var lsp: String = e["catch"]
@@ -404,6 +540,9 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 			msg += "  The cord snapped: the snare is spent."
 			_give_back(a, pid, e, false)
 			a.entities.remove(id)
+		elif is_sprung(e):
+			msg += "  The stone is down: press E to prop it up again, then bait it."
+			a.entities.changed(id)
 		elif bool(kind_cfg(e["kind"]).get("single_use_bait", false)):
 			msg += "  The bait is gone: take it up and set it again with fresh bait."
 			a.entities.changed(id)
@@ -413,6 +552,16 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		a.feedback.emit(pid, msg)
 		Ownership.tell_owner(a, e, pid, "emptied your %s: %s." % [nm, Animals.name_of({"species": sp}).to_lower() if n == 1 else "%d %s" % [n, Animals.name_of({"species": sp}).to_lower()]])
 		return res
+	if is_sprung(e):
+		# A fallen deadfall: lift the stone and set the trigger under it again.
+		if not a._in_reach(pid, e["pos"]):
+			return a._fail(pid, "Too far away.")
+		e["sprung"] = false
+		e["rolled_h"] = a.clock.hours
+		a.entities.changed(id)
+		a.feedback.emit(pid, "You lift the stone and prop it on the trigger again.%s  E again takes it up." % (
+			"  Right-click food onto it to bait it." if not (kind_cfg(e["kind"]).get("baits", {}) as Dictionary).is_empty() else ""))
+		return {"ok": true, "action": "reset_trap", "id": id}
 	var worn := Ice.trap_wear(e)
 	if not _give_back(a, pid, e, true):
 		return a._fail(pid, a._room_for(pid, e["kind"]))
@@ -434,7 +583,12 @@ static func _give_back(a: GameAuthority, pid: int, e: Dictionary, with_trap: boo
 
 
 static func describe(e: Dictionary) -> String:
-	var t := "%s, set" % ItemDefs.item_name(e["kind"])
+	var t := "%s, %s" % [set_name(str(e["kind"])).capitalize(), "fallen" if is_sprung(e) else "set"]
+	var kept: Array = e.get("kept", [])
+	if not kept.is_empty():
+		t += " under a %s" % ItemDefs.item_name(str((kept[0] as Dictionary)["item"])).to_lower()
+	if str(e.get("bait", "")) != "":
+		t += ", baited with %s" % ItemDefs.item_name(str(e["bait"])).to_lower()
 	if float(e.get("iced_h", 0.0)) > 0.0:
 		t += ", worn by ice"
 	if str(e["catch"]) != "":

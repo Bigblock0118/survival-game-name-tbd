@@ -20,7 +20,7 @@ func run(m: Node) -> void:
 	running = true
 	main = m
 	var lines: Array[String] = []
-	lines.append("Survival Crafting - Milestone 1 benchmark")
+	lines.append("Stone and Embers - Milestone 1 benchmark")
 	lines.append("Date: %s" % Time.get_datetime_string_from_system())
 	lines.append("OS: %s   CPU: %s (%d threads)" % [OS.get_name(), OS.get_processor_name(), OS.get_processor_count()])
 	lines.append("GPU: %s (%s)" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_vendor()])

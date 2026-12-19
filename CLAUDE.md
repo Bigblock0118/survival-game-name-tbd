@@ -1,6 +1,6 @@
-# Survival crafting game: rules for Claude Code sessions
+# Stone and Embers: rules for Claude Code sessions
 
-A hardcore, realism-focused survival crafting game: Stone Age → copper/bronze/iron → industrial.
+Stone and Embers (named by Block, 2026-12-19) is a hardcore, realism-focused survival crafting game: Stone Age → copper/bronze/iron → industrial.
 Read `REPORT.md` first: it describes the current milestone, what changed and what is still open.
 Then read `ROADMAP.md`: it has the full plan, with every milestone, feature and open decision discussed so far.
 
@@ -109,6 +109,8 @@ The things to leave alone:
 - **Don't name a static function after a built-in `Script` or `Object` method.** For example, `ToolDefs.is_tool()` resolves to `Script.is_tool()` and fails with "Expected 0 arguments".
   That's why it is `is_tool_item()`.
   The same goes for `Object` virtuals such as `_get`, `_set` and `_init`: a static `_get(a, b, c)` fails to parse ("signature doesn't match the parent").
+- **`get_meta(key, null)` still errors when the key is missing:** a `null` default counts as no default.
+  Use `get_meta(key) if has_meta(key) else null`, or a non-null default such as `{}` (a missing `wild_fires` key flooded Block's debugger, 2026-12-19).
 - **Static vars on `class_name` scripts can be re-initialised** when another script first touches them.
   Shared tables live in `Engine` metadata behind accessor functions (see `GameData`).
 - **Worker threads** (WorkerThreadPool mesher and generator): call only static functions and touch only locals and packed arrays.
@@ -192,7 +194,7 @@ Systems, one file each:
 - [Mining, fire-setting, cave-ins and crushing](docs/design/mining.md): antler pick, stone maul, cracked rock, roofs and beam frames, crushing, washing crushed ore.
 - [Moving water, water look and fords](docs/design/water-in-the-world.md): currents, swimming, water flow, the water shader, chert on the banks.
 - [Nearby lookups: distance, reach and fire heat](docs/design/near-checks.md): `EntityManager.near` and `within_xz`, the shared fire-near helpers, reach, players near a spot.
-- [Options and ambient sound](docs/design/options-and-sound.md): options menu, settings file, sound buses, ambience.
+- [Options and ambient sound](docs/design/options-and-sound.md): options menu, settings file, sound buses, ambience, cave sounds, animal sounds.
 - [Pigments and painting](docs/design/paint.md): charcoal and ochre paint, painted marks, water paint, tint, scraping.
 - [Planks, stakes, pen hurdles and weirs](docs/design/planks-stakes-weirs.md): planks, wedges and mallet, stakes, pen hurdles, fish weirs and their upkeep.
 - [Plant growth, spread and trails](docs/design/plants-and-trails.md): growth stages, spread, grass creeping back, trails and packed earth.
@@ -208,6 +210,7 @@ Systems, one file each:
 - [Shelters, rooms, cellars and smokehouses](docs/design/shelters-cellars-smokehouses.md): room evaluation, shelter classes, insulation, cellars, smokehouses, indoor smoke.
 - [Spinning and weaving cloth](docs/design/spinning-and-weaving.md): drop spindle, thread, the warp-weighted loom, cloth clothing and bags.
 - [Spoilage, health and food storage](docs/design/spoilage-and-health.md): food spoiling, health, bowls, storage pits and boxes.
+- [Start screen, main menu and worlds](docs/design/start-menu.md): the start screen, world save folders (`SaveSlots`), Continue/New/Load, the Esc menu's Main menu and Quit game.
 - [Storage, racks and raiders](docs/design/storage.md): slot-grid containers, placed storage, racks, raiders.
 - [Survival meters](docs/design/survival.md): meters, warmth sources, wetness, death and respawn, energy burn.
 - [Tall grass](docs/design/tall-grass.md): swaths and clumps, pulling and cutting, regrowth.
@@ -240,6 +243,8 @@ Two people work on this repository, each possibly with their own Claude session.
     A new top-level check is a new row in `_steps()`; a step must not rely on state left by an earlier step that may be in another shard.
     When the shards drift out of balance, move the `SHARD_STARTS` names by the printed step times; to change the shard count, change `SHARD_STARTS` and the workflow matrix together.
     Every script error during a run (a test file that doesn't parse, a call on null) is caught by the smoke test's `ScriptErrors` logger and fails the step it happened in, since a script error only stops the function it is in and would otherwise skip checks silently.
+    The logger also catches an engine error raised by a call from game code under `scripts/` (a missing `get_meta` key, a bad argument to a built-in, a game `push_error`), which the game survives but shows in the debugger; a check that triggers one on purpose takes it with `script_errors.take()` and checks it.
+    The boot test uses the same logger and fails on any of these while playing.
 - **Run it locally before committing** (and the boot test for UI or input changes):
   ```
   godot --headless --path . --import                    # after adding a class_name

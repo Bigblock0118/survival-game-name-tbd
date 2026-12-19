@@ -54,6 +54,7 @@
 		"band_shift_h": 6.0,
 		"hill_wet": 0.12,
 		"lat_wet": [[-25.0, -0.08], [-10.0, -0.03], [0.0, 0.0], [12.0, 0.03], [25.0, -0.04]],
+		"dry_start": {"_about": "A dry first day (asked for by Block, 2026-12-19, easing the early game): no rain or snow falls anywhere before dry_until_h game hours since day 1 00:00 (30 = 06:00 on day 2, so day 1 and the first night stay dry); over the next fade_h hours the weather comes back in. While it is held off, cloud is capped at cloud_cap (a few clouds, never overcast). A fixed climate and the F6 weather presets ignore it.", "dry_until_h": 30.0, "fade_h": 6.0, "cloud_cap": 0.5},
 		"names": {"fair_cloud": 0.25, "cloudy_cloud": 0.55, "overcast_cloud": 0.85, "light": 0.35, "heavy": 0.75, "windy": 0.65}
 	},
 

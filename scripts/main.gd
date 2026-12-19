@@ -2,7 +2,9 @@ extends Node3D
 ## Milestone 0 entry point: builds the world, systems, player and HUD, and
 ## handles global keys (pause, saves, quality presets, benchmark, debug time).
 
-const WORLD_SEED := 20261215
+const WORLD_SEED := SaveSlots.DEFAULT_SEED
+## The start screen and main menu (StartMenu; Block, 2026-12-19).
+const START_SCENE := "res://scenes/start_menu.tscn"
 
 var clock: GameClock
 var world: VoxelWorld
@@ -24,6 +26,7 @@ var inv_panel: InventoryPanel
 var debug_menu: DebugMenu
 var craft_panel: CraftPanel
 var craft_picker: CraftPicker   # what to make, by the crosshair (knapping and carving in the world)
+var woodpile_panel: WoodpilePanel   # E on a woodpile of mixed wood: pick what to take
 var map_panel: MapPanel
 var guide_panel: GuidePanel
 var _guide_return_wp := -1   # workpiece to reopen when the guide closes
@@ -42,11 +45,17 @@ var _menu_open := false
 var ambience: Ambience
 ## The sun's declination at midsummer, in degrees (the seasons' sun path).
 const MAX_DECLINATION := 23.44
+## The world folder being played (SaveSlots; "" when main runs without the
+## start screen, which keeps the old quicksave and autosave paths), and the
+## seconds played since its last save (its world.cfg's play time).
+var world_id := ""
+var _played_s := 0.0
 var weather_view: WeatherView   # rain and snow around the camera (seasons and weather)
 var snow_view: SnowView         # lying snow and ice in the block and water shaders (question 200)
 
 
 func _ready() -> void:
+	UserDataMove.run()   # main.tscn run on its own skips the start screen
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	GameSettings.apply_audio()
 	GameSettings.apply_window(get_window())
@@ -57,7 +66,8 @@ func _ready() -> void:
 	hud.resume_pressed.connect(func(): _set_paused(false))
 	hud.save_pressed.connect(_quicksave)
 	hud.load_pressed.connect(_quickload)
-	hud.quit_pressed.connect(func(): get_tree().quit())
+	hud.quit_pressed.connect(func(): _leave_game(true))
+	hud.menu_pressed.connect(func(): _leave_game(false))
 	hud.coop_pressed.connect(_open_coop)
 	hud.world_pause_pressed.connect(func(): net.set_world_paused(not net.world_paused))
 	hud.show_loading("Generating world...")
@@ -91,7 +101,8 @@ func _start_world() -> void:
 	world.set_span(span, span, span, span)
 	# Only the regions around the start are made now; the rest are made as
 	# players come near (world generation phase 2, regions on demand).
-	world.generate(WORLD_SEED, true, [SPAWN_HINT])
+	world_id = str(SaveSlots.launch().get("world", ""))
+	world.generate(int(SaveSlots.launch().get("seed", WORLD_SEED)), true, [SPAWN_HINT])
 	entities = _pausable(EntityManager.new())
 	views = _pausable(EntityViews.new(entities))
 	views.clock = clock
@@ -163,6 +174,10 @@ func _start_world() -> void:
 	craft_panel.setup(authority)
 	craft_panel.finished.connect(_close_panels)
 	craft_panel.worked.connect(func(motion, secs): player.feedback.play_motion(motion, secs))
+	woodpile_panel = WoodpilePanel.new()
+	hud.add_child(woodpile_panel)
+	woodpile_panel.setup(authority)
+	woodpile_panel.finished.connect(_close_panels)
 	map_panel = MapPanel.new()
 	hud.add_child(map_panel)
 	map_panel.setup(authority)
@@ -188,14 +203,60 @@ func _start_world() -> void:
 	player.workpiece_opened.connect(_open_workpiece)
 	player.inspected.connect(_on_inspected)
 	player.storage_opened.connect(_open_storage)
+	player.woodpile_opened.connect(_open_woodpile)
 	_start_net(launch)
+	var loaded := _open_launched_world(launch)
 	apply_graphics()
-	hud.tip("Early spring, day 1. You have nothing. F1 shows the controls, Tab opens the inventory, G the field guide.", 10.0)
-	if GameSettings.get_value("gameplay", "start_tips"):
-		_start_tips()
+	if not loaded:
+		hud.tip("Early spring, day 1. You have nothing. F1 shows the controls, Tab opens the inventory, G the field guide.", 10.0)
+		if GameSettings.get_value("gameplay", "start_tips"):
+			_start_tips()
 	for e in GameData.errors():
 		hud.message("DATA ERROR: " + e, 30.0)
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+## The world the start screen chose (SaveSlots.launch): load its save, or save
+## a new world at once so Continue finds it. Not when joining a host. A save
+## that fails to load goes back to the start screen with the reason, so the
+## world's folder is never written over by a fresh world. True if loaded.
+func _open_launched_world(launch: Dictionary) -> bool:
+	if world_id == "" or launch["mode"] == "join":
+		return false
+	var path := str(SaveSlots.launch().get("load", ""))
+	if path == "":
+		_save(SaveSlots.save_path(world_id), "New world saved")
+		return false
+	var err := _load_save(path)
+	if err != "":
+		world_id = ""
+		_back_to_menu(err)
+		return false
+	renderer.build_all_now()
+	views.build_near_now()
+	return true
+
+
+## Esc → Main menu or Quit game: save first (alone or as the host of a world
+## from the start screen), stop co-op, then go to the start screen or quit.
+## A save that fails keeps the game open, with the reason on screen.
+func _leave_game(quit: bool) -> void:
+	var client := net.is_client()
+	if net.online():
+		net.stop()
+	if world_id != "" and not client and not _save(SaveSlots.save_path(world_id), "Saved"):
+		return
+	if quit:
+		get_tree().quit()
+	else:
+		_back_to_menu("")
+
+
+## Back to the start screen, with `notice` shown there ("" for none).
+func _back_to_menu(notice: String) -> void:
+	NetSession.set_launch(NetSession.launch().merged({"mode": "", "notice": notice}, true))
+	get_tree().paused = false
+	get_tree().change_scene_to_file.call_deferred(START_SCENE)
 
 
 ## The emote wheel opens only in play: no menu or panel open, the mouse
@@ -203,7 +264,7 @@ func _start_world() -> void:
 func _can_emote() -> bool:
 	if _menu_open or not player.input_enabled or Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED:
 		return false
-	for panel in [inv_panel, debug_menu, craft_panel, map_panel, guide_panel, coop_panel, craft_picker]:
+	for panel in [inv_panel, debug_menu, craft_panel, woodpile_panel, map_panel, guide_panel, coop_panel, craft_picker]:
 		if panel != null and panel.visible:
 			return false
 	return not bool(authority.vitals(local_pid).get("asleep", false))
@@ -213,7 +274,7 @@ func _can_emote() -> bool:
 func _start_tips() -> void:
 	hud.tip("Look for fallen sticks under the trees, stones along the stream and chert stones on the limestone hill to the east. G → \"Your first day\" walks you through the first tools.", 14.0)
 	hud.tip("Right-click a stick or chert stone onto a rock, stump or the ground, then press E on it to choose what to make. F6 opens the debug menu (test kit, items, time).", 16.0)
-	hud.tip("Nights are near freezing. Watch your body heat, water, food and rest (top left). Drink at the stream with E; Z sleeps.", 18.0)
+	hud.tip("Nights are near freezing: have a fire going by dusk and sleep beside it (Z). The first day stays dry. Watch your body heat, water, food and rest (top left); drink at the stream with E.", 18.0)
 
 
 # --- co-op (M6 playtest; NetSession does the networking) ---------------------
@@ -242,10 +303,7 @@ func _start_net(launch: Dictionary) -> void:
 	authority.player_respawned.connect(net.host_respawned)
 	authority.player_died.connect(net.host_died)
 	net.joined.connect(_on_net_joined)
-	net.left.connect(func(reason):
-		NetSession.set_launch(NetSession.launch().merged({"mode": "", "notice": reason}, true))
-		get_tree().paused = false
-		get_tree().reload_current_scene())
+	net.left.connect(_back_to_menu)
 	net.result_arrived.connect(_on_net_result)
 	net.acted.connect(_on_net_acted)
 	net.world_pause_changed.connect(_on_world_pause)
@@ -267,7 +325,7 @@ func _on_net_joined(pid: int) -> void:
 	local_pid = pid
 	player.player_id = pid
 	remote_players.local_pid = pid
-	for panel in [inv_panel, debug_menu, craft_panel, map_panel, craft_picker]:
+	for panel in [inv_panel, debug_menu, craft_panel, woodpile_panel, map_panel, craft_picker]:
 		panel.set("pid", pid)
 	debug_menu.spawn.pid = pid
 	player.position = authority.players[pid]["pos"]
@@ -290,6 +348,8 @@ func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 				_open_workpiece(int(res["id"]))
 			elif res.get("action", "") == "open_storage":
 				_open_storage(int(res["id"]))
+			elif res.get("action", "") == "open_woodpile":
+				_open_woodpile(int(res["id"]))
 
 
 ## Another player swung, scooped, struck, placed, threw, ate or drank: play
@@ -328,9 +388,8 @@ func _open_coop() -> void:
 
 func _leave_coop() -> void:
 	if net.is_client():
-		NetSession.set_launch(NetSession.launch().merged({"mode": "", "notice": "You left the co-op game."}, true))
-		get_tree().paused = false
-		get_tree().reload_current_scene()
+		net.stop()
+		_back_to_menu("You left the co-op game.")
 		return
 	net.stop()
 	hud.message("Stopped hosting. The others' characters stay in the save for when they rejoin.", 8.0)
@@ -457,7 +516,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				hud.options.close()
 			elif guide_panel.visible:
 				_close_guide()
-			elif inv_panel.visible or debug_menu.visible or craft_panel.visible or map_panel.visible or coop_panel.visible:
+			elif inv_panel.visible or debug_menu.visible or craft_panel.visible or woodpile_panel.visible or map_panel.visible or coop_panel.visible:
 				_close_panels()
 			else:
 				_set_paused(not _menu_open)
@@ -581,7 +640,7 @@ func _guide_from_inventory(page: String) -> void:
 func _close_panels() -> void:
 	_guide_return_wp = -1
 	_guide_return_inv = false
-	for panel in [inv_panel, debug_menu, craft_panel, guide_panel, map_panel, coop_panel, craft_picker]:
+	for panel in [inv_panel, debug_menu, craft_panel, woodpile_panel, guide_panel, map_panel, coop_panel, craft_picker]:
 		if panel.visible:
 			panel.call("close")
 	player.input_enabled = true
@@ -627,6 +686,17 @@ func _aimed_workpiece() -> int:
 	return int(t["id"]) if entities.get_entity(int(t["id"])).get("type", "") == "workpiece" else -1
 
 
+## E on a woodpile of more than one kind of wood: the list to pick from.
+func _open_woodpile(id: int) -> void:
+	if _menu_open:
+		return
+	_close_panels()
+	woodpile_panel.open_on(id)
+	if woodpile_panel.visible:
+		player.input_enabled = false
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
 ## E on placed storage: the inventory opens with its slot grid on top.
 func _open_storage(_id: int) -> void:
 	if _menu_open:
@@ -650,21 +720,27 @@ func _player_view() -> Dictionary:
 		"flying": player.flying}
 
 
-func _save(path: String, label: String) -> void:
+func _save(path: String, label: String) -> bool:
 	if net.is_client():
 		hud.message("Only the host saves the game.")
-		return
+		return false
 	var r := SaveSystem.save_game(path, world, entities, authority, clock, _player_view())
 	if r["ok"]:
 		hud.message("%s: %d edited chunks, %.1f KB, %.0f ms" % [label, r["chunks"], r["bytes"] / 1024.0, r["ms"]])
+		SaveSlots.note_saved(world_id, clock.hours, _played_s)
+		_played_s = 0.0
 	else:
 		hud.message(r["error"])
+	return bool(r["ok"])
 
 
+## F5 / Esc → Save: the world's save (SaveSlots), or the quicksave without
+## the start screen.
 func _quicksave() -> void:
-	_save(SaveSystem.QUICKSAVE, "Saved")
+	_save(SaveSlots.save_path(world_id), "Saved")
 
 
+## F9 / Esc → Load last save: the newer of the world's save and autosave.
 func _quickload() -> void:
 	if net.is_client():
 		hud.message("Only the host loads a save.")
@@ -672,10 +748,21 @@ func _quickload() -> void:
 	if net.client_count() > 0:
 		hud.message("Can't load while others are connected: stop hosting first (Esc → Co-op).")
 		return
-	var r := SaveSystem.load_game(SaveSystem.QUICKSAVE, world, entities, authority, clock)
-	if not r["ok"]:
-		hud.message(r["error"])
+	var path := SaveSlots.newest_save(world_id)
+	var err := _load_save(path) if path != "" else "No save yet: Esc → Save (F5) makes one."
+	if err != "":
+		hud.message(err)
 		return
+	if _menu_open:
+		_set_paused(false)
+
+
+## Load the save at `path` into the running world and put the player where it
+## was saved. Returns "" or why it couldn't load.
+func _load_save(path: String) -> String:
+	var r := SaveSystem.load_game(path, world, entities, authority, clock)
+	if not r["ok"]:
+		return str(r["error"])
 	var pv: Dictionary = r["player_view"]
 	_ready_regions(pv["pos"])
 	player.position = pv["pos"]
@@ -684,11 +771,15 @@ func _quickload() -> void:
 	player.flying = pv["flying"]
 	player.velocity = Vector3.ZERO
 	player._apply_look()
-	hud.message("Loaded quicksave (%.0f ms)." % r["ms"])
+	var sp = authority.players.get(local_pid, {}).get("spawn")
+	if sp is Vector3:
+		_spawn_point = sp
+		if net != null:
+			net.spawn_point = sp
+	hud.message("Loaded %s (%.0f ms)." % ["the autosave" if path.get_file() == SaveSlots.AUTO_FILE or path == SaveSystem.AUTOSAVE else "the save", r["ms"]])
 	if not (r["unknown_blocks"] as PackedStringArray).is_empty():
 		hud.message("Unknown blocks in the save became placeholders: %s" % ", ".join(r["unknown_blocks"]))
-	if _menu_open:
-		_set_paused(false)
+	return ""
 
 
 var _structure_t := 0.0   # seconds until the HUD's structure class is checked again
@@ -718,11 +809,12 @@ func _process(delta: float) -> void:
 		return
 	if not get_tree().paused:
 		authority.tick(delta)
+		_played_s += delta
 		_autosave_timer += delta
 		var every := GameSettings.autosave_s()
 		if every > 0.0 and _autosave_timer >= every and not net.is_client():
 			_autosave_timer = 0.0
-			_save(SaveSystem.AUTOSAVE, "Autosaved")
+			_save(SaveSlots.autosave_path(world_id), "Autosaved")
 	_update_lighting(delta)
 	LightViews.pick_shadows(get_tree(), player.camera.global_position, views.light_shadows)
 	weather_view.update(clock.hours, player.camera.global_position, delta, player.camera.far)
@@ -779,7 +871,8 @@ func _update_hud() -> void:
 	var hint := hints.hint(hf)
 	_hint_id = str(hint.get("id", ""))
 	hud.set_hint(str(hint.get("text", "")))
-	hud.set_progress(maxf(Maps.work_progress(authority, local_pid), authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))
+	hud.set_progress(maxf(maxf(Maps.work_progress(authority, local_pid), player.take_up_progress()),
+		authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))
 	hud.set_minimap(Maps.minimap_view(authority, local_pid))
 	if hud.perf_visible():
 		hud.set_perf(_perf_text())
@@ -995,7 +1088,7 @@ func _target_info() -> Array:
 						acts.append(["E", "Open it and take the charcoal", true])
 				else:
 					info = "  ·  ".join(wl.slice(1))
-					acts.append(["E", "Take the driest piece", true])
+					acts.append(["E", "Take the driest piece" if (e["stacks"] as Array).size() <= 1 else "Choose which wood to take", true])
 			"storage":
 				var sl := Storage.describe(e)
 				title = sl[0].get_slice(":", 0)
@@ -1091,6 +1184,8 @@ func _target_info() -> Array:
 					acts.append(["E", "Pick it up", true])
 				else:
 					acts.append(["E", "Inspect", true])
+		if TakeUp.holds(e):
+			acts.append(["Hold E", TakeUp.label(e), true])   # pick it up whole (Block, 2026-12-19)
 		var rmb := _rmb_action(t)
 		if not rmb.is_empty():
 			acts.append(rmb)

@@ -33,17 +33,35 @@ var script_errors := ScriptErrors.new()   # every SCRIPT ERROR fails the run (se
 ## calls on null, missing functions). A script error stops only the function
 ## it happens in, so a step can lose its checks without any check failing;
 ## each step's errors are turned into a failed check instead.
+## An engine error raised by a call from game code (get_meta on a missing key,
+## a bad argument to a built-in) counts too: the call goes on with an empty
+## value, which hides the bug in a test but shows in the real game's debugger
+## (wild_fires' get_meta, 2026-12-19). Those are told apart by a GDScript
+## frame in their backtrace that is not this test runner's own code.
 class ScriptErrors extends Logger:
 	var _mutex := Mutex.new()
 	var _errors: Array[String] = []
 
 	func _log_error(function: String, file: String, line: int, code: String, rationale: String,
-			_editor_notify: bool, error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+			_editor_notify: bool, error_type: int, script_backtraces: Array[ScriptBacktrace]) -> void:
+		var where := ""
 		if error_type != ERROR_TYPE_SCRIPT:
-			return
+			where = _game_frame(script_backtraces)
+			if where == "":
+				return
 		_mutex.lock()
-		_errors.append("%s:%d %s: %s" % [file, line, function, rationale if rationale != "" else code])
+		_errors.append("%s:%d %s: %s%s" % [file, line, function, rationale if rationale != "" else code, where])
 		_mutex.unlock()
+
+	## " (from FILE:LINE)" for the innermost game-script frame, or "".
+	static func _game_frame(bts: Array[ScriptBacktrace]) -> String:
+		for bt in bts:
+			if bt.get_language_name() != "GDScript" or bt.get_frame_count() == 0:
+				continue
+			var f := bt.get_frame_file(0)
+			if f.begins_with("res://scripts/"):
+				return " (from %s:%d)" % [f, bt.get_frame_line(0)]
+		return ""
 
 	## The errors since the last call.
 	func take() -> Array[String]:
@@ -223,12 +241,14 @@ func _steps() -> Array:
 		["test_m41_animals", func() -> void: _test_m41_animals(_find_flat_site(300, 300))],
 		["test_m41_coppice", func() -> void: _test_m41_coppice()],
 		["test_m41_traps", func() -> void: _test_m41_traps(_find_flat_site(320, 260))],
+		["smoke_deadfall", func() -> void: load("res://tests/smoke_deadfall.gd").run(self, _find_flat_site(320, 260))],
 		["test_m41_weaving", func() -> void: _test_m41_weaving(_find_flat_site(326, 250))],
 		["test_storage", func() -> void: _test_storage(_find_flat_site(300, 260))],
 		["test_planks_and_frames", func() -> void: _test_planks_and_frames(_find_flat_site(310, 280))],
 		["test_offhand_and_maps", func() -> void: _test_offhand_and_maps(_find_flat_site(340, 300))],
 		["test_wild_foods", func() -> void: _test_wild_foods()],
 		["smoke_hints", func() -> void: load("res://tests/smoke_hints.gd").run(self)],
+		["smoke_first_day", func() -> void: load("res://tests/smoke_first_day.gd").run(self, _find_flat_site(270, 110))],
 		["smoke_discovery", func() -> void: load("res://tests/smoke_discovery.gd").run(self)],
 		["smoke_camps", func() -> void: load("res://tests/smoke_camps.gd").run(self)],
 		["smoke_journal", func() -> void: load("res://tests/smoke_journal.gd").run(self)],
@@ -258,6 +278,7 @@ func _steps() -> Array:
 		["smoke_geology", func() -> void: load("res://tests/smoke_geology.gd").run(self)],
 		["smoke_caves", func() -> void: load("res://tests/smoke_caves.gd").run(self)],
 		["smoke_cave_sound", func() -> void: load("res://tests/smoke_cave_sound.gd").run(self)],
+		["smoke_animal_sounds", func() -> void: load("res://tests/smoke_animal_sounds.gd").run(self)],
 		["smoke_regions", func() -> void: load("res://tests/smoke_regions.gd").run(self)],
 		["smoke_map_span", func() -> void: load("res://tests/smoke_map_span.gd").run(self)],
 		["smoke_basins", func() -> void: load("res://tests/smoke_basins.gd").run(self)],
@@ -292,6 +313,7 @@ func _steps() -> Array:
 		["smoke_item_uses", func() -> void: load("res://tests/smoke_item_uses.gd").run(self)],
 		["smoke_storage_place", func() -> void: load("res://tests/smoke_storage_place.gd").run(self, _find_flat_site(440, 160))],
 		["smoke_racks", func() -> void: load("res://tests/smoke_racks.gd").run(self, _find_flat_site(460, 120))],
+		["smoke_take_up", func() -> void: load("res://tests/smoke_take_up.gd").run(self, _find_flat_site(470, 140))],
 		["smoke_m5_haulers", func() -> void: load("res://tests/smoke_m5_haulers.gd").run(self, _find_flat_site(300, 420))],
 		["smoke_m5_ground_stone", func() -> void: load("res://tests/smoke_m5_ground_stone.gd").run(self, _find_flat_site(380, 250))],
 		["smoke_m5_mullein", func() -> void: load("res://tests/smoke_m5_mullein.gd").run(self)],
@@ -356,6 +378,8 @@ func _steps() -> Array:
 		["smoke_coop_workpieces", func() -> void: load("res://tests/smoke_coop_workpieces.gd").run(self, _find_flat_site(390, 140))],
 		["smoke_emotes", func() -> void: load("res://tests/smoke_emotes.gd").run(self)],
 		["smoke_options_sound", func() -> void: load("res://tests/smoke_options_sound.gd").run(self)],
+		["smoke_start_menu", func() -> void: load("res://tests/smoke_start_menu.gd").run(self)],
+		["smoke_user_data_move", func() -> void: load("res://tests/smoke_user_data_move.gd").run(self)],
 		["smoke_world_lighting", func() -> void: load("res://tests/smoke_world_lighting.gd").run(self)],
 		["smoke_motions", func() -> void: load("res://tests/smoke_motions.gd").run(self)],
 		["smoke_motion_pack", func() -> void: load("res://tests/smoke_motion_pack.gd").run(self)],
@@ -2034,6 +2058,8 @@ func _test_block_storage(site: Vector3i) -> void:
 	for k in 255 - BlockRegistry.IDENTITY_MAX:
 		full.set_state(k, p0 + k)
 	check(full.palette.size() == 255 and full.index_of(p0 + 200) == -1, "a full chunk palette (255 states) refuses a new state")
+	var said := script_errors.take()   # the refusal is reported as an error on purpose
+	check(said.size() == 1 and said[0].contains("palette full"), "the full palette says so as an error (%s)" % [said])
 	full.set_state(0, VoxelDefs.AIR)
 	check(full.index_of(p0 + 200) >= 0 and full.state_at(1) == p0 + 1, "unused palette entries are dropped to make room")
 	# Clean up while the test states still exist, then put the real registry back.
@@ -4255,8 +4281,14 @@ func _test_m4_firewood(site: Vector3i) -> void:
 	check(Woodpiles.describe(pile).size() == 1 + (pile["stacks"] as Array).size() and str(Woodpiles.describe(pile)[0]).contains("Woodpile"), "the pile describes its wood")
 	_clear_inv()
 	r = authority.request_interact(1, _fire_at(pid_))
+	check(r.get("action", "") == "open_woodpile", "E on a pile of two kinds of wood opens the woodpile list (Block, 2026-12-19)")
+	var fi := -1
+	for i in (pile["stacks"] as Array).size():
+		if pile["stacks"][i]["item"] == "firewood":
+			fi = i
+	r = authority.request_woodpile_take(1, pid_, fi, "firewood", 1)
 	var took = Inventory.get_slot(authority.inventory(1), _addr_of("firewood"))
-	check(r.get("action", "") == "take" and took != null and took["state"]["parts"][0]["condition"] == "seasoned", "E takes back the driest piece first (seasoned firewood)")
+	check(r.get("action", "") == "take" and took != null and took["state"]["parts"][0]["condition"] == "seasoned", "the list takes the chosen wood (seasoned firewood)")
 	Gathering.cure_all(authority, 48.0)
 	check(pile["stacks"][0]["state"]["parts"][0]["condition"] == "seasoned" if pile["stacks"].size() == 1 else true, "raw timber seasons in 48 hours in the pile")
 	# Full pile.
@@ -5416,7 +5448,7 @@ func _test_m3_survival() -> void:
 	# Drain rates.
 	var day := _sim(32.0, 24.0, 0.0, 0.0, 15.0)
 	check(float(day[0]["water"]) < 60.0 and float(day[0]["water"]) > 30.0, "a day without drinking: thirsty (%d%%)" % roundi(float(day[0]["water"])))
-	check(float(day[0]["kcal"]) < 1500.0 and float(day[0]["kcal"]) > 800.0, "a day without eating leaves you hungry, not starving (%d kcal left; burn lowered after the M6 playtest)" % roundi(float(day[0]["kcal"])))
+	check(float(day[0]["kcal"]) < 2600.0 and float(day[0]["kcal"]) > 1500.0, "a day without eating, from the full start, leaves you short of Hungry, nowhere near starving (%d kcal left; burn lowered after the M6 playtest and again by Block, 2026-12-19, full start)" % roundi(float(day[0]["kcal"])))
 	check(float(day[0]["awake"]) > 24.0 and Survival.rest_name(day[0]) == "Very tired", "a day awake: very tired")
 
 	# The authority steps in fixed game minutes: chunked == one jump.
@@ -5450,7 +5482,7 @@ func _test_m3_survival() -> void:
 	kcal0 = authority.vitals(1)["kcal"]
 	clock.hours += 0.5
 	authority.survive_now()
-	check(worked > kcal0 - float(authority.vitals(1)["kcal"]) + 20.0, "working burns more food than resting")
+	check(worked > kcal0 - float(authority.vitals(1)["kcal"]) + 10.0, "working burns more food than resting (%.0f vs %.0f kcal in half an hour)" % [worked, kcal0 - float(authority.vitals(1)["kcal"])])
 
 	# Effects: speed, sprint, crafting.
 	authority.debug_refill(1)
@@ -5480,7 +5512,7 @@ func _test_m3_survival() -> void:
 	authority.debug_give_stack(1, Quality.make_stack("cattail_root", 10))
 	_select("cattail_root")
 	var r := authority.request_eat(1, "")
-	check(r.get("ok", false) and _approx(float(authority.vitals(1)["kcal"]), 560.0) and _have("cattail_root") == 9, "eating a cattail root: +60 kcal, one fewer")
+	check(r.get("ok", false) and _approx(float(authority.vitals(1)["kcal"]), 600.0) and _have("cattail_root") == 9, "eating a cattail root: +100 kcal, one fewer")
 	r = authority.request_place(1, "", {})
 	check(r.get("ok", false) and _have("cattail_root") == 8, "right-click with food selected eats it")
 	var ate := 2
@@ -5573,7 +5605,7 @@ func _test_m3_survival() -> void:
 	clock.hours = floorf(clock.hours / 24.0) * 24.0 + 24.0 + 2.0
 	authority.survived_until = clock.hours - 0.5
 	authority.survive_now()
-	check(died.size() == 1 and died[0][1] == "hypothermia", "core below 28 °C: death by hypothermia")
+	check(died.size() == 1 and died[0][1] == "hypothermia", "core below 28 °C: death by hypothermia (%s)" % [died])
 	check(Inventory.stacks(authority.inventory(1)).is_empty() and authority.inventory(1)["back"][0] == null, "you respawn with nothing")
 	var left := {}
 	for id in entities.items_near(death_at, 2.0):
