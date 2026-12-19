@@ -187,7 +187,7 @@ static func _site(gen: WorldGenerator, trees: Array, sites: Array, fx: float, fz
 			return {}
 		spots.append(Vector3(b) + Vector3(0.5, 0, 0.5))
 	for p in spots:
-		if gen._near_trees(trees, p, clear, false) > 0:
+		if GenPlacement._near_trees(gen, trees, p, clear, false) > 0:
 			return {}
 	return s2
 
