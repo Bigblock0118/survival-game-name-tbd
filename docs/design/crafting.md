@@ -22,7 +22,8 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   - A ruined knap leaves flakes and possibly a core (salvage).
   - Choosing what to make (Block, 2026-12-19; `CraftChoices`, open questions 830 to 836): every list that picks a recipe takes its rows from `CraftChoices.entries` and `visible_entries`.
     What can be made now comes first, by group heading (`data/recipes.json` "choices"); what lacks parts, a carried tool, dry wood or the right surface comes last under "Missing something", greyed, saying what it lacks, and can still be chosen.
-    The held tool narrows the list to what it starts (plus work by hand), with the rest behind "Show N more"; an empty hand shows all, and on long lists a few typed letters filter by the start of each word.
+    The held tool narrows the list to what it starts (plus work by hand), with the rest behind "Show N more"; an empty hand shows all, and on long lists in the crafting window a few typed letters filter by the start of each word.
+    The pick list by the crosshair gets the same rows through `CraftInWorld.rows(e, authority, pid, show_all)`, with heading rows the selection skips.
     The last recipe chosen from each stock item is kept in the player (`craft_last`, saved with the player) and heads the list; laying that stock again sets the piece to it at once (E still changes it before the first strike).
     The crosshair box names the likely craft (`CraftChoices.likely`: last pick, then the field guide's early loop, then what the held tool starts and isn't carried yet) for stock in hand at a spot to lay it and for an unchosen workpiece.
   - Assembly in the hands (Block, 2026-12-19; `HandAssembly`, `request_hand_work`): with a recipe's stock in one hand and a part it uses in the other (an axe head and a haft), holding R works the steps recipe swing by swing with no workpiece and no list.

@@ -291,7 +291,7 @@ func _recipe_button(e: Dictionary, row: Dictionary) -> Button:
 	var b := Button.new()
 	b.text = ("> " if bool(row["chosen"]) else "   ") + str(row["name"])
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.disabled = bool(row["locked"]) or (r["kind"] == "repair" and Durability.fraction(e["src"]) >= 0.999)
+	b.disabled = not bool(row["choosable"])
 	if not bool(row["ready"]):
 		b.modulate = Color(1, 1, 1, 0.5)   # greyed: still choosable, to fetch what's missing as you work
 	var first: Dictionary = r if r["kind"] == "pattern" or r["kind"] == "weave" or r["kind"] == "coil" else Crafting.stages(r)[0]

@@ -70,6 +70,18 @@ static func run(t, site: Vector3i) -> void:
 	t.check(int(vis["hidden"]) == unfit.size() and int(vis["hidden"]) > 0 and shown.all(func(x): return bool(x["fits_held"]))
 		and not shown.any(func(x): return str(x["rid"]) == "haft"),
 		"a hammerstone narrows a stick's list to work by hand (%d shown), %d carving jobs behind \"show more\"" % [shown.size(), int(vis["hidden"])])
+	# The pick list by the crosshair takes the same rows (CraftInWorld).
+	var pr := CraftInWorld.rows(e, a, 1)
+	var pick: Dictionary = pr[CraftInWorld.first_row(pr)]
+	var more := pr.filter(func(x): return str(x["id"]) == CraftInWorld.MORE)
+	t.check(not bool(pick.get("heading", false)) and bool(pick["ok"]) and str(pr[-1]["id"]) == CraftInWorld.TAKE and more.size() == 1
+		and str(more[0]["label"]).begins_with("Show %d more" % int(vis["hidden"])),
+		"the pick list by the crosshair narrows the same way, opens on a recipe, with \"%s\" above picking it back up" % (str(more[0]["label"]) if more.size() > 0 else "?"))
+	var pr_all := CraftInWorld.rows(e, a, 1, true)
+	var knife := pr_all.filter(func(x): return str(x["id"]) == "stone_knife")
+	t.check(pr_all.size() > pr.size() and knife.size() == 1 and bool(knife[0]["ok"]) and bool(knife[0]["greyed"]) and str(knife[0]["why"]).contains("cordage"),
+		"showing all lists the rest; a stone knife is greyed, says it needs cordage, and can still be chosen")
+	t.check(pr_all.any(func(x): return bool(x.get("heading", false))), "the long list in the world has headings too")
 	t._hold_last("chert_flake")
 	t.check(int(CraftChoices.visible_entries(all, ToolDefs.HAND)["hidden"]) == 0, "an empty hand shows everything")
 	t.check(int(CraftChoices.visible_entries(all, "chert_flake", "", true)["hidden"]) == 0, "show all shows everything")

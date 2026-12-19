@@ -9,6 +9,7 @@ extends RefCounted
 ## through GameAuthority (request_craft_choose, _orient, _strike, _take_back).
 
 const TAKE := "_take"   # the pick list's last row: pick the stock back up, or abandon the work
+const MORE := "_more"   # "Show N more": the recipes the held tool doesn't start (CraftChoices)
 
 
 ## True when the work on this piece happens in the world (pattern, steps,
@@ -21,9 +22,15 @@ static func in_world(e: Dictionary) -> bool:
 
 ## The pick list for a workpiece: one row per recipe that takes its stock,
 ## then the take-back row. Each row: {"id", "label", "tag", "ok", "why",
-## "current"}. Rows that can't be chosen now come after the rest, greyed with
-## the reason.
-static func rows(e: Dictionary) -> Array:
+## "current"}, plus "greyed" (can be chosen, but parts or a tool are
+## missing) and "heading" (a group heading: never picked). With the player
+## known (`a`), the order, headings, greyed rows, the remembered pick and the
+## held tool's narrowing come from CraftChoices (Block, 2026-12-19), with a
+## "Show N more" row (MORE) unless `show_all`; without one, recipes that
+## can't be chosen here come after the rest, greyed with the reason.
+static func rows(e: Dictionary, a: GameAuthority = null, pid := 1, show_all := false) -> Array:
+	if a != null:
+		return _choice_rows(e, a, pid, show_all)
 	var ok_rows := []
 	var no_rows := []
 	var started := Crafting.started(e)
@@ -52,13 +59,46 @@ static func rows(e: Dictionary) -> Array:
 	return out
 
 
-## The row to start on: the recipe already chosen, else the first that can be.
+static func _choice_rows(e: Dictionary, a: GameAuthority, pid: int, show_all: bool) -> Array:
+	var all := CraftChoices.entries(a, pid, e)
+	var vis := CraftChoices.visible_entries(all, a.held_tool(pid)[0], "", show_all)
+	var out := []
+	for x in vis["rows"]:
+		if x.has("heading"):
+			out.append({"id": "", "heading": true, "label": str(x["heading"]), "tag": "", "ok": false, "why": "", "current": false})
+			continue
+		var r := GameData.recipe(str(x["rid"]))
+		var ok := bool(x["choosable"])
+		var why := str(x["why"])
+		if bool(x["locked"]):
+			why = "Work has started on something else."
+		elif not ok:
+			why = why.left(1).to_upper() + why.substr(1) + "."
+		elif why != "":
+			why = "Needs " + why + " (choose it now and fetch them while you work)."
+		out.append({"id": str(x["rid"]), "label": str(x["name"]), "tag": tag_of(r), "ok": ok, "why": why,
+			"current": bool(x["chosen"]), "greyed": not bool(x["ready"])})
+	if int(vis["hidden"]) > 0 or show_all:
+		var tool := ToolDefs.label(a.held_tool(pid)[0]).to_lower()
+		out.append({"id": MORE, "label": "Show %d more (other tools)" % int(vis["hidden"]) if not show_all else "Show only what the %s starts" % tool,
+			"tag": "", "ok": true, "why": "", "current": false})
+	var started := Crafting.started(e)
+	out.append({"id": TAKE, "label": "Abandon it (the work is lost)" if started and not Crafting.is_steps(Crafting.recipe_of(e)) else (
+		"Take it apart" if started else "Pick it back up"), "tag": "", "ok": true, "why": "", "current": false})
+	return out
+
+
+## The row to start on: the recipe already chosen, else the first that can be
+## chosen and has everything, else the first that can be; never a heading.
 static func first_row(list: Array) -> int:
 	for i in list.size():
 		if bool(list[i]["current"]):
 			return i
 	for i in list.size():
-		if bool(list[i]["ok"]):
+		if bool(list[i]["ok"]) and not bool(list[i].get("greyed", false)) and not bool(list[i].get("heading", false)):
+			return i
+	for i in list.size():
+		if bool(list[i]["ok"]) and not bool(list[i].get("heading", false)):
 			return i
 	return 0
 
@@ -87,8 +127,13 @@ static func row_detail(e: Dictionary, row: Dictionary) -> PackedStringArray:
 		else:
 			out.append("The %s and every part put in come back to you." % ItemDefs.item_name(str(e["src"]["item"])).to_lower())
 		return out
+	if bool(row.get("heading", false)):
+		return out
+	if str(row["id"]) == MORE:
+		out.append("The tool in your hand narrows the list to what it starts; this shows the rest.")
+		return out
 	var r := GameData.recipe(str(row["id"]))
-	if not bool(row["ok"]):
+	if not bool(row["ok"]) or bool(row.get("greyed", false)):
 		out.append(str(row["why"]))
 	var first: Dictionary = r if r["kind"] in ["pattern", "weave", "coil"] else Crafting.stages(r)[0]
 	match str(r["kind"]):
@@ -124,7 +169,7 @@ static func preview(e: Dictionary, rid: String) -> Dictionary:
 
 ## The field guide page for what is on the piece: its recipe, or the stock.
 static func guide_page(e: Dictionary, rid := "") -> String:
-	if rid == "" or rid == TAKE:
+	if rid == "" or rid == TAKE or rid == MORE:
 		rid = str(e.get("recipe", ""))
 	return "recipe:" + rid if rid != "" else "item:" + str(e["src"]["item"])
 

@@ -166,6 +166,21 @@ static func missing_text(a: GameAuthority, pid: int, e: Dictionary, rid: String,
 	return ", ".join(bits)
 
 
+## Can the recipe be chosen for this piece at all (Crafting.choose's own
+## rules: not once other work started, the right surface, a worn edge to
+## re-edge, dry wood)? Missing parts and tools don't stop a choice: they can
+## be fetched while the piece waits (open question 831).
+static func choosable(e: Dictionary, rid: String) -> bool:
+	var r := GameData.recipe(rid)
+	if Crafting.started(e) and str(e.get("recipe", "")) != rid:
+		return false
+	if not (r.get("surfaces", {}) as Dictionary).has(str(e.get("surface", ""))):
+		return false
+	if r.get("kind", "") == "repair" and Durability.fraction(e["src"]) >= 0.999:
+		return false
+	return not (bool(r.get("dry_wood", false)) and not Fires.stack_dry(e["src"]))
+
+
 ## The recipe last chosen from this stock item, or "".
 static func last_pick(a: GameAuthority, pid: int, item_id: String) -> String:
 	var lp: Dictionary = a.players.get(pid, {}).get(LAST_KEY, {})
@@ -183,7 +198,8 @@ static func remember(a: GameAuthority, pid: int, item_id: String, rid: String) -
 
 
 ## Every recipe the workpiece's stock can become, as rows in display order:
-## {rid, name, group, kind, ready, why, fits_held, last, chosen, locked}.
+## {rid, name, group, kind, ready, why, fits_held, last, chosen, locked,
+## choosable}.
 ## Ready ones first (the remembered pick at the very top), by group, then
 ## the rest by group. `locked`: work has started on another recipe.
 static func entries(a: GameAuthority, pid: int, e: Dictionary) -> Array:
@@ -202,7 +218,7 @@ static func entries(a: GameAuthority, pid: int, e: Dictionary) -> Array:
 		var why := missing_text(a, pid, e, rid, have)
 		out.append({"rid": rid, "name": str(r["name"]), "group": group_of(rid), "kind": str(r["kind"]),
 			"ready": why == "", "why": why, "fits_held": fits_held(r, tool_id), "last": rid == last,
-			"chosen": rid == cur, "locked": started and rid != cur, "order": n})
+			"chosen": rid == cur, "locked": started and rid != cur, "choosable": choosable(e, rid), "order": n})
 		n += 1
 	out.sort_custom(_before)
 	return out
