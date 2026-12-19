@@ -32,4 +32,5 @@ Branch `claude/project-thread-o1hqt3`.
 
 ## Open
 
-- Questions 920 to 922: how much larger, the pressed grass, cloth item sizes.
+- Question 922: cloth item sizes on the ground.
+- Questions 920 and 921 answered by Block (2026-12-19): larger on the ground and pressed grass, as built.

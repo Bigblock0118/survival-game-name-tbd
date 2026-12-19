@@ -7,9 +7,8 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   E on the grass block pulls it by hand into fresh cut grass (a held flake or knife cuts it for more, `cut`; Block, Q22); a pulled stand grows back over game time, slower each time it is pulled early, and dies back to dirt after too many (`overuse`, the grass state's `strain`; Block, Q21).
   Grass is thinner under generated tree crowns and thicker by water (`TallGrass.site_density`; Block, Q24).
   Cut grass makes grass twine (cordage with a grass part) and tinder bundles.
-- Tall grass where something lies is drawn pressed flat (asked for by Block, 2026-12-19: things dropped in the grass couldn't be seen): `TallGrassView` draws a stand with an item on its block at `GroundLook.GRASS_FLAT` (18%) of its height, and it stands back up when the item is picked up.
+- Tall grass where something lies is drawn pressed flat (asked for by Block, 2026-12-19: things dropped in the grass couldn't be seen; decided by Block, question 921): `TallGrassView` draws a stand with an item on its block at `GroundLook.GRASS_FLAT` (18%) of its height, and it stands back up when the item is picked up.
   Each drawn column keeps a hash of the ids of the items in it, compared every `EDIT_CHECK_SECONDS`; a change redraws the column without scanning it again.
-  Open: question 921.
 - Grass comes in smoothly at the edge (asked for by Block, 2026-12-19: it popped in a 16 m square at a time).
   `TallGrassView` draws every chunk column with a point within `DRAW_M` (46 m: every column the fade can show, 34 to 41 of them where 37 were drawn before) of the player (`columns_within`), so the grass reaches the same distance all round, and keeps a drawn column until all of it is past `KEEP_M` (54 m).
   The shader (`grass_sway.gdshaderinc`) brings each clump in between `FADE_FROM_M` and `FADE_TO_M` of the camera (34 to 46 m, the material's `grass_fade`): the clump rises out of the ground and fills in by an ordered dither, each clump at its own distance within the band, so the edge is a ragged scatter of clumps and not a line.

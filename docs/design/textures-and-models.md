@@ -30,8 +30,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   The primitive tool pack's 32 tools are hand-built voxel cell models in Block's sheet 12 style (`assets/models/voxelized.json`, from the art generator's `tools_voxel.py`; question 580), kept in the pack model's frame: `HeldModels.pack_model` draws them in the hand, and on the ground they lie flat like other standing models (`VoxelItems.lie`).
   Racks lying on the ground are empty frames; a placed rack draws only what is on it (`RackModels`).
   Every item has a ground model (asked for by Block, 2026-12-19; the smoke test checks it): the copper tools, moulds, castings and furnace parts, the mining tools, the crucible, fireclay pot and bricks and the cloth and spinning items are box models from their icons' boxes (art generator `ground_missing_voxel.py`, tools laid on their side), and a travois or plank sledge set down as an item is its voxel hauler scene (`VoxelItems.ITEM_SCENES`).
-  Small things are drawn larger on the ground only (`GroundLook.scale_for` the near model's longest side: `BOOST` 1.6x up to 12 cm, easing to life size at 60 cm; `EntityViews._scatter_model_xf`), so a flake or a bone can be seen from standing height; in the hand, inventory and racks they keep their size.
-  Open: how much larger (question 920).
+  Small things are drawn larger on the ground only (decided by Block, 2026-12-19, question 920; `GroundLook.scale_for` the near model's longest side: `BOOST` 1.6x up to 12 cm, easing to life size at 60 cm; `EntityViews._scatter_model_xf`), so a flake or a bone can be seen from standing height; in the hand, inventory and racks they keep their size.
   Young animals have their own look in `AnimalModels` (chicks, striped piglets, hornless kids and lambs, big-headed pups); `EntityViews` still scales them by `Husbandry.scale_of`.
   Anything unlisted keeps its flat colour or drawn icon.
   Style rules: `docs/texture_style.md` (Block's style guide).
