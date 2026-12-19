@@ -48,13 +48,17 @@ static func _ladder(t) -> void:
 		"compass words: -z is north, +x east")
 	t.check(_next(_f({"chert_nodule": 1})) == "edge", "skipping steps: a chert nodule alone moves the hint on to flakes")
 	t.check(_next(_f({"chert_flake": 1})) == "tinder", "a sharp flake: tinder next")
-	t.check(_next(_f({"chert_flake": 1, "tinder_bundle": 1})) == "timber"
+	t.check(_next(_f({"chert_flake": 1, "tinder_bundle": 1})) == "drill"
+		and ProgressHints.text_for("drill", _f({})).contains("2 dry sticks"),
+		"tinder: a fire drill from two dry sticks next, no axe needed (Block, 2026-12-19)")
+	t.check(_next(_f({"billet": 1, "tinder_bundle": 1})) == "drill", "raw timber without a fire doesn't skip the drill")
+	t.check(_next(_f({"fire_drill": 1})) == "fire" and _next(_f({"pyrite": 1})) == "fire"
+		and _next(_f({"fire_drill": 1, "billet": 1})) == "fire", "a drill or pyrite: lighting a fire next, timber or not")
+	t.check(_next(_f({}, {"fire": true})) == "timber"
 		and ProgressHints.text_for("timber", _f({"chert_flake": 1})).contains("axe")
-		and ProgressHints.text_for("timber", _f({"stone_hand_axe": 1})).contains("first day"),
-		"tinder: dry raw timber next; without an axe the hint says an axe cuts it")
-	t.check(_next(_f({"billet": 1, "tinder_bundle": 1})) == "drill", "raw timber: a fire drill next")
-	t.check(_next(_f({"fire_drill": 1})) == "fire" and _next(_f({"pyrite": 1})) == "fire", "a drill or pyrite: lighting a fire next")
-	t.check(_next(_f({}, {"fire": true})) == "shelter", "a fire burning near: shelter next")
+		and ProgressHints.text_for("timber", _f({"stone_hand_axe": 1})).contains("your axe"),
+		"a fire burning near: dry raw timber to keep it going next; without an axe the hint says an axe cuts it")
+	t.check(_next(_f({"billet": 1}, {"fire": true})) == "shelter", "a fire and raw timber: shelter next")
 	t.check(_next(_f({}, {"sheltered": true})) == "pottery", "standing in a shelter: the copper road starts with pottery (Block, 2026-12-18)")
 	t.check(_next(_f({"clay_pot": 1}, {"sheltered": true})) == "copper" and ProgressHints.text_for("copper", _f({})).contains("dish")
 		and ProgressHints.text_for("copper", _f({"panning_dish": 1})).contains("upstream"), "a fired pot: find copper next, with a panning dish")
@@ -79,8 +83,43 @@ static func _instance(t) -> void:
 	GameSettings.set_value("gameplay", "hints", true, false)
 	h.show_hidden()
 	t.check(h.hint(_f({"stick": 1}))["id"] == "digging_stick", "turning hints on again shows hidden ones again")
-	t.check(str(h.hint(_f({}, {"fire": true}))["id"]).begins_with("shelter"), "a fire nearby moves the hint to shelter")
-	t.check(str(h.hint(_f({}))["id"]).begins_with("shelter"), "lighting a fire is remembered after walking away from it")
+	t.check(str(h.hint(_f({}, {"fire": true}))["id"]) == "timber", "a fire nearby moves the hint to raw timber for it")
+	t.check(str(h.hint(_f({}))["id"]) == "timber", "lighting a fire is remembered after walking away from it")
+	t.check(str(h.hint(_f({"billet": 1}, {"fire": true}))["id"]).begins_with("shelter") and str(h.hint(_f({}))["id"]).begins_with("shelter"),
+		"a fire and raw timber move the hint to shelter, and that is remembered too")
+	_first_night(t)
+
+
+## Direct lines, "Before dark", and the first night (Block, 2026-12-19).
+static func _first_night(t) -> void:
+	var h := ProgressHints.new(false)
+	var noon := h.hint(_f({"chert_flake": 1, "tinder_bundle": 1}, {"hour": 12.0}))
+	var eve := h.hint(_f({"chert_flake": 1, "tinder_bundle": 1}, {"hour": 16.5}))
+	t.check(noon["id"] == "drill" and not noon["text"].begins_with("Before dark") and noon["text"].contains("press E"),
+		"the drill hint says what to do and which key does it")
+	t.check(eve["id"] == "drill" and eve["text"].begins_with("Before dark: "), "late in the afternoon the steps to a fire say Before dark")
+	t.check(not ProgressHints.new(false).hint(_f({"billet": 1, "clay_pot": 1}, {"hour": 17.0, "fire": true, "sheltered": true}))["text"].begins_with("Before dark"),
+		"later steps don't")
+	h = ProgressHints.new(false)
+	t.check(h.hint(_f({"fire_drill": 1}, {"hour": 22.0})).get("id", "") == "fire", "no fire yet at night: the fire hint, not the night lines")
+	var by := h.hint(_f({}, {"hour": 22.0, "fire": true, "fire_h": 0.5}))
+	t.check(by["id"] == "night_load" and by["text"].contains("sleep"), "first night by a fire low on wood: load it before you sleep")
+	var full := h.hint(_f({}, {"hour": 2.0, "fire": true, "fire_h": 6.0}))
+	t.check(full["id"] == "night_sleep" and full["text"].contains("(Z)"), "first night by a well-fed fire: sleep beside it (Z)")
+	t.check(h.hint(_f({}, {"hour": 23.0}))["id"] == "night_back", "first night away from the fire: go back to it")
+	t.check(h.hint(_f({}, {"hour": 9.0}))["id"] == "timber", "morning: back to the ladder")
+	h.hint(_f({}, {"sheltered": true}))
+	t.check(not str(h.hint(_f({}, {"hour": 23.0, "sheltered": true})).get("id", "")).begins_with("night"), "with a shelter, no night lines")
+	var h2 := ProgressHints.new(false)
+	h2.hint(_f({}, {"fire": true}))
+	h2.dismiss("night_back")
+	t.check(h2.hint(_f({}, {"hour": 23.0}))["id"] == "timber", "H hides a night line like any other")
+	var fe := Fires.make_fire(Vector3.ZERO)
+	fe["stage"] = "fuel"
+	fe["burn_h"] = 1.5
+	fe["lay"] = [{"item": "billet", "material": "oak", "condition": "seasoned"}]
+	t.check(Fires.hours_left(fe) > 1.5 + 1.0 and Fires.hours_left(Fires.make_fire(Vector3.ZERO)) == 0.0,
+		"a fire's hours of wood count what burns and what lies on it (%.1f h)" % Fires.hours_left(fe))
 
 
 ## The hints' claims hold in the generated world.
@@ -132,6 +171,7 @@ static func _from_authority(t) -> void:
 static func _building(t) -> void:
 	var h := ProgressHints.new(false)
 	var fire := {"fire": true}
+	h.hint(_f({"billet": 1}, fire))   # a fire and raw timber: the shelter comes next
 	t.check(h.hint(_f({}, fire))["id"] == "shelter_poles" and h.hint(_f({}, fire))["text"].contains("withies"),
 		"after a fire, the shelter hint starts with poles and withies from hazel and willow")
 	t.check(h.hint(_f({"withies": 12, "pole": 3}, fire))["id"] == "shelter_wattle", "poles and withies: a wattle panel next")

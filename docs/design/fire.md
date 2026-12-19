@@ -6,7 +6,12 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Lay a tinder bundle on the ground, add sticks (kindling) and raw timber (fuel), and light it by holding LMB with a fire drill or bow drill.
   Stages: laid → tinder → kindling → fuel → embers → out.
   Lighting never fails by chance: damp tinder, a poor drill or cold, tired hands only add strokes.
-  Only dry wood (seasoned or deadwood) catches from tinder or kindling, and green wood can't make a drill; dead fallen logs give dry wood from day 1.
+  Only dry wood (seasoned or deadwood) catches from tinder, and green wood can't make a drill; dead fallen logs give dry wood from day 1.
+  Green or punky wood laid on burning kindling catches once the kindling has burned `damp_catch_mult` (2) times `catch_minutes` (Block, 2026-12-19: fires failed on wood moisture; `Fires.damp_catch_minutes`), and burns cool; it never catches from tinder or embers alone.
+  Two dry sticks make a fire drill (`fire_drill_sticks`: the hearth board split from the second stick with a flake; Block, 2026-12-19), so the first fire needs no axe; the raw timber recipe stays.
+  A fire drill lasts 600 strokes at quality 50 (bow drill 1,200), about 15 fires with fresh birch bark (Block, 2026-12-19: drills wore out after a fire or two).
+  Mullein leaves rub into a tinder bundle of mullein down (material `mullein`, 90% dry fresh).
+  `Fires.hours_left` is the wood a lit fire has, burning and laid on it (the first-night hints read it).
   Burn time and heat come from the wood's species and condition.
   A fire warms players through `warmth_sources` and roasts food.
   Firewood and raw timber are fuel; split kindling and dry wood scraps get it going faster than whole sticks, and dry scraps are tinder.

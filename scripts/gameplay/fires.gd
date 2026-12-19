@@ -97,6 +97,23 @@ static func catch_minutes(e: Dictionary) -> float:
 	return float(cfg()["catch_minutes"]) / clampf(float(e.get("kindle_eff", 1.0)), 0.05, 1.0)
 
 
+## Minutes the kindling must burn before green or punky wood catches on it.
+static func damp_catch_minutes(e: Dictionary) -> float:
+	return catch_minutes(e) * float(cfg().get("damp_catch_mult", 2.0))
+
+
+## Game hours of wood a fire has: what is burning and what lies on it unlit
+## (ProgressHints' first-night lines; 0 for a fire that isn't lit).
+static func hours_left(e: Dictionary) -> float:
+	if not str(e.get("stage", "")) in LIT:
+		return 0.0
+	var h := float(e.get("burn_h", 0.0)) if str(e["stage"]) in BURNING else 0.0
+	for pc in e.get("lay", []):
+		if fuel_part(str(pc["item"])).is_empty():
+			h += piece_hours(pc)
+	return h
+
+
 static func piece_heat(pc: Dictionary) -> float:
 	return Quality.trait_value(pc["material"], pc["condition"], "heat_value")
 
@@ -404,7 +421,7 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	elif was in BURNING or was == "embers":
 		if pc in (e["lay"] as Array):
 			if not piece_dry(pc):
-				text = "The %s is %s: it won't catch until the fire is burning well." % [nm, GameData.condition("wood", pc["condition"]).get("name", "damp").to_lower()]
+				text = "The %s is %s: it will hiss and smoke, and catch once the kindling has burned about %d minutes." % [nm, GameData.condition("wood", pc["condition"]).get("name", "damp").to_lower(), roundi(damp_catch_minutes(e))]
 			else:
 				text = "The %s will catch once the kindling has burned a few minutes." % nm
 		else:
@@ -526,7 +543,10 @@ static func _catch(e: Dictionary) -> Dictionary:
 			"tinder":
 				ok = kind == "kindling" and dry
 			"kindling":
-				ok = dry and (kind == "kindling" or float(e["stage_h"]) * 60.0 >= catch_minutes(e))
+				# Damp wood catches too once the kindling has burned a while
+				# (damp_catch_mult; Block, 2026-12-19).
+				ok = (dry and (kind == "kindling" or float(e["stage_h"]) * 60.0 >= catch_minutes(e))) \
+						or (not dry and float(e["stage_h"]) * 60.0 >= damp_catch_minutes(e))
 			"fuel":
 				ok = true
 			"embers":

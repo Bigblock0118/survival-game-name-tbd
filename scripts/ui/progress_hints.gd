@@ -1,12 +1,16 @@
 class_name ProgressHints
 extends RefCounted
 ## Contextual next-step hints for the early game (decided by Block, M6
-## playtest): one short observation in the tips box, top right (Block), about the next step
+## playtest): one short line in the tips box, top right (Block), about the next step
 ## from nothing to tools, fire and shelter, shown only while the player is
 ## missing that step. Read-only: it looks at the local player's inventory,
 ## what they hold and aim at, fires near them and the structure class where
 ## they stand, and never changes anything, so it needs no request_* and works
 ## the same for every co-op player (main asks for its own `local_pid`).
+## Since Block's 2026-12-19 playtest the early lines say plainly what to do
+## and which key does it (they used to be observations), the fire steps say
+## "Before dark" from late afternoon, and once a fire is lit the first night
+## gets its own lines (night_hint: stay by the fire, load it, sleep by it).
 ##
 ## The steps form a ladder. The hint is for the step after the furthest one
 ## the player has reached, so skipping a step (finding chert before a digging
@@ -17,7 +21,7 @@ extends RefCounted
 ## "gameplay/hints"; turning them on again shows the hidden ones again).
 
 const SECTION := "hints"
-const STEPS := ["sticks", "digging_stick", "hammerstone", "chert", "edge", "tinder", "timber", "drill", "fire", "shelter",
+const STEPS := ["sticks", "digging_stick", "hammerstone", "chert", "edge", "tinder", "drill", "fire", "timber", "shelter",
 	"pottery", "copper", "charcoal", "crucible", "mould", "casting"]
 ## The copper age steps after the shelter (asked for by Block, 2026-12-18):
 ## each is done by carrying anything it or a later step makes.
@@ -29,6 +33,10 @@ const CHERT_ITEMS := ["chert_nodule", "chert_flake", "chert_core", "stone_hand_a
 const DRILLS := ["fire_drill", "bow_drill", "pyrite"]
 const SHELTERED := ["shelter", "solid_shelter"]
 const WALL_PIECES := ["wattle_panel", "bark_panel", "hurdle_door", "plank_door", "plank_shutter"]
+const EVENING_H := 15.0       # from here the steps to a fire say "Before dark"
+const NIGHT_FROM_H := 18.0     # the first-night lines show from dusk ...
+const NIGHT_TO_H := 7.0        # ... to after dawn
+const LOAD_FIRE_H := 3.0       # game hours of wood left below which "load the fire" shows
 const COMPASS := ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"]
 
 var dismissed := {}          # step id -> true (hidden with H)
@@ -96,7 +104,10 @@ static func done_steps(f: Dictionary) -> Dictionary:
 	d["chert"] = _has_any(have, CHERT_ITEMS)
 	d["edge"] = _has_action(have, "carve")
 	d["tinder"] = have.has("tinder_bundle")
-	d["timber"] = have.has("billet") or have.has("firewood")
+	# Raw timber comes after the first fire now that two dry sticks make a
+	# fire drill (Block, 2026-12-19): it counts once a fire is going, so
+	# carrying timber never skips the fire hint.
+	d["timber"] = (have.has("billet") or have.has("firewood")) and bool(f.get("fire", false))
 	d["drill"] = _has_any(have, DRILLS)
 	d["fire"] = bool(f.get("fire", false))
 	d["shelter"] = bool(f.get("sheltered", false))
@@ -154,31 +165,31 @@ static func text_for(step: String, f: Dictionary) -> String:
 	var pos: Vector3 = f.get("pos", Vector3.ZERO)
 	match step:
 		"sticks":
-			return "Fallen sticks lie around the tree trunks."
+			return "Pick up fallen sticks under the trees (E): look for dry ones, not punky or green."
 		"digging_stick":
 			if held == "stick" and str(f.get("aim", "")) == "voxel":
-				return "Laid on the ground here (RMB), this stick could be snapped into a digging stick."
-			return "A stick laid on the ground could be snapped into a digging stick."
+				return "Lay this stick on the ground (RMB), press E on it and make a digging stick."
+			return "Right-click a stick onto the ground, press E on it and make a digging stick by hand."
 		"hammerstone":
-			return "Rounded hammerstones wash up along the stream and river banks."
+			return "Find a rounded hammerstone on a stream or river bank and pick it up (E)."
 		"chert":
 			var oc := nearest_outcrop(pos, f.get("outcrops", PackedVector2Array(WorldGenerator.OUTCROPS)))
 			if oc.distance_to(Vector2(pos.x, pos.z)) <= WorldGenerator.OUTCROP_RADIUS:
-				return "Chert stones lie among the stones of this limestone hill."
+				return "Pick up a chert stone (E) from among the stones of this limestone hill."
 			# Some wash down among the bank cobbles too (WorldGenerator.BANK_CHERT).
-			return "Chert turns up among stream cobbles, and lies on the limestone hill to the %s." % direction_word(pos, oc)
+			return "Find a chert stone among the stream cobbles, or on the limestone hill to the %s." % direction_word(pos, oc)
 		"edge":
-			return "A chert stone laid on rock and struck with a hammerstone gives sharp flakes."
+			return "Right-click a chert stone onto rock, press E, choose sharp flakes and strike it with the hammerstone."
 		"tinder":
-			return "Dry grass or birch bark rubs into a tinder bundle that would take a spark."
+			return "Peel bark off a birch with a sharp flake (LMB), lay it down and press E to shred it into tinder."
+		"drill":
+			return "Lay a dry stick down, press E, choose Fire drill (2 dry sticks) and carve it with a flake."
+		"fire":
+			return "Right-click tinder onto the ground, add 3 or 4 dry sticks, then hold LMB on it with the drill."
 		"timber":
 			if not _has_action(have, "chop"):
-				return "A dead fallen log holds dry raw timber, but only an axe cuts it; a chert stone knaps into a hand axe."
-			return "A dead fallen log gives dry raw timber, even on the first day."
-		"drill":
-			return "A dry stick and dry raw timber, carved with a flake, would make a fire drill."
-		"fire":
-			return "Tinder laid on the ground, with sticks and timber on it, would catch from the drill."
+				return "Sticks burn fast. Knap a hand axe and cut dry raw timber from a dead fallen log: it burns for hours."
+			return "Sticks burn fast. Cut dry raw timber from a dead fallen log with your axe: it burns for hours."
 		"shelter":
 			return str(shelter_hint(have)[1])
 		"pottery":
@@ -224,6 +235,31 @@ static func shelter_hint(have: Dictionary) -> Array:
 	return ["shelter_poles", "Hazel and willow shoots, cut with a flake or axe, give poles and withies for wattle walls."]
 
 
+## Steps on the way to the first fire (they say "Before dark" in the evening).
+static func before_fire(step: String) -> bool:
+	var i := STEPS.find(step)
+	return i >= 0 and i <= STEPS.find("fire")
+
+
+static func is_night(hour: float) -> bool:
+	return hour >= NIGHT_FROM_H or hour < NIGHT_TO_H
+
+
+## The first night (Block, 2026-12-19: guide the player through it): once a
+## fire has been lit and before there is a shelter, at night, [id, text] to
+## stay by the fire, load it with wood before sleeping, or sleep beside it;
+## [] otherwise. f["fire_h"] is the most game hours of wood left in a lit fire
+## near the player (facts).
+static func night_hint(f: Dictionary, done: Dictionary) -> Array:
+	if not bool(done.get("fire", false)) or bool(done.get("shelter", false)) or not is_night(float(f.get("hour", 12.0))):
+		return []
+	if not bool(f.get("fire", false)):
+		return ["night_back", "Night is cold away from a fire: go back to yours, or light a new one, and stay beside it."]
+	if float(f.get("fire_h", 0.0)) < LOAD_FIRE_H:
+		return ["night_load", "Load the fire before you sleep: raw timber or a pile of dry sticks (RMB), so it lasts the night."]
+	return ["night_sleep", "The fire will last a while: lie down beside it and sleep (Z). Feed it again when you wake."]
+
+
 ## A hint for what is in the hand, before the ladder: clay and limestone
 ## rubble place as ground unless laid to craft with Shift+RMB.
 static func held_hint(f: Dictionary) -> Array:
@@ -245,10 +281,12 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 	var held = Inventory.held(inv)
 	var pos: Vector3 = authority.players.get(pid, {}).get("pos", Vector3.ZERO)
 	var fire_ids: Array = []
+	var fire_h := 0.0   # the most wood left in a lit fire near (night_hint)
 	for e in Fires.fires_near(authority.entities, pos, FIRE_NEAR_M, Fires.LIT):
 		fire_ids.append(int(e["id"]))
+		fire_h = maxf(fire_h, Fires.hours_left(e))
 	return {"have": carried(inv), "held": "" if held == null else str(held["item"]),
-		"aim": str(target.get("kind", "")), "pos": pos, "fire": not fire_ids.is_empty(), "fire_ids": fire_ids, "outcrops": authority.world.outcrops,
+		"aim": str(target.get("kind", "")), "pos": pos, "fire": not fire_ids.is_empty(), "fire_ids": fire_ids, "fire_h": fire_h, "outcrops": authority.world.outcrops,
 		"hour": authority.clock.hour_of_day() if authority.clock != null else 12.0,
 		"sheltered": SHELTERED.has(str(structure.get("class", "")))}
 
@@ -261,19 +299,25 @@ func hint(f: Dictionary) -> Dictionary:
 	var done := done_steps(f)
 	for s in reached:
 		done[s] = true
-	for s in ["fire", "shelter"]:
+	for s in ["fire", "timber", "shelter"]:
 		if bool(done[s]):
 			reached[s] = true
 	var held := held_hint(f)
 	if not held.is_empty() and not dismissed.has(held[0]):
 		return {"id": held[0], "text": held[1]}
+	var night := night_hint(f, done)
+	if not night.is_empty() and not dismissed.has(night[0]):
+		return {"id": night[0], "text": night[1]}
 	var step := next_step(done)
 	var id := step
 	if step == "shelter":
 		id = str(shelter_hint(f.get("have", {}))[0])
 	if step == "" or dismissed.has(id):
 		return {}
-	return {"id": id, "text": text_for(step, f)}
+	var text := text_for(step, f)
+	if before_fire(step) and float(f.get("hour", 12.0)) >= EVENING_H:
+		text = "Before dark: " + text   # nights are close to freezing (Block, 2026-12-19)
+	return {"id": id, "text": text}
 
 
 ## H: hide this step's hint for good.

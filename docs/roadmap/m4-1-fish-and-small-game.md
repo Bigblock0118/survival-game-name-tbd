@@ -24,13 +24,15 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
   Every number is a first draft.
 - **Built, batch 2 (first draft, `Traps`, coppice in `data/plants.json`):** hazel coppice in the forest and willow shoots on stream and pond banks, cut with an axe or a sharp flake (hold left click), give green **poles** and **withies** and regrow in a few weeks (poles and species added by Block's answers to questions 26 and 39).
   The wooden spear is now carved from a pole.
-  Traps: a **snare** (cord on a stake; its cord material sets how often it snaps on a catch, grass worst, sinew best), a **deadfall** (figure-4 trigger, needs a heavy stone kept with it), a **basket fish trap** (withies bound with root lashing, set in water at least half a metre deep) and a **gorge and line** (baited with raw meat, fish or fat; the bait goes with each catch).
+  Traps: a **snare** (cord on a stake; its cord material sets how often it snaps on a catch, grass worst, sinew best), a **deadfall** (figure-4 trigger, needs a heavy stone kept with it; finished 2026-12-19, see below), a **basket fish trap** (withies bound with root lashing, set in water at least half a metre deep) and a **gorge and line** (baited with raw meat, fish or fat; the bait goes with each catch).
   Each game hour a set trap may catch a species that lives there and is active then (Block's answer to question 28); E takes the catch as a carcass that has been spoiling since it was caught.
   The **leister** (pole split into three prongs and bound) strikes fish three times as hard.
   Withies twist into **inner-bark cord** (willow bast) and sinew into **sinew cord**.
   The fish trap is a steps recipe for now: the weaving pattern system Block placed in M4.1 will replace those steps (the recipe keeps its outputs).
   Rawhide cord waits for hide work (batch 3).
   Every number is a first draft.
+  - **Deadfall finished (decided by Block, 2026-12-19: "Full deadfall", after finding it didn't seem fully implemented in play; branch `claude/project-thread-1hscq4`):** the stone falls on a catch and stays down until E props it up again; food right-clicked onto it baits the trigger (greens, roots, acorns and grain draw hares and grouse, meat, fish, fat, eggs and grubs draw foxes and grouse; unbaited or stale bait catches less); any rock's rubble or a sandstone slab is the weight, and only a slab is heavy enough to kill a fox; the look shows the stone propped or fallen, the slab or rubble and the bait.
+    Every number is a first draft; open choices are questions 800 to 803.
 - **Built, batch 3 (first draft, `Clothing`, `Smudge`, hide data in `data/materials.json` and `data/items.json`):** fresh pelts spoil and are fleshed with the stone scraper (a new `scrape` craft action), with an optional grass-brush step that raises quality (Block's grass broom or brush for cleaning hides).
   Scraped pelts dry on a rack into **rawhide**, which cuts into **rawhide thong** cordage and laces into a **rawhide boiling bag** for hot-stone boiling (the hide container).
   **Brain tanning:** the brains from jointing an animal are worked into a scraped pelt, then smoke beside a fire sets the tan (tanned fur); a dehaired wolf hide gives **leather** the same way.

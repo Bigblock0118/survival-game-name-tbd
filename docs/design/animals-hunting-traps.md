@@ -17,3 +17,8 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Smoke tests set `authority.wildlife = false` except in the animal test.
   Hazel coppice and willow shoots are cut (not pulled) into poles and withies (`dig.with: "cut"`).
   `Traps`: snares, deadfalls, basket fish traps, fishing nets (1 to 3 fish a catch, `count`), baited gorge lines and pit traps (a pit cover over a hole dug 1.5 m deep, `Traps.pit_refuse`) are entity type `trap` and roll a catch each game hour for species that live there and are active; E takes the catch as a carcass.
+  The deadfall (finished 2026-12-19; Block chose the full version) springs: on a catch (`Traps.caught`, also used by `WalkIns`) its stone falls (`sprung`), it catches nothing more, and after E takes the catch, E again props it up (`reset_trap`) and a third E takes it up.
+  Its stone (`keeps`) is the first carried of a sandstone slab, then granite, limestone, sandstone or shale rubble; species in `heavy_species` (the fox) are only caught under `heavy_kg` or more (`Traps.weighted_catch`), so only a slab kills a fox.
+  Food right-clicked onto a set deadfall baits it (`Traps.bait`, `RightClick` doesn't eat it): each `baits` group draws its species at the full chance, others and an unbaited or stale (`bait_hours`) trap catch at `unbaited_mult`; a catch eats the bait.
+  The catch chances an hour are `Traps.odds_now`: the kind's own, less too-light species, then bait, then a scent lure.
+  The set deadfall shows its stone propped on the figure-4 (a broad slab or a lump of rubble) with the bait on its bar; fallen, the stone lies flat on the catch with the trigger sticks scattered.
