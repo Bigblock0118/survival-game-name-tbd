@@ -22,6 +22,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 733. **Kept animals far from every player still step every frame:** about 27 µs each, so 50 kept animals cost about 1.5 ms a frame and 200 about 5.5 ms, wherever their pens are.
      Options: (a) **leave it until herds get large** (recommended: small now, and stepping them less often risks a long step carrying an animal through a thin pen hurdle); (b) step those more than 64 m from every player a few times a second instead, keeping each step short.
+     **Answered by Block (2026-12-19): (b), step kept animals more than 64 m from every player a few times a second, keeping each step short** (not built yet).
 
 734. **Saves during development:** the save version went from 19 to 37 in three days, mostly because world generation changed, and every bump makes older saves refuse to load.
      This branch made the message say which build made the save and what to do; co-op joiners on a different build are told so before the world is sent.
