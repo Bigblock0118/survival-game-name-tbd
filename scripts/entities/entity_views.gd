@@ -44,6 +44,8 @@ var _material: ShaderMaterial
 var _scatter_material: ShaderMaterial
 var _scatter_fade_material: ShaderMaterial
 var _plain_fade := {}            # ModelFade's swapped materials, shared between models
+var _item_pairs := {}            # item id -> its models (_model_pair), found once
+var _modelled := {}              # plant species -> true when a stage of it has a model
 var _log_shader: Shader
 var _surface_shader: Shader
 var _flame_shader: Shader
@@ -573,7 +575,7 @@ func _scatter_lists(scatter: Array) -> Dictionary:
 ## the tiles' sprites and shapes fade in beyond.
 func _rebuild_models() -> void:
 	_models_dirty = false
-	var models := {}   # model path -> [Transform3D], or [[Transform3D, band]] for plants and items
+	var models := {}   # model path -> [Transform3D], or [[Transform3D, white, band]] (as _pack takes them) for plants and items
 	if _focus.x != INF:
 		var slack := MODEL_REFOCUS_M + MODEL_JITTER_M
 		for e in entities.within_xz(_focus, MODEL_FAR_M + slack, SCATTER_TYPES):
@@ -604,7 +606,7 @@ func _rebuild_models() -> void:
 			for mp in shown:
 				if not models.has(mp):
 					models[mp] = []
-				(models[mp] as Array).append([Transform3D(b, at), model_band(pair, mp)])
+				(models[mp] as Array).append([Transform3D(b, at), Color.WHITE, model_band(pair, mp)])
 		# Pack trees: every one the dithered hand-over could show before the
 		# camera next moves MODEL_REFOCUS_M (the shaders pick by distance).
 		for e in entities.within_xz(_focus, TREE_MODEL_M + MODEL_REFOCUS_M, ["tree"]):
@@ -627,14 +629,11 @@ func _rebuild_models() -> void:
 			continue
 		var xs: Array = models[mp]
 		mi.multimesh.instance_count = xs.size()
-		var banded := mi.multimesh.use_custom_data
+		if mi.multimesh.use_custom_data:   # a plant or item: transform, white, band in one go
+			mi.multimesh.buffer = _pack(xs)
+			continue
 		for i in xs.size():
-			if banded:
-				mi.multimesh.set_instance_transform(i, xs[i][0])
-				mi.multimesh.set_instance_color(i, Color.WHITE)
-				mi.multimesh.set_instance_custom_data(i, xs[i][1])
-			else:
-				mi.multimesh.set_instance_transform(i, xs[i])
+			mi.multimesh.set_instance_transform(i, xs[i])
 
 
 ## The art-pack model to draw a plant or ground item with ("" = its sprite
@@ -660,27 +659,46 @@ func _model_pair(e: Dictionary) -> Array[String]:
 	var m: Dictionary
 	var v := 0
 	if e["type"] == "plant":
+		var sp := str(e.get("species", ""))
+		if not _species_modelled(sp):
+			return none   # most species: a sprite at every stage
 		var hours := clock.hours if clock != null else GameClock.START_HOUR
-		m = BlockTextures.model("plant.%s_%s" % [e.get("species", ""), PlantGrowth.stage(e, hours)])
+		m = BlockTextures.model("plant.%s_%s" % [sp, PlantGrowth.stage(e, hours)])
 		if m.is_empty():
 			return none
 		v = PlantGrowth.variant(e, (m["near"] as Array).size())
 	else:
+		var item := str(e.get("item", ""))
+		if _item_pairs.has(item):
+			return _item_pairs[item]
 		var one := ""
-		if VesselModels.has_model(str(e.get("item", ""))):
-			one = VesselModels.PATH + str(e["item"])   # built in code, one mesh
-		elif VoxelItems.has_model(str(e.get("item", ""))):
-			one = VoxelItems.PATH + str(e["item"])   # the box model of its voxel icon
+		if VesselModels.has_model(item):
+			one = VesselModels.PATH + item   # built in code, one mesh
+		elif VoxelItems.has_model(item):
+			one = VoxelItems.PATH + item   # the box model of its voxel icon
+		var found: Array[String] = []
 		if one != "":
-			var same: Array[String] = [one, one]
-			return same
-		m = BlockTextures.model("item." + str(e.get("item", "")))
-		if m.is_empty():
-			return none
+			found = [one, one]
+		else:
+			m = BlockTextures.model("item." + item)
+			if not m.is_empty():
+				found = [str((m["near"] as Array)[0]), str((m["far"] as Array)[0])]
+		_item_pairs[item] = found
+		return found
 	var near: Array = m["near"]
 	var far: Array = m["far"]
 	var pair: Array[String] = [str(near[mini(v, near.size() - 1)]), str(far[mini(v, far.size() - 1)])]
 	return pair
+
+
+## True when any growth stage of a plant species has an art-pack model.
+func _species_modelled(sp: String) -> bool:
+	if not _modelled.has(sp):
+		var any := false
+		for key in BlockTextures.model_keys():
+			any = any or String(key).begins_with("plant.%s_" % sp)
+		_modelled[sp] = any
+	return _modelled[sp]
 
 
 ## Which of a plant's or item's models (`pair` from _model_pair) may show at

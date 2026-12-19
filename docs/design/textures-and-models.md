@@ -13,7 +13,8 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Each plant or item is moved up to `MODEL_JITTER_M` (1.5 m) either way by a hash of where it stands, the same for both its looks, so a field hands over plant by plant.
   The models are drawn out to where the hand-over could still show them before the camera next moves `MODEL_REFOCUS_M` (`model_paths_at`), and the tiles are no longer rebuilt when the camera moves.
   A model carries its band per instance (`ModelFade.band` in the MultiMesh's custom data, marked by adding `ModelFade.MARK` so nothing else's custom data is taken for one), because voxel models share their materials with the same thing held or placed: `voxel_pixel.gdshader` and `surface_textured.gdshader` read it, and a model with a plain pack material is copied with `pack_tree.gdshader` in its place (`ModelFade.mesh`; pixel art kept crisp through `albedo_px`).
-  A model MultiMesh with custom data also needs colours, set white: without them its vertex colours draw black.
+  A model MultiMesh with custom data also needs colours, set white: without them its vertex colours draw black (transform, white and band are set in one buffer, `_pack`).
+  Which items and plant species have a model at all is found once (`_item_pairs`, `_species_modelled`), so the many plants that are only ever sprites cost nothing here.
   All sprites and shapes thin out over the last `EDGE_FADE_M` (24 m) before the view distance, where the ground ends, each at its own distance (`EDGE_JITTER_M`); `set_view_distance` moves the band.
   Open: the distances, and whether trees and the ground should fade at the view distance too (questions 890 to 892).
   Block's farming pack is the first.

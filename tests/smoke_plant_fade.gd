@@ -27,8 +27,8 @@ static func run(t) -> void:
 				var q: Vector3 = at + Vector3(dx, 0, dz)
 				if not cols.has(Vector2i(floori(q.x / VoxelDefs.CHUNK), floori(q.z / VoxelDefs.CHUNK))):
 					holes += 1
-	t.check(holes == 0 and most <= 60, "every spot within the grass's fade distance lies in a drawn column (%d holes, at most %d columns)" % [holes, most])
-	t.check(TallGrassView.FADE_FROM_M < TallGrassView.FADE_TO_M and TallGrassView.FADE_TO_M < TallGrassView.DRAW_M and TallGrassView.DRAW_M < TallGrassView.KEEP_M,
+	t.check(holes == 0 and most <= 41, "every spot within the grass's fade distance lies in a drawn column (%d holes, at most %d columns)" % [holes, most])
+	t.check(TallGrassView.FADE_FROM_M < TallGrassView.FADE_TO_M and TallGrassView.FADE_TO_M <= TallGrassView.DRAW_M and TallGrassView.DRAW_M < TallGrassView.KEEP_M,
 		"grass fades out inside the distance it is drawn to, and a drawn column is kept a little longer")
 	t.check(is_equal_approx(TallGrassView.column_distance(Vector2i(2, 0), Vector3(8, 0, 8)), 24.0) and TallGrassView.column_distance(Vector2i(0, 0), Vector3(8, 0, 8)) == 0.0,
 		"a column's distance is to its nearest point")

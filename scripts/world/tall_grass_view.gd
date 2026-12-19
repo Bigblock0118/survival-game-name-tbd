@@ -27,8 +27,8 @@ extends Node3D
 
 const FADE_FROM_M := 34.0     # clumps start to go beyond this distance from the camera
 const FADE_TO_M := 46.0       # and none are left beyond this
-const DRAW_M := 48.0          # columns with a point this near the player are drawn (about as many as the 37 before)
-const KEEP_M := 56.0          # a drawn column is dropped once all of it is further than this
+const DRAW_M := 46.0          # columns with a point this near the player are drawn: every one the fade can show (34 to 41 of them; 37 before)
+const KEEP_M := 54.0          # a drawn column is dropped once all of it is further than this
 const APPEAR_SECONDS := 0.6   # a newly found column's clumps come in over this
 const SCAN_BUDGET_US := 3000   # time a frame spends finding stands
 const REGROW_SECONDS := 4.0

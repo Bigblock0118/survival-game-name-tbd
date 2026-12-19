@@ -8,7 +8,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Grass is thinner under generated tree crowns and thicker by water (`TallGrass.site_density`; Block, Q24).
   Cut grass makes grass twine (cordage with a grass part) and tinder bundles.
 - Grass comes in smoothly at the edge (asked for by Block, 2026-12-19: it popped in a 16 m square at a time).
-  `TallGrassView` draws every chunk column with a point within `DRAW_M` (48 m, about as many columns as before) of the player (`columns_within`), so the grass reaches the same distance all round, and keeps a drawn column until all of it is past `KEEP_M` (56 m).
+  `TallGrassView` draws every chunk column with a point within `DRAW_M` (46 m: every column the fade can show, 34 to 41 of them where 37 were drawn before) of the player (`columns_within`), so the grass reaches the same distance all round, and keeps a drawn column until all of it is past `KEEP_M` (54 m).
   The shader (`grass_sway.gdshaderinc`) brings each clump in between `FADE_FROM_M` and `FADE_TO_M` of the camera (34 to 46 m, the material's `grass_fade`): the clump rises out of the ground and fills in by an ordered dither, each clump at its own distance within the band, so the edge is a ragged scatter of clumps and not a line.
   A column found late (a new game, a respawn, running fast) comes in over `APPEAR_SECONDS` (0.6 s) the same way, through the shader's per-node `appear`.
   Open: the distances (question 890).

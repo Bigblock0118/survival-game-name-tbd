@@ -20,12 +20,20 @@ Branch `claude/project-thread-w6gezx`.
 - Tiles are no longer rebuilt each time the camera moves 6 m (only the near models are found again), which removes a regular tile rebuild while walking.
 - Design notes: `docs/design/tall-grass.md`, `docs/design/textures-and-models.md`, `docs/design/chunk-streaming.md`.
 
+## Cost
+
+- Tall grass draws about as many chunk columns as before (37 then, 34 to 41 now, depending on where you stand in your chunk), because a clump is 1,800 to 5,000 triangles; a clump that is all the way out is drawn as nothing.
+  The price is that grass no longer shows past 46 m, where before some of it showed to about 70 m in some directions (question 890).
+- Plants and items, measured headless on a dense test field (3,600 plants and items in a 120 m square, far denser than the world): finding the near models after the camera moves 6 m took 19 ms before and 22 ms now, with 41% more models found (they are drawn out to the hand-over's reach).
+  Before, the same move also packed the tiles round the camera again (85 ms for the four tiles there, spread over frames); now it packs none.
+  Packing a tile when it does change (a new game hour, something picked up) went from 85 to 96 ms for those four tiles, since a tile now holds the near things too.
+- On a graphics card the fade adds one distance per vertex and one comparison per pixel; the frame rate with it was not measured (no graphics card here).
+
 ## Tests
 
 - New smoke step `smoke_plant_fade` (`tests/smoke_plant_fade.gd`, 22 checks): every spot within the grass's fade distance lies in a drawn column, the grass material's band, the shaders include the fade, the jitter and band mark match between GDScript and shader, sprites with and without a near model go to the right MultiMesh and material, the view-distance band follows the option, which model shows at which distance, each model's band, models drawn within the hand-over's reach, voxel models keep their materials, plain pack materials are swapped and stay crisp.
 - The shaders were compiled and looked at in a real renderer (OpenGL, software) on a test field, before and after: the smoke test runs headless and can't compile shaders.
   That found plant models drawing black when a MultiMesh has custom data but no colours; fixed by giving the instances white.
-- Not checked on a graphics card: the frame rate with the new shaders. The fade adds one distance per vertex and one comparison per pixel.
 
 ## What is left
 
