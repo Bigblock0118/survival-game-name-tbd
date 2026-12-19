@@ -4,7 +4,10 @@
 // stay crisp (no filtering) at any size. Vertex colours (voxel stand-ins,
 // one colour per cell) multiply the colour. Cells are in object space, so a
 // model's pixels stay put on it wherever it lies. Look only.
+// A model lying in the world fades by distance (fade_dither.gdshaderinc: its
+// band comes per instance from EntityViews); anything else always shows.
 shader_type spatial;
+#include "res://scripts/entities/fade_dither.gdshaderinc"
 
 uniform vec4 albedo : source_color = vec4(0.7, 0.6, 0.5, 1.0);
 uniform float texel = 0.02;      // size of one pixel, metres
@@ -12,6 +15,7 @@ uniform float amount = 0.13;     // how much a pixel varies, +- share
 
 varying vec3 p;
 varying vec3 nrm;
+varying flat vec2 fade_show;
 
 float hash3(vec3 c) {
 	return fract(sin(dot(c, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
@@ -20,9 +24,13 @@ float hash3(vec3 c) {
 void vertex() {
 	p = VERTEX;
 	nrm = NORMAL;
+	fade_show = fade_instance_levels(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz, INSTANCE_CUSTOM);
 }
 
 void fragment() {
+	if (fade_hidden(fade_show, FRAGCOORD.xy)) {
+		discard;
+	}
 	vec3 n = abs(normalize(nrm));
 	vec2 uv;
 	float face;
