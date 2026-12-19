@@ -96,6 +96,7 @@
 						"Crafting happens in the world. Select craft stock on the hotbar (a stick, chert stone, raw timber, nettle stalks, bark or an axe head) and right-click it onto a rock, a stump, a log or the ground. It becomes a [b]workpiece[/b].",
 						"Press E on the workpiece and choose what to make. Until you start working it, \"Pick it back up\" returns the stock. Once you start, abandoning it takes assembly, repair or weaving apart and gives back everything it used, unchanged; abandoned knapping or carving is lost.",
 						"[b]The surface matters.[/b] Stone is best for knapping, wood for carving. The ground works for everything, at lower quality.",
+						"[b]Choosing is quick.[/b] What you can make now comes first, under headings; what you lack parts or a tool for is greyed at the bottom and says what's missing. The tool in your hand narrows the list to what it starts (\"Show more\" lists the rest), and on a long list a few typed letters find a recipe. The crosshair names the likely craft before you lay the stock down, and laying the same stock again picks what you made from it last time (E changes it before you start).",
 						"{auto:surfaces}"
 					]
 				},
@@ -211,6 +212,7 @@
 						"Some jobs aren't shaping but steady work in ordered steps: splitting and twisting cordage, carving a socket in a haft, seating an axe head and binding it, folding and stitching a basket. Choose the recipe, close the panel and hold the left mouse button on the workpiece. Each swing moves the current step on; when it's done, the next one starts.",
 						"Each step names its tool. Most are done by hand, but some need a cutting tool selected (a {item:chert_flake|sharp flake} or {item:stone_hand_axe|hand axe}), for example carving the socket in a haft. A few need a fire right beside the workpiece, such as warming resin into pitch.",
 						"Parts a step uses (a haft, cordage, bark) must be in your inventory while you do that step. They're taken when the step is done, and their quality counts. E on the workpiece lists every step and what it needs.",
+						"[b]In your two hands.[/b] Hold one part and put the other in your off-hand (F), for example an axe head and a haft, or a pole and a spear point, then hold R: the job is worked in your hands with no workpiece and no list. A step that needs a tool uses the best one you carry, and the parts are taken only when the last step is done. Knapping, hewing and hammering copper still need a workpiece.",
 						"[b]Optional steps[/b] are skipped when you lack what they use, but raise the quality when done: gluing a hafted head (with {item:birch_tar}, else {item:ochre_pitch}, else {item:spruce_pitch}), pressure-flaking an edge with a {item:pressure_flaker}, stitching with a {item:bone_needle}. A step that needs a tool you don't carry is skipped too."
 					]
 				},

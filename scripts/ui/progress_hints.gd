@@ -227,6 +227,8 @@ static func shelter_hint(have: Dictionary) -> Array:
 ## A hint for what is in the hand, before the ladder: clay and limestone
 ## rubble place as ground unless laid to craft with Shift+RMB.
 static func held_hint(f: Dictionary) -> Array:
+	if str(f.get("hand_craft", "")) != "":
+		return ["hand_craft", str(f["hand_craft"])]   # two parts in the hands: hold R (HandAssembly)
 	if str(f.get("aim", "")) != "voxel":
 		return []
 	match str(f.get("held", "")):
@@ -250,7 +252,8 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 	return {"have": carried(inv), "held": "" if held == null else str(held["item"]),
 		"aim": str(target.get("kind", "")), "pos": pos, "fire": not fire_ids.is_empty(), "fire_ids": fire_ids, "outcrops": authority.world.outcrops,
 		"hour": authority.clock.hour_of_day() if authority.clock != null else 12.0,
-		"sheltered": SHELTERED.has(str(structure.get("class", "")))}
+		"sheltered": SHELTERED.has(str(structure.get("class", ""))),
+		"hand_craft": HandAssembly.hint_text(authority, pid) if Inventory.get_slot(inv, Hands.OFFHAND) != null and held != null else ""}
 
 
 ## {"id", "text"} of the hint to show now, or {} (hints off, all steps done,

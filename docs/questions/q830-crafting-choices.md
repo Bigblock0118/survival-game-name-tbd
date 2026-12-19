@@ -1,0 +1,21 @@
+# Questions 830 to 836
+
+Raised by quicker crafting choices (asked for by Block, 2026-12-19). See "Open questions" in `ROADMAP.md` for the rules.
+
+830. **Laying the same stock again.** Built: the next stick laid is set straight away to what was made from a stick last time ("set to make club again"); E changes it before the first strike.
+     Open: keep that, or only put last time's pick at the top of the list and still ask.
+831. **Greyed recipes.** Built: recipes missing parts, a tool, dry wood or the right surface are greyed at the bottom with what's missing, but can still be chosen, so you can lay the piece and fetch the parts.
+     Open: keep them choosable, or refuse them until everything is carried.
+832. **Quality and time in the hands.** Built: assembly in the hands takes the same swings as on a workpiece and counts as the recipe's lowest work surface (usually the ground, x0.95 for hafting).
+     Open: keep that, make work in the hands slower or a little worse, or the same as a stump.
+833. **Tools for work in the hands.** Built: a stage that needs a tool (carving the haft's socket) uses the best one carried anywhere (belt, hotbar or back), since both hands hold the parts.
+     Open: allow any carried tool, or only one on the belt or hotbar.
+834. **What can be joined in the hands.** Built: any steps recipe whose stock is in one hand and a part it uses in the other: hafting axe and adze heads, the stone-tipped spear, the stone knife, torches, the drop spindle and others.
+     Knapping, hewing, driving wedges, cold-hammering copper and sealing still need a workpiece.
+     Open: keep it this wide, or only hafting.
+835. **The held tool narrowing the list.** Built: with a tool in hand the list shows what that tool starts, plus work by hand; the rest is behind "Show N more (other tools)".
+     An empty hand shows everything, and typing in the filter searches everything.
+     Open: keep the rest hidden behind the row, or always show it lower down.
+836. **Group headings.** Built: Tools, Hunting and traps, Fire and light, Building, Containers, Clothing, Pottery, Parts, Materials, Repair, then "Missing something".
+     A list gets headings from 8 rows, and a filter box from 12 recipes (`data/recipes.json` "choices").
+     Open: these names and thresholds, or others.

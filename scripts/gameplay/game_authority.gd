@@ -815,6 +815,12 @@ func request_craft_take_back(pid: int, id: int) -> Dictionary:
 	return Workpieces.take_back(self, pid, id)
 
 
+## Hold R with one part in each hand (a head and a haft): one swing of the
+## recipe that joins them, worked in the hands (HandAssembly).
+func request_hand_work(pid: int) -> Dictionary:
+	return HandAssembly.work(self, pid)
+
+
 ## Debug only (F6 spawn panel): add a ready-made stack; whatever doesn't fit
 ## is dropped at the player's feet.
 func debug_give_stack(pid: int, st: Dictionary) -> int:

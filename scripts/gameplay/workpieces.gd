@@ -51,6 +51,14 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 	choices = choices.filter(func(rid: String): return (GameData.recipe(rid).get("surfaces", {}) as Dictionary).is_empty() or GameData.recipe(rid)["surfaces"].has(surf))
 	if Durability.fraction(piece) >= 0.999:
 		choices = choices.filter(func(rid: String): return GameData.recipe(rid)["kind"] != "repair")
+	# The same stock as last time: choose what was made from it then, so a
+	# run of spear shafts takes one choice (Block, 2026-12-19; CraftChoices).
+	# Nothing is started, so E still changes it.
+	var last := CraftChoices.last_pick(a, pid, str(piece["item"]))
+	if choices.size() > 1 and choices.has(last) and Crafting.choose(a.entities.get_entity(id), last) == "":
+		a.entities.changed(id)
+		a.feedback.emit(pid, again_text(piece["item"], spot.get("where", "down"), last))
+		return {"ok": true, "action": "workpiece", "id": id, "position": pos, "surface": spot["surface"], "recipe": last}
 	if choices.size() == 1:
 		choose(a, pid, id, choices[0])
 	a.feedback.emit(pid, next_step_text(piece["item"], spot.get("where", "down"), choices))
@@ -74,6 +82,17 @@ static func next_step_text(item: String, where: String, choices: Array) -> Strin
 	var first: Dictionary = Crafting.stages(r)[0]
 	var hand := "with an empty hand or any tool" if first.get("tool", "") == "" else "with %s selected" % Crafting.tool_word(first)
 	return head + " Hold left mouse on it %s: %s. E on it shows every step." % [hand, str(first["verb"]).to_lower()]
+
+
+## The message after laying stock that was set to last time's recipe.
+static func again_text(item: String, where: String, rid: String) -> String:
+	var r := GameData.recipe(rid)
+	var head := "Laid the %s %s, set to make %s again (E to choose something else)." % [ItemDefs.item_name(item).to_lower(), where, str(r["name"]).get_slice(" (", 0).to_lower()]
+	if not Crafting.is_steps(r):
+		return head
+	var first: Dictionary = Crafting.stages(r)[0]
+	var hand := "with an empty hand or any tool" if first.get("tool", "") == "" else "with %s selected" % Crafting.tool_word(first)
+	return head + " Hold left mouse on it %s: %s." % [hand, str(first["verb"]).to_lower()]
 
 
 ## Where a workpiece would lie: {"pos", "surface"} or {"error"}.
@@ -128,6 +147,7 @@ static func choose(a: GameAuthority, pid: int, id: int, rid: String) -> Dictiona
 	if why != "":
 		return a._fail(pid, why)
 	a.entities.changed(id)
+	CraftChoices.remember(a, pid, str(e["src"]["item"]), rid)
 	var r := Crafting.recipe_of(e)
 	var miss := missing(a, pid, Crafting.all_uses(r), bool(r.get("dry_wood", false)))
 	if miss != "":
