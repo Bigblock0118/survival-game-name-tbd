@@ -13,6 +13,9 @@
 	"_damp_about": "Damp wood on a lively fire (Block, 2026-12-19: fires failed on wood moisture): green or punky kindling and fuel laid on a fire whose kindling is burning catch once the kindling has burned damp_catch_mult times catch_minutes, hissing and smoking, and burn cool (green wood has half the heat value). They still never catch from tinder or embers alone.",
 	"damp_catch_mult": 2.0,
 
+	"_fuel_once_going_about": "Thick dry sticks as fuel (decided by Block, 2026-12-19, question 761): an item listed here is kindling on tinder, but once the fire is going (its kindling has burned catch_minutes, or it is already on fuel) a dry one put on it burns as fuel, so a fire fed only sticks reaches the fuel stage and full heat. Each still burns only as long as its weight gives.",
+	"fuel_once_going": ["stick"],
+
 	"_tinder_about": "Tinder dryness 0-100 by material and condition. Mullein down (from mullein leaves; Block, 2026-12-19) is the driest tinder on day 1. Lighting always works; damp tinder just needs more drilling: the strokes needed are divided by dryness/100 (never more than max_drill_factor times as many).",
 	"tinder": {
 		"birch_bark": {"fresh": 75, "retted": 95, "rotten": 30},

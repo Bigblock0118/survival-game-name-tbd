@@ -188,8 +188,8 @@ static func text_for(step: String, f: Dictionary) -> String:
 			return "Right-click tinder onto the ground, add 3 or 4 dry sticks, then hold LMB on it with the drill."
 		"timber":
 			if not _has_action(have, "chop"):
-				return "Sticks burn fast. Knap a hand axe and cut dry raw timber from a dead fallen log: it burns for hours."
-			return "Sticks burn fast. Cut dry raw timber from a dead fallen log with your axe: it burns for hours."
+				return "Sticks burn out in minutes. Knap a hand axe, cut dry raw timber from a dead fallen log: it burns for hours."
+			return "Sticks burn out in minutes. Cut dry raw timber from a dead fallen log with your axe: it burns for hours."
 		"shelter":
 			return str(shelter_hint(have)[1])
 		"pottery":

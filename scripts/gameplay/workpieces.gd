@@ -38,6 +38,10 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 	for e in a.entities.of_type("workpiece"):
 		if (e["pos"] as Vector3).distance_to(pos) < MIN_GAP:
 			return a._fail(pid, "There's already a workpiece there.")
+	# From a bundle of sticks, the one best for carving is laid (Bundles).
+	var best := Bundles.best_for_crafting(st)
+	if best != "":
+		Bundles.pick(st, best)
 	var piece := Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
 	var wp := Crafting.make_workpiece(piece, pos, spot["surface"])
