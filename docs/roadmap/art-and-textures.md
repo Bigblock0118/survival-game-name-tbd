@@ -114,6 +114,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       Plants and ground items with a near model used to swap with their sprite or shape at 40 m (and up to 6 m late, when the camera had moved); they now hand over by the trees' dithered fade, each at its own distance, and sprites and shapes thin out before the view distance instead of ending with their 64 m tile.
       Look only: nothing in the save or the rules changes.
       Open: the distances, trees and ground at the view distance (questions 890 to 892).
+      **Decided (Block, 2026-12-20, Q890):** tall grass thins from 34 m and is gone by 46 m (as built).
     - Tools (Block's primitive tool pack v01): the 32 tools in it (digging sticks, spade, hand axe and hafted axe, knife, flake, mallet, club, throwing stick, spears, bow, arrow, dart, spear-thrower, leister, harpoon, scrapers, grass brush, awl, needle, flakers, hammers, pyrite, mussel shell, tongs, fire drill and bow drill kits) use its icons (at 64 px) and its models as held models (`HeldModels.PACK`, `assets/models/tools`; their textures stay as the pack made them while question 140 is open).
       Chert in both is given the game's slight red.
       The built models stay as the fallback when a pack file is missing.
