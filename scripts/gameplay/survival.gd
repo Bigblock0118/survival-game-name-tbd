@@ -290,14 +290,17 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	events.append_array(Remedies.step(v, dt))   # yarrow, moss, salve, willow bark
 	# Health recovers slowly while fed, watered, warm and rested.
 	# Mild hunger (a food stage with "heals") doesn't stop healing (Block, 2026-12-19).
-	if not UnsafeWater.is_ill(v) and (food_stage(v).is_empty() or bool(food_stage(v).get("heals", false))) and water_stage(v).is_empty() and float(v["core"]) >= float(b["shiver_below"]) \
+	# Burned this minute (FireBurns): no healing while you stand in the fire.
+	var burned := bool(v.get(FireBurns.MARK, false))
+	v.erase(FireBurns.MARK)
+	if not burned and not UnsafeWater.is_ill(v) and (food_stage(v).is_empty() or bool(food_stage(v).get("heals", false))) and water_stage(v).is_empty() and float(v["core"]) >= float(b["shiver_below"]) \
 			and (asleep or rest_stage(v).is_empty()):
 		v["health"] = minf(100.0, health(v) + float(cfg("health")["recover_per_hour"]) * dt)
 
 	# Death.
 	var cause := ""
 	if health(v) <= 0.0:
-		cause = "illness"
+		cause = "burns" if burned else "illness"
 	elif float(v["core"]) <= float(b["fatal_below"]):
 		cause = "hypothermia"
 	elif float(v["zero_water_h"]) >= float(hy["fatal_hours_at_zero"]):

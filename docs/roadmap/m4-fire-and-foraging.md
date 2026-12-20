@@ -157,9 +157,17 @@ Rain comes with weather.)
   - **Animals (decided by Kyle, question 523):** prey and predators within 18 m of a burning wild fire run from it (`FireSpread.animal_flees`, from `Animals.step`).
   - **Safety and fighting it:** laying a fire flattens the grass stand under it.
     A water container right-clicked onto a wild fire puts out every wild fire within 1.2 m for 1 litre (`FireSpread.douse`).
-    Standing in a wild fire costs 90 health a game hour.
+    Standing in a wild fire burns you (see "Standing in a fire burns you" below).
   - **Performance:** at most 300 spots burn at once; grass lookups are cached per step; only some burning grass patches carry a light.
   - Open: question 520 (numbers).
+- **Standing in a fire burns you (asked for by Kyle, 2026-12-20).** Any lit fire burns a player standing in it, a campfire in its pit as well as a wild fire; before this only wild fires hurt, and slowly.
+  **First draft built on `claude/project-thread-tq64xl`** (`FireBurns`, numbers in `data/fire.json` "burns"):
+  - Your feet within 0.55 m of a lit campfire, across the ground, cost health each game minute by its stage: 120 an hour on tinder, 420 on kindling, 600 on fuel and 240 on embers, times how hot its wood burns (green wood burns cooler), like the warmth.
+  - A wild fire burns within 0.8 m at the fuel rate times its heat (burning grass about 300 an hour, a burning tree 600).
+  - On fuel that is about 10 game minutes (20 real seconds) from full health to dead; you are told the first moment you burn, a sleeping player wakes, and you don't heal while you burn.
+  - Death from it is "burns"; burns heal like other harm once you are out.
+  - Laid, unlit or dead fires don't burn; stepping over a fire pit (feet a metre above it) doesn't either.
+  - Open: questions 1050 to 1052 (the numbers, whether wet or worn clothes protect, and lasting burn wounds).
 - **Flint and pyrite sparks (decided by Block, 2026-12-16):** strike a flint or chert edge against pyrite to throw sparks into tinder or amadou.
   Faster than a drill but needs pyrite, a rarer find (a new stone, found in outcrops).
   It pairs with the amadou ember-catcher (tall grass, PR 19).

@@ -66,9 +66,11 @@ static func run(t, site: Vector3i) -> void:
 	var inc := FileAccess.get_file_as_string("res://scripts/world/season.gdshaderinc")
 	var lc: Array = sc["lift_cards"]
 	var tc: Array = sc["tip_colour"]
+	var lg: Array = sc["lift_grass"]
 	var consts := {
 		"SPRING_HUE = %s;" % str(float(sc["hue"])): "hue",
 		"SPRING_LIFT_CARDS = vec3(%s, %s, %s);" % [str(float(lc[0])), str(float(lc[1])), str(float(lc[2]))]: "lift_cards",
+		"SPRING_LIFT_GRASS = vec3(%s, %s, %s);" % [str(float(lg[0])), str(float(lg[1])), str(float(lg[2]))]: "lift_grass",
 		"SPRING_TIP = vec3(%s, %s, %s) / 255.0;" % [str(float(tc[0])), str(float(tc[1])), str(float(tc[2]))]: "tip_colour",
 		"SPRING_TIP_STRENGTH = %s;" % str(float(sc["tip_strength"])): "tip_strength",
 		"SPRING_TIP_PX = %s;" % str(float(sc["tip_px"])): "tip_px",
@@ -80,6 +82,13 @@ static func run(t, site: Vector3i) -> void:
 	}
 	for k in consts:
 		t.check(inc.contains(k), "season.gdshaderinc's spring %s matches data/climate.json (%s)" % [consts[k], k])
+	# Question 910 (Block, 2026-12-20): grass blocks and tall grass green up
+	# brighter through the early spring too, lifted before they dry.
+	t.check(float(lg[1]) > 1.0 and float(lg[2]) >= 1.0 and float(lg[0]) > 0.0,
+		"spring grass is lifted brighter (%s)" % str(lg))
+	for f in ["res://scripts/world/blocks.gdshader", "res://scripts/world/grass_sway.gdshaderinc"]:
+		t.check(FileAccess.get_file_as_string(f).contains("season_dry(season_spring_grass("),
+			"%s greens up in spring before it dries" % f.get_file())
 	var ml := SeasonLook.model_lift()
 	t.check(ml.y > 1.0 and ml.z >= 1.0 and ml.x > 0.0, "pack oaks and birches get a brighter spring too (%s)" % str(ml))
 	# Winter stages of the plants, with their art.
