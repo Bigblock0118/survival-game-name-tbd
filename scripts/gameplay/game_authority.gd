@@ -790,6 +790,21 @@ func request_map_name(pid: int, addr: String, text: String) -> Dictionary:
 	return Maps.name_page(self, pid, addr, text)
 
 
+## Mark a named sign on the map in slot `addr` at world (x, z); idx >= 0
+## changes that sign (Maps.add_sign; asked for by Block, 2026-12-20).
+func request_map_sign(pid: int, addr: String, idx: int, x: float, z: float, icon: String, label: String) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return Maps.add_sign(self, pid, addr, idx, x, z, icon, label)
+
+
+## Scrape sign idx off the map in slot `addr` (Maps.remove_sign).
+func request_map_unsign(pid: int, addr: String, idx: int) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return Maps.remove_sign(self, pid, addr, idx)
+
+
 ## Shift-click: send a stack between the hotbar and the basket.
 func request_quick_move(pid: int, addr: String) -> Dictionary:
 	var v := Storage.view(self, pid)

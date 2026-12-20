@@ -33,6 +33,8 @@ const FORWARDED := {
 	"request_map_touch": [],
 	"request_map_page": [TYPE_STRING, TYPE_INT],
 	"request_map_name": [TYPE_STRING, TYPE_STRING],
+	"request_map_sign": [TYPE_STRING, TYPE_INT, TYPE_FLOAT, TYPE_FLOAT, TYPE_STRING, TYPE_STRING],
+	"request_map_unsign": [TYPE_STRING, TYPE_INT],
 	"request_quick_move": [TYPE_STRING],
 	"request_store_close": [],
 	"request_store_take_up": [],
@@ -201,6 +203,14 @@ func request_map_page(_pid: int, addr: String, delta: int) -> Dictionary:
 
 func request_map_name(_pid: int, addr: String, text: String) -> Dictionary:
 	return _send("request_map_name", [addr, text])
+
+
+func request_map_sign(_pid: int, addr: String, idx: int, x: float, z: float, icon: String, label: String) -> Dictionary:
+	return _send("request_map_sign", [addr, idx, x, z, icon, label])
+
+
+func request_map_unsign(_pid: int, addr: String, idx: int) -> Dictionary:
+	return _send("request_map_unsign", [addr, idx])
 
 
 func request_quick_move(_pid: int, addr: String) -> Dictionary:
