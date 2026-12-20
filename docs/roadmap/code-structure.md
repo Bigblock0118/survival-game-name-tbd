@@ -80,6 +80,12 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   The marks record only during the sweep; otherwise each costs one Engine metadata lookup.
   Next step: Block runs F10 once more (with PR 279 merged) and the fixes are ranked from that report.
 
+- **F10 tries each graphics setting (asked for by Block, 2026-12-20, question 900; branch `claude/f10-settings`):** Block's run with the breakdown (High, 3440×1440, 37 FPS, 27 ms a frame) spent 18.8 ms of each frame in the engine's draw step on the main thread, of which the renderer measured only 5.3 ms as its own; the game's code took 8 ms.
+  On Medium the draw step fell to 10.2 ms (75 FPS), with the renderer's own part at 3.0 ms.
+  Block chose to find which setting costs it: after the main sweep, F10 reruns a short sweep with one graphics option changed at a time (view distance 160 and 96 m, shadows off, shadow distance 60 m, firelight shadows off, ambient occlusion off, anti-aliasing off, render scale 75 %, bloom off), lists the frame, draw step, renderer CPU and GPU time, draw calls and triangles for each, and puts every option back without saving.
+  The benchmark also runs the game unpaused (Block's Medium run was paused, so the game's own work and the far chunks' unloading were missing from it) and says so in the report.
+  Next step: Block runs F10 on High, and the setting fixes or preset changes are ranked from it.
+
 - **Second code review (pasted by Block, 2026-12-18; Block chose "all of it, file splits last"; branch `claude/project-thread-72mfio`):** each point was checked against main first; the `game_authority.gd` split, the `FORWARDED` check, idle fires and the animal caps were already done.
   Built: `EntityManager.near()` reaches any radius (it silently stopped at about 8 m, so predators, scavengers, walk-ins, the guard dog and room heat came up short); shared fire-near helpers (`Fires.fire_near`, `fires_near`, `warmth_near`, `light_within`, stage sets `LIT`, `WORKING`, `FLAMING`) used by every system that asked its own way; design note `docs/design/near-checks.md`.
   Measured animals and fires as counts grow and made them cheaper without changing behaviour: an animal's cover from a player is kept between frames (`AnimalSenses.cover_kept`; about 3 times cheaper per animal near a player), animals read wild fires from a kept list (`FireSpread.wild_fires`), fire spread reads flammable blocks from a table (`FireSpread.flammable_states`), and `VoxelWorld.surface_block_y` reads chunk arrays straight (about twice as fast).

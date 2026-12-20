@@ -19,6 +19,10 @@ func run(m: Node) -> void:
 		return
 	running = true
 	main = m
+	# A paused game (Block's Medium run, 2026-12-20) skips the game's own
+	# work and keeps the old view's chunks, so the sweep runs unpaused.
+	var was_paused := get_tree().paused
+	get_tree().paused = false
 	var lines: Array[String] = []
 	lines.append("Stone and Embers - Milestone 1 benchmark")
 	lines.append("Date: %s" % Time.get_datetime_string_from_system())
@@ -27,6 +31,8 @@ func run(m: Node) -> void:
 	lines.append("Renderer: %s   Window: %s   Quality preset: %s" % [
 		ProjectSettings.get_setting("rendering/renderer/rendering_method"),
 		str(get_viewport().get_visible_rect().size), main.quality_name()])
+	if was_paused:
+		lines.append("The game was paused when F10 was pressed; the benchmark ran it unpaused.")
 	if WorkerThreads.debugger_attached():
 		lines.append("Godot debugger: ATTACHED (run from the editor). Worker threads are serialized by the")
 		lines.append("  debugger, so the game uses 1 worker and the scaling table below will be flat.")
@@ -64,6 +70,8 @@ func run(m: Node) -> void:
 		lines.append("  NOTE: average FPS matches the monitor refresh rate (%.0f Hz). A driver setting" % hz)
 		lines.append("  (forced vsync, G-Sync or a frame cap) is probably limiting it; use the GPU time above.")
 	lines.append("")
+	lines.append_array(await settings_sweep())
+	lines.append("")
 	lines.append("Memory: static %.1f MB   video %.1f MB" % [
 		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
 		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
@@ -73,6 +81,7 @@ func run(m: Node) -> void:
 	if f != null:
 		f.store_string("\n".join(lines) + "\n")
 		f.close()
+	get_tree().paused = was_paused
 	running = false
 	finished.emit(ProjectSettings.globalize_path(path),
 		"avg %.0f FPS, 1%% low %.0f, remesh avg %.1f ms" % [fps["avg_fps"], fps["low1_fps"], edit["avg"]])
@@ -149,7 +158,7 @@ static func thread_scaling(world: VoxelWorld, count: int) -> Array:
 	return out
 
 
-func _sweep() -> Dictionary:
+func _sweep(seconds := SWEEP_SECONDS) -> Dictionary:
 	var player: Player = main.player
 	var old_vsync := DisplayServer.window_get_vsync_mode()
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -190,12 +199,12 @@ func _sweep() -> Dictionary:
 	RenderingServer.frame_post_draw.connect(on_post)
 	var phys_s := 0.0
 	var mon_n := 0
-	while elapsed < SWEEP_SECONDS:
+	while elapsed < seconds:
 		await get_tree().process_frame
 		var dt := get_process_delta_time()
 		elapsed += dt
 		frames.append(dt * 1000.0)
-		player.yaw = yaw0 + elapsed / SWEEP_SECONDS * TAU
+		player.yaw = yaw0 + elapsed / seconds * TAU
 		player.pitch = -0.15
 		player._apply_look()
 		draw = maxi(draw, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
@@ -293,3 +302,73 @@ func settings_line() -> String:
 	for k in keys:
 		bits.append("%s %s" % [k, GameSettings.value_text("graphics", k)])
 	return "Settings: " + ", ".join(bits) + " (vsync and frame limit off for the sweep)"
+
+
+## One graphics option changed at a time from the player's own settings,
+## each with a short sweep (asked for by Block, 2026-12-20, question 900: his
+## High run spent 18.8 ms of a 27 ms frame drawing, and only 5.3 ms of it
+## was the renderer's own measured time). [label, key, value]; an option
+## already at that value is skipped. Nothing is saved: every option is put
+## back afterwards.
+const SETTING_STEPS := [
+	["view distance 160 m", "view_m", 160],
+	["view distance 96 m", "view_m", 96],
+	["shadows off", "shadows", false],
+	["shadow distance 60 m", "shadow_m", 60],
+	["firelight shadows off", "light_shadows", false],
+	["ambient occlusion off", "ssao", false],
+	["anti-aliasing off", "msaa", 0],
+	["render scale 75%", "render_scale", 75],
+	["bloom off", "bloom", false],
+]
+const SETTING_SWEEP_S := 8.0
+const SETTING_SETTLE_S := 3.0
+
+
+## The settings sweep's report lines.
+func settings_sweep() -> Array[String]:
+	var out: Array[String] = []
+	var keys: Array[String] = ["preset"]
+	for st in SETTING_STEPS:
+		if not keys.has(String(st[1])):
+			keys.append(String(st[1]))
+	var saved := {}
+	for k in keys:
+		saved[k] = GameSettings.get_value("graphics", k)
+	out.append("")
+	out.append("One setting changed at a time (%.0f s sweeps after %.0f s to settle; ms per frame):" % [SETTING_SWEEP_S, SETTING_SETTLE_S])
+	out.append("  %-26s %7s %6s %8s %8s %6s %7s %6s" % ["", "frame", "FPS", "drawing", "rendCPU", "GPU", "calls", "Mtris"])
+	out.append(_setting_row("as set (short sweep)", await _short_sweep()))
+	for st in SETTING_STEPS:
+		var k := String(st[1])
+		if GameSettings.get_value("graphics", k) == st[2]:
+			continue
+		GameSettings.set_value("graphics", k, st[2], false)
+		main.apply_graphics()
+		out.append(_setting_row(String(st[0]), await _short_sweep()))
+		GameSettings.set_value("graphics", k, saved[k], false)
+		main.apply_graphics()
+	for k in keys:
+		if k != "preset":
+			GameSettings.set_value("graphics", k, saved[k], false)
+	GameSettings.set_value("graphics", "preset", saved["preset"], false)
+	main.apply_graphics()
+	out.append("  (drawing = the engine's whole draw step on the main thread; rendCPU = the renderer's own measured part of it.)")
+	return out
+
+
+func _short_sweep() -> Dictionary:
+	var t := 0.0
+	while t < SETTING_SETTLE_S:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	return await _sweep(SETTING_SWEEP_S)
+
+
+func _setting_row(label: String, fps: Dictionary) -> String:
+	var draw_ms := 0.0
+	for p in fps.get("parts", {}).get("parts", []):
+		if String(p[0]) == SPAN_DRAW:
+			draw_ms = float(p[1])
+	return "  %-26s %7.2f %6.1f %8.2f %8.2f %6.2f %7d %6.2f" % [label, float(fps.get("frame_ms", 0.0)), float(fps["avg_fps"]),
+		draw_ms, float(fps["render_cpu_ms"]), float(fps["render_gpu_ms"]), int(fps["draw_calls"]), float(fps["primitives"]) / 1000000.0]
