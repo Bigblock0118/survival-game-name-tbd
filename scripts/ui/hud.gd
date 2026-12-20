@@ -137,7 +137,11 @@ Bees        right mouse a smouldering ember onto a bee tree or hive to
             calm the bees, then E for a honeycomb
 Storage     right mouse a box, storage basket or cache onto the ground;
             E opens it, right mouse puts the held stack in
-Weave       E on a woven workpiece: left click over, right click under
+Weave       woven where it lies: left mouse passes the weft over the
+            aimed crossing, right mouse under (gold bar: over, blue: under)
+Coil pot    built where the clay lies: aim beside it at the next coil's
+            height, as far out as the gold outline; left mouse lays the
+            coil, right mouse smooths it into the one below
 ## Staying alive
 Sleep       Z to lie down (and Z to get up); time runs x10 asleep.
             Leaf litter (E under oaks and birches) or a woven mat

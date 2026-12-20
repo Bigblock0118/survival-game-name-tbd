@@ -1621,6 +1621,9 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 	var col := item_color(e["src"])
 	mat.albedo_color = col
 	var r := Crafting.recipe_of(e)
+	if HandWorkModels.handles(e):
+		_hand_work_mesh(e, root, col)
+		return
 	if r.is_empty() or r["kind"] != "pattern":
 		var mi := MeshInstance3D.new()
 		mi.mesh = _shape_mesh(shape_of(e["src"]["item"]))
@@ -1655,6 +1658,29 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 	mmi.multimesh = mm
 	mmi.material_override = surf
 	root.add_child(mmi)
+
+
+## Weaving and coil pots worked where they lie (HandWorkModels; Block,
+## questions 781 and 782): the mat as woven so far, or the pot as built so
+## far with the clay still to use lying beside it.
+func _hand_work_mesh(e: Dictionary, root: Node3D, col: Color) -> void:
+	var surf := _surf("detail." + ground_detail(e["src"]["item"]), col, WorkpieceModels.tint_of(e), 4.0)
+	var mi := MeshInstance3D.new()
+	mi.mesh = HandWorkModels.weave_mesh(e) if HandWorkModels.is_weave(e) else HandWorkModels.coil_mesh(e)
+	mi.material_override = surf
+	root.add_child(mi)
+	if not HandWorkModels.is_coil(e):
+		return
+	var share := HandWorkModels.lump_share(e)
+	if share <= 0.0:
+		return
+	var lump := MeshInstance3D.new()
+	lump.mesh = _shape_mesh(shape_of(e["src"]["item"]))
+	lump.material_override = _surf("detail." + ground_detail(e["src"]["item"]), col, col * 1.25, 4.0)
+	var s := 0.45 + 0.55 * share
+	lump.scale = Vector3(s, s, s)
+	lump.position = Vector3(HandWorkModels.LUMP_X, 0.04 * s, 0.0)
+	root.add_child(lump)
 
 
 ## A woodpile: rows of split wood lying crosswise, as high as the wood in it.

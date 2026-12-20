@@ -1,11 +1,11 @@
 extends RefCounted
-## Smoke checks for the knapping and carving look (CraftLook on the craft
-## panel, WorkpieceModels in the world): a part-worked chert hand axe and oak
-## digging stick build one shaped piece that is thickest inside and thin at
-## the rim, lie on the ground, and leave one flake or shaving per struck cell;
-## chips thrown on the panel fly off and run out. Own file so parallel
-## branches don't collide in smoke_test.gd; run from there with `t` = the
-## smoke test.
+## Smoke checks for the knapping and carving look (WorkpieceModels in the
+## world): a part-worked chert hand axe and oak digging stick build one
+## shaped piece that is thickest inside and thin at the rim, lie on the
+## ground, and leave one flake or shaving per struck cell. (The crafting
+## window's flying chips went with the window: Block, question 782.) Own file
+## so parallel branches don't collide in smoke_test.gd; run from there with
+## `t` = the smoke test.
 
 
 static func run(t) -> void:
@@ -46,10 +46,3 @@ static func run(t) -> void:
 		var got := WorkpieceModels.cell_at(e, eye, (Vector3(mid.x, 1.0 + 0.03, mid.z) - eye).normalized())
 		var miss := WorkpieceModels.cell_at(e, eye, (Vector3(mid.x + 2.0, 1.0, mid.z) - eye).normalized())
 		t.check(got == want and miss == -1, "%s: aiming at the piece where it lies picks the cell under the crosshair (%d, wanted %d; off the piece %d)" % [CraftLook.kind_of(e), got, want, miss])
-		var chips := CraftLook.make_chips(e, 0, 34.0)
-		var start: Vector2 = chips[0][0]
-		chips = CraftLook.step_chips(chips, 0.1)
-		var moved := not chips.is_empty() and (chips[0][0] as Vector2).distance_to(start) > 1.0
-		for k in 20:
-			chips = CraftLook.step_chips(chips, 0.05)
-		t.check(moved and chips.is_empty(), "%s: struck chips fly off the grid and run out" % CraftLook.kind_of(e))

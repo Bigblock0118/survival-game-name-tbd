@@ -50,6 +50,10 @@ var _held_key := ""
 ## The outline of the recipe highlighted in the pick list, drawn on the stone
 ## while the list is open (CraftPicker.preview; question 780).
 var outline_preview := {}
+## One click on a crossing or coil made while the last one was still being
+## worked: done as soon as it ends ({"id", "cell", "first"}), so a quick
+## second click isn't lost.
+var _queued_work := {}
 var _e_hold_id := -1     # the placed thing E is being held on (TakeUp), or -1
 var _e_hold_t := 0.0
 var sneaking := false   # Ctrl held on land (Block, question 216): slow, low, nearly still to animals
@@ -113,6 +117,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_LEFT and Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED:
 			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 			get_viewport().set_input_as_handled()
+		elif event.button_index == MOUSE_BUTTON_LEFT and _work_cell(true):
+			get_viewport().set_input_as_handled()   # a crossing over, or a coil laid (one per click)
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			_place()
 		elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -208,6 +214,54 @@ func _move_outline() -> bool:
 
 func set_outline_preview(wp: Dictionary) -> void:
 	outline_preview = wp
+	_last_hl_key = ""
+
+
+## The aimed weave or coil pot, when the crosshair is on one of its cells
+## (worked by hand where it lies; Block, questions 781 and 782), or {}.
+func _hand_work_target() -> Dictionary:
+	if target.get("kind", "") != "entity" or not target.has("cell"):
+		return {}
+	var e := entities.get_entity(int(target["id"]))
+	return e if e.get("type", "") == "workpiece" and HandWorkModels.handles(e) else {}
+
+
+## A click on a weave or coil pot: left passes the weft over the aimed
+## crossing or lays the next coil out to the aimed cell (`first`), right
+## passes it under or smooths the last coil in. One per click, as each needs
+## its own choice. False when the crosshair isn't on one.
+func _work_cell(first: bool) -> bool:
+	var e := _hand_work_target()
+	if e.is_empty():
+		return false
+	if authority.vitals(player_id).get("asleep", false):
+		return true
+	if _cooldown > 0.0:
+		_queued_work = {"id": int(target["id"]), "cell": int(target["cell"]), "first": first}
+		return true
+	_do_work_cell(int(target["id"]), int(target["cell"]), first)
+	return true
+
+
+func _do_work_cell(id: int, cell: int, first: bool) -> void:
+	_queued_work = {}
+	var e := entities.get_entity(id)
+	if e.is_empty():
+		return
+	var r := Crafting.recipe_of(e)
+	var ht := authority.held_tool(player_id)
+	var res := authority.request_craft_weave(player_id, id, cell, first)
+	if res.get("reason", "") == "rate":
+		_cooldown = 0.05
+		_queued_work = {"id": id, "cell": cell, "first": first}
+		return
+	var secs := Crafting.strike_seconds(r, ht[0], ht[1])
+	var went: bool = res.get("ok", false) or res.get("pending", false)
+	_cooldown = secs if went else 0.3
+	if went:
+		feedback.play_motion(ActionMotions.pick("hands", "gather"), secs)
+		feedback.play("place", e["pos"], -16.0)
+		acted.emit("request_craft_weave", res, {})
 	_last_hl_key = ""
 
 
@@ -460,6 +514,11 @@ func _process_step(delta: float) -> void:
 	_update_target()
 	_step_e_hold(delta)
 	_cooldown = maxf(0.0, _cooldown - delta)
+	if not _queued_work.is_empty() and _cooldown <= 0.0:
+		if input_enabled and int(target.get("id", -1)) == int(_queued_work["id"]):
+			_do_work_cell(int(_queued_work["id"]), int(_queued_work["cell"]), bool(_queued_work["first"]))
+		else:
+			_queued_work = {}
 	var active: bool = input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \
 		and not target.is_empty() and not authority.vitals(player_id).get("asleep", false)
 	if input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 and Input.is_key_pressed(KEY_R) \
@@ -524,6 +583,8 @@ func _process_step(delta: float) -> void:
 		feedback.on_swing(rh, th, _cooldown, "scoop")
 		swing_result.emit(rh, th)
 		_last_hl_key = ""
+	elif active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and target.has("cell") and not _hand_work_target().is_empty():
+		pass   # weaving and coiling go one click at a time (_work_cell)
 	elif active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and target.has("cell"):
 		# Strike the aimed cell of a workpiece where it lies (Block).
 		var tw := target
@@ -598,7 +659,14 @@ func _update_target() -> void:
 		t = {"kind": "entity", "id": et["id"], "distance": et["distance"], "position": et["position"],
 			"normal": Vector3i(roundi(-dir.x), 0, roundi(-dir.z))}
 		var we := entities.get_entity(et["id"])
-		if we.get("type", "") == "workpiece":
+		if we.get("type", "") == "workpiece" and HandWorkModels.handles(we):
+			# Weaving and coil pots where they lie (Block, questions 781 and
+			# 782): the aimed crossing, or the cell beside the pot.
+			var hc := HandWorkModels.cell_at(we, origin, dir)
+			if hc >= 0:
+				t["cell"] = hc
+				t["position"] = HandWorkModels.cell_center(we, hc, dir)
+		elif we.get("type", "") == "workpiece":
 			# Knapping and carving where it lies (Block): the aimed cell.
 			var wc := WorkpieceModels.cell_at(we, origin, dir)
 			if wc >= 0:
@@ -608,6 +676,8 @@ func _update_target() -> void:
 		t = {"kind": "voxel", "micro": vt["micro"], "normal": vt["normal"], "distance": vt["distance"],
 			"material": vt["material"], "position": vt["position"]}
 	var key := str(t.get("kind", "")) + str(t.get("micro", "")) + str(t.get("id", "")) + str(t.get("normal", "")) + str(t.get("cell", ""))
+	if _coil_in_view(t):
+		key += ":%d" % roundi(atan2(dir.x, dir.z) * 12.0)   # the pot's outline turns to face you
 	target = t
 	var st = Inventory.held(authority.inventory(player_id))
 	var hk := "" if st == null else str(st["item"]) + ":" + str(Inventory.count_item(authority.inventory(player_id), str(st["item"])))
@@ -620,6 +690,16 @@ func _update_target() -> void:
 			target_changed.emit(t)
 
 
+## True when a coil pot is aimed at or previewed: its outline stands on a
+## plane facing the player, so it is redrawn as the view turns.
+func _coil_in_view(t: Dictionary) -> bool:
+	if not outline_preview.is_empty():
+		return HandWorkModels.is_coil(outline_preview)
+	if t.get("kind", "") != "entity":
+		return false
+	return HandWorkModels.is_coil(entities.get_entity(int(t["id"])))
+
+
 func _draw_highlight() -> void:
 	_hl_mesh.clear_surfaces()
 	if target.is_empty() and _beam_start.is_empty() and outline_preview.is_empty():
@@ -628,8 +708,13 @@ func _draw_highlight() -> void:
 	if not _beam_start.is_empty():
 		_draw_run_preview()
 	if not outline_preview.is_empty():
-		_outline(outline_preview, true)   # the blank's edge, then the outline in it
-		_outline(outline_preview)
+		if HandWorkModels.is_weave(outline_preview):
+			_lines(HandWorkModels.weave_lines(outline_preview, true)["row"], Color(1.0, 0.82, 0.3, 1.0))   # the mat's edge
+		elif HandWorkModels.is_coil(outline_preview):
+			_lines(HandWorkModels.coil_outline(outline_preview, look_dir()), Color(1.0, 0.82, 0.3, 1.0))   # the pot's wall
+		else:
+			_outline(outline_preview, true)   # the blank's edge, then the outline in it
+			_outline(outline_preview)
 		_hl_mesh.surface_end()
 		return
 	if target.is_empty():
@@ -652,7 +737,11 @@ func _draw_highlight() -> void:
 			_box(AABB(Vector3(mc) * 0.5, Vector3.ONE * 0.5).grow(0.008), col)
 	else:
 		var e := entities.get_entity(target["id"])
-		if e.get("type", "") == "workpiece" and str(Crafting.recipe_of(e).get("kind", "")) == "pattern":
+		if e.get("type", "") == "workpiece" and HandWorkModels.is_weave(e):
+			_weave_marks(e)
+		elif e.get("type", "") == "workpiece" and HandWorkModels.is_coil(e):
+			_coil_marks(e)
+		elif e.get("type", "") == "workpiece" and str(Crafting.recipe_of(e).get("kind", "")) == "pattern":
 			_outline(e)
 			if target.has("cell"):
 				_workpiece_cell(e, int(target["cell"]))
@@ -676,13 +765,63 @@ func _workpiece_cell(e: Dictionary, i: int) -> void:
 		var ht := authority.held_tool(player_id)
 		var lv := authority.skill_level(player_id, Skills.kind_of(Crafting.recipe_of(e)))
 		var risk := float(Crafting.strike_risk(e, i, ht[1], lv, ht[0])["outline"])
-		if risk >= CraftPanel.RISK_RED:
+		if risk >= CraftInWorld.RISK_RED:
 			c = Color(1.0, 0.25, 0.15, 1.0)
-		elif risk >= CraftPanel.RISK_AMBER:
+		elif risk >= CraftInWorld.RISK_AMBER:
 			c = Color(1.0, 0.7, 0.2, 1.0)
 		if Crafting.outline(e, x, y) == "#":
 			c = Color(1.0, 0.85, 0.35, 0.55)   # part of the outline: striking it is a mistake
 	_box(WorkpieceModels.cell_box(e, i).grow(0.004), c)
+
+
+## A weave where it lies: the row being worked framed in gold, the
+## pattern's mark on each crossing still to weave in it (gold bar across:
+## over; pale blue mark along the stake: under), and the aimed crossing boxed
+## in the colour of what it wants, dim when it can't be woven now.
+func _weave_marks(e: Dictionary) -> void:
+	var ln := HandWorkModels.weave_lines(e)
+	_lines(ln["row"], Color(1.0, 0.82, 0.3, 0.9))
+	_lines(ln["over"], Color(1.0, 0.85, 0.35, 1.0))
+	_lines(ln["under"], Color(0.55, 0.8, 1.0, 1.0))
+	if not target.has("cell"):
+		return
+	var i := int(target["cell"])
+	var c := Color(1, 1, 1, 0.3)
+	if Weaving.refuse(e, i) == "":
+		c = Color(1.0, 0.85, 0.35, 1.0) if Weaving.target(Crafting.recipe_of(e), e, i) == "X" else Color(0.55, 0.8, 1.0, 1.0)
+	_box(HandWorkModels.crossing_box(e, i).grow(0.003), c)
+
+
+## A coil pot where it stands: the wall's outline dashed in gold on the
+## plane facing you, and the coil a left click would lay as a ring at its
+## height (white when it matches the outline, amber when the wall would be
+## uneven, red when it sags out over the coil below). When the last coil
+## still wants smoothing in, a pale blue ring marks it.
+func _coil_marks(e: Dictionary) -> void:
+	var dir := look_dir()
+	_lines(HandWorkModels.coil_outline(e, dir), Color(1.0, 0.82, 0.3, 0.9))
+	var n := Coiling.laid_count(e)
+	if Coiling.needs_join(e, n - 1):
+		_lines(HandWorkModels.coil_ring(e, n - 1, int(e["laid"][n - 1]), false), Color(0.55, 0.8, 1.0, 0.9))
+	if not target.has("cell"):
+		return
+	var i := int(target["cell"])
+	if Coiling.refuse(e, i, true) != "":
+		return
+	var r := Crafting.recipe_of(e)
+	var half := Coiling.half_at(e, i)
+	var c := Color(1, 1, 1, 0.95)
+	if half != Coiling.target_half(r, n):
+		c = Color(1.0, 0.7, 0.2, 1.0)
+	if n > 0 and half > int(e["laid"][n - 1]) + 1:
+		c = Color(1.0, 0.25, 0.15, 1.0)
+	_lines(HandWorkModels.coil_ring(e, n, half), c)
+
+
+func _lines(pts: PackedVector3Array, c: Color) -> void:
+	for p in pts:
+		_hl_mesh.surface_set_color(c)
+		_hl_mesh.surface_add_vertex(p)
 
 
 ## The outline to keep, a dashed gold line on the piece itself (knapping and
@@ -769,7 +908,7 @@ func emote(id: String) -> void:
 ## Right click: place one of the selected hotbar item, or lay craftable
 ## stock down as a workpiece.
 func _place() -> void:
-	if _move_outline():
+	if _work_cell(false) or _move_outline():
 		return
 	var st = Inventory.held(authority.inventory(player_id))
 	var into: bool = RightClick.target_type(authority, target) in ["fire", "woodpile", "storage"]   # fed or put in, not thrown
