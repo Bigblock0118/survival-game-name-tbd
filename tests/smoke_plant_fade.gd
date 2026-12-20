@@ -37,6 +37,64 @@ static func run(t) -> void:
 	t.check(gm.get_shader_parameter("grass_fade") == Vector2(TallGrassView.FADE_FROM_M, TallGrassView.FADE_TO_M)
 		and sway.contains("grass_fade") and sway.contains("instance uniform float appear") and sway.contains("discard"),
 		"the grass shader brings clumps in between %d and %d m, and a new column in over a moment" % [int(TallGrassView.FADE_FROM_M), int(TallGrassView.FADE_TO_M)])
+	# Detail levels (the performance patch, Kyle, 2026-12-20): lighter copies
+	# of each voxel clump further off, handed over by the shared dither.
+	var lods := TallGrassView.make_lod_meshes()
+	var clumps := TallGrassView.make_meshes()
+	var lighter := lods.size() == TallGrassView.LOD_CUBES.size()
+	var tris := []
+	for lv in lods.size():
+		var sum := 0
+		lighter = lighter and (lods[lv] as Array).size() == clumps.size()
+		for i in (lods[lv] as Array).size():
+			var m: ArrayMesh = lods[lv][i]
+			if m == null:
+				lighter = lighter and lv > 0
+				continue
+			var arr := m.surface_get_arrays(0)
+			var n: int = (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 if arr[Mesh.ARRAY_INDEX] != null else (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+			sum += n
+			# A lighter copy stands in the same place at about the same size.
+			var full: AABB = (lods[0][i] as ArrayMesh).get_aabb()
+			var box := m.get_aabb()
+			var slack := 0.03 * float(TallGrassView.LOD_CUBES[lv]) + 0.001
+			lighter = lighter and absf(box.position.y - full.position.y) <= slack and absf(box.end.y - full.end.y) <= slack \
+				and absf(box.get_center().x - full.get_center().x) <= slack and absf(box.get_center().z - full.get_center().z) <= slack
+		tris.append(sum)
+	t.check(lighter and int(tris[1]) * 3 < int(tris[0]) and int(tris[2]) * 2 < int(tris[1]),
+		"each grass clump has lighter copies for further off, standing where the full one does (%s triangles a level)" % str(tris))
+	var m0 := (lods[0][0] as ArrayMesh).surface_get_material(0) as ShaderMaterial
+	var m1 := (lods[1][0] as ArrayMesh).surface_get_material(0) as ShaderMaterial
+	var m2 := (lods[2][0] as ArrayMesh).surface_get_material(0) as ShaderMaterial
+	t.check(m0.get_shader_parameter("fade_out") == TallGrassView.LOD_NEAR_M and m1.get_shader_parameter("fade_in") == TallGrassView.LOD_NEAR_M
+		and m1.get_shader_parameter("fade_out") == TallGrassView.LOD_FAR_M and m2.get_shader_parameter("fade_in") == TallGrassView.LOD_FAR_M
+		and m0.get_shader_parameter("fade_in") == null and m2.get_shader_parameter("fade_out") == null
+		and float(m0.get_shader_parameter("fade_jitter")) == TallGrassView.LOD_JITTER_M and float(m2.get_shader_parameter("fade_jitter")) == TallGrassView.LOD_JITTER_M
+		and gm.get_shader_parameter("fade_out") == null and sway.contains("fade_levels(") and sway.contains("fade_hidden(grass_lod"),
+		"one level hands a clump over to the next over the same distances, each clump at its own; a clump with no copies is drawn at any distance")
+	# Every distance a clump can be at has a level shown for it, with the
+	# jitter either way, and levels no clump can need are hidden.
+	var gaps := 0
+	var gd := 0.0
+	while gd < TallGrassView.KEEP_M + 20.0:
+		var mask := TallGrassView.levels_between(gd, gd)
+		for j in [-TallGrassView.LOD_JITTER_M, 0.0, TallGrassView.LOD_JITTER_M]:
+			var dj: float = gd + j
+			if dj < TallGrassView.LOD_NEAR_M.y and (mask & 1) == 0:
+				gaps += 1
+			if dj > TallGrassView.LOD_NEAR_M.x and dj < TallGrassView.LOD_FAR_M.y and (mask & 2) == 0:
+				gaps += 1
+			if dj > TallGrassView.LOD_FAR_M.x and (mask & 4) == 0:
+				gaps += 1
+		gd += 0.25
+	t.check(gaps == 0 and TallGrassView.levels_between(0.0, 3.0) == 1 and TallGrassView.levels_between(40.0, 60.0) == 4
+		and TallGrassView.levels_between(5.0, 30.0) == 7 and TallGrassView.LOD_NEAR_M.y + TallGrassView.LOD_JITTER_M < TallGrassView.LOD_FAR_M.x - TallGrassView.LOD_JITTER_M,
+		"a column shows only the levels its clumps can be drawn at, and never misses one (%d gaps)" % gaps)
+	var reach := TallGrassView.column_reach(Vector2i(0, 0), 10.0, 12.0, Vector3(8, 31, 8))
+	var reach2 := TallGrassView.column_reach(Vector2i(2, 0), 10.0, 10.0, Vector3(8, 10, 8))
+	t.check(is_equal_approx(reach.x, 19.0) and is_equal_approx(reach.y, Vector3(8, 21, 8).length())
+		and is_equal_approx(reach2.x, 24.0) and is_equal_approx(reach2.y, Vector2(40, 8).length()),
+		"a column's nearest and furthest clump are measured from the camera, height included")
 	# The shared fade: the models' own jitter matches the sprites', and the
 	# mark on a model's band matches the shaders'.
 	var inc := FileAccess.get_file_as_string("res://scripts/entities/fade_dither.gdshaderinc")
