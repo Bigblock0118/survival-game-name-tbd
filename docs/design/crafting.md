@@ -8,9 +8,10 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   - **Worked in the world, not in a window (Block's playtest, 2026-12-19).** E on a workpiece opens a short list beside the crosshair (`CraftPicker`, question 780): what the stock can become (rows from `CraftInWorld.rows`, makeable first, the rest greyed with why), then picking it back up, taking it apart or abandoning it.
     The mouse stays captured: scroll or move the mouse to pick, left click (taken on release, so the held button doesn't strike) or E takes it, G opens the highlighted recipe's guide page, right click, Esc or Q closes.
     While a knapping or carving recipe is highlighted, its outline is drawn on the stone inside the blank's edge (`CraftInWorld.preview`, `player.outline_preview`).
-    Weaving and coil pots still open the crafting window (`CraftPanel`) once chosen (`CraftInWorld.in_world`; question 781).
+    Weaving and coil pots are worked where they lie too, and the crafting window (`CraftPanel`) is gone (Block, 2026-12-20, questions 781 and 782): every workpiece, the loom's cloth included, opens the same pick list.
+    While a weave or a coil pot is highlighted, the mat's edge or the pot's wall is drawn where it will be.
   - The look (asked for by Block, first draft): `WorkpieceModels` draws the piece in the world (one shaped mesh, thickest inside, with the struck-off flakes or shavings around it, stock outside the outline darker), and the player draws the outline to keep as a dashed gold line on it (`WorkpieceModels.outline_lines`).
-    `CraftLook` still draws the crafting window's grid for weaving and coiling.
+    `CraftLook` now only says whether a stock is drawn as stone or wood; the window's grid it drew went with the window.
     The player aims at a cell (`WorkpieceModels.cell_at`, target `cell`), draws it by risk (white, amber, red, gold on the outline, dim when it can't be struck) and left click sends `request_craft_strike` (Block).
   - The crosshair box at a knapping or carving piece (`CraftInWorld.pattern_target`) shows cells left, mistakes, flaws, "If finished now" with what moves the quality, the aimed cell's risk and the keys; it sits lower while you aim at the piece (`HUD.target_low`).
   - Stone has visible flaws; the outline can be moved, turned or flipped before the first strike: on the piece, R turns it and Shift+R mirrors it (sliding to the nearest place it fits; `Crafting` ops `turn_fit`, `flip_fit`), and right-clicking a cell moves its middle there (`at:X,Y`).
@@ -18,11 +19,11 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     It works the same in knapping and carving, is never a mistake, and the strike's result carries `loose` (cells that fell).
     Flaws near a strike raise the fracture chance; flaws left inside cost quality.
     The aimed cell is boxed by risk and the crosshair box breaks the quality down.
-    A stick has over 20 recipes: the pick list shows nine at a time and scrolls (the crafting window's list scrolls too, `CraftPanel._fit`; Kyle, 2026-12-18).
+    A stick has over 20 recipes: the pick list shows nine at a time and scrolls (Kyle asked for the long list to scroll, 2026-12-18).
   - A ruined knap leaves flakes and possibly a core (salvage).
   - Choosing what to make (Block, 2026-12-19; `CraftChoices`, open questions 830 to 836): every list that picks a recipe takes its rows from `CraftChoices.entries` and `visible_entries`.
     What can be made now comes first, by group heading (`data/recipes.json` "choices"); what lacks parts, a carried tool, dry wood or the right surface comes last under "Missing something", greyed, saying what it lacks, and can still be chosen.
-    The held tool narrows the list to what it starts (plus work by hand), with the rest behind "Show N more"; an empty hand shows all, and on long lists in the crafting window a few typed letters filter by the start of each word.
+    The held tool narrows the list to what it starts (plus work by hand), with the rest behind "Show N more"; an empty hand shows all (the crafting window's typed filter went with the window; the pick list keeps the mouse captured, so it has none).
     The pick list by the crosshair gets the same rows through `CraftInWorld.rows(e, authority, pid, show_all)`, with heading rows the selection skips.
     The last recipe chosen from each stock item is kept in the player (`craft_last`, saved with the player) and heads the list; laying that stock again sets the piece to it at once (E still changes it before the first strike).
     The crosshair box names the likely craft (`CraftChoices.likely`: last pick, then the field guide's early loop, then what the held tool starts and isn't carried yet) for stock in hand at a spot to lay it and for an unchosen workpiece.
@@ -37,9 +38,12 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   - A hafted tool that breaks leaves the part that survived (`breaks_leave` in `data/items.json`, rolled once in `Salvage.broken_tool`; Block, Q4).
     Abandoning started assembly, repair or weaving gives the piece and every part used back unchanged; abandoned knapping or carving is lost (`Workpieces._abandon`; Block, Q16).
     In co-op the piece and every part go to whoever takes it apart, and whoever laid it (workpiece `by`) or put a part in (`taken_by` beside `taken`, kept by `Workpieces.note_taken_by`; anything that adds to `taken` calls it) is told (Block, Q530; see "Others' things" in `docs/design/coop.md`); a weave or coil that unpicks itself does the same.
-  - Weaving (M4.1, Block's design) is its own recipe kind `weave` (`Weaving`): rows of X (over) and O (under), worked row by row with left click (over) and right click (under) in the crafting panel.
+  - Weaving (M4.1, Block's design) is its own recipe kind `weave` (`Weaving`): rows of X (over) and O (under), worked row by row with left click (over) and right click (under).
     Wrong crossings are mistakes, and too many unpick it.
-    It is chosen from the pick list like everything else, then worked in the crafting window (question 781).
+    It is chosen from the pick list like everything else and woven where it lies (Block, 2026-12-20, question 781; `HandWorkModels`): the stock becomes a mat on the ground, the warp stakes running front to back and a strip of weft for each crossing woven, over or under its stake (red where it is wrong).
+    The row being worked is framed in gold, with the pattern on each crossing still to weave: a gold bar across the stake for over, a pale blue mark along it for under; the aimed crossing is boxed in the colour it wants, dim when it can't be woven now.
+    One click weaves one crossing (`request_craft_weave`); a click made while the last crossing is still being worked is kept and done next (`player._queued_work`), and holding the button does not sweep.
+    The crosshair box (`CraftInWorld.weave_target`) shows crossings and mistakes, "If finished now", what the aimed crossing wants and the keys, and sits lower like knapping's (`HUD.target_low`).
     The basket fish trap is woven.
   - Spinning thread and weaving cloth on a loom: see [spinning and weaving](spinning-and-weaving.md).
   - Tool forms (M4.1 batch 4, Block's framework): each tool or head names a `form` in `data/tool_forms.json`.

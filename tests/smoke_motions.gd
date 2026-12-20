@@ -145,6 +145,8 @@ static func _rig(t) -> void:
 		"another player's strike at a workpiece plays the knap and crouches them")
 	(s["node"] as Node3D).free()
 	view.free()
-	# Crafting behind the panel: the panel tells main which motion to play.
-	var src: String = FileAccess.get_file_as_string("res://scripts/ui/craft_panel.gd")
-	t.check(src.contains("worked.emit(ActionMotions.pick("), "the crafting panel plays the held tool's motion on each strike or crossing")
+	# Weaving and coiling where the piece lies (the crafting window is gone,
+	# Block, question 782): each crossing or coil plays the hands' motion.
+	var src: String = FileAccess.get_file_as_string("res://scripts/player/player.gd")
+	t.check(src.contains("feedback.play_motion(ActionMotions.pick(\"hands\", \"gather\"), secs)"),
+		"each crossing woven or coil laid on the piece plays the hands' motion")

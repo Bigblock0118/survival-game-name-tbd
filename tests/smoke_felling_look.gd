@@ -80,5 +80,32 @@ static func run(t) -> void:
 	for i in 400:
 		views._step_falls(1.0 / 60.0)
 	t.check(log_node.visible and views._falls.is_empty(), "once down the log shows and the falling tree is gone")
+	# Logs and stumps share their materials, each log's radii set on its own
+	# node (Kyle, 2026-12-20: a material per generated log filled the graphics
+	# card's descriptor heap, and then trees and water stopped being drawn).
+	var other: Dictionary = (parts[1] as Dictionary).duplicate(true)
+	other["pos"] = Vector3(20, 0.4, 3)
+	other["radius"] = 0.12
+	other["length"] = 3.0
+	var other_node: Node3D = views._nodes[ents.add(other, false)]
+	var a_mi: MeshInstance3D = null
+	var b_mi: MeshInstance3D = null
+	var a_marks := []
+	var b_marks := []
+	for c in log_node.get_children():
+		if c is MeshInstance3D and c.name == "Marks":
+			a_marks.append((c as MeshInstance3D).material_override)
+		elif c is MeshInstance3D:
+			a_mi = c
+	for c in other_node.get_children():
+		if c is MeshInstance3D and c.name == "Marks":
+			b_marks.append((c as MeshInstance3D).material_override)
+		elif c is MeshInstance3D:
+			b_mi = c
+	t.check(a_mi != null and b_mi != null and a_mi.material_override != null and a_mi.material_override == b_mi.material_override,
+		"two logs of a species share one bark material")
+	t.check(b_mi != null and is_equal_approx(float(b_mi.get_instance_shader_parameter("bottom_radius")), 0.12) and a_mi != null and not is_equal_approx(float(a_mi.get_instance_shader_parameter("bottom_radius")), 0.12),
+		"each log keeps its own radius for its end grain")
+	t.check(not a_marks.is_empty() and not b_marks.is_empty() and a_marks[0] == b_marks[0], "their marks share one material too")
 	views.queue_free()
 	ents.queue_free()

@@ -49,7 +49,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Eating and drinking are now sent to other players too.
   Preview shown to Block before wiring: `previews/animations/motions_preview_v1.gif` in the project files.
   Every pose and timing is a first draft, open to tuning in the data file.
-  **Crafting behind the panel (decided by Block, question 177):** each strike, cut, assembly step or crossing in the crafting panel plays the held tool's motion in your own view behind the panel (`CraftPanel.worked`).
+  **Crafting behind the panel (decided by Block, question 177):** each strike, cut, assembly step or crossing plays the held tool's motion in your own view; since the crafting window went (Block, question 782) all of it happens in the world, and a crossing or coil plays the hands' gather motion (`player._do_work_cell`).
   **Other players' stances (decided by Block, question 176: walk, run, swim and idle, plus crouch and sit):** `PlayerRig` gives co-op bodies a walk-to-run cycle from their speed, a slow breath standing still, a face-down swim stroke in water deeper than the chest, sitting down after standing still 3 s within 3 m of a burning or glowing fire, and a crouch for 2.5 s after each strike at a workpiece; action motions play over the stance (the arms knap while the legs stay crouched).
   The game has no crouch key, so crouching is shown only while working.
   Numbers in `data/motions.json` "stances".
@@ -175,7 +175,10 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       **Decided (Block, 2026-12-20, Q960):** the 32 smooth tool pack `.glb` files, the mussel shell `.glb` and `HeldModels.pack_model`'s `.glb` fallback stay for now, unused.
       **Decided (Block, 2026-12-20, Q962):** the voxel tools' chert is warmed to the game's slight red (`HeldModels.CHERT_RED`), so it matches chert elsewhere; not built yet (needs art, with icons re-rendered).
       Still smooth, not items: some placed pieces are built from round parts in code (traps, sap spouts, racks' poles, the placed loom, rope on the haulers, fire stones; question 961).
-      **Decided (Block, 2026-12-20, Q961):** placed pieces built from round parts are rebuilt in the voxel style, a group at a time, with previews shown to Block first; not built yet.
+      **Decided (Block, 2026-12-20, Q961):** placed pieces built from round parts are rebuilt in the voxel style, a group at a time, with previews shown to Block first.
+      Built (both questions) on branch `claude/project-thread-0gwfsh`, each group shown to Block on its preview first (`voxel-pieces/` in the project files): traps, sap taps, rack and loom frames, the haulers' traces, loads and lashed logs, the fire's lay, tinder, sticks, stones, coals and pot packing, and stores and work pieces (placed baskets and sacks, pit bundles, the drying rack, mortar, compost bin and pit liner).
+      The voxel tools' chert is grey times `CHERT_RED` at full strength, icons re-rendered.
+      Open: sap scars beside the pack birch's trunk and the unused built fallbacks (questions 1030 and 1031).
     - **Young animals have their own look (asked for by Block, 2026-12-18; first draft, same branch):** young were the adult model shrunk, so a duckling had the drake's green head, a piglet tusks and a lamb horns.
       Now ducklings and goslings are down-covered chicks (dark brown and yellow, olive-yellow) with big heads and dark bills, piglets are striped with no crest or tusks and a short snout, kids show horn buds and lambs no horns, both with big heads on long legs, and wolf pups are darker with a big head, short muzzle, big paws and a short tail (`AnimalModels`, `ctx["young"]` from `Husbandry.is_young`).
       Carcasses keep the adult look.

@@ -156,43 +156,42 @@ static func _looks(t) -> void:
 		"rolled_h": 0.0, "catch": "", "caught_h": -1.0, "bait": "meat_raw", "bait_until_h": 100.0}, false)
 	var down_id := ents.add({"type": "trap", "kind": "deadfall", "pos": Vector3(5, 0, 1), "stack": Quality.make_stack("deadfall"),
 		"kept": [Quality.make_stack("sandstone_slab")], "rolled_h": 0.0, "catch": "hare", "caught_h": 0.0, "sprung": true}, false)
-	var tilt := []
-	var counts := []
+	# Traps are voxel models since question 961 (Block, 2026-12-20): one
+	# shared mesh per look (TrapVoxels), the stone filled in at its slant.
+	var heights := []
+	var keys := []
 	for id in [set_id, bait_id, down_id]:
 		var node: Node3D = views._nodes.get(id)
-		var stone: MeshInstance3D = null
-		var n := 0
-		if node != null:
-			n = node.find_children("*", "MeshInstance3D", true, false).size()
-			stone = _stone(node)
-		counts.append(n)
-		tilt.append(stone.rotation.x if stone != null else -9.0)
-	t.check(float(tilt[0]) > 0.3 and absf(float(tilt[2])) < 0.3, "a set deadfall's stone is propped up; a fallen one lies nearly flat")
-	t.check(int(counts[1]) == int(counts[0]) + 1, "bait shows on the bait stick")
-	var dn: Node3D = views._nodes.get(down_id)
-	var slab: MeshInstance3D = _stone(dn) if dn != null else null
-	t.check(slab != null and ((slab.mesh as BoxMesh).size.x > 0.5), "a slab is drawn bigger than rubble")
+		var body: MeshInstance3D = _body(node, ents.get_entity(id)) if node != null else null
+		heights.append(body.mesh.get_aabb().end.y if body != null else -9.0)
+		keys.append(TrapVoxels.key(ents.get_entity(id)))
+	t.check(float(heights[0]) > 0.2 and float(heights[2]) < float(heights[0]) - 0.05,
+		"a set deadfall's stone is propped up; a fallen one lies low (%.2f, %.2f m)" % [float(heights[0]), float(heights[2])])
+	t.check(str(keys[1]).ends_with(".bait_meat") and TrapVoxels.mesh(ents.get_entity(bait_id)) != TrapVoxels.mesh(ents.get_entity(set_id)),
+		"bait shows on the bait stick (%s)" % keys[1])
+	var slab_set := TrapVoxels.mesh({"kind": "deadfall", "kept": [Quality.make_stack("sandstone_slab")]})
+	var rub_set := TrapVoxels.mesh({"kind": "deadfall", "kept": rub})
+	t.check(str(keys[2]).contains(".slab") and slab_set.get_aabb().size.x > rub_set.get_aabb().size.x + 0.1, "a slab is drawn bigger than rubble")
 	var log_id := ents.add({"type": "trap", "kind": "deadfall", "pos": Vector3(7, 0, 1), "stack": Quality.make_stack("deadfall"), "kept": [],
 		"log": {"species": "pine", "condition": "green", "pos": Vector3(7, 0, 1), "dir": Vector3(1, 0, 0), "length": 2.0, "radius": 0.12},
 		"rolled_h": 0.0, "catch": "", "caught_h": -1.0}, false)
 	var ln: Node3D = views._nodes.get(log_id)
-	var logs := 0
-	if ln != null:
-		for c in ln.get_children():
-			if c is MeshInstance3D and (c as MeshInstance3D).mesh is CylinderMesh and absf(((c as MeshInstance3D).mesh as CylinderMesh).bottom_radius - 0.12) < 0.01:
-				logs += 1
-	t.check(ln != null and logs == 1 and _stone(ln) == null, "a log-weighted deadfall is drawn with its log propped, no stone")
+	var lg: MeshInstance3D = ln.get_node_or_null("Log") as MeshInstance3D if ln != null else null
+	var lb := lg.mesh.get_aabb() if lg != null and lg.mesh != null else AABB()
+	var lbody: MeshInstance3D = _body(ln, ents.get_entity(log_id)) if ln != null else null
+	t.check(lg != null and lb.size.x > 1.8 and lb.size.y < 0.6 and lbody != null and lbody.mesh.get_aabb().end.y < 0.3,
+		"a log-weighted deadfall is drawn with its log propped, no stone (log %.2f m long)" % lb.size.x)
 	views.queue_free()
 	ents.queue_free()
 
 
-## The stone: the trap's own mesh, added after its sticks, bait and catch.
-static func _stone(node: Node3D) -> MeshInstance3D:
-	var out: MeshInstance3D = null
+## The trap's own voxel mesh in its view node.
+static func _body(node: Node3D, e: Dictionary) -> MeshInstance3D:
+	var want := TrapVoxels.mesh(e)
 	for c in node.get_children():
-		if c is MeshInstance3D and (c as MeshInstance3D).mesh is BoxMesh:
-			out = c
-	return out
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh == want:
+			return c
+	return null
 
 
 static func _false_springs_and_cracks(t, site: Vector3i) -> void:

@@ -17,12 +17,12 @@ Block asked how to make choosing what to craft less cumbersome and more intuitiv
 - **Built (first draft, branch `claude/project-thread-pxqg6j`):** all six.
   - `CraftChoices` (`scripts/gameplay/craft_choices.gd`) orders, groups, narrows and filters what a workpiece offers, and remembers the last pick per stock item in the player (saved with the player).
     It is UI-free so every list that picks a recipe uses it.
-  - The crafting window's list uses it, with a filter box on long lists and a row to show what the held tool doesn't start.
+  - The crafting window's list used it, with a filter box on long lists; the window is gone since weaving and coil pots moved into the world (Block, question 782).
   - Laying the same stock again chooses last time's recipe straight away; E still changes it before work starts.
   - `HandAssembly` (`scripts/gameplay/hand_assembly.gd`) joins a part in each hand when R is held (`request_hand_work`).
   - The crosshair box names the likely craft for stock in hand at a spot to lay it and for an unchosen workpiece; the hint box says "Hold R" when the two hands hold parts that join.
   - The pick list by the crosshair (`CraftPicker`, from the in-world knapping work, PR 266) takes its rows from `CraftChoices` too, through `CraftInWorld.rows(e, authority, pid, show_all)`: headings (skipped when moving), greyed rows that can still be chosen, the remembered pick, and a "Show N more (other tools)" row.
-    The picker keeps the mouse captured, so it has no typed filter; the crafting window (weaving and coil pots, and the F6 debug path) has one.
+    The picker keeps the mouse captured, so it has no typed filter (the crafting window's filter box went with the window, question 782).
 ## Decisions
 
 - **Decided (Block, 2026-12-20, Q830):** laying the same stock again keeps last time's pick set straight away; E changes it before the first strike (as built).
@@ -32,6 +32,7 @@ Block asked how to make choosing what to craft less cumbersome and more intuitiv
 - **Decided (Block, 2026-12-20, Q834):** any steps recipe whose stock is in one hand and a part it uses in the other can be joined in the hands, not only hafting (as built).
 - **Decided (Block, 2026-12-20, Q835):** with a tool in hand, crafts other tools start stay behind the "Show N more (other tools)" row (as built).
 - **Decided (Block, 2026-12-20, Q836):** keep the group headings and their thresholds, headings from 8 rows and a filter box from 12 recipes (as built).
+  The filter box was in the crafting window, which Block's answer to question 782 removed the same day; whether the pick list gets one instead is question 1003.
 
 ## Open questions
 

@@ -19,6 +19,9 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     It holds any item not marked `two_handed` in `data/items.json`, and while it is full, two-handed work (swinging, throwing or shooting a two-handed tool, knapping, hewing, wedges, weaving, felling and splitting, marking or touching up a map) is refused: blocked rather than slowed (decided by Block).
     Carving with a flake or knife and other one-handed work stay open.
     It is not in `Inventory.AREAS`, so crafting and counting skip it; it still weighs and drops on death.
+  - Picking up, gathering or crafting fills the hotbar first (asked for by Kyle, 2026-12-20): matching stacks are topped up first (hotbar, then basket, then pouches), and what is left takes the first empty hotbar slot, then the back container, then belt pouches (`Inventory._auto_order`).
+    A back container (basket, pack frame) goes on the back first if the back slot is empty.
+    Before 2026-12-20 only tools went to the hotbar first, and materials went to the basket first.
   - Full blocks stack to 16, partial blocks (cells) to 64, tools to 1.
   - Stacks merge when the item, quality tier and every part's material and condition match (`Inventory.same_kind`).
   - Bundles (Block, question 820, after the 2026-12-19 playtest): an item marked `"bundle": true` in `data/items.json` (sticks, firewood, kindling and wood scraps; Block, question 821) stacks across trees and quality tiers when its wood is as dry: one stack each for green, dry (dead or seasoned, `Fires.wood_dry`) and punky.

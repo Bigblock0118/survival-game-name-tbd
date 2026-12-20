@@ -195,6 +195,8 @@ static func aabb_of(e: Dictionary) -> AABB:
 				return AABB(p - Vector3(ex.x, 0, ex.y), Vector3(2.0 * ex.x, 0.25, 2.0 * ex.y))
 			return AABB(p - Vector3(0.15, 0, 0.15), Vector3(0.3, 0.25, 0.3))
 		"workpiece":
+			if HandWorkModels.handles(e):
+				return HandWorkModels.aabb(e)   # a woven mat or a coil pot growing (questions 781, 782)
 			return AABB(p - Vector3(0.25, 0, 0.25), Vector3(0.5, 0.12, 0.5))
 		"plant":
 			return AABB(p - Vector3(0.4, 0, 0.4), Vector3(0.8, 0.7, 0.8))

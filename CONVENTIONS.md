@@ -55,6 +55,10 @@ when this file and they disagree, they win. Keep this file in step with them
   new panels use `HUD.panel_style()`. Never keep a Theme or Font in `Engine`
   metadata (crashes at exit). Set font sizes with the Theme or
   `add_theme_font_size_override` so the text size option (`TextSize`) scales them.
+- Things the world has many of (logs, stumps, items, pieces) share one material
+  per kind, cached on the view; what differs per thing goes in an `instance
+  uniform` or MultiMesh instance data. A material per entity used up the
+  graphics card's descriptor heap on long runs (trees and water vanished).
 - Game numbers live in `data/*.json`, validated at startup by `GameData`
   (`scripts/data/game_data.gd`). Renaming a key, item id or recipe id means
   updating every use and the validation in the same change.

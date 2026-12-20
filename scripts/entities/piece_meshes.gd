@@ -82,157 +82,43 @@ static func trough_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshIn
 ## A rawhide liner pegged into a pit (M4.1 leftovers): a hide bowl filling
 ## the pit from its floor (the entity's pos) up to the rim, with pegs at the
 ## rim and the water level inside.
-static func liner_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
+static func liner_mesh(_ev: EntityViews, e: Dictionary, _root: Node3D, mi: MeshInstance3D, _mat: StandardMaterial3D) -> Material:
+	# Voxel cubes since question 961 (Block, 2026-12-20): StoreVoxels.
 	var depth := HotStones.PIT_DEPTH_M
-	var m := CylinderMesh.new()
-	m.top_radius = 0.24
-	m.bottom_radius = 0.16
-	m.height = depth
-	m.radial_segments = 12
-	m.cap_top = false
-	mi.mesh = m
-	mi.position.y = depth * 0.5
-	mat.albedo_color = Color(0.8, 0.7, 0.5)
-	var peg_mat := StandardMaterial3D.new()
-	peg_mat.albedo_color = Color(0.55, 0.42, 0.28)
-	for k in 4:
-		var peg := MeshInstance3D.new()
-		var pm := CylinderMesh.new()
-		pm.top_radius = 0.015
-		pm.bottom_radius = 0.008
-		pm.height = 0.12
-		peg.mesh = pm
-		var ang := k * PI * 0.5 + 0.4
-		peg.position = Vector3(cos(ang) * 0.27, depth + 0.03, sin(ang) * 0.27)
-		peg.material_override = peg_mat
-		root.add_child(peg)
 	var cap := WaterContainers.capacity(e["stack"]["item"])
 	var fill := WaterContainers.water_l(e["stack"]) / cap if cap > 0.0 else 0.0
+	var rows := 0
 	if fill > 0.01:
-		var w := MeshInstance3D.new()
-		var wm := CylinderMesh.new()
-		var r := lerpf(0.16, 0.24, fill)
-		wm.top_radius = r
-		wm.bottom_radius = r
-		wm.height = 0.01
-		w.mesh = wm
-		var wmat := StandardMaterial3D.new()
-		wmat.albedo_color = Color(0.85, 0.88, 0.9) if HotStones.boiling(e) else Color(0.2, 0.3, 0.35)
-		w.material_override = wmat
-		w.position.y = 0.02 + (depth - 0.04) * fill
-		root.add_child(w)
-	var surf := ev._surf("surface.hide", mat.albedo_color, Color(0.9, 0.82, 0.68), 3.0)
-	# The inside of the bowl: the same cylinder mirrored, so its inner faces
-	# face the viewer looking down into the pit.
-	var inner := MeshInstance3D.new()
-	inner.mesh = m
-	inner.scale = Vector3(-0.98, 1.0, 0.98)
-	inner.position.y = depth * 0.5
-	inner.material_override = surf
-	root.add_child(inner)
-	return surf
+		rows = maxi(1, roundi(clampf(fill, 0.0, 1.0) * StoreVoxels.liner_rows(depth)))
+	mi.mesh = StoreVoxels.liner(depth, rows, HotStones.boiling(e))
+	return mi.mesh.surface_get_material(0)
 
 ## A stone mortar: a squat, slightly tapered stone with a darker worn
 ## hollow; food in it shows as a heap of meal (coarse while still loaded,
 ## fine and pale once ground).
-static func mortar_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.21
-	cyl.bottom_radius = 0.25
-	cyl.height = 0.2
-	cyl.radial_segments = 14
-	mi.mesh = cyl
-	mi.position = Vector3(0, 0.1, 0)
-	mat.albedo_color = Color(0.58, 0.56, 0.53)
-	# Rounded rim so the top doesn't read as a sawn disc.
-	var rim := MeshInstance3D.new()
-	var rm := TorusMesh.new()
-	rm.inner_radius = 0.15
-	rm.outer_radius = 0.215
-	rm.rings = 16
-	rm.ring_segments = 8
-	rim.mesh = rm
-	rim.scale = Vector3(1, 0.55, 1)
-	rim.position = Vector3(0, 0.2, 0)
-	rim.material_override = ev._surf("surface.stone", mat.albedo_color, EntityViews.STONE_TINT, 4.0)
-	root.add_child(rim)
-	# The ground-down hollow: smoother and darker than the outside.
-	var hollow := MeshInstance3D.new()
-	var hc := CylinderMesh.new()
-	hc.top_radius = 0.155
-	hc.bottom_radius = 0.155
-	hc.height = 0.01
-	hc.radial_segments = 16
-	hollow.mesh = hc
-	hollow.material_override = ev._surf("surface.stone", Color(0.3, 0.29, 0.28), EntityViews.STONE_TINT.darkened(0.45), 6.0)
-	hollow.position = Vector3(0, 0.198, 0)
-	root.add_child(hollow)
-	var ground := not (e["done"] as Array).is_empty()
-	if Mortars.loaded(e) > 0 or ground:
-		var heap := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.11
-		sm.height = 0.06
-		heap.mesh = sm
-		var tint := Color(0.8, 0.74, 0.6) if ground else Color(0.5, 0.38, 0.24)
-		heap.material_override = ev._surf("detail.soft" if ground else "detail.stone", tint, tint, 3.0)
-		heap.position = Vector3(0, 0.2, 0)
-		root.add_child(heap)
-	return ev._surf("surface.stone", mat.albedo_color, EntityViews.STONE_TINT, 3.0)
+static func mortar_mesh(_ev: EntityViews, e: Dictionary, _root: Node3D, mi: MeshInstance3D, _mat: StandardMaterial3D) -> Material:
+	# Voxel cubes since question 961 (Block, 2026-12-20): StoreVoxels.
+	var meal := ""
+	if not (e["done"] as Array).is_empty():
+		meal = "fine"
+	elif Mortars.loaded(e) > 0:
+		meal = "coarse"
+	mi.mesh = StoreVoxels.mortar(meal)
+	return mi.mesh.surface_get_material(0)
 
 ## A compost bin (Compost, Q128): a ring of stakes woven round with withies,
 ## open at the top, with a dark heap inside that rises as it fills and goes
 ## crumbly brown once it has rotted.
-static func compost_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
-	var r := 0.36
-	var h := 0.42
-	# The floor of the bin, then the woven wall as 12 thin panels (seen from
-	# inside and out: the bin is open at the top).
-	var floor_m := CylinderMesh.new()
-	floor_m.top_radius = r
-	floor_m.bottom_radius = r
-	floor_m.height = 0.02
-	floor_m.radial_segments = 12
-	mi.mesh = floor_m
-	mi.position = Vector3(0, 0.01, 0)
-	mat.albedo_color = Color(0.5, 0.42, 0.28)
-	var weave := ev._surf("surface.weave", mat.albedo_color, Color(0.78, 0.7, 0.56), 6.0)
-	for i in 12:
-		var ang := TAU * (float(i) + 0.5) / 12.0
-		var pan := MeshInstance3D.new()
-		var pb := BoxMesh.new()
-		pb.size = Vector3(2.0 * r * sin(PI / 12.0) + 0.01, h, 0.03)
-		pan.mesh = pb
-		pan.material_override = weave
-		pan.position = Vector3(cos(ang) * r, h * 0.5, sin(ang) * r)
-		pan.rotation.y = -ang + PI * 0.5
-		root.add_child(pan)
-	var stake_m := ev._surf("surface.wood", Color(0.52, 0.42, 0.28), Color(0.8, 0.72, 0.6), 4.0)
-	for i in 6:
-		var ang := TAU * float(i) / 6.0
-		var st := MeshInstance3D.new()
-		var sb := BoxMesh.new()
-		sb.size = Vector3(0.045, h + 0.12, 0.045)
-		st.mesh = sb
-		st.material_override = stake_m
-		st.position = Vector3(cos(ang) * (r + 0.01), (h + 0.12) * 0.5, sin(ang) * (r + 0.01))
-		root.add_child(st)
+static func compost_mesh(_ev: EntityViews, e: Dictionary, _root: Node3D, mi: MeshInstance3D, _mat: StandardMaterial3D) -> Material:
+	# Voxel cubes since question 961 (Block, 2026-12-20): StoreVoxels.
 	var units := Compost.held_units(e)
+	var rows := 0
 	if units > 0:
 		var fill := clampf(float(units) / float(Compost.cfg().get("capacity", 48)), 0.1, 1.0)
-		var heap := MeshInstance3D.new()
-		var hm := CylinderMesh.new()
-		hm.top_radius = r * 0.85
-		hm.bottom_radius = r * 0.95
-		hm.height = h * fill
-		hm.radial_segments = 12
-		heap.mesh = hm
-		heap.position = Vector3(0, h * fill * 0.5, 0)
-		var rotted := Compost.ready_count(e) > 0 and (e.get("loads", []) as Array).is_empty()
-		var tint := Color(0.26, 0.19, 0.12) if rotted else Color(0.42, 0.4, 0.22)
-		heap.material_override = ev._surf("detail.soft" if rotted else "detail.fibre", tint, tint, 4.0)
-		root.add_child(heap)
-	return weave
+		rows = maxi(1, roundi(fill * StoreVoxels.compost_rows()))
+	var rotted := Compost.ready_count(e) > 0 and (e.get("loads", []) as Array).is_empty()
+	mi.mesh = StoreVoxels.compost(rows, rotted)
+	return mi.mesh.surface_get_material(0)
 
 ## A kept hive standing upright. The log hive is a hollowed length of raw
 ## timber in its own bark; the bark hive a roll of birch bark with an
@@ -382,231 +268,10 @@ static func hive_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshInst
 ## propped on a figure-4 of sticks), a basket fish trap (woven withies with a
 ## dark funnel mouth), a gorge line (stake and line into the water), a
 ## fishing net (float line, mesh and sinkers) or a pit cover (stick lattice
-## under leaf litter). A
-## catch lies beside it as the animal's carcass model.
-static func trap_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
-	var body: Material = null
-	var stick := ev._surf("bark.pine", Color(0.55, 0.44, 0.3), Color.WHITE, 6.0)
-	var cord := ev._surf("surface.tinder", Color(0.5, 0.42, 0.3), Color(0.6, 0.52, 0.4), 10.0)
-	match str(e["kind"]):
-		"fish_trap":
-			var c := CylinderMesh.new()
-			c.top_radius = 0.12
-			c.bottom_radius = 0.22
-			c.height = 0.8
-			c.radial_segments = 14
-			mi.mesh = c
-			mi.rotation.z = PI * 0.5
-			mat.albedo_color = Color(0.55, 0.5, 0.32)
-			body = ev._surf("surface.weave", mat.albedo_color, Color.WHITE, 6.0)
-			var mouth := MeshInstance3D.new()
-			var mm := CylinderMesh.new()
-			mm.top_radius = 0.04
-			mm.bottom_radius = 0.2
-			mm.height = 0.25
-			mouth.mesh = mm
-			mouth.rotation.z = PI * 0.5
-			mouth.position = Vector3(0.28, 0, 0)
-			var dm := StandardMaterial3D.new()
-			dm.albedo_color = Color(0.16, 0.13, 0.1)
-			mouth.material_override = dm
-			root.add_child(mouth)
-			root.add_child(EntityViews._stick_between(Vector3(-0.44, -0.25, 0), Vector3(-0.44, 0.35, 0), 0.02, stick))
-		"fishing_net":
-			# A set net: a float line with birch-bark floats, knotted cord
-			# mesh hanging below it, stone sinkers along the foot.
-			var top := BoxMesh.new()
-			top.size = Vector3(1.6, 0.014, 0.014)
-			mi.mesh = top
-			mat.albedo_color = Color(0.62, 0.58, 0.44)
-			body = cord
-			var drop := 0.5
-			var foot := MeshInstance3D.new()
-			var fm := BoxMesh.new()
-			fm.size = Vector3(1.6, 0.012, 0.012)
-			foot.mesh = fm
-			foot.position = Vector3(0, -drop, 0)
-			foot.material_override = cord
-			root.add_child(foot)
-			# Diamond mesh: crossing diagonals between float line and foot line.
-			var net_cord := ev._surf("surface.tinder", Color(0.55, 0.5, 0.4), Color(0.62, 0.58, 0.48), 12.0)
-			var cells := 16
-			var w := 1.6 / cells
-			for i in cells:
-				var x0 := -0.8 + w * i
-				# Each column of meshes zig-zags down: diamonds a cell wide.
-				for k in 4:
-					var y0 := -drop * k / 4.0
-					var y1 := -drop * (k + 1) / 4.0
-					var xa := x0 if k % 2 == 0 else x0 + w
-					var xb := x0 + w if k % 2 == 0 else x0
-					root.add_child(EntityViews._stick_between(Vector3(xa, y0, 0), Vector3(xb, y1, 0), 0.003, net_cord))
-					root.add_child(EntityViews._stick_between(Vector3(xb, y0, 0), Vector3(xa, y1, 0), 0.003, net_cord))
-			var float_bark := ev._surf("bark.birch", Color(0.84, 0.8, 0.7), Color(0.76, 0.73, 0.67), 8.0)
-			for i in 5:
-				var fl := MeshInstance3D.new()
-				var flm := CylinderMesh.new()
-				flm.top_radius = 0.028
-				flm.bottom_radius = 0.028
-				flm.height = 0.09
-				flm.radial_segments = 8
-				fl.mesh = flm
-				fl.rotation.z = PI * 0.5
-				fl.position = Vector3(-0.7 + 0.35 * i, 0.012, 0)
-				fl.material_override = float_bark
-				root.add_child(fl)
-			var sinker := ev._surf("surface.stone", Color(0.5, 0.48, 0.46), EntityViews.STONE_TINT, 6.0)
-			for i in 4:
-				var sk := MeshInstance3D.new()
-				var skm := SphereMesh.new()
-				skm.radius = 0.035
-				skm.height = 0.05
-				skm.radial_segments = 8
-				skm.rings = 4
-				sk.mesh = skm
-				sk.position = Vector3(-0.6 + 0.4 * i, -drop - 0.02, 0)
-				sk.material_override = sinker
-				root.add_child(sk)
-		"pit_cover":
-			# A lattice of sticks laid over the pit mouth, hidden under a
-			# scatter of leaf litter.
-			var leaves := BoxMesh.new()
-			leaves.size = Vector3(0.96, 0.015, 0.96)
-			mi.mesh = leaves
-			mi.position = Vector3(0, -0.006, 0)
-			mat.albedo_color = Color(0.36, 0.3, 0.2)
-			body = ev._surf("surface.tinder", mat.albedo_color, Color(0.46, 0.38, 0.26), 3.0)
-			for i in 3:
-				var o := -0.32 + 0.32 * i
-				root.add_child(EntityViews._stick_between(Vector3(-0.55, -0.028, o + 0.03 * (i - 1)), Vector3(0.55, -0.028, o - 0.04 * (i - 1)), 0.014, stick))
-				root.add_child(EntityViews._stick_between(Vector3(o - 0.03, -0.05, -0.55), Vector3(o + 0.05, -0.05, 0.55), 0.014, stick))
-			var litter := ev._surf("surface.tinder", Color(0.45, 0.36, 0.22), Color(0.56, 0.44, 0.28), 5.0)
-			for i in 6:
-				var clump := MeshInstance3D.new()
-				var cm := BoxMesh.new()
-				cm.size = Vector3(0.22 + 0.05 * (i % 3), 0.012, 0.16 + 0.04 * (i % 2))
-				clump.mesh = cm
-				clump.position = Vector3(-0.3 + 0.3 * (i % 3) + 0.05 * (i % 2), 0.008 + 0.002 * i, -0.2 + 0.4 * (i / 3) + 0.06 * (i % 3 - 1))
-				clump.rotation.y = 0.5 * i
-				clump.material_override = litter
-				root.add_child(clump)
-		"box_trap":
-			# A long plank box, its drop door held up on a figure-4 trigger;
-			# shut (and the animal unseen inside) once it has caught.
-			var bx := BoxMesh.new()
-			bx.size = Vector3(0.75, 0.3, 0.32)
-			mi.mesh = bx
-			mi.position = Vector3(0, 0.15, 0)
-			mat.albedo_color = Color(0.6, 0.48, 0.32)
-			body = ev._surf("surface.wood", mat.albedo_color, Color(0.8, 0.72, 0.62), 4.0)
-			var shut := str(e.get("catch", "")) != ""
-			var door := MeshInstance3D.new()
-			var dm := BoxMesh.new()
-			dm.size = Vector3(0.03, 0.3, 0.32)
-			door.mesh = dm
-			door.material_override = body
-			if shut:
-				door.position = Vector3(0.39, 0.15, 0)
-			else:
-				door.position = Vector3(0.39, 0.42, 0)
-			root.add_child(door)
-			var dark := MeshInstance3D.new()
-			var km := BoxMesh.new()
-			km.size = Vector3(0.01, 0.24, 0.26)
-			dark.mesh = km
-			dark.position = Vector3(0.376, 0.15, 0)
-			var kmat := StandardMaterial3D.new()
-			kmat.albedo_color = Color(0.12, 0.1, 0.08)
-			dark.material_override = kmat
-			if not shut:
-				root.add_child(dark)
-			root.add_child(EntityViews._stick_between(Vector3(0.39, 0.3, 0.0), Vector3(0.39, 0.62, 0.0), 0.008, cord))
-			root.add_child(EntityViews._stick_between(Vector3(0.0, 0.3, 0.0), Vector3(0.0, 0.5, 0.0), 0.01, stick))
-			root.add_child(EntityViews._stick_between(Vector3(-0.12, 0.31, 0.0), Vector3(0.39, 0.62, 0.0), 0.009, stick))
-		"deadfall":
-			# The propped stone: a broad flat slab, or a smaller lump of rubble.
-			var kept: Array = e.get("kept", [])
-			var slab := not kept.is_empty() and str((kept[0] as Dictionary)["item"]) == "sandstone_slab"
-			var b := BoxMesh.new()
-			b.size = Vector3(0.6, 0.1, 0.45) if slab else Vector3(0.4, 0.08, 0.3)
-			mi.mesh = b
-			mat.albedo_color = Color(0.62, 0.52, 0.4) if slab else Color(0.55, 0.53, 0.5)
-			body = ev._surf("surface.stone", mat.albedo_color, EntityViews.STONE_TINT, 4.0)
-			if e.has("log"):
-				# A felled log as the weight (question 801): its far end on the
-				# ground, the near end propped over the trigger, or fallen flat.
-				var lg: Dictionary = e["log"]
-				var lr := clampf(float(lg.get("radius", 0.15)), 0.06, 0.35)
-				var ld: Vector3 = lg.get("dir", Vector3(1, 0, 0))
-				ld.y = 0.0
-				ld = ld.normalized() if ld.length() > 0.01 else Vector3(1, 0, 0)
-				var fallen := Traps.is_sprung(e)
-				var near := Vector3(0, lr + (0.1 if str(e.get("catch", "")) != "" else 0.0) if fallen else lr + 0.2, 0) - ld * 0.15
-				var far := near + ld * float(lg.get("length", 2.0))
-				far.y = lr
-				mi.mesh = null
-				body = ev._surf("bark." + str(lg.get("species", "pine")), Color(0.45, 0.36, 0.26), Color.WHITE, 4.0)
-				root.add_child(EntityViews._stick_between(near, far, lr, body))
-			if Traps.is_sprung(e):
-				# Fallen: the stone lies flat (tipped up over a catch under its
-				# far edge) and the trigger sticks lie scattered.
-				var has_catch := str(e.get("catch", "")) != ""
-				mi.position = Vector3(0, 0.1 if has_catch else 0.05, 0.08)
-				mi.rotation.x = -0.18 if has_catch else 0.0
-				root.add_child(EntityViews._stick_between(Vector3(-0.3, 0.01, -0.2), Vector3(-0.1, 0.01, -0.28), 0.01, stick))
-				root.add_child(EntityViews._stick_between(Vector3(0.18, 0.01, -0.22), Vector3(0.36, 0.01, -0.12), 0.009, stick))
-				root.add_child(EntityViews._stick_between(Vector3(0.3, 0.01, 0.02), Vector3(0.34, 0.01, 0.3), 0.008, stick))
-			else:
-				mi.position = Vector3(0, 0.12, -0.04)
-				mi.rotation.x = 0.55
-				# Figure-4 trigger under the raised edge: upright, diagonal, bait bar.
-				root.add_child(EntityViews._stick_between(Vector3(0.0, 0.0, 0.1), Vector3(0.0, 0.2, 0.1), 0.01, stick))
-				root.add_child(EntityViews._stick_between(Vector3(-0.12, 0.02, 0.02), Vector3(0.02, 0.24, 0.12), 0.009, stick))
-				root.add_child(EntityViews._stick_between(Vector3(-0.16, 0.06, 0.06), Vector3(0.14, 0.06, 0.06), 0.008, stick))
-				if str(e.get("bait", "")) != "":
-					# Bait on the end of the bait bar: green for greens and seeds, red for meat.
-					var bait := MeshInstance3D.new()
-					var bm := BoxMesh.new()
-					bm.size = Vector3(0.05, 0.035, 0.05)
-					bait.mesh = bm
-					bait.position = Vector3(0.14, 0.075, 0.06)
-					var bmat := StandardMaterial3D.new()
-					bmat.albedo_color = Color(0.62, 0.22, 0.18) if Traps.bait_group(str(e["kind"]), str(e["bait"])) == "meat" else Color(0.42, 0.56, 0.22)
-					bait.material_override = bmat
-					root.add_child(bait)
-		"gorge_line":
-			var c := CylinderMesh.new()
-			c.top_radius = 0.015
-			c.bottom_radius = 0.02
-			c.height = 0.5
-			mi.mesh = c
-			mi.position = Vector3(0, 0.25, 0)
-			mi.rotation.z = -0.35
-			mat.albedo_color = Color(0.55, 0.44, 0.3)
-			body = stick
-			root.add_child(EntityViews._stick_between(Vector3(0.18, 0.46, 0), Vector3(0.55, -0.3, 0.0), 0.003, cord))
-		_:
-			# Snare: a stake with a cord noose held open beside it.
-			var c := CylinderMesh.new()
-			c.top_radius = 0.015
-			c.bottom_radius = 0.02
-			c.height = 0.35
-			mi.mesh = c
-			mi.position = Vector3(0, 0.17, 0)
-			mat.albedo_color = Color(0.55, 0.44, 0.3)
-			body = stick
-			root.add_child(EntityViews._stick_between(Vector3(0, 0.3, 0), Vector3(0.1, 0.18, 0), 0.004, cord))
-			var loop := MeshInstance3D.new()
-			var tm := TorusMesh.new()
-			tm.inner_radius = 0.07
-			tm.outer_radius = 0.078
-			tm.rings = 16
-			tm.ring_segments = 4
-			loop.mesh = tm
-			loop.rotation.z = PI * 0.5
-			loop.position = Vector3(0.1, 0.1, 0)
-			loop.material_override = cord
-			root.add_child(loop)
+## under leaf litter) or a box trap, built from voxel cubes (TrapVoxels). A catch lies beside it as the animal's carcass model.
+static func trap_mesh(_ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshInstance3D, _mat: StandardMaterial3D) -> Material:
+	# Drawn in the voxel style (Block, question 961): TrapVoxels.
+	var body := TrapVoxels.build(e, root, mi)
 	if str(e.get("catch", "")) != "" and str(e["kind"]) != "box_trap":
 		var cm := AnimalModels.build({"type": "carcass", "species": e["catch"], "step": 0, "spoil": 0.0})
 		if cm != null:
@@ -678,17 +343,10 @@ static func store_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshIns
 		lining = ev._surf("surface.tinder", mat.albedo_color, Color(0.5, 0.56, 0.34), 6.0)
 		bm.size = Vector3(0.46, 0.04, 0.46)
 		mi.position = Vector3(0, 0.02, 0)
-	if stocked:
-		var wrap := ev._surf("surface.tinder", Color(0.5, 0.42, 0.3), Color(0.55, 0.48, 0.38), 6.0)
-		for i in mini(4, used + 1):
-			var b := MeshInstance3D.new()
-			var sp := SphereMesh.new()
-			sp.radius = 0.07
-			sp.height = 0.08
-			b.mesh = sp
-			b.position = Vector3([-0.1, 0.09, -0.06, 0.1][i], 0.07, [-0.08, -0.06, 0.1, 0.09][i])
-			b.material_override = wrap
-			root.add_child(b)
+	if stocked:   # wrapped food bundles, in voxel cubes (question 961)
+		var bundles := MeshInstance3D.new()
+		bundles.mesh = StoreVoxels.pit_bundles(mini(4, used + 1))
+		root.add_child(bundles)
 	return lining
 
 

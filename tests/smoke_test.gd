@@ -333,12 +333,14 @@ func _steps() -> Array:
 		["smoke_building_joins", func() -> void: load("res://tests/smoke_building_joins.gd").run(self)],
 		["smoke_craft_look", func() -> void: load("res://tests/smoke_craft_look.gd").run(self)],
 		["smoke_craft_world", func() -> void: load("res://tests/smoke_craft_world.gd").run(self)],
+		["smoke_hand_work", func() -> void: load("res://tests/smoke_hand_work.gd").run(self, _find_flat_site(170, 80))],
 		["smoke_water_look", func() -> void: load("res://tests/smoke_water_look.gd").run(self)],
 		["smoke_water_edges", func() -> void: load("res://tests/smoke_water_edges.gd").run(self)],
 		["smoke_shallow_edges", func() -> void: load("res://tests/smoke_shallow_edges.gd").run(self)],
 		["smoke_felling_look", func() -> void: load("res://tests/smoke_felling_look.gd").run(self)],
 		["smoke_animal_look", func() -> void: load("res://tests/smoke_animal_look.gd").run(self)],
 		["smoke_voxel_look", func() -> void: load("res://tests/smoke_voxel_look.gd").run(self)],
+		["smoke_voxel_pieces", func() -> void: load("res://tests/smoke_voxel_pieces.gd").run(self)],
 		["smoke_playtest_fixes", func() -> void: load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))],
 		["smoke_spear_thrust", func() -> void: load("res://tests/smoke_spear_thrust.gd").run(self, _find_flat_site(360, 300))],
 		["smoke_strikes", func() -> void: load("res://tests/smoke_strikes.gd").run(self, _find_flat_site(360, 300))],
@@ -795,21 +797,28 @@ func _test_inventory() -> void:
 		"a basket goes on the back and opens 6 basket slots")
 	check(Inventory.stack_limit("dirt") == 64 and Inventory.stack_limit("sand") == 64 and Inventory.stack_limit("dirt_block") == 16
 		and Inventory.stack_limit("sod_block") == 16 and Inventory.stack_limit("wooden_spade") == 1, "stacks: partial blocks 64, full blocks 16, tools 1")
-	check(Inventory.add(inv, Quality.make_stack("dirt", 100)) == 100 and int(inv["back"][0]["contents"][0]["count"]) == 64
-		and int(inv["back"][0]["contents"][1]["count"]) == 36, "100 loose dirt: 64 + 36 in the basket")
-	check(Inventory.add(inv, Quality.make_stack("dirt_block", 20)) == 20 and int(Inventory.get_slot(inv, "pack:2")["count"]) == 16
-		and int(Inventory.get_slot(inv, "pack:3")["count"]) == 4, "20 full blocks: 16 + 4")
-	check(Inventory.add(inv, Quality.make_stack("wooden_spade")) == 1 and Inventory.held(inv)["item"] == "wooden_spade", "a tool goes to the hotbar and is held")
+	# New things fill the hotbar first until it is full, then the basket (asked for by Kyle, 2026-12-20).
+	check(Inventory.add(inv, Quality.make_stack("dirt", 100)) == 100 and int(inv["hotbar"][0]["count"]) == 64
+		and int(inv["hotbar"][1]["count"]) == 36 and Inventory.get_slot(inv, "pack:0") == null, "100 loose dirt: 64 + 36 in the hotbar first, not the basket")
+	check(Inventory.add(inv, Quality.make_stack("dirt_block", 20)) == 20 and int(inv["hotbar"][2]["count"]) == 16
+		and int(inv["hotbar"][3]["count"]) == 4, "20 full blocks: 16 + 4 in the next hotbar slots")
+	check(Inventory.add(inv, Quality.make_stack("wooden_spade")) == 1 and inv["hotbar"][4]["item"] == "wooden_spade", "a tool goes to the next hotbar slot")
+	check(Inventory.add(inv, Quality.make_stack("sand", 10)) == 10 and inv["hotbar"][5]["item"] == "sand", "sand fills the last hotbar slot")
+	check(Inventory.add(inv, Quality.make_stack("gravel", 10)) == 10 and Inventory.get_slot(inv, "pack:0")["item"] == "gravel",
+		"with the hotbar full, the basket takes the next new thing")
+	check(Inventory.add(inv, Quality.make_stack("sand", 5)) == 5 and int(inv["hotbar"][5]["count"]) == 15 and Inventory.get_slot(inv, "pack:1") == null,
+		"a stack already carried is topped up before a new slot is used")
 	check(Inventory.refuse(inv, "pack:5", Quality.make_stack("bark_basket")) != "", "a basket doesn't go in a basket")
 	check(Inventory.refuse(inv, "back:0", Quality.make_stack("dirt")) != "", "only a basket can be worn")
-	check(Inventory.move(inv, "hotbar:0", "pack:4") == "" and Inventory.get_slot(inv, "pack:4")["item"] == "wooden_spade",
+	check(Inventory.move(inv, "hotbar:4", "pack:4") == "" and Inventory.get_slot(inv, "pack:4")["item"] == "wooden_spade",
 		"the spade goes in the basket like anything else (no two-handed carrying)")
-	check(Inventory.quick_move(inv, "pack:0") == "" and int(inv["hotbar"][0]["count"]) == 64, "shift-click sends a basket stack to the hotbar")
-	check(Inventory.quick_move(inv, "hotbar:0") == "" and inv["hotbar"][0] == null and Inventory.count_item(inv, "dirt") == 100,
-		"and back again (topping up the 36 first)")
-	var p1 = Inventory.get_slot(inv, "pack:1")
-	check(Inventory.move(inv, "pack:0", "pack:5", 10) == "" and int(Inventory.get_slot(inv, "pack:5")["count"]) == 10, "split 10 off a stack")
-	check(Inventory.move(inv, "pack:5", "pack:0") == "" and Inventory.get_slot(inv, "pack:5") == null and Inventory.count_item(inv, "dirt") == 100,
+	check(Inventory.quick_move(inv, "hotbar:0") == "" and inv["hotbar"][0] == null and int(Inventory.get_slot(inv, "pack:1")["count"]) == 64,
+		"shift-click sends a hotbar stack to the basket")
+	check(Inventory.quick_move(inv, "pack:1") == "" and Inventory.get_slot(inv, "pack:1") == null and int(inv["hotbar"][1]["count"]) == 64
+		and int(inv["hotbar"][0]["count"]) == 36 and Inventory.count_item(inv, "dirt") == 100, "and back again (topping up the 36 first)")
+	var p1 = Inventory.get_slot(inv, "pack:0")
+	check(Inventory.move(inv, "hotbar:1", "pack:5", 10) == "" and int(Inventory.get_slot(inv, "pack:5")["count"]) == 10, "split 10 off a stack")
+	check(Inventory.move(inv, "pack:5", "hotbar:1") == "" and Inventory.get_slot(inv, "pack:5") == null and Inventory.count_item(inv, "dirt") == 100,
 		"merge them back")
 	check(p1 != null and Inventory.move(inv, "back:0", "pack:2") != "", "the basket can't go inside itself")
 	# Capacity comes from slots and stack sizes, not weight.
@@ -1000,6 +1009,16 @@ func _hold(tool: String) -> void:
 	st["q"] = 50.0
 	Durability.init(st)
 	inv["hotbar"][0] = st
+
+
+## Shift-click every hotbar stack of `item` into the worn basket (new things
+## fill the hotbar first: Kyle, 2026-12-20).
+func _into_basket(item: String) -> void:
+	var inv := authority.inventory(1)
+	for i in Inventory.hotbar_size(inv):
+		var st = inv["hotbar"][i]
+		if st != null and st["item"] == item:
+			Inventory.quick_move(inv, "hotbar:%d" % i)
 
 
 ## Empty every slot except the worn basket.
@@ -1386,6 +1405,7 @@ func _test_items(site: Vector3i) -> void:
 	_bank_all()
 	var inv := authority.inventory(1)
 	authority.give(1, "dirt", 3)
+	_into_basket("dirt")
 	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 2.5)
 	r = authority.request_drop(1, "back:0", -1, at)
 	var bid: int = r.get("id", -1)
@@ -5806,6 +5826,7 @@ func _test_storage(site: Vector3i) -> void:
 	# The worn basket set down keeps its contents and comes back full.
 	_clear_inv()
 	_give_raw("stick", "birch", "seasoned", 3)
+	_into_basket("stick")
 	r = authority.request_move(1, "back:0", "hotbar:0")
 	check(r.get("ok", false) and Inventory.used_slots(authority.inventory(1)["hotbar"][0]) == 1, "the grass basket comes off your back with the sticks inside")
 	authority.request_select(1, 0)
@@ -8418,6 +8439,11 @@ func _test_coop(site: Vector3i) -> void:
 		"co-op: the client's position and facing reach the host")
 	cauth.update_player_position(pid, stand)
 	_coop_pump(nets, apis, func(): return (authority.players[pid]["pos"] as Vector3).distance_to(stand) < 0.01)
+	# Drop reports (playtest, 2026-12-20): each side knows when it last heard from the other.
+	var hrep := hnet.link_report(hnet._peer_of(pid))
+	var crep := cnet.link_report(1)
+	check(hrep.begins_with("last heard") and crep.begins_with("last heard") and crep.contains("longest frame"),
+		"co-op: host and client can say when they last heard from each other, for the log when a link drops (%s | %s)" % [hrep, crep])
 	# A swing from the client changes the host's world, and the change comes back.
 	var hinv := authority.inventory(pid)
 	var stick := Quality.make_stack("digging_stick_basic")
@@ -9507,7 +9533,15 @@ func _test_answered_pouch() -> void:
 	check(Inventory.count_item(inv, "chert_flake") == 1, "what is in a pouch counts as carried (crafting can use it)")
 	var tinder := Quality.make_stack("tinder_bundle")
 	tinder["count"] = 3
-	check(Inventory.add(inv, tinder) == 3 and Inventory.get_slot(inv, "pouch:1") != null, "picked-up small things go into a free pouch slot when there is no basket")
+	# New things fill the hotbar first (Kyle, 2026-12-20), so fill it to see the pouch take them.
+	var filled: Array[int] = []
+	for i in Inventory.hotbar_size(inv):
+		if inv["hotbar"][i] == null:
+			inv["hotbar"][i] = Quality.make_stack("dirt")
+			filled.append(i)
+	check(Inventory.add(inv, tinder) == 3 and Inventory.get_slot(inv, "pouch:1") != null, "with the hotbar full, picked-up small things go into a free pouch slot when there is no basket")
+	for i in filled:
+		inv["hotbar"][i] = null
 	check(Inventory.quick_move(inv, "pouch:1") == "" and Inventory.get_slot(inv, "pouch:1") == null, "shift-click takes things out of a pouch")
 	Belt.hangs(inv)[0] = Quality.make_stack("stone_knife")
 	var sel := Inventory.selected(inv)

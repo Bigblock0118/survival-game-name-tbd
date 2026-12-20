@@ -24,7 +24,6 @@ var _autosave_timer := 0.0
 var _ready_done := false
 var inv_panel: InventoryPanel
 var debug_menu: DebugMenu
-var craft_panel: CraftPanel
 var craft_picker: CraftPicker   # what to make, by the crosshair (knapping and carving in the world)
 var woodpile_panel: WoodpilePanel   # E on a woodpile of mixed wood: pick what to take
 var map_panel: MapPanel
@@ -180,11 +179,6 @@ func _start_world() -> void:
 	hud.add_child(debug_menu)
 	debug_menu.setup(authority, clock)
 	debug_menu.action.connect(_debug_action)
-	craft_panel = CraftPanel.new()
-	hud.add_child(craft_panel)
-	craft_panel.setup(authority)
-	craft_panel.finished.connect(_close_panels)
-	craft_panel.worked.connect(func(motion, secs): player.feedback.play_motion(motion, secs))
 	woodpile_panel = WoodpilePanel.new()
 	hud.add_child(woodpile_panel)
 	woodpile_panel.setup(authority)
@@ -196,7 +190,6 @@ func _start_world() -> void:
 	hud.add_child(guide_panel)
 	guide_panel.setup()
 	guide_panel.journal_text = func() -> String: return Journal.page_text(authority, local_pid)
-	craft_panel.guide_requested.connect(func(page): _open_guide(page, craft_panel.wp_id))
 	# E on a workpiece: the short list by the crosshair (Block, question 780).
 	craft_picker = CraftPicker.new()
 	hud.add_child(craft_picker)
@@ -275,7 +268,7 @@ func _back_to_menu(notice: String) -> void:
 func _can_emote() -> bool:
 	if _menu_open or not player.input_enabled or Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED:
 		return false
-	for panel in [inv_panel, debug_menu, craft_panel, woodpile_panel, map_panel, guide_panel, coop_panel, craft_picker]:
+	for panel in [inv_panel, debug_menu, woodpile_panel, map_panel, guide_panel, coop_panel, craft_picker]:
 		if panel != null and panel.visible:
 			return false
 	return not bool(authority.vitals(local_pid).get("asleep", false))
@@ -336,7 +329,7 @@ func _on_net_joined(pid: int) -> void:
 	local_pid = pid
 	player.player_id = pid
 	remote_players.local_pid = pid
-	for panel in [inv_panel, debug_menu, craft_panel, woodpile_panel, map_panel, craft_picker]:
+	for panel in [inv_panel, debug_menu, woodpile_panel, map_panel, craft_picker]:
 		panel.set("pid", pid)
 	debug_menu.spawn.pid = pid
 	player.position = authority.players[pid]["pos"]
@@ -538,7 +531,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				hud.options.close()
 			elif guide_panel.visible:
 				_close_guide()
-			elif inv_panel.visible or debug_menu.visible or craft_panel.visible or woodpile_panel.visible or map_panel.visible or coop_panel.visible:
+			elif inv_panel.visible or debug_menu.visible or woodpile_panel.visible or map_panel.visible or coop_panel.visible:
 				_close_panels()
 			else:
 				_set_paused(not _menu_open)
@@ -547,8 +540,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				pass
 			elif guide_panel.visible:
 				_close_guide()
-			elif craft_panel.visible:
-				_open_guide(craft_panel.guide_page(), craft_panel.wp_id)
 			elif _aimed_workpiece() >= 0:
 				# G at a piece being worked in the world: its recipe's page.
 				_open_guide(CraftInWorld.guide_page(entities.get_entity(_aimed_workpiece())))
@@ -662,7 +653,7 @@ func _guide_from_inventory(page: String) -> void:
 func _close_panels() -> void:
 	_guide_return_wp = -1
 	_guide_return_inv = false
-	for panel in [inv_panel, debug_menu, craft_panel, woodpile_panel, guide_panel, map_panel, coop_panel, craft_picker]:
+	for panel in [inv_panel, debug_menu, woodpile_panel, guide_panel, map_panel, coop_panel, craft_picker]:
 		if panel.visible:
 			panel.call("close")
 	player.input_enabled = true
@@ -674,28 +665,26 @@ func _open_workpiece(id: int) -> void:
 	if _menu_open:
 		return
 	_close_panels()
-	var e := entities.get_entity(id)
-	if not e.is_empty() and CraftInWorld.in_world(e):
-		# Knapping, carving and assembly are worked on the piece where it
-		# lies: E only opens the short list of what to make (question 780).
-		craft_picker.pid = local_pid
-		craft_picker.open_on(id)
-		player.input_enabled = false
+	if entities.get_entity(id).is_empty():
 		return
-	craft_panel.open_on(id)   # weaving and coil pots still use the window (question 781)
+	# Everything is worked on the piece where it lies: E only opens the short
+	# list of what to make (question 780). Weaving and coil pots too, and
+	# there is no crafting window any more (Block, questions 781 and 782).
+	craft_picker.pid = local_pid
+	craft_picker.open_on(id)
 	player.input_enabled = false
-	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
 
-## A recipe taken from the short list: weaving and coil pots go on to the
-## crafting window; knapping and carving say how to go on in the world.
+## A recipe taken from the short list: say how to go on in the world.
 func _on_pick_chosen(id: int, rid: String) -> void:
 	var res := authority.request_craft_choose(local_pid, id, rid)
 	if not res.get("ok", false):
 		return
 	var r := GameData.recipe(rid)
-	if Weaving.is_weave(r) or Coiling.is_coil(r):
-		_open_workpiece(id)
+	if Weaving.is_weave(r):
+		hud.tip("Weave it where it lies, row by row: left click passes the weft over a crossing, right click under it. On the row marked out, a gold bar shows over and a blue mark under.", 10.0)
+	elif Coiling.is_coil(r):
+		hud.tip("Build the pot where it stands, from the base up: aim beside it at the next coil's height, as far out as the gold outline, and left click to lay the coil; right click smooths it into the one below.", 10.0)
 	elif r["kind"] == "pattern":
 		hud.tip("Strike off the stock outside the gold outline, cell by cell from the rim (left click). Before the first strike, R turns the outline and right click moves it.", 10.0)
 
@@ -913,7 +902,7 @@ func _update_hud(slow := true) -> void:
 	hud.set_load(authority.carry_kg(local_pid), authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), authority.heavy_kg())
 	var info := _target_info()
 	var awp := _aimed_workpiece()
-	hud.target_low = awp >= 0 and str(Crafting.recipe_of(entities.get_entity(awp)).get("kind", "")) == "pattern"
+	hud.target_low = awp >= 0 and str(Crafting.recipe_of(entities.get_entity(awp)).get("kind", "")) in ["pattern", "weave", "coil"]
 	if craft_picker.visible:
 		info = ["", "", []]   # the pick list stands in for the crosshair box
 	hud.set_target(info[0], info[1], info[2])
@@ -1049,7 +1038,9 @@ func _target_info() -> Array:
 				else:
 					info = wl[1] if wl.size() > 1 else ""
 					if r["kind"] == "weave":
-						acts.append(["E", "Open the weave and work it", true])
+						return CraftInWorld.weave_target(authority, local_pid, e, int(t.get("cell", -1)))
+					elif r["kind"] == "coil":
+						return CraftInWorld.coil_target(authority, local_pid, e, int(t.get("cell", -1)))
 					elif r["kind"] == "pattern":
 						return CraftInWorld.pattern_target(authority, local_pid, e, int(t.get("cell", -1)))
 					else:
