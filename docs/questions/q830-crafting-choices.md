@@ -24,3 +24,4 @@ Raised by quicker crafting choices (asked for by Block, 2026-12-19). See "Open q
 836. **Group headings.** Built: Tools, Hunting and traps, Fire and light, Building, Containers, Clothing, Pottery, Parts, Materials, Repair, then "Missing something".
      A list gets headings from 8 rows, and a filter box from 12 recipes (`data/recipes.json` "choices").
      Open: these names and thresholds, or others.
+     **Answered by Block (2026-12-20): (a), keep these group names and thresholds (headings from 8 rows, a filter box from 12 recipes).**
