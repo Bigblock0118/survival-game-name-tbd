@@ -8,6 +8,9 @@ extends RefCounted
 ## materials (vertex colours, embedded textures) are kept.
 
 const META := "survival_model_meshes"
+## A path ending in this is the model mirrored across its x (a right-hinged
+## door, Doors): built once from the model and cached like it.
+const MIRROR := "#mirror"
 
 
 static func _cache() -> Dictionary:
@@ -22,6 +25,10 @@ static func mesh(path: String) -> Mesh:
 	if cache.has(path):
 		return cache[path]
 	var m: Mesh = null
+	if path.ends_with(MIRROR):
+		m = mirrored(mesh(path.trim_suffix(MIRROR)))
+		cache[path] = m
+		return m
 	var n := instance(path)
 	if n != null:
 		var mi := first_mesh_instance(n)
@@ -30,6 +37,49 @@ static func mesh(path: String) -> Mesh:
 		n.free()
 	cache[path] = m
 	return m
+
+
+## `src` mirrored across its own x (x -> -x), with its triangles turned
+## round so their front faces stay outside and its surfaces' materials kept;
+## null for null. Only triangle surfaces are kept.
+static func mirrored(src: Mesh) -> ArrayMesh:
+	if src == null:
+		return null
+	var out := ArrayMesh.new()
+	for si in src.get_surface_count():
+		if src.surface_get_primitive_type(si) != Mesh.PRIMITIVE_TRIANGLES:
+			continue
+		var arr := src.surface_get_arrays(si)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		for i in v.size():
+			v[i] = Vector3(-v[i].x, v[i].y, v[i].z)
+		arr[Mesh.ARRAY_VERTEX] = v
+		if arr[Mesh.ARRAY_NORMAL] != null:
+			var nr: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+			for i in nr.size():
+				nr[i] = Vector3(-nr[i].x, nr[i].y, nr[i].z)
+			arr[Mesh.ARRAY_NORMAL] = nr
+		if arr[Mesh.ARRAY_TANGENT] != null:
+			var tg: PackedFloat32Array = arr[Mesh.ARRAY_TANGENT]
+			for i in range(0, tg.size() - 3, 4):
+				tg[i] = -tg[i]
+				tg[i + 3] = -tg[i + 3]   # mirrored, the binormal turns round too
+			arr[Mesh.ARRAY_TANGENT] = tg
+		var idx := PackedInt32Array()
+		if arr[Mesh.ARRAY_INDEX] != null:
+			idx = arr[Mesh.ARRAY_INDEX]
+		else:
+			idx.resize(v.size())
+			for i in v.size():
+				idx[i] = i
+		for i in range(0, idx.size() - 2, 3):
+			var t := idx[i + 1]
+			idx[i + 1] = idx[i + 2]
+			idx[i + 2] = t
+		arr[Mesh.ARRAY_INDEX] = idx
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		out.surface_set_material(out.get_surface_count() - 1, src.surface_get_material(si))
+	return out
 
 
 ## A new instance of the model's scene, or null. "voxel:<key>" paths are

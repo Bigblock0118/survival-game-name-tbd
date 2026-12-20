@@ -81,7 +81,10 @@ static func parts(pieces: PackedInt32Array, i: int) -> Array:
 	# The panel is stretched (or narrowed) to span lo..hi, so its frame still
 	# meets whatever it reaches or is cut back to, and the grids line up.
 	var span := Transform3D(Basis.from_scale(Vector3(hi - lo, 1.0, 1.0)), Vector3((hi + lo) * 0.5, 0.0, 0.0))
-	out.append([path, pl * span * f, PieceModels.NO_CUT])
+	if PieceModels.is_mirrored(st):   # a right-hinged door or shutter (Doors)
+		out.append([path + ModelMeshes.MIRROR, PieceModels.mirror(st) * pl * span * f * PieceModels.FLIP_X, PieceModels.NO_CUT])
+	else:
+		out.append([path, pl * span * f, PieceModels.NO_CUT])
 	if lo < flo:
 		flo = lo
 	if hi > fhi:

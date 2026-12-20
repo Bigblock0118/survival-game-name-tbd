@@ -23,6 +23,9 @@ const MAT_META := "survival_piece_materials"
 const CLIP_SHADER := preload("res://scripts/world/piece_clip.gdshader")
 
 const CENTRE := Vector3(0.5, 0.0, 0.5)
+## Model space flipped across its x: with a model path ending in
+## ModelMeshes.MIRROR (the model mirrored the same way), the two cancel.
+const FLIP_X := Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)), Vector3.ZERO)
 
 
 ## The model file for a block state, or "" when it isn't drawn from a model
@@ -68,9 +71,27 @@ static func place(state: int, naabb: AABB) -> Transform3D:
 	return Transform3D(turn * b, turn * (o - CENTRE) + CENTRE)
 
 
+## Is the piece in this state drawn mirrored (a right-hinged door or
+## shutter, the right leaf of a double door; Doors)?
+static func is_mirrored(state: int) -> bool:
+	return BlockRegistry.state_name(state).contains("hinge=right")
+
+
+## Block space mirrored across the block's width along a piece's line (x for
+## a piece facing north or south, z for east or west), about its middle.
+static func mirror(state: int) -> Transform3D:
+	if _turns(BlockRegistry.state_name(state)) % 2 == 0:
+		return Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)), Vector3(1, 0, 0))
+	return Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, -1)), Vector3(0, 0, 1))
+
+
 ## Model space to block space for a piece whose model has bounds `aabb`.
+## A right-hinged piece is mirrored (bounds only: BuildingJoins draws it from
+## the mirrored model).
 static func xform(state: int, aabb: AABB) -> Transform3D:
 	var f := fit(state, aabb)
+	if is_mirrored(state):
+		return mirror(state) * place(state, f * aabb) * f
 	return place(state, f * aabb) * f
 
 
@@ -139,7 +160,7 @@ static func build(pieces: PackedInt32Array) -> Node3D:
 			mm.set_instance_custom_data(k, cuts[k])
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
-		var mat := material(path, mesh)
+		var mat := material(path.trim_suffix(ModelMeshes.MIRROR), mesh)
 		if mat != null:
 			mmi.material_override = mat
 		root.add_child(mmi)

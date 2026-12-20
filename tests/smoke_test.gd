@@ -300,6 +300,7 @@ func _steps() -> Array:
 		["test_block_storage", func() -> void: _test_block_storage(_find_flat_site(90, 200))],
 		["test_shapes", func() -> void: _test_shapes(_find_flat_site(120, 230))],
 		["test_walls", func() -> void: _test_walls(_find_flat_site(150, 260))],
+		["smoke_double_doors", func() -> void: load("res://tests/smoke_double_doors.gd").run(self, _find_flat_site(190, 260))],
 		["smoke_m5_stakes", func() -> void: load("res://tests/smoke_m5_stakes.gd").run(self, _find_flat_site(170, 280))],
 		["smoke_m5_weir", func() -> void: load("res://tests/smoke_m5_weir.gd").run(self)],
 		["smoke_m5_pigments", func() -> void: load("res://tests/smoke_m5_pigments.gd").run(self, _find_flat_site(350, 300))],
@@ -2231,7 +2232,7 @@ func _test_walls(site: Vector3i) -> void:
 		"a wall panel has one state per facing and inset, turned a quarter at a time")
 	var shut := BlockRegistry.state_of("plank_door", {"facing": "north", "half": "lower", "open": "false"})
 	var opened := Doors.swung(shut, true)
-	check(BlockRegistry.states_of_type("plank_door").size() == 32 and VoxelDefs.seals(shut) and not VoxelDefs.seals(opened)
+	check(BlockRegistry.states_of_type("plank_door").size() == 64 and VoxelDefs.seals(shut) and not VoxelDefs.seals(opened)
 		and VoxelDefs.seals(north) and not VoxelDefs.covers(north) and VoxelDefs.seals(VoxelDefs.GRANITE)
 		and VoxelDefs.covers(VoxelDefs.GRANITE) and not VoxelDefs.seals(BlockRegistry.id("post"))
 		and BlockRegistry.property(opened, "open") == "true" and BlockRegistry.property(opened, "half") == "lower",
