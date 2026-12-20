@@ -162,7 +162,7 @@ Only the few rules every session needs stay in this file.
 - A placed cell is always the harvested form (loose dirt, rubble, cut sod), never the parent block, unless crafting makes a full block.
 - Digging takes two steps: loosen or break the material in place, then collect it by hand (hold E) or with a spade.
   Loose material slumps.
-  Breaking a chert cell sometimes frees a sound chert stone (item `chert_nodule`, shown as "Chert stone"; Block; `quarried` on the item, `Salvage.quarry`; Block, Q1).
+  Breaking a chert cell sometimes frees a sound chert stone (item `chert_nodule`, the knapping stone, shown by its stone as "Chert stone"; Block; `quarried` on the item, `Salvage.quarry`; Block, Q1); limestone, granite, sandstone, basalt and obsidian free flint, quartz, quartzite, basalt and obsidian ones (Block, 2026-12-20).
 - Digging cell by cell takes the same time as, or slightly longer than, a whole-block cut with an equal-quality tool (currently 1.05–1.13×).
 - Quality:
   - Weighted mean of the parts, capped at the weakest part + 20.

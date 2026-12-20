@@ -93,7 +93,7 @@
 					"id": "workpieces",
 					"title": "Laying stock down (workpieces)",
 					"text": [
-						"Crafting happens in the world. Select craft stock on the hotbar (a stick, chert stone, raw timber, nettle stalks, bark or an axe head) and right-click it onto a rock, a stump, a log or the ground. It becomes a [b]workpiece[/b].",
+						"Crafting happens in the world. Select craft stock on the hotbar (a stick, knapping stone, raw timber, nettle stalks, bark or an axe head) and right-click it onto a rock, a stump, a log or the ground. It becomes a [b]workpiece[/b].",
 						"Press E on the workpiece: a short list of what it can become opens beside the crosshair. Scroll or move the mouse to pick (for knapping and carving the outline shows on the piece as you go), then left click or E to take it. Until you start working it, \"Pick it back up\" at the bottom of the list returns the stock. Once you start, abandoning it takes assembly, repair or weaving apart and gives back everything it used, unchanged; abandoned knapping or carving is lost.",
 						"[b]The surface matters.[/b] Stone is best for knapping, wood for carving. The ground works for everything, at lower quality.",
 						"[b]Choosing is quick.[/b] What you can make now comes first, under headings; what you lack parts or a tool for is greyed at the bottom and says what's missing. The tool in your hand narrows the list to what it starts (\"Show more\" lists the rest). The crosshair names the likely craft before you lay the stock down, and laying the same stock again picks what you made from it last time (E changes it before you start).",
@@ -186,7 +186,7 @@
 					"text": [
 						"Stone can crack the wrong way. Each strike has a chance to knock off a neighbouring cell as well, and if that cell is part of the outline it counts as a mistake. The chance depends on the stone's condition and your hammerstone's quality, rises next to {entry:flaws|flaws}, and falls as your {entry:skill|knapping skill} grows.",
 						"{auto:fracture}",
-						"Pick sound chert stones for important pieces such as a {recipe:axe_head|stone axe head}, and keep flawed ones for {recipe:sharp_flakes|sharp flakes}."
+						"Pick sound stones for important pieces such as a {recipe:axe_head|stone axe head}, and keep flawed ones for {recipe:sharp_flakes|sharp flakes}."
 					]
 				},
 				{
@@ -208,7 +208,7 @@
 					"id": "flaws",
 					"title": "Flaws in the stock",
 					"text": [
-						"Chert stones have visible flaws: cracks and inclusions, shown as dark marks on the grid. The poorer the stone, the more there are. {auto:flaws}",
+						"Knapping stones have visible flaws: cracks and inclusions, shown as dark marks on the grid. The poorer the stone, the more there are. {auto:flaws}",
 						"A flaw you strike off is gone. A flaw left inside the outline stays in the finished tool and lowers its quality. Place the outline (move, turn, flip) before your first strike to keep as many as you can outside it, and take care striking next to the rest."
 					]
 				},

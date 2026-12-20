@@ -284,7 +284,7 @@ func _can_emote() -> bool:
 ## The first-day tips (Options → Gameplay → Tips at the start).
 func _start_tips() -> void:
 	hud.tip("Look for fallen sticks under the trees, stones along the stream and chert stones on limestone hills. G → \"Your first day\" walks you through the first tools.", 14.0)
-	hud.tip("Right-click a stick or chert stone onto a rock, stump or the ground, then press E on it to choose what to make. F6 opens the debug menu (test kit, items, time).", 16.0)
+	hud.tip("Right-click a stick or knapping stone onto a rock, stump or the ground, then press E on it to choose what to make. F6 opens the debug menu (test kit, items, time).", 16.0)
 	hud.tip("Nights are near freezing: have a fire going by dusk and sleep beside it (Z). The first day stays dry. Watch your body heat, water, food and rest (top left); drink at the stream with E.", 18.0)
 
 

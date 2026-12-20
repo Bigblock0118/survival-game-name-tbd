@@ -180,7 +180,7 @@ static func text_for(step: String, f: Dictionary) -> String:
 			# No compass direction (Block, question 750: no directional hints).
 			return "Find a chert stone among the stream cobbles, or on a limestone hill."
 		"edge":
-			return "Right-click a chert stone onto rock, press E, choose sharp flakes and strike it with the hammerstone."
+			return "Right-click a knapping stone onto rock, press E, choose sharp flakes and strike it with the hammerstone."
 		"tinder":
 			return "Peel bark off a birch with a sharp flake (LMB), lay it down and press E to shred it into tinder."
 		"drill":

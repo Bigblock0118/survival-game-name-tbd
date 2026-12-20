@@ -53,14 +53,14 @@ const CAVE_FLINT := 0.3
 ## from FIELD_BASALT_FROM field strength, obsidian lumps from FIELD_OBSIDIAN_FROM.
 const FIELD_CELL := 4
 const FIELD_BASALT_FROM := 0.15
-const FIELD_BASALT_CHANCE := 0.3
+const FIELD_BASALT_CHANCE := 0.1
 const FIELD_OBSIDIAN_FROM := 0.6
-const FIELD_OBSIDIAN_CHANCE := 0.35
+const FIELD_OBSIDIAN_CHANCE := 0.15
 
 
 static func bank_stone(gen: WorldGenerator, a: int, b: int, c: int, x: int, z: int) -> String:
 	var roll := WorldGenerator.hash3(a, b, c, gen.seed + 977)
-	if _field_at(gen, x, z) > 0.0 and roll < 0.5:
+	if field_at(gen, x, z) > 0.0 and roll < 0.5:
 		return "basalt"
 	for e in BANK_STONES:
 		if roll < float(e[1]):
@@ -68,7 +68,7 @@ static func bank_stone(gen: WorldGenerator, a: int, b: int, c: int, x: int, z: i
 	return "chert"
 
 
-static func _field_at(gen: WorldGenerator, x: int, z: int) -> float:
+static func field_at(gen: WorldGenerator, x: int, z: int) -> float:
 	if Geology.vent_of(floori(x / float(Geology.REGION)), floori(z / float(Geology.REGION)), gen.seed).is_empty():
 		return 0.0
 	if gen._geo_main.is_empty():
@@ -94,14 +94,14 @@ static func _volcanic_stones(gen: WorldGenerator, r: Rect2i) -> Array:
 			var z := gz * cell + int(WorldGenerator.hash3(gx, 61, gz, gen.seed) * cell)
 			if not r.has_point(Vector2i(x, z)):
 				continue
-			var t := _field_at(gen, x, z)
+			var t := field_at(gen, x, z)
 			if t < FIELD_BASALT_FROM:
 				continue
 			var roll := WorldGenerator.hash3(gx, 62, gz, gen.seed)
 			var stone := ""
-			if t >= FIELD_OBSIDIAN_FROM and roll < FIELD_OBSIDIAN_CHANCE * (t - FIELD_OBSIDIAN_FROM) / (1.0 - FIELD_OBSIDIAN_FROM) + 0.1:
+			if t >= FIELD_OBSIDIAN_FROM and roll < 0.05 + FIELD_OBSIDIAN_CHANCE * (t - FIELD_OBSIDIAN_FROM) / (1.0 - FIELD_OBSIDIAN_FROM):
 				stone = "obsidian"
-			elif roll < FIELD_BASALT_CHANCE + 0.1:
+			elif roll < FIELD_BASALT_CHANCE + 0.05 * t:
 				stone = "basalt"
 			if stone == "":
 				continue

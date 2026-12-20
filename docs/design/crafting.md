@@ -20,6 +20,11 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     The aimed cell is boxed by risk and the crosshair box breaks the quality down.
     A stick has over 20 recipes: the pick list shows nine at a time and scrolls (the crafting window's list scrolls too, `CraftPanel._fit`; Kyle, 2026-12-18).
   - A ruined knap leaves flakes and possibly a core (salvage).
+  - Knapping stones (Block, 2026-12-20: "more stones should be nappable beyond chert", "nappable stones should be larger"; open questions 1040 to 1044): chert, flint, quartzite, vein quartz, basalt and obsidian all knap, as the one item `chert_nodule` ("Knapping stone", about 20 cm and 2 kg) with the stone as its part material, so every knapping recipe takes any of them.
+    A stack is named and drawn by its stone (`by_material` in `data/items.json`, `ItemDefs.stack_name`): a flint nodule, a quartzite cobble, an obsidian lump; cores the same (`chert_core`, "Stone core").
+    Recipes pass the stone on (`"parts": [{"from": "input"}]`), so a tool takes its stone's traits: flint knaps best, chert and quartzite well, vein quartz and basalt worse, obsidian sharpest but quick to dull.
+    Breaking rock sometimes frees one (`quarried` is a list: chert from chert, flint from limestone, quartz from granite, quartzite from sandstone, basalt and obsidian from their own rock; `Salvage.quarry`).
+    Only fine-grained chert, flint and quartzite gain from heat-treating (`data/fire.json` heat_treat `materials`; `HeatTreating.bury` refuses the rest).
   - Choosing what to make (Block, 2026-12-19; `CraftChoices`, open questions 830 to 836): every list that picks a recipe takes its rows from `CraftChoices.entries` and `visible_entries`.
     What can be made now comes first, by group heading (`data/recipes.json` "choices"); what lacks parts, a carried tool, dry wood or the right surface comes last under "Missing something", greyed, saying what it lacks, and can still be chosen.
     The held tool narrows the list to what it starts (plus work by hand), with the rest behind "Show N more"; an empty hand shows all, and on long lists in the crafting window a few typed letters filter by the start of each word.

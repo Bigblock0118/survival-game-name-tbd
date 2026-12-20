@@ -12,5 +12,5 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   The banks beside a waterfall's sheet stand at the fall's top for 1.5 m past the lip (`WorldGenerator._column_data`, `fall_bank`), so the sheet pours from a notch in the ledge instead of standing free with open sides.
   Banks taper into the water: within `BANK_TAPER` (2.5 m) of a river's, stream's or pond's edge the bank floor dips `BANK_DIP` (0.5 m), so the ground ends on a half block just over the water before the full bank (about nine in ten edge columns).
   Water flows cell by cell (`WaterFlow.wet_cells`, `fill`): the open cells of a dug block, or a half block's open upper half, fill where water stands beside them at the same height or over them, never higher; a whole empty block still becomes a water block.
-  A fifth of bank and ford cobbles are chert nodules (`WorldGenerator.BANK_CHERT`).
+  A fifth of bank and ford cobbles are knapping stones (`WorldGenerator.BANK_CHERT`): chert most often, then flint, quartzite and vein quartz, and half of them basalt inside a volcanic field (`GenPlacement.bank_stone`; Block, 2026-12-20).
   Placement rules read `VoxelWorld.wdist` (distance to the nearest water).

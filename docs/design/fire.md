@@ -20,7 +20,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   A digging stick laid on embers fire-hardens (more durability) in about 10 game minutes and chars if left too long (`FireHardening`).
   Amadou (from horse-hoof fungus on birches) catches an ember from a lit fire and carries it for a few game hours, to light laid tinder without a drill (`Embers`).
   A pyrite nodule (dug at the foot of the limestone hill) struck with carried flint or chert lights very dry tinder in fewer strokes than a drill, or any tinder when amadou is carried to catch the sparks (`Sparks`).
-  Chert buried under a bare fire pit, with a fire burned over it and left to cool, comes out heat-treated: it knaps more cleanly (`HeatTreating`).
+  Chert, flint or quartzite buried under a bare fire pit, with a fire burned over it and left to cool, comes out heat-treated: it knaps more cleanly (`HeatTreating`); quartz, basalt and obsidian gain nothing and aren't buried (Block's new knappable stones, 2026-12-20).
   A burned-out fire leaves a fire pit; ash builds up and chokes the fire at 2 kg until a wooden spade scoops it out as wood ash.
   Fires are drawn from Block's fireplace pack, rebuilt as voxel scenes (`FireModels`, `voxel:fire.<stage>`, question 702: the campfire model's parts that fit the stage, flipbook flames, smoke puff and spark particles); the light stays in `EntityViews._fire_mesh`.
   Fire spread (asked for by Kyle, first draft): `FireSpread` (data/fire.json "spread"), stepped from `Fires.step_all` each game minute; only what "spread" lists can burn (Kyle): tall grass, the listed block types, woodpiles, wood and fibre items, standing trees.

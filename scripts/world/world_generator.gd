@@ -1239,7 +1239,8 @@ func _column_data(i: int) -> void:
 				var vt := Geology.volcanic(x, z, sd, vstrata)
 				if vt > 0.0:
 					fh += vt * vt * VOLCANO_RISE
-					if vt > Geology.BARE_FROM:
+					# Bare basalt in ragged patches through the thin soil.
+					if vt + vstrata.get_noise_2d(x * 2.0 + 300.0, z * 2.0) * 0.4 > Geology.BARE_FROM:
 						soil = 0
 					elif vt > Geology.THIN_FROM:
 						soil = mini(soil, 1)

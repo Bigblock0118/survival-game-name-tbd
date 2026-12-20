@@ -31,7 +31,7 @@ static func run(t) -> void:
 	var boxed := 0
 	for id in ids:
 		var cells := VoxelItems.is_voxelized(id)
-		if not cells and not GameData.items().has(id):
+		if not cells and not GameData.items().has(id) and not ItemDefs.material_looks().has(id):
 			bad.append(id + " (no such item)")
 			continue
 		var m := VoxelItems.mesh(id)

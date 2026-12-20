@@ -56,7 +56,7 @@ Debug       F6 debug menu (items, test kit, time, saves)
 Digging is two steps: loosen or break the ground, then scoop it up.
 Tools wear out with use; better quality lasts longer.
 ## Crafting
-Craft       right mouse with stock (stick, chert stone, raw timber, stalks,
+Craft       right mouse with stock (stick, knapping stone, raw timber, stalks,
             bark, axe head) lays it on a rock, stump, log or the ground;
             E on it: pick what to make from the list by the crosshair;
             knap/carve it where it lies: R turns the outline, right

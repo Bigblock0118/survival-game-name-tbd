@@ -36,7 +36,7 @@ const REGION := 512
 ## start's own region, so the first days stay as they were).
 const VOLCANO_CHANCE := 0.3
 const VENT_R := [70.0, 120.0]      # field radius, metres
-const VENT_WARP := 0.25            # how far the field's edge wanders, share of its radius
+const VENT_WARP := 0.35            # how far the field's edge wanders, share of its radius
 const BASALT_DEPTH := [2, 12]      # basalt thickness at the field's edge and at its vent, blocks
 const OBSIDIAN_FROM := 0.7         # field strength from which obsidian shows near the ground
 const OBSIDIAN_DEPTH := 3          # within this many blocks of the ground
@@ -106,7 +106,8 @@ static func volcanic(x: float, z: float, world_seed: int, strata: FastNoiseLite)
 	if v.is_empty():
 		return 0.0
 	var d := Vector2(x + 0.5 - v[0], z + 0.5 - v[1]).length()
-	var r := v[2] * (1.0 + strata.get_noise_2d(x * 0.6 + 900.0, z * 0.6) * VENT_WARP)
+	var wob := strata.get_noise_2d(x * 0.6 + 900.0, z * 0.6) * 0.7 + strata.get_noise_2d(x * 2.5 - 700.0, z * 2.5) * 0.3
+	var r := v[2] * (1.0 + wob * VENT_WARP)
 	return clampf(1.0 - d / r, 0.0, 1.0)
 
 
@@ -158,7 +159,7 @@ static func rock(x: int, y: int, z: int, world_seed: int, col: Vector3, ore_ids:
 		var depth := h - y
 		if depth < roundi(lerpf(float(BASALT_DEPTH[0]), float(BASALT_DEPTH[1]), col.z)):
 			if col.z >= OBSIDIAN_FROM and depth < OBSIDIAN_DEPTH \
-					and WorldGenerator.hash3(x, y, z, world_seed + SALT + 24) < OBSIDIAN_CHANCE * (col.z - OBSIDIAN_FROM) / (1.0 - OBSIDIAN_FROM) * 2.0:
+					and WorldGenerator.hash3(x, y, z, world_seed + SALT + 24) < OBSIDIAN_CHANCE * (col.z - OBSIDIAN_FROM) / (1.0 - OBSIDIAN_FROM) * 1.2:
 				return ore_ids[4]
 			return ore_ids[3]
 	var s := y - col.x
