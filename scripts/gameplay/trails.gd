@@ -25,6 +25,16 @@ extends RefCounted
 ## (the top turns to loose sand, "tracks"), clay packs hard and loosens back
 ## into clay ("was"), gravel doesn't wear, and walkers trample wild plant
 ## patches and seedlings (Q78). Snow and mud wait for weather.
+##
+## Each stage has its own look (Block, 2026-12-20: a trampled path is not
+## plain dirt): trodden grass is the `trodden_grass` block (blades pressed
+## flat), a bare trail is `trail_earth` (dusty compacted earth with faint
+## prints, from grass, sod or dirt alike), and packed earth its own pale
+## crust; the mesher and block shader fray the edge where tops of different
+## wear meet (`worn` in blocks.json, ChunkMesher._edge_code). Fading back:
+## packed earth loosens into trail earth, trodden grass springs back to grass
+## once wear falls below "trodden", and grass creeps back over an unused
+## trail's earth as over any bare ground (PlantSpread).
 
 const WEARS := [VoxelDefs.GRASS, VoxelDefs.DIRT, VoxelDefs.CUT_DIRT, VoxelDefs.CUT_SOD]
 const SALT_TRAILS := 9311
@@ -42,6 +52,16 @@ static func new_state() -> Dictionary:
 ## The packed earth block state.
 static func packed() -> int:
 	return BlockRegistry.id("packed_earth")
+
+
+## The trodden grass block state (the "trodden" stage's look).
+static func trodden() -> int:
+	return BlockRegistry.id("trodden_grass")
+
+
+## The bare trail block state (the "bare" stage's look).
+static func trail_earth() -> int:
+	return BlockRegistry.id("trail_earth")
 
 
 ## The wear of column k now (0 if never walked or faded away).
@@ -86,11 +106,13 @@ static func tread(a: GameAuthority, b: Vector3i, add: float) -> void:
 	# (quarter-block terrain: set_ground).
 	var m := w.ground_block(b.x, b.y, b.z)
 	var pk := packed()
+	var tg := trodden()
+	var te := trail_earth()
 	var k := Vector2i(b.x, b.z)
 	if m == VoxelDefs.SAND or (m == VoxelDefs.LOOSE_SAND and _tracks(a).has(k)):
 		_tread_sand(a, b, k, m, add)
 		return
-	if not (m in WEARS or m == pk or m == VoxelDefs.CLAY):
+	if not (m in WEARS or m == pk or m == tg or m == te or m == VoxelDefs.CLAY):
 		return
 	var now := minf(wear_at(a, k) + add, float(cfg()["max_wear"]))
 	a.trails["wear"][k] = [now, a.clock.hours]
@@ -106,8 +128,11 @@ static func tread(a: GameAuthority, b: Vector3i, add: float) -> void:
 			if m == VoxelDefs.CLAY:
 				_was(a)[k] = "clay"   # loosens back into clay, not dirt
 			w.set_ground(b.x, b.y, b.z, pk)
-	elif now >= stage_at("bare") and (m == VoxelDefs.GRASS or m == VoxelDefs.CUT_SOD):
-		w.set_ground(b.x, b.y, b.z, VoxelDefs.DIRT)   # the grass is worn off
+	elif now >= stage_at("bare"):
+		if m in WEARS or m == tg:
+			w.set_ground(b.x, b.y, b.z, te)   # the grass is worn off, the earth pressed into a path
+	elif now >= stage_at("trodden") and (m == VoxelDefs.GRASS or m == VoxelDefs.CUT_SOD):
+		w.set_ground(b.x, b.y, b.z, tg)   # the grass pressed flat
 
 
 ## Sand takes tracks (Block, Q78): enough treading on flat sand churns its top
@@ -202,17 +227,19 @@ static func seed_game_trails(a: GameAuthority, cells: Array = []) -> int:
 	if gt.is_empty() or not w.has_column_data():
 		return 0
 	var wear := float(gt.get("wear", 120.0))
+	var te := trail_earth()
+	var tg := trodden()
 	var laid := 0
 	var hc := heights(a)
 	for path in _paths(a, only):
 		for k in path:
 			var y := _sy(w, k, hc)
 			var m := w.ground_block(k.x, y, k.y)
-			if not (m in WEARS or m == VoxelDefs.CLAY) or w.get_block(k.x, y + 1, k.y) != VoxelDefs.AIR:
+			if not (m in WEARS or m == VoxelDefs.CLAY or m == te or m == tg) or w.get_block(k.x, y + 1, k.y) != VoxelDefs.AIR:
 				continue
 			a.trails["wear"][k] = [maxf(wear, wear_at(a, k)), a.clock.hours]
-			if m == VoxelDefs.GRASS or m == VoxelDefs.CUT_SOD:
-				lay_generated(w, k.x, y, k.y, VoxelDefs.DIRT)
+			if m in WEARS or m == tg:
+				lay_generated(w, k.x, y, k.y, te)
 		laid += 1
 	return laid
 
@@ -306,14 +333,15 @@ static func restamp(a: GameAuthority, cc: Vector2i) -> int:
 		return 0
 	var w := a.world
 	var bare := stage_at("bare")
+	var te := trail_earth()
 	var laid := 0
 	for k in by_col[cc]:
 		if not wear.has(k) or wear_at(a, k) < bare:
 			continue
 		var y := w.surface_block_y(k.x, k.y)
 		var m := w.ground_block(k.x, y, k.y)
-		if (m == VoxelDefs.GRASS or m == VoxelDefs.CUT_SOD) and w.get_block(k.x, y + 1, k.y) == VoxelDefs.AIR:
-			lay_generated(w, k.x, y, k.y, VoxelDefs.DIRT)
+		if m in WEARS and w.get_block(k.x, y + 1, k.y) == VoxelDefs.AIR:
+			lay_generated(w, k.x, y, k.y, te)
 			laid += 1
 	return laid
 
@@ -356,9 +384,10 @@ static func _downhill(w: VoxelWorld, x: int, z: int, bank: float, max_len: int, 
 
 
 ## Fade every walked column by game time, at most once a game hour. A packed
-## column whose wear has fallen below "bare" loosens back into dirt
-## (PlantSpread then sees it as bare ground); wear that has faded to nothing
-## is forgotten.
+## column whose wear has fallen below "bare" loosens back into trail earth
+## (or clay); trodden grass whose wear has fallen below "trodden" springs
+## back into grass; an unused trail's earth is bare ground PlantSpread lets
+## grass creep back over. Wear that has faded to nothing is forgotten.
 static func fade(a: GameAuthority, seed_cells := -1) -> int:
 	# Laid as players first come near (chunk streaming): a whole 1024 m map
 	# at once took about 4 s, and every cell in reach at once over 1 s.
@@ -372,8 +401,11 @@ static func fade(a: GameAuthority, seed_cells := -1) -> int:
 	a.trails["fade_h"] = a.clock.hours
 	var w := a.world
 	var pk := packed()
+	var tg := trodden()
+	var te := trail_earth()
 	var wear: Dictionary = a.trails["wear"]
 	var bare := stage_at("bare")
+	var trod := stage_at("trodden")
 	var loosened := 0
 	var tracks := _tracks(a)
 	var was := _was(a)
@@ -391,9 +423,13 @@ static func fade(a: GameAuthority, seed_cells := -1) -> int:
 			continue
 		if now < bare:
 			var y := w.surface_block_y(k.x, k.y)
-			if w.ground_block(k.x, y, k.y) == pk:
-				w.set_ground(k.x, y, k.y, VoxelDefs.CLAY if str(was.get(k, "")) == "clay" else VoxelDefs.DIRT)
+			var g := w.ground_block(k.x, y, k.y)
+			if g == pk:
+				w.set_ground(k.x, y, k.y, VoxelDefs.CLAY if str(was.get(k, "")) == "clay" else te)
 				was.erase(k)
+				loosened += 1
+			elif g == tg and now < trod:
+				w.set_ground(k.x, y, k.y, VoxelDefs.GRASS)   # pressed grass springs back
 				loosened += 1
 		if tracks.has(k) and now < sand_at:
 			var ys := w.surface_block_y(k.x, k.y)

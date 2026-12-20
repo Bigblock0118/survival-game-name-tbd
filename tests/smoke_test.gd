@@ -393,9 +393,11 @@ func _steps() -> Array:
 		["test_answered_world", func() -> void: _test_answered_world()],
 		["test_review_fixes", func() -> void: _test_review_fixes()],
 		["test_trails", func() -> void: _test_trails(_find_flat_site(360, 360))],
+		["smoke_trail_look", func() -> void: load("res://tests/smoke_trail_look.gd").run(self)],
 		["test_answered_grass", func() -> void: _test_answered_grass()],
 		["smoke_grass_scatter", func() -> void: load("res://tests/smoke_grass_scatter.gd").run(self)],
 		["smoke_plant_fade", func() -> void: load("res://tests/smoke_plant_fade.gd").run(self)],
+		["smoke_plant_looks", func() -> void: load("res://tests/smoke_plant_looks.gd").run(self)],
 		["test_answered_crafting", func() -> void: _test_answered_crafting(_find_flat_site(400, 100))],
 		["test_coop", func() -> void: _test_coop(_find_flat_site(380, 380))],
 		["smoke_coop_workpieces", func() -> void: load("res://tests/smoke_coop_workpieces.gd").run(self, _find_flat_site(390, 140))],
@@ -4096,6 +4098,28 @@ func r_drop(addr: String, at: Vector3) -> void:
 
 ## Step a copy of fresh vitals through `hours` from game hour `start` with a
 ## fixed context, the way the authority does. Returns [vitals, death cause].
+## Hours asleep, in a warm spot on the bare ground, until from_h hours of
+## exhaustion are gone. With cut_at > 0 the sleeper gets up then and lies
+## down again: the hours of the second sleep only.
+func _hours_to_rest(from_h: float, cut_at: float) -> float:
+	var v := Survival.new_vitals()
+	v["awake"] = from_h
+	v["asleep"] = true
+	var ctx := {"air_c": 20.0, "warmth_c": 10.0, "activity": 0.0, "water_depth_m": 0.0}
+	var h := 0.0
+	if cut_at > 0.0:
+		while h < cut_at - 0.0001:
+			Survival.step(v, Survival.STEP_HOURS, ctx)
+			h += Survival.STEP_HOURS
+		v["asleep"] = true   # got up and lay straight back down
+		v.erase("sleep_from")
+		h = 0.0
+	while bool(v["asleep"]) and h < 48.0:
+		Survival.step(v, Survival.STEP_HOURS, ctx)
+		h += Survival.STEP_HOURS
+	return h
+
+
 func _sim(start: float, hours: float, activity: float, wet := 0.0, warmth := 0.0) -> Array:
 	var v := Survival.new_vitals()
 	v["wet"] = wet
@@ -5686,7 +5710,7 @@ func _test_m3_survival() -> void:
 	var day := _sim(32.0, 24.0, 0.0, 0.0, 15.0)
 	check(float(day[0]["water"]) < 60.0 and float(day[0]["water"]) > 30.0, "a day without drinking: thirsty (%d%%)" % roundi(float(day[0]["water"])))
 	check(float(day[0]["kcal"]) < 2600.0 and float(day[0]["kcal"]) > 1500.0, "a day without eating, from the full start, leaves you short of Hungry, nowhere near starving (%d kcal left; burn lowered after the M6 playtest and again by Block, 2026-12-19, full start)" % roundi(float(day[0]["kcal"])))
-	check(float(day[0]["awake"]) > 24.0 and Survival.rest_name(day[0]) == "Very tired", "a day awake: very tired")
+	check(float(day[0]["awake"]) > 24.0 and Survival.rest_name(day[0]) == "Exhausted", "a day awake: exhausted")
 
 	# The authority steps in fixed game minutes: chunked == one jump.
 	authority.survival_frozen = false
@@ -5742,12 +5766,12 @@ func _test_m3_survival() -> void:
 	authority.vitals(1)["awake"] = 30.0
 	var mods := authority.craft_mods(1)
 	check(mods.size() == 1 and _approx(float(mods[0]), 0.85), "30 h awake: crafting quality x0.85 (got %s)" % str(mods))
-	check(authority.body_summary(1).contains("very tired"), "the craft panel names why (%s)" % authority.body_summary(1))
+	check(authority.body_summary(1).contains("exhausted"), "the craft panel names why (%s)" % authority.body_summary(1))
 	var wp := Crafting.make_workpiece(Gathering.stack_of("stick", "oak", "deadwood", 1), Vector3.ZERO, "wood")
 	check(Crafting.choose(wp, "basic_digging_stick") == "", "a stick laid on wood can become a basic digging stick")
 	var fresh_q: float = Crafting.output_stack(wp, {}, "chert_flake", 50.0)["q"]
 	var tired_q: float = Crafting.output_stack(wp, {}, "chert_flake", 50.0, mods)["q"]
-	check(tired_q < fresh_q - 3.0, "a tired crafter makes a worse digging stick (%.0f vs %.0f)" % [tired_q, fresh_q])
+	check(tired_q < fresh_q - 3.0, "an exhausted crafter makes a worse digging stick (%.0f vs %.0f)" % [tired_q, fresh_q])
 	authority.debug_refill(1)
 	authority.vitals(1)["core"] = 31.5
 	check(authority.speed_factor(1) < 0.8 and not authority.can_sprint(1), "moderate hypothermia: slow (x%.2f), no sprinting" % authority.speed_factor(1))
@@ -5812,7 +5836,7 @@ func _test_m3_survival() -> void:
 
 	# Sleep.
 	authority.debug_refill(1)
-	check(not authority.request_sleep(1).get("ok", false), "not tired: you can't sleep")
+	check(not authority.request_sleep(1).get("ok", false), "not exhausted: you can't sleep")
 	authority.vitals(1)["awake"] = 10.0
 	authority.vitals(1)["core"] = 34.0
 	check(not authority.request_sleep(1).get("ok", false), "too cold to sleep")
@@ -5820,10 +5844,19 @@ func _test_m3_survival() -> void:
 	authority.debug_warmth_c = 15.0
 	check(authority.request_sleep(1).get("ok", false) and _approx(clock.time_scale, 10.0), "sleep: time runs x10 while every player sleeps")
 	check(not authority.request_swing(1, {"kind": "voxel", "micro": Vector3i.ZERO}).get("ok", false), "no working in your sleep")
-	clock.hours += 5.5
+	clock.hours += 4.0
 	authority.survive_now()
-	check(not authority.vitals(1)["asleep"] and float(authority.vitals(1)["awake"]) < 1.0, "5 h asleep clears 10 h of tiredness; you wake rested")
+	check(not authority.vitals(1)["asleep"] and float(authority.vitals(1)["awake"]) < 1.0 and not authority.vitals(1).has("sleep_from"),
+		"10 h of exhaustion is gone within 4 h asleep (at least a 16 h day's pace); you wake rested")
 	check(_approx(clock.time_scale, 1.0), "awake: time back to normal speed")
+	# Six hours of sleep clear exhaustion, however much (Block, 2026-12-20).
+	var full_h := float(Survival.cfg("fatigue")["full_rest_hours"])
+	for from_h in [10.0, 30.0, 47.0]:
+		var hrs := _hours_to_rest(from_h, 0.0)
+		check(hrs <= full_h + 0.05 and (from_h < float(Survival.cfg("fatigue")["full_rest_floor_h"]) or hrs > full_h - 0.1),
+			"%d h awake: rested after %.2f h asleep on the bare ground (%d h clears any amount)" % [int(from_h), hrs, int(full_h)])
+	var halfway := _hours_to_rest(30.0, full_h * 0.5)
+	check(halfway > 0.0 and halfway < full_h, "a sleep cut short clears its share, and lying down again picks it up (%.2f h more)" % halfway)
 	authority.debug_warmth_c = 0.0
 	authority.vitals(1)["awake"] = 30.0
 	clock.hours = floorf(clock.hours / 24.0) * 24.0 + 24.0 + 20.0   # 20:00
@@ -8017,11 +8050,11 @@ func _test_trails(gs: Vector3i) -> void:
 	check(Trails.holds(authority, kb), "a trodden column holds against grass creeping back")
 	if TallGrass.stand_y(world, kb.x, kb.y) >= 0:
 		check(TallGrass.growth(authority.grass, kb.x, kb.y, clock.hours) < 0.1, "trodden tall grass is flattened")
-	check(world.get_block(gs.x + 1, gs.y, gs.z) == VoxelDefs.GRASS, "trodden ground is still grass")
+	check(world.get_block(gs.x + 1, gs.y, gs.z) == Trails.trodden(), "trodden ground is grass pressed flat (its own look, Block 2026-12-20)")
 	while Trails.wear_at(authority, kb) < float(stg["bare"]):
 		authority.update_player_position(pid, b_pos)
 		authority.update_player_position(pid, a_pos)
-	check(world.get_block(gs.x + 1, gs.y, gs.z) == VoxelDefs.DIRT, "a well-walked path wears down to bare dirt")
+	check(world.get_block(gs.x + 1, gs.y, gs.z) == Trails.trail_earth(), "a well-walked path wears down to bare trail earth, not plain dirt")
 	while Trails.wear_at(authority, kb) < float(stg["packed"]):
 		authority.update_player_position(pid, b_pos)
 		authority.update_player_position(pid, a_pos)
@@ -8053,15 +8086,16 @@ func _test_trails(gs: Vector3i) -> void:
 	var to_unpack := (Trails.wear_at(authority, kb) - float(stg["bare"])) / float(c["fade_per_day"]) * 24.0 + 1.0
 	clock.hours += to_unpack
 	Trails.fade(authority)
-	check(world.get_block(gs.x + 1, gs.y, gs.z) == VoxelDefs.DIRT and Trails.holds(authority, kb),
-		"a trail used less loosens from packed earth to dirt, still kept bare")
+	check(world.get_block(gs.x + 1, gs.y, gs.z) == Trails.trail_earth() and Trails.holds(authority, kb),
+		"a trail used less loosens from packed earth to trail earth, still kept bare")
 	clock.hours += float(c["max_wear"]) / float(c["fade_per_day"]) * 24.0 + 1.0
 	check(not Trails.holds(authority, kb), "an unused trail stops holding")
 	Trails.fade(authority)
-	check(world.get_block(gs.x + 1, gs.y, gs.z) == VoxelDefs.DIRT and not authority.trails["wear"].has(kb), "a faded trail is dirt again and forgotten")
+	check(world.get_block(gs.x + 1, gs.y, gs.z) == Trails.trail_earth() and not authority.trails["wear"].has(kb), "a faded trail stays bare earth until grass takes it, its wear forgotten")
 	PlantSpread.note_edits(authority)
 	PlantSpread.creep_grass(authority, 24.0 * 365.0)
 	check(world.get_block(gs.x + 2, gs.y, gs.z) == VoxelDefs.GRASS, "grass creeps back over an abandoned trail")
+	check(world.get_block(gs.x + 1, gs.y, gs.z) == VoxelDefs.GRASS, "grass takes back an abandoned trail's earth too")
 	check(Trails.fade(authority) == 0, "fading runs at most once a game hour")
 	# Wear on a column that isn't filled (dropped by unload_far after a long
 	# walk) fades without filling it on the main thread (2026-12-19 bug test:
@@ -9428,7 +9462,7 @@ func _test_mat_bed(mb: Vector3i) -> void:
 	var ctx := {"air_c": 15.0, "activity": 0.0}
 	Survival.step(on_mat, 1.0, ctx)
 	Survival.step(on_floor, 1.0, ctx)
-	check(float(on_mat["awake"]) < float(on_floor["awake"]), "an hour on the mat takes away more tiredness than an hour on the floor (%.2f vs %.2f)" % [float(on_mat["awake"]), float(on_floor["awake"])])
+	check(float(on_mat["awake"]) < float(on_floor["awake"]), "an hour on the mat takes away more exhaustion than an hour on the floor (%.2f vs %.2f)" % [float(on_mat["awake"]), float(on_floor["awake"])])
 	check(float(GameData.item("down_bedroll").get("bed_rest", 1.0)) > float(GameData.item("woven_mat")["bed_rest"])
 		and float(GameData.item("leaf_litter").get("bed_rest", 1.0)) == 1.0, "the bedroll rests you best; leaf litter no better than the floor")
 	authority.request_wake(1)

@@ -15,3 +15,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   A food stage with `heals` (Hungry) doesn't stop health recovering; Very hungry and Starving do (`Survival.step`).
   Cattail roots and everything made from them carry about 1⅔ times their old energy (raw root 100 kcal).
   Food comes from foraging (M4: wild plants in `data/plants.json`, gathered with E, regrowing over game days) and from F6.
+  Exhaustion (the `fatigue` section of `data/survival.json`, kept in vitals `awake` as hours awake) is what the player sees: the HUD meter, the stages (Mildly exhausted from 16 h, Exhausted from 24 h, Severely exhausted from 36 h), the field guide and the messages say "exhaustion", never "tiredness" or "rest" (asked for by Block, 2026-12-20).
+  The HUD's Exhaustion bar fills as it builds toward collapse at 48 h.
+  Six hours asleep on the bare ground clear any amount of exhaustion (Block, 2026-12-20): an hour asleep takes away the hours awake you lay down with (vitals `sleep_from`, at least `full_rest_floor_h`, 16) divided by `full_rest_hours` (6), times a better bed's `bed_rest` (`Survival.rest_per_hour`).
+  A sleep cut short keeps what it cleared; lying down again sets a new pace from what is left, never slower than a 16-hour day's, so a sleep broken off from heavy exhaustion takes somewhat longer in all (from 30 h, broken at 3 h: 3 + 5.6 h).

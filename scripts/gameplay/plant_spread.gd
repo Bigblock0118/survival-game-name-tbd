@@ -192,7 +192,8 @@ static func note_edits(a: GameAuthority) -> void:
 				bare[k] = a.clock.hours
 
 
-## Turn bare candidates back into grass: laid cut sod roots in after
+## Turn bare candidates back into grass (a worn trail's earth too, once it is
+## left unused): laid cut sod roots in after
 ## "sod_root_hours"; open dirt next to a grass block turns with chance
 ## "creep_per_day". Candidates that aren't bare dirt or sod are dropped.
 static func creep_grass(a: GameAuthority, hours: float) -> int:
@@ -203,7 +204,7 @@ static func creep_grass(a: GameAuthority, hours: float) -> int:
 	for k in bare.keys():
 		var y := w.surface_block_y(k.x, k.y)
 		var b := w.ground_block(k.x, y, k.y)
-		if not b in BARE_BLOCKS or w.get_block(k.x, y + 1, k.y) != VoxelDefs.AIR:
+		if not (b in BARE_BLOCKS or b == Trails.trail_earth()) or w.get_block(k.x, y + 1, k.y) != VoxelDefs.AIR:
 			bare.erase(k)
 			continue
 		if Trails.holds(a, k):
