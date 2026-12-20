@@ -730,6 +730,15 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 	for st in ["tinder", "kindling", "fuel", "embers"]:
 		if float((bu.get("per_hour", {}) as Dictionary).get(st, -1.0)) < 0.0:
 			errors.append("fire.json burns per_hour: missing '%s'" % st)
+	# Wind-blown embers (FireEmbers, Block, question 1132).
+	var emb: Dictionary = (fr.get("spread", {}) as Dictionary).get("embers", {})
+	for k in ["per_hour", "min_m", "max_m", "land_m", "catch_mult", "tell_m", "tell_minutes"]:
+		if float(emb.get(k, 0.0)) <= 0.0:
+			errors.append("fire.json spread embers: '%s' is missing or not above 0" % k)
+	if not (float(emb.get("min_wind", -1.0)) >= 0.0 and float(emb.get("min_wind", 1.0)) < 1.0):
+		errors.append("fire.json spread embers: 'min_wind' must be from 0 to below 1")
+	if float(emb.get("side_frac", -1.0)) < 0.0 or not emb.get("sources") is Dictionary:
+		errors.append("fire.json spread embers: needs 'side_frac' >= 0 and a 'sources' table")
 	for st in FIRE_STAGES:
 		if not (fr.get("stage_heat", {}) as Dictionary).has(st):
 			errors.append("fire.json stage_heat: missing '%s'" % st)
