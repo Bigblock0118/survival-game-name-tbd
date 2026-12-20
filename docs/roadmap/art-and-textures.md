@@ -207,6 +207,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
     Small things are drawn larger on the ground only (`GroundLook`: up to 1.6x under 12 cm, easing to life size at 60 cm), tall grass where something lies is drawn pressed flat (`TallGrassView`), and fresh cut grass is paler than the turf with pale cut ends.
     Block chose both the size boost and the pressed grass (decided by Block, 2026-12-19, questions 950 and 951).
     Built on `claude/project-thread-o1hqt3`; open: cloth item sizes on the ground (question 952).
+    **Decided (Block, 2026-12-20, Q952):** cloth and spinning items lie on the ground at their real sizes (as built).
   - Partly done: none in this area.
   - Next: each new species needs an `AnimalModels` entry (a `_<species>` builder, a `LOOK` row and `has_model`; the smoke test fails without one), in the same box style.
     Species already planned by Block: pike, perch, eel, ducks, geese, beaver, red and roe deer, boar, fox.
