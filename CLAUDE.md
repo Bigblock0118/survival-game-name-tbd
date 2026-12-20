@@ -195,7 +195,7 @@ Systems, one file each:
 - [Hide work and clothing](docs/design/hide-work-and-clothing.md): pelts to rawhide, fur and leather, clothing, rain gear, fur treatment, M4.1 leftovers.
 - [HUD, field guide, player model and equipment](docs/design/hud-and-equipment.md): HUD meters and badges, field guide, item uses, player model, wear slots, belts, pouches.
 - [Husbandry: young animals, pens, manure, milk and wool](docs/design/husbandry.md): young animals, live traps, kept animals, pens, manure, carrying, milk, wool.
-- [Inventory, off-hand and carrying](docs/design/inventory.md): hotbar, back container, wear slots, off-hand, stack sizes, stick bundles (`Bundles`), weight, setting things down on the ground (`GroundSpots`).
+- [Inventory, off-hand and carrying](docs/design/inventory.md): hotbar, back container, wear slots, off-hand, stack sizes, stick bundles (`Bundles`), weight, setting things down on the ground and picking piles up, one or all (`GroundSpots`).
 - [Lying snow and ice](docs/design/snow-and-ice.md): lying snow, pond ice, frozen traps, snow and ice views.
 - [Maps](docs/design/maps.md): map tiers, marking, reading, the live slab minimap, wear.
 - [Mining, fire-setting, cave-ins and crushing](docs/design/mining.md): antler pick, stone maul, cracked rock, roofs and beam frames, crushing, washing crushed ore.
@@ -283,6 +283,15 @@ Two people work on this repository, each possibly with their own Claude session.
   - stop for review.
   - If the user asks for a zip, build it in `dist/`, which is git-ignored (exclude `.godot/` and `dist/`).
 - **Don't expand scope unasked.** Raise open design decisions with the person you're working with instead of picking for them.
+- **Model routing (asked for by Block, 2026-12-20):** pick the Claude model by the task, for both developers' sessions.
+  - **Haiku 5.5:** small, localized, low-risk changes, mostly data or text.
+  - **Sonnet 5.5 (the default):** normal feature or bug work that follows existing patterns, done cleanly in one or two turns.
+  - **Opus 5.5:** when Sonnet needs several attempts and the result is still incomplete or inconsistent, misses related changes (co-op, data paths), or struggles with subtle correctness; and from the start for work across several systems, co-op, the authority and replication, or architectural decisions.
+  - **Fable 5.2, rarely:** only when Opus 5.5 at high effort has already failed on an important problem that is long-horizon, highly ambiguous or needs deep reasoning across many systems, so the cost is justified.
+    Most tasks that feel hard are handled by Opus once you move up from Sonnet.
+  - When unsure, say which model you recommend and why in one sentence before starting.
+    A session can check itself with a prompt such as: "Assess this task: is it small enough for Haiku 5.5, normal work for Sonnet 5.5, does it need Opus 5.5 (several files, co-op or authority, architecture), or would it need Fable 5.2 only if Opus 5.5 at high effort fails? Recommend one in a sentence and say why."
+  - When a model keeps failing, stop and ask whether to move up one model or break the task into smaller pieces, rather than retrying the same way.
 - **Local AI models (asked for by Block):** Claude Code can also run on a local Ollama model (Block uses `gemma4:12b`), started with `run_claude_local.bat` / `.sh` (setup in `docs/local_ai.md`).
   The launcher points the model at `CONVENTIONS.md`, a short copy of these rules sized for a small model.
   When you change a rule here (Engine and code, Architecture, Workflow), update `CONVENTIONS.md` in the same pull request.

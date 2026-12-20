@@ -84,10 +84,71 @@ static func _piles(t, site: Vector3i, made: Array[int]) -> void:
 	t.check(not r.get("ok", true) and t.authority.count_item(1, "chert_flake") == 1 and str(r.get("reason", "")).contains("No room"),
 		"with all 4 spots taken by other things, nothing more is set down there (%s)" % r.get("reason", ""))
 	t._clear_inv()
-	# E takes the pile.
+	# A tap of E takes one; hold E the whole pile (Block, 2026-12-20).
+	t.check(TakeUp.holds(t.entities.get_entity(id)) and not TakeUp.holds({"type": "item", "item": "bone", "count": 1}),
+		"hold E works on a pile of more than one, not on one thing alone")
 	r = t.authority.request_interact(1, {"kind": "entity", "id": id})
+	t.check(r.get("action", "") == "pickup" and int(r.get("count", 0)) == 1 and t.authority.count_item(1, "bone") == 1
+		and int(t.entities.get_entity(id).get("count", 0)) == cap - 1, "a tap of E takes one bone off the pile (%d left)" % int(r.get("left", -1)))
+	r = t.authority.request_take_up(1, {"kind": "entity", "id": id})
 	t.check(r.get("action", "") == "pickup" and t.authority.count_item(1, "bone") == cap and t.entities.get_entity(id).is_empty(),
-		"E takes the whole pile of %d bones" % cap)
+		"hold E takes the whole pile of %d bones" % cap)
+	t._clear_inv()
+	_pulls(t, site, made)
+	_bundle_pile(t, site, made)
+
+
+## Ctrl+Q pulls every stack like the held one out of the inventory, and at
+## a pile everything like the pile, whatever is held (Block, 2026-12-20).
+static func _pulls(t, site: Vector3i, made: Array[int]) -> void:
+	var gy := float(site.y + 1)
+	var b := Vector3(site.x + 1, gy, site.z)   # a free block beside the bones' block
+	var at := b + Vector3(0.3, 0.0, 0.3)
+	var lim := Inventory.stack_limit("chert")
+	t.authority.give(1, "chert", lim * 2 + 3)
+	var slots := GroundSpots.like_slots(t.authority.inventory(1), Inventory.get_slot(t.authority.inventory(1), t._addr_of("chert")))
+	t.check(slots.size() == 3, "%d chert lie in 3 slots" % (lim * 2 + 3))
+	var r: Dictionary = t.authority.request_drop(1, t._addr_of("chert"), GroundSpots.ALL_CARRIED, at)
+	var id := int(r.get("id", -1))
+	made.append(id)
+	t.check(r.get("ok", false) and int(r.get("count", 0)) == lim * 2 + 3 and t.authority.count_item(1, "chert") == 0
+		and int(t.entities.get_entity(id).get("count", 0)) == lim * 2 + 3, "Ctrl+Q sets down all the chert you carry, from every slot, in one pile")
+	t.authority.give(1, "chert", 5)
+	t.authority.give(1, "bone", 1)
+	var inv: Dictionary = t.authority.inventory(1)
+	t.authority.request_select(1, Inventory.index_of(t._addr_of("bone")))
+	r = t.authority.request_drop(1, Inventory.selected_addr(inv), GroundSpots.ALL_CARRIED, at)
+	t.check(r.get("ok", false) and int(r.get("id", -1)) == id and t.authority.count_item(1, "chert") == 0 and t.authority.count_item(1, "bone") == 1
+		and int(t.entities.get_entity(id).get("count", 0)) == lim * 2 + 8, "Ctrl+Q at the pile adds all the chert you carry, though you hold a bone")
+	r = t.authority.request_drop(1, Inventory.selected_addr(inv), GroundSpots.ALL_CARRIED, b + Vector3(0.8, 0.0, 0.8))
+	made.append(int(r.get("id", -1)))
+	t.check(r.get("ok", false) and int(r.get("id", -1)) != id and t.authority.count_item(1, "bone") == 0, "Ctrl+Q aimed off the pile sets down what you hold")
+	t._clear_inv()
+
+
+## One stick off a pile of mixed sticks keeps the pile's tally right (Bundles).
+static func _bundle_pile(t, site: Vector3i, made: Array[int]) -> void:
+	var gy := float(site.y + 1)
+	var at := Vector3(site.x, gy, site.z) + Vector3(0.3, 0.0, 0.3)
+	for sp in ["oak", "birch", "hazel"]:
+		var st := Quality.make_stack("stick", 2)
+		(st["state"]["parts"] as Array)[0]["material"] = sp
+		(st["state"]["parts"] as Array)[0]["condition"] = "deadwood"
+		t.authority.give_stack(1, st)
+	var r: Dictionary = t.authority.request_drop(1, t._addr_of("stick"), GroundSpots.ALL_CARRIED, at)
+	var id := int(r.get("id", -1))
+	made.append(id)
+	var e: Dictionary = t.entities.get_entity(id)
+	t.check(r.get("ok", false) and int(e.get("count", 0)) == 6 and Bundles.is_bundle(e), "6 dry sticks of 3 trees make one pile")
+	r = t.authority.request_interact(1, {"kind": "entity", "id": id})
+	var n := 0
+	var mix: Dictionary = e.get("mix", {})
+	for k in mix:
+		n += int(mix[k])
+	t.check(r.get("ok", false) and t.authority.count_item(1, "stick") == 1 and int(e.get("count", 0)) == 5 and n == 5,
+		"a tap of E takes one stick, and the pile still tallies 5 (%d)" % n)
+	r = t.authority.request_take_up(1, {"kind": "entity", "id": id})
+	t.check(r.get("ok", false) and t.authority.count_item(1, "stick") == 6 and t.entities.get_entity(id).is_empty(), "hold E takes the other 5")
 	t._clear_inv()
 
 
