@@ -76,6 +76,17 @@ static func _menu(t) -> void:
 	op.changed.connect(func(s, k): seen.append("%s/%s" % [s, k]))
 	(op.control("sound", "ambient") as HSlider).value = 35
 	t.check(int(GameSettings.get_value("sound", "ambient")) == 35 and seen.has("sound/ambient"), "the ambient slider sets the ambient volume and tells main")
+	# Animals have their own slider and bus (decided by Kyle, question 791).
+	(op.control("sound", "animals") as HSlider).value = 20
+	GameSettings.apply_audio()
+	var ai := AudioServer.get_bus_index(GameSettings.BUS_ANIMALS)
+	t.check(op.control("sound", "animals") is HSlider and int(GameSettings.get_value("sound", "animals")) == 20 and seen.has("sound/animals")
+		and ai >= 0 and t._approx(AudioServer.get_bus_volume_db(ai), GameSettings.volume_db(20.0))
+		and t._approx(AudioServer.get_bus_volume_db(AudioServer.get_bus_index(GameSettings.BUS_AMBIENT)), GameSettings.volume_db(35.0)),
+		"the animals slider sets the animal sounds' own volume, apart from the ambient one")
+	(op.control("sound", "animals") as HSlider).value = 0
+	GameSettings.apply_audio()
+	t.check(AudioServer.get_bus_volume_db(ai) <= -79.0 and AudioServer.get_bus_send(ai) == &"Master", "at 0 the animals are silent; their bus feeds the master volume")
 	(op.control("accessibility", "invert_y") as CheckButton).button_pressed = true
 	t.check(GameSettings.invert_y(), "the invert-Y switch inverts mouse look")
 	var ob := op.control("graphics", "preset") as OptionButton

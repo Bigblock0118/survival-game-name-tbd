@@ -32,5 +32,6 @@ In his suggested order they come fifth, after the bugs, progression clarity, the
   Decided by Block (2026-12-19): a quiet piece now and then with long quiet gaps between (about every 10 to 20 minutes, more likely at dawn and dusk), so the world's own sounds carry most of the time.
   Decided by Block (2026-12-19): Options gets a Music volume slider and a Music frequency slider (how often pieces play).
   The player's own footsteps are not planned yet.
-  Decided by Kyle (2026-12-19): animal sounds get their own volume slider in Options (question 791), calls stay tied to their season (792), and on a wolf night a far-off howl plays now and then as a warning before wolves come near (793); the slider and the howls are not built yet.
+  Decided by Kyle (2026-12-19): animal sounds get their own volume slider in Options (question 791), calls stay tied to their season (792), and on a wolf night a far-off howl plays now and then as a warning before wolves come near (793).
+  Both built (2026-12-20, asked for by Kyle): the Animals slider and bus, and far-off howls from one side each night while no wolf is within 90 m (first draft; how often and how loud is question 794).
   Open choices: questions 120 and 121.
