@@ -42,6 +42,7 @@ func setup(a: GameAuthority) -> void:
 	_canvas = MapCanvas.new()
 	_canvas.custom_minimum_size = Vector2(520, 520)
 	_canvas.interactive = true
+	_canvas.pixel = MapCanvas.look_pixel(false)
 	_canvas.pressed.connect(_on_map_pressed)
 	box.add_child(_canvas)
 	_build_sign_row(box)

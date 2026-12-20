@@ -1113,6 +1113,8 @@ static func _validate_maps(db: Dictionary, errors: Array[String]) -> void:
 	for k in ["stroke_s", "move_cancel_m", "live_step_m", "hill_y", "forest_trees", "forest_radius_m", "trail_cols"]:
 		if float(mp.get("settings", {}).get(k, 0.0)) <= 0.0:
 			errors.append("maps.json settings: '%s' must be above 0" % k)
+	if not str(mp.get("settings", {}).get("look", "carved")) in ["carved", "pixel"]:
+		errors.append("maps.json settings: look must be carved or pixel")
 	if (mp.get("player_colors", []) as Array).is_empty():
 		errors.append("maps.json: player_colors is empty")
 	for iid in mp.get("tiers", {}):

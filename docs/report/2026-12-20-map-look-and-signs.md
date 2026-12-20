@@ -22,10 +22,11 @@ Branch `claude/project-thread-vmqmav`.
 ## Tested
 
 - `tests/smoke_map_signs.gd` (new step `smoke_map_signs`): sign data and validation, co-op forwarding, bark in the off hand as a minimap, marking, the page cap, changing, scraping, needing a tool, fading on bark and the touch-up, both looks set up, click-to-world, the ground key ignoring arrows, and the map screen's sign row.
-- The map off-hand checks in `test_offhand_and_maps` were updated on purpose: bark is now one-handed and live.
+- The map off-hand checks in `test_offhand_and_maps` and the first-person hands check in `smoke_motions` (a bark map was held by both edges; now the bound map is, and bark by one hand) were updated on purpose: bark is now one-handed and live.
+- Full smoke test locally: 4668 passed and only the bark hands check failed before that update; the changed steps and the boot test pass after it.
 - Previews rendered with `_shot_maps2.gd` (kept in the previews folder) on the test seed.
 
 ## Left
 
-- Block's pick of look (question 1240), then set `MapCanvas.pixel` for the map screen and minimap.
+- Block's pick of look (question 1240), then set `settings.look` in `data/maps.json`.
 - Questions 1241 to 1244.

@@ -137,6 +137,8 @@ static func run(t, site: Vector3i) -> void:
 	moved["arrows"] = []
 	t.check(k1 == MapCanvas._key(moved) and k1 != MapCanvas._key(views[2]), "the map's ground redraws only when what it shows changes, not when an arrow moves")
 	cv.free()
+	t.check(str(Maps.settings().get("look", "")) in ["carved", "pixel"] and MapCanvas.look_pixel(false) >= 1 and MapCanvas.look_pixel(true) >= 1,
+		"the map look is set in data/maps.json (carved or pixel)")
 
 	# --- the map screen's sign row
 	var panel := MapPanel.new()

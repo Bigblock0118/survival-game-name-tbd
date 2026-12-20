@@ -106,6 +106,15 @@ func _build() -> void:
 	_ground_key = 0
 
 
+## The pixel factor for the chosen look (data/maps.json settings.look;
+## question 1240): 1 when carved.
+static func look_pixel(minimap: bool) -> int:
+	var s := Maps.settings()
+	if str(s.get("look", "carved")) != "pixel":
+		return 1
+	return maxi(1, int(s.get("pixel_minimap" if minimap else "pixel_screen", 2)))
+
+
 func set_pixel(p: int) -> void:
 	pixel = maxi(1, p)
 	if is_inside_tree():

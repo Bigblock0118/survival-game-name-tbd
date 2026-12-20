@@ -8,7 +8,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 - **Map look, bark in the off hand, named signs** (asked for by Block, 2026-12-20): partly built on branch `claude/project-thread-vmqmav`.
   Built: the new page drawing in both looks (carved and chunky pixel), the bark map as a live off-hand minimap, and named signs marked from the map screen (13 signs, co-op forwarded, saved on the map item, fading on bark).
-  Waiting on Block's pick of look (question 1240, card sent with previews); next step: set `MapCanvas.pixel` for the map screen and minimap to the look he picks (or drop the other path), then run the full smoke test and mark the pull request ready.
+  Waiting on Block's pick of look (question 1240, card sent with previews); next step: set `settings.look` in `data/maps.json` to the look he picks, then mark the pull request ready.
   Open questions 1240 to 1244 (`docs/questions/q1240-map-look-and-signs.md`).
 
 ## Plan
