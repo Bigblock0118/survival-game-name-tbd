@@ -173,6 +173,15 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       The items lying on the ground as plain shapes (the cloth and spinning items, the loom, travois and sledge) are left to Block's ground items work (question 950 and on), which covers them.
       Previews: `voxel-items/` in the project files.
       **Decided (Block, 2026-12-20, Q960):** the 32 smooth tool pack `.glb` files, the mussel shell `.glb` and `HeldModels.pack_model`'s `.glb` fallback stay for now, unused.
+    - **A better club model and texture (asked for by Kyle, 2026-12-20: "add notes for better club texture" ... "or model"; notes only, not built yet):** the club (`club` in `data/items.json`, a seasoned oak `improvised` tool) looks like a plank, not a club.
+      Now: its voxel cells (`club` in `assets/models/voxelized.json`, from the art generator's `tools_voxel.py`) are a straight square rod 7 × 6 cells (about 14 × 12 cm) across and 34 cells long, with a head that is the same width as the grip.
+      It has three flat tan tones laid in evenly spaced bands, so it reads as a striped post, with no bark, no grain, no knots and no end grain.
+      The icon (`assets/textures/items/club.png`) shows the same flat bar lying sideways.
+      The old smooth held model it replaced (`HeldModels` "club") had the right idea: a hardwood branch thickening into a root knob, bark left on the grip, peeled wood on the shaft.
+      Suggested target (a suggestion, not yet agreed; questions 1080 to 1083): a thin grip about 4 cells across that swells along its length into a lumpy head about twice as wide, made from a branch with its root knob, in the sheet 12 style (flat clean tones, one cell for thin parts).
+      Bark tones on the grip, paler peeled or scraped wood toward the head, a few darker knot cells and a lighter end-grain face on the head instead of even stripes.
+      The icon, the held model and the model lying on the ground all change together, and the held model is checked against the strike motion in first person, like the voxel items pass.
+      New art is shown to Kyle and Block as previews before it goes in.
       **Decided (Block, 2026-12-20, Q962):** the voxel tools' chert is warmed to the game's slight red (`HeldModels.CHERT_RED`), so it matches chert elsewhere; not built yet (needs art, with icons re-rendered).
       Still smooth, not items: some placed pieces are built from round parts in code (traps, sap spouts, racks' poles, the placed loom, rope on the haulers, fire stones; question 961).
       **Decided (Block, 2026-12-20, Q961):** placed pieces built from round parts are rebuilt in the voxel style, a group at a time, with previews shown to Block first.
