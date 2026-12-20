@@ -11,6 +11,8 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   `main.gd` reads its own player as `local_pid` (1 solo and on the host).
   Joining from the start screen (Join a co-op game) or from Esc → Co-op... starts `main.tscn` as a client; leaving, or losing the host, goes back to the start screen with the reason shown there (`main._back_to_menu`).
   Esc → Main menu or Quit game while hosting stops hosting first (the others are kept in `away`), then saves.
+  When a link drops, each side logs why it may have (`NetSession.link_report`, asked for by Kyle, 2026-12-20): when it last heard from the other side, its longest frame in the last 30 s, and ENet's round trip and packet loss (sampled each second); a frame over a second while online is logged as it happens.
+  This is log only and changes no timeouts.
   Only the host saves; online, a player's own Esc doesn't pause the world, but the host's Esc menu can pause it for everyone (`NetSession.set_world_paused`; the others see who paused it, and the host refuses their calls meanwhile).
   Emotes (asked for by Block, first draft): hold B for `EmoteWheel` (eight gestures round the crosshair, pick by pointing or number; main's `_can_emote` says when it may open); the pick calls `Player.emote` → `GameAuthority.request_emote` (`Emotes.request`: known id, awake, `emote_gap_s` apart by real time kept in the authority's meta, nothing saved), in `ReplicaAuthority.FORWARDED` and `NetSession.ACTIONS`; `RemotePlayers.act` plays its `emote_*` motion for the motion's `max_s` and shows its `says` words under the name tag.
   The list (`emotes`: id, name, says, motion; at most 9) is in `data/motions.json`, checked by `Emotes.validate`.

@@ -8434,6 +8434,11 @@ func _test_coop(site: Vector3i) -> void:
 		"co-op: the client's position and facing reach the host")
 	cauth.update_player_position(pid, stand)
 	_coop_pump(nets, apis, func(): return (authority.players[pid]["pos"] as Vector3).distance_to(stand) < 0.01)
+	# Drop reports (playtest, 2026-12-20): each side knows when it last heard from the other.
+	var hrep := hnet.link_report(hnet._peer_of(pid))
+	var crep := cnet.link_report(1)
+	check(hrep.begins_with("last heard") and crep.begins_with("last heard") and crep.contains("longest frame"),
+		"co-op: host and client can say when they last heard from each other, for the log when a link drops (%s | %s)" % [hrep, crep])
 	# A swing from the client changes the host's world, and the change comes back.
 	var hinv := authority.inventory(pid)
 	var stick := Quality.make_stack("digging_stick_basic")
