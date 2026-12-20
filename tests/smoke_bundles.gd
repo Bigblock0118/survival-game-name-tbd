@@ -154,6 +154,59 @@ static func run(t, site: Vector3i) -> void:
 		and str(held["state"]["parts"][0]["material"]) == "pine", "the 3 pine sticks are left")
 	if not wp.is_empty():
 		t.entities.remove(int(r["id"]))
+	_worst_first(t, site)
 	t._clear_inv()
 	a.players[1]["pos"] = saved_pos
 	a.survival_frozen = false
+
+
+## Fires and woodpiles take the worst stick for carving off a bundle first,
+## keeping the good ones for crafting (decided by Kyle, question 822).
+static func _worst_first(t, site: Vector3i) -> void:
+	var a: GameAuthority = t.authority
+	var probe := Gathering.stack_of("stick", "yew", "deadwood", 2)
+	Inventory._merge(probe, Gathering.stack_of("stick", "pine", "deadwood", 3), 3)
+	var vals := Bundles.craft_values(probe)
+	t.check(Bundles.front_key(probe) == "yew/deadwood" and float(vals["pine/deadwood"]) < float(vals["yew/deadwood"])
+		and Bundles.worst_for_crafting(probe) == "pine/deadwood" and Bundles.best_for_crafting(probe) == "yew/deadwood",
+		"in a bundle of yew and pine sticks, pine is the worst for carving and yew the best")
+	var single := Gathering.stack_of("stick", "yew", "deadwood", 2)
+	t.check(not Bundles.worst_to_front(single) and Bundles.worst_for_crafting(Gathering.stack_of("billet", "oak", "green", 1)) == "",
+		"a bundle of one kind (and wood that doesn't bundle) is left as it is")
+	t._clear_inv()
+	a.give_stack(1, Gathering.stack_of("stick", "yew", "deadwood", 2))
+	a.give_stack(1, Gathering.stack_of("stick", "pine", "deadwood", 3))
+	t._select("stick")
+	var held = Inventory.held(a.inventory(1))
+	t.check(held != null and Bundles.front_key(held) == "yew/deadwood" and int(held["count"]) == 5, "the yew sticks are at the front of the held bundle")
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	var fid := a.entities.add(Fires.make_fire(at), true)
+	var fire: Dictionary = a.entities.get_entity(fid)
+	var r: Dictionary = Fires.add(a, 1, fid, fire, t._addr_of("stick"))
+	var lay: Array = fire["lay"]
+	t.check(r.get("ok", false) and lay.size() == 1 and str(lay[0]["material"]) == "pine",
+		"put on a fire, a pine stick goes first, not the yew at the front (%s)" % r.get("reason", ""))
+	held = Inventory.held(a.inventory(1))
+	t.check(held != null and int(held["count"]) == 4 and int(Bundles.kinds(held).get("yew/deadwood", 0)) == 2,
+		"and both yew sticks stay in the bundle")
+	a.entities.remove(fid)
+	var pid := a.entities.add(Woodpiles.make_pile(at), true)
+	var pile: Dictionary = a.entities.get_entity(pid)
+	for i in 2:
+		r = Woodpiles.add(a, 1, pid, pile, t._addr_of("stick"))
+	var stacks: Array = pile["stacks"]
+	t.check(r.get("ok", false) and stacks.size() == 1 and int(stacks[0]["count"]) == 2 and not (stacks[0] as Dictionary).has("mix")
+		and str(stacks[0]["state"]["parts"][0]["material"]) == "pine", "a woodpile takes the pine sticks first too")
+	held = Inventory.held(a.inventory(1))
+	t.check(held != null and int(held["count"]) == 2 and str(held["state"]["parts"][0]["material"]) == "yew" and not (held as Dictionary).has("mix"),
+		"leaving the two yew sticks for carving")
+	a.entities.remove(pid)
+	# Laying a stick to carve still brings the best one, even after a fire took the worst.
+	t._clear_inv()
+	a.give_stack(1, Gathering.stack_of("stick", "yew", "deadwood", 1))
+	a.give_stack(1, Gathering.stack_of("stick", "pine", "deadwood", 2))
+	t._select("stick")
+	held = Inventory.held(a.inventory(1))
+	Bundles.worst_to_front(held)
+	t.check(Bundles.front_key(held) == "pine/deadwood" and Bundles.best_for_crafting(held) == "yew/deadwood",
+		"with the worst at the front, carving still finds the best stick")

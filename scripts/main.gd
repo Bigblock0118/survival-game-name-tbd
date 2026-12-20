@@ -51,6 +51,7 @@ const MAX_DECLINATION := 23.44
 var world_id := ""
 var _played_s := 0.0
 var weather_view: WeatherView   # rain and snow around the camera (seasons and weather)
+var fall_mist: FallMist         # spray and mist at the nearest waterfalls' feet (Kyle, question 644)
 var snow_view: SnowView         # lying snow and ice in the block and water shaders (question 200)
 
 
@@ -149,6 +150,8 @@ func _start_world() -> void:
 	add_child(weather_view)
 	snow_view = SnowView.new(world, renderer.opaque_material, renderer.water_material)
 	add_child(snow_view)
+	fall_mist = FallMist.new(world)
+	add_child(fall_mist)
 	ambience.setup(authority, local_pid)
 	weather_view.lightning_struck.connect(ambience.thunder)
 	var clues := WorldClues.new()   # rock carvings and chert glints (Block's progression aids)
@@ -849,6 +852,8 @@ func _process(delta: float) -> void:
 	lighting.flash = weather_view.flash
 	Ice.refresh(world, clock.hours)
 	snow_view.update(clock.hours, player.camera.global_position)
+	fall_mist.update(player.camera.global_position, delta)
+	fall_mist.set_light(lighting.last)
 	t = FrameTimes.lap("weather, snow and ice", t)
 	_hud_slow_t -= delta
 	_update_hud(_hud_slow_t <= 0.0)

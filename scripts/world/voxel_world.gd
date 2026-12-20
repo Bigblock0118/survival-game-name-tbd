@@ -76,6 +76,7 @@ var _air := PackedByteArray()            # shared by every chunk not generated y
 ## Springs where streams rise (water surface position), from the generator.
 var springs := PackedVector3Array()
 var fall_spots := PackedVector3Array()   # one per generated waterfall: (x, drop m, z) at its lip
+var fall_feet: Array = []   # one per generated waterfall: {"pos" (its foot, on the pool's surface), "dir" (downstream), "hw", "drop" m} (FallMist)
 var falls := {}   # Vector2i block column -> Vector3(1, drop m, -1): generated waterfalls (Basins), read like spills
 ## Limestone outcrop centres (x, z), from the generator: every 512 m region
 ## has its own (world generation phase 2). Hints point to the nearest.

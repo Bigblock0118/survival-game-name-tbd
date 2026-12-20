@@ -93,6 +93,7 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 		return a._fail(pid, "Only wood goes on a woodpile (raw timber, firewood, kindling, scraps or sticks).")
 	if weight(e) + Inventory.unit_weight(item) > max_kg() + 0.0001:
 		return a._fail(pid, "The woodpile is full (%s). Start another one." % Units.mass(max_kg()))
+	Bundles.worst_to_front(st)   # the worst stick for carving is stacked first (Kyle, question 822)
 	var piece := Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
 	_put(e, piece)
