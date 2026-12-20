@@ -102,6 +102,11 @@ var ice_hours := -1.0
 ## Co-op host (NetSync): chunks whose blocks or per-block data changed since the
 ## host last sent them. Only kept while `net_track` is on.
 var net_track := false
+## Co-op client: chunks the host changed in columns this client has not
+## filled yet (chunk coord -> ChunkData.to_save), kept until the column is
+## filled (`net_take_chunk`, `_finish_fill`). Filling a far column to write
+## them at once built its whole region, seconds at a time.
+var net_late := {}
 var net_dirty := {}                      # chunk coord -> true
 ## Called with each chunk column (Vector2i) once the generator has filled it,
 ## so generated-looking state kept outside the chunks (game trails) can be
@@ -136,6 +141,7 @@ func generate(p_seed: int, threaded := true, near: Array = []) -> void:
 	spills.clear()
 	erratics.clear()
 	filled.clear()
+	net_late.clear()
 	_air = PackedByteArray()
 	_air.resize(VoxelDefs.CHUNK_VOLUME)   # all VoxelDefs.AIR (0)
 	_uniform[VoxelDefs.AIR] = _air
@@ -199,6 +205,22 @@ func _reset_column(cc: Vector2i) -> void:
 	filled.erase(cc)
 
 
+## Co-op client: the host's copy of chunk `cd` (ChunkData.to_save). Written
+## now when its column is filled here, otherwise kept for when it is: a
+## client far from the change doesn't build that land to mirror it.
+func net_take_chunk(cd: Vector3i, saved: Dictionary) -> void:
+	if not filled.has(Vector2i(cd.x, cd.z)):
+		if cd.y >= 0 and cd.y < size_chunks.y and in_map_column(cd.x, cd.z):
+			net_late[cd] = saved
+		return
+	var c := chunk_at(cd)
+	if c == null:
+		return
+	c.from_save(saved)
+	_mark_edit(c, cd.x * 16, cd.y * 16, cd.z * 16)
+	_mark_edit(c, cd.x * 16 + 15, cd.y * 16 + 15, cd.z * 16 + 15)
+
+
 ## Fill chunk column (cx, cz) from the generator, on the calling (main)
 ## thread. Every chunk access below calls this for a column not filled yet.
 func _fill(cx: int, cz: int) -> void:
@@ -229,6 +251,13 @@ func _finish_fill(cc: Vector2i) -> void:
 	if on_filled.is_valid():
 		on_filled.call(cc)
 	net_track = track
+	if not net_late.is_empty():
+		for cy in size_chunks.y:
+			var cd := Vector3i(cc.x, cy, cc.y)
+			if net_late.has(cd):
+				var late: Dictionary = net_late[cd]
+				net_late.erase(cd)
+				net_take_chunk(cd, late)
 
 
 ## Fill these chunk columns (Vector2i) on all worker threads and wait: used

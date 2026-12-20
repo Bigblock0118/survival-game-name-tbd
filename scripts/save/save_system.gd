@@ -96,8 +96,11 @@ static func version_error(version: int) -> String:
 
 
 ## Load a snapshot (a save file's contents, or what a co-op host sent).
+## `mirror` (a co-op client): edited chunks in columns not filled here are
+## kept for when they are (`VoxelWorld.net_take_chunk`) instead of building
+## every region the host has changed something in while the join waits.
 static func apply_snapshot(data, world: VoxelWorld, entities: EntityManager,
-		authority: GameAuthority, clock: GameClock) -> Dictionary:
+		authority: GameAuthority, clock: GameClock, mirror := false) -> Dictionary:
 	if typeof(data) != TYPE_DICTIONARY:
 		return {"ok": false, "error": "The save file is damaged."}
 	if int(data.get("version", 0)) != VERSION:
@@ -129,10 +132,15 @@ static func apply_snapshot(data, world: VoxelWorld, entities: EntityManager,
 			if c.modified:
 				cols[Vector2i(c.coord.x, c.coord.z)] = true
 		for cc in saved:
-			cols[Vector2i(cc.x, cc.z)] = true
+			if not mirror or world.filled.has(Vector2i(cc.x, cc.z)):
+				cols[Vector2i(cc.x, cc.z)] = true
 		world.regenerate_columns(cols.keys())
+	world.net_late.clear()
 	var unknown := PackedStringArray()
 	for cc in saved:
+		if mirror and not world.filled.has(Vector2i(cc.x, cc.z)):
+			world.net_take_chunk(cc, saved[cc])
+			continue
 		var c := world.chunk_at(cc)
 		for n in c.from_save(saved[cc]):
 			if not unknown.has(n):

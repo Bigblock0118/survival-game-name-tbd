@@ -8350,6 +8350,13 @@ func _coop_entity_mismatches(a: EntityManager, b: EntityManager) -> int:
 	return bad
 
 
+## Fill the columns whose host edits a co-op client is still keeping, so its
+## world can be compared with the host's.
+func _coop_fill_late(w: VoxelWorld) -> void:
+	for cd in w.net_late.keys():
+		w.chunk_at(cd)
+
+
 func _test_coop(site: Vector3i) -> void:
 	# main.gd draws the HUD for the local player, never a literal player 1 (a client would see the host's shelter).
 	var main_src := FileAccess.get_file_as_string("res://scripts/main.gd")
@@ -8425,6 +8432,7 @@ func _test_coop(site: Vector3i) -> void:
 		"co-op: the host gives the client a player id of its own (%d) under its name" % pid)
 	check(cauth.players.has(1) and cauth.players.has(pid), "co-op: the client mirrors both players")
 	check(_coop_entity_mismatches(entities, cents) == 0, "co-op: the joining client has every entity the host has, by id")
+	_coop_fill_late(cworld)   # edits in land the client hasn't filled are kept until it does (2026-12-20)
 	check(cworld.checksum() == world.checksum(), "co-op: the joining client's world matches the host's")
 	check(absf(cclock.hours - clock.hours) < 0.01, "co-op: the client's clock matches the host's")
 	# Moving: the client's position reaches the host.
@@ -8435,6 +8443,27 @@ func _test_coop(site: Vector3i) -> void:
 		"co-op: the client's position and facing reach the host")
 	cauth.update_player_position(pid, stand)
 	_coop_pump(nets, apis, func(): return (authority.players[pid]["pos"] as Vector3).distance_to(stand) < 0.01)
+	# A change the host makes far from the client is kept until the client fills that land (Kyle's playtest,
+	# 2026-12-20: writing it at once built the whole far region, seconds at a time, and the link dropped).
+	var far_cd := Vector3i(-999, 0, 0)
+	for fx in range(cworld.min_chunks.x, cworld.size_chunks.x):
+		var fcol := Vector2i(fx, cworld.size_chunks.z - 1)
+		if cworld.in_map_column(fcol.x, fcol.y) and not cworld.filled.has(fcol):
+			far_cd = Vector3i(fcol.x, 2, fcol.y)
+			break
+	check(far_cd.x != -999, "co-op: the client has land it hasn't filled yet (for the next checks)")
+	if far_cd.x != -999:
+		var far_saved: Dictionary = world.chunk_at(far_cd).to_save()
+		NetSync.apply({"chunks": {far_cd: far_saved}}, cworld, cents, cauth, pid)
+		check(not cworld.filled.has(Vector2i(far_cd.x, far_cd.z)) and cworld.net_late.has(far_cd),
+			"co-op: a chunk the host changed in land the client hasn't filled is kept, not built at once")
+		var far_c := cworld.chunk_at(far_cd)
+		check(not cworld.net_late.has(far_cd) and far_c.modified and far_c.blocks == far_saved["blocks"],
+			"co-op: the kept chunk is written when the client fills that land")
+	# ENet has no getter for a peer's timeouts, so this checks that both sides set them.
+	var net_src := FileAccess.get_file_as_string("res://scripts/net/net_session.gd")
+	check(NetSession.LINK_WAIT_MS >= 30000 and net_src.count("_patient(") >= 3 and net_src.contains("set_timeout(0, LINK_WAIT_MS, LINK_WAIT_MS)"),
+		"co-op: host and client wait %d s for a silent link (a join loads for seconds; ENet's own 5 s dropped it)" % (NetSession.LINK_WAIT_MS / 1000))
 	# Drop reports (playtest, 2026-12-20): each side knows when it last heard from the other.
 	var hrep := hnet.link_report(hnet._peer_of(pid))
 	var crep := cnet.link_report(1)
@@ -8564,6 +8593,7 @@ func _test_coop(site: Vector3i) -> void:
 	var back = Inventory.get_slot(authority.inventory(int(got["pid"])), "hotbar:2") if authority.players.has(int(got["pid"])) else null
 	check(int(got["pid"]) == pid and back != null and str(back["item"]) == "map_bark",
 		"co-op: rejoining under the same name gives the same player back, with what they carried")
+	_coop_fill_late(cworld)
 	check(_coop_entity_mismatches(entities, cents) == 0 and cworld.checksum() == world.checksum(),
 		"co-op: after rejoining, the client's world and entities match the host's again")
 	_coop_pump(nets, apis, func(): return cnet.world_paused, 2000)

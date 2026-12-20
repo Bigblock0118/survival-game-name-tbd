@@ -289,12 +289,7 @@ static func apply(d: Dictionary, world: VoxelWorld, entities: EntityManager, aut
 		entities.remove(int(id))
 	var chunks: Dictionary = d.get("chunks", {})
 	for cc in chunks:
-		var c := world.chunk_at(cc)
-		if c == null:
-			continue
-		c.from_save(chunks[cc])
-		world._mark_edit(c, cc.x * 16, cc.y * 16, cc.z * 16)
-		world._mark_edit(c, cc.x * 16 + 15, cc.y * 16 + 15, cc.z * 16 + 15)
+		world.net_take_chunk(cc, chunks[cc])
 	var pl: Dictionary = d.get("players", {})
 	for pid in pl:
 		var p: Dictionary = pl[pid]
