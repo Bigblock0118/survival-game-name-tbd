@@ -7,6 +7,9 @@ signal entity_added(id: int, animate: bool)
 signal entity_removed(id: int)
 signal entity_changed(id: int)
 signal entities_reset()
+## A load changed only the entities that differ from the save (GeneratedEntities.from_save):
+## each of those sent its own added, changed or removed signal first.
+signal entities_reloaded()
 ## Generated entities of a region just made (world generation phase 2): views
 ## show them; the co-op host doesn't send them (every peer makes the same).
 signal generated_added(ids: Array)
@@ -25,6 +28,7 @@ var _item_keys := {}     # item id -> Array of bucket keys
 ## one type (fires every game minute, lights, beehives) doesn't scan the
 ## ~28,000 trees, plants and items of a 1024 m map.
 var _typed := {}         # type -> {id: true}
+var _made := {}          # type -> {id: true}: the ones the generator didn't make (made_ids)
 ## Counts entities added or removed (any type), so a cache of a few entities
 ## of one type (FireSpread.wild_burning) knows when to look again.
 var adds_removes := 0
@@ -46,6 +50,7 @@ func remove(id: int) -> void:
 		return
 	_bucket_remove(id)
 	(_typed.get(entities[id]["type"], {}) as Dictionary).erase(id)
+	(_made.get(entities[id]["type"], {}) as Dictionary).erase(id)
 	entities.erase(id)
 	adds_removes += 1
 	entity_removed.emit(id)
@@ -77,6 +82,7 @@ func put(data: Dictionary) -> void:
 		e.merge(data)
 		if was != e["type"]:
 			(_typed.get(was, {}) as Dictionary).erase(id)
+			(_made.get(was, {}) as Dictionary).erase(id)
 			_index_add(e)
 		changed(id)
 		return
@@ -126,6 +132,7 @@ func replace_all(list: Array, p_next_id: int) -> void:
 	_item_buckets.clear()
 	_item_keys.clear()
 	_typed.clear()
+	_made.clear()
 	adds_removes += 1
 	next_id = p_next_id
 	for e in list:
@@ -143,9 +150,19 @@ func _index_add(e: Dictionary) -> void:
 	if not _typed.has(e["type"]):
 		_typed[e["type"]] = {}
 	_typed[e["type"]][int(e["id"])] = true
+	if int(e["id"]) < GeneratedEntities.GEN_BASE:
+		if not _made.has(e["type"]):
+			_made[e["type"]] = {}
+		_made[e["type"]][int(e["id"])] = true
 
 
-## Entities of a type, in id order.
+## Ids of the entities of a type that the world generator didn't make
+## (placed, dropped, grown or born while playing), in no order: a few among
+## a map's tens of thousands of plants and trees.
+func made_ids(t: String) -> Array:
+	return (_made.get(t, {}) as Dictionary).keys()
+
+
 func typed(t: String) -> Array:
 	var ids: Array = (_typed.get(t, {}) as Dictionary).keys()
 	ids.sort()
@@ -173,6 +190,9 @@ static func aabb_of(e: Dictionary) -> AABB:
 		"log":
 			return TreeLogic.log_aabb(e)
 		"item":
+			if bool(e.get("spot", false)):   # set down on its spots (GroundSpots)
+				var ex := GroundSpots.extent(e) * 0.5 - Vector2(0.05, 0.05)
+				return AABB(p - Vector3(ex.x, 0, ex.y), Vector3(2.0 * ex.x, 0.25, 2.0 * ex.y))
 			return AABB(p - Vector3(0.15, 0, 0.15), Vector3(0.3, 0.25, 0.3))
 		"workpiece":
 			return AABB(p - Vector3(0.25, 0, 0.25), Vector3(0.5, 0.12, 0.5))

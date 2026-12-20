@@ -377,6 +377,8 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 	species.sort()
 	# Plants grow in patches and clumps (PlantPlacement); one stand per block.
 	var taken := {}
+	# The ponds around, listed once for every pond and marsh species.
+	var near_ponds := gen._ponds_near(reg)
 	for sp in species:
 		var pd := GameData.plant(sp)
 		# A species added later names its own place_salt, so the species
@@ -387,9 +389,9 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 		var dens := float(pd["density"])
 		var salt := int(pd.get("place_salt", 100 * spi))
 		if where == "stream_edge":
-			out.append_array(_place_pond_shallows(gen, sp, dens, salt, taken, r))
+			out.append_array(_place_pond_shallows(gen, sp, dens, salt, taken, r, near_ponds))
 		if where == "marsh":
-			out.append_array(_place_marsh(gen, sp, dens, salt, taken, r))
+			out.append_array(_place_marsh(gen, sp, dens, salt, taken, r, near_ponds))
 			continue
 		# Parents whose clumps can reach r (CLUMP_REACH); stands are kept
 		# only inside r, after every earlier claim on the same block.
@@ -495,18 +497,23 @@ static func _plant_clump(gen: WorldGenerator, sp: String, pd: Dictionary, where:
 ## Marsh edges (asked for by Block): wet ground in a ring up to MARSH_M
 ## beyond the water's edge of every pond and spring pool, on grass or clay,
 ## thicker close to the water and in patches along the shore.
-static func _place_marsh(gen: WorldGenerator, sp: String, dens: float, salt: int, taken: Dictionary, r: Rect2i) -> Array:
+static func _place_marsh(gen: WorldGenerator, sp: String, dens: float, salt: int, taken: Dictionary, r: Rect2i, near_ponds: Array[Vector4]) -> Array:
 	var out: Array = []
 	var pd := GameData.plant(sp)
-	var near_ponds := gen._ponds_near(Vector2i(floori(float(r.position.x) / WorldGenerator.REGION), floori(float(r.position.y) / WorldGenerator.REGION)))
 	for pi in near_ponds.size():
 		var p := near_ponds[pi]
 		var pk := WorldGenerator.pond_key(p)
 		var reach := int(p.z * (1.0 + WorldGenerator.LAKE_LOBE) + WorldGenerator.MARSH_M) + 1
 		if not Rect2i(floori(p.x) - reach - 2, floori(p.y) - reach - 2, reach * 2 + 5, reach * 2 + 5).intersects(r):
 			continue
-		for dz in range(-reach, reach + 1, 2):
-			for dx in range(-reach, reach + 1, 2):
+		# Only the grid points that can land in r (each is nudged 0 or 1
+		# block), in the same order as the whole grid: walking a lake's
+		# whole ring for every column and species was a quarter of the time
+		# a region's plants took to place (the 2026-12-19 bug test).
+		var mx := floori(p.x)
+		var mz := floori(p.y)
+		for dz in range(WorldGenerator._first_step(-reach, 2, r.position.y - mz - 1), mini(reach, r.end.y - 1 - mz) + 1, 2):
+			for dx in range(WorldGenerator._first_step(-reach, 2, r.position.x - mx - 1), mini(reach, r.end.x - 1 - mx) + 1, 2):
 				var x := floori(p.x) + dx + int(WorldGenerator.hash3(dx, 64 + salt, dz + pk, gen.seed) * 2.0)
 				var z := floori(p.y) + dz + int(WorldGenerator.hash3(dx, 65 + salt, dz + pk, gen.seed) * 2.0)
 				if not r.has_point(Vector2i(x, z)):
@@ -533,18 +540,20 @@ static func _place_marsh(gen: WorldGenerator, sp: String, dens: float, salt: int
 ## Cattails and other shallow-water plants also stand in the shallows
 ## around every pond (marsh edges, asked for by Block), in dense stands
 ## with open water between them.
-static func _place_pond_shallows(gen: WorldGenerator, sp: String, dens: float, salt: int, taken: Dictionary, r: Rect2i) -> Array:
+static func _place_pond_shallows(gen: WorldGenerator, sp: String, dens: float, salt: int, taken: Dictionary, r: Rect2i, near_ponds: Array[Vector4]) -> Array:
 	var out: Array = []
 	var pd := GameData.plant(sp)
-	var near_ponds := gen._ponds_near(Vector2i(floori(float(r.position.x) / WorldGenerator.REGION), floori(float(r.position.y) / WorldGenerator.REGION)))
 	for pi in near_ponds.size():
 		var p := near_ponds[pi]
 		var pk := WorldGenerator.pond_key(p)
 		var reach := int(p.z * (1.0 + WorldGenerator.LAKE_LOBE)) + 1
 		if not Rect2i(floori(p.x) - reach - 1, floori(p.y) - reach - 1, reach * 2 + 3, reach * 2 + 3).intersects(r):
 			continue
-		for dz in range(-reach, reach + 1, 2):
-			for dx in range(-reach, reach + 1, 2):
+		# Only the grid points inside r, in the same order as the whole grid.
+		var sx := floori(p.x)
+		var sz := floori(p.y)
+		for dz in range(WorldGenerator._first_step(-reach, 2, r.position.y - sz), mini(reach, r.end.y - 1 - sz) + 1, 2):
+			for dx in range(WorldGenerator._first_step(-reach, 2, r.position.x - sx), mini(reach, r.end.x - 1 - sx) + 1, 2):
 				var x := floori(p.x) + dx
 				var z := floori(p.y) + dz
 				if not r.has_point(Vector2i(x, z)):

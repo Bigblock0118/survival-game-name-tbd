@@ -11,6 +11,7 @@ extends Node
 ## tools/audio/make_animals.py.
 ##
 ## On a wolf night, before the wolves come near, a far-off howl now and then
+## (only in the night's first hours, Block, question 794)
 ## from the side they will come from (Kyle, question 793: a warning), with
 ## its own caption; numbers in sound.json "animals" "far_howl" (`far_howl`,
 ## `far_howl_dir`).
@@ -162,7 +163,8 @@ func _listen(dt: float) -> void:
 ## night's side.
 func _far_howl(far: Dictionary, sp: String, ear: Vector3, wolf_near: bool, dt: float) -> void:
 	var lone := Animals.lone_night(authority, sp)
-	var sound := AnimalSounds.far_howl(Animals.night_on(authority, sp), wolf_near, lone, dt, _rng.randf())
+	var hours_in := fposmod(authority.clock.hours - float(Animals.spec(sp).get("night_from", 0.0)), 24.0)
+	var sound := AnimalSounds.far_howl(Animals.night_on(authority, sp), wolf_near, lone, dt, _rng.randf(), hours_in)
 	if sound == "":
 		return
 	var night := Animals.night_number(authority, sp)
@@ -355,9 +357,13 @@ static func pick_call(e: Dictionary, hour: float, season_name: String, dist: flo
 ## The far-off howl this check, or "" (Kyle, question 793): only on a wolf
 ## night and while no wolf is near the ear yet, with chance per_min x dt / 60;
 ## a lone wolf's howl on the first nights, a pack's chorus (or a howl) after.
-static func far_howl(wolf_night: bool, wolf_near: bool, lone: bool, dt: float, roll: float) -> String:
+## Only in the night's first first_hours (Block, question 794): `hours_in`
+## is the game hours since the night began.
+static func far_howl(wolf_night: bool, wolf_near: bool, lone: bool, dt: float, roll: float, hours_in := 0.0) -> String:
 	var far: Dictionary = cfg().get("far_howl", {})
 	if far.is_empty() or not wolf_night or wolf_near:
+		return ""
+	if float(far.get("first_hours", 0.0)) > 0.0 and hours_in >= float(far["first_hours"]):
 		return ""
 	var p := float(far.get("per_min", 0.0)) * dt / 60.0
 	if roll >= p:

@@ -121,32 +121,149 @@ static func to_save(world: VoxelWorld, entities: EntityManager) -> Dictionary:
 	join_all(world, entities)   # entities still joining would read as removed
 	var removed := PackedInt64Array()
 	var list := []
-	for pristine in world.generated_entities:
-		var id := int(pristine["id"])
-		if not entities.entities.has(id):
-			removed.append(id)
-		elif entities.entities[id] != pristine:
-			list.append(entities.entities[id])
+	var live := entities.entities
+	var gen: Array = world.generated_entities
+	for k in _differing(gen, live):
+		var cur = live.get(gen[k]["id"])
+		if cur == null:
+			removed.append(int(gen[k]["id"]))
+		else:
+			list.append(cur)
 	var pend: Dictionary = world.get_meta(PENDING, {"removed": {}, "changed": {}})
 	for id in pend["removed"]:
 		removed.append(int(id))
 	for id in pend["changed"]:
 		list.append(pend["changed"][id])
-	var ids := entities.entities.keys()
+	# Everything else, in id order (only these few are sorted: sorting every
+	# id took a tenth of a second of each save on a walked-over map).
+	var ids: Array = []
+	for id in live:
+		if id < GEN_BASE:
+			ids.append(id)
 	ids.sort()
 	for id in ids:
-		if not is_generated_id(int(id)):
-			list.append(entities.entities[id])
+		list.append(live[id])
 	return {"removed": removed, "list": list, "next_id": entities.next_id}
 
 
-## Rebuild the manager from the seed's entities plus the saved changes.
-## Changes to generated entities of regions not made yet wait in the
-## world's meta until their region is made (`add_region`).
-static func from_save(world: VoxelWorld, entities: EntityManager, data: Dictionary) -> bool:
+## Put the manager at the seed's entities plus the saved changes. Changes to
+## generated entities of regions not made yet wait in the world's meta until
+## their region is made (`add_region`).
+##
+## The manager already holds this world's entities (from `spawn_all`, an
+## earlier load and the regions made since), so only the ones that differ
+## from the save are touched (the 2026-12-19 bug test, asked for by Kyle:
+## rebuilding all 220,000 of a walked-over map and every view of them held a
+## load for 4.4 s of its 4.6 s). `rebuild` makes them all again instead, for
+## a manager that holds another world's entities (the world was just made
+## again from another seed or span); both leave the same entities.
+static func from_save(world: VoxelWorld, entities: EntityManager, data: Dictionary, rebuild := false) -> bool:
+	if rebuild:
+		return _rebuild(world, entities, data)
+	join_all(world, entities)
+	var live := entities.entities
+	var gone := {}
+	for id in (data["removed"] as PackedInt64Array):
+		gone[id] = true
+	var changed := {}
+	var others: Array = []
+	for e in data["list"]:
+		if is_generated_id(int(e["id"])):
+			changed[int(e["id"])] = e
+		else:
+			others.append(e)
+	# Everything the manager made itself goes unless the save has it as it is.
+	var keep := {}
+	for e in others:
+		var cur = live.get(int(e["id"]))
+		if cur != null and cur == e:
+			keep[int(e["id"])] = true
+	var drop: Array = []
+	for id in live:
+		if id < GEN_BASE and not keep.has(id):
+			drop.append(id)
+	for id in drop:
+		entities.remove(id)
+	# Generated entities: back to the seed's, but for the save's changes.
+	var back: Array = []
+	var gen: Array = world.generated_entities
+	var expect := gen.size()
+	for k in _differing(gen, live, gone, changed):
+		var pristine: Dictionary = gen[k]
+		var id: int = pristine["id"]
+		var cur = live.get(id)
+		if gone.has(id):
+			gone.erase(id)
+			expect -= 1
+			if cur != null:
+				entities.remove(id)
+			continue
+		var want: Dictionary = pristine
+		if changed.has(id):
+			want = changed[id]
+			changed.erase(id)
+		if cur == null:
+			if want == pristine:
+				back.append(want.duplicate(true))
+			else:
+				entities.put(want.duplicate(true))
+		elif cur != want:
+			entities.put(want.duplicate(true))
+	entities.add_generated(back)
+	entities.next_id = int(data["next_id"])
+	for e in others:
+		expect += 1
+		if not keep.has(int(e["id"])):
+			entities.put((e as Dictionary).duplicate(true))
+		entities.next_id = maxi(entities.next_id, int(e["id"]) + 1)
+	if live.size() != expect:
+		return _rebuild(world, entities, data)   # it held something that isn't this world's
+	# What is left is for regions not made yet.
+	world.set_meta(PENDING, {"removed": gone, "changed": changed})
+	entities.adds_removes += 1
+	entities.entities_reloaded.emit()
+	return true
+
+
+## Which generated entities (indices into `gen`, in order) aren't in `live`
+## as the seed made them: gone or changed. With `also` dictionaries of ids
+## (a save's removed and changed ones), those entities count too. The
+## comparing is shared between the worker threads while this one waits (a
+## walked-over map has 220,000 to compare: 0.5 s of every save on one thread);
+## the workers only read `gen`, `live` and `also`, like the chunk fill's.
+static func _differing(gen: Array, live: Dictionary, also_a := {}, also_b := {}) -> PackedInt64Array:
+	var parts := WorkerThreads.count()
+	if parts <= 1 or gen.size() < 4096:
+		return _differing_part(gen, live, also_a, also_b, 0, gen.size())
+	var found: Array = []
+	found.resize(parts)
+	var n := gen.size()
+	var gid := WorkerThreadPool.add_group_task(func(i: int) -> void:
+		found[i] = _differing_part(gen, live, also_a, also_b, n * i / parts, n * (i + 1) / parts),
+		parts, parts, true, "entity_diff")
+	WorkerThreadPool.wait_for_group_task_completion(gid)
+	var out := PackedInt64Array()
+	for f in found:
+		out.append_array(f)
+	return out
+
+
+static func _differing_part(gen: Array, live: Dictionary, also_a: Dictionary, also_b: Dictionary, from: int, to: int) -> PackedInt64Array:
+	var out := PackedInt64Array()
+	var plain := also_a.is_empty() and also_b.is_empty()
+	for k in range(from, to):
+		var p: Dictionary = gen[k]
+		var cur = live.get(p["id"])
+		if cur == null or cur != p or (not plain and (also_a.has(p["id"]) or also_b.has(p["id"]))):
+			out.append(k)
+	return out
+
+
+## `from_save` from nothing: every entity made again, and `entities_reset`.
+static func _rebuild(world: VoxelWorld, entities: EntityManager, data: Dictionary) -> bool:
 	var by_id := {}
-	for e in _copies(world):
-		by_id[int(e["id"])] = e
+	for e in world.generated_entities:
+		by_id[int(e["id"])] = e   # `replace_all` copies them
 	var pend := {"removed": {}, "changed": {}}
 	for id in (data["removed"] as PackedInt64Array):
 		if by_id.has(id):
@@ -160,7 +277,7 @@ static func from_save(world: VoxelWorld, entities: EntityManager, data: Dictiona
 		else:
 			by_id[id] = e
 	world.set_meta(PENDING, pend)
-	world.set_meta(QUEUE, [])   # `_copies` had every region made so far
+	world.set_meta(QUEUE, [])   # every region made so far is in here
 	var ids := by_id.keys()
 	ids.sort()
 	var list := []

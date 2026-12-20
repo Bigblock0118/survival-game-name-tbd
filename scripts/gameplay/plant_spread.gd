@@ -44,19 +44,29 @@ static func seed_plants(a: GameAuthority, hours: float) -> int:
 	var c := cfg()
 	var near_m := float(c["near_player_m"])
 	var made := 0
+	# Through the indexes, not every plant on the map (the 2026-12-19 bug
+	# test: two passes over all of them held a frame 0.2 s at the start, more
+	# on a walked-over map, every check_hours): stands born of spread are
+	# among the few plants the generator didn't make, and parents are near a
+	# player.
 	var born := 0
-	for e in a.entities.of_type("plant"):
-		if e.has("spread_born"):
+	for id in a.entities.made_ids("plant"):
+		if (a.entities.entities[id] as Dictionary).has("spread_born"):
 			born += 1
 	var cap := int(c["max_new_stands"])
 	var parents: Array = []
-	for e in a.entities.of_type("plant"):
-		var sp: Dictionary = GameData.plant(e["species"]).get("spread", {})
-		if sp.is_empty() or bool(e.get("crop", false)) or Gathering.plant_picked(e) or not PlantGrowth.ready(e, a.clock.hours):
-			continue
-		if not _near_player(a, e["pos"], near_m):
-			continue
-		parents.append(e)
+	var seen := {}
+	for pid in a.players:
+		for e in a.entities.within_xz(a.players[pid]["pos"], near_m, ["plant"]):
+			if seen.has(e["id"]):
+				continue
+			seen[e["id"]] = true
+			var sp: Dictionary = GameData.plant(e["species"]).get("spread", {})
+			if sp.is_empty() or bool(e.get("crop", false)) or Gathering.plant_picked(e) or not PlantGrowth.ready(e, a.clock.hours):
+				continue
+			parents.append(e)
+	if a.players.size() > 1:
+		parents.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return int(x["id"]) < int(y["id"]))
 	for e in parents:
 		if born + made >= cap:
 			break

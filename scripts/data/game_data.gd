@@ -969,6 +969,10 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	for k in ["hand_damage", "hand_swing", "base", "per_kg", "max", "edge_bonus", "swing_s", "swing_per_kg", "swing_max"]:
 		if not an.get("hunting", {}).get("improvised", {}).has(k):
 			errors.append("animals.json hunting improvised: missing '%s'" % k)
+	var sth: Dictionary = an.get("hunting", {}).get("sprint_thrust", {})
+	if not sth.is_empty() and (float(sth.get("min_mps", 0.0)) <= 0.0 or float(sth.get("damage_mult", 0.0)) < 1.0
+			or float(sth.get("recover_mult", 0.0)) < 1.0):
+		errors.append("animals.json hunting sprint_thrust: min_mps above 0, damage_mult and recover_mult at least 1")
 	var rd: Dictionary = an.get("raiders", {})
 	for k in ["base_chance", "fire_m", "fire_mult", "player_m"]:
 		if not rd.has(k):

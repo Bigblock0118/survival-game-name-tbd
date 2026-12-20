@@ -46,6 +46,7 @@ const CURE_CELLS_PER_FRAME := 3   # active-area cells the spread curing pass ste
 const TRAIL_CELLS_PER_FRAME := 1  # new active-area cells game trails are laid on a frame
 const ENSURE_AHEAD_M := 128.0    # regions within keep_m + this are made at once (VoxelWorld.ensure_regions_near)
 const REGION_AHEAD_M := 320.0    # regions within keep_m + this are made in the background (VoxelWorld.queue_regions_near)
+const SURVIVE_BUDGET_US := 2000   # frame time the tick spends catching the meters up after a time skip (PlayerSurvival.step_all)
 const REGION_BUDGET_MS := 3.0    # frame time each frame spends making them (VoxelWorld.step_regions)
 var cured_until := -1.0    # game hour that curing has been applied up to
 ## ActiveArea: 64 m cell (Vector2i) -> `cure_total` when the curing pass last
@@ -53,6 +54,8 @@ var cured_until := -1.0    # game hour that curing has been applied up to
 var cell_cured := {}
 var cure_total := 0.0
 var survived_until := -1.0  # game hour that survival meters have been stepped to
+var survive_base := -1.0    # where a meter catch-up cut short by its budget started (PlayerSurvival.step_all)
+var survive_k := 0          # and how many game-minute steps of it are done
 ## Warmth hooks: name -> Callable(pid: int) -> float, degrees C added to the
 ## air the player feels. Fire (M4) and shelter (M5) register here.
 var warmth_sources := {}
@@ -269,7 +272,7 @@ func _spawn_item(st: Dictionary, pos: Vector3) -> int:
 static func entity_stack(e: Dictionary) -> Dictionary:
 	var st := {}
 	for k in e:
-		if not k in ["type", "pos", "id"]:
+		if not k in GroundSpots.ENTITY_KEYS:
 			st[k] = e[k]
 	st["count"] = int(st.get("count", 1))
 	st["q"] = float(st.get("q", -1.0))
@@ -536,7 +539,7 @@ func tick(delta: float) -> void:
 	FireSpread.work(self)   # a big grass fire's spread rolls, a few each frame (question 732)
 	Trails.seed_some(self, TRAIL_CELLS_PER_FRAME, true)
 	t = FrameTimes.lap("tick: curing, fire spread, trails", t)
-	survive_now()
+	survive_now(SURVIVE_BUDGET_US)
 	t = FrameTimes.lap("tick: survival (every game minute)", t)
 	for pid in players:
 		if players[pid].has("news"):
@@ -660,19 +663,15 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 	return PlaceUses.route(self, pid, addr, st, target)
 
 
-## Drop `count` units (-1 = all) from a slot onto the ground at `at`.
-## A dropped basket keeps its contents.
+## Set `count` units (-1 = all) from a slot down on the ground at `at`, the
+## spot the player aimed at (GroundSpots). A dropped basket keeps its contents.
 func request_drop(pid: int, addr: String, count: int, at: Vector3) -> Dictionary:
 	var st = Inventory.get_slot(inventory(pid), addr)
 	if st == null:
 		return _fail(pid, "Nothing to drop.")
-	if (players[pid]["pos"] as Vector3).distance_to(at) > 3.0:
+	if (players[pid]["pos"] as Vector3).distance_to(at) > ToolDefs.REACH + 0.5:
 		return _fail(pid, "Too far away.")
-	var piece := Inventory.remove(inventory(pid), addr, int(st["count"]) if count < 0 else count)
-	inventory_changed.emit(pid)
-	var y := world.ground_height_at(at.x, at.z, at.y + 1.0)
-	var id := _spawn_item(piece, Vector3(at.x, y, at.z))
-	return {"ok": true, "action": "drop", "id": id, "count": int(piece["count"])}
+	return GroundSpots.set_down(self, pid, addr, count, at)   # onto a tidy spot or pile (Block, 2026-12-20)
 
 
 ## Pick up a dropped item: as much as fits; the rest stays on the ground.
@@ -952,8 +951,8 @@ func water_depth(pid: int) -> float:
 
 ## Step every player's meters, and every fire, up to the clock's time, in
 ## fixed game-minute steps (deterministic). Called every frame by tick().
-func survive_now() -> void:
-	PlayerSurvival.step_all(self)
+func survive_now(budget_us := -1) -> void:
+	PlayerSurvival.step_all(self, budget_us)
 
 
 ## While every player sleeps, time runs faster.
