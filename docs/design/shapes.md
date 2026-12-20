@@ -10,6 +10,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
 - Long pieces (asked for by Kyle, 2026-12-20; first draft): a type with the `end` property (foot, head) is two blocks long, lying on the ground, like a door is two blocks tall.
   The block you place is the foot; the head is one block on along its facing, away from you (`Shapes.facing_step`: north is -z, east +x).
   Placing needs both blocks clear and supported; both ends are taken down and fall together (`partner_block`, `base_block`), and the item is kept on the foot.
+- On a half-height step (Block, 2026-12-20): a piece aimed at a step goes into the block above it and stands on the step, reaching down, lying on it or (a door) over a threshold; `Shapes.supported(world, b, s)` counts the step, and a two-block-long piece needs both ends alike. See `docs/design/half-steps.md`.
   The woven reed mat is the first: bed-sized, 1 m by 2 m.
   A mat saved before it had properties (`woven_mat`) loads as a lone foot (`BlockRegistry.id_of_saved`), so old saves still load.
 - Sleeping on bedding (asked for by Kyle, 2026-12-20; first draft): E on any bedding piece (leaf litter, reed mat, down bedroll) lies you down on it and sleeps, under the same rules as Z (`Interactions` → `PlayerSurvival.sleep_in_bed`).

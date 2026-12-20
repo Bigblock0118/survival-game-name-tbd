@@ -918,11 +918,10 @@ func _draw_place_clue() -> void:
 	var st = Inventory.held(authority.inventory(player_id))
 	if st != null and _beam_start.is_empty() and target.get("kind", "") == "voxel" and Vector3(target["normal"]).y > 0.5:
 		var pl := PlaceClues.plan(authority.inventory(player_id), str(st["item"]))
-		var p: Vector3 = target["position"]
-		var b := Vector3i(floori(p.x), floori(p.y + 0.05), floori(p.z))
+		var b := HalfSteps.piece_block(world, target)   # above a half-height step, standing on it
 		if not pl.is_empty() and world.in_bounds_block(b.x, b.y, b.z) and world.get_block(b.x, b.y, b.z) == VoxelDefs.AIR:
 			var state := Shapes.state_for(ItemDefs.places_shape(str(pl["output"])), look_dir())
-			for sb in VoxelDefs.shape_boxes(state):
+			for sb in world.piece_boxes(b.x, b.y, b.z, state):
 				var a := AABB(Vector3(b) + sb.position, sb.size)
 				_box(a, Color(0.75, 0.75, 0.72, 0.55))
 				_box(a.grow(0.015), Color(0.85, 0.3, 0.22, 0.9))

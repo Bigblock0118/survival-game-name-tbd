@@ -280,6 +280,7 @@ func _steps() -> Array:
 		["smoke_world_regions", func() -> void: load("res://tests/smoke_world_regions.gd").run(self)],
 		["smoke_world_fill", func() -> void: load("res://tests/smoke_world_fill.gd").run(self)],
 		["smoke_quarter_terrain", func() -> void: load("res://tests/smoke_quarter_terrain.gd").run(self)],
+		["smoke_half_steps", func() -> void: load("res://tests/smoke_half_steps.gd").run(self)],
 		["smoke_geology", func() -> void: load("res://tests/smoke_geology.gd").run(self)],
 		["smoke_caves", func() -> void: load("res://tests/smoke_caves.gd").run(self)],
 		["smoke_cave_sound", func() -> void: load("res://tests/smoke_cave_sound.gd").run(self)],

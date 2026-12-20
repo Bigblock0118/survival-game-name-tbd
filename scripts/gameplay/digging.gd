@@ -133,9 +133,14 @@ static func place_block(a: GameAuthority, pid: int, addr: String, item: String, 
 	if not world.in_bounds_block(b.x, b.y, b.z):
 		return a._fail(pid, "Out of bounds.")
 	var cur := world.get_block(b.x, b.y, b.z)
-	if cur != VoxelDefs.AIR and cur != VoxelDefs.WATER:
+	# A half-height step aimed at takes the block, set into it level with the
+	# whole ground beside it (HalfSteps; Block, 2026-12-20).
+	var set_in := HalfSteps.sets_in(world, target)
+	if cur != VoxelDefs.AIR and cur != VoxelDefs.WATER and not set_in:
 		return a._fail(pid, "An intact block needs a fully clear %s space." % Units.length(1.0, 0))
 	var box := AABB(Vector3(b), Vector3.ONE)
+	if set_in:
+		box = AABB(Vector3(b) + Vector3(0, 0.5, 0), Vector3(1, 0.5, 1))   # only its upper half is open
 	if not a._in_reach(pid, box.get_center()):
 		return a._fail(pid, "Too far away.")
 	var why := blocked_by_bodies(a, box)
@@ -144,7 +149,10 @@ static func place_block(a: GameAuthority, pid: int, addr: String, item: String, 
 	Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)
 	world.set_block(b.x, b.y, b.z, ItemDefs.places_block(item))
-	return {"ok": true, "action": "place", "block": b, "position": box.get_center()}
+	if set_in:
+		for ci in VoxelDefs.MICRO_CELLS:
+			a.disturb(b * 2 + VoxelDefs.cell_coords(ci))   # what reached down onto the step stands on whole ground now
+	return {"ok": true, "action": "place", "block": b, "position": box.get_center(), "set_in": set_in}
 
 
 ## Loose item -> one 0.5 m cell of its loose/rubble form. It drops until it
