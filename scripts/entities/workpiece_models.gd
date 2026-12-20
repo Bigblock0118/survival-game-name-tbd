@@ -231,10 +231,13 @@ static func palette(e: Dictionary) -> Dictionary:
 	var parts: Array = src.get("state", {}).get("parts", [])
 	var mat := str((parts[0] as Dictionary).get("material", "")) if not parts.is_empty() else ""
 	# The stock's own colour (as it lies on the ground), leaning toward its
-	# species' bark: paler birch, darker oak.
+	# species' bark (paler birch, darker oak), raised to the warm tan the
+	# stick and billet models show in the world (the item colour alone came
+	# out a dull grey under the sky's light).
 	var bark := EntityViews.item_color(src)
 	if TreeLogic.SPECIES.has(mat):
-		bark = bark.lerp(TreeLogic.SPECIES[mat]["bark"], 0.35)
+		bark = bark.lerp(TreeLogic.SPECIES[mat]["bark"], 0.3)
+	bark = Color(minf(1.0, bark.r * 1.5), minf(1.0, bark.g * 1.5), minf(1.0, bark.b * 1.5))
 	var barks := [bark, bark.darkened(0.12), bark.lightened(0.08)]
 	return {"rind": barks, "inside": FRESH_WOOD, "scar": FRESH_WOOD[0], "split": str(src["item"]) in SPLIT_STOCK}
 
