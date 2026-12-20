@@ -315,7 +315,7 @@ static func use_remedy(a: GameAuthority, pid: int, addr: String, st: Dictionary)
 
 ## Lie down and sleep where you are (Z). Time runs faster once every player
 ## is asleep. You wake when rested, when too cold, or on request_wake.
-static func sleep(a: GameAuthority, pid: int) -> Dictionary:
+static func sleep(a: GameAuthority, pid: int, bed := Vector3i(0, -1, 0)) -> Dictionary:
 	if not a.players.has(pid):
 		return a._fail(pid, "")
 	var v := a.vitals(pid)
@@ -328,11 +328,30 @@ static func sleep(a: GameAuthority, pid: int) -> Dictionary:
 		return a._fail(pid, "Too cold to sleep. Warm up first: sit by a fire.")
 	if water_depth(a, pid) > 0.0:
 		return a._fail(pid, "You can't sleep in the water.")
+	var res := {"ok": true, "action": "sleep"}
+	if bed.y >= 0:
+		# E on bedding (asked for by Kyle, 2026-12-20): lie down on it, in its
+		# middle, so the bed counts wherever you stood beside it.
+		var lie := Shapes.lie_point(a.world, bed)
+		a.players[pid]["pos"] = lie
+		res["lie_at"] = lie
 	v["asleep"] = true
 	v["bedding"] = Shapes.on_bedding(a, a.players[pid]["pos"])
 	v["bedding_c"] = Shapes.bedding_c(a, a.players[pid]["pos"])
+	v["bed_rest"] = Shapes.bed_rest(a, a.players[pid]["pos"])
 	update_time_scale(a)
-	return {"ok": true, "action": "sleep"}
+	return res
+
+
+## E on a bedding piece at block b: lie down on it and sleep (Kyle,
+## 2026-12-20). Same rules as Z, but you lie on the bed.
+static func sleep_in_bed(a: GameAuthority, pid: int, b: Vector3i) -> Dictionary:
+	if not a._in_reach(pid, Vector3(b) + Vector3(0.5, 0.1, 0.5)):
+		return a._fail(pid, "Too far away.")
+	var lie := Shapes.lie_point(a.world, b)
+	if VoxelDefs.solid(a.world.get_block(floori(lie.x), floori(lie.y) + 1, floori(lie.z))):
+		return a._fail(pid, "No room to lie down here.")
+	return sleep(a, pid, b)
 
 
 static func wake(a: GameAuthority, pid: int) -> Dictionary:
@@ -341,6 +360,7 @@ static func wake(a: GameAuthority, pid: int) -> Dictionary:
 	a.vitals(pid)["asleep"] = false
 	a.vitals(pid).erase("bedding")
 	a.vitals(pid).erase("bedding_c")
+	a.vitals(pid).erase("bed_rest")
 	update_time_scale(a)
 	a.feedback.emit(pid, "You get up.")
 	return {"ok": true, "action": "wake"}

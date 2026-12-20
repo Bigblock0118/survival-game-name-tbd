@@ -147,7 +147,7 @@ Coil pot    built where the clay lies: aim beside it at the next coil's
 ## Staying alive
 Sleep       Z to lie down (and Z to get up); time runs x10 asleep.
             Leaf litter (E under oaks and birches) or a woven mat
-            laid down makes a bed
+            laid down makes a bed; E on it lies you down to sleep
 Swim        Space rises, Ctrl sinks; hold your breath under water
 
 Survival: keep warm, dry, watered, fed and rested (top left). Nights are

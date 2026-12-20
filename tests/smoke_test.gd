@@ -9219,6 +9219,73 @@ func _test_m41_last_bits() -> void:
 	clock.hours = saved_h
 
 
+## The reed mat is bed-sized, two blocks long (Kyle, 2026-12-20), and E on
+## it lies you down on it to sleep. `mb`: the mat's foot, laid from the
+## south, so its head is one block north. Takes the mat up at the end.
+func _test_mat_bed(mb: Vector3i) -> void:
+	var hb := mb + Vector3i(0, 0, -1)
+	var fs := world.get_block(mb.x, mb.y, mb.z)
+	var hs := world.get_block(hb.x, hb.y, hb.z)
+	check(BlockRegistry.property(fs, "end") == "foot" and BlockRegistry.property(fs, "facing") == "north"
+		and BlockRegistry.type_name(hs) == "woven_mat" and BlockRegistry.property(hs, "end") == "head",
+		"a reed mat is two blocks long, its head on the far side (%s, %s)" % [BlockRegistry.state_name(fs), BlockRegistry.state_name(hs)])
+	check(Shapes.partner_block(world, hb, hs) == mb and Shapes.base_block(world, hb, hs) == mb
+		and world.get_block_data(hb, Shapes.DATA_KEY).is_empty() and not world.get_block_data(mb, Shapes.DATA_KEY).is_empty(),
+		"the mat's head finds its foot, which keeps the item")
+	check(Shapes.on_bedding(authority, Vector3(hb.x + 0.5, hb.y + 0.125, hb.z + 0.5)), "the mat's head is bedding too")
+	check(BlockRegistry.id_of_saved("woven_mat") == BlockRegistry.state_of("woven_mat"), "a one-block mat from an older save loads as a mat")
+	# E on the mat: lie down on it and sleep.
+	var vit := authority.vitals(1)
+	var keep := vit.duplicate(true)
+	vit["awake"] = 1.0
+	var r := authority.request_interact(1, {"kind": "voxel", "micro": Vector3i(hb.x * 2, hb.y * 2, hb.z * 2), "normal": Vector3i(0, 1, 0)})
+	check(not r.get("ok", false) and not bool(vit.get("asleep", false)), "E on a mat while not tired doesn't sleep (%s)" % r.get("reason", ""))
+	vit["awake"] = 12.0
+	vit["core"] = 37.0
+	r = authority.request_interact(1, {"kind": "voxel", "micro": Vector3i(hb.x * 2, hb.y * 2, hb.z * 2), "normal": Vector3i(0, 1, 0)})
+	var mid := Vector3(mb.x + 0.5, mb.y + 0.125, mb.z)
+	check(r.get("ok", false) and r.get("action", "") == "sleep" and bool(vit.get("asleep", false)) and bool(vit.get("bedding", false))
+		and float(vit.get("bedding_c", 0.0)) > 0.0, "E on the mat lies you down asleep on it (%s)" % r.get("reason", ""))
+	check(r.has("lie_at") and (r["lie_at"] as Vector3).distance_to(mid) < 0.01 and (authority.players[1]["pos"] as Vector3).distance_to(mid) < 0.01,
+		"you lie in the middle of the mat (%s)" % str(r.get("lie_at", "")))
+	# A better bed brings rest back faster (Kyle, 2026-12-20).
+	check(is_equal_approx(float(vit.get("bed_rest", 0.0)), float(GameData.item("woven_mat")["bed_rest"])) and float(vit["bed_rest"]) > 1.0,
+		"sleeping on the mat brings rest back faster than the floor")
+	var on_mat := vit.duplicate(true)
+	var on_floor := vit.duplicate(true)
+	on_floor["bed_rest"] = 1.0
+	var ctx := {"air_c": 15.0, "activity": 0.0}
+	Survival.step(on_mat, 1.0, ctx)
+	Survival.step(on_floor, 1.0, ctx)
+	check(float(on_mat["awake"]) < float(on_floor["awake"]), "an hour on the mat takes away more tiredness than an hour on the floor (%.2f vs %.2f)" % [float(on_mat["awake"]), float(on_floor["awake"])])
+	check(float(GameData.item("down_bedroll").get("bed_rest", 1.0)) > float(GameData.item("woven_mat")["bed_rest"])
+		and float(GameData.item("leaf_litter").get("bed_rest", 1.0)) == 1.0, "the bedroll rests you best; leaf litter no better than the floor")
+	authority.request_wake(1)
+	for k in keep:
+		vit[k] = keep[k]
+	vit.erase("bedding")
+	vit.erase("bedding_c")
+	vit.erase("bed_rest")
+	# A mat needs 2 m of clear ground.
+	_clear_inv()
+	authority.give_stack(1, Quality.make_stack("woven_mat", 1))
+	_select("woven_mat")
+	var wall := mb + Vector3i(2, 0, -1)
+	world.set_block(wall.x, wall.y, wall.z, VoxelDefs.LOOSE_DIRT)
+	_stand(Vector3(mb.x + 2.5, mb.y, mb.z + 2.5))
+	r = authority.request_place(1, "", _top_target(mb + Vector3i(2, -1, 0)))
+	check(not r.get("ok", false) and world.get_block(mb.x + 2, mb.y, mb.z) == VoxelDefs.AIR, "a mat isn't laid without room for its length (%s)" % r.get("reason", ""))
+	world.set_block(wall.x, wall.y, wall.z, VoxelDefs.AIR)
+	_clear_inv()
+	# Taking it up by its head takes up the whole mat, as one mat.
+	authority.players[1]["last_swing"] = -100000
+	_stand(Vector3(mb.x + 0.5, mb.y, mb.z + 1.5))
+	r = Shapes.take_down(authority, 1, Vector3i(hb.x * 2, hb.y * 2, hb.z * 2))
+	check(r.get("ok", false) and world.get_block(mb.x, mb.y, mb.z) == VoxelDefs.AIR and world.get_block(hb.x, hb.y, hb.z) == VoxelDefs.AIR
+		and authority.count_item(1, "woven_mat") == 1, "taking up the mat's head takes up the whole mat (%s)" % r.get("reason", ""))
+	_clear_inv()
+
+
 func _test_m41_camp_and_drive(site: Vector3i) -> void:
 	print("-- M4.1 leftovers: woven mat, withy basket, wet fur, hide-lined pit, drive fences")
 	check(site != Vector3i(-1, -1, -1), "found a flat site for the camp tests")
@@ -9244,7 +9311,7 @@ func _test_m41_camp_and_drive(site: Vector3i) -> void:
 	var v2 := v.duplicate()
 	v2["bedding_c"] = 0.0
 	check(Survival.comfort_c(v) < Survival.comfort_c(v2), "sleeping on a mat lowers the comfort temperature")
-	world.set_block(mb.x, mb.y, mb.z, VoxelDefs.AIR)
+	_test_mat_bed(mb)
 	# The withy pack basket: a worn back container with a bigger grid.
 	var wb := GameData.item("withy_pack_basket")
 	check(wb.get("wear", "") == "back" and int((wb["container"]["grid"] as Array)[0]) * int((wb["container"]["grid"] as Array)[1]) >= 8,

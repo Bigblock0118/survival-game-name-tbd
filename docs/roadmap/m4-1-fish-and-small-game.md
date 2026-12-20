@@ -70,6 +70,10 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
     - **Castoreum** (from gutting a beaver) right-clicked onto a set snare or deadfall is a **scent lure** for 3 game days: foxes 3x and wolves 2x as likely, and beavers join the catch (`data/animals.json` "lures", `Traps.lure`).
     - **Down** (plucked from ducks and geese) stuffs fur and leather clothing in place of grass: warmer dry, but it loses more of that warmth wet (`Clothing.warmth`; the stuffing step takes down first).
     - **Woven reed mat** (16 reeds, a twill weave) laid like leaf bedding, and warmer to sleep on (`bedding_c`, read by `Survival.comfort_c` while asleep).
+      Bed-sized (asked for by Kyle, 2026-12-20; first draft): the laid mat is 1 m by 2 m, two blocks long away from you, so a person fits on it (`end` property, see `docs/design/shapes.md`).
+      E on it (or on any bedding) lies you down on it and sleeps (asked for by Kyle, 2026-12-20); Z still sleeps anywhere.
+      Better beds rest you faster (decided by Kyle, 2026-12-20): the reed mat is the first real bed other than the floor, so rest comes back 1.25 times as fast on it, 1.5 times on the down bedroll, and at the usual rate on the bare ground or leaf litter (`bed_rest`; numbers are question 1072).
+      Open: questions 1070 to 1072 (reeds for the bigger mat, bed-sized bedroll, how much faster).
       **Withy pack basket** (20 withies, 3 cordage, woven): a worn back container with 8 slots.
     - **Wet fur and leather (Block's "Wet fur" rule):** each fur or leather garment keeps its own wetness.
       Worn, it soaks with you and dries at half your rate; carried, it dries slowly; hung on a drying rack it dries fast, three times as fast with a fire beside the rack (`Clothing.step_wet`, `Clothing.rack_dry`, numbers in `data/survival.json` "wetness").

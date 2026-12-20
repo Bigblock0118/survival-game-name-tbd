@@ -500,11 +500,14 @@ static func id(state_name: String) -> int:
 
 ## Like id(), but a state name saved before its type gained a property
 ## ("wattle_wall[facing=north]" after "inset" was added) still finds the
-## state, with the new property at its first value. -1 when the type or a
-## saved value no longer exists.
+## state, with the new property at its first value, as does a name saved
+## before its type had any property ("woven_mat" before it was bed-sized).
+## -1 when the type or a saved value no longer exists.
 static func id_of_saved(state_name: String) -> int:
 	var s := id(state_name)
 	var i := state_name.find("[")
+	if s < 0 and i < 0:
+		return state_of(state_name)   # saved before the type had any property ("woven_mat")
 	if s >= 0 or i < 0 or not state_name.ends_with("]"):
 		return s
 	var vals := {}

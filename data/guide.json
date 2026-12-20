@@ -567,7 +567,7 @@
 					"text": [
 						"The Rest meter counts hours awake. It builds faster while you work, and when you're thirsty, hungry, low on starch or shivering.",
 						"{auto:rest}",
-						"Press [b]Z[/b] to lie down anywhere, and Z again to get up. Sleeping on the bare ground needs {dc:3} more warmth (see {entry:climate|climate}); sleep on bedding to avoid that: {item:leaf_litter|leaf litter} from under oaks and birches, or a {item:woven_mat|woven mat}, which is warmer still (see {entry:building|building}).",
+						"Press [b]Z[/b] to lie down anywhere, and Z again to get up. Sleeping on the bare ground needs {dc:3} more warmth (see {entry:climate|climate}); sleep on bedding to avoid that: {item:leaf_litter|leaf litter} from under oaks and birches, or a {item:woven_mat|woven mat}, which is warmer still (see {entry:building|building}). Press [b]E[/b] on bedding to lie down on it and sleep.",
 						"Tiredness lowers the quality of what you craft. The box under the crosshair, at a piece you are working, says how much your state costs."
 					]
 				},
@@ -896,7 +896,7 @@
 						"[b]Placing.[/b] Hold a piece and right-click the top of a block. The box under the crosshair says why a spot won't take it.",
 						"[b]Posts[/b] are hewn from raw timber with an axe: lay the timber down, choose {recipe:wooden_post}, and hold the left mouse button with the axe. Stand them on the ground to carry beams and walls above. Posts, beams and planks hewn or dressed with an {item:hafted_stone_adze|adze} come out better finished than with an axe.",
 						"[b]Materials:[/b] cut {item:pole|poles} and {item:withies} from hazel coppice and willow shoots with a sharp edge; split {item:plank|planks} from raw timber with {item:wooden_wedge|wedges} and a {item:wooden_mallet}.",
-						"[b]Bedding.[/b] Press E on the ground under oaks and birches to gather {item:leaf_litter}, and right-click it down to sleep on: you don't need the extra warmth of sleeping on bare ground. A {item:woven_mat} is warmer still.",
+						"[b]Bedding.[/b] Press E on the ground under oaks and birches to gather {item:leaf_litter}, and right-click it down to sleep on: you don't need the extra warmth of sleeping on bare ground. A {item:woven_mat} is warmer still, and big enough to lie on: it is laid {m:2} long, away from you, so it needs that much clear ground. Press E on bedding to lie down on it and sleep. A real bed rests you faster: the mat brings rest back a quarter faster than the floor or leaf litter, a {item:down_bedroll} half again as fast.",
 						"Build in this order: posts, beams and rafters ({entry:beams|beams}), a roof ({entry:roofs|roofs}), then walls and a door ({entry:walls|walls and doors}). A closed room keeps you warm: see {entry:shelter|rooms and shelter}."
 					]
 				},
