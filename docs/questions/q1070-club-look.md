@@ -11,5 +11,5 @@ See "Open questions" in `ROADMAP.md` for the rules.
      Options: (a) bark on the grip, peeled wood on the head (recommended: reads as a branch and shows which end you hold); (b) peeled all over; (c) bark all over.
 1072. **Should the club's colours follow the wood it is made from?** Right now every club is drawn in the same oak tones, whatever wood it was made from.
      Options: (a) one look for now (recommended: simplest, and most clubs are oak); (b) tint it by its wood, like other wooden items would need too.
-1073. **Should the throwing stick and the mallet get the same pass?** They are made the same way (`tools_voxel.py`) and have the same striped look.
+1073. **Should the throwing stick and the mallet get the same pass?** They come from the same generator (`tools_voxel.py`); the throwing stick is one flat tone, the mallet has five.
      Options: (a) club only for now (recommended: what was asked); (b) all three together, so they match.
