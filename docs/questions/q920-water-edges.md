@@ -11,3 +11,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 921. **A fall over a slanting lip:** built so where a river runs at a slant to the grid, its waterfall's sheet steps a block at a time across the lip (blocky, like the rest of the world), with the sheet's back faint from above.
      Options: (a) keep it; (b) draw the sheet as one smooth slanted face (not blocky); (c) keep it blocky and square the fall's lip to the grid where the river is near a slant.
      Recommended: (a), in keeping with the blocky style (Block, 2026-12-18: all models and textures blocky).
+     **Answered by Block (2026-12-20): (b), draw the sheet over a slanting lip as one smooth slanted face, not blocky.** Not built yet.

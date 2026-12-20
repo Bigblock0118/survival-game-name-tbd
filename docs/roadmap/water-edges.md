@@ -30,3 +30,4 @@ Branch `claude/project-thread-wxlxwa`.
 - The water's edge is still at least 1 m deep: a shallow 0.5 m shelf under the water at the bank would taper it under the water too (question 920).
   **Decided (Block, 2026-12-20, Q920):** the outermost ring of every river, stream, pond and lake becomes 0.5 m deep (a half block on the bed with water over it); not built yet (it needs the systems that read water depth at the edge checked).
 - A fall over a slanting lip still steps a block at a time, like the rest of the blocky world (question 921).
+  **Decided (Block, 2026-12-20, Q921):** where a river crosses a fall's lip at a slant, the falling sheet is drawn as one smooth slanted face, not stepped a block at a time (Block's exception to the all-blocky look for this case); not built yet.
