@@ -2039,23 +2039,32 @@ func _test_save_load(site: Vector3i) -> void:
 	fresh.fill_all()
 	world.fill_all()
 	var mismatch := 0
+	var trail_chunks := 0
 	for k in world.chunks:
-		if not world.chunks[k].modified and world.chunks[k].blocks != fresh.chunks[k].blocks \
-				and not _only_trail_dirt(world.chunks[k], fresh.chunks[k]):
-			mismatch += 1
-	check(mismatch == 0, "every unedited chunk matches a fresh generation (apart from game trails worn to dirt)")
+		if not world.chunks[k].modified and world.chunks[k].blocks != fresh.chunks[k].blocks:
+			if _only_trail_earth(world.chunks[k], fresh.chunks[k]):
+				trail_chunks += 1
+			else:
+				mismatch += 1
+	check(mismatch == 0, "every unedited chunk matches a fresh generation (apart from game trails worn to trail earth, in %d)" % trail_chunks)
 	fresh.free()
 
 
 ## True when chunk `c` differs from the generator's `g` only where game
-## trails wore grass to dirt (laid without marking the chunk edited).
-static func _only_trail_dirt(c: ChunkData, g: ChunkData) -> bool:
-	var grass := [VoxelDefs.GRASS, BlockRegistry.id("grass_half")]
-	var dirt := [VoxelDefs.DIRT, BlockRegistry.id("dirt_half")]
+## trails wore the ground into trail earth (laid by `Trails.lay_generated`
+## without marking the chunk edited). Game trails are laid as cells are
+## seeded, so whether any are here depends on which steps ran before: the
+## check allows them either way (a full run failed when only grass to dirt
+## was allowed, after trails got their own trail earth, 2026-12-20).
+static func _only_trail_earth(c: ChunkData, g: ChunkData) -> bool:
+	var full := [VoxelDefs.GRASS, VoxelDefs.DIRT, VoxelDefs.CUT_SOD, VoxelDefs.CUT_DIRT]
+	var half := [BlockRegistry.id("grass_half"), BlockRegistry.id("dirt_half")]
+	var te := Trails.trail_earth()
+	var te_half := BlockRegistry.id("trail_earth_half")
 	for i in VoxelDefs.CHUNK_VOLUME:
 		var a := c.state(c.blocks[i])
 		var b := g.state(g.blocks[i])
-		if a != b and not (grass.has(b) and dirt[grass.find(b)] == a):
+		if a != b and not ((a == te and full.has(b)) or (a == te_half and half.has(b))):
 			return false
 	return true
 

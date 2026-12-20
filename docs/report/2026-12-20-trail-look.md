@@ -29,3 +29,5 @@ Previews: `trail-look/` in the project files (`trails_before_after_v1`, `trail_t
 
 - `tests/smoke_trail_look.gd` (step `smoke_trail_look`): the new blocks are solid and textured, with their own top textures and half states; wear values; spade cuts; edge codes for a trail and the grass beside it, none for plain ground, dug dirt or covered neighbours; the shader's wear layers; a meshed chunk carries the codes.
 - `_test_trails` now expects trodden grass and trail earth, packed earth loosening into trail earth, and grass taking back an abandoned trail's earth.
+- `_test_save_load`'s "every unedited chunk matches a fresh generation" check now allows game trails' trail earth (from grass, dirt, cut sod or cut dirt, and the half states), not only grass worn to dirt, and says how many chunks had them.
+  It failed only in a full unsharded run, where earlier steps had seeded game trails before it; alone or in its CI shard no trails were laid yet (fix after PR 324, 2026-12-20).
