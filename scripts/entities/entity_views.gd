@@ -885,6 +885,7 @@ static func prewarm_models() -> void:
 					ModelMeshes.mesh(str(p))
 	for id in VoxelItems.ids():
 		VoxelItems.mesh(id)   # the voxel ground items, built from boxes
+	TrapVoxels.prewarm()   # set traps, built from voxel cubes (question 961)
 
 
 ## The far views of a tile's pack trees: one MultiMesh of quads per species
