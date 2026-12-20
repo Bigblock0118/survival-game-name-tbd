@@ -1008,6 +1008,16 @@ func _hold(tool: String) -> void:
 	inv["hotbar"][0] = st
 
 
+## Shift-click every hotbar stack of `item` into the worn basket (new things
+## fill the hotbar first: Kyle, 2026-12-20).
+func _into_basket(item: String) -> void:
+	var inv := authority.inventory(1)
+	for i in Inventory.hotbar_size(inv):
+		var st = inv["hotbar"][i]
+		if st != null and st["item"] == item:
+			Inventory.quick_move(inv, "hotbar:%d" % i)
+
+
 ## Empty every slot except the worn basket.
 func _clear_inv() -> void:
 	var inv := authority.inventory(1)
@@ -1392,6 +1402,7 @@ func _test_items(site: Vector3i) -> void:
 	_bank_all()
 	var inv := authority.inventory(1)
 	authority.give(1, "dirt", 3)
+	_into_basket("dirt")
 	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 2.5)
 	r = authority.request_drop(1, "back:0", -1, at)
 	var bid: int = r.get("id", -1)
@@ -5809,6 +5820,7 @@ func _test_storage(site: Vector3i) -> void:
 	# The worn basket set down keeps its contents and comes back full.
 	_clear_inv()
 	_give_raw("stick", "birch", "seasoned", 3)
+	_into_basket("stick")
 	r = authority.request_move(1, "back:0", "hotbar:0")
 	check(r.get("ok", false) and Inventory.used_slots(authority.inventory(1)["hotbar"][0]) == 1, "the grass basket comes off your back with the sticks inside")
 	authority.request_select(1, 0)
@@ -9510,7 +9522,15 @@ func _test_answered_pouch() -> void:
 	check(Inventory.count_item(inv, "chert_flake") == 1, "what is in a pouch counts as carried (crafting can use it)")
 	var tinder := Quality.make_stack("tinder_bundle")
 	tinder["count"] = 3
-	check(Inventory.add(inv, tinder) == 3 and Inventory.get_slot(inv, "pouch:1") != null, "picked-up small things go into a free pouch slot when there is no basket")
+	# New things fill the hotbar first (Kyle, 2026-12-20), so fill it to see the pouch take them.
+	var filled: Array[int] = []
+	for i in Inventory.hotbar_size(inv):
+		if inv["hotbar"][i] == null:
+			inv["hotbar"][i] = Quality.make_stack("dirt")
+			filled.append(i)
+	check(Inventory.add(inv, tinder) == 3 and Inventory.get_slot(inv, "pouch:1") != null, "with the hotbar full, picked-up small things go into a free pouch slot when there is no basket")
+	for i in filled:
+		inv["hotbar"][i] = null
 	check(Inventory.quick_move(inv, "pouch:1") == "" and Inventory.get_slot(inv, "pouch:1") == null, "shift-click takes things out of a pouch")
 	Belt.hangs(inv)[0] = Quality.make_stack("stone_knife")
 	var sel := Inventory.selected(inv)

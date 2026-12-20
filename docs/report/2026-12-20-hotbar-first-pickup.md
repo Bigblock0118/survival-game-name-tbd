@@ -8,3 +8,5 @@ Asked for by Kyle: "make the new items you pick appear in the hot bar first till
 - Everything that adds to the inventory goes through `Inventory.add`, so picking up, gathering, crafting, taking from placed storage by hold E and respawn pick-ups all follow it.
 - The carrying page of the field guide says so.
 - Smoke checks: the inventory step now checks loose dirt and full blocks fill the hotbar before the basket, and the basket takes what doesn't fit.
+- Older checks that gave something and expected it in the basket now shift-click it there first (`_into_basket` in `tests/smoke_test.gd`: dropping a full basket, setting the grass basket down full), and the belt pouch check fills the hotbar before checking that a pouch takes small things.
+- Full smoke test, all 4 shards: 0 failed.
