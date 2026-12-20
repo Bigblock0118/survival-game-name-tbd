@@ -54,6 +54,8 @@
 
 	"_heat_about": "Warmth added to the air a player feels: peak_c within full_radius_m of the fire, falling to 0 at radius_m. It is scaled by the stage (stage_heat) and by the mean heat value of the wood burning (the heat_value trait after condition, so green wood gives half) over ref_heat_value, clamped to heat_min..heat_max. The nearest, hottest fire counts; fires don't add up.",
 	"peak_c": 14.0,
+	"_felt_about": "A fire warms a person far more than it warms the air (asked for by Block, 2026-12-20: the warmth from a fire was too small; first-draft number, question 1100). Its heat reaches you mostly as radiant heat on the side facing it, so the warmth a player feels from a fire (Fires.warmth_for, the HUD's fire badge) is the air warmth above times felt_mult. Only players feel this: food spoiling, drying racks and rooms still use the air warmth (peak_c).",
+	"felt_mult": 2.0,
 	"full_radius_m": 1.5,
 	"radius_m": 5.0,
 	"ref_heat_value": 72.0,

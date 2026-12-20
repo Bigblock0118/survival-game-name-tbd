@@ -168,6 +168,13 @@ Rain comes with weather.)
   - Death from it is "burns"; burns heal like other harm once you are out.
   - Laid, unlit or dead fires don't burn; stepping over a fire pit (feet a metre above it) doesn't either.
   - Open: questions 1050 to 1052 (the numbers, whether wet or worn clothes protect, and lasting burn wounds).
+- **A fire's warmth is stronger (asked for by Block, 2026-12-20: "warming buff from fire is too small").**
+  **First draft built on `claude/project-thread-g1jgcg`:**
+  - A player feels a fire's heat at `felt_mult` (2) times the air warmth (`data/fire.json`, `Fires.felt_warmth`): up to about 28 degrees beside a well-burning fire of good wood, up from 14, since its heat reaches a body mostly as radiant heat.
+    Only players feel the extra; food spoiling, drying racks and room warmth still use the air warmth, so they don't change.
+  - Warming back up is faster the warmer you feel: above the temperature you need, `warm_per_hour` (1.5 degrees a game hour) plus `warm_per_c_hour` (0.08) for each degree above it, up to `warm_max_per_hour` (4) (`data/survival.json` body, `Survival.step`).
+    Beside a good fire on a cold night that is about 3 to 4 degrees a game hour, instead of 1.5 whatever the fire.
+  - Open: questions 1100 to 1102 (how strong, how fast you warm back up, and whether the reach or the embers should give more too).
 - **Flint and pyrite sparks (decided by Block, 2026-12-16):** strike a flint or chert edge against pyrite to throw sparks into tinder or amadou.
   Faster than a drill but needs pyrite, a rarer find (a new stone, found in outcrops).
   It pairs with the amadou ember-catcher (tall grass, PR 19).

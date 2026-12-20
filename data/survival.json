@@ -10,11 +10,14 @@
 	},
 
 	"body": {
-		"_about": "Core temperature. Below comfort_c (the coldest air you are comfortable in with nothing on; the rough fibre starting clothes take about 1 degree off, Block Q61) you lose cool_per_c_hour for every degree below it. Work and walking make heat; shivering starts below shiver_below and makes heat but burns food and tires you. Above comfort you warm back toward normal_c. warmth (fire in M4, shelter in M5) adds degrees to the air you feel.",
+		"_about": "Core temperature. Below comfort_c (the coldest air you are comfortable in with nothing on; the rough fibre starting clothes take about 1 degree off, Block Q61) you lose cool_per_c_hour for every degree below it. Work and walking make heat; shivering starts below shiver_below and makes heat but burns food and tires you. Above comfort you warm back toward normal_c, faster the warmer it is (warm_per_c_hour, up to warm_max_per_hour). warmth (fire in M4, shelter in M5) adds degrees to the air you feel.",
 		"normal_c": 37.0,
 		"comfort_c": 11.0,
 		"cool_per_c_hour": 0.13,
 		"warm_per_hour": 1.5,
+		"_warm_more_about": "Warming back up (asked for by Block, 2026-12-20, question 1101; first draft): when the air you feel is above what you need, you warm by warm_per_hour plus warm_per_c_hour for each degree above it, up to warm_max_per_hour, so a big fire close by brings you back faster than a mild afternoon.",
+		"warm_per_c_hour": 0.08,
+		"warm_max_per_hour": 4.0,
 		"exertion_heat_per_hour": 1.0,
 		"shiver_below": 36.0,
 		"shiver_heat_per_hour": 0.35,
