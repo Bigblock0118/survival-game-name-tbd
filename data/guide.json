@@ -568,7 +568,7 @@
 					"text": [
 						"The Rest meter counts hours awake. It builds faster while you work, and when you're thirsty, hungry, low on starch or shivering.",
 						"{auto:rest}",
-						"Press [b]Z[/b] to lie down anywhere, and Z again to get up. Sleeping on the bare ground needs {dc:3} more warmth (see {entry:climate|climate}); sleep on bedding to avoid that: {item:leaf_litter|leaf litter} from under oaks and birches, or a {item:woven_mat|woven mat}, which is warmer still (see {entry:building|building}). Press [b]E[/b] on bedding to lie down on it and sleep.",
+						"Press [b]Z[/b] to lie down anywhere, and Z again to get up. Sleeping on the bare ground needs {dc:3} more warmth (see {entry:climate|climate}); sleep on bedding to avoid that: {item:leaf_litter|leaf litter} from under oaks and birches, or a {item:woven_mat|woven mat}, which is warmer still (see {entry:building|building}). Press [b]E[/b] on bedding to lie down on it and sleep, or hold [b]E[/b] to make camp there (see {entry:death|death and respawn}).",
 						"Tiredness lowers the quality of what you craft. The box under the crosshair, at a piece you are working, says how much your state costs."
 					]
 				},
@@ -578,7 +578,8 @@
 					"text": [
 						"You die if your body temperature falls too far (see {entry:temperature|body temperature}), if you go too long without {entry:water|water}, if you starve (see {entry:food|food}), if your health reaches 0 (standing in a fire burns it away fast), or if you drown.",
 						"When you die, a dark screen says what killed you, how long you lasted and which way your things lie from where you wake, with a tip for next time. Press [b]Get up[/b] to play on; playing alone, the world waits until you do.",
-						"You wake up back at the start. {auto:respawn}",
+						"You wake up back at the start, unless you have made camp. {auto:respawn}",
+						"[b]Making camp:[/b] a camp is a bed with a fire pit close by and a roof over it. Lay bedding ({item:leaf_litter|leaf litter}, a {item:woven_mat|woven mat} or better), lay a fire pit within a few steps (it need not be burning), and put something over the bed: a roof, a lean-to, rafters or overhanging rock. Then hold [b]E[/b] on the bed to make camp there. From then on you wake on that bed when you die. You have one camp at a time: making camp somewhere else moves it. The Surroundings panel (Tab) says where your camp is and whether it still stands. If its bed, fire pit or roof is gone when you die, the camp is lost and you wake at the start. An abandoned camp you find counts too, if it has all three.",
 						"Everything you carried stays where you died, and a basket keeps what was in it. The clothes you wear stay on you. A wooden slab or bound map you carried loses some quality for good. Go back for your things, but deal with what killed you before you set off."
 					]
 				},

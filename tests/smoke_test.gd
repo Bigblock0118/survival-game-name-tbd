@@ -254,6 +254,7 @@ func _steps() -> Array:
 		["test_wild_foods", func() -> void: _test_wild_foods()],
 		["smoke_hints", func() -> void: load("res://tests/smoke_hints.gd").run(self)],
 		["smoke_first_day", func() -> void: load("res://tests/smoke_first_day.gd").run(self, _find_flat_site(270, 110))],
+		["smoke_camp_respawn", func() -> void: load("res://tests/smoke_camp_respawn.gd").run(self, _find_flat_site(330, 150))],
 		["smoke_discovery", func() -> void: load("res://tests/smoke_discovery.gd").run(self)],
 		["smoke_camps", func() -> void: load("res://tests/smoke_camps.gd").run(self)],
 		["smoke_journal", func() -> void: load("res://tests/smoke_journal.gd").run(self)],

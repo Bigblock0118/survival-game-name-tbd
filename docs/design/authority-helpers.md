@@ -41,6 +41,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Hands` (the off-hand)
 - `HeatTreating`
 - `Hollowing`
+- `HomeCamp` (camps as respawn points)
 - `HotStones`
 - `Hunting`
 - `Interactions`

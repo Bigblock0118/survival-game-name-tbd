@@ -52,6 +52,7 @@ static func report(a: GameAuthority, pid: int) -> Dictionary:
 		"biome": biome,
 		"structure": st,
 		"ground": ground_text(a, pos, lat),
+		"camp": HomeCamp.status_text(a, pid),
 	}
 
 
@@ -94,6 +95,9 @@ static func text(r: Dictionary) -> String:
 	if s.has("cellar"):
 		lines.append("  - " + str(s["cellar"]))
 	lines.append("  - " + str(s["smokehouse"]))
+	if r.has("camp"):   # where you wake after dying (HomeCamp)
+		lines.append("")
+		lines.append(str(r["camp"]))
 	return "\n".join(lines)
 
 

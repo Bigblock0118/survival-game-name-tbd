@@ -503,6 +503,7 @@ static func auto(name: String) -> String:
 		"respawn":
 			var r := Survival.cfg("respawn")
 			lines.append("You come back with %d%% water, %d kcal and every nutrient group at %d." % [int(r["hydration"]), int(r["kcal"]), int(r["groups"])])
+			lines.append("A camp needs its fire pit within %s of the bed, and a roof no more than %s above it." % [Units.length(float(r["camp_radius_m"]), 0), Units.length(float(r["camp_roof_m"]), 0)])
 		"tinder":
 			var fc := GameData.fire_cfg()
 			for mid in fc["tinder"]:

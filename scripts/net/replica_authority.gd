@@ -19,6 +19,7 @@ const FORWARDED := {
 	"request_scoop": [TYPE_DICTIONARY],
 	"request_interact": [TYPE_DICTIONARY],
 	"request_take_up": [TYPE_DICTIONARY],
+	"request_make_camp": [TYPE_VECTOR3I],
 	"request_woodpile_take": [TYPE_INT, TYPE_INT, TYPE_STRING, TYPE_INT],
 	"request_place": [TYPE_STRING, TYPE_DICTIONARY],
 	"request_drop": [TYPE_STRING, TYPE_INT, TYPE_VECTOR3],
@@ -256,6 +257,10 @@ func request_eat(_pid: int, addr: String) -> Dictionary:
 
 func request_sleep(_pid: int) -> Dictionary:
 	return _send("request_sleep", [])
+
+
+func request_make_camp(_pid: int, b: Vector3i) -> Dictionary:
+	return _send("request_make_camp", [b])
 
 
 func request_wake(_pid: int) -> Dictionary:

@@ -1001,6 +1001,12 @@ func request_wake(pid: int) -> Dictionary:
 	return PlayerSurvival.wake(self, pid)
 
 
+## Hold E on bedding at block b: make camp there, where you wake after dying
+## (HomeCamp; asked for by Block, 2026-12-20).
+func request_make_camp(pid: int, b: Vector3i) -> Dictionary:
+	return HomeCamp.make(self, pid, b)
+
+
 ## Process modifiers the player's state adds to what they craft now
 ## (fatigue, cold hands, thirst, hunger). Empty when they are fine.
 func craft_mods(pid: int) -> Array:
