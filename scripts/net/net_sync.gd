@@ -55,6 +55,7 @@ func start() -> void:
 	entities.entity_changed.connect(_on_changed)
 	entities.entity_removed.connect(_on_removed)
 	entities.entities_reset.connect(rebase)
+	entities.entities_reloaded.connect(rebase)
 	entities.generated_added.connect(_on_generated)
 	rebase()
 
@@ -68,6 +69,7 @@ func stop() -> void:
 	entities.entity_changed.disconnect(_on_changed)
 	entities.entity_removed.disconnect(_on_removed)
 	entities.entities_reset.disconnect(rebase)
+	entities.entities_reloaded.disconnect(rebase)
 	entities.generated_added.disconnect(_on_generated)
 
 
