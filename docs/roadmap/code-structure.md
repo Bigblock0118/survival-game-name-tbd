@@ -61,6 +61,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Before: 21.1 ms a frame on average while walking, 74 frames over 50 ms, 30 over 100 ms, worst 588 ms.
   After: 13.1 ms, 2 frames over 50 ms, none over 100 ms, worst 70 ms.
   Nothing looks or plays differently, except that the HUD's meters and badges refresh five times a second (question 901).
+  **Decided (Block, 2026-12-20, Q901):** the HUD's meters and status badges keep refreshing every 0.2 s (as built).
   Built:
   - A background region's entities join the world over the next frames instead of in one (about 100 to 120 ms a region): `GeneratedEntities.join_some`, with a region made at once and a save taking in what is still waiting first.
   - A background region's caves are carved, traced for springs and given pools in frames of their own (`Caves.carve_some`, `water_some`; about 110 ms and 67 ms in one frame before), and its column workers leave two threads free (`WorkerThreads.background_count()`), so a chunk fill started meanwhile doesn't wait behind them.
