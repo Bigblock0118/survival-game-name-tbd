@@ -118,6 +118,8 @@ var _solid := PackedByteArray()          # BlockRegistry solid table (refreshed 
 var _shape := PackedInt32Array()         # BlockRegistry shape index per state (0 = not a shape)
 var _half := PackedInt32Array()          # BlockRegistry half_base: half-height ground state -> its full block (0 = none)
 var _half_top := PackedInt32Array()      # BlockRegistry half_top: what fills a half block's upper half (air, or water on a bed)
+var _step := PackedByteArray()           # BlockRegistry step: how a piece stands over a half-height step (HalfSteps)
+var _sill := PackedFloat32Array()        # BlockRegistry sill: a door's threshold box over a step, 6 floats per state
 var _uniform := {}                       # block state -> shared PackedByteArray for uniform chunks
 
 
@@ -460,6 +462,8 @@ func refresh_tables() -> void:
 	_shape = BlockRegistry.tables()["shape"]
 	_half = BlockRegistry.tables()["half_base"]
 	_half_top = BlockRegistry.tables()["half_top"]
+	_step = BlockRegistry.tables()["step"]
+	_sill = BlockRegistry.tables()["sill"]
 
 
 ## A chunk the generator just wrote: identity palette, no data, and a uniform
@@ -1016,6 +1020,76 @@ func is_wet_half(x: int, y: int, z: int) -> bool:
 	return s != VoxelDefs.SUBDIV and _half[s] != 0 and _half_top[s] == VoxelDefs.WATER
 
 
+## True when the block is a step: its upper half open (air or water) over
+## some solid ground in its lower half, like a half-height ground block or a
+## block dug down to half height. A piece above a step stands on it
+## (HalfSteps; Block, 2026-12-20).
+func is_step(x: int, y: int, z: int) -> bool:
+	var s := get_block_raw(x, y, z)
+	if s != VoxelDefs.SUBDIV:
+		return _half[s] != 0
+	var cells := get_cells(x, y, z)
+	for ci in range(4, 8):
+		if _solid[cells[ci]] == 1 or (cells[ci] < _shape.size() and _shape[cells[ci]] != 0):
+			return false
+	for ci in 4:
+		if _solid[cells[ci]] == 1:
+			return true
+	return false
+
+
+## How far the piece in state m at block (x, y, z) reaches below its block:
+## 0.5 m when it stands over a step (its foot reaches down to it, or it lies
+## on it), otherwise 0.
+func step_drop(x: int, y: int, z: int, m: int) -> float:
+	if m < 0 or m >= _step.size() or _step[m] == BlockRegistry.STEP_NONE or y <= 0:
+		return 0.0
+	return 0.5 if is_step(x, y - 1, z) else 0.0
+
+
+## The boxes of the piece in state m at block (x, y, z), block-local, as it
+## stands: over a step a reaching piece's foot boxes go 0.5 m lower, a lying
+## piece lies 0.5 m lower, and a door gets a threshold (sill_box) on the step
+## under its leaf (HalfSteps).
+func piece_boxes(x: int, y: int, z: int, m: int) -> Array[AABB]:
+	var out := VoxelDefs.shape_boxes(m)
+	var drop := step_drop(x, y, z, m)
+	if drop <= 0.0:
+		return out
+	if _step[m] == BlockRegistry.STEP_SILL:
+		out.append(sill_box(m))   # a door over a threshold: walked over like any half step
+		return out
+	var lie := _step[m] == BlockRegistry.STEP_LIE
+	for i in out.size():
+		var b := out[i]
+		if lie:
+			b.position.y -= drop
+		elif b.position.y <= 0.001:
+			b.position.y -= drop
+			b.size.y += drop
+		out[i] = b
+	return out
+
+
+## The threshold under door state m over a half-height step, block-local.
+func sill_box(m: int) -> AABB:
+	var i := m * 6
+	if i + 5 >= _sill.size():
+		return AABB(Vector3(0.0, -0.5, 0.0), Vector3(1.0, 0.5, 1.0))
+	return AABB(Vector3(_sill[i], _sill[i + 1], _sill[i + 2]), Vector3(_sill[i + 3] - _sill[i], _sill[i + 4] - _sill[i + 1], _sill[i + 5] - _sill[i + 2]))
+
+
+## The piece reaching down into block (x, y, z) from the block above it, when
+## that block is a step: [its block, its state], or [] (HalfSteps).
+func piece_over_step(x: int, y: int, z: int) -> Array:
+	if y + 1 >= size_blocks.y:
+		return []
+	var m := get_block(x, y + 1, z)
+	if m < 0 or m >= _step.size() or _step[m] == BlockRegistry.STEP_NONE or not is_step(x, y, z):
+		return []
+	return [Vector3i(x, y + 1, z), m]
+
+
 ## Material of one micro cell (never SUBDIV).
 func get_micro(mx: int, my: int, mz: int) -> int:
 	var bx := mx >> 1
@@ -1065,11 +1139,22 @@ func cell_blocks_box(mx: int, my: int, mz: int, box: AABB) -> bool:
 		return true
 	if m == VoxelDefs.WATER and ice_hours >= 0.0:
 		return Ice.holds(self, mx, my, mz)
+	var by := my >> 1
 	if m >= _shape.size() or _shape[m] == 0:
-		return false
-	var origin := Vector3(bx, my >> 1, bz)
+		# The open upper half of a step: a piece above may reach down into it.
+		if (my & 1) == 0 or by + 1 >= size_blocks.y:
+			return false
+		var up := get_block(bx, by + 1, bz)
+		if up >= _step.size() or _step[up] == BlockRegistry.STEP_NONE:
+			return false
+		return _boxes_block(piece_boxes(bx, by + 1, bz, up), Vector3(bx, by + 1, bz), mx, my, mz, box)
+	return _boxes_block(piece_boxes(bx, by, bz, m), Vector3(bx, by, bz), mx, my, mz, box)
+
+
+## Do `boxes` (block-local to `origin`) within cell (mx, my, mz) overlap `box`?
+func _boxes_block(boxes: Array[AABB], origin: Vector3, mx: int, my: int, mz: int, box: AABB) -> bool:
 	var cell := AABB(Vector3(mx, my, mz) * 0.5, Vector3.ONE * 0.5)
-	for sb in VoxelDefs.shape_boxes(m):
+	for sb in boxes:
 		var w := AABB(origin + sb.position, sb.size).intersection(cell)
 		if w.size.x > 0.0 and w.size.y > 0.0 and w.size.z > 0.0 and w.intersects(box):
 			return true
@@ -1311,6 +1396,65 @@ func surface_block_y(bx: int, bz: int) -> int:
 	return 0
 
 
+## The top of each of the 16 blocks in row lz (0 to 15) of chunk column cc,
+## three numbers a block: its `surface_block_y`, the ground it is there
+## (`ground_block`), and flags: 1 when the block above it reads as air
+## (`get_block`), 2 when it is a half-height block (`is_half_block`).
+## The same answers as those four give block by block, with the column's
+## chunks looked up once (tall grass scans whole columns: asked block by
+## block, the look-ups were a third of its time).
+func surface_row(cc: Vector2i, lz: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	out.resize(48)
+	var col: Array = []
+	for cy in size_chunks.y:
+		col.append(chunk_at(Vector3i(cc.x, cy, cc.y)))
+	var x0 := cc.x * VoxelDefs.CHUNK
+	var z := cc.y * VoxelDefs.CHUNK + lz
+	for lx in VoxelDefs.CHUNK:
+		var o := lx * 3
+		if not in_map_xz(x0 + lx, z):
+			out[o + 1] = VoxelDefs.AIR   # as ground_block reads outside the map
+			out[o + 2] = 1
+			continue
+		var base := lx + lz * 16
+		var y := 0
+		var found := false
+		for cy in range(size_chunks.y - 1, -1, -1):
+			var c: ChunkData = col[cy]
+			if c == null or c.is_all_air():
+				continue
+			for ly in range(VoxelDefs.CHUNK - 1, -1, -1):
+				var b: int = c.blocks[base + ly * 256]
+				var st: int = b if b < c.identity else c.state(b)
+				if _half[st] != 0 or st == VoxelDefs.SUBDIV or _solid[st] == 1:
+					y = cy * VoxelDefs.CHUNK + ly
+					found = true
+					break
+			if found:
+				break
+		var at: ChunkData = col[y >> 4]
+		var raw: int = VoxelDefs.AIR
+		if at != null:
+			var b0: int = at.blocks[base + (y & 15) * 256]
+			raw = b0 if b0 < at.identity else at.state(b0)
+		var half := raw != VoxelDefs.SUBDIV and _half[raw] != 0
+		var flags := 2 if half else 0
+		var above := VoxelDefs.AIR
+		if y + 1 < size_blocks.y:
+			var up: ChunkData = col[(y + 1) >> 4]
+			if up != null:
+				var b1: int = up.blocks[base + ((y + 1) & 15) * 256]
+				var s1: int = b1 if b1 < up.identity else up.state(b1)
+				above = VoxelDefs.SUBDIV if _half[s1] != 0 else s1
+		if above == VoxelDefs.AIR:
+			flags |= 1
+		out[o] = y
+		out[o + 1] = _half[raw] if half else raw
+		out[o + 2] = flags
+	return out
+
+
 ## Snapshot used by the mesher thread. Block arrays are shared, not copied
 ## (GDScript packed arrays are references): an edit during meshing bumps the
 ## chunk version and the stale result is dropped. Palettes are copied, since
@@ -1348,6 +1492,8 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	snap["half_top"] = t["half_top"]
 	snap["piece"] = t["piece"]
 	snap["roof_kind"] = t["roof_kind"]
+	snap["step"] = t["step"]
+	snap["sill"] = t["sill"]
 	snap["worn"] = t["worn"]
 	snap["box_first"] = t["box_first"]
 	snap["box_count"] = t["box_count"]

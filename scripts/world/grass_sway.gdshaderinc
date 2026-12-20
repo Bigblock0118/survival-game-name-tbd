@@ -14,7 +14,7 @@ global uniform float wind_gust;
 #include "res://scripts/world/season.gdshaderinc"
 #include "res://scripts/entities/fade_dither.gdshaderinc"
 
-uniform vec2 grass_fade = vec2(34.0, 46.0);
+uniform vec2 grass_fade = vec2(76.0, 92.0);
 // How low a clump starts (share of its height) and the share of the band one
 // clump takes to come in; the rest spreads the clumps' own distances out.
 uniform float grass_low = 0.35;
@@ -31,7 +31,11 @@ varying flat vec2 grass_lod;
 
 void vertex() {
 	float gd = distance(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
-	grass_lod = fade_levels(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
+	// A distant tuft whose column has no nearer tufts to hand over to yet
+	// (TallGrassView lays those out once the column is near) comes with a
+	// colour alpha of 0 and is drawn at every distance, so there is never a
+	// gap; every other tuft's alpha is 1.
+	grass_lod = COLOR.a < 0.5 ? vec2(1.0, 0.0) : fade_levels(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
 	float band = max(grass_fade.y - grass_fade.x, 0.001);
 	float own = band * clamp(grass_ramp, 0.05, 1.0);
 	float start = grass_fade.x + fade_hash(MODEL_MATRIX[3].xz) * (band - own);

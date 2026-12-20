@@ -148,6 +148,12 @@ static func run(t, site: Vector3i) -> void:
 		ok = (parts[0][1] as Transform3D).basis.determinant() > 0.0 and absf(rbox.end.x - (1.0 - lbox.position.x)) < 0.01 \
 			and absf(rbox.size.x - lbox.size.x) < 0.01 and absf(rbox.size.z - lbox.size.z) < 0.01
 	t.check(ok, "an open right-hinged door is drawn mirrored on the far side of its block")
+	# On a half-height step (HalfSteps) a door keeps its 2 m over its
+	# threshold while wall strips beside it reach down: the mirrored right
+	# leaf counts as the door's own model, not a strip.
+	var wpath := PieceModels.path_of(BlockRegistry.state_of("wattle_wall", {"facing": "north"}))
+	t.check(PieceModels.is_own(str(parts[0][0]), orr) and PieceModels.is_own(path, orr) and not PieceModels.is_own(wpath, orr),
+		"a right-hinged door on a half step keeps its height like the left one")
 
 	# Shutters pair the same way; a door and a shutter never pair.
 	var w1 := site + Vector3i(1, 1, 2)

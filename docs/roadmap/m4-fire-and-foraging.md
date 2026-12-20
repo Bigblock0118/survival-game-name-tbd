@@ -32,6 +32,9 @@ Rain comes with weather.)
 - Cooking methods: roasting first, which turns food into its `cooks_into` item (the cooked items exist since M3).
   Drying depends on racks (the drying rack comes with spoilage; see "Spoilage and preservation" under "Tool stages").
   (Roasting is built; drying is not.)
+  - **Food shown where it cooks (asked for by Block, 2026-12-20):** "When cooking on a firepit all food models should display either on a spit or on the stones around it."
+    Built on branch `claude/project-thread-7bp2se` (`CookViews`): fish and meat on a spit over the flames, everything else on the ring stones, browning halfway, any number of portions.
+    Open: which foods go on the spit, whether the spit is crafted, and charring left-on food (questions 1290-1292).
 - **Boiling (decided by Block):** both Stone Age methods, with pottery (M8) later making boiling direct and bigger.
   Built (first draft: `Boiling` on embers, `HotStones`; fireproof pots boil over flames).
   - **Bark pot on embers:** a watertight birch-bark container of water set on coals (not open flame).
@@ -322,6 +325,19 @@ First draft built on its own branch (numbers in `data/plants.json`, rules in `Ta
     Since question 461 (Kyle's choice, agreed by Block, 2026-12-18) every clump is full-size and centred, so grass reaches its neighbours and the patchiness comes only from bare blocks.
     Read as both: more scattered single-block stands, and less even coverage.
     Mean raised back to about 70% by Kyle (2026-12-18, question 460).
+  - **Scattered tufts, sparse stretches and gradual thinning (asked for by Block, 2026-12-20):** "Tall grass needs to spread more across a block not be so tightly grouped, heights and density should vary to avoid looking copy and pasted"; after the first preview "the placement is too uniform it looks too unnatural, with the next preview try to keep it's effects on graphics minimal"; after the second "We need some more sparse areas, as well as another transition from one block to the next".
+    **First draft built** on `claude/project-thread-i4ufcs` (`GrassTufts`, `TallGrass.thick_at` and `height_at`, `tufts` in `data/plants.json`), replacing the earlier attempt on `claude/project-thread-vdv4n4` (pull request 327, not merged; its questions 1190 to 1192 are withdrawn).
+    A stand is drawn as one to three small tufts cut from its clump, on spots that ignore the block grid, each turned, sized and leaning its own way; thin ground shows one short tuft and thick ground three tall ones, with sparse stretches over about 30% of the land that ease in over a few blocks.
+    "Another transition from one block to the next" is read as: grass should carry across block borders and step down gradually from thick to thin to bare. Block hasn't confirmed that reading yet.
+    Only the drawing changed: which blocks carry a stand (about 70%, Kyle, question 460), yields and regrowth are as before.
+    It draws less than the whole clumps did (15% fewer draw calls, 16% fewer triangles at six measured spots).
+  - **Grass drawn twice as far (asked for by Block, 2026-12-20):** "Can we render distant grass more without hurting fps".
+    **Built** on `claude/project-thread-i4ufcs`: grass reaches 92 m where it reached 46 m, the far part drawn as one light tuft a stand in tiles shared by four chunk columns, for 4% fewer draw calls than the tufts at 46 m (19% fewer than the whole clumps before) and no more main-thread time while walking.
+    This goes past Block's own answer to question 890 (keep 34 to 46 m), on his later ask; the reach and the hand-over distance are open as questions 1274 and 1275.
+    Not measured: the frame rate on a real graphics card (Block's F10 benchmark, before and after).
+    The tufts stand off the block's middle, which changes how question 461's centred clumps look (Kyle's choice): open as question 1193 until Kyle agrees; `tufts` 1 on every model with `seeded_tufts` 1 and `seeded_every` 1 draws one whole clump in the middle of its block again.
+    Block on the previews (2026-12-20): "That looks great, we can push for now and change after a playtest", so it goes in as built and is tuned after he has played with it.
+    Open: questions 1270 to 1273.
   - **By light and water (answered by Block, 2026-12-17, question 24):** grass grows thinner under tree crowns (the share x0.3 within 3.5 m of a generated tree, fading out) and thicker on open damp ground (up to +0.2 near water).
     **First draft built** on `claude/answers-grass` (`TallGrass.site_density`, `canopy`; `shade` and `damp` in `data/plants.json`).
     Shade follows the trees the world was generated with, so felling doesn't change it yet.

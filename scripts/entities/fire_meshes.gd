@@ -101,6 +101,7 @@ static func _fire_rest(ev: EntityViews, e: Dictionary, root: Node3D, _sm: Materi
 		hs.position = Vector3(0.3 - 0.1 * i, 0.12, 0.1 * i)
 		root.add_child(hs)
 	_fire_rest_pots(ev, e, root)
+	CookViews.build(e, root, str(look["file"]) if packed else "")   # food on the spit and the ring stones
 	_fire_rest_burning(ev, e, root, stage, packed)
 
 

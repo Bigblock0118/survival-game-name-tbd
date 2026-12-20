@@ -716,6 +716,9 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 			"cook_minutes", "max_cooking"]:
 		if not fr.has(k) or float(fr[k]) <= 0.0:
 			errors.append("fire.json: '%s' is missing or not above 0" % k)
+	for sp in fr.get("cook_on_spit", []):   # foods drawn on the spit (CookViews)
+		if not (items.get(str(sp), {}) as Dictionary).has("cooks_into"):
+			errors.append("fire.json cook_on_spit: '%s' is not an item that cooks" % sp)
 	if float(fr.get("full_radius_m", 0.0)) >= float(fr.get("radius_m", 0.0)):
 		errors.append("fire.json: full_radius_m must be smaller than radius_m")
 	# Players find fires through EntityManager.near(), which only looks one

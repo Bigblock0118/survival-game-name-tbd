@@ -25,9 +25,21 @@ static func cast(world: VoxelWorld, origin: Vector3, dir: Vector3, max_dist: flo
 			return {"hit": true, "micro": cell, "normal": normal, "distance": t / 2.0,
 				"material": m, "position": origin + d * (t / 2.0)}
 		if world.is_shape_state(m):
-			var sh := _shape_hit(cell, m, origin, d, max_dist)
+			var bk := Vector3i(cell.x >> 1, cell.y >> 1, cell.z >> 1)
+			var sh := _shape_hit(cell, m, bk, world.piece_boxes(bk.x, bk.y, bk.z, m), origin, d, max_dist)
 			if not sh.is_empty():
 				return sh
+		elif (cell.y & 1) == 1:
+			# The open upper half of a step a piece above reaches down into
+			# (HalfSteps): a hit there is a hit on that piece's block.
+			var pv := world.piece_over_step(cell.x >> 1, cell.y >> 1, cell.z >> 1)
+			if not pv.is_empty():
+				var pb: Vector3i = pv[0]
+				var sh := _shape_hit(cell, int(pv[1]), pb, world.piece_boxes(pb.x, pb.y, pb.z, int(pv[1])), origin, d, max_dist)
+				if not sh.is_empty():
+					var hc: Vector3i = sh["micro"]
+					sh["micro"] = Vector3i(hc.x, pb.y * 2, hc.z)
+					return sh
 		if t_max.x < t_max.y and t_max.x < t_max.z:
 			cell.x += step.x
 			t = t_max.x
@@ -48,15 +60,15 @@ static func cast(world: VoxelWorld, origin: Vector3, dir: Vector3, max_dist: flo
 	return {"hit": false}
 
 
-## Ray against the boxes of the shape whose block holds `cell`, limited to
-## the part inside that cell (so each cell is tested once). Returns a hit on
-## the block's cell the ray enters, with the box face's normal.
-static func _shape_hit(cell: Vector3i, m: int, origin: Vector3, d: Vector3, max_dist: float) -> Dictionary:
-	var block := Vector3(cell.x >> 1, cell.y >> 1, cell.z >> 1)
+## Ray against `boxes` (block-local) of the shape m at block `bk`, limited to
+## the part inside `cell` (so each cell is tested once). Returns a hit on the
+## cell the ray enters, with the box face's normal.
+static func _shape_hit(cell: Vector3i, m: int, bk: Vector3i, boxes: Array[AABB], origin: Vector3, d: Vector3, max_dist: float) -> Dictionary:
+	var block := Vector3(bk)
 	var cbox := AABB(Vector3(cell) * 0.5, Vector3.ONE * 0.5)
 	var best := INF
 	var best_n := Vector3i.ZERO
-	for sb in VoxelDefs.shape_boxes(m):
+	for sb in boxes:
 		var box := AABB(block + sb.position, sb.size).intersection(cbox)
 		if box.size.x <= 0.0 or box.size.y <= 0.0 or box.size.z <= 0.0:
 			continue

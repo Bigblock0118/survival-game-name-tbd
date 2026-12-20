@@ -20,9 +20,15 @@ const SUBDIV := 255
 const IDENTITY_MAX := 64
 const HARVEST := {"none": 0, "soil": 1, "stone": 2, "unbreakable": 3, "loose": 4}
 const TYPE_KEYS := ["name", "label", "solid", "harvest", "breaks_to", "toughness", "yields", "falls", "repose", "side_as",
-	"color", "subdivides", "properties", "shape", "shape_by", "open_shape", "drops", "carries", "hangs", "seals", "covers", "insulation", "half_of", "half_top", "model", "worn"]
+	"color", "subdivides", "properties", "shape", "shape_by", "open_shape", "drops", "carries", "hangs", "seals", "covers", "insulation", "half_of", "half_top", "model", "worn", "on_step"]
 const SHAPE_KEYS := ["boxes", "slopes", "quads"]
 const UNKNOWN := "unknown"
+## How a piece stands over a half-height step (the `step` table; HalfSteps).
+const STEP_NONE := 0
+const STEP_REACH := 1
+const STEP_LIE := 2
+const STEP_SILL := 3
+const STEP_MODES := {"none": STEP_NONE, "reach": STEP_REACH, "lie": STEP_LIE, "sill": STEP_SILL}
 ## Quarter turns about the vertical axis for each facing value. Shape boxes
 ## are written facing north (a wall panel spans x and is thin in z).
 const QUAD_STRIDE := 14
@@ -239,6 +245,15 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 	# softens the edge where tops of different wear meet. 0: no blending.
 	var worn := PackedByteArray()
 	worn.resize(size)
+	# How a piece stands over a half-height step (HalfSteps; Block, 2026-12-20):
+	# STEP_REACH, its foot reaches 0.5 m down onto the step (posts, walls,
+	# hurdles); STEP_LIE, it lies on the step 0.5 m lower (beds, mats, slabs,
+	# paving); STEP_SILL, it keeps its height on the grid over a threshold
+	# under it (doors: Block, 2026-12-20; the `sill` table); STEP_NONE, it doesn't (roofs,
+	# beams, caps). Taken from the shape (a piece no taller than 0.5 m lies, a
+	# two-block piece stands on a sill), or `on_step` in blocks.json.
+	var step := PackedByteArray()
+	step.resize(size)
 	# Boxes per state (shapes turned to the state's facing, open doors swung).
 	# Half-height natural ground (quarter-block terrain): a half block is the
 	# bottom half of its `half_of` block, stored as one byte like a full block
@@ -368,12 +383,25 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 			roof_kind[s] = 3
 		carries[s] = 1 if bool(bd.get("carries", false)) else 0
 		worn[s] = clampi(int(bd.get("worn", 0)), 0, 15)
+		if shape[s] > 0:
+			step[s] = _step_mode(bd, tn, state_boxes[s], state_slopes[s], roof_kind[s], errors)
 		hangs[s] = 1 if bool(bd.get("hangs", false)) else 0
 		drops[s] = String(bd.get("drops", ""))
 		var is_open: bool = (names[s] as String).contains("open=true")
 		seals[s] = 1 if solid[s] == 1 or (bool(bd.get("seals", false)) and not is_open) else 0
 		covers[s] = 1 if solid[s] == 1 or (bool(bd.get("covers", false)) and not is_open) else 0
 		insul[s] = clampf(float(bd.get("insulation", 0.5 if seals[s] == 1 else 0.0)), 0.0, 1.0)
+	# A door's threshold over a half-height step (HalfSteps; Block, 2026-12-20):
+	# under its closed leaf, at least 0.3 m deep, 0.5 m high (x0, y0, z0, x1, y1, z1).
+	var sill := PackedFloat32Array()
+	sill.resize(size * 6)
+	for s in count:
+		if step[s] == STEP_SILL:
+			var nm: String = names[s]
+			var closed: int = int(ids.get(nm.replace("open=true", "open=false"), s))
+			var sb := _sill_of(state_boxes[closed])
+			for k in 6:
+				sill[s * 6 + k] = sb[k]
 	var bi := _box_index(state_boxes)
 	var si_ := _box_index(state_slopes, 8)
 	var qi := _box_index(state_quads, QUAD_STRIDE)
@@ -387,7 +415,7 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 		"shape": shape, "carries": carries, "hangs": hangs, "drops": drops, "shape_names": shape_names,
 		"seals": seals, "covers": covers, "insulation": insul, "half_base": half, "half_variant": half_variant,
 		"half_top": half_top, "bed_half_variant": bed_half_variant, "piece": piece, "piece_models": piece_models,
-		"roof_kind": roof_kind, "worn": worn, "box_first": bi[0], "box_count": bi[1], "boxes": bi[2],
+		"roof_kind": roof_kind, "worn": worn, "step": step, "sill": sill, "box_first": bi[0], "box_count": bi[1], "boxes": bi[2],
 		"slope_first": si_[0], "slope_count": si_[1], "slopes": si_[2],
 		"quad_first": qi[0], "quad_count": qi[1], "quads": qi[2],
 		"unknown": int(ids.get(UNKNOWN, 0)), "errors": errors}
@@ -416,6 +444,59 @@ static func _box_index(state_boxes: Array, stride := 6) -> Array:
 
 
 ## Does state name sname have every "property=value" in want ("a=b,c=d")?
+## How a piece of type `tn` stands over a half-height step: `on_step` in
+## blocks.json, or from its shape: roofs, caps and sloped pieces don't (they
+## rest on frames), one that hangs doesn't, a piece no taller than 0.5 m lies
+## on the step, a two-block piece (a door) keeps its 2 m on the grid over a
+## threshold under its leaf, and any other piece reaches down to it.
+static func _step_mode(bd: Dictionary, tn: String, boxes: PackedFloat32Array, slopes: PackedFloat32Array,
+		roof: int, errors: Array[String]) -> int:
+	if bd.has("on_step"):
+		var v := String(bd["on_step"])
+		if not STEP_MODES.has(v):
+			errors.append("blocks.json: %s on_step must be none, reach or lie, not '%s'" % [tn, v])
+			return STEP_NONE
+		return int(STEP_MODES[v])
+	if roof != 0 or not slopes.is_empty() or bool(bd.get("hangs", false)):
+		return STEP_NONE
+	var top := 0.0
+	var low := 1.0
+	for i in range(0, boxes.size() - 5, 6):
+		low = minf(low, boxes[i + 1])
+		top = maxf(top, boxes[i + 4])
+	if boxes.is_empty() or low > 0.001:
+		return STEP_NONE   # nothing touching the block's floor
+	if top <= 0.5:
+		return STEP_LIE
+	return STEP_SILL if (bd.get("properties", []) as Array).has("half") else STEP_REACH
+
+
+## The threshold under a door's closed leaf (its boxes, 6 floats each): the
+## leaf's footprint, widened to at least 0.3 m across the doorway's depth,
+## filling the step's upper half (y -0.5 to 0).
+static func _sill_of(boxes: PackedFloat32Array) -> PackedFloat32Array:
+	var x0 := 1.0
+	var x1 := 0.0
+	var z0 := 1.0
+	var z1 := 0.0
+	for i in range(0, boxes.size() - 5, 6):
+		x0 = minf(x0, boxes[i])
+		z0 = minf(z0, boxes[i + 2])
+		x1 = maxf(x1, boxes[i + 3])
+		z1 = maxf(z1, boxes[i + 5])
+	if x1 <= x0 or z1 <= z0:
+		return PackedFloat32Array([0.0, -0.5, 0.0, 1.0, 0.0, 1.0])
+	if x1 - x0 < z1 - z0:
+		var c := clampf((x0 + x1) * 0.5, 0.15, 0.85)
+		x0 = minf(x0, c - 0.15)
+		x1 = maxf(x1, c + 0.15)
+	else:
+		var c := clampf((z0 + z1) * 0.5, 0.15, 0.85)
+		z0 = minf(z0, c - 0.15)
+		z1 = maxf(z1, c + 0.15)
+	return PackedFloat32Array([x0, -0.5, z0, x1, 0.0, z1])
+
+
 static func _has_values(sname: String, want: String) -> bool:
 	var i := sname.find("[")
 	if i < 0:

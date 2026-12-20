@@ -281,6 +281,7 @@ func _steps() -> Array:
 		["smoke_world_regions", func() -> void: load("res://tests/smoke_world_regions.gd").run(self)],
 		["smoke_world_fill", func() -> void: load("res://tests/smoke_world_fill.gd").run(self)],
 		["smoke_quarter_terrain", func() -> void: load("res://tests/smoke_quarter_terrain.gd").run(self)],
+		["smoke_half_steps", func() -> void: load("res://tests/smoke_half_steps.gd").run(self)],
 		["smoke_geology", func() -> void: load("res://tests/smoke_geology.gd").run(self)],
 		["smoke_caves", func() -> void: load("res://tests/smoke_caves.gd").run(self)],
 		["smoke_cave_sound", func() -> void: load("res://tests/smoke_cave_sound.gd").run(self)],
@@ -336,6 +337,7 @@ func _steps() -> Array:
 		["smoke_early_building", func() -> void: load("res://tests/smoke_early_building.gd").run(self, _find_flat_site(400, 420))],
 		["smoke_farming_art", func() -> void: load("res://tests/smoke_farming_art.gd").run(self)],
 		["smoke_fire_art", func() -> void: load("res://tests/smoke_fire_art.gd").run(self)],
+		["smoke_cook_views", func() -> void: load("res://tests/smoke_cook_views.gd").run(self, _find_flat_site(370, 170))],
 		["smoke_tree_pack", func() -> void: load("res://tests/smoke_tree_pack.gd").run(self)],
 		["smoke_pack_containers", func() -> void: load("res://tests/smoke_pack_containers.gd").run(self)],
 		["smoke_pack_items", func() -> void: load("res://tests/smoke_pack_items.gd").run(self)],
@@ -400,6 +402,8 @@ func _steps() -> Array:
 		["smoke_trail_look", func() -> void: load("res://tests/smoke_trail_look.gd").run(self)],
 		["test_answered_grass", func() -> void: _test_answered_grass()],
 		["smoke_grass_scatter", func() -> void: load("res://tests/smoke_grass_scatter.gd").run(self)],
+		["smoke_grass_tufts", func() -> void: load("res://tests/smoke_grass_tufts.gd").run(self)],
+		["smoke_grass_far", func() -> void: load("res://tests/smoke_grass_far.gd").run(self)],
 		["smoke_plant_fade", func() -> void: load("res://tests/smoke_plant_fade.gd").run(self)],
 		["smoke_plant_looks", func() -> void: load("res://tests/smoke_plant_looks.gd").run(self)],
 		["test_answered_crafting", func() -> void: _test_answered_crafting(_find_flat_site(400, 100))],
@@ -5557,7 +5561,11 @@ func _test_plant_growth() -> void:
 	check(dmax - dmin > 0.3, "tall grass is thick in places and thin in others (%.2f-%.2f)" % [dmin, dmax])
 	var nm := (TallGrass.cfg()["models"] as Array).size()
 	check(models.size() == nm and seeds > 20, "all %d grass clump shapes grow (%d), and some stands carry seed heads (%d)" % [nm, models.size(), seeds])
-	check(TallGrassView.make_meshes().size() == nm + 1, "one clump mesh per grass shape, plus the seeded stand")
+	# Tussock and short turf are one clump at two heights, so they share a
+	# shape and are drawn together (the tufts rework, Block, 2026-12-20).
+	var shapes := TallGrassView.shape_names().size()
+	check(TallGrassView.make_meshes().size() == shapes and shapes <= nm + 1 and TallGrassView.model_shapes().size() == nm + 1,
+		"one tuft mesh per clump shape the %d grass shapes and the seeded stand use (%d)" % [nm, shapes])
 	var pack_ok := TallGrassView.pack_mesh(String(TallGrass.cfg().get("seeded_mesh", ""))) != null
 	for gm in TallGrass.cfg()["models"]:
 		pack_ok = pack_ok and TallGrassView.pack_mesh(String((gm as Dictionary).get("mesh", ""))) != null

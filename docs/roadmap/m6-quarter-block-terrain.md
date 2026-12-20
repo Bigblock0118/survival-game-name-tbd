@@ -15,7 +15,8 @@ Offered 0.5 m steps (half-height blocks), 0.25 m layers, or 0.25 m cells everywh
 - **Drawing:** the mesher draws a half block as one 1 m top quad half a block up and 0.5 m side quads; the sides pass UV.y = 0.5 so `blocks.gdshader` shifts the side texture up and the grass edge shows.
 - **Systems that read the ground:** tall grass grows on half grass from its real top (`TallGrass.stand_base`); trails wear and pack half blocks into their half forms (a half sand block takes no tracks); grass creeping back and plant spread read `ground_block`; camps level a half block under a lean-to piece; the spawn search takes half grass.
 - **Tilling a half block** heaps it into a whole tilled block (a raised bed). Question 190.
-- **Building on half ground:** placed pieces need a whole block, cells filled to the top or a post under them, so a half block must be filled up (place cells on it) or dug down first.
-  Question 191.
+- **Building on half ground:** first built as: placed pieces need a whole block, cells filled to the top or a post under them, so a half block must be filled up (place cells on it) or dug down first (question 191).
+  **Changed by Block (2026-12-20):** "all blocks and building pieces should be placable on half blocks where it logically makes sense"; he chose "pieces reach down, blocks set in" (posts and walls reach 0.5 m down to the step, beds and slabs lie on it, whole blocks are set into it, tops stay on the grid) and asked that doors keep their 2 m over a threshold you walk over.
+  **Built (first draft, branch `claude/project-thread-skanwj`):** `HalfSteps`, design in `docs/design/half-steps.md`, open questions 1260 to 1263.
 - Smoke checks in `tests/smoke_quarter_terrain.gd`. Save version 24.
 - Coordination: the world generation phase 2 thread owns column data, regions, water and streaming; this work owns cell storage, the mesher and the top-block rule in `_column_data`.
