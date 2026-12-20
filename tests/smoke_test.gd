@@ -393,6 +393,7 @@ func _steps() -> Array:
 		["test_trails", func() -> void: _test_trails(_find_flat_site(360, 360))],
 		["test_answered_grass", func() -> void: _test_answered_grass()],
 		["smoke_grass_scatter", func() -> void: load("res://tests/smoke_grass_scatter.gd").run(self)],
+		["smoke_grass_spread", func() -> void: load("res://tests/smoke_grass_spread.gd").run(self)],
 		["smoke_plant_fade", func() -> void: load("res://tests/smoke_plant_fade.gd").run(self)],
 		["test_answered_crafting", func() -> void: _test_answered_crafting(_find_flat_site(400, 100))],
 		["test_coop", func() -> void: _test_coop(_find_flat_site(380, 380))],

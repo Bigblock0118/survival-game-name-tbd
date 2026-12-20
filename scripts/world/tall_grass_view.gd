@@ -6,8 +6,9 @@ extends Node3D
 ## instead on full seeding stands), each instance one clump scaled by how far
 ## the stand has grown back. The clumps are Block's tall grass pack
 ## (assets/models/tall_grass, named by each model's "mesh"), sized and set
-## on the block by TallGrass.fill_at and turned by quarter turns only so they
-## stay inside it. Visual only:
+## on the block by TallGrass.fill_at, spread over it as a few tufts
+## (GrassClumps), each stand its own height (TallGrass.height_at), turned
+## any way, stretched and leaning a little (Block, 2026-12-20). Visual only:
 ## reads the world and GameAuthority.grass, never changes them.
 ##
 ## Stand positions per chunk column are cached and found again only when a
@@ -245,8 +246,8 @@ func _has_cut(cc: Vector2i) -> bool:
 
 ## Find the stands in the chunk column being scanned (`_job`), a row of
 ## blocks at a time until SCAN_BUDGET_US has passed since `t0`: [x, top y,
-## z, look hash, model, seeds, fill ([size, dx, dz] from TallGrass.fill_at)]
-## each. Returns true once the column is done (its stands kept for _draw).
+## z, look hash, model, seeds, fill ([size, dx, dz] from TallGrass.fill_at),
+## height (TallGrass.height_at)] each. Returns true once the column is done (its stands kept for _draw).
 func _scan_rows(t0: int) -> bool:
 	var cc: Vector2i = _job["cc"]
 	var stands: Array = _job["stands"]
@@ -260,7 +261,8 @@ func _scan_rows(t0: int) -> bool:
 		for x in range(x0, x0 + VoxelDefs.CHUNK):
 			var y := TallGrass.stand_y(world, x, z)
 			if y >= 0:
-				stands.append([x, TallGrass.stand_base(world, x, y, z), z, TallGrass.column_hash(ws, x, z), TallGrass.model_at(ws, x, z), TallGrass.seeds_at(ws, x, z), TallGrass.fill_at(ws, x, z)])
+				stands.append([x, TallGrass.stand_base(world, x, y, z), z, TallGrass.column_hash(ws, x, z), TallGrass.model_at(ws, x, z), TallGrass.seeds_at(ws, x, z), TallGrass.fill_at(ws, x, z),
+					TallGrass.height_at(ws, x, z)])
 		_job["z"] = int(_job["z"]) + 1
 	var col: Dictionary = _cols.get(cc, {})
 	if col.is_empty():
@@ -442,6 +444,8 @@ func _stand_instance(s: Array, g: float, pressed: Dictionary, h: float, models: 
 	var r: float = s[3]
 	var r2 := fposmod(r * 7.31, 1.0)
 	var r3 := fposmod(r * 13.7, 1.0)
+	var r4 := fposmod(r * 29.3, 1.0)
+	var r5 := fposmod(r * 53.9, 1.0)
 	var m: int = mini(int(s[4]), _meshes.size() - 2)
 	var mh := float((models[m] as Dictionary).get("height", 1.0)) if m < models.size() else 1.0
 	if bool(s[5]) and g >= 1.0:   # a full seeding stand shows its seed stalks
@@ -449,14 +453,28 @@ func _stand_instance(s: Array, g: float, pressed: Dictionary, h: float, models: 
 		mh = 1.2
 	var fill: Array = s[6]
 	var size := float(fill[0])
-	# Smaller tufts on thin ground are a little shorter too.
-	var hh := h * mh * g * (0.85 + r2 * 0.3) * lerpf(0.8, 1.0, size) / _mesh_h[m]
-	var wide := (0.92 + r3 * 0.08) * size   # the pack stays within its block: never wider
+	var look: Dictionary = TallGrass.cfg()
+	# Each stand its own height (TallGrass.height_at: taller and shorter
+	# patches, and each stand swung again; Block, 2026-12-20). Smaller tufts
+	# on thin ground are a little shorter too.
+	var tall := float(s[7]) if s.size() > 7 else 1.0
+	var hh := h * mh * g * tall * lerpf(0.8, 1.0, size) / _mesh_h[m]
+	# Turned any way (the spread clumps stay within "clump_spread" within_m of the
+	# middle, so inside the block whichever way they face), and a little
+	# wider one way than the other ("stretch").
+	var stretch := float(look.get("stretch", 0.0)) * (r3 * 2.0 - 1.0)
+	var wide := size   # the clump stays within its block: never wider
 	var at := Vector2i(int(s[0]), int(s[2]))
-	if pressed.has(at) and absf(float(pressed[at]) - float(s[1])) < 0.6:
+	var flat := pressed.has(at) and absf(float(pressed[at]) - float(s[1])) < 0.6
+	if flat:
 		hh *= GroundLook.GRASS_FLAT   # something lies here: the stand is pressed flat
 		wide = minf(wide * GroundLook.GRASS_WIDE, 1.0)
-	var basis := Basis(Vector3.UP, float(int(r2 * 4.0)) * PI * 0.5).scaled(Vector3(wide, hh, wide))
+	var basis := Basis(Vector3.UP, r2 * TAU) * Basis.from_scale(Vector3(wide * (1.0 + stretch), hh, wide * (1.0 - stretch)))
+	# Leaning a little one way ("lean": how far the top moves per metre up).
+	if not flat:
+		var la := r4 * TAU
+		var lean := float(look.get("lean", 0.0)) * r5
+		basis.y += Vector3(cos(la), 0.0, sin(la)) * lean * hh
 	var pos := Vector3(float(s[0]) + 0.5 + float(fill[1]), float(s[1]), float(s[2]) + 0.5 + float(fill[2]))
 	var tint := 0.9 + r3 * 0.18
 	var c := Color(tint, tint * (0.97 + r2 * 0.06), tint, 1.0)
@@ -562,15 +580,17 @@ static func pack_mesh(name: String) -> ArrayMesh:
 
 
 ## A voxel clump (question 702: VoxelItems scene "grass.<name>", built by
-## the art generator's scenes_voxel.py in the pack clump's frame), rebuilt
-## with this view's material: its cell colours are already the style guide's
-## olive and drawn as given, and its normals lean up like
-## the pack clumps'. The cubes are closed, so back faces are culled as they
-## are. Null when there is no such scene.
+## the art generator's scenes_voxel.py in the pack clump's frame), spread
+## over its block as a few tufts (`clump_cells`), rebuilt with this view's
+## material: its cell colours are already the style guide's olive and drawn
+## as given, and its normals lean up like the pack clumps'. The cubes are
+## closed, so back faces are culled as they are. Null when there is no such
+## scene.
 static func voxel_mesh(key: String, level := -1) -> ArrayMesh:
-	if not VoxelItems.has_scene(key):
+	var sc := clump_cells(key)
+	if sc.is_empty() or (sc["cells"] as Dictionary).is_empty():
 		return null
-	var src := VoxelItems.mesh(key)
+	var src := VoxelItems.grid_mesh(sc["cells"], float(sc["v"]), Vector3.ZERO)
 	if src == null:
 		return null
 	var out := ArrayMesh.new()
@@ -592,6 +612,18 @@ static func voxel_mesh(key: String, level := -1) -> ArrayMesh:
 	return out
 
 
+## The cells of voxel clump `key` as they are drawn: {"v": cell size,
+## "cells": Vector3i -> Color (sRGB)}, spread over the block as a few tufts
+## by GrassClumps.spread (tall_grass "clump_spread"; Block, 2026-12-20), each
+## clump shape its own way. {} when there is no such scene.
+static func clump_cells(key: String) -> Dictionary:
+	var sc := VoxelItems.scene_cells(key)
+	if sc.is_empty():
+		return sc
+	var cfg: Dictionary = TallGrass.cfg().get("clump_spread", {})
+	return {"v": sc["v"], "cells": GrassClumps.spread(sc["cells"], float(sc["v"]), absi(hash(key)) % 100003, cfg)}
+
+
 ## A lighter copy of voxel clump `key` for further off (detail level
 ## `level`): its cells gathered `by` to a side into larger cubes, each the
 ## mean colour of the cells in it, and the flat runs of faces between them
@@ -599,7 +631,7 @@ static func voxel_mesh(key: String, level := -1) -> ArrayMesh:
 ## Same frame, normals and material as voxel_mesh's. Null when there is no
 ## such scene.
 static func voxel_mesh_coarse(key: String, by: int, level: int) -> ArrayMesh:
-	var sc := VoxelItems.scene_cells(key)
+	var sc := clump_cells(key)
 	if sc.is_empty() or (sc["cells"] as Dictionary).is_empty():
 		return null
 	var v := float(sc["v"]) * float(by)

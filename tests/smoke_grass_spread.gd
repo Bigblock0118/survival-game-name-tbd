@@ -1,0 +1,150 @@
+extends RefCounted
+## Smoke checks for tall grass spread over its block, with varied heights and
+## shapes (Block, 2026-12-20: "tall grass needs to spread more across a block,
+## not be so tightly grouped; heights and density should vary to avoid
+## looking copy and pasted"). Each clump shape is rebuilt as a few tufts set
+## apart over the block (GrassClumps.spread) from the same cells, so it draws
+## no more than before; each stand gets its own height, turn, stretch and
+## lean, and shapes and seed heads mix block by block. Own file so parallel
+## branches don't collide in smoke_test.gd; run from there with `t` = the
+## smoke test.
+
+
+static func run(t) -> void:
+	print("-- tall grass: spread over the block, varied heights")
+	var cfg: Dictionary = TallGrass.cfg().get("clump_spread", {})
+	var within := float(cfg.get("within_m", 0.45))
+	var keys: Array = []
+	for m in TallGrass.cfg()["models"]:
+		keys.append(String((m as Dictionary).get("mesh", "")).trim_prefix(VoxelItems.PATH))
+	keys.append(String(TallGrass.cfg().get("seeded_mesh", "")).trim_prefix(VoxelItems.PATH))
+	var inside := true
+	var wider := true
+	var lighter := true
+	var tufts := true
+	var info := []
+	var bases := []
+	for key: String in keys:
+		var was := VoxelItems.scene_cells(key)
+		var now := TallGrassView.clump_cells(key)
+		var v := float(now["v"])
+		inside = inside and GrassClumps.reach_of(now["cells"], v) <= within + 0.001
+		# Where the clump meets the ground: how far its base reaches out.
+		var base_was := _base_reach(was["cells"], v)
+		var base_now := _base_reach(now["cells"], v)
+		wider = wider and base_now > base_was * 1.6
+		# Separate tufts: bases not all joined into one.
+		tufts = tufts and _base_groups(now["cells"]) >= 2
+		var tri_was := _tris(VoxelItems.grid_mesh(was["cells"], v, Vector3.ZERO) as ArrayMesh)
+		var tri_now := _tris(TallGrassView.voxel_mesh(key, 0))
+		lighter = lighter and tri_now <= tri_was
+		info.append("%s %d->%d" % [key.trim_prefix("grass.tall_grass_"), tri_was, tri_now])
+		bases.append("%s %.2f->%.2f m, %d tufts" % [key.trim_prefix("grass.tall_grass_"), base_was, base_now, _base_groups(now["cells"])])
+	t.check(wider and tufts, "each grass clump rises from a few tufts spread over its block, not one in the middle (%s)" % ", ".join(bases))
+	t.check(inside, "spread clumps stay within %s of the middle, so they keep to their block whichever way they face" % Units.length(within))
+	t.check(lighter, "spread clumps draw no more triangles than the clumps they came from (%s)" % ", ".join(info))
+	# Heights: taller and shorter patches, and each stand its own.
+	var ws: int = t.world.world_seed
+	var lo := INF
+	var hi := -INF
+	var differ := 0
+	var pairs := 0
+	for z in range(0, 400, 3):
+		for x in range(0, 400, 3):
+			var hgt := TallGrass.height_at(ws, x, z)
+			lo = minf(lo, hgt)
+			hi = maxf(hi, hgt)
+			if absf(TallGrass.height_at(ws, x + 1, z) - hgt) > 0.05:
+				differ += 1
+			pairs += 1
+	t.check(hi - lo > 0.4 and lo > 0.4 and hi < 1.6, "tall grass stands grow to different heights (%.2f to %.2f of full)" % [lo, hi])
+	t.check(float(differ) / pairs > 0.5, "stands side by side are seldom the same height (%.2f differ)" % [float(differ) / pairs])
+	# Shapes and seed heads mix block by block, not in whole patches of one.
+	var mixed := 0
+	var thick := 0
+	var seed_mixed := 0
+	var seed_pairs := 0
+	for z in range(0, 400, 2):
+		for x in range(0, 400, 2):
+			if TallGrass.local_density(ws, x, z) < 0.55 or TallGrass.local_density(ws, x + 1, z) < 0.55:
+				continue
+			thick += 1
+			if TallGrass.model_at(ws, x, z) != TallGrass.model_at(ws, x + 1, z):
+				mixed += 1
+			var sa := TallGrass.seeds_at(ws, x, z)
+			if sa or TallGrass.seeds_at(ws, x + 1, z):
+				seed_pairs += 1
+				if sa != TallGrass.seeds_at(ws, x + 1, z):
+					seed_mixed += 1
+	t.check(thick > 100 and float(mixed) / thick > 0.3, "neighbouring stands are often different clump shapes (%.2f)" % [float(mixed) / maxf(1.0, thick)])
+	t.check(seed_pairs > 50 and float(seed_mixed) / seed_pairs > 0.15, "seed heads mix in block by block at a patch's edge and inside it (%.2f)" % [float(seed_mixed) / maxf(1.0, seed_pairs)])
+	# Each drawn stand: turned any way, stretched, leaning, inside its block.
+	var view := TallGrassView.new()
+	view._lod_meshes = TallGrassView.make_lod_meshes()
+	view._meshes.assign(view._lod_meshes[0])
+	for m in view._meshes:
+		view._mesh_h.append(maxf(m.get_aabb().size.y, 0.05))
+	var h := float(TallGrass.cfg()["height_m"])
+	var models: Array = TallGrass.cfg()["models"]
+	var angles := {}
+	var leaning := 0
+	var out_of_block := 0
+	var n := 0
+	for i in 300:
+		var x := i * 7 % 211
+		var z := i * 13 % 197
+		var s := [x, 10.0, z, TallGrass.column_hash(ws, x, z), TallGrass.model_at(ws, x, z), TallGrass.seeds_at(ws, x, z),
+			TallGrass.fill_at(ws, x, z), TallGrass.height_at(ws, x, z)]
+		var inst := view._stand_instance(s, 1.0, {}, h, models)
+		var xf: Transform3D = inst[1]
+		angles[int(round(rad_to_deg(atan2(xf.basis.x.z, xf.basis.x.x)))) / 10] = true
+		if Vector2(xf.basis.y.x, xf.basis.y.z).length() > 0.001:
+			leaning += 1
+		var verts: PackedVector3Array = (view._meshes[int(inst[0])] as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for k in range(0, verts.size(), 7):
+			var p := xf * verts[k]
+			if p.x < float(x) - 0.001 or p.x > float(x) + 1.001 or p.z < float(z) - 0.001 or p.z > float(z) + 1.001:
+				out_of_block += 1
+				break
+		n += 1
+	view.free()
+	t.check(angles.size() > 20 and leaning > n / 2, "each stand is turned its own way, not by quarter turns, and most lean a little (%d headings, %d of %d leaning)" % [angles.size(), leaning, n])
+	t.check(out_of_block == 0, "every drawn stand, turned, stretched and leaning, stays inside its block (%d of %d out)" % [out_of_block, n])
+
+
+## How far the cells in the lowest rows reach from the clump's middle, in metres.
+static func _base_reach(cells: Dictionary, v: float) -> float:
+	var r := 0.0
+	for k: Vector3i in cells:
+		if k.y <= 1:
+			r = maxf(r, Vector2(float(k.x) + 0.5, float(k.z) + 0.5).length() * v)
+	return r
+
+
+## How many separate groups the bottom row's cells form (touching side or corner).
+static func _base_groups(cells: Dictionary) -> int:
+	var left := {}
+	for k: Vector3i in cells:
+		if k.y == 0:
+			left[Vector2i(k.x, k.z)] = true
+	var groups := 0
+	while not left.is_empty():
+		groups += 1
+		var todo: Array = [left.keys()[0]]
+		while not todo.is_empty():
+			var c: Vector2i = todo.pop_back()
+			if not left.has(c):
+				continue
+			left.erase(c)
+			for dz in range(-1, 2):
+				for dx in range(-1, 2):
+					if left.has(c + Vector2i(dx, dz)):
+						todo.append(c + Vector2i(dx, dz))
+	return groups
+
+
+static func _tris(m: ArrayMesh) -> int:
+	var a := m.surface_get_arrays(0)
+	if a[Mesh.ARRAY_INDEX] != null:
+		return (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+	return (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3

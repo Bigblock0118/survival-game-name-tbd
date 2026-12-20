@@ -73,8 +73,21 @@ static func fill_at(world_seed: int, x: int, z: int) -> Array:
 	return [size, cos(a) * k, sin(a) * k]
 
 
+## How tall a stand grows at (x, z), as a share of its shape's height
+## (Block, 2026-12-20: heights should vary so grass doesn't look copied):
+## taller and shorter patches "height_patch_m" wide, swung by
+## "height_swing" either way, and each stand swung again by "height_jitter".
+static func height_at(world_seed: int, x: int, z: int) -> float:
+	var c := cfg()
+	var f := PlantPlacement.field(x + 0.5, z + 0.5, float(c.get("height_patch_m", 9.0)), SALT + 8, world_seed)
+	var r := WorldGenerator.hash3(x, SALT + 9, z, world_seed)
+	return 1.0 + (f - 0.5) * 2.0 * float(c.get("height_swing", 0.0)) + (r - 0.5) * 2.0 * float(c.get("height_jitter", 0.15))
+
+
 ## Which clump model grows at (x, z): an index into "models". Each model
-## grows in its own patches; thin ground grows short turf.
+## grows mostly in its own patches, mixed block by block with the others
+## ("model_mix", Block, 2026-12-20: whole patches of one shape looked
+## copied); thin ground grows short turf.
 static func model_at(world_seed: int, x: int, z: int) -> int:
 	var models: Array = cfg().get("models", [])
 	if models.size() <= 1:
@@ -82,7 +95,8 @@ static func model_at(world_seed: int, x: int, z: int) -> int:
 	if local_density(world_seed, x, z) < 0.5:
 		return models.size() - 1   # the last model is short turf
 	var f := PlantPlacement.field(x + 0.5, z + 0.5, float(cfg().get("model_patch_m", 26.0)), SALT + 2, world_seed)
-	var j := fposmod(f * 2.6 + column_hash(world_seed, x, z) * 0.35, 1.0)
+	var mix := float(cfg().get("model_mix", 0.35))
+	var j := fposmod(f * 2.6 + WorldGenerator.hash3(x, SALT + 10, z, world_seed) * mix, 1.0)
 	return mini(models.size() - 1, int(j * float(models.size())))
 
 
@@ -94,6 +108,8 @@ static func seeds_at(world_seed: int, x: int, z: int) -> bool:
 	if m < models.size() and not bool((models[m] as Dictionary).get("seeds", true)):
 		return false
 	var f := PlantPlacement.field(x + 0.5, z + 0.5, 14.0, SALT + 3, world_seed)
+	# Mixed block by block at the patch edges and inside them ("seeding_mix").
+	f += (WorldGenerator.hash3(x, SALT + 11, z, world_seed) - 0.5) * float(cfg().get("seeding_mix", 0.0))
 	return f > PlantPlacement.cut_for(float(cfg().get("seeding_share", 0.0)))
 
 
