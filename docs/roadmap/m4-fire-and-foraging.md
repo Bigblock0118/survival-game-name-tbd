@@ -421,6 +421,12 @@ Block asked for ground that packs down into trails where the player or animals p
     Gravel never wears.
     A trodden column tramples nettle, dandelion, ramps, rushes and sphagnum patches and seedlings: they grow over as if picked (`Trails.trample`), and plants don't spread onto or from a walked trail.
     Snow tracks wait for snow.
+- **Own looks for every stage (asked for by Block, 2026-12-20: "Trampled paths should have a unique texture not the same as just plain dirt", paths from walking and animal trails should look more natural in the open world):** built on branch `claude/project-thread-bnl45i`.
+  Trodden ground becomes `trodden_grass` (grass pressed flat, blades lying down, bits of earth showing), bare ground becomes `trail_earth` (dusty compacted earth, lighter and greyer than dug dirt, few pebbles, faint hoof and foot prints) from grass, sod or dirt alike, and packed earth is redrawn as a pale, hard crust; game trails are laid as trail earth.
+  Where tops of different wear meet, the edge frays across block borders instead of stopping square (`worn` in `blocks.json`, `ChunkMesher._edge_code`, `path_edge` in `blocks.gdshader`), at no extra draw calls.
+  Fading: packed earth loosens into trail earth, trodden grass springs back to grass below the trodden stage, and grass creeps back over unused trail earth.
+  Block approved the look from the previews (2026-12-20), with trodden grass kept subtle (question 1220).
+  Textures from `tools/ground/trail_textures.py`, previews in `trail-look/` in the project files; open questions 1221 to 1223.
 - **Status for whoever picks this up:** built on branch `claude/project-thread-765j5h`, on top of the plant spread branch (PR 71), so PR 71 merges first.
   Smoke checks under "trails from packed ground".
   Not done: the answers to questions 75 to 78, and an in-game look at a real trail (only the texture sheet was previewed).

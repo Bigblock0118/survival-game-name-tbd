@@ -205,7 +205,7 @@ Systems, one file each:
 - [Options and ambient sound](docs/design/options-and-sound.md): options menu, settings file, sound buses, ambience, cave sounds, animal sounds, background music.
 - [Pigments and painting](docs/design/paint.md): charcoal and ochre paint, painted marks, water paint, tint, scraping.
 - [Planks, stakes, pen hurdles and weirs](docs/design/planks-stakes-weirs.md): planks, wedges and mallet, stakes, pen hurdles, fish weirs and their upkeep.
-- [Plant growth, spread and trails](docs/design/plants-and-trails.md): growth stages, spread, grass creeping back, trails and packed earth.
+- [Plant growth, spread and trails](docs/design/plants-and-trails.md): growth stages, spread, grass creeping back, trails, their trodden, trail earth and packed earth looks.
 - [Pottery](docs/design/pottery.md): coiling, temper, burnishing, drying greenware, pit firing, clay pieces.
 - [Progression aids: thoughts, camps, journal, teaching, carvings, clues](docs/design/progression-aids.md): inspect thoughts, abandoned camps, journal, teaching, rock carvings, world clues.
 - [Progression hints and goals](docs/design/progression-hints.md): next-step hints, tips box, Leads to lines, current goals.
@@ -220,7 +220,7 @@ Systems, one file each:
 - [Spoilage, health and food storage](docs/design/spoilage-and-health.md): food spoiling, health, bowls, storage pits and boxes.
 - [Start screen, main menu and worlds](docs/design/start-menu.md): the start screen, world save folders (`SaveSlots`), Continue/New/Load, the Esc menu's Main menu and Quit game.
 - [Storage, racks and raiders](docs/design/storage.md): slot-grid containers, placed storage, racks, raiders.
-- [Survival meters](docs/design/survival.md): meters, warmth sources, wetness, death and respawn, energy burn.
+- [Survival meters](docs/design/survival.md): meters, warmth sources, wetness, death and respawn, energy burn, exhaustion and sleep.
 - [Tall grass](docs/design/tall-grass.md): swaths and clumps, pulling and cutting, regrowth.
 - [Textures and models](docs/design/textures-and-models.md): texture array, item icons, entity shaders, animal models, art-pack models, ground item models and size (`GroundLook`), voxel placed pieces (`VoxelShapes`).
 - [Torches and lamps](docs/design/lights.md): torches and fat lamps, held light, snuffing, relighting.

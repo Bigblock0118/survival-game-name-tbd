@@ -8,3 +8,5 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   A sparse per-block data layer (`VoxelWorld.set_block_data`) holds values with the game time they were set.
   Saves store palettes as block names; unknown names load as the `unknown` block.
   Today's 20 blocks must stay first in `blocks.json`, in `VoxelDefs` order.
+  Half-height ground states (`half_of`) must sit within the first 64 states, so a new one goes before the first type with properties (`wattle_wall`), shifting the later states; saves keep them by name.
+  `worn` (0 to 4) marks a ground top's wear for the path edges the mesher and block shader draw (see `docs/design/textures-and-models.md`).

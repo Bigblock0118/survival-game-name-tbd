@@ -100,7 +100,7 @@ static func cut(a: GameAuthority, pid: int, tool_id: String, b: Vector3i, bm: in
 		a.work.erase(GameAuthority.work_key("cell", b * 2 + c))
 	for ci in VoxelDefs.MICRO_CELLS:
 		a.disturb(b * 2 + VoxelDefs.cell_coords(ci))
-	var item: String = ToolDefs.CUT_YIELD[bm]
+	var item := ToolDefs.cut_yield(bm)
 	var res := {"ok": true, "action": "cut", "material": bm, "progress": 1.0, "completed": true, "removed": 8}
 	if a.give(pid, item, 1) == 0:
 		# No room: the block is left lying in its hole.

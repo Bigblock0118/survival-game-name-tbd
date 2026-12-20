@@ -7,6 +7,10 @@
 // textures up (0.5 on a half-height ground block's sides, so its top edge
 // shows the top of the side texture, such as the grass fringe). The vertex
 // colour's alpha is the daylight share underground (caves), used as AO.
+// On a top face UV.y instead carries a path edge (trails, ChunkMesher's
+// _edge_code; Block, 2026-12-20): the wear of this top and of its 8
+// neighbours' tops (grass, trodden grass, trail earth, packed earth), so
+// their textures meet along a ragged border instead of a block's edge.
 shader_type spatial;
 
 uniform sampler2DArray blocks : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -27,6 +31,12 @@ varying vec3 world_pos;
 varying vec3 world_normal;
 varying flat float layer;
 varying flat float voff;
+
+// Path edges (trails): the top texture layer of each wear, x grass,
+// y trodden grass, z trail earth, w packed earth (ChunkMesher.worn_layers).
+uniform vec4 worn_layers = vec4(0.0);
+// How far (m) a path edge frays per step of wear between the two tops.
+const float EDGE_FRAY = 0.3;
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -51,6 +61,59 @@ float snow_noise(vec2 p) {
 		mix(snow_hash(i + vec2(0.0, 1.0)), snow_hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
+// Ragged edge noise, 0..1 around 0.5: soft lobes and small tufts.
+float edge_noise(vec2 p) {
+	float n = snow_noise(p * 2.3) * 0.55 + snow_noise(p * 6.7 + 17.0) * 0.3 + snow_noise(p * 17.0 + 41.0) * 0.15;
+	return clamp(0.5 + (n - 0.5) * 1.7, 0.06, 0.94);
+}
+
+// A top face at a path edge: at each point the wear whose ground is nearest,
+// pushed by a noise that lets the more worn ground reach into the less worn
+// here and the other way there, so the border frays. Every face works it out
+// from the same world position and the same neighbouring tops, so the frayed
+// border runs on across blocks. Code: base-5 digits, own wear then the 8
+// neighbours (ChunkMesher._edge_code).
+vec3 path_edge(vec3 own, vec2 uv, vec2 gx, vec2 gy, float code) {
+	float c = code - 1.0;
+	float q = floor(c / 5.0 + 0.01);
+	float own_lv = c - q * 5.0;
+	c = q;
+	vec2 f = fract(world_pos.xz);
+	vec2 g = 1.0 - f;
+	float dist[8] = float[8](g.x, f.x, g.y, f.y, length(g), length(vec2(f.x, g.y)), length(vec2(g.x, f.y)), length(f));
+	vec4 dl = vec4(9.0);
+	dl[int(own_lv + 0.5) - 1] = 0.0;
+	for (int i = 0; i < 8; i++) {
+		q = floor(c / 5.0 + 0.01);
+		float lv = c - q * 5.0;
+		c = q;
+		if (lv > 0.5) {
+			int k = int(lv + 0.5) - 1;
+			dl[k] = min(dl[k], dist[i]);
+		}
+	}
+	float nz = edge_noise(world_pos.xz) * 2.0 - 1.0;
+	vec4 score = dl - EDGE_FRAY * nz * vec4(1.0, 2.0, 3.0, 4.0);
+	int best = 0;
+	for (int k = 1; k < 4; k++) {
+		if (score[k] < score[best]) best = k;
+	}
+	int second = best == 0 ? 1 : 0;
+	for (int k = 0; k < 4; k++) {
+		if (k != best && score[k] < score[second]) second = k;
+	}
+	int own_k = int(own_lv + 0.5) - 1;
+	vec3 a = best == own_k ? own : textureGrad(blocks, vec3(uv, worn_layers[best]), gx, gy).rgb;
+	vec3 b = second == own_k ? own : textureGrad(blocks, vec3(uv, worn_layers[second]), gx, gy).rgb;
+	vec3 col = mix(b, a, 0.5 + 0.5 * smoothstep(0.0, 0.05, score[second] - score[best]));
+	// Grass at a path's edge is a little crushed and paler.
+	float up = 9.0;
+	for (int k = best + 1; k < 4; k++) {
+		up = min(up, dl[k]);
+	}
+	return best < 2 ? mix(col, col * vec3(1.05, 1.02, 0.84), (1.0 - clamp(up / 0.5, 0.0, 1.0)) * 0.22) : col;
+}
+
 void fragment() {
 	vec2 uv;
 	vec3 n = world_normal;
@@ -62,6 +125,12 @@ void fragment() {
 		uv = vec2(n.z > 0.0 ? world_pos.x : -world_pos.x, -(world_pos.y + voff));
 	}
 	vec3 tex = texture(blocks, vec3(uv, layer)).rgb;
+	// Gradients taken outside the branch: a 2x2 pixel block can straddle faces.
+	vec2 uv_dx = dFdx(uv);
+	vec2 uv_dy = dFdy(uv);
+	if (n.y > 0.5 && voff >= 1.0) {
+		tex = path_edge(tex, uv, uv_dx, uv_dy, voff);
+	}
 	tex = season_dry(season_spring_grass(tex));   // fresh in early spring (question 910), straw in autumn and winter (question 202)
 	float wet = rain_wet * (n.y > 0.5 ? 1.0 : 0.35);
 	ALBEDO = tex * srgb_to_linear(COLOR.rgb) * (1.0 - 0.32 * wet);

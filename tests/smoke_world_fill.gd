@@ -31,9 +31,9 @@ static func run(t) -> void:
 			tried += 1
 			var gb := w.gen.gen_block(x, y, z)
 			var fb := w.get_block_raw(x, y, z)
-			# Game trails wear grass to dirt without marking the chunk edited.
-			var trail := (gb == VoxelDefs.GRASS and fb == VoxelDefs.DIRT) \
-				or (gb == BlockRegistry.id("grass_half") and fb == BlockRegistry.id("dirt_half"))
+			# Game trails wear the ground to trail earth without marking the chunk edited.
+			var trail := (fb == Trails.trail_earth() and (gb == VoxelDefs.GRASS or gb == VoxelDefs.DIRT)) \
+				or (fb == BlockRegistry.id("trail_earth_half") and (gb == BlockRegistry.id("grass_half") or gb == BlockRegistry.id("dirt_half")))
 			if gb != fb and not trail:
 				bad += 1
 	t.check(tried > 3000 and bad == 0, "the generator's gen_block matches the filled blocks, game trails aside (%d of %d differ)" % [bad, tried])

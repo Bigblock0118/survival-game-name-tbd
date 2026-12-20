@@ -962,7 +962,7 @@ func _update_hud(slow := true) -> void:
 		var warmth := authority.warmth_breakdown(local_pid)
 		hud.set_vitals(v, authority.air_c(local_pid), felt, warmth, worn)
 		hud.set_status(HudStatus.badges(v, felt, warmth, authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn, bool(authority.players.get(local_pid, {}).get("smoky", false))))
-	hud.set_sleeping(bool(v.get("asleep", false)), "Sleeping...  %s\nTime runs x%.0f.  %.0f h of tiredness left.  Z to get up." % [
+	hud.set_sleeping(bool(v.get("asleep", false)), "Sleeping...  %s\nTime runs x%.0f.  %.0f h of exhaustion left.  Z to get up." % [
 		clock.label(), clock.time_scale, float(v["awake"])])
 	hud.set_inventory(inv)
 	hud.set_load(authority.carry_kg(local_pid), authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), authority.heavy_kg())
@@ -1319,8 +1319,8 @@ func _target_info() -> Array:
 		title = VoxelDefs.material_name(bm)
 		var tired := float(authority.vitals(local_pid)["awake"]) >= float(Survival.cfg("fatigue")["min_to_sleep"])
 		var rest := float(GameData.item(VoxelDefs.drops(bm)).get("bed_rest", 1.0))
-		var faster := "" if rest <= 1.0 else " (rest comes back %d%% faster)" % roundi((rest - 1.0) * 100.0)
-		acts.append(["E", "Lie down and sleep" + faster if tired else "Sleep: you're not tired enough yet", tired])
+		var faster := "" if rest <= 1.0 else " (clears exhaustion %d%% faster)" % roundi((rest - 1.0) * 100.0)
+		acts.append(["E", "Lie down and sleep" + faster if tired else "Sleep: you're not exhausted enough yet", tired])
 		# Hold E makes camp here (HomeCamp; Block, 2026-12-20).
 		var camp_hint := HomeCamp.hint(world, entities, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1),
 			authority.players.get(local_pid, {}).get("camp"))
