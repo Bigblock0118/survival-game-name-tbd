@@ -32,6 +32,12 @@ const PEG_Y := [1.18, 0.86, 0.54]
 const WIDTHS := {"shirt": 0.42, "jacket": 0.5, "pants": 0.34, "shoes": 0.22, "gloves": 0.22, "hat": 0.22, "belt": 0.12, "face": 0.18, "pouch": 0.14, "back": 0.38}
 
 const POLE := ["bark.pine", Color(0.55, 0.45, 0.3), Color(0.82, 0.78, 0.72)]
+## The frames' poles, pegs and lashings are voxel cubes this size (Block,
+## 2026-12-20, question 961), in the racks' and loom's voxel item colours.
+const CELL := 0.02
+const POLE_TONES := [Color8(118, 88, 60), Color8(98, 72, 50), Color8(118, 88, 60), Color8(140, 106, 72)]
+const PEELED_TONES := [Color8(196, 160, 110), Color8(176, 140, 96)]
+const CORD_TONES := [Color8(196, 164, 112), Color8(164, 132, 86)]
 
 ## The warp-weighted loom (Looms): two uprights leaning back a little, the
 ## cloth beam across their tops, a heddle bar and shed rod across the warp,
@@ -78,34 +84,50 @@ static func size_of(kind: String) -> Vector3:
 # --- frames ----------------------------------------------------------------------
 
 static func _clothes_frame(root: Node3D) -> void:
-	var wood := PlayerModel.material(POLE)
-	var cord := PlayerModel.material(HeldModels.CORD)
+	root.add_child(VoxelShapes.cached_node("rack.clothes", _clothes_frame_mesh))
+
+
+## The clothes rack's poles in voxel cubes (Block, question 961).
+static func _clothes_frame_mesh() -> Mesh:
+	var g := VoxelShapes.new(CELL)
 	for x in [-CLOTHES_HALF + 0.08, CLOTHES_HALF - 0.08]:
-		_stick(root, Vector3(x, -0.05, 0), Vector3(x, CLOTHES_BAR_Y + 0.08, 0), 0.03, wood)
+		g.rod(Vector3(x, -0.05, 0), Vector3(x, CLOTHES_BAR_Y + 0.08, 0), 0.03, POLE_TONES)
 		# The fork at the top that the bar rests in.
-		_stick(root, Vector3(x, CLOTHES_BAR_Y - 0.02, 0), Vector3(x + 0.07, CLOTHES_BAR_Y + 0.12, 0.02), 0.013, wood)
-		_lash(root, Vector3(x, CLOTHES_BAR_Y, 0), cord)
+		g.rod(Vector3(x, CLOTHES_BAR_Y - 0.02, 0), Vector3(x + 0.07, CLOTHES_BAR_Y + 0.12, 0.02), 0.013, POLE_TONES)
 		var out := signf(x)
 		for y in PEG_Y:
-			_stick(root, Vector3(x, y, 0), Vector3(x + out * 0.13, y + 0.04, 0), 0.01, PlayerModel.material(HeldModels.PEELED))
-	_stick(root, Vector3(-CLOTHES_HALF, CLOTHES_BAR_Y + 0.03, 0), Vector3(CLOTHES_HALF, CLOTHES_BAR_Y + 0.03, 0), 0.022, wood)
+			g.rod(Vector3(x, y, 0), Vector3(x + out * 0.13, y + 0.04, 0), 0.01, PEELED_TONES)
+	g.rod(Vector3(-CLOTHES_HALF, CLOTHES_BAR_Y + 0.03, 0), Vector3(CLOTHES_HALF, CLOTHES_BAR_Y + 0.03, 0), 0.022, POLE_TONES)
+	for x in [-CLOTHES_HALF + 0.08, CLOTHES_HALF - 0.08]:
+		_vlash(g, Vector3(x, CLOTHES_BAR_Y, 0))
+	return g.mesh()
 
 
 static func _tool_frame(root: Node3D) -> void:
-	var wood := PlayerModel.material(POLE)
-	var peeled := PlayerModel.material(HeldModels.PEELED)
-	var cord := PlayerModel.material(HeldModels.CORD)
+	root.add_child(VoxelShapes.cached_node("rack.tools", _tool_frame_mesh))
+
+
+## The tool rack's poles in voxel cubes (Block, question 961).
+static func _tool_frame_mesh() -> Mesh:
+	var g := VoxelShapes.new(CELL)
 	for x in [-TOOL_HALF + 0.06, TOOL_HALF - 0.06]:
-		_stick(root, Vector3(x, -0.05, -0.08), Vector3(x, TOOL_HIGH_Y + 0.12, -0.08), 0.03, wood)
-		_lash(root, Vector3(x, TOOL_HIGH_Y, -0.08), cord)
-		_lash(root, Vector3(x, TOOL_LOW_Y, -0.08), cord)
-	_stick(root, Vector3(-TOOL_HALF, TOOL_HIGH_Y, -0.05), Vector3(TOOL_HALF, TOOL_HIGH_Y, -0.05), 0.022, wood)
-	_stick(root, Vector3(-TOOL_HALF, TOOL_LOW_Y, -0.05), Vector3(TOOL_HALF, TOOL_LOW_Y, -0.05), 0.024, wood)
+		g.rod(Vector3(x, -0.05, -0.08), Vector3(x, TOOL_HIGH_Y + 0.12, -0.08), 0.03, POLE_TONES)
+	g.rod(Vector3(-TOOL_HALF, TOOL_HIGH_Y, -0.05), Vector3(TOOL_HALF, TOOL_HIGH_Y, -0.05), 0.022, POLE_TONES)
+	g.rod(Vector3(-TOOL_HALF, TOOL_LOW_Y, -0.05), Vector3(TOOL_HALF, TOOL_LOW_Y, -0.05), 0.024, POLE_TONES)
 	# Six pegs along the low bar, sticking out toward the front, that hold
 	# the tools' feet in place.
 	for i in 6:
 		var x := -TOOL_HALF + 0.2 + (2.0 * TOOL_HALF - 0.4) * float(i) / 5.0
-		_stick(root, Vector3(x, TOOL_LOW_Y, -0.04), Vector3(x, TOOL_LOW_Y + 0.05, 0.12), 0.009, peeled)
+		g.rod(Vector3(x, TOOL_LOW_Y, -0.04), Vector3(x, TOOL_LOW_Y + 0.05, 0.12), 0.009, PEELED_TONES)
+	for x in [-TOOL_HALF + 0.06, TOOL_HALF - 0.06]:
+		_vlash(g, Vector3(x, TOOL_HIGH_Y, -0.08))
+		_vlash(g, Vector3(x, TOOL_LOW_Y, -0.08))
+	return g.mesh()
+
+
+## A few turns of cord where a bar crosses a stake.
+static func _vlash(g: VoxelShapes, at: Vector3) -> void:
+	g.box(at - Vector3(0.04, 0.025, 0.04), at + Vector3(0.04, 0.025, 0.04), CORD_TONES)
 
 
 # --- clothes ---------------------------------------------------------------------
@@ -356,13 +378,10 @@ static func _box(parent: Node3D, at: Vector3, sz: Vector3, m: Material, rot := V
 	return mi
 
 
+## A square shaft from a to b, 2r across (arrow and dart shafts in a bundle).
 static func _stick(parent: Node3D, a: Vector3, b: Vector3, r: float, m: Material) -> MeshInstance3D:
-	var cm := CylinderMesh.new()
-	cm.top_radius = r * 0.85
-	cm.bottom_radius = r
-	cm.height = a.distance_to(b)
-	cm.radial_segments = 6
-	cm.rings = 1
+	var cm := BoxMesh.new()
+	cm.size = Vector3(r * 2.0, a.distance_to(b), r * 2.0)
 	var mi := MeshInstance3D.new()
 	mi.mesh = cm
 	mi.material_override = m
@@ -373,10 +392,6 @@ static func _stick(parent: Node3D, a: Vector3, b: Vector3, r: float, m: Material
 	return mi
 
 
-## A few turns of cord where a bar crosses a stake.
-static func _lash(parent: Node3D, at: Vector3, m: Material) -> void:
-	_box(parent, at, Vector3(0.075, 0.05, 0.075), m)
-
 
 # --- the loom ---------------------------------------------------------------------
 
@@ -384,25 +399,11 @@ static func _lash(parent: Node3D, at: Vector3, m: Material) -> void:
 ## {"share", "mat"}, Looms) rolled down from the beam, and a ball of thread on
 ## the foot of each upright for spare thread kept on it.
 static func loom(root: Node3D, web: Dictionary, spare: int) -> void:
-	var wood := PlayerModel.material(POLE)
-	var peeled := PlayerModel.material(HeldModels.PEELED)
-	var cord := PlayerModel.material(HeldModels.CORD)
 	var top_z := -LOOM_LEAN
 	# A point on the warp plane at height y (it leans back with the uprights).
 	var plane := func(y: float) -> float: return lerpf(0.0, top_z, clampf(y / LOOM_BEAM_Y, 0.0, 1.0))
-	for x in [-LOOM_HALF + 0.05, LOOM_HALF - 0.05]:
-		_stick(root, Vector3(x, -0.05, 0.04), Vector3(x, LOOM_BEAM_Y + 0.12, top_z - 0.02), 0.035, wood)
-		_lash(root, Vector3(x, LOOM_BEAM_Y, top_z), cord)
-	_stick(root, Vector3(-LOOM_HALF - 0.04, LOOM_BEAM_Y, top_z), Vector3(LOOM_HALF + 0.04, LOOM_BEAM_Y, top_z), 0.04, wood)   # cloth beam
-	# Squared caps on the post tops and the beam ends (Block's reference sheet, 2026-12-18).
-	for x in [-LOOM_HALF + 0.05, LOOM_HALF - 0.05]:
-		_box(root, Vector3(x, LOOM_BEAM_Y + 0.15, top_z - 0.02), Vector3(0.1, 0.07, 0.1), wood).name = "cap"
-	for x in [-LOOM_HALF - 0.07, LOOM_HALF + 0.07]:
-		_box(root, Vector3(x, LOOM_BEAM_Y, top_z), Vector3(0.07, 0.11, 0.11), wood).name = "beam_end"
 	var hy := 1.05
-	_stick(root, Vector3(-LOOM_HALF + 0.05, hy, plane.call(hy) + 0.07), Vector3(LOOM_HALF - 0.05, hy, plane.call(hy) + 0.07), 0.018, peeled)   # heddle bar
-	var sy := 0.78
-	_stick(root, Vector3(-LOOM_HALF + 0.05, sy, plane.call(sy) - 0.03), Vector3(LOOM_HALF - 0.05, sy, plane.call(sy) - 0.03), 0.022, peeled)   # shed rod
+	root.add_child(VoxelShapes.cached_node("rack.loom", _loom_frame_mesh))
 	var mat := str(web.get("mat", "nettle"))
 	var thread := PlayerModel.material(thread_look(mat))
 	# The warp: threads in groups, one group to each weight.
@@ -446,3 +447,26 @@ static func loom(root: Node3D, web: Dictionary, spare: int) -> void:
 		var ball := _box(root, Vector3(side * (LOOM_HALF - 0.05), 0.04 + 0.08 * float(i / 2), 0.13), Vector3(0.08, 0.08, 0.08), thread)
 		ball.name = "spare_%d" % i
 
+
+## The loom's uprights, beam, heddle bar, shed rod, caps and lashings in
+## voxel cubes (Block, question 961).
+static func _loom_frame_mesh() -> Mesh:
+	var g := VoxelShapes.new(CELL)
+	var top_z := -LOOM_LEAN
+	var plane := func(y: float) -> float: return lerpf(0.0, top_z, clampf(y / LOOM_BEAM_Y, 0.0, 1.0))
+	for x in [-LOOM_HALF + 0.05, LOOM_HALF - 0.05]:
+		g.rod(Vector3(x, -0.05, 0.04), Vector3(x, LOOM_BEAM_Y + 0.12, top_z - 0.02), 0.035, POLE_TONES)
+	g.rod(Vector3(-LOOM_HALF - 0.04, LOOM_BEAM_Y, top_z), Vector3(LOOM_HALF + 0.04, LOOM_BEAM_Y, top_z), 0.04, POLE_TONES)   # cloth beam
+	# Squared caps on the post tops and the beam ends (Block's reference sheet, 2026-12-18).
+	for x in [-LOOM_HALF + 0.05, LOOM_HALF - 0.05]:
+		var c := Vector3(x, LOOM_BEAM_Y + 0.15, top_z - 0.02)
+		g.box(c - Vector3(0.05, 0.035, 0.05), c + Vector3(0.05, 0.035, 0.05), POLE_TONES)
+		_vlash(g, Vector3(x, LOOM_BEAM_Y, top_z))
+	for x in [-LOOM_HALF - 0.07, LOOM_HALF + 0.07]:
+		var c := Vector3(x, LOOM_BEAM_Y, top_z)
+		g.box(c - Vector3(0.035, 0.055, 0.055), c + Vector3(0.035, 0.055, 0.055), POLE_TONES)
+	var hy := 1.05
+	g.rod(Vector3(-LOOM_HALF + 0.05, hy, plane.call(hy) + 0.07), Vector3(LOOM_HALF - 0.05, hy, plane.call(hy) + 0.07), 0.018, PEELED_TONES)   # heddle bar
+	var sy := 0.78
+	g.rod(Vector3(-LOOM_HALF + 0.05, sy, plane.call(sy) - 0.03), Vector3(LOOM_HALF - 0.05, sy, plane.call(sy) - 0.03), 0.022, PEELED_TONES)   # shed rod
+	return g.mesh()

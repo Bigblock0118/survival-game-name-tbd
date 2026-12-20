@@ -87,28 +87,15 @@ func obox(c: Vector3, b: Basis, half_size: Vector3, col: Variant) -> void:
 
 
 ## A rod from a to b of radius r (at least one cell thick and unbroken),
-## tapering to r * tip at b.
+## tapering to r * tip at b. A rod thinner than a cell is a line of cells.
 func rod(a: Vector3, b: Vector3, r: float, col: Variant, tip: float = 1.0) -> void:
-	if r > v * 2.0:
-		tube(a, b, r, r * tip, col)   # thick: fill it as a body, which costs less
-		return
+	if r >= v * 0.75:
+		tube(a, b, r, r * tip, col)
+	# The line of cells along its middle too, so a slanted rod never breaks up.
 	var length := a.distance_to(b)
 	var steps := maxi(1, ceili(length / (v * 0.5)))
 	for s in steps + 1:
-		var t := float(s) / steps
-		var p := a.lerp(b, t)
-		var rr := r * lerpf(1.0, tip, t)
-		put(at(p), col)
-		if rr <= v * 0.5:
-			continue
-		var n := ceili(rr / v)
-		var c0 := at(p)
-		for x in range(-n, n + 1):
-			for y in range(-n, n + 1):
-				for z in range(-n, n + 1):
-					var k := c0 + Vector3i(x, y, z)
-					if centre(k).distance_squared_to(p) <= rr * rr:
-						put(k, col)
+		put(at(a.lerp(b, float(s) / steps)), col)
 
 
 ## A ring round c in the plane across axis, of radius big, as thick as a
