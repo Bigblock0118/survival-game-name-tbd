@@ -244,6 +244,10 @@ static func _spread_from(a: GameAuthority, job: Dictionary, id: int) -> void:
 			if nid >= 0:
 				burning[cand["key"]] = true
 				job["count"] = int(job["count"]) + 1
+	# In a strong wind a big fire throws embers downwind, past its reach (Block, question 1132).
+	if int(job["count"]) < int(job["max"]) and FireEmbers.throw(a, f, job["wdir"], wstr, float(job["dt"]), int(job["minute"]),
+			burning, dry_cache) >= 0:
+		job["count"] = int(job["count"]) + 1
 
 
 ## Everything flammable within `far` metres (across the ground) of pos:

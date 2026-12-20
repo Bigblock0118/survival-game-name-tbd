@@ -17,6 +17,7 @@ static func run(t, site: Vector3i) -> void:
 	_animals(t, a, site)
 	_column_fills(t, w, site)
 	_small(t)
+	_slot_redraws(t)
 
 
 ## A cave spring's search for water, stopped and picked up again, finds the
@@ -253,3 +254,23 @@ static func _small(t) -> void:
 		"snow worked out ahead for the next latitude, a day's hours a frame, matches (%d frames, %s)" % [calls, str(warmed)])
 	Snow.reset()
 	Climate.set_fixed(was_fixed)
+
+
+## A HUD slot shown the same stack again doesn't redraw; a changed count,
+## selection or a stack changed in place does (the trim pass, 2026-12-20).
+static func _slot_redraws(t) -> void:
+	var slot := ItemSlot.new()
+	var st := {"item": "stick", "count": 2}
+	slot.show_stack(st, false)
+	var k0 := slot._drawn_key
+	slot.show_stack(st, false)
+	var same := slot._drawn_key == k0
+	st["count"] = 3   # changed in place, as inventories are
+	slot.show_stack(st, false)
+	var k1 := slot._drawn_key
+	slot.show_stack(st, true)
+	var k2 := slot._drawn_key
+	slot.show_stack(null, true)
+	t.check(same and k1 != k0 and k2 != k1 and slot._drawn_key != k2,
+		"a HUD slot redraws only when its stack, count or selection changes")
+	slot.free()
