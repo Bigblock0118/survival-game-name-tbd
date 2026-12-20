@@ -73,7 +73,7 @@ static func _stone_into_fire(a: GameAuthority, pid: int, id: int, e: Dictionary,
 	a.entities.changed(id)
 	var when := "" if e["stage"] in ["kindling", "fuel", "embers"] else "  It heats once the fire is going."
 	a.feedback.emit(pid, "You lay the %s in the fire to heat (about %d game minutes; %d%% chance it cracks).%s" % [
-		ItemDefs.item_name(stone["item"]).to_lower(), roundi(float(cfg()["stone_heat_minutes"])), roundi(100.0 * crack_chance(stone)), when])
+		ItemDefs.stack_name(stone).to_lower(), roundi(float(cfg()["stone_heat_minutes"])), roundi(100.0 * crack_chance(stone)), when])
 	return {"ok": true, "action": "heat_stone", "id": id, "position": e["pos"]}
 
 

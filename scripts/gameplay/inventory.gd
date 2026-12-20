@@ -532,11 +532,13 @@ static func label(st: Variant) -> String:
 	if st == null:
 		return "-"
 	var d := GameData.item(st["item"])
-	var s: String = Spoilage.display_name(st, d.get("name", st["item"]))
+	var s: String = Spoilage.display_name(st, ItemDefs.stack_name(st))
 	if d.get("stage", "") == "raw":
 		var parts: Array = st.get("state", {}).get("parts", [])
 		if Bundles.mixed(st):
 			s += " (%s, mixed wood)" % Bundles.dryness_of(st)
+		elif not ItemDefs.by_material(st).is_empty():
+			s += " (%s)" % str(parts[0]["condition"]).replace("_", "-")   # the name says the stone already
 		elif not parts.is_empty():
 			var md := GameData.material(parts[0]["material"])
 			s += " (%s %s)" % [parts[0]["condition"], (md.get("name", "") as String).get_slice(" ", 0).to_lower()]

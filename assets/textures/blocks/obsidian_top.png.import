@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://drlsvcvupafbb"
+path="res://.godot/imported/obsidian_top.png-e83ea457d5c6a45173787518d2702a6b.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/obsidian_top.png"
+dest_files=["res://.godot/imported/obsidian_top.png-e83ea457d5c6a45173787518d2702a6b.image"]
+
+[params]
+

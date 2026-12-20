@@ -6,6 +6,11 @@ extends RefCounted
 ## region, with copper ore (malachite-stained rock) in the sandstone and
 ## shale near faults and along the sandstone-shale contact. No erosion: the
 ## ground's shape doesn't follow the rock.
+## Volcanic country (2026-12-20, Block chose knappable stones plus volcanic
+## rock): some regions hold an old volcano, a field of basalt laid over the
+## beds to a depth that grows toward its vent (VENT_*), with obsidian near
+## the ground round the vent. The generator raises a low, broad rise there
+## and leaves its middle bare (WorldGenerator._column_data).
 ##
 ## Static and stateless on purpose: WorldGenerator.fill_column runs on worker
 ## threads (see ChunkMesher's threading rule). Callers make their own noises
@@ -26,6 +31,20 @@ const ORE_FAULT_CHANCE := 0.22   # per block of sandstone or shale on a fault pl
 const ORE_CONTACT_CHANCE := 0.04 # per block at the sandstone-shale contact
 const SALT := 131
 const REGION := 512
+## Volcanic fields: one region in VOLCANO_CHANCE has one; in the first map
+## exactly one of the three regions away from the start does (never the
+## start's own region, so the first days stay as they were).
+const VOLCANO_CHANCE := 0.3
+const VENT_R := [70.0, 120.0]      # field radius, metres
+const VENT_WARP := 0.25            # how far the field's edge wanders, share of its radius
+const BASALT_DEPTH := [2, 12]      # basalt thickness at the field's edge and at its vent, blocks
+const OBSIDIAN_FROM := 0.7         # field strength from which obsidian shows near the ground
+const OBSIDIAN_DEPTH := 3          # within this many blocks of the ground
+const OBSIDIAN_CHANCE := 0.3
+## Field strength above which the ground is bare basalt, and above which its
+## soil is thin (the generator reads these).
+const BARE_FROM := 0.78
+const THIN_FROM := 0.5
 
 
 ## [strata wobble, fold warp] noises for this seed. Make a pair per thread.
@@ -43,9 +62,52 @@ static func noises(world_seed: int) -> Array[FastNoiseLite]:
 	return [strata, fold]
 
 
-## Block states [sandstone, shale, copper_ore] (main thread; pass to workers).
+## Block states [sandstone, shale, copper_ore, basalt, obsidian] (main
+## thread; pass to workers).
 static func ids() -> PackedInt32Array:
-	return PackedInt32Array([BlockRegistry.id("sandstone"), BlockRegistry.id("shale"), BlockRegistry.id("copper_ore")])
+	return PackedInt32Array([BlockRegistry.id("sandstone"), BlockRegistry.id("shale"), BlockRegistry.id("copper_ore"),
+		BlockRegistry.id("basalt"), BlockRegistry.id("obsidian")])
+
+
+## The volcanic field of region (rx, rz): [vent x, vent z, radius], or empty
+## when it has none. Kept inside the region with its wandering edge, so a
+## column needs only its own region's field.
+static func vent_of(rx: int, rz: int, world_seed: int) -> PackedFloat32Array:
+	var has := false
+	if rx >= 0 and rz >= 0 and rx * REGION < Basins.FIRST and rz * REGION < Basins.FIRST:
+		if rx == 0 and rz == 0:
+			return PackedFloat32Array()
+		# The first map: exactly one of the regions away from the start.
+		var best := Vector2i(-1, -1)
+		var best_h := 2.0
+		for c in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+			if c.x * REGION >= Basins.FIRST or c.y * REGION >= Basins.FIRST:
+				continue
+			var hv := WorldGenerator.hash3(c.x, SALT + 20, c.y, world_seed)
+			if hv < best_h:
+				best_h = hv
+				best = c
+		has = best == Vector2i(rx, rz)
+	else:
+		has = WorldGenerator.hash3(rx, SALT + 20, rz, world_seed) < VOLCANO_CHANCE
+	if not has:
+		return PackedFloat32Array()
+	var rad: float = VENT_R[0] + WorldGenerator.hash3(rx, SALT + 21, rz, world_seed) * (VENT_R[1] - VENT_R[0])
+	var margin := rad * (1.0 + VENT_WARP) + 8.0
+	var cx: float = rx * REGION + margin + WorldGenerator.hash3(rx, SALT + 22, rz, world_seed) * (REGION - 2.0 * margin)
+	var cz: float = rz * REGION + margin + WorldGenerator.hash3(rx, SALT + 23, rz, world_seed) * (REGION - 2.0 * margin)
+	return PackedFloat32Array([cx, cz, rad])
+
+
+## How deep into a volcanic field column (x, z) lies: 0 outside, 1 at the
+## vent. Its edge wanders with the strata noise.
+static func volcanic(x: float, z: float, world_seed: int, strata: FastNoiseLite) -> float:
+	var v := vent_of(floori(x / REGION), floori(z / REGION), world_seed)
+	if v.is_empty():
+		return 0.0
+	var d := Vector2(x + 0.5 - v[0], z + 0.5 - v[1]).length()
+	var r := v[2] * (1.0 + strata.get_noise_2d(x * 0.6 + 900.0, z * 0.6) * VENT_WARP)
+	return clampf(1.0 - d / r, 0.0, 1.0)
 
 
 ## Height of the fold at column (x, z), blocks.
@@ -70,8 +132,9 @@ static func fault_of(rx: int, rz: int, world_seed: int) -> PackedFloat32Array:
 
 ## The beds at column (x, z): x = the height of the bottom of the beds
 ## (BASE_Y with wobble, fold and fault), y = how close the column is to a
-## fault plane (1 on it, 0 from FAULT_ZONE away or outside its reach).
-static func column(x: int, z: int, world_seed: int, strata: FastNoiseLite, fold: FastNoiseLite) -> Vector2:
+## fault plane (1 on it, 0 from FAULT_ZONE away or outside its reach), z =
+## how deep into a volcanic field it lies (volcanic()).
+static func column(x: int, z: int, world_seed: int, strata: FastNoiseLite, fold: FastNoiseLite) -> Vector3:
 	var base := BASE_Y + int(strata.get_noise_2d(x, z) * BASE_NOISE) + fold_offset(x, z, fold) + roundi(Basins.tilt_at(x, z, world_seed))
 	var f := fault_of(floori(x / float(REGION)), floori(z / float(REGION)), world_seed)
 	var rx := x + 0.5 - f[0]
@@ -84,12 +147,20 @@ static func column(x: int, z: int, world_seed: int, strata: FastNoiseLite, fold:
 		if across > 0.0:
 			base += f[4] * w
 		close = clampf(1.0 - absf(across) / FAULT_ZONE, 0.0, 1.0) * minf(1.0, w * 4.0)
-	return Vector2(base, close)
+	return Vector3(base, close, volcanic(x, z, world_seed, strata))
 
 
-## The rock at (x, y, z) in a column whose beds are col (from column()).
-## ore_ids: [sandstone, shale, copper_ore] from ids().
-static func rock(x: int, y: int, z: int, world_seed: int, col: Vector2, ore_ids: PackedInt32Array) -> int:
+## The rock at (x, y, z) in a column whose beds are col (from column()) and
+## whose ground is at height h (basalt lies under the ground of a volcanic
+## field, obsidian near it round the vent). ore_ids: from ids().
+static func rock(x: int, y: int, z: int, world_seed: int, col: Vector3, ore_ids: PackedInt32Array, h: int) -> int:
+	if col.z > 0.0:
+		var depth := h - y
+		if depth < roundi(lerpf(float(BASALT_DEPTH[0]), float(BASALT_DEPTH[1]), col.z)):
+			if col.z >= OBSIDIAN_FROM and depth < OBSIDIAN_DEPTH \
+					and WorldGenerator.hash3(x, y, z, world_seed + SALT + 24) < OBSIDIAN_CHANCE * (col.z - OBSIDIAN_FROM) / (1.0 - OBSIDIAN_FROM) * 2.0:
+				return ore_ids[4]
+			return ore_ids[3]
 	var s := y - col.x
 	if s < 0.0:
 		return VoxelDefs.GRANITE

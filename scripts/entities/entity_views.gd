@@ -657,11 +657,12 @@ func _scatter_model_xf(e: Dictionary, pair: Array[String]) -> Transform3D:
 	var at := p
 	if e["type"] == "item":
 		var md := BlockTextures.model("item." + str(e.get("item", "")))
-		var vlie := VoxelItems.lie(str(e.get("item", ""))) if pair[0].begins_with(VoxelItems.PATH) else -1.0
+		var look := ItemDefs.look_id(e)   # a flint nodule, an obsidian hand axe (StoneLooks)
+		var vlie := VoxelItems.lie(look) if pair[0].begins_with(VoxelItems.PATH) else -1.0
 		# Small things are drawn larger on the ground (GroundLook).
 		var gs := _ground_scale(pair[0])
 		b = b.scaled(Vector3(gs, gs, gs))
-		if VoxelItems.has_model(str(e.get("item", ""))) and not VoxelItems.is_voxelized(str(e.get("item", ""))):
+		if VoxelItems.has_model(look) and not VoxelItems.is_voxelized(look):
 			pass   # a voxel box model is built lying down already
 		elif md.has("lie"):   # made standing: laid flat on the ground
 			b = b * Basis(Vector3.RIGHT, PI * 0.5)
@@ -725,7 +726,7 @@ func _model_pair(e: Dictionary) -> Array[String]:
 			return none
 		v = PlantGrowth.variant(e, (m["near"] as Array).size())
 	else:
-		var item := str(e.get("item", ""))
+		var item := ItemDefs.look_id(e)   # its stone's own look (by_material, StoneLooks)
 		if _item_pairs.has(item):
 			return _item_pairs[item]
 		var one := ""
@@ -739,7 +740,7 @@ func _model_pair(e: Dictionary) -> Array[String]:
 		if one != "":
 			found = [one, one]
 		else:
-			m = BlockTextures.model("item." + item)
+			m = BlockTextures.model("item." + StoneLooks.split(item)[0])
 			if not m.is_empty():
 				found = [str((m["near"] as Array)[0]), str((m["far"] as Array)[0])]
 		_item_pairs[item] = found
@@ -1055,7 +1056,7 @@ static func ground_detail(item_id: String) -> String:
 	if String(d.get("category", "")) == "food":
 		return "soft"
 	var mat := String(d.get("material", ""))
-	if mat in ["chert", "granite", "limestone", "stone", "flint"]:
+	if mat in ["chert", "granite", "limestone", "stone", "flint", "quartzite", "quartz", "basalt", "obsidian"]:
 		return "stone"
 	var shape := shape_of(item_id)
 	if shape in ["rock", "flake"]:
@@ -1099,6 +1100,10 @@ func _surf(key: String, flat: Color, tint := Color.WHITE, tiles := 3.0) -> Mater
 ## Colour of a stack on the ground: its look colour, else its material.
 static func item_color(st: Dictionary) -> Color:
 	var d := GameData.item(st.get("item", ""))
+	var bm := ItemDefs.by_material(st)
+	if bm.has("color"):   # a knapping stone of flint, quartz, obsidian...
+		var bc: Array = bm["color"]
+		return Color(float(bc[0]), float(bc[1]), float(bc[2]))
 	if d.has("look") and d["look"].has("color"):
 		var c: Array = d["look"]["color"]
 		var col := Color(float(c[0]), float(c[1]), float(c[2]))

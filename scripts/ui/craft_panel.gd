@@ -191,7 +191,7 @@ func refresh() -> void:
 	var e := workpiece()
 	if e.is_empty():
 		return
-	_title.text = "Workpiece: %s" % ItemDefs.item_name(e["src"]["item"])
+	_title.text = "Workpiece: %s" % ItemDefs.stack_name(e["src"])
 	_fill_list()
 	var started := Crafting.started(e)
 	_take.text = "Abandon it" if started else "Pick it back up"

@@ -1,0 +1,121 @@
+class_name StoneLooks
+extends RefCounted
+## Knapped stone drawn in its own stone (2026-12-20: flint, quartzite, quartz,
+## basalt and obsidian knap as well as chert, asked for by Block). The tool
+## models and icons are drawn in chert; a tool knapped from another stone is
+## drawn from the same model with its chert recoloured to that stone's
+## colour (data/materials.json look.color), keeping each cell's light and
+## shade. Its key is "<item>~<stone>" (VoxelItems.mesh, BlockTextures.icon,
+## HeldModels). The raw stones themselves (the knapping stone and its core)
+## have their own models instead (the item's by_material look).
+## Look only. Main thread.
+
+const SEP := "~"
+## The chert of the tool models: neutral greys, or (since question 962) the
+## same greys times HeldModels.CHERT_RED. A colour is chert when it is one of
+## those within TOLERANCE (0-255) and between LUM_MIN and LUM_MAX.
+const TOLERANCE := 14.0
+const LUM_MIN := 70.0
+const LUM_MAX := 225.0
+## The middle chert grey the stone's look colour stands for.
+const CHERT_MID := Color8(150, 144, 146)
+
+
+## The key item_id is drawn by when knapped from stone: "<item>~<stone>",
+## or item_id itself for chert, a stone without a look colour, or an item
+## whose first part isn't a cutting edge of stone.
+static func key_for(item_id: String, stone: String) -> String:
+	if stone == "" or stone == "chert" or not recolours(item_id, stone):
+		return item_id
+	return item_id + SEP + stone
+
+
+## True when item_id's model is drawn recoloured for stone.
+static func recolours(item_id: String, stone: String) -> bool:
+	var md := GameData.material(stone)
+	if str(md.get("category", "")) != "stone" or not (md.get("look", {}) as Dictionary).has("color"):
+		return false
+	var parts: Array = GameData.item(item_id).get("parts", [])
+	if parts.is_empty():
+		return false
+	return str((parts[0] as Dictionary).get("role", "")) == "cutting_edge"
+
+
+## [item id, stone] of a key ("" stone when it has none).
+static func split(key: String) -> PackedStringArray:
+	var i := key.find(SEP)
+	if i < 0:
+		return PackedStringArray([key, ""])
+	return PackedStringArray([key.substr(0, i), key.substr(i + 1)])
+
+
+## The stone's look colour (its middle tone).
+static func stone_color(stone: String) -> Color:
+	var c: Array = (GameData.material(stone).get("look", {}) as Dictionary).get("color", [150, 144, 146])
+	return Color8(int(c[0]), int(c[1]), int(c[2]))
+
+
+static func _lum(c: Color) -> float:
+	return (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) * 255.0
+
+
+static func _grey(c: Color) -> bool:
+	var hi := maxf(c.r, maxf(c.g, c.b)) * 255.0
+	var lo := minf(c.r, minf(c.g, c.b)) * 255.0
+	return hi - lo <= TOLERANCE
+
+
+## True when colour c (as drawn, 0-1) is the models' chert.
+static func is_chert(c: Color, light := 1.0) -> bool:
+	if light <= 0.0:
+		return false
+	var u := Color(c.r / light, c.g / light, c.b / light)
+	var l := _lum(u)
+	if l < LUM_MIN or l > LUM_MAX:
+		return false
+	var red := HeldModels.CHERT_RED
+	return _grey(u) or _grey(Color(u.r / red.r, u.g / red.g, u.b / red.b))
+
+
+## Chert colour c in stone: the stone's colour, as much lighter or darker
+## as c is than the middle chert. Anything else is kept.
+static func recolour(c: Color, stone: String) -> Color:
+	if stone == "" or stone == "chert" or not is_chert(c):
+		return c
+	var k := _lum(c) / _lum(CHERT_MID)
+	var s := stone_color(stone)
+	return Color(minf(1.0, s.r * k), minf(1.0, s.g * k), minf(1.0, s.b * k), c.a)
+
+
+## Icon `base` with its chert in stone (BlockTextures.icon keeps it). A lit icon pixel
+## is a model colour times its face's light, so a pixel counts as chert
+## when it is grey (or chert red) once its brightness is set aside.
+static func icon(key: String, base: Texture2D) -> Texture2D:
+	if base == null:
+		return null
+	var stone := split(key)[1]
+	var img := base.get_image()
+	if img == null:
+		return base
+	img = img.duplicate()
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	var s := stone_color(stone)
+	var mid := _lum(CHERT_MID)
+	for y in img.get_height():
+		for x in img.get_width():
+			var p := img.get_pixel(x, y)
+			if p.a < 0.05:
+				continue
+			# Faces are lit 0.62-1.0 in the icons: try the pixel as lit by each.
+			var hit := false
+			for light in [1.0, 0.82, 0.62]:
+				if is_chert(p, light):
+					hit = true
+					break
+			if not hit:
+				continue
+			var k := _lum(p) / mid
+			img.set_pixel(x, y, Color(minf(1.0, s.r * k), minf(1.0, s.g * k), minf(1.0, s.b * k), p.a))
+	return ImageTexture.create_from_image(img)

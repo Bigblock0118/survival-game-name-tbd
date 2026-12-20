@@ -18,6 +18,7 @@ extends RefCounted
 const REGION := 512
 const STREAM_HALF_WIDTH := 2.5  # streams; also the bank in water_dist terms
 const VALLEY_HALF_WIDTH := 14.0
+const VOLCANO_RISE := 7.0   # metres a volcanic field's vent stands above the land round it
 const RIVER_HALF_WIDTH := 5.0
 ## Column half marker for a bare rock top that ends halfway up its block: the
 ## rock itself comes from Geology (fill_column, gen_block). 255 is never a state.
@@ -113,7 +114,7 @@ const TREE_CELL := 8.0
 var _tree_grid := {}      # Vector2i cell -> trees in it (see _near_trees)
 var _tree_grid_of = null  # the tree list the grid was built from
 var _geo_main: Array[FastNoiseLite] = []   # gen_block's Geology.noises (main thread only)
-var _geo_ids: PackedInt32Array = Geology.ids()   # [sandstone, shale, copper_ore]
+var _geo_ids: PackedInt32Array = Geology.ids()   # [sandstone, shale, copper_ore, basalt, obsidian]
 ## Each built region's cave passages as laid out (Caves.layout, before the
 ## carving lowered the mouths; Caves.STRIDE floats each), for tools and tests.
 var cave_passages := {}
@@ -1196,6 +1197,12 @@ func _column_data(i: int) -> void:
 				bf_hw.append(float(f["hw"]))
 	var nch := c_seg0.size()
 	c_seg0.append(seg_a.size())
+	# The volcanic field of this column's geology region (a chunk column never
+	# straddles one), with its own strata noise (Geology.volcanic).
+	var vent := Geology.vent_of(floori(cx * 16.0 / Geology.REGION), floori(cz * 16.0 / Geology.REGION), sd)
+	var vstrata: FastNoiseLite = null
+	if not vent.is_empty():
+		vstrata = Geology.noises(sd)[0]
 	for lz in 16:
 		var z := cz * 16 + lz
 		var rc := river_center(z, sd, rivern, rx)
@@ -1226,6 +1233,16 @@ func _column_data(i: int) -> void:
 					soil = 0
 				else:
 					soil = 1
+			# Volcanic fields (Block, 2026-12-20): a low broad rise round the
+			# vent, thin soil over the basalt, bare rock near the vent.
+			if not vent.is_empty():
+				var vt := Geology.volcanic(x, z, sd, vstrata)
+				if vt > 0.0:
+					fh += vt * vt * VOLCANO_RISE
+					if vt > Geology.BARE_FROM:
+						soil = 0
+					elif vt > Geology.THIN_FROM:
+						soil = mini(soil, 1)
 			# Valleys: each river reach, stream and pond pulls the ground down
 			# to just above its own water level and keeps it from dipping below.
 			var wd := 1e9
@@ -1477,7 +1494,7 @@ func fill_column(cc: Vector2i) -> void:
 				elif y > h - soil:
 					m = (half if half != 0 else surface) if y == h else sub
 				else:
-					m = Geology.rock(x, y, z, sd, beds, geo_ids)
+					m = Geology.rock(x, y, z, sd, beds, geo_ids, h)
 					if y == h and half == ROCK_HALF and half_of[m] != 0:
 						m = half_of[m]
 				if not cave.is_empty() and y <= h:
@@ -1569,7 +1586,7 @@ func gen_block(x: int, y: int, z: int) -> int:
 		return VoxelDefs.DIRT if surface == VoxelDefs.GRASS else surface
 	if _geo_main.is_empty():
 		_geo_main = Geology.noises(seed)
-	var r := Geology.rock(x, y, z, seed, Geology.column(x, z, seed, _geo_main[0], _geo_main[1]), _geo_ids)
+	var r := Geology.rock(x, y, z, seed, Geology.column(x, z, seed, _geo_main[0], _geo_main[1]), _geo_ids, h)
 	if y == h and int((col[5] as PackedByteArray)[ci]) == ROCK_HALF and _half_variant[r] != 0:
 		return _half_variant[r]
 	return r

@@ -171,7 +171,7 @@ func set_tool(tool_id: String, hands_look: Array = PlayerModel.SKIN) -> void:
 		c.queue_free()
 	_build_tool(tool_id)
 	if show_hands:
-		FpHands.build(_tool_pivot, tool_id, hands_look, _material)
+		FpHands.build(_tool_pivot, StoneLooks.split(tool_id)[0], hands_look, _material)
 	LightViews.mark_holder(_tool_pivot, LightViews.HOLDER_LAYERS[0])
 	_tool_pivot.remove_meta(WetLook.META)   # new meshes: WetLook puts its film back on
 
@@ -197,7 +197,7 @@ func _build_tool(tool_id: String) -> void:
 	if model != null:
 		_tool_pivot.add_child(model)
 		return
-	match tool_id:
+	match StoneLooks.split(tool_id)[0]:
 		"hands":
 			if not show_hands:   # FpHands draws the bare hand
 				_part(BoxMesh.new(), Vector3(0.09, 0.09, 0.16), Vector3(0, 0, 0), Vector3.ZERO, skin)

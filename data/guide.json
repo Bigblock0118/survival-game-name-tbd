@@ -190,6 +190,21 @@
 					]
 				},
 				{
+					"id": "knapping_stones",
+					"title": "Knapping stones",
+					"text": [
+						"Chert is not the only stone that knaps. Any stone that breaks with a clean, shell-shaped fracture can be laid on a rock and struck into {recipe:sharp_flakes|flakes}, a {recipe:hand_axe|hand axe} or an {recipe:axe_head|axe head}, and the tool takes after its stone: its quality, how often it fractures while you work it, and how long its edge lasts. A good knapping stone is a cobble about {cm:20} long, heavy in the hand.",
+						"{img:knapping_stones}",
+						"[b]Flint[/b] is chert's finer twin: dark grey glass inside a white chalky rind. It grows as nodules in the limestone, so it lies on the limestone hills and among the stream cobbles, and breaking limestone frees one now and then. It knaps the most cleanly of the common stones and gives the best edge.",
+						"[b]Chert[/b] lies in beds and knobs in the limestone hills, and washes down into the streams.",
+						"[b]Quartzite[/b] cobbles are pale, rounded and tough. They wash down onto the banks and bars, and come out of hard bands in sandstone. They knap less predictably and their edge is duller, but it lasts and the tool rarely breaks: good choppers and axes.",
+						"[b]Quartz[/b] lumps are milky white, broken out of the veins that run through granite, and lie among the cobbles. Very hard, but they shatter unpredictably: expect fractures. Useful where nothing better is near.",
+						"[b]Basalt[/b] is the dark rock of old lava flows in the volcanic country (see {entry:wider_land|the wider land}). Tough and dull, it makes poor blades but sturdy axe and adze heads.",
+						"[b]Obsidian[/b] is black volcanic glass, found near the old vents of the volcanic country. It breaks more predictably than any other stone and takes the keenest edge of all, but it is soft and brittle: the edge chips away quickly and its tools wear out sooner.",
+						"Heat-treating under a fire pit improves chert, flint and quartzite (see {entry:fire|fire}). Tools knapped from each stone are drawn in its colour."
+					]
+				},
+				{
 					"id": "flaws",
 					"title": "Flaws in the stock",
 					"text": [
@@ -392,7 +407,8 @@
 						"The land has no edge you will reach on foot: it runs on for about {m:8000} in every direction from where you start, and new country is made as you travel toward it.",
 						"Each stretch of country has its own river running south, its own streams from springs in the hills, limestone outcrops with chert, and fords with gravel bars.",
 						"[b]North is colder, south is warmer.[/b] The further north you go, the colder the air and the shorter the winter days; the south is milder. Tab's Surroundings names the region you are in by how far north or south it lies. See {entry:climate|seasons and weather}.",
-						"[b]Rock.[/b] Under the soil lie beds of sandstone, shale and limestone over granite, folded and in places broken along a fault. Green-stained {item:copper_ore|copper ore} shows near faults and where sandstone meets shale. Sandstone slabs on the fords grind stone {entry:tool_forms|axe and adze heads}."
+						"[b]Rock.[/b] Under the soil lie beds of sandstone, shale and limestone over granite, folded and in places broken along a fault. Green-stained {item:copper_ore|copper ore} shows near faults and where sandstone meets shale. Sandstone slabs on the fords grind stone {entry:tool_forms|axe and adze heads}.",
+						"[b]Volcanic country.[/b] Here and there an old volcano has left a low, broad rise of dark basalt over the beds, bare rock at its middle, with black obsidian round its old vent. Basalt cobbles and obsidian lumps lie on it for the taking (see {entry:knapping_stones|knapping stones})."
 					]
 				},
 				{
@@ -572,7 +588,7 @@
 						"[b]Dry wood:[/b] a fire drill must be made from dry wood (seasoned or deadwood). Fresh-felled trees are green and only season stacked in a {entry:woodpile|woodpile}, so look for dead fallen logs in the woods: {item:billet|raw timber} cut from them is dry straight away. Fallen sticks under trees are dry too.",
 						"[b]1. Lay it.[/b] Right-click a tinder bundle (or dry {item:wood_scraps}) onto the ground or a rock. Right-click {item:kindling} or sticks onto it as kindling, and {item:firewood} or {item:billet|raw timber} as fuel.",
 						"[b]2. Light it.[/b] Hold the left mouse button on it with a drill selected. Lighting never fails, but damp tinder takes more strokes: {auto:tinder}",
-						"[b]Heat-treating chert:[/b] right-click a {item:chert_nodule} or {item:chert_core} onto a bare, cold fire pit (nothing laid on it) to bury it, up to 4. Lay and light a fire over it and keep it burning about 3 game hours, then let the pit go cold for about 8 hours (the next day) and press E on the bare pit to dig the stones out. Treated chert comes out glossy and red: it fractures more cleanly when knapped and gives a better edge. Now and then one crazes in the heat and comes out flawed. A chert stone put on a fire that is laid or burning heats as a hot stone instead.",
+						"[b]Heat-treating chert:[/b] right-click a {item:chert_nodule|chert, flint or quartzite stone} or {item:chert_core|core} onto a bare, cold fire pit (nothing laid on it) to bury it, up to 4. Lay and light a fire over it and keep it burning about 3 game hours, then let the pit go cold for about 8 hours (the next day) and press E on the bare pit to dig the stones out. Treated chert comes out glossy and red: it fractures more cleanly when knapped and gives a better edge. Now and then one crazes in the heat and comes out flawed. Quartz, basalt and obsidian gain nothing from it. A knapping stone put on a fire that is laid or burning heats as a hot stone instead.",
 						"[b]Sparks:[/b] a {item:pyrite} held on the hotbar lights laid tinder faster than any drill. Carry a striker of flint or chert (a {item:chert_flake}, a {item:chert_nodule}, a {item:chert_core} or a {item:stone_hand_axe}) and hold the left mouse button on the tinder. Pyrite sparks are weak: on their own they only catch in very dry tinder, such as dried birch bark. Carry {item:amadou} and the sparks are caught on it first, so any tinder will do, it takes half the strikes, and one piece is used up.",
 						"[b]3. Build it up.[/b] Tinder burns only a few minutes: dry kindling on it catches at once. Once the kindling has burned a few minutes, the fuel catches and the fire burns well: {auto:kindling} Raw timber put straight on burning tinder would smother it. Green or punky wood laid on burning kindling hisses and smokes, then catches after about twice as long as dry wood; once a fire burns well, even green wood catches at once. Either way it burns cool. Keep three or four dry sticks going so the kindling lasts until the fuel catches. Dry sticks put on once the kindling has burned a few minutes count as fuel: they bring the fire to full heat but each lasts only minutes, so keep feeding them or add raw timber.",
 						"[b]Fuel:[/b] how long each piece burns, by wood (seasoned): {auto:fuel}",
@@ -1070,7 +1086,7 @@
 		"willow_bark": "Comes with the poles and withies when you cut a willow at the water's edge.",
 		"mullein_leaves": "Picked with E from great mullein, the woolly grey-green rosettes on open meadow. Rubbed into a nest, they make tinder.",
 		"mullein_stalk": "The dried brown flower spike of great mullein, taken with E once the plant has gone to seed. Dipped in fat or pitch, it makes a torch.",
-		"chert_nodule": "Chert stones lying on limestone hills, or freed now and then by breaking chert rock with a hammerstone. Sound ones knap best; flawed ones fracture more often.",
+		"chert_nodule": "Any stone that breaks cleanly enough to knap (see {entry:knapping_stones|knapping stones}). Chert and flint lie on limestone hills and among stream cobbles, quartzite and quartz on the banks, basalt and obsidian in the volcanic country; breaking their rock with a hammerstone frees one now and then. Sound ones knap best; flawed ones fracture more often.",
 		"nettle_stalks": "Nettle patches grow on grass about {m:5} to {m:14} from the stream. Press E on a patch to gather 4 fresh stalks (and 2 {item:nettle_tops}). A picked patch grows back in about four game days.",
 		"nettle_tops": "Gathered with the stalks from a nettle patch (E). A young patch gives just a top, the most tender eating, but no stalks. Raw tops sting: boil them in a bark pot or tub first.",
 		"nettle_tops_boiled": "Boil {item:nettle_tops} in a bark pot or tub (see {entry:boiling|boiling}).",
@@ -1104,6 +1120,8 @@
 		"shale_rubble": "Break shale with a hammerstone, then scoop up the rubble. Shale is soft, dark and splits along its thin layers; it lies between the sandstone and the limestone.",
 		"copper_ore": "Break green-stained rock with a hammerstone, then scoop up the ore. The green is malachite, a copper ore found in sandstone and shale near faults, where the layers are broken and offset.",
 		"chert": "Break chert rock with a hammerstone, then scoop up the fragments. About one cell in five also frees a sound chert stone worth knapping.",
+		"basalt_rubble": "Break basalt with a hammerstone, then scoop up the rubble. Basalt is the dark, tough rock of old lava flows in the volcanic country; now and then a block comes away as a cobble worth knapping.",
+		"obsidian_rubble": "Break obsidian with a hammerstone, then scoop up the glassy fragments. Obsidian is black volcanic glass, found near the old vents of the volcanic country; it often breaks out as lumps worth knapping.",
 		"sod_block": "Cut out an intact grass block with a wooden spade.",
 		"dirt_block": "Cut out an intact dirt block with a wooden spade.",
 		"fish_smoked": "Hang {item:fish_raw} on a {item:drying_rack} set up beside a burning or glowing fire (right next to it): it smokes instead of drying, in about 16 game hours of smoke, and then keeps about two months. Hardwood smoke (birch, oak) gives the best fish; resinous spruce or pine leaves it bitter, with less food value.",
@@ -1206,6 +1224,6 @@
 		"fish_boiled": "Boil {item:fish_raw} in a bark pot (see {entry:boiling|boiling}).",
 		"meat_boiled": "Boil {item:meat_raw} in a bark pot (see {entry:boiling|boiling}).",
 		"meat_cooked": "Cook {item:meat_raw} on a {entry:fire|fire}.",
-		"chert_core": "Left over when a knap of a chert stone is ruined with enough stone still on it (see {entry:salvage|salvage}). Strike the last flakes off it."
+		"chert_core": "Left over when a knap of a knapping stone is ruined with enough stone still on it (see {entry:salvage|salvage}). Strike the last flakes off it."
 	}
 }

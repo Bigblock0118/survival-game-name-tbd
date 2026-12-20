@@ -243,7 +243,7 @@ static func weave(a: GameAuthority, pid: int, id: int, cell: int, over: bool) ->
 		a.feedback.emit(pid, "That crossing should go %s (mistakes %d of %d allowed)." % [
 			"over" if not over else "under", int(e["mistakes"]), int(r.get("max_mistakes", 3))])
 	if res["ruined"]:
-		var nm := ItemDefs.item_name(e["src"]["item"]).to_lower()
+		var nm := ItemDefs.stack_name(e["src"]).to_lower()
 		a.entities.remove(id)
 		Looms.on_removed(a, e)
 		_give_or_drop(a, pid, (e["src"] as Dictionary).duplicate(true), e["pos"])
@@ -285,7 +285,7 @@ static func coil(a: GameAuthority, pid: int, id: int, e: Dictionary, cell: int, 
 			"The wall sags out over the coil below" if bool(res["sag"]) else "That coil makes the wall uneven",
 			int(e["mistakes"]), int(r.get("max_mistakes", 3))])
 	if res["ruined"]:
-		var nm := ItemDefs.item_name(e["src"]["item"]).to_lower()
+		var nm := ItemDefs.stack_name(e["src"]).to_lower()
 		a.entities.remove(id)
 		_give_or_drop(a, pid, (e["src"] as Dictionary).duplicate(true), e["pos"])
 		a.inventory_changed.emit(pid)
@@ -330,7 +330,7 @@ static func _ruin(a: GameAuthority, pid: int, id: int, e: Dictionary, kind: Stri
 	_practice(a, pid, kind, float(Skills.cfg()["xp_per_finish"]) * 0.5)
 	out["ruined"] = true
 	out["salvage"] = salvage
-	var nm := ItemDefs.item_name(e["src"]["item"]).to_lower()
+	var nm := ItemDefs.stack_name(e["src"]).to_lower()
 	Ownership.tell_owner(a, e, pid, "ruined your half-worked %s." % nm)
 	if salvage.is_empty():
 		a.feedback.emit(pid, "Too many mistakes: the %s is ruined." % nm)
@@ -486,7 +486,7 @@ static func take_back(a: GameAuthority, pid: int, id: int) -> Dictionary:
 		return a._fail(pid, a._room_for(pid, e["src"]["item"]))
 	a.entities.remove(id)
 	Looms.on_removed(a, e)
-	Ownership.tell_owner(a, e, pid, "picked up the %s you laid out to work." % ItemDefs.item_name(e["src"]["item"]).to_lower())
+	Ownership.tell_owner(a, e, pid, "picked up the %s you laid out to work." % ItemDefs.stack_name(e["src"]).to_lower())
 	return {"ok": true, "action": "take"}
 
 
@@ -498,7 +498,7 @@ static func take_back(a: GameAuthority, pid: int, id: int) -> Dictionary:
 ## answered by Block 2026-12-18).
 static func _abandon(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
 	var r := Crafting.recipe_of(e)
-	var nm := ItemDefs.item_name(e["src"]["item"]).to_lower()
+	var nm := ItemDefs.stack_name(e["src"]).to_lower()
 	a.entities.remove(id)
 	Looms.on_removed(a, e)
 	if r.is_empty() or r["kind"] == "pattern":
