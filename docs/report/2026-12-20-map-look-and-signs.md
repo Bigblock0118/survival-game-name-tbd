@@ -7,7 +7,7 @@ Branch `claude/project-thread-vmqmav`.
 
 - The map screen (M) and the minimap draw the page on its material: pecked stone, a birch bark sheet, a carved board with a cord, bound boards on a pole spine.
 - Shorelines are traced round water with ripples inside, hills are ranges of peaks (ochre on their shaded side on maps with ochre), forest is little pictograph trees, bare rock pebbles, trails dashed; each player's arrow is a flint point in their colour.
-- Two looks are built: carved lines (the default for now) and chunky pixel; Block picks (question 1240).
+- Two looks were built: carved lines and chunky pixel; Block picked carved lines (question 1240), and the pixel look stays behind `settings.look`.
   Previews: `/mnt/project-files/previews/maps/v2/maps_looks_and_signs_v2.png` (all four maps in both looks and the 13 signs) and `maps_closeup_v2.png` (the bark map at map-screen size, and the slab minimap).
 - The birch bark map goes in the off hand (F) and works as a live minimap; it still fades and cracks.
 - Click a spot on the map screen, pick a sign (camp, fire, water, fishing, game, food, wood, stone, cave, danger, cache, trap, meeting place), name it and mark it; click a sign to change it, right-click to scrape it off.
@@ -28,5 +28,4 @@ Branch `claude/project-thread-vmqmav`.
 
 ## Left
 
-- Block's pick of look (question 1240), then set `settings.look` in `data/maps.json`.
 - Questions 1241 to 1244.

@@ -4,9 +4,9 @@ Raised by Block's 2026-12-20 ask: "Early game maps need to be better visual qual
 Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.
 
-1240. **Which look should the maps use on the map screen and the minimap?** Both are built (`MapCanvas.pixel`); asked on a card with previews (`docs/report/2026-12-20-map-look-and-signs.md`).
-     Until Block picks, the game uses (a).
-     Options: (a) carved lines: smooth cut-in shorelines, peaks and trees, like the concept art; (b) **chunky pixel** (recommended: fits the rule that all art is blocky voxel, and the signs are pixel pictures): the surface and lines drawn at low resolution and scaled up crisp, peaks, trees and ripples as pixel signs; (c) something else.
+1240. **Which look should the maps use on the map screen and the minimap?** **Answered by Block, 2026-12-20: (a) carved lines** (`settings.look` "carved" in `data/maps.json`).
+     The chunky pixel look stays in the code behind that setting (`look` "pixel"), unused.
+     Options were: (a) carved lines: smooth cut-in shorelines, peaks and trees, like the concept art; (b) chunky pixel: the surface and lines drawn at low resolution and scaled up crisp, peaks, trees and ripples as pixel signs; (c) something else.
 1241. **The bark map in the off hand:** built as a live minimap like the slab (marks itself as you walk, sight 32 m), while it still fades and cracks; this changes Block's own answer to question 74 (bark too brittle for the off hand).
      Options: (a) **a live minimap** (recommended: what "usable in the off hand" most likely means); (b) held there only to read (M), marked by hand.
 1242. **How many signs a page holds:** built as stone 4, bark 8, slab 16, bound 24 (`signs` per tier in `data/maps.json`).
