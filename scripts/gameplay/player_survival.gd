@@ -216,7 +216,7 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	p["active_until"] = -1.0
 	p["deaths"] = int(p.get("deaths", 0)) + 1
 	var why: String = {"hypothermia": "the cold (hypothermia)", "thirst": "thirst", "starvation": "starvation",
-		"illness": "illness", "drowning": "drowning"}.get(cause, cause)
+		"illness": "illness", "drowning": "drowning", "burns": "burns (you stood in a fire)"}.get(cause, cause)
 	a.feedback.emit(pid, "You died of %s. Your clothes stay on you; everything you carried lies where you fell (%d, %d)." % [why, roundi(at.x), roundi(at.z)])
 	a.inventory_changed.emit(pid)
 	a.player_died.emit(pid, cause, at)
