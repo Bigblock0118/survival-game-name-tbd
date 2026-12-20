@@ -898,6 +898,8 @@ static func build(snap: Dictionary) -> Dictionary:
 					elif op[nmat] == 0:
 						_quad(ov, on, oc, ou, oi, corners, normals, bpos, 1.0, d, _col(colors, side_as, shade, tex, m, d, btint),
 							_layer(tex, m, d, bh))
+	# A fall over a slanting lip: one smooth sheet (Block, question 921).
+	FallSheet.apply(wv, wn, snap.get("fall_sheet", {}), wx0, wz0)
 	# Daylight underground (caves, question 661): in the colour's alpha.
 	var sky_tops := PackedInt32Array()
 	if snap.has("sky"):

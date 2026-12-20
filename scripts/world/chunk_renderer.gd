@@ -202,7 +202,7 @@ func _flow_column(ox: int, oz: int, i: int, j: int) -> void:
 			_fj_bytes[bi] = clampi(int(round((0.5 + f.x / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
 			_fj_bytes[bi + 1] = clampi(int(round((0.5 + f.y / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
 			_fj_bytes[bi + 2] = 0
-			if ts[ci] > hs[ci]:
+			if ts[ci] > hs[ci] or (ts[ci] == hs[ci] and world.wet_over(col, ci, ts[ci])):
 				_fj_tops[k] = ts[ci]
 				_fj_wet.append(k)
 

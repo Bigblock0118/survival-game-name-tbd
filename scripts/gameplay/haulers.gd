@@ -224,7 +224,8 @@ static func ground_at(a: GameAuthority, p: Vector3) -> String:
 		var h := a.clock.hours
 		if Snow.lying_cm(a.world, p, h) >= float(Snow.cfg()["show_cm"]):
 			return "snow"
-		if a.world.get_block(b.x, b.y, b.z) == VoxelDefs.WATER and Ice.frozen_at(a.world, b.x, b.z, h):
+		if a.world.get_micro(floori(p.x * 2.0), floori((p.y - 0.05) * 2.0), floori(p.z * 2.0)) == VoxelDefs.WATER \
+				and Ice.frozen_at(a.world, b.x, b.z, h):
 			return "ice"
 		if Ice.ground_frozen(a.world, p, h):
 			return "frozen"

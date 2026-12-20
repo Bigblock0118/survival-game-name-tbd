@@ -22,12 +22,17 @@ Branch `claude/project-thread-wxlxwa`.
   Mist rises off the pool and white spray is thrown up where the sheet lands (`FallMist`, at the three nearest falls within 140 m, dimmed at night).
   Generated river beds change at falls, so save version 39.
   Not yet: the mist doesn't drift with the wind or wet the player, and nothing freezes in winter.
-- Tests in `tests/smoke_water_edges.gd` (banks, the mesher's faces, flow into cells) and `tests/smoke_basins.gd` (the banks beside a fall's sheet).
-- Before and after previews in `previews/water-edges/` (project files).
+- **A shallow ring at the water's edge (decided by Block, 2026-12-20, question 920; first draft, branch `claude/project-thread-1630hu`).**
+  The outermost ring of every river, stream, pond and lake (columns whose centre is within 1 m of the edge, fords too) is 0.5 m deep: a half block on the bed with water over it, so the bank tapers under the water as well as above it.
+  Everything that reads the water by its column or its cells counts the ring as water (the water surface, the flow map, wading, drinking, filling, panning, maps, snow, sledges on ice, plant spread), and marsh plants are placed in it as well as in water a block deep (question 1020).
+  Generated terrain at the water's edge changes, so save version 40.
+- **A fall over a slanting lip is one smooth slanted sheet (decided by Block, 2026-12-20, question 921: his exception to the all-blocky look; first draft, same branch).**
+  Where a river crosses a fall's lip at a slant to the grid, the water standing to the fall's top past the lip is drawn with its stepped faces moved onto one straight line across the river, so the sheet is one flat slanted face with a straight top edge (`FallSheet`).
+  Only the drawing changes: the blocks, saves and every rule for water stay as they were.
+  Generated falls only: water a player's dam spills over a slanting edge still steps (question 1021).
+- Tests in `tests/smoke_water_edges.gd` (banks, the mesher's faces, flow into cells), `tests/smoke_basins.gd` (the banks beside a fall's sheet) and `tests/smoke_shallow_edges.gd` (the shallow ring, what reads it, the slanted sheet).
+- Before and after previews in `previews/water-edges/` and `previews/spring-water/` (project files).
 
 ## Not yet
 
-- The water's edge is still at least 1 m deep: a shallow 0.5 m shelf under the water at the bank would taper it under the water too (question 920).
-  **Decided (Block, 2026-12-20, Q920):** the outermost ring of every river, stream, pond and lake becomes 0.5 m deep (a half block on the bed with water over it); not built yet (it needs the systems that read water depth at the edge checked).
-- A fall over a slanting lip still steps a block at a time, like the rest of the blocky world (question 921).
-  **Decided (Block, 2026-12-20, Q921):** where a river crosses a fall's lip at a slant, the falling sheet is drawn as one smooth slanted face, not stepped a block at a time (Block's exception to the all-blocky look for this case); not built yet.
+- Open questions 1020 and 1021 (`docs/questions/q1020-shallow-edges.md`).
