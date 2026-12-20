@@ -103,6 +103,9 @@ func _run() -> void:
 	_setup_authority()
 	main_site = _find_flat_site()
 	check(main_site != Vector3i(-1, -1, -1), "found a flat grass test site")
+	# Most checks set things up on grass sites; placing on tall grass being
+	# refused (Kyle, 2026-12-20) is checked on its own in smoke_plant_room.
+	TallGrass.cfg()["clear_to_place"] = false
 	print("  [setup: %.1f s]" % ((Time.get_ticks_msec() - setup_t0) / 1000.0))
 	_check_script_errors("setup")
 	var steps := _steps()
@@ -367,6 +370,7 @@ func _steps() -> Array:
 		["smoke_copper_path", func() -> void: load("res://tests/smoke_copper_path.gd").run(self, _find_flat_site(360, 200))],
 		["smoke_copper_polish", func() -> void: load("res://tests/smoke_copper_polish.gd").run(self)],
 		["smoke_ground_items", func() -> void: load("res://tests/smoke_ground_items.gd").run(self)],
+		["smoke_plant_room", func() -> void: load("res://tests/smoke_plant_room.gd").run(self)],
 		["smoke_ground_spots", func() -> void: load("res://tests/smoke_ground_spots.gd").run(self, _find_flat_site(410, 120))],
 		["smoke_fire_spread", func() -> void: load("res://tests/smoke_fire_spread.gd").run(self, _find_flat_site(360, 160))],
 		["smoke_fire_burns", func() -> void: load("res://tests/smoke_fire_burns.gd").run(self, _find_flat_site(370, 150))],
@@ -5509,6 +5513,7 @@ func _test_review_fixes() -> void:
 	check(gd_methods.has("reload_data") and not gd_methods.has("reload"),
 		"GameData loads its files with reload_data(), not reload() (a built-in Script method)")
 	check(GameData.reload_data() and GameData.errors().is_empty(), "reload_data() reads the data files again without errors")
+	TallGrass.cfg()["clear_to_place"] = false   # as the setup left it (the reload read it back in)
 
 	check(float(GameData.fire_cfg()["radius_m"]) <= EntityManager.BUCKET, "the fire's heat radius fits the nearby-entity lookup")
 	var db: Dictionary = GameData._db().duplicate(true)

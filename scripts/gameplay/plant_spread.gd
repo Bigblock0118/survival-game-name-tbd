@@ -133,10 +133,26 @@ static func _site_near(a: GameAuthority, e: Dictionary, r: float) -> Vector3:
 			if absf(wd - pd) > 2.0:
 				continue
 		var at := Vector3(x + 0.5, int(top["y"]) + (0.5 if w.is_half_block(x, int(top["y"]), z) else 1.0), z + 0.5)
-		if not a.entities.near(at, 0.75, "plant").is_empty():
+		if not a.entities.near(at, 0.75, "plant").is_empty() or not _clear_of_wood(a, at):
 			continue
 		return at
 	return Vector3.INF
+
+
+## Whether a new stand at `at` would be clear of trees, stumps and logs
+## lying on the ground (asked for by Kyle, 2026-12-20: plants came up inside
+## each other): not on a trunk's or stump's block, not under a log.
+static func _clear_of_wood(a: GameAuthority, at: Vector3) -> bool:
+	var b := Vector2i(floori(at.x), floori(at.z))
+	var logs: Array = []
+	# A felled log runs up to about 12 m from its start (pos), so look that far.
+	for e in a.entities.within_xz(at, 13.0, ["tree", "stump", "log"]):
+		var p: Vector3 = e["pos"]
+		if e["type"] == "log":
+			logs.append(e)
+		elif Vector2(p.x - at.x, p.z - at.z).length() < float(e.get("radius", 0.3)) + 0.3 or Vector2i(floori(p.x), floori(p.z)) == b:
+			return false
+	return not GenPlacement.log_over(logs, at)
 
 
 ## The ground a plant would root in at column (x, z): its top solid block,
