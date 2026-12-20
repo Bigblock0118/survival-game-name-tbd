@@ -668,9 +668,15 @@ func _scatter_model_xf(e: Dictionary, pair: Array[String]) -> Transform3D:
 	if e.has("yaw"):   # set down on its spots: its long side the way it was set (GroundSpots)
 		yaw = float(e["yaw"]) + (PI * 0.5 if _long_on_x(str(e.get("item", "")), pair) else 0.0)
 	var ms := 1.0
+	var hs := 1.0
 	if e["type"] == "plant":
 		ms = 0.92 + 0.16 * PlantGrowth.stand_hash(e, 9)
-	var b := Basis(Vector3.UP, yaw).scaled(Vector3(ms, ms, ms))
+		# A species with one look at every stage (sphagnum's moss cushion) is
+		# drawn at its height now, low while picked, like its sprite.
+		if not GameData.plant(str(e.get("species", ""))).has("stages"):
+			var hours := clock.hours if clock != null else GameClock.START_HOUR
+			hs = clampf(PlantGrowth.height(e, hours) / maxf(PlantGrowth.full_height(e), 0.01), 0.3, 1.0)
+	var b := Basis(Vector3.UP, yaw).scaled(Vector3(ms, ms * hs, ms))
 	var at := p
 	if e["type"] == "item":
 		var md := BlockTextures.model("item." + str(e.get("item", "")))

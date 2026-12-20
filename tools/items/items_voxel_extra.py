@@ -1,5 +1,7 @@
 """Voxel cell models for the held models that were still smooth (Kyle,
-2026-12-19: every item in the blocky voxel style of Block's sheet 12 models).
+2026-12-19: every item in the blocky voxel style of Block's sheet 12 models),
+and for plants whose crossed sprite read wrong (Kyle, 2026-12-20: sphagnum
+moss looked like long grass; it is now a low, lumpy moss cushion).
 
 Writes assets/models/voxel_items_extra.json in the voxelized.json format
 (id -> {"v": cell size m, "o": origin m, "c": [[x, y, z, r, g, b], ...]}), which
@@ -12,7 +14,9 @@ head up +Y, like the pack tools in voxelized.json).
 Run from the repository root: python3 tools/items/items_voxel_extra.py
 """
 import json
+import math
 import os
+import random
 
 OUT = "assets/models/voxel_items_extra.json"
 
@@ -147,12 +151,85 @@ def is_stone(r, g, b):
     return abs(r - g) < 18 and abs(g - b) < 18 and r < 200 or (g > r and g > b)
 
 
+# --- plant models --------------------------------------------------------------
+
+# Sphagnum grows as a dense cushion of upright stems packed side by side, each
+# topped by a small starry head (capitulum) 1-2 cm across: from above a bog
+# hummock is a lumpy carpet of tiny heads in yellow-green, green and, in many
+# species (S. capillifolium, S. rubellum, S. magellanicum), wine red to rose,
+# with ochre-brown dead stems below and peat at the foot.
+SPHAGNUM_HEADS = [
+    # 1: a green hummock (S. palustre, S. papillosum)
+    [(128, 150, 62), (108, 136, 54), (146, 160, 84), (96, 122, 48), (156, 160, 90)],
+    # 2: a red-and-green hummock (S. capillifolium among green moss)
+    [(118, 52, 50), (140, 72, 64), (128, 150, 62), (108, 136, 54), (146, 116, 62), (100, 46, 46)],
+]
+SPHAGNUM_GAP = (74, 96, 42)       # shade between the heads
+SPHAGNUM_STEMS = [(104, 118, 56), (118, 108, 60), (104, 86, 50)]   # top to bottom
+SPHAGNUM_PEAT = (72, 54, 36)
+
+
+def sphagnum_hummock(variant):
+    """A moss cushion about 0.5 m across and up to 0.15 m high (the plant's
+    height_m), set on the block top, centred: a few overlapping low domes with
+    a ragged edge, its top in heads and its sides in stems."""
+    v = 0.02
+    rnd = random.Random(911 + variant * 37)
+    heads = SPHAGNUM_HEADS[variant - 1]
+    domes = [(0.0, 0.0, 0.2, 0.13 + 0.02 * variant)]
+    for _ in range(3):
+        a = rnd.uniform(0, 2 * math.pi)
+        r = rnd.uniform(0.05, 0.1)
+        domes.append((math.cos(a) * r, math.sin(a) * r, rnd.uniform(0.1, 0.15), rnd.uniform(0.06, 0.12)))
+    g = Grid(v)
+    top = {}
+    n = 14
+    for x in range(-n, n):
+        for z in range(-n, n):
+            cx, cz = (x + 0.5) * v, (z + 0.5) * v
+            h = 0.0
+            for dx, dz, r, dh in domes:
+                d = math.hypot(cx - dx, cz - dz) / r
+                if d < 1.0:
+                    h = max(h, dh * (1.0 - d * d) ** 0.6)
+            cells = int(round(h / v + rnd.uniform(-0.5, 0.5)))
+            if cells < 1:
+                continue
+            top[(x, z)] = cells
+    # no loose specks round the edge: a column needs two neighbours
+    for _ in range(2):
+        top = {k: hc for k, hc in top.items()
+               if sum((k[0] + dx, k[1] + dz) in top for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))) >= 2}
+    for (x, z), hc in sorted(top.items()):
+        # heads come in little groups of two by two, each with its own colour
+        grp = random.Random((x // 2) * 7919 + (z // 2) * 104729 + variant)
+        base = heads[grp.randrange(len(heads))]
+        for y in range(hc):
+            if y == hc - 1:
+                c = SPHAGNUM_GAP if rnd.random() < 0.12 else base
+                if rnd.random() < 0.3:   # each head a shade lighter or darker
+                    k = rnd.uniform(0.88, 1.1)
+                    c = tuple(min(255, int(ch * k)) for ch in c)
+            elif y == 0 and hc > 1:
+                c = SPHAGNUM_PEAT
+            else:
+                f = 1.0 - y / max(1, hc - 1)
+                c = SPHAGNUM_STEMS[min(2, int(f * 3))]
+            g.c[(x, y, z)] = c
+        if hc >= 3 and rnd.random() < 0.1:   # a head standing proud of the carpet
+            g.c[(x, hc, z)] = base
+    e = g.entry()
+    return e
+
+
 def main():
     ground = json.load(open("assets/models/voxel_items.json"))
-    out = {"_about": "Voxel cell models (VoxelItems merges these with voxelized.json): held models (held.<id>) for the ground axe, adze and panning dish. Made by tools/items/items_voxel_extra.py (Kyle, 2026-12-19); regenerate, don't hand-edit."}
+    out = {"_about": "Voxel cell models (VoxelItems merges these with voxelized.json): held models (held.<id>) for the ground axe, adze and panning dish, and plant models (plant.<species>_<stage>_<n>, named by `plant.` entries in data/textures.json models) for sphagnum moss. Made by tools/items/items_voxel_extra.py (Kyle, 2026-12-19); regenerate, don't hand-edit."}
     out["held.hafted_ground_axe"] = held_from_ground(ground, "hafted_ground_axe", 1.8, head_side(ground, "hafted_ground_axe", is_stone), 0.3)
     out["held.hafted_stone_adze"] = held_knee_adze(ground, "hafted_stone_adze", 1.4, 0.3)
     out["held.panning_dish"] = held_flat(ground, "panning_dish", 1.3, -0.05, 0.12)
+    for n in (1, 2):
+        out["plant.sphagnum_mature_%d" % n] = sphagnum_hummock(n)
     with open(OUT, "w") as f:
         f.write("{\n")
         keys = list(out)

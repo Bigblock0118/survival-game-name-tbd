@@ -99,6 +99,18 @@ static func run(t) -> void:
 		if not VoxelItems.is_voxelized(id) or str(BlockTextures.model("held." + id)["near"][0]) != VoxelItems.PATH + id:
 			still_smooth.append(id + " (held)")
 	t.check(packs.size() == 101 and still_smooth.is_empty(), "the 101 ground and 7 held smooth pack items (sheets 01-06, foraged food, farming) are voxel models (%s)" % ", ".join(still_smooth))
+	# Sphagnum moss is a low voxel moss cushion near the camera, not its
+	# crossed sprite (Kyle, 2026-12-20: it looked like long grass).
+	var moss: Dictionary = BlockTextures.model("plant.sphagnum_mature")
+	var moss_bad: Array[String] = []
+	for mp in moss.get("near", []):
+		var mm := VoxelItems.mesh(str(mp).trim_prefix(VoxelItems.PATH))
+		var ab := mm.get_aabb() if mm != null else AABB()
+		if mm == null or not str(mp).begins_with(VoxelItems.PATH) or absf(ab.position.y) > 0.001 \
+				or ab.size.y < 0.1 or ab.size.y > 0.22 or ab.size.x < 0.4 or ab.size.x > 0.65 or Vector2(ab.get_center().x, ab.get_center().z).length() > 0.05:
+			moss_bad.append("%s %s" % [mp, ab])
+	t.check(moss.get("near", []).size() == 2 and moss_bad.is_empty(),
+		"sphagnum moss is drawn near as two low voxel cushions about half a metre across, on the ground (%s)" % ", ".join(moss_bad))
 	var torch := HeldModels.build("pitch_torch", func(_l: Array) -> Material: return StandardMaterial3D.new())
 	t.check(torch != null and torch.find_child("voxel_pitch_torch", true, false) != null and torch.find_child("flame_at", true, false) != null,
 		"a held pitch torch is its voxel model, with its flame at the top")
