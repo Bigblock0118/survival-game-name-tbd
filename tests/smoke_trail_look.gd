@@ -1,0 +1,127 @@
+extends RefCounted
+## Smoke checks for the trail look (Block, 2026-12-20: trampled paths get their
+## own look, not plain dirt): every wear stage is its own textured block, half
+## blocks too, and the mesher marks where tops of different wear meet so the
+## block shader frays the edge (ChunkMesher._edge_code). Own file so parallel
+## branches don't collide in smoke_test.gd; run from there with `t` = the
+## smoke test.
+
+
+static func run(t) -> void:
+	print("-- trail look")
+	var tg := Trails.trodden()
+	var te := Trails.trail_earth()
+	var pk := Trails.packed()
+	t.check(tg > 0 and te > 0 and tg != te, "trodden grass and trail earth are block states")
+	for m in [tg, te, pk]:
+		t.check(VoxelDefs.solid(m) and BlockTextures.is_textured(m, 0) and BlockTextures.is_textured(m, 2),
+			"%s is solid and textured" % BlockRegistry.state_name(m))
+	var tex := BlockTextures.mesh_table()
+	var top := func(m: int) -> int: return tex[m * BlockTextures.STRIDE]
+	t.check(top.call(tg) != top.call(VoxelDefs.GRASS) and top.call(te) != top.call(VoxelDefs.DIRT) and top.call(pk) != top.call(VoxelDefs.DIRT)
+		and top.call(te) != top.call(pk), "each wear stage has its own top texture, none plain grass or dirt")
+	var hv: PackedInt32Array = BlockRegistry.tables()["half_variant"]
+	t.check(hv[tg] > 0 and hv[te] > 0 and hv[tg] < BlockRegistry.IDENTITY_MAX and hv[te] < BlockRegistry.IDENTITY_MAX,
+		"trodden grass and trail earth have half-height blocks for the hills' 0.5 m steps")
+	var worn: PackedByteArray = BlockRegistry.tables()["worn"]
+	t.check(worn[VoxelDefs.GRASS] == 1 and worn[tg] == 2 and worn[te] == 3 and worn[pk] == 4 and worn[VoxelDefs.DIRT] == 0,
+		"tops carry their wear for blending (grass 1, trodden 2, trail 3, packed 4; dug dirt none)")
+	t.check(ToolDefs.cut_yield(tg) == "sod_block" and ToolDefs.cut_yield(te) == "dirt_block", "a spade still cuts sod or dirt out of a path")
+
+	# Edge codes: a padded block with a 1-wide trail along z (x = 8) in grass.
+	var P := ChunkMesher.P
+	var P2 := ChunkMesher.P2
+	var pad := PackedInt32Array()
+	pad.resize(P * P2)
+	pad.fill(VoxelDefs.AIR)
+	for z in P:
+		for x in P:
+			for y in 5:
+				pad[x + z * P + y * P2] = VoxelDefs.DIRT
+			pad[x + z * P + 5 * P2] = te if x == 8 else VoxelDefs.GRASS
+	var coff := PackedInt32Array()
+	coff.resize(pad.size())
+	coff.fill(-1)
+	var cells := PackedInt32Array()
+	var halfp := PackedByteArray()
+	halfp.resize(pad.size())
+	var op: PackedByteArray = BlockRegistry.tables()["solid"]
+	var p_trail := 8 + 8 * P + 5 * P2
+	var p_grass := 9 + 8 * P + 5 * P2
+	var p_far := 3 + 8 * P + 5 * P2
+	var c_trail := ChunkMesher._edge_code(pad, coff, cells, halfp, op, worn, p_trail, te, false)
+	var c_grass := ChunkMesher._edge_code(pad, coff, cells, halfp, op, worn, p_grass, VoxelDefs.GRASS, false)
+	var c_far := ChunkMesher._edge_code(pad, coff, cells, halfp, op, worn, p_far, VoxelDefs.GRASS, false)
+	var dec := func(c: float) -> Array:
+		var r := int(c) - 1
+		var out: Array = []
+		for i in 9:
+			out.append(r % 5)
+			r /= 5
+		return out
+	t.check(dec.call(c_trail) == [3, 1, 1, 3, 3, 1, 1, 1, 1],
+		"a trail top carries its wear and its neighbours': grass on both sides, trail ahead and behind (%s)" % [dec.call(c_trail)])
+	t.check(dec.call(c_grass) == [1, 1, 3, 1, 1, 1, 3, 1, 3],
+		"the grass beside it sees the trail on its -x side and corners (%s)" % [dec.call(c_grass)])
+	var wl := ChunkMesher.worn_layers(tex, worn)
+	t.check(int(wl.x) == top.call(VoxelDefs.GRASS) and int(wl.y) == top.call(tg) and int(wl.z) == top.call(te) and int(wl.w) == top.call(pk),
+		"the shader gets each wear's top texture (%s)" % wl)
+	t.check(c_far == 0.0, "grass far from any path draws as before (no blend)")
+	t.check(ChunkMesher._edge_code(pad, coff, cells, halfp, op, worn, 4 + 4 * P + 4 * P2, VoxelDefs.DIRT, false) == 0.0,
+		"dug dirt never blends")
+	# A covered neighbour (a block on top of it) isn't a top, so it doesn't count.
+	pad[7 + 8 * P + 6 * P2] = VoxelDefs.GRANITE
+	pad[9 + 8 * P + 6 * P2] = VoxelDefs.GRANITE
+	pad[7 + 7 * P + 6 * P2] = VoxelDefs.GRANITE
+	pad[7 + 9 * P + 6 * P2] = VoxelDefs.GRANITE
+	pad[9 + 7 * P + 6 * P2] = VoxelDefs.GRANITE
+	pad[9 + 9 * P + 6 * P2] = VoxelDefs.GRANITE
+	t.check(ChunkMesher._edge_code(pad, coff, cells, halfp, op, worn, p_trail, te, false) == 0.0,
+		"a neighbour covered by another block isn't part of the ground's top")
+	# A real chunk mesh: the trail and the grass beside it carry codes in UV.y.
+	_spring_back(t, tg)
+	var mesh_codes := _mesh_codes(t, te)
+	t.check(mesh_codes > 0, "a meshed chunk carries path edge codes on the tops beside a trail (%d faces)" % mesh_codes)
+
+
+## Lay a short trail across a flat grass site and mesh its chunk: count top
+## faces (normal up) with UV.y >= 1. Puts the ground back after.
+static func _mesh_codes(t, te: int) -> int:
+	var w: VoxelWorld = t.world
+	var gs: Vector3i = t._find_flat_site(360, 360)
+	t.check(gs != Vector3i(-1, -1, -1), "found a flat grass site for a meshed trail")
+	if gs == Vector3i(-1, -1, -1):
+		return 0
+	for i in 5:
+		w.set_ground(gs.x + i, gs.y, gs.z, te)
+	var res := ChunkMesher.build(w.snapshot_for_mesh(Vector3i(gs.x >> 4, gs.y >> 4, gs.z >> 4)))
+	var arr: Array = res["opaque"]
+	var n := 0
+	if arr.size() > Mesh.ARRAY_TEX_UV and arr[Mesh.ARRAY_TEX_UV] != null:
+		var uu: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+		var nn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		for k in range(0, uu.size(), 4):
+			if nn[k].y > 0.5 and uu[k].y >= 1.0:
+				n += 1
+	for i in 5:
+		w.set_ground(gs.x + i, gs.y, gs.z, VoxelDefs.GRASS)
+	return n
+
+
+## Trodden grass springs back to grass once its wear fades below the stage.
+static func _spring_back(t, tg: int) -> void:
+	var a: GameAuthority = t.authority
+	var gs: Vector3i = t._find_flat_site(300, 420)
+	if gs == Vector3i(-1, -1, -1):
+		return
+	var kept: Dictionary = a.trails
+	a.trails = Trails.new_state()
+	a.trails["seeded"] = true
+	Trails.tread(a, gs, Trails.stage_at("trodden"))
+	t.check(t.world.get_block(gs.x, gs.y, gs.z) == tg, "a few passes press the grass flat (trodden grass)")
+	a.clock.hours += 24.0 * 3.0
+	a.trails["fade_h"] = -1.0
+	Trails.fade(a)
+	t.check(t.world.get_block(gs.x, gs.y, gs.z) == VoxelDefs.GRASS, "left alone, trodden grass springs back to grass")
+	t.world.set_block(gs.x, gs.y, gs.z, VoxelDefs.GRASS)
+	a.trails = kept
