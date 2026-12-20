@@ -160,6 +160,7 @@ Rain comes with weather.)
     Standing in a wild fire burns you (see "Standing in a fire burns you" below).
   - **Performance:** at most 300 spots burn at once; grass lookups are cached per step; only some burning grass patches carry a light.
   - Open: question 520 (numbers).
+  - Open: question 1130, whether a campfire in its pit should spread to the tall grass beside it (Block asked for it, 2026-12-20; Kyle's question 521 answer says a pit never spreads, so it stays that way until both agree), and question 1131 (a hearth stopping it).
 - **Standing in a fire burns you (asked for by Kyle, 2026-12-20).** Any lit fire burns a player standing in it, a campfire in its pit as well as a wild fire; before this only wild fires hurt, and slowly.
   **First draft built on `claude/project-thread-tq64xl`** (`FireBurns`, numbers in `data/fire.json` "burns"):
   - Your feet within 0.55 m of a lit campfire, across the ground, cost health each game minute by its stage: 120 an hour on tinder, 420 on kindling, 600 on fuel and 240 on embers, times how hot its wood burns (green wood burns cooler), like the warmth.
