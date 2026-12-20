@@ -17,6 +17,9 @@ when this file and they disagree, they win. Keep this file in step with them
 - After each change run the smoke test (below). If it fails, fix that before
   doing anything else. Never weaken a check to make it pass.
 - Ask before committing, pushing or opening a pull request.
+- Small, local tasks suit a small model. If a task spans several systems,
+  co-op, the authority or architecture, say so and suggest a Claude session
+  instead (see "Model routing" in `CLAUDE.md`).
 
 ## The project
 

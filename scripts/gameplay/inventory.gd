@@ -404,6 +404,21 @@ static func _piece(st: Dictionary, n: int) -> Dictionary:
 	return p
 
 
+## n units of a stack as a stack of their own (`st` unchanged): a bundle
+## gives its next n sticks (Bundles).
+static func piece_of(st: Dictionary, n: int) -> Dictionary:
+	return _piece(st, n)
+
+
+## Take n units off the front of a stack in place (a slot's, or a pile on
+## the ground: GameAuthority._pickup), keeping a bundle's tally right.
+static func drop_front(st: Dictionary, n: int) -> void:
+	if Bundles.is_bundle(st):
+		Bundles.drop_front(st, n)
+	else:
+		st["count"] = int(st["count"]) - n
+
+
 ## Remove n units from a slot; returns the removed piece ({} if nothing).
 static func remove(inv: Dictionary, addr: String, n: int) -> Dictionary:
 	var cur = get_slot(inv, addr)
@@ -411,10 +426,7 @@ static func remove(inv: Dictionary, addr: String, n: int) -> Dictionary:
 		return {}
 	n = mini(n, int(cur["count"]))
 	var piece := _piece(cur, n)
-	if Bundles.is_bundle(cur):
-		Bundles.drop_front(cur, n)
-	else:
-		cur["count"] = int(cur["count"]) - n
+	drop_front(cur, n)
 	if int(cur["count"]) <= 0:
 		_put(inv, addr, null)
 	return piece
