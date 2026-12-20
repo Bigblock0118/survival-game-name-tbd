@@ -73,6 +73,31 @@ static func fill_at(world_seed: int, x: int, z: int) -> Array:
 	return [size, cos(a) * k, sin(a) * k]
 
 
+## How far a stand's clump is drawn off its block's middle, [dx, dz] in
+## metres (Block, 2026-12-20: "the placement is too uniform", one clump in
+## the middle of every block read as a grid). Stands lean together toward a
+## point in each "drift_cell_m" square ("drift_pull" of the way there), so
+## they bunch into loose groups with gaps between, and each is nudged again
+## by up to "drift_jitter_m"; never more than "drift_m" either way. Visual
+## only: the stand still belongs to its block. TallGrassView pulls the
+## drift back toward the middle where the block beside it isn't open
+## ground, so a clump never grows into a wall or hangs over a drop.
+static func drift_at(world_seed: int, x: int, z: int) -> Vector2:
+	var c := cfg()
+	var most := float(c.get("drift_m", 0.0))
+	if most <= 0.0:
+		return Vector2.ZERO
+	var cell := maxf(1.0, float(c.get("drift_cell_m", 3.0)))
+	var cx := floori((float(x) + 0.5) / cell)
+	var cz := floori((float(z) + 0.5) / cell)
+	var px := (float(cx) + 0.15 + 0.7 * WorldGenerator.hash3(cx, SALT + 12, cz, world_seed)) * cell
+	var pz := (float(cz) + 0.15 + 0.7 * WorldGenerator.hash3(cx, SALT + 13, cz, world_seed)) * cell
+	var d := Vector2(px - (float(x) + 0.5), pz - (float(z) + 0.5)) * float(c.get("drift_pull", 0.0))
+	var j := float(c.get("drift_jitter_m", 0.0))
+	d += Vector2(WorldGenerator.hash3(x, SALT + 14, z, world_seed) - 0.5, WorldGenerator.hash3(x, SALT + 15, z, world_seed) - 0.5) * 2.0 * j
+	return Vector2(clampf(d.x, -most, most), clampf(d.y, -most, most))
+
+
 ## How tall a stand grows at (x, z), as a share of its shape's height
 ## (Block, 2026-12-20: heights should vary so grass doesn't look copied):
 ## taller and shorter patches "height_patch_m" wide, swung by

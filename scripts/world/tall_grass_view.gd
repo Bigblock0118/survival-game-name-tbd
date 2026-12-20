@@ -246,8 +246,8 @@ func _has_cut(cc: Vector2i) -> bool:
 
 ## Find the stands in the chunk column being scanned (`_job`), a row of
 ## blocks at a time until SCAN_BUDGET_US has passed since `t0`: [x, top y,
-## z, look hash, model, seeds, fill ([size, dx, dz] from TallGrass.fill_at),
-## height (TallGrass.height_at)] each. Returns true once the column is done (its stands kept for _draw).
+## z, look hash, model, seeds, fill ([size, dx, dz]: `_placed`), height
+## (TallGrass.height_at)] each. Returns true once the column is done (its stands kept for _draw).
 func _scan_rows(t0: int) -> bool:
 	var cc: Vector2i = _job["cc"]
 	var stands: Array = _job["stands"]
@@ -261,7 +261,7 @@ func _scan_rows(t0: int) -> bool:
 		for x in range(x0, x0 + VoxelDefs.CHUNK):
 			var y := TallGrass.stand_y(world, x, z)
 			if y >= 0:
-				stands.append([x, TallGrass.stand_base(world, x, y, z), z, TallGrass.column_hash(ws, x, z), TallGrass.model_at(ws, x, z), TallGrass.seeds_at(ws, x, z), TallGrass.fill_at(ws, x, z),
+				stands.append([x, TallGrass.stand_base(world, x, y, z), z, TallGrass.column_hash(ws, x, z), TallGrass.model_at(ws, x, z), TallGrass.seeds_at(ws, x, z), _placed(ws, x, y, z),
 					TallGrass.height_at(ws, x, z)])
 		_job["z"] = int(_job["z"]) + 1
 	var col: Dictionary = _cols.get(cc, {})
@@ -303,6 +303,40 @@ func _scan_rows(t0: int) -> bool:
 	col["y1"] = y1 if not stands.is_empty() else 0.0
 	_job = {}
 	return true
+
+
+## Where stand (x, z) on grass block y sits on its block: TallGrass.fill_at
+## ([size, dx, dz]) moved by TallGrass.drift_at, the drift dropped on each
+## side where the block beside it isn't open ground at the same level
+## (`open_beside`), so a clump drifts over its neighbours' grass but never
+## into a wall or out over a drop.
+func _placed(ws: int, x: int, y: int, z: int) -> Array:
+	var fill: Array = TallGrass.fill_at(ws, x, z)
+	var d := TallGrass.drift_at(ws, x, z)
+	var sx := int(signf(d.x))
+	var sz := int(signf(d.y))
+	if sx != 0 and not open_beside(world, x + sx, y, z):
+		d.x = 0.0
+		sx = 0
+	if sz != 0 and not open_beside(world, x, y, z + sz):
+		d.y = 0.0
+		sz = 0
+	if sx != 0 and sz != 0 and not open_beside(world, x + sx, y, z + sz):
+		if absf(d.x) < absf(d.y):
+			d.x = 0.0
+		else:
+			d.y = 0.0
+	return [fill[0], float(fill[1]) + d.x, float(fill[2]) + d.y]
+
+
+## Whether a clump on grass block y beside column (x, z) may lean over it:
+## the column is loaded (never filled from here: reading an unfilled column
+## would fill it on this thread), its block at y is ground and the one above
+## is open air.
+static func open_beside(w: VoxelWorld, x: int, y: int, z: int) -> bool:
+	if not w.filled.has(Vector2i(x >> 4, z >> 4)) or not w.in_bounds_block(x, y + 1, z):
+		return false
+	return w.get_block(x, y, z) != VoxelDefs.AIR and w.get_block(x, y + 1, z) == VoxelDefs.AIR
 
 
 func _draw(cc: Vector2i) -> void:

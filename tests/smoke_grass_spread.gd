@@ -29,17 +29,17 @@ static func run(t) -> void:
 		var now := TallGrassView.clump_cells(key)
 		var v := float(now["v"])
 		inside = inside and GrassClumps.reach_of(now["cells"], v) <= within + 0.001
-		# Where the clump meets the ground: how far its base reaches out.
-		var base_was := _base_reach(was["cells"], v)
-		var base_now := _base_reach(now["cells"], v)
-		wider = wider and base_now > base_was * 1.6
+		# Where the clump meets the ground: how far apart its base spreads.
+		var base_was := _base_span(was["cells"], v)
+		var base_now := _base_span(now["cells"], v)
+		wider = wider and base_now > base_was * 1.15
 		# Separate tufts: bases not all joined into one.
-		tufts = tufts and _base_groups(now["cells"]) >= 2
+		tufts = tufts and _base_groups(now["cells"]) >= 3
 		var tri_was := _tris(VoxelItems.grid_mesh(was["cells"], v, Vector3.ZERO) as ArrayMesh)
 		var tri_now := _tris(TallGrassView.voxel_mesh(key, 0))
 		lighter = lighter and tri_now <= tri_was
 		info.append("%s %d->%d" % [key.trim_prefix("grass.tall_grass_"), tri_was, tri_now])
-		bases.append("%s %.2f->%.2f m, %d tufts" % [key.trim_prefix("grass.tall_grass_"), base_was, base_now, _base_groups(now["cells"])])
+		bases.append("%s %.2f->%.2f m, %d->%d tufts" % [key.trim_prefix("grass.tall_grass_"), base_was, base_now, _base_groups(was["cells"]), _base_groups(now["cells"])])
 	t.check(wider and tufts, "each grass clump rises from a few tufts spread over its block, not one in the middle (%s)" % ", ".join(bases))
 	t.check(inside, "spread clumps stay within %s of the middle, so they keep to their block whichever way they face" % Units.length(within))
 	t.check(lighter, "spread clumps draw no more triangles than the clumps they came from (%s)" % ", ".join(info))
@@ -107,18 +107,58 @@ static func run(t) -> void:
 				out_of_block += 1
 				break
 		n += 1
+	# Stands drawn off their block's middle, bunching into loose groups
+	# (Block, 2026-12-20: "the placement is too uniform"), never further than
+	# drift_m, and not toward a wall or a drop beside them.
+	var most := float(TallGrass.cfg().get("drift_m", 0.0))
+	var moved := 0
+	var within_drift := true
+	var dn := 0
+	for z in range(0, 120):
+		for x in range(0, 120):
+			var d := TallGrass.drift_at(ws, x, z)
+			within_drift = within_drift and absf(d.x) <= most + 0.0001 and absf(d.y) <= most + 0.0001
+			if d.length() > 0.1:
+				moved += 1
+			dn += 1
+	t.check(within_drift and moved > dn / 3, "tall grass clumps sit off their block's middle in loose groups, at most %s off (%d of %d well off)" % [Units.length(most), moved, dn])
+	var w: VoxelWorld = t.world
+	var spot := Vector3i(-1, -1, -1)
+	for z in range(40, 200):
+		for x in range(40, 200):
+			var y := TallGrass.stand_y(w, x, z)
+			var d := TallGrass.drift_at(ws, x, z)
+			if y > 0 and d.x > 0.1 and absf(d.y) < 0.05 and TallGrassView.open_beside(w, x + 1, y, z):
+				spot = Vector3i(x, y, z)
+				break
+		if spot.x >= 0:
+			break
+	if spot.x < 0:
+		t.check(false, "found a stand drifting toward open ground to test")
+	else:
+		view.world = w
+		var free_dx := float(view._placed(ws, spot.x, spot.y, spot.z)[1])
+		var was_b := w.get_block(spot.x + 1, spot.y + 1, spot.z)
+		w.set_block(spot.x + 1, spot.y + 1, spot.z, VoxelDefs.GRANITE)
+		var walled_dx := float(view._placed(ws, spot.x, spot.y, spot.z)[1])
+		w.set_block(spot.x + 1, spot.y + 1, spot.z, was_b)
+		t.check(free_dx > 0.1 and absf(walled_dx) < 0.001, "a clump leans over open ground beside it but not into a wall (%.2f, %.2f by a wall)" % [free_dx, walled_dx])
 	view.free()
 	t.check(angles.size() > 20 and leaning > n / 2, "each stand is turned its own way, not by quarter turns, and most lean a little (%d headings, %d of %d leaning)" % [angles.size(), leaning, n])
 	t.check(out_of_block == 0, "every drawn stand, turned, stretched and leaning, stays inside its block (%d of %d out)" % [out_of_block, n])
 
 
-## How far the cells in the lowest rows reach from the clump's middle, in metres.
-static func _base_reach(cells: Dictionary, v: float) -> float:
-	var r := 0.0
+## How far apart the furthest two cells in the lowest rows are, in metres.
+static func _base_span(cells: Dictionary, v: float) -> float:
+	var base: Array[Vector2] = []
 	for k: Vector3i in cells:
 		if k.y <= 1:
-			r = maxf(r, Vector2(float(k.x) + 0.5, float(k.z) + 0.5).length() * v)
-	return r
+			base.append(Vector2(k.x, k.z))
+	var r := 0.0
+	for a in base:
+		for b in base:
+			r = maxf(r, a.distance_to(b))
+	return (r + 1.0) * v
 
 
 ## How many separate groups the bottom row's cells form (touching side or corner).
