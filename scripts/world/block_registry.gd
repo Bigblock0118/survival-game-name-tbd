@@ -248,8 +248,8 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 	# How a piece stands over a half-height step (HalfSteps; Block, 2026-12-20):
 	# STEP_REACH, its foot reaches 0.5 m down onto the step (posts, walls,
 	# hurdles); STEP_LIE, it lies on the step 0.5 m lower (beds, mats, slabs,
-	# paving); STEP_SILL, it keeps its height on the grid over a threshold that
-	# fills the step (doors: Block, 2026-12-20); STEP_NONE, it doesn't (roofs,
+	# paving); STEP_SILL, it keeps its height on the grid over a threshold
+	# under it (doors: Block, 2026-12-20; the `sill` table); STEP_NONE, it doesn't (roofs,
 	# beams, caps). Taken from the shape (a piece no taller than 0.5 m lies, a
 	# two-block piece stands on a sill), or `on_step` in blocks.json.
 	var step := PackedByteArray()
@@ -386,6 +386,17 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 		seals[s] = 1 if solid[s] == 1 or (bool(bd.get("seals", false)) and not is_open) else 0
 		covers[s] = 1 if solid[s] == 1 or (bool(bd.get("covers", false)) and not is_open) else 0
 		insul[s] = clampf(float(bd.get("insulation", 0.5 if seals[s] == 1 else 0.0)), 0.0, 1.0)
+	# A door's threshold over a half-height step (HalfSteps; Block, 2026-12-20):
+	# under its closed leaf, at least 0.3 m deep, 0.5 m high (x0, y0, z0, x1, y1, z1).
+	var sill := PackedFloat32Array()
+	sill.resize(size * 6)
+	for s in count:
+		if step[s] == STEP_SILL:
+			var nm: String = names[s]
+			var closed: int = int(ids.get(nm.replace("open=true", "open=false"), s))
+			var sb := _sill_of(state_boxes[closed])
+			for k in 6:
+				sill[s * 6 + k] = sb[k]
 	var bi := _box_index(state_boxes)
 	var si_ := _box_index(state_slopes, 8)
 	var qi := _box_index(state_quads, QUAD_STRIDE)
@@ -399,7 +410,7 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 		"shape": shape, "carries": carries, "hangs": hangs, "drops": drops, "shape_names": shape_names,
 		"seals": seals, "covers": covers, "insulation": insul, "half_base": half, "half_variant": half_variant,
 		"half_top": half_top, "bed_half_variant": bed_half_variant, "piece": piece, "piece_models": piece_models,
-		"roof_kind": roof_kind, "worn": worn, "step": step, "box_first": bi[0], "box_count": bi[1], "boxes": bi[2],
+		"roof_kind": roof_kind, "worn": worn, "step": step, "sill": sill, "box_first": bi[0], "box_count": bi[1], "boxes": bi[2],
 		"slope_first": si_[0], "slope_count": si_[1], "slopes": si_[2],
 		"quad_first": qi[0], "quad_count": qi[1], "quads": qi[2],
 		"unknown": int(ids.get(UNKNOWN, 0)), "errors": errors}
@@ -432,7 +443,7 @@ static func _box_index(state_boxes: Array, stride := 6) -> Array:
 ## blocks.json, or from its shape: roofs, caps and sloped pieces don't (they
 ## rest on frames), one that hangs doesn't, a piece no taller than 0.5 m lies
 ## on the step, a two-block piece (a door) keeps its 2 m on the grid over a
-## threshold filling the step, and any other piece reaches down to it.
+## threshold under its leaf, and any other piece reaches down to it.
 static func _step_mode(bd: Dictionary, tn: String, boxes: PackedFloat32Array, slopes: PackedFloat32Array,
 		roof: int, errors: Array[String]) -> int:
 	if bd.has("on_step"):
@@ -453,6 +464,32 @@ static func _step_mode(bd: Dictionary, tn: String, boxes: PackedFloat32Array, sl
 	if top <= 0.5:
 		return STEP_LIE
 	return STEP_SILL if (bd.get("properties", []) as Array).has("half") else STEP_REACH
+
+
+## The threshold under a door's closed leaf (its boxes, 6 floats each): the
+## leaf's footprint, widened to at least 0.3 m across the doorway's depth,
+## filling the step's upper half (y -0.5 to 0).
+static func _sill_of(boxes: PackedFloat32Array) -> PackedFloat32Array:
+	var x0 := 1.0
+	var x1 := 0.0
+	var z0 := 1.0
+	var z1 := 0.0
+	for i in range(0, boxes.size() - 5, 6):
+		x0 = minf(x0, boxes[i])
+		z0 = minf(z0, boxes[i + 2])
+		x1 = maxf(x1, boxes[i + 3])
+		z1 = maxf(z1, boxes[i + 5])
+	if x1 <= x0 or z1 <= z0:
+		return PackedFloat32Array([0.0, -0.5, 0.0, 1.0, 0.0, 1.0])
+	if x1 - x0 < z1 - z0:
+		var c := clampf((x0 + x1) * 0.5, 0.15, 0.85)
+		x0 = minf(x0, c - 0.15)
+		x1 = maxf(x1, c + 0.15)
+	else:
+		var c := clampf((z0 + z1) * 0.5, 0.15, 0.85)
+		z0 = minf(z0, c - 0.15)
+		z1 = maxf(z1, c + 0.15)
+	return PackedFloat32Array([x0, -0.5, z0, x1, 0.0, z1])
 
 
 static func _has_values(sname: String, want: String) -> bool:

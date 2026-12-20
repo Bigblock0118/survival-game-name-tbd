@@ -55,10 +55,14 @@ static func fit(state: int, aabb: AABB) -> Transform3D:
 ## How a piece in state `state` is drawn over a half-height step under it
 ## (`mode`, the mesher's step entry; HalfSteps): a reaching piece is
 ## stretched down 0.5 m from its top (its foot meets the step, its top stays
-## on the grid), a lying piece lowered 0.5 m. Identity otherwise.
-static func on_step(state: int, mode: int) -> Transform3D:
+## on the grid), a lying piece lowered 0.5 m. A door (STEP_SILL) keeps its
+## 2 m over its threshold (identity), but the 1 m wall strips drawn beside it
+## (`own` false: BuildingJoins parts from another model) reach down.
+static func on_step(state: int, mode: int, own := true) -> Transform3D:
 	if mode == BlockRegistry.STEP_LIE:
 		return Transform3D(Basis.IDENTITY, Vector3(0.0, -0.5, 0.0))
+	if mode == BlockRegistry.STEP_SILL and not own:
+		return Transform3D(Basis.from_scale(Vector3(1.0, 1.5, 1.0)), Vector3(0.0, -0.5, 0.0))
 	if mode != BlockRegistry.STEP_REACH:
 		return Transform3D.IDENTITY
 	var h := 2.0 if BlockRegistry.state_name(state).contains("half=") else 1.0
@@ -129,13 +133,17 @@ static func build(pieces: PackedInt32Array) -> Node3D:
 		var at := Vector3(pieces[i], pieces[i + 1], pieces[i + 2])
 		var parts := BuildingJoins.parts(pieces, i)
 		var step := on_step(pieces[i + 3], pieces[i + 13])
+		var beside := on_step(pieces[i + 3], pieces[i + 13], false)
+		var own := path_of(pieces[i + 3])
 		for part in parts:
 			var path: String = part[0]
 			if not by_path.has(path):
 				by_path[path] = [[], []]
 			var xf: Transform3D = part[1]
 			if xf.origin.y < 0.5:
-				xf = step * xf   # reaching down to (or lying on) a half-height step
+				# Reaching down to (or lying on) a half-height step; a door
+				# keeps its height and the wall strips beside it reach down.
+				xf = (step if path == own else beside) * xf
 			xf.origin += at
 			(by_path[path][0] as Array).append(xf)
 			(by_path[path][1] as Array).append(part[2])

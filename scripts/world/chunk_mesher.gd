@@ -47,7 +47,6 @@ const SUBDIV := 255
 const STEP_REACH := 1   # BlockRegistry.STEP_REACH (a literal: this runs on worker threads)
 const STEP_LIE := 2     # BlockRegistry.STEP_LIE
 const STEP_SILL := 3    # BlockRegistry.STEP_SILL
-const SILL := [0.0, -0.5, 0.0, 1.0, 0.0, 1.0]   # VoxelWorld.SILL_BOX: a door's threshold over a step
 
 
 static func _tint(x: int, y: int, z: int, salt: int) -> float:
@@ -779,6 +778,7 @@ static func build(snap: Dictionary) -> Dictionary:
 	var piece: PackedInt32Array = snap.get("piece", PackedInt32Array())
 	var roof_kind: PackedByteArray = snap.get("roof_kind", PackedByteArray())
 	var step_t: PackedByteArray = snap.get("step", PackedByteArray())   # how a piece stands over a half-height step
+	var sill_t: PackedFloat32Array = snap.get("sill", PackedFloat32Array())   # a door's threshold over a step
 	var worn: PackedByteArray = snap.get("worn", PackedByteArray())
 	var pieces := PackedInt32Array()   # x, y, z, state of each piece drawn from a model
 	var tex: PackedInt32Array = snap.get("tex", PackedInt32Array())
@@ -834,8 +834,8 @@ static func build(snap: Dictionary) -> Dictionary:
 							pad[p + 1 - P2], pad[p - 1 - P2], pad[p + P - P2], pad[p - P - P2],
 							_step_mode(step_t, pad, coff, cells, op, p, m)])
 						if _step_mode(step_t, pad, coff, cells, op, p, m) == STEP_SILL:
-							# A door over a half-height step: its threshold fills the step.
-							_shape_faces(ov, on, oc, ou, oi, corners, normals, pad, op, off, p, m, bpos, PackedFloat32Array(SILL), 0, 1,
+							# A door over a half-height step: its threshold under the leaf.
+							_shape_faces(ov, on, oc, ou, oi, corners, normals, pad, op, off, p, m, bpos, sill_t, m, 1,
 								colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z))
 					continue
 				if halfp[p] == 1:

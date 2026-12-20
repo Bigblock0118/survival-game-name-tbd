@@ -179,14 +179,16 @@ static func run(t) -> void:
 	var sill := false
 	var top := 0.0
 	for bx in w.piece_boxes(up.x, up.y, up.z, door):
-		if bx == VoxelWorld.SILL_BOX:
+		if is_equal_approx(bx.position.y, -0.5) and is_equal_approx(bx.end.y, 0.0) and bx.size.x >= 0.29 and bx.size.z >= 0.29:
 			sill = true
 		else:
 			top = maxf(top, bx.end.y)
 	t.check(r.get("ok", false) and sill and BlockRegistry.type_name(w.get_block(up.x, up.y + 1, up.z)) == "plank_door",
-		"a door goes up on a step over a threshold filling it (%s)" % str(r.get("reason", "")))
+		"a door goes up on a step over a threshold (%s)" % str(r.get("reason", "")))
 	t.check(PieceModels.on_step(door, BlockRegistry.STEP_SILL) == Transform3D.IDENTITY, "the door itself keeps its 2 m, not stretched")
-	t.check(VoxelWorld.SILL_BOX.size.y <= VoxelMover.STEP_HEIGHT + 0.001 and top <= 1.0, "the threshold is no higher than the step you climb without jumping, so you walk over it")
+	var sb := w.sill_box(door)
+	t.check(sb.size.y <= VoxelMover.STEP_HEIGHT + 0.001 and top <= 1.0 and (sb.size.x < 0.99 or sb.size.z < 0.99),
+		"the threshold sits under the door leaf, no higher than the step you climb without jumping, so you walk over it (%s)" % str(sb))
 	_clear(a, snap)
 
 	# 8. A whole block aimed at a half step is set into it.

@@ -10,7 +10,7 @@ When a branch changes this system, it updates this file in the same pull request
   How each one stands is the BlockRegistry `step` table, taken from its shape or from `on_step` in `data/blocks.json`:
   - **reach** (`STEP_REACH`): posts, wall panels, hurdles, drive fences, the chimney, the shutter and new upright pieces; the foot reaches 0.5 m down to the step, so the piece is 1.5 m tall there and its top stays on the 1 m grid.
   - **lie** (`STEP_LIE`): pieces no taller than 0.5 m (leaf litter, mats, bedrolls, blankets, slabs, paving) lie on the step, 0.5 m lower than on whole ground.
-  - **sill** (`STEP_SILL`): two-block pieces (doors) keep their 2 m on the grid, over a threshold that fills the step's upper half under the doorway (`VoxelWorld.SILL_BOX`, drawn by the mesher in the door's colours); it is no higher than a half step, so you walk over it without jumping (Block, 2026-12-20).
+  - **sill** (`STEP_SILL`): two-block pieces (doors) keep their 2 m on the grid, over a threshold under its closed leaf, 0.5 m high and at least 0.3 m deep (BlockRegistry `sill` table, `VoxelWorld.sill_box`, drawn by the mesher in the door's colours); it is no higher than a half step, so you walk over it without jumping (Block, 2026-12-20).
   - **none**: roofs, ridge caps, rafters and beams (`on_step: none`) rest on their frames and don't reach down; a hanging piece (a stalactite) neither.
 - **Nothing is stored:** the world says it (`VoxelWorld.step_drop`, `piece_boxes`), so no save change.
   Fill the step up and the piece stands on whole ground; dig the step out and it falls like any unsupported piece (`Shapes.supported(world, b, s)` counts a step under a piece that stands on one).

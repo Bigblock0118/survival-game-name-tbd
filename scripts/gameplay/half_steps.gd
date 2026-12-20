@@ -11,7 +11,9 @@ extends RefCounted
 ## - Pieces (Shapes) aimed at a step go into the block above it and stand on
 ##   the step: a post, pole, wall panel, door, hurdle, fence or chimney
 ##   reaches 0.5 m further down to it, and a bed, mat, slab or paving lies on
-##   it 0.5 m lower (BlockRegistry `step` table, `on_step` in blocks.json).
+##   it 0.5 m lower, and a door keeps its 2 m over a threshold you step over
+##   (Block, 2026-12-20) (BlockRegistry `step` and `sill` tables, `on_step`
+##   in blocks.json).
 ##   Their tops stay on the 1 m grid, so beams, roofs and walls above still
 ##   line up. Nothing is stored: the world says it, so filling the step up
 ##   or digging it out changes how the piece stands or lets it fall

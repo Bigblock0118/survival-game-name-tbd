@@ -118,9 +118,8 @@ var _solid := PackedByteArray()          # BlockRegistry solid table (refreshed 
 var _shape := PackedInt32Array()         # BlockRegistry shape index per state (0 = not a shape)
 var _half := PackedInt32Array()          # BlockRegistry half_base: half-height ground state -> its full block (0 = none)
 var _half_top := PackedInt32Array()      # BlockRegistry half_top: what fills a half block's upper half (air, or water on a bed)
-## The threshold under a door standing over a half-height step (HalfSteps).
-const SILL_BOX := AABB(Vector3(0.0, -0.5, 0.0), Vector3(1.0, 0.5, 1.0))
 var _step := PackedByteArray()           # BlockRegistry step: how a piece stands over a half-height step (HalfSteps)
+var _sill := PackedFloat32Array()        # BlockRegistry sill: a door's threshold box over a step, 6 floats per state
 var _uniform := {}                       # block state -> shared PackedByteArray for uniform chunks
 
 
@@ -464,6 +463,7 @@ func refresh_tables() -> void:
 	_half = BlockRegistry.tables()["half_base"]
 	_half_top = BlockRegistry.tables()["half_top"]
 	_step = BlockRegistry.tables()["step"]
+	_sill = BlockRegistry.tables()["sill"]
 
 
 ## A chunk the generator just wrote: identity palette, no data, and a uniform
@@ -1049,15 +1049,15 @@ func step_drop(x: int, y: int, z: int, m: int) -> float:
 
 ## The boxes of the piece in state m at block (x, y, z), block-local, as it
 ## stands: over a step a reaching piece's foot boxes go 0.5 m lower, a lying
-## piece lies 0.5 m lower, and a door gets a threshold (SILL_BOX) filling the
-## step under it (HalfSteps).
+## piece lies 0.5 m lower, and a door gets a threshold (sill_box) on the step
+## under its leaf (HalfSteps).
 func piece_boxes(x: int, y: int, z: int, m: int) -> Array[AABB]:
 	var out := VoxelDefs.shape_boxes(m)
 	var drop := step_drop(x, y, z, m)
 	if drop <= 0.0:
 		return out
 	if _step[m] == BlockRegistry.STEP_SILL:
-		out.append(SILL_BOX)   # a door over a threshold filling the step: walked over like any half step
+		out.append(sill_box(m))   # a door over a threshold: walked over like any half step
 		return out
 	var lie := _step[m] == BlockRegistry.STEP_LIE
 	for i in out.size():
@@ -1069,6 +1069,14 @@ func piece_boxes(x: int, y: int, z: int, m: int) -> Array[AABB]:
 			b.size.y += drop
 		out[i] = b
 	return out
+
+
+## The threshold under door state m over a half-height step, block-local.
+func sill_box(m: int) -> AABB:
+	var i := m * 6
+	if i + 5 >= _sill.size():
+		return AABB(Vector3(0.0, -0.5, 0.0), Vector3(1.0, 0.5, 1.0))
+	return AABB(Vector3(_sill[i], _sill[i + 1], _sill[i + 2]), Vector3(_sill[i + 3] - _sill[i], _sill[i + 4] - _sill[i + 1], _sill[i + 5] - _sill[i + 2]))
 
 
 ## The piece reaching down into block (x, y, z) from the block above it, when
@@ -1426,6 +1434,7 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	snap["piece"] = t["piece"]
 	snap["roof_kind"] = t["roof_kind"]
 	snap["step"] = t["step"]
+	snap["sill"] = t["sill"]
 	snap["worn"] = t["worn"]
 	snap["box_first"] = t["box_first"]
 	snap["box_count"] = t["box_count"]

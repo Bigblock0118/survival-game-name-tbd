@@ -10,5 +10,5 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options: (a) **leave it** (recommended: the player chose that spot, and aiming at the step's top sets the block into it); (b) fill the step under it with its own earth; (c) refuse it.
 1262. **How a stretched piece looks:** built as: a post, wall panel, hurdle or fence on a step is drawn 1.5 m tall, its texture stretched with it.
       Options: (a) **leave it** (recommended: the stretch is hard to see on wood and wattle); (b) draw the extra 0.5 m as a separate foot (stakes or the post set into the ground) at the normal texture size.
-1263. **The door threshold:** built as: a door on a step stands on a threshold filling the whole block under it, in the door's colours, walked over like any half step.
-      Options: (a) **leave it** (recommended); (b) a narrow sill only under the door's leaf; (c) its own look (a split log or a stone).
+1263. **The door threshold:** built as: a door on a step stands on a threshold under its closed leaf (0.3 m deep, the door's width), in the door's colours, walked over like any half step.
+      Options: (a) **leave it** (recommended); (b) fill the whole doorway block, a wide step; (c) its own look (a split log or a stone).
