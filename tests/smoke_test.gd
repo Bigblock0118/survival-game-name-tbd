@@ -335,6 +335,7 @@ func _steps() -> Array:
 		["smoke_craft_world", func() -> void: load("res://tests/smoke_craft_world.gd").run(self)],
 		["smoke_water_look", func() -> void: load("res://tests/smoke_water_look.gd").run(self)],
 		["smoke_water_edges", func() -> void: load("res://tests/smoke_water_edges.gd").run(self)],
+		["smoke_shallow_edges", func() -> void: load("res://tests/smoke_shallow_edges.gd").run(self)],
 		["smoke_felling_look", func() -> void: load("res://tests/smoke_felling_look.gd").run(self)],
 		["smoke_animal_look", func() -> void: load("res://tests/smoke_animal_look.gd").run(self)],
 		["smoke_voxel_look", func() -> void: load("res://tests/smoke_voxel_look.gd").run(self)],
@@ -495,9 +496,10 @@ func _test_world_layout() -> void:
 			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 				var nx: int = x + d.x
 				var nz: int = z + d.y
-				# A step down to lower water is a small fall, which is fine.
+				# A step down to lower water is a small fall, which is fine (the
+				# lower water's shallow ring stands on a bed half block, question 920).
 				if nx >= 0 and nz >= 0 and nx < w and nz < world.size_blocks.z and world.get_block(nx, top, nz) == VoxelDefs.AIR \
-						and world.get_block(nx, top - 1, nz) != VoxelDefs.WATER:
+						and world.get_block(nx, top - 1, nz) != VoxelDefs.WATER and not world.is_wet_half(nx, top - 1, nz):
 					spills += 1
 					if spills <= 5:
 						print("    spill at ", Vector3i(x, top, z), " -> ", Vector2i(nx, nz))

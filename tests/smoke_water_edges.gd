@@ -96,10 +96,11 @@ static func _mesh(t, w: VoxelWorld) -> void:
 static func _flow(t, w: VoxelWorld) -> void:
 	var edge := Vector3i(-1, -1, -1)
 	var out := Vector3i.ZERO
+	var ring := false   # the water at the bank is the shallow ring (question 920): water only in its upper half
 	for z in range(40, w.size_blocks.z - 40, 2):
 		for x in range(20, w.size_blocks.x - 20, 2):
 			var s := w.water_surface(x, z)
-			if s < 0 or w.flow_at(x, z) != Vector2.ZERO or w.get_block(x, s, z) != VoxelDefs.WATER:
+			if s < 0 or w.flow_at(x, z) != Vector2.ZERO or (w.get_block(x, s, z) != VoxelDefs.WATER and not w.is_wet_half(x, s, z)):
 				continue
 			for d in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
 				var b: Vector3i = Vector3i(x, s, z) + d
@@ -107,6 +108,7 @@ static func _flow(t, w: VoxelWorld) -> void:
 						and (w.get_block(b.x, b.y + 1, b.z) == VoxelDefs.AIR or w.is_half_block(b.x, b.y + 1, b.z)):
 					edge = Vector3i(x, s, z)
 					out = d
+					ring = w.is_wet_half(x, s, z)
 					break
 			if edge.x >= 0:
 				break
@@ -127,11 +129,12 @@ static func _flow(t, w: VoxelWorld) -> void:
 	t.check(w.get_micro(b.x * 2, b.y * 2 + 1, b.z * 2) == VoxelDefs.WATER and w.get_micro(b.x * 2 + 1, b.y * 2, b.z * 2 + 1) == VoxelDefs.GRASS,
 		"the half block's upper cells are water now, its lower cells still ground")
 	t.check(WaterFlow.wet_cells(w, above) == 0, "and water never rises above its level")
-	# A dug block: one lower cell open under ground cells fills only from the side.
+	# A dug block: one cell open beside the water (a lower cell beside deep
+	# water, an upper one beside the shallow ring) fills only from the side.
 	w.set_block(b.x, b.y, b.z, keep)
-	w.set_micro(b.x * 2 + (1 if out.x < 0 else 0), b.y * 2, b.z * 2 + (1 if out.z < 0 else 0), VoxelDefs.AIR)
+	w.set_micro(b.x * 2 + (1 if out.x < 0 else 0), b.y * 2 + (1 if ring else 0), b.z * 2 + (1 if out.z < 0 else 0), VoxelDefs.AIR)
 	var dug := WaterFlow.wet_cells(w, b)
-	t.check(dug != 0 and (dug & 0xF0) == 0, "a dug cell beside the water fills (cells %x)" % dug)
+	t.check(dug != 0 and (dug & (0x0F if ring else 0xF0)) == 0, "a dug cell beside the water fills (cells %x)" % dug)
 	w.set_block(b.x, b.y, b.z, keep)
 	var far := b + out
 	var keep_far := w.get_block_raw(far.x, far.y, far.z)

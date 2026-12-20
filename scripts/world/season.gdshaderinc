@@ -6,7 +6,8 @@
 //   z  how dry and straw-coloured grass is, 0 to 1;
 //   w  spring growth, 1 through the early spring and 0 by early summer
 //      (Kyle, 2026-12-19): brighter, yellower fresh leaves, and lime new
-//      shoots on the evergreens.
+//      shoots on the evergreens; grass blocks and tall grass green up
+//      brighter too (Block, 2026-12-20, question 910).
 // A deciduous species' leaves turn its autumn colour from turn.x to turn.y
 // of the autumn and fall from turn.z to turn.w.
 global uniform vec4 season_look;
@@ -51,6 +52,7 @@ vec3 season_dry(vec3 c) {
 // kept in step by the smoke test) -------------------------------------------
 const float SPRING_HUE = 0.235;
 const vec3 SPRING_LIFT_CARDS = vec3(0.6, 1.85, 1.2);
+const vec3 SPRING_LIFT_GRASS = vec3(0.35, 1.12, 1.08);
 const vec3 SPRING_TIP = vec3(150.0, 200.0, 70.0) / 255.0;
 const float SPRING_TIP_STRENGTH = 0.55;
 const float SPRING_TIP_PX = 2.0;
@@ -94,6 +96,17 @@ vec3 season_spring_leaf(vec3 c, vec3 lift) {
 	}
 	vec3 n = vec3(hsv.x + (SPRING_HUE - hsv.x) * lift.x, min(1.0, hsv.y * lift.z), min(1.0, hsv.z * lift.y));
 	return mix(c, season_to_linear(season_hsv2rgb(n)), w);
+}
+
+// Fresh spring grass (Block, 2026-12-20, question 910): grass blocks and tall
+// grass get the same lift as the leaves through the early spring. Applied
+// before `season_dry`; only the green parts change (seed heads, straw and
+// earth keep their colour).
+vec3 season_spring_grass(vec3 c) {
+	if (season_look.w <= 0.0) {
+		return c;
+	}
+	return mix(c, season_spring_leaf(c, SPRING_LIFT_GRASS), season_green(c));
 }
 
 // The evergreens' new shoots (pine, spruce, yew): a lime blend on a linear

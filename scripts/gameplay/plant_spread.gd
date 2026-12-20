@@ -130,7 +130,7 @@ static func _site_near(a: GameAuthority, e: Dictionary, r: float) -> Vector3:
 
 
 ## The ground a plant would root in at column (x, z): its top solid block,
-## whether a block of water stands on it (exactly one: deeper water roots
+## whether water stands on it (half a block or one block: deeper water roots
 ## nothing), and its y. Empty when nothing can root there.
 static func _top(w: VoxelWorld, x: int, z: int) -> Dictionary:
 	var y := w.surface_block_y(x, z)
@@ -139,8 +139,12 @@ static func _top(w: VoxelWorld, x: int, z: int) -> Dictionary:
 		return {}
 	var above := w.get_block(x, y + 1, z)
 	var wet := above == VoxelDefs.WATER
-	if wet and w.get_block(x, y + 2, z) == VoxelDefs.WATER:
+	if wet and (w.get_block(x, y + 2, z) == VoxelDefs.WATER or w.is_wet_half(x, y, z)):
 		return {}
+	if w.is_wet_half(x, y, z):
+		if above != VoxelDefs.AIR:
+			return {}
+		wet = true   # the shallow ring at the water's edge (question 920)
 	if not wet and above != VoxelDefs.AIR:
 		return {}
 	return {"block": b, "y": y, "wet": wet}

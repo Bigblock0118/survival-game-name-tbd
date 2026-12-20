@@ -62,7 +62,7 @@ void fragment() {
 		uv = vec2(n.z > 0.0 ? world_pos.x : -world_pos.x, -(world_pos.y + voff));
 	}
 	vec3 tex = texture(blocks, vec3(uv, layer)).rgb;
-	tex = season_dry(tex);   // grass dries to straw in autumn and winter (question 202)
+	tex = season_dry(season_spring_grass(tex));   // fresh in early spring (question 910), straw in autumn and winter (question 202)
 	float wet = rain_wet * (n.y > 0.5 ? 1.0 : 0.35);
 	ALBEDO = tex * srgb_to_linear(COLOR.rgb) * (1.0 - 0.32 * wet);
 	ROUGHNESS = mix(0.95, 0.45, wet);
