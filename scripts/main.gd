@@ -73,6 +73,9 @@ func _ready() -> void:
 	hud.menu_pressed.connect(func(): _leave_game(false))
 	hud.coop_pressed.connect(_open_coop)
 	hud.world_pause_pressed.connect(func(): net.set_world_paused(not net.world_paused))
+	hud.death.wake_pressed.connect(_close_death)
+	hud.death.load_pressed.connect(func(): if _quickload(): _close_death())
+	hud.death.menu_pressed.connect(func(): _leave_game(false))
 	hud.show_loading("Generating world...")
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -123,6 +126,7 @@ func _start_world() -> void:
 	authority.setup(world, entities, clock)
 	authority.feedback.connect(func(pid, text): if pid == local_pid: hud.message(text, 6.0))
 	authority.player_respawned.connect(_on_respawned)
+	authority.player_died.connect(_on_died)
 	var spawn := _find_spawn()
 	_spawn_point = spawn
 	authority.add_player(1, spawn)
@@ -406,7 +410,36 @@ func _on_respawned(pid: int, pos: Vector3) -> void:
 		return
 	player.position = pos
 	player.velocity = Vector3.ZERO
+	if not hud.death.visible:   # the death screen closed the panels and holds the mouse
+		_close_panels()
+
+
+## The local player died: the death screen (Kyle, 2026-12-20) covers the
+## move back to the spawn point until they press Get up. Playing alone the
+## world waits meanwhile, like the Esc menu.
+func _on_died(pid: int, cause: String, at: Vector3) -> void:
+	if pid != local_pid:
+		return
 	_close_panels()
+	if _menu_open:
+		hud.set_paused(false)
+	var p: Dictionary = authority.players.get(pid, {})
+	var online := net != null and net.online()
+	hud.death.open({"cause": cause, "at": at, "spawn": p.get("spawn", _spawn_point),
+		"lived_h": float(p.get("last_life_h", -1.0)), "deaths": int(p.get("deaths", 0)),
+		"can_load": not online and SaveSlots.newest_save(world_id) != ""})
+	_menu_open = true
+	player.input_enabled = false
+	_apply_pause()
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+## Get up after dying: back to playing at the spawn point.
+func _close_death() -> void:
+	if not hud.death.visible:
+		return
+	hud.death.close()
+	_set_paused(false)
 
 
 ## Where the spawn search starts (also where the first regions are made).
@@ -515,6 +548,8 @@ func _notification(what: int) -> void:
 func _input(event: InputEvent) -> void:
 	if not _ready_done or not (event is InputEventKey) or not event.pressed or event.echo:
 		return
+	if hud.death.visible:   # only the death screen's buttons while it is up
+		return
 	if event.keycode == KEY_TAB and not _menu_open:
 		if get_viewport().gui_get_focus_owner() is LineEdit:
 			return
@@ -524,6 +559,8 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _ready_done or not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	if hud.death.visible:
 		return
 	match event.keycode:
 		KEY_ESCAPE:
@@ -752,20 +789,22 @@ func _quicksave() -> void:
 
 
 ## F9 / Esc → Load last save: the newer of the world's save and autosave.
-func _quickload() -> void:
+## Says whether it loaded.
+func _quickload() -> bool:
 	if net.is_client():
 		hud.message("Only the host loads a save.")
-		return
+		return false
 	if net.client_count() > 0:
 		hud.message("Can't load while others are connected: stop hosting first (Esc → Co-op).")
-		return
+		return false
 	var path := SaveSlots.newest_save(world_id)
 	var err := _load_save(path) if path != "" else "No save yet: Esc → Save (F5) makes one."
 	if err != "":
 		hud.message(err)
-		return
+		return false
 	if _menu_open:
 		_set_paused(false)
+	return true
 
 
 ## Load the save at `path` into the running world and put the player where it

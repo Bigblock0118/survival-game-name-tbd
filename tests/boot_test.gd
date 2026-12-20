@@ -264,6 +264,15 @@ func _run() -> void:
 	await _frames(5)
 	print("died and respawned: deaths=", main.authority.players[1].get("deaths", 0), " at spawn=",
 		player.position.distance_to(main.authority.players[1]["spawn"]) < 0.5, " core=", main.authority.vitals(1)["core"])
+	# The death screen (Kyle, 2026-12-20): up on death, the world waits
+	# behind it, Get up puts you back in play.
+	main.authority._die(1, "hypothermia")
+	await _frames(3)
+	_expect(main.hud.death.visible and main.get_tree().paused and not player.input_enabled
+		and main.hud.death._cause.text == "Of the cold (hypothermia).", "dying opens the death screen and the world waits behind it")
+	main.hud.death.wake_pressed.emit()
+	await _frames(2)
+	_expect(not main.hud.death.visible and not main.get_tree().paused and player.input_enabled, "Get up closes the death screen and play goes on")
 	player.position = before_death
 	main.authority.give_test_kit(1, player.position)
 	main.authority.debug_refill(1)
