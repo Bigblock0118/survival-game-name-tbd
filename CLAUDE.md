@@ -197,7 +197,7 @@ Systems, one file each:
 - [Lying snow and ice](docs/design/snow-and-ice.md): lying snow, pond ice, frozen traps, snow and ice views.
 - [Maps](docs/design/maps.md): map tiers, marking, reading, the live slab minimap, wear.
 - [Mining, fire-setting, cave-ins and crushing](docs/design/mining.md): antler pick, stone maul, cracked rock, roofs and beam frames, crushing, washing crushed ore.
-- [Moving water, water look and fords](docs/design/water-in-the-world.md): currents, swimming, water flow (cell by cell too), the water shader, water at its edges (half blocks, steps, falls), tapered banks, chert on the banks.
+- [Moving water, water look and fords](docs/design/water-in-the-world.md): currents, swimming, water flow (cell by cell too), the water shader, water at its edges (half blocks, steps, falls, smooth slanted falls), tapered banks and the shallow ring, chert on the banks.
 - [Nearby lookups: distance, reach and fire heat](docs/design/near-checks.md): `EntityManager.near` and `within_xz`, the shared fire-near helpers, reach, players near a spot.
 - [Options and ambient sound](docs/design/options-and-sound.md): options menu, settings file, sound buses, ambience, cave sounds, animal sounds, background music.
 - [Pigments and painting](docs/design/paint.md): charcoal and ochre paint, painted marks, water paint, tint, scraping.

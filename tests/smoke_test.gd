@@ -1569,7 +1569,7 @@ func _test_swimming() -> void:
 	var speed := Vector2((sw["pos"] as Vector3).x - t0.x, (sw["pos"] as Vector3).z - t0.z).length() / 1.0
 	check(speed < Player.WALK and speed > 0.8, "swimming (%.1f m/s) is slower than walking (%.1f m/s)" % [speed, Player.WALK])
 	var out := _swim(mover, pst.duplicate(), bank_dir, true, false, float(best) / 1.5 + 3.0)
-	out = _swim(mover, out, Vector3.ZERO, false, false, 1.0)
+	out = _swim(mover, out, Vector3.ZERO, false, false, 2.0)   # time to land: the shallow ring (question 920) lets you out sooner, further up the bank
 	var op: Vector3 = out["pos"]
 	check(out.get("climbed", false) or op.y > float(pond.y) + 1.5, "Space at the bank pulls you out")
 	check(out["on_floor"] and Swimming.surface_at(world, op) == -INF and op.y >= float(pond.y) + 1.5,
@@ -5211,7 +5211,10 @@ func _test_m4_cattail() -> void:
 	if ct.is_empty():
 		return
 	var mc := Vector3i(floori(ct["pos"].x), floori(ct["pos"].y), floori(ct["pos"].z))
-	check(world.get_block(mc.x, mc.y, mc.z) == VoxelDefs.WATER, "they stand in the water, rooted in the stream bed")
+	# In the water: a block deep, or the shallow ring's water over a bed half block (question 920).
+	var p_ct: Vector3 = ct["pos"]
+	check(world.get_micro(floori(p_ct.x * 2.0), floori((p_ct.y + 0.05) * 2.0), floori(p_ct.z * 2.0)) == VoxelDefs.WATER,
+		"they stand in the water, rooted in the stream bed")
 	_stand(ct["pos"])
 	check(PlayerSurvival.water_depth(authority, 1) > 0.0, "reaching them means wading in (water %s deep)" % Units.length(PlayerSurvival.water_depth(authority, 1)))
 	var tgt := {"kind": "entity", "id": int(ct["id"])}
