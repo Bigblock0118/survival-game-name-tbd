@@ -121,10 +121,11 @@ Stones      right mouse a hammerstone or chert onto a fire to heat it;
 Fire: only dry wood (seasoned, or from dead fallen logs) catches from tinder.
 ## Hunting, traps and storage
 Strike      left mouse on an animal in reach: a club, throwing stick
-            or spear hits hardest; anything else, or bare hands, less
+            or spear hits hardest; anything else, or bare hands, less.
+            A near miss on a moving animal still lands
 Thrust      left mouse with a spear, leister or harpoon: jab where
-            you look, further than a club reaches; a near miss on a
-            moving animal still lands
+            you look, further than a club reaches; a thrust at a
+            sprint hits harder but takes longer to recover from
 Throw       right mouse with a throwing stick or spear (pick it up
             again where it lands)
 Shoot       right mouse with a bow or spear-thrower; carry arrows or

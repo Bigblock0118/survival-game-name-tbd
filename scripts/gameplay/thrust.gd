@@ -8,6 +8,17 @@ extends RefCounted
 ## stops it; it passes plants and water, so fish under the surface can be
 ## speared. A hit does the tool's strike (Hunting.land_strike); a miss still
 ## takes the swing's time. Called through GameAuthority.request_thrust.
+##
+## Every other strike goes along the same line (Block, 2026-12-20, question
+## 912): a club, throwing stick, any other held thing or bare hands strike
+## the first animal within the same aim slack of the look line, out to the
+## usual 3.5 m reach, and swing at the air when nothing is there (action
+## "blow"; only thrusting tools make a "thrust").
+##
+## A thrust made at a sprint hits harder and takes longer to recover from
+## (Block, 2026-12-20, question 911): hunting.sprint_thrust in
+## data/animals.json, judged from the host's own track of the player's
+## ground speed (AnimalSenses.speed_of), never a client's say-so.
 
 
 ## Whether the held tool thrusts (its strike names a reach_m).
@@ -17,7 +28,14 @@ static func can_thrust(tool_id: String) -> bool:
 	return Hunting.strike_data(tool_id).has("reach_m")
 
 
-## How far a thrust reaches, metres from the eye.
+## Whether the held tool or hands can strike along the look line (question
+## 912): everything can, as Hunting.strike_data makes an improvised blow for
+## anything without its own strike.
+static func can_strike_line(tool_id: String) -> bool:
+	return not Hunting.strike_data(tool_id).is_empty()
+
+
+## How far a thrust (or another strike along the line) reaches, metres from the eye.
 static func reach_m(tool_id: String) -> float:
 	return float(Hunting.strike_data(tool_id).get("reach_m", ToolDefs.REACH))
 
@@ -48,24 +66,62 @@ static func find(world: VoxelWorld, em: EntityManager, eye: Vector3, dir: Vector
 	return best
 
 
-## A thrust from player `pid` along `dir` with the held tool.
+## The sprint thrust's numbers (question 911): min_mps, damage_mult, recover_mult.
+static func sprint_cfg() -> Dictionary:
+	return Hunting.cfg().get("sprint_thrust", {})
+
+
+## Whether player `pid` is sprinting fast enough for a sprint thrust with
+## `tool_id`: only thrusting tools get it, judged from the host's smoothed
+## ground speed.
+static func sprinting(a: GameAuthority, pid: int, tool_id: String) -> bool:
+	var sc := sprint_cfg()
+	if sc.is_empty() or not can_thrust(tool_id):
+		return false
+	return AnimalSenses.speed_of(a, pid) >= float(sc.get("min_mps", 5.2))
+
+
+## How long the player must wait after this strike: the swing's time, or
+## recover_mult times it after a sprint thrust.
+static func recover_seconds(tool_id: String, q: float, sprint: bool) -> float:
+	var s := Hunting.swing_seconds(tool_id, q)
+	if sprint:
+		s *= float(sprint_cfg().get("recover_mult", 1.0))
+	return s
+
+
+## A thrust (or, with any other tool or bare hands, a strike) from player
+## `pid` along `dir` with the held tool.
 static func thrust(a: GameAuthority, pid: int, dir: Vector3) -> Dictionary:
 	var ht := a.held_tool(pid)
 	var tool_id: String = ht[0]
 	var q: float = ht[1]
-	if not can_thrust(tool_id):
+	if not can_strike_line(tool_id):
 		return a._fail(pid, "")
 	var busy := Hands.busy_reason(a, pid, tool_id)   # a spear takes both hands
 	if busy != "":
 		return a._fail(pid, busy)
-	if not a._rate_ok(pid, Hunting.swing_seconds(tool_id, q)):
+	var swing := Hunting.swing_seconds(tool_id, q)
+	if not a._rate_ok(pid, swing):
 		return {"ok": false, "reason": "rate"}
+	var action := "thrust" if can_thrust(tool_id) else "blow"
+	var sprint := sprinting(a, pid, tool_id)
+	var recover := recover_seconds(tool_id, q, sprint)
+	if recover > swing:
+		# The longer recovery: the next swing of any kind waits the extra time.
+		a.players[pid]["last_swing"] = int(a.players[pid]["last_swing"]) + int((recover - swing) * 1000.0)
 	var eye := a._eye(pid)
 	var f := find(a.world, a.entities, eye, dir, tool_id)
+	var res: Dictionary
 	if f.is_empty():
-		return {"ok": true, "action": "thrust", "missed": true, "position": eye + dir.normalized() * reach_m(tool_id)}
-	var id: int = f["id"]
-	var res := Hunting.land_strike(a, pid, id, a.entities.get_entity(id), tool_id, q)
-	res["action"] = "thrust"
-	res["position"] = f["at"]
+		res = {"ok": true, "missed": true, "position": eye + dir.normalized() * reach_m(tool_id)}
+	else:
+		var id: int = f["id"]
+		var mult := float(sprint_cfg().get("damage_mult", 1.0)) if sprint else 1.0
+		res = Hunting.land_strike(a, pid, id, a.entities.get_entity(id), tool_id, q, mult)
+		res["position"] = f["at"]
+	res["action"] = action
+	res["recover_s"] = recover
+	if sprint:
+		res["sprint"] = true
 	return res
