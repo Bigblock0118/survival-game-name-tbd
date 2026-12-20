@@ -73,7 +73,8 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
       Bed-sized (asked for by Kyle, 2026-12-20; first draft): the laid mat is 1 m by 2 m, two blocks long away from you, so a person fits on it (`end` property, see `docs/design/shapes.md`).
       E on it (or on any bedding) lies you down on it and sleeps (asked for by Kyle, 2026-12-20); Z still sleeps anywhere.
       Better beds rest you faster (decided by Kyle, 2026-12-20): the reed mat is the first real bed other than the floor, so rest comes back 1.25 times as fast on it, 1.5 times on the down bedroll, and at the usual rate on the bare ground or leaf litter (`bed_rest`; numbers are question 1072).
-      Open: questions 1070 to 1072 (reeds for the bigger mat, bed-sized bedroll, how much faster).
+      Open: questions 1070 and 1072 (reeds for the bigger mat, how much faster).
+      Every bed is two blocks long (decided by Block, 2026-12-20, answering question 1071): leaf litter, the cloth blanket and the down bedroll are laid like the mat; built on branch `claude/project-thread-9nv8je` (`docs/design/shapes.md`). Open: questions 1240 (litter per bed) and 1241 (growing old one-block beds).
       **Withy pack basket** (20 withies, 3 cordage, woven): a worn back container with 8 slots.
     - **Wet fur and leather (Block's "Wet fur" rule):** each fur or leather garment keeps its own wetness.
       Worn, it soaks with you and dries at half your rate; carried, it dries slowly; hung on a drying rack it dries fast, three times as fast with a fire beside the rack (`Clothing.step_wet`, `Clothing.rack_dry`, numbers in `data/survival.json` "wetness").
@@ -92,6 +93,7 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
     - **Eggs from live birds:** ducks, geese and grouse lay an egg on the ground about every 1.5 to 2 game days while not fleeing, at most 3 lying in one spot (`lays` in `data/animals.json`, `Animals.lay`).
       Seasonal laying waits for seasons.
     - **Down bedroll** (2 leather, 12 down, 3 cordage): the warmest bedding, laid like the reed mat (`bedding_c` 3).
+      Two blocks long with a rolled hood at the head, like every bed (Block, 2026-12-20).
   - Built later, in world generation phase 2:
     - **Beaver dams:** held for world generation phase 2 (decided by Block, 2026-12-17); first draft built there (`BeaverDams`), on main (PR 196).
 - **Animal AI pass (asked for in the project thread by Isabelle, 2026-12-17; first draft, branch `claude/project-thread-kwes7l`).** Seven improvements were proposed (A movement, B stalking senses, C herds and packs, D predators hunting prey, E wounds and blood trails, F walk-ins to storage and traps, G resting in cover); the recommended first set, A, B, C and E, is built; D, F and G follow below (Block, question 220).

@@ -245,7 +245,7 @@
 			"look": {"shape": "flake", "color": [0.66, 0.6, 0.4]}},
 		"chimney": {"name": "Chimney block", "category": "material", "stage": "basic", "weight": 14.0, "stack": 2, "places_shape": "CHIMNEY",
 			"look": {"shape": "box", "color": [0.56, 0.52, 0.46]}},
-		"leaf_litter": {"name": "Leaf litter", "category": "material", "weight": 0.5, "stack": 16, "places_shape": "LEAF_BEDDING", "bedding": true,
+		"leaf_litter": {"name": "Leaf litter", "category": "material", "weight": 0.5, "stack": 16, "places_shape": "LEAF_BED", "bedding": true,
 			"look": {"color": [0.47, 0.34, 0.18]}},
 		"spruce_resin": {"name": "Spruce resin", "category": "material", "weight": 0.05, "stack": 32,
 			"scrape": {"_about": "Scraped off a standing spruce with a sharp flake (hold LMB): swings per lump, up to per_tree lumps; a scraped tree weeps one more lump per regrow_hours.", "species": "spruce", "per_tree": 3, "swings": 4, "regrow_hours": 48},
