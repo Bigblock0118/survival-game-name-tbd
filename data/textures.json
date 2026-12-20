@@ -13,6 +13,8 @@
 		"CUT_SOD": {"top": ["grass_top_1", "grass_top_2"], "side": ["dirt_1", "dirt_2"], "bottom": ["dirt_1", "dirt_2"]},
 		"CUT_DIRT": {"all": ["dirt_1", "dirt_2"]},
 		"PACKED_EARTH": {"top": ["packed_earth_1", "packed_earth_2"], "side": ["dirt_1", "dirt_2"], "bottom": ["dirt_1", "dirt_2"]},
+		"TRODDEN_GRASS": {"top": ["trodden_grass_1", "trodden_grass_2"], "side": ["grass_side"], "bottom": ["dirt_1", "dirt_2"]},
+		"TRAIL_EARTH": {"top": ["trail_earth_1", "trail_earth_2"], "side": ["dirt_1", "dirt_2"], "bottom": ["dirt_1", "dirt_2"]},
 		"POST": {"top": ["post_top"], "side": ["post_side"], "bottom": ["post_top"]},
 		"LEAF_BEDDING": {"all": ["leaf_litter_1", "leaf_litter_2"]},
 		"WOVEN_MAT": {"all": ["woven_mat_1"]},
