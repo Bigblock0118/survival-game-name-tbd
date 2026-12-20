@@ -234,7 +234,62 @@ static func mesh(item_id: String) -> Mesh:
 		var vm := _cells_mesh(cells(item_id))
 		meshes[item_id] = vm
 		return vm
+	var out := _boxes_mesh(boxes(item_id))
+	meshes[item_id] = out
+	return out
+
+
+## item_id's box model with every colour moved `amount` of the way toward
+## `tint` (food browning on a fire, raw dough: CookViews). Built once per
+## look and shared; its materials are shared per colour like mesh()'s. A
+## cell model, or none, comes back as mesh() gives it.
+static func tinted_mesh(item_id: String, tint: Color, amount: float) -> Mesh:
+	if amount <= 0.0 or is_voxelized(item_id) or has_scene(item_id):
+		return mesh(item_id)
+	var key := "%s|%s|%.2f" % [item_id, tint.to_html(false), amount]
+	var meshes: Dictionary = _cache()["meshes"]
+	if meshes.has(key):
+		return meshes[key]
+	var bx := []
+	for b in boxes(item_id):
+		var c := Color8(int(b[6]), int(b[7]), int(b[8])).lerp(tint, amount)
+		bx.append([b[0], b[1], b[2], b[3], b[4], b[5], c.r8, c.g8, c.b8])
+	var out := _boxes_mesh(bx)
+	meshes[key] = out
+	return out
+
+
+## The bounds of item_id's box model, or an empty AABB when it has none.
+static func box_bounds(item_id: String) -> AABB:
 	var bx := boxes(item_id)
+	if bx.is_empty():
+		return AABB()
+	var lo := Vector3(INF, INF, INF)
+	var hi := -lo
+	for b in bx:
+		lo = lo.min(Vector3(b[0], b[1], b[2]))
+		hi = hi.max(Vector3(b[3], b[4], b[5]))
+	return AABB(lo, hi - lo)
+
+
+## The cells ([x, y, z, r, g, b]) of one named part of voxel scene `key`,
+## or [] (CookViews reads where a campfire's stones are).
+static func part_cells(key: String, part: String) -> Array:
+	if not has_scene(key):
+		return []
+	var parts: Dictionary = ((_cache()["scenes"] as Dictionary)[key] as Dictionary).get("parts", {})
+	return (parts.get(part, {}) as Dictionary).get("c", [])
+
+
+## The cell size of voxel scene `key` (0 when there is none).
+static func scene_cell(key: String) -> float:
+	if not has_scene(key):
+		return 0.0
+	return float(((_cache()["scenes"] as Dictionary)[key] as Dictionary).get("v", 0.025))
+
+
+## One mesh of boxes (see the header), a surface per colour; null for none.
+static func _boxes_mesh(bx: Array) -> ArrayMesh:
 	var out: ArrayMesh = null
 	if not bx.is_empty():
 		var size := 0.0
@@ -257,7 +312,6 @@ static func mesh(item_id: String) -> Mesh:
 			var st: SurfaceTool = by_col[c]
 			st.commit(out)
 			out.surface_set_material(out.get_surface_count() - 1, material(c, size))
-	meshes[item_id] = out
 	return out
 
 

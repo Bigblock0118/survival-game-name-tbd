@@ -601,7 +601,7 @@
 						"[b]Don't stand in it.[/b] A lit fire burns you if you stand in it, glowing embers too, and a burning patch of grass or a burning tree: you lose health fast and are told the moment it starts. Step out at once: a few minutes in the flames of a fire on fuel will kill you. You don't heal while you burn, but the burns mend like any other harm once you are out. Stepping over a fire pit is safe, and a fire that is only laid, or gone out, doesn't burn.",
 						"[b]Embers:[/b] when the wood runs out the fire glows for an hour. Dry kindling or fuel put on the embers brings it back without drilling again. After that it's a cold fire pit: lay new tinder in it.",
 						"[b]Ash:[/b] every piece that burns leaves ash in the pit. {auto:ash}",
-						"[b]Cooking:[/b] right-click raw food onto a burning or glowing fire (up to four portions). It cooks in a few minutes; press E on the fire to take it off. E on an unlit fire takes back the last piece you put on it.",
+						"[b]Cooking:[/b] right-click raw food onto a burning or glowing fire (up to four portions). Fish and meat hang on a spit over the flames; roots, dough, shellfish, grubs and eggs sit on the hot stones round it. Food browns as it cooks and is done in a few minutes; press E on the fire to take it off. E on an unlit fire takes back the last piece you put on it.",
 						"Rain or snow puts out a fire in the open (a big fire on fuel lasts a while longer than tinder or embers); a roof over it keeps it going. A fire in its pit never spreads; a torch can set grass, wood and thatch alight: see {entry:fire_spread|Fire spreading}."
 					]
 				},
