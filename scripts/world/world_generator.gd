@@ -29,6 +29,12 @@ const RIVER_VALLEY := 26.0
 # so the ground ends on a half block at the water before the full bank.
 const BANK_TAPER := 2.5
 const BANK_DIP := 0.5
+# The outermost ring of every river, stream, pond and lake, columns whose
+# centre is within SHALLOW_RING metres of the water's edge, is only
+# SHALLOW_DEPTH deep: a half block on the bed with water over it, so the bank
+# tapers under the water too (Block, 2026-12-20, question 920).
+const SHALLOW_RING := 1.0
+const SHALLOW_DEPTH := 0.5
 const RIVER_TOP := 24           # river level at the north edge (z = 0)
 const RIVER_STEP := 128         # the river drops a block every this many blocks (first region)
 const RIVER_STEP_FAR := 256     # and every this many beyond it, so far valleys stay shallow
@@ -86,6 +92,7 @@ var _solid := VoxelDefs.solid_table()   # read once per column by the workers
 var _half_variant: PackedInt32Array = BlockRegistry.tables()["half_variant"]
 var _half_base: PackedInt32Array = BlockRegistry.tables()["half_base"]
 var _bed_half_variant: PackedInt32Array = BlockRegistry.tables()["bed_half_variant"]
+var _half_top: PackedInt32Array = BlockRegistry.tables()["half_top"]
 ## Water network, built once on the main thread before the workers run.
 ## Each stream: {"side", "z0", "phase", "x0", "x1", "levels": PackedInt32Array per x}.
 var _streams: Array = []
@@ -607,6 +614,7 @@ func _reset_network() -> void:
 	world.falls = {}
 	world.fall_spots = PackedVector3Array()
 	world.fall_feet = []
+	world.fall_sheet = {}
 	world.outcrops = PackedVector2Array()
 	_net_n = {}
 
@@ -850,6 +858,7 @@ func _note_falls(ch: Dictionary) -> void:
 		# Its foot, on the plunge pool's surface (FallMist's spray and mist).
 		world.fall_feet.append({"pos": Vector3(mid.x, float((ch["lev"] as PackedInt32Array)[i + 1]) + 1.0, mid.y),
 			"dir": dir, "hw": hw, "drop": float(f[1])})
+		FallSheet.note(world, mid, dir, hw)   # one smooth sheet over a slanting lip (Block, question 921)
 		var k := -hw
 		while k <= hw:
 			for along in [-1.0, 0.0, 1.0]:
@@ -1264,6 +1273,8 @@ func _column_data(i: int) -> void:
 				ch_depth = lerpf(3.0, 1.0, smoothstep(0.3, 0.85, dr / RIVER_HALF_WIDTH))
 				if at_ford:
 					ch_depth = 1.0   # knee to waist deep all the way across
+				if dr >= RIVER_HALF_WIDTH - SHALLOW_RING:
+					ch_depth = SHALLOW_DEPTH   # the shallow ring at the edge (question 920)
 				# Fastest mid-channel, slower toward the banks.
 				var e := dr / RIVER_HALF_WIDTH
 				flow = rdir * river_mps * (1.0 - 0.6 * e * e)
@@ -1281,6 +1292,8 @@ func _column_data(i: int) -> void:
 					ch_kind = 2
 					ch_level = sl
 					ch_depth = lerpf(2.0, 1.0, smoothstep(0.7, 1.9, ds))
+					if ds >= STREAM_HALF_WIDTH - SHALLOW_RING:
+						ch_depth = SHALLOW_DEPTH
 					# Streams run from their source edge toward the river (-side in x).
 					var sdz := stream_z(x + 1, s_z0[si], s_ph[si], streamn) - stream_z(x - 1, s_z0[si], s_ph[si], streamn)
 					var e := ds / STREAM_HALF_WIDTH
@@ -1352,6 +1365,8 @@ func _column_data(i: int) -> void:
 					else:
 						ch_depth = lerpf(2.0, 1.0, smoothstep(0.7, 1.9, best))
 						flow = bdir.normalized() * stream_mps * (1.0 - 0.6 * e * e)
+					if best >= hw - SHALLOW_RING:
+						ch_depth = SHALLOW_DEPTH
 			for p in ponds:
 				var pr := pond_r(p, x, z)
 				var dp := Vector2(x, z).distance_to(Vector2(p.x, p.y)) / pr
@@ -1368,6 +1383,8 @@ func _column_data(i: int) -> void:
 					ch_kind = 3
 					ch_level = pl
 					ch_depth = lerpf(3.0, 1.0, smoothstep(0.3, 0.8, dp))
+					if (1.0 - dp) * pr <= SHALLOW_RING:
+						ch_depth = SHALLOW_DEPTH
 			var h := int(round(fh))
 			var water_top := -1
 			var bed_half := false
@@ -1386,7 +1403,7 @@ func _column_data(i: int) -> void:
 				# Half-metre steps on the bed too (Block, question 192): a depth
 				# of k + 0.5 m ends on a half block with water in its upper half.
 				# A fall's plunge pool goes deeper than the usual 3 m at most.
-				var d2 := clampi(int(round(ch_depth * 2.0)), 2, 6) + int(round(pool_extra * 2.0))
+				var d2 := clampi(int(round(ch_depth * 2.0)), 1, 6) + int(round(pool_extra * 2.0))
 				h = ch_level - (d2 >> 1)
 				bed_half = (d2 & 1) == 1
 				water_top = maxi(ch_level, curtain)
@@ -1539,6 +1556,13 @@ func fill_column(cc: Vector2i) -> void:
 func gen_ground(x: int, y: int, z: int) -> int:
 	var b := gen_block(x, y, z)
 	return _half_base[b] if b < _half_base.size() and _half_base[b] != 0 else b
+
+
+## True when the generator's block at (x, y, z) is a bed half block with water
+## in its upper half (the shallow ring at the water's edge, question 920).
+func gen_is_wet_half(x: int, y: int, z: int) -> bool:
+	var b := gen_block(x, y, z)
+	return b < _half_top.size() and _half_base[b] != 0 and _half_top[b] == VoxelDefs.WATER
 
 
 ## True when the generator's block at (x, y, z) is a half-height top.

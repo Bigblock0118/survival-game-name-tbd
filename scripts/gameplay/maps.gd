@@ -186,7 +186,7 @@ static func _classify(w: VoxelWorld, x: float, z: float, recs: Array) -> int:
 	if not w.in_map_xz(bx, bz):
 		return UNKNOWN
 	var y := w.surface_block_y(bx, bz)
-	if recs.has("water") and w.get_block(bx, y + 1, bz) == VoxelDefs.WATER:
+	if recs.has("water") and (w.get_block(bx, y + 1, bz) == VoxelDefs.WATER or w.is_wet_half(bx, y, bz)):
 		return WATER
 	if recs.has("rock") and VoxelDefs.harvest_class(w.get_block(bx, y, bz)) == VoxelDefs.CLASS_STONE:
 		return ROCK

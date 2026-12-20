@@ -26,7 +26,7 @@ Open questions 1040 to 1044 (`docs/questions/q1040-knapping-stones.md`).
 - `StoneLooks` (new) gives a knapped tool of another stone the look key `"<item>~<stone>"` and recolours the chert cells of its voxel model, held model and icon to the stone's colour; it recognises both neutral grey and the warm grey chert of question 962.
 - `Salvage.quarry` reads a list of `quarried` entries, each with its rock and the stone it frees.
 - World generation: `Geology.vent_of` and `volcanic` (static, worker-safe), basalt and obsidian in `Geology.rock` (now given the ground height), the rise and thin soil in `WorldGenerator._column_data`, and `GenPlacement.bank_stone` and `_volcanic_stones` (placed last in a column, so the ids of everything else keep their order).
-- Save version 40: generated terrain, rock and stones change, and six new block states shift the later states (saves keep palettes by name).
+- Save version 41: generated terrain, rock and stones change, and six new block states shift the later states (saves keep palettes by name).
 - Art: `knap_stones_voxel.py` and `volcanic.py` in the art generator folder (project files); `export_voxel_items.py` includes the stones; the guide picture is `tools/guide/guide_art8.py`.
 
 ## Tests

@@ -647,12 +647,17 @@ static func _place_pond_shallows(gen: WorldGenerator, sp: String, dens: float, s
 	return out
 
 
-## Top of the bed at column (x, z) under shallow water (exactly a block
-## deep), or Vector3.INF. Works for any river, stream or pond level.
+## Top of the bed at column (x, z) under shallow water (half a block deep,
+## the ring at the water's edge, or exactly a block deep), or Vector3.INF.
+## Works for any river, stream or pond level.
 static func _shallow_bed(gen: WorldGenerator, x: int, z: int) -> Vector3:
 	if not gen._inside(x, z, 1):
 		return Vector3.INF
 	var y := gen._surface(x, z) + 1
+	if gen.gen_is_wet_half(x, y - 1, z):
+		if gen.gen_block(x, y, z) == VoxelDefs.WATER:
+			return Vector3.INF   # 1.5 m deep
+		return Vector3(x + 0.5, y - 0.5, z + 0.5)
 	if gen.gen_block(x, y, z) != VoxelDefs.WATER:
 		return Vector3.INF
 	while gen.gen_block(x, y + 1, z) == VoxelDefs.WATER:

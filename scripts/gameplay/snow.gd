@@ -176,7 +176,8 @@ static func lying_cm(world: VoxelWorld, pos: Vector3, hours: float) -> float:
 		return 0.0
 	if world != null:
 		var b := Vector3i(floori(pos.x), floori(pos.y + 0.05), floori(pos.z))
-		if world.in_bounds_block(b.x, b.y, b.z) and world.get_block(b.x, b.y, b.z) == VoxelDefs.WATER:
+		if world.in_bounds_block(b.x, b.y, b.z) \
+				and world.get_micro(floori(pos.x * 2.0), floori((pos.y + 0.05) * 2.0), floori(pos.z * 2.0)) == VoxelDefs.WATER:
 			return 0.0
 	if not exposed(world, pos):
 		return 0.0
