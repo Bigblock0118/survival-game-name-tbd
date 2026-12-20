@@ -320,6 +320,7 @@ func _steps() -> Array:
 		["smoke_m5_haulers", func() -> void: load("res://tests/smoke_m5_haulers.gd").run(self, _find_flat_site(300, 420))],
 		["smoke_m5_ground_stone", func() -> void: load("res://tests/smoke_m5_ground_stone.gd").run(self, _find_flat_site(380, 250))],
 		["smoke_m5_mullein", func() -> void: load("res://tests/smoke_m5_mullein.gd").run(self)],
+		["smoke_uproot", func() -> void: load("res://tests/smoke_uproot.gd").run(self, _find_flat_site(150, 200))],
 		["smoke_remedies", func() -> void: load("res://tests/smoke_remedies.gd").run(self)],
 		["smoke_m5_roof_corners", func() -> void: load("res://tests/smoke_m5_roof_corners.gd").run(self, _find_flat_site(200, 420))],
 		["smoke_roof_layers", func() -> void: load("res://tests/smoke_roof_layers.gd").run(self, _find_flat_site(200, 420))],
@@ -5267,9 +5268,9 @@ func _test_m4_cattail() -> void:
 	check(r.get("completed", false) and authority.count_item(1, "cattail_root") == 2 and Gathering.plant_picked(ct),
 		"%d swings with an improvised digging stick dig out 2 cattail roots" % need)
 	check(Gathering.dig_plant_swings(ct, "digging_stick_refined") <= need, "a better digging stick needs no more swings")
-	tick(5000)
-	r = authority.request_swing(1, tgt)
+	r = authority.request_interact(1, tgt)
 	check(not r.get("ok", true) and str(r.get("reason", "")).contains("grows back"), "a dug stand needs time to grow back")
+	check(Uprooting.wants(ct, "digging_stick_improvised"), "the digging stick can now grub the dug stand out for good (Uprooting)")
 	_clear_inv()
 	authority.survival_frozen = false
 

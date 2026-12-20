@@ -372,6 +372,11 @@ First draft built (rules in `PlantGrowth` and `PlantPlacement`, numbers in `data
   At most 1,500 spread-born stands exist, so saves stay small.
   Bare dirt the player opened up next to grass turns back into grass (a quarter chance per game day), and laid cut sod roots into grass after 3 game days; tall grass then grows in from nothing.
   Only ground the player has edited is watched, so the generated world doesn't change by itself.
+- **Pulling plants up by the roots (decided by Kyle, 2026-12-20):** a wild plant can be pulled up and gone for good, so picked plants don't leave roots that can never be cleared.
+  Kyle found picked mullein roots couldn't be broken, and asked for the other plants to work the same way.
+  **First draft built** (`Uprooting`, `uproot` per species in `data/plants.json`): hold the left mouse button on a wild plant; soft plants come up by hand in 1 to 3 pulls, cattail rhizomes and cut hazel or willow stools need a digging stick (they are still dug or cut first as before).
+  What is still on the plant comes up with it (into the pack, the rest dropped where it grew); shellfish, nests, acorns and seams aren't plants and stay as they were; crops on a plot are harvested, not pulled.
+  The pull counts are first-draft choices, open to change.
   The numbers are first-draft tuning in `data/plants.json`.
 - **Status for whoever picks this up:** done and tested (smoke checks under "plant growth stages"): stages (merged in PR 63), cattail heights, look variants, clumped placement, grass swaths and clump shapes.
   Spreading during play is built too, in the follow-up pull request after PR 63 (smoke checks "grown plants near the player seed new stands" and "bare dirt beside grass turns to grass").

@@ -374,7 +374,7 @@
 					"id": "wild_plants",
 					"title": "Wild plants",
 					"text": [
-						"Plants grow in patches and clumps. Press E on a grown patch to gather it by hand; some must be dug or cut (the box under the crosshair says which tool). Hazel coppice and willow shoots are cut into {item:pole|poles} and {item:withies}.",
+						"Plants grow in patches and clumps. Press E on a grown patch to gather it by hand; some must be dug or cut (the box under the crosshair says which tool). Hazel coppice and willow shoots are cut into {item:pole|poles} and {item:withies}. To clear a plant away for good, hold the left mouse button on it and pull it up, roots and all; cattail roots and cut hazel or willow stools need a digging stick.",
 						"{img:wild_grains}",
 						"[b]Growth.[/b] Every patch grows through stages over game days, from when it was last picked: young, grown, flowering and seeding. Young greens give a little food early. Picked patches grow back, and grown patches seed young ones nearby, up to a crowding limit. Bees near a flowering patch help it come back sooner.", "[b]Autumn and winter.[/b] Birches turn yellow first, oaks orange-brown later, and they stand bare from late autumn until the leaves come back in early spring, a fresh bright yellow-green at first that darkens into summer; pines, spruces and yews stay green, with pale lime new shoots at their tips in spring. Grass dries to straw, and greens again in early spring, fresh and bright at first like the new leaves. Nettles, cattails, reeds, rushes, hazel and willow die back for the winter: a dead nettle gives only its stalks, already retted by the weather and ready for cordage, with nothing to eat until spring.",
 						"{auto:wild_plants}",

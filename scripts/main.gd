@@ -1026,6 +1026,11 @@ func _target_info() -> Array:
 						acts.append(["Hold LMB", Gathering.dig_hint(e).trim_suffix("."), false])
 				else:
 					acts.append(["E", "Gather %s by hand" % ", ".join(pg), true])
+				if Uprooting.can_uproot(e) and not (Gathering.plant_dug(e) and not Gathering.plant_picked(e)):
+					if Uprooting.wants(e, tool):
+						acts.append(["Hold LMB", "Pull it up, roots and all (%d/%d)" % [int(e.get("uproot_work", 0)), Uprooting.pulls_needed(e)], true])
+					else:
+						acts.append(["Hold LMB", Uprooting.hint(e).trim_suffix("."), false])
 			"workpiece":
 				var wl := Crafting.describe(e)
 				var r := Crafting.recipe_of(e)
