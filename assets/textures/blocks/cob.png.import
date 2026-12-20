@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://uhuugej73f5e"
+path="res://.godot/imported/cob.png-3ffb2d9eb268bd32cf6a4fcb9db44635.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/cob.png"
+dest_files=["res://.godot/imported/cob.png-3ffb2d9eb268bd32cf6a4fcb9db44635.image"]
+
+[params]
+

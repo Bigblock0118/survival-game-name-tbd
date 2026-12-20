@@ -187,6 +187,7 @@ Systems, one file each:
 - [Copper working, charcoal and stones](docs/design/copper-working.md): panning, the charcoal mound (`Charcoal`), charcoal fuel, slabs and paving, cold-hammering copper, crucible smelting, moulds and casting, the copper pick, adze and tongs, the bowl and shaft furnaces.
 - [Crafting](docs/design/crafting.md): pattern crafting, choosing what to make (`CraftChoices`), all of it worked in the world with no crafting window (`CraftInWorld`, `HandWorkModels`), flaws, assembly steps, assembly in the hands (`HandAssembly`), repair, weaving, tool forms, bone, bows, skills.
 - [Drying, retting, seasoning and smoking](docs/design/drying-and-curing.md): woodpiles, retting, drying racks, smoking.
+- [Early building materials](docs/design/early-building.md): boughs and brush walls (`Boughs`), pole uprights, tamping (`Tamping`), dry stone (`DryStone`), daub and log wall chinking (`WallFinishes`), cob, gravel paths.
 - [Farming](docs/design/farming.md): tilling, plots, sowing, crop growth, frost, overwintering grains.
 - [Fire](docs/design/fire.md): laying, lighting, fuel, ash, embers, sparks, heat-treating, fire models.
 - [Ground stone axes and adzes](docs/design/ground-stone.md): sandstone slabs, ground axes and adzes, hewing.

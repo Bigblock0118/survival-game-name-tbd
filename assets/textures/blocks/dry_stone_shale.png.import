@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://c668cjorvjf6o"
+path="res://.godot/imported/dry_stone_shale.png-10bfcbe7bfac1218b3c1db36608ac55b.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/dry_stone_shale.png"
+dest_files=["res://.godot/imported/dry_stone_shale.png-10bfcbe7bfac1218b3c1db36608ac55b.image"]
+
+[params]
+

@@ -69,6 +69,8 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 				return Embers.gather(a, pid, int(target["id"]), e)
 			if WildFoods.grubs_left(e) > 0:
 				return WildFoods.gather_grubs(a, pid, int(target["id"]), e)
+			if Boughs.lops(e) and Boughs.can_lop(str(a.held_tool(pid)[0])):
+				return Boughs.lop(a, pid, int(target["id"]), e)   # early building (Block, 2026-12-20)
 			a.feedback.emit(pid, (TreeLogic.describe(e) + "  " + SapTaps.describe(a, e)).strip_edges())
 			return {"ok": true, "action": "inspect"}
 		"voxel":

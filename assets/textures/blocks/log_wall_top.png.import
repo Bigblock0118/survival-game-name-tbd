@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://c8ijj7lstkrpm"
+path="res://.godot/imported/log_wall_top.png-db528612a20964844b8f67b075effbbc.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/log_wall_top.png"
+dest_files=["res://.godot/imported/log_wall_top.png-db528612a20964844b8f67b075effbbc.image"]
+
+[params]
+

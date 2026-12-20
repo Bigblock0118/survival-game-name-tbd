@@ -4,7 +4,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 ## Status
 
-- **M5** (moved from the status table in `ROADMAP.md`, 2026-12-18): In progress: PRs 1 to 5 (walls and openings; rooms, shelter classes and warmth; beams and rafters; roofs; cellars, smokehouses and the chimney) and the walls follow-up (questions 81, 82, 90) are on main. PR 6, lighting (torches and fat lamps), and the leftovers (the mullein torch, farming, pens and stakes, the fish weir and its upkeep, haulers, pigments and water paint, ground stone axes and adzes, husbandry, and the compost bin, manure and carried animals' needs from PR 184) are on main as first drafts. Not built yet: food cleanliness (Block placed it in M5, question 53), daub on wattle (question 90), round huts and pyramid tops (see "How M5 is built" under M5)
+- **M5** (moved from the status table in `ROADMAP.md`, 2026-12-18): In progress: PRs 1 to 5 (walls and openings; rooms, shelter classes and warmth; beams and rafters; roofs; cellars, smokehouses and the chimney) and the walls follow-up (questions 81, 82, 90) are on main. PR 6, lighting (torches and fat lamps), and the leftovers (the mullein torch, farming, pens and stakes, the fish weir and its upkeep, haulers, pigments and water paint, ground stone axes and adzes, husbandry, and the compost bin, manure and carried animals' needs from PR 184) are on main as first drafts. Not built yet: food cleanliness (Block placed it in M5, question 53), round huts and pyramid tops (see "How M5 is built" under M5)
 - **Building pieces join their neighbours (asked for by Block, 2026-12-18; first draft, branch `claude/project-thread-ff28v5`):** wall, door and fence models fill their block, wall panels are stretched to posts and crossing walls and narrowed at outside corners so their frames line up, wall copies fill the eave and gable gaps under roofs (also under the eave piece at a gable's corner, and up to a ridge cap's slab), and ridge caps set below the roof edges get a saddle that closes the ridge, closed at its ends. Visual only. Block's answers to questions 580 to 582 are built: a wall strip between a door and a post beside it, fills under hip and valley corners, and stacked fills under steep roofs (fills also close post tops under the eaves)
 
 ## Plan
@@ -281,12 +281,22 @@ It is modelled on Vintage Story–style building and includes shelter, because s
     Save version 25 (new generated plants shift generated entity ids).
   - Not built yet: rush lights, beeswax in lamps or candles beyond fuel, and torch smoke indoors. Rain putting lights out is built (`Weather.rain_on_lights`).
   - Held lights cast shadows (Block, 2026-12-18): see "World lighting".
+- **Early building materials (asked for by Block, 2026-12-20: "early game building materials that you can build simple structures with"; Block chose all six on a card, log walls included):** first draft built on branch `claude/project-thread-si9yuo` (design in `docs/design/early-building.md`, open questions 1140 to 1149).
+  - Boughs: E on a tree or felled log with a flake, knife or axe lops one (`Boughs`); they cover rafters as a bough roof and make a brush wall with stakes and sticks.
+  - Pole uprights: a trimmed pole stands like a post and carries a light roof.
+  - Tamping: swinging a pole, raw timber, a post or a wall log at loose dirt or clay rams it into packed earth (`Tamping`).
+  - Dry stone: C with rubble in hand fits it as a dry stone cell that doesn't slump (`DryStone`).
+  - Daub on wattle (question 90; Block, question 330: daub first): 2 daub right-clicked onto a wattle panel make daubed wattle (`WallFinishes`).
+  - Log walls: a wall log hewn from raw timber stands like a panel; 2 sphagnum or 1 daub chinks it.
+  - Sand, gravel and obsidian (Block, 2026-12-20, "Yes add those" when told they had no building use): gravel tamps into a gravel path that walks like a packed trail; clay, sand and chopped grass make cob, placed as cells that stand; obsidian fragments fit as dry stone.
+  - Next: Block's answers to questions 1140 to 1149, then a field guide picture for the first shelters page.
 
 **Suggested additions (Vintage Story and TerraFirmaCraft comparison, added as a suggestion at Block's request, 2026-12-18; not decided; question 330):**
 
 - **Daub on wattle:** clay and cut grass smeared on a wattle panel raise its insulation and seal it.
   Question 90 already lets daub lift wattle, and clay now exists through pottery.
   Both games have wattle and daub.
+  Built with the early building materials (2026-12-20, see above).
 - **Flint sickle:** flint blades set in a wooden haft with pitch.
   It cuts grass and cereal stands faster and loses less seed (question 22's "a sickle later"; both games have sickles or scythes).
 - **Saddle quern:** a sandstone slab and a handstone grind grain and acorns faster than the mortar (both games have querns).
