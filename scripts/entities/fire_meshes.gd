@@ -52,31 +52,23 @@ static func _fire_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mat: Standa
 
 
 ## The built stone ring and ash bed (used when the fire pack is missing).
-static func _fire_ring(ev: EntityViews, root: Node3D, sm: Material) -> void:
-	var stone := EntityViews._shape_mesh("rock")
-	var bed := MeshInstance3D.new()   # the ash bed inside the ring
-	var bm := CylinderMesh.new()
-	bm.top_radius = 0.27
-	bm.bottom_radius = 0.29
-	bm.height = 0.02
-	bm.radial_segments = 12
-	bed.mesh = bm
-	bed.material_override = ev._surf("surface.ash", Color(0.2, 0.18, 0.16), Color(0.55, 0.53, 0.5), 3.0)
-	bed.position.y = 0.01
-	root.add_child(bed)
+static func _fire_ring(_ev: EntityViews, root: Node3D, _sm: Material) -> void:
+	root.add_child(VoxelShapes.cached_node("fire.ring", _ring_mesh))
+
+
+## The built ring in voxel cubes: an ash bed and seven stones round it.
+static func _ring_mesh() -> Mesh:
+	var g := VoxelShapes.new(0.02)
+	g.tube(Vector3(0, 0, 0), Vector3(0, 0.02, 0), 0.29, 0.27, ASH_TONES)
 	for k in 7:
-		var r := MeshInstance3D.new()
-		r.mesh = stone
-		r.material_override = sm
 		var ang := k * TAU / 7.0
-		r.position = Vector3(cos(ang) * 0.3, 0.03, sin(ang) * 0.3)
-		r.rotation.y = ang
-		root.add_child(r)
+		g.ball(Vector3(cos(ang) * 0.3, 0.03, sin(ang) * 0.3), 0.075, STONE_TONES, Vector3(1.0, 0.67, 0.85))
+	return g.mesh()
 
 
 ## The lay, tinder, tools, pot and stones on a fire, then its flames, smoke
 ## and light while it burns.
-static func _fire_rest(ev: EntityViews, e: Dictionary, root: Node3D, sm: Material, look: Dictionary, packed: bool) -> void:
+static func _fire_rest(ev: EntityViews, e: Dictionary, root: Node3D, _sm: Material, look: Dictionary, packed: bool) -> void:
 	var stage: String = e["stage"]
 	# The lay: each piece of wood as a short stick leaning into a small teepee
 	# inside the ring (kindling thin, fuel thicker). Burning wood is charred,
@@ -95,12 +87,31 @@ static func _fire_rest(ev: EntityViews, e: Dictionary, root: Node3D, sm: Materia
 			mixed.append(radii.pop_back())
 	radii = mixed
 	var n := mini(radii.size(), 9) if bool(look["sticks"]) or not packed else 0
-	var wm: Material
-	if stage in ["kindling", "fuel", "embers"]:
-		wm = ev._surf("surface.char", Color(0.32, 0.22, 0.14), Color.WHITE, 6.0)
-	else:
-		wm = ev._surf("surface.wood", Color(0.55, 0.42, 0.28), Color(0.75, 0.68, 0.6), 6.0)
+	if n > 0:
+		var charred := stage in ["kindling", "fuel", "embers"]
+		var lay_key := "fire.lay.%s.%s" % [stage if stage == "embers" else ("char" if charred else "wood"), str(radii.slice(0, n))]
+		root.add_child(VoxelShapes.cached_node(lay_key, _lay_mesh.bind(stage, radii.slice(0, n), charred)))
+	if not (e.get("tinder", {}) as Dictionary).is_empty():   # a loose nest of tinder in the middle
+		var t := VoxelShapes.cached_node("fire.tinder", _tinder_mesh)
+		t.position.y = 0.03
+		root.add_child(t)
+	for i in FireHardening.list(e).size():   # digging sticks with their points in the embers
+		var hs := VoxelShapes.cached_node("fire.hardening", _hardening_mesh)
+		hs.rotation = Vector3(0, i * 1.2, PI * 0.42)
+		hs.position = Vector3(0.3 - 0.1 * i, 0.12, 0.1 * i)
+		root.add_child(hs)
+	_fire_rest_pots(ev, e, root)
+	_fire_rest_burning(ev, e, root, stage, packed)
+
+
+## The lay as voxel sticks (Block, question 961): each piece of wood a short
+## stick leaning into a small teepee, or collapsed in the middle as embers.
+static func _lay_mesh(stage: String, radii: Array, charred: bool) -> Mesh:
+	var g := VoxelShapes.new(0.012)
+	var tones: Array = CHAR_TONES if charred else WOOD_TONES
+	var n := radii.size()
 	for k in n:
+		var rk := float(radii[k])
 		var ang := k * TAU / maxf(1.0, n) + 0.3 + 0.25 * float(k % 2)
 		var dir := Vector3(cos(ang), 0, sin(ang))
 		var a: Vector3
@@ -109,28 +120,61 @@ static func _fire_rest(ev: EntityViews, e: Dictionary, root: Node3D, sm: Materia
 			a = dir * 0.15 + Vector3(0, 0.03, 0)
 			b = -dir.rotated(Vector3.UP, 0.6) * 0.05 + Vector3(0, 0.03 + 0.012 * (k % 3), 0)
 		else:
-			var spread := 0.2 if radii[k] > 0.02 else 0.15
-			a = dir * spread + Vector3(0, radii[k], 0)
-			b = dir * 0.015 + Vector3(0, 0.32 if radii[k] > 0.02 else 0.25, 0)
-		root.add_child(EntityViews._stick_between(a, b, radii[k], wm))
-	if not (e.get("tinder", {}) as Dictionary).is_empty():   # a loose nest of tinder in the middle
-		var t := MeshInstance3D.new()
-		var nest := SphereMesh.new()
-		nest.radius = 0.08
-		nest.height = 0.07
-		nest.radial_segments = 8
-		nest.rings = 4
-		t.mesh = nest
-		t.material_override = ev._surf("surface.tinder", Color(0.82, 0.74, 0.55), Color(0.85, 0.85, 0.85), 4.0)
-		t.position.y = 0.03
-		root.add_child(t)
-	for i in FireHardening.list(e).size():   # digging sticks with their points in the embers
-		var hs := MeshInstance3D.new()
-		hs.mesh = EntityViews._shape_mesh("rod")
-		hs.material_override = ev._surf("surface.wood", Color(0.5, 0.4, 0.28), Color(0.8, 0.72, 0.62), 6.0)
-		hs.rotation = Vector3(0, i * 1.2, PI * 0.42)
-		hs.position = Vector3(0.3 - 0.1 * i, 0.12, 0.1 * i)
-		root.add_child(hs)
+			var spread := 0.2 if rk > 0.02 else 0.15
+			a = dir * spread + Vector3(0, rk, 0)
+			b = dir * 0.015 + Vector3(0, 0.32 if rk > 0.02 else 0.25, 0)
+		g.rod(a, b, rk, tones, 0.85)
+	return g.mesh()
+
+
+const WOOD_TONES := [Color8(176, 136, 92), Color8(160, 122, 82), Color8(196, 160, 112)]
+const CHAR_TONES := [Color8(58, 44, 36), Color8(84, 62, 46), Color8(46, 36, 30)]
+const TINDER_TONES := [Color8(209, 189, 140), Color8(190, 170, 120), Color8(222, 204, 160)]
+const GRASS_TONES := [Color8(140, 140, 76), Color8(166, 158, 102), Color8(150, 156, 84)]
+const STONE_TONES := [Color8(164, 162, 156), Color8(140, 138, 132), Color8(114, 112, 108)]
+const HOT_TONES := [Color8(190, 76, 38), Color8(214, 104, 56), Color8(170, 66, 34)]
+const ASH_TONES := [Color8(70, 64, 58), Color8(88, 82, 76), Color8(56, 52, 48)]
+
+
+static func _tinder_mesh() -> Mesh:
+	var g := VoxelShapes.new(0.015)
+	g.ball(Vector3.ZERO, 0.08, TINDER_TONES, Vector3(1.0, 0.44, 1.0))
+	return g.mesh()
+
+
+## A digging stick 0.9 m long along y, its point at -y.
+static func _hardening_mesh() -> Mesh:
+	var g := VoxelShapes.new(0.015)
+	g.rod(Vector3(0, 0.45, 0), Vector3(0, -0.45, 0), 0.025, WOOD_TONES, 0.4)
+	return g.mesh()
+
+
+## A stone the size of the old rock shape (about 15 cm), cold or glowing hot.
+static func _stone_mesh(hot: bool) -> Mesh:
+	var g := VoxelShapes.new(0.02)
+	g.ball(Vector3.ZERO, 0.075, HOT_TONES if hot else STONE_TONES, Vector3(1.0, 0.67, 0.85))
+	return g.mesh()
+
+
+## A heap of glowing coals: a low dome on y = 0.
+static func _coal_mesh(embers: bool) -> Mesh:
+	var g := VoxelShapes.new(0.02)
+	var r := 0.13 if embers else 0.09
+	var h := 0.035 if embers else 0.02
+	g.ball(Vector3.ZERO, r, Color.WHITE, Vector3(1.0, h / r, 1.0))
+	return g.mesh()
+
+
+## Cut grass packed round a pot in a firing pit.
+static func _packing_mesh() -> Mesh:
+	var g := VoxelShapes.new(0.02)
+	g.ball(Vector3.ZERO, 0.13, GRASS_TONES, Vector3(1.0, 0.62, 1.0))
+	return g.mesh()
+
+
+## A pot, pots being fired, stones heating, a furnace's lining and a
+## crucible on the fire.
+static func _fire_rest_pots(ev: EntityViews, e: Dictionary, root: Node3D) -> void:
 	if Boiling.has_pot(e) and Boiling.fireproof(e["pot"]["stack"]):   # a fired clay pot sat in the fire
 		var cp := MeshInstance3D.new()
 		cp.mesh = PotModels.mesh("pot")
@@ -164,24 +208,13 @@ static func _fire_rest(ev: EntityViews, e: Dictionary, root: Node3D, sm: Materia
 		fp.scale = Vector3.ONE * 0.85
 		root.add_child(fp)
 		if bool(pots[i].get("packed", false)) and fired == "":
-			var gm := MeshInstance3D.new()
-			var gs := SphereMesh.new()
-			gs.radius = 0.13
-			gs.height = 0.16
-			gs.radial_segments = 8
-			gs.rings = 4
-			gm.mesh = gs
+			var gm := VoxelShapes.cached_node("fire.packing", _packing_mesh)
 			gm.position = fp.position + Vector3(0, -0.1, 0)
-			gm.material_override = ev._surf("surface.tinder", Color(0.55, 0.55, 0.3), Color(0.65, 0.62, 0.4), 4.0)
 			root.add_child(gm)
 	for i in (e.get("stones", []) as Array).size():   # stones heating in it
-		var stm := MeshInstance3D.new()
-		stm.mesh = EntityViews._shape_mesh("rock")
+		var hot := bool(e["stones"][i]["hot"])
+		var stm := VoxelShapes.cached_node("fire.stone.hot" if hot else "fire.stone", _stone_mesh.bind(hot))
 		stm.scale = Vector3.ONE * 0.7
-		if bool(e["stones"][i]["hot"]):
-			stm.material_override = ev._surf("surface.stone", Color(0.75, 0.3, 0.15), Color(1.0, 0.45, 0.3), 4.0)
-		else:
-			stm.material_override = sm
 		stm.position = Vector3(-0.12 + 0.08 * (i % 4), 0.05, -0.06 + 0.12 * (i / 4))
 		root.add_child(stm)
 	if Furnace.lined(e):   # a bowl furnace: the fireclay lining set into the pit (M9)
@@ -208,6 +241,11 @@ static func _fire_rest(ev: EntityViews, e: Dictionary, root: Node3D, sm: Materia
 		cm.material_override = ev._surf("detail.soft", glow, glow * (1.2 + hot), 4.0)
 		cm.position.y = 0.05
 		root.add_child(cm)
+
+
+
+## Flames, coals, smoke and light while the fire burns.
+static func _fire_rest_burning(ev: EntityViews, e: Dictionary, root: Node3D, stage: String, packed: bool) -> void:
 	if not stage in Fires.BURNING and stage != "embers":
 		return
 	var big := {"tinder": 0.35, "kindling": 0.6, "fuel": 1.0, "embers": 0.0}.get(stage, 0.0) as float
@@ -270,13 +308,8 @@ static func _wild_fire_mesh(ev: EntityViews, e: Dictionary, root: Node3D) -> voi
 
 
 static func _fire_coals(ev: EntityViews, root: Node3D, stage: String, seed: float) -> void:
-	var coals := MeshInstance3D.new()
-	var dome := SphereMesh.new()
-	dome.radius = 0.13 if stage == "embers" else 0.09
-	dome.height = 0.07 if stage == "embers" else 0.04
-	dome.radial_segments = 12
-	dome.rings = 4
-	coals.mesh = dome
+	var embers := stage == "embers"
+	var coals := VoxelShapes.cached_node("fire.coals.embers" if embers else "fire.coals", _coal_mesh.bind(embers))
 	coals.material_override = _flame_material(ev, 2, seed, 1.0 if stage == "embers" else 0.7)
 	coals.position.y = 0.02
 	coals.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
