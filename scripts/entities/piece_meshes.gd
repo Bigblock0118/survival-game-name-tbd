@@ -82,157 +82,43 @@ static func trough_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshIn
 ## A rawhide liner pegged into a pit (M4.1 leftovers): a hide bowl filling
 ## the pit from its floor (the entity's pos) up to the rim, with pegs at the
 ## rim and the water level inside.
-static func liner_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
+static func liner_mesh(_ev: EntityViews, e: Dictionary, _root: Node3D, mi: MeshInstance3D, _mat: StandardMaterial3D) -> Material:
+	# Voxel cubes since question 961 (Block, 2026-12-20): StoreVoxels.
 	var depth := HotStones.PIT_DEPTH_M
-	var m := CylinderMesh.new()
-	m.top_radius = 0.24
-	m.bottom_radius = 0.16
-	m.height = depth
-	m.radial_segments = 12
-	m.cap_top = false
-	mi.mesh = m
-	mi.position.y = depth * 0.5
-	mat.albedo_color = Color(0.8, 0.7, 0.5)
-	var peg_mat := StandardMaterial3D.new()
-	peg_mat.albedo_color = Color(0.55, 0.42, 0.28)
-	for k in 4:
-		var peg := MeshInstance3D.new()
-		var pm := CylinderMesh.new()
-		pm.top_radius = 0.015
-		pm.bottom_radius = 0.008
-		pm.height = 0.12
-		peg.mesh = pm
-		var ang := k * PI * 0.5 + 0.4
-		peg.position = Vector3(cos(ang) * 0.27, depth + 0.03, sin(ang) * 0.27)
-		peg.material_override = peg_mat
-		root.add_child(peg)
 	var cap := WaterContainers.capacity(e["stack"]["item"])
 	var fill := WaterContainers.water_l(e["stack"]) / cap if cap > 0.0 else 0.0
+	var rows := 0
 	if fill > 0.01:
-		var w := MeshInstance3D.new()
-		var wm := CylinderMesh.new()
-		var r := lerpf(0.16, 0.24, fill)
-		wm.top_radius = r
-		wm.bottom_radius = r
-		wm.height = 0.01
-		w.mesh = wm
-		var wmat := StandardMaterial3D.new()
-		wmat.albedo_color = Color(0.85, 0.88, 0.9) if HotStones.boiling(e) else Color(0.2, 0.3, 0.35)
-		w.material_override = wmat
-		w.position.y = 0.02 + (depth - 0.04) * fill
-		root.add_child(w)
-	var surf := ev._surf("surface.hide", mat.albedo_color, Color(0.9, 0.82, 0.68), 3.0)
-	# The inside of the bowl: the same cylinder mirrored, so its inner faces
-	# face the viewer looking down into the pit.
-	var inner := MeshInstance3D.new()
-	inner.mesh = m
-	inner.scale = Vector3(-0.98, 1.0, 0.98)
-	inner.position.y = depth * 0.5
-	inner.material_override = surf
-	root.add_child(inner)
-	return surf
+		rows = maxi(1, roundi(clampf(fill, 0.0, 1.0) * StoreVoxels.liner_rows(depth)))
+	mi.mesh = StoreVoxels.liner(depth, rows, HotStones.boiling(e))
+	return mi.mesh.surface_get_material(0)
 
 ## A stone mortar: a squat, slightly tapered stone with a darker worn
 ## hollow; food in it shows as a heap of meal (coarse while still loaded,
 ## fine and pale once ground).
-static func mortar_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.21
-	cyl.bottom_radius = 0.25
-	cyl.height = 0.2
-	cyl.radial_segments = 14
-	mi.mesh = cyl
-	mi.position = Vector3(0, 0.1, 0)
-	mat.albedo_color = Color(0.58, 0.56, 0.53)
-	# Rounded rim so the top doesn't read as a sawn disc.
-	var rim := MeshInstance3D.new()
-	var rm := TorusMesh.new()
-	rm.inner_radius = 0.15
-	rm.outer_radius = 0.215
-	rm.rings = 16
-	rm.ring_segments = 8
-	rim.mesh = rm
-	rim.scale = Vector3(1, 0.55, 1)
-	rim.position = Vector3(0, 0.2, 0)
-	rim.material_override = ev._surf("surface.stone", mat.albedo_color, EntityViews.STONE_TINT, 4.0)
-	root.add_child(rim)
-	# The ground-down hollow: smoother and darker than the outside.
-	var hollow := MeshInstance3D.new()
-	var hc := CylinderMesh.new()
-	hc.top_radius = 0.155
-	hc.bottom_radius = 0.155
-	hc.height = 0.01
-	hc.radial_segments = 16
-	hollow.mesh = hc
-	hollow.material_override = ev._surf("surface.stone", Color(0.3, 0.29, 0.28), EntityViews.STONE_TINT.darkened(0.45), 6.0)
-	hollow.position = Vector3(0, 0.198, 0)
-	root.add_child(hollow)
-	var ground := not (e["done"] as Array).is_empty()
-	if Mortars.loaded(e) > 0 or ground:
-		var heap := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.11
-		sm.height = 0.06
-		heap.mesh = sm
-		var tint := Color(0.8, 0.74, 0.6) if ground else Color(0.5, 0.38, 0.24)
-		heap.material_override = ev._surf("detail.soft" if ground else "detail.stone", tint, tint, 3.0)
-		heap.position = Vector3(0, 0.2, 0)
-		root.add_child(heap)
-	return ev._surf("surface.stone", mat.albedo_color, EntityViews.STONE_TINT, 3.0)
+static func mortar_mesh(_ev: EntityViews, e: Dictionary, _root: Node3D, mi: MeshInstance3D, _mat: StandardMaterial3D) -> Material:
+	# Voxel cubes since question 961 (Block, 2026-12-20): StoreVoxels.
+	var meal := ""
+	if not (e["done"] as Array).is_empty():
+		meal = "fine"
+	elif Mortars.loaded(e) > 0:
+		meal = "coarse"
+	mi.mesh = StoreVoxels.mortar(meal)
+	return mi.mesh.surface_get_material(0)
 
 ## A compost bin (Compost, Q128): a ring of stakes woven round with withies,
 ## open at the top, with a dark heap inside that rises as it fills and goes
 ## crumbly brown once it has rotted.
-static func compost_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
-	var r := 0.36
-	var h := 0.42
-	# The floor of the bin, then the woven wall as 12 thin panels (seen from
-	# inside and out: the bin is open at the top).
-	var floor_m := CylinderMesh.new()
-	floor_m.top_radius = r
-	floor_m.bottom_radius = r
-	floor_m.height = 0.02
-	floor_m.radial_segments = 12
-	mi.mesh = floor_m
-	mi.position = Vector3(0, 0.01, 0)
-	mat.albedo_color = Color(0.5, 0.42, 0.28)
-	var weave := ev._surf("surface.weave", mat.albedo_color, Color(0.78, 0.7, 0.56), 6.0)
-	for i in 12:
-		var ang := TAU * (float(i) + 0.5) / 12.0
-		var pan := MeshInstance3D.new()
-		var pb := BoxMesh.new()
-		pb.size = Vector3(2.0 * r * sin(PI / 12.0) + 0.01, h, 0.03)
-		pan.mesh = pb
-		pan.material_override = weave
-		pan.position = Vector3(cos(ang) * r, h * 0.5, sin(ang) * r)
-		pan.rotation.y = -ang + PI * 0.5
-		root.add_child(pan)
-	var stake_m := ev._surf("surface.wood", Color(0.52, 0.42, 0.28), Color(0.8, 0.72, 0.6), 4.0)
-	for i in 6:
-		var ang := TAU * float(i) / 6.0
-		var st := MeshInstance3D.new()
-		var sb := BoxMesh.new()
-		sb.size = Vector3(0.045, h + 0.12, 0.045)
-		st.mesh = sb
-		st.material_override = stake_m
-		st.position = Vector3(cos(ang) * (r + 0.01), (h + 0.12) * 0.5, sin(ang) * (r + 0.01))
-		root.add_child(st)
+static func compost_mesh(_ev: EntityViews, e: Dictionary, _root: Node3D, mi: MeshInstance3D, _mat: StandardMaterial3D) -> Material:
+	# Voxel cubes since question 961 (Block, 2026-12-20): StoreVoxels.
 	var units := Compost.held_units(e)
+	var rows := 0
 	if units > 0:
 		var fill := clampf(float(units) / float(Compost.cfg().get("capacity", 48)), 0.1, 1.0)
-		var heap := MeshInstance3D.new()
-		var hm := CylinderMesh.new()
-		hm.top_radius = r * 0.85
-		hm.bottom_radius = r * 0.95
-		hm.height = h * fill
-		hm.radial_segments = 12
-		heap.mesh = hm
-		heap.position = Vector3(0, h * fill * 0.5, 0)
-		var rotted := Compost.ready_count(e) > 0 and (e.get("loads", []) as Array).is_empty()
-		var tint := Color(0.26, 0.19, 0.12) if rotted else Color(0.42, 0.4, 0.22)
-		heap.material_override = ev._surf("detail.soft" if rotted else "detail.fibre", tint, tint, 4.0)
-		root.add_child(heap)
-	return weave
+		rows = maxi(1, roundi(fill * StoreVoxels.compost_rows()))
+	var rotted := Compost.ready_count(e) > 0 and (e.get("loads", []) as Array).is_empty()
+	mi.mesh = StoreVoxels.compost(rows, rotted)
+	return mi.mesh.surface_get_material(0)
 
 ## A kept hive standing upright. The log hive is a hollowed length of raw
 ## timber in its own bark; the bark hive a roll of birch bark with an
@@ -457,17 +343,10 @@ static func store_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshIns
 		lining = ev._surf("surface.tinder", mat.albedo_color, Color(0.5, 0.56, 0.34), 6.0)
 		bm.size = Vector3(0.46, 0.04, 0.46)
 		mi.position = Vector3(0, 0.02, 0)
-	if stocked:
-		var wrap := ev._surf("surface.tinder", Color(0.5, 0.42, 0.3), Color(0.55, 0.48, 0.38), 6.0)
-		for i in mini(4, used + 1):
-			var b := MeshInstance3D.new()
-			var sp := SphereMesh.new()
-			sp.radius = 0.07
-			sp.height = 0.08
-			b.mesh = sp
-			b.position = Vector3([-0.1, 0.09, -0.06, 0.1][i], 0.07, [-0.08, -0.06, 0.1, 0.09][i])
-			b.material_override = wrap
-			root.add_child(b)
+	if stocked:   # wrapped food bundles, in voxel cubes (question 961)
+		var bundles := MeshInstance3D.new()
+		bundles.mesh = StoreVoxels.pit_bundles(mini(4, used + 1))
+		root.add_child(bundles)
 	return lining
 
 

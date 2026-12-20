@@ -105,6 +105,10 @@ static func _storage_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: Mesh
 		if e.has("log"):
 			HaulerMeshes._hauler_log(ev, e["log"], root)
 		return HaulerMeshes._travois_mesh(ev, e, root, mi, mat) if item == "travois" else HaulerMeshes._sledge_mesh(ev, e, root, mi, mat)
+	# A basket or sack with a voxel item model stands as that model (Block,
+	# question 961), like the hives and bags.
+	if ev._voxel_placed(item, root, mi):
+		return null
 	var md: Array = Storage.cdef(item).get("model", [0.18, 0.3])
 	var r := float(md[0])
 	var h := float(md[1])
@@ -202,33 +206,11 @@ static func _raised_cache_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi:
 ## A drying rack: two A-frame legs, a crossbar, and the bark hung over it.
 static func _rack_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	mat.albedo_color = Color(0.55, 0.45, 0.32)
-	var wood := ev._surf("bark.pine", Color(0.55, 0.45, 0.32), Color.WHITE, 4.0)
 	var hung := bool(e.get("hung", false))
-	if hung:
-		# A cord hung from a beam (Smokehouses): a loop tied round the beam
-		# and a short crossbar knot the pieces hang from.
-		var cord := StandardMaterial3D.new()
-		cord.albedo_color = Color(0.6, 0.52, 0.36)
-		cord.roughness = 1.0
-		root.add_child(EntityViews._stick_between(Vector3(-0.17, 0.85, 0), Vector3(0.17, 0.85, 0), 0.008, cord))
-		root.add_child(EntityViews._stick_between(Vector3(-0.17, 0.85, 0), Vector3(0, 0.98, 0), 0.007, cord))
-		root.add_child(EntityViews._stick_between(Vector3(0.17, 0.85, 0), Vector3(0, 0.98, 0), 0.007, cord))
-	for side in ([] if hung else [-0.45, 0.45]):
-		for lean in [-0.25, 0.25]:
-			var leg := MeshInstance3D.new()
-			leg.mesh = EntityViews._shape_mesh("rod")
-			leg.material_override = wood
-			leg.rotation = Vector3(lean, 0, 0)
-			leg.position = Vector3(side, 0.43, 0.0)
-			root.add_child(leg)
-	if not hung:
-		var bar := MeshInstance3D.new()
-		bar.mesh = EntityViews._shape_mesh("rod")
-		bar.material_override = wood
-		bar.rotation = Vector3(0, 0, PI * 0.5)
-		bar.position = Vector3(0, 0.85, 0)
-		bar.scale = Vector3(1.0, 1.1, 1.0)
-		root.add_child(bar)
+	# The poles (or the cord from a beam) in voxel cubes (Block, question 961).
+	var frame := MeshInstance3D.new()
+	frame.mesh = StoreVoxels.drying_rack(hung)
+	root.add_child(frame)
 	# Each hung piece is drawn as what it is, left to right along the bar.
 	var span := 0.17 if hung else 0.42
 	var x := -span + 0.02

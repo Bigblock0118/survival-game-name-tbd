@@ -197,12 +197,13 @@ func node(name: String = "Voxel") -> MeshInstance3D:
 ## The mesh for look `key`, built by `builder` (a Callable returning a Mesh)
 ## the first time and shared after that.
 static func cached(key: String, builder: Callable) -> Mesh:
-	var d: Dictionary = Engine.get_meta(META) if Engine.has_meta(META) else {}
+	if not Engine.has_meta(META):
+		Engine.set_meta(META, {})
+	var d: Dictionary = Engine.get_meta(META)
 	if d.has(key):
 		return d[key]
 	var m: Mesh = builder.call()
 	d[key] = m
-	Engine.set_meta(META, d)
 	return m
 
 
