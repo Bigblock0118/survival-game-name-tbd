@@ -20,6 +20,7 @@ Raised by quicker crafting choices (asked for by Block, 2026-12-19). See "Open q
 835. **The held tool narrowing the list.** Built: with a tool in hand the list shows what that tool starts, plus work by hand; the rest is behind "Show N more (other tools)".
      An empty hand shows everything, and typing in the filter searches everything.
      Open: keep the rest hidden behind the row, or always show it lower down.
+     **Answered by Block (2026-12-20): (a), keep the rest behind the "Show N more (other tools)" row.**
 836. **Group headings.** Built: Tools, Hunting and traps, Fire and light, Building, Containers, Clothing, Pottery, Parts, Materials, Repair, then "Missing something".
      A list gets headings from 8 rows, and a filter box from 12 recipes (`data/recipes.json` "choices").
      Open: these names and thresholds, or others.
