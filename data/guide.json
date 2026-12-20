@@ -41,7 +41,7 @@
 						"[b]Under the crosshair:[/b] what you're looking at. Below that are the keys that work on it right now, each with a key badge, such as [b]Hold LMB[/b], [b]E[/b] or [b]RMB[/b]. A grey line is an action you can't do yet, and it says why (for example \"needs a hammerstone\").",
 						"[b]Above the hotbar:[/b] what you're holding and what it's for. 1-6 or the mouse wheel changes it. Beside the hotbar are your off-hand, your back container and any tools hanging from your belt (see {entry:hands_belt|hands, belt and pouch}).",
 						"[b]Right of the hotbar:[/b] your load, as the exact weight against the heaviest load you can move. Weight only slows you down; it never stops you picking things up.",
-						"[b]Top left:[/b] the day and time, the air temperature and the temperature you need, the kind of shelter you stand in (see {entry:shelter|rooms and shelter}), then your meters with their exact numbers: [b]Body[/b] (core temperature), [b]Water[/b], [b]Food[/b] (energy), [b]Rest[/b] (hours awake), [b]Clothes[/b] (wetness) and [b]Health[/b], and a [b]Diet[/b] line with your four nutrient groups. A meter that's fine fades back; one that has reached a stage lights up, and a message appears whenever one changes stage.",
+						"[b]Top left:[/b] the day and time, the air temperature and the temperature you need, the kind of shelter you stand in (see {entry:shelter|rooms and shelter}), then your meters with their exact numbers: [b]Body[/b] (core temperature), [b]Water[/b], [b]Food[/b] (energy), [b]Exhaustion[/b] (hours awake), [b]Clothes[/b] (wetness) and [b]Health[/b], and a [b]Diet[/b] line with your four nutrient groups. A meter that's fine fades back; one that has reached a stage lights up, and a message appears whenever one changes stage.",
 						"[b]Badges[/b] under the meters say what is acting on you now: losing heat, a fire's or a room's warmth, a heavy load, a nutrient running low, smoke in the room.",
 						"[b]Tab[/b] opens the inventory and your equipment: the clothes you wear on a turnable model of your body, and a Surroundings panel with the weather, temperature, region, biome and what the room you're in needs to count as a better shelter, a cellar or a smokehouse.",
 						"F1 lists every control. G opens this guide. M reads a map you hold. Esc → Options... holds graphics, sound, metric or US units, the HUD size and the text size, and for wide screens the HUD width (keeps the corner panels nearer the middle) and whether the HUD grows on big screens; the Esc menu also holds co-op."
@@ -564,12 +564,12 @@
 				},
 				{
 					"id": "fatigue",
-					"title": "Sleep and fatigue",
+					"title": "Sleep and exhaustion",
 					"text": [
-						"The Rest meter counts hours awake. It builds faster while you work, and when you're thirsty, hungry, low on starch or shivering.",
+						"The Exhaustion meter counts hours awake. It builds faster while you work, and when you're thirsty, hungry, low on starch or shivering.",
 						"{auto:rest}",
 						"Press [b]Z[/b] to lie down anywhere, and Z again to get up. Sleeping on the bare ground needs {dc:3} more warmth (see {entry:climate|climate}); sleep on bedding to avoid that: {item:leaf_litter|leaf litter} from under oaks and birches, or a {item:woven_mat|woven mat}, which is warmer still (see {entry:building|building}). Press [b]E[/b] on bedding to lie down on it and sleep.",
-						"Tiredness lowers the quality of what you craft. The box under the crosshair, at a piece you are working, says how much your state costs."
+						"Exhaustion lowers the quality of what you craft. The box under the crosshair, at a piece you are working, says how much your state costs."
 					]
 				},
 				{
@@ -898,7 +898,7 @@
 						"[b]Placing.[/b] Hold a piece and right-click the top of a block. The box under the crosshair says why a spot won't take it.",
 						"[b]Posts[/b] are hewn from raw timber with an axe: lay the timber down, choose {recipe:wooden_post}, and hold the left mouse button with the axe. Stand them on the ground to carry beams and walls above. Posts, beams and planks hewn or dressed with an {item:hafted_stone_adze|adze} come out better finished than with an axe.",
 						"[b]Materials:[/b] cut {item:pole|poles} and {item:withies} from hazel coppice and willow shoots with a sharp edge; split {item:plank|planks} from raw timber with {item:wooden_wedge|wedges} and a {item:wooden_mallet}.",
-						"[b]Bedding.[/b] Press E on the ground under oaks and birches to gather {item:leaf_litter}, and right-click it down to sleep on: you don't need the extra warmth of sleeping on bare ground. A {item:woven_mat} is warmer still, and big enough to lie on: it is laid {m:2} long, away from you, so it needs that much clear ground. Press E on bedding to lie down on it and sleep. A real bed rests you faster: the mat brings rest back a quarter faster than the floor or leaf litter, a {item:down_bedroll} half again as fast.",
+						"[b]Bedding.[/b] Press E on the ground under oaks and birches to gather {item:leaf_litter}, and right-click it down to sleep on: you don't need the extra warmth of sleeping on bare ground. A {item:woven_mat} is warmer still, and big enough to lie on: it is laid {m:2} long, away from you, so it needs that much clear ground. Press E on bedding to lie down on it and sleep. A real bed clears exhaustion faster than the floor or leaf litter (see {entry:fatigue|sleep and exhaustion}): the mat a quarter faster, a {item:down_bedroll} half again as fast.",
 						"Build in this order: posts, beams and rafters ({entry:beams|beams}), a roof ({entry:roofs|roofs}), then walls and a door ({entry:walls|walls and doors}). A closed room keeps you warm: see {entry:shelter|rooms and shelter}."
 					]
 				},
