@@ -541,7 +541,8 @@ func set_minimap(v: Dictionary) -> void:
 	_minimap.visible = not v.is_empty()
 	if v.is_empty():
 		return
-	_minimap_canvas.show_view(v)
+	if v != _minimap_canvas.view:   # redraw the map only when what it shows changed
+		_minimap_canvas.show_view(v)
 	var nm := str(v.get("name", ""))
 	_minimap_label.text = "%s%s  ·  M to open" % [nm + "  ·  " if nm != "" else "", Units.length(float(v["side"]), 0)]
 
@@ -1042,7 +1043,9 @@ func set_inventory(inv: Dictionary) -> void:
 ## number, like the other meters).
 func set_load(kg: float, speed: float, sprint_ok: bool, heavy_kg: float) -> void:
 	_load_bar.value = clampf(kg / maxf(1.0, heavy_kg), 0.0, 1.0)
-	_load_fill.bg_color = Color(0.4, 0.8, 0.4) if speed >= 0.999 else (Color(0.95, 0.75, 0.3) if sprint_ok else Color(0.9, 0.35, 0.25))
+	var fill := Color(0.4, 0.8, 0.4) if speed >= 0.999 else (Color(0.95, 0.75, 0.3) if sprint_ok else Color(0.9, 0.35, 0.25))
+	if _load_fill.bg_color != fill:   # a stylebox change redraws the bar: only when it changes
+		_load_fill.bg_color = fill
 	_load_label.text = load_text(kg, speed, sprint_ok, heavy_kg)
 
 
