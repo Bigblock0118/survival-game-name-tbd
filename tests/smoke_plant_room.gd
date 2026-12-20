@@ -106,9 +106,14 @@ static func _grass_under_plants(t) -> void:
 
 
 static func _drawn(view: TallGrassView, cc: Vector2i) -> int:
+	# Each clump once: every detail level of a shape holds the same clumps
+	# (the performance patch), so count each shape's first level.
 	var n := 0
-	for node in view._cols[cc]["nodes"]:
-		n += (node as MultiMeshInstance3D).multimesh.instance_count
+	for per_level in view._cols[cc]["lods"]:
+		for node in per_level:
+			if node != null:
+				n += (node as MultiMeshInstance3D).multimesh.instance_count
+				break
 	return n
 
 

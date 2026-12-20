@@ -22,15 +22,24 @@ uniform float grass_ramp = 0.4;
 instance uniform float appear = 1.0;
 
 varying flat float grass_show;
+// Which of a clump's detail levels this is drawn as (TallGrassView's
+// LOD_*): the full clump near the camera hands over to lighter copies
+// further off through fade_dither's ramps (fade_in, fade_out and
+// fade_jitter, set per level on the material), each clump at its own
+// distance, so between two levels every pixel is drawn exactly once.
+varying flat vec2 grass_lod;
 
 void vertex() {
 	float gd = distance(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
+	grass_lod = fade_levels(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
 	float band = max(grass_fade.y - grass_fade.x, 0.001);
 	float own = band * clamp(grass_ramp, 0.05, 1.0);
 	float start = grass_fade.x + fade_hash(MODEL_MATRIX[3].xz) * (band - own);
 	grass_show = (1.0 - clamp((gd - start) / own, 0.0, 1.0)) * clamp(appear, 0.0, 1.0);
-	// A clump that is all the way out is drawn as nothing at all.
-	VERTEX *= grass_show > 0.0 ? vec3(1.0, mix(grass_low, 1.0, grass_show), 1.0) : vec3(0.0);
+	// A clump that is all the way out, or drawn by another detail level at
+	// this distance, is drawn as nothing at all.
+	bool shown = grass_show > 0.0 && grass_lod.x > 0.0 && grass_lod.y < 1.0;
+	VERTEX *= shown ? vec3(1.0, mix(grass_low, 1.0, grass_show), 1.0) : vec3(0.0);
 	// Height above the clump's base in metres (pack meshes come in their
 	// own units, scaled by the instance transform).
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -46,6 +55,9 @@ void vertex() {
 
 void fragment() {
 	if (grass_show < 1.0 && fade_bayer4(FRAGCOORD.xy) >= grass_show) {
+		discard;
+	}
+	if (fade_hidden(grass_lod, FRAGCOORD.xy)) {
 		discard;
 	}
 	ALBEDO = season_dry(season_spring_grass(COLOR.rgb));   // fresh in early spring (question 910), straw in autumn and winter (question 202)

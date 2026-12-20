@@ -32,6 +32,16 @@ extends Node3D
 ## FADE_TO_M of the camera: it rises out of the ground and fills in by a
 ## dither, each clump at its own distance. A column found late (a new game,
 ## a respawn, running) comes in over APPEAR_SECONDS the same way.
+##
+## Detail levels (the performance patch, asked for by Kyle, 2026-12-20: the
+## clumps within DRAW_M were about 15 million triangles, two thirds of what
+## the graphics card drew). A voxel clump is 1,800 to 5,100 triangles of 3 cm
+## cubes; from LOD_NEAR_M it is drawn as a lighter copy with cubes twice the
+## size, and from LOD_FAR_M four times (`voxel_mesh_coarse`). Each column
+## has a MultiMesh per clump shape and level, all holding the same clumps;
+## the shader draws each clump at one level by its own distance and hands
+## over by a dither (`_material`), and a level no clump of a column can be
+## drawn at is hidden whole (`_show_levels`), which is what saves the work.
 
 const FADE_FROM_M := 34.0     # clumps start to go beyond this distance from the camera
 const FADE_TO_M := 46.0       # and none are left beyond this
@@ -39,6 +49,14 @@ const DRAW_M := 46.0          # columns with a point this near the player are dr
 const KEEP_M := 54.0          # a drawn column is dropped once all of it is further than this
 const APPEAR_SECONDS := 0.6   # a newly found column's clumps come in over this
 const SCAN_BUDGET_US := 3000   # time a frame spends finding stands
+## Detail levels: how many times larger each level's cubes are, and the
+## camera distances over which a clump hands over to the next level
+## ([from, to] in metres, moved per clump by up to LOD_JITTER_M either way).
+const LOD_CUBES: Array[int] = [1, 2, 4]
+const LOD_NEAR_M := Vector2(11.0, 13.0)
+const LOD_FAR_M := Vector2(23.0, 26.0)
+const LOD_JITTER_M := 2.0
+const LOD_MARGIN_M := 1.0     # a level's nodes are shown this much before a clump can need them
 const REGROW_SECONDS := 4.0
 const EDIT_CHECK_SECONDS := 0.5   # how often chunk edit versions are compared
 ## Subdued olive from docs/texture_style.md (about RGB 88, 102, 56), darker
@@ -51,8 +69,9 @@ var authority: GameAuthority
 var target: Node3D            # the player: grass is drawn around it
 const MESH_DIR := "res://assets/models/tall_grass/"
 var _meshes: Array[ArrayMesh] = []   # one per model, then the seeded stand
+var _lod_meshes: Array = []          # per detail level: its mesh for each of _meshes, null where the full one serves
 var _mesh_h: Array[float] = []       # each mesh's own height in metres
-var _cols := {}               # Vector2i chunk column -> {"nodes", "sig", "stands", "growing"}
+var _cols := {}               # Vector2i chunk column -> {"nodes" (all), "lods" (per mesh, per level), "counts", "shown", "y0", "y1", "sig", "stands", "growing"}
 var _seen_grass := -1
 var _regrow_timer := 0.0
 var _edit_timer := 0.0
@@ -64,7 +83,8 @@ func setup(w: VoxelWorld, a: GameAuthority, follow: Node3D) -> void:
 	world = w
 	authority = a
 	target = follow
-	_meshes = make_meshes()
+	_lod_meshes = make_lod_meshes()
+	_meshes.assign(_lod_meshes[0])
 	for m in _meshes:
 		_mesh_h.append(maxf(m.get_aabb().size.y, 0.05))
 
@@ -135,6 +155,7 @@ func _process_step(delta: float) -> void:
 			if not _scan_rows(t0):
 				continue
 		_draw(cc)
+	_show_levels()
 
 
 ## Horizontal distance from p to the nearest point of chunk column cc.
@@ -244,22 +265,40 @@ func _scan_rows(t0: int) -> bool:
 	var col: Dictionary = _cols.get(cc, {})
 	if col.is_empty():
 		var nodes: Array = []
-		for m in _meshes:
-			var node := MultiMeshInstance3D.new()
-			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.use_colors = true
-			mm.mesh = m
-			node.multimesh = mm
-			node.set_instance_shader_parameter("appear", 0.0)
-			add_child(node)
-			nodes.append(node)
-		col = {"nodes": nodes}
+		var lods: Array = []   # per mesh: its node at each detail level (null where it has none)
+		for i in _meshes.size():
+			var per_level: Array = []
+			for lv in _lod_meshes.size():
+				var m: ArrayMesh = _lod_meshes[lv][i]
+				if m == null:
+					per_level.append(null)
+					continue
+				var node := MultiMeshInstance3D.new()
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var mm := MultiMesh.new()
+				mm.transform_format = MultiMesh.TRANSFORM_3D
+				mm.use_colors = true
+				mm.mesh = m
+				node.multimesh = mm
+				node.visible = false
+				node.set_instance_shader_parameter("appear", 0.0)
+				add_child(node)
+				nodes.append(node)
+				per_level.append(node)
+			lods.append(per_level)
+		col = {"nodes": nodes, "lods": lods, "counts": [], "shown": -1}
 		_cols[cc] = col
 		_appearing[cc] = 0.0
 	col["sig"] = _job["sig"]
 	col["stands"] = stands
+	# How high its stands stand, for the detail levels' distances.
+	var y0 := INF
+	var y1 := -INF
+	for s in stands:
+		y0 = minf(y0, float(s[1]))
+		y1 = maxf(y1, float(s[1]))
+	col["y0"] = y0 if not stands.is_empty() else 0.0
+	col["y1"] = y1 if not stands.is_empty() else 0.0
 	_job = {}
 	return true
 
@@ -289,17 +328,110 @@ func _draw(cc: Vector2i) -> void:
 		if g < 0.05:
 			continue
 		var inst := _stand_instance(s, g, pressed, h, models)
-		per[int(inst[0])].append([inst[1], inst[2]])
-	var nodes: Array = col["nodes"]
-	for i in nodes.size():
-		var mm: MultiMesh = (nodes[i] as MultiMeshInstance3D).multimesh
+		(per[int(inst[0])] as Array).append([inst[1], inst[2]])
+	# Every detail level of a shape holds the same clumps: the shader draws
+	# each clump at one of them.
+	var lods: Array = col["lods"]
+	var counts: Array = []
+	for i in lods.size():
 		var list: Array = per[i]
-		mm.instance_count = list.size()
-		for k in list.size():
-			mm.set_instance_transform(k, list[k][0])
-			mm.set_instance_color(k, list[k][1])
-		(nodes[i] as Node3D).visible = not list.is_empty()
+		var n := list.size()
+		counts.append(n)
+		# The clumps as one MultiMesh buffer (12 transform floats and 4 of
+		# colour each), set whole on each level's MultiMesh.
+		var buf := PackedFloat32Array()
+		buf.resize(n * 16)
+		for k in n:
+			var xf: Transform3D = list[k][0]
+			var b := xf.basis
+			var o := xf.origin
+			var c: Color = list[k][1]
+			var at := k * 16
+			buf[at] = b.x.x
+			buf[at + 1] = b.y.x
+			buf[at + 2] = b.z.x
+			buf[at + 3] = o.x
+			buf[at + 4] = b.x.y
+			buf[at + 5] = b.y.y
+			buf[at + 6] = b.z.y
+			buf[at + 7] = o.y
+			buf[at + 8] = b.x.z
+			buf[at + 9] = b.y.z
+			buf[at + 10] = b.z.z
+			buf[at + 11] = o.z
+			buf[at + 12] = c.r
+			buf[at + 13] = c.g
+			buf[at + 14] = c.b
+			buf[at + 15] = c.a
+		for node in lods[i]:
+			if node == null:
+				continue
+			var mm: MultiMesh = (node as MultiMeshInstance3D).multimesh
+			mm.instance_count = n
+			if n > 0:
+				mm.buffer = buf
+	col["counts"] = counts
+	col["shown"] = -1   # _show_levels sets what is visible
 	col["growing"] = growing
+
+
+## The detail levels (bit lv set) that a clump between `dmin` and `dmax`
+## metres from the camera can be drawn at, given that each clump's
+## hand-overs are moved by up to LOD_JITTER_M either way.
+static func levels_between(dmin: float, dmax: float) -> int:
+	var reach := LOD_JITTER_M + LOD_MARGIN_M
+	var mask := 0
+	if dmin - reach < LOD_NEAR_M.y:
+		mask |= 1
+	if dmax + reach > LOD_NEAR_M.x and dmin - reach < LOD_FAR_M.y:
+		mask |= 2
+	if dmax + reach > LOD_FAR_M.x:
+		mask |= 4
+	return mask
+
+
+## The nearest and furthest a clump of chunk column cc, standing between
+## heights y0 and y1, can be from `cam`: [nearest, furthest] in metres.
+static func column_reach(cc: Vector2i, y0: float, y1: float, cam: Vector3) -> Vector2:
+	var c := float(VoxelDefs.CHUNK)
+	var lo := Vector3(cc.x * c, y0, cc.y * c)
+	var hi := Vector3(cc.x * c + c, y1, cc.y * c + c)
+	var near := cam.clamp(lo, hi)
+	var far := Vector3(lo.x if cam.x - lo.x > hi.x - cam.x else hi.x, lo.y if cam.y - lo.y > hi.y - cam.y else hi.y,
+		lo.z if cam.z - lo.z > hi.z - cam.z else hi.z)
+	return Vector2(cam.distance_to(near), cam.distance_to(far))
+
+
+## Show, of each drawn column, only the detail levels one of its clumps can
+## be drawn at from where the camera is now (each frame; a node changes only
+## when its column's levels do).
+func _show_levels() -> void:
+	var cam_pos := target.global_position if target.is_inside_tree() else target.position
+	if is_inside_tree():
+		var cam := get_viewport().get_camera_3d()
+		if cam != null:
+			cam_pos = cam.global_position
+	for cc in _cols:
+		var col: Dictionary = _cols[cc]
+		if not col.has("stands"):
+			continue
+		var reach := column_reach(cc, float(col["y0"]), float(col["y1"]), cam_pos)
+		var mask := levels_between(reach.x, reach.y)
+		if mask == int(col["shown"]):
+			continue
+		col["shown"] = mask
+		var lods: Array = col["lods"]
+		var counts: Array = col["counts"]
+		for i in lods.size():
+			var n: int = counts[i] if i < counts.size() else 0
+			var per_level: Array = lods[i]
+			# A shape with no lighter copies is drawn whole by its one node.
+			var only: bool = per_level.count(null) == per_level.size() - 1
+			for lv in per_level.size():
+				var node = per_level[lv]
+				if node == null:
+					continue
+				(node as Node3D).visible = n > 0 and (only or (mask & (1 << lv)) != 0)
 
 
 ## How stand s (as _scan_rows finds it) grown back to g is drawn: [mesh
@@ -347,6 +479,32 @@ static func make_meshes() -> Array[ArrayMesh]:
 		out.append(pm)
 	var seeded := pack_mesh(String(TallGrass.cfg().get("seeded_mesh", "")))
 	out.append(seeded if seeded != null else _seed_heads())
+	return out
+
+
+## The clump meshes at each detail level: [level 0, level 1, ...], each a
+## list like make_meshes()'s. A voxel clump has a lighter copy at each
+## further level (LOD_CUBES); any other clump is null there and its level 0
+## mesh is drawn at every distance.
+static func make_lod_meshes() -> Array:
+	var names: Array = []
+	for m in TallGrass.cfg().get("models", []):
+		names.append(String((m as Dictionary).get("mesh", "")))
+	names.append(String(TallGrass.cfg().get("seeded_mesh", "")))
+	var plain := make_meshes()
+	var out: Array = []
+	for lv in LOD_CUBES.size():
+		var level: Array = []
+		for i in plain.size():
+			var key := String(names[i]).trim_prefix(VoxelItems.PATH)
+			var voxel := String(names[i]).begins_with(VoxelItems.PATH) and VoxelItems.has_scene(key)
+			if not voxel:
+				level.append(plain[i] if lv == 0 else null)
+			elif lv == 0:
+				level.append(voxel_mesh(key, 0))
+			else:
+				level.append(voxel_mesh_coarse(key, LOD_CUBES[lv], lv))
+		out.append(level)
 	return out
 
 
@@ -409,7 +567,7 @@ static func pack_mesh(name: String) -> ArrayMesh:
 ## olive and drawn as given, and its normals lean up like
 ## the pack clumps'. The cubes are closed, so back faces are culled as they
 ## are. Null when there is no such scene.
-static func voxel_mesh(key: String) -> ArrayMesh:
+static func voxel_mesh(key: String, level := -1) -> ArrayMesh:
 	if not VoxelItems.has_scene(key):
 		return null
 	var src := VoxelItems.mesh(key)
@@ -430,7 +588,110 @@ static func voxel_mesh(key: String) -> ArrayMesh:
 		if a[Mesh.ARRAY_INDEX] != null:
 			arr[Mesh.ARRAY_INDEX] = a[Mesh.ARRAY_INDEX]
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		out.surface_set_material(out.get_surface_count() - 1, _material(true))
+		out.surface_set_material(out.get_surface_count() - 1, _material(true, level))
+	return out
+
+
+## A lighter copy of voxel clump `key` for further off (detail level
+## `level`): its cells gathered `by` to a side into larger cubes, each the
+## mean colour of the cells in it, and the flat runs of faces between them
+## drawn as one quad each (the corners carry the colours of the cubes there).
+## Same frame, normals and material as voxel_mesh's. Null when there is no
+## such scene.
+static func voxel_mesh_coarse(key: String, by: int, level: int) -> ArrayMesh:
+	var sc := VoxelItems.scene_cells(key)
+	if sc.is_empty() or (sc["cells"] as Dictionary).is_empty():
+		return null
+	var v := float(sc["v"]) * float(by)
+	var sums := {}   # coarse cell -> [colour sum, cells]
+	var fine: Dictionary = sc["cells"]
+	for k: Vector3i in fine:
+		var ck := Vector3i(floori(float(k.x) / by), floori(float(k.y) / by), floori(float(k.z) / by))
+		var e: Array = sums.get(ck, [Color(0, 0, 0, 0), 0])
+		var fc: Color = fine[k]
+		var was: Color = e[0]
+		e[0] = Color(was.r + fc.r, was.g + fc.g, was.b + fc.b, 1.0)
+		e[1] = int(e[1]) + 1
+		sums[ck] = e
+	var cells := {}   # coarse cell -> Color (linear, as VoxelItems.grid_mesh draws them)
+	for ck: Vector3i in sums:
+		var n := float(sums[ck][1])
+		var sum: Color = sums[ck][0]
+		cells[ck] = Color(sum.r / n, sum.g / n, sum.b / n, 1.0).srgb_to_linear()
+	var verts := PackedVector3Array()
+	var nrm := PackedVector3Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	for ax in 3:
+		var ua := (ax + 1) % 3
+		var va := (ax + 2) % 3
+		for sgn: int in [1, -1]:
+			var dir := Vector3i.ZERO
+			dir[ax] = sgn
+			var normal := (Vector3(dir) * 0.35 + Vector3.UP).normalized()
+			# The faces that show on this side, by slice along the axis.
+			var slices := {}   # slice -> {Vector2i(u, v): true}
+			for ck: Vector3i in cells:
+				if cells.has(ck + dir):
+					continue
+				if not slices.has(ck[ax]):
+					slices[ck[ax]] = {}
+				(slices[ck[ax]] as Dictionary)[Vector2i(ck[ua], ck[va])] = true
+			for sl: int in slices:
+				var mask: Dictionary = slices[sl]
+				var keys: Array = mask.keys()
+				keys.sort()
+				var used := {}
+				for k0: Vector2i in keys:
+					if used.has(k0):
+						continue
+					var w := 1
+					while mask.has(k0 + Vector2i(w, 0)) and not used.has(k0 + Vector2i(w, 0)):
+						w += 1
+					var hgt := 1
+					var grow := true
+					while grow:
+						for i in w:
+							var q := k0 + Vector2i(i, hgt)
+							if not mask.has(q) or used.has(q):
+								grow = false
+								break
+						if grow:
+							hgt += 1
+					for j in hgt:
+						for i in w:
+							used[k0 + Vector2i(i, j)] = true
+					var plane := (float(sl) + (1.0 if sgn > 0 else 0.0)) * v
+					# Corners (u, v) with the cell whose colour each takes;
+					# wound clockwise seen from outside, like grid_mesh's.
+					var cu: Array[int] = [k0.x, k0.x, k0.x + w, k0.x + w]
+					var cv: Array[int] = [k0.y, k0.y + hgt, k0.y + hgt, k0.y]
+					if sgn < 0:
+						cu = [k0.x, k0.x + w, k0.x + w, k0.x]
+						cv = [k0.y, k0.y, k0.y + hgt, k0.y + hgt]
+					var base := verts.size()
+					for c in 4:
+						var p := Vector3.ZERO
+						p[ax] = plane
+						p[ua] = float(cu[c]) * v
+						p[va] = float(cv[c]) * v
+						verts.append(p)
+						nrm.append(normal)
+						var cell := Vector3i.ZERO
+						cell[ax] = sl
+						cell[ua] = mini(cu[c], k0.x + w - 1)
+						cell[va] = mini(cv[c], k0.y + hgt - 1)
+						cols.append(cells[cell])
+					idx.append_array([base, base + 1, base + 2, base, base + 2, base + 3])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = nrm
+	arr[Mesh.ARRAY_COLOR] = cols
+	arr[Mesh.ARRAY_INDEX] = idx
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	out.surface_set_material(0, _material(true, level))
 	return out
 
 
@@ -446,10 +707,20 @@ static func olive(c: Color) -> Color:
 
 ## Vertex-coloured grass that sways in the wind (grass_sway.gdshaderinc);
 ## `back_only` culls back faces, for pack meshes wound both ways.
-static func _material(back_only := false) -> ShaderMaterial:
+## `level` 0 and up makes it a detail level's material: its clumps are drawn
+## only over that level's distances and handed over by a dither (LOD_*;
+## fade_dither.gdshaderinc); -1 is a clump drawn at every distance.
+static func _material(back_only := false, level := -1) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://scripts/world/tall_grass_back.gdshader" if back_only else "res://scripts/world/tall_grass.gdshader")
 	mat.set_shader_parameter("grass_fade", Vector2(FADE_FROM_M, FADE_TO_M))
+	if level >= 0:
+		var bands: Array[Vector2] = [LOD_NEAR_M, LOD_FAR_M]
+		mat.set_shader_parameter("fade_jitter", LOD_JITTER_M)
+		if level > 0:
+			mat.set_shader_parameter("fade_in", bands[level - 1])
+		if level < bands.size():
+			mat.set_shader_parameter("fade_out", bands[level])
 	return mat
 
 

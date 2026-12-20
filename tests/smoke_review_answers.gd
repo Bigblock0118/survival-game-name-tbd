@@ -177,4 +177,33 @@ static func _far_kept(t, site: Vector3i) -> void:
 		"far from players it walks about as far as near one (%.2f vs %.2f m in 0.5 s)" % [float(walked[1]), float(walked[0])])
 	a.entities.remove(id)
 	a.remove_meta(Animals.FAR_META) if a.has_meta(Animals.FAR_META) else null
+	# Wild animals past FAR_WILD_M do the same, ten steps a second (the
+	# performance patch, Kyle, 2026-12-20).
+	var wild := Animals.make("boar", start)
+	var wid := a.entities.add(wild)
+	var we := a.entities.get_entity(wid)
+	var wwalked := []
+	for far in [false, true]:
+		a.players[1]["pos"] = start + (Vector3(Animals.FAR_WILD_M + 8.0, 0, 0) if far else Vector3(Animals.FAR_WILD_M - 8.0, 0, 0))
+		we["pos"] = start
+		we["state"] = "walk"
+		we["goal"] = start + Vector3(0, 0, 3.0)
+		we["until_h"] = a.clock.hours + 1.0
+		we.erase("prog")
+		a.remove_meta(Animals.FAR_META) if a.has_meta(Animals.FAR_META) else null
+		for i in 30:
+			Animals.step_all(a, MINUTE)
+		var fm: Dictionary = a.get_meta(Animals.FAR_META) if a.has_meta(Animals.FAR_META) else {}
+		if far:
+			var phase := fposmod(float(wid) * 0.618, 1.0) * Animals.FAR_WILD_STEP_S
+			var want := fposmod(phase + 30.0 * MINUTE, Animals.FAR_WILD_STEP_S)
+			t.check(fm.has(wid) and absf(float(fm[wid]) - want) < 0.001,
+				"a wild animal more than %d m from every player banks its time and steps every %.1f s, losing none (%.3f vs %.3f)" % [int(Animals.FAR_WILD_M), Animals.FAR_WILD_STEP_S, float(fm.get(wid, -1.0)), want])
+		else:
+			t.check(not fm.has(wid), "a wild animal nearer than that steps every frame")
+		wwalked.append(Vector2((we["pos"] as Vector3).x - start.x, (we["pos"] as Vector3).z - start.z).length())
+	t.check(absf(float(wwalked[1]) - float(wwalked[0])) < 0.2,
+		"far off it walks about as far as nearer (%.2f vs %.2f m in 0.5 s)" % [float(wwalked[1]), float(wwalked[0])])
+	a.entities.remove(wid)
+	a.remove_meta(Animals.FAR_META) if a.has_meta(Animals.FAR_META) else null
 	a.players[1]["pos"] = saved_pos
