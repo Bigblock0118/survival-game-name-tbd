@@ -78,12 +78,12 @@ var target: Node3D            # the player: grass is drawn around it
 const MESH_DIR := "res://assets/models/tall_grass/"
 var _pool: Array = []         # per clump shape (one per model, then the seeded stand): its tuft meshes, each at every detail level (make_tuft_meshes)
 var _clump_h: Array[float] = []      # each clump shape's own height in metres, before it was cut into tufts
-var _whole: Array[bool] = []         # clump shapes drawn whole, one to a stand (not voxel scenes)
+var _whole: Array[bool] = []         # clump shapes drawn whole, one to a stand in its block's middle (not voxel scenes, or "tufts" 1)
 var _cols := {}               # Vector2i chunk column -> {"nodes" (all), "lods" (per shape, per level), "counts", "shown", "y0", "y1", "sig", "stands", "tufts", "bases", "base", "bufs", "growing"}
 var _seen_grass := -1
 var _regrow_timer := 0.0
 var _edit_timer := 0.0
-var _job := {}                # column being scanned: {"cc", "z" (next row), "stands", "sig"}
+var _job := {}                # column being scanned (_new_job)
 var _appearing := {}          # Vector2i chunk column -> how far in it is (0 to 1), while under 1
 
 
@@ -93,9 +93,10 @@ func setup(w: VoxelWorld, a: GameAuthority, follow: Node3D) -> void:
 	target = follow
 	_pool = make_tuft_meshes()
 	_clump_h = clump_heights()
+	GrassTufts.scatter()   # made here, behind the loading screen, not on the first column scanned
 	_whole.clear()
 	for i in _pool.size():
-		_whole.append(not is_voxel_shape(i))
+		_whole.append(not is_voxel_shape(i) or shape_tufts(i) <= 1)
 
 
 func _process(delta: float) -> void:
@@ -259,8 +260,8 @@ func _has_cut(cc: Vector2i) -> bool:
 ## -1), "bases" Vector2i(x, z) -> the stand's base y, "base" the tufts of
 ## each clump shape as one MultiMesh buffer (12 transform floats and 4 of
 ## colour each), "far" the same for the furthest detail level, which draws
-## only the first "far_most" tufts of a stand. The settings every stand of the column reads are kept with
-## it.
+## only the first "far_most" tufts of a stand. The settings every stand of
+## the column reads are kept with it.
 func _new_job(cc: Vector2i) -> Dictionary:
 	var c := TallGrass.cfg()
 	var tc := GrassTufts.cfg()
@@ -360,8 +361,8 @@ func _scan_rows(t0: int) -> bool:
 ## GrassTufts.count_for), each on its block's next spot of the scatter
 ## (GrassTufts.scatter), turned, sized and leaning its own way from the
 ## numbers baked with the spot and the stand's own hash. Thin grass is
-## shorter and narrower ("thin_height", "thin_width"), heights swing in patches (TallGrass.height_at)
-## and per tuft ("height_jitter"). On a full seeding stand every
+## shorter and narrower ("thin_height", "thin_width"), heights swing in
+## patches (TallGrass.height_at) and per tuft ("height_jitter"). On a full seeding stand every
 ## "seeded_every"th tuft is the seeded one. Spots keep "edge_m" from the
 ## block's sides, and "wall_m" from a side where the next block isn't open
 ## (`_closed`), so blades lean over open ground only.
