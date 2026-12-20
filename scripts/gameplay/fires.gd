@@ -881,6 +881,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 					a.feedback.emit(pid, t)
 	Lightning.step_all(a)   # strikes on anything tall near players can set it alight (Block)
 	FireSpread.step_all(a, dt)   # fires set what is near them alight (Kyle)
+	FireBurns.hurt_players(a, dt)   # standing in any lit fire burns you (Kyle)
 
 
 ## Pots in the pit that have had their firing (so a view redraws them).
