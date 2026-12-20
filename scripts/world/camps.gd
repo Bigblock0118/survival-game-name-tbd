@@ -126,6 +126,11 @@ static func stamp(w: VoxelWorld, cols: Array = []) -> void:
 				w.set_block_data(b, Shapes.DATA_KEY, _loot(d), 0.0)
 			# Generator output, not a player edit.
 			w.chunk_at(Vector3i(b.x >> 4, b.y >> 4, b.z >> 4)).modified = false
+		# The leaf bed lies two blocks long under the roof (Block, 2026-12-20:
+		# every bed is two blocks): its foot in the open front, its head under
+		# the middle of the roof, laid whole by Shapes.stamp_generated.
+		var bed := str((kinds.get("bed", {}) as Dictionary).get("item", "leaf_litter"))
+		Shapes.stamp_generated(w, bed_block(s), bed, Vector3(s["fwd"]), cols)
 
 
 ## The block above the ground the fire is on (its top may be half-height).
@@ -142,7 +147,7 @@ static func _base(s: Dictionary) -> Vector3i:
 ## a rafter on each side leans from the ground at the back up to the beam at
 ## a 1:1 pitch, thatched, with the middle row of thatch held between them; a
 ## wattle panel closes each side under the rafter's upper piece (and carries
-## it); a leaf-litter bed lies under the roof.
+## it). The leaf-litter bed is laid by `stamp` (`bed_block`), two blocks long.
 static func lean_to_blocks(s: Dictionary) -> Array:
 	var base := _base(s)
 	var f: Vector3i = s["fwd"]
@@ -168,8 +173,13 @@ static func lean_to_blocks(s: Dictionary) -> Array:
 		var st := BlockRegistry.state_of(roof + "_roof", {"facing": rises, "pitch": "1_1", "part": "low", "frame": frame, "corner": "none"})
 		out.append([back + r * j, "roof", st])
 		out.append([mid + r * j + up, "roof", st])
-	out.append([mid, "bed", ItemDefs.places_shape("leaf_litter")])
 	return out
+
+
+## The foot of the lean-to's leaf bed: the front row's middle block, the head
+## one block on under the roof (laid by `stamp`, not in lean_to_blocks).
+static func bed_block(s: Dictionary) -> Vector3i:
+	return _base(s) + (s["fwd"] as Vector3i) * LEAN_FRONT
 
 
 ## The lean-to's footprint: the ground columns it stands on, at the fire's
