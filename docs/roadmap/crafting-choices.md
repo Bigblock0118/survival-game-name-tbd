@@ -23,4 +23,10 @@ Block asked how to make choosing what to craft less cumbersome and more intuitiv
   - The crosshair box names the likely craft for stock in hand at a spot to lay it and for an unchosen workpiece; the hint box says "Hold R" when the two hands hold parts that join.
   - The pick list by the crosshair (`CraftPicker`, from the in-world knapping work, PR 266) takes its rows from `CraftChoices` too, through `CraftInWorld.rows(e, authority, pid, show_all)`: headings (skipped when moving), greyed rows that can still be chosen, the remembered pick, and a "Show N more (other tools)" row.
     The picker keeps the mouse captured, so it has no typed filter; the crafting window (weaving and coil pots, and the F6 debug path) has one.
+## Decisions
+
+- **Decided (Block, 2026-12-20, Q830):** laying the same stock again keeps last time's pick set straight away; E changes it before the first strike (as built).
+
+## Open questions
+
 - Open questions 830 to 836 are in `docs/questions/q830-crafting-choices.md`.

@@ -4,6 +4,7 @@ Raised by quicker crafting choices (asked for by Block, 2026-12-19). See "Open q
 
 830. **Laying the same stock again.** Built: the next stick laid is set straight away to what was made from a stick last time ("set to make club again"); E changes it before the first strike.
      Open: keep that, or only put last time's pick at the top of the list and still ask.
+     **Answered by Block (2026-12-20): (a), keep it: the next stick laid is set straight away to last time's pick, and E changes it before the first strike.**
 831. **Greyed recipes.** Built: recipes missing parts, a tool, dry wood or the right surface are greyed at the bottom with what's missing, but can still be chosen, so you can lay the piece and fetch the parts.
      Open: keep them choosable, or refuse them until everything is carried.
 832. **Quality and time in the hands.** Built: assembly in the hands takes the same swings as on a workpiece and counts as the recipe's lowest work surface (usually the ground, x0.95 for hafting).
