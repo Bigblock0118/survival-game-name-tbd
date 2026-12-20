@@ -11,5 +11,6 @@ See "Open questions" in `ROADMAP.md` for the rules.
      Options: (a) **keep full width as the default** (recommended: it is what every player has now, and ultrawide players can pick 21:9 or 16:9); (b) default to 16:9, so the corner panels on any wider screen start near the middle.
 882. **The window on first start:** built as windowed, with the 1600×900 starting window grown on big screens (to at most 85% of the screen, still 16:9).
      Options: (a) **keep windowed** (recommended for now: easy to move to another screen and to the debugger); (b) start in borderless fullscreen, which Godot's own guide suggests for games on high-DPI screens.
+     **Answered by Block (2026-12-20): (a), keep the first start windowed.**
 883. **The field of view slider:** built as the vertical angle (what the camera uses, 60-100°) with how wide that is on the current screen beside it, "75° (122° wide)".
      Options: (a) **keep the vertical slider with the width shown** (recommended: the same setting looks the same on any screen shape); (b) make the slider the horizontal angle at 16:9, as many games label it, and work out the vertical angle from it.
