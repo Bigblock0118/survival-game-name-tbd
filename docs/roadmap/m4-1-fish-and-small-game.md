@@ -239,6 +239,15 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
     Next step: build the unbuilt tie-ins above as their prerequisites land.
     Rules live in `scripts/gameplay/bees.gd` (`Bees`) and `wild_foods.gd` (`WildFoods`); icon art comes from the generator script `icons_wild.py` (Block has the generator scripts).
   - **Later:** tree beekeeping (a cavity cut into a living tree and closed with a board) with metal tools; clay tube hives with pottery (built, Block's question 244, branch `claude/project-thread-c6touw`); woven skeps with weaving; seasons (swarming in spring, harvesting in late summer) once seasons exist.
+  - **Honeycomb plans (asked for by Kyle, 2026-12-20; planned, not built):** Kyle asked for plans for honeycomb after seeing a wild bee tree in the game, where the hollow is drawn as a dark box standing off the bark with a flat yellow panel on it (`EntityViews`, the `Bees.has_hive` part of the tree model).
+    The plan below is a first proposal; each choice in it is one of questions 1040 to 1045 (`docs/questions/q1040-honeycomb.md`) until Kyle or Block answers it.
+    - **The nest opening:** a real wild colony shows only a narrow entrance, a knot hole or crack often darkened with propolis, with bees coming and going; the combs hang out of sight inside the hollow.
+      Draw the opening set into the drawn trunk's surface (the pack oak's girth at that height, as question 1030 asks for sap scars), not standing off it, with bees about it like the kept hives (question 1040 for how high up).
+    - **Combs inside:** wild combs are parallel wax sheets hanging from the roof of the cavity, about 3.5 cm apart centre to centre, with capped honey at the top and back and brood lower down nearer the entrance.
+      Opening the hollow shows them as voxel slabs, one per comb left, so the player sees how many are left before taking the last (question 1041).
+    - **The honeycomb item:** a voxel model of a cut piece of comb with its hexagon cells and pale gold capped honey, and an icon to match (following `docs/texture_style.md`, shown to Block before it goes in).
+    - **Brood comb** as a food of its own (question 1042), **liquid honey drained from crushed comb** apart from the wax (question 1043), **combs seen in a kept hive** (question 1044) and **felling a bee tree** for its combs (question 1045).
+    - Builds on the honeycomb and hive rules in `Bees`; a new item gets its icon and model in the same branch.
 - **Birch sap and syrup (asked for by Block, 2026-12-17: "sap and birch syrup"; first draft built, `SapTaps`, `SapViews`).** Birch sap tapping is a recorded northern European practice (the Sami, Finns and Balts drank it every spring), and birch bark containers and spouts need nothing past Stone Age tools.
   **Built:** a **sap spout** is carved from a stick (cut, split, hollow a channel, taper the end).
   Right-click it onto a standing birch with an awl, sharp flake or knife carried: it bores the bark and drives the spout in (the tree keeps `tap`, saved with it).
