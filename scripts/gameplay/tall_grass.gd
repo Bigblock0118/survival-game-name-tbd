@@ -273,6 +273,58 @@ static func stand_y_for(world: VoxelWorld, x: int, z: int, d: float) -> int:
 	return y
 
 
+## The stands of row lz (0 to 15) of chunk column cc, for a caller that
+## reads whole columns (TallGrassView): four numbers for each of its 16
+## blocks, [the stand's grass block y or -1 (`stand_y`), local_density,
+## site_density, 1 when that block is half-height]. The same answers as
+## those functions give block by block (a smoke check holds it to that),
+## with the column's shade, water distances and chunks looked up once.
+static func row_stands(world: VoxelWorld, cc: Vector2i, lz: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(64)
+	var ws := world.world_seed
+	var c := cfg()
+	var sh: Dictionary = c.get("shade", {})
+	var dp: Dictionary = c.get("damp", {})
+	var shade_mult := float(sh.get("mult", 1.0))
+	var near := float(dp.get("within", 0.0))
+	var bonus := float(dp.get("bonus", 0.0))
+	var canopy := canopy_column(world, cc)
+	var wcol = world.columns.get(cc)
+	var wd := PackedFloat32Array()
+	if wcol != null:
+		wd = wcol[1]
+	var tops := world.surface_row(cc, lz)
+	var x0 := cc.x * VoxelDefs.CHUNK
+	var z := cc.y * VoxelDefs.CHUNK + lz
+	for lx in VoxelDefs.CHUNK:
+		var x := x0 + lx
+		var o := lx * 4
+		out[o] = -1.0
+		if not world.in_map_xz(x, z):
+			continue
+		var i := lx + lz * 16
+		var ld := local_density(ws, x, z)
+		var d := ld
+		var shade := canopy[i]
+		if shade > 0:
+			d *= lerpf(1.0, shade_mult, float(shade) / 255.0)
+		elif not dp.is_empty() and not wd.is_empty() and wd[i] < INF:
+			if near > 0.0 and wd[i] < near:
+				d += bonus * (1.0 - clampf((wd[i] - WorldGenerator.STREAM_HALF_WIDTH) / maxf(near - WorldGenerator.STREAM_HALF_WIDTH, 0.1), 0.0, 1.0))
+		d = clampf(d, 0.02, 0.98)
+		out[o + 1] = ld
+		out[o + 2] = d
+		if column_hash(ws, x, z) >= d:
+			continue
+		var t := lx * 3
+		if tops[t + 1] != VoxelDefs.GRASS or (tops[t + 2] & 1) == 0:
+			continue
+		out[o] = float(tops[t])
+		out[o + 3] = 1.0 if (tops[t + 2] & 2) != 0 else 0.0
+	return out
+
+
 ## Entity types that take the block they stand on, so no tall grass grows
 ## there (asked for by Kyle, 2026-12-20: plants came up inside the grass, and
 ## things shouldn't stand in it): wild plants and the things a player sets up

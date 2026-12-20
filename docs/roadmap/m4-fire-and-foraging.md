@@ -328,6 +328,10 @@ First draft built on its own branch (numbers in `data/plants.json`, rules in `Ta
     "Another transition from one block to the next" is read as: grass should carry across block borders and step down gradually from thick to thin to bare. Block hasn't confirmed that reading yet.
     Only the drawing changed: which blocks carry a stand (about 70%, Kyle, question 460), yields and regrowth are as before.
     It draws less than the whole clumps did (15% fewer draw calls, 16% fewer triangles at six measured spots).
+  - **Grass drawn twice as far (asked for by Block, 2026-12-20):** "Can we render distant grass more without hurting fps".
+    **Built** on `claude/project-thread-i4ufcs`: grass reaches 92 m where it reached 46 m, the far part drawn as one light tuft a stand in tiles shared by four chunk columns, for 4% fewer draw calls than the tufts at 46 m (19% fewer than the whole clumps before) and no more main-thread time while walking.
+    This goes past Block's own answer to question 890 (keep 34 to 46 m), on his later ask; the reach and the hand-over distance are open as questions 1274 and 1275.
+    Not measured: the frame rate on a real graphics card (Block's F10 benchmark, before and after).
     The tufts stand off the block's middle, which changes how question 461's centred clumps look (Kyle's choice): open as question 1193 until Kyle agrees; `tufts` 1 on every model with `seeded_tufts` 1 and `seeded_every` 1 draws one whole clump in the middle of its block again.
     Block on the previews (2026-12-20): "That looks great, we can push for now and change after a playtest", so it goes in as built and is tuned after he has played with it.
     Open: questions 1270 to 1273.
