@@ -18,9 +18,12 @@ const MAX_SHOWN := 3
 const CHECK_S := 0.5
 const MIST_PER_M := 5.0      # mist puffs per metre of the fall's width, for a 3 m drop
 const MIST_MAX := 64
-const SPRAY_PER_M := 9.0     # spray drops per metre of width
-const SPRAY_MAX := 96
-const MIST_RISE := 0.9       # how high the mist rises, as a share of the drop (plus 1.5 m)
+const SPRAY_PER_M := 14.0    # spray drops per metre of width
+const SPRAY_MAX := 160
+const MIST_ALPHA := 0.42     # a puff's alpha at its thickest (first tried at 0.16: could not be seen)
+const SPRAY_ALPHA := 0.85
+const NIGHT_TINT := Color(0.45, 0.6, 1.0)
+const MIST_RISE := 0.6       # how high the mist rises, as a share of the drop (plus 1.5 m)
 
 var world: VoxelWorld
 var light := 1.0             # 0-1: how bright the day is (set_light), so mist doesn't glow at night
@@ -121,8 +124,10 @@ func set_light(s: Dictionary) -> void:
 		var amb := clampf(float(s.get("ambient_energy", 0.5)), 0.0, 1.0)
 		light = clampf(maxf(energy, amb * 0.6), 0.06, 1.0)
 	var shine := 0.12 + 0.88 * light
-	_mist_mat.albedo_color = Color(0.93 * shine, 0.96 * shine, 1.0 * shine, 0.16)
-	_spray_mat.albedo_color = Color(0.96 * shine, 0.98 * shine, 1.0 * shine, 0.6)
+	# In the dark it takes the night's blue, or it reads as tan against the moonlit water.
+	var tint := NIGHT_TINT.lerp(Color(0.94, 0.97, 1.0), light) * shine
+	_mist_mat.albedo_color = Color(tint.r, tint.g, tint.b, MIST_ALPHA)
+	_spray_mat.albedo_color = Color(tint.r, tint.g, tint.b, SPRAY_ALPHA)
 
 
 # --- rules (static, checked by the smoke test) -------------------------------
@@ -181,6 +186,7 @@ static func _puff_texture() -> Texture2D:
 	var g := Gradient.new()
 	g.set_color(0, Color(1, 1, 1, 1))
 	g.set_color(1, Color(1, 1, 1, 0))
+	g.add_point(0.45, Color(1, 1, 1, 0.75))   # a full middle, a soft edge
 	var t := GradientTexture2D.new()
 	t.gradient = g
 	t.fill = GradientTexture2D.FILL_RADIAL
@@ -196,7 +202,8 @@ static func _fade() -> Gradient:
 	var g := Gradient.new()
 	g.set_color(0, Color(1, 1, 1, 0))
 	g.set_color(1, Color(1, 1, 1, 0))
-	g.add_point(0.25, Color(1, 1, 1, 1))
+	g.add_point(0.15, Color(1, 1, 1, 1))
+	g.add_point(0.55, Color(1, 1, 1, 0.8))
 	return g
 
 
@@ -213,9 +220,7 @@ static func _make_mist(mat: Material) -> CPUParticles3D:
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	p.direction = Vector3(0, 1, 0.25)
 	p.spread = 28.0
-	p.gravity = Vector3(0, -0.12, 0)
-	p.damping_min = 0.15
-	p.damping_max = 0.3
+	p.gravity = Vector3(0, -0.03, 0)   # (damping would stop a puff in its first second: it is in m/s2)
 	p.scale_amount_min = 1.6
 	p.scale_amount_max = 3.2
 	var grow := Curve.new()
@@ -238,15 +243,15 @@ static func _make_spray(mat: Material) -> CPUParticles3D:
 	p.name = "spray"
 	p.emitting = false
 	p.amount = 40
-	p.lifetime = 0.9
+	p.lifetime = 1.1
 	p.randomness = 1.0
 	p.local_coords = false
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	p.direction = Vector3(0, 1, 0.45)
 	p.spread = 32.0
 	p.gravity = Vector3(0, -9.8, 0)
-	p.scale_amount_min = 0.12
-	p.scale_amount_max = 0.3
+	p.scale_amount_min = 0.18
+	p.scale_amount_max = 0.45
 	p.color_ramp = _fade()
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var q := QuadMesh.new()
