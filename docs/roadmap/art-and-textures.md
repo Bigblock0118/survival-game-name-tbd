@@ -181,7 +181,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       Open: sap scars beside the pack birch's trunk and the unused built fallbacks (questions 1030 and 1031).
     - **Young animals have their own look (asked for by Block, 2026-12-18; first draft, same branch):** young were the adult model shrunk, so a duckling had the drake's green head, a piglet tusks and a lamb horns.
       Now ducklings and goslings are down-covered chicks (dark brown and yellow, olive-yellow) with big heads and dark bills, piglets are striped with no crest or tusks and a short snout, kids show horn buds and lambs no horns, both with big heads on long legs, and wolf pups are darker with a big head, short muzzle, big paws and a short tail (`AnimalModels`, `ctx["young"]` from `Husbandry.is_young`).
-      Carcasses keep the adult look.
+      Carcasses first kept the adult look; since Kyle's ask (2026-12-20) a young one's carcass keeps its young look and size, so a killed piglet isn't a full-grown boar's body.
     - Terrain: Block's terrain albedo pack (bedrock, limestone top and side, chert rock and rubble, both sands, gravel, clay, and the loose sand, gravel, clay and limestone rubble) replaces those 13 block textures at 64 px.
       The pack's large soft blotches are toned down so a repeat per block doesn't read as a grid.
       Block's later colours are kept: chert slightly red, clay grey.
