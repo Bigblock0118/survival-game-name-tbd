@@ -376,6 +376,11 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 		a.feedback.emit(pid, "You set the %s by the fire to cook (about %d game minutes).%s" % [
 			ItemDefs.item_name(item).to_lower(), roundi(float(c["cook_minutes"])), warm])
 		return {"ok": true, "action": "cook", "id": id, "position": e["pos"]}
+	# From a bundle, the fire takes the worst stick for carving first (Kyle,
+	# question 822), keeping the good ones for crafting.
+	if (is_tinder(item) or piece_kind(item) != "") and Bundles.worst_to_front(st):
+		part = _part(st)
+		a.inventory_changed.emit(pid)
 	var as_tinder := is_tinder(item)
 	if as_tinder and piece_kind(item) != "" and (not (e["tinder"] as Dictionary).is_empty() or e["stage"] in BURNING or e["stage"] == "embers"):
 		as_tinder = false   # wood scraps: tinder on a bare lay, kindling otherwise
