@@ -49,7 +49,7 @@ static func run(t) -> void:
 	var bare := Trails.stage_at("bare")
 	var col := Vector2i(-1, -1)
 	var spot := Vector2i.ZERO
-	var why := {"low": 0, "touched": 0, "not_dirt": 0}
+	var why := {"low": 0, "touched": 0, "not_trail": 0}
 	for k in a.trails["wear"]:
 		if Trails.wear_at(a, k) < bare:
 			why["low"] += 1
@@ -62,8 +62,8 @@ static func run(t) -> void:
 				touched = true
 		if touched:
 			why["touched"] += 1
-		elif w.ground_block(k.x, y, k.y) != VoxelDefs.DIRT:
-			why["not_dirt"] += 1
+		elif w.ground_block(k.x, y, k.y) != Trails.trail_earth():
+			why["not_trail"] += 1
 		else:
 			col = cc
 			spot = k
@@ -76,7 +76,7 @@ static func run(t) -> void:
 	if col != Vector2i(-1, -1):
 		w._reset_column(col)
 		var y2 := w.surface_block_y(spot.x, spot.y)
-		t.check(w.ground_block(spot.x, y2, spot.y) == VoxelDefs.DIRT and not w.chunk_at(Vector3i(col.x, y2 >> 4, col.y)).modified,
+		t.check(w.ground_block(spot.x, y2, spot.y) == Trails.trail_earth() and not w.chunk_at(Vector3i(col.x, y2 >> 4, col.y)).modified,
 			"filled again from the generator, the column gets its worn trail back, still unchanged")
 	# Grass creeping back over a faded trail doesn't mark the chunk either.
 	if col != Vector2i(-1, -1):

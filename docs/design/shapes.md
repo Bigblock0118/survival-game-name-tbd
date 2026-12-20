@@ -24,8 +24,9 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   The other half is written only when the base is there, so a generated bed never leaves a lone head.
   Camps' lean-tos use it for their leaf bed.
 - Sleeping on bedding (asked for by Kyle, 2026-12-20; first draft): E on any bedding piece (leaf litter, reed mat, cloth blanket, down bedroll), either end, lies you down on it and sleeps, under the same rules as Z (`Interactions` → `PlayerSurvival.sleep_in_bed`).
-  You are moved to the middle of the whole piece, on its top (`Shapes.lie_point`), so the bedding counts wherever you stood beside it; the crosshair box shows "[E] Lie down and sleep", or that you're not tired enough yet.
+  You are moved to the middle of the whole piece, on its top (`Shapes.lie_point`), so the bedding counts wherever you stood beside it; the crosshair box shows "[E] Lie down and sleep", or that you're not exhausted enough yet.
   The host's answer carries `lie_at`, and the player (or a co-op client, through `main._on_net_result`) is put there.
-- Better beds rest you faster (decided by Kyle, 2026-12-20; numbers a first draft): a bedding item's `bed_rest` multiplies how fast sleep takes tiredness away (`Survival.step`, vitals `bed_rest`, set by `Shapes.bed_rest` when you lie down).
+- Better beds rest you faster (decided by Kyle, 2026-12-20; numbers a first draft): a bedding item's `bed_rest` multiplies how fast sleep takes exhaustion away (`Survival.step`, vitals `bed_rest`, set by `Shapes.bed_rest` when you lie down).
   The bare ground and leaf litter are 1 (Kyle: the reed mat is the first real bed other than the floor), the reed mat 1.25, the down bedroll 1.5; collapsing from exhaustion is always 1.
-  The crosshair box says how much faster a bed rests you.
+  With Block's six hours on the bare ground (2026-12-20), a full night's sleep takes 4.8 hours on the mat and 4 on the bedroll.
+  The crosshair box says how much faster a bed clears exhaustion.

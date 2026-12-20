@@ -27,4 +27,10 @@ Every number below is tuning that can change after the next playtest.
 - **Direct hints through the first night (asked for by Block, 2026-12-19; built, first draft):** the early hint lines say what to do and which key does it; raw timber comes after the first fire; from 15:00 the steps to a fire start with "Before dark:"; once a fire is lit and before a shelter, at night the hint says to go back to the fire, load it before sleeping, or sleep beside it (Z).
   The third start tip says to have a fire by dusk and sleep beside it.
   - **Fires while sleeping (decided by Block, 2026-12-19, question 762):** leave it as built: a fire burns at its usual rate while time runs fast in sleep, and loading it first is the player's job.
+- **Exhaustion and six-hour sleep (asked for by Block, 2026-12-20; built, first draft; branch `claude/project-thread-ud3khr`):**
+  - Tiredness is labelled exhaustion everywhere the player sees it: the HUD meter (was "Rest"), its stages (Mildly exhausted, Exhausted, Severely exhausted; were Tired, Very tired, Exhausted), the field guide page "Sleep and exhaustion", the sleep screen and the messages.
+    The data keeps its `fatigue` key and the vitals keep `awake`, so saves and co-op are unchanged.
+  - Six hours of sleep reset it fully, from any amount: the pace is set when you lie down (`full_rest_hours` 6, never slower than a 16-hour day, `full_rest_floor_h`), and Kyle's better beds still shorten it (mat 4.8 h, bedroll 4 h).
+    Before, each hour asleep took away 2 hours, so a 16-hour day took 8 hours and a collapse at 48 hours took 24.
+  - Open: questions 1170 and 1171 (whether the six hours count on the bare ground or on a bed, and the pace of a broken sleep).
 - **Next step:** Block plays the first day again, then meat and fish energy is raised part way (question 760).

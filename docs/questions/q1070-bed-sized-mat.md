@@ -11,4 +11,5 @@ See "Open questions" in `ROADMAP.md` for the rules.
      **Answered by Block (2026-12-20):** every bed is two blocks long, leaf litter too ("leaf litter beds should be 2 blocks long, same goes for any other bedding"): leaf litter, the cloth blanket and the down bedroll are laid like the mat (branch `claude/project-thread-9nv8je`, `docs/design/shapes.md`).
 1072. **How much faster should a better bed rest you?** Decided by Kyle (2026-12-20) that a better bed brings rest back faster; the numbers are a first draft (`bed_rest` in `data/items.json`): floor and leaf litter 1, reed mat 1.25, down bedroll 1.5.
      A full night's rest (16 hours of tiredness) then takes 8 game hours on the floor, 6.4 on the mat, 5.3 on the bedroll.
+     Since Block's six-hour rule (2026-12-20, questions 1170 to 1171) a full sleep takes 6 hours on the floor, 4.8 on the mat and 4 on the bedroll.
      Options: (a) keep these (recommended); (b) a bigger gap (mat 1.5, bedroll 2); (c) leaf litter a little better than the floor too (1.1).
