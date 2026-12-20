@@ -1,0 +1,589 @@
+"""Voxel models for the wild plants, so each species reads as itself in the
+world (Block, 2026-12-20: "Plants need distinct clear visuals to make them
+identifiable"). Until now most wild plants were crossed painted sprites
+that read as more grass at a few metres; the cereals and sphagnum already
+had voxel models.
+
+Each species is built from its real look, kept to one strong silhouette and
+one key colour that still reads at 20-30 m:
+  nettle         dark green column of opposite, toothed leaves; green tassels
+  ramps          two or three broad bright leaves on wine-red stalks; white ball
+  dandelion      flat jagged rosette; bright yellow heads; white clocks
+  plantain       flat rosette of broad ribbed leaves; brown rat-tail spikes
+  yarrow         feathery grey-green fronds; flat white flower plates
+  mullein        big silver-grey woolly rosette; one tall yellow spike
+  rushes         dense dark blue-green round spikes; brown tufts on the side
+  reeds          tall straw-green canes with leaves held out flat; purple plumes
+  cattail        tall flat blue-green leaves; dark brown "sausage" heads
+  hazel_coppice  grey-brown stems from a stool, round leaves; yellow catkins
+  willow         straight slender orange-olive wands, narrow silvery leaves
+
+Writes assets/models/voxel_plants.json in the voxelized.json format
+(key -> {"v": cell size m, "o": origin m, "c": [[x, y, z, r, g, b], ...]}),
+keys plant.<species>_<stage>_<n> (n = 1, 2: two looks per stage), which
+VoxelItems merges with its other cell models; data/textures.json "models"
+names them per stage. The model's base is at y = 0 on the block top, centred.
+
+Run from the repository root: python3 tools/plants/plants_voxel.py [species,...]
+"""
+import json
+import math
+import os
+import random
+import sys
+
+OUT = "assets/models/voxel_plants.json"
+
+
+class Grid:
+    """Cells of size v (metres), coloured (r, g, b)."""
+
+    def __init__(self, v, seed):
+        self.v = v
+        self.c = {}
+        self.r = random.Random(seed)
+
+    def i(self, x):
+        return int(math.floor(x / self.v + 1e-6))
+
+    def put(self, x, y, z, col, keep=False):
+        k = (self.i(x), max(0, self.i(y)), self.i(z))
+        if keep and k in self.c:
+            return
+        self.c[k] = col
+
+    def pick(self, cols):
+        return self.r.choice(cols) if isinstance(cols, list) else cols
+
+    def line(self, p0, p1, cols, w=0, keep=False):
+        """A one-cell (w = 0) or w-metre-square line from p0 to p1."""
+        n = max(1, int(math.dist(p0, p1) / (self.v * 0.4)))
+        for s in range(n + 1):
+            t = s / n
+            x, y, z = (p0[q] + (p1[q] - p0[q]) * t for q in range(3))
+            col = cols(t) if callable(cols) else self.pick(cols)
+            if w <= 0:
+                self.put(x, y, z, col, keep)
+                continue
+            h = w / 2
+            for a in range(self.i(x - h + 1e-4), self.i(x + h - 1e-4) + 1):
+                for k in range(self.i(z - h + 1e-4), self.i(z + h - 1e-4) + 1):
+                    self.c.setdefault((a, self.i(y), k), col) if keep else self.c.__setitem__((a, self.i(y), k), col)
+
+    def curve(self, p0, d, length, bend, cols, w=0, keep=False):
+        """A stem from p0 along unit d, curving downward by `bend` (m of drop
+        at the tip, rising quadratically). Returns the tip point."""
+        n = 8
+        pts = []
+        for s in range(n + 1):
+            t = s / n
+            pts.append((p0[0] + d[0] * length * t, p0[1] + d[1] * length * t - bend * t * t, p0[2] + d[2] * length * t))
+        for a, b in zip(pts, pts[1:]):
+            self.line(a, b, cols, w, keep)
+        return pts[-1]
+
+    def blade(self, p0, d, length, width, bend, cols, shape="lance", tooth=0, rib=None, flat=False):
+        """A flat leaf from p0 along unit d (curving down by bend at the tip),
+        `width` metres at its widest; its face is held across the horizontal
+        side direction. shape: lance (widest a third along), oval (widest in
+        the middle), strap (even, tapering at the tip). tooth > 0 notches its
+        edge every `tooth` cells (toothed or jagged leaves). rib: a midrib
+        colour. flat: lying (its face up) rather than held on edge."""
+        side = (-d[2], 0.0, d[0])
+        sl = math.hypot(side[0], side[2])
+        side = (side[0] / sl, 0.0, side[2] / sl) if sl > 1e-6 else (1.0, 0.0, 0.0)
+        n = max(2, int(length / (self.v * 0.45)))
+        for s in range(n + 1):
+            t = s / n
+            if shape == "oval":
+                wt = math.sin(math.pi * min(1.0, t * 1.02)) ** 0.7
+            elif shape == "strap":
+                wt = 1.0 if t < 0.75 else max(0.0, (1.0 - t) / 0.25)
+            elif shape == "heart":
+                wt = math.sin(math.pi * (0.15 + 0.85 * t)) ** 0.8
+            else:
+                wt = (t / 0.33) ** 0.6 if t < 0.33 else max(0.0, (1.0 - t) / 0.67) ** 0.9
+            half = width * 0.5 * wt
+            if tooth and (s // tooth) % 2 == 1:
+                half *= 0.6
+            cx = p0[0] + d[0] * length * t
+            cy = p0[1] + d[1] * length * t - bend * t * t
+            cz = p0[2] + d[2] * length * t
+            m = max(0, int(half / (self.v * 0.5)))
+            for u in range(-m, m + 1):
+                off = u * self.v * 0.5
+                col = rib if (rib is not None and u == 0) else self.pick(cols)
+                if flat:
+                    self.put(cx + side[0] * off, cy, cz + side[2] * off, col)
+                else:
+                    # held on edge, tilted: the face rises a little to the side
+                    self.put(cx + side[0] * off, cy + abs(off) * 0.25, cz + side[2] * off, col)
+
+    def disc(self, c, r, cols, dome=0.0):
+        """A flat round plate (dome lifts its middle)."""
+        m = int(r / self.v) + 1
+        for a in range(-m, m + 1):
+            for b in range(-m, m + 1):
+                dd = math.hypot(a, b) * self.v
+                if dd <= r:
+                    self.put(c[0] + a * self.v, c[1] + dome * (1 - (dd / r) ** 2), c[2] + b * self.v, self.pick(cols))
+
+    def ball(self, c, r, cols, squash=1.0):
+        m = int(r / self.v) + 1
+        for a in range(-m, m + 1):
+            for b in range(-m, m + 1):
+                for k in range(-m, m + 1):
+                    if math.hypot(a, b / squash, k) * self.v <= r:
+                        self.put(c[0] + a * self.v, c[1] + b * self.v, c[2] + k * self.v, self.pick(cols))
+
+    def entry(self):
+        xs = [k[0] for k in self.c]; ys = [k[1] for k in self.c]; zs = [k[2] for k in self.c]
+        mx, my, mz = min(xs), min(ys), min(zs)
+        nx, nz = max(xs) - mx + 1, max(zs) - mz + 1
+        # keep the plant's root at the model's centre: offset from the cell grid's own origin
+        cells = sorted([k[0] - mx, k[1] - my, k[2] - mz] + list(col) for k, col in self.c.items())
+        o = [round(mx * self.v, 4), 0.0, round(mz * self.v, 4)]
+        return {"v": self.v, "o": o, "c": cells}
+
+
+def dirv(yaw, pitch):
+    """Unit vector at compass angle yaw, pitch up from level (radians)."""
+    return (math.cos(yaw) * math.cos(pitch), math.sin(pitch), math.sin(yaw) * math.cos(pitch))
+
+
+def ring(g, n, jitter=0.5):
+    a0 = g.r.uniform(0, math.tau)
+    return [a0 + k * math.tau / n + g.r.uniform(-jitter, jitter) / n * math.tau * 0.3 for k in range(n)]
+
+
+# --- species --------------------------------------------------------------------
+
+NETTLE_LEAF = [(72, 122, 58), (84, 136, 66), (64, 112, 52)]
+NETTLE_STEM = [(98, 128, 66), (88, 118, 60)]
+NETTLE_TASSEL = [(170, 180, 112), (156, 168, 100)]
+NETTLE_DEAD = [(112, 86, 56), (98, 76, 50), (128, 100, 66)]
+
+
+def nettle(stage, var):
+    g = Grid(0.02, 100 + var)
+    grow = {"young": 0.45, "mature": 0.95, "flowering": 1.0, "dormant": 0.95}[stage]
+    stems = 3 if stage == "young" else 5
+    for k, a in enumerate(ring(g, stems)):
+        r0 = g.r.uniform(0.03, 0.09)
+        base = (math.cos(a) * r0, 0.0, math.sin(a) * r0)
+        h = 0.6 * grow * g.r.uniform(0.75, 1.05)
+        lean = dirv(a, math.radians(84))
+        top = (base[0] + lean[0] * h, h, base[2] + lean[2] * h)
+        dead = stage == "dormant"
+        g.line(base, top, NETTLE_DEAD if dead else NETTLE_STEM)
+        # opposite leaf pairs, each pair turned a quarter from the last
+        pairs = max(2, int(h / 0.07))
+        for p in range(pairs):
+            t = 0.25 + 0.72 * p / max(1, pairs - 1)
+            node = (base[0] + (top[0] - base[0]) * t, h * t, base[2] + (top[2] - base[2]) * t)
+            size = 0.11 * (1.15 - 0.5 * t) * (0.7 if stage == "young" else 1.0)
+            for s in (0, math.pi):
+                ya = a + p * math.pi / 2 + s
+                if dead and g.r.random() < 0.6:
+                    continue
+                g.blade(node, dirv(ya, math.radians(-15)), size, size * 0.6, size * 0.35,
+                        NETTLE_DEAD if dead else NETTLE_LEAF, shape="heart", tooth=1)
+                if stage == "flowering" and 0.35 < t < 0.85:
+                    tip = (node[0] + math.cos(ya) * 0.03, node[1], node[2] + math.sin(ya) * 0.03)
+                    g.curve(tip, dirv(ya, math.radians(-50)), 0.07, 0.02, NETTLE_TASSEL)
+        # pointed tip
+        g.blade(top, dirv(a, math.radians(70)), 0.05, 0.03, 0.0, NETTLE_DEAD if dead else NETTLE_LEAF)
+    return g
+
+
+RAMPS_LEAF = [(104, 160, 70), (96, 150, 64), (114, 170, 78)]
+RAMPS_STALK = [(150, 58, 82), (136, 50, 74)]
+RAMPS_WILT = [(176, 160, 96), (160, 146, 84)]
+RAMPS_FLOWER = [(238, 236, 226), (226, 224, 212)]
+RAMPS_SCAPE = [(120, 150, 80)]
+
+
+def ramps(stage, var):
+    g = Grid(0.015, 200 + var)
+    plants = 3 if stage == "young" else 5
+    for a in ring(g, plants):
+        r0 = g.r.uniform(0.02, 0.08)
+        base = (math.cos(a) * r0, 0.0, math.sin(a) * r0)
+        if stage == "flowering":
+            # leaves gone by flowering: withered leaves flat on the ground, a bare stalk with a white ball
+            if g.r.random() < 0.7:
+                g.blade((base[0], 0.005, base[2]), dirv(a + 0.5, 0.0), 0.16, 0.05, 0.0, RAMPS_WILT, shape="oval", flat=True)
+            top = (base[0], g.r.uniform(0.24, 0.32), base[2])
+            g.line(base, top, RAMPS_SCAPE)
+            g.ball(top, 0.025, RAMPS_FLOWER)
+            continue
+        size = 0.17 if stage == "mature" else 0.09
+        for leaf in range(2):
+            ya = a + leaf * math.pi + g.r.uniform(-0.4, 0.4)
+            stalk = (base[0] + math.cos(ya) * 0.01, size * 0.22, base[2] + math.sin(ya) * 0.01)
+            g.line(base, stalk, RAMPS_STALK)
+            g.blade(stalk, dirv(ya, math.radians(62)), size, size * 0.42, size * 0.35, RAMPS_LEAF, shape="oval", rib=(84, 132, 56))
+    return g
+
+
+DAND_LEAF = [(98, 156, 54), (110, 168, 60), (90, 146, 48)]
+DAND_STALK = [(150, 170, 104)]
+DAND_BUD = [(96, 140, 56)]
+DAND_FLOWER = [(246, 200, 36), (240, 186, 28)]
+DAND_CLOCK = [(238, 238, 232), (226, 226, 220)]
+
+
+def dandelion(stage, var):
+    g = Grid(0.015, 300 + var)
+    leaves = 7 if stage == "young" else 10
+    size = 0.09 if stage == "young" else 0.15
+    for a in ring(g, leaves):
+        g.blade((0, 0.01, 0), dirv(a, math.radians(14)), size * g.r.uniform(0.8, 1.1), size * 0.32, 0.01,
+                DAND_LEAF, shape="lance", tooth=1, flat=True)
+    if stage == "young":
+        return g
+    heads = 3 if stage == "mature" else 4
+    for a in ring(g, heads):
+        h = g.r.uniform(0.2, 0.34) if stage != "seeding" else g.r.uniform(0.3, 0.42)
+        r1 = g.r.uniform(0.05, 0.1)
+        top = (math.cos(a) * r1, h, math.sin(a) * r1)
+        g.line((math.cos(a) * 0.015, 0.01, math.sin(a) * 0.015), top, DAND_STALK)
+        if stage == "mature":
+            g.ball(top, 0.012, DAND_BUD)
+        elif stage == "flowering":
+            g.disc(top, 0.03, DAND_FLOWER, dome=0.012)
+            g.disc((top[0], top[1] - 0.015, top[2]), 0.018, DAND_BUD)
+        else:
+            g.ball(top, 0.035, DAND_CLOCK)
+    return g
+
+
+PLANT_LEAF = [(82, 134, 60), (92, 146, 66), (74, 124, 54)]
+PLANT_RIB = (128, 164, 96)
+PLANT_SPIKE_G = [(96, 120, 64), (88, 112, 58)]
+PLANT_SPIKE = [(104, 82, 58), (92, 72, 52)]
+PLANT_ANTHER = [(222, 212, 168), (210, 200, 158)]
+
+
+def plantain(stage, var):
+    g = Grid(0.015, 400 + var)
+    leaves = 5 if stage == "young" else 8
+    size = 0.08 if stage == "young" else 0.13
+    for a in ring(g, leaves):
+        g.blade((0, 0.01, 0), dirv(a, math.radians(20)), size * g.r.uniform(0.85, 1.1), size * 0.62, 0.015,
+                PLANT_LEAF, shape="oval", rib=PLANT_RIB, flat=True)
+    if stage == "young":
+        return g
+    spikes = 3 if stage == "mature" else 5
+    for a in ring(g, spikes):
+        h = g.r.uniform(0.2, 0.3)
+        r1 = g.r.uniform(0.04, 0.08)
+        top = (math.cos(a) * r1, h, math.sin(a) * r1)
+        g.line((math.cos(a) * 0.015, 0.01, math.sin(a) * 0.015), top, PLANT_SPIKE_G)
+        sl = 0.07
+        start = (top[0], top[1] - sl, top[2])
+        g.line(start, top, PLANT_SPIKE if stage == "flowering" else PLANT_SPIKE_G, w=0.03 if stage == "flowering" else 0)
+        if stage == "flowering":
+            mid = (top[0], top[1] - sl * 0.45, top[2])
+            g.disc(mid, 0.022, PLANT_ANTHER)
+    return g
+
+
+YAR_LEAF = [(116, 146, 84), (128, 158, 92), (106, 136, 76)]
+YAR_STEM = [(112, 132, 80)]
+YAR_FLOWER = [(234, 230, 216), (224, 220, 206), (240, 236, 224)]
+YAR_FLOWER_PINK = [(232, 200, 208), (222, 188, 198), (238, 214, 220)]
+
+
+def yarrow(stage, var):
+    g = Grid(0.015, 500 + var)
+    fronds = 7 if stage == "young" else 11
+    size = 0.09 if stage == "young" else 0.16
+    for a in ring(g, fronds):
+        # a feathery frond: a midrib with short side combs
+        d = dirv(a, math.radians(40))
+        tip = g.curve((0, 0.01, 0), d, size, size * 0.3, YAR_LEAF)
+        n = int(size / 0.015)
+        for s in range(1, n):
+            t = s / n
+            p = (d[0] * size * t, 0.01 + d[1] * size * t - size * 0.3 * t * t, d[2] * size * t)
+            for sgn in (-1, 1):
+                side = (-d[2] * sgn, 0, d[0] * sgn)
+                if (s + (sgn > 0)) % 2 == 0:
+                    g.put(p[0] + side[0] * 0.016, p[1] + 0.006, p[2] + side[2] * 0.016, g.pick(YAR_LEAF))
+    if stage != "flowering":
+        return g
+    heads = 3
+    cols = YAR_FLOWER_PINK if var == 2 else YAR_FLOWER
+    for a in ring(g, heads):
+        h = g.r.uniform(0.38, 0.52)
+        r1 = g.r.uniform(0.07, 0.11)
+        top = (math.cos(a) * r1, h, math.sin(a) * r1)
+        g.line((0, 0.01, 0), top, YAR_STEM)
+        for k in range(3):
+            ya = a + k * 2.1
+            g.blade((top[0] * (0.3 + 0.2 * k), h * (0.3 + 0.18 * k), top[2] * (0.3 + 0.2 * k)), dirv(ya, math.radians(30)), 0.06, 0.02, 0.01, YAR_LEAF, tooth=1)
+        g.disc((top[0], top[1] + 0.005, top[2]), 0.05, cols, dome=0.015)
+    return g
+
+
+MULL_LEAF = [(150, 168, 128), (162, 178, 140), (140, 158, 120)]
+MULL_RIB = (176, 190, 156)
+MULL_SPIKE = [(140, 156, 116), (130, 148, 108)]
+MULL_FLOWER = [(238, 204, 56), (230, 192, 48)]
+MULL_SEED = [(104, 76, 48), (92, 66, 42), (116, 86, 54)]
+
+
+def mullein(stage, var):
+    g = Grid(0.025, 600 + var)
+    leaves = 6 if stage == "young" else 9
+    size = 0.16 if stage == "young" else 0.3
+    if stage == "seeding":
+        size = 0.18
+    for a in ring(g, leaves):
+        g.blade((0, 0.02, 0), dirv(a, math.radians(42)), size * g.r.uniform(0.85, 1.05), size * 0.55, size * 0.3,
+                MULL_SEED if stage == "seeding" and g.r.random() < 0.5 else MULL_LEAF, shape="oval", rib=MULL_RIB)
+    if stage in ("young", "mature"):
+        if stage == "mature":   # second-year heart of the rosette, standing up
+            for a in ring(g, 4):
+                g.blade((0, 0.03, 0), dirv(a, math.radians(65)), 0.12, 0.06, 0.02, MULL_LEAF, shape="oval")
+        return g
+    h = 1.5 * g.r.uniform(0.9, 1.05)
+    lean = g.r.uniform(-0.04, 0.04)
+    top = (lean, h, lean * 0.5)
+    g.line((0, 0.02, 0), top, MULL_SPIKE if stage == "flowering" else MULL_SEED, w=0.05)
+    # clasping leaves up the stem, getting smaller
+    for k in range(5):
+        t = 0.08 + 0.09 * k
+        p = (top[0] * t, h * t, top[2] * t)
+        g.blade(p, dirv(k * 2.4, math.radians(35)), 0.16 * (1 - t), 0.07 * (1 - t), 0.02,
+                MULL_LEAF if stage == "flowering" else MULL_SEED, shape="oval")
+    # the flowering spike: the top half dotted thick with yellow
+    for s in range(int(h * 0.5 / g.v)):
+        y = h * 0.5 + s * g.v
+        t = y / h
+        for a in range(4):
+            if g.r.random() < (0.75 if stage == "flowering" else 0.6):
+                ya = a * math.pi / 2 + g.r.uniform(-0.3, 0.3)
+                cols = MULL_FLOWER if stage == "flowering" and g.r.random() < 0.8 else MULL_SEED
+                g.put(top[0] * t + math.cos(ya) * 0.045, y, top[2] * t + math.sin(ya) * 0.045, g.pick(cols))
+    return g
+
+
+RUSH_STEM = [(84, 146, 98), (96, 160, 108), (76, 134, 90)]
+RUSH_TIP = [(118, 160, 100), (128, 168, 108)]
+RUSH_FLOWER = [(130, 96, 56), (118, 86, 50), (144, 108, 62)]
+RUSH_DEAD = [(122, 110, 70), (140, 124, 80)]
+
+
+def rushes(stage, var):
+    g = Grid(0.02, 700 + var)
+    n = 14 if stage == "young" else 26
+    hmax = 0.9 * (0.45 if stage == "young" else 1.0)
+    for k in range(n):
+        a = g.r.uniform(0, math.tau)
+        r0 = g.r.uniform(0.0, 0.08)
+        base = (math.cos(a) * r0, 0.0, math.sin(a) * r0)
+        h = hmax * g.r.uniform(0.6, 1.0)
+        d = dirv(a, math.radians(g.r.uniform(72, 86)))
+        dead = stage == "dormant" and g.r.random() < 0.5
+        top = g.curve(base, d, h, h * 0.06, lambda t, dd=dead: g.pick(RUSH_DEAD if dd else (RUSH_TIP if t > 0.96 else RUSH_STEM)))
+        if stage in ("flowering", "dormant") and g.r.random() < 0.45:
+            t = 0.68
+            p = (base[0] + (top[0] - base[0]) * t, base[1] + (top[1] - base[1]) * t, base[2] + (top[2] - base[2]) * t)
+            ya = a + g.r.choice([-1, 1]) * 1.3
+            for s in range(4):
+                g.put(p[0] + math.cos(ya) * 0.02 * (1 + s % 2), p[1] - s * 0.012, p[2] + math.sin(ya) * 0.02 * (1 + s // 2), g.pick(RUSH_FLOWER))
+    return g
+
+
+REED_CANE = [(126, 146, 80), (138, 156, 88)]
+REED_LEAF = [(122, 156, 92), (132, 166, 100), (112, 146, 84)]
+REED_PLUME = [(112, 78, 92), (128, 92, 104), (100, 70, 84)]
+REED_DRY = [(206, 186, 136), (194, 174, 124), (214, 196, 148)]
+REED_DRY_PLUME = [(214, 204, 184), (200, 190, 170)]
+
+
+def reeds(stage, var):
+    g = Grid(0.035, 800 + var)
+    n = 6 if stage == "young" else 9
+    hmax = 1.8 * (0.5 if stage == "young" else 1.0)
+    dry = stage == "dormant"
+    for k in range(n):
+        a = g.r.uniform(0, math.tau)
+        r0 = g.r.uniform(0.0, 0.18)
+        base = (math.cos(a) * r0, 0.0, math.sin(a) * r0)
+        h = hmax * g.r.uniform(0.75, 1.0)
+        d = dirv(a, math.radians(g.r.uniform(80, 88)))
+        top = g.curve(base, d, h, 0.03, REED_DRY if dry else REED_CANE)
+        # broad leaves held out level from the cane, alternate sides
+        leaves = int(h / 0.22)
+        for s in range(leaves):
+            t = 0.18 + 0.75 * s / max(1, leaves)
+            p = (base[0] + (top[0] - base[0]) * t, h * t, base[2] + (top[2] - base[2]) * t)
+            ya = a + (s % 2) * math.pi + g.r.uniform(-0.5, 0.5)
+            if dry and g.r.random() < 0.5:
+                continue
+            g.blade(p, dirv(ya, math.radians(18)), 0.3, 0.07, 0.1, REED_DRY if dry else REED_LEAF, shape="lance")
+        if stage in ("flowering", "dormant"):
+            # a dense plume, drooping to one side
+            plume = REED_DRY_PLUME if dry else REED_PLUME
+            pa = a + 0.6
+            for s in range(7):
+                t = s / 6
+                g.ball((top[0] + math.cos(pa) * 0.06 * t * t, top[1] + 0.03 - 0.07 * t * t + 0.035 * s * (1 - t), top[2] + math.sin(pa) * 0.06 * t * t),
+                       0.045 * (1 - 0.4 * t), plume)
+    return g
+
+
+CAT_LEAF = [(114, 152, 100), (124, 162, 108), (104, 142, 92)]
+CAT_DRY = [(176, 150, 98), (160, 136, 88), (188, 162, 108)]
+CAT_STALK = [(110, 132, 80)]
+CAT_HEAD = [(138, 88, 52), (126, 80, 46), (150, 98, 58)]
+CAT_SPIKE = [(150, 130, 80)]
+CAT_FLUFF = [(226, 218, 198), (214, 206, 186)]
+
+
+def cattail(stage, var):
+    g = Grid(0.04, 900 + var)
+    grow = {"shoot": 0.28, "young": 0.45, "mature": 0.65, "flowering": 0.95, "dormant": 0.95}[stage]
+    h = 2.4 * grow
+    dry = stage == "dormant"
+    for k in range(11 if grow > 0.5 else 6):
+        a = g.r.uniform(0, math.tau)
+        r0 = g.r.uniform(0.0, 0.16)
+        base = (math.cos(a) * r0, 0.0, math.sin(a) * r0)
+        ln = h * g.r.uniform(0.7, 1.0)
+        # long flat straps, bending over near the tip
+        g.blade(base, dirv(a, math.radians(g.r.uniform(78, 86))), ln, 0.08, ln * g.r.uniform(0.08, 0.25),
+                CAT_DRY if dry else CAT_LEAF, shape="strap")
+    if stage in ("flowering", "dormant"):
+        for k in range(2 + var):
+            a = g.r.uniform(0, math.tau)
+            base = (math.cos(a) * 0.05, 0.0, math.sin(a) * 0.05)
+            sh = h * g.r.uniform(0.85, 1.0)
+            top = (base[0], sh, base[2])
+            g.line(base, top, CAT_DRY if dry else CAT_STALK)
+            g.line((top[0], sh - 0.28, top[2]), (top[0], sh - 0.02, top[2]), CAT_FLUFF if dry else CAT_HEAD, w=0.09)
+            g.line((top[0], sh, top[2]), (top[0], sh + 0.14, top[2]), CAT_SPIKE)
+            if dry:
+                g.ball((top[0] + 0.04, sh - 0.14, top[2]), 0.07, CAT_FLUFF)
+    return g
+
+
+HAZ_STEM = [(150, 120, 92), (162, 132, 102), (140, 112, 86)]
+HAZ_LEAF = [(102, 152, 60), (114, 164, 68), (94, 142, 54)]
+HAZ_CUT = [(214, 184, 134)]
+HAZ_CATKIN = [(222, 196, 86), (210, 182, 74)]
+
+
+def hazel_coppice(stage, var):
+    g = Grid(0.04, 1000 + var)
+    grow = {"cut": 0.25, "young": 0.55, "mature": 1.0, "dormant": 1.0}[stage]
+    # the stool: a low knot of old wood
+    g.ball((0, 0.04, 0), 0.14, HAZ_STEM, squash=0.4)
+    if stage == "cut":
+        for a in ring(g, 6):
+            p = (math.cos(a) * 0.1, 0.0, math.sin(a) * 0.1)
+            g.line(p, (p[0], 0.12, p[2]), HAZ_STEM, w=0.06)
+            g.put(p[0], 0.13, p[2], HAZ_CUT[0])
+    n = 4 if stage == "cut" else 9
+    h = 2.2 * grow
+    for a in ring(g, n):
+        r0 = g.r.uniform(0.04, 0.12)
+        base = (math.cos(a) * r0, 0.04, math.sin(a) * r0)
+        d = dirv(a, math.radians(g.r.uniform(70, 80)))
+        sh = h * g.r.uniform(0.75, 1.0)
+        top = g.curve(base, d, sh, sh * 0.12, HAZ_STEM)
+        if stage == "dormant":
+            for s in range(3):
+                t = 0.55 + 0.15 * s
+                p = (base[0] + (top[0] - base[0]) * t, base[1] + (top[1] - base[1]) * t, base[2] + (top[2] - base[2]) * t)
+                g.line((p[0] + 0.04, p[1], p[2]), (p[0] + 0.04, p[1] - 0.12, p[2]), HAZ_CATKIN)
+            continue
+        # round leaves, alternate along the top two-thirds, held flat
+        leaves = max(2, int(sh / 0.13))
+        for s in range(leaves):
+            t = 0.35 + 0.65 * s / leaves
+            p = (base[0] + (top[0] - base[0]) * t, base[1] + (top[1] - base[1]) * t, base[2] + (top[2] - base[2]) * t)
+            ya = a + (s % 2 - 0.5) * 2.2 + g.r.uniform(-0.4, 0.4)
+            g.disc((p[0] + math.cos(ya) * 0.1, p[1] - 0.02, p[2] + math.sin(ya) * 0.1), 0.085 if stage != "cut" else 0.06, HAZ_LEAF)
+    return g
+
+
+WIL_WAND = [(150, 140, 74), (138, 128, 66), (160, 150, 82)]
+WIL_WAND_WINTER = [(196, 104, 50), (182, 92, 44), (206, 116, 58)]
+WIL_LEAF = [(136, 164, 112), (150, 176, 126), (124, 152, 102)]
+WIL_CUT = [(220, 206, 160)]
+
+
+def willow(stage, var):
+    g = Grid(0.035, 1100 + var)
+    grow = {"cut": 0.25, "young": 0.55, "mature": 1.0, "dormant": 1.0}[stage]
+    g.ball((0, 0.035, 0), 0.12, [(110, 92, 70), (98, 82, 62)], squash=0.4)
+    if stage == "cut":
+        for a in ring(g, 5):
+            p = (math.cos(a) * 0.09, 0.0, math.sin(a) * 0.09)
+            g.line(p, (p[0], 0.1, p[2]), [(110, 92, 70)], w=0.05)
+            g.put(p[0], 0.11, p[2], WIL_CUT[0])
+    n = 5 if stage == "cut" else 14
+    h = 2.0 * grow
+    wand = WIL_WAND_WINTER if stage == "dormant" else WIL_WAND
+    for a in ring(g, n):
+        r0 = g.r.uniform(0.02, 0.1)
+        base = (math.cos(a) * r0, 0.03, math.sin(a) * r0)
+        # long, straight, unbranched wands fanning out like a vase
+        d = dirv(a, math.radians(g.r.uniform(66, 80)))
+        sh = h * g.r.uniform(0.7, 1.0)
+        top = (base[0] + d[0] * sh, base[1] + d[1] * sh, base[2] + d[2] * sh)
+        g.line(base, top, wand)
+        if stage == "dormant":
+            continue
+        leaves = int(sh / 0.07)
+        for s in range(leaves):
+            t = 0.3 + 0.7 * s / leaves
+            p = (base[0] + (top[0] - base[0]) * t, base[1] + (top[1] - base[1]) * t, base[2] + (top[2] - base[2]) * t)
+            ya = a + (1 if s % 2 else -1) * g.r.uniform(0.9, 1.5)
+            # narrow lance leaves angled up along the wand
+            g.line(p, (p[0] + math.cos(ya) * 0.08, p[1] + 0.05, p[2] + math.sin(ya) * 0.08), WIL_LEAF)
+    return g
+
+
+SPECIES = {
+    "nettle": (nettle, ["young", "mature", "flowering", "dormant"]),
+    "ramps": (ramps, ["young", "mature", "flowering"]),
+    "dandelion": (dandelion, ["young", "mature", "flowering", "seeding"]),
+    "plantain": (plantain, ["young", "mature", "flowering"]),
+    "yarrow": (yarrow, ["young", "mature", "flowering"]),
+    "mullein": (mullein, ["young", "mature", "flowering", "seeding"]),
+    "rushes": (rushes, ["young", "mature", "flowering", "dormant"]),
+    "reeds": (reeds, ["young", "mature", "flowering", "dormant"]),
+    "cattail": (cattail, ["shoot", "young", "mature", "flowering", "dormant"]),
+    "hazel_coppice": (hazel_coppice, ["cut", "young", "mature", "dormant"]),
+    "willow": (willow, ["cut", "young", "mature", "dormant"]),
+}
+
+
+def build(only=None):
+    out = {"_about": "Voxel models of the wild plants, one per growth stage and look (plant.<species>_<stage>_<n>). Made by tools/plants/plants_voxel.py; do not edit by hand."}
+    for sp, (fn, stages) in SPECIES.items():
+        if only and sp not in only:
+            continue
+        for st in stages:
+            for var in (1, 2):
+                out["plant.%s_%s_%d" % (sp, st, var)] = fn(st, var).entry()
+    return out
+
+
+if __name__ == "__main__":
+    only = sys.argv[1].split(",") if len(sys.argv) > 1 else None
+    data = build(only)
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    with open(OUT, "w") as f:
+        f.write("{\n")
+        keys = list(data.keys())
+        for i, k in enumerate(keys):
+            f.write("  %s: %s%s\n" % (json.dumps(k), json.dumps(data[k], separators=(",", ":")), "," if i < len(keys) - 1 else ""))
+        f.write("}\n")
+    n = sum(len(v["c"]) for k, v in data.items() if not k.startswith("_"))
+    print("wrote %s: %d models, %d cells" % (OUT, len(data) - 1, n))

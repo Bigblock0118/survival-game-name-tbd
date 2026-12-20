@@ -101,6 +101,13 @@ vec3 srgb_to_linear(vec3 c) {
 	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
 }
 
+vec3 linear_to_srgb(vec3 c) {
+	return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
+}
+
+// How much more a plant sprite's cover counts per mip level it is drawn at.
+const float SPRITE_COVER_KEEP = 0.3;
+
 void fragment() {
 	if (fade_hidden(fade_show, FRAGCOORD.xy)) {
 		discard;
@@ -144,7 +151,23 @@ void fragment() {
 			ALBEDO = c;
 		} else {
 			vec4 t = texture(textures, vec3(tex_uv, layer));
-			if (mode > 0.5 && t.a < 0.5) {
+			float keep = t.a;
+			if (mode > 0.5 && decid < 0.5) {
+				// A plant sprite (Block, 2026-12-20: plants must be easy to
+				// tell apart). Its clear pixels are saved black, so a mipmap
+				// texel holds its colour times its cover: undo that, or a
+				// plant goes dark a few metres off. And thin stems and
+				// blades would drop below the cut-out line as the mips
+				// average them away, so the cover counts for more the
+				// smaller the sprite is drawn, and a plant keeps its shape.
+				vec2 ts = vec2(textureSize(textures, 0).xy);
+				vec2 du = dFdx(tex_uv * ts);
+				vec2 dv = dFdy(tex_uv * ts);
+				float lod = max(0.0, 0.5 * log2(max(dot(du, du), dot(dv, dv))));
+				t.rgb = srgb_to_linear(min(linear_to_srgb(t.rgb) / max(t.a, 0.02), vec3(1.0)));
+				keep = t.a * (1.0 + lod * SPRITE_COVER_KEEP);
+			}
+			if (mode > 0.5 && keep < 0.5) {
 				discard;
 			}
 			vec3 c = t.rgb;
