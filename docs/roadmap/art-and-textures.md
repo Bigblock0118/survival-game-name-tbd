@@ -188,6 +188,10 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       It follows real bog moss: one look is green and yellow-green (like S. palustre), the other mixes wine red and rose heads with green (like S. capillifolium), over brownish stems and peat at the foot.
       A picked patch is drawn low and grows back to full height, as its sprite did; beyond 40 m the sprite still shows.
       Previews: `sphagnum/` in the project files.
+    - **Wild plants easy to tell apart (asked for by Block, 2026-12-20: "Plants need distinct clear visuals to make them identifiable"; done, branch `claude/project-thread-ays8ww`, report `docs/report/2026-12-20-plant-looks.md`):** the eleven wild plants that were only painted sprites (nettle, ramps, dandelion, plantain, yarrow, mullein, rushes, reeds, cattail, hazel coppice, willow) read as more grass and went black a few metres off.
+      **Decided (Block, 2026-12-20, on the preview card):** every stage of each gets two voxel looks with the real plant's shape and key colour (`tools/plants/plants_voxel.py`), and far plant sprites keep their colour and shape (shader fix).
+      Previews: `plant-looks/` in the project files.
+      Open: questions 1150 to 1152 (grass around low plants, grass seed heads like ripe grain, far sprites redrawn from the models).
       Still smooth, not items: some placed pieces are built from round parts in code (traps, sap spouts, racks' poles, the placed loom, rope on the haulers, fire stones; question 961).
       **Decided (Block, 2026-12-20, Q961):** placed pieces built from round parts are rebuilt in the voxel style, a group at a time, with previews shown to Block first.
       Built (both questions) on branch `claude/project-thread-0gwfsh`, each group shown to Block on its preview first (`voxel-pieces/` in the project files): traps, sap taps, rack and loom frames, the haulers' traces, loads and lashed logs, the fire's lay, tinder, sticks, stones, coals and pot packing, and stores and work pieces (placed baskets and sacks, pit bundles, the drying rack, mortar, compost bin and pit liner).

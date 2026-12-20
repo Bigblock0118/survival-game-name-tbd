@@ -102,7 +102,20 @@ static func profile_for(tool_id: String, material: int) -> Dictionary:
 
 
 static func can_cut(tool_id: String, block_material: int) -> bool:
-	return tool_data(tool_id).has("cut") and CUT_YIELD.has(block_material)
+	return tool_data(tool_id).has("cut") and cut_yield(block_material) != ""
+
+
+## The intact item a spade cuts out of block material m, or "": CUT_YIELD,
+## and a worn path's top as the ground it was (trails: trodden grass gives a
+## sod block, trail earth a dirt block).
+static func cut_yield(m: int) -> String:
+	if CUT_YIELD.has(m):
+		return CUT_YIELD[m]
+	if m == Trails.trodden():
+		return "sod_block"
+	if m == Trails.trail_earth():
+		return "dirt_block"
+	return ""
 
 
 static func can_chop(tool_id: String) -> bool:

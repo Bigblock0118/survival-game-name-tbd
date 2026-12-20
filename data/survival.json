@@ -95,7 +95,7 @@
 		"groups": {
 			"protein": {"name": "Protein", "low_name": "Weak (low protein)", "craft": 0.95},
 			"fat": {"name": "Fat", "low_name": "Lean (low fat): you feel the cold sooner", "comfort_c": 2.0},
-			"carbs": {"name": "Starch", "low_name": "Sluggish (low starch): you tire faster", "fatigue": 1.25},
+			"carbs": {"name": "Starch", "low_name": "Sluggish (low starch): exhaustion builds faster", "fatigue": 1.25},
 			"greens": {"name": "Greens", "low_name": "Listless (few greens)", "speed": 0.95}
 		},
 		"stages": [
@@ -107,19 +107,20 @@
 	},
 
 	"fatigue": {
-		"_about": "Hours awake. Time awake builds it (faster with work, thirst, hunger and shivering); sleep (Z) takes it away at recover_per_hour, times the bed's bed_rest (data/items.json: 1 on the bare ground or leaf litter, more on a real bed such as the reed mat; Kyle, 2026-12-20). Sleep needs at least min_to_sleep hours awake and a core temperature of at least sleep_min_core_c; you wake when rested, or when you get too cold (wake_below_core_c). At collapse_hours you fall asleep where you stand. While every player sleeps, time runs sleep_time_scale times faster.",
+		"_about": "Exhaustion, counted in hours awake (shown to the player as exhaustion; asked for by Block, 2026-12-20). Time awake builds it (faster with work, thirst, hunger and shivering). Sleep (Z) clears it all in full_rest_hours on the bare ground, however much there is (Block, 2026-12-20: six hours of sleep reset it): each hour asleep takes away the hours awake you lay down with (but at least full_rest_floor_h) divided by full_rest_hours, times the bed's bed_rest (data/items.json: 1 on the bare ground or leaf litter, more on a real bed such as the reed mat; Kyle, 2026-12-20). The pace is set when you lie down (vitals sleep_from), so a short sleep clears its share and a sleep picked up again goes on at least at the pace of a full_rest_floor_h day. Sleep needs at least min_to_sleep hours awake and a core temperature of at least sleep_min_core_c; you wake when rested, or when you get too cold (wake_below_core_c). At collapse_hours you fall asleep where you stand. While every player sleeps, time runs sleep_time_scale times faster.",
 		"start_awake": 2.0,
 		"exertion_extra_per_hour": 0.5,
-		"recover_per_hour": 2.0,
+		"full_rest_hours": 6.0,
+		"full_rest_floor_h": 16.0,
 		"min_to_sleep": 4.0,
 		"sleep_min_core_c": 35.0,
 		"wake_below_core_c": 34.5,
 		"collapse_hours": 48.0,
 		"sleep_time_scale": 10.0,
 		"stages": [
-			{"above": 16.0, "name": "Tired", "speed": 1.0, "craft": 0.95, "sprint": true},
-			{"above": 24.0, "name": "Very tired", "speed": 0.9, "craft": 0.85, "sprint": true},
-			{"above": 36.0, "name": "Exhausted", "speed": 0.8, "craft": 0.72, "sprint": false}
+			{"above": 16.0, "name": "Mildly exhausted", "speed": 1.0, "craft": 0.95, "sprint": true},
+			{"above": 24.0, "name": "Exhausted", "speed": 0.9, "craft": 0.85, "sprint": true},
+			{"above": 36.0, "name": "Severely exhausted", "speed": 0.8, "craft": 0.72, "sprint": false}
 		],
 		"normal_name": "Rested"
 	},
@@ -216,7 +217,7 @@
 	},
 
 	"health": {
-		"_about": "M4 health (decided by Block): 0-100. Spoiled food lowers it now; animals, falls and injuries can later. It recovers by recover_per_hour while you are fed, watered, warm and rested (no hunger, thirst, cold or tiredness stage). At 0 you die. Stage effects are first-draft tuning.",
+		"_about": "M4 health (decided by Block): 0-100. Spoiled food lowers it now; animals, falls and injuries can later. It recovers by recover_per_hour while you are fed, watered, warm and rested (no hunger, thirst, cold or exhaustion stage). At 0 you die. Stage effects are first-draft tuning.",
 		"start": 100.0,
 		"recover_per_hour": 1.5,
 		"stages": [
