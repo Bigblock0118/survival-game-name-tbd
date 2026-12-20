@@ -14,3 +14,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
      **Answered by Block (2026-12-20): (a), keep the first start windowed.**
 883. **The field of view slider:** built as the vertical angle (what the camera uses, 60-100°) with how wide that is on the current screen beside it, "75° (122° wide)".
      Options: (a) **keep the vertical slider with the width shown** (recommended: the same setting looks the same on any screen shape); (b) make the slider the horizontal angle at 16:9, as many games label it, and work out the vertical angle from it.
+     **Answered by Block (2026-12-20): (a), keep the vertical slider with the width shown.**
