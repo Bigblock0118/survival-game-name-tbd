@@ -1,0 +1,335 @@
+{
+	"_about": "Setting things down on the ground (GroundSpots; Block, 2026-12-20). pile_stacks: inventory stacks one pile holds. max_shown: most copies drawn in a pile. footprints: spots (across, along) an item takes, written by tools/ground/write_ground_spots.gd from the ground models; an item not listed takes one spot.",
+	"pile_stacks": 4,
+	"max_shown": 24,
+	"footprints": {
+		"bark_panel": [
+			2,
+			2
+		],
+		"bark_rain_cape": [
+			1,
+			2
+		],
+		"beaver_fur": [
+			2,
+			2
+		],
+		"beaver_pelt": [
+			2,
+			2
+		],
+		"beaver_pelt_brained": [
+			2,
+			2
+		],
+		"beaver_pelt_scraped": [
+			2,
+			2
+		],
+		"beaver_rawhide": [
+			2,
+			2
+		],
+		"boar_hide": [
+			2,
+			2
+		],
+		"boar_hide_bare": [
+			2,
+			2
+		],
+		"boar_hide_scraped": [
+			2,
+			2
+		],
+		"boar_rawhide": [
+			2,
+			2
+		],
+		"bow": [
+			1,
+			2
+		],
+		"chimney": [
+			2,
+			2
+		],
+		"cloth_cloak": [
+			2,
+			2
+		],
+		"cloth_leggings": [
+			1,
+			2
+		],
+		"clothes_rack": [
+			2,
+			2
+		],
+		"dart": [
+			1,
+			2
+		],
+		"digging_stick_basic": [
+			1,
+			2
+		],
+		"digging_stick_improvised": [
+			1,
+			2
+		],
+		"digging_stick_refined": [
+			1,
+			2
+		],
+		"down_bedroll": [
+			1,
+			2
+		],
+		"drive_fence": [
+			2,
+			2
+		],
+		"dugout_trough": [
+			1,
+			2
+		],
+		"fox_fur": [
+			1,
+			2
+		],
+		"fox_pelt": [
+			1,
+			2
+		],
+		"fox_pelt_brained": [
+			1,
+			2
+		],
+		"fox_pelt_scraped": [
+			1,
+			2
+		],
+		"fox_rawhide": [
+			1,
+			2
+		],
+		"goat_hide": [
+			2,
+			2
+		],
+		"goat_hide_bare": [
+			2,
+			2
+		],
+		"goat_hide_scraped": [
+			2,
+			2
+		],
+		"goat_rawhide": [
+			2,
+			2
+		],
+		"grass_rain_cape": [
+			1,
+			2
+		],
+		"hare_fur": [
+			1,
+			2
+		],
+		"hare_rawhide": [
+			1,
+			2
+		],
+		"hewn_beam": [
+			1,
+			2
+		],
+		"hide_brained": [
+			2,
+			2
+		],
+		"hide_pit_liner": [
+			2,
+			2
+		],
+		"hurdle_door": [
+			2,
+			2
+		],
+		"leather": [
+			2,
+			2
+		],
+		"leister": [
+			1,
+			2
+		],
+		"log_trough": [
+			1,
+			2
+		],
+		"pen_hurdle": [
+			2,
+			2
+		],
+		"plank": [
+			1,
+			2
+		],
+		"plank_door": [
+			2,
+			2
+		],
+		"plank_shutter": [
+			2,
+			2
+		],
+		"plank_sledge": [
+			2,
+			2
+		],
+		"plank_sluice": [
+			1,
+			2
+		],
+		"pole": [
+			1,
+			2
+		],
+		"rafter": [
+			1,
+			2
+		],
+		"raised_cache": [
+			2,
+			2
+		],
+		"red_deer_hide": [
+			2,
+			2
+		],
+		"red_deer_hide_bare": [
+			2,
+			2
+		],
+		"red_deer_hide_scraped": [
+			2,
+			2
+		],
+		"red_deer_rawhide": [
+			2,
+			2
+		],
+		"roe_deer_hide": [
+			2,
+			2
+		],
+		"roe_deer_hide_bare": [
+			2,
+			2
+		],
+		"roe_deer_hide_scraped": [
+			2,
+			2
+		],
+		"roe_deer_rawhide": [
+			2,
+			2
+		],
+		"rotten_hide": [
+			2,
+			2
+		],
+		"rough_fibre_tunic": [
+			1,
+			2
+		],
+		"sheep_rawhide": [
+			2,
+			2
+		],
+		"sheepskin": [
+			2,
+			2
+		],
+		"sheepskin_brained": [
+			2,
+			2
+		],
+		"sheepskin_fur": [
+			2,
+			2
+		],
+		"sheepskin_scraped": [
+			2,
+			2
+		],
+		"stone_tipped_spear": [
+			1,
+			2
+		],
+		"tool_rack": [
+			2,
+			2
+		],
+		"travois": [
+			2,
+			2
+		],
+		"warp_loom": [
+			2,
+			2
+		],
+		"wattle_panel": [
+			2,
+			2
+		],
+		"wolf_fur": [
+			2,
+			2
+		],
+		"wolf_hide_bare": [
+			2,
+			2
+		],
+		"wolf_pelt": [
+			2,
+			2
+		],
+		"wolf_pelt_brained": [
+			2,
+			2
+		],
+		"wolf_pelt_scraped": [
+			2,
+			2
+		],
+		"wolf_rawhide": [
+			2,
+			2
+		],
+		"wooden_hoe": [
+			1,
+			2
+		],
+		"wooden_post": [
+			1,
+			2
+		],
+		"wooden_spade": [
+			1,
+			2
+		],
+		"wooden_spear": [
+			1,
+			2
+		],
+		"woven_mat": [
+			1,
+			2
+		]
+	}
+}

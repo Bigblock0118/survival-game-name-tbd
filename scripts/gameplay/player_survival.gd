@@ -65,7 +65,7 @@ static func move_activity(a: GameAuthority, pid: int, real_s: float) -> float:
 ## Step every player's meters, and every fire, up to the clock's time, in
 ## fixed game-minute steps (deterministic). Fires step first in each minute,
 ## so the warmth a player feels follows the fire as it burns down.
-static func step_all(a: GameAuthority) -> void:
+static func step_all(a: GameAuthority, budget_us := -1) -> void:
 	var clock := a.clock
 	if a.survived_until < 0.0 or clock.hours < a.survived_until:
 		a.survived_until = clock.hours
@@ -75,7 +75,14 @@ static func step_all(a: GameAuthority) -> void:
 		Fires.step_all(a, clock.hours - MAX_HOURS - a.survived_until)
 		HotStones.step_all(a, clock.hours - MAX_HOURS - a.survived_until)
 		a.survived_until = clock.hours - MAX_HOURS
-	var steps := int((clock.hours - a.survived_until) / step)
+	# A catch-up the budget cut short goes on from where it started
+	# (`survive_base`, `survive_k` steps in), so every step lands on the same
+	# moment as in the jump at once; anything else that moved `survived_until`
+	# (a load, a new skip) starts afresh.
+	if a.survive_k == 0 or a.survived_until != a.survive_base + a.survive_k * step:
+		a.survive_base = a.survived_until
+		a.survive_k = 0
+	var steps := int((clock.hours - a.survive_base) / step) - a.survive_k
 	if steps <= 0:
 		return
 	var real_s := steps * step * GameClock.REAL_SECONDS_PER_DAY / 24.0 / maxf(clock.time_scale, 1.0)
@@ -96,8 +103,15 @@ static func step_all(a: GameAuthority) -> void:
 			live[pid].append(lat)
 			live[pid].append(Weather.exposed(a.world, (p["pos"] as Vector3) + Vector3(0, 1.0, 0)))
 			live[pid].append(Weather.rain_shed(Inventory.worn_stacks(a.inventory(pid))))
+	var t0 := Time.get_ticks_usec()
+	var done := 0
 	for i in steps:
-		var t := a.survived_until + (i + 0.5) * step
+		# A long catch-up (a time skip's 48 hours is 2,880 steps, over a second
+		# in one frame) stops at the budget and goes on next frame.
+		if budget_us >= 0 and i > 0 and Time.get_ticks_usec() - t0 >= budget_us:
+			break
+		done += 1
+		var t := a.survive_base + (a.survive_k + i + 0.5) * step
 		Fires.step_all(a, step)
 		HotStones.step_all(a, step)
 		for pid in live.keys():
@@ -126,7 +140,10 @@ static func step_all(a: GameAuthority) -> void:
 		var after := Survival.status_key(a.players[pid]["vitals"])
 		if after != live[pid][2]:
 			announce_status(a, pid, live[pid][2], after)
-	a.survived_until += steps * step
+	a.survive_k += done
+	a.survived_until = a.survive_base + a.survive_k * step
+	if done == steps:
+		a.survive_k = 0
 	update_time_scale(a)
 
 

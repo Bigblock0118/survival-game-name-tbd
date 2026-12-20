@@ -27,7 +27,8 @@ Pick up     E on an item on the ground; E on nettles or tall grass
 Inspect     I at anything, or at nothing for what you hold: your own
             thoughts on it, given what you carry. Hover an item in
             Tab for the same
-Drop        Q drops one, Ctrl+Q the whole stack
+Set down    Q sets one down where you aim, Ctrl+Q the whole stack;
+            like things pile up on a spot, 4 spots to a block top
 Off-hand    F swaps what you hold with your off-hand; two-handed work
             (knapping, felling, bows, long tools) needs it empty
 Belt        tools hang on a worn belt (drag them onto its loops in
@@ -121,10 +122,11 @@ Stones      right mouse a hammerstone or chert onto a fire to heat it;
 Fire: only dry wood (seasoned, or from dead fallen logs) catches from tinder.
 ## Hunting, traps and storage
 Strike      left mouse on an animal in reach: a club, throwing stick
-            or spear hits hardest; anything else, or bare hands, less
+            or spear hits hardest; anything else, or bare hands, less.
+            A near miss on a moving animal still lands
 Thrust      left mouse with a spear, leister or harpoon: jab where
-            you look, further than a club reaches; a near miss on a
-            moving animal still lands
+            you look, further than a club reaches; a thrust at a
+            sprint hits harder but takes longer to recover from
 Throw       right mouse with a throwing stick or spear (pick it up
             again where it lands)
 Shoot       right mouse with a bow or spear-thrower; carry arrows or

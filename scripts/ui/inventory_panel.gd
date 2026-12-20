@@ -380,9 +380,7 @@ func _free_slot(inv: Dictionary, area: String) -> String:
 
 
 func drop_from(addr: String, count: int) -> void:
-	var fwd := player.look_dir()
-	fwd.y = 0.0
-	authority.request_drop(pid, addr, count, player.position + fwd.normalized() * 1.0)
+	authority.request_drop(pid, addr, count, Player.set_down_at({}, player.position, player.look_dir()))
 	refresh()
 
 

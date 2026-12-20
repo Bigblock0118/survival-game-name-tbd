@@ -73,10 +73,11 @@ static func strike(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: 
 
 
 ## The blow itself, once the swing's time is allowed: a strike at the aimed
-## animal, or a spear's thrust (Thrust) at the one it met.
-static func land_strike(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float) -> Dictionary:
+## animal, or a spear's thrust (Thrust) at the one it met. `mult` scales
+## the damage (a sprinting thrust, question 911).
+static func land_strike(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float, mult := 1.0) -> Dictionary:
 	var res := {"ok": true, "action": "strike"}
-	var dmg := damage(tool_id, "strike", q)
+	var dmg := damage(tool_id, "strike", q) * mult
 	# A leister's prongs are made for fish.
 	if Animals.spec(e["species"]).get("habitat", "") == "water":
 		dmg *= float(strike_data(tool_id).get("fish_mult", 1.0))

@@ -103,10 +103,12 @@ static func run(t, site: Vector3i) -> void:
 		inv["offhand"][0] = null
 		ents.remove(did)
 
-	# A club doesn't thrust.
+	# A club doesn't thrust: it strikes along the same line at the usual
+	# reach instead (Block, question 912; smoke_strikes checks it in full).
 	t._hold("club")
 	t.tick(5000)
-	t.check(not a.request_thrust(1, dir).get("ok", false), "a club can't thrust")
+	var rc := a.request_thrust(1, dir)
+	t.check(rc.get("ok", false) and str(rc.get("action", "")) == "blow", "a club doesn't thrust: it strikes along the line instead")
 	var leftover := ents.near(at, 8.0, "carcass")
 	for c in leftover:
 		ents.remove(int(c["id"]))

@@ -281,6 +281,13 @@ static func _cells_mesh(d: Dictionary, standard: bool = false, tag: String = "")
 	var filled := {}
 	for c in d.get("c", []):
 		filled[Vector3i(int(c[0]), int(c[1]), int(c[2]))] = Color8(int(c[3]), int(c[4]), int(c[5]))
+	return grid_mesh(filled, v, o, standard, tag)
+
+
+## The mesh of a grid of cells (Vector3i -> Color, in sRGB) of size v from
+## origin o, as _cells_mesh draws them; VoxelShapes builds placed pieces
+## through it. Null when there are no cells.
+static func grid_mesh(filled: Dictionary, v: float, o: Vector3, standard: bool = false, tag: String = "") -> Mesh:
 	if filled.is_empty():
 		return null
 	var st := SurfaceTool.new()
