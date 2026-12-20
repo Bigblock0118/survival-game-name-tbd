@@ -77,6 +77,7 @@ var _air := PackedByteArray()            # shared by every chunk not generated y
 var springs := PackedVector3Array()
 var fall_spots := PackedVector3Array()   # one per generated waterfall: (x, drop m, z) at its lip
 var fall_feet: Array = []   # one per generated waterfall: {"pos" (its foot, on the pool's surface), "dir" (downstream), "hw", "drop" m} (FallMist)
+var fall_sheet := {}   # Vector2i chunk column -> {Vector2i corner: Vector4}: falls over a slanting lip drawn as one smooth sheet (FallSheet, question 921)
 var falls := {}   # Vector2i block column -> Vector3(1, drop m, -1): generated waterfalls (Basins), read like spills
 ## Limestone outcrop centres (x, z), from the generator: every 512 m region
 ## has its own (world generation phase 2). Hints point to the nearest.
@@ -530,7 +531,10 @@ func base_water_surface(x: int, z: int) -> int:
 	if o == null:
 		return water_surface(x, z)
 	var top: int = (o as Array)[2]
-	return top if top > gen_height(x, z) else -1
+	var c = columns.get(Vector2i(x >> 4, z >> 4))
+	if c == null:
+		return -1
+	return top if wet_over(c, (x & 15) + (z & 15) * 16, top) else -1
 
 
 ## The generator's own current at (x, z), under any dam pool.
@@ -601,7 +605,20 @@ func water_surface(x: int, z: int) -> int:
 		return -1
 	var i := (x & 15) + (z & 15) * 16
 	var top: int = (c[4] as PackedInt32Array)[i]
-	return top if top > (c[0] as PackedInt32Array)[i] else -1
+	return top if wet_over(c, i, top) else -1
+
+
+## True when a column's water surface `top` stands over its ground: above its
+## top block, or level with a bed half block whose upper half is water (the
+## shallow 0.5 m ring at the water's edge; Block, question 920).
+func wet_over(c: Array, i: int, top: int) -> bool:
+	var h: int = (c[0] as PackedInt32Array)[i]
+	if top > h:
+		return true
+	if top < 0 or top != h:
+		return false
+	var hv := int((c[5] as PackedByteArray)[i])
+	return hv != 0 and hv < _half_top.size() and _half_top[hv] == VoxelDefs.WATER
 
 
 ## Generator surface height of column (x, z) (before any edit); -1 where not
@@ -962,6 +979,14 @@ func is_half_block(x: int, y: int, z: int) -> bool:
 	return s != VoxelDefs.SUBDIV and _half[s] != 0
 
 
+## True for a half block with water over it in its own upper half (a river,
+## stream or pond bed: the shallow ring at the water's edge is one, 0.5 m
+## deep; Block, question 920).
+func is_wet_half(x: int, y: int, z: int) -> bool:
+	var s := get_block_raw(x, y, z)
+	return s != VoxelDefs.SUBDIV and _half[s] != 0 and _half_top[s] == VoxelDefs.WATER
+
+
 ## Material of one micro cell (never SUBDIV).
 func get_micro(mx: int, my: int, mz: int) -> int:
 	var bx := mx >> 1
@@ -1308,6 +1333,7 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	# Darkness underground (caves, question 661): the sky top of each column
 	# around the chunk; empty when the chunk is wholly above the ground.
 	snap["sky"] = Caves.sky_input(self, cc)
+	snap["fall_sheet"] = FallSheet.for_column(self, cc.x, cc.z)
 	var cv := GameData.caves_cfg()
 	snap["sky_lit"] = float(cv.get("lit_m", 2.0))
 	snap["sky_fade"] = float(cv.get("fade_m", 6.0))

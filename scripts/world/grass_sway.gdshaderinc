@@ -48,6 +48,6 @@ void fragment() {
 	if (grass_show < 1.0 && fade_bayer4(FRAGCOORD.xy) >= grass_show) {
 		discard;
 	}
-	ALBEDO = season_dry(COLOR.rgb);   // straw in autumn and winter (question 202)
+	ALBEDO = season_dry(season_spring_grass(COLOR.rgb));   // fresh in early spring (question 910), straw in autumn and winter (question 202)
 	ROUGHNESS = 1.0;
 }
