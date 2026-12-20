@@ -14,6 +14,7 @@ static func run(t) -> void:
 	_calls(t)
 	_steps_pitch_share(t)
 	_node(t)
+	_far_howls(t)
 
 
 static func _files(t) -> void:
@@ -164,4 +165,71 @@ static func _node(t) -> void:
 	t.check(node.captions().is_empty(), "nothing is heard when the ear is shut off (share 0)")
 	a.entities.remove(hid)
 	a.entities.remove(cid)
+	node.queue_free()
+
+
+## Far-off howls on a wolf night, before the wolves are near (decided by
+## Kyle, question 793), and the animals' own volume slider (question 791).
+static func _far_howls(t) -> void:
+	var far: Dictionary = AnimalSounds.cfg().get("far_howl", {})
+	t.check(not far.is_empty() and str(far["species"]) == "wolf" and float(far["per_min"]) > 0.0
+		and float(far["place_m"]) < float(AnimalSounds.sound_cfg("wolf_howl")["far_m"]), "far-off howls are set up for wolves, placed within earshot")
+	var dt := 60.0 / float(far["per_min"])   # a check this long always rolls a howl
+	t.check(AnimalSounds.far_howl(true, false, true, dt, 0.5) == "wolf_howl", "on a wolf night with no wolf near, a far-off howl sounds (a lone wolf's on the first nights)")
+	var pack := {}
+	for i in 20:
+		pack[AnimalSounds.far_howl(true, false, false, dt, (i + 0.5) / 20.0)] = true
+	t.check(pack.has("wolf_chorus") and pack.has("wolf_howl") and pack.size() == 2, "once packs come it is a pack's chorus or a howl")
+	t.check(AnimalSounds.far_howl(false, false, true, dt, 0.5) == "", "no far-off howl on a night without wolves, or by day")
+	t.check(AnimalSounds.far_howl(true, true, false, dt, 0.5) == "", "nor once a wolf is near: its own howls take over")
+	var quick := float(AnimalSounds.cfg().get("check_s", 0.25))
+	var hits := 0
+	for i in 1000:
+		if AnimalSounds.far_howl(true, false, false, quick, (i + 0.5) / 1000.0) != "":
+			hits += 1
+	t.check(hits >= 1 and hits <= 5, "about one check in %d rolls one (%.1f a minute)" % [roundi(60.0 / quick / float(far["per_min"])), float(far["per_min"])])
+	var d1 := AnimalSounds.far_howl_dir(3, 0.5)
+	var d2 := AnimalSounds.far_howl_dir(3, 0.0)
+	var d3 := AnimalSounds.far_howl_dir(4, 0.5)
+	t.check(t._approx(d1.length(), 1.0) and d1.y == 0.0 and rad_to_deg(d1.angle_to(d2)) <= float(far["spread_deg"]) + 0.5 and d1.angle_to(d2) > 0.01
+		and d1.angle_to(d3) > 0.01, "a night's howls come from one side, give or take, and another night's from another")
+	var bad := GameData.sound().duplicate(true)
+	bad["animals"]["far_howl"]["pack_sounds"] = ["dragon_roar"]
+	bad["animals"]["far_howl"]["place_m"] = 0.0
+	var be: Array[String] = []
+	AnimalSounds.validate(bad, {"species": GameData.animals_cfg("species")}, be)
+	t.check(be.size() >= 2, "a far-off howl with an unknown sound or no distance is caught at startup")
+	# The node, on a real wolf night.
+	var a: GameAuthority = t.authority
+	var spec := Animals.spec("wolf")
+	var was_hours: float = a.clock.hours
+	var night := -1
+	for n in range(int(spec.get("first_day", 1)), 60):
+		if WorldGenerator.hash3(n, 0, 0, Animals.SALT_NIGHT) < float(spec["night_chance"]):
+			night = n
+			break
+	a.clock.hours = float(spec["night_from"]) + 24.0 * night + 2.0
+	t.check(night >= 0 and Animals.night_on(a, "wolf"), "found a wolf night for the test (night %d)" % (night + 1))
+	GameSettings.apply_audio()   # makes the buses, as main does at startup
+	var node := AnimalSounds.new()
+	t.root.add_child(node)
+	node.setup(a, 1)
+	var ear: Vector3 = a.players[1]["pos"]
+	for w in a.entities.within_xz(ear, 200.0, ["animal"]):
+		if str(w["species"]) == "wolf":
+			a.entities.remove(int(w["id"]))
+	node._far_howl(far, "wolf", ear, false, dt * 2.0)
+	var cap := str(far["caption"])
+	var voice: AudioStreamPlayer3D = node._voices[posmod(node._next - 1, node._voices.size())]
+	t.check(node.captions().has(cap) and voice.stream != null and t._approx(Vector2(voice.global_position.x - ear.x, voice.global_position.z - ear.z).length(), float(far["place_m"]))
+		and voice.bus == GameSettings.BUS_ANIMALS,
+		"on a wolf night the node plays a far-off howl %d m away, captioned \"%s\"" % [roundi(float(far["place_m"])), cap])
+	t.check(voice.volume_db < float(AnimalSounds.sound_cfg("wolf_howl")["db"]), "quieter than a wolf howling nearby")
+	node._heard.clear()
+	node._far_howl(far, "wolf", ear, true, dt * 2.0)
+	t.check(not node.captions().has(cap), "and stops once a wolf is near")
+	a.clock.hours = float(spec["night_from"]) + 24.0 * night - 8.0
+	node._far_howl(far, "wolf", ear, false, dt * 2.0)
+	t.check(not node.captions().has(cap), "none by day")
+	a.clock.hours = was_hours
 	node.queue_free()

@@ -13,3 +13,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
      The choice of fix stays open until then.
 901. **The HUD meters' beat:** built as five times a second (0.2 s) for the meters and status badges, every frame for everything else on the HUD.
      Options: (a) **keep 0.2 s** (recommended: the meters move slowly, and it saves about 2 ms a frame); (b) every frame for the bars, 0.2 s only for their text and the badges, if the bars look steppy in play.
+     **Answered by Block (2026-12-20): (a), keep 0.2 s.**

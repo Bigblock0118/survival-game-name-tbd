@@ -7,6 +7,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 - Move crafting from pattern-based to action-based once the core systems are fleshed out, as Block decided for M2.
   - **Knapping and carving now happen on the piece in the world (asked for by Block, 2026-12-19 playtest; branch `claude/project-thread-0m92i6`).** E opens a short list by the crosshair to choose what to make (decided by Block, question 780), the outline is placed on the piece (R turns, Shift+R mirrors, right click moves) and struck off there; the crosshair box shows quality and risk.
     Still in the crafting window: weaving and coil pots (question 781, open); whether the window's knapping parts go (question 782, open).
+    **Decided (Block, 2026-12-20, Q781):** weaving and coil pots move into the world now, worked on the piece like knapping (`CraftInWorld`), without waiting for a knapping playtest; not built yet.
+    **Decided (Block, 2026-12-20, Q782):** the crafting window (`CraftPanel`) goes entirely in the same work that moves weaving and coil pots into the world; what still opens it (the F6 debug path) uses the in-world list instead.
 - **Drying (decided by Block):** moved into M4 (decided by Block); see "Drying" under M4 Fire.
 - Nettle patches should regrow.
 - Breaking chert in the ground yields knappable nodules sometimes (answered by Block, 2026-12-17, question 1): **first draft built** on `claude/answers-crafting`.

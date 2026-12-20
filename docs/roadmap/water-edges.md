@@ -18,11 +18,16 @@ Branch `claude/project-thread-wxlxwa`.
 - **Banks tapered with half blocks.**
   Within 2.5 m of a river's, stream's or pond's edge the bank floor dips half a block, so the ground steps down to the water on a half block before the full bank (about nine in ten edge columns in the test map).
   Generated terrain beside water changes, so save version 38.
+- Plunge pools and mist (decided by Kyle, 2026-12-19, question 644; built 2026-12-20, asked for by Kyle; first draft): the river bed at a fall's foot is scoured deeper, by half the fall's drop (1.5 to 2.5 m more), in a round pool about 7 m across centred 2.5 m past the lip, with a gravel bed (`WorldGenerator.plunge_extra`, `PLUNGE_*`).
+  Mist rises off the pool and white spray is thrown up where the sheet lands (`FallMist`, at the three nearest falls within 140 m, dimmed at night).
+  Generated river beds change at falls, so save version 39.
+  Not yet: the mist doesn't drift with the wind or wet the player, and nothing freezes in winter.
 - Tests in `tests/smoke_water_edges.gd` (banks, the mesher's faces, flow into cells) and `tests/smoke_basins.gd` (the banks beside a fall's sheet).
 - Before and after previews in `previews/water-edges/` (project files).
 
 ## Not yet
 
 - The water's edge is still at least 1 m deep: a shallow 0.5 m shelf under the water at the bank would taper it under the water too (question 920).
+  **Decided (Block, 2026-12-20, Q920):** the outermost ring of every river, stream, pond and lake becomes 0.5 m deep (a half block on the bed with water over it); not built yet (it needs the systems that read water depth at the edge checked).
 - A fall over a slanting lip still steps a block at a time, like the rest of the blocky world (question 921).
-- A deeper plunge pool and spray or mist at a fall's foot (decided by Kyle, 2026-12-19, question 644), to come with the water look work.
+  **Decided (Block, 2026-12-20, Q921):** where a river crosses a fall's lip at a slant, the falling sheet is drawn as one smooth slanted face, not stepped a block at a time (Block's exception to the all-blocky look for this case); not built yet.

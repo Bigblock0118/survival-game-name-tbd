@@ -13,7 +13,9 @@ extends RefCounted
 ## "q" is the count-weighted average of its sticks.
 ##
 ## Sticks leave a bundle in one order: the front stick's kind first, then the
-## most common kinds (ties by name). Inventory.remove, _piece and _merge use
+## most common kinds (ties by name). A fire or a woodpile first brings the
+## worst stick for carving to the front, and laying a stick to carve the best
+## one (Kyle, question 822; `worst_to_front`, `best_for_crafting`). Inventory.remove, _piece and _merge use
 ## that order exactly. Code that only changes "count" leaves the tally to be
 ## scaled to the new count when it is next read (kinds), so counts never go
 ## wrong, only which tree the missing sticks were.
@@ -220,12 +222,10 @@ static func recondition(t: Dictionary, condition: String) -> Dictionary:
 	return out
 
 
-## The kind of stick best for carving: the highest mean suitability over the
-## part roles that recipes taking this item as their input give it (a yew or
-## hazel stick for a haft, oak for a digging point). "" if not a bundle.
-static func best_for_crafting(st: Dictionary) -> String:
-	if not is_bundle(st):
-		return ""
+## How good each kind of stick in the bundle is for carving: its mean
+## suitability over the part roles that recipes taking this item as their
+## input give it (a yew or hazel stick for a haft, oak for a digging point).
+static func craft_values(st: Dictionary) -> Dictionary:
 	var roles := []
 	for rid in GameData.recipes_for_input(str(st["item"])):
 		var r := GameData.recipe(rid)
@@ -239,19 +239,60 @@ static func best_for_crafting(st: Dictionary) -> String:
 					roles.append(role)
 	if roles.is_empty():
 		roles.append(str(st["state"]["parts"][0]["role"]))
-	var best := ""
-	var best_v := -1.0
-	var t := kinds(st)
-	var keys: Array = t.keys()
-	keys.sort()
-	for k in keys:
+	var vals := {}
+	for k in kinds(st):
 		var v := 0.0
 		for role in roles:
 			v += Quality.suitability(str(k).get_slice("/", 0), str(k).get_slice("/", 1), role)
-		if v > best_v:
-			best_v = v
+		vals[k] = v / float(roles.size())
+	return vals
+
+
+## The kind of stick best for carving (the highest `craft_values`; ties by
+## name). "" if not a bundle.
+static func best_for_crafting(st: Dictionary) -> String:
+	if not is_bundle(st):
+		return ""
+	var vals := craft_values(st)
+	var best := ""
+	var best_v := -1.0
+	var keys: Array = vals.keys()
+	keys.sort()
+	for k in keys:
+		if float(vals[k]) > best_v:
+			best_v = float(vals[k])
 			best = k
 	return best
+
+
+## The kind of stick to burn or stack first: the worst one for carving (the
+## lowest `craft_values`; ties by name), so the good ones stay for crafting
+## (decided by Kyle, question 822). "" if not a bundle.
+static func worst_for_crafting(st: Dictionary) -> String:
+	if not is_bundle(st):
+		return ""
+	var vals := craft_values(st)
+	var worst := ""
+	var worst_v := INF
+	var keys: Array = vals.keys()
+	keys.sort()
+	for k in keys:
+		if float(vals[k]) < worst_v:
+			worst_v = float(vals[k])
+			worst = k
+	return worst
+
+
+## Bring the worst stick for carving to the front of a mixed bundle, so it
+## is the next to leave: fires and woodpiles call this before they take one
+## (Kyle, question 822). True if the front changed.
+static func worst_to_front(st: Dictionary) -> bool:
+	if not mixed(st):
+		return false
+	var w := worst_for_crafting(st)
+	if w == "" or w == front_key(st):
+		return false
+	return pick(st, w)
 
 
 ## "Bundle: 3 birch (dead, sound), 2 oak (seasoned)", or "" if one kind.

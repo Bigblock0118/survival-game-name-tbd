@@ -24,6 +24,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   - Bundles (Block, question 820, after the 2026-12-19 playtest): an item marked `"bundle": true` in `data/items.json` (sticks, firewood, kindling and wood scraps; Block, question 821) stacks across trees and quality tiers when its wood is as dry: one stack each for green, dry (dead or seasoned, `Fires.wood_dry`) and punky.
     The stack keeps a tally of its pieces by tree and state (`"mix"`, only while it holds more than one kind) and its one part is always a real piece from the tally (the front one), so fire, drills and crafting read a real tree and state; its quality is the pieces' average (`Bundles`).
     Pieces leave in a fixed order (the front kind, then the most common), and laying a stick down to carve brings the best one for carving to the front (`Bundles.best_for_crafting`).
+    A fire or a woodpile first brings the worst one for carving to the front (`Bundles.worst_to_front`, the lowest `craft_values`; decided by Kyle, question 822), so the good wood is kept for crafting.
     A bundle seasoning in a woodpile turns every piece in it seasoned.
   - Container size is the main carrying limit.
     Weight only slows you down.
