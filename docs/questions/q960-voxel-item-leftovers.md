@@ -12,3 +12,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
      Options: (a) rebuild them in the same voxel style, a group at a time with previews first (recommended); (b) leave them, since they are pieces rather than items.
 962. **Chert colour on the voxel tools?** The voxel pack tools' chert (flake, scraper, hand axe, knife blade, axe head) is a cool grey, while the old icons and chert elsewhere (`HeldModels.CHERT_RED`) are slightly red; the new icons show the grey the game draws.
      Options: (a) warm the voxel tools' chert to match the rest (recommended); (b) keep the grey.
+     **Answered by Block (2026-12-20): (a), warm the voxel tools' chert to match the slight red used elsewhere.** Not built yet (needs art).
