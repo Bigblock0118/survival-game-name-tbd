@@ -107,6 +107,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 			return Husbandry.feed(a, pid, int(target["id"]), fe, addr)
 	if Husbandry.is_live_item(item):
 		return Husbandry.let_out(a, pid, addr, target)
+	if TallGrass.placing_blocked(a, item, target):
+		return a._fail(pid, "Tall grass grows here: pull or cut it first.")   # Kyle, 2026-12-20
 	if Traps.is_trap_item(item):
 		return Traps.set_trap(a, pid, addr, target)
 	if Storage.wants_pit(a, pid, item, target):

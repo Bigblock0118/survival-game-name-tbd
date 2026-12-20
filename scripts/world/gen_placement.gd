@@ -453,6 +453,9 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 	species.sort()
 	# Plants grow in patches and clumps (PlantPlacement); one stand per block.
 	var taken := {}
+	# The fallen logs that can lie in r (from trees up to TREE_MARGIN away),
+	# so no stand comes up inside a log or a trunk (_free_site).
+	var logs := _place_deadfall(gen, trees, r.grow(WorldGenerator.TREE_MARGIN))
 	# The ponds around, listed once for every pond and marsh species.
 	var near_ponds := gen._ponds_near(reg)
 	for sp in species:
@@ -467,7 +470,7 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 		if where == "stream_edge":
 			out.append_array(_place_pond_shallows(gen, sp, dens, salt, taken, r, near_ponds))
 		if where == "marsh":
-			out.append_array(_place_marsh(gen, sp, dens, salt, taken, r, near_ponds))
+			out.append_array(_place_marsh(gen, sp, dens, salt, taken, r, near_ponds, logs))
 			continue
 		# Parents whose clumps can reach r (CLUMP_REACH); stands are kept
 		# only inside r, after every earlier claim on the same block.
@@ -489,10 +492,34 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 				for e in stands:
 					var ep: Vector3 = e["pos"]
 					var b := Vector2i(floori(ep.x), floori(ep.z))
-					if r.has_point(b) and not taken.has(b):
+					if r.has_point(b) and not taken.has(b) and _free_site(gen, ep, logs):
 						taken[b] = true
 						out.append(e)
 	return out
+
+
+## Whether a plant stand can come up at g: not on a tree's block (trees
+## stand at block centres, like plants) and not under a fallen log of `logs`
+## (asked for by Kyle, 2026-12-20: plants came up inside each other).
+static func _free_site(gen: WorldGenerator, g: Vector3, logs: Array) -> bool:
+	if _trees_around(gen, g, 0.5, false) > 0:
+		return false
+	return not log_over(logs, g)
+
+
+## Whether one of the fallen logs `logs` lies over ground point p (within its
+## radius and LOG_CLEAR of its line, seen from above).
+const LOG_CLEAR := 0.3
+static func log_over(logs: Array, p: Vector3) -> bool:
+	var q := Vector2(p.x, p.z)
+	for lg in logs:
+		var a: Vector3 = lg["pos"]
+		var d: Vector3 = lg["dir"]
+		var b := a + d * float(lg["length"])
+		var c := Geometry2D.get_closest_point_to_segment(q, Vector2(a.x, a.z), Vector2(b.x, b.z))
+		if c.distance_to(q) < float(lg["radius"]) + LOG_CLEAR:
+			return true
+	return false
 
 
 ## Every stand the clump of parent cell (gx, gz) can have, before claims:
@@ -573,7 +600,7 @@ static func _plant_clump(gen: WorldGenerator, sp: String, pd: Dictionary, where:
 ## Marsh edges (asked for by Block): wet ground in a ring up to MARSH_M
 ## beyond the water's edge of every pond and spring pool, on grass or clay,
 ## thicker close to the water and in patches along the shore.
-static func _place_marsh(gen: WorldGenerator, sp: String, dens: float, salt: int, taken: Dictionary, r: Rect2i, near_ponds: Array[Vector4]) -> Array:
+static func _place_marsh(gen: WorldGenerator, sp: String, dens: float, salt: int, taken: Dictionary, r: Rect2i, near_ponds: Array[Vector4], logs: Array) -> Array:
 	var out: Array = []
 	var pd := GameData.plant(sp)
 	for pi in near_ponds.size():
@@ -607,6 +634,8 @@ static func _place_marsh(gen: WorldGenerator, sp: String, dens: float, salt: int
 					continue
 				var top := gen.gen_ground(x, gen._surface(x, z), z)
 				if top != VoxelDefs.GRASS and top != VoxelDefs.CLAY:
+					continue
+				if not _free_site(gen, g, logs):
 					continue
 				taken[Vector2i(x, z)] = true
 				out.append(PlantPlacement.maybe_young(Gathering.make_plant(sp, g), x, z, salt, gen.seed))

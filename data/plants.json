@@ -112,6 +112,8 @@
 		"overuse": {"slower_per_pull": 0.5, "die_after": 4},
 		"regrow_hours": 72.0,
 		"min_growth": 0.5,
+		"_clear_to_place_about": "Kyle, 2026-12-20: a fire, trap, store, rack, woodpile, mortar, compost bin, hive, hot-stone pit or building piece can't be placed on a stand grown past min_growth until it is pulled or cut (TallGrass.placing_blocked). The smoke test turns it off in its setup, so the many older checks that set things up on grass sites don't each need their grass pulled, and back on for its own check of the rule.",
+		"clear_to_place": true,
 		"height_m": 0.9,
 		"item": "cut_grass",
 		"material": "grass",
