@@ -1,0 +1,241 @@
+class_name GroundSpots
+extends RefCounted
+## Setting things down on the ground on purpose, and keeping them there
+## (asked for by Block, 2026-12-20: "being able to place/store items on the
+## ground"; he chose aimed, tidy spots where piles grow, on a card).
+##
+## Q (or dragging out of the inventory) sets the held item down where you
+## aim, within reach. The top of every block has 4 spots, one per 0.5 m cell
+## (the game's cell grid). Like things set on the same spot join one pile, up
+## to `pile_stacks` inventory stacks, and the pile is drawn growing
+## (EntityViews._pile_xfs). A different thing takes another spot of the same
+## block. Long or wide things take 2 spots in a line, or the whole block top,
+## lying along the way you face (`footprint`, from data/ground_spots.json,
+## which tools/ground/write_ground_spots.gd measures from the ground models).
+## E on a pile takes as much of it as fits (GameAuthority._pickup).
+##
+## A pile is an ordinary item entity (so pickup, settling, spoilage and
+## curing work as before) with two more keys: "spot" (true) and "yaw" (the
+## way it was set down, a multiple of 90 degrees). Items dropped by other
+## systems (a felled tree's sticks, butchery) still lie loose, each taking
+## the spot it lies in.
+
+const FILE := "res://data/ground_spots.json"
+const META := "survival_ground_spots"
+## Size of one spot: a quarter of a block top, one cell.
+const SPOT := 0.5
+## A model side longer than this takes 2 spots (tools/ground/write_ground_spots.gd).
+const LONG_M := 0.75
+## How far above or below a pile still counts as the same spot (half a cell).
+const SAME_Y := 0.25
+## Entity keys that are not part of the item's stack (GameAuthority.entity_stack, Curing).
+const ENTITY_KEYS := ["type", "pos", "id", "spot", "yaw"]
+
+
+static func _cfg() -> Dictionary:
+	if not Engine.has_meta(META):
+		var f := FileAccess.get_file_as_string(FILE)
+		var parsed = JSON.parse_string(f) if f != "" else null
+		Engine.set_meta(META, parsed if parsed is Dictionary else {})
+	return Engine.get_meta(META)
+
+
+## How many inventory stacks of a thing one pile holds.
+static func pile_stacks() -> int:
+	return maxi(1, int(_cfg().get("pile_stacks", 4)))
+
+
+## Most copies of a thing drawn in one pile (the rest are under them).
+static func max_shown() -> int:
+	return maxi(1, int(_cfg().get("max_shown", 24)))
+
+
+## The most of `item_id` one pile holds.
+static func cap(item_id: String) -> int:
+	return Inventory.stack_limit(item_id) * pile_stacks()
+
+
+## Spots an item takes: x across, y along the way it was set down.
+static func footprint(item_id: String) -> Vector2i:
+	var fp = (_cfg().get("footprints", {}) as Dictionary).get(item_id, null)
+	if fp is Array and (fp as Array).size() == 2:
+		return Vector2i(clampi(int(fp[0]), 1, 2), clampi(int(fp[1]), 1, 2))
+	return Vector2i(1, 1)
+
+
+## The footprint for a ground model `size_a` by `size_b` metres across the
+## ground: each side longer than LONG_M takes 2 spots, the longer side along.
+static func rule(size_a: float, size_b: float) -> Vector2i:
+	var across := 2 if minf(size_a, size_b) > LONG_M else 1
+	var along := 2 if maxf(size_a, size_b) > LONG_M else 1
+	return Vector2i(across, along)
+
+
+## The spot (cell column) a point lies in.
+static func cell_of(p: Vector3) -> Vector2i:
+	return Vector2i(floori(p.x / SPOT), floori(p.z / SPOT))
+
+
+## The yaw something set down from `from` towards `at` lies at: the way the
+## setter faced, to the nearest 90 degrees (0 = along +z).
+static func facing_yaw(from: Vector3, at: Vector3) -> float:
+	var d := at - from
+	if Vector2(d.x, d.z).length() < 0.01:
+		return 0.0
+	return snappedf(atan2(d.x, d.z), PI * 0.5)
+
+
+static func along_x(yaw: float) -> bool:
+	return absf(sin(yaw)) > 0.5
+
+
+## The spots a thing with footprint `fp` takes when set down on spot `c`
+## lying at `yaw`. A side of 2 spots keeps to its block (the aimed half).
+static func cells_for(c: Vector2i, fp: Vector2i, yaw: float) -> Array[Vector2i]:
+	var size := Vector2i(fp.y, fp.x) if along_x(yaw) else Vector2i(fp.x, fp.y)
+	var start := Vector2i(c.x - posmod(c.x, 2) if size.x == 2 else c.x, c.y - posmod(c.y, 2) if size.y == 2 else c.y)
+	var out: Array[Vector2i] = []
+	for dz in size.y:
+		for dx in size.x:
+			out.append(start + Vector2i(dx, dz))
+	return out
+
+
+## The spots a ground item takes (a loose one: the spot it lies in).
+static func cells_of(e: Dictionary) -> Array[Vector2i]:
+	var p: Vector3 = e["pos"]
+	if not bool(e.get("spot", false)):
+		var one: Array[Vector2i] = [cell_of(p)]
+		return one
+	var fp := footprint(str(e.get("item", "")))
+	var yaw := float(e.get("yaw", 0.0))
+	# The centre of a 2-spot side is on a cell edge: nudge into the first cell.
+	var size := Vector2i(fp.y, fp.x) if along_x(yaw) else Vector2i(fp.x, fp.y)
+	var first := cell_of(p - Vector3((size.x - 1) * SPOT * 0.5, 0.0, (size.y - 1) * SPOT * 0.5))
+	return cells_for(first, fp, yaw)
+
+
+## The ground size (x, z metres) of the spots a ground item takes.
+static func extent(e: Dictionary) -> Vector2:
+	if not bool(e.get("spot", false)):
+		return Vector2(SPOT, SPOT)
+	var fp := footprint(str(e.get("item", "")))
+	if along_x(float(e.get("yaw", 0.0))):
+		return Vector2(fp.y, fp.x) * SPOT
+	return Vector2(fp.x, fp.y) * SPOT
+
+
+static func _centre(cells: Array[Vector2i]) -> Vector2:
+	var s := Vector2.ZERO
+	for c in cells:
+		s += (Vector2(c) + Vector2(0.5, 0.5)) * SPOT
+	return s / float(cells.size())
+
+
+## The ground item lying on spot `c` at about height `y`, or -1.
+static func occupant(a: GameAuthority, c: Vector2i, y: float) -> int:
+	var corner := Vector2(c) * SPOT - Vector2(1.0, 1.0)
+	for id in a.entities.item_ids_in_square(corner, SPOT + 2.0):
+		var e := a.entities.get_entity(id)
+		if e.is_empty() or absf((e["pos"] as Vector3).y - y) > SAME_Y:
+			continue
+		if c in cells_of(e):
+			return id
+	return -1
+
+
+## The ground height on each of `cells`, if they are all level (else NAN).
+static func _level_y(a: GameAuthority, cells: Array[Vector2i], from_y: float) -> float:
+	var y := NAN
+	for c in cells:
+		var cy := a.world.ground_height_at((c.x + 0.5) * SPOT, (c.y + 0.5) * SPOT, from_y)
+		if is_nan(y):
+			y = cy
+		elif absf(cy - y) > 0.01:
+			return NAN
+	return y
+
+
+## Spots to try for something set down at `at`: the aimed one first, then
+## the rest of its block, nearest first.
+static func _tries(at: Vector3) -> Array[Vector2i]:
+	var c := cell_of(at)
+	var base := Vector2i(c.x - posmod(c.x, 2), c.y - posmod(c.y, 2))
+	var rest: Array[Vector2i] = []
+	for dz in 2:
+		for dx in 2:
+			var o := base + Vector2i(dx, dz)
+			if o != c:
+				rest.append(o)
+	var p := Vector2(at.x, at.z)
+	rest.sort_custom(func(u: Vector2i, v: Vector2i) -> bool:
+		return p.distance_squared_to((Vector2(u) + Vector2(0.5, 0.5)) * SPOT) < p.distance_squared_to((Vector2(v) + Vector2(0.5, 0.5)) * SPOT))
+	var out: Array[Vector2i] = [c]
+	out.append_array(rest)
+	return out
+
+
+## Set `count` (-1 = all) of the stack at `addr` down at `at` (a point on the
+## ground the player aimed at, or just above it), lying the way the player
+## faces: onto a pile of the same kind with room, else a free spot of that
+## block. What doesn't fit stays in the inventory. The result's "id" is the
+## pile the first of it went to.
+static func set_down(a: GameAuthority, pid: int, addr: String, count: int, at: Vector3) -> Dictionary:
+	var st = Inventory.get_slot(a.inventory(pid), addr)
+	if st == null:
+		return a._fail(pid, "Nothing to drop.")
+	var item := str(st["item"])
+	var left := int(st["count"]) if count < 0 else mini(count, int(st["count"]))
+	var yaw := facing_yaw(a.players[pid]["pos"], at)
+	var fp := footprint(item)
+	var from_y := at.y + 0.3
+	var placed := 0
+	var first := -1
+	var cap_n := cap(item)
+	for c in _tries(at):
+		if left <= 0:
+			break
+		var cells := cells_for(c, fp, yaw)
+		var y := _level_y(a, cells, from_y)
+		if is_nan(y):
+			continue
+		var on := occupant(a, c, y)
+		if on >= 0:
+			var pe := a.entities.get_entity(on)
+			var room := cap_n - int(pe.get("count", 1))
+			if room <= 0 or not Inventory.same_kind(GameAuthority.entity_stack(pe), st) or not Spoilage.close(GameAuthority.entity_stack(pe), st):
+				continue
+			var n := mini(room, left)
+			var piece := Inventory.remove(a.inventory(pid), addr, n)
+			Inventory.merge_stack(pe, piece, n)
+			a.entities.changed(on)
+			left -= n
+			placed += n
+			if first < 0:
+				first = on
+			continue
+		var free := true
+		for oc in cells:
+			if oc != c and occupant(a, oc, y) >= 0:
+				free = false
+				break
+		if not free:
+			continue
+		var k := mini(cap_n, left)
+		var piece := Inventory.remove(a.inventory(pid), addr, k)
+		var mid := _centre(cells)
+		var id := a._spawn_item(piece, Vector3(mid.x, y, mid.y))
+		var ne := a.entities.get_entity(id)
+		ne["spot"] = true
+		ne["yaw"] = yaw
+		a.entities.changed(id)
+		left -= k
+		placed += k
+		if first < 0:
+			first = id
+	if placed <= 0:
+		return a._fail(pid, "No room to set it down there.")
+	a.inventory_changed.emit(pid)
+	if left > 0:
+		a.feedback.emit(pid, "Set down %d; the rest doesn't fit there." % placed)
+	return {"ok": true, "action": "drop", "id": first, "count": placed, "partial": left > 0}

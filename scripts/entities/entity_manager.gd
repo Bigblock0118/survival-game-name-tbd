@@ -173,6 +173,9 @@ static func aabb_of(e: Dictionary) -> AABB:
 		"log":
 			return TreeLogic.log_aabb(e)
 		"item":
+			if bool(e.get("spot", false)):   # set down on its spots (GroundSpots)
+				var ex := GroundSpots.extent(e) * 0.5 - Vector2(0.05, 0.05)
+				return AABB(p - Vector3(ex.x, 0, ex.y), Vector3(2.0 * ex.x, 0.25, 2.0 * ex.y))
 			return AABB(p - Vector3(0.15, 0, 0.15), Vector3(0.3, 0.25, 0.3))
 		"workpiece":
 			return AABB(p - Vector3(0.25, 0, 0.25), Vector3(0.5, 0.12, 0.5))

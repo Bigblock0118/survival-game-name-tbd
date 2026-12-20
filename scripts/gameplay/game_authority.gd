@@ -269,7 +269,7 @@ func _spawn_item(st: Dictionary, pos: Vector3) -> int:
 static func entity_stack(e: Dictionary) -> Dictionary:
 	var st := {}
 	for k in e:
-		if not k in ["type", "pos", "id"]:
+		if not k in GroundSpots.ENTITY_KEYS:
 			st[k] = e[k]
 	st["count"] = int(st.get("count", 1))
 	st["q"] = float(st.get("q", -1.0))
@@ -660,19 +660,15 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 	return PlaceUses.route(self, pid, addr, st, target)
 
 
-## Drop `count` units (-1 = all) from a slot onto the ground at `at`.
-## A dropped basket keeps its contents.
+## Set `count` units (-1 = all) from a slot down on the ground at `at`, the
+## spot the player aimed at (GroundSpots). A dropped basket keeps its contents.
 func request_drop(pid: int, addr: String, count: int, at: Vector3) -> Dictionary:
 	var st = Inventory.get_slot(inventory(pid), addr)
 	if st == null:
 		return _fail(pid, "Nothing to drop.")
-	if (players[pid]["pos"] as Vector3).distance_to(at) > 3.0:
+	if (players[pid]["pos"] as Vector3).distance_to(at) > ToolDefs.REACH + 0.5:
 		return _fail(pid, "Too far away.")
-	var piece := Inventory.remove(inventory(pid), addr, int(st["count"]) if count < 0 else count)
-	inventory_changed.emit(pid)
-	var y := world.ground_height_at(at.x, at.z, at.y + 1.0)
-	var id := _spawn_item(piece, Vector3(at.x, y, at.z))
-	return {"ok": true, "action": "drop", "id": id, "count": int(piece["count"])}
+	return GroundSpots.set_down(self, pid, addr, count, at)   # onto a tidy spot or pile (Block, 2026-12-20)
 
 
 ## Pick up a dropped item: as much as fits; the rest stays on the ground.

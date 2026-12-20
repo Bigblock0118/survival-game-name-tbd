@@ -373,6 +373,12 @@ static func add(inv: Dictionary, st: Dictionary) -> int:
 	return added
 
 
+## Add n units of `src`'s kind to `dst` (a slot's stack, or a pile on the
+## ground: GroundSpots), as merging in the inventory does.
+static func merge_stack(dst: Dictionary, src: Dictionary, n: int) -> void:
+	_merge(dst, src, n)
+
+
 ## Add n units of `src`'s kind to `dst`: quality, curing progress and
 ## freshness average by count.
 static func _merge(dst: Dictionary, src: Dictionary, n: int) -> void:
