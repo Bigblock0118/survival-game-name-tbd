@@ -20,14 +20,16 @@ Hotbar      1-6 or mouse wheel: choose what you hold
 Use         hold left mouse (empty slot = bare hands)
 Place       right mouse: places the selected block or material
 Scoop       hold E on loose material (by hand, whatever you hold)
-Pick up     E on an item on the ground; E on nettles or tall grass
-            gathers them. Hold E on anything you set down (a basket,
-            rack, tub, trap, laid stock, woodpile...) picks it up
-            whole, with what's in it, as far as you have room
+Pick up     E on a pile on the ground takes one; hold E takes the
+            whole pile. E on nettles or tall grass gathers them.
+            Hold E on anything you set down (a basket, rack, tub,
+            trap, laid stock, woodpile...) picks it up whole, with
+            what's in it, as far as you have room
 Inspect     I at anything, or at nothing for what you hold: your own
             thoughts on it, given what you carry. Hover an item in
             Tab for the same
-Set down    Q sets one down where you aim, Ctrl+Q the whole stack;
+Set down    Q sets one down where you aim, Ctrl+Q all of it you
+            carry (Ctrl+Q at a pile adds all you carry like it);
             like things pile up on a spot, 4 spots to a block top
 Off-hand    F swaps what you hold with your off-hand; two-handed work
             (knapping, felling, bows, long tools) needs it empty

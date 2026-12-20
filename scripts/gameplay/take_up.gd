@@ -13,9 +13,10 @@ const HOLD_S := 0.4
 ## Most pieces one hold takes (guards the loops below).
 const MAX_STEPS := 400
 
-## Entity types hold E works on. "item" is left out: a tap already picks it
-## up. Animals, carcasses, trees and logs have their own E.
-const TYPES := ["workpiece", "fire", "woodpile", "storage", "rack", "vessel", "mortar", "compost",
+## Entity types hold E works on. On an "item" (a pile or loose things on the
+## ground) a tap takes one and the hold the whole pile, as far as it fits
+## (Block, 2026-12-20). Animals, carcasses, trees and logs have their own E.
+const TYPES := ["item", "workpiece", "fire", "woodpile", "storage", "rack", "vessel", "mortar", "compost",
 	"trap", "beehive", "sluice", "light"]
 
 
@@ -26,6 +27,8 @@ static func holds(e: Dictionary) -> bool:
 	if not t in TYPES:
 		return false
 	match t:
+		"item":
+			return int(e.get("count", 1)) > 1   # one thing alone comes up on the tap
 		"fire":
 			return str(e.get("stage", "")) in ["laid", "out"]   # never a burning fire
 		"woodpile":
@@ -40,6 +43,8 @@ static func holds(e: Dictionary) -> bool:
 ## What the target box shows for hold E on `e`.
 static func label(e: Dictionary) -> String:
 	match str(e.get("type", "")):
+		"item":
+			return "Pick up the whole pile (%d, as much as you can carry)" % int(e.get("count", 1))
 		"fire":
 			return "Take back all the wood and tinder"
 		"woodpile":
@@ -61,6 +66,8 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 	if not holds(e):
 		return a._fail(pid, "You can't pick that up whole.")
 	match str(e["type"]):
+		"item":
+			return a._pickup(pid, id, e)
 		"workpiece":
 			return _workpiece(a, pid, id, e)
 		"fire":
