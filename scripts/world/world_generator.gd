@@ -49,6 +49,14 @@ const SPRING_RADIUS := 2.5      # the pool a stream rises from
 const FORD_Z := [150, 310, 450]  # rough ford positions down the river (+/- 12)
 const FORD_HALF := 5.0           # a ford is this many blocks either side of its z
 const BAR_WIDTH := 3.0           # gravel bar beside the channel at a ford
+# A waterfall's plunge pool (decided by Kyle, question 644): the bed at the
+# fall's foot is scoured deeper, by PLUNGE_PER_DROP of the drop (at most
+# PLUNGE_MAX metres more), in a round pool centred PLUNGE_OFF metres past the
+# lip and PLUNGE_R across (or the channel's width if that is less).
+const PLUNGE_PER_DROP := 0.5
+const PLUNGE_MAX := 2.5
+const PLUNGE_OFF := 2.5
+const PLUNGE_R := 3.5
 const MARSH_M := 6.0
 const LAKE_MIN := 20.0            # ponds wider than this are lakes (pond_r)
 const LAKE_LOBE := 0.25             # marsh plants grow this far beyond a pond's edge
@@ -597,6 +605,7 @@ func _reset_network() -> void:
 	world.springs = PackedVector3Array()
 	world.falls = {}
 	world.fall_spots = PackedVector3Array()
+	world.fall_feet = []
 	world.outcrops = PackedVector2Array()
 	_net_n = {}
 
@@ -806,6 +815,23 @@ func _basin(b: Vector2i) -> Dictionary:
 	return bas
 
 
+## Metres the river bed at p is scoured deeper by the plunge pool of the
+## waterfall on the channel segment from a along ab (the lip is at its
+## middle), which drops `drop` blocks; hw is the channel's half width. 0
+## above the lip and outside the pool. Deepest under the falling water,
+## shelving up to the pool's rim (decided by Kyle, question 644).
+static func plunge_extra(p: Vector2, a: Vector2, ab: Vector2, drop: int, hw: float) -> float:
+	var dir := ab.normalized()
+	var lip := a + ab * 0.5
+	if (p - lip).dot(dir) < 0.0:
+		return 0.0
+	var r := minf(PLUNGE_R, hw * 0.85)
+	var d := p.distance_to(lip + dir * minf(PLUNGE_OFF, r))
+	if d >= r:
+		return 0.0
+	return minf(float(drop) * PLUNGE_PER_DROP, PLUNGE_MAX) * (1.0 - smoothstep(0.35, 1.0, d / r))
+
+
 ## Channel ch's waterfalls into world.falls: the block columns across the
 ## channel where the water drops, with their drop (Vector3(1, drop in
 ## metres, -1: the river's own water), read like a dam's spill.
@@ -820,6 +846,9 @@ func _note_falls(ch: Dictionary) -> void:
 		var dir := (b - a).normalized()
 		var across := Vector2(-dir.y, dir.x)
 		world.fall_spots.append(Vector3(mid.x, float(f[1]), mid.y))
+		# Its foot, on the plunge pool's surface (FallMist's spray and mist).
+		world.fall_feet.append({"pos": Vector3(mid.x, float((ch["lev"] as PackedInt32Array)[i + 1]) + 1.0, mid.y),
+			"dir": dir, "hw": hw, "drop": float(f[1])})
 		var k := -hw
 		while k <= hw:
 			for along in [-1.0, 0.0, 1.0]:
@@ -1245,12 +1274,14 @@ func _column_data(i: int) -> void:
 			var bford_lev := -1
 			var pc := Vector2(x + 0.5, z + 0.5)
 			var curtain := -1   # a waterfall's sheet: water up to the fall's top just below its lip
+			var pool_extra := 0.0   # a waterfall's plunge pool: metres deeper than the channel's own bed
 			for ci in nch:
 				var best := INF
 				var bl := 0
 				var bdir := Vector2.ZERO
 				var bcurt := -1
 				var fall_bank := -1   # the fall's top, for banks beside a waterfall's sheet
+				var plunge := 0.0     # metres the bed is scoured deeper here, in a fall's plunge pool
 				for si in range(c_seg0[ci], c_seg0[ci + 1]):
 					var a := seg_a[si]
 					var ab := seg_b[si] - a
@@ -1261,6 +1292,8 @@ func _column_data(i: int) -> void:
 						# too, so the sheet pours from a notch in the ledge
 						# instead of standing free of it (Block, 2026-12-19).
 						fall_bank = maxi(fall_bank, seg_la[si])
+					if seg_la[si] - seg_lb[si] >= 3:
+						plunge = maxf(plunge, WorldGenerator.plunge_extra(pc, a, ab, seg_la[si] - seg_lb[si], c_hw[ci]))
 					if dd < best:
 						best = dd
 						bl = seg_la[si] if t < 0.5 else seg_lb[si]
@@ -1295,6 +1328,8 @@ func _column_data(i: int) -> void:
 						if ford_here:
 							ch_depth = 1.0
 							bford = true
+						elif plunge > 0.0:
+							pool_extra = plunge   # the fall's plunge pool (Kyle, question 644)
 						flow = bdir.normalized() * river_mps * (1.0 - 0.6 * e * e)
 					else:
 						ch_depth = lerpf(2.0, 1.0, smoothstep(0.7, 1.9, best))
@@ -1332,14 +1367,15 @@ func _column_data(i: int) -> void:
 			if ch_kind != 0:
 				# Half-metre steps on the bed too (Block, question 192): a depth
 				# of k + 0.5 m ends on a half block with water in its upper half.
-				var d2 := clampi(int(round(ch_depth * 2.0)), 2, 6)
+				# A fall's plunge pool goes deeper than the usual 3 m at most.
+				var d2 := clampi(int(round(ch_depth * 2.0)), 2, 6) + int(round(pool_extra * 2.0))
 				h = ch_level - (d2 >> 1)
 				bed_half = (d2 & 1) == 1
 				water_top = maxi(ch_level, curtain)
 				if ch_kind == 3:
 					surface = VoxelDefs.CLAY if clayn.get_noise_2d(x, z) > -0.1 else VoxelDefs.SAND
-				elif ch_kind == 1 and (at_ford or bford):
-					surface = VoxelDefs.GRAVEL
+				elif ch_kind == 1 and (at_ford or bford or pool_extra >= 0.5):
+					surface = VoxelDefs.GRAVEL   # (a plunge pool's bed is scoured to gravel)
 				else:
 					surface = VoxelDefs.SAND if bedn.get_noise_2d(x, z) > 0.0 else VoxelDefs.GRAVEL
 				sub = surface

@@ -1,6 +1,6 @@
 # Questions 640 to 644
 
-Raised by lake outflows and waterfalls (2026-12-18, branch `claude/worldgen-outflows`); 640 to 642 answered, 643 and 644 open (after a playtest).
+Raised by lake outflows and waterfalls (2026-12-18, branch `claude/worldgen-outflows`); 640 to 642 answered, 643 and 644 answered by Kyle.
 See "Open questions" in `ROADMAP.md` for the rules.
 
 640. **Closed lakes (answered by Block, 2026-12-18: (a) keep closed lakes):** built so that about a third of the lakes have no way out (their basin lies lower than every side neighbour), like real lakes in dry or enclosed basins.
@@ -20,4 +20,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
      Options: (a) keep it for now; (b) also dig a deeper plunge pool below each fall; (c) (b) plus spray and mist particles at the foot.
      Recommended: (c) later, with the water look work.
      **Answered by Kyle (2026-12-19): (c), a deeper plunge pool below each fall plus spray and mist at its foot,** built later with the water look work.
-     Not built yet (needs code).
+     Built (2026-12-20, asked for by Kyle, who chose to build it now): `WorldGenerator.plunge_extra` and `FallMist`; save version 39.

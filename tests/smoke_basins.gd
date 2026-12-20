@@ -288,6 +288,81 @@ static func _waterfalls(t, w: VoxelWorld) -> void:
 		var side := mid + across * (float(ch["hw"]) + 1.0)
 		var watts := WaterPower.wheel_power_w(w, floori(side.x), floori(side.y), "overshot", 1.0, 0.5)
 		t.check(watts > 0.0, "an overshot wheel beside a waterfall makes power from its drop (%.0f W)" % watts)
+		_plunge_and_mist(t, w, ch, i, drop)
 		break
 	if not seen:
 		t.check(false, "a waterfall lies in the test map")
+
+
+## A waterfall's plunge pool and the spray and mist at its foot (decided by
+## Kyle, question 644): the bed under the falling water is scoured deeper
+## than the river's own bed, only below the lip, and the nearest falls get
+## a mist and a spray emitter (FallMist).
+static func _plunge_and_mist(t, w: VoxelWorld, ch: Dictionary, i: int, drop: int) -> void:
+	var pts: PackedVector2Array = ch["pts"]
+	var lev: PackedInt32Array = ch["lev"]
+	var hw := float(ch["hw"])
+	var ab := pts[i + 1] - pts[i]
+	var dir := ab.normalized()
+	var lip := pts[i] + ab * 0.5
+	var want := minf(drop * WorldGenerator.PLUNGE_PER_DROP, WorldGenerator.PLUNGE_MAX)
+	var r := minf(WorldGenerator.PLUNGE_R, hw * 0.85)
+	var centre := lip + dir * minf(WorldGenerator.PLUNGE_OFF, r)
+	t.check(t._approx(WorldGenerator.plunge_extra(centre, pts[i], ab, drop, hw), want) and want >= 1.5
+		and WorldGenerator.plunge_extra(lip - dir * 0.5, pts[i], ab, drop, hw) == 0.0
+		and WorldGenerator.plunge_extra(centre + dir * (r + 0.1), pts[i], ab, drop, hw) == 0.0,
+		"a %d m fall scours its pool %.1f m deeper at the middle, nothing above the lip or past the pool's rim" % [drop, want])
+	var cx := floori(centre.x)
+	var cz := floori(centre.y)
+	var pool_depth := lev[i + 1] - w.gen_height(cx, cz)
+	var far := lip + dir * (WorldGenerator.PLUNGE_OFF + WorldGenerator.PLUNGE_R + 2.0)
+	var river_depth := lev[i + 1] - w.gen_height(floori(far.x), floori(far.y))
+	var above := lip - dir * 2.0
+	var above_depth := lev[i] - w.gen_height(floori(above.x), floori(above.y))
+	t.check(w.water_surface(cx, cz) >= lev[i + 1] and pool_depth >= river_depth + 1 and pool_depth >= 3 and pool_depth <= 6,
+		"the plunge pool under the fall is deeper than the river below it (%d m against %d m)" % [pool_depth, river_depth])
+	t.check(above_depth >= 1 and above_depth <= 3, "the river above the lip keeps its own depth (%d m)" % above_depth)
+	t.check(w.get_block(cx, lev[i + 1] - pool_depth + 1, cz) == VoxelDefs.WATER and w.get_block(cx, lev[i + 1], cz) == VoxelDefs.WATER
+		and VoxelDefs.solid(w.get_block(cx, lev[i + 1] - pool_depth - 1, cz)),
+		"the pool is filled with water down to its bed")
+	# Its foot is listed for the mist, on the pool's surface, facing downstream.
+	var foot := {}
+	var foot_i := -1
+	for k in w.fall_feet.size():
+		var p: Vector3 = w.fall_feet[k]["pos"]
+		if Vector2(p.x, p.z).distance_to(lip) < 0.1:
+			foot = w.fall_feet[k]
+			foot_i = k
+	t.check(w.fall_feet.size() == w.fall_spots.size() and not foot.is_empty() and float(foot.get("drop", 0)) == float(drop)
+		and t._approx((foot["pos"] as Vector3).y, lev[i + 1] + 1.0) and (foot["dir"] as Vector2).distance_to(dir) < 0.01 and float(foot["hw"]) == hw,
+		"every waterfall lists its foot for the mist: on the pool's surface, facing downstream")
+	if foot.is_empty():
+		return
+	var fpos: Vector3 = foot["pos"]
+	t.check(FallMist.nearest(w.fall_feet, fpos + Vector3(20, 0, 0), FallMist.SHOW_M, 3).has(foot_i)
+		and FallMist.nearest(w.fall_feet, fpos + Vector3(20, 0, 0), FallMist.SHOW_M, 3)[0] == foot_i
+		and not FallMist.nearest(w.fall_feet, fpos + Vector3(FallMist.SHOW_M + 5.0, 0, 0), FallMist.SHOW_M, 1).has(foot_i),
+		"mist shows at the nearest falls within %d m, not past that" % roundi(FallMist.SHOW_M))
+	t.check(FallMist.mist_amount(hw, 6.0) > FallMist.mist_amount(hw, 3.0) and FallMist.mist_amount(40.0, 6.0) == FallMist.MIST_MAX
+		and FallMist.spray_amount(hw) >= 12 and FallMist.mist_height(6.0) > FallMist.mist_height(3.0) and FallMist.mist_height(3.0) > 3.0,
+		"a higher fall throws more mist, higher, up to a cap")
+	var view := FallMist.new(w)
+	t.root.add_child(view)
+	view.update(fpos + Vector3(20, 2, 0), 1.0)
+	var mist: CPUParticles3D = null
+	var spray: CPUParticles3D = null
+	for k in view._shown.size():
+		if view._shown[k] == foot_i:
+			mist = view._mists[k]
+			spray = view._sprays[k]
+	t.check(view.shown().has(foot_i) and mist != null and mist.emitting and spray.emitting
+		and mist.amount == FallMist.mist_amount(hw, float(drop)) and mist.global_position.y > fpos.y
+		and Vector2(mist.global_position.x - fpos.x, mist.global_position.z - fpos.z).normalized().distance_to(dir) < 0.01,
+		"near a waterfall, mist rises and spray flies just below its lip")
+	view.set_light({"light_is_moon": true, "light_energy": 0.1, "ambient_energy": 0.1})
+	var night_a := view._mist_mat.albedo_color
+	view.set_light({"light_is_moon": false, "light_energy": 1.0, "ambient_energy": 0.6})
+	t.check(night_a.r < view._mist_mat.albedo_color.r * 0.4, "the mist is dimmed at night so it doesn't glow")
+	view.place(fpos + Vector3(FallMist.SHOW_M * 4.0, 0, 0))
+	t.check(not view.shown().has(foot_i) and not mist.emitting, "walking away switches it off")
+	view.queue_free()
