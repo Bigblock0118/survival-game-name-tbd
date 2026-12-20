@@ -1660,6 +1660,14 @@ static func _validate_discovery(db: Dictionary, errors: Array[String]) -> void:
 		for d in dc["camps"]["loot"][part]:
 			if typeof(d) != TYPE_DICTIONARY or not items.has(str(d.get("item", ""))):
 				errors.append("discovery.json: camp loot '%s' names an unknown item" % part)
+	var pieces: Dictionary = dc.get("camps", {}).get("lean_to_pieces", {})
+	for kind in ["post", "beam", "wall", "roof", "bed"] if dc.has("camps") else []:
+		var d = pieces.get(kind)
+		if typeof(d) != TYPE_DICTIONARY or not items.has(str(d.get("item", ""))):
+			errors.append("discovery.json: camps lean_to_pieces '%s' needs a known item" % kind)
+	var rd = pieces.get("roof")
+	if typeof(rd) == TYPE_DICTIONARY and not (items.get(str(rd.get("item", "")), {}) as Dictionary).has("roof_cover"):
+		errors.append("discovery.json: camps lean_to_pieces 'roof' must be a roof covering")
 	var ids := {}
 	for th in dc.get("thoughts", []):
 		if typeof(th) != TYPE_DICTIONARY or not th.has("id") or str(th.get("text", "")) == "" or not th.has("on"):
