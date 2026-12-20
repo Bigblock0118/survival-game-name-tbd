@@ -386,10 +386,19 @@ func _process_step(delta: float) -> void:
 		if e.is_empty() or not _nodes.has(id):
 			continue
 		var n: Node3D = _nodes[id]
-		n.position = n.position.lerp(e["pos"], minf(1.0, delta * 12.0))
-		n.rotation.y = lerp_angle(n.rotation.y, float(e.get("yaw", 0.0)), minf(1.0, delta * 8.0))
-		n.scale = Vector3.ONE * Husbandry.scale_of(e)   # young are smaller, grow up in place
+		var to: Vector3 = e["pos"]
+		var yaw := float(e.get("yaw", 0.0))
+		# One still for good: nothing to move (the trim pass, 2026-12-20).
+		if not n.position.is_equal_approx(to) or not is_equal_approx(n.rotation.y, yaw):
+			n.position = n.position.lerp(to, minf(1.0, delta * 12.0))
+			n.rotation.y = lerp_angle(n.rotation.y, yaw, minf(1.0, delta * 8.0))
+		var sc := Vector3.ONE * Husbandry.scale_of(e)   # young are smaller, grow up in place
+		if not n.scale.is_equal_approx(sc):
+			n.scale = sc
 		var lie := str(e.get("state", "")) == "bed"
+		if bool(n.get_meta("lie", false)) == lie and n.has_meta("lie"):
+			continue
+		n.set_meta("lie", lie)
 		for ch in n.get_children():
 			if ch is AnimalRig and (ch as AnimalRig).lying != lie:
 				(ch as AnimalRig).lying = lie   # bedded down (AnimalBeds)

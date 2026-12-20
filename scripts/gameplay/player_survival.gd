@@ -151,7 +151,7 @@ static func step_all(a: GameAuthority, budget_us := -1) -> void:
 static func announce_status(a: GameAuthority, pid: int, before: String, after: String) -> void:
 	var b := before.split("|")
 	var af := after.split("|")
-	var labels := ["Body", "Water", "Food", "Rest", "Clothes"]
+	var labels := ["Body", "Water", "Food", "Exhaustion", "Clothes"]
 	for i in mini(af.size(), labels.size()):
 		if i < b.size() and af[i] != b[i] and af[i] != "Asleep" and b[i] != "Asleep":
 			a.feedback.emit(pid, "%s: %s." % [labels[i], af[i]])
@@ -333,7 +333,7 @@ static func sleep(a: GameAuthority, pid: int, bed := Vector3i(0, -1, 0)) -> Dict
 		return a._fail(pid, "")
 	var fa := Survival.cfg("fatigue")
 	if float(v["awake"]) < float(fa["min_to_sleep"]):
-		return a._fail(pid, "You're not tired enough to sleep.")
+		return a._fail(pid, "You're not exhausted enough to sleep yet.")
 	if float(v["core"]) < float(fa["sleep_min_core_c"]):
 		return a._fail(pid, "Too cold to sleep. Warm up first: sit by a fire.")
 	if water_depth(a, pid) > 0.0:
@@ -349,6 +349,7 @@ static func sleep(a: GameAuthority, pid: int, bed := Vector3i(0, -1, 0)) -> Dict
 	v["bedding"] = Shapes.on_bedding(a, a.players[pid]["pos"])
 	v["bedding_c"] = Shapes.bedding_c(a, a.players[pid]["pos"])
 	v["bed_rest"] = Shapes.bed_rest(a, a.players[pid]["pos"])
+	v["sleep_from"] = float(v["awake"])   # the pace that clears it in full_rest_hours (Survival.rest_per_hour)
 	update_time_scale(a)
 	return res
 
@@ -371,12 +372,13 @@ static func wake(a: GameAuthority, pid: int) -> Dictionary:
 	a.vitals(pid).erase("bedding")
 	a.vitals(pid).erase("bedding_c")
 	a.vitals(pid).erase("bed_rest")
+	a.vitals(pid).erase("sleep_from")
 	update_time_scale(a)
 	a.feedback.emit(pid, "You get up.")
 	return {"ok": true, "action": "wake"}
 
 
-## "Tired, mild hypothermia": the states that hold the player back now.
+## "Exhausted, mild hypothermia": the states that hold the player back now.
 static func body_summary(a: GameAuthority, pid: int) -> String:
 	var v := a.vitals(pid)
 	var parts := PackedStringArray()

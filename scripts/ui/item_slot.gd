@@ -36,10 +36,22 @@ func setup(a: String, is_interactive: bool, hint := "") -> ItemSlot:
 	return self
 
 
+## What the slot last drew (a hash of the stack, selection and dim): the HUD
+## shows the hotbar every frame, and a redraw only when it changed saves
+## re-recording every slot's drawing each frame (the trim pass, 2026-12-20).
+var _drawn_key := 0
+var _drawn := false
+
+
 func show_stack(st: Variant, is_selected := false) -> void:
 	stack = st
 	selected = is_selected
 	tooltip_text = ""
+	var k := hash([st, is_selected, dim, key_hint])
+	if _drawn and k == _drawn_key:
+		return
+	_drawn = true
+	_drawn_key = k
 	queue_redraw()
 
 

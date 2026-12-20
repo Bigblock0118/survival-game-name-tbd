@@ -154,12 +154,19 @@ Rain comes with weather.)
     Trees catch slowly (resinous pine and spruce most, oak and elm least) and burn for about 1.5 game hours.
   - **What it leaves:** burned grass counts as pulled and grows back twice as fast, and ground tilled within 480 game hours of a burn starts with the fertility of a dressing of wood ash (decided by Kyle, question 522; the grass state's `burned`, `FireSpread.ash_fert`); roof coverings burn off to their bare rafter or beam (which can burn next); a beam or rafter run burns whole; other pieces burn away; woodpiles and dropped items are lost; a burned tree leaves a charred stump (`burned`).
     Nothing burned drops an item.
+  - **Wind-blown embers (asked for by Block, 2026-12-20: "We need some more fire spread dangers even if a pit doesn't spread"; Block chose embers only, question 1132).**
+    **First draft built on `claude/project-thread-ad2zuu`** (`FireEmbers`, numbers in `data/fire.json` "spread" "embers"):
+    in a strong wind (at least 0.4 of full strength) a burning tree, woodpile or built piece throws embers 3 to 12 m downwind (further the stronger the wind), up to 6 a game hour at full wind for a tree (a woodpile 0.6 and a built piece 0.5 of that).
+    Where one lands it can light grass, a building piece or roof, a woodpile or dropped wood, by how readily that catches and how dry it is there, so a fire can jump a path or a cleared gap.
+    Players within 40 m are told when one catches. Grass fires and campfires never throw embers; the pit rule (question 521) is unchanged.
+    Not chosen for now (Block, 2026-12-20): smouldering stumps and ground after a fire, and torches set in the ground catching what is beside them (question 1133).
   - **Animals (decided by Kyle, question 523):** prey and predators within 18 m of a burning wild fire run from it (`FireSpread.animal_flees`, from `Animals.step`).
   - **Safety and fighting it:** laying a fire flattens the grass stand under it.
     A water container right-clicked onto a wild fire puts out every wild fire within 1.2 m for 1 litre (`FireSpread.douse`).
     Standing in a wild fire burns you (see "Standing in a fire burns you" below).
   - **Performance:** at most 300 spots burn at once; grass lookups are cached per step; only some burning grass patches carry a light.
   - Open: question 520 (numbers).
+  - Open: question 1132 (the ember numbers) and question 1130, whether a campfire in its pit should spread to the tall grass beside it (Block asked for it, 2026-12-20; Kyle's question 521 answer says a pit never spreads, so it stays that way until both agree), and question 1131 (a hearth stopping it).
 - **Standing in a fire burns you (asked for by Kyle, 2026-12-20).** Any lit fire burns a player standing in it, a campfire in its pit as well as a wild fire; before this only wild fires hurt, and slowly.
   **First draft built on `claude/project-thread-tq64xl`** (`FireBurns`, numbers in `data/fire.json` "burns"):
   - Your feet within 0.55 m of a lit campfire, across the ground, cost health each game minute by its stage: 120 an hour on tinder, 420 on kindling, 600 on fuel and 240 on embers, times how hot its wood burns (green wood burns cooler), like the warmth.
@@ -414,6 +421,12 @@ Block asked for ground that packs down into trails where the player or animals p
     Gravel never wears.
     A trodden column tramples nettle, dandelion, ramps, rushes and sphagnum patches and seedlings: they grow over as if picked (`Trails.trample`), and plants don't spread onto or from a walked trail.
     Snow tracks wait for snow.
+- **Own looks for every stage (asked for by Block, 2026-12-20: "Trampled paths should have a unique texture not the same as just plain dirt", paths from walking and animal trails should look more natural in the open world):** built on branch `claude/project-thread-bnl45i`.
+  Trodden ground becomes `trodden_grass` (grass pressed flat, blades lying down, bits of earth showing), bare ground becomes `trail_earth` (dusty compacted earth, lighter and greyer than dug dirt, few pebbles, faint hoof and foot prints) from grass, sod or dirt alike, and packed earth is redrawn as a pale, hard crust; game trails are laid as trail earth.
+  Where tops of different wear meet, the edge frays across block borders instead of stopping square (`worn` in `blocks.json`, `ChunkMesher._edge_code`, `path_edge` in `blocks.gdshader`), at no extra draw calls.
+  Fading: packed earth loosens into trail earth, trodden grass springs back to grass below the trodden stage, and grass creeps back over unused trail earth.
+  Block approved the look from the previews (2026-12-20), with trodden grass kept subtle (question 1220).
+  Textures from `tools/ground/trail_textures.py`, previews in `trail-look/` in the project files; open questions 1221 to 1223.
 - **Status for whoever picks this up:** built on branch `claude/project-thread-765j5h`, on top of the plant spread branch (PR 71), so PR 71 merges first.
   Smoke checks under "trails from packed ground".
   Not done: the answers to questions 75 to 78, and an in-game look at a real trail (only the texture sheet was previewed).

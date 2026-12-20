@@ -29,7 +29,7 @@ const MARGINS := {
 }
 ## Each survival meter's fill (assets/ui/bar_*.png) and icon (assets/ui/icons).
 const METER_ART := {"Health": "health", "Body": "body", "Water": "water", "Food": "food",
-	"Rest": "rest", "Clothes": "clothes"}
+	"Exhaustion": "rest", "Clothes": "clothes"}
 
 # Leather (HUD and menus); the pack's palette.
 const LEATHER := Color(0.176, 0.161, 0.133, 0.86)   # #2D2922

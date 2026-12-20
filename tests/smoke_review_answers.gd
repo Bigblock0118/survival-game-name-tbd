@@ -183,8 +183,11 @@ static func _far_kept(t, site: Vector3i) -> void:
 	var wid := a.entities.add(wild)
 	var we := a.entities.get_entity(wid)
 	var wwalked := []
+	# A calm one between CALM_NEAR_M and FAR_WILD_M banks its time the same
+	# way (the trim pass, asked for by Block, 2026-12-20); nearer than
+	# CALM_NEAR_M it steps every frame.
 	for far in [false, true]:
-		a.players[1]["pos"] = start + (Vector3(Animals.FAR_WILD_M + 8.0, 0, 0) if far else Vector3(Animals.FAR_WILD_M - 8.0, 0, 0))
+		a.players[1]["pos"] = start + (Vector3(Animals.FAR_WILD_M + 8.0, 0, 0) if far else Vector3(Animals.CALM_NEAR_M - 5.0, 0, 0))
 		we["pos"] = start
 		we["state"] = "walk"
 		we["goal"] = start + Vector3(0, 0, 3.0)
@@ -204,6 +207,23 @@ static func _far_kept(t, site: Vector3i) -> void:
 		wwalked.append(Vector2((we["pos"] as Vector3).x - start.x, (we["pos"] as Vector3).z - start.z).length())
 	t.check(absf(float(wwalked[1]) - float(wwalked[0])) < 0.2,
 		"far off it walks about as far as nearer (%.2f vs %.2f m in 0.5 s)" % [float(wwalked[1]), float(wwalked[0])])
+	# Calm and out of reach (CALM_NEAR_M to FAR_WILD_M): ten steps a second;
+	# fleeing at the same spot: every frame again.
+	var mid := start + Vector3((Animals.CALM_NEAR_M + Animals.FAR_WILD_M) * 0.5, 0, 0)
+	for state in ["walk", "flee"]:
+		a.players[1]["pos"] = mid
+		we["pos"] = start
+		we["state"] = state
+		we["goal"] = start + Vector3(0, 0, 3.0)
+		we["until_h"] = a.clock.hours + 1.0
+		we["flee_h"] = a.clock.hours + 1.0
+		a.remove_meta(Animals.FAR_META) if a.has_meta(Animals.FAR_META) else null
+		t.check(Animals.calm_unseen(a, we) == (state == "walk"), "a %s wild boar %d m from the player %s calm and out of reach" % [state, int(mid.x - start.x), "is" if state == "walk" else "isn't"])
+		Animals.step_all(a, MINUTE)
+		var fm2: Dictionary = a.get_meta(Animals.FAR_META) if a.has_meta(Animals.FAR_META) else {}
+		t.check(fm2.has(wid) == (state == "walk"), "a %s wild animal between %d and %d m from every player %s" % [state, int(Animals.CALM_NEAR_M), int(Animals.FAR_WILD_M), "banks its time (ten steps a second)" if state == "walk" else "steps every frame"])
+	var fox := Animals.make("fox", start)
+	t.check(not Animals.calm_unseen(a, fox), "a predator always steps every frame within %d m" % int(Animals.FAR_WILD_M))
 	a.entities.remove(wid)
 	a.remove_meta(Animals.FAR_META) if a.has_meta(Animals.FAR_META) else null
 	a.players[1]["pos"] = saved_pos

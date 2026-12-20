@@ -20,14 +20,16 @@ Hotbar      1-6 or mouse wheel: choose what you hold
 Use         hold left mouse (empty slot = bare hands)
 Place       right mouse: places the selected block or material
 Scoop       hold E on loose material (by hand, whatever you hold)
-Pick up     E on an item on the ground; E on nettles or tall grass
-            gathers them. Hold E on anything you set down (a basket,
-            rack, tub, trap, laid stock, woodpile...) picks it up
-            whole, with what's in it, as far as you have room
+Pick up     E on a pile on the ground takes one; hold E takes the
+            whole pile. E on nettles or tall grass gathers them.
+            Hold E on anything you set down (a basket, rack, tub,
+            trap, laid stock, woodpile...) picks it up whole, with
+            what's in it, as far as you have room
 Inspect     I at anything, or at nothing for what you hold: your own
             thoughts on it, given what you carry. Hover an item in
             Tab for the same
-Set down    Q sets one down where you aim, Ctrl+Q the whole stack;
+Set down    Q sets one down where you aim, Ctrl+Q all of it you
+            carry (Ctrl+Q at a pile adds all you carry like it);
             like things pile up on a spot, 4 spots to a block top
 Off-hand    F swaps what you hold with your off-hand; two-handed work
             (knapping, felling, bows, long tools) needs it empty
@@ -324,7 +326,7 @@ func _build_vitals() -> void:
 	_vitals_box = VBoxContainer.new()
 	_vitals_box.add_theme_constant_override("separation", 2)
 	p.add_child(_vitals_box)
-	for key in ["Health", "Body", "Water", "Food", "Rest", "Clothes", "Breath"]:
+	for key in ["Health", "Body", "Water", "Food", "Exhaustion", "Clothes", "Breath"]:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -541,7 +543,8 @@ func set_minimap(v: Dictionary) -> void:
 	_minimap.visible = not v.is_empty()
 	if v.is_empty():
 		return
-	_minimap_canvas.show_view(v)
+	if v != _minimap_canvas.view:   # redraw the map only when what it shows changed
+		_minimap_canvas.show_view(v)
 	var nm := str(v.get("name", ""))
 	_minimap_label.text = "%s%s  ·  M to open" % [nm + "  ·  " if nm != "" else "", Units.length(float(v["side"]), 0)]
 
@@ -890,7 +893,9 @@ func set_vitals(v: Dictionary, air_c: float, felt_c: float, warmth: Dictionary, 
 		"  (full)" if float(v["stomach"]) > float(nu["stomach_size"]) - 10.0 else ""], _stage_color(Survival.food_stage(v)),
 		Survival.food_stage(v).is_empty())
 	var fa := Survival.cfg("fatigue")
-	_vital("Rest", 1.0 - float(v["awake"]) / float(fa["collapse_hours"]), "%.0f h awake  %s" % [float(v["awake"]), Survival.rest_name(v)],
+	# Exhaustion (Block, 2026-12-20: named so, not rest or tiredness): the bar
+	# fills as it builds toward collapse.
+	_vital("Exhaustion", float(v["awake"]) / float(fa["collapse_hours"]), "%.0f h awake  %s" % [float(v["awake"]), Survival.rest_name(v)],
 		_stage_color(Survival.rest_stage(v)), Survival.rest_stage(v).is_empty() and not v.get("asleep", false))
 	var ws := Survival.wet_stage(v)
 	_vital("Clothes", 1.0 - float(v["wet"]) / 100.0, "%d%% wet  %s" % [roundi(float(v["wet"])), Survival.wet_name(v)], GOOD if ws.is_empty() else (Color(0.35, 0.6, 0.95)), ws.is_empty())
@@ -1042,7 +1047,9 @@ func set_inventory(inv: Dictionary) -> void:
 ## number, like the other meters).
 func set_load(kg: float, speed: float, sprint_ok: bool, heavy_kg: float) -> void:
 	_load_bar.value = clampf(kg / maxf(1.0, heavy_kg), 0.0, 1.0)
-	_load_fill.bg_color = Color(0.4, 0.8, 0.4) if speed >= 0.999 else (Color(0.95, 0.75, 0.3) if sprint_ok else Color(0.9, 0.35, 0.25))
+	var fill := Color(0.4, 0.8, 0.4) if speed >= 0.999 else (Color(0.95, 0.75, 0.3) if sprint_ok else Color(0.9, 0.35, 0.25))
+	if _load_fill.bg_color != fill:   # a stylebox change redraws the bar: only when it changes
+		_load_fill.bg_color = fill
 	_load_label.text = load_text(kg, speed, sprint_ok, heavy_kg)
 
 
