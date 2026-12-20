@@ -1535,9 +1535,18 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 		if not d.has("wear") or float(cl.get("comfort_c", -1.0)) < 0.0 or not (float(cl.get("wet_keep", -1.0)) >= 0.0 and float(cl.get("wet_keep", -1.0)) <= 1.0):
 			_err.call(w, "clothing needs a wear slot and clothing {comfort_c >= 0, wet_keep 0-1}")
 	if d.has("quarried"):
-		var qd: Dictionary = d["quarried"]
-		if str(qd.get("from", "")) == "" or float(qd.get("chance", 0.0)) <= 0.0 or float(qd.get("chance", 0.0)) > 1.0:
-			_err.call(w, "quarried needs a block type 'from' and a chance in (0, 1]")
+		for qd: Dictionary in Salvage.quarry_entries(d):
+			if str(qd.get("from", "")) == "" or float(qd.get("chance", 0.0)) <= 0.0 or float(qd.get("chance", 0.0)) > 1.0:
+				_err.call(w, "quarried needs a block type 'from' and a chance in (0, 1]")
+			if qd.has("material") and not (db["materials"] as Dictionary).has(str(qd["material"])):
+				_err.call(w, "quarried material '%s' is not a material" % qd["material"])
+	if d.has("by_material"):
+		for mat in d["by_material"]:
+			var bm: Dictionary = d["by_material"][mat]
+			if not (db["materials"] as Dictionary).has(mat):
+				_err.call(w, "by_material '%s' is not a material" % mat)
+			if str(bm.get("name", "")) == "":
+				_err.call(w, "by_material '%s' needs a name" % mat)
 	if d.has("breaks_leave"):
 		var leave_sum := 0.0
 		for opt in d["breaks_leave"]:

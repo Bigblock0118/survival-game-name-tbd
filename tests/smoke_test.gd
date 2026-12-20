@@ -341,6 +341,7 @@ func _steps() -> Array:
 		["smoke_animal_look", func() -> void: load("res://tests/smoke_animal_look.gd").run(self)],
 		["smoke_voxel_look", func() -> void: load("res://tests/smoke_voxel_look.gd").run(self)],
 		["smoke_voxel_pieces", func() -> void: load("res://tests/smoke_voxel_pieces.gd").run(self)],
+		["smoke_knap_stones", func() -> void: load("res://tests/smoke_knap_stones.gd").run(self, _find_flat_site(244, 206))],
 		["smoke_playtest_fixes", func() -> void: load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))],
 		["smoke_spear_thrust", func() -> void: load("res://tests/smoke_spear_thrust.gd").run(self, _find_flat_site(360, 300))],
 		["smoke_strikes", func() -> void: load("res://tests/smoke_strikes.gd").run(self, _find_flat_site(360, 300))],
@@ -9735,7 +9736,13 @@ func _test_answered_crafting(site: Vector3i) -> void:
 		lr = _swing("hammerstone", _cell(lime * 2 + Vector3i(0, 1, 0)))
 		if lr.get("completed", false):
 			break
-	check(lr.get("completed", false) and str(lr.get("quarried", "")) == "", "limestone gives no nodules")
+	# Limestone frees no chert, though now and then a flint nodule (2026-12-20).
+	var lime_mat := ""
+	if str(lr.get("quarried", "")) == "chert_nodule":
+		for pair in Inventory.stacks(authority.inventory(1)):
+			if str(pair[1]["item"]) == "chert_nodule" and ItemDefs.stone_of(pair[1]) != "chert":
+				lime_mat = ItemDefs.stone_of(pair[1])
+	check(lr.get("completed", false) and (str(lr.get("quarried", "")) == "" or lime_mat == "flint"), "limestone gives no chert nodules (%s)" % lime_mat)
 	# Q4: a hafted axe that breaks leaves its haft or its head.
 	var left := {}
 	var always := true

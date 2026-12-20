@@ -51,7 +51,7 @@
 	},
 
 	"blanks": {
-		"nodule": {"name": "Chert stone (top view)", "rows": [
+		"nodule": {"name": "Knapping stone (top view)", "rows": [
 			"..####..",
 			".######.",
 			"########",
@@ -194,7 +194,7 @@
 				"..........#."]},
 		"scraper": {"name": "Stone scraper", "input": "chert_nodule", "output": "scraper", "count": 1,
 			"kind": "steps", "tool": "",
-			"stages": [{"verb": "Strike a thick flake off the chert stone and retouch a steep, rounded scraping edge", "tool": "knap", "hits": 5, "seconds": 0.9},
+			"stages": [{"verb": "Strike a thick flake off the stone and retouch a steep, rounded scraping edge", "tool": "knap", "hits": 5, "seconds": 0.9},
 				{"verb": "Pressure-flake the edges straight and sharp", "tool": "flake", "hits": 4, "seconds": 0.8, "optional": true, "bonus": ["Pressure-flaked edges", 1.08]}],
 			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.85},
 			"parts": [{"from": "input"}]},

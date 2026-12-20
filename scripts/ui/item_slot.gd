@@ -116,7 +116,7 @@ func _draw() -> void:
 	var d := GameData.item(id)
 	_draw_icon(d, id, st, Rect2(Vector2(12, 8), Vector2(SIZE - 24, SIZE - 28)))
 	# Name (small, bottom).
-	var short := String(d.get("name", id))
+	var short := ItemDefs.stack_name(st)
 	if short.length() > 11:
 		short = short.substr(0, 10) + "."
 	draw_string(font, Vector2(3, SIZE - 8), short, HORIZONTAL_ALIGNMENT_LEFT, SIZE - 6, 10, Color(1, 1, 1, 0.85))
@@ -154,7 +154,7 @@ func _draw() -> void:
 ## cube for blocks, a hafted shape for tools, a basket for containers.
 func _draw_icon(d: Dictionary, id: String, st: Dictionary, r: Rect2) -> void:
 	# A painted icon from data/textures.json wins; otherwise the drawn placeholder.
-	var tex := BlockTextures.icon(id)
+	var tex := BlockTextures.icon(ItemDefs.look_id(st) if not st.is_empty() else id)   # a flint nodule, an obsidian blade
 	if tex != null:
 		var side := minf(r.size.x, r.size.y) + 4.0
 		draw_texture_rect(tex, Rect2(r.get_center() - Vector2(side, side) * 0.5, Vector2(side, side)), false)

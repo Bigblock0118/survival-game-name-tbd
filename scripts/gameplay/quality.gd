@@ -139,7 +139,7 @@ static func describe(st: Dictionary) -> PackedStringArray:
 	if d.is_empty():
 		return lines
 	var q: float = st.get("q", NONE)
-	var head: String = Spoilage.display_name(st, d["name"])
+	var head: String = Spoilage.display_name(st, ItemDefs.stack_name(st))
 	if q >= 0.0:
 		head += "  -  %s (%d)" % [tier(q), roundi(q)]
 	lines.append(head + Paint.tint_tag(st))

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://33wtgd2ft5eu"
+path="res://.godot/imported/obsidian_rubble.png-4d6e8b9ec0ecc2176ea432a1f397575b.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/obsidian_rubble.png"
+dest_files=["res://.godot/imported/obsidian_rubble.png-4d6e8b9ec0ecc2176ea432a1f397575b.image"]
+
+[params]
+

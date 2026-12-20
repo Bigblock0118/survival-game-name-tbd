@@ -154,7 +154,7 @@ func _refresh(reset: bool) -> void:
 		for i in _rows.size():
 			if str(_rows[i]["id"]) == keep:
 				_sel = i
-	_title.text = "Make from the %s" % ItemDefs.item_name(str(e["src"]["item"])).to_lower()
+	_title.text = "Make from the %s" % ItemDefs.stack_name(e["src"]).to_lower()
 	_redraw()
 
 

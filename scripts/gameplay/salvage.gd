@@ -12,24 +12,36 @@ extends RefCounted
 
 
 ## Stone at cell `mc` (block state `m`) was just broken in place: maybe give
-## player pid a quarried item. Returns its id or "".
+## player pid a quarried item. Each item's "quarried" entry (or list of
+## entries, one per block type: the knapping stone comes away as flint from
+## limestone, quartz from granite and so on) is rolled once; the first that
+## comes up is given. Returns its id or "".
 static func quarry(a: GameAuthority, pid: int, mc: Vector3i, m: int) -> String:
 	var tn := BlockRegistry.type_name(m)
 	for iid in GameData.items():
-		var qd: Dictionary = GameData.item(iid).get("quarried", {})
-		if qd.is_empty() or str(qd.get("from", "")) != tn:
-			continue
-		var rng := RandomNumberGenerator.new()
-		rng.seed = hash([mc.x, mc.y, mc.z, iid, int(a.clock.hours * 60.0)])
-		if rng.randf() >= float(qd.get("chance", 0.0)):
-			return ""
-		var st := Quality.make_stack(iid, 1)
-		if a.give_stack(pid, st) == 0:
-			a._spawn_item(st, GameAuthority.micro_center(mc) + Vector3(0, 0.3, 0))
-		a.feedback.emit(pid, "A sound %s comes away whole from the broken %s." % [
-			ItemDefs.item_name(iid).to_lower(), VoxelDefs.material_name(m).to_lower()])
-		return iid
+		for qd: Dictionary in quarry_entries(GameData.item(iid)):
+			if str(qd.get("from", "")) != tn:
+				continue
+			var rng := RandomNumberGenerator.new()
+			rng.seed = hash([mc.x, mc.y, mc.z, iid, int(a.clock.hours * 60.0)])
+			if rng.randf() >= float(qd.get("chance", 0.0)):
+				continue
+			var st := Quality.make_stack(iid, 1, [{"material": str(qd["material"]), "condition": "sound"}]) if qd.has("material") \
+				else Quality.make_stack(iid, 1)
+			if a.give_stack(pid, st) == 0:
+				a._spawn_item(st, GameAuthority.micro_center(mc) + Vector3(0, 0.3, 0))
+			a.feedback.emit(pid, "A sound %s comes away whole from the broken %s." % [
+				ItemDefs.stack_name(st).to_lower(), VoxelDefs.material_name(m).to_lower()])
+			return iid
 	return ""
+
+
+## An item's "quarried" entries as a list (one entry or several).
+static func quarry_entries(d: Dictionary) -> Array:
+	var q = d.get("quarried", [])
+	if q is Dictionary:
+		return [q]
+	return q if q is Array else []
 
 
 ## The stack that survives when tool stack `st` breaks, or {} for nothing.

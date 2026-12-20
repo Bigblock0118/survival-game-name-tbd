@@ -106,8 +106,9 @@ static func reload_textures() -> bool:
 			entity_variants[key] = images.size() - first
 	var item_dir := String(data.get("item_dir", "res://assets/textures/items/"))
 	var items: Dictionary = data.get("items", {})
+	var looks := ItemDefs.material_looks()
 	for iid in items:
-		if not GameData.has_item(iid):
+		if not GameData.has_item(iid) and not looks.has(iid):
 			errors.append("textures.json: unknown item %s" % iid)
 			continue
 		var p := item_dir + String(items[iid]) + ".png"
@@ -294,7 +295,13 @@ static func icon(item_id: String) -> Texture2D:
 		return cache[item_id]
 	var p: String = db["icons"].get(item_id, "")
 	if p == "":
-		return null
+		var sp := StoneLooks.split(item_id)
+		if sp[1] == "":
+			return null
+		# A tool knapped from another stone: its chert icon in that stone.
+		var rec := StoneLooks.icon(item_id, icon(sp[0]))
+		cache[item_id] = rec
+		return rec
 	var tex := load(p) as Texture2D
 	cache[item_id] = tex
 	return tex

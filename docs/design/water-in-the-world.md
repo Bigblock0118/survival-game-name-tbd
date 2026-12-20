@@ -16,5 +16,5 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   A fall over a slanting lip is one smooth slanted sheet (Block, question 921, his exception to the blocky look): `FallSheet.note` (called from `WorldGenerator._note_falls`) finds the corners of the stepped water standing past a slanted lip and where each goes on one straight line across the river (`VoxelWorld.fall_sheet`, by chunk column, rebuilt from the seed, not saved); the mesher (`FallSheet.apply`, on its worker thread) moves the water vertices at those corners, and a moved side face faces along the river.
   Falls within `AXIS_SLACK` of the grid's axes are left alone, and so are corners within `BANK_KEEP` of the banks.
   Water flows cell by cell (`WaterFlow.wet_cells`, `fill`): the open cells of a dug block, or a half block's open upper half, fill where water stands beside them at the same height or over them, never higher; a whole empty block still becomes a water block.
-  A fifth of bank and ford cobbles are chert nodules (`WorldGenerator.BANK_CHERT`).
+  A fifth of bank and ford cobbles are knapping stones (`WorldGenerator.BANK_CHERT`): chert most often, then flint, quartzite and vein quartz, and half of them basalt inside a volcanic field (`GenPlacement.bank_stone`; Block, 2026-12-20).
   Placement rules read `VoxelWorld.wdist` (distance to the nearest water).

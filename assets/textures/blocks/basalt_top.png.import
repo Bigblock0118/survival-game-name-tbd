@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://d0voq551i6bdt"
+path="res://.godot/imported/basalt_top.png-5d8fc449cb24e72eeea4263e92669051.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/basalt_top.png"
+dest_files=["res://.godot/imported/basalt_top.png-5d8fc449cb24e72eeea4263e92669051.image"]
+
+[params]
+
