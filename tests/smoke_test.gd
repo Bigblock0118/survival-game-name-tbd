@@ -254,6 +254,7 @@ func _steps() -> Array:
 		["test_wild_foods", func() -> void: _test_wild_foods()],
 		["smoke_hints", func() -> void: load("res://tests/smoke_hints.gd").run(self)],
 		["smoke_first_day", func() -> void: load("res://tests/smoke_first_day.gd").run(self, _find_flat_site(270, 110))],
+		["smoke_camp_respawn", func() -> void: load("res://tests/smoke_camp_respawn.gd").run(self, _find_flat_site(330, 150))],
 		["smoke_discovery", func() -> void: load("res://tests/smoke_discovery.gd").run(self)],
 		["smoke_camps", func() -> void: load("res://tests/smoke_camps.gd").run(self)],
 		["smoke_journal", func() -> void: load("res://tests/smoke_journal.gd").run(self)],
@@ -287,6 +288,7 @@ func _steps() -> Array:
 		["smoke_music", func() -> void: load("res://tests/smoke_music.gd").run(self)],
 		["smoke_regions", func() -> void: load("res://tests/smoke_regions.gd").run(self)],
 		["smoke_map_span", func() -> void: load("res://tests/smoke_map_span.gd").run(self)],
+		["smoke_map_signs", func() -> void: load("res://tests/smoke_map_signs.gd").run(self, _find_flat_site(340, 300))],
 		["smoke_basins", func() -> void: load("res://tests/smoke_basins.gd").run(self)],
 		["smoke_region_jobs", func() -> void: load("res://tests/smoke_region_jobs.gd").run(self)],
 		["smoke_lag_pass", func() -> void: load("res://tests/smoke_lag_pass.gd").run(self, _find_flat_site(420, 300))],
@@ -330,6 +332,7 @@ func _steps() -> Array:
 		["smoke_m5_roof_corners", func() -> void: load("res://tests/smoke_m5_roof_corners.gd").run(self, _find_flat_site(200, 420))],
 		["smoke_roof_layers", func() -> void: load("res://tests/smoke_roof_layers.gd").run(self, _find_flat_site(200, 420))],
 		["smoke_woodwork_answers", func() -> void: load("res://tests/smoke_woodwork_answers.gd").run(self, _find_flat_site(300, 420))],
+		["smoke_early_building", func() -> void: load("res://tests/smoke_early_building.gd").run(self, _find_flat_site(400, 420))],
 		["smoke_farming_art", func() -> void: load("res://tests/smoke_farming_art.gd").run(self)],
 		["smoke_fire_art", func() -> void: load("res://tests/smoke_fire_art.gd").run(self)],
 		["smoke_tree_pack", func() -> void: load("res://tests/smoke_tree_pack.gd").run(self)],
@@ -1006,6 +1009,15 @@ func _body_speed() -> float:
 	return authority.speed_factor(1) / Trails.ground_speed(authority, authority.players[1]["pos"])
 
 
+## Drop the boughs a test lopped by the way, so later counts aren't thrown off.
+func _clear_boughs() -> void:
+	var inv := authority.inventory(1)
+	for addr in Inventory.addresses(inv):
+		var st = Inventory.get_slot(inv, addr)
+		if st != null and st["item"] == "boughs":
+			Inventory._put(inv, addr, null)
+
+
 func _stand(p: Vector3) -> void:
 	authority.update_player_position(1, p)
 
@@ -1369,8 +1381,18 @@ func _test_trees() -> void:
 	var lg := entities.get_entity(r.get("log", -1))
 	check(not lg.is_empty() and lg["species"] == t0["species"] and lg["condition"] == "green", "log keeps species and is green")
 	check(not entities.get_entity(r.get("stump", -1)).is_empty(), "stump left behind")
+	# E with the axe still in hand lops a bough off the crown (early building,
+	# Block 2026-12-20); with empty hands it describes the log.
+	tick(5000)
+	r = authority.request_interact(1, {"kind": "entity", "id": lg["id"]})
+	check(r.get("action", "") == "lop", "E on a fresh log with an axe lops a bough (%s)" % r.get("reason", ""))
+	var held_axe = authority.inventory(1)["hotbar"][0]
+	_hold(ToolDefs.HAND)
+	tick(5000)
 	r = authority.request_interact(1, {"kind": "entity", "id": lg["id"]})
 	check(r.get("action", "") == "inspect", "log can be inspected")
+	authority.inventory(1)["hotbar"][0] = held_axe
+	_clear_boughs()
 	# One-sided: every chop from the south -> falls roughly south, toward you.
 	var t1: Dictionary = trees[1]
 	r = _chop_until_felled(t1, [2])
@@ -2018,23 +2040,32 @@ func _test_save_load(site: Vector3i) -> void:
 	fresh.fill_all()
 	world.fill_all()
 	var mismatch := 0
+	var trail_chunks := 0
 	for k in world.chunks:
-		if not world.chunks[k].modified and world.chunks[k].blocks != fresh.chunks[k].blocks \
-				and not _only_trail_dirt(world.chunks[k], fresh.chunks[k]):
-			mismatch += 1
-	check(mismatch == 0, "every unedited chunk matches a fresh generation (apart from game trails worn to dirt)")
+		if not world.chunks[k].modified and world.chunks[k].blocks != fresh.chunks[k].blocks:
+			if _only_trail_earth(world.chunks[k], fresh.chunks[k]):
+				trail_chunks += 1
+			else:
+				mismatch += 1
+	check(mismatch == 0, "every unedited chunk matches a fresh generation (apart from game trails worn to trail earth, in %d)" % trail_chunks)
 	fresh.free()
 
 
 ## True when chunk `c` differs from the generator's `g` only where game
-## trails wore grass to dirt (laid without marking the chunk edited).
-static func _only_trail_dirt(c: ChunkData, g: ChunkData) -> bool:
-	var grass := [VoxelDefs.GRASS, BlockRegistry.id("grass_half")]
-	var dirt := [VoxelDefs.DIRT, BlockRegistry.id("dirt_half")]
+## trails wore the ground into trail earth (laid by `Trails.lay_generated`
+## without marking the chunk edited). Game trails are laid as cells are
+## seeded, so whether any are here depends on which steps ran before: the
+## check allows them either way (a full run failed when only grass to dirt
+## was allowed, after trails got their own trail earth, 2026-12-20).
+static func _only_trail_earth(c: ChunkData, g: ChunkData) -> bool:
+	var full := [VoxelDefs.GRASS, VoxelDefs.DIRT, VoxelDefs.CUT_SOD, VoxelDefs.CUT_DIRT]
+	var half := [BlockRegistry.id("grass_half"), BlockRegistry.id("dirt_half")]
+	var te := Trails.trail_earth()
+	var te_half := BlockRegistry.id("trail_earth_half")
 	for i in VoxelDefs.CHUNK_VOLUME:
 		var a := c.state(c.blocks[i])
 		var b := g.state(g.blocks[i])
-		if a != b and not (grass.has(b) and dirt[grass.find(b)] == a):
+		if a != b and not ((a == te and full.has(b)) or (a == te_half and half.has(b))):
 			return false
 	return true
 
@@ -6082,10 +6113,10 @@ func _test_offhand_and_maps(site: Vector3i) -> void:
 	check(all_made, "every map tier has a recipe")
 	check(Maps.side_for("map_bark", 90.0) > Maps.side_for("map_bark", 20.0) and Maps.side_for("map_stone", 100.0) < Maps.side_for("map_bound", 0.0) + 1.0,
 		"a better map covers more, and higher tiers cover more (bark q20 %s, q90 %s)" % [Maps.side_for("map_bark", 20.0), Maps.side_for("map_bark", 90.0)])
-	check(Maps.is_live("map_slab") and not Maps.is_live("map_stone") and not Maps.is_live("map_bark") and not Maps.is_live("map_bound"),
-		"only the thin wooden slab works as a live minimap")
-	check(Hands.two_handed("map_stone") and Hands.two_handed("map_bark") and Hands.two_handed("map_bound") and not Hands.two_handed("map_slab"),
-		"stone, bark and bound maps take both hands; the slab doesn't")
+	check(Maps.is_live("map_slab") and Maps.is_live("map_bark") and not Maps.is_live("map_stone") and not Maps.is_live("map_bound"),
+		"the birch bark sheet and the thin wooden slab work as live minimaps (bark since Block's 2026-12-20 ask)")
+	check(Hands.two_handed("map_stone") and Hands.two_handed("map_bound") and not Hands.two_handed("map_bark") and not Hands.two_handed("map_slab"),
+		"stone and bound maps take both hands; bark and the slab go in the off-hand")
 	check(Maps.player_color(1) != Maps.player_color(2), "each player's arrow has its own colour")
 	# --- the off-hand slot
 	check(inv.has("offhand") and Inventory.valid_address(inv, "offhand:0") and not Inventory.addresses(inv).has("offhand:0"),

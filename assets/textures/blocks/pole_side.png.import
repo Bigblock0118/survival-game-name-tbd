@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dmkjhqqx2t7fx"
+path="res://.godot/imported/pole_side.png-3a12eec2cb32a06f97f513a50205662d.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/pole_side.png"
+dest_files=["res://.godot/imported/pole_side.png-3a12eec2cb32a06f97f513a50205662d.image"]
+
+[params]
+

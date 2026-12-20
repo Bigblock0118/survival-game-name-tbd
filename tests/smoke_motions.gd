@@ -77,11 +77,11 @@ static func run(t) -> void:
 static func _hands(t) -> void:
 	var one := FpHands.layout("stone_knife")
 	var two := FpHands.layout("digging_stick_basic")
-	var map := FpHands.layout("map_bark")
+	var map := FpHands.layout("map_bound")   # bark is one-handed since Block's 2026-12-20 ask (smoke_map_signs)
 	t.check(one["left"] == null and two["left"] != null, "a one-handed tool shows the right hand only, a two-handed tool both")
 	t.check(two["left"] != null and (two["left"] as Vector3).y > (two["right"] as Vector3).y and (two["left"] as Vector3).z < (two["right"] as Vector3).z,
 		"the left hand holds a two-handed tool further up the shaft")
-	t.check(map["left"] != null and (map["left"] as Vector3).x < 0.0 and (map["right"] as Vector3).x > 0.0, "a bark map is held by both edges")
+	t.check(map["left"] != null and (map["left"] as Vector3).x < 0.0 and (map["right"] as Vector3).x > 0.0 and FpHands.layout("map_bark")["left"] == null, "a bound map is held by both edges, and a bark map (one-handed now) by one hand")
 	t.check(FpHands.layout("hands")["right"] != FpHands.layout("stone_knife")["right"], "an empty hand sits lower than a fist round a grip")
 	var holder := Node3D.new()
 	var built := FpHands.build(holder, "digging_stick_basic", PlayerModel.SKIN, PlayerModel.material)

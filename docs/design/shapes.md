@@ -22,7 +22,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   One armful of leaf litter still makes a whole bed (question 1250).
 - World generation lays placed pieces through `Shapes.stamp_generated(world, base, item, look, cols)`: it writes every block of the piece (`Shapes.piece_parts`: a bed's head, a door's upper half), keeps the item on the base, fills a half-height ground block under it, and leaves the chunks unmodified.
   The other half is written only when the base is there, so a generated bed never leaves a lone head.
-  Camps' lean-tos use it for their leaf bed.
+  Camps' lean-tos use it for their leaf bed (`Camps.bed_block`: foot in the open front, head under the roof).
 - Sleeping on bedding (asked for by Kyle, 2026-12-20; first draft): E on any bedding piece (leaf litter, reed mat, cloth blanket, down bedroll), either end, lies you down on it and sleeps, under the same rules as Z (`Interactions` → `PlayerSurvival.sleep_in_bed`).
   You are moved to the middle of the whole piece, on its top (`Shapes.lie_point`), so the bedding counts wherever you stood beside it; the crosshair box shows "[E] Lie down and sleep", or that you're not exhausted enough yet.
   The host's answer carries `lie_at`, and the player (or a co-op client, through `main._on_net_result`) is put there.

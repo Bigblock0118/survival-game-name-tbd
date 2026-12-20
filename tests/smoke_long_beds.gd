@@ -161,11 +161,13 @@ static func run(t, site: Vector3i) -> void:
 	# World generation (camps) lays a bed whole, keeping the item on its foot,
 	# and never leaves a lone head when the foot's block is taken.
 	var sb := site + Vector3i(2, 1, 1)
+	var sch := w.chunk_at(Vector3i(sb.x >> 4, sb.y >> 4, sb.z >> 4))
+	sch.modified = false
 	var made: Array = Shapes.stamp_generated(w, sb, "leaf_litter", Vector3(0, 0, -1))
 	var sh := sb + Vector3i(0, 0, -1)
 	t.check(made.size() == 2 and BlockRegistry.property(w.get_block(sb.x, sb.y, sb.z), "end") == "foot"
 		and BlockRegistry.property(w.get_block(sh.x, sh.y, sh.z), "end") == "head"
-		and not w.get_block_data(sb, Shapes.DATA_KEY).is_empty() and not w.chunk_at(Vector3i(sb.x >> 4, sb.y >> 4, sb.z >> 4)).modified,
+		and not w.get_block_data(sb, Shapes.DATA_KEY).is_empty() and not sch.modified,
 		"world generation lays a leaf bed whole, as generator output (%d blocks)" % made.size())
 	for b in made:
 		w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)

@@ -19,6 +19,7 @@ const FORWARDED := {
 	"request_scoop": [TYPE_DICTIONARY],
 	"request_interact": [TYPE_DICTIONARY],
 	"request_take_up": [TYPE_DICTIONARY],
+	"request_make_camp": [TYPE_VECTOR3I],
 	"request_woodpile_take": [TYPE_INT, TYPE_INT, TYPE_STRING, TYPE_INT],
 	"request_place": [TYPE_STRING, TYPE_DICTIONARY],
 	"request_drop": [TYPE_STRING, TYPE_INT, TYPE_VECTOR3],
@@ -32,6 +33,8 @@ const FORWARDED := {
 	"request_map_touch": [],
 	"request_map_page": [TYPE_STRING, TYPE_INT],
 	"request_map_name": [TYPE_STRING, TYPE_STRING],
+	"request_map_sign": [TYPE_STRING, TYPE_INT, TYPE_FLOAT, TYPE_FLOAT, TYPE_STRING, TYPE_STRING],
+	"request_map_unsign": [TYPE_STRING, TYPE_INT],
 	"request_quick_move": [TYPE_STRING],
 	"request_store_close": [],
 	"request_store_take_up": [],
@@ -202,6 +205,14 @@ func request_map_name(_pid: int, addr: String, text: String) -> Dictionary:
 	return _send("request_map_name", [addr, text])
 
 
+func request_map_sign(_pid: int, addr: String, idx: int, x: float, z: float, icon: String, label: String) -> Dictionary:
+	return _send("request_map_sign", [addr, idx, x, z, icon, label])
+
+
+func request_map_unsign(_pid: int, addr: String, idx: int) -> Dictionary:
+	return _send("request_map_unsign", [addr, idx])
+
+
 func request_quick_move(_pid: int, addr: String) -> Dictionary:
 	return _send("request_quick_move", [addr])
 
@@ -256,6 +267,10 @@ func request_eat(_pid: int, addr: String) -> Dictionary:
 
 func request_sleep(_pid: int) -> Dictionary:
 	return _send("request_sleep", [])
+
+
+func request_make_camp(_pid: int, b: Vector3i) -> Dictionary:
+	return _send("request_make_camp", [b])
 
 
 func request_wake(_pid: int) -> Dictionary:

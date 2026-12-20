@@ -390,6 +390,76 @@ static func name_page(a: GameAuthority, pid: int, addr: String, text: String) ->
 	return {"ok": true, "action": "map_name"}
 
 
+# --- signs marked by hand (asked for by Block, 2026-12-20) ---------------------
+
+## Mark a named sign (MapSigns: camp, fire, water, cave...) at world (x, z) on
+## the page the map in slot `addr` (in hand or the off-hand) is open at; idx
+## >= 0 changes that sign instead. It needs a carried tool that can mark the
+## map (or paint, which a sign uses a daub of), a spot on the marked page, and
+## room: a tier's "signs" caps how many a page holds. Signs scratched on bark
+## fade like its other marks, and a touch-up refreshes them.
+static func add_sign(a: GameAuthority, pid: int, addr: String, idx: int, x: float, z: float, icon: String, label: String) -> Dictionary:
+	var st = Inventory.get_slot(a.inventory(pid), addr)
+	if st == null or not is_map(str(st["item"])) or (addr != Hands.OFFHAND and addr != Inventory.selected_addr(a.inventory(pid))):
+		return a._fail(pid, "Hold the map in your hand or off-hand to mark a sign on it.")
+	if not MapSigns.has(icon):
+		return a._fail(pid, "")
+	var item := str(st["item"])
+	var pg := current_page(st)
+	if not bool(pg.get("anchored", false)):
+		return a._fail(pid, "This page is blank: hold R to mark it first, then add signs.")
+	if cell_of(pg, x, z).x < 0:
+		return a._fail(pid, "That spot is off the page.")
+	var signs: Array = pg.get("signs", [])
+	if idx >= signs.size():
+		return a._fail(pid, "")
+	var cap := int(tier_cfg(item).get("signs", 8))
+	if idx < 0 and _live_signs(a, st, signs) >= cap:
+		return a._fail(pid, "There's no room for another sign on the %s (it holds %d a page). Scrape one off first." % [ItemDefs.item_name(item).to_lower(), cap])
+	var mtool := marking_tool(a, pid, item)
+	if mtool == "":
+		return a._fail(pid, "To mark a sign on the %s you need %s, or paint." % [ItemDefs.item_name(item).to_lower(), needs_text(item)])
+	if Paint.is_paint(mtool):
+		Paint.use_daub(a, pid, mtool)
+	var sg := {"x": x, "z": z, "icon": icon, "name": label.strip_edges().left(24), "by": pid, "t": a.clock.hours}
+	if idx >= 0:
+		signs[idx] = sg
+	else:
+		signs.append(sg)
+	pg["signs"] = signs
+	a.inventory_changed.emit(pid)
+	a.feedback.emit(pid, "You %s a %s sign onto the %s%s." % ["daub" if Paint.is_paint(mtool) else ("peck" if ToolDefs.tool_data(mtool).has("knap") and not ToolDefs.tool_data(mtool).has("carve") else "scratch"),
+		MapSigns.sign_name(icon).to_lower(), ItemDefs.item_name(item).to_lower(), (": " + str(sg["name"])) if str(sg["name"]) != "" else ""])
+	return {"ok": true, "action": "map_sign", "index": idx if idx >= 0 else signs.size() - 1}
+
+
+## Scrape sign idx off the current page of the map in slot `addr`.
+static func remove_sign(a: GameAuthority, pid: int, addr: String, idx: int) -> Dictionary:
+	var st = Inventory.get_slot(a.inventory(pid), addr)
+	if st == null or not is_map(str(st["item"])):
+		return a._fail(pid, "")
+	var pg := current_page(st)
+	var signs: Array = pg.get("signs", [])
+	if idx < 0 or idx >= signs.size():
+		return a._fail(pid, "")
+	var gone: Dictionary = signs[idx]
+	signs.remove_at(idx)
+	pg["signs"] = signs
+	a.inventory_changed.emit(pid)
+	a.feedback.emit(pid, "You scrape the %s sign off the map." % MapSigns.sign_name(str(gone["icon"])).to_lower())
+	return {"ok": true, "action": "map_unsign"}
+
+
+## Signs on a page that haven't faded.
+static func _live_signs(a: GameAuthority, st: Dictionary, signs: Array) -> int:
+	var fade_h := float(tier_cfg(str(st["item"])).get("fade_days", 0)) * 24.0
+	var n := 0
+	for sg in signs:
+		if fade_h <= 0.0 or a.clock.hours - float(sg.get("t", 0.0)) <= fade_h:
+			n += 1
+	return n
+
+
 # --- reading a map (UI) -------------------------------------------------------
 
 ## Which slot M opens: the map in hand, else the one in the off-hand, or "".
@@ -426,6 +496,8 @@ static func view(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 		out["n"] = int(cfg["cells"])
 		out["arrows"] = []
 		out["marks"] = []
+		out["signs"] = []
+		out["sign_cap"] = int(cfg.get("signs", 8))
 		return out
 	out["side"] = float(pg["side"])
 	out["n"] = int(pg["n"])
@@ -449,6 +521,16 @@ static func view(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	out["known"] = known
 	out["faded"] = faded
 	out["marks"] = (pg["marks"] as Dictionary).values()
+	var signs := []   # hand signs, with faded ones left out (index kept for editing)
+	for i in (pg.get("signs", []) as Array).size():
+		var sg: Dictionary = pg["signs"][i]
+		if fade_h > 0.0 and a.clock.hours - float(sg.get("t", 0.0)) > fade_h:
+			continue
+		var shown := sg.duplicate()
+		shown["i"] = i
+		signs.append(shown)
+	out["signs"] = signs
+	out["sign_cap"] = int(cfg.get("signs", 8))
 	var arrows := []
 	for key in pg["seen"]:
 		var s: Array = pg["seen"][key]
@@ -608,6 +690,13 @@ static func touch_stroke(a: GameAuthority, pid: int) -> Dictionary:
 				t[i] = a.clock.hours
 		pg["grid"] = g
 		pg["t"] = t
+		var kept := []
+		for sg in pg.get("signs", []):
+			if fade_h > 0.0 and a.clock.hours - float(sg.get("t", 0.0)) > fade_h:
+				continue   # already gone
+			sg["t"] = a.clock.hours
+			kept.append(sg)
+		pg["signs"] = kept
 	a.inventory_changed.emit(pid)
 	a.feedback.emit(pid, "You go over the worn marks on the %s: it's as clear as when it was made." % ItemDefs.item_name(item).to_lower())
 	return {"ok": true, "action": "map_touch", "q": float(st["q"])}

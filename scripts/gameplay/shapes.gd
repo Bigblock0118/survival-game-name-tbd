@@ -193,32 +193,44 @@ static func piece_parts(s: int, b: Vector3i) -> Array:
 ## World generation lays a placed piece of `item` with its base at b, turned
 ## to face along `look` (camps' lean-tos and beds; not a player edit): every
 ## block it takes (a bed's head too) is written, the item kept on the base,
-## and the chunks are left unmodified. Only blocks of chunk columns in `cols`
-## (Vector2i, empty = all) are written, and only where the world is air; the
-## other half only when the base is there (just written, or kept in a column
-## not regenerated), so no lone head is left. Returns the blocks written.
+## and the chunks are left unmodified. Blocks are written only where the
+## world is air, in chunk columns in `cols` (Vector2i, empty = all) or already
+## filled, never in a column not filled yet: reading one would fill it on this
+## thread while the fill workers may be filling it too. A piece across two
+## columns is finished by whichever column's stamp comes second. The other
+## half is written only when the base is there (just written, or kept from
+## before), so no lone head is left. Returns the blocks written.
 static func stamp_generated(w: VoxelWorld, b: Vector3i, item: String, look: Vector3, cols: Array = []) -> Array:
 	var out: Array = []
 	var parts := piece_parts(state_for(ItemDefs.places_shape(item), look), b)
 	for k in parts.size():
 		var pb: Vector3i = parts[k][0]
-		if not cols.is_empty() and not cols.has(Vector2i(pb.x >> 4, pb.z >> 4)):
+		var col := Vector2i(pb.x >> 4, pb.z >> 4)
+		if not cols.is_empty() and not cols.has(col) and not w.filled.has(col):
+			continue
+		if k > 0 and not cols.is_empty() and not cols.has(Vector2i(b.x >> 4, b.z >> 4)) and not w.filled.has(Vector2i(b.x >> 4, b.z >> 4)):
 			continue
 		if not w.in_bounds_block(pb.x, pb.y, pb.z) or w.get_block(pb.x, pb.y, pb.z) != VoxelDefs.AIR:
 			continue
 		if k > 0 and w.get_block(b.x, b.y, b.z) != int(parts[0][1]):
 			continue
+		# Generator output, not a player edit: each chunk keeps the modified
+		# flag it had (a filled column outside `cols` may hold a player's edits).
+		var ch := w.chunk_at(Vector3i(pb.x >> 4, pb.y >> 4, pb.z >> 4))
+		var was := ch.modified
 		# The campers levelled the ground: a half-height block under a piece
 		# (quarter-block terrain) is filled up to its whole block.
 		if w.is_half_block(pb.x, pb.y - 1, pb.z):
+			var below := w.chunk_at(Vector3i(pb.x >> 4, (pb.y - 1) >> 4, pb.z >> 4))
+			var below_was := below.modified
 			w.set_block(pb.x, pb.y - 1, pb.z, w.ground_block(pb.x, pb.y - 1, pb.z))
-			w.chunk_at(Vector3i(pb.x >> 4, (pb.y - 1) >> 4, pb.z >> 4)).modified = false
+			below.modified = below_was
 		w.set_block(pb.x, pb.y, pb.z, int(parts[k][1]))
 		if k == 0:
 			var one := Quality.make_stack(item)
 			one["n"] = 1
 			w.set_block_data(pb, DATA_KEY, one, 0.0)
-		w.chunk_at(Vector3i(pb.x >> 4, pb.y >> 4, pb.z >> 4)).modified = false
+		ch.modified = was
 		out.append(pb)
 	return out
 

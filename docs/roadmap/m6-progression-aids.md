@@ -29,6 +29,9 @@ Numbers live in `data/discovery.json`.
      Everything is ordinary items, entities and placed pieces, so it is looted and taken down as usual.
      Camp entities are generated entities added after the deadfall, so the earlier ids keep their numbers; the lean-to's blocks are stamped by `VoxelWorld` once the chunks are finished (and again for regenerated columns on load), as generator output rather than edits.
      Save version 23 (new generated entities).
+   - **Decided (Block, 2026-12-20): the camps' lean-tos stand as a simple, whole lean-to** instead of two posts and a wattle panel.
+     Built (first draft, branch `claude/project-thread-r9dcok`): posts and a beam across the open front facing the fire, two thatched rafters leaning to the ground behind with grass thatch between them, wattle panels closing the sides and a leaf-litter bed under the roof, all real placed pieces (see `docs/design/progression-aids.md`).
+     Open: questions 1210 to 1212 (the roof covering, whether some lean-tos should be fallen in, and how much a lean-to gives a new player).
      The field guide's "Where to find things" mentions them.
    - **Hook for world generation phase 2:** `Camps.place(gen, trees)` is one call at the end of `WorldGenerator.run`, and `Camps.stamp(world, cols)` is called from `VoxelWorld.generate` and `regenerate_columns`.
      With the 1024 m map (PR 129) camps scale by region; once generation goes per chunk column (phase 2 step 3, endless map), sites must be found per region from the seed and position rather than from global entity order.

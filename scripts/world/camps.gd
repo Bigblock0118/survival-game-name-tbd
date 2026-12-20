@@ -4,8 +4,9 @@ extends RefCounted
 ## progression aid): world generation places a few old campsites, so a new
 ## player learns by seeing what was possible and can loot a few starter
 ## parts. Each camp has a cold fire pit with a drill and wood beside it; the
-## first (near the spawn) also has a half-built lean-to (two posts and a
-## wattle panel standing, poles, withies and cord lying by them), a knapping
+## first (near the spawn) also has a lean-to (posts and a beam, thatched
+## rafters, wattle side walls and a leaf bed, all real placed pieces a player
+## can take down, reuse or mend; spare poles, withies and cord lie by), a knapping
 ## spot (flakes, a core, a botched axe head and a hammerstone) and a snare set
 ## on the way down to water. The others get some of those parts.
 ##
@@ -18,6 +19,7 @@ extends RefCounted
 const SALT := 9137
 const PARTS := ["lean_to", "knapping", "snare"]
 const META := "camp_sites"
+const LEAN_FRONT := 2   # blocks from the fire to the lean-to's open front
 const REGION_M := WorldGenerator.REGION   # "count" camps per region
 
 
@@ -93,45 +95,104 @@ static func find_sites_region(gen: WorldGenerator, r: Vector2i, trees: Array) ->
 	return sites
 
 
-## Lay the camps' standing pieces (posts and a wattle panel, each keeping its
-## item like a placed piece). Called by VoxelWorld once generated chunks are
-## finished, and again with `cols` (Vector2i chunk columns) after those
-## columns are regenerated on load, so only those get their pieces back.
+## Lay the camps' standing pieces (the lean-to: posts, a beam, thatched
+## rafters, wattle side walls and a leaf bed, each keeping its item like a
+## placed piece). Called by VoxelWorld once generated chunks are finished, and
+## again with `cols` (Vector2i chunk columns) after those columns are
+## regenerated on load, so only those get their pieces back.
 static func stamp(w: VoxelWorld, cols: Array = []) -> void:
+	var kinds: Dictionary = cfg().get("lean_to_pieces", {})
 	for s in sites_of(w):
 		if not (s["parts"] as Array).has("lean_to"):
 			continue
+		var ground_y := _base(s).y
 		for piece in lean_to_blocks(s):
 			var b: Vector3i = piece[0]
 			if not cols.is_empty() and not cols.has(Vector2i(b.x >> 4, b.z >> 4)):
 				continue
 			if not w.in_bounds_block(b.x, b.y, b.z) or w.get_block(b.x, b.y, b.z) != VoxelDefs.AIR:
 				continue
+			var st: int = piece[2]
+			if st < 0:
+				continue
 			# The campers levelled the ground: a half-height block under a piece
 			# (quarter-block terrain) is filled up to its whole block.
-			if w.is_half_block(b.x, b.y - 1, b.z):
+			if b.y == ground_y and w.is_half_block(b.x, b.y - 1, b.z):
 				w.set_block(b.x, b.y - 1, b.z, w.ground_block(b.x, b.y - 1, b.z))
 				w.chunk_at(Vector3i(b.x >> 4, (b.y - 1) >> 4, b.z >> 4)).modified = false
-			var item: String = piece[1]
-			var st := Shapes.state_for(ItemDefs.places_shape(item), Vector3(s["fwd"]))
 			w.set_block(b.x, b.y, b.z, st)
-			var one := Quality.make_stack(item)
-			one["n"] = 1
-			w.set_block_data(b, Shapes.DATA_KEY, one, 0.0)
+			var d: Dictionary = kinds.get(str(piece[1]), {})
+			if not d.is_empty():
+				w.set_block_data(b, Shapes.DATA_KEY, _loot(d), 0.0)
 			# Generator output, not a player edit.
 			w.chunk_at(Vector3i(b.x >> 4, b.y >> 4, b.z >> 4)).modified = false
+		# The leaf bed lies two blocks long under the roof (Block, 2026-12-20:
+		# every bed is two blocks): its foot in the open front, its head under
+		# the middle of the roof, laid whole by Shapes.stamp_generated.
+		var bed := str((kinds.get("bed", {}) as Dictionary).get("item", "leaf_litter"))
+		Shapes.stamp_generated(w, bed_block(s), bed, Vector3(s["fwd"]), cols)
 
 
-## The lean-to's standing blocks: [[block, item id], ...]: two posts and a
-## wattle panel between them, three blocks out from the fire.
-static func lean_to_blocks(s: Dictionary) -> Array:
+## The block above the ground the fire is on (its top may be half-height).
+static func _base(s: Dictionary) -> Vector3i:
 	var g: Vector3 = s["pos"]
-	# The block above the ground the fire is on (its top may be half-height).
-	var base := Vector3i(floori(g.x), floori(g.y + 0.5), floori(g.z))
+	return Vector3i(floori(g.x), floori(g.y + 0.5), floori(g.z))
+
+
+## The lean-to's blocks (Block, 2026-12-20: the camps' wattle panels stand as
+## a simple lean-to): [[block, piece kind, block state], ...], the kind naming
+## its item in "lean_to_pieces" (data/discovery.json "camps"). Three blocks
+## wide and three deep, its open front LEAN_FRONT blocks out from the fire:
+## two posts at each front corner carry a hewn beam across the front, 2 m up;
+## a rafter on each side leans from the ground at the back up to the beam at
+## a 1:1 pitch, thatched, with the middle row of thatch held between them; a
+## wattle panel closes each side under the rafter's upper piece (and carries
+## it). The leaf-litter bed is laid by `stamp` (`bed_block`), two blocks long.
+static func lean_to_blocks(s: Dictionary) -> Array:
+	var base := _base(s)
 	var f: Vector3i = s["fwd"]
 	var r := Vector3i(-f.z, 0, f.x)
-	var mid := base + f * 3
-	return [[mid - r, "wooden_post"], [mid + r, "wooden_post"], [mid, "wattle_panel"]]
+	var up := Vector3i.UP
+	var front := base + f * LEAN_FRONT
+	var mid := front + f
+	var back := mid + f
+	var kinds: Dictionary = cfg().get("lean_to_pieces", {})
+	var roof := str(Roofs.cover_of(str((kinds.get("roof", {}) as Dictionary).get("item", "thatch_bundle"))).get("roof", "thatch"))
+	var rises := Beams._facing_of(-f)   # the roof climbs toward the fire
+	var post := BlockRegistry.state_of("post")
+	var beam := BlockRegistry.state_of("beam", {"axis": "x" if r.x != 0 else "z", "level": "low"})
+	var panel := ItemDefs.places_shape("wattle_panel")
+	var out: Array = []
+	for j in [-1, 1]:
+		out.append([front + r * j, "post", post])
+		out.append([front + r * j + up, "post", post])
+		out.append([mid + r * j, "wall", Shapes.state_for(panel, Vector3(r * j))])
+	for j in [-1, 0, 1]:
+		out.append([front + r * j + up * 2, "beam", beam])
+		var frame := "none" if j == 0 else "rafter"
+		var st := BlockRegistry.state_of(roof + "_roof", {"facing": rises, "pitch": "1_1", "part": "low", "frame": frame, "corner": "none"})
+		out.append([back + r * j, "roof", st])
+		out.append([mid + r * j + up, "roof", st])
+	return out
+
+
+## The foot of the lean-to's leaf bed: the front row's middle block, the head
+## one block on under the roof (laid by `stamp`, not in lean_to_blocks).
+static func bed_block(s: Dictionary) -> Vector3i:
+	return _base(s) + (s["fwd"] as Vector3i) * LEAN_FRONT
+
+
+## The lean-to's footprint: the ground columns it stands on, at the fire's
+## ground level.
+static func lean_to_footprint(s: Dictionary) -> Array:
+	var base := _base(s)
+	var f: Vector3i = s["fwd"]
+	var r := Vector3i(-f.z, 0, f.x)
+	var out: Array = []
+	for a in range(LEAN_FRONT, LEAN_FRONT + 3):
+		for j in [-1, 0, 1]:
+			out.append(base + f * a + r * j)
+	return out
 
 
 # --- sites ---------------------------------------------------------------------
@@ -179,13 +240,16 @@ static func _site(gen: WorldGenerator, trees: Array, sites: Array, fx: float, fz
 	var fwd: Vector3i = fwds[int(WorldGenerator.hash3(k, 6, 0, gen.seed + SALT) * 4.0) % 4]
 	var s2 := {"pos": g, "fwd": fwd, "parts": []}
 	var spots: Array = [g]
-	for piece in lean_to_blocks(s2):
-		var b: Vector3i = piece[0]
-		# Same ground level as the fire, open air above for the piece.
+	for b in lean_to_footprint(s2):
+		# Same ground level as the fire, open air above it.
 		if gen._surface(b.x, b.z) != y or gen.gen_block(b.x, b.y, b.z) != VoxelDefs.AIR \
 				or not (VoxelDefs.solid(gen.gen_block(b.x, b.y - 1, b.z)) or gen.gen_is_half(b.x, b.y - 1, b.z)):
 			return {}
 		spots.append(Vector3(b) + Vector3(0.5, 0, 0.5))
+	for piece in lean_to_blocks(s2):
+		var pb: Vector3i = piece[0]
+		if gen.gen_block(pb.x, pb.y, pb.z) != VoxelDefs.AIR:
+			return {}
 	for p in spots:
 		if GenPlacement._near_trees(gen, trees, p, clear, false) > 0:
 			return {}

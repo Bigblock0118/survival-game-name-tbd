@@ -55,7 +55,7 @@ static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 		return true
 	if Pottery.wants_burnish(a, item, target) or Pottery.wants_close(a, pid, item, target):
 		return true
-	if Weirs.wants_mend(a, item, target):
+	if Weirs.wants_mend(a, item, target) or WallFinishes.wants(a, item, target):
 		return true
 	if Hollowing.wants(a, item, target) or Haulers.wants_lash(a, pid, item, target):
 		return true
