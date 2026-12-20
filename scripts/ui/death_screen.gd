@@ -90,7 +90,7 @@ func _button(box: VBoxContainer, text: String, sig: Signal) -> Button:
 
 
 ## Show the screen. `info` holds "cause", "at" (where you fell), "spawn"
-## (where you woke), "lived_h" (game hours that life lasted, < 0 unknown),
+## (where you woke), "camp" (true when that is your camp's bed), "lived_h" (game hours that life lasted, < 0 unknown),
 ## "deaths" and "can_load".
 func open(info: Dictionary) -> void:
 	var t := texts(info)
@@ -105,6 +105,12 @@ func open(info: Dictionary) -> void:
 	visible = true
 	if is_inside_tree():
 		_wake_btn.grab_focus()
+
+
+## Update the words while the screen is up (where you wake arrives after
+## the death on a co-op client).
+func refresh(info: Dictionary) -> void:
+	_body.text = texts(info)["body"]
 
 
 func close() -> void:
@@ -127,7 +133,10 @@ static func texts(info: Dictionary) -> Dictionary:
 	var at: Vector3 = info.get("at", Vector3.ZERO)
 	var spawn: Vector3 = info.get("spawn", at)
 	lines.append("Everything you carried lies where you fell, %s." % where_text(at, spawn))
-	lines.append("Your clothes stay on you. You wake back where you started, with fresh strength.")
+	if bool(info.get("camp", false)):
+		lines.append("Your clothes stay on you. You wake on your bed at camp, with fresh strength.")
+	else:
+		lines.append("Your clothes stay on you. You wake back where you started, with fresh strength.")
 	var deaths := int(info.get("deaths", 0))
 	if deaths > 1:
 		lines.append("Deaths in this world: %d." % deaths)

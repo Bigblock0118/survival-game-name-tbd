@@ -136,7 +136,10 @@
 	},
 
 	"respawn": {
-		"_about": "After death you start again at the spawn point with these meters. Everything you carried stays where you died.",
+		"_about": "After death you start again with these meters, on your camp's bed if you made camp, else at the spawn point. Everything you carried stays where you died. A camp (HomeCamp; asked for by Block, 2026-12-20, who chose fire, bed and cover on a card) is a bedding piece with a fire pit (any fire entity, lit or not) within camp_radius_m across the ground and no more than camp_fire_up_m above or below the bed, and something that covers within camp_roof_m blocks above the bed.",
+		"camp_radius_m": 6.0,
+		"camp_fire_up_m": 3.0,
+		"camp_roof_m": 3,
 		"hydration": 80.0,
 		"kcal": 1500.0,
 		"groups": 40.0,
