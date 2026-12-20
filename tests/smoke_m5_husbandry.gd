@@ -184,6 +184,11 @@ static func run(t, site: Vector3i) -> void:
 	var ym := AnimalModels.build(yc, Butchery.steps(yc).size())
 	var am := AnimalModels.build(ac, Butchery.steps(ac).size())
 	t.check(ym != null and am != null and ym.scale.x < am.scale.x * 0.6, "a young animal's carcass is drawn at the young one's size")
+	# A boar's bladder is made of boar hide, not the default deer's (Kyle, 2026-12-20).
+	var bl := Quality.make_stack("bladder", 1, Butchery.hide_choices("bladder", "boar"))
+	var dl := Quality.make_stack("bladder", 1, Butchery.hide_choices("bladder", "roe_deer"))
+	t.check(str(bl["state"]["parts"][0]["material"]) == "boar_hide" and str(dl["state"]["parts"][0]["material"]) == "deer_hide",
+		"a gutted boar gives a boar's bladder, a deer a deer's")
 	if ym != null:
 		ym.free()
 	if am != null:

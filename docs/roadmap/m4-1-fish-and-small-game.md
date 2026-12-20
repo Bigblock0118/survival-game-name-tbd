@@ -83,6 +83,7 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
     - **Hide glue:** fish skin (from gutting fish), hooves (4 from jointing a deer or boar) and hide scraps (from skinning a wolf, deer or boar) boil into hide glue.
       Every hafting glue step takes it after birch tar and ochre pitch (x1.1, better than spruce pitch).
     - **Bladders and stomachs** (from gutting deer and boar; they rot within a few days): a bladder ties into a **bladder flask** (2 l water container), a stomach is laced into a **paunch bag** (6 l, boils with hot stones like the rawhide bag).
+      A bladder or stomach is made of the hide of the animal it came from (a boar's is boar hide), not always deer (asked for by Kyle, 2026-12-20; `Butchery.hide_choices`).
     - **Beaver incisors** (2 from jointing a beaver) set in a split stick make an **incisor chisel**, a carving tool faster than the stone knife (`chisel` form).
     - **Eggs from live birds:** ducks, geese and grouse lay an egg on the ground about every 1.5 to 2 game days while not fleeing, at most 3 lying in one spot (`lays` in `data/animals.json`, `Animals.lay`).
       Seasonal laying waits for seasons.

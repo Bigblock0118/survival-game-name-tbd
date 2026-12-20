@@ -27,6 +27,27 @@ static func make(animal: Dictionary) -> Dictionary:
 	return c
 
 
+## The hide material of a species ("boar_hide", "deer_hide" for both deer),
+## or "" when it has none.
+static func hide_of(species: String) -> String:
+	for m in [species + "_hide", species.get_slice("_", species.get_slice_count("_") - 1) + "_hide"]:
+		if not GameData.material(m).is_empty():
+			return m
+	return ""
+
+
+## Part choices so an organ taken from a carcass (a bladder, a stomach) is
+## made of that animal's hide, not the item's default (deer): a boar's
+## bladder is a boar's (Kyle, 2026-12-20).
+static func hide_choices(item_id: String, species: String) -> Array:
+	var hide := hide_of(species)
+	var out := []
+	for pd in GameData.item(item_id).get("parts", []):
+		var cat := str(GameData.material(str((pd as Dictionary).get("default", ""))).get("category", ""))
+		out.append({"material": hide} if hide != "" and cat == "hide" else {})
+	return out
+
+
 static func steps(e: Dictionary) -> Array:
 	return carcass_cfg(e["kind"]).get("steps", [])
 
@@ -74,7 +95,8 @@ static func swing(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 	var got := PackedStringArray()
 	var dropped := false
 	for g in st.get("gives", []):
-		var out := Quality.make_stack(str(g[0]), maxi(1, roundi(int(g[1]) * float(e.get("yield", 1.0)))))
+		var out := Quality.make_stack(str(g[0]), maxi(1, roundi(int(g[1]) * float(e.get("yield", 1.0)))),
+			hide_choices(str(g[0]), str(e["species"])))
 		if Spoilage.perishable(out["item"]):
 			out["spoil"] = float(e["spoil"])
 			if Spoilage.frac(out) >= 2.0:
